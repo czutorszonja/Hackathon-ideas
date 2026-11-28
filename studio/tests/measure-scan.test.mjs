@@ -1,0 +1,254 @@
+// node --test studio/tests/measure-scan.test.mjs
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import * as THREE from '../vendor/three/three.module.js';
+import { SCAN_TIPS, loadScanFile, normalizeScan, measureBody, measureScanFile } from '../js/measure-scan.js';
+import { makeSampleBody, geometryToOBJ } from '../js/sample-body.js';
+
+const SAMPLE_URL = new URL('../samples/sample-body.obj', import.meta.url);
+const TRUTH = { bust: 90, waist: 70, hip: 96, height: 165 };
+
+const fileFrom = (name, data) => ({
+  name,
+  arrayBuffer: async () => {
+    if (typeof data === 'string') return new TextEncoder().encode(data).buffer;
+    if (data instanceof ArrayBuffer) return data;
+    return data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength);
+  },
+});
+const sampleFile = () => fileFrom('sample-body.obj', readFileSync(SAMPLE_URL));
+
+function transformed(geometry, matrix) {
+  const g = geometry.clone();
+  g.applyMatrix4(matrix);
+  return g;
+}
+
+function toAsciiSTL(geometry) {
+  const p = geometry.attributes.position.array, idx = geometry.index.array;
+  const out = ['solid body'];
+  const f = (i) => `${p[i * 3]} ${p[i * 3 + 1]} ${p[i * 3 + 2]}`;
+  for (let t = 0; t < idx.length; t += 3) {
+    out.push(' facet normal 0 0 0', '  outer loop', `   vertex ${f(idx[t])}`, `   vertex ${f(idx[t + 1])}`, `   vertex ${f(idx[t + 2])}`, '  endloop', ' endfacet');
+  }
+  out.push('endsolid body');
+  return out.join('\n');
+}
+
+// Minimal GLB writer (positions + indices), with a dangling texture/material
+// reference to check that the loader strips textures it doesn't need.
+function toGLB(geometry, scale = 0.01) {
+  const pos = new Float32Array(geometry.attributes.position.array.length);
+  for (let i = 0; i < pos.length; i++) pos[i] = geometry.attributes.position.array[i] * scale;
+  const idx = Uint32Array.from(geometry.index.array);
+  const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
+  for (let i = 0; i < pos.length; i++) { min[i % 3] = Math.min(min[i % 3], pos[i]); max[i % 3] = Math.max(max[i % 3], pos[i]); }
+  const bin = new Uint8Array(pos.byteLength + idx.byteLength);
+  bin.set(new Uint8Array(pos.buffer), 0); bin.set(new Uint8Array(idx.buffer), pos.byteLength);
+  const json = {
+    asset: { version: '2.0' }, scene: 0, scenes: [{ nodes: [0] }],
+    nodes: [{ mesh: 0, translation: [0.3, 0, -0.2] }],
+    meshes: [{ primitives: [{ attributes: { POSITION: 0 }, indices: 1, material: 0 }] }],
+    materials: [{ pbrMetallicRoughness: { baseColorTexture: { index: 0 } } }],
+    textures: [{ source: 0 }], images: [{ uri: 'missing-texture.jpg' }],
+    buffers: [{ byteLength: bin.byteLength }],
+    bufferViews: [{ buffer: 0, byteOffset: 0, byteLength: pos.byteLength }, { buffer: 0, byteOffset: pos.byteLength, byteLength: idx.byteLength }],
+    accessors: [
+      { bufferView: 0, componentType: 5126, count: pos.length / 3, type: 'VEC3', min, max },
+      { bufferView: 1, componentType: 5125, count: idx.length, type: 'SCALAR' },
+    ],
+  };
+  const enc = new TextEncoder().encode(JSON.stringify(json));
+  const jl = Math.ceil(enc.length / 4) * 4, bl = Math.ceil(bin.length / 4) * 4;
+  const out = new Uint8Array(12 + 8 + jl + 8 + bl);
+  const dv = new DataView(out.buffer);
+  dv.setUint32(0, 0x46546c67, true); dv.setUint32(4, 2, true); dv.setUint32(8, out.length, true);
+  dv.setUint32(12, jl, true); dv.setUint32(16, 0x4e4f534a, true); out.set(enc, 20); out.fill(0x20, 20 + enc.length, 20 + jl);
+  dv.setUint32(20 + jl, bl, true); dv.setUint32(24 + jl, 0x004e4942, true); out.set(bin, 28 + jl);
+  return out.buffer;
+}
+
+function cubeOBJ(size) {
+  const g = new THREE.BoxGeometry(size, size, size);
+  return geometryToOBJ(g);
+}
+
+function assertGirths(m, truth, tol = 1, label = '') {
+  for (const k of ['bust', 'waist', 'hip']) {
+    assert.ok(Math.abs(m[k] - truth[k]) <= tol, `${label} ${k}: measured ${m[k]} vs ${truth[k]}`);
+  }
+}
+
+function footForward(mesh) {
+  // toes should point to +Z in the normalized frame
+  const p = mesh.geometry.attributes.position.array;
+  let zMax = -Infinity, zMin = Infinity;
+  for (let i = 0; i < p.length; i += 3) if (p[i + 1] < 3) { zMax = Math.max(zMax, p[i + 2]); zMin = Math.min(zMin, p[i + 2]); }
+  return zMax > -zMin;
+}
+
+// ---------------------------------------------------------------------------
+
+test('SCAN_TIPS is a list of short strings', () => {
+  assert.ok(Array.isArray(SCAN_TIPS) && SCAN_TIPS.length >= 5);
+  for (const t of SCAN_TIPS) assert.ok(typeof t === 'string' && t.length < 120);
+});
+
+test('generator truth matches the requested values', () => {
+  const g = makeSampleBody();
+  assert.deepEqual([g.userData.truth.bust, g.userData.truth.waist, g.userData.truth.hip], [90, 70, 96]);
+  const tris = g.index.count / 3;
+  assert.ok(tris > 20000 && tris < 40000, `triangle count ${tris}`);
+});
+
+test('sample OBJ measures to the generator values (±1 cm)', async () => {
+  const loaded = await loadScanFile(sampleFile());
+  assert.equal(loaded.ok, true, loaded.reason);
+  assert.ok(loaded.object.isObject3D);
+  const norm = normalizeScan(loaded.object);
+  assert.equal(norm.ok, true, norm.reason);
+  assert.equal(norm.scaleSource, 'assumed-metres');
+  assert.equal(norm.scaleApplied, 100);
+  assert.ok(Math.abs(norm.heightCm - 165) < 0.1);
+  const bb = new THREE.Box3().setFromBufferAttribute(norm.mesh.geometry.attributes.position);
+  assert.ok(Math.abs(bb.min.y) < 1e-6 && Math.abs(bb.max.y - 165) < 0.1, 'feet at 0, head at 165');
+  assert.ok(footForward(norm.mesh), 'facing +Z');
+  const m = measureBody(norm.mesh);
+  assert.equal(m.ok, true, m.reason);
+  assertGirths(m.measurements, TRUTH, 1, 'sample');
+  assert.equal(m.measurements.height, 165);
+  assert.equal(m.confidence, 'good', m.notes.join(' | '));
+  for (const k of ['bust', 'waist', 'hip']) {
+    assert.ok(m.slices[k].loop.length > 20 && Number.isFinite(m.slices[k].y));
+    for (const v of Object.values(m.measurements)) assert.equal(v * 2, Math.round(v * 2), 'rounded to 0.5');
+  }
+  const mm = m.measurements;
+  assert.ok(mm.bust > 0 && mm.waistHeight > mm.hipHeight && mm.hipHeight > mm.kneeHeight);
+  assert.ok(Math.abs(mm.waistHeight - 0.62 * 165) < 2.5, `waist height ${mm.waistHeight}`);
+  assert.ok(Math.abs(mm.hipHeight - 0.505 * 165) < 2.5, `hip height ${mm.hipHeight}`);
+  assert.ok(Math.abs(mm.kneeHeight - 0.285 * 165) < 2.5, `knee height ${mm.kneeHeight}`);
+  assert.equal(mm.hipDepth, mm.waistHeight - mm.hipHeight);
+  assert.equal(mm.skirtLength, mm.waistHeight - mm.kneeHeight);
+});
+
+test('measureScanFile convenience returns everything and is deterministic', async () => {
+  const a = await measureScanFile(sampleFile());
+  const b = await measureScanFile(sampleFile());
+  assert.equal(a.ok, true, a.reason);
+  assert.ok(a.mesh.isMesh && Array.isArray(a.warnings) && Array.isArray(a.notes));
+  assert.deepEqual(a.measurements, b.measurements);
+  assert.deepEqual(a.slices, b.slices);
+});
+
+test('Z-up, metres, rotated and offset variant gives the same results', async () => {
+  const g = makeSampleBody();
+  const m4 = new THREE.Matrix4()
+    .makeTranslation(1.3, -0.4, 2.0)
+    .multiply(new THREE.Matrix4().makeScale(0.01, 0.01, 0.01))
+    .multiply(new THREE.Matrix4().makeRotationZ(THREE.MathUtils.degToRad(30))) // turned about the vertical
+    .multiply(new THREE.Matrix4().makeRotationX(Math.PI / 2)); // Y-up -> Z-up
+  const obj = geometryToOBJ(transformed(g, m4), { decimals: 5 });
+  const r = await measureScanFile(fileFrom('zup.obj', obj));
+  assert.equal(r.ok, true, r.reason);
+  assertGirths(r.measurements, TRUTH, 1, 'z-up');
+  const ref = await measureScanFile(sampleFile());
+  for (const k of ['bust', 'waist', 'hip', 'height']) assert.ok(Math.abs(r.measurements[k] - ref.measurements[k]) <= 0.5, k);
+  assert.ok(footForward(r.mesh), 'facing +Z after normalization');
+});
+
+test('upside-down, back-to-front STL in centimetres is fixed up', async () => {
+  const g = transformed(makeSampleBody(), new THREE.Matrix4().makeRotationX(Math.PI)); // head down, facing -Z
+  const r = await measureScanFile(fileFrom('flipped.stl', toAsciiSTL(g)));
+  assert.equal(r.ok, true, r.reason);
+  assertGirths(r.measurements, TRUTH, 1, 'flipped');
+  assert.ok(footForward(r.mesh), 'facing +Z');
+  const lo = loadScanFile; // keep reference to avoid lint noise
+  assert.ok(lo);
+});
+
+test('GLB path works (textures stripped, node transform applied)', async () => {
+  const r = await measureScanFile(fileFrom('scan.glb', toGLB(makeSampleBody())));
+  assert.equal(r.ok, true, r.reason);
+  assertGirths(r.measurements, TRUTH, 1, 'glb');
+});
+
+test('heightCm override rescales the girths proportionally', async () => {
+  const loaded = await loadScanFile(sampleFile());
+  const norm = normalizeScan(loaded.object, { heightCm: 170 });
+  assert.equal(norm.ok, true, norm.reason);
+  assert.equal(norm.scaleSource, 'height');
+  assert.ok(Math.abs(norm.heightCm - 170) < 0.01);
+  const m = measureBody(norm.mesh);
+  assert.equal(m.ok, true, m.reason);
+  const f = 170 / 165;
+  assertGirths(m.measurements, { bust: 90 * f, waist: 70 * f, hip: 96 * f }, 1, 'rescaled');
+  assert.equal(m.measurements.height, 170);
+});
+
+test('arms down (touching the torso) is flagged with a bust note', async () => {
+  const g = makeSampleBody({ armAngleDeg: 3 });
+  const r = await measureScanFile(fileFrom('arms-down.obj', geometryToOBJ(g, { scale: 0.01 })));
+  assert.equal(r.ok, true, r.reason);
+  assert.ok(['poor', 'check'].includes(r.confidence), r.confidence);
+  assert.ok(r.notes.some((n) => /bust/i.test(n) && /arm/i.test(n)), r.notes.join(' | '));
+});
+
+test('a different body is measured correctly too', async () => {
+  const opts = { heightCm: 178, bust: 104, waist: 88, hip: 108 };
+  const g = makeSampleBody(opts);
+  const r = await measureScanFile(fileFrom('other.obj', geometryToOBJ(g, { scale: 0.01, decimals: 5 })));
+  assert.equal(r.ok, true, r.reason);
+  assertGirths(r.measurements, opts, 1, 'other');
+});
+
+test('a cube is refused with a reason (no throw)', async () => {
+  for (const [size, h] of [[1, undefined], [1.7, undefined], [1.7, 165], [170, undefined]]) {
+    const r = await measureScanFile(fileFrom('cube.obj', cubeOBJ(size)), { heightCm: h });
+    assert.equal(r.ok, false, `cube ${size}`);
+    assert.ok(typeof r.reason === 'string' && r.reason.length > 10);
+  }
+});
+
+test('a tall thin box is refused by the measuring step', async () => {
+  const g = new THREE.BoxGeometry(0.3, 1.7, 0.2);
+  const r = await measureScanFile(fileFrom('pillar.obj', geometryToOBJ(g)));
+  assert.equal(r.ok, false);
+  assert.ok(r.reason.length > 10);
+});
+
+test('empty, unsupported, broken and point-cloud files refuse without throwing', async () => {
+  const cases = [
+    fileFrom('empty.obj', ''),
+    fileFrom('empty.glb', new ArrayBuffer(0)),
+    fileFrom('scan.fbx', 'xxx'),
+    fileFrom('notes.txt', 'hello'),
+    fileFrom('scan.zip', 'PK'),
+    fileFrom('noext', 'v 0 0 0'),
+    fileFrom('broken.glb', 'this is not a glb'),
+    fileFrom('broken.stl', new Uint8Array([1, 2, 3, 4, 5]).buffer),
+    fileFrom('points.obj', 'v 0 0 0\nv 1 0 0\nv 0 1 0\n'),
+    fileFrom('cloud.ply', 'ply\nformat ascii 1.0\nelement vertex 3\nproperty float x\nproperty float y\nproperty float z\nend_header\n0 0 0\n1 0 0\n0 1 0\n'),
+    null,
+    {},
+  ];
+  for (const f of cases) {
+    const r = await measureScanFile(f);
+    assert.equal(r.ok, false, f && f.name);
+    assert.ok(typeof r.reason === 'string' && r.reason.length > 5, f && f.name);
+  }
+  const empty = await loadScanFile(fileFrom('empty.obj', ''));
+  assert.match(empty.reason, /empty/i);
+  const unsupported = await loadScanFile(fileFrom('scan.fbx', 'xxx'));
+  assert.match(unsupported.reason, /GLB|glb/);
+});
+
+test('bad arguments to normalizeScan / measureBody refuse without throwing', () => {
+  assert.equal(normalizeScan(null).ok, false);
+  assert.equal(normalizeScan(new THREE.Group()).ok, false);
+  assert.equal(normalizeScan(new THREE.Mesh(new THREE.BoxGeometry(1, 2, 0.3)), { heightCm: 20 }).ok, false);
+  assert.equal(measureBody(null).ok, false);
+  assert.equal(measureBody(new THREE.Mesh(new THREE.BufferGeometry())).ok, false);
+  const r = measureBody(new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1)));
+  assert.equal(r.ok, false);
+});
