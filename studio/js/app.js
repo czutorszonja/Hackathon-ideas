@@ -3,7 +3,7 @@
 // set of rules. Operations refuse bad input by returning {ok:false, reason, field}
 // without changing anything; they never move focus or reset forms.
 import {
-  DEFAULTS, LIMITS, validateMeasurements, validateStyle, normalizeStyle,
+  LIMITS, validateMeasurements, validateStyle, normalizeStyle,
   draftSkirt, patternToSVG, patternToPrintTiles, estimateFabric, layoutToSVG,
 } from "./drafting.js";
 import {
@@ -75,7 +75,7 @@ export class StudioPage {
         print: this.fabric.print || "plain",
         estimate: this.fabricEstimate && this.fabricEstimate.ok ? {
           recommendedMetres: this.fabricEstimate.recommendedMetres,
-          lengthCm: this.fabricEstimate.lengthCm,
+          lengthCm: Math.round(this.fabricEstimate.lengthCm),
           notes: this.fabricEstimate.notes,
         } : (this.fabricEstimate ? { refused: this.fabricEstimate.reason } : null),
       },
