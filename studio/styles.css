@@ -174,8 +174,85 @@ legend { font-weight: 600; font-size: .95rem; margin-bottom: 8px; padding: 0; }
 .fabric-result .big { font: 600 2.2rem/1 var(--serif); color: var(--accent-ink); display: block; margin-bottom: 4px; }
 .shop-link { margin-top: 16px; }
 
-/* Assistant section: runtime styles come from runtime; keep the mount roomy */
-#agent-app { min-height: 120px; }
+/* ---------------------------------------------------------------------------
+   Assistant (from the agentify-website skill's assistant.css, in the studio palette).
+   The runtime reads these variables for its chat, settings and agent panels. White text
+   sits on --ns-primary (navy, 12.6:1) and --ns-accent (terracotta, 5.3:1). Keep
+   --ns-msgbg different from --ns-bg, or bot replies lose their bubble.
+   --------------------------------------------------------------------------- */
+.assistant-note { font-size: .92rem; color: var(--ink-2); max-width: 70ch; margin: 0 0 8px; }
+#assistant-status { margin-bottom: 4px; }
+
+#agent-app {
+  --ns-font: var(--sans);
+  --ns-bg: #fffdf9;
+  --ns-fg: #1f2a37;
+  --ns-primary: #22344d;
+  --ns-accent: #b5482f;
+  --ns-border: #d9cfbf;
+  --ns-panelbg: #ffffff;
+  --ns-msgbg: #f3ece1;
+  --ns-muted: #4a5563;
+}
+
+.assistant-panels {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 240px;
+  gap: 16px;
+  margin-top: 16px;
+}
+
+/* Set the height once the runtime has mounted the chat, so a failed load leaves no
+   empty box. */
+#agent-app.ns-composed-app [data-ns-slot="chat"] { height: 640px; }
+#agent-app .ns-chat { background: var(--ns-bg); }
+
+/* The studio's form rules (labels as bold columns, 18px boxes, select padding) would
+   reach the runtime's own controls. Undo them here. */
+#agent-app input[type="checkbox"],
+#agent-app input[type="radio"] { width: auto; height: auto; }
+#agent-app label { display: block; gap: 0; font-size: inherit; }
+#agent-app .ns-header { flex-wrap: wrap; }
+#agent-app .ns-settings-body label { margin: 4px 0; font-weight: 400; }
+#agent-app legend { font-size: inherit; margin-bottom: 4px; }
+#agent-app .ns-w-label { font-family: inherit; }
+#agent-app .ns-widget label { margin: 0; }
+#agent-app .ns-w-radio label,
+#agent-app .ns-w-multi label,
+#agent-app .ns-w-toggle { font-weight: 400; }
+#agent-app .ns-w-toggle { font-size: 13px; }
+#agent-app button { margin: 0; }
+#agent-app .ns-w-choice { color: var(--ns-fg); }
+#agent-app .ns-devtoggle:not(.on):hover,
+#agent-app .ns-modal-close:hover { background: transparent; }
+#agent-app .ns-w-choice:disabled:hover { background: #fafbfc; }
+/* The runtime's message rule hides the partner consent card's own background, and its
+   Decline label then has too little contrast. */
+#agent-app .ns-consent { background: #fffbeb; }
+/* While a consent card waits, the status line above it already says "Contacting", though
+   nothing has been sent. Hide it until the visitor answers. */
+#agent-app .ns-msgs:has(.ns-consent-actions) > .ns-turn-status { display: none; }
+#agent-app .ns-msg { overflow-wrap: break-word; }
+#agent-app .ns-consent-actions { flex-wrap: wrap; }
+#agent-app .ns-consent-actions button { white-space: nowrap; }
+
+/* site.js and the runtime add their confirmation dialogs to <body>, outside #agent-app.
+   The studio has no dialogs of its own. */
+body > dialog h2 { margin: 0 0 12px; font: 700 1.25em var(--sans); }
+body > dialog button { margin-right: 8px; }
+.assistant-review { max-width: 640px; width: 85%; max-height: 85vh; overflow: auto; border: 1px solid #888; border-radius: 12px; padding: 24px; font: 16px var(--sans); }
+.assistant-review dl { display: grid; grid-template-columns: fit-content(40%) 1fr; gap: 4px 16px; margin: 12px 0; }
+.assistant-review dt { font-weight: 600; }
+.assistant-review dd { margin: 0; overflow-wrap: anywhere; }
+.assistant-review details { margin: 12px 0; }
+.assistant-review pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+.assistant-review .assistant-decline { background: transparent; color: inherit; border: 1px solid currentColor; }
+
+@media (max-width: 760px) {
+  .assistant-panels { grid-template-columns: 1fr; }
+  .assistant-review dl { grid-template-columns: 1fr; gap: 0; }
+  .assistant-review dd { margin-bottom: 8px; }
+}
 
 .footer { padding: 32px 0 56px; color: var(--ink-2); font-size: .94rem; }
 .footer p { margin: 6px 0; max-width: 70ch; }

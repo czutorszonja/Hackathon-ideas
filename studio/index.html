@@ -7,6 +7,8 @@
   <meta name="description" content="Draft a made-to-measure skirt pattern from your measurements or a 3D body scan, see it on a 3D body, print it at home and work out how much fabric to buy.">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="styles.css">
+  <script type="module" src="js/app.js"></script>
+  <script type="module" src="site.js"></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to the studio</a>
@@ -35,7 +37,7 @@
       <p class="eyebrow">Made-to-measure skirt patterns, drafted in your browser</p>
       <h1>Your measurements in, a skirt block out.</h1>
       <p class="lede">Type your measurements or upload a 3D scan of yourself. Bias &amp; Block drafts a straight, A-line or flared skirt pattern to fit, shows it on a 3D body, prints it at home on A4 or Letter, and tells you how much fabric to buy.</p>
-      <p class="privacy-note" id="privacy-note">Your scan and measurements stay in this browser. Nothing is uploaded. If you use the assistant, your chat and the pattern figures it reads go to the AI provider you choose.</p>
+      <p class="privacy-note" id="privacy-note">Your scan is measured in this browser and the studio uploads nothing. If you use the assistant, your chat and the measurements and pattern figures it reads go to the AI provider you choose, and a fabric question goes to The Remnant Room only after you allow it.</p>
     </section>
 
     <!-- 1. MEASURE -->
@@ -249,17 +251,25 @@
       <p class="shop-link" id="shop-link"></p>
     </section>
 
-    <!-- 6. ASSISTANT (mounted by site.js) -->
-    <section class="panel wrap" id="assistant" aria-labelledby="assistant-h">
+    <!-- 6. ASSISTANT (mounted by site.js; the page works without it) -->
+    <section id="assistant" class="panel wrap" aria-labelledby="assistant-heading">
       <header class="panel-head">
         <span class="step-no" aria-hidden="true">✦</span>
         <div>
-          <h2 id="assistant-h">Ask the studio assistant</h2>
-          <p>Ask for changes in plain words, like “make it A-line and 5 cm longer”, or ask what fabric would suit it.</p>
+          <h2 id="assistant-heading">Ask Bias &amp; Block</h2>
+          <p>Ask for changes in plain words, like “make it A-line and 5 cm longer”, ask how much fabric you need, or have it ask The Remnant Room for suitable fabric, its stock and the price of a cut.</p>
         </div>
       </header>
-      <p id="assistant-status" class="form-msg" role="status">The assistant is loading.</p>
-      <div id="agent-app"></div>
+      <p class="assistant-note">Your messages and this page's data, your measurements included, go to the AI provider you choose in the settings below. Changes the assistant makes to your pattern happen at once, and you can change them back here. It asks The Remnant Room only after you allow it, and adding fabric to the shop's basket happens in the shop's own window.</p>
+      <p id="assistant-status" class="form-msg" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still use the page directly.</p>
+      <div id="agent-app">
+        <div data-ns-slot="header"></div>
+        <div class="assistant-panels">
+          <div data-ns-slot="chat"></div>
+          <div data-ns-slot="agents"></div>
+        </div>
+        <div data-ns-slot="settings"></div>
+      </div>
     </section>
   </main>
 
@@ -271,6 +281,5 @@
     </div>
   </footer>
 
-  <script type="module" src="js/app.js"></script>
 </body>
 </html>

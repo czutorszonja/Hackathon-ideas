@@ -1,0 +1,84 @@
+{
+  "brand": "Bias & Block Assistant",
+  "networks": [
+    {
+      "name": "bias_and_block",
+      "front_man": "bias_and_block_assistant",
+      "hocon": "./bias_and_block.network.json",
+      "description": "Ask me to change your measurements or your skirt's shape, length and fit, to explain the pattern and how much fabric to buy, or to find matching fabric at The Remnant Room.",
+      "tags": [
+        "agentified-website"
+      ],
+      "sample_queries": [
+        "What finished waist, hip and hem will my skirt have, and how many metres of 150 cm fabric do I need?",
+        "Make it A-line and 5 cm longer, with no waistband.",
+        "How much 140 cm fabric would a flared skirt need for waist 80, hip 104, waist to hip 21 and waist to knee 60 cm? Don't change my pattern.",
+        "Can The Remnant Room suggest navy fabric for this skirt, and what would the cut cost?",
+        "Can you draft a matching bodice and post me a printed pattern?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [
+    "http://localhost:8081"
+  ],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Calls the partner sites in allowed_peers (The Remnant Room) only after the visitor agrees on a card. Other agent sites may call this network; bridge/bridge-actions.js lists what they get."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "bias_and_block",
+    "front_man": "bias_and_block_assistant",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#22344d"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "bias_and_block",
+        "front_man": "bias_and_block_assistant",
+        "aliases": [
+          "bias_and_block",
+          "bias_and_block_assistant"
+        ],
+        "url": "bias_and_block"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_studio_state",
+      "estimate_skirt",
+      "set_measurements",
+      "set_style",
+      "reset_style",
+      "set_fabric",
+      "set_preview"
+    ]
+  }
+}

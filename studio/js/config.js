@@ -6,7 +6,7 @@ export const SITE = {
   patternShopUrl: null,
   patternShopLabel: "Buy a ready-printed pattern",
   // The fabric shop partner site (its own agentic website). Leave null to hide the link.
-  fabricShopUrl: null,
+  fabricShopUrl: "http://localhost:8081/", // local dev; the shop's https address once hosted
   fabricShopName: "The Remnant Room",
 };
 

@@ -8,9 +8,10 @@ import { FABRIC_COLOURS } from "./js/config.js";
 
 const num = (description, minimum, maximum) => ({ type: "number", minimum, maximum, description });
 
-class SiteActions {
+export class SiteActions {
   static registerActions(actions) {
     actions.register(SiteActions.readStateAction());
+    actions.register(SiteActions.estimateSkirtAction());
     actions.register(SiteActions.setMeasurementsAction());
     actions.register(SiteActions.setStyleAction());
     actions.register(SiteActions.resetStyleAction());
@@ -21,17 +22,45 @@ class SiteActions {
   static readStateAction() {
     return {
       name: "get_studio_state",
-      description: "Read the studio as the visitor sees it: measurements (cm), style settings, the drafted pattern's finished sizes, pieces, notes and warnings, the fabric estimate (metres for the chosen width), scan results, preview settings, allowed values and page facts. Call it before answering about the pattern, fit, fabric amount or what the studio can do, and again in each turn that needs it: the visitor can also change the page.",
+      description: "Read the studio as the visitor sees it: measurements (cm), style settings, the drafted pattern's finished sizes, pieces, notes and warnings, the fabric estimate (metres for the chosen width), scan results, preview settings, allowed values and page facts with links (fabric shop, pattern shop). Changes nothing. Call it before answering about the pattern, fit, fabric amount or what the studio can do, and again in each turn that needs it: the visitor can also change the page.",
       effect: "read",
       inputSchema: { type: "object", properties: {}, additionalProperties: false },
       execute: () => App.page.getState(),
     };
   }
 
+  /** The input of estimate_skirt, which the bridge shares with the same schema. */
+  static estimateSchema() {
+    return {
+      type: "object",
+      additionalProperties: false,
+      required: ["waist", "hip", "hipDepth", "skirtLength"],
+      properties: {
+        waist: num("Natural waist circumference, cm.", 30, 200),
+        hip: num("Fullest hip circumference, cm.", 40, 220),
+        hipDepth: num("Waist to hip line down the side, cm.", 5, 50),
+        skirtLength: num("Waist to knee down the side, cm.", 10, 150),
+        silhouette: { type: "string", enum: ["straight", "a-line", "flared"], description: "Skirt shape. Default straight." },
+        lengthCm: num("Finished length waist to hem, cm. Default: waist to knee.", 10, 150),
+        fabricWidthCm: num("Fabric width, cm. Default 150.", 70, 300),
+      },
+    };
+  }
+
+  static estimateSkirtAction() {
+    return {
+      name: "estimate_skirt",
+      description: "Work out a skirt's finished sizes and how many metres of fabric to buy for measurements given in the chat, such as someone else's or a what-if, on the studio's default fit (ease, allowances, waistband). Changes nothing on the page. Returns finished sizes, pieces, recommendedMetres, layout notes and warnings, or ok false with a reason and field. For the visitor's own pattern, read the studio state instead.",
+      effect: "read",
+      inputSchema: SiteActions.estimateSchema(),
+      execute: (args) => App.page.estimateSkirt(args),
+    };
+  }
+
   static setMeasurementsAction() {
     return {
       name: "set_measurements",
-      description: "Change body measurements, only when the visitor gives new figures or asks for a change. Give only the ones that change, in centimetres (convert inches x 2.54 and say so). Redrafts the pattern. Returns the new state, or ok false with a reason and field.",
+      description: "Change body measurements. Call it only when the visitor asks for a change or gives new figures for their own pattern. Give only the ones that change, in centimetres (convert inches x 2.54 and say so). Redrafts the pattern. Returns the new state, or ok false with a reason and field.",
       effect: "write",
       inputSchema: {
         type: "object",

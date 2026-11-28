@@ -14,6 +14,9 @@ const MEASUREMENT_KEYS = ["waist", "hip", "hipDepth", "skirtLength", "bust", "he
 const OPTIONAL_MEASUREMENTS = new Set(["bust", "height"]);
 const BODY_LIMITS = { bust: [60, 170], height: [120, 210] };
 const SILHOUETTES = ["straight", "a-line", "flared"];
+const DEFAULT_FABRIC_WIDTH = 150;
+const ESTIMATE_KEYS = ["waist", "hip", "hipDepth", "skirtLength", "silhouette", "lengthCm", "fabricWidthCm"];
+const TOILE_ADVICE = "Always make a toile (test version) before cutting good fabric.";
 const MEASUREMENT_LABELS = {
   waist: "Waist", hip: "Hip", hipDepth: "Waist to hip", skirtLength: "Waist to knee",
   bust: "Bust", height: "Height",
@@ -39,7 +42,7 @@ export class StudioPage {
     this.measurementSource = "starter";
     this.style = normalizeStyle({});
     this.style.lengthCm = null; // null: follow the waist-to-knee measurement
-    this.fabric = { widthCm: 150, directional: false, colour: "navy", print: "" };
+    this.fabric = { widthCm: DEFAULT_FABRIC_WIDTH, directional: false, colour: "navy", print: "" };
     this.preview = { motion: reduceMotion() ? "still" : "sway", autoRotate: false };
     this.scan = { status: "none", confidence: null, notes: [], warnings: [], measured: null };
     this.scanMesh = null;
@@ -102,10 +105,10 @@ export class StudioPage {
   pageFacts() {
     return {
       units: "All figures are centimetres.",
-      privacy: "Scans and measurements stay in the visitor's browser; nothing is uploaded by the site.",
+      privacy: "The studio uploads nothing: scan files are measured in the visitor's browser. The assistant sends the chat, and the measurements and pattern figures it reads, to the AI provider the visitor chose.",
       printing: "Print at 100% (actual size) and check the 5 cm test square before taping pages together. Paper: A4 or US Letter.",
       method: "Close-fitting straight skirt block (front on fold, back in two with a centre-back zip), with A-line and flared variations made by transferring dart into hem flare.",
-      advice: "Always make a toile (test version) before cutting good fabric.",
+      advice: TOILE_ADVICE,
       fabricShop: SITE.fabricShopUrl ? { name: SITE.fabricShopName, url: SITE.fabricShopUrl } : null,
       patternShop: SITE.patternShopUrl ? { label: SITE.patternShopLabel, url: SITE.patternShopUrl } : null,
     };
@@ -117,6 +120,73 @@ export class StudioPage {
 
   draftStyle(style = this.style, measurements = this.measurements) {
     return { ...style, lengthCm: style.lengthCm == null ? measurements.skirtLength : style.lengthCm };
+  }
+
+  /**
+   * Draft a skirt for the measurements given and work out its fabric, on the studio's
+   * default fit (ease, allowances, waistband) and plain, non-directional fabric. It reads
+   * and changes nothing on the page, so it answers "what if" questions, and other sites.
+   */
+  estimateSkirt(input) {
+    const p = input || {};
+    for (const key of Object.keys(p)) {
+      if (!ESTIMATE_KEYS.includes(key)) {
+        return { ok: false, reason: `"${key}" is not something this estimate uses.`, field: key };
+      }
+    }
+    const number = (key, label) => {
+      const value = typeof p[key] === "string" ? Number(p[key]) : p[key];
+      if (typeof value !== "number" || !Number.isFinite(value)) {
+        return { refusal: { ok: false, reason: `${label} needs a number in centimetres.`, field: key } };
+      }
+      return { value: round1(value) };
+    };
+    const measurements = {};
+    for (const key of ["waist", "hip", "hipDepth", "skirtLength"]) {
+      const n = number(key, MEASUREMENT_LABELS[key]);
+      if (n.refusal) return n.refusal;
+      measurements[key] = n.value;
+    }
+    const silhouette = p.silhouette == null ? "straight" : p.silhouette;
+    if (!SILHOUETTES.includes(silhouette)) {
+      return { ok: false, reason: `Silhouette must be one of: ${SILHOUETTES.join(", ")}.`, field: "silhouette" };
+    }
+    let lengthCm = measurements.skirtLength;
+    if (p.lengthCm != null) {
+      const n = number("lengthCm", "Finished length");
+      if (n.refusal) return n.refusal;
+      lengthCm = n.value;
+    }
+    let fabricWidthCm = DEFAULT_FABRIC_WIDTH;
+    if (p.fabricWidthCm != null) {
+      const n = number("fabricWidthCm", "Fabric width");
+      if (n.refusal) return n.refusal;
+      fabricWidthCm = n.value;
+    }
+    const style = { ...normalizeStyle({ silhouette }), lengthCm, hemFlareCm: null };
+    const drafted = draftSkirt(measurements, style);
+    if (!drafted.ok) return drafted;
+    const d = drafted.draft;
+    const est = estimateFabric(d, { fabricWidthCm, directional: false });
+    if (!est.ok) return est;
+    return clone({
+      ok: true,
+      measurements,
+      silhouette,
+      fabricWidthCm,
+      finished: d.summary,
+      fit: {
+        waistEaseCm: d.style.waistEaseCm, hipEaseCm: d.style.hipEaseCm,
+        seamAllowanceCm: d.style.seamAllowanceCm, hemAllowanceCm: d.style.hemAllowanceCm,
+        waistband: d.style.waistband,
+      },
+      pieces: d.pieces.map((piece) => ({ name: piece.name, cut: piece.cut })),
+      recommendedMetres: est.recommendedMetres,
+      layoutLengthCm: Math.round(est.lengthCm),
+      notes: est.notes,
+      warnings: d.warnings,
+      advice: TOILE_ADVICE,
+    });
   }
 
   // ---------- operations ----------
@@ -338,6 +408,7 @@ class PageView {
     this.page = page;
     this.previewLoading = null;
     this.scanModule = null;
+    this.marked = new Map(); // form -> the input its last refusal marked
   }
 
   init() {
@@ -366,13 +437,29 @@ class PageView {
       input.removeAttribute("aria-invalid");
       input.setCustomValidity("");
     }
+    this.marked.delete(form);
     if (!field) return null;
     const input = form.querySelector(`[name="${CSS.escape(field)}"]`);
     if (input) {
       input.setAttribute("aria-invalid", "true");
       input.setCustomValidity(reason || "");
+      this.marked.set(form, input);
     }
     return input;
+  }
+
+  /**
+   * Clear a form's last refusal once the state changes, so an old error never sits next
+   * to a new result, such as a change the assistant made. Moves no focus.
+   */
+  clearRefusal(form, msg) {
+    if (String(msg.className).includes("bad")) this.setMsg(msg, "");
+    const input = this.marked.get(form);
+    if (input) {
+      input.removeAttribute("aria-invalid");
+      input.setCustomValidity("");
+      this.marked.delete(form);
+    }
   }
 
   setValue(input, value) {
@@ -703,6 +790,8 @@ class PageView {
     const page = this.page;
     const m = page.measurements;
     const mf = $("#measure-form");
+    this.clearRefusal(mf, $("#measure-msg"));
+    this.clearRefusal($("#style-form"), $("#style-msg"));
     for (const key of MEASUREMENT_KEYS) this.setValue(mf.elements[key], m[key]);
 
     const sf = $("#style-form");

@@ -1,0 +1,11 @@
+{
+  "networks": [
+    {
+      "name": "bias_and_block"
+    }
+  ],
+  "actions": {
+    "version": 1,
+    "module": "./bridge-actions.js"
+  }
+}
