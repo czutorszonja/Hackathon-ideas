@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bias &amp; Block — skirt pattern studio</title>
+  <meta name="description" content="Draft a made-to-measure skirt pattern from your measurements or a 3D body scan, see it on a 3D body, print it at home and work out how much fabric to buy.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to the studio</a>
+
+  <header class="masthead">
+    <div class="wrap masthead-inner">
+      <a class="brand" href="./" aria-label="Bias and Block, home">
+        <svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true"><path d="M8 6h16l8 28H4z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M14 6l2 10M26 6l-2 10" stroke="currentColor" stroke-width="1.6"/><path d="M4 34h28" stroke="currentColor" stroke-width="1.6" stroke-dasharray="2.5 2"/></svg>
+        <span>Bias <em>&amp;</em> Block</span>
+      </a>
+      <nav aria-label="Studio steps">
+        <ol class="steps-nav">
+          <li><a href="#measure">Measure</a></li>
+          <li><a href="#style">Style</a></li>
+          <li><a href="#preview">Preview</a></li>
+          <li><a href="#pattern">Pattern</a></li>
+          <li><a href="#fabric">Fabric</a></li>
+          <li><a href="#assistant">Assistant</a></li>
+        </ol>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero wrap">
+      <p class="eyebrow">Made-to-measure skirt patterns, drafted in your browser</p>
+      <h1>Your measurements in, a skirt block out.</h1>
+      <p class="lede">Type your measurements or upload a 3D scan of yourself. Bias &amp; Block drafts a straight, A-line or flared skirt pattern to fit, shows it on a 3D body, prints it at home on A4 or Letter, and tells you how much fabric to buy.</p>
+      <p class="privacy-note" id="privacy-note">Your scan and measurements stay in this browser. Nothing is uploaded. If you use the assistant, your chat and the pattern figures it reads go to the AI provider you choose.</p>
+    </section>
+
+    <!-- 1. MEASURE -->
+    <section class="panel wrap" id="measure" aria-labelledby="measure-h">
+      <header class="panel-head">
+        <span class="step-no" aria-hidden="true">1</span>
+        <div>
+          <h2 id="measure-h">Measure</h2>
+          <p>Type your measurements, or let a 3D body scan measure you.</p>
+        </div>
+      </header>
+
+      <div class="tabs" role="tablist" aria-label="How to measure">
+        <button role="tab" id="tab-manual" aria-controls="pane-manual" aria-selected="true">Type measurements</button>
+        <button role="tab" id="tab-scan" aria-controls="pane-scan" aria-selected="false" tabindex="-1">Use a 3D scan</button>
+      </div>
+
+      <div role="tabpanel" id="pane-manual" aria-labelledby="tab-manual">
+        <form id="measure-form" class="grid-form" novalidate>
+          <label>Waist <span class="hint">around the natural waist</span>
+            <span class="unit-input"><input id="m-waist" name="waist" type="number" inputmode="decimal" step="0.5" required><span>cm</span></span>
+          </label>
+          <label>Hip <span class="hint">around the fullest part</span>
+            <span class="unit-input"><input id="m-hip" name="hip" type="number" inputmode="decimal" step="0.5" required><span>cm</span></span>
+          </label>
+          <label>Waist to hip <span class="hint">down the side</span>
+            <span class="unit-input"><input id="m-hipDepth" name="hipDepth" type="number" inputmode="decimal" step="0.5" required><span>cm</span></span>
+          </label>
+          <label>Waist to knee <span class="hint">down the side</span>
+            <span class="unit-input"><input id="m-skirtLength" name="skirtLength" type="number" inputmode="decimal" step="0.5" required><span>cm</span></span>
+          </label>
+          <label>Bust <span class="hint">optional, for the 3D body</span>
+            <span class="unit-input"><input id="m-bust" name="bust" type="number" inputmode="decimal" step="0.5"><span>cm</span></span>
+          </label>
+          <label>Height <span class="hint">optional, for the 3D body</span>
+            <span class="unit-input"><input id="m-height" name="height" type="number" inputmode="decimal" step="0.5"><span>cm</span></span>
+          </label>
+          <div class="form-actions">
+            <button type="submit" class="btn primary">Draft my pattern</button>
+            <p class="form-msg" id="measure-msg" role="status" aria-live="polite"></p>
+          </div>
+        </form>
+      </div>
+
+      <div role="tabpanel" id="pane-scan" aria-labelledby="tab-scan" hidden>
+        <div class="scan-grid">
+          <div>
+            <h3>How to scan</h3>
+            <p>Use a free 3D scanning app on your phone (for example Polycam, KIRI Engine or Scaniverse). Have someone walk slowly around you, then export the model as <strong>GLB, OBJ, PLY or STL</strong>.</p>
+            <ul class="tips" id="scan-tips"></ul>
+          </div>
+          <form id="scan-form" class="scan-form" novalidate>
+            <label class="drop" id="scan-drop">
+              <input id="scan-file" type="file" accept=".glb,.gltf,.obj,.ply,.stl">
+              <span class="drop-title">Choose your scan file</span>
+              <span class="hint">or drop it here — GLB, OBJ, PLY or STL</span>
+            </label>
+            <label>Your height <span class="hint">recommended: sets the scan's real size</span>
+              <span class="unit-input"><input id="scan-height" type="number" inputmode="decimal" step="0.5" placeholder="e.g. 165"><span>cm</span></span>
+            </label>
+            <div class="form-actions">
+              <button type="submit" class="btn primary">Measure my scan</button>
+              <button type="button" class="btn ghost" id="scan-sample">Try a sample scan</button>
+            </div>
+            <p class="form-msg" id="scan-msg" role="status" aria-live="polite"></p>
+          </form>
+        </div>
+        <div class="scan-result" id="scan-result" hidden>
+          <h3>What the scan measured</h3>
+          <p class="confidence" id="scan-confidence"></p>
+          <dl class="figures" id="scan-figures"></dl>
+          <ul class="notes" id="scan-notes"></ul>
+          <p>Check these against a tape measure if you can. You can correct any of them on the <button type="button" class="linklike" id="scan-to-manual">Type measurements</button> tab.</p>
+          <button type="button" class="btn primary" id="scan-use">Use these measurements</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. STYLE -->
+    <section class="panel wrap" id="style" aria-labelledby="style-h">
+      <header class="panel-head">
+        <span class="step-no" aria-hidden="true">2</span>
+        <div>
+          <h2 id="style-h">Style</h2>
+          <p>Choose the shape, length and fit. The pattern and preview update as you go.</p>
+        </div>
+      </header>
+      <form id="style-form" class="style-form" novalidate>
+        <fieldset class="silhouettes">
+          <legend>Silhouette</legend>
+          <label class="sil"><input type="radio" name="silhouette" value="straight"><span class="sil-card"><svg viewBox="0 0 60 70" aria-hidden="true"><path d="M18 6h24l3 24-1 34H16l-1-34z"/></svg>Straight</span></label>
+          <label class="sil"><input type="radio" name="silhouette" value="a-line"><span class="sil-card"><svg viewBox="0 0 60 70" aria-hidden="true"><path d="M18 6h24l4 22 8 36H6l8-36z"/></svg>A-line</span></label>
+          <label class="sil"><input type="radio" name="silhouette" value="flared"><span class="sil-card"><svg viewBox="0 0 60 70" aria-hidden="true"><path d="M19 6h22l5 16 13 42c-8 3-14-2-20 1s-12-2-18 1-12-3-18-1L14 22z"/></svg>Flared</span></label>
+        </fieldset>
+        <div class="grid-form">
+          <label>Finished length <span class="hint">waist to hem</span>
+            <span class="unit-input"><input id="s-lengthCm" name="lengthCm" type="number" inputmode="decimal" step="0.5"><span>cm</span></span>
+          </label>
+          <label>Hem flare <span class="hint">added at each side seam; blank = style default</span>
+            <span class="unit-input"><input id="s-hemFlareCm" name="hemFlareCm" type="number" inputmode="decimal" step="0.5"><span>cm</span></span>
+          </label>
+          <label>Hip ease <span class="hint">total, for movement</span>
+            <span class="unit-input"><input id="s-hipEaseCm" name="hipEaseCm" type="number" inputmode="decimal" step="0.5"><span>cm</span></span>
+          </label>
+          <label>Waist ease <span class="hint">total</span>
+            <span class="unit-input"><input id="s-waistEaseCm" name="waistEaseCm" type="number" inputmode="decimal" step="0.5"><span>cm</span></span>
+          </label>
+          <label>Seam allowance
+            <span class="unit-input"><input id="s-seamAllowanceCm" name="seamAllowanceCm" type="number" inputmode="decimal" step="0.1"><span>cm</span></span>
+          </label>
+          <label>Hem allowance
+            <span class="unit-input"><input id="s-hemAllowanceCm" name="hemAllowanceCm" type="number" inputmode="decimal" step="0.5"><span>cm</span></span>
+          </label>
+          <label class="check"><input id="s-waistband" name="waistband" type="checkbox"> Add a waistband</label>
+          <label>Waistband width
+            <span class="unit-input"><input id="s-waistbandWidthCm" name="waistbandWidthCm" type="number" inputmode="decimal" step="0.5"><span>cm</span></span>
+          </label>
+        </div>
+        <div class="form-actions">
+          <button type="submit" class="btn primary">Update pattern</button>
+          <button type="button" class="btn ghost" id="style-reset">Reset to defaults</button>
+          <p class="form-msg" id="style-msg" role="status" aria-live="polite"></p>
+        </div>
+      </form>
+    </section>
+
+    <!-- 3. PREVIEW -->
+    <section class="panel wrap" id="preview" aria-labelledby="preview-h">
+      <header class="panel-head">
+        <span class="step-no" aria-hidden="true">3</span>
+        <div>
+          <h2 id="preview-h">Preview</h2>
+          <p id="preview-sub">Drag to turn the body, pinch or scroll to zoom.</p>
+        </div>
+      </header>
+      <div class="preview-grid">
+        <div class="stage" id="stage" aria-label="3D preview of the skirt" role="img"></div>
+        <form class="preview-controls" id="preview-form">
+          <fieldset>
+            <legend>Movement</legend>
+            <div class="seg">
+              <label><input type="radio" name="motion" value="still"><span>Still</span></label>
+              <label><input type="radio" name="motion" value="sway"><span>Sway</span></label>
+              <label><input type="radio" name="motion" value="walk"><span>Walk</span></label>
+            </div>
+          </fieldset>
+          <label class="check"><input type="checkbox" id="p-rotate"> Turn slowly</label>
+          <fieldset>
+            <legend>Fabric look</legend>
+            <div class="swatches" id="swatches"></div>
+            <label>Print
+              <select id="p-print">
+                <option value="">Plain</option>
+                <option value="stripe">Stripe</option>
+                <option value="gingham">Gingham</option>
+              </select>
+            </label>
+          </fieldset>
+          <p class="body-source" id="body-source"></p>
+        </form>
+      </div>
+    </section>
+
+    <!-- 4. PATTERN -->
+    <section class="panel wrap" id="pattern" aria-labelledby="pattern-h">
+      <header class="panel-head">
+        <span class="step-no" aria-hidden="true">4</span>
+        <div>
+          <h2 id="pattern-h">Pattern</h2>
+          <p>Solid lines are stitching lines, dashed lines are cutting lines.</p>
+        </div>
+      </header>
+      <div class="pattern-summary" id="pattern-summary"></div>
+      <div class="pattern-view" id="pattern-view" role="img" aria-label="Skirt pattern pieces"></div>
+      <ul class="notes" id="pattern-notes"></ul>
+      <div class="form-actions">
+        <button type="button" class="btn primary" id="dl-svg">Download full-size SVG</button>
+        <label class="inline">Paper
+          <select id="paper">
+            <option value="A4">A4</option>
+            <option value="Letter">US Letter</option>
+          </select>
+        </label>
+        <button type="button" class="btn ghost" id="print-tiles">Print at home</button>
+      </div>
+      <p class="hint">Print at 100% (“actual size”), then check the 5 cm test square before you tape the pages together.</p>
+    </section>
+
+    <!-- 5. FABRIC -->
+    <section class="panel wrap" id="fabric" aria-labelledby="fabric-h">
+      <header class="panel-head">
+        <span class="step-no" aria-hidden="true">5</span>
+        <div>
+          <h2 id="fabric-h">Fabric</h2>
+          <p>How much to buy, and how to lay the pieces out.</p>
+        </div>
+      </header>
+      <form id="fabric-form" class="grid-form" novalidate>
+        <label>Fabric width
+          <select id="f-width">
+            <option value="112">112 cm (44″)</option>
+            <option value="140">140 cm (55″)</option>
+            <option value="150">150 cm (59″)</option>
+          </select>
+        </label>
+        <label class="check"><input type="checkbox" id="f-directional"> One-way print or nap (velvet, corduroy)</label>
+      </form>
+      <div class="fabric-result" id="fabric-result" aria-live="polite"></div>
+      <div class="layout-view" id="layout-view" role="img" aria-label="Cutting layout"></div>
+      <ul class="notes" id="fabric-notes"></ul>
+      <p class="shop-link" id="shop-link"></p>
+    </section>
+
+    <!-- 6. ASSISTANT (mounted by site.js) -->
+    <section class="panel wrap" id="assistant" aria-labelledby="assistant-h">
+      <header class="panel-head">
+        <span class="step-no" aria-hidden="true">✦</span>
+        <div>
+          <h2 id="assistant-h">Ask the studio assistant</h2>
+          <p>Ask for changes in plain words, like “make it A-line and 5 cm longer”, or ask what fabric would suit it.</p>
+        </div>
+      </header>
+      <p id="assistant-status" class="form-msg" role="status">The assistant is loading.</p>
+      <div id="agent-app"></div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap">
+      <p>Bias &amp; Block drafts a close-fitting straight skirt block and its variations. Always make a toile (test version) first.</p>
+      <p id="etsy-line"></p>
+      <p class="hint">An open agentic website: its agent network is public at <a href="bias_and_block.network.json">bias_and_block.network.json</a>.</p>
+    </div>
+  </footer>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

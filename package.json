@@ -1,0 +1,8 @@
+{
+  "name": "pattern-studio",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test \"studio/tests/*.test.mjs\""
+  }
+}

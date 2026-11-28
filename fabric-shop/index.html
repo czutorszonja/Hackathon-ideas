@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The Remnant Room — dressmaking fabric, cut to order</title>
+  <meta name="description" content="An independent dressmaking-fabric shop: cottons, linens, wools, cords and velvets for skirts and dresses, cut to order in 10 cm steps. A demo shop.">
+  <meta name="theme-color" content="#173f30">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to the fabrics</a>
+
+  <header class="masthead">
+    <div class="wrap masthead-inner">
+      <a class="brand" href="./" aria-label="The Remnant Room, home">
+        <svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true">
+          <!-- a wooden thread spool -->
+          <rect x="9" y="5" width="22" height="5" rx="1.5" fill="currentColor"/>
+          <rect x="9" y="30" width="22" height="5" rx="1.5" fill="currentColor"/>
+          <rect x="12" y="10" width="16" height="20" fill="none" stroke="currentColor" stroke-width="1.6"/>
+          <path d="M12 13.5h16M12 17h16M12 20.5h16M12 24h16M12 27.5h16" stroke="currentColor" stroke-width="1.3"/>
+          <path d="M28 22c4 1 5 5 3 8" fill="none" stroke="currentColor" stroke-width="1.3" stroke-dasharray="2 1.6"/>
+        </svg>
+        <span class="brand-name">The Remnant Room</span>
+      </a>
+      <nav aria-label="Sections" class="site-nav">
+        <a href="#fabrics">Fabrics</a>
+        <a href="#policies">Cutting &amp; policies</a>
+        <a href="#assistant">Assistant</a>
+      </nav>
+      <a class="basket-chip" id="header-basket" href="#basket" aria-label="Basket">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1.4 11H6.4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 8a3 3 0 0 1 6 0" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+        <span class="chip-label">Basket</span>
+        <span class="chip-count" id="basket-count">0</span>
+      </a>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero wrap" aria-labelledby="hero-h">
+      <div class="hero-text">
+      <p class="eyebrow">Independent dressmaking fabric · Hollowmere</p>
+      <h1 id="hero-h">Good cloth for skirts and dresses, cut to the length you need.</h1>
+      <p class="lede">Cottons, linens, wools, cords and velvets, chosen for dressmakers. Every cut is measured by hand from the roll in 10&nbsp;cm steps, from half a metre.</p>
+      <p class="demo-notice" id="demo-notice"></p>
+      <p class="today" id="year-note"></p>
+      </div>
+      <svg class="hero-art" viewBox="0 0 420 300" aria-hidden="true" focusable="false">
+        <!-- shelf of fabric bolts -->
+        <defs>
+          <pattern id="art-wale" width="6" height="10" patternUnits="userSpaceOnUse"><rect width="6" height="10" fill="#9c4a25"/><rect width="2" height="10" fill="#7d3a1c"/></pattern>
+          <pattern id="art-check" width="16" height="16" patternUnits="userSpaceOnUse"><rect width="16" height="16" fill="#fbf8f0"/><rect width="8" height="16" fill="#233257" opacity=".5"/><rect width="16" height="8" fill="#233257" opacity=".5"/></pattern>
+          <pattern id="art-stripe" width="14" height="10" patternUnits="userSpaceOnUse"><rect width="14" height="10" fill="#fbf8f0"/><rect width="7" height="10" fill="#4a74a8"/></pattern>
+        </defs>
+        <rect x="10" y="262" width="400" height="14" rx="3" fill="#7a5710"/>
+        <rect x="10" y="276" width="400" height="6" fill="#5c420c"/>
+        <g>
+          <rect x="30" y="92" width="62" height="170" rx="6" fill="#173f30"/>
+          <rect x="30" y="92" width="62" height="18" rx="6" fill="#256049"/>
+          <rect x="102" y="70" width="62" height="192" rx="6" fill="url(#art-wale)"/>
+          <rect x="174" y="110" width="62" height="152" rx="6" fill="url(#art-check)" stroke="#cbbb94"/>
+          <rect x="246" y="58" width="62" height="204" rx="6" fill="#c4952f"/>
+          <rect x="246" y="58" width="62" height="18" rx="6" fill="#e4c06a"/>
+          <rect x="318" y="124" width="62" height="138" rx="6" fill="url(#art-stripe)" stroke="#cbbb94"/>
+        </g>
+        <!-- tape measure draped over the bolts -->
+        <path d="M18 60c60 30 120 -10 190 20s140 10 200 -20" fill="none" stroke="#f3dc95" stroke-width="14" stroke-linecap="round"/>
+        <path d="M18 60c60 30 120 -10 190 20s140 10 200 -20" fill="none" stroke="#7a5710" stroke-width="2" stroke-dasharray="1.5 8"/>
+        <!-- swing tag -->
+        <g transform="translate(330 160) rotate(-8)">
+          <path d="M0 0h58l12 14-12 14H0z" fill="#fffbf1" stroke="#7a5710" stroke-width="1.5"/>
+          <circle cx="60" cy="14" r="3" fill="#7a5710"/>
+          <text x="8" y="19" font-family="Georgia, serif" font-size="13" font-weight="700" fill="#173f30">0.1 m</text>
+        </g>
+      </svg>
+    </section>
+
+    <div class="wrap layout">
+      <section class="catalogue" id="fabrics" aria-labelledby="fabrics-h">
+        <div class="section-head">
+          <h2 id="fabrics-h" tabindex="-1">Fabrics</h2>
+          <p class="results-count" id="results-count" role="status"></p>
+        </div>
+
+        <form class="filters" id="filters" role="search" aria-label="Filter fabrics">
+          <div class="field field-query">
+            <label for="f-query">Search</label>
+            <input id="f-query" type="search" name="query" placeholder="e.g. linen, velvet, navy" autocomplete="off">
+          </div>
+          <div class="field">
+            <label for="f-fibre">Fibre</label>
+            <select id="f-fibre" name="fibre"><option value="">Any fibre</option></select>
+          </div>
+          <div class="field">
+            <label for="f-colour">Colour</label>
+            <select id="f-colour" name="colourFamily"><option value="">Any colour</option></select>
+          </div>
+          <div class="field">
+            <label for="f-width">Width</label>
+            <select id="f-width" name="minWidthCm"><option value="">Any width</option></select>
+          </div>
+          <div class="field">
+            <label for="f-goodfor">Good for</label>
+            <select id="f-goodfor" name="goodFor"><option value="">Anything</option></select>
+          </div>
+          <div class="field field-reset">
+            <button type="reset" class="btn btn-quiet">Clear filters</button>
+          </div>
+        </form>
+
+        <div class="fabric-grid" id="fabric-grid"></div>
+      </section>
+
+      <aside class="side" aria-label="Basket and checkout">
+        <section class="basket panel" id="basket" aria-labelledby="basket-h">
+          <h2 id="basket-h" tabindex="-1">Your basket</h2>
+          <p class="sr-only" id="basket-live" aria-live="polite" aria-atomic="true"></p>
+          <p class="basket-empty" id="basket-empty">Your basket is empty. Choose a colour and a length on any fabric to add it.</p>
+          <ul class="basket-lines" id="basket-lines"></ul>
+          <div class="basket-foot" id="basket-foot" hidden>
+            <p class="subtotal"><span>Subtotal</span> <strong id="basket-subtotal">£0.00</strong></p>
+            <p class="fine">Postage is worked out at checkout. Collection from the shop is free.</p>
+          </div>
+        </section>
+
+        <section class="checkout panel" id="checkout" aria-labelledby="checkout-h" hidden>
+          <h2 id="checkout-h">Checkout</h2>
+          <p class="demo-tag">Demo — no payment taken, nothing will be posted</p>
+          <p class="form-error" id="checkout-error" role="alert" tabindex="-1" hidden></p>
+
+          <form id="checkout-form" novalidate>
+            <div class="field">
+              <label for="c-name">Name</label>
+              <input id="c-name" name="name" autocomplete="name" required>
+            </div>
+            <div class="field">
+              <label for="c-email">Email</label>
+              <input id="c-email" name="email" type="email" autocomplete="email" required>
+            </div>
+            <fieldset class="field choice">
+              <legend>Collection or post</legend>
+              <label class="radio"><input type="radio" id="c-pickup" name="fulfilment" value="pickup" checked> Collect from the shop <span class="hint">free</span></label>
+              <label class="radio"><input type="radio" id="c-post" name="fulfilment" value="post"> Tracked post <span class="hint">£3.95, free over £60</span></label>
+            </fieldset>
+            <div class="field" id="address-row" hidden>
+              <label for="c-address">Postal address <span class="hint">including postcode</span></label>
+              <textarea id="c-address" name="address" rows="3" autocomplete="street-address"></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary btn-wide">Review order</button>
+          </form>
+
+          <div class="review" id="review" hidden>
+            <h3 id="review-h" tabindex="-1">Check your demo order</h3>
+            <ul class="summary-lines" id="review-lines"></ul>
+            <dl class="totals">
+              <div><dt>Subtotal</dt><dd id="review-subtotal"></dd></div>
+              <div><dt>Delivery</dt><dd id="review-delivery"></dd></div>
+              <div class="grand"><dt>Total</dt><dd id="review-total"></dd></div>
+            </dl>
+            <p class="review-who" id="review-who"></p>
+            <p class="review-how" id="review-how"></p>
+            <div class="button-row">
+              <button type="button" class="btn btn-quiet" id="review-back">Back</button>
+              <button type="button" class="btn btn-primary" id="review-place">Place demo order</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="confirmation panel" id="confirmation" aria-labelledby="confirm-h" hidden>
+          <h2 id="confirm-h" tabindex="-1">Thank you — demo order placed</h2>
+          <p class="demo-tag">Demo — no payment taken, nothing will be posted</p>
+          <p class="order-no">Order number <strong id="confirm-number"></strong></p>
+          <ul class="summary-lines" id="confirm-lines"></ul>
+          <p>Total: <strong id="confirm-total"></strong></p>
+          <p id="confirm-how"></p>
+          <button type="button" class="btn btn-quiet" id="confirm-dismiss">Keep browsing</button>
+        </section>
+      </aside>
+    </div>
+
+    <section class="policies wrap" id="policies" aria-labelledby="policies-h">
+      <h2 id="policies-h">Cutting &amp; policies</h2>
+      <div class="policy-grid" id="policies-body"></div>
+    </section>
+
+    <section id="assistant" class="assistant wrap" aria-labelledby="assistant-h">
+      <h2 id="assistant-h">Ask the shop assistant</h2>
+      <p id="assistant-status" role="status"></p>
+      <div id="agent-app"></div>
+    </section>
+  </main>
+
+  <footer class="site-foot">
+    <div class="wrap">
+      <p>The Remnant Room is a made-up shop for a demo. Fabrics, prices and stock are examples.</p>
+    </div>
+  </footer>
+
+  <noscript><p class="wrap">This shop needs JavaScript to show the fabrics and basket.</p></noscript>
+  <script type="module" src="js/shop.js"></script>
+</body>
+</html>

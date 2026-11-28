@@ -1,0 +1,376 @@
+// Tests for the Remnant Room page object, without a browser.
+// Run: node --test "fabric-shop/tests/*.test.mjs"
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { ShopPage, App, formatPence, validateMetres } from "../js/shop.js";
+import { FABRICS, SHOP } from "../js/catalog.js";
+
+const fixedNow = () => new Date(2026, 10, 28, 11, 15); // Sat 28 Nov 2026, 11:15 local
+const newPage = () => new ShopPage({ now: fixedNow });
+const ORDER = { name: "Ada Lovelace", email: "ada@example.com", fulfilment: "pickup" };
+
+function snapshot(page) {
+  const s = page.getState();
+  return JSON.stringify({ basket: s.basket, version: s.version, catalogue: s.catalogue, latestOrder: s.latestOrder });
+}
+
+test("imports without a DOM and exposes App.page", () => {
+  assert.equal(typeof document, "undefined");
+  assert.ok(App.page instanceof ShopPage);
+  assert.equal(App.view, null);
+});
+
+test("catalogue data is well formed", () => {
+  assert.ok(FABRICS.length >= 14 && FABRICS.length <= 18);
+  const ids = new Set();
+  for (const f of FABRICS) {
+    assert.ok(!ids.has(f.id), `duplicate id ${f.id}`);
+    ids.add(f.id);
+    assert.ok([112, 140, 150].includes(f.widthCm));
+    assert.ok(["crisp", "medium", "fluid"].includes(f.drape));
+    assert.equal(typeof f.stretch, "boolean");
+    assert.equal(typeof f.directional, "boolean");
+    assert.ok(f.colours.length > 0);
+    for (const c of f.colours) {
+      assert.match(c.hex, /^#[0-9a-f]{6}$/i);
+      assert.ok(Number.isInteger(Math.round(c.stockMetres * 10)));
+    }
+  }
+});
+
+test("getState is plain JSON with dates from the clock", () => {
+  const s = newPage().getState();
+  assert.deepEqual(JSON.parse(JSON.stringify(s)), s);
+  assert.equal(s.today.iso, "2026-11-28");
+  assert.equal(s.today.label, "Sat, Nov 28, 2026");
+  assert.equal(s.today.openingHours, "09:30–17:00");
+  assert.equal(s.today.shopOpenNow, true);
+  assert.equal(s.version, 0);
+  assert.equal(s.basket.subtotal, "£0.00");
+  assert.equal(s.shop.name, SHOP.name);
+  assert.equal(s.latestOrder, null);
+});
+
+test("formatPence", () => {
+  assert.equal(formatPence(0), "£0.00");
+  assert.equal(formatPence(1250), "£12.50");
+  assert.equal(formatPence(5), "£0.05");
+  assert.equal(formatPence(123456), "£1,234.56");
+});
+
+test("searchFabrics filters", () => {
+  const p = newPage();
+  const all = p.searchFabrics();
+  assert.equal(all.count, FABRICS.length);
+
+  const linen = p.searchFabrics({ fibre: "linen" });
+  assert.deepEqual(linen.fabrics.map((f) => f.id), ["washed-linen"]);
+
+  const stretchy = p.searchFabrics({ stretch: true });
+  assert.ok(stretchy.count >= 2 && stretchy.fabrics.every((f) => f.stretch));
+
+  const dir = p.searchFabrics({ directional: true });
+  assert.ok(dir.fabrics.some((f) => f.id === "needlecord") && dir.fabrics.some((f) => f.id === "cotton-velvet"));
+  assert.ok(dir.fabrics.every((f) => f.directional));
+
+  const wide = p.searchFabrics({ minWidthCm: 150 });
+  assert.ok(wide.count > 0 && wide.fabrics.every((f) => f.widthCm >= 150));
+
+  const cheap = p.searchFabrics({ maxPricePerMetre: 10 });
+  assert.ok(cheap.count > 0 && cheap.fabrics.every((f) => f.pricePerMetre <= 10));
+
+  const lining = p.searchFabrics({ goodFor: "lining" });
+  assert.ok(lining.fabrics.some((f) => f.id === "cupro-lining"));
+  assert.ok(lining.fabrics.every((f) => f.goodFor.includes("lining")));
+
+  const green = p.searchFabrics({ colour: "green" });
+  assert.ok(green.count > 0);
+  for (const f of green.fabrics) assert.ok(f.colours.every((c) => c.family === "green" || /green/i.test(c.name)));
+
+  const velvet = p.searchFabrics({ query: "velvet" });
+  assert.deepEqual(velvet.fabrics.map((f) => f.id), ["cotton-velvet"]);
+
+  const combo = p.searchFabrics({ query: "cotton", goodFor: "a-line", maxPricePerMetre: 12, stretch: false });
+  assert.ok(combo.fabrics.every((f) => f.fibre === "Cotton" && f.goodFor.includes("a-line") && f.pricePerMetre <= 12));
+
+  const plenty = p.searchFabrics({ fabricId: "x" });
+  assert.equal(plenty.ok, false);
+  assert.equal(plenty.field, "fabricId");
+
+  const enough = p.searchFabrics({ minMetres: 20 });
+  for (const f of enough.fabrics) assert.ok(f.colours.every((c) => c.stockMetres >= 20));
+
+  const badTag = p.searchFabrics({ goodFor: "spacesuits" });
+  assert.equal(badTag.ok, false);
+  assert.equal(badTag.field, "goodFor");
+
+  const badBool = p.searchFabrics({ stretch: "yes" });
+  assert.equal(badBool.ok, false);
+  assert.equal(badBool.field, "stretch");
+});
+
+test("cut-step and minimum-cut refusals", () => {
+  const p = newPage();
+  const before = snapshot(p);
+  for (const metres of [1.25, 0.55, "2.05"]) {
+    const r = p.addToBasket({ fabricId: "washed-linen", colourId: "oatmeal", metres });
+    assert.equal(r.ok, false);
+    assert.equal(r.field, "metres");
+    assert.match(r.reason, /0\.1 m steps/);
+  }
+  for (const metres of [0.4, 0.1, 0]) {
+    const r = p.addToBasket({ fabricId: "washed-linen", colourId: "oatmeal", metres });
+    assert.equal(r.ok, false);
+    assert.equal(r.field, "metres");
+    assert.match(r.reason, /smallest cut is 0\.5 m/);
+  }
+  for (const metres of [-1, "lots", NaN, undefined]) {
+    const r = p.addToBasket({ fabricId: "washed-linen", colourId: "oatmeal", metres });
+    assert.equal(r.ok, false);
+    assert.equal(r.field, "metres");
+  }
+  const c = p.checkStock({ fabricId: "washed-linen", colourId: "oatmeal", metres: 1.33 });
+  assert.equal(c.ok, false);
+  assert.equal(snapshot(p), before);
+  // valid edge values
+  assert.equal(validateMetres(0.5).ok, true);
+  assert.equal(validateMetres("1.7").metres, 1.7);
+  assert.equal(validateMetres(0.3 + 0.4).metres, 0.7); // float noise tolerated
+});
+
+test("unknown fabric and colour refusals", () => {
+  const p = newPage();
+  const before = snapshot(p);
+  const a = p.addToBasket({ fabricId: "tweed", colourId: "x", metres: 1 });
+  assert.deepEqual([a.ok, a.field], [false, "fabricId"]);
+  const b = p.addToBasket({ fabricId: "washed-linen", colourId: "purple", metres: 1 });
+  assert.deepEqual([b.ok, b.field], [false, "colourId"]);
+  assert.match(b.reason, /oatmeal/);
+  assert.equal(snapshot(p), before);
+});
+
+test("checkStock is read-only and prices the cut", () => {
+  const p = newPage();
+  const before = snapshot(p);
+  const ok = p.checkStock({ fabricId: "washed-linen", colourId: "chalk-blue", metres: 1.5 });
+  assert.equal(ok.ok, true);
+  assert.equal(ok.available, true);
+  assert.equal(ok.inStockMetres, 3.2);
+  assert.equal(ok.price, "£24.00");
+  assert.equal(ok.pricePence, 2400);
+  const short = p.checkStock({ fabricId: "washed-linen", colourId: "chalk-blue", metres: 3.3 });
+  assert.equal(short.ok, true);
+  assert.equal(short.available, false);
+  assert.match(short.reason, /Only 3\.2 m/);
+  assert.equal(snapshot(p), before);
+});
+
+test("stock limit refusal, including what is already in the basket", () => {
+  const p = newPage();
+  const over = p.addToBasket({ fabricId: "wool-crepe", colourId: "burgundy", metres: 1.3 }); // 1.2 m in stock
+  assert.equal(over.ok, false);
+  assert.equal(over.field, "metres");
+  assert.match(over.reason, /Only 1\.2 m/);
+
+  const out = p.addToBasket({ fabricId: "cotton-poplin", colourId: "coral", metres: 0.5 }); // 0 in stock
+  assert.equal(out.ok, false);
+  assert.match(out.reason, /out of stock/);
+
+  assert.equal(p.addToBasket({ fabricId: "wool-crepe", colourId: "burgundy", metres: 0.7 }).ok, true);
+  const before = snapshot(p);
+  const more = p.addToBasket({ fabricId: "wool-crepe", colourId: "burgundy", metres: 0.6 });
+  assert.equal(more.ok, false);
+  assert.match(more.reason, /up to 0\.5 m more/);
+  assert.equal(snapshot(p), before);
+  assert.equal(p.addToBasket({ fabricId: "wool-crepe", colourId: "burgundy", metres: 0.5 }).ok, true);
+  assert.equal(p.getState().basket.lines[0].metres, 1.2);
+});
+
+test("basket maths in pence across several lines", () => {
+  const p = newPage();
+  // 8.50/m x 1.3 = 11.05 ; 34.00/m x 0.7 = 23.80 ; 12.50/m x 2.1 = 26.25 ; 9.50/m x 0.9 = 8.55
+  assert.equal(p.addToBasket({ fabricId: "viscose-challis", colourId: "teal", metres: 1.3 }).ok, true);
+  assert.equal(p.addToBasket({ fabricId: "silk-crepe-de-chine", colourId: "ivory", metres: 0.7 }).ok, true);
+  assert.equal(p.addToBasket({ fabricId: "cotton-lawn-sprig", colourId: "navy-sprig", metres: 2.1 }).ok, true);
+  const r = p.addToBasket({ fabricId: "cotton-poplin", colourId: "navy", metres: 0.9 });
+  assert.equal(r.ok, true);
+  const b = p.getState().basket;
+  assert.deepEqual(b.lines.map((l) => l.lineTotalPence), [1105, 2380, 2625, 855]);
+  assert.deepEqual(b.lines.map((l) => l.lineTotal), ["£11.05", "£23.80", "£26.25", "£8.55"]);
+  assert.equal(b.subtotalPence, 6965);
+  assert.equal(b.subtotal, "£69.65");
+  assert.equal(b.totalMetres, 5);
+  assert.equal(b.lineCount, 4);
+  // adding to an existing line merges, 0.1 + 0.2 style float noise does not creep in
+  p.addToBasket({ fabricId: "viscose-challis", colourId: "teal", metres: 0.7 });
+  const b2 = p.getState().basket;
+  assert.equal(b2.lineCount, 4);
+  assert.equal(b2.lines[0].metres, 2);
+  assert.equal(b2.lines[0].lineTotalPence, 1700);
+});
+
+test("version increments on every basket change only", () => {
+  const p = newPage();
+  assert.equal(p.getState().version, 0);
+  p.addToBasket({ fabricId: "cotton-drill", colourId: "stone", metres: 1 });
+  assert.equal(p.getState().version, 1);
+  p.addToBasket({ fabricId: "cotton-drill", colourId: "stone", metres: 0.33 }); // refused
+  p.searchFabrics({ query: "drill" });
+  p.checkStock({ fabricId: "cotton-drill", colourId: "stone", metres: 1 });
+  p.setFilters({ query: "drill" });
+  assert.equal(p.getState().version, 1);
+  p.setBasketMetres([{ fabricId: "cotton-drill", colourId: "stone", metres: 1 }]); // no change
+  assert.equal(p.getState().version, 1);
+  p.setBasketMetres([{ fabricId: "cotton-drill", colourId: "stone", metres: 2 }]);
+  assert.equal(p.getState().version, 2);
+});
+
+test("setBasketMetres is all-or-nothing and 0 removes", () => {
+  const p = newPage();
+  p.addToBasket({ fabricId: "cotton-drill", colourId: "stone", metres: 1 });
+  p.addToBasket({ fabricId: "rigid-denim", colourId: "indigo", metres: 2 });
+  const before = snapshot(p);
+
+  const badStep = p.setBasketMetres([
+    { fabricId: "cotton-drill", colourId: "stone", metres: 3 },
+    { fabricId: "rigid-denim", colourId: "indigo", metres: 1.55 },
+  ]);
+  assert.equal(badStep.ok, false);
+  assert.equal(badStep.field, "lines[1].metres");
+  assert.equal(snapshot(p), before);
+
+  const badStock = p.setBasketMetres([
+    { fabricId: "cotton-drill", colourId: "stone", metres: 0 },
+    { fabricId: "rigid-denim", colourId: "black", metres: 7 }, // 6.3 in stock
+  ]);
+  assert.equal(badStock.ok, false);
+  assert.equal(badStock.field, "lines[1].metres");
+  assert.equal(snapshot(p), before);
+
+  const badId = p.setBasketMetres([
+    { fabricId: "cotton-drill", colourId: "stone", metres: 0 },
+    { fabricId: "nope", colourId: "x", metres: 1 },
+  ]);
+  assert.equal(badId.field, "lines[1].fabricId");
+  assert.equal(snapshot(p), before);
+
+  const dup = p.setBasketMetres([
+    { fabricId: "cotton-drill", colourId: "stone", metres: 1 },
+    { fabricId: "cotton-drill", colourId: "stone", metres: 2 },
+  ]);
+  assert.equal(dup.ok, false);
+  assert.equal(snapshot(p), before);
+
+  assert.equal(p.setBasketMetres([]).ok, false);
+  assert.equal(p.setBasketMetres("x").ok, false);
+  assert.equal(snapshot(p), before);
+
+  const good = p.setBasketMetres([
+    { fabricId: "cotton-drill", colourId: "stone", metres: 0 },
+    { fabricId: "rigid-denim", colourId: "indigo", metres: 2.5 },
+    { fabricId: "cotton-velvet", colourId: "emerald", metres: 1.1 },
+  ]);
+  assert.equal(good.ok, true);
+  const b = p.getState().basket;
+  assert.deepEqual(b.lines.map((l) => [l.fabricId, l.metres]), [["rigid-denim", 2.5], ["cotton-velvet", 1.1]]);
+  // 14.50 x 2.5 = 36.25 ; 22.00 x 1.1 = 24.20
+  assert.equal(b.subtotalPence, 6045);
+});
+
+test("checkOrder is read-only and refuses bad details", () => {
+  const p = newPage();
+  const empty = p.checkOrder({ ...ORDER, expectedVersion: 0 });
+  assert.deepEqual([empty.ok, empty.field], [false, "basket"]);
+  p.addToBasket({ fabricId: "cotton-chambray", colourId: "sky", metres: 2 });
+  const v = p.getState().version;
+  const before = snapshot(p);
+  assert.equal(p.checkOrder({ ...ORDER, name: "", expectedVersion: v }).field, "name");
+  assert.equal(p.checkOrder({ ...ORDER, email: "not-an-email", expectedVersion: v }).field, "email");
+  assert.equal(p.checkOrder({ ...ORDER, fulfilment: "drone", expectedVersion: v }).field, "fulfilment");
+  assert.equal(p.checkOrder({ ...ORDER, fulfilment: "post", address: "", expectedVersion: v }).field, "address");
+  assert.equal(p.checkOrder({ ...ORDER }).field, "expectedVersion");
+  assert.equal(p.checkOrder({ ...ORDER, expectedVersion: v, card: "1234" }).field, "card");
+  const ok = p.checkOrder({ ...ORDER, fulfilment: "post", address: "1 Bobbin Row, Hollowmere HM4 1AA", expectedVersion: v });
+  assert.equal(ok.ok, true);
+  assert.equal(ok.subtotal, "£21.00");
+  assert.equal(ok.delivery, "£3.95");
+  assert.equal(ok.total, "£24.95");
+  assert.equal(snapshot(p), before);
+});
+
+test("stale expectedVersion is refused (older and newer) and changes nothing", () => {
+  const p = newPage();
+  p.addToBasket({ fabricId: "cotton-gingham", colourId: "red", metres: 1 });
+  const reviewed = p.getState().version;
+  p.setBasketMetres([{ fabricId: "cotton-gingham", colourId: "red", metres: 1.5 }]);
+  const before = snapshot(p);
+
+  const older = p.placeDemoOrder({ ...ORDER, expectedVersion: reviewed });
+  assert.equal(older.ok, false);
+  assert.equal(older.field, "expectedVersion");
+  assert.match(older.reason, /changed/);
+  assert.equal(snapshot(p), before);
+
+  const newer = p.placeDemoOrder({ ...ORDER, expectedVersion: p.getState().version + 1 });
+  assert.equal(newer.ok, false);
+  assert.equal(newer.field, "expectedVersion");
+  assert.equal(snapshot(p), before);
+
+  const ok = p.placeDemoOrder({ ...ORDER, expectedVersion: p.getState().version });
+  assert.equal(ok.ok, true);
+});
+
+test("placing an order decreases stock, empties the basket and records the order", () => {
+  const p = newPage();
+  const stock = (f, c) => p.getState().catalogue.find((x) => x.id === f).colours.find((x) => x.id === c).stockMetres;
+  assert.equal(stock("needlecord", "forest"), 11.5);
+  assert.equal(stock("ponte-roma", "plum"), 5.4);
+  p.addToBasket({ fabricId: "needlecord", colourId: "forest", metres: 1.7 });
+  p.addToBasket({ fabricId: "ponte-roma", colourId: "plum", metres: 5.4 });
+  const v = p.getState().version;
+  const r = p.placeDemoOrder({ ...ORDER, fulfilment: "post", address: "3 Hem Street, Hollowmere HM4 3BB", expectedVersion: v });
+  assert.equal(r.ok, true);
+  assert.match(r.order.orderNumber, /^RR-261128-\d{4}$/);
+  assert.match(r.order.demo, /no payment taken/);
+  // 13.00 x 1.7 = 22.10 ; 12.00 x 5.4 = 64.80 ; subtotal 86.90 > 60 so post is free
+  assert.equal(r.order.subtotal, "£86.90");
+  assert.equal(r.order.deliveryPence, 0);
+  assert.equal(r.order.total, "£86.90");
+  assert.equal(stock("needlecord", "forest"), 9.8);
+  assert.equal(stock("ponte-roma", "plum"), 0);
+  const s = p.getState();
+  assert.equal(s.basket.lineCount, 0);
+  assert.equal(s.version, v + 1);
+  assert.equal(s.latestOrder.orderNumber, r.order.orderNumber);
+  // the sold-out colour can't be added again
+  assert.equal(p.addToBasket({ fabricId: "ponte-roma", colourId: "plum", metres: 0.5 }).ok, false);
+  // a second order gets a new number; placing again with an empty basket is refused
+  assert.equal(p.placeDemoOrder({ ...ORDER, expectedVersion: s.version }).field, "basket");
+  // the shared catalogue data itself is never mutated
+  assert.equal(FABRICS.find((f) => f.id === "ponte-roma").colours.find((c) => c.id === "plum").stockMetres, 5.4);
+});
+
+test("setFilters drives the visible list and refuses unknown values", () => {
+  const p = newPage();
+  const r = p.setFilters({ fibre: "Wool" });
+  assert.equal(r.ok, true);
+  assert.deepEqual(p.getState().visibleFabricIds, ["wool-crepe"]);
+  const bad = p.setFilters({ colourFamily: "chartreuse" });
+  assert.deepEqual([bad.ok, bad.field], [false, "colourFamily"]);
+  assert.equal(p.getState().filters.fibre, "Wool");
+  p.setFilters({ fibre: "", colourFamily: "green", minWidthCm: 150 });
+  const s = p.getState();
+  assert.ok(s.visibleFabricIds.length > 0);
+  for (const id of s.visibleFabricIds) assert.ok(FABRICS.find((f) => f.id === id).widthCm >= 150);
+});
+
+test("subscribers hear about changes", () => {
+  const p = newPage();
+  const heard = [];
+  p.subscribe((k) => heard.push(k));
+  p.addToBasket({ fabricId: "cotton-drill", colourId: "stone", metres: 1 });
+  p.addToBasket({ fabricId: "cotton-drill", colourId: "stone", metres: 0.05 });
+  p.setFilters({ query: "denim" });
+  p.placeDemoOrder({ ...ORDER, expectedVersion: p.getState().version });
+  assert.deepEqual(heard, ["basket", "filters", "order"]);
+});
