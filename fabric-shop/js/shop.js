@@ -81,6 +81,47 @@ export function validateMetres(raw, { allowZero = false, field = "metres" } = {}
   return { ok: true, metres: fromTenths(toTenths(n)) };
 }
 
+// ---------- basket links (#basket=<fabricId>:<colourId>:<metres>[,...]) ----------
+
+const BASKET_HASH = "#basket=";
+const MAX_LINK_LINES = 20;
+const LINK_ID_RE = /^[a-z0-9-]{1,60}$/;
+const LINK_METRES_RE = /^\d{1,4}(\.\d{1,3})?$/;
+
+/**
+ * Build the URL fragment that carries basket lines to the shop page, such as
+ * "#basket=cotton-poplin:navy:2.2". Another window on this site (bridge/basket-window.js)
+ * links to the page with it.
+ */
+export function basketHash(lines) {
+  const parts = lines.map((l) => [l.fabricId, l.colourId, String(l.metres)].map(encodeURIComponent).join(":"));
+  return `${BASKET_HASH}${parts.join(",")}`;
+}
+
+/**
+ * Read basket lines from a URL fragment. Returns null when the fragment is not a basket
+ * link, else {lines, malformed}: the well-formed lines (at most 20) and the parts that
+ * could not be read. It does not check the catalogue or stock: addLinesFromLink does.
+ */
+export function parseBasketHash(hash) {
+  if (typeof hash !== "string" || !hash.startsWith(BASKET_HASH)) return null;
+  const lines = [];
+  const malformed = [];
+  for (const part of hash.slice(BASKET_HASH.length).split(",").filter(Boolean)) {
+    let fields = null;
+    try {
+      fields = part.split(":").map(decodeURIComponent);
+    } catch {
+      fields = null;
+    }
+    const ok = fields && fields.length === 3 && LINK_ID_RE.test(fields[0]) && LINK_ID_RE.test(fields[1])
+      && LINK_METRES_RE.test(fields[2]) && lines.length < MAX_LINK_LINES;
+    if (ok) lines.push({ fabricId: fields[0], colourId: fields[1], metres: Number(fields[2]) });
+    else malformed.push(part.slice(0, 80));
+  }
+  return { lines, malformed };
+}
+
 function pad2(n) {
   return String(n).padStart(2, "0");
 }
@@ -487,6 +528,25 @@ export class ShopPage {
   }
 
   /**
+   * Add the lines a basket link carries (see parseBasketHash), each through addToBasket,
+   * so each line gets the same checks as the page's own Add button. A line the shop
+   * refuses, or cannot read, is skipped and the others are still added.
+   * Returns null when the fragment is not a basket link, else {ok, added, skipped}.
+   */
+  addLinesFromLink(hash) {
+    const parsed = parseBasketHash(hash);
+    if (!parsed) return null;
+    const added = [];
+    const skipped = parsed.malformed.map((text) => ({ line: text, reason: "This part of the link isn't a basket line." }));
+    for (const line of parsed.lines) {
+      const r = this.addToBasket(line);
+      if (r.ok) added.push({ fabricId: r.line.fabricId, colourId: r.line.colourId, fabricName: r.line.fabricName, colourName: r.line.colourName, metres: line.metres });
+      else skipped.push({ line: `${line.fabricId}:${line.colourId}:${line.metres}`, reason: r.reason });
+    }
+    return { ok: true, added, skipped, version: this.version };
+  }
+
+  /**
    * Read-only. Check a demo order without placing it. Same input as placeDemoOrder.
    * expectedVersion must equal the basket's current version (getState().version).
    */
@@ -624,6 +684,7 @@ export class ShopView {
   constructor(page) {
     this.page = page;
     this.cards = new Map(); // fabricId -> {colourId, metres}
+    this.cardRefs = new Map(); // fabricId -> {stock, add, options: [{label, colourId}]} of the card on show
     this.review = null; // checkOrder result while confirming
     this.$ = (s) => document.querySelector(s);
   }
@@ -637,11 +698,49 @@ export class ShopView {
     this.renderBasket();
     this.wireCheckout();
     this.page.subscribe((kind) => {
+      if (kind === "basket" || kind === "order") this.clearOldMessages();
       if (kind === "filters" || kind === "order") this.renderGrid();
       else this.refreshCardStock();
+      if (kind === "order") this.showPlacedOrder();
       this.renderBasket();
       if (kind === "basket" && this.review) this.cancelReview("The basket changed, so please review the order again.");
     });
+  }
+
+  /**
+   * Clear the messages the cards and the basket showed for an earlier add or link, so an
+   * old refusal never sits next to a new result. The page's own Add button sets its new
+   * message after this runs. Moves no focus.
+   */
+  clearOldMessages() {
+    for (const refs of this.cardRefs.values()) {
+      refs.msg.textContent = "";
+      refs.msg.className = "card-msg";
+    }
+    const note = this.$("#basket-note");
+    note.textContent = "";
+    note.hidden = true;
+  }
+
+  /**
+   * Add the lines of a basket link, such as the one the shop's basket window gives a
+   * visitor coming from another site's assistant, then say what was added and what not.
+   * Returns addLinesFromLink's result, or null when the fragment is not a basket link.
+   */
+  applyBasketLink(hash) {
+    const r = this.page.addLinesFromLink(hash);
+    if (!r) return null;
+    const note = this.$("#basket-note");
+    const parts = [];
+    if (r.added.length) {
+      parts.push(`Added from your link: ${r.added.map((l) => `${l.metres} m of ${l.fabricName} in ${l.colourName}`).join("; ")}.`);
+    }
+    for (const s of r.skipped) parts.push(`Not added (${s.line}): ${s.reason}`);
+    if (!parts.length) parts.push("The link you followed had no basket lines.");
+    note.textContent = parts.join(" ");
+    note.className = r.skipped.length ? "basket-note bad" : "basket-note";
+    note.hidden = false;
+    return r;
   }
 
   announce(text) {
@@ -712,6 +811,7 @@ export class ShopView {
     const stock = el("p", { class: "stock", id: `${cid}-stock` });
     const msg = el("p", { class: "card-msg", id: `${cid}-msg`, role: "status" });
 
+    const options = [];
     const picker = el("fieldset", { class: "colour-picker" },
       el("legend", {}, "Colour: ", colourName),
       el("div", { class: "colour-options" }, f.colours.map((c) => {
@@ -726,10 +826,12 @@ export class ShopView {
             this.updateStock(f.id);
           },
         });
-        return el("label", { class: "colour-option", for: `${cid}-${c.id}`, title: c.name },
+        const label = el("label", { class: "colour-option", for: `${cid}-${c.id}`, title: c.name },
           input,
           swatchEl(f.swatch, c.hex, "swatch--dot"),
           el("span", { class: "sr-only", text: `${c.name}${c.stockMetres < 0.5 ? " (out of stock)" : ""}` }));
+        options.push({ label, colourId: c.id });
+        return label;
       })));
 
     const metres = el("input", {
@@ -782,28 +884,29 @@ export class ShopView {
           el("p", { class: "price" }, el("strong", { text: formatPence(f.pricePerMetrePence) }), el("span", { text: " / m" }))),
         el("p", { class: "desc", text: f.description }),
         facts, tags, form));
-    this.updateStock(f.id, article);
+    // Keep references to the parts updateStock changes, so it never searches the page.
+    this.cardRefs.set(f.id, { stock, msg, add, options });
+    this.updateStock(f.id);
     return article;
   }
 
-  updateStock(fabricId, root = document.getElementById(`card-${fabricId}`)) {
-    if (!root) return;
+  updateStock(fabricId) {
+    const refs = this.cardRefs.get(fabricId);
+    if (!refs) return;
     const s = this.page.getState();
     const f = s.catalogue.find((x) => x.id === fabricId);
     const st = this.cardState(f);
     const c = f.colours.find((x) => x.id === st.colourId);
-    const stock = root.querySelector(".stock");
-    const btn = root.querySelector(".card-buy .btn-primary");
     const out = c.stockMetres - c.inBasketMetres < 0.5;
     let text = c.stockMetres < 0.5 ? "Out of stock in this colour" : `${c.stockMetres} m in stock`;
     if (c.inBasketMetres) text += ` · ${c.inBasketMetres} m in your basket`;
-    stock.textContent = text;
-    stock.classList.toggle("low", c.stockMetres < 3);
-    btn.disabled = out;
-    btn.textContent = out ? (c.stockMetres < 0.5 ? "Out of stock" : "All in basket") : "Add to basket";
-    for (const input of root.querySelectorAll(".colour-option input")) {
-      const col = f.colours.find((x) => x.id === input.value);
-      input.closest(".colour-option").classList.toggle("is-out", col.stockMetres < 0.5);
+    refs.stock.textContent = text;
+    refs.stock.className = c.stockMetres < 3 ? "stock low" : "stock";
+    refs.add.disabled = out;
+    refs.add.textContent = out ? (c.stockMetres < 0.5 ? "Out of stock" : "All in basket") : "Add to basket";
+    for (const option of refs.options) {
+      const col = f.colours.find((x) => x.id === option.colourId);
+      option.label.className = col.stockMetres < 0.5 ? "colour-option is-out" : "colour-option";
     }
   }
 
@@ -875,12 +978,13 @@ export class ShopView {
   // ----- checkout -----
 
   readCheckout() {
-    const form = this.$("#checkout-form");
-    const fulfilment = form.querySelector('input[name="fulfilment"]:checked');
+    let fulfilment = "";
+    if (this.$("#c-post").checked) fulfilment = "post";
+    else if (this.$("#c-pickup").checked) fulfilment = "pickup";
     return {
       name: this.$("#c-name").value,
       email: this.$("#c-email").value,
-      fulfilment: fulfilment ? fulfilment.value : "",
+      fulfilment,
       address: this.$("#c-address").value,
     };
   }
@@ -930,7 +1034,7 @@ export class ShopView {
     const err = this.$("#checkout-error");
     err.hidden = true;
     err.textContent = "";
-    for (const i of this.$("#checkout-form").querySelectorAll("[aria-invalid]")) i.removeAttribute("aria-invalid");
+    for (const id of ["#c-name", "#c-email", "#c-address", "#c-pickup"]) this.$(id).removeAttribute("aria-invalid");
   }
 
   showError(r) {
@@ -970,7 +1074,26 @@ export class ShopView {
     if (message) this.showError({ reason: message, field: null });
   }
 
+  /**
+   * Show the order just placed, by the page's own button or by the assistant, in the
+   * confirmation panel, and close any review it replaces. Moves no focus.
+   */
+  showPlacedOrder() {
+    if (this.review) {
+      this.review = null;
+      this.$("#review").hidden = true;
+      this.$("#checkout-form").hidden = false;
+    }
+    this.clearErrors();
+    this.renderConfirmation(this.page.latestOrder);
+  }
+
   showConfirmation(o) {
+    this.renderConfirmation(o);
+    this.$("#confirm-h").focus();
+  }
+
+  renderConfirmation(o) {
     const box = this.$("#confirmation");
     this.$("#confirm-number").textContent = o.orderNumber;
     this.$("#confirm-lines").replaceChildren(...o.lines.map((l) =>
@@ -978,7 +1101,6 @@ export class ShopView {
     this.$("#confirm-total").textContent = `${o.total} (${o.deliveryPence === 0 ? "free delivery" : `including ${o.delivery} postage`})`;
     this.$("#confirm-how").textContent = o.fulfilment === "post" ? `${o.fulfilmentLabel} to ${o.address}` : o.fulfilmentLabel;
     box.hidden = false;
-    this.$("#confirm-h").focus();
   }
 
   // ----- policies (rendered from SHOP) -----
@@ -1006,7 +1128,7 @@ export class ShopView {
   }
 }
 
-/** Static access to the single page object, as a future assistant (site-actions.js) expects. */
+/** Static access to the single page object, which site-actions.js and site.js use. */
 export class App {
   static page = new ShopPage();
   static view = null;
@@ -1015,4 +1137,10 @@ export class App {
 if (typeof document !== "undefined" && document.querySelector && document.querySelector("#fabric-grid")) {
   App.view = new ShopView(App.page);
   App.view.init();
+  // A basket link (#basket=...) adds its lines once, then leaves the address bar, so a
+  // reload does not add them again.
+  if (typeof location !== "undefined" && App.view.applyBasketLink(location.hash)) {
+    history.replaceState(null, "", location.pathname + location.search);
+    document.getElementById("basket").scrollIntoView();
+  }
 }

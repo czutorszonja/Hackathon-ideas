@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "remnant_room",
+      "front_man": "remnant_room_assistant",
+      "aliases": [
+        "remnant_room",
+        "remnant_room_assistant"
+      ],
+      "url": "remnant_room"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

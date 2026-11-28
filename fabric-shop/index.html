@@ -117,6 +117,7 @@
         <section class="basket panel" id="basket" aria-labelledby="basket-h">
           <h2 id="basket-h" tabindex="-1">Your basket</h2>
           <p class="sr-only" id="basket-live" aria-live="polite" aria-atomic="true"></p>
+          <p class="basket-note" id="basket-note" role="status" hidden></p>
           <p class="basket-empty" id="basket-empty">Your basket is empty. Choose a colour and a length on any fabric to add it.</p>
           <ul class="basket-lines" id="basket-lines"></ul>
           <div class="basket-foot" id="basket-foot" hidden>
@@ -185,10 +186,19 @@
       <div class="policy-grid" id="policies-body"></div>
     </section>
 
-    <section id="assistant" class="assistant wrap" aria-labelledby="assistant-h">
-      <h2 id="assistant-h">Ask the shop assistant</h2>
-      <p id="assistant-status" role="status"></p>
-      <div id="agent-app"></div>
+    <section id="assistant" class="assistant wrap" aria-labelledby="assistant-heading">
+      <h2 id="assistant-heading">Ask The Remnant Room</h2>
+      <p>Our assistant can find fabric for your next skirt or dress, check stock and the price of a cut, change your basket and place a demo order for you.</p>
+      <p class="assistant-note">Your messages and this page's data go to the LLM provider you choose in the settings below. You confirm anything that cannot be undone before it happens.</p>
+      <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still use the page directly.</p>
+      <div id="agent-app">
+        <div data-ns-slot="header"></div>
+        <div class="assistant-panels">
+          <div data-ns-slot="chat"></div>
+          <div data-ns-slot="agents"></div>
+        </div>
+        <div data-ns-slot="settings"></div>
+      </div>
     </section>
   </main>
 
@@ -200,5 +210,6 @@
 
   <noscript><p class="wrap">This shop needs JavaScript to show the fabrics and basket.</p></noscript>
   <script type="module" src="js/shop.js"></script>
+  <script type="module" src="site.js"></script>
 </body>
 </html>

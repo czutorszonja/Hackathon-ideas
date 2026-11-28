@@ -1,0 +1,81 @@
+{
+  "brand": "The Remnant Room Assistant",
+  "networks": [
+    {
+      "name": "remnant_room",
+      "front_man": "remnant_room_assistant",
+      "hocon": "./remnant_room.network.json",
+      "description": "Ask me to find fabric for a skirt or dress, check stock and the price of a cut, fill your basket or place a demo order.",
+      "tags": [
+        "agentified-website"
+      ],
+      "sample_queries": [
+        "Which fabrics at least 150 cm wide are good for an A-line skirt and cost under £12 a metre?",
+        "Do you have 2.2 m of navy cotton poplin, and what would that cut cost?",
+        "Add 1.5 m of the olive washed linen to my basket.",
+        "Order 2 m of black viscose challis for collection. I'm Sam Lee, sam@example.com.",
+        "Can you post me some swatches first, and can I use a discount code?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Local agents and page-local actions only. Other agent sites may call this network; bridge/bridge-actions.js lists what they get."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "remnant_room",
+    "front_man": "remnant_room_assistant",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#173f30"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "remnant_room",
+        "front_man": "remnant_room_assistant",
+        "aliases": [
+          "remnant_room",
+          "remnant_room_assistant"
+        ],
+        "url": "remnant_room"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_shop_state",
+      "search_fabrics",
+      "check_stock",
+      "add_to_basket",
+      "set_basket_metres",
+      "place_demo_order"
+    ]
+  }
+}
