@@ -330,6 +330,18 @@ export function draftShortsBase(input) {
 // trouser-leg
 // ---------------------------------------------------------------------------
 
+/** x of a top-to-bottom seam polyline (y increasing) at height y. */
+function xOnSeam(pts, y) {
+  for (let i = 1; i < pts.length; i++) {
+    const a = pts[i - 1], b = pts[i];
+    if ((y >= a[1] && y <= b[1]) || (y <= a[1] && y >= b[1])) {
+      const t = b[1] !== a[1] ? (y - a[1]) / (b[1] - a[1]) : 0;
+      return a[0] + (b[0] - a[0]) * t;
+    }
+  }
+  return y < pts[0][1] ? pts[0][0] : pts[pts.length - 1][0];
+}
+
 export function draftTrouserLeg(input) {
   try {
     const P = prepareModule(input, { required: REQUIRED, girthKeys: GIRTHS, optionSpec: TROUSER_LEG_OPTIONS, optionDefaults: TROUSER_LEG_DEFAULT_OPTIONS, fitOptions: LOWER_FIT });
@@ -342,11 +354,19 @@ export function draftTrouserLeg(input) {
     const notes = [...fit.notes], warnings = [...fit.warnings];
     const rise = bodyRiseOf(given, m);
     const joinY = rise.cm + B.crotchEaseCm + B.inseamCm; // join line below the waist (pattern)
-    const wtf = isNum(m.waistToFloor) ? m.waistToFloor : G.waistToFloorFromHeight * m.height;
-    const kneeFromWaist = wtf - G.kneeCentreFromHeight * m.height;
+    // Knee height from the same source as the waist-to-floor, so a measured
+    // waist-to-floor never mixes with a knee estimated from height.
+    const measuredWtf = isNum(m.waistToFloor);
+    const wtf = measuredWtf ? m.waistToFloor : G.waistToFloorFromHeight * m.height;
+    const kneeAboveFloor = measuredWtf ? G.kneeCentreShareOfWtf * wtf : G.kneeCentreFromHeight * m.height;
+    const kneeFromWaist = wtf - kneeAboveFloor;
     const hemFromWaist = length === 'knee' ? kneeFromWaist + G.kneeHemBelowKneeCm : wtf - G.ankleHemAboveFloorCm;
     const L = hemFromWaist - joinY;
-    if (L < G.minLengthCm) return refuse('options.length', `A ${length} leg would end only ${fmt(L)} cm below the leg join. Choose a longer length.`);
+    if (L < G.minLengthCm) {
+      return refuse('options.length', L <= 0
+        ? `For your measurements a ${length}-length hem (${fmt(hemFromWaist)} cm below the waist) would sit above the trouser-leg join (${fmt(joinY)} cm below the waist), so there is nothing to add. Please re-check your waist-to-floor and body rise, or choose ankle length.`
+        : `A ${length} leg would end only ${fmt(L)} cm below the leg join (${fmt(hemFromWaist)} cm below the waist), too short to be worth zipping on. Choose ${length === 'knee' ? 'ankle length' : 'a longer length'}.`);
+    }
     const kd = kneeFromWaist - joinY;
     const balloon = shape === 'balloon';
     const Fj = J * B.legFrontShare, Bj = J - Fj;
@@ -358,8 +378,8 @@ export function draftTrouserLeg(input) {
       const Bl = G.balloon;
       bandCirc = length === 'ankle' ? Bl.ankleBand(J) : Bl.kneeBand(J);
       panelL = L - Bl.bandWidthCm + Bl.blousonCm[length];
-      hemCirc = J;
-      stations = [[0, J], [panelL, J]];
+      hemCirc = Bl.hemFactor * J; // slash-and-spread: the panel widens to the gathered edge
+      stations = [[0, J], [panelL, hemCirc]];
       slit = length === 'ankle' ? Bl.slitCm : 0;
     } else {
       const T = G[shape];
@@ -367,7 +387,9 @@ export function draftTrouserLeg(input) {
       stations = length === 'ankle' && kd > 8 && kd < L - 8 ? [[0, J], [kd, T.knee(J)], [L, hemCirc]] : [[0, J], [L, hemCirc]];
     }
     const widths = (kind) => stations.map(([d, c], i) => {
-      if (i === 0 || balloon) return [d, kind === 'front' ? (i === 0 ? Fj : Fj) : Bj];
+      if (i === 0) return [d, kind === 'front' ? Fj : Bj];
+      // balloon keeps the standard's front/back share all the way down
+      if (balloon) return [d, kind === 'front' ? c * B.legFrontShare : c * (1 - B.legFrontShare)];
       return [d, kind === 'front' ? c / 2 - bw : c / 2 + bw];
     });
     const seamOf = (W, lift) => roundCorners(W.map(([d, w], i) => [w / 2, i === W.length - 1 ? d - lift : d]), G.cornerBlendCm);
@@ -406,22 +428,23 @@ export function draftTrouserLeg(input) {
         if (isFront) notches.push([x, ky], [-x, ky]); else notches.push([x, ky - 0.4], [x, ky + 0.4], [-x, ky - 0.4], [-x, ky + 0.4]);
       }
       const marks = [];
-      if (slit) { notches.push([wH / 2, panelL - slit]); marks.push({ type: 'slit', at: [wH / 2 - 1.2, panelL - slit], label: undefined }); }
-      const minW = Math.min(...W.map((x) => x[1]));
-      const lx = -minW / 2 + 1.2;
+      const slitX = slit ? xOnSeam(sideR, panelL - slit) : 0;
+      if (slit) { notches.push([slitX, panelL - slit]); marks.push({ type: 'slit', at: [slitX - 1.2, panelL - slit], label: undefined }); }
+      // title block just right of the grainline (x = 0), where every leg shape is widest near the top
       const labels = [
-        ...titleLabels([lx + 1.5, 4], `TROUSER LEG ${isFront ? 'FRONT' : 'BACK'}`, [
+        ...titleLabels([1, 4.5], `TROUSER LEG ${isFront ? 'FRONT' : 'BACK'}`, [
           'Cut 2 in each fabric (a pair)',
           `${length} · ${shape} · ${bandTxt}`,
           `Top ${fmt(isFront ? Fj : Bj, 2)} of ${fmt(J)} cm join`,
           balloon ? `Gather hem into ${fmt(bandCirc)} cm band` : `Hem ${fmt(hemCirc)} cm round`,
         ]),
         { text: 'JOIN — zips to the shorts base', at: [-W[0][1] / 2 + 1, 1.1], size: 'small' },
-        { text: 'SIDE SEAM', at: [W[0][1] / 2 - 0.6, 14], rotate: 90, size: 'small' },
-        { text: 'INSIDE LEG', at: [-W[0][1] / 2 + 0.6, 22], rotate: -90, size: 'small' },
+        // along the seams, inside the stitching line wherever the leg tapers
+        { text: 'SIDE SEAM', at: [xOnSeam(sideR, Math.min(14, panelL * 0.3)) - 0.6, Math.min(14, panelL * 0.3)], rotate: 90, size: 'small' },
+        { text: 'INSIDE LEG', at: [-xOnSeam(sideR, Math.min(22, panelL * 0.55)) + 0.6, Math.min(22, panelL * 0.55)], rotate: -90, size: 'small' },
       ];
       if (kneeSt) labels.push({ text: 'KNEE', at: [kneeSt[1] / 2 - 3, kneeSt[0] - 0.3], size: 'small' });
-      if (slit) labels.push({ text: `slit ${slit} cm`, at: [wH / 2 - 4.5, panelL - slit - 0.5], size: 'small' });
+      if (slit) labels.push({ text: `slit ${slit} cm`, at: [slitX - 4.5, panelL - slit - 0.5], size: 'small' });
       const guides = kneeSt ? [{ kind: 'line', label: '', from: [-kneeSt[1] / 2, kneeSt[0]], to: [kneeSt[1] / 2, kneeSt[0]] }] : [];
       return makePiece({
         id: `trouser-leg/${kind}`, name: `Trouser leg ${kind}`, copies: 2, onFold: false,
@@ -432,31 +455,54 @@ export function draftTrouserLeg(input) {
     };
     const pieces = [mk('front'), mk('back')];
     if (balloon) {
-      const bwid = G.balloon.bandWidthCm;
-      const outline = [[0, 0], [bandCirc, 0], [bandCirc, bwid], [0, bwid]];
+      // Band drawn with its length down the page (grain down the fabric, as the
+      // layout lays it). y = 0 at the side seam (front end of the slit), round
+      // the front to the inside leg, round the back to the side seam again, then
+      // (ankle, with a slit) an underlap that the front end buttons over.
+      const bwid = G.balloon.bandWidthCm, U = slit ? G.balloon.bandUnderlapCm : 0;
+      const Lb = bandCirc + U, cx = bwid / 2;
       const fq = bandCirc * B.legFrontShare;
+      const outline = slit ? [[0, 0], [bwid, 0], [bwid, Lb], [0, Lb]] : [[0, 0], [bwid, 0], [bwid, bandCirc], [0, bandCirc]];
+      const notches = [[0, fq], [bwid, fq]];
+      if (slit) notches.push([0, bandCirc], [bwid, bandCirc]);
+      const marks = slit ? [{ type: 'buttonhole', at: [cx, U / 2], angle: 90 }, { type: 'button', at: [cx, bandCirc + U / 2] }] : [];
+      const lab = (text, x, y, size) => ({ text, at: [x, y], rotate: 90, ...(size ? { size } : {}) });
+      const nm = length === 'ankle' ? 'ANKLE' : 'KNEE';
       pieces.push(makePiece({
         id: 'trouser-leg/band', name: `${length === 'ankle' ? 'Ankle' : 'Knee'} band`, copies: 2, onFold: false,
-        outline, segEdge: ['seam', 'end', 'seam', 'end'], allow: { seam: SA, end: SA },
-        notches: [[fq, 0], [fq, bwid]],
-        labels: [{ text: `${length === 'ankle' ? 'ANKLE' : 'KNEE'} BAND · Cut 2 in each fabric`, at: [1, 1.6], size: 'title' },
-          { text: `${fmt(bandCirc)} cm finished, ${fmt(bwid)} cm wide · notch = side seam`, at: [1, 2.6] }],
-        grainline: { from: [bandCirc * 0.55, bwid / 2], to: [bandCirc * 0.85, bwid / 2] },
+        outline, segEdge: ['end', 'seam', 'end', 'seam'], allow: { seam: SA, end: SA },
+        notches, marks,
+        labels: [
+          lab(`${nm} BAND`, 0.7, U + 2, 'title'),
+          lab(`Cut 2 in each fabric · ${fmt(bandCirc)} cm finished${U ? ` + ${fmt(U)} cm underlap` : ' (a closed loop: join the ends)'}`, 1.6, U + 2),
+          lab(slit ? 'ends = side-seam slit · link button' : 'ends = side seam', 2.4, U + 2, 'small'),
+          lab('inside leg', 2.4, fq + 0.4, 'small'),
+          ...(slit ? [lab('underlap', 3.05, bandCirc + 0.3, 'small')] : []),
+        ],
+        grainline: { from: [bwid * 0.85, Math.max(U + 2, bandCirc * 0.55)], to: [bwid * 0.85, bandCirc - 2] },
       }));
+    }
+    const thigh = m.thigh;
+    if (isNum(thigh) && J - thigh < B.minThighEaseCm) {
+      warnings.push(`The band-${band} leg join (${fmt(J)} cm) leaves only ${fmt(J - thigh)} cm ease round your thigh (${fmt(thigh)} cm) at the top of these legs. Check your thigh measurement or try the next band.`);
     }
     const legTop = edgeLength(pieces[0], 'join') + edgeLength(pieces[1], 'join');
 
     notes.unshift(
       `Trouser leg extension: ${length} (${fmt(L)} cm below the join, hem ${fmt(hemFromWaist)} cm below the waist), ${shape}. Top edge exactly ${fmt(J)} cm — the band-${band} trouser-leg join — as ${fmt(Fj, 2)} cm front + ${fmt(Bj, 2)} cm back, matching every SZUGAR shorts base.`,
       balloon
-        ? `Balloon: a straight ${fmt(J)} cm leg with ${fmt(G.balloon.blousonCm[length])} cm extra length, gathered (about ${fmt(J / bandCirc, 1)} : 1) into a ${fmt(bandCirc)} cm ${length} band, ${fmt(G.balloon.bandWidthCm)} cm wide.${slit ? ` The side seams stay open ${slit} cm above the band, closed with a link button, so the foot passes through.` : ''}`
+        ? `Balloon: slash-and-spread from ${fmt(J)} cm at the join to ${fmt(hemCirc)} cm at the lower edge, with ${fmt(G.balloon.blousonCm[length])} cm extra length that puffs over the band, gathered (about ${fmt(hemCirc / bandCirc, 1)} : 1) into a ${fmt(bandCirc)} cm ${length} band, ${fmt(G.balloon.bandWidthCm)} cm wide.${slit ? ` The side seams stay open ${slit} cm above the band so the foot passes through; the band's front end laps ${fmt(G.balloon.bandUnderlapCm)} cm over an underlap and closes with a link button (a button on each face joined by a thread shank), so it fastens on either face.` : ' The band is a closed loop (the foot passes through it).'}`
         : `Leg circumference ${fmt(J)} cm at the join${stations.length === 3 ? `, ${fmt(stations[1][1])} cm at the knee` : ''}, ${fmt(hemCirc)} cm at the hem; below the join the back is ${fmt(2 * bw)} cm wider than the front, with the crease (grainline) in the middle of each piece.`,
       Math.abs(lift) > 0.005 ? `Back hem corners ${lift > 0 ? 'raised' : 'lowered'} ${fmt(Math.abs(lift), 2)} cm so the back side seam and inside leg are the same length as the front.` : 'Front and back seams are the same length.',
       faceNote(),
       balloon ? `Seam allowance ${fmt(SA)} cm, including the gathered edge.` : `Seam allowance ${fmt(SA)} cm, hem allowance ${fmt(HA)} cm (bagged hem: stitch the layers together at the hem line, level, then trim to 1 cm).`,
     );
+    // Balloon in 3D: the spread panel, its blouson puff just above the band
+    // (the gathered edge, hemCirc), then the band.
+    const bwd = G.balloon.bandWidthCm;
     const rings = balloon
-      ? [{ d: 0, circ: J }, { d: r1(L * 0.75), circ: r2(J * 1.05) }, { d: r1(L - G.balloon.bandWidthCm), circ: r2((J + bandCirc) / 2) }, { d: r2(L), circ: r2(bandCirc) }]
+      ? [{ d: 0, circ: J }, { d: r1((L - bwd) * 0.5), circ: r2(J + (hemCirc - J) * 0.5) }, { d: r1(Math.max((L - bwd) * 0.6, L - bwd - 3)), circ: r2(hemCirc) },
+        { d: r1(L - bwd), circ: r2(bandCirc) }, { d: r2(L), circ: r2(bandCirc) }]
       : stations.map(([d, c]) => ({ d: r2(d), circ: r2(c) }));
     const draft = {
       kind: 'trouser-leg', label: `Trouser legs (${length}, ${shape})`, band, fitMode: fit.mode, draftGirths: { waist: fit.girths.waist, hip: fit.girths.hip },
@@ -466,7 +512,8 @@ export function draftTrouserLeg(input) {
       summary: {
         joinCm: J, joinMeasuredCm: r2(legTop), lengthCm: r2(L), hemFromWaistCm: r2(hemFromWaist),
         kneeCm: stations.length === 3 ? r2(stations[1][1]) : null, hemCm: r2(balloon ? bandCirc : hemCirc),
-        bandCm: bandCirc ? r2(bandCirc) : null, backHemTrueCm: r2(lift), slitCm: slit,
+        bandCm: bandCirc ? r2(bandCirc) : null, gatheredEdgeCm: balloon ? r2(hemCirc) : null, bandUnderlapCm: balloon && slit ? G.balloon.bandUnderlapCm : null,
+        backHemTrueCm: r2(lift), slitCm: slit, thighCm: isNum(m.thigh) ? r1(m.thigh) : null,
       },
       shape3d: { type: 'leg', anchor: 'join:trouser-leg', shape, rings },
       notes, warnings,

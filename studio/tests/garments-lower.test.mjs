@@ -3,8 +3,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { draftSkirtBase, draftSkirtLength, SKIRT_DEFAULTS } from '../js/garments/skirt.js';
 import { draftShortsBase, draftTrouserLeg, SHORTS_DEFAULTS } from '../js/garments/shorts.js';
-import { edgeLength, patternToSVG, patternToPrintTiles, estimateFabric } from '../js/garments/common.js';
-import { FIT_BANDS, MODULE_KINDS, joinCircumference, ADJUST_RANGE_CM } from '../js/standard.js';
+import { edgeLength, patternToSVG, patternToPrintTiles, estimateFabric, madeToMeasureJoinBand, COMMON_DEFAULTS } from '../js/garments/common.js';
+import { FIT_BANDS, MODULE_KINDS, joinCircumference, ADJUST_RANGE_CM, DERIVED } from '../js/standard.js';
 
 const M = { bust: 92, waist: 72, hip: 98, height: 168, hipDepth: 21 };
 const FITS = [{ mode: 'band', band: 'A' }, { mode: 'band', band: 'C' }, { mode: 'band', band: 'F' }, { mode: 'measure' }];
@@ -29,6 +29,23 @@ const ok = (kind, fit, options = {}, measurements = M) => {
 };
 const piece = (d, suffix) => d.pieces.find((p) => p.id.endsWith('/' + suffix));
 const band = (id) => FIT_BANDS.find((b) => b.id === id);
+const pointInPoly = (p, poly) => {
+  let inside = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const a = poly[i], b = poly[j];
+    if ((a[1] > p[1]) !== (b[1] > p[1]) && p[0] < ((b[0] - a[0]) * (p[1] - a[1])) / (b[1] - a[1]) + a[0]) inside = !inside;
+  }
+  return inside;
+};
+const SA = 1.5;
+// The split waistband: front band (lap to lap) + left and right back bands, each
+// drawn with its length down the page; returns their finished lengths.
+const waistbandLengths = (d) => ['waistband-front', 'waistband-back-left', 'waistband-back-right'].map((id) => {
+  const p = piece(d, id);
+  assert.ok(p, id);
+  assert.ok(Math.abs(p.bbox.width - 2 * SA - COMMON_DEFAULTS.waistband.widthCm) < 0.01, `${id} width`);
+  return p.bbox.height - 2 * SA;
+});
 
 test('every lower kind x option x band A, C, F and made to measure drafts a complete reversible module', () => {
   for (const kind of Object.keys(DRAFT)) {
@@ -102,14 +119,65 @@ test('finished waist and hip at the top of the band = band top + ease; made to m
     assert.ok(Math.abs(sh.summary.waistCm - (b.waist[1] + shE.waistEaseCm)) < 0.05, `shorts waist ${sh.summary.waistCm}`);
     assert.ok(Math.abs(sh.summary.hipCm - (b.hip[1] + shE.hipEaseCm)) < 0.05, `shorts hip ${sh.summary.hipCm}`);
     assert.deepEqual(sb.draftGirths, { waist: b.waist[1], hip: b.hip[1] });
-    // the waistband carries the finished waist + underlap
-    const wb = piece(sb, 'waistband');
-    assert.ok(Math.abs(wb.bbox.width - 2 * 1.5 - (sb.summary.waistCm + 3)) < 0.05);
+    // the three waistband pieces carry the finished waist + a lap at each side vent + the CB underlap
+    for (const d of [sb, sh]) {
+      const total = waistbandLengths(d).reduce((a, b) => a + b, 0);
+      const lap = d.adjusters[0].lapCm;
+      assert.ok(Math.abs(total - (d.summary.waistCm + 2 * lap + COMMON_DEFAULTS.waistband.underlapCm)) < 0.05, `${d.kind} waistband ${total}`);
+      assert.ok(Math.abs(d.summary.waistbandLengthCm - total) < 0.05);
+    }
   }
   const mtm = ok('skirt-base', { mode: 'measure' });
   assert.ok(Math.abs(mtm.summary.waistCm - (M.waist + ADJUST_RANGE_CM / 2 + sbE.waistEaseCm)) < 0.05);
   assert.ok(Math.abs(mtm.summary.hipCm - (M.hip + ADJUST_RANGE_CM / 2 + sbE.hipEaseCm)) < 0.05);
-  assert.equal(mtm.band, 'B'); // waist 77, hip 103 -> band B joins
+  assert.equal(mtm.band, 'B'); // hip 98 + 5 = 103 -> nearest top-of-band hip 104 -> band B joins
+});
+
+test('made to measure picks its join band from the hip alone, so bases stay skirt and trouser blocks', () => {
+  // bodies whose waist and hip fall in different bands (apple, ordinary UK 10/12, pear)
+  const bodies = [
+    { waist: 76, hip: 96 }, { waist: 88, hip: 100 }, { waist: 98, hip: 100 }, { waist: 64, hip: 112 },
+    { waist: 104, hip: 108 }, { waist: 60, hip: 88 }, { waist: 112, hip: 138 },
+  ];
+  for (const b of bodies) {
+    const m = { ...M, ...b };
+    const hipG = b.hip + ADJUST_RANGE_CM / 2;
+    const expectBand = madeToMeasureJoinBand(hipG).band;
+    const sb = ok('skirt-base', { mode: 'measure' }, {}, m);
+    assert.equal(sb.band, expectBand, `skirt base band for ${JSON.stringify(b)}`);
+    // the join is the nearest standard one to the finished hip: 1–11 cm bigger
+    const over = sb.summary.joinCm - sb.summary.hipCm;
+    assert.ok(over >= 1 - 1e-9 && over <= 11 + 1e-9, `join - hip ${over} for ${JSON.stringify(b)}`);
+    assert.ok(sb.summary.sideFlareFrontCm <= 3.5 && sb.summary.sideFlareBackCm <= 3.5, `flare ${sb.summary.sideFlareFrontCm}/${sb.summary.sideFlareBackCm} for ${JSON.stringify(b)}`);
+    assert.ok(!sb.warnings.some((w) => /flare/.test(w)), sb.warnings.join(' | '));
+    const sh = ok('shorts-base', { mode: 'measure' }, {}, m);
+    assert.equal(sh.band, expectBand);
+    const thigh = DERIVED.thigh(m);
+    const ease = sh.summary.legJoinCm - thigh;
+    assert.ok(ease >= 4 && ease <= 20, `thigh ease ${ease} for ${JSON.stringify(b)}`);
+    // extensions drafted made to measure for the same body use the same band
+    assert.equal(ok('trouser-leg', { mode: 'measure' }, {}, m).band, expectBand);
+    assert.equal(ok('skirt-length', { mode: 'measure' }, {}, m).band, expectBand);
+  }
+  // beyond band F: refused with a reason that does not tell you to choose made to measure
+  const big = draftSkirtBase({ measurements: { ...M, waist: 120, hip: 150 }, fit: { mode: 'measure' } });
+  assert.equal(big.ok, false);
+  assert.doesNotMatch(big.reason, /Choose made to measure/);
+  assert.match(big.reason, /band F/);
+});
+
+test('the hip has no adjuster, and the notes say so honestly', () => {
+  for (const kind of ['skirt-base', 'shorts-base']) {
+    const top = ok(kind, { mode: 'band', band: 'C' }, {}, { ...M, waist: 86, hip: 113 });
+    assert.ok(top.notes.some((n) => /hip has no adjuster/.test(n)), top.notes.join(' | '));
+    assert.ok(top.notes.some((n) => /waist tabs adjust the waist only/i.test(n)));
+    // near the bottom of the band the hip sits relaxed: say so
+    const low = ok(kind, { mode: 'band', band: 'C' }, {}, { ...M, waist: 80, hip: 105 });
+    assert.ok([...low.notes, ...low.warnings].some((n) => /nothing takes the hip in/.test(n)));
+    // made to measure: the hip is cut close (girth + 5) and called room to grow
+    const mtm = ok(kind, { mode: 'measure' });
+    assert.ok(mtm.notes.some((n) => /hip is not adjustable/.test(n)));
+  }
 });
 
 test('bases carry side button-tab adjusters drawn on the waistband', () => {
@@ -122,14 +190,25 @@ test('bases carry side button-tab adjusters drawn on the waistband', () => {
       assert.equal(a.takesInCm, 10);
       assert.equal(a.positions, 3);
       assert.equal(a.spacingCm, 2.5);
-      const wb = piece(d, 'waistband');
-      assert.equal(wb.marks.filter((m) => m.type === 'tab').length, 2);
-      // 3 positions each side + the CB button
-      assert.equal(wb.marks.filter((m) => m.type === 'button').length, 7);
+      // front band: 3 tab button positions at each side, 2.5 cm apart
+      const wf = piece(d, 'waistband-front');
+      const btn = wf.marks.filter((m) => m.type === 'button').map((m) => m.at[1]).sort((x, y) => x - y);
+      assert.equal(btn.length, 6);
+      for (const [i, j] of [[0, 1], [1, 2], [3, 4], [4, 5]]) assert.ok(Math.abs(btn[j] - btn[i] - 2.5) < 1e-6);
+      // each back band carries a tab at its side end; CB buttonhole on the left, button on the right underlap
+      const bl = piece(d, 'waistband-back-left'), br = piece(d, 'waistband-back-right');
+      assert.equal(bl.marks.filter((m) => m.type === 'tab').length + br.marks.filter((m) => m.type === 'tab').length, 2);
+      assert.equal(bl.marks.filter((m) => m.type === 'buttonhole').length, 1);
+      assert.equal(br.marks.filter((m) => m.type === 'button').length, 1);
       const tab = piece(d, 'tab');
       assert.equal(tab.copies, 2);
       assert.equal(tab.marks.filter((m) => m.type === 'buttonhole').length, 1);
       assert.ok(Math.abs(d.summary.waistSmallestCm - (d.summary.waistCm - 10)) < 0.01);
+      // the side vents that let the waist lap: open edges on both pieces, a lap on the front
+      assert.ok(a.ventDepthCm >= 6 && a.ventDepthCm <= d.summary.hipDepthCm - 3 + 1e-9);
+      assert.ok(piece(d, 'front').edges.vent && piece(d, 'back').edges.vent && piece(d, 'front').edges.lapTop);
+      assert.ok(Math.abs(edgeLength(piece(d, 'back'), 'vent') - a.ventDepthCm) < 0.05);
+      assert.match(a.construction, /split at the side seams/);
     }
   }
   for (const kind of ['skirt-length', 'trouser-leg']) assert.deepEqual(ok(kind, FITS[1]).adjusters, []);
@@ -139,9 +218,18 @@ test('side seams (and inside legs) of front and back match in length within 0.3 
   for (const fit of FITS) {
     const sb = ok('skirt-base', fit);
     assert.ok(Math.abs(edgeLength(piece(sb, 'front'), 'side') - edgeLength(piece(sb, 'back'), 'side')) <= 0.3);
+    // side seams: measured down the closed seam (vent edge + side), front lap excluded
+    const sideOf = (p, isFront) => edgeLength(p, 'side') + (isFront ? 0 : edgeLength(p, 'vent'));
+    const ventDepth = sb.adjusters[0].ventDepthCm;
+    assert.ok(Math.abs(sideOf(piece(sb, 'front'), true) + ventDepth - sideOf(piece(sb, 'back'), false)) <= 0.3, 'skirt base side seams');
     const sh = ok('shorts-base', fit);
-    assert.ok(Math.abs(edgeLength(piece(sh, 'front'), 'side') - edgeLength(piece(sh, 'back'), 'side')) <= 0.3);
-    assert.ok(Math.abs(edgeLength(piece(sh, 'front'), 'inseam') - edgeLength(piece(sh, 'back'), 'inseam')) <= 0.3);
+    const vd2 = sh.adjusters[0].ventDepthCm;
+    assert.ok(Math.abs(sideOf(piece(sh, 'front'), true) + vd2 - sideOf(piece(sh, 'back'), false)) <= 0.3, 'shorts side seams');
+    // inside legs: the back fork is dropped (Aldrich), so the back inside leg is that much shorter and is eased on
+    const drop = SHORTS_DEFAULTS.base.backForkDropCm;
+    const dIn = edgeLength(piece(sh, 'front'), 'inseam') - edgeLength(piece(sh, 'back'), 'inseam');
+    assert.ok(drop >= 0.5 && drop <= 1);
+    assert.ok(Math.abs(dIn - drop) <= 0.15, `inside legs differ by ${dIn}, fork drop ${drop}`);
     for (const options of optionSets('skirt-length')) {
       const sl = ok('skirt-length', fit, options);
       assert.ok(Math.abs(edgeLength(piece(sl, 'front'), 'side') - edgeLength(piece(sl, 'back'), 'side')) <= 0.3);
@@ -231,8 +319,9 @@ test('refusals return {ok:false} with a reason and never throw', () => {
     for (const input of bad) {
       let r;
       assert.doesNotThrow(() => { r = fn(input); });
+      // a hip line too close to the skirt join: both skirt modules refuse it (they are worn together)
       const skirtOnly = input && input.measurements && input.measurements.hipDepth === 29;
-      if (fn === draftSkirtBase || !skirtOnly) {
+      if (fn === draftSkirtBase || fn === draftSkirtLength || !skirtOnly) {
         assert.equal(r.ok, false, `${fn.name} ${JSON.stringify(input)}`);
         assert.equal(typeof r.reason, 'string');
         assert.ok(r.reason.length > 10);
@@ -255,4 +344,79 @@ test('patterns render to real-size SVG, print tiles and a fabric layout', () => 
   assert.equal(patternToPrintTiles(d, { paper: 'A3' }).ok, false);
   const f = estimateFabric(d, { fabricWidthCm: 140 });
   assert.equal(f.ok, true); assert.ok(f.recommendedMetres > 0.5 && f.recommendedMetres < 3);
+});
+
+test('every lower piece has its grainline down the page, as the cutting layout lays it', () => {
+  for (const kind of Object.keys(DRAFT)) for (const options of optionSets(kind)) for (const fit of [FITS[0], FITS[2]]) {
+    for (const p of ok(kind, fit, options).pieces) {
+      const g = p.grainline;
+      assert.ok(Math.abs(g.from[0] - g.to[0]) < 1e-6 && Math.abs(g.to[1] - g.from[1]) > 1.5, `${kind} ${p.id} grainline`);
+      // waistband and ankle-band pieces are long and narrow: length down the page
+      if (/band/.test(p.id)) assert.ok(p.bbox.height > p.bbox.width, `${p.id} drawn lengthwise`);
+    }
+  }
+});
+
+test('trouser-leg labels sit inside the stitching line, even where the leg tapers', () => {
+  for (const options of optionSets('trouser-leg')) for (const fit of FITS) {
+    const d = ok('trouser-leg', fit, options);
+    for (const kind of ['front', 'back']) {
+      const p = piece(d, kind);
+      for (const l of p.labels.filter((x) => /SIDE SEAM|INSIDE LEG/.test(x.text))) {
+        assert.ok(pointInPoly(l.at, p.outline), `${JSON.stringify(options)} ${fitName(fit)} ${kind}: "${l.text}" at ${l.at}`);
+      }
+    }
+  }
+});
+
+test('balloon legs spread to the gathered edge and the ankle band laps and buttons over its slit', () => {
+  for (const fit of FITS) {
+    const ank = ok('trouser-leg', fit, { length: 'ankle', shape: 'balloon' });
+    const s = ank.summary, G = SHORTS_DEFAULTS.leg.balloon;
+    assert.ok(Math.abs(s.gatheredEdgeCm - G.hemFactor * s.joinCm) < 0.01);
+    const lower = edgeLength(piece(ank, 'front'), 'gather') + edgeLength(piece(ank, 'back'), 'gather');
+    assert.ok(Math.abs(lower - s.gatheredEdgeCm) < 0.3, `gathered edge ${lower} vs ${s.gatheredEdgeCm}`);
+    assert.ok(lower > s.joinCm + 5, 'the panel widens below the join');
+    const b = piece(ank, 'band');
+    assert.equal(s.slitCm, G.slitCm);
+    assert.ok(Math.abs(b.bbox.height - 2 * SA - (s.bandCm + G.bandUnderlapCm)) < 0.01, 'band = circumference + underlap');
+    assert.equal(b.marks.filter((m) => m.type === 'button').length, 1);
+    assert.equal(b.marks.filter((m) => m.type === 'buttonhole').length, 1);
+    // 3D: the puff is the gathered edge, no wider
+    const maxRing = Math.max(...ank.shape3d.rings.map((r) => r.circ));
+    assert.ok(Math.abs(maxRing - s.gatheredEdgeCm) < 0.01);
+    const knee = ok('trouser-leg', fit, { length: 'knee', shape: 'balloon' });
+    const kb = piece(knee, 'band');
+    assert.equal(knee.summary.slitCm, 0);
+    assert.ok(Math.abs(kb.bbox.height - 2 * SA - knee.summary.bandCm) < 0.01, 'closed knee band has no underlap');
+  }
+});
+
+test('knee lengths come from one source: a measured waist-to-floor, or height', () => {
+  const G = SHORTS_DEFAULTS.leg;
+  for (const wtf of [95, 100, 110]) {
+    const m = { ...M, waistToFloor: wtf };
+    const t = ok('trouser-leg', FITS[1], { length: 'knee', shape: 'straight' }, m).summary;
+    assert.ok(Math.abs(t.hemFromWaistCm - (wtf * (1 - G.kneeCentreShareOfWtf) + G.kneeHemBelowKneeCm)) < 0.01, `trouser knee ${t.hemFromWaistCm} for wtf ${wtf}`);
+    const a = ok('trouser-leg', FITS[1], { length: 'ankle', shape: 'straight' }, m).summary;
+    assert.ok(Math.abs(a.hemFromWaistCm - (wtf - G.ankleHemAboveFloorCm)) < 0.01);
+    const k = ok('skirt-length', FITS[1], { length: 'knee', shape: 'a-line' }, m).summary;
+    assert.ok(Math.abs(k.totalLengthFromWaistCm - SKIRT_DEFAULTS.length.kneeFromWaistToFloor * wtf) < 0.01, `skirt knee ${k.totalLengthFromWaistCm}`);
+  }
+  // a short waist-to-floor: refused with a positive, honest distance, never "-0.4 cm"
+  const r = draftTrouserLeg({ measurements: { ...M, height: 165, waistToFloor: 80 }, fit: FITS[1], options: { length: 'knee', shape: 'straight' } });
+  if (!r.ok) assert.doesNotMatch(r.reason, /-\d/);
+  // a measured skirtLength far beyond the knee is not used as the knee length
+  const long = ok('skirt-length', FITS[1], { length: 'knee', shape: 'a-line' }, { ...M, skirtLength: 110 });
+  assert.ok(long.summary.totalLengthFromWaistCm < 70);
+  assert.ok(long.notes.some((n) => /not a knee length/.test(n)));
+});
+
+test('trouser legs warn about a snug thigh too, like the shorts base', () => {
+  const m = { ...M, thigh: 80 };
+  const tl = ok('trouser-leg', FITS[1], { length: 'ankle', shape: 'straight' }, m);
+  const sh = ok('shorts-base', FITS[1], {}, m);
+  assert.ok(tl.warnings.some((w) => /thigh/.test(w)), tl.warnings.join(' | '));
+  assert.ok(sh.warnings.some((w) => /thigh/.test(w)));
+  assert.ok(!ok('trouser-leg', FITS[1], { length: 'ankle', shape: 'straight' }).warnings.some((w) => /thigh/.test(w)));
 });

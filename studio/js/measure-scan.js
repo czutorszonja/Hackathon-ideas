@@ -813,16 +813,32 @@ export function measureBody(mesh, opts = {}) {
     };
     const grid = (lo, hi) => { const ys = []; for (let y = lo; y <= hi + 1e-9; y += step) ys.push(y); return ys; };
 
-    // --- crotch: highest level where the trunk splits into two legs
-    let crotchY = null;
+    // --- crotch: highest level where the trunk splits into two legs. Found
+    // from the leg gap itself (the two biggest loops near the body, side by
+    // side and of similar size), not from the torso axis: a body leaning a
+    // little to one side, or standing with its weight on one leg, would
+    // otherwise keep the axis inside one leg and push the crotch down.
+    const legPair = (s) => {
+      const big = s.loops.filter((l) => l.area > 40 && Math.abs(l.centroid[0] - axis[0]) < 30).sort((a, b) => b.area - a.area);
+      if (big.length < 2 || big[1].area < 0.4 * big[0].area) return null;
+      const [L, R] = big[0].centroid[0] < big[1].centroid[0] ? [big[0], big[1]] : [big[1], big[0]];
+      if (R.centroid[0] - L.centroid[0] < 0.4 * (L.width + R.width)) return null; // not side by side
+      return { L, R, x: (L.maxX + R.minX) / 2 };
+    };
+    let crotchY = null, crotchX = axis[0];
     {
       const ys = grid(BANDS.crotchSearch[0] * H, BANDS.crotchSearch[1] * H).reverse();
       for (let i = 0; i < ys.length - 1; i++) {
+        const p = legPair(slice(ys[i]));
+        if (p && legPair(slice(ys[i + 1]))) { crotchY = ys[i] + step / 2; crotchX = p.x; break; }
+      }
+      // older rule (the axis falls between the legs), for scans the pair test misses
+      for (let i = 0; crotchY === null && i < ys.length - 1; i++) {
         const s = slice(ys[i]);
         if (s.torso) continue;
         const legs = s.loops.filter((l) => l.area > 15 && Math.abs(l.centroid[0] - axis[0]) < 25);
         const left = legs.some((l) => l.centroid[0] < axis[0]), right = legs.some((l) => l.centroid[0] > axis[0]);
-        if (left && right && !slice(ys[i + 1]).torso) { crotchY = ys[i] + step / 2; break; }
+        if (left && right && !slice(ys[i + 1]).torso) crotchY = ys[i] + step / 2;
       }
     }
     // --- does this look like a person at all? The head is far narrower than
@@ -837,9 +853,10 @@ export function measureBody(mesh, opts = {}) {
       return fail('This doesn’t look like a person standing — we couldn’t find a head, a waist or two legs. Please upload a scan of your whole body, standing with feet slightly apart.');
     }
     if (headTooBig) flag(2, 'We couldn’t find a clear head and neck at the top of the scan, so the body heights may be off. Make sure the scan includes your whole body, from head to feet.');
-    if (crotchY === null) {
-      crotchY = 0.47 * H;
-      flag(1, 'We couldn’t see a clear gap between your legs, so the hip level is estimated. Standing with feet slightly apart helps.');
+    const crotchFound = crotchY !== null;
+    if (!crotchFound) {
+      crotchY = 0.47 * H; // a typical crotch height, only to place the hip search
+      flag(1, 'We couldn’t see a clear gap between your legs, so the hip level is estimated and the body rise and thigh figures are missing. Standing with feet slightly apart helps.');
     }
 
     // --- profile helpers
@@ -970,7 +987,7 @@ export function measureBody(mesh, opts = {}) {
     // --- upper-body and trouser figures (never fail the whole measurement)
     let limbs;
     try {
-      limbs = measureLimbs({ arr, slicer, slice, axis, H, crotchY, waist, bust });
+      limbs = measureLimbs({ arr, slicer, slice, axis, H, crotchY, crotchX, crotchFound, legPair, waist, bust, hip });
     } catch (e) {
       limbs = { figures: {}, notes: [`We couldn’t read your arms and legs from this scan, so the upper-arm, thigh, shoulder and arm figures are missing. (${shortErr(e)})`], level: 1, slices: {} };
     }
@@ -996,8 +1013,8 @@ export function measureBody(mesh, opts = {}) {
       shoulder: r05OrNull(limbs.figures.shoulder),
       backLength: r05OrNull(limbs.figures.backLength),
       armLength: r05OrNull(limbs.figures.armLength),
-      bodyRise: round05(waist.y - crotchY + SEAT_ALLOWANCE_CM),
-      crotchHeight: round05(crotchY),
+      bodyRise: crotchFound ? round05(waist.y - crotchY + SEAT_ALLOWANCE_CM) : null,
+      crotchHeight: crotchFound ? round05(crotchY) : null,
     };
     return {
       ok: true,
@@ -1070,7 +1087,7 @@ function loopGap(a, b) {
   return d;
 }
 
-function measureLimbs({ arr, slicer, slice, axis, H, crotchY, waist, bust }) {
+function measureLimbs({ arr, slicer, slice, axis, H, crotchY, crotchX, crotchFound, legPair, waist, bust, hip }) {
   const figures = {}, notes = [], slices = {}, landmarks = {};
   let level = 0;
   const flag = (lv, note) => { level = Math.max(level, lv); if (note && !notes.includes(note)) notes.push(note); };
@@ -1080,12 +1097,19 @@ function measureLimbs({ arr, slicer, slice, axis, H, crotchY, waist, bust }) {
     const y = crotchY - 5;
     const s = slice(y);
     const legs = [];
-    for (const side of [1, -1]) {
-      const cand = s.loops.filter((l) => l.area > 30 && !pointInPolygon(axis, l.pts) && side * (l.centroid[0] - axis[0]) > 0 && Math.abs(l.centroid[0] - axis[0]) < 30);
-      cand.sort((a, b) => b.area - a.area);
-      if (cand[0]) legs.push({ side, loop: cand[0] });
+    const pair = legPair(s);
+    if (pair) {
+      legs.push({ side: 1, loop: pair.R }, { side: -1, loop: pair.L });
+    } else {
+      for (const side of [1, -1]) {
+        const cand = s.loops.filter((l) => l.area > 30 && !pointInPolygon([crotchX, axis[1]], l.pts) && side * (l.centroid[0] - crotchX) > 0 && Math.abs(l.centroid[0] - crotchX) < 30);
+        cand.sort((a, b) => b.area - a.area);
+        if (cand[0]) legs.push({ side, loop: cand[0] });
+      }
     }
-    if (!legs.length || s.torso) {
+    if (!crotchFound) {
+      // the thigh level hangs off the crotch: without one there is no thigh figure
+    } else if (!legs.length || (!pair && s.torso)) {
       flag(1, 'We couldn’t see your two legs separately just below the crotch, so the thigh figure is missing. Standing with feet slightly apart helps — or measure your thigh with a tape.');
     } else {
       let touch = false;
@@ -1102,6 +1126,16 @@ function measureLimbs({ arr, slicer, slice, axis, H, crotchY, waist, bust }) {
       if (touch) flag(1, 'Your hands seem to touch your thighs in the scan — the thigh figure may be off. Re-scan with hands away from your legs, or check it with a tape.');
       const best = legs[0];
       slices.thigh = { y: round1(y), side: best.side > 0 ? 'left' : 'right', loop: best.loop.pts.filter((_, i, a) => a.length <= 240 || i % Math.ceil(a.length / 240) === 0).map((p) => [round1(p[0] - axis[0]) + 0, round1(p[1] - axis[1]) + 0]) };
+    }
+  }
+
+  // ---- leaning to one side, or standing with the weight on one leg: the
+  // crotch is found from the leg gap, so it stays right, but the legs' angle
+  // changes the thigh cut and the waist-to-crotch height a little
+  if (crotchFound) {
+    const lean = Math.abs(Math.atan2(bust.torso.centroid[0] - hip.torso.centroid[0], bust.y - hip.y)) * 180 / Math.PI;
+    if (lean > 1.5 || Math.abs(crotchX - axis[0]) > 2.5) {
+      flag(1, 'You seem to lean, or stand with your weight on one leg, in the scan — the body rise and thigh figures may be a little off. Standing straight with your weight on both feet helps.');
     }
   }
 
@@ -1143,8 +1177,26 @@ function measureLimbs({ arr, slicer, slice, axis, H, crotchY, waist, bust }) {
       }
     }
     if (iNeck < 0 || iSh < 0) return null;
+    // iSh is the outer edge of the shoulder, over the deltoid. The shoulder
+    // point a pattern cutter means (the bony tip, where the shoulder seam
+    // ends) is further in: where the straight shoulder slope ends and the
+    // outline starts rounding down over the arm. Fit the slope over the inner
+    // part of the shoulder, then take the first point that is clearly (20
+    // degrees) steeper than it.
+    const xMid = (pts[iNeck].x + pts[iSh].x) / 2;
+    let iA = iNeck + 2 * k, iB = iA;
+    while (iB < iSh && pts[iB] && pts[iB].x < xMid) iB++;
+    let iTip = iSh;
+    if (iB > iA + 1 && pts[iA] && pts[iB] && pts[iB].x - pts[iA].x > 1) {
+      const slope = Math.atan2(pts[iA].y - pts[iB].y, pts[iB].x - pts[iA].x); // below horizontal
+      const gT = 1 / Math.tan(Math.min(Math.PI / 2 - 0.05, slope + (20 * Math.PI) / 180));
+      for (let i = iB; i < iSh; i++) {
+        const g = gain(i);
+        if (Number.isFinite(g) && g < gT) { iTip = i; break; }
+      }
+    }
     const P = (i) => [axis[0] + side * pts[i].x, pts[i].y, pts[i].z];
-    return { neckPoint: P(iNeck), shoulderPoint: P(iSh) };
+    return { neckPoint: P(iNeck), shoulderPoint: P(iTip), outerPoint: P(iSh) };
   };
   const sh = { 1: shoulderSide(1), [-1]: shoulderSide(-1) };
   const shBoth = [sh[1], sh[-1]].filter(Boolean);
@@ -1165,7 +1217,7 @@ function measureLimbs({ arr, slicer, slice, axis, H, crotchY, waist, bust }) {
   const arms = [];
   for (const side of [1, -1]) {
     const shs = sh[side];
-    const yTop = shs ? shs.shoulderPoint[1] - 6 : Math.min(0.78 * H, bust.y + 8);
+    const yTop = shs ? shs.outerPoint[1] - 6 : Math.min(0.78 * H, bust.y + 8);
     const yLock = Math.max(crotchY + 3, waist.y - 15);
     let prev = null, prev2 = null;
     const track = [];

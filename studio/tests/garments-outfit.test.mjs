@@ -119,3 +119,56 @@ test('bodice and sleeve join check when both upper modules draft', { skip }, () 
   assert.equal(o.ok, true, o.reason);
   assert.ok(o.joinChecks.some((j) => j.join === 'sleeve' && j.ok), JSON.stringify(o.joinChecks));
 });
+
+test('two modules of the same kind get their own pieces in the cutting layout and leftovers', { skip }, () => {
+  const o = G.draftOutfit([
+    { kind: 'skirt-base' },
+    { kind: 'skirt-length', options: { length: 'knee', shape: 'straight' } },
+    { kind: 'skirt-length', options: { length: 'maxi', shape: 'flared' } },
+  ], { measurements: M, fit: C, fabricWidthCm: 140 });
+  assert.equal(o.ok, true, o.reason);
+  assert.ok(o.notes.some((n) => /wear one at a time/.test(n)));
+  const pieces = G.piecesOf(o);
+  const ids = pieces.map((p) => p.id);
+  assert.equal(new Set(ids).size, ids.length, ids.join(' '));
+  const byId = Object.fromEntries(pieces.map((p) => [p.id, p]));
+  for (const face of ['side1', 'side2']) {
+    const f = o.fabric.perFace[face];
+    const placed = new Set();
+    for (const pl of f.layout) {
+      const p = byId[pl.pieceId];
+      assert.ok(p, `layout names a real piece: ${pl.pieceId}`);
+      placed.add(pl.pieceId);
+      // the placement has the shape of the piece it names (turned 180° at most, opened if on the fold)
+      const w = pl.opened ? 2 * p.bbox.width : p.bbox.width;
+      assert.ok(Math.abs(pl.height - p.bbox.height) < 0.01, `${pl.pieceId} height`);
+      assert.ok(Math.abs(pl.width - w) < 0.01, `${pl.pieceId} width ${pl.width} vs ${w}`);
+      assert.ok(pl.x >= -1e-6 && pl.x + pl.width <= f.foldedWidthCm + 1e-6, `${pl.pieceId} inside the fabric width`);
+    }
+    for (const id of ids) assert.ok(placed.has(id), `${face}: ${id} is cut`);
+  }
+  // both skirt lengths are drawn in the pattern
+  const svg = G.patternToSVG(o);
+  assert.ok(svg.includes('knee · straight') && svg.includes('maxi · flared'));
+});
+
+test('lower-body outfits in every band can be cut from 112 cm fabric; bands are cut down the grain', { skip }, () => {
+  for (const band of ['A', 'C', 'E', 'F']) {
+    const o = G.draftOutfit([
+      { kind: 'skirt-base' }, { kind: 'skirt-length', options: { length: 'midi', shape: 'a-line' } },
+      { kind: 'shorts-base' }, { kind: 'trouser-leg', options: { length: 'ankle', shape: 'balloon' } },
+    ], { measurements: M, fit: { mode: 'band', band }, fabricWidthCm: 112 });
+    assert.equal(o.ok, true, o.reason);
+    assert.equal(o.fabric.ok, true, `band ${band} on 112 cm: ${o.fabric.reason}`);
+    // the cutting layout never turns a piece 90°, so every grainline (all down the page) runs down the fabric
+    for (const p of G.piecesOf(o)) assert.ok(Math.abs(p.grainline.from[0] - p.grainline.to[0]) < 1e-6, p.id);
+  }
+});
+
+test('an outfit drafted without a fit says it fell back to made to measure', { skip }, () => {
+  const o = G.draftOutfit([{ kind: 'skirt-base' }], { measurements: M });
+  assert.equal(o.ok, true, o.reason);
+  assert.equal(o.drafts[0].fitMode, 'measure');
+  assert.ok(o.notes.some((n) => /No fit was chosen/.test(n)));
+  assert.ok(!G.draftOutfit([{ kind: 'skirt-base' }], { measurements: M, fit: C }).notes.some((n) => /No fit was chosen/.test(n)));
+});

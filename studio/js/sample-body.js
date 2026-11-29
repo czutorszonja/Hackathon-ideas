@@ -43,10 +43,11 @@ const TORSO_KEYS = [
   [0.720, 15.4, 10.6, 0.4, 2.30, 4.0, 0.0, 0.0, 0.00, 'B'],
   [0.740, 15.5, 10.6, 0.3, 2.35, 2.4, 0.0, 0.0, 0.00, 'B'],
   [0.760, 15.7, 10.3, 0.0, 2.40, 0.8, 0.0, 0.0, 0.00, 'B1'],
-  [0.785, 17.2, 9.6, -0.4, 2.60, 0.0, 0.0, 0.0, 0.00, '1'],
-  [0.805, 18.0, 8.6, -0.7, 2.80, 0.0, 0.0, 0.0, 0.00, '1'],
-  [0.818, 15.5, 7.4, -0.8, 2.60, 0.0, 0.0, 0.0, 0.00, '1'],
-  [0.836, 10.5, 6.3, -0.6, 2.30, 0.0, 0.0, 0.0, 0.00, '1'],
+  [0.785, 17.0, 9.6, -0.4, 2.60, 0.0, 0.0, 0.0, 0.00, '1'],
+  [0.805, 17.7, 8.9, -0.7, 2.80, 0.0, 0.0, 0.0, 0.00, '1'],
+  [0.822, 18.0, 7.8, -0.8, 2.90, 0.0, 0.0, 0.0, 0.00, '1'], // acromion: the bony tip of the shoulder
+  [0.832, 15.6, 7.0, -0.8, 2.60, 0.0, 0.0, 0.0, 0.00, '1'],
+  [0.842, 10.8, 6.3, -0.6, 2.30, 0.0, 0.0, 0.0, 0.00, '1'],
   [0.851, 6.4, 5.9, -0.2, 2.00, 0.0, 0.0, 0.0, 0.00, '1'],
   [0.862, 5.6, 5.7, 0.2, 2.00, 0.0, 0.0, 0.0, 0.00, '1'],
   [0.873, 5.6, 5.9, 0.8, 2.00, 0.0, 0.0, 0.0, 0.00, '1'],
@@ -108,7 +109,8 @@ const ARM_RANGES = { biceps: [9.5, 31.0], wrist: [45.0, 64.0] };
 
 const THIGH_R = 9.0; // at the crotch, for 165 cm (scaled by the hip calibration)
 const ANKLE_X = 10.0; // ankle centre distance from the midline
-const SHOULDER = { x: 17.3, t: 0.792, z: -0.6 };
+// shoulder joint (centre of the arm's top): under and just inside the acromion
+const SHOULDER = { x: 16.8, t: 0.796, z: -0.6 };
 
 // Body rise = waist height - crotch height + this (same constant as measure-scan.js).
 const SEAT_ALLOWANCE_CM = 1.5;
@@ -404,6 +406,21 @@ export function makeSampleBody(options = {}) {
   const sStart = armS[0], sEnd = armS[armS.length - 1];
   const nArm = Math.max(16, Math.round((sEnd - sStart) / 1.5));
   const MA = 24;
+  // The acromion (the trunk's widest shoulder point) stays the top of the
+  // shoulder: the deltoid sits under it, so the arm's rounded top is kept below
+  // a line rising 20 degrees inwards and falling 35 degrees outwards from it.
+  let acrT = 0.79;
+  for (let t = 0.79; t <= 0.84; t += 0.0005) if (sh.a(t) > sh.a(acrT)) acrT = t;
+  const acrX = sh.a(acrT), acrY = acrT * H;
+  const capLimit = (p, sv) => {
+    const w = Math.min(1, Math.max(0, (8 * k - sv) / (3 * k)));
+    if (w <= 0) return p;
+    const X = Math.abs(p[0]);
+    const lim = (X < acrX ? acrY + (acrX - X) * Math.tan(Math.PI / 9) : acrY - (X - acrX) * Math.tan((35 * Math.PI) / 180)) - 0.3 * k;
+    const e = 0.6 * k;
+    const soft = (p[1] + lim - Math.sqrt((p[1] - lim) ** 2 + e * e)) / 2;
+    return [p[0], p[1] + w * (soft - p[1]), p[2]];
+  };
   for (const side of o.arms === false ? [] : [1, -1]) {
     from = mark();
     const J = [side * SHOULDER.x * k, SHOULDER.t * H, SHOULDER.z * k];
@@ -417,63 +434,28 @@ export function makeSampleBody(options = {}) {
       for (let j = 0; j < MA; j++) {
         const ph = (2 * Math.PI * j) / MA;
         const u = r1 * Math.cos(ph), w = r2 * Math.sin(ph);
-        ring.push([J[0] + sv * d[0] + u * e1[0], J[1] + sv * d[1] + u * e1[1], J[2] + w]);
+        ring.push(capLimit([J[0] + sv * d[0] + u * e1[0], J[1] + sv * d[1] + u * e1[1], J[2] + w], sv));
       }
       rings.push(ring);
     }
     const at = (sv) => [J[0] + sv * d[0], J[1] + sv * d[1], J[2]];
-    mb.loft(rings, { capStart: at(sStart), capEnd: at(sEnd) });
+    mb.loft(rings, { capStart: capLimit(at(sStart), sStart), capEnd: at(sEnd) });
     parts.push([from, mark()]);
   }
 
-  // --- landmarks for the truth values (left side; the body is symmetric)
-  // Front-view outline of the upper body: torso superellipse half-width a(t)
-  // and, over it, the projection of the left arm. The neck point is where the
-  // outline turns from the near-vertical side of the neck onto the shoulder
-  // (45 degrees), the shoulder point where it turns from the shoulder slope
-  // down the outside of the arm (45 degrees again).
+  // --- landmarks for the truth values (left side; the body is symmetric).
+  // These are anatomical points of the generator's own shape, NOT read with the
+  // scanner's outline rules, so the tests check what the scanner measures:
+  //   neck point  the base of the neck at the side, where the generator's neck
+  //               (TORSO_KEYS row at t = 0.851) meets the shoulder slope
+  //   acromion    the bony tip of the shoulder: the widest point of the trunk's
+  //               own shoulder (TORSO_KEYS row at t = 0.822), before the arm is
+  //               added. The arm's joint sits under and just inside it.
   const J = [SHOULDER.x * k, SHOULDER.t * H, SHOULDER.z * k];
-  const dA = [Math.sin(alpha), -Math.cos(alpha), 0], e1A = [Math.cos(alpha), Math.sin(alpha), 0];
-  const tNeckLo = 0.76, tNeckHi = 0.87;
-  let neckT = null;
-  for (let t = tNeckHi; t >= tNeckLo; t -= 0.0002) {
-    const dadx = (sh.a(t) - sh.a(t - 0.0002)) / (0.0002 * H); // da/dy, going down
-    if (dadx < -1) { neckT = t; break; }
-  }
-  const neckPoint = [sh.a(neckT), neckT * H, sh.zc(neckT)];
-  // outline x_max(y) of torso + arm, on a fine grid of heights
-  const outline = (y) => {
-    let x = -Infinity, z = 0;
-    const t = y / H;
-    if (t >= tNeckLo && t <= 1) { x = sh.a(t); z = sh.zc(t); }
-    // the arm: cross-section at sv spans J + sv d +- r1 e1 (front view)
-    for (let sv = sStart; sv <= 20 * k; sv += 0.02 * k) {
-      const r1 = armR1(sv);
-      const cy = J[1] + sv * dA[1];
-      // outer edge point
-      const py = cy + r1 * e1A[1];
-      if (Math.abs(py - y) < 0.02) {
-        const px = J[0] + sv * dA[0] + r1 * e1A[0];
-        if (px > x) { x = px; z = J[2]; }
-      }
-    }
-    return [x, z];
-  };
-  let shoulderPoint = null;
-  {
-    const dy = 0.05;
-    let prev = outline(neckPoint[1]);
-    for (let y = neckPoint[1] - dy; y > neckPoint[1] - 25 * k; y -= dy) {
-      const cur = outline(y);
-      // past the shoulder slope, the outline gains less than 1 cm of width per cm down
-      if (y < neckPoint[1] - 1 && (cur[0] - prev[0]) / dy < 1 && cur[0] > neckPoint[0] + 5 * k) {
-        // confirm it stays steep for the next centimetre (not a ripple)
-        const ahead = outline(y - 1);
-        if (ahead[0] - cur[0] < 1) { shoulderPoint = [cur[0], y, cur[1]]; break; }
-      }
-      prev = cur;
-    }
-  }
+  const dA = [Math.sin(alpha), -Math.cos(alpha), 0];
+  const NECK_T = 0.851;
+  const neckPoint = [sh.a(NECK_T), NECK_T * H, sh.zc(NECK_T)];
+  const shoulderPoint = [sh.a(acrT), acrT * H, sh.zc(acrT)];
   const wristCentre = [J[0] + wrist.s * dA[0], J[1] + wrist.s * dA[1], J[2]];
   const dist = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
   const thighY = tC * H - 5;
@@ -497,12 +479,12 @@ export function makeSampleBody(options = {}) {
     bustHeight: prof.bust.y, waistHeight: prof.waist.y, hipHeight: prof.hip.y,
     crotchHeight: tC * H, kneeHeight: SAMPLE_LANDMARKS.knee * H,
     armAngleDeg: o.armAngleDeg,
-    // new-module figures, defined the way measure-scan.js reads them
+    // new-module figures (see measure-scan.js for how a scan reads them)
     upperArm: biceps.g, // fullest arm cross-section between armpit and elbow
     thigh: hullPerimeter(thighRing), // one leg, 5 cm below the crotch
-    shoulder: dist(neckPoint, shoulderPoint), // neck point to shoulder point
-    backLength: neckPoint[1] - prof.waist.y, // neck-base height minus waist height
-    armLength: dist(shoulderPoint, wristCentre), // shoulder point to wrist centre
+    shoulder: dist(neckPoint, shoulderPoint), // neck point to acromion
+    backLength: neckPoint[1] - prof.waist.y, // side-neck-point height minus waist height
+    armLength: dist(shoulderPoint, wristCentre), // acromion to wrist centre
     bodyRise: prof.waist.y - tC * H + SEAT_ALLOWANCE_CM,
     landmarks: { neckPoint, shoulderPoint, wristCentre, bicepsAlongArm: biceps.s, wristAlongArm: wrist.s, wristGirth: wrist.g, thighHeight: thighY },
   };

@@ -33,6 +33,7 @@ export const SLEEVE_DEFAULTS = Object.freeze({
   join: Object.freeze({
     riseCm: 6,            // underarm ends of the join curve sit 6 cm lower than its centre: 10 cm below the shoulder point on top of the arm, ~2 cm below the armpit underneath // check
     capLengthCm: JOINS.sleeve.distanceBelowShoulderCm, // 10 cm, from the standard
+    minArmEaseCm: 4,      // least ease round the upper arm at the join for a woven, two-layer sleeve; less and the wearer is warned // check
     samples: 64,          // polyline resolution of the join curve
   }),
   // Arm proportions used when no tape measurement is given (girths in cm). // check
@@ -44,9 +45,18 @@ export const SLEEVE_DEFAULTS = Object.freeze({
   handPassCm: 23,           // smallest opening a hand slides through without a placket // check
   ease: Object.freeze({ elbowCm: 6, wristCm: 8 }), // straight sleeve: girth + ease at the hem
   bell: Object.freeze({ elbowHemFactor: 1.6, wristHemFactor: 1.9, wristElbowEaseCm: 7 }), // hem = factor × join // check
+  // slash and spread (bell, bishop): see flareBody()
+  flare: Object.freeze({
+    maxSpreadDeg: 75,     // the underarm seam never leans out more than this; a bigger flare is refused down to it (and the note says so)
+    endBlend: 0.2,        // share of the width at each underarm end over which the hem is eased square to the seam
+    blouseSkew: 0.66,     // bishop blouse peaks at u = 0.5^(1/0.66) ≈ 0.35 of the width from the back seam: behind the elbow
+  }),
   bishop: Object.freeze({ elbowBodyFactor: 1.35, wristBodyFactor: 1.5, blouseCm: Object.freeze({ elbow: 2, wrist: 3.5 }),
+    minGatherRatio: 1.3,  // the gathered hem is always at least 1.3 × the cuff, whatever the arm measurements
     cuffCm: Object.freeze({ elbow: 4, wrist: 5 }), cuffEaseCm: Object.freeze({ elbow: 5, wrist: 6 }) }),
-  puff: Object.freeze({ topFactor: 1.6, hemFactor: 1.5, joinBandCm: 3, crownRiseCm: 3,
+  // puff: the top follows the join band's lower edge (the join curve, ends 6 cm lower) widened
+  // by topFactor and lifted crownLiftCm more at the centre so the puff stands up at the shoulder
+  puff: Object.freeze({ topFactor: 1.6, hemFactor: 1.5, joinBandCm: 3, crownLiftCm: 3,
     extraLengthCm: Object.freeze({ elbow: 5, wrist: 6 }), hemBandCm: Object.freeze({ elbow: 3, wrist: 4 }),
     hemBandEaseCm: Object.freeze({ elbow: 4, wrist: 6 }) }),
   seamAllowanceCm: 1.5,
@@ -136,6 +146,51 @@ function offsetPolygon(pts, segAllow) {
   }
   return out;
 }
+/** Proper crossing point of segments ab and cd (interiors only), or null. */
+function segCross(a, b, c, d) {
+  const r = sub(b, a), q = sub(d, c), den = r[0] * q[1] - r[1] * q[0];
+  if (Math.abs(den) < 1e-12) return null;
+  const t = ((c[0] - a[0]) * q[1] - (c[1] - a[1]) * q[0]) / den;
+  const u = ((c[0] - a[0]) * r[1] - (c[1] - a[1]) * r[0]) / den;
+  const e = 1e-9;
+  return t > e && t < 1 - e && u > e && u < 1 - e ? add(a, mul(r, t)) : null;
+}
+/** Number of proper self-crossings of a closed polygon (0 for a simple outline). */
+function selfCrossings(pts) {
+  let k = 0;
+  const n = pts.length;
+  for (let i = 0; i < n; i++) for (let j = i + 2; j < n; j++) {
+    if (i === 0 && j === n - 1) continue;
+    if (segCross(pts[i], pts[(i + 1) % n], pts[j], pts[(j + 1) % n])) k++;
+  }
+  return k;
+}
+/**
+ * Cut out the small "swallowtail" loops an outward offset makes at tight
+ * concave corners (a corner radius smaller than the seam allowance): where two
+ * segments cross, the points between them are replaced by the crossing point,
+ * which is the sharp corner a cutter would clip into anyway. The shorter side
+ * of each crossing is the loop.
+ */
+function removeLoops(poly) {
+  let pts = poly.slice();
+  for (let guard = 0; guard < 200; guard++) {
+    const n = pts.length;
+    let hit = null;
+    for (let i = 0; i < n && !hit; i++) {
+      for (let k = 2; k <= Math.floor(n / 2) && !hit; k++) {
+        const j = (i + k) % n;
+        if ((j + 1) % n === i) continue;
+        const p = segCross(pts[i], pts[(i + 1) % n], pts[j], pts[(j + 1) % n]);
+        if (p) hit = { i, j, p };
+      }
+    }
+    if (!hit) break;
+    const { i, j, p } = hit;
+    pts = j > i ? [...pts.slice(0, i + 1), p, ...pts.slice(j + 1)] : [p, ...pts.slice(j + 1, i + 1)];
+  }
+  return pts;
+}
 /** Cubic arc through p0→p3 with given unit tangents (out of p0, into p3), handle = k × chord. */
 function curve(p0, t0, p3, t3, k0 = 0.4, k3 = 0.4, n = 24) {
   const c = dist(p0, p3);
@@ -145,6 +200,7 @@ function curve(p0, t0, p3, t3, k0 = 0.4, k3 = 0.4, n = 24) {
 export const geom = Object.freeze({
   isNum, sub, add, mul, len, dist, unit, lerp, r4, r1, fmt, clamp, bezier, sampleBezier, polyLen,
   rotateAbout, signedArea, bboxOf, lineIntersect, pointAtLength, splitAtLength, offsetPolygon, curve,
+  segCross, selfCrossings, removeLoops,
 });
 
 // ---------------------------------------------------------------------------
@@ -160,21 +216,43 @@ export function buildPiece(spec) {
   const outline = [], segAllow = [], ranges = {};
   for (const e of spec.edges) {
     const start = outline.length;
-    const pts = e.pts.slice(0, -1);
+    const pts = dedupe(e.pts).slice(0, -1);
     for (const p of pts) { outline.push([p[0], p[1]]); segAllow.push(e.allowance); }
     ranges[e.name] = [start, start + pts.length]; // end = next edge's start (wraps for the last edge)
   }
   const n = outline.length;
   for (const k of Object.keys(ranges)) if (ranges[k][1] >= n) ranges[k][1] = 0;
   if (signedArea(outline) <= 0) throw new Error(`piece ${spec.id} is not clockwise`);
-  const cutLine = offsetPolygon(outline, segAllow);
+  const cutLine = removeLoops(offsetPolygon(outline, segAllow));
+  const eyelets = spec.eyelets || [], markers = spec.markers || [];
+  // `marks` is what the shared renderer (garments/common.js pieceSVG) prints on the
+  // real-size and tiled patterns: every eyelet and the bust point go there too.
+  const marks = [
+    ...(spec.marks || []),
+    ...eyelets.map((at) => ({ type: 'eyelet', at })),
+    ...markers.map((m) => ({ type: m.kind, at: m.at, ...(m.label ? { label: m.label } : {}) })),
+  ];
   const piece = {
     id: spec.id, name: spec.name, cut: spec.cut, copies: spec.copies, onFold: !!spec.onFold, fabric: 'both',
     outline, cutLine, darts: spec.darts || [], grainline: spec.grainline, notches: spec.notches || [],
-    labels: spec.labels || [], guides: spec.guides || [], eyelets: spec.eyelets || [], markers: spec.markers || [],
+    labels: spec.labels || [], guides: spec.guides || [], eyelets, markers, marks,
     edges: ranges, segmentAllowances: segAllow, bbox: null,
   };
   return finalisePiece(piece);
+}
+/** Drop points closer than 1e-3 cm to the previous one (keeps both ends), so no zero-length segment reaches the offset. */
+function dedupe(pts) {
+  const out = [pts[0]];
+  for (let i = 1; i < pts.length; i++) {
+    const last = i === pts.length - 1;
+    if (dist(pts[i], out[out.length - 1]) < 1e-3) {
+      if (last && out.length > 1) out[out.length - 1] = pts[i];
+      continue;
+    }
+    out.push(pts[i]);
+  }
+  if (out.length === 1) out.push(pts[pts.length - 1]);
+  return out;
 }
 function finalisePiece(piece) {
   const bb = bboxOf(piece.cutLine);
@@ -188,6 +266,7 @@ function finalisePiece(piece) {
   piece.guides = piece.guides.map((g) => ({ ...g, ...(g.from ? { from: T(g.from) } : {}), ...(g.to ? { to: T(g.to) } : {}), ...(g.points ? { points: g.points.map(T) } : {}) }));
   piece.eyelets = piece.eyelets.map(T);
   piece.markers = piece.markers.map((m) => ({ ...m, at: T(m.at) }));
+  piece.marks = piece.marks.map((m) => ({ ...m, at: T(m.at) }));
   piece.bbox = { x: 0, y: 0, width: r4(bb.width), height: r4(bb.height) };
   return piece;
 }
@@ -217,8 +296,9 @@ export function sleeveJoinLine(J, riseCm = SLEEVE_DEFAULTS.join.riseCm) {
 const LIMITS = {
   bust: [60, 200], waist: [45, 200], height: [130, 210], hip: [60, 220], hipDepth: [10, 35],
   backLength: [30, 60], armLength: [40, 80], shoulder: [8, 20], neck: [25, 60], upperArm: [18, 65],
+  elbow: [15, 55], wrist: [10, 35],
 };
-const LABELS = { bust: 'bust', waist: 'waist', height: 'height', hip: 'hip', hipDepth: 'hip depth', backLength: 'nape-to-waist length', armLength: 'arm length', shoulder: 'shoulder length', neck: 'neck', upperArm: 'upper arm' };
+const LABELS = { bust: 'bust', waist: 'waist', height: 'height', hip: 'hip', hipDepth: 'hip depth', backLength: 'nape-to-waist length', armLength: 'arm length', shoulder: 'shoulder length', neck: 'neck', upperArm: 'upper arm', elbow: 'elbow', wrist: 'wrist' };
 export const refuse = (field, reason) => ({ ok: false, reason, field });
 
 /**
@@ -240,13 +320,16 @@ export function resolveUpperInput(input) {
     if (!isNum(m0[k])) return refuse(`measurements.${k}`, `The ${LABELS[k]} must be a number in centimetres.`);
     if (m0[k] < a || m0[k] > b) return refuse(`measurements.${k}`, `A ${LABELS[k]} of ${m0[k]} cm is outside what this pattern can draft (${a}–${b} cm). Check the units are centimetres.`);
   }
+  // the arm narrows from the upper arm to the elbow to the wrist
+  if (isNum(m0.wrist) && isNum(m0.elbow) && m0.wrist >= m0.elbow) return refuse('measurements.wrist', `A wrist of ${m0.wrist} cm is not smaller than the elbow (${m0.elbow} cm) — check the two measurements.`);
+  if (isNum(m0.elbow) && isNum(m0.upperArm) && m0.elbow >= m0.upperArm) return refuse('measurements.elbow', `An elbow of ${m0.elbow} cm is not smaller than the upper arm (${m0.upperArm} cm) — check the two measurements.`);
   const allow = inp.allowances && typeof inp.allowances === 'object' ? inp.allowances : {};
   const SA = allow.seamAllowanceCm === undefined ? SLEEVE_DEFAULTS.seamAllowanceCm : allow.seamAllowanceCm;
   if (!isNum(SA) || SA < 0.5 || SA > 4) return refuse('allowances.seamAllowanceCm', 'Seam allowance must be between 0.5 and 4 cm.');
   const body = completeMeasurements({ ...m0 }).measurements;
   const fit = inp.fit && typeof inp.fit === 'object' ? inp.fit : null;
   if (!fit) return refuse('fit', "Choose a fit: a band (A–F) or made to measure.");
-  const warnings = [];
+  const warnings = [], girthWarnings = [];
   let band, mode, draftGirths, frameBust;
   if (fit.mode === 'band') {
     band = FIT_BANDS.find((b) => b.id === fit.band);
@@ -256,8 +339,8 @@ export function resolveUpperInput(input) {
     frameBust = band.bust[1];
     for (const k of ['bust', 'waist']) {
       const top = band[k][1];
-      if (body[k] > top) warnings.push(`Your ${k} (${fmt(body[k])} cm) is above band ${band.id} (up to ${top} cm): this bodice would be tight even fully let out — try the next band up or made to measure.`);
-      else if (top - body[k] > 10) warnings.push(`Your ${k} (${fmt(body[k])} cm) is more than 10 cm under the top of band ${band.id}: it will stay loose there even laced fully closed — try a smaller band or made to measure.`);
+      if (body[k] > top) girthWarnings.push(`Your ${k} (${fmt(body[k])} cm) is above band ${band.id} (up to ${top} cm): this bodice would be tight even fully let out — try the next band up or made to measure.`);
+      else if (top - body[k] > 10) girthWarnings.push(`Your ${k} (${fmt(body[k])} cm) is more than 10 cm under the top of band ${band.id}: it will stay loose there even laced fully closed — try a smaller band or made to measure.`);
     }
   } else if (fit.mode === 'measure') {
     mode = 'measure';
@@ -282,7 +365,23 @@ export function resolveUpperInput(input) {
     upperArm: mode === 'band' ? DERIVED.upperArm(bandFrame) : body.upperArm,
     bust: frameBust,
   };
-  return { ok: true, mode, band, bandId: band.id, body, frame, draftGirths, SA, warnings };
+  // The sleeve join is fixed by the band (made to measure: the band of its girths),
+  // so the wearer's own upper arm is checked against it: the cap and every sleeve
+  // pass round the arm at the join, whatever the bust says.
+  const J = joinCircumference('sleeve', band.id);
+  const armNeeds = body.upperArm + SLEEVE_DEFAULTS.join.minArmEaseCm;
+  const armMeasured = isNum(m0.upperArm);
+  if (armNeeds > J + 1e-9) {
+    const fits = FIT_BANDS.find((b) => joinCircumference('sleeve', b.id) >= armNeeds);
+    const how = armMeasured ? 'your upper arm' : 'your upper arm (estimated from your bust — measure it to be sure)';
+    const go = fits
+      ? (mode === 'band'
+        ? `choose band ${fits.id} (join ${joinCircumference('sleeve', fits.id)} cm) for the bodice and the sleeves together`
+        : `the band-${fits.id} join (${joinCircumference('sleeve', fits.id)} cm) would fit your arm; a made-to-measure bodice keeps the join of its own band so collective sleeves zip on, so ask for band ${fits.id} joins on both the bodice and the sleeves`)
+      : 'no band join is large enough: these sleeves will be tight';
+    warnings.push(`The band ${band.id} sleeve join is ${J} cm round, and ${how} is ${fmt(body.upperArm)} cm: with at least ${SLEEVE_DEFAULTS.join.minArmEaseCm} cm of ease it needs ${fmt(armNeeds)} cm, so the cap and sleeves will be tight round the arm — ${go}.`);
+  }
+  return { ok: true, mode, band, bandId: band.id, body, frame, draftGirths, SA, warnings, girthWarnings, armMeasured };
 }
 
 // ---------------------------------------------------------------------------
@@ -320,49 +419,82 @@ function hemArc(cx, yHem, leftTop, leftDir, rightTop, rightDir) {
   return out;
 }
 
-/** Underarm seam shape + hem for given top line, half-widths at a waypoint (optional) and hem. */
-function sleeveBody({ joinPts, joinW, rise, x0, L, hemCirc, elbow }) {
-  // joinPts already placed: left end (x0, rise) … right end (x0 + joinW, rise); centre top (cx, 0)
+/** Straight (tapered) sleeve: straight underarm seams, hem arc squared to both (see hemArc). */
+function sleeveBody({ joinW, rise, x0, L, hemCirc }) {
   const cx = x0 + joinW / 2;
   const leftTop = [x0, rise], rightTop = [x0 + joinW, rise];
-  // seam waypoints: optional elbow point (d along the centre, half-width w)
   const build = (hemHalf) => {
-    let lp = leftTop, rp = rightTop;
-    const leftSeam = [leftTop], rightSeam = [rightTop];
-    if (elbow) {
-      const le = [cx - elbow.half, elbow.y], re = [cx + elbow.half, elbow.y];
-      leftSeam.push(le); rightSeam.push(re); lp = le; rp = re;
-    }
     const lh = [cx - hemHalf, L], rh = [cx + hemHalf, L];
-    const arc = hemArc(cx, L, lp, unit(sub(lh, lp)), rp, unit(sub(rh, rp)));
-    return { arc, leftSeam, rightSeam };
+    return hemArc(cx, L, leftTop, unit(sub(lh, leftTop)), rightTop, unit(sub(rh, rightTop)));
   };
-  // solve the hem half-width so the hem arc length equals hemCirc
-  let lo = 0.5, hi = hemCirc; // half width bounds
-  let res = null;
-  for (let i = 0; i < 60; i++) {
-    const mid = (lo + hi) / 2;
-    res = build(mid);
-    const Lh = polyLen(res.arc);
-    if (Lh > hemCirc) hi = mid; else lo = mid;
+  // solve the hem half-width so the hem arc length equals hemCirc (seams converge, so the arc is shallow)
+  let lo = 0.5, hi = hemCirc;
+  for (let i = 0; i < 60; i++) { const mid = (lo + hi) / 2; if (polyLen(build(mid)) > hemCirc) hi = mid; else lo = mid; }
+  const arc = build((lo + hi) / 2);
+  return { leftSeam: [leftTop, arc[0]], rightSeam: [rightTop, arc[arc.length - 1]], hem: arc, cx };
+}
+
+/**
+ * Flared sleeve body by SLASH AND SPREAD from the hem, pivoting on the top edge.
+ * The base is the plain sleeve: from each point B(u) of its top edge (the join
+ * curve, or a straight elbow line for a sleeve fitted to the elbow) a slash line
+ * runs down the arm with the plain sleeve's length ℓ(u) (L − y on the join, so
+ * the hem is level when the arm hangs). Spreading rotates each slash line about
+ * its top point by θ(u) = θmax·(2u − 1) — outwards on both halves, nothing at
+ * the top of the arm — so EVERY slash line keeps its length: the underarm seam
+ * stays as long as the plain sleeve's and the top edge is untouched (still the
+ * exact join curve). Near each underarm end the hem is lengthened by at most
+ * ~1 cm, fading out over ub of the width, so it leaves the seam at a right angle
+ * (no point or dip at the seam once sewn). `blouse` adds extra length peaking
+ * towards the back of the arm (bishop). θmax is solved so the hem length is
+ * `hemTarget`; it is capped at maxSpreadDeg so the seam never turns back up.
+ * Returns the seams (top→hem), the hem (back → front) and the angle used.
+ */
+function flareBody({ joinPts, L, hemTarget, elbow = null, blouse = 0 }) {
+  const D = SLEEVE_DEFAULTS.flare, n = joinPts.length - 1;
+  const Wj = joinPts[n][0] - joinPts[0][0], cx = joinPts[0][0] + Wj / 2;
+  const u = joinPts.map((_, i) => i / n);
+  // base: start points and the plain sleeve's slash-line lengths
+  const base = elbow ? u.map((t) => [cx + (t - 0.5) * elbow.width, elbow.y]) : joinPts;
+  const len0 = elbow ? u.map(() => L - elbow.y) : joinPts.map((p) => L - p[1]);
+  const speed = elbow ? elbow.width : Wj; // |dB/du| at the ends (the join curve is level there)
+  const ub = D.endBlend, p = D.blouseSkew;
+  const endFix = (t, s) => (t < ub ? s * t * (1 - t / ub) ** 2 : 0);
+  const build = (th) => {
+    const s = speed * Math.sin(th);
+    return base.map((b, i) => {
+      const t = u[i], a = th * (2 * t - 1);
+      const l = len0[i] + endFix(t, s) + endFix(1 - t, s) + blouse * Math.sin(Math.PI * t ** p) ** 2;
+      return [b[0] + l * Math.sin(a), b[1] + l * Math.cos(a)];
+    });
+  };
+  const cap = (D.maxSpreadDeg * Math.PI) / 180;
+  let th = 0;
+  if (polyLen(build(0)) < hemTarget) {
+    if (polyLen(build(cap)) <= hemTarget) th = cap;
+    else {
+      let lo = 0, hi = cap;
+      for (let i = 0; i < 50; i++) { const m = (lo + hi) / 2; if (polyLen(build(m)) > hemTarget) hi = m; else lo = m; }
+      th = (lo + hi) / 2;
+    }
   }
-  res = build((lo + hi) / 2);
-  const arc = res.arc;
-  res.leftSeam.push(arc[0]);
-  res.rightSeam.push(arc[arc.length - 1]);
+  const hem = build(th);
+  let leftSeam = [joinPts[0], hem[0]], rightSeam = [joinPts[n], hem[n]];
   if (elbow) {
-    // round the elbow corner (where the fitted part turns into the flare) over 5 cm each way
-    const smooth = (seam) => {
-      const [t, e, h] = seam, R = Math.min(5, 0.4 * dist(t, e), 0.4 * dist(e, h));
-      const a = add(e, mul(unit(sub(t, e)), R)), b = add(e, mul(unit(sub(h, e)), R));
-      const q = [];
-      for (let i = 0; i <= 8; i++) { const u = i / 8, v = 1 - u; q.push([v * v * a[0] + 2 * v * u * e[0] + u * u * b[0], v * v * a[1] + 2 * v * u * e[1] + u * u * b[1]]); }
-      return [t, ...q, h];
-    };
-    res.leftSeam = smooth(res.leftSeam);
-    res.rightSeam = smooth(res.rightSeam);
+    leftSeam = roundCorner([joinPts[0], base[0], hem[0]]);
+    rightSeam = roundCorner([joinPts[n], base[n], hem[n]]);
   }
-  return { leftSeam: res.leftSeam, rightSeam: res.rightSeam, hem: arc, cx };
+  // a ring part-way down the flare (for the 3D view)
+  const ringAt = (f) => polyLen(base.map((b, i) => { const a = th * (2 * u[i] - 1), l = f * len0[i]; return [b[0] + l * Math.sin(a), b[1] + l * Math.cos(a)]; }));
+  return { leftSeam, rightSeam, hem, cx, thetaDeg: (th * 180) / Math.PI, reached: polyLen(hem) >= hemTarget - 0.05, ringAt };
+}
+/** Round the corner of a 3-point seam (where the fitted part turns into the flare) over up to 5 cm each way. */
+function roundCorner([t, e, h]) {
+  const R = Math.min(5, 0.4 * dist(t, e), 0.4 * dist(e, h));
+  const a = add(e, mul(unit(sub(t, e)), R)), b = add(e, mul(unit(sub(h, e)), R));
+  const q = [];
+  for (let i = 0; i <= 8; i++) { const v = i / 8, w = 1 - v; q.push([w * w * a[0] + 2 * w * v * e[0] + v * v * b[0], w * w * a[1] + 2 * w * v * e[1] + v * v * b[1]]); }
+  return [t, ...q, h];
 }
 
 function textLabels(lines, at, step = 0.75) {
@@ -421,49 +553,57 @@ export function draftSleeve(input) {
       });
     };
 
-    if (opts.shape === 'straight' || opts.shape === 'bell') {
-      let elbow = null;
-      if (opts.shape === 'straight') {
-        hemCirc = opts.length === 'wrist' ? Math.max(wristG + D.ease.wristCm, D.handPassCm) : elbowG + D.ease.elbowCm;
-        if (hemCirc > J) { hemCirc = J; }
-        notes.push(`Straight sleeve tapered from the ${fmt(J)} cm join to a ${fmt(hemCirc)} cm hem (${opts.length} girth ${fmt(opts.length === 'wrist' ? wristG : elbowG)} cm + ease${hemCirc <= D.handPassCm + 1e-9 && opts.length === 'wrist' ? `, never under ${D.handPassCm} cm so the hand slides through` : ''}); the hem is squared to the underarm seam.`);
-      } else {
-        if (opts.length === 'wrist') {
-          const ew = Math.min(J, elbowG + D.bell.wristElbowEaseCm);
-          elbow = { y: elbowD, half: ew / 2 };
-          hemCirc = D.bell.wristHemFactor * J;
-          notes.push(`Bell sleeve: fitted to the elbow (${fmt(ew)} cm there), then flared to a ${fmt(hemCirc)} cm hem; the hem is an arc squared to the underarm seam so it hangs level.`);
-        } else {
-          hemCirc = D.bell.elbowHemFactor * J;
-          notes.push(`Bell sleeve flared from the ${fmt(J)} cm join to a ${fmt(hemCirc)} cm hem at the elbow; the hem is an arc squared to the underarm seam so it hangs level.`);
-        }
+    if (opts.shape === 'straight') {
+      const girth = opts.length === 'wrist' ? wristG : elbowG;
+      hemCirc = opts.length === 'wrist' ? Math.max(wristG + D.ease.wristCm, D.handPassCm) : elbowG + D.ease.elbowCm;
+      if (hemCirc > J) {
+        hemCirc = J;
+        warnings.push(`Your ${opts.length} (${fmt(girth)} cm) plus ease is more than the ${fmt(J)} cm join, so this straight sleeve is a plain ${fmt(J)} cm tube with no taper — it may feel snug at the ${opts.length}.`);
       }
-      const body = sleeveBody({ joinPts, joinW: Wj, rise, x0, L, hemCirc, elbow });
+      notes.push(`Straight sleeve tapered from the ${fmt(J)} cm join to a ${fmt(hemCirc)} cm hem (${opts.length} girth ${fmt(girth)} cm + ease${hemCirc <= D.handPassCm + 1e-9 && opts.length === 'wrist' ? `, never under ${D.handPassCm} cm so the hand slides through` : ''}); the hem is squared to the underarm seam.`);
+      const body = sleeveBody({ joinPts, joinW: Wj, rise, x0, L, hemCirc });
       pieces.push(mainPiece({ id: 'sleeve', name: 'Sleeve', top: joinPts, seamsHem: body, cutCopies: 2,
         extraLabels: [`Join ${fmt(J)} cm · hem ${fmt(hemCirc)} cm · ${fmt(L)} cm long`] }));
       rings = [{ d: 0, circ: J }];
-      if (elbow) rings.push({ d: r1(elbowD), circ: r1(elbow.half * 2) });
-      else if (opts.length === 'wrist' && opts.shape === 'straight' && elbowD > 0 && elbowD < L) rings.push({ d: r1(elbowD), circ: r1(J + (hemCirc - J) * (elbowD / L)) });
+      if (opts.length === 'wrist' && elbowD > 0 && elbowD < L) rings.push({ d: r1(elbowD), circ: r1(J + (hemCirc - J) * (elbowD / L)) });
       rings.push({ d: r1(L), circ: r1(hemCirc) });
+    } else if (opts.shape === 'bell') {
+      let elbow = null, target;
+      if (opts.length === 'wrist') {
+        const ew = Math.min(Wj, elbowG + D.bell.wristElbowEaseCm);
+        elbow = { y: elbowD, width: ew };
+        target = D.bell.wristHemFactor * J;
+      } else target = D.bell.elbowHemFactor * J;
+      const body = flareBody({ joinPts, L, hemTarget: target, elbow });
+      hemCirc = polyLen(body.hem); // what the paper pattern really gives
+      pieces.push(mainPiece({ id: 'sleeve', name: 'Sleeve', top: joinPts, seamsHem: body, cutCopies: 2,
+        extraLabels: [`Join ${fmt(J)} cm · hem ${fmt(hemCirc)} cm · ${fmt(L)} cm long`] }));
+      notes.push(elbow
+        ? `Bell sleeve: fitted to the elbow (${fmt(elbow.width)} cm there), then slashed and spread from the hem to a ${fmt(hemCirc)} cm hem; every slash line keeps its length, so the hem hangs level and the underarm seam is as long as a plain sleeve's.`
+        : `Bell sleeve slashed and spread from the hem (pivoting on the join) to a ${fmt(hemCirc)} cm hem at the elbow; every slash line keeps its length, so the hem hangs level and the underarm seam is as long as a plain sleeve's.`);
+      if (!body.reached) notes.push(`The flare is limited to a ${fmt(D.flare.maxSpreadDeg, 0)}° spread at the underarm seam on this short a sleeve, so the hem is ${fmt(hemCirc)} cm rather than ${fmt(target)} cm.`);
+      rings = [{ d: 0, circ: J }];
+      const d0 = elbow ? elbowD : 0;
+      if (elbow) rings.push({ d: r1(elbowD), circ: r1(elbow.width) });
+      rings.push({ d: r1(d0 + 0.5 * (L - d0)), circ: r1(body.ringAt(0.5)) });
+      rings.push({ d: r1(L), circ: r1(hemCirc) });
+      bodyInfo = { spreadDeg: r1(body.thetaDeg), underarmSeamCm: r1(polyLen(body.rightSeam)) };
     } else if (opts.shape === 'bishop') {
       const cuffH = D.bishop.cuffCm[opts.length];
       const cuffCirc = Math.max((opts.length === 'wrist' ? wristG : elbowG) + D.bishop.cuffEaseCm[opts.length], D.handPassCm);
-      const bodyHem = (opts.length === 'wrist' ? D.bishop.wristBodyFactor : D.bishop.elbowBodyFactor) * J;
+      const target = Math.max((opts.length === 'wrist' ? D.bishop.wristBodyFactor : D.bishop.elbowBodyFactor) * J, D.bishop.minGatherRatio * cuffCirc);
       const blouse = D.bishop.blouseCm[opts.length];
       const Lb = L - cuffH;
-      const body = sleeveBody({ joinPts, joinW: Wj, rise, x0, L: Lb, hemCirc: bodyHem });
-      // blouse: drop the hem towards the back of the arm (more length at the elbow side), smooth
-      const n = body.hem.length - 1;
-      body.hem = body.hem.map((p, i) => { const t = i / n; return [p[0], p[1] + blouse * Math.sin(Math.PI * t) ** 2 * (1 - 0.35 * t)]; });
-      body.leftSeam[body.leftSeam.length - 1] = body.hem[0];
-      body.rightSeam[body.rightSeam.length - 1] = body.hem[n];
+      const body = flareBody({ joinPts, L: Lb, hemTarget: target, blouse });
+      const gathered = polyLen(body.hem);
       pieces.push(mainPiece({ id: 'sleeve', name: 'Sleeve', top: joinPts, seamsHem: body, cutCopies: 2,
-        extraLabels: [`Join ${fmt(J)} cm · gather hem ${fmt(polyLen(body.hem))} → ${fmt(cuffCirc)} cm`] }));
+        extraLabels: [`Join ${fmt(J)} cm · gather hem ${fmt(gathered)} → ${fmt(cuffCirc)} cm`] }));
       pieces.push(bandPiece({ id: 'cuff', name: opts.length === 'wrist' ? 'Cuff' : 'Elbow band', circ: cuffCirc, h: cuffH, SA }));
       hemCirc = cuffCirc;
-      bodyInfo = { cuffCm: r1(cuffCirc), cuffHeightCm: cuffH, gatheredHemCm: r1(polyLen(body.hem)) };
-      notes.push(`Bishop sleeve: plain at the ${fmt(J)} cm join, widening to ${fmt(polyLen(body.hem))} cm at the hem, which is gathered into a ${fmt(cuffCirc)} cm × ${fmt(cuffH)} cm ${opts.length === 'wrist' ? 'cuff' : 'elbow band'} (wide enough for the hand to slide through, so no placket). The hem is ${fmt(blouse)} cm longer towards the back of the arm so it blouses over the band.`);
-      rings = [{ d: 0, circ: J }, { d: r1(Lb * 0.55), circ: r1((J + bodyHem) / 2) }, { d: r1(Lb - 1.5), circ: r1(bodyHem * 0.85) }, { d: r1(Lb), circ: r1(cuffCirc) }, { d: r1(L), circ: r1(cuffCirc) }];
+      bodyInfo = { cuffCm: r1(cuffCirc), cuffHeightCm: cuffH, gatheredHemCm: r1(gathered), spreadDeg: r1(body.thetaDeg), underarmSeamCm: r1(polyLen(body.rightSeam)) };
+      notes.push(`Bishop sleeve: plain at the ${fmt(J)} cm join, slashed and spread from the hem to ${fmt(gathered)} cm, which is gathered into a ${fmt(cuffCirc)} cm × ${fmt(cuffH)} cm ${opts.length === 'wrist' ? 'cuff' : 'elbow band'} (wide enough for the hand to slide through, so no placket). The hem is up to ${fmt(blouse)} cm longer behind the elbow so it blouses over the band.`);
+      if (!body.reached) notes.push(`The fullness is limited to a ${fmt(D.flare.maxSpreadDeg, 0)}° spread at the underarm seam on this short a sleeve (${fmt(gathered)} cm rather than ${fmt(target)} cm to gather).`);
+      rings = [{ d: 0, circ: J }, { d: r1(Lb * 0.55), circ: r1(body.ringAt(0.55)) }, { d: r1(Lb - 1.5), circ: r1(0.85 * gathered) }, { d: r1(Lb), circ: r1(cuffCirc) }, { d: r1(L), circ: r1(cuffCirc) }];
     } else { // puff
       const P = D.puff, bh = P.joinBandCm, hbh = P.hemBandCm[opts.length];
       const hemBand = Math.max((opts.length === 'wrist' ? wristG : elbowG) + P.hemBandEaseCm[opts.length], D.handPassCm);
@@ -481,16 +621,18 @@ export function draftSleeve(input) {
         notches: [top[Math.floor(top.length / 2)], bottom[Math.floor(bottom.length / 2)]],
         labels: [{ text: `JOIN BAND · cut 2 in each fabric · join ${fmt(J)} cm`, at: [x0 + 2, rise + bh * 0.6], size: 'small' }],
       }));
-      // puff body: top edge convex (crown rise), gathered into the band; hem gathered into the hem band
+      // puff body: its top follows the band's lower edge (the join curve: ends `rise` lower than the
+      // centre), widened by topFactor for the gathers and lifted crownLiftCm more at the centre.
       const Wt = P.topFactor * Wj; // flat width of the sleeve top before gathering
-      const bodyLen = L - bh - hbh + P.extraLengthCm[opts.length];
-      const bx0 = 0, bcx = Wt / 2;
-      const crown = sampleBezier([bx0, P.crownRiseCm], [bx0 + Wt * 0.25, P.crownRiseCm], [bcx - Wt * 0.25, 0], [bcx, 0], 16)
-        .concat(sampleBezier([bcx, 0], [bcx + Wt * 0.25, 0], [bx0 + Wt * 0.75, P.crownRiseCm], [bx0 + Wt, P.crownRiseCm], 16).slice(1));
+      const R = rise + P.crownLiftCm;
+      const bodyLen = L - bh - hbh + P.extraLengthCm[opts.length]; // centre length, before the lift
+      const bcx = Wt / 2, ns = 32;
+      const crown = Array.from({ length: ns + 1 }, (_, i) => { const x = (Wt * i) / ns; return [x, (R * (1 + Math.cos((2 * Math.PI * x) / Wt))) / 2]; });
       const hemW = hemBand * P.hemFactor; // flat hem width before gathering
-      const hl = [bcx - hemW / 2, bodyLen], hr = [bcx + hemW / 2, bodyLen];
+      const Hy = bodyLen + P.crownLiftCm;
+      const hl = [bcx - hemW / 2, Hy], hr = [bcx + hemW / 2, Hy];
       const hemDrop = 2;
-      const hem = sampleBezier(hl, [hl[0] + hemW * 0.3, bodyLen + hemDrop], [hr[0] - hemW * 0.3, bodyLen + hemDrop], hr, 24);
+      const hem = sampleBezier(hl, [hl[0] + hemW * 0.3, Hy + hemDrop], [hr[0] - hemW * 0.3, Hy + hemDrop], hr, 24);
       pieces.push(buildPiece({
         id: 'sleeve', name: 'Sleeve (puff)', cut: 'Cut 2 in each fabric (a pair)', copies: 2, onFold: false,
         edges: [
@@ -499,15 +641,15 @@ export function draftSleeve(input) {
           { name: 'hem', pts: hem.slice().reverse(), allowance: SA },
           { name: 'underarm-back', pts: [hl, crown[0]], allowance: SA },
         ],
-        grainline: { from: [bcx, 5], to: [bcx, bodyLen - 5] },
+        grainline: { from: [bcx, 5], to: [bcx, Hy - 5] },
         notches: [[bcx, 0], hem[12]],
         labels: textLabels(['SLEEVE (PUFF)', 'Cut 2 in each fabric (a pair) — side 1 print, side 2 plain', bandTxt,
-          `Gather top ${fmt(polyLen(crown))} → ${fmt(J)} cm band`, `Gather hem ${fmt(polyLen(hem))} → ${fmt(hemBand)} cm band`], [bcx - 9, Math.max(7, bodyLen * 0.3)]),
+          `Gather top ${fmt(polyLen(crown))} → ${fmt(J)} cm band`, `Gather hem ${fmt(polyLen(hem))} → ${fmt(hemBand)} cm band`], [bcx - 9, Math.max(R + 4, Hy * 0.3)]),
       }));
       pieces.push(bandPiece({ id: 'hem-band', name: opts.length === 'wrist' ? 'Wrist band' : 'Elbow band', circ: hemBand, h: hbh, SA }));
       hemCirc = hemBand;
       bodyInfo = { joinBandCm: bh, hemBandCm: r1(hemBand), hemBandHeightCm: hbh, gatheredTopCm: r1(polyLen(crown)), gatheredHemCm: r1(polyLen(hem)) };
-      notes.push(`Puff sleeve: a ${fmt(bh)} cm join band carries the ${fmt(J)} cm join exactly; the sleeve top (${fmt(polyLen(crown))} cm) is gathered into the band and the hem (${fmt(polyLen(hem))} cm) into a ${fmt(hemBand)} cm × ${fmt(hbh)} cm ${opts.length} band. ${fmt(P.extraLengthCm[opts.length])} cm extra length makes the puff.`);
+      notes.push(`Puff sleeve: a ${fmt(bh)} cm join band carries the ${fmt(J)} cm join exactly; the sleeve top (${fmt(polyLen(crown))} cm, the band's curve widened and lifted ${fmt(P.crownLiftCm)} cm at the shoulder) is gathered into the band and the hem (${fmt(polyLen(hem))} cm) into a ${fmt(hemBand)} cm × ${fmt(hbh)} cm ${opts.length} band. ${fmt(P.extraLengthCm[opts.length])} cm extra length makes the puff.`);
       const mid = bh + (L - bh - hbh) * 0.4;
       rings = [{ d: 0, circ: J }, { d: bh, circ: J }, { d: r1(mid), circ: r1(Math.min(polyLen(crown), J * 1.45)) }, { d: r1(L - hbh), circ: r1(hemBand) }, { d: r1(L), circ: r1(hemBand) }];
     }

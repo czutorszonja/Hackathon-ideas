@@ -81,6 +81,7 @@ export function draftOutfit(modules, ctx = {}) {
       drafts.push(r.draft);
     }
     const joinChecks = [], missing = [], warnings = [], notes = [];
+    if (c.fit == null && modules.some((m) => m.fit == null)) notes.push('No fit was chosen, so the outfit is drafted made to measure from your measurements. Choose a band (A–F) to draft it at the top of a band instead.');
     for (const d of drafts) {
       for (const j of d.joins || []) {
         if (j.side !== 'attaches') continue;
