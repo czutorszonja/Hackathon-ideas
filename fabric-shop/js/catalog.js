@@ -1,12 +1,17 @@
 // The Remnant Room — catalogue data and shop facts.
-// This is a made-up demo shop: everything here is example data, not real stock or prices.
+// The SZUGAR collective's deadstock fabric supplier: every fabric is rescued end-of-roll or
+// mill surplus, so quantities are limited and each fabric carries an origin note.
+// This is a made-up demo shop: everything here, origins included, is example data, not
+// real stock, prices or mills.
 // Plain data only (no DOM, no logic) so the page object, the page view and a future
 // assistant can all read the same facts.
 
 /**
  * swatch: how the card draws the cloth (CSS only, no images):
- *   plain | twill | stripe | gingham | wale | jumbo-wale | sheen | crepe | print
- * stockMetres is per colour. pricePerMetre is GBP per metre.
+ *   plain | twill | stripe | gingham | wale | jumbo-wale | sheen | crepe | print (one-way) | poppy (tossed, any way up)
+ * stockMetres is per colour: what is left of that lot, never restocked. pricePerMetre is GBP per metre.
+ * origin: where the deadstock came from (fictional). goodFor "reversible": half of a
+ * reversible pair (see REVERSIBLE_PAIRS).
  */
 export const FABRICS = [
   {
@@ -25,6 +30,7 @@ export const FABRICS = [
     goodFor: ["a-line", "gathered", "dresses", "tops"],
     care: "Machine wash 40°C, iron hot.",
     description: "A smooth, closely woven cotton that holds a crisp A-line or a full gathered skirt.",
+    origin: "End of roll from a Lancashire shirting mill: the last metres of a school-uniform order.",
     colours: [
       { id: "white", name: "White", hex: "#f7f5ef", family: "neutral", stockMetres: 24 },
       { id: "navy", name: "Navy", hex: "#1f2e4d", family: "blue", stockMetres: 18.5 },
@@ -49,6 +55,7 @@ export const FABRICS = [
     goodFor: ["a-line", "straight-skirt", "dresses", "trousers"],
     care: "Machine wash 40°C, line dry, iron while damp.",
     description: "Pre-washed linen with a soft hand that suits relaxed A-line and straight skirts.",
+    origin: "Mill surplus from a Northern Irish linen weaver, washed for a homeware range that changed colours.",
     colours: [
       { id: "oatmeal", name: "Oatmeal", hex: "#cdbd9f", family: "neutral", stockMetres: 21 },
       { id: "terracotta", name: "Terracotta", hex: "#b45a3c", family: "orange", stockMetres: 7.5 },
@@ -72,6 +79,7 @@ export const FABRICS = [
     goodFor: ["flared", "gathered", "bias-cut", "dresses", "tops"],
     care: "Hand wash cool or delicate cycle 30°C, do not tumble dry.",
     description: "A light, fluid viscose that swings well in flared, gathered and bias-cut skirts.",
+    origin: "Over-ordered by a London fashion label for a dress run that was cut short.",
     colours: [
       { id: "black", name: "Black", hex: "#1b1b1d", family: "black", stockMetres: 16 },
       { id: "rust", name: "Rust", hex: "#a2491f", family: "orange", stockMetres: 8.8 },
@@ -95,6 +103,7 @@ export const FABRICS = [
     goodFor: ["straight-skirt", "a-line", "pleated", "trousers", "jackets"],
     care: "Dry clean, or hand wash cold. Press with a cloth.",
     description: "A pebbly, springy wool that tailors cleanly for pencil and straight skirts.",
+    origin: "End of roll from a Yorkshire worsted mill's tailoring line.",
     colours: [
       { id: "charcoal", name: "Charcoal", hex: "#3b3d40", family: "grey", stockMetres: 10 },
       { id: "camel", name: "Camel", hex: "#b88a5a", family: "brown", stockMetres: 6.5 },
@@ -118,6 +127,7 @@ export const FABRICS = [
     goodFor: ["straight-skirt", "a-line", "trousers", "jackets"],
     care: "Machine wash 40°C, iron hot.",
     description: "A sturdy twill for structured skirts, workwear and button-front A-lines.",
+    origin: "Workwear surplus from a Midlands uniform maker that changed suppliers.",
     colours: [
       { id: "stone", name: "Stone", hex: "#c8bca4", family: "neutral", stockMetres: 19 },
       { id: "khaki", name: "Khaki", hex: "#7d7550", family: "green", stockMetres: 14 },
@@ -140,6 +150,7 @@ export const FABRICS = [
     goodFor: ["straight-skirt", "a-line", "jackets"],
     care: "Wash inside out at 30°C before cutting; colour may run.",
     description: "A classic non-stretch denim for jean skirts and structured A-lines.",
+    origin: "Bolt ends from a Japanese-loom denim run, bought back from a jeans workshop in east London.",
     colours: [
       { id: "indigo", name: "Indigo", hex: "#26365e", family: "blue", stockMetres: 22 },
       { id: "light-wash", name: "Light wash", hex: "#7f9bbd", family: "blue", stockMetres: 8 },
@@ -162,6 +173,7 @@ export const FABRICS = [
     goodFor: ["straight-skirt", "trousers"],
     care: "Machine wash 30°C inside out, low tumble.",
     description: "A denim with a little give across the width for close-fitting straight skirts.",
+    origin: "Sample-length surplus from a jeans brand's cancelled season.",
     colours: [
       { id: "mid-blue", name: "Mid blue", hex: "#3d5a86", family: "blue", stockMetres: 12 },
       { id: "ecru", name: "Ecru", hex: "#e6dcc6", family: "neutral", stockMetres: 4.5 },
@@ -183,6 +195,7 @@ export const FABRICS = [
     goodFor: ["a-line", "straight-skirt", "dresses"],
     care: "Wash inside out at 30°C, press on a towel from the wrong side.",
     description: "A fine-ribbed corduroy with a nap, so all pieces must be cut facing one way.",
+    origin: "End of roll from a Lancashire corduroy cutter.",
     colours: [
       { id: "rust", name: "Rust", hex: "#9c4a25", family: "orange", stockMetres: 9.4 },
       { id: "mustard", name: "Mustard", hex: "#c0912c", family: "yellow", stockMetres: 7 },
@@ -206,6 +219,7 @@ export const FABRICS = [
     goodFor: ["a-line", "straight-skirt", "jackets"],
     care: "Wash inside out at 30°C, do not iron the pile side.",
     description: "A chunky, wide-ribbed corduroy with a nap for bold A-line skirts.",
+    origin: "Mill surplus: a 1970s-style jumbo cord that was woven for a shop that closed before it collected.",
     colours: [
       { id: "caramel", name: "Caramel", hex: "#a8703a", family: "brown", stockMetres: 8 },
       { id: "chocolate", name: "Chocolate", hex: "#4a3022", family: "brown", stockMetres: 5.5 },
@@ -228,6 +242,7 @@ export const FABRICS = [
     goodFor: ["a-line", "straight-skirt", "dresses"],
     care: "Dry clean. Steam rather than press.",
     description: "A dense pile velvet with a nap and a deep sheen; cut every piece the same way up.",
+    origin: "Theatre-costume surplus from a West End wardrobe department clear-out.",
     colours: [
       { id: "emerald", name: "Emerald", hex: "#145c43", family: "green", stockMetres: 6 },
       { id: "garnet", name: "Garnet", hex: "#6e1a2a", family: "red", stockMetres: 4.8 },
@@ -250,6 +265,7 @@ export const FABRICS = [
     goodFor: ["bias-cut", "flared", "lining", "tops"],
     care: "Hand wash cool or dry clean. Press on silk setting.",
     description: "A light, matte silk for bias-cut slip skirts, soft flares and luxury linings.",
+    origin: "End-of-line bridal silk from a Macclesfield silk merchant.",
     colours: [
       { id: "ivory", name: "Ivory", hex: "#f1ead8", family: "neutral", stockMetres: 9 },
       { id: "champagne", name: "Champagne", hex: "#d9c39a", family: "neutral", stockMetres: 5.5 },
@@ -273,6 +289,7 @@ export const FABRICS = [
     goodFor: ["a-line", "gathered", "dresses", "tops"],
     care: "Machine wash 40°C, iron hot.",
     description: "A soft, slightly heathered cotton with the look of light denim and the weight of a shirting.",
+    origin: "Shirting surplus from a Scottish shirt-maker's last season.",
     colours: [
       { id: "sky", name: "Sky", hex: "#8faecb", family: "blue", stockMetres: 15 },
       { id: "indigo", name: "Indigo", hex: "#3c4f78", family: "blue", stockMetres: 10 },
@@ -295,6 +312,7 @@ export const FABRICS = [
     goodFor: ["a-line", "gathered", "dresses"],
     care: "Machine wash 40°C, iron hot.",
     description: "An even yarn-dyed check for gathered and A-line summer skirts; match the checks at the seams.",
+    origin: "End of roll from a Lancashire mill's summer-dress run.",
     colours: [
       { id: "red", name: "Red and white", hex: "#b8262f", family: "red", stockMetres: 14 },
       { id: "navy", name: "Navy and white", hex: "#233257", family: "blue", stockMetres: 11 },
@@ -318,6 +336,7 @@ export const FABRICS = [
     goodFor: ["a-line", "gathered", "dresses", "tops"],
     care: "Machine wash 30°C, no ironing needed.",
     description: "A puckered cotton with even woven stripes that runs along the length of the fabric.",
+    origin: "Mill surplus from a holiday-wear range that was over-ordered.",
     colours: [
       { id: "blue", name: "Blue and white", hex: "#4a74a8", family: "blue", stockMetres: 12 },
       { id: "red", name: "Red and white", hex: "#b23a3a", family: "red", stockMetres: 6 },
@@ -340,6 +359,7 @@ export const FABRICS = [
     goodFor: ["straight-skirt", "pull-on", "dresses", "trousers"],
     care: "Machine wash 30°C, dry flat.",
     description: "A firm, stable double knit for pull-on pencil skirts that need no zip.",
+    origin: "Jersey left over from a Leicester knitwear factory's uniform contract.",
     colours: [
       { id: "black", name: "Black", hex: "#1a1a1c", family: "black", stockMetres: 20 },
       { id: "navy", name: "Navy", hex: "#1e2a45", family: "blue", stockMetres: 13 },
@@ -363,6 +383,7 @@ export const FABRICS = [
     goodFor: ["lining", "bias-cut"],
     care: "Hand wash cool, iron on a low setting.",
     description: "A smooth, breathable lining that lets a skirt hang and slide over tights.",
+    origin: "Lining stock from a Savile Row tailor's storeroom clear-out.",
     colours: [
       { id: "black", name: "Black", hex: "#1c1c1f", family: "black", stockMetres: 25 },
       { id: "ivory", name: "Ivory", hex: "#efe8d6", family: "neutral", stockMetres: 18 },
@@ -387,11 +408,136 @@ export const FABRICS = [
     goodFor: ["gathered", "a-line", "tops", "lining"],
     care: "Machine wash 30°C, iron warm.",
     description: "A fine, light lawn printed with sprigs that all point one way, so cut every piece the same way up.",
+    origin: "Bolt ends from a Liberty-style print run at a Carlisle printworks.",
     colours: [
       { id: "navy-sprig", name: "Navy sprig", hex: "#26355a", family: "blue", stockMetres: 8 },
       { id: "sage-sprig", name: "Sage sprig", hex: "#8ea486", family: "green", stockMetres: 6.2 },
       { id: "cream-sprig", name: "Cream sprig", hex: "#efe5cc", family: "neutral", stockMetres: 3.5 },
     ],
+  },
+  // ----- Reversible pairs: a print (side 1) and a plain (side 2) of the same weight, for
+  // two-layer SZUGAR pieces. REVERSIBLE_PAIRS below says which colours go together.
+  {
+    id: "poppy-print-cotton",
+    name: "Cotton sateen, 70s poppy print",
+    fibre: "Cotton",
+    composition: "100% cotton",
+    weave: "Sateen",
+    weightGsm: 150,
+    widthCm: 140,
+    pricePerMetre: 12,
+    directional: false,
+    drape: "medium",
+    stretch: false,
+    swatch: "poppy",
+    goodFor: ["reversible", "a-line", "flared", "tops"],
+    care: "Machine wash 30°C inside out, iron warm on the back.",
+    description: "A soft sateen printed with tossed 1970s poppies that face every way, so pieces can be cut either way up. Side 1 of a reversible pair.",
+    origin: "Mill surplus from a Lancashire printworks: an archive-reprint run that was over-ordered.",
+    colours: [
+      { id: "crimson-parchment", name: "Crimson poppies on parchment", hex: "#bb1735", family: "red", stockMetres: 7.5 },
+      { id: "orange-oxblood", name: "Orange poppies on oxblood", hex: "#581213", family: "red", stockMetres: 4.2 },
+    ],
+  },
+  {
+    id: "folk-stripe-cotton",
+    name: "Cotton twill, folk stripe",
+    fibre: "Cotton",
+    composition: "100% cotton",
+    weave: "2/1 twill, yarn-dyed stripe",
+    weightGsm: 165,
+    widthCm: 150,
+    pricePerMetre: 11,
+    directional: false,
+    drape: "medium",
+    stretch: false,
+    swatch: "stripe",
+    goodFor: ["reversible", "straight-skirt", "trousers", "tops"],
+    care: "Machine wash 40°C, iron hot.",
+    description: "A yarn-dyed stripe in 70s folk colours, running along the length; match stripes at the joins. Side 1 of a reversible pair.",
+    origin: "End of roll from a Lancashire mill's furnishing-ticking run, woven light enough for clothes.",
+    colours: [
+      { id: "rust-parchment", name: "Rust and parchment", hex: "#8c6447", family: "brown", stockMetres: 6 },
+      { id: "orange-caramel", name: "Orange and caramel", hex: "#e8962e", family: "orange", stockMetres: 3.4 },
+    ],
+  },
+  {
+    id: "brushed-cotton-plain",
+    name: "Brushed cotton twill, plain",
+    fibre: "Cotton",
+    composition: "100% cotton",
+    weave: "2/1 twill, lightly brushed",
+    weightGsm: 155,
+    widthCm: 140,
+    pricePerMetre: 9,
+    directional: false,
+    drape: "medium",
+    stretch: false,
+    swatch: "twill",
+    goodFor: ["reversible", "a-line", "straight-skirt", "trousers"],
+    care: "Machine wash 30°C, iron warm.",
+    description: "A soft, plain twill dyed to sit behind our prints. Side 2 of a reversible pair.",
+    origin: "Dyed-to-order surplus from a Yorkshire dyehouse: colours a brand ordered and never collected.",
+    colours: [
+      { id: "oxblood", name: "Oxblood", hex: "#581213", family: "red", stockMetres: 8 },
+      { id: "caramel", name: "Caramel", hex: "#e4bf8e", family: "neutral", stockMetres: 6.5 },
+      { id: "sage", name: "Sage", hex: "#a69577", family: "green", stockMetres: 5 },
+      { id: "charcoal", name: "Charcoal", hex: "#303030", family: "grey", stockMetres: 2.8 },
+    ],
+  },
+  {
+    id: "hemp-linen-plain",
+    name: "Hemp and linen, plain",
+    fibre: "Hemp",
+    composition: "55% hemp, 45% linen",
+    weave: "Plain weave",
+    weightGsm: 170,
+    widthCm: 140,
+    pricePerMetre: 14,
+    directional: false,
+    drape: "medium",
+    stretch: false,
+    swatch: "plain",
+    goodFor: ["reversible", "straight-skirt", "trousers", "dresses"],
+    care: "Machine wash 40°C, line dry, iron while damp.",
+    description: "A cool, slubby hemp-linen that softens with every wash. Side 2 of a reversible pair behind a print or a stripe.",
+    origin: "Mill surplus from a Baltic hemp weaver's sampling run, shipped with a fabric-shop order that was halved.",
+    colours: [
+      { id: "stone", name: "Stone", hex: "#bfb39b", family: "neutral", stockMetres: 5.5 },
+      { id: "natural-indigo", name: "Natural indigo", hex: "#2f4766", family: "blue", stockMetres: 3 },
+    ],
+  },
+];
+
+/**
+ * Reversible pairs: a print for side 1 and a plain for side 2, of similar weight and the
+ * same care, that a SZUGAR piece can be cut from (two full layers, seams enclosed).
+ * Each colour pair names one colour of each fabric.
+ */
+export const REVERSIBLE_PAIRS = [
+  {
+    id: "poppy-oxblood",
+    side1: { fabricId: "poppy-print-cotton", colourId: "crimson-parchment" },
+    side2: { fabricId: "brushed-cotton-plain", colourId: "oxblood" },
+    note: "Crimson poppies one way, deep oxblood the other: both wash at 30°C.",
+  },
+  {
+    id: "poppy-caramel",
+    side1: { fabricId: "poppy-print-cotton", colourId: "orange-oxblood" },
+    side2: { fabricId: "brushed-cotton-plain", colourId: "caramel" },
+    note: "Dark poppy print with a light caramel inside, for a day-to-evening switch.",
+  },
+  {
+    id: "stripe-sage",
+    side1: { fabricId: "folk-stripe-cotton", colourId: "rust-parchment" },
+    side2: { fabricId: "brushed-cotton-plain", colourId: "sage" },
+    note: "Rust folk stripe with a quiet sage plain.",
+  },
+  {
+    id: "stripe-stone",
+    side1: { fabricId: "folk-stripe-cotton", colourId: "orange-caramel" },
+    side2: { fabricId: "hemp-linen-plain", colourId: "stone" },
+    note: "Warm stripe backed with stone hemp-linen: wash both at 40°C before cutting, as hemp-linen shrinks a little.",
   },
 ];
 
@@ -409,13 +555,29 @@ export const GOOD_FOR_LABELS = {
   tops: "Tops",
   trousers: "Trousers",
   jackets: "Jackets",
+  reversible: "Reversible SZUGAR pieces",
 };
 
 /** Facts about the shop. The policies section of the page is rendered from this. */
 export const SHOP = {
   name: "The Remnant Room",
-  tagline: "Independent dressmaking fabric, cut to order",
-  demoNotice: "The Remnant Room is a made-up demo shop. Orders are not real: no payment is taken and nothing is posted.",
+  tagline: "Rescued deadstock fabric for the SZUGAR collective, cut to order",
+  demoNotice: "The Remnant Room is a made-up demo shop. Orders are not real: no payment is taken and nothing is posted. Mills and origins are fictional.",
+  deadstock: {
+    summary: "Every fabric here is deadstock: ends of rolls, mill surplus and over-orders that would otherwise be thrown away. We buy what is left, so each colour is limited and is not restocked: when it is gone, it is gone.",
+    rules: [
+      "Each fabric has an origin note saying where the lot came from.",
+      "The metres shown are all there is of that lot.",
+      "Reversible pairs are a print (side 1) and a plain (side 2) of similar weight and care, for two-layer SZUGAR pieces. Buy the same length of each.",
+      "Wash both fabrics of a pair the same way before cutting.",
+    ],
+  },
+  charityTrims: "Offcuts too small to sell are bagged up and given to local charity sewing groups for patchwork, fruit bags and purses, so nothing from the cutting table goes in the bin.",
+  collective: {
+    name: "SZUGAR",
+    note: "The Remnant Room supplies the SZUGAR collective: independent designers whose modular, reversible pieces follow the SZUGAR Fit Standard. Their studio can check our stock for a pattern's fabric.",
+    url: "http://127.0.0.1:8080/",
+  },
   currency: "GBP",
   address: {
     lines: ["14 Selvedge Lane", "Hollowmere", "Westshire", "HM4 2RR"],

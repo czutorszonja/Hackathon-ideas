@@ -1,0 +1,109 @@
+# SZUGAR × Pipacs (fictional SZUGAR designer, demo shop)
+
+70s folk prints, poppies and market stripes: reversible pieces that grow with you. Pipacs (say PEE-pach) is Hungarian for poppy.
+
+A made-up member of the SZUGAR collective, built to show designers' sites working together
+on the open agentic web. 9 reversible pieces (skirt-base, skirt-length, shorts-base, trouser-leg, bodice, sleeve), each in fit bands A–F
+or made to measure, all following the SZUGAR Fit Standard v0.1 so they join any other
+SZUGAR piece of the same band. **Demo shop: no payment is taken and nothing is made or posted.**
+
+This folder is generated from `designers/_template/` by `node designers/sync.mjs pipacs`
+(see `designers/README.md`). This site's own sources are `js/catalogue.js`, `theme.css`,
+`brand/favicon.png` and this README.
+
+## Run it
+
+From the repository root (the server is the agentify-website skill's):
+
+```shell
+node /home/user/cognizant-ai-labs/agentic-web/skills/agentify-website/scripts/serve_site.mjs designers/pipacs --host ::1 --port 8082 --open-as '[::1]'
+```
+
+Open `http://[::1]:8082/`. Without IPv6, use `--host 127.0.0.1 --open-as 127.0.0.1`.
+
+## Test it
+
+```shell
+node /home/user/cognizant-ai-labs/agentic-web/skills/agentify-website/scripts/build_network.mjs designers/pipacs/pipacs.hocon --manifest designers/pipacs/agent-manifest.json --check
+node --test "designers/pipacs/tests/*.test.mjs"
+node /home/user/cognizant-ai-labs/agentic-web/skills/agentify-website/scripts/check_partner.mjs http://[::1]:8082/pipacs
+```
+
+## The page
+
+The Pipacs logo (the SZUGAR monogram, masked with CSS and filled with Pipacs's own
+print, with the original gold inline on top), the designer's story, the catalogue with
+filters (kind, band, print), both faces of each piece as CSS swatches, stock and price in
+each band, the made-to-measure price and weeks and the join each piece fits, a bag, a demo
+checkout, and a section on the SZUGAR Fit Standard (bands, joins, adjusters) read from
+`js/standard.js`.
+
+## The assistant
+
+The page embeds an assistant (agent network `pipacs`, one front agent
+`pipacs_assistant`, model `alibaba/qwen3.8-flash` on hosted Otari by default). It runs in the
+visitor's browser on the visitor's own LLM key. **The visitor's messages, and the page data
+the assistant reads, go to the LLM provider they pick in ⚙ AI model settings.** On
+localhost addresses the runtime also keeps the key in a cookie other local sites can read:
+use a key with a low spending limit, and afterwards delete the saved setup and close the tab.
+
+It answers only from the shop's own functions, never invents pieces, prices or stock, and
+is told to serve the visitor: no upselling, urgency or discounts.
+
+| Action | Effect | Wraps |
+|---|---|---|
+| `get_designer_state` | read | `App.page.getState()` without the catalogue: bag and version, latest demo order, shop rules, the Fit Standard |
+| `search_pieces` | read | `App.page.searchPieces({kind, band, join, shape, length, neckline, maxPriceGBP, print})` |
+| `check_piece` | read | `App.page.checkPiece({pieceId, band \| madeToMeasure, quantity})` |
+| `add_to_bag` | write (runs at once) | `App.page.addToBag(...)`, the cards' Add button |
+| `place_demo_order` | irreversible (dialog in `site.js`) | `App.page.placeDemoOrder({name, email, fulfilment, address, expectedVersion})`, checked first by `checkOrder` |
+
+It cannot take payment, make or post pieces, take measurements, sell patterns, alter other
+clothes, dye to order, send swatches, take discount codes or track orders.
+
+## Other agent sites
+
+Network URL: `http://[::1]:8082/pipacs` (the folder with `agent-manifest.json`, then the
+network name). Another site's assistant (such as the SZUGAR Studio) runs this network in
+its own visitor's browser, after the visitor allows it on a consent card. It gets none of
+the page's tools, only what `bridge/bridge-actions.js` shares:
+
+- `search_pieces` and `check_piece` with every site (`"*"`): public catalogue facts only,
+  computed on a fresh page object, without any visitor's bag;
+- `add_to_bag` only with `http://127.0.0.1:8080` (the SZUGAR Studio): it opens a window on
+  this site (`bridge/bag-window.js`) that shows the piece, size and price; the visitor adds
+  it or cancels there, and can open the shop with the line in the bag (`#bag=...`). The
+  calling assistant gets back only a reference and the line. No personal details are asked.
+
+The public catalogue is also at `catalogue.json`.
+
+## Hosting
+
+Static hosting only. `_headers` (Netlify-style) sends `Access-Control-Allow-Origin: *` on
+`agent-manifest.json`, `pipacs.network.json`, `links.json`, `agent-mcp.json`, the two
+`.well-known/nsdeploy*.json` files and `catalogue.json`, and the sandbox worker's CSP.
+Never block framing of `bridge/`. Once hosted, replace `http://127.0.0.1:8080` in
+`bridge/bag-window.js` (via `designers/_template/`) with the studio's https origin.
+
+## Files
+
+| Path | What |
+|---|---|
+| `index.html`, `styles.css`, `theme.css` | The page (generated), shared styles, this designer's look |
+| `js/catalogue.js` | Designer, shop rules and pieces (the source of `catalogue.json`) |
+| `js/shop.js` | Page object (`App.page`, `DesignerShopPage`) and view |
+| `js/standard.js` | Identical copy of the SZUGAR Fit Standard |
+| `site-actions.js`, `site.js` | Agent actions; assistant mount, greeting and order dialog |
+| `pipacs.hocon` → `pipacs.network.json` | The agent network (source → built) |
+| `agent-manifest.json`, `links.json`, `agent-mcp.json`, `.well-known/` | Public bundle and discovery files |
+| `bridge/` | Action bridge for other agent sites: `bridge-actions.js`, `bag-window.js` (+ two built files) |
+| `runtime/` | The agentify-website skill's browser runtime, unchanged |
+| `tests/` | Node tests: agent network and actions, shop rules, bridge |
+| `brand/`, `fonts/` | Monogram mask and gold inline, favicon; OFL fonts |
+
+## Limits
+
+Demo only: stock lives in the page's memory. `write` actions run without a dialog. Partner
+calls cost the visitor more tokens than the consent card estimates. The network file,
+instructions included, is public. Fonts: Righteous stands in for the SZUGAR display face,
+which is not licensed for the web.

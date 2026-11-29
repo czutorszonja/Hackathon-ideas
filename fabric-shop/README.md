@@ -1,7 +1,13 @@
 # The Remnant Room, agentified
 
-A made-up dressmaking-fabric shop (catalogue, basket, demo checkout) with an
-assistant built into the page. The assistant runs in the visitor's browser, uses
+The SZUGAR collective's deadstock fabric supplier, made up for the demo
+(catalogue, basket, demo checkout) with an assistant built into the page. Every
+fabric is rescued end-of-roll or mill surplus with a (fictional) origin note, and
+each colour's metres are all there is of that lot: never restocked. Reversible
+pairs (a print for side 1 and a plain for side 2 of a two-layer SZUGAR piece) are
+flagged **Reversible pair** (`goodFor: "reversible"`, listed in
+`REVERSIBLE_PAIRS` in `js/catalog.js`), and offcuts go to charity sewing groups as
+"charity trims". The assistant runs in the visitor's browser, uses
 the visitor's own LLM key, answers from the shop's real data and calls the
 shop's own functions on `App.page` (`js/shop.js`). Other agent sites can call
 its network too. Plain HTML, CSS and JavaScript modules, no build step. It was
@@ -9,7 +15,7 @@ agentified in place with the agentify-website skill.
 
 ## Run it
 
-From `/home/user/pattern-studio` (the skill lives in `/home/user/cognizant-ai-labs/agentic-web/skills/agentify-website`):
+From `/home/user/hackathon-ideas` (the skill lives in `/home/user/cognizant-ai-labs/agentic-web/skills/agentify-website`):
 
 ```shell
 node /home/user/cognizant-ai-labs/agentic-web/skills/agentify-website/scripts/serve_site.mjs fabric-shop --port 8081 --open-as localhost
@@ -17,12 +23,13 @@ node /home/user/cognizant-ai-labs/agentic-web/skills/agentify-website/scripts/se
 
 Open http://localhost:8081/. Use the server, not `file://`: modules need HTTP,
 and the server sends the CORS header on the public files so other sites can call
-this one. Port 8081 and `localhost` keep it apart from the Bias & Block studio on
+this one. Port 8081 and `localhost` keep it apart from the SZUGAR studio on
 `127.0.0.1:8080` (on one host name, the runtime's key cookie would reach both).
 
 Under **Ask The Remnant Room**, open **⚙ AI model settings**, add a key (the
 default is hosted Otari with `alibaba/qwen3.8-flash`) and try, for example,
-"Do you have 2.2 m of navy cotton poplin, and what would that cut cost?" On
+"Which reversible pairs do you have for a SZUGAR skirt, and where did the
+fabric come from?" On
 `localhost` the runtime also keeps the key in a cookie any local page can read,
 so use a key with a low spending limit. Afterwards, select **Delete setup**
 under **Advanced settings (optional)** and close the tab: the tab keeps using
@@ -39,7 +46,7 @@ dialog with the lines, postage, total, name, email and collection or post.
 | Action (`website_*`) | Effect | Wraps |
 | --- | --- | --- |
 | `get_shop_state` | read | `getState()` without the catalogue: today, basket and version, latest order, shop rules |
-| `search_fabrics` | read | `searchFabrics(criteria)` |
+| `search_fabrics` | read | `searchFabrics(criteria)`; each fabric has `origin`, `deadstock`, `reversiblePair` and `reversiblePairs: [{pairId, side, colourId, pairsWith: {fabricId, fabricName, colourId, colourName}, note}]` |
 | `check_stock` | read | `checkStock({fabricId, colourId, metres})` |
 | `add_to_basket` | write | `addToBasket(...)` |
 | `set_basket_metres` | write | `setBasketMetres(lines)` |
@@ -79,7 +86,7 @@ After changing the `.hocon` or the manifest, run the build without `--check`.
 ## Files
 
 - `index.html`, `styles.css` (assistant styles at the end), `favicon.svg`.
-- `js/catalog.js`: fabrics and shop facts. `js/shop.js`: `ShopPage` (`App.page`), the page view and basket links.
+- `js/catalog.js`: `FABRICS` (with `origin`), `REVERSIBLE_PAIRS`, `GOOD_FOR_LABELS`, `SHOP` (with `deadstock`, `charityTrims`, `collective`). `js/shop.js`: `ShopPage` (`App.page`), the page view and basket links.
 - `site.js`: boots the assistant and shows the order dialog. `site-actions.js`: the actions above.
 - `remnant_room.hocon`: the network's source. `remnant_room.network.json`, `agent-mcp.json`, `.well-known/`: generated.
 - `agent-manifest.json`, `links.json`: public network files.

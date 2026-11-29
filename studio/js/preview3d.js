@@ -1,5 +1,8 @@
-// 3D skirt preview: a parametric mannequin (or a normalized body scan) in a
-// soft studio, wearing the drafted skirt. Browser only.
+// 3D preview: a parametric mannequin (or a normalized body scan) in a soft
+// studio, wearing the drafted skirt (setGarment) or a whole SZUGAR outfit of
+// modules (setOutfit): skirt base + lengths, shorts + trouser legs, bodice +
+// sleeves, with both reversible faces, the adjusters, the joins and a
+// "your body changes" slider (setBodyChange). Browser only.
 //
 // Conventions: centimetres, Y up, feet at y = 0, body centred on x = z = 0,
 // facing +Z.
@@ -8,6 +11,7 @@ import * as THREE from '../vendor/three/three.module.js';
 import { OrbitControls } from '../vendor/three/addons/controls/OrbitControls.js';
 import { makeMannequin, mannequinProfile, convexHull2D, polygonPerimeter, rayToPolygon } from './mannequin.js';
 import { makeSkirtGeometry, applySway } from './skirt-mesh.js';
+import { buildOutfit, bodyGirths, changedGirths, outfitFitReport, prepareMotion, applyOutfitMotion } from './garment-mesh.js';
 
 const MANNEQUIN_COLOR = '#c6c1bb'; // warm grey dress-form
 const SCAN_COLOR = '#c9c4be';      // neutral matte for body scans
@@ -119,6 +123,207 @@ function patternTexture(pattern, color) {
   t.repeat.set(1 / periodCm, 1 / periodCm);
   t.userData.periodCm = periodCm;
   return t;
+}
+
+// ---- reversible faces: procedural prints (uv units are cm) -------------------
+
+const PRINTS = ['poppy', 'stripe', 'gingham', 'linen', 'indigo', 'plain'];
+const DEFAULT_FACES = {
+  side1: { print: 'poppy', colors: ['#EDE1C8', '#BB1735', '#E8962E', '#303030', '#A69577'] },
+  side2: { print: 'plain', colors: ['#8C6447'] },
+};
+
+function seededRandom(seed) {
+  let x = seed >>> 0 || 1;
+  return () => { x ^= x << 13; x >>>= 0; x ^= x >>> 17; x ^= x << 5; x >>>= 0; return x / 4294967296; };
+}
+
+function cssColor(c, fallback) {
+  try { return `#${new THREE.Color(c || fallback).getHexString()}`; } catch { return fallback; }
+}
+function shade(c, k) {
+  const col = new THREE.Color(c);
+  if (k >= 0) col.lerp(new THREE.Color('#ffffff'), k); else col.lerp(new THREE.Color('#000000'), -k);
+  return `#${col.getHexString()}`;
+}
+
+/** Draw fn(g, ox, oy) at the 9 wrapped offsets so motifs tile seamlessly. */
+function wrapped(S, fn) { for (const ox of [-S, 0, S]) for (const oy of [-S, 0, S]) fn(ox, oy); }
+
+/** A stylised 1970s poppy: rounded petals, dark heart, stamen dots. */
+function drawPoppy(g, x, y, r, rot, petal, heart, dark, rnd) {
+  g.save();
+  g.translate(x, y);
+  g.rotate(rot);
+  const n = 5;
+  for (let k = 0; k < n; k++) {
+    const a = (k / n) * Math.PI * 2;
+    g.save();
+    g.rotate(a);
+    g.fillStyle = petal;
+    g.beginPath();
+    g.ellipse(r * 0.52, 0, r * 0.62, r * 0.5, 0, 0, Math.PI * 2);
+    g.fill();
+    // a soft fold line on each petal
+    g.strokeStyle = shade(petal, -0.25);
+    g.lineWidth = r * 0.05;
+    g.beginPath();
+    g.moveTo(r * 0.25, 0);
+    g.quadraticCurveTo(r * 0.7, r * 0.08 * (rnd() - 0.5), r * 0.98, 0);
+    g.stroke();
+    g.restore();
+  }
+  g.fillStyle = heart;
+  g.beginPath(); g.arc(0, 0, r * 0.34, 0, Math.PI * 2); g.fill();
+  g.fillStyle = dark;
+  g.beginPath(); g.arc(0, 0, r * 0.2, 0, Math.PI * 2); g.fill();
+  for (let k = 0; k < 10; k++) {
+    const a = (k / 10) * Math.PI * 2;
+    g.beginPath(); g.arc(Math.cos(a) * r * 0.3, Math.sin(a) * r * 0.3, r * 0.045, 0, Math.PI * 2); g.fill();
+  }
+  g.restore();
+}
+
+/**
+ * Print texture for a face: { texture, periodCm } or null for plain. colors
+ * follow the catalogue: [ground, motif, accent, dark, leaf].
+ */
+function printTexture(print, colors = [], baseColor) {
+  const c0 = cssColor(colors[0] || baseColor, '#EDE1C8');
+  let S = 256;
+  let periodCm = 3;
+  let c; let g;
+  const tex = () => {
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.userData.periodCm = periodCm;
+    return t;
+  };
+  if (print === 'poppy') {
+    S = 512; periodCm = 21;
+    [c, g] = canvas2d(S, S);
+    const petal = cssColor(colors[1], '#BB1735');
+    const accent = cssColor(colors[2], '#E8962E');
+    const dark = cssColor(colors[3], '#303030');
+    const leaf = cssColor(colors[4], '#A69577');
+    const rnd = seededRandom(7);
+    g.fillStyle = c0; g.fillRect(0, 0, S, S);
+    // folk filler: tiny accent dots and sprigs
+    for (let k = 0; k < 60; k++) {
+      const x = rnd() * S; const y = rnd() * S;
+      wrapped(S, (ox, oy) => { g.fillStyle = shade(accent, 0.15); g.beginPath(); g.arc(x + ox, y + oy, 3 + rnd() * 2, 0, Math.PI * 2); g.fill(); });
+    }
+    const flowers = [[90, 110, 62], [330, 70, 50], [230, 270, 70], [440, 330, 56], [120, 410, 52], [370, 480, 40], [20, 250, 34]];
+    // stems and leaves first
+    for (const [x, y, r] of flowers) {
+      const a = rnd() * Math.PI * 2;
+      wrapped(S, (ox, oy) => {
+        g.strokeStyle = leaf; g.lineWidth = 7; g.lineCap = 'round';
+        g.beginPath();
+        g.moveTo(x + ox, y + oy);
+        g.bezierCurveTo(x + ox + r * 0.6, y + oy + r * 0.8, x + ox - r * 0.4, y + oy + r * 1.3, x + ox + r * 0.2, y + oy + r * 1.8);
+        g.stroke();
+        g.fillStyle = leaf;
+        for (const sgn of [1, -1]) {
+          g.save();
+          g.translate(x + ox + r * 0.15, y + oy + r * 1.05);
+          g.rotate(a * 0.2 + sgn * 0.9);
+          g.beginPath(); g.ellipse(sgn * r * 0.38, 0, r * 0.4, r * 0.13, 0, 0, Math.PI * 2); g.fill();
+          g.restore();
+        }
+      });
+    }
+    for (const [x, y, r] of flowers) {
+      const rot = rnd() * Math.PI;
+      wrapped(S, (ox, oy) => drawPoppy(g, x + ox, y + oy, r, rot, petal, accent, dark, seededRandom(Math.round(x * 13 + y))));
+    }
+    addThreadNoise(g, S, S, 6);
+    return { texture: tex(), periodCm };
+  }
+  if (print === 'stripe') {
+    S = 128; periodCm = 3.2;
+    [c, g] = canvas2d(S, S);
+    const c1 = cssColor(colors[1], '#f4efe6');
+    g.fillStyle = c0; g.fillRect(0, 0, S, S);
+    g.fillStyle = c1; g.fillRect(S * 0.1, 0, S * 0.32, S);
+    g.fillStyle = shade(c1, -0.12); g.fillRect(S * 0.6, 0, S * 0.06, S);
+    addThreadNoise(g, S, S, 8);
+    return { texture: tex(), periodCm };
+  }
+  if (print === 'gingham') {
+    S = 128; periodCm = 2.4;
+    [c, g] = canvas2d(S, S);
+    const ground = cssColor(colors[1], '#f6f3ec');
+    g.fillStyle = ground; g.fillRect(0, 0, S, S);
+    g.globalAlpha = 0.55; g.fillStyle = c0;
+    g.fillRect(0, 0, S / 2, S); g.fillRect(0, 0, S, S / 2);
+    g.globalAlpha = 1; g.fillRect(0, 0, S / 2, S / 2);
+    addThreadNoise(g, S, S, 8);
+    return { texture: tex(), periodCm };
+  }
+  if (print === 'linen') {
+    S = 256; periodCm = 7;
+    [c, g] = canvas2d(S, S);
+    g.fillStyle = c0; g.fillRect(0, 0, S, S);
+    const rnd = seededRandom(11);
+    // slub weave: irregular thicker threads in both directions
+    for (let k = 0; k < 140; k++) {
+      const horiz = k % 2 === 0;
+      const p = rnd() * S; const start = rnd() * S; const len = 20 + rnd() * 120;
+      const w = 0.6 + rnd() * 1.8;
+      const light = rnd() < 0.5;
+      g.strokeStyle = shade(c0, light ? 0.12 + rnd() * 0.08 : -(0.08 + rnd() * 0.08));
+      g.globalAlpha = 0.55;
+      g.lineWidth = w;
+      wrapped(S, (ox, oy) => {
+        g.beginPath();
+        if (horiz) { g.moveTo(start + ox, p + oy); g.lineTo(start + len + ox, p + oy + (rnd() - 0.5)); } else { g.moveTo(p + ox, start + oy); g.lineTo(p + ox + (rnd() - 0.5), start + len + oy); }
+        g.stroke();
+      });
+    }
+    g.globalAlpha = 1;
+    addThreadNoise(g, S, S, 12);
+    return { texture: tex(), periodCm };
+  }
+  if (print === 'indigo') {
+    S = 512; periodCm = 26;
+    [c, g] = canvas2d(S, S);
+    const base = cssColor(colors[0] || baseColor, '#25395f');
+    g.fillStyle = base; g.fillRect(0, 0, S, S);
+    const rnd = seededRandom(23);
+    // mottled natural indigo: soft lighter clouds and darker pools
+    for (let k = 0; k < 150; k++) {
+      const x = rnd() * S; const y = rnd() * S; const r = 18 + rnd() * 80;
+      const light = rnd() < 0.62;
+      const col = new THREE.Color(base);
+      col.lerp(new THREE.Color(light ? '#8da3c4' : '#0c1528'), light ? 0.1 + rnd() * 0.12 : 0.08 + rnd() * 0.1);
+      const rgb = `${Math.round(col.r * 255)},${Math.round(col.g * 255)},${Math.round(col.b * 255)}`;
+      wrapped(S, (ox, oy) => {
+        const grd = g.createRadialGradient(x + ox, y + oy, 0, x + ox, y + oy, r);
+        grd.addColorStop(0, `rgba(${rgb},0.4)`);
+        grd.addColorStop(1, `rgba(${rgb},0)`);
+        g.fillStyle = grd;
+        g.fillRect(x + ox - r, y + oy - r, 2 * r, 2 * r);
+      });
+    }
+    // the slub of hand-woven cloth, in a lighter blue
+    for (let k = 0; k < 160; k++) {
+      const horiz = k % 2 === 0;
+      const p = rnd() * S; const st = rnd() * S; const len = 15 + rnd() * 70;
+      g.strokeStyle = rnd() < 0.5 ? 'rgba(170,190,220,0.07)' : 'rgba(5,10,25,0.08)';
+      g.lineWidth = 0.8 + rnd() * 1.4;
+      const j = rnd() - 0.5;
+      wrapped(S, (ox, oy) => {
+        g.beginPath();
+        if (horiz) { g.moveTo(st + ox, p + oy); g.lineTo(st + len + ox, p + oy + j); } else { g.moveTo(p + ox, st + oy); g.lineTo(p + ox + j, st + len + oy); }
+        g.stroke();
+      });
+    }
+    addThreadNoise(g, S, S, 10);
+    return { texture: tex(), periodCm };
+  }
+  return null;
 }
 
 function weaveBumpTexture() {
@@ -352,6 +557,50 @@ function signedVolume(geo) {
 // Controller
 // ---------------------------------------------------------------------------
 
+/** Measurements -> mannequin params (accepts height or heightCm). */
+function bodyParams(m = {}) {
+  const out = { ...m };
+  if (out.heightCm == null && out.height != null) out.heightCm = out.height;
+  return out;
+}
+
+/** Mannequin params after the body changes by delta cm (limbs in proportion). */
+function changedParams(base, delta) {
+  const prof = mannequinProfile(base); // fills the defaults (incl. upperArm, thigh)
+  const p = prof.params;
+  const g = changedGirths(p, delta);
+  return { ...base, bust: g.bust, waist: g.waist, hip: g.hip, upperArm: g.upperArm, thigh: g.thigh };
+}
+
+/** Controller without WebGL: no picture, but outfits and body changes still get plain-English fit reports. */
+function fitOnlyController(opts = {}) {
+  const noop = () => {};
+  let base = bodyParams(opts.body || {});
+  let delta = 0;
+  let drafts = [];
+  const report = () => outfitFitReport(drafts, changedGirths(mannequinProfile(base).params, delta));
+  return {
+    isWebGLAvailable: false,
+    setBodyFromMeasurements: (m) => { base = bodyParams(m || {}); return report(); },
+    setBodyFromMesh: noop,
+    setGarment: noop,
+    setFabric: noop,
+    setMotion: noop,
+    setAutoRotate: noop,
+    setOutfit: (d) => { drafts = Array.isArray(d) ? d.filter(Boolean) : []; return report(); },
+    setFaces: noop,
+    setFace: noop,
+    setModuleFaces: noop,
+    setBodyChange: (d) => { delta = clampDelta(d); return report(); },
+    getFitReport: report,
+    resetView: noop,
+    snapshot: () => null,
+    dispose: noop,
+  };
+}
+
+function clampDelta(d) { return THREE.MathUtils.clamp(Number(d) || 0, -30, 30); }
+
 export function createPreview(container, opts = {}) {
   const reducedQuery = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;
   const reduced = !!(reducedQuery && reducedQuery.matches);
@@ -359,18 +608,7 @@ export function createPreview(container, opts = {}) {
   const noop = () => {};
   if (!container || !canUseWebGL()) {
     const box = container ? showUnavailable(container) : null;
-    return {
-      isWebGLAvailable: false,
-      setBodyFromMeasurements: noop,
-      setBodyFromMesh: noop,
-      setGarment: noop,
-      setFabric: noop,
-      setMotion: noop,
-      setAutoRotate: noop,
-      resetView: noop,
-      snapshot: () => null,
-      dispose: () => { if (box) box.remove(); },
-    };
+    return { ...fitOnlyController(opts), dispose: () => { if (box) box.remove(); } };
   }
 
   let renderer;
@@ -378,12 +616,7 @@ export function createPreview(container, opts = {}) {
     renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'default' });
   } catch (err) {
     const box = showUnavailable(container);
-    return {
-      isWebGLAvailable: false,
-      setBodyFromMeasurements: noop, setBodyFromMesh: noop, setGarment: noop, setFabric: noop,
-      setMotion: noop, setAutoRotate: noop, resetView: noop, snapshot: () => null,
-      dispose: () => box.remove(),
-    };
+    return { ...fitOnlyController(opts), dispose: () => box.remove() };
   }
 
   // ---- renderer / scene ---------------------------------------------------
@@ -473,6 +706,29 @@ export function createPreview(container, opts = {}) {
   let garment = null;
   let restPositions = null;
 
+  // ---- outfit (modules) ---------------------------------------------------------
+  const outfitGroup = new THREE.Group();
+  outfitGroup.name = 'outfit';
+  scene.add(outfitGroup);
+  let outfitDrafts = [];
+  let outfit = null;          // last buildOutfit result
+  let outfitMeshes = [];      // [{ geo, front, back, prep, module }]
+  let trimMeshes = [];
+  let faces = { side1: { ...DEFAULT_FACES.side1 }, side2: { ...DEFAULT_FACES.side2 } };
+  let moduleFaces = [];       // per module index: { side1, side2 } or undefined
+  let face = 'side1';
+  let lastReport = [];
+  const printCache = new Map(); // key -> { texture, periodCm }
+  const trimMats = {
+    zip: new THREE.MeshStandardMaterial({ color: '#5a4630', roughness: 0.4, metalness: 0.55 }),
+    metal: new THREE.MeshStandardMaterial({ color: '#b49c84', roughness: 0.32, metalness: 0.85 }),
+    ribbon: new THREE.MeshStandardMaterial({ color: '#581213', roughness: 0.55, metalness: 0, side: THREE.DoubleSide }),
+    stitch: new THREE.MeshStandardMaterial({ color: '#3a3330', roughness: 0.9, metalness: 0 }),
+  };
+  let bodyBase = bodyParams(opts.body || {});
+  let bodyDelta = 0;
+  let bodyProfile = null; // mannequin profile (or a scan + mannequin limbs)
+
   // ---- camera / controls ---------------------------------------------------
   const camera = new THREE.PerspectiveCamera(28, 1, 10, 1000) // tight near/far: 16-bit depth buffers exist (phones, software GL);
   const controls = new OrbitControls(camera, canvas);
@@ -517,15 +773,23 @@ export function createPreview(container, opts = {}) {
     framed = true;
     if (force) userMoved = false;
     const fit = bodyFit;
-    // waist-to-knee, extended to show the whole hem of longer skirts
+    // waist-to-knee, extended to show the whole hem of longer skirts; an
+    // outfit shows every module (with the head when there is a bodice)
     const hemY = skirt.visible && skirt.geometry.userData.hemY != null ? skirt.geometry.userData.hemY : fit.kneeY;
-    const top = fit.waistY + 18;
-    const bottom = Math.max(Math.min(fit.kneeY - 12, hemY - 9), 4);
+    let top = fit.waistY + 18;
+    let bottom = Math.max(Math.min(fit.kneeY - 12, hemY - 9), 4);
+    let halfW = 48;
+    if (outfit && outfit.modules.length) {
+      const hasTop = outfit.modules.some((m) => m.type === 'bodice' || m.type === 'sleeve');
+      top = hasTop ? fit.heightCm + 3 : Math.max(top, outfit.bounds.maxY + 12);
+      bottom = Math.max(2, Math.min(bottom, outfit.bounds.minY - 8));
+      if (hasTop) halfW = 58;
+    }
     const ty = (top + bottom) / 2;
     const half = (top - bottom) / 2;
     const vfov = THREE.MathUtils.degToRad(camera.fov / 2);
     const distV = (half / Math.tan(vfov)) * 1.08;
-    const distH = 48 / (Math.tan(vfov) * Math.max(0.3, camera.aspect));
+    const distH = halfW / (Math.tan(vfov) * Math.max(0.3, camera.aspect));
     const dist = THREE.MathUtils.clamp(Math.max(distV, distH), controls.minDistance, controls.maxDistance);
     const dir = new THREE.Vector3(0.38, 0.2, 1).normalize();
     controls.target.set(0, ty, 0);
@@ -567,22 +831,233 @@ export function createPreview(container, opts = {}) {
     dirty = true;
   }
 
-  function setBodyFromMeasurements(m = {}) {
+  // ---- outfit: materials ------------------------------------------------------
+  function faceSpec(side, index) {
+    const per = moduleFaces[index];
+    const f = (per && per[side]) || faces[side] || DEFAULT_FACES[side];
+    const print = PRINTS.includes(f.print) ? f.print : 'plain';
+    const colors = Array.isArray(f.colors) && f.colors.length ? f.colors : [f.color || (side === 'side1' ? '#BB1735' : '#8C6447')];
+    return { print, colors, color: f.color || colors[0] };
+  }
+
+  function printFor(spec) {
+    const key = `${spec.print}|${spec.colors.join(',')}`;
+    if (!printCache.has(key)) {
+      const pt = printTexture(spec.print, spec.colors, spec.color);
+      if (pt) pt.texture.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+      printCache.set(key, pt);
+    }
+    return printCache.get(key);
+  }
+
+  function makeFaceMaterial(spec, cRef, side) {
+    const mat = new THREE.MeshPhysicalMaterial({
+      color: '#ffffff', roughness: 0.82, metalness: 0, side,
+      sheen: 0.35, sheenRoughness: 0.55, sheenColor: new THREE.Color('#ffffff'),
+      bumpMap: weaveTex, bumpScale: spec.print === 'linen' ? 0.18 : 0.1,
+    });
+    applyFace(mat, spec, cRef);
+    return mat;
+  }
+
+  function applyFace(mat, spec, cRef) {
+    const pt = printFor(spec);
+    if (mat.map) { mat.map.dispose(); mat.map = null; }
+    if (pt) {
+      // a whole number of repeats around the reference ring: the print meets itself at the seam
+      const t = pt.texture.clone();
+      t.needsUpdate = true;
+      const period = pt.periodCm;
+      const ref = Math.max(10, cRef || 100);
+      t.repeat.set(Math.max(1, Math.round(ref / period)) / ref, 1 / period);
+      mat.map = t;
+      mat.color.set('#ffffff');
+    } else {
+      mat.color.set(spec.colors[0] || spec.color);
+    }
+    const base = new THREE.Color(spec.colors[0] || spec.color);
+    const linenish = spec.print === 'linen' || spec.print === 'indigo';
+    mat.roughness = linenish ? 0.9 : 0.8;
+    mat.sheen = linenish ? 0.2 : 0.4;
+    mat.sheenColor.copy(base).lerp(new THREE.Color('#ffffff'), 0.6);
+    mat.needsUpdate = true;
+  }
+
+  function refreshFaces() {
+    for (const om of outfitMeshes) {
+      const outer = face;
+      const inner = face === 'side1' ? 'side2' : 'side1';
+      applyFace(om.front.material, faceSpec(outer, om.module.index), om.module.cRef);
+      applyFace(om.back.material, faceSpec(inner, om.module.index), om.module.cRef);
+    }
+    // the lacing ribbon picks up the inner face's main colour (a quiet contrast)
+    const inner = faceSpec(face === 'side1' ? 'side2' : 'side1', 0);
+    const outerSpec = faceSpec(face, 0);
+    const rib = new THREE.Color(outerSpec.print === 'plain' ? '#581213' : (inner.colors[0] || '#581213'));
+    trimMats.ribbon.color.copy(rib);
+    dirty = true;
+  }
+
+  // ---- outfit: geometry -------------------------------------------------------
+  function clearOutfitMeshes() {
+    for (const om of outfitMeshes) {
+      outfitGroup.remove(om.front, om.back);
+      om.geo.dispose();
+      for (const m of [om.front.material, om.back.material]) { if (m.map) m.map.dispose(); m.dispose(); }
+    }
+    for (const tm of trimMeshes) { outfitGroup.remove(tm); tm.geometry.dispose(); }
+    outfitMeshes = [];
+    trimMeshes = [];
+  }
+
+  function currentGirths() {
+    const p = bodyProfile && bodyProfile.params ? bodyProfile.params : mannequinProfile(bodyBase).params;
+    if (bodyFit && bodyFit.fromScan) return changedGirths(bodyGirths({ params: p }), bodyDelta);
+    return bodyGirths({ params: p }); // the mannequin already carries the change
+  }
+
+  function rebuildOutfit() {
+    clearOutfitMeshes();
+    outfit = null;
+    if (!outfitDrafts.length || !bodyProfile) { lastReport = outfitFitReport(outfitDrafts, currentGirths()); dirty = true; return lastReport; }
+    const res = buildOutfit(outfitDrafts, bodyProfile, { girths: currentGirths() });
+    outfit = res;
+    const trimSinks = {};
+    for (const mod of res.modules) {
+      const mesh = mod.mesh;
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(mesh.positions, 3));
+      geo.setAttribute('normal', new THREE.BufferAttribute(mesh.normals, 3));
+      geo.setAttribute('uv', new THREE.BufferAttribute(mesh.uvs, 2));
+      geo.setIndex(new THREE.BufferAttribute(mesh.indices, 1));
+      geo.computeBoundingSphere();
+      const outer = face; const inner = face === 'side1' ? 'side2' : 'side1';
+      const front = new THREE.Mesh(geo, makeFaceMaterial(faceSpec(outer, mod.index), mod.cRef, THREE.FrontSide));
+      const back = new THREE.Mesh(geo, makeFaceMaterial(faceSpec(inner, mod.index), mod.cRef, THREE.BackSide));
+      front.castShadow = true; front.receiveShadow = true;
+      back.castShadow = false; back.receiveShadow = true;
+      front.name = `${mod.kind}:outer`; back.name = `${mod.kind}:inner`;
+      outfitGroup.add(front, back);
+      const prep = prepareMotion(mesh);
+      outfitMeshes.push({ geo, front, back, prep, module: mod, mesh });
+      for (const [k, t] of Object.entries(mod.trims)) (trimSinks[k] = trimSinks[k] || []).push(t);
+    }
+    // one merged mesh per trim material (few draw calls on phones)
+    for (const [k, list] of Object.entries(trimSinks)) {
+      let nv = 0; let ni = 0;
+      for (const t of list) { nv += t.positions.length / 3; ni += t.indices.length; }
+      const pos = new Float32Array(nv * 3); const nrm = new Float32Array(nv * 3); const idx = new Uint32Array(ni);
+      let vo = 0; let io = 0;
+      for (const t of list) {
+        pos.set(t.positions, vo * 3); nrm.set(t.normals, vo * 3);
+        for (let i = 0; i < t.indices.length; i++) idx[io + i] = t.indices[i] + vo;
+        vo += t.positions.length / 3; io += t.indices.length;
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      geo.setAttribute('normal', new THREE.BufferAttribute(nrm, 3));
+      geo.setIndex(new THREE.BufferAttribute(idx, 1));
+      const m = new THREE.Mesh(geo, trimMats[k] || trimMats.zip);
+      m.castShadow = k !== 'stitch'; m.receiveShadow = true; m.name = `trim:${k}`;
+      outfitGroup.add(m);
+      trimMeshes.push(m);
+    }
+    refreshFaces();
+    lastReport = res.fits.map((f) => ({ kind: f.kind, status: f.status, setting: f.setting, message: f.message }));
+    if (amp > 0) poseOutfit(simTime, amp, swayMode);
+    frameCamera();
+    dirty = true;
+    return lastReport;
+  }
+
+  function poseOutfit(t, a, mode) {
+    let changed = false;
+    for (const om of outfitMeshes) {
+      if (!om.prep) continue;
+      if (applyOutfitMotion(om.mesh, om.prep, t, { amplitude: a, mode })) {
+        om.geo.attributes.position.needsUpdate = true;
+        om.geo.attributes.normal.needsUpdate = true;
+        changed = true;
+      }
+    }
+    return changed;
+  }
+
+  /**
+   * Show a whole outfit: drafts are garment-module drafts (with shape3d). One
+   * mesh per module (outer face + inner face), joins zipped, adjusters set for
+   * the current body. Returns the fit report [{kind, status, setting, message}].
+   */
+  function setOutfit(drafts) {
+    if (disposed) return [];
+    outfitDrafts = Array.isArray(drafts) ? drafts.filter((d) => d && d.shape3d) : [];
+    // per-module faces belong to the pieces: a draft may carry its own `faces`
+    moduleFaces = outfitDrafts.map((d) => (d.faces && (d.faces.side1 || d.faces.side2) ? { side1: d.faces.side1, side2: d.faces.side2 } : undefined));
+    if (outfitDrafts.length) { garment = null; skirt.visible = false; }
+    framed = framed && userMoved;
+    return rebuildOutfit();
+  }
+
+  /** Both faces of a reversible outfit: {side1:{color, print, colors}, side2:{...}}. */
+  function setFaces(f = {}) {
     if (disposed) return;
-    const geo = makeMannequin(m);
-    const prof = mannequinProfile(m);
+    for (const side of ['side1', 'side2']) if (f[side]) faces[side] = { ...faces[side], ...f[side] };
+    refreshFaces();
+  }
+
+  /** Which face is outside: 'side1' (usually the print) or 'side2' (plain). */
+  function setFace(side) {
+    if (disposed || (side !== 'side1' && side !== 'side2')) return;
+    face = side;
+    refreshFaces();
+  }
+
+  /** Faces for one module (pieces from different designers have different cloth). */
+  function setModuleFaces(index, f) {
+    if (disposed || !Number.isInteger(index) || index < 0) return;
+    moduleFaces[index] = f ? { side1: f.side1 ? { ...f.side1 } : undefined, side2: f.side2 ? { ...f.side2 } : undefined } : undefined;
+    refreshFaces();
+  }
+
+  /**
+   * "Your body changes": bust, waist, hip change by deltaCm (upper arm and
+   * thigh in proportion). Each garment is drawn taken in or let out by its
+   * adjusters. Returns [{kind, status: 'fits'|'loose'|'tight', setting, message}].
+   */
+  function setBodyChange(deltaCm) {
+    if (disposed) return [];
+    bodyDelta = clampDelta(deltaCm);
+    if (bodyFit && bodyFit.fromScan) return rebuildOutfit(); // a scan can't be reshaped: report only
+    applyMannequin(false);
+    rebuildSkirt();
+    return rebuildOutfit();
+  }
+
+  function applyMannequin(reframe) {
+    const params = changedParams(bodyBase, bodyDelta);
+    const geo = makeMannequin(params);
+    const prof = mannequinProfile(params);
     const old = mannequin.geometry;
     mannequin.geometry = geo;
     old.dispose();
     if (scanMesh) { scene.remove(scanMesh); scanMesh = null; }
     mannequin.visible = true;
-    const wasScan = bodyFit && bodyFit.fromScan;
+    bodyProfile = prof;
     bodyFit = {
       waistY: prof.waistY, hipY: prof.hipY, kneeY: prof.kneeY, heightCm: prof.heightCm,
       aspect: prof.aspect, radiusAt: prof.radiusAt, sampleGirth: prof.sampleGirth,
     };
+    void reframe;
+  }
+
+  function setBodyFromMeasurements(m = {}) {
+    if (disposed) return [];
+    const wasScan = bodyFit && bodyFit.fromScan;
+    bodyBase = bodyParams(m);
+    applyMannequin(true);
     frameCamera(!!wasScan);
     rebuildSkirt();
+    return rebuildOutfit();
   }
 
   function setBodyFromMesh(mesh, info = {}) {
@@ -610,14 +1085,30 @@ export function createPreview(container, opts = {}) {
     const waistY = Number.isFinite(info.waistY) ? info.waistY : 0.63 * h;
     const hipY = Number.isFinite(info.hipY) && info.hipY < waistY ? info.hipY : waistY - 20;
     bodyFit = sliceBodyMesh(mesh, { waistY, hipY, slices: info.slices });
+    // outfits on a scan: the torso follows the scan; arms and legs come from a
+    // mannequin with the scan's measurements (scans have arms in their own pose)
+    const meas = bodyParams({ heightCm: h, ...(info.measurements || {}) });
+    if (!meas.waist) meas.waist = bodyFit.sampleGirth(waistY) || undefined;
+    if (!meas.hip) meas.hip = bodyFit.sampleGirth(hipY) || undefined;
+    meas.hipDepth = waistY - hipY;
+    const limbs = mannequinProfile(meas);
+    bodyProfile = {
+      ...limbs,
+      waistY, hipY, heightCm: h,
+      radiusAt: bodyFit.radiusAt, sampleGirth: bodyFit.sampleGirth,
+      sectionAt: null, torsoSectionAt: null,
+      params: { ...limbs.params },
+    };
     framed = false;
     frameCamera(true);
     rebuildSkirt();
+    rebuildOutfit();
   }
 
   function setGarment(shape) {
     if (disposed) return;
     garment = shape ? { ...shape } : null;
+    if (garment && outfitDrafts.length) { outfitDrafts = []; clearOutfitMeshes(); outfit = null; }
     rebuildSkirt();
   }
 
@@ -691,6 +1182,12 @@ export function createPreview(container, opts = {}) {
         dirty = true;
       }
     }
+    if (outfitMeshes.length) {
+      if (amp > 0) {
+        if (!(skirt.visible && restPositions)) simTime += dt;
+        if (poseOutfit(simTime, amp, swayMode)) dirty = true;
+      } else if (poseOutfit(simTime, 0, 'still')) dirty = true;
+    }
     if (moved || dirty) render();
     raf = requestAnimationFrame(tick);
   }
@@ -746,6 +1243,8 @@ export function createPreview(container, opts = {}) {
   setBodyFromMeasurements(opts.body || {});
   setFabric(opts.fabric || {});
   if (opts.garment) setGarment(opts.garment);
+  if (opts.faces) setFaces(opts.faces);
+  if (opts.outfit) setOutfit(opts.outfit);
   updateRunning();
   render();
 
@@ -770,6 +1269,9 @@ export function createPreview(container, opts = {}) {
     if (scanMesh) scene.remove(scanMesh);
     for (const g of [mannequin.geometry, skirt.geometry, floorGeo, contactGeo]) g.dispose();
     for (const m of [mannequinMat, scanMat, fabricMat, floorMat, contactMat]) m.dispose();
+    clearOutfitMeshes();
+    for (const m of Object.values(trimMats)) m.dispose();
+    for (const pt of printCache.values()) if (pt) pt.texture.dispose();
     for (const t of [bgTex, floorAlpha, contactTex, weaveTex, patternTex]) if (t) t.dispose();
     envRT.dispose();
     renderer.dispose();
@@ -784,19 +1286,32 @@ export function createPreview(container, opts = {}) {
     setFabric,
     setMotion,
     setAutoRotate,
-    /** Re-frame the camera on the waist-to-knee area. */
+    setOutfit,
+    setFaces,
+    setFace,
+    setModuleFaces,
+    setBodyChange,
+    /** The last fit report (same shape as setBodyChange's result). */
+    getFitReport: () => lastReport.slice(),
+    get face() { return face; },
+    get bodyChange() { return bodyDelta; },
+    /** Re-frame the camera on the garments. */
     resetView: () => frameCamera(true),
     snapshot,
     dispose,
     // for debugging / demos
     get motion() { return motion; },
-    _three: { scene, camera, renderer, controls, skirt, mannequin, get bodyFit() { return bodyFit; }, get scanMesh() { return scanMesh; } },
+    _three: { scene, camera, renderer, controls, skirt, mannequin, outfitGroup, get outfit() { return outfit; }, get bodyFit() { return bodyFit; }, get scanMesh() { return scanMesh; } },
     /** Pose the cloth at a given time (for screenshots / tests). */
     _setTime(t, mode = swayMode) {
       simTime = t;
       if (restPositions) applySway(skirt.geometry, restPositions, t, { amplitude: 1, mode });
       skirtAtRest = false;
+      poseOutfit(t, mode === 'still' ? 0 : 1, mode);
       render();
     },
   };
 }
+
+/** Procedural print for a reversible face (exposed for the studio's swatches and tests). */
+export { printTexture as _printTexture };

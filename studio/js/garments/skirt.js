@@ -1,0 +1,359 @@
+// garments/skirt.js — SZUGAR skirt modules.
+//
+// skirt-base:   close-fitting skirt block (Aldrich, "Metric Pattern Cutting for
+//               Women's Wear": ½ hip + ease rectangle, hip line, back and front
+//               darts, side seam curved to a raised side waist, CB lowered) from
+//               the waist to the skirt-length join 30 cm below it. The half-piece
+//               construction is the tested one in ../drafting.js. Below the hip
+//               line each side seam flares just enough for the join edge to equal
+//               the standard join circumference exactly (front and back halves a
+//               quarter each, so side seams line up with every skirt length).
+//               Waistband with side button-tab adjusters; CB zip.
+// skirt-length: extension from the join to knee / midi / maxi. Straight = tube;
+//               a-line and flared = circle-segment (slash-and-spread) panels whose
+//               top arc equals the join circumference exactly.
+//
+// Pure ES module. Units: cm. Every module is reversible (two full layers).
+
+import { _internals as Dr, DEFAULTS as DRAFT_DEFAULTS } from '../drafting.js';
+import {
+  standard as S, prepareModule, makePiece, refuse, fmt, r1, r2, isNum, dist, edgeLength, finishedEdgeLength,
+  titleLabels, faceNote, waistbandPieces, waistbandTotalCm, tabPiece, waistTabsAdjuster, joinInfo, solve, arcPoints, COMMON_DEFAULTS,
+  LOWER_FIT, addSideVent, ventSpec, waistNotes,
+} from './common.js';
+
+export const SKIRT_DEFAULTS = Object.freeze({
+  base: Object.freeze({
+    waistEaseCm: 1,          // Aldrich: ¼ waist + 0.25 cm per quarter
+    hipEaseCm: 4,            // ½ hip + 2 cm; 4 cm suits two bagged-out layers // check (some editions 3 cm)
+    joinBelowWaistCm: S.JOINS['skirt-length'].distanceBelowWaistCm, // 30 cm, from the standard
+    minHipAboveJoinCm: 4,    // the hip line must be at least this far above the join line
+    zipLengthCm: 20,         // CB zip opening (reversible two-sided pull) // check
+    // Below the hip each side-seam edge flares to reach the standard join. Band
+    // mode: 1.5 cm front / 2 cm back. Made to measure (join band nearest the
+    // hip): up to about 3.3 cm. Beyond these it stops being a skirt block.
+    flareWarnCm: 3.5,        // per side-seam edge: warn
+    flareMaxCm: 5,           // per side-seam edge: refuse
+    // Dart allocation, darts and waist shaping come from drafting.js DEFAULTS.draft
+    // (Aldrich size-12 proportions generalised): back 29 %, front 18 % of the
+    // waist suppression, the rest at the side seams.
+  }),
+  length: Object.freeze({
+    // Finished skirt length from the waist, as a fraction of height (UK size-chart
+    // proportions, height 168 cm -> knee 58, midi 74, maxi 97) unless measured.
+    kneeFromHeight: 0.345,       // hem just below the knee // check
+    kneeFromWaistToFloor: 0.561, // the same knee hem from a measured waist-to-floor (0.345 / 0.615)
+    // A measured skirtLength (waist to knee, e.g. from the 3D scan) is used for
+    // the knee length only inside this share of the waist-to-floor; outside it
+    // is not a knee length and the estimate is used instead.
+    kneeMeasuredShare: Object.freeze([0.42, 0.68]), // check
+    midiFromHeight: 0.44,        // mid-calf // check
+    waistToFloorFromHeight: 0.615, // waist height // check
+    maxiAboveFloorCm: 6,         // maxi hem at the ankle bone
+    minExtensionCm: 8,           // shorter extensions are refused (no room below the join)
+    // Hem = join + k × extension length (circle-segment panels). k = 0 straight.
+    hemGrowth: Object.freeze({ straight: 0, 'a-line': 0.9, flared: 2.6 }), // check
+    // Straight midi / maxi tubes need walking room: slits at both side seams.
+    slitCm: Object.freeze({ knee: 0, midi: 20, maxi: 35 }), // check
+  }),
+});
+
+export const SKIRT_LENGTH_OPTIONS = Object.freeze({
+  length: S.MODULE_KINDS['skirt-length'].lengths,
+  shape: S.MODULE_KINDS['skirt-length'].shapes,
+});
+export const SKIRT_LENGTH_DEFAULT_OPTIONS = Object.freeze({ length: 'midi', shape: 'a-line' });
+
+const REQUIRED = ['waist', 'hip', 'height', 'hipDepth'];
+const GIRTHS = ['waist', 'hip'];
+
+function hemLengthOf(h) {
+  let L = 0;
+  for (let i = 0; i < h.outline.length; i++) if (h.segEdge[i] === 'hem') L += dist(h.outline[i], h.outline[(i + 1) % h.outline.length]);
+  return L;
+}
+
+/** Skirt base and skirt lengths refuse the same hip depths (they are worn together). */
+function hipDepthCheck(m) {
+  const B = SKIRT_DEFAULTS.base, joinY = B.joinBelowWaistCm;
+  if (m.hipDepth > joinY - B.minHipAboveJoinCm) {
+    return refuse('hipDepth', `Your hip line (${fmt(m.hipDepth)} cm below the waist) is too close to the skirt-length join, which the SZUGAR Fit Standard puts ${joinY} cm below the waist, so a SZUGAR skirt base cannot be drafted and a skirt length would have nothing to zip onto. Please re-check the waist-to-hip depth.`);
+  }
+  return null;
+}
+
+// ---------------------------------------------------------------------------
+// skirt-base
+// ---------------------------------------------------------------------------
+
+export function draftSkirtBase(input) {
+  try {
+    const P = prepareModule(input, { required: REQUIRED, girthKeys: GIRTHS, fitOptions: LOWER_FIT });
+    if (!P.ok) return P;
+    const { m, fit, SA } = P;
+    const B = SKIRT_DEFAULTS.base, C = DRAFT_DEFAULTS.draft;
+    const joinY = B.joinBelowWaistCm;
+    const hd = hipDepthCheck(m);
+    if (hd) return hd;
+    const band = fit.band;
+    const J = S.joinCircumference('skirt-length', band);
+    const Wg = fit.girths.waist, Hg = fit.girths.hip;
+    const Wd = Wg + B.waistEaseCm, Hd = Hg + B.hipEaseCm;
+    const notes = [...fit.notes], warnings = [...fit.warnings];
+
+    // Aldrich block quarters (as drafting.js draftSkirt).
+    const hipHalf = Hd / 2, waistHalf = Wd / 2;
+    const suppression = hipHalf - waistHalf;
+    const backHip = hipHalf / 2 - C.frontHipExtraCm;
+    const frontHip = hipHalf / 2 + C.frontHipExtraCm;
+    let backDarts = Math.max(0, suppression * C.backDartShare);
+    let frontDarts = Math.max(0, suppression * C.frontDartShare);
+    if (backDarts > 0 && backDarts < C.minDartCm) { notes.push('The back dart would be tiny, so that shaping is taken out at the side seams.'); backDarts = 0; }
+    if (frontDarts > 0 && frontDarts < C.minDartCm) { notes.push('The front dart would be tiny, so that shaping is taken out at the side seams.'); frontDarts = 0; }
+    const sideEach = (suppression - backDarts - frontDarts) / 2;
+    const common = { hipY: m.hipDepth, hemY: joinY, raise: C.sideWaistRaiseCm, transfer: 0 };
+    const half = (kind, flare) => Dr.makeHalfPiece(kind, {
+      ...common, sideFlare: flare,
+      hipW: kind === 'back' ? backHip : frontHip,
+      waistTarget: kind === 'back' ? backHip - backDarts - sideEach : frontHip - frontDarts - sideEach,
+      dartTotal: kind === 'back' ? backDarts : frontDarts,
+      centreDrop: kind === 'back' ? C.cbDropCm : C.cfDropCm,
+    });
+    // Flare each half below the hip so its join edge is exactly a quarter of J.
+    const solveHalf = (kind) => {
+      const hipW = kind === 'back' ? backHip : frontHip;
+      const f = solve((fl) => hemLengthOf(half(kind, fl)) - J / 4, 0, Math.max(0.5, J / 4 - hipW + 1), 1e-9);
+      return { f, h: half(kind, f) };
+    };
+    const fr = solveHalf('front'), bk = solveHalf('back');
+    const maxFlare = Math.max(fr.f, bk.f);
+    if (maxFlare > B.flareMaxCm) {
+      return refuse(fit.mode === 'measure' ? 'hip' : 'fit.band', `To reach the band-${band} skirt-length join (${fmt(J)} cm) from your finished hip (${fmt(Hd)} cm) the skirt base would flare ${fmt(maxFlare)} cm per side-seam edge in the ${fmt(joinY - m.hipDepth)} cm below the hip — no longer a skirt block. ${fit.mode === 'measure' ? 'The SZUGAR Fit Standard has no smaller join yet.' : 'Choose the band that fits your hip, or made to measure.'}`);
+    }
+    if (maxFlare > B.flareWarnCm) warnings.push(`The side seams flare ${fmt(maxFlare)} cm per edge below the hip to reach the ${fmt(J)} cm join, so the base kicks out a little at the hem.`);
+    if (fr.f < -1e-6 || bk.f < -1e-6) warnings.push('The join circumference is smaller than the hip here; the skirt base narrows below the hip.');
+    const vent = ventSpec(m.hipDepth);
+
+    const zipLen = Math.min(B.zipLengthCm, joinY - C.cbDropCm - 4);
+    const tagMap = (t) => (t === 'hem' ? 'join' : t);
+    const bandTxt = fit.mode === 'band' ? `band ${band}` : `made to measure (joins band ${band})`;
+    const mkHalf = (h, kind, flare) => {
+      const isFront = kind === 'front';
+      const hipSide = h.hipLine[h.hipLine.length - 1];
+      const notches = [];
+      if (isFront) notches.push(hipSide); else notches.push([hipSide[0], hipSide[1] - 0.4], [hipSide[0], hipSide[1] + 0.4]);
+      if (!isFront) notches.push([0, C.cbDropCm + zipLen]);
+      for (const d of h.darts) notches.push(d.legs[0], d.legs[1]);
+      const w = hipSide[0];
+      const ly = m.hipDepth + 1.8;
+      const labels = [
+        ...titleLabels([1.2, ly], isFront ? 'SKIRT BASE FRONT' : 'SKIRT BASE BACK', [
+          isFront ? 'Cut 1 on fold in each fabric' : 'Cut 2 in each fabric (a pair)',
+          `${bandTxt} · W ${fmt(Wd)} H ${fmt(Hd)} cm finished`,
+          `Join edge ${fmt(J / 4, 2)} cm = ¼ of ${fmt(J)} cm`,
+        ]),
+        { text: 'HIP LINE', at: [isFront ? 2.4 : 1, m.hipDepth - 0.3], size: 'small' },
+        { text: isFront ? 'CF — PLACE ON FOLD' : `CB SEAM — zip ${fmt(zipLen)} cm`, at: [0.6, Math.min(joinY - 1.5, m.hipDepth - 1.5)], rotate: -90, size: 'small' },
+        { text: 'SKIRT-LENGTH JOIN — separating zip between the layers', at: [w * 0.12, joinY - 0.4], size: 'small' },
+      ];
+      const guides = [{ kind: 'line', label: '', from: [0, m.hipDepth], to: hipSide, points: h.hipLine.map((p) => p.slice()) }];
+      if (isFront) guides.push({ kind: 'fold', label: 'Place on fold', from: [0, h.outline[0][1]], to: [0, joinY] });
+      const gx = Math.max(4, w * 0.7);
+      const v = addSideVent(h.outline, h.segEdge.map(tagMap), { depthCm: vent.depthCm, lapCm: isFront ? vent.lapCm : 0 });
+      if (isFront) notches.push(v.foot); else notches.push([v.foot[0], v.foot[1] - 0.4], [v.foot[0], v.foot[1] + 0.4]);
+      labels.push({ text: isFront ? `LAP · vent ${fmt(vent.depthCm)} cm` : `VENT ${fmt(vent.depthCm)} cm`, at: [v.top[0] - (isFront ? 0.3 : 0.9), v.top[1] + 1.2], rotate: 90, size: 'small' });
+      return makePiece({
+        id: `skirt-base/${kind}`, name: isFront ? 'Skirt base front' : 'Skirt base back', copies: isFront ? 1 : 2, onFold: isFront,
+        outline: v.outline, segEdge: v.segEdge,
+        allow: { waist: SA, side: SA, join: SA, centre: isFront ? 0 : SA, vent: SA, lapTop: SA },
+        darts: h.darts.map((d) => ({ ...d, edge: 'waist' })), notches, labels, guides,
+        grainline: { from: [gx, 4], to: [gx, joinY - 3] },
+      });
+    };
+    const frontP = mkHalf(fr.h, 'front', fr.f), backP = mkHalf(bk.h, 'back', bk.f);
+    const frontQ = finishedEdgeLength(frontP, 'waist'), backQ = finishedEdgeLength(backP, 'waist');
+    const waistCm = 2 * (frontQ + backQ);
+    const joinCm = 2 * (edgeLength(frontP, 'join') + edgeLength(backP, 'join'));
+    const pieces = [frontP, backP,
+      ...waistbandPieces({ idPrefix: 'skirt-base', backQ, frontQ, SA, lapCm: vent.lapCm }),
+      tabPiece({ idPrefix: 'skirt-base', SA })];
+    const wbW = COMMON_DEFAULTS.waistband.widthCm;
+    const wbTotal = waistbandTotalCm(waistCm, vent.lapCm);
+    const flareTxt = maxFlare <= 2.1
+      ? 'so this base is very slightly A-line below the hip on purpose: it is the walking room every SZUGAR skirt length shares.'
+      : `so this base is A-line below the hip (more than in band mode, because the made-to-measure join is the nearest standard one to your hip).`;
+
+    notes.unshift(
+      `Close-fitting skirt block (Aldrich method) from the waist to the skirt-length join ${joinY} cm below it: ½ hip + ease = ${fmt(hipHalf, 2)} cm, hip line ${fmt(m.hipDepth)} cm down, front ${fmt(2 * C.frontHipExtraCm)} cm wider than the back on the hip line.`,
+      `Waist suppression per half ${fmt(suppression, 2)} cm: back darts ${fmt(backDarts, 2)} cm, front dart${frontP.darts.length > 1 ? 's' : ''} ${fmt(frontDarts, 2)} cm, ${fmt(2 * sideEach, 2)} cm at the side seams.`,
+      `Below the hip line each side seam flares (front ${fmt(fr.f, 2)} cm, back ${fmt(bk.f, 2)} cm at the join) so the join edge measures exactly ${fmt(J)} cm — the band-${band} skirt-length join (top-of-band hip + 6 cm ease + 4 cm swing). A straight block would hang at ${fmt(Hd)} cm there, ${flareTxt}`,
+      `Join split into equal quarters (${fmt(J / 4, 2)} cm per half piece) so the side seams line up with any designer's skirt length.`,
+      `CB seam open ${fmt(zipLen)} cm for a reversible zip (two-sided pull); the back bands fasten at CB with a link button.`,
+      ...waistNotes({ waistCm, wbW, wbTotal, vent }),
+      'Sew the darts in each layer and press them in opposite directions so the two layers lie flat together.',
+      faceNote(),
+      `Seam allowance ${fmt(SA)} cm everywhere (none on the CF fold); the join edge takes the zip tape between the layers.`,
+    );
+
+    const draft = {
+      kind: 'skirt-base', label: 'Skirt base', band, fitMode: fit.mode, draftGirths: { waist: Wg, hip: Hg },
+      pieces, reversible: true,
+      joins: [joinInfo('skirt-length', 'provides', band, { frontCm: r2(J / 2), backCm: r2(J / 2) })],
+      adjusters: [waistTabsAdjuster(vent)],
+      summary: {
+        waistCm: r2(waistCm), hipCm: r2(2 * (frontHip + backHip)), joinCm: J, joinMeasuredCm: r2(joinCm),
+        lengthCm: joinY, hipDepthCm: m.hipDepth, waistbandWidthCm: wbW, waistbandLengthCm: r2(wbTotal), waistSmallestCm: r2(waistCm - 10),
+        ventDepthCm: r1(vent.depthCm),
+        sideFlareFrontCm: r2(fr.f), sideFlareBackCm: r2(bk.f),
+        dartsPerPiece: { front: frontP.darts.length, back: backP.darts.length },
+      },
+      shape3d: {
+        type: 'tube', anchor: 'waist', waistbandCm: wbW,
+        rings: [{ d: 0, circ: r2(waistCm) }, { d: m.hipDepth, circ: r2(Hd) }, { d: joinY, circ: J }],
+      },
+      notes, warnings,
+    };
+    return { ok: true, draft };
+  } catch (err) {
+    return { ok: false, reason: `The skirt base could not be drafted with these settings (${err && err.message ? err.message : 'internal error'}).`, field: null };
+  }
+}
+
+// ---------------------------------------------------------------------------
+// skirt-length
+// ---------------------------------------------------------------------------
+
+/** Finished skirt length from the waist for a length option. */
+export function skirtLengthFromWaist(m, length) {
+  return skirtLengthInfo(m, length).cm;
+}
+
+/** Finished length from the waist and where it came from: {cm, source, note?}. */
+export function skirtLengthInfo(m, length) {
+  const L = SKIRT_DEFAULTS.length;
+  const measuredWtf = isNum(m.waistToFloor);
+  const wtf = measuredWtf ? m.waistToFloor : L.waistToFloorFromHeight * m.height;
+  // Scale every length by the waist-to-floor when it is measured, so knee,
+  // midi and maxi stay consistent with each other.
+  const k = measuredWtf ? wtf / (L.waistToFloorFromHeight * m.height) : 1;
+  if (length === 'knee') {
+    const est = measuredWtf ? L.kneeFromWaistToFloor * wtf : L.kneeFromHeight * m.height;
+    if (isNum(m.skirtLength)) {
+      const [lo, hi] = L.kneeMeasuredShare;
+      if (m.skirtLength >= lo * wtf && m.skirtLength <= hi * wtf) return { cm: m.skirtLength, source: 'measured' };
+      return { cm: est, source: 'estimated', note: `Your skirt length (${fmt(m.skirtLength)} cm) is not a knee length for a ${fmt(wtf)} cm waist-to-floor, so the knee length is estimated at ${fmt(est)} cm instead.` };
+    }
+    return { cm: est, source: 'estimated' };
+  }
+  if (length === 'midi') return { cm: L.midiFromHeight * m.height * k, source: 'estimated' };
+  return { cm: wtf - L.maxiAboveFloorCm, source: measuredWtf ? 'measured' : 'estimated' };
+}
+
+export function draftSkirtLength(input) {
+  try {
+    const P = prepareModule(input, { required: REQUIRED, girthKeys: GIRTHS, optionSpec: SKIRT_LENGTH_OPTIONS, optionDefaults: SKIRT_LENGTH_DEFAULT_OPTIONS, fitOptions: LOWER_FIT });
+    if (!P.ok) return P;
+    const { m, fit, SA, HA, options } = P;
+    const { length, shape } = options;
+    const D = SKIRT_DEFAULTS.length;
+    const band = fit.band;
+    const J = S.joinCircumference('skirt-length', band);
+    const joinY = SKIRT_DEFAULTS.base.joinBelowWaistCm;
+    const hd = hipDepthCheck(m);
+    if (hd) return hd;
+    const li = skirtLengthInfo(m, length);
+    const total = li.cm;
+    const L = total - joinY;
+    if (L < D.minExtensionCm) {
+      return refuse('options.length', `A ${length} length would end ${fmt(total)} cm below your waist, too close to the join (${joinY} cm). Choose a longer length.`);
+    }
+    const notes = [...fit.notes], warnings = [...fit.warnings];
+    if (li.note) notes.push(li.note);
+    const q = J / 4; // per half piece (front on fold = J/2)
+    const k = D.hemGrowth[shape];
+    const hemCirc = J + k * L;
+    const flared = shape === 'flared';
+    const slit = shape === 'straight' ? D.slitCm[length] : 0;
+    const bandTxt = fit.mode === 'band' ? `band ${band}` : `made to measure (joins band ${band})`;
+
+    // Half-piece geometry: centre on the left (x = 0), side seam on the right.
+    let top, hem, sideTop, sideHem;
+    if (k === 0) {
+      top = [[0, 0], [q, 0]];
+      hem = [[q, L], [0, L]];
+    } else {
+      const Theta = (hemCirc - J) / L;       // total spread angle round the body (radians)
+      const th = Theta / 4;                  // per half piece
+      const r = q / th;                      // top arc radius
+      const O = [0, -r];
+      const n = Math.max(12, Math.ceil(th * 60));
+      top = arcPoints(O, r, Math.PI / 2, Math.PI / 2 - th, n);
+      hem = arcPoints(O, r + L, Math.PI / 2 - th, Math.PI / 2, Math.max(16, Math.ceil(th * 90)));
+    }
+    sideTop = top[top.length - 1]; sideHem = hem[0];
+    const outline = [...top, ...hem];
+    const segEdge = [...top.map(() => 'join'), ...hem.map(() => 'hem')];
+    segEdge[top.length - 1] = 'side';
+    segEdge[outline.length - 1] = 'centre';
+
+    const mk = (kind) => {
+      const isFront = kind === 'front';
+      const onFold = !flared;
+      const notches = [];
+      const sideDir = [(sideHem[0] - sideTop[0]) / L, (sideHem[1] - sideTop[1]) / L];
+      const at = (d) => [sideTop[0] + sideDir[0] * d, sideTop[1] + sideDir[1] * d];
+      if (isFront) notches.push(at(10)); else notches.push(at(9.6), at(10.4));
+      if (slit) notches.push(at(L - slit));
+      const marks = slit ? [{ type: 'slit', at: at(L - slit), label: `slit ${slit} cm` }] : [];
+      const gx = Math.min(q * 0.35, 8);
+      const labels = [
+        ...titleLabels([gx + 1.2, 4], `SKIRT LENGTH ${isFront ? 'FRONT' : 'BACK'}`, [
+          onFold ? 'Cut 1 on fold in each fabric' : 'Cut 2 in each fabric (a pair)',
+          `${length} · ${shape} · ${bandTxt}`,
+          `Top edge ${fmt(q, 2)} cm (join ${fmt(J)} cm) · hem ${fmt(hemCirc)} cm`,
+          `Length ${fmt(L)} cm below the join (${fmt(total)} cm from the waist)`,
+        ]),
+        { text: onFold ? (isFront ? 'CF — PLACE ON FOLD' : 'CB — PLACE ON FOLD') : (isFront ? 'CF SEAM' : 'CB SEAM'), at: [0.6, Math.min(L - 2, 24)], rotate: -90, size: 'small' },
+        { text: 'JOIN — zips to the skirt base', at: [1, 1.1], size: 'small' },
+      ];
+      const guides = onFold ? [{ kind: 'fold', label: 'Place on fold', from: [0, 0], to: [0, L] }] : [];
+      return makePiece({
+        id: `skirt-length/${kind}`, name: `Skirt length ${kind}`, copies: onFold ? 1 : 2, onFold,
+        outline, segEdge, allow: { join: SA, side: SA, hem: HA, centre: onFold ? 0 : SA },
+        notches, marks, labels, guides,
+        grainline: { from: [gx, 3], to: [gx, L - 3] },
+      });
+    };
+    const pieces = [mk('front'), mk('back')];
+    const topMeasured = 4 * edgeLength(pieces[0], 'join');
+
+    notes.unshift(
+      `Skirt length extension: ${length} (${fmt(total)} cm from the waist, ${fmt(L)} cm below the join), ${shape}. Top edge exactly ${fmt(J)} cm — the band-${band} skirt-length join — split into equal quarters so it lines up with the base's side seams.`,
+      k === 0
+        ? `Straight tube: hem ${fmt(hemCirc)} cm, the same as the join.`
+        : `${shape === 'flared' ? 'Flared' : 'A-line'}: slash-and-spread to a circle segment — each half piece turns ${fmt((((hemCirc - J) / L) / 4) * 180 / Math.PI)}° so the top stays ${fmt(q, 2)} cm and the hem opens to ${fmt(hemCirc)} cm round. Top and hem meet the seams at right angles.`,
+      faceNote(),
+      `Seam allowance ${fmt(SA)} cm, hem allowance ${fmt(HA)} cm: the two layers are stitched together at the hem line and turned (a bagged hem), so level the hem on the body first, then trim the allowance to 1 cm.`,
+    );
+    if (flared) notes.push('Flared panels are too wide to cut on the fold, so CF and CB are seams. Let the panels hang for a day before levelling the hem — the bias drops.');
+    if (slit) notes.push(`A straight ${length} tube needs walking room: leave the side seams open ${slit} cm above the hem (notch) and bag the slit edges with the hem.`);
+
+    const rings = [];
+    const steps = Math.max(2, Math.ceil(L / 10));
+    for (let i = 0; i <= steps; i++) { const d = (L * i) / steps; rings.push({ d: r1(d), circ: r2(J + (hemCirc - J) * (d / L)) }); }
+    rings[0].circ = J;
+
+    const draft = {
+      kind: 'skirt-length', label: `Skirt length (${length}, ${shape})`, band, fitMode: fit.mode, draftGirths: { waist: fit.girths.waist, hip: fit.girths.hip },
+      options: { length, shape }, pieces, reversible: true,
+      joins: [joinInfo('skirt-length', 'attaches', band, { frontCm: r2(J / 2), backCm: r2(J / 2) })],
+      adjusters: [],
+      summary: { joinCm: J, joinMeasuredCm: r2(topMeasured), hemCm: r2(hemCirc), lengthCm: r2(L), totalLengthFromWaistCm: r2(total), slitCm: slit },
+      shape3d: { type: 'tube', anchor: 'join:skirt-length', shape, rings },
+      notes, warnings,
+    };
+    return { ok: true, draft };
+  } catch (err) {
+    return { ok: false, reason: `The skirt length could not be drafted with these settings (${err && err.message ? err.message : 'internal error'}).`, field: null };
+  }
+}

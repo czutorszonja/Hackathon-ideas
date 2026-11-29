@@ -127,6 +127,7 @@ a:hover { color: var(--green-900); }
 }
 .hero h1 { font-size: clamp(1.8rem, 1.1rem + 2.8vw, 3rem); max-width: 20ch; margin-bottom: .4em; }
 .lede { font-size: 1.12rem; color: var(--ink-2); max-width: 60ch; }
+.lede-small { font-size: 1rem; }
 .demo-notice {
   display: inline-block; max-width: 100%;
   font-size: .9rem; color: var(--green-900); background: var(--green-100);
@@ -210,6 +211,12 @@ fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
   background: var(--card); color: var(--green-900); border: 1px solid var(--line-2);
 }
 .badge-dir::before { content: "↑ "; }
+.badges { flex-wrap: wrap; right: 10px; }
+.badge-pair { background: var(--green-900); color: var(--cream); border-color: var(--green-900); }
+.badge-pair::before { content: "⇄ "; }
+.origin, .pairs { font-size: .85rem; color: var(--ink-2); margin: 0 0 10px; padding: 6px 10px; background: var(--cream); border-left: 3px solid var(--brass); border-radius: 0 var(--radius-sm) var(--radius-sm) 0; }
+.pairs ul { margin: 4px 0 0; padding-left: 18px; }
+.origin-label { font-weight: 700; color: var(--green-900); }
 .card-body { padding: 14px 16px 16px; display: flex; flex-direction: column; flex: 1; }
 .card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
 .card-head h3 { margin: 0; }
@@ -308,6 +315,17 @@ fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
   background-position: 0 0, 10px 9px, 11px 0;
   background-repeat: repeat, repeat, repeat;
 }
+/* tossed 70s poppies: no one-way label, the flowers face every way */
+.swatch--poppy {
+  background-image:
+    radial-gradient(circle at 50% 50%, #2a1410 0 2px, transparent 2.5px),
+    radial-gradient(circle at 50% 50%, rgba(237, 225, 200, .92) 0 7px, transparent 7.5px),
+    radial-gradient(circle at 50% 50%, #2a1410 0 1.5px, transparent 2px),
+    radial-gradient(circle at 50% 50%, rgba(232, 150, 46, .9) 0 5px, transparent 5.5px);
+  background-size: 34px 34px, 34px 34px, 34px 34px, 34px 34px;
+  background-position: 0 0, 0 0, 17px 17px, 17px 17px;
+}
+.swatch--dot.swatch--poppy { background-size: 14px 14px; background-image: radial-gradient(circle, rgba(237, 225, 200, .92) 0 3px, transparent 3.5px); }
 .swatch--hero.swatch--print::after {
   content: "↑ one-way print"; position: absolute; right: 10px; bottom: 8px;
   font-size: .72rem; font-weight: 700; color: var(--green-950); background: rgba(255, 251, 241, .9);

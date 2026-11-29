@@ -5,13 +5,14 @@
       "name": "remnant_room",
       "front_man": "remnant_room_assistant",
       "hocon": "./remnant_room.network.json",
-      "description": "Ask me to find fabric for a skirt or dress, check stock and the price of a cut, fill your basket or place a demo order.",
+      "description": "Ask me to find rescued deadstock fabric or a reversible print-and-plain pair for a SZUGAR piece, check stock and the price of a cut, fill your basket or place a demo order.",
       "tags": [
         "agentified-website"
       ],
       "sample_queries": [
-        "Which fabrics at least 150 cm wide are good for an A-line skirt and cost under £12 a metre?",
+        "Which reversible pairs do you have for a SZUGAR skirt, and where did the fabric come from?",
         "Do you have 2.2 m of navy cotton poplin, and what would that cut cost?",
+        "Which fabrics at least 150 cm wide are good for an A-line skirt and cost under £12 a metre?",
         "Add 1.5 m of the olive washed linen to my basket.",
         "Order 2 m of black viscose challis for collection. I'm Sam Lee, sam@example.com.",
         "Can you post me some swatches first, and can I use a discount code?"

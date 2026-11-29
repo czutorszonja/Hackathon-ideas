@@ -4,7 +4,7 @@
 // Every operation that can't be done returns {ok:false, reason, field} and changes
 // nothing. Methods only throw on genuine bugs.
 // Nothing here touches the DOM at import time, so tests can run in plain Node.
-import { FABRICS, SHOP, GOOD_FOR_LABELS } from "./catalog.js";
+import { FABRICS, SHOP, GOOD_FOR_LABELS, REVERSIBLE_PAIRS } from "./catalog.js";
 
 const MIN_CUT = SHOP.cutting.minCutMetres; // 0.5
 const STEP = SHOP.cutting.stepMetres; // 0.1
@@ -190,6 +190,26 @@ export class ShopPage {
     return { fibres, colourFamilies, widthsCm, goodFor, goodForLabels: GOOD_FOR_LABELS, drapes: DRAPES };
   }
 
+  /**
+   * The reversible pairs a fabric belongs to, seen from that fabric: which side it is and
+   * which fabric and colour it pairs with. Plain data, names included.
+   */
+  reversiblePairs(fabricId) {
+    const name = (ref) => {
+      const fab = this.fabrics.find((x) => x.id === ref.fabricId);
+      const col = fab && fab.colours.find((c) => c.id === ref.colourId);
+      return { fabricId: ref.fabricId, fabricName: fab ? fab.name : ref.fabricId, colourId: ref.colourId, colourName: col ? col.name : ref.colourId };
+    };
+    const out = [];
+    for (const p of REVERSIBLE_PAIRS) {
+      for (const [side, other] of [["side1", "side2"], ["side2", "side1"]]) {
+        if (p[side].fabricId !== fabricId) continue;
+        out.push({ pairId: p.id, side, colourId: p[side].colourId, pairsWith: name(p[other]), note: p.note });
+      }
+    }
+    return out;
+  }
+
   fabricSummary(f, colours = f.colours) {
     return {
       id: f.id,
@@ -209,6 +229,10 @@ export class ShopPage {
       goodFor: [...f.goodFor],
       care: f.care,
       description: f.description,
+      origin: f.origin,
+      deadstock: true,
+      reversiblePair: this.reversiblePairs(f.id).length > 0,
+      reversiblePairs: this.reversiblePairs(f.id),
       colours: colours.map((c) => ({
         id: c.id,
         name: c.name,
@@ -360,7 +384,8 @@ export class ShopPage {
       if (c.stretch != null && f.stretch !== c.stretch) continue;
       if (c.directional != null && f.directional !== c.directional) continue;
       if (query) {
-        const hay = [f.name, f.fibre, f.composition, f.weave, f.description, f.drape,
+        const hay = [f.name, f.fibre, f.composition, f.weave, f.description, f.drape, f.origin || "", "deadstock",
+          this.reversiblePairs(f.id).length ? "reversible pair" : "",
           ...f.goodFor, ...f.goodFor.map((t) => GOOD_FOR_LABELS[t] || ""),
           ...f.colours.flatMap((col) => [col.name, col.family])].join(" ").toLowerCase();
         const words = query.split(/\s+/).filter(Boolean);
@@ -873,6 +898,7 @@ export class ShopView {
         .map(([k, v]) => el("div", {}, el("dt", { text: k }), el("dd", { text: v }))));
 
     const badges = el("p", { class: "badges" },
+      f.reversiblePair ? el("span", { class: "badge badge-pair", title: "Half of a reversible pair: a print for side 1 and a plain for side 2" }, "Reversible pair") : null,
       f.directional ? el("span", { class: "badge badge-dir", title: "Has a nap or one-way design: cut all pieces the same way up" }, "Directional") : null,
       f.stretch ? el("span", { class: "badge badge-stretch" }, "Stretch") : null);
 
@@ -883,6 +909,15 @@ export class ShopView {
           el("h3", { id: `${cid}-h`, text: f.name }),
           el("p", { class: "price" }, el("strong", { text: formatPence(f.pricePerMetrePence) }), el("span", { text: " / m" }))),
         el("p", { class: "desc", text: f.description }),
+        f.origin ? el("p", { class: "origin" }, el("span", { class: "origin-label", text: "Deadstock origin: " }), f.origin) : null,
+        f.reversiblePairs.length ? el("p", { class: "pairs" },
+          el("span", { class: "origin-label", text: "Reversible pairs:" }),
+          el("ul", {}, f.reversiblePairs.map((rp) => {
+            const mine = (f.colours.find((c) => c.id === rp.colourId) || {}).name || rp.colourId;
+            return el("li", { text: rp.side === "side1"
+              ? `${mine} (side 1) with ${rp.pairsWith.fabricName}, ${rp.pairsWith.colourName} (side 2)`
+              : `${mine} (side 2) behind ${rp.pairsWith.fabricName}, ${rp.pairsWith.colourName} (side 1)` });
+          }))) : null,
         facts, tags, form));
     // Keep references to the parts updateStock changes, so it never searches the page.
     this.cardRefs.set(f.id, { stock, msg, add, options });
@@ -1112,6 +1147,8 @@ export class ShopView {
     const list = (items) => el("ul", {}, items.map((t) => el("li", { text: t })));
     const f = shop.fulfilment;
     root.replaceChildren(
+      block("Deadstock", el("p", { text: shop.deadstock.summary }), list(shop.deadstock.rules)),
+      block("Charity trims", el("p", { text: shop.charityTrims })),
       block("Cutting", list(shop.cutting.rules)),
       block("Collection & post", el("dl", { class: "policy-dl" },
         [f.pickup, f.post].map((x) => el("div", {}, el("dt", { text: x.label }), el("dd", { text: x.description }))))),

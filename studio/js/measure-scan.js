@@ -15,6 +15,29 @@
 // hollows such as between the breasts or the small of the back).
 //
 // Nothing here throws for bad input: every failure is {ok:false, reason}.
+//
+// Figures for the upper-body and trouser modules (null when the scan doesn't
+// show them clearly; a note then says why):
+//   upperArm   biceps girth: the fullest arm cross-section between the armpit and
+//              the elbow, cut square to the arm (not horizontally, which would
+//              read too big on an A-pose arm), convex hull of that one arm loop.
+//   thigh      one leg loop's convex-hull girth 5 cm below the crotch (mean of
+//              both legs when both are clear).
+//   shoulder   neck point to shoulder point, straight 3D distance. Both points
+//              come from the front-view outline: the neck point is where the side
+//              of the neck turns onto the shoulder slope (outline flatter than
+//              45 degrees), the shoulder point where the slope turns down the
+//              outside of the arm (steeper than 45 degrees). Approximate: in an
+//              A-pose this is the outer edge of the shoulder, which can read a
+//              little longer than a tape to the bony tip.
+//   backLength nape to waist, vertical: neck-point height minus waist height
+//              (a tape following the curve of the back reads ~1-2 cm more).
+//   armLength  shoulder point to the centre of the wrist (narrowest arm loop
+//              between the elbow and the hand), straight line: assumes the arm
+//              hangs straight, as it does in an A-pose.
+//   bodyRise   waist height - crotch height + SEAT_ALLOWANCE_CM (1.5 cm): the
+//              crotch level found in a scan is the top of the gap between the
+//              legs; a sitting body-rise tape also passes under the seat curve.
 
 import * as THREE from '../vendor/three/three.module.js';
 import { GLTFLoader } from '../vendor/three/addons/loaders/GLTFLoader.js';
@@ -44,9 +67,16 @@ const BANDS = {
 const STEP = 0.5; // cm between slices
 const RANGES = { bust: [60, 170], waist: [45, 160], hip: [65, 180] };
 
+// Body rise = waist height - crotch height + this (see the header).
+export const SEAT_ALLOWANCE_CM = 1.5;
+// Upper-arm and thigh figures within this distance (cm) of another part of the
+// body are flagged as possibly touching.
+const TOUCH_CM = 1.0;
+
 const fail = (reason) => ({ ok: false, reason });
 const round05 = (v) => Math.round(v * 2) / 2;
 const round1 = (v) => Math.round(v * 10) / 10;
+const r05OrNull = (v) => (Number.isFinite(v) ? round05(v) : null);
 
 // ===========================================================================
 // Loading
@@ -937,6 +967,15 @@ export function measureBody(mesh, opts = {}) {
     if (g.waist > 1.25 * Math.max(g.bust, g.hip)) flag(1, 'Your waist came out much bigger than your bust and hips — please double-check these figures.');
     notes.push('Hip depth is measured straight down from waist to hip level (a tape following your curve reads slightly more).');
 
+    // --- upper-body and trouser figures (never fail the whole measurement)
+    let limbs;
+    try {
+      limbs = measureLimbs({ arr, slicer, slice, axis, H, crotchY, waist, bust });
+    } catch (e) {
+      limbs = { figures: {}, notes: [`We couldn’t read your arms and legs from this scan, so the upper-arm, thigh, shoulder and arm figures are missing. (${shortErr(e)})`], level: 1, slices: {} };
+    }
+    for (const n of limbs.notes) flag(limbs.level, n);
+
     const loopOut = (s) => {
       let pts = s.torso.pts;
       if (pts.length > 240) { const k = pts.length / 240; pts = Array.from({ length: 240 }, (_, i) => pts[Math.floor(i * k)]); }
@@ -952,17 +991,288 @@ export function measureBody(mesh, opts = {}) {
       waistHeight: round05(waist.y),
       hipHeight: round05(hip.y),
       kneeHeight: round05(kneeY),
+      upperArm: r05OrNull(limbs.figures.upperArm),
+      thigh: r05OrNull(limbs.figures.thigh),
+      shoulder: r05OrNull(limbs.figures.shoulder),
+      backLength: r05OrNull(limbs.figures.backLength),
+      armLength: r05OrNull(limbs.figures.armLength),
+      bodyRise: round05(waist.y - crotchY + SEAT_ALLOWANCE_CM),
+      crotchHeight: round05(crotchY),
     };
     return {
       ok: true,
       measurements,
       confidence: ['good', 'check', 'poor'][level],
       notes,
-      slices: { bust: loopOut(bust), waist: loopOut(waist), hip: loopOut(hip) },
+      slices: { bust: loopOut(bust), waist: loopOut(waist), hip: loopOut(hip), ...limbs.slices },
+      landmarks: limbs.landmarks || {},
     };
   } catch (e) {
     return fail(`Something went wrong while measuring the scan. (${shortErr(e)})`);
   }
+}
+
+
+// ===========================================================================
+// Arms, legs, shoulders: figures for the bodice, sleeve and trouser modules.
+
+const sub3 = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const dot3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const norm3 = (a) => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+const cross3 = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const dist3 = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+
+// Least-squares line x(y), z(y) through 3D points [x, y, z].
+function fitLineY(pts) {
+  const n = pts.length;
+  let sy = 0, sx = 0, sz = 0, syy = 0, sxy = 0, szy = 0;
+  for (const [x, y, z] of pts) { sy += y; sx += x; sz += z; syy += y * y; sxy += x * y; szy += z * y; }
+  const den = n * syy - sy * sy;
+  if (n < 3 || Math.abs(den) < 1e-9) return null;
+  const bx = (n * sxy - sx * sy) / den, bz = (n * szy - sz * sy) / den;
+  return { ax: (sx - bx * sy) / n, bx, az: (sz - bz * sy) / n, bz };
+}
+
+// A slicer whose cutting planes are square to direction n (planes n.(v - O) = s).
+// Only triangles accepted by keep(centroid) are used. Loop points are in the
+// plane's own [u, w] coordinates, with (0, 0) on the line through O along n.
+function planeSlicer(pos, idx, O, n, keep) {
+  const u = norm3(Math.abs(n[0]) < 0.9 ? sub3([1, 0, 0], n.map((c) => c * n[0])) : sub3([0, 0, 1], n.map((c) => c * n[2])));
+  const w = cross3(n, u);
+  const nV = pos.length / 3;
+  const q = new Float32Array(pos.length);
+  for (let i = 0; i < nV; i++) {
+    const v = [pos[i * 3] - O[0], pos[i * 3 + 1] - O[1], pos[i * 3 + 2] - O[2]];
+    q[i * 3] = dot3(v, u); q[i * 3 + 1] = dot3(v, n); q[i * 3 + 2] = dot3(v, w);
+  }
+  const kept = [];
+  for (let t = 0; t < idx.length; t += 3) {
+    const a = idx[t] * 3, b = idx[t + 1] * 3, c = idx[t + 2] * 3;
+    const cen = [(pos[a] + pos[b] + pos[c]) / 3, (pos[a + 1] + pos[b + 1] + pos[c + 1]) / 3, (pos[a + 2] + pos[b + 2] + pos[c + 2]) / 3];
+    if (keep(cen)) kept.push(idx[t], idx[t + 1], idx[t + 2]);
+  }
+  if (kept.length < 3) return null;
+  const slicer = new Slicer(q, Uint32Array.from(kept));
+  const to3D = (s, p) => [O[0] + s * n[0] + p[0] * u[0] + p[1] * w[0], O[1] + s * n[1] + p[0] * u[1] + p[1] * w[1], O[2] + s * n[2] + p[0] * u[2] + p[1] * w[2]];
+  return { slicer, u, w, to3D };
+}
+
+// Smallest distance from any point of loop `a` to loop `b` (sampled), or 0
+// when one sits inside the other.
+function loopGap(a, b) {
+  let d = Infinity;
+  const bp = b.pts.length > 160 ? b.pts.filter((_, i) => i % Math.ceil(b.pts.length / 160) === 0) : b.pts;
+  for (const p of a.pts) {
+    if (pointInPolygon(p, b.pts)) return 0;
+    for (const q of bp) { const e = Math.hypot(p[0] - q[0], p[1] - q[1]); if (e < d) d = e; }
+  }
+  for (const q of bp) if (pointInPolygon(q, a.pts)) return 0;
+  return d;
+}
+
+function measureLimbs({ arr, slicer, slice, axis, H, crotchY, waist, bust }) {
+  const figures = {}, notes = [], slices = {}, landmarks = {};
+  let level = 0;
+  const flag = (lv, note) => { level = Math.max(level, lv); if (note && !notes.includes(note)) notes.push(note); };
+
+  // ---- thigh: one leg loop 5 cm below the crotch
+  {
+    const y = crotchY - 5;
+    const s = slice(y);
+    const legs = [];
+    for (const side of [1, -1]) {
+      const cand = s.loops.filter((l) => l.area > 30 && !pointInPolygon(axis, l.pts) && side * (l.centroid[0] - axis[0]) > 0 && Math.abs(l.centroid[0] - axis[0]) < 30);
+      cand.sort((a, b) => b.area - a.area);
+      if (cand[0]) legs.push({ side, loop: cand[0] });
+    }
+    if (!legs.length || s.torso) {
+      flag(1, 'We couldn’t see your two legs separately just below the crotch, so the thigh figure is missing. Standing with feet slightly apart helps — or measure your thigh with a tape.');
+    } else {
+      let touch = false;
+      for (const g of legs) {
+        for (const l of s.loops) {
+          if (l === g.loop || legs.some((o) => o.loop === l) || l.area < 2) continue;
+          if (loopGap(l, g.loop) < TOUCH_CM) touch = true;
+        }
+      }
+      const gs = legs.map((g) => g.loop.hullPerimeter);
+      figures.thigh = gs.reduce((a, b) => a + b, 0) / gs.length;
+      if (legs.length === 1) flag(1, 'Only one leg was clear just below the crotch, so the thigh figure comes from that leg alone.');
+      else if (Math.abs(gs[0] - gs[1]) > 0.08 * figures.thigh) flag(1, 'Your two thighs came out quite different in the scan — check the thigh figure with a tape.');
+      if (touch) flag(1, 'Your hands seem to touch your thighs in the scan — the thigh figure may be off. Re-scan with hands away from your legs, or check it with a tape.');
+      const best = legs[0];
+      slices.thigh = { y: round1(y), side: best.side > 0 ? 'left' : 'right', loop: best.loop.pts.filter((_, i, a) => a.length <= 240 || i % Math.ceil(a.length / 240) === 0).map((p) => [round1(p[0] - axis[0]) + 0, round1(p[1] - axis[1]) + 0]) };
+    }
+  }
+
+  // ---- neck: the narrowest loop round the body axis between 0.80 and 0.92 H
+  let neck = null;
+  for (let y = 0.80 * H; y <= 0.92 * H; y += 0.5) {
+    const loops = slicer.loops(y).map(analyzeLoop).filter((l) => l.area > 20 && pointInPolygon([axis[0], l.centroid[1]], l.pts) && Math.abs(l.centroid[0] - axis[0]) < 6);
+    const l = loops.sort((a, b) => b.area - a.area)[0];
+    if (l && l.width < 30 && (!neck || l.hullPerimeter < neck.g)) neck = { y, g: l.hullPerimeter };
+  }
+
+  // ---- front-view outline x_max(y) for each side, from the neck down past the shoulder
+  const outlineAt = (y, side) => {
+    let best = null;
+    for (const l of slicer.loops(y).map(analyzeLoop)) {
+      if (l.area < 1) continue;
+      for (const p of l.pts) { const x = side * (p[0] - axis[0]); if (!best || x > best[0]) best = [x, p[1]]; }
+    }
+    return best;
+  };
+  const shoulderSide = (side) => {
+    if (!neck) return null;
+    const dy = 0.25;
+    const pts = [];
+    for (let y = neck.y; y >= neck.y - 0.2 * H; y -= dy) { const o = outlineAt(y, side); pts.push(o ? { y, x: o[0], z: o[1] } : null); }
+    // width gained per cm going down, over +-0.5 cm
+    const k = Math.round(0.5 / dy);
+    const gain = (i) => (pts[i + k] && pts[i - k] ? (pts[i + k].x - pts[i - k].x) / (2 * k * dy) : NaN);
+    let iNeck = -1, iSh = -1;
+    for (let i = k; i < pts.length - k; i++) {
+      const g = gain(i);
+      if (!Number.isFinite(g)) continue;
+      if (iNeck < 0) { if (g > 1) iNeck = i; continue; }
+      if (g < 1 && pts[i].x > pts[iNeck].x + 0.03 * H) {
+        // stays steep for the next centimetre
+        let ok = true;
+        for (let j = i + 1; j <= i + 4 * k && j < pts.length - k; j++) if (gain(j) > 1.2) ok = false;
+        if (ok) { iSh = i; break; }
+      }
+    }
+    if (iNeck < 0 || iSh < 0) return null;
+    const P = (i) => [axis[0] + side * pts[i].x, pts[i].y, pts[i].z];
+    return { neckPoint: P(iNeck), shoulderPoint: P(iSh) };
+  };
+  const sh = { 1: shoulderSide(1), [-1]: shoulderSide(-1) };
+  const shBoth = [sh[1], sh[-1]].filter(Boolean);
+  if (shBoth.length) {
+    figures.shoulder = shBoth.reduce((a, s) => a + dist3(s.neckPoint, s.shoulderPoint), 0) / shBoth.length;
+    const napeY = shBoth.reduce((a, s) => a + s.neckPoint[1], 0) / shBoth.length;
+    figures.backLength = napeY - waist.y;
+    landmarks.neckPoints = shBoth.map((s) => s.neckPoint.map(round1));
+    landmarks.shoulderPoints = shBoth.map((s) => s.shoulderPoint.map(round1));
+    if (shBoth.length === 2 && Math.abs(dist3(sh[1].neckPoint, sh[1].shoulderPoint) - dist3(sh[-1].neckPoint, sh[-1].shoulderPoint)) > 2) {
+      flag(1, 'Your two shoulders came out quite different in the scan — check the shoulder figure with a tape.');
+    }
+  } else {
+    flag(1, 'We couldn’t make out your neck and shoulder line in the scan, so the shoulder, back length and arm length figures are missing. Tie long hair up and keep your arms a little away from your body.');
+  }
+
+  // ---- arms: follow each arm down in horizontal slices, fit its axis, then cut square to it
+  const arms = [];
+  for (const side of [1, -1]) {
+    const shs = sh[side];
+    const yTop = shs ? shs.shoulderPoint[1] - 6 : Math.min(0.78 * H, bust.y + 8);
+    const yLock = Math.max(crotchY + 3, waist.y - 15);
+    let prev = null, prev2 = null;
+    const track = [];
+    let armTouch = 0, armSeen = 0;
+    for (let y = yTop; y > 1; y -= 1) {
+      const s = slice(y);
+      const torsoW = s.torso ? (side > 0 ? s.torso.maxX : -s.torso.minX) - side * axis[0] : 0;
+      const cand = s.loops.filter((l) => l !== s.torso && l.area > 1.5 && l.area < 300 && !pointInPolygon(axis, l.pts) && side * (l.centroid[0] - axis[0]) > 0);
+      let pick = null;
+      if (!prev) {
+        if (y < yLock) break;
+        const out = cand.filter((l) => side * (l.centroid[0] - axis[0]) > torsoW - 2).sort((a, b) => side * (b.centroid[0] - a.centroid[0]));
+        pick = out[0] || null;
+      } else {
+        const pred = prev2 ? [2 * prev[0] - prev2[0], 2 * prev[1] - prev2[1]] : prev;
+        for (const l of cand) {
+          const d = Math.hypot(l.centroid[0] - pred[0], l.centroid[1] - pred[1]);
+          if (d < 3.5 && (!pick || d < pick.d)) pick = { l, d };
+        }
+        pick = pick ? pick.l : null;
+        if (!pick) break;
+      }
+      if (!pick) continue;
+      if (s.torso && y > crotchY) { armSeen++; if (loopGap(pick, s.torso) < TOUCH_CM) armTouch++; }
+      track.push([pick.centroid[0], y, (pick.minZ + pick.maxZ) / 2]);
+      prev2 = prev; prev = pick.centroid;
+    }
+    if (track.length < 15) { arms.push({ side, ok: false }); continue; }
+    const line = fitLineY(track.slice(2, -2));
+    if (!line) { arms.push({ side, ok: false }); continue; }
+    const yEnd = track[track.length - 1][1];
+    const at = (y) => [line.ax + line.bx * y, y, line.az + line.bz * y];
+    const d = norm3(sub3(at(yEnd), at(yTop)));
+    const O = at(yTop);
+    const sEnd = dot3(sub3(at(yEnd), O), d);
+    const sStart = shs ? dot3(sub3(shs.shoulderPoint, O), d) : -6;
+    // keep whole cross-sections (not just the arm's neighbourhood) so a torso
+    // the arm touches shows up as a closed loop next to it
+    const ps = planeSlicer(arr.pos, arr.idx, O, d, (c) => {
+      const s = dot3(sub3(c, O), d);
+      return s >= sStart - 8 && s <= sEnd + 5;
+    });
+    if (!ps) { arms.push({ side, ok: false }); continue; }
+    const prof = [];
+    for (let s = sStart; s <= sEnd; s += 0.5) {
+      const loops = ps.slicer.loops(s).map(analyzeLoop).filter((l) => l.area > 0.5);
+      const arm = loops.filter((l) => pointInPolygon([0, 0], l.pts)).sort((a, b) => a.area - b.area)[0];
+      if (!arm) { prof.push({ s, arm: null }); continue; }
+      const rMax = Math.max(...arm.hull.map((p) => Math.hypot(p[0], p[1])));
+      let gap = Infinity;
+      for (const l of loops) if (l !== arm) gap = Math.min(gap, loopGap(arm, l));
+      prof.push({ s, arm, rMax, clear: gap >= TOUCH_CM && rMax < 9, g: arm.hullPerimeter });
+    }
+    arms.push({ side, ok: true, d, O, sStart, sEnd, prof, ps, touchFrac: armSeen ? armTouch / armSeen : 0 });
+  }
+
+  const armFig = [];
+  for (const a of arms) {
+    if (!a.ok) continue;
+    const L = a.sEnd - a.sStart;
+    const inR = (p, lo, hi) => p.arm && p.s >= a.sStart + lo * L && p.s <= a.sStart + hi * L;
+    // wrist: narrowest loop between 55 % and 85 % of shoulder -> fingertips
+    let wrist = null;
+    for (const p of a.prof) if (inR(p, 0.55, 0.85) && p.rMax < 9 && (!wrist || p.g < wrist.g)) wrist = p;
+    // biceps: fullest clear loop between below the shoulder cap (14 % of
+    // shoulder -> fingertips, about a quarter of the way to the elbow) and the
+    // elbow (42 %); the deltoid above is not the biceps even where it is clear
+    const upper = a.prof.filter((p) => inR(p, 0.14, 0.42));
+    const clear = upper.filter((p) => p.clear);
+    let biceps = null;
+    for (const p of clear) if (!biceps || p.g > biceps.g) biceps = p;
+    let bicepsTouch = clear.length < 4 || (biceps && biceps.s <= clear[0].s + 0.6);
+    if (!biceps) {
+      // nothing clear: use the arm loop anyway when it still looks like an arm
+      for (const p of upper) if (p.rMax < 9 && (!biceps || p.g > biceps.g)) biceps = p;
+      bicepsTouch = true;
+    }
+    armFig.push({ a, wrist, biceps, bicepsTouch });
+  }
+  if (!armFig.length) {
+    flag(1, 'We couldn’t follow your arms in the scan, so the upper-arm and arm length figures are missing. Stand in an A-pose with your arms a little away from your body.');
+  } else {
+    const bs = armFig.filter((f) => f.biceps);
+    if (bs.length) {
+      figures.upperArm = bs.reduce((s, f) => s + f.biceps.g, 0) / bs.length;
+      const f0 = bs[0];
+      const pts = f0.biceps.arm.pts;
+      slices.upperArm = {
+        side: f0.a.side > 0 ? 'left' : 'right',
+        alongArm: round1(f0.biceps.s - f0.a.sStart),
+        centre: f0.a.ps.to3D(f0.biceps.s, [0, 0]).map(round1),
+        normal: f0.a.d.map((v) => Math.round(v * 1000) / 1000),
+        loop: (pts.length > 240 ? pts.filter((_, i) => i % Math.ceil(pts.length / 240) === 0) : pts).map((p) => [round1(p[0]) + 0, round1(p[1]) + 0]),
+      };
+    }
+    if (armFig.some((f) => f.bicepsTouch) || arms.some((a) => a.ok && a.touchFrac > 0.25)) {
+      flag(1, 'Your arms seem to touch your sides near the armpit or upper arm — the upper-arm figure may be off. Re-scan with your arms a little away from your body, or check it with a tape.');
+    }
+    const ws = armFig.filter((f) => f.wrist && sh[f.a.side]);
+    if (ws.length) {
+      figures.armLength = ws.reduce((s, f) => s + dist3(sh[f.a.side].shoulderPoint, f.a.ps.to3D(f.wrist.s, f.wrist.arm.centroid)), 0) / ws.length;
+      landmarks.wrists = ws.map((f) => f.a.ps.to3D(f.wrist.s, f.wrist.arm.centroid).map(round1));
+    } else if (shBoth.length) {
+      flag(1, 'We couldn’t find your wrists in the scan, so the arm length is missing. Make sure your hands are in the scan.');
+    }
+  }
+  return { figures, notes, level, slices, landmarks };
 }
 
 // ===========================================================================
@@ -983,6 +1293,7 @@ export async function measureScanFile(file, { heightCm } = {}) {
       notes: m.notes,
       warnings: norm.warnings,
       slices: m.slices,
+      landmarks: m.landmarks,
     };
   } catch (e) {
     return fail(`Something went wrong while measuring the scan. (${shortErr(e)})`);

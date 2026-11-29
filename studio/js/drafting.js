@@ -1248,3 +1248,12 @@ export function layoutToSVG(draft, fabricResult) {
   parts.push('</svg>');
   return parts.join('');
 }
+
+// ---------------------------------------------------------------------------
+// Internals shared with the garment modules (studio/js/garments/). Read-only;
+// the skirt-base module reuses the tested half-piece construction above.
+// ---------------------------------------------------------------------------
+export const _internals = Object.freeze({
+  makeHalfPiece, offsetPolygon, edgeRanges, bboxOf, hCrossings, polylineLength,
+  sampleBezier, dedupe, signedArea, transformCut, PAPER, PAGE_MARGIN,
+});

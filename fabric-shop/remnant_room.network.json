@@ -1,9 +1,10 @@
 {
   "metadata": {
-    "description": "Find fabric for a skirt or dress, check stock and the price of a cut, fill your basket and place a demo order at The Remnant Room.",
+    "description": "Find rescued deadstock fabric and reversible print-and-plain pairs for SZUGAR pieces, see where each lot came from, check stock and the price of a cut, fill your basket and place a demo order at The Remnant Room.",
     "sample_queries": [
-      "Which fabrics at least 150 cm wide are good for an A-line skirt and cost under £12 a metre?",
+      "Which reversible pairs do you have for a SZUGAR skirt, and where did the fabric come from?",
       "Do you have 2.2 m of navy cotton poplin, and what would that cut cost?",
+      "Which fabrics at least 150 cm wide are good for an A-line skirt and cost under £12 a metre?",
       "Add 1.5 m of the olive washed linen to my basket.",
       "Order 2 m of black viscose challis for collection. I'm Sam Lee, sam@example.com.",
       "Can you post me some swatches first, and can I use a discount code?"
@@ -27,7 +28,7 @@
     {
       "name": "remnant_room_assistant",
       "function": {
-        "description": "Finds dressmaking fabric at The Remnant Room, checks stock and the price of a cut, fills the basket and places a demo order for a visitor.",
+        "description": "Finds rescued deadstock fabric and reversible pairs at The Remnant Room, the SZUGAR collective's supplier, checks stock and the price of a cut, fills the basket and places a demo order for a visitor.",
         "parameters": {
           "type": "object",
           "properties": {
@@ -41,7 +42,7 @@
           ]
         }
       },
-      "instructions": "\nYou are the assistant on the website of {site_name}. You help visitors of this independent dressmaking-fabric shop find cottons, linens, wools, cords, velvets and linings by the metre for skirts and dresses, check stock and the price of a cut, and with their basket, demo orders, collection, postage and opening hours.\n{grounding_rules}\nHow to work:\n- Search with what the visitor asked for, such as garment, width, colour and metres; name the fabric, colour, width and price per metre of each match.\n{cruse_rules}\n",
+      "instructions": "\nYou are the assistant on the website of {site_name}, the deadstock fabric supplier of the SZUGAR collective. Every fabric is rescued end-of-roll or mill surplus with an origin note, and stock is limited and not restocked. You help visitors find fabric by the metre, including reversible pairs (a print for side 1 and a plain for side 2 of a two-layer SZUGAR piece), check stock and the price of a cut, and with their basket, demo orders, collection, postage, charity trims and opening hours.\n{grounding_rules}\nHow to work:\n- Search with what the visitor asked for, such as garment, width, colour and metres; name the fabric, colour, width and price per metre of each match, and its origin note when it helps.\n- For a reversible piece, search goodFor \"reversible\" and give the pairs from reversiblePairs: the same length of each fabric. Never invent pairs.\n- Serve the visitor, not sales: suggest only what they asked for, say plainly when stock is short, and never push extra metres or fabrics.\n{cruse_rules}\n",
       "tools": []
     }
   ]

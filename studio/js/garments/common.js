@@ -1,0 +1,944 @@
+// garments/common.js — shared helpers for the SZUGAR garment modules:
+// input checking (body, fit band / made to measure, allowances, options),
+// geometry, reversible piece construction, waistband + adjuster tabs, real-size
+// SVG, tiled home printing, two-face fabric estimate and leftovers.
+//
+// Pure ES module: no DOM. Runs in the browser and in Node. Units: centimetres.
+// Pattern coordinates: x to the right, y downward; each finished piece is moved
+// so its cutting-line bounding box starts at (0, 0) (same as drafting.js).
+//
+// Piece shape (drafting.js piece + extras):
+//   {id, name, cut, copies, onFold, fabric:'both', outline, cutLine, darts,
+//    grainline, notches, labels, guides, marks, edges, segmentAllowances, bbox}
+//   copies = per fabric (every module is cut once in the side-1 print fabric
+//   and once in the side-2 plain fabric, then bagged out: seams enclosed).
+//   marks: [{type:'button'|'buttonhole'|'tab'|'eyelet'|'slit', at:[x,y], angle?, label?}]
+
+import { _internals as D, estimateFabric as estimateFabricD, layoutToSVG as layoutToSVGD, escapeXml } from '../drafting.js';
+import * as S from '../standard.js';
+
+export { escapeXml, S as standard };
+
+// ---------------------------------------------------------------------------
+// Constants
+// ---------------------------------------------------------------------------
+
+export const COMMON_DEFAULTS = Object.freeze({
+  allowances: Object.freeze({ seamAllowanceCm: 1.5, hemAllowanceCm: 3 }),
+  waistband: Object.freeze({
+    widthCm: 3.5,          // finished waistband width (tabs + buttons need > 3 cm) // check
+    underlapCm: 3,         // CB underlap for the waistband button
+    cbButtonInsetCm: 1.5,  // CB button / buttonhole centre from the band end
+  }),
+  tab: Object.freeze({
+    widthCm: 3,            // finished tab width
+    reachCm: 4,            // side seam -> buttonhole centre with the tab lying flat (no take-in)
+    seamInCm: 1.5,         // tab length caught in the back band's side end, between its two layers
+    pointCm: 1.5,          // pointed end
+  }),
+  vent: Object.freeze({
+    depthCm: 10,           // side vent below the waist that lets the tabs take the waist in // check
+    minAboveHipCm: 3,      // vent foot at least this far above the hip line
+    lapCm: 3,              // front lap beyond the side seam at the waist (half at the vent foot)
+  }),
+  fabric: Object.freeze({
+    widthCm: 140,          // default fabric width
+    leftoverCellCm: 1,     // grid size for finding the largest unused rectangle
+  }),
+  // Zero-waste charity makes for leftovers, honestly sized (cutting sizes incl. seams).
+  // A single rectangle `one` makes it; or two rectangles of `pair` (folded lay = 2 layers).
+  charity: Object.freeze([
+    { id: 'tote', name: 'a lined tote bag', one: [40, 90], pair: [40, 45], why: 'carries a weekly shop' },
+    { id: 'fruit-bag', name: 'a drawstring fruit and veg bag', one: [30, 70], pair: [30, 35], why: 'replaces plastic produce bags' },
+    { id: 'purse', name: 'a small zip purse', one: [16, 36], pair: [16, 18], why: 'holds coins and cards' },
+    { id: 'scrunchie', name: 'a scrunchie', one: [10, 50], pair: [10, 25], why: 'makes a quick gift' },
+  ]),
+});
+
+export const BODY_LIMITS = Object.freeze({
+  bust: [60, 180], waist: [45, 165], hip: [65, 180], height: [130, 210], hipDepth: [12, 32],
+  bodyRise: [18, 42], thigh: [35, 110], skirtLength: [35, 120], waistToFloor: [80, 135],
+  upperArm: [18, 60], armLength: [40, 80], backLength: [32, 55], neck: [28, 55], shoulder: [9, 18],
+});
+
+const BODY_LABELS = {
+  bust: 'Bust', waist: 'Waist', hip: 'Hip', height: 'Height', hipDepth: 'Waist-to-hip depth',
+  bodyRise: 'Body rise (crotch depth)', thigh: 'Thigh', skirtLength: 'Skirt length', waistToFloor: 'Waist to floor',
+  upperArm: 'Upper arm', armLength: 'Arm length', backLength: 'Back length', neck: 'Neck', shoulder: 'Shoulder',
+};
+
+// ---------------------------------------------------------------------------
+// Small helpers
+// ---------------------------------------------------------------------------
+
+export const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
+export const fmt = (n, d = 1) => String(Math.round(n * 10 ** d) / 10 ** d);
+export const r1 = (n) => Math.round(n * 10) / 10;
+export const r2 = (n) => Math.round(n * 100) / 100;
+export const r4 = (n) => Math.round(n * 10000) / 10000;
+export function refuse(field, reason) { return { ok: false, reason, field }; }
+
+export const sub = (a, b) => [a[0] - b[0], a[1] - b[1]];
+export const add = (a, b) => [a[0] + b[0], a[1] + b[1]];
+export const mul = (a, k) => [a[0] * k, a[1] * k];
+export const len = (a) => Math.hypot(a[0], a[1]);
+export const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+export const unit = (a) => { const l = len(a) || 1; return [a[0] / l, a[1] / l]; };
+export const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+export const lerpPt = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+export const perpCW = (d) => [-d[1], d[0]]; // rotate +90° on screen (y down): right -> down
+export const { sampleBezier, polylineLength, bboxOf, hCrossings, signedArea, offsetPolygon } = D;
+
+export function bezier(p0, p1, p2, p3, t) {
+  const u = 1 - t;
+  const a = u * u * u, b = 3 * u * u * t, c = 3 * u * t * t, d = t * t * t;
+  return [a * p0[0] + b * p1[0] + c * p2[0] + d * p3[0], a * p0[1] + b * p1[1] + c * p2[1] + d * p3[1]];
+}
+export function rotateAbout(p, c, ang) {
+  const cs = Math.cos(ang), sn = Math.sin(ang);
+  const dx = p[0] - c[0], dy = p[1] - c[1];
+  return [c[0] + dx * cs - dy * sn, c[1] + dx * sn + dy * cs];
+}
+export function polygonArea(pts) { return Math.abs(signedArea(pts)); }
+/** Point at arc length s along a polyline (clamped), with the local direction. */
+export function pointAtLength(pts, s) {
+  let acc = 0;
+  for (let i = 1; i < pts.length; i++) {
+    const d = dist(pts[i - 1], pts[i]);
+    if (acc + d >= s || i === pts.length - 1) {
+      const t = d ? Math.max(0, Math.min(1, (s - acc) / d)) : 0;
+      return { pt: lerpPt(pts[i - 1], pts[i], t), dir: unit(sub(pts[i], pts[i - 1])), index: i };
+    }
+    acc += d;
+  }
+  return { pt: pts[0].slice(), dir: [1, 0], index: 1 };
+}
+/** Sub-polyline between arc lengths s0 < s1. */
+export function slicePolyline(pts, s0, s1) {
+  const out = [];
+  let acc = 0;
+  out.push(pointAtLength(pts, s0).pt);
+  for (let i = 1; i < pts.length; i++) {
+    acc += dist(pts[i - 1], pts[i]);
+    if (acc > s0 + 1e-9 && acc < s1 - 1e-9) out.push(pts[i].slice());
+  }
+  out.push(pointAtLength(pts, s1).pt);
+  return out;
+}
+/** Arc of radius r about c, angles in radians (screen coords), n segments. */
+export function arcPoints(c, r, a0, a1, n) {
+  const out = [];
+  for (let i = 0; i <= n; i++) { const a = a0 + (a1 - a0) * (i / n); out.push([c[0] + r * Math.cos(a), c[1] + r * Math.sin(a)]); }
+  return out;
+}
+/** Secant / bisection root finder for a monotone-ish f on [a, b] (f(a), f(b) of opposite sign preferred). */
+export function solve(f, a, b, tol = 1e-7, maxIt = 60) {
+  let fa = f(a), fb = f(b);
+  if (fa * fb > 0) { // fall back to secant from the two guesses
+    for (let i = 0; i < maxIt && Math.abs(fb) > tol; i++) {
+      const nb = b - fb * (b - a) / ((fb - fa) || 1e-12);
+      a = b; fa = fb; b = nb; fb = f(b);
+    }
+    return b;
+  }
+  for (let i = 0; i < maxIt; i++) {
+    const m = fa !== fb ? b - fb * (b - a) / (fb - fa) : (a + b) / 2;
+    const x = (m > Math.min(a, b) && m < Math.max(a, b)) ? m : (a + b) / 2;
+    const fx = f(x);
+    if (Math.abs(fx) < tol) return x;
+    if (fa * fx < 0) { b = x; fb = fx; } else { a = x; fa = fx; }
+    if (Math.abs(b - a) < 1e-12) return x;
+  }
+  return (a + b) / 2;
+}
+
+// ---------------------------------------------------------------------------
+// Input checking
+// ---------------------------------------------------------------------------
+
+export function normaliseAllowances(a) {
+  const d = COMMON_DEFAULTS.allowances;
+  if (a != null && typeof a !== 'object') return refuse('allowances', 'Allowances are not in the expected form.');
+  const o = a || {};
+  const sa = o.seamAllowanceCm === undefined ? d.seamAllowanceCm : o.seamAllowanceCm;
+  const ha = o.hemAllowanceCm === undefined ? d.hemAllowanceCm : o.hemAllowanceCm;
+  if (!isNum(sa) || sa < 0.5 || sa > 3) return refuse('allowances.seamAllowanceCm', 'Seam allowance must be between 0.5 and 3 cm.');
+  if (!isNum(ha) || ha < 1 || ha > 8) return refuse('allowances.hemAllowanceCm', 'Hem allowance must be between 1 and 8 cm.');
+  return { ok: true, seamAllowanceCm: sa, hemAllowanceCm: ha };
+}
+
+/** Check the body measurements (cm) and fill derived ones from the standard. */
+export function prepareBody(measurements, required) {
+  if (!measurements || typeof measurements !== 'object') return refuse('measurements', 'Measurements are missing.');
+  for (const k of required) {
+    if (!isNum(measurements[k])) return refuse(k, `${BODY_LABELS[k] || k} is needed, as a number in centimetres.`);
+  }
+  for (const [k, v] of Object.entries(measurements)) {
+    if (!BODY_LIMITS[k] || v === undefined || v === null) continue;
+    if (!isNum(v)) return refuse(k, `${BODY_LABELS[k] || k} must be a number in centimetres.`);
+    const [lo, hi] = BODY_LIMITS[k];
+    if (v < lo || v > hi) return refuse(k, `${BODY_LABELS[k] || k} of ${fmt(v)} cm is outside the range these patterns support (${lo}–${hi} cm). Please check the measurement.`);
+  }
+  if (isNum(measurements.hip) && isNum(measurements.waist) && measurements.hip < measurements.waist - 12) {
+    return refuse('hip', `Hip (${fmt(measurements.hip)} cm) is much smaller than waist (${fmt(measurements.waist)} cm). Measure the hip round the fullest part of the seat.`);
+  }
+  const c = S.completeMeasurements(measurements);
+  return { ok: true, m: c.measurements, derived: c.derived, given: { ...measurements } };
+}
+
+/**
+ * The band whose joins a made-to-measure LOWER-body module uses: the band whose
+ * top-of-band hip is nearest your made-to-measure hip girth (ties go to the
+ * larger band). Only the hip matters: the skirt-length and trouser-leg joins
+ * hang from the hip, and a band picked by the waist would make the base flare
+ * or the legs balloon. With this rule the join is 1–11 cm bigger than the
+ * finished hip (band mode: 6 cm), so the skirt base flares at most about 3 cm
+ * per side-seam edge below the hip. Amends the contract's "bandFor(girths)" for
+ * lower-body modules.
+ */
+export function madeToMeasureJoinBand(hipGirth) {
+  if (!isNum(hipGirth)) return refuse('hip', 'Made to measure needs your hip in centimetres.');
+  let best = null;
+  for (const b of S.FIT_BANDS) {
+    const d = Math.abs(b.hip[1] - hipGirth);
+    if (!best || d <= best.d + 1e-9) best = { b, d };
+  }
+  const F = S.FIT_BANDS[S.FIT_BANDS.length - 1];
+  if (hipGirth > F.hip[1] + S.ADJUST_RANGE_CM / 2) {
+    return refuse('hip', `Your made-to-measure hip (${fmt(hipGirth)} cm, your hip + ${S.ADJUST_RANGE_CM / 2} cm) is beyond band F (hip up to ${F.hip[1]} cm), the largest band whose join sizes the SZUGAR Fit Standard defines so far. A made-to-measure base this size would not zip onto the collective's skirt lengths or trouser legs yet, so it is not offered; please contact SZUGAR about a one-off piece.`);
+  }
+  return { ok: true, band: best.b.id };
+}
+
+/**
+ * Drafting girths from the fit choice.
+ * band:    {mode:'band', band:'A'..'F'} -> top of the band.
+ * measure: {mode:'measure'} -> your girth + ADJUST_RANGE_CM/2; joins use
+ *          opts.joinBand(girths) (default: standard bandFor(girths)).
+ * opts.adjustable: the girths the module's adjusters act on (the rest are cut
+ * as drafted and the notes say so honestly).
+ */
+export function resolveFit(fit, m, keys, opts = {}) {
+  const adjustable = opts.adjustable || keys;
+  const fixed = keys.filter((k) => !adjustable.includes(k));
+  const notes = [], warnings = [];
+  if (fit == null) notes.push('No fit was chosen, so this is drafted made to measure from your measurements.');
+  const f = fit == null ? { mode: 'measure' } : fit;
+  if (typeof f !== 'object') return refuse('fit', 'Fit must be a band (A–F) or made to measure.');
+  const adjTxt = adjustable.length ? `the ${opts.adjusterName || 'adjusters'} take the ${adjustable.join(' and ')} in by up to ${S.ADJUST_RANGE_CM} cm` : '';
+  if (f.mode === 'band') {
+    const band = S.FIT_BANDS.find((b) => b.id === f.band);
+    if (!band) return refuse('fit.band', 'Choose a fit band from A to F.');
+    const girths = {};
+    for (const k of keys) girths[k] = band[k][1];
+    const body = {};
+    for (const k of keys) if (isNum(m[k])) body[k] = m[k];
+    const bf = S.bandFit(band, body);
+    for (const k of Object.keys(bf.takeInCm)) {
+      const t = bf.takeInCm[k];
+      if (t < 0) warnings.push(`Your ${k} (${fmt(m[k])} cm) is above the top of band ${band.id} (${band[k][1]} cm), so this will be tight there. Band ${nextBand(band.id) || 'made to measure'} would fit.`);
+      else if (adjustable.includes(k) && t > S.ADJUST_RANGE_CM) warnings.push(`Band ${band.id} stays ${fmt(t - S.ADJUST_RANGE_CM)} cm loose on your ${k} even fully taken in. A smaller band or made to measure fits better.`);
+      else if (!adjustable.includes(k) && t > S.ADJUST_RANGE_CM / 2) {
+        const msg = `At your ${k} (${fmt(m[k])} cm) band ${band.id} has ${fmt(t)} cm more room than at the top of the band, and nothing takes the ${k} in, so it will sit relaxed rather than close there.${t > S.ADJUST_RANGE_CM ? ' A smaller band or made to measure fits better.' : ' Made to measure would fit it more closely.'}`;
+        (t > S.ADJUST_RANGE_CM ? warnings : notes).push(msg);
+      }
+    }
+    let n = `Band ${band.id} (UK ${band.uk}): drafted at the top of the band (${keys.map((k) => `${k} ${band[k][1]}`).join(', ')} cm)`;
+    n += adjTxt ? `; ${adjTxt}, so ${adjustable.length === 1 ? 'it fits' : 'they fit'} anywhere in the band.` : '.';
+    if (fixed.length) n += ` The ${fixed.join(' and ')} ${fixed.length === 1 ? 'has' : 'have'} no adjuster: cut for the top of the band, ${fixed.length === 1 ? 'it sits' : 'they sit'} up to ${S.ADJUST_RANGE_CM} cm easier on a body lower in the band. That is honest band sizing, not a close fit there; made to measure gives a close fit.`;
+    notes.push(n);
+    return { ok: true, mode: 'band', band: band.id, girths, notes, warnings };
+  }
+  if (f.mode === 'measure') {
+    const body = {};
+    for (const k of keys) {
+      if (!isNum(m[k])) return refuse(k, `Made to measure needs your ${k} in centimetres.`);
+      body[k] = m[k];
+    }
+    const girths = S.madeToMeasureGirths(body);
+    let bf;
+    if (opts.joinBand) bf = opts.joinBand(girths);
+    else {
+      bf = S.bandFor(girths);
+      if (!bf.ok) bf = refuse('fit', `Your made-to-measure girths are larger than band F, the largest band whose join sizes the SZUGAR Fit Standard defines so far, so a made-to-measure piece would not join the collective's modules yet.`);
+    }
+    if (!bf.ok) return bf;
+    let n = `Made to measure: drafted at your ${keys.join(' and ')} + ${S.ADJUST_RANGE_CM / 2} cm (${keys.map((k) => `${k} ${fmt(girths[k])}`).join(', ')} cm).`;
+    if (adjustable.length) n += ` Worn at the middle adjuster setting, the ${adjustable.join(' and ')} ${adjustable.length === 1 ? 'lets' : 'let'} out or ${adjustable.length === 1 ? 'takes' : 'take'} in ${S.ADJUST_RANGE_CM / 2} cm.`;
+    if (fixed.length) n += ` The ${fixed.join(' and ')} ${fixed.length === 1 ? 'is' : 'are'} not adjustable; the extra ${S.ADJUST_RANGE_CM / 2} cm there is room to grow.`;
+    n += ` Its joins use band ${bf.band} sizes${opts.joinBasis ? ` (${opts.joinBasis})` : ''}, so collective pieces still zip on.`;
+    notes.push(n);
+    return { ok: true, mode: 'measure', band: bf.band, girths, notes, warnings };
+  }
+  return refuse('fit.mode', "Fit mode must be 'band' or 'measure'.");
+}
+function nextBand(id) { const i = S.FIT_BANDS.findIndex((b) => b.id === id); return S.FIT_BANDS[i + 1] ? S.FIT_BANDS[i + 1].id : null; }
+
+/** Merge options with defaults and check them against the allowed values. */
+export function normaliseOptions(spec, defaults, options) {
+  if (options != null && typeof options !== 'object') return refuse('options', 'Options are not in the expected form.');
+  const o = { ...defaults, ...(options || {}) };
+  for (const k of Object.keys(options || {})) {
+    if (!spec[k]) return refuse(`options.${k}`, `This piece has no "${k}" option.`);
+  }
+  for (const [k, allowed] of Object.entries(spec)) {
+    if (!allowed.includes(o[k])) return refuse(`options.${k}`, `${k[0].toUpperCase()}${k.slice(1)} must be one of: ${allowed.join(', ')}.`);
+  }
+  return { ok: true, options: o };
+}
+
+/** Shared front matter for every module: body, fit, allowances, options. */
+export function prepareModule(input, { required, girthKeys, optionSpec = {}, optionDefaults = {}, fitOptions = {} }) {
+  if (!input || typeof input !== 'object') return refuse('input', 'Nothing to draft from.');
+  const body = prepareBody(input.measurements, required);
+  if (!body.ok) return body;
+  const fit = resolveFit(input.fit, body.m, girthKeys, fitOptions);
+  if (!fit.ok) return fit;
+  const al = normaliseAllowances(input.allowances);
+  if (!al.ok) return al;
+  const op = normaliseOptions(optionSpec, optionDefaults, input.options);
+  if (!op.ok) return op;
+  return { ok: true, m: body.m, derived: body.derived, given: body.given, fit, SA: al.seamAllowanceCm, HA: al.hemAllowanceCm, options: op.options };
+}
+
+// ---------------------------------------------------------------------------
+// Pieces
+// ---------------------------------------------------------------------------
+
+/** Reversible cutting text. copies = per fabric. */
+export function cutText(copies, onFold) {
+  if (onFold) return `Cut ${copies} on fold in each fabric`;
+  if (copies === 2) return 'Cut 2 in each fabric (a pair)';
+  return `Cut ${copies} in each fabric`;
+}
+
+function edgeRangesFrom(segEdge) {
+  const r = {};
+  for (let i = 0; i < segEdge.length; i++) {
+    const e = segEdge[i];
+    if (!r[e]) r[e] = [i, i + 1]; else r[e][1] = i + 1;
+  }
+  return r;
+}
+
+/**
+ * Build a finished piece. `outline` is the stitching line (closed), `segEdge[i]`
+ * names the edge of segment i -> i+1, `allow` maps edge names to allowances.
+ * Orientation is normalised to clockwise (y down); everything is translated so
+ * the cutting line's bounding box starts at (0, 0).
+ */
+export function makePiece(o) {
+  let pts = o.outline.map((p) => p.slice());
+  let tags = o.segEdge.slice();
+  const dd = D.dedupe(pts, tags);
+  pts = dd.pts; tags = dd.tags;
+  if (signedArea(pts) < 0) {
+    const n = pts.length;
+    const P = pts.slice().reverse();
+    const T = P.map((_, k) => tags[(n - 2 - k + n) % n]);
+    pts = P; tags = T;
+  }
+  const segAllow = tags.map((e) => {
+    const a = o.allow[e];
+    if (!isNum(a)) throw new Error(`no allowance for edge "${e}"`);
+    return a;
+  });
+  const cutLine = offsetPolygon(pts, segAllow);
+  const piece = {
+    id: o.id, name: o.name, cut: cutText(o.copies, !!o.onFold), copies: o.copies, onFold: !!o.onFold, fabric: 'both',
+    outline: pts, cutLine, darts: o.darts || [], grainline: o.grainline, notches: o.notches || [],
+    labels: o.labels || [], guides: o.guides || [], marks: o.marks || [],
+    edges: edgeRangesFrom(tags), edgeTags: tags, segmentAllowances: segAllow, bbox: null,
+  };
+  const bb = bboxOf(cutLine);
+  translatePiece(piece, -bb.x, -bb.y);
+  piece.bbox = { x: 0, y: 0, width: r4(bb.width), height: r4(bb.height) };
+  return piece;
+}
+
+export function translatePiece(piece, dx, dy) {
+  const T = (p) => [r4(p[0] + dx), r4(p[1] + dy)];
+  piece.outline = piece.outline.map(T);
+  piece.cutLine = piece.cutLine.map(T);
+  piece.darts = piece.darts.map((d) => ({ ...d, apex: T(d.apex), legs: d.legs.map(T), lengthCm: r4(d.lengthCm), intakeCm: r4(d.intakeCm) }));
+  piece.grainline = { from: T(piece.grainline.from), to: T(piece.grainline.to) };
+  piece.notches = piece.notches.map(T);
+  piece.labels = piece.labels.map((l) => ({ ...l, at: T(l.at) }));
+  piece.guides = piece.guides.map((g) => ({ ...g, from: T(g.from), to: T(g.to), ...(g.points ? { points: g.points.map(T) } : {}) }));
+  piece.marks = piece.marks.map((m) => ({ ...m, at: T(m.at) }));
+}
+
+/** Length of a named edge of a finished piece, measured on the stitching line. */
+export function edgeLength(piece, edge) {
+  const tags = piece.edgeTags, o = piece.outline, n = o.length;
+  let L = 0;
+  for (let i = 0; i < n; i++) if (tags[i] === edge) L += dist(o[i], o[(i + 1) % n]);
+  return L;
+}
+/** Waist length of a piece minus its dart intakes. */
+export function finishedEdgeLength(piece, edge) {
+  let L = edgeLength(piece, edge);
+  for (const d of piece.darts) if (d.edge === edge || (!d.edge && edge === 'waist')) L -= d.intakeCm;
+  return L;
+}
+
+/** Title block of labels starting at `at`. */
+export function titleLabels(at, title, lines) {
+  const out = [{ text: title, at: [at[0], at[1]], size: 'title' }];
+  lines.filter(Boolean).forEach((t, i) => out.push({ text: t, at: [at[0], at[1] + 1.1 + i * 0.75] }));
+  return out;
+}
+
+export function faceNote() {
+  return 'Reversible: cut every piece once in the side-1 (print) fabric and once in the side-2 (plain) fabric. Sew each layer, then place them right sides together, stitch round the outer edges and turn through a gap so every seam is enclosed.';
+}
+
+// ---------------------------------------------------------------------------
+// Waistband + adjuster tabs (waist-tabs adjuster from the standard)
+// ---------------------------------------------------------------------------
+//
+// Construction (reversible, every edge bagged):
+//  * The side seams of the base are left open for `vent.depthCm` below the
+//    waist as side vents. Each front piece carries a lap beyond the side seam
+//    line (`vent.lapCm` at the waist, half that at the vent foot); the back vent
+//    edge is a plain bagged edge.
+//  * The waistband is split at the side seams: a front band (side lap to side
+//    lap) and two back bands (CB to side seam; the right one carries the CB
+//    underlap). Each is drawn with its length down the page so its grainline
+//    runs down the fabric, as the cutting layout lays it.
+//  * A bagged tab (one layer of each fabric) is caught in the side end of each
+//    back band, between the two band layers, so it folds to either face. It
+//    buttons onto the front band at 3 positions 2.5 cm apart with link buttons
+//    (a button on each face joined by a thread shank), so it works whichever
+//    face is out. At the first position the back vent edge meets the front
+//    side seam line (largest waist); at the third the back laps 5 cm over the
+//    front at the waist, fading to nothing at the vent foot (smallest waist).
+//    Overlap is a flat lap, not a pleat, and the wearer laps the back over the
+//    front on either face because both vent edges are free.
+
+export const LOWER_FIT = Object.freeze({
+  adjustable: Object.freeze(['waist']),
+  adjusterName: 'waist tabs',
+  joinBand: (g) => madeToMeasureJoinBand(g.hip),
+  joinBasis: 'chosen by your hip, which the joins hang from',
+});
+
+function outwardNormal(poly, a, b) {
+  const d = unit(sub(b, a));
+  let nrm = [d[1], -d[0]];
+  const m = mid(a, b);
+  if (pointInPoly(add(m, mul(nrm, 0.01)), poly)) nrm = mul(nrm, -1);
+  return nrm;
+}
+
+/**
+ * Open the top `depthCm` of the side seam (measured along it from the waist
+ * corner) as a bagged side vent. With lapCm > 0 the vent gets a lap beyond the
+ * seam line, lapCm wide at the waist and lapCm / 2 at the vent foot, squared
+ * back to the seam there. Vent edges are tagged 'vent'; the lap top (sewn into
+ * the waistband with the waist) 'lapTop'. Returns {outline, segEdge, foot, top}.
+ */
+export function addSideVent(outline, segEdge, { depthCm, lapCm = 0 }) {
+  const n = outline.length;
+  let iS = -1;
+  for (let i = 0; i < n; i++) if (segEdge[i] === 'side' && segEdge[(i - 1 + n) % n] === 'waist') { iS = i; break; }
+  if (iS < 0) throw new Error('no side seam below the waist');
+  // walk the side chain from the waist corner
+  const chain = [outline[iS]], idx = [iS];
+  let acc = 0, foot = null, j = iS;
+  while (segEdge[j] === 'side') {
+    const a = outline[j], b = outline[(j + 1) % n], d = dist(a, b);
+    if (acc + d >= depthCm) { foot = lerpPt(a, b, (depthCm - acc) / d); break; }
+    acc += d; j = (j + 1) % n; chain.push(outline[j]); idx.push(j);
+  }
+  if (!foot) throw new Error('side seam shorter than the vent');
+  const pts = [...chain, foot];
+  const arc = [0];
+  for (let i = 1; i < pts.length; i++) arc.push(arc[i - 1] + dist(pts[i - 1], pts[i]));
+  const ventPts = [];
+  if (lapCm > 0) {
+    for (let i = 0; i < pts.length; i++) {
+      const nA = i > 0 ? outwardNormal(outline, pts[i - 1], pts[i]) : null;
+      const nB = i < pts.length - 1 ? outwardNormal(outline, pts[i], pts[i + 1]) : null;
+      const nr = unit(nA && nB ? add(nA, nB) : (nA || nB));
+      ventPts.push(add(pts[i], mul(nr, lapCm * (1 - 0.5 * arc[i] / depthCm))));
+    }
+  }
+  // rebuild: outline[0..iS] (waist ends at the corner), vent, foot, rest of the side
+  const out = [], tags = [];
+  for (let i = 0; i <= iS; i++) { out.push(outline[i]); tags.push(segEdge[i]); }
+  tags.pop(); // the corner's outgoing tag is set below
+  if (lapCm > 0) {
+    tags.push('lapTop');
+    for (let i = 0; i < ventPts.length; i++) { out.push(ventPts[i]); tags.push('vent'); }
+    out.push(foot); tags.push('side');
+  } else {
+    for (let i = 1; i < pts.length; i++) { tags.push('vent'); out.push(pts[i]); }
+    tags.push('side');
+  }
+  for (let i = j + 1; i < n; i++) { out.push(outline[i]); tags.push(segEdge[i]); }
+  return { outline: out, segEdge: tags, foot, top: lapCm > 0 ? ventPts[0] : outline[iS] };
+}
+
+/** The waistband's side-vent figures for a base whose hip line is hipY below the waist. */
+export function ventSpec(hipY) {
+  const V = COMMON_DEFAULTS.vent;
+  return { depthCm: Math.min(V.depthCm, Math.max(6, hipY - V.minAboveHipCm)), lapCm: V.lapCm };
+}
+
+/**
+ * Waistband pieces for a base with a CB opening and side vents: front band
+ * (lap to lap) and left / right back bands (CB to side; the right one has the
+ * CB underlap). backQ / frontQ = finished half-back / half-front waist.
+ * Drawn with the band length down the page (grainline down the fabric).
+ */
+export function waistbandPieces({ idPrefix, backQ, frontQ, SA, lapCm, closureLabel = 'CB' }) {
+  const W = COMMON_DEFAULTS.waistband, T = COMMON_DEFAULTS.tab, A = S.ADJUSTERS['waist-tabs'];
+  const w = W.widthCm, cx = w / 2;
+  const rect = (L) => [[0, 0], [w, 0], [w, L], [0, L]];
+  const segEdge = ['end', 'long', 'end', 'long'];
+  const allow = { end: SA, long: SA };
+  const grain = (L) => ({ from: [w * 0.82, Math.min(6, L * 0.2)], to: [w * 0.82, Math.min(L - 3, Math.max(L * 0.5, 12))] });
+  const lab = (text, x, y, size) => ({ text, at: [x, y], rotate: 90, ...(size ? { size } : {}) });
+  // Front: y = 0 at the wearer's right lap end, through CF, to the left lap end.
+  const Lf = 2 * frontQ + 2 * lapCm;
+  const sR = lapCm, cf = lapCm + frontQ, sL = lapCm + 2 * frontQ;
+  const fMarks = [];
+  for (let k = 0; k < A.positions; k++) {
+    const d = T.reachCm + k * A.spacingCm;
+    fMarks.push({ type: 'button', at: [cx, sR + d] }, { type: 'button', at: [cx, sL - d] });
+  }
+  const front = makePiece({
+    id: `${idPrefix}/waistband-front`, name: 'Front waistband', copies: 1, onFold: false,
+    outline: rect(Lf), segEdge, allow,
+    notches: [[0, sR], [w, sR], [0, cf], [w, cf], [0, sL], [w, sL]],
+    marks: fMarks,
+    labels: [
+      lab('FRONT WAISTBAND', 0.6, sR + T.reachCm + 2 * A.spacingCm + 1.5, 'title'),
+      lab(`${cutText(1, false)} · interface the print layer · ${fmt(w)} cm finished`, 1.5, sR + T.reachCm + 2 * A.spacingCm + 1.5),
+      lab('link buttons · 3 tab positions each side (0 / 2.5 / 5 cm take-in)', 2.25, sR + T.reachCm + 2 * A.spacingCm + 1.5, 'small'),
+      lab('R lap', 0.5, 0.4, 'small'), lab('R side', 0.5, sR + 0.3, 'small'),
+      lab('CF', 0.5, cf + 0.3, 'small'), lab('L side', 0.5, sL + 0.3, 'small'),
+    ],
+    grainline: grain(Lf),
+  });
+  // Back left: y = 0 at CB (buttonhole end) to the left side end (tab caught in).
+  const backL = makePiece({
+    id: `${idPrefix}/waistband-back-left`, name: 'Back waistband, left', copies: 1, onFold: false,
+    outline: rect(backQ), segEdge, allow,
+    notches: [],
+    marks: [{ type: 'buttonhole', at: [cx, W.cbButtonInsetCm], angle: 90 }, { type: 'tab', at: [cx, backQ - 0.6], angle: 90 }],
+    labels: [
+      lab('BACK BAND LEFT', 0.6, 3, 'title'),
+      lab(`${cutText(1, false)} · interface print`, 1.5, 3),
+      lab(`${closureLabel} end`, 2.4, 3, 'small'),
+      lab('side end: tab caught in', 2.4, Math.max(3, backQ - 9), 'small'),
+    ],
+    grainline: { from: [w * 0.85, backQ * 0.55], to: [w * 0.85, backQ - 2] },
+  });
+  // Back right: y = 0 at the right side end (tab) to CB + underlap.
+  const Lr = backQ + W.underlapCm;
+  const backR = makePiece({
+    id: `${idPrefix}/waistband-back-right`, name: 'Back waistband, right', copies: 1, onFold: false,
+    outline: rect(Lr), segEdge, allow,
+    notches: [[0, backQ], [w, backQ]],
+    marks: [{ type: 'tab', at: [cx, 0.6], angle: 90 }, { type: 'button', at: [cx, backQ + W.cbButtonInsetCm] }],
+    labels: [
+      lab('BACK BAND RIGHT', 0.6, 3, 'title'),
+      lab(`${cutText(1, false)} · interface print`, 1.5, 3),
+      lab('side end: tab caught in', 2.4, 3, 'small'),
+      lab(`${closureLabel} · underlap ${fmt(W.underlapCm)} cm`, 2.4, Math.max(3, backQ - 8), 'small'),
+    ],
+    grainline: { from: [w * 0.85, Lr * 0.5], to: [w * 0.85, backQ - 3] },
+  });
+  return [front, backL, backR];
+}
+
+/** Total finished waistband length: front (with laps) + both backs (with the underlap). */
+export function waistbandTotalCm(waistCm, lapCm) {
+  return waistCm + 2 * lapCm + COMMON_DEFAULTS.waistband.underlapCm;
+}
+
+/** How the split waistband, vents and tabs go together (shared with the shorts). */
+export function waistNotes({ waistCm, wbW, wbTotal, vent }) {
+  const U = COMMON_DEFAULTS.waistband.underlapCm;
+  return [
+    `Waistband ${fmt(wbW)} cm finished, in three pieces split at the side seams (${fmt(wbTotal, 1)} cm in all: finished waist ${fmt(waistCm, 2)} + ${fmt(vent.lapCm)} cm lap each side + ${fmt(U)} cm CB underlap). Each is cut with its length down the grain, so it fits any fabric width.`,
+    `Side vents: the side seams stay open ${fmt(vent.depthCm)} cm below the waist. The front carries a ${fmt(vent.lapCm)} cm lap (half that at the vent foot) under the back vent edge; bag both vent edges, then bar-tack across the vent foot.`,
+    `Adjuster tabs: bag each tab (one layer of each fabric) and catch it in the side end of a back band, between its two layers, so it folds to whichever face is out. It buttons onto the front band at 3 positions 2.5 cm apart with link buttons (a button on each face joined by a thread shank). First position: the back vent edge meets the side seam line (waist ${fmt(waistCm, 1)} cm). Third: the back laps 5 cm over the front at each side, fading to nothing at the vent foot (waist ${fmt(waistCm - 10, 1)} cm). The take-in is a flat lap, not a pleat, and works the same on either face because both vent edges are free.`,
+    'The waist tabs adjust the waist only; the hip is cut as drafted.',
+  ];
+}
+
+export function tabPiece({ idPrefix, SA }) {
+  const T = COMMON_DEFAULTS.tab;
+  const w = T.widthCm, Lr = T.seamInCm + T.reachCm + 1, P = T.pointCm;
+  const outline = [[0, 0], [w, 0], [w, Lr], [w / 2, Lr + P], [0, Lr]];
+  const segEdge = ['seam', 'edge', 'edge', 'edge', 'edge'];
+  return makePiece({
+    id: `${idPrefix}/tab`, name: 'Adjuster tab', copies: 2, onFold: false, outline, segEdge,
+    allow: { seam: SA, edge: Math.min(SA, 1) },
+    notches: [[0, T.seamInCm], [w, T.seamInCm]],
+    marks: [{ type: 'buttonhole', at: [w / 2, T.seamInCm + T.reachCm], angle: 90 }],
+    labels: [{ text: 'TAB', at: [0.25, 2.6], size: 'small' }, { text: 'Cut 2 each', at: [0.25, 3.2], size: 'small' },
+      { text: 'into back', at: [0.25, 0.6], size: 'small' }, { text: 'band end', at: [0.25, 1.1], size: 'small' }],
+    grainline: { from: [w * 0.85, 1.8], to: [w * 0.85, 4.6] },
+  });
+}
+
+export function waistTabsAdjuster(vent) {
+  const A = S.ADJUSTERS['waist-tabs'];
+  return {
+    id: 'waist-tabs', takesInCm: A.takesInCm, positions: A.positions, spacingCm: A.spacingCm, name: A.name, how: A.how,
+    perSideCm: A.takesInCm / 2, ventDepthCm: r1(vent.depthCm), lapCm: vent.lapCm,
+    construction: `Waistband split at the side seams over ${fmt(vent.depthCm)} cm side vents. A bagged tab caught in the side end of each back band (between its layers, so it folds to either face) buttons onto the front band with link buttons at 3 positions ${A.spacingCm} cm apart; the back laps over the front's ${fmt(vent.lapCm)} cm lap by 0, ${fmt(A.spacingCm)} or ${fmt(2 * A.spacingCm)} cm per side.`,
+  };
+}
+
+export function joinInfo(join, side, band, extra = {}) {
+  const c = S.joinCircumference(join, band);
+  return { join, side, band, circumferenceCm: c, zipLengthCm: c, fastening: S.JOINS[join].fastening, ...extra };
+}
+
+// ---------------------------------------------------------------------------
+// SVG (real size, cm units)
+// ---------------------------------------------------------------------------
+
+const n2 = (v) => String(Math.round(v * 1000) / 1000);
+const ptsAttr = (pts) => pts.map((p) => `${n2(p[0])},${n2(p[1])}`).join(' ');
+function arrowHead(tip, from, size) {
+  const d = unit(sub(tip, from));
+  const nrm = [-d[1], d[0]];
+  const base = sub(tip, mul(d, size));
+  return [tip, add(base, mul(nrm, size * 0.4)), sub(base, mul(nrm, size * 0.4))];
+}
+function segDist(p, a, b) {
+  const ab = sub(b, a), ap = sub(p, a);
+  const L2 = ab[0] * ab[0] + ab[1] * ab[1];
+  const t = L2 ? Math.max(0, Math.min(1, (ap[0] * ab[0] + ap[1] * ab[1]) / L2)) : 0;
+  return dist(p, add(a, mul(ab, t)));
+}
+function nearestSegNormal(poly, p) {
+  const ds = poly.map((a, i) => segDist(p, a, poly[(i + 1) % poly.length]));
+  const best = Math.min(...ds);
+  let bi = 0, bl = -1;
+  for (let i = 0; i < poly.length; i++) {
+    if (ds[i] > best + 0.01) continue;
+    const L = dist(poly[i], poly[(i + 1) % poly.length]);
+    if (L > bl) { bl = L; bi = i; }
+  }
+  const d = unit(sub(poly[(bi + 1) % poly.length], poly[bi]));
+  return [d[1], -d[0]];
+}
+function distToPoly(p, poly) { let m = Infinity; for (let i = 0; i < poly.length; i++) m = Math.min(m, segDist(p, poly[i], poly[(i + 1) % poly.length])); return m; }
+function pointInPoly(p, poly) {
+  let inside = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const a = poly[i], b = poly[j];
+    if ((a[1] > p[1]) !== (b[1] > p[1]) && p[0] < ((b[0] - a[0]) * (p[1] - a[1])) / (b[1] - a[1]) + a[0]) inside = !inside;
+  }
+  return inside;
+}
+
+export function pieceSVG(piece, showSA = true) {
+  const out = [];
+  const k = '#111';
+  if (showSA) out.push(`<polygon points="${ptsAttr(piece.cutLine)}" fill="#fff" stroke="${k}" stroke-width="0.04" stroke-dasharray="0.5 0.25"/>`);
+  out.push(`<polygon points="${ptsAttr(piece.outline)}" fill="${showSA ? 'none' : '#fff'}" stroke="${k}" stroke-width="0.06"/>`);
+  for (const g of piece.guides || []) {
+    if (g.kind === 'fold') {
+      const d = unit(sub(g.to, g.from));
+      let nrm = [-d[1], d[0]];
+      const mp = mid(g.from, g.to);
+      if (!pointInPoly(add(mp, mul(nrm, 1)), piece.outline)) nrm = mul(nrm, -1);
+      const L = dist(g.from, g.to), inset = Math.min(8, L * 0.2);
+      const a = add(g.from, mul(d, inset)), b = sub(g.to, mul(d, inset));
+      const a2 = add(a, mul(nrm, 1.6)), b2 = add(b, mul(nrm, 1.6));
+      out.push(`<polyline points="${ptsAttr([add(a, mul(nrm, 0.15)), a2, b2, add(b, mul(nrm, 0.15))])}" fill="none" stroke="${k}" stroke-width="0.04"/>`);
+      out.push(`<polygon points="${ptsAttr(arrowHead(add(a, mul(nrm, 0.1)), a2, 0.6))}" fill="${k}"/>`);
+      out.push(`<polygon points="${ptsAttr(arrowHead(add(b, mul(nrm, 0.1)), b2, 0.6))}" fill="${k}"/>`);
+    } else {
+      const pts = g.points || [g.from, g.to];
+      out.push(`<polyline points="${ptsAttr(pts)}" fill="none" stroke="#666" stroke-width="0.03" stroke-dasharray="0.25 0.2"/>`);
+      if (g.label) {
+        const p0 = pts[0], p1 = pts[pts.length - 1];
+        const ang = Math.atan2(p1[1] - p0[1], p1[0] - p0[0]) * 180 / Math.PI;
+        const flip = Math.abs(ang) > 90;
+        const at = lerpPt(p0, p1, 0.15);
+        out.push(`<text x="${n2(at[0])}" y="${n2(at[1] - 0.25)}" font-size="0.4" fill="#555" transform="rotate(${n2(flip ? ang + 180 : ang)} ${n2(at[0])} ${n2(at[1])})">${escapeXml(g.label)}</text>`);
+      }
+    }
+  }
+  for (const d of piece.darts) {
+    out.push(`<polyline points="${ptsAttr([d.legs[0], d.apex, d.legs[1]])}" fill="none" stroke="${k}" stroke-width="0.04"/>`);
+    const m = mid(d.legs[0], d.legs[1]);
+    out.push(`<line x1="${n2(m[0])}" y1="${n2(m[1])}" x2="${n2(d.apex[0])}" y2="${n2(d.apex[1])}" stroke="#888" stroke-width="0.02" stroke-dasharray="0.3 0.2"/>`);
+    const hole = add(d.apex, mul(unit(sub(m, d.apex)), 1));
+    out.push(`<circle cx="${n2(hole[0])}" cy="${n2(hole[1])}" r="0.15" fill="none" stroke="${k}" stroke-width="0.03"/>`);
+  }
+  const g = piece.grainline;
+  out.push(`<line x1="${n2(g.from[0])}" y1="${n2(g.from[1])}" x2="${n2(g.to[0])}" y2="${n2(g.to[1])}" stroke="${k}" stroke-width="0.05"/>`);
+  const ah = Math.min(1, dist(g.from, g.to) / 4);
+  out.push(`<polygon points="${ptsAttr(arrowHead(g.from, g.to, ah))}" fill="${k}"/><polygon points="${ptsAttr(arrowHead(g.to, g.from, ah))}" fill="${k}"/>`);
+  for (const p of piece.notches) {
+    const nrm = nearestSegNormal(piece.outline, p);
+    const sa = showSA ? distToPoly(p, piece.cutLine) : 0;
+    const a = add(p, mul(nrm, sa)), b = add(p, mul(nrm, sa - 0.6));
+    out.push(`<line x1="${n2(a[0])}" y1="${n2(a[1])}" x2="${n2(b[0])}" y2="${n2(b[1])}" stroke="${k}" stroke-width="0.05"/>`);
+  }
+  for (const mk of piece.marks || []) {
+    const [x, y] = mk.at;
+    if (mk.type === 'button') {
+      out.push(`<circle cx="${n2(x)}" cy="${n2(y)}" r="0.55" fill="none" stroke="${k}" stroke-width="0.04"/><path d="M${n2(x - 0.3)} ${n2(y)}H${n2(x + 0.3)}M${n2(x)} ${n2(y - 0.3)}V${n2(y + 0.3)}" stroke="${k}" stroke-width="0.03"/>`);
+    } else if (mk.type === 'buttonhole') {
+      const a = ((mk.angle || 0) * Math.PI) / 180, dx = Math.cos(a) * 0.8, dy = Math.sin(a) * 0.8;
+      out.push(`<line x1="${n2(x - dx)}" y1="${n2(y - dy)}" x2="${n2(x + dx)}" y2="${n2(y + dy)}" stroke="${k}" stroke-width="0.12"/>`);
+    } else if (mk.type === 'eyelet') {
+      out.push(`<circle cx="${n2(x)}" cy="${n2(y)}" r="0.35" fill="none" stroke="${k}" stroke-width="0.05"/><circle cx="${n2(x)}" cy="${n2(y)}" r="0.15" fill="${k}"/>`);
+    } else if (mk.type === 'tab') {
+      out.push(`<rect x="${n2(x - 0.9)}" y="${n2(y - 0.35)}" width="1.8" height="0.7" fill="none" stroke="${k}" stroke-width="0.04" stroke-dasharray="0.15 0.1"/>`);
+    } else {
+      out.push(`<circle cx="${n2(x)}" cy="${n2(y)}" r="0.25" fill="${k}"/>`);
+    }
+    if (mk.label && mk.type !== 'tab') out.push(`<text x="${n2(x + 0.8)}" y="${n2(y + 0.15)}" font-size="0.35">${escapeXml(mk.label)}</text>`);
+  }
+  for (const l of piece.labels) {
+    const fs = l.size === 'title' ? 0.8 : l.size === 'small' ? 0.4 : 0.5;
+    const wt = l.size === 'title' ? ' font-weight="bold"' : '';
+    const tr = l.rotate ? ` transform="rotate(${l.rotate} ${n2(l.at[0])} ${n2(l.at[1])})"` : '';
+    out.push(`<text x="${n2(l.at[0])}" y="${n2(l.at[1])}" font-size="${fs}"${wt}${tr}>${escapeXml(l.text)}</text>`);
+  }
+  return out.join('');
+}
+
+function testSquare(x, y) {
+  return `<g><rect x="${x}" y="${y}" width="5" height="5" fill="none" stroke="#000" stroke-width="0.04"/>` +
+    `<line x1="${x}" y1="${y + 2.5}" x2="${x + 5}" y2="${y + 2.5}" stroke="#999" stroke-width="0.02"/>` +
+    `<line x1="${x + 2.5}" y1="${y}" x2="${x + 2.5}" y2="${y + 5}" stroke="#999" stroke-width="0.02"/>` +
+    `<text x="${x}" y="${y + 5.7}" font-size="0.45">${escapeXml('5 cm — check before cutting')}</text></g>`;
+}
+
+/** Drafts of a draft or an outfit ({drafts:[...]}) as a flat list. */
+export function draftsOf(x) {
+  if (x && Array.isArray(x.drafts)) return x.drafts;
+  if (x && Array.isArray(x.pieces)) return [x];
+  throw new TypeError('garments: expected a draft (with pieces) or an outfit (with drafts)');
+}
+/**
+ * All pieces of a draft or outfit with ids unique across the outfit: ids are
+ * prefixed with the module kind when they lack one, and the 2nd, 3rd... module
+ * of the same kind gets '#2', '#3'... (two skirt lengths to swap, say), so the
+ * cutting layout and the leftovers always look up the right shape.
+ */
+export function piecesOf(x) {
+  const out = [], seen = {};
+  for (const d of draftsOf(x)) {
+    const k = String(d.kind || 'module');
+    seen[k] = (seen[k] || 0) + 1;
+    const suffix = seen[k] > 1 ? `#${seen[k]}` : '';
+    for (const p of d.pieces) {
+      const base = String(p.id).includes('/') ? String(p.id) : `${k}/${p.id}`;
+      out.push(base === p.id && !suffix ? p : { ...p, id: base + suffix, ...(suffix ? { name: `${p.name} (${d.label})` } : {}) });
+    }
+  }
+  const ids = new Set();
+  for (const p of out) {
+    if (ids.has(p.id)) throw new Error(`duplicate piece id ${p.id}`);
+    ids.add(p.id);
+  }
+  return out;
+}
+
+function shelfLayout(pieces, maxW) {
+  const margin = 1.5, gap = 3, leftCol = 9;
+  const rowW = Math.max(maxW, ...pieces.map((p) => p.bbox.width + leftCol + margin));
+  let x = leftCol, y = margin, rowH = 0, width = 0;
+  const pos = [];
+  for (const p of pieces) {
+    if (x > leftCol && x + p.bbox.width > rowW) { x = leftCol; y += rowH + gap; rowH = 0; }
+    pos.push({ piece: p, x, y });
+    x += p.bbox.width + gap; rowH = Math.max(rowH, p.bbox.height); width = Math.max(width, x - gap + margin);
+  }
+  return { pos, width: Math.max(width, 20), height: Math.max(y + rowH + margin, 20) };
+}
+
+function drawing(x, opts = {}) {
+  const showSA = opts.showSeamAllowance !== false;
+  const drafts = draftsOf(x);
+  const pieces = piecesOf(x);
+  const L = shelfLayout(pieces, opts.maxRowWidthCm || 150);
+  const parts = ['<g font-family="Helvetica, Arial, sans-serif" fill="#111">', testSquare(1.5, 1.5)];
+  const info = ['SZUGAR patterns'];
+  for (const d of drafts) info.push(`${d.label}${d.fitMode === 'band' ? ` · band ${d.band}` : ` · made to measure (joins band ${d.band})`}`);
+  info.push('Reversible: cut each piece', 'in BOTH fabrics', showSA ? 'Solid: stitch line' : 'Seam allowance not shown', showSA ? 'Dashed: cut line' : '');
+  info.filter(Boolean).forEach((t, i) => parts.push(`<text x="1.5" y="${n2(9 + i * 0.7)}" font-size="${i === 0 ? 0.6 : 0.4}"${i === 0 ? ' font-weight="bold"' : ''}>${escapeXml(t)}</text>`));
+  for (const { piece, x: px, y: py } of L.pos) parts.push(`<g transform="translate(${n2(px)} ${n2(py)})">${pieceSVG(piece, showSA)}</g>`);
+  parts.push('</g>');
+  return { content: parts.join(''), width: L.width, height: L.height };
+}
+
+/** Real-size SVG (1 user unit = 1 cm) of a draft or an outfit. */
+export function patternToSVG(x, opts = {}) {
+  const { content, width, height } = drawing(x, opts || {});
+  const w = n2(width), h = n2(height);
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}cm" height="${h}cm" viewBox="0 0 ${w} ${h}">` +
+    `<title>${escapeXml('SZUGAR pattern (real size)')}</title><rect x="0" y="0" width="${w}" height="${h}" fill="#fff"/>${content}</svg>`;
+}
+
+const rowName = (r) => { let s = ''; r += 1; while (r > 0) { const k = (r - 1) % 26; s = String.fromCharCode(65 + k) + s; r = Math.floor((r - 1) / 26); } return s; };
+
+/** Tile the real-size drawing onto A4 / Letter pages with overlap and registration marks. */
+export function patternToPrintTiles(x, opts = {}) {
+  const paperName = (opts && opts.paper) || 'A4';
+  const paper = D.PAPER[paperName];
+  if (!paper) return { ok: false, reason: 'Paper size must be A4 or Letter.', field: 'paper', pages: [], rows: 0, cols: 0 };
+  const ov = isNum(opts && opts.overlapCm) ? Math.max(0, Math.min(5, opts.overlapCm)) : 1;
+  const M = D.PAGE_MARGIN, pw = paper.w - 2 * M, ph = paper.h - 2 * M;
+  const stepX = pw - ov, stepY = ph - ov;
+  const { content, width, height } = drawing(x, { ...opts, maxRowWidthCm: opts.maxRowWidthCm || 4 * stepX });
+  const cols = Math.max(1, Math.ceil((width - ov) / stepX - 1e-9));
+  const rows = Math.max(1, Math.ceil((height - ov) / stepY - 1e-9));
+  const reg = [];
+  const cross = (cx, cy) => `<circle cx="${n2(cx)}" cy="${n2(cy)}" r="0.3" fill="none" stroke="#000" stroke-width="0.02"/><path d="M${n2(cx - 0.45)} ${n2(cy)}H${n2(cx + 0.45)}M${n2(cx)} ${n2(cy - 0.45)}V${n2(cy + 0.45)}" stroke="#000" stroke-width="0.02"/>`;
+  for (let c = 1; c < cols; c++) for (let r = 0; r < rows; r++) for (const f of [0.25, 0.5, 0.75]) reg.push(cross(c * stepX + ov / 2, r * stepY + ov + f * (stepY - ov)));
+  for (let r = 1; r < rows; r++) for (let c = 0; c < cols; c++) for (const f of [0.25, 0.5, 0.75]) reg.push(cross(c * stepX + ov + f * (stepX - ov), r * stepY + ov / 2));
+  const regLayer = reg.join('');
+  const pages = [];
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const id = `${rowName(r)}${c + 1}`;
+      const pg = [`<svg xmlns="http://www.w3.org/2000/svg" width="${paper.w}cm" height="${paper.h}cm" viewBox="0 0 ${paper.w} ${paper.h}">`,
+        `<title>${escapeXml(`Page ${id} of ${rows}×${cols}`)}</title>`, `<rect x="0" y="0" width="${paper.w}" height="${paper.h}" fill="#fff"/>`,
+        `<svg x="${M}" y="${M}" width="${n2(pw)}" height="${n2(ph)}" viewBox="${n2(c * stepX)} ${n2(r * stepY)} ${n2(pw)} ${n2(ph)}" overflow="hidden">${content}${regLayer}</svg>`,
+        `<text x="${M}" y="${n2(M - 0.3)}" font-family="Helvetica, Arial, sans-serif" font-size="0.35">${escapeXml(`${id} (row ${rowName(r)}, column ${c + 1} of ${rows}×${cols} pages, ${fmt(ov)} cm overlap)`)}</text>`,
+        `<g font-family="Helvetica, Arial, sans-serif"><rect x="${n2(M + pw - 2.6)}" y="${n2(M + ph - 1.5)}" width="2.4" height="1.3" fill="#fff" stroke="#000" stroke-width="0.03"/><text x="${n2(M + pw - 1.4)}" y="${n2(M + ph - 0.5)}" font-size="0.9" font-weight="bold" text-anchor="middle">${escapeXml(id)}</text></g>`,
+        '</svg>'];
+      pages.push({ row: r, col: c, id, svg: pg.join('') });
+    }
+  }
+  return { ok: true, pages, rows, cols, paper: paperName, overlapCm: ov };
+}
+
+// ---------------------------------------------------------------------------
+// Fabric: both faces, leftovers
+// ---------------------------------------------------------------------------
+
+/** drafting.js estimateFabric on any draft or outfit (all pieces, unique ids). */
+export function estimateFabric(x, opts = {}) {
+  return estimateFabricD({ pieces: piecesOf(x) }, opts);
+}
+/** drafting.js layoutToSVG on any draft or outfit. */
+export function layoutToSVG(x, fabricResult) {
+  return layoutToSVGD({ pieces: piecesOf(x) }, fabricResult);
+}
+
+/** Largest empty axis-aligned rectangle (cm) in a cutting layout, plus the unused area. */
+export function layoutLeftovers(x, fabricResult) {
+  if (!fabricResult || !fabricResult.ok) return null;
+  const cell = COMMON_DEFAULTS.fabric.leftoverCellCm;
+  const U = fabricResult.foldedWidthCm, L = fabricResult.lengthCm;
+  const nx = Math.max(1, Math.floor(U / cell)), ny = Math.max(1, Math.ceil(L / cell));
+  const grid = Array.from({ length: ny }, () => new Uint8Array(nx));
+  const byId = Object.fromEntries(piecesOf(x).map((p) => [p.id, p]));
+  let used = 0;
+  for (const pl of fabricResult.layout) {
+    const p = byId[pl.pieceId];
+    if (!p) continue;
+    const t = D.transformCut(p, { rotated: pl.rotated, flipped: pl.flipped, opened: pl.opened });
+    for (const poly of t.polys) {
+      const P = poly.map(([px, py]) => [pl.x + px, pl.y + py]);
+      used += polygonArea(P);
+      for (let j = 0; j < ny; j++) {
+        // mark a cell if the piece covers any part of its row band
+        for (const fy of [0.02, 0.5, 0.98]) {
+          const xs = hCrossings(P, (j + fy) * cell);
+          for (let k = 0; k + 1 < xs.length; k += 2) {
+            const i0 = Math.max(0, Math.floor(xs[k] / cell)), i1 = Math.min(nx - 1, Math.floor(xs[k + 1] / cell));
+            for (let i = i0; i <= i1; i++) grid[j][i] = 1;
+          }
+        }
+      }
+    }
+  }
+  // maximal rectangle via histogram per row
+  const h = new Array(nx).fill(0);
+  let best = { area: 0, w: 0, hgt: 0 };
+  for (let j = 0; j < ny; j++) {
+    for (let i = 0; i < nx; i++) h[i] = grid[j][i] ? 0 : h[i] + 1;
+    const st = [];
+    for (let i = 0; i <= nx; i++) {
+      const hi = i === nx ? 0 : h[i];
+      let start = i;
+      while (st.length && st[st.length - 1][1] >= hi) {
+        const [s, hh] = st.pop();
+        const area = hh * (i - s);
+        if (area > best.area) best = { area, w: i - s, hgt: hh };
+        start = s;
+      }
+      st.push([start, hi]);
+    }
+  }
+  const layers = fabricResult.folded ? 2 : 1;
+  const areaCm2 = Math.max(0, layers * (U * L - used));
+  // 2D prefix sums of occupied cells: is there an empty w x h window anywhere?
+  const ps = Array.from({ length: ny + 1 }, () => new Float64Array(nx + 1));
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) ps[j + 1][i + 1] = grid[j][i] + ps[j][i + 1] + ps[j + 1][i] - ps[j][i];
+  const window = (w, hh) => {
+    const cw = Math.ceil(w / cell), ch = Math.ceil(hh / cell);
+    if (cw > nx || ch > ny) return false;
+    for (let j = 0; j + ch <= ny; j++) for (let i = 0; i + cw <= nx; i++) {
+      if (ps[j + ch][i + cw] - ps[j][i + cw] - ps[j + ch][i] + ps[j][i] === 0) return true;
+    }
+    return false;
+  };
+  const fits = (need) => window(need[0], need[1]) || window(need[1], need[0]);
+  const items = {};
+  for (const it of COMMON_DEFAULTS.charity) {
+    if (fits(it.one)) items[it.id] = 'one';
+    else if (layers >= 2 ? fits(it.pair) : (fits([it.pair[0], 2 * it.pair[1]]) || fits([2 * it.pair[0], it.pair[1]]))) items[it.id] = 'pair';
+    else items[it.id] = null;
+  }
+  return { areaCm2: Math.round(areaCm2), largestRectCm: [best.w * cell, best.hgt * cell], copies: layers, items };
+}
+
+/** An honest zero-waste charity make from leftovers (results of layoutLeftovers, any face). */
+export function charityIdea(...leftovers) {
+  const los = leftovers.filter(Boolean);
+  for (const it of COMMON_DEFAULTS.charity) {
+    const lo = los.find((l) => l.items && l.items[it.id]);
+    if (!lo) continue;
+    const how = lo.items[it.id] === 'one' ? `one ${it.one[0]} × ${it.one[1]} cm piece` : `two ${it.pair[0]} × ${it.pair[1]} cm panels`;
+    return { id: it.id, text: `The leftovers from your cutting layout have room for ${how} — enough for ${it.name}, which ${it.why}. SZUGAR makes these from offcuts and gives them to charity; you could too.` };
+  }
+  const big = los.map((l) => l.largestRectCm).sort((a, b) => b[0] * b[1] - a[0] * a[1])[0] || [0, 0];
+  return { id: 'scraps', text: `The largest leftover is only about ${big[0]} × ${big[1]} cm — too small for a bag. Keep the scraps for patchwork, pocket bags or stuffing a draught excluder.` };
+}
+
+/**
+ * Join chunks [{pts, tag}] (each chunk starting where the previous ended, the
+ * last ending at the first point) into a closed outline + per-segment tags.
+ */
+export function assemble(chunks) {
+  const outline = [chunks[0].pts[0].slice()];
+  const segEdge = [];
+  for (const c of chunks) for (let j = 1; j < c.pts.length; j++) { outline.push(c.pts[j].slice()); segEdge.push(c.tag); }
+  segEdge.push(chunks[chunks.length - 1].tag);
+  return { outline, segEdge };
+}
+
+/** Round the corners of an open polyline with quadratic blends of radius r (cm). */
+export function roundCorners(pts, r, n = 8) {
+  if (pts.length < 3) return pts.map((p) => p.slice());
+  const out = [pts[0].slice()];
+  for (let i = 1; i < pts.length - 1; i++) {
+    const a = pts[i - 1], b = pts[i], c = pts[i + 1];
+    const ra = Math.min(r, dist(a, b) * 0.45), rc = Math.min(r, dist(b, c) * 0.45);
+    const p0 = add(b, mul(unit(sub(a, b)), ra)), p2 = add(b, mul(unit(sub(c, b)), rc));
+    for (let k = 0; k <= n; k++) {
+      const t = k / n, u = 1 - t;
+      out.push([u * u * p0[0] + 2 * u * t * b[0] + t * t * p2[0], u * u * p0[1] + 2 * u * t * b[1] + t * t * p2[1]]);
+    }
+  }
+  out.push(pts[pts.length - 1].slice());
+  return out;
+}

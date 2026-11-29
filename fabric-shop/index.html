@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>The Remnant Room — dressmaking fabric, cut to order</title>
-  <meta name="description" content="An independent dressmaking-fabric shop: cottons, linens, wools, cords and velvets for skirts and dresses, cut to order in 10 cm steps. A demo shop.">
+  <title>The Remnant Room — rescued deadstock fabric, cut to order</title>
+  <meta name="description" content="Deadstock fabric for the SZUGAR collective: end-of-roll and mill-surplus cottons, linens, wools and cords, with reversible print-and-plain pairs, cut to order in 10 cm steps. A demo shop.">
   <meta name="theme-color" content="#173f30">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="styles.css">
@@ -27,7 +27,7 @@
       </a>
       <nav aria-label="Sections" class="site-nav">
         <a href="#fabrics">Fabrics</a>
-        <a href="#policies">Cutting &amp; policies</a>
+        <a href="#policies">Deadstock &amp; policies</a>
         <a href="#assistant">Assistant</a>
       </nav>
       <a class="basket-chip" id="header-basket" href="#basket" aria-label="Basket">
@@ -41,9 +41,10 @@
   <main id="main">
     <section class="hero wrap" aria-labelledby="hero-h">
       <div class="hero-text">
-      <p class="eyebrow">Independent dressmaking fabric · Hollowmere</p>
-      <h1 id="hero-h">Good cloth for skirts and dresses, cut to the length you need.</h1>
-      <p class="lede">Cottons, linens, wools, cords and velvets, chosen for dressmakers. Every cut is measured by hand from the roll in 10&nbsp;cm steps, from half a metre.</p>
+      <p class="eyebrow">Deadstock fabric supplier to the SZUGAR collective · Hollowmere</p>
+      <h1 id="hero-h">Rescued cloth, cut to the length you need.</h1>
+      <p class="lede">Ends of rolls, mill surplus and over-orders that would otherwise be thrown away. Each fabric says where it came from, and what you see is all there is: when a colour is gone, it is gone. Every cut is measured by hand in 10&nbsp;cm steps, from half a metre.</p>
+      <p class="lede lede-small">Making a reversible SZUGAR piece? Look for <strong>Reversible pair</strong>: a print for side&nbsp;1 and a plain for side&nbsp;2 that wash and wear together. Offcuts go to charity sewing groups as <a href="#policies">charity trims</a>.</p>
       <p class="demo-notice" id="demo-notice"></p>
       <p class="today" id="year-note"></p>
       </div>
@@ -87,7 +88,7 @@
         <form class="filters" id="filters" role="search" aria-label="Filter fabrics">
           <div class="field field-query">
             <label for="f-query">Search</label>
-            <input id="f-query" type="search" name="query" placeholder="e.g. linen, velvet, navy" autocomplete="off">
+            <input id="f-query" type="search" name="query" placeholder="e.g. reversible pair, linen, Lancashire" autocomplete="off">
           </div>
           <div class="field">
             <label for="f-fibre">Fibre</label>
@@ -118,7 +119,7 @@
           <h2 id="basket-h" tabindex="-1">Your basket</h2>
           <p class="sr-only" id="basket-live" aria-live="polite" aria-atomic="true"></p>
           <p class="basket-note" id="basket-note" role="status" hidden></p>
-          <p class="basket-empty" id="basket-empty">Your basket is empty. Choose a colour and a length on any fabric to add it.</p>
+          <p class="basket-empty" id="basket-empty">Your basket is empty. Choose a colour and a length on any fabric to add it. For a reversible pair, add the same length of each.</p>
           <ul class="basket-lines" id="basket-lines"></ul>
           <div class="basket-foot" id="basket-foot" hidden>
             <p class="subtotal"><span>Subtotal</span> <strong id="basket-subtotal">£0.00</strong></p>
@@ -182,13 +183,13 @@
     </div>
 
     <section class="policies wrap" id="policies" aria-labelledby="policies-h">
-      <h2 id="policies-h">Cutting &amp; policies</h2>
+      <h2 id="policies-h">Deadstock, cutting &amp; policies</h2>
       <div class="policy-grid" id="policies-body"></div>
     </section>
 
     <section id="assistant" class="assistant wrap" aria-labelledby="assistant-heading">
       <h2 id="assistant-heading">Ask The Remnant Room</h2>
-      <p>Our assistant can find fabric for your next skirt or dress, check stock and the price of a cut, change your basket and place a demo order for you.</p>
+      <p>Our assistant can find deadstock fabric and reversible pairs for your next piece, tell you where each lot came from, check stock and the price of a cut, change your basket and place a demo order for you.</p>
       <p class="assistant-note">Your messages and this page's data go to the LLM provider you choose in the settings below. You confirm anything that cannot be undone before it happens.</p>
       <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still use the page directly.</p>
       <div id="agent-app">
@@ -204,7 +205,7 @@
 
   <footer class="site-foot">
     <div class="wrap">
-      <p>The Remnant Room is a made-up shop for a demo. Fabrics, prices and stock are examples.</p>
+      <p>The Remnant Room is a made-up shop for a demo, part of the SZUGAR collective demo. Fabrics, mills, origins, prices and stock are examples.</p>
     </div>
   </footer>
 

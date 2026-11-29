@@ -1,0 +1,81 @@
+{
+  "brand": "SZUGAR × Kavics Assistant",
+  "networks": [
+    {
+      "name": "kavics",
+      "front_man": "kavics_assistant",
+      "hocon": "./kavics.network.json",
+      "description": "Find Kavics' reversible linen, hemp and indigo pieces by kind, band, join or fabric, check stock and prices in a fit band or made to measure, fill your bag and place a demo order.",
+      "tags": [
+        "agentified-website",
+        "szugar-collective"
+      ],
+      "sample_queries": [
+        "Which Kavics bodices are in stock in band E, and what necklines do they have?",
+        "How much is the wide-leg trouser pair made to measure, and how long does it take?",
+        "Add the indigo bell sleeves in band C to my bag.",
+        "Place a demo order for my bag for collection. I'm Rhian Moss, rhian@example.com.",
+        "Can you post me fabric swatches, or dye a piece to a colour I choose?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Local agents and page-local actions only. Other agent sites may call this network; bridge/bridge-actions.js lists what they get."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "kavics",
+    "front_man": "kavics_assistant",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#2f3d58"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "kavics",
+        "front_man": "kavics_assistant",
+        "aliases": [
+          "kavics",
+          "kavics_assistant"
+        ],
+        "url": "kavics"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_designer_state",
+      "search_pieces",
+      "check_piece",
+      "add_to_bag",
+      "place_demo_order"
+    ]
+  }
+}

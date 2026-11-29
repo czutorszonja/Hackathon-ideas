@@ -1,0 +1,57 @@
+# SZUGAR designer sites (fictional collective members)
+
+Two made-up designers who sell SZUGAR Puzzleware modules on their own agentified sites.
+Their pieces join each other's, and the SZUGAR Studio's, because all follow the
+**SZUGAR Fit Standard** (`standard/szugar-fit-standard.js`).
+
+| Folder | Site | Look | Local URL | Network |
+|---|---|---|---|---|
+| `pipacs/` | SZUGAR × Pipacs ("poppy") | Warm 70s folk: poppies, market stripes, gingham | `http://[::1]:8082/` | `http://[::1]:8082/pipacs` |
+| `kavics/` | SZUGAR × Kavics ("pebble") | Calm, earthy: undyed linen, hemp, natural indigo | `http://[::1]:8083/` | `http://[::1]:8083/kavics` |
+
+Each published folder is self-contained: copy it to any static host as it is.
+
+## How the folders are built
+
+`_template/` holds the shared code. `sync.mjs` copies it into each site and writes the
+generated files:
+
+```shell
+node designers/sync.mjs            # both sites
+node designers/sync.mjs pipacs     # one site
+```
+
+| A site owns (edit these) | Copied from `_template/` (edit there) | Generated (never edit) |
+|---|---|---|
+| `js/catalogue.js` (designer, shop rules, pieces), `theme.css`, `brand/favicon.png`, `README.md` | `js/shop.js`, `site-actions.js`, `site.js`, `styles.css`, `bridge/bridge-actions.js`, `bridge/bag-window.js`, `tests/`, `fonts/`, `brand/szugar-mark*.webp` | `index.html`, `catalogue.json`, `<network>.hocon`, `agent-manifest.json`, `links.json`; then by the skill's build: `<network>.network.json`, `bridge/action-bridge.html`, `bridge/agent-manifest.json`, `agent-mcp.json`, `.well-known/` |
+
+`sync.mjs` also copies `standard/szugar-fit-standard.js` to `js/standard.js` and the
+agentify-website skill's `runtime/` unchanged (set `AGENTIFY_SKILL_DIR` if the skill is
+not at `/home/user/cognizant-ai-labs/agentic-web/skills/agentify-website`).
+
+To add a designer: copy `pipacs/js/catalogue.js` and `pipacs/theme.css` into a new
+folder, change them, add the id to `SITES` in `sync.mjs`, make a favicon and run it.
+
+## Public catalogue and agent actions (the same in every designer site)
+
+- `catalogue.json`: `{designer:{id,name,tagline,origin,network}, standardVersion:"0.1", pieces:[{id, name, kind, options, faces:{side1,side2}, bands:{A..F:{stock,priceGBP}}, madeToMeasure:{priceGBP,weeks}, description}]}`.
+- Agent tools (`website_*`): `get_designer_state` (read), `search_pieces({kind?, band?, join?, shape?, length?, neckline?, maxPriceGBP?, print?})` (read), `check_piece({pieceId, band | madeToMeasure, quantity?})` (read), `add_to_bag` (write, same input), `place_demo_order({name, email, fulfilment: "post"|"collect", address?, expectedVersion})` (irreversible, confirmed in a dialog).
+- Shared with other agent sites through `bridge/`: `search_pieces` and `check_piece` with every site (`"*"`, public catalogue facts only, no bag); `add_to_bag` only with `http://127.0.0.1:8080` (the SZUGAR Studio), in a window on the designer's site where the visitor confirms. That window links to the shop with `#bag=<pieceId>:<band|MTM>:<qty>`.
+
+## Serve and test
+
+```shell
+S=/home/user/cognizant-ai-labs/agentic-web/skills/agentify-website/scripts
+node $S/serve_site.mjs designers/pipacs --host ::1 --port 8082 --open-as '[::1]'
+node $S/serve_site.mjs designers/kavics --host ::1 --port 8083 --open-as '[::1]'
+node --test "designers/pipacs/tests/*.test.mjs"
+node --test "designers/kavics/tests/*.test.mjs"
+```
+
+On a machine without IPv6 (such as the cloud container these were built in) serve them
+on `--host 127.0.0.1 --open-as 127.0.0.1` instead; then the partner URLs change to
+`http://127.0.0.1:8082/pipacs` and `http://127.0.0.1:8083/kavics`, and the key cookie
+is shared with the studio on 127.0.0.1:8080.
+
+Both designers are fictional and both shops are demos: no payment is taken and nothing
+is made or posted.

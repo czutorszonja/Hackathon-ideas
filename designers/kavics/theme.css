@@ -1,0 +1,56 @@
+/* SZUGAR × Kavics — calm, earthy, minimal: stone, linen, sage and natural indigo.
+   Loaded after styles.css; sets its tokens and quietens the shared layout.
+   Contrast on --bg: ink 13.6, ink-2 6.1, primary 9.6, accent-ink 6.2 (white on primary 11.0). */
+:root {
+  --bg: #ece8df;
+  --bg-2: #e0dace;
+  --panel: #f8f6f1;
+  --ink: #24272c;
+  --ink-2: #545a5f;
+  --heading: #24272c;
+  --line: #cbc3b5;
+  --primary: #2f3d58;
+  --primary-hover: #1f2a3f;
+  --accent: #6c7a5c;
+  --accent-ink: #4b5840;
+  --accent-soft: #dfe3d4;
+  --ok: #3f5a32;
+  --bad: #9a2a1f;
+  --banner-bg: #2f3d58;
+  --banner-ink: #ece8df;
+  --radius: 4px;
+  --radius-lg: 6px;
+  --shadow: none;
+  --display: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  --accent-font: "Source Code Pro", ui-monospace, monospace;
+  /* The monogram in natural indigo with a linen weave and resist rings. */
+  --mark-fill:
+    repeating-radial-gradient(circle at 50% 50%, rgba(231, 225, 211, .55) 0 1.5px, transparent 2px 9px) 0 0 / 60px 60px,
+    repeating-linear-gradient(0deg, rgba(231, 225, 211, .18) 0 1px, transparent 1px 4px),
+    repeating-linear-gradient(90deg, rgba(231, 225, 211, .14) 0 1px, transparent 1px 5px),
+    linear-gradient(160deg, #3b4d72, #2f3f5e 55%, #26334d);
+  --mark-inline: .9;
+  /* A pebble behind the big logo. */
+  --hero-bg: radial-gradient(ellipse 46% 40% at 50% 46%, #d6cfc1 0 98%, transparent 100%);
+}
+
+body { font-size: 14.5px; }
+h1, h2, h3 { letter-spacing: .01em; }
+h1 { font-weight: 400; }
+.h1-szugar { font-family: var(--body); font-size: .28em; letter-spacing: .3em; }
+.eyebrow { font-size: .72rem; letter-spacing: .25em; }
+.masthead { background: var(--bg); }
+.brand-name { font-size: 1.2rem; letter-spacing: .04em; }
+.btn { border-radius: var(--radius); border-width: 1px; font-weight: 500; letter-spacing: .02em; }
+.piece-card { box-shadow: none; }
+.faces { gap: 1px; }
+.kind { background: transparent; border: 1px solid var(--line); text-transform: uppercase; font-size: .66rem; letter-spacing: .12em; }
+.face-side { text-transform: uppercase; letter-spacing: .14em; font-size: .64rem; }
+.chip { background: transparent; }
+.chip-band { font-family: var(--display); font-size: .95rem; }
+tbody th { font-family: var(--display); font-size: 1rem; }
+.std-card { border: 0; border-top: 2px solid var(--primary); border-radius: 0; background: transparent; padding-left: 0; padding-right: 0; }
+.panel { box-shadow: none; }
+.policies { border: 1px solid var(--line); background: transparent; }
+.note { border-left-color: var(--primary); }
+.demo-banner { letter-spacing: .05em; }

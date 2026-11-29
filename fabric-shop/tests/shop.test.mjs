@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { ShopPage, App, formatPence, validateMetres } from "../js/shop.js";
-import { FABRICS, SHOP } from "../js/catalog.js";
+import { FABRICS, SHOP, REVERSIBLE_PAIRS } from "../js/catalog.js";
 
 const fixedNow = () => new Date(2026, 10, 28, 11, 15); // Sat 28 Nov 2026, 11:15 local
 const newPage = () => new ShopPage({ now: fixedNow });
@@ -21,7 +21,7 @@ test("imports without a DOM and exposes App.page", () => {
 });
 
 test("catalogue data is well formed", () => {
-  assert.ok(FABRICS.length >= 14 && FABRICS.length <= 18);
+  assert.ok(FABRICS.length >= 18 && FABRICS.length <= 24);
   const ids = new Set();
   for (const f of FABRICS) {
     assert.ok(!ids.has(f.id), `duplicate id ${f.id}`);
@@ -31,11 +31,71 @@ test("catalogue data is well formed", () => {
     assert.equal(typeof f.stretch, "boolean");
     assert.equal(typeof f.directional, "boolean");
     assert.ok(f.colours.length > 0);
+    assert.ok(typeof f.origin === "string" && f.origin.length > 20, `${f.id} needs a deadstock origin note`);
     for (const c of f.colours) {
       assert.match(c.hex, /^#[0-9a-f]{6}$/i);
       assert.ok(Number.isInteger(Math.round(c.stockMetres * 10)));
     }
   }
+});
+
+test("deadstock: reversible pairs name real print and plain fabrics", () => {
+  assert.ok(REVERSIBLE_PAIRS.length >= 3);
+  const ids = new Set();
+  for (const pair of REVERSIBLE_PAIRS) {
+    assert.ok(!ids.has(pair.id));
+    ids.add(pair.id);
+    const one = FABRICS.find((f) => f.id === pair.side1.fabricId);
+    const two = FABRICS.find((f) => f.id === pair.side2.fabricId);
+    assert.ok(one && two, pair.id);
+    assert.ok(one.colours.some((c) => c.id === pair.side1.colourId), pair.id);
+    assert.ok(two.colours.some((c) => c.id === pair.side2.colourId), pair.id);
+    assert.ok(["print", "poppy", "stripe", "gingham"].includes(one.swatch), `${pair.id}: side 1 is a print`);
+    assert.ok(["plain", "twill"].includes(two.swatch), `${pair.id}: side 2 is a plain`);
+    assert.ok(one.goodFor.includes("reversible") && two.goodFor.includes("reversible"));
+    assert.ok(Math.abs(one.weightGsm - two.weightGsm) <= 30, `${pair.id}: similar weights`);
+  }
+  // Every fabric tagged reversible belongs to a pair.
+  for (const f of FABRICS.filter((x) => x.goodFor.includes("reversible"))) {
+    assert.ok(REVERSIBLE_PAIRS.some((pr) => pr.side1.fabricId === f.id || pr.side2.fabricId === f.id), f.id);
+  }
+  assert.match(SHOP.tagline, /deadstock/i);
+  assert.match(SHOP.deadstock.summary, /not restocked/);
+  assert.match(SHOP.charityTrims, /charity/i);
+});
+
+test("search finds reversible pairs and origins", () => {
+  const p = newPage();
+  const rev = p.searchFabrics({ goodFor: "reversible" });
+  assert.equal(rev.ok, true);
+  assert.deepEqual(rev.fabrics.map((f) => f.id), ["poppy-print-cotton", "folk-stripe-cotton", "brushed-cotton-plain", "hemp-linen-plain"]);
+  for (const f of rev.fabrics) {
+    assert.equal(f.reversiblePair, true);
+    assert.equal(f.deadstock, true);
+    assert.ok(f.reversiblePairs.length > 0);
+  }
+  const poppy = rev.fabrics[0];
+  assert.deepEqual(poppy.reversiblePairs[0], {
+    pairId: "poppy-oxblood", side: "side1", colourId: "crimson-parchment",
+    pairsWith: { fabricId: "brushed-cotton-plain", fabricName: "Brushed cotton twill, plain", colourId: "oxblood", colourName: "Oxblood" },
+    note: REVERSIBLE_PAIRS[0].note,
+  });
+  const plain = rev.fabrics.find((f) => f.id === "brushed-cotton-plain");
+  assert.deepEqual(plain.reversiblePairs.map((x) => x.side), ["side2", "side2", "side2"]);
+  const poplin = p.searchFabrics({ query: "poplin" }).fabrics[0];
+  assert.equal(poplin.reversiblePair, false);
+  assert.deepEqual(poplin.reversiblePairs, []);
+  assert.match(poplin.origin, /Lancashire/);
+  assert.deepEqual(p.searchFabrics({ query: "reversible pair" }).fabrics.map((f) => f.id), rev.fabrics.map((f) => f.id));
+  assert.ok(p.searchFabrics({ query: "lancashire" }).count >= 3);
+  // Buying a pair is two ordinary basket lines.
+  assert.equal(p.addToBasket({ fabricId: "poppy-print-cotton", colourId: "crimson-parchment", metres: 2 }).ok, true);
+  assert.equal(p.addToBasket({ fabricId: "brushed-cotton-plain", colourId: "oxblood", metres: 2 }).ok, true);
+  assert.equal(p.getState().basket.lines.length, 2);
+  // Limited stock: no more than the lot.
+  const over = p.checkStock({ fabricId: "poppy-print-cotton", colourId: "orange-oxblood", metres: 5 });
+  assert.equal(over.ok, true);
+  assert.equal(over.available, false);
 });
 
 test("getState is plain JSON with dates from the clock", () => {

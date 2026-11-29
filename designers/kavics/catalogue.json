@@ -1,0 +1,578 @@
+{
+  "designer": {
+    "id": "kavics",
+    "name": "SZUGAR × Kavics",
+    "tagline": "Undyed linen, hemp and natural indigo: quiet reversible pieces, made to last and to change with you.",
+    "origin": "Pécs and Bristol",
+    "network": "kavics"
+  },
+  "standardVersion": "0.1",
+  "pieces": [
+    {
+      "id": "kav-linen-skirt-base",
+      "name": "Linen mini skirt base",
+      "kind": "skirt-base",
+      "options": {},
+      "faces": {
+        "side1": {
+          "name": "Undyed linen",
+          "print": "linen",
+          "colors": [
+            "#d8cdb8",
+            "#b5a78c"
+          ]
+        },
+        "side2": {
+          "name": "Indigo",
+          "print": "plain",
+          "colors": [
+            "#2e3b57"
+          ]
+        }
+      },
+      "bands": {
+        "A": {
+          "stock": 1,
+          "priceGBP": 150
+        },
+        "B": {
+          "stock": 3,
+          "priceGBP": 150
+        },
+        "C": {
+          "stock": 4,
+          "priceGBP": 150
+        },
+        "D": {
+          "stock": 3,
+          "priceGBP": 150
+        },
+        "E": {
+          "stock": 2,
+          "priceGBP": 150
+        },
+        "F": {
+          "stock": 1,
+          "priceGBP": 150
+        }
+      },
+      "madeToMeasure": {
+        "priceGBP": 190,
+        "weeks": 2
+      },
+      "description": "A plain, well-cut linen mini with button tabs at both hips. The hem zip takes any SZUGAR skirt length."
+    },
+    {
+      "id": "kav-linen-knee-length",
+      "name": "Linen straight knee length",
+      "kind": "skirt-length",
+      "options": {
+        "length": "knee",
+        "shape": "straight"
+      },
+      "faces": {
+        "side1": {
+          "name": "Undyed linen",
+          "print": "linen",
+          "colors": [
+            "#d8cdb8",
+            "#b5a78c"
+          ]
+        },
+        "side2": {
+          "name": "Indigo",
+          "print": "plain",
+          "colors": [
+            "#2e3b57"
+          ]
+        }
+      },
+      "bands": {
+        "A": {
+          "stock": 2,
+          "priceGBP": 70
+        },
+        "B": {
+          "stock": 2,
+          "priceGBP": 70
+        },
+        "C": {
+          "stock": 3,
+          "priceGBP": 70
+        },
+        "D": {
+          "stock": 3,
+          "priceGBP": 70
+        },
+        "E": {
+          "stock": 1,
+          "priceGBP": 70
+        },
+        "F": {
+          "stock": 1,
+          "priceGBP": 70
+        }
+      },
+      "madeToMeasure": {
+        "priceGBP": 110,
+        "weeks": 2
+      },
+      "description": "Zips on to make a straight knee-length skirt with a small back vent. The simplest way to try the system."
+    },
+    {
+      "id": "kav-indigo-maxi-length",
+      "name": "Indigo A-line maxi length",
+      "kind": "skirt-length",
+      "options": {
+        "length": "maxi",
+        "shape": "a-line"
+      },
+      "faces": {
+        "side1": {
+          "name": "Natural indigo",
+          "print": "indigo",
+          "colors": [
+            "#2f3f5e",
+            "#e7e1d3",
+            "#4a5d80"
+          ]
+        },
+        "side2": {
+          "name": "Stone",
+          "print": "plain",
+          "colors": [
+            "#b8b0a2"
+          ]
+        }
+      },
+      "bands": {
+        "A": {
+          "stock": 1,
+          "priceGBP": 118
+        },
+        "B": {
+          "stock": 1,
+          "priceGBP": 118
+        },
+        "C": {
+          "stock": 2,
+          "priceGBP": 118
+        },
+        "D": {
+          "stock": 2,
+          "priceGBP": 118
+        },
+        "E": {
+          "stock": 0,
+          "priceGBP": 118
+        },
+        "F": {
+          "stock": 1,
+          "priceGBP": 118
+        }
+      },
+      "madeToMeasure": {
+        "priceGBP": 158,
+        "weeks": 3
+      },
+      "description": "Hand-dyed with natural indigo in a ring resist, cut into a long A-line. Reverse it to plain stone linen."
+    },
+    {
+      "id": "kav-hemp-shorts-base",
+      "name": "Hemp shorts base",
+      "kind": "shorts-base",
+      "options": {},
+      "faces": {
+        "side1": {
+          "name": "Sage hemp",
+          "print": "linen",
+          "colors": [
+            "#9da38a",
+            "#7f8770"
+          ]
+        },
+        "side2": {
+          "name": "Stone",
+          "print": "plain",
+          "colors": [
+            "#b8b0a2"
+          ]
+        }
+      },
+      "bands": {
+        "A": {
+          "stock": 2,
+          "priceGBP": 140
+        },
+        "B": {
+          "stock": 2,
+          "priceGBP": 140
+        },
+        "C": {
+          "stock": 3,
+          "priceGBP": 140
+        },
+        "D": {
+          "stock": 2,
+          "priceGBP": 140
+        },
+        "E": {
+          "stock": 2,
+          "priceGBP": 140
+        },
+        "F": {
+          "stock": 1,
+          "priceGBP": 140
+        }
+      },
+      "madeToMeasure": {
+        "priceGBP": 180,
+        "weeks": 2
+      },
+      "description": "Hard-wearing hemp shorts with waist tabs and deep pockets. Zip on any SZUGAR trouser legs."
+    },
+    {
+      "id": "kav-hemp-wide-leg",
+      "name": "Hemp wide ankle legs",
+      "kind": "trouser-leg",
+      "options": {
+        "length": "ankle",
+        "shape": "wide"
+      },
+      "faces": {
+        "side1": {
+          "name": "Sage hemp",
+          "print": "linen",
+          "colors": [
+            "#9da38a",
+            "#7f8770"
+          ]
+        },
+        "side2": {
+          "name": "Stone",
+          "print": "plain",
+          "colors": [
+            "#b8b0a2"
+          ]
+        }
+      },
+      "bands": {
+        "A": {
+          "stock": 1,
+          "priceGBP": 110
+        },
+        "B": {
+          "stock": 2,
+          "priceGBP": 110
+        },
+        "C": {
+          "stock": 2,
+          "priceGBP": 110
+        },
+        "D": {
+          "stock": 3,
+          "priceGBP": 110
+        },
+        "E": {
+          "stock": 1,
+          "priceGBP": 110
+        },
+        "F": {
+          "stock": 0,
+          "priceGBP": 110
+        }
+      },
+      "madeToMeasure": {
+        "priceGBP": 150,
+        "weeks": 3
+      },
+      "description": "A pair of wide, straight-falling legs to the ankle. Zip them onto the shorts base for full trousers."
+    },
+    {
+      "id": "kav-indigo-knee-leg",
+      "name": "Indigo straight knee legs",
+      "kind": "trouser-leg",
+      "options": {
+        "length": "knee",
+        "shape": "straight"
+      },
+      "faces": {
+        "side1": {
+          "name": "Natural indigo",
+          "print": "indigo",
+          "colors": [
+            "#2f3f5e",
+            "#e7e1d3",
+            "#4a5d80"
+          ]
+        },
+        "side2": {
+          "name": "Sage",
+          "print": "plain",
+          "colors": [
+            "#8f9a82"
+          ]
+        }
+      },
+      "bands": {
+        "A": {
+          "stock": 0,
+          "priceGBP": 78
+        },
+        "B": {
+          "stock": 1,
+          "priceGBP": 78
+        },
+        "C": {
+          "stock": 2,
+          "priceGBP": 78
+        },
+        "D": {
+          "stock": 2,
+          "priceGBP": 78
+        },
+        "E": {
+          "stock": 1,
+          "priceGBP": 78
+        },
+        "F": {
+          "stock": 1,
+          "priceGBP": 78
+        }
+      },
+      "madeToMeasure": {
+        "priceGBP": 118,
+        "weeks": 2
+      },
+      "description": "A pair of straight legs that stop at the knee, for long walking shorts. Indigo one side, sage the other."
+    },
+    {
+      "id": "kav-linen-boat-bodice",
+      "name": "Linen boat-neck bodice",
+      "kind": "bodice",
+      "options": {
+        "neckline": "boat"
+      },
+      "faces": {
+        "side1": {
+          "name": "Undyed linen",
+          "print": "linen",
+          "colors": [
+            "#d8cdb8",
+            "#b5a78c"
+          ]
+        },
+        "side2": {
+          "name": "Indigo",
+          "print": "plain",
+          "colors": [
+            "#2e3b57"
+          ]
+        }
+      },
+      "bands": {
+        "A": {
+          "stock": 1,
+          "priceGBP": 195
+        },
+        "B": {
+          "stock": 2,
+          "priceGBP": 195
+        },
+        "C": {
+          "stock": 2,
+          "priceGBP": 195
+        },
+        "D": {
+          "stock": 2,
+          "priceGBP": 195
+        },
+        "E": {
+          "stock": 2,
+          "priceGBP": 195
+        },
+        "F": {
+          "stock": 1,
+          "priceGBP": 195
+        }
+      },
+      "madeToMeasure": {
+        "priceGBP": 235,
+        "weeks": 3
+      },
+      "description": "A wide boat neck and cap sleeves, laced at both sides over an underlay so it closes edge to edge or opens 5 cm a side."
+    },
+    {
+      "id": "kav-indigo-v-bodice",
+      "name": "Indigo V-neck bodice",
+      "kind": "bodice",
+      "options": {
+        "neckline": "v"
+      },
+      "faces": {
+        "side1": {
+          "name": "Natural indigo",
+          "print": "indigo",
+          "colors": [
+            "#2f3f5e",
+            "#e7e1d3",
+            "#4a5d80"
+          ]
+        },
+        "side2": {
+          "name": "Oat",
+          "print": "plain",
+          "colors": [
+            "#dcd3c1"
+          ]
+        }
+      },
+      "bands": {
+        "A": {
+          "stock": 0,
+          "priceGBP": 225
+        },
+        "B": {
+          "stock": 1,
+          "priceGBP": 225
+        },
+        "C": {
+          "stock": 1,
+          "priceGBP": 225
+        },
+        "D": {
+          "stock": 2,
+          "priceGBP": 225
+        },
+        "E": {
+          "stock": 1,
+          "priceGBP": 225
+        },
+        "F": {
+          "stock": 1,
+          "priceGBP": 225
+        }
+      },
+      "madeToMeasure": {
+        "priceGBP": 265,
+        "weeks": 3
+      },
+      "description": "A soft V neck in hand-dyed indigo, reversing to oat. Side lacing makes room as your body changes."
+    },
+    {
+      "id": "kav-indigo-bell-sleeve",
+      "name": "Indigo bell elbow sleeves",
+      "kind": "sleeve",
+      "options": {
+        "length": "elbow",
+        "shape": "bell"
+      },
+      "faces": {
+        "side1": {
+          "name": "Natural indigo",
+          "print": "indigo",
+          "colors": [
+            "#2f3f5e",
+            "#e7e1d3",
+            "#4a5d80"
+          ]
+        },
+        "side2": {
+          "name": "Stone",
+          "print": "plain",
+          "colors": [
+            "#b8b0a2"
+          ]
+        }
+      },
+      "bands": {
+        "A": {
+          "stock": 1,
+          "priceGBP": 65
+        },
+        "B": {
+          "stock": 2,
+          "priceGBP": 65
+        },
+        "C": {
+          "stock": 3,
+          "priceGBP": 65
+        },
+        "D": {
+          "stock": 2,
+          "priceGBP": 65
+        },
+        "E": {
+          "stock": 1,
+          "priceGBP": 65
+        },
+        "F": {
+          "stock": 1,
+          "priceGBP": 65
+        }
+      },
+      "madeToMeasure": {
+        "priceGBP": 105,
+        "weeks": 2
+      },
+      "description": "A pair of sleeves that flare gently to a bell just below the elbow. They zip onto any SZUGAR cap sleeve."
+    },
+    {
+      "id": "kav-linen-wrist-sleeve",
+      "name": "Linen straight wrist sleeves",
+      "kind": "sleeve",
+      "options": {
+        "length": "wrist",
+        "shape": "straight"
+      },
+      "faces": {
+        "side1": {
+          "name": "Undyed linen",
+          "print": "linen",
+          "colors": [
+            "#d8cdb8",
+            "#b5a78c"
+          ]
+        },
+        "side2": {
+          "name": "Indigo",
+          "print": "plain",
+          "colors": [
+            "#2e3b57"
+          ]
+        }
+      },
+      "bands": {
+        "A": {
+          "stock": 2,
+          "priceGBP": 68
+        },
+        "B": {
+          "stock": 2,
+          "priceGBP": 68
+        },
+        "C": {
+          "stock": 2,
+          "priceGBP": 68
+        },
+        "D": {
+          "stock": 1,
+          "priceGBP": 68
+        },
+        "E": {
+          "stock": 1,
+          "priceGBP": 68
+        },
+        "F": {
+          "stock": 0,
+          "priceGBP": 68
+        }
+      },
+      "madeToMeasure": {
+        "priceGBP": 108,
+        "weeks": 2
+      },
+      "description": "A pair of plain long sleeves with a turned-back cuff. Zip them on for cool evenings."
+    }
+  ]
+}

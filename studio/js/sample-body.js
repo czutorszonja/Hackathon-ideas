@@ -46,10 +46,10 @@ const TORSO_KEYS = [
   [0.785, 17.2, 9.6, -0.4, 2.60, 0.0, 0.0, 0.0, 0.00, '1'],
   [0.805, 18.0, 8.6, -0.7, 2.80, 0.0, 0.0, 0.0, 0.00, '1'],
   [0.818, 15.5, 7.4, -0.8, 2.60, 0.0, 0.0, 0.0, 0.00, '1'],
-  [0.830, 10.5, 6.3, -0.6, 2.30, 0.0, 0.0, 0.0, 0.00, '1'],
-  [0.840, 6.4, 5.9, -0.2, 2.00, 0.0, 0.0, 0.0, 0.00, '1'],
-  [0.855, 5.6, 5.7, 0.2, 2.00, 0.0, 0.0, 0.0, 0.00, '1'],
-  [0.870, 5.6, 5.9, 0.8, 2.00, 0.0, 0.0, 0.0, 0.00, '1'],
+  [0.836, 10.5, 6.3, -0.6, 2.30, 0.0, 0.0, 0.0, 0.00, '1'],
+  [0.851, 6.4, 5.9, -0.2, 2.00, 0.0, 0.0, 0.0, 0.00, '1'],
+  [0.862, 5.6, 5.7, 0.2, 2.00, 0.0, 0.0, 0.0, 0.00, '1'],
+  [0.873, 5.6, 5.9, 0.8, 2.00, 0.0, 0.0, 0.0, 0.00, '1'],
   [0.880, 6.4, 7.6, 1.8, 2.10, 0.0, 0.0, 0.0, 0.00, '1'],
   [0.900, 7.0, 9.0, 1.9, 2.20, 0.0, 0.0, 0.0, 0.00, '1'],
   [0.930, 7.5, 9.7, 1.5, 2.20, 0.0, 0.0, 0.0, 0.00, '1'],
@@ -87,24 +87,36 @@ const ARM_KEYS = [
   [-2.2, 3.8, 3.9],
   [-1.0, 4.7, 4.8],
   [2.0, 5.0, 5.0],
-  [8.0, 4.6, 4.6],
-  [16.0, 4.2, 4.3],
-  [24.0, 3.9, 4.0],
-  [29.0, 3.4, 3.6],
-  [34.0, 3.6, 3.9],
-  [42.0, 3.0, 3.3],
-  [51.5, 2.2, 2.7],
-  [54.0, 1.8, 3.2],
-  [60.0, 1.5, 4.0],
-  [65.0, 1.3, 3.6],
-  [69.0, 1.1, 2.4],
-  [71.5, 0.6, 1.0],
-  [72.3, 0.1, 0.1],
+  [6.3, 4.45, 4.5],
+  [9.5, 4.2, 4.25],
+  [13.8, 4.4, 4.45], // biceps: the fullest point below the armpit
+  [19.1, 4.15, 4.2],
+  [25.5, 3.9, 4.0],
+  [30.9, 3.4, 3.6], // elbow
+  [36.2, 3.6, 3.9],
+  [44.8, 3.0, 3.3],
+  [55.0, 2.2, 2.7], // wrist
+  [57.6, 1.8, 3.2],
+  [64.1, 1.5, 4.0],
+  [69.4, 1.3, 3.6],
+  [73.7, 1.1, 2.4],
+  [76.4, 0.6, 1.0],
+  [77.2, 0.1, 0.1],
 ];
+// Along-arm ranges (cm at 165 cm) where the generator's truth values are read.
+const ARM_RANGES = { biceps: [9.5, 31.0], wrist: [45.0, 64.0] };
 
 const THIGH_R = 9.0; // at the crotch, for 165 cm (scaled by the hip calibration)
 const ANKLE_X = 10.0; // ankle centre distance from the midline
 const SHOULDER = { x: 17.3, t: 0.792, z: -0.6 };
+
+// Body rise = waist height - crotch height + this (same constant as measure-scan.js).
+const SEAT_ALLOWANCE_CM = 1.5;
+
+function ellipsePerimeter(a, b) { // Ramanujan II
+  const h = ((a - b) / (a + b)) ** 2;
+  return Math.PI * (a + b) * (1 + (3 * h) / (10 + Math.sqrt(4 - 3 * h)));
+}
 
 // ---------------------------------------------------------------------------
 // Monotone cubic (Fritsch-Carlson) interpolation: no overshoot, so extremes of
@@ -268,7 +280,9 @@ function signedVolume(pos, idx, from, to) {
  * makeSampleBody(options) -> THREE.BufferGeometry (indexed, position only + normals)
  * options: heightCm=165, bust=90, waist=70, hip=96 (convex-hull girths, cm),
  *          armAngleDeg=25 (angle of the arms away from the body; ~3 = arms down
- *          touching the sides), torsoSegments=96.
+ *          touching the sides), torsoSegments=96, upperArm (optional biceps
+ *          girth, cm: scales the arms' thickness to match), arms=true (false
+ *          leaves the arms off, for tests of scans that don't show them).
  * geometry.userData.truth holds the exact values the body was built to.
  */
 export function makeSampleBody(options = {}) {
@@ -311,25 +325,27 @@ export function makeSampleBody(options = {}) {
   const tBottom = LEG_KEYS[0][0];
   const nLeg = Math.max(12, Math.round((tC - tBottom) * H / 1.5));
   const zcCrotch = sh.zc(tC);
+  // one ring of one leg at height fraction t (the top ring, i = 0, is the
+  // torso's bottom ring so the two join seamlessly)
+  const legRing = (side, t, top) => {
+    const f = (tC - t) / (tC - tBottom);
+    const R = top ? sh.R : legR(t);
+    const cx = sh.R + (ANKLE_X * k - sh.R) * f;
+    const ell = Math.min(1, f / 0.1) * 0.05;
+    const rx = R * (1 - ell), rz = R * (1 + ell);
+    const zc = top ? zcCrotch : legZ(t);
+    const ring = [];
+    for (let j = 0; j < M; j++) {
+      const th = side > 0 ? -Math.PI / 2 + (2 * Math.PI * j) / N : Math.PI / 2 + (2 * Math.PI * j) / N;
+      const c2 = Math.cos(2 * th), s2 = Math.sin(2 * th);
+      ring.push([side * (cx + rx * c2), t * H, zc + side * rz * s2]);
+    }
+    return ring;
+  };
   for (const side of [1, -1]) {
     from = mark();
     const rings = [];
-    for (let i = 0; i <= nLeg; i++) {
-      const t = tC - ((tC - tBottom) * i) / nLeg;
-      const f = (tC - t) / (tC - tBottom);
-      const R = i === 0 ? sh.R : legR(t);
-      const cx = sh.R + (ANKLE_X * k - sh.R) * f;
-      const ell = Math.min(1, f / 0.1) * 0.05;
-      const rx = R * (1 - ell), rz = R * (1 + ell);
-      const zc = i === 0 ? zcCrotch : legZ(t);
-      const ring = [];
-      for (let j = 0; j < M; j++) {
-        const th = side > 0 ? -Math.PI / 2 + (2 * Math.PI * j) / N : Math.PI / 2 + (2 * Math.PI * j) / N;
-        const c2 = Math.cos(2 * th), s2 = Math.sin(2 * th);
-        ring.push([side * (cx + rx * c2), t * H, zc + side * rz * s2]);
-      }
-      rings.push(ring);
-    }
+    for (let i = 0; i <= nLeg; i++) rings.push(legRing(side, tC - ((tC - tBottom) * i) / nLeg, i === 0));
     // rings run top -> bottom, so reverse to keep the winding outward
     rings.reverse();
     const b = rings[0];
@@ -365,12 +381,30 @@ export function makeSampleBody(options = {}) {
   // --- arms
   const alpha = (o.armAngleDeg * Math.PI) / 180;
   const armS = ARM_KEYS.map((r) => r[0] * k);
-  const armR1 = pchip(armS, ARM_KEYS.map((r) => r[1] * k));
-  const armR2 = pchip(armS, ARM_KEYS.map((r) => r[2] * k));
+  // optional calibration: scale the arm's thickness so the biceps girth
+  // (fullest cross-section between the armpit and the elbow) is o.upperArm
+  let armF = 1;
+  let armR1 = pchip(armS, ARM_KEYS.map((r) => r[1] * k));
+  let armR2 = pchip(armS, ARM_KEYS.map((r) => r[2] * k));
+  const armMax = (lo, hi, better) => {
+    let best = null;
+    for (let sv = lo * k; sv <= hi * k + 1e-9; sv += 0.05 * k) {
+      const g = ellipsePerimeter(armR1(sv), armR2(sv));
+      if (!best || better(g, best.g)) best = { g, s: sv };
+    }
+    return best;
+  };
+  if (Number.isFinite(o.upperArm) && o.upperArm > 0) {
+    armF = o.upperArm / armMax(...ARM_RANGES.biceps, (g, b) => g > b).g;
+    armR1 = pchip(armS, ARM_KEYS.map((r) => r[1] * k * armF));
+    armR2 = pchip(armS, ARM_KEYS.map((r) => r[2] * k * armF));
+  }
+  const biceps = armMax(...ARM_RANGES.biceps, (g, b) => g > b);
+  const wrist = armMax(...ARM_RANGES.wrist, (g, b) => g < b);
   const sStart = armS[0], sEnd = armS[armS.length - 1];
   const nArm = Math.max(16, Math.round((sEnd - sStart) / 1.5));
   const MA = 24;
-  for (const side of [1, -1]) {
+  for (const side of o.arms === false ? [] : [1, -1]) {
     from = mark();
     const J = [side * SHOULDER.x * k, SHOULDER.t * H, SHOULDER.z * k];
     const d = [side * Math.sin(alpha), -Math.cos(alpha), 0];
@@ -392,6 +426,59 @@ export function makeSampleBody(options = {}) {
     parts.push([from, mark()]);
   }
 
+  // --- landmarks for the truth values (left side; the body is symmetric)
+  // Front-view outline of the upper body: torso superellipse half-width a(t)
+  // and, over it, the projection of the left arm. The neck point is where the
+  // outline turns from the near-vertical side of the neck onto the shoulder
+  // (45 degrees), the shoulder point where it turns from the shoulder slope
+  // down the outside of the arm (45 degrees again).
+  const J = [SHOULDER.x * k, SHOULDER.t * H, SHOULDER.z * k];
+  const dA = [Math.sin(alpha), -Math.cos(alpha), 0], e1A = [Math.cos(alpha), Math.sin(alpha), 0];
+  const tNeckLo = 0.76, tNeckHi = 0.87;
+  let neckT = null;
+  for (let t = tNeckHi; t >= tNeckLo; t -= 0.0002) {
+    const dadx = (sh.a(t) - sh.a(t - 0.0002)) / (0.0002 * H); // da/dy, going down
+    if (dadx < -1) { neckT = t; break; }
+  }
+  const neckPoint = [sh.a(neckT), neckT * H, sh.zc(neckT)];
+  // outline x_max(y) of torso + arm, on a fine grid of heights
+  const outline = (y) => {
+    let x = -Infinity, z = 0;
+    const t = y / H;
+    if (t >= tNeckLo && t <= 1) { x = sh.a(t); z = sh.zc(t); }
+    // the arm: cross-section at sv spans J + sv d +- r1 e1 (front view)
+    for (let sv = sStart; sv <= 20 * k; sv += 0.02 * k) {
+      const r1 = armR1(sv);
+      const cy = J[1] + sv * dA[1];
+      // outer edge point
+      const py = cy + r1 * e1A[1];
+      if (Math.abs(py - y) < 0.02) {
+        const px = J[0] + sv * dA[0] + r1 * e1A[0];
+        if (px > x) { x = px; z = J[2]; }
+      }
+    }
+    return [x, z];
+  };
+  let shoulderPoint = null;
+  {
+    const dy = 0.05;
+    let prev = outline(neckPoint[1]);
+    for (let y = neckPoint[1] - dy; y > neckPoint[1] - 25 * k; y -= dy) {
+      const cur = outline(y);
+      // past the shoulder slope, the outline gains less than 1 cm of width per cm down
+      if (y < neckPoint[1] - 1 && (cur[0] - prev[0]) / dy < 1 && cur[0] > neckPoint[0] + 5 * k) {
+        // confirm it stays steep for the next centimetre (not a ripple)
+        const ahead = outline(y - 1);
+        if (ahead[0] - cur[0] < 1) { shoulderPoint = [cur[0], y, cur[1]]; break; }
+      }
+      prev = cur;
+    }
+  }
+  const wristCentre = [J[0] + wrist.s * dA[0], J[1] + wrist.s * dA[1], J[2]];
+  const dist = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
+  const thighY = tC * H - 5;
+  const thighRing = legRing(1, thighY / H, false).map((p) => [p[0], p[2]]);
+
   // make every part's winding outward
   for (const [a, b] of parts) {
     if (signedVolume(mb.pos, mb.idx, a, b) < 0) {
@@ -410,6 +497,14 @@ export function makeSampleBody(options = {}) {
     bustHeight: prof.bust.y, waistHeight: prof.waist.y, hipHeight: prof.hip.y,
     crotchHeight: tC * H, kneeHeight: SAMPLE_LANDMARKS.knee * H,
     armAngleDeg: o.armAngleDeg,
+    // new-module figures, defined the way measure-scan.js reads them
+    upperArm: biceps.g, // fullest arm cross-section between armpit and elbow
+    thigh: hullPerimeter(thighRing), // one leg, 5 cm below the crotch
+    shoulder: dist(neckPoint, shoulderPoint), // neck point to shoulder point
+    backLength: neckPoint[1] - prof.waist.y, // neck-base height minus waist height
+    armLength: dist(shoulderPoint, wristCentre), // shoulder point to wrist centre
+    bodyRise: prof.waist.y - tC * H + SEAT_ALLOWANCE_CM,
+    landmarks: { neckPoint, shoulderPoint, wristCentre, bicepsAlongArm: biceps.s, wristAlongArm: wrist.s, wristGirth: wrist.g, thighHeight: thighY },
   };
   return geometry;
 }

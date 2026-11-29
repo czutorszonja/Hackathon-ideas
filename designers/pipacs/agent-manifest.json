@@ -1,0 +1,81 @@
+{
+  "brand": "SZUGAR × Pipacs Assistant",
+  "networks": [
+    {
+      "name": "pipacs",
+      "front_man": "pipacs_assistant",
+      "hocon": "./pipacs.network.json",
+      "description": "Find Pipacs' reversible 70s folk pieces by kind, band, join or print, check stock and prices in a fit band or made to measure, fill your bag and place a demo order.",
+      "tags": [
+        "agentified-website",
+        "szugar-collective"
+      ],
+      "sample_queries": [
+        "Which skirt lengths do you have in stock in band C, and how much are they?",
+        "Is the bishop sleeve in stock in band D, and will it zip onto a band-D bodice from another SZUGAR designer?",
+        "Add the gingham shorts base in band B to my bag.",
+        "Place a demo order for my bag, posted to 12 Mare Street, London E8 4RP. I'm Ana Kis, ana@example.com.",
+        "Can you shorten a dress I bought elsewhere, or give me a discount code?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Local agents and page-local actions only. Other agent sites may call this network; bridge/bridge-actions.js lists what they get."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "pipacs",
+    "front_man": "pipacs_assistant",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#7d1424"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "pipacs",
+        "front_man": "pipacs_assistant",
+        "aliases": [
+          "pipacs",
+          "pipacs_assistant"
+        ],
+        "url": "pipacs"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_designer_state",
+      "search_pieces",
+      "check_piece",
+      "add_to_bag",
+      "place_demo_order"
+    ]
+  }
+}

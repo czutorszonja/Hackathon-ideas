@@ -1,0 +1,1080 @@
+// SZUGAR designer shop — page logic, shared by every SZUGAR brand-extension site.
+// One page object (App.page) owns all state. The page's own buttons and forms call the
+// same methods the assistant calls, so both follow one set of rules. Every operation
+// that cannot be done returns {ok: false, reason, field} and changes nothing. Methods
+// throw only on genuine bugs. Nothing here touches the DOM at import time, so tests and
+// the action bridge can import it in plain Node or a hidden frame.
+//
+// The catalogue comes from js/catalogue.js (catalogue.json at the site root is written
+// from it by designers/sync.mjs). Fit rules come from js/standard.js, an identical copy
+// of the SZUGAR Fit Standard.
+import { DESIGNER, PIECES, SHOP } from "./catalogue.js";
+import {
+  ADJUSTERS, ADJUST_RANGE_CM, FIT_BANDS, JOINS, MODULE_KINDS, STANDARD_VERSION, joinCircumference,
+} from "./standard.js";
+
+// ---------- constants ----------
+
+export const BAND_IDS = FIT_BANDS.map((b) => b.id);
+export const MTM = "MTM"; // the size code of a made-to-measure line
+export const SIZES = [...BAND_IDS, MTM];
+export const PRINTS = ["poppy", "stripe", "gingham", "linen", "indigo", "plain"];
+export const MAX_QUANTITY = 3;
+const MAX_TEXT = 200;
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const SEARCH_KEYS = ["kind", "band", "join", "shape", "length", "neckline", "maxPriceGBP", "print"];
+const PIECE_KEYS = ["pieceId", "band", "madeToMeasure", "quantity"];
+const ORDER_KEYS = ["name", "email", "fulfilment", "address", "expectedVersion"];
+const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+/** Module kinds with readable names, from the standard's MODULE_KINDS. */
+export const KINDS = {
+  "skirt-base": { label: "Skirt base", partner: "skirt length", base: "a mini skirt that zips to any skirt length" },
+  "skirt-length": { label: "Skirt length", partner: "skirt base" },
+  "shorts-base": { label: "Shorts base", partner: "trouser leg", base: "a pair of shorts that zips to any trouser legs" },
+  "trouser-leg": { label: "Trouser legs", partner: "shorts base" },
+  "bodice": { label: "Bodice", partner: "sleeve", base: "a cap-sleeve bodice that zips to any sleeves" },
+  "sleeve": { label: "Sleeves", partner: "bodice" },
+};
+
+/** The option values each kind allows, read from the standard. */
+export const KIND_OPTIONS = Object.fromEntries(Object.entries(MODULE_KINDS).map(([kind, spec]) => {
+  const options = {};
+  if (spec.lengths) options.length = [...spec.lengths];
+  if (spec.shapes) options.shape = [...spec.shapes];
+  if (spec.necklines) options.neckline = [...spec.necklines];
+  return [kind, options];
+}));
+
+const ALL = (key) => [...new Set(Object.values(KIND_OPTIONS).flatMap((o) => o[key] || []))];
+export const LENGTHS = ALL("length");
+export const SHAPES = ALL("shape");
+export const NECKLINES = ALL("neckline");
+
+const OPTION_LABELS = {
+  knee: "Knee length", midi: "Midi length", maxi: "Maxi length", ankle: "Ankle length",
+  elbow: "Elbow length", wrist: "Wrist length",
+  straight: "straight", "a-line": "A-line", flared: "flared", wide: "wide", balloon: "balloon",
+  bell: "bell", bishop: "bishop", puff: "puff",
+  square: "Square neckline", boat: "Boat neckline", high: "High neckline", v: "V neckline",
+};
+
+// ---------- helpers (exported for tests, the view and the bridge) ----------
+
+export function clone(value) {
+  return value === undefined ? undefined : JSON.parse(JSON.stringify(value));
+}
+
+/** 16500 -> "£165.00". */
+export function formatPence(pence) {
+  if (!Number.isInteger(pence)) throw new TypeError(`formatPence needs whole pence, got ${pence}`);
+  const sign = pence < 0 ? "-" : "";
+  const abs = Math.abs(pence);
+  const pounds = String(Math.floor(abs / 100)).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  return `${sign}£${pounds}.${String(abs % 100).padStart(2, "0")}`;
+}
+
+function refuse(reason, field, extra = {}) {
+  return { ok: false, reason, field, ...extra };
+}
+
+function isPlainObject(v) {
+  return v !== null && typeof v === "object" && !Array.isArray(v);
+}
+
+function unknownKey(input, allowed, where) {
+  const bad = Object.keys(input).find((k) => !allowed.includes(k));
+  return bad ? refuse(`"${bad}" isn't something ${where} understands. Use: ${allowed.join(", ")}.`, bad) : null;
+}
+
+function pad2(n) {
+  return String(n).padStart(2, "0");
+}
+
+/** The join a module kind provides (bases) or attaches at (extensions). */
+export function joinOf(kind) {
+  const spec = MODULE_KINDS[kind];
+  if (!spec) return null;
+  return spec.role === "base"
+    ? { id: spec.joins[0], side: "provides" }
+    : { id: spec.attachesAt, side: "attaches" };
+}
+
+/** "Midi length, A-line" from a piece's kind and options. */
+export function optionsText(kind, options = {}) {
+  if (kind === "bodice") return `${OPTION_LABELS[options.neckline]}, cap sleeve`;
+  if (options.length) return `${OPTION_LABELS[options.length]}, ${OPTION_LABELS[options.shape]}`;
+  return kind === "skirt-base" ? "Mini, with waist tabs" : "Short, with waist tabs";
+}
+
+/** The sentence a card and a result give about joining other SZUGAR pieces. */
+export function fitsText(kind, band) {
+  const join = joinOf(kind);
+  const name = JOINS[join.id].name.toLowerCase();
+  const partner = KINDS[kind].partner;
+  if (!band) {
+    const sizes = BAND_IDS.map((b) => `${b} ${joinCircumference(join.id, b)}`).join(" · ");
+    return `Fits any SZUGAR ${partner} of the same band at the ${name} (zip, cm: ${sizes}).`;
+  }
+  return `Fits any SZUGAR band-${band} ${partner} at the ${name} (${joinCircumference(join.id, band)} cm zip).`;
+}
+
+function sizeLabel(size) {
+  if (size === MTM) return "Made to measure";
+  const band = FIT_BANDS.find((b) => b.id === size);
+  return `Band ${band.id} (UK ${band.uk})`;
+}
+
+// ---------- bag links (#bag=<pieceId>:<size>:<quantity>[,...]) ----------
+
+const BAG_HASH = "#bag=";
+const MAX_LINK_LINES = 12;
+const LINK_ID_RE = /^[a-z0-9-]{1,60}$/;
+const LINK_SIZE_RE = /^(?:[A-F]|MTM)$/;
+const LINK_QTY_RE = /^[1-9]$/;
+
+/**
+ * Build the URL fragment that carries bag lines to the shop page, such as
+ * "#bag=pip-poppy-skirt-base:C:1". The bag window (bridge/bag-window.js) links with it.
+ */
+export function bagHash(lines) {
+  const parts = lines.map((l) => [l.pieceId, l.size, String(l.quantity)].map(encodeURIComponent).join(":"));
+  return `${BAG_HASH}${parts.join(",")}`;
+}
+
+/**
+ * Read bag lines from a URL fragment. Returns null when it is not a bag link, else
+ * {lines, malformed}. It does not check the catalogue or stock: addLinesFromLink does.
+ */
+export function parseBagHash(hash) {
+  if (typeof hash !== "string" || !hash.startsWith(BAG_HASH)) return null;
+  const lines = [];
+  const malformed = [];
+  for (const part of hash.slice(BAG_HASH.length).split(",").filter(Boolean)) {
+    let fields = null;
+    try {
+      fields = part.split(":").map(decodeURIComponent);
+    } catch {
+      fields = null;
+    }
+    const ok = fields && fields.length === 3 && LINK_ID_RE.test(fields[0]) && LINK_SIZE_RE.test(fields[1])
+      && LINK_QTY_RE.test(fields[2]) && lines.length < MAX_LINK_LINES;
+    if (ok) lines.push({ pieceId: fields[0], size: fields[1], quantity: Number(fields[2]) });
+    else malformed.push(part.slice(0, 80));
+  }
+  return { lines, malformed };
+}
+
+/** The arguments of check_piece / add_to_bag for a bag line's size. */
+export function sizeArgs(size) {
+  return size === MTM ? { madeToMeasure: true } : { band: size };
+}
+
+// ---------- the standard, as plain data for the page and the agent ----------
+
+/** Bands, joins (with the circumference in every band) and adjusters, from standard.js. */
+export function standardSummary() {
+  return {
+    version: STANDARD_VERSION,
+    adjustRangeCm: ADJUST_RANGE_CM,
+    bands: FIT_BANDS.map((b) => ({ id: b.id, uk: b.uk, bustCm: b.bust, waistCm: b.waist, hipCm: b.hip })),
+    joins: Object.entries(JOINS).map(([id, j]) => ({
+      id,
+      name: j.name,
+      where: j.where,
+      fastening: j.fastening,
+      circumferenceCm: Object.fromEntries(BAND_IDS.map((band) => [band, joinCircumference(id, band)])),
+    })),
+    adjusters: Object.entries(ADJUSTERS).map(([id, a]) => ({ id, name: a.name, how: a.how, takesInCm: a.takesInCm })),
+    madeToMeasure: `Drafted at your own measurements plus ${ADJUST_RANGE_CM / 2} cm and worn at the middle adjuster setting, so it can be let out or taken in by ${ADJUST_RANGE_CM / 2} cm. Its joins keep the standard circumference of the band your measurements fall in, so other designers' extensions still fit.`,
+  };
+}
+
+/** Check the catalogue against the standard. Returns a list of problems (empty when fine). */
+export function catalogueProblems(pieces = PIECES) {
+  const problems = [];
+  const ids = new Set();
+  for (const p of pieces) {
+    const where = p.id || "(no id)";
+    if (!LINK_ID_RE.test(p.id || "")) problems.push(`${where}: id must be lower-case letters, digits and hyphens.`);
+    if (ids.has(p.id)) problems.push(`${where}: duplicate id.`);
+    ids.add(p.id);
+    if (!MODULE_KINDS[p.kind]) { problems.push(`${where}: unknown kind ${p.kind}.`); continue; }
+    const allowed = KIND_OPTIONS[p.kind];
+    for (const [key, values] of Object.entries(allowed)) {
+      if (!values.includes(p.options?.[key])) problems.push(`${where}: option ${key} must be one of ${values.join(", ")}.`);
+    }
+    for (const key of Object.keys(p.options || {})) {
+      if (!allowed[key]) problems.push(`${where}: ${p.kind} takes no option ${key}.`);
+    }
+    for (const side of ["side1", "side2"]) {
+      const face = p.faces?.[side];
+      if (!face || !face.name || !PRINTS.includes(face.print) || !Array.isArray(face.colors) || !face.colors.length
+        || !face.colors.every((c) => /^#[0-9a-f]{6}$/i.test(c))) problems.push(`${where}: ${side} needs a name, a print and hex colours.`);
+    }
+    if (p.faces?.side2?.print !== "plain") problems.push(`${where}: side 2 is the plain face.`);
+    for (const band of BAND_IDS) {
+      const b = p.bands?.[band];
+      if (!b || !Number.isInteger(b.stock) || b.stock < 0 || !Number.isInteger(b.priceGBP) || b.priceGBP <= 0) {
+        problems.push(`${where}: band ${band} needs whole stock and priceGBP.`);
+      }
+    }
+    if (Object.keys(p.bands || {}).some((k) => !BAND_IDS.includes(k))) problems.push(`${where}: unknown band.`);
+    const mtm = p.madeToMeasure;
+    if (!mtm || !Number.isInteger(mtm.priceGBP) || !Number.isInteger(mtm.weeks) || mtm.weeks < 1) {
+      problems.push(`${where}: madeToMeasure needs whole priceGBP and weeks.`);
+    }
+    if (!p.description) problems.push(`${where}: needs a description.`);
+  }
+  return problems;
+}
+
+/** The public catalogue file (catalogue.json) for this site. */
+export function publicCatalogue() {
+  return {
+    designer: {
+      id: DESIGNER.id, name: DESIGNER.name, tagline: DESIGNER.tagline, origin: DESIGNER.origin, network: DESIGNER.network,
+    },
+    standardVersion: STANDARD_VERSION,
+    pieces: PIECES.map((p) => ({
+      id: p.id, name: p.name, kind: p.kind, options: p.options, faces: p.faces, bands: p.bands,
+      madeToMeasure: p.madeToMeasure, description: p.description,
+    })),
+  };
+}
+
+// ---------- the page object ----------
+
+/** The shop: catalogue, bag and demo checkout. */
+export class DesignerShopPage {
+  /** @param {{now?: () => Date}} [options] now is injectable for tests. */
+  constructor({ now = () => new Date() } = {}) {
+    this.now = now;
+    this.pieces = clone(PIECES); // stock changes in memory only
+    this.bag = []; // [{pieceId, size, quantity}]
+    this.version = 0;
+    this.latestOrder = null;
+    this.orderSeq = 0;
+    this.listeners = new Set();
+  }
+
+  /** Call fn(changeKind) after every change. Returns an unsubscribe function. */
+  subscribe(fn) {
+    this.listeners.add(fn);
+    return () => this.listeners.delete(fn);
+  }
+
+  emit(kind) {
+    for (const fn of this.listeners) fn(kind);
+  }
+
+  // ---------- lookups ----------
+
+  findPiece(pieceId) {
+    const piece = this.pieces.find((p) => p.id === pieceId);
+    if (!piece) return refuse(`There's no piece with id "${pieceId}". Use search_pieces to find piece ids.`, "pieceId");
+    return { ok: true, piece };
+  }
+
+  bagQuantity(pieceId, size) {
+    const line = this.bag.find((l) => l.pieceId === pieceId && l.size === size);
+    return line ? line.quantity : 0;
+  }
+
+  unitPence(piece, size) {
+    return (size === MTM ? piece.madeToMeasure.priceGBP : piece.bands[size].priceGBP) * 100;
+  }
+
+  /**
+   * Read {band | madeToMeasure} into one size code. Exactly one must be given.
+   * Returns {ok, size} or a refusal.
+   */
+  readSize({ band, madeToMeasure } = {}) {
+    const hasBand = band != null && band !== "";
+    const mtm = madeToMeasure === true;
+    if (madeToMeasure != null && typeof madeToMeasure !== "boolean") return refuse("madeToMeasure must be true or false.", "madeToMeasure");
+    if (hasBand && mtm) return refuse("Choose either a band or made to measure, not both.", "band");
+    if (mtm) return { ok: true, size: MTM };
+    if (!hasBand) return refuse(`Choose a fit band (${BAND_IDS.join(", ")}) or made to measure.`, "band");
+    if (!BAND_IDS.includes(band)) return refuse(`"${band}" isn't a SZUGAR fit band. Bands are ${BAND_IDS.join(", ")}.`, "band");
+    return { ok: true, size: band };
+  }
+
+  readQuantity(raw, { allowZero = false } = {}) {
+    const q = raw == null ? 1 : raw;
+    if (!Number.isInteger(q)) return refuse("Quantity must be a whole number.", "quantity");
+    if (allowZero && q === 0) return { ok: true, quantity: 0 };
+    if (q < 1) return refuse("Quantity must be at least 1.", "quantity");
+    if (q > MAX_QUANTITY) return refuse(`At most ${MAX_QUANTITY} of one piece in one size fit in a demo bag.`, "quantity");
+    return { ok: true, quantity: q };
+  }
+
+  // ---------- reading ----------
+
+  /** The searchable values, for filters and schemas. */
+  options() {
+    const prints = PRINTS.filter((pr) => this.pieces.some((p) => p.faces.side1.print === pr || p.faces.side2.print === pr));
+    return {
+      kinds: Object.keys(KINDS),
+      kindLabels: Object.fromEntries(Object.entries(KINDS).map(([k, v]) => [k, v.label])),
+      bands: [...BAND_IDS],
+      joins: Object.keys(JOINS),
+      shapes: SHAPES,
+      lengths: LENGTHS,
+      necklines: NECKLINES,
+      prints,
+    };
+  }
+
+  /** One piece as plain data. With a band, only that band's row is listed. */
+  pieceSummary(p, { band = null } = {}) {
+    const join = joinOf(p.kind);
+    const bandIds = band ? [band] : BAND_IDS;
+    const prices = BAND_IDS.map((b) => p.bands[b].priceGBP);
+    const summary = {
+      id: p.id,
+      name: p.name,
+      kind: p.kind,
+      kindLabel: KINDS[p.kind].label,
+      role: MODULE_KINDS[p.kind].role,
+      options: { ...p.options },
+      optionsText: optionsText(p.kind, p.options),
+      faces: clone(p.faces),
+      reversible: true,
+      join: {
+        id: join.id,
+        name: JOINS[join.id].name,
+        side: join.side,
+        circumferenceCm: Object.fromEntries(bandIds.map((b) => [b, joinCircumference(join.id, b)])),
+      },
+      fits: fitsText(p.kind, band),
+      bands: bandIds.map((b) => ({
+        band: b,
+        uk: FIT_BANDS.find((x) => x.id === b).uk,
+        stock: p.bands[b].stock,
+        priceGBP: p.bands[b].priceGBP,
+        price: formatPence(p.bands[b].priceGBP * 100),
+        inBag: this.bagQuantity(p.id, b),
+      })),
+      samePriceInEveryBand: prices.every((x) => x === prices[0]),
+      madeToMeasure: {
+        priceGBP: p.madeToMeasure.priceGBP,
+        price: formatPence(p.madeToMeasure.priceGBP * 100),
+        weeks: p.madeToMeasure.weeks,
+        inBag: this.bagQuantity(p.id, MTM),
+      },
+      description: p.description,
+    };
+    const adjuster = MODULE_KINDS[p.kind].adjusters?.[0];
+    if (adjuster) summary.adjuster = { id: adjuster, name: ADJUSTERS[adjuster].name, takesInCm: ADJUSTERS[adjuster].takesInCm };
+    return summary;
+  }
+
+  bagSummary() {
+    const lines = this.bag.map((l) => {
+      const piece = this.pieces.find((p) => p.id === l.pieceId);
+      const unit = this.unitPence(piece, l.size);
+      const line = {
+        pieceId: piece.id,
+        name: piece.name,
+        kindLabel: KINDS[piece.kind].label,
+        size: l.size,
+        sizeLabel: sizeLabel(l.size),
+        quantity: l.quantity,
+        unitPrice: formatPence(unit),
+        unitPence: unit,
+        lineTotal: formatPence(unit * l.quantity),
+        lineTotalPence: unit * l.quantity,
+      };
+      if (l.size === MTM) line.weeks = piece.madeToMeasure.weeks;
+      return line;
+    });
+    const subtotalPence = lines.reduce((sum, l) => sum + l.lineTotalPence, 0);
+    return {
+      version: this.version,
+      lines,
+      lineCount: lines.length,
+      itemCount: lines.reduce((sum, l) => sum + l.quantity, 0),
+      subtotal: formatPence(subtotalPence),
+      subtotalPence,
+    };
+  }
+
+  today() {
+    const d = this.now();
+    return {
+      iso: `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`,
+      label: `${WEEKDAYS[d.getDay()]}, ${MONTHS[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}`,
+    };
+  }
+
+  /** Plain-JSON copy of everything the page shows. Safe to call at any time. */
+  getState() {
+    return clone({
+      shopName: DESIGNER.name,
+      designer: {
+        id: DESIGNER.id, name: DESIGNER.name, tagline: DESIGNER.tagline, origin: DESIGNER.origin,
+        fictional: "A fictional designer, made up for this demo of the SZUGAR collective.",
+      },
+      demo: SHOP.demoNotice,
+      today: this.today(),
+      version: this.version,
+      bag: this.bagSummary(),
+      latestOrder: this.latestOrder,
+      policies: {
+        fulfilment: SHOP.fulfilment,
+        madeToMeasure: SHOP.madeToMeasure,
+        returns: SHOP.returns,
+        care: SHOP.care,
+        contact: SHOP.contact,
+        maxQuantityPerLine: MAX_QUANTITY,
+      },
+      standard: standardSummary(),
+      catalogue: this.pieces.map((p) => this.pieceSummary(p)),
+    });
+  }
+
+  /**
+   * Read-only search. Every criterion is optional; all given criteria must match.
+   * band keeps pieces in stock in that band and lists only that band; join keeps pieces
+   * that provide or attach at it; print matches either face.
+   */
+  searchPieces(criteria = {}) {
+    if (!isPlainObject(criteria)) return refuse("Search criteria must be an object.", "criteria");
+    const bad = unknownKey(criteria, SEARCH_KEYS, "search_pieces");
+    if (bad) return bad;
+    const c = {};
+    for (const [key, value] of Object.entries(criteria)) if (value != null && value !== "") c[key] = value;
+    const opts = this.options();
+    const lists = { kind: opts.kinds, band: opts.bands, join: opts.joins, shape: SHAPES, length: LENGTHS, neckline: NECKLINES, print: PRINTS };
+    for (const [key, allowed] of Object.entries(lists)) {
+      if (c[key] != null && !allowed.includes(c[key])) {
+        return refuse(`"${c[key]}" isn't a ${key} here. Use one of: ${allowed.join(", ")}.`, key);
+      }
+    }
+    if (c.maxPriceGBP != null && (typeof c.maxPriceGBP !== "number" || !Number.isFinite(c.maxPriceGBP) || c.maxPriceGBP < 0)) {
+      return refuse("maxPriceGBP must be a number of 0 or more.", "maxPriceGBP");
+    }
+    const pieces = [];
+    for (const p of this.pieces) {
+      if (c.kind && p.kind !== c.kind) continue;
+      if (c.join && joinOf(p.kind).id !== c.join) continue;
+      if (c.shape && p.options.shape !== c.shape) continue;
+      if (c.length && p.options.length !== c.length) continue;
+      if (c.neckline && p.options.neckline !== c.neckline) continue;
+      if (c.print && p.faces.side1.print !== c.print && p.faces.side2.print !== c.print) continue;
+      if (c.band && p.bands[c.band].stock < 1) continue;
+      if (c.maxPriceGBP != null) {
+        const price = c.band ? p.bands[c.band].priceGBP : Math.min(...BAND_IDS.map((b) => p.bands[b].priceGBP));
+        if (price > c.maxPriceGBP) continue;
+      }
+      pieces.push(this.pieceSummary(p, { band: c.band || null }));
+    }
+    const result = { ok: true, count: pieces.length, pieces };
+    if (c.band) result.note = `Only pieces in stock in band ${c.band} are listed. Any piece can also be made to measure.`;
+    return clone(result);
+  }
+
+  /**
+   * Read-only. Can this piece be had in this size? {ok: true, available, ...} for a valid
+   * question (available false with a reason when sold out), or a refusal when the
+   * question itself is invalid (unknown piece, no size, bad quantity).
+   */
+  checkPiece(input = {}) {
+    if (!isPlainObject(input)) return refuse("The question must be an object.", "piece");
+    const bad = unknownKey(input, PIECE_KEYS, "check_piece");
+    if (bad) return bad;
+    const found = this.findPiece(input.pieceId);
+    if (!found.ok) return found;
+    const size = this.readSize(input);
+    if (!size.ok) return size;
+    const qty = this.readQuantity(input.quantity);
+    if (!qty.ok) return qty;
+    const piece = found.piece;
+    const join = joinOf(piece.kind);
+    const inBag = this.bagQuantity(piece.id, size.size);
+    const unit = this.unitPence(piece, size.size);
+    const answer = {
+      ok: true,
+      available: true,
+      canAddToBag: true,
+      pieceId: piece.id,
+      name: piece.name,
+      kindLabel: KINDS[piece.kind].label,
+      optionsText: optionsText(piece.kind, piece.options),
+      size: size.size,
+      sizeLabel: sizeLabel(size.size),
+      quantity: qty.quantity,
+      unitPrice: formatPence(unit),
+      unitPence: unit,
+      price: formatPence(unit * qty.quantity),
+      pricePence: unit * qty.quantity,
+      inBag,
+      join: { id: join.id, name: JOINS[join.id].name, side: join.side },
+    };
+    const adjuster = MODULE_KINDS[piece.kind].adjusters?.[0];
+    if (adjuster) answer.adjuster = ADJUSTERS[adjuster].how;
+    if (size.size === MTM) {
+      answer.weeks = piece.madeToMeasure.weeks;
+      answer.fits = `${fitsText(piece.kind)} Made to measure keeps the join of the band your measurements fall in.`;
+      answer.madeToMeasure = SHOP.madeToMeasure;
+      if (inBag + qty.quantity > MAX_QUANTITY) {
+        answer.canAddToBag = false;
+        answer.reason = `You already have ${inBag} made to measure in your bag; at most ${MAX_QUANTITY} of one piece in one size fit in a demo bag.`;
+      }
+      return answer;
+    }
+    const stock = piece.bands[size.size].stock;
+    answer.stock = stock;
+    answer.join.circumferenceCm = joinCircumference(join.id, size.size);
+    answer.fits = fitsText(piece.kind, size.size);
+    if (qty.quantity > stock) {
+      answer.available = false;
+      answer.canAddToBag = false;
+      answer.reason = stock === 0
+        ? `${piece.name} is sold out in band ${size.size}. It can be made to measure (${formatPence(piece.madeToMeasure.priceGBP * 100)}, about ${piece.madeToMeasure.weeks} weeks).`
+        : `Only ${stock} of ${piece.name} ${stock === 1 ? "is" : "are"} left in band ${size.size}.`;
+    } else if (inBag + qty.quantity > stock) {
+      answer.canAddToBag = false;
+      answer.reason = `You already have ${inBag} in your bag, and only ${stock} ${stock === 1 ? "is" : "are"} left in band ${size.size}.`;
+    } else if (inBag + qty.quantity > MAX_QUANTITY) {
+      answer.canAddToBag = false;
+      answer.reason = `You already have ${inBag} in your bag; at most ${MAX_QUANTITY} of one piece in one size fit in a demo bag.`;
+    }
+    return answer;
+  }
+
+  // ---------- writing ----------
+
+  /** Add a piece in one size to the bag (adds to an existing line for the same size). */
+  addToBag(input = {}) {
+    const check = this.checkPiece(input);
+    if (!check.ok) return check;
+    if (!check.canAddToBag) return refuse(check.reason, "quantity", { stock: check.stock, inBag: check.inBag });
+    const line = this.bag.find((l) => l.pieceId === check.pieceId && l.size === check.size);
+    if (line) line.quantity += check.quantity;
+    else this.bag.push({ pieceId: check.pieceId, size: check.size, quantity: check.quantity });
+    this.version += 1;
+    this.emit("bag");
+    const bag = this.bagSummary();
+    return {
+      ok: true,
+      message: `Added ${check.quantity} × ${check.name}, ${check.sizeLabel}. Bag: ${bag.itemCount} item${bag.itemCount === 1 ? "" : "s"}, ${bag.subtotal}.`,
+      line: clone(bag.lines.find((l) => l.pieceId === check.pieceId && l.size === check.size)),
+      bag: clone(bag),
+      version: this.version,
+    };
+  }
+
+  /** Set one bag line's quantity; 0 removes it. Used by the bag's own buttons. */
+  setLineQuantity({ pieceId, size, quantity } = {}) {
+    const index = this.bag.findIndex((l) => l.pieceId === pieceId && l.size === size);
+    if (index < 0) return refuse("That piece isn't in your bag in that size.", "pieceId");
+    const qty = this.readQuantity(quantity, { allowZero: true });
+    if (!qty.ok) return qty;
+    const piece = this.pieces.find((p) => p.id === pieceId);
+    if (size !== MTM && qty.quantity > piece.bands[size].stock) {
+      return refuse(`Only ${piece.bands[size].stock} of ${piece.name} ${piece.bands[size].stock === 1 ? "is" : "are"} left in band ${size}.`, "quantity");
+    }
+    if (qty.quantity === 0) this.bag.splice(index, 1);
+    else this.bag[index].quantity = qty.quantity;
+    this.version += 1;
+    this.emit("bag");
+    return { ok: true, bag: this.bagSummary(), version: this.version };
+  }
+
+  /**
+   * Add the lines a bag link carries (see parseBagHash), each through addToBag, so each
+   * gets the same checks as the page's own Add button. Returns null when the fragment is
+   * not a bag link, else {ok, added, skipped}.
+   */
+  addLinesFromLink(hash) {
+    const parsed = parseBagHash(hash);
+    if (!parsed) return null;
+    const added = [];
+    const skipped = parsed.malformed.map((text) => ({ line: text, reason: "This part of the link isn't a bag line." }));
+    for (const line of parsed.lines) {
+      const r = this.addToBag({ pieceId: line.pieceId, ...sizeArgs(line.size), quantity: line.quantity });
+      if (r.ok) added.push({ pieceId: line.pieceId, name: r.line.name, size: line.size, sizeLabel: r.line.sizeLabel, quantity: line.quantity });
+      else skipped.push({ line: `${line.pieceId}:${line.size}:${line.quantity}`, reason: r.reason });
+    }
+    return { ok: true, added, skipped, version: this.version };
+  }
+
+  /**
+   * Read-only. Check a demo order without placing it. Same input as placeDemoOrder.
+   * expectedVersion must equal the bag's current version.
+   */
+  checkOrder(input = {}) {
+    if (!isPlainObject(input)) return refuse("Order details must be an object.", "order");
+    const bad = unknownKey(input, ORDER_KEYS, "the demo checkout");
+    if (bad) return bad;
+    const { name, email, fulfilment, address, expectedVersion } = input;
+    if (this.bag.length === 0) return refuse("Your bag is empty. Add a piece first.", "bag");
+    if (typeof name !== "string" || name.trim().length < 2) return refuse("Please give a name for the order.", "name");
+    if (name.trim().length > 100) return refuse("That name is too long (100 characters at most).", "name");
+    if (typeof email !== "string" || email.trim().length > MAX_TEXT || !EMAIL_RE.test(email.trim())) {
+      return refuse("Please give a valid email address, like name@example.com.", "email");
+    }
+    if (!Object.hasOwn(SHOP.fulfilment, fulfilment)) {
+      return refuse(`Choose ${Object.keys(SHOP.fulfilment).map((k) => `"${k}"`).join(" or ")}.`, "fulfilment");
+    }
+    let addr = null;
+    if (fulfilment === "post") {
+      if (typeof address !== "string" || address.trim().length < 10) return refuse("Posting needs a full UK address, including the postcode.", "address");
+      if (address.trim().length > 500) return refuse("That address is too long (500 characters at most).", "address");
+      addr = address.trim();
+    }
+    if (!Number.isInteger(expectedVersion)) {
+      return refuse(`expectedVersion must be the bag version you reviewed (currently ${this.version}).`, "expectedVersion");
+    }
+    if (expectedVersion < this.version) {
+      return refuse(`Your bag has changed since it was reviewed (version ${expectedVersion}; it is now version ${this.version}). Review the bag again before placing the order.`, "expectedVersion", { currentVersion: this.version });
+    }
+    if (expectedVersion > this.version) {
+      return refuse(`Bag version ${expectedVersion} doesn't exist yet (the current version is ${this.version}). Read the bag again before placing the order.`, "expectedVersion", { currentVersion: this.version });
+    }
+    for (const l of this.bag) {
+      const piece = this.pieces.find((p) => p.id === l.pieceId);
+      if (l.size !== MTM && l.quantity > piece.bands[l.size].stock) {
+        return refuse(`Only ${piece.bands[l.size].stock} of ${piece.name} ${piece.bands[l.size].stock === 1 ? "is" : "are"} left in band ${l.size}. Change that line first.`, "bag");
+      }
+    }
+    const bag = this.bagSummary();
+    const rule = SHOP.fulfilment[fulfilment];
+    const deliveryPence = rule.freeOverPence != null && bag.subtotalPence >= rule.freeOverPence ? 0 : rule.pricePence;
+    const weeks = Math.max(0, ...bag.lines.filter((l) => l.size === MTM).map((l) => l.weeks));
+    return clone({
+      ok: true,
+      version: this.version,
+      name: name.trim(),
+      email: email.trim(),
+      fulfilment,
+      fulfilmentLabel: rule.label,
+      address: addr,
+      lines: bag.lines,
+      subtotal: bag.subtotal,
+      subtotalPence: bag.subtotalPence,
+      delivery: deliveryPence === 0 ? "Free" : formatPence(deliveryPence),
+      deliveryPence,
+      total: formatPence(bag.subtotalPence + deliveryPence),
+      totalPence: bag.subtotalPence + deliveryPence,
+      madeToMeasureWeeks: weeks || null,
+      demo: SHOP.demoNotice,
+    });
+  }
+
+  /**
+   * Irreversible (in this demo: lowers in-memory stock and empties the bag). Runs
+   * checkOrder first and refuses if it refuses. No payment, nothing is made or posted.
+   */
+  placeDemoOrder(input = {}) {
+    const check = this.checkOrder(input);
+    if (!check.ok) return check;
+    for (const l of this.bag) {
+      if (l.size === MTM) continue;
+      const piece = this.pieces.find((p) => p.id === l.pieceId);
+      piece.bands[l.size].stock -= l.quantity;
+    }
+    this.orderSeq += 1;
+    const today = this.today();
+    const order = {
+      orderNumber: `${DESIGNER.orderPrefix}-${today.iso.replace(/-/g, "").slice(2)}-${1000 + this.orderSeq}`,
+      placedOn: today.iso,
+      placedOnLabel: today.label,
+      name: check.name,
+      email: check.email,
+      fulfilment: check.fulfilment,
+      fulfilmentLabel: check.fulfilmentLabel,
+      address: check.address,
+      lines: check.lines.map(({ pieceId, name, size, sizeLabel: label, quantity, lineTotal, lineTotalPence, weeks }) =>
+        ({ pieceId, name, size, sizeLabel: label, quantity, lineTotal, lineTotalPence, ...(weeks ? { weeks } : {}) })),
+      subtotal: check.subtotal,
+      subtotalPence: check.subtotalPence,
+      delivery: check.delivery,
+      deliveryPence: check.deliveryPence,
+      total: check.total,
+      totalPence: check.totalPence,
+      demo: "Demo: no payment taken, nothing will be made or posted.",
+    };
+    if (check.madeToMeasureWeeks) {
+      order.madeToMeasure = `In a real order you would now send your measurements, and made-to-measure pieces would take about ${check.madeToMeasureWeeks} weeks.`;
+    }
+    this.latestOrder = order;
+    this.bag = [];
+    this.version += 1;
+    this.emit("order");
+    return { ok: true, message: `Demo order ${order.orderNumber} placed. No payment taken; nothing will be made or posted.`, order: clone(order), version: this.version };
+  }
+}
+
+// ---------- the view (browser only) ----------
+
+function el(tag, attrs = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v == null || v === false) continue;
+    if (k === "class") node.className = v;
+    else if (k === "text") node.textContent = v;
+    else if (k.startsWith("on")) node.addEventListener(k.slice(2), v);
+    else node.setAttribute(k, v === true ? "" : String(v));
+  }
+  for (const c of children.flat()) if (c != null) node.append(c);
+  return node;
+}
+
+/** A fabric face as a CSS swatch: the print in its colours (see .swatch in styles.css). */
+export function swatchStyle(face) {
+  return face.colors.map((c, i) => `--c${i + 1}:${c}`).join(";");
+}
+
+function swatch(face, label) {
+  return el("figure", { class: "face" },
+    el("div", { class: `swatch swatch--${face.print}`, style: swatchStyle(face), "aria-hidden": "true" }),
+    el("figcaption", {}, el("span", { class: "face-side", text: label }), ` ${face.name}`));
+}
+
+/** Renders App.page and wires the page's controls to the page object's methods. */
+export class DesignerShopView {
+  constructor(page) {
+    this.page = page;
+    this.cardRefs = new Map(); // pieceId -> {size, qty, status, add, fits, chips}
+    this.review = null; // checkOrder result while confirming
+    this.$ = (id) => document.getElementById(id);
+  }
+
+  init() {
+    this.buildFilters();
+    this.renderStandard();
+    this.renderGrid();
+    this.renderBag();
+    this.wireCheckout();
+    this.page.subscribe((kind) => {
+      this.refreshCards();
+      this.renderBag();
+      if (kind === "order") this.showPlacedOrder();
+    });
+  }
+
+  announce(text) {
+    this.$("live").textContent = text;
+  }
+
+  // ---------- filters and grid ----------
+
+  buildFilters() {
+    const o = this.page.options();
+    const fill = (select, values, labels, any) => {
+      select.replaceChildren(el("option", { value: "", text: any }), ...values.map((v) => el("option", { value: v, text: labels(v) })));
+    };
+    fill(this.$("f-kind"), o.kinds, (k) => o.kindLabels[k], "All pieces");
+    fill(this.$("f-band"), o.bands, (b) => `Band ${b} (UK ${FIT_BANDS.find((x) => x.id === b).uk}) in stock`, "Any band");
+    fill(this.$("f-print"), o.prints, (p) => p.charAt(0).toUpperCase() + p.slice(1), "Any print");
+    for (const id of ["f-kind", "f-band", "f-print"]) this.$(id).addEventListener("change", () => this.renderGrid());
+    this.$("f-clear").addEventListener("click", () => {
+      for (const id of ["f-kind", "f-band", "f-print"]) this.$(id).value = "";
+      this.renderGrid();
+    });
+  }
+
+  criteria() {
+    const c = {};
+    if (this.$("f-kind").value) c.kind = this.$("f-kind").value;
+    if (this.$("f-band").value) c.band = this.$("f-band").value;
+    if (this.$("f-print").value) c.print = this.$("f-print").value;
+    return c;
+  }
+
+  renderGrid() {
+    const criteria = this.criteria();
+    const result = this.page.searchPieces(criteria);
+    const grid = this.$("piece-grid");
+    this.cardRefs.clear();
+    const pieces = result.ok ? result.pieces : [];
+    grid.replaceChildren(...pieces.map((p) => this.card(p.id, criteria.band || "")));
+    this.$("f-count").textContent = `${pieces.length} piece${pieces.length === 1 ? "" : "s"}`;
+    this.$("grid-empty").hidden = pieces.length > 0;
+  }
+
+  card(pieceId, presetBand) {
+    const p = this.page.pieceSummary(this.page.findPiece(pieceId).piece);
+    const refs = {};
+    const sizeId = `size-${p.id}`;
+    const qtyId = `qty-${p.id}`;
+    refs.size = el("select", { id: sizeId },
+      el("option", { value: "", text: "Choose band…" }),
+      ...p.bands.map((b) => el("option", { value: b.band, text: `Band ${b.band} · UK ${b.uk}` })),
+      el("option", { value: MTM, text: "Made to measure" }));
+    refs.size.value = presetBand;
+    refs.qty = el("select", { id: qtyId }, ...[1, 2, 3].map((n) => el("option", { value: String(n), text: String(n) })));
+    refs.qty.value = "1";
+    refs.status = el("p", { class: "buy-status", role: "status" });
+    refs.add = el("button", { type: "button", class: "btn btn-primary", text: "Add to bag" });
+    refs.fits = el("p", { class: "fits" });
+    refs.chips = el("ul", { class: "band-chips", "aria-label": "Stock in each fit band" });
+    const update = () => this.updateCard(p.id);
+    refs.size.addEventListener("change", update);
+    refs.qty.addEventListener("change", update);
+    refs.add.addEventListener("click", () => this.addFromCard(p.id));
+    this.cardRefs.set(p.id, refs);
+
+    const price = p.samePriceInEveryBand
+      ? `${p.bands[0].price} in every band`
+      : `From ${formatPence(Math.min(...p.bands.map((b) => b.priceGBP)) * 100)}`;
+    const card = el("article", { class: `piece-card piece-card--${p.role}`, id: `piece-${p.id}`, "aria-labelledby": `name-${p.id}` },
+      el("div", { class: "faces" }, swatch(p.faces.side1, "Side 1"), swatch(p.faces.side2, "Side 2")),
+      el("div", { class: "card-body" },
+        el("p", { class: "kind-tag" }, el("span", { class: "kind", text: p.kindLabel }), ` ${p.optionsText}`),
+        el("h3", { id: `name-${p.id}`, text: p.name }),
+        el("p", { class: "desc", text: p.description }),
+        refs.fits,
+        refs.chips,
+        el("p", { class: "price-line" },
+          el("strong", { text: price }),
+          el("span", { text: ` · Made to measure ${p.madeToMeasure.price}, about ${p.madeToMeasure.weeks} weeks` })),
+        el("div", { class: "buy" },
+          el("label", { for: sizeId }, "Size", refs.size),
+          el("label", { for: qtyId, class: "qty-label" }, "Qty", refs.qty),
+          refs.add),
+        refs.status));
+    this.updateCard(p.id);
+    return card;
+  }
+
+  /** Fill a card's stock chips, its join sentence and its status for the chosen size. */
+  updateCard(pieceId) {
+    const refs = this.cardRefs.get(pieceId);
+    if (!refs) return;
+    const p = this.page.pieceSummary(this.page.findPiece(pieceId).piece);
+    refs.chips.replaceChildren(...p.bands.map((b) => el("li", {
+      class: `chip${b.stock === 0 ? " chip--out" : ""}${refs.size.value === b.band ? " chip--on" : ""}`,
+      title: `Band ${b.band}, UK ${b.uk}: ${b.stock === 0 ? "sold out" : `${b.stock} in stock`}, ${b.price}`,
+    }, el("span", { class: "chip-band", text: b.band }), el("span", { class: "chip-stock", text: b.stock === 0 ? "none" : `${b.stock} left` }))));
+    const size = refs.size.value;
+    refs.fits.textContent = fitsText(p.kind, BAND_IDS.includes(size) ? size : null);
+    if (!size) {
+      refs.status.textContent = "";
+      refs.status.className = "buy-status";
+      return;
+    }
+    const check = this.page.checkPiece({ pieceId, ...sizeArgs(size), quantity: Number(refs.qty.value) });
+    if (!check.ok) {
+      refs.status.textContent = check.reason;
+      refs.status.className = "buy-status is-bad";
+    } else if (!check.canAddToBag) {
+      refs.status.textContent = check.reason;
+      refs.status.className = "buy-status is-bad";
+    } else {
+      const when = check.size === MTM ? `, made for you in about ${check.weeks} weeks` : `, ${check.stock} in stock`;
+      refs.status.textContent = `${check.sizeLabel}: ${check.price}${when}.`;
+      refs.status.className = "buy-status is-ok";
+    }
+  }
+
+  refreshCards() {
+    for (const id of this.cardRefs.keys()) this.updateCard(id);
+  }
+
+  addFromCard(pieceId) {
+    const refs = this.cardRefs.get(pieceId);
+    const size = refs.size.value;
+    const args = size ? { pieceId, ...sizeArgs(size), quantity: Number(refs.qty.value) } : { pieceId };
+    const result = this.page.addToBag(args);
+    if (!result.ok) {
+      refs.status.textContent = result.reason;
+      refs.status.className = "buy-status is-bad";
+      if (!size) refs.size.focus();
+      return;
+    }
+    refs.status.textContent = result.message;
+    refs.status.className = "buy-status is-ok";
+    this.announce(result.message);
+  }
+
+  /** A bag link (#bag=...) adds its lines once. Returns true when the hash was a bag link. */
+  applyBagLink(hash) {
+    const result = this.page.addLinesFromLink(hash);
+    if (!result) return false;
+    const parts = [];
+    if (result.added.length) parts.push(`Added from your link: ${result.added.map((l) => `${l.quantity} × ${l.name}, ${l.sizeLabel}`).join("; ")}.`);
+    for (const s of result.skipped) parts.push(`Not added (${s.line}): ${s.reason}`);
+    const note = this.$("bag-link-note");
+    note.textContent = parts.join(" ");
+    note.hidden = parts.length === 0;
+    return true;
+  }
+
+  // ---------- the standard ----------
+
+  renderStandard() {
+    const s = standardSummary();
+    this.$("std-version").textContent = s.version;
+    this.$("std-bands").replaceChildren(...s.bands.map((b) => el("tr", {},
+      el("th", { scope: "row", text: b.id }), el("td", { text: b.uk }),
+      el("td", { text: `${b.bustCm[0]}–${b.bustCm[1]}` }), el("td", { text: `${b.waistCm[0]}–${b.waistCm[1]}` }),
+      el("td", { text: `${b.hipCm[0]}–${b.hipCm[1]}` }))));
+    this.$("std-joins").replaceChildren(...s.joins.map((j) => el("tr", {},
+      el("th", { scope: "row", text: j.name.replace(/ join$/, "") }),
+      ...BAND_IDS.map((b) => el("td", { text: `${j.circumferenceCm[b]}` })))));
+    this.$("std-join-where").replaceChildren(...s.joins.map((j) => el("li", {},
+      el("strong", { text: `${j.name}: ` }), `${j.where} Fastening: ${j.fastening}.`)));
+    this.$("std-adjusters").replaceChildren(...s.adjusters.map((a) => el("li", {},
+      el("strong", { text: `${a.name}. ` }), a.how)));
+    this.$("std-mtm").textContent = s.madeToMeasure;
+  }
+
+  // ---------- bag and checkout ----------
+
+  renderBag() {
+    const bag = this.page.bagSummary();
+    const list = this.$("bag-lines");
+    list.replaceChildren(...bag.lines.map((l) => this.bagLine(l)));
+    this.$("bag-empty").hidden = bag.lineCount > 0;
+    this.$("bag-total").hidden = bag.lineCount === 0;
+    this.$("bag-subtotal").textContent = bag.subtotal;
+    this.$("bag-count").textContent = bag.itemCount ? `(${bag.itemCount})` : "";
+    this.$("checkout").hidden = bag.lineCount === 0;
+    if (this.review && this.review.version !== bag.version) this.cancelReview("Your bag changed, so review the order again.");
+  }
+
+  bagLine(l) {
+    const step = (delta) => () => {
+      const r = this.page.setLineQuantity({ pieceId: l.pieceId, size: l.size, quantity: l.quantity + delta });
+      if (!r.ok) this.announce(r.reason);
+    };
+    return el("li", { class: "bag-line" },
+      el("div", { class: "bag-line-main" },
+        el("strong", { text: l.name }),
+        el("span", { text: ` ${l.sizeLabel}${l.weeks ? `, about ${l.weeks} weeks` : ""}` })),
+      el("div", { class: "bag-line-qty" },
+        el("button", { type: "button", class: "btn btn-quiet btn-small", "aria-label": `One fewer ${l.name}`, text: "−", onclick: step(-1) }),
+        el("span", { class: "qty", text: `${l.quantity}` }),
+        el("button", { type: "button", class: "btn btn-quiet btn-small", "aria-label": `One more ${l.name}`, text: "+", onclick: step(1), disabled: l.quantity >= MAX_QUANTITY }),
+        el("span", { class: "bag-line-total", text: l.lineTotal })));
+  }
+
+  readCheckout() {
+    return {
+      name: this.$("c-name").value,
+      email: this.$("c-email").value,
+      fulfilment: this.$("c-collect").checked ? "collect" : "post",
+      address: this.$("c-address").value,
+      expectedVersion: this.page.version,
+    };
+  }
+
+  wireCheckout() {
+    const toggleAddress = () => {
+      this.$("c-address-row").hidden = this.$("c-collect").checked;
+    };
+    this.$("c-post").addEventListener("change", toggleAddress);
+    this.$("c-collect").addEventListener("change", toggleAddress);
+    toggleAddress();
+    this.$("checkout").addEventListener("submit", (event) => {
+      event.preventDefault();
+      this.clearErrors();
+      const input = this.readCheckout();
+      if (input.fulfilment !== "post") delete input.address;
+      const check = this.page.checkOrder(input);
+      if (!check.ok) return this.showError(check);
+      this.showReview(check);
+    });
+    this.$("review-back").addEventListener("click", () => this.cancelReview(""));
+    this.$("review-place").addEventListener("click", () => {
+      const r = this.review;
+      if (!r) return;
+      const input = { name: r.name, email: r.email, fulfilment: r.fulfilment, expectedVersion: r.version };
+      if (r.address) input.address = r.address;
+      const placed = this.page.placeDemoOrder(input);
+      if (!placed.ok) {
+        this.cancelReview(placed.reason);
+        return;
+      }
+      for (const id of ["c-name", "c-email", "c-address"]) this.$(id).value = "";
+      this.$("c-post").checked = true;
+      this.$("c-collect").checked = false;
+      toggleAddress();
+      this.$("order-done").focus?.();
+    });
+  }
+
+  clearErrors() {
+    this.$("checkout-error").textContent = "";
+    this.$("checkout-error").hidden = true;
+    for (const id of ["c-name", "c-email", "c-address"]) this.$(id).setCustomValidity?.("");
+  }
+
+  showError(r) {
+    this.$("checkout-error").textContent = r.reason;
+    this.$("checkout-error").hidden = false;
+    const fieldIds = { name: "c-name", email: "c-email", address: "c-address" };
+    if (fieldIds[r.field]) {
+      this.$(fieldIds[r.field]).setCustomValidity?.(r.reason);
+      this.$(fieldIds[r.field]).focus();
+    }
+  }
+
+  showReview(r) {
+    this.review = r;
+    const rows = [
+      ...r.lines.map((l) => [`${l.quantity} × ${l.name}`, `${l.sizeLabel}: ${l.lineTotal}`]),
+      ["Subtotal", r.subtotal],
+      [r.fulfilmentLabel, r.delivery],
+      ["Total", r.total],
+      ["Name", r.name],
+      ["Email", r.email],
+    ];
+    if (r.address) rows.push(["Address", r.address]);
+    if (r.madeToMeasureWeeks) rows.push(["Made to measure", `about ${r.madeToMeasureWeeks} weeks after you send your measurements`]);
+    this.$("review-list").replaceChildren(...rows.flatMap(([k, v]) => [el("dt", { text: k }), el("dd", { text: v })]));
+    this.$("order-review").hidden = false;
+    this.$("review-place").focus();
+  }
+
+  cancelReview(message) {
+    this.review = null;
+    this.$("order-review").hidden = true;
+    if (message) {
+      this.$("checkout-error").textContent = message;
+      this.$("checkout-error").hidden = false;
+    }
+  }
+
+  showPlacedOrder() {
+    const o = this.page.latestOrder;
+    if (!o) return;
+    this.review = null;
+    this.$("order-review").hidden = true;
+    const box = this.$("order-done");
+    box.replaceChildren(
+      el("h3", { text: `Demo order ${o.orderNumber}` }),
+      el("p", { text: `${o.lines.map((l) => `${l.quantity} × ${l.name}, ${l.sizeLabel}`).join("; ")}.` }),
+      el("p", { text: `Total ${o.total}. ${o.fulfilmentLabel}.` }),
+      el("p", { text: o.madeToMeasure || "" }),
+      el("p", { class: "demo-tag", text: o.demo }));
+    box.hidden = false;
+    this.announce(`Demo order ${o.orderNumber} placed. No payment taken.`);
+  }
+}
+
+/** Static access to the single page object, which site-actions.js and site.js use. */
+export class App {
+  static page = new DesignerShopPage();
+  static view = null;
+}
+
+if (typeof document !== "undefined" && document.getElementById && typeof document.querySelector === "function"
+  && document.querySelector("#piece-grid")) {
+  App.view = new DesignerShopView(App.page);
+  App.view.init();
+  // A bag link (#bag=...) adds its lines once, then leaves the address bar, so a reload
+  // does not add them again.
+  if (typeof location !== "undefined" && App.view.applyBagLink(location.hash)) {
+    history.replaceState(null, "", location.pathname + location.search);
+    // Scroll once fonts and the assistant have laid out the page above the bag.
+    const toBag = () => setTimeout(() => document.getElementById("bag").scrollIntoView?.(), 150);
+    if (document.readyState === "complete") toBag();
+    else window.addEventListener("load", toBag, { once: true });
+  }
+}

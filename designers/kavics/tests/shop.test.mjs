@@ -1,0 +1,238 @@
+// Checks this SZUGAR designer shop's own rules: the catalogue against the SZUGAR Fit
+// Standard, the public catalogue.json, the search, the piece check, the bag, the bag link
+// and the demo checkout. The same file runs in every designer site (designers/sync.mjs
+// copies it), so it reads the expected values from the site's own catalogue.
+// Run from the repository root: node --test "designers/<site>/tests/*.test.mjs"
+import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
+import { readFile } from "node:fs/promises";
+import test from "node:test";
+import {
+  BAND_IDS, DesignerShopPage, MAX_QUANTITY, MTM, bagHash, catalogueProblems, joinOf, parseBagHash, publicCatalogue,
+} from "../js/shop.js";
+import { PIECES, SHOP } from "../js/catalogue.js";
+import { MODULE_KINDS, joinCircumference } from "../js/standard.js";
+
+const NOW = () => new Date(2026, 10, 28, 11, 15);
+const fresh = () => new DesignerShopPage({ now: NOW });
+const pence = (p) => `£${Math.floor(p / 100).toLocaleString("en-GB")}.${String(p % 100).padStart(2, "0")}`;
+const valid = { name: "Sam Lee", email: "sam@example.com", fulfilment: "post", address: "2 Test Road, Leeds LS1 1AA" };
+
+/** The first piece and band matching a stock test. */
+function find(test) {
+  for (const piece of PIECES) {
+    for (const band of BAND_IDS) {
+      if (test(piece.bands[band].stock)) return { piece, band };
+    }
+  }
+  throw new Error("No piece matches.");
+}
+
+test("the catalogue follows the SZUGAR Fit Standard and the price rules", () => {
+  assert.deepEqual(catalogueProblems(), []);
+  assert.ok(PIECES.length >= 8 && PIECES.length <= 10, `${PIECES.length} pieces; the collective asks for 8 to 10.`);
+  assert.deepEqual([...new Set(PIECES.map((p) => p.kind))].sort(), Object.keys(MODULE_KINDS).sort(), "Every module kind is offered.");
+  for (const p of PIECES) {
+    const base = MODULE_KINDS[p.kind].role === "base";
+    for (const band of BAND_IDS) {
+      const price = p.bands[band].priceGBP;
+      assert.ok(base ? price >= 120 && price <= 260 : price >= 60 && price <= 140, `${p.id} band ${band} costs £${price}.`);
+    }
+    assert.equal(p.madeToMeasure.priceGBP, p.bands.C.priceGBP + 40, `${p.id}: made to measure is £40 more.`);
+    assert.ok([2, 3].includes(p.madeToMeasure.weeks));
+    assert.ok(BAND_IDS.some((b) => p.bands[b].stock > 0), `${p.id} is sold out everywhere.`);
+  }
+  // Some band is sold out somewhere, so the sold-out rules are exercised.
+  assert.ok(PIECES.some((p) => BAND_IDS.some((b) => p.bands[b].stock === 0)));
+});
+
+test("catalogue.json is the published catalogue, written from js/catalogue.js", async () => {
+  const published = JSON.parse(await readFile(new URL("../catalogue.json", import.meta.url), "utf8"));
+  assert.deepEqual(published, publicCatalogue(), "Run node designers/sync.mjs to rewrite catalogue.json.");
+  assert.equal(published.standardVersion, "0.1");
+  assert.deepEqual(Object.keys(published.designer), ["id", "name", "tagline", "origin", "network"]);
+  for (const piece of published.pieces) {
+    assert.deepEqual(Object.keys(piece), ["id", "name", "kind", "options", "faces", "bands", "madeToMeasure", "description"]);
+  }
+});
+
+test("js/standard.js is an identical copy of the SZUGAR Fit Standard", async (t) => {
+  const source = new URL("../../../standard/szugar-fit-standard.js", import.meta.url);
+  if (!existsSync(source)) {
+    t.skip("The standard's source is not next to this published copy.");
+    return;
+  }
+  assert.equal(await readFile(new URL("../js/standard.js", import.meta.url), "utf8"), await readFile(source, "utf8"));
+});
+
+test("search_pieces applies each filter and refuses unknown values", () => {
+  const page = fresh();
+  const all = page.searchPieces({});
+  assert.equal(all.count, PIECES.length);
+  for (const kind of Object.keys(MODULE_KINDS)) {
+    const r = page.searchPieces({ kind });
+    assert.deepEqual(r.pieces.map((p) => p.id), PIECES.filter((p) => p.kind === kind).map((p) => p.id));
+  }
+  for (const band of BAND_IDS) {
+    const r = page.searchPieces({ band });
+    assert.deepEqual(r.pieces.map((p) => p.id), PIECES.filter((p) => p.bands[band].stock > 0).map((p) => p.id));
+    assert.ok(r.pieces.every((p) => p.bands.length === 1 && p.bands[0].band === band));
+    assert.match(r.note, /made to measure/);
+  }
+  for (const join of ["skirt-length", "trouser-leg", "sleeve"]) {
+    const r = page.searchPieces({ join });
+    assert.deepEqual(r.pieces.map((p) => p.id), PIECES.filter((p) => joinOf(p.kind).id === join).map((p) => p.id));
+    assert.ok(r.pieces.some((p) => p.join.side === "provides") && r.pieces.some((p) => p.join.side === "attaches"));
+  }
+  for (const key of ["shape", "length", "neckline"]) {
+    for (const value of new Set(PIECES.map((p) => p.options[key]).filter(Boolean))) {
+      const r = page.searchPieces({ [key]: value });
+      assert.deepEqual(r.pieces.map((p) => p.id), PIECES.filter((p) => p.options[key] === value).map((p) => p.id));
+    }
+  }
+  const prints = new Set(PIECES.map((p) => p.faces.side1.print));
+  for (const print of prints) {
+    const r = page.searchPieces({ print });
+    assert.deepEqual(r.pieces.map((p) => p.id), PIECES.filter((p) => p.faces.side1.print === print).map((p) => p.id));
+  }
+  // A price limit just under and at a piece's price.
+  const cheapest = Math.min(...PIECES.map((p) => p.bands.C.priceGBP));
+  assert.equal(page.searchPieces({ maxPriceGBP: cheapest - 1 }).count, 0);
+  assert.ok(page.searchPieces({ maxPriceGBP: cheapest }).count >= 1);
+  // Combined filters all apply.
+  const r = page.searchPieces({ kind: "sleeve", band: "C", maxPriceGBP: 1000 });
+  assert.ok(r.pieces.every((p) => p.kind === "sleeve" && p.bands[0].stock > 0));
+  for (const bad of [{ kind: "dress" }, { band: "G" }, { join: "neck" }, { print: "tartan" }, { maxPriceGBP: -1 }, { colour: "red" }]) {
+    const refused = page.searchPieces(bad);
+    assert.equal(refused.ok, false, JSON.stringify(bad));
+    assert.ok(refused.reason);
+  }
+});
+
+test("each result names its join, with the standard's circumference in every band", () => {
+  const page = fresh();
+  for (const p of page.searchPieces({}).pieces) {
+    const join = joinOf(p.kind);
+    assert.equal(p.join.id, join.id);
+    for (const band of BAND_IDS) assert.equal(p.join.circumferenceCm[band], joinCircumference(join.id, band));
+    assert.equal(p.reversible, true);
+    assert.equal(p.faces.side2.print, "plain");
+    if (MODULE_KINDS[p.kind].role === "base") assert.ok(p.adjuster, `${p.id} has no adjuster.`);
+  }
+  const one = page.searchPieces({ band: "D" }).pieces[0];
+  assert.match(one.fits, /^Fits any SZUGAR band-D .+ at the .+ join \(\d+ cm zip\)\.$/);
+  const check = page.checkPiece({ pieceId: one.id, band: "D" });
+  assert.equal(check.join.circumferenceCm, joinCircumference(joinOf(one.kind).id, "D"));
+});
+
+test("check_piece answers as add_to_bag does: in stock, sold out, nearly gone and made to measure", () => {
+  const page = fresh();
+  // Sold out in a band: available false, and made to measure is offered.
+  const out = find((s) => s === 0);
+  const soldOut = page.checkPiece({ pieceId: out.piece.id, band: out.band });
+  assert.deepEqual([soldOut.ok, soldOut.available, soldOut.canAddToBag], [true, false, false]);
+  assert.match(soldOut.reason, /sold out in band .*made to measure/);
+  const refusedAdd = page.addToBag({ pieceId: out.piece.id, band: out.band });
+  assert.deepEqual([refusedAdd.ok, refusedAdd.reason], [false, soldOut.reason]);
+  // Exactly one left: one can be added, a second cannot.
+  const last = find((s) => s === 1);
+  const one = page.checkPiece({ pieceId: last.piece.id, band: last.band });
+  assert.deepEqual([one.available, one.canAddToBag, one.stock], [true, true, 1]);
+  assert.equal(one.price, pence(last.piece.bands[last.band].priceGBP * 100));
+  const two = page.checkPiece({ pieceId: last.piece.id, band: last.band, quantity: 2 });
+  assert.equal(two.available, false);
+  assert.equal(page.addToBag({ pieceId: last.piece.id, band: last.band, quantity: 2 }).ok, false);
+  assert.equal(page.addToBag({ pieceId: last.piece.id, band: last.band }).ok, true);
+  const after = page.checkPiece({ pieceId: last.piece.id, band: last.band });
+  assert.deepEqual([after.available, after.canAddToBag, after.inBag], [true, false, 1]);
+  assert.equal(page.addToBag({ pieceId: last.piece.id, band: last.band }).reason, after.reason);
+  // Made to measure: its price and weeks, any band sold out or not, up to the line limit.
+  const mtm = page.checkPiece({ pieceId: out.piece.id, madeToMeasure: true, quantity: 2 });
+  assert.deepEqual([mtm.available, mtm.canAddToBag, mtm.size, mtm.weeks], [true, true, MTM, out.piece.madeToMeasure.weeks]);
+  assert.equal(mtm.price, pence(out.piece.madeToMeasure.priceGBP * 200));
+  assert.equal(page.addToBag({ pieceId: out.piece.id, madeToMeasure: true, quantity: MAX_QUANTITY }).ok, true);
+  assert.equal(page.checkPiece({ pieceId: out.piece.id, madeToMeasure: true }).canAddToBag, false);
+  // Questions the shop cannot answer.
+  for (const bad of [
+    { pieceId: "nope", band: "C" },
+    { pieceId: PIECES[0].id },
+    { pieceId: PIECES[0].id, band: "C", madeToMeasure: true },
+    { pieceId: PIECES[0].id, band: "Z" },
+    { pieceId: PIECES[0].id, band: "C", quantity: 0 },
+    { pieceId: PIECES[0].id, band: "C", quantity: 1.5 },
+    { pieceId: PIECES[0].id, band: "C", quantity: MAX_QUANTITY + 1 },
+  ]) {
+    const r = page.checkPiece(bad);
+    assert.equal(r.ok, false, JSON.stringify(bad));
+    assert.equal(page.addToBag(bad).reason, r.reason);
+  }
+});
+
+test("bag lines change by quantity and the bag link carries them", () => {
+  const page = fresh();
+  const a = find((s) => s >= 2);
+  page.addToBag({ pieceId: a.piece.id, band: a.band });
+  page.addToBag({ pieceId: a.piece.id, band: a.band });
+  assert.equal(page.bagSummary().lines[0].quantity, 2);
+  assert.equal(page.setLineQuantity({ pieceId: a.piece.id, size: a.band, quantity: a.piece.bands[a.band].stock + 1 }).ok, false);
+  assert.equal(page.setLineQuantity({ pieceId: a.piece.id, size: a.band, quantity: 0 }).ok, true);
+  assert.equal(page.bagSummary().lineCount, 0);
+  const lines = [{ pieceId: a.piece.id, size: a.band, quantity: 1 }, { pieceId: PIECES[1].id, size: MTM, quantity: 2 }];
+  const hash = bagHash(lines);
+  assert.equal(hash, `#bag=${a.piece.id}:${a.band}:1,${PIECES[1].id}:MTM:2`);
+  assert.deepEqual(parseBagHash(hash), { lines, malformed: [] });
+  assert.equal(parseBagHash("#catalogue"), null);
+  assert.deepEqual(parseBagHash("#bag=a:b,x:C:0,UP:C:1,ok-id:G:1,ok-id:C:1"), {
+    lines: [{ pieceId: "ok-id", size: "C", quantity: 1 }],
+    malformed: ["a:b", "x:C:0", "UP:C:1", "ok-id:G:1"],
+  });
+  const result = page.addLinesFromLink(`${hash},nope:C:1`);
+  assert.deepEqual(result.added.map((l) => [l.pieceId, l.size, l.quantity]), [[a.piece.id, a.band, 1], [PIECES[1].id, MTM, 2]]);
+  assert.equal(result.skipped.length, 1);
+  assert.match(result.skipped[0].reason, /no piece with id "nope"/);
+});
+
+test("the demo checkout prices postage at each side of the free-postage line, and collection is free", () => {
+  const post = SHOP.fulfilment.post;
+  // One cheap line: under the line, so postage is charged.
+  const page = fresh();
+  const cheap = [...PIECES].sort((x, y) => x.bands.C.priceGBP - y.bands.C.priceGBP)[0];
+  page.addToBag({ pieceId: cheap.id, madeToMeasure: true });
+  const under = cheap.madeToMeasure.priceGBP * 100;
+  assert.ok(under < post.freeOverPence);
+  let c = page.checkOrder({ ...valid, expectedVersion: page.version });
+  assert.deepEqual([c.subtotal, c.delivery, c.total], [pence(under), pence(post.pricePence), pence(under + post.pricePence)]);
+  assert.equal(c.madeToMeasureWeeks, cheap.madeToMeasure.weeks);
+  c = page.checkOrder({ name: "Sam Lee", email: "sam@example.com", fulfilment: "collect", expectedVersion: page.version });
+  assert.deepEqual([c.delivery, c.total, c.address], ["Free", pence(under), null]);
+  // Lines up to or over the line: postage is free.
+  const page2 = fresh();
+  let total = 0;
+  for (const p of PIECES) {
+    if (total >= post.freeOverPence) break;
+    page2.addToBag({ pieceId: p.id, madeToMeasure: true });
+    total += p.madeToMeasure.priceGBP * 100;
+  }
+  c = page2.checkOrder({ ...valid, expectedVersion: page2.version });
+  assert.deepEqual([c.subtotal, c.delivery, c.total], [pence(total), "Free", pence(total)]);
+  // Stale and future versions, and an empty bag, are refused.
+  assert.match(page2.checkOrder({ ...valid, expectedVersion: page2.version - 1 }).reason, /changed since it was reviewed/);
+  assert.match(page2.checkOrder({ ...valid, expectedVersion: page2.version + 1 }).reason, /doesn't exist yet/);
+  assert.match(fresh().checkOrder({ ...valid, expectedVersion: 0 }).reason, /bag is empty/);
+});
+
+test("a demo order lowers stock, empties the bag and numbers itself", () => {
+  const page = fresh();
+  const a = find((s) => s >= 2);
+  page.addToBag({ pieceId: a.piece.id, band: a.band, quantity: 2 });
+  page.addToBag({ pieceId: PIECES[0].id, madeToMeasure: true });
+  const placed = page.placeDemoOrder({ ...valid, expectedVersion: page.version });
+  assert.equal(placed.ok, true, placed.reason);
+  assert.equal(placed.order.orderNumber.slice(-12), "-261128-1001");
+  assert.equal(page.findPiece(a.piece.id).piece.bands[a.band].stock, a.piece.bands[a.band].stock - 2);
+  assert.equal(page.bagSummary().lineCount, 0);
+  assert.match(placed.order.madeToMeasure, /send your measurements/);
+  assert.match(placed.order.demo, /no payment/);
+  // The catalogue module itself is untouched: a fresh visit sees the original stock.
+  assert.equal(fresh().findPiece(a.piece.id).piece.bands[a.band].stock, a.piece.bands[a.band].stock);
+});

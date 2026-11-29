@@ -1,0 +1,532 @@
+{
+  "designer": {
+    "id": "pipacs",
+    "name": "SZUGAR × Pipacs",
+    "tagline": "70s folk prints, poppies and market stripes: reversible pieces that grow with you.",
+    "origin": "Budapest and London",
+    "network": "pipacs"
+  },
+  "standardVersion": "0.1",
+  "pieces": [
+    {
+      "id": "pip-poppy-skirt-base",
+      "name": "Poppy mini skirt base",
+      "kind": "skirt-base",
+      "options": {},
+      "faces": {
+        "side1": {
+          "name": "Poppy field",
+          "print": "poppy",
+          "colors": [
+            "#f3e6c8",
+            "#c8202f",
+            "#2b1b17",
+            "#6f7d4c"
+          ]
+        },
+        "side2": {
+          "name": "Mustard",
+          "print": "plain",
+          "colors": [
+            "#d9a23a"
+          ]
+        }
+      },
+      "bands": {
+        "A": {
+          "stock": 2,
+          "priceGBP": 165
+        },
+        "B": {
+          "stock": 4,
+          "priceGBP": 165
+        },
+        "C": {
+          "stock": 3,
+          "priceGBP": 165
+        },
+        "D": {
+          "stock": 2,
+          "priceGBP": 165
+        },
+        "E": {
+          "stock": 1,
+          "priceGBP": 165
+        },
+        "F": {
+          "stock": 1,
+          "priceGBP": 165
+        }
+      },
+      "madeToMeasure": {
+        "priceGBP": 205,
+        "weeks": 2
+      },
+      "description": "A mini that is a whole skirt on its own. Button tabs at both hips take it in by up to 10 cm, and a zip at the hem takes any SZUGAR skirt length."
+    },
+    {
+      "id": "pip-poppy-maxi-length",
+      "name": "Poppy flared maxi length",
+      "kind": "skirt-length",
+      "options": {
+        "length": "maxi",
+        "shape": "flared"
+      },
+      "faces": {
+        "side1": {
+          "name": "Poppy field",
+          "print": "poppy",
+          "colors": [
+            "#f3e6c8",
+            "#c8202f",
+            "#2b1b17",
+            "#6f7d4c"
+          ]
+        },
+        "side2": {
+          "name": "Crimson",
+          "print": "plain",
+          "colors": [
+            "#a3162c"
+          ]
+        }
+      },
+      "bands": {
+        "A": {
+          "stock": 1,
+          "priceGBP": 128
+        },
+        "B": {
+          "stock": 3,
+          "priceGBP": 128
+        },
+        "C": {
+          "stock": 2,
+          "priceGBP": 128
+        },
+        "D": {
+          "stock": 0,
+          "priceGBP": 128
+        },
+        "E": {
+          "stock": 1,
+          "priceGBP": 128
+        },
+        "F": {
+          "stock": 1,
+          "priceGBP": 128
+        }
+      },
+      "madeToMeasure": {
+        "priceGBP": 168,
+        "weeks": 3
+      },
+      "description": "Zips on to make a floor-sweeping 70s maxi. Cut on the cross grain in a full flare, with a deep hem you can let down."
+    },
+    {
+      "id": "pip-stripe-midi-length",
+      "name": "Market stripe A-line midi length",
+      "kind": "skirt-length",
+      "options": {
+        "length": "midi",
+        "shape": "a-line"
+      },
+      "faces": {
+        "side1": {
+          "name": "Market stripe",
+          "print": "stripe",
+          "colors": [
+            "#c8202f",
+            "#d9a23a",
+            "#f3e6c8",
+            "#6f7d4c"
+          ]
+        },
+        "side2": {
+          "name": "Sage",
+          "print": "plain",
+          "colors": [
+            "#8e9a6c"
+          ]
+        }
+      },
+      "bands": {
+        "A": {
+          "stock": 2,
+          "priceGBP": 98
+        },
+        "B": {
+          "stock": 2,
+          "priceGBP": 98
+        },
+        "C": {
+          "stock": 4,
+          "priceGBP": 98
+        },
+        "D": {
+          "stock": 3,
+          "priceGBP": 98
+        },
+        "E": {
+          "stock": 2,
+          "priceGBP": 98
+        },
+        "F": {
+          "stock": 0,
+          "priceGBP": 98
+        }
+      },
+      "madeToMeasure": {
+        "priceGBP": 138,
+        "weeks": 2
+      },
+      "description": "Mid-calf and gently A-line, with the stripes chevroned at the side seams. Reverse it for a quiet sage skirt."
+    },
+    {
+      "id": "pip-gingham-shorts-base",
+      "name": "Picnic gingham shorts base",
+      "kind": "shorts-base",
+      "options": {},
+      "faces": {
+        "side1": {
+          "name": "Picnic gingham",
+          "print": "gingham",
+          "colors": [
+            "#c8202f",
+            "#f3e6c8"
+          ]
+        },
+        "side2": {
+          "name": "Cream",
+          "print": "plain",
+          "colors": [
+            "#efe2c4"
+          ]
+        }
+      },
+      "bands": {
+        "A": {
+          "stock": 1,
+          "priceGBP": 150
+        },
+        "B": {
+          "stock": 3,
+          "priceGBP": 150
+        },
+        "C": {
+          "stock": 3,
+          "priceGBP": 150
+        },
+        "D": {
+          "stock": 2,
+          "priceGBP": 150
+        },
+        "E": {
+          "stock": 0,
+          "priceGBP": 150
+        },
+        "F": {
+          "stock": 1,
+          "priceGBP": 150
+        }
+      },
+      "madeToMeasure": {
+        "priceGBP": 190,
+        "weeks": 2
+      },
+      "description": "High-waisted shorts with button tabs at the waist. Zip on any SZUGAR trouser legs at the leg openings."
+    },
+    {
+      "id": "pip-stripe-flared-leg",
+      "name": "Market stripe flared trouser legs",
+      "kind": "trouser-leg",
+      "options": {
+        "length": "ankle",
+        "shape": "flared"
+      },
+      "faces": {
+        "side1": {
+          "name": "Market stripe",
+          "print": "stripe",
+          "colors": [
+            "#c8202f",
+            "#d9a23a",
+            "#f3e6c8",
+            "#6f7d4c"
+          ]
+        },
+        "side2": {
+          "name": "Mustard",
+          "print": "plain",
+          "colors": [
+            "#d9a23a"
+          ]
+        }
+      },
+      "bands": {
+        "A": {
+          "stock": 0,
+          "priceGBP": 125
+        },
+        "B": {
+          "stock": 2,
+          "priceGBP": 125
+        },
+        "C": {
+          "stock": 3,
+          "priceGBP": 125
+        },
+        "D": {
+          "stock": 2,
+          "priceGBP": 125
+        },
+        "E": {
+          "stock": 2,
+          "priceGBP": 125
+        },
+        "F": {
+          "stock": 1,
+          "priceGBP": 125
+        }
+      },
+      "madeToMeasure": {
+        "priceGBP": 165,
+        "weeks": 3
+      },
+      "description": "A pair of ankle-length legs with a proper 70s flare from the knee. Zip them on for trousers, off for shorts."
+    },
+    {
+      "id": "pip-poppy-balloon-leg",
+      "name": "Poppy balloon knee legs",
+      "kind": "trouser-leg",
+      "options": {
+        "length": "knee",
+        "shape": "balloon"
+      },
+      "faces": {
+        "side1": {
+          "name": "Poppy field",
+          "print": "poppy",
+          "colors": [
+            "#f3e6c8",
+            "#c8202f",
+            "#2b1b17",
+            "#6f7d4c"
+          ]
+        },
+        "side2": {
+          "name": "Sage",
+          "print": "plain",
+          "colors": [
+            "#8e9a6c"
+          ]
+        }
+      },
+      "bands": {
+        "A": {
+          "stock": 2,
+          "priceGBP": 95
+        },
+        "B": {
+          "stock": 2,
+          "priceGBP": 95
+        },
+        "C": {
+          "stock": 1,
+          "priceGBP": 95
+        },
+        "D": {
+          "stock": 1,
+          "priceGBP": 95
+        },
+        "E": {
+          "stock": 1,
+          "priceGBP": 95
+        },
+        "F": {
+          "stock": 0,
+          "priceGBP": 95
+        }
+      },
+      "madeToMeasure": {
+        "priceGBP": 135,
+        "weeks": 2
+      },
+      "description": "A pair of gathered legs that balloon to a cuffed band at the knee, for culottes that travel well."
+    },
+    {
+      "id": "pip-poppy-square-bodice",
+      "name": "Poppy square-neck bodice",
+      "kind": "bodice",
+      "options": {
+        "neckline": "square"
+      },
+      "faces": {
+        "side1": {
+          "name": "Poppy field",
+          "print": "poppy",
+          "colors": [
+            "#f3e6c8",
+            "#c8202f",
+            "#2b1b17",
+            "#6f7d4c"
+          ]
+        },
+        "side2": {
+          "name": "Cream",
+          "print": "plain",
+          "colors": [
+            "#efe2c4"
+          ]
+        }
+      },
+      "bands": {
+        "A": {
+          "stock": 1,
+          "priceGBP": 210
+        },
+        "B": {
+          "stock": 2,
+          "priceGBP": 210
+        },
+        "C": {
+          "stock": 3,
+          "priceGBP": 210
+        },
+        "D": {
+          "stock": 2,
+          "priceGBP": 210
+        },
+        "E": {
+          "stock": 1,
+          "priceGBP": 210
+        },
+        "F": {
+          "stock": 1,
+          "priceGBP": 210
+        }
+      },
+      "madeToMeasure": {
+        "priceGBP": 250,
+        "weeks": 3
+      },
+      "description": "A corset-inspired bodice with a square neck and cap sleeves. Side lacing over an underlay closes edge to edge or opens 5 cm a side."
+    },
+    {
+      "id": "pip-poppy-bishop-sleeve",
+      "name": "Poppy bishop sleeves",
+      "kind": "sleeve",
+      "options": {
+        "length": "wrist",
+        "shape": "bishop"
+      },
+      "faces": {
+        "side1": {
+          "name": "Poppy field",
+          "print": "poppy",
+          "colors": [
+            "#f3e6c8",
+            "#c8202f",
+            "#2b1b17",
+            "#6f7d4c"
+          ]
+        },
+        "side2": {
+          "name": "Cream",
+          "print": "plain",
+          "colors": [
+            "#efe2c4"
+          ]
+        }
+      },
+      "bands": {
+        "A": {
+          "stock": 2,
+          "priceGBP": 85
+        },
+        "B": {
+          "stock": 3,
+          "priceGBP": 85
+        },
+        "C": {
+          "stock": 2,
+          "priceGBP": 85
+        },
+        "D": {
+          "stock": 2,
+          "priceGBP": 85
+        },
+        "E": {
+          "stock": 1,
+          "priceGBP": 85
+        },
+        "F": {
+          "stock": 1,
+          "priceGBP": 85
+        }
+      },
+      "madeToMeasure": {
+        "priceGBP": 125,
+        "weeks": 2
+      },
+      "description": "A pair of full sleeves gathered into a narrow wrist band, folk-blouse style. They zip onto any SZUGAR cap sleeve."
+    },
+    {
+      "id": "pip-gingham-puff-sleeve",
+      "name": "Gingham puff elbow sleeves",
+      "kind": "sleeve",
+      "options": {
+        "length": "elbow",
+        "shape": "puff"
+      },
+      "faces": {
+        "side1": {
+          "name": "Picnic gingham",
+          "print": "gingham",
+          "colors": [
+            "#c8202f",
+            "#f3e6c8"
+          ]
+        },
+        "side2": {
+          "name": "Crimson",
+          "print": "plain",
+          "colors": [
+            "#a3162c"
+          ]
+        }
+      },
+      "bands": {
+        "A": {
+          "stock": 1,
+          "priceGBP": 72
+        },
+        "B": {
+          "stock": 2,
+          "priceGBP": 72
+        },
+        "C": {
+          "stock": 2,
+          "priceGBP": 72
+        },
+        "D": {
+          "stock": 1,
+          "priceGBP": 72
+        },
+        "E": {
+          "stock": 0,
+          "priceGBP": 72
+        },
+        "F": {
+          "stock": 1,
+          "priceGBP": 72
+        }
+      },
+      "madeToMeasure": {
+        "priceGBP": 112,
+        "weeks": 2
+      },
+      "description": "A pair of short puffed sleeves that end above the elbow. Add them for a picnic, zip them off when it gets hot."
+    }
+  ]
+}

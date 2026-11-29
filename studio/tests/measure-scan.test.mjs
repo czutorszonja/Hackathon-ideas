@@ -252,3 +252,87 @@ test('bad arguments to normalizeScan / measureBody refuse without throwing', () 
   const r = measureBody(new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1)));
   assert.equal(r.ok, false);
 });
+
+// ---------------------------------------------------------------------------
+// Figures for the bodice, sleeve and trouser modules
+
+const NEW_FIGS = ['upperArm', 'thigh', 'shoulder', 'backLength', 'armLength', 'bodyRise'];
+
+function assertNewFigures(m, truth, tol = 1.5, label = '', keys = NEW_FIGS) {
+  for (const k of keys) {
+    assert.ok(Number.isFinite(m[k]), `${label} ${k} missing (${m[k]})`);
+    assert.ok(Math.abs(m[k] - truth[k]) <= tol, `${label} ${k}: measured ${m[k]} vs ${truth[k].toFixed(2)}`);
+  }
+}
+
+test('generator truth carries the new figures, in plausible human ranges', () => {
+  const t = makeSampleBody().userData.truth;
+  const ranges = { upperArm: [22, 40], thigh: [40, 75], shoulder: [10, 18], backLength: [33, 45], armLength: [50, 65], bodyRise: [22, 32] };
+  for (const [k, [lo, hi]] of Object.entries(ranges)) assert.ok(t[k] > lo && t[k] < hi, `${k} ${t[k]}`);
+  // the upperArm option calibrates the biceps girth exactly
+  assert.ok(Math.abs(makeSampleBody({ upperArm: 32 }).userData.truth.upperArm - 32) < 0.01);
+});
+
+test('sample OBJ: upper arm, thigh, shoulder, back length, arm length and body rise (±1.5 cm)', async () => {
+  const truth = makeSampleBody().userData.truth;
+  const r = await measureScanFile(sampleFile());
+  assert.equal(r.ok, true, r.reason);
+  const m = r.measurements;
+  assertNewFigures(m, truth, 1.5, 'sample');
+  assert.equal(r.confidence, 'good', r.notes.join(' | '));
+  assert.equal(m.bodyRise, m.waistHeight - m.crotchHeight + 1.5);
+  assert.ok(Math.abs(m.crotchHeight - truth.crotchHeight) <= 1, `crotch ${m.crotchHeight}`);
+  // loops for the new figures are returned for display
+  assert.ok(r.slices.upperArm.loop.length > 12 && r.slices.upperArm.normal.length === 3);
+  assert.ok(r.slices.thigh.loop.length > 12 && Math.abs(r.slices.thigh.y - (m.crotchHeight - 5)) < 0.6);
+  assert.ok(r.landmarks.shoulderPoints.length === 2 && r.landmarks.neckPoints.length === 2);
+  // the neck and shoulder points land near the generator's landmarks
+  const L = truth.landmarks;
+  const sp = r.landmarks.shoulderPoints.find((p) => p[0] > 0), np = r.landmarks.neckPoints.find((p) => p[0] > 0);
+  assert.ok(Math.hypot(sp[0] - L.shoulderPoint[0], sp[1] - L.shoulderPoint[1]) < 1.5, `shoulder point ${sp}`);
+  assert.ok(Math.hypot(np[0] - L.neckPoint[0], np[1] - L.neckPoint[1]) < 1.5, `neck point ${np}`);
+});
+
+test('new figures hold for a taller, fuller body, thicker arms and other arm angles', async () => {
+  for (const opts of [
+    { heightCm: 178, bust: 104, waist: 88, hip: 108 },
+    { upperArm: 32 },
+    { armAngleDeg: 35 },
+    { armAngleDeg: 18 },
+  ]) {
+    const g = makeSampleBody(opts);
+    const r = measureBody(new THREE.Mesh(g));
+    assert.equal(r.ok, true, r.reason);
+    assertNewFigures(r.measurements, g.userData.truth, 1.5, JSON.stringify(opts));
+  }
+});
+
+test('new figures scale with the heightCm override', async () => {
+  const loaded = await loadScanFile(sampleFile());
+  const norm = normalizeScan(loaded.object, { heightCm: 180 });
+  const m = measureBody(norm.mesh).measurements;
+  const t = makeSampleBody().userData.truth, f = 180 / 165;
+  const scaled = Object.fromEntries(NEW_FIGS.map((k) => [k, k === 'bodyRise' ? (t.bodyRise - 1.5) * f + 1.5 : t[k] * f]));
+  assertNewFigures(m, scaled, 1.5, 'h180');
+});
+
+test('arms touching the body: upper-arm note, figures still reported or null (never NaN)', async () => {
+  const g = makeSampleBody({ armAngleDeg: 3 });
+  const r = await measureScanFile(fileFrom('arms-down.obj', geometryToOBJ(g, { scale: 0.01 })));
+  assert.equal(r.ok, true, r.reason);
+  assert.ok(r.notes.some((n) => /upper-arm/i.test(n) && /touch/i.test(n)), r.notes.join(' | '));
+  for (const k of NEW_FIGS) assert.ok(r.measurements[k] === null || Number.isFinite(r.measurements[k]), k);
+  // figures that don't depend on the arms being clear are still right
+  assertNewFigures(r.measurements, g.userData.truth, 1.5, 'arms-down', ['thigh', 'backLength', 'bodyRise', 'armLength']);
+});
+
+test('a body without arms: arm figures are null with a note, the rest still measures', () => {
+  const g2 = makeSampleBody({ arms: false });
+  const r = measureBody(new THREE.Mesh(g2));
+  assert.equal(r.ok, true, r.reason);
+  assert.equal(r.measurements.upperArm, null);
+  assert.equal(r.measurements.armLength, null);
+  assert.ok(r.notes.some((n) => /arms/i.test(n)), r.notes.join(' | '));
+  assertGirths(r.measurements, TRUTH, 1, 'armless');
+  assert.ok(Number.isFinite(r.measurements.thigh) && Number.isFinite(r.measurements.bodyRise));
+});
