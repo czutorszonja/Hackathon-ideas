@@ -68,6 +68,7 @@ export const DEFAULTS = Object.freeze({
   frontNeckWidth: (neck) => neck / 5 - 0.7, // Aldrich
   frontNeckDepth: (neck) => neck / 5 - 0.2, // Aldrich
   backNeckWidth: (neck) => neck / 5 - 0.2,  // Aldrich
+  backShoulderEaseCm: 0.7,     // back shoulder this much longer than the front, eased in over the shoulder blade (Aldrich gives the back ~1 cm, as a dart or ease) // check
   shoulderSlopeDeg: Object.freeze({ back: 18, front: 18 }), // below horizontal; front measured with the bust dart closed (a compromise between a 22–23° body slope and Aldrich's open-dart front, which closes to ~5°; keeps the front armhole within a few cm of the back) // check
   widthLineLevel: 0.45,        // back-width / chest point this far from shoulder level down to the chest line
   armholeDiagonalCm: Object.freeze({ back: 2.5, front: 2.0 }), // Aldrich armhole checks
@@ -82,8 +83,11 @@ export const DEFAULTS = Object.freeze({
     eyeletInsetCm: 1.2,        // eyelet centres from the finished edge
     endClearanceCm: 1.5,       // first/last eyelet from the underarm / waist corner
     stripCm: 3,                // interfaced eyelet strip along each laced edge
-    underlayBeyondCm: 7.5,     // underlay shows 7.5 cm beyond the back edge: 5 cm gap + 2.5 cm under the front
-    underlayStitchCm: 2.5,     // underlay topstitched to the back 2.5 cm in from its laced edge (behind the eyelets)
+    underlayBeyondCm: 7.5,     // underlay reaches 7.5 cm beyond the back edge: 5 cm gap + 2.5 cm under the front
+    // REVERSIBLE UNDERLAY: its long edge is caught in the back's laced-edge seam, between the two layers,
+    // so it hangs from the very edge and falls to whichever face is inside — print shows through the gap
+    // on side 1, plain on side 2, and it never covers the back's eyelets.
+    gradeInEdgeCm: 0.6,        // seam allowances inside the laced edges graded to this, so the eyelets (1.2 cm in) clear them
   }),
   capSleeve: Object.freeze({
     lengthCm: JOINS.sleeve.distanceBelowShoulderCm, // 10 cm from the standard
@@ -94,9 +98,13 @@ export const DEFAULTS = Object.freeze({
   necklines: Object.freeze({
     // widenCm: neck point moved along the shoulder (front and back alike, so the
     // shoulder seams still match); depths are changes to the block's CF / CB neck depth.
-    high:   Object.freeze({ widenCm: 0,   frontDepthCm: -1,  backDepthCm: 0 }),   // high round (jewel) neck
+    // high round (jewel) neck: the block neckline sits right at the base of the neck with no ease, and this
+    // neck is non-stretch and two-layered, so it is widened 0.5 cm and dropped 0.5 cm at CF: it finishes
+    // at least 1 cm bigger than the neck (summary.necklineCm; the CF zip opens it to get in)
+    high:   Object.freeze({ widenCm: 0.5, frontDepthCm: 0.5, backDepthCm: 0 }),
+    minNeckEaseCm: 1,
     boat:   Object.freeze({ widenCm: 4.5, frontDepthCm: -2.8, backDepthCm: 1 }),  // wide, shallow, almost straight // check
-    square: Object.freeze({ widenCm: 3,   frontDepthCm: 5,   backDepthCm: 3, cornerCm: 1.2 }), // check
+    square: Object.freeze({ widenCm: 3,   frontDepthCm: 5,   backDepthCm: 3, cornerCm: 1.2, blendCm: 3 }), // sides curve over the top blendCm to leave the shoulder square // check
     v:      Object.freeze({ widenCm: 1.5, frontDepthCm: 9,   backDepthCm: 0.5, bowCm: 0.4 }),   // V slightly hollowed so it does not gape // check
   }),
   minShoulderSeamCm: 5,
@@ -106,9 +114,17 @@ export const DEFAULTS = Object.freeze({
 function neckline(kind, side, centre, np, s, N) {
   const into = [-s[1], s[0]]; // perpendicular to the shoulder, pointing down into the bodice
   if (kind === 'square' && side) {
-    const r = N.cornerCm;
-    const corner = [np[0], centre[1]];
-    return [centre, [corner[0] - r, corner[1]], ...sampleBezier([corner[0] - r, corner[1]], [corner[0] - r * 0.45, corner[1]], [corner[0], corner[1] - r * 0.45], [corner[0], corner[1] - r], 6).slice(1), np];
+    // horizontal across from the centre, a small rounded corner, then up the side, which turns over the
+    // last few cm so it leaves the shoulder at a right angle (front + back = 180°: no point at the seam)
+    const r = N.cornerCm, depth = centre[1] - np[1];
+    const blend = Math.min(N.blendCm, 0.45 * depth);
+    const xSide = np[0] - s[1] * blend;            // the side sits where the square-off from the shoulder lands
+    const corner = [xSide, centre[1]];
+    const top = [xSide, corner[1] - r];
+    const k = 0.5 * (top[1] - np[1]);
+    return [centre, [corner[0] - r, corner[1]],
+      ...sampleBezier([corner[0] - r, corner[1]], [corner[0] - r * 0.45, corner[1]], [corner[0], corner[1] - r * 0.45], top, 6).slice(1),
+      ...sampleBezier(top, [top[0], top[1] - k], add(np, mul(into, k)), np, 12).slice(1)];
   }
   if (kind === 'v' && side === 'front') {
     const m = lerp(centre, np, 0.5), d = unit(sub(np, centre)), nrm = [d[1], -d[0]]; // bow towards the neck (up-left)
@@ -149,7 +165,7 @@ export function draftBodice(input) {
     const opts = { ...BODICE_OPTION_DEFAULTS, ...(inp.options && typeof inp.options === 'object' ? inp.options : {}) };
     if (!BODICE_OPTIONS.neckline.includes(opts.neckline)) return refuse('options.neckline', "Neckline must be 'square', 'boat', 'high' or 'v'.");
     const C = DEFAULTS, LC = C.lacing, SA = r.SA, F = r.frame;
-    const warnings = [...r.warnings], notes = [];
+    const warnings = [...r.girthWarnings, ...r.warnings], notes = [];
     const B = F.bust;                               // body bust the frame is drafted for
     const bustF = r.draftGirths.bust + C.ease.bustCm;   // finished bust, laced fully open
     const waistF = r.draftGirths.waist + C.ease.waistCm;
@@ -179,7 +195,7 @@ export function draftBodice(input) {
     const measuredShoulder = r.mode === 'measure' && inp.measurements && geom.isNum(inp.measurements.shoulder);
     const shoulder = measuredShoulder ? inp.measurements.shoulder : C.shoulder(B);
     F.shoulder = shoulder;
-    const SPb = add(NPb0, mul(sB, shoulder));
+    const SPb = add(NPb0, mul(sB, shoulder + C.backShoulderEaseCm));
     const UBblock = [sideX(bBust, yArm), yArm];
     const UB = [UBblock[0] - cutBack, yArm];        // laced edge: block side line moved 2.5 cm towards CB
     const SWb = [sideX(bBust, yW) - cutBack, yW];
@@ -282,12 +298,11 @@ export function draftBodice(input) {
       ],
       darts: backDarts,
       grainline: { from: [bBust * 0.62, yArm - 6], to: [bBust * 0.62, yW - 4] },
-      notches: [armB.notch, pointAtLength(armBblock, armB.blockLen - C.notchFromUnderarmCm.back - 0.6).p, SPb], // double balance notch at the back
+      notches: [armB.notch, pointAtLength(armBblock, armB.blockLen - C.notchFromUnderarmCm.back - 0.6).p, SPb, UB, SWb], // double balance notch at the back; underlay ends at the laced edge's corners
       guides: [
         { kind: 'fold', label: 'CB fold', from: [0, cbNeck[1]], to: [0, yW] },
         { kind: 'bust', label: 'Bust line', points: [[0, yB], [sideX(bBust, yB) - cutBack, yB]] },
         { kind: 'eyelet-strip', label: 'Interface 3 cm eyelet strip', points: [add(UB, mul([-1, 0], LC.stripCm)), add(SWb, mul([-1, 0], LC.stripCm))] },
-        { kind: 'underlay', label: 'Underlay stitch line', points: [add(UB, mul([-1, 0], LC.underlayStitchCm)), add(SWb, mul([-1, 0], LC.underlayStitchCm))] },
       ],
       eyelets: eyB,
       labels: [
@@ -295,7 +310,7 @@ export function draftBodice(input) {
         { text: 'Cut 1 on fold in each fabric', at: [3, yArm - 2] },
         { text: `${bandTxt} · ${nlName} neck`, at: [3, yArm - 1.2] },
         { text: 'CB FOLD', at: [0.7, yW - 3], rotate: -90, size: 'small' },
-        { text: 'LACED EDGE — eyelets', at: [UB[0] - 3.2, yArm + 3], rotate: 90, size: 'small' },
+        { text: 'LACED EDGE — eyelets · underlay caught in this seam', at: [UB[0] - 3.2, yArm + 3], rotate: 90, size: 'small' },
         { text: 'open underarm', at: [armB.notch[0] - 4.5, armB.notch[1] + 1.2], size: 'small' },
       ],
     });
@@ -328,22 +343,22 @@ export function draftBodice(input) {
         { text: 'LACED EDGE — eyelets', at: add(add(UF, mul(sideDirF, 3)), mul(inFront[0] < 0 ? inFront : mul(inFront, -1), 3.2)), rotate: 90 - (Math.atan2(sideDirF[0], sideDirF[1]) * 180) / Math.PI, size: 'small' },
       ],
     });
-    const underlayW = LC.underlayBeyondCm + LC.underlayStitchCm; // finished: 2.5 cm behind the back edge + 7.5 cm beyond
+    const underlayW = LC.underlayBeyondCm; // finished width beyond the back's laced edge: the 5 cm gap + 2.5 cm under the front
     const underlay = buildPiece({
       id: 'underlay', name: 'Lacing underlay', cut: 'Cut 2 in each fabric', copies: 2, onFold: false,
       edges: [
         { name: 'top', pts: [[0, 0], [underlayW, 0]], allowance: SA },
-        { name: 'front-edge', pts: [[underlayW, 0], [underlayW, sideLen]], allowance: SA },
+        { name: 'free-edge', pts: [[underlayW, 0], [underlayW, sideLen]], allowance: SA },
         { name: 'bottom', pts: [[underlayW, sideLen], [0, sideLen]], allowance: SA },
-        { name: 'back-edge', pts: [[0, sideLen], [0, 0]], allowance: SA },
+        { name: 'caught-edge', pts: [[0, sideLen], [0, 0]], allowance: SA },
       ],
       grainline: { from: [underlayW / 2, 3], to: [underlayW / 2, sideLen - 3] },
-      notches: [[LC.underlayStitchCm, 0], [LC.underlayStitchCm, sideLen]],
-      guides: [{ kind: 'underlay', label: 'Stitch to back', points: [[LC.underlayStitchCm, 0], [LC.underlayStitchCm, sideLen]] }],
+      notches: [[0, 0], [0, sideLen]],
       labels: [
-        { text: 'UNDERLAY', at: [3.4, 4], size: 'title', rotate: 90 },
-        { text: 'Cut 2 in each fabric', at: [5, 4], rotate: 90, size: 'small' },
-        { text: `${fmt(underlayW)} × ${fmt(sideLen)} cm finished`, at: [6, 4], rotate: 90, size: 'small' },
+        { text: 'UNDERLAY', at: [2.4, 4], size: 'title', rotate: 90 },
+        { text: 'Cut 2 in each fabric', at: [3.6, 4], rotate: 90, size: 'small' },
+        { text: `${fmt(underlayW)} × ${fmt(sideLen)} cm finished`, at: [4.4, 4], rotate: 90, size: 'small' },
+        { text: 'caught in back laced-edge seam', at: [0.6, 4], rotate: 90, size: 'small' },
       ],
     });
     const pieces = [front, back, cap.piece, underlay];
@@ -368,9 +383,9 @@ export function draftBodice(input) {
       `Bust dart moved from the neck point to the waist (pivot on the bust point), giving a front waist dart of ${fmt(dist(Lleg, Rleg))} cm stopping ${C.frontDartPointBelowBustCm} cm below the bust point; ${dartW > 0 ? `back waist dart ${fmt(dartW)} cm; ` : 'no back dart; '}${fmt(Math.abs(si))} cm ${si >= 0 ? 'taken in' : 'let out'} at each side seam at the waist.`,
       `Side lacing: 2.5 cm is cut from the front and the back at each side, so the laced edges MEET when worn by the smallest body in range (bust ${fmt(bustClosed)} cm, waist ${fmt(waistClosed)} cm finished) and GAP 5 cm per side at the largest (bust ${fmt(bustClosed + takeIn)}, waist ${fmt(waistClosed + takeIn)} cm).${r.mode === 'measure' ? ' Made to measure is worn at the middle: a 2.5 cm gap each side, with 5 cm to let out or take in.' : ''}`,
       `Each laced edge has ${eyeletsPerEdge} eyelets ${LC.eyeletSpacingCm} cm apart, ${LC.eyeletInsetCm} cm from the edge, through both layers and a ${LC.stripCm} cm interfacing strip; use hand- or machine-worked eyelets (they look the same on both faces) or two-part eyelets with matching washers. Lace with about ${fmt(Math.ceil((eyeletsPerEdge * 2 * Math.hypot(LC.eyeletSpacingCm, gap + 2 * LC.eyeletInsetCm) + 60) / 10) * 10, 0)} cm of cord or ribbon per side.`,
-      `Underlay (cut 2 in each fabric, bagged out, ${fmt(underlayW)} × ${fmt(sideLen)} cm finished): topstitch to the back ${LC.underlayStitchCm} cm in from the laced edge, behind the eyelets; it reaches ${LC.underlayBeyondCm} cm beyond the back edge — across the widest 5 cm gap and 2.5 cm under the front.`,
+      `Underlay (cut 2 in each fabric, ${fmt(underlayW)} × ${fmt(sideLen)} cm finished), made to work on BOTH faces: bag out the print and plain underlay layers along three sides, then catch the open long edge in the back's laced-edge seam, between the back's two layers, print side on the print side. Turned through, it hangs from the very edge of the back and folds to whichever face is inside, so it lies behind the gap and ${fmt(underlayW - gap)} cm under the front edge whichever way out the bodice is worn — print shows through the gap on side 1, plain on side 2 — and it never covers the back's eyelets. Grade the seam allowances inside every laced edge to ${LC.gradeInEdgeCm} cm so the eyelets (${LC.eyeletInsetCm} cm in) clear them.`,
       `CF opening: a ${fmt(cfZip)} cm reversible separating zip (double-sided rotating puller, as on reversible jackets). Sandwich the zip tape between the two layers when bagging out the CF edges — the teeth sit at the edge, nothing to face, and it works from either side.`,
-      `Cap sleeve: set into the upper armhole only, between the balance notches; below the notches the bodice armhole and the cap's underarm are separately finished (an open underarm, like a kimono's) so the lacing can run up to the underarm without changing the sleeve join. The cap ends ${C.capSleeve.lengthCm} cm below the shoulder point; its hem is the standard sleeve join, exactly ${fmt(J, 2)} cm, closed by a no. 3 reversible separating zip opening at the underarm seam. Any band-${r.bandId} SZUGAR sleeve zips on.`,
+      `Cap sleeve: set into the upper armhole only, between the balance notches; below the notches the bodice armhole and the cap's underarm are separately finished (an open underarm, like a kimono's) so the lacing can run up to the underarm without changing the sleeve join. The cost: the zip's box end sits about ${fmt(C.capSleeve.minUnderarmSeamCm)} cm below the armpit and the two finished edges can gape a little under a raised arm — grade the allowances there and use a soft no. 3 zip. If that matters more than lacing right to the top, a pattern cutter would stop the lacing ~4 cm below the underarm and sew the side closed above it. The cap ends ${C.capSleeve.lengthCm} cm below the shoulder point; its hem is the standard sleeve join, exactly ${fmt(J, 2)} cm, closed by a no. 3 reversible separating zip opening at the underarm seam. Any band-${r.bandId} SZUGAR sleeve zips on.`,
       `Reversible make: sew the darts, shoulders and caps in each layer separately (press the darts of the two layers in opposite directions), place the layers right sides together and bag out every edge — neck, CF with the zip, laced sides, underarms, waist and the cap hem with its zip tape — then turn through a gap at the waist and close it. Work the eyelets last.`,
       `Seam allowance ${fmt(SA)} cm on every edge except the CB fold (bagged out, so no hem allowance is needed).`,
     );

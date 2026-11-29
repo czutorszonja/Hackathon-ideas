@@ -336,3 +336,96 @@ test('a body without arms: arm figures are null with a note, the rest still meas
   assertGirths(r.measurements, TRUTH, 1, 'armless');
   assert.ok(Number.isFinite(r.measurements.thigh) && Number.isFinite(r.measurements.bodyRise));
 });
+
+// ---------------------------------------------------------------------------
+// Checks that don't rely on the generator's truth values
+
+test('shoulder and arm length agree with the Fit Standard and Aldrich, not just the generator', async () => {
+  const { DERIVED } = await import('../js/standard.js');
+  const r = await measureScanFile(sampleFile());
+  const m = r.measurements;
+  // Fit Standard estimate (0.0115 x bust + 11 = 12.0) and Aldrich size 12 (12.25)
+  assert.ok(Math.abs(m.shoulder - DERIVED.shoulder(m)) <= 1.5, `shoulder ${m.shoulder} vs standard ${DERIVED.shoulder(m)}`);
+  assert.ok(Math.abs(m.shoulder - 12.25) <= 1.5, `shoulder ${m.shoulder} vs Aldrich 12.25`);
+  assert.ok(Math.abs(m.armLength - DERIVED.armLength(m)) <= 2, `arm length ${m.armLength} vs standard ${DERIVED.armLength(m)}`);
+  // the two shoulder points sit a woman's shoulder width apart (~34-39 cm), not
+  // out on the deltoids (~42 cm and more)
+  const [a, b] = r.landmarks.shoulderPoints;
+  const width = Math.abs(a[0] - b[0]);
+  assert.ok(width > 33 && width < 39.5, `shoulder width ${width}`);
+  // and the generator's own acromion truth agrees with the references too
+  const t = makeSampleBody().userData.truth;
+  assert.ok(Math.abs(t.shoulder - 12.25) <= 1, `truth shoulder ${t.shoulder}`);
+});
+
+test('shoulder point is the bony tip for every arm angle and arm thickness', () => {
+  for (const opts of [{ armAngleDeg: 12 }, { armAngleDeg: 45 }, { upperArm: 38 }, { upperArm: 24 }]) {
+    const g = makeSampleBody(opts);
+    const r = measureBody(new THREE.Mesh(g));
+    assert.equal(r.ok, true, r.reason);
+    assert.ok(Math.abs(r.measurements.shoulder - g.userData.truth.shoulder) <= 1, `${JSON.stringify(opts)} shoulder ${r.measurements.shoulder} vs ${g.userData.truth.shoulder.toFixed(2)}`);
+    const sp = r.landmarks.shoulderPoints.find((p) => p[0] > 0), L = g.userData.truth.landmarks.shoulderPoint;
+    assert.ok(Math.hypot(sp[0] - L[0], sp[1] - L[1]) < 1.5, `${JSON.stringify(opts)} shoulder point ${sp}`);
+  }
+});
+
+function hipShift(geometry, dx) {
+  // pelvis and legs pushed sideways below the waist (weight on one leg)
+  const g = geometry.clone();
+  const p = g.attributes.position.array;
+  for (let i = 0; i < p.length; i += 3) p[i] += dx * Math.min(1, Math.max(0, (100 - p[i + 1]) / 25));
+  return g;
+}
+
+test('leaning to one side or standing on one leg keeps body rise and thigh, with a note', () => {
+  const base = makeSampleBody();
+  const t = base.userData.truth;
+  const LEAN = /lean|weight on one leg/i;
+  for (const [label, g, expectNote] of [
+    ['lean 1deg', transformed(base, new THREE.Matrix4().makeRotationZ((1 * Math.PI) / 180)), false],
+    ['lean 3deg', transformed(base, new THREE.Matrix4().makeRotationZ((3 * Math.PI) / 180)), true],
+    ['lean -2deg', transformed(base, new THREE.Matrix4().makeRotationZ((-2 * Math.PI) / 180)), true],
+    ['hip shift 4 cm', hipShift(base, 4), true],
+  ]) {
+    const n = normalizeScan(new THREE.Mesh(g));
+    assert.equal(n.ok, true, n.reason);
+    const r = measureBody(n.mesh);
+    assert.equal(r.ok, true, r.reason);
+    assertNewFigures(r.measurements, t, 1.5, label, ['thigh', 'bodyRise']);
+    assertGirths(r.measurements, TRUTH, 1, label);
+    if (expectNote) assert.ok(r.notes.some((x) => LEAN.test(x)), `${label}: ${r.notes.join(' | ')}`);
+  }
+});
+
+test('legs pressed together: no crotch, so body rise, crotch height and thigh are null with a note', () => {
+  const g = makeSampleBody();
+  const p = g.attributes.position.array;
+  for (let i = 0; i < p.length; i += 3) {
+    const y = p[i + 1];
+    if (Math.abs(p[i]) > 30 || y > 77.5 || y < 1) continue;
+    p[i] -= Math.sign(p[i]) * 6 * Math.min(1, (77.5 - y) / 4); // legs overlap below the crotch
+  }
+  const r = measureBody(new THREE.Mesh(g));
+  assert.equal(r.ok, true, r.reason);
+  assert.equal(r.measurements.bodyRise, null);
+  assert.equal(r.measurements.crotchHeight, null);
+  assert.equal(r.measurements.thigh, null);
+  assert.ok(r.notes.some((n) => /gap between your legs/i.test(n) && /body rise/i.test(n)), r.notes.join(' | '));
+  assertGirths(r.measurements, TRUTH, 1, 'legs together');
+});
+
+test('the upper-arm loop can be placed in 3D from centre, u and w', async () => {
+  const r = await measureScanFile(sampleFile());
+  const s = r.slices.upperArm;
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  for (const v of [s.u, s.w]) {
+    assert.ok(Math.abs(Math.hypot(...v) - 1) < 0.01);
+    assert.ok(Math.abs(dot(v, s.normal)) < 0.01);
+  }
+  assert.ok(Math.abs(dot(s.u, s.w)) < 0.01);
+  // the 3D points ring the arm: about the biceps radius from the centre, out at the side
+  const pts = s.loop.map(([a, b]) => [0, 1, 2].map((i) => s.centre[i] + a * s.u[i] + b * s.w[i]));
+  const rMean = pts.reduce((acc, q) => acc + Math.hypot(q[0] - s.centre[0], q[1] - s.centre[1], q[2] - s.centre[2]), 0) / pts.length;
+  assert.ok(Math.abs(2 * Math.PI * rMean - r.measurements.upperArm) < 2, `ring radius ${rMean}`);
+  assert.ok(pts.every((q) => Math.abs(q[0]) > 15), 'loop sits out on the arm');
+});

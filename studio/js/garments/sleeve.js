@@ -48,8 +48,9 @@ export const SLEEVE_DEFAULTS = Object.freeze({
   // slash and spread (bell, bishop): see flareBody()
   flare: Object.freeze({
     maxSpreadDeg: 75,     // the underarm seam never leans out more than this; a bigger flare is refused down to it (and the note says so)
-    endBlend: 0.2,        // share of the width at each underarm end over which the hem is eased square to the seam
-    blouseSkew: 0.66,     // bishop blouse peaks at u = 0.5^(1/0.66) ≈ 0.35 of the width from the back seam: behind the elbow
+    endBlend: 0.25,       // share of the width at each underarm end over which the hem is eased square to the seam
+    hemSamples: 160,      // hem polyline resolution (fine, so the hem really leaves the seam square)
+    blousePeak: 0.35,     // bishop blouse peaks 35% of the width from the back seam: behind the elbow, not at the top of the arm
   }),
   bishop: Object.freeze({ elbowBodyFactor: 1.35, wristBodyFactor: 1.5, blouseCm: Object.freeze({ elbow: 2, wrist: 3.5 }),
     minGatherRatio: 1.3,  // the gathered hem is always at least 1.3 × the cuff, whatever the arm measurements
@@ -444,27 +445,30 @@ function sleeveBody({ joinW, rise, x0, L, hemCirc }) {
  * the top of the arm — so EVERY slash line keeps its length: the underarm seam
  * stays as long as the plain sleeve's and the top edge is untouched (still the
  * exact join curve). Near each underarm end the hem is lengthened by at most
- * ~1 cm, fading out over ub of the width, so it leaves the seam at a right angle
+ * ~1.5 cm, fading out over a quarter of the width, so it leaves the seam at a right angle
  * (no point or dip at the seam once sewn). `blouse` adds extra length peaking
  * towards the back of the arm (bishop). θmax is solved so the hem length is
  * `hemTarget`; it is capped at maxSpreadDeg so the seam never turns back up.
  * Returns the seams (top→hem), the hem (back → front) and the angle used.
  */
 function flareBody({ joinPts, L, hemTarget, elbow = null, blouse = 0 }) {
-  const D = SLEEVE_DEFAULTS.flare, n = joinPts.length - 1;
-  const Wj = joinPts[n][0] - joinPts[0][0], cx = joinPts[0][0] + Wj / 2;
-  const u = joinPts.map((_, i) => i / n);
-  // base: start points and the plain sleeve's slash-line lengths
-  const base = elbow ? u.map((t) => [cx + (t - 0.5) * elbow.width, elbow.y]) : joinPts;
-  const len0 = elbow ? u.map(() => L - elbow.y) : joinPts.map((p) => L - p[1]);
+  const D = SLEEVE_DEFAULTS.flare, nj = joinPts.length - 1, n = D.hemSamples;
+  const x0 = joinPts[0][0], Wj = joinPts[nj][0] - x0, cx = x0 + Wj / 2, rise = joinPts[0][1];
+  const u = Array.from({ length: n + 1 }, (_, i) => i / n);
+  // base: start points (the join curve itself, evaluated finely — same formula as sleeveJoinLine — or
+  // the straight elbow line) and the plain sleeve's slash-line lengths
+  const base = elbow ? u.map((t) => [cx + (t - 0.5) * elbow.width, elbow.y]) : u.map((t) => [x0 + Wj * t, (rise * (1 + Math.cos(2 * Math.PI * t))) / 2]);
+  const len0 = elbow ? u.map(() => L - elbow.y) : base.map((p) => L - p[1]);
   const speed = elbow ? elbow.width : Wj; // |dB/du| at the ends (the join curve is level there)
-  const ub = D.endBlend, p = D.blouseSkew;
-  const endFix = (t, s) => (t < ub ? s * t * (1 - t / ub) ** 2 : 0);
+  // blouse: t²(1 − t)^q, peak at t = blousePeak, flat at both seams (so the hem stays square there)
+  const tp = D.blousePeak, q = (2 * (1 - tp)) / tp, peakVal = tp ** 2 * (1 - tp) ** q;
+  const ub = D.endBlend, bump = (t) => (t ** 2 * (1 - t) ** q) / peakVal;
+  const endFix = (t, s) => (t < ub ? s * t * (1 - t / ub) ** 3 : 0); // slope s at the seam, flat (C2) where it fades out
   const build = (th) => {
     const s = speed * Math.sin(th);
     return base.map((b, i) => {
       const t = u[i], a = th * (2 * t - 1);
-      const l = len0[i] + endFix(t, s) + endFix(1 - t, s) + blouse * Math.sin(Math.PI * t ** p) ** 2;
+      const l = len0[i] + endFix(t, s) + endFix(1 - t, s) + blouse * bump(t);
       return [b[0] + l * Math.sin(a), b[1] + l * Math.cos(a)];
     });
   };
@@ -479,10 +483,10 @@ function flareBody({ joinPts, L, hemTarget, elbow = null, blouse = 0 }) {
     }
   }
   const hem = build(th);
-  let leftSeam = [joinPts[0], hem[0]], rightSeam = [joinPts[n], hem[n]];
+  let leftSeam = [joinPts[0], hem[0]], rightSeam = [joinPts[nj], hem[n]];
   if (elbow) {
     leftSeam = roundCorner([joinPts[0], base[0], hem[0]]);
-    rightSeam = roundCorner([joinPts[n], base[n], hem[n]]);
+    rightSeam = roundCorner([joinPts[nj], base[n], hem[n]]);
   }
   // a ring part-way down the flare (for the 3D view)
   const ringAt = (f) => polyLen(base.map((b, i) => { const a = th * (2 * u[i] - 1), l = f * len0[i]; return [b[0] + l * Math.sin(a), b[1] + l * Math.cos(a)]; }));

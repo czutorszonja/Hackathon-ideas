@@ -10,8 +10,20 @@
 // The convex-hull girths of the torso at the bust / waist / hip levels are
 // calibrated numerically so they equal the requested measurements (a tape
 // measure spans hollows, so the hull is what a tape reads).
+//
+// geometry.userData.truth also carries the upper-body and trouser figures,
+// worked out from the generator's own shape rather than with the scanner's
+// rules: the acromion is the widest point of the trunk's shoulder (the arm's
+// rounded top is kept under it, as the deltoid sits under the bony tip), the
+// neck point is the base of the modelled neck, the biceps is the fullest arm
+// cross-section between armpit and elbow, the thigh is the leg ring 5 cm below
+// the crotch and the crotch is where the modelled legs meet. Shoulder and arm
+// length come out at the Fit Standard / Aldrich values for this body (about
+// 12.5 and 58 cm for 165 cm, 90/70/96).
 
 import * as THREE from '../vendor/three/three.module.js';
+// body rise = waist height - crotch height + this allowance, by definition
+import { SEAT_ALLOWANCE_CM } from './measure-scan.js';
 
 // Fractions of height. Kept in step with the search bands in measure-scan.js.
 export const SAMPLE_LANDMARKS = {
@@ -112,8 +124,6 @@ const ANKLE_X = 10.0; // ankle centre distance from the midline
 // shoulder joint (centre of the arm's top): under and just inside the acromion
 const SHOULDER = { x: 16.8, t: 0.796, z: -0.6 };
 
-// Body rise = waist height - crotch height + this (same constant as measure-scan.js).
-const SEAT_ALLOWANCE_CM = 1.5;
 
 function ellipsePerimeter(a, b) { // Ramanujan II
   const h = ((a - b) / (a + b)) ** 2;

@@ -23,21 +23,37 @@
 //              read too big on an A-pose arm), convex hull of that one arm loop.
 //   thigh      one leg loop's convex-hull girth 5 cm below the crotch (mean of
 //              both legs when both are clear).
-//   shoulder   neck point to shoulder point, straight 3D distance. Both points
-//              come from the front-view outline: the neck point is where the side
-//              of the neck turns onto the shoulder slope (outline flatter than
-//              45 degrees), the shoulder point where the slope turns down the
-//              outside of the arm (steeper than 45 degrees). Approximate: in an
-//              A-pose this is the outer edge of the shoulder, which can read a
-//              little longer than a tape to the bony tip.
-//   backLength nape to waist, vertical: neck-point height minus waist height
-//              (a tape following the curve of the back reads ~1-2 cm more).
-//   armLength  shoulder point to the centre of the wrist (narrowest arm loop
-//              between the elbow and the hand), straight line: assumes the arm
-//              hangs straight, as it does in an A-pose.
+//   shoulder   neck point to shoulder point, straight 3D distance, from the
+//              front-view outline. Neck point: where the side of the neck turns
+//              onto the shoulder slope (outline flatter than 45 degrees).
+//              Shoulder point: the bony tip of the shoulder (acromion), where the
+//              straight shoulder slope ends and the outline starts rounding down
+//              over the arm (20 degrees steeper than the fitted slope). The outer
+//              edge over the deltoid, where the outline turns steeper than 45
+//              degrees, is ~2-4 cm further out and is NOT the shoulder point; it
+//              is only used to start following the arm. Checked against the
+//              generator's acromion and the Fit Standard / Aldrich shoulder
+//              (12-12.5 cm for a 90 cm bust).
+//   backLength side-neck-point height minus waist height (vertical). Not the
+//              tape from the centre-back nape: the side neck point sits ~1.5-2 cm
+//              above the nape, which roughly cancels the 1-2 cm a tape gains
+//              following the curve of the back, so it reads close to (and on
+//              rounded backs a little under) a nape-to-waist tape.
+//   armLength  shoulder point (acromion) to the centre of the wrist (narrowest
+//              arm loop between the elbow and the hand), straight line: assumes
+//              the arm hangs straight, as it does in an A-pose.
 //   bodyRise   waist height - crotch height + SEAT_ALLOWANCE_CM (1.5 cm): the
 //              crotch level found in a scan is the top of the gap between the
 //              legs; a sitting body-rise tape also passes under the seat curve.
+//              The crotch is found from the leg gap itself (where the trunk
+//              splits into two legs), so leaning or standing on one leg doesn't
+//              move it; both get a note. With no clear gap between the legs,
+//              bodyRise, crotchHeight and thigh are null (with a note).
+//
+// slices.upperArm = {side, alongArm, centre, normal, u, w, loop}: loop points
+// [a, b] are at centre + a*u + b*w in 3D. slices.thigh = {y, side, loop} with
+// [x, z] points relative to the torso axis, like the bust/waist/hip loops.
+// landmarks = {neckPoints, shoulderPoints, wrists} in normalized 3D cm.
 
 import * as THREE from '../vendor/three/three.module.js';
 import { GLTFLoader } from '../vendor/three/addons/loaders/GLTFLoader.js';
@@ -822,7 +838,7 @@ export function measureBody(mesh, opts = {}) {
       const big = s.loops.filter((l) => l.area > 40 && Math.abs(l.centroid[0] - axis[0]) < 30).sort((a, b) => b.area - a.area);
       if (big.length < 2 || big[1].area < 0.4 * big[0].area) return null;
       const [L, R] = big[0].centroid[0] < big[1].centroid[0] ? [big[0], big[1]] : [big[1], big[0]];
-      if (R.centroid[0] - L.centroid[0] < 0.4 * (L.width + R.width)) return null; // not side by side
+      if (R.minX - L.maxX < -1) return null; // overlapping, not side by side (legs pressed together)
       return { L, R, x: (L.maxX + R.minX) / 2 };
     };
     let crotchY = null, crotchX = axis[0];
@@ -1310,6 +1326,9 @@ function measureLimbs({ arr, slicer, slice, axis, H, crotchY, crotchX, crotchFou
         alongArm: round1(f0.biceps.s - f0.a.sStart),
         centre: f0.a.ps.to3D(f0.biceps.s, [0, 0]).map(round1),
         normal: f0.a.d.map((v) => Math.round(v * 1000) / 1000),
+        // the loop's [a, b] points sit at centre + a * u + b * w in 3D
+        u: f0.a.ps.u.map((v) => Math.round(v * 1000) / 1000 + 0),
+        w: f0.a.ps.w.map((v) => Math.round(v * 1000) / 1000 + 0),
         loop: (pts.length > 240 ? pts.filter((_, i) => i % Math.ceil(pts.length / 240) === 0) : pts).map((p) => [round1(p[0]) + 0, round1(p[1]) + 0]),
       };
     }
