@@ -498,7 +498,8 @@ test('knee lengths come from one source: a measured waist-to-floor, or height', 
     const t = ok('trouser-leg', FITS[1], { length: 'knee', shape: 'straight' }, m).summary;
     assert.ok(Math.abs(t.hemFromWaistCm - (wtf * (1 - G.kneeCentreShareOfWtf) + G.kneeHemBelowKneeCm)) < 0.01, `trouser knee ${t.hemFromWaistCm} for wtf ${wtf}`);
     const a = ok('trouser-leg', FITS[1], { length: 'ankle', shape: 'straight' }, m).summary;
-    assert.ok(Math.abs(a.hemFromWaistCm - (wtf - G.ankleHemAboveFloorCm)) < 0.01);
+    // an ankle hem sits just above the top of the foot: 0.065 x height, scaled with a measured waist-to-floor
+    assert.ok(Math.abs(a.hemFromWaistCm - (wtf - G.ankleHemAboveFloorFromHeight * wtf / G.waistToFloorFromHeight)) < 0.01);
     const k = ok('skirt-length', FITS[1], { length: 'knee', shape: 'a-line' }, m).summary;
     assert.ok(Math.abs(k.totalLengthFromWaistCm - SKIRT_DEFAULTS.length.kneeFromWaistToFloor * wtf) < 0.01, `skirt knee ${k.totalLengthFromWaistCm}`);
   }
@@ -587,9 +588,9 @@ test('shorts and trouser legs are one trouser cut at the zip: both cross the joi
     assert.ok(Math.abs(st.summary.kneeLineCm - (crotch + (wtf - crotch) / 2 - 5 - (crotch + 6))) < 0.05, `knee line ${st.summary.kneeLineCm}`);
     // a straight leg is straight below the knee: hem 2 cm narrower than the knee
     assert.ok(Math.abs(st.summary.kneeCm - st.summary.hemCm - 2) < 0.01, `straight knee ${st.summary.kneeCm} hem ${st.summary.hemCm}`);
-    // a knee-length straight leg narrows gently: hem 0.9 x the join, not a funnel in the big bands
+    // a knee-length straight leg narrows gently: hem 0.8 x the join, not a funnel in the big bands
     const kn = ok('trouser-leg', fit, { length: 'knee', shape: 'straight' });
-    assert.ok(Math.abs(kn.summary.hemCm - 0.9 * kn.summary.joinCm) < 0.01, `knee hem ${kn.summary.hemCm}`);
+    assert.ok(Math.abs(kn.summary.hemCm - 0.8 * kn.summary.joinCm) < 0.01, `knee hem ${kn.summary.hemCm}`);
   }
   // the old notes are gone
   assert.ok(!ok('shorts-base', FITS[1]).notes.some((n) => /end square to the join/.test(n)));

@@ -1,6 +1,6 @@
 // The SZUGAR collective's shared links, the same on every designer site (copied from
-// designers/_template by designers/sync.mjs). Change the URL to the studio's https
-// address once it is hosted, then run sync.mjs.
+// designers/_template by designers/sync.mjs). scripts/set-origins.mjs sets the studio's
+// URL from deploy/origins.json and runs sync.mjs.
 
 /** The SZUGAR Studio: where a visitor measures, finds a band and plans a whole outfit. */
 export const STUDIO = Object.freeze({

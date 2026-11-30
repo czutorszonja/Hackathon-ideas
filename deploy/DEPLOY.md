@@ -1,0 +1,170 @@
+# Putting the four SZUGAR sites online
+
+Written 30 November 2026. Four sites, four web addresses, one command.
+
+| Site | Folder in the repo | Upload folder | Cloudflare project | Address |
+| --- | --- | --- | --- | --- |
+| SZUGAR Studio | `studio/` | `deploy/dist/studio` | `szugar-studio` | https://szugar-studio.pages.dev |
+| SZUGAR × Pipacs | `designers/pipacs/` | `deploy/dist/pipacs` | `szugar-pipacs` | https://szugar-pipacs.pages.dev |
+| SZUGAR × Kavics | `designers/kavics/` | `deploy/dist/kavics` | `szugar-kavics` | https://szugar-kavics.pages.dev |
+| The Remnant Room | `fabric-shop/` | `deploy/dist/remnant_room` | `szugar-remnant-room` | https://szugar-remnant-room.pages.dev |
+
+## How it works
+
+The sites call each other, so each one names the others' addresses. In the repository
+those are local test addresses (`http://127.0.0.1:8080` and so on). One command swaps
+them all for the real ones:
+
+```shell
+node scripts/set-origins.mjs cloudflare --out deploy/dist
+```
+
+It reads the `cloudflare` profile in `deploy/origins.json`, and writes the four sites,
+ready to upload, into `deploy/dist/`. It leaves the repository as it is. It also checks
+that no local address or file path is left in them, and that each site's `_headers`
+file is right. It needs only Node.js, so Cloudflare can run it for you.
+
+## Why Cloudflare Pages
+
+- It is free, and it can build from a **private** GitHub repository.
+- One project per site gives each site its **own address** (origin). The sites need
+  that: each keeps its visitor's AI key, bag or basket apart, and each trusts the
+  others by address.
+- It reads the `_headers` file in each site. That file lets other sites read the agent
+  files (`Access-Control-Allow-Origin: *`) and locks down the sandbox worker.
+
+**Not GitHub Pages.** All of one account's project sites share one address
+(`https://czutorszonja.github.io`), only the path differs. The four sites would share
+one origin: one visitor's key and storage, and no way for one site to trust another by
+address. GitHub Pages also ignores `_headers`, and a private repository needs a paid
+plan for it.
+
+**Netlify works too** (see the end). It also reads `_headers`.
+
+## Steps on Cloudflare (phone-friendly)
+
+You need a free Cloudflare account. Do this four times, once per row of the table.
+
+1. Open https://dash.cloudflare.com and sign in.
+2. Go to **Workers & Pages**, then **Create**, then the **Pages** tab, then
+   **Connect to Git**.
+3. Choose **GitHub**. The first time, let Cloudflare see the repository
+   `czutorszonja/Hackathon-ideas` (it can stay private).
+4. Pick that repository, then **Begin setup**.
+5. Fill in:
+   - **Project name:** `szugar-studio` (then `szugar-pipacs`, `szugar-kavics`,
+     `szugar-remnant-room`).
+   - **Production branch:** `main`.
+   - **Framework preset:** None.
+   - **Build command** (the same for all four):
+
+     ```text
+     node scripts/set-origins.mjs cloudflare --out deploy/dist
+     ```
+
+   - **Build output directory:** `deploy/dist/studio` (then `deploy/dist/pipacs`,
+     `deploy/dist/kavics`, `deploy/dist/remnant_room`).
+   - **Root directory:** leave it empty.
+6. Select **Save and Deploy**. A build takes about a minute.
+7. When it is done, Cloudflare shows the address. Check it is the one in the table.
+
+**If an address is different** (Cloudflare adds letters when a name is taken, such as
+`szugar-studio-4xa.pages.dev`): open `deploy/origins.json` on GitHub, tap the pencil,
+change that line in the `cloudflare` profile, and commit. Every project builds again by
+itself, with the new address.
+
+From then on, every push to `main` updates all four sites.
+
+## Or upload from a laptop (no Git link)
+
+With Node.js 22 on the laptop, from the repository folder:
+
+```shell
+node scripts/set-origins.mjs cloudflare --out deploy/dist
+npx wrangler login
+npx wrangler pages project create szugar-studio --production-branch main
+npx wrangler pages project create szugar-pipacs --production-branch main
+npx wrangler pages project create szugar-kavics --production-branch main
+npx wrangler pages project create szugar-remnant-room --production-branch main
+npx wrangler pages deploy deploy/dist/studio --project-name szugar-studio --branch main
+npx wrangler pages deploy deploy/dist/pipacs --project-name szugar-pipacs --branch main
+npx wrangler pages deploy deploy/dist/kavics --project-name szugar-kavics --branch main
+npx wrangler pages deploy deploy/dist/remnant_room --project-name szugar-remnant-room --branch main
+```
+
+The `project create` lines are needed once. After a change, run the first line and the
+four `deploy` lines again. A project made this way cannot later be linked to Git.
+
+## Checks after going live
+
+1. **Open each address.** Each page loads, and the studio's **Show pieces from the
+   collective** lists pieces from both designers. That list is read through each
+   designer's `bridge/action-bridge.html`, so it also shows the bridges work. (Cloudflare
+   drops `.html` from addresses with a redirect; the bridge pages still load.)
+2. **Headers.** From a laptop:
+
+   ```shell
+   curl -sI https://szugar-studio.pages.dev/agent-manifest.json | grep -i access-control
+   curl -sI https://szugar-studio.pages.dev/runtime/sandbox-worker.js | grep -i content-security
+   ```
+
+   The first should say `access-control-allow-origin: *`, the second
+   `default-src 'none'; script-src blob:; ...`. Do the same for the other three.
+3. **Partner checks**, with the starter kit (https://github.com/cognizant-ai-labs/agentic-web)
+   cloned next to the repository:
+
+   ```shell
+   S=../agentic-web/skills/agentify-website/scripts
+   node $S/check_partner.mjs https://szugar-pipacs.pages.dev/pipacs --origin https://szugar-studio.pages.dev
+   node $S/check_partner.mjs https://szugar-kavics.pages.dev/kavics --origin https://szugar-studio.pages.dev
+   node $S/check_partner.mjs https://szugar-remnant-room.pages.dev/remnant_room --origin https://szugar-studio.pages.dev
+   node $S/check_partner.mjs https://szugar-studio.pages.dev/szugar_studio
+   ```
+
+   Each should end without errors. (`node scripts/set-origins.mjs cloudflare` also writes
+   these into the READMEs; `node scripts/set-origins.mjs local` puts them back.)
+4. **The starter kit's validation script**, once the challenge publishes it: run it
+   against each of the four network URLs above.
+5. **Agent Atlas.** Check each site's address with the Agent Atlas checker and fix
+   anything it flags.
+6. **A live run with a real key.** On the studio, open **⚙ AI model settings**, connect
+   or paste a key (hosted Otari, `alibaba/qwen3.8-flash`), and ask: "Does SZUGAR ×
+   Pipacs have puff sleeves in my band?" Allow the card, which should name
+   `szugar-pipacs.pages.dev`. Then ask for deadstock cloth (The Remnant Room) and try
+   **Put in my Pipacs bag**: it opens the designer's own window. Afterwards, select
+   **Delete setup** and close the tab.
+
+## Netlify instead
+
+Make four sites from the same repository (**Add new site**, **Import an existing
+project**, **GitHub**). For each:
+
+- **Base directory:** empty.
+- **Build command:** `node scripts/set-origins.mjs netlify --out deploy/dist`
+- **Publish directory:** `deploy/dist/studio` (then `pipacs`, `kavics`, `remnant_room`).
+- Then **Site configuration**, **Change site name**: `szugar-studio` and so on, so the
+  addresses match the `netlify` profile in `deploy/origins.json` (or change the profile).
+
+## Working on the sites locally
+
+Nothing changes: the repository keeps the `local` profile, and `README.md` has the
+commands. To see the hosted addresses in the files themselves (for example to run the
+checks above from the READMEs), on a laptop with the starter kit:
+
+```shell
+node scripts/set-origins.mjs cloudflare   # rewrite, sync the designers, rebuild and check
+node scripts/set-origins.mjs local        # back to the committed files, byte for byte
+```
+
+Commit only with the `local` profile. The tests expect it.
+
+## What the command changes
+
+Every place that names another site's address or network URL: `studio/js/config.js`,
+the studio network's `tools` and `link_labels` (`studio/szugar_studio.hocon` and the
+built `.network.json`), `allowed_peers` in `studio/agent-manifest.json`, the studio's
+`bridge/bridge-actions.js`, the shop's `bridge/basket-window.js` and `js/catalog.js`,
+the designers' `bridge/bag-window.js`, `js/collective.js` and page (through
+`designers/_template` and `designers/sync.mjs`), and the `check_partner` lines between
+`<!-- set-origins:start -->` and `<!-- set-origins:end -->` in the READMEs.
+`deploy/active-origins.json` records which profile the files use now.

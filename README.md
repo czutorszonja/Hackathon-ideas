@@ -58,14 +58,27 @@ node $S/build_network.mjs designers/pipacs/pipacs.hocon --manifest designers/pip
 node $S/build_network.mjs designers/kavics/kavics.hocon --manifest designers/kavics/agent-manifest.json --check
 ```
 
-## Before hosting (replace the local addresses)
+## Hosting
 
-Host each site on its own HTTPS origin, then follow "Hosting" in `studio/README.md`,
-`fabric-shop/README.md` and `designers/README.md`: partner network URLs in
-`studio/szugar_studio.hocon` (`tools`, `link_labels`), origins in
-`studio/agent-manifest.json` (`allowed_peers`), `studio/js/config.js` (`SITE`,
-`COLLECTIVE`), and the studio's origin in the shops' bag and basket windows. Rebuild the
-networks and run the tests.
+Each site needs its own HTTPS address. Cloudflare Pages (free, works with this private
+repository, reads each site's `_headers`) is set up in `deploy/DEPLOY.md`, with Netlify
+as the alternative; GitHub Pages does not work, because all its project sites share one
+origin. Going live is one command, which a Cloudflare build runs for you:
+
+```shell
+node scripts/set-origins.mjs cloudflare --out deploy/dist
+```
+
+It writes the four sites, pointed at each other's hosted addresses (`deploy/origins.json`),
+into `deploy/dist/studio`, `pipacs`, `kavics` and `remnant_room`, ready to upload, and
+checks that no local address is left. Without `--out` it rewrites the repository in place,
+syncs the designers and rebuilds and checks all four networks;
+`node scripts/set-origins.mjs local` brings back the committed files byte for byte. Keep
+the `local` profile in commits: the tests and the run commands above expect it.
+
+```shell
+node --test "scripts/tests/*.test.mjs"   # set-origins on a temporary copy
+```
 
 ## Drafting method
 

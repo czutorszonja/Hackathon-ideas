@@ -1,0 +1,10 @@
+{
+  "_note": "Written by scripts/set-origins.mjs: the origins the files in this repository name now. Do not edit by hand.",
+  "profile": "local",
+  "origins": {
+    "studio": "http://127.0.0.1:8080",
+    "pipacs": "http://[::1]:8082",
+    "kavics": "http://[::1]:8083",
+    "remnant_room": "http://localhost:8081"
+  }
+}

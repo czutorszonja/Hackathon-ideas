@@ -393,6 +393,51 @@ function putBackNote(names, what, tight = false) {
   return `${many ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]} are` : `${names[0]} is`} back in your outfit: ${many ? "they" : "it"} can be drafted ${what}${tight ? `, but ${many ? "they" : "it"} will be tight` : ""}.`;
 }
 
+/** The measured figures a scan marks "check" or "poor", in the studio's order. */
+function scanFiguresToCheck(scan) {
+  const fc = scan.figureConfidence || {};
+  return MEASUREMENT_KEYS.filter((k) => scan.measured && isNum(scan.measured[k]) && (fc[k] === "check" || fc[k] === "poor"));
+}
+
+/** "a, b and c". */
+function listAnd(xs) { return xs.length > 1 ? `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}` : xs[0] || ""; }
+
+/**
+ * The note for pieces a change took out of the outfit: one sentence per reason, naming every
+ * piece it took out (the first sentence of each reason; the result keeps them in full).
+ * lead opens it; by says what can bring them back.
+ */
+function setAsideNote(setAside, lead, by) {
+  const byReason = new Map();
+  for (const x of setAside) {
+    const why = shortReason(x.reason);
+    byReason.set(why, [...(byReason.get(why) || []), x.name]);
+  }
+  const many = setAside.length > 1;
+  const out = [...byReason].map(([why, names]) => `${listAnd(names)} ${names.length > 1 ? "were" : "was"} taken out of your outfit: ${why}`).join(" ");
+  // a piece beyond the standard would need a one-off: say plainly that the studio can't make one
+  const oneOff = setAside.some((x) => /one-off/.test(x.reason)) ? " The studio can't draft a one-off piece yet." : "";
+  return `${lead} ${out} ${many ? "They go back in by themselves" : "It goes back in by itself"} once ${by} let ${many ? "them" : "it"} be drafted.${oneOff}`;
+}
+
+/**
+ * Copy that offers made to measure for a piece that made to measure can't draft (band F, the
+ * largest band, on a body beyond it, when the piece is beyond the standard's joins too) says
+ * so instead, so the page never sends the visitor to a fit that will be refused.
+ */
+function withoutMadeToMeasure(text) {
+  return String(text)
+    .replace(/,? so made to measure (?:will fit|fits) better\./g, ", and made to measure can't be drafted for you yet.")
+    .replace(/ — made to measure fits\./g, "; no band is larger, and made to measure can't be drafted for you yet.")
+    .replace(/ Made to measure would fit\./g, " No band is larger, and made to measure can't be drafted for you yet.");
+}
+const OFFERS_MEASURE = /made to measure (?:will fit|fits|would fit)/i;
+/** A fit report with withoutMadeToMeasure applied to the pieces at the given indexes. */
+function withoutMeasureFor(report, idx) {
+  if (!idx || !idx.length) return report;
+  return report.map((r, i) => (r && idx.includes(i) ? { ...r, message: withoutMadeToMeasure(r.message) } : r));
+}
+
 /** "Bodice: Your upper arm…" reads "Bodice: your upper arm…" (a piece's name, then its reason). */
 function tidyReason(reason) {
   return String(reason).replace(/^([A-Z][^.:]{0,40}:\s+)([A-Z])(?=[a-z])/, (_, head, c) => head + c.toLowerCase());
@@ -483,8 +528,26 @@ export class StudioPage {
       derived.kit = kitFor(outfit.drafts, makeIdx);
       derived.makeIdx = makeIdx;
       derived.fitReport = this.fitReportFor(outfit.drafts, measurements, bodyChangeCm);
+      derived.noMeasure = this.noMadeToMeasure(modules, outfit.drafts, derived.fitReport, groups, measurements);
+      derived.fitReport = withoutMeasureFor(derived.fitReport, derived.noMeasure);
     }
     return { ok: true, derived };
+  }
+
+  /**
+   * Indexes of pieces drafted in the largest band whose copy offers made to measure, when
+   * made to measure can't draft them for this body either (such as a hip beyond band F).
+   */
+  noMadeToMeasure(modules, drafts, report, groups, measurements) {
+    const largest = BAND_IDS[BAND_IDS.length - 1];
+    return modules.map((m, i) => i).filter((i) => {
+      const g = groups[GROUP_OF[modules[i].kind]];
+      if (!g || g.mode !== "band" || g.band !== largest) return false;
+      const said = [report[i] ? report[i].message : "", ...((drafts[i] && drafts[i].warnings) || [])].join(" ");
+      if (!OFFERS_MEASURE.test(said)) return false;
+      const alt = draftOutfit([{ kind: modules[i].kind, options: modules[i].options, fit: { mode: "measure" } }], { measurements, fit: { mode: "measure" }, fabric: false });
+      return !alt.ok;
+    });
   }
 
   /** Plain-English fit per module, on the same body the 3D preview shows (the mannequin
@@ -536,7 +599,7 @@ export class StudioPage {
         chosenBand: this.fit.band,
         followsMeasurements: this.fit.mode === "band" && !this.fit.band,
         band: this.fit.mode === "measure" ? "made to measure" : bandIds.length === 1 ? bandIds[0] : bandIds.join(" and "),
-        groups: d.groups,
+        groups: this.groupsState(d.groups),
         adjustRangeCm: S.ADJUST_RANGE_CM,
       },
       outfit: {
@@ -546,7 +609,7 @@ export class StudioPage {
         notes: outfit ? outfit.notes : [],
         shownIn3D: d.worn,
         notShownIn3D: this.modules.map((m, i) => i).filter((i) => !d.worn.includes(i)),
-        setAside: this.setAside.map((x) => ({ name: x.name, reason: x.reason })),
+        setAside: this.setAside.map((x) => ({ name: x.name, kind: x.module.kind, reason: x.reason })),
         empty: !this.modules.length,
       },
       faces: { studioCloth: { side1: faceSpec(this.faces.side1, "side1").name, side2: faceSpec(this.faces.side2, "side2").name, choice: this.faces } },
@@ -558,6 +621,9 @@ export class StudioPage {
         confidence: this.scan.confidence,
         notes: this.scan.notes,
         measured: this.scan.measured,
+        // figures the scan marks to check even when the main figures look good (such as the thigh)
+        figuresToCheck: this.scan.status === "measured" ? scanFiguresToCheck(this.scan) : [],
+        ...(this.scan.lastFailed ? { lastScanFailed: this.scan.lastFailed } : {}),
         previewUsesScan: this.useScanBody && !!this.scanBody,
       },
       collective: this.collectiveState(),
@@ -573,6 +639,23 @@ export class StudioPage {
       },
       pageFacts: this.pageFacts(),
     });
+  }
+
+  /**
+   * The fit of each garment group. A group whose pieces were all set aside drafts nothing,
+   * so its note says so rather than how its pieces are drafted (draftsNothing: true).
+   */
+  groupsState(groups) {
+    const out = clone(groups);
+    for (const [id, g] of Object.entries(out)) {
+      const aside = this.setAside.filter((x) => GROUP_OF[x.module.kind] === id).map((x) => x.name);
+      if (!aside.length || this.modules.some((m) => GROUP_OF[m.kind] === id)) continue;
+      g.draftsNothing = true;
+      // a body beyond band F: say why no band fits, not "so these pieces are drafted made to measure"
+      const why = g.mode === "measure" && this.fit.mode === "band" ? g.suggestionNote : g.note;
+      g.note = `${why ? `${why} ` : ""}${listAnd(aside)} can't be drafted for you yet, so ${aside.length > 1 ? "they are" : "it is"} set aside.`;
+    }
+    return out;
   }
 
   moduleState(m, i) {
@@ -592,7 +675,7 @@ export class StudioPage {
       joins: d ? d.joins.map((j) => ({ join: j.join, side: j.side, circumferenceCm: j.circumferenceCm, zipLengthCm: j.zipLengthCm })) : [],
       adjusters: d ? d.adjusters.map((a) => ({ id: a.id, takesInCm: a.takesInCm, how: S.ADJUSTERS[a.id] ? S.ADJUSTERS[a.id].how : "" })) : [],
       fitNow: fit ? { status: fit.status, says: fit.message } : null,
-      warnings: d ? d.warnings : [],
+      warnings: d ? (this.derived.noMeasure || []).includes(i) ? d.warnings.map(withoutMadeToMeasure) : d.warnings : [],
       shownIn3D: this.derived ? this.derived.worn.includes(i) : false,
       notShownBecause: this.derived && !this.derived.worn.includes(i) ? notWornWhy(this.modules, i) : null,
     };
@@ -799,15 +882,7 @@ export class StudioPage {
     // result says which and why, rather than refusing the measurements and leaving the old
     // body in use. Pieces kept aside earlier go back in once they can be drafted again.
     // (Cloth too narrow for a piece never refuses a body: compute reports it in the fabric.)
-    let modules = this.modules;
-    const setAside = [];
-    let r = this.compute({ measurements: m.measurements, modules });
-    while (!r.ok && Number.isInteger(r.module) && modules[r.module]) {
-      const out = modules[r.module];
-      setAside.push({ module: out, name: out.source ? out.source.pieceName : moduleName(out.kind, out.options), reason: r.reason });
-      modules = modules.filter((_, j) => j !== r.module);
-      r = this.compute({ measurements: m.measurements, modules });
-    }
+    let { r, modules, setAside } = this.draftSettingAside({ measurements: m.measurements }, this.modules);
     if (!r.ok) return r;
     const put = this.putBackSetAside({ measurements: m.measurements }, modules, r);
     const { back, stillAside } = put;
@@ -823,16 +898,7 @@ export class StudioPage {
     const notes = [];
     if (setAside.length) {
       result.setAside = setAside.map((x) => ({ name: x.name, reason: x.reason }));
-      // one sentence per reason, naming every piece it took out
-      // (short: the first sentence of each reason; result.setAside keeps them in full)
-      const byReason = new Map();
-      for (const x of setAside) {
-        const why = shortReason(x.reason);
-        byReason.set(why, [...(byReason.get(why) || []), x.name]);
-      }
-      const list = (names) => (names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]} were` : `${names[0]} was`);
-      const oneOff = setAside.some((x) => /one-off/.test(x.reason)) ? " For a one-off piece, contact SZUGAR." : "";
-      notes.push(`Your measurements are saved. ${[...byReason].map(([why, names]) => `${list(names)} taken out of your outfit: ${why}`).join(" ")} ${setAside.length > 1 ? "They go back in by themselves once your measurements let them" : "It goes back in by itself once your measurements let it"} be drafted.${oneOff}`);
+      notes.push(setAsideNote(setAside, "Your measurements are saved.", "your measurements"));
     }
     if (back.length) {
       result.putBack = back;
@@ -845,6 +911,36 @@ export class StudioPage {
     }
     if (notes.length) result.note = notes.join(" ");
     return result;
+  }
+
+  /**
+   * Draft a change to the outfit's measurements or fit, taking out (and keeping aside) each
+   * piece that can't be drafted with it. Returns the computed result, the pieces left in the
+   * outfit and those taken out.
+   */
+  draftSettingAside(change, modules) {
+    const setAside = [];
+    let r = this.compute({ ...change, modules });
+    while (!r.ok && Number.isInteger(r.module) && modules[r.module]) {
+      const out = modules[r.module];
+      setAside.push({ module: out, name: out.source ? out.source.pieceName : moduleName(out.kind, out.options), reason: r.reason });
+      modules = modules.filter((_, j) => j !== r.module);
+      r = this.compute({ ...change, modules });
+    }
+    return { r, modules, setAside };
+  }
+
+  /**
+   * True when a fit is the one the measurements call for: the suggested bands, or made to
+   * measure for a body no band fits (beyond band F, where the suggested fit is made to
+   * measure too). Such a fit is never refused: as when measurements are saved, a piece it
+   * can't draft is set aside instead, so the visitor can always get back to it.
+   */
+  followsBody(fit) {
+    if (fit.mode === "band") return fit.band === null;
+    const { groups } = resolveBands(this.measurements, { mode: "band", band: null });
+    const used = new Set(this.modules.map((m) => GROUP_OF[m.kind]));
+    return Object.entries(groups).some(([id, g]) => used.has(id) && !g.suggestedBand);
   }
 
   /**
@@ -864,20 +960,34 @@ export class StudioPage {
 
   /**
    * {mode:'band', band:'A'..'F' | null (follow the measurements)} or {mode:'measure'}. A fit
-   * the outfit can't be drafted in is refused (nothing changes); pieces set aside earlier come
-   * back when the new fit lets them be drafted, such as band F for a body beyond band F.
+   * the outfit can't be drafted in is refused (nothing changes), unless it is the fit the
+   * measurements call for (followsBody): then a piece it can't draft is set aside, as when the
+   * measurements are saved. Pieces set aside earlier come back when the new fit lets them be
+   * drafted, such as band F for a body beyond band F.
    */
   setFitMode(input) {
     const f = this.checkFit(input);
     if (!f.ok) return f;
-    const r = this.compute({ fit: f.fit });
-    if (!r.ok) return r;
-    if (!this.setAside.length) return this.commit({ fit: f.fit }, r.derived);
-    const put = this.putBackSetAside({ fit: f.fit }, this.modules, r);
-    const change = { fit: f.fit, setAside: put.stillAside };
+    let r = this.compute({ fit: f.fit });
+    let modules = this.modules;
+    let setAside = [];
+    if (!r.ok) {
+      if (!this.followsBody(f.fit)) return r;
+      ({ r, modules, setAside } = this.draftSettingAside({ fit: f.fit }, this.modules));
+      if (!r.ok) return r;
+    }
+    if (!this.setAside.length && !setAside.length) return this.commit({ fit: f.fit }, r.derived);
+    const put = this.putBackSetAside({ fit: f.fit }, modules, r);
+    const change = { fit: f.fit, setAside: [...put.stillAside, ...setAside] };
     if (put.modules !== this.modules) change.modules = put.modules;
     const result = this.commit(change, put.r.derived);
-    if (put.back.length) { result.putBack = put.back; result.note = putBackNote(put.back, f.fit.mode === "measure" ? "made to measure" : f.fit.band ? `in band ${f.fit.band}` : "in your suggested bands", tightFor(put.r.derived.groups, put.backKinds)); }
+    const notes = [];
+    if (setAside.length) {
+      result.setAside = setAside.map((x) => ({ name: x.name, reason: x.reason }));
+      notes.push(setAsideNote(setAside, f.fit.mode === "measure" ? "Made to measure is chosen." : "Your fit follows your measurements again.", "a fit or new measurements"));
+    }
+    if (put.back.length) { result.putBack = put.back; notes.push(putBackNote(put.back, f.fit.mode === "measure" ? "made to measure" : f.fit.band ? `in band ${f.fit.band}` : "in your suggested bands", tightFor(put.r.derived.groups, put.backKinds))); }
+    if (notes.length) result.note = notes.join(" ");
     return result;
   }
 
@@ -1002,7 +1112,7 @@ export class StudioPage {
       const v = typeof partial.bodyChangeCm === "string" ? Number(partial.bodyChangeCm) : partial.bodyChangeCm;
       if (!isNum(v) || v < BODY_CHANGE_CM[0] || v > BODY_CHANGE_CM[1]) return refuse("bodyChangeCm", `Body change must be between ${BODY_CHANGE_CM[0]} and ${BODY_CHANGE_CM[1]} cm.`);
       next.bodyChangeCm = round1(v);
-      if (this.derived && this.derived.drafts.length) report = this.fitReportFor(this.derived.drafts, this.measurements, next.bodyChangeCm);
+      if (this.derived && this.derived.drafts.length) report = withoutMeasureFor(this.fitReportFor(this.derived.drafts, this.measurements, next.bodyChangeCm), this.derived.noMeasure);
     }
     this.preview = next;
     if (this.derived) this.derived = { ...this.derived, fitReport: report };
@@ -1056,13 +1166,18 @@ export class StudioPage {
 
   /**
    * Keep a measured scan (from measure-scan.js) so the visitor can review and use it. A
-   * held scan never reaches the 3D preview until the visitor uses it, and a failed scan
-   * leaves the scan already in use (scanBody) as it was.
+   * held scan never reaches the 3D preview until the visitor uses it. A failed scan changes
+   * nothing else: a scan measured earlier stays held (with its figures, Use and Forget) and
+   * the scan in use (scanBody) stays in use; only lastFailed says what went wrong.
    */
   holdScanResult(result) {
     if (!result || !result.ok) {
-      this.scan = { status: "failed", confidence: null, notes: [result ? result.reason : "The scan could not be read."], warnings: [], measured: null };
-      this.scanMesh = null;
+      const reason = result && result.reason ? result.reason : "The scan could not be read.";
+      if (this.scan.status === "measured") this.scan = { ...this.scan, lastFailed: reason };
+      else {
+        this.scan = { status: "failed", confidence: null, notes: [reason], warnings: [], measured: null };
+        this.scanMesh = null;
+      }
     } else {
       this.scan = {
         status: "measured",

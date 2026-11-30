@@ -13,10 +13,13 @@ This folder is generated from `designers/_template/` by `node designers/sync.mjs
 
 ## Run it
 
-From the repository root (the server is the agentify-website skill's):
+From the repository root, with the challenge's starter kit
+(https://github.com/cognizant-ai-labs/agentic-web) cloned next to it as `../agentic-web`
+(the server is its agentify-website skill's):
 
 ```shell
-node /home/user/cognizant-ai-labs/agentic-web/skills/agentify-website/scripts/serve_site.mjs designers/pipacs --host ::1 --port 8082 --open-as '[::1]'
+S=../agentic-web/skills/agentify-website/scripts
+node $S/serve_site.mjs designers/pipacs --host ::1 --port 8082 --open-as '[::1]'
 ```
 
 Open `http://[::1]:8082/`. Without IPv6, use `--host 127.0.0.1 --open-as 127.0.0.1`.
@@ -24,10 +27,18 @@ Open `http://[::1]:8082/`. Without IPv6, use `--host 127.0.0.1 --open-as 127.0.0
 ## Test it
 
 ```shell
-node /home/user/cognizant-ai-labs/agentic-web/skills/agentify-website/scripts/build_network.mjs designers/pipacs/pipacs.hocon --manifest designers/pipacs/agent-manifest.json --check
+node $S/build_network.mjs designers/pipacs/pipacs.hocon --manifest designers/pipacs/agent-manifest.json --check
 node --test "designers/pipacs/tests/*.test.mjs"
-node /home/user/cognizant-ai-labs/agentic-web/skills/agentify-website/scripts/check_partner.mjs "http://[::1]:8082/pipacs"
 ```
+
+The partner check, against the address `deploy/active-origins.json` names now (local, or
+the hosted one after `node scripts/set-origins.mjs cloudflare`):
+
+<!-- set-origins:start -->
+```shell
+node $S/check_partner.mjs "http://[::1]:8082/pipacs" --origin http://127.0.0.1:8080
+```
+<!-- set-origins:end -->
 
 ## The page
 
@@ -72,7 +83,7 @@ the page's tools, only what `bridge/bridge-actions.js` shares:
 - `search_pieces` and `check_piece` with every site (`"*"`): public catalogue facts only,
   computed on a fresh page object, without any visitor's bag (`find_band` stays on this
   page: a partner such as the studio sends a band, not body girths);
-- `add_to_bag` only with `http://127.0.0.1:8080` (the SZUGAR Studio): it opens a window on
+- `add_to_bag` only with the SZUGAR Studio's origin (locally `http://127.0.0.1:8080`): it opens a window on
   this site (`bridge/bag-window.js`) that shows the piece, size and price; the visitor adds
   it or cancels there. Because the window is on this site's origin, "Add to my bag" saves
   the line in the same browser bag the shop page shows (an open shop tab updates at once),
@@ -91,8 +102,9 @@ does), so a cross-origin `fetch` of it fails in the local demo.
 Static hosting only. `_headers` (Netlify-style) sends `Access-Control-Allow-Origin: *` on
 `agent-manifest.json`, `pipacs.network.json`, `links.json`, `agent-mcp.json`, the two
 `.well-known/nsdeploy*.json` files and `catalogue.json`, and the sandbox worker's CSP.
-Never block framing of `bridge/`. Once hosted, replace `http://127.0.0.1:8080` in
-`bridge/bag-window.js` (via `designers/_template/`) with the studio's https origin.
+Never block framing of `bridge/`. The studio's origin in `bridge/bag-window.js` and
+`js/collective.js` (and every other site address) is set by `node scripts/set-origins.mjs`
+from `deploy/origins.json`; see `deploy/DEPLOY.md`.
 
 ## Files
 

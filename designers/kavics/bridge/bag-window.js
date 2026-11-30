@@ -26,7 +26,7 @@ import { SiteActions } from "../site-actions.js";
 export class BagWindow {
   /**
    * The sites allowed to add to the bag, as exact origins with the port. Never "*".
-   * The SZUGAR Studio's local origin. Add its https origin here once it is hosted.
+   * The SZUGAR Studio's origin, set by scripts/set-origins.mjs from deploy/origins.json.
    */
   static CALLERS = [
     "http://127.0.0.1:8080",

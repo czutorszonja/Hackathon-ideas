@@ -24,16 +24,17 @@ export const MAX_QUANTITY = 3;
 const MAX_TEXT = 200;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 // A UK postcode anywhere in the address, in the official format (outward code, spaces or
-// none, inward code), such as "LS1 4AP", "sw1a1aa" or "HM1 1AA".
-export const UK_POSTCODE_RE = /(?:^|[^A-Za-z0-9])[A-Za-z]{1,2}[0-9][A-Za-z0-9]?[ \t]*[0-9][ABD-HJLNP-UW-Zabd-hjlnp-uw-z]{2}(?![A-Za-z0-9])/;
+// none, inward code), such as "LS1 4AP", "sw1a1aa" or "HM1 1AA". A no-break space (which
+// some phones and pasted addresses use) counts as a space.
+export const UK_POSTCODE_RE = /(?:^|[^A-Za-z0-9])[A-Za-z]{1,2}[0-9][A-Za-z0-9]?[ \t\u00a0\u202f]*[0-9][ABD-HJLNP-UW-Zabd-hjlnp-uw-z]{2}(?![A-Za-z0-9])/;
 const SEARCH_KEYS = ["kind", "band", "join", "shape", "length", "neckline", "maxPriceGBP", "print"];
 const PIECE_KEYS = ["pieceId", "band", "madeToMeasure", "quantity"];
 const BAND_KEYS = ["bust", "waist", "hip"];
 /** The body girths find_band accepts, in cm. Outside this, it is a typo, not a body. */
 export const GIRTH_LIMITS_CM = [40, 220];
 const ORDER_KEYS = ["name", "email", "fulfilment", "address", "expectedVersion"];
-const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
 /** Module kinds with readable names, from the standard's MODULE_KINDS. */
 export const KINDS = {
@@ -137,6 +138,23 @@ export function fitsText(kind, band) {
   return `Fits any SZUGAR band-${band} ${partner} at the ${name} (${joinCircumference(join.id, band)} cm zip).`;
 }
 
+/**
+ * Which band's join a made-to-measure piece gets, by join (as the SZUGAR Studio drafts
+ * it): the skirt and trouser joins hang from the hip, the sleeve join goes round the arm.
+ * The join is the standard size for the top of that band, so it clears your own girth.
+ */
+const MTM_JOIN_BASIS = {
+  "skirt-length": "the band your hip is in",
+  "trouser-leg": "the band your hip is in, or a bigger band if your thigh needs a wider leg",
+  "sleeve": "the band your bust is in, or a bigger band if your upper arm needs a wider sleeve",
+};
+
+/** The sentence a made-to-measure check gives about its join. */
+export function madeToMeasureJoinText(kind) {
+  const join = joinOf(kind);
+  return `Made to measure, its ${JOINS[join.id].name.toLowerCase()} is the standard size for ${MTM_JOIN_BASIS[join.id]}.`;
+}
+
 function sizeLabel(size) {
   if (size === MTM) return "Made to measure";
   const band = FIT_BANDS.find((b) => b.id === size);
@@ -165,36 +183,56 @@ export function bagHash(lines) {
 
 /**
  * Read bag lines from a URL fragment. Returns null when it is not a bag link, else
- * {lines, malformed}. It does not check the catalogue or stock: addLinesFromLink does.
+ * {lines, malformed, problems}: the well-formed lines (at most 12), the parts that could
+ * not be read (decoded, cut to 80 characters, for showing) and, for each of those,
+ * {line, reason}. The reason is worked out from the whole part, before it is cut, so a
+ * long percent-encoded line gets its real reason. It does not check the catalogue or
+ * stock: addLinesFromLink does.
  */
 export function parseBagHash(hash) {
   if (typeof hash !== "string" || !hash.startsWith(BAG_HASH)) return null;
   const lines = [];
   const malformed = [];
+  const problems = [];
   for (const part of hash.slice(BAG_HASH.length).split(",").filter(Boolean)) {
-    let fields = null;
-    try {
-      fields = part.split(":").map(decodeURIComponent);
-    } catch {
-      fields = null;
+    const fields = decodeLinkFields(part);
+    const reason = linkFieldsProblem(fields) || (lines.length >= MAX_LINK_LINES ? tooManyLines() : null);
+    if (!reason) {
+      lines.push({ pieceId: fields[0], size: fields[1], quantity: Number(fields[2]) });
+      continue;
     }
-    const ok = fields && fields.length === 3 && LINK_ID_RE.test(fields[0]) && LINK_SIZE_RE.test(fields[1])
-      && LINK_QTY_RE.test(fields[2]) && lines.length < MAX_LINK_LINES;
-    if (ok) lines.push({ pieceId: fields[0], size: fields[1], quantity: Number(fields[2]) });
-    else malformed.push(part.slice(0, 80));
+    const line = (fields ? fields.join(":") : part).slice(0, 80);
+    malformed.push(line);
+    problems.push({ line, reason });
   }
-  return { lines, malformed };
+  return { lines, malformed, problems };
+}
+
+/** The fields of one link part, each percent-decoded, or null when a % code is broken. */
+function decodeLinkFields(part) {
+  try {
+    return String(part).split(":").map(decodeURIComponent);
+  } catch {
+    return null;
+  }
+}
+
+function linkFieldsProblem(fields) {
+  if (!fields) return "This part of the link has a broken % code, so it can't be read.";
+  if (fields.length !== 3) return "This part of the link isn't a bag line (a line is piece:band:quantity).";
+  if (!LINK_ID_RE.test(fields[0])) return "This part of the link has no valid piece id.";
+  if (!LINK_SIZE_RE.test(fields[1])) return "The size in this part of the link must be a band from A to F, or MTM for made to measure.";
+  if (!LINK_QTY_RE.test(fields[2])) return `The quantity in this part of the link must be from 1 to ${MAX_QUANTITY}.`;
+  return null;
+}
+
+function tooManyLines() {
+  return `A bag link carries at most ${MAX_LINK_LINES} lines, so this one was left out.`;
 }
 
 /** Why one part of a bag link is not a bag line, in words for the visitor. */
 export function bagLinkProblem(part) {
-  let fields = null;
-  try { fields = String(part).split(":").map(decodeURIComponent); } catch { fields = null; }
-  if (!fields || fields.length !== 3) return "This part of the link isn't a bag line (a line is piece:band:quantity).";
-  if (!LINK_ID_RE.test(fields[0])) return "This part of the link has no valid piece id.";
-  if (!LINK_SIZE_RE.test(fields[1])) return "The size in this part of the link must be a band from A to F, or MTM for made to measure.";
-  if (!LINK_QTY_RE.test(fields[2])) return `The quantity in this part of the link must be from 1 to ${MAX_QUANTITY}.`;
-  return `A bag link carries at most ${MAX_LINK_LINES} lines, so this one was left out.`;
+  return linkFieldsProblem(decodeLinkFields(part)) || tooManyLines();
 }
 
 /** The arguments of check_piece / add_to_bag for a bag line's size. */
@@ -269,7 +307,7 @@ export function standardSummary() {
       circumferenceCm: Object.fromEntries(BAND_IDS.map((band) => [band, joinCircumference(id, band)])),
     })),
     adjusters: Object.entries(ADJUSTERS).map(([id, a]) => ({ id, name: a.name, how: a.how, takesInCm: a.takesInCm })),
-    madeToMeasure: `Drafted at your own measurements plus ${ADJUST_RANGE_CM / 2} cm and worn at the middle adjuster setting, so it can be let out or taken in by ${ADJUST_RANGE_CM / 2} cm. Its joins keep the standard circumference of the band your measurements fall in, so other designers' extensions still fit. ${madeToMeasureLimit()}`,
+    madeToMeasure: `Drafted at your own measurements plus ${ADJUST_RANGE_CM / 2} cm and worn at the middle adjuster setting, so it can be let out or taken in by ${ADJUST_RANGE_CM / 2} cm. Its joins are the standard size for one band: the band your hip is in for skirts and shorts (a bigger band if your thigh needs a wider leg), and the band your bust is in for bodices and sleeves (a bigger band if your upper arm needs a wider sleeve). So other designers' pieces of that band still zip on. ${madeToMeasureLimit()}`,
   };
 }
 
@@ -595,7 +633,7 @@ export class DesignerShopPage {
     const d = this.now();
     return {
       iso: `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`,
-      label: `${WEEKDAYS[d.getDay()]}, ${MONTHS[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}`,
+      label: `${WEEKDAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`,
     };
   }
 
@@ -713,7 +751,7 @@ export class DesignerShopPage {
     if (adjuster) answer.adjuster = ADJUSTERS[adjuster].how;
     if (size.size === MTM) {
       answer.weeks = piece.madeToMeasure.weeks;
-      answer.fits = `${fitsText(piece.kind)} Made to measure keeps the join of the band your measurements fall in.`;
+      answer.fits = `${fitsText(piece.kind)} ${madeToMeasureJoinText(piece.kind)}`;
       answer.madeToMeasure = `${SHOP.madeToMeasure} ${madeToMeasureLimit()} ${oneOffText()}`;
       if (inBag + qty.quantity > MAX_QUANTITY) {
         answer.canAddToBag = false;
@@ -844,23 +882,39 @@ export class DesignerShopPage {
     if (!parsed) return null;
     const added = [];
     const already = [];
-    const skipped = parsed.malformed.map((text) => ({ line: text, reason: bagLinkProblem(text) }));
+    const skipped = [...parsed.problems];
     const merged = new Map();
     for (const line of parsed.lines) {
       const key = `${line.pieceId}:${line.size}`;
-      if (merged.has(key)) merged.get(key).quantity += line.quantity;
-      else merged.set(key, { ...line });
+      if (!merged.has(key)) merged.set(key, { pieceId: line.pieceId, size: line.size, parts: [] });
+      merged.get(key).parts.push({ text: `${key}:${line.quantity}`, quantity: line.quantity });
     }
     for (const line of merged.values()) {
       const found = this.findPiece(line.pieceId);
-      const missing = line.quantity - this.bagQuantity(line.pieceId, line.size);
-      if (found.ok && missing <= 0) {
-        already.push({ pieceId: line.pieceId, name: found.piece.name, size: line.size, sizeLabel: sizeLabel(line.size), quantity: line.quantity });
-        continue;
+      const have = this.bagQuantity(line.pieceId, line.size);
+      // The parts in link order, as many as the shop accepts: when all of them together
+      // are refused (say, more than one bag line holds), the first ones are still added
+      // and only the parts left over are skipped, each as the link wrote it.
+      let refusal = null;
+      let kept = line.parts.length;
+      for (; kept > 0; kept -= 1) {
+        const quantity = line.parts.slice(0, kept).reduce((sum, p) => sum + p.quantity, 0);
+        if (found.ok && have >= quantity) {
+          already.push({ pieceId: line.pieceId, name: found.piece.name, size: line.size, sizeLabel: sizeLabel(line.size), quantity });
+          break;
+        }
+        const r = this.addToBag({ pieceId: line.pieceId, ...sizeArgs(line.size), quantity: Math.max(1, quantity - have) });
+        if (r.ok) {
+          added.push({ pieceId: line.pieceId, name: r.line.name, size: line.size, sizeLabel: r.line.sizeLabel, quantity: Math.max(1, quantity - have) });
+          break;
+        }
+        refusal = refusal || r;
       }
-      const r = this.addToBag({ pieceId: line.pieceId, ...sizeArgs(line.size), quantity: Math.max(1, missing) });
-      if (r.ok) added.push({ pieceId: line.pieceId, name: r.line.name, size: line.size, sizeLabel: r.line.sizeLabel, quantity: Math.max(1, missing) });
-      else skipped.push({ line: `${line.pieceId}:${line.size}:${line.quantity}`, reason: r.reason });
+      // Each part left over is refused as it stands now, after the first ones went in.
+      for (const part of line.parts.slice(kept)) {
+        const now = kept ? this.checkPiece({ pieceId: line.pieceId, ...sizeArgs(line.size), quantity: part.quantity }) : null;
+        skipped.push({ line: part.text, reason: (now && now.ok && !now.canAddToBag && now.reason) || refusal.reason });
+      }
     }
     return { ok: true, added, already, skipped, version: this.version };
   }
@@ -1128,7 +1182,9 @@ export class DesignerShopView {
       title: `Band ${b.band}, UK ${b.uk}: ${b.stock === 0 ? "sold out" : `${b.stock} in stock`}, ${b.price}`,
     }, el("span", { class: "chip-band", text: b.band }), el("span", { class: "chip-stock", text: b.stock === 0 ? "none" : `${b.stock} in stock` }))));
     const size = refs.size.value;
-    refs.fits.textContent = fitsText(p.kind, BAND_IDS.includes(size) ? size : null);
+    refs.fits.textContent = size === MTM
+      ? `${fitsText(p.kind)} ${madeToMeasureJoinText(p.kind)}`
+      : fitsText(p.kind, BAND_IDS.includes(size) ? size : null);
     if (!size) {
       refs.status.textContent = "";
       refs.status.className = "buy-status";

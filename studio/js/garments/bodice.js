@@ -50,7 +50,7 @@
 import { joinCircumference, ADJUSTERS, JOINS } from '../standard.js';
 import { geom, buildPiece, sleeveJoinLine, resolveUpperInput, refuse, SLEEVE_DEFAULTS } from './sleeve.js';
 
-const { sub, add, mul, dist, unit, lerp, r1, fmt, clamp, sampleBezier, polyLen, rotateAbout, lineIntersect, splitAtLength, pointAtLength, curve, squareSeam } = geom;
+const { sub, add, mul, dist, unit, lerp, r1, fmt, clamp, sampleBezier, bezier, polyLen, rotateAbout, lineIntersect, splitAtLength, pointAtLength, curve, squareSeam } = geom;
 const deg = (d) => (d * Math.PI) / 180;
 
 export const BODICE_OPTIONS = Object.freeze({ neckline: ['square', 'boat', 'high', 'v'] });
@@ -101,7 +101,8 @@ export const DEFAULTS = Object.freeze({
   // waist suppression moved from the front dart to the back dart: the front's dart already carries the
   // whole bust dart, so its quarter-waist is this much bigger and the back's this much smaller // check
   frontWaistShiftCm: 0.75,
-  wideFrontDartCm: 7,          // a wider front waist dart gets a note suggesting a split dart or princess seam
+  wideFrontDartCm: 7,          // a wider front waist dart is split in two (Aldrich), each pointing at the bust point
+  frontDartSplit: Object.freeze({ gapCm: 4, secondPointBelowBustCm: 4 }), // second dart this far nearer the side (on the waist, dart closed), stopping further below the bust point // check
   frontDartPointBelowBustCm: 2, // waist dart stops short of the bust point
   backDart: Object.freeze({ fromCB: 0.45, maxLengthCm: 14 }), // centre at 45% of the back bust width from CB, under the shoulder blade // check
   notchFromUnderarmCm: Object.freeze({ front: 5, back: 6 }), // balance notches; the cap is sewn above them // check
@@ -124,6 +125,7 @@ export const DEFAULTS = Object.freeze({
     // a crown lower than this is a flat, winged cap; when the join is generous for the armhole the crown keeps
     // this height and the cap narrows at the armhole instead, flaring out to the join (and the wearer is told) // check
     minCrownCm: 8,
+    maxTiltRad: (60 * Math.PI) / 180, // the crown's underarm ends rise at most this much to stay square to a slanting underarm seam
     hollow: Object.freeze({ back: [0.5, 0.62], front: [0.6, 0.4] }), // crown S-curve handles: back fuller over the shoulder blade, front hollower at the underarm
   }),
   necklines: Object.freeze({
@@ -218,6 +220,55 @@ function trueWaist({ centre, sw, sideDir, L, R, apex }) {
   if (!cap || !beyond(cap) || dist(cap, mid) > 0.5 * dist(XL, XR)) cap = mid;
   const pts = [...sidePart.slice().reverse(), cap, ...cfPart.slice().reverse()];
   return { pts, legs: [XL, XR], cap, foldedLen: polyLen(crv) };
+}
+
+/**
+ * True a waist across two darts (a wide front dart split in two), as trueWaist does for one: close dart 1
+ * (rotate everything on its side-side about its point), then dart 2, draw the waist as one smooth line from
+ * the centre (square to it) to the side (square to the laced edge), and unfold. darts: [{L, R, apex}], centre
+ * side first. Returns the waist from the side to the centre with both caps, each dart's trued legs and cap,
+ * and the finished (darts closed) waist length.
+ */
+function trueWaist2({ centre, sw, sideDir, darts }) {
+  const angOf = (d) => Math.atan2(d.L[1] - d.apex[1], d.L[0] - d.apex[0]) - Math.atan2(d.R[1] - d.apex[1], d.R[0] - d.apex[0]);
+  const [d1, d2] = darts;
+  const a1 = angOf(d1);
+  const f1 = (p) => rotateAbout(p, d1.apex, a1);
+  const d2f = { L: f1(d2.L), R: f1(d2.R), apex: f1(d2.apex) };
+  const a2 = angOf(d2f);
+  const f2 = (p) => rotateAbout(p, d2f.apex, a2);
+  const fold = (p) => f2(f1(p));
+  const swF = fold(sw), dF = unit(sub(fold(add(sw, sideDir)), swF));
+  let tS = [-dF[1], dF[0]]; if (tS[0] < 0) tS = mul(tS, -1);
+  const c = dist(centre, swF);
+  const crv = sampleBezier(centre, add(centre, [c / 3, 0]), sub(swF, mul(tS, c / 3)), swF, 60);
+  // where the folded waist crosses each dart's centre-side leg line
+  const cross = (from, A, P) => {
+    const u = unit(sub(P, A)), side = (q) => u[0] * (q[1] - A[1]) - u[1] * (q[0] - A[0]);
+    let i = from;
+    while (i < crv.length - 2 && Math.sign(side(crv[i])) === Math.sign(side(crv[i + 1]))) i++;
+    const s0 = side(crv[i]), s1 = side(crv[i + 1]);
+    return { i, X: lerp(crv[i], crv[i + 1], s0 / (s0 - s1)) };
+  };
+  const c1 = cross(0, d1.apex, d1.L), c2 = cross(c1.i + 1, d2f.apex, d2f.L);
+  const far = (X) => (q) => dist(q, X) > 0.15;
+  const u1 = (p) => rotateAbout(p, d1.apex, -a1), u2 = (p) => rotateAbout(p, d2f.apex, -a2);
+  const cfPart = [crv[0], ...crv.slice(1, c1.i + 1).filter(far(c1.X)), c1.X];
+  const midPart = [c1.X, ...crv.slice(c1.i + 1, c2.i + 1).filter((q) => far(c1.X)(q) && far(c2.X)(q)), c2.X].map(u1);
+  const sidePart = [c2.X, ...crv.slice(c2.i + 1, -1).filter(far(c2.X)), crv[crv.length - 1]].map((q) => u1(u2(q)));
+  const capOf = (XL, before, XR, after, apex) => {
+    const tL = unit(sub(XL, before)), tR = unit(sub(after, XR));
+    let cap = lineIntersect(XL, tL, XR, tR);
+    const m = lerp(XL, XR, 0.5), chord = sub(XR, XL);
+    const beyond = (p) => Math.sign(chord[0] * (p[1] - XL[1]) - chord[1] * (p[0] - XL[0])) !== Math.sign(chord[0] * (apex[1] - XL[1]) - chord[1] * (apex[0] - XL[0]));
+    if (!cap || !beyond(cap) || dist(cap, m) > 0.5 * dist(XL, XR)) cap = m;
+    return cap;
+  };
+  const legs1 = [cfPart[cfPart.length - 1], midPart[0]], legs2 = [midPart[midPart.length - 1], sidePart[0]];
+  const cap1 = capOf(legs1[0], cfPart[cfPart.length - 2], legs1[1], midPart[1], d1.apex);
+  const cap2 = capOf(legs2[0], midPart[midPart.length - 2], legs2[1], sidePart[1], d2.apex);
+  const pts = [...sidePart.slice().reverse(), cap2, ...midPart.slice().reverse(), cap1, ...cfPart.slice().reverse()];
+  return { pts, darts: [{ legs: legs1, cap: cap1 }, { legs: legs2, cap: cap2 }], foldedLen: polyLen(crv) };
 }
 
 function eyeletsAlong(top, bottom, inward, L) {
@@ -352,15 +403,33 @@ export function draftBodice(input) {
       return { L, R, apex: add(BP, mul(bis, C.frontDartPointBelowBustCm)) };
     };
     const fl0 = frontLegs(aF0), frontTarget = dist(SWf, fl0.R) + fl0.L[0];
-    let aF = aF0, twF, fl = fl0;
+    // A wide front dart (the bust dart and the waist shaping together) is split in two, as Aldrich does
+    // for a fitted bodice: both point at the bust point, the second splitGapCm nearer the side, each
+    // taking half the wedge (slash to the bust point and rotate the panel between them) and stopping
+    // short of the bust point, the side one further. The side panel does not move, so the laced edge
+    // and the armhole are unchanged.
+    const splitOf = (f) => {
+      const ang = Math.atan2(f.R[1] - BP[1], f.R[0] - BP[0]) - Math.atan2(f.L[1] - BP[1], f.L[0] - BP[0]);
+      const closedSW = rotateAbout(SWf, BP, -ang);
+      const P2 = add(f.L, mul(unit(sub(closedSW, f.L)), C.frontDartSplit.gapCm)); // on the closed waist
+      const R1 = rotateAbout(f.L, BP, ang / 2), L2 = rotateAbout(P2, BP, ang / 2), R2 = rotateAbout(P2, BP, ang);
+      const apexOf = (a, b, k) => add(BP, mul(unit(add(unit(sub(a, BP)), unit(sub(b, BP)))), k));
+      return [{ L: f.L, R: R1, apex: apexOf(f.L, R1, C.frontDartPointBelowBustCm) }, { L: L2, R: R2, apex: apexOf(L2, R2, C.frontDartSplit.secondPointBelowBustCm) }];
+    };
+    const split = dist(fl0.L, fl0.R) > C.wideFrontDartCm;
+    let aF = aF0, twF, fl = fl0, sp = null;
     for (let i = 0; i < 8; i++) {
       fl = frontLegs(aF);
-      twF = trueWaist({ centre: [0, yW], sw: SWf, sideDir: sideDirF, L: fl.L, R: fl.R, apex: fl.apex });
+      if (split) { sp = splitOf(fl); twF = trueWaist2({ centre: [0, yW], sw: SWf, sideDir: sideDirF, darts: sp }); } else twF = trueWaist({ centre: [0, yW], sw: SWf, sideDir: sideDirF, L: fl.L, R: fl.R, apex: fl.apex });
       if (Math.abs(twF.foldedLen - frontTarget) < 1e-5) break;
       aF += (twF.foldedLen - frontTarget) / 2;
     }
-    const fApex = fl.apex, [Lleg, Rleg] = twF.legs;
-    const frontDarts = [{ apex: fApex, legs: [Lleg, Rleg], lengthCm: dist(fApex, Lleg), intakeCm: dist(Lleg, Rleg), cap: twF.cap }];
+    const frontDarts = split
+      ? twF.darts.map((t, k) => ({ apex: sp[k].apex, legs: t.legs, lengthCm: dist(sp[k].apex, t.legs[0]), intakeCm: dist(t.legs[0], t.legs[1]), cap: t.cap }))
+      : [{ apex: fl.apex, legs: twF.legs, lengthCm: dist(fl.apex, twF.legs[0]), intakeCm: dist(twF.legs[0], twF.legs[1]), cap: twF.cap }];
+    const fApex = frontDarts[0].apex, [Lleg, Rleg] = frontDarts[0].legs;
+    const frontDartTotal = frontDarts.reduce((a, d) => a + d.intakeCm, 0);
+    const wedgeDeg = (d) => (2 * Math.asin(d.intakeCm / 2 / d.lengthCm) * 180) / Math.PI;
 
     // ---- side lacing ----
     const backLaced = [UB, SWb], frontLaced = [UF, SWf];
@@ -480,7 +549,7 @@ export function draftBodice(input) {
     notes.push(
       `Close-fitting bodice block (Aldrich): chest line ${fmt(yArm - neckD)} cm below the nape (armscye depth ${fmt(C.armscyeDepth(B))} + ${C.armscyeEaseCm} cm), nape to waist ${fmt(F.backLength)} cm, neck ${fmt(F.neck)} cm, shoulder ${fmt(F.shoulder)} cm, back width ${fmt(C.backWidth(B))} cm, chest ${fmt(C.chestWidth(B))} cm, bust dart ${fmt(dart)} cm. The back shoulder is ${fmt(C.backShoulderEaseCm)} cm longer than the front and is eased onto it over the shoulder blade.`,
       `Drafted at ${r.mode === 'band' ? `the top of band ${r.bandId}` : 'your made-to-measure girths (measurement + 5 cm)'}: bust ${fmt(r.draftGirths.bust)} + ${C.ease.bustCm} cm ease = ${fmt(bustF)} cm, waist ${fmt(r.draftGirths.waist)} + ${C.ease.waistCm} cm = ${fmt(waistF)} cm.`,
-      `Bust dart moved from the neck point to the waist (pivot on the bust point), giving a front waist dart of ${fmt(dist(Lleg, Rleg))} cm stopping ${C.frontDartPointBelowBustCm} cm below the bust point; both waists are trued with the darts closed (cut the dart caps as drawn); ${dartW > 0 ? `back waist dart ${fmt(backDarts[0].intakeCm)} cm (${fmt(shift)} cm of the waist shaping moved from the front dart to the back); ` : 'no back dart; '}${fmt(Math.abs(si))} cm ${si >= 0 ? 'taken in' : 'let out'} at each side seam at the waist.`,
+      `Bust dart moved from the neck point to the waist (pivot on the bust point), ${frontDarts.length > 1 ? `giving ${fmt(frontDartTotal)} cm of front waist dart, split into two darts of ${frontDarts.map((d) => fmt(d.intakeCm)).join(' and ')} cm (${C.frontDartSplit.gapCm} cm apart, so neither is a wide wedge over the bust), stopping ${C.frontDartPointBelowBustCm} and ${C.frontDartSplit.secondPointBelowBustCm} cm below the bust point` : `giving a front waist dart of ${fmt(dist(Lleg, Rleg))} cm stopping ${C.frontDartPointBelowBustCm} cm below the bust point`}; both waists are trued with the darts closed (cut the dart caps as drawn); ${dartW > 0 ? `back waist dart ${fmt(backDarts[0].intakeCm)} cm (${fmt(shift)} cm of the waist shaping moved from the front dart to the back); ` : 'no back dart; '}${fmt(Math.abs(si))} cm ${si >= 0 ? 'taken in' : 'let out'} at each side seam at the waist.`,
       `Side lacing: 2.5 cm is cut from the front and the back at each side, so the laced edges MEET when worn by the smallest body in range (bust ${fmt(bustClosed)} cm, waist ${fmt(waistClosed)} cm finished) and GAP 5 cm per side at the largest (bust ${fmt(bustClosed + takeIn)}, waist ${fmt(waistClosed + takeIn)} cm).${r.mode === 'measure' ? ' Made to measure is worn at the middle: a 2.5 cm gap each side, with 5 cm to let out or take in.' : ''}`,
       `The front's laced edge runs ${fmt(Math.abs(Math.atan2(sideDirF[0], sideDirF[1])) * 180 / Math.PI, 0)}° off the straight grain (the whole bust dart is in the waist, so the side part turns up), against an on-grain back edge: the ${LC.stripCm} cm fusible strip along it is what stops it stretching — cut the strip on the straight grain of the interfacing, parallel to the edge. The laced edges are never seamed to each other, so the grains do not fight.`,
       `Each laced edge has ${eyeletsPerEdge} eyelets ${LC.eyeletSpacingCm} cm apart, ${LC.eyeletInsetCm} cm from the edge, through both layers and a ${LC.stripCm} cm interfacing strip; use hand- or machine-worked eyelets (they look the same on both faces) or two-part eyelets with matching washers. Lace with about ${fmt(Math.ceil((eyeletsPerEdge * 2 * Math.hypot(LC.eyeletSpacingCm, gap + 2 * LC.eyeletInsetCm) + 60) / 10) * 10, 0)} cm of cord or ribbon per side.`,
@@ -494,7 +563,7 @@ export function draftBodice(input) {
     );
     if (r.mode === 'band') notes.push(`Band garments use the band's frame (neck ${fmt(F.neck)} cm, shoulder ${fmt(F.shoulder)} cm, from the band-top bust ${fmt(B)} cm) and your nape-to-waist length (${fmt(F.backLength)} cm).`);
     if (si < 0) warnings.push('Your waist (with ease) is larger than your bust: there are no waist darts and the side seams flare out to the waist.');
-    if (dist(Lleg, Rleg) > C.wideFrontDartCm) notes.push(`The front waist dart is wide (${fmt(dist(Lleg, Rleg))} cm at the waist, about ${fmt((2 * Math.asin(dist(Lleg, Rleg) / 2 / dist(fApex, Lleg)) * 180) / Math.PI, 0)}° at the point): a pattern cutter may split it into two darts, or a princess seam, for a smoother fit over a full bust.`);
+    if (frontDarts.length === 1 && dist(Lleg, Rleg) > C.wideFrontDartCm) notes.push(`The front waist dart is wide (${fmt(dist(Lleg, Rleg))} cm at the waist, about ${fmt(wedgeDeg(frontDarts[0]), 0)}° at the point): a pattern cutter may split it into two darts, or a princess seam, for a smoother fit over a full bust.`);
     if (opts.neckline === 'v' && necklineDepth > 0.5 * (yW - NPf[1])) warnings.push('The V reaches below half the bodice length — a little low for a laced bodice.');
 
     const draft = {
@@ -511,7 +580,7 @@ export function draftBodice(input) {
         necklineDepthCm: r1(necklineDepth), necklineWidthCm: r1(necklineWidth), necklineCm: r1(necklineLen), neckCm: r1(F.neck),
         backShoulderSeamCm: r1(shoulderSeam + C.backShoulderEaseCm),
         capSleeveCm: C.capSleeve.lengthCm, sleeveJoinCm: J, eyeletsPerSide: eyeletsPerEdge * 2, lacingGapMaxCm: gap,
-        frontDartCm: r1(dist(Lleg, Rleg)), backDartCm: r1(backDarts.length ? backDarts[0].intakeCm : 0),
+        frontDartCm: r1(frontDartTotal), frontDartsCm: frontDarts.map((d) => r1(d.intakeCm)), frontDartMaxDeg: r1(Math.max(...frontDarts.map(wedgeDeg))), backDartCm: r1(backDarts.length ? backDarts[0].intakeCm : 0),
         openUnderarmBodiceCm: r1(openBodice), openUnderarmCapCm: r1(cap.openEdgeCm),
       },
       shape3d: {
@@ -542,45 +611,97 @@ function draftCap({ J, jl, backLower, backUpper, frontUpper, frontLower, C, SA, 
   // crown: back S-curve from (0,h) up to the peak (px,0), front S-curve down to (W,h). The peak sits at the
   // shoulder notch (moved forward/back of the centre so the back crown matches the back armhole + its ease);
   // the underarm ends stay symmetric so the underarm seam still matches.
+  // tilt: the crown's two underarm ends rise at this angle (radians) instead of leaving level, so they
+  // stay square to an underarm seam that slants (a cap wider at the armhole than at the join)
+  let tilt = 0;
+  // a short first (last) step, so the crown really leaves the underarm seam square on the cut pattern
+  const TS = [0, 0.03, ...Array.from({ length: 24 }, (_, i) => (i + 1) / 24)];
+  const ctrl = (W, h, px) => {
+    const [kb1, kb2] = K.hollow.back, [kf1, kf2] = K.hollow.front, fw = W - px, c = Math.cos(tilt), sn = Math.sin(tilt);
+    return {
+      back: [[0, h], [kb1 * px * c, h - kb1 * px * sn], [px - kb2 * px, 0], [px, 0]],
+      front: [[W, h], [W - kf1 * fw * c, h - kf1 * fw * sn], [px + kf2 * fw, 0], [px, 0]],
+    };
+  };
   const halfCurves = (W, h, px) => {
-    const [kb1, kb2] = K.hollow.back, [kf1, kf2] = K.hollow.front, fw = W - px;
-    const back = sampleBezier([0, h], [kb1 * px, h], [px - kb2 * px, 0], [px, 0], 24);
-    const front = sampleBezier([px, 0], [px + kf2 * fw, 0], [W - kf1 * fw, h], [W, h], 24);
-    return { back, front };
+    const q = ctrl(W, h, px);
+    return { back: TS.map((t) => bezier(...q.back, t)), front: TS.map((t) => bezier(...q.front, t)).reverse() };
+  };
+  // the same lengths without building the polylines (the solvers below ask for them thousands of times)
+  const bezLen = ([a, b, c, d]) => {
+    let L = 0, px = a[0], py = a[1];
+    for (let i = 1; i < TS.length; i++) {
+      const t = TS[i], u = 1 - t, A = u * u * u, Bq = 3 * u * u * t, Cq = 3 * u * t * t, D = t * t * t;
+      const x = A * a[0] + Bq * b[0] + Cq * c[0] + D * d[0], y = A * a[1] + Bq * b[1] + Cq * c[1] + D * d[1];
+      L += Math.hypot(x - px, y - py); px = x; py = y;
+    }
+    return L;
   };
   const peakFor = (W, h) => {
     let lo = 0.4 * W, hi = 0.6 * W;
-    for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (polyLen(halfCurves(W, h, m).back) > backTarget) hi = m; else lo = m; }
+    for (let i = 0; i < 28; i++) { const m = (lo + hi) / 2; if (bezLen(ctrl(W, h, m).back) > backTarget) hi = m; else lo = m; }
     return (lo + hi) / 2;
   };
   const crownPts = (W, h) => { const { back, front } = halfCurves(W, h, peakFor(W, h)); return [...back, ...front.slice(1)]; };
+  const crownLen = (W, h) => { const q = ctrl(W, h, peakFor(W, h)); return bezLen(q.back) + bezLen(q.front); };
   const heightFor = (W) => {
     let lo = 0.5, hi = 40;
-    if (polyLen(crownPts(W, lo)) > target) return null;
-    for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (polyLen(crownPts(W, m)) > target) hi = m; else lo = m; }
+    if (crownLen(W, lo) > target) return null;
+    for (let i = 0; i < 32; i++) { const m = (lo + hi) / 2; if (crownLen(W, m) > target) hi = m; else lo = m; }
     return (lo + hi) / 2;
   };
   const maxH = capLen + rise - K.minUnderarmSeamCm;
   const warnings = [];
-  let W = Wj, h = heightFor(W);
-  if (h === null || h < K.minCrownCm) {
-    // the join is generous for this armhole: rather than a flat crown, keep a real crown and narrow the cap
-    // at the armhole; the underarm seams then flare out to the join, which keeps its exact length
-    h = K.minCrownCm;
-    let lo = 0.25 * Wj, hi = Wj;
-    if (polyLen(crownPts(lo, h)) > target) return { ok: false, reason: `The armhole (${fmt(target - K.crownEaseCm)} cm) is far too small for the band ${r.bandId} sleeve join (${fmt(J)} cm) — check the bust and upper-arm measurements.`, field: 'fit' };
-    for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (polyLen(crownPts(m, h)) > target) hi = m; else lo = m; }
-    W = (lo + hi) / 2;
-    warnings.push(`The band ${r.bandId} sleeve join (${fmt(J)} cm) is generous for this armhole (${fmt(target - K.crownEaseCm)} cm): the cap sleeve is ${fmt(W)} cm across at the armhole and flares out to the ${fmt(Wj)} cm-wide join, so it stands a little away from the arm.`);
-  } else if (h > maxH) {
-    // widen the bicep: the crown height is pinned at maxH and one bisection finds the width whose crown
-    // is the target length (the crown grows with the width at a fixed height)
-    h = maxH;
-    let lo = Wj, hi = Wj * 2;
-    if (polyLen(crownPts(hi, h)) < target) return { ok: false, reason: 'The armhole is too large for the standard sleeve join of this band.', field: 'fit' };
-    for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (polyLen(crownPts(m, h)) > target) hi = m; else lo = m; }
-    W = (lo + hi) / 2;
+  const solveWH = (hint = null) => {
+    const warns = [];
+    let W = Wj, h = heightFor(W);
+    if (h === null || h < K.minCrownCm) {
+      // the join is generous for this armhole: rather than a flat crown, keep a real crown and narrow the cap
+      // at the armhole; the underarm seams then flare out to the join, which keeps its exact length
+      h = K.minCrownCm;
+      let lo = 0.25 * Wj, hi = Wj;
+      if (crownLen(lo, h) > target) return { fail: { ok: false, reason: `The armhole (${fmt(target - K.crownEaseCm)} cm) is far too small for the band ${r.bandId} sleeve join (${fmt(J)} cm) — check the bust and upper-arm measurements.`, field: 'fit' } };
+      for (let i = 0; i < 32; i++) { const m = (lo + hi) / 2; if (crownLen(m, h) > target) hi = m; else lo = m; }
+      W = (lo + hi) / 2;
+      warns.push(`The band ${r.bandId} sleeve join (${fmt(J)} cm) is generous for this armhole (${fmt(target - K.crownEaseCm)} cm): the cap sleeve is ${fmt(W)} cm across at the armhole and flares out to the ${fmt(Wj)} cm-wide join, so it stands a little away from the arm.`);
+    } else if (h > maxH) {
+      // widen the bicep: the crown height is pinned at maxH and one bisection finds the width whose crown
+      // is the target length (the crown grows with the width at a fixed height)
+      h = maxH;
+      let lo = Wj, hi = Wj * 2, n = 32;
+      // a nearby width from the last pass brackets it in far fewer steps
+      if (hint && crownLen(Math.max(Wj, hint - 1), h) <= target && crownLen(hint + 1, h) >= target) { lo = Math.max(Wj, hint - 1); hi = hint + 1; n = 18; }
+      else if (crownLen(hi, h) < target) return { fail: { ok: false, reason: 'The armhole is too large for the standard sleeve join of this band.', field: 'fit' } };
+      for (let i = 0; i < n; i++) { const m = (lo + hi) / 2; if (crownLen(m, h) > target) hi = m; else lo = m; }
+      W = (lo + hi) / 2;
+    }
+    return { W, h, warns };
+  };
+  // the underarm seam is a circular arc from the crown end to the zip (twice the straight line's angle at the crown,
+  // square to the zip) rather than an S that hooks when the cap is much wider (or narrower) at the armhole than
+  // at the join; its radius is (dx² + dy²) / 2dx, well over the seam allowance. The crown ends tilt to stay
+  // square to it (a few passes, as the cap's width moves with the tilt).
+  const seamDir = (W, h) => { const dx = (W - Wj) / 2, dy = capLen + rise - h; return Math.max(-K.maxTiltRad, Math.min(K.maxTiltRad, 2 * Math.atan2(dx, dy))); };
+  let sol = solveWH();
+  if (sol.fail) return sol.fail;
+  // solve tilt = seamDir(cap drafted with that tilt) by the secant method (a tilted crown is a little shorter, so
+  // the cap widens and the seam slants more: plain repetition overshoots)
+  const f = (t) => { tilt = t; const r0 = solveWH(sol.W); return { r0, e: r0.fail ? 0 : seamDir(r0.W, r0.h) - t }; };
+  let ta = 0, fa = seamDir(sol.W, sol.h);
+  if (Math.abs(fa) > (0.3 * Math.PI) / 180) {
+    let tb = fa / 2, rb = f(tb);
+    for (let it = 0; it < 6 && !rb.r0.fail && Math.abs(rb.e) > (0.3 * Math.PI) / 180; it++) {
+      const tn = Math.max(-K.maxTiltRad, Math.min(K.maxTiltRad, tb - (rb.e * (tb - ta)) / ((rb.e - fa) || 1e-9)));
+      ta = tb; fa = rb.e; tb = tn; rb = f(tb);
+      if (Math.abs(tb) >= K.maxTiltRad - 1e-9 && rb.e * Math.sign(tb) > 0) break; // the arc would tilt past the limit: a curve instead
+    }
+    if (rb.r0.fail) return rb.r0.fail;
+    // no consistent tilt (the cap is right at the point where it stops widening): stay level, the seam is a
+    // gentle S over a small offset there
+    if (Math.abs(rb.e) > (1 * Math.PI) / 180 && !(Math.abs(tb) >= K.maxTiltRad - 1e-9 && rb.e * Math.sign(tb) > 0)) { tilt = 0; sol = solveWH(); } else sol = rb.r0;
   }
+  const { W, h } = sol;
+  warnings.push(...sol.warns);
   const crown = crownPts(W, h);
   // split the crown at the notch positions (lengths from the back underarm end)
   const total = polyLen(crown);
@@ -594,7 +715,24 @@ function draftCap({ J, jl, backLower, backUpper, frontUpper, frontLower, C, SA, 
   const hl = hem[0], hr = hem[hem.length - 1];
   // underarm seams square to the zip at the hem and to the crown at the top (both are level there): an S-curve
   // when the cap is wider at the armhole than at the join, never a slanted line that kinks the zipped ring
-  const seamF = squareSeam([W, h], hr), seamB = squareSeam([0, h], hl).slice().reverse();
+  // seams: from the crown end (leaving along the tilt, square to the crown) to the zip (arriving straight down)
+  const capSeam = (p, q) => {
+    const dy = q[1] - p[1], dx = q[0] - p[0], sgn = Math.sign(dx) || 1;
+    // a level crown (no tilt was needed, or none fitted): square at both ends
+    if (Math.abs(dx) < 0.05 || Math.abs(tilt) < 1e-6) return squareSeam(p, q);
+    if (Math.abs(2 * Math.atan2(Math.abs(dx), dy)) <= K.maxTiltRad + 1e-9) {
+      // the arc, square to the zip at q: centre level with q, on p's side
+      const R = (dx * dx + dy * dy) / (2 * Math.abs(dx)), C = [q[0] - sgn * R, q[1]];
+      const a0 = Math.atan2(p[1] - C[1], p[0] - C[0]), a1 = Math.atan2(q[1] - C[1], q[0] - C[0]);
+      let da = a1 - a0; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI;
+      const ts = [0, 0.04, ...Array.from({ length: 11 }, (_, i) => (i + 1) / 12), 0.96, 1];
+      return ts.map((t) => [C[0] + R * Math.cos(a0 + da * t), C[1] + R * Math.sin(a0 + da * t)]);
+    }
+    const t = [sgn * Math.sin(Math.abs(tilt)), Math.cos(tilt)];
+    const q1 = [q[0], q[1] - Math.min(0.15, 0.1 * dy)]; // a short straight end: the cut zip end is square too
+    return [p, ...sampleBezier(p, add(p, mul(t, 0.45 * dy)), [q1[0], q1[1] - 0.3 * dy], q1, 12).slice(1), q];
+  };
+  const seamF = capSeam([W, h], hr), seamB = capSeam([0, h], hl).slice().reverse();
   const fmtc = (n) => fmt(n);
   const piece = buildPiece({
     id: 'cap-sleeve', name: 'Cap sleeve', cut: 'Cut 2 in each fabric (a pair)', copies: 2, onFold: false,

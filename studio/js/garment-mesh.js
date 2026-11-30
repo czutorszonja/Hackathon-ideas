@@ -969,7 +969,15 @@ function tabSetting(takeIn) {
 }
 const BUTTON_WORDS = ['', 'first (let out)', 'middle', 'last (fully in)'];
 const ellipsePerim = (a, b) => Math.PI * (3 * (a + b) - Math.sqrt((3 * a + b) * (a + 3 * b)));
-const room = (grow, shrink, draft) => `Room to grow about ${r1(Math.max(0, grow))} cm, or to shrink about ${r1(Math.max(0, shrink))} cm, before ${draft && draft.fitMode === 'measure' ? 'it needs re-drafting' : 'another band is needed'}.`;
+/** Room left to grow and to shrink, in plain words: never 'about 0 cm'. */
+const room = (grow, shrink, draft) => {
+  const g = r1(Math.max(0, grow)), s = r1(Math.max(0, shrink));
+  const before = draft && draft.fitMode === 'measure' ? 'it needs re-drafting' : 'another band is needed';
+  if (g <= 0 && s <= 0) return `There is no room left to grow or shrink before ${before}.`;
+  if (g <= 0) return `There is no room left to grow before ${before}; room to shrink about ${s} cm.`;
+  if (s <= 0) return `Room to grow about ${g} cm before ${before}; there is no room left to shrink.`;
+  return `Room to grow about ${g} cm, or to shrink about ${s} cm, before ${before}.`;
+};
 /**
  * What to do when a piece no longer fits: another band, or (made to measure) a re-draft.
  * g: the body girths (g.deltaCm: the body change being shown, 0 = as measured today).
@@ -982,13 +990,13 @@ function advice(draft, dir, g = null, joinLimited = false) {
   const smallest = FIT_BANDS[0].id;
   const changed = !!g && Math.abs(Number(g.deltaCm) || 0) > 0.05;
   if (draft && draft.fitMode === 'measure') {
-    if (joinLimited && band === largest) return `Its join is already band ${largest}'s, the largest the SZUGAR Fit Standard defines, so a re-draft can't make it bigger; please contact SZUGAR about a one-off piece.`;
+    if (joinLimited && band === largest) return `Its join is already band ${largest}'s, the largest the SZUGAR Fit Standard defines, so a re-draft can't make it bigger; it would need a one-off piece, which the studio can't draft yet.`;
     return changed
       ? 'It was made to measure: re-draft it to your new measurements.'
       : 'It was made to measure from these measurements, so check them; a re-draft follows any correction.';
   }
   if (dir === 'smaller') return band === smallest ? `Band ${smallest} is the smallest band, so made to measure will fit better.` : 'A smaller band will fit better.';
-  if (joinLimited && band === largest) return `No band has a bigger join than band ${largest}; please contact SZUGAR about a one-off piece.`;
+  if (joinLimited && band === largest) return `No band has a bigger join than band ${largest}; it would need a one-off piece, which the studio can't draft yet.`;
   return band === largest ? `Band ${largest} is the largest band, so made to measure will fit better.` : 'A larger band, or made to measure, will fit better.';
 }
 /** Advice when one girth fits the band and another stays loose: a smaller band would not fit the first. */
@@ -999,8 +1007,14 @@ function oneGirthAdvice(draft, g = null) {
 /** What to do when the thigh needs more than a trouser-leg join gives (need = thigh + ease, cm). */
 function thighJoinAdvice(draft, need) {
   const b = FIT_BANDS.find((x) => joinCircumference('trouser-leg', x.id) >= need - 0.05);
-  if (!b) return `No band has a bigger leg join than band ${FIT_BANDS[FIT_BANDS.length - 1].id}; please contact SZUGAR about a one-off piece.`;
+  if (!b) return `No band has a bigger leg join than band ${FIT_BANDS[FIT_BANDS.length - 1].id}; it would need a one-off piece, which the studio can't draft yet.`;
   const J = joinCircumference('trouser-leg', b.id);
+  const drafted = draft && draft.shape3d && Number.isFinite(Number(draft.shape3d.thighCm));
+  const order = (id) => FIT_BANDS.findIndex((x) => x.id === id);
+  // drafted with a thigh measurement and already in that band: the thigh here is bigger than the one drafted for
+  if (draft && draft.fitMode === 'measure' && drafted && order(b.id) <= order(draft.band)) {
+    return `These were drafted for a ${r1(Number(draft.shape3d.thighCm))} cm thigh. Check your thigh measurement, then re-draft the shorts and the legs made to measure.`;
+  }
   return draft && draft.fitMode === 'measure'
     ? `Re-draft the shorts and the legs made to measure with your thigh measurement: their leg join moves up to band ${b.id} (${J} cm).`
     : `Choose band ${b.id} (leg join ${J} cm) for the shorts and the legs together, or made to measure.`;
@@ -1043,8 +1057,9 @@ const JOIN_MATCH_CM = 0.25;
  * cap-sleeve edge, hasBase: the extension's base is in the outfit }.
  * cap-sleeve edge, hasBase: the extension's base is in the outfit, baseJoin:
  * { circ, band, kind } of that base's join }.
- * Returns { kind, status: 'fits'|'loose'|'tight'|'mismatch', setting, message, render:
- * girths to draw (cm) }. Drawn sizes never exceed the finished garment: a body
+ * Returns { kind, status: 'fits'|'loose'|'tight'|'wontfit'|'mismatch', setting, message, render:
+ * girths to draw (cm) }. 'wontfit': a join smaller than (or the same as) the limb it
+ * must pass round, so it can't be worn at all; 'tight': it closes, with too little room. Drawn sizes never exceed the finished garment: a body
  * too big for it shows as an opening at the garment's fastening.
  */
 export function moduleFit(draft, girths, ctx = {}) {
@@ -1084,7 +1099,8 @@ export function moduleFit(draft, girths, ctx = {}) {
       message = `${label}: snug over the hips: the finished hip is ${r1(Hc)} cm and your hips need about ${r1(hipShort)} cm more${want > range + 0.05 ? ', even though the waist is loose' : ''}. ${advice(draft, 'larger', g)}`;
     } else if (status === 'loose' && want > range + 0.05) {
       const hipToo = hipLoose > 0.05 ? `, and about ${r1(hipLoose)} cm loose over the hips` : '';
-      message = `${label}: still ${r1(want - range)} cm loose at the waist with both tabs fully in${hipToo}. ${advice(draft, 'smaller', g)}`;
+      // a hip that fits (or is snug) would not fit a smaller band: only made to measure helps
+      message = `${label}: still ${r1(want - range)} cm loose at the waist with both tabs fully in${hipToo}. ${hipLoose > 0.05 ? advice(draft, 'smaller', g) : oneGirthAdvice(draft, g)}`;
     } else if (status === 'loose') {
       message = `${label}: the waist fits with the tabs taken in ${set.takeInCm} cm, but it stays about ${r1(hipLoose)} cm loose over the hips even fully taken in. ${oneGirthAdvice(draft, g)}`;
     } else {
@@ -1103,7 +1119,7 @@ export function moduleFit(draft, girths, ctx = {}) {
         ? `the ${r1(legJ)} cm leg openings are ${r1(legJ - g.thigh) < 0 ? 'smaller than' : 'the same as'} your thigh (${r1(g.thigh)} cm), so the legs won’t fit.`
         : `the ${r1(legJ)} cm leg openings leave only ${r1(legJ - g.thigh)} cm round your thigh (${r1(g.thigh)} cm), less than the ${THIGH_EASE} cm it needs.`;
       message = status === 'tight' ? `${message} Also, ${legMsg}` : `${label}: ${legMsg} ${thighJoinAdvice(draft, g.thigh + THIGH_EASE)}`;
-      status = 'tight';
+      status = r1(legJ - g.thigh) <= 0 ? 'wontfit' : 'tight';
     }
     return {
       kind, status, message,
@@ -1196,10 +1212,11 @@ export function moduleFit(draft, girths, ctx = {}) {
   const atJoin = along ? along(0) : 0;
   // compared as the message shows them (to 0.1 cm): never 'leaves 3.6 cm, less than the 3.6 cm it needs'
   const tight = !!worst && r1(worst.spare) < r1(worst.need);
-  const atZip = !!worst && worst.d < 6 && kind !== 'skirt-length';
+  // only the join ring itself is 'the zip'; a ring a few cm below it is named by where it is
+  const atZip = !!worst && worst.d < 0.5 && kind !== 'skirt-length';
   const placeName = (d) => {
-    if (kind === 'sleeve') return d < 6 ? 'the upper arm at the zip' : d >= L - 6 ? (L > 35 ? 'the wrist' : 'the elbow') : 'the arm';
-    if (kind === 'trouser-leg') return d < 6 ? 'the thigh at the zip' : d >= L - 6 ? (L > 45 ? 'the ankle' : 'the knee') : 'the leg';
+    if (kind === 'sleeve') return d < 0.5 ? 'the upper arm at the zip' : d < 6 ? `the upper arm ${r1(d)} cm below the zip` : d >= L - 6 ? (L > 35 ? 'the wrist' : 'the elbow') : 'the arm';
+    if (kind === 'trouser-leg') return d < 0.5 ? 'the thigh at the zip' : d < 6 ? `the thigh ${r1(d)} cm below the zip` : d >= L - 6 ? (L > 45 ? 'the ankle' : 'the knee') : 'the leg';
     return d < 6 ? 'the hips and thighs at the zip' : 'the legs';
   };
   const onto = {
@@ -1239,7 +1256,7 @@ export function moduleFit(draft, girths, ctx = {}) {
     message = `${label}: ${onto} with its ${r1(J)} cm zip${spare}.${addBase} Nothing to adjust.`;
   }
   return {
-    kind, status: tight ? 'tight' : 'fits', message,
+    kind, status: !tight ? 'fits' : kind === 'trouser-leg' && atZip && r1(worst.spare) <= 0 ? 'wontfit' : 'tight', message,
     setting: { adjuster: null, joinCm: J }, render: {},
   };
 }
@@ -1829,7 +1846,7 @@ function buildShorts(draft, fit, ctx) {
  * join, as the draft's rings give them), each row's ring spec, and yAt(d): the height of the
  * row at distance d.
  * The hem sits where the draft puts it on the body: a knee length just below the knee
- * centre, an ankle length 5 cm above the floor (garments/shorts.js), but never through
+ * centre, an ankle length just above the instep (garments/shorts.js), never through
  * the foot. The draft's waist-to-floor (0.615 H) and this body's (0.63 H) differ a little,
  * so the cloth above any hem band is eased (stretched or squeezed) to reach that height;
  * a close band keeps its drafted depth. The fit checks read the body at the same heights.
@@ -2861,7 +2878,7 @@ export function buildOutfit(drafts, profile, opts = {}) {
     }
     // safety net: a module that had to open must never report 'fits'
     const openCm = res.openCm || 0;
-    if (openCm > 0.5 && fits[i].status !== 'tight' && fits[i].status !== 'mismatch') {
+    if (openCm > 0.5 && fits[i].status !== 'tight' && fits[i].status !== 'wontfit' && fits[i].status !== 'mismatch') {
       fits[i] = { ...fits[i], status: 'tight', message: `${d.label || d.kind}: too small for this body in places, so it can't close there (about ${r1(openCm)} cm short). ${advice(d, 'larger', girths)}` };
     }
     built[i] = {

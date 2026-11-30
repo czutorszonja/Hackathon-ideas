@@ -155,11 +155,19 @@ consent card for each partner this network asks.
 ```shell
 node $SKILL_DIR/scripts/build_network.mjs studio/szugar_studio.hocon --manifest studio/agent-manifest.json --check
 node --test "studio/tests/*.test.mjs"
+```
+
+The partner checks use the addresses `deploy/active-origins.json` names now (local, or
+hosted after `node scripts/set-origins.mjs cloudflare`; see `deploy/DEPLOY.md`):
+
+<!-- set-origins:start -->
+```shell
 node $SKILL_DIR/scripts/check_partner.mjs "http://[::1]:8082/pipacs" --origin http://127.0.0.1:8080
 node $SKILL_DIR/scripts/check_partner.mjs "http://[::1]:8083/kavics" --origin http://127.0.0.1:8080
 node $SKILL_DIR/scripts/check_partner.mjs http://localhost:8081/remnant_room --origin http://127.0.0.1:8080
 node $SKILL_DIR/scripts/check_partner.mjs http://127.0.0.1:8080/szugar_studio
 ```
+<!-- set-origins:end -->
 
 The two `[::1]` checks need IPv6. In an IPv6-less container they fail with
 `EAFNOSUPPORT` before reaching the site, so they were not run there; the same checks pass

@@ -15,10 +15,13 @@ agentified in place with the agentify-website skill.
 
 ## Run it
 
-From `/home/user/hackathon-ideas` (the skill lives in `/home/user/cognizant-ai-labs/agentic-web/skills/agentify-website`):
+From the repository root, with the challenge's starter kit
+(https://github.com/cognizant-ai-labs/agentic-web) cloned next to it as `../agentic-web`
+(the server is its agentify-website skill's):
 
 ```shell
-node /home/user/cognizant-ai-labs/agentic-web/skills/agentify-website/scripts/serve_site.mjs fabric-shop --port 8081 --open-as localhost
+S=../agentic-web/skills/agentify-website/scripts
+node $S/serve_site.mjs fabric-shop --port 8081 --open-as localhost
 ```
 
 Open http://localhost:8081/. Use the server, not `file://`: modules need HTTP,
@@ -64,8 +67,8 @@ key, with no page tools. It gets only what `bridge/bridge-actions.js` shares:
 - `search_fabrics` and `check_stock`, for every site (`"*"`): public catalogue
   and stock facts, with no basket fields;
 - `add_to_basket`, only for the origins in `BasketWindow.CALLERS` in
-  `bridge/basket-window.js` (now the studio's `http://127.0.0.1:8080`; add its
-  https origin there once it is hosted). It opens a window on this site showing
+  `bridge/basket-window.js` (the studio's origin, locally `http://127.0.0.1:8080`;
+  `scripts/set-origins.mjs` sets it). It opens a window on this site showing
   the fabric, colour, length and price, with **Add to my basket** / **Cancel**.
   Because the window is on this site's origin, **Add to my basket** saves the cut
   in the same browser basket the shop page shows (`BasketStore` in `js/shop.js`,
@@ -100,9 +103,18 @@ These come from the agentify-website skill's runtime; say them to anyone trying 
 ## Tests
 
 ```shell
-node /home/user/cognizant-ai-labs/agentic-web/skills/agentify-website/scripts/build_network.mjs fabric-shop/remnant_room.hocon --manifest fabric-shop/agent-manifest.json --check
+node $S/build_network.mjs fabric-shop/remnant_room.hocon --manifest fabric-shop/agent-manifest.json --check
 node --test "fabric-shop/tests/*.test.mjs"
 ```
+
+The partner check, against the address `deploy/active-origins.json` names now (local, or
+the hosted one after `node scripts/set-origins.mjs cloudflare`):
+
+<!-- set-origins:start -->
+```shell
+node $S/check_partner.mjs http://localhost:8081/remnant_room --origin http://127.0.0.1:8080
+```
+<!-- set-origins:end -->
 
 After changing the `.hocon` or the manifest, run the build without `--check`.
 
@@ -119,7 +131,9 @@ After changing the `.hocon` or the manifest, run the build without `--check`.
 
 ## Hosting
 
-Any static host. `_headers` sets the headers below on Netlify-style hosts (Netlify,
+Any static host; `deploy/DEPLOY.md` has the steps for Cloudflare Pages and Netlify, and
+`node scripts/set-origins.mjs` sets the studio's address in `bridge/basket-window.js` and
+`js/catalog.js`. `_headers` sets the headers below on Netlify-style hosts (Netlify,
 Cloudflare Pages); on other hosts set them yourself. Serve `agent-manifest.json`, `remnant_room.network.json`,
 `links.json`, `agent-mcp.json`, `.well-known/nsdeploy.json` and
 `.well-known/nsdeploy-agent.json` with `Access-Control-Allow-Origin: *`, and

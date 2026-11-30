@@ -30,6 +30,7 @@
 import {
   ARM_AT_SLEEVE_JOIN, DERIVED, FIT_BANDS, completeMeasurements, joinCircumference, madeToMeasureGirths, JOINS,
 } from '../standard.js';
+import { tidyLabels } from './labels.js';
 
 export const SLEEVE_DEFAULTS = Object.freeze({
   join: Object.freeze({
@@ -46,6 +47,7 @@ export const SLEEVE_DEFAULTS = Object.freeze({
     // leaves it straight down and turns into its taper or flare over the first squareOffCm (see squareStart):
     // the zipped ring has no kink under the arm. The slash lines, the hem and the join are not changed.
     squareOffCm: 4,
+    minTurnRadiusCm: 3,   // the tightest turn a seam that squares off at the join may make (2 × the 1.5 cm seam allowance)
   }),
   // Arm proportions used when no tape measurement is given (girths in cm). // check
   elbowGirth: (upperArm) => 0.75 * upperArm + 4,   // ≈ 25 cm for a 28 cm upper arm
@@ -62,7 +64,9 @@ export const SLEEVE_DEFAULTS = Object.freeze({
   // slash and spread (bell, bishop): see flareBody()
   flare: Object.freeze({
     maxSpreadDeg: 75,     // the underarm seam never leans out more than this; a bigger flare is refused down to it (and the note says so)
-    endBlend: 0.25,       // share of the width at each underarm end over which the hem is eased square to the seam
+    endBlend: 0.5,        // most of the hem (share, from each underarm end) that may be redrawn square to the seam (trueHemEnds)
+    squareRunCm: 3,       // ... and over its first 3 cm the trued hem bends at least squareRunFlatter × more gently than anywhere else
+    squareRunFlatter: 2,
     hemSamples: 160,      // hem polyline resolution (fine, so the hem really leaves the seam square)
     blousePeak: 0.35,     // bishop blouse peaks 35% of the width from the back seam: behind the elbow, not at the top of the arm
   }),
@@ -226,24 +230,38 @@ function curve(p0, t0, p3, t3, k0 = 0.4, k3 = 0.4, n = 24) {
   return sampleBezier(p0, add(p0, mul(t0, k0 * c)), sub(p3, mul(t3, k3 * c)), p3, n);
 }
 
-/** A seam that starts on a level edge (the join): its first part is redrawn so it leaves the edge straight
- *  down (an exact 0.3 cm vertical step) and blends into the rest of its first leg, which it meets with the
- *  same direction and no change of curvature; everything after that point is kept. Leaving a point square
- *  and rejoining the same line needs a gentle S; a longer blend for a steeper leg keeps it soft. */
+/** A seam that starts on a level edge (the join): it leaves the edge straight down, then rejoins its own first
+ *  leg along two arcs of one radius (a gentle S: out, then back onto the line), and everything after that is
+ *  kept. The radius is squareOffCm, never under minTurnRadiusCm (twice a seam allowance), so the cut line
+ *  1.5 cm outside still turns smoothly instead of folding into a kink below the zip. */
 function squareStart(seam, d0 = SLEEVE_DEFAULTS.join.squareOffCm) {
   const J = seam[0], leg = dist(J, seam[1]), dir = unit(sub(seam[1], J)), v = [0, Math.sign(dir[1]) || 1];
   const sinT = Math.abs(dir[0]);
   if (sinT < Math.sin((0.25 * Math.PI) / 180)) return seam; // already square
-  const d = Math.min(d0 * (1 + sinT), 0.6 * leg), a = 0.3;
-  const S = add(J, mul(v, a)), P = add(J, mul(dir, d));
-  const nrm = [Math.sign(dir[0]), 0], X = d * sinT, Y = Math.abs(P[1] - S[1]);
-  // x(y) = X·h(y/Y): h = k2 t² + k3 t³ + k4 t⁴ with h(1) = 1, h'(1) = slope of the leg × Y/X, h''(1) = 0
-  const m = (sinT / Math.abs(dir[1])) * (Y / X);
-  const k2 = 6 - 3 * m, k3 = 5 * m - 8, k4 = 3 - 2 * m; // solves k2+k3+k4 = 1, 2k2+3k3+4k4 = m, 2k2+6k3+12k4 = 0
-  const n = 14, pts = [];
-  for (let i = 0; i <= n; i++) { const t = i / n; pts.push(add(add(S, mul(v, t * Y)), mul(nrm, X * (k2 * t * t + k3 * t ** 3 + k4 * t ** 4)))); }
-  const rest = d < leg - 0.1 ? seam.slice(1) : seam.slice(2);
-  return [J, ...pts, ...rest];
+  const th = Math.asin(Math.min(1, sinT)), nrm = [Math.sign(dir[0]), 0];
+  const along = (p) => (p[0] - J[0]) * dir[0] + (p[1] - J[1]) * dir[1];
+  const off = (p) => dir[0] * (p[1] - J[1]) - dir[1] * (p[0] - J[0]);
+  const build = (R, phi, sample = false) => {
+    const C1 = add(J, mul(nrm, R));
+    const P = (h) => add(sub(C1, mul(nrm, R * Math.cos(h))), mul(v, R * Math.sin(h)));
+    const P1 = P(phi), q = add(mul(nrm, -Math.cos(phi)), mul(v, Math.sin(phi))), C2 = add(P1, mul(q, R));
+    const Q = (h) => sub(C2, mul(add(mul(nrm, -Math.cos(h)), mul(v, Math.sin(h))), R));
+    if (!sample) return Q(th);
+    const n1 = Math.max(4, Math.ceil((R * phi) / 0.4)), n2 = Math.max(4, Math.ceil((R * (phi - th)) / 0.4));
+    const h0 = Math.min(0.15 / R, phi / n1 / 2); // a short first step (kept: over buildPiece's 0.1 cm spacing): the cut line leaves the zip square too
+    return [J, P(h0), ...Array.from({ length: n1 }, (_, i) => P((phi * (i + 1)) / n1)), ...Array.from({ length: n2 }, (_, i) => Q(phi - ((phi - th) * (i + 1)) / n2))];
+  };
+  const solveFor = (R) => {
+    let lo = th, hi = th + Math.PI / 2;
+    const sg = Math.sign(off(build(R, lo)));
+    for (let i = 0; i < 60; i++) { const m = (lo + hi) / 2; if (Math.sign(off(build(R, m))) === sg) lo = m; else hi = m; }
+    return (lo + hi) / 2;
+  };
+  let R = Math.max(d0, SLEEVE_DEFAULTS.join.minTurnRadiusCm), phi = solveFor(R);
+  for (let i = 0; i < 20 && along(build(R, phi)) > 0.6 * leg; i++) { R *= 0.85; phi = solveFor(R); } // a short leg: a smaller S
+  const pts = build(R, phi, true);
+  const rest = along(pts[pts.length - 1]) < leg - 0.1 ? seam.slice(1) : seam.slice(2);
+  return [...pts, ...rest];
 }
 /** A short seam from p to q that leaves BOTH ends vertically (an S-curve if they are not in line), so it is
  *  square to a level edge at each end: the cap sleeve's underarm seam, from the crown to the zip. */
@@ -330,7 +348,7 @@ function finalisePiece(piece) {
   piece.markers = piece.markers.map((m) => ({ ...m, at: T(m.at) }));
   piece.marks = piece.marks.map((m) => ({ ...m, at: T(m.at) }));
   piece.bbox = { x: 0, y: 0, width: r4(bb.width), height: r4(bb.height) };
-  return piece;
+  return tidyLabels(piece); // no label across the stitching line, the grainline or another label
 }
 
 // ---------------------------------------------------------------------------
@@ -413,7 +431,13 @@ export function resolveUpperInput(input) {
     for (const k of ['bust', 'waist']) {
       const top = band[k][1];
       if (body[k] > top) girthWarnings.push(`Your ${k} (${fmt(body[k])} cm) is above band ${band.id} (up to ${top} cm): this bodice would be tight even fully let out — ${band === FIT_BANDS[FIT_BANDS.length - 1] ? 'made to measure fits' : 'try the next band up or made to measure'}.`);
-      else if (top - body[k] > 10) girthWarnings.push(`Your ${k} (${fmt(body[k])} cm) is more than 10 cm under the top of band ${band.id}: it will stay loose there even laced fully closed — ${band.id === FIT_BANDS[0].id ? 'band A is the smallest band, so made to measure fits better' : 'try a smaller band or made to measure'}.`);
+      else if (top - body[k] > 10) {
+        // a smaller band only helps when it still fits the other girth
+        const below = FIT_BANDS[FIT_BANDS.indexOf(band) - 1], other = k === 'bust' ? 'waist' : 'bust';
+        const todo = !below ? `band ${band.id} is the smallest band, so made to measure fits better`
+          : body[other] > below[other][1] ? `band ${below.id} would be too small for your ${other}, so made to measure fits better` : 'try a smaller band or made to measure';
+        girthWarnings.push(`Your ${k} (${fmt(body[k])} cm) is more than 10 cm under the top of band ${band.id}: it will stay loose there even laced fully closed — ${todo}.`);
+      }
     }
   } else if (fit.mode === 'measure') {
     mode = 'measure';
@@ -462,7 +486,7 @@ export function resolveUpperInput(input) {
     // refused, rather than draft a cap and sleeves that are tight round the arm.
     const up = FIT_BANDS.slice(FIT_BANDS.indexOf(band) + 1).find((b) => joinCircumference('sleeve', b.id) >= armNeeds);
     if (!up) {
-      return refuse(armMeasured ? 'measurements.upperArm' : 'measurements.bust', `Y${armWithCm().slice(1)} needs a sleeve join of at least ${fmt(armNeeds)} cm to move freely, more than band ${largest.id}'s ${joinCircumference('sleeve', largest.id)} cm, the largest join the SZUGAR Fit Standard defines so far. A made-to-measure top with a bigger cap sleeve would not zip onto the collective's sleeves yet, so it is not offered; please contact SZUGAR about a one-off piece.`);
+      return refuse(armMeasured ? 'measurements.upperArm' : 'measurements.bust', `Y${armWithCm().slice(1)} needs a sleeve join of at least ${fmt(armNeeds)} cm to move freely, more than band ${largest.id}'s ${joinCircumference('sleeve', largest.id)} cm, the largest join the SZUGAR Fit Standard defines so far. A made-to-measure top with a bigger cap sleeve would not zip onto the collective's sleeves yet, so it is not offered; it would need a one-off piece, which the studio can't draft yet.`);
     }
     joinNotes.push(`Sleeve join: your bust is in band ${band.id}, but ${armWithCm()} needs at least ${fmt(armNeeds)} cm, so this made-to-measure top uses the band ${up.id} join (${joinCircumference('sleeve', up.id)} cm): band-${up.id} SZUGAR sleeves zip on.`);
     band = up;
@@ -484,7 +508,7 @@ export function resolveUpperInput(input) {
     const fits = FIT_BANDS.find((b) => joinCircumference('sleeve', b.id) >= armNeeds);
     const go = fits
       ? `choose band ${fits.id} (join ${joinCircumference('sleeve', fits.id)} cm) for the bodice and the sleeves together, or made to measure`
-      : `no band's join is large enough (band ${largest.id}'s is the largest), so these sleeves will be tight; please contact SZUGAR about a one-off piece`;
+      : `no band's join is large enough (band ${largest.id}'s is the largest), so these sleeves will be tight; they would need a one-off piece, which the studio can't draft yet`;
     warnings.push(`The band ${band.id} sleeve join is ${J} cm round, and ${armWords(true)} is ${fmt(body.upperArm)} cm: the join crosses the arm where it is fuller than that, and with room to move it needs ${fmt(armNeeds)} cm, so the cap and sleeves will be tight round the arm — ${go}.`);
   }
   return { ok: true, mode, band, bandId: band.id, body, frame, draftGirths, SA, warnings, girthWarnings, joinNotes, armMeasured };
@@ -564,17 +588,26 @@ function flareBody({ joinPts, L, hemTarget, elbow = null, blouse = 0, maxSpreadD
   // the straight elbow line) and the plain sleeve's slash-line lengths
   const base = elbow ? u.map((t) => [cx + (t - 0.5) * elbow.width, elbow.y]) : u.map((t) => [x0 + Wj * t, (rise * (1 + Math.cos(2 * Math.PI * t))) / 2]);
   const len0 = elbow ? u.map(() => L - elbow.y) : base.map((p) => L - p[1]);
-  const speed = elbow ? elbow.width : Wj; // |dB/du| at the ends (the join curve is level there)
-  // blouse: t²(1 − t)^q, peak at t = blousePeak, flat at both seams (so the hem stays square there)
-  const tp = D.blousePeak, q = (2 * (1 - tp)) / tp, peakVal = tp ** 2 * (1 - tp) ** q;
-  const ub = D.endBlend, bump = (t) => (t ** 2 * (1 - t) ** q) / peakVal;
-  const endFix = (t, s) => (t < ub ? s * t * (1 - t / ub) ** 3 : 0); // slope s at the seam, flat (C2) where it fades out
-  const build = (th) => {
-    const s = speed * Math.sin(th);
-    return base.map((b, i) => {
-      const t = u[i], a = th * (2 * t - 1);
-      const l = len0[i] + endFix(t, s) + endFix(1 - t, s) + blouse * bump(t);
-      return [b[0] + l * Math.sin(a), b[1] + l * Math.cos(a)];
+  // blouse: a smooth rise from each seam to its peak at t = blousePeak (smootherstep each way), so
+  // it adds nothing at either seam and leaves the trued hem square there (no slope or bend at the seam)
+  const tp = D.blousePeak, S5 = (x) => x * x * x * (10 - 15 * x + 6 * x * x);
+  const bump = (t) => (t <= tp ? S5(t / tp) : S5((1 - t) / (1 - tp)));
+  const nb = base.length - 1;
+  const build = (th, trued = true) => {
+    const raw = base.map((b, i) => {
+      const a = th * (2 * u[i] - 1);
+      return [b[0] + len0[i] * Math.sin(a), b[1] + len0[i] * Math.cos(a)];
+    });
+    // true each end: the end slash lines are the seams
+    const hem = th < 1e-6 || !trued ? raw : trueHemEnds(raw, [Math.sin(-th), Math.cos(-th)], [Math.sin(th), Math.cos(th)], D.endBlend, globalThis.__LIFT || 0);
+    if (!blouse) return hem;
+    // then lengthen down the slash lines for the blouse (by share of the hem's length)
+    const H = polyLen(hem);
+    let acc = 0;
+    return hem.map((p, i) => {
+      if (i) acc += dist(hem[i - 1], p);
+      const t = acc / H, a = th * (2 * t - 1), l = blouse * bump(t);
+      return [p[0] + l * Math.sin(a), p[1] + l * Math.cos(a)];
     });
   };
   const cap = (Math.min(maxSpreadDeg, D.maxSpreadDeg) * Math.PI) / 180;
@@ -582,18 +615,91 @@ function flareBody({ joinPts, L, hemTarget, elbow = null, blouse = 0, maxSpreadD
   if (polyLen(build(0)) < hemTarget) {
     if (polyLen(build(cap)) <= hemTarget) th = cap;
     else {
+      // solve the spread on the untrued hem (quick), then a few secant steps on the trued one
       let lo = 0, hi = cap;
-      for (let i = 0; i < 50; i++) { const m = (lo + hi) / 2; if (polyLen(build(m)) > hemTarget) hi = m; else lo = m; }
-      th = (lo + hi) / 2;
+      for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (polyLen(build(m, false)) > hemTarget) hi = m; else lo = m; }
+      let t0 = (lo + hi) / 2, t1 = Math.min(cap, t0 * 1.03);
+      let f0 = polyLen(build(t0)) - hemTarget, f1 = polyLen(build(t1)) - hemTarget;
+      for (let i = 0; i < 8 && Math.abs(f1) > 0.005 && Math.abs(f1 - f0) > 1e-9; i++) {
+        const t2 = Math.max(0, Math.min(cap, t1 - (f1 * (t1 - t0)) / (f1 - f0)));
+        t0 = t1; f0 = f1; t1 = t2; f1 = polyLen(build(t1)) - hemTarget;
+      }
+      th = t1;
     }
   }
   const hem = build(th);
   // the end slash lines are the seams (fitted to the elbow line first, if any), squared off at the join
+  const nh = hem.length - 1;
   const leftSeam = squareStart(elbow ? roundCorner([joinPts[0], base[0], hem[0]]) : [joinPts[0], hem[0]]);
-  const rightSeam = squareStart(elbow ? roundCorner([joinPts[nj], base[n], hem[n]]) : [joinPts[nj], hem[n]]);
+  const rightSeam = squareStart(elbow ? roundCorner([joinPts[nj], base[nb], hem[nh]]) : [joinPts[nj], hem[nh]]);
   // a ring part-way down the flare (for the 3D view)
   const ringAt = (f) => polyLen(base.map((b, i) => { const a = th * (2 * u[i] - 1), l = f * len0[i]; return [b[0] + l * Math.sin(a), b[1] + l * Math.cos(a)]; }));
   return { leftSeam, rightSeam, hem, cx, thetaDeg: (th * 180) / Math.PI, capDeg: (cap * 180) / Math.PI, reached: polyLen(hem) >= hemTarget - 0.05, ringAt };
+}
+/** Smallest radius (cm) of a cubic Bézier, overall and over its first `startCm`; 0 if it bends both ways (an S). */
+function bezierRadii(p0, p1, p2, p3, startCm, n = 32) {
+  let m = Infinity, m0 = Infinity, sign = 0, s = 0, prev = p0;
+  for (let j = 0; j <= n; j++) {
+    const t = j / n, u = 1 - t, pt = bezier(p0, p1, p2, p3, t);
+    s += dist(prev, pt); prev = pt;
+    const d1 = [3 * u * u * (p1[0] - p0[0]) + 6 * u * t * (p2[0] - p1[0]) + 3 * t * t * (p3[0] - p2[0]), 3 * u * u * (p1[1] - p0[1]) + 6 * u * t * (p2[1] - p1[1]) + 3 * t * t * (p3[1] - p2[1])];
+    const d2 = [6 * u * (p2[0] - 2 * p1[0] + p0[0]) + 6 * t * (p3[0] - 2 * p2[0] + p1[0]), 6 * u * (p2[1] - 2 * p1[1] + p0[1]) + 6 * t * (p3[1] - 2 * p2[1] + p1[1])];
+    const cr = d1[0] * d2[1] - d1[1] * d2[0], sp = len(d1);
+    if (Math.abs(cr) < 1e-9) continue;
+    if (sign && Math.sign(cr) !== sign) return { min: 0, start: 0 };
+    sign = Math.sign(cr);
+    const R = (sp * sp * sp) / Math.abs(cr);
+    m = Math.min(m, R);
+    if (s <= startCm) m0 = Math.min(m0, R);
+  }
+  return { min: m, start: m0 };
+}
+/**
+ * True the start of a spread hem to its seam, as a pattern cutter redraws it: the
+ * seam end stays where it is (so the underarm seam keeps its length), and the hem
+ * is redrawn from there as one smooth curve that leaves the seam at a right angle
+ * and runs into the spread hem tangentially, bending one way only. The run-in
+ * point (up to `maxShare` of the hem along) and the curve's handles are chosen so
+ * the tightest bend is as gentle as it can be. Returns the new hem (same direction).
+ */
+function trueHemStart(hem, dir, maxShare, liftCm = 0) {
+  const H = polyLen(hem);
+  let sq = [dir[1], -dir[0]];
+  if (sq[0] * (hem[1][0] - hem[0][0]) + sq[1] * (hem[1][1] - hem[0][1]) < 0) sq = mul(sq, -1);
+  const tangentAt = (i) => unit(sub(hem[Math.min(i + 1, hem.length - 1)], hem[Math.max(i - 1, 0)]));
+  // already square: leave it
+  if (Math.abs(tangentAt(1)[0] * dir[0] + tangentAt(1)[1] * dir[1]) < Math.sin((0.5 * Math.PI) / 180)) return hem;
+  const F = [0.2, 0.32, 0.44, 0.56, 0.68, 0.8], D = SLEEVE_DEFAULTS.flare;
+  let best = null;
+  for (const lift of liftCm > 0 ? [0, 0.5, 1].map((f) => f * liftCm) : [0]) {
+    const Q = sub(hem[0], mul(dir, lift));
+    let acc = 0;
+    for (let i = 1; i < hem.length - 1; i++) {
+      acc += dist(hem[i - 1], hem[i]);
+      if (acc > maxShare * H + 1e-9) break;
+      if (acc < 0.05 * H || i % 3) continue;
+      // a curve leaving Q square to the seam and running into the hem at P along its tangent: it rounds
+      // the corner Q → X → P, where X is where the line square to the seam meets the hem's tangent at P
+      const P = hem[i], T = tangentAt(i), X = lineIntersect(Q, sq, P, T);
+      if (!X || (X[0] - Q[0]) * sq[0] + (X[1] - Q[1]) * sq[1] <= 0 || (P[0] - X[0]) * T[0] + (P[1] - X[1]) * T[1] <= 0) continue;
+      for (const fa of F) for (const fb of F) {
+        const c1 = lerp(Q, X, fa), c2 = lerp(P, X, fb / 0.8);
+        const rr = bezierRadii(Q, c1, c2, P, D.squareRunCm), R = Math.min(rr.min, rr.start / D.squareRunFlatter);
+        if (!best || R > best.R) best = { R, i, Q, c1, c2 };
+      }
+    }
+  }
+  if (globalThis.__dbgBest) globalThis.__dbgBest(best && { R: best.R, at: polyLen(hem.slice(0, best.i + 1)), H, lift: dist(best.Q, hem[0]) });
+  if (!best || best.R <= 0) return hem;
+  const { Q } = best, P = hem[best.i], k = Math.max(8, Math.ceil(dist(Q, P) / 0.4)), out = [];
+  for (let j = 0; j < k; j++) out.push(bezier(Q, best.c1, best.c2, P, j / k));
+  return [...out, ...hem.slice(best.i)];
+}
+/** True both ends of a spread hem to their seams (see trueHemStart); the seam ends do not move. */
+function trueHemEnds(hem, dirL, dirR, maxShare, liftCm = 0) {
+  if (globalThis.__dbgTrue) globalThis.__dbgTrue({ hem, dirL, dirR });
+  const left = trueHemStart(hem, dirL, maxShare, liftCm);
+  return trueHemStart(left.slice().reverse(), dirR, maxShare, liftCm).reverse();
 }
 /** Round the corner of a 3-point seam (where the fitted part turns into the flare) over up to 3 cm each way (a larger blend would shorten the underarm noticeably). */
 function roundCorner([t, e, h]) {
@@ -731,7 +837,8 @@ export function draftSleeve(input) {
           { name: 'gathers', pts: bottom.slice().reverse(), allowance: SA },
           { name: 'underarm-back', pts: [bottom[0], top[0]], allowance: SA },
         ],
-        grainline: { from: [cx - 6, bh / 2 + rise * 0.5], to: [cx + 6, bh / 2 + rise * 0.5] },
+        // the same grain as the sleeve (down the arm), as the layout lays it: a short arrow across the band at its centre
+        grainline: { from: [cx + 4, 0.35], to: [cx + 4, bh - 0.35] },
         notches: [top[Math.floor(top.length / 2)], bottom[Math.floor(bottom.length / 2)]],
         labels: [{ text: `JOIN BAND · cut 2 in each fabric · join ${fmt(J)} cm`, at: [x0 + 2, rise + bh * 0.6], size: 'small' }],
       }));
@@ -741,22 +848,32 @@ export function draftSleeve(input) {
       const R = rise + P.crownLiftCm;
       const bodyLen = L - bh - hbh + P.extraLengthCm[opts.length]; // centre length, before the lift
       const bcx = Wt / 2, ns = 32;
-      const crown = Array.from({ length: ns + 1 }, (_, i) => { const x = (Wt * i) / ns; return [x, (R * (1 + Math.cos((2 * Math.PI * x) / Wt))) / 2]; });
+      // samples bunch up towards the ends (as on the join line), so the crown really is level where the seams leave it
+      const bunch = (t) => t - (0.6 * Math.sin(2 * Math.PI * t)) / (2 * Math.PI);
+      const crown = Array.from({ length: ns + 1 }, (_, i) => { const x = Wt * bunch(i / ns); return [x, (R * (1 + Math.cos((2 * Math.PI * x) / Wt))) / 2]; });
       const hemW = hemBand * P.hemFactor; // flat hem width before gathering
       const Hy = bodyLen + P.crownLiftCm;
       const hl = [bcx - hemW / 2, Hy], hr = [bcx + hemW / 2, Hy];
-      const hemDrop = 2;
-      const hem = sampleBezier(hl, [hl[0] + hemW * 0.3, Hy + hemDrop], [hr[0] - hemW * 0.3, Hy + hemDrop], hr, 24);
+      // underarm seams leave the level crown square (straight down) and turn into a straight line to the hem;
+      // (the hem is squared to them below)
+      // the hem: an arc centred where the two seam lines meet, through the centre hem point (hemDrop below the
+      // hem line, for the puff), so it leaves both seams square: worn, the lower sleeve is a cone and its hem a
+      // level ring. The seams run on (or stop) where they meet it.
+      const hemDrop = 2, cL = crown[0], cR = crown[crown.length - 1];
+      const arc0 = hemArc(bcx, Hy + hemDrop, cL, unit(sub(hl, cL)), cR, unit(sub(hr, cR)));
+      const seamL = squareStart([cL, arc0[0]]), seamR = squareStart([cR, arc0[arc0.length - 1]]);
+      const hem = arc0;
+      const Hc = hem[Math.floor(hem.length / 2)];
       pieces.push(buildPiece({
         id: 'sleeve', name: 'Sleeve (puff)', cut: 'Cut 2 in each fabric (a pair)', copies: 2, onFold: false,
         edges: [
           { name: 'gathers-top', pts: crown, allowance: SA },
-          { name: 'underarm-front', pts: [crown[crown.length - 1], hr], allowance: SA },
+          { name: 'underarm-front', pts: seamR, allowance: SA },
           { name: 'hem', pts: hem.slice().reverse(), allowance: SA },
-          { name: 'underarm-back', pts: [hl, crown[0]], allowance: SA },
+          { name: 'underarm-back', pts: seamL.slice().reverse(), allowance: SA },
         ],
         grainline: { from: [bcx, 5], to: [bcx, Hy - 5] },
-        notches: [[bcx, 0], hem[12]],
+        notches: [[bcx, 0], Hc],
         labels: textLabels(['SLEEVE (PUFF)', 'Cut 2 in each fabric (a pair) — side 1 print, side 2 plain', bandTxt,
           `Gather top ${fmt(polyLen(crown))} → ${fmt(J)} cm band`, `Gather hem ${fmt(polyLen(hem))} → ${fmt(hemBand)} cm band`], [bcx - 9, Math.max(R + 4, Hy * 0.3)]),
       }));
@@ -800,19 +917,26 @@ export function draftSleeve(input) {
   }
 }
 
-/** A straight band (cuff / hem band): finished circumference × height, seamed into a ring. */
+/**
+ * A straight band (cuff / hem band): finished circumference × height, seamed into a ring. Drawn
+ * with its length down the page, as the cutting layout lays it, so its grain runs round the arm
+ * (along the band, the firm way) and the printed grainline agrees with the layout.
+ */
 function bandPiece({ id, name, circ, h, SA }) {
-  const pts = [[0, 0], [circ, 0], [circ, h], [0, h]];
+  const pts = [[0, 0], [h, 0], [h, circ], [0, circ]];
   return buildPiece({
     id, name, cut: 'Cut 2 in each fabric', copies: 2, onFold: false,
     edges: [
-      { name: 'top', pts: [pts[0], pts[1]], allowance: SA },
-      { name: 'end-front', pts: [pts[1], pts[2]], allowance: SA },
-      { name: 'bottom', pts: [pts[2], pts[3]], allowance: SA },
-      { name: 'end-back', pts: [pts[3], pts[0]], allowance: SA },
+      { name: 'end-front', pts: [pts[0], pts[1]], allowance: SA },
+      { name: 'bottom', pts: [pts[1], pts[2]], allowance: SA },
+      { name: 'end-back', pts: [pts[2], pts[3]], allowance: SA },
+      { name: 'top', pts: [pts[3], pts[0]], allowance: SA },
     ],
-    grainline: { from: [circ * 0.2, h / 2], to: [circ * 0.8, h / 2] },
-    notches: [[circ / 2, 0], [circ / 2, h]],
-    labels: [{ text: `${name.toUpperCase()} · cut 2 in each fabric · ${fmt(circ)} × ${fmt(h)} cm finished`, at: [0.8, h * 0.62], size: 'small' }],
+    grainline: { from: [h * 0.72, Math.min(circ * 0.55, circ - 6)], to: [h * 0.72, circ - 2] },
+    notches: [[0, circ / 2], [h, circ / 2]],
+    labels: [
+      { text: `${name.toUpperCase()} · cut 2 in each fabric`, at: [h * 0.3, 1.5], rotate: 90, size: 'small' },
+      { text: `${fmt(circ)} × ${fmt(h)} cm finished · top edge to sleeve`, at: [h * 0.3 + 0.6, 1.5], rotate: 90, size: 'small' },
+    ],
   });
 }

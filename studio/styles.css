@@ -504,7 +504,7 @@ h4 { font-family: var(--display); font-weight: 400; color: var(--oxblood); margi
 .status { display: inline-block; font: 400 .68rem/1.6 var(--accent-font); letter-spacing: .06em; padding: 1px 8px 0; border-radius: 999px; vertical-align: 1px; }
 .status.fits { background: #dfe6cf; color: #2f4a26; }
 .status.loose { background: #f5e1b8; color: #6b4300; }
-.status.tight { background: #f6d2cf; color: var(--bad); }
+.status.tight, .status.wontfit { background: #f6d2cf; color: var(--bad); }
 .cloth { margin-top: 10px; font-size: .84rem; }
 .cloth > summary { cursor: pointer; color: var(--oxblood); font-weight: 600; min-height: 32px; padding: 4px 0; }
 .cloth-row { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; padding-top: 6px; }
@@ -558,7 +558,7 @@ h4 { font-family: var(--display); font-weight: 400; color: var(--oxblood); margi
 .range-out output { font-weight: 600; color: var(--oxblood); }
 .fit-statuses { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; font-size: .8rem; line-height: 1.45; color: var(--ink-2); }
 .fit-statuses li { padding: 8px 10px; border-radius: var(--radius); background: var(--paper-2); border: 1px solid var(--line); }
-.fit-statuses li.tight { border-color: #e2a9a2; }
+.fit-statuses li.tight, .fit-statuses li.wontfit { border-color: #e2a9a2; }
 .fit-statuses li.loose { border-color: #e0c48c; }
 .fit-statuses b { color: var(--ink); font-weight: 600; }
 .view-btns { display: flex; flex-wrap: wrap; gap: 6px; }

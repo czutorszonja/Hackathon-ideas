@@ -125,15 +125,18 @@ a:hover { color: var(--green-900); }
   .chip-label { display: none; }
 }
 /* Down to 320px (the WCAG reflow width) the name and the basket keep one row, and the
-   three section links fit their row without scrolling. */
+   three section links fit their row without scrolling. The long "Deadstock & policies"
+   link needs about 383px, so below 420px (room for wider phone fonts) it is "Policies". */
 .nav-short { display: none; }
+@media (max-width: 419.98px) {
+  .nav-full { display: none; }
+  .nav-short { display: inline; }
+}
 @media (max-width: 379.98px) {
   .masthead-inner { gap: 8px; }
   .brand { gap: 8px; }
   .brand-mark { width: 28px; height: 28px; }
   .brand-name { font-size: 1.05rem; }
-  .nav-full { display: none; }
-  .nav-short { display: inline; }
 }
 @media (min-width: 900px) {
   .masthead-inner { flex-wrap: nowrap; padding-top: 0; }

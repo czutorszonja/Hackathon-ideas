@@ -6,14 +6,15 @@ export const SITE = {
   patternShopUrl: null,
   patternShopLabel: "Buy a ready-printed pattern",
   // The deadstock fabric supplier (its own agentic website). Leave null to hide the link.
-  fabricShopUrl: "http://localhost:8081/", // local dev; the shop's https address once hosted
+  fabricShopUrl: "http://localhost:8081/", // set by scripts/set-origins.mjs from deploy/origins.json
   fabricShopName: "The Remnant Room",
 };
 
 // The collective: independent designers whose pieces follow the SZUGAR Fit Standard.
 // Each publishes catalogue.json at its root and an agent network ("network" is the
 // network URL). Both designers are fictional members made up for this demo.
-// Local dev addresses; put each designer's https address here once hosted.
+// The addresses are set by scripts/set-origins.mjs from deploy/origins.json (local ones
+// in the repository).
 export const COLLECTIVE = [
   {
     id: "pipacs",

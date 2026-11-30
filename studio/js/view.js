@@ -20,7 +20,7 @@ const round1 = (n) => Math.round(n * 10) / 10;
 const fmt = (n) => `${round1(n)} cm`;
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
-const STATUS_WORDS = { fits: "Fits", loose: "Loose", tight: "Tight" };
+const STATUS_WORDS = { fits: "Fits", loose: "Loose", tight: "Tight", wontfit: "Won’t fit" };
 const NEW_TAB = "(opens in a new tab)";
 
 /** A link to another site: opens in a new tab, so the studio keeps the visitor's work in this one. */
@@ -260,8 +260,8 @@ export class PageView {
       // every box now shows what is saved, the one the visitor is in too (93.37 saves as 93.4)
       for (const key of FORM_KEYS) this.showBox(form.elements[key], this.page.measurements[key]);
       // with every piece taken out there is no fit to name: the note says why
-      if (result.note) this.setMsg(msg, `${result.setAside ? "" : "Saved. "}${result.note}${result.outfit.empty ? "" : ` ${this.fitHeadline(result.fit)}`}`, result.setAside ? "bad" : "ok");
-      else this.setMsg(msg, `Saved. ${this.fitHeadline(result.fit)} Your outfit below is redrafted.`, "ok");
+      if (result.note) this.setMsg(msg, `${result.setAside ? "" : "Saved. "}${result.note}${result.outfit.empty ? "" : ` ${this.fitHeadline(result.fit, result.outfit)}`}`, result.setAside ? "bad" : "ok");
+      else this.setMsg(msg, result.outfit.empty ? "Saved." : `Saved. ${this.fitHeadline(result.fit, result.outfit)} Your outfit below is redrafted.`, "ok");
     });
     // Start again clears the work at once, and Undo (next to it) brings it back until the
     // visitor changes something else.
@@ -354,7 +354,9 @@ export class PageView {
     $("#undo-forget").hidden = true;
   }
 
-  fitHeadline(fit) {
+  /** The fit in one sentence, or nothing when the outfit is empty (there is nothing drafted to name). */
+  fitHeadline(fit, outfit) {
+    if (outfit && outfit.empty) return "";
     if (fit.mode === "measure") return "Your pieces are drafted made to measure.";
     const parts = String(fit.band || "").split(" and ").filter(Boolean);
     const bands = parts.filter((b) => /^[A-F]$/.test(b));
@@ -370,11 +372,13 @@ export class PageView {
       const mode = form.querySelector('input[name="fitMode"]:checked').value;
       const band = $("#fit-band").value;
       const r = this.page.setFitMode(mode === "measure" ? { mode } : { mode, band: band === "auto" ? null : band });
-      if (r.ok) { this.setMsg($("#fit-msg"), `${r.note ? `${r.note} ` : ""}${this.fitHeadline(r.fit)}`, r.note ? "ok" : ""); return; }
+      // pieces it set aside make the message a warning, as when measurements are saved
+      if (r.ok) { this.setMsg($("#fit-msg"), [r.note, this.fitHeadline(r.fit, r.outfit)].filter(Boolean).join(" "), r.setAside ? "bad" : r.note ? "ok" : ""); return; }
       // refused: nothing changed, so the controls go back to the fit in force, and say why
       const st = this.page.getState();
       this.renderFitControls(st.fit, true);
-      this.setMsg($("#fit-msg"), `${r.reason} Nothing changed: ${this.fitHeadline(st.fit).replace(/^Y/, "y")}`, "bad");
+      const now = this.fitHeadline(st.fit, st.outfit);
+      this.setMsg($("#fit-msg"), `${r.reason} Nothing changed${now ? `: ${now.replace(/^Y/, "y")}` : "."}`, "bad");
       this.fitMsgFor = this.fitMsgKey(st);
     });
     form.addEventListener("submit", (e) => e.preventDefault());
@@ -403,6 +407,11 @@ export class PageView {
       const f = fileInput.files[0];
       $(".drop-title", drop).textContent = f ? f.name : "Choose your scan file";
     });
+    /** Empty the drop zone (a refused or forgotten file must not look chosen). */
+    const clearFile = () => {
+      fileInput.value = "";
+      $(".drop-title", drop).textContent = "Choose your scan file";
+    };
     for (const type of ["dragenter", "dragover"]) drop.addEventListener(type, (e) => { e.preventDefault(); drop.classList.add("over"); });
     for (const type of ["dragleave", "drop"]) drop.addEventListener(type, () => drop.classList.remove("over"));
     drop.addEventListener("drop", (e) => {
@@ -420,7 +429,7 @@ export class PageView {
       }
       return heightCm;
     };
-    const run = async (fileLike) => {
+    const run = async (fileLike, fromInput = false) => {
       const heightCm = readHeight();
       if (heightCm === null) return;
       this.setMsg(msg, "Measuring your scan… this stays on your device.");
@@ -435,13 +444,15 @@ export class PageView {
         }
         if (result.ok) {
           this.setMsg(msg, this.page.scanBody ? "Done. Check the figures below: the 3D preview keeps your earlier scan until you use this one." : "Done. Check the figures below.", "ok");
-          $("#scan-result").hidden = false;
         } else {
-          this.setMsg(msg, this.page.scanBody && this.page.useScanBody ? `${result.reason} Your earlier scan is still the one in use.` : result.reason, "bad");
-          $("#scan-result").hidden = true;
+          // the refused file goes from the drop zone; a scan measured before stays below, as it was
+          if (fromInput) clearFile();
+          const earlier = this.page.scan.status === "measured" ? " Your earlier scan is still below, as it was." : "";
+          this.setMsg(msg, `${fileLike.name ? `${fileLike.name}: ` : ""}${result.reason}${earlier}`, "bad");
         }
       } catch (err) {
         console.error(err);
+        if (fromInput) clearFile();
         this.setMsg(msg, "Something went wrong reading that file. Try exporting it again as GLB or OBJ.", "bad");
       } finally {
         form.querySelectorAll("button").forEach((b) => { b.disabled = false; });
@@ -452,7 +463,7 @@ export class PageView {
       const f = fileInput.files[0];
       if (readHeight() === null) return;
       if (!f) { this.setMsg(msg, "Choose a scan file first, or try the sample scan.", "bad"); fileInput.focus(); return; }
-      run(f);
+      run(f, true);
     });
     $("#scan-sample").addEventListener("click", async () => {
       try {
@@ -469,14 +480,13 @@ export class PageView {
       const result = this.page.useScanMeasurements();
       if (!result.ok) { this.setMsg($("#scan-use-msg"), result.reason, "bad"); return; }
       if (this.heldScanFile) keep.saveScan(this.heldScanFile);
-      this.setMsg($("#scan-use-msg"), `Measurements copied in. ${this.fitHeadline(result.fit)} The 3D preview now shows your scan.${result.note ? ` ${result.note}` : ""}`, result.setAside || result.leftOut ? "bad" : "ok");
+      this.setMsg($("#scan-use-msg"), `Measurements copied in.${this.fitHeadline(result.fit, result.outfit) ? ` ${this.fitHeadline(result.fit, result.outfit)}` : ""} The 3D preview now shows your scan.${result.note ? ` ${result.note}` : ""}`, result.setAside || result.leftOut ? "bad" : "ok");
     });
     $("#scan-forget").addEventListener("click", async () => {
       await keep.forgetScan();
       this.heldScanFile = null;
       this.page.forgetScan();
-      fileInput.value = "";
-      $(".drop-title", drop).textContent = "Choose your scan file";
+      clearFile();
       this.setMsg($("#scan-use-msg"), "");
       this.setMsg(msg, "Your scan is forgotten: its file and figures are deleted from this browser. Your measurements stay as they are.", "ok");
       fileInput.focus();
@@ -605,8 +615,11 @@ export class PageView {
     heading.focus();
     await Promise.allSettled(asked);
     const st = this.page.getState();
-    const said = designers.map((d) => {
+    // the message is the collective's: after trying one designer again it still names every
+    // designer, so one designer's answer never hides the others'
+    const said = COLLECTIVE.map((d) => {
       const c = st.collective.find((x) => x.id === d.id);
+      if (c && c.status === "loading") return `${d.name} is still being asked.`;
       if (!c || c.status !== "ready") return `${d.name} didn't answer just now.`;
       const n = c.piecesInYourFit.length;
       return `${d.name}: ${n ? `${n} piece${n > 1 ? "s" : ""}` : "nothing"} in your fit.`;
@@ -858,11 +871,16 @@ export class PageView {
     // assistant): any other change leaves figures the visitor has typed but not saved
     const shown = JSON.stringify(st.measurements);
     if (shown !== this.shownMeasurements) {
+      const before = this.shownMeasurements ? JSON.parse(this.shownMeasurements) : null;
       this.shownMeasurements = shown;
       for (const key of FORM_KEYS) {
         const input = form.elements[key];
-        // a figure the visitor is typing stays; a box they are only in follows the change
-        if (document.activeElement === input && this.boxTyped(input)) continue;
+        if (this.boxTyped(input)) {
+          // a figure the visitor typed and has not saved stays, in any box, unless that same
+          // measurement changed (the assistant set it); the box they are typing in always stays
+          if (document.activeElement === input) continue;
+          if (before && before[key] === st.measurements[key]) continue;
+        }
         this.showBox(input, st.measurements[key]);
       }
     }
@@ -895,7 +913,8 @@ export class PageView {
     this.fitMsgFor = fitKey;
     const sel = $("#fit-band");
     const auto = sel.querySelector('option[value="auto"]');
-    const used = new Set(st.outfit.modules.map((m) => (["bodice", "sleeve"].includes(m.kind) ? "top" : "bottom")));
+    // a group whose pieces were set aside is still shown, so its note can say why
+    const used = new Set([...st.outfit.modules, ...st.outfit.setAside].map((m) => (["bodice", "sleeve"].includes(m.kind) ? "top" : "bottom")));
     const groups = Object.entries(f.groups).filter(([g]) => used.has(g) || !used.size);
     const suggested = [...new Set(Object.values(f.groups).map((g) => g.suggestedBand).filter(Boolean))];
     auto.textContent = `Suggested for you${suggested.length ? ` (${suggested.join(" and ")})` : ""}`;
@@ -905,7 +924,13 @@ export class PageView {
     const head = $("#fit-headline");
     const half = { top: "Top", bottom: "Bottom" };
     const labels = [...new Set(groups.map(([, g]) => (g.mode === "band" ? g.band : "made to measure")))];
-    this.rebuild(head, JSON.stringify([f.mode, f.followsMeasurements, groups.map(([id, g]) => [id, g.mode, g.band])]), () => {
+    // every group shown drafts nothing (its pieces were all set aside): never say how they are drafted
+    const nothing = groups.length > 0 && groups.every(([, g]) => g.draftsNothing);
+    this.rebuild(head, JSON.stringify([f.mode, f.followsMeasurements, groups.map(([id, g]) => [id, g.mode, g.band]), nothing]), () => {
+      if (nothing) {
+        return [el("span", { class: "fit-big", text: f.mode === "measure" || labels.every((x) => x === "made to measure") ? "Made to measure" : `Band ${labels.join(" and ")}` }),
+          el("span", { class: "fit-sub", text: "nothing in your outfit can be drafted for these measurements yet: the pieces are set aside (see the notes below)" })];
+      }
       if (f.mode === "measure") {
         return [el("span", { class: "fit-big", text: "Made to measure" }), el("span", { class: "fit-sub", text: `drafted at your measurements + ${f.adjustRangeCm / 2} cm, worn at the middle setting: ±${f.adjustRangeCm / 2} cm of room` })];
       }
@@ -929,7 +954,7 @@ export class PageView {
     const key = JSON.stringify([f, [...used]]);
     this.rebuild(box, key, () => groups.map(([, g]) => {
       const rows = g.girths.map((k) => {
-        if (g.mode === "measure") return el("li", {}, el("b", { text: `${cap(k)} ${fmt(st.measurements[k])}` }), ` drafted at ${fmt(g.draftedAtCm[k])}: lets out or takes in ${g.roomEachWayCm} cm`);
+        if (g.mode === "measure") return el("li", {}, el("b", { text: `${cap(k)} ${fmt(st.measurements[k])}` }), g.draftsNothing ? ` would be drafted at ${fmt(g.draftedAtCm[k])}` : ` drafted at ${fmt(g.draftedAtCm[k])}: lets out or takes in ${g.roomEachWayCm} cm`);
         const t = g.takeInCm[k];
         if (t < 0) return el("li", { class: "warn" }, el("b", { text: `${cap(k)} ${fmt(st.measurements[k])}` }), ` is ${fmt(-t)} over the top of band ${g.band}: too tight`);
         // the adjusters take in at most the adjust range: never say a piece is taken in more
@@ -948,8 +973,14 @@ export class PageView {
     $("#scan-result").hidden = sc.status !== "measured";
     if (sc.status !== "measured") return;
     const conf = $("#scan-confidence");
-    const label = { good: "Looks good.", check: "Mostly fine, but check the notes.", poor: "Some figures may be off. Check the notes." }[sc.confidence] || "";
-    conf.textContent = label; conf.className = `confidence ${sc.confidence}`;
+    // "Looks good." only when no figure is marked: the main figures can be good while a limb
+    // figure (such as the thigh or the body rise) needs checking
+    const toCheck = sc.figuresToCheck || [];
+    const level = sc.confidence === "good" && toCheck.length ? "check" : sc.confidence;
+    const label = sc.confidence === "good" && toCheck.length
+      ? `The main figures look good. Check the ${toCheck.length > 1 ? "ones" : "one"} marked “check”: ${listAnd(toCheck.map((k) => MEASUREMENT_LABELS[k].toLowerCase()))}.`
+      : { good: "Looks good.", check: "Mostly fine, but check the notes.", poor: "Some figures may be off. Check the notes." }[sc.confidence] || "";
+    conf.textContent = label; conf.className = `confidence ${level}`;
     const figs = $("#scan-figures");
     const fc = this.page.scan.figureConfidence || {};
     figs.replaceChildren(...SCAN_FIGURES.filter((k) => sc.measured[k] != null).map((k) => el("div", { class: fc[k] && fc[k] !== "good" ? `fig-${fc[k]}` : "" },
@@ -1009,7 +1040,7 @@ export class PageView {
       ...o.notes.map((n) => el("li", {}, el("span", { class: "mark", "aria-hidden": "true", text: "·" }), n)),
       kept.length ? el("li", {}, el("span", { class: "mark", "aria-hidden": "true", text: "·" }),
         `Kept to swap in, not shown on the 3D body: ${kept.map((i) => keptName(o.modules[i])).join(", ")}. You wear one base and one length at a time.`) : null,
-      ...o.setAside.map((x) => el("li", { class: "bad" }, el("span", { class: "mark", "aria-hidden": "true", text: "!" }), `Set aside for these measurements: ${x.name}. It goes back in by itself once your measurements let it be drafted.`)),
+      ...o.setAside.map((x) => el("li", { class: "bad" }, el("span", { class: "mark", "aria-hidden": "true", text: "!" }), `Set aside: ${x.name}. It can't be drafted for you yet, and goes back in by itself once it can.`)),
     ]);
     this.clearRefusal($("#add-form"), $("#add-msg"));
     // studio cloth

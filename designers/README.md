@@ -9,7 +9,8 @@ Their pieces join each other's, and the SZUGAR Studio's, because all follow the
 | `pipacs/` | SZUGAR × Pipacs ("poppy") | Warm 70s folk: poppies, market stripes, gingham | `http://[::1]:8082/` | `http://[::1]:8082/pipacs` |
 | `kavics/` | SZUGAR × Kavics ("pebble") | Calm, earthy: undyed linen, hemp, natural indigo | `http://[::1]:8083/` | `http://[::1]:8083/kavics` |
 
-Each published folder is self-contained: copy it to any static host as it is.
+Each published folder is self-contained. To host them, see `deploy/DEPLOY.md`: one
+command (`node scripts/set-origins.mjs`) points every site at the others' addresses.
 
 ## How the folders are built
 
@@ -26,8 +27,9 @@ node designers/sync.mjs pipacs     # one site
 | `js/catalogue.js` (designer, shop rules, pieces), `theme.css`, `brand/favicon.png`, `README.md` | `js/shop.js`, `site-actions.js`, `site.js`, `styles.css`, `bridge/bridge-actions.js`, `bridge/bag-window.js`, `tests/`, `fonts/`, `brand/szugar-mark*.webp` | `index.html`, `catalogue.json`, `<network>.hocon`, `agent-manifest.json`, `links.json`; then by the skill's build: `<network>.network.json`, `bridge/action-bridge.html`, `bridge/agent-manifest.json`, `agent-mcp.json`, `.well-known/` |
 
 `sync.mjs` also copies `standard/szugar-fit-standard.js` to `js/standard.js` and the
-agentify-website skill's `runtime/` unchanged (set `AGENTIFY_SKILL_DIR` if the skill is
-not at `/home/user/cognizant-ai-labs/agentic-web/skills/agentify-website`).
+agentify-website skill's `runtime/` unchanged. It looks for the skill in the starter kit
+cloned next to this repository (`../agentic-web`); set `AGENTIFY_SKILL_DIR` to its
+`skills/agentify-website` folder if it is somewhere else (`scripts/skill-dir.mjs`).
 
 To add a designer: copy `pipacs/js/catalogue.js` and `pipacs/theme.css` into a new
 folder, change them, add the id to `SITES` in `sync.mjs`, make a favicon and run it.
@@ -37,20 +39,28 @@ folder, change them, add the id to `SITES` in `sync.mjs`, make a favicon and run
 - `catalogue.json`: `{designer:{id,name,tagline,origin,network}, standardVersion:"0.1", pieces:[{id, name, kind, options, faces:{side1,side2}, bands:{A..F:{stock,priceGBP}}, madeToMeasure:{priceGBP,weeks}, description}]}`.
 - Agent tools (`website_*`): `get_designer_state` (read), `find_band({bust?, waist?, hip?})` (read; the standard's `bandFor` rule, so the model never works a band out itself), `search_pieces({kind?, band?, join?, shape?, length?, neckline?, maxPriceGBP?, print?})` (read; `print` is side 1's, since side 2 is always plain), `check_piece({pieceId, band | madeToMeasure, quantity?})` (read), `add_to_bag` (write, same input), `place_demo_order({name, email, fulfilment: "post"|"collect", address?, expectedVersion})` (irreversible, confirmed in a dialog).
 - The bag is kept in the visitor's browser on the designer's origin (`BagStore` in `js/shop.js`, `localStorage` key `szugar-<id>-bag-v1`, lines only), so it survives a reload and the bag window adds to the same bag.
-- Shared with other agent sites through `bridge/`: `search_pieces` and `check_piece` with every site (`"*"`, public catalogue facts only, no bag), as the collective's designer contract lists them. `find_band` stays on the designer's own page: a partner such as the studio sends a band, not body girths; `add_to_bag` only with `http://127.0.0.1:8080` (the SZUGAR Studio), in a window on the designer's site where the visitor confirms. It saves the line in the browser bag and returns `{ok, addedToBag: true, reference, line, bag, shopUrl, message}`; when the browser keeps no site data it returns `addedToBag: false`. Either way `shopUrl` ends in `#bag=<pieceId>:<band|MTM>:<qty>`: the shop page adds only what its bag lacks, so the link never adds a line twice and also works in another browser.
+- Shared with other agent sites through `bridge/`: `search_pieces` and `check_piece` with every site (`"*"`, public catalogue facts only, no bag), as the collective's designer contract lists them. `find_band` stays on the designer's own page: a partner such as the studio sends a band, not body girths; `add_to_bag` only with the SZUGAR Studio's origin (locally `http://127.0.0.1:8080`), in a window on the designer's site where the visitor confirms. It saves the line in the browser bag and returns `{ok, addedToBag: true, reference, line, bag, shopUrl, message}`; when the browser keeps no site data it returns `addedToBag: false`. Either way `shopUrl` ends in `#bag=<pieceId>:<band|MTM>:<qty>`: the shop page adds only what its bag lacks, so the link never adds a line twice and also works in another browser.
 - `catalogue.json` gets `Access-Control-Allow-Origin: *` from `_headers` on a static host, but not from the skill's local `serve_site.mjs`; partners should use the bridge's `search_pieces` instead of fetching it.
 
 ## Serve and test
 
 ```shell
-S=/home/user/cognizant-ai-labs/agentic-web/skills/agentify-website/scripts
+S=../agentic-web/skills/agentify-website/scripts
 node $S/serve_site.mjs designers/pipacs --host ::1 --port 8082 --open-as '[::1]'
 node $S/serve_site.mjs designers/kavics --host ::1 --port 8083 --open-as '[::1]'
 node --test "designers/pipacs/tests/*.test.mjs"
 node --test "designers/kavics/tests/*.test.mjs"
+```
+
+The partner checks use the addresses `deploy/active-origins.json` names now (local, or
+hosted after `node scripts/set-origins.mjs cloudflare`):
+
+<!-- set-origins:start -->
+```shell
 node $S/check_partner.mjs "http://[::1]:8082/pipacs" --origin http://127.0.0.1:8080
 node $S/check_partner.mjs "http://[::1]:8083/kavics" --origin http://127.0.0.1:8080
 ```
+<!-- set-origins:end -->
 
 Quote the `[::1]` addresses: some shells (zsh) read the brackets as a file pattern.
 

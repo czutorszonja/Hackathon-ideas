@@ -13,12 +13,13 @@ const DRAPES = ["crisp", "medium", "fluid"];
 const SEARCH_KEYS = ["query", "fibre", "colour", "minWidthCm", "goodFor", "maxPricePerMetre", "stretch", "directional", "minMetres"];
 const FILTER_KEYS = ["query", "fibre", "colourFamily", "minWidthCm", "goodFor"];
 const ORDER_KEYS = ["name", "email", "fulfilment", "address", "expectedVersion"];
-const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 // A UK postcode anywhere in the address, in the official format (outward code, spaces or
-// none, inward code), such as "LS1 4AP", "sw1a1aa" or "HM1 1AA".
-export const UK_POSTCODE_RE = /(?:^|[^A-Za-z0-9])[A-Za-z]{1,2}[0-9][A-Za-z0-9]?[ \t]*[0-9][ABD-HJLNP-UW-Zabd-hjlnp-uw-z]{2}(?![A-Za-z0-9])/;
+// none, inward code), such as "LS1 4AP", "sw1a1aa" or "HM1 1AA". A no-break space (which
+// some phones and pasted addresses use) counts as a space.
+export const UK_POSTCODE_RE = /(?:^|[^A-Za-z0-9])[A-Za-z]{1,2}[0-9][A-Za-z0-9]?[ \t\u00a0\u202f]*[0-9][ABD-HJLNP-UW-Zabd-hjlnp-uw-z]{2}(?![A-Za-z0-9])/;
 
 // ---------- helpers (exported for tests and the view) ----------
 
@@ -106,36 +107,60 @@ export function basketHash(lines) {
 
 /**
  * Read basket lines from a URL fragment. Returns null when the fragment is not a basket
- * link, else {lines, malformed}: the well-formed lines (at most 20) and the parts that
- * could not be read. It does not check the catalogue or stock: addLinesFromLink does.
+ * link, else {lines, malformed, problems}: the well-formed lines (at most 20), the parts
+ * that could not be read (decoded, cut to 80 characters, for showing) and, for each of
+ * those, {line, reason}. The reason is worked out from the whole part, before it is cut,
+ * so a long percent-encoded line gets its real reason. It does not check the catalogue or
+ * stock: addLinesFromLink does.
  */
 export function parseBasketHash(hash) {
   if (typeof hash !== "string" || !hash.startsWith(BASKET_HASH)) return null;
   const lines = [];
   const malformed = [];
+  const problems = [];
   for (const part of hash.slice(BASKET_HASH.length).split(",").filter(Boolean)) {
-    let fields = null;
-    try {
-      fields = part.split(":").map(decodeURIComponent);
-    } catch {
-      fields = null;
+    const fields = decodeLinkFields(part);
+    const reason = linkFieldsProblem(fields) || (lines.length >= MAX_LINK_LINES ? tooManyLines() : null);
+    if (!reason) {
+      lines.push({ fabricId: fields[0], colourId: fields[1], metres: Number(fields[2]) });
+      continue;
     }
-    const ok = fields && fields.length === 3 && LINK_ID_RE.test(fields[0]) && LINK_ID_RE.test(fields[1])
-      && LINK_METRES_RE.test(fields[2]) && lines.length < MAX_LINK_LINES;
-    if (ok) lines.push({ fabricId: fields[0], colourId: fields[1], metres: Number(fields[2]) });
-    else malformed.push(part.slice(0, 80));
+    const line = linkPartText(part, fields);
+    malformed.push(line);
+    problems.push({ line, reason });
   }
-  return { lines, malformed };
+  return { lines, malformed, problems };
+}
+
+/** The fields of one link part, each percent-decoded, or null when a % code is broken. */
+function decodeLinkFields(part) {
+  try {
+    return String(part).split(":").map(decodeURIComponent);
+  } catch {
+    return null;
+  }
+}
+
+/** A link part as the visitor should see it: decoded when it can be, at most 80 characters. */
+function linkPartText(part, fields) {
+  return (fields ? fields.join(":") : String(part)).slice(0, 80);
+}
+
+function linkFieldsProblem(fields) {
+  if (!fields) return "This part of the link has a broken % code, so it can't be read.";
+  if (fields.length !== 3) return "This part of the link isn't a basket line (a line is fabric:colour:metres).";
+  if (!LINK_ID_RE.test(fields[0]) || !LINK_ID_RE.test(fields[1])) return "This part of the link has no valid fabric or colour id.";
+  if (!LINK_METRES_RE.test(fields[2])) return "The metres in this part of the link must be a number, such as 1.5.";
+  return null;
+}
+
+function tooManyLines() {
+  return `A basket link carries at most ${MAX_LINK_LINES} lines, so this one was left out.`;
 }
 
 /** Why one part of a basket link is not a basket line, in words for the visitor. */
 export function basketLinkProblem(part) {
-  let fields = null;
-  try { fields = String(part).split(":").map(decodeURIComponent); } catch { fields = null; }
-  if (!fields || fields.length !== 3) return "This part of the link isn't a basket line (a line is fabric:colour:metres).";
-  if (!LINK_ID_RE.test(fields[0]) || !LINK_ID_RE.test(fields[1])) return "This part of the link has no valid fabric or colour id.";
-  if (!LINK_METRES_RE.test(fields[2])) return "The metres in this part of the link must be a number, such as 1.5.";
-  return `A basket link carries at most ${MAX_LINK_LINES} lines, so this one was left out.`;
+  return linkFieldsProblem(decodeLinkFields(part)) || tooManyLines();
 }
 
 function pad2(n) {
@@ -388,7 +413,7 @@ export class ShopPage {
   today() {
     const d = this.now();
     const iso = `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
-    const label = `${WEEKDAYS[d.getDay()]}, ${MONTHS[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}`;
+    const label = `${WEEKDAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
     const hours = SHOP.openingHours[(d.getDay() + 6) % 7];
     const time = `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
     const openNow = !!hours.opens && time >= hours.opens && time < hours.closes;
@@ -671,42 +696,61 @@ export class ShopPage {
    * what the basket should hold, so opening it twice, or after the basket window saved the
    * cut, never adds a cut twice: only what the basket lacks is added. A fabric and colour
    * the link names more than once counts as one cut with the metres added up. A line the
-   * shop refuses, or cannot read, is skipped and the others are still added.
-   * Returns null when the fragment is not a basket link, else {ok, added, already, skipped}.
+   * shop refuses, or cannot read, is skipped and the others are still added. Each added
+   * entry gives the cut's length now; a cut that was lengthened also gives
+   * lengthenedFromMetres. Returns null when the fragment is not a basket link, else
+   * {ok, added, already, skipped}.
    */
   addLinesFromLink(hash) {
     const parsed = parseBasketHash(hash);
     if (!parsed) return null;
     const added = [];
     const already = [];
-    const skipped = parsed.malformed.map((text) => ({ line: text, reason: basketLinkProblem(text) }));
+    const skipped = [...parsed.problems];
     const merged = new Map();
     for (const line of parsed.lines) {
+      const text = `${line.fabricId}:${line.colourId}:${line.metres}`;
       const found = this.findColour(line.fabricId, line.colourId);
       const m = found.ok ? validateMetres(line.metres) : found;
       if (!m.ok) {
-        skipped.push({ line: `${line.fabricId}:${line.colourId}:${line.metres}`, reason: m.reason });
+        skipped.push({ line: text, reason: m.reason });
         continue;
       }
       const key = `${line.fabricId}:${line.colourId}`;
-      if (merged.has(key)) merged.get(key).tenths += toTenths(m.metres);
-      else merged.set(key, { ...line, fabric: found.fabric, colour: found.colour, tenths: toTenths(m.metres) });
+      if (!merged.has(key)) merged.set(key, { ...line, fabric: found.fabric, colour: found.colour, parts: [] });
+      merged.get(key).parts.push({ text, tenths: toTenths(m.metres) });
     }
     for (const line of merged.values()) {
-      const metres = fromTenths(line.tenths);
       const have = this.basketTenths(line.fabricId, line.colourId);
       const names = { fabricId: line.fabricId, colourId: line.colourId, fabricName: line.fabric.name, colourName: line.colour.name };
-      if (have >= line.tenths) {
-        already.push({ ...names, metres });
-        continue;
+      // The parts in link order, as many as the shop accepts: when all of them together
+      // are refused (say, more than is in stock), the first ones are still added and only
+      // the parts left over are skipped, each as the link wrote it.
+      let refusal = null;
+      let kept = line.parts.length;
+      for (; kept > 0; kept -= 1) {
+        const tenths = line.parts.slice(0, kept).reduce((sum, p) => sum + p.tenths, 0);
+        const metres = fromTenths(tenths);
+        if (have >= tenths) {
+          already.push({ ...names, metres });
+          break;
+        }
+        // A cut already in the basket is lengthened to what the link asks for (one
+        // longer cut), so a top-up shorter than the smallest cut still works.
+        const r = have
+          ? this.setBasketMetres([{ fabricId: line.fabricId, colourId: line.colourId, metres }])
+          : this.addToBasket({ fabricId: line.fabricId, colourId: line.colourId, metres });
+        if (r.ok) {
+          added.push({ ...names, metres, ...(have ? { lengthenedFromMetres: fromTenths(have) } : {}) });
+          break;
+        }
+        refusal = refusal || r;
       }
-      // A cut already in the basket is lengthened to what the link asks for (one longer
-      // cut), so a top-up shorter than the smallest cut still works.
-      const r = have
-        ? this.setBasketMetres([{ fabricId: line.fabricId, colourId: line.colourId, metres }])
-        : this.addToBasket({ fabricId: line.fabricId, colourId: line.colourId, metres });
-      if (r.ok) added.push({ ...names, metres: fromTenths(line.tenths - have) });
-      else skipped.push({ line: `${line.fabricId}:${line.colourId}:${metres}`, reason: r.reason });
+      // Each part left over is refused as it stands now, after the first ones went in.
+      for (const part of line.parts.slice(kept)) {
+        const now = kept ? this.checkStock({ fabricId: line.fabricId, colourId: line.colourId, metres: fromTenths(part.tenths) }) : null;
+        skipped.push({ line: part.text, reason: (now && now.reason) || refusal.reason });
+      }
     }
     return { ok: true, added, already, skipped, version: this.version };
   }
@@ -899,8 +943,15 @@ export class ShopView {
     if (!r) return null;
     const note = this.$("#basket-note");
     const parts = [];
-    if (r.added.length) {
-      parts.push(`Added from your link: ${r.added.map((l) => `${l.metres} m of ${l.fabricName} in ${l.colourName}`).join("; ")}.`);
+    const fresh = r.added.filter((l) => l.lengthenedFromMetres === undefined);
+    const longer = r.added.filter((l) => l.lengthenedFromMetres !== undefined);
+    if (fresh.length) {
+      parts.push(`Added from your link: ${fresh.map((l) => `${l.metres} m of ${l.fabricName} in ${l.colourName}`).join("; ")}.`);
+    }
+    // A top-up lengthens the cut already in the basket: say so, rather than name a cut
+    // shorter than the smallest the shop makes.
+    if (longer.length) {
+      parts.push(`Made longer from your link: ${longer.map((l) => `${l.fabricName} in ${l.colourName}, from ${l.lengthenedFromMetres} m to ${l.metres} m`).join("; ")}.`);
     }
     if (r.already.length) {
       parts.push(`Already in your basket: ${r.already.map((l) => `${l.metres} m of ${l.fabricName} in ${l.colourName}`).join("; ")}.`);

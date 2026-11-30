@@ -127,10 +127,12 @@ export function draftSkirtBase(input) {
     if (frontDarts > 0 && frontDarts < C.minDartCm) { notes.push('The front dart would be tiny, so that shaping is taken out at the side seams.'); frontDarts = 0; }
     const sideEach = (suppression - backDarts - frontDarts) / 2;
     const common = { hipY: m.hipDepth, hemY: joinY, raise: C.sideWaistRaiseCm, transfer: 0 };
+    // corr: what truing the waist across the closed darts (capDarts) takes off, given back to the waist
+    const waistTargets = { back: backHip - backDarts - sideEach, front: frontHip - frontDarts - sideEach }, corr = { back: 0, front: 0 };
     const half = (kind, flare) => Dr.makeHalfPiece(kind, {
       ...common, sideFlare: flare,
       hipW: kind === 'back' ? backHip : frontHip,
-      waistTarget: kind === 'back' ? backHip - backDarts - sideEach : frontHip - frontDarts - sideEach,
+      waistTarget: waistTargets[kind] + corr[kind],
       dartTotal: kind === 'back' ? backDarts : frontDarts,
       centreDrop: kind === 'back' ? C.cbDropCm : C.cfDropCm,
     });
@@ -143,7 +145,7 @@ export function draftSkirtBase(input) {
       const f = solve((fl) => hemLengthOf(half(kind, fl)) - q, 0, Math.max(0.5, q - hipW + 1), 1e-9);
       return { f, h: half(kind, f) };
     };
-    const fr = solveHalf('front'), bk = solveHalf('back');
+    let fr = solveHalf('front'), bk = solveHalf('back');
     const maxFlare = Math.max(fr.f, bk.f);
     if (maxFlare > B.flareMaxCm) {
       return refuse(fit.mode === 'measure' ? 'hip' : 'fit.band', `To reach the band-${band} skirt-length join (${fmt(J)} cm) from your finished hip (${fmt(Hd)} cm) the skirt base would flare ${fmt(maxFlare)} cm per side-seam edge in the ${fmt(joinY - m.hipDepth)} cm below the hip — no longer a skirt block. ${fit.mode === 'measure' ? 'The SZUGAR Fit Standard has no smaller join yet.' : 'Choose the band that fits your hip, or made to measure.'}`);
@@ -197,7 +199,15 @@ export function draftSkirtBase(input) {
         grainline: { from: [gx, 4], to: [gx, joinY - 3] },
       });
     };
-    const frontP = mkHalf(fr.h, 'front', fr.f), backP = mkHalf(bk.h, 'back', bk.f);
+    let frontP = mkHalf(fr.h, 'front', fr.f), backP = mkHalf(bk.h, 'back', bk.f);
+    // truing the waist across the closed darts changes it by a millimetre or two: draft again with that given back
+    for (let it = 0; it < 3; it++) {
+      const eF = waistTargets.front - finishedEdgeLength(frontP, 'waist'), eB = waistTargets.back - finishedEdgeLength(backP, 'waist');
+      if (Math.abs(eF) < 2e-3 && Math.abs(eB) < 2e-3) break;
+      corr.front += eF; corr.back += eB;
+      fr = solveHalf('front'); bk = solveHalf('back');
+      frontP = mkHalf(fr.h, 'front', fr.f); backP = mkHalf(bk.h, 'back', bk.f);
+    }
     const frontQ = finishedEdgeLength(frontP, 'waist'), backQ = finishedEdgeLength(backP, 'waist');
     const waistCm = 2 * (frontQ + backQ);
     const joinCm = 2 * (edgeLength(frontP, 'join') + edgeLength(backP, 'join'));

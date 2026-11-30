@@ -21,6 +21,9 @@
 import { _internals as D, estimateFabric as estimateFabricD, layoutToSVG as layoutToSVGD, escapeXml } from '../drafting.js';
 import * as S from '../standard.js';
 import { geom as UG } from './sleeve.js';
+import { textWidthCm, fitLabel, tidyLabels } from './labels.js';
+
+export { textWidthCm, fitLabel, tidyLabels };
 
 export { escapeXml, S as standard };
 
@@ -66,9 +69,9 @@ export const COMMON_DEFAULTS = Object.freeze({
   charity: Object.freeze([
     // 40 × 90 body folded at the base + two 8 × 60 straps cut beside it (56 = 40 + 2 × 8)
     { id: 'tote', name: 'an unlined tote bag with two straps', size: 'about 37 × 42 cm', one: [56, 90], pair: null, why: 'carries a weekly shop' },
-    { id: 'fruit-bag', name: 'a drawstring fruit and veg bag', size: 'about 27 × 33 cm, closed with a cord', one: [30, 70], pair: [30, 35], why: 'replaces plastic produce bags' },
+    { id: 'fruit-bag', name: 'a drawstring fruit and veg bag', size: 'about 27 × 33 cm', one: [30, 70], pair: [30, 35], why: 'replaces plastic produce bags' },
     { id: 'purse', name: 'a small zip purse', size: 'about 13 × 16 cm', one: [16, 36], pair: [16, 18], why: 'holds coins and cards' },
-    { id: 'scrunchie', name: 'a scrunchie', size: '10 × 50 cm strip', one: [10, 50], pair: [10, 25], why: 'makes a quick gift' },
+    { id: 'scrunchie', name: 'a scrunchie', size: 'about 12 cm across', one: [10, 50], pair: [10, 25], why: 'makes a quick gift' },
   ]),
 });
 
@@ -224,7 +227,7 @@ export function madeToMeasureJoinBand(hipGirth, opts = {}) {
   const hip = hipGirth - S.ADJUST_RANGE_CM / 2;
   const F = S.FIT_BANDS[S.FIT_BANDS.length - 1];
   if (hip > F.hip[1] + 1e-9) {
-    return refuse('hip', `Your hip (${fmt(hip)} cm) is beyond band F (hip up to ${F.hip[1]} cm), the largest band whose join sizes the SZUGAR Fit Standard defines so far. A made-to-measure base this size would not zip onto the collective's skirt lengths or trouser legs yet, so it is not offered; please contact SZUGAR about a one-off piece.`);
+    return refuse('hip', `Your hip (${fmt(hip)} cm) is beyond band F (hip up to ${F.hip[1]} cm), the largest band whose join sizes the SZUGAR Fit Standard defines so far. A made-to-measure base this size would not zip onto the collective's skirt lengths or trouser legs yet, so it is not offered; it would need a one-off piece, which the studio can't draft yet.`);
   }
   let i = Math.max(0, S.FIT_BANDS.findIndex((b) => hip <= b.hip[1] + 1e-9));
   const thighBand = { moved: false };
@@ -262,9 +265,9 @@ export function resolveFit(fit, m, keys, opts = {}) {
     for (const k of Object.keys(bf.takeInCm)) {
       const t = bf.takeInCm[k];
       if (t < 0) warnings.push(`Your ${k} (${fmt(m[k])} cm) is above the top of band ${band.id} (${band[k][1]} cm), so this will be tight there. ${nextBand(band.id) ? `Band ${nextBand(band.id)}` : 'Made to measure'} would fit.`);
-      else if (adjustable.includes(k) && t > S.ADJUST_RANGE_CM) warnings.push(`Band ${band.id} stays ${fmt(t - S.ADJUST_RANGE_CM)} cm loose on your ${k} even fully taken in. ${smallerOrMeasure(band.id)}`);
+      else if (adjustable.includes(k) && t > S.ADJUST_RANGE_CM) warnings.push(`Band ${band.id} stays ${fmt(t - S.ADJUST_RANGE_CM)} cm loose on your ${k} even fully taken in. ${smallerOrMeasure(band.id, body, k)}`);
       else if (!adjustable.includes(k) && t > S.ADJUST_RANGE_CM / 2) {
-        const msg = `At your ${k} (${fmt(m[k])} cm) band ${band.id} has ${fmt(t)} cm more room than at the top of the band, and nothing takes the ${k} in, so it will sit relaxed rather than close there.${t > S.ADJUST_RANGE_CM ? ` ${smallerOrMeasure(band.id)}` : ' Made to measure would fit it more closely.'}`;
+        const msg = `At your ${k} (${fmt(m[k])} cm) band ${band.id} has ${fmt(t)} cm more room than at the top of the band, and nothing takes the ${k} in, so it will sit relaxed rather than close there.${t > S.ADJUST_RANGE_CM ? ` ${smallerOrMeasure(band.id, body, k)}` : ' Made to measure would fit it more closely.'}`;
         (t > S.ADJUST_RANGE_CM ? warnings : notes).push(msg);
       }
     }
@@ -303,9 +306,17 @@ export function extensionFitNote(fit, baseNoun, J) {
     ? `Band ${fit.band}: the top edge is the band-${fit.band} join, ${fmt(J)} cm, so it zips onto any band-${fit.band} ${baseNoun}. It has no waist or hip of its own, so nothing on it adjusts.`
     : `Made to measure: the top edge uses the band ${fit.band} join, ${fmt(J)} cm (${fit.joinMovedForThigh ? 'moved up from your hip\'s band so it clears your thigh' : 'the band your hip falls in'}), so it zips onto your made-to-measure ${baseNoun} and any band-${fit.band} ${baseNoun}.`;
 }
-/** "A smaller band or made to measure fits better", unless there is no smaller band. */
-function smallerOrMeasure(id) {
-  return id === S.FIT_BANDS[0].id ? `Band ${id} is the smallest band, so made to measure fits better.` : 'A smaller band or made to measure fits better.';
+/**
+ * "A smaller band or made to measure fits better", unless there is no smaller band, or the
+ * band below is too small for another of your girths (body: {girth: cm}; k: the loose one).
+ */
+function smallerOrMeasure(id, body = {}, k = null) {
+  const i = S.FIT_BANDS.findIndex((b) => b.id === id);
+  if (i <= 0) return `Band ${id} is the smallest band, so made to measure fits better.`;
+  const below = S.FIT_BANDS[i - 1];
+  const tooSmall = Object.keys(body).filter((g) => g !== k && isNum(body[g]) && below[g] && body[g] > below[g][1] + 1e-9);
+  if (tooSmall.length) return `Band ${below.id} would be too small for your ${tooSmall.join(' and ')}, so made to measure fits better.`;
+  return 'A smaller band or made to measure fits better.';
 }
 function nextBand(id) { const i = S.FIT_BANDS.findIndex((b) => b.id === id); return S.FIT_BANDS[i + 1] ? S.FIT_BANDS[i + 1].id : null; }
 
@@ -411,7 +422,7 @@ export function makePiece(o) {
   const bb = bboxOf(cutLine);
   translatePiece(piece, -bb.x, -bb.y);
   piece.bbox = { x: 0, y: 0, width: r4(bb.width), height: r4(bb.height) };
-  return piece;
+  return tidyLabels(piece); // no label across the stitching line, the grainline or another label
 }
 
 export function translatePiece(piece, dx, dy) {
@@ -465,25 +476,75 @@ export function dartCapPoint(dart, before) {
 }
 
 /**
- * Give every dart on an edge its cap: the cap point goes into the outline between the dart's
- * legs (same edge tag). darts: [{legs, apex}]; legs must be consecutive outline points.
+ * True every dart on an edge and give it its cap, as Aldrich does: close the dart (fold the side-side
+ * part about the dart point), redraw the edge as one smooth curve across the closed dart (from about
+ * 3 cm before it to about 3 cm after, keeping the edge's own direction at both ends), cut through the
+ * fold and unfold. The legs come out equal, the edge is a smooth line when the dart is sewn, and the
+ * folded cloth gets its cap (dartCapPoint). darts: [{legs, apex, ...}]; each dart's legs must be
+ * consecutive outline points (centre side first). Returns {outline, segEdge, darts} with each dart's
+ * legs, intake, length and cap updated.
  */
-export function capDarts(outline, segEdge, darts) {
+export function capDarts(outline, segEdge, darts, spanCm = 3) {
   let pts = outline.map((p) => p.slice()), tags = segEdge.slice();
-  const out = darts.map((d) => {
+  const allLegs = () => darts.flatMap((d) => d.legs);
+  const out = [];
+  for (const d0 of darts) {
+    const d = { ...d0 };
     const n = pts.length;
-    const iL = pts.findIndex((p) => dist(p, d.legs[0]) < 1e-6);
-    const iR = (iL + 1) % n;
-    if (iL < 0 || dist(pts[iR], d.legs[1]) > 1e-6) return d;
-    // a point about 1.5 cm along the edge beyond the centre-side leg gives the edge's direction there
-    let k = iL, s = 0;
-    while (s < 1.5) { const j = (k - 1 + n) % n; if (tags[j] !== tags[iL]) break; s += dist(pts[j], pts[k]); k = j; if (k === iL) break; }
-    if (k === iL) return d;
-    const cap = dartCapPoint(d, pts[k]);
-    if (dist(cap, mid(d.legs[0], d.legs[1])) < 1e-6) return d;
-    pts.splice(iL + 1, 0, cap); tags.splice(iL + 1, 0, tags[iL]);
-    return { ...d, cap };
-  });
+    const iL = pts.findIndex((p) => dist(p, d.legs[0]) < 1e-6), iR = (iL + 1) % n;
+    if (iL < 0 || dist(pts[iR], d.legs[1]) > 1e-6) { out.push(d); continue; }
+    const tag = tags[iL], A = d.apex;
+    const others = [...allLegs(), ...out.flatMap((x) => [...x.legs, ...(x.cap ? [x.cap] : [])])].filter((q) => dist(q, d.legs[0]) > 1e-6 && dist(q, d.legs[1]) > 1e-6);
+    // walk along the edge from a leg, away from the dart, up to the span (stopping at a corner or another dart)
+    const walk = (i0, step) => {
+      let i = i0, sum = 0;
+      for (;;) {
+        const j = (i + step + n) % n, segTag = step < 0 ? tags[j] : tags[i];
+        if (segTag !== tag || others.some((q) => dist(q, pts[j]) < 1e-6) || j === i0) break;
+        sum += dist(pts[i], pts[j]); i = j;
+        if (sum >= spanCm) break;
+      }
+      return { i, sum };
+    };
+    const bk = walk(iL, -1), fw = walk(iR, 1);
+    if (bk.sum < 0.3 || fw.sum < 0.3) { out.push(d); continue; }
+    const ang = Math.atan2(d.legs[0][1] - A[1], d.legs[0][0] - A[0]) - Math.atan2(d.legs[1][1] - A[1], d.legs[1][0] - A[0]);
+    const fold = (p) => rotateAbout(p, A, ang), unfold = (p) => rotateAbout(p, A, -ang);
+    const P = pts[bk.i], Qo = pts[fw.i], Q = fold(Qo);
+    const prevP = pts[(bk.i - 1 + n) % n], nextQ = pts[(fw.i + 1) % n];
+    const tP = tags[(bk.i - 1 + n) % n] === tag ? unit(sub(P, prevP)) : unit(sub(pts[(bk.i + 1) % n], P));
+    const tQ = tags[fw.i] === tag ? unit(sub(fold(nextQ), Q)) : unit(sub(Q, fold(pts[(fw.i - 1 + n) % n])));
+    const k = dist(P, Q) / 3;
+    const crv = sampleBezier(P, add(P, mul(tP, k)), sub(Q, mul(tQ, k)), Q, 40);
+    // where the smooth closed edge crosses the (closed) leg line
+    const u = unit(sub(d.legs[0], A)), side = (q) => u[0] * (q[1] - A[1]) - u[1] * (q[0] - A[0]);
+    let c = -1;
+    for (let i = 0; i < crv.length - 1; i++) if (Math.sign(side(crv[i])) !== Math.sign(side(crv[i + 1]))) { c = i; break; }
+    if (c < 0) { out.push(d); continue; }
+    const s0 = side(crv[c]), s1 = side(crv[c + 1]);
+    const X = lerpPt(crv[c], crv[c + 1], s0 / (s0 - s1)), XR = unfold(X);
+    const far = (q) => dist(q, X) > 0.1;
+    const centre = crv.slice(1, c + 1).filter(far), sideS = crv.slice(c + 1, -1).filter(far).map(unfold);
+    const repl = [P, ...centre, X, XR, ...sideS, Qo];
+    const replTags = repl.map(() => tag);
+    // splice the run bk.i .. fw.i (it may not wrap: an edge run never does, makePiece starts at a run boundary)
+    if (fw.i < bk.i) { out.push(d); continue; }
+    pts = [...pts.slice(0, bk.i), ...repl, ...pts.slice(fw.i + 1)];
+    tags = [...tags.slice(0, bk.i), ...replTags.slice(0, -1), tags[fw.i], ...tags.slice(fw.i + 1)];
+    d.legs = [X, XR];
+    d.intakeCm = dist(X, XR);
+    d.lengthCm = dist(A, X);
+    // the cap: the edge carries on from X towards the centre
+    const iX = bk.i + 1 + centre.length;
+    let kk = iX, sum = 0;
+    while (sum < 1.5 && kk > 0 && tags[kk - 1] === tag) { sum += dist(pts[kk - 1], pts[kk]); kk--; }
+    const cap = kk < iX ? dartCapPoint(d, pts[kk]) : null;
+    if (cap && dist(cap, mid(X, XR)) > 1e-6) {
+      pts.splice(iX + 1, 0, cap); tags.splice(iX + 1, 0, tag);
+      d.cap = cap;
+    }
+    out.push(d);
+  }
   return { outline: pts, segEdge: tags, darts: out };
 }
 
@@ -533,15 +594,34 @@ export const LOWER_FIT = Object.freeze({
 /** Shorts base and trouser legs: the hip's band, moved up if your thigh needs a bigger leg join. */
 export const TROUSER_FIT = Object.freeze({
   ...LOWER_FIT,
-  joinBand: (g, m) => madeToMeasureJoinBand(g.hip, { thigh: m && m.thigh, thighEaseCm: THIGH_MIN_EASE_CM }),
-  joinBasisThigh: 'moved up from your hip\'s band so the legs clear your thigh',
+  // made to measure keeps its room to grow at the thigh too: the thigh grows with the hip (DERIVED)
+  joinBand: (g, m) => madeToMeasureJoinBand(g.hip, { thigh: m && m.thigh, thighEaseCm: THIGH_MIN_EASE_CM + thighGrowCm() }),
+  joinBasisThigh: 'moved up from your hip\'s band so the legs clear your thigh with room to grow',
 });
 /** Least room (cm) a trouser-leg join leaves round the thigh before the legs are too snug. */
 export const THIGH_MIN_EASE_CM = 4;
-/** The smallest band whose trouser-leg join leaves THIGH_MIN_EASE_CM round the thigh, or null. */
-export function bandForThigh(thigh) {
-  const b = S.FIT_BANDS.find((x) => S.joinCircumference('trouser-leg', x.id) >= thigh + THIGH_MIN_EASE_CM - 1e-9);
+/** How much the thigh grows (cm) while the body grows the made-to-measure room (ADJUST_RANGE_CM / 2 at the hip). */
+export function thighGrowCm() {
+  return S.DERIVED.thigh({ hip: S.ADJUST_RANGE_CM / 2 }) - S.DERIVED.thigh({ hip: 0 });
+}
+/** The smallest band whose trouser-leg join leaves THIGH_MIN_EASE_CM round the thigh (plus `growCm`), or null. */
+export function bandForThigh(thigh, growCm = 0) {
+  const b = S.FIT_BANDS.find((x) => S.joinCircumference('trouser-leg', x.id) >= thigh + growCm + THIGH_MIN_EASE_CM - 1e-9);
   return b ? b.id : null;
+}
+/**
+ * Made to measure promises room to grow; at the thigh that is thighGrowCm(). When the
+ * leg join (the largest band's) cannot give it, say how much growth it does leave
+ * (null when the full room is there, or when the thigh is too big for the join anyway).
+ */
+export function thighRoomWarning(what, fit, J, thigh) {
+  if (!fit || fit.mode !== 'measure' || !isNum(thigh)) return null;
+  const grow = thighGrowCm(), spare = J - thigh - THIGH_MIN_EASE_CM;
+  if (spare < 0 || spare >= grow - 1e-9) return null;
+  const perHip = grow / (S.ADJUST_RANGE_CM / 2);
+  const room = Math.floor((spare / perHip) * 10) / 10;
+  const noun = what === 'shorts' ? 'leg openings' : 'top of these legs';
+  return `The ${noun} (${fmt(J)} cm, band ${S.FIT_BANDS[S.FIT_BANDS.length - 1].id}'s leg join, the largest the SZUGAR Fit Standard defines) leave${what === 'shorts' ? '' : 's'} room round your thigh (${fmt(thigh)} cm) for your body to grow only about ${fmt(room)} cm, not the full ${S.ADJUST_RANGE_CM / 2} cm.`;
 }
 /** Plain warning when a trouser-leg join is too close to the thigh: what is wrong and what to do. */
 export function thighAdvice(what, fit, J, thigh) {
@@ -551,10 +631,11 @@ export function thighAdvice(what, fit, J, thigh) {
   const problem = spare <= 0
     ? `The ${noun} is ${fmt(J)} cm round, ${spare < 0 ? 'smaller than' : 'the same as'} your thigh (${fmt(thigh)} cm), so ${what === 'shorts' ? 'the shorts legs' : 'these legs'} won't fit.`
     : `The ${noun} is ${fmt(J)} cm round and leaves only ${fmt(J - thigh)} cm round your thigh (${fmt(thigh)} cm); it needs at least ${THIGH_MIN_EASE_CM} cm to move freely, so it will be tight.`;
-  const b = bandForThigh(thigh);
+  // made to measure keeps its room to grow at the thigh, so it moves up for the grown thigh
+  const b = bandForThigh(thigh, fit && fit.mode === 'measure' ? thighGrowCm() : 0);
   const F = S.FIT_BANDS[S.FIT_BANDS.length - 1].id;
   let todo;
-  if (!b) todo = `No band has a bigger leg join than band ${F} (${S.joinCircumference('trouser-leg', F)} cm). Please contact SZUGAR about a one-off piece.`;
+  if (!b) todo = `No band has a bigger leg join than band ${F} (${S.joinCircumference('trouser-leg', F)} cm). It would need a one-off piece, which the studio can't draft yet.`;
   else if (fit.mode === 'band') todo = `Choose band ${b} (leg join ${S.joinCircumference('trouser-leg', b)} cm) for the shorts and the legs together, or made to measure. Check your thigh measurement first.`;
   else todo = `Made to measure with this thigh uses band ${b}'s leg join (${S.joinCircumference('trouser-leg', b)} cm). Re-draft the shorts and the legs together.`;
   return `${problem} ${todo}`;
@@ -932,53 +1013,6 @@ export function pieceSVG(piece, showSA = true) {
   return out.join('');
 }
 
-/** Rough width of a line of text in the pattern's sans-serif face (cm at font size fs). */
-export function textWidthCm(text, fs, bold = false) {
-  let w = 0;
-  for (const ch of String(text)) {
-    if (ch === ' ') w += 0.28;
-    else if (/[A-Z0-9MW@%&]/.test(ch)) w += /[MW@%]/.test(ch) ? 0.85 : 0.68;
-    else if (/[a-z]/.test(ch)) w += /[mw]/.test(ch) ? 0.8 : /[iljtf]/.test(ch) ? 0.3 : 0.55;
-    else w += 0.38;
-  }
-  return w * fs * (bold ? 1.06 : 1);
-}
-
-/** The span [left, right] of a polygon along the horizontal line y that holds x (else the widest span). */
-function spanAt(poly, y, x) {
-  const xs = [];
-  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
-    const a = poly[i], b = poly[j];
-    if ((a[1] > y) !== (b[1] > y)) xs.push(a[0] + ((y - a[1]) * (b[0] - a[0])) / (b[1] - a[1]));
-  }
-  xs.sort((p, q) => p - q);
-  let best = null;
-  for (let i = 0; i + 1 < xs.length; i += 2) {
-    const sp = [xs[i], xs[i + 1]];
-    if (x >= sp[0] - 1e-9 && x <= sp[1] + 1e-9) return sp;
-    if (!best || sp[1] - sp[0] > best[1] - best[0]) best = sp;
-  }
-  return best;
-}
-
-/**
- * Where a label starts, and its size, so it stays inside the piece: the same place when it
- * fits; else moved left as far as needed; else set smaller (never below 0.3 cm).
- */
-export function fitLabel(text, at, fs, outline, bold = false) {
-  const margin = 0.4;
-  const [x, y] = at;
-  const top = spanAt(outline, y - 0.75 * fs, x), base = spanAt(outline, y + 0.1, x);
-  if (!top || !base) return { x, fs };
-  const left = Math.max(top[0], base[0]) + margin, right = Math.min(top[1], base[1]) - margin;
-  if (right <= left) return { x, fs };
-  let size = fs;
-  let w = textWidthCm(text, size, bold);
-  if (x >= left - 1e-9 && x + w <= right + 1e-9) return { x, fs };
-  if (w > right - left) { size = Math.max(0.3, fs * ((right - left) / w)); w = textWidthCm(text, size, bold); }
-  return { x: Math.max(left, Math.min(x, right - w)), fs: size };
-}
-
 function testSquare(x, y) {
   return `<g><rect x="${x}" y="${y}" width="5" height="5" fill="none" stroke="#000" stroke-width="0.04"/>` +
     `<line x1="${x}" y1="${y + 2.5}" x2="${x + 5}" y2="${y + 2.5}" stroke="#999" stroke-width="0.02"/>` +
@@ -1324,9 +1358,12 @@ export function layoutLeftovers(x, fabricResult) {
     else if (it.pair && (layers >= 2 ? fits(it.pair) : (fits([it.pair[0], 2 * it.pair[1]]) || fits([2 * it.pair[0], it.pair[1]])))) items[it.id] = 'pair';
     else items[it.id] = null;
   }
-  // share of the lay the pieces cover, and how they were packed (by outline, or as boxes)
+  // share of the lay the pieces cover, and of the cloth you buy (the lay rounded up, plus
+  // the allowance for straightening the grain), and how they were packed
   const usePct = U * L > 0 ? Math.round((100 * used) / (U * L)) : 0;
-  return { areaCm2: Math.round(areaCm2), largestRectCm: [best.w * cell, best.hgt * cell], copies: layers, items, usePct, packedBy: fabricResult.packedBy || 'box' };
+  const boughtCm = isNum(fabricResult.recommendedMetres) ? 100 * fabricResult.recommendedMetres : L;
+  const usePctOfBought = U * boughtCm > 0 ? Math.round((100 * used) / (U * boughtCm)) : 0;
+  return { areaCm2: Math.round(areaCm2), largestRectCm: [best.w * cell, best.hgt * cell], copies: layers, items, usePct, usePctOfBought, boughtMetres: r1(boughtCm / 100), packedBy: fabricResult.packedBy || 'box' };
 }
 
 /** An honest zero-waste charity make from leftovers (results of layoutLeftovers, any face). */
@@ -1335,17 +1372,18 @@ export function charityIdea(...leftovers) {
   for (const it of COMMON_DEFAULTS.charity) {
     const lo = los.find((l) => l.items && l.items[it.id]);
     if (!lo) continue;
-    const how = lo.items[it.id] === 'one' ? `one ${it.one[0]} × ${it.one[1]} cm piece` : `two ${it.pair[0]} × ${it.pair[1]} cm panels`;
-    return { id: it.id, text: `${packedText(lo)} The offcuts still have room for ${how}: enough for ${it.name} (${it.size}), which ${it.why}. Sew it from those offcuts rather than throw them away. SZUGAR plans to do the same with its own offcuts, for charity.` };
+    const how = lo.items[it.id] === 'one' ? `one ${it.one[0]} × ${it.one[1]} cm piece` : `two ${it.pair[0]} × ${it.pair[1]} cm pieces`;
+    return { id: it.id, text: `${packedText(lo)} The offcuts are big enough for ${it.name}, ${it.size} finished: cut ${how}. It ${it.why}. SZUGAR plans to sew its own offcuts into things like this, for charity.` };
   }
   const big = los.map((l) => l.largestRectCm).sort((a, b) => b[0] * b[1] - a[0] * a[1])[0] || [0, 0];
   const lo = los.slice().sort((a, b) => (b.usePct || 0) - (a.usePct || 0))[0];
   return { id: 'scraps', text: `${lo ? `${packedText(lo)} ` : ''}The largest offcut is only about ${big[0]} × ${big[1]} cm: too small for a bag. Keep the scraps for patchwork, pocket bags or stuffing a draught excluder.` };
 }
-/** How the lay was packed and how much of the cloth the pieces use, in plain words. */
+/** How the lay was packed and how much of the cloth you buy the pieces use, in plain words. */
 function packedText(lo) {
   const how = lo.packedBy === 'outline' ? 'The pieces are packed by their outlines' : 'The pieces are laid out as rectangles, in rows';
-  return isNum(lo.usePct) ? `${how} and cover about ${lo.usePct}% of the cloth.` : `${how}.`;
+  if (isNum(lo.usePctOfBought) && isNum(lo.boughtMetres)) return `${how} and use about ${lo.usePctOfBought}% of the ${fmt(lo.boughtMetres)} m you buy.`;
+  return isNum(lo.usePct) ? `${how} and use about ${lo.usePct}% of the cloth.` : `${how}.`;
 }
 
 /**

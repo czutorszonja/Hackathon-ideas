@@ -529,7 +529,7 @@ test('out-of-range body: finished sizes and join rings never grow; a tight modul
             near(got, r.circ, r.circ * 0.02, `+${delta} ${name}/${m.kind} d=${r.d}: drawn at its set size`);
           }
         }
-        if (m.openCm > 0.5) assert.equal(m.fit.status, 'tight', `+${delta} ${name}/${m.kind}: an opening is always reported as tight`);
+        if (m.openCm > 0.5) assert.ok(['tight', 'wontfit'].includes(m.fit.status), `+${delta} ${name}/${m.kind}: an opening is always reported as tight (or won't fit)`);
         const { worst, worstBand } = clearanceOf(m, prof);
         assert.ok(worst >= 0.45 && worstBand >= 0.08, `+${delta} ${name}/${m.kind}: cloth outside the body (${worst.toFixed(2)}, ${worstBand.toFixed(2)})`);
       }
@@ -1330,4 +1330,75 @@ test('a lone extension is never drawn beside the other kind of base (as the page
   // a sleeve has its own place: with no bodice it is still drawn to look at, even over a skirt
   assert.deepEqual(wornDrafts([FX.skirtBase, FX.sleevePuff]), [0, 1]);
   assert.deepEqual(wornDrafts([FX.skirtStraight]), [0]);
+});
+
+// ---------------------------------------------------------------------------
+// Pattern round: fit wording, made to measure at the band boundaries, ankle hems in 3D
+// ---------------------------------------------------------------------------
+import { draftModule as draftForFit } from '../js/garments/index.js';
+
+test('fit wording: never "about 0 cm" of room; a ring below the zip is not called the zip; mixed bands are not told to go smaller', () => {
+  // a base drafted at the top of the band, on a body at the top of the band: no room left to grow, said so
+  const sb = draftForFit('skirt-base', { measurements: { waist: 78, hip: 104, height: 166, hipDepth: 20 }, fit: { mode: 'band', band: 'B' } }).draft;
+  for (let w = 66; w <= 79; w += 0.25) {
+    const f = moduleFit(sb, { waist: w, hip: 98 });
+    assert.doesNotMatch(f.message, /about 0 cm|-\d/, f.message);
+  }
+  let none = 0;
+  for (let w = 77.5; w <= 78.6; w += 0.02) {
+    const f = moduleFit(sb, { waist: w, hip: 96 });
+    if (f.status === 'fits' && /no room left to grow/.test(f.message)) none++;
+    assert.doesNotMatch(f.message, /Room to grow about 0 cm/, f.message);
+  }
+  assert.ok(none > 0, 'a base with no room left to grow says so');
+  // a trouser leg whose second ring, 3 cm down, is the tight one: named by where it is
+  const leg = mk('trouser-leg', { type: 'leg', anchor: 'join:trouser-leg', shape: 'balloon', rings: [{ d: 0, circ: JT }, { d: 3, circ: 64 }, { d: 20, circ: 70 }, { d: 26, circ: 50 }, { d: 30, circ: 50 }] });
+  const f = moduleFit(leg, { thigh: 62 }, { bodyAlong: (d) => (d < 6 ? 62 : 45), hasBase: true });
+  assert.equal(f.status, 'tight', f.message);
+  assert.match(f.message, /3 cm below the zip/, f.message);
+  assert.doesNotMatch(f.message, /64 cm zip/, f.message);
+  // waist far below the band, hip at the top of it: a smaller band would not fit the hip
+  const mixed = moduleFit(sb, { waist: 60, hip: 103 });
+  assert.equal(mixed.status, 'loose', mixed.message);
+  assert.doesNotMatch(mixed.message, /A smaller band will fit better/, mixed.message);
+  assert.match(mixed.message, /would not fit your other measurement/, mixed.message);
+  // and the drafts say the same in their warnings
+  const w = draftForFit('shorts-base', { measurements: { waist: 60, hip: 112, height: 166, hipDepth: 20 }, fit: { mode: 'band', band: 'C' } }).draft.warnings.join(' ');
+  assert.match(w, /Band B would be too small for your hip/, w);
+});
+
+test('made to measure keeps its ±5 cm at the band boundaries: short body with a band-F hip, tall band-A body, knee balloon legs', () => {
+  const cases = [
+    { height: 146, bust: 134, waist: 116, hip: 144, hipDepth: 18 },
+    { height: 146, bust: 126, waist: 108, hip: 144, hipDepth: 18, thigh: 91.4, upperArm: 43.1 },
+    { height: 190, bust: 86, waist: 68, hip: 94, hipDepth: 23 },
+    { height: 190, bust: 76, waist: 58, hip: 94, hipDepth: 23 },
+  ];
+  for (const m of cases) {
+    const prof = mannequinProfile({ heightCm: m.height, ...m });
+    const g0 = bodyGirths(prof);
+    for (const length of ['knee', 'ankle']) for (const shape of ['balloon', 'straight']) {
+      const base = draftForFit('shorts-base', { measurements: m, fit: { mode: 'measure' } }).draft;
+      const legs = draftForFit('trouser-leg', { measurements: m, fit: { mode: 'measure' }, options: { length, shape } });
+      assert.equal(legs.ok, true, legs.reason);
+      for (const d of [0, 5]) {
+        const r = outfitFitReport([base, legs.draft], changedGirths(g0, d), { profile: prof, deltaCm: d })[1];
+        assert.equal(r.status, 'fits', `h${m.height} hip ${m.hip} ${length} ${shape} +${d}: ${r.message}`);
+      }
+    }
+  }
+});
+
+test('ankle-length legs end where the draft puts them on the 3D body: an open hem over the foot, a band just above it', () => {
+  const m = { bust: 92, waist: 72, hip: 98, height: 166, hipDepth: 20 };
+  const prof = mannequinProfile({ heightCm: 166, ...m });
+  for (const shape of ['straight', 'wide', 'flared', 'balloon']) {
+    const base = draftForFit('shorts-base', { measurements: m, fit: { mode: 'band', band: 'B' } }).draft;
+    const legs = draftForFit('trouser-leg', { measurements: m, fit: { mode: 'band', band: 'B' }, options: { length: 'ankle', shape } }).draft;
+    const o = buildOutfit([base, legs], prof);
+    const leg = o.modules.find((x) => x.kind === 'trouser-leg');
+    // the drafted hem height above the floor: waist-to-floor less the hem's distance below the waist
+    const drafted = 0.615 * 166 - legs.summary.hemFromWaistCm;
+    assert.ok(Math.abs(leg.bottomY - drafted) < 1.5, `${shape}: 3D hem ${leg.bottomY.toFixed(1)} cm above the floor, drafted ${drafted.toFixed(1)}`);
+  }
 });

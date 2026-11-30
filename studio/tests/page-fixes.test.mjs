@@ -37,13 +37,19 @@ test("beyond band F: band F brings the set-aside pieces back, and the notes prom
   assert.doesNotMatch(r.note, /so far/);
   assert.match(r.note, /your upper arm \(44\.4 cm, estimated from your bust — measure it to be sure\) needs a sleeve join of at least [\d.]+ cm to move freely, more than band F's 50 cm\./);
   assert.equal(r.note.match(/one-off/g).length, 1);
-  assert.match(r.note, /drafted\. For a one-off piece, contact SZUGAR\.$/);
+  // no contact route exists, so the note promises none: it says the studio can't draft a one-off
+  assert.match(r.note, /drafted\. The studio can't draft a one-off piece yet\.$/);
+  assert.doesNotMatch(r.note, /contact/i);
   // the full reasons stay in the result, for the assistant, with a small letter after the piece's name
   assert.match(r.setAside[0].reason, /^Bodice: your upper arm \(44\.4 cm, estimated/);
   assert.doesNotMatch(r.note, /by itself once your measurements let it be drafted\.$/);
   for (const g of Object.values(page.getState().fit.groups)) {
     assert.doesNotMatch(g.note, /Choose made to measure\. So/);
     assert.match(g.note, /larger than band F/);
+    // every piece is set aside, so the fit card never says they are drafted made to measure
+    assert.doesNotMatch(g.note, /drafted made to measure/);
+    assert.match(g.note, /can't be drafted for you yet, so they are set aside\.$/);
+    assert.equal(g.draftsNothing, true);
   }
   let seen = null;
   const off = page.onChange((p) => { seen = p.getState().outfit; });
@@ -175,4 +181,73 @@ test("the privacy fact says where a used scan file is kept and how it goes", () 
   assert.match(privacy, /kept in this browser tab only \(sessionStorage\), until the tab is closed/);
   assert.match(privacy, /A scan file they use stays on this device \(IndexedDB, never uploaded\)/);
   assert.match(privacy, /Forget my scan or Start again deletes it/);
+});
+
+test("beyond band F with band F chosen: auto and made to measure set pieces aside instead of being refused", () => {
+  const page = new StudioPage();
+  page.setMeasurements(BEYOND_F);
+  page.setFitMode({ mode: "band", band: "F" });
+  assert.equal(page.modules.length, 4);
+  for (const fit of [{ mode: "band", band: "auto" }, { mode: "measure" }]) {
+    const r = page.setFitMode(fit);
+    assert.equal(r.ok, true, r.reason);
+    assert.equal(page.fit.mode, fit.mode);
+    assert.equal(page.modules.length, 0);
+    assert.equal(page.setAside.length, 4);
+    assert.equal(r.setAside.length, 4);
+    assert.match(r.note, /^(Your fit follows your measurements again|Made to measure is chosen)\. Bodice \(square neck\) and Sleeves \(elbow, puff\) were taken out of your outfit: /);
+    assert.match(r.note, /They go back in by themselves once a fit or new measurements let them be drafted\. The studio can't draft a one-off piece yet\.$/);
+    // band F brings them all back again
+    const f = page.setFitMode({ mode: "band", band: "F" });
+    assert.deepEqual(f.putBack.length, 4);
+    assert.equal(page.setAside.length, 0);
+  }
+  // a body inside the bands: a fit that can't draft the outfit is still refused (nothing changes)
+  const inBand = new StudioPage();
+  inBand.setMeasurements({ bust: 100, waist: 80, hip: 108, upperArm: 46 });
+  assert.equal(inBand.setFitMode({ mode: "measure" }).ok, false);
+  assert.equal(inBand.modules.length, 4);
+});
+
+test("in band F, a piece made to measure can't draft is never offered made to measure", () => {
+  const page = new StudioPage();
+  page.setMeasurements(BEYOND_F);
+  page.setFitMode({ mode: "band", band: "F" });
+  const said = (st) => st.outfit.modules.flatMap((m) => [m.fitNow.says, ...m.warnings]).join(" | ");
+  let st = page.getState();
+  assert.doesNotMatch(said(st), /made to measure (will fit|fits|would fit)/i);
+  assert.match(said(st), /made to measure can't be drafted for you yet/);
+  assert.doesNotMatch(said(st), /contact SZUGAR/);
+  // the body-change slider keeps the same honest copy
+  page.setPreview({ bodyChangeCm: 4 });
+  assert.doesNotMatch(page.getState().outfit.modules.map((m) => m.fitNow.says).join(" "), /made to measure (will fit|fits|would fit)/i);
+  // where made to measure can draft the piece (slim arms, hip within the joins), it is still offered
+  const near = new StudioPage();
+  near.setMeasurements({ bust: 138, waist: 117, hip: 140, upperArm: 38, hipDepth: 22, height: 170 });
+  near.setFitMode({ mode: "band", band: "F" });
+  const bodice = near.getState().outfit.modules.find((m) => m.kind === "bodice");
+  assert.match([bodice.fitNow.says, ...bodice.warnings].join(" "), /made to measure (will fit|fits|would fit)/i);
+});
+
+test("a failed scan keeps the scan measured before it, and the state names figures to check", () => {
+  const page = new StudioPage();
+  const good = { ok: true, confidence: "good", figureConfidence: { bust: "good", waist: "good", hip: "good", thigh: "check", bodyRise: "poor" }, notes: [], warnings: [], mesh: { positions: new Float32Array(9) },
+    measurements: { bust: 96, waist: 76, hip: 102, hipDepth: 20, height: 168, thigh: 60, bodyRise: 28, waistHeight: 104, hipHeight: 84 } };
+  page.holdScanResult(good);
+  assert.deepEqual(page.getState().scan.figuresToCheck, ["thigh", "bodyRise"]);
+  page.useScanMeasurements();
+  page.holdScanResult({ ok: false, reason: "We can’t read .txt file." });
+  const st = page.getState();
+  assert.equal(st.scan.status, "measured", "the earlier scan stays held, so Forget my scan stays in reach");
+  assert.equal(st.scan.measured.bust, 96);
+  assert.equal(st.scan.lastScanFailed, "We can’t read .txt file.");
+  assert.equal(st.scan.previewUsesScan, true);
+  // a scan that works clears the failure
+  page.holdScanResult(good);
+  assert.equal(page.getState().scan.lastScanFailed, undefined);
+  // with no scan before it, a failed scan is just failed
+  const fresh = new StudioPage();
+  fresh.holdScanResult({ ok: false, reason: "That file is empty." });
+  assert.equal(fresh.getState().scan.status, "failed");
+  assert.deepEqual(fresh.getState().scan.figuresToCheck, []);
 });

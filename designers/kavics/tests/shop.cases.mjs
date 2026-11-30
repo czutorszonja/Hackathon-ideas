@@ -8,7 +8,7 @@ import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import {
-  BAND_IDS, BagStore, DesignerShopPage, MAX_QUANTITY, MTM, bagHash, bagLinkProblem, catalogueProblems, joinOf, parseBagHash, publicCatalogue,
+  BAND_IDS, BagStore, DesignerShopPage, MAX_QUANTITY, MTM, bagHash, bagLinkProblem, catalogueProblems, joinOf, madeToMeasureJoinText, parseBagHash, publicCatalogue,
 } from "../js/shop.js";
 import { STUDIO } from "../js/collective.js";
 import { PIECES, SHOP } from "../js/catalogue.js";
@@ -181,12 +181,14 @@ test("bag lines change by quantity and the bag link carries them", () => {
   const lines = [{ pieceId: a.piece.id, size: a.band, quantity: 1 }, { pieceId: PIECES[1].id, size: MTM, quantity: 2 }];
   const hash = bagHash(lines);
   assert.equal(hash, `#bag=${a.piece.id}:${a.band}:1,${PIECES[1].id}:MTM:2`);
-  assert.deepEqual(parseBagHash(hash), { lines, malformed: [] });
+  assert.deepEqual(parseBagHash(hash), { lines, malformed: [], problems: [] });
   assert.equal(parseBagHash("#catalogue"), null);
-  assert.deepEqual(parseBagHash("#bag=a:b,x:C:0,UP:C:1,ok-id:G:1,ok-id:C:1"), {
-    lines: [{ pieceId: "ok-id", size: "C", quantity: 1 }],
-    malformed: ["a:b", "x:C:0", "UP:C:1", "ok-id:G:1"],
-  });
+  const mixed = parseBagHash("#bag=a:b,x:C:0,UP:C:1,ok-id:G:1,ok-id:C:1");
+  assert.deepEqual([mixed.lines, mixed.malformed], [
+    [{ pieceId: "ok-id", size: "C", quantity: 1 }],
+    ["a:b", "x:C:0", "UP:C:1", "ok-id:G:1"],
+  ]);
+  assert.deepEqual(mixed.problems.map((p) => p.line), mixed.malformed);
   const result = page.addLinesFromLink(`${hash},nope:C:1`);
   assert.deepEqual(result.added.map((l) => [l.pieceId, l.size, l.quantity]), [[a.piece.id, a.band, 1], [PIECES[1].id, MTM, 2]]);
   assert.equal(result.skipped.length, 1);
@@ -244,7 +246,8 @@ test("a posted order needs a UK postcode, and the shop says so plainly", () => {
   page.addToBag({ pieceId: PIECES[0].id, madeToMeasure: true });
   const missing = page.checkOrder({ ...valid, address: "2 Test Road, Leeds", expectedVersion: page.version });
   assert.deepEqual([missing.ok, missing.field, missing.reason], [false, "address", "Please add the postcode to the address, like LS1 4AP."]);
-  for (const address of ["2 Test Road, Leeds LS1 1AA", "10 High St, London sw1a2aa", "Flat 2, 33 Road, Manchester M1 1AE", "2 Test Road, Leeds LS1  4AP"]) {
+  for (const address of ["2 Test Road, Leeds LS1 1AA", "10 High St, London sw1a2aa", "Flat 2, 33 Road, Manchester M1 1AE", "2 Test Road, Leeds LS1  4AP",
+    "2 Test Road, Leeds LS1\u00a04AP", "2 Test Road,\u00a0Leeds\u00a0LS1\u202f4AP"]) {
     assert.equal(page.checkOrder({ ...valid, address, expectedVersion: page.version }).ok, true, address);
   }
   for (const address of ["12 High Street, Leeds 12345", "2 Test Road, Leeds LS1 1CA"]) {
@@ -447,6 +450,14 @@ test("the made-to-measure limit is stated wherever made to measure is offered", 
   assert.match(mtm.madeToMeasure, limit);
 });
 
+test("READMEs name no absolute path from the machine they were written on", async () => {
+  for (const file of ["../README.md", "../../README.md"]) {
+    const url = new URL(file, import.meta.url);
+    if (!existsSync(url)) continue;
+    assert.doesNotMatch(await readFile(url, "utf8"), /\/home\/|\/root\/|\/Users\/|[A-Z]:\\/, file);
+  }
+});
+
 test("README commands quote the [::1] addresses, which some shells read as patterns", async () => {
   for (const file of ["../README.md", "../../README.md"]) {
     const url = new URL(file, import.meta.url);
@@ -486,4 +497,69 @@ test("a saved bag comes back whole: every line the bag took is read back, and a 
   const again = new DesignerShopPage({ now: NOW, store: new BagStore(storage) });
   assert.equal(again.bagSummary().lines.length, page.bagSummary().lines.length);
   if (refusal) assert.match(refusal.reason, /A demo bag holds at most \d+ different pieces and sizes/);
+});
+
+test("today's date is in British order, as on the rest of the page", () => {
+  const today = fresh().getState().today;
+  assert.equal(today.label, "Saturday 28 November 2026");
+});
+
+test("a made-to-measure check says which band's join it gets, as the studio drafts it", () => {
+  const page = fresh();
+  const expected = {
+    "skirt-base": /skirt length join is the standard size for the band your hip is in\.$/,
+    "skirt-length": /skirt length join is the standard size for the band your hip is in\.$/,
+    "shorts-base": /trouser leg join is the standard size for the band your hip is in, or a bigger band if your thigh needs a wider leg\.$/,
+    "trouser-leg": /trouser leg join is the standard size for the band your hip is in, or a bigger band if your thigh needs a wider leg\.$/,
+    "bodice": /sleeve join is the standard size for the band your bust is in, or a bigger band if your upper arm needs a wider sleeve\.$/,
+    "sleeve": /sleeve join is the standard size for the band your bust is in, or a bigger band if your upper arm needs a wider sleeve\.$/,
+  };
+  for (const [kind, re] of Object.entries(expected)) {
+    assert.match(madeToMeasureJoinText(kind), re, kind);
+    const piece = PIECES.find((p) => p.kind === kind);
+    if (piece) assert.match(page.checkPiece({ pieceId: piece.id, madeToMeasure: true }).fits, re, kind);
+  }
+  const policy = page.getState().policies.madeToMeasure + page.getState().standard.madeToMeasure;
+  assert.doesNotMatch(policy, /measurements fall in/);
+  assert.match(page.getState().standard.madeToMeasure, /the band your hip is in for skirts and shorts/);
+});
+
+test("a piece named twice in a bag link, more than one line holds, still adds its first part", () => {
+  const page = fresh();
+  const mtm = PIECES[3].id;
+  // 2 + 2 made to measure is 4, more than the 3 one line holds: the first 2 are added and
+  // the second part is skipped as the link wrote it, never as a line of 4.
+  const r = page.addLinesFromLink(`#bag=${mtm}:MTM:2,${mtm}:MTM:2`);
+  assert.deepEqual(r.added.map((l) => l.quantity), [2]);
+  assert.deepEqual(r.skipped.map((s) => s.line), [`${mtm}:MTM:2`]);
+  assert.match(r.skipped[0].reason, /You already have 2 made to measure in your bag; at most 3/);
+  for (const s of r.skipped) assert.doesNotMatch(`${s.line} ${s.reason}`, /\b4\b/);
+  assert.equal(page.bagQuantity(mtm, MTM), 2);
+});
+
+test("each unreadable part of a bag link gets its own reason, worked out before it is shortened", () => {
+  const enc = (text) => [...text].map((c) => `%${c.charCodeAt(0).toString(16).padStart(2, "0")}`).join("");
+  const id = [...PIECES].sort((a, b) => b.id.length - a.id.length)[0].id;
+  const good = Array.from({ length: 12 }, (_, i) => `${PIECES[i % PIECES.length].id}:MTM:1`);
+  const long = `${enc(id)}:${enc("MTM")}:${enc("1")}`;
+  // Over 80 characters, so the old check, which re-read the shortened text, gave
+  // "isn't a bag line" (a broken % code at the cut) instead of the quantity's reason.
+  const longBadQuantity = `${enc(id)}:C:${enc("0000")}`;
+  assert.ok(longBadQuantity.length > 80, longBadQuantity);
+  const parsed = parseBagHash(`#bag=${[...good, long].join(",")}`);
+  assert.equal(parsed.lines.length, 12);
+  assert.deepEqual(parsed.problems, [{ line: `${id}:MTM:1`, reason: "A bag link carries at most 12 lines, so this one was left out." }]);
+  const cases = {
+    [longBadQuantity]: /quantity in this part of the link must be from 1 to 3/,
+    [`${id}%3AC:1`]: /isn't a bag line/,
+    "%E0%A4%A:C:1": /broken % code/,
+    [`${id}:c:1`]: /band from A to F, or MTM/,
+  };
+  for (const [part, reason] of Object.entries(cases)) {
+    const r = parseBagHash(`#bag=${part}`);
+    assert.equal(r.problems.length, 1, part);
+    assert.match(r.problems[0].reason, reason, part);
+    assert.match(bagLinkProblem(part), reason, part);
+  }
+  assert.deepEqual(parseBagHash(`#bag=${long}`).lines, [{ pieceId: id, size: MTM, quantity: 1 }]);
 });

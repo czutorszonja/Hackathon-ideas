@@ -19,8 +19,8 @@ class BridgeActions {
    * designers and The Remnant Room), as exact origins with the port, the same list as
    * allowed_peers in agent-manifest.json. The estimate reads nothing from any visitor's page,
    * but the calling visitor's body measurements go into it, so it is not shared with every
-   * site ("*") unless the site owner confirms that. Add each partner's https origin once
-   * it is hosted.
+   * site ("*") unless the site owner confirms that. scripts/set-origins.mjs sets these
+   * origins from deploy/origins.json.
    */
   static PARTNER_SITES = [
     "http://[::1]:8082",

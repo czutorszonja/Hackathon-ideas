@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { ShopPage, App, BasketStore, formatPence, validateMetres, UK_POSTCODE_RE } from "../js/shop.js";
+import { ShopPage, App, BasketStore, basketLinkProblem, formatPence, parseBasketHash, validateMetres, UK_POSTCODE_RE } from "../js/shop.js";
 import { FABRICS, SHOP, REVERSIBLE_PAIRS } from "../js/catalog.js";
 
 const fixedNow = () => new Date(2026, 10, 28, 11, 15); // Sat 28 Nov 2026, 11:15 local
@@ -103,7 +103,7 @@ test("getState is plain JSON with dates from the clock", () => {
   const s = newPage().getState();
   assert.deepEqual(JSON.parse(JSON.stringify(s)), s);
   assert.equal(s.today.iso, "2026-11-28");
-  assert.equal(s.today.label, "Sat, Nov 28, 2026");
+  assert.equal(s.today.label, "Saturday 28 November 2026"); // British order
   assert.equal(s.today.openingHours, "09:30–17:00");
   assert.equal(s.today.shopOpenNow, true);
   assert.equal(s.version, 0);
@@ -255,9 +255,11 @@ test("a basket link says what the basket should hold: it never adds a cut twice"
   const again = p.addLinesFromLink(link);
   assert.deepEqual([again.added.length, again.already.map((l) => l.metres)], [0, [2.2]]);
   assert.equal(p.getState().basket.lines[0].metres, 2.2);
-  // A link asking for more lengthens the cut by the difference, even below the smallest cut.
+  // A link asking for more lengthens the cut by the difference, even below the smallest
+  // cut. The result says the cut's new length and what it was, never "0.2 m" (shorter
+  // than the 0.5 m smallest cut).
   const more = p.addLinesFromLink("#basket=cotton-poplin:navy:2.4");
-  assert.deepEqual(more.added.map((l) => l.metres), [0.2]);
+  assert.deepEqual(more.added.map((l) => [l.metres, l.lengthenedFromMetres]), [[2.4, 2.2]]);
   assert.equal(p.getState().basket.lines[0].metres, 2.4);
   // A cut named twice is one cut with the metres added up, reported once.
   const twice = newPage();
@@ -267,6 +269,46 @@ test("a basket link says what the basket should hold: it never adds a cut twice"
   // A line that can't be cut is still refused with the page's own reason.
   const bad = newPage().addLinesFromLink("#basket=washed-linen:olive:1.25");
   assert.match(bad.skipped[0].reason, /0\.1 m steps/);
+});
+
+test("a cut named twice that is too long in all still adds its first part", () => {
+  // wool-crepe in burgundy has 1.2 m: two 0.7 m parts are 1.4 m together. The first is
+  // added; the second is skipped as the link wrote it, never as a 1.4 m line.
+  const p = newPage();
+  const r = p.addLinesFromLink("#basket=wool-crepe:burgundy:0.7,wool-crepe:burgundy:0.7,cotton-poplin:navy:1");
+  assert.deepEqual(r.added.map((l) => [l.fabricId, l.metres]), [["wool-crepe", 0.7], ["cotton-poplin", 1]]);
+  assert.deepEqual(r.skipped.map((s) => s.line), ["wool-crepe:burgundy:0.7"]);
+  assert.match(r.skipped[0].reason, /you already have 0\.7 m in your basket, so only 0\.5 m more can be added/);
+  for (const s of r.skipped) assert.doesNotMatch(`${s.line} ${s.reason}`, /1\.4/);
+  assert.equal(p.getState().basket.lines[0].metres, 0.7);
+  // Opened again: the 0.7 m is already there, and the second part is still skipped.
+  const again = p.addLinesFromLink("#basket=wool-crepe:burgundy:0.7,wool-crepe:burgundy:0.7");
+  assert.deepEqual([again.added.length, again.already.map((l) => l.metres), again.skipped.map((s) => s.line)], [0, [0.7], ["wool-crepe:burgundy:0.7"]]);
+});
+
+test("each unreadable part of a basket link gets its own reason, worked out before it is shortened", () => {
+  const enc = (text) => [...text].map((c) => `%${c.charCodeAt(0).toString(16).padStart(2, "0")}`).join("");
+  // 20 good lines, then a 21st written in percent codes (over 80 characters long).
+  const good = Array.from({ length: 20 }, (_, i) => `cotton-poplin:navy:${(i % 9) + 1}`);
+  const long = `${enc("silk-crepe-de-chine")}:${enc("ivory")}:${enc("1.5")}`;
+  assert.ok(long.length > 80);
+  const parsed = parseBasketHash(`#basket=${[...good, long].join(",")}`);
+  assert.equal(parsed.lines.length, 20);
+  assert.deepEqual(parsed.problems, [{ line: "silk-crepe-de-chine:ivory:1.5", reason: "A basket link carries at most 20 lines, so this one was left out." }]);
+  const cases = {
+    "cotton%2Dpoplin:navy:x": /metres in this part of the link must be a number/,
+    "cotton-poplin%3Anavy:1": /isn't a basket line/,
+    "%E0%A4%A:navy:1": /broken % code/,
+    "COTTON:navy:1": /no valid fabric or colour id/,
+  };
+  for (const [part, reason] of Object.entries(cases)) {
+    const r = parseBasketHash(`#basket=${part}`);
+    assert.equal(r.problems.length, 1, part);
+    assert.match(r.problems[0].reason, reason, part);
+    assert.match(basketLinkProblem(part), reason, part);
+  }
+  // A percent-encoded line that is fine is read like any other.
+  assert.deepEqual(parseBasketHash(`#basket=${long}`).lines, [{ fabricId: "silk-crepe-de-chine", colourId: "ivory", metres: 1.5 }]);
 });
 
 test("basket maths in pence across several lines", () => {
@@ -375,7 +417,9 @@ test("checkOrder is read-only and refuses bad details", () => {
   const noPostcode = p.checkOrder({ ...ORDER, fulfilment: "post", address: "1 Bobbin Row, Hollowmere", expectedVersion: v });
   assert.deepEqual([noPostcode.ok, noPostcode.field], [false, "address"]);
   assert.equal(noPostcode.reason, "Please add the postcode to the address, like LS1 4AP.");
-  for (const good of ["1 Bobbin Row, Hollowmere HM4 1AA", "10 High St, London sw1a2aa", "Flat 2, Leeds LS1 4AP", "Flat 2, Leeds LS1  4AP"]) {
+  // A no-break space between the two halves, as some phones type it, is still a postcode.
+  assert.equal(p.checkOrder({ ...ORDER, fulfilment: "post", address: "1 Bobbin Row, Hollowmere HM4\u00a01AA", expectedVersion: v }).ok, true);
+  for (const good of ["1 Bobbin Row, Hollowmere HM4 1AA", "10 High St, London sw1a2aa", "Flat 2, Leeds LS1 4AP", "Flat 2, Leeds LS1  4AP", "Flat 2, Leeds LS1\u00a04AP", "Flat 2, Leeds\u00a0LS1\u202f4AP"]) {
     assert.equal(UK_POSTCODE_RE.test(good), true, good);
   }
   for (const bad of ["1 Bobbin Row, Hollowmere", "12 High Street, Leeds 12345", "HM4 1CA Road"]) {
@@ -526,12 +570,18 @@ test("phones get the section links, and reduced motion stops every animation", (
   assert.match(CSS, /\.site-nav \{\s*display: flex;/);
   assert.doesNotMatch(CSS, /\.site-nav \{[^}]*display: none/);
   // At 320px the name and basket keep one row and the links fit without a hidden scroll:
-  // a short "Policies" label takes the place of "Deadstock & policies".
-  const narrow = /@media \(max-width: 379\.98px\) \{([\s\S]*?)\n\}/.exec(CSS)[1];
+  // a short "Policies" label takes the place of "Deadstock & policies". The long label
+  // needs about 383px, so the short one is used below 420px (it overflowed at 380-382px).
+  const narrow = /@media \(max-width: 419\.98px\) \{([\s\S]*?)\n\}/.exec(CSS)[1];
   assert.match(narrow, /\.nav-full \{ display: none; \}/);
   assert.match(narrow, /\.nav-short \{ display: inline; \}/);
   assert.match(CSS, /^\.nav-short \{ display: none; \}/m);
   // The runtime adds its spinner and pulsing dots to the page; the page's rule stops them.
   const reduce = /@media \(prefers-reduced-motion: reduce\) \{([\s\S]*?)\n\}/.exec(CSS)[1];
   assert.match(reduce, /\*, \*::before, \*::after \{[^}]*animation-duration: \.01ms !important; animation-iteration-count: 1 !important;/);
+});
+
+test("the README names no absolute path from the machine it was written on", async () => {
+  const readme = await readFile(new URL("../README.md", import.meta.url), "utf8");
+  assert.doesNotMatch(readme, /\/home\/|\/root\/|\/Users\/|[A-Z]:\\/);
 });

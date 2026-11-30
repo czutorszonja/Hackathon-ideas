@@ -334,13 +334,15 @@ class BridgeActionsTest {
       {fabricId: "cupro-lining", colourId: "bottle-green", metres: 0.5},
     ];
     assert.equal(basketHash(lines), "#basket=cotton-poplin:navy:2.2,cupro-lining:bottle-green:0.5");
-    assert.deepEqual(parseBasketHash(basketHash(lines)), {lines: lines, malformed: []});
+    assert.deepEqual(parseBasketHash(basketHash(lines)), {lines: lines, malformed: [], problems: []});
     assert.equal(parseBasketHash("#basket"), null);
     assert.equal(parseBasketHash("#fabrics"), null);
-    assert.deepEqual(parseBasketHash("#basket=a:b,c:d:e,Upper:case:1,x:y:-1,ok:fine:1.5"), {
-      lines: [{fabricId: "ok", colourId: "fine", metres: 1.5}],
-      malformed: ["a:b", "c:d:e", "Upper:case:1", "x:y:-1"],
-    });
+    const mixed = parseBasketHash("#basket=a:b,c:d:e,Upper:case:1,x:y:-1,ok:fine:1.5");
+    assert.deepEqual([mixed.lines, mixed.malformed], [
+      [{fabricId: "ok", colourId: "fine", metres: 1.5}],
+      ["a:b", "c:d:e", "Upper:case:1", "x:y:-1"],
+    ]);
+    assert.deepEqual(mixed.problems.map((p) => p.line), mixed.malformed);
     assert.match(basketLinkProblem("a:b"), /isn't a basket line/);
     assert.match(basketLinkProblem("x:y:-1"), /metres/);
     assert.doesNotMatch(basketLinkProblem("Upper:case:1"), /search|Fabrics/);

@@ -202,18 +202,19 @@ test('the outfit fit report checks the thigh against the leg join and says plain
   };
   const J = joinCircumference('trouser-leg', 'C'); // 81 cm
   for (const [shorts, legs] of report(85)) {
-    // a thigh bigger than the join never 'fits'
-    assert.equal(legs.status, 'tight', legs.message);
+    // a thigh bigger than the join never 'fits': it won't fit at all, and the status says so
+    assert.equal(legs.status, 'wontfit', legs.message);
     assert.match(legs.message, /won’t fit/);
     assert.match(legs.message, new RegExp(`${J} cm zip is smaller than your thigh`));
     assert.match(legs.message, /Choose band E \(leg join 93 cm\) for the shorts and the legs together, or made to measure\./);
-    assert.equal(shorts.status, 'tight', shorts.message);
+    assert.equal(shorts.status, 'wontfit', shorts.message);
     assert.match(shorts.message, /smaller than your thigh \(85 cm\)/);
   }
   // a thigh the same size as the join: no room at all, so it won't fit, said in the right words,
   // and the shorts and the legs agree
   for (const [shorts, legs] of report(J)) {
-    assert.equal(legs.status, 'tight', legs.message);
+    assert.equal(legs.status, 'wontfit', legs.message);
+    assert.equal(shorts.status, 'wontfit', shorts.message);
     assert.match(legs.message, new RegExp(`won’t fit: the ${J} cm zip is the same as your thigh`));
     assert.doesNotMatch(legs.message, /smaller than/);
     assert.match(shorts.message, new RegExp(`leg openings are the same as your thigh \\(${J} cm\\), so the legs won’t fit`));
@@ -301,13 +302,23 @@ test('the cutting layout packs real outlines: no overlaps, fold pieces on the fo
   assert.equal(o.fabric.perFace.side1.packedBy, 'outline');
   assert.equal(lo1.packedBy, 'outline');
   assert.ok(lo1.usePct > 50 && lo1.usePct < 100, `${lo1.usePct}%`);
-  assert.match(o.leftovers.charityIdea, new RegExp(`packed by their outlines and cover about (${lo1.usePct}|${o.leftovers.perFace.side2.usePct})% of the cloth`));
+  // the share is of the cloth you buy (the lay rounded up, plus the allowance), not of the lay itself
+  for (const [face, lo] of [['side1', lo1], ['side2', o.leftovers.perFace.side2]]) {
+    const f = o.fabric.perFace[face];
+    assert.equal(lo.boughtMetres, f.recommendedMetres);
+    assert.ok(lo.usePctOfBought < lo.usePct, `${face}: ${lo.usePctOfBought}% of the cloth bought, ${lo.usePct}% of the lay`);
+    assert.ok(Math.abs(lo.usePctOfBought - lo.usePct * f.lengthCm / (100 * f.recommendedMetres)) <= 1, `${face}: ${lo.usePctOfBought}%`);
+  }
+  assert.match(o.leftovers.charityIdea, new RegExp(`packed by their outlines and use about (${lo1.usePctOfBought}% of the ${lo1.boughtMetres}|${o.leftovers.perFace.side2.usePctOfBought}% of the ${o.leftovers.perFace.side2.boughtMetres}) m you buy`));
   assert.doesNotMatch(o.leftovers.charityIdea, /as tightly as/);
   // when drafting.js's box packing wins, it says so
   const { charityIdea } = await import('../js/garments/common.js');
-  const boxIdea = charityIdea({ packedBy: 'box', usePct: 58, largestRectCm: [40, 50], items: { purse: 'one' } });
-  assert.match(boxIdea.text, /laid out as rectangles, in rows and cover about 58% of the cloth/);
+  const boxIdea = charityIdea({ packedBy: 'box', usePct: 58, usePctOfBought: 52, boughtMetres: 1.6, largestRectCm: [40, 50], items: { purse: 'one' } });
+  assert.match(boxIdea.text, /laid out as rectangles, in rows and use about 52% of the 1.6 m you buy/);
+  // the make is named once, with its finished size and the size to cut, each said once
+  assert.match(boxIdea.text, /big enough for a small zip purse, about 13 × 16 cm finished: cut one 16 × 36 cm piece\. It holds coins and cards\./);
+  for (const size of ['13 × 16', '16 × 36']) assert.equal(boxIdea.text.split(size).length, 2, size);
   const scraps = charityIdea({ packedBy: 'outline', usePct: 81, largestRectCm: [10, 12], items: {} });
   assert.equal(scraps.id, 'scraps');
-  assert.match(scraps.text, /packed by their outlines and cover about 81%.*only about 10 × 12 cm/);
+  assert.match(scraps.text, /packed by their outlines and use about 81% of the cloth.*only about 10 × 12 cm/);
 });

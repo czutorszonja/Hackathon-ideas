@@ -29,10 +29,12 @@ if (chromium) { try { browser = await chromium.launch(); } catch { browser = nul
 const skip = browser ? false : "Playwright's Chromium is not installed";
 test.after(async () => { if (browser) await browser.close(); });
 
-async function newContext() {
-  const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+// offline: origins whose requests are refused, as from a site that is down (the test may change it)
+async function newContext({ viewport = { width: 1280, height: 900 }, offline = new Set() } = {}) {
+  const context = await browser.newContext({ viewport });
   await context.route(/^http:\/\/(127\.0\.0\.1:8299|\[::1\]:808[23])\//, async (route) => {
     const url = new URL(route.request().url());
+    if (offline.has(url.origin)) { await route.abort("connectionrefused"); return; }
     const root = SITES[url.origin];
     // the designers' action bridge is not needed here: their catalogue.json answers at once
     if (url.origin === "http://127.0.0.1:8299" && url.pathname === "/runtime/action-transport.js") {
@@ -303,4 +305,108 @@ test("a piece that needs a base the outfit lacks is named in the 3D panel, not l
   assert.match(await page.textContent("#fit-statuses"), /Not worn: skirt length \(maxi, straight\), which needs a skirt base\./);
   assert.match(await page.getAttribute("#stage", "aria-label"), /Not worn: skirt length \(maxi, straight\), which needs a skirt base\./);
   await context.close();
+});
+
+const PHONE = { width: 390, height: 844 };
+
+test("a refused scan file leaves the drop zone, and Forget my scan stays in reach of the scan in use", { skip }, async () => {
+  for (const viewport of [undefined, PHONE]) {
+    const context = await newContext({ viewport });
+    const { page, errors } = await openStudio(context);
+    await page.click("#tab-scan");
+    // a scan measured and used earlier (its figures are what matter here, not its shape)
+    await page.evaluate(async () => {
+      const { App } = await import("./js/app.js");
+      App.page.holdScanResult({ ok: true, confidence: "good", notes: [], warnings: [], measurements: { bust: 96, waist: 76, hip: 102, hipDepth: 20, height: 168, waistHeight: 104, hipHeight: 84 } });
+      App.page.useScanMeasurements();
+    });
+    await page.setInputFiles("#scan-file", { name: "holiday-photo.txt", mimeType: "text/plain", buffer: Buffer.from("not a scan") });
+    assert.equal(await page.textContent("#scan-drop .drop-title"), "holiday-photo.txt");
+    await page.click("#scan-form button[type=submit]");
+    await page.waitForFunction(() => document.querySelector("#scan-msg").className.includes("bad"));
+    assert.match(await page.textContent("#scan-msg"), /^holiday-photo\.txt: We can’t read \.txt file\..* Your earlier scan is still below, as it was\.$/);
+    assert.equal(await page.textContent("#scan-drop .drop-title"), "Choose your scan file");
+    assert.equal(await page.evaluate(() => document.querySelector("#scan-file").files.length), 0);
+    assert.equal(await page.isVisible("#scan-forget"), true);
+    await page.click("#scan-forget");
+    await page.waitForFunction(() => document.querySelector("#scan-msg").textContent.startsWith("Your scan is forgotten"));
+    assert.equal((await appState(page)).scan.status, "none");
+    assert.deepEqual(errors, []);
+    await context.close();
+  }
+});
+
+test("the scan says 'Looks good.' only when no figure is marked to check", { skip }, async () => {
+  const context = await newContext();
+  const { page } = await openStudio(context);
+  await page.click("#tab-scan");
+  const hold = (figureConfidence) => page.evaluate(async (fc) => {
+    const { App } = await import("./js/app.js");
+    App.page.holdScanResult({ ok: true, confidence: "good", figureConfidence: fc, notes: [], warnings: [], measurements: { bust: 92, waist: 74, hip: 100, hipDepth: 20, height: 166, thigh: 58, bodyRise: 27, waistHeight: 104, hipHeight: 84 } });
+  }, figureConfidence);
+  await hold({ bust: "good", thigh: "check", bodyRise: "check" });
+  assert.equal(await page.textContent("#scan-confidence"), "The main figures look good. Check the ones marked “check”: thigh and body rise.");
+  assert.equal(await page.getAttribute("#scan-confidence", "class"), "confidence check");
+  assert.equal(await page.locator("#scan-figures .fig-flag").count(), 2);
+  await hold({ bust: "good", thigh: "good" });
+  assert.equal(await page.textContent("#scan-confidence"), "Looks good.");
+  await context.close();
+});
+
+test("typed figures in boxes the visitor has left survive a change to other measurements", { skip }, async () => {
+  const context = await newContext();
+  const { page } = await openStudio(context);
+  await page.fill("#m-hip", "103");
+  await page.fill("#m-bust", "99");
+  await page.focus("#m-height"); // in neither typed box
+  await page.evaluate(async () => { const { App } = await import("./js/app.js"); App.page.setMeasurements({ waist: 75 }); });
+  assert.equal(await page.inputValue("#m-waist"), "75");
+  assert.equal(await page.inputValue("#m-hip"), "103");
+  assert.equal(await page.inputValue("#m-bust"), "99");
+  // a typed box whose own measurement the assistant changed shows the new figure
+  await page.evaluate(async () => { const { App } = await import("./js/app.js"); App.page.setMeasurements({ hip: 104 }); });
+  assert.equal(await page.inputValue("#m-hip"), "104");
+  assert.equal(await page.inputValue("#m-bust"), "99");
+  await page.click("#measure-form button[type=submit]");
+  const m = (await appState(page)).measurements;
+  assert.deepEqual([m.bust, m.waist, m.hip], [99, 75, 104]);
+  await context.close();
+});
+
+test("trying one designer again keeps the whole collective in the message", { skip }, async () => {
+  const offline = new Set(["http://[::1]:8083"]);
+  const context = await newContext({ offline });
+  const { page } = await openStudio(context);
+  await page.click("[data-load-collective]");
+  await page.waitForFunction(() => document.querySelector("#collective-msg").textContent, null, { timeout: 20000 });
+  assert.match(await page.textContent("#collective-msg"), /^SZUGAR × Pipacs: \d+ pieces? in your fit\. SZUGAR × Kavics didn't answer just now\.$/);
+  offline.clear();
+  await page.click('[data-retry="kavics"]');
+  await page.waitForFunction(() => /Kavics: /.test(document.querySelector("#collective-msg").textContent), null, { timeout: 20000 });
+  assert.match(await page.textContent("#collective-msg"), /^SZUGAR × Pipacs: \d+ pieces? in your fit\. SZUGAR × Kavics: \d+ pieces? in your fit\.$/);
+  await context.close();
+});
+
+test("beyond band F: the fit card never says set-aside pieces are drafted, and auto after band F sets them aside", { skip }, async () => {
+  for (const viewport of [undefined, PHONE]) {
+    const context = await newContext({ viewport });
+    const { page, errors } = await openStudio(context);
+    for (const [id, v] of [["#m-bust", "140"], ["#m-waist", "122"], ["#m-hip", "150"], ["#m-hipDepth", "22"], ["#m-height", "170"]]) await page.fill(id, v);
+    await page.click("#measure-form button[type=submit]");
+    assert.match(await page.textContent("#fit-headline"), /nothing in your outfit can be drafted for these measurements yet/);
+    assert.doesNotMatch(await page.textContent("#fit-groups"), /drafted made to measure|lets out or takes in/);
+    assert.equal(await page.locator("#fit-groups .fit-group").count(), 2);
+    await page.selectOption("#fit-band", "F");
+    assert.equal((await appState(page)).outfit.modules.length, 4);
+    await page.selectOption("#fit-band", "auto");
+    const st = await appState(page);
+    assert.equal(st.fit.chosenBand, null);
+    assert.equal(st.outfit.setAside.length, 4);
+    assert.match(await page.textContent("#fit-msg"), /^Your fit follows your measurements again\. .* The studio can't draft a one-off piece yet\.$/);
+    assert.equal(await page.getAttribute("#fit-msg", "class"), "form-msg bad");
+    assert.equal(await page.inputValue("#fit-band"), "auto");
+    assert.match(await page.textContent("#join-list"), /Set aside: Bodice \(square neck\)\. It can't be drafted for you yet, and goes back in by itself once it can\./);
+    assert.deepEqual(errors, []);
+    await context.close();
+  }
 });

@@ -14,12 +14,14 @@ import { execFileSync } from "node:child_process";
 import { cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { requireSkillDir } from "../scripts/skill-dir.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.dirname(HERE);
 const TEMPLATE = path.join(HERE, "_template");
 const STANDARD = path.join(REPO, "standard", "szugar-fit-standard.js");
-const SKILL = process.env.AGENTIFY_SKILL_DIR || "/home/user/cognizant-ai-labs/agentic-web/skills/agentify-website";
+// The starter kit's skill: AGENTIFY_SKILL_DIR, or a clone next to this repository.
+const SKILL = requireSkillDir();
 const SITES = ["pipacs", "kavics"];
 // Copied unchanged from the template into each site.
 const SHARED = [

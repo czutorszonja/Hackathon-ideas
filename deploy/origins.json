@@ -1,0 +1,23 @@
+{
+  "_how": "Each profile gives the four sites' origins: https://host with no path and no slash at the end. Switch with: node scripts/set-origins.mjs <profile>. 'local' is the committed default. If Cloudflare or Netlify gives a site a different address, change it here.",
+  "profiles": {
+    "local": {
+      "studio": "http://127.0.0.1:8080",
+      "pipacs": "http://[::1]:8082",
+      "kavics": "http://[::1]:8083",
+      "remnant_room": "http://localhost:8081"
+    },
+    "cloudflare": {
+      "studio": "https://szugar-studio.pages.dev",
+      "pipacs": "https://szugar-pipacs.pages.dev",
+      "kavics": "https://szugar-kavics.pages.dev",
+      "remnant_room": "https://szugar-remnant-room.pages.dev"
+    },
+    "netlify": {
+      "studio": "https://szugar-studio.netlify.app",
+      "pipacs": "https://szugar-pipacs.netlify.app",
+      "kavics": "https://szugar-kavics.netlify.app",
+      "remnant_room": "https://szugar-remnant-room.netlify.app"
+    }
+  }
+}

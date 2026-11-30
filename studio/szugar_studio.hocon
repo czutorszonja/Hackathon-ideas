@@ -37,9 +37,9 @@
     },
 
     # The name the consent card shows for each partner network, keyed by the exact URL in
-    # the calling agent's "tools". These local URLs work only on this machine: put each
-    # partner's https network URL here, in "tools" and in the manifest's allowed_peers
-    # before hosting (references/linking.md).
+    # the calling agent's "tools". scripts/set-origins.mjs sets these URLs, "tools" and the
+    # manifest's allowed_peers from deploy/origins.json; the committed ones are local
+    # (references/linking.md).
     "link_labels": {
         "http://[::1]:8082/pipacs": "SZUGAR × Pipacs",
         "http://[::1]:8083/kavics": "SZUGAR × Kavics",
