@@ -5,11 +5,12 @@
 //   measureBody(mesh, opts)            -> {ok, measurements, confidence, limbConfidence,
 //                                          figureConfidence, notes, noteFigures, slices, landmarks}
 //
-// confidence ('good' | 'check' | 'poor') is about the skirt figures only (height,
-// bust, waist, hip, hipDepth, skirtLength), so a scan without arms is still
-// 'good' for a skirt. limbConfidence is the worst over the limb figures that
-// were measured; figureConfidence = {figure: 'good'|'check'|'poor'|'missing'}
-// for every figure; noteFigures = {note text: [figures it is about]}.
+// confidence ('good' | 'check' | 'poor') is the worst over the skirt figures
+// only (height, bust, waist, hip, hipDepth, skirtLength), so a scan without
+// arms is still 'good' for a skirt. limbConfidence is the worst over the limb
+// figures that were measured; figureConfidence = {figure: 'good'|'check'|
+// 'poor'|'missing'} for every figure, each from the notes about it (a bust
+// note leaves the hip 'good'); noteFigures = {note text: [figures it is about]}.
 //   measureScanFile(file, {heightCm})  -> everything above in one go
 //
 // Normalized convention: centimetres, Y up, feet at y = 0, torso axis at
@@ -19,7 +20,15 @@
 // cut segments are chained into closed loops, the torso loop is the one around
 // the body's central axis (arms are separate loops and are never merged in),
 // and the girth is the perimeter of that loop's convex hull (a tape bridges
-// hollows such as between the breasts or the small of the back).
+// hollows such as between the breasts or the small of the back). On a
+// single-surface scan the arms can join the trunk: inside the bust band they
+// are cut off at the trunk's width just under the join, on the side(s) they
+// join (bust marked 'check'); joined lower down, or creasing the sides of the
+// bust loop, the bust is marked 'poor' as possibly too big. Hands resting on
+// the waist or hips crease those loops the same way (waist or hip 'poor').
+// Creases are looked for on an evened-out loop, so surface noise isn't taken
+// for one; a rough surface (noise, creased clothes) makes every tape girth
+// read 1-3 cm big, so the girths are then marked 'check' (see ROUGH_CM).
 //
 // Nothing here throws for bad input: every failure is {ok:false, reason}.
 //
@@ -54,14 +63,29 @@
 //              rounded backs a little under) a nape-to-waist tape.
 //   armLength  shoulder point (acromion) to the centre of the wrist (narrowest
 //              arm loop between the elbow and the hand), straight line: assumes
-//              the arm hangs straight, as it does in an A-pose.
+//              the arm hangs straight, as it does in an A-pose. Only when the
+//              arm can be followed down to the fingertips: a hand merged into
+//              the hip leaves no wrist to find (null, with a note).
 //   bodyRise   waist height - crotch height + SEAT_ALLOWANCE_CM (1.5 cm): the
 //              crotch level found in a scan is the top of the gap between the
 //              legs; a sitting body-rise tape also passes under the seat curve.
 //              The crotch is found from the leg gap itself (where the trunk
 //              splits into two legs), so leaning or standing on one leg doesn't
 //              move it; both get a note. With no clear gap between the legs,
-//              bodyRise, crotchHeight and thigh are null (with a note).
+//              bodyRise, crotchHeight and thigh are null (with a note). Inner
+//              thighs that touch fuse into one pinched loop under the crotch;
+//              the crotch is then put at the foot of the climb where the trunk
+//              fills out (see FULL_RATIO), the thigh loop is split down the
+//              middle, and both figures are marked 'check'.
+//
+// Every limb figure is then checked: arm length, back length and body rise
+// against usual shares of height (LIMB_PROPORTIONS), and all of them against
+// the ranges the studio page accepts (SCAN_LIMB_LIMITS). A figure that fails
+// is null, with a note naming it. Back length and body rise are marked
+// 'check' when the waist level is in doubt (any note about the waist). A
+// crotch at an odd share of height (CROTCH_SHARE) or an odd body rise drops
+// body rise, thigh and crotch height together, as all three come from the
+// crotch.
 //
 // slices.upperArm = {side, alongArm, centre, normal, u, w, loop}: loop points
 // [a, b] are at centre + a*u + b*w in 3D. slices.thigh = {y, side, loop} with
@@ -114,6 +138,55 @@ const LEVELS = ['good', 'check', 'poor'];
 const SHOULDER_REACH_H = 0.15;
 const SHOULDER_RANGE_CM = [8, 19];
 const SHOULDER_TOL_CM = 5;
+// Arms merged into the trunk in the bust band are cut off this far (cm)
+// outside the trunk's width just under the merge.
+const ARM_TRIM_CM = 0.3;
+// ...and only on a side whose edge jumps out by more than this (cm) from one
+// cut to the next (half the 2.5 cm width jump that finds the join).
+const ARM_JOIN_CM = 1.25;
+// A followed arm whose last loops are still this share of its fullest loop
+// ended at a merge, not at the fingertips.
+const ARM_TIP_AREA = 0.2;
+// A followed arm may vanish into the side for up to this many centimetres
+// (one slice per cm) and still be picked up again below.
+const ARM_GAP_CM = 6;
+// The ranges studio/js/app.js accepts for these figures (BODY_LIMITS in
+// studio/js/garments/common.js; a test checks they match). A scan figure
+// outside them is dropped with a note, never passed on to be refused.
+export const SCAN_LIMB_LIMITS = Object.freeze({
+  upperArm: [18, 60], thigh: [35, 110], shoulder: [9, 18], backLength: [32, 55], armLength: [40, 80], bodyRise: [18, 42],
+});
+// Plausible share of height for the length figures: wide enough for real
+// bodies (the Fit Standard's DERIVED shares, 0.355, 0.245 and about 0.16, sit
+// in the middle; people vary by about 5 %), tight enough to catch a misread
+// such as an arm length cut short where the hand merges into the hip. The
+// girths are read straight off one loop and only get the limits above; the
+// shoulder has its own check against the bust.
+const LIMB_PROPORTIONS = { armLength: [0.30, 0.41], backLength: [0.20, 0.29], bodyRise: [0.12, 0.21] };
+// Touching inner thighs (see the crotch search). A cut across both legs is
+// one loop there, "pinched" in the middle: its depth at the middle (mid) is a
+// share of its full depth, from about 0.1 for a light touch to 0.6 for thighs
+// pressed together. Above the crotch the trunk fills out and the mid climbs
+// steeply (2-4 cm per cm) to about 0.95 of the depth. So the crotch is the
+// foot of that climb: from the first cut whose mid is FULL_RATIO of its depth,
+// walk down while the mid still drops CLIMB_SLOPE cm or more over the next
+// centimetre. A foot more than PINCH_RUN_CM above the gap between the legs
+// means the thighs touch. The search stops PINCH_MAX_H x height above the gap.
+// The thigh cut is split down the middle when the thighs touch, or when its
+// loop is pinched under PINCH_RATIO.
+const PINCH_RATIO = 0.3;
+const FULL_RATIO = 0.75;
+const CLIMB_SLOPE = 1.5;
+const PINCH_RUN_CM = 2;
+const PINCH_MAX_H = 0.14;
+// Crotch height as a share of height: about 0.47 on most bodies (people vary
+// by 1-2 %). Outside this, the crotch was misread, and the figures hung off it
+// (body rise, thigh, crotch height) are left out.
+const CROTCH_SHARE = [0.43, 0.52];
+const THIGHS_TOUCH_NOTE = 'Your inner thighs touch in the scan, so we had to guess where your legs meet. The body rise and thigh may be a few centimetres out. Check them with a tape.';
+const CROTCH_ODD_NOTE = 'We couldn’t tell where your legs meet in the scan, so the body rise and thigh are left out. Standing with feet apart helps, or measure them with a tape.';
+const FIGURE_NAMES = { upperArm: 'upper arm', thigh: 'thigh', shoulder: 'shoulder', backLength: 'back length', armLength: 'arm length', bodyRise: 'body rise' };
+const BUST_TRIM_NOTE = 'Your arms join your sides just under the armpits in the scan, so we cut them off to measure your bust. Check the bust figure with a tape.';
 
 const fail = (reason) => ({ ok: false, reason });
 const round05 = (v) => Math.round(v * 2) / 2;
@@ -389,6 +462,25 @@ function pointInPolygon(pt, pts) {
   return inside;
 }
 
+// Clip a closed polygon to the strip lo <= x <= hi (Sutherland-Hodgman).
+function clipX(pts, lo, hi) {
+  let out = pts;
+  for (const [edge, keep] of [[lo, (x) => x >= lo], [hi, (x) => x <= hi]]) {
+    const src = out;
+    out = [];
+    for (let i = 0; i < src.length; i++) {
+      const p = src[i], q = src[(i + 1) % src.length];
+      const pin = keep(p[0]), qin = keep(q[0]);
+      if (pin) out.push(p);
+      if (pin !== qin) {
+        const t = (edge - p[0]) / (q[0] - p[0]);
+        out.push([edge, p[1] + t * (q[1] - p[1])]);
+      }
+    }
+  }
+  return out;
+}
+
 function convexHull(points) {
   const p = points.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]);
   if (p.length < 3) return p;
@@ -405,6 +497,92 @@ function distToSegment(p, a, b) {
   let t = L > 0 ? ((p[0] - a[0]) * dx + (p[1] - a[1]) * dz) / L : 0;
   t = Math.max(0, Math.min(1, t));
   return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dz);
+}
+
+// Depth (cm) of the deepest hollow in the sides of a trunk loop: how far
+// the loop dips inside its convex hull, over the outer 40 % of each side. A
+// trunk's sides bulge out; an arm merged into the trunk leaves a crease
+// (the armpit fold) front and back that a tape would bridge. The loop is
+// first evened out over about 2 cm (NOTCH_SMOOTH_CM): a crease is several
+// centimetres wide and keeps most of its depth, while the roughness of a
+// noisy scan surface mostly goes. What roughness is left raises the bar:
+// the hollow is returned less NOTCH_ROUGH_K x the loop's roughness (the
+// mean distance between the loop and its evened-out copy). On test bodies,
+// merged arms and hands leave 0.7-4 cm; 3 mm of surface noise leaves up to
+// 0.6 cm, at a roughness of about 0.2 cm (0.15 cm once roughness is taken
+// off). Above NOTCH_CM is a crease.
+const NOTCH_SMOOTH_CM = 1;
+// A trunk loop rougher than this (see smoothLoop) marks the girths 'check'.
+const ROUGH_CM = 0.1;
+const ROUGH_NOTE = 'The scan surface is rough, so the girths may read 1–3 cm big. Check them with a tape.';
+const NOTCH_ROUGH_K = 2.5;
+const NOTCH_CM = 0.45;
+function evenLoop(pts, ds0) {
+  const per = perimeter(pts), n = Math.max(12, Math.round(per / ds0)), ds = per / n;
+  const out = [];
+  let i = 0, run = 0; // arc length at pts[i]
+  for (let k = 0; k < n; k++) {
+    const at = k * ds;
+    for (;;) {
+      const p = pts[i % pts.length], q = pts[(i + 1) % pts.length], len = Math.hypot(q[0] - p[0], q[1] - p[1]);
+      if (run + len >= at || i >= 2 * pts.length) { const t = len > 0 ? Math.max(0, Math.min(1, (at - run) / len)) : 0; out.push([p[0] + t * (q[0] - p[0]), p[1] + t * (q[1] - p[1])]); break; }
+      run += len; i++;
+    }
+  }
+  return { pts: out, ds };
+}
+// The loop evened out over +-NOTCH_SMOOTH_CM, and its roughness: the mean
+// distance (cm) between the loop and that evened-out copy. About 0.03 on a
+// clean scan, 0.1 with 1.5 mm of surface noise, 0.2 with 3 mm.
+function smoothLoop(l) {
+  if (l.smooth) return l.smooth;
+  const { pts: even, ds } = evenLoop(l.pts, 0.25), n = even.length;
+  const w = Math.max(1, Math.round(NOTCH_SMOOTH_CM / ds));
+  let rough = 0;
+  const pts = even.map((e, k) => {
+    let x = 0, z = 0;
+    for (let j = -w; j <= w; j++) { const p = even[(k + j + n) % n]; x += p[0]; z += p[1]; }
+    const q = [x / (2 * w + 1), z / (2 * w + 1)];
+    rough += Math.hypot(e[0] - q[0], e[1] - q[1]) / n;
+    return q;
+  });
+  l.smooth = { pts, rough };
+  return l.smooth;
+}
+function sideNotch(l, cx) {
+  const half = l.width / 2;
+  const { pts, rough } = smoothLoop(l), hull = convexHull(pts);
+  let depth = 0;
+  for (const p of pts) {
+    if (Math.abs(p[0] - cx) < 0.6 * half) continue;
+    let d = Infinity;
+    for (let i = 0; i < hull.length; i++) d = Math.min(d, distToSegment(p, hull[i], hull[(i + 1) % hull.length]));
+    if (d > depth) depth = d;
+  }
+  return depth - NOTCH_ROUGH_K * rough;
+}
+
+// Where a closed polygon crosses the vertical line x = x0: the z values, sorted.
+function crossZ(pts, x0) {
+  const zs = [];
+  for (let i = 0; i < pts.length; i++) {
+    const p = pts[i], q = pts[(i + 1) % pts.length];
+    if ((p[0] - x0) * (q[0] - x0) < 0) zs.push(p[1] + ((x0 - p[0]) / (q[0] - p[0])) * (q[1] - p[1]));
+  }
+  return zs.sort((a, b) => a - b);
+}
+
+// The biggest loop across x0: its depth at x0 (mid) and that as a share of
+// its full depth (ratio: about 0.1-0.6 where touching inner thighs fuse into
+// one pinched loop, near 1 across the trunk). null when no loop spans x0.
+function midDepth(s, x0) {
+  let best = null;
+  for (const l of s.loops) if (l.area > 40 && l.minX < x0 - 4 && l.maxX > x0 + 4 && (!best || l.area > best.area)) best = l;
+  if (!best) return null;
+  const zs = crossZ(best.pts, x0);
+  if (zs.length < 2) return null;
+  const mid = zs[zs.length - 1] - zs[0];
+  return { loop: best, mid, ratio: mid / best.depth };
 }
 
 function analyzeLoop(loop) {
@@ -839,8 +1017,19 @@ export function measureBody(mesh, opts = {}) {
     if (!axis) return fail('We couldn’t find your torso in the scan. Make sure the scan shows your whole body, standing, from head to feet.');
 
     const notes = [];
-    let level = 0; // 0 good, 1 check, 2 poor
-    const flag = (lv, note) => { level = Math.max(level, lv); if (note && !notes.includes(note)) notes.push(note); };
+    let level = 0; // 0 good, 1 check, 2 poor: the worst over the skirt figures
+    // each skirt figure's own level, and the figures each note is about
+    const coreFig = Object.fromEntries(CORE_FIGURES.map((k) => [k, 0]));
+    const coreNoteFigs = {};
+    // a note naming the waist (not the whole scan, nor its roughness) means
+    // the waist level may be off too, and back length and body rise with it
+    let waistDoubt = false;
+    const flag = (lv, note, figs = CORE_FIGURES) => {
+      level = Math.max(level, lv);
+      if (figs !== CORE_FIGURES && figs.includes('waist') && note !== ROUGH_NOTE) waistDoubt = true;
+      for (const k of figs) if (k in coreFig) coreFig[k] = Math.max(coreFig[k], lv); // limb figures named here get their level in measureLimbs
+      if (note && !notes.includes(note)) { notes.push(note); coreNoteFigs[note] = figs.slice(); }
+    };
 
     const cache = new Map();
     const slice = (y) => {
@@ -896,9 +1085,40 @@ export function measureBody(mesh, opts = {}) {
     }
     if (headTooBig) flag(2, 'We couldn’t find a clear head and neck at the top of the scan, so the body heights may be off. Make sure the scan includes your whole body, from head to feet.');
     const crotchFound = crotchY !== null;
+    // Touching inner thighs: the scan fuses them into one loop for some way
+    // under the crotch, so the gap between the legs opens lower down and the
+    // body rise reads too deep (6-15 cm). Find the crotch as the foot of the
+    // climb where the trunk fills out (see FULL_RATIO); a normal crotch,
+    // rounding up into the trunk, starts climbing within 1-1.5 cm of the gap.
+    let thighsTouch = false, crotchUnclear = false;
+    if (crotchFound) {
+      const prof = [];
+      const yMax = Math.min(crotchY + PINCH_MAX_H * H, BANDS.crotchSearch[1] * H);
+      for (let y = crotchY + step / 2; y <= yMax; y += step) {
+        const m = midDepth(slice(y), crotchX);
+        if (!m) break;
+        prof.push({ y, mid: m.mid, ratio: m.ratio });
+        if (m.ratio >= FULL_RATIO) break;
+      }
+      // median of three against a noisy surface
+      const mid = prof.map((p, i) => (i > 0 && i < prof.length - 1 ? [prof[i - 1].mid, p.mid, prof[i + 1].mid].sort((a, b) => a - b)[1] : p.mid));
+      const top = prof.length - 1, k = Math.max(1, Math.round(1 / step));
+      if (top >= 0 && prof[top].ratio >= FULL_RATIO) {
+        let i = top;
+        while (i - k >= 0 && mid[i] - mid[i - k] >= CLIMB_SLOPE) i--;
+        // climbing right from the gap: a clean crotch, left where it is. A
+        // crotch fused for a centimetre or two moves up without a note.
+        if (i - k >= 0) {
+          thighsTouch = prof[i].y - crotchY > PINCH_RUN_CM;
+          crotchY = prof[i].y - step / 2;
+        }
+      } else if (prof.length * step > PINCH_RUN_CM) {
+        crotchUnclear = true; // one loop all the way up the search: no crotch to be sure of
+      }
+    }
     if (!crotchFound) {
       crotchY = 0.47 * H; // a typical crotch height, only to place the hip search
-      flag(1, 'We couldn’t see a clear gap between your legs, so the hip level is estimated and the body rise and thigh figures are missing. Standing with feet slightly apart helps.');
+      flag(1, 'We couldn’t see a clear gap between your legs, so the hip level is estimated and the body rise and thigh figures are missing. Standing with feet slightly apart helps.', ['hip', 'hipDepth', 'bodyRise', 'thigh']);
     }
 
     // --- profile helpers
@@ -928,7 +1148,7 @@ export function measureBody(mesh, opts = {}) {
 
     // --- hip: biggest girth between the crotch and ~0.55 H
     let hipLo = Math.max(BANDS.hip[0] * H, crotchY + 1), hipHi = BANDS.hip[1] * H;
-    if (hipHi - hipLo < 3) { hipLo = hipHi - 3; flag(1, 'Your crotch looks unusually high in the scan, so the hip level may be off.'); }
+    if (hipHi - hipLo < 3) { hipLo = hipHi - 3; flag(1, 'Your crotch looks unusually high in the scan, so the hip level may be off.', ['hip', 'hipDepth']); }
     const hipProf = profile(hipLo, hipHi);
     const iHip = pick(hipProf, (g, b) => g > b);
     if (iHip < 0) return fail('We couldn’t find your hips in the scan. Make sure the scan shows your whole body, standing, with feet slightly apart.');
@@ -939,11 +1159,13 @@ export function measureBody(mesh, opts = {}) {
     const iWaist = pick(waistProf, (g, b) => g < b);
     if (iWaist < 0) return fail('We couldn’t find your waist in the scan. The middle of your body may be missing — try scanning again.');
     const waist = waistProf[iWaist];
-    if (iWaist <= 1 || iWaist >= waistProf.length - 2) flag(1, 'Your waist doesn’t show a clear narrowest point, so we measured at the usual waist height. You may want to check it with a tape.');
+    // back length and body rise are measured from the waist level too
+    if (iWaist <= 1 || iWaist >= waistProf.length - 2) flag(1, 'Your waist doesn’t show a clear narrowest point, so we measured at the usual waist height. You may want to check it with a tape.', ['waist', 'hipDepth', 'skirtLength']);
 
     // --- armpit: a sudden widening of the trunk loop above the bust band
     let bustHi = BANDS.bust[1] * H;
     let armsMergedLow = false;
+    let cleanBelowArms = null; // the last trunk loop under arms that merge into it
     {
       const prof = profile(Math.max(BANDS.bust[0] * H, waist.y + 3) - 2, 0.8 * H);
       for (let i = 1; i < prof.length; i++) {
@@ -951,16 +1173,43 @@ export function measureBody(mesh, opts = {}) {
         if (!a || !b) continue;
         if (b.width - a.width > 2.5 && b.width > a.width * 1.08) {
           if (prof[i].y <= 0.70 * H) armsMergedLow = true;
-          else bustHi = Math.min(bustHi, prof[i].y - 1);
+          else if (prof[i].y - 1 < bustHi) { bustHi = prof[i].y - 1; cleanBelowArms = a; }
           break;
         }
       }
     }
     const bustLo = Math.max(BANDS.bust[0] * H, waist.y + 3);
     const bustProf = profile(bustLo, Math.max(bustLo + 2, bustHi));
+    // On a single-surface scan the arms can merge into the trunk inside the
+    // bust band, which stops the search below the fullest point and reads
+    // the bust 3-5 cm small. Above the merge, cut the arms off the trunk loop
+    // at the trunk's own width just under it (the side of the bust is nearly
+    // upright there) and keep searching up to the top of the band.
+    if (cleanBelowArms) {
+      const c = cleanBelowArms;
+      // cut only a side whose edge jumps out from one cut to the next (an
+      // arm joining): with one arm in, or a trunk that widens a little
+      // higher up, the clear side stays whole
+      let prev = null, cutL = false, cutR = false;
+      for (let y = bustProf[bustProf.length - 1].y + step; y <= BANDS.bust[1] * H + 1e-9; y += step) {
+        const s = slice(y);
+        if (s.torso && prev) {
+          if (prev.minX - s.torso.minX > ARM_JOIN_CM) cutL = true;
+          if (s.torso.maxX - prev.maxX > ARM_JOIN_CM) cutR = true;
+        }
+        if (s.torso) prev = s.torso;
+        if (!s.torso || (!cutL && !cutR)) { bustProf.push(s); continue; }
+        const lo = cutL ? c.minX - ARM_TRIM_CM : -Infinity, hi = cutR ? c.maxX + ARM_TRIM_CM : Infinity;
+        const pts = clipX(s.torso.pts, lo, hi);
+        if (pts.length < 3) break;
+        const torso = analyzeLoop({ pts, gap: s.torso.gap, maxGap: s.torso.maxGap });
+        bustProf.push({ y, loops: s.loops, torso, girth: torso.hullPerimeter, trimmed: true });
+      }
+    }
     const iBust = pick(bustProf, (g, b) => g > b);
     if (iBust < 0) return fail('We couldn’t find your chest in the scan. Make sure your upper body is fully scanned.');
     const bust = bustProf[iBust];
+    if (bust.trimmed) flag(1, BUST_TRIM_NOTE, ['bust']);
 
     // --- knee: narrowest leg girth between ~0.24 and 0.32 H
     let kneeY = null;
@@ -994,7 +1243,10 @@ export function measureBody(mesh, opts = {}) {
     // --- quality checks
     const ARMS_NOTE = 'Your arms may be touching your sides at bust level — the bust figure may be too big. Re-scan with arms slightly out, or type your bust measurement.';
     const bt = bust.torso, ht = hip.torso;
-    if (armsMergedLow || bt.width > 1.7 * bt.depth || bt.width > 1.15 * ht.width || maxJump(bustProf) > 0.08) flag(2, ARMS_NOTE);
+    // sideNotch: arms merged into the trunk all the way down (a single-surface
+    // scan with the arms by the sides) pass the other tests on fuller bodies
+    // but leave armpit creases in the sides of the bust loop
+    if (armsMergedLow || bt.width > 1.7 * bt.depth || bt.width > 1.15 * ht.width || maxJump(bustProf) > 0.08 || sideNotch(bt, axis[0]) > NOTCH_CM) flag(2, ARMS_NOTE, ['bust']);
     const touching = (s, name, noteTouch) => {
       const hull = s.torso.hull;
       for (const l of s.loops) {
@@ -1004,36 +1256,47 @@ export function measureBody(mesh, opts = {}) {
           if (pointInPolygon(p, hull)) inside++;
           for (let i = 0; i < hull.length; i++) dmin = Math.min(dmin, distToSegment(p, hull[i], hull[(i + 1) % hull.length]));
         }
-        if (inside > 0) return flag(name === 'bust' ? 2 : 1, noteTouch);
+        if (inside > 0) return flag(name === 'bust' ? 2 : 1, noteTouch, [name]);
         // near but still a separate loop: the hull girth doesn't include it,
         // so only warn when it is close enough that a real (noisier) scan may
         // have fused it in places. At the bust an A-pose arm often hangs ~1 cm
         // off the side; that alone doesn't make the bust figure too big.
-        if (dmin < (name === 'bust' ? 0.5 : 1.5)) return flag(1, noteTouch);
+        if (dmin < (name === 'bust' ? 0.5 : 1.5)) return flag(1, noteTouch, [name]);
       }
     };
-    touching(bust, 'bust', ARMS_NOTE);
-    touching(waist, 'waist', 'Your arms or hands seem to touch your body at waist level — the waist figure may be too big. Re-scan with arms slightly out, or check it with a tape.');
-    touching(hip, 'hip', 'Your hands seem to touch your hips in the scan — the hip figure may be too big. Re-scan with hands away from your body, or check it with a tape.');
+    const WAIST_NOTE = 'Your arms or hands seem to touch your body at waist level — the waist figure may be too big. Re-scan with arms slightly out, or check it with a tape.';
+    const HIP_NOTE = 'Your hands seem to touch your hips in the scan — the hip figure may be too big. Re-scan with hands away from your body, or check it with a tape.';
+    if (!bust.trimmed) touching(bust, 'bust', ARMS_NOTE); // a trimmed bust has its arms cut off already
+    touching(waist, 'waist', WAIST_NOTE);
+    touching(hip, 'hip', HIP_NOTE);
+    // on a single surface a hand or forearm resting on the body is part of
+    // the trunk loop, so touching() can't see it; it leaves creases in the
+    // sides, as the arms do at the bust (8-18 cm too big on test bodies)
+    if (sideNotch(waist.torso, axis[0]) > NOTCH_CM) flag(2, WAIST_NOTE, ['waist']);
+    if (sideNotch(ht, axis[0]) > NOTCH_CM) flag(2, HIP_NOTE, ['hip']);
+    // a rough surface (a noisy scan, or creased clothes) makes every tape
+    // girth read big: 1.5-3 cm at a roughness over ROUGH_CM on test bodies
+    const rough = Math.max(...[bt, waist.torso, ht].map((l) => smoothLoop(l).rough)) > ROUGH_CM;
+    if (rough) flag(1, ROUGH_NOTE, ['bust', 'waist', 'hip', 'upperArm', 'thigh']);
 
     for (const [name, s, prof] of [['bust', bust, bustProf], ['waist', waist, waistProf], ['hip', hip, hipProf]]) {
       const g = s.torso.maxGap;
-      if (g > 6) flag(2, `There’s a big hole in the scan around your ${name}, so the ${name} figure is unreliable. Try scanning again, covering that area.`);
-      else if (g > 1) flag(1, `We had to patch a small hole in the scan around your ${name}. The ${name} figure should be close, but check it if it looks off.`);
-      if (missing(prof) > prof.length / 3) flag(1, `Parts of the scan around your ${name} were hard to read. Check the ${name} figure with a tape if it looks off.`);
-      if (name !== 'bust' && maxJump(prof) > 0.06) flag(1, `The scan surface looks uneven around your ${name}. Check the ${name} figure with a tape if it looks off.`);
+      if (g > 6) flag(2, `There’s a big hole in the scan around your ${name}, so the ${name} figure is unreliable. Try scanning again, covering that area.`, [name]);
+      else if (g > 1) flag(1, `We had to patch a small hole in the scan around your ${name}. The ${name} figure should be close, but check it if it looks off.`, [name]);
+      if (missing(prof) > prof.length / 3) flag(1, `Parts of the scan around your ${name} were hard to read. Check the ${name} figure with a tape if it looks off.`, [name]);
+      if (name !== 'bust' && maxJump(prof) > 0.06) flag(1, `The scan surface looks uneven around your ${name}. Check the ${name} figure with a tape if it looks off.`, [name]);
     }
     const g = { bust: bust.girth, waist: waist.girth, hip: hip.girth };
     for (const k of Object.keys(RANGES)) {
       if (g[k] < RANGES[k][0] || g[k] > RANGES[k][1]) flag(2, `The ${k} came out at ${Math.round(g[k])} cm, which is outside the usual human range — the scan may be scaled wrongly or incomplete. Check your height and the scan.`);
     }
-    if (g.waist > 1.25 * Math.max(g.bust, g.hip)) flag(1, 'Your waist came out much bigger than your bust and hips — please double-check these figures.');
+    if (g.waist > 1.25 * Math.max(g.bust, g.hip)) flag(1, 'Your waist came out much bigger than your bust and hips — please double-check these figures.', ['bust', 'waist', 'hip']);
     notes.push('Hip depth is measured straight down from waist to hip level (a tape following your curve reads slightly more).');
 
     // --- upper-body and trouser figures (never fail the whole measurement)
     let limbs;
     try {
-      limbs = measureLimbs({ arr, slicer, slice, axis, H, crotchY, crotchX, crotchFound, legPair, waist, bust, hip });
+      limbs = measureLimbs({ arr, slicer, slice, axis, H, crotchY, crotchX, crotchFound, thighsTouch, crotchUnclear, rough, waistDoubt, legPair, waist, bust, hip });
     } catch (e) {
       const note = `We couldn’t read your arms and legs from this scan, so the upper-arm, thigh, shoulder and arm figures are missing. (${shortErr(e)})`;
       limbs = { figures: {}, notes: [note], level: 1, slices: {}, figLevel: Object.fromEntries(LIMB_FIGURES.map((k) => [k, 1])), noteFigures: { [note]: LIMB_FIGURES.slice() } };
@@ -1066,8 +1329,8 @@ export function measureBody(mesh, opts = {}) {
       shoulder: r05OrNull(limbs.figures.shoulder),
       backLength: r05OrNull(limbs.figures.backLength),
       armLength: r05OrNull(limbs.figures.armLength),
-      bodyRise: crotchFound ? round05(waist.y - crotchY + SEAT_ALLOWANCE_CM) : null,
-      crotchHeight: crotchFound ? round05(crotchY) : null,
+      bodyRise: r05OrNull(limbs.figures.bodyRise),
+      crotchHeight: crotchFound && !limbs.crotchRejected ? round05(crotchY) : null,
     };
     return {
       ok: true,
@@ -1075,13 +1338,13 @@ export function measureBody(mesh, opts = {}) {
       confidence: LEVELS[coreLevel],
       limbConfidence: LEVELS[Math.max(0, ...LIMB_FIGURES.filter((k) => measurements[k] !== null).map((k) => limbs.figLevel[k]))],
       figureConfidence: Object.fromEntries([
-        ...CORE_FIGURES.map((k) => [k, LEVELS[coreLevel]]),
+        ...CORE_FIGURES.map((k) => [k, LEVELS[coreFig[k]]]),
         ...LIMB_FIGURES.map((k) => [k, measurements[k] === null ? 'missing' : LEVELS[limbs.figLevel[k]]]),
       ]),
       notes,
       // which figures each note is about (skirt-figure notes name the skirt figures)
       noteFigures: Object.fromEntries([
-        ...coreNotes.map((n) => [n, n.startsWith('Hip depth is measured') ? ['hipDepth'] : n.includes('body rise') ? [...CORE_FIGURES, 'bodyRise', 'thigh'] : CORE_FIGURES.slice()]),
+        ...coreNotes.map((n) => [n, n.startsWith('Hip depth is measured') ? ['hipDepth'] : n.startsWith('We couldn’t pinpoint your knees') ? ['skirtLength'] : coreNoteFigs[n] || CORE_FIGURES]),
         ...limbs.notes.map((n) => [n, limbs.noteFigures[n] || LIMB_FIGURES.slice()]),
       ]),
       slices: { bust: loopOut(bust), waist: loopOut(waist), hip: loopOut(hip), ...limbs.slices },
@@ -1150,7 +1413,7 @@ function loopGap(a, b) {
   return d;
 }
 
-function measureLimbs({ arr, slicer, slice, axis, H, crotchY, crotchX, crotchFound, legPair, waist, bust, hip }) {
+function measureLimbs({ arr, slicer, slice, axis, H, crotchY, crotchX, crotchFound, thighsTouch, crotchUnclear, rough, waistDoubt, legPair, waist, bust, hip }) {
   const figures = {}, notes = [], slices = {}, landmarks = {};
   // per-figure confidence: 0 good, 1 check, 2 poor; every limb note names the
   // figures it is about, so a caller using only some figures can tell
@@ -1169,9 +1432,19 @@ function measureLimbs({ arr, slicer, slice, axis, H, crotchY, crotchX, crotchFou
     const s = slice(y);
     const legs = [];
     const pair = legPair(s);
+    // touching thighs fused into one pinched loop: split it down the middle.
+    // Each half's hull closes straight across the contact, as a tape does.
+    let fusedLegs = null;
+    const pinch = !pair && crotchFound ? midDepth(s, crotchX) : null;
+    if (pinch && (thighsTouch || pinch.ratio < PINCH_RATIO)) {
+      fusedLegs = pinch.loop;
+      const R = analyzeLoop({ pts: clipX(fusedLegs.pts, crotchX, Infinity), gap: 0, maxGap: 0 });
+      const L = analyzeLoop({ pts: clipX(fusedLegs.pts, -Infinity, crotchX), gap: 0, maxGap: 0 });
+      legs.push({ side: 1, loop: R }, { side: -1, loop: L });
+    }
     if (pair) {
       legs.push({ side: 1, loop: pair.R }, { side: -1, loop: pair.L });
-    } else {
+    } else if (!fusedLegs) {
       for (const side of [1, -1]) {
         const cand = s.loops.filter((l) => l.area > 30 && !pointInPolygon([crotchX, axis[1]], l.pts) && side * (l.centroid[0] - crotchX) > 0 && Math.abs(l.centroid[0] - crotchX) < 30);
         cand.sort((a, b) => b.area - a.area);
@@ -1180,13 +1453,13 @@ function measureLimbs({ arr, slicer, slice, axis, H, crotchY, crotchX, crotchFou
     }
     if (!crotchFound) {
       // the thigh level hangs off the crotch: without one there is no thigh figure
-    } else if (!legs.length || (!pair && s.torso)) {
+    } else if (!legs.length || (!pair && !fusedLegs && s.torso)) {
       flag(1, 'We couldn’t see your two legs separately just below the crotch, so the thigh figure is missing. Standing with feet slightly apart helps — or measure your thigh with a tape.', ['thigh']);
     } else {
       let touch = false;
       for (const g of legs) {
         for (const l of s.loops) {
-          if (l === g.loop || legs.some((o) => o.loop === l) || l.area < 2) continue;
+          if (l === g.loop || l === fusedLegs || legs.some((o) => o.loop === l) || l.area < 2) continue;
           if (loopGap(l, g.loop) < TOUCH_CM) touch = true;
         }
       }
@@ -1199,6 +1472,10 @@ function measureLimbs({ arr, slicer, slice, axis, H, crotchY, crotchX, crotchFou
       slices.thigh = { y: round1(y), side: best.side > 0 ? 'left' : 'right', loop: best.loop.pts.filter((_, i, a) => a.length <= 240 || i % Math.ceil(a.length / 240) === 0).map((p) => [round1(p[0] - axis[0]) + 0, round1(p[1] - axis[1]) + 0]) };
     }
   }
+
+  if (thighsTouch) flag(1, THIGHS_TOUCH_NOTE, ['bodyRise', 'thigh']);
+  // notes made with the skirt figures, which also name these
+  if (rough) flag(1, null, ['upperArm', 'thigh']);
 
   // ---- leaning to one side, or standing with the weight on one leg: the
   // crotch is found from the leg gap, so it stays right, but the legs' angle
@@ -1324,9 +1601,10 @@ function measureLimbs({ arr, slicer, slice, axis, H, crotchY, crotchX, crotchFou
     const shs = sh[side] && sh[side].shoulderPoint ? sh[side] : null;
     const yTop = shs ? shs.outerPoint[1] - 6 : Math.min(0.78 * H, bust.y + 8);
     const yLock = Math.max(crotchY + 3, waist.y - 15);
-    let prev = null, prev2 = null;
-    const track = [];
+    let prev = null, vel = [0, 0], missed = 0;
+    const track = [], gapYs = [];
     let armTouch = 0, armSeen = 0;
+    const areas = [];
     for (let y = yTop; y > 1; y -= 1) {
       const s = slice(y);
       const torsoW = s.torso ? (side > 0 ? s.torso.maxX : -s.torso.minX) - side * axis[0] : 0;
@@ -1337,20 +1615,38 @@ function measureLimbs({ arr, slicer, slice, axis, H, crotchY, crotchX, crotchFou
         const out = cand.filter((l) => side * (l.centroid[0] - axis[0]) > torsoW - 2).sort((a, b) => side * (b.centroid[0] - a.centroid[0]));
         pick = out[0] || null;
       } else {
-        const pred = prev2 ? [2 * prev[0] - prev2[0], 2 * prev[1] - prev2[1]] : prev;
+        // an arm can touch the side for a few centimetres (a full bust) and
+        // come clear again below: keep going along its line for a while
+        const pred = [prev[0] + (missed + 1) * vel[0], prev[1] + (missed + 1) * vel[1]];
         for (const l of cand) {
           const d = Math.hypot(l.centroid[0] - pred[0], l.centroid[1] - pred[1]);
-          if (d < 3.5 && (!pick || d < pick.d)) pick = { l, d };
+          if (d < 3.5 + 0.5 * missed && (!pick || d < pick.d)) pick = { l, d };
         }
         pick = pick ? pick.l : null;
-        if (!pick) break;
+        if (!pick) {
+          if (++missed > ARM_GAP_CM) break;
+          gapYs.push(y);
+          if (s.torso && y > crotchY) { armSeen++; armTouch++; } // merged into the side here
+          continue;
+        }
       }
       if (!pick) continue;
       if (s.torso && y > crotchY) { armSeen++; if (loopGap(pick, s.torso) < TOUCH_CM) armTouch++; }
       track.push([pick.centroid[0], y, (pick.minZ + pick.maxZ) / 2]);
-      prev2 = prev; prev = pick.centroid;
+      areas.push(pick.area);
+      if (prev && track.length > 1) vel = [(pick.centroid[0] - prev[0]) / (missed + 1), (pick.centroid[1] - prev[1]) / (missed + 1)];
+      prev = pick.centroid; missed = 0;
     }
     if (track.length < 15) { arms.push({ side, ok: false }); continue; }
+    // Followed down to the fingertips, the last loops are small. If the arm
+    // was still thick where the trail ended, the hand (or forearm) merged
+    // into the hip or thigh, as on a single-surface scan with the arms down:
+    // the far end is not the fingertips, so there is no wrist to find.
+    const reachedHand = Math.min(...areas.slice(-3)) < ARM_TIP_AREA * Math.max(...areas);
+    // lost for a while below the elbow (a forearm or hand resting on the
+    // hip) and picked up again: the wrist may sit in the joined part
+    const yLast = track[track.length - 1][1];
+    const lowGap = gapYs.some((y) => y > yLast && yTop - y > 0.45 * (yTop - yLast));
     const line = fitLineY(track.slice(2, -2));
     if (!line) { arms.push({ side, ok: false }); continue; }
     const yEnd = track[track.length - 1][1];
@@ -1376,7 +1672,7 @@ function measureLimbs({ arr, slicer, slice, axis, H, crotchY, crotchX, crotchFou
       for (const l of loops) if (l !== arm) gap = Math.min(gap, loopGap(arm, l));
       prof.push({ s, arm, rMax, clear: gap >= TOUCH_CM && rMax < 9, g: arm.hullPerimeter });
     }
-    arms.push({ side, ok: true, d, O, sStart, sEnd, prof, ps, touchFrac: armSeen ? armTouch / armSeen : 0 });
+    arms.push({ side, ok: true, d, O, sStart, sEnd, prof, ps, reachedHand, lowGap, touchFrac: armSeen ? armTouch / armSeen : 0 });
   }
 
   const armFig = [];
@@ -1386,7 +1682,7 @@ function measureLimbs({ arr, slicer, slice, axis, H, crotchY, crotchX, crotchFou
     const inR = (p, lo, hi) => p.arm && p.s >= a.sStart + lo * L && p.s <= a.sStart + hi * L;
     // wrist: narrowest loop between 55 % and 85 % of shoulder -> fingertips
     let wrist = null;
-    for (const p of a.prof) if (inR(p, 0.55, 0.85) && p.rMax < 9 && (!wrist || p.g < wrist.g)) wrist = p;
+    if (a.reachedHand) for (const p of a.prof) if (inR(p, 0.55, 0.85) && p.rMax < 9 && (!wrist || p.g < wrist.g)) wrist = p;
     // biceps: fullest clear loop between below the shoulder cap (14 % of
     // shoulder -> fingertips, about a quarter of the way to the elbow) and the
     // elbow (42 %); the deltoid above is not the biceps even where it is clear
@@ -1421,18 +1717,53 @@ function measureLimbs({ arr, slicer, slice, axis, H, crotchY, crotchX, crotchFou
         loop: (pts.length > 240 ? pts.filter((_, i) => i % Math.ceil(pts.length / 240) === 0) : pts).map((p) => [round1(p[0]) + 0, round1(p[1]) + 0]),
       };
     }
-    if (armFig.some((f) => f.bicepsTouch) || arms.some((a) => a.ok && a.touchFrac > 0.25)) {
+    if (bs.length && (armFig.some((f) => f.bicepsTouch) || arms.some((a) => a.ok && a.touchFrac > 0.25))) {
       flag(1, 'Your arms seem to touch your sides near the armpit or upper arm — the upper-arm figure may be off. Re-scan with your arms a little away from your body, or check it with a tape.', ['upperArm']);
     }
     const ws = armFig.filter((f) => f.wrist && sh[f.a.side] && sh[f.a.side].shoulderPoint);
     if (ws.length) {
       figures.armLength = ws.reduce((s, f) => s + dist3(sh[f.a.side].shoulderPoint, f.a.ps.to3D(f.wrist.s, f.wrist.arm.centroid)), 0) / ws.length;
       landmarks.wrists = ws.map((f) => f.a.ps.to3D(f.wrist.s, f.wrist.arm.centroid).map(round1));
+      if (ws.some((f) => f.a.lowGap)) flag(1, 'Your forearm or hand touches your body in the scan, so the arm length may be a little off. Check it with a tape.', ['armLength']);
+    } else if (shBoth.length && armFig.some((f) => !f.a.reachedHand)) {
+      flag(1, 'We couldn’t follow your arms down to your hands in the scan, so the arm length is missing. Your hands may touch your hips, or be out of the scan. Re-scan with your hands clear of your body, or measure it with a tape.', ['armLength']);
     } else if (shBoth.length) {
       flag(1, 'We couldn’t find your wrists in the scan, so the arm length is missing. Make sure your hands are in the scan.', ['armLength']);
     }
   }
-  return { figures, notes, level, slices, landmarks, figLevel, noteFigures };
+
+  if (crotchFound) figures.bodyRise = waist.y - crotchY + SEAT_ALLOWANCE_CM;
+  // ---- sanity check: a figure far from the usual share of height, or
+  // outside what the studio accepts, is a misread. Drop it with a note rather
+  // than pass on a wrong figure. Body rise, thigh and crotch height all hang
+  // off the crotch: a crotch at an odd height, or an odd body rise, drops all
+  // three.
+  const riseShare = Number.isFinite(figures.bodyRise) ? figures.bodyRise / H : null;
+  const crotchRejected = crotchFound && (crotchUnclear || crotchY < CROTCH_SHARE[0] * H || crotchY > CROTCH_SHARE[1] * H
+    || (riseShare !== null && (riseShare < LIMB_PROPORTIONS.bodyRise[0] || riseShare > LIMB_PROPORTIONS.bodyRise[1])));
+  for (const [k, [min, max]] of Object.entries(SCAN_LIMB_LIMITS)) {
+    const v = figures[k];
+    if (!Number.isFinite(v)) continue;
+    const r = round05(v), share = LIMB_PROPORTIONS[k];
+    const odd = share && (v < share[0] * H || v > share[1] * H);
+    if (!odd && r >= min && r <= max) continue;
+    delete figures[k];
+    if (crotchRejected && (k === 'bodyRise' || k === 'thigh')) continue;
+    const name = FIGURE_NAMES[k];
+    flag(1, odd
+      ? `Your ${name} came out at ${Math.round(v)} cm, which is not a usual ${name} for your height, so we left it out. Measure it with a tape.`
+      : `Your ${name} came out at ${Math.round(v)} cm, outside the ${min}–${max} cm the studio accepts, so we left it out. Measure it with a tape.`, [k]);
+  }
+  if (crotchRejected) {
+    delete figures.bodyRise; delete figures.thigh; delete slices.thigh;
+    flag(1, CROTCH_ODD_NOTE, ['bodyRise', 'thigh']);
+  }
+  // back length and body rise are measured from the waist level
+  const fromWaist = ['backLength', 'bodyRise'].filter((k) => Number.isFinite(figures[k]));
+  if (waistDoubt && fromWaist.length) {
+    flag(1, `Your waist level isn’t clear in the scan, so the ${fromWaist.map((k) => FIGURE_NAMES[k]).join(' and ')} may be a little off. Check ${fromWaist.length > 1 ? 'them' : 'it'} with a tape.`, fromWaist);
+  }
+  return { figures, notes, level, slices, landmarks, figLevel, noteFigures, crotchRejected };
 }
 
 // ===========================================================================

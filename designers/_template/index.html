@@ -113,7 +113,7 @@
       <h2 id="bag-heading" tabindex="-1">Your bag</h2>
       <div class="bag-grid">
         <div class="bag-main">
-          <p id="bag-link-note" class="note" role="status" tabindex="-1" hidden></p>
+          <p id="bag-link-note" class="note" tabindex="-1" hidden></p>
           <p id="bag-empty" class="note">Your bag is empty. Choose a band on any piece and press Add to bag.</p>
           <ul id="bag-lines" class="bag-lines"></ul>
           <p id="bag-total" class="bag-total" hidden>Subtotal <strong id="bag-subtotal"></strong></p>
@@ -139,7 +139,7 @@
             <h3>Check your demo order</h3>
             <dl id="review-list"></dl>
             <p class="actions">
-              <button type="button" id="review-place" class="btn btn-primary">Place demo order</button>
+              <button type="button" id="review-place" class="btn btn-primary" aria-describedby="review-list">Place demo order</button>
               <button type="button" id="review-back" class="btn btn-quiet">Change details</button>
             </p>
           </div>
@@ -148,7 +148,7 @@
         <aside class="policies" aria-label="Shop rules">
           <h3>Good to know</h3>
           <dl>
-            <dt>Made to measure</dt><dd>{{MTM}}</dd>
+            <dt>Made to measure</dt><dd>{{MTM}} <span id="mtm-limit"></span></dd>
             <dt>Returns</dt><dd>{{RETURNS}}</dd>
             <dt>Care</dt><dd>{{CARE}}</dd>
             <dt>Measuring</dt><dd>Find your band at the <a href="{{STUDIO_URL}}">{{STUDIO_NAME}}</a>.</dd>

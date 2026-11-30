@@ -187,3 +187,127 @@ test('an outfit drafted without a fit says it fell back to made to measure', { s
   assert.ok(o.notes.some((n) => /No fit was chosen/.test(n)));
   assert.ok(!G.draftOutfit([{ kind: 'skirt-base' }], { measurements: M, fit: C }).notes.some((n) => /No fit was chosen/.test(n)));
 });
+
+test('the outfit fit report checks the thigh against the leg join and says plainly what to do', { skip }, async () => {
+  const { outfitFitReport, bodyGirths } = await import('../js/garment-mesh.js');
+  const { mannequinProfile } = await import('../js/mannequin.js');
+  const m = { bust: 108, waist: 86, hip: 112, height: 168, hipDepth: 21 };
+  const report = (thigh, fit = C) => {
+    const meas = { ...m, thigh };
+    const o = G.draftOutfit([{ kind: 'shorts-base' }, { kind: 'trouser-leg', options: { length: 'ankle', shape: 'straight' } }], { measurements: meas, fit });
+    assert.equal(o.ok, true, o.reason);
+    const prof = mannequinProfile({ ...meas, heightCm: meas.height });
+    // on the body the 3D preview shows (as the page asks) and from the tape girths alone
+    return [outfitFitReport(o.drafts, bodyGirths(prof, 0), { profile: prof }), outfitFitReport(o.drafts, { ...meas, upperArm: 34 })];
+  };
+  const J = joinCircumference('trouser-leg', 'C'); // 81 cm
+  for (const [shorts, legs] of report(85)) {
+    // a thigh bigger than the join never 'fits'
+    assert.equal(legs.status, 'tight', legs.message);
+    assert.match(legs.message, /won’t fit/);
+    assert.match(legs.message, new RegExp(`${J} cm zip is smaller than your thigh`));
+    assert.match(legs.message, /Choose band E \(leg join 93 cm\) for the shorts and the legs together, or made to measure\./);
+    assert.equal(shorts.status, 'tight', shorts.message);
+    assert.match(shorts.message, /smaller than your thigh \(85 cm\)/);
+  }
+  // a thigh the same size as the join: no room at all, so it won't fit, said in the right words,
+  // and the shorts and the legs agree
+  for (const [shorts, legs] of report(J)) {
+    assert.equal(legs.status, 'tight', legs.message);
+    assert.match(legs.message, new RegExp(`won’t fit: the ${J} cm zip is the same as your thigh`));
+    assert.doesNotMatch(legs.message, /smaller than/);
+    assert.match(shorts.message, new RegExp(`leg openings are the same as your thigh \\(${J} cm\\), so the legs won’t fit`));
+    assert.doesNotMatch(shorts.message, /leave only 0 cm/);
+  }
+  // within the join but with less than the drafts' 4 cm of ease: tight, next band named
+  for (const [, legs] of report(78)) {
+    assert.equal(legs.status, 'tight');
+    assert.match(legs.message, /leaves only 3 cm round your thigh/);
+    assert.match(legs.message, /band D/);
+  }
+  // an ordinary thigh fits
+  for (const [shorts, legs] of report(66)) {
+    assert.equal(legs.status, 'fits', legs.message);
+    assert.doesNotMatch(shorts.message, /thigh/);
+  }
+  // made to measure with that thigh moves its join up, so the legs fit
+  for (const [, legs] of report(85, { mode: 'measure' })) assert.equal(legs.status, 'fits', legs.message);
+});
+
+test('the cutting layout packs real outlines: no overlaps, fold pieces on the fold, shorter than box packing, honest offcuts', { skip }, async () => {
+  const { _internals: D, estimateFabric: boxPack } = await import('../js/drafting.js');
+  const { layoutLeftovers, COMMON_DEFAULTS } = await import('../js/garments/common.js');
+  const pip = (p, poly) => { let inside = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const a = poly[i], b = poly[j]; if ((a[1] > p[1]) !== (b[1] > p[1]) && p[0] < ((b[0] - a[0]) * (p[1] - a[1])) / (b[1] - a[1]) + a[0]) inside = !inside; } return inside; };
+  const area = (q) => Math.abs(q.reduce((s, p, i) => { const r = q[(i + 1) % q.length]; return s + p[0] * r[1] - r[0] * p[1]; }, 0)) / 2;
+  const full = [{ kind: 'skirt-base' }, { kind: 'skirt-length', options: { length: 'midi', shape: 'a-line' } }, { kind: 'shorts-base' }, { kind: 'trouser-leg', options: { length: 'ankle', shape: 'straight' } }, { kind: 'bodice' }, { kind: 'sleeve' }];
+  const cases = [[full, 'C', 140], [full.slice(0, 2), 'C', 150], [full.slice(2, 4), 'A', 112], [full.slice(0, 2).concat(full.slice(4)), 'F', 150]];
+  for (const [mods, band, fw] of cases) {
+    const o = { drafts: mods.map((m) => G.draftModule(m.kind, { measurements: M, fit: { mode: 'band', band }, options: m.options }).draft) };
+    const pieces = G.piecesOf(o), byId = Object.fromEntries(pieces.map((p) => [p.id, p]));
+    const flat = G.estimateFabric(o, { fabricWidthCm: fw, directional: false });
+    const oneWay = G.estimateFabric(o, { fabricWidthCm: fw, directional: true });
+    assert.ok(flat.ok && oneWay.ok);
+    assert.ok(flat.lengthCm <= oneWay.lengthCm + 1e-6, 'cloth that may be turned never needs more');
+    for (const [f, directional] of [[flat, false], [oneWay, true]]) {
+      const tag = `${mods.map((m) => m.kind).join('+')} band ${band} ${fw} cm${directional ? ' one-way' : ''}`;
+      const box = boxPack({ pieces }, { fabricWidthCm: fw, directional });
+      assert.ok(f.lengthCm <= box.lengthCm + 1e-6, `${tag}: ${f.lengthCm} vs box packing ${box.lengthCm}`);
+      if (mods === full) assert.ok(f.lengthCm < 0.95 * box.lengthCm, `${tag}: packs at least 5% tighter than boxes (${f.lengthCm} vs ${box.lengthCm})`);
+      if (directional) assert.ok(f.layout.every((pl) => !pl.rotated), `${tag}: nothing turned on a one-way print`);
+      // every piece cut as often as it is needed
+      for (const p of pieces) {
+        const n = f.layout.filter((pl) => pl.pieceId === p.id).reduce((s, pl) => s + (pl.opened ? 2 : pl.copies), 0);
+        assert.ok(n >= (p.onFold && !f.folded ? 2 * p.copies : p.copies), `${tag}: ${p.id} cut ${n}×`);
+        if (p.onFold && f.folded) for (const pl of f.layout.filter((q) => q.pieceId === p.id)) assert.ok(pl.x === 0 && !pl.rotated, `${tag}: ${p.id} sits on the fold`);
+      }
+      const polys = f.layout.map((pl) => D.transformCut(byId[pl.pieceId], pl).polys.map((q) => q.map(([x, y]) => [x + pl.x, y + pl.y])));
+      let used = 0;
+      for (const ps of polys) for (const q of ps) {
+        used += area(q);
+        for (const [x, y] of q) assert.ok(x > -1e-6 && x < f.foldedWidthCm + 1e-6 && y > -1e-6 && y < f.lengthCm + 1e-6, `${tag}: inside the cloth`);
+      }
+      const boxes = polys.map((ps) => { const pts = ps.flat(); return [Math.min(...pts.map((p) => p[0])), Math.min(...pts.map((p) => p[1])), Math.max(...pts.map((p) => p[0])), Math.max(...pts.map((p) => p[1]))]; });
+      // no two pieces overlap (sampled every 0.5 cm); occ = sampled cells covered by a piece
+      const nx = Math.floor(f.foldedWidthCm / 0.5), ny = Math.floor(f.lengthCm / 0.5);
+      const ps2 = Array.from({ length: nx + 1 }, () => new Int32Array(ny + 1));
+      for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) {
+        const x = i * 0.5 + 0.13, y = j * 0.5 + 0.17;
+        let n = 0;
+        for (let k = 0; k < polys.length; k++) { const b = boxes[k]; if (x < b[0] || x > b[2] || y < b[1] || y > b[3]) continue; if (polys[k].some((q) => pip([x, y], q))) n++; }
+        assert.ok(n <= 1, `${tag}: pieces overlap at ${x.toFixed(2)}, ${y.toFixed(2)}`);
+        ps2[i + 1][j + 1] = (n ? 1 : 0) + ps2[i][j + 1] + ps2[i + 1][j] - ps2[i][j];
+      }
+      const fitsAt = (W, H) => {
+        const cw = Math.ceil(W / 0.5), ch = Math.ceil(H / 0.5);
+        for (let i = 0; i + cw <= nx; i++) for (let j = 0; j + ch <= ny; j++) if (ps2[i + cw][j + ch] - ps2[i][j + ch] - ps2[i + cw][j] + ps2[i][j] === 0) return true;
+        return false;
+      };
+      assert.ok(used / (f.foldedWidthCm * f.lengthCm) > 0.6, `${tag}: ${(100 * used / (f.foldedWidthCm * f.lengthCm)).toFixed(0)}% of the lay is pieces`);
+      // honest metres: the lay rounded up to 10 cm plus 10 cm for straightening, nothing more
+      assert.ok(Math.abs(f.recommendedMetres - (Math.ceil(f.lengthCm / 10 - 1e-9) / 10 + 0.1)) < 1e-9, `${tag}: ${f.recommendedMetres} m for ${f.lengthCm} cm`);
+      // offcuts are what the lay really leaves: its area less the pieces
+      const lo = layoutLeftovers(o, f);
+      assert.ok(Math.abs(lo.areaCm2 - (f.folded ? 2 : 1) * (f.foldedWidthCm * f.lengthCm - used)) < 5, `${tag}: offcut area ${lo.areaCm2}`);
+      // a make is only offered if a rectangle of its size is really empty in the lay
+      for (const it of COMMON_DEFAULTS.charity) if (lo.items[it.id] === 'one') {
+        const [w, h] = it.one;
+        assert.ok(fitsAt(w, h) || fitsAt(h, w), `${tag}: ${it.id} offered but no ${w} × ${h} cm offcut`);
+      }
+    }
+  }
+  const o = G.draftOutfit(full, { measurements: M, fit: C, fabricWidthCm: 140 });
+  // the charity note says how the lay was packed and how much cloth it really uses: no overclaim
+  const lo1 = o.leftovers.perFace.side1;
+  assert.equal(o.fabric.perFace.side1.packedBy, 'outline');
+  assert.equal(lo1.packedBy, 'outline');
+  assert.ok(lo1.usePct > 50 && lo1.usePct < 100, `${lo1.usePct}%`);
+  assert.match(o.leftovers.charityIdea, new RegExp(`packed by their outlines and cover about (${lo1.usePct}|${o.leftovers.perFace.side2.usePct})% of the cloth`));
+  assert.doesNotMatch(o.leftovers.charityIdea, /as tightly as/);
+  // when drafting.js's box packing wins, it says so
+  const { charityIdea } = await import('../js/garments/common.js');
+  const boxIdea = charityIdea({ packedBy: 'box', usePct: 58, largestRectCm: [40, 50], items: { purse: 'one' } });
+  assert.match(boxIdea.text, /laid out as rectangles, in rows and cover about 58% of the cloth/);
+  const scraps = charityIdea({ packedBy: 'outline', usePct: 81, largestRectCm: [10, 12], items: {} });
+  assert.equal(scraps.id, 'scraps');
+  assert.match(scraps.text, /packed by their outlines and cover about 81%.*only about 10 × 12 cm/);
+});

@@ -7,6 +7,8 @@
 // centre front and a = -PI/2 is centre back.
 
 import * as THREE from '../vendor/three/three.module.js';
+import { ARM_AT_SLEEVE_JOIN, DERIVED } from './standard.js';
+import { SLEEVE_DEFAULTS } from './garments/sleeve.js';
 
 const TAU = Math.PI * 2;
 const TORSO_SEGMENTS = 64;
@@ -38,6 +40,9 @@ export function convexHull2D(points) {
   lower.pop();
   return lower.concat(upper);
 }
+
+/** Ellipse perimeter (Ramanujan), semi-axes a and b. */
+const ellPerim = (a, b) => Math.PI * (3 * (a + b) - Math.sqrt((3 * a + b) * (a + 3 * b)));
 
 /** Perimeter of a closed polygon [[x, z], ...]. */
 export function polygonPerimeter(poly) {
@@ -293,6 +298,11 @@ function normalizeParams(p = {}) {
   // limb girths: measured when given, else the Fit Standard's typical proportions
   const upperArm = clamp(Number(p.upperArm) || 0.31 * bust + 1, 18, 60);
   const thigh = clamp(Number(p.thigh) || 0.6 * hip + 0.5, 34, 100);
+  // the arm as the sleeves are drafted on it: arm length (shoulder point to wrist), elbow and
+  // wrist measured when given, else the Fit Standard's (DERIVED) and the sleeve draft's proportions
+  const armLength = clamp(Number(p.armLength) || DERIVED.armLength({ height: heightCm }), 0.25 * heightCm, 0.45 * heightCm);
+  const elbow = clamp(Number(p.elbow) || SLEEVE_DEFAULTS.elbowGirth(upperArm), 0.6 * upperArm, 0.98 * upperArm);
+  const wrist = clamp(Number(p.wrist) || SLEEVE_DEFAULTS.wristGirth(upperArm), 10, 0.9 * elbow);
   const armAngleDeg = clamp(p.armAngleDeg == null || !Number.isFinite(Number(p.armAngleDeg)) ? ARM_ANGLE_DEG : Number(p.armAngleDeg), 5, 45);
   // optional shoulder-joint position (cm), e.g. fitted to a body scan's arms
   const fin = (v) => (v != null && Number.isFinite(Number(v)) ? Number(v) : null);
@@ -300,7 +310,7 @@ function normalizeParams(p = {}) {
   const shoulderZ = fin(p.shoulderZ) != null ? clamp(fin(p.shoulderZ), -8, 8) : null;
   // how far the forearm tips forwards from the upper arm (a relaxed arm: about 9 degrees)
   const forearmFwdDeg = fin(p.forearmFwdDeg) != null ? clamp(fin(p.forearmFwdDeg), -15, 45) : 9;
-  return { heightCm, bust, waist, hip, hipDepth, upperArm, thigh, armAngleDeg, shoulderX, shoulderZ, forearmFwdDeg };
+  return { heightCm, bust, waist, hip, hipDepth, upperArm, thigh, armLength, elbow, wrist, armAngleDeg, shoulderX, shoulderZ, forearmFwdDeg };
 }
 
 /** Default arm abduction (A-pose): wide enough for sleeves to clear a bodice. */
@@ -317,7 +327,7 @@ function axesForGirth(girth, aspect, n = 2, f = 0) {
 
 function buildStations(params) {
   const np = normalizeParams(params);
-  const { heightCm: H, bust, waist, hip, hipDepth, upperArm, thigh } = np;
+  const { heightCm: H, bust, waist, hip, hipDepth, upperArm, thigh, armLength, elbow: elbowG, wrist: wristG } = np;
   const s = H / 165;
   const bf = Math.sqrt(bust / 90); // breadth factor for shoulders / arms
   const hf = Math.sqrt(hip / 96);  // breadth factor for legs
@@ -363,14 +373,17 @@ function buildStations(params) {
     return { t, cx, cy: t, cz, a, b, n: 2, f: 0 };
   };
   const thighCx = Math.max(hipAxes.a - ((0.575 * hip) / TAU) * 1.08, 5);
+  // calf, knee and ankle girths follow the hip far more than the height: a tall body with
+  // the same hip has slimmer legs, not fuller ones (only the bones grow a little)
+  const sg = Math.pow(s, 0.35);
   const leg = [
-    L(0.032 * H, 7.6 * s, 23 * s * Math.pow(hf, 0.4), 0.85, -0.6 * s),
-    L(0.058 * H, 7.6 * s, 20.5 * s * Math.pow(hf, 0.4), 0.85, -0.4 * s),
-    L(0.12 * H, 7.4 * s, 24.5 * s * Math.pow(hf, 0.6), 0.9, -0.6 * s),
-    L(0.2 * H, 7.0 * s, 34 * s * Math.pow(hf, 0.8), 0.95, -1.2 * s),
-    L(0.25 * H, 6.6 * s, 32.5 * s * Math.pow(hf, 0.8), 0.93, -0.8 * s),
-    L(kneeY, 6.4 * s, 34 * s * hf, 0.9, 0.2 * s),
-    L(0.335 * H, 6.9 * s, Math.max(38.5 * s * hf, 0.66 * thigh), 0.92, 0.1 * s),
+    L(0.032 * H, 7.6 * s, 23 * sg * Math.pow(hf, 0.4), 0.85, -0.6 * s),
+    L(0.058 * H, 7.6 * s, 20.5 * sg * Math.pow(hf, 0.4), 0.85, -0.4 * s),
+    L(0.12 * H, 7.4 * s, 24.5 * sg * Math.pow(hf, 0.6), 0.9, -0.6 * s),
+    L(0.2 * H, 7.0 * s, 34 * sg * Math.pow(hf, 0.8), 0.95, -1.2 * s),
+    L(0.25 * H, 6.6 * s, 32.5 * sg * Math.pow(hf, 0.8), 0.93, -0.8 * s),
+    L(kneeY, 6.4 * s, 34 * sg * hf, 0.9, 0.2 * s),
+    L(0.335 * H, 6.9 * s, Math.max(38.5 * sg * hf, 0.66 * thigh), 0.92, 0.1 * s),
     L(0.39 * H, 7.8 * s, 0.82 * thigh, 1.04, -0.2 * s),
     L(crotchY - 5, thighCx, thigh, 1.3, -0.5),
     L(crotchY - 1, thighCx, 0.975 * thigh, 1.08, -0.6),
@@ -388,8 +401,11 @@ function buildStations(params) {
   // Arm (right, x > 0) as a polyline: shoulder joint -> elbow -> wrist -> hand.
   const tilt = (np.armAngleDeg * Math.PI) / 180;
   const shoulder = [np.shoulderX != null ? np.shoulderX : 15.2 * s * bf, 0.796 * H, np.shoulderZ != null ? np.shoulderZ : -0.8 * s];
-  const L1 = 0.18 * H; // upper arm
-  const L2 = 0.142 * H; // forearm
+  // shoulder point (3 cm above the joint) to wrist = the arm length the sleeves are drafted to
+  // (measured, else DERIVED.armLength), so a full-length sleeve ends at this mannequin's wrist
+  const armK = (armLength - 3 * s) / (0.322 * H);
+  const L1 = 0.18 * H * armK; // upper arm
+  const L2 = 0.142 * H * armK; // forearm
   const d1 = [Math.sin(tilt), -Math.cos(tilt), 0];
   const fwd = (np.forearmFwdDeg * Math.PI) / 180;
   const d2 = [Math.sin(tilt) * Math.cos(fwd), -Math.cos(tilt) * Math.cos(fwd), Math.sin(fwd)];
@@ -414,14 +430,22 @@ function buildStations(params) {
   };
   const k1 = L1 / s;
   const k2 = (L1 + L2) / s;
+  // at the sleeve join (10 cm below the shoulder point, at key -3) the arm is exactly
+  // ARM_AT_SLEEVE_JOIN x the bicep (key 15), as the Fit Standard sizes the join, at any height
+  const jk = 10 / s - 3;
+  const jf = (ARM_AT_SLEEVE_JOIN * ellPerim(4.2, 4.4)) / ellPerim(4.6, 4.5);
+  // elbow and wrist have the girths the sleeve draft assumes (from the upper arm, not the
+  // height), so a cuff or band drafted on them sits as planned on any height. The draft's
+  // elbow is taken round the bent elbow; straight, as here, the arm there is about 8% less.
+  const Ag = (t, a, b, girth) => { const c = armC(t * s); const sc = girth / ellPerim(a, b); return { t: t * s, cx: c[0], cy: c[1], cz: c[2], a: a * sc, b: b * sc, n: 2, f: 0 }; };
   const arm = [
     A(-3.5, 4.0, 4.2),
     A(0, 4.8, 4.9),
-    A(6, 4.6, 4.5),
+    A(jk, 4.6 * jf, 4.5 * jf),
     A(15, 4.2, 4.4),
-    A(k1, 3.4, 3.6, 0.5),
-    A(k1 + 6, 3.8, 3.5, 0.3),
-    A(k2, 1.9, 2.7, 0),
+    Ag(k1, 3.4, 3.6, 0.92 * elbowG),
+    Ag(k1 + 6, 3.8, 3.5, 0.9 * elbowG),
+    Ag(k2, 1.9, 2.7, wristG),
     A(k2 + 3, 1.6, 3.8, 0),
     A(k2 + 8, 1.35, 4.0, 0),
     A(k2 + 13, 1.05, 3.3, 0),

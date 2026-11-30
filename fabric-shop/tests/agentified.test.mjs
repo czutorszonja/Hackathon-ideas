@@ -330,6 +330,7 @@ class AgentifiedSiteTest {
       {...valid, fulfilment: "post"},
       {...valid, fulfilment: "post", address: "1 Short"},
       {...valid, fulfilment: "post", address: `1 Loom Street ${"x".repeat(487)}`},
+      {...valid, fulfilment: "post", address: "1 Loom Street, Hollowmere"},
       {
         ...AgentifiedSiteTest.irreversibleArguments(state),
         expectedVersion: state.version + 1,
@@ -815,12 +816,12 @@ class AgentifiedSiteTest {
       name: "N".repeat(100),
       email: `${"e".repeat(188)}@example.com`,
       fulfilment: "post",
-      address: `1 Loom Street ${"x".repeat(486)}`,
+      address: `1 Loom Street ${"x".repeat(478)} HM1 1AA`,
       expectedVersion: state.version,
     };
     assert.equal(longest.email.length, 200);
     assert.equal(longest.address.length, 500);
-    const shortest = {...longest, name: "Al", email: "a@b.co", address: "1 Loom St."};
+    const shortest = {...longest, name: "Al", email: "a@b.co", address: "1, HM1 1AA"};
     assert.equal(shortest.address.length, 10);
     for (const args of [longest, shortest]) {
       const content = AssistantMount.dialogContent({action: IRREVERSIBLE_ACTION, origin: BASE, effect: "irreversible", arguments: args});

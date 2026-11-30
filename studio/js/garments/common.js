@@ -203,27 +203,35 @@ export function prepareBody(measurements, required) {
 }
 
 /**
- * The band whose joins a made-to-measure LOWER-body module uses: the band whose
- * top-of-band hip is nearest your made-to-measure hip girth (ties go to the
- * larger band). Only the hip matters: the skirt-length and trouser-leg joins
- * hang from the hip, and a band picked by the waist would make the base flare
- * or the legs balloon. With this rule the join is 1–11 cm bigger than the
- * finished hip (band mode: 6 cm), so the skirt base flares at most about 3 cm
- * per side-seam edge below the hip. Amends the contract's "bandFor(girths)" for
- * lower-body modules.
+ * The band whose joins a made-to-measure LOWER-body module uses: the band your
+ * hip falls in, by the Fit Standard's own rule (bandFor: the smallest band whose
+ * top covers it, so a hip exactly at a band top is in that band). This is the
+ * contract the designers' sites state: "its joins keep the standard circumference
+ * of the band your measurements fall in". Only the hip counts, since the
+ * skirt-length and trouser-leg joins hang from it; a band picked by the waist
+ * would make the base flare or the legs balloon. The join is sized for the top
+ * of that band, so it always clears your finished hip (your hip + 5 cm + ease):
+ * the skirt base flares 1–11 cm in all (6 cm in band mode). It is not always the
+ * smallest join that would clear it: just above a band top, the band below would
+ * too, but the contract names the band your hip falls in.
+ * opts.thigh (trouser modules): moved up a band at a time while the trouser-leg
+ * join would leave less than opts.thighEaseCm round the thigh.
+ * hipGirth is the made-to-measure hip (your hip + ADJUST_RANGE_CM / 2).
  */
-export function madeToMeasureJoinBand(hipGirth) {
+export function madeToMeasureJoinBand(hipGirth, opts = {}) {
   if (!isNum(hipGirth)) return refuse('hip', 'Made to measure needs your hip in centimetres.');
-  let best = null;
-  for (const b of S.FIT_BANDS) {
-    const d = Math.abs(b.hip[1] - hipGirth);
-    if (!best || d <= best.d + 1e-9) best = { b, d };
-  }
+  const hip = hipGirth - S.ADJUST_RANGE_CM / 2;
   const F = S.FIT_BANDS[S.FIT_BANDS.length - 1];
-  if (hipGirth > F.hip[1] + S.ADJUST_RANGE_CM / 2) {
-    return refuse('hip', `Your made-to-measure hip (${fmt(hipGirth)} cm, your hip + ${S.ADJUST_RANGE_CM / 2} cm) is beyond band F (hip up to ${F.hip[1]} cm), the largest band whose join sizes the SZUGAR Fit Standard defines so far. A made-to-measure base this size would not zip onto the collective's skirt lengths or trouser legs yet, so it is not offered; please contact SZUGAR about a one-off piece.`);
+  if (hip > F.hip[1] + 1e-9) {
+    return refuse('hip', `Your hip (${fmt(hip)} cm) is beyond band F (hip up to ${F.hip[1]} cm), the largest band whose join sizes the SZUGAR Fit Standard defines so far. A made-to-measure base this size would not zip onto the collective's skirt lengths or trouser legs yet, so it is not offered; please contact SZUGAR about a one-off piece.`);
   }
-  return { ok: true, band: best.b.id };
+  let i = Math.max(0, S.FIT_BANDS.findIndex((b) => hip <= b.hip[1] + 1e-9));
+  const thighBand = { moved: false };
+  if (isNum(opts.thigh)) {
+    const need = opts.thigh + (isNum(opts.thighEaseCm) ? opts.thighEaseCm : 0);
+    while (i < S.FIT_BANDS.length - 1 && S.joinCircumference('trouser-leg', S.FIT_BANDS[i].id) < need - 1e-9) { i++; thighBand.moved = true; }
+  }
+  return { ok: true, band: S.FIT_BANDS[i].id, movedForThigh: thighBand.moved };
 }
 
 /**
@@ -273,7 +281,7 @@ export function resolveFit(fit, m, keys, opts = {}) {
     }
     const girths = S.madeToMeasureGirths(body);
     let bf;
-    if (opts.joinBand) bf = opts.joinBand(girths);
+    if (opts.joinBand) bf = opts.joinBand(girths, m);
     else {
       bf = S.bandFor(girths);
       if (!bf.ok) bf = refuse('fit', `Your made-to-measure girths are larger than band F, the largest band whose join sizes the SZUGAR Fit Standard defines so far, so a made-to-measure piece would not join the collective's modules yet.`);
@@ -282,9 +290,9 @@ export function resolveFit(fit, m, keys, opts = {}) {
     let n = `Made to measure: drafted at your ${keys.join(' and ')} + ${S.ADJUST_RANGE_CM / 2} cm (${keys.map((k) => `${k} ${fmt(girths[k])}`).join(', ')} cm).`;
     if (adjustable.length) n += ` Worn at the middle adjuster setting, the ${adjustable.join(' and ')} ${adjustable.length === 1 ? 'lets' : 'let'} out or ${adjustable.length === 1 ? 'takes' : 'take'} in ${S.ADJUST_RANGE_CM / 2} cm.`;
     if (fixed.length) n += ` The ${fixed.join(' and ')} ${fixed.length === 1 ? 'is' : 'are'} not adjustable; the extra ${S.ADJUST_RANGE_CM / 2} cm there is room to grow.`;
-    n += ` Its joins use band ${bf.band} sizes${opts.joinBasis ? ` (${opts.joinBasis})` : ''}, so collective pieces still zip on.`;
+    n += ` Its joins use band ${bf.band} sizes${opts.joinBasis ? ` (${bf.movedForThigh && opts.joinBasisThigh ? opts.joinBasisThigh : opts.joinBasis})` : ''}, so collective pieces still zip on.`;
     notes.push(n);
-    return { ok: true, mode: 'measure', band: bf.band, girths, notes, warnings };
+    return { ok: true, mode: 'measure', band: bf.band, girths, notes, warnings, joinMovedForThigh: !!bf.movedForThigh };
   }
   return refuse('fit.mode', "Fit mode must be 'band' or 'measure'.");
 }
@@ -292,7 +300,7 @@ export function resolveFit(fit, m, keys, opts = {}) {
 export function extensionFitNote(fit, baseNoun, J) {
   return fit.mode === 'band'
     ? `Band ${fit.band}: the top edge is the band-${fit.band} join, ${fmt(J)} cm, so it zips onto any band-${fit.band} ${baseNoun}. It has no waist or hip of its own, so nothing on it adjusts.`
-    : `Made to measure: the top edge uses the band ${fit.band} join, ${fmt(J)} cm (the band of your made-to-measure hip), so it zips onto your made-to-measure ${baseNoun} and any band-${fit.band} ${baseNoun}.`;
+    : `Made to measure: the top edge uses the band ${fit.band} join, ${fmt(J)} cm (${fit.joinMovedForThigh ? 'moved up from your hip\'s band so it clears your thigh' : 'the band your hip falls in'}), so it zips onto your made-to-measure ${baseNoun} and any band-${fit.band} ${baseNoun}.`;
 }
 /** "A smaller band or made to measure fits better", unless there is no smaller band. */
 function smallerOrMeasure(id) {
@@ -470,8 +478,37 @@ export const LOWER_FIT = Object.freeze({
   adjustable: Object.freeze(['waist']),
   adjusterName: 'waist tabs',
   joinBand: (g) => madeToMeasureJoinBand(g.hip),
-  joinBasis: 'chosen by your hip, which the joins hang from',
+  joinBasis: 'the band your hip falls in, as the joins hang from the hip',
 });
+/** Shorts base and trouser legs: the hip's band, moved up if your thigh needs a bigger leg join. */
+export const TROUSER_FIT = Object.freeze({
+  ...LOWER_FIT,
+  joinBand: (g, m) => madeToMeasureJoinBand(g.hip, { thigh: m && m.thigh, thighEaseCm: THIGH_MIN_EASE_CM }),
+  joinBasisThigh: 'moved up from your hip\'s band so the legs clear your thigh',
+});
+/** Least room (cm) a trouser-leg join leaves round the thigh before the legs are too snug. */
+export const THIGH_MIN_EASE_CM = 4;
+/** The smallest band whose trouser-leg join leaves THIGH_MIN_EASE_CM round the thigh, or null. */
+export function bandForThigh(thigh) {
+  const b = S.FIT_BANDS.find((x) => S.joinCircumference('trouser-leg', x.id) >= thigh + THIGH_MIN_EASE_CM - 1e-9);
+  return b ? b.id : null;
+}
+/** Plain warning when a trouser-leg join is too close to the thigh: what is wrong and what to do. */
+export function thighAdvice(what, fit, J, thigh) {
+  const noun = what === 'shorts' ? 'leg opening' : 'top of these legs';
+  // compared as shown (to 0.1 cm): no room at all is 'won't fit', the same as smaller
+  const spare = r1(J - thigh);
+  const problem = spare <= 0
+    ? `The ${noun} is ${fmt(J)} cm round, ${spare < 0 ? 'smaller than' : 'the same as'} your thigh (${fmt(thigh)} cm), so ${what === 'shorts' ? 'the shorts legs' : 'these legs'} won't fit.`
+    : `The ${noun} is ${fmt(J)} cm round and leaves only ${fmt(J - thigh)} cm round your thigh (${fmt(thigh)} cm); it needs at least ${THIGH_MIN_EASE_CM} cm to move freely, so it will be tight.`;
+  const b = bandForThigh(thigh);
+  const F = S.FIT_BANDS[S.FIT_BANDS.length - 1].id;
+  let todo;
+  if (!b) todo = `No band has a bigger leg join than band ${F} (${S.joinCircumference('trouser-leg', F)} cm). Please contact SZUGAR about a one-off piece.`;
+  else if (fit.mode === 'band') todo = `Choose band ${b} (leg join ${S.joinCircumference('trouser-leg', b)} cm) for the shorts and the legs together, or made to measure. Check your thigh measurement first.`;
+  else todo = `Made to measure with this thigh uses band ${b}'s leg join (${S.joinCircumference('trouser-leg', b)} cm). Re-draft the shorts and the legs together.`;
+  return `${problem} ${todo}`;
+}
 
 function outwardNormal(poly, a, b) {
   const d = unit(sub(b, a));
@@ -1004,9 +1041,167 @@ export function patternToPrintTiles(x, opts = {}) {
 // Fabric: both faces, leftovers
 // ---------------------------------------------------------------------------
 
-/** drafting.js estimateFabric on any draft or outfit (all pieces, unique ids). */
+/**
+ * Cutting layout for any draft or outfit (all pieces, unique ids), both faces
+ * alike. Pieces are packed by their real outlines, not their boxes: each goes in
+ * the lowest place along the cloth where it fits (bottom-left fill), tried in a few
+ * orders (tallest, largest, widest first) and turned head to tail (180°, still on
+ * the grain) unless the cloth is one-way; pieces cut on the fold sit at the fold.
+ * The shortest lay wins, also against drafting.js's box packing, so it is never
+ * worse. Same result shape as drafting.js estimateFabric.
+ */
 export function estimateFabric(x, opts = {}) {
-  return estimateFabricD({ pieces: piecesOf(x) }, opts);
+  const pieces = piecesOf(x);
+  const o = opts && typeof opts === 'object' ? opts : {};
+  // the page asks again on every change: the same pieces on the same cloth give the same lay
+  const key = `${o.fabricWidthCm}|${o.directional}|${layoutKey(pieces)}`;
+  if (LAY_CACHE.has(key)) return structuredClone(LAY_CACHE.get(key));
+  const r = estimateFabricUncached(pieces, opts);
+  if (r.ok) {
+    LAY_CACHE.set(key, structuredClone(r));
+    if (LAY_CACHE.size > 64) LAY_CACHE.delete(LAY_CACHE.keys().next().value);
+  }
+  return r;
+}
+const LAY_CACHE = new Map();
+/** A short fingerprint of the pieces' ids, copies and cutting lines. */
+function layoutKey(pieces) {
+  let h = 2166136261;
+  const mix = (n) => { h = Math.imul(h ^ (Math.round(n * 100) | 0), 16777619); };
+  for (const p of pieces) {
+    for (let i = 0; i < p.id.length; i++) mix(p.id.charCodeAt(i));
+    mix(p.copies); mix(p.onFold ? 1 : 0);
+    for (const [px, py] of p.cutLine) { mix(px); mix(py); }
+  }
+  return `${pieces.length}:${(h >>> 0).toString(36)}`;
+}
+
+function estimateFabricUncached(pieces, opts) {
+  const base = estimateFabricD({ pieces }, opts);
+  if (!base.ok) return base;
+  const fw = base.fabricWidthCm, directional = base.directional;
+  let best = null;
+  const modes = pieces.some((p) => p.onFold) ? [true, false] : [false];
+  // cloth without a one-way print may also be cut as if it had one, so it never needs more
+  for (const folded of modes) for (const oneWay of directional ? [true] : [true, false]) {
+    const r = packOutlines(pieces, folded ? fw / 2 : fw, folded, oneWay);
+    if (r && (!best || r.lengthCm < best.lengthCm - 1e-6)) best = r;
+  }
+  if (!best || best.lengthCm >= base.lengthCm - 1e-6) return { ...base, packedBy: 'box' };
+  const allowance = 10;
+  const lengthCm = r4(best.lengthCm);
+  const recommendedMetres = Math.round((Math.ceil(lengthCm / 10 - 1e-9) / 10 + allowance / 100) * 10) / 10;
+  const notes = [];
+  if (best.folded) {
+    notes.push(`Fabric folded lengthwise, selvedge to selvedge (${fmt(fw / 2)} cm folded width). Pieces marked 'on fold' go against the fold; 'Cut 2' pieces are cut through both layers at once.`);
+    for (const p of pieces.filter((q) => !q.onFold && q.copies % 2 === 1)) notes.push(`The ${p.name.toLowerCase()} is cut through both layers, giving a spare — use one, or cut it from a single layer.`);
+  } else if (pieces.some((p) => p.onFold)) {
+    notes.push(`A single-layer (open) layout is shorter on ${fmt(fw)} cm fabric than cutting on the fold, so it is used here: open each 'on fold' pattern out at the fold line and cut each 'Cut 2' piece twice, turning the pattern over for the second.`);
+  } else {
+    notes.push(`Single layer, right side up: cut each 'Cut 2' piece twice, turning the pattern over for the second.`);
+  }
+  notes.push(`Pieces are packed by their outlines, so they nest into each other's curves. All grainlines run parallel to the selvedge.${directional ? ' One-way fabric: every piece points the same way.' : ' Some pieces are turned head to tail to save fabric (fine on fabric without a one-way print or nap).'}`);
+  notes.push(`Layout length ${fmt(lengthCm)} cm, rounded up to the next 10 cm plus ${allowance} cm for straightening the grain and shrinkage.`);
+  return { ok: true, lengthCm, recommendedMetres, foldedWidthCm: r4(best.usable), folded: best.folded, fabricWidthCm: fw, directional, layout: best.layout, notes, packedBy: 'outline' };
+}
+
+const PACK = Object.freeze({ cellCm: 0.5, gapCm: 0.3 });
+
+/** y extent of the polygons in each 0.5 cm column strip: [[top, bottom] | null, ...]. */
+function columnSpans(polys, width) {
+  const c = PACK.cellCm, n = Math.max(1, Math.ceil(width / c - 1e-9));
+  const sw = polys.map((poly) => poly.map(([px, py]) => [py, px]));
+  const spans = new Array(n).fill(null);
+  const put = (j, y) => { if (j < 0 || j >= n) return; const sp = spans[j]; if (!sp) spans[j] = [y, y]; else { if (y < sp[0]) sp[0] = y; if (y > sp[1]) sp[1] = y; } };
+  for (let j = 0; j < n; j++) {
+    for (const f of [0.001, 0.25, 0.5, 0.75, 0.999]) {
+      const xv = Math.min(width, (j + f) * c);
+      for (const q of sw) for (const y of hCrossings(q, xv)) put(j, y);
+    }
+  }
+  for (const poly of polys) for (const [px, py] of poly) put(Math.min(n - 1, Math.floor(px / c)), py);
+  return spans;
+}
+
+/** Bottom-left fill of real outlines on cloth `usable` cm wide; null if a piece is too wide. */
+function packOutlines(pieces, usable, folded, directional) {
+  const c = PACK.cellCm, g = PACK.gapCm;
+  const ncol = Math.floor(usable / c + 1e-9);
+  const shapes = [];
+  for (const p of pieces) {
+    // turning a fold piece head to tail would put its fold edge on the selvedge side
+    const orients = directional || (folded && p.onFold) ? [false] : [false, true];
+    const add1 = (o) => shapes.push({ piece: p, ...o, variants: orients.map((rotated) => {
+      const t = D.transformCut(p, { rotated, flipped: !!o.flipped, opened: !!o.opened });
+      return { rotated, width: t.width, height: t.height, spans: columnSpans(t.polys, t.width) };
+    }) });
+    if (folded) {
+      if (p.onFold) add1({ foldOnly: true, copies: 1 });
+      else for (let k = 0; k < Math.ceil(p.copies / 2); k++) add1({ copies: 2 });
+    } else if (p.onFold) add1({ opened: true, copies: 1 });
+    else for (let k = 0; k < p.copies; k++) add1({ flipped: k % 2 === 1, copies: 1 });
+  }
+  if (shapes.some((sh) => sh.variants[0].spans.length > ncol)) return null;
+  const orders = [
+    (sh) => sh.variants[0].height,
+    (sh) => sh.piece.bbox.width * sh.piece.bbox.height,
+    (sh) => sh.variants[0].width,
+  ];
+  let best = null;
+  for (const key of orders) {
+    const order = shapes.slice().sort((a, b) => (b.foldOnly ? 1 : 0) - (a.foldOnly ? 1 : 0) || key(b) - key(a));
+    for (const lowestEnd of [false, true]) {
+      const r = fill(order, ncol, c, g, lowestEnd);
+      if (r && (!best || r.length < best.length - 1e-9)) best = r;
+    }
+  }
+  if (!best) return null;
+  return { lengthCm: best.length, usable, folded, layout: best.layout };
+}
+
+function fill(order, ncol, c, g, lowestEnd) {
+  const cols = Array.from({ length: ncol }, () => []); // occupied [top, bottom] per column, sorted
+  const layout = [];
+  let length = 0;
+  for (const sh of order) {
+    let pick = null;
+    for (const v of sh.variants) {
+      const n = v.spans.length;
+      const xs = sh.foldOnly ? [0] : Array.from({ length: ncol - n + 1 }, (_, k) => k);
+      for (const X of xs) {
+        const limit = pick ? (lowestEnd ? pick.end : pick.y) : Infinity;
+        let Y = 0, moved = true;
+        while (moved && Y < limit) {
+          moved = false;
+          for (let i = 0; i < n && Y < limit; i++) {
+            const sp = v.spans[i];
+            if (!sp) continue;
+            const col = cols[X + i];
+            // first interval that ends below the piece's top (intervals are sorted and apart)
+            let lo = 0, hi = col.length;
+            while (lo < hi) { const m = (lo + hi) >> 1; if (col[m][1] > Y + sp[0] - g + 1e-7) hi = m; else lo = m + 1; }
+            for (let k = lo; k < col.length && col[k][0] < Y + sp[1] + g - 1e-7; k++) { Y = col[k][1] - sp[0] + g; moved = true; }
+          }
+        }
+        if (!(Y < limit)) continue;
+        const end = Y + v.height;
+        const better = !pick || (lowestEnd ? (end < pick.end - 1e-9 || (Math.abs(end - pick.end) < 1e-9 && Y < pick.y - 1e-9)) : (Y < pick.y - 1e-9 || (Math.abs(Y - pick.y) < 1e-9 && end < pick.end - 1e-9)));
+        if (better) pick = { v, X, y: Y, end };
+      }
+    }
+    if (!pick) return null;
+    const { v, X, y } = pick;
+    for (let i = 0; i < v.spans.length; i++) {
+      const sp = v.spans[i];
+      if (!sp) continue;
+      const col = cols[X + i];
+      col.push([y + sp[0], y + sp[1]]);
+      col.sort((p, q) => p[0] - q[0]);
+    }
+    length = Math.max(length, y + Math.max(...v.spans.filter(Boolean).map((sp) => sp[1])));
+    layout.push({ pieceId: sh.piece.id, x: r4(X * c), y: r4(y), rotated: v.rotated, copies: sh.copies, width: r4(v.width), height: r4(v.height), opened: !!sh.opened, flipped: !!sh.flipped });
+  }
+  return { length, layout };
 }
 /** drafting.js layoutToSVG on any draft or outfit. */
 export function layoutToSVG(x, fabricResult) {
@@ -1079,7 +1274,9 @@ export function layoutLeftovers(x, fabricResult) {
     else if (it.pair && (layers >= 2 ? fits(it.pair) : (fits([it.pair[0], 2 * it.pair[1]]) || fits([2 * it.pair[0], it.pair[1]])))) items[it.id] = 'pair';
     else items[it.id] = null;
   }
-  return { areaCm2: Math.round(areaCm2), largestRectCm: [best.w * cell, best.hgt * cell], copies: layers, items };
+  // share of the lay the pieces cover, and how they were packed (by outline, or as boxes)
+  const usePct = U * L > 0 ? Math.round((100 * used) / (U * L)) : 0;
+  return { areaCm2: Math.round(areaCm2), largestRectCm: [best.w * cell, best.hgt * cell], copies: layers, items, usePct, packedBy: fabricResult.packedBy || 'box' };
 }
 
 /** An honest zero-waste charity make from leftovers (results of layoutLeftovers, any face). */
@@ -1089,10 +1286,16 @@ export function charityIdea(...leftovers) {
     const lo = los.find((l) => l.items && l.items[it.id]);
     if (!lo) continue;
     const how = lo.items[it.id] === 'one' ? `one ${it.one[0]} × ${it.one[1]} cm piece` : `two ${it.pair[0]} × ${it.pair[1]} cm panels`;
-    return { id: it.id, text: `The leftovers from your cutting layout have room for ${how} — enough for ${it.name} (${it.size}), which ${it.why}. SZUGAR plans to turn its own offcuts into makes like this for charity; you could too.` };
+    return { id: it.id, text: `${packedText(lo)} The offcuts still have room for ${how}: enough for ${it.name} (${it.size}), which ${it.why}. Sew it from those offcuts rather than throw them away. SZUGAR plans to do the same with its own offcuts, for charity.` };
   }
   const big = los.map((l) => l.largestRectCm).sort((a, b) => b[0] * b[1] - a[0] * a[1])[0] || [0, 0];
-  return { id: 'scraps', text: `The largest leftover is only about ${big[0]} × ${big[1]} cm — too small for a bag. Keep the scraps for patchwork, pocket bags or stuffing a draught excluder.` };
+  const lo = los.slice().sort((a, b) => (b.usePct || 0) - (a.usePct || 0))[0];
+  return { id: 'scraps', text: `${lo ? `${packedText(lo)} ` : ''}The largest offcut is only about ${big[0]} × ${big[1]} cm: too small for a bag. Keep the scraps for patchwork, pocket bags or stuffing a draught excluder.` };
+}
+/** How the lay was packed and how much of the cloth the pieces use, in plain words. */
+function packedText(lo) {
+  const how = lo.packedBy === 'outline' ? 'The pieces are packed by their outlines' : 'The pieces are laid out as rectangles, in rows';
+  return isNum(lo.usePct) ? `${how} and cover about ${lo.usePct}% of the cloth.` : `${how}.`;
 }
 
 /**

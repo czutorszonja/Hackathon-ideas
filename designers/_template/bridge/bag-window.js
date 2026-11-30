@@ -177,6 +177,14 @@ export class BagWindow {
    * Add the shop's stylesheets and this window's layout to the page head.
    */
   static addStyles() {
+    // The bridge page has no viewport tag, so a phone would show it at desktop width,
+    // too small to read. Add one before the styles.
+    if (![...document.head.querySelectorAll("meta")].some((meta) => meta.name === "viewport")) {
+      const viewport = document.createElement("meta");
+      viewport.name = "viewport";
+      viewport.content = "width=device-width, initial-scale=1";
+      document.head.append(viewport);
+    }
     // Resolved from this module, so the bridge page's own location does not matter.
     const sheets = ["../styles.css", "../theme.css"].map((path) => {
       const sheet = document.createElement("link");
@@ -316,7 +324,7 @@ export class BagWindow {
         reference: state.reference,
         line,
         bag: { itemCount: bag.itemCount, subtotal: bag.subtotal },
-        shopUrl: BagWindow.shopLink(null),
+        shopUrl: BagWindow.shopLink([state.request]),
         message: `${what} is in the visitor's bag at ${BagWindow.SITE_NAME}, saved in this browser. Bag: ${bag.itemCount} item${bag.itemCount === 1 ? "" : "s"}, ${bag.subtotal}. They can review it and check out at the shop page (shopUrl). Nothing is ordered or paid yet.`,
       };
     }
@@ -380,14 +388,15 @@ export class BagWindow {
   }
 
   /**
-   * Build the link to the shop page: to its bag section, or one that carries bag lines.
+   * Build the link to the shop page that carries bag lines (#bag=...). The shop adds only
+   * what its bag lacks, so the link is safe to open after the line was saved here, and it
+   * still works in another browser.
    *
-   * :param lines: The lines, each with pieceId, size and quantity, or null for a plain
-   *   link to the bag (when the lines are already saved in it).
+   * :param lines: The lines, each with pieceId, size and quantity.
    * :return: The link.
    */
   static shopLink(lines) {
-    return `${BagWindow.SHOP_PAGE}${lines ? bagHash(lines) : "#bag"}`;
+    return `${BagWindow.SHOP_PAGE}${bagHash(lines)}`;
   }
 
   /**

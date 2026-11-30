@@ -9,22 +9,25 @@
 //              standard trouser-leg join. The leg opening is shaped so its
 //              circumference is exactly the band's join circumference, split
 //              front/back by a fixed share so every designer's legs line up.
-//              Side seams and inside legs cross the join square (vertical), and
-//              every trouser leg leaves it square, so there is no corner at the
-//              zip. Waistband with side button-tab adjusters over deep side vents;
-//              no CB zip unless the vents cannot pass the hip.
+//              Zip-off trousers are drafted as one trouser and cut at the zip, so
+//              side seams and inside legs cross the join already sloping toward
+//              the knee (ZIP_SLOPE_DEG, as on a trouser block 6 cm below the
+//              crotch line), and every trouser leg leaves the join at that same
+//              angle: one line, no corner at the zip. Waistband with side
+//              button-tab adjusters over deep side vents; no CB zip unless the
+//              vents cannot pass the hip.
 // trouser-leg: leg extension from the join to knee or ankle, straight / wide /
 //              flared / balloon (a cocoon panel gathered gently into a band).
-//              Seams are smooth monotone curves through the stations that leave
-//              the join vertically.
+//              Seams are smooth cubic curves through the stations (join, knee
+//              line, hem) that leave the join at ZIP_SLOPE_DEG.
 //
 // Pure ES module. Units: cm. Every module is reversible (two full layers).
 
 import {
   standard as S, prepareModule, makePiece, refuse, fmt, r1, r2, isNum, add, sub, mul, dist, unit, len,
   edgeLength, finishedEdgeLength, titleLabels, faceNote, waistbandPieces, waistbandTotalCm, tabPiece, waistTabsAdjuster, joinInfo,
-  solve, sampleBezier, polylineLength, pointAtLength, slicePolyline, assemble, COMMON_DEFAULTS,
-  LOWER_FIT, addSideVent, ventSpec, waistNotes, widthAtY, cbOpeningSpec, extensionFitNote,
+  solve, sampleBezier, bezier, polylineLength, pointAtLength, slicePolyline, assemble, COMMON_DEFAULTS,
+  TROUSER_FIT, THIGH_MIN_EASE_CM, thighAdvice, addSideVent, ventSpec, waistNotes, widthAtY, cbOpeningSpec, extensionFitNote,
 } from './common.js';
 
 export const SHORTS_DEFAULTS = Object.freeze({
@@ -60,7 +63,14 @@ export const SHORTS_DEFAULTS = Object.freeze({
     // own front share at the crotch line (front ¼ hip + ext ≈ 45.8 % in every
     // band), so neither inside leg has to slant to reach it. // check
     legFrontShare: 0.46,
-    minThighEaseCm: 4,       // warn when the leg opening is closer than this to the thigh
+    // Seam angle at the leg join: side seams and inside legs of every SZUGAR shorts
+    // base and trouser leg cross the join sloping this far toward the crease (in, as
+    // the leg narrows to the knee), so any legs carry on the shorts' line with no
+    // corner. An Aldrich trouser leg 6 cm below the crotch line slopes about 7–10°
+    // at the side seam; 8° keeps the shorts' side seam from bulging below the hip
+    // in the small bands, where the join is widest for the block. // check
+    zipSlopeDeg: 8,
+    minThighEaseCm: THIGH_MIN_EASE_CM, // warn when the leg opening is closer than this to the thigh
     // Body rise when not measured (Aldrich size table: 28 cm at UK 12 / height
     // 166 cm, +0.7 cm per size): 0.169 × height + 0.14 × (hip − 94). The
     // standard's DERIVED.bodyRise (0.17 × height + 0.06 × hip) gives ~6 cm
@@ -81,8 +91,11 @@ export const SHORTS_DEFAULTS = Object.freeze({
     // below the join, which already has 12 cm thigh ease, so the knee keeps
     // J − knee to 19–28 cm: the seams curve in at most ~30° mid-thigh (as a
     // trouser inside leg does) instead of pinching in under the zip.
-    straight: Object.freeze({ knee: (J) => 0.7 * J + 2, ankleHem: (J) => 0.7 * J, kneeHem: (J) => 0.7 * J + 4 }),
-    wide: Object.freeze({ knee: (J) => J, ankleHem: (J) => J + 8, kneeHem: (J) => J + 6 }),
+    // Knee length: the hem is 0.9 × J, so the leg narrows at about the zip angle
+    // over its ~15–22 cm (not a steep funnel in the big bands).
+    straight: Object.freeze({ knee: (J) => 0.7 * J + 2, ankleHem: (J) => 0.7 * J, kneeHem: (J) => 0.9 * J }),
+    // wide: eases in 4 cm to the knee (the zip angle carries on gently), then falls wide
+    wide: Object.freeze({ knee: (J) => J - 4, ankleHem: (J) => J + 8, kneeHem: (J) => J + 6 }),
     flared: Object.freeze({ knee: (J) => 0.7 * J + 2, ankleHem: (J) => J + 4, kneeHem: (J) => J + 16 }),
     // Balloon (cocoon): the panel's volume is in its shape, not in gathers. It
     // swells (slash-and-spread at the knee) to maxFactor × J half-way down, then
@@ -97,6 +110,9 @@ export const SHORTS_DEFAULTS = Object.freeze({
       blousonCm: Object.freeze({ ankle: 6, knee: 4 }), bandWidthCm: 4, slitCm: 12, bandUnderlapCm: 2.5,
     }), // check
     backWiderCm: 2,                // below the top, back = circ/2 + 2, front = circ/2 − 2 (Aldrich)
+    // Knee line for shaping a full-length leg (Aldrich classic trouser block):
+    // half-way from the crotch line to the floor, then 5 cm up.
+    kneeLineUpCm: 5,
     seamSamples: 24,               // points per seam span between stations
   }),
 });
@@ -106,6 +122,10 @@ export const TROUSER_LEG_OPTIONS = Object.freeze({
   shape: S.MODULE_KINDS['trouser-leg'].shapes,
 });
 export const TROUSER_LEG_DEFAULT_OPTIONS = Object.freeze({ length: 'ankle', shape: 'wide' });
+
+/** The seam angle at the leg join (degrees from the grain, toward the crease). */
+export const ZIP_SLOPE_DEG = SHORTS_DEFAULTS.base.zipSlopeDeg;
+const ZIP_SLOPE = Math.tan(ZIP_SLOPE_DEG * Math.PI / 180); // cm in per cm down
 
 const REQUIRED = ['waist', 'hip', 'height', 'hipDepth'];
 const GIRTHS = ['waist', 'hip'];
@@ -183,7 +203,7 @@ function crotchCurve(A, tA, Bp, corner, target) {
 
 export function draftShortsBase(input) {
   try {
-    const P = prepareModule(input, { required: REQUIRED, girthKeys: GIRTHS, fitOptions: LOWER_FIT });
+    const P = prepareModule(input, { required: REQUIRED, girthKeys: GIRTHS, fitOptions: TROUSER_FIT });
     if (!P.ok) return P;
     const { m, fit, SA, given } = P;
     const B = SHORTS_DEFAULTS.base;
@@ -210,11 +230,13 @@ export function draftShortsBase(input) {
     if (fd < B.minDartCm) fd = 0;
     if (bd < B.minDartCm) bd = 0;
     const sideEach = (R - fd - bd) / 2;
-    // Leg opening (the trouser-leg join)
+    // Leg opening (the trouser-leg join). Both inside legs run in at the zip angle
+    // over their 6 cm (straight, equal lengths); the side seams make up the width.
     const Fj = J * B.legFrontShare, Bj = J - Fj;
     const F0 = hipF + extF, B0 = hipB + extB;
-    const s = (J - F0 - B0) / 2;              // side seams move out by s (both pieces: equal side seams)
-    const e = ((Fj - Bj) - (F0 - B0)) / 2;     // front inseam out by e, back in by e (equal inside legs)
+    const inIn = B.inseamCm * ZIP_SLOPE;        // inside legs move in this far
+    const sF = Fj - F0 + inIn, sB = Bj - B0 + inIn; // side seams move out (front, back)
+    const s = (sF + sB) / 2;
 
     const build = (kind) => {
       const isFront = kind === 'front';
@@ -224,7 +246,7 @@ export function draftShortsBase(input) {
       const cDir = unit(sub(H0, C));
       const tC = [cDir[1], -cDir[0]];
       const target = isFront ? hipF - cfIn - fd - sideEach : hipB - cbIn - bd - sideEach;
-      const hemSide = [hipW + s, hemY], hemIn = [-ext + (isFront ? -e : e), hemY];
+      const hemSide = [hipW + (isFront ? sF : sB), hemY], hemIn = [-ext + inIn, hemY];
       const crease = (hemSide[0] + hemIn[0]) / 2;
       const make = (sx) => {
         const Spt = [sx, 0];
@@ -245,9 +267,11 @@ export function draftShortsBase(input) {
       const w = make(sx);
       const Hs = [hipW, hipY];
       const Ly = hemY - hipY;
-      const ldir = unit(sub(hemSide, Hs));
-      // arrives square to the join line, like the trouser leg leaves it
-      const lower = sampleBezier(Hs, add(Hs, [0, Ly / 3]), sub(hemSide, [0, Ly / 3]), hemSide, 12);
+      // leaves the hip line on the grain and arrives at the join sloping in at the
+      // zip angle, the line every trouser leg carries on
+      const lc = [Hs, add(Hs, [0, Ly / 3]), add(hemSide, [ZIP_SLOPE * Ly / 3, -Ly / 3]), hemSide];
+      const lower = sampleBezier(...lc, 24);
+      lower.splice(lower.length - 1, 0, bezier(...lc, 1 - 0.1 / 24)); // a short last step: arrives exactly at the zip angle
       const forkY = crotchY + (isFront ? 0 : drop);
       const crotchPt = [-ext, forkY];
       const tA = isFront ? [0, 1] : cDir;
@@ -293,7 +317,7 @@ export function draftShortsBase(input) {
       ];
       const guides = [
         { kind: 'line', label: '', from: H0, to: Hs },
-        { kind: 'line', label: '', from: crotchPt, to: [hipW + s * (crotchY - hipY) / Ly, crotchY] },
+        { kind: 'line', label: '', from: crotchPt, to: [xOnSeam(lower, crotchY), crotchY] },
         ...v.positionGuides,
       ];
       const piece = makePiece({
@@ -303,7 +327,7 @@ export function draftShortsBase(input) {
         grainline: { from: [crease, Math.max(3, ...w.darts.map((d) => (Math.abs(d.apex[0] - crease) < 1.5 ? d.apex[1] + 1 : 0)))], to: [crease, hemY - 1.5] },
       });
       const crotchLen = polylineLength([...cc]) + dist(H0, C);
-      return { piece, crotchLen, ext, corner, zipLen, inseamLen: dist(hemIn, crotchPt), footY, widthAtFoot };
+      return { piece, crotchLen, ext, corner, zipLen, inseamLen: dist(hemIn, crotchPt), footY, widthAtFoot, sideBulgeCm: Math.max(...lower.map((p) => p[0])) - hemSide[0] };
     };
     // First pass without a CB zip; the vent foot girth then says whether one is needed.
     let cbZip = false;
@@ -321,15 +345,13 @@ export function draftShortsBase(input) {
     const wbTotal = waistbandTotalCm(waistCm, vent.lapCm, cbZip);
 
     const thigh = m.thigh;
-    if (isNum(thigh) && J - thigh < B.minThighEaseCm) {
-      warnings.push(`The band-${band} leg opening (${fmt(J)} cm) leaves only ${fmt(J - thigh)} cm ease round your thigh (${fmt(thigh)} cm). The legs may feel snug; check your thigh measurement${band === 'F' ? '' : ' or try the next band'}.`);
-    }
+    if (isNum(thigh) && J - thigh < B.minThighEaseCm) warnings.push(thighAdvice('shorts', fit, J, thigh));
     notes.unshift(
       `Classic trouser block (Aldrich method): crotch line ${fmt(crotchY)} cm below the waist (body rise ${fmt(rise.cm)} cm + ${fmt(B.crotchEaseCm)} cm), hip line ${fmt(hipY)} cm, front ¼ hip + ease − ${fmt(B.frontHipShiftCm)} = ${fmt(hipF, 2)} cm, back + ${fmt(B.frontHipShiftCm)} = ${fmt(hipB, 2)} cm.`,
       rise.measured ? `Body rise ${fmt(rise.cm)} cm, as measured.` : `Body rise not measured, so estimated at ${fmt(rise.cm)} cm from your height and hip (Aldrich proportions). Measure it seated, waist to chair, for a better crotch fit.`,
       `Crotch extensions: front ${fmt(extF, 2)} cm, back ${fmt(extB, 2)} cm; CB raised ${fmt(cbRaise, 2)} cm and moved in ${fmt(cbIn, 2)} cm at the waist for the seat; crotch curves pass ${fmt(Hg * B.frontCornerFromHip, 1)} cm (front) and ${fmt(Hg * B.backCornerFromHip, 1)} cm (back) from the corners.`,
       `Waist: CF in ${fmt(cfIn)} cm, front dart${fr.piece.darts.length > 1 ? 's' : ''} ${fmt(fd, 2)} cm on the crease, back dart${bk.piece.darts.length > 1 ? 's' : ''} ${fmt(bd, 2)} cm, ${fmt(2 * sideEach, 2)} cm at the side seams.`,
-      `The shorts end ${B.inseamCm} cm below the crotch at the trouser-leg join. The leg opening is exactly ${fmt(J)} cm (band ${band}): ${fmt(Fj, 2)} cm front + ${fmt(Bj, 2)} cm back, so the side seams and inside legs line up with every designer's trouser legs. Side seams ${s >= 0 ? 'widen' : 'narrow'} ${fmt(Math.abs(s), 2)} cm below the hip to reach it and, like the inside legs, cross the join square (vertical), so every SZUGAR trouser leg — which leaves the join square too — continues them without a corner at the zip.`,
+      `The shorts end ${B.inseamCm} cm below the crotch at the trouser-leg join. The leg opening is exactly ${fmt(J)} cm (band ${band}): ${fmt(Fj, 2)} cm front + ${fmt(Bj, 2)} cm back, so the side seams and inside legs line up with every designer's trouser legs. As on a zip-off trouser, the side seams and inside legs cross the join sloping ${ZIP_SLOPE_DEG}° in toward the knee, and every SZUGAR trouser leg leaves the join at that angle, so the line carries on with no corner at the zip. The side seams ${s >= 0 ? 'widen' : 'narrow'} ${fmt(Math.abs(s), 1)} cm below the hip to reach the opening. Worn alone, the shorts taper a little at the hem, like cut-off trousers.`,
       drop > 0
         ? `Back crotch point ${fmt(drop)} cm below the front (Aldrich): the back inside leg is ${fmt(fr.inseamLen - bk.inseamLen, 1)} cm shorter; stretch it to the front.`
         : `No back fork drop: Aldrich drops the back crotch point 0.5–1 cm and stretches the back inside leg to the front down to the knee, but here the inside leg is only ${B.inseamCm} cm long and ends at a rigid zip, so front and back inside legs are cut the same length (${fmt(fr.inseamLen, 1)} cm) and the seat fit comes from the longer back extension and the raised, slanted CB.`,
@@ -351,6 +373,7 @@ export function draftShortsBase(input) {
         frontExtensionCm: r2(extF), backExtensionCm: r2(extB), thighCm: isNum(thigh) ? r1(thigh) : null,
         waistbandWidthCm: wbW, waistbandLengthCm: r2(wbTotal), waistSmallestCm: r2(waistCm - 10), ventDepthCm: r1(vent.depthCm),
         frontInseamCm: r2(fr.inseamLen), backInseamCm: r2(bk.inseamLen), backForkDropCm: drop,
+        zipSlopeDeg: ZIP_SLOPE_DEG, sideBulgeCm: r2(Math.max(fr.sideBulgeCm, bk.sideBulgeCm)),
       },
       shape3d: { type: 'shorts', anchor: 'waist', waistCirc: r2(waistCm), hipCirc: r2(Hd), hipDepth: hipY, riseCm: r2(crotchY), legJoinCirc: J, inseamCm: B.inseamCm, waistbandCm: wbW },
       notes, warnings,
@@ -379,36 +402,68 @@ function xOnSeam(pts, y) {
 
 /**
  * A leg seam through stations [[d, x], ...] (d down the leg from the join, x =
- * half the piece width): a monotone piecewise cubic (Fritsch–Butland slopes, so
- * no overshoot between stations) that leaves the join VERTICALLY — square to
- * the join line, as the shorts' side seams and inside legs arrive — and reaches
- * the hem along its last span (× endSlopeFactor). Returns [[x, y], ...] top to hem.
+ * half the piece width). Returns [[x, y], ...] top to hem, at most 0.8 cm apart.
+ *
+ * Drafted like the leg of a zip-off trouser: the seam leaves the join sloping in
+ * at the zip angle (topSlope, cm across per cm down; the shorts base arrives at
+ * the same slope), then runs as one smooth cubic to the knee line, where it meets
+ * the line from the knee to the hem without a corner. With no knee station
+ * (knee-length legs) one cubic runs from the join to the hem and arrives along
+ * its chord. A balloon (cocoon) panel (curved) swells from the join to its
+ * widest point and back in to the gathered edge: Fritsch–Butland slopes inside
+ * (no overshoot), meeting the gathered edge at endSlopeFactor × its last span.
  */
-export function smoothSeam(st, samples = SHORTS_DEFAULTS.leg.seamSamples, endSlopeFactor = 1) {
+export function smoothSeam(st, samples = SHORTS_DEFAULTS.leg.seamSamples, endSlopeFactor = 1, { curved = false, topSlope = -ZIP_SLOPE } = {}) {
   const k = st.length;
   const h = [], dl = [];
   for (let i = 0; i < k - 1; i++) { h.push(st[i + 1][0] - st[i][0]); dl.push((st[i + 1][1] - st[i][1]) / h[i]); }
-  const m = new Array(k).fill(0); // m[0] = 0: vertical at the join
-  for (let i = 1; i < k - 1; i++) {
-    m[i] = dl[i - 1] * dl[i] <= 0 ? 0 : (3 * (h[i - 1] + h[i])) / ((2 * h[i] + h[i - 1]) / dl[i - 1] + (h[i] + 2 * h[i - 1]) / dl[i]);
+  const m = new Array(k).fill(0);
+  m[0] = topSlope;
+  if (curved) {
+    for (let i = 1; i < k - 1; i++) {
+      m[i] = dl[i - 1] * dl[i] <= 0 ? 0 : (3 * (h[i - 1] + h[i])) / ((2 * h[i] + h[i - 1]) / dl[i - 1] + (h[i] + 2 * h[i - 1]) / dl[i]);
+    }
+    m[k - 1] = endSlopeFactor * dl[k - 2]; // < 1: the seam meets the lower edge more nearly square
+  } else {
+    // a cubic to the knee line arriving along the knee-to-hem line, then that straight line
+    for (let i = 1; i < k; i++) m[i] = dl[k - 2];
   }
-  m[k - 1] = endSlopeFactor * dl[k - 2]; // < 1: the seam meets the lower edge more nearly square
   const out = [[st[0][1], st[0][0]]];
   for (let i = 0; i < k - 1; i++) {
     const [d0, x0] = st[i], [, x1] = st[i + 1];
-    const ns = Math.max(samples, Math.ceil(h[i] / 0.8)); // at most 0.8 cm apart
-    for (let j = 1; j <= ns; j++) {
-      const t = j / ns, t2 = t * t, t3 = t2 * t;
-      const x = (2 * t3 - 3 * t2 + 1) * x0 + (t3 - 2 * t2 + t) * h[i] * m[i] + (-2 * t3 + 3 * t2) * x1 + (t3 - t2) * h[i] * m[i + 1];
+    const straight = !curved && i > 0;
+    const ns = straight ? Math.max(1, Math.ceil(h[i] / 0.8)) : Math.max(samples, Math.ceil(h[i] / 0.8)); // at most 0.8 cm apart
+    // a short first step at the join, so the cut line leaves exactly at the zip angle
+    const ts = i === 0 && !straight ? [0.1 / ns, ...Array.from({ length: ns }, (_, j) => (j + 1) / ns)] : Array.from({ length: ns }, (_, j) => (j + 1) / ns);
+    for (const t of ts) {
+      const t2 = t * t, t3 = t2 * t;
+      const x = straight ? x0 + (x1 - x0) * t
+        : (2 * t3 - 3 * t2 + 1) * x0 + (t3 - 2 * t2 + t) * h[i] * m[i] + (-2 * t3 + 3 * t2) * x1 + (t3 - t2) * h[i] * m[i + 1];
       out.push([x, d0 + t * h[i]]);
     }
   }
   return out;
 }
 
+/** A polyline with extra points so no segment is longer than `step` cm. */
+function densify(pts, step) {
+  const out = [pts[0].slice()];
+  for (let i = 1; i < pts.length; i++) {
+    const a = pts[i - 1], b = pts[i], n = Math.max(1, Math.ceil(dist(a, b) / step));
+    for (let j = 1; j <= n; j++) out.push([a[0] + (b[0] - a[0]) * j / n, a[1] + (b[1] - a[1]) * j / n]);
+  }
+  return out;
+}
+
+/** Angle (degrees from vertical, + outward) at which a seam [[x, y], ...] leaves its first point. */
+export function seamAngleAtTop(pts) {
+  const a = pts[0], b = pts[1];
+  return Math.atan2(b[0] - a[0], b[1] - a[1]) * 180 / Math.PI;
+}
+
 export function draftTrouserLeg(input) {
   try {
-    const P = prepareModule(input, { required: REQUIRED, girthKeys: GIRTHS, optionSpec: TROUSER_LEG_OPTIONS, optionDefaults: TROUSER_LEG_DEFAULT_OPTIONS, fitOptions: LOWER_FIT });
+    const P = prepareModule(input, { required: REQUIRED, girthKeys: GIRTHS, optionSpec: TROUSER_LEG_OPTIONS, optionDefaults: TROUSER_LEG_DEFAULT_OPTIONS, fitOptions: TROUSER_FIT });
     if (!P.ok) return P;
     const { m, fit, SA, HA, options, given } = P;
     const { length, shape } = options;
@@ -432,7 +487,9 @@ export function draftTrouserLeg(input) {
         ? `For your measurements a ${length}-length hem (${fmt(hemFromWaist)} cm below the waist) would sit above the trouser-leg join (${fmt(joinY)} cm below the waist), so there is nothing to add. Please re-check your waist-to-floor and body rise, or choose ankle length.`
         : `A ${length} leg would end only ${fmt(L)} cm below the leg join (${fmt(hemFromWaist)} cm below the waist), too short to be worth zipping on. Choose ${length === 'knee' ? 'ankle length' : 'a longer length'}.`);
     }
-    const kd = kneeFromWaist - joinY;
+    // shaping knee line (Aldrich): half-way from crotch line to floor, less 5 cm
+    const crotchLineY = rise.cm + B.crotchEaseCm;
+    const kd = crotchLineY + (wtf - crotchLineY) / 2 - G.kneeLineUpCm - joinY;
     const balloon = shape === 'balloon';
     const Fj = J * B.legFrontShare, Bj = J - Fj;
     const bw = G.backWiderCm;
@@ -459,8 +516,10 @@ export function draftTrouserLeg(input) {
       if (balloon) return [d, kind === 'front' ? (c - (Bj - Fj)) / 2 : (c + (Bj - Fj)) / 2];
       return [d, kind === 'front' ? c / 2 - bw : c / 2 + bw];
     });
-    // balloon: the seam comes in to the gathered edge at half its last span's slope (nearer square)
-    const seamOf = (W, lift) => smoothSeam(W.map(([d, w], i) => [i === W.length - 1 ? d - lift : d, w / 2]), G.seamSamples, balloon ? 0.5 : 1);
+    // every shape leaves the join at the zip angle (as the shorts base arrives);
+    // balloon: one smooth swell, meeting the gathered edge at half its last span's slope (nearer square);
+    // the other shapes: a smooth cubic join -> knee line, then straight on to the hem
+    const seamOf = (W, lift) => smoothSeam(W.map(([d, w], i) => [i === W.length - 1 ? d - lift : d, w / 2]), G.seamSamples, balloon ? 0.5 : 1, { curved: balloon });
     const fW = widths('front'), bW = widths('back');
     const Lf = polylineLength(seamOf(fW, 0));
     // True the back seams to the front by lifting the back hem corners.
@@ -508,7 +567,7 @@ export function draftTrouserLeg(input) {
         { text: 'SIDE SEAM', at: [xOnSeam(sideR, Math.min(14, panelL * 0.3)) - 0.6, Math.min(14, panelL * 0.3)], rotate: 90, size: 'small' },
         { text: 'INSIDE LEG', at: [-xOnSeam(sideR, Math.min(22, panelL * 0.55)) + 0.6, Math.min(22, panelL * 0.55)], rotate: -90, size: 'small' },
       ];
-      if (kneeSt) labels.push({ text: 'KNEE', at: [kneeSt[1] / 2 - 3, kneeSt[0] - 0.3], size: 'small' });
+      if (kneeSt) labels.push({ text: 'KNEE LINE', at: [kneeSt[1] / 2 - 3, kneeSt[0] - 0.3], size: 'small' });
       if (balloon) labels.push({ text: 'widest', at: [W[1][1] / 2 - 3.2, W[1][0] - 0.3], size: 'small' });
       if (slit) labels.push({ text: `slit ${slit} cm`, at: [slitX - 4.5, panelL - slit - 0.5], size: 'small' });
       const guides = kneeSt ? [{ kind: 'line', label: '', from: [-kneeSt[1] / 2, kneeSt[0]], to: [kneeSt[1] / 2, kneeSt[0]] }] : [];
@@ -549,16 +608,26 @@ export function draftTrouserLeg(input) {
       }));
     }
     const thigh = m.thigh;
-    if (isNum(thigh) && J - thigh < B.minThighEaseCm) {
-      warnings.push(`The band-${band} leg join (${fmt(J)} cm) leaves only ${fmt(J - thigh)} cm ease round your thigh (${fmt(thigh)} cm) at the top of these legs. Check your thigh measurement${band === 'F' ? '' : ' or try the next band'}.`);
-    }
+    if (isNum(thigh) && J - thigh < B.minThighEaseCm) warnings.push(thighAdvice('legs', fit, J, thigh));
     const legTop = edgeLength(pieces[0], 'join') + edgeLength(pieces[1], 'join');
+    // the corner at the zip: how far the legs' seams leave the shorts' line (the zip angle)
+    const zipTurn = Math.max(...[fW, bW].map((W) => Math.abs(seamAngleAtTop(seamOf(W, 0)) + ZIP_SLOPE_DEG)));
+    const hemHalf = (W) => W[W.length - 1][1], topHalf = (W) => W[0][1];
+    const legWay = (W) => (hemHalf(W) > topHalf(W) + 0.5 ? 'widens' : hemHalf(W) < topHalf(W) - 0.5 ? 'narrows' : 'falls straight');
+    const way = !balloon && stations.length === 3
+      ? (() => {
+        const kn = (W) => W[1][1] - topHalf(W), kh = (W) => hemHalf(W) - W[1][1];
+        const toKnee = Math.max(kn(fW), kn(bW)) < -0.5 ? 'narrows to the knee line' : Math.min(kn(fW), kn(bW)) > 0.5 ? 'widens to the knee line' : 'falls nearly straight to the knee line';
+        const toHem = kh(fW) > 1 ? 'then flares to the hem' : kh(fW) < -1 ? 'then narrows to the hem' : 'then falls straight to the hem';
+        return `${toKnee}, ${toHem}`;
+      })()
+      : `${legWay(fW) === legWay(bW) ? legWay(fW) : 'falls'} to the hem`;
 
     notes.unshift(
       `Trouser leg extension: ${length} (${fmt(L)} cm below the join, hem ${fmt(hemFromWaist)} cm below the waist), ${shape}. Top edge exactly ${fmt(J)} cm — the band-${band} trouser-leg join — as ${fmt(Fj, 2)} cm front + ${fmt(Bj, 2)} cm back, matching every SZUGAR shorts base.`,
       balloon
-        ? `Balloon (${length === 'ankle' ? 'cocoon' : 'bloomer'}): ${length === 'ankle' ? 'most of the volume is cut into the panel rather than gathered in. ' : ''}It leaves the join square at ${fmt(J)} cm, swells (slash-and-spread at the knee) to ${fmt(maxCirc)} cm ${fmt(stations[1][0])} cm below the join, then curves back in to ${fmt(hemCirc)} cm at its lower edge, which has ${fmt(G.balloon.blousonCm[length])} cm extra length that puffs over the band and is gathered (${fmt(hemCirc / bandCirc, 1)} : 1${hemCirc / bandCirc <= 1.6 ? ', gentle enough for two layers' : ', a bloomer gather; use a light fabric for both faces'}) into a ${fmt(bandCirc)} cm ${length} band, ${fmt(G.balloon.bandWidthCm)} cm wide.${slit ? ` The side seams stay open ${slit} cm above the band so the foot passes through; the band's front end laps ${fmt(G.balloon.bandUnderlapCm)} cm over an underlap and closes with a link button (a button on each face joined by a thread shank), so it fastens on either face.` : ' The band is a closed loop (the foot passes through it).'}`
-        : `Leg circumference ${fmt(J)} cm at the join${stations.length === 3 ? `, ${fmt(stations[1][1])} cm at the knee` : ''}, ${fmt(hemCirc)} cm at the hem; below the join the back is ${fmt(2 * bw)} cm wider than the front, with the crease (grainline) in the middle of each piece. The side seam and inside leg leave the join square (vertical), continuing the shorts' seams without a corner at the zip, and curve smoothly into the leg shape.`,
+        ? `Balloon (${length === 'ankle' ? 'cocoon' : 'bloomer'}): ${length === 'ankle' ? 'most of the volume is cut into the panel rather than gathered in. ' : ''}It leaves the ${fmt(J)} cm join on the shorts' line (sloping ${ZIP_SLOPE_DEG}° in, so no corner at the zip), swells smoothly (slash-and-spread at the knee) to ${fmt(maxCirc)} cm ${fmt(stations[1][0])} cm below the join, then curves back in to ${fmt(hemCirc)} cm at its lower edge, which has ${fmt(G.balloon.blousonCm[length])} cm extra length that puffs over the band and is gathered (${fmt(hemCirc / bandCirc, 1)} : 1${hemCirc / bandCirc <= 1.6 ? ', gentle enough for two layers' : ', a bloomer gather; use a light fabric for both faces'}) into a ${fmt(bandCirc)} cm ${length} band, ${fmt(G.balloon.bandWidthCm)} cm wide.${slit ? ` The side seams stay open ${slit} cm above the band so the foot passes through; the band's front end laps ${fmt(G.balloon.bandUnderlapCm)} cm over an underlap and closes with a link button (a button on each face joined by a thread shank), so it fastens on either face.` : ' The band is a closed loop (the foot passes through it).'}`
+        : `Leg circumference ${fmt(J)} cm at the join${stations.length === 3 ? `, ${fmt(stations[1][1])} cm at the knee line (Aldrich: half-way from the crotch line to the floor, less ${fmt(G.kneeLineUpCm)} cm)` : ''}, ${fmt(hemCirc)} cm at the hem; below the join the back is ${fmt(2 * bw)} cm wider than the front, with the crease (grainline) in the middle of each piece. The side seam and inside leg leave the join sloping ${ZIP_SLOPE_DEG}° toward the crease, the same angle as the shorts base, so the line carries on from the shorts with no corner at the zip. Then the leg ${way}, in one smooth line.`,
       Math.abs(lift) > 0.005 ? `Back hem corners ${lift > 0 ? 'raised' : 'lowered'} ${fmt(Math.abs(lift), 2)} cm so the back side seam and inside leg are the same length as the front.` : 'Front and back seams are the same length.',
       faceNote(),
       balloon ? `Seam allowance ${fmt(SA)} cm, including the gathered edge.` : `Seam allowance ${fmt(SA)} cm, hem allowance ${fmt(HA)} cm (bagged hem: stitch the layers together at the hem line, level, then trim to 1 cm).`,
@@ -579,7 +648,7 @@ export function draftTrouserLeg(input) {
         joinCm: J, joinMeasuredCm: r2(legTop), lengthCm: r2(L), hemFromWaistCm: r2(hemFromWaist),
         kneeCm: !balloon && stations.length === 3 ? r2(stations[1][1]) : null, hemCm: r2(balloon ? bandCirc : hemCirc),
         bandCm: bandCirc ? r2(bandCirc) : null, gatheredEdgeCm: balloon ? r2(hemCirc) : null, widestCm: balloon ? r2(maxCirc) : null, gatherRatio: balloon ? r2(hemCirc / bandCirc) : null, bandUnderlapCm: balloon && slit ? G.balloon.bandUnderlapCm : null,
-        backHemTrueCm: r2(lift), slitCm: slit, thighCm: isNum(m.thigh) ? r1(m.thigh) : null,
+        backHemTrueCm: r2(lift), slitCm: slit, zipTurnDeg: r1(zipTurn), kneeLineCm: !balloon && stations.length === 3 ? r2(stations[1][0]) : null, thighCm: isNum(m.thigh) ? r1(m.thigh) : null,
       },
       shape3d: { type: 'leg', anchor: 'join:trouser-leg', shape, rings },
       notes, warnings,

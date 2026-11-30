@@ -494,11 +494,17 @@ test('the puff top follows the join band\'s curve (its ends drop the band\'s ris
 });
 
 test('drafting stays fast enough for live redraws in every band', () => {
+  // The fastest of several runs: under a parallel test run other work can stall any one
+  // run, but not every one, so this measures the drafting and not the machine's load.
   for (const b of FIT_BANDS.map((x) => x.id)) {
     bodice(b, 'high');
-    const t0 = performance.now();
-    for (let i = 0; i < 5; i++) bodice(b, 'high');
-    assert.ok((performance.now() - t0) / 5 < 40, `band ${b} bodice takes ${((performance.now() - t0) / 5).toFixed(0)} ms`);
+    let best = Infinity;
+    for (let i = 0; i < 7; i++) {
+      const t0 = performance.now();
+      bodice(b, 'high');
+      best = Math.min(best, performance.now() - t0);
+    }
+    assert.ok(best < 40, `band ${b} bodice takes ${best.toFixed(0)} ms`);
   }
 });
 
@@ -592,7 +598,9 @@ test('made to measure with the waist at or above the bust: the join follows the 
   ]) {
     const r = draftBodice({ measurements: m, fit: { mode: 'measure' }, options: { neckline: 'high' } });
     assert.equal(r.ok, true, `${JSON.stringify(m)}: ${r.reason}`);
-    const d = r.draft, want = FIT_BANDS.find((x) => m.bust <= x.bust[1]).id;
+    // the waist plays no part: the same bust with an ordinary waist gets the same join
+    const d = r.draft, want = draftBodice({ measurements: { ...m, waist: m.bust - 20 }, fit: { mode: 'measure' }, options: { neckline: 'high' } }).draft.band;
+    assert.ok(FIT_BANDS.findIndex((x) => x.id === want) >= FIT_BANDS.findIndex((x) => m.bust <= x.bust[1]), 'never below the bust\'s band');
     assert.equal(d.band, want, `${m.bust}/${m.waist}: band ${d.band}`);
     const s = draftSleeve({ measurements: m, fit: { mode: 'measure' }, options: { shape: 'straight', length: 'wrist' } }).draft;
     assert.equal(s.band, d.band);
@@ -670,4 +678,78 @@ test('the wrist bell keeps the same character in every band (spread capped); def
   const plain = draftSleeve({ measurements: M, fit: { mode: 'band', band: 'C' } });
   assert.equal(plain.draft.options.shape, MODULES.sleeve.defaults.shape);
   assert.equal(plain.draft.options.length, MODULES.sleeve.defaults.length);
+});
+
+// ---------------------------------------------------------------------------
+// Fix round 3: zip edges square to the underarm seams, bust point height, open underarm.
+// ---------------------------------------------------------------------------
+/** Inside angle (degrees) at the corner where edge `a` ends and edge `b` starts, from the outline's own segments. */
+function cornerDeg(p, a, b) {
+  const A = edgePts(p, a), B = edgePts(p, b), c = A[A.length - 1];
+  assert.ok(near(c, B[0]), `${p.id}: ${a} ends where ${b} starts`);
+  return angleDeg([A[A.length - 2][0] - c[0], A[A.length - 2][1] - c[1]], [B[1][0] - c[0], B[1][1] - c[1]]);
+}
+
+test('zip edges meet the underarm seams at 90° (± 2°) on the cap and on every sleeve, and keep the join length', () => {
+  const bodies = [M, { bust: 80, waist: 62, hip: 88, height: 155 }, { bust: 130, waist: 112, hip: 140, height: 178 }, { bust: 92, waist: 96, hip: 100, height: 162, upperArm: 30 }];
+  for (const m of bodies) {
+    for (const fit of [...FIT_BANDS.map((b) => b.id), 'mtm']) {
+      const d = bodice(fit, 'high', m), J = joinCircumference('sleeve', d.band);
+      const cap = piece(d, 'cap-sleeve');
+      const at = (p, a, b) => { const x = cornerDeg(p, a, b); assert.ok(Math.abs(x - 90) <= 2, `${m.bust} ${fit} ${p.id} ${a}/${b}: ${x.toFixed(1)}°`); };
+      at(cap, 'underarm-front', 'join'); at(cap, 'join', 'underarm-back');
+      // the cap's seam also leaves the (level) crown end square, so the open underarm edge has no real point at
+      // the seam (the crown's last sampled segment is a few degrees off level, hence the looser check)
+      for (const x of [cornerDeg(cap, 'crown-front-lower', 'underarm-front'), cornerDeg(cap, 'underarm-back', 'crown-back-lower')]) assert.ok(Math.abs(x - 90) <= 5, `${m.bust} ${fit} crown/seam ${x.toFixed(1)}°`);
+      assert.ok(Math.abs(edgeLen(cap, 'join') - J) < 1e-3);
+      assert.ok(Math.abs(edgeLen(cap, 'underarm-front') - edgeLen(cap, 'underarm-back')) < 1e-3);
+      for (const shape of SHAPES) {
+        for (const length of LENGTHS) {
+          const s = sleeve(fit, shape, length, m);
+          assert.equal(s.band, d.band);
+          const top = s.pieces.find((p) => p.edges.join);
+          at(top, 'join', 'underarm-front'); at(top, 'underarm-back', 'join');
+          assert.ok(Math.abs(edgeLen(top, 'join') - J) < 1e-3);
+          assert.ok(Math.abs(edgeLen(top, 'underarm-front') - edgeLen(top, 'underarm-back')) < 1e-3);
+        }
+      }
+    }
+  }
+});
+
+test('bust point: Aldrich\'s 25.5 cm below the front neck point at bust 88, within 1 cm of her grading in every band', () => {
+  const W = BODICE.necklines.high.widenCm;
+  const npToBp = (d) => {
+    const f = piece(d, 'front'), sh = edgePts(f, 'shoulder'), bp = f.markers.find((x) => x.kind === 'bust-point').at;
+    const u = [(sh[1][0] - sh[0][0]) / dist(sh[0], sh[1]), (sh[1][1] - sh[0][1]) / dist(sh[0], sh[1])];
+    const np = [sh[0][0] - u[0] * W, sh[0][1] - u[1] * W]; // block neck point (the high neck is widened along the shoulder)
+    return bp[1] - np[1];
+  };
+  const aldrich = (bust) => 1.5 + 21 + 0.5 + 2.5 + 0.1 * (bust - 88); // 0–1, armscye depth, + 0.5, bust point 2.5 below; +0.5 cm a size
+  const size12 = npToBp(bodice('mtm', 'high', { bust: 88, waist: 70, hip: 96, height: 166 }));
+  assert.ok(Math.abs(size12 - aldrich(88)) < 0.3, `bust 88: ${size12.toFixed(2)} cm`);
+  for (const b of FIT_BANDS) {
+    const x = npToBp(bodice(b.id, 'high'));
+    assert.ok(Math.abs(x - aldrich(b.bust[1])) < 1, `band ${b.id}: neck point to bust point ${x.toFixed(2)} cm, Aldrich ${aldrich(b.bust[1]).toFixed(2)}`);
+  }
+});
+
+test('the open underarm is described honestly, with the real lengths', () => {
+  for (const b of [...BANDS, 'mtm']) {
+    const d = bodice(b, 'square');
+    const f = piece(d, 'front'), k = piece(d, 'back'), cap = piece(d, 'cap-sleeve');
+    const bodiceOpen = edgeLen(f, 'armhole-lower') + edgeLen(k, 'armhole-lower');
+    const capOpen = edgeLen(cap, 'crown-front-lower') + edgeLen(cap, 'crown-back-lower');
+    assert.ok(Math.abs(d.summary.openUnderarmBodiceCm - bodiceOpen) < 0.06);
+    assert.ok(Math.abs(d.summary.openUnderarmCapCm - capOpen) < 0.06);
+    const note = d.notes.find((t) => /What the open underarm means/.test(t));
+    assert.ok(note, `${b}: open underarm note`);
+    assert.ok(note.includes(`${Math.round(bodiceOpen * 10) / 10} cm of the bodice armhole`), note);
+    assert.ok(note.includes(`${Math.round(capOpen * 10) / 10} cm of the cap edge`), note);
+    assert.match(note, /real opening under the arm/);
+    assert.ok(!d.notes.some((t) => /gape a little/.test(t)), 'no soft-pedalling');
+    // the zip's end sits where the cap's underarm seam says
+    const zipNote = d.notes.find((t) => /zip's end sits/.test(t));
+    assert.ok(zipNote.includes(`${Math.round(edgeLen(cap, 'underarm-front') * 10) / 10} cm below the armpit`), zipNote);
+  }
 });

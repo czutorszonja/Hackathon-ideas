@@ -174,6 +174,14 @@ export class BasketWindow {
    * Add the shop's stylesheet and this window's layout to the page head.
    */
   static addStyles() {
+    // The bridge page has no viewport tag, so a phone would show it at desktop width,
+    // too small to read. Add one before the styles.
+    if (![...document.head.querySelectorAll("meta")].some((meta) => meta.name === "viewport")) {
+      const viewport = document.createElement("meta");
+      viewport.name = "viewport";
+      viewport.content = "width=device-width, initial-scale=1";
+      document.head.append(viewport);
+    }
     // Resolved from this module, so the bridge page's own location does not matter.
     const sheet = document.createElement("link");
     sheet.rel = "stylesheet";
@@ -300,7 +308,7 @@ export class BasketWindow {
         reference: state.reference,
         added,
         basket: { lineCount: basket.lineCount, subtotal: basket.subtotal },
-        shopUrl: BasketWindow.shopLink(null),
+        shopUrl: BasketWindow.shopLink([state.request]),
         message: `${what} is in the visitor's basket at ${BasketWindow.SITE_NAME}, saved in this browser. Basket: ${basket.lineCount} line${basket.lineCount === 1 ? "" : "s"}, ${basket.subtotal}. They can review it and check out at the shop page (shopUrl). Nothing is ordered or paid yet.`,
       };
     }
@@ -362,14 +370,15 @@ export class BasketWindow {
   }
 
   /**
-   * Build the link to the shop page: to its basket section, or one that carries lines.
+   * Build the link to the shop page that carries basket lines (#basket=...). The shop adds
+   * only what its basket lacks, so the link is safe to open after the cut was saved here,
+   * and it still works in another browser.
    *
-   * :param lines: The lines, each with fabricId, colourId and metres, or null for a plain
-   *   link to the basket (when the cut is already saved in it).
+   * :param lines: The lines, each with fabricId, colourId and metres.
    * :return: The link.
    */
   static shopLink(lines) {
-    return `${BasketWindow.SHOP_PAGE}${lines ? basketHash(lines) : "#basket"}`;
+    return `${BasketWindow.SHOP_PAGE}${basketHash(lines)}`;
   }
 
   /**

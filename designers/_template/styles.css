@@ -318,7 +318,12 @@ body > dialog button { margin-right: 8px; }
   .assistant-review dd { margin-bottom: 8px; }
   .filters label { max-width: none; }
 }
-@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+/* Reduced motion: the page and the assistant's runtime (its spinner and pulsing dots,
+   whose styles it adds to the page) end each animation at once and do not repeat it. */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
 
 /* The runtime's small controls (the actions summary, the API-key help link): give them
    at least 24 px targets (WCAG 2.2 target size). */

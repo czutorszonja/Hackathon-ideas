@@ -3,8 +3,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as THREE from '../vendor/three/three.module.js';
-import { SCAN_TIPS, SEAT_ALLOWANCE_CM, loadScanFile, normalizeScan, measureBody, measureScanFile } from '../js/measure-scan.js';
-import { makeSampleBody, geometryToOBJ } from '../js/sample-body.js';
+import { SCAN_TIPS, SEAT_ALLOWANCE_CM, SCAN_LIMB_LIMITS, loadScanFile, normalizeScan, measureBody, measureScanFile } from '../js/measure-scan.js';
+import { makeSampleBody, geometryToOBJ, fuseBody } from '../js/sample-body.js';
+import { BODY_LIMITS } from '../js/garments/common.js';
 
 const SAMPLE_URL = new URL('../samples/sample-body.obj', import.meta.url);
 const TRUTH = { bust: 90, waist: 70, hip: 96, height: 165 };
@@ -526,4 +527,368 @@ test('measureScanFile passes the per-figure confidence through', async () => {
   assert.equal(r.limbConfidence, 'good');
   assert.equal(r.figureConfidence.shoulder, 'good');
   assert.equal(typeof r.noteFigures, 'object');
+});
+
+// ---------------------------------------------------------------------------
+// Single-surface scans (review round 3). A phone scan is one closed surface:
+// where an arm touches the side, or a hand the hip, the surfaces join. The
+// generator's parts pass through each other instead, so fuseBody rebuilds the
+// body as one surface for these tests.
+
+const fusedCache = new Map();
+function fused(opts = {}) {
+  const key = JSON.stringify(opts);
+  if (!fusedCache.has(key)) {
+    const g = fuseBody(makeSampleBody(opts));
+    fusedCache.set(key, { g, t: g.userData.truth, r: measureBody(new THREE.Mesh(g)) });
+  }
+  return fusedCache.get(key);
+}
+const FIGS = ['bust', 'waist', 'hip', ...NEW_FIGS];
+// a figure that is off by more than 2 cm must not be marked 'good'
+function assertNoHiddenErrors(r, t, label) {
+  for (const k of FIGS) {
+    const v = r.measurements[k];
+    if (v === null || r.figureConfidence[k] !== 'good') continue;
+    assert.ok(Math.abs(v - t[k]) <= 2, `${label}: ${k} ${v} vs ${t[k].toFixed(1)} is marked good. Notes: ${r.notes.join(' | ')}`);
+  }
+}
+const noteFor = (r, k, re) => r.notes.find((n) => re.test(n) && (r.noteFigures[n] || []).includes(k));
+
+test('fuseBody makes one closed surface and keeps the truth values', () => {
+  const src = makeSampleBody({ armAngleDeg: 3 });
+  const g = fuseBody(src);
+  assert.deepEqual(g.userData.truth, src.userData.truth);
+  const I = g.index.array, nV = g.attributes.position.count;
+  const edges = new Map();
+  for (let i = 0; i < I.length; i += 3) for (let e = 0; e < 3; e++) {
+    const a = I[i + e], b = I[i + (e + 1) % 3], key = Math.min(a, b) * nV + Math.max(a, b);
+    edges.set(key, (edges.get(key) || 0) + 1);
+  }
+  for (const c of edges.values()) assert.equal(c % 2, 0, 'no open edges');
+  const parent = Int32Array.from({ length: nV }, (_, i) => i);
+  const root = (x) => { while (parent[x] !== x) x = parent[x] = parent[parent[x]]; return x; };
+  for (let i = 0; i < I.length; i += 3) { parent[root(I[i])] = root(I[i + 1]); parent[root(I[i + 1])] = root(I[i + 2]); }
+  const roots = new Set();
+  for (let i = 0; i < nV; i++) roots.add(root(i));
+  assert.equal(roots.size, 1, 'one piece: arms and legs joined to the body');
+});
+
+test('single-surface scan of the default body measures like the separate parts', () => {
+  const { t, r } = fused();
+  assert.equal(r.ok, true, r.reason);
+  assertGirths(r.measurements, TRUTH, 1, 'fused');
+  assertNewFigures(r.measurements, t, 1.5, 'fused');
+  assert.equal(r.confidence, 'good', r.notes.join(' | '));
+  assert.equal(r.limbConfidence, 'good', r.notes.join(' | '));
+  // and through normalizeScan, as an uploaded file goes
+  const n = normalizeScan(new THREE.Mesh(fused().g));
+  assert.equal(n.ok, true, n.reason);
+  assertGirths(measureBody(n.mesh).measurements, TRUTH, 1, 'fused, normalized');
+});
+
+test('arms merging under the armpits: the bust is not read small, and is marked check', () => {
+  for (const opts of [{ armAngleDeg: 12 }, { armAngleDeg: 12, heightCm: 178, bust: 104, waist: 88, hip: 108 }]) {
+    const { t, r } = fused(opts);
+    const label = JSON.stringify(opts);
+    assert.equal(r.ok, true, r.reason);
+    // before: 85 for a 90 bust and 99.5 for 104, both marked good
+    assert.ok(Math.abs(r.measurements.bust - t.bust) <= 1, `${label} bust ${r.measurements.bust} vs ${t.bust}`);
+    assert.equal(r.figureConfidence.bust, 'check', `${label}: ${r.notes.join(' | ')}`);
+    assert.ok(noteFor(r, 'bust', /arms join your sides/i), `${label}: ${r.notes.join(' | ')}`);
+    // the bust loop shown on the page is the trunk with the arms cut off
+    assert.ok(r.slices.bust.loop.every(([x]) => Math.abs(x) < 17.5 * t.height / 165), `${label}: bust loop reaches out to the arms`);
+    assertNoHiddenErrors(r, t, label);
+  }
+});
+
+test('arms down on a single surface: no short arm length, and no bust or hip marked good', () => {
+  for (const opts of [{ armAngleDeg: 3 }, { armAngleDeg: 3, heightCm: 168, bust: 120, waist: 105, hip: 128 }]) {
+    const { t, r } = fused(opts);
+    const label = JSON.stringify(opts);
+    assert.equal(r.ok, true, r.reason);
+    // before: arm length 36 cm (truth 59.8) marked good; the hand merges into
+    // the hip, so the arm can't be followed to the wrist
+    assert.equal(r.measurements.armLength, null, `${label} armLength ${r.measurements.armLength}`);
+    assert.equal(r.figureConfidence.armLength, 'missing');
+    assert.ok(noteFor(r, 'armLength', /arm length/i), `${label}: ${r.notes.join(' | ')}`);
+    // before: a 120 bust read 131.5 and was marked good on the fuller body
+    assert.equal(r.confidence, 'poor', `${label}: ${r.notes.join(' | ')}`);
+    assert.ok(r.notes.some((n) => /bust/i.test(n) && /arm/i.test(n)), `${label}: ${r.notes.join(' | ')}`);
+    assertNoHiddenErrors(r, t, label);
+  }
+});
+
+test('an arm length that does not fit the height is left out with a note', () => {
+  for (const armLengthScale of [0.8, 1.25]) {
+    const g = makeSampleBody({ armLengthScale });
+    const r = measureBody(new THREE.Mesh(g));
+    assert.equal(r.ok, true, r.reason);
+    assert.equal(r.measurements.armLength, null, `scale ${armLengthScale}: ${r.measurements.armLength} (truth ${g.userData.truth.armLength.toFixed(1)})`);
+    assert.equal(r.figureConfidence.armLength, 'missing');
+    assert.ok(noteFor(r, 'armLength', /not a usual arm length for your height/i), r.notes.join(' | '));
+    // the other figures are untouched
+    assertNewFigures(r.measurements, g.userData.truth, 1.5, `scale ${armLengthScale}`, ['upperArm', 'thigh', 'shoulder', 'backLength', 'bodyRise']);
+  }
+});
+
+test('scan limb figures stay inside the ranges the studio accepts', () => {
+  for (const [k, lim] of Object.entries(SCAN_LIMB_LIMITS)) assert.deepEqual(lim, BODY_LIMITS[k], k);
+  assert.deepEqual(Object.keys(SCAN_LIMB_LIMITS).sort(), [...NEW_FIGS].sort());
+  // a short body's back length (about 30 cm) is below the 32 cm the page takes
+  const g = makeSampleBody({ heightCm: 130, bust: 76, waist: 58, hip: 84 });
+  const r = measureBody(new THREE.Mesh(g));
+  assert.equal(r.ok, true, r.reason);
+  assert.ok(g.userData.truth.backLength < BODY_LIMITS.backLength[0]);
+  assert.equal(r.measurements.backLength, null);
+  assert.equal(r.figureConfidence.backLength, 'missing');
+  assert.ok(noteFor(r, 'backLength', /32–55 cm/), r.notes.join(' | '));
+  for (const opts of [{ heightCm: 130, bust: 76, waist: 58, hip: 84 }, { heightCm: 210, bust: 110, waist: 90, hip: 115 }, { armAngleDeg: 3 }]) {
+    const m = measureBody(new THREE.Mesh(makeSampleBody(opts))).measurements;
+    for (const k of NEW_FIGS) {
+      if (m[k] === null) continue;
+      const [lo, hi] = BODY_LIMITS[k];
+      assert.ok(m[k] >= lo && m[k] <= hi, `${JSON.stringify(opts)} ${k} ${m[k]} outside ${lo}-${hi}`);
+    }
+  }
+});
+
+// ---------------------------------------------------------------------------
+// Single-surface scans, review round 4: touching thighs, hands on the hips,
+// one-sided poses, and arms that touch the side for a short way.
+
+const H185 = { heightCm: 185, bust: 96, waist: 80, hip: 98 };
+
+test('touching inner thighs: body rise and thigh are not read deep and small, and are marked check', () => {
+  // the generator's legs touch for ~6 cm under the crotch on this body (and
+  // on the short one at some arm angles); fused, they make one pinched loop
+  // there, so the gap between the legs opens lower down
+  for (const opts of [{ ...H185, armAngleDeg: 5 }, { ...H185, armAngleDeg: 15 }, { ...H185, armAngleDeg: 25 }, { heightCm: 155, bust: 79, waist: 60, hip: 86, armAngleDeg: 12 }]) {
+    const { t, r } = fused(opts);
+    const label = JSON.stringify(opts);
+    assert.equal(r.ok, true, r.reason);
+    // before: body rise 35.5-37 for 29.4 and thigh 55-56.5 for 59.8, both good
+    assertNewFigures(r.measurements, t, 1.5, label, ['bodyRise', 'thigh']);
+    assert.ok(Math.abs(r.measurements.crotchHeight - t.crotchHeight) <= 1.5, `${label} crotch ${r.measurements.crotchHeight} vs ${t.crotchHeight.toFixed(1)}`);
+    for (const k of ['bodyRise', 'thigh']) {
+      assert.equal(r.figureConfidence[k], 'check', `${label} ${k}: ${r.notes.join(' | ')}`);
+      assert.ok(noteFor(r, k, /inner thighs touch/i), `${label}: ${r.notes.join(' | ')}`);
+    }
+    assert.ok(!r.notes.some((n) => /hands seem to touch your thighs/i.test(n)), `${label}: ${r.notes.join(' | ')}`);
+    assertNoHiddenErrors(r, t, label);
+  }
+  // the same bodies as separate parts, and the default fused body (whose
+  // crotch only fuses for a centimetre), get no thigh note
+  for (const r of [measureBody(new THREE.Mesh(makeSampleBody(H185))), fused().r]) {
+    assert.ok(!r.notes.some((n) => /inner thighs/i.test(n)), r.notes.join(' | '));
+    assert.equal(r.figureConfidence.bodyRise, 'good');
+  }
+});
+
+test('hands resting on the hips or waist of a single surface: the hip and waist get a note', () => {
+  // before: hip 107.5 for 96 (and waist 123 for 105) with no hip or waist note
+  for (const [opts, figs] of [[{ armAngleDeg: 3 }, ['hip']], [{ armAngleDeg: 3, heightCm: 168, bust: 120, waist: 105, hip: 128 }, ['hip', 'waist']]]) {
+    const { t, r } = fused(opts);
+    const label = JSON.stringify(opts);
+    for (const k of figs) {
+      assert.ok(r.measurements[k] > t[k] + 4, `${label} ${k} ${r.measurements[k]} (the hand is in the loop)`);
+      assert.equal(r.figureConfidence[k], 'poor', `${label} ${k}`);
+      assert.ok(noteFor(r, k, k === 'hip' ? /hands seem to touch your hips/i : /touch your body at waist level/i), `${label} ${k}: ${r.notes.join(' | ')}`);
+    }
+    assertNoHiddenErrors(r, t, label);
+  }
+  // arms clear of the body: no hip or waist note
+  const clear = fused().r;
+  assert.ok(!clear.notes.some((n) => /hips|waist level/i.test(n)), clear.notes.join(' | '));
+});
+
+test('a note about the bust leaves the other skirt figures good', () => {
+  const { r } = fused({ armAngleDeg: 12 });
+  assert.equal(r.figureConfidence.bust, 'check');
+  for (const k of ['height', 'waist', 'hip', 'hipDepth', 'skirtLength']) assert.equal(r.figureConfidence[k], 'good', `${k}: ${r.notes.join(' | ')}`);
+  assert.equal(r.confidence, 'check');
+  assert.deepEqual(r.noteFigures[noteFor(r, 'bust', /arms join your sides/i)], ['bust']);
+});
+
+test('arms down on a single surface: no note about a missing upper-arm figure, and a plain arm length note', () => {
+  const { r } = fused({ armAngleDeg: 3 });
+  assert.equal(r.measurements.upperArm, null);
+  assert.ok(!r.notes.some((n) => /upper-arm figure may be off/i.test(n)), r.notes.join(' | '));
+  // the trail can end at a hand on the hip or at a scan cut off at the wrists
+  assert.ok(noteFor(r, 'armLength', /couldn’t follow your arms down to your hands/i), r.notes.join(' | '));
+});
+
+test('one arm joining under the armpit: only that side is cut off the bust', () => {
+  const src = makeSampleBody({ armAngleDeg: 35, armAngleDegRight: 12 });
+  assert.equal(src.userData.truth.armAngleDeg, 35);
+  const g = fuseBody(src);
+  // widen the trunk 0.8 cm on the clear (left) side from 0.70 H up, as a back
+  // or a high bust can; the cut must not clip it off
+  const p = g.attributes.position.array;
+  for (let i = 0; i < p.length; i += 3) {
+    const x = p[i], y = p[i + 1];
+    if (x > 8 && x <= 17.5 && y < 0.8 * 165) p[i] = x + 0.8 * Math.min(1, Math.max(0, (y - 0.7 * 165) / 2)) * Math.min(1, (x - 8) / 6);
+  }
+  const r = measureBody(new THREE.Mesh(g));
+  assert.equal(r.ok, true, r.reason);
+  assert.ok(noteFor(r, 'bust', /arms join your sides/i), r.notes.join(' | '));
+  const y = r.slices.bust.y;
+  let trunkLeft = -Infinity; // the trunk's own left edge at the bust level
+  const I = g.index.array;
+  for (let t = 0; t < I.length; t += 3) for (let e = 0; e < 3; e++) {
+    const a = I[t + e] * 3, b = I[t + (e + 1) % 3] * 3;
+    if ((p[a + 1] - y) * (p[b + 1] - y) >= 0) continue;
+    const x = p[a] + ((y - p[a + 1]) / (p[b + 1] - p[a + 1])) * (p[b] - p[a]);
+    if (x > 0 && x < 17.5) trunkLeft = Math.max(trunkLeft, x);
+  }
+  const xs = r.slices.bust.loop.map(([x]) => x);
+  assert.ok(Math.abs(Math.max(...xs) - trunkLeft) < 0.25, `clear side cut: loop reaches ${Math.max(...xs)}, trunk ${trunkLeft.toFixed(2)}`);
+  assert.ok(Math.min(...xs) > -16, `joined side not cut: ${Math.min(...xs)}`);
+  assert.ok(Math.abs(r.measurements.bust - 91) <= 1, `bust ${r.measurements.bust}`);
+});
+
+test('an arm that touches the side for a short way is followed past it', () => {
+  // before: a full bust at 25 degrees lost both arms ("We couldn't follow your arms")
+  const { t, r } = fused({ heightCm: 172, bust: 130, waist: 118, hip: 138, armAngleDeg: 25 });
+  assertNewFigures(r.measurements, t, 1.5, 'H172 B130 a25', ['upperArm', 'armLength']);
+  assertNoHiddenErrors(r, t, 'H172 B130 a25');
+  // a hand that rests on the hip and comes clear again below gives a wrist,
+  // but the arm length is marked check
+  const down = fused({ heightCm: 155, bust: 79, waist: 60, hip: 86, armAngleDeg: 3 });
+  if (down.r.measurements.armLength !== null) {
+    assert.ok(Math.abs(down.r.measurements.armLength - down.t.armLength) <= 1.5, `armLength ${down.r.measurements.armLength}`);
+    assert.equal(down.r.figureConfidence.armLength, 'check', down.r.notes.join(' | '));
+  }
+  assertNoHiddenErrors(down.r, down.t, 'H155 a3');
+});
+
+// ---------------------------------------------------------------------------
+// Review round 5: firmer thigh contact, coarse meshes, rough surfaces, and
+// figures that hang off a misread crotch or waist.
+
+// Press the thighs together: each leg moves d cm towards the middle, ramped in
+// over the 4 cm under the crotch, before the body is fused into one surface.
+function squeezedThighs(opts, d) {
+  const g = makeSampleBody(opts);
+  const cy = g.userData.truth.crotchHeight, p = g.attributes.position.array;
+  for (let i = 0; i < p.length; i += 3) {
+    const x = p[i], y = p[i + 1];
+    if (y < cy - 0.01 && y > 5 && Math.abs(x) < 22) p[i] -= Math.sign(x) * d * Math.min(1, (cy - y) / 4);
+  }
+  return fuseBody(g);
+}
+// Seeded Gaussian noise on every vertex (sigma in cm), as a rough phone scan.
+function noisy(g, sigma, seed = 7) {
+  const out = g.clone(), p = out.attributes.position.array;
+  let s = seed;
+  const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+  for (let i = 0; i < p.length; i++) p[i] += sigma * Math.sqrt(-2 * Math.log(rnd() + 1e-12)) * Math.cos(2 * Math.PI * rnd());
+  return out;
+}
+const H155 = { heightCm: 155, bust: 79, waist: 60, hip: 86 };
+
+test('thighs pressed together, or fused on a coarse grid: the crotch is found where the legs meet', () => {
+  const cases = [
+    // before: body rise 38 for 29.4 and thigh 54.5 for 59.8, both good
+    [`${JSON.stringify(H185)} a8 cell 1`, () => fuseBody(makeSampleBody({ ...H185, armAngleDeg: 8 }), { cell: 1 })],
+    [`${JSON.stringify(H185)} a25 cell 1`, () => fuseBody(makeSampleBody({ ...H185, armAngleDeg: 25 }), { cell: 1 })],
+    // before: thigh 39 for 50.1 marked good (body rise dropped)
+    ['H155 pressed 1.5 cm', () => squeezedThighs({ ...H155, armAngleDeg: 20 }, 1.5)],
+    // before: body rise +8.6 and +5.6, thigh -5.8 and -3.9
+    ['H185 pressed 0.5 cm', () => squeezedThighs({ ...H185, armAngleDeg: 20 }, 0.5)],
+    ['H165 pressed 1 cm', () => squeezedThighs({ armAngleDeg: 20 }, 1)],
+  ];
+  for (const [label, make] of cases) {
+    const g = make(), t = g.userData.truth;
+    const r = measureBody(new THREE.Mesh(g));
+    assert.equal(r.ok, true, r.reason);
+    assert.ok(Math.abs(r.measurements.crotchHeight - t.crotchHeight) <= 1.5, `${label} crotch ${r.measurements.crotchHeight} vs ${t.crotchHeight.toFixed(1)}`);
+    assertNewFigures(r.measurements, t, 1.5, label, ['bodyRise', 'thigh']);
+    for (const k of ['bodyRise', 'thigh']) {
+      assert.equal(r.figureConfidence[k], 'check', `${label} ${k}: ${r.notes.join(' | ')}`);
+      assert.ok(noteFor(r, k, /inner thighs touch.*a few centimetres out/i), `${label}: ${r.notes.join(' | ')}`);
+    }
+    assertNoHiddenErrors(r, t, label);
+  }
+});
+
+test('a crotch at an odd height drops body rise, thigh and crotch height together', () => {
+  const t = makeSampleBody().userData.truth, cy = t.crotchHeight, wy = t.waistHeight;
+  const remap = (f) => {
+    const g = makeSampleBody(), p = g.attributes.position.array;
+    for (let i = 1; i < p.length; i += 3) p[i] = f(p[i]);
+    return g;
+  };
+  for (const [label, f] of [
+    // legs a fifth shorter: crotch at 0.415 of height
+    ['short legs', (y) => (y < cy ? 0.8 * y : y - 0.2 * cy)],
+    // waist to crotch 45 % longer: body rise about 0.22 of height
+    ['long rise', (y) => (y < cy + 1 ? y : y < wy - 1 ? cy + 1 + 1.45 * (y - cy - 1) : y + 0.45 * (wy - cy - 2))],
+  ]) {
+    const r = measureBody(new THREE.Mesh(remap(f)));
+    assert.equal(r.ok, true, r.reason);
+    for (const k of ['bodyRise', 'thigh', 'crotchHeight']) assert.equal(r.measurements[k], null, `${label} ${k} ${r.measurements[k]}`);
+    for (const k of ['bodyRise', 'thigh']) {
+      assert.equal(r.figureConfidence[k], 'missing', `${label} ${k}`);
+      assert.ok(noteFor(r, k, /couldn’t tell where your legs meet/i), `${label}: ${r.notes.join(' | ')}`);
+    }
+    assert.equal(r.slices.thigh, undefined, `${label}: no thigh loop shown`);
+    // the arm and shoulder figures don't hang off the crotch
+    for (const k of ['upperArm', 'shoulder']) assert.ok(Number.isFinite(r.measurements[k]), `${label} ${k}`);
+  }
+});
+
+test('a rough scan surface: no false hand-on-hip note, and the girths are marked check', () => {
+  for (const opts of [{ armAngleDeg: 25 }, { armAngleDeg: 25, heightCm: 178, bust: 104, waist: 88, hip: 108 }]) {
+    const { g, t } = fused(opts);
+    const label = JSON.stringify(opts);
+    const r = measureBody(new THREE.Mesh(noisy(g, 0.3)));
+    assert.equal(r.ok, true, r.reason);
+    // before: 3 mm of noise read as a crease, so the hip was 'poor' with a
+    // note that the hands touch the hips
+    assert.ok(!r.notes.some((n) => /hands seem to touch your hips|touch your body at waist level/i.test(n)), `${label}: ${r.notes.join(' | ')}`);
+    // the noise makes every tape girth read 1.5-3 cm big: say so
+    for (const k of ['bust', 'waist', 'hip', 'thigh']) {
+      assert.notEqual(r.figureConfidence[k], 'good', `${label} ${k} ${r.measurements[k]} vs ${t[k].toFixed(1)}`);
+      assert.ok(noteFor(r, k, /surface is rough/i), `${label} ${k}: ${r.notes.join(' | ')}`);
+    }
+    assertNoHiddenErrors(r, t, `${label} noise 3 mm`);
+    // 1 mm of noise is fine: no rough note, and the skirt figures stay good
+    const fine = measureBody(new THREE.Mesh(noisy(g, 0.1)));
+    assert.ok(!fine.notes.some((n) => /rough|hands seem to touch/i.test(n)), `${label} 1 mm: ${fine.notes.join(' | ')}`);
+    assert.equal(fine.confidence, 'good', `${label} 1 mm: ${fine.notes.join(' | ')}`);
+  }
+  // hands resting on the hips are still found through the noise
+  const { g, t } = fused({ armAngleDeg: 3 });
+  const r = measureBody(new THREE.Mesh(noisy(g, 0.3)));
+  assert.equal(r.figureConfidence.hip, 'poor');
+  assert.ok(noteFor(r, 'hip', /hands seem to touch your hips/i), r.notes.join(' | '));
+  assertNoHiddenErrors(r, t, 'a3 noise 3 mm');
+});
+
+test('coarse single-surface scans (1 cm and 0.75 cm grid): no figure more than 2 cm out is marked good', () => {
+  const bodies = [{}, { heightCm: 178, bust: 104, waist: 88, hip: 108 }, { heightCm: 168, bust: 120, waist: 105, hip: 128 }, H155, H185, { heightCm: 150, bust: 100, waist: 85, hip: 110 }];
+  for (const [cell, angles, list] of [[1, [3, 12, 25], bodies], [0.75, [8, 15], bodies.slice(0, 3)]]) {
+    for (const b of list) for (const a of angles) {
+      const g = fuseBody(makeSampleBody({ ...b, armAngleDeg: a }), { cell });
+      const r = measureBody(new THREE.Mesh(g));
+      const label = `${JSON.stringify(b)} a${a} cell ${cell}`;
+      assert.equal(r.ok, true, `${label}: ${r.reason}`);
+      // before: H178 a3 at 1 cm had back length 43.5 for 41.0, marked good
+      assertNoHiddenErrors(r, g.userData.truth, label);
+    }
+  }
+});
+
+test('a waist level the scan can’t pin down marks back length and body rise check', () => {
+  const g = fuseBody(makeSampleBody({ heightCm: 178, bust: 104, waist: 88, hip: 108, armAngleDeg: 3 }), { cell: 1 });
+  const r = measureBody(new THREE.Mesh(g));
+  assert.notEqual(r.figureConfidence.waist, 'good');
+  for (const k of ['backLength', 'bodyRise']) {
+    assert.equal(r.figureConfidence[k], 'check', `${k}: ${r.notes.join(' | ')}`);
+    assert.ok(noteFor(r, k, /waist level isn’t clear/i), r.notes.join(' | '));
+  }
+  // a clear waist leaves them good
+  const clear = fused().r;
+  for (const k of ['backLength', 'bodyRise']) assert.equal(clear.figureConfidence[k], 'good', clear.notes.join(' | '));
 });

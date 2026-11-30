@@ -51,7 +51,7 @@
             <a class="btn primary" href="#measure">Start with your measurements</a>
             <a class="btn ghost" href="#outfit">Build an outfit</a>
           </div>
-          <p class="privacy-note" id="privacy-note">Your scan is measured in this browser and the studio uploads nothing; your figures and outfit are kept in this browser tab only, until you close it. If you use the assistant, your chat and the page figures it reads go to the AI provider you choose. The collective designers' sites are contacted only when you ask to see their pieces (their public catalogues; nothing about you is sent), and a question to a designer or to The Remnant Room goes to that site only after you allow it. Buying from the collective is a demo: the designers are fictional and nothing is charged or made.</p>
+          <p class="privacy-note" id="privacy-note">Your scan is measured in this browser and the studio uploads nothing. Your figures and outfit are kept in this browser tab only, until you close it. A scan file you use stays on this device until you press Forget my scan or Start again, or open the studio again after closing the tab. If you use the assistant, your chat and the page figures it reads go to the AI provider you choose. The collective designers' sites are contacted only when you ask to see their pieces (their public catalogues; nothing about you is sent), and a question to a designer or to The Remnant Room goes to that site only after you allow it. Buying from the collective is a demo: the designers are fictional and nothing is charged or made.</p>
         </div>
 
         <figure class="hero-art">
@@ -219,7 +219,7 @@
                 <p class="form-msg" id="measure-msg" role="status" aria-live="polite"></p>
               </div>
               <p class="hint" id="measure-source"></p>
-              <p class="hint keep-note">Kept in this browser tab only, so Back and reload find your work as you left it. <button type="button" class="linklike" id="forget-work">Start again</button></p>
+              <p class="hint keep-note">Kept in this browser tab only, so Back and reload find your work as you left it. <button type="button" class="linklike" id="forget-work">Start again</button> <button type="button" class="linklike" id="undo-forget" hidden>Undo</button></p>
             </form>
           </div>
 
@@ -254,6 +254,7 @@
               <p>Check these against a tape measure if you can. You can correct any of them on the <button type="button" class="linklike" id="scan-to-manual">With a tape</button> tab.</p>
               <div class="form-actions">
                 <button type="button" class="btn primary" id="scan-use">Use these measurements</button>
+                <button type="button" class="btn ghost" id="scan-forget">Forget my scan</button>
                 <p class="form-msg" id="scan-use-msg" role="status" aria-live="polite"></p>
               </div>
             </div>
@@ -262,7 +263,7 @@
 
         <aside class="fit-card" id="fit-card" aria-labelledby="fit-h">
           <h3 id="fit-h">Your fit</h3>
-          <p class="fit-headline" id="fit-headline" aria-live="polite"></p>
+          <p class="fit-headline" id="fit-headline"></p>
           <ol class="band-strip" id="band-strip" aria-label="Fit bands A to F and the UK sizes they cover"></ol>
           <form id="fit-form" class="fit-form" novalidate>
             <fieldset>
@@ -462,7 +463,6 @@
         <p class="form-msg" id="fabric-msg" role="status"></p>
       </form>
       <div class="fabric-faces" id="fabric-faces"></div>
-      <p class="sr-only" id="fabric-live" aria-live="polite"></p>
       <div class="layout-view" id="layout-view" role="img" aria-label="Cutting layout"></div>
       <p class="hint" id="layout-caption"></p>
       <div class="leftovers" id="leftovers"></div>

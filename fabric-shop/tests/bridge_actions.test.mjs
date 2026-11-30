@@ -231,6 +231,10 @@ class BridgeActionsTest {
     await withStorage(storage, async () => {
       const answer = BasketWindow.start({fabricId: "cotton-velvet", colourId: "midnight", metres: 2.3}, {callerOrigin: BridgeActionsTest.STUDIO});
       assert.ok(answer instanceof Promise);
+      // The bridge page has no viewport tag of its own; without one a phone shows the
+      // window at desktop width.
+      const viewport = document.head.querySelectorAll("meta").filter((m) => m.name === "viewport");
+      assert.deepEqual(viewport.map((m) => m.content), ["width=device-width, initial-scale=1"]);
       const summary = BridgeActionsTest.find(document.body, (element) => element.tag === "dl");
       const rows = summary.children.map((element) => element.textContent);
       // £22.00 x 2.3 = £50.60.
@@ -240,7 +244,9 @@ class BridgeActionsTest {
       BridgeActionsTest.byText("Add to my basket").dispatch("click");
       BridgeActionsTest.byText("Added to your basket");
       const link = BridgeActionsTest.byText("Open my basket at The Remnant Room");
-      assert.ok(link.href.endsWith("/#basket"), link.href);
+      // Like the designers' bag window, the link always carries the cut. The shop adds only
+      // what its basket lacks, so opening it now adds nothing twice.
+      assert.ok(link.href.endsWith("/#basket=cotton-velvet:midnight:2.3"), link.href);
       assert.equal(link.target, "_blank");
       assert.equal(link.rel, "noopener");
       assert.equal(link.focused, true);
@@ -250,6 +256,9 @@ class BridgeActionsTest {
       const result = await answer;
       const shop = new ShopPage({store: BasketStore.browser()});
       assert.deepEqual(shop.getState().basket.lines.map((l) => [l.fabricId, l.colourId, l.metres]), [["cotton-velvet", "midnight", 2.3]]);
+      assert.equal(shop.getState().basket.subtotal, "£50.60");
+      const opened = shop.addLinesFromLink(new URL(link.href).hash);
+      assert.deepEqual([opened.added.length, opened.already.length], [0, 1]);
       assert.equal(shop.getState().basket.subtotal, "£50.60");
       assert.deepEqual(Object.keys(result), ["ok", "addedToBasket", "reference", "added", "basket", "shopUrl", "message"]);
       assert.equal(result.addedToBasket, true);

@@ -85,6 +85,10 @@ export function faceSpec(choice, side) {
 /** Check a face choice {side1:{print?, colour?}, side2:{colour?}} against the studio's cloth. */
 function checkFaceChoice(faces, current) {
   if (!isPlainObject(faces)) return refuse("faces", "Faces must name side1 and/or side2.");
+  // nothing to change is not a choice: it must never quietly give a piece its own copy of the cloth
+  if (!Object.values(faces).some((f) => isPlainObject(f) ? Object.keys(f).length : f !== undefined)) {
+    return refuse("faces", "Say what to change: a side 1 print or colour, or a side 2 colour. Or reset the cloth.");
+  }
   const next = { side1: { ...current.side1 }, side2: { ...current.side2 } };
   for (const key of Object.keys(faces)) {
     if (key !== "side1" && key !== "side2") return refuse(`faces.${key}`, `"${key}" is not a face. Use side1 (print) or side2 (plain).`);
@@ -171,11 +175,16 @@ export function resolveBands(m, fit) {
     const body = {};
     for (const k of g.girths) body[k] = m[k];
     const suggested = S.bandFor(body);
+    // beyond band F no band fits; whether made to measure can be drafted is up to each piece
+    // (a piece that can't is set aside and says why), so the note never promises it
+    const largestBand = S.FIT_BANDS[S.FIT_BANDS.length - 1];
+    const over = g.girths.filter((k) => isNum(m[k]) && m[k] > largestBand[k][1]);
+    const beyond = over.length ? `Your ${over.join(" and ")} ${over.length > 1 ? "are" : "is"} larger than band ${largestBand.id}, the largest band.` : suggested.reason;
     const out = {
       label: g.label,
       girths: g.girths,
       suggestedBand: suggested.ok ? suggested.band : null,
-      suggestionNote: suggested.ok ? suggested.note : suggested.reason,
+      suggestionNote: suggested.ok ? suggested.note : beyond,
     };
     if (fit.mode === "measure") {
       const girths = S.madeToMeasureGirths(body);
@@ -188,7 +197,7 @@ export function resolveBands(m, fit) {
         out.mode = "measure";
         out.draftedAtCm = Object.fromEntries(Object.entries(S.madeToMeasureGirths(body)).map(([k, v]) => [k, round1(v)]));
         out.roomEachWayCm = S.ADJUST_RANGE_CM / 2;
-        out.note = `${suggested.reason} So these pieces are drafted made to measure.`;
+        out.note = `${beyond} So these pieces are drafted made to measure.`;
       } else {
         const band = S.FIT_BANDS.find((b) => b.id === bandId);
         const bf = S.bandFit(band, body);
@@ -204,7 +213,7 @@ export function resolveBands(m, fit) {
         const largest = BAND_IDS[BAND_IDS.length - 1];
         if (tight.length) {
           const better = out.suggestedBand && out.suggestedBand !== band.id ? `Band ${out.suggestedBand} or made to measure fits.` : "Made to measure fits.";
-          out.note = `Band ${band.id} is smaller than your ${tight.join(" and ")}: it will be tight. ${band.id === largest ? `No band is larger than ${largest}. ` : ""}${better}`;
+          out.note = `Band ${band.id} is smaller than your ${tight.join(" and ")}: it will be tight. ${band.id === largest ? `No band is larger than ${largest}.` : better}`;
         } else if (loose.length) {
           const smaller = BAND_IDS.indexOf(band.id) > 0 && out.suggestedBand && out.suggestedBand !== band.id;
           out.note = `Band ${band.id} stays loose on your ${loose.join(" and ")} even fully taken in. ${band.id === BAND_IDS[0] ? `Band ${band.id} is the smallest band, so made to measure fits better.` : smaller ? `Band ${out.suggestedBand} or made to measure fits better.` : "Made to measure fits better."}`;
@@ -245,6 +254,26 @@ function notWornWhy(modules, i) {
   return base && !modules.some((m) => m.kind === base) ? "needs-base" : "kept";
 }
 
+// The offcuts of a lay, kept across changes: the page asks again on every change, and the
+// same pieces in the same lay leave the same offcuts (estimateFabric keeps its lays the same way).
+const LEFTOVERS = new Map();
+const leftoverStats = { hits: 0, misses: 0 };
+function fingerprint(text) {
+  let h = 2166136261;
+  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
+  return `${text.length}:${(h >>> 0).toString(36)}`;
+}
+function leftoversFor(drafts, est) {
+  const key = fingerprint(JSON.stringify([est.foldedWidthCm, est.lengthCm, est.layout,
+    drafts.map((d) => [d.kind, d.pieces.map((p) => [p.id, p.copies, p.onFold, p.cutLine])])]));
+  if (LEFTOVERS.has(key)) { leftoverStats.hits += 1; return clone(LEFTOVERS.get(key)); }
+  leftoverStats.misses += 1;
+  const lo = layoutLeftovers({ drafts }, est);
+  LEFTOVERS.set(key, clone(lo));
+  if (LEFTOVERS.size > 32) LEFTOVERS.delete(LEFTOVERS.keys().next().value);
+  return lo;
+}
+
 /**
  * Fabric for the pieces the visitor makes, per face: pieces that share a cloth are laid out
  * together. Returns {ok, faces:[{side, name, print, colors, metres, lengthCm, pieces}], ...}.
@@ -277,7 +306,7 @@ function fabricFor(drafts, faceOf, makeIdx, widthCm, directional) {
     if (!est) {
       est = estimateFabric({ drafts: g.idx.map((i) => drafts[i]) }, { fabricWidthCm: widthCm, directional: dir });
       if (!est.ok) return est;
-      lo = layoutLeftovers({ drafts: g.idx.map((i) => drafts[i]) }, est);
+      lo = leftoversFor(g.idx.map((i) => drafts[i]), est);
       cache.set(key, est);
       cache.set(`${key}|leftovers`, lo);
       layouts.push({ key, idx: g.idx, est, sides: [] });
@@ -358,6 +387,28 @@ function kitFor(drafts, makeIdx) {
   return items;
 }
 
+/** "Skirt base and Skirt length (midi) are back in your outfit: they can be drafted in band F." */
+function putBackNote(names, what, tight = false) {
+  const many = names.length > 1;
+  return `${many ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]} are` : `${names[0]} is`} back in your outfit: ${many ? "they" : "it"} can be drafted ${what}${tight ? `, but ${many ? "they" : "it"} will be tight` : ""}.`;
+}
+
+/** "Bodice: Your upper arm…" reads "Bodice: your upper arm…" (a piece's name, then its reason). */
+function tidyReason(reason) {
+  return String(reason).replace(/^([A-Z][^.:]{0,40}:\s+)([A-Z])(?=[a-z])/, (_, head, c) => head + c.toLowerCase());
+}
+
+/** The short form of a reason for a note: its first sentence, without "the largest … so far". */
+function shortReason(reason) {
+  const first = String(reason).replace(/^[A-Z][^.:]{0,40}:\s+/, "").match(/^.*?\.(?=\s+[A-Z]|$)/);
+  return (first ? first[0] : String(reason)).replace(/, the largest [^.]*? so far\.$/, ".");
+}
+
+/** True when a band group the given kinds use is drafted smaller than the body (taken-in room below 0). */
+function tightFor(groups, kinds) {
+  return [...new Set(kinds.map((k) => GROUP_OF[k]))].some((g) => groups[g] && groups[g].mode === "band" && Object.values(groups[g].takeInCm || {}).some((v) => v < 0));
+}
+
 /** The studio: measurements -> fit -> outfit -> drafts, 3D, patterns and fabric. */
 export class StudioPage {
   constructor() {
@@ -410,10 +461,12 @@ export class StudioPage {
     const derived = { groups, outfit: null, drafts: [], fitReport: [], fabric: null, kit: [], worn: [] };
     if (modules.length) {
       const outfit = draftOutfit(modules.map((m) => ({ kind: m.kind, options: m.options, fit: moduleFit(m.kind) })),
-        { measurements, fit: moduleFit(modules[0].kind), fabricWidthCm: fabric.widthCm });
+        // fabric: false: the page works out each face's cloth itself (fabricFor), for the pieces
+        // the visitor makes, so draftOutfit's own whole-outfit lay is not worked out as well
+        { measurements, fit: moduleFit(modules[0].kind), fabricWidthCm: fabric.widthCm, fabric: false });
       if (!outfit.ok) {
         const field = outfit.field && REQUIRED_MEASUREMENTS.concat(OPTIONAL_MEASUREMENTS).includes(outfit.field) ? outfit.field : outfit.field || "modules";
-        return { ok: false, reason: outfit.reason, field, module: outfit.module };
+        return { ok: false, reason: tidyReason(outfit.reason), field, module: outfit.module };
       }
       derived.outfit = outfit;
       derived.drafts = outfit.drafts;
@@ -471,8 +524,9 @@ export class StudioPage {
   getState() {
     const d = this.derived || { groups: {}, drafts: [], fitReport: [], fabric: null, kit: [], worn: [] };
     const outfit = d.outfit;
+    // the bands of the groups the outfit uses (an empty outfit: every group, as the fit card shows)
     const usedGroups = new Set(this.modules.map((m) => GROUP_OF[m.kind]));
-    const bandIds = [...new Set(Object.entries(d.groups).filter(([g]) => usedGroups.has(g)).map(([, g]) => g.band || "made to measure"))];
+    const bandIds = [...new Set(Object.entries(d.groups).filter(([g]) => usedGroups.has(g) || !usedGroups.size).map(([, g]) => g.band || "made to measure"))];
     return clone({
       version: this.version,
       measurements: this.measurements,
@@ -615,7 +669,7 @@ export class StudioPage {
   pageFacts() {
     return {
       units: "All figures are centimetres.",
-      privacy: "The studio uploads nothing: scan files are measured in the visitor's browser. The assistant sends the chat, and the page figures it reads, to the AI provider the visitor chose. The visitor's figures and outfit are kept in this browser tab only (sessionStorage; a scan file in IndexedDB), until the tab is closed or they press Start again. The page contacts the collective designers' sites only when the visitor presses 'Show pieces from the collective' (it reads their public catalogues; nothing about the visitor is sent). A question to a designer or to The Remnant Room goes to that site's assistant only after the visitor allows it on a card.",
+      privacy: "The studio uploads nothing: scan files are measured in the visitor's browser. The assistant sends the chat, and the page figures it reads, to the AI provider the visitor chose. The visitor's figures and outfit are kept in this browser tab only (sessionStorage), until the tab is closed or they press Start again. A scan file they use stays on this device (IndexedDB, never uploaded) so a reload can show it: Forget my scan or Start again deletes it, and so does the next visit after the tab is closed. The page contacts the collective designers' sites only when the visitor presses 'Show pieces from the collective' (it reads their public catalogues; nothing about the visitor is sent). A question to a designer or to The Remnant Room goes to that site's assistant only after the visitor allows it on a card.",
       standard: `SZUGAR Fit Standard ${S.STANDARD_VERSION}: bands A-F, each two UK sizes and 10 cm of bust, waist and hip. A band piece is drafted at the top of its band and its adjusters take it in by up to ${S.ADJUST_RANGE_CM} cm. Made to measure is drafted at your measurement + ${S.ADJUST_RANGE_CM / 2} cm and worn at the middle setting, so it lets out or takes in ${S.ADJUST_RANGE_CM / 2} cm.`,
       joins: Object.values(S.JOINS).map((j) => `${j.name}: ${j.where} Fastening: ${j.fastening}.`),
       adjusters: Object.values(S.ADJUSTERS).map((a) => `${a.name}: ${a.how}`),
@@ -755,12 +809,10 @@ export class StudioPage {
       r = this.compute({ measurements: m.measurements, modules });
     }
     if (!r.ok) return r;
-    const back = [];
-    const stillAside = [];
-    for (const x of this.setAside) {
-      const again = modules.length < MAX_MODULES ? this.compute({ measurements: m.measurements, modules: [...modules, x.module] }) : null;
-      if (again && again.ok) { modules = [...modules, x.module]; r = again; back.push(x.name); } else stillAside.push(again && again.reason ? { ...x, reason: again.reason } : x);
-    }
+    const put = this.putBackSetAside({ measurements: m.measurements }, modules, r);
+    const { back, stillAside } = put;
+    modules = put.modules;
+    r = put.r;
     const scanDropped = source !== "scan" && this.useScanBody && !!this.scanBody;
     this.measurementSource = source;
     if (source !== "scan") this.useScanBody = false;
@@ -772,17 +824,19 @@ export class StudioPage {
     if (setAside.length) {
       result.setAside = setAside.map((x) => ({ name: x.name, reason: x.reason }));
       // one sentence per reason, naming every piece it took out
+      // (short: the first sentence of each reason; result.setAside keeps them in full)
       const byReason = new Map();
       for (const x of setAside) {
-        const why = x.reason.replace(/^[A-Z][^.:]{0,40}:\s+/, "");
+        const why = shortReason(x.reason);
         byReason.set(why, [...(byReason.get(why) || []), x.name]);
       }
       const list = (names) => (names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]} were` : `${names[0]} was`);
-      notes.push(`Your measurements are saved. ${[...byReason].map(([why, names]) => `${list(names)} taken out of your outfit: ${why}`).join(" ")} ${setAside.length > 1 ? "They go" : "It goes"} back in by itself once your measurements let it be drafted.`);
+      const oneOff = setAside.some((x) => /one-off/.test(x.reason)) ? " For a one-off piece, contact SZUGAR." : "";
+      notes.push(`Your measurements are saved. ${[...byReason].map(([why, names]) => `${list(names)} taken out of your outfit: ${why}`).join(" ")} ${setAside.length > 1 ? "They go back in by themselves once your measurements let them" : "It goes back in by itself once your measurements let it"} be drafted.${oneOff}`);
     }
     if (back.length) {
       result.putBack = back;
-      notes.push(`${back.length > 1 ? `${back.slice(0, -1).join(", ")} and ${back[back.length - 1]} are` : `${back[0]} is`} back in your outfit: ${back.length > 1 ? "they fit" : "it fits"} these measurements.`);
+      notes.push(putBackNote(back, "for these measurements", tightFor(r.derived.groups, put.backKinds)));
     }
     if (scanDropped) {
       result.scanBodyDropped = true;
@@ -793,11 +847,38 @@ export class StudioPage {
     return result;
   }
 
-  /** {mode:'band', band:'A'..'F' | null (follow the measurements)} or {mode:'measure'}. */
+  /**
+   * Put back pieces set aside earlier that a change (new measurements or a new fit) lets be
+   * drafted again. modules and r are the outfit and its computed result after the change.
+   */
+  putBackSetAside(change, modules, r) {
+    const back = [];
+    const backKinds = [];
+    const stillAside = [];
+    for (const x of this.setAside) {
+      const again = modules.length < MAX_MODULES ? this.compute({ ...change, modules: [...modules, x.module] }) : null;
+      if (again && again.ok) { modules = [...modules, x.module]; r = again; back.push(x.name); backKinds.push(x.module.kind); } else stillAside.push(again && again.reason ? { ...x, reason: again.reason } : x);
+    }
+    return { modules, r, back, backKinds, stillAside };
+  }
+
+  /**
+   * {mode:'band', band:'A'..'F' | null (follow the measurements)} or {mode:'measure'}. A fit
+   * the outfit can't be drafted in is refused (nothing changes); pieces set aside earlier come
+   * back when the new fit lets them be drafted, such as band F for a body beyond band F.
+   */
   setFitMode(input) {
     const f = this.checkFit(input);
     if (!f.ok) return f;
-    return this.try({ fit: f.fit });
+    const r = this.compute({ fit: f.fit });
+    if (!r.ok) return r;
+    if (!this.setAside.length) return this.commit({ fit: f.fit }, r.derived);
+    const put = this.putBackSetAside({ fit: f.fit }, this.modules, r);
+    const change = { fit: f.fit, setAside: put.stillAside };
+    if (put.modules !== this.modules) change.modules = put.modules;
+    const result = this.commit(change, put.r.derived);
+    if (put.back.length) { result.putBack = put.back; result.note = putBackNote(put.back, f.fit.mode === "measure" ? "made to measure" : f.fit.band ? `in band ${f.fit.band}` : "in your suggested bands", tightFor(put.r.derived.groups, put.backKinds)); }
+    return result;
   }
 
   /** Add a piece. source = {designer, pieceId} adds a collective piece in its designer's cloth. */
@@ -852,9 +933,9 @@ export class StudioPage {
     const preset = PRESETS.find((p) => p.id === id);
     if (!preset) return refuse("preset", `Preset must be one of: ${PRESETS.map((p) => p.id).join(", ")}.`);
     const modules = preset.modules.map((m) => ({ kind: m.kind, options: { ...MODULES[m.kind].defaults, ...m.options }, source: null, faces: null }));
-    const r = this.try({ modules });
-    if (r.ok && this.setAside.length) { this.setAside = []; return { ...r, ...this.getState() }; }
-    return r;
+    // a ready-made outfit replaces the whole outfit, pieces set aside included; cleared in the
+    // same commit, so nothing that listens to the page sees the old set-aside list
+    return this.try({ modules, setAside: [] });
   }
 
   /** Cloth for the studio's pieces (index null) or for one studio piece (faces null resets it). */
@@ -1005,10 +1086,24 @@ export class StudioPage {
     if (this.scan.status !== "measured" || !this.scan.measured) return refuse("scan", "There is no measured scan to use yet.");
     const m = this.scan.measured;
     const next = {};
-    for (const k of MEASUREMENT_KEYS) if (isNum(m[k])) next[k] = m[k];
-    for (const k of OPTIONAL_MEASUREMENTS) if (!isNum(m[k])) next[k] = null;
+    // An arm or leg figure the studio can't draft with (a scan can misread a limb) is left
+    // out, and a typical proportion used instead, rather than refusing the whole scan.
+    const leftOut = [];
+    for (const k of MEASUREMENT_KEYS) {
+      if (!isNum(m[k])) continue;
+      const [lo, hi] = BODY_LIMITS[k];
+      if (OPTIONAL_MEASUREMENTS.includes(k) && (m[k] < lo || m[k] > hi)) { leftOut.push({ key: k, value: m[k], lo, hi }); continue; }
+      next[k] = m[k];
+    }
+    for (const k of OPTIONAL_MEASUREMENTS) if (!(k in next)) next[k] = null;
     const result = this.setMeasurements(next, { source: "scan" });
     if (!result.ok) return result;
+    const notes = result.note ? [result.note] : [];
+    if (leftOut.length) {
+      result.leftOut = leftOut.map((x) => x.key);
+      const words = leftOut.map((x) => `${MEASUREMENT_LABELS[x.key].toLowerCase()} (${fmt(x.value)}; the studio drafts for ${x.lo} to ${x.hi} cm)`);
+      notes.push(`Left out of your scan: ${words.join(" and ")}. ${leftOut.length > 1 ? "Typical proportions are" : "A typical proportion is"} used instead; measure with a tape and type ${leftOut.length > 1 ? "them" : "it"} in if you can.`);
+    }
     if (this.scanMesh) {
       this.scanBodyCount += 1;
       this.scanBody = { id: this.scanBodyCount, mesh: this.scanMesh, waistY: this.scan.waistY, hipY: this.scan.hipY, measured: { ...this.scan.measured } };
@@ -1016,7 +1111,39 @@ export class StudioPage {
     this.useScanBody = !!this.scanBody;
     this.version += 1;
     this.emit();
-    return { ok: true, ...this.getState(), ...(result.note ? { note: result.note, setAside: result.setAside } : {}) };
+    return { ok: true, ...this.getState(), ...(notes.length ? { note: notes.join(" ") } : {}), ...(result.setAside ? { setAside: result.setAside } : {}), ...(result.leftOut ? { leftOut: result.leftOut } : {}) };
+  }
+
+  /** Forget the scan: its figures, its shape and the preview of it. The measurements stay as they are. */
+  forgetScan() {
+    this.scan = { status: "none", confidence: null, notes: [], warnings: [], measured: null };
+    this.scanMesh = null;
+    this.scanBody = null;
+    this.useScanBody = false;
+    this.version += 1;
+    this.emit();
+    return { ok: true, ...this.getState() };
+  }
+
+  /** Back to how the page opens: starter measurements, the first ready-made outfit and the studio's cloth, with no scan. */
+  reset() {
+    const change = {
+      measurements: { ...STARTER_MEASUREMENTS },
+      fit: { mode: "band", band: null },
+      modules: PRESETS[0].modules.map((m) => ({ kind: m.kind, options: { ...MODULES[m.kind].defaults, ...m.options }, source: null, faces: null })),
+      faces: clone(STUDIO_FACES),
+      fabric: { widthCm: DEFAULT_FABRIC_WIDTH, directional: false },
+      setAside: [],
+    };
+    const r = this.compute({ ...change, bodyChangeCm: 0 });
+    if (!r.ok) return r;
+    this.measurementSource = "starter";
+    this.preview = { ...this.preview, face: "side1", bodyChangeCm: 0, autoRotate: false };
+    this.scan = { status: "none", confidence: null, notes: [], warnings: [], measured: null };
+    this.scanMesh = null;
+    this.scanBody = null;
+    this.useScanBody = false;
+    return this.commit(change, r.derived);
   }
 
   // ---------- remembering the visitor's work (this tab only; the view does the storing) ----------
@@ -1150,7 +1277,7 @@ export class StudioPage {
   emit() { for (const fn of this.listeners) { try { fn(this); } catch (e) { console.error(e); } } }
 }
 
-export const _internals = { GROUPS, GROUP_OF, MEASUREMENT_KEYS, REQUIRED_MEASUREMENTS, OPTIONAL_MEASUREMENTS, MEASUREMENT_LABELS, MAX_MODULES, fabricFor, kitFor };
+export const _internals = { GROUPS, GROUP_OF, MEASUREMENT_KEYS, REQUIRED_MEASUREMENTS, OPTIONAL_MEASUREMENTS, MEASUREMENT_LABELS, MAX_MODULES, fabricFor, kitFor, leftoverStats };
 
 // The page view lives in its own module, loaded only in a real browser page.
 /** Static access to the single page object, as site-actions.js and site.js expect. */

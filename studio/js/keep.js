@@ -6,18 +6,27 @@
 // - The page snapshot (measurements, fit, outfit, cloth, scan figures) goes in
 //   sessionStorage: it lasts as long as the tab and is gone when the tab is closed.
 // - A scan file the visitor chose to use is too big for that, so it goes in IndexedDB,
-//   tagged with this tab's id; a scan left by a tab that has since closed is deleted on the
-//   next visit.
+//   one record per tab. It stays on the device until the visitor presses "Forget my scan"
+//   or "Start again", or until the studio next opens after that tab has closed (the page
+//   says so). A tab holds a Web Lock for as long as it is open, so opening the studio in a
+//   second tab never deletes the scan of a tab that is still open.
 
 const STATE_KEY = "szugar-studio-state";
 const TAB_KEY = "szugar-studio-tab";
 const DB_NAME = "szugar-studio";
 const STORE = "scan";
+const LOCK_PREFIX = "szugar-studio-tab-";
 const MAX_SCAN_BYTES = 60 * 1024 * 1024;
 
 function session() {
   try { return window.sessionStorage; } catch { return null; }
 }
+
+function locks() {
+  try { return typeof navigator !== "undefined" && navigator.locks && typeof navigator.locks.request === "function" ? navigator.locks : null; } catch { return null; }
+}
+
+const newId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 
 /** This tab's id (made on first use). */
 function tabId() {
@@ -25,9 +34,38 @@ function tabId() {
   if (!s) return null;
   try {
     let id = s.getItem(TAB_KEY);
-    if (!id) { id = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`; s.setItem(TAB_KEY, id); }
+    if (!id) { id = newId(); s.setItem(TAB_KEY, id); }
     return id;
   } catch { return null; }
+}
+
+let held = null;
+/**
+ * Hold this tab's lock while the page is open (the browser lets it go when the tab closes
+ * or leaves the page). A duplicated tab copies the session, id included: when another open
+ * tab already holds that id's lock, this tab takes a new id.
+ */
+function holdTab() {
+  if (held) return held;
+  const L = locks();
+  const s = session();
+  if (!L || !s) return (held = Promise.resolve(false));
+  held = (async () => {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const id = tabId();
+      if (!id) return false;
+      const got = await new Promise((resolve) => {
+        L.request(LOCK_PREFIX + id, { ifAvailable: true }, (lock) => {
+          resolve(!!lock);
+          return lock ? new Promise(() => {}) : undefined; // keep it until the page goes
+        }).catch(() => resolve(false));
+      });
+      if (got) return true;
+      try { s.setItem(TAB_KEY, newId()); } catch { return false; }
+    }
+    return false;
+  })();
+  return held;
 }
 
 export function loadState() {
@@ -72,25 +110,29 @@ async function withStore(mode, fn) {
 export async function saveScan(scan) {
   try {
     if (!scan || !(scan.bytes instanceof ArrayBuffer) || scan.bytes.byteLength > MAX_SCAN_BYTES) return false;
+    await holdTab();
     const tab = tabId();
     if (!tab) return false;
-    await withStore("readwrite", (st) => st.put({ tab, name: String(scan.name || "scan"), bytes: scan.bytes, heightCm: scan.heightCm ?? null }, "current"));
+    await withStore("readwrite", (st) => st.put({ tab, name: String(scan.name || "scan"), bytes: scan.bytes, heightCm: scan.heightCm ?? null }, `tab:${tab}`));
     return true;
   } catch { return false; }
 }
 
-/** The scan file this tab kept, or null. A scan kept by another (closed) tab is deleted. */
+/** The scan file this tab kept, or null. */
 export async function loadScan() {
   try {
-    const rec = await withStore("readonly", (st) => st.get("current"));
-    if (!rec) return null;
-    if (rec.tab !== tabId()) { await forgetScan(); return null; }
-    return rec.bytes instanceof ArrayBuffer ? rec : null;
+    await holdTab();
+    const tab = tabId();
+    if (!tab) return null;
+    const rec = await withStore("readonly", (st) => st.get(`tab:${tab}`));
+    return rec && rec.bytes instanceof ArrayBuffer ? rec : null;
   } catch { return null; }
 }
 
+/** Delete this tab's scan file. */
 export async function forgetScan() {
-  try { await withStore("readwrite", (st) => st.delete("current")); } catch { /* nothing kept */ }
+  const tab = tabId();
+  try { if (tab) await withStore("readwrite", (st) => st.delete(`tab:${tab}`)); } catch { /* nothing kept */ }
 }
 
 /** Forget everything this tab kept. */
@@ -100,10 +142,30 @@ export async function forgetAll() {
   await forgetScan();
 }
 
-/** On a visit in a new tab, delete a scan an earlier (closed) tab left behind. */
+/**
+ * Delete scan files left by tabs that have closed: every record whose tab holds no lock now
+ * (this tab's own record is kept, for Back and reload). Without Web Locks a tab can't tell
+ * an open tab from a closed one, so only a fresh tab deletes the others' records.
+ */
 export async function tidyUp() {
-  const s = session();
-  let fresh = false;
-  try { fresh = !!s && !s.getItem(TAB_KEY); } catch { /* storage blocked */ }
-  if (fresh) await forgetScan();
+  try {
+    const s = session();
+    let fresh = false;
+    try { fresh = !!s && !s.getItem(TAB_KEY); } catch { /* storage blocked */ }
+    await holdTab();
+    const mine = tabId();
+    const L = locks();
+    let open = null;
+    if (!L || typeof L.query !== "function") { if (!fresh) return; } else {
+      const q = await L.query();
+      open = new Set((q.held || []).map((l) => l.name).filter((n) => n && n.startsWith(LOCK_PREFIX)).map((n) => n.slice(LOCK_PREFIX.length)));
+    }
+    const keys = await withStore("readonly", (st) => st.getAllKeys());
+    const stale = (keys || []).filter((k) => {
+      const tab = String(k).startsWith("tab:") ? String(k).slice(4) : null; // older pages kept one record, "current"
+      if (tab === mine) return false;
+      return !open || !tab || !open.has(tab);
+    });
+    if (stale.length) await withStore("readwrite", (st) => { for (const k of stale) st.delete(k); });
+  } catch { /* storage blocked: nothing kept */ }
 }

@@ -1,7 +1,9 @@
 // SZUGAR Studio page view: renders App.page's state into the DOM and turns the page's own
 // controls into the page object's operations. Browser only (js/app.js loads it when the
 // page is a real document). Never moves focus on its own; a refused form puts focus on
-// the field to fix, and a list it rebuilds keeps focus on the control that had it.
+// the field to fix, a list it rebuilds keeps focus on the control that had it, and a
+// control the visitor pressed that goes away (a removed card, the collective's button)
+// hands focus to the nearest sensible place.
 import { MODULES, KINDS } from "./garments/index.js";
 import * as S from "./standard.js";
 import { moduleName, optionsText, optionLabel, faceSpec, _internals } from "./app.js";
@@ -110,7 +112,6 @@ export class PageView {
   }
 
   saveSoon() {
-    if (this.forgetting) return;
     clearTimeout(this.saveTimer);
     this.saveTimer = setTimeout(() => keep.saveState(this.page.snapshot()), 250);
   }
@@ -244,11 +245,8 @@ export class PageView {
       for (const key of FORM_KEYS) {
         const raw = form.elements[key].value.trim();
         if (raw === "") { data[key] = null; continue; }
-        const n = Number(raw);
-        if (!Number.isFinite(n) || this.units !== "in") { data[key] = raw; continue; }
-        // an inch value left as shown keeps the exact centimetres behind it (no rounding drift)
-        const cm = this.page.measurements[key];
-        data[key] = cm != null && Number(this.toDisplay(cm)) === n ? cm : round1(n * IN);
+        const cm = this.boxCm(form.elements[key]);
+        data[key] = cm === undefined ? raw : cm;
       }
       const result = this.page.setMeasurements(data, { source: "manual" });
       const msg = $("#measure-msg");
@@ -259,30 +257,111 @@ export class PageView {
         return;
       }
       this.markField(form, null);
-      if (result.note) this.setMsg(msg, `${result.setAside ? "" : "Saved. "}${result.note} ${this.fitHeadline(result.fit)}`, result.setAside ? "bad" : "ok");
+      // every box now shows what is saved, the one the visitor is in too (93.37 saves as 93.4)
+      for (const key of FORM_KEYS) this.showBox(form.elements[key], this.page.measurements[key]);
+      // with every piece taken out there is no fit to name: the note says why
+      if (result.note) this.setMsg(msg, `${result.setAside ? "" : "Saved. "}${result.note}${result.outfit.empty ? "" : ` ${this.fitHeadline(result.fit)}`}`, result.setAside ? "bad" : "ok");
       else this.setMsg(msg, `Saved. ${this.fitHeadline(result.fit)} Your outfit below is redrafted.`, "ok");
     });
+    // Start again clears the work at once, and Undo (next to it) brings it back until the
+    // visitor changes something else.
     $("#forget-work").addEventListener("click", async () => {
-      await keep.forgetAll();
-      this.forgetting = true;
+      const undo = { snap: this.page.snapshot(), scanRec: await keep.loadScan(), held: this.heldScanFile };
       clearTimeout(this.saveTimer);
-      location.reload();
+      await keep.forgetAll();
+      this.heldScanFile = null;
+      this.quietFitSummary();
+      this.page.reset();
+      for (const key of FORM_KEYS) this.showBox(form.elements[key], this.page.measurements[key]);
+      this.markField(form, null);
+      this.undo = { ...undo, version: this.page.version };
+      $("#undo-forget").hidden = false;
+      this.setMsg($("#scan-msg"), "");
+      this.setMsg($("#measure-msg"), "Started again: starter measurements and the first ready-made outfit, and no scan. Undo brings your work back.", "ok");
     });
+    $("#undo-forget").addEventListener("click", async () => {
+      const u = this.undo;
+      this.dropUndo();
+      if (!u) return;
+      $("#forget-work").focus();
+      if (u.scanRec) await keep.saveScan(u.scanRec);
+      this.heldScanFile = u.held;
+      this.quietFitSummary();
+      const r = this.page.restore(u.snap);
+      if (r.ok && r.wantsScanBody) this.restoreScan();
+      this.setMsg($("#measure-msg"), r.ok ? "Your work is back." : "Your work could not be brought back.", r.ok ? "ok" : "bad");
+    });
+    // a typed figure no longer stands for the exact centimetres behind it
+    form.addEventListener("input", (e) => { if (e.target.dataset && e.target.name !== "units") e.target.dataset.cm = ""; });
     form.addEventListener("change", (e) => {
-      if (e.target.name !== "units") return;
+      if (e.target.name !== "units" || e.target.value === this.units) return;
+      // what is in each box now, typed or not, in cm (exact where the box still shows a figure as it was)
+      const cms = FORM_KEYS.map((key) => this.boxCm(form.elements[key]));
+      const typed = FORM_KEYS.map((key) => this.boxTyped(form.elements[key]));
       this.units = e.target.value;
       for (const u of $$(".unit", form)) u.textContent = this.units;
-      for (const key of FORM_KEYS) {
+      FORM_KEYS.forEach((key, i) => {
         const input = form.elements[key];
         input.step = this.units === "in" ? "0.25" : "0.5";
-        input.value = this.toDisplay(this.page.measurements[key]);
-      }
+        const cm = cms[i];
+        const saved = this.page.measurements[key];
+        if (cm === undefined) { input.dataset.shown = saved == null ? "" : String(this.toDisplay(saved)); return; } // not a number: left as typed, for the visitor to fix
+        input.value = cm === null ? "" : String(this.toDisplay(cm));
+        input.dataset.cm = cm === null ? "" : String(cm);
+        // still typed-but-unsaved (or not) in the new units
+        input.dataset.shown = typed[i] ? (saved == null ? "" : String(this.toDisplay(saved))) : input.value;
+      });
     });
+  }
+
+  /**
+   * The centimetres a measurement box stands for: null when blank, undefined when it isn't a
+   * number. A figure left as shown keeps the exact centimetres behind it (no rounding drift
+   * from switching units), else the typed figure is read in the units shown.
+   */
+  boxCm(input) {
+    const raw = input.value.trim();
+    if (raw === "") return null;
+    const n = Number(raw);
+    if (!Number.isFinite(n)) return undefined;
+    for (const exact of [input.dataset.cm, this.page.measurements[input.name]]) {
+      if (exact != null && exact !== "" && Number(this.toDisplay(Number(exact))) === n) return Number(exact);
+    }
+    return this.units === "in" ? round1(n * IN) : n;
+  }
+
+  /** Show a saved figure (cm) in a measurement box, in the units shown. */
+  showBox(input, cm) {
+    const v = cm == null ? "" : String(this.toDisplay(cm));
+    if (input.value !== v) input.value = v;
+    input.dataset.shown = v;
+    input.dataset.cm = "";
+  }
+
+  /** True when a box holds a figure the visitor typed and has not saved (it differs from what was last shown). */
+  boxTyped(input) {
+    return "shown" in input.dataset && input.value !== input.dataset.shown;
+  }
+
+  /** The next change of the body-change slider's value (Start again, Undo) is not said aloud. */
+  quietFitSummary() {
+    this.lastFitChange = undefined;
+    clearTimeout(this.fitSummaryTimer);
+  }
+
+  dropUndo() {
+    this.undo = null;
+    $("#undo-forget").hidden = true;
   }
 
   fitHeadline(fit) {
     if (fit.mode === "measure") return "Your pieces are drafted made to measure.";
-    return /^[A-F]$/.test(fit.band) ? `Your fit band is ${fit.band}.` : `Your fit bands: ${fit.band}.`;
+    const parts = String(fit.band || "").split(" and ").filter(Boolean);
+    const bands = parts.filter((b) => /^[A-F]$/.test(b));
+    if (!parts.length) return "";
+    if (bands.length === parts.length) return bands.length === 1 ? `Your fit band is ${bands[0]}.` : `Your fit bands are ${bands.join(" and ")}.`;
+    if (!bands.length) return "No band fits, so your pieces are drafted made to measure.";
+    return `Your fit band is ${bands.join(" and ")}, and made to measure where no band fits.`;
   }
 
   bindFit() {
@@ -291,7 +370,12 @@ export class PageView {
       const mode = form.querySelector('input[name="fitMode"]:checked').value;
       const band = $("#fit-band").value;
       const r = this.page.setFitMode(mode === "measure" ? { mode } : { mode, band: band === "auto" ? null : band });
-      this.setMsg($("#fit-msg"), r.ok ? "" : r.reason, r.ok ? "" : "bad");
+      if (r.ok) { this.setMsg($("#fit-msg"), `${r.note ? `${r.note} ` : ""}${this.fitHeadline(r.fit)}`, r.note ? "ok" : ""); return; }
+      // refused: nothing changed, so the controls go back to the fit in force, and say why
+      const st = this.page.getState();
+      this.renderFitControls(st.fit, true);
+      this.setMsg($("#fit-msg"), `${r.reason} Nothing changed: ${this.fitHeadline(st.fit).replace(/^Y/, "y")}`, "bad");
+      this.fitMsgFor = this.fitMsgKey(st);
     });
     form.addEventListener("submit", (e) => e.preventDefault());
   }
@@ -385,7 +469,17 @@ export class PageView {
       const result = this.page.useScanMeasurements();
       if (!result.ok) { this.setMsg($("#scan-use-msg"), result.reason, "bad"); return; }
       if (this.heldScanFile) keep.saveScan(this.heldScanFile);
-      this.setMsg($("#scan-use-msg"), `Measurements copied in. ${this.fitHeadline(result.fit)} The 3D preview now shows your scan.${result.note ? ` ${result.note}` : ""}`, result.note ? "bad" : "ok");
+      this.setMsg($("#scan-use-msg"), `Measurements copied in. ${this.fitHeadline(result.fit)} The 3D preview now shows your scan.${result.note ? ` ${result.note}` : ""}`, result.setAside || result.leftOut ? "bad" : "ok");
+    });
+    $("#scan-forget").addEventListener("click", async () => {
+      await keep.forgetScan();
+      this.heldScanFile = null;
+      this.page.forgetScan();
+      fileInput.value = "";
+      $(".drop-title", drop).textContent = "Choose your scan file";
+      this.setMsg($("#scan-use-msg"), "");
+      this.setMsg(msg, "Your scan is forgotten: its file and figures are deleted from this browser. Your measurements stay as they are.", "ok");
+      fileInput.focus();
     });
     $("#scan-to-manual").addEventListener("click", () => { this.selectTab("#tab-manual"); $("#m-bust").focus(); });
   }
@@ -461,7 +555,12 @@ export class PageView {
       const index = Number(b.dataset.remove);
       const name = this.page.getState().outfit.modules[index].name;
       const r = this.page.removeModule(index);
-      this.outfitMsg($("#outfit-msg"), r.ok ? `Removed: ${name.toLowerCase()}.` : r.reason, r.ok ? "ok" : "bad");
+      const left = this.page.modules.length;
+      this.outfitMsg($("#outfit-msg"), r.ok ? `Removed: ${name.toLowerCase()}.${left ? "" : " Your outfit is empty: add a piece, or pick a ready-made outfit."}` : r.reason, r.ok ? "ok" : "bad");
+      if (!r.ok) return;
+      // the card that had focus is gone: the next card's Remove (or the last one), else the add-piece control
+      const next = left ? $(`[data-fk="rm-${Math.min(index, left - 1)}"]`, list) : $("#add-kind");
+      if (next) next.focus();
     });
 
     // collective
@@ -476,7 +575,7 @@ export class PageView {
         return;
       }
       const retry = e.target.closest("[data-retry]");
-      if (retry) this.loadDesigner(COLLECTIVE.find((d) => d.id === retry.dataset.retry));
+      if (retry) this.loadCollective([COLLECTIVE.find((d) => d.id === retry.dataset.retry)]);
     });
   }
 
@@ -493,8 +592,27 @@ export class PageView {
     });
   }
 
-  loadCollective() {
-    for (const d of COLLECTIVE) this.loadDesigner(d);
+  /**
+   * Ask designers for their catalogues. The button the visitor pressed gives way to the
+   * designers' panels, so focus goes to the section's heading; once every designer has
+   * answered (or not), one polite message says what came back.
+   */
+  async loadCollective(designers = COLLECTIVE) {
+    this.setMsg($("#collective-msg"), "");
+    const asked = designers.map((d) => this.loadDesigner(d));
+    const heading = $("#collective-h");
+    heading.tabIndex = -1;
+    heading.focus();
+    await Promise.allSettled(asked);
+    const st = this.page.getState();
+    const said = designers.map((d) => {
+      const c = st.collective.find((x) => x.id === d.id);
+      if (!c || c.status !== "ready") return `${d.name} didn't answer just now.`;
+      const n = c.piecesInYourFit.length;
+      return `${d.name}: ${n ? `${n} piece${n > 1 ? "s" : ""}` : "nothing"} in your fit.`;
+    });
+    this.setMsg($("#collective-msg"), said.join(" "));
+    this.collectiveSaidFor = this.keys["collective-grid"];
   }
 
   /**
@@ -504,17 +622,20 @@ export class PageView {
    */
   async loadDesigner(d) {
     this.page.collectiveLoading(d.id);
-    // A site that is down refuses the connection at once; don't wait for the bridge's
-    // handshake timeout to say so. (An opaque no-cors request only shows it is reachable.)
-    const reachable = (async () => {
-      const ctl = new AbortController();
-      const timer = setTimeout(() => ctl.abort(), 6000);
-      try { await fetch(new URL("bridge/action-bridge.html", d.url), { mode: "no-cors", cache: "no-store", signal: ctl.signal }); return true; } catch { return false; } finally { clearTimeout(timer); }
-    })();
-    const bridge = this.viaBridge(d).then((data) => ({ data }), () => ({ failed: true }));
-    const first = await Promise.race([bridge, reachable.then((ok) => (ok ? bridge : { offline: true }))]);
+    // One quiet request first: the designer's icon loads only from a site that is up. A
+    // refused connection or an error page (from a proxy or host) fails it at once, so
+    // the panel says "offline" without waiting 10 s for the bridge's handshake.
+    const reachable = await new Promise((resolve) => {
+      const img = new Image();
+      const done = (ok) => { clearTimeout(timer); img.onload = img.onerror = null; resolve(ok); };
+      const timer = setTimeout(() => done(false), 6000);
+      img.onload = () => done(true);
+      img.onerror = () => done(false);
+      img.src = new URL(`brand/favicon.png?probe=${Date.now()}`, d.url).href;
+    });
+    if (!reachable) { this.page.collectiveFailed(d.id, "it may be offline"); return; }
+    const first = await this.viaBridge(d).then((data) => ({ data }), () => ({ failed: true }));
     if (first.data) { this.page.receiveCatalogue(d.id, first.data, "bridge"); return; }
-    if (first.offline) { this.page.collectiveFailed(d.id, "it may be offline"); return; }
     try {
       const ctl = new AbortController();
       const timer = setTimeout(() => ctl.abort(), 8000);
@@ -608,7 +729,7 @@ export class PageView {
       } else {
         ctl.setBodyFromMeasurements({
           heightCm: m.height || STARTER_MEASUREMENTS.height, bust: m.bust, waist: m.waist, hip: m.hip, hipDepth: m.hipDepth,
-          upperArm: m.upperArm, thigh: m.thigh,
+          upperArm: m.upperArm, thigh: m.thigh, armLength: m.armLength, elbow: m.elbow, wrist: m.wrist,
         });
       }
       this.lastBodyKey = bodyKey;
@@ -634,6 +755,7 @@ export class PageView {
   bindPattern() {
     $("#pattern-pick").addEventListener("change", (e) => {
       this.patternIndex = e.target.value === "all" ? null : Number(e.target.value);
+      this.patternModule = this.patternIndex == null ? null : this.page.modules[this.patternIndex];
       this.keys["pattern-view"] = null;
       this.render();
     });
@@ -693,7 +815,8 @@ export class PageView {
     $("#fabric-form").addEventListener("change", (e) => {
       if (e.target.id === "layout-pick") { this.layoutIndex = Number(e.target.value); this.keys["layout-view"] = null; this.render(); return; }
       const r = this.page.setFabric({ widthCm: Number($("#f-width").value), directional: $("#f-directional").checked });
-      if (!r.ok) this.setMsg($("#fabric-msg"), r.reason, "bad");
+      const f = r.ok && r.fabric;
+      this.setMsg($("#fabric-msg"), !r.ok ? r.reason : f.perFace && f.perFace.length ? `${f.side1Metres.toFixed(1)} m of side 1 and ${f.side2Metres.toFixed(1)} m of side 2, ${f.widthCm} cm wide.` : "", r.ok ? "" : "bad");
     });
     $("#fabric-form").addEventListener("submit", (e) => e.preventDefault());
   }
@@ -715,6 +838,8 @@ export class PageView {
   // ======================================================================
   render() {
     const st = this.page.getState();
+    // Undo (after Start again) lasts until the visitor, or the assistant, changes something else
+    if (this.undo && st.version !== this.undo.version) this.dropUndo();
     this.renderMeasure(st);
     this.renderFit(st);
     this.renderScan(st);
@@ -729,7 +854,18 @@ export class PageView {
   renderMeasure(st) {
     const form = $("#measure-form");
     this.clearRefusal(form, $("#measure-msg"));
-    for (const key of FORM_KEYS) this.setValue(form.elements[key], this.toDisplay(st.measurements[key]));
+    // the boxes follow the measurements only when those change (a save, a scan, the
+    // assistant): any other change leaves figures the visitor has typed but not saved
+    const shown = JSON.stringify(st.measurements);
+    if (shown !== this.shownMeasurements) {
+      this.shownMeasurements = shown;
+      for (const key of FORM_KEYS) {
+        const input = form.elements[key];
+        // a figure the visitor is typing stays; a box they are only in follows the change
+        if (document.activeElement === input && this.boxTyped(input)) continue;
+        this.showBox(input, st.measurements[key]);
+      }
+    }
     $("#measure-source").textContent = {
       starter: "Showing starter measurements (a typical UK 10) until you enter your own.",
       manual: "Using the measurements you typed.",
@@ -737,20 +873,35 @@ export class PageView {
     }[st.measurementSource] || "";
   }
 
-  renderFit(st) {
-    const f = st.fit;
+  /** The fit controls show the fit in force; force: even the control the visitor is on. */
+  renderFitControls(f, force = false) {
     for (const r of $$('input[name="fitMode"]')) r.checked = r.value === f.mode;
     const sel = $("#fit-band");
     sel.disabled = f.mode === "measure";
-    this.setValue(sel, f.chosenBand || "auto");
+    if (force) sel.value = f.chosenBand || "auto"; else this.setValue(sel, f.chosenBand || "auto");
+  }
+
+  fitMsgKey(st) {
+    return JSON.stringify([st.fit.mode, st.fit.chosenBand, st.measurements, this.page.modules]);
+  }
+
+  renderFit(st) {
+    const f = st.fit;
+    this.renderFitControls(f);
+    // a refusal or confirmation in the fit card goes once the fit, the measurements or the
+    // outfit change another way (its figures and pieces would no longer be true)
+    const fitKey = this.fitMsgKey(st);
+    if (this.fitMsgFor !== undefined && this.fitMsgFor !== fitKey) this.setMsg($("#fit-msg"), "");
+    this.fitMsgFor = fitKey;
+    const sel = $("#fit-band");
     const auto = sel.querySelector('option[value="auto"]');
     const used = new Set(st.outfit.modules.map((m) => (["bodice", "sleeve"].includes(m.kind) ? "top" : "bottom")));
     const groups = Object.entries(f.groups).filter(([g]) => used.has(g) || !used.size);
     const suggested = [...new Set(Object.values(f.groups).map((g) => g.suggestedBand).filter(Boolean))];
     auto.textContent = `Suggested for you${suggested.length ? ` (${suggested.join(" and ")})` : ""}`;
 
-    // headline + band strip. Rebuilt only when its words change: it is a live region, so
-    // rebuilding it on every unrelated change would read the same words out again.
+    // headline + band strip, rebuilt only when its words change. Not a live region: the
+    // message of the form the visitor used says the new fit once.
     const head = $("#fit-headline");
     const half = { top: "Top", bottom: "Bottom" };
     const labels = [...new Set(groups.map(([, g]) => (g.mode === "band" ? g.band : "made to measure")))];
@@ -794,6 +945,7 @@ export class PageView {
 
   renderScan(st) {
     const sc = st.scan;
+    $("#scan-result").hidden = sc.status !== "measured";
     if (sc.status !== "measured") return;
     const conf = $("#scan-confidence");
     const label = { good: "Looks good.", check: "Mostly fine, but check the notes.", poor: "Some figures may be off. Check the notes." }[sc.confidence] || "";
@@ -881,6 +1033,8 @@ export class PageView {
     const grid = $("#collective-grid");
     const groups = st.fit.groups;
     const key = JSON.stringify([st.collective, st.fit.mode, Object.values(groups).map((g) => g.band), this.collectiveKind]);
+    // the count said once the catalogues came back goes stale when the fit changes
+    if (this.collectiveSaidFor && this.collectiveSaidFor !== key) { this.collectiveSaidFor = null; if (!this.msgOutfit || !this.msgOutfit["collective-msg"]) this.setMsg($("#collective-msg"), ""); }
     $("#collective-kind").closest("label").hidden = st.collective.every((d) => d.status === "idle");
     if (st.collective.every((d) => d.status === "idle")) {
       this.rebuild(grid, key, () => el("div", { class: "collective-start" },
@@ -939,25 +1093,34 @@ export class PageView {
     const report = this.page.derived ? this.page.derived.fitReport : [];
     const worn = st.outfit.shownIn3D;
     const box = $("#fit-statuses");
-    this.rebuild(box, JSON.stringify([report, worn]), () => worn.map((i) => {
+    const keptIdx = st.outfit.notShownIn3D.filter((i) => st.outfit.modules[i].notShownBecause === "kept");
+    const loneIdx = st.outfit.notShownIn3D.filter((i) => st.outfit.modules[i].notShownBecause === "needs-base");
+    const loneText = loneIdx.length ? `Not worn: ${loneIdx.map((i) => `${st.outfit.modules[i].name.toLowerCase()}, which needs a ${MODULES[{ "skirt-length": "skirt-base", "trouser-leg": "shorts-base", sleeve: "bodice" }[st.outfit.modules[i].kind]].label.toLowerCase()}`).join("; ")}.` : "";
+    this.rebuild(box, JSON.stringify([report, worn, keptIdx, loneIdx]), () => [...worn.map((i) => {
       const r = report[i];
       const m = st.outfit.modules[i];
       if (!r) return null;
       return el("li", { class: r.status }, el("span", { class: `status ${r.status}`, text: STATUS_WORDS[r.status] || r.status }), el("b", { text: ` ${m.name}: ` }), sentence(r.message));
-    }));
+    }), keptIdx.length ? el("li", { class: "kept" }, el("b", { text: "Not shown: " }),
+      `${listAnd(keptIdx.map((i) => { const m = st.outfit.modules[i]; return m.madeBy && typeof m.madeBy === "object" ? keptName(m) : m.name.toLowerCase(); }))}, kept to swap in. You wear one base and one length at a time, so the body shows the ${listAnd(worn.map((i) => st.outfit.modules[i].name.toLowerCase()))}.`) : null,
+    loneText ? el("li", { class: "kept" }, loneText) : null]);
     this.announceFit(report, worn, st);
     const names = worn.map((i) => st.outfit.modules[i].name.toLowerCase());
     $("#stage").setAttribute("aria-label", names.length
-      ? `3D preview: ${names.join(", ")}, ${p.face === "side1" ? "side 1 (print) out" : "side 2 (plain) out"}, on ${p.bodySource}.`
+      ? `3D preview: ${names.join(", ")}, ${p.face === "side1" ? "side 1 (print) out" : "side 2 (plain) out"}, on ${p.bodySource}.${keptIdx.length ? ` Not shown: ${listAnd(keptIdx.map((i) => st.outfit.modules[i].name.toLowerCase()))}, kept to swap in.` : ""}${loneText ? ` ${loneText}` : ""}`
       : "3D preview: the outfit is empty.");
   }
 
   /**
    * One short spoken summary of the fit (which pieces stopped fitting), once the body-change
-   * slider rests, instead of reading every card on every step.
+   * slider rests, instead of reading every card on every step. Only for the slider: other
+   * changes are said by the message of the form the visitor used.
    */
   announceFit(report, worn, st) {
     const change = st.preview.bodyChangeCm;
+    if (this.lastFitChange === undefined) this.lastFitChange = change;
+    if (change === this.lastFitChange) return;
+    this.lastFitChange = change;
     const off = worn.filter((i) => report[i] && report[i].status !== "fits")
       .map((i) => `${st.outfit.modules[i].name}: ${STATUS_WORDS[report[i].status] || report[i].status}`.toLowerCase());
     const text = !worn.length ? "" : `${change === 0 ? "As you are today" : `At ${change > 0 ? "plus" : "minus"} ${Math.abs(change)} cm`}: ${off.length ? off.join("; ") : `every piece fits`}.`;
@@ -981,10 +1144,28 @@ export class PageView {
     return this.tilesCache;
   }
 
+  /**
+   * Keep the pattern picker on the piece it was set to when the outfit changes: a removal
+   * shifts the indexes after it; an edit replaces the piece in its place. A piece that
+   * has gone takes the picker back to every piece.
+   */
+  followPatternPick() {
+    const mods = this.page.modules;
+    const was = this.patternModule;
+    if (this.patternIndex != null && was && mods[this.patternIndex] !== was) {
+      const j = mods.indexOf(was);
+      const sameSlot = this.patternModules && this.patternModules.length === mods.length && mods[this.patternIndex] && mods[this.patternIndex].kind === was.kind;
+      this.patternIndex = j >= 0 ? j : sameSlot ? this.patternIndex : null;
+    }
+    this.patternModule = this.patternIndex == null ? null : mods[this.patternIndex];
+    this.patternModules = mods;
+  }
+
   renderPatterns(st) {
     const make = (this.page.derived && this.page.derived.makeIdx) || [];
     const pick = $("#pattern-pick");
-    if (this.patternIndex != null && !make.includes(this.patternIndex)) this.patternIndex = null;
+    this.followPatternPick();
+    if (this.patternIndex != null && !make.includes(this.patternIndex)) { this.patternIndex = null; this.patternModule = null; }
     this.rebuild(pick, JSON.stringify(make.map((i) => st.outfit.modules[i].name)), () => [
       el("option", { value: "all", text: "Every piece you make" }),
       ...make.map((i) => el("option", { value: String(i), text: st.outfit.modules[i].name })),
@@ -993,6 +1174,9 @@ export class PageView {
     const has = make.length > 0;
     for (const b of [$("#dl-svg"), $("#print-tiles")]) b.disabled = !has;
     $("#pattern-empty").hidden = has;
+    $("#pattern-empty").textContent = st.outfit.empty
+      ? "Your outfit is empty, so there is no pattern yet. Add a piece, or pick a ready-made outfit."
+      : "Every piece in this outfit comes from the collective, so there is no pattern to print. Add a studio piece to make your own.";
     const view = $("#pattern-view");
     const dk = this.draftsKey();
     this.rebuild(view, `${dk}:${this.patternIndex}`, () => {
@@ -1014,13 +1198,13 @@ export class PageView {
     const tiles = has ? this.tilesFor($("#paper").value, dk) : { pages: [] };
     $("#tile-count").textContent = has ? `${tiles.pages.length} ${$("#paper").value === "Letter" ? "US Letter" : "A4"} pages` : "";
     const kit = $("#kit-list");
-    this.rebuild(kit, JSON.stringify([st.diyKit, st.fabric.side1Metres, st.fabric.side2Metres, tiles.pages.length]), () => has ? [
+    this.rebuild(kit, JSON.stringify([st.diyKit, st.fabric.side1Metres, st.fabric.side2Metres, tiles.pages.length, st.outfit.empty]), () => has ? [
       el("li", {}, el("b", { text: "The pattern" }), ` — this download, or ${tiles.pages.length} pages to print at home and tape together`),
       st.fabric.problem
         ? el("li", { class: "warn" }, el("b", { text: "Cloth" }), ` — ${st.fabric.problem}`)
         : el("li", {}, el("b", { text: `${st.fabric.side1Metres} m side 1 + ${st.fabric.side2Metres} m side 2` }), ` — ${st.fabric.widthCm} cm wide (see Fabric)`),
       ...st.diyKit.map((k) => el("li", {}, el("b", { text: k.item }), ` — ${k.why}`)),
-    ] : el("li", { text: "Nothing to make: every piece in this outfit comes from the collective." }));
+    ] : el("li", { text: st.outfit.empty ? "Nothing to make yet: your outfit is empty." : "Nothing to make: every piece in this outfit comes from the collective." }));
   }
 
   renderFabric(st) {
@@ -1047,12 +1231,11 @@ export class PageView {
         f.fromTheCollective.length ? el("p", { class: "hint", text: `Not counted: ${f.fromTheCollective.join("; ")} — made by the designer in their own cloth.` }) : null,
       ];
     });
-    // one short spoken line for the totals (the cards above are not a live region)
-    const said = !fab ? "" : fab.ok === false ? fab.problem : fab.none ? fab.notes[0] : `Fabric: ${f.side1Metres.toFixed(1)} m of side 1 and ${f.side2Metres.toFixed(1)} m of side 2, ${f.widthCm} cm wide.`;
-    if (said !== this.lastFabricSaid) {
-      if (this.lastFabricSaid !== undefined) $("#fabric-live").textContent = said;
-      this.lastFabricSaid = said;
-    }
+    // the totals are said once, in the fabric form's message, when the visitor changes the
+    // cloth there; it goes once the totals change another way
+    const totals = JSON.stringify([f.side1Metres, f.side2Metres, f.widthCm, f.problem]);
+    if (this.lastTotals !== undefined && this.lastTotals !== totals) this.setMsg($("#fabric-msg"), "");
+    this.lastTotals = totals;
     // layout pick
     const layouts = fab && fab.layouts ? fab.layouts : [];
     if (this.layoutIndex >= layouts.length) this.layoutIndex = 0;
@@ -1118,3 +1301,5 @@ function keptName(m) {
 function sentence(msg) { return cap(String(msg).replace(/^[^:]+:\s*/, "")); }
 
 function cap(s) { return String(s).charAt(0).toUpperCase() + String(s).slice(1); }
+/** "a, b and c". */
+function listAnd(xs) { return xs.length > 1 ? `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}` : xs[0] || ""; }

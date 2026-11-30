@@ -1,0 +1,306 @@
+// The page view in a real browser (Playwright's Chromium): a refused fit puts the controls
+// back, focus goes somewhere sensible when the control the visitor pressed goes away, the
+// collective's result is said once, typed figures survive a units switch and other changes,
+// the pattern picker follows its piece, empty states say the outfit is empty, Start again
+// can be undone, and a used scan file is kept per tab until forgotten.
+// Skipped where Playwright or its Chromium is not installed.
+// Run from the repository root: node --test "studio/tests/*.test.mjs"
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { createRequire } from "node:module";
+import path from "node:path";
+import test from "node:test";
+import { fileURLToPath } from "node:url";
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+// Every site is served from the test's own route handler, so no port is needed and none can clash.
+const SITES = {
+  "http://127.0.0.1:8299": path.join(ROOT, "studio"),
+  "http://[::1]:8082": path.join(ROOT, "designers/pipacs"),
+  "http://[::1]:8083": path.join(ROOT, "designers/kavics"),
+};
+const STUDIO = "http://127.0.0.1:8299/";
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".webp": "image/webp", ".woff2": "font/woff2", ".obj": "text/plain" };
+
+let chromium = null;
+try { chromium = createRequire(import.meta.url)("playwright").chromium; } catch { /* not installed */ }
+let browser = null;
+if (chromium) { try { browser = await chromium.launch(); } catch { browser = null; } }
+const skip = browser ? false : "Playwright's Chromium is not installed";
+test.after(async () => { if (browser) await browser.close(); });
+
+async function newContext() {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  await context.route(/^http:\/\/(127\.0\.0\.1:8299|\[::1\]:808[23])\//, async (route) => {
+    const url = new URL(route.request().url());
+    const root = SITES[url.origin];
+    // the designers' action bridge is not needed here: their catalogue.json answers at once
+    if (url.origin === "http://127.0.0.1:8299" && url.pathname === "/runtime/action-transport.js") {
+      await route.fulfill({ contentType: "text/javascript", body: "export class ActionBridgeClient { constructor() { throw new Error('no bridge in this test'); } }" });
+      return;
+    }
+    const rel = decodeURIComponent(url.pathname).replace(/^\/+/, "") || "index.html";
+    const file = path.join(root, rel.endsWith("/") ? `${rel}index.html` : rel);
+    if (!file.startsWith(root)) { await route.fulfill({ status: 404, body: "" }); return; }
+    try {
+      await route.fulfill({ body: await readFile(file), contentType: TYPES[path.extname(file)] || "application/octet-stream", headers: { "access-control-allow-origin": "*" } });
+    } catch { await route.fulfill({ status: 404, body: "" }); }
+  });
+  return context;
+}
+
+async function openStudio(context) {
+  const page = await context.newPage();
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(String(e)));
+  await page.goto(STUDIO);
+  await page.waitForFunction(() => document.querySelector("#outfit-list li"));
+  return { page, errors };
+}
+
+const active = (page) => page.evaluate(() => document.activeElement && (document.activeElement.id || document.activeElement.dataset.fk || document.activeElement.tagName));
+const appState = (page) => page.evaluate(async () => { const { App } = await import("./js/app.js"); return App.page.getState(); });
+const scanKeys = (page) => page.evaluate(() => new Promise((resolve) => {
+  const req = indexedDB.open("szugar-studio", 1);
+  req.onupgradeneeded = () => req.result.createObjectStore("scan");
+  req.onsuccess = () => { const db = req.result; const q = db.transaction("scan").objectStore("scan").getAllKeys(); q.onsuccess = () => { resolve(q.result); db.close(); }; };
+  req.onerror = () => resolve(null);
+}));
+
+test("a refused fit puts the controls back on the fit in force and says why", { skip }, async () => {
+  const context = await newContext();
+  const { page, errors } = await openStudio(context);
+  await page.click(".more-measures summary");
+  for (const [id, v] of [["#m-upperArm", "46"], ["#m-bust", "100"], ["#m-waist", "80"], ["#m-hip", "108"]]) await page.fill(id, v);
+  await page.click("#measure-form button[type=submit]");
+  await page.click("input[name=fitMode][value=measure] + span");
+  assert.equal(await page.isChecked("input[name=fitMode][value=band]"), true);
+  assert.equal(await page.isChecked("input[name=fitMode][value=measure]"), false);
+  assert.equal(await page.isDisabled("#fit-band"), false);
+  assert.match(await page.textContent("#fit-msg"), /sleeve join .* Nothing changed: your fit band is C\.$/);
+  assert.equal((await appState(page)).fit.mode, "band");
+  // the headline is not a live region (the form's message says the fit once)
+  assert.equal(await page.getAttribute("#fit-headline", "aria-live"), null);
+  await page.selectOption("#fit-band", "D");
+  assert.equal(await page.textContent("#fit-msg"), "Your fit band is D.");
+  // a refusal goes once the measurements change, so its figures never go stale
+  await page.selectOption("#fit-band", "auto");
+  await page.click("input[name=fitMode][value=measure] + span");
+  assert.match(await page.textContent("#fit-msg"), /upper arm \(46 cm\)/);
+  await page.fill("#m-upperArm", "30");
+  await page.click("#measure-form button[type=submit]");
+  assert.equal(await page.textContent("#fit-msg"), "");
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("every form message is readable on its own background, neutral, ok or bad (WCAG AA 4.5:1)", { skip }, async () => {
+  const context = await newContext();
+  const { page } = await openStudio(context);
+  const low = await page.evaluate(() => {
+    const rgb = (c) => (c.match(/[\d.]+/g) || []).map(Number);
+    const lum = ([r, g, b]) => [r, g, b].map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }).reduce((a, v, i) => a + v * [0.2126, 0.7152, 0.0722][i], 0);
+    const bg = (n) => { for (; n; n = n.parentElement) { const c = rgb(getComputedStyle(n).backgroundColor); if (c.length === 3 || c[3] > 0.9) return c.slice(0, 3); } return [255, 255, 255]; };
+    const out = [];
+    for (const m of document.querySelectorAll(".form-msg")) {
+      const was = m.className;
+      for (const kind of ["", "ok", "bad"]) {
+        m.className = `form-msg${kind ? ` ${kind}` : ""}`;
+        const a = lum(rgb(getComputedStyle(m).color)), b = lum(bg(m));
+        const ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+        if (ratio < 4.5) out.push(`${m.id || m.parentElement.id} ${kind || "neutral"}: ${ratio.toFixed(2)}`);
+      }
+      m.className = was;
+    }
+    return out;
+  });
+  assert.deepEqual(low, []);
+  await context.close();
+});
+
+test("the collective: focus goes to its heading and the result is said once", { skip }, async () => {
+  const context = await newContext();
+  const { page, errors } = await openStudio(context);
+  const said = [];
+  await page.exposeFunction("noteSaid", (t) => said.push(t));
+  await page.evaluate(() => new MutationObserver(() => { const t = document.querySelector("#collective-msg").textContent; if (t) window.noteSaid(t); })
+    .observe(document.querySelector("#collective-msg"), { childList: true, characterData: true, subtree: true }));
+  await page.focus("[data-load-collective]");
+  await page.keyboard.press("Enter");
+  assert.equal(await active(page), "collective-h");
+  await page.waitForFunction(() => document.querySelector("#collective-msg").textContent, null, { timeout: 15000 });
+  await page.waitForTimeout(300);
+  assert.equal(await page.getAttribute("#collective-msg", "aria-live"), "polite");
+  assert.equal(said.length, 1, said.join(" | "));
+  assert.match(said[0], /^SZUGAR × Pipacs: (\d+ pieces?|nothing) in your fit\. SZUGAR × Kavics: (\d+ pieces?|nothing) in your fit\.$/);
+  assert.equal(await active(page), "collective-h");
+  assert.ok(await page.locator("#collective-grid .piece").count() > 0);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("removing cards keeps focus: the next card's Remove, then the add-piece control", { skip }, async () => {
+  const context = await newContext();
+  const { page } = await openStudio(context);
+  await page.focus('#outfit-list [data-remove="0"]');
+  await page.keyboard.press("Enter");
+  assert.equal(await active(page), "rm-0");
+  await page.focus('#outfit-list [data-remove="2"]'); // the last of three
+  await page.keyboard.press("Enter");
+  assert.equal(await active(page), "rm-1");
+  for (let i = 0; i < 2; i++) { await page.focus('#outfit-list [data-remove="0"]'); await page.keyboard.press("Enter"); }
+  assert.equal(await active(page), "add-kind");
+  assert.match(await page.textContent("#outfit-msg"), /Your outfit is empty: add a piece, or pick a ready-made outfit\.$/);
+  // empty states say the outfit is empty, not that it all comes from the collective
+  assert.equal(await page.textContent("#pattern-empty"), "Your outfit is empty, so there is no pattern yet. Add a piece, or pick a ready-made outfit.");
+  assert.equal(await page.textContent("#kit-list"), "Nothing to make yet: your outfit is empty.");
+  await context.close();
+});
+
+test("typed figures survive a units switch and other changes, and save exactly", { skip }, async () => {
+  const context = await newContext();
+  const { page } = await openStudio(context);
+  await page.fill("#m-bust", "101");
+  await page.check("input[name=units][value=in]", { force: true });
+  assert.equal(await page.inputValue("#m-bust"), "39.8");
+  assert.equal(await page.inputValue("#m-waist"), "28.3");
+  await page.check("input[name=units][value=cm]", { force: true });
+  assert.equal(await page.inputValue("#m-bust"), "101");
+  assert.equal(await page.inputValue("#m-waist"), "72");
+  // a change elsewhere on the page leaves a typed, unsaved figure alone
+  await page.fill("#m-hip", "103");
+  await page.click('#presets [data-preset="travel-trousers"]');
+  assert.equal(await page.inputValue("#m-hip"), "103");
+  await page.check("input[name=units][value=in]", { force: true });
+  await page.click("#measure-form button[type=submit]");
+  const m = (await appState(page)).measurements;
+  assert.equal(m.bust, 101);
+  assert.equal(m.hip, 103);
+  assert.equal(m.waist, 72);
+  await context.close();
+});
+
+test("a box the visitor is only in follows a change; a saved figure shows as saved", { skip }, async () => {
+  const context = await newContext();
+  const { page } = await openStudio(context);
+  await page.focus("#m-waist");
+  await page.evaluate(async () => { const { App } = await import("./js/app.js"); App.page.setMeasurements({ waist: 84 }); });
+  assert.equal(await page.inputValue("#m-waist"), "84");
+  await page.click("#measure-form button[type=submit]");
+  assert.equal((await appState(page)).measurements.waist, 84);
+  // a figure being typed stays while the assistant changes another
+  await page.fill("#m-hip", "101");
+  await page.evaluate(async () => { const { App } = await import("./js/app.js"); App.page.setMeasurements({ bust: 95 }); });
+  assert.equal(await page.inputValue("#m-hip"), "101");
+  assert.equal(await page.inputValue("#m-bust"), "95");
+  // 93.37 saves as 93.4, and the box says so
+  await page.fill("#m-bust", "93.37");
+  await page.press("#m-bust", "Enter");
+  assert.equal((await appState(page)).measurements.bust, 93.4);
+  assert.equal(await page.inputValue("#m-bust"), "93.4");
+  await context.close();
+});
+
+test("the pattern picker follows its piece when another is removed", { skip }, async () => {
+  const context = await newContext();
+  const { page } = await openStudio(context);
+  await page.selectOption("#pattern-pick", "3");
+  await page.click('#outfit-list [data-remove="0"]');
+  assert.equal(await page.inputValue("#pattern-pick"), "2");
+  assert.match(await page.textContent("#pattern-summary"), /^Skirt length \(midi, A-line\)/);
+  await page.click('#outfit-list [data-remove="2"]'); // the picked piece itself
+  assert.equal(await page.inputValue("#pattern-pick"), "all");
+  await context.close();
+});
+
+test("Start again clears the work and Undo brings it back, until something else changes", { skip }, async () => {
+  const context = await newContext();
+  const { page } = await openStudio(context);
+  await page.fill("#m-bust", "104");
+  await page.click("#measure-form button[type=submit]");
+  await page.click('#presets [data-preset="travel-trousers"]');
+  await page.evaluate(async () => { const { App } = await import("./js/app.js"); App.page.setPreview({ bodyChangeCm: 6 }); });
+  await page.waitForFunction(() => document.querySelector("#fit-summary-live").textContent);
+  const summary = await page.textContent("#fit-summary-live");
+  await page.click("#forget-work");
+  await page.waitForFunction(() => !document.querySelector("#undo-forget").hidden);
+  // Start again is said by its own message, not also by the slider's summary
+  await page.waitForTimeout(900);
+  assert.equal(await page.textContent("#fit-summary-live"), summary);
+  let st = await appState(page);
+  assert.equal(st.measurements.bust, 92);
+  assert.equal(st.outfit.modules.length, 4);
+  assert.equal(await page.inputValue("#m-bust"), "92");
+  assert.match(await page.textContent("#measure-msg"), /^Started again/);
+  await page.click("#undo-forget");
+  await page.waitForFunction(() => document.querySelector("#undo-forget").hidden);
+  st = await appState(page);
+  assert.equal(st.measurements.bust, 104);
+  assert.deepEqual(st.outfit.modules.map((x) => x.kind), ["shorts-base", "trouser-leg"]);
+  assert.equal(await active(page), "forget-work");
+  await page.click("#forget-work");
+  await page.waitForFunction(() => !document.querySelector("#undo-forget").hidden);
+  await page.click('#presets [data-preset="boat-maxi"]');
+  assert.equal(await page.isHidden("#undo-forget"), true);
+  await context.close();
+});
+
+test("a used scan is kept per tab: a second tab keeps it, Forget my scan deletes it, a closed tab's goes on the next visit", { skip, timeout: 120000 }, async () => {
+  const context = await newContext();
+  const { page, errors } = await openStudio(context);
+  await page.click("#tab-scan");
+  await page.click("#scan-sample");
+  await page.waitForFunction(() => !document.querySelector("#scan-result").hidden, null, { timeout: 60000 });
+  await page.click("#scan-use");
+  await page.waitForFunction(async () => {
+    const keys = await new Promise((r) => { const q = indexedDB.open("szugar-studio", 1); q.onsuccess = () => { const g = q.result.transaction("scan").objectStore("scan").getAllKeys(); g.onsuccess = () => { r(g.result); q.result.close(); }; }; });
+    return keys.length === 1;
+  });
+  const [mine] = await scanKeys(page);
+  assert.match(String(mine), /^tab:/);
+  // a second tab of the studio leaves the first tab's scan alone
+  const second = await openStudio(context);
+  await second.page.waitForTimeout(500);
+  assert.deepEqual(await scanKeys(page), [mine]);
+  await second.page.close();
+  // Forget my scan
+  await page.click("#scan-forget");
+  await page.waitForFunction(() => document.querySelector("#scan-msg").textContent.startsWith("Your scan is forgotten"));
+  assert.deepEqual(await scanKeys(page), []);
+  assert.equal((await appState(page)).scan.status, "none");
+  assert.equal(await active(page), "scan-file");
+  // use it again, close the tab: the next visit deletes it
+  await page.click("#scan-sample");
+  await page.waitForFunction(() => !document.querySelector("#scan-result").hidden, null, { timeout: 60000 });
+  await page.click("#scan-use");
+  await page.waitForTimeout(500);
+  assert.equal((await scanKeys(page)).length, 1);
+  await page.close();
+  const third = await openStudio(context);
+  await third.page.waitForTimeout(500);
+  assert.deepEqual(await scanKeys(third.page), []);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("the privacy note says how long a used scan file is kept", async () => {
+  const html = await readFile(path.join(ROOT, "studio/index.html"), "utf8");
+  const note = /<p class="privacy-note" id="privacy-note">([^<]*)<\/p>/.exec(html)[1];
+  assert.match(note, /kept in this browser tab only, until you close it\. A scan file you use stays on this device until you press Forget my scan or Start again/);
+  assert.match(html, /id="scan-forget">Forget my scan</);
+  assert.doesNotMatch(html, /id="fabric-live"/, "the fabric totals are said once, in the fabric form's message");
+});
+
+test("a piece that needs a base the outfit lacks is named in the 3D panel, not left out", { skip }, async () => {
+  const context = await newContext();
+  const { page } = await openStudio(context);
+  await page.evaluate(async () => {
+    const { App } = await import("./js/app.js"); const P = App.page;
+    for (const m of P.getState().outfit.modules.slice()) P.removeModule(0);
+    P.addModule({ kind: "shorts-base" }); P.addModule({ kind: "skirt-length", options: { length: "maxi", shape: "straight" } });
+  });
+  await page.waitForFunction(() => /Not worn/.test(document.querySelector("#fit-statuses").textContent));
+  assert.match(await page.textContent("#fit-statuses"), /Not worn: skirt length \(maxi, straight\), which needs a skirt base\./);
+  assert.match(await page.getAttribute("#stage", "aria-label"), /Not worn: skirt length \(maxi, straight\), which needs a skirt base\./);
+  await context.close();
+});

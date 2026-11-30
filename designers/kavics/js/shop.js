@@ -23,6 +23,9 @@ export const PRINTS = ["poppy", "stripe", "gingham", "linen", "indigo", "plain"]
 export const MAX_QUANTITY = 3;
 const MAX_TEXT = 200;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+// A UK postcode anywhere in the address, in the official format (outward code, spaces or
+// none, inward code), such as "LS1 4AP", "sw1a1aa" or "HM1 1AA".
+export const UK_POSTCODE_RE = /(?:^|[^A-Za-z0-9])[A-Za-z]{1,2}[0-9][A-Za-z0-9]?[ \t]*[0-9][ABD-HJLNP-UW-Zabd-hjlnp-uw-z]{2}(?![A-Za-z0-9])/;
 const SEARCH_KEYS = ["kind", "band", "join", "shape", "length", "neckline", "maxPriceGBP", "print"];
 const PIECE_KEYS = ["pieceId", "band", "madeToMeasure", "quantity"];
 const BAND_KEYS = ["bust", "waist", "hip"];
@@ -201,6 +204,57 @@ export function sizeArgs(size) {
 
 // ---------- the standard, as plain data for the page and the agent ----------
 
+/** Where made to measure stops: the standard sets joins up to band F only. */
+export function madeToMeasureLimit() {
+  const F = FIT_BANDS[FIT_BANDS.length - 1];
+  return `Made to measure has a limit: its joins are never larger than band ${F.id}'s. So skirt and shorts bases fit a hip up to ${F.hip[1]} cm, and bodices and sleeves suit a bust up to ${F.bust[1]} cm.`;
+}
+
+/** What to do when made to measure is not big enough: the designer's (demo) contact. */
+export function oneOffText() {
+  return `Need more room than that? Email ${SHOP.contact} about a one-off piece.`;
+}
+
+function listText(items) {
+  return items.length > 1 ? `${items.slice(0, -1).join(", ")} and ${items.at(-1)}` : items[0];
+}
+
+/**
+ * find_band's answer when a girth is larger than band F. Made to measure is drafted at
+ * the visitor's own girths, but its joins stay at band F's size, so it cannot make a
+ * skirt or shorts base for a hip over band F, nor a bodice or sleeves when the bust
+ * (which the standard uses to size the upper arm) is over band F. Names what it can
+ * still make, and advises it only when it can make something.
+ */
+export function overBandF(m) {
+  const F = FIT_BANDS[FIT_BANDS.length - 1];
+  const groups = [
+    { girth: "hip", what: "skirt and shorts bases", kinds: ["skirt-base", "skirt-length", "shorts-base", "trouser-leg"], why: `Their joins stop at band ${F.id}'s size, which fits a hip up to ${F.hip[1]} cm.` },
+    { girth: "bust", what: "bodices and sleeves", kinds: ["bodice", "sleeve"], why: `Their arm join stops at band ${F.id}'s size, so it is likely to be tight on your upper arm.` },
+  ];
+  const over = BAND_KEYS.filter((k) => m[k] > F[k][1]);
+  const cannot = groups.filter((g) => m[g.girth] > F[g.girth][1]);
+  const can = groups.filter((g) => !cannot.includes(g));
+  const names = (list) => (list.length === groups.length ? "any piece" : list[0].what);
+  const text = [`Your ${listText(over)} ${over.length > 1 ? "are" : "is"} larger than band ${F.id}, the largest band.`];
+  if (cannot.length) {
+    text.push(`Made to measure can't make ${names(cannot)} for you.`);
+    text.push(...(cannot.length > 1 ? cannot.map((g) => `${g.what[0].toUpperCase()}${g.what.slice(1)}: ${g.why.replace("Their ", "the ")}`) : [cannot[0].why]));
+  }
+  if (can.length) {
+    text.push(`Made to measure can make ${can.length === groups.length ? "every piece" : can[0].what} for you. It is drafted at your measurements plus ${ADJUST_RANGE_CM / 2} cm.`);
+    for (const g of can) {
+      if (m[g.girth] == null) text.push(`Give your ${g.girth} too: ${g.what} fit a ${g.girth} up to ${F[g.girth][1]} cm.`);
+    }
+  }
+  if (cannot.length) text.push(cannot.length > 1 ? `Email ${SHOP.contact} about a one-off piece.` : `For ${cannot[0].what}, email ${SHOP.contact} about a one-off piece.`);
+  return {
+    madeToMeasureAdvised: can.length > 0,
+    madeToMeasureKinds: can.flatMap((g) => g.kinds),
+    note: text.join(" "),
+  };
+}
+
 /** Bands, joins (with the circumference in every band) and adjusters, from standard.js. */
 export function standardSummary() {
   return {
@@ -215,7 +269,7 @@ export function standardSummary() {
       circumferenceCm: Object.fromEntries(BAND_IDS.map((band) => [band, joinCircumference(id, band)])),
     })),
     adjusters: Object.entries(ADJUSTERS).map(([id, a]) => ({ id, name: a.name, how: a.how, takesInCm: a.takesInCm })),
-    madeToMeasure: `Drafted at your own measurements plus ${ADJUST_RANGE_CM / 2} cm and worn at the middle adjuster setting, so it can be let out or taken in by ${ADJUST_RANGE_CM / 2} cm. Its joins keep the standard circumference of the band your measurements fall in, so other designers' extensions still fit.`,
+    madeToMeasure: `Drafted at your own measurements plus ${ADJUST_RANGE_CM / 2} cm and worn at the middle adjuster setting, so it can be let out or taken in by ${ADJUST_RANGE_CM / 2} cm. Its joins keep the standard circumference of the band your measurements fall in, so other designers' extensions still fit. ${madeToMeasureLimit()}`,
   };
 }
 
@@ -560,7 +614,7 @@ export class DesignerShopPage {
       latestOrder: this.latestOrder,
       policies: {
         fulfilment: SHOP.fulfilment,
-        madeToMeasure: SHOP.madeToMeasure,
+        madeToMeasure: `${SHOP.madeToMeasure} ${madeToMeasureLimit()} ${oneOffText()}`,
         returns: SHOP.returns,
         care: SHOP.care,
         contact: SHOP.contact,
@@ -660,7 +714,7 @@ export class DesignerShopPage {
     if (size.size === MTM) {
       answer.weeks = piece.madeToMeasure.weeks;
       answer.fits = `${fitsText(piece.kind)} Made to measure keeps the join of the band your measurements fall in.`;
-      answer.madeToMeasure = SHOP.madeToMeasure;
+      answer.madeToMeasure = `${SHOP.madeToMeasure} ${madeToMeasureLimit()} ${oneOffText()}`;
       if (inBag + qty.quantity > MAX_QUANTITY) {
         answer.canAddToBag = false;
         answer.reason = `You already have ${inBag} made to measure in your bag; at most ${MAX_QUANTITY} of one piece in one size fit in a demo bag.`;
@@ -718,7 +772,7 @@ export class DesignerShopPage {
     };
     if (missing.length) answer.missing = `Not given: ${missing.join(", ")}. The band may change once ${missing.length === 1 ? "it is" : "they are"} known.`;
     if (!fit.ok) {
-      return clone({ ...answer, band: null, madeToMeasureAdvised: true, note: fit.reason });
+      return clone({ ...answer, band: null, ...overBandF(m) });
     }
     const band = FIT_BANDS.find((b) => b.id === fit.band);
     return clone({
@@ -778,21 +832,37 @@ export class DesignerShopPage {
   }
 
   /**
-   * Add the lines a bag link carries (see parseBagHash), each through addToBag, so each
-   * gets the same checks as the page's own Add button. Returns null when the fragment is
-   * not a bag link, else {ok, added, skipped}.
+   * Put the lines a bag link carries (see parseBagHash) in the bag, each through addToBag,
+   * so each gets the same checks as the page's own Add button. A link says what the bag
+   * should hold, so opening it twice, or after the bag window saved the line, never adds
+   * a line twice: only what the bag lacks is added. A piece and size the link names more
+   * than once counts as one line with the quantities added up. Returns null when the
+   * fragment is not a bag link, else {ok, added, already, skipped}.
    */
   addLinesFromLink(hash) {
     const parsed = parseBagHash(hash);
     if (!parsed) return null;
     const added = [];
+    const already = [];
     const skipped = parsed.malformed.map((text) => ({ line: text, reason: bagLinkProblem(text) }));
+    const merged = new Map();
     for (const line of parsed.lines) {
-      const r = this.addToBag({ pieceId: line.pieceId, ...sizeArgs(line.size), quantity: line.quantity });
-      if (r.ok) added.push({ pieceId: line.pieceId, name: r.line.name, size: line.size, sizeLabel: r.line.sizeLabel, quantity: line.quantity });
+      const key = `${line.pieceId}:${line.size}`;
+      if (merged.has(key)) merged.get(key).quantity += line.quantity;
+      else merged.set(key, { ...line });
+    }
+    for (const line of merged.values()) {
+      const found = this.findPiece(line.pieceId);
+      const missing = line.quantity - this.bagQuantity(line.pieceId, line.size);
+      if (found.ok && missing <= 0) {
+        already.push({ pieceId: line.pieceId, name: found.piece.name, size: line.size, sizeLabel: sizeLabel(line.size), quantity: line.quantity });
+        continue;
+      }
+      const r = this.addToBag({ pieceId: line.pieceId, ...sizeArgs(line.size), quantity: Math.max(1, missing) });
+      if (r.ok) added.push({ pieceId: line.pieceId, name: r.line.name, size: line.size, sizeLabel: r.line.sizeLabel, quantity: Math.max(1, missing) });
       else skipped.push({ line: `${line.pieceId}:${line.size}:${line.quantity}`, reason: r.reason });
     }
-    return { ok: true, added, skipped, version: this.version };
+    return { ok: true, added, already, skipped, version: this.version };
   }
 
   /**
@@ -817,6 +887,7 @@ export class DesignerShopPage {
     if (fulfilment === "post") {
       if (typeof address !== "string" || address.trim().length < 10) return refuse("Posting needs a full UK address, including the postcode.", "address");
       if (address.trim().length > 500) return refuse("That address is too long (500 characters at most).", "address");
+      if (!UK_POSTCODE_RE.test(address)) return refuse("Please add the postcode to the address, like LS1 4AP.", "address");
       addr = address.trim();
     }
     if (!Number.isInteger(expectedVersion)) {
@@ -998,16 +1069,22 @@ export class DesignerShopView {
     const qtyId = `qty-${p.id}`;
     refs.size = el("select", { id: sizeId },
       el("option", { value: "", text: "Choose band…" }),
-      ...p.bands.map((b) => el("option", { value: b.band, text: `Band ${b.band} · UK ${b.uk}` })),
+      // A sold-out band stays in the menu, so the visitor sees it, but cannot be chosen.
+      ...p.bands.map((b) => el("option", { value: b.band, disabled: b.stock === 0, text: `Band ${b.band} · UK ${b.uk}${b.stock === 0 ? " · sold out" : ""}` })),
       el("option", { value: MTM, text: "Made to measure" }));
     refs.size.value = presetBand;
     refs.qty = el("select", { id: qtyId }, ...[1, 2, 3].map((n) => el("option", { value: String(n), text: String(n) })));
     refs.qty.value = "1";
-    refs.status = el("p", { class: "buy-status", role: "status", id: `status-${p.id}` });
+    // Not a live region: every bag change refreshes every card, and each would be read out.
+    // A change the visitor makes on this card is announced once, through #live.
+    refs.status = el("p", { class: "buy-status", id: `status-${p.id}` });
     refs.add = el("button", { type: "button", class: "btn btn-primary", text: "Add to bag" });
     refs.fits = el("p", { class: "fits" });
     refs.chips = el("ul", { class: "band-chips", "aria-label": "Stock in each fit band" });
-    const update = () => this.updateCard(p.id);
+    const update = () => {
+      this.updateCard(p.id);
+      if (refs.status.textContent) this.announce(refs.status.textContent);
+    };
     refs.size.addEventListener("change", () => {
       // a band chosen clears the "choose a band" error tied to the select
       refs.size.removeAttribute("aria-invalid");
@@ -1088,6 +1165,8 @@ export class DesignerShopView {
         refs.size.setAttribute("aria-invalid", "true");
         refs.size.setAttribute("aria-describedby", refs.status.id);
         refs.size.focus();
+      } else {
+        this.announce(result.reason);
       }
       return;
     }
@@ -1101,12 +1180,15 @@ export class DesignerShopView {
     const result = this.page.addLinesFromLink(hash);
     if (!result) return false;
     const parts = [];
-    if (result.added.length) parts.push(`Added from your link: ${result.added.map((l) => `${l.quantity} × ${l.name}, ${l.sizeLabel}`).join("; ")}.`);
+    const list = (lines) => lines.map((l) => `${l.quantity} × ${l.name}, ${l.sizeLabel}`).join("; ");
+    if (result.added.length) parts.push(`Added from your link: ${list(result.added)}.`);
+    if (result.already.length) parts.push(`Already in your bag: ${list(result.already)}.`);
     for (const s of result.skipped) parts.push(`Not added (${s.line}): ${s.reason}`);
+    // The note is focused once the page has scrolled to it, so a screen reader reads it
+    // then; it is not a live region as well, which would read it twice.
     const note = this.$("bag-link-note");
     note.textContent = parts.join(" ");
     note.hidden = parts.length === 0;
-    if (parts.length) this.announce(parts.join(" "));
     return true;
   }
 
@@ -1127,6 +1209,7 @@ export class DesignerShopView {
     this.$("std-adjusters").replaceChildren(...s.adjusters.map((a) => el("li", {},
       el("strong", { text: `${a.name}. ` }), a.how)));
     this.$("std-mtm").textContent = s.madeToMeasure;
+    this.$("mtm-limit").textContent = `${madeToMeasureLimit()} ${oneOffText()}`;
   }
 
   // ---------- bag and checkout ----------
@@ -1212,7 +1295,10 @@ export class DesignerShopView {
       this.review = null;
       const input = { name: r.name, email: r.email, fulfilment: r.fulfilment, expectedVersion: r.version };
       if (r.address) input.address = r.address;
+      // The receipt gets focus below, which reads it out; showPlacedOrder then stays quiet.
+      this.receiptFocused = true;
       const placed = this.page.placeDemoOrder(input);
+      this.receiptFocused = false;
       if (!placed.ok) {
         this.cancelReview(placed.reason);
         return;
@@ -1297,7 +1383,8 @@ export class DesignerShopView {
       el("p", { text: o.madeToMeasure || "" }),
       el("p", { class: "demo-tag", text: o.demo }));
     box.hidden = false;
-    this.announce(`Demo order ${o.orderNumber} placed. No payment taken.`);
+    // An order the assistant placed leaves focus in the chat, so say it once here.
+    if (!this.receiptFocused) this.announce(`Demo order ${o.orderNumber} placed. No payment taken.`);
   }
 }
 

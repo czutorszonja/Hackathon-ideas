@@ -39,7 +39,7 @@ export const SKIRT_DEFAULTS = Object.freeze({
     // half piece ¼ J + this, back ¼ J − this. Shared by every skirt length.
     joinFrontExtraCm: DRAFT_DEFAULTS.draft.frontHipExtraCm,
     // Below the hip each side-seam edge flares to reach the standard join. Band
-    // mode: 1.5 cm per edge. Made to measure (join band nearest the hip): up to
+    // mode: 1.5 cm per edge. Made to measure (the band your hip falls in): up to
     // about 2.8 cm. Beyond these it stops being a skirt block.
     flareWarnCm: 3.5,        // per side-seam edge: warn
     flareMaxCm: 5,           // per side-seam edge: refuse
@@ -206,7 +206,7 @@ export function draftSkirtBase(input) {
     const wbTotal = waistbandTotalCm(waistCm, vent.lapCm, cb.zip);
     const flareTxt = maxFlare <= 2.1
       ? 'so this base is very slightly A-line below the hip on purpose: it is the walking room every SZUGAR skirt length shares.'
-      : `so this base is A-line below the hip (more than in band mode, because the made-to-measure join is the nearest standard one to your hip).`;
+      : `so this base is A-line below the hip (more than in band mode: a made-to-measure base uses the join of the band your hip falls in, band ${band}, which is sized for the top of that band, and your hip is lower in it).`;
 
     notes.unshift(
       `Close-fitting skirt block (Aldrich method) from the waist to the skirt-length join ${joinY} cm below it: ½ hip + ease = ${fmt(hipHalf, 2)} cm, hip line ${fmt(m.hipDepth)} cm down, front ${fmt(2 * C.frontHipExtraCm)} cm wider than the back on the hip line.`,

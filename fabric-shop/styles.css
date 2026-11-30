@@ -12,7 +12,7 @@
   --card: #fffbf1;
   --ink: #1c2822;
   --ink-2: #47554d;
-  --ink-3: #5f6b64;
+  --ink-3: #525e57;        /* muted text: 5.5:1 on cream even where the weave lines cross, 5.4:1 on --cream-2 */
   --line: #ddd0b1;
   --line-2: #cbbb94;
   --brass: #c4952f;        /* decorative; dark text sits on it */
@@ -33,7 +33,14 @@
 
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; scroll-padding-top: 80px; -webkit-text-size-adjust: 100%; }
-@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; } }
+/* Below 900px the masthead has a second row for the section links. */
+@media (max-width: 899.98px) { html { scroll-padding-top: 130px; } }
+/* Reduced motion: the page and the assistant's runtime (its spinner and pulsing dots,
+   whose styles it adds to the page) end each animation at once and do not repeat it. */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
 
 body {
   margin: 0;
@@ -87,10 +94,16 @@ a:hover { color: var(--green-900); }
 .brand:hover { color: #fff; }
 .brand-mark { width: 34px; height: 34px; color: var(--brass-light); flex: none; }
 .brand-name { font-family: var(--serif); font-size: 1.3rem; font-weight: 700; letter-spacing: .01em; white-space: nowrap; }
-.site-nav { display: none; gap: 4px; margin-left: auto; }
+/* Phones and tablets: the section links get a row of their own under the name and the
+   basket, scrolling sideways if they ever do not fit. From 900px they sit in one row. */
+.masthead-inner { flex-wrap: wrap; row-gap: 4px; padding-top: 10px; }
+.site-nav {
+  display: flex; gap: 4px; order: 3; flex: 1 0 100%; overflow-x: auto; scrollbar-width: none;
+  margin: 0 0 2px; border-top: 1px solid var(--green-800);
+}
 .site-nav a {
-  color: var(--cream); text-decoration: none; padding: 10px 12px; border-radius: var(--radius-sm);
-  min-height: 44px; display: inline-flex; align-items: center;
+  color: var(--cream); text-decoration: none; padding: 8px 10px; border-radius: var(--radius-sm);
+  min-height: 40px; display: inline-flex; align-items: center; white-space: nowrap;
 }
 .site-nav a:hover { background: var(--green-800); color: #fff; }
 .basket-chip {
@@ -111,8 +124,21 @@ a:hover { color: var(--green-900); }
   .brand-name { font-size: 1.12rem; }
   .chip-label { display: none; }
 }
+/* Down to 320px (the WCAG reflow width) the name and the basket keep one row, and the
+   three section links fit their row without scrolling. */
+.nav-short { display: none; }
+@media (max-width: 379.98px) {
+  .masthead-inner { gap: 8px; }
+  .brand { gap: 8px; }
+  .brand-mark { width: 28px; height: 28px; }
+  .brand-name { font-size: 1.05rem; }
+  .nav-full { display: none; }
+  .nav-short { display: inline; }
+}
 @media (min-width: 900px) {
-  .site-nav { display: flex; }
+  .masthead-inner { flex-wrap: nowrap; padding-top: 0; }
+  .site-nav { order: 0; flex: 0 1 auto; margin: 0 0 0 auto; border-top: 0; }
+  .site-nav a { padding: 10px 12px; min-height: 44px; }
   .basket-chip { margin-left: 8px; }
 }
 
@@ -437,7 +463,7 @@ address { font-style: normal; margin-bottom: .75em; }
   --ns-border: #ddd0b1;    /* --line */
   --ns-panelbg: #fffbf1;
   --ns-msgbg: #efe5cc;     /* --cream-2 */
-  --ns-muted: #5f6b64;     /* --ink-3: 5.4:1 on --ns-bg */
+  --ns-muted: #525e57;     /* --ink-3: 6.6:1 on --ns-bg, 5.4:1 on --ns-msgbg */
 }
 
 .assistant-panels {

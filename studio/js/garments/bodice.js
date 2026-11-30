@@ -17,7 +17,8 @@
 // close-fitting bodice block — rectangle from the nape, armscye-depth (chest)
 // line at armscye depth + 0.5 cm, waist line at nape-to-waist, back width and
 // chest width lines, neck curves at 1/5 neck, shoulder lines, a bust dart at the
-// neck point to the bust point (2.5 cm below the chest line), armholes with the
+// neck point to the bust point (25.5 cm below the neck point at size 12, as Aldrich's; see
+// DEFAULTS.bustPointBelowChestCm), armholes with the
 // 2.5 cm (back) / 2 cm (front) diagonal checks. Adaptations: the bust dart is
 // rotated (pivot on the bust point) into a front waist dart, so the shoulder
 // and side are free for the necklines and the lacing; waist suppression split
@@ -39,7 +40,9 @@
 // the sleeve's underarm crown are separately finished edges — an open underarm,
 // like the miyatsukuchi of a kimono — and the lacing runs right up to the
 // underarm. The cap sleeve stays a closed tube with its own underarm seam, so
-// its hem (the join) never changes size.
+// its hem (the join) never changes size. The price is real and the notes say
+// so in numbers: under each arm about 6 cm of bodice armhole and 11 cm of cap
+// edge are not joined, and with the arm raised that is a visible opening.
 //
 // Pure ES module, no DOM. Centimetres. Pieces drawn as halves with the centre
 // line (CB fold / CF zip) on the LEFT, side on the RIGHT, neck at the top.
@@ -47,7 +50,7 @@
 import { joinCircumference, ADJUSTERS, JOINS } from '../standard.js';
 import { geom, buildPiece, sleeveJoinLine, resolveUpperInput, refuse, SLEEVE_DEFAULTS } from './sleeve.js';
 
-const { sub, add, mul, dist, unit, lerp, r1, fmt, clamp, sampleBezier, polyLen, rotateAbout, lineIntersect, splitAtLength, pointAtLength, curve } = geom;
+const { sub, add, mul, dist, unit, lerp, r1, fmt, clamp, sampleBezier, polyLen, rotateAbout, lineIntersect, splitAtLength, pointAtLength, curve, squareSeam } = geom;
 const deg = (d) => (d * Math.PI) / 180;
 
 export const BODICE_OPTIONS = Object.freeze({ neckline: ['square', 'boat', 'high', 'v'] });
@@ -68,7 +71,15 @@ export const DEFAULTS = Object.freeze({
   backWidthExtraCm: 0.5,       // "2–8 = ½ back width + 0.5 cm"
   bustDart: (bust) => clamp(7 + 0.1 * (bust - 88), 5, 11), // Aldrich size 12 dart = 7 cm; graded +0.4 cm a size (Aldrich +0.6) // check
   bustSpan: (bust) => 0.1 * bust + 9,  // apex to apex // check
-  bustPointBelowChestCm: 2.5,  // Aldrich "17–19 = 2.5 cm"
+  // BUST POINT HEIGHT. Aldrich puts the bust point 2.5 cm below the chest line, on a frame whose front neck
+  // point sits on the top line 1.5 cm above the nape (0–1): 1.5 + 21 + 0.5 + 2.5 = 25.5 cm below the neck
+  // point at size 12. Here the front neck point stands backNeckRiseCm + frontBustRise above the nape (3.5 cm
+  // at size 12), so 2.5 cm would put the bust point 27.5 cm down, 2 cm low. 0.5 cm keeps Aldrich's 25.5 cm
+  // at size 12 and stays within 1 cm of her grading (+0.5 cm a size) in every band. Bunka's front frame,
+  // raised like this one, agrees: bust line B/5 + 8.3 cm below the front neck point (25.9 cm at bust 88).
+  // Sources: Aldrich, Metric Pattern Cutting for Women's Wear, close-fitting bodice block; Bunka Fashion
+  // College bodice block. // check
+  bustPointBelowChestCm: 0.5,
   frontNeckWidth: (neck) => neck / 5 - 0.7, // Aldrich
   frontNeckDepth: (neck) => neck / 5 - 0.2, // Aldrich
   backNeckWidth: (neck) => neck / 5 - 0.2,  // Aldrich
@@ -422,9 +433,9 @@ export function draftBodice(input) {
       markers: [{ kind: 'bust-point', at: BP, label: 'Bust point' }],
       eyelets: eyF,
       labels: [
-        { text: 'FRONT', at: [1.5, yArm + 0.5], size: 'title' },
-        { text: 'Cut 2 in each fabric (a pair)', at: [1.5, yArm + 1.5] },
-        { text: `${bandTxt} · ${nlName} neck`, at: [1.5, yArm + 2.3] },
+        { text: 'FRONT', at: [1.5, yB - 3], size: 'title' }, // above the bust line, clear of the waist dart
+        { text: 'Cut 2 in each fabric (a pair)', at: [1.5, yB - 2] },
+        { text: `${bandTxt} · ${nlName} neck`, at: [1.5, yB - 1.2] },
         { text: 'CF — separating zip', at: [0.7, yW - 3], rotate: -90, size: 'small' },
         { text: 'LACED EDGE — eyelets', at: add(add(UF, mul(sideDirF, 3)), mul(inFront[0] < 0 ? inFront : mul(inFront, -1), 4.4)), rotate: 90 - (Math.atan2(sideDirF[0], sideDirF[1]) * 180) / Math.PI, size: 'small' },
       ],
@@ -463,6 +474,7 @@ export function draftBodice(input) {
     const necklineWidth = 2 * NPf[0];
     const eyeletsPerEdge = eyB.length;
     const necklineLen = 2 * (polyLen(backNeck) + polyLen(frontNeck)); // whole neckline on the stitch line
+    const openFront = polyLen(armF.lowerCut), openBack = polyLen(armB.lowerCut), openBodice = openFront + openBack; // open underarm, laced closed
     if (necklineLen < F.neck + C.necklines.minNeckEaseCm - 1e-6) warnings.push(`The ${nlName.toLowerCase()} neckline (${fmt(necklineLen)} cm) is less than ${C.necklines.minNeckEaseCm} cm bigger than the neck (${fmt(F.neck)} cm): it will feel tight — choose a lower neckline.`);
 
     notes.push(
@@ -474,7 +486,9 @@ export function draftBodice(input) {
       `Each laced edge has ${eyeletsPerEdge} eyelets ${LC.eyeletSpacingCm} cm apart, ${LC.eyeletInsetCm} cm from the edge, through both layers and a ${LC.stripCm} cm interfacing strip; use hand- or machine-worked eyelets (they look the same on both faces) or two-part eyelets with matching washers. Lace with about ${fmt(Math.ceil((eyeletsPerEdge * 2 * Math.hypot(LC.eyeletSpacingCm, gap + 2 * LC.eyeletInsetCm) + 60) / 10) * 10, 0)} cm of cord or ribbon per side.`,
       `Underlay (cut 2 in each fabric, ${fmt(underlayW)} × ${fmt(sideLen)} cm finished), made to work on BOTH faces: bag out the print and plain underlay layers along three sides, then catch the open long edge in the back's laced-edge seam, between the back's two layers, print side on the print side. Turned through, it hangs from the very edge of the back and folds to whichever face is inside, so it lies behind the gap and ${fmt(underlayW - gap)} cm under the front edge whichever way out the bodice is worn — print shows through the gap on side 1, plain on side 2 — and it never covers the back's eyelets. Grade the seam allowances inside every laced edge to ${LC.gradeInEdgeCm} cm so the eyelets (${LC.eyeletInsetCm} cm in) clear them.`,
       `CF opening: a ${fmt(cfZip)} cm reversible separating zip (double-sided rotating puller, as on reversible jackets). Sandwich the zip tape between the two layers when bagging out the CF edges — the teeth sit at the edge, nothing to face, and it works from either side.`,
-      `Cap sleeve: set into the upper armhole only, between the balance notches; below the notches the bodice armhole and the cap's underarm are separately finished (an open underarm, like a kimono's) so the lacing can run up to the underarm without changing the sleeve join. The cost: the zip's box end sits about ${fmt(C.capSleeve.minUnderarmSeamCm)} cm below the armpit and the two finished edges can gape a little under a raised arm — grade the allowances there and use a soft no. 3 zip. If that matters more than lacing right to the top, a pattern cutter would stop the lacing ~4 cm below the underarm and sew the side closed above it. The cap ends ${C.capSleeve.lengthCm} cm below the shoulder point; its hem is the standard sleeve join, exactly ${fmt(J, 2)} cm, closed by a no. 3 reversible separating zip opening at the underarm seam. Any band-${r.bandId} SZUGAR sleeve zips on.`,
+      `Cap sleeve: sewn into the upper armhole only, between the balance notches. Below them the bodice and the cap are finished separately and left open (an open underarm, like a kimono's), so the lacing can run up to the armpit without changing the sleeve join.`,
+      `What the open underarm means: under each arm ${fmt(openBodice)} cm of the bodice armhole (${fmt(openFront)} cm front, ${fmt(openBack)} cm back) and ${fmt(cap.openEdgeCm)} cm of the cap edge are not joined. Laced closed, the cap edge is ${fmt(cap.openEdgeCm - openBodice)} cm longer and lies in a soft fold. Laced fully open, the ${fmt(gap)} cm lacing gap reaches the armpit and the two edges are about the same length. With your arm down the edges lie together. With your arm raised there is a real opening under the arm, up to about ${fmt(cap.openEdgeCm, 0)} cm long, and your skin or what you wear underneath shows. Wear a vest or camisole if that matters. For a closed underarm, a pattern cutter would stop the lacing about 4 cm below the armpit and sew the cap all the way round.`,
+      `The cap ends ${C.capSleeve.lengthCm} cm below the shoulder point. Its hem is the standard sleeve join, exactly ${fmt(J, 2)} cm, closed by a no. 3 reversible separating zip that opens at the underarm seam. The zip's end sits ${fmt(cap.underarmSeamCm)} cm below the armpit, and the cap's underarm seam meets the zip square, so the zipped ring does not kink. Any band-${r.bandId} SZUGAR sleeve zips on.`,
       `Reversible make: sew the darts, shoulders and caps in each layer separately (press the darts of the two layers in opposite directions), place the layers right sides together and bag out every edge — neck, CF with the zip, laced sides, underarms, waist and the cap hem with its zip tape — then turn through a gap at the waist and close it. Work the eyelets last.`,
       `Seam allowance ${fmt(SA)} cm on every edge except the CB fold (bagged out, so no hem allowance is needed).`,
     );
@@ -498,6 +512,7 @@ export function draftBodice(input) {
         backShoulderSeamCm: r1(shoulderSeam + C.backShoulderEaseCm),
         capSleeveCm: C.capSleeve.lengthCm, sleeveJoinCm: J, eyeletsPerSide: eyeletsPerEdge * 2, lacingGapMaxCm: gap,
         frontDartCm: r1(dist(Lleg, Rleg)), backDartCm: r1(backDarts.length ? backDarts[0].intakeCm : 0),
+        openUnderarmBodiceCm: r1(openBodice), openUnderarmCapCm: r1(cap.openEdgeCm),
       },
       shape3d: {
         type: 'bodice', anchor: 'waist', bustCirc: r1(bustClosed + takeIn), waistCirc: r1(waistClosed + takeIn),
@@ -577,6 +592,9 @@ function draftCap({ J, jl, backLower, backUpper, frontUpper, frontLower, C, SA, 
   const x0 = (W - Wj) / 2;
   const hem = jl.points.map(([x, y]) => [x + x0, y + capLen]);
   const hl = hem[0], hr = hem[hem.length - 1];
+  // underarm seams square to the zip at the hem and to the crown at the top (both are level there): an S-curve
+  // when the cap is wider at the armhole than at the join, never a slanted line that kinks the zipped ring
+  const seamF = squareSeam([W, h], hr), seamB = squareSeam([0, h], hl).slice().reverse();
   const fmtc = (n) => fmt(n);
   const piece = buildPiece({
     id: 'cap-sleeve', name: 'Cap sleeve', cut: 'Cut 2 in each fabric (a pair)', copies: 2, onFold: false,
@@ -585,9 +603,9 @@ function draftCap({ J, jl, backLower, backUpper, frontUpper, frontLower, C, SA, 
       { name: 'crown-back-upper', pts: cBU, allowance: SA },
       { name: 'crown-front-upper', pts: cFU, allowance: SA },
       { name: 'crown-front-lower', pts: cFL, allowance: SA },
-      { name: 'underarm-front', pts: [[W, h], hr], allowance: SA },
+      { name: 'underarm-front', pts: seamF, allowance: SA },
       { name: 'join', pts: hem.slice().reverse(), allowance: SA },
-      { name: 'underarm-back', pts: [hl, [0, h]], allowance: SA },
+      { name: 'underarm-back', pts: seamB, allowance: SA },
     ],
     grainline: { from: [W / 2, 1.5], to: [W / 2, capLen - 1] },
     notches: [cBL[cBL.length - 1], pointAtLength(crown, sB + 0.6).p, cBU[cBU.length - 1], cFU[cFU.length - 1], hem[Math.floor(hem.length / 2)]],
@@ -599,5 +617,5 @@ function draftCap({ J, jl, backLower, backUpper, frontUpper, frontLower, C, SA, 
       { text: 'FRONT · open below notch', at: [W - 5.3, h + 0.75], size: 'small' },
     ],
   });
-  return { ok: true, piece, warnings, crownHeightCm: h, bicepCm: W };
+  return { ok: true, piece, warnings, crownHeightCm: h, bicepCm: W, underarmSeamCm: polyLen(seamF), openEdgeCm: backLower + frontLower };
 }

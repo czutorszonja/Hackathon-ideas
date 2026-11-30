@@ -11,7 +11,7 @@ import * as THREE from '../vendor/three/three.module.js';
 import { OrbitControls } from '../vendor/three/addons/controls/OrbitControls.js';
 import { makeMannequin, mannequinProfile, convexHull2D, polygonPerimeter, rayToPolygon } from './mannequin.js';
 import { makeSkirtGeometry, applySway } from './skirt-mesh.js';
-import { buildOutfit, bodyGirths, changedGirths, outfitFitReport, prepareMotion, applyOutfitMotion } from './garment-mesh.js';
+import { buildOutfit, bodyGirths, changedGirths, outfitFitReport, prepareMotion, applyOutfitMotion, wornDrafts } from './garment-mesh.js';
 
 const MANNEQUIN_COLOR = '#c6c1bb'; // warm grey dress-form
 const SCAN_COLOR = '#c9c4be';      // neutral matte for body scans
@@ -775,7 +775,7 @@ export function createPreview(container, opts = {}) {
   canvas.style.display = 'block';
   canvas.style.width = '100%';
   canvas.style.height = '100%';
-  const baseLabel = opts.label || '3D preview of the skirt on a mannequin. Drag to turn, pinch or scroll to zoom.';
+  const baseLabel = opts.label || '3D preview of your garments on a mannequin. Drag to turn, pinch or scroll to zoom.';
   canvas.setAttribute('aria-label', baseLabel);
   canvas.setAttribute('role', 'img');
   container.appendChild(canvas);
@@ -1212,7 +1212,7 @@ export function createPreview(container, opts = {}) {
       trimMeshes.push(m);
     }
     refreshFaces();
-    lastReport = res.fits.map((f) => ({ kind: f.kind, status: f.status, setting: f.setting, message: f.message }));
+    lastReport = res.fits.map((f) => ({ kind: f.kind, status: f.status, setting: f.setting, message: f.message, shown: f.shown !== false }));
     if (amp > 0) poseOutfit(simTime, amp, swayMode);
     frameCamera();
     dirty = true;
@@ -1250,10 +1250,23 @@ export function createPreview(container, opts = {}) {
   }
 
   function updateLabel() {
-    if (!outfitDrafts.length) { canvas.setAttribute('aria-label', baseLabel); return; }
-    const names = outfitDrafts.map((d) => String(d.label || d.kind).toLowerCase());
-    const list = names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : names[0];
-    canvas.setAttribute('aria-label', `3D preview of your outfit (${list}) on ${isScan() ? 'your body scan' : 'a mannequin'}. Drag to turn, pinch or scroll to zoom.`);
+    const on = isScan() ? 'your body scan' : 'a mannequin';
+    if (!outfitDrafts.length) {
+      canvas.setAttribute('aria-label', garment ? `3D preview of the skirt on ${on}. Drag to turn, pinch or scroll to zoom.` : baseLabel);
+      return;
+    }
+    const and = (xs) => (xs.length > 1 ? `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}` : xs[0]);
+    // sleeves come as a pair: 'full-length bell sleeves', as the page calls them
+    const name = (d) => String(d.label || d.kind).toLowerCase().replace(/sleeve$/, 'sleeves');
+    const worn = wornDrafts(outfitDrafts);
+    const BASE = { 'skirt-length': 'skirt base', 'trouser-leg': 'shorts base', sleeve: 'bodice' };
+    const out = outfitDrafts.map((d, i) => i).filter((i) => !worn.includes(i));
+    const needs = (d) => BASE[d.kind] && !outfitDrafts.some((x) => x.kind === BASE[d.kind].replace(' ', '-'));
+    const kept = out.filter((i) => !needs(outfitDrafts[i])).map((i) => name(outfitDrafts[i]));
+    const lone = out.filter((i) => needs(outfitDrafts[i])).map((i) => `${name(outfitDrafts[i])}, which needs a ${BASE[outfitDrafts[i].kind]}`);
+    const keptText = (kept.length ? ` Not shown: ${and(kept)}, kept to swap in (you wear one base and one length at a time).` : '')
+      + (lone.length ? ` Not worn: ${lone.join('; ')}.` : '');
+    canvas.setAttribute('aria-label', `3D preview of your outfit (${and(worn.map((i) => name(outfitDrafts[i])))}) on ${on}.${keptText} Drag to turn, pinch or scroll to zoom.`);
   }
 
   /** Both faces of a reversible outfit: {side1:{color, print, colors}, side2:{...}}. */
@@ -1389,6 +1402,7 @@ export function createPreview(container, opts = {}) {
     garment = shape ? { ...shape } : null;
     if (garment && outfitDrafts.length) { outfitDrafts = []; clearOutfitMeshes(); outfit = null; }
     rebuildSkirt();
+    updateLabel();
   }
 
   // Whole number of repeats around the skirt so the print meets cleanly at
@@ -1472,14 +1486,7 @@ export function createPreview(container, opts = {}) {
     }
     // walking: the whole figure turns its hips a little and shifts its weight
     // from foot to foot with each step (the cloth swings with the stride)
-    const wAmp = swayMode === 'walk' ? amp : 0;
-    if (wAmp > 0 || figure.rotation.y !== 0 || figure.rotation.z !== 0) {
-      const ph = TAU_STRIDE * simTime;
-      figure.rotation.y = wAmp * 0.045 * Math.sin(ph);
-      figure.rotation.z = wAmp * 0.006 * Math.sin(ph + 0.4);
-      if (wAmp === 0) { figure.rotation.y = 0; figure.rotation.z = 0; }
-      dirty = true;
-    }
+    if (poseFigure(simTime, swayMode === 'walk' ? amp : 0)) dirty = true;
     if (outfitMeshes.length) {
       if (amp > 0) {
         if (!(skirt.visible && restPositions)) simTime += dt;
@@ -1488,6 +1495,15 @@ export function createPreview(container, opts = {}) {
     }
     if (moved || dirty) render();
     raf = requestAnimationFrame(tick);
+  }
+
+  /** Walking: the figure turns its hips and shifts its weight from foot to foot with each step. */
+  function poseFigure(t, wAmp) {
+    if (!(wAmp > 0) && figure.rotation.y === 0 && figure.rotation.z === 0) return false;
+    const ph = TAU_STRIDE * t;
+    figure.rotation.y = wAmp > 0 ? wAmp * 0.08 * Math.sin(ph) : 0;
+    figure.rotation.z = wAmp > 0 ? wAmp * 0.012 * Math.sin(ph + 0.4) : 0;
+    return true;
   }
 
   function updateRunning() {
@@ -1614,6 +1630,7 @@ export function createPreview(container, opts = {}) {
       if (restPositions) applySway(skirt.geometry, restPositions, t, { amplitude: 1, mode });
       skirtAtRest = false;
       poseOutfit(t, mode === 'still' ? 0 : 1, mode);
+      poseFigure(t, mode === 'walk' ? 1 : 0);
       render();
     },
   };

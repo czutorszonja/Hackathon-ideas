@@ -2,9 +2,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { draftSkirtBase, draftSkirtLength, SKIRT_DEFAULTS } from '../js/garments/skirt.js';
-import { draftShortsBase, draftTrouserLeg, SHORTS_DEFAULTS } from '../js/garments/shorts.js';
+import { draftShortsBase, draftTrouserLeg, SHORTS_DEFAULTS, ZIP_SLOPE_DEG } from '../js/garments/shorts.js';
 import { edgeLength, patternToSVG, patternToPrintTiles, estimateFabric, madeToMeasureJoinBand, COMMON_DEFAULTS, widthAtY } from '../js/garments/common.js';
-import { FIT_BANDS, MODULE_KINDS, joinCircumference, ADJUST_RANGE_CM, DERIVED } from '../js/standard.js';
+import { FIT_BANDS, MODULE_KINDS, joinCircumference, ADJUST_RANGE_CM, DERIVED, bandFor } from '../js/standard.js';
+import { readFileSync } from 'node:fs';
 
 const M = { bust: 92, waist: 72, hip: 98, height: 168, hipDepth: 21 };
 const FITS = [{ mode: 'band', band: 'A' }, { mode: 'band', band: 'C' }, { mode: 'band', band: 'F' }, { mode: 'measure' }];
@@ -167,6 +168,74 @@ test('made to measure picks its join band from the hip alone, so bases stay skir
   assert.equal(big.ok, false);
   assert.doesNotMatch(big.reason, /Choose made to measure/);
   assert.match(big.reason, /band F/);
+});
+
+test('made-to-measure join band follows the contract: the band your hip falls in, a band top included', () => {
+  // the rule the designers' sites state and standard.js bandFor applies (top of band inclusive)
+  for (let hip = 70; hip <= 144; hip += 0.5) {
+    assert.equal(madeToMeasureJoinBand(hip + ADJUST_RANGE_CM / 2).band, bandFor({ hip }).ok ? bandFor({ hip }).band : 'A', `hip ${hip}`);
+  }
+  for (const b of FIT_BANDS) {
+    // a hip exactly at a band top is in that band, so the skirt flares no more than it must
+    const m = { ...M, hip: b.hip[1], waist: Math.min(b.hip[1] - 20, 110) };
+    for (const kind of ['skirt-base', 'skirt-length', 'shorts-base', 'trouser-leg']) assert.equal(ok(kind, { mode: 'measure' }, {}, m).band, b.id, `${kind} hip ${b.hip[1]}`);
+    const sb = ok('skirt-base', { mode: 'measure' }, {}, m);
+    const band = ok('skirt-base', { mode: 'band', band: b.id }, {}, m);
+    assert.ok(sb.summary.sideFlareFrontCm <= band.summary.sideFlareFrontCm + 0.05, `band ${b.id} top: made to measure flares ${sb.summary.sideFlareFrontCm} vs band ${band.summary.sideFlareFrontCm}`);
+    // just above the top: the next band
+    const next = FIT_BANDS[FIT_BANDS.indexOf(b) + 1];
+    if (next) assert.equal(ok('skirt-base', { mode: 'measure' }, {}, { ...m, hip: b.hip[1] + 0.1 }).band, next.id);
+  }
+  assert.equal(madeToMeasureJoinBand(144 + ADJUST_RANGE_CM / 2).band, 'F');
+  assert.equal(madeToMeasureJoinBand(144.1 + ADJUST_RANGE_CM / 2).ok, false);
+  // the standard's own comment says the top is included, as bandFor does
+  const std = readFileSync(new URL('../../standard/szugar-fit-standard.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(std, /\[min, max\)/);
+  assert.match(std, /top included/);
+  for (const copy of ['../js/standard.js', '../../designers/pipacs/js/standard.js', '../../designers/kavics/js/standard.js']) {
+    assert.equal(readFileSync(new URL(copy, import.meta.url), 'utf8'), std, `${copy} is a byte-identical copy`);
+  }
+});
+
+test('made-to-measure shorts and trouser legs move up a band when the thigh needs a bigger leg join; skirts do not', () => {
+  const m = { ...M, hip: 100, thigh: 76 }; // hip in band B (join 75 cm), thigh needs 80
+  const sh = ok('shorts-base', { mode: 'measure' }, {}, m);
+  const tl = ok('trouser-leg', { mode: 'measure' }, {}, m);
+  assert.equal(sh.band, 'C');
+  assert.equal(tl.band, 'C');
+  assert.ok(sh.summary.legJoinCm - 76 >= 4);
+  assert.ok(sh.notes.some((n) => /clear your thigh/.test(n)), sh.notes.join(' | '));
+  assert.ok(tl.notes.some((n) => /clears your thigh/.test(n)), tl.notes.join(' | '));
+  assert.ok(!sh.warnings.some((w) => /thigh/.test(w)));
+  assert.equal(ok('skirt-base', { mode: 'measure' }, {}, m).band, 'B');
+  assert.equal(ok('skirt-length', { mode: 'measure' }, {}, m).band, 'B');
+  // an ordinary thigh keeps the hip's band
+  assert.equal(ok('shorts-base', { mode: 'measure' }, {}, { ...m, thigh: 62 }).band, 'B');
+});
+
+test('a thigh bigger than the leg join is told plainly: won\'t fit, and which band or made to measure will', () => {
+  const m = { ...M, hip: 112, waist: 86, thigh: 85 }; // band C join 81 cm
+  for (const kind of ['shorts-base', 'trouser-leg']) {
+    const d = ok(kind, { mode: 'band', band: 'C' }, {}, m);
+    const w = d.warnings.find((x) => /thigh/.test(x));
+    assert.ok(w, kind);
+    assert.match(w, /smaller than your thigh \(85 cm\)/);
+    assert.match(w, /won't fit/);
+    assert.match(w, /Choose band E \(leg join 93 cm\) for the shorts and the legs together, or made to measure/);
+  }
+  // a thigh the same as the join: no room, so it won't fit (not 'leaves only 0 cm'), in both modules
+  for (const kind of ['shorts-base', 'trouser-leg']) {
+    const w = ok(kind, { mode: 'band', band: 'C' }, {}, { ...m, thigh: 81 }).warnings.find((x) => /thigh/.test(x));
+    assert.match(w, /81 cm round, the same as your thigh \(81 cm\)/);
+    assert.match(w, /won't fit/);
+    assert.doesNotMatch(w, /leaves only 0 cm|smaller than/);
+  }
+  const snug = ok('trouser-leg', { mode: 'band', band: 'C' }, {}, { ...m, thigh: 78 }).warnings.find((x) => /thigh/.test(x));
+  assert.match(snug, /leaves only 3 cm/);
+  assert.match(snug, /band D/);
+  // beyond band F's leg join: no band to suggest, said so
+  const huge = ok('trouser-leg', { mode: 'band', band: 'F' }, {}, { ...m, hip: 140, waist: 110, thigh: 98 }).warnings.find((x) => /thigh/.test(x));
+  assert.match(huge, /No band has a bigger leg join than band F/);
 });
 
 test('the hip has no adjuster (the join below it is fixed), and the notes and data say so honestly', () => {
@@ -451,37 +520,80 @@ test('trouser legs warn about a snug thigh too, like the shorts base', () => {
   assert.ok(!ok('trouser-leg', FITS[1], { length: 'ankle', shape: 'straight' }).warnings.some((w) => /thigh/.test(w)));
 });
 
-test('trouser legs leave the join square, as the shorts arrive at it: no corner at the zip', () => {
-  const deg = (a, b) => Math.atan2(Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1])) * 180 / Math.PI;
+test('shorts and trouser legs are one trouser cut at the zip: both cross the join at the zip angle, no corner, no vase', () => {
+  const degOf = (a, b) => Math.atan2(b[0] - a[0], b[1] - a[1]) * 180 / Math.PI; // signed, from vertical (+ = to larger x going down)
   const segsOf = (p, e) => { const o = p.outline, n = o.length, out = []; for (let i = 0; i < n; i++) if (p.edgeTags[i] === e) out.push([o[i], o[(i + 1) % n]]); return out; };
-  for (const fit of FITS) {
-    const sh = ok('shorts-base', fit);
+  // a seam's segments ordered top to bottom, each [upper, lower]
+  const down = (p, e) => segsOf(p, e).map(([a, b]) => (a[1] <= b[1] ? [a, b] : [b, a])).sort((s, t) => s[0][1] - t[0][1]);
+  // angle toward the crease (grainline x), + = in toward the crease going down
+  const inward = (p, [a, b]) => { const gx = p.grainline.from[0]; return degOf(a, b) * (a[0] > gx ? -1 : 1); };
+  const Z = ZIP_SLOPE_DEG;
+  const heights = [152, 168, 188];
+  for (const fit of FITS) for (const height of heights) {
+    const m = { ...M, height };
+    const sh = ok('shorts-base', fit, {}, m);
+    assert.equal(sh.summary.zipSlopeDeg, Z);
+    const shortsEnd = {};
     for (const k of ['front', 'back']) {
       const p = piece(sh, k);
-      const side = segsOf(p, 'side');
-      assert.ok(deg(...side[side.length - 1]) < 3, `shorts ${k} side seam arrives at ${deg(...side[side.length - 1])}°`);
-      for (const sg of segsOf(p, 'inseam')) assert.ok(deg(...sg) < 3, `shorts ${k} inside leg at ${deg(...sg)}°`);
-    }
-    for (const options of optionSets('trouser-leg')) {
-      const tl = ok('trouser-leg', fit, options);
-      for (const k of ['front', 'back']) {
-        const p = piece(tl, k);
-        // each seam's tangent at the join is vertical: its first (≤ 0.8 cm) segment is within 4°
-        // (the reviewer measured 12–22° corners before)
-        for (const e of ['side', 'inseam']) {
-          const sg = segsOf(p, e);
-          const first = sg.reduce((a, b) => (Math.min(b[0][1], b[1][1]) < Math.min(a[0][1], a[1][1]) ? b : a)); // the segment at the join (top)
-          assert.ok(Math.hypot(first[1][0] - first[0][0], first[1][1] - first[0][1]) <= 0.81, 'seam sampled finely at the join');
-          assert.ok(deg(...first) < 4, `${JSON.stringify(options)} ${fitName(fit)} ${k} ${e}: ${deg(...first)}° at the join`);
-        }
+      const side = down(p, 'side'), ins = down(p, 'inseam');
+      shortsEnd[k] = { side: inward(p, side[side.length - 1]), inseam: inward(p, ins[ins.length - 1]) };
+      // zip-off trousers: the shorts already slope in toward the knee at the join
+      for (const e of ['side', 'inseam']) assert.ok(Math.abs(shortsEnd[k][e] - Z) < 0.3, `shorts ${k} ${e} reaches the join at ${shortsEnd[k][e].toFixed(2)}°, not ${Z}°`);
+      // the shorts' side seam is smooth from the hip down (no corner)
+      for (let i = 1; i < side.length; i++) {
+        if (side[i][0][1] < sh.summary.hipDepthCm) continue;
+        assert.ok(Math.abs(degOf(...side[i]) - degOf(...side[i - 1])) < 5, `shorts ${k} side seam corner at ${side[i][0].map((v) => v.toFixed(1))}`);
       }
     }
-    // a straight leg is straight below the knee: hem 2 cm narrower than the knee
-    const st = ok('trouser-leg', fit, { length: 'ankle', shape: 'straight' }).summary;
-    assert.ok(Math.abs(st.kneeCm - st.hemCm - 2) < 0.01, `straight knee ${st.kneeCm} hem ${st.hemCm}`);
+    // and it barely swells past the join point below the hip
+    assert.ok(sh.summary.sideBulgeCm < 0.6, `side seam bulge ${sh.summary.sideBulgeCm}`);
+    for (const options of optionSets('trouser-leg')) {
+      const tl = ok('trouser-leg', fit, options, m);
+      const tag = `${JSON.stringify(options)} ${fitName(fit)} h${height}`;
+      for (const k of ['front', 'back']) {
+        const p = piece(tl, k);
+        const side = down(p, 'side'), ins = down(p, 'inseam');
+        // no corner at the zip: the leg leaves on the shorts' line
+        assert.ok(Math.abs(inward(p, side[0]) - shortsEnd[k].side) < 1, `${tag} ${k}: side seam turns ${(inward(p, side[0]) - shortsEnd[k].side).toFixed(2)}° at the zip`);
+        assert.ok(Math.abs(inward(p, ins[0]) - shortsEnd[k].inseam) < 1, `${tag} ${k}: inside leg turns ${(inward(p, ins[0]) - shortsEnd[k].inseam).toFixed(2)}° at the zip`);
+        // smooth all the way down: no corner anywhere (turns under 6° between ≤ 0.8 cm segments,
+        // a curve no tighter than about 8 cm radius, even round the knee of a short flared leg)
+        for (let i = 1; i < side.length; i++) {
+          const turn = Math.abs(degOf(...side[i]) - degOf(...side[i - 1]));
+          assert.ok(turn < 6, `${tag} ${k}: side seam turns ${turn.toFixed(1)}° at ${side[i][0].map((v) => v.toFixed(1))}`);
+        }
+        // no funnel: a straight or wide leg never slopes more than 35° (F, 152 cm tall, is the steepest)
+        if (options.shape === 'straight' || options.shape === 'wide') {
+          for (const s of side) assert.ok(Math.abs(degOf(...s)) < 35, `${tag} ${k}: side seam slopes ${degOf(...s).toFixed(1)}°`);
+        }
+      }
+      assert.ok(tl.summary.zipTurnDeg <= 0.5, `${tag}: ${tl.summary.zipTurnDeg}° at the zip`);
+      // front and back seams trued: same length
+      const len = (p, e) => segsOf(p, e).reduce((a, [u, v]) => a + Math.hypot(v[0] - u[0], v[1] - u[1]), 0);
+      for (const e of ['side', 'inseam']) assert.ok(Math.abs(len(piece(tl, 'front'), e) - len(piece(tl, 'back'), e)) < 0.05, `${tag} ${e} trued`);
+      const legNote = tl.notes.find((n) => /no corner at the zip/.test(n));
+      assert.ok(legNote, tag);
+      // the note says which way the leg goes: never 'narrows' for a leg that only widens
+      if (options.shape === 'flared' && options.length === 'knee') assert.ok(/widens/.test(legNote) && !/narrows/.test(legNote), `${tag}: ${legNote}`);
+      if (options.shape === 'straight' && options.length === 'knee') assert.ok(/narrows/.test(legNote), `${tag}: ${legNote}`);
+    }
   }
+  for (const fit of FITS) {
+    // a full-length leg is shaped on Aldrich's knee line: half-way from the crotch line to the floor, less 5 cm
+    const st = ok('trouser-leg', fit, { length: 'ankle', shape: 'straight' });
+    const crotch = st.summary.hemFromWaistCm - st.summary.lengthCm - SHORTS_DEFAULTS.base.inseamCm;
+    const wtf = SHORTS_DEFAULTS.leg.waistToFloorFromHeight * M.height;
+    assert.ok(Math.abs(st.summary.kneeLineCm - (crotch + (wtf - crotch) / 2 - 5 - (crotch + 6))) < 0.05, `knee line ${st.summary.kneeLineCm}`);
+    // a straight leg is straight below the knee: hem 2 cm narrower than the knee
+    assert.ok(Math.abs(st.summary.kneeCm - st.summary.hemCm - 2) < 0.01, `straight knee ${st.summary.kneeCm} hem ${st.summary.hemCm}`);
+    // a knee-length straight leg narrows gently: hem 0.9 x the join, not a funnel in the big bands
+    const kn = ok('trouser-leg', fit, { length: 'knee', shape: 'straight' });
+    assert.ok(Math.abs(kn.summary.hemCm - 0.9 * kn.summary.joinCm) < 0.01, `knee hem ${kn.summary.hemCm}`);
+  }
+  // the old notes are gone
+  assert.ok(!ok('shorts-base', FITS[1]).notes.some((n) => /end square to the join/.test(n)));
 });
-
 test('skirt base: front and back flare alike below the hip; the join is split like the hip line', () => {
   const x = SKIRT_DEFAULTS.base.joinFrontExtraCm;
   for (const fit of [...ALL_BANDS, { mode: 'measure' }]) {

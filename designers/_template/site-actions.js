@@ -101,7 +101,7 @@ export class SiteActions {
   static findBandAction() {
     return {
       name: "find_band",
-      description: "Find the SZUGAR fit band for bust, waist and hip girths in cm that the visitor gives, with the SZUGAR Fit Standard's own rule: the smallest band whose top covers every girth. Says how much the adjusters take in, and advises made to measure when no band is big enough or one girth would stay loose. Use it whenever the visitor gives measurements instead of a band; never work a band out yourself. It measures nothing. Changes nothing.",
+      description: "Find the SZUGAR fit band for bust, waist and hip girths in cm that the visitor gives, with the SZUGAR Fit Standard's own rule: the smallest band whose top covers every girth. Says how much the adjusters take in. Advises made to measure when it fits better than any band, and says what made to measure can't make. Use it whenever the visitor gives measurements instead of a band; never work a band out yourself. It measures nothing. Changes nothing.",
       effect: "read",
       inputSchema: SiteActions.bandSchema(),
       execute: SiteActions.findBand,

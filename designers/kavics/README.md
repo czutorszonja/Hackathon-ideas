@@ -26,7 +26,7 @@ Open `http://[::1]:8083/`. Without IPv6, use `--host 127.0.0.1 --open-as 127.0.0
 ```shell
 node /home/user/cognizant-ai-labs/agentic-web/skills/agentify-website/scripts/build_network.mjs designers/kavics/kavics.hocon --manifest designers/kavics/agent-manifest.json --check
 node --test "designers/kavics/tests/*.test.mjs"
-node /home/user/cognizant-ai-labs/agentic-web/skills/agentify-website/scripts/check_partner.mjs http://[::1]:8083/kavics
+node /home/user/cognizant-ai-labs/agentic-web/skills/agentify-website/scripts/check_partner.mjs "http://[::1]:8083/kavics"
 ```
 
 ## The page

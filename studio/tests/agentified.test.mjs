@@ -371,10 +371,11 @@ class AgentifiedSiteTest {
     assert.equal(loaded.manifest.linking.imports.length, 0);
     // The "How to work" lines: what to ask each partner, and when it may add to a bag or basket.
     assert.ok(instructions.includes("Ask pipacs or kavics for pieces of one kind in the visitor's band"));
-    assert.ok(instructions.includes("A designer adds to its bag in its own window: ask only once the visitor agrees."));
+    // a bag or basket is filled in the partner's own window, with the visitor's consent, and
+    // the assistant never collects the visitor's details for it
+    assert.ok(instructions.includes("A designer's bag or the shop's basket is filled in its own window: ask for it only once the visitor agrees, and never ask for their details."));
     assert.ok(!/website_(set_preview|change_outfit)/.test(instructions), "How to work names no website_* tools: another site's agent may not have them.");
     assert.ok(instructions.includes("Ask remnant_room for deadstock cloth with the state's metres"));
-    assert.ok(instructions.includes("It adds a cut to its basket in its own window, only once the visitor agrees."));
     assert.ok(instructions.includes("never push a sale, urgency or extra pieces"));
     // What the studio cannot do.
     assert.ok(instructions.includes("This site cannot sew, cut, post or take payment, or draft anything outside the six SZUGAR modules."));

@@ -27,7 +27,10 @@ export const UK_SIZES = [4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26].map((uk, i
   uk, bust: 78 + 5 * i, waist: 60 + 5 * i, hip: 86 + 5 * i,
 }));
 
-// Each band: [min, max) cm on body girths. Garments are drafted at max.
+// Each band: (min, max] cm on body girths, the top included: a girth exactly at a
+// band's max is in that band (bandFor uses <=); its min is the max of the band
+// below, so it belongs there (girths under band A's min still get band A).
+// Garments are drafted at max.
 export const FIT_BANDS = [
   { id: "A", uk: "4–6",   bust: [76, 86],   waist: [58, 68],   hip: [84, 94] },
   { id: "B", uk: "8–10",  bust: [86, 96],   waist: [68, 78],   hip: [94, 104] },

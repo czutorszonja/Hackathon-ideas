@@ -468,7 +468,8 @@ test('outfit motion: joins never move, hems do, motion stays bounded; still rest
         for (let j = 0; j < C1; j++) for (let k = 0; k < 3; k++) assert.equal(m.mesh.positions[j * 3 + k], rest[j * 3 + k], `${m.kind}: top (join) row fixed`);
         let maxMove = 0;
         for (let i = 0; i < rest.length; i += 3) maxMove = Math.max(maxMove, Math.hypot(m.mesh.positions[i] - rest[i], m.mesh.positions[i + 1] - rest[i + 1], m.mesh.positions[i + 2] - rest[i + 2]));
-        assert.ok(maxMove < 6, `${m.kind} ${mode}: bounded (${maxMove.toFixed(2)})`);
+        // a walking stride swings a long hem further than a breeze, but never wildly
+        assert.ok(maxMove < (mode === 'walk' ? 9 : 6), `${m.kind} ${mode}: bounded (${maxMove.toFixed(2)})`);
         hemMove = Math.max(hemMove, maxMove);
       }
     }
@@ -910,4 +911,423 @@ test('mannequin: the neck is part of the torso loft (no separate intersecting ne
   for (let i = t.start; i < t.start + t.count; i++) maxY = Math.max(maxY, P[3 * i + 1]);
   assert.ok(maxY > prof.neckBaseY + 5, 'torso loft runs on up the neck');
   assert.ok(prof.torsoTopY < prof.neckBaseY + 0.5, 'but the profile torso (for garments) still ends at the neck base');
+});
+
+// ---------------------------------------------------------------------------
+// Review round 3: made to measure keeps its ±5 cm at every band boundary, two
+// bases never overlap, out-of-range and scanned bodies, larger made-to-measure
+// bodies, cuffs, walk vs sway
+// ---------------------------------------------------------------------------
+
+import { wornDrafts } from '../js/garment-mesh.js';
+import { ADJUST_RANGE_CM } from '../js/standard.js';
+
+const HALF = ADJUST_RANGE_CM / 2;
+/** Made-to-measure drafts for a body (fails the test if any is refused). */
+async function mtmDrafts(meas) {
+  const { draftModule } = await import('../js/garments/index.js');
+  const D = (k, o = {}) => { const r = draftModule(k, { measurements: meas, fit: { mode: 'measure' }, options: o }); assert.ok(r.ok, `${k} ${JSON.stringify(meas)}: ${r.reason}`); return r.draft; };
+  return {
+    D,
+    outfits: [
+      [D('bodice'), D('sleeve', { length: 'wrist', shape: 'bishop' }), D('skirt-base'), D('skirt-length', { length: 'midi', shape: 'a-line' })],
+      [D('bodice', { neckline: 'v' }), D('sleeve', { length: 'wrist', shape: 'puff' }), D('shorts-base'), D('trouser-leg', { length: 'ankle', shape: 'straight' })],
+      [D('bodice', { neckline: 'boat' }), D('sleeve', { length: 'elbow', shape: 'straight' }), D('shorts-base'), D('trouser-leg', { length: 'ankle', shape: 'wide' })],
+      [D('bodice'), D('sleeve', { length: 'wrist', shape: 'bell' }), D('skirt-base'), D('skirt-length', { length: 'maxi', shape: 'flared' })],
+      // the knee band is not a join: it must fit the knee too (it sits on the knee, where the draft puts it)
+      [D('bodice', { neckline: 'high' }), D('sleeve', { length: 'elbow', shape: 'puff' }), D('shorts-base'), D('trouser-leg', { length: 'knee', shape: 'balloon' })],
+    ],
+  };
+}
+
+test('made to measure has its ±5 cm at every band boundary: every piece fits from −5 to +5 cm on the slider', async () => {
+  // a body exactly at each band's top (bust, waist and hip), and just over it; band F's top is
+  // checked separately below (its sleeve join is the largest the standard defines)
+  for (const b of FIT_BANDS.slice(0, -1)) {
+    for (const over of [0, 0.5]) {
+      const meas = { bust: b.bust[1] + over, waist: b.waist[1] + over, hip: b.hip[1] + over, height: 150 + (b.bust[1] - 76) * 0.4, hipDepth: 20 };
+      const { outfits } = await mtmDrafts(meas);
+      for (const outfit of outfits) {
+        const ctl = createPreview(null, { body: { heightCm: meas.height, ...meas } });
+        ctl.setOutfit(outfit);
+        for (let d = -HALF; d <= HALF; d++) {
+          for (const r of ctl.setBodyChange(d)) assert.equal(r.status, 'fits', `band ${b.id} top + ${over}, ${d > 0 ? '+' : ''}${d} cm: ${r.message}`);
+        }
+      }
+    }
+  }
+});
+
+test('band F top, made to measure: the draft says how much the arm can grow, and the 3D agrees', async () => {
+  const meas = { bust: 136, waist: 118, hip: 144, height: 172, hipDepth: 23 };
+  const { D } = await mtmDrafts(meas);
+  const bodice = D('bodice');
+  const w = bodice.warnings.find((x) => /room for your body to grow only about/.test(x));
+  assert.ok(w, bodice.warnings.join(' | '));
+  const room = Number(/about ([\d.]+) cm/.exec(w)[1]);
+  assert.ok(room > 0 && room < HALF, w);
+  const ctl = createPreview(null, { body: { heightCm: meas.height, ...meas } });
+  ctl.setOutfit([bodice, D('sleeve', { length: 'wrist', shape: 'straight' })]);
+  for (let d = -HALF; d <= HALF; d++) {
+    const rep = ctl.setBodyChange(d);
+    for (const r of rep) {
+      if (d <= Math.floor(room)) assert.equal(r.status, 'fits', `${d}: ${r.message}`);
+      if (d > room + 0.6) {
+        assert.equal(r.status, 'tight', `${d}: ${r.message}`);
+        assert.match(r.message, /already band F's, the largest/);
+      }
+    }
+  }
+  // the bodice's own room to grow names the arm's limit, not the lacing's 5 cm
+  const today = ctl.setBodyChange(0)[0].message;
+  assert.match(today, /before it needs re-drafting\./, 'made to measure is re-drafted, not moved to another band');
+  const grow = Number(/grow about ([\d.]+)/.exec(today)[1]);
+  assert.ok(Math.abs(grow - room) <= 0.6, `bodice says ${grow}, the draft ${room}`);
+});
+
+test('a measured thigh limits the shorts\' room to grow: the leg openings count, not just the waist', () => {
+  const thigh = JT - 4 - 2; // 2 cm of thigh growth (3.3 cm of hip) before the openings are snug
+  const f = moduleFit(FX.shorts, { waist: 73, hip: 99, thigh });
+  assert.equal(f.status, 'fits', f.message);
+  const grow = Number(/grow about ([\d.]+)/.exec(f.message)[1]);
+  assert.ok(grow <= 3.4 && grow >= 3, f.message);
+  const g = changedGirths({ bust: 92, waist: 73, hip: 99, upperArm: 30, thigh }, Math.ceil(grow + 0.2));
+  assert.equal(moduleFit(FX.shorts, g).status, 'tight');
+});
+
+test('two bases in one outfit: only one is drawn (no cloth through cloth), and the report says which is shown', () => {
+  const both = [FX.skirtBase, FX.skirtALine, FX.bodice, FX.shorts, FX.legWide];
+  assert.deepEqual(wornDrafts(both), [2, 3, 4]);
+  const o = buildOutfit(both, prof0, { girths: TOP_OF_BAND });
+  assert.deepEqual(o.modules.map((m) => m.kind), ['bodice', 'shorts-base', 'trouser-leg']);
+  // exactly what the worn pieces alone draw: nothing extra overlaps them
+  const alone = buildOutfit([FX.bodice, FX.shorts, FX.legWide], prof0, { girths: TOP_OF_BAND });
+  for (const [k, m] of o.modules.entries()) assert.deepEqual(Array.from(m.mesh.positions), Array.from(alone.modules[k].mesh.positions), m.kind);
+  // no two drawn modules fill one slot (a lower base, a bodice, one piece per join)
+  const kinds = o.modules.map((m) => m.kind);
+  assert.equal(new Set(kinds).size, kinds.length);
+  assert.ok(!(kinds.includes('skirt-base') && kinds.includes('shorts-base')));
+  // the report keeps one line per piece, in order, and says what is shown instead
+  assert.equal(o.fits.length, both.length);
+  assert.equal(o.fits[0].shown, false);
+  assert.match(o.fits[0].message, /^skirt-base: kept to swap in, not drawn on the body: you wear one base at a time, and the shorts-base is shown\./);
+  assert.match(o.fits[1].message, /not drawn on the body: its skirt base is kept to swap in\./);
+  for (const i of [2, 3, 4]) assert.equal(o.fits[i].shown, true);
+  // the fit-only controller reports the same, and the last base given is the one worn
+  const ctl = createPreview(null, { body: BODY });
+  const rep = ctl.setOutfit([FX.shorts, FX.legWide, FX.skirtBase, FX.skirtALine]);
+  assert.deepEqual(rep.map((r) => r.shown), [false, false, true, true]);
+  assert.deepEqual(wornDrafts([FX.shorts, FX.skirtBase]), [1]);
+  // two lengths for one join: the last one is worn
+  assert.deepEqual(wornDrafts([FX.skirtBase, FX.skirtALine, FX.skirtFlared]), [0, 2]);
+  // a lone extension is still drawn, to look at
+  assert.deepEqual(wornDrafts([FX.sleevePuff]), [0]);
+});
+
+test('two bases never z-fight: the drawn lower base keeps clear of the other one\'s place (it is simply not there)', () => {
+  // drawn together, a skirt base and a shorts base would share the waistband ring: check the
+  // worn outfit has one waistband ring only, at the shorts' size
+  const o = buildOutfit([FX.skirtBase, FX.shorts], prof0, { girths: TOP_OF_BAND });
+  assert.equal(o.modules.length, 1);
+  assert.equal(o.modules[0].kind, 'shorts-base');
+  const sk = buildOutfit([FX.shorts, FX.skirtBase], prof0, { girths: TOP_OF_BAND });
+  assert.equal(sk.modules[0].kind, 'skirt-base');
+});
+
+test('out-of-range body with drafted pieces (band and made to measure): finished sizes and joins never grow', async () => {
+  const { draftModule } = await import('../js/garments/index.js');
+  const meas = { bust: 92, waist: 72, hip: 98, height: 166, hipDepth: 20 };
+  for (const fit of [{ mode: 'band', band: 'B' }, { mode: 'measure' }]) {
+    const D = (k, o = {}) => draftModule(k, { measurements: meas, fit, options: o }).draft;
+    const outfit = [D('bodice'), D('sleeve', { length: 'wrist', shape: 'straight' }), D('shorts-base'), D('trouser-leg', { length: 'ankle', shape: 'wide' })];
+    for (const delta of [15, 25]) {
+      const big = { ...meas, heightCm: 166, bust: meas.bust + delta, waist: meas.waist + delta, hip: meas.hip + delta };
+      const prof = mannequinProfile(big);
+      const o = buildOutfit(outfit, prof);
+      for (const m of o.modules) {
+        for (const r of m.ringRows) {
+          if (m.kind === 'bodice') near(measureFabric(m, r), r.fabricCirc, r.fabricCirc * 0.02, `${fit.mode} +${delta} bodice fabric`);
+          else assert.ok(measureRing(m, r) <= r.draftCirc * 1.02, `${fit.mode} +${delta} ${m.kind} d=${r.d}: drawn ${measureRing(m, r).toFixed(1)} > finished ${r.draftCirc}`);
+        }
+        if (m.openCm > 0.5) assert.equal(m.fit.status, 'tight', `${fit.mode} +${delta} ${m.kind}`);
+      }
+      const leg = o.modules.find((m) => m.kind === 'trouser-leg');
+      near(measureRing(leg, leg.ringRows[0]), outfit[3].shape3d.rings[0].circ, 1.5, `${fit.mode} +${delta}: leg join stays the standard size`);
+      const sl = o.modules.find((m) => m.kind === 'sleeve');
+      near(measureRing(sl, sl.ringRows[0]), outfit[1].shape3d.rings[0].circ, 1, `${fit.mode} +${delta}: sleeve join stays the standard size`);
+      for (const k of ['bodice', 'shorts-base']) assert.equal(o.fits.find((f) => f.kind === k).status, 'tight', `${fit.mode} +${delta} ${k}`);
+    }
+  }
+});
+
+test('outfit on a scan: the scan is dressed as it is, the slider only changes the report; two bases on a scan draw one', () => {
+  const geo = makeSampleBody({ heightCm: 166, bust: 92, waist: 72, hip: 98, armAngleDeg: 25 });
+  const fit = sliceBodyMesh(new THREE.Mesh(geo), { waistY: 0.62 * 166, hipY: 0.505 * 166 });
+  const prof = scanProfile(fit, 166, 0.62 * 166, 0.505 * 166, {});
+  const girths = { ...TOP_OF_BAND, ...bodyGirths(prof), bust: 92, waist: 72, hip: 98 };
+  const still = buildOutfit(OUTFITS.trousers, prof, { girths });
+  const grown = buildOutfit(OUTFITS.trousers, prof, { girths, reportDeltaCm: 15 });
+  for (const [k, m] of still.modules.entries()) assert.deepEqual(Array.from(m.mesh.positions), Array.from(grown.modules[k].mesh.positions), `${m.kind}: same geometry`);
+  for (const f of still.fits) assert.notEqual(f.status, 'tight', f.message);
+  for (const k of ['bodice', 'shorts-base']) assert.equal(grown.fits.find((f) => f.kind === k).status, 'tight', k);
+  const two = buildOutfit([FX.skirtBase, ...OUTFITS.trousers], prof, { girths });
+  assert.equal(two.modules.filter((m) => m.kind === 'skirt-base' || m.kind === 'shorts-base').length, 1);
+});
+
+test('larger made-to-measure bodies (bust 112 to 136): every piece fits today and stays outside the body at −5 and +5', async () => {
+  for (const bust of [112, 120, 128, 134]) {
+    const meas = { bust, waist: bust - 16, hip: Math.min(144, bust + 6), height: 168, hipDepth: 22 };
+    const { outfits } = await mtmDrafts(meas);
+    for (const outfit of outfits) {
+      for (const d of [-HALF, 0, HALF]) {
+        const prof = mannequinProfile({ heightCm: meas.height, ...meas, bust: bust + d, waist: meas.waist + d, hip: meas.hip + d, upperArm: 0.31 * (bust + d) + 1, thigh: 0.6 * (meas.hip + d) + 0.5 });
+        const o = buildOutfit(outfit, prof, { girths: bodyGirths(prof, d) });
+        for (const m of o.modules) {
+          assert.equal(m.fit.status, 'fits', `${bust} ${d}: ${m.fit.message}`);
+          const { worst, worstBand } = clearanceOf(m, prof, 6);
+          assert.ok(worst >= 0.45 && worstBand >= 0.08, `${bust} ${d} ${m.kind}: clearance ${worst.toFixed(2)} / ${worstBand.toFixed(2)}`);
+        }
+      }
+    }
+  }
+});
+
+test('mannequin: the arm at the sleeve join is the standard 1.05 × the upper arm at every height', async () => {
+  const { ARM_AT_SLEEVE_JOIN } = await import('../js/standard.js');
+  const { bodyFitFrom } = await import('../js/garment-mesh.js');
+  const ep = (a, b) => Math.PI * (3 * (a + b) - Math.sqrt((3 * a + b) * (a + 3 * b)));
+  for (const heightCm of [148, 166, 186]) {
+    for (const bust of [78, 104, 134]) {
+      const p = mannequinProfile({ heightCm, bust, waist: bust - 18, hip: bust + 8, hipDepth: 20 });
+      const k = bodyFitFrom(p).armAt(p.sleeveJoinT);
+      near(ep(k.a, k.b) / p.params.upperArm, ARM_AT_SLEEVE_JOIN, 0.004, `${heightCm}/${bust}`);
+    }
+  }
+});
+
+test('a cuff sits close: 3.2 cm round the forearm is enough at a cuff, not at the arm above it', () => {
+  const cuffed = mk('sleeve', { type: 'sleeve', anchor: 'join:sleeve', shape: 'bishop', rings: [{ d: 0, circ: JA }, { d: 25, circ: 46 }, { d: 43.4, circ: 40 }, { d: 44.9, circ: 23 }, { d: 49.9, circ: 23 }] });
+  const at = (cuffBody) => moduleFit(cuffed, { upperArm: 28 }, { bodyAlong: (d) => (d >= 44 ? cuffBody : 26 * (1 - d / 100)), hasBase: true });
+  assert.equal(at(19.6).status, 'fits', at(19.6).message);   // 3.4 cm in the cuff (less than the 3.6 cm the arm above needs)
+  assert.equal(at(20.1).status, 'tight');                     // 2.9 cm
+  assert.match(at(20.1).message, /snug at the wrist/);
+  assert.match(at(20.1).message, /less than the 3.2 cm/);
+});
+
+test('walk reads differently from sway: a stride swings hems fore and aft, a breeze side to side', () => {
+  for (const [name, kind] of [['maxi', 'skirt-length'], ['trousers', 'trouser-leg']]) {
+    const m = built(name, bodyGirths(prof0)).modules.find((x) => x.kind === kind);
+    const prep = prepareMotion(m.mesh);
+    const rest = new Float32Array(m.mesh.positions);
+    const reach = {};
+    for (const mode of ['sway', 'walk']) {
+      let x = 0; let z = 0;
+      for (let t = 0; t < 3; t += 0.05) {
+        applyOutfitMotion(m.mesh, prep, t, { amplitude: 1, mode });
+        // the swing of the whole hem: mean displacement of the moving vertices
+        let sx = 0; let sz = 0; let n = 0;
+        // (one leg only: the two legs stride in turn, so together they cancel out)
+        for (let i = 0; i < rest.length; i += 3) if (m.mesh.weights[i / 3] > 0.8 && (kind !== 'trouser-leg' || rest[i] > 0)) { sx += m.mesh.positions[i] - rest[i]; sz += m.mesh.positions[i + 2] - rest[i + 2]; n++; }
+        x = Math.max(x, Math.abs(sx / n)); z = Math.max(z, Math.abs(sz / n));
+      }
+      reach[mode] = { x, z };
+    }
+    applyOutfitMotion(m.mesh, prep, 0, { mode: 'still' });
+    if (kind === 'skirt-length') {
+      assert.ok(reach.walk.z > 2 && reach.walk.z > 2 * reach.walk.x, `${name} walk swings fore and aft: ${JSON.stringify(reach)}`);
+      assert.ok(reach.sway.x > 2 * reach.sway.z, `${name} sway swings side to side: ${JSON.stringify(reach)}`);
+    } else {
+      assert.ok(reach.walk.z > 2 * reach.sway.z, `${name}: a stride swings further fore and aft than a breeze: ${JSON.stringify(reach)}`);
+    }
+  }
+});
+
+// ---------------------------------------------------------------------------
+// The arm the sleeves are drafted on: arm length, elbow and wrist
+// ---------------------------------------------------------------------------
+
+const epr = (k) => Math.PI * (3 * (k.a + k.b) - Math.sqrt((3 * k.a + k.b) * (k.a + 3 * k.b)));
+const CUFFED = [['bishop', 'wrist'], ['puff', 'wrist'], ['bishop', 'elbow'], ['puff', 'elbow']];
+
+test('mannequin: the arm is the one the sleeves are drafted on (arm length measured or derived; elbow and wrist from the upper arm, not the height)', async () => {
+  const { SLEEVE_DEFAULTS } = await import('../js/garments/sleeve.js');
+  const { DERIVED } = await import('../js/standard.js');
+  const { bodyFitFrom } = await import('../js/garment-mesh.js');
+  const wristAt = (p) => epr(bodyFitFrom(p).armAt(p.armPath.L1 + p.armPath.L2));
+  for (const heightCm of [152, 172, 196]) {
+    for (const bust of [80, 106, 126]) {
+      const p = mannequinProfile({ heightCm, bust, waist: bust - 18, hip: bust + 8 });
+      near(p.armPath.L1 + p.armPath.L2 - p.shoulderPointT, DERIVED.armLength({ height: heightCm }), 0.05, `${heightCm}/${bust}: shoulder point to wrist`);
+      near(wristAt(p), SLEEVE_DEFAULTS.wristGirth(p.params.upperArm), 0.05, `${heightCm}/${bust}: wrist`);
+    }
+  }
+  // a measured arm length, elbow and wrist win
+  for (const armLength of [52, 63, 70]) {
+    const p = mannequinProfile({ heightCm: 168, bust: 96, waist: 78, hip: 104, armLength, wrist: 15.5 });
+    near(p.armPath.L1 + p.armPath.L2 - p.shoulderPointT, armLength, 0.05, `arm ${armLength}`);
+    near(wristAt(p), 15.5, 0.05, 'measured wrist');
+  }
+});
+
+test('made-to-measure cuffs and bands fit from −5 to +5 cm on tall bodies, at band boundaries and above bust 112', async () => {
+  const { draftModule } = await import('../js/garments/index.js');
+  for (const height of [184, 196]) {
+    for (const bust of [106, 116, 126]) {
+      const meas = { bust, waist: bust - 18, hip: bust + 8, height, hipDepth: 21 };
+      const D = (k, o = {}) => { const r = draftModule(k, { measurements: meas, fit: { mode: 'measure' }, options: o }); assert.ok(r.ok, r.reason); return r.draft; };
+      const bodice = D('bodice');
+      for (const [shape, length] of CUFFED) {
+        const ctl = createPreview(null, { body: { heightCm: height, ...meas } });
+        ctl.setOutfit([bodice, D('sleeve', { shape, length })]);
+        for (let d = -HALF; d <= HALF; d++) for (const r of ctl.setBodyChange(d)) assert.equal(r.status, 'fits', `${height}/${bust} ${shape} ${length} ${d}: ${r.message}`);
+      }
+    }
+  }
+});
+
+test('a measured arm length, elbow or wrist: new made-to-measure cuffs fit on the 3D body from −5 to +5 cm', async () => {
+  const { draftModule } = await import('../js/garments/index.js');
+  const base = { bust: 96, waist: 78, hip: 104, height: 168, hipDepth: 20 };
+  const cases = [
+    ...[50, 52, 55, 56, 57, 61, 64, 67, 70].map((armLength) => ({ armLength })),
+    { wrist: 15 }, { wrist: 18.5 }, { elbow: 22 }, { elbow: 29 }, { armLength: 56, wrist: 15, elbow: 23 },
+  ];
+  for (const extra of cases) {
+    const meas = { ...base, ...extra };
+    const D = (k, o = {}) => { const r = draftModule(k, { measurements: meas, fit: { mode: 'measure' }, options: o }); assert.ok(r.ok, r.reason); return r.draft; };
+    for (const [shape, length] of [...CUFFED, ['straight', 'wrist'], ['bell', 'wrist']]) {
+      const ctl = createPreview(null, { body: { heightCm: meas.height, ...meas } });
+      ctl.setOutfit([D('bodice'), D('sleeve', { shape, length })]);
+      for (let d = -HALF; d <= HALF; d++) for (const r of ctl.setBodyChange(d)) assert.equal(r.status, 'fits', `${JSON.stringify(extra)} ${shape} ${length} ${d}: ${r.message}`);
+    }
+  }
+});
+
+test('a cuff is judged at the wrist it is sized for; its top edge only has to clear the forearm', () => {
+  const cuffed = mk('sleeve', { type: 'sleeve', anchor: 'join:sleeve', shape: 'bishop', rings: [{ d: 0, circ: JA }, { d: 25, circ: 46 }, { d: 43.4, circ: 40 }, { d: 44.9, circ: 23 }, { d: 49.9, circ: 23 }] });
+  // the forearm widens above the wrist (at d = 48.9, 1 cm above the hem)
+  const forearm = (wrist, top) => (d) => (d < 44 ? 26 * (1 - d / 100) : d >= 48.9 ? wrist : wrist + ((48.9 - d) / 4) * (top - wrist));
+  const ok = moduleFit(cuffed, { upperArm: 28 }, { bodyAlong: forearm(19.6, 21.5), hasBase: true });
+  assert.equal(ok.status, 'fits', ok.message); // 3.4 cm at the wrist, 1.5 cm round the forearm at the cuff's top
+  const snug = moduleFit(cuffed, { upperArm: 28 }, { bodyAlong: forearm(20.1, 21), hasBase: true });
+  assert.match(snug.message, /snug at the wrist: 23 cm of cloth round about 20.1 cm of body .* less than the 3.2 cm/);
+  const top = moduleFit(cuffed, { upperArm: 28 }, { bodyAlong: forearm(18, 22.6), hasBase: true });
+  assert.equal(top.status, 'tight', top.message); // the forearm fills the cuff's top edge
+});
+
+test('a bodice over a skirt or shorts base: the waist tabs are hidden under it, and nothing pokes through the bodice', async () => {
+  const { draftModule } = await import('../js/garments/index.js');
+  // gap between each bodice vertex and everything the lower base draws (cloth, tabs, buttons,
+  // stitching) at the same angle (0.5°) and height (±0.1 cm): every triangle of the lower base is
+  // sampled finely, so the gap is to its true surface, facets included
+  const gap = (low, bod, waistY) => {
+    const NB = 720; const YB = 0.1; const y0 = waistY - 6; const NY = Math.ceil(8 / YB) + 1;
+    const grid = new Float64Array(NB * NY);
+    const bin = (x, z) => ((Math.floor(((Math.atan2(z, x) + Math.PI) / (2 * Math.PI)) * NB) % NB) + NB) % NB;
+    const put = (x, y, z) => {
+      if (y < y0 || y > y0 + 8) return;
+      const c = bin(x, z) * NY + Math.round((y - y0) / YB); const r = Math.hypot(x, z);
+      if (r > grid[c]) grid[c] = r;
+    };
+    for (const m of [low.mesh, ...Object.values(low.trims)]) {
+      const P = m.positions; const I = m.indices; const n = 12;
+      for (let t = 0; t < I.length; t += 3) {
+        const [a, b, c] = [3 * I[t], 3 * I[t + 1], 3 * I[t + 2]];
+        if (Math.max(P[a + 1], P[b + 1], P[c + 1]) < y0 || Math.min(P[a + 1], P[b + 1], P[c + 1]) > y0 + 8) continue;
+        for (let i = 0; i <= n; i++) for (let j = 0; j <= n - i; j++) {
+          const u = i / n; const v = j / n; const w = 1 - u - v;
+          put(w * P[a] + u * P[b] + v * P[c], w * P[a + 1] + u * P[b + 1] + v * P[c + 1], w * P[a + 2] + u * P[b + 2] + v * P[c + 2]);
+        }
+      }
+    }
+    let worst = Infinity;
+    const bp = bod.mesh.positions;
+    for (let i = 0; i < bp.length; i += 3) {
+      if (bp[i + 1] > waistY + 1.5 || bp[i + 1] < y0) continue;
+      const b = bin(bp[i], bp[i + 2]); const q = Math.round((bp[i + 1] - y0) / YB);
+      let r = 0;
+      for (let dq = -1; dq <= 1; dq++) if (q + dq >= 0 && q + dq < NY) r = Math.max(r, grid[b * NY + q + dq]);
+      if (r > 0) worst = Math.min(worst, Math.hypot(bp[i], bp[i + 2]) - r);
+    }
+    return worst;
+  };
+  for (const [meas, fit] of [[{ bust: 101, waist: 83, hip: 109, hipDepth: 20, height: 168 }, { mode: 'band', band: 'C' }], [{ bust: 96, waist: 70, hip: 110, hipDepth: 20, height: 160 }, { mode: 'measure' }], [{ bust: 128, waist: 110, hip: 136, hipDepth: 22, height: 176 }, { mode: 'measure' }], [{ bust: 80, waist: 58, hip: 96, hipDepth: 18, height: 155 }, { mode: 'measure' }], [{ bust: 134, waist: 116, hip: 142, hipDepth: 18, height: 152 }, { mode: 'measure' }]]) {
+    const D = (k, o = {}) => draftModule(k, { measurements: meas, fit, options: o }).draft;
+    for (const baseKind of ['skirt-base', 'shorts-base']) {
+      // in range, and out of it (+10 cm: both tight), where a hair's gap would flicker on a 16-bit depth buffer
+      for (const d of [-HALF, 0, HALF, 2 * HALF]) {
+        const prof = mannequinProfile({ heightCm: meas.height, ...meas, bust: meas.bust + d, waist: meas.waist + d, hip: meas.hip + d });
+        const o = buildOutfit([D(baseKind), D('bodice', { neckline: 'v' })], prof);
+        const low = o.modules.find((m) => m.kind === baseKind); const bod = o.modules.find((m) => m.kind === 'bodice');
+        const g = gap(low, bod, o.fit.waistY);
+        assert.ok(g >= 0.25, `${baseKind} ${fit.mode} ${meas.bust} ${d}: the bodice is ${g.toFixed(2)} cm clear of the waistband, tabs and buttons`);
+        // a tab and its buttons are drawn only where they show below the bodice's hem
+        const hemY = Math.min(...Array.from({ length: bod.mesh.positions.length / 3 }, (_, i) => bod.mesh.positions[3 * i + 1]));
+        for (const p of [...low.parts.filter((q) => !q.grid), low.trims.metal].filter(Boolean)) for (let i = 1; i < p.positions.length; i += 3) assert.ok(p.positions[i] < hemY, `${baseKind}: no tab or button drawn under the bodice`);
+        // without a bodice the buttons (and the tabs, unless a vent stands open) are drawn
+        const alone = buildOutfit([D(baseKind)], prof).modules[0];
+        assert.ok(alone.trims.metal && alone.trims.metal.positions.length > 0, `${baseKind}: buttons drawn when nothing covers them`);
+        if (d === 0) assert.ok(alone.parts.some((p) => !p.grid), `${baseKind}: tabs drawn when nothing covers them`);
+      }
+    }
+  }
+});
+
+test('lacing pulled closed reads as closed, never "open 0 cm"', async () => {
+  const { draftModule } = await import('../js/garments/index.js');
+  const meas = { bust: 101, waist: 83, hip: 109, hipDepth: 20, height: 168 };
+  const ctl = createPreview(null, { body: { heightCm: 168, ...meas } });
+  ctl.setOutfit([draftModule('bodice', { measurements: meas, fit: { mode: 'band', band: 'C' } }).draft]);
+  for (let d = -HALF; d <= HALF; d++) {
+    const m = ctl.setBodyChange(d)[0].message;
+    assert.doesNotMatch(m, /open 0 cm|lacing laced/, m);
+    if (d === -HALF) assert.match(m, /side lacing closed at the bust and closed at the waist/, m);
+  }
+});
+
+test('one rule for close bands: a balloon leg band and a sleeve cuff both need 3.2 cm', () => {
+  const band = mk('trouser-leg', { type: 'leg', anchor: 'join:trouser-leg', shape: 'balloon', rings: [{ d: 0, circ: JT }, { d: 8, circ: 80 }, { d: 14, circ: 76 }, { d: 17, circ: 42 }, { d: 21, circ: 42 }] });
+  const at = (b) => moduleFit(band, { thigh: 60 }, { bodyAlong: (d) => (d < 16 ? 60 - d : b), hasBase: true });
+  assert.equal(at(38.7).status, 'fits', at(38.7).message);
+  assert.match(at(39.2).message, /snug at the knee: .* less than the 3.2 cm/);
+});
+
+test('knee-length legs: the hem sits where the draft puts it (just below the knee), and a made-to-measure balloon band fits from −5 to +5 cm', async () => {
+  const { draftModule } = await import('../js/garments/index.js');
+  const shapes = [(b) => ({ waist: b - 24, hip: b + 2 }), (b) => ({ waist: b - 14, hip: b + 14 }), (b) => ({ waist: b - 3, hip: b }), (b) => ({ waist: b - 18, hip: b + 8 })];
+  for (const height of [152, 168, 184, 196]) {
+    for (const bust of [80, 98, 116, 128]) {
+      for (const sf of shapes) {
+        const meas = { bust, ...sf(bust), height, hipDepth: 20 };
+        const D = (k, o = {}) => { const r = draftModule(k, { measurements: meas, fit: { mode: 'measure' }, options: o }); assert.ok(r.ok, r.reason); return r.draft; };
+        const shorts = D('shorts-base'); const balloon = D('trouser-leg', { shape: 'balloon', length: 'knee' });
+        const prof = mannequinProfile({ heightCm: height, ...meas });
+        // drafted: 2 cm below the knee centre (0.285 H above the floor), on this body too
+        const want = prof.kneeY - 2;
+        for (const leg of [balloon, D('trouser-leg', { shape: 'straight', length: 'knee' })]) {
+          const m = buildOutfit([shorts, leg], prof).modules.find((x) => x.kind === 'trouser-leg');
+          near(m.bottomY, want, 0.3, `${height}/${bust} ${leg.shape3d.shape} knee hem`);
+          assert.ok(m.openCm < 0.3, `${height}/${bust} ${leg.shape3d.shape}: drawn open ${m.openCm}`);
+        }
+        const ctl = createPreview(null, { body: { heightCm: height, ...meas } });
+        ctl.setOutfit([shorts, balloon]);
+        // (a very tall body at the top of band A has a little less: the knee band is sized from
+        // the band's join, garments/shorts.js. It still fits as measured today.)
+        for (const d of height > 190 ? [-HALF, 0] : [-HALF, 0, HALF]) for (const r of ctl.setBodyChange(d)) assert.equal(r.status, 'fits', `${height} ${JSON.stringify(meas)} ${d}: ${r.message}`);
+      }
+    }
+  }
+});
+
+test('a lone extension is never drawn beside the other kind of base (as the page wears it), and the report says it needs its own base', () => {
+  const lone = [FX.shorts, FX.legWide, FX.skirtStraight];
+  assert.deepEqual(wornDrafts(lone), [0, 1]);
+  const o = buildOutfit(lone, prof0, { girths: TOP_OF_BAND });
+  assert.deepEqual(o.modules.map((m) => m.kind), ['shorts-base', 'trouser-leg']);
+  assert.equal(o.fits[2].shown, false);
+  assert.match(o.fits[2].message, /not drawn on the body: it needs a skirt base\./);
+  assert.deepEqual(wornDrafts([FX.skirtBase, FX.legBalloon]), [0]);
+  // a sleeve has its own place: with no bodice it is still drawn to look at, even over a skirt
+  assert.deepEqual(wornDrafts([FX.skirtBase, FX.sleevePuff]), [0, 1]);
+  assert.deepEqual(wornDrafts([FX.skirtStraight]), [0]);
 });

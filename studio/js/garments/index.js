@@ -8,10 +8,12 @@
 // input = {measurements (cm), fit:{mode:'band', band} | {mode:'measure'}, options, allowances}
 // fit missing -> made to measure (the draft's notes say so). allowances: seam 0.5–3 cm, hem 1–8 cm.
 //
-// Made-to-measure join band (an amendment to the contract's "bandFor(girths)", so a
-// made-to-measure base still takes the collective's extensions without odd shapes):
-//   lower bases (skirt, shorts): the band whose top-of-band hip is nearest the
-//     made-to-measure hip (common.js madeToMeasureJoinBand), since those joins hang from the hip;
+// Made-to-measure join band. The contract (designers' sites, standard.js bandFor): "its
+// joins keep the standard circumference of the band your measurements fall in", a band
+// top counting as inside the band. Which measurement counts depends on where the join is:
+//   skirt base and skirt lengths: the band your hip falls in (common.js madeToMeasureJoinBand),
+//     since that join hangs from the hip; so the skirt flares no more than it must;
+//   shorts base and trouser legs: the same, moved up if your thigh needs a bigger leg join;
 //   bodice and sleeves: the band the wearer's bust falls in, moved up if the upper arm needs a
 //     bigger sleeve join (sleeve.js resolveUpperInput), since the sleeve join goes round the arm.
 // draft.band always names that join band.
@@ -84,7 +86,8 @@ export function draftModule(kind, input = {}) {
 
 /**
  * Draft an outfit. modules = [{kind, options, fit?}] (fit overrides ctx.fit for
- * that module). ctx = {measurements, fit, allowances, fabricWidthCm, directional}.
+ * that module). ctx = {measurements, fit, allowances, fabricWidthCm, directional}; with
+ * ctx.fabric false the whole-outfit fabric and leftovers are skipped (null).
  * ok is false only when a module cannot be drafted; failed joins are reported in
  * joinChecks (joinsOk false) and warnings, and gaps in `missing`.
  */
@@ -129,6 +132,7 @@ export function draftOutfit(modules, ctx = {}) {
       if (ext.length > 1) notes.push(`${ext.length} pieces attach at the ${S.JOINS[join].name.toLowerCase()}; you wear one at a time and swap them.`);
     }
     // Fabric for both faces: side 1 (print, may be directional) and side 2 (plain).
+    if (c.fabric === false) return { ok: true, drafts, joinChecks, joinsOk: joinChecks.every((j) => j.ok), missing, fabric: null, leftovers: null, warnings, notes };
     const outfit = { drafts };
     const fw = c.fabricWidthCm === undefined ? COMMON_DEFAULTS.fabric.widthCm : c.fabricWidthCm;
     const directional = !!c.directional;

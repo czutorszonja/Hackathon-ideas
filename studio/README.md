@@ -62,10 +62,13 @@ a cookie that any local page can read, so use a key with a low spending limit, a
 ### Privacy
 
 The studio uploads nothing, and scan files are measured in the browser. Your figures,
-fit, outfit and cloth are kept in this browser tab (`sessionStorage`, and a scan file you
-chose to use in IndexedDB, both by `js/keep.js`), so following a link away and coming back,
-or reloading, finds your work as you left it; they go when the tab is closed, or with
-**Start again** under the measurements. If you use the
+fit, outfit and cloth are kept in this browser tab (`sessionStorage`, by `js/keep.js`), so
+following a link away and coming back, or reloading, finds your work as you left it; they
+go when the tab is closed, or with **Start again** under the measurements (which you can
+undo straight away). A scan file you chose to use is kept on the device in IndexedDB, one
+per tab, so a reload can show it again: **Forget my scan** or **Start again** deletes it,
+and so does the next visit to the studio after that tab is closed (a Web Lock tells an open
+tab from a closed one, so a second tab never deletes the first one's scan). If you use the
 assistant, it sends your messages, and the page data it reads (measurements included), to
 the LLM provider you choose. Changes it makes run at once, with no dialog, and you can
 change them back on the page. The studio has no irreversible actions.

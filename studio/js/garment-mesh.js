@@ -12,7 +12,8 @@
 // underarm. Grids are rows x (cols + 1) vertices; the last column repeats the
 // first so the print wraps without a visible seam.
 
-import { ADJUST_RANGE_CM, ADJUSTERS, FIT_BANDS } from './standard.js';
+import { ADJUST_RANGE_CM, ADJUSTERS, ARM_AT_SLEEVE_JOIN, DERIVED, FIT_BANDS, joinCircumference } from './standard.js';
+import { SHORTS_DEFAULTS, bodyRiseOf } from './garments/shorts.js';
 
 const TAU = Math.PI * 2;
 const GAP = 0.6;            // cloth clearance over the body (cm): >= 0.5 cm everywhere
@@ -457,6 +458,7 @@ export function bodyFitFrom(profile) {
     shoulderY: num(p.shoulderY, 0.8 * H),
     neckBaseY: num(p.neckBaseY, 0.838 * H),
     footTopY: num(p.footTopY, 0.06 * H),
+    kneeY: num(p.kneeY, 0.285 * H),
     torsoTopY: num(p.torsoTopY, 0.838 * H),
     shoulderPointT: num(p.shoulderPointT, -3 * s),
     armPath: p.armPath || null,
@@ -947,7 +949,16 @@ const WAIST_GAP = 0.155;                      // a waistband sits snug: cloth th
 const WAIST_MIN_EASE = TAU * WAIST_GAP;       // girth a waistband needs over the body to be drawn outside it
 const CLOTH_EASE = TAU * GAP + 0.15;          // girth any other ring needs over the body (clearance GAP)
 const LIMB_EASE = TAU * LIMB_GAP + 0.15;      // ... round an arm or a leg
+const ARM_PER_BUST = DERIVED.upperArm({ bust: 1 }) - DERIVED.upperArm({ bust: 0 }); // upper arm grows 0.31 cm per cm of bust
+const THIGH_PER_HIP = DERIVED.thigh({ hip: 1 }) - DERIVED.thigh({ hip: 0 });         // thigh grows 0.6 cm per cm of hip
+const ARM_JOIN_EASE = 3.7;                    // least room round the arm at the sleeve join (garments/sleeve.js minArmEaseCm)
+const CUFF_GAP = 0.49;                        // cloth clearance in a cuff (cm): TAU x CUFF_GAP < CUFF_EASE
+const CUFF_EASE = 3.2;                        // least room in a cuff or hem band over the arm (a close cuff, as Aldrich: wrist + about 3 cm)
+const CUFF_CLEAR = 1;                         // ... and over the forearm above the wrist, where the cuff's top edge sits
+const LEG_BAND_GAP = 0.15;                    // least clearance drawn at a leg band's edge (TAU x 0.15 < CUFF_CLEAR)
+const THIGH_EASE = 4;                         // least room round the thigh at the leg zip (garments/common.js THIGH_MIN_EASE_CM)
 
+const BODICE_LAP_CM = 2.6; // a bodice worn over a skirt or shorts base laps this far below the waist, over the waistband
 const TAB_STEP_CM = 2.5;
 const TAB_TOLERANCE_CM = 0.5; // a step within this of the take-in wanted counts (made to measure sits on the middle buttons)
 function tabSetting(takeIn) {
@@ -958,7 +969,7 @@ function tabSetting(takeIn) {
 }
 const BUTTON_WORDS = ['', 'first (let out)', 'middle', 'last (fully in)'];
 const ellipsePerim = (a, b) => Math.PI * (3 * (a + b) - Math.sqrt((3 * a + b) * (a + 3 * b)));
-const room = (grow, shrink) => `Room to grow about ${r1(Math.max(0, grow))} cm, or to shrink about ${r1(Math.max(0, shrink))} cm, before another band is needed.`;
+const room = (grow, shrink, draft) => `Room to grow about ${r1(Math.max(0, grow))} cm, or to shrink about ${r1(Math.max(0, shrink))} cm, before ${draft && draft.fitMode === 'measure' ? 'it needs re-drafting' : 'another band is needed'}.`;
 /**
  * What to do when a piece no longer fits: another band, or (made to measure) a re-draft.
  * g: the body girths (g.deltaCm: the body change being shown, 0 = as measured today).
@@ -984,6 +995,15 @@ function advice(draft, dir, g = null, joinLimited = false) {
 function oneGirthAdvice(draft, g = null) {
   if (draft && draft.fitMode === 'measure') return advice(draft, 'smaller', g);
   return 'A smaller band would not fit your other measurement; made to measure will fit better.';
+}
+/** What to do when the thigh needs more than a trouser-leg join gives (need = thigh + ease, cm). */
+function thighJoinAdvice(draft, need) {
+  const b = FIT_BANDS.find((x) => joinCircumference('trouser-leg', x.id) >= need - 0.05);
+  if (!b) return `No band has a bigger leg join than band ${FIT_BANDS[FIT_BANDS.length - 1].id}; please contact SZUGAR about a one-off piece.`;
+  const J = joinCircumference('trouser-leg', b.id);
+  return draft && draft.fitMode === 'measure'
+    ? `Re-draft the shorts and the legs made to measure with your thigh measurement: their leg join moves up to band ${b.id} (${J} cm).`
+    : `Choose band ${b.id} (leg join ${J} cm) for the shorts and the legs together, or made to measure.`;
 }
 const NOUN1 = { 'skirt-length': 'skirt length', 'trouser-leg': 'trouser leg', sleeve: 'sleeve' };
 const NOUN = { 'skirt-length': 'skirt length', 'trouser-leg': 'pair of trouser legs', sleeve: 'pair of sleeves', 'skirt-base': 'skirt base', 'shorts-base': 'shorts base', bodice: 'bodice' };
@@ -1071,7 +1091,19 @@ export function moduleFit(draft, girths, ctx = {}) {
       const both = T === 0 ? 'both tabs let right out (on the first button)'
         : set.left === set.right ? `both tabs on the ${BUTTON_WORDS[set.left]} button (taken in ${T} cm)`
           : `one tab on the ${BUTTON_WORDS[set.left]} button, the other on the ${BUTTON_WORDS[set.right]} (taken in ${T} cm)`;
-      message = `${label}: fits, with ${both}. ${room(Math.min(want, -hipShort), range - want)}`;
+      // the leg openings fix the room too: the thigh grows with the hip (DERIVED.thigh)
+      const legRoom = kind === 'shorts-base' && Number.isFinite(num(s3.legJoinCirc, NaN)) && Number.isFinite(g.thigh)
+        ? Math.floor(((s3.legJoinCirc - g.thigh - THIGH_EASE) / THIGH_PER_HIP) * 10) / 10 : Infinity;
+      message = `${label}: fits, with ${both}. ${room(Math.min(want, -hipShort, legRoom), range - want, draft)}`;
+    }
+    // the leg openings must clear the thighs too (the trouser-leg join, fixed per band)
+    const legJ = num(s3.legJoinCirc, NaN);
+    if (kind === 'shorts-base' && Number.isFinite(legJ) && Number.isFinite(g.thigh) && r1(legJ - g.thigh) < THIGH_EASE) {
+      const legMsg = r1(legJ - g.thigh) <= 0
+        ? `the ${r1(legJ)} cm leg openings are ${r1(legJ - g.thigh) < 0 ? 'smaller than' : 'the same as'} your thigh (${r1(g.thigh)} cm), so the legs won’t fit.`
+        : `the ${r1(legJ)} cm leg openings leave only ${r1(legJ - g.thigh)} cm round your thigh (${r1(g.thigh)} cm), less than the ${THIGH_EASE} cm it needs.`;
+      message = status === 'tight' ? `${message} Also, ${legMsg}` : `${label}: ${legMsg} ${thighJoinAdvice(draft, g.thigh + THIGH_EASE)}`;
+      status = 'tight';
     }
     return {
       kind, status, message,
@@ -1093,7 +1125,7 @@ export function moduleFit(draft, girths, ctx = {}) {
     const J = num(s3.sleeveJoinCirc, 37);
     const armCap = num(c.armAtCap, NaN);
     // compared as the message shows them (to 0.1 cm), so 'needs more' is never 0.0 cm
-    const capShort = Number.isFinite(armCap) ? r1(LIMB_EASE) - r1(J - armCap) : -1;
+    const capShort = Number.isFinite(armCap) ? r1(ARM_JOIN_EASE) - r1(J - armCap) : -1;
     let status = 'fits';
     if (gB > maxGap + 0.05 || gW > maxGap + 0.05 || capShort > 0.05) status = 'tight';
     else if (gB < -0.05 || gW < -0.05) status = 'loose'; // laced edge to edge and still loose on bust or waist
@@ -1111,8 +1143,10 @@ export function moduleFit(draft, girths, ctx = {}) {
       const fitsAt = fg > 0.05 ? `open ${r1(fgap)} cm each side at the ${fw}` : `closed at the ${fw}`;
       message = `${label}: the side lacing fits the ${fw} (${fitsAt}), but laced edge to edge it stays ${r1(-2 * Math.min(gB, gW))} cm loose at the ${lw}. ${oneGirthAdvice(draft, g)}`;
     } else {
-      const at = (gg, gap, where) => (gg < -0.05 ? `laced closed at the ${where} with ${r1(-2 * gg)} cm to spare` : `open ${r1(gap)} cm each side at the ${where}`);
-      message = `${label}: fits, with the side lacing ${at(gB, gapB, 'bust')} and ${at(gW, gapW, 'waist')}. ${room(2 * (maxGap - Math.max(gB, gW)), 2 * Math.max(gB, gW))}`;
+      const at = (gg, gap, where) => (gg < -0.05 ? `closed at the ${where} with ${r1(-2 * gg)} cm to spare` : r1(gap) <= 0 ? `closed at the ${where}` : `open ${r1(gap)} cm each side at the ${where}`);
+      // the cap sleeves fix the room too: the arm grows with the bust (DERIVED.upperArm)
+      const capRoom = Number.isFinite(armCap) ? (J - armCap - ARM_JOIN_EASE) / (ARM_AT_SLEEVE_JOIN * ARM_PER_BUST) : Infinity;
+      message = `${label}: fits, with the side lacing ${at(gB, gapB, 'bust')} and ${at(gW, gapW, 'waist')}. ${room(Math.min(2 * (maxGap - Math.max(gB, gW)), Math.floor(capRoom * 10) / 10), 2 * Math.max(gB, gW), draft)}`;
     }
     return {
       kind, status, message,
@@ -1133,19 +1167,35 @@ export function moduleFit(draft, girths, ctx = {}) {
     'trouser-leg': (d) => num(g.thigh, J - 14) * taper(LEG_TAPER, d),
     'skirt-length': (d) => num(g.hip, J - 14) * lerp(0.967, 0.8, clamp(d / 30, 0, 1)),
   }[kind];
-  const along = typeof c.bodyAlong === 'function' ? c.bodyAlong : fallback;
+  const along0 = typeof c.bodyAlong === 'function' ? c.bodyAlong : fallback;
+  // your thigh measurement always counts at the zip, even where the body model is slimmer
+  const thighKnown = kind === 'trouser-leg' && Number.isFinite(g.thigh);
+  const along = thighKnown ? (d) => (d < 6 ? Math.max(along0(d) || 0, g.thigh) : along0(d)) : along0;
+  // a sleeve's cuff or hem band sits close round the wrist or elbow, a balloon leg's band round the leg
+  const cuffD = kind === 'sleeve' || kind === 'trouser-leg' ? cuffStart(rings) : Infinity;
+  // ease each ring needs; at the leg zip, the drafts' least thigh ease
+  const needAt = (d) => (kind === 'skirt-length' ? CLOTH_EASE : kind === 'trouser-leg' && d < 6 ? THIGH_EASE : kind === 'sleeve' && d < 6 ? ARM_JOIN_EASE : LIMB_EASE);
+  // every close band needs CUFF_EASE where it is sized to close. A sleeve's cuff is sized on the
+  // wrist (or elbow), 1 cm above its hem (garments/sleeve.js bendEaseCm, elbowBelowCm); a leg
+  // band is centred on the knee or ankle it is sized for (garments/shorts.js). Judged there,
+  // its edges only have to clear the limb.
+  const legBand = kind === 'trouser-leg' && Number.isFinite(cuffD);
+  const fitD = kind === 'sleeve' ? Math.max(cuffD, L - 1) : legBand ? (cuffD + L) / 2 : -Infinity;
+  const checks = [];
+  for (const r of rings) {
+    if (r.d < cuffD - 1e-6) checks.push({ r, b: along && along(r.d), need: needAt(r.d) });
+    else if (r.d < fitD || legBand) checks.push({ r, b: along && along(fitD), need: CUFF_EASE }, { r, b: along && along(r.d), need: CUFF_CLEAR });
+    else checks.push({ r, b: along && along(r.d), need: CUFF_EASE });
+  }
   let worst = null;
-  if (along) {
-    for (const r of rings) {
-      const b = along(r.d);
-      if (!(b > 0)) continue;
-      const spare = r.circ - b;
-      if (!worst || spare < worst.spare) worst = { d: r.d, spare, circ: r.circ, body: b };
-    }
+  for (const { r, b, need } of checks) {
+    if (!(b > 0)) continue;
+    const spare = r.circ - b;
+    if (!worst || spare - need < worst.spare - worst.need) worst = { d: r.d, spare, circ: r.circ, body: b, need };
   }
   const atJoin = along ? along(0) : 0;
   // compared as the message shows them (to 0.1 cm): never 'leaves 3.6 cm, less than the 3.6 cm it needs'
-  const tight = !!worst && r1(worst.spare) < r1(kind === 'skirt-length' ? CLOTH_EASE : LIMB_EASE);
+  const tight = !!worst && r1(worst.spare) < r1(worst.need);
   const atZip = !!worst && worst.d < 6 && kind !== 'skirt-length';
   const placeName = (d) => {
     if (kind === 'sleeve') return d < 6 ? 'the upper arm at the zip' : d >= L - 6 ? (L > 35 ? 'the wrist' : 'the elbow') : 'the arm';
@@ -1173,10 +1223,16 @@ export function moduleFit(draft, girths, ctx = {}) {
   }
   let message;
   if (tight) {
-    const need = kind === 'skirt-length' ? CLOTH_EASE : LIMB_EASE;
-    message = worst.spare > 0.05
-      ? `${label}: snug at ${placeName(worst.d)}: ${r1(worst.circ)} cm of cloth round about ${r1(worst.body)} cm of body leaves ${r1(worst.spare)} cm of ease, less than the ${r1(need)} cm it needs to move freely. ${advice(draft, 'larger', g, atZip)}`
-      : `${label}: too tight at ${placeName(worst.d)}: ${r1(worst.circ)} cm of cloth round about ${r1(worst.body)} cm of body, so it can't close there. ${advice(draft, 'larger', g, atZip)}`;
+    const need = worst.need;
+    // a leg's hem band is sized from the band's join, as made to measure in the same band is:
+    // only a larger band's band is bigger
+    const bandTip = legBand && worst.d >= cuffD - 1e-6 && draft && draft.fitMode !== 'measure' && draft.band !== FIT_BANDS[FIT_BANDS.length - 1].id;
+    const tipLarger = bandTip ? 'A larger band will fit better.' : advice(draft, 'larger', g, atZip);
+    message = kind === 'trouser-leg' && atZip
+      ? `${label}: ${r1(worst.spare) > 0 ? `tight at the thigh: the ${r1(worst.circ)} cm zip leaves only ${r1(worst.spare)} cm round your thigh (${worst.body === g.thigh ? '' : 'about '}${r1(worst.body)} cm), less than the ${r1(need)} cm it needs to move` : `won’t fit: the ${r1(worst.circ)} cm zip is ${r1(worst.spare) < 0 ? 'smaller than' : 'the same as'} your thigh (${worst.body === g.thigh ? '' : 'about '}${r1(worst.body)} cm)`}. ${thighJoinAdvice(draft, worst.body + need)}`
+      : worst.spare > 0.05
+      ? `${label}: snug at ${placeName(worst.d)}: ${r1(worst.circ)} cm of cloth round about ${r1(worst.body)} cm of body leaves ${r1(worst.spare)} cm of ease, less than the ${r1(need)} cm it needs to move freely. ${tipLarger}`
+      : `${label}: too tight at ${placeName(worst.d)}: ${r1(worst.circ)} cm of cloth round about ${r1(worst.body)} cm of body, so it can't close there. ${tipLarger}`;
   } else {
     const where = kind === 'sleeve' ? 'your upper arm' : kind === 'trouser-leg' ? 'your thigh' : 'your hips and thighs';
     const spare = atJoin > 0 ? `, about ${Math.max(0, Math.round(J - atJoin))} cm more than ${where} there` : '';
@@ -1277,10 +1333,15 @@ function tabMesh(rowsT, nA, nB, radial) {
  * A side whose vent is open (the body is too big) shows its buttons but no
  * tab: it can't reach across.
  */
-function addWaistTabs(clothParts, metal, stitch, waistRow, bandRow, cols, setting, gaps = [], openSides = {}) {
+function addWaistTabs(clothParts, metal, stitch, waistRow, bandRow, cols, setting, gaps = [], openSides = {}, coverY = Infinity) {
   const yTop = waistRow[1]; const yBot = bandRow[1];
   const yMid = (yTop + yBot) / 2;
-  const hBand = Math.max(1.4, Math.min(2.2, (yTop - yBot) * 0.62));
+  // under a bodice (its hem at coverY) the tabs are hidden; a tab whose buttons show below the
+  // hem is drawn up to the hem only (a bare sliver of tab, buttons covered, is left out)
+  const hFull = Math.max(1.4, Math.min(2.2, (yTop - yBot) * 0.62));
+  if (yMid + 0.55 > coverY - 0.1) return;
+  const yLo = yMid - hFull / 2; const yHi = Math.min(yMid + hFull / 2, coverY - 0.15);
+  const hBand = yHi - yLo;
   const mid = new Float64Array(cols * 3);
   for (let q = 0; q < mid.length; q++) mid[q] = lerp(waistRow[q], bandRow[q], 0.5);
   const radial = (p) => { const l = Math.hypot(p[0], p[2]) || 1; return [p[0] / l, 0, p[2] / l]; };
@@ -1309,7 +1370,7 @@ function addWaistTabs(clothParts, metal, stitch, waistRow, bandRow, cols, settin
     const rowsT = [];
     let ok = true;
     for (let rI = 0; rI <= nB; rI++) {
-      const y = yMid - hBand / 2 + (hBand * rI) / nB;
+      const y = yLo + (hBand * rI) / nB;
       const row = new Float64Array((nA + 1) * 3);
       for (let c = 0; c <= nA; c++) {
         const arc = lerp(a0, a1, c / nA);
@@ -1317,7 +1378,8 @@ function addWaistTabs(clothParts, metal, stitch, waistRow, bandRow, cols, settin
         if (!p) { ok = false; break; }
         // rounded tab end
         const endT = clamp((arc - (a1 - 0.8)) / 0.8, 0, 1);
-        const yy = yMid + (y - yMid) * Math.sqrt(Math.max(0, 1 - endT * endT * 0.85));
+        const yc = (yLo + yHi) / 2;
+        const yy = yc + (y - yc) * Math.sqrt(Math.max(0, 1 - endT * endT * 0.85));
         row[3 * c] = p[0]; row[3 * c + 1] = yy; row[3 * c + 2] = p[2];
       }
       if (!ok) break;
@@ -1424,7 +1486,7 @@ function buildSkirtBase(draft, fit, ctx) {
   const bandRowI = ds.findIndex((d) => d >= wb - 1e-9);
   const bandRow = rowsW[Math.max(1, bandRowI)];
   addRowStitch(stitch, bandRow, cols, gaps);
-  addWaistTabs(parts, metal, stitch, rowsW[0], bandRow, cols, adj.setting || { leftButton: 1, rightButton: 1 }, gaps, openSidesOf(rowsW[0], cols, gaps));
+  addWaistTabs(parts, metal, stitch, rowsW[0], bandRow, cols, adj.setting || { leftButton: 1, rightButton: 1 }, gaps, openSidesOf(rowsW[0], cols, gaps), num(ctx.coverY, Infinity));
   if (maxOpen > 0.3) addOpeningEdges(stitch, rowsW.map((r) => ({ p: (k) => [r[3 * k], r[3 * k + 1], r[3 * k + 2]] })), gaps);
   addZip(zip, rowPoints(rowsW[rowsW.length - 1], cols), () => [0, rowsW[rowsW.length - 1][1], 0], 0.14, gaps);
   // centre-back seam (where the print meets itself, or doesn't, as on real cloth)
@@ -1580,12 +1642,15 @@ function legRingAt(fit, y, circ, blend = 0.35, extra = {}) {
   const ctx = ringCtx(LEG_COLS, Math.PI); // seam on the inside leg
   const body = bodyRays(ellipsePoly(k.a, k.b, 64), ctx);
   const wall = WALL_X + (extra.slit || 0);
-  const sol = solveSplit({ ctx, body, blend, asp: 1, circ, cBase: extra.cBase ?? circ, waves: extra.waves || null, clampMinX: wall - k.cx, gap: LIMB_GAP }, SPLITS.leg);
+  const sol = solveSplit({ ctx, body, blend, asp: 1, circ, cBase: extra.cBase ?? circ, waves: extra.waves || null, clampMinX: wall - k.cx, gap: extra.gap ?? LIMB_GAP }, SPLITS.leg);
   return { k, ctx, sol };
 }
 
 function legJoinY(fit, shortsS3) {
-  const rise = shortsS3 ? num(shortsS3.riseCm, NaN) : NaN;
+  let rise = shortsS3 ? num(shortsS3.riseCm, NaN) : NaN;
+  // no shorts base in the outfit: where a shorts base drafted for this body would put it
+  const P = fit.params || {};
+  if (!Number.isFinite(rise) && Number.isFinite(P.hip)) rise = bodyRiseOf(P, { height: fit.H, hip: P.hip }).cm + SHORTS_DEFAULTS.base.crotchEaseCm;
   const crotch = Number.isFinite(rise) ? fit.waistY - rise : fit.crotchY - 3;
   // the cloth crotch sits just below the body's crotch
   const yc = Math.min(crotch, fit.crotchY - 4.5);
@@ -1735,7 +1800,7 @@ function buildShorts(draft, fit, ctx) {
   const waistFull = shortsFullRing(rows[0]);
   const bandFull = shortsFullRing(rows[Math.max(1, bandI)]);
   addRowStitch(stitch, bandFull.row, bandFull.cols, bandFull.gaps);
-  addWaistTabs(parts, metal, stitch, waistFull.row, bandFull.row, waistFull.cols, adj.setting || { leftButton: 1, rightButton: 1 }, waistFull.gaps, openSidesOf(waistFull.row, waistFull.cols, waistFull.gaps));
+  addWaistTabs(parts, metal, stitch, waistFull.row, bandFull.row, waistFull.cols, adj.setting || { leftButton: 1, rightButton: 1 }, waistFull.gaps, openSidesOf(waistFull.row, waistFull.cols, waistFull.gaps), num(ctx.coverY, Infinity));
   if (maxOpen > 0.3) {
     for (const sg of [1, -1]) addOpeningEdges(stitch, rows.map((r) => ({ p: (k) => [sg * r[3 * k], r[3 * k + 1], r[3 * k + 2]] })), SH.gaps);
   }
@@ -1759,19 +1824,26 @@ function buildShorts(draft, fit, ctx) {
   };
 }
 
-/** trouser-leg: two legs from the leg join down (shape: straight / wide / flared / balloon). */
-function buildTrouserLeg(draft, fit, ctx) {
+/**
+ * How a trouser leg hangs from its join at yJoin: row distances ds (cm down the leg from the
+ * join, as the draft's rings give them), each row's ring spec, and yAt(d): the height of the
+ * row at distance d.
+ * The hem sits where the draft puts it on the body: a knee length just below the knee
+ * centre, an ankle length 5 cm above the floor (garments/shorts.js), but never through
+ * the foot. The draft's waist-to-floor (0.615 H) and this body's (0.63 H) differ a little,
+ * so the cloth above any hem band is eased (stretched or squeezed) to reach that height;
+ * a close band keeps its drafted depth. The fit checks read the body at the same heights.
+ */
+function legLayout(draft, fit, yJoin) {
   const s3 = draft.shape3d || {};
   const shape = s3.shape || (draft.options && draft.options.shape) || 'straight';
+  const length = s3.length || (draft.options && draft.options.length) || null;
   const rings = cleanRings(s3.rings, [{ d: 0, circ: 75 }, { d: 60, circ: 50 }]);
   const J = rings[0].circ;
   const L = rings[rings.length - 1].d;
   const cEnd = rings[rings.length - 1].circ;
   const circAt = monotone(rings.map((r) => r.d), rings.map((r) => r.circ));
   const F = shapeFolds(shape);
-  const yJoin = legJoinY(fit, ctx.shortsShape).yJoin - joinGapOf(ctx);
-  const lctx = ringCtx(LEG_COLS, Math.PI);
-  const waves = F.count ? foldWaves(lctx, F.count, F.style, 0.4) : null;
   const ds = rowDistances(rings.map((r) => r.d), L, 1.25);
   const spec = (d) => {
     const c = circAt(d);
@@ -1779,23 +1851,47 @@ function buildTrouserLeg(draft, fit, ctx) {
     const absorb = F.absorb * smooth01(d / 10);
     return { c, cBase: cRef + (1 - absorb) * (c - cRef), blend: lerp(0.35, 1, smooth01(d / 22)) };
   };
-  const drops = meridianDrops(ds, ds.map((d) => spec(d).cBase / TAU));
-  const rows = []; const vs = []; const wts = []; const ringRows = [];
+  // a leg's rings are stations down the leg (garments/shorts.js): a balloon's gathered edge
+  // puffs over its band rather than taking up height, so the stations are heights, not cloth
+  const drops = ds.slice();
   const span = Math.max(1, drops[drops.length - 1]);
-  // the hem stops clear above the instep (a drafted ankle length that would
-  // reach further down on this body is drawn ending at the ankle, never
-  // through the foot): squeeze the rows evenly so the rings keep their order
   const floorY = fit.footTopY + 1.2;
-  const squeeze = clamp((yJoin - floorY) / span, 0.2, 1);
+  const LG = SHORTS_DEFAULTS.leg;
+  const want = length === 'knee' ? fit.kneeY - LG.kneeHemBelowKneeCm : length === 'ankle' ? LG.ankleHemAboveFloorCm : yJoin - span;
+  const hemY = Math.max(floorY, want);
+  // a close hem band (balloon) keeps its depth; the cloth above it takes up the difference
+  const cuffD = cuffStart(rings);
+  const iBand = Number.isFinite(cuffD) ? ds.findIndex((d) => d >= cuffD - 1e-6) : ds.length - 1;
+  const upper = drops[iBand];
+  const bandDrop = span - upper;
+  const k = clamp((yJoin - hemY - bandDrop) / Math.max(1, upper), 0.2, 1.6);
+  const ys = drops.map((dr, i) => yJoin - (i <= iBand ? dr * k : upper * k + (dr - drops[iBand])));
+  const yAt = monotone(ds, ys);
+  return { shape, length, rings, J, L, cEnd, F, ds, spec, ys, yAt: (d) => (d <= 0 ? yJoin - d : d >= L ? ys[ys.length - 1] - (d - L) : yAt(d)) };
+}
+
+/** trouser-leg: two legs from the leg join down (shape: straight / wide / flared / balloon). */
+function buildTrouserLeg(draft, fit, ctx) {
+  const yJoin = legJoinY(fit, ctx.shortsShape).yJoin - joinGapOf(ctx);
+  const { shape, rings, J, L, cEnd, F, ds, spec, ys } = legLayout(draft, fit, yJoin);
+  const cuffD = cuffStart(rings);
+  const lctx = ringCtx(LEG_COLS, Math.PI);
+  const waves = F.count ? foldWaves(lctx, F.count, F.style, 0.4) : null;
+  const rows = []; const vs = []; const wts = []; const ringRows = [];
+  const span = Math.max(1, yJoin - ys[ys.length - 1]);
   let cols = LEG_COLS + 1; const gaps = SH.gaps;
   let maxOpen = 0;
   const frames = [];
   for (let i = 0; i < ds.length; i++) {
     const d = ds[i];
-    const y = yJoin - drops[i] * squeeze;
+    const y = ys[i];
     const sp = spec(d);
+    // a close hem band sits as near the leg as its size needs (it is judged at the knee or ankle
+    // it is sized for; its edges only clear the leg), down to LEG_BAND_GAP
+    let gap = LIMB_GAP;
+    if (d >= cuffD - 1e-6) { const kk = fit.legAt(y); gap = clamp((sp.c - ellipsePerim(kk.a, kk.b) - 0.05) / TAU, LEG_BAND_GAP, LIMB_GAP); }
     // the legs part a little below the join, so they read as two legs
-    const R = i === 0 ? legRingAt(fit, yJoin, J) : legRingAt(fit, y, sp.c, sp.blend, { cBase: sp.cBase, waves, slit: LEG_SLIT_CM * smooth01((d - 4) / 16) });
+    const R = i === 0 ? legRingAt(fit, yJoin, J) : legRingAt(fit, y, sp.c, sp.blend, { cBase: sp.cBase, waves, slit: LEG_SLIT_CM * smooth01((d - 4) / 16), gap });
     const k = i === 0 ? fit.legAt(yJoin) : R.k;
     cols = R.sol.cols;
     maxOpen = Math.max(maxOpen, R.sol.openCm);
@@ -1803,7 +1899,7 @@ function buildTrouserLeg(draft, fit, ctx) {
     for (let j = 0; j < cols; j++) { row[3 * j] = k.cx + R.sol.xy[2 * j]; row[3 * j + 1] = y; row[3 * j + 2] = k.cz + R.sol.xy[2 * j + 1]; }
     rows.push(row);
     vs.push(-d);
-    wts.push(Math.pow(drops[i] / span, 1.6));
+    wts.push(Math.pow((yJoin - y) / span, 1.6));
     const kf = fit.legAt(y);
     frames.push({ c: [kf.cx, y, kf.cz], u: [1, 0, 0], v: [0, 0, 1], a: kf.a, b: kf.b });
     const key = rings.find((r) => Math.abs(r.d - d) < 1e-9);
@@ -1846,7 +1942,7 @@ function armRing(fit, t, circ, extra = {}) {
   const k = fit.armAt(t, 'right');
   const ctx = ringCtx(ARM_COLS, Math.PI); // seam under the arm (-u)
   const body = bodyRays(ellipsePoly(k.a, k.b, 48), ctx);
-  const sol = solveSplit({ ctx, body, blend: extra.blend ?? 0.3, asp: extra.asp ?? 1, circ, cBase: extra.cBase ?? circ, waves: extra.waves || null, gap: LIMB_GAP }, SPLITS.arm);
+  const sol = solveSplit({ ctx, body, blend: extra.blend ?? 0.3, asp: extra.asp ?? 1, circ, cBase: extra.cBase ?? circ, waves: extra.waves || null, gap: extra.gap ?? LIMB_GAP }, SPLITS.arm);
   return { k, ctx, sol };
 }
 
@@ -1905,6 +2001,41 @@ function pushArmRow(row, fit, bodiceR, T = null) {
   return row;
 }
 
+/** Where a sleeve's cuff or hem band starts (cm from the join): the level run of rings at its hem, or Infinity. */
+function cuffStart(rings) {
+  let k = rings.length - 1;
+  while (k > 1 && Math.abs(rings[k - 1].circ - rings[k].circ) < 0.05) k--;
+  return k < rings.length - 1 ? rings[k].d : Infinity;
+}
+
+/**
+ * How a sleeve lies along the arm: row distances ds (cm of cloth from the join), each
+ * row's ring spec, and ax: how far down the arm each row sits (a gathered puff takes up
+ * cloth length, so its band sits higher than its cloth length). axisAt(d) interpolates.
+ */
+function sleeveLayout(rings, F) {
+  const J = rings[0].circ;
+  const L = rings[rings.length - 1].d;
+  const cEnd = rings[rings.length - 1].circ;
+  const circAt = monotone(rings.map((r) => r.d), rings.map((r) => r.circ));
+  const ds = rowDistances(rings.map((r) => r.d), L, 1.0);
+  const spec = (d) => {
+    const c = circAt(d);
+    const cRef = F.type === 'gather' ? Math.min(c, lerp(J, cEnd, d / L)) : Math.min(c, J);
+    const absorb = F.absorb * smooth01(d / 6);
+    return { c, cBase: cRef + (1 - absorb) * (c - cRef), blend: lerp(0.3, 0.85, smooth01(d / 18)) };
+  };
+  // fullness never shortens the sleeve much: its rings are placed along the arm as drafted
+  // (0.97: the cloth follows the arm's slight curve), so a cuff or band reaches the wrist
+  const ax = meridianDrops(ds, ds.map((d) => spec(d).cBase / TAU)).map((a, i) => Math.max(a, 0.97 * ds[i]));
+  const axisAt = (d) => {
+    if (d <= ds[0]) return ax[0];
+    for (let i = 1; i < ds.length; i++) if (d <= ds[i]) return lerp(ax[i - 1], ax[i], (d - ds[i - 1]) / Math.max(1e-9, ds[i] - ds[i - 1]));
+    return ax[ax.length - 1] + (d - ds[ds.length - 1]);
+  };
+  return { ds, spec, ax, axisAt };
+}
+
 /** sleeve: from the sleeve join along the arm to elbow / wrist. */
 function buildSleeve(draft, fit, ctx) {
   const s3 = draft.shape3d || {};
@@ -1920,14 +2051,15 @@ function buildSleeve(draft, fit, ctx) {
   const gaps = SPLITS.arm.cols.slice();
   const actx = ringCtx(ARM_COLS, Math.PI);
   const waves = F.count ? foldWaves(actx, F.count, F.style, 0.3) : null;
-  const ds = rowDistances(rings.map((r) => r.d), L, 1.0);
-  const spec = (d) => {
-    const c = circAt(d);
-    const cRef = F.type === 'gather' ? Math.min(c, lerp(J, cEnd, d / L)) : Math.min(c, J);
-    const absorb = F.absorb * smooth01(d / 6);
-    return { c, cBase: cRef + (1 - absorb) * (c - cRef), blend: lerp(0.3, 0.85, smooth01(d / 18)) };
+  const { ds, spec, ax } = sleeveLayout(rings, F);
+  // a close cuff may sit nearer the arm than the sleeve above it (CUFF_EASE): only as near as
+  // its size needs, down to CUFF_GAP; a looser cuff keeps the usual clearance
+  const cuffD = cuffStart(rings);
+  const gapAt = (d, t) => {
+    if (d < cuffD - 1e-6) return LIMB_GAP;
+    const kk = fit.armAt(Math.min(t, tMax), 'right');
+    return clamp((circAt(d) - ellipsePerim(kk.a, kk.b) - 0.05) / TAU, CUFF_GAP, LIMB_GAP);
   };
-  const ax = meridianDrops(ds, ds.map((d) => spec(d).cBase / TAU));
   const tMax = fit.armPath ? fit.armPath.tEnd - 4 : tJ + L;
   const rows = []; const vs = []; const wts = []; const ringRows = []; const frames = [];
   let maxOpen = 0;
@@ -1937,7 +2069,7 @@ function buildSleeve(draft, fit, ctx) {
     let R; let k;
     if (i === 0) { R = armRing(fit, tJ, J); k = R.k; } else {
       const sp = spec(d);
-      R = armRing(fit, t, sp.c, { cBase: sp.cBase, waves, blend: sp.blend });
+      R = armRing(fit, t, sp.c, { cBase: sp.cBase, waves, blend: sp.blend, gap: gapAt(d, t) });
       k = R.k;
     }
     // loose sleeves hang a little: shift the ring centre downwards (towards -u)
@@ -1945,7 +2077,7 @@ function buildSleeve(draft, fit, ctx) {
     if (i > 0) {
       const armR = (k.a + k.b) / 2;
       const sp = spec(d);
-      const excess = Math.max(0, sp.cBase / TAU - armR - GAP);
+      const excess = Math.max(0, sp.cBase / TAU - armR - gapAt(d, t));
       const m = Math.min(0.75 * Math.min(k.a, k.b), 0.5 * excess) * smooth01(d / 8);
       // gravity projected on the ring plane, in (u, v) components
       const g = [0, -1, 0];
@@ -1958,7 +2090,7 @@ function buildSleeve(draft, fit, ctx) {
       for (let j = 0; j < cols; j++) {
         const X = xy[2 * j] + sag[0]; const Y = xy[2 * j + 1] + sag[1];
         const ang = Math.atan2(Y, X);
-        const er = (k.a * k.b) / Math.hypot(k.b * Math.cos(ang), k.a * Math.sin(ang)) + GAP;
+        const er = (k.a * k.b) / Math.hypot(k.b * Math.cos(ang), k.a * Math.sin(ang)) + (d >= cuffD - 1e-6 ? gapAt(d, t) : GAP);
         const rr = Math.hypot(X, Y) || 1;
         if (rr < er) { xy[2 * j] = (X / rr) * er - sag[0]; xy[2 * j + 1] = (Y / rr) * er - sag[1]; }
       }
@@ -2083,7 +2215,7 @@ function buildBodice(draft, fit, ctx) {
   const cols = BODICE_COLS;
   const bctx = ringCtx(cols, SEAM_BACK);
   const hasLower = !!ctx.lowerWaist;
-  const yBot = fit.waistY - (hasLower ? 2.6 : 0.5);
+  const yBot = fit.waistY - (hasLower ? BODICE_LAP_CM : 0.5);
   const yTop = fit.torsoTopY - 0.2;
   // the lacing runs from the waist to just above the bust line, below the
   // armhole and clear of the arm hanging beside it
@@ -2121,19 +2253,29 @@ function buildBodice(draft, fit, ctx) {
     // worn over a skirt / shorts: the bodice hem sits outside their waistband
     if (hasLower && y <= fit.waistY + 1.2) {
       for (let j = 0; j < cols; j++) {
-        const th = SEAM_BACK + (j / cols) * TAU;
-        const rl = ctx.lowerWaist(th) + 0.45 + 0.35 * clamp((fit.waistY + 1.2 - y) / 3, 0, 1);
+        const th = Math.atan2(xy[2 * j + 1], xy[2 * j]); // where this point of the ring really is
+        // at and above the waist the bodice's own waist goes round the waistband's top edge; below
+        // it, where it only laps over the waistband, the waistband's whole surface counts
+        const lap = y < fit.waistY - 1e-6;
+        const under = Math.max(ctx.lowerWaist(th), lap && ctx.lowerAt ? ctx.lowerAt(th, y) : 0);
+        // just clear of it, not a waistband's width out: from 0.2 cm at the waist to 0.5 cm at the
+        // hem, over what a 16-bit depth buffer resolves at the camera's distance (about 0.14 cm)
+        const rl = under + 0.2 + 0.3 * clamp((fit.waistY - y) / BODICE_LAP_CM, 0, 1);
         const rr = Math.hypot(xy[2 * j], xy[2 * j + 1]) || 1;
         if (rr < rl) { xy[2 * j] *= rl / rr; xy[2 * j + 1] *= rl / rr; }
       }
     }
     const P = closedPerim(xy, cols);
-    extra.push(Math.max(0, P - target)); // girth the body takes beyond the planned ring
+    // girth the body takes beyond the planned ring (below the waist, where the bodice only
+    // laps over the lower waistband to hide the join, the waist's: that lap is not a fit)
+    extra.push(y < fit.waistY - 1e-6 && hasLower ? -1 : Math.max(0, P - target));
     const rad = new Float64Array(cols);
     for (let j = 0; j < cols; j++) rad[j] = Math.hypot(xy[2 * j], xy[2 * j + 1]);
     radii.push(rad);
     rowsW.push(ringToWorldVertical(xy, cols, y));
   }
+  const iWaist = ys.findIndex((y) => y >= fit.waistY - 1e-6);
+  for (let i = 0; i < extra.length; i++) if (extra[i] < 0) extra[i] = iWaist >= 0 ? extra[iWaist] : 0;
   const bodiceR = ringStack(ys, radii, cols, SEAM_BACK);
   // where the arm hangs against the side, the lacing tucks under it (hidden, never through it)
   const armClear = typeof fit.armClear === 'function' ? fit.armClear : () => Infinity;
@@ -2346,7 +2488,8 @@ function buildBodice(draft, fit, ctx) {
         for (let c = 0; c <= nA; c++) {
           const arc = lerp(-halfW, halfW, c / nA);
           const th = thAtArc(y, sideTh, Math.sign(arc) || 1, Math.abs(arc));
-          const r = Math.max(bodiceR(y, th) - 0.1, 0);
+          // just inside the bodice, and (worn over a waistband) still outside that
+          const r = Math.max(bodiceR(y, th) - 0.1, hasLower && ctx.lowerAt && y < fit.waistY - 1e-6 ? ctx.lowerAt(th, y) + 0.1 : 0, 0);
           row[3 * c] = r * Math.cos(th); row[3 * c + 1] = y; row[3 * c + 2] = r * Math.sin(th);
         }
         rowsU.push(row);
@@ -2507,6 +2650,95 @@ export function bodyGirths(profile, deltaCm = 0) {
  * reshaped), applied in proportion (hips 1, thighs 0.6, arms 0.31).
  */
 const BASE_OF = { 'skirt-length': 'skirt-base', 'trouser-leg': 'shorts-base', sleeve: 'bodice' };
+
+/**
+ * Which drafts the body wears at once: one lower base (skirt or shorts) and one bodice,
+ * the last given winning, and one extension per join, on its own base when that base is
+ * worn (an extension given with no base at all is still drawn, to look at). Two bases on
+ * one body would sit in the same place (cloth through cloth), so the others are kept to
+ * swap in, not drawn. Returns the worn indices, in order.
+ */
+export function wornDrafts(drafts) {
+  const list = Array.isArray(drafts) ? drafts : [];
+  const last = (pred) => list.findLastIndex((d) => d && pred(d.kind));
+  const worn = [last((k) => k === 'skirt-base' || k === 'shorts-base'), last((k) => k === 'bodice')].filter((i) => i >= 0);
+  const lower = (k) => k === 'skirt-base' || k === 'shorts-base';
+  for (const [ext, base] of Object.entries(BASE_OF)) {
+    // drawn only on its own base (as the page's wornModules). A lone one, with no base in its
+    // place at all, is drawn to look at; never next to the other kind of base (cloth through cloth).
+    if (!worn.some((i) => list[i].kind === base)) {
+      if (list.some((d) => d && d.kind === base)) continue;
+      if (lower(base) && worn.some((i) => lower(list[i].kind))) continue;
+    }
+    const i = last((k) => k === ext);
+    if (i >= 0) worn.push(i);
+  }
+  return worn.sort((a, b) => a - b);
+}
+
+/** The fit report entry for a draft that is kept to swap in (not drawn): says which piece is shown instead. */
+function keptFit(f, d, list, worn) {
+  const slot = d.kind === 'skirt-base' || d.kind === 'shorts-base' ? ['skirt-base', 'shorts-base'] : d.kind === 'bodice' ? ['bodice'] : [d.kind];
+  const instead = worn.map((i) => list[i]).find((x) => slot.includes(x.kind));
+  const label = d.label || d.kind;
+  const baseIn = BASE_OF[d.kind] && list.some((x) => x && x.kind === BASE_OF[d.kind]);
+  const why = instead
+    ? `kept to swap in, not drawn on the body: you wear one ${slot.length > 1 ? 'base' : NOUN[d.kind] || 'piece'} at a time, and the ${String(instead.label || instead.kind).toLowerCase()} is shown.`
+    : `not drawn on the body: ${baseIn ? `its ${NOUN[BASE_OF[d.kind]]} is kept to swap in` : `it needs a ${NOUN[BASE_OF[d.kind]] || 'base'}`}.`;
+  const rest = String(f.message || '').startsWith(`${label}: `) ? String(f.message).slice(label.length + 2) : String(f.message || '');
+  return { ...f, shown: false, message: `${label}: ${why} ${rest.charAt(0).toUpperCase()}${rest.slice(1)}` };
+}
+/**
+ * The outer radius of a built module round the vertical axis, as a function (th, y), between
+ * heights yLo and yHi: the largest radius of its vertices near that angle and height (0 where
+ * it has none). Used to keep one module clear of another worn over it.
+ */
+function surfaceRadius(arrays, yLo, yHi, NB = 256, YB = 0.25) {
+  const NY = Math.max(1, Math.ceil((yHi - yLo) / YB) + 1);
+  const grid = new Float64Array(NB * NY);
+  const binOf = (x, z) => ((Math.floor(((Math.atan2(z, x) + Math.PI) / TAU) * NB) % NB) + NB) % NB;
+  for (const pos of arrays) {
+    for (let i = 0; i < pos.length; i += 3) {
+      const y = pos[i + 1];
+      if (y < yLo - YB || y > yHi + YB) continue;
+      const b = binOf(pos[i], pos[i + 2]); const r = Math.hypot(pos[i], pos[i + 2]);
+      const q = clamp(Math.round((y - yLo) / YB), 0, NY - 1);
+      const c = b * NY + q; if (r > grid[c]) grid[c] = r;
+    }
+  }
+  // columns of cloth lie some way apart too (a few degrees round a waist): fill each row
+  // round the circle between them, so no angle between two columns reads as bare
+  for (let q = 0; q < NY; q++) {
+    const filled = [];
+    for (let b = 0; b < NB; b++) if (grid[b * NY + q] > 0) filled.push(b);
+    if (!filled.length) continue;
+    for (let k = 0; k < filled.length && filled.length > 1; k++) {
+      const b0 = filled[k]; const b1 = filled[(k + 1) % filled.length];
+      const span = (b1 - b0 + NB) % NB;
+      if (span <= 1 || span > NB / 8) continue;
+      // the larger of the two (a facet between them never stands further out)
+      for (let t = 1; t < span; t++) grid[((b0 + t) % NB) * NY + q] = Math.max(grid[b0 * NY + q], grid[b1 * NY + q]);
+    }
+    // ... and each column counts a bin either side (a vertex sits anywhere in its bin)
+    const row = Array.from({ length: NB }, (_, b) => grid[b * NY + q]);
+    for (let b = 0; b < NB; b++) grid[b * NY + q] = Math.max(row[(b + NB - 1) % NB], row[b], row[(b + 1) % NB]);
+  }
+  // rows of cloth lie some way apart: fill each column between them (a straight line in y)
+  for (let b = 0; b < NB; b++) {
+    let last = -1;
+    for (let q = 0; q < NY; q++) {
+      if (!(grid[b * NY + q] > 0)) continue;
+      if (last >= 0 && q - last > 1) for (let k = last + 1; k < q; k++) grid[b * NY + k] = lerp(grid[b * NY + last], grid[b * NY + q], (k - last) / (q - last));
+      last = q;
+    }
+  }
+  return (th, y) => {
+    const b = binOf(Math.cos(th), Math.sin(th));
+    const f = clamp((y - yLo) / YB, 0, NY - 1);
+    return Math.max(grid[b * NY + Math.floor(f)], grid[b * NY + Math.ceil(f)]);
+  };
+}
+
 /** The base an extension zips onto in this outfit: { circ, band, kind } of its join, or null. */
 function baseJoinFor(list, d) {
   const bk = BASE_OF[d && d.kind];
@@ -2519,7 +2751,10 @@ function fitContexts(list, fit, shortsShape, capCm, extraDeltaCm = 0) {
   const kinds = new Set(list.map((d) => d.kind));
   const dx = Number(extraDeltaCm) || 0;
   const tJ = sleeveJoinT(fit, capCm);
-  const armG = (t) => { if (!fit.armAt) return NaN; const k = fit.armAt(t); return ellipsePerim(k.a, k.b) + 0.31 * dx; };
+  // the arm grows less towards the wrist (the sleeve draft's elbow and wrist follow the upper arm at 0.75 and 0.35)
+  const ap = fit.armPath;
+  const grow = (t) => (!ap ? 1 : t <= 15 * ap.s ? 1 : t <= ap.L1 ? lerp(1, 0.75, (t - 15 * ap.s) / Math.max(1e-6, ap.L1 - 15 * ap.s)) : lerp(0.75, 0.35, clamp((t - ap.L1) / ap.L2, 0, 1)));
+  const armG = (t) => { if (!fit.armAt) return NaN; const k = fit.armAt(t); return ellipsePerim(k.a, k.b) + ARM_PER_BUST * dx * grow(t); };
   return list.map((d) => {
     const c = {};
     if (BASE_OF[d.kind]) c.baseJoin = baseJoinFor(list, d);
@@ -2528,11 +2763,19 @@ function fitContexts(list, fit, shortsShape, capCm, extraDeltaCm = 0) {
       c.bodyAlong = (dd) => { const g = fit.girthAt(fit.waistY - SKIRT_JOIN_CM - 0.97 * dd); return g > 0 ? g + dx : NaN; };
     } else if (d.kind === 'trouser-leg') {
       c.hasBase = kinds.has('shorts-base');
+      // the leg under each ring, where the builder puts that ring (legLayout); a body change
+      // grows the leg in proportion (the thigh 0.6 cm per cm of hip, the knee about half that)
       const { yJoin } = legJoinY(fit, shortsShape);
-      c.bodyAlong = (dd) => { const y = yJoin - 0.97 * dd; if (y < 4) return NaN; const k = fit.legAt(y); return ellipsePerim(k.a, k.b) + 0.6 * dx; };
+      const lay = legLayout(d, fit, yJoin);
+      const legG = (y) => { const k = fit.legAt(y); return ellipsePerim(k.a, k.b); };
+      const g0 = legG(yJoin);
+      c.bodyAlong = (dd) => { const y = lay.yAt(dd); if (y < 4) return NaN; const b = legG(y); return b + THIGH_PER_HIP * dx * (g0 > 0 ? b / g0 : 1); };
     } else if (d.kind === 'sleeve') {
       c.hasBase = kinds.has('bodice');
-      c.bodyAlong = (dd) => armG(tJ + 0.97 * dd);
+      // the arm under each ring, where the builder puts that ring (sleeveLayout)
+      const lay = sleeveLayout(cleanRings(d.shape3d && d.shape3d.rings, [{ d: 0, circ: 37 }, { d: 45, circ: 24 }]), shapeFolds((d.shape3d && d.shape3d.shape) || (d.options && d.options.shape) || 'straight'));
+      const tMax = fit.armPath ? fit.armPath.tEnd - 4 : Infinity;
+      c.bodyAlong = (dd) => armG(Math.min(tJ + lay.axisAt(dd), tMax));
     } else if (d.kind === 'bodice') {
       c.armAtCap = armG(tJ);
     }
@@ -2560,7 +2803,8 @@ export function buildOutfit(drafts, profile, opts = {}) {
   const bodice = list.find((d) => typeOf(d) === 'bodice');
   const capCm = bodice ? num(bodice.shape3d && bodice.shape3d.capSleeveCm, 10) : 10;
   const fctx = fitContexts(list, fit, shorts ? shorts.shape3d : null, capCm);
-  const fits = list.map((d, i) => moduleFit(d, girths, fctx[i]));
+  const worn = wornDrafts(list);
+  const fits = list.map((d, i) => { const f = moduleFit(d, girths, fctx[i]); return worn.includes(i) ? { ...f, shown: true } : keptFit(f, d, list, worn); });
   const ctx = { girths };
   ctx.shortsShape = shorts ? shorts.shape3d : null;
   ctx.capSleeveCm = capCm;
@@ -2568,8 +2812,11 @@ export function buildOutfit(drafts, profile, opts = {}) {
   const built = new Array(list.length);
   // lower bases first (a bodice is worn over them)
   const PRI = { shorts: 0, tube: 0, leg: 1, bodice: 2, sleeve: 3 };
-  const order = list.map((d, i) => i).sort((a, b) => (PRI[typeOf(list[a])] - PRI[typeOf(list[b])]) || (a - b));
-  ctx.hasSleeves = list.some((d) => typeOf(d) === 'sleeve');
+  // only what is worn is drawn: two bases (or two pieces at one join) never overlap
+  const order = worn.slice().sort((a, b) => (PRI[typeOf(list[a])] - PRI[typeOf(list[b])]) || (a - b));
+  ctx.hasSleeves = worn.some((i) => typeOf(list[i]) === 'sleeve');
+  // a worn bodice laps over the lower waistband: the waist tabs under it are hidden
+  if (worn.some((i) => typeOf(list[i]) === 'bodice')) ctx.coverY = fit.waistY - BODICE_LAP_CM;
   for (const i of order) {
     const d = list[i];
     const type = typeOf(d);
@@ -2591,6 +2838,9 @@ export function buildOutfit(drafts, profile, opts = {}) {
           const t = r1v[0] === r0[0] ? 0 : clamp((a - r0[0]) / (r1v[0] - r0[0]), 0, 1);
           return lerp(r0[1], r1v[1], t) + 0.25; // + the waistband's own thickness
         };
+        // ... and its whole surface where the bodice laps over it (a waistband flares to the hip)
+        const surf = surfaceRadius([lower.mesh.positions, ...Object.values(lower.trims).map((t) => t.positions)], fit.waistY - BODICE_LAP_CM - 1, fit.waistY + 1.5);
+        mctx.lowerAt = (th, y) => surf(th, y) + 0.25;
       }
     }
     if (type === 'sleeve') {
@@ -2650,9 +2900,11 @@ export function outfitFitReport(drafts, girths, opts = {}) {
     const kinds = new Set(list.map((d) => d.kind));
     fctx = list.map((d) => (BASE_OF[d.kind] ? { hasBase: kinds.has(BASE_OF[d.kind]), baseJoin: baseJoinFor(list, d) } : {}));
   }
+  const worn = wornDrafts(list);
   return list.map((d, i) => {
-    const f = moduleFit(d, girths, fctx[i]);
-    return { kind: f.kind, status: f.status, setting: f.setting, message: f.message };
+    let f = moduleFit(d, girths, fctx[i]);
+    f = worn.includes(i) ? { ...f, shown: true } : keptFit(f, d, list, worn);
+    return { kind: f.kind, status: f.status, setting: f.setting, message: f.message, shown: f.shown };
   });
 }
 
@@ -2786,19 +3038,20 @@ export function applyOutfitMotion(mesh, prep, t, { amplitude = 1, mode = 'sway' 
       const th0 = prep.th[i];
       const ripple = 1.1 * w * scSkirt * Math.sin(5 * th0 - 1.6 * omega * t + 2 * w);
       if (walk) {
-        // each step kicks the hem forward on that side, then it swings back
+        // each step kicks the hem forward on that side, and the whole hem swings
+        // fore and aft with every step (twice a stride): seen from the side, a walk
         const side = Math.cos(th0);
-        dz = scSkirt * w * (2.4 * Math.sin(ph) * side + 1.2 * Math.sin(2 * ph - 0.6));
-        dx = scSkirt * w * 1.2 * Math.sin(ph + 0.8);
+        dz = scSkirt * w * (2.4 * Math.sin(ph) * side + 3 * Math.sin(2 * ph - 0.6));
+        dx = scSkirt * w * 0.6 * Math.sin(ph + 0.8);
       } else { dx = 3.4 * scSkirt * w * Math.sin(ph); dz = 1.1 * scSkirt * w * Math.sin(0.5 * omega * t + 1.3 - w); }
       dx += ripple * Math.cos(th0) * 0.5; dz += ripple * Math.sin(th0) * 0.5;
     } else if (f === 2 || f === 3) {
       const sgn = f === 2 ? 1 : -1;
-      if (walk) { dz = 3.4 * scLimb * w * Math.sin(ph + (sgn > 0 ? 0 : Math.PI)); dx = 0.5 * scLimb * w * Math.sin(2 * ph); } else { dx = 1.6 * scLimb * w * Math.sin(ph); dz = 0.8 * scLimb * w * Math.sin(0.5 * omega * t + sgn); }
+      if (walk) { dz = 5.5 * scLimb * w * Math.sin(ph + (sgn > 0 ? 0 : Math.PI)); dx = 0.4 * scLimb * w * Math.sin(2 * ph); } else { dx = 1.6 * scLimb * w * Math.sin(ph); dz = 0.8 * scLimb * w * Math.sin(0.5 * omega * t + sgn); }
     } else if (f === 4 || f === 5) {
       const sgn = f === 4 ? 1 : -1;
       // sleeves swing fore and aft (antiphase to the legs when walking)
-      dz = (walk ? 2.8 : 1.6) * scLimb * w * Math.sin(ph + (walk && sgn > 0 ? Math.PI : 0));
+      dz = (walk ? 4.5 : 1.6) * scLimb * w * Math.sin(ph + (walk && sgn > 0 ? Math.PI : 0));
       dx = sgn * 0.5 * scLimb * w * Math.sin(2 * ph + 0.5);
     }
     dx *= amp; dz *= amp;

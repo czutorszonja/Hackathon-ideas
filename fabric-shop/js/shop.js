@@ -16,6 +16,9 @@ const ORDER_KEYS = ["name", "email", "fulfilment", "address", "expectedVersion"]
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+// A UK postcode anywhere in the address, in the official format (outward code, spaces or
+// none, inward code), such as "LS1 4AP", "sw1a1aa" or "HM1 1AA".
+export const UK_POSTCODE_RE = /(?:^|[^A-Za-z0-9])[A-Za-z]{1,2}[0-9][A-Za-z0-9]?[ \t]*[0-9][ABD-HJLNP-UW-Zabd-hjlnp-uw-z]{2}(?![A-Za-z0-9])/;
 
 // ---------- helpers (exported for tests and the view) ----------
 
@@ -663,22 +666,49 @@ export class ShopPage {
   }
 
   /**
-   * Add the lines a basket link carries (see parseBasketHash), each through addToBasket,
-   * so each line gets the same checks as the page's own Add button. A line the shop
-   * refuses, or cannot read, is skipped and the others are still added.
-   * Returns null when the fragment is not a basket link, else {ok, added, skipped}.
+   * Put the lines a basket link carries (see parseBasketHash) in the basket, each through
+   * addToBasket, so each gets the same checks as the page's own Add button. A link says
+   * what the basket should hold, so opening it twice, or after the basket window saved the
+   * cut, never adds a cut twice: only what the basket lacks is added. A fabric and colour
+   * the link names more than once counts as one cut with the metres added up. A line the
+   * shop refuses, or cannot read, is skipped and the others are still added.
+   * Returns null when the fragment is not a basket link, else {ok, added, already, skipped}.
    */
   addLinesFromLink(hash) {
     const parsed = parseBasketHash(hash);
     if (!parsed) return null;
     const added = [];
+    const already = [];
     const skipped = parsed.malformed.map((text) => ({ line: text, reason: basketLinkProblem(text) }));
+    const merged = new Map();
     for (const line of parsed.lines) {
-      const r = this.addToBasket(line);
-      if (r.ok) added.push({ fabricId: r.line.fabricId, colourId: r.line.colourId, fabricName: r.line.fabricName, colourName: r.line.colourName, metres: line.metres });
-      else skipped.push({ line: `${line.fabricId}:${line.colourId}:${line.metres}`, reason: r.reason });
+      const found = this.findColour(line.fabricId, line.colourId);
+      const m = found.ok ? validateMetres(line.metres) : found;
+      if (!m.ok) {
+        skipped.push({ line: `${line.fabricId}:${line.colourId}:${line.metres}`, reason: m.reason });
+        continue;
+      }
+      const key = `${line.fabricId}:${line.colourId}`;
+      if (merged.has(key)) merged.get(key).tenths += toTenths(m.metres);
+      else merged.set(key, { ...line, fabric: found.fabric, colour: found.colour, tenths: toTenths(m.metres) });
     }
-    return { ok: true, added, skipped, version: this.version };
+    for (const line of merged.values()) {
+      const metres = fromTenths(line.tenths);
+      const have = this.basketTenths(line.fabricId, line.colourId);
+      const names = { fabricId: line.fabricId, colourId: line.colourId, fabricName: line.fabric.name, colourName: line.colour.name };
+      if (have >= line.tenths) {
+        already.push({ ...names, metres });
+        continue;
+      }
+      // A cut already in the basket is lengthened to what the link asks for (one longer
+      // cut), so a top-up shorter than the smallest cut still works.
+      const r = have
+        ? this.setBasketMetres([{ fabricId: line.fabricId, colourId: line.colourId, metres }])
+        : this.addToBasket({ fabricId: line.fabricId, colourId: line.colourId, metres });
+      if (r.ok) added.push({ ...names, metres: fromTenths(line.tenths - have) });
+      else skipped.push({ line: `${line.fabricId}:${line.colourId}:${metres}`, reason: r.reason });
+    }
+    return { ok: true, added, already, skipped, version: this.version };
   }
 
   /**
@@ -705,6 +735,7 @@ export class ShopPage {
         return refuse("Posting needs a full UK address, including the postcode.", "address");
       }
       if (address.length > 500) return refuse("That address is too long.", "address");
+      if (!UK_POSTCODE_RE.test(address)) return refuse("Please add the postcode to the address, like LS1 4AP.", "address");
       addr = address.trim();
     }
     if (!Number.isInteger(expectedVersion)) {
@@ -870,6 +901,9 @@ export class ShopView {
     const parts = [];
     if (r.added.length) {
       parts.push(`Added from your link: ${r.added.map((l) => `${l.metres} m of ${l.fabricName} in ${l.colourName}`).join("; ")}.`);
+    }
+    if (r.already.length) {
+      parts.push(`Already in your basket: ${r.already.map((l) => `${l.metres} m of ${l.fabricName} in ${l.colourName}`).join("; ")}.`);
     }
     for (const s of r.skipped) parts.push(`Not added (${s.line}): ${s.reason}`);
     if (!parts.length) parts.push("The link you followed had no basket lines.");

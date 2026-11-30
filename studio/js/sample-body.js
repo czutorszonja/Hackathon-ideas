@@ -299,7 +299,11 @@ function signedVolume(pos, idx, from, to) {
  *          armAngleDeg=25 (angle of the arms away from the body; ~3 = arms down
  *          touching the sides), torsoSegments=96, upperArm (optional biceps
  *          girth, cm: scales the arms' thickness to match), arms=true (false
- *          leaves the arms off, for tests of scans that don't show them).
+ *          leaves the arms off, for tests of scans that don't show them),
+ *          armLengthScale=1 (stretches or shortens the arm below the shoulder,
+ *          for tests of arm lengths that don't fit the height),
+ *          armAngleDegRight (the body's right arm, x < 0, at its own angle,
+ *          for one-sided poses; the truth figures come from the left arm).
  * geometry.userData.truth holds the exact values the body was built to.
  */
 export function makeSampleBody(options = {}) {
@@ -397,7 +401,9 @@ export function makeSampleBody(options = {}) {
 
   // --- arms
   const alpha = (o.armAngleDeg * Math.PI) / 180;
-  const armS = ARM_KEYS.map((r) => r[0] * k);
+  // along-arm distances below the shoulder joint stretch with armLengthScale
+  const kA = k * (o.armLengthScale > 0 ? o.armLengthScale : 1);
+  const armS = ARM_KEYS.map((r) => r[0] * (r[0] > 0 ? kA : k));
   // optional calibration: scale the arm's thickness so the biceps girth
   // (fullest cross-section between the armpit and the elbow) is o.upperArm
   let armF = 1;
@@ -405,7 +411,7 @@ export function makeSampleBody(options = {}) {
   let armR2 = pchip(armS, ARM_KEYS.map((r) => r[2] * k));
   const armMax = (lo, hi, better) => {
     let best = null;
-    for (let sv = lo * k; sv <= hi * k + 1e-9; sv += 0.05 * k) {
+    for (let sv = lo * kA; sv <= hi * kA + 1e-9; sv += 0.05 * kA) {
       const g = ellipsePerimeter(armR1(sv), armR2(sv));
       if (!best || better(g, best.g)) best = { g, s: sv };
     }
@@ -446,8 +452,9 @@ export function makeSampleBody(options = {}) {
   for (const side of o.arms === false ? [] : [1, -1]) {
     from = mark();
     const J = [side * shX, SHOULDER.t * H, SHOULDER.z * k];
-    const d = [side * Math.sin(alpha), -Math.cos(alpha), 0];
-    const e1 = [side * Math.cos(alpha), Math.sin(alpha), 0];
+    const al = side < 0 && Number.isFinite(o.armAngleDegRight) ? (o.armAngleDegRight * Math.PI) / 180 : alpha;
+    const d = [side * Math.sin(al), -Math.cos(al), 0];
+    const e1 = [side * Math.cos(al), Math.sin(al), 0];
     const rings = [];
     for (let i = 1; i < nArm; i++) {
       const sv = sStart + ((sEnd - sStart) * i) / nArm;
@@ -530,4 +537,118 @@ export function geometryToOBJ(geometry, { scale = 1, decimals = 4, header = '' }
     lines.push(`f ${a + 1} ${b + 1} ${c + 1}`);
   }
   return lines.join('\n') + '\n';
+}
+
+// ---------------------------------------------------------------------------
+// Single-surface variant
+
+/**
+ * fuseBody(geometry, {cell = 0.5}) -> a new geometry with the same body as ONE
+ * closed surface, as a phone scan gives it: where an arm touches the side or a
+ * hand the hip, the two surfaces join instead of passing through each other as
+ * the generator's separate parts do. Built on a grid of `cell` cm: a point is
+ * inside if any part encloses it (winding count along grid lines), and the
+ * surface is rebuilt with surface nets, each vertex placed at the exact mesh
+ * crossings of its grid edges. userData.truth is copied over.
+ */
+export function fuseBody(geometry, { cell = 0.5 } = {}) {
+  const P = geometry.attributes.position.array, I = geometry.index.array;
+  const h = cell;
+  const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+  for (let i = 0; i < P.length; i += 3) for (let a = 0; a < 3; a++) { lo[a] = Math.min(lo[a], P[i + a]); hi[a] = Math.max(hi[a], P[i + a]); }
+  const o = lo.map((v) => v - 2 * h);
+  const n = hi.map((v, a) => Math.ceil((v - o[a]) / h) + 3);
+  const nT = I.length / 3;
+
+  // Where each grid line along `axis` enters and leaves the union of the parts:
+  // Map(column key -> sorted boundary positions).
+  const crossings = (axis) => {
+    const [a1, a2] = [0, 1, 2].filter((a) => a !== axis);
+    const cols = new Map();
+    for (let t = 0; t < nT; t++) {
+      const q = [I[t * 3], I[t * 3 + 1], I[t * 3 + 2]].map((v) => [P[v * 3], P[v * 3 + 1], P[v * 3 + 2]]);
+      const x0 = q[0][a1], y0 = q[0][a2], x1 = q[1][a1], y1 = q[1][a2], x2 = q[2][a1], y2 = q[2][a2];
+      const det = (y1 - y2) * (x0 - x2) + (x2 - x1) * (y0 - y2);
+      if (Math.abs(det) < 1e-12) continue; // edge-on to this axis
+      // outward normal along the axis: the line leaves the part (-1) or enters it (+1)
+      const u = [q[1][0] - q[0][0], q[1][1] - q[0][1], q[1][2] - q[0][2]], w = [q[2][0] - q[0][0], q[2][1] - q[0][1], q[2][2] - q[0][2]];
+      const nn = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]];
+      const sign = nn[axis] > 0 ? -1 : 1;
+      const i0 = Math.ceil((Math.min(x0, x1, x2) - o[a1]) / h), i1 = Math.floor((Math.max(x0, x1, x2) - o[a1]) / h);
+      const j0 = Math.ceil((Math.min(y0, y1, y2) - o[a2]) / h), j1 = Math.floor((Math.max(y0, y1, y2) - o[a2]) / h);
+      for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) {
+        const p1 = o[a1] + i * h + 1e-7, p2 = o[a2] + j * h + 2e-7; // nudged off vertices and edges
+        const l0 = ((y1 - y2) * (p1 - x2) + (x2 - x1) * (p2 - y2)) / det;
+        const l1 = ((y2 - y0) * (p1 - x2) + (x0 - x2) * (p2 - y2)) / det;
+        const l2 = 1 - l0 - l1;
+        if (l0 < 0 || l1 < 0 || l2 < 0) continue;
+        const key = i * n[a2] + j;
+        let c = cols.get(key);
+        if (!c) cols.set(key, (c = []));
+        c.push([l0 * q[0][axis] + l1 * q[1][axis] + l2 * q[2][axis], sign]);
+      }
+    }
+    for (const [key, xs] of cols) {
+      xs.sort((a, b) => a[0] - b[0]);
+      const out = [];
+      let wind = 0;
+      for (const [pos, s] of xs) { const was = wind > 0; wind += s; if (was !== wind > 0) out.push(pos); }
+      cols.set(key, out);
+    }
+    return cols;
+  };
+  const C = [crossings(0), crossings(1), crossings(2)];
+  const [nx, ny, nz] = n;
+  const at = (i, j, k) => (i * ny + j) * nz + k;
+  const inside = new Uint8Array(nx * ny * nz);
+  for (const [key, ys] of C[1]) { // columns along y are keyed by x * nz + z
+    const i = Math.floor(key / nz), k = key % nz;
+    for (let c = 0; c + 1 < ys.length; c += 2) {
+      for (let j = Math.max(0, Math.ceil((ys[c] - o[1]) / h)); j <= Math.min(ny - 1, Math.floor((ys[c + 1] - o[1]) / h)); j++) inside[at(i, j, k)] = 1;
+    }
+  }
+  // exact crossing on the grid edge from g to g + 1 along `axis` (column c1, c2)
+  const cross = (axis, c1, c2, g) => {
+    const a = o[axis] + g * h, b = a + h;
+    const ys = C[axis].get(c1 * n[axis === 2 ? 1 : 2] + c2);
+    if (ys) for (const p of ys) if (p >= a - 1e-9 && p <= b + 1e-9) return p;
+    return a + h / 2;
+  };
+  const cellId = new Int32Array((nx - 1) * (ny - 1) * (nz - 1)).fill(-1);
+  const cid = (i, j, k) => (i * (ny - 1) + j) * (nz - 1) + k;
+  const verts = [];
+  for (let i = 0; i < nx - 1; i++) for (let j = 0; j < ny - 1; j++) for (let k = 0; k < nz - 1; k++) {
+    let cnt = 0;
+    for (let c = 0; c < 8; c++) cnt += inside[at(i + (c & 1), j + ((c >> 1) & 1), k + ((c >> 2) & 1))];
+    if (cnt === 0 || cnt === 8) continue;
+    let sx = 0, sy = 0, sz = 0, m = 0;
+    for (const [d1, d2] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
+      if (inside[at(i, j + d1, k + d2)] !== inside[at(i + 1, j + d1, k + d2)]) { sx += cross(0, j + d1, k + d2, i); sy += o[1] + (j + d1) * h; sz += o[2] + (k + d2) * h; m++; }
+      if (inside[at(i + d1, j, k + d2)] !== inside[at(i + d1, j + 1, k + d2)]) { sx += o[0] + (i + d1) * h; sy += cross(1, i + d1, k + d2, j); sz += o[2] + (k + d2) * h; m++; }
+      if (inside[at(i + d1, j + d2, k)] !== inside[at(i + d1, j + d2, k + 1)]) { sx += o[0] + (i + d1) * h; sy += o[1] + (j + d2) * h; sz += cross(2, i + d1, j + d2, k); m++; }
+    }
+    cellId[cid(i, j, k)] = verts.length / 3;
+    verts.push(sx / m, sy / m, sz / m);
+  }
+  const idx = [];
+  const quad = (a, b, c, d, flip) => {
+    if (a < 0 || b < 0 || c < 0 || d < 0) return;
+    if (flip) idx.push(a, c, b, a, d, c); else idx.push(a, b, c, a, c, d);
+  };
+  for (let i = 1; i < nx - 1; i++) for (let j = 1; j < ny - 1; j++) for (let k = 1; k < nz - 1; k++) {
+    const v = inside[at(i, j, k)];
+    if (v !== inside[at(i + 1, j, k)]) quad(cellId[cid(i, j - 1, k - 1)], cellId[cid(i, j, k - 1)], cellId[cid(i, j, k)], cellId[cid(i, j - 1, k)], v === 1);
+    if (v !== inside[at(i, j + 1, k)]) quad(cellId[cid(i - 1, j, k - 1)], cellId[cid(i - 1, j, k)], cellId[cid(i, j, k)], cellId[cid(i, j, k - 1)], v === 1);
+    if (v !== inside[at(i, j, k + 1)]) quad(cellId[cid(i - 1, j - 1, k)], cellId[cid(i, j - 1, k)], cellId[cid(i, j, k)], cellId[cid(i - 1, j, k)], v === 1);
+  }
+  let yMin = Infinity;
+  for (let i = 1; i < verts.length; i += 3) yMin = Math.min(yMin, verts[i]);
+  for (let i = 1; i < verts.length; i += 3) verts[i] -= yMin; // feet back on y = 0
+  const out = new THREE.BufferGeometry();
+  out.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
+  out.setIndex(idx);
+  out.computeVertexNormals();
+  out.computeBoundingBox();
+  if (geometry.userData.truth) out.userData.truth = geometry.userData.truth;
+  return out;
 }

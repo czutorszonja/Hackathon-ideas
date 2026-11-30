@@ -2,7 +2,8 @@
 // Run: node --test "fabric-shop/tests/*.test.mjs"
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ShopPage, App, BasketStore, formatPence, validateMetres } from "../js/shop.js";
+import { readFile } from "node:fs/promises";
+import { ShopPage, App, BasketStore, formatPence, validateMetres, UK_POSTCODE_RE } from "../js/shop.js";
 import { FABRICS, SHOP, REVERSIBLE_PAIRS } from "../js/catalog.js";
 
 const fixedNow = () => new Date(2026, 10, 28, 11, 15); // Sat 28 Nov 2026, 11:15 local
@@ -246,6 +247,28 @@ test("stock limit refusal, including what is already in the basket", () => {
   assert.equal(p.getState().basket.lines[0].metres, 1.2);
 });
 
+test("a basket link says what the basket should hold: it never adds a cut twice", () => {
+  const p = newPage();
+  const link = "#basket=cotton-poplin:navy:2.2";
+  assert.deepEqual(p.addLinesFromLink(link).added.map((l) => l.metres), [2.2]);
+  // Opening it again, or after the basket window saved the cut, adds nothing.
+  const again = p.addLinesFromLink(link);
+  assert.deepEqual([again.added.length, again.already.map((l) => l.metres)], [0, [2.2]]);
+  assert.equal(p.getState().basket.lines[0].metres, 2.2);
+  // A link asking for more lengthens the cut by the difference, even below the smallest cut.
+  const more = p.addLinesFromLink("#basket=cotton-poplin:navy:2.4");
+  assert.deepEqual(more.added.map((l) => l.metres), [0.2]);
+  assert.equal(p.getState().basket.lines[0].metres, 2.4);
+  // A cut named twice is one cut with the metres added up, reported once.
+  const twice = newPage();
+  const r = twice.addLinesFromLink("#basket=cupro-lining:ivory:0.5,cupro-lining:ivory:0.5");
+  assert.deepEqual([r.added.map((l) => l.metres), r.already.length], [[1], 0]);
+  assert.equal(twice.getState().basket.lines[0].metres, 1);
+  // A line that can't be cut is still refused with the page's own reason.
+  const bad = newPage().addLinesFromLink("#basket=washed-linen:olive:1.25");
+  assert.match(bad.skipped[0].reason, /0\.1 m steps/);
+});
+
 test("basket maths in pence across several lines", () => {
   const p = newPage();
   // 8.50/m x 1.3 = 11.05 ; 34.00/m x 0.7 = 23.80 ; 12.50/m x 2.1 = 26.25 ; 9.50/m x 0.9 = 8.55
@@ -348,6 +371,16 @@ test("checkOrder is read-only and refuses bad details", () => {
   assert.equal(p.checkOrder({ ...ORDER, email: "not-an-email", expectedVersion: v }).field, "email");
   assert.equal(p.checkOrder({ ...ORDER, fulfilment: "drone", expectedVersion: v }).field, "fulfilment");
   assert.equal(p.checkOrder({ ...ORDER, fulfilment: "post", address: "", expectedVersion: v }).field, "address");
+  // A posted order needs a UK postcode, and the shop says so plainly.
+  const noPostcode = p.checkOrder({ ...ORDER, fulfilment: "post", address: "1 Bobbin Row, Hollowmere", expectedVersion: v });
+  assert.deepEqual([noPostcode.ok, noPostcode.field], [false, "address"]);
+  assert.equal(noPostcode.reason, "Please add the postcode to the address, like LS1 4AP.");
+  for (const good of ["1 Bobbin Row, Hollowmere HM4 1AA", "10 High St, London sw1a2aa", "Flat 2, Leeds LS1 4AP", "Flat 2, Leeds LS1  4AP"]) {
+    assert.equal(UK_POSTCODE_RE.test(good), true, good);
+  }
+  for (const bad of ["1 Bobbin Row, Hollowmere", "12 High Street, Leeds 12345", "HM4 1CA Road"]) {
+    assert.equal(UK_POSTCODE_RE.test(bad), false, bad);
+  }
   assert.equal(p.checkOrder({ ...ORDER }).field, "expectedVersion");
   assert.equal(p.checkOrder({ ...ORDER, expectedVersion: v, card: "1234" }).field, "card");
   const ok = p.checkOrder({ ...ORDER, fulfilment: "post", address: "1 Bobbin Row, Hollowmere HM4 1AA", expectedVersion: v });
@@ -452,4 +485,53 @@ test("a saved basket comes back whole: every cut the basket took is read back", 
   assert.ok(added > 20, "The test needs more cuts than a basket link carries.");
   const again = new ShopPage({ store: new BasketStore(storage) });
   assert.equal(again.basketSummary().lines.length, page.basketSummary().lines.length);
+});
+
+// ---------- page styles ----------
+
+const CSS = await readFile(new URL("../styles.css", import.meta.url), "utf8");
+
+/** WCAG contrast of two "#rrggbb" or [r, g, b] colours. */
+function contrast(a, b) {
+  const rgb = (c) => (Array.isArray(c) ? c : [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)));
+  const lum = (c) => {
+    const [r, g, bl] = rgb(c).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * bl;
+  };
+  const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m);
+  return (x + 0.05) / (y + 0.05);
+}
+
+test("muted text keeps 4.5:1 where the background's weave lines cross", () => {
+  const token = (name) => new RegExp(`--${name}:\\s*(#[0-9a-f]{6})`, "i").exec(CSS)[1];
+  // The body's two line layers, each rgba(r, g, b, a), drawn over --cream.
+  const body = /body \{[^}]*\}/.exec(CSS)[0];
+  const layers = [...body.matchAll(/rgba\((\d+), (\d+), (\d+), ([.\d]+)\)/g)].map((m) => m.slice(1).map(Number));
+  assert.equal(layers.length, 2);
+  let bg = [1, 3, 5].map((i) => parseInt(token("cream").slice(i, i + 2), 16));
+  for (const [r, g, b, a] of layers) bg = bg.map((v, i) => v * (1 - a) + [r, g, b][i] * a);
+  // Drawn at 2x and 3x, the crossings come out darker than this blend (238, 230, 211
+  // measured in Chromium, where the old #5f6b64 fell to 4.48:1), so ask for 5:1 here.
+  for (const name of ["ink-3", "ink-2", "brass-ink"]) {
+    assert.ok(contrast(token(name), bg) >= 5, `--${name} on the crossed lines: ${contrast(token(name), bg).toFixed(2)}:1`);
+    assert.ok(contrast(token(name), [238, 230, 211]) >= 4.5, `--${name} on the darkest crossing drawn`);
+  }
+  // The chat's muted text sits on the message background too.
+  const muted = /--ns-muted:\s*(#[0-9a-f]{6})/i.exec(CSS)[1];
+  assert.ok(contrast(muted, token("cream-2")) >= 4.5);
+});
+
+test("phones get the section links, and reduced motion stops every animation", () => {
+  // The links are hidden at no width: below 900px they have a row of their own.
+  assert.match(CSS, /\.site-nav \{\s*display: flex;/);
+  assert.doesNotMatch(CSS, /\.site-nav \{[^}]*display: none/);
+  // At 320px the name and basket keep one row and the links fit without a hidden scroll:
+  // a short "Policies" label takes the place of "Deadstock & policies".
+  const narrow = /@media \(max-width: 379\.98px\) \{([\s\S]*?)\n\}/.exec(CSS)[1];
+  assert.match(narrow, /\.nav-full \{ display: none; \}/);
+  assert.match(narrow, /\.nav-short \{ display: inline; \}/);
+  assert.match(CSS, /^\.nav-short \{ display: none; \}/m);
+  // The runtime adds its spinner and pulsing dots to the page; the page's rule stops them.
+  const reduce = /@media \(prefers-reduced-motion: reduce\) \{([\s\S]*?)\n\}/.exec(CSS)[1];
+  assert.match(reduce, /\*, \*::before, \*::after \{[^}]*animation-duration: \.01ms !important; animation-iteration-count: 1 !important;/);
 });

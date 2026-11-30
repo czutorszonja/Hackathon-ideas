@@ -64,7 +64,10 @@ test("leftovers count both faces whether or not the print is one-way", () => {
   const page = new StudioPage();
   const flat = page.getState().fabric.leftovers.areaCm2;
   page.setFabric({ directional: true });
-  assert.equal(page.getState().fabric.leftovers.areaCm2, flat);
+  // a one-way print can't be turned head to tail, so it leaves at least as much offcut;
+  // the plain face's offcuts still count (were they dropped, the total would fall to about half)
+  const oneWay = page.getState().fabric.leftovers.areaCm2;
+  assert.ok(oneWay >= flat && oneWay < 1.5 * flat, `${oneWay} vs ${flat}`);
 });
 
 test("a held scan reaches the preview only once used, and a failed scan keeps the one in use", () => {

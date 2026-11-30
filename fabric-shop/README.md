@@ -73,9 +73,10 @@ key, with no page tools. It gets only what `bridge/bridge-actions.js` shares:
   updates at once), and the caller gets `{ok: true, addedToBasket: true,
   reference, added, basket, shopUrl, message}`. When the browser keeps no site
   data nothing can be saved: the window says so, and the caller gets
-  `addedToBasket: false` with a `shopUrl` carrying
-  `#basket=<fabricId>:<colourId>:<metres>[,...]`, which the shop page adds through
-  `addToBasket` when it opens.
+  `addedToBasket: false`. Either way `shopUrl` carries
+  `#basket=<fabricId>:<colourId>:<metres>[,...]`. The shop page adds through
+  `addToBasket` only what its basket lacks, so the link is safe to open twice or
+  after the cut was saved.
 
 This site calls no partner sites.
 

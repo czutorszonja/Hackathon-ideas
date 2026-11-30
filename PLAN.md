@@ -28,7 +28,25 @@ Done (30 Nov 2026):
 2. DONE 3D preview of every module on the mannequin or a scan, reversible face toggle, "your body changes" slider (studio/js/preview3d.js and friends).
 3. DONE SZUGAR visual identity and outfit builder in the studio (network szugar_studio).
 4. DONE Two designer sites (designers/pipacs, designers/kavics) and the deadstock supplier rebrand (fabric-shop, network remnant_room), agentified and linked through consent-gated bridges.
-   Tests: studio 190, fabric-shop 56, pipacs 46, kavics 46, all passing; every `build_network.mjs --check` up to date.
+   Tests: studio 422, fabric-shop 59, pipacs 53, kavics 53, all passing; every `build_network.mjs --check` up to date.
+   Fix round done (30 Nov 2026): trouser legs, sleeve joins, layouts, scan checks, accessibility and site fixes after a full review.
+
+Known issues (open after the fix round):
+- [major] Trouser-leg hems are not trued square to the seams (flared, straight-knee and balloon); hem corners not squared.
+- [major] Puff sleeve body: underarm seam meets the gathered top and the hem far off square.
+- [major] Made-to-measure knee balloon leg, short body, band-F hip: says "tight at the thigh" and calls a lower ring "the zip".
+- [major] Made to measure does not yet keep ±5 cm at every boundary for tall band-A knee balloon legs.
+- [minor] Legs: flared and big-band straight legs pinch to a tight knee curve; zip edge meets the seams at 82/98 deg; SIDE SEAM / INSIDE LEG labels cross the stitch line on tapered legs; "straight" legs are generous, knee balloon band may bind.
+- [minor] Skirt-base and shorts waist darts not trued; base tells a mixed-band body to pick a smaller band that would not fit its hip.
+- [minor] Sleeves: squared seams turn very tightly below the zip (about 1 cm radius); cap underarm curve hooks for large bust and slim arm; band F sleeve join fails inside ±5 when measured upper arm is large; room-to-grow band bump and cuff growth untested.
+- [minor] Bodice: front waist dart is wide in every band (up to 8.5 cm, 34° at F); FRONT labels cross the grainline.
+- [minor] Cutting: cuff, hem band and puff join band print grain across the layout grain; sub-millimetre loops in some cut lines; small seam-geometry nits; leftover % is measured on the lay, not the metres bought; leftovers text repeats the offcut size.
+- [minor] Fit copy: "Won't fit" still has status "tight"; "Room to grow about 0 cm"; designer copy leaves the made-to-measure join basis implicit; beyond band F copy warts (says drafted made to measure while every piece is set aside; bodice/sleeve note inconsistent).
+- [minor] 3D: walk is subtle from the front; plain shelves on bodice shoulders on the sample scan.
+- [minor] Scan: false "hands touch thighs" note when thighs press together; says "Looks good." while thigh and rise are flagged; some errors hidden on noisy or coarse meshes; big bust on arms-down fused scans flagged but passed on; thick arms read 3-6 cm small, marked only "check"; drop zone keeps a refused file's name; measure-scan tests are slow.
+- [minor] Studio: "Forget my scan" unreachable after a failed second scan; unsaved typed figures overwritten by outside changes; a tab following a link can lose its scan file; beyond band F with F chosen, auto or made to measure is refused; retrying one designer replaces the collective message; without Web Locks a second fresh tab deletes the first tab's scan (by design); one-off wording has no contact route.
+- [minor] Sites: shop nav overflows 1-3 px at 380-382 px; bridge page viewport meta added only by script; merged basket/bag link lines refused whole; percent-encoded bag lines get the wrong reason; top-up message reports a cut below the minimum; dates in US order; postcode regex refuses a non-breaking space; per-site READMEs contain an absolute container path.
+- [minor] Tests: Aldrich grading in the bust-point test uses 0.1 cm per cm of bust.
 
 Remaining:
 5. Host the four sites on separate HTTPS origins, then replace the local URLs:
