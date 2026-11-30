@@ -9,6 +9,7 @@
 // from it by designers/sync.mjs). Fit rules come from js/standard.js, an identical copy
 // of the SZUGAR Fit Standard.
 import { DESIGNER, PIECES, SHOP } from "./catalogue.js";
+import { STUDIO } from "./collective.js";
 import {
   ADJUSTERS, ADJUST_RANGE_CM, FIT_BANDS, JOINS, MODULE_KINDS, STANDARD_VERSION, bandFor, joinCircumference,
 } from "./standard.js";
@@ -143,6 +144,9 @@ function sizeLabel(size) {
 
 const BAG_HASH = "#bag=";
 const MAX_LINK_LINES = 12;
+// Different lines (piece and size) one demo bag holds: addToBag refuses more, and the
+// saved bag is read back up to the same number, so nothing saved is ever dropped.
+const MAX_BAG_LINES = 30;
 const LINK_ID_RE = /^[a-z0-9-]{1,60}$/;
 const LINK_SIZE_RE = /^(?:[A-F]|MTM)$/;
 const LINK_QTY_RE = /^[1-9]$/;
@@ -177,6 +181,17 @@ export function parseBagHash(hash) {
     else malformed.push(part.slice(0, 80));
   }
   return { lines, malformed };
+}
+
+/** Why one part of a bag link is not a bag line, in words for the visitor. */
+export function bagLinkProblem(part) {
+  let fields = null;
+  try { fields = String(part).split(":").map(decodeURIComponent); } catch { fields = null; }
+  if (!fields || fields.length !== 3) return "This part of the link isn't a bag line (a line is piece:band:quantity).";
+  if (!LINK_ID_RE.test(fields[0])) return "This part of the link has no valid piece id.";
+  if (!LINK_SIZE_RE.test(fields[1])) return "The size in this part of the link must be a band from A to F, or MTM for made to measure.";
+  if (!LINK_QTY_RE.test(fields[2])) return `The quantity in this part of the link must be from 1 to ${MAX_QUANTITY}.`;
+  return `A bag link carries at most ${MAX_LINK_LINES} lines, so this one was left out.`;
 }
 
 /** The arguments of check_piece / add_to_bag for a bag line's size. */
@@ -301,7 +316,7 @@ export class BagStore {
       const data = JSON.parse(this.storage.getItem(BagStore.key()) || "[]");
       if (!Array.isArray(data)) return [];
       return data.filter((l) => isPlainObject(l) && LINK_ID_RE.test(String(l.pieceId)) && LINK_SIZE_RE.test(String(l.size))
-        && Number.isInteger(l.quantity) && l.quantity >= 1 && l.quantity <= MAX_QUANTITY).slice(0, MAX_LINK_LINES)
+        && Number.isInteger(l.quantity) && l.quantity >= 1 && l.quantity <= MAX_QUANTITY).slice(0, MAX_BAG_LINES)
         .map((l) => ({ pieceId: l.pieceId, size: l.size, quantity: l.quantity }));
     } catch {
       return [];
@@ -392,7 +407,7 @@ export class DesignerShopPage {
 
   findPiece(pieceId) {
     const piece = this.pieces.find((p) => p.id === pieceId);
-    if (!piece) return refuse(`There's no piece with id "${pieceId}". Use search_pieces to find piece ids.`, "pieceId");
+    if (!piece) return refuse(`There's no piece with id "${pieceId}" in this shop's catalogue.`, "pieceId");
     return { ok: true, piece };
   }
 
@@ -551,6 +566,9 @@ export class DesignerShopPage {
         contact: SHOP.contact,
         maxQuantityPerLine: MAX_QUANTITY,
       },
+      links: {
+        studio: { name: STUDIO.name, url: STUDIO.url, offers: STUDIO.offers },
+      },
       standard: standardSummary(),
       catalogue: this.pieces.map((p) => this.pieceSummary(p)),
     });
@@ -661,7 +679,7 @@ export class DesignerShopPage {
         : `You asked for ${qty.quantity}, and ${stockText(piece, size.size, stock)}`;
     } else if (inBag + qty.quantity > stock) {
       answer.canAddToBag = false;
-      answer.reason = `You already have ${inBag} in your bag, and ${stockText(piece, size.size, stock)}`;
+      answer.reason = `${stockText(piece, size.size, stock)} You already have ${inBag} in your bag, so ${qty.quantity} more would be more than the shop has.`;
     } else if (inBag + qty.quantity > MAX_QUANTITY) {
       answer.canAddToBag = false;
       answer.reason = `You already have ${inBag} in your bag; at most ${MAX_QUANTITY} of one piece in one size fit in a demo bag.`;
@@ -723,6 +741,9 @@ export class DesignerShopPage {
     if (!check.ok) return check;
     if (!check.canAddToBag) return refuse(check.reason, "quantity", { stock: check.stock, inBag: check.inBag });
     const line = this.bag.find((l) => l.pieceId === check.pieceId && l.size === check.size);
+    if (!line && this.bag.length >= MAX_BAG_LINES) {
+      return refuse(`A demo bag holds at most ${MAX_BAG_LINES} different pieces and sizes. Check out, or remove a line from your bag, first.`, "pieceId");
+    }
     if (line) line.quantity += check.quantity;
     else this.bag.push({ pieceId: check.pieceId, size: check.size, quantity: check.quantity });
     this.version += 1;
@@ -765,7 +786,7 @@ export class DesignerShopPage {
     const parsed = parseBagHash(hash);
     if (!parsed) return null;
     const added = [];
-    const skipped = parsed.malformed.map((text) => ({ line: text, reason: "This part of the link isn't a bag line." }));
+    const skipped = parsed.malformed.map((text) => ({ line: text, reason: bagLinkProblem(text) }));
     for (const line of parsed.lines) {
       const r = this.addToBag({ pieceId: line.pieceId, ...sizeArgs(line.size), quantity: line.quantity });
       if (r.ok) added.push({ pieceId: line.pieceId, name: r.line.name, size: line.size, sizeLabel: r.line.sizeLabel, quantity: line.quantity });
@@ -982,11 +1003,16 @@ export class DesignerShopView {
     refs.size.value = presetBand;
     refs.qty = el("select", { id: qtyId }, ...[1, 2, 3].map((n) => el("option", { value: String(n), text: String(n) })));
     refs.qty.value = "1";
-    refs.status = el("p", { class: "buy-status", role: "status" });
+    refs.status = el("p", { class: "buy-status", role: "status", id: `status-${p.id}` });
     refs.add = el("button", { type: "button", class: "btn btn-primary", text: "Add to bag" });
     refs.fits = el("p", { class: "fits" });
     refs.chips = el("ul", { class: "band-chips", "aria-label": "Stock in each fit band" });
     const update = () => this.updateCard(p.id);
+    refs.size.addEventListener("change", () => {
+      // a band chosen clears the "choose a band" error tied to the select
+      refs.size.removeAttribute("aria-invalid");
+      refs.size.removeAttribute("aria-describedby");
+    });
     refs.size.addEventListener("change", update);
     refs.qty.addEventListener("change", update);
     refs.add.addEventListener("click", () => this.addFromCard(p.id));
@@ -1057,7 +1083,12 @@ export class DesignerShopView {
     if (!result.ok) {
       refs.status.textContent = result.reason;
       refs.status.className = "buy-status is-bad";
-      if (!size) refs.size.focus();
+      if (!size) {
+        // tie the error to the select, as the checkout form does, so it is heard again there
+        refs.size.setAttribute("aria-invalid", "true");
+        refs.size.setAttribute("aria-describedby", refs.status.id);
+        refs.size.focus();
+      }
       return;
     }
     refs.status.textContent = result.message;
@@ -1075,6 +1106,7 @@ export class DesignerShopView {
     const note = this.$("bag-link-note");
     note.textContent = parts.join(" ");
     note.hidden = parts.length === 0;
+    if (parts.length) this.announce(parts.join(" "));
     return true;
   }
 
@@ -1102,7 +1134,18 @@ export class DesignerShopView {
   renderBag() {
     const bag = this.page.bagSummary();
     const list = this.$("bag-lines");
+    // Keep keyboard focus on the same line's button when the list is rebuilt.
+    const active = document.activeElement;
+    const fk = active && list.contains(active) ? active.dataset.fk : null;
     list.replaceChildren(...bag.lines.map((l) => this.bagLine(l)));
+    if (fk) {
+      const [lineKey, which] = [fk.slice(0, fk.lastIndexOf("|")), fk.slice(fk.lastIndexOf("|") + 1)];
+      const same = list.querySelector(`[data-fk="${CSS.escape(fk)}"]`);
+      const other = list.querySelector(`[data-fk="${CSS.escape(`${lineKey}|${which === "plus" ? "minus" : "plus"}`)}"]`);
+      const target = same && !same.disabled ? same : other && !other.disabled ? other : null;
+      if (target) target.focus();
+      else (list.querySelector("button:not([disabled])") || this.$("bag-heading")).focus();
+    }
     this.$("bag-empty").hidden = bag.lineCount > 0;
     this.$("bag-total").hidden = bag.lineCount === 0;
     this.$("bag-subtotal").textContent = bag.subtotal;
@@ -1115,17 +1158,20 @@ export class DesignerShopView {
 
   bagLine(l) {
     const step = (delta) => () => {
-      const r = this.page.setLineQuantity({ pieceId: l.pieceId, size: l.size, quantity: l.quantity + delta });
+      const quantity = l.quantity + delta;
+      const r = this.page.setLineQuantity({ pieceId: l.pieceId, size: l.size, quantity });
       if (!r.ok) this.announce(r.reason);
+      else this.announce(quantity > 0 ? `${l.name}, ${l.sizeLabel}: ${quantity} in your bag.` : `${l.name}, ${l.sizeLabel}, taken out of your bag.`);
     };
+    const key = `${l.pieceId}:${l.size}`;
     return el("li", { class: "bag-line" },
       el("div", { class: "bag-line-main" },
         el("strong", { text: l.name }),
         el("span", { text: ` ${l.sizeLabel}${l.weeks ? `, about ${l.weeks} weeks` : ""}` })),
       el("div", { class: "bag-line-qty" },
-        el("button", { type: "button", class: "btn btn-quiet btn-small", "aria-label": `One fewer ${l.name}`, text: "−", onclick: step(-1) }),
+        el("button", { type: "button", class: "btn btn-quiet btn-small", "data-fk": `${key}|minus`, "aria-label": `One fewer ${l.name}`, text: "−", onclick: step(-1) }),
         el("span", { class: "qty", text: `${l.quantity}` }),
-        el("button", { type: "button", class: "btn btn-quiet btn-small", "aria-label": `One more ${l.name}`, text: "+", onclick: step(1), disabled: l.quantity >= MAX_QUANTITY }),
+        el("button", { type: "button", class: "btn btn-quiet btn-small", "data-fk": `${key}|plus`, "aria-label": `One more ${l.name}`, text: "+", onclick: step(1), disabled: l.quantity >= MAX_QUANTITY }),
         el("span", { class: "bag-line-total", text: l.lineTotal })));
   }
 
@@ -1155,7 +1201,10 @@ export class DesignerShopView {
       if (!check.ok) return this.showError(check);
       this.showReview(check);
     });
-    this.$("review-back").addEventListener("click", () => this.cancelReview(""));
+    this.$("review-back").addEventListener("click", () => {
+      this.cancelReview("");
+      this.$("c-name").focus();
+    });
     this.$("review-place").addEventListener("click", () => {
       const r = this.review;
       if (!r) return;
@@ -1179,7 +1228,12 @@ export class DesignerShopView {
   clearErrors() {
     this.$("checkout-error").textContent = "";
     this.$("checkout-error").hidden = true;
-    for (const id of ["c-name", "c-email", "c-address"]) this.$(id).setCustomValidity?.("");
+    for (const id of ["c-name", "c-email", "c-address"]) {
+      const input = this.$(id);
+      input.setCustomValidity?.("");
+      input.removeAttribute("aria-invalid");
+      input.removeAttribute("aria-describedby");
+    }
   }
 
   showError(r) {
@@ -1187,8 +1241,11 @@ export class DesignerShopView {
     this.$("checkout-error").hidden = false;
     const fieldIds = { name: "c-name", email: "c-email", address: "c-address" };
     if (fieldIds[r.field]) {
-      this.$(fieldIds[r.field]).setCustomValidity?.(r.reason);
-      this.$(fieldIds[r.field]).focus();
+      const input = this.$(fieldIds[r.field]);
+      input.setCustomValidity?.(r.reason);
+      input.setAttribute("aria-invalid", "true");
+      input.setAttribute("aria-describedby", "checkout-error");
+      input.focus();
     }
   }
 
@@ -1211,10 +1268,18 @@ export class DesignerShopView {
 
   cancelReview(message) {
     this.review = null;
-    this.$("order-review").hidden = true;
+    const box = this.$("order-review");
+    const hadFocus = box.contains(document.activeElement);
+    box.hidden = true;
     if (message) {
       this.$("checkout-error").textContent = message;
       this.$("checkout-error").hidden = false;
+    }
+    // focus never falls to the page when the review it was in disappears
+    if (hadFocus) {
+      const form = this.$("checkout");
+      if (!form.hidden) form.querySelector("button[type=submit]").focus();
+      else this.$("bag-heading").focus();
     }
   }
 
@@ -1253,12 +1318,21 @@ if (typeof document !== "undefined" && document.getElementById && typeof documen
     if (event.key === null || event.key === BagStore.key()) App.page.reloadBag();
   });
   // A bag link (#bag=...) adds its lines once, then leaves the address bar, so a reload
-  // does not add them again.
-  if (typeof location !== "undefined" && App.view.applyBagLink(location.hash)) {
+  // does not add them again. It works when the page loads with it, and when the shop is
+  // already open and only the fragment changes (a link followed into this tab).
+  const takeBagLink = (onLoad) => {
+    if (typeof location === "undefined" || !App.view.applyBagLink(location.hash)) return;
     history.replaceState(null, "", location.pathname + location.search);
     // Scroll once fonts and the assistant have laid out the page above the bag.
-    const toBag = () => setTimeout(() => document.getElementById("bag").scrollIntoView?.(), 150);
-    if (document.readyState === "complete") toBag();
+    // The note says what the link added; focus it so keyboard and screen-reader users hear it.
+    const toBag = () => setTimeout(() => {
+      const note = document.getElementById("bag-link-note");
+      if (note && !note.hidden) note.focus({ preventScroll: true });
+      document.getElementById("bag").scrollIntoView?.();
+    }, 150);
+    if (!onLoad || document.readyState === "complete") toBag();
     else window.addEventListener("load", toBag, { once: true });
-  }
+  };
+  takeBagLink(true);
+  globalThis.addEventListener?.("hashchange", () => takeBagLink(false));
 }

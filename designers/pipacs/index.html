@@ -77,6 +77,7 @@
     <section id="standard" class="standard wrap" aria-labelledby="standard-heading">
       <h2 id="standard-heading">The SZUGAR Fit Standard <span class="h2-note">v<span id="std-version"></span></span></h2>
       <p class="lede">Pipacs is one of several independent designers in the SZUGAR collective. Our pieces join each other's because we all draft to one shared standard: fit bands instead of sizes, adjusters that let a piece follow your body as it changes, and zip joins of a fixed size in every band.</p>
+      <p class="studio-link">Not sure of your band? The <a href="http://127.0.0.1:8080/">SZUGAR Studio</a> measures you with a tape or a 3D scan, finds your band and lets you plan a whole outfit from every SZUGAR designer's pieces.</p>
       <div class="std-grid">
         <article class="std-card">
           <h3>1. Fit bands, not sizes</h3>
@@ -111,10 +112,10 @@
     </section>
 
     <section id="bag" class="bag wrap" aria-labelledby="bag-heading">
-      <h2 id="bag-heading">Your bag</h2>
+      <h2 id="bag-heading" tabindex="-1">Your bag</h2>
       <div class="bag-grid">
         <div class="bag-main">
-          <p id="bag-link-note" class="note" hidden></p>
+          <p id="bag-link-note" class="note" role="status" tabindex="-1" hidden></p>
           <p id="bag-empty" class="note">Your bag is empty. Choose a band on any piece and press Add to bag.</p>
           <ul id="bag-lines" class="bag-lines"></ul>
           <p id="bag-total" class="bag-total" hidden>Subtotal <strong id="bag-subtotal"></strong></p>
@@ -127,7 +128,7 @@
             <fieldset class="fulfilment">
               <legend>Post or collect</legend>
               <label class="radio" for="c-post"><input type="radio" id="c-post" name="fulfilment" value="post" checked> <span>Royal Mail tracked, UK <span class="hint">£4.95, free on orders of £200 or more.</span></span></label>
-              <label class="radio" for="c-collect"><input type="radio" id="c-collect" name="fulfilment" value="collect"> <span>Collect from the SZUGAR collective pop-up, Hackney, London <span class="hint">Free. Saturdays 11:00–17:00.</span></span></label>
+              <label class="radio" for="c-collect"><input type="radio" id="c-collect" name="fulfilment" value="collect"> <span>Collect from the Pipacs stall, Poppy Row market, Hollowmere (a made-up place for this demo) <span class="hint">Free. Saturdays 11:00–17:00.</span></span></label>
             </fieldset>
             <div id="c-address-row">
               <label for="c-address">UK postal address, with postcode <textarea id="c-address" rows="3" autocomplete="street-address" maxlength="500"></textarea></label>
@@ -152,6 +153,7 @@
             <dt>Made to measure</dt><dd>Made to measure costs £40 more than a band piece and takes 2–3 weeks. After ordering you send your bust, waist, hip and height (or your SZUGAR Studio measurements).</dd>
             <dt>Returns</dt><dd>Unworn band pieces can be returned within 30 days. Made-to-measure pieces get one free alteration instead.</dd>
             <dt>Care</dt><dd>Wash at 30 °C inside out; both faces are finished, so either side can face out.</dd>
+            <dt>Measuring</dt><dd>Find your band at the <a href="http://127.0.0.1:8080/">SZUGAR Studio</a>.</dd>
             <dt>Contact</dt><dd>hello@pipacs.example (a demo address)</dd>
           </dl>
         </aside>

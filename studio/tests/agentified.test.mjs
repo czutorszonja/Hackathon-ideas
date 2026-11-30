@@ -1,5 +1,5 @@
 // Checks that the agentified studio's network, manifest and actions work together.
-// Run from /home/user/pattern-studio (Node 22 does not accept a bare folder):
+// Run from the repository root (Node 22 does not accept a bare folder):
 //   node --test "studio/tests/agentified.test.mjs" "studio/tests/bridge*.test.mjs"
 // These tests use the real runtime and the real page code, with a scripted model.
 // They do not call an LLM provider.
@@ -15,10 +15,16 @@ import { StubElement } from "./stub_element.mjs";
 import { StubOption } from "./stub_option.mjs";
 import { ScriptedModel } from "./scripted_model.mjs";
 
-const NETWORK_NAME = "bias_and_block";
+const NETWORK_NAME = "szugar_studio";
 const READ_ACTION = "get_studio_state";
-const WRITE_ACTION = "set_style";
-// The studio's one partner, The Remnant Room, served locally on another host name.
+const WRITE_ACTION = "change_outfit";
+// The studio's partners: the collective's two designers and the deadstock supplier, each
+// served locally on its own host name.
+const PARTNERS = {
+  "http://[::1]:8082/pipacs": "SZUGAR × Pipacs",
+  "http://[::1]:8083/kavics": "SZUGAR × Kavics",
+  "http://localhost:8081/remnant_room": "The Remnant Room",
+};
 const PARTNER_URL = "http://localhost:8081/remnant_room";
 const PARTNER_LABEL = "The Remnant Room";
 // The page's address in these tests. The DOM stand-in below uses it too: site.js gives
@@ -44,42 +50,11 @@ class NeverIntersects {
 globalThis.IntersectionObserver = NeverIntersects;
 globalThis.window = {IntersectionObserver: NeverIntersects};
 
-/**
- * Give the stand-in what js/app.js reads when it builds the page view: the tabs' panels,
- * the forms' fields and the radio buttons and swatches it searches for.
- */
-function arrangePage() {
-  const byId = document.getElementById.bind(document);
-  byId("tab-manual").setAttribute("aria-controls", "pane-manual");
-  byId("tab-scan").setAttribute("aria-controls", "pane-scan");
-  const measure = byId("measure-form");
-  const measureFields = {};
-  for (const key of ["waist", "hip", "hipDepth", "skirtLength", "bust", "height"]) {
-    const input = byId(`m-${key}`);
-    input.name = key;
-    measureFields[key] = input;
-    measure.provide(`[name="${key}"]`, [input]);
-  }
-  measure.elements = measureFields;
-  measure.provide("[aria-invalid]", Object.values(measureFields));
-  const style = byId("style-form");
-  const styleFields = {};
-  for (const key of ["lengthCm", "hemFlareCm", "hipEaseCm", "waistEaseCm", "seamAllowanceCm", "hemAllowanceCm", "waistband", "waistbandWidthCm"]) {
-    styleFields[key] = byId(`s-${key}`);
-  }
-  style.elements = styleFields;
-  const radios = (name, values) => values.map((value) => Object.assign(new StubElement("input"), {name: name, value: value, type: "radio"}));
-  style.provide("input[name=\"silhouette\"]", radios("silhouette", ["straight", "a-line", "flared"]));
-  document.provide("input[name=\"motion\"]", radios("motion", ["still", "sway", "walk"]));
-  // The page adds the swatch buttons to #swatches when it starts. This is that live list.
-  document.provide(".swatch", byId("swatches").children);
-}
-
-arrangePage();
+// js/app.js builds its page view only in a real browser page (view.js), so these tests
+// drive the page object, the actions and the runtime. The view is checked in a browser.
 const { registerActions } = await import("../site-actions.js");
 // The same module instance the actions use, so tests can read the page object and view.
 const { App, StudioPage } = await import("../js/app.js");
-const { estimateFabric } = await import("../js/drafting.js");
 // site.js boots the runtime only in a browser. Here it gives the greeting and dialog code.
 delete globalThis.window;
 const { AssistantMount } = await import("../site.js");
@@ -328,15 +303,6 @@ class AgentifiedSiteTest {
   }
 
   /**
-   * The text of the pattern summary chips, as the page shows them.
-   *
-   * :return: One string per chip, such as "Finished hip: 105 cm".
-   */
-  static chips() {
-    return document.getElementById("pattern-summary").children.map((chip) => `${chip.children[0]}${chip.children[1].textContent}`);
-  }
-
-  /**
    * Check that each call is refused with the site's reason and changes neither the state
    * nor the page.
    *
@@ -365,7 +331,7 @@ class AgentifiedSiteTest {
     const loaded = await AgentifiedSiteTest.load();
     assert.deepEqual(validateNetwork(loaded.network).errors, []);
     assert.equal(loaded.network.findFrontMan(), loaded.manifest.networks[0].front_man);
-    assert.equal(loaded.network.findFrontMan(), "bias_and_block_assistant");
+    assert.equal(loaded.network.findFrontMan(), "szugar_studio_assistant");
     assert.ok(!JSON.stringify(loaded.config).includes("make up a realistic response"));
     // A later edit must not drop the rules that keep the agent grounded.
     const front = loaded.network.getAgentSpec(loaded.network.findFrontMan());
@@ -386,7 +352,7 @@ class AgentifiedSiteTest {
       }
     }
     assert.equal(instructions.includes("Partner tools ask another site's assistant"), callsPartner, "Keep {partner_rules} exactly when the front agent calls a partner site.");
-    assert.ok(callsPartner, "The studio calls The Remnant Room.");
+    assert.ok(callsPartner, "The studio calls the designers and The Remnant Room.");
     assert.ok(instructions.includes("the first 140 characters of your request, so keep it shorter"));
     assert.ok(instructions.includes("It may read its own site's data with the tools that site shares"));
     assert.ok(instructions.includes("Never put names, emails, phone numbers or booking codes in a request. When a partner books or orders for the visitor, give its code or order number and what it booked or ordered."));
@@ -396,21 +362,27 @@ class AgentifiedSiteTest {
     // The read whose page facts hold the shop's link.
     assert.ok(instructions.includes("always give its link from website_get_studio_state."));
     assert.ok(instructions.includes("is empty or starts with \"The user declined\", \"Skipped\" or \"Error from\", it did not answer: say so."));
-    // The partner is declared everywhere the runtime and the consent card need it.
-    assert.deepEqual(front.tools, [PARTNER_URL]);
-    assert.equal(loaded.config.link_labels[PARTNER_URL], PARTNER_LABEL);
-    assert.deepEqual(loaded.manifest.allowed_peers, [new URL(PARTNER_URL).origin]);
+    // The partners are declared everywhere the runtime and the consent card need them.
+    assert.deepEqual(front.tools, Object.keys(PARTNERS));
+    for (const [url, label] of Object.entries(PARTNERS)) {
+      assert.equal(loaded.config.link_labels[url], label);
+    }
+    assert.deepEqual(loaded.manifest.allowed_peers, Object.keys(PARTNERS).map((url) => new URL(url).origin));
     assert.equal(loaded.manifest.linking.imports.length, 0);
-    // The "How to work" line: what to ask the shop, and when it may add to its basket.
-    assert.ok(instructions.includes("ask remnant_room for suitable fabric for this skirt shape in the width and metres from the studio's fabric estimate"));
-    assert.ok(instructions.includes("ask it to only once the visitor agrees, and never ask for or send names or emails."));
+    // The "How to work" lines: what to ask each partner, and when it may add to a bag or basket.
+    assert.ok(instructions.includes("Ask pipacs or kavics for pieces of one kind in the visitor's band"));
+    assert.ok(instructions.includes("A designer adds to its bag in its own window: ask only once the visitor agrees."));
+    assert.ok(!/website_(set_preview|change_outfit)/.test(instructions), "How to work names no website_* tools: another site's agent may not have them.");
+    assert.ok(instructions.includes("Ask remnant_room for deadstock cloth with the state's metres"));
+    assert.ok(instructions.includes("It adds a cut to its basket in its own window, only once the visitor agrees."));
+    assert.ok(instructions.includes("never push a sale, urgency or extra pieces"));
     // What the studio cannot do.
-    assert.ok(instructions.includes("This site cannot sew, cut or post anything, sell printed patterns, or draft garments other than skirts (no bodices, trousers or dresses yet)."));
-    assert.ok(instructions.includes("It cannot measure from photos and cannot receive files in the chat: only a 3D scan file the visitor uploads on the page."));
-    assert.ok(instructions.includes("cannot guarantee fit: recommend a toile (test version)."));
-    assert.ok(instructions.includes("from website_get_studio_state."));
+    assert.ok(instructions.includes("This site cannot sew, cut, post or take payment, or draft anything outside the six SZUGAR modules."));
+    assert.ok(instructions.includes("It cannot measure from photos or take files in the chat"));
+    assert.ok(instructions.includes("It cannot guarantee fit: recommend a toile."));
+    assert.ok(instructions.includes("The designers and the shop are fictional demos."));
     // The first sentence names what the studio offers: a caller learns little more.
-    assert.ok(instructions.includes("You help dressmakers draft a made-to-measure skirt pattern (straight, A-line or flared), adjust its fit and style, preview it in 3D and work out how much fabric to buy."));
+    assert.ok(instructions.includes("You are the assistant on the SZUGAR Studio website: SZUGAR modular, reversible Puzzleware that grows with the body"));
     // The sample queries are the same in both files.
     assert.deepEqual(loaded.manifest.networks[0].sample_queries, loaded.config.metadata.sample_queries);
   }
@@ -474,10 +446,12 @@ class AgentifiedSiteTest {
     }
     assert.deepEqual([...registered.keys()].sort(), [...loaded.manifest.actions.agentTools].sort());
     // The bridge's estimate has the page action's name and input, so the instructions fit both.
-    assert.deepEqual([...shared.keys()], ["estimate_skirt"]);
-    assert.ok(loaded.manifest.actions.agentTools.includes("estimate_skirt"));
-    assert.deepEqual(shared.get("estimate_skirt").inputSchema, registered.get("estimate_skirt").inputSchema);
-    assert.equal(registered.get("estimate_skirt").effect, "read");
+    assert.deepEqual([...shared.keys()], ["estimate_outfit"]);
+    assert.ok(loaded.manifest.actions.agentTools.includes("estimate_outfit"));
+    assert.deepEqual(shared.get("estimate_outfit").inputSchema, registered.get("estimate_outfit").inputSchema);
+    assert.equal(registered.get("estimate_outfit").effect, "read");
+    // shared with the partner sites only (the visitor's body measurements go into it), never "*"
+    assert.deepEqual(shared.get("estimate_outfit").callerOrigins, ["http://[::1]:8082", "http://[::1]:8083", "http://localhost:8081"]);
   }
 
   /**
@@ -516,10 +490,12 @@ class AgentifiedSiteTest {
       },
     ]);
     const ctx = AgentifiedSiteTest.context(loaded, registry, model, AgentifiedSiteTest.approve);
-    const result = await runAgent(ctx, ctx.frontMan, "How much fabric do I need?", null, []);
+    const result = await runAgent(ctx, ctx.frontMan, "Which fit band am I?", null, []);
     assert.ok(model.toolNames(0).includes(`website_${READ_ACTION}`));
-    // The partner is offered as a tool named after its URL's path.
-    assert.ok(model.toolNames(0).includes("remnant_room"));
+    // Each partner is offered as a tool named after its URL's path.
+    for (const name of ["pipacs", "kavics", "remnant_room"]) {
+      assert.ok(model.toolNames(0).includes(name), `The front agent is not offered ${name}.`);
+    }
     assert.equal(model.toolResults(1)[0].status, "succeeded");
     assert.match(result.text, /found/);
     const sent = model.calls[0];
@@ -536,340 +512,280 @@ class AgentifiedSiteTest {
   static async testStateHasPageFacts() {
     const registry = await AgentifiedSiteTest.registry();
     const state = await AgentifiedSiteTest.readState(registry);
-    assert.deepEqual(state.pageFacts.fabricShop, {name: PARTNER_LABEL, url: `${new URL(PARTNER_URL).origin}/`});
+    assert.equal(state.pageFacts.fabricShop.name, PARTNER_LABEL);
+    assert.equal(state.pageFacts.fabricShop.url, `${new URL(PARTNER_URL).origin}/`);
+    // Each designer's page link, which the partner rules send the visitor to.
+    assert.deepEqual(state.pageFacts.collective.map((d) => d.url), ["http://[::1]:8082/", "http://[::1]:8083/"]);
+    assert.ok(state.pageFacts.collective.every((d) => d.fictional));
     // The pattern shop link is not set, so the agent has none to give.
     assert.equal(state.pageFacts.patternShop, null);
     assert.match(state.pageFacts.privacy, /AI provider/);
     assert.match(state.pageFacts.advice, /toile/);
-    // The page shows the same link.
-    const link = document.getElementById("shop-link").children[1];
-    assert.equal(link.tag, "a");
-    assert.equal(link.href, state.pageFacts.fabricShop.url);
-    assert.equal(link.textContent, PARTNER_LABEL);
+    assert.match(state.pageFacts.standard, /top of its band/);
+    // The page shows the same links (view.js fills these elements).
+    const page = await readFile(new URL("../index.html", import.meta.url), "utf8");
+    assert.ok(page.includes('id="shop-link"') && page.includes('id="collective-links"'));
     // The scan is the visitor's own upload; the assistant can only report it.
     assert.equal(state.scan.status, "none");
   }
 
   /**
-   * The reads leave the page as it was, and estimate_skirt gives the same sizes and metres
-   * the page's own writes give for the same input, worked out by hand where the rules
-   * are simple.
+   * Put the page back to its starting state between tests, as a fresh visit would have it.
+   */
+  static reset() {
+    const fresh = new StudioPage();
+    for (const key of ["measurements", "measurementSource", "fit", "modules", "faces", "fabric", "preview", "collective", "derived"]) {
+      App.page[key] = fresh[key];
+    }
+    App.page.version += 1;
+  }
+
+  /**
+   * A small designer catalogue in the catalogue.json shape, for the collective tests.
+   *
+   * :return: The catalogue.
+   */
+  static catalogue() {
+    const bands = Object.fromEntries(["A", "B", "C", "D", "E", "F"].map((b) => [b, {stock: b === "C" ? 0 : 2, priceGBP: 85}]));
+    return {
+      designer: {id: "pipacs", name: "SZUGAR × Pipacs", network: "pipacs"},
+      standardVersion: "0.1",
+      pieces: [
+        {
+          id: "pip-poppy-bishop-sleeve", name: "Poppy bishop sleeves", kind: "sleeve",
+          options: {length: "wrist", shape: "bishop"},
+          faces: {side1: {name: "Poppy field", print: "poppy", colors: ["#f3e6c8", "#c8202f"]}, side2: {name: "Cream", print: "plain", colors: ["#f3e9d4"]}},
+          bands, madeToMeasure: {priceGBP: 125, weeks: 2}, description: "Wrist-length bishop sleeves.",
+        },
+        {id: "broken", name: "Not a module", kind: "hat", options: {}, faces: {}, bands},
+      ],
+    };
+  }
+
+  /**
+   * The reads leave the page as it was, and estimate_outfit gives the same bands, sizes,
+   * joins and metres as the page shows for the same measurements and pieces.
    */
   static async testReadsLeaveThePageAsItWas() {
+    AgentifiedSiteTest.reset();
     const read = await AgentifiedSiteTest.caller(READ_ACTION);
-    const estimate = await AgentifiedSiteTest.caller("estimate_skirt");
-    // The page shows something other than the defaults first.
-    assert.equal(App.page.setStyle({silhouette: "flared", hipEaseCm: 4}).ok, true);
-    assert.equal(App.page.setFabric({widthCm: 112, colour: "sage"}).ok, true);
+    const estimate = await AgentifiedSiteTest.caller("estimate_outfit");
     const before = App.page.getState();
-    const page = document.snapshot();
-    assert.equal((await read({})).status, "succeeded");
-    const inputs = [
-      {waist: 80, hip: 104, hipDepth: 21, skirtLength: 60},
-      {waist: 80, hip: 104, hipDepth: 21, skirtLength: 60, silhouette: "flared", fabricWidthCm: 140},
-      {waist: 66, hip: 92, hipDepth: 19, skirtLength: 55, silhouette: "a-line", lengthCm: 70, fabricWidthCm: 112},
-    ];
-    const results = [];
-    for (const args of inputs) {
-      const receipt = await estimate(args);
-      assert.equal(receipt.status, "succeeded");
-      assert.equal(receipt.result.ok, true, receipt.result.reason);
-      results.push(receipt.result);
-      // The same input through the page's own writes, on a fresh page object.
-      const fresh = new StudioPage();
-      assert.equal(fresh.setMeasurements({waist: args.waist, hip: args.hip, hipDepth: args.hipDepth, skirtLength: args.skirtLength}).ok, true);
-      assert.equal(fresh.setStyle({silhouette: args.silhouette || "straight", lengthCm: args.lengthCm ?? null}).ok, true);
-      assert.equal(fresh.setFabric({widthCm: args.fabricWidthCm || 150}).ok, true);
-      const state = fresh.getState();
-      assert.deepEqual(receipt.result.finished, state.pattern.summary);
-      assert.equal(receipt.result.recommendedMetres, state.fabric.estimate.recommendedMetres);
-      assert.deepEqual(receipt.result.notes, state.fabric.estimate.notes);
-    }
-    // By hand: finished waist = waist + 1 cm ease, hip = hip + 3 cm ease; a straight hem is
-    // the finished hip; metres = layout rounded up to 10 cm, plus 10 cm.
-    const [straight, flared, aline] = results;
-    assert.equal(straight.finished.waistFinishedCm, 81);
-    assert.equal(straight.finished.hipFinishedCm, 107);
-    assert.equal(straight.finished.hemCircumferenceCm, 107);
-    assert.equal(straight.finished.lengthCm, 60);
-    assert.equal(straight.fabricWidthCm, 150);
-    assert.equal(straight.recommendedMetres, Math.ceil(straight.layoutLengthCm / 10) / 10 + 0.1);
-    assert.equal(flared.finished.hemFlareCm, 10);
-    assert.ok(flared.finished.hemCircumferenceCm > 107 + 4 * 10, "A flared hem adds 10 cm at each of 4 side-seam edges, plus the closed darts.");
-    assert.equal(flared.recommendedMetres, Math.ceil(flared.layoutLengthCm / 10) / 10 + 0.1);
-    assert.equal(aline.finished.waistFinishedCm, 67);
-    assert.equal(aline.finished.hipFinishedCm, 95);
-    assert.equal(aline.finished.lengthCm, 70);
-    assert.equal(aline.finished.hemFlareCm, 4);
-    assert.equal(aline.fabricWidthCm, 112);
-    assert.ok(aline.advice.includes("toile"));
-    // The estimate is about the figures given, not the visitor's page.
-    for (const result of results) {
-      assert.ok(!("scan" in result) && !("measurementSource" in result));
-    }
-    // Refusals give the studio's reason and field.
-    for (const [args, field, reason] of [
-      [{waist: 45, hip: 98, hipDepth: 20, skirtLength: 58}, "waist", /outside the range this block supports \(50–150 cm\)/],
-      [{waist: 72, hip: 140, hipDepth: 20, skirtLength: 58}, "hip", /more than 60 cm bigger than waist/],
-      [{waist: 76, hip: 70, hipDepth: 20, skirtLength: 58}, "hip", /much smaller than waist/],
-      [{waist: 72, hip: 98, hipDepth: 28, skirtLength: 32}, "skirtLength", /at least 8 cm longer than the waist-to-hip depth/],
-      [{waist: 72, hip: 98, hipDepth: 20, skirtLength: 58, lengthCm: 25}, "lengthCm", /Skirt length of 25 cm is outside/],
-    ]) {
-      const receipt = await estimate(args);
-      assert.equal(receipt.result.ok, false, JSON.stringify(args));
-      assert.equal(receipt.result.field, field);
-      assert.match(receipt.result.reason, reason);
-    }
-    // The schema refuses a missing measurement and an unknown key: nothing runs.
-    await assert.rejects(estimate({waist: 72, hip: 98, hipDepth: 20}), /Missing arguments.skirtLength/);
-    await assert.rejects(estimate({waist: 72, hip: 98, hipDepth: 20, skirtLength: 58, name: "Sam"}), /Unexpected arguments.name/);
-    assert.deepEqual(App.page.getState(), before);
-    assert.deepEqual(document.snapshot(), page);
-    assert.equal(App.page.resetStyle().ok, true);
-    assert.equal(App.page.setStyle({silhouette: "straight"}).ok, true);
-    assert.equal(App.page.setFabric({widthCm: 150, colour: "oxblood"}).ok, true);
-  }
-
-  /**
-   * set_measurements changes the measurements and the visible page, keeps the ones it is
-   * not given, clears an old refusal from the page's form without moving focus, accepts
-   * each limit and refuses each rule with the studio's reason, changing nothing. The
-   * page's own form shows the same reason.
-   */
-  static async testSetMeasurements() {
-    const call = await AgentifiedSiteTest.caller("set_measurements");
-    const form = document.getElementById("measure-form");
-    const waist = document.getElementById("m-waist");
-    // The visitor's own form refuses a waist of 40 cm first.
-    waist.value = "40";
-    form.dispatch("submit", {preventDefault() {}});
-    const formReason = document.getElementById("measure-msg").textContent;
-    assert.match(formReason, /Waist of 40 cm is outside/);
-    assert.equal(waist.getAttribute("aria-invalid"), "true");
-    assert.equal(waist.validationMessage, formReason);
-    // The assistant gets the same reason, and nothing changes.
-    const refused = await call({waist: 40});
-    assert.equal(refused.result.ok, false);
-    assert.equal(refused.result.reason, formReason);
-    const before = App.page.getState();
-    AgentifiedSiteTest.clearFocus();
-    const receipt = await call({waist: 76, hip: 102});
+    const state = (await read({})).result;
+    assert.deepEqual(state, before);
+    // The page opens with the first ready-made outfit, drafted in band B for the starter body.
+    assert.deepEqual(state.outfit.modules.map((m) => m.kind), ["bodice", "sleeve", "skirt-base", "skirt-length"]);
+    assert.equal(state.fit.band, "B");
+    assert.deepEqual(state.fit.groups.top.takeInCm, {bust: 4, waist: 6});
+    assert.deepEqual(state.fit.groups.bottom.roomToGrowCm, {waist: 6, hip: 6});
+    assert.ok(state.outfit.joinChecks.every((j) => j.ok));
+    assert.deepEqual(state.outfit.missing, []);
+    // Joins are the standard's circumferences for band B.
+    assert.equal(state.outfit.modules[1].joins[0].circumferenceCm, 37);
+    assert.equal(state.outfit.modules[3].joins[0].circumferenceCm, 114);
+    const receipt = await estimate({
+      measurements: state.measurements,
+      modules: state.outfit.modules.map((m) => ({kind: m.kind, options: m.options})),
+      fabricWidthCm: state.fabric.widthCm,
+    });
     assert.equal(receipt.status, "succeeded");
-    assert.equal(receipt.result.ok, true, receipt.result.reason);
-    assert.deepEqual(AgentifiedSiteTest.focusedIds(), [], "website_set_measurements moved focus.");
-    const after = App.page.getState();
-    assert.equal(after.version, before.version + 1);
-    assert.deepEqual(after.measurements, {...before.measurements, waist: 76, hip: 102});
-    assert.equal(after.measurementSource, "manual");
-    // By hand: 76 + 1 cm waist ease, 102 + 3 cm hip ease.
-    assert.equal(after.pattern.summary.waistFinishedCm, 77);
-    assert.equal(after.pattern.summary.hipFinishedCm, 105);
-    assert.equal(waist.value, "76");
-    assert.equal(document.getElementById("m-hip").value, "102");
-    assert.ok(AgentifiedSiteTest.chips().includes("Finished hip: 105 cm"));
-    assert.ok(document.getElementById("fabric-result").children[0].textContent.endsWith(" m"));
-    // The old refusal no longer sits next to the new figures.
-    assert.equal(document.getElementById("measure-msg").textContent, "");
-    assert.equal(waist.getAttribute("aria-invalid"), null);
-    assert.equal(waist.validationMessage, "");
-    // Each rule refuses with the studio's reason and changes nothing.
-    await AgentifiedSiteTest.expectRefusals(call, [
-      [{waist: 45}, "waist", /Waist of 45 cm is outside the range this block supports \(50–150 cm\)/],
-      [{hip: 150}, "hip", /Hip \(150 cm\) is more than 60 cm bigger than waist \(76 cm\)/],
-      [{hip: 70}, "hip", /Hip \(70 cm\) is much smaller than waist \(76 cm\)/],
-      [{hipDepth: 31}, "hipDepth", /outside the range this block supports \(14–30 cm\)/],
-      [{skirtLength: 125}, "skirtLength", /outside the range this block supports \(30–120 cm\)/],
-      [{hipDepth: 28, skirtLength: 32}, "skirtLength", /at least 8 cm longer than the waist-to-hip depth/],
-      [{bust: 50}, "bust", /Bust should be between 60 and 170 cm/],
-      [{height: 215}, "height", /Height should be between 120 and 210 cm/],
+    const e = receipt.result;
+    assert.equal(e.ok, true);
+    assert.deepEqual(e.modules.map((m) => m.finished), state.outfit.modules.map((m) => m.finished));
+    assert.deepEqual(e.modules.map((m) => m.band), ["B", "B", "B", "B"]);
+    assert.equal(e.fabric.side1Metres, state.fabric.side1Metres);
+    assert.equal(e.fabric.side2Metres, state.fabric.side2Metres);
+    assert.deepEqual(App.page.getState(), before, "A read changed the page.");
+    // Made to measure for someone else, without touching the page.
+    const mtm = (await estimate({measurements: {bust: 100, waist: 80, hip: 106, hipDepth: 21, height: 170}, modules: [{kind: "shorts-base"}, {kind: "trouser-leg", options: {shape: "wide"}}], fit: {mode: "measure"}})).result;
+    assert.equal(mtm.ok, true);
+    assert.equal(mtm.modules[0].fitMode, "measure");
+    assert.ok(mtm.modules[0].finished.waistCm >= 85, "Made to measure is drafted at the waist + 5 cm.");
+    assert.equal(mtm.joinChecks[0].ok, true);
+    assert.deepEqual(App.page.getState(), before);
+    await AgentifiedSiteTest.expectRefusals(estimate, [
+      [{measurements: {bust: 92, waist: 100, hip: 70, hipDepth: 20, height: 165}, modules: [{kind: "bodice"}]}, "hip", /much smaller than waist/],
+      [{measurements: state.measurements, modules: [{kind: "sleeve", options: {neckline: "v"}}]}, "modules[0].options.neckline", /no "neckline" option/],
     ]);
-    // The schema refuses a value no body has and a measurement the studio does not use.
-    await assert.rejects(call({waist: 10}), /Invalid arguments/);
-    await assert.rejects(call({chest: 90}), /Unexpected arguments.chest/);
-    // Each limit is accepted, smallest then largest, and each argument lands in its own
-    // field (different values in each call).
-    const small = await call({waist: 50, hip: 70, hipDepth: 14, skirtLength: 30, bust: 60, height: 120});
-    assert.equal(small.result.ok, true, small.result.reason);
-    assert.deepEqual(small.result.measurements, {waist: 50, hip: 70, hipDepth: 14, skirtLength: 30, bust: 60, height: 120});
-    const large = await call({waist: 150, hip: 170, hipDepth: 30, skirtLength: 120, bust: 170, height: 210});
-    assert.equal(large.result.ok, true, large.result.reason);
-    assert.deepEqual(large.result.measurements, {waist: 150, hip: 170, hipDepth: 30, skirtLength: 120, bust: 170, height: 210});
-    assert.equal(App.page.setMeasurements(before.measurements).ok, true);
-    assert.deepEqual(App.page.getState().measurements, before.measurements);
+    // made to measure has no band to choose: a band given with it is ignored, as the schema says
+    const mtmBand = (await estimate({measurements: state.measurements, modules: [{kind: "bodice"}], fit: {mode: "measure", band: "C"}})).result;
+    assert.equal(mtmBand.ok, true);
+    assert.equal(mtmBand.modules[0].fitMode, "measure");
   }
 
   /**
-   * set_style changes the shape, length, fit and waistband on the page, resets the flare
-   * with a new shape, clears an old refusal, accepts each limit and refuses each rule
-   * with the studio's reason, changing nothing.
+   * set_measurements redrafts and moves the bands; set_fit picks a band, made to measure
+   * or back to the suggested bands. Each refusal changes nothing.
    */
-  static async testSetStyle() {
-    const call = await AgentifiedSiteTest.caller(WRITE_ACTION);
-    const before = App.page.getState();
-    assert.equal(before.style.silhouette, "straight");
-    // An old refusal from the page's style form.
-    App.view.setMsg(document.getElementById("style-msg"), "Hip ease of 20 cm is outside the range this block supports (0–16 cm).", "bad");
-    AgentifiedSiteTest.clearFocus();
-    const longer = before.style.lengthCm + 5;
-    const receipt = await call({silhouette: "a-line", lengthCm: longer, waistband: false});
-    assert.equal(receipt.result.ok, true, receipt.result.reason);
-    assert.deepEqual(AgentifiedSiteTest.focusedIds(), [], "website_set_style moved focus.");
-    const after = App.page.getState();
-    assert.equal(after.version, before.version + 1);
-    assert.equal(after.style.silhouette, "a-line");
-    assert.equal(after.style.lengthCm, longer);
-    assert.equal(after.styleFollowsKneeLength, false);
-    assert.equal(after.pattern.summary.hemFlareCm, 4, "A-line brings its own default flare.");
-    assert.ok(!after.pattern.pieces.some((piece) => piece.name === "Waistband"));
-    // The measurements did not change.
-    assert.deepEqual(after.measurements, before.measurements);
-    // The page shows it.
-    const radios = document.getElementById("style-form").querySelectorAll("input[name=\"silhouette\"]");
-    assert.deepEqual(radios.map((r) => Boolean(r.checked)), [false, true, false]);
-    assert.equal(document.getElementById("s-lengthCm").value, String(longer));
-    assert.equal(document.getElementById("s-waistband").checked, false);
-    assert.equal(document.getElementById("s-waistbandWidthCm").disabled, true);
-    assert.ok(AgentifiedSiteTest.chips().includes("Shape: a-line"));
-    assert.equal(document.getElementById("style-msg").textContent, "");
-    // A flare of its own, then a new shape brings that shape's default, and
-    // useDefaultFlare goes back to it.
-    assert.equal((await call({hemFlareCm: 7})).result.pattern.summary.hemFlareCm, 7);
-    assert.equal((await call({silhouette: "flared"})).result.pattern.summary.hemFlareCm, 10);
-    assert.equal((await call({hemFlareCm: 12})).result.pattern.summary.hemFlareCm, 12);
-    assert.equal((await call({useDefaultFlare: true})).result.pattern.summary.hemFlareCm, 10);
-    // By hand: hip ease 5 gives a finished hip 5 cm over the hip; waist ease 2, 2 cm.
-    const eased = (await call({hipEaseCm: 5, waistEaseCm: 2})).result;
-    assert.equal(eased.pattern.summary.hipFinishedCm, before.measurements.hip + 5);
-    assert.equal(eased.pattern.summary.waistFinishedCm, before.measurements.waist + 2);
-    // Each rule refuses with the studio's reason and changes nothing.
-    await AgentifiedSiteTest.expectRefusals(call, [
-      [{lengthCm: 25}, "lengthCm", /Skirt length of 25 cm is outside the range this block supports \(30–120 cm\)/],
-      [{hipEaseCm: 20}, "hipEaseCm", /Hip ease of 20 cm is outside the range this block supports \(0–16 cm\)/],
-      [{hemFlareCm: 40}, "hemFlareCm", /Hem flare of 40 cm is outside/],
-      [{seamAllowanceCm: 0.2}, "seamAllowanceCm", /Seam allowance of 0.2 cm is outside/],
-      [{hemAllowanceCm: 9}, "hemAllowanceCm", /Hem allowance of 9 cm is outside/],
-      [{waistbandWidthCm: 1.5}, "waistband.widthCm", /Waistband width of 1.5 cm is outside/],
+  static async testMeasurementsAndFit() {
+    AgentifiedSiteTest.reset();
+    const measure = await AgentifiedSiteTest.caller("set_measurements");
+    const fit = await AgentifiedSiteTest.caller("set_fit");
+    const version = App.page.version;
+    let r = (await measure({bust: 97, upperArm: 29})).result;
+    assert.equal(r.ok, true);
+    assert.equal(r.version, version + 1);
+    assert.equal(r.fit.groups.top.band, "C");
+    assert.equal(r.fit.groups.bottom.band, "B");
+    assert.equal(r.fit.band, "C and B");
+    assert.equal(r.outfit.modules[0].band, "C");
+    assert.equal(r.outfit.modules[1].joins[0].circumferenceCm, 40);
+    assert.equal(r.outfit.modules[2].band, "B");
+    assert.equal(r.measurements.upperArm, 29);
+    r = (await fit({mode: "band", band: "D"})).result;
+    assert.ok(r.outfit.modules.every((m) => m.band === "D"));
+    assert.equal(r.fit.chosenBand, "D");
+    assert.ok(r.fit.groups.top.note.includes("loose"));
+    r = (await fit({mode: "measure"})).result;
+    assert.equal(r.fit.band, "made to measure");
+    assert.ok(r.outfit.modules.every((m) => m.fitMode === "measure"));
+    // Drafted at bust 97 + 5 = 102, with 8 cm of ease when the lacing is fully open.
+    assert.equal(r.outfit.modules[0].finished.bustCm, 110);
+    r = (await fit({mode: "band", band: "auto"})).result;
+    assert.equal(r.fit.followsMeasurements, true);
+    assert.equal(r.fit.groups.top.band, "C");
+    await AgentifiedSiteTest.expectRefusals(measure, [
+      [{hip: 70, waist: 100}, "hip", /much smaller than waist/],
     ]);
-    await assert.rejects(call({silhouette: "pencil"}), /Invalid arguments/);
-    await assert.rejects(call({waistEaseCm: 11}), /Invalid arguments/);
-    // Every limit at once, largest then smallest.
-    const largest = await call({lengthCm: 120, hemFlareCm: 30, hipEaseCm: 16, waistEaseCm: 10, seamAllowanceCm: 3, hemAllowanceCm: 8, waistband: true, waistbandWidthCm: 10});
-    assert.equal(largest.result.ok, true, largest.result.reason);
-    const smallest = await call({lengthCm: 30, hemFlareCm: 0, hipEaseCm: 0, waistEaseCm: 0, seamAllowanceCm: 0.5, hemAllowanceCm: 1, waistbandWidthCm: 2});
-    assert.equal(smallest.result.ok, true, smallest.result.reason);
-    // A rule the visitor should hear about comes back with the result.
-    assert.ok(smallest.result.pattern.warnings.some((w) => w.startsWith("Hip ease under 2 cm is very close fitting")));
+    assert.equal((await fit({mode: "measure", band: "B"})).result.fit.mode, "measure", "made to measure ignores a band");
+    await fit({mode: "band", band: "auto"});
+    // The page's own call clears an optional measurement with null.
+    assert.equal(App.page.setMeasurements({upperArm: null}).measurements.upperArm, undefined);
+    assert.equal(App.page.setMeasurements({upperArm: 5}).field, "upperArm");
   }
 
   /**
-   * reset_style puts the fit back on the defaults for the current shape and keeps the
-   * shape and the measurements.
+   * change_outfit adds a studio piece, updates its options, removes pieces and swaps in a
+   * ready-made outfit; join checks and missing pieces follow. Each refusal changes nothing.
    */
-  static async testResetStyle() {
-    const call = await AgentifiedSiteTest.caller("reset_style");
-    const before = App.page.getState();
-    assert.equal(before.style.silhouette, "flared");
-    AgentifiedSiteTest.clearFocus();
-    const receipt = await call({});
-    assert.equal(receipt.result.ok, true);
-    assert.deepEqual(AgentifiedSiteTest.focusedIds(), []);
-    const after = App.page.getState();
-    assert.equal(after.style.silhouette, "flared");
-    assert.equal(after.style.hipEaseCm, 3);
-    assert.equal(after.style.waistEaseCm, 1);
-    assert.equal(after.style.seamAllowanceCm, 1.5);
-    assert.equal(after.style.hemAllowanceCm, 4);
-    assert.deepEqual(after.style.waistband, {on: true, widthCm: 3});
-    assert.equal(after.styleFollowsKneeLength, true);
-    assert.equal(after.style.lengthCm, after.measurements.skirtLength);
-    assert.equal(after.pattern.summary.hemFlareCm, 10);
-    assert.deepEqual(after.measurements, before.measurements);
-    assert.equal(document.getElementById("s-hipEaseCm").value, "3");
-    assert.equal(document.getElementById("s-waistband").checked, true);
-    assert.equal(App.page.setStyle({silhouette: "straight"}).ok, true);
+  static async testChangeOutfit() {
+    AgentifiedSiteTest.reset();
+    const change = await AgentifiedSiteTest.caller("change_outfit");
+    let r = (await change({do: "preset", preset: "travel-trousers"})).result;
+    assert.deepEqual(r.outfit.modules.map((m) => m.kind), ["shorts-base", "trouser-leg"]);
+    assert.equal(r.outfit.joinChecks[0].join, "trouser-leg");
+    assert.equal(r.outfit.joinChecks[0].ok, true);
+    r = (await change({do: "update", index: 1, options: {shape: "balloon", length: "knee"}})).result;
+    assert.equal(r.outfit.modules[1].name, "Trouser legs (knee, balloon)");
+    r = (await change({do: "add", kind: "sleeve", options: {shape: "puff", length: "elbow"}})).result;
+    assert.deepEqual(r.outfit.missing, ["Sleeves need a bodice to zip onto."]);
+    r = (await change({do: "add", kind: "skirt-base"})).result;
+    // The most recent base is the one worn on the 3D body; the shorts and legs are kept to swap.
+    assert.ok(r.outfit.shownIn3D.includes(3));
+    assert.ok(!r.outfit.shownIn3D.includes(0) && !r.outfit.shownIn3D.includes(1));
+    r = (await change({do: "remove", index: 2})).result;
+    assert.deepEqual(r.outfit.modules.map((m) => m.kind), ["shorts-base", "trouser-leg", "skirt-base"]);
+    assert.deepEqual(r.outfit.missing, []);
+    await AgentifiedSiteTest.expectRefusals(change, [
+      [{do: "update", index: 5, options: {}}, "index", /no piece 5/],
+      [{do: "add", kind: "sleeve", options: {neckline: "v"}}, "options.neckline", /no "neckline" option/],
+      [{do: "update", index: 1, options: {length: "maxi"}}, "options.length", /length must be one of knee, ankle/],
+      [{do: "remove", kind: "bodice"}, "kind", /does not go with do: remove/],
+      [{do: "add", designer: "pipacs", pieceId: "pip-poppy-bishop-sleeve"}, "source.designer", /not loaded on this page yet: the visitor can press "Show pieces from the collective"/],
+    ]);
+    r = (await change({do: "remove", index: 0})).result;
+    r = (await change({do: "remove", index: 0})).result;
+    r = (await change({do: "remove", index: 0})).result;
+    assert.equal(r.outfit.empty, true);
+    assert.equal(r.fabric.estimate, null);
   }
 
   /**
-   * set_fabric changes the width and the metres the page shows, the one-way layout, and
-   * the preview's colour and print without changing the metres.
+   * A collective piece, once its designer's catalogue has loaded, joins the outfit in its
+   * designer's cloth with fixed options; it is left out of the patterns and the fabric.
    */
-  static async testSetFabric() {
-    const call = await AgentifiedSiteTest.caller("set_fabric");
-    const before = App.page.getState();
-    assert.equal(before.fabric.widthCm, 150);
-    AgentifiedSiteTest.clearFocus();
-    const narrow = (await call({widthCm: 112})).result;
-    assert.equal(narrow.ok, true, narrow.reason);
-    assert.deepEqual(AgentifiedSiteTest.focusedIds(), []);
-    // The same amount the drafting code gives for this pattern on 112 cm fabric.
-    const expected = estimateFabric(App.page.draft, {fabricWidthCm: 112, directional: false});
-    assert.equal(narrow.fabric.widthCm, 112);
-    assert.equal(narrow.fabric.estimate.recommendedMetres, expected.recommendedMetres);
-    assert.ok(narrow.fabric.estimate.recommendedMetres >= before.fabric.estimate.recommendedMetres);
-    assert.equal(document.getElementById("f-width").value, "112");
-    assert.equal(document.getElementById("fabric-result").children[0].textContent, `${expected.recommendedMetres.toFixed(1)} m`);
-    assert.deepEqual(narrow.pattern, before.pattern, "A fabric change leaves the pattern alone.");
-    const oneWay = (await call({directional: true})).result;
-    assert.equal(oneWay.fabric.directional, true);
-    assert.ok(oneWay.fabric.estimate.notes.some((note) => note.includes("Directional fabric")));
-    assert.equal(document.getElementById("f-directional").checked, true);
-    // Colour and print change the preview only.
-    const look = (await call({colour: "sage", print: "gingham"})).result;
-    assert.equal(look.fabric.colour, "sage");
-    assert.equal(look.fabric.print, "gingham");
-    assert.deepEqual(look.fabric.estimate, oneWay.fabric.estimate);
-    assert.equal(document.getElementById("p-print").value, "gingham");
-    const pressed = document.getElementById("swatches").children.filter((b) => b.getAttribute("aria-pressed") === "true");
-    assert.deepEqual(pressed.map((b) => b.dataset.colour), ["sage"]);
-    // The narrowest and widest fabric the studio lays out.
-    assert.equal((await call({widthCm: 70})).result.ok, true);
-    assert.equal((await call({widthCm: 300})).result.ok, true);
-    // The schema stops the rest before the studio sees it.
-    await assert.rejects(call({widthCm: 60}), /Invalid arguments/);
-    await assert.rejects(call({colour: "pink"}), /Invalid arguments/);
-    await assert.rejects(call({print: "tartan"}), /Invalid arguments/);
-    // The studio's own check, which only the page can reach past the schema, refuses
-    // without changing anything.
-    const state = App.page.getState();
-    assert.equal(App.page.setFabric({widthCm: "wide"}).ok, false);
-    assert.deepEqual(App.page.getState(), state);
-    assert.equal(App.page.setFabric({widthCm: 150, directional: false, colour: "oxblood", print: "plain"}).ok, true);
+  static async testCollectivePiece() {
+    AgentifiedSiteTest.reset();
+    const change = await AgentifiedSiteTest.caller("change_outfit");
+    const cloth = await AgentifiedSiteTest.caller("set_cloth");
+    assert.equal(App.page.receiveCatalogue("pipacs", AgentifiedSiteTest.catalogue(), "catalogue.json").ok, true);
+    let state = App.page.getState();
+    const pipacs = state.collective.find((d) => d.id === "pipacs");
+    assert.equal(pipacs.status, "ready");
+    // Only real modules, in stock in the visitor's band, are listed.
+    assert.deepEqual(pipacs.piecesInYourFit.map((p) => p.pieceId), ["pip-poppy-bishop-sleeve"]);
+    assert.deepEqual(pipacs.piecesInYourFit[0].yourBand, {band: "B", stock: 2, priceGBP: 85});
+    const before = state.fabric.side1Metres;
+    let r = (await change({do: "remove", index: 1})).result;
+    r = (await change({do: "add", designer: "pipacs", pieceId: "pip-poppy-bishop-sleeve"})).result;
+    assert.equal(r.ok, true);
+    const piece = r.outfit.modules[3];
+    assert.equal(piece.madeBy.designerName, "SZUGAR × Pipacs");
+    assert.deepEqual(piece.faces, {side1: "Poppy field", side2: "Cream", ownCloth: false});
+    assert.ok(r.outfit.joinChecks.find((j) => j.join === "sleeve").ok);
+    assert.deepEqual(r.fabric.fromTheCollective, ["Sleeves (wrist, bishop) by SZUGAR × Pipacs"]);
+    assert.ok(!r.fabric.madeByYou.some((name) => /bishop/i.test(name)));
+    assert.ok(r.fabric.side1Metres <= before);
+    assert.equal(App.page.makeDrafts().length, 3);
+    // Its designer sets the options and the cloth.
+    await AgentifiedSiteTest.expectRefusals(change, [
+      [{do: "update", index: 3, options: {shape: "bell"}}, "index", /options are fixed/],
+      [{do: "add", designer: "pipacs", pieceId: "nope"}, "source.pieceId", /has no piece "nope"/],
+    ]);
+    await AgentifiedSiteTest.expectRefusals(cloth, [
+      [{index: 3, side1: {print: "stripe"}}, "index", /in its own cloth/],
+    ]);
+    // In band C the sleeves are sold out, so they are not listed.
+    App.page.setFitMode({mode: "band", band: "C"});
+    state = App.page.getState();
+    assert.deepEqual(state.collective.find((d) => d.id === "pipacs").piecesInYourFit, []);
   }
 
   /**
-   * set_preview changes the movement and the slow turn on the page.
+   * set_cloth changes the studio's cloth or one piece's, set_fabric the width and one-way
+   * print, and set_preview the face, movement and body change with each piece's fit.
    */
-  static async testSetPreview() {
-    const call = await AgentifiedSiteTest.caller("set_preview");
-    const before = App.page.getState();
-    AgentifiedSiteTest.clearFocus();
-    const receipt = await call({motion: "walk", autoRotate: true});
-    assert.equal(receipt.result.ok, true);
-    assert.deepEqual(AgentifiedSiteTest.focusedIds(), []);
-    assert.equal(receipt.result.preview.motion, "walk");
-    assert.equal(receipt.result.preview.autoRotate, true);
-    assert.deepEqual(receipt.result.pattern, before.pattern);
-    const motions = document.querySelectorAll("input[name=\"motion\"]");
-    assert.deepEqual(motions.filter((r) => r.checked).map((r) => r.value), ["walk"]);
-    assert.equal(document.getElementById("p-rotate").checked, true);
-    assert.equal((await call({motion: "still", autoRotate: false})).result.preview.motion, "still");
-    await assert.rejects(call({motion: "run"}), /Invalid arguments/);
+  static async testClothFabricPreview() {
+    AgentifiedSiteTest.reset();
+    const cloth = await AgentifiedSiteTest.caller("set_cloth");
+    const fabric = await AgentifiedSiteTest.caller("set_fabric");
+    const preview = await AgentifiedSiteTest.caller("set_preview");
+    let r = (await cloth({side1: {print: "stripe", colour: "sage"}, side2: {colour: "rust"}})).result;
+    assert.equal(r.faces.studioCloth.side1, "Stripe on sage");
+    assert.equal(r.faces.studioCloth.side2, "Rust");
+    assert.equal(r.fabric.perFace.length, 2);
+    r = (await cloth({index: 1, side1: {print: "gingham"}})).result;
+    assert.equal(r.outfit.modules[1].faces.side1, "Gingham on sage");
+    assert.equal(r.fabric.perFace.filter((f) => f.side === "side1").length, 2);
+    r = (await cloth({index: 1, reset: true})).result;
+    assert.equal(r.outfit.modules[1].faces.ownCloth, false);
+    r = (await cloth({reset: true})).result;
+    assert.equal(r.faces.studioCloth.side1, "Poppy on parchment");
+    const wide = r.fabric.side1Metres;
+    r = (await fabric({widthCm: 112})).result;
+    assert.ok(r.fabric.side1Metres >= wide);
+    r = (await fabric({widthCm: 150, directional: true})).result;
+    assert.ok(r.fabric.side1Metres >= r.fabric.side2Metres);
+    r = (await preview({face: "side2", motion: "walk", bodyChangeCm: 12})).result;
+    assert.equal(r.preview.face, "side2");
+    assert.equal(r.preview.bodyChangeCm, 12);
+    assert.ok(r.outfit.modules.some((m) => m.fitNow.status === "tight"));
+    r = (await preview({bodyChangeCm: 0})).result;
+    assert.ok(r.outfit.modules.every((m) => m.fitNow.status === "fits"));
+    // The schema limits the slider; the page's own call refuses too.
+    assert.equal(App.page.setPreview({bodyChangeCm: 20}).field, "bodyChangeCm");
+    assert.equal(App.page.setFabric({widthCm: 20}).field, "widthCm");
+    await AgentifiedSiteTest.expectRefusals(cloth, [
+      [{index: 7, side2: {colour: "rust"}}, "index", /no piece 7/],
+    ]);
   }
 
   /**
    * The studio has no irreversible action, so site.js has no dialog words, and its
-   * greeting promises only what the studio and The Remnant Room can do from here.
+   * greeting promises only what the studio and its partners can do from here.
    */
   static async testNoDialogsAndAnHonestGreeting() {
     assert.deepEqual(AssistantMount.DIALOGS, {});
     const greeting = AssistantMount.GREETING;
     assert.ok(!greeting.includes("TODO"), "GREETING in site.js is not filled in.");
-    assert.ok(greeting.includes("The Remnant Room"));
-    assert.ok(greeting.includes("stock and the price of a cut"));
-    assert.ok(greeting.includes("if you agree, add a cut to its basket in the shop's own window"));
-    // The shop's bridge shares no order with the studio, and the studio sews nothing.
+    for (const name of Object.values(PARTNERS)) {
+      assert.ok(greeting.includes(name), `The greeting does not name ${name}.`);
+    }
+    assert.ok(greeting.includes("If you allow it"));
+    assert.ok(greeting.includes("confirmed by you in that site's own window"));
+    // The partners' bridges share no order with the studio, and the studio sews nothing.
     assert.ok(!/order|deliver|sew|post/i.test(greeting));
-    assert.deepEqual(AssistantMount.reviewDetails("set_style", {silhouette: "flared"}), {});
+    assert.deepEqual(AssistantMount.reviewDetails("change_outfit", {do: "remove", index: 0}), {});
   }
 
   /**
@@ -887,7 +803,7 @@ class AgentifiedSiteTest {
     assert.ok(section[0].includes("go to the AI provider you choose"));
     const privacy = /<p class="privacy-note" id="privacy-note">([^<]*)<\/p>/.exec(page)[1];
     assert.ok(privacy.includes("go to the AI provider you choose"));
-    assert.ok(privacy.includes("The Remnant Room only after you allow it"));
+    assert.ok(privacy.includes("goes to that site only after you allow it"));
     assert.ok(!/Nothing is uploaded\.|nothing leaves/i.test(privacy));
     assert.ok(page.includes("<script type=\"module\" src=\"site.js\"></script>"));
   }
@@ -910,7 +826,7 @@ class AgentifiedSiteTest {
         action: WRITE_ACTION,
         origin: BASE,
         effect: "write",
-        arguments: {silhouette: "flared"},
+        arguments: {do: "preset", preset: "travel-trousers"},
       },
     ];
     AssistantMount.defaultReview = AgentifiedSiteTest.recordRuntimeReview;
@@ -969,7 +885,7 @@ class AgentifiedSiteTest {
       kind: "network",
       peerLabel: PARTNER_LABEL,
       peerOrigin: new URL(PARTNER_URL).host,
-      requestText: "1.0 m of 150 cm wide fabric for a straight skirt: what is in stock, and the price of that cut?",
+      requestText: "2.1 m print + 2.1 m plain, 150 cm wide: a reversible pair?",
     });
     assert.equal(newest.card.getAttribute("role"), "group");
     assert.equal(newest.card.getAttribute("aria-label"), newest.title.textContent);
@@ -992,7 +908,7 @@ class AgentifiedSiteTest {
     AgentifiedSiteTest.shownCards = [newest.card];
     const chatInput = new StubElement("textarea");
     document.provide("#ns-input", [chatInput]);
-    const field = document.getElementById("m-waist");
+    const field = document.getElementById("m-bust");
     field.closest = AgentifiedSiteTest.outsideChat;
     document.activeElement = field;
     try {
@@ -1019,12 +935,11 @@ test("agentTools are local-only page actions or shared bridge actions, with no T
 test("a shared write lists exact callers, never \"*\"", AgentifiedSiteTest.testSharedWritesListExactCallers);
 test("front agent reads page state through a website tool", AgentifiedSiteTest.testReadActionRunsAsTool);
 test("the state read has the shop's link and an honest privacy fact", AgentifiedSiteTest.testStateHasPageFacts);
-test("reads leave the page as it was and estimate_skirt matches the page's writes", AgentifiedSiteTest.testReadsLeaveThePageAsItWas);
-test("set_measurements changes the page, clears an old refusal and refuses each rule", AgentifiedSiteTest.testSetMeasurements);
-test("set_style changes shape, length, fit and waistband and refuses each rule", AgentifiedSiteTest.testSetStyle);
-test("reset_style goes back to the defaults for the current shape", AgentifiedSiteTest.testResetStyle);
-test("set_fabric changes width, metres, layout and preview look", AgentifiedSiteTest.testSetFabric);
-test("set_preview changes movement and turning", AgentifiedSiteTest.testSetPreview);
+test("reads leave the page as it was and estimate_outfit matches the page", AgentifiedSiteTest.testReadsLeaveThePageAsItWas);
+test("set_measurements and set_fit change the bands and refuse each rule", AgentifiedSiteTest.testMeasurementsAndFit);
+test("change_outfit adds, updates, removes and swaps pieces, and refuses each rule", AgentifiedSiteTest.testChangeOutfit);
+test("a collective piece joins in its designer's cloth and is left out of the fabric", AgentifiedSiteTest.testCollectivePiece);
+test("set_cloth, set_fabric and set_preview change cloth, metres, face and body change", AgentifiedSiteTest.testClothFabricPreview);
 test("no irreversible action, no dialog words, and an honest greeting", AgentifiedSiteTest.testNoDialogsAndAnHonestGreeting);
 test("the page has no template text left and says where the chat goes", AgentifiedSiteTest.testAssistantSectionIsFilledIn);
 test("a partner's action and the page's own actions get the runtime's dialog", AgentifiedSiteTest.testPartnerActionGetsRuntimeDialog);

@@ -6,9 +6,18 @@
 //   patternToSVG / patternToPrintTiles / estimateFabric / layoutToSVG for a draft OR an outfit
 //
 // input = {measurements (cm), fit:{mode:'band', band} | {mode:'measure'}, options, allowances}
+// fit missing -> made to measure (the draft's notes say so). allowances: seam 0.5–3 cm, hem 1–8 cm.
+//
+// Made-to-measure join band (an amendment to the contract's "bandFor(girths)", so a
+// made-to-measure base still takes the collective's extensions without odd shapes):
+//   lower bases (skirt, shorts): the band whose top-of-band hip is nearest the
+//     made-to-measure hip (common.js madeToMeasureJoinBand), since those joins hang from the hip;
+//   bodice and sleeves: the band the wearer's bust falls in, moved up if the upper arm needs a
+//     bigger sleeve join (sleeve.js resolveUpperInput), since the sleeve join goes round the arm.
+// draft.band always names that join band.
 // Pure ES module. Units: cm.
 
-import { standard as S, refuse, fmt, layoutLeftovers, charityIdea, COMMON_DEFAULTS,
+import { standard as S, refuse, fmt, layoutLeftovers, charityIdea, COMMON_DEFAULTS, normaliseAllowances,
   patternToSVG, patternToPrintTiles, estimateFabric, layoutToSVG, piecesOf, draftsOf } from './common.js';
 import { draftSkirtBase, draftSkirtLength, SKIRT_LENGTH_DEFAULT_OPTIONS } from './skirt.js';
 import { draftShortsBase, draftTrouserLeg, TROUSER_LEG_DEFAULT_OPTIONS } from './shorts.js';
@@ -41,6 +50,8 @@ const MISSING = {
   'sleeve': 'Sleeves need a bodice to zip onto.',
 };
 
+const NO_FIT_NOTE = 'No fit was chosen, so this is drafted made to measure from your measurements.';
+
 /** Draft one module. Never throws. */
 export function draftModule(kind, input = {}) {
   try {
@@ -54,8 +65,17 @@ export function draftModule(kind, input = {}) {
     for (const [k, allowed] of Object.entries(spec.options)) {
       if (!allowed.includes(options[k])) return refuse(`options.${k}`, `${spec.label}: ${k} must be one of ${allowed.join(', ')}.`);
     }
-    const r = DRAFTERS[kind]({ measurements: inp.measurements, fit: inp.fit, options, allowances: inp.allowances });
+    // One rule for every kind: allowances are checked the same way (seam 0.5–3 cm, hem 1–8 cm),
+    // and with no fit chosen a piece is drafted made to measure and its notes say so.
+    const al = normaliseAllowances(inp.allowances);
+    if (!al.ok) return al;
+    const noFit = inp.fit == null;
+    const fit = noFit ? { mode: 'measure' } : inp.fit;
+    const r = DRAFTERS[kind]({ measurements: inp.measurements, fit, options, allowances: { seamAllowanceCm: al.seamAllowanceCm, hemAllowanceCm: al.hemAllowanceCm } });
     if (!r || typeof r !== 'object') return refuse(null, `The ${spec.label.toLowerCase()} could not be drafted.`);
+    if (r.ok && noFit && r.draft) {
+      r.draft.notes = [NO_FIT_NOTE, ...(Array.isArray(r.draft.notes) ? r.draft.notes : [])];
+    }
     return r;
   } catch (err) {
     return { ok: false, reason: `The pattern could not be drafted (${err && err.message ? err.message : 'internal error'}).`, field: null };

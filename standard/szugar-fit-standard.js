@@ -49,6 +49,10 @@ export const DERIVED = {
   bodyRise: (m) => 0.17 * m.height + 0.06 * m.hip, // waist to seat when sitting
 };
 
+// Girth of the arm where the sleeve join crosses it (10 cm below the shoulder point,
+// over the deltoid), as a share of the upper arm (bicep) girth.
+export const ARM_AT_SLEEVE_JOIN = 1.05;
+
 // Join lines. circumferenceForBand gives the finished join circumference (cm) that
 // every module at that join must have for a band. Distances are along the body.
 export const JOINS = {
@@ -70,7 +74,10 @@ export const JOINS = {
     name: "Sleeve join",
     where: "Around the arm, 10 cm below the shoulder point (the bodice has a cap sleeve).",
     distanceBelowShoulderCm: 10,
-    circumferenceForBand: (b) => Math.round(DERIVED.upperArm({ bust: b.bust[1] }) + 6),
+    // The join crosses the arm at the deltoid, where it is about 5% fuller than the
+    // bicep (upperArm); 4.5 cm of ease on top lets the arm move at the top of every
+    // band, the largest included (A 34, B 37, C 40, D 43, E 47, F 50 cm).
+    circumferenceForBand: (b) => Math.round(ARM_AT_SLEEVE_JOIN * DERIVED.upperArm({ bust: b.bust[1] }) + 4.5),
     fastening: "reversible separating zip, no. 3, starting at the underarm seam",
   },
 };

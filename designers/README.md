@@ -37,7 +37,7 @@ folder, change them, add the id to `SITES` in `sync.mjs`, make a favicon and run
 - `catalogue.json`: `{designer:{id,name,tagline,origin,network}, standardVersion:"0.1", pieces:[{id, name, kind, options, faces:{side1,side2}, bands:{A..F:{stock,priceGBP}}, madeToMeasure:{priceGBP,weeks}, description}]}`.
 - Agent tools (`website_*`): `get_designer_state` (read), `find_band({bust?, waist?, hip?})` (read; the standard's `bandFor` rule, so the model never works a band out itself), `search_pieces({kind?, band?, join?, shape?, length?, neckline?, maxPriceGBP?, print?})` (read; `print` is side 1's, since side 2 is always plain), `check_piece({pieceId, band | madeToMeasure, quantity?})` (read), `add_to_bag` (write, same input), `place_demo_order({name, email, fulfilment: "post"|"collect", address?, expectedVersion})` (irreversible, confirmed in a dialog).
 - The bag is kept in the visitor's browser on the designer's origin (`BagStore` in `js/shop.js`, `localStorage` key `szugar-<id>-bag-v1`, lines only), so it survives a reload and the bag window adds to the same bag.
-- Shared with other agent sites through `bridge/`: `find_band`, `search_pieces` and `check_piece` with every site (`"*"`, public facts only, no bag); `add_to_bag` only with `http://127.0.0.1:8080` (the SZUGAR Studio), in a window on the designer's site where the visitor confirms. It saves the line in the browser bag and returns `{ok, addedToBag: true, reference, line, bag, shopUrl, message}`; when the browser keeps no site data it returns `addedToBag: false` and a `shopUrl` with `#bag=<pieceId>:<band|MTM>:<qty>` that the visitor opens to add it.
+- Shared with other agent sites through `bridge/`: `search_pieces` and `check_piece` with every site (`"*"`, public catalogue facts only, no bag), as the collective's designer contract lists them. `find_band` stays on the designer's own page: a partner such as the studio sends a band, not body girths; `add_to_bag` only with `http://127.0.0.1:8080` (the SZUGAR Studio), in a window on the designer's site where the visitor confirms. It saves the line in the browser bag and returns `{ok, addedToBag: true, reference, line, bag, shopUrl, message}`; when the browser keeps no site data it returns `addedToBag: false` and a `shopUrl` with `#bag=<pieceId>:<band|MTM>:<qty>` that the visitor opens to add it.
 - `catalogue.json` gets `Access-Control-Allow-Origin: *` from `_headers` on a static host, but not from the skill's local `serve_site.mjs`; partners should use the bridge's `search_pieces` instead of fetching it.
 
 ## Serve and test
@@ -53,7 +53,8 @@ node --test "designers/kavics/tests/*.test.mjs"
 On a machine without IPv6 (such as the cloud container these were built in) serve them
 on `--host 127.0.0.1 --open-as 127.0.0.1` instead; then the partner URLs change to
 `http://127.0.0.1:8082/pipacs` and `http://127.0.0.1:8083/kavics`, and the key cookie
-is shared with the studio on 127.0.0.1:8080.
+is shared with the studio on 127.0.0.1:8080. With IPv6 the two designers share the
+`[::1]` host name, and so its key cookie, with each other.
 
 Both designers are fictional and both shops are demos: no payment is taken and nothing
 is made or posted.

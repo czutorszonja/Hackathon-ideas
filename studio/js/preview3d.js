@@ -720,7 +720,7 @@ function fitOnlyController(opts = {}) {
   let drafts = [];
   const report = () => {
     const prof = mannequinProfile(changedParams(base, delta));
-    return outfitFitReport(drafts, bodyGirths(prof), { profile: prof });
+    return outfitFitReport(drafts, bodyGirths(prof, delta), { profile: prof });
   };
   return {
     isWebGLAvailable: false,
@@ -1154,7 +1154,7 @@ export function createPreview(container, opts = {}) {
   /** Girths the garments are drawn for: the body as shown (a mannequin already carries the change). */
   function currentGirths() {
     const p = bodyProfile && bodyProfile.params ? bodyProfile.params : mannequinProfile(bodyBase).params;
-    return bodyGirths({ params: p });
+    return bodyGirths({ params: p }, bodyDelta);
   }
 
   /** The fit report for the current body and change, without building any geometry. */
@@ -1163,7 +1163,7 @@ export function createPreview(container, opts = {}) {
       return outfitFitReport(outfitDrafts, changedGirths(currentGirths(), bodyDelta), { profile: bodyProfile, deltaCm: bodyDelta });
     }
     const prof = mannequinProfile(changedParams(bodyBase, bodyDelta));
-    return outfitFitReport(outfitDrafts, bodyGirths(prof), { profile: prof });
+    return outfitFitReport(outfitDrafts, bodyGirths(prof, bodyDelta), { profile: prof });
   }
 
   function rebuildOutfit() {
@@ -1324,7 +1324,8 @@ export function createPreview(container, opts = {}) {
     const old = mannequin.geometry;
     mannequin.geometry = geo;
     old.dispose();
-    if (scanMesh) { figure.remove(scanMesh); scanMesh = null; }
+    // Free the scan's GPU buffers (three re-uploads them if the scan is shown again).
+    if (scanMesh) { figure.remove(scanMesh); scanMesh.geometry.dispose(); scanMesh = null; }
     mannequin.visible = true;
     bodyProfile = prof;
     bodyFit = {
@@ -1349,7 +1350,11 @@ export function createPreview(container, opts = {}) {
     if (disposed || !mesh || !mesh.geometry || !mesh.geometry.attributes.position) return;
     const geo = mesh.geometry;
     if (!geo.attributes.normal) geo.computeVertexNormals();
-    if (scanMesh) figure.remove(scanMesh);
+    if (scanMesh) {
+      figure.remove(scanMesh);
+      // a replaced scan's GPU buffers are freed (three re-uploads them if it comes back)
+      if (scanMesh.geometry !== geo) scanMesh.geometry.dispose();
+    }
     // Our own mesh sharing the scan's geometry, so the caller's mesh (and its
     // material / parent) is left untouched.
     mesh.updateMatrixWorld(true);
@@ -1561,7 +1566,7 @@ export function createPreview(container, opts = {}) {
     canvas.removeEventListener('webglcontextrestored', onContextRestored);
     if (reducedQuery && reducedQuery.removeEventListener) reducedQuery.removeEventListener('change', onReducedChange);
     controls.dispose();
-    if (scanMesh) figure.remove(scanMesh);
+    if (scanMesh) { figure.remove(scanMesh); scanMesh.geometry.dispose(); }
     for (const g of [mannequin.geometry, skirt.geometry, floorGeo, contactGeo]) g.dispose();
     for (const m of [mannequinMat, scanMat, fabricMat, floorMat, contactMat]) m.dispose();
     clearOutfitMeshes();

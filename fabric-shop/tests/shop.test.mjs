@@ -2,7 +2,7 @@
 // Run: node --test "fabric-shop/tests/*.test.mjs"
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ShopPage, App, formatPence, validateMetres } from "../js/shop.js";
+import { ShopPage, App, BasketStore, formatPence, validateMetres } from "../js/shop.js";
 import { FABRICS, SHOP, REVERSIBLE_PAIRS } from "../js/catalog.js";
 
 const fixedNow = () => new Date(2026, 10, 28, 11, 15); // Sat 28 Nov 2026, 11:15 local
@@ -433,4 +433,23 @@ test("subscribers hear about changes", () => {
   p.setFilters({ query: "denim" });
   p.placeDemoOrder({ ...ORDER, expectedVersion: p.getState().version });
   assert.deepEqual(heard, ["basket", "filters", "order"]);
+});
+
+test("a saved basket comes back whole: every cut the basket took is read back", () => {
+  const items = new Map();
+  const storage = { getItem: (k) => (items.has(k) ? items.get(k) : null), setItem: (k, v) => items.set(k, String(v)), removeItem: (k) => items.delete(k) };
+  const page = new ShopPage({ store: new BasketStore(storage) });
+  let added = 0;
+  let refusal = null;
+  for (const fabric of FABRICS) {
+    for (const colour of fabric.colours) {
+      if (colour.stockMetres < 1) continue;
+      const r = page.addToBasket({ fabricId: fabric.id, colourId: colour.id, metres: 0.5 });
+      if (r.ok) added += 1; else if (/at most \d+ different cuts/.test(r.reason)) { refusal = r; break; }
+    }
+    if (refusal) break;
+  }
+  assert.ok(added > 20, "The test needs more cuts than a basket link carries.");
+  const again = new ShopPage({ store: new BasketStore(storage) });
+  assert.equal(again.basketSummary().lines.length, page.basketSummary().lines.length);
 });

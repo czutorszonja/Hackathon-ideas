@@ -1,8 +1,11 @@
 {
-  "name": "pattern-studio",
+  "name": "szugar",
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test \"studio/tests/*.test.mjs\""
+    "test": "node --test \"studio/tests/*.test.mjs\" \"fabric-shop/tests/*.test.mjs\" \"designers/pipacs/tests/*.test.mjs\" \"designers/kavics/tests/*.test.mjs\"",
+    "test:studio": "node --test \"studio/tests/*.test.mjs\"",
+    "test:shop": "node --test \"fabric-shop/tests/*.test.mjs\"",
+    "test:designers": "node --test \"designers/pipacs/tests/*.test.mjs\" \"designers/kavics/tests/*.test.mjs\""
   }
 }

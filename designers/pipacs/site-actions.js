@@ -258,10 +258,10 @@ export class SiteActions {
         additionalProperties: false,
         required: ["name", "email", "fulfilment", "expectedVersion"],
         properties: {
-          name: { type: "string", maxLength: 120, description: "The name the visitor gave." },
-          email: { type: "string", maxLength: 240, description: "The email the visitor gave." },
+          name: { type: "string", maxLength: 100, description: "The name the visitor gave." },
+          email: { type: "string", maxLength: 200, description: "The email the visitor gave." },
           fulfilment: { type: "string", enum: ["post", "collect"], description: "post, or collect in person." },
-          address: { type: "string", maxLength: 600, description: "UK postal address with postcode. Only for post." },
+          address: { type: "string", maxLength: 500, description: "UK postal address with postcode. Only for post." },
           expectedVersion: {
             type: "integer",
             minimum: 0,

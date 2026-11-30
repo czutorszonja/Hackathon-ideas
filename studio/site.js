@@ -16,7 +16,7 @@ export class AssistantMount {
   /**
    * The first chat message once the visitor has a key: what the assistant can do here.
    */
-  static GREETING = "I can change your measurements, the skirt's shape, length and fit, and the 3D preview, and explain the pattern and how much fabric to buy. I can also ask The Remnant Room for suitable fabric, its stock and the price of a cut, and, if you agree, add a cut to its basket in the shop's own window.";
+  static GREETING = "Hello. I can explain your fit band and how your pieces take in and let out, change your measurements or your outfit (bases, sleeves, lengths and legs, and the cloth), show what happens as your body changes, and work out the patterns and both cloths. If you allow it, I can also ask SZUGAR × Pipacs or SZUGAR × Kavics for pieces in your band, and The Remnant Room for deadstock cloth; anything added to a bag or basket is confirmed by you in that site's own window.";
 
   /**
    * The confirmation dialog's words for each irreversible action. Name each button after
@@ -41,10 +41,13 @@ export class AssistantMount {
         sandboxWorkerUrl: new URL("runtime/sandbox-worker.js", siteBase).href,
       });
       AssistantMount.engine = booted.engine;
+      // The runtime's chat input has only a placeholder for a name: give it a real one.
+      document.querySelector("#ns-input")?.setAttribute("aria-label", "Message the assistant");
       AssistantMount.defaultReview = booted.engine.onActionConfirm;
       booted.engine.onActionConfirm = AssistantMount.review;
       AssistantMount.defaultConsent = booted.engine.onConsent;
       booted.engine.onConsent = AssistantMount.consent;
+      AssistantMount.makeChatAccessible();
       // Without a key the chat cannot answer yet. This is the same test as the
       // runtime's "API key required" badge in runtime/ui.js.
       const needsKey = !booted.engine.mockLLM
@@ -197,8 +200,8 @@ export class AssistantMount {
    */
   static reviewDetails(action, args) {
     // Every studio action can be undone on the page, so none is irreversible and none
-    // gets this dialog. A partner's write, such as adding a cut to The Remnant Room's
-    // basket, opens in the partner's own window instead.
+    // gets this dialog. A partner's write, such as adding a piece to a designer's bag or a
+    // cut to The Remnant Room's basket, opens in the partner's own window instead.
     return {};
   }
 
@@ -266,6 +269,110 @@ export class AssistantMount {
   static finishDialog(dialog, resolve) {
     dialog.remove();
     resolve(dialog.returnValue === "confirm");
+  }
+
+  /**
+   * Make the chat usable with a screen reader and a keyboard. The runtime appends replies,
+   * consent cards and "will open its own window" prompts to #ns-msgs without a live region,
+   * and its agent cards are clickable divs. This mirrors each finished reply and each prompt
+   * into a polite live region, focuses a new window prompt (as consent() does for cards),
+   * and turns the agent cards into buttons.
+   */
+  static makeChatAccessible() {
+    const msgs = document.querySelector("#ns-msgs");
+    if (!msgs || typeof MutationObserver === "undefined") {
+      return;
+    }
+    const live = document.createElement("p");
+    live.id = "assistant-live";
+    live.setAttribute("aria-live", "polite");
+    live.setAttribute("aria-atomic", "true");
+    live.style.cssText = "position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0";
+    msgs.after(live);
+    const say = (text) => {
+      // Cleared first, so the same words said twice are still read.
+      live.textContent = "";
+      setTimeout(() => { live.textContent = text.slice(0, 1200); }, 60);
+    };
+    const pending = new Map();
+    // A reply streams in: read it once its text has stopped changing.
+    const settle = (node) => {
+      clearTimeout(pending.get(node));
+      pending.set(node, setTimeout(() => {
+        pending.delete(node);
+        const text = node.textContent.trim();
+        if (text && node.isConnected && node.dataset.said !== text) {
+          node.dataset.said = text;
+          say(`Assistant: ${text}`);
+        }
+      }, 900));
+    };
+    const message = (node) => (node && node.nodeType === 1 ? node.closest(".ns-msg") : node?.parentElement?.closest(".ns-msg"));
+    new MutationObserver((records) => {
+      for (const record of records) {
+        const nodes = record.type === "childList" ? [...record.addedNodes] : [record.target];
+        for (const node of nodes) {
+          const item = message(node);
+          if (!item || !msgs.contains(item) || item.classList.contains("ns-turn-status") || !item.classList.contains("bot")) {
+            continue;
+          }
+          if (item.classList.contains("ns-consent")) {
+            if (item.dataset.announced) {
+              continue;
+            }
+            item.dataset.announced = "1";
+            const title = item.querySelector(".ns-consent-title");
+            const buttons = [...item.querySelectorAll("button")].map((b) => b.textContent.trim());
+            say(`${title ? title.textContent.trim() : "The assistant needs your answer."} ${buttons.length ? `Choose ${buttons.join(", ")}.` : ""}`);
+            if (item.classList.contains("ns-action-window")) {
+              AssistantMount.focusCard(item);
+            }
+            continue;
+          }
+          settle(item);
+        }
+      }
+    }).observe(msgs, { childList: true, subtree: true, characterData: true });
+    const nodes = document.querySelector("#ns-anodes");
+    if (nodes) {
+      const decorate = () => {
+        for (const card of nodes.querySelectorAll(".ns-anode:not([role])")) {
+          const name = card.querySelector(".ns-aname")?.textContent.trim() || "Agent";
+          card.setAttribute("role", "button");
+          card.tabIndex = 0;
+          card.setAttribute("aria-label", `${name}: show its instructions and actions`);
+          card.addEventListener("keydown", (event) => {
+            if (event.key === "Enter" || event.key === " ") {
+              event.preventDefault();
+              card.click();
+            }
+          });
+        }
+      };
+      decorate();
+      new MutationObserver(decorate).observe(nodes, { childList: true });
+    }
+  }
+
+  /**
+   * Name a card in the chat after its title and focus the title, when focus is in the chat
+   * or on the page body (a visitor typing in the page's own form keeps focus).
+   *
+   * :param card: The card element.
+   */
+  static focusCard(card) {
+    const title = card.querySelector(".ns-consent-title");
+    if (!title) {
+      return;
+    }
+    card.setAttribute("role", "group");
+    card.setAttribute("aria-label", title.textContent);
+    const active = document.activeElement;
+    if (active && active !== document.body && !active.closest("#agent-app")) {
+      return;
+    }
+    title.tabIndex = -1;
+    title.focus();
   }
 
   /**

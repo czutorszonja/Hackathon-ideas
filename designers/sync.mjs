@@ -23,7 +23,7 @@ const SKILL = process.env.AGENTIFY_SKILL_DIR || "/home/user/cognizant-ai-labs/ag
 const SITES = ["pipacs", "kavics"];
 // Copied unchanged from the template into each site.
 const SHARED = [
-  "styles.css", "site-actions.js", "site.js", "js/shop.js",
+  "styles.css", "site-actions.js", "site.js", "js/shop.js", "js/collective.js",
   "bridge/bridge-actions.js", "bridge/bag-window.js",
   "tests", "fonts", "brand/szugar-mark.webp", "brand/szugar-mark-inline.webp",
 ];
@@ -102,6 +102,7 @@ async function syncSite(id) {
   // The site's own data, through the shared page code that now sits in the site.
   const shop = await import(pathToFileURL(path.join(site, "js", "shop.js")).href);
   const { DESIGNER: d, SHOP } = await import(pathToFileURL(path.join(site, "js", "catalogue.js")).href);
+  const { STUDIO } = await import(pathToFileURL(path.join(site, "js", "collective.js")).href);
   const problems = shop.catalogueProblems();
   if (problems.length) throw new Error(`${id}: catalogue problems:\n${problems.join("\n")}`);
   if (d.id !== id || d.network !== id) throw new Error(`${id}: DESIGNER.id and DESIGNER.network must be "${id}".`);
@@ -130,6 +131,8 @@ async function syncSite(id) {
     ASSISTANT_HEADING: escapeHtml(d.assistant.heading),
     ASSISTANT_SENTENCE: escapeHtml(d.assistant.sentence),
     NETWORK: escapeHtml(d.network),
+    STUDIO_URL: escapeHtml(STUDIO.url),
+    STUDIO_NAME: escapeHtml(STUDIO.name),
   });
   await writeFile(path.join(site, "index.html"), page);
 

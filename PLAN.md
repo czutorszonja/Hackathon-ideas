@@ -23,11 +23,23 @@ A collective of independent SZUGAR designer sites whose AI agents work together:
 - **Reversible**: every module is two full layers (side 1 print, side 2 plain), seams enclosed.
 
 ## Build phases
-1. Pattern engine for all modules (lower body; upper body) — drafted per Aldrich blocks, with adjusters, joins, reversible cutting.
-2. 3D preview for all modules on mannequin or scan; reversible face toggle; "your body changes" slider.
-3. SZUGAR visual identity + outfit builder in the studio.
-4. Two designer sites + deadstock supplier rebrand, agentified and linked.
-5. Host on separate HTTPS origins, replace local URLs, live test, Devpost write-up and video.
+Done (30 Nov 2026):
+1. DONE Pattern engine for all six modules (skirt base, skirt length, shorts base, trouser leg, bodice, sleeve) per Aldrich blocks, with waist tabs / side lacing, exact Fit Standard joins, reversible two-fabric cutting, outfit fabric estimate and zero-waste leftovers idea (studio/js/garments/).
+2. DONE 3D preview of every module on the mannequin or a scan, reversible face toggle, "your body changes" slider (studio/js/preview3d.js and friends).
+3. DONE SZUGAR visual identity and outfit builder in the studio (network szugar_studio).
+4. DONE Two designer sites (designers/pipacs, designers/kavics) and the deadstock supplier rebrand (fabric-shop, network remnant_room), agentified and linked through consent-gated bridges.
+   Tests: studio 190, fabric-shop 56, pipacs 46, kavics 46, all passing; every `build_network.mjs --check` up to date.
+
+Remaining:
+5. Host the four sites on separate HTTPS origins, then replace the local URLs:
+   - studio/js/config.js lines 9, 21-22, 28-29 (fabricShopUrl, designer url + network)
+   - studio/szugar_studio.hocon lines 44-46 and 125-127 (partner networks), then rebuild studio/szugar_studio.network.json
+   - studio/bridge/bridge-actions.js lines 26-28 and studio/agent-manifest.json lines 28-30 (trusted partner origins)
+   - fabric-shop/bridge/basket-window.js line 29 and fabric-shop/js/catalog.js line 579 (studio origin)
+   - designers/{pipacs,kavics,_template}/bridge/bag-window.js line 32 and js/collective.js line 8 (studio origin); run designers/sync.mjs after editing _template
+   - re-run all builds with --check, all tests, and scripts/check_partner.mjs against each hosted origin.
+6. Live end-to-end test with a real visitor key (Otari, alibaba/qwen3.8-flash): studio -> designers search/check/add-to-bag -> supplier, every consent card.
+7. Devpost write-up and demo video before 11 Jan 2027.
 
 ## Source material
 The founder's 2022 business report, concept development report and 2023 CYP essay (not in the repo). Key points are summarised in the project memory and in this plan.

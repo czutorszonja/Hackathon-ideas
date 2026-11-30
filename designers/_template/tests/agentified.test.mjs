@@ -321,17 +321,16 @@ class AgentifiedSiteTest {
    * :return: A list of argument sets.
    */
   static refusedCalls(state) {
+    // (over-long name, email and address never reach the page: the schema's maxLength
+    // matches the page's own limits, so the runtime refuses them first)
     const valid = AgentifiedSiteTest.irreversibleArguments(state);
     const noAddress = {...valid};
     delete noAddress.address;
     return [
       {...valid, name: "A"},
-      {...valid, name: "N".repeat(101)},
       {...valid, email: "test.visitor@example"},
-      {...valid, email: `${"e".repeat(190)}@example.com`},
       noAddress,
       {...valid, address: "1 Street"},
-      {...valid, address: "A".repeat(501)},
       {
         ...AgentifiedSiteTest.irreversibleArguments(state),
         expectedVersion: state.version + 1,
@@ -444,7 +443,10 @@ class AgentifiedSiteTest {
     assert.ok(instructions.includes("This site cannot take real payment, make or post real pieces"));
     assert.ok(instructions.includes("never push extra pieces, urgency or discounts"), "The agent serves the visitor, not sales.");
     assert.ok(instructions.includes("never guess a band"));
-    assert.ok(instructions.includes("call website_find_band"), "Bands from girths come from the standard's rule, not the model.");
+    assert.ok(instructions.includes("never work a band out yourself"), "Bands from girths come from the standard's rule, not the model.");
+    assert.ok(!instructions.includes("website_find_band"), "How to work names no website_* tool a partner's run lacks.");
+    assert.ok(instructions.includes("the returns and alterations policy"), "Policies are read from the state, not copied.");
+    assert.ok(!instructions.includes("one free alteration"), "Policies are read from the state, not copied.");
     assert.ok(!instructions.includes("such as a basket, a booking or an order"), "The shop has bag and order tools.");
     assert.ok(!instructions.includes("a phone number"), "The shop state has no phone number.");
   }

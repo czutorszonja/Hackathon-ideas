@@ -30,7 +30,7 @@ export const DESIGNER = {
       "My bust is 98 cm, waist 80 and hip 106. Which band am I, and which bodices fit?",
       "Is the bishop sleeve in stock in band D, and will it zip onto a band-D bodice from another SZUGAR designer?",
       "Add the gingham shorts base in band B to my bag.",
-      "Place a demo order for my bag, posted to 12 Mare Street, London E8 4RP. I'm Ana Kis, ana@example.com.",
+      "Order the poppy mini skirt base in band C as a demo, for collection. I'm Ana Kis, ana@example.com.",
       "Can you shorten a dress I bought elsewhere, or give me a discount code?",
     ],
     styleLine: "70s folk prints: poppies, market stripes and picnic gingham, each reversible to a plain colour.",
@@ -41,7 +41,7 @@ export const SHOP = {
   demoNotice: "SZUGAR × Pipacs is a fictional demo shop: no payment is taken and nothing is made or posted.",
   fulfilment: {
     post: { label: "Royal Mail tracked, UK", pricePence: 495, freeOverPence: 20000, note: "£4.95, free on orders of £200 or more." },
-    collect: { label: "Collect from the SZUGAR collective pop-up, Hackney, London", pricePence: 0, note: "Free. Saturdays 11:00–17:00." },
+    collect: { label: "Collect from the Pipacs stall, Poppy Row market, Hollowmere (a made-up place for this demo)", pricePence: 0, note: "Free. Saturdays 11:00–17:00." },
   },
   madeToMeasure: "Made to measure costs £40 more than a band piece and takes 2–3 weeks. After ordering you send your bust, waist, hip and height (or your SZUGAR Studio measurements).",
   returns: "Unworn band pieces can be returned within 30 days. Made-to-measure pieces get one free alteration instead.",

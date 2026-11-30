@@ -21,7 +21,7 @@
   --ok: #1f6b45;
   --bad: #a3271b;
   --bad-soft: #f8e1dc;
-  --focus: #c4952f;
+  --focus: #8a6418;        /* dark brass: >= 4.2:1 on cream and cards (3:1 needed for a focus ring) */
 
   --radius: 12px;
   --radius-sm: 8px;
@@ -105,6 +105,8 @@ a:hover { color: var(--green-900); }
   display: inline-grid; place-items: center; background: var(--green-900); color: var(--cream); font-size: .85rem;
 }
 .basket-chip:focus-visible { outline-color: var(--cream); }
+/* On the deep-green masthead the dark brass ring is faint: use light brass (6.7:1). */
+.masthead :focus-visible { outline-color: var(--brass-light); }
 @media (max-width: 420px) {
   .brand-name { font-size: 1.12rem; }
   .chip-label { display: none; }
@@ -151,7 +153,8 @@ label, legend { font-weight: 600; font-size: .92rem; color: var(--ink); }
 input, select, textarea, button { font: inherit; color: inherit; }
 input[type="search"], input[type="text"], input[type="email"], input:not([type]), input[type="number"], select, textarea {
   width: 100%; min-height: 44px; padding: 8px 12px;
-  background: #fff; border: 1.5px solid var(--line-2); border-radius: var(--radius-sm);
+  /* the border is what shows a field is a field: --ink-3 keeps it at 3:1 or more (WCAG 1.4.11) */
+  background: #fff; border: 1.5px solid var(--ink-3); border-radius: var(--radius-sm);
 }
 textarea { resize: vertical; }
 select {
@@ -525,3 +528,19 @@ body > dialog button { margin-right: 8px; }
 .assistant-review button:hover { background: var(--green-700); border-color: var(--green-700); }
 .assistant-review .assistant-decline:hover { background: var(--cream-2); }
 .assistant-review h2:focus-visible { outline: none; }
+
+/* The runtime's small controls (the actions summary, the API-key help link): give them
+   at least 24 px targets (WCAG 2.2 target size). */
+#agent-app summary { min-height: 24px; padding-block: 3px; }
+#agent-app .ns-key-help a { display: inline-block; min-height: 24px; padding-block: 3px; }
+/* The runtime's warning hint (#b45309) is 4.46:1 on the cream page: use brass ink (5.8:1). */
+#agent-app .ns-hint.warn { color: var(--brass-ink); }
+
+/* Agent cards: the whole name shows (the runtime cuts it with an ellipsis), and keyboard focus is visible. */
+#agent-app .ns-anode .ns-aname { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.3; }
+#agent-app .ns-anode:focus-visible { outline: 3px solid currentColor; outline-offset: 2px; }
+
+/* Assistant controls: borders at 3:1 or more against the field and the panel (WCAG 1.4.11). */
+#agent-app input:not([type="checkbox"]):not([type="radio"]), #agent-app select, #agent-app textarea,
+#agent-app .ns-devtoggle, #agent-app button.ghost, #agent-app .ns-w-btn.ghost { border-color: var(--ink-3); }
+#agent-app #ns-newchat { border-color: var(--ink-3) !important; color: var(--ink-2) !important; }

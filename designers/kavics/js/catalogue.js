@@ -30,7 +30,7 @@ export const DESIGNER = {
       "My waist is 92 cm and my hips 118. Which band am I in for shorts?",
       "How much is the wide-leg trouser pair made to measure, and how long does it take?",
       "Add the indigo bell sleeves in band C to my bag.",
-      "Place a demo order for my bag for collection. I'm Rhian Moss, rhian@example.com.",
+      "Order the hemp shorts base in band B as a demo, for collection. I'm Rhian Moss, rhian@example.com.",
       "Can you post me fabric swatches, or dye a piece to a colour I choose?",
     ],
     styleLine: "Undyed linen, sage hemp and natural indigo, each reversible to a plain stone, oat or indigo face.",
@@ -41,7 +41,7 @@ export const SHOP = {
   demoNotice: "SZUGAR × Kavics is a fictional demo shop: no payment is taken and nothing is made or posted.",
   fulfilment: {
     post: { label: "Royal Mail tracked, UK, in a reused box", pricePence: 395, freeOverPence: 15000, note: "£3.95, free on orders of £150 or more." },
-    collect: { label: "Collect from the Kavics studio, Bristol", pricePence: 0, note: "Free. Thursdays and Fridays 10:00–16:00." },
+    collect: { label: "Collect from the Kavics workroom, Stonebrook (a made-up place for this demo)", pricePence: 0, note: "Free. Thursdays and Fridays 10:00–16:00." },
   },
   madeToMeasure: "Made to measure costs £40 more than a band piece and takes 2–3 weeks. After ordering you send your bust, waist, hip and height (or your SZUGAR Studio measurements).",
   returns: "Unworn band pieces can be returned within 30 days. Made-to-measure pieces get one free alteration instead.",

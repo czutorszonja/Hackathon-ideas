@@ -12,7 +12,7 @@
 // underarm. Grids are rows x (cols + 1) vertices; the last column repeats the
 // first so the print wraps without a visible seam.
 
-import { ADJUST_RANGE_CM, ADJUSTERS } from './standard.js';
+import { ADJUST_RANGE_CM, ADJUSTERS, FIT_BANDS } from './standard.js';
 
 const TAU = Math.PI * 2;
 const GAP = 0.6;            // cloth clearance over the body (cm): >= 0.5 cm everywhere
@@ -959,10 +959,31 @@ function tabSetting(takeIn) {
 const BUTTON_WORDS = ['', 'first (let out)', 'middle', 'last (fully in)'];
 const ellipsePerim = (a, b) => Math.PI * (3 * (a + b) - Math.sqrt((3 * a + b) * (a + 3 * b)));
 const room = (grow, shrink) => `Room to grow about ${r1(Math.max(0, grow))} cm, or to shrink about ${r1(Math.max(0, shrink))} cm, before another band is needed.`;
-/** What to do when a piece no longer fits: another band, or (made to measure) a re-draft. */
-function advice(draft, dir) {
-  if (draft && draft.fitMode === 'measure') return 'It was made to measure: re-draft it to your new measurements.';
-  return dir === 'smaller' ? 'A smaller band will fit better.' : 'A larger band, or made to measure, will fit better.';
+/**
+ * What to do when a piece no longer fits: another band, or (made to measure) a re-draft.
+ * g: the body girths (g.deltaCm: the body change being shown, 0 = as measured today).
+ * joinLimited: the tight place is the join itself, whose size the band fixes, so only a
+ * bigger band's join helps (and there is none past the largest band).
+ */
+function advice(draft, dir, g = null, joinLimited = false) {
+  const band = draft && draft.band;
+  const largest = FIT_BANDS[FIT_BANDS.length - 1].id;
+  const smallest = FIT_BANDS[0].id;
+  const changed = !!g && Math.abs(Number(g.deltaCm) || 0) > 0.05;
+  if (draft && draft.fitMode === 'measure') {
+    if (joinLimited && band === largest) return `Its join is already band ${largest}'s, the largest the SZUGAR Fit Standard defines, so a re-draft can't make it bigger; please contact SZUGAR about a one-off piece.`;
+    return changed
+      ? 'It was made to measure: re-draft it to your new measurements.'
+      : 'It was made to measure from these measurements, so check them; a re-draft follows any correction.';
+  }
+  if (dir === 'smaller') return band === smallest ? `Band ${smallest} is the smallest band, so made to measure will fit better.` : 'A smaller band will fit better.';
+  if (joinLimited && band === largest) return `No band has a bigger join than band ${largest}; please contact SZUGAR about a one-off piece.`;
+  return band === largest ? `Band ${largest} is the largest band, so made to measure will fit better.` : 'A larger band, or made to measure, will fit better.';
+}
+/** Advice when one girth fits the band and another stays loose: a smaller band would not fit the first. */
+function oneGirthAdvice(draft, g = null) {
+  if (draft && draft.fitMode === 'measure') return advice(draft, 'smaller', g);
+  return 'A smaller band would not fit your other measurement; made to measure will fit better.';
 }
 const NOUN1 = { 'skirt-length': 'skirt length', 'trouser-leg': 'trouser leg', sleeve: 'sleeve' };
 const NOUN = { 'skirt-length': 'skirt length', 'trouser-leg': 'pair of trouser legs', sleeve: 'pair of sleeves', 'skirt-base': 'skirt base', 'shorts-base': 'shorts base', bodice: 'bodice' };
@@ -980,6 +1001,17 @@ export function providedJoin(draft) {
   if (draft.kind === 'shorts-base' && Number.isFinite(Number(s3.legJoinCirc))) return { join: 'trouser-leg', circ: Number(s3.legJoinCirc) };
   if (draft.kind === 'bodice' && Number.isFinite(Number(s3.sleeveJoinCirc))) return { join: 'sleeve', circ: Number(s3.sleeveJoinCirc) };
   return null;
+}
+/** Body girth along a limb from its join, as a share of the upper arm / thigh: [d cm, share]. */
+const ARM_TAPER = [[0, 1.03], [10, 0.94], [20, 0.8], [30, 0.8], [40, 0.59], [46, 0.54]];
+const LEG_TAPER = [[0, 0.99], [12, 0.75], [24, 0.6], [30, 0.57], [42, 0.58], [54, 0.42], [62, 0.37]];
+function taper(table, d) {
+  if (d <= table[0][0]) return table[0][1];
+  for (let i = 1; i < table.length; i++) {
+    const [d1, v1] = table[i];
+    if (d <= d1) { const [d0, v0] = table[i - 1]; return lerp(v0, v1, (d - d0) / (d1 - d0)); }
+  }
+  return table[table.length - 1][1];
 }
 /** Join circumferences must match exactly (Fit Standard); allow float noise only. */
 const JOIN_MATCH_CM = 0.25;
@@ -1014,9 +1046,12 @@ export function moduleFit(draft, girths, ctx = {}) {
     const want = W - (gw + Math.max(eW, WAIST_MIN_EASE)); // take-in wanted at the waist
     const hipNeed = gh + CLOTH_EASE;                        // the hip line must clear the hips
     const hipShort = hipNeed - Hc;
+    // the hip line is drafted for the band top (or your hip + half the range); fully
+    // taken in it still sits this much looser than intended over your hips
+    const hipLoose = (Hc - eH) - gh - range;
     let status = 'fits';
     let set;
-    if (want < -0.05) { status = 'tight'; set = tabSetting(0); } else if (hipShort > 0.05) { status = 'tight'; set = tabSetting(0); } else if (want > range + 0.05) { status = 'loose'; set = tabSetting(range); } else set = tabSetting(want);
+    if (want < -0.05) { status = 'tight'; set = tabSetting(0); } else if (hipShort > 0.05) { status = 'tight'; set = tabSetting(0); } else if (want > range + 0.05 || hipLoose > 0.05) { status = 'loose'; set = tabSetting(Math.min(want, range)); } else set = tabSetting(want);
     const T = set.takeInCm;
     // the tabs take in the waist fully and the hip line by up to half; the hip
     // is never drawn smaller than the hips need nor bigger than it is finished
@@ -1024,11 +1059,14 @@ export function moduleFit(draft, girths, ctx = {}) {
     const vent = kind === 'shorts-base' ? 'side vents' : 'side vents';
     let message;
     if (status === 'tight' && want < -0.05) {
-      message = `${label}: too tight at the waist even with both tabs let right out, so the ${vent} can't close (about ${r1(-want)} cm short). ${advice(draft, 'larger')}`;
+      message = `${label}: too tight at the waist even with both tabs let right out, so the ${vent} can't close (about ${r1(-want)} cm short). ${advice(draft, 'larger', g)}`;
     } else if (status === 'tight') {
-      message = `${label}: snug over the hips: the finished hip is ${r1(Hc)} cm and your hips need about ${r1(hipShort)} cm more${want > range + 0.05 ? ', even though the waist is loose' : ''}. ${advice(draft, 'larger')}`;
+      message = `${label}: snug over the hips: the finished hip is ${r1(Hc)} cm and your hips need about ${r1(hipShort)} cm more${want > range + 0.05 ? ', even though the waist is loose' : ''}. ${advice(draft, 'larger', g)}`;
+    } else if (status === 'loose' && want > range + 0.05) {
+      const hipToo = hipLoose > 0.05 ? `, and about ${r1(hipLoose)} cm loose over the hips` : '';
+      message = `${label}: still ${r1(want - range)} cm loose at the waist with both tabs fully in${hipToo}. ${advice(draft, 'smaller', g)}`;
     } else if (status === 'loose') {
-      message = `${label}: still ${r1(want - range)} cm loose at the waist with both tabs fully in. ${advice(draft, 'smaller')}`;
+      message = `${label}: the waist fits with the tabs taken in ${set.takeInCm} cm, but it stays about ${r1(hipLoose)} cm loose over the hips even fully taken in. ${oneGirthAdvice(draft, g)}`;
     } else {
       const both = T === 0 ? 'both tabs let right out (on the first button)'
         : set.left === set.right ? `both tabs on the ${BUTTON_WORDS[set.left]} button (taken in ${T} cm)`
@@ -1054,19 +1092,24 @@ export function moduleFit(draft, girths, ctx = {}) {
     const gB = (needB - C_b) / 2; const gW = (needW - C_w) / 2;
     const J = num(s3.sleeveJoinCirc, 37);
     const armCap = num(c.armAtCap, NaN);
-    const capShort = Number.isFinite(armCap) ? armCap + LIMB_EASE - J : -1;
+    // compared as the message shows them (to 0.1 cm), so 'needs more' is never 0.0 cm
+    const capShort = Number.isFinite(armCap) ? r1(LIMB_EASE) - r1(J - armCap) : -1;
     let status = 'fits';
     if (gB > maxGap + 0.05 || gW > maxGap + 0.05 || capShort > 0.05) status = 'tight';
-    else if (gB < -0.05 && gW < -0.05) status = 'loose';
+    else if (gB < -0.05 || gW < -0.05) status = 'loose'; // laced edge to edge and still loose on bust or waist
     const gapB = clamp(gB, 0, maxGap); const gapW = clamp(gW, 0, maxGap);
     let message;
     if (status === 'tight' && (gB > maxGap + 0.05 || gW > maxGap + 0.05)) {
       const where = gB - maxGap >= gW - maxGap ? 'bust' : 'waist';
-      message = `${label}: the side lacing is fully open and it is still tight at the ${where} (${r1(2 * (Math.max(gB, gW) - maxGap))} cm short), so the lacing gapes past its underlay. ${advice(draft, 'larger')}`;
+      message = `${label}: the side lacing is fully open and it is still tight at the ${where} (${r1(2 * (Math.max(gB, gW) - maxGap))} cm short), so the lacing gapes past its underlay. ${advice(draft, 'larger', g)}`;
     } else if (status === 'tight') {
-      message = `${label}: the cap sleeves are snug on the upper arm (they open to ${r1(J)} cm; your arm needs about ${r1(capShort)} cm more). ${advice(draft, 'larger')}`;
+      message = `${label}: the cap sleeves are snug on the upper arm (they open to ${r1(J)} cm; your arm needs about ${r1(capShort)} cm more). ${advice(draft, 'larger', g, true)}`;
+    } else if (status === 'loose' && gB < -0.05 && gW < -0.05) {
+      message = `${label}: laced edge to edge and still ${r1(-2 * gB)} cm loose at the bust and ${r1(-2 * gW)} cm at the waist. ${advice(draft, 'smaller', g)}`;
     } else if (status === 'loose') {
-      message = `${label}: laced edge to edge and still ${r1(-2 * Math.max(gB, gW))} cm loose. ${advice(draft, 'smaller')}`;
+      const [lw, fw, fg, fgap] = gB < -0.05 ? ['bust', 'waist', gW, gapW] : ['waist', 'bust', gB, gapB];
+      const fitsAt = fg > 0.05 ? `open ${r1(fgap)} cm each side at the ${fw}` : `closed at the ${fw}`;
+      message = `${label}: the side lacing fits the ${fw} (${fitsAt}), but laced edge to edge it stays ${r1(-2 * Math.min(gB, gW))} cm loose at the ${lw}. ${oneGirthAdvice(draft, g)}`;
     } else {
       const at = (gg, gap, where) => (gg < -0.05 ? `laced closed at the ${where} with ${r1(-2 * gg)} cm to spare` : `open ${r1(gap)} cm each side at the ${where}`);
       message = `${label}: fits, with the side lacing ${at(gB, gapB, 'bust')} and ${at(gW, gapW, 'waist')}. ${room(2 * (maxGap - Math.max(gB, gW)), 2 * Math.max(gB, gW))}`;
@@ -1083,9 +1126,11 @@ export function moduleFit(draft, girths, ctx = {}) {
   const L = rings[rings.length - 1].d;
   const hasBase = c.hasBase !== false;
   // body girth under each ring: from the body itself when known, else from the measurements
+  // (typical limb tapers, as shares of the upper arm / thigh, measured on the
+  // mannequin: elbow ~0.8, wrist ~0.54; knee ~0.57, calf ~0.58, ankle ~0.37)
   const fallback = {
-    sleeve: (d) => num(g.upperArm, J - 8) * (d < 12 ? 1.04 : lerp(0.92, 0.62, clamp((d - 12) / 40, 0, 1))),
-    'trouser-leg': (d) => num(g.thigh, J - 14) * lerp(0.93, 0.62, clamp(d / 45, 0, 1)),
+    sleeve: (d) => num(g.upperArm, J - 8) * taper(ARM_TAPER, d),
+    'trouser-leg': (d) => num(g.thigh, J - 14) * taper(LEG_TAPER, d),
     'skirt-length': (d) => num(g.hip, J - 14) * lerp(0.967, 0.8, clamp(d / 30, 0, 1)),
   }[kind];
   const along = typeof c.bodyAlong === 'function' ? c.bodyAlong : fallback;
@@ -1099,7 +1144,9 @@ export function moduleFit(draft, girths, ctx = {}) {
     }
   }
   const atJoin = along ? along(0) : 0;
-  const tight = !!worst && worst.spare < (kind === 'skirt-length' ? CLOTH_EASE : LIMB_EASE) + 0.05;
+  // compared as the message shows them (to 0.1 cm): never 'leaves 3.6 cm, less than the 3.6 cm it needs'
+  const tight = !!worst && r1(worst.spare) < r1(kind === 'skirt-length' ? CLOTH_EASE : LIMB_EASE);
+  const atZip = !!worst && worst.d < 6 && kind !== 'skirt-length';
   const placeName = (d) => {
     if (kind === 'sleeve') return d < 6 ? 'the upper arm at the zip' : d >= L - 6 ? (L > 35 ? 'the wrist' : 'the elbow') : 'the arm';
     if (kind === 'trouser-leg') return d < 6 ? 'the thigh at the zip' : d >= L - 6 ? (L > 45 ? 'the ankle' : 'the knee') : 'the leg';
@@ -1126,9 +1173,10 @@ export function moduleFit(draft, girths, ctx = {}) {
   }
   let message;
   if (tight) {
-    message = worst.spare > 1.5
-      ? `${label}: snug at ${placeName(worst.d)} (${r1(worst.circ)} cm of cloth round about ${r1(worst.body)} cm of body). ${advice(draft, 'larger')}`
-      : `${label}: too tight at ${placeName(worst.d)} (${r1(worst.circ)} cm of cloth round about ${r1(worst.body)} cm of body), so it can't close there. ${advice(draft, 'larger')}`;
+    const need = kind === 'skirt-length' ? CLOTH_EASE : LIMB_EASE;
+    message = worst.spare > 0.05
+      ? `${label}: snug at ${placeName(worst.d)}: ${r1(worst.circ)} cm of cloth round about ${r1(worst.body)} cm of body leaves ${r1(worst.spare)} cm of ease, less than the ${r1(need)} cm it needs to move freely. ${advice(draft, 'larger', g, atZip)}`
+      : `${label}: too tight at ${placeName(worst.d)}: ${r1(worst.circ)} cm of cloth round about ${r1(worst.body)} cm of body, so it can't close there. ${advice(draft, 'larger', g, atZip)}`;
   } else {
     const where = kind === 'sleeve' ? 'your upper arm' : kind === 'trouser-leg' ? 'your thigh' : 'your hips and thighs';
     const spare = atJoin > 0 ? `, about ${Math.max(0, Math.round(J - atJoin))} cm more than ${where} there` : '';
@@ -2564,7 +2612,7 @@ export function buildOutfit(drafts, profile, opts = {}) {
     // safety net: a module that had to open must never report 'fits'
     const openCm = res.openCm || 0;
     if (openCm > 0.5 && fits[i].status !== 'tight' && fits[i].status !== 'mismatch') {
-      fits[i] = { ...fits[i], status: 'tight', message: `${d.label || d.kind}: too small for this body in places, so it can't close there (about ${r1(openCm)} cm short). ${advice(d, 'larger')}` };
+      fits[i] = { ...fits[i], status: 'tight', message: `${d.label || d.kind}: too small for this body in places, so it can't close there (about ${r1(openCm)} cm short). ${advice(d, 'larger', girths)}` };
     }
     built[i] = {
       index: i, kind: d.kind, label: d.label || d.kind, type, fit: fits[i],

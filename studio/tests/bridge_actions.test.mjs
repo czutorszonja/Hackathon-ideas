@@ -1,7 +1,7 @@
 // Checks what the studio shares with other agent sites through its action bridge
-// (bridge/bridge-actions.js): one read, estimate_skirt, for every site. It runs the
+// (bridge/bridge-actions.js): one read, estimate_outfit, for the partner sites. It runs the
 // studio's own drafting code on a fresh page object and reads nothing from any page.
-// Run from /home/user/pattern-studio: node --test "studio/tests/bridge*.test.mjs"
+// Run from the repository root: node --test "studio/tests/bridge*.test.mjs"
 // These tests use the real studio code with no document, as in the bridge's hidden frame,
 // which has no studio page. They call no LLM provider.
 import assert from "node:assert/strict";
@@ -9,8 +9,11 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { registerActions } from "../bridge/bridge-actions.js";
 import { App, StudioPage } from "../js/app.js";
-import { draftSkirt, estimateFabric, normalizeStyle } from "../js/drafting.js";
+import { draftModule } from "../js/garments/index.js";
+import { joinCircumference } from "../js/standard.js";
 import { SiteActions } from "../site-actions.js";
+
+const BODY = {bust: 92, waist: 72, hip: 98, hipDepth: 20.5, height: 165};
 
 /**
  * Checks the bridge's action against the page's own and the drafting code.
@@ -39,115 +42,110 @@ class BridgeActionsTest {
   }
 
   /**
-   * The bridge shares one read with every site, with the page action's name and input,
+   * The bridge shares one read with the partner sites, with the page action's name and input,
    * listed in the manifest's agentTools, and the bridge's manifest loads this module.
    */
   static async testSharesOneReadWithEverySite() {
     const shared = await BridgeActionsTest.shared();
-    assert.deepEqual([...shared.keys()], ["estimate_skirt"]);
-    const estimate = shared.get("estimate_skirt");
+    assert.deepEqual([...shared.keys()], ["estimate_outfit"]);
+    const estimate = shared.get("estimate_outfit");
     assert.equal(estimate.effect, "read");
     assert.equal(estimate.availability, "bridge");
-    // The owner confirmed it returns only what the public studio works out from the
-    // figures given, so every site may call it.
-    assert.deepEqual(estimate.callerOrigins, ["*"]);
-    assert.ok(estimate.description.includes("Changes nothing."));
-    // A caller has no website_* tools, so the description names none.
-    assert.ok(!estimate.description.includes("website_"));
-    assert.deepEqual(estimate.inputSchema, BridgeActionsTest.page().get("estimate_skirt").inputSchema);
+    // The owner confirmed it returns only what the public page works out for anyone.
+    // the partner sites in allowed_peers, never every site: the calling visitor's measurements go into it
+    assert.deepEqual(estimate.callerOrigins, ["http://[::1]:8082", "http://[::1]:8083", "http://localhost:8081"]);
+    assert.ok(estimate.description.includes("Changes nothing"));
+    assert.deepEqual(estimate.inputSchema, BridgeActionsTest.page().get("estimate_outfit").inputSchema);
     const manifest = JSON.parse(await readFile(new URL("../agent-manifest.json", import.meta.url), "utf8"));
-    assert.ok(manifest.actions.agentTools.includes("estimate_skirt"));
-    assert.equal(manifest.actions.bridge, "./bridge/action-bridge.html");
+    assert.ok(manifest.actions.agentTools.includes("estimate_outfit"));
     const bridge = JSON.parse(await readFile(new URL("../bridge/agent-manifest.json", import.meta.url), "utf8"));
     assert.equal(bridge.actions.module, "./bridge-actions.js");
+    assert.equal(bridge.networks[0].name, "szugar_studio");
   }
 
   /**
-   * The shared estimate gives what the drafting code gives on the studio's default fit,
-   * worked out by hand where the rules are simple, and the page action's answer.
+   * The estimate gives the drafting code's own sizes and the Fit Standard's joins, for a
+   * band outfit and a made-to-measure one.
    */
   static async testEstimateMatchesTheDraftingCode() {
-    const estimate = (await BridgeActionsTest.shared()).get("estimate_skirt");
-    const cases = [
-      {waist: 72, hip: 98, hipDepth: 20.5, skirtLength: 58},
-      {waist: 84, hip: 110, hipDepth: 22, skirtLength: 62, silhouette: "a-line", fabricWidthCm: 112},
-      {waist: 64, hip: 90, hipDepth: 19, skirtLength: 54, silhouette: "flared", lengthCm: 75, fabricWidthCm: 140},
-    ];
-    for (const args of cases) {
-      const result = await estimate.execute(args);
-      assert.equal(result.ok, true, result.reason);
-      const style = {...normalizeStyle({silhouette: args.silhouette || "straight"}), lengthCm: args.lengthCm ?? args.skirtLength, hemFlareCm: null};
-      const drafted = draftSkirt({waist: args.waist, hip: args.hip, hipDepth: args.hipDepth, skirtLength: args.skirtLength}, style);
-      const fabric = estimateFabric(drafted.draft, {fabricWidthCm: args.fabricWidthCm || 150, directional: false});
-      assert.deepEqual(result.finished, drafted.draft.summary);
-      assert.equal(result.recommendedMetres, fabric.recommendedMetres);
-      assert.deepEqual(result.notes, fabric.notes);
-      assert.deepEqual(result.warnings, drafted.draft.warnings);
-      assert.equal(result.fabricWidthCm, args.fabricWidthCm || 150);
-      // By hand: 1 cm waist ease and 3 cm hip ease on the default fit.
-      assert.equal(result.finished.waistFinishedCm, args.waist + 1);
-      assert.equal(result.finished.hipFinishedCm, args.hip + 3);
-      assert.equal(result.finished.lengthCm, args.lengthCm ?? args.skirtLength);
-      assert.deepEqual(result.fit, {waistEaseCm: 1, hipEaseCm: 3, seamAllowanceCm: 1.5, hemAllowanceCm: 4, waistband: {on: true, widthCm: 3}});
-      // The page's own action gives the same answer.
-      assert.deepEqual(App.page.estimateSkirt(args), result);
+    const estimate = (await BridgeActionsTest.shared()).get("estimate_outfit");
+    const modules = [{kind: "bodice", options: {neckline: "v"}}, {kind: "sleeve", options: {shape: "puff", length: "elbow"}}, {kind: "skirt-base"}, {kind: "skirt-length", options: {length: "maxi"}}];
+    const result = await estimate.execute({measurements: BODY, modules, fabricWidthCm: 140});
+    assert.equal(result.ok, true);
+    assert.deepEqual(result.modules.map((m) => m.band), ["B", "B", "B", "B"]);
+    for (let i = 0; i < modules.length; i++) {
+      const own = draftModule(modules[i].kind, {measurements: BODY, fit: {mode: "band", band: "B"}, options: modules[i].options});
+      assert.deepEqual(result.modules[i].finished, JSON.parse(JSON.stringify(own.draft.summary)));
     }
+    assert.equal(result.modules[1].joins[0].circumferenceCm, joinCircumference("sleeve", "B"));
+    assert.equal(result.modules[3].joins[0].circumferenceCm, joinCircumference("skirt-length", "B"));
+    assert.ok(result.joinChecks.every((j) => j.ok));
+    assert.equal(result.fabric.widthCm, 140);
+    assert.ok(result.fabric.side1Metres > 0 && result.fabric.side2Metres > 0);
+    assert.equal(result.fabric.totalMetres, Math.round((result.fabric.side1Metres + result.fabric.side2Metres) * 10) / 10);
+    // The page's own action gives the same answer.
+    assert.deepEqual(await BridgeActionsTest.page().get("estimate_outfit").execute({measurements: BODY, modules, fabricWidthCm: 140}), result);
+    // Made to measure: drafted at the waist + 5 cm, joins of the band the standard gives.
+    const mtm = await estimate.execute({measurements: BODY, modules: [{kind: "shorts-base"}, {kind: "trouser-leg"}], fit: {mode: "measure"}});
+    assert.equal(mtm.ok, true);
+    assert.equal(mtm.modules[0].fitMode, "measure");
+    assert.equal(mtm.modules[0].joins[0].circumferenceCm, mtm.modules[1].joins[0].circumferenceCm);
+    assert.ok(mtm.joinChecks[0].ok);
+    // A sleeve with no bodice is reported as missing, plainly.
+    const lone = await estimate.execute({measurements: BODY, modules: [{kind: "sleeve"}]});
+    assert.deepEqual(lone.missing, ["Sleeves need a bodice to zip onto."]);
   }
 
   /**
-   * The estimate uses a fresh page object: what one visitor did on a page never reaches
-   * a caller, and the call changes no page.
+   * The estimate reads nothing from the visitor's page and changes nothing on it.
    */
   static async testEstimateReadsNoPage() {
-    const estimate = (await BridgeActionsTest.shared()).get("estimate_skirt");
-    const args = {waist: 70, hip: 96, hipDepth: 20, skirtLength: 56};
+    const estimate = (await BridgeActionsTest.shared()).get("estimate_outfit");
+    const args = {measurements: BODY, modules: [{kind: "bodice"}]};
     const first = await estimate.execute(args);
-    // A visitor's page with other measurements, a looser fit and a scan.
-    assert.equal(App.page.setMeasurements({waist: 90, hip: 116, bust: 101, height: 172}).ok, true);
-    assert.equal(App.page.setStyle({silhouette: "flared", hipEaseCm: 8}).ok, true);
-    App.page.holdScanResult({ok: true, confidence: "good", notes: ["Scanned in a hallway"], warnings: [], measurements: {waist: 90, hip: 116, hipDepth: 21, skirtLength: 60, waistHeight: 104, hipHeight: 83}});
-    const page = App.page.getState();
-    const second = await estimate.execute(args);
-    assert.deepEqual(second, first);
-    assert.deepEqual(App.page.getState(), page);
-    const text = JSON.stringify(second);
-    for (const visitorValue of ["hallway", "116", "172", "101", "measurementSource", "scan"]) {
-      assert.ok(!text.includes(visitorValue), `The shared estimate contains "${visitorValue}" from a visitor's page.`);
-    }
-    assert.ok(new StudioPage().estimateSkirt(args).ok);
+    // Change the page a lot: other measurements, a band, another outfit and a scan.
+    assert.equal(App.page.setMeasurements({bust: 120, waist: 100, hip: 125}).ok, true);
+    assert.equal(App.page.setFitMode({mode: "band", band: "F"}).ok, true);
+    assert.equal(App.page.usePreset("travel-trousers").ok, true);
+    App.page.holdScanResult({ok: true, confidence: "good", notes: ["Scanned in a hallway"], warnings: [], measurements: {bust: 120, waist: 100, hip: 125, hipDepth: 21, height: 170, waistHeight: 104, hipHeight: 83}});
+    const before = App.page.getState();
+    const again = await estimate.execute(args);
+    assert.deepEqual(again, first);
+    assert.deepEqual(App.page.getState(), before);
+    assert.ok(!JSON.stringify(again).includes("hallway"));
+    assert.deepEqual(new StudioPage().estimateOutfit(args), first);
   }
 
   /**
-   * Each studio rule refuses with its reason and field, as on the page.
+   * Bad figures come back with the studio's own reason and field, never a throw.
    */
   static async testEstimateRefusesWithTheStudiosReason() {
-    const estimate = (await BridgeActionsTest.shared()).get("estimate_skirt");
-    const base = {waist: 72, hip: 98, hipDepth: 20, skirtLength: 58};
-    for (const [args, field, reason] of [
-      [{...base, waist: 45}, "waist", /outside the range this block supports \(50–150 cm\)/],
-      [{...base, hip: 175}, "hip", /outside the range this block supports \(70–170 cm\)/],
-      [{...base, hip: 140}, "hip", /more than 60 cm bigger than waist/],
-      [{...base, hipDepth: 12}, "hipDepth", /outside the range this block supports \(14–30 cm\)/],
-      [{...base, hipDepth: 28, skirtLength: 32}, "skirtLength", /at least 8 cm longer than the waist-to-hip depth/],
-      [{...base, lengthCm: 121}, "lengthCm", /Skirt length of 121 cm is outside/],
-      [{...base, lengthCm: 27}, "lengthCm", /outside the range|at least 8 cm longer/],
-      [{...base, fabricWidthCm: 65}, "fabricWidthCm", /Fabric width of 65 cm is outside/],
-      [{...base, silhouette: "pencil"}, "silhouette", /Silhouette must be one of: straight, a-line, flared/],
-      [{...base, colour: "navy"}, "colour", /is not something this estimate uses/],
-      [{...base, waist: "wide"}, "waist", /Waist needs a number in centimetres/],
-    ]) {
+    const estimate = (await BridgeActionsTest.shared()).get("estimate_outfit");
+    const cases = [
+      [{measurements: {...BODY, bust: 20}, modules: [{kind: "bodice"}]}, "bust", /between 60 and 180/],
+      [{measurements: {...BODY, hip: 60, waist: 90}, modules: [{kind: "bodice"}]}, "hip", /between 65 and 180|much smaller than waist/],
+      [{measurements: {bust: 92, waist: 72, hip: 98, hipDepth: 20.5}, modules: [{kind: "bodice"}]}, "height", /Height is needed/],
+      [{measurements: BODY, modules: []}, "modules", /at least one module/],
+      [{measurements: BODY, modules: [{kind: "hat"}]}, "modules[0].kind", /Kind must be one of/],
+      [{measurements: BODY, modules: [{kind: "bodice", options: {neckline: "sweetheart"}}]}, "modules[0].options.neckline", /neckline must be one of/],
+      [{measurements: BODY, modules: [{kind: "bodice"}], fit: {mode: "band", band: "Z"}}, "band", /from A to F/],
+      [{measurements: BODY, modules: [{kind: "bodice"}], fabricWidthCm: 20}, "fabricWidthCm", /between 70 and 300/],
+      [{measurements: BODY, modules: [{kind: "bodice"}], colour: "red"}, "colour", /not something this estimate uses/],
+      [null, "input", /Give measurements and modules/],
+    ];
+    for (const [args, field, reason] of cases) {
       const result = await estimate.execute(args);
       assert.equal(result.ok, false, JSON.stringify(args));
       assert.equal(result.field, field, JSON.stringify(args));
       assert.match(result.reason, reason);
     }
-    // Each limit is accepted.
-    assert.equal((await estimate.execute({waist: 50, hip: 70, hipDepth: 14, skirtLength: 30, fabricWidthCm: 70})).ok, true);
-    assert.equal((await estimate.execute({waist: 150, hip: 170, hipDepth: 30, skirtLength: 120, lengthCm: 120, fabricWidthCm: 300})).ok, true);
+    // The edges of the ranges work.
+    assert.equal((await estimate.execute({measurements: {bust: 76, waist: 58, hip: 84, hipDepth: 18, height: 150}, modules: [{kind: "skirt-base"}], fabricWidthCm: 70})).ok, true);
+    assert.equal((await estimate.execute({measurements: {bust: 136, waist: 118, hip: 144, hipDepth: 24, height: 180}, modules: [{kind: "bodice"}, {kind: "sleeve"}], fabricWidthCm: 300})).ok, true);
   }
 }
 
-test("the bridge shares one read, estimate_skirt, with every site", BridgeActionsTest.testSharesOneReadWithEverySite);
-test("estimate_skirt matches the drafting code and the page's own action", BridgeActionsTest.testEstimateMatchesTheDraftingCode);
-test("estimate_skirt reads no page and changes none", BridgeActionsTest.testEstimateReadsNoPage);
-test("estimate_skirt refuses with the studio's reason", BridgeActionsTest.testEstimateRefusesWithTheStudiosReason);
+test("the bridge shares one read, estimate_outfit, with every site", BridgeActionsTest.testSharesOneReadWithEverySite);
+test("estimate_outfit matches the drafting code and the page's own action", BridgeActionsTest.testEstimateMatchesTheDraftingCode);
+test("estimate_outfit reads no page and changes none", BridgeActionsTest.testEstimateReadsNoPage);
+test("estimate_outfit refuses with the studio's reason", BridgeActionsTest.testEstimateRefusesWithTheStudiosReason);

@@ -3,23 +3,30 @@
 // calls this site, the bridge loads it in a hidden frame on this site's origin, which has
 // no page. Only the names in the manifest's "actions.agentTools" reach a partner's agents.
 //
-// js/app.js only builds the page view when the page's measure form is there, so importing
+// js/app.js only builds the page view in a real page with the measure form, so importing
 // it here reads nothing from the frame and changes nothing.
 import { StudioPage } from "../js/app.js";
 import { SiteActions } from "../site-actions.js";
 
 /**
- * Shares one read with every site: a skirt estimate from measurements given in the
+ * Shares one read with the studio's partner sites: an outfit estimate from measurements given in the
  * request, run with the studio's own drafting code on a fresh page object, as a fresh
  * visit to the studio would. It reads nothing from any page and shares no write.
  */
 class BridgeActions {
   /**
-   * Every site on the web. The site owner confirmed that the estimate returns only what
-   * the public studio page works out for anyone from the figures in the request: nothing
-   * from one visitor's page, and nothing personal. Writes never use this.
+   * The sites that may ask for an estimate: the studio's partner sites (the collective's
+   * designers and The Remnant Room), as exact origins with the port, the same list as
+   * allowed_peers in agent-manifest.json. The estimate reads nothing from any visitor's page,
+   * but the calling visitor's body measurements go into it, so it is not shared with every
+   * site ("*") unless the site owner confirms that. Add each partner's https origin once
+   * it is hosted.
    */
-  static EVERY_SITE = ["*"];
+  static PARTNER_SITES = [
+    "http://[::1]:8082",
+    "http://[::1]:8083",
+    "http://localhost:8081",
+  ];
 
   /**
    * Register the shared read.
@@ -27,7 +34,7 @@ class BridgeActions {
    * :param actions: The runtime registry facade with a register(definition) method.
    */
   static registerActions(actions) {
-    actions.register(BridgeActions.estimateSkirtAction());
+    actions.register(BridgeActions.estimateOutfitAction());
   }
 
   /**
@@ -35,26 +42,26 @@ class BridgeActions {
    *
    * :return: The action definition.
    */
-  static estimateSkirtAction() {
+  static estimateOutfitAction() {
     return {
-      name: "estimate_skirt",
-      description: "Work out a made-to-measure skirt's finished sizes and how many metres of fabric to buy at Bias & Block, from the measurements in the request (cm), on the studio's default fit: straight, A-line or flared, a finished length and a fabric width. Changes nothing. Returns finished sizes, pieces, recommendedMetres, layout notes and warnings, or ok false with the studio's reason and field.",
+      name: "estimate_outfit",
+      description: "Work out a SZUGAR Puzzleware outfit from the measurements in the request (cm): the fit band A-F for each garment group (or made to measure), each piece's finished sizes and join circumference, whether the pieces zip together, and the metres of side 1 and side 2 cloth. Changes nothing. Returns ok false with the studio's reason and field.",
       effect: "read",
       availability: "bridge",
-      callerOrigins: BridgeActions.EVERY_SITE,
+      callerOrigins: BridgeActions.PARTNER_SITES,
       inputSchema: SiteActions.estimateSchema(),
-      execute: BridgeActions.estimateSkirt,
+      execute: BridgeActions.estimateOutfit,
     };
   }
 
   /**
    * Run the page's own estimate on a fresh page object.
    *
-   * :param args: The validated measurements and options.
+   * :param args: The validated measurements, modules and options.
    * :return: The estimate, or ok false with a reason and field.
    */
-  static estimateSkirt(args) {
-    return new StudioPage().estimateSkirt(args);
+  static estimateOutfit(args) {
+    return new StudioPage().estimateOutfit(args);
   }
 }
 

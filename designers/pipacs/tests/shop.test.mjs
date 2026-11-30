@@ -8,8 +8,9 @@ import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import {
-  BAND_IDS, BagStore, DesignerShopPage, MAX_QUANTITY, MTM, bagHash, catalogueProblems, joinOf, parseBagHash, publicCatalogue,
+  BAND_IDS, BagStore, DesignerShopPage, MAX_QUANTITY, MTM, bagHash, bagLinkProblem, catalogueProblems, joinOf, parseBagHash, publicCatalogue,
 } from "../js/shop.js";
+import { STUDIO } from "../js/collective.js";
 import { PIECES, SHOP } from "../js/catalogue.js";
 import { MODULE_KINDS, bandFor, joinCircumference } from "../js/standard.js";
 
@@ -359,4 +360,47 @@ test("a saved bag the shop would refuse is dropped line by line, and a full stor
   none.addToBag({ pieceId: ok.piece.id, band: ok.band });
   assert.equal(none.bagSaved, false);
   assert.equal(BagStore.browser(), null);
+});
+
+test("bag link problems and refusals are worded for people, not for agents", () => {
+  assert.match(bagLinkProblem("a:b"), /isn't a bag line/);
+  assert.match(bagLinkProblem("x:B:99"), new RegExp(`from 1 to ${MAX_QUANTITY}`));
+  assert.match(bagLinkProblem("x:Z:1"), /band from A to F, or MTM/);
+  const page = fresh();
+  const r = page.addLinesFromLink("#bag=nope:B:1,x:B:99");
+  for (const s of r.skipped) assert.doesNotMatch(s.reason, /search_pieces|website_/, s.reason);
+  const ok = PIECES.flatMap((p) => BAND_IDS.filter((b) => p.bands[b].stock >= 1 && p.bands[b].stock < MAX_QUANTITY).map((b) => ({ p, b })))[0];
+  if (ok) {
+    page.addToBag({ pieceId: ok.p.id, band: ok.b, quantity: ok.p.bands[ok.b].stock });
+    const again = page.addToBag({ pieceId: ok.p.id, band: ok.b });
+    assert.equal(again.ok, false);
+    assert.match(again.reason, /would be more than the shop has/);
+  }
+});
+
+test("the state gives the SZUGAR Studio's link, so the assistant can refer visitors to it", () => {
+  const s = fresh().getState();
+  assert.deepEqual(s.links.studio, { name: STUDIO.name, url: STUDIO.url, offers: STUDIO.offers });
+  assert.match(s.links.studio.url, /^https?:\/\//);
+});
+
+test("a saved bag comes back whole: every line the bag took is read back, and a full bag refuses politely", () => {
+  const storage = new MemoryStorage();
+  const page = new DesignerShopPage({ now: NOW, store: new BagStore(storage) });
+  let added = 0;
+  let refusal = null;
+  for (const piece of PIECES) {
+    for (const size of [...BAND_IDS, MTM]) {
+      const args = size === MTM ? { pieceId: piece.id, madeToMeasure: true } : { pieceId: piece.id, band: size };
+      if (size !== MTM && piece.bands[size].stock < 1) continue;
+      const r = page.addToBag(args);
+      if (r.ok) added += 1;
+      else { refusal = r; break; }
+    }
+    if (refusal) break;
+  }
+  assert.ok(added > 12, "The test needs more lines than a bag link carries.");
+  const again = new DesignerShopPage({ now: NOW, store: new BagStore(storage) });
+  assert.equal(again.bagSummary().lines.length, page.bagSummary().lines.length);
+  if (refusal) assert.match(refusal.reason, /A demo bag holds at most \d+ different pieces and sizes/);
 });

@@ -2,19 +2,20 @@
   "brand": "SZUGAR Studio Assistant",
   "networks": [
     {
-      "name": "bias_and_block",
-      "front_man": "bias_and_block_assistant",
-      "hocon": "./bias_and_block.network.json",
-      "description": "Ask me to change your measurements or your skirt's shape, length and fit, to explain the pattern and how much fabric to buy, or to find matching fabric at The Remnant Room.",
+      "name": "szugar_studio",
+      "front_man": "szugar_studio_assistant",
+      "hocon": "./szugar_studio.network.json",
+      "description": "Ask me about your fit band, to build or change your SZUGAR outfit, how it joins and grows with you, the patterns and how much of each cloth to buy, or to ask the collective's designers and The Remnant Room.",
       "tags": [
         "agentified-website"
       ],
       "sample_queries": [
-        "What finished waist, hip and hem will my skirt have, and how many metres of 150 cm fabric do I need?",
-        "Make it A-line and 5 cm longer, with no waistband.",
-        "How much 140 cm fabric would a flared skirt need for waist 80, hip 104, waist to hip 21 and waist to knee 60 cm? Don't change my pattern.",
-        "Can The Remnant Room suggest navy fabric for this skirt, and what would the cut cost?",
-        "Can you draft a matching bodice and post me a printed pattern?"
+        "Which fit band am I, and how much room to grow does my outfit have?",
+        "Swap the skirt for shorts with wide ankle-length legs, and show me the plain side.",
+        "If I gained 6 cm, would this outfit still fit? Which adjusters would change?",
+        "Does SZUGAR × Pipacs have puff sleeves in my band that zip onto my bodice?",
+        "How many metres of each cloth do I need at 140 cm wide, and could The Remnant Room supply a deadstock pair?",
+        "Can you sew this outfit and post it to me?"
       ]
     }
   ],
@@ -24,17 +25,19 @@
     "byok_router": "https://api.otari.ai/api/v1"
   },
   "allowed_peers": [
+    "http://[::1]:8082",
+    "http://[::1]:8083",
     "http://localhost:8081"
   ],
   "peer_policy": {
     "mode": "closed",
     "deny_origins": [],
-    "note": "Calls the partner sites in allowed_peers (The Remnant Room) only after the visitor agrees on a card. Other agent sites may call this network; bridge/bridge-actions.js lists what they get."
+    "note": "Calls the partner sites in allowed_peers (SZUGAR × Pipacs, SZUGAR × Kavics and The Remnant Room) only after the visitor agrees on a card. Other agent sites may call this network; bridge/bridge-actions.js lists what they get."
   },
   "agent_mcp": {
     "protocol": "nsdeploy-agent-mcp/v1",
-    "network": "bias_and_block",
-    "front_man": "bias_and_block_assistant",
+    "network": "szugar_studio",
+    "front_man": "szugar_studio_assistant",
     "available": false,
     "reason": "This is a static bundle; a public MCP facade requires an application host."
   },
@@ -45,13 +48,13 @@
     "protocol": "nsdeploy-link/v1",
     "exports": [
       {
-        "network": "bias_and_block",
-        "front_man": "bias_and_block_assistant",
+        "network": "szugar_studio",
+        "front_man": "szugar_studio_assistant",
         "aliases": [
-          "bias_and_block",
-          "bias_and_block_assistant"
+          "szugar_studio",
+          "szugar_studio_assistant"
         ],
-        "url": "bias_and_block"
+        "url": "szugar_studio"
       }
     ],
     "imports": [],
@@ -73,10 +76,11 @@
     "bridge": "./bridge/action-bridge.html",
     "agentTools": [
       "get_studio_state",
-      "estimate_skirt",
+      "estimate_outfit",
       "set_measurements",
-      "set_style",
-      "reset_style",
+      "set_fit",
+      "change_outfit",
+      "set_cloth",
       "set_fabric",
       "set_preview"
     ]

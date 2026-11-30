@@ -100,7 +100,7 @@ test("the reads are shared with every site, with the page's name and input", asy
   const manifest = JSON.parse(await readFile(new URL("../agent-manifest.json", import.meta.url), "utf8"));
   const actions = await shared();
   const page = pageActions();
-  assert.deepEqual([...actions.keys()], ["find_band", "search_pieces", "check_piece", "add_to_bag"]);
+  assert.deepEqual([...actions.keys()], ["search_pieces", "check_piece", "add_to_bag"]);
   for (const name of ["search_pieces", "check_piece"]) {
     const read = actions.get(name);
     assert.equal(read.effect, "read");
@@ -110,21 +110,13 @@ test("the reads are shared with every site, with the page's name and input", asy
     assert.ok(read.description.includes(DESIGNER.name));
     assert.ok(manifest.actions.agentTools.includes(name));
   }
-  for (const name of ["get_designer_state", "place_demo_order"]) {
+  // find_band takes body girths, so it stays on this site's own page (the contract shares
+  // only the catalogue reads); the page and its own agent still have it
+  for (const name of ["get_designer_state", "place_demo_order", "find_band"]) {
     assert.equal(actions.has(name), false, `${name} is shared with other sites.`);
   }
-  const band = actions.get("find_band");
-  assert.deepEqual([band.effect, band.availability, band.callerOrigins], ["read", "bridge", ["*"]]);
-  assert.deepEqual(band.inputSchema, page.get("find_band").inputSchema);
+  assert.ok(page.has("find_band"));
   assert.ok(manifest.actions.agentTools.includes("find_band"));
-});
-
-test("the shared band finder gives the standard's band and keeps nothing", async () => {
-  const find = (await shared()).get("find_band");
-  assert.deepEqual(await find.execute({ bust: 100, waist: 80, hip: 108 }), new DesignerShopPage().findBand({ bust: 100, waist: 80, hip: 108 }));
-  assert.equal((await find.execute({ bust: 100, waist: 80, hip: 108 })).band, "C");
-  assert.equal((await find.execute({})).ok, false);
-  assert.equal(App.page.bagSummary().lineCount, 0);
 });
 
 test("the shared add_to_bag is a window write for the SZUGAR Studio only", async () => {
@@ -270,4 +262,40 @@ test("cancelling the shared add adds nothing", async () => {
   byText("Cancel").dispatch("click");
   assert.deepEqual(await answer, { ok: false, reason: "The visitor cancelled in the shop's window. Nothing was added." });
   assert.equal(find(document.body, (e) => e.textContent === BagWindow.LINK_LABEL), null);
+});
+
+/** Run fn with a window that can fire "pagehide", as the visitor closing the window does. */
+async function withClosableWindow(fn) {
+  const listeners = [];
+  globalThis.addEventListener = (type, listener) => listeners.push([type, listener]);
+  const close = () => { for (const [type, listener] of listeners.splice(0)) if (type === "pagehide") listener(); };
+  try {
+    return await fn(close);
+  } finally {
+    delete globalThis.addEventListener;
+  }
+}
+
+test("closing the window after adding still tells the chat the piece is in the bag", async () => {
+  freshWindow();
+  const a = inStock(1);
+  await withStorage(new MemoryStorage(), () => withClosableWindow(async (close) => {
+    const answer = BagWindow.start({ pieceId: a.piece.id, band: a.band }, { callerOrigin: STUDIO });
+    byText(BagWindow.CONFIRM_LABEL).dispatch("click");
+    close();
+    const result = await answer;
+    assert.equal(result.ok, true);
+    assert.equal(result.addedToBag, true);
+    assert.match(result.message, /is in the visitor's bag/);
+  }));
+});
+
+test("closing the window before adding is a cancel, never 'outcome unknown'", async () => {
+  freshWindow();
+  const a = inStock(1);
+  await withClosableWindow(async (close) => {
+    const answer = BagWindow.start({ pieceId: a.piece.id, band: a.band }, { callerOrigin: STUDIO });
+    close();
+    assert.deepEqual(await answer, { ok: false, reason: "The visitor closed the shop's window without adding anything. Nothing was added." });
+  });
 });

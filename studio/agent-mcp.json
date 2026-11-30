@@ -1,7 +1,7 @@
 {
   "protocol": "nsdeploy-agent-mcp/v1",
-  "network": "bias_and_block",
-  "front_man": "bias_and_block_assistant",
+  "network": "szugar_studio",
+  "front_man": "szugar_studio_assistant",
   "available": false,
   "reason": "This is a static bundle; a public MCP facade requires an application host."
 }

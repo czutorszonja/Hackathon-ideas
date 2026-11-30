@@ -1,30 +1,49 @@
-// Bias & Block page logic. One page object (App.page) owns all state. The page's own
-// forms and the assistant (site-actions.js) call the same methods, so both follow one
-// set of rules. Operations refuse bad input by returning {ok:false, reason, field}
-// without changing anything; they never move focus or reset forms.
+// SZUGAR Studio page logic. One page object (App.page) owns all state, with a version
+// counter. The page's own controls and the assistant (site-actions.js) call the same
+// methods, so both follow one set of rules. Operations refuse bad input by returning
+// {ok:false, reason, field} without changing anything; they never move focus or reset forms.
+//
+// Flow: measurements -> fit (band A-F per garment group, or made to measure) -> outfit of
+// Puzzleware modules (studio pieces and pieces from the collective) -> drafts, joins,
+// fit statuses -> 3D preview, patterns and fabric for both faces.
+import { MODULES, KINDS, draftOutfit, patternToSVG, patternToPrintTiles, estimateFabric, layoutToSVG } from "./garments/index.js";
+import { BODY_LIMITS, layoutLeftovers, charityIdea } from "./garments/common.js";
+import * as S from "./standard.js";
+import { outfitFitReport, bodyGirths, changedGirths } from "./garment-mesh.js";
+import { mannequinProfile } from "./mannequin.js";
 import {
-  LIMITS, validateMeasurements, validateStyle, normalizeStyle,
-  draftSkirt, patternToSVG, patternToPrintTiles, estimateFabric, layoutToSVG,
-} from "./drafting.js";
-import {
-  SITE, STARTER_MEASUREMENTS, FABRIC_COLOURS, FABRIC_PRINTS, FABRIC_WIDTHS, MOTIONS,
+  SITE, COLLECTIVE, STARTER_MEASUREMENTS, FACE_COLOURS, SIDE1_PRINTS, STUDIO_FACES, PRESETS,
+  FABRIC_WIDTHS, MOTIONS, BODY_CHANGE_CM,
 } from "./config.js";
 
-const MEASUREMENT_KEYS = ["waist", "hip", "hipDepth", "skirtLength", "bust", "height"];
-const OPTIONAL_MEASUREMENTS = new Set(["bust", "height"]);
-const BODY_LIMITS = { bust: [60, 170], height: [120, 210] };
-const SILHOUETTES = ["straight", "a-line", "flared"];
-const DEFAULT_FABRIC_WIDTH = 150;
-const ESTIMATE_KEYS = ["waist", "hip", "hipDepth", "skirtLength", "silhouette", "lengthCm", "fabricWidthCm"];
-const TOILE_ADVICE = "Always make a toile (test version) before cutting good fabric.";
+const REQUIRED_MEASUREMENTS = ["bust", "waist", "hip", "hipDepth", "height"];
+const OPTIONAL_MEASUREMENTS = ["upperArm", "thigh", "backLength", "armLength", "bodyRise", "shoulder"];
+const MEASUREMENT_KEYS = [...REQUIRED_MEASUREMENTS, ...OPTIONAL_MEASUREMENTS];
 const MEASUREMENT_LABELS = {
-  waist: "Waist", hip: "Hip", hipDepth: "Waist to hip", skirtLength: "Waist to knee",
-  bust: "Bust", height: "Height",
+  bust: "Bust", waist: "Waist", hip: "Hip", hipDepth: "Waist to hip", height: "Height",
+  upperArm: "Upper arm", thigh: "Thigh", backLength: "Back length", armLength: "Arm length",
+  bodyRise: "Body rise", shoulder: "Shoulder",
 };
+const BAND_IDS = S.FIT_BANDS.map((b) => b.id);
+const MAX_MODULES = 8;
+const DEFAULT_FABRIC_WIDTH = 150;
+const SNAPSHOT_VERSION = 1;
+const TOILE_ADVICE = "Always make a toile (a test version in cheap cloth) before cutting good fabric.";
+// Which girths each garment touches: the band of a group comes from these (standard.bandFor).
+const GROUPS = {
+  top: { label: "Bodice and sleeves", kinds: ["bodice", "sleeve"], girths: ["bust", "waist"] },
+  bottom: { label: "Skirts and shorts", kinds: ["skirt-base", "skirt-length", "shorts-base", "trouser-leg"], girths: ["waist", "hip"] },
+};
+const GROUP_OF = Object.fromEntries(Object.entries(GROUPS).flatMap(([g, v]) => v.kinds.map((k) => [k, g])));
+const BASE_OF = { "skirt-length": "skirt-base", "trouser-leg": "shorts-base", sleeve: "bodice" };
+const SLOT_OF = { bodice: "top", "skirt-base": "lower", "shorts-base": "lower", "skirt-length": "skirt-length", "trouser-leg": "trouser-leg", sleeve: "sleeve" };
 
-const $ = (sel, root = document) => root.querySelector(sel);
 const round1 = (n) => Math.round(n * 10) / 10;
 const fmt = (n) => `${round1(n)} cm`;
+const isNum = (v) => typeof v === "number" && Number.isFinite(v);
+const cap = (s) => String(s).charAt(0).toUpperCase() + String(s).slice(1);
+const refuse = (field, reason) => ({ ok: false, reason, field });
+const isPlainObject = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 
 function clone(value) {
   return value === undefined ? undefined : JSON.parse(JSON.stringify(value));
@@ -34,308 +53,931 @@ function reduceMotion() {
   return typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
-/** The studio: measurements -> style -> draft -> preview, pattern and fabric. */
+/** Readable option value: "a-line" -> "A-line", "v" -> "V-neck". */
+export function optionLabel(v) {
+  return { "a-line": "A-line", v: "V-neck", high: "high neck", square: "square neck", boat: "boat neck" }[v] || String(v);
+}
+
+/** "length: midi, shape: a-line" -> "midi, A-line" */
+export function optionsText(kind, options) {
+  const spec = MODULES[kind];
+  if (!spec) return "";
+  return Object.keys(spec.options).map((k) => optionLabel(options[k])).join(", ");
+}
+
+/** Plain-English name of a module, such as "Sleeves (elbow, puff)". */
+export function moduleName(kind, options) {
+  const spec = MODULES[kind];
+  const text = optionsText(kind, options || {});
+  return text ? `${spec.label} (${text})` : spec.label;
+}
+
+/** A face choice {print, colour} -> what the preview and the page show {name, print, colors}. */
+export function faceSpec(choice, side) {
+  const colour = FACE_COLOURS.find((c) => c.id === (choice && choice.colour)) || FACE_COLOURS[0];
+  const print = side === "side2" ? "plain" : ((choice && choice.print) || "plain");
+  if (print === "plain") return { name: colour.name, print: "plain", colors: [colour.hex] };
+  const motifs = [...colour.motifs];
+  if (print === "gingham" && !colour.light) motifs[0] = "#F3E9D4";
+  return { name: `${cap(print)} on ${colour.name.toLowerCase()}`, print, colors: [colour.hex, ...motifs] };
+}
+
+/** Check a face choice {side1:{print?, colour?}, side2:{colour?}} against the studio's cloth. */
+function checkFaceChoice(faces, current) {
+  if (!isPlainObject(faces)) return refuse("faces", "Faces must name side1 and/or side2.");
+  const next = { side1: { ...current.side1 }, side2: { ...current.side2 } };
+  for (const key of Object.keys(faces)) {
+    if (key !== "side1" && key !== "side2") return refuse(`faces.${key}`, `"${key}" is not a face. Use side1 (print) or side2 (plain).`);
+    const f = faces[key];
+    if (!isPlainObject(f)) return refuse(`faces.${key}`, `${key} must be an object with a colour${key === "side1" ? " and a print" : ""}.`);
+    for (const k of Object.keys(f)) {
+      if (k === "colour") {
+        if (!FACE_COLOURS.some((c) => c.id === f.colour)) return refuse(`faces.${key}.colour`, `Colour must be one of: ${FACE_COLOURS.map((c) => c.id).join(", ")}.`);
+        next[key].colour = f.colour;
+      } else if (k === "print" && key === "side1") {
+        if (!SIDE1_PRINTS.includes(f.print)) return refuse("faces.side1.print", `Side 1 print must be one of: ${SIDE1_PRINTS.join(", ")}.`);
+        next.side1.print = f.print;
+      } else if (k === "print") {
+        if (f.print !== "plain") return refuse("faces.side2.print", "Side 2 is always a plain: give it a colour only.");
+      } else {
+        return refuse(`faces.${key}.${k}`, `"${k}" is not something a face has. Give a colour${key === "side1" ? " and a print" : ""}.`);
+      }
+    }
+  }
+  return { ok: true, faces: next };
+}
+
+/** A whole number, zero or more (stock, weeks). */
+const isCount = (v) => Number.isInteger(v) && v >= 0 && v <= 100000;
+/** A price in whole pounds: more than zero, as the designer shops require. */
+const isPrice = (v) => isCount(v) && v > 0;
+/** "#abc" -> "#aabbcc"; anything but a 3- or 6-digit hex colour -> null. */
+function hexColour(c) {
+  if (typeof c !== "string") return null;
+  const m3 = /^#([0-9a-f])([0-9a-f])([0-9a-f])$/i.exec(c);
+  if (m3) return `#${m3[1]}${m3[1]}${m3[2]}${m3[2]}${m3[3]}${m3[3]}`;
+  return /^#[0-9a-f]{6}$/i.test(c) ? c : null;
+}
+
+/** Normalise one designer catalogue (catalogue.json, or the bridge's search_pieces result). */
+export function normaliseCatalogue(designer, data) {
+  if (!isPlainObject(data) || !Array.isArray(data.pieces)) return refuse("catalogue", "The catalogue is not in the expected form.");
+  const pieces = [];
+  for (const p of data.pieces.slice(0, 60)) {
+    if (!isPlainObject(p) || typeof p.id !== "string" || !Object.hasOwn(MODULES, p.kind)) continue;
+    const spec = MODULES[p.kind];
+    const options = {};
+    let valid = true;
+    for (const [k, allowed] of Object.entries(spec.options)) {
+      const v = p.options ? p.options[k] : undefined;
+      if (!allowed.includes(v)) valid = false;
+      options[k] = v;
+    }
+    if (!valid || !p.faces || !p.faces.side1 || !p.faces.side2) continue;
+    const bands = {};
+    const list = Array.isArray(p.bands) ? p.bands : Object.entries(p.bands || {}).map(([band, b]) => ({ band, ...b }));
+    for (const b of list) {
+      // as the designer shops enforce: whole pounds and whole pieces, never negative
+      if (b && BAND_IDS.includes(b.band) && isCount(b.stock) && isPrice(b.priceGBP)) bands[b.band] = { stock: b.stock, priceGBP: b.priceGBP };
+    }
+    const face = (f, side) => ({
+      name: String(f.name || (side === "side1" ? "Print" : "Plain")).slice(0, 60),
+      print: ["poppy", "stripe", "gingham", "linen", "indigo", "plain"].includes(f.print) ? f.print : "plain",
+      colors: (Array.isArray(f.colors) ? f.colors : []).map(hexColour).filter(Boolean).slice(0, 6),
+    });
+    const mtm = p.madeToMeasure || {};
+    pieces.push({
+      id: p.id.slice(0, 80),
+      name: String(p.name || p.id).slice(0, 80),
+      kind: p.kind,
+      options,
+      faces: { side1: face(p.faces.side1, "side1"), side2: face(p.faces.side2, "side2") },
+      bands,
+      madeToMeasure: isPrice(mtm.priceGBP) ? { priceGBP: mtm.priceGBP, weeks: isCount(mtm.weeks) ? mtm.weeks : null } : null,
+      description: String(p.description || "").slice(0, 400),
+    });
+  }
+  return { ok: true, designer: { id: designer.id, name: designer.name, url: designer.url }, pieces };
+}
+
+/**
+ * The bands for a body: one per garment group (standard.bandFor with the girths that group
+ * touches), and the fit each module is drafted at. fit = {mode:'band', band: null (suggested)
+ * or 'A'..'F'} | {mode:'measure'}.
+ */
+export function resolveBands(m, fit) {
+  const groups = {};
+  for (const [id, g] of Object.entries(GROUPS)) {
+    const body = {};
+    for (const k of g.girths) body[k] = m[k];
+    const suggested = S.bandFor(body);
+    const out = {
+      label: g.label,
+      girths: g.girths,
+      suggestedBand: suggested.ok ? suggested.band : null,
+      suggestionNote: suggested.ok ? suggested.note : suggested.reason,
+    };
+    if (fit.mode === "measure") {
+      const girths = S.madeToMeasureGirths(body);
+      out.mode = "measure";
+      out.draftedAtCm = Object.fromEntries(Object.entries(girths).map(([k, v]) => [k, round1(v)]));
+      out.roomEachWayCm = S.ADJUST_RANGE_CM / 2;
+    } else {
+      const bandId = fit.band || (suggested.ok ? suggested.band : null);
+      if (!bandId) {
+        out.mode = "measure";
+        out.draftedAtCm = Object.fromEntries(Object.entries(S.madeToMeasureGirths(body)).map(([k, v]) => [k, round1(v)]));
+        out.roomEachWayCm = S.ADJUST_RANGE_CM / 2;
+        out.note = `${suggested.reason} So these pieces are drafted made to measure.`;
+      } else {
+        const band = S.FIT_BANDS.find((b) => b.id === bandId);
+        const bf = S.bandFit(band, body);
+        out.mode = "band";
+        out.band = band.id;
+        out.uk = band.uk;
+        out.draftedAtCm = Object.fromEntries(g.girths.map((k) => [k, band[k][1]]));
+        out.takeInCm = bf.takeInCm;
+        out.roomToGrowCm = bf.roomToGrowCm;
+        out.roomToShrinkCm = bf.roomToShrinkCm;
+        const tight = g.girths.filter((k) => bf.takeInCm[k] < 0);
+        const loose = g.girths.filter((k) => bf.takeInCm[k] > S.ADJUST_RANGE_CM);
+        const largest = BAND_IDS[BAND_IDS.length - 1];
+        if (tight.length) {
+          const better = out.suggestedBand && out.suggestedBand !== band.id ? `Band ${out.suggestedBand} or made to measure fits.` : "Made to measure fits.";
+          out.note = `Band ${band.id} is smaller than your ${tight.join(" and ")}: it will be tight. ${band.id === largest ? `No band is larger than ${largest}. ` : ""}${better}`;
+        } else if (loose.length) {
+          const smaller = BAND_IDS.indexOf(band.id) > 0 && out.suggestedBand && out.suggestedBand !== band.id;
+          out.note = `Band ${band.id} stays loose on your ${loose.join(" and ")} even fully taken in. ${band.id === BAND_IDS[0] ? `Band ${band.id} is the smallest band, so made to measure fits better.` : smaller ? `Band ${out.suggestedBand} or made to measure fits better.` : "Made to measure fits better."}`;
+        }
+        else if (!fit.band && suggested.note) out.note = suggested.note;
+      }
+    }
+    groups[id] = out;
+  }
+  const moduleFit = (kind) => {
+    const g = groups[GROUP_OF[kind]];
+    return g.mode === "band" ? { mode: "band", band: g.band } : { mode: "measure" };
+  };
+  return { groups, moduleFit };
+}
+
+/**
+ * Which modules the 3D body wears: one base per slot (the most recently added winning) and
+ * one extension per join, zipped onto its own base. An extension whose base is not worn
+ * (a skirt length while shorts are worn, or with no base at all) is listed, never drawn
+ * hanging in the air.
+ */
+export function wornModules(modules) {
+  const lastOf = (pred) => modules.findLastIndex(pred);
+  const worn = new Set([lastOf((m) => SLOT_OF[m.kind] === "lower"), lastOf((m) => m.kind === "bodice")].filter((i) => i >= 0));
+  for (const ext of ["skirt-length", "trouser-leg", "sleeve"]) {
+    const base = BASE_OF[ext];
+    if (![...worn].some((i) => modules[i].kind === base)) continue;
+    const i = lastOf((m) => m.kind === ext);
+    if (i >= 0) worn.add(i);
+  }
+  return [...worn].sort((a, b) => a - b);
+}
+
+/** Why module i is not on the 3D body: "needs-base" (its base is not in the outfit) or "kept" (to swap in). */
+function notWornWhy(modules, i) {
+  const base = BASE_OF[modules[i].kind];
+  return base && !modules.some((m) => m.kind === base) ? "needs-base" : "kept";
+}
+
+/**
+ * Fabric for the pieces the visitor makes, per face: pieces that share a cloth are laid out
+ * together. Returns {ok, faces:[{side, name, print, colors, metres, lengthCm, pieces}], ...}.
+ */
+function fabricFor(drafts, faceOf, makeIdx, widthCm, directional) {
+  if (!makeIdx.length) {
+    return { ok: true, none: true, widthCm, directional, faces: [], side1Metres: 0, side2Metres: 0, totalMetres: 0, layouts: [], leftovers: null,
+      notes: ["Every piece in this outfit comes from a designer in the collective, made in their own cloth, so there is no fabric to buy."] };
+  }
+  const groups = [];
+  for (const side of ["side1", "side2"]) {
+    const bySpec = new Map();
+    for (const i of makeIdx) {
+      const f = faceOf(i)[side];
+      const key = JSON.stringify(f);
+      if (!bySpec.has(key)) bySpec.set(key, { side, face: f, idx: [] });
+      bySpec.get(key).idx.push(i);
+    }
+    groups.push(...bySpec.values());
+  }
+  const cache = new Map();
+  const faces = [];
+  const layouts = [];
+  const leftovers = [];
+  for (const g of groups) {
+    const dir = g.side === "side1" && directional;
+    const key = `${g.idx.join(",")}|${dir}`;
+    let est = cache.get(key);
+    let lo;
+    if (!est) {
+      est = estimateFabric({ drafts: g.idx.map((i) => drafts[i]) }, { fabricWidthCm: widthCm, directional: dir });
+      if (!est.ok) return est;
+      lo = layoutLeftovers({ drafts: g.idx.map((i) => drafts[i]) }, est);
+      cache.set(key, est);
+      cache.set(`${key}|leftovers`, lo);
+      layouts.push({ key, idx: g.idx, est, sides: [] });
+    } else {
+      lo = cache.get(`${key}|leftovers`);
+    }
+    // every face group is cut from its own cloth, so each one leaves its own offcuts,
+    // even when two faces share a layout
+    if (lo) leftovers.push(lo);
+    const layout = layouts.find((l) => l.key === key);
+    layout.sides.push(g.side);
+    faces.push({
+      side: g.side,
+      name: g.face.name,
+      print: g.face.print,
+      colors: g.face.colors,
+      metres: est.recommendedMetres,
+      lengthCm: Math.round(est.lengthCm),
+      pieces: g.idx.map((i) => drafts[i].label),
+      layout: layouts.indexOf(layout),
+    });
+  }
+  const sum = (side) => round1(faces.filter((f) => f.side === side).reduce((s, f) => s + f.metres, 0));
+  const idea = charityIdea(...leftovers);
+  const best = leftovers.map((l) => l.largestRectCm).sort((a, b) => b[0] * b[1] - a[0] * a[1])[0] || [0, 0];
+  const s1 = sum("side1"), s2 = sum("side2");
+  const notes = [
+    `Every piece you make is cut twice: once in the side 1 cloth and once in the side 2 plain, then the two layers are sewn together with the seams inside.`,
+  ];
+  if (directional) notes.push("Side 1 is a one-way print, so its pieces all point the same way; the plain side may be turned to save cloth.");
+  return {
+    ok: true, none: false, widthCm, directional, faces,
+    side1Metres: s1, side2Metres: s2, totalMetres: round1(s1 + s2),
+    layouts,
+    leftovers: {
+      areaCm2: leftovers.reduce((s, l) => s + l.areaCm2, 0),
+      largestRectCm: best,
+      charityItem: idea.id,
+      charityIdea: idea.text,
+    },
+    notes,
+  };
+}
+
+/** Hardware for a DIY kit, read from the drafts the visitor makes (zips, buttons, eyelets). */
+function kitFor(drafts, makeIdx) {
+  const items = [];
+  for (const i of makeIdx) {
+    const d = drafts[i];
+    for (const j of d.joins || []) {
+      if (j.side !== "provides") continue;
+      const count = j.count || 1;
+      items.push({ item: `${count > 1 ? `${count} × ` : ""}reversible separating zip, ${Math.round(j.zipLengthCm)} cm, custom cut`, why: `${d.label}: the ${S.JOINS[j.join].name.toLowerCase()}${count > 1 ? ` (one at each ${j.join === "sleeve" ? "arm" : "leg"})` : ""}; the other half goes on the piece that zips on` });
+    }
+    for (const j of d.joins || []) {
+      if (j.side !== "attaches") continue;
+      const providerMade = makeIdx.some((k) => k !== i && (drafts[k].joins || []).some((q) => q.side === "provides" && q.join === j.join));
+      const count = j.count || 1;
+      if (!providerMade) items.push({ item: `${count > 1 ? `${count} × ` : ""}reversible separating zip, ${Math.round(j.zipLengthCm)} cm (one half of each used)`, why: `${d.label}: zips onto a base from the collective${count > 1 ? ", one zip for each of the pair" : ""}` });
+    }
+    for (const a of d.adjusters || []) {
+      if (a.id === "waist-tabs") items.push({ item: "2 buttons, about 18 mm", why: `${d.label}: one link button each side for the waist tabs (the tabs are in the pattern)` });
+      if (a.id === "side-lacing") {
+        const per = d.summary.eyeletsPerSide || a.positions * 2;
+        items.push({ item: `${per * 2} eyelets and 2 laces`, why: `${d.label}: side lacing, ${per} eyelets each side, ${a.spacingCm} cm apart` });
+      }
+    }
+    if (d.kind === "bodice" && isNum(d.summary.cfZipCm)) items.push({ item: `reversible separating zip, ${Math.round(d.summary.cfZipCm)} cm`, why: `${d.label}: centre front opening` });
+  }
+  if (makeIdx.length) {
+    // interfacing only for what is being made: waistbands (tabs) and eyelet strips (lacing)
+    const made = makeIdx.flatMap((i) => (drafts[i].adjusters || []).map((a) => a.id));
+    const firm = [made.includes("waist-tabs") && "the waistband", made.includes("side-lacing") && "the eyelet strips"].filter(Boolean);
+    items.push(firm.length
+      ? { item: "Thread and interfacing", why: `thread to sew both layers; interfacing for ${firm.join(" and ")}` }
+      : { item: "Thread", why: "to sew both layers (nothing in these pieces needs interfacing)" });
+  }
+  return items;
+}
+
+/** The studio: measurements -> fit -> outfit -> drafts, 3D, patterns and fabric. */
 export class StudioPage {
   constructor() {
     this.version = 0;
     this.measurements = { ...STARTER_MEASUREMENTS };
     this.measurementSource = "starter";
-    this.style = normalizeStyle({});
-    this.style.lengthCm = null; // null: follow the waist-to-knee measurement
-    this.fabric = { widthCm: DEFAULT_FABRIC_WIDTH, directional: false, colour: FABRIC_COLOURS[0].id, print: "" };
-    this.preview = { motion: reduceMotion() ? "still" : "sway", autoRotate: false };
+    this.fit = { mode: "band", band: null };
+    this.modules = PRESETS[0].modules.map((m) => ({ kind: m.kind, options: { ...MODULES[m.kind].defaults, ...m.options }, source: null, faces: null }));
+    this.faces = clone(STUDIO_FACES);
+    this.fabric = { widthCm: DEFAULT_FABRIC_WIDTH, directional: false };
+    this.preview = { motion: reduceMotion() ? "still" : "sway", face: "side1", bodyChangeCm: 0, autoRotate: false };
     this.scan = { status: "none", confidence: null, notes: [], warnings: [], measured: null };
-    this.scanMesh = null;
+    this.scanMesh = null; // the latest measured scan, held for the visitor to review
+    this.scanBody = null; // the scan the visitor chose to use: {id, mesh, waistY, hipY, measured}
+    this.scanBodyCount = 0;
     this.useScanBody = false;
-    this.draft = null;
-    this.fabricEstimate = null;
+    this.collective = Object.fromEntries(COLLECTIVE.map((d) => [d.id, { status: "idle", via: null, reason: null, pieces: [] }]));
+    // pieces a measurement change took out of the outfit (they could not be drafted for that
+    // body): each is tried again, and put back, when the measurements change again
+    this.setAside = [];
+    this.derived = null;
     this.previewController = null;
     this.listeners = new Set();
-    this.redraft();
+    const first = this.compute({});
+    if (first.ok) this.derived = first.derived;
+  }
+
+  // ---------- computing ----------
+
+  /** Faces of module i as {side1, side2} specs: a designer's own cloth, or the studio's. */
+  facesOf(modules, faces, i) {
+    const m = modules[i];
+    if (m.source) return clone(m.source.faces);
+    const choice = m.faces || faces;
+    return { side1: faceSpec(choice.side1, "side1"), side2: faceSpec(choice.side2, "side2") };
+  }
+
+  /**
+   * Draft everything for a candidate state. Changes nothing. Returns {ok:true, derived} or
+   * a refusal with the field to fix.
+   */
+  compute(change) {
+    const measurements = change.measurements || this.measurements;
+    const fit = change.fit || this.fit;
+    const modules = change.modules || this.modules;
+    const faces = change.faces || this.faces;
+    const fabric = change.fabric || this.fabric;
+    const bodyChangeCm = change.bodyChangeCm ?? this.preview.bodyChangeCm;
+    const { groups, moduleFit } = resolveBands(measurements, fit);
+    const derived = { groups, outfit: null, drafts: [], fitReport: [], fabric: null, kit: [], worn: [] };
+    if (modules.length) {
+      const outfit = draftOutfit(modules.map((m) => ({ kind: m.kind, options: m.options, fit: moduleFit(m.kind) })),
+        { measurements, fit: moduleFit(modules[0].kind), fabricWidthCm: fabric.widthCm });
+      if (!outfit.ok) {
+        const field = outfit.field && REQUIRED_MEASUREMENTS.concat(OPTIONAL_MEASUREMENTS).includes(outfit.field) ? outfit.field : outfit.field || "modules";
+        return { ok: false, reason: outfit.reason, field, module: outfit.module };
+      }
+      derived.outfit = outfit;
+      derived.drafts = outfit.drafts;
+      derived.worn = wornModules(modules);
+      const makeIdx = modules.map((m, i) => (m.source ? -1 : i)).filter((i) => i >= 0);
+      const faceOf = (i) => this.facesOf(modules, faces, i);
+      // Cloth too narrow for a piece is a problem with the cloth, not with the body or the
+      // outfit: it is reported in the fabric state (setFabric refuses such a width outright).
+      const fab = fabricFor(outfit.drafts, faceOf, makeIdx, fabric.widthCm, fabric.directional);
+      derived.fabric = fab.ok ? fab : {
+        ok: false, problem: fab.reason, field: fab.field || "fabricWidthCm", none: false, widthCm: fabric.widthCm, directional: fabric.directional,
+        faces: [], side1Metres: null, side2Metres: null, totalMetres: null, layouts: [], leftovers: null, notes: [],
+      };
+      derived.kit = kitFor(outfit.drafts, makeIdx);
+      derived.makeIdx = makeIdx;
+      derived.fitReport = this.fitReportFor(outfit.drafts, measurements, bodyChangeCm);
+    }
+    return { ok: true, derived };
+  }
+
+  /** Plain-English fit per module, on the same body the 3D preview shows (the mannequin
+   *  made from these measurements, changed by deltaCm), so page, agent and 3D agree. */
+  fitReportFor(drafts, measurements, deltaCm) {
+    const full = S.completeMeasurements(measurements).measurements;
+    const base = { ...full, heightCm: full.height };
+    let prof = mannequinProfile(base);
+    if (deltaCm) {
+      const g = changedGirths(prof.params, deltaCm);
+      prof = mannequinProfile({ ...base, bust: g.bust, waist: g.waist, hip: g.hip, upperArm: g.upperArm, thigh: g.thigh });
+    }
+    return outfitFitReport(drafts, bodyGirths(prof, deltaCm), { profile: prof });
+  }
+
+  /** Commit a computed change. */
+  commit(change, derived) {
+    for (const [k, v] of Object.entries(change)) {
+      if (k === "bodyChangeCm") continue;
+      this[k] = v;
+    }
+    this.derived = derived;
+    this.version += 1;
+    this.emit();
+    return { ok: true, ...this.getState() };
+  }
+
+  try(change) {
+    const r = this.compute(change);
+    if (!r.ok) return r;
+    return this.commit(change, r.derived);
   }
 
   // ---------- reading ----------
 
-  /** Plain-JSON copy of everything the page shows. */
+  /** Plain-JSON copy of everything the page shows, for the assistant and the view. */
   getState() {
-    const d = this.draft;
+    const d = this.derived || { groups: {}, drafts: [], fitReport: [], fabric: null, kit: [], worn: [] };
+    const outfit = d.outfit;
+    const usedGroups = new Set(this.modules.map((m) => GROUP_OF[m.kind]));
+    const bandIds = [...new Set(Object.entries(d.groups).filter(([g]) => usedGroups.has(g)).map(([, g]) => g.band || "made to measure"))];
     return clone({
       version: this.version,
       measurements: this.measurements,
       measurementSource: this.measurementSource,
-      style: { ...this.style, lengthCm: this.effectiveLength() },
-      styleFollowsKneeLength: this.style.lengthCm == null,
-      pattern: d ? {
-        summary: d.summary,
-        pieces: d.pieces.map((p) => ({ id: p.id, name: p.name, cut: p.cut })),
-        notes: d.notes,
-        warnings: d.warnings,
-      } : null,
-      fabric: {
-        widthCm: this.fabric.widthCm,
-        directional: this.fabric.directional,
-        colour: this.fabric.colour,
-        print: this.fabric.print || "plain",
-        estimate: this.fabricEstimate && this.fabricEstimate.ok ? {
-          recommendedMetres: this.fabricEstimate.recommendedMetres,
-          lengthCm: Math.round(this.fabricEstimate.lengthCm),
-          notes: this.fabricEstimate.notes,
-        } : (this.fabricEstimate ? { refused: this.fabricEstimate.reason } : null),
+      fit: {
+        mode: this.fit.mode,
+        chosenBand: this.fit.band,
+        followsMeasurements: this.fit.mode === "band" && !this.fit.band,
+        band: this.fit.mode === "measure" ? "made to measure" : bandIds.length === 1 ? bandIds[0] : bandIds.join(" and "),
+        groups: d.groups,
+        adjustRangeCm: S.ADJUST_RANGE_CM,
       },
+      outfit: {
+        modules: this.modules.map((m, i) => this.moduleState(m, i)),
+        joinChecks: outfit ? outfit.joinChecks.map((j) => ({ join: j.join, pieces: [j.a, j.b], ok: j.ok, says: j.reason })) : [],
+        missing: outfit ? outfit.missing : [],
+        notes: outfit ? outfit.notes : [],
+        shownIn3D: d.worn,
+        notShownIn3D: this.modules.map((m, i) => i).filter((i) => !d.worn.includes(i)),
+        setAside: this.setAside.map((x) => ({ name: x.name, reason: x.reason })),
+        empty: !this.modules.length,
+      },
+      faces: { studioCloth: { side1: faceSpec(this.faces.side1, "side1").name, side2: faceSpec(this.faces.side2, "side2").name, choice: this.faces } },
+      fabric: this.fabricState(d.fabric),
+      diyKit: d.kit,
+      preview: { ...this.preview, bodySource: this.useScanBody && this.scanBody ? "your scan" : "mannequin from your measurements" },
       scan: {
         status: this.scan.status,
         confidence: this.scan.confidence,
         notes: this.scan.notes,
         measured: this.scan.measured,
-        previewUsesScan: this.useScanBody && !!this.scanMesh,
+        previewUsesScan: this.useScanBody && !!this.scanBody,
       },
-      preview: { ...this.preview, bodySource: this.useScanBody && this.scanMesh ? "your scan" : "mannequin from measurements" },
+      collective: this.collectiveState(),
       options: {
-        silhouettes: SILHOUETTES,
-        fabricColours: FABRIC_COLOURS.map((c) => c.id),
-        fabricPrints: FABRIC_PRINTS.map((x) => x || "plain"),
+        modules: Object.fromEntries(KINDS.map((k) => [k, { label: MODULES[k].label, role: MODULES[k].role, options: MODULES[k].options }])),
+        bands: S.FIT_BANDS.map((b) => ({ band: b.id, uk: b.uk, bust: b.bust, waist: b.waist, hip: b.hip })),
+        faceColours: FACE_COLOURS.map((c) => c.id),
+        side1Prints: SIDE1_PRINTS,
         fabricWidthsCm: FABRIC_WIDTHS,
         motions: MOTIONS,
+        bodyChangeCm: BODY_CHANGE_CM,
+        presets: PRESETS.map((p) => ({ id: p.id, label: p.label })),
       },
-      limits: LIMITS,
       pageFacts: this.pageFacts(),
+    });
+  }
+
+  moduleState(m, i) {
+    const d = this.derived && this.derived.drafts[i];
+    const fit = this.derived && this.derived.fitReport[i];
+    const faces = this.facesOf(this.modules, this.faces, i);
+    return {
+      index: i,
+      kind: m.kind,
+      name: moduleName(m.kind, m.options),
+      options: m.options,
+      madeBy: m.source ? { designer: m.source.designer, designerName: m.source.designerName, pieceId: m.source.pieceId, pieceName: m.source.pieceName, url: m.source.url, offer: this.offerFor(m, d) } : "you, from the studio pattern",
+      faces: { side1: faces.side1.name, side2: faces.side2.name, ownCloth: !!m.faces },
+      band: d ? d.band : null,
+      fitMode: d ? d.fitMode : null,
+      finished: d ? d.summary : null,
+      joins: d ? d.joins.map((j) => ({ join: j.join, side: j.side, circumferenceCm: j.circumferenceCm, zipLengthCm: j.zipLengthCm })) : [],
+      adjusters: d ? d.adjusters.map((a) => ({ id: a.id, takesInCm: a.takesInCm, how: S.ADJUSTERS[a.id] ? S.ADJUSTERS[a.id].how : "" })) : [],
+      fitNow: fit ? { status: fit.status, says: fit.message } : null,
+      warnings: d ? d.warnings : [],
+      shownIn3D: this.derived ? this.derived.worn.includes(i) : false,
+      notShownBecause: this.derived && !this.derived.worn.includes(i) ? notWornWhy(this.modules, i) : null,
+    };
+  }
+
+  /**
+   * What the designer offers this collective piece as, in the fit the page drafts it at:
+   * {band, stock, priceGBP, inStock, says} for a band, or {madeToMeasure, priceGBP, weeks, says}.
+   * From the catalogue as it was when the piece was added (the designer's shop has the
+   * final word on stock and price).
+   */
+  offerFor(m, d) {
+    const src = m.source;
+    const short = src.designerName.replace(/^SZUGAR × /, "");
+    const mtm = src.madeToMeasure;
+    const mtmText = mtm ? `made to measure at ${short} for £${mtm.priceGBP}${mtm.weeks ? `, about ${mtm.weeks} weeks` : ""}` : null;
+    if (!d) return null;
+    if (d.fitMode === "measure") {
+      return mtm ? { madeToMeasure: true, priceGBP: mtm.priceGBP, weeks: mtm.weeks, says: `Made to measure for you: ${mtmText}.` }
+        : { madeToMeasure: true, priceGBP: null, weeks: null, says: `${short} does not list a made-to-measure price for this piece; ask at its shop.` };
+    }
+    const b = src.bands && src.bands[d.band];
+    if (b && b.stock > 0) return { band: d.band, stock: b.stock, priceGBP: b.priceGBP, inStock: true, says: `Band ${d.band} at ${short}: £${b.priceGBP}, ${b.stock} in stock.` };
+    const none = b ? `${short} has none in band ${d.band} in stock right now` : `${short} does not make this piece in band ${d.band}`;
+    return { band: d.band, stock: b ? b.stock : 0, priceGBP: b ? b.priceGBP : null, inStock: false, says: `${none}${mtmText ? `; it can be ${mtmText}` : ""}.` };
+  }
+
+  fabricState(fab) {
+    if (!fab) return { widthCm: this.fabric.widthCm, directional: this.fabric.directional, estimate: null };
+    if (fab.ok === false) {
+      return {
+        widthCm: this.fabric.widthCm, directional: this.fabric.directional, estimate: null, problem: fab.problem,
+        madeByYou: (this.derived.makeIdx || []).map((i) => this.derived.drafts[i].label),
+        fromTheCollective: this.modules.filter((m) => m.source).map((m) => `${moduleName(m.kind, m.options)} by ${m.source.designerName}`),
+        side1Metres: null, side2Metres: null, totalMetres: null, leftovers: null, notes: [],
+      };
+    }
+    return {
+      widthCm: this.fabric.widthCm,
+      directional: this.fabric.directional,
+      madeByYou: (this.derived.makeIdx || []).map((i) => this.derived.drafts[i].label),
+      fromTheCollective: this.modules.filter((m) => m.source).map((m) => `${moduleName(m.kind, m.options)} by ${m.source.designerName}`),
+      perFace: fab.faces.map((f) => ({ side: f.side, cloth: f.name, metres: f.metres, pieces: f.pieces })),
+      side1Metres: fab.side1Metres,
+      side2Metres: fab.side2Metres,
+      totalMetres: fab.totalMetres,
+      leftovers: fab.leftovers,
+      notes: fab.notes,
+    };
+  }
+
+  collectiveState() {
+    const groups = this.derived ? this.derived.groups : {};
+    return COLLECTIVE.map((d) => {
+      const c = this.collective[d.id];
+      const pieces = c.pieces.map((p) => {
+        const g = groups[GROUP_OF[p.kind]] || {};
+        const band = g.mode === "band" ? g.band : null;
+        const offer = band && p.bands[band] ? { band, stock: p.bands[band].stock, priceGBP: p.bands[band].priceGBP } : null;
+        return {
+          designer: d.id, pieceId: p.id, name: p.name, kind: p.kind, options: p.options,
+          faces: { side1: p.faces.side1.name, side2: p.faces.side2.name },
+          yourBand: offer, madeToMeasure: p.madeToMeasure,
+          inYourFit: band ? !!(offer && offer.stock > 0) : !!p.madeToMeasure,
+        };
+      }).filter((p) => p.inYourFit);
+      return {
+        id: d.id, name: d.name, url: d.url, look: d.look, status: c.status, reason: c.reason, piecesInYourFit: pieces,
+        ...(c.status === "idle" ? { note: `Not loaded: the page reads ${d.name}'s catalogue only when the visitor presses "Show pieces from the collective". You can also ask ${d.name} through its assistant.` } : {}),
+      };
     });
   }
 
   pageFacts() {
     return {
       units: "All figures are centimetres.",
-      privacy: "The studio uploads nothing: scan files are measured in the visitor's browser. The assistant sends the chat, and the measurements and pattern figures it reads, to the AI provider the visitor chose.",
+      privacy: "The studio uploads nothing: scan files are measured in the visitor's browser. The assistant sends the chat, and the page figures it reads, to the AI provider the visitor chose. The visitor's figures and outfit are kept in this browser tab only (sessionStorage; a scan file in IndexedDB), until the tab is closed or they press Start again. The page contacts the collective designers' sites only when the visitor presses 'Show pieces from the collective' (it reads their public catalogues; nothing about the visitor is sent). A question to a designer or to The Remnant Room goes to that site's assistant only after the visitor allows it on a card.",
+      standard: `SZUGAR Fit Standard ${S.STANDARD_VERSION}: bands A-F, each two UK sizes and 10 cm of bust, waist and hip. A band piece is drafted at the top of its band and its adjusters take it in by up to ${S.ADJUST_RANGE_CM} cm. Made to measure is drafted at your measurement + ${S.ADJUST_RANGE_CM / 2} cm and worn at the middle setting, so it lets out or takes in ${S.ADJUST_RANGE_CM / 2} cm.`,
+      joins: Object.values(S.JOINS).map((j) => `${j.name}: ${j.where} Fastening: ${j.fastening}.`),
+      adjusters: Object.values(S.ADJUSTERS).map((a) => `${a.name}: ${a.how}`),
+      reversible: "Every piece is two full layers, side 1 (a print) and side 2 (a plain), sewn with the seams inside, so it can be worn either way out.",
       printing: "Print at 100% (actual size) and check the 5 cm test square before taping pages together. Paper: A4 or US Letter.",
-      method: "Close-fitting straight skirt block (front on fold, back in two with a centre-back zip), with A-line and flared variations made by transferring dart into hem flare.",
       advice: TOILE_ADVICE,
-      fabricShop: SITE.fabricShopUrl ? { name: SITE.fabricShopName, url: SITE.fabricShopUrl } : null,
+      collective: COLLECTIVE.map((d) => ({ name: d.name, url: d.url, look: d.look, fictional: true })),
+      fabricShop: SITE.fabricShopUrl ? { name: SITE.fabricShopName, url: SITE.fabricShopUrl, sells: "deadstock fabric, including reversible pairs (a print and a plain of the same weight)" } : null,
       patternShop: SITE.patternShopUrl ? { label: SITE.patternShopLabel, url: SITE.patternShopUrl } : null,
     };
   }
 
-  effectiveLength() {
-    return this.style.lengthCm == null ? this.measurements.skirtLength : this.style.lengthCm;
-  }
-
-  draftStyle(style = this.style, measurements = this.measurements) {
-    return { ...style, lengthCm: style.lengthCm == null ? measurements.skirtLength : style.lengthCm };
-  }
-
   /**
-   * Draft a skirt for the measurements given and work out its fabric, on the studio's
-   * default fit (ease, allowances, waistband) and plain, non-directional fabric. It reads
-   * and changes nothing on the page, so it answers "what if" questions, and other sites.
+   * What-if: draft an outfit for measurements given in the request and work out both faces'
+   * fabric, on the studio's own cloth. Reads and changes nothing on the page.
    */
-  estimateSkirt(input) {
-    const p = input || {};
+  estimateOutfit(input) {
+    const p = input;
+    if (!isPlainObject(p)) return refuse("input", "Give measurements and modules.");
     for (const key of Object.keys(p)) {
-      if (!ESTIMATE_KEYS.includes(key)) {
-        return { ok: false, reason: `"${key}" is not something this estimate uses.`, field: key };
-      }
+      if (!["measurements", "modules", "fit", "fabricWidthCm"].includes(key)) return refuse(key, `"${key}" is not something this estimate uses.`);
     }
-    const number = (key, label) => {
-      const value = typeof p[key] === "string" ? Number(p[key]) : p[key];
-      if (typeof value !== "number" || !Number.isFinite(value)) {
-        return { refusal: { ok: false, reason: `${label} needs a number in centimetres.`, field: key } };
-      }
-      return { value: round1(value) };
-    };
-    const measurements = {};
-    for (const key of ["waist", "hip", "hipDepth", "skirtLength"]) {
-      const n = number(key, MEASUREMENT_LABELS[key]);
-      if (n.refusal) return n.refusal;
-      measurements[key] = n.value;
+    const m = this.checkMeasurements(p.measurements, {}, { all: true });
+    if (!m.ok) return m;
+    if (!Array.isArray(p.modules) || !p.modules.length) return refuse("modules", "Give at least one module, such as {kind: \"skirt-base\"}.");
+    if (p.modules.length > MAX_MODULES) return refuse("modules", `At most ${MAX_MODULES} modules.`);
+    const modules = [];
+    for (let i = 0; i < p.modules.length; i++) {
+      const r = this.checkModule(p.modules[i], `modules[${i}]`);
+      if (!r.ok) return r;
+      modules.push({ kind: r.kind, options: r.options, source: null, faces: null });
     }
-    const silhouette = p.silhouette == null ? "straight" : p.silhouette;
-    if (!SILHOUETTES.includes(silhouette)) {
-      return { ok: false, reason: `Silhouette must be one of: ${SILHOUETTES.join(", ")}.`, field: "silhouette" };
-    }
-    let lengthCm = measurements.skirtLength;
-    if (p.lengthCm != null) {
-      const n = number("lengthCm", "Finished length");
-      if (n.refusal) return n.refusal;
-      lengthCm = n.value;
-    }
-    let fabricWidthCm = DEFAULT_FABRIC_WIDTH;
+    const fit = p.fit == null ? { mode: "band", band: null } : this.checkFit(p.fit);
+    if (fit.ok === false) return fit;
+    let widthCm = DEFAULT_FABRIC_WIDTH;
     if (p.fabricWidthCm != null) {
-      const n = number("fabricWidthCm", "Fabric width");
-      if (n.refusal) return n.refusal;
-      fabricWidthCm = n.value;
+      if (!isNum(p.fabricWidthCm) || p.fabricWidthCm < 70 || p.fabricWidthCm > 300) return refuse("fabricWidthCm", "Fabric width must be between 70 and 300 cm.");
+      widthCm = p.fabricWidthCm;
     }
-    const style = { ...normalizeStyle({ silhouette }), lengthCm, hemFlareCm: null };
-    const drafted = draftSkirt(measurements, style);
-    if (!drafted.ok) return drafted;
-    const d = drafted.draft;
-    const est = estimateFabric(d, { fabricWidthCm, directional: false });
-    if (!est.ok) return est;
+    const r = this.compute({ measurements: m.measurements, fit: fit.fit || fit, modules, faces: clone(STUDIO_FACES), fabric: { widthCm, directional: false }, bodyChangeCm: 0 });
+    if (!r.ok) return r;
+    const d = r.derived;
     return clone({
       ok: true,
-      measurements,
-      silhouette,
-      fabricWidthCm,
-      finished: d.summary,
-      fit: {
-        waistEaseCm: d.style.waistEaseCm, hipEaseCm: d.style.hipEaseCm,
-        seamAllowanceCm: d.style.seamAllowanceCm, hemAllowanceCm: d.style.hemAllowanceCm,
-        waistband: d.style.waistband,
-      },
-      pieces: d.pieces.map((piece) => ({ name: piece.name, cut: piece.cut })),
-      recommendedMetres: est.recommendedMetres,
-      layoutLengthCm: Math.round(est.lengthCm),
-      notes: est.notes,
-      warnings: d.warnings,
+      measurements: m.measurements,
+      fit: { mode: (fit.fit || fit).mode, groups: Object.fromEntries(Object.entries(d.groups).filter(([g]) => modules.some((x) => GROUP_OF[x.kind] === g))) },
+      modules: d.drafts.map((dr, i) => ({
+        name: moduleName(modules[i].kind, modules[i].options), band: dr.band, fitMode: dr.fitMode, finished: dr.summary,
+        joins: dr.joins.map((j) => ({ join: j.join, side: j.side, circumferenceCm: j.circumferenceCm })),
+        fitNow: d.fitReport[i] ? d.fitReport[i].message : null,
+      })),
+      joinChecks: d.outfit.joinChecks.map((j) => ({ join: j.join, ok: j.ok, says: j.reason })),
+      missing: d.outfit.missing,
+      fabric: d.fabric.ok === false
+        ? { widthCm, problem: d.fabric.problem }
+        : { widthCm, side1Metres: d.fabric.side1Metres, side2Metres: d.fabric.side2Metres, totalMetres: d.fabric.totalMetres, leftovers: d.fabric.leftovers ? d.fabric.leftovers.charityIdea : null },
       advice: TOILE_ADVICE,
     });
   }
 
+  // ---------- checking ----------
+
+  /** Merge and check measurements. opts.all: every required one must be given. */
+  checkMeasurements(partial, base, opts = {}) {
+    if (!isPlainObject(partial)) return refuse("measurements", "Measurements must be given by name, in centimetres.");
+    const next = { ...base };
+    for (const [key, raw] of Object.entries(partial)) {
+      if (!MEASUREMENT_KEYS.includes(key)) return refuse(key, `"${key}" is not a measurement this studio uses. Use: ${MEASUREMENT_KEYS.join(", ")}.`);
+      if ((raw === null || raw === "") && OPTIONAL_MEASUREMENTS.includes(key)) { delete next[key]; continue; }
+      const value = typeof raw === "string" && raw.trim() !== "" ? Number(raw) : raw;
+      if (!isNum(value)) return refuse(key, `${MEASUREMENT_LABELS[key]} needs a number in centimetres.`);
+      const [lo, hi] = BODY_LIMITS[key];
+      if (value < lo || value > hi) return refuse(key, `${MEASUREMENT_LABELS[key]} should be between ${lo} and ${hi} cm. Please check it.`);
+      next[key] = round1(value);
+    }
+    for (const key of REQUIRED_MEASUREMENTS) {
+      if (!isNum(next[key])) return refuse(key, `${MEASUREMENT_LABELS[key]} is needed, in centimetres.`);
+    }
+    if (next.hip < next.waist - 12) return refuse("hip", `Hip (${fmt(next.hip)}) is much smaller than waist (${fmt(next.waist)}). Measure the hip round the fullest part of the seat.`);
+    return { ok: true, measurements: next };
+  }
+
+  checkFit(input) {
+    if (!isPlainObject(input)) return refuse("fit", "Fit must be {mode: 'band', band} or {mode: 'measure'}.");
+    for (const k of Object.keys(input)) if (k !== "mode" && k !== "band") return refuse(k, `"${k}" is not part of a fit choice.`);
+    if (input.mode === "measure") {
+      // made to measure has no band to choose (it is drafted from the measurements), so a band given with it is ignored
+      return { ok: true, fit: { mode: "measure", band: null } };
+    }
+    if (input.mode !== "band") return refuse("mode", "Fit mode must be band or measure.");
+    const band = input.band == null || input.band === "auto" ? null : input.band;
+    if (band !== null && !BAND_IDS.includes(band)) return refuse("band", "Choose a band from A to F, or auto for the band your measurements suggest.");
+    return { ok: true, fit: { mode: "band", band } };
+  }
+
+  checkModule(input, field = "") {
+    const at = (k) => (field ? `${field}.${k}` : k);
+    if (!isPlainObject(input)) return refuse(field || "kind", "A piece needs a kind, such as skirt-base.");
+    for (const k of Object.keys(input)) if (k !== "kind" && k !== "options") return refuse(at(k), `"${k}" is not part of a piece. Give kind and options.`);
+    if (!Object.hasOwn(MODULES, input.kind)) return refuse(at("kind"), `Kind must be one of: ${KINDS.join(", ")}.`);
+    const spec = MODULES[input.kind];
+    if (input.options != null && !isPlainObject(input.options)) return refuse(at("options"), "Options must be given by name.");
+    const options = { ...spec.defaults };
+    for (const [k, v] of Object.entries(input.options || {})) {
+      if (!Object.hasOwn(spec.options, k)) return refuse(at(`options.${k}`), `A ${spec.label.toLowerCase()} has no "${k}" option${Object.keys(spec.options).length ? `; it has ${Object.keys(spec.options).join(" and ")}` : ""}.`);
+      if (!spec.options[k].includes(v)) return refuse(at(`options.${k}`), `${spec.label}: ${k} must be one of ${spec.options[k].join(", ")}.`);
+      options[k] = v;
+    }
+    return { ok: true, kind: input.kind, options };
+  }
+
+  checkIndex(index) {
+    if (!Number.isInteger(index) || index < 0 || index >= this.modules.length) {
+      return refuse("index", this.modules.length ? `There is no piece ${index}. The outfit has pieces 0 to ${this.modules.length - 1}.` : "The outfit is empty.");
+    }
+    return { ok: true };
+  }
+
   // ---------- operations ----------
 
-  /** Change one or more measurements. Unlisted measurements stay as they are. */
+  /** Change one or more measurements (cm). Unlisted measurements stay as they are; null clears an optional one. */
   setMeasurements(partial, { source = "manual" } = {}) {
-    const next = { ...this.measurements };
-    for (const [key, raw] of Object.entries(partial || {})) {
-      if (!MEASUREMENT_KEYS.includes(key)) {
-        return { ok: false, reason: `"${key}" is not a measurement this studio uses.`, field: key };
-      }
-      if ((raw === null || raw === "") && OPTIONAL_MEASUREMENTS.has(key)) {
-        next[key] = null;
-        continue;
-      }
-      const value = typeof raw === "string" ? Number(raw) : raw;
-      if (typeof value !== "number" || !Number.isFinite(value)) {
-        return { ok: false, reason: `${MEASUREMENT_LABELS[key]} needs a number in centimetres.`, field: key };
-      }
-      next[key] = round1(value);
+    const m = this.checkMeasurements(partial, this.measurements);
+    if (!m.ok) return m;
+    // Valid measurements are always saved. A piece that can't be drafted for this body
+    // (such as a lower base beyond band F) is taken out of the outfit and kept aside, and the
+    // result says which and why, rather than refusing the measurements and leaving the old
+    // body in use. Pieces kept aside earlier go back in once they can be drafted again.
+    // (Cloth too narrow for a piece never refuses a body: compute reports it in the fabric.)
+    let modules = this.modules;
+    const setAside = [];
+    let r = this.compute({ measurements: m.measurements, modules });
+    while (!r.ok && Number.isInteger(r.module) && modules[r.module]) {
+      const out = modules[r.module];
+      setAside.push({ module: out, name: out.source ? out.source.pieceName : moduleName(out.kind, out.options), reason: r.reason });
+      modules = modules.filter((_, j) => j !== r.module);
+      r = this.compute({ measurements: m.measurements, modules });
     }
-    for (const key of OPTIONAL_MEASUREMENTS) {
-      const v = next[key];
-      if (v != null && (v < BODY_LIMITS[key][0] || v > BODY_LIMITS[key][1])) {
-        return { ok: false, reason: `${MEASUREMENT_LABELS[key]} should be between ${BODY_LIMITS[key][0]} and ${BODY_LIMITS[key][1]} cm.`, field: key };
-      }
+    if (!r.ok) return r;
+    const back = [];
+    const stillAside = [];
+    for (const x of this.setAside) {
+      const again = modules.length < MAX_MODULES ? this.compute({ measurements: m.measurements, modules: [...modules, x.module] }) : null;
+      if (again && again.ok) { modules = [...modules, x.module]; r = again; back.push(x.name); } else stillAside.push(again && again.reason ? { ...x, reason: again.reason } : x);
     }
-    const check = validateMeasurements(next);
-    if (!check.ok) return check;
-    const drafted = draftSkirt(next, this.draftStyle(this.style, next));
-    if (!drafted.ok) return drafted;
-    this.measurements = next;
+    const scanDropped = source !== "scan" && this.useScanBody && !!this.scanBody;
     this.measurementSource = source;
     if (source !== "scan") this.useScanBody = false;
-    this.commit(drafted.draft);
-    return { ok: true, ...this.getState() };
+    this.setAside = [...stillAside, ...setAside];
+    const change = { measurements: m.measurements };
+    if (modules !== this.modules) change.modules = modules;
+    const result = this.commit(change, r.derived);
+    const notes = [];
+    if (setAside.length) {
+      result.setAside = setAside.map((x) => ({ name: x.name, reason: x.reason }));
+      // one sentence per reason, naming every piece it took out
+      const byReason = new Map();
+      for (const x of setAside) {
+        const why = x.reason.replace(/^[A-Z][^.:]{0,40}:\s+/, "");
+        byReason.set(why, [...(byReason.get(why) || []), x.name]);
+      }
+      const list = (names) => (names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]} were` : `${names[0]} was`);
+      notes.push(`Your measurements are saved. ${[...byReason].map(([why, names]) => `${list(names)} taken out of your outfit: ${why}`).join(" ")} ${setAside.length > 1 ? "They go" : "It goes"} back in by itself once your measurements let it be drafted.`);
+    }
+    if (back.length) {
+      result.putBack = back;
+      notes.push(`${back.length > 1 ? `${back.slice(0, -1).join(", ")} and ${back[back.length - 1]} are` : `${back[0]} is`} back in your outfit: ${back.length > 1 ? "they fit" : "it fits"} these measurements.`);
+    }
+    if (scanDropped) {
+      result.scanBodyDropped = true;
+      const kept = ["bodyRise", "shoulder"].filter((k) => isNum(m.measurements[k]) && !(k in partial)).map((k) => `${MEASUREMENT_LABELS[k].toLowerCase()} ${fmt(m.measurements[k])}`);
+      notes.push(`These measurements now differ from your scan, so the 3D preview shows a mannequin built from them; "Use these measurements" under the scan brings your scan back.${kept.length ? ` Kept from your scan: ${kept.join(", ")}.` : ""}`);
+    }
+    if (notes.length) result.note = notes.join(" ");
+    return result;
   }
 
-  /** Change one or more style settings. */
-  setStyle(partial) {
-    const p = { ...(partial || {}) };
-    const next = { ...this.style, waistband: { ...this.style.waistband } };
-    if ("silhouette" in p) {
-      if (!SILHOUETTES.includes(p.silhouette)) {
-        return { ok: false, reason: `Silhouette must be one of: ${SILHOUETTES.join(", ")}.`, field: "silhouette" };
-      }
-      // A new silhouette brings its own default flare unless a flare is given too.
-      if (p.silhouette !== next.silhouette && !("hemFlareCm" in p)) next.hemFlareCm = null;
-      next.silhouette = p.silhouette;
-    }
-    for (const key of ["lengthCm", "waistEaseCm", "hipEaseCm", "hemFlareCm", "seamAllowanceCm", "hemAllowanceCm"]) {
-      if (!(key in p)) continue;
-      const raw = p[key];
-      if ((raw === null || raw === "") && (key === "hemFlareCm" || key === "lengthCm")) {
-        next[key] = null;
-        continue;
-      }
-      const value = typeof raw === "string" ? Number(raw) : raw;
-      if (typeof value !== "number" || !Number.isFinite(value)) {
-        return { ok: false, reason: `${key} needs a number in centimetres.`, field: key };
-      }
-      next[key] = round1(value);
-    }
-    if ("waistband" in p) {
-      if (typeof p.waistband !== "boolean") return { ok: false, reason: "waistband must be true or false.", field: "waistband" };
-      next.waistband.on = p.waistband;
-    }
-    if ("waistbandWidthCm" in p) {
-      const v = Number(p.waistbandWidthCm);
-      if (!Number.isFinite(v)) return { ok: false, reason: "Waistband width needs a number in centimetres.", field: "waistbandWidthCm" };
-      next.waistband.widthCm = round1(v);
-    }
-    const full = this.draftStyle(next);
-    const check = validateStyle(full);
-    if (!check.ok) return check;
-    const drafted = draftSkirt(this.measurements, full);
-    if (!drafted.ok) return drafted;
-    this.style = next;
-    this.commit(drafted.draft);
-    return { ok: true, ...this.getState() };
+  /** {mode:'band', band:'A'..'F' | null (follow the measurements)} or {mode:'measure'}. */
+  setFitMode(input) {
+    const f = this.checkFit(input);
+    if (!f.ok) return f;
+    return this.try({ fit: f.fit });
   }
 
-  resetStyle() {
-    const silhouette = this.style.silhouette;
-    const fresh = normalizeStyle({ silhouette });
-    fresh.lengthCm = null;
-    fresh.hemFlareCm = null;
-    const drafted = draftSkirt(this.measurements, this.draftStyle(fresh));
-    if (!drafted.ok) return drafted;
-    this.style = fresh;
-    this.commit(drafted.draft);
-    return { ok: true, ...this.getState() };
+  /** Add a piece. source = {designer, pieceId} adds a collective piece in its designer's cloth. */
+  addModule(input) {
+    if (!isPlainObject(input)) return refuse("module", "A piece needs a kind, or a designer and pieceId from the collective.");
+    if (this.modules.length >= MAX_MODULES) return refuse("module", `An outfit holds at most ${MAX_MODULES} pieces here. Remove one first.`);
+    const { source, ...rest } = input;
+    let mod;
+    if (source != null) {
+      const s = this.findCollectivePiece(source);
+      if (!s.ok) return s;
+      if (rest.kind != null && rest.kind !== s.piece.kind) return refuse("kind", `${s.piece.name} is a ${MODULES[s.piece.kind].label.toLowerCase()}, not a ${rest.kind}.`);
+      if (rest.options != null && JSON.stringify({ ...s.piece.options }) !== JSON.stringify({ ...s.piece.options, ...rest.options })) {
+        return refuse("options", `${s.piece.name} comes as ${optionsText(s.piece.kind, s.piece.options) || "it is"}; its designer sets the options.`);
+      }
+      mod = {
+        kind: s.piece.kind, options: { ...s.piece.options }, faces: null,
+        source: {
+          designer: s.designer.id, designerName: s.designer.name, url: s.designer.url, pieceId: s.piece.id, pieceName: s.piece.name, faces: clone(s.piece.faces),
+          bands: clone(s.piece.bands), madeToMeasure: clone(s.piece.madeToMeasure),
+        },
+      };
+    } else {
+      const c = this.checkModule(rest);
+      if (!c.ok) return c;
+      mod = { kind: c.kind, options: c.options, source: null, faces: null };
+    }
+    return this.try({ modules: [...this.modules, mod] });
   }
 
-  /** Fabric width, one-way print, and the colour/print shown in the 3D preview. */
+  /** Change a studio piece's options (designer pieces come as their designer made them). */
+  updateModule(index, options) {
+    const i = this.checkIndex(index);
+    if (!i.ok) return i;
+    const m = this.modules[index];
+    if (m.source) return refuse("index", `${m.source.pieceName} is ${m.source.designerName}'s design, so its options are fixed. Add a studio piece of that kind to choose your own.`);
+    if (!isPlainObject(options)) return refuse("options", "Options must be given by name.");
+    const c = this.checkModule({ kind: m.kind, options: { ...m.options, ...options } });
+    if (!c.ok) return c;
+    const modules = this.modules.map((x, j) => (j === index ? { ...x, options: c.options } : x));
+    return this.try({ modules });
+  }
+
+  removeModule(index) {
+    const i = this.checkIndex(index);
+    if (!i.ok) return i;
+    return this.try({ modules: this.modules.filter((_, j) => j !== index) });
+  }
+
+  /** Replace the outfit with one of the ready-made outfits. */
+  usePreset(id) {
+    const preset = PRESETS.find((p) => p.id === id);
+    if (!preset) return refuse("preset", `Preset must be one of: ${PRESETS.map((p) => p.id).join(", ")}.`);
+    const modules = preset.modules.map((m) => ({ kind: m.kind, options: { ...MODULES[m.kind].defaults, ...m.options }, source: null, faces: null }));
+    const r = this.try({ modules });
+    if (r.ok && this.setAside.length) { this.setAside = []; return { ...r, ...this.getState() }; }
+    return r;
+  }
+
+  /** Cloth for the studio's pieces (index null) or for one studio piece (faces null resets it). */
+  setFaces(index, faces) {
+    if (index === null || index === undefined) {
+      const c = checkFaceChoice(faces, this.faces);
+      if (!c.ok) return c;
+      return this.try({ faces: c.faces });
+    }
+    const i = this.checkIndex(index);
+    if (!i.ok) return i;
+    const m = this.modules[index];
+    if (m.source) return refuse("index", `${m.source.pieceName} is made by ${m.source.designerName} in its own cloth (${m.source.faces.side1.name} / ${m.source.faces.side2.name}).`);
+    let own = null;
+    if (faces !== null) {
+      const c = checkFaceChoice(faces, m.faces || this.faces);
+      if (!c.ok) return c;
+      own = c.faces;
+    }
+    const modules = this.modules.map((x, j) => (j === index ? { ...x, faces: own } : x));
+    return this.try({ modules });
+  }
+
+  /** Fabric width and one-way print, used for the metres of both faces. */
   setFabric(partial) {
-    const p = partial || {};
+    if (!isPlainObject(partial)) return refuse("fabric", "Give widthCm and/or directional.");
     const next = { ...this.fabric };
-    if ("widthCm" in p) {
-      const v = Number(p.widthCm);
-      if (!Number.isFinite(v)) return { ok: false, reason: "Fabric width needs a number in centimetres.", field: "widthCm" };
+    for (const k of Object.keys(partial)) if (k !== "widthCm" && k !== "directional") return refuse(k, `"${k}" is not a fabric setting. Use widthCm or directional.`);
+    if ("widthCm" in partial) {
+      const v = typeof partial.widthCm === "string" ? Number(partial.widthCm) : partial.widthCm;
+      if (!isNum(v) || v < 70 || v > 300) return refuse("widthCm", "Fabric width must be between 70 and 300 cm.");
       next.widthCm = round1(v);
     }
-    if ("directional" in p) {
-      if (typeof p.directional !== "boolean") return { ok: false, reason: "directional must be true or false.", field: "directional" };
-      next.directional = p.directional;
+    if ("directional" in partial) {
+      if (typeof partial.directional !== "boolean") return refuse("directional", "directional must be true or false.");
+      next.directional = partial.directional;
     }
-    if ("colour" in p) {
-      if (!FABRIC_COLOURS.some((c) => c.id === p.colour)) {
-        return { ok: false, reason: `Colour must be one of: ${FABRIC_COLOURS.map((c) => c.id).join(", ")}.`, field: "colour" };
-      }
-      next.colour = p.colour;
-    }
-    if ("print" in p) {
-      const print = p.print === "plain" ? "" : p.print;
-      if (!FABRIC_PRINTS.includes(print)) return { ok: false, reason: `Print must be one of: ${FABRIC_PRINTS.map((x) => x || "plain").join(", ")}.`, field: "print" };
-      next.print = print;
-    }
-    let estimate = this.fabricEstimate;
-    if (this.draft && (next.widthCm !== this.fabric.widthCm || next.directional !== this.fabric.directional || !estimate)) {
-      estimate = estimateFabric(this.draft, { fabricWidthCm: next.widthCm, directional: next.directional });
-      if (!estimate.ok) return estimate;
-    }
-    this.fabric = next;
-    this.fabricEstimate = estimate;
-    this.version += 1;
-    this.emit();
-    return { ok: true, ...this.getState() };
+    const r = this.compute({ fabric: next });
+    if (!r.ok) return r;
+    // a width chosen for the cloth must hold every piece (a body or outfit change only reports it)
+    if (r.derived.fabric && r.derived.fabric.ok === false) return refuse("widthCm", r.derived.fabric.problem);
+    return this.commit({ fabric: next }, r.derived);
   }
 
-  /** Preview movement and slow turning. */
+  /** Preview: movement, which face is out, the body change slider and slow turning. */
   setPreview(partial) {
-    const p = partial || {};
+    if (!isPlainObject(partial)) return refuse("preview", "Give motion, face, bodyChangeCm and/or autoRotate.");
     const next = { ...this.preview };
-    if ("motion" in p) {
-      if (!MOTIONS.includes(p.motion)) return { ok: false, reason: "Movement must be still, sway or walk.", field: "motion" };
-      next.motion = p.motion;
+    for (const k of Object.keys(partial)) if (!["motion", "face", "bodyChangeCm", "autoRotate"].includes(k)) return refuse(k, `"${k}" is not a preview setting.`);
+    if ("motion" in partial) {
+      if (!MOTIONS.includes(partial.motion)) return refuse("motion", "Movement must be still, sway or walk.");
+      next.motion = partial.motion;
     }
-    if ("autoRotate" in p) {
-      if (typeof p.autoRotate !== "boolean") return { ok: false, reason: "autoRotate must be true or false.", field: "autoRotate" };
-      next.autoRotate = p.autoRotate;
+    if ("face" in partial) {
+      if (partial.face !== "side1" && partial.face !== "side2") return refuse("face", "Face must be side1 (print out) or side2 (plain out).");
+      next.face = partial.face;
+    }
+    if ("autoRotate" in partial) {
+      if (typeof partial.autoRotate !== "boolean") return refuse("autoRotate", "autoRotate must be true or false.");
+      next.autoRotate = partial.autoRotate;
+    }
+    let report = this.derived ? this.derived.fitReport : [];
+    if ("bodyChangeCm" in partial) {
+      const v = typeof partial.bodyChangeCm === "string" ? Number(partial.bodyChangeCm) : partial.bodyChangeCm;
+      if (!isNum(v) || v < BODY_CHANGE_CM[0] || v > BODY_CHANGE_CM[1]) return refuse("bodyChangeCm", `Body change must be between ${BODY_CHANGE_CM[0]} and ${BODY_CHANGE_CM[1]} cm.`);
+      next.bodyChangeCm = round1(v);
+      if (this.derived && this.derived.drafts.length) report = this.fitReportFor(this.derived.drafts, this.measurements, next.bodyChangeCm);
     }
     this.preview = next;
+    if (this.derived) this.derived = { ...this.derived, fitReport: report };
     this.version += 1;
     this.emit();
     return { ok: true, ...this.getState() };
   }
 
-  /** Keep a measured scan (from measure-scan.js) so the visitor can review and use it. */
+  // ---------- the collective ----------
+
+  findCollectivePiece(source) {
+    if (!isPlainObject(source)) return refuse("source", "Name the designer and the pieceId.");
+    const designer = COLLECTIVE.find((d) => d.id === source.designer);
+    if (!designer) return refuse("source.designer", `Designer must be one of: ${COLLECTIVE.map((d) => d.id).join(", ")}.`);
+    const c = this.collective[designer.id];
+    if (c.status === "idle") return refuse("source.designer", `${designer.name}'s catalogue is not loaded on this page yet: the visitor can press "Show pieces from the collective" (the page contacts the designers only when asked), then try it on.`);
+    if (c.status !== "ready") return refuse("source.designer", `${designer.name}'s catalogue has not loaded on this page${c.reason ? ` (${c.reason})` : ""}, so its pieces cannot be added here yet.`);
+    const piece = c.pieces.find((p) => p.id === source.pieceId);
+    if (!piece) return refuse("source.pieceId", `${designer.name} has no piece "${source.pieceId}". Its pieces: ${c.pieces.map((p) => p.id).join(", ")}.`);
+    return { ok: true, designer, piece };
+  }
+
+  /** Keep a designer's catalogue (fetched by the view). */
+  receiveCatalogue(designerId, data, via = "catalogue.json") {
+    const designer = COLLECTIVE.find((d) => d.id === designerId);
+    if (!designer) return refuse("designer", "Unknown designer.");
+    const n = normaliseCatalogue(designer, data);
+    this.collective[designerId] = n.ok
+      ? { status: "ready", via, reason: null, pieces: n.pieces }
+      : { status: "failed", via, reason: n.reason, pieces: [] };
+    this.version += 1;
+    this.emit();
+    return { ok: n.ok, reason: n.reason };
+  }
+
+  collectiveLoading(designerId) {
+    if (!this.collective[designerId]) return;
+    this.collective[designerId] = { ...this.collective[designerId], status: "loading" };
+    this.version += 1;
+    this.emit();
+  }
+
+  collectiveFailed(designerId, reason) {
+    if (!this.collective[designerId]) return;
+    this.collective[designerId] = { status: "failed", via: null, reason, pieces: [] };
+    this.version += 1;
+    this.emit();
+  }
+
+  // ---------- scan ----------
+
+  /**
+   * Keep a measured scan (from measure-scan.js) so the visitor can review and use it. A
+   * held scan never reaches the 3D preview until the visitor uses it, and a failed scan
+   * leaves the scan already in use (scanBody) as it was.
+   */
   holdScanResult(result) {
     if (!result || !result.ok) {
       this.scan = { status: "failed", confidence: null, notes: [result ? result.reason : "The scan could not be read."], warnings: [], measured: null };
@@ -344,6 +986,7 @@ export class StudioPage {
       this.scan = {
         status: "measured",
         confidence: result.confidence,
+        figureConfidence: result.figureConfidence || {},
         notes: [...(result.notes || [])],
         warnings: [...(result.warnings || [])],
         measured: { ...result.measurements },
@@ -359,539 +1002,168 @@ export class StudioPage {
 
   /** Copy the scan's figures into the measurements and show the scan in the preview. */
   useScanMeasurements() {
-    if (this.scan.status !== "measured" || !this.scan.measured) {
-      return { ok: false, reason: "There is no measured scan to use yet.", field: "scan" };
-    }
+    if (this.scan.status !== "measured" || !this.scan.measured) return refuse("scan", "There is no measured scan to use yet.");
     const m = this.scan.measured;
-    const result = this.setMeasurements({
-      waist: m.waist, hip: m.hip, hipDepth: m.hipDepth, skirtLength: m.skirtLength,
-      bust: m.bust ?? null, height: m.height ?? null,
-    }, { source: "scan" });
-    if (result.ok) {
-      this.useScanBody = !!this.scanMesh;
-      this.emit();
-      return { ok: true, ...this.getState() };
+    const next = {};
+    for (const k of MEASUREMENT_KEYS) if (isNum(m[k])) next[k] = m[k];
+    for (const k of OPTIONAL_MEASUREMENTS) if (!isNum(m[k])) next[k] = null;
+    const result = this.setMeasurements(next, { source: "scan" });
+    if (!result.ok) return result;
+    if (this.scanMesh) {
+      this.scanBodyCount += 1;
+      this.scanBody = { id: this.scanBodyCount, mesh: this.scanMesh, waistY: this.scan.waistY, hipY: this.scan.hipY, measured: { ...this.scan.measured } };
     }
-    return result;
-  }
-
-  // ---------- internals ----------
-
-  commit(draft) {
-    this.draft = draft;
-    const est = estimateFabric(draft, { fabricWidthCm: this.fabric.widthCm, directional: this.fabric.directional });
-    this.fabricEstimate = est;
+    this.useScanBody = !!this.scanBody;
     this.version += 1;
     this.emit();
+    return { ok: true, ...this.getState(), ...(result.note ? { note: result.note, setAside: result.setAside } : {}) };
   }
 
-  redraft() {
-    const drafted = draftSkirt(this.measurements, this.draftStyle());
-    if (drafted.ok) this.commit(drafted.draft);
+  // ---------- remembering the visitor's work (this tab only; the view does the storing) ----------
+
+  /** Plain JSON of the visitor's work: measurements, fit, outfit, cloth and scan figures (never the scan mesh). */
+  snapshot() {
+    const sc = this.scan;
+    return clone({
+      v: SNAPSHOT_VERSION,
+      measurements: this.measurements,
+      measurementSource: this.measurementSource,
+      fit: this.fit,
+      modules: this.modules,
+      setAside: this.setAside,
+      faces: this.faces,
+      fabric: this.fabric,
+      preview: { face: this.preview.face, bodyChangeCm: this.preview.bodyChangeCm, autoRotate: this.preview.autoRotate },
+      scan: sc.status === "measured" ? { status: sc.status, confidence: sc.confidence, figureConfidence: sc.figureConfidence, notes: sc.notes, warnings: sc.warnings, measured: sc.measured, waistY: sc.waistY, hipY: sc.hipY } : null,
+      useScanBody: this.useScanBody && !!this.scanBody,
+    });
+  }
+
+  /**
+   * Bring back a snapshot (from this tab's storage). Every part is checked with the same
+   * rules as the page's own controls; anything that doesn't pass is left at its default,
+   * and an outfit that can't be drafted any more is dropped as a whole. Returns {ok, wantsScanBody}.
+   */
+  restore(snap) {
+    if (!isPlainObject(snap) || snap.v !== SNAPSHOT_VERSION) return refuse("snapshot", "Nothing to restore.");
+    const m = this.checkMeasurements(snap.measurements, {}, { all: true });
+    if (!m.ok) return m;
+    const change = { measurements: m.measurements };
+    const f = snap.fit ? this.checkFit({ mode: snap.fit.mode, ...(snap.fit.mode === "band" ? { band: snap.fit.band } : {}) }) : null;
+    if (f && f.ok) change.fit = f.fit;
+    const modules = Array.isArray(snap.modules) ? snap.modules.slice(0, MAX_MODULES).map((x) => this.checkSavedModule(x)).filter(Boolean) : [];
+    if (Array.isArray(snap.modules)) change.modules = modules;
+    if (isPlainObject(snap.faces)) { const c = checkFaceChoice(snap.faces, this.faces); if (c.ok) change.faces = c.faces; }
+    if (isPlainObject(snap.fabric) && isNum(snap.fabric.widthCm) && snap.fabric.widthCm >= 70 && snap.fabric.widthCm <= 300) {
+      change.fabric = { widthCm: round1(snap.fabric.widthCm), directional: snap.fabric.directional === true };
+    }
+    let r = this.compute(change);
+    if (!r.ok) { delete change.modules; r = this.compute(change); }
+    if (!r.ok || (r.derived.fabric && r.derived.fabric.ok === false && change.fabric)) { delete change.fabric; r = this.compute(change); }
+    if (!r.ok) return r;
+    this.measurementSource = ["starter", "manual", "scan"].includes(snap.measurementSource) ? snap.measurementSource : "manual";
+    this.setAside = Array.isArray(snap.setAside)
+      ? snap.setAside.slice(0, MAX_MODULES).map((x) => (isPlainObject(x) && typeof x.name === "string" && typeof x.reason === "string" ? { module: this.checkSavedModule(x.module), name: x.name.slice(0, 120), reason: x.reason.slice(0, 600) } : null)).filter((x) => x && x.module)
+      : [];
+    const p = snap.preview;
+    if (isPlainObject(p)) {
+      if (p.face === "side1" || p.face === "side2") this.preview.face = p.face;
+      if (typeof p.autoRotate === "boolean") this.preview.autoRotate = p.autoRotate;
+      if (isNum(p.bodyChangeCm) && p.bodyChangeCm >= BODY_CHANGE_CM[0] && p.bodyChangeCm <= BODY_CHANGE_CM[1]) this.preview.bodyChangeCm = round1(p.bodyChangeCm);
+    }
+    const sc = snap.scan;
+    if (isPlainObject(sc) && sc.status === "measured" && isPlainObject(sc.measured)) {
+      const measured = {};
+      for (const k of MEASUREMENT_KEYS.concat(["waistHeight", "hipHeight"])) if (isNum(sc.measured[k])) measured[k] = sc.measured[k];
+      const strings = (a) => (Array.isArray(a) ? a.filter((x) => typeof x === "string").slice(0, 20) : []);
+      this.scan = {
+        status: "measured", confidence: ["good", "check", "poor"].includes(sc.confidence) ? sc.confidence : null,
+        figureConfidence: isPlainObject(sc.figureConfidence) ? Object.fromEntries(Object.entries(sc.figureConfidence).filter(([, v]) => typeof v === "string")) : {},
+        notes: strings(sc.notes), warnings: strings(sc.warnings), measured,
+        waistY: isNum(sc.waistY) ? sc.waistY : undefined, hipY: isNum(sc.hipY) ? sc.hipY : undefined,
+      };
+    }
+    this.commit(change, r.derived);
+    if (this.preview.bodyChangeCm) this.setPreview({ bodyChangeCm: this.preview.bodyChangeCm });
+    return { ok: true, wantsScanBody: snap.useScanBody === true && this.measurementSource === "scan" && this.scan.status === "measured" };
+  }
+
+  /** A saved outfit piece, checked like a new one: a studio piece's options and cloth, or a collective piece's catalogue entry. */
+  checkSavedModule(x) {
+    if (!isPlainObject(x)) return null;
+    if (x.source != null) {
+      const src = x.source;
+      const designer = isPlainObject(src) && COLLECTIVE.find((d) => d.id === src.designer);
+      if (!designer || typeof src.pieceId !== "string") return null;
+      const n = normaliseCatalogue(designer, { pieces: [{ id: src.pieceId, name: src.pieceName, kind: x.kind, options: x.options, faces: src.faces, bands: src.bands, madeToMeasure: src.madeToMeasure }] });
+      const piece = n.ok && n.pieces[0];
+      if (!piece) return null;
+      return {
+        kind: piece.kind, options: { ...piece.options }, faces: null,
+        source: { designer: designer.id, designerName: designer.name, url: designer.url, pieceId: piece.id, pieceName: piece.name, faces: piece.faces, bands: piece.bands, madeToMeasure: piece.madeToMeasure },
+      };
+    }
+    const c = this.checkModule({ kind: x.kind, options: x.options });
+    if (!c.ok) return null;
+    let faces = null;
+    if (x.faces != null) { const f = checkFaceChoice(x.faces, this.faces); if (f.ok) faces = f.faces; }
+    return { kind: c.kind, options: c.options, source: null, faces };
+  }
+
+  /** Show a re-measured scan (restored with the page) in the preview, as it was before, without touching the measurements. */
+  restoreScanBody(result) {
+    if (!result || !result.ok || this.measurementSource !== "scan") return false;
+    this.holdScanResult(result);
+    if (!this.scanMesh) return false;
+    this.scanBodyCount += 1;
+    this.scanBody = { id: this.scanBodyCount, mesh: this.scanMesh, waistY: this.scan.waistY, hipY: this.scan.hipY, measured: { ...this.scan.measured } };
+    this.useScanBody = true;
+    this.version += 1;
+    this.emit();
+    return true;
+  }
+
+  // ---------- files (the page's buttons only: files and printing are not agent actions) ----------
+
+  /** Drafts the visitor makes: all of them, or the one at index. */
+  makeDrafts(index = null) {
+    const d = this.derived;
+    if (!d || !d.drafts.length) return [];
+    const idx = index == null ? d.makeIdx : d.makeIdx.filter((i) => i === index);
+    return idx.map((i) => d.drafts[i]);
+  }
+  patternSVG(index = null, opts = {}) { const ds = this.makeDrafts(index); return ds.length ? patternToSVG({ drafts: ds }, { showSeamAllowance: true, ...opts }) : ""; }
+  printTiles(paper, index = null) { const ds = this.makeDrafts(index); return ds.length ? patternToPrintTiles({ drafts: ds }, { paper }) : { pages: [] }; }
+  layoutSVG(layoutIndex = 0) {
+    const fab = this.derived && this.derived.fabric;
+    const l = fab && fab.layouts && fab.layouts[layoutIndex];
+    return l ? layoutToSVG({ drafts: l.idx.map((i) => this.derived.drafts[i]) }, l.est) : "";
+  }
+  /** Drafts as the 3D preview wants them: the worn ones, each with its faces. */
+  previewDrafts() {
+    const d = this.derived;
+    if (!d) return [];
+    return d.worn.map((i) => ({ ...d.drafts[i], faces: this.facesOf(this.modules, this.faces, i), index: i }));
   }
 
   onChange(fn) { this.listeners.add(fn); return () => this.listeners.delete(fn); }
   emit() { for (const fn of this.listeners) { try { fn(this); } catch (e) { console.error(e); } } }
-
-  // Used by the page's buttons only (files and printing are not agent actions).
-  patternSVG() { return this.draft ? patternToSVG(this.draft, { showSeamAllowance: true }) : ""; }
-  printTiles(paper) { return this.draft ? patternToPrintTiles(this.draft, { paper }) : { pages: [] }; }
-  layoutSVG() { return this.draft && this.fabricEstimate && this.fabricEstimate.ok ? layoutToSVG(this.draft, this.fabricEstimate) : ""; }
 }
 
-// ======================================================================
-// Page wiring: renders state into the DOM and turns forms into operations.
-// ======================================================================
+export const _internals = { GROUPS, GROUP_OF, MEASUREMENT_KEYS, REQUIRED_MEASUREMENTS, OPTIONAL_MEASUREMENTS, MEASUREMENT_LABELS, MAX_MODULES, fabricFor, kitFor };
 
-class PageView {
-  constructor(page) {
-    this.page = page;
-    this.previewLoading = null;
-    this.scanModule = null;
-    this.marked = new Map(); // form -> the input its last refusal marked
-  }
-
-  init() {
-    this.buildSwatches();
-    this.bindTabs();
-    this.bindMeasure();
-    this.bindScan();
-    this.bindStyle();
-    this.bindPreview();
-    this.bindPattern();
-    this.bindFabric();
-    this.renderStaticLinks();
-    this.page.onChange(() => this.render());
-    this.render();
-    this.lazyPreview();
-  }
-
-  // ----- helpers -----
-  setMsg(el, text, kind = "") {
-    el.textContent = text || "";
-    el.className = `form-msg${kind ? " " + kind : ""}`;
-  }
-
-  markField(form, field, reason) {
-    for (const input of form.querySelectorAll("[aria-invalid]")) {
-      input.removeAttribute("aria-invalid");
-      input.setCustomValidity("");
-    }
-    this.marked.delete(form);
-    if (!field) return null;
-    const input = form.querySelector(`[name="${CSS.escape(field)}"]`);
-    if (input) {
-      input.setAttribute("aria-invalid", "true");
-      input.setCustomValidity(reason || "");
-      this.marked.set(form, input);
-    }
-    return input;
-  }
-
-  /**
-   * Clear a form's last refusal once the state changes, so an old error never sits next
-   * to a new result, such as a change the assistant made. Moves no focus.
-   */
-  clearRefusal(form, msg) {
-    if (String(msg.className).includes("bad")) this.setMsg(msg, "");
-    const input = this.marked.get(form);
-    if (input) {
-      input.removeAttribute("aria-invalid");
-      input.setCustomValidity("");
-      this.marked.delete(form);
-    }
-  }
-
-  setValue(input, value) {
-    if (!input || document.activeElement === input) return; // never overwrite what the visitor is typing
-    const v = value == null ? "" : String(value);
-    if (input.value !== v) input.value = v;
-  }
-
-  // ----- tabs -----
-  bindTabs() {
-    const tabs = [$("#tab-manual"), $("#tab-scan")];
-    const select = (tab) => {
-      for (const t of tabs) {
-        const on = t === tab;
-        t.setAttribute("aria-selected", String(on));
-        t.tabIndex = on ? 0 : -1;
-        $(`#${t.getAttribute("aria-controls")}`).hidden = !on;
-      }
-    };
-    for (const t of tabs) {
-      t.addEventListener("click", () => select(t));
-      t.addEventListener("keydown", (e) => {
-        if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
-          const next = tabs[(tabs.indexOf(t) + 1) % tabs.length];
-          select(next); next.focus();
-        }
-      });
-    }
-    this.selectTab = (id) => select($(id));
-  }
-
-  // ----- measure -----
-  bindMeasure() {
-    const form = $("#measure-form");
-    form.addEventListener("submit", (e) => {
-      e.preventDefault();
-      const data = {};
-      for (const key of MEASUREMENT_KEYS) data[key] = form.elements[key].value.trim();
-      const result = this.page.setMeasurements(data, { source: "manual" });
-      const msg = $("#measure-msg");
-      if (!result.ok) {
-        const input = this.markField(form, result.field, result.reason);
-        this.setMsg(msg, result.reason, "bad");
-        if (input) input.focus();
-        return;
-      }
-      this.markField(form, null);
-      this.setMsg(msg, "Pattern drafted. Scroll down to see it.", "ok");
-    });
-  }
-
-  // ----- scan -----
-  async loadScanModule() {
-    if (!this.scanModule) this.scanModule = await import("./measure-scan.js");
-    return this.scanModule;
-  }
-
-  bindScan() {
-    const form = $("#scan-form");
-    const msg = $("#scan-msg");
-    const drop = $("#scan-drop");
-    const fileInput = $("#scan-file");
-    // Tips come from the measuring module, loaded on demand.
-    const tipsEl = $("#scan-tips");
-    $("#tab-scan").addEventListener("click", async () => {
-      if (tipsEl.childElementCount) return;
-      try {
-        const mod = await this.loadScanModule();
-        for (const tip of mod.SCAN_TIPS) {
-          const li = document.createElement("li"); li.textContent = tip; tipsEl.append(li);
-        }
-      } catch (err) { console.error(err); }
-    });
-    fileInput.addEventListener("change", () => {
-      const f = fileInput.files[0];
-      $(".drop-title", drop).textContent = f ? f.name : "Choose your scan file";
-    });
-    for (const type of ["dragenter", "dragover"]) drop.addEventListener(type, (e) => { e.preventDefault(); drop.classList.add("over"); });
-    for (const type of ["dragleave", "drop"]) drop.addEventListener(type, () => drop.classList.remove("over"));
-    drop.addEventListener("drop", (e) => {
-      e.preventDefault();
-      if (e.dataTransfer.files.length) {
-        fileInput.files = e.dataTransfer.files;
-        fileInput.dispatchEvent(new Event("change"));
-      }
-    });
-
-    const run = async (fileLike) => {
-      const heightRaw = $("#scan-height").value.trim();
-      const heightCm = heightRaw ? Number(heightRaw) : undefined;
-      if (heightRaw && (!Number.isFinite(heightCm) || heightCm < 120 || heightCm > 210)) {
-        this.setMsg(msg, "Height should be between 120 and 210 cm.", "bad");
-        $("#scan-height").focus();
-        return;
-      }
-      this.setMsg(msg, "Measuring your scan… this stays on your device.");
-      form.querySelectorAll("button").forEach((b) => { b.disabled = true; });
-      try {
-        const mod = await this.loadScanModule();
-        const result = await mod.measureScanFile(fileLike, { heightCm });
-        this.page.holdScanResult(result);
-        if (result.ok) {
-          this.setMsg(msg, "Done. Check the figures below.", "ok");
-          $("#scan-result").hidden = false;
-          $("#scan-result h3").scrollIntoView({ block: "nearest" });
-        } else {
-          this.setMsg(msg, result.reason, "bad");
-          $("#scan-result").hidden = true;
-        }
-      } catch (err) {
-        console.error(err);
-        this.setMsg(msg, "Something went wrong reading that file. Try exporting it again as GLB or OBJ.", "bad");
-      } finally {
-        form.querySelectorAll("button").forEach((b) => { b.disabled = false; });
-      }
-    };
-
-    form.addEventListener("submit", (e) => {
-      e.preventDefault();
-      const f = fileInput.files[0];
-      if (!f) { this.setMsg(msg, "Choose a scan file first, or try the sample scan.", "bad"); fileInput.focus(); return; }
-      run(f);
-    });
-    $("#scan-sample").addEventListener("click", async () => {
-      try {
-        const res = await fetch(new URL("../samples/sample-body.obj", import.meta.url));
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const buf = await res.arrayBuffer();
-        run({ name: "sample-body.obj", arrayBuffer: async () => buf });
-      } catch (err) {
-        console.error(err);
-        this.setMsg(msg, "The sample scan could not be loaded.", "bad");
-      }
-    });
-    $("#scan-use").addEventListener("click", () => {
-      const result = this.page.useScanMeasurements();
-      if (!result.ok) { this.setMsg(msg, result.reason, "bad"); return; }
-      this.setMsg(msg, "Measurements copied in. The preview now shows your scan.", "ok");
-      $("#preview").scrollIntoView({ block: "start" });
-    });
-    $("#scan-to-manual").addEventListener("click", () => { this.selectTab("#tab-manual"); $("#m-waist").focus(); });
-  }
-
-  // ----- style -----
-  bindStyle() {
-    const form = $("#style-form");
-    const msg = $("#style-msg");
-    const submit = () => {
-      const f = form.elements;
-      const result = this.page.setStyle({
-        silhouette: form.querySelector('input[name="silhouette"]:checked')?.value,
-        lengthCm: f.lengthCm.value.trim(),
-        hemFlareCm: f.hemFlareCm.value.trim(),
-        hipEaseCm: f.hipEaseCm.value.trim(),
-        waistEaseCm: f.waistEaseCm.value.trim(),
-        seamAllowanceCm: f.seamAllowanceCm.value.trim(),
-        hemAllowanceCm: f.hemAllowanceCm.value.trim(),
-        waistband: f.waistband.checked,
-        waistbandWidthCm: f.waistbandWidthCm.value.trim(),
-      });
-      if (!result.ok) {
-        const input = this.markField(form, result.field, result.reason);
-        this.setMsg(msg, result.reason, "bad");
-        return input;
-      }
-      this.markField(form, null);
-      this.setMsg(msg, "Pattern updated.", "ok");
-      return null;
-    };
-    form.addEventListener("submit", (e) => { e.preventDefault(); const bad = submit(); if (bad) bad.focus(); });
-    // Silhouette and waistband apply at once.
-    form.addEventListener("change", (e) => {
-      if (e.target.name === "silhouette") {
-        // Changing shape resets the flare to that shape's default.
-        form.elements.hemFlareCm.value = "";
-        submit();
-      } else if (e.target.name === "waistband") submit();
-    });
-    $("#style-reset").addEventListener("click", () => {
-      const r = this.page.resetStyle();
-      this.markField(form, null);
-      this.setMsg(msg, r.ok ? "Back to the default fit for this shape." : r.reason, r.ok ? "ok" : "bad");
-    });
-  }
-
-  // ----- preview -----
-  buildSwatches() {
-    const box = $("#swatches");
-    for (const c of FABRIC_COLOURS) {
-      const b = document.createElement("button");
-      b.type = "button"; b.className = "swatch"; b.style.background = c.hex;
-      b.dataset.colour = c.id; b.title = c.name; b.setAttribute("aria-label", c.name);
-      b.addEventListener("click", () => this.page.setFabric({ colour: c.id }));
-      box.append(b);
-    }
-  }
-
-  bindPreview() {
-    $("#preview-form").addEventListener("change", (e) => {
-      if (e.target.name === "motion") this.page.setPreview({ motion: e.target.value });
-      if (e.target.id === "p-rotate") this.page.setPreview({ autoRotate: e.target.checked });
-      if (e.target.id === "p-print") this.page.setFabric({ print: e.target.value || "plain" });
-    });
-    $("#preview-form").addEventListener("submit", (e) => e.preventDefault());
-  }
-
-  lazyPreview() {
-    const stage = $("#stage");
-    const start = () => {
-      if (this.previewLoading) return;
-      this.previewLoading = import("./preview3d.js").then((mod) => {
-        const ctl = mod.createPreview(stage, {});
-        this.page.previewController = ctl;
-        this.lastPreviewKey = null;
-        this.renderPreview();
-      }).catch((err) => {
-        console.error(err);
-        stage.innerHTML = "";
-        const p = document.createElement("p"); p.className = "stage-msg";
-        p.textContent = "The 3D preview could not start on this device. The pattern and fabric tools still work.";
-        stage.append(p);
-      });
-    };
-    if ("IntersectionObserver" in window) {
-      const io = new IntersectionObserver((entries) => {
-        if (entries.some((e) => e.isIntersecting)) { io.disconnect(); start(); }
-      }, { rootMargin: "300px" });
-      io.observe(stage);
-    } else start();
-  }
-
-  renderPreview() {
-    const ctl = this.page.previewController;
-    const page = this.page;
-    if (!ctl || !page.draft) return;
-    const m = page.measurements;
-    const bodyKey = page.useScanBody && page.scanMesh ? `scan:${page.scan.waistY}` :
-      `m:${m.height}:${m.bust}:${m.waist}:${m.hip}:${m.hipDepth}`;
-    if (bodyKey !== this.lastBodyKey) {
-      if (page.useScanBody && page.scanMesh) {
-        ctl.setBodyFromMesh(page.scanMesh, { waistY: page.scan.waistY, hipY: page.scan.hipY });
-      } else {
-        ctl.setBodyFromMeasurements({
-          heightCm: m.height || STARTER_MEASUREMENTS.height,
-          bust: m.bust || Math.max(m.waist + 18, m.hip - 6),
-          waist: m.waist, hip: m.hip, hipDepth: m.hipDepth,
-        });
-      }
-      this.lastBodyKey = bodyKey;
-      this.lastGarmentKey = null; // refit the skirt to the new body
-    }
-    const g = page.draft.garmentShape;
-    const gKey = JSON.stringify(g);
-    if (gKey !== this.lastGarmentKey) { ctl.setGarment(g); this.lastGarmentKey = gKey; }
-    const colour = FABRIC_COLOURS.find((c) => c.id === page.fabric.colour) || FABRIC_COLOURS[0];
-    const fKey = `${colour.hex}:${page.fabric.print}`;
-    if (fKey !== this.lastFabricKey) {
-      // Prints use the brand colours that go with this ground: [ground, motif, accent, dark, leaf].
-      // Gingham checks the colour against a cream ground (the motif colour on light grounds).
-      const motifs = [...(colour.motifs || [])];
-      if (page.fabric.print === "gingham" && !colour.light) motifs[0] = "#F3E9D4";
-      ctl.setFabric({ color: colour.hex, sheen: 0.3, pattern: page.fabric.print || null, colors: [colour.hex, ...motifs] });
-      this.lastFabricKey = fKey;
-    }
-    ctl.setMotion(page.preview.motion);
-    ctl.setAutoRotate(page.preview.autoRotate);
-  }
-
-  // ----- pattern -----
-  bindPattern() {
-    $("#dl-svg").addEventListener("click", () => {
-      const svg = this.page.patternSVG();
-      if (!svg) return;
-      const s = this.page.style;
-      this.download(svg, `skirt-${s.silhouette}-${Math.round(this.page.measurements.waist)}w-${Math.round(this.page.measurements.hip)}h.svg`, "image/svg+xml");
-    });
-    $("#print-tiles").addEventListener("click", () => this.printAtHome($("#paper").value));
-  }
-
-  download(text, filename, type) {
-    const url = URL.createObjectURL(new Blob([text], { type }));
-    const a = document.createElement("a");
-    a.href = url; a.download = filename; document.body.append(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 2000);
-  }
-
-  printAtHome(paper) {
-    const tiles = this.page.printTiles(paper);
-    if (!tiles.pages || !tiles.pages.length) return;
-    let sheet = $(".print-sheet");
-    if (!sheet) { sheet = document.createElement("div"); sheet.className = "print-sheet"; document.body.append(sheet); }
-    sheet.replaceChildren();
-    for (const page of tiles.pages) {
-      const div = document.createElement("div");
-      div.className = "page";
-      div.innerHTML = page.svg; // generated by drafting.js from numbers and escaped labels
-      sheet.append(div);
-    }
-    let sizeStyle = $("#print-page-size");
-    if (!sizeStyle) { sizeStyle = document.createElement("style"); sizeStyle.id = "print-page-size"; document.head.append(sizeStyle); }
-    sizeStyle.textContent = `@page { size: ${paper === "Letter" ? "letter" : "A4"} portrait; margin: 0; }`;
-    document.body.classList.add("printing");
-    const done = () => { document.body.classList.remove("printing"); window.removeEventListener("afterprint", done); };
-    window.addEventListener("afterprint", done);
-    window.print();
-    setTimeout(done, 1000);
-  }
-
-  // ----- fabric -----
-  bindFabric() {
-    $("#fabric-form").addEventListener("change", () => {
-      this.page.setFabric({ widthCm: Number($("#f-width").value), directional: $("#f-directional").checked });
-    });
-    $("#fabric-form").addEventListener("submit", (e) => e.preventDefault());
-  }
-
-  renderStaticLinks() {
-    const etsy = $("#etsy-line");
-    if (SITE.patternShopUrl) {
-      const a = document.createElement("a"); a.href = SITE.patternShopUrl; a.textContent = SITE.patternShopLabel; a.rel = "noopener";
-      etsy.append("Prefer a ready-printed pattern? ", a);
-    }
-    const shop = $("#shop-link");
-    if (SITE.fabricShopUrl) {
-      const a = document.createElement("a"); a.href = SITE.fabricShopUrl; a.textContent = SITE.fabricShopName; a.rel = "noopener";
-      shop.append("Need fabric? Browse ", a, ", or ask the assistant to check its stock.");
-    }
-  }
-
-  // ----- render everything from state -----
-  render() {
-    const page = this.page;
-    const m = page.measurements;
-    const mf = $("#measure-form");
-    this.clearRefusal(mf, $("#measure-msg"));
-    this.clearRefusal($("#style-form"), $("#style-msg"));
-    for (const key of MEASUREMENT_KEYS) this.setValue(mf.elements[key], m[key]);
-
-    const sf = $("#style-form");
-    const s = page.style;
-    for (const r of sf.querySelectorAll('input[name="silhouette"]')) r.checked = r.value === s.silhouette;
-    this.setValue(sf.elements.lengthCm, page.effectiveLength());
-    this.setValue(sf.elements.hemFlareCm, s.hemFlareCm);
-    this.setValue(sf.elements.hipEaseCm, s.hipEaseCm);
-    this.setValue(sf.elements.waistEaseCm, s.waistEaseCm);
-    this.setValue(sf.elements.seamAllowanceCm, s.seamAllowanceCm);
-    this.setValue(sf.elements.hemAllowanceCm, s.hemAllowanceCm);
-    sf.elements.waistband.checked = !!s.waistband.on;
-    this.setValue(sf.elements.waistbandWidthCm, s.waistband.widthCm);
-    sf.elements.waistbandWidthCm.disabled = !s.waistband.on;
-
-    // preview controls
-    for (const r of document.querySelectorAll('input[name="motion"]')) r.checked = r.value === page.preview.motion;
-    $("#p-rotate").checked = page.preview.autoRotate;
-    $("#p-print").value = page.fabric.print;
-    for (const b of document.querySelectorAll(".swatch")) b.setAttribute("aria-pressed", String(b.dataset.colour === page.fabric.colour));
-    const colourName = (FABRIC_COLOURS.find((c) => c.id === page.fabric.colour) || {}).name || "";
-    $("#body-source").textContent = page.useScanBody && page.scanMesh
-      ? "Showing your scanned body."
-      : "Showing a mannequin built from your measurements.";
-    $("#stage").setAttribute("aria-label", `3D preview: ${s.silhouette} skirt, ${fmt(page.effectiveLength())} long, in ${colourName.toLowerCase()}${page.fabric.print ? " " + page.fabric.print : ""}, on ${page.useScanBody && page.scanMesh ? "your scanned body" : "a mannequin"}.`);
-    this.renderPreview();
-
-    // pattern
-    const d = page.draft;
-    const summary = $("#pattern-summary");
-    summary.replaceChildren();
-    const notes = $("#pattern-notes");
-    notes.replaceChildren();
-    if (d) {
-      const chips = [
-        ["Shape", s.silhouette], ["Finished waist", fmt(d.summary.waistFinishedCm)],
-        ["Finished hip", fmt(d.summary.hipFinishedCm)], ["Hem", fmt(d.summary.hemCircumferenceCm)],
-        ["Length", fmt(d.summary.lengthCm)],
-      ];
-      for (const [k, v] of chips) {
-        const c = document.createElement("span"); c.className = "chip";
-        const b = document.createElement("b"); b.textContent = v;
-        c.append(`${k}: `, b); summary.append(c);
-      }
-      $("#pattern-view").innerHTML = page.patternSVG(); // our own generated SVG
-      for (const n of d.notes || []) { const li = document.createElement("li"); li.textContent = n; notes.append(li); }
-      for (const w of d.warnings || []) { const li = document.createElement("li"); li.className = "warn"; li.textContent = w; notes.append(li); }
-    }
-
-    // fabric
-    $("#f-width").value = String(page.fabric.widthCm);
-    if (!$("#f-width").value) {
-      const opt = document.createElement("option"); opt.value = String(page.fabric.widthCm); opt.textContent = `${page.fabric.widthCm} cm`;
-      $("#f-width").append(opt); $("#f-width").value = String(page.fabric.widthCm);
-    }
-    $("#f-directional").checked = page.fabric.directional;
-    const fr = $("#fabric-result");
-    const fn = $("#fabric-notes");
-    fr.replaceChildren(); fn.replaceChildren();
-    const est = page.fabricEstimate;
-    if (est && est.ok) {
-      const big = document.createElement("span"); big.className = "big"; big.textContent = `${est.recommendedMetres.toFixed(1)} m`;
-      fr.append(big, `of ${page.fabric.widthCm} cm wide fabric${page.fabric.directional ? ", laid one way" : ""}.`);
-      $("#layout-view").innerHTML = page.layoutSVG();
-      for (const n of est.notes || []) { const li = document.createElement("li"); li.textContent = n; fn.append(li); }
-    } else if (est) {
-      fr.textContent = est.reason; $("#layout-view").replaceChildren();
-    }
-
-    // scan result
-    const sc = page.scan;
-    if (sc.status === "measured") {
-      const conf = $("#scan-confidence");
-      const label = { good: "Looks good.", check: "Mostly fine, but check the notes.", poor: "Some figures may be off. Check the notes." }[sc.confidence] || "";
-      conf.textContent = label; conf.className = `confidence ${sc.confidence}`;
-      const figs = $("#scan-figures"); figs.replaceChildren();
-      for (const key of ["height", "bust", "waist", "hip", "hipDepth", "skirtLength"]) {
-        if (sc.measured[key] == null) continue;
-        const div = document.createElement("div");
-        const dt = document.createElement("dt"); dt.textContent = MEASUREMENT_LABELS[key];
-        const dd = document.createElement("dd"); dd.textContent = fmt(sc.measured[key]);
-        div.append(dt, dd); figs.append(div);
-      }
-      const sn = $("#scan-notes"); sn.replaceChildren();
-      for (const n of [...sc.notes, ...sc.warnings]) { const li = document.createElement("li"); li.textContent = n; sn.append(li); }
-    }
-  }
-}
-
+// The page view lives in its own module, loaded only in a real browser page.
 /** Static access to the single page object, as site-actions.js and site.js expect. */
 export class App {
   static page = new StudioPage();
   static view = null;
 }
 
-if (typeof document !== "undefined" && document.querySelector && document.querySelector("#measure-form")) {
-  App.view = new PageView(App.page);
-  App.view.init();
+// Not awaited: view.js imports this module, so it loads once this one has finished.
+if (typeof window !== "undefined" && typeof HTMLElement !== "undefined" && document.querySelector("#measure-form")) {
+  App.viewReady = import("./view.js").then(({ PageView }) => {
+    App.view = new PageView(App.page);
+    App.view.init();
+    return App.view;
+  }).catch((error) => console.error("The studio page could not start", error));
 }

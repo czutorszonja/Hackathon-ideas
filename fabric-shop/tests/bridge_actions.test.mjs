@@ -2,14 +2,14 @@
 // (bridge/bridge-actions.js): two reads of the public catalogue for every site, and one
 // write, adding a cut to the basket in this site's own window (bridge/basket-window.js),
 // for the exact sites it lists. Also checks the basket link that window gives.
-// Run from /home/user/pattern-studio: node --test "fabric-shop/tests/*.test.mjs"
+// Run from the hackathon-ideas repository root: node --test "fabric-shop/tests/*.test.mjs"
 // These tests use the real shop code with a stub document. They call no LLM provider.
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { registerActions } from "../bridge/bridge-actions.js";
 import { BasketWindow } from "../bridge/basket-window.js";
-import { App, ShopPage, basketHash, parseBasketHash } from "../js/shop.js";
+import { App, BasketStore, ShopPage, basketHash, basketLinkProblem, parseBasketHash } from "../js/shop.js";
 import { SiteActions } from "../site-actions.js";
 import { StubDocument } from "./stub_document.mjs";
 import { StubElement } from "./stub_element.mjs";
@@ -20,12 +20,41 @@ globalThis.document = new StubDocument();
 document.head = new StubElement("head");
 document.title = "";
 
+/** A localStorage stand-in: a Map behind getItem, setItem and removeItem. */
+class MemoryStorage {
+  constructor() {
+    this.items = new Map();
+  }
+
+  getItem(key) {
+    return this.items.has(key) ? this.items.get(key) : null;
+  }
+
+  setItem(key, value) {
+    this.items.set(key, String(value));
+  }
+
+  removeItem(key) {
+    this.items.delete(key);
+  }
+}
+
+/** Run fn with a browser localStorage, as the basket window has on the shop's origin. */
+async function withStorage(storage, fn) {
+  globalThis.localStorage = storage;
+  try {
+    return await fn();
+  } finally {
+    delete globalThis.localStorage;
+  }
+}
+
 /**
  * Checks the bridge's actions against the page's own.
  */
 class BridgeActionsTest {
   /**
-   * The Bias & Block pattern studio's local origin, the only site that may add to a basket.
+   * The SZUGAR Studio's local origin, the only site that may add to a basket.
    */
   static STUDIO = "http://127.0.0.1:8080";
 
@@ -198,32 +227,82 @@ class BridgeActionsTest {
    */
   static async testWriteAddsAndLinksToTheShop() {
     BridgeActionsTest.freshWindow();
+    const storage = new MemoryStorage();
+    await withStorage(storage, async () => {
+      const answer = BasketWindow.start({fabricId: "cotton-velvet", colourId: "midnight", metres: 2.3}, {callerOrigin: BridgeActionsTest.STUDIO});
+      assert.ok(answer instanceof Promise);
+      const summary = BridgeActionsTest.find(document.body, (element) => element.tag === "dl");
+      const rows = summary.children.map((element) => element.textContent);
+      // £22.00 x 2.3 = £50.60.
+      assert.deepEqual(rows, ["Fabric", "Cotton velvet", "Colour", "Midnight", "Length", "2.3 m", "Price per metre", "£22.00", "Price for this cut", "£50.60"]);
+      assert.ok(BridgeActionsTest.find(document.body, (element) => element.textContent.includes("The assistant on 127.0.0.1:8080 asked us")));
+      assert.ok(BridgeActionsTest.find(document.body, (element) => element.textContent.includes("kept in your basket")));
+      BridgeActionsTest.byText("Add to my basket").dispatch("click");
+      BridgeActionsTest.byText("Added to your basket");
+      const link = BridgeActionsTest.byText("Open my basket at The Remnant Room");
+      assert.ok(link.href.endsWith("/#basket"), link.href);
+      assert.equal(link.target, "_blank");
+      assert.equal(link.rel, "noopener");
+      assert.equal(link.focused, true);
+      // "Back to the chat" leaves the cut in the basket: a fresh shop page, as a later visit
+      // or another tab sees it, has it.
+      BridgeActionsTest.byText("Back to the chat").dispatch("click");
+      const result = await answer;
+      const shop = new ShopPage({store: BasketStore.browser()});
+      assert.deepEqual(shop.getState().basket.lines.map((l) => [l.fabricId, l.colourId, l.metres]), [["cotton-velvet", "midnight", 2.3]]);
+      assert.equal(shop.getState().basket.subtotal, "£50.60");
+      assert.deepEqual(Object.keys(result), ["ok", "addedToBasket", "reference", "added", "basket", "shopUrl", "message"]);
+      assert.equal(result.addedToBasket, true);
+      assert.match(result.reference, /^RRB-[A-HJ-NP-Z2-9]{6}$/);
+      assert.deepEqual(result.added, {fabricId: "cotton-velvet", colourId: "midnight", fabricName: "Cotton velvet", colourName: "Midnight", metres: 2.3, price: "£50.60"});
+      assert.deepEqual(result.basket, {lineCount: 1, subtotal: "£50.60"});
+      assert.equal(result.shopUrl, link.href);
+      assert.match(result.message, /is in the visitor's basket/);
+      assert.ok(BridgeActionsTest.byText(result.reference));
+    });
+  }
+
+  /**
+   * Without browser storage the window says the cut is not in a basket and gives the link
+   * that adds it; the result says so too.
+   */
+  static async testWriteWithoutStorage() {
+    BridgeActionsTest.freshWindow();
     const answer = BasketWindow.start({fabricId: "cotton-velvet", colourId: "midnight", metres: 2.3}, {callerOrigin: BridgeActionsTest.STUDIO});
-    assert.ok(answer instanceof Promise);
-    const summary = BridgeActionsTest.find(document.body, (element) => element.tag === "dl");
-    const rows = summary.children.map((element) => element.textContent);
-    // £22.00 x 2.3 = £50.60.
-    assert.deepEqual(rows, ["Fabric", "Cotton velvet", "Colour", "Midnight", "Length", "2.3 m", "Price per metre", "£22.00", "Price for this cut", "£50.60"]);
-    assert.ok(BridgeActionsTest.find(document.body, (element) => element.textContent.includes("The assistant on 127.0.0.1:8080 asked us")));
-    BridgeActionsTest.byText("Add to my basket").dispatch("click");
-    const link = BridgeActionsTest.byText("Continue to the shop with this in my basket");
-    assert.equal(link.href, BasketWindow.shopLink([{fabricId: "cotton-velvet", colourId: "midnight", metres: 2.3}]));
+    assert.ok(BridgeActionsTest.find(document.body, (element) => element.textContent.includes("cannot hold a basket here")));
+    BridgeActionsTest.byText(BasketWindow.LINK_LABEL).dispatch("click");
+    BridgeActionsTest.byText("Not in a basket yet: open the shop to add it");
+    const link = BridgeActionsTest.byText("Open the shop with this in my basket");
     assert.ok(link.href.endsWith("/#basket=cotton-velvet:midnight:2.3"));
-    assert.equal(link.target, "_blank");
-    assert.equal(link.rel, "noopener");
-    assert.equal(link.focused, true);
     // The link carries the line the shop page adds, through its own addToBasket.
     const shop = new ShopPage();
     const carried = shop.addLinesFromLink(new URL(link.href).hash);
     assert.deepEqual(carried.added.map((l) => [l.fabricId, l.colourId, l.metres]), [["cotton-velvet", "midnight", 2.3]]);
     assert.equal(shop.getState().basket.subtotal, "£50.60");
-    BridgeActionsTest.byText("Back to the chat").dispatch("click");
+    BridgeActionsTest.byText("Back to the chat without adding").dispatch("click");
     const result = await answer;
-    assert.deepEqual(Object.keys(result), ["ok", "reference", "added"]);
-    assert.equal(result.ok, true);
-    assert.match(result.reference, /^RRB-[A-HJ-NP-Z2-9]{6}$/);
-    assert.deepEqual(result.added, {fabricId: "cotton-velvet", colourId: "midnight", metres: 2.3, price: "£50.60"});
-    assert.ok(BridgeActionsTest.byText(result.reference));
+    assert.deepEqual(Object.keys(result), ["ok", "addedToBasket", "reference", "added", "shopUrl", "linkOpened", "message"]);
+    assert.deepEqual([result.ok, result.addedToBasket, result.linkOpened], [true, false, false]);
+    assert.equal(result.shopUrl, link.href);
+    assert.match(result.message, /^Not in a basket yet/);
+  }
+
+  /**
+   * A second add counts what is already in the saved basket.
+   */
+  static async testWriteCountsSavedBasket() {
+    BridgeActionsTest.freshWindow();
+    await withStorage(new MemoryStorage(), async () => {
+      const shop = new ShopPage({store: BasketStore.browser()});
+      const stock = shop.checkStock({fabricId: "cotton-velvet", colourId: "midnight", metres: 0.5});
+      const colour = shop.findColour("cotton-velvet", "midnight").colour;
+      assert.equal(shop.addToBasket({fabricId: "cotton-velvet", colourId: "midnight", metres: colour.stockMetres}).ok, true);
+      assert.equal(stock.ok, true);
+      const result = BasketWindow.start({fabricId: "cotton-velvet", colourId: "midnight", metres: 0.5}, {callerOrigin: BridgeActionsTest.STUDIO});
+      assert.equal(result.ok, false);
+      assert.match(result.reason, /already have/);
+      assert.equal(document.body.children.length, 0);
+    });
   }
 
   /**
@@ -253,6 +332,9 @@ class BridgeActionsTest {
       lines: [{fabricId: "ok", colourId: "fine", metres: 1.5}],
       malformed: ["a:b", "c:d:e", "Upper:case:1", "x:y:-1"],
     });
+    assert.match(basketLinkProblem("a:b"), /isn't a basket line/);
+    assert.match(basketLinkProblem("x:y:-1"), /metres/);
+    assert.doesNotMatch(basketLinkProblem("Upper:case:1"), /search|Fabrics/);
     const many = Array.from({length: 25}, () => "cotton-poplin:white:0.5").join(",");
     assert.equal(parseBasketHash(`#basket=${many}`).lines.length, 20);
   }
@@ -262,6 +344,41 @@ test("both reads are shared with every site, with the page's name and input", Br
 test("the shared add_to_basket is a window write for the studio only", BridgeActionsTest.testWriteIsForTheStudioOnly);
 test("the shared reads give public catalogue facts, never the basket", BridgeActionsTest.testReadsGivePublicFactsOnly);
 test("the shared add refuses a cut the shop refuses, before the window shows anything", BridgeActionsTest.testWriteRefusesBeforeTheWindow);
-test("the shared add shows the cut, links to the shop and returns only a reference and the cut", BridgeActionsTest.testWriteAddsAndLinksToTheShop);
+test("the shared add saves the cut in the browser basket the shop page shows", BridgeActionsTest.testWriteAddsAndLinksToTheShop);
+test("without browser storage the shared add says it is not in a basket and gives the link", BridgeActionsTest.testWriteWithoutStorage);
+test("a second shared add counts what is already in the saved basket", BridgeActionsTest.testWriteCountsSavedBasket);
 test("cancelling the shared add adds nothing", BridgeActionsTest.testWriteCancel);
 test("basket links round-trip and skip what is not a basket line", BridgeActionsTest.testBasketLinks);
+
+/** Run fn with a window that can fire "pagehide", as the visitor closing the window does. */
+async function withClosableWindow(fn) {
+  const listeners = [];
+  globalThis.addEventListener = (type, listener) => listeners.push([type, listener]);
+  const close = () => { for (const [type, listener] of listeners.splice(0)) if (type === "pagehide") listener(); };
+  try {
+    return await fn(close);
+  } finally {
+    delete globalThis.addEventListener;
+  }
+}
+
+test("closing the window after adding still tells the chat the cut is in the basket", async () => {
+  BridgeActionsTest.freshWindow();
+  await withStorage(new MemoryStorage(), () => withClosableWindow(async (close) => {
+    const answer = BasketWindow.start({fabricId: "cotton-velvet", colourId: "midnight", metres: 2.3}, {callerOrigin: BridgeActionsTest.STUDIO});
+    BridgeActionsTest.byText("Add to my basket").dispatch("click");
+    close();
+    const result = await answer;
+    assert.equal(result.ok, true);
+    assert.equal(result.addedToBasket, true);
+  }));
+});
+
+test("closing the window before adding is a cancel, never 'outcome unknown'", async () => {
+  BridgeActionsTest.freshWindow();
+  await withClosableWindow(async (close) => {
+    const answer = BasketWindow.start({fabricId: "cotton-velvet", colourId: "midnight", metres: 2.3}, {callerOrigin: BridgeActionsTest.STUDIO});
+    close();
+    assert.deepEqual(await answer, {ok: false, reason: "The visitor closed the shop's window without adding anything. Nothing was added."});
+  });
+});

@@ -2,13 +2,13 @@
   "protocol": "nsdeploy-link/v1",
   "exports": [
     {
-      "network": "bias_and_block",
-      "front_man": "bias_and_block_assistant",
+      "network": "szugar_studio",
+      "front_man": "szugar_studio_assistant",
       "aliases": [
-        "bias_and_block",
-        "bias_and_block_assistant"
+        "szugar_studio",
+        "szugar_studio_assistant"
       ],
-      "url": "bias_and_block"
+      "url": "szugar_studio"
     }
   ],
   "imports": [],

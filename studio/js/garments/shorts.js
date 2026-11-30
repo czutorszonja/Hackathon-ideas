@@ -24,7 +24,7 @@ import {
   standard as S, prepareModule, makePiece, refuse, fmt, r1, r2, isNum, add, sub, mul, dist, unit, len,
   edgeLength, finishedEdgeLength, titleLabels, faceNote, waistbandPieces, waistbandTotalCm, tabPiece, waistTabsAdjuster, joinInfo,
   solve, sampleBezier, polylineLength, pointAtLength, slicePolyline, assemble, COMMON_DEFAULTS,
-  LOWER_FIT, addSideVent, ventSpec, waistNotes, widthAtY, cbOpeningSpec,
+  LOWER_FIT, addSideVent, ventSpec, waistNotes, widthAtY, cbOpeningSpec, extensionFitNote,
 } from './common.js';
 
 export const SHORTS_DEFAULTS = Object.freeze({
@@ -322,7 +322,7 @@ export function draftShortsBase(input) {
 
     const thigh = m.thigh;
     if (isNum(thigh) && J - thigh < B.minThighEaseCm) {
-      warnings.push(`The band-${band} leg opening (${fmt(J)} cm) leaves only ${fmt(J - thigh)} cm ease round your thigh (${fmt(thigh)} cm). The legs may feel snug; check your thigh measurement or try the next band.`);
+      warnings.push(`The band-${band} leg opening (${fmt(J)} cm) leaves only ${fmt(J - thigh)} cm ease round your thigh (${fmt(thigh)} cm). The legs may feel snug; check your thigh measurement${band === 'F' ? '' : ' or try the next band'}.`);
     }
     notes.unshift(
       `Classic trouser block (Aldrich method): crotch line ${fmt(crotchY)} cm below the waist (body rise ${fmt(rise.cm)} cm + ${fmt(B.crotchEaseCm)} cm), hip line ${fmt(hipY)} cm, front ¼ hip + ease − ${fmt(B.frontHipShiftCm)} = ${fmt(hipF, 2)} cm, back + ${fmt(B.frontHipShiftCm)} = ${fmt(hipB, 2)} cm.`,
@@ -341,7 +341,7 @@ export function draftShortsBase(input) {
     const draft = {
       kind: 'shorts-base', label: 'Shorts base', band, fitMode: fit.mode, draftGirths: { waist: Wg, hip: Hg },
       pieces, reversible: true,
-      joins: [joinInfo('trouser-leg', 'provides', band, { frontCm: r2(Fj), backCm: r2(Bj), perLeg: true })],
+      joins: [joinInfo('trouser-leg', 'provides', band, { frontCm: r2(Fj), backCm: r2(Bj), perLeg: true, count: 2 })],
       adjusters: [waistTabsAdjuster(vent, cb)],
       summary: {
         waistCm: r2(waistCm), hipCm: r2(2 * (hipF + hipB)), cbZipCm: r1(bk.zipLen), pullOnCm: cb.pullOnCm,
@@ -415,7 +415,8 @@ export function draftTrouserLeg(input) {
     const B = SHORTS_DEFAULTS.base, G = SHORTS_DEFAULTS.leg;
     const band = fit.band;
     const J = S.joinCircumference('trouser-leg', band);
-    const notes = [...fit.notes], warnings = [...fit.warnings];
+    // an extension has no waist or hip of its own: only its join matters (see skirt.js)
+    const notes = [extensionFitNote(fit, 'shorts base', J)], warnings = [];
     const rise = bodyRiseOf(given, m);
     const joinY = rise.cm + B.crotchEaseCm + B.inseamCm; // join line below the waist (pattern)
     // Knee height from the same source as the waist-to-floor, so a measured
@@ -549,7 +550,7 @@ export function draftTrouserLeg(input) {
     }
     const thigh = m.thigh;
     if (isNum(thigh) && J - thigh < B.minThighEaseCm) {
-      warnings.push(`The band-${band} leg join (${fmt(J)} cm) leaves only ${fmt(J - thigh)} cm ease round your thigh (${fmt(thigh)} cm) at the top of these legs. Check your thigh measurement or try the next band.`);
+      warnings.push(`The band-${band} leg join (${fmt(J)} cm) leaves only ${fmt(J - thigh)} cm ease round your thigh (${fmt(thigh)} cm) at the top of these legs. Check your thigh measurement${band === 'F' ? '' : ' or try the next band'}.`);
     }
     const legTop = edgeLength(pieces[0], 'join') + edgeLength(pieces[1], 'join');
 
@@ -572,7 +573,7 @@ export function draftTrouserLeg(input) {
     const draft = {
       kind: 'trouser-leg', label: `Trouser legs (${length}, ${shape})`, band, fitMode: fit.mode, draftGirths: { waist: fit.girths.waist, hip: fit.girths.hip },
       options: { length, shape }, pieces, reversible: true,
-      joins: [joinInfo('trouser-leg', 'attaches', band, { frontCm: r2(Fj), backCm: r2(Bj), perLeg: true })],
+      joins: [joinInfo('trouser-leg', 'attaches', band, { frontCm: r2(Fj), backCm: r2(Bj), perLeg: true, count: 2 })],
       adjusters: [],
       summary: {
         joinCm: J, joinMeasuredCm: r2(legTop), lengthCm: r2(L), hemFromWaistCm: r2(hemFromWaist),

@@ -1,5 +1,5 @@
 // Checks that the agentified site's network, manifest and actions work together.
-// Run from /home/user/pattern-studio (Node 22 does not accept a bare folder):
+// Run from the hackathon-ideas repository root (Node 22 does not accept a bare folder):
 //   node --test "fabric-shop/tests/*.test.mjs"
 // These tests use the real runtime and the real page code, with a scripted model.
 // They do not call an LLM provider.

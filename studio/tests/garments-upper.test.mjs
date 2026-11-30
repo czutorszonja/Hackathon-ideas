@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { draftBodice, DEFAULTS as BODICE } from '../js/garments/bodice.js';
-import { draftSleeve, sleeveJoinLine, SLEEVE_DEFAULTS, SLEEVE_OPTION_DEFAULTS } from '../js/garments/sleeve.js';
+import { draftSleeve, sleeveJoinLine, SLEEVE_DEFAULTS, SLEEVE_OPTION_DEFAULTS, armNeedsCm } from '../js/garments/sleeve.js';
 import { FIT_BANDS, joinCircumference } from '../js/standard.js';
 
 const M = { bust: 100, waist: 82, hip: 108, height: 166, hipDepth: 21 };
@@ -118,7 +118,7 @@ test('cap-sleeve hem == sleeve top == standard join circumference, for every ban
         const top = s.pieces.find((p) => p.edges.join);
         assert.ok(Math.abs(edgeLen(top, 'join') - J) < 1e-3, `${band.id} ${shape} ${length} top`);
         assert.equal(s.band, band.id);
-        assert.deepEqual(s.joins, [{ join: 'sleeve', side: 'attaches', circumferenceCm: J, zipLengthCm: J }]);
+        assert.deepEqual(s.joins, [{ join: 'sleeve', side: 'attaches', circumferenceCm: J, zipLengthCm: J, count: 2 }]);
         assert.equal(s.shape3d.rings[0].d, 0);
         assert.equal(s.shape3d.rings[0].circ, J);
       }
@@ -453,6 +453,22 @@ test('necklines cross the shoulder seam smoothly (front + back angles ≈ 180°,
   }
 });
 
+test('made to measure moves the sleeve join up with the arm and never back down; an arm past band F is refused', () => {
+  const m = { bust: 92, waist: 72, hip: 98, height: 165, hipDepth: 20 };
+  let last = 0;
+  for (let ua = 26; ua <= 60; ua += 0.5) {
+    const r = draftSleeve({ measurements: { ...m, upperArm: ua }, fit: { mode: 'measure' }, options: { shape: 'straight', length: 'wrist' } });
+    const b = draftBodice({ measurements: { ...m, upperArm: ua }, fit: { mode: 'measure' }, options: { neckline: 'square' } });
+    assert.equal(r.ok, b.ok, `upper arm ${ua}: sleeve and bodice agree`);
+    if (!r.ok) { assert.equal(r.field, 'measurements.upperArm'); last = Infinity; continue; }
+    assert.ok(last !== Infinity, `upper arm ${ua} drafted after a smaller arm was refused`);
+    const J = joinCircumference('sleeve', r.draft.band);
+    assert.ok(J >= last, `upper arm ${ua}: join ${J} smaller than ${last}`);
+    assert.ok(J >= armNeedsCm(ua) - 1e-9, `upper arm ${ua}: join ${J} under ${armNeedsCm(ua)}`);
+    last = J;
+  }
+});
+
 test('elbow and wrist are range-checked and gathers never run backwards', () => {
   const m = { bust: 92, waist: 72, hip: 98, height: 165 };
   const mtm = (extra, options) => draftSleeve({ measurements: { ...m, ...extra }, fit: { mode: 'measure' }, options });
@@ -460,7 +476,7 @@ test('elbow and wrist are range-checked and gathers never run backwards', () => 
   assert.equal(mtm({ wrist: 60 }, { shape: 'puff', length: 'wrist' }).field, 'measurements.wrist');
   assert.equal(mtm({ elbow: 20, wrist: 24 }, { shape: 'puff', length: 'wrist' }).field, 'measurements.wrist');
   assert.equal(mtm({ upperArm: 28, elbow: 30 }, { shape: 'puff', length: 'wrist' }).field, 'measurements.elbow');
-  for (const extra of [{}, { elbow: 40, upperArm: 46 }, { wrist: 30, elbow: 40, upperArm: 46 }, { elbow: 16, wrist: 11 }]) {
+  for (const extra of [{}, { elbow: 40, upperArm: 44 }, { wrist: 30, elbow: 40, upperArm: 44 }, { elbow: 16, wrist: 11 }]) {
     for (const length of LENGTHS) {
       const bi = mtm(extra, { shape: 'bishop', length });
       assert.equal(bi.ok, true, bi.reason);
@@ -633,6 +649,8 @@ test('varied bodies: every draft is clean (no loops in any outline or cut line) 
     }
     for (const shape of SHAPES) {
       const r = draftSleeve({ measurements: m, fit, options: { shape, length: 'wrist' } });
+      // made to measure refuses an arm no band's join passes round (as a lower base beyond band F)
+      if (!r.ok && fit.mode === 'measure' && /largest join/.test(r.reason)) continue;
       assert.equal(r.ok, true, r.reason);
       for (const p of r.draft.pieces) assert.equal(crossings(p.cutLine), 0, `${JSON.stringify(m)} ${shape} ${p.id} cut line`);
     }

@@ -252,10 +252,10 @@ export function resolveFit(fit, m, keys, opts = {}) {
     const bf = S.bandFit(band, body);
     for (const k of Object.keys(bf.takeInCm)) {
       const t = bf.takeInCm[k];
-      if (t < 0) warnings.push(`Your ${k} (${fmt(m[k])} cm) is above the top of band ${band.id} (${band[k][1]} cm), so this will be tight there. Band ${nextBand(band.id) || 'made to measure'} would fit.`);
-      else if (adjustable.includes(k) && t > S.ADJUST_RANGE_CM) warnings.push(`Band ${band.id} stays ${fmt(t - S.ADJUST_RANGE_CM)} cm loose on your ${k} even fully taken in. A smaller band or made to measure fits better.`);
+      if (t < 0) warnings.push(`Your ${k} (${fmt(m[k])} cm) is above the top of band ${band.id} (${band[k][1]} cm), so this will be tight there. ${nextBand(band.id) ? `Band ${nextBand(band.id)}` : 'Made to measure'} would fit.`);
+      else if (adjustable.includes(k) && t > S.ADJUST_RANGE_CM) warnings.push(`Band ${band.id} stays ${fmt(t - S.ADJUST_RANGE_CM)} cm loose on your ${k} even fully taken in. ${smallerOrMeasure(band.id)}`);
       else if (!adjustable.includes(k) && t > S.ADJUST_RANGE_CM / 2) {
-        const msg = `At your ${k} (${fmt(m[k])} cm) band ${band.id} has ${fmt(t)} cm more room than at the top of the band, and nothing takes the ${k} in, so it will sit relaxed rather than close there.${t > S.ADJUST_RANGE_CM ? ' A smaller band or made to measure fits better.' : ' Made to measure would fit it more closely.'}`;
+        const msg = `At your ${k} (${fmt(m[k])} cm) band ${band.id} has ${fmt(t)} cm more room than at the top of the band, and nothing takes the ${k} in, so it will sit relaxed rather than close there.${t > S.ADJUST_RANGE_CM ? ` ${smallerOrMeasure(band.id)}` : ' Made to measure would fit it more closely.'}`;
         (t > S.ADJUST_RANGE_CM ? warnings : notes).push(msg);
       }
     }
@@ -287,6 +287,16 @@ export function resolveFit(fit, m, keys, opts = {}) {
     return { ok: true, mode: 'measure', band: bf.band, girths, notes, warnings };
   }
   return refuse('fit.mode', "Fit mode must be 'band' or 'measure'.");
+}
+/** The one fit note an extension carries: its join, which is all that sizes it. */
+export function extensionFitNote(fit, baseNoun, J) {
+  return fit.mode === 'band'
+    ? `Band ${fit.band}: the top edge is the band-${fit.band} join, ${fmt(J)} cm, so it zips onto any band-${fit.band} ${baseNoun}. It has no waist or hip of its own, so nothing on it adjusts.`
+    : `Made to measure: the top edge uses the band ${fit.band} join, ${fmt(J)} cm (the band of your made-to-measure hip), so it zips onto your made-to-measure ${baseNoun} and any band-${fit.band} ${baseNoun}.`;
+}
+/** "A smaller band or made to measure fits better", unless there is no smaller band. */
+function smallerOrMeasure(id) {
+  return id === S.FIT_BANDS[0].id ? `Band ${id} is the smallest band, so made to measure fits better.` : 'A smaller band or made to measure fits better.';
 }
 function nextBand(id) { const i = S.FIT_BANDS.findIndex((b) => b.id === id); return S.FIT_BANDS[i + 1] ? S.FIT_BANDS[i + 1].id : null; }
 
@@ -825,12 +835,61 @@ export function pieceSVG(piece, showSA = true) {
     if (mk.label && mk.type !== 'tab') out.push(`<text x="${n2(x + 0.8)}" y="${n2(y + 0.15)}" font-size="0.35">${escapeXml(mk.label)}</text>`);
   }
   for (const l of piece.labels) {
-    const fs = l.size === 'title' ? 0.8 : l.size === 'small' ? 0.4 : 0.5;
+    const fs0 = l.size === 'title' ? 0.8 : l.size === 'small' ? 0.4 : 0.5;
     const wt = l.size === 'title' ? ' font-weight="bold"' : '';
     const tr = l.rotate ? ` transform="rotate(${l.rotate} ${n2(l.at[0])} ${n2(l.at[1])})"` : '';
-    out.push(`<text x="${n2(l.at[0])}" y="${n2(l.at[1])}" font-size="${fs}"${wt}${tr}>${escapeXml(l.text)}</text>`);
+    // a level label is kept inside the piece's stitching line: moved left, or set smaller
+    const { x, fs } = l.rotate ? { x: l.at[0], fs: fs0 } : fitLabel(l.text, l.at, fs0, piece.outline, l.size === 'title');
+    out.push(`<text x="${n2(x)}" y="${n2(l.at[1])}" font-size="${n2(fs)}"${wt}${tr}>${escapeXml(l.text)}</text>`);
   }
   return out.join('');
+}
+
+/** Rough width of a line of text in the pattern's sans-serif face (cm at font size fs). */
+export function textWidthCm(text, fs, bold = false) {
+  let w = 0;
+  for (const ch of String(text)) {
+    if (ch === ' ') w += 0.28;
+    else if (/[A-Z0-9MW@%&]/.test(ch)) w += /[MW@%]/.test(ch) ? 0.85 : 0.68;
+    else if (/[a-z]/.test(ch)) w += /[mw]/.test(ch) ? 0.8 : /[iljtf]/.test(ch) ? 0.3 : 0.55;
+    else w += 0.38;
+  }
+  return w * fs * (bold ? 1.06 : 1);
+}
+
+/** The span [left, right] of a polygon along the horizontal line y that holds x (else the widest span). */
+function spanAt(poly, y, x) {
+  const xs = [];
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const a = poly[i], b = poly[j];
+    if ((a[1] > y) !== (b[1] > y)) xs.push(a[0] + ((y - a[1]) * (b[0] - a[0])) / (b[1] - a[1]));
+  }
+  xs.sort((p, q) => p - q);
+  let best = null;
+  for (let i = 0; i + 1 < xs.length; i += 2) {
+    const sp = [xs[i], xs[i + 1]];
+    if (x >= sp[0] - 1e-9 && x <= sp[1] + 1e-9) return sp;
+    if (!best || sp[1] - sp[0] > best[1] - best[0]) best = sp;
+  }
+  return best;
+}
+
+/**
+ * Where a label starts, and its size, so it stays inside the piece: the same place when it
+ * fits; else moved left as far as needed; else set smaller (never below 0.3 cm).
+ */
+export function fitLabel(text, at, fs, outline, bold = false) {
+  const margin = 0.4;
+  const [x, y] = at;
+  const top = spanAt(outline, y - 0.75 * fs, x), base = spanAt(outline, y + 0.1, x);
+  if (!top || !base) return { x, fs };
+  const left = Math.max(top[0], base[0]) + margin, right = Math.min(top[1], base[1]) - margin;
+  if (right <= left) return { x, fs };
+  let size = fs;
+  let w = textWidthCm(text, size, bold);
+  if (x >= left - 1e-9 && x + w <= right + 1e-9) return { x, fs };
+  if (w > right - left) { size = Math.max(0.3, fs * ((right - left) / w)); w = textWidthCm(text, size, bold); }
+  return { x: Math.max(left, Math.min(x, right - w)), fs: size };
 }
 
 function testSquare(x, y) {
@@ -1030,7 +1089,7 @@ export function charityIdea(...leftovers) {
     const lo = los.find((l) => l.items && l.items[it.id]);
     if (!lo) continue;
     const how = lo.items[it.id] === 'one' ? `one ${it.one[0]} × ${it.one[1]} cm piece` : `two ${it.pair[0]} × ${it.pair[1]} cm panels`;
-    return { id: it.id, text: `The leftovers from your cutting layout have room for ${how} — enough for ${it.name} (${it.size}), which ${it.why}. SZUGAR makes these from offcuts and gives them to charity; you could too.` };
+    return { id: it.id, text: `The leftovers from your cutting layout have room for ${how} — enough for ${it.name} (${it.size}), which ${it.why}. SZUGAR plans to turn its own offcuts into makes like this for charity; you could too.` };
   }
   const big = los.map((l) => l.largestRectCm).sort((a, b) => b[0] * b[1] - a[0] * a[1])[0] || [0, 0];
   return { id: 'scraps', text: `The largest leftover is only about ${big[0]} × ${big[1]} cm — too small for a bag. Keep the scraps for patchwork, pocket bags or stuffing a draught excluder.` };

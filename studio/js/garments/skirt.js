@@ -24,7 +24,7 @@ import { _internals as Dr, DEFAULTS as DRAFT_DEFAULTS } from '../drafting.js';
 import {
   standard as S, prepareModule, makePiece, refuse, fmt, r1, r2, isNum, dist, edgeLength, finishedEdgeLength,
   titleLabels, faceNote, waistbandPieces, waistbandTotalCm, tabPiece, waistTabsAdjuster, joinInfo, solve, arcPoints, COMMON_DEFAULTS,
-  LOWER_FIT, addSideVent, ventSpec, waistNotes, widthAtY, cbOpeningSpec,
+  LOWER_FIT, addSideVent, ventSpec, waistNotes, widthAtY, cbOpeningSpec, extensionFitNote,
 } from './common.js';
 
 export const SKIRT_DEFAULTS = Object.freeze({
@@ -293,7 +293,9 @@ export function draftSkirtLength(input) {
     if (L < D.minExtensionCm) {
       return refuse('options.length', `A ${length} length would end ${fmt(total)} cm below your waist, too close to the join (${joinY} cm). Choose a longer length.`);
     }
-    const notes = [...fit.notes], warnings = [...fit.warnings];
+    // an extension has no waist or hip of its own: only its join matters, so the base's
+    // girth notes and warnings (waist tabs, loose hip) are not repeated here
+    const notes = [extensionFitNote(fit, 'skirt base', J)], warnings = [];
     if (li.note) notes.push(li.note);
     const jq = joinQuarters(J); // per half piece: front ¼ J + x, back ¼ J − x (as the base)
     const k = D.hemGrowth[shape];

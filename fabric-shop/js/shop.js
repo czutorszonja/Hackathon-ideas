@@ -85,6 +85,9 @@ export function validateMetres(raw, { allowZero = false, field = "metres" } = {}
 
 const BASKET_HASH = "#basket=";
 const MAX_LINK_LINES = 20;
+// Different cuts (fabric and colour) one demo basket holds: addToBasket refuses more, and
+// the saved basket is read back up to the same number, so nothing saved is ever dropped.
+const MAX_BASKET_LINES = 60;
 const LINK_ID_RE = /^[a-z0-9-]{1,60}$/;
 const LINK_METRES_RE = /^\d{1,4}(\.\d{1,3})?$/;
 
@@ -122,16 +125,86 @@ export function parseBasketHash(hash) {
   return { lines, malformed };
 }
 
+/** Why one part of a basket link is not a basket line, in words for the visitor. */
+export function basketLinkProblem(part) {
+  let fields = null;
+  try { fields = String(part).split(":").map(decodeURIComponent); } catch { fields = null; }
+  if (!fields || fields.length !== 3) return "This part of the link isn't a basket line (a line is fabric:colour:metres).";
+  if (!LINK_ID_RE.test(fields[0]) || !LINK_ID_RE.test(fields[1])) return "This part of the link has no valid fabric or colour id.";
+  if (!LINK_METRES_RE.test(fields[2])) return "The metres in this part of the link must be a number, such as 1.5.";
+  return `A basket link carries at most ${MAX_LINK_LINES} lines, so this one was left out.`;
+}
+
 function pad2(n) {
   return String(n).padStart(2, "0");
+}
+
+// ---------- the saved basket (browser only) ----------
+
+/**
+ * Keeps the basket lines in the visitor's browser on this site's origin (localStorage),
+ * so the basket survives a reload and the basket window (bridge/basket-window.js) adds
+ * to the same basket as the shop page. Lines only: no personal details.
+ */
+export class BasketStore {
+  /** The storage key. */
+  static key() {
+    return "remnant-room-basket-v1";
+  }
+
+  /** The browser's localStorage, or null when there is none or it throws. */
+  static browser() {
+    try {
+      const storage = globalThis.localStorage;
+      if (!storage) return null;
+      const probe = `${BasketStore.key()}-probe`;
+      storage.setItem(probe, "1");
+      storage.removeItem(probe);
+      return new BasketStore(storage);
+    } catch {
+      return null;
+    }
+  }
+
+  /** @param storage An object with getItem, setItem and removeItem, such as localStorage. */
+  constructor(storage) {
+    this.storage = storage;
+  }
+
+  /** The saved lines, well formed but not yet checked against the catalogue or stock. */
+  load() {
+    try {
+      const data = JSON.parse(this.storage.getItem(BasketStore.key()) || "[]");
+      if (!Array.isArray(data)) return [];
+      return data.filter((l) => isPlainObject(l) && LINK_ID_RE.test(String(l.fabricId)) && LINK_ID_RE.test(String(l.colourId))
+        && Number.isInteger(l.tenths) && l.tenths > 0 && l.tenths <= 10000).slice(0, MAX_BASKET_LINES)
+        .map((l) => ({ fabricId: l.fabricId, colourId: l.colourId, tenths: l.tenths }));
+    } catch {
+      return [];
+    }
+  }
+
+  /** Save the lines. Returns true when the browser kept them. */
+  save(lines) {
+    try {
+      if (lines.length) this.storage.setItem(BasketStore.key(), JSON.stringify(lines));
+      else this.storage.removeItem(BasketStore.key());
+      return true;
+    } catch {
+      return false;
+    }
+  }
 }
 
 // ---------- the page object ----------
 
 /** The shop: catalogue, filters, basket and demo checkout. */
 export class ShopPage {
-  /** @param {{now?: () => Date}} [options] now is injectable for tests. */
-  constructor({ now = () => new Date() } = {}) {
+  /**
+   * @param {{now?: () => Date, store?: BasketStore|null}} [options] now is injectable for
+   *   tests. store keeps the basket in the browser; without one it lives in this page only.
+   */
+  constructor({ now = () => new Date(), store = null } = {}) {
     this.now = now;
     this.fabrics = clone(FABRICS); // stock changes in memory only
     this.filters = { query: "", fibre: "", colourFamily: "", minWidthCm: 0, goodFor: "" };
@@ -140,6 +213,38 @@ export class ShopPage {
     this.latestOrder = null;
     this.orderSeq = 0;
     this.listeners = new Set();
+    this.store = store;
+    this.basketSaved = false; // whether the browser kept the basket at the last change
+    if (store) this.basket = this.validLines(store.load());
+  }
+
+  /** Keep only saved lines the shop would still accept: a known fabric and colour, within stock, at least the minimum cut. */
+  validLines(lines) {
+    const kept = [];
+    for (const l of lines) {
+      const c = this.findColour(l.fabricId, l.colourId);
+      if (!c.ok || kept.some((k) => k.fabricId === l.fabricId && k.colourId === l.colourId)) continue;
+      if (l.tenths < toTenths(MIN_CUT) || l.tenths > toTenths(c.colour.stockMetres)) continue;
+      kept.push({ ...l });
+    }
+    return kept;
+  }
+
+  /** Save the basket in the browser, if this page has a store. Called after every basket change. */
+  persist() {
+    this.basketSaved = this.store ? this.store.save(this.basket) : false;
+    return this.basketSaved;
+  }
+
+  /** Read the basket again from the store, after another tab or the basket window changed it. */
+  reloadBasket() {
+    if (!this.store) return false;
+    const lines = this.validLines(this.store.load());
+    if (JSON.stringify(lines) === JSON.stringify(this.basket)) return false;
+    this.basket = lines;
+    this.version += 1;
+    this.emit("basket");
+    return true;
   }
 
   // ---------- events ----------
@@ -159,7 +264,7 @@ export class ShopPage {
   findFabric(fabricId) {
     const fabric = this.fabrics.find((f) => f.id === fabricId);
     if (!fabric) {
-      return refuse(`There's no fabric with id "${fabricId}". Use searchFabrics to find fabric ids.`, "fabricId");
+      return refuse(`There's no fabric with id "${fabricId}" in this shop's catalogue.`, "fabricId");
     }
     return { ok: true, fabric };
   }
@@ -483,9 +588,13 @@ export class ShopPage {
       return refuse(reason, "metres", { inStockMetres: colour.stockMetres, inBasketMetres: fromTenths(have) });
     }
     const line = this.basket.find((l) => l.fabricId === fabric.id && l.colourId === colour.id);
+    if (!line && this.basket.length >= MAX_BASKET_LINES) {
+      return refuse(`A demo basket holds at most ${MAX_BASKET_LINES} different cuts. Check out, or remove a cut from your basket, first.`, "fabricId");
+    }
     if (line) line.tenths = want;
     else this.basket.push({ fabricId: fabric.id, colourId: colour.id, tenths: want });
     this.version += 1;
+    this.persist();
     this.emit("basket");
     const basket = this.basketSummary();
     return {
@@ -541,6 +650,7 @@ export class ShopPage {
     }
     if (changed) {
       this.version += 1;
+      this.persist();
       this.emit("basket");
     }
     const basket = this.basketSummary();
@@ -562,7 +672,7 @@ export class ShopPage {
     const parsed = parseBasketHash(hash);
     if (!parsed) return null;
     const added = [];
-    const skipped = parsed.malformed.map((text) => ({ line: text, reason: "This part of the link isn't a basket line." }));
+    const skipped = parsed.malformed.map((text) => ({ line: text, reason: basketLinkProblem(text) }));
     for (const line of parsed.lines) {
       const r = this.addToBasket(line);
       if (r.ok) added.push({ fabricId: r.line.fabricId, colourId: r.line.colourId, fabricName: r.line.fabricName, colourName: r.line.colourName, metres: line.metres });
@@ -677,6 +787,7 @@ export class ShopPage {
     this.latestOrder = order;
     this.basket = [];
     this.version += 1;
+    this.persist();
     this.emit("order");
     return { ok: true, message: `Demo order ${order.orderNumber} placed. No payment taken, nothing will be posted.`, order: clone(order), version: this.version };
   }
@@ -1069,7 +1180,7 @@ export class ShopView {
     const err = this.$("#checkout-error");
     err.hidden = true;
     err.textContent = "";
-    for (const id of ["#c-name", "#c-email", "#c-address", "#c-pickup"]) this.$(id).removeAttribute("aria-invalid");
+    for (const id of ["#c-name", "#c-email", "#c-address", "#c-pickup"]) { this.$(id).removeAttribute("aria-invalid"); this.$(id).removeAttribute("aria-describedby"); }
   }
 
   showError(r) {
@@ -1080,6 +1191,7 @@ export class ShopView {
     const target = map[r.field] && this.$(map[r.field]);
     if (target) {
       target.setAttribute("aria-invalid", "true");
+      target.setAttribute("aria-describedby", "checkout-error");
       target.focus();
     } else {
       err.focus();
@@ -1103,10 +1215,14 @@ export class ShopView {
 
   cancelReview(message) {
     this.review = null;
-    this.$("#review").hidden = true;
+    const box = this.$("#review");
+    const hadFocus = box.contains(document.activeElement);
+    box.hidden = true;
     this.$("#checkout-form").hidden = false;
     this.renderBasket();
     if (message) this.showError({ reason: message, field: null });
+    // focus never falls to the page when the review it was in disappears
+    if (hadFocus && !message) this.$("#checkout-form").querySelector("input, select, textarea, button")?.focus();
   }
 
   /**
@@ -1167,17 +1283,27 @@ export class ShopView {
 
 /** Static access to the single page object, which site-actions.js and site.js use. */
 export class App {
-  static page = new ShopPage();
+  // In a browser the basket is kept on this site's origin, so it survives a reload and the
+  // basket window can add to it. In Node (tests) there is no store.
+  static page = new ShopPage({ store: typeof window !== "undefined" ? BasketStore.browser() : null });
   static view = null;
 }
 
 if (typeof document !== "undefined" && document.querySelector && document.querySelector("#fabric-grid")) {
   App.view = new ShopView(App.page);
   App.view.init();
+  // The basket window, or this shop in another tab, changed the saved basket: show it here too.
+  globalThis.addEventListener?.("storage", (event) => {
+    if (event.key === null || event.key === BasketStore.key()) App.page.reloadBasket();
+  });
   // A basket link (#basket=...) adds its lines once, then leaves the address bar, so a
-  // reload does not add them again.
-  if (typeof location !== "undefined" && App.view.applyBasketLink(location.hash)) {
+  // reload does not add them again; also when the shop is already open and only the
+  // fragment changes.
+  const takeBasketLink = () => {
+    if (typeof location === "undefined" || !App.view.applyBasketLink(location.hash)) return;
     history.replaceState(null, "", location.pathname + location.search);
     document.getElementById("basket").scrollIntoView();
-  }
+  };
+  takeBasketLink();
+  globalThis.addEventListener?.("hashchange", takeBasketLink);
 }

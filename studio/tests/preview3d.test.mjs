@@ -561,10 +561,17 @@ test('fit messages: extensions without a base, a skirt length on big hips, a wai
   const big = bodyAt(30);
   const rep = outfitFitReport([FX.skirtBase, FX.skirtALine], bodyGirths(big), { profile: big });
   assert.equal(rep[1].status, 'tight', rep[1].message);
-  // bust fits but the waist is laced closed with room to spare: say so
+  // the waist is laced closed with a little room to spare: it still fits, and says so
+  const f0 = moduleFit(FX.bodice, { bust: 91, waist: 69, hip: 99 });
+  assert.equal(f0.status, 'fits', f0.message);
+  // bust fits but the waist stays loose even laced edge to edge: loose, naming the girth
   const f = moduleFit(FX.bodice, { bust: 91, waist: 64, hip: 99 });
-  assert.equal(f.status, 'fits');
-  assert.match(f.message, /laced closed at the waist with \d+(\.\d)? cm to spare/, f.message);
+  assert.equal(f.status, 'loose', f.message);
+  assert.match(f.message, /fits the bust .* stays \d+(\.\d)? cm loose at the waist/, f.message);
+  // a skirt base whose waist fits but whose hip stays loose even fully taken in is loose too
+  const hl = moduleFit(FX.skirtBase, { waist: 72, hip: 80 });
+  assert.equal(hl.status, 'loose', hl.message);
+  assert.match(hl.message, /loose over the hips/, hl.message);
   // a hip too big for the skirt base even though the waist is loose: tabs let out, and it says why
   const h = moduleFit(FX.skirtBase, { waist: 60, hip: 107.5 });
   assert.equal(h.status, 'tight');
@@ -806,10 +813,18 @@ test('fit wording: zips by length, spare room, tabs let right out, bands, made t
   assert.match(out.message, /before another band is needed/);
   // made to measure: no "smaller band" advice, it is re-drafted
   const mtm = { ...FX.skirtBase, fitMode: 'measure' };
-  const loose = moduleFit(mtm, { waist: 50, hip: 90 });
+  const loose = moduleFit(mtm, { waist: 50, hip: 90, deltaCm: -10 });
   assert.equal(loose.status, 'loose');
   assert.match(loose.message, /re-draft it to your new measurements/);
   assert.doesNotMatch(loose.message, /band/);
+  // ...but with no body change there are no "new measurements" to re-draft to
+  const today = moduleFit(mtm, { waist: 50, hip: 90, deltaCm: 0 });
+  assert.doesNotMatch(today.message, /new measurements|band/);
+  assert.match(today.message, /check them/);
+  // band A has no smaller band, band F no larger one
+  const tooSmallForA = moduleFit({ ...FX.skirtBase, band: 'A' }, { waist: 40, hip: 70 });
+  assert.match(tooSmallForA.message, /Band A is the smallest band, so made to measure/);
+  assert.doesNotMatch(tooSmallForA.message, /A smaller band/);
 });
 
 test('waist tabs round to the nearest step within 0.5 cm: made to measure sits on the middle buttons', () => {

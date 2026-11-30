@@ -1,0 +1,1120 @@
+// SZUGAR Studio page view: renders App.page's state into the DOM and turns the page's own
+// controls into the page object's operations. Browser only (js/app.js loads it when the
+// page is a real document). Never moves focus on its own; a refused form puts focus on
+// the field to fix, and a list it rebuilds keeps focus on the control that had it.
+import { MODULES, KINDS } from "./garments/index.js";
+import * as S from "./standard.js";
+import { moduleName, optionsText, optionLabel, faceSpec, _internals } from "./app.js";
+import * as keep from "./keep.js";
+import {
+  SITE, COLLECTIVE, FACE_COLOURS, SIDE1_PRINTS, PRESETS, STARTER_MEASUREMENTS,
+} from "./config.js";
+
+const { MEASUREMENT_LABELS } = _internals;
+const FORM_KEYS = ["bust", "waist", "hip", "hipDepth", "height", "upperArm", "thigh", "backLength", "armLength"];
+const SCAN_FIGURES = ["height", "bust", "waist", "hip", "hipDepth", "upperArm", "thigh", "shoulder", "backLength", "armLength", "bodyRise"];
+const IN = 2.54;
+const round1 = (n) => Math.round(n * 10) / 10;
+const fmt = (n) => `${round1(n)} cm`;
+const $ = (sel, root = document) => root.querySelector(sel);
+const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
+const STATUS_WORDS = { fits: "Fits", loose: "Loose", tight: "Tight" };
+const NEW_TAB = "(opens in a new tab)";
+
+/** A link to another site: opens in a new tab, so the studio keeps the visitor's work in this one. */
+function outLink(href, text, attrs = {}) {
+  return el("a", { href, target: "_blank", rel: "noopener", ...attrs }, text, el("span", { class: "sr-only", text: ` ${NEW_TAB}` }));
+}
+
+function el(tag, attrs = {}, ...children) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v == null || v === false) continue;
+    if (k === "class") e.className = v;
+    else if (k === "text") e.textContent = v;
+    else if (k === "dataset") Object.assign(e.dataset, v);
+    else if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    else if (k in e && typeof v !== "string") e[k] = v;
+    else e.setAttribute(k, v === true ? "" : String(v));
+  }
+  for (const c of children.flat()) if (c != null && c !== false) e.append(c);
+  return e;
+}
+
+/** A small two-face swatch: side 1 over side 2, as the cloth looks folded back. */
+function faceDots(faces, label) {
+  const dot = (f) => {
+    const cs = f.colors && f.colors.length ? f.colors : ["#ccc"];
+    const bg = f.print === "plain" || cs.length === 1 ? cs[0]
+      : f.print === "stripe" ? `repeating-linear-gradient(100deg, ${cs[0]} 0 4px, ${cs[1]} 4px 6px, ${cs[0]} 6px 9px, ${cs[2] || cs[1]} 9px 10px)`
+        : f.print === "gingham" ? `repeating-linear-gradient(0deg, transparent 0 4px, ${cs[1]}88 4px 8px), repeating-linear-gradient(90deg, ${cs[0]} 0 4px, ${cs[1]}88 4px 8px)`
+          : `radial-gradient(circle at 30% 30%, ${cs[1]} 0 3px, transparent 3.5px), radial-gradient(circle at 75% 70%, ${cs[2] || cs[1]} 0 2.5px, transparent 3px), ${cs[0]}`;
+    return el("span", { class: "dot", style: `background:${bg}` });
+  };
+  return el("span", { class: "face-dots", role: "img", "aria-label": label || `${faces.side1.name} and ${faces.side2.name}` }, dot(faces.side1), dot(faces.side2));
+}
+
+export class PageView {
+  constructor(page) {
+    this.page = page;
+    this.units = "cm";
+    this.previewLoading = null;
+    this.scanModule = null;
+    this.patternIndex = null;
+    this.layoutIndex = 0;
+    this.collectiveKind = "all";
+    this.keys = {};
+    this.marked = new Map();
+  }
+
+  init() {
+    this.bindTabs();
+    this.bindMeasure();
+    this.bindFit();
+    this.bindScan();
+    this.bindOutfit();
+    this.bindPreview();
+    this.bindPattern();
+    this.bindFabric();
+    this.renderStatic();
+    this.restoreWork();
+    this.page.onChange(() => { this.render(); this.saveSoon(); });
+    this.render();
+    this.lazyPreview();
+    this.bindCollectiveStart();
+    this.keepDeepLink();
+  }
+
+  // ----- the visitor's work, kept in this tab (Back or a reload finds it as it was) -----
+  restoreWork() {
+    const snap = keep.loadState();
+    keep.tidyUp();
+    if (!snap) return;
+    const r = this.page.restore(snap);
+    if (!r.ok) return;
+    if (r.wantsScanBody) this.restoreScan();
+  }
+
+  /** Measure the kept scan file again (it stays on the device) and show it in the preview, as before. */
+  async restoreScan() {
+    const rec = await keep.loadScan();
+    if (!rec) {
+      this.setMsg($("#measure-msg"), "Your scan's measurements are kept, but its shape could not be kept in this browser: choose the scan file again to see it in 3D.");
+      return;
+    }
+    try {
+      const mod = await this.loadScanModule();
+      const result = await mod.measureScanFile({ name: rec.name, arrayBuffer: async () => rec.bytes }, { heightCm: rec.heightCm ?? undefined });
+      if (this.page.restoreScanBody(result)) $("#scan-result").hidden = false;
+    } catch (err) { console.error(err); }
+  }
+
+  saveSoon() {
+    if (this.forgetting) return;
+    clearTimeout(this.saveTimer);
+    this.saveTimer = setTimeout(() => keep.saveState(this.page.snapshot()), 250);
+  }
+
+  /**
+   * A link to a section (such as #preview) lands on it even though the outfit, the
+   * collective and the fonts fill in above it after the browser's own jump. Stops as soon
+   * as the visitor scrolls, types or clicks, or after a few seconds.
+   */
+  keepDeepLink() {
+    const id = decodeURIComponent(location.hash.slice(1));
+    const target = id && /^[\w-]+$/.test(id) ? document.getElementById(id) : null;
+    if (!target) return;
+    if (id === "preview" || target.contains($("#stage"))) this.startPreview();
+    let stopped = false;
+    const stop = () => { stopped = true; for (const t of ["wheel", "touchstart", "keydown", "pointerdown"]) window.removeEventListener(t, stop, true); };
+    for (const t of ["wheel", "touchstart", "keydown", "pointerdown"]) window.addEventListener(t, stop, { capture: true, passive: true });
+    const align = () => { if (!stopped) target.scrollIntoView({ block: "start" }); };
+    requestAnimationFrame(align);
+    for (const ms of [300, 900, 1800, 3000]) setTimeout(align, ms);
+    setTimeout(stop, 3200);
+    window.addEventListener("load", align, { once: true });
+  }
+
+  // ----- helpers -----
+  setMsg(node, text, kind = "") {
+    node.textContent = text || "";
+    node.className = `form-msg${kind ? " " + kind : ""}`;
+  }
+
+  /** A message about the outfit; it clears itself once the outfit changes again. */
+  outfitMsg(node, text, kind = "") {
+    this.setMsg(node, text, kind);
+    this.msgOutfit = this.msgOutfit || {};
+    this.msgOutfit[node.id] = JSON.stringify(this.page.modules);
+  }
+
+  clearStaleOutfitMsgs() {
+    const now = JSON.stringify(this.page.modules);
+    for (const [id, sig] of Object.entries(this.msgOutfit || {})) {
+      if (sig !== now) { this.setMsg($(`#${id}`), ""); delete this.msgOutfit[id]; }
+    }
+  }
+
+  /** Mark the field a refusal names (aria-invalid, described by the form's message). */
+  markField(form, field, reason, msg = null) {
+    for (const input of form.querySelectorAll("[aria-invalid]")) this.unmark(input);
+    this.marked.delete(form);
+    if (!field) return null;
+    const input = form.querySelector(`[name="${CSS.escape(field)}"]`);
+    if (input) {
+      input.setAttribute("aria-invalid", "true");
+      input.setCustomValidity(reason || "");
+      if (msg && msg.id) {
+        input.dataset.describedBefore = input.getAttribute("aria-describedby") || "";
+        input.setAttribute("aria-describedby", `${input.dataset.describedBefore} ${msg.id}`.trim());
+      }
+      this.marked.set(form, input);
+    }
+    return input;
+  }
+
+  unmark(input) {
+    input.removeAttribute("aria-invalid");
+    input.setCustomValidity("");
+    if ("describedBefore" in input.dataset) {
+      const before = input.dataset.describedBefore;
+      if (before) input.setAttribute("aria-describedby", before); else input.removeAttribute("aria-describedby");
+      delete input.dataset.describedBefore;
+    }
+  }
+
+  /** Clear a form's last refusal once the state changes (such as a change the assistant made). */
+  clearRefusal(form, msg) {
+    if (String(msg.className).includes("bad")) this.setMsg(msg, "");
+    const input = this.marked.get(form);
+    if (input) { this.unmark(input); this.marked.delete(form); }
+  }
+
+  setValue(input, value) {
+    if (!input || document.activeElement === input) return; // never overwrite what the visitor is typing
+    const v = value == null ? "" : String(value);
+    if (input.value !== v) input.value = v;
+  }
+
+  /** Rebuild a container only when its key changes; keep focus on the same control. */
+  rebuild(container, key, build) {
+    if (this.keys[container.id] === key) return false;
+    this.keys[container.id] = key;
+    const active = document.activeElement;
+    const fk = active && container.contains(active) ? active.dataset.fk : null;
+    container.replaceChildren(...[].concat(build()).filter(Boolean));
+    if (fk) {
+      const again = container.querySelector(`[data-fk="${CSS.escape(fk)}"]`);
+      if (again) again.focus({ preventScroll: true });
+    }
+    return true;
+  }
+
+  toDisplay(cm) { return cm == null ? "" : this.units === "in" ? round1(cm / IN) : cm; }
+
+  // ----- tabs -----
+  bindTabs() {
+    const tabs = [$("#tab-manual"), $("#tab-scan")];
+    const select = (tab) => {
+      for (const t of tabs) {
+        const on = t === tab;
+        t.setAttribute("aria-selected", String(on));
+        t.tabIndex = on ? 0 : -1;
+        $(`#${t.getAttribute("aria-controls")}`).hidden = !on;
+      }
+    };
+    for (const t of tabs) {
+      t.addEventListener("click", () => select(t));
+      t.addEventListener("keydown", (e) => {
+        if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+          const next = tabs[(tabs.indexOf(t) + 1) % tabs.length];
+          select(next); next.focus();
+        }
+      });
+    }
+    this.selectTab = (id) => select($(id));
+  }
+
+  // ----- measure -----
+  bindMeasure() {
+    const form = $("#measure-form");
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const data = {};
+      for (const key of FORM_KEYS) {
+        const raw = form.elements[key].value.trim();
+        if (raw === "") { data[key] = null; continue; }
+        const n = Number(raw);
+        if (!Number.isFinite(n) || this.units !== "in") { data[key] = raw; continue; }
+        // an inch value left as shown keeps the exact centimetres behind it (no rounding drift)
+        const cm = this.page.measurements[key];
+        data[key] = cm != null && Number(this.toDisplay(cm)) === n ? cm : round1(n * IN);
+      }
+      const result = this.page.setMeasurements(data, { source: "manual" });
+      const msg = $("#measure-msg");
+      if (!result.ok) {
+        const input = this.markField(form, result.field, result.reason, msg);
+        this.setMsg(msg, result.reason, "bad");
+        if (input) input.focus();
+        return;
+      }
+      this.markField(form, null);
+      if (result.note) this.setMsg(msg, `${result.setAside ? "" : "Saved. "}${result.note} ${this.fitHeadline(result.fit)}`, result.setAside ? "bad" : "ok");
+      else this.setMsg(msg, `Saved. ${this.fitHeadline(result.fit)} Your outfit below is redrafted.`, "ok");
+    });
+    $("#forget-work").addEventListener("click", async () => {
+      await keep.forgetAll();
+      this.forgetting = true;
+      clearTimeout(this.saveTimer);
+      location.reload();
+    });
+    form.addEventListener("change", (e) => {
+      if (e.target.name !== "units") return;
+      this.units = e.target.value;
+      for (const u of $$(".unit", form)) u.textContent = this.units;
+      for (const key of FORM_KEYS) {
+        const input = form.elements[key];
+        input.step = this.units === "in" ? "0.25" : "0.5";
+        input.value = this.toDisplay(this.page.measurements[key]);
+      }
+    });
+  }
+
+  fitHeadline(fit) {
+    if (fit.mode === "measure") return "Your pieces are drafted made to measure.";
+    return /^[A-F]$/.test(fit.band) ? `Your fit band is ${fit.band}.` : `Your fit bands: ${fit.band}.`;
+  }
+
+  bindFit() {
+    const form = $("#fit-form");
+    form.addEventListener("change", () => {
+      const mode = form.querySelector('input[name="fitMode"]:checked').value;
+      const band = $("#fit-band").value;
+      const r = this.page.setFitMode(mode === "measure" ? { mode } : { mode, band: band === "auto" ? null : band });
+      this.setMsg($("#fit-msg"), r.ok ? "" : r.reason, r.ok ? "" : "bad");
+    });
+    form.addEventListener("submit", (e) => e.preventDefault());
+  }
+
+  // ----- scan -----
+  async loadScanModule() {
+    if (!this.scanModule) this.scanModule = await import("./measure-scan.js");
+    return this.scanModule;
+  }
+
+  bindScan() {
+    const form = $("#scan-form");
+    const msg = $("#scan-msg");
+    const drop = $("#scan-drop");
+    const fileInput = $("#scan-file");
+    const tipsEl = $("#scan-tips");
+    $("#tab-scan").addEventListener("click", async () => {
+      if (tipsEl.childElementCount) return;
+      try {
+        const mod = await this.loadScanModule();
+        for (const tip of mod.SCAN_TIPS) tipsEl.append(el("li", { text: tip }));
+      } catch (err) { console.error(err); }
+    });
+    fileInput.addEventListener("change", () => {
+      const f = fileInput.files[0];
+      $(".drop-title", drop).textContent = f ? f.name : "Choose your scan file";
+    });
+    for (const type of ["dragenter", "dragover"]) drop.addEventListener(type, (e) => { e.preventDefault(); drop.classList.add("over"); });
+    for (const type of ["dragleave", "drop"]) drop.addEventListener(type, () => drop.classList.remove("over"));
+    drop.addEventListener("drop", (e) => {
+      e.preventDefault();
+      if (e.dataTransfer.files.length) { fileInput.files = e.dataTransfer.files; fileInput.dispatchEvent(new Event("change")); }
+    });
+    /** The height typed for the scan (cm), undefined when blank, or null after reporting a bad one. */
+    const readHeight = () => {
+      const heightRaw = $("#scan-height").value.trim();
+      const heightCm = heightRaw ? Number(heightRaw) : undefined;
+      if (heightRaw && (!Number.isFinite(heightCm) || heightCm < 130 || heightCm > 210)) {
+        this.setMsg(msg, "Height should be between 130 and 210 cm.", "bad");
+        $("#scan-height").focus();
+        return null;
+      }
+      return heightCm;
+    };
+    const run = async (fileLike) => {
+      const heightCm = readHeight();
+      if (heightCm === null) return;
+      this.setMsg(msg, "Measuring your scan… this stays on your device.");
+      form.querySelectorAll("button").forEach((b) => { b.disabled = true; });
+      try {
+        const mod = await this.loadScanModule();
+        const result = await mod.measureScanFile(fileLike, { heightCm });
+        this.page.holdScanResult(result);
+        if (result.ok) {
+          // kept in memory until the visitor uses this scan; then kept for this tab (keep.js)
+          try { this.heldScanFile = { name: fileLike.name, bytes: await fileLike.arrayBuffer(), heightCm }; } catch { this.heldScanFile = null; }
+        }
+        if (result.ok) {
+          this.setMsg(msg, this.page.scanBody ? "Done. Check the figures below: the 3D preview keeps your earlier scan until you use this one." : "Done. Check the figures below.", "ok");
+          $("#scan-result").hidden = false;
+        } else {
+          this.setMsg(msg, this.page.scanBody && this.page.useScanBody ? `${result.reason} Your earlier scan is still the one in use.` : result.reason, "bad");
+          $("#scan-result").hidden = true;
+        }
+      } catch (err) {
+        console.error(err);
+        this.setMsg(msg, "Something went wrong reading that file. Try exporting it again as GLB or OBJ.", "bad");
+      } finally {
+        form.querySelectorAll("button").forEach((b) => { b.disabled = false; });
+      }
+    };
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const f = fileInput.files[0];
+      if (readHeight() === null) return;
+      if (!f) { this.setMsg(msg, "Choose a scan file first, or try the sample scan.", "bad"); fileInput.focus(); return; }
+      run(f);
+    });
+    $("#scan-sample").addEventListener("click", async () => {
+      try {
+        const res = await fetch(new URL("../samples/sample-body.obj", import.meta.url));
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const buf = await res.arrayBuffer();
+        run({ name: "sample-body.obj", arrayBuffer: async () => buf });
+      } catch (err) {
+        console.error(err);
+        this.setMsg(msg, "The sample scan could not be loaded.", "bad");
+      }
+    });
+    $("#scan-use").addEventListener("click", () => {
+      const result = this.page.useScanMeasurements();
+      if (!result.ok) { this.setMsg($("#scan-use-msg"), result.reason, "bad"); return; }
+      if (this.heldScanFile) keep.saveScan(this.heldScanFile);
+      this.setMsg($("#scan-use-msg"), `Measurements copied in. ${this.fitHeadline(result.fit)} The 3D preview now shows your scan.${result.note ? ` ${result.note}` : ""}`, result.note ? "bad" : "ok");
+    });
+    $("#scan-to-manual").addEventListener("click", () => { this.selectTab("#tab-manual"); $("#m-bust").focus(); });
+  }
+
+  // ----- outfit -----
+  bindOutfit() {
+    const presets = $("#presets");
+    for (const p of PRESETS) {
+      presets.append(el("button", { type: "button", class: "btn ghost small", dataset: { preset: p.id }, text: p.label }));
+    }
+    presets.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-preset]");
+      if (!b) return;
+      const r = this.page.usePreset(b.dataset.preset);
+      this.outfitMsg($("#outfit-msg"), r.ok ? `Outfit changed to: ${b.textContent.toLowerCase()}.` : r.reason, r.ok ? "ok" : "bad");
+    });
+
+    // add a studio piece
+    const kindSel = $("#add-kind");
+    for (const k of KINDS) kindSel.append(el("option", { value: k, text: `${MODULES[k].label}${MODULES[k].role === "extension" ? " (zips on)" : ""}` }));
+    const optsBox = $("#add-options");
+    const buildOpts = () => {
+      const spec = MODULES[kindSel.value];
+      optsBox.replaceChildren(...Object.entries(spec.options).map(([name, values]) => el("label", {}, cap(name),
+        el("select", { name: `add-${name}`, dataset: { option: name } }, values.map((v) => el("option", { value: v, text: optionLabel(v), selected: v === spec.defaults[name] }))))));
+      if (!Object.keys(spec.options).length) optsBox.append(el("p", { class: "hint", text: spec.role === "base" ? "A base fits the body; its adjusters take it in and let it out." : "" }));
+    };
+    kindSel.addEventListener("change", buildOpts);
+    buildOpts();
+    $("#add-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const options = {};
+      for (const s of $$("select[data-option]", optsBox)) options[s.dataset.option] = s.value;
+      const r = this.page.addModule({ kind: kindSel.value, options });
+      this.outfitMsg($("#add-msg"), r.ok ? `Added: ${moduleName(kindSel.value, options).toLowerCase()}.` : r.reason, r.ok ? "ok" : "bad");
+    });
+
+    // studio cloth
+    const clothForm = $("#cloth-form");
+    const printSel = $("#cloth-print");
+    for (const p of SIDE1_PRINTS) printSel.append(el("option", { value: p, text: cap(p) }));
+    for (const side of ["side1", "side2"]) {
+      const box = $(`#swatches-${side}`);
+      for (const c of FACE_COLOURS) {
+        box.append(el("button", { type: "button", class: "swatch", style: `background:${c.hex}`, title: c.name, "aria-label": `${side === "side1" ? "Side 1" : "Side 2"}: ${c.name}`, dataset: { colour: c.id, side } }));
+      }
+    }
+    clothForm.addEventListener("click", (e) => {
+      const b = e.target.closest(".swatch");
+      if (!b) return;
+      this.page.setFaces(null, { [b.dataset.side]: { colour: b.dataset.colour } });
+    });
+    printSel.addEventListener("change", () => this.page.setFaces(null, { side1: { print: printSel.value } }));
+    clothForm.addEventListener("submit", (e) => e.preventDefault());
+
+    // module cards: options, own cloth, remove
+    const list = $("#outfit-list");
+    list.addEventListener("change", (e) => {
+      const card = e.target.closest("[data-index]");
+      if (!card) return;
+      const index = Number(card.dataset.index);
+      let r;
+      if (e.target.dataset.option) r = this.page.updateModule(index, { [e.target.dataset.option]: e.target.value });
+      else if (e.target.dataset.cloth) {
+        const [side, what] = e.target.dataset.cloth.split(".");
+        r = e.target.value === "outfit" ? this.page.setFaces(index, null) : this.page.setFaces(index, { [side]: { [what]: e.target.value } });
+      }
+      if (r) this.outfitMsg($("#outfit-msg"), r.ok ? "" : r.reason, r.ok ? "" : "bad");
+    });
+    list.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-remove]");
+      if (!b) return;
+      const index = Number(b.dataset.remove);
+      const name = this.page.getState().outfit.modules[index].name;
+      const r = this.page.removeModule(index);
+      this.outfitMsg($("#outfit-msg"), r.ok ? `Removed: ${name.toLowerCase()}.` : r.reason, r.ok ? "ok" : "bad");
+    });
+
+    // collective
+    const filter = $("#collective-kind");
+    filter.append(el("option", { value: "all", text: "Every kind" }), ...KINDS.map((k) => el("option", { value: k, text: MODULES[k].label })));
+    filter.addEventListener("change", () => { this.collectiveKind = filter.value; this.keys["collective-grid"] = null; this.render(); });
+    $("#collective-grid").addEventListener("click", (e) => {
+      const add = e.target.closest("[data-add-piece]");
+      if (add) {
+        const r = this.page.addModule({ source: { designer: add.dataset.designer, pieceId: add.dataset.addPiece } });
+        this.outfitMsg($("#collective-msg"), r.ok ? `Added ${add.dataset.name} to your outfit. It is drafted with the designer's cloth; see it on you below.` : r.reason, r.ok ? "ok" : "bad");
+        return;
+      }
+      const retry = e.target.closest("[data-retry]");
+      if (retry) this.loadDesigner(COLLECTIVE.find((d) => d.id === retry.dataset.retry));
+    });
+  }
+
+  // ----- the collective's catalogues -----
+  /**
+   * The page contacts the designers' sites only when the visitor asks to see their pieces
+   * (no request reaches a partner site on page load, so nothing happens behind the
+   * visitor's back and the agent consent cards stay the only other way in).
+   */
+  bindCollectiveStart() {
+    $("#collective-grid").addEventListener("click", (e) => {
+      if (!e.target.closest("[data-load-collective]")) return;
+      this.loadCollective();
+    });
+  }
+
+  loadCollective() {
+    for (const d of COLLECTIVE) this.loadDesigner(d);
+  }
+
+  /**
+   * Read a designer's public catalogue: through its action bridge (search_pieces, shared
+   * with every site), the way agents read it, or else its catalogue.json. Offline is fine:
+   * the panel says so and the rest of the studio works.
+   */
+  async loadDesigner(d) {
+    this.page.collectiveLoading(d.id);
+    // A site that is down refuses the connection at once; don't wait for the bridge's
+    // handshake timeout to say so. (An opaque no-cors request only shows it is reachable.)
+    const reachable = (async () => {
+      const ctl = new AbortController();
+      const timer = setTimeout(() => ctl.abort(), 6000);
+      try { await fetch(new URL("bridge/action-bridge.html", d.url), { mode: "no-cors", cache: "no-store", signal: ctl.signal }); return true; } catch { return false; } finally { clearTimeout(timer); }
+    })();
+    const bridge = this.viaBridge(d).then((data) => ({ data }), () => ({ failed: true }));
+    const first = await Promise.race([bridge, reachable.then((ok) => (ok ? bridge : { offline: true }))]);
+    if (first.data) { this.page.receiveCatalogue(d.id, first.data, "bridge"); return; }
+    if (first.offline) { this.page.collectiveFailed(d.id, "it may be offline"); return; }
+    try {
+      const ctl = new AbortController();
+      const timer = setTimeout(() => ctl.abort(), 8000);
+      const res = await fetch(new URL("catalogue.json", d.url), { signal: ctl.signal, cache: "no-store" });
+      clearTimeout(timer);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      this.page.receiveCatalogue(d.id, await res.json(), "catalogue.json");
+    } catch {
+      this.page.collectiveFailed(d.id, "it may be offline");
+    }
+  }
+
+  async viaBridge(d) {
+    const { ActionBridgeClient } = await import("../runtime/action-transport.js");
+    const client = new ActionBridgeClient(new URL("bridge/action-bridge.html", d.url).href, d.name);
+    try {
+      await client.connect(false);
+      const catalog = await client.request("catalog");
+      if (!Array.isArray(catalog) || !catalog.some((a) => a.name === "search_pieces")) throw new Error("no search_pieces");
+      const result = await client.request("execute", { name: "search_pieces", args: {}, requestId: `szugar-studio-${d.id}-${Date.now()}` });
+      if (!result || !Array.isArray(result.pieces)) throw new Error("bad result");
+      return result;
+    } finally {
+      client.dispose();
+    }
+  }
+
+  // ----- preview -----
+  bindPreview() {
+    const form = $("#preview-form");
+    form.addEventListener("change", (e) => {
+      const t = e.target;
+      if (t.name === "motion") this.page.setPreview({ motion: t.value });
+      if (t.name === "face") this.page.setPreview({ face: t.value });
+      if (t.id === "p-rotate") this.page.setPreview({ autoRotate: t.checked });
+      if (t.id === "p-change") { this.page.setPreview({ bodyChangeCm: Number(t.value) }); this.page.previewController?.flush?.(); }
+    });
+    $("#p-change").addEventListener("input", (e) => this.page.setPreview({ bodyChangeCm: Number(e.target.value) }));
+    form.addEventListener("click", (e) => {
+      const v = e.target.closest("[data-view]");
+      if (v && this.page.previewController) {
+        this.page.previewController.setView(v.dataset.view);
+        for (const b of $$("[data-view]", form)) b.setAttribute("aria-pressed", String(b === v));
+      }
+      if (e.target.id === "p-change-reset") this.page.setPreview({ bodyChangeCm: 0 });
+    });
+    form.addEventListener("submit", (e) => e.preventDefault());
+  }
+
+  /** Load the 3D preview now (it says so in the stage while it loads). */
+  startPreview() {
+    const stage = $("#stage");
+    if (this.previewLoading) return;
+    const loading = el("p", { class: "stage-msg", text: "Loading the 3D preview…" });
+    stage.append(loading);
+    this.previewLoading = import("./preview3d.js").then((mod) => {
+      loading.remove();
+      const ctl = mod.createPreview(stage, { label: "3D preview of your SZUGAR outfit. Drag to turn, pinch or scroll to zoom." });
+      this.page.previewController = ctl;
+      this.lastBodyKey = null;
+      this.renderPreview();
+    }).catch((err) => {
+      console.error(err);
+      stage.replaceChildren(el("p", { class: "stage-msg", text: "The 3D preview could not start on this device. The patterns and fabric still work." }));
+    });
+  }
+
+  lazyPreview() {
+    const stage = $("#stage");
+    const start = () => this.startPreview();
+    if ("IntersectionObserver" in window) {
+      const io = new IntersectionObserver((entries) => {
+        if (entries.some((e) => e.isIntersecting)) { io.disconnect(); start(); }
+      }, { rootMargin: "400px" });
+      io.observe(stage);
+    } else start();
+  }
+
+  renderPreview() {
+    const ctl = this.page.previewController;
+    const page = this.page;
+    if (!ctl) return;
+    const m = page.measurements;
+    // The body is the scan the visitor chose to use (keyed by which scan, not its waist
+    // height: two scans of one person often share it), else the mannequin.
+    const scan = page.useScanBody && page.scanBody;
+    const bodyKey = scan ? `scan:${scan.id}` : JSON.stringify(m);
+    if (bodyKey !== this.lastBodyKey) {
+      if (scan) {
+        ctl.setBodyFromMesh(scan.mesh, { waistY: scan.waistY, hipY: scan.hipY, measurements: scan.measured });
+      } else {
+        ctl.setBodyFromMeasurements({
+          heightCm: m.height || STARTER_MEASUREMENTS.height, bust: m.bust, waist: m.waist, hip: m.hip, hipDepth: m.hipDepth,
+          upperArm: m.upperArm, thigh: m.thigh,
+        });
+      }
+      this.lastBodyKey = bodyKey;
+      this.lastOutfitKey = null;
+    }
+    const drafts = page.previewDrafts();
+    const oKey = JSON.stringify(drafts.map((d) => [d.kind, d.band, d.fitMode, d.shape3d, d.faces]));
+    if (oKey !== this.lastOutfitKey) {
+      ctl.setFace(page.preview.face);
+      ctl.setBodyChange(page.preview.bodyChangeCm);
+      ctl.setOutfit(drafts);
+      this.lastOutfitKey = oKey;
+      this.lastFace = page.preview.face;
+      this.lastChange = page.preview.bodyChangeCm;
+    }
+    if (this.lastFace !== page.preview.face) { ctl.setFace(page.preview.face); this.lastFace = page.preview.face; }
+    if (this.lastChange !== page.preview.bodyChangeCm) { ctl.setBodyChange(page.preview.bodyChangeCm); this.lastChange = page.preview.bodyChangeCm; }
+    ctl.setMotion(page.preview.motion);
+    ctl.setAutoRotate(page.preview.autoRotate);
+  }
+
+  // ----- patterns -----
+  bindPattern() {
+    $("#pattern-pick").addEventListener("change", (e) => {
+      this.patternIndex = e.target.value === "all" ? null : Number(e.target.value);
+      this.keys["pattern-view"] = null;
+      this.render();
+    });
+    $("#dl-svg").addEventListener("click", () => {
+      const svg = this.page.patternSVG(this.patternIndex);
+      if (!svg) return;
+      this.download(svg, `${this.patternFileStem()}.svg`, "image/svg+xml");
+      this.setMsg($("#pattern-msg"), `Downloaded ${this.patternFileStem()}.svg (real size: 1 unit = 1 cm).`, "ok");
+    });
+    $("#print-tiles").addEventListener("click", () => this.printAtHome($("#paper").value));
+    // the page count and the kit list follow the paper size at once
+    $("#paper").addEventListener("change", () => this.renderPatterns(this.page.getState()));
+  }
+
+  patternFileStem() {
+    const st = this.page.getState();
+    const mods = st.outfit.modules;
+    const which = this.patternIndex == null ? "outfit" : mods[this.patternIndex].kind;
+    // the bands of the pieces in this file (a top and a bottom half may differ; a group with
+    // no band that fits is made to measure)
+    const idx = this.patternIndex == null ? (this.page.derived && this.page.derived.makeIdx) || [] : [this.patternIndex];
+    const parts = [...new Set(idx.map((i) => mods[i]).filter(Boolean).map((m) => (m.fitMode === "measure" ? "made-to-measure" : `band-${m.band}`)))];
+    return `szugar-${which}-${parts.length ? parts.join("-") : "pattern"}`;
+  }
+
+  download(text, filename, type) {
+    const url = URL.createObjectURL(new Blob([text], { type }));
+    const a = el("a", { href: url, download: filename });
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+  }
+
+  printAtHome(paper) {
+    const tiles = this.page.printTiles(paper, this.patternIndex);
+    if (!tiles.pages || !tiles.pages.length) return;
+    let sheet = $(".print-sheet");
+    if (!sheet) { sheet = el("div", { class: "print-sheet" }); document.body.append(sheet); }
+    sheet.replaceChildren();
+    for (const pg of tiles.pages) {
+      const div = el("div", { class: "page" });
+      div.innerHTML = pg.svg; // generated by garments/common.js from numbers and escaped labels
+      sheet.append(div);
+    }
+    let sizeStyle = $("#print-page-size");
+    if (!sizeStyle) { sizeStyle = el("style", { id: "print-page-size" }); document.head.append(sizeStyle); }
+    sizeStyle.textContent = `@page { size: ${paper === "Letter" ? "letter" : "A4"} portrait; margin: 0; }`;
+    document.body.classList.add("printing");
+    const done = () => { document.body.classList.remove("printing"); window.removeEventListener("afterprint", done); };
+    window.addEventListener("afterprint", done);
+    this.setMsg($("#pattern-msg"), `${tiles.pages.length} pages (${tiles.rows} rows × ${tiles.cols} columns) sent to your printer.`, "ok");
+    window.print();
+    setTimeout(done, 1000);
+  }
+
+  // ----- fabric -----
+  bindFabric() {
+    $("#fabric-form").addEventListener("change", (e) => {
+      if (e.target.id === "layout-pick") { this.layoutIndex = Number(e.target.value); this.keys["layout-view"] = null; this.render(); return; }
+      const r = this.page.setFabric({ widthCm: Number($("#f-width").value), directional: $("#f-directional").checked });
+      if (!r.ok) this.setMsg($("#fabric-msg"), r.reason, "bad");
+    });
+    $("#fabric-form").addEventListener("submit", (e) => e.preventDefault());
+  }
+
+  renderStatic() {
+    const etsy = $("#etsy-line");
+    if (SITE.patternShopUrl) etsy.append("Prefer a ready-printed pattern? ", outLink(SITE.patternShopUrl, SITE.patternShopLabel));
+    const links = $("#collective-links");
+    links.append(...COLLECTIVE.flatMap((d, i) => [i ? ", " : "", outLink(d.url, d.name)]), " and ",
+      outLink(SITE.fabricShopUrl, SITE.fabricShopName));
+    // band strip in the fit card
+    $("#band-strip").append(...S.FIT_BANDS.map((b) => el("li", { dataset: { band: b.id } }, el("b", { text: b.id }), el("span", { text: b.uk }))));
+    const bandSel = $("#fit-band");
+    for (const b of S.FIT_BANDS) bandSel.append(el("option", { value: b.id, text: `Band ${b.id} (UK ${b.uk})` }));
+  }
+
+  // ======================================================================
+  // render everything from state
+  // ======================================================================
+  render() {
+    const st = this.page.getState();
+    this.renderMeasure(st);
+    this.renderFit(st);
+    this.renderScan(st);
+    this.renderOutfit(st);
+    this.renderCollective(st);
+    this.renderPreviewPanel(st);
+    this.renderPreview();
+    this.renderPatterns(st);
+    this.renderFabric(st);
+  }
+
+  renderMeasure(st) {
+    const form = $("#measure-form");
+    this.clearRefusal(form, $("#measure-msg"));
+    for (const key of FORM_KEYS) this.setValue(form.elements[key], this.toDisplay(st.measurements[key]));
+    $("#measure-source").textContent = {
+      starter: "Showing starter measurements (a typical UK 10) until you enter your own.",
+      manual: "Using the measurements you typed.",
+      scan: "Using your scan's measurements. You can correct any of them here.",
+    }[st.measurementSource] || "";
+  }
+
+  renderFit(st) {
+    const f = st.fit;
+    for (const r of $$('input[name="fitMode"]')) r.checked = r.value === f.mode;
+    const sel = $("#fit-band");
+    sel.disabled = f.mode === "measure";
+    this.setValue(sel, f.chosenBand || "auto");
+    const auto = sel.querySelector('option[value="auto"]');
+    const used = new Set(st.outfit.modules.map((m) => (["bodice", "sleeve"].includes(m.kind) ? "top" : "bottom")));
+    const groups = Object.entries(f.groups).filter(([g]) => used.has(g) || !used.size);
+    const suggested = [...new Set(Object.values(f.groups).map((g) => g.suggestedBand).filter(Boolean))];
+    auto.textContent = `Suggested for you${suggested.length ? ` (${suggested.join(" and ")})` : ""}`;
+
+    // headline + band strip. Rebuilt only when its words change: it is a live region, so
+    // rebuilding it on every unrelated change would read the same words out again.
+    const head = $("#fit-headline");
+    const half = { top: "Top", bottom: "Bottom" };
+    const labels = [...new Set(groups.map(([, g]) => (g.mode === "band" ? g.band : "made to measure")))];
+    this.rebuild(head, JSON.stringify([f.mode, f.followsMeasurements, groups.map(([id, g]) => [id, g.mode, g.band])]), () => {
+      if (f.mode === "measure") {
+        return [el("span", { class: "fit-big", text: "Made to measure" }), el("span", { class: "fit-sub", text: `drafted at your measurements + ${f.adjustRangeCm / 2} cm, worn at the middle setting: ±${f.adjustRangeCm / 2} cm of room` })];
+      }
+      // a group with no band that fits falls back to made to measure: name it, never hide it
+      if (labels.length === 1 && labels[0] !== "made to measure") {
+        return [el("span", { class: "fit-big" }, "Band ", el("b", { text: labels[0] })),
+          el("span", { class: "fit-sub", text: `UK ${S.FIT_BANDS.find((b) => b.id === labels[0]).uk}${f.followsMeasurements ? ", from your measurements" : ", your choice"}` })];
+      }
+      if (labels.length === 1) {
+        return [el("span", { class: "fit-big", text: "Made to measure" }),
+          el("span", { class: "fit-sub", text: "no band A–F fits these measurements, so your pieces are drafted at your measurements + 5 cm" })];
+      }
+      const parts = groups.flatMap(([id, g], i) => [i ? " · " : "", `${half[id] || g.label} `, el("b", { text: g.mode === "band" ? g.band : "made to measure" })]);
+      return [el("span", { class: "fit-big" }, ...parts),
+        el("span", { class: "fit-sub", text: labels.includes("made to measure") ? "each half from the girths it touches; made to measure where no band fits" : "a different band for your top and your bottom half, each from the girths it touches" })];
+    });
+    const active = new Set(f.mode === "band" ? groups.map(([, g]) => g.band).filter(Boolean) : []);
+    for (const li of $$("#band-strip li")) li.classList.toggle("on", active.has(li.dataset.band));
+
+    const box = $("#fit-groups");
+    const key = JSON.stringify([f, [...used]]);
+    this.rebuild(box, key, () => groups.map(([, g]) => {
+      const rows = g.girths.map((k) => {
+        if (g.mode === "measure") return el("li", {}, el("b", { text: `${cap(k)} ${fmt(st.measurements[k])}` }), ` drafted at ${fmt(g.draftedAtCm[k])}: lets out or takes in ${g.roomEachWayCm} cm`);
+        const t = g.takeInCm[k];
+        if (t < 0) return el("li", { class: "warn" }, el("b", { text: `${cap(k)} ${fmt(st.measurements[k])}` }), ` is ${fmt(-t)} over the top of band ${g.band}: too tight`);
+        // the adjusters take in at most the adjust range: never say a piece is taken in more
+        if (t > f.adjustRangeCm) return el("li", { class: "warn" }, el("b", { text: `${cap(k)} ${fmt(st.measurements[k])}` }), ` band top ${fmt(g.draftedAtCm[k])}: fully taken in (${fmt(f.adjustRangeCm)}), still ${fmt(t - f.adjustRangeCm)} loose`);
+        return el("li", {}, el("b", { text: `${cap(k)} ${fmt(st.measurements[k])}` }), ` band top ${fmt(g.draftedAtCm[k])}: taken in ${fmt(t)} today, room to grow ${fmt(g.roomToGrowCm[k])}, to shrink ${fmt(g.roomToShrinkCm[k])}`);
+      });
+      return el("div", { class: "fit-group" },
+        el("h4", {}, g.label, el("span", { class: "fit-group-band", text: g.mode === "band" ? `Band ${g.band}` : "Made to measure" })),
+        el("ul", { class: "girths" }, rows),
+        g.note ? el("p", { class: "note warn", text: g.note }) : null);
+    }));
+  }
+
+  renderScan(st) {
+    const sc = st.scan;
+    if (sc.status !== "measured") return;
+    const conf = $("#scan-confidence");
+    const label = { good: "Looks good.", check: "Mostly fine, but check the notes.", poor: "Some figures may be off. Check the notes." }[sc.confidence] || "";
+    conf.textContent = label; conf.className = `confidence ${sc.confidence}`;
+    const figs = $("#scan-figures");
+    const fc = this.page.scan.figureConfidence || {};
+    figs.replaceChildren(...SCAN_FIGURES.filter((k) => sc.measured[k] != null).map((k) => el("div", { class: fc[k] && fc[k] !== "good" ? `fig-${fc[k]}` : "" },
+      el("dt", { text: MEASUREMENT_LABELS[k] }), el("dd", { text: fmt(sc.measured[k]) }), fc[k] && fc[k] !== "good" ? el("span", { class: "fig-flag", text: "check" }) : null)));
+    $("#scan-notes").replaceChildren(...[...sc.notes, ...this.page.scan.warnings].map((n) => el("li", { text: n })));
+  }
+
+  renderOutfit(st) {
+    this.clearStaleOutfitMsgs();
+    const o = st.outfit;
+    const list = $("#outfit-list");
+    // Rebuilt whenever anything a card shows changes, including the fit sentence and warnings.
+    this.rebuild(list, JSON.stringify([o.modules.map((m) => [m.kind, m.options, m.madeBy, m.faces, m.band, m.fitMode, m.fitNow, m.warnings, m.shownIn3D, m.notShownBecause]), st.version > 0 && st.faces]), () => {
+      if (!o.modules.length) return el("li", { class: "empty" }, "Your outfit is empty. Pick a ready-made outfit above, or add a piece.");
+      return o.modules.map((m, i) => {
+        const spec = MODULES[m.kind];
+        const faces = this.page.facesOf(this.page.modules, this.page.faces, i);
+        const fromDesigner = typeof m.madeBy === "object";
+        const opts = Object.entries(spec.options).map(([name, values]) => fromDesigner
+          ? null
+          : el("label", { class: "inline" }, cap(name), el("select", { dataset: { option: name, fk: `opt-${i}-${name}` }, "aria-label": `${spec.label}: ${name}` },
+            values.map((v) => el("option", { value: v, text: optionLabel(v), selected: v === m.options[name] })))));
+        const fit = m.fitNow;
+        const cloth = fromDesigner ? null : el("details", { class: "cloth" },
+          el("summary", { text: m.faces.ownCloth ? "Its own cloth" : "Cloth: same as the outfit" }),
+          el("div", { class: "cloth-row" },
+            el("label", { class: "inline" }, "Side 1", el("select", { dataset: { cloth: "side1.print", fk: `c1p-${i}` } },
+              el("option", { value: "outfit", text: "outfit cloth" }), SIDE1_PRINTS.map((p) => el("option", { value: p, text: p, selected: m.faces.ownCloth && this.page.modules[i].faces.side1.print === p })))),
+            el("select", { dataset: { cloth: "side1.colour", fk: `c1c-${i}` }, "aria-label": "Side 1 colour" },
+              el("option", { value: "outfit", text: "outfit colour" }), FACE_COLOURS.map((c) => el("option", { value: c.id, text: c.name, selected: m.faces.ownCloth && this.page.modules[i].faces.side1.colour === c.id }))),
+            el("label", { class: "inline" }, "Side 2", el("select", { dataset: { cloth: "side2.colour", fk: `c2c-${i}` } },
+              el("option", { value: "outfit", text: "outfit plain" }), FACE_COLOURS.map((c) => el("option", { value: c.id, text: c.name, selected: m.faces.ownCloth && this.page.modules[i].faces.side2.colour === c.id }))))));
+        return el("li", { class: `module-card ${spec.role}${m.shownIn3D ? "" : " not-worn"}`, dataset: { index: i } },
+          el("div", { class: "module-head" },
+            faceDots(faces),
+            el("div", { class: "module-title" },
+              el("h4", { text: m.name }),
+              el("p", { class: "module-meta" },
+                el("span", { class: "tag-band", text: m.fitMode === "measure" ? `made to measure · joins band ${m.band}` : `band ${m.band}` }),
+                m.shownIn3D ? null : el("span", { class: "tag-kept", text: m.notShownBecause === "needs-base" ? `not worn: needs a ${MODULES[{ "skirt-length": "skirt-base", "trouser-leg": "shorts-base", sleeve: "bodice" }[m.kind]].label.toLowerCase()}` : "kept to swap in" }),
+                el("span", { text: fromDesigner ? `by ${m.madeBy.designerName}` : "studio pattern" }),
+                el("span", { text: `${faces.side1.name} / ${faces.side2.name}` }))),
+            el("button", { type: "button", class: "icon-btn", dataset: { remove: i, fk: `rm-${i}` }, "aria-label": `Remove ${m.name}`, text: "Remove" })),
+          opts.some(Boolean) ? el("div", { class: "module-opts" }, opts) : null,
+          fit ? el("p", { class: `fit-line ${fit.status}` }, el("span", { class: `status ${fit.status}`, text: STATUS_WORDS[fit.status] || fit.status }), ` ${sentence(fit.says)}`) : null,
+          ...(m.warnings || []).map((w) => el("p", { class: "note warn", text: w })),
+          fromDesigner && m.madeBy.offer ? el("p", { class: `note${m.madeBy.offer.inStock === false ? " warn" : ""}`, text: m.madeBy.offer.says }) : null,
+          fromDesigner ? el("p", { class: "note" }, `${m.madeBy.pieceName}, made by ${m.madeBy.designerName} in its own cloth. `, outLink(m.madeBy.url, `See it at ${m.madeBy.designerName} ↗`), ".") : null,
+          cloth);
+      });
+    });
+    const joins = $("#join-list");
+    const kept = o.notShownIn3D.filter((i) => o.modules[i].notShownBecause === "kept");
+    this.rebuild(joins, JSON.stringify([o.joinChecks, o.missing, o.notes, o.notShownIn3D, o.setAside]), () => [
+      ...[...new Map(o.joinChecks.map((j) => [this.joinSentence(j, st), j])).entries()].map(([text, j]) => el("li", { class: j.ok ? "ok" : "bad" }, el("span", { class: "mark", "aria-hidden": "true", text: j.ok ? "✓" : "✕" }), text)),
+      ...o.missing.map((m) => el("li", { class: "bad" }, el("span", { class: "mark", "aria-hidden": "true", text: "!" }), m)),
+      ...o.notes.map((n) => el("li", {}, el("span", { class: "mark", "aria-hidden": "true", text: "·" }), n)),
+      kept.length ? el("li", {}, el("span", { class: "mark", "aria-hidden": "true", text: "·" }),
+        `Kept to swap in, not shown on the 3D body: ${kept.map((i) => keptName(o.modules[i])).join(", ")}. You wear one base and one length at a time.`) : null,
+      ...o.setAside.map((x) => el("li", { class: "bad" }, el("span", { class: "mark", "aria-hidden": "true", text: "!" }), `Set aside for these measurements: ${x.name}. It goes back in by itself once your measurements let it be drafted.`)),
+    ]);
+    this.clearRefusal($("#add-form"), $("#add-msg"));
+    // studio cloth
+    const ch = st.faces.studioCloth.choice;
+    this.setValue($("#cloth-print"), ch.side1.print);
+    for (const b of $$("#cloth-form .swatch")) b.setAttribute("aria-pressed", String(ch[b.dataset.side].colour === b.dataset.colour));
+    $("#cloth-names").textContent = `Side 1: ${st.faces.studioCloth.side1}. Side 2: ${st.faces.studioCloth.side2}.`;
+    $("#cloth-preview").replaceChildren(faceDots({ side1: faceSpec(ch.side1, "side1"), side2: faceSpec(ch.side2, "side2") }));
+  }
+
+  joinSentence(j, st) {
+    const words = { sleeve: "Sleeves zip on at the cap", "skirt-length": "The skirt length zips on 30 cm below the waist", "trouser-leg": "The trouser legs zip on 6 cm below the crotch" }[j.join] || j.join;
+    const mods = st.outfit.modules;
+    const ext = mods.find((m) => m.kind === j.pieces[1]);
+    const c = ext && ext.joins.find((x) => x.join === j.join);
+    if (!j.ok) return j.says;
+    return `${words}: ${c ? Math.round(c.circumferenceCm) : "?"} cm, band ${ext ? ext.band : "?"} ✓`.replace(" ✓", "");
+  }
+
+  renderCollective(st) {
+    const grid = $("#collective-grid");
+    const groups = st.fit.groups;
+    const key = JSON.stringify([st.collective, st.fit.mode, Object.values(groups).map((g) => g.band), this.collectiveKind]);
+    $("#collective-kind").closest("label").hidden = st.collective.every((d) => d.status === "idle");
+    if (st.collective.every((d) => d.status === "idle")) {
+      this.rebuild(grid, key, () => el("div", { class: "collective-start" },
+        el("p", {}, "See what ", ...COLLECTIVE.flatMap((d, i) => [i ? " and " : "", el("b", { text: d.name })]),
+          " have in your fit. The studio then reads their public catalogues from their sites; nothing about you is sent."),
+        el("button", { type: "button", class: "btn primary small", dataset: { loadCollective: "1", fk: "load-collective" }, text: "Show pieces from the collective" })));
+      return;
+    }
+    this.rebuild(grid, key, () => st.collective.map((d) => {
+      const c = this.page.collective[d.id];
+      const head = el("header", { class: "designer-head" },
+        el("h3", {}, outLink(d.url, d.name)),
+        el("p", { class: "hint", text: `${d.look}. A fictional designer for this demo.` }));
+      let body;
+      if (d.status === "loading" || d.status === "idle") body = el("p", { class: "form-msg", text: `Asking ${d.name} for its catalogue…` });
+      else if (d.status === "failed") {
+        body = el("div", { class: "offline" }, el("p", { text: `${d.name} didn't answer just now (${d.reason}). The rest of the studio works without it.` }),
+          el("button", { type: "button", class: "btn ghost small", dataset: { retry: d.id, fk: `retry-${d.id}` }, text: "Try again" }));
+      } else {
+        const pieces = d.piecesInYourFit.filter((p) => this.collectiveKind === "all" || p.kind === this.collectiveKind);
+        const hidden = c.pieces.filter((p) => this.collectiveKind === "all" || p.kind === this.collectiveKind).length - pieces.length;
+        body = el("div", {},
+          pieces.length ? el("ul", { class: "piece-list" }, pieces.map((p) => {
+            const full = c.pieces.find((x) => x.id === p.pieceId);
+            const offer = p.yourBand && p.yourBand.stock > 0
+              ? `Band ${p.yourBand.band} · £${p.yourBand.priceGBP} · ${p.yourBand.stock} in stock`
+              : `Made to measure · £${p.madeToMeasure.priceGBP}${p.madeToMeasure.weeks ? ` · about ${p.madeToMeasure.weeks} weeks` : ""}`;
+            const size = p.yourBand && p.yourBand.stock > 0 ? p.yourBand.band : "MTM";
+            return el("li", { class: "piece" },
+              faceDots(full.faces),
+              el("div", { class: "piece-text" },
+                el("h4", { text: p.name }),
+                el("p", { class: "piece-kind", text: `${MODULES[p.kind].label}${optionsText(p.kind, p.options) ? ` · ${optionsText(p.kind, p.options)}` : ""}` }),
+                el("p", { class: "piece-faces", text: `${p.faces.side1} / ${p.faces.side2}` }),
+                el("p", { class: "piece-offer", text: offer })),
+              el("div", { class: "piece-actions" },
+                el("button", { type: "button", class: "btn small primary", dataset: { addPiece: p.pieceId, designer: d.id, name: p.name, fk: `add-${p.pieceId}` }, text: "Try it on" }),
+                outLink(`${d.url}#bag=${encodeURIComponent(p.pieceId)}:${size}:1`, `Put in my ${d.name.replace("SZUGAR × ", "")} bag ↗`, { class: "small-link" })));
+          })) : el("p", { text: `Nothing of this kind from ${d.name} in your fit right now.` }),
+          hidden > 0 ? el("p", { class: "hint", text: `${hidden} more piece${hidden > 1 ? "s are" : " is"} not in stock in your band; every piece can also be made to measure at ${d.name}.` }) : null);
+      }
+      return el("section", { class: "designer", "aria-label": d.name }, head, body);
+    }));
+  }
+
+  renderPreviewPanel(st) {
+    const p = st.preview;
+    for (const r of $$('input[name="motion"]')) r.checked = r.value === p.motion;
+    for (const r of $$('input[name="face"]')) r.checked = r.value === p.face;
+    $("#p-rotate").checked = p.autoRotate;
+    this.setValue($("#p-change"), p.bodyChangeCm);
+    const changeText = p.bodyChangeCm === 0 ? "as you are today" : `${p.bodyChangeCm > 0 ? "+" : "−"}${Math.abs(p.bodyChangeCm)} cm on bust, waist and hip`;
+    $("#p-change-out").textContent = changeText;
+    $("#p-change").setAttribute("aria-valuetext", changeText.replace("−", "minus "));
+    $("#body-source").textContent = p.bodySource === "your scan" ? "Showing your scanned body." : "Showing a mannequin built from your measurements.";
+    const report = this.page.derived ? this.page.derived.fitReport : [];
+    const worn = st.outfit.shownIn3D;
+    const box = $("#fit-statuses");
+    this.rebuild(box, JSON.stringify([report, worn]), () => worn.map((i) => {
+      const r = report[i];
+      const m = st.outfit.modules[i];
+      if (!r) return null;
+      return el("li", { class: r.status }, el("span", { class: `status ${r.status}`, text: STATUS_WORDS[r.status] || r.status }), el("b", { text: ` ${m.name}: ` }), sentence(r.message));
+    }));
+    this.announceFit(report, worn, st);
+    const names = worn.map((i) => st.outfit.modules[i].name.toLowerCase());
+    $("#stage").setAttribute("aria-label", names.length
+      ? `3D preview: ${names.join(", ")}, ${p.face === "side1" ? "side 1 (print) out" : "side 2 (plain) out"}, on ${p.bodySource}.`
+      : "3D preview: the outfit is empty.");
+  }
+
+  /**
+   * One short spoken summary of the fit (which pieces stopped fitting), once the body-change
+   * slider rests, instead of reading every card on every step.
+   */
+  announceFit(report, worn, st) {
+    const change = st.preview.bodyChangeCm;
+    const off = worn.filter((i) => report[i] && report[i].status !== "fits")
+      .map((i) => `${st.outfit.modules[i].name}: ${STATUS_WORDS[report[i].status] || report[i].status}`.toLowerCase());
+    const text = !worn.length ? "" : `${change === 0 ? "As you are today" : `At ${change > 0 ? "plus" : "minus"} ${Math.abs(change)} cm`}: ${off.length ? off.join("; ") : `every piece fits`}.`;
+    if (text === this.lastFitSummary) return;
+    this.lastFitSummary = text;
+    clearTimeout(this.fitSummaryTimer);
+    this.fitSummaryTimer = setTimeout(() => { $("#fit-summary-live").textContent = text; }, 700);
+  }
+
+  /** A number that changes only when the drafts do (not when the body slider moves). */
+  draftsKey() {
+    const drafts = this.page.derived ? this.page.derived.drafts : null;
+    if (drafts !== this.lastDrafts) { this.lastDrafts = drafts; this.draftsSeq = (this.draftsSeq || 0) + 1; }
+    return this.draftsSeq || 0;
+  }
+
+  /** Print tiles for the page count, worked out again only when the drafts, the paper or the piece change. */
+  tilesFor(paper, dk) {
+    const key = `${dk}:${paper}:${this.patternIndex}`;
+    if (this.tilesKey !== key) { this.tilesKey = key; this.tilesCache = this.page.printTiles(paper, this.patternIndex); }
+    return this.tilesCache;
+  }
+
+  renderPatterns(st) {
+    const make = (this.page.derived && this.page.derived.makeIdx) || [];
+    const pick = $("#pattern-pick");
+    if (this.patternIndex != null && !make.includes(this.patternIndex)) this.patternIndex = null;
+    this.rebuild(pick, JSON.stringify(make.map((i) => st.outfit.modules[i].name)), () => [
+      el("option", { value: "all", text: "Every piece you make" }),
+      ...make.map((i) => el("option", { value: String(i), text: st.outfit.modules[i].name })),
+    ]);
+    this.setValue(pick, this.patternIndex == null ? "all" : String(this.patternIndex));
+    const has = make.length > 0;
+    for (const b of [$("#dl-svg"), $("#print-tiles")]) b.disabled = !has;
+    $("#pattern-empty").hidden = has;
+    const view = $("#pattern-view");
+    const dk = this.draftsKey();
+    this.rebuild(view, `${dk}:${this.patternIndex}`, () => {
+      const svg = this.page.patternSVG(this.patternIndex, { showSeamAllowance: true });
+      if (!svg) return null;
+      const t = document.createElement("template");
+      t.innerHTML = svg; // our own generated SVG
+      return t.content.firstElementChild;
+    });
+    const summary = $("#pattern-summary");
+    const sel = this.patternIndex == null ? make : [this.patternIndex];
+    this.rebuild(summary, `${dk}:${this.patternIndex}`, () => sel.map((i) => {
+      const m = st.outfit.modules[i];
+      const f = m.finished || {};
+      const bits = [f.bustCm && `bust ${fmt(f.bustCm)}`, f.waistCm && `waist ${fmt(f.waistCm)}`, f.hipCm && `hip ${fmt(f.hipCm)}`,
+        f.lengthCm && `length ${fmt(f.lengthCm)}`, m.joins[0] && `zip ${fmt(m.joins[0].circumferenceCm)}`].filter(Boolean);
+      return el("span", { class: "chip" }, `${m.name}: `, el("b", { text: bits.slice(0, 3).join(", ") }));
+    }));
+    const tiles = has ? this.tilesFor($("#paper").value, dk) : { pages: [] };
+    $("#tile-count").textContent = has ? `${tiles.pages.length} ${$("#paper").value === "Letter" ? "US Letter" : "A4"} pages` : "";
+    const kit = $("#kit-list");
+    this.rebuild(kit, JSON.stringify([st.diyKit, st.fabric.side1Metres, st.fabric.side2Metres, tiles.pages.length]), () => has ? [
+      el("li", {}, el("b", { text: "The pattern" }), ` — this download, or ${tiles.pages.length} pages to print at home and tape together`),
+      st.fabric.problem
+        ? el("li", { class: "warn" }, el("b", { text: "Cloth" }), ` — ${st.fabric.problem}`)
+        : el("li", {}, el("b", { text: `${st.fabric.side1Metres} m side 1 + ${st.fabric.side2Metres} m side 2` }), ` — ${st.fabric.widthCm} cm wide (see Fabric)`),
+      ...st.diyKit.map((k) => el("li", {}, el("b", { text: k.item }), ` — ${k.why}`)),
+    ] : el("li", { text: "Nothing to make: every piece in this outfit comes from the collective." }));
+  }
+
+  renderFabric(st) {
+    const f = st.fabric;
+    const width = $("#f-width");
+    if (![...width.options].some((o) => o.value === String(f.widthCm))) width.append(el("option", { value: String(f.widthCm), text: `${f.widthCm} cm` }));
+    this.setValue(width, String(f.widthCm));
+    $("#f-directional").checked = f.directional;
+    const fab = this.page.derived && this.page.derived.fabric;
+    const faces = $("#fabric-faces");
+    this.rebuild(faces, JSON.stringify([f.perFace, f.side1Metres, f.fromTheCollective, f.problem]), () => {
+      if (!fab) return el("p", { text: "Add a piece to see how much cloth it needs." });
+      if (fab.ok === false) return el("p", { class: "note warn", text: `${fab.problem} The metres and the cutting layout show once every piece fits the cloth.` });
+      if (fab.none) return el("p", { text: fab.notes[0] });
+      return [
+        ...fab.faces.map((x) => el("div", { class: `face-card ${x.side}` },
+          faceDots({ side1: x, side2: x }, x.name),
+          el("div", {},
+            el("p", { class: "face-side", text: x.side === "side1" ? "Side 1 · the print" : "Side 2 · the plain" }),
+            el("p", { class: "face-name", text: x.name }),
+            fab.faces.filter((y) => y.side === x.side).length > 1 ? el("p", { class: "hint", text: x.pieces.join(", ") }) : null),
+          el("span", { class: "big", text: `${x.metres.toFixed(1)} m` }))),
+        el("p", { class: "fabric-total" }, el("b", { text: `${f.totalMetres.toFixed(1)} m in all` }), ` of ${f.widthCm} cm wide cloth${f.directional ? ", side 1 laid one way" : ""}.`),
+        f.fromTheCollective.length ? el("p", { class: "hint", text: `Not counted: ${f.fromTheCollective.join("; ")} — made by the designer in their own cloth.` }) : null,
+      ];
+    });
+    // one short spoken line for the totals (the cards above are not a live region)
+    const said = !fab ? "" : fab.ok === false ? fab.problem : fab.none ? fab.notes[0] : `Fabric: ${f.side1Metres.toFixed(1)} m of side 1 and ${f.side2Metres.toFixed(1)} m of side 2, ${f.widthCm} cm wide.`;
+    if (said !== this.lastFabricSaid) {
+      if (this.lastFabricSaid !== undefined) $("#fabric-live").textContent = said;
+      this.lastFabricSaid = said;
+    }
+    // layout pick
+    const layouts = fab && fab.layouts ? fab.layouts : [];
+    if (this.layoutIndex >= layouts.length) this.layoutIndex = 0;
+    const lp = $("#layout-pick");
+    lp.closest("label").hidden = layouts.length < 2;
+    this.rebuild(lp, JSON.stringify(layouts.map((l) => [l.idx, l.sides])), () => layouts.map((l, i) => {
+      const names = fab.faces.filter((x) => x.layout === i).map((x) => x.name);
+      return el("option", { value: String(i), text: names.join(" and ") });
+    }));
+    this.setValue(lp, String(this.layoutIndex));
+    const lv = $("#layout-view");
+    this.rebuild(lv, `${this.draftsKey()}:${JSON.stringify(st.fabric.widthCm)}:${st.fabric.directional}:${JSON.stringify(layouts.map((l) => l.idx))}:${this.layoutIndex}`, () => {
+      const svg = this.page.layoutSVG(this.layoutIndex);
+      if (!svg) return null;
+      const t = document.createElement("template");
+      t.innerHTML = svg;
+      return t.content.firstElementChild;
+    });
+    const l = layouts[this.layoutIndex];
+    $("#layout-caption").textContent = l
+      ? `Cutting layout for ${fab.faces.filter((x) => x.layout === this.layoutIndex).map((x) => x.name.toLowerCase()).join(" and ")}: ${l.est.folded ? "folded selvedge to selvedge" : "laid flat"}, ${Math.round(l.est.lengthCm)} cm long.`
+      : "";
+    const lo = $("#leftovers");
+    this.rebuild(lo, JSON.stringify(f.leftovers), () => f.leftovers ? [
+      el("h3", { text: "The leftovers" }),
+      el("p", {}, `Largest offcut about ${f.leftovers.largestRectCm[0]} × ${f.leftovers.largestRectCm[1]} cm. `, f.leftovers.charityIdea),
+    ] : null);
+    const shop = $("#shop-link");
+    if (SITE.fabricShopUrl) {
+      this.rebuild(shop, JSON.stringify([fab && fab.faces && fab.faces.map((x) => [x.name, x.metres]), f.widthCm, f.problem]), () => [
+        el("b", { text: "Where to find cloth: " }),
+        outLink(SITE.fabricShopUrl, `${SITE.fabricShopName} ↗`),
+        " sells deadstock: end-of-roll cloth that would otherwise go to waste, including reversible pairs (a print and a plain of the same weight). ",
+        fab && !fab.none && fab.ok !== false ? `Look for ${clothList(fab.faces)}, ${f.widthCm} cm wide, or ask the assistant to ask the shop.` : "",
+      ]);
+    }
+    $("#fabric-notes").replaceChildren(...(fab && !fab.none ? [...fab.notes, ...(l ? l.est.notes : [])] : []).map((n) => el("li", { text: n })));
+  }
+}
+
+/**
+ * The cloths to look for: "2.1 m of a print and 2.1 m of a plain" when each side is one
+ * cloth, else each cloth by name, so two different prints are never added together.
+ */
+function clothList(faces) {
+  const side1 = faces.filter((x) => x.side === "side1");
+  const side2 = faces.filter((x) => x.side === "side2");
+  const m = (x) => `${x.metres.toFixed(1)} m`;
+  if (side1.length <= 1 && side2.length <= 1) {
+    return [side1[0] && `${m(side1[0])} of a print`, side2[0] && `${m(side2[0])} of a plain`].filter(Boolean).join(" and ");
+  }
+  const items = [...side1.map((x) => `${m(x)} of ${x.name} (print)`), ...side2.map((x) => `${m(x)} of ${x.name} (plain)`)];
+  return items.length > 1 ? `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}` : items[0];
+}
+
+/** A piece's name for a list, with who makes it, so two pieces of one kind can be told apart. */
+function keptName(m) {
+  const by = m.madeBy && typeof m.madeBy === "object" ? `${m.madeBy.pieceName || m.name} by ${m.madeBy.designerName}` : `${m.name.toLowerCase()} (studio pattern)`;
+  return by;
+}
+
+/** A fit message without its "Piece name:" prefix, as a sentence. */
+function sentence(msg) { return cap(String(msg).replace(/^[^:]+:\s*/, "")); }
+
+function cap(s) { return String(s).charAt(0).toUpperCase() + String(s).slice(1); }

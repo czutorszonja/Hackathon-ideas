@@ -69,8 +69,9 @@ network name). Another site's assistant (such as the SZUGAR Studio) runs this ne
 its own visitor's browser, after the visitor allows it on a consent card. It gets none of
 the page's tools, only what `bridge/bridge-actions.js` shares:
 
-- `find_band`, `search_pieces` and `check_piece` with every site (`"*"`): the band rule and
-  public catalogue facts only, computed on a fresh page object, without any visitor's bag;
+- `search_pieces` and `check_piece` with every site (`"*"`): public catalogue facts only,
+  computed on a fresh page object, without any visitor's bag (`find_band` stays on this
+  page: a partner such as the studio sends a band, not body girths);
 - `add_to_bag` only with `http://127.0.0.1:8080` (the SZUGAR Studio): it opens a window on
   this site (`bridge/bag-window.js`) that shows the piece, size and price; the visitor adds
   it or cancels there. Because the window is on this site's origin, "Add to my bag" saves

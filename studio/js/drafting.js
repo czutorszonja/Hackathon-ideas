@@ -1237,13 +1237,26 @@ export function layoutToSVG(draft, fabricResult) {
     }
     const c = tx(pl.x + t.width / 2, pl.y + t.height / 2);
     const spare = pl.copies > p.copies ? ' (1 spare)' : '';
-    const label = `${p.name}${pl.copies > 1 ? ' ×' + pl.copies : ''}${spare}${pl.rotated ? ' (turned)' : ''}${pl.flipped ? ' (pattern face down)' : ''}`;
-    // grain arrow along fabric length
-    const g0 = [c[0] - Math.min(12, t.height * 0.3), c[1] + 2.5], g1 = [c[0] + Math.min(12, t.height * 0.3), c[1] + 2.5];
+    // The label stays inside its piece: the name on one line and how it is laid on the
+    // next, sized to the piece, and turned to run along a piece that is taller than wide.
+    const lines = [`${p.name}${pl.copies > 1 ? ' ×' + pl.copies : ''}${spare}`,
+      [pl.rotated ? '(turned)' : '', pl.flipped ? '(pattern face down)' : ''].filter(Boolean).join(' ')].filter(Boolean);
+    const dx = t.height, dy = t.width; // the piece's extent across the diagram (x) and down it (y)
+    const vertical = dy > dx * 1.3;
+    const room = (vertical ? dy * 0.7 : dx) * 0.9, across = (vertical ? dx : dy) * 0.8;
+    const longest = Math.max(...lines.map((l) => l.length));
+    const fsz = Math.max(0.7, Math.min(2.2, room / (0.56 * longest), across / (lines.length * 1.25 + 1.6)));
+    // grain arrow along fabric length, under the label
+    const gy = vertical ? c[1] + dy * 0.4 : c[1] + (lines.length * fsz * 1.2) / 2 + 0.9;
+    const ga = Math.min(12, t.height * 0.3);
+    const g0 = [c[0] - ga, gy], g1 = [c[0] + ga, gy];
     parts.push(`<line x1="${n2(g0[0])}" y1="${n2(g0[1])}" x2="${n2(g1[0])}" y2="${n2(g1[1])}" stroke="#333" stroke-width="0.25"/>`);
     parts.push(`<polygon points="${ptsAttr(arrowHead(g1, g0, 1.5))}" fill="#333"/><polygon points="${ptsAttr(arrowHead(g0, g1, 1.5))}" fill="#333"/>`);
-    const fsz = Math.max(1.2, Math.min(2.2, t.width / 6));
-    parts.push(`<text x="${n2(c[0])}" y="${n2(c[1])}" font-size="${n2(fsz)}" text-anchor="middle">${escapeXml(label)}</text>`);
+    const lx = c[0];
+    const y0 = c[1] - ((lines.length - 1) * fsz * 1.2) / 2 + (vertical ? fsz * 0.35 : -fsz * 0.2);
+    const rot = vertical ? ` transform="rotate(-90 ${n2(lx)} ${n2(c[1])})"` : '';
+    const spans = lines.map((l, k) => `<tspan x="${n2(lx)}" y="${n2(y0 + k * fsz * 1.2)}">${escapeXml(l)}</tspan>`).join('');
+    parts.push(`<text font-size="${n2(fsz)}" text-anchor="middle"${rot}>${spans}</text>`);
   }
   parts.push('</svg>');
   return parts.join('');

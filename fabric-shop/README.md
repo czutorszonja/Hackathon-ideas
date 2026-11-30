@@ -67,12 +67,34 @@ key, with no page tools. It gets only what `bridge/bridge-actions.js` shares:
   `bridge/basket-window.js` (now the studio's `http://127.0.0.1:8080`; add its
   https origin there once it is hosted). It opens a window on this site showing
   the fabric, colour, length and price, with **Add to my basket** / **Cancel**.
-  After adding, **Continue to the shop with this in my basket** opens the shop
-  page with `#basket=<fabricId>:<colourId>:<metres>[,...]`, which the page adds
-  through `addToBasket` and then clears. The caller gets only
-  `{ok, reference, added: {fabricId, colourId, metres, price}}`.
+  Because the window is on this site's origin, **Add to my basket** saves the cut
+  in the same browser basket the shop page shows (`BasketStore` in `js/shop.js`,
+  `localStorage` key `remnant-room-basket-v1`, lines only; an open shop tab
+  updates at once), and the caller gets `{ok: true, addedToBasket: true,
+  reference, added, basket, shopUrl, message}`. When the browser keeps no site
+  data nothing can be saved: the window says so, and the caller gets
+  `addedToBasket: false` with a `shopUrl` carrying
+  `#basket=<fabricId>:<colourId>:<metres>[,...]`, which the shop page adds through
+  `addToBasket` when it opens.
 
 This site calls no partner sites.
+
+## Limits
+
+These come from the agentify-website skill's runtime; say them to anyone trying the site:
+
+- **Writes run with no dialog.** `add_to_basket` and `set_basket_metres` change the basket
+  as soon as the assistant calls them, without first showing the visitor where the change
+  goes or its arguments; the basket on the page shows the change and can undo it. Only
+  `place_demo_order` asks first, in a dialog. A partner's `add_to_basket` is the exception:
+  it opens this site's own window, where the visitor confirms.
+- **The network file is public.** `remnant_room.network.json`, the instructions in it and
+  `agent-manifest.json` can be read by anyone, so they hold no secrets.
+- **The visitor's key pays.** The assistant runs in the visitor's browser on the key they
+  enter, and their messages and the page data it reads go to the AI provider they choose.
+  A site that calls this network runs it on its own visitor's key, and such a call costs
+  more than its consent card's token estimate.
+- **Demo shop.** No payment is taken and nothing is cut or posted.
 
 ## Tests
 
@@ -89,14 +111,15 @@ After changing the `.hocon` or the manifest, run the build without `--check`.
 - `js/catalog.js`: `FABRICS` (with `origin`), `REVERSIBLE_PAIRS`, `GOOD_FOR_LABELS`, `SHOP` (with `deadstock`, `charityTrims`, `collective`). `js/shop.js`: `ShopPage` (`App.page`), the page view and basket links.
 - `site.js`: boots the assistant and shows the order dialog. `site-actions.js`: the actions above.
 - `remnant_room.hocon`: the network's source. `remnant_room.network.json`, `agent-mcp.json`, `.well-known/`: generated.
-- `agent-manifest.json`, `links.json`: public network files.
+- `agent-manifest.json`, `links.json`: public network files. `_headers`: their CORS header and the sandbox worker policy, for Netlify-style hosts.
 - `bridge/`: `action-bridge.html` and `agent-manifest.json` (generated), `bridge-actions.js` (shared actions), `basket-window.js` (the shared add).
 - `runtime/`: the skill's browser runtime, unchanged.
 - `tests/`: `shop.test.mjs` (page object), `agentified.test.mjs` (network, actions, dialog), `bridge_actions.test.mjs` (bridge), with DOM stand-ins and a scripted model.
 
 ## Hosting
 
-Any static host. Serve `agent-manifest.json`, `remnant_room.network.json`,
+Any static host. `_headers` sets the headers below on Netlify-style hosts (Netlify,
+Cloudflare Pages); on other hosts set them yourself. Serve `agent-manifest.json`, `remnant_room.network.json`,
 `links.json`, `agent-mcp.json`, `.well-known/nsdeploy.json` and
 `.well-known/nsdeploy-agent.json` with `Access-Control-Allow-Origin: *`, and
 `runtime/sandbox-worker.js` with

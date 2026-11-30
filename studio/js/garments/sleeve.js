@@ -26,14 +26,18 @@
 // "Cut … in each fabric" and copies count per fabric.
 
 import {
-  DERIVED, FIT_BANDS, completeMeasurements, joinCircumference, madeToMeasureGirths, JOINS,
+  ARM_AT_SLEEVE_JOIN, DERIVED, FIT_BANDS, completeMeasurements, joinCircumference, madeToMeasureGirths, JOINS,
 } from '../standard.js';
 
 export const SLEEVE_DEFAULTS = Object.freeze({
   join: Object.freeze({
     riseCm: 6,            // underarm ends of the join curve sit 6 cm lower than its centre: 10 cm below the shoulder point on top of the arm, ~2 cm below the armpit underneath // check
     capLengthCm: JOINS.sleeve.distanceBelowShoulderCm, // 10 cm, from the standard
-    minArmEaseCm: 4,      // least ease round the upper arm at the join for a woven, two-layer sleeve; less and the wearer is warned // check
+    // least ease round the arm at the join (which crosses the deltoid, ARM_AT_SLEEVE_JOIN × the
+    // upper arm) for a woven, two-layer sleeve; less and the wearer is warned. Kept a touch above
+    // the 3D fit check's limb ease (garment-mesh.js LIMB_EASE, 3.6 cm), so a top drafted without
+    // a warning never shows as snug on the preview body.
+    minArmEaseCm: 3.7,
     roomyArmEaseCm: 13,   // more ease than this round the upper arm and the wearer is told the cap and a straight sleeve will stand away from the arm // check
     samples: 64,          // polyline resolution of the join curve
   }),
@@ -46,7 +50,7 @@ export const SLEEVE_DEFAULTS = Object.freeze({
   handPassCm: 23,           // smallest opening a hand slides through without a placket // check
   ease: Object.freeze({ elbowCm: 6, wristCm: 8 }), // straight sleeve: girth + ease at the hem
   // hem = factor × join // check. The wrist bell flares from the elbow, so its spread is also capped at
-  // wristMaxSpreadDeg: otherwise a band-F bell (49 cm join, a 93 cm hem on the same elbow-to-wrist length)
+  // wristMaxSpreadDeg: otherwise a band-F bell (50 cm join, a 95 cm hem on the same elbow-to-wrist length)
   // would turn into a trumpet flounce. The cap keeps the same bell character in every band.
   bell: Object.freeze({ elbowHemFactor: 1.6, wristHemFactor: 1.9, wristElbowEaseCm: 7, wristMaxSpreadDeg: 42 }),
   // slash and spread (bell, bishop): see flareBody()
@@ -335,6 +339,11 @@ export const refuse = (field, reason) => ({ ok: false, reason, field });
  * its sleeve join is the band of the wearer's own bust, moved up if the upper
  * arm needs a bigger join (the waist plays no part in a join round the arm).
  */
+/** The least sleeve join (cm) an upper arm needs: the arm where the join crosses it, plus ease to move. */
+export function armNeedsCm(upperArm) {
+  return Math.round((ARM_AT_SLEEVE_JOIN * upperArm + SLEEVE_DEFAULTS.join.minArmEaseCm) * 10) / 10;
+}
+
 export function resolveUpperInput(input) {
   const inp = input && typeof input === 'object' ? input : {};
   const m0 = inp.measurements;
@@ -352,7 +361,8 @@ export function resolveUpperInput(input) {
   if (isNum(m0.elbow) && isNum(m0.upperArm) && m0.elbow >= m0.upperArm) return refuse('measurements.elbow', `An elbow of ${m0.elbow} cm is not smaller than the upper arm (${m0.upperArm} cm) — check the two measurements.`);
   const allow = inp.allowances && typeof inp.allowances === 'object' ? inp.allowances : {};
   const SA = allow.seamAllowanceCm === undefined ? SLEEVE_DEFAULTS.seamAllowanceCm : allow.seamAllowanceCm;
-  if (!isNum(SA) || SA < 0.5 || SA > 4) return refuse('allowances.seamAllowanceCm', 'Seam allowance must be between 0.5 and 4 cm.');
+  if (!isNum(SA) || SA < 0.5 || SA > 3) return refuse('allowances.seamAllowanceCm', 'Seam allowance must be between 0.5 and 3 cm.');
+  if (allow.hemAllowanceCm !== undefined && (!isNum(allow.hemAllowanceCm) || allow.hemAllowanceCm < 1 || allow.hemAllowanceCm > 8)) return refuse('allowances.hemAllowanceCm', 'Hem allowance must be between 1 and 8 cm.');
   const body = completeMeasurements({ ...m0 }).measurements;
   const fit = inp.fit && typeof inp.fit === 'object' ? inp.fit : null;
   if (!fit) return refuse('fit', "Choose a fit: a band (A–F) or made to measure.");
@@ -366,8 +376,8 @@ export function resolveUpperInput(input) {
     frameBust = band.bust[1];
     for (const k of ['bust', 'waist']) {
       const top = band[k][1];
-      if (body[k] > top) girthWarnings.push(`Your ${k} (${fmt(body[k])} cm) is above band ${band.id} (up to ${top} cm): this bodice would be tight even fully let out — try the next band up or made to measure.`);
-      else if (top - body[k] > 10) girthWarnings.push(`Your ${k} (${fmt(body[k])} cm) is more than 10 cm under the top of band ${band.id}: it will stay loose there even laced fully closed — try a smaller band or made to measure.`);
+      if (body[k] > top) girthWarnings.push(`Your ${k} (${fmt(body[k])} cm) is above band ${band.id} (up to ${top} cm): this bodice would be tight even fully let out — ${band === FIT_BANDS[FIT_BANDS.length - 1] ? 'made to measure fits' : 'try the next band up or made to measure'}.`);
+      else if (top - body[k] > 10) girthWarnings.push(`Your ${k} (${fmt(body[k])} cm) is more than 10 cm under the top of band ${band.id}: it will stay loose there even laced fully closed — ${band.id === FIT_BANDS[0].id ? 'band A is the smallest band, so made to measure fits better' : 'try a smaller band or made to measure'}.`);
     }
   } else if (fit.mode === 'measure') {
     mode = 'measure';
@@ -378,11 +388,7 @@ export function resolveUpperInput(input) {
     // arm needs a bigger join. The waist plays no part: a pregnant or apple-shaped body with a waist
     // at or above the bust must not get a band-F join (a flat, winged cap) on an ordinary arm.
     const bi = FIT_BANDS.findIndex((b) => body.bust <= b.bust[1]);
-    if (bi >= 0) band = FIT_BANDS[bi];
-    else {
-      band = FIT_BANDS[FIT_BANDS.length - 1];
-      warnings.push(`Your bust is beyond band F, so the sleeve join uses the band F size (${joinCircumference('sleeve', 'F')} cm): collective band-F sleeves will zip on, but may feel snug on the upper arm.`);
-    }
+    band = bi >= 0 ? FIT_BANDS[bi] : FIT_BANDS[FIT_BANDS.length - 1];
   } else {
     return refuse('fit.mode', "Fit mode must be 'band' or 'measure'.");
   }
@@ -400,31 +406,35 @@ export function resolveUpperInput(input) {
   // so the wearer's own upper arm is checked against it: the cap and every sleeve
   // pass round the arm at the join, whatever the bust says.
   const joinNotes = [];
-  const armNeeds = body.upperArm + SLEEVE_DEFAULTS.join.minArmEaseCm;
+  const armNeeds = armNeedsCm(body.upperArm);
   const armMeasured = isNum(m0.upperArm);
+  const armWords = (long) => (armMeasured ? 'your upper arm' : `your upper arm (estimated from your bust${long ? ' — measure it to be sure' : ''})`);
+  const largest = FIT_BANDS[FIT_BANDS.length - 1];
   if (mode === 'measure' && armNeeds > joinCircumference('sleeve', band.id) + 1e-9) {
-    // made to measure: move the join up to the first band whose join passes round this arm
+    // made to measure: move the join up to the first band whose join passes round this arm.
+    // No band's join is big enough: refuse, as a made-to-measure lower base beyond band F is
+    // refused, rather than draft a cap and sleeves that are tight round the arm.
     const up = FIT_BANDS.slice(FIT_BANDS.indexOf(band) + 1).find((b) => joinCircumference('sleeve', b.id) >= armNeeds);
-    if (up) {
-      joinNotes.push(`Sleeve join: your bust is in band ${band.id}, but ${armMeasured ? 'your upper arm' : 'your upper arm (estimated — measure it to be sure)'} (${fmt(body.upperArm)} cm) needs at least ${fmt(armNeeds)} cm, so this made-to-measure top uses the band ${up.id} join (${joinCircumference('sleeve', up.id)} cm): band-${up.id} SZUGAR sleeves zip on.`);
-      band = up;
+    if (!up) {
+      return refuse(armMeasured ? 'measurements.upperArm' : 'measurements.bust', `${armWords(true).charAt(0).toUpperCase()}${armWords(true).slice(1)} (${fmt(body.upperArm)} cm) needs a sleeve join of at least ${fmt(armNeeds)} cm to move freely, more than band ${largest.id}'s ${joinCircumference('sleeve', largest.id)} cm, the largest join the SZUGAR Fit Standard defines so far. A made-to-measure top with a bigger cap sleeve would not zip onto the collective's sleeves yet, so it is not offered; please contact SZUGAR about a one-off piece.`);
     }
+    joinNotes.push(`Sleeve join: your bust is in band ${band.id}, but ${armWords(true)} (${fmt(body.upperArm)} cm) needs at least ${fmt(armNeeds)} cm, so this made-to-measure top uses the band ${up.id} join (${joinCircumference('sleeve', up.id)} cm): band-${up.id} SZUGAR sleeves zip on.`);
+    band = up;
+  } else if (mode === 'measure' && body.bust > largest.bust[1]) {
+    joinNotes.push(`Sleeve join: your bust is beyond band ${largest.id}, so this made-to-measure top uses the band ${largest.id} join (${joinCircumference('sleeve', largest.id)} cm), which passes round ${armWords(false)} with room to move.`);
   }
   const J = joinCircumference('sleeve', band.id);
   const armEase = J - body.upperArm;
   if (armEase > SLEEVE_DEFAULTS.join.roomyArmEaseCm + 1e-9) {
-    const how = armMeasured ? 'your upper arm' : 'your upper arm (estimated from your bust)';
-    warnings.push(`The band ${band.id} sleeve join is ${J} cm round and ${how} is ${fmt(body.upperArm)} cm: ${fmt(armEase)} cm of ease, so the cap and a straight sleeve will stand away from the arm (bell, bishop and puff sleeves are meant to be full).${mode === 'band' ? ' A smaller band, or made to measure, fits closer.' : ''}`);
+    warnings.push(`The band ${band.id} sleeve join is ${J} cm round and ${armWords(false)} is ${fmt(body.upperArm)} cm: ${fmt(armEase)} cm of ease, so the cap and a straight sleeve will stand away from the arm (bell, bishop and puff sleeves are meant to be full).${mode === 'band' ? (band.id === FIT_BANDS[0].id ? ' Made to measure fits closer.' : ' A smaller band, or made to measure, fits closer.') : ''}`);
   }
   if (armNeeds > J + 1e-9) {
+    // only band mode gets here: made to measure moved the join up or refused above
     const fits = FIT_BANDS.find((b) => joinCircumference('sleeve', b.id) >= armNeeds);
-    const how = armMeasured ? 'your upper arm' : 'your upper arm (estimated from your bust — measure it to be sure)';
     const go = fits
-      ? (mode === 'band'
-        ? `choose band ${fits.id} (join ${joinCircumference('sleeve', fits.id)} cm) for the bodice and the sleeves together`
-        : `the band-${fits.id} join (${joinCircumference('sleeve', fits.id)} cm) would fit your arm; a made-to-measure bodice keeps the join of its own band so collective sleeves zip on, so ask for band ${fits.id} joins on both the bodice and the sleeves`)
-      : 'no band join is large enough: these sleeves will be tight';
-    warnings.push(`The band ${band.id} sleeve join is ${J} cm round, and ${how} is ${fmt(body.upperArm)} cm: with at least ${SLEEVE_DEFAULTS.join.minArmEaseCm} cm of ease it needs ${fmt(armNeeds)} cm, so the cap and sleeves will be tight round the arm — ${go}.`);
+      ? `choose band ${fits.id} (join ${joinCircumference('sleeve', fits.id)} cm) for the bodice and the sleeves together, or made to measure`
+      : `no band's join is large enough (band ${largest.id}'s is the largest), so these sleeves will be tight; please contact SZUGAR about a one-off piece`;
+    warnings.push(`The band ${band.id} sleeve join is ${J} cm round, and ${armWords(true)} is ${fmt(body.upperArm)} cm: the join crosses the arm where it is fuller than that, and with room to move it needs ${fmt(armNeeds)} cm, so the cap and sleeves will be tight round the arm — ${go}.`);
   }
   return { ok: true, mode, band, bandId: band.id, body, frame, draftGirths, SA, warnings, girthWarnings, joinNotes, armMeasured };
 }
@@ -722,7 +732,7 @@ export function draftSleeve(input) {
       kind: 'sleeve', label, band: r.bandId, fitMode: r.mode, draftGirths: { upperArm: r1(upperArm), ...r.draftGirths },
       options: { length: opts.length, shape: opts.shape },
       pieces, reversible: true,
-      joins: [{ join: 'sleeve', side: 'attaches', circumferenceCm: J, zipLengthCm: J }],
+      joins: [{ join: 'sleeve', side: 'attaches', circumferenceCm: J, zipLengthCm: J, count: 2 }],
       adjusters: [],
       summary: {
         lengthCm: r1(L), fromShoulderCm: r1(total), topCircumferenceCm: J, hemCircumferenceCm: r1(hemCirc),

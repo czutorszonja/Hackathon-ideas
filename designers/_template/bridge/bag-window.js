@@ -86,7 +86,7 @@ export class BagWindow {
   static definition() {
     return {
       name: "add_to_bag",
-      description: `Add one ${DESIGNER.name} piece in one fit band, or made to measure, to the visitor's bag at ${DESIGNER.name}. Call it only when the visitor asks, with an id from a search. A window opens on that shop's site, where the visitor checks the piece, size and price and confirms. It takes no personal details, so never ask for any. It returns once the visitor has confirmed or cancelled there. ok false: nothing was added; tell them the reason. ok true with addedToBag true: the line is saved in their bag at ${DESIGNER.name} in this browser; give them shopUrl to check out there. ok true with addedToBag false: the browser keeps no bag, so it is NOT in a bag yet; say so and give them shopUrl, which opens the shop with the line in its bag. Repeat the facts in result.message, never more. Nothing is ordered or paid.`,
+      description: `Add one ${DESIGNER.name} piece in one fit band, or made to measure, to the visitor's bag at ${DESIGNER.name}. Call it only when the visitor asks, with an id from a search, and only after check_piece with the same pieceId, size and quantity says available true (a line the shop refuses would open a window only to close it again). A window opens on that shop's site, where the visitor checks the piece, size and price and confirms. It takes no personal details, so never ask for any. It returns once the visitor has confirmed or cancelled there. ok false: nothing was added; tell them the reason. ok true with addedToBag true: the line is saved in their bag at ${DESIGNER.name} in this browser; give them shopUrl to check out there. ok true with addedToBag false: the browser keeps no bag, so it is NOT in a bag yet; say so and give them shopUrl, which opens the shop with the line in its bag. Repeat the facts in result.message, never more. Nothing is ordered or paid.`,
       // The visitor can change or remove the line on the shop page. A shared write opens
       // this window either way.
       effect: "write",
@@ -147,6 +147,9 @@ export class BagWindow {
     // Answer the caller before the runtime's own limit, so it never gets "unknown".
     state.timer = setTimeout(BagWindow.timeUp.bind(null, state), BagWindow.WAIT_MS);
     state.timer.unref?.();
+    // Closing the window with its own close button still answers the caller: with the
+    // result once the visitor has added the piece, so the chat knows it is in, else as a cancel.
+    globalThis.addEventListener?.("pagehide", BagWindow.closed.bind(null, state), { once: true });
     document.title = `Add to your bag — ${BagWindow.SITE_NAME}`;
     BagWindow.addStyles();
     document.body.classList?.add("bag-window");
@@ -165,7 +168,9 @@ export class BagWindow {
     confirmButton.addEventListener("click", BagWindow.confirm.bind(null, state));
     cancelButton.addEventListener("click", BagWindow.cancel.bind(null, state));
     document.body.append(BagWindow.header(), box);
-    confirmButton.focus();
+    // Focus the question, not the button: confirming is a deliberate act, never one stray Enter.
+    const heading = typeof box.querySelector === "function" ? box.querySelector("h1") : null;
+    if (heading) { heading.tabIndex = -1; heading.focus(); } else confirmButton.focus();
   }
 
   /**
@@ -409,6 +414,28 @@ export class BagWindow {
     clearTimeout(state.timer);
     // Rebuilt so it says whether the visitor opened the link.
     state.resolve(BagWindow.result(state, state.page.bagSummary()));
+  }
+
+  /**
+   * Answer the caller when the visitor closes the window themselves (the result is sent
+   * before the window goes, so the chat never hears "outcome unknown").
+   *
+   * :param state: The window's state.
+   */
+  static closed(state) {
+    if (state.done) {
+      return;
+    }
+    if (state.result) {
+      BagWindow.finish(state);
+      return;
+    }
+    state.done = true;
+    clearTimeout(state.timer);
+    state.resolve({
+      ok: false,
+      reason: "The visitor closed the shop's window without adding anything. Nothing was added.",
+    });
   }
 
   /**
