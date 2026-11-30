@@ -24,7 +24,7 @@ import { _internals as Dr, DEFAULTS as DRAFT_DEFAULTS } from '../drafting.js';
 import {
   standard as S, prepareModule, makePiece, refuse, fmt, r1, r2, isNum, dist, edgeLength, finishedEdgeLength,
   titleLabels, faceNote, waistbandPieces, waistbandTotalCm, tabPiece, waistTabsAdjuster, joinInfo, solve, arcPoints, COMMON_DEFAULTS,
-  LOWER_FIT, addSideVent, ventSpec, waistNotes, widthAtY, cbOpeningSpec, extensionFitNote,
+  LOWER_FIT, addSideVent, capDarts, ventSpec, waistNotes, widthAtY, cbOpeningSpec, extensionFitNote,
 } from './common.js';
 
 export const SKIRT_DEFAULTS = Object.freeze({
@@ -183,7 +183,9 @@ export function draftSkirtBase(input) {
       const guides = [{ kind: 'line', label: '', from: [0, m.hipDepth], to: hipSide, points: h.hipLine.map((p) => p.slice()) }];
       if (isFront) guides.push({ kind: 'fold', label: 'Place on fold', from: [0, h.outline[0][1]], to: [0, joinY] });
       const gx = Math.max(4, w * 0.7);
-      const v = addSideVent(h.outline, h.segEdge.map(tagMap), { depthCm: vent.depthCm, lapCm: isFront ? vent.lapCm : 0, takeIn: isFront ? { perSideCm: A.takesInCm / 2, spacingCm: A.spacingCm } : null });
+      // dart caps: each waist dart is pressed towards the centre and the waist trued across it
+      const capped = capDarts(h.outline, h.segEdge.map(tagMap), h.darts);
+      const v = addSideVent(capped.outline, capped.segEdge, { depthCm: vent.depthCm, lapCm: isFront ? vent.lapCm : 0, takeIn: isFront ? { perSideCm: A.takesInCm / 2, spacingCm: A.spacingCm } : null });
       guides.push(...v.positionGuides);
       if (isFront) notches.push(v.foot); else notches.push([v.foot[0], v.foot[1] - 0.4], [v.foot[0], v.foot[1] + 0.4]);
       labels.push({ text: isFront ? `LAP · vent ${fmt(vent.depthCm)} cm` : `VENT ${fmt(vent.depthCm)} cm`, at: [v.top[0] - (isFront ? 0.3 : 0.9), v.top[1] + 1.2], rotate: 90, size: 'small' });
@@ -191,7 +193,7 @@ export function draftSkirtBase(input) {
         id: `skirt-base/${kind}`, name: isFront ? 'Skirt base front' : 'Skirt base back', copies: isFront ? 1 : 2, onFold: isFront,
         outline: v.outline, segEdge: v.segEdge,
         allow: { waist: SA, side: SA, join: SA, centre: isFront ? 0 : SA, vent: SA, lapTop: SA },
-        darts: h.darts.map((d) => ({ ...d, edge: 'waist' })), notches, labels, guides,
+        darts: capped.darts.map((d) => ({ ...d, edge: 'waist' })), notches, labels, guides,
         grainline: { from: [gx, 4], to: [gx, joinY - 3] },
       });
     };
@@ -215,7 +217,7 @@ export function draftSkirtBase(input) {
       `Join split like the hip line: ${fmt(jq.front, 2)} cm per front half piece, ${fmt(jq.back, 2)} cm per back half (front ${fmt(2 * jq.front, 2)} + back ${fmt(2 * jq.back, 2)} cm), so front and back flare alike, the side seam hangs straight, and it lines up with every SZUGAR skirt length.`,
       cb.note + (cb.zip ? ' The back bands fasten at CB with a link button.' : ''),
       ...waistNotes({ waistCm, wbW, wbTotal, vent, cbZip: cb.zip, hipY: m.hipDepth }),
-      'Sew the darts in each layer and press them in opposite directions so the two layers lie flat together.',
+      'Dart caps: the waist was trued with each dart closed, so the waist edge has a small peak over each dart. Cut it as drawn: it fills the folded dart and the waist stays a smooth line. Sew the darts in each layer and press them in opposite directions so the two layers lie flat together.',
       faceNote(),
       `Seam allowance ${fmt(SA)} cm everywhere (none on the CF fold); the join edge takes the zip tape between the layers.`,
     );

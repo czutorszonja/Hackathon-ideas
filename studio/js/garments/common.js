@@ -20,6 +20,7 @@
 
 import { _internals as D, estimateFabric as estimateFabricD, layoutToSVG as layoutToSVGD, escapeXml } from '../drafting.js';
 import * as S from '../standard.js';
+import { geom as UG } from './sleeve.js';
 
 export { escapeXml, S as standard };
 
@@ -396,7 +397,9 @@ export function makePiece(o) {
     if (!isNum(a)) throw new Error(`no allowance for edge "${e}"`);
     return a;
   });
-  const cutLine = offsetPolygon(pts, segAllow);
+  // an outward offset loops back on itself where a curve turns tighter than its allowance
+  // (a dart leg, a short step at a corner): cut those swallowtails out (a cutter clips there)
+  const cutLine = UG.removeLoops(offsetPolygon(pts, segAllow).filter((q, i, a) => i === 0 || dist(q, a[i - 1]) >= 0.005));
   const piece = {
     id: o.id, name: o.name, cut: cutText(o.copies, !!o.onFold), copies: o.copies, onFold: !!o.onFold, fabric: 'both',
     outline: pts, cutLine, darts: o.darts || [], grainline: o.grainline, notches: o.notches || [],
@@ -415,7 +418,7 @@ export function translatePiece(piece, dx, dy) {
   const T = (p) => [r4(p[0] + dx), r4(p[1] + dy)];
   piece.outline = piece.outline.map(T);
   piece.cutLine = piece.cutLine.map(T);
-  piece.darts = piece.darts.map((d) => ({ ...d, apex: T(d.apex), legs: d.legs.map(T), lengthCm: r4(d.lengthCm), intakeCm: r4(d.intakeCm) }));
+  piece.darts = piece.darts.map((d) => ({ ...d, apex: T(d.apex), legs: d.legs.map(T), ...(d.cap ? { cap: T(d.cap) } : {}), lengthCm: r4(d.lengthCm), intakeCm: r4(d.intakeCm) }));
   piece.grainline = { from: T(piece.grainline.from), to: T(piece.grainline.to) };
   piece.notches = piece.notches.map(T);
   piece.labels = piece.labels.map((l) => ({ ...l, at: T(l.at) }));
@@ -430,11 +433,58 @@ export function edgeLength(piece, edge) {
   for (let i = 0; i < n; i++) if (tags[i] === edge) L += dist(o[i], o[(i + 1) % n]);
   return L;
 }
-/** Waist length of a piece minus its dart intakes. */
+/** Waist length of a piece minus its darts (the opening, or the cap where the dart has one). */
 export function finishedEdgeLength(piece, edge) {
   let L = edgeLength(piece, edge);
-  for (const d of piece.darts) if (d.edge === edge || (!d.edge && edge === 'waist')) L -= d.intakeCm;
+  for (const d of piece.darts) if (d.edge === edge || (!d.edge && edge === 'waist')) L -= d.cap ? dist(d.legs[0], d.cap) + dist(d.cap, d.legs[1]) : d.intakeCm;
   return L;
+}
+
+/**
+ * Dart cap (Aldrich: fold the dart, press it, true the edge across it, cut): with the dart
+ * closed and pressed towards legs[0] (the centre side), its folded cloth must follow the
+ * edge it lies under, so the edge gets a small peak on the dart's centre line. `before` is
+ * a point on the edge a little way beyond legs[0]. Returns the cap point.
+ */
+export function dartCapPoint(dart, before) {
+  const [L, R] = dart.legs, A = dart.apex;
+  const M = mid(L, R);
+  const uL = unit(sub(L, A));
+  // reflect a point across the line A + t·uL
+  const refl = (p) => { const v = sub(p, A), t = v[0] * uL[0] + v[1] * uL[1]; return sub(add(A, mul(uL, 2 * t)), v); };
+  const cM = refl(M);                  // the dart's centre line, folded over onto the centre side
+  const tL = unit(sub(before, L));     // the edge, carrying on from L away from the dart
+  const d = unit(sub(cM, A));
+  const den = d[0] * tL[1] - d[1] * tL[0];
+  if (Math.abs(den) < 1e-9) return M;
+  const t = ((L[0] - A[0]) * tL[1] - (L[1] - A[1]) * tL[0]) / den;
+  const Q = add(A, mul(d, t));         // where the folded centre line meets the edge
+  const C = refl(Q);
+  // a freak dart (cap deeper than half its width) is simply joined straight across
+  return dist(C, M) > 0.5 * dist(L, R) ? M : C;
+}
+
+/**
+ * Give every dart on an edge its cap: the cap point goes into the outline between the dart's
+ * legs (same edge tag). darts: [{legs, apex}]; legs must be consecutive outline points.
+ */
+export function capDarts(outline, segEdge, darts) {
+  let pts = outline.map((p) => p.slice()), tags = segEdge.slice();
+  const out = darts.map((d) => {
+    const n = pts.length;
+    const iL = pts.findIndex((p) => dist(p, d.legs[0]) < 1e-6);
+    const iR = (iL + 1) % n;
+    if (iL < 0 || dist(pts[iR], d.legs[1]) > 1e-6) return d;
+    // a point about 1.5 cm along the edge beyond the centre-side leg gives the edge's direction there
+    let k = iL, s = 0;
+    while (s < 1.5) { const j = (k - 1 + n) % n; if (tags[j] !== tags[iL]) break; s += dist(pts[j], pts[k]); k = j; if (k === iL) break; }
+    if (k === iL) return d;
+    const cap = dartCapPoint(d, pts[k]);
+    if (dist(cap, mid(d.legs[0], d.legs[1])) < 1e-6) return d;
+    pts.splice(iL + 1, 0, cap); tags.splice(iL + 1, 0, tags[iL]);
+    return { ...d, cap };
+  });
+  return { outline: pts, segEdge: tags, darts: out };
 }
 
 /** Title block of labels starting at `at`. */
