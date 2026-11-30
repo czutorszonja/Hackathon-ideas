@@ -22,11 +22,12 @@ export const DESIGNER = {
   themePrimary: "#2f3d58",
   assistant: {
     heading: "Ask the Kavics assistant",
-    sentence: "It can find Kavics pieces by kind, band, join, shape or fabric, check stock and prices in your band or made to measure, add a piece to your bag and place a demo order for you.",
+    sentence: "It can tell you your SZUGAR band from the bust, waist and hip you give it, find Kavics pieces by kind, band, join, shape or fabric, check stock and prices in your band or made to measure, add a piece to your bag and place a demo order for you.",
     greeting: "Hello. I can find Kavics pieces for your band, check stock and prices, explain which SZUGAR pieces they join, add a piece to your bag and place a demo order. No payment is taken.",
-    description: "Find Kavics' reversible linen, hemp and indigo pieces by kind, band, join or fabric, check stock and prices in a fit band or made to measure, fill your bag and place a demo order.",
+    description: "Find Kavics's reversible linen, hemp and indigo pieces by kind, band, join or fabric, check stock and prices in a fit band or made to measure, fill your bag and place a demo order.",
     sampleQueries: [
       "Which Kavics bodices are in stock in band E, and what necklines do they have?",
+      "My waist is 92 cm and my hips 118. Which band am I in for shorts?",
       "How much is the wide-leg trouser pair made to measure, and how long does it take?",
       "Add the indigo bell sleeves in band C to my bag.",
       "Place a demo order for my bag for collection. I'm Rhian Moss, rhian@example.com.",
@@ -46,6 +47,11 @@ export const SHOP = {
   returns: "Unworn band pieces can be returned within 30 days. Made-to-measure pieces get one free alteration instead.",
   care: "Wash at 30 °C with a mild soap and line dry. Natural indigo fades softly; wash it alone the first time.",
   contact: "studio@kavics.example (a demo address)",
+  // The fabric filter on the page, and what search_pieces' print values mean here. The
+  // SZUGAR catalogue's print vocabulary has no "hemp": a woven, slubby face is "linen".
+  printFilterLabel: "Fabric",
+  printLabels: { linen: "Linen-weave texture (undyed linen or sage hemp)", indigo: "Natural indigo" },
+  printNote: "Here \"linen\" tags the texture of every slubby woven face, so it covers both the Undyed linen faces and the Sage hemp faces, which are hemp, not linen.",
 };
 
 const undyed = "#d8cdb8";

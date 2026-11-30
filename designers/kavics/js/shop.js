@@ -10,7 +10,7 @@
 // of the SZUGAR Fit Standard.
 import { DESIGNER, PIECES, SHOP } from "./catalogue.js";
 import {
-  ADJUSTERS, ADJUST_RANGE_CM, FIT_BANDS, JOINS, MODULE_KINDS, STANDARD_VERSION, joinCircumference,
+  ADJUSTERS, ADJUST_RANGE_CM, FIT_BANDS, JOINS, MODULE_KINDS, STANDARD_VERSION, bandFor, joinCircumference,
 } from "./standard.js";
 
 // ---------- constants ----------
@@ -24,6 +24,9 @@ const MAX_TEXT = 200;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const SEARCH_KEYS = ["kind", "band", "join", "shape", "length", "neckline", "maxPriceGBP", "print"];
 const PIECE_KEYS = ["pieceId", "band", "madeToMeasure", "quantity"];
+const BAND_KEYS = ["bust", "waist", "hip"];
+/** The body girths find_band accepts, in cm. Outside this, it is a typo, not a body. */
+export const GIRTH_LIMITS_CM = [40, 220];
 const ORDER_KEYS = ["name", "email", "fulfilment", "address", "expectedVersion"];
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -90,6 +93,16 @@ function unknownKey(input, allowed, where) {
 
 function pad2(n) {
   return String(n).padStart(2, "0");
+}
+
+/** "Band C has 1 in stock." A plain count, without "only" or "left". */
+function stockText(piece, band, stock) {
+  return `${piece.name} has ${stock} in stock in band ${band}.`;
+}
+
+/** Readable names for print values; a site can rename them in SHOP.printLabels. */
+export function printLabel(print) {
+  return SHOP.printLabels?.[print] || print.charAt(0).toUpperCase() + print.slice(1);
 }
 
 /** The join a module kind provides (bases) or attaches at (extensions). */
@@ -244,12 +257,78 @@ export function publicCatalogue() {
   };
 }
 
+// ---------- the saved bag ----------
+
+/**
+ * Keeps the visitor's bag lines in this browser, on this site's origin, so the bag
+ * survives a reload and the bag window (bridge/bag-window.js) can add to the same bag the
+ * shop page shows. Only {pieceId, size, quantity} is kept: no personal details. Storage can
+ * be missing or blocked (a private window, blocked site data); then load() gives no lines
+ * and save() returns false, and the callers say so.
+ */
+export class BagStore {
+  /** The storage key, one per designer site. */
+  static key() {
+    return `szugar-${DESIGNER.id}-bag-v1`;
+  }
+
+  /**
+   * The browser's localStorage, or null when there is none or it throws.
+   *
+   * :return: A BagStore, or null.
+   */
+  static browser() {
+    try {
+      const storage = globalThis.localStorage;
+      if (!storage) return null;
+      const probe = `${BagStore.key()}-probe`;
+      storage.setItem(probe, "1");
+      storage.removeItem(probe);
+      return new BagStore(storage);
+    } catch {
+      return null;
+    }
+  }
+
+  /** @param storage An object with getItem, setItem and removeItem, such as localStorage. */
+  constructor(storage) {
+    this.storage = storage;
+  }
+
+  /** The saved lines, well formed but not yet checked against the catalogue or stock. */
+  load() {
+    try {
+      const data = JSON.parse(this.storage.getItem(BagStore.key()) || "[]");
+      if (!Array.isArray(data)) return [];
+      return data.filter((l) => isPlainObject(l) && LINK_ID_RE.test(String(l.pieceId)) && LINK_SIZE_RE.test(String(l.size))
+        && Number.isInteger(l.quantity) && l.quantity >= 1 && l.quantity <= MAX_QUANTITY).slice(0, MAX_LINK_LINES)
+        .map((l) => ({ pieceId: l.pieceId, size: l.size, quantity: l.quantity }));
+    } catch {
+      return [];
+    }
+  }
+
+  /** Save the lines. Returns true when the browser kept them. */
+  save(lines) {
+    try {
+      if (lines.length) this.storage.setItem(BagStore.key(), JSON.stringify(lines));
+      else this.storage.removeItem(BagStore.key());
+      return true;
+    } catch {
+      return false;
+    }
+  }
+}
+
 // ---------- the page object ----------
 
 /** The shop: catalogue, bag and demo checkout. */
 export class DesignerShopPage {
-  /** @param {{now?: () => Date}} [options] now is injectable for tests. */
-  constructor({ now = () => new Date() } = {}) {
+  /**
+   * @param {{now?: () => Date, store?: BagStore|null}} [options] now is injectable for
+   *   tests. store keeps the bag in the browser; without one the bag lives in this page only.
+   */
+  constructor({ now = () => new Date(), store = null } = {}) {
     this.now = now;
     this.pieces = clone(PIECES); // stock changes in memory only
     this.bag = []; // [{pieceId, size, quantity}]
@@ -257,6 +336,46 @@ export class DesignerShopPage {
     this.latestOrder = null;
     this.orderSeq = 0;
     this.listeners = new Set();
+    this.store = store;
+    this.bagSaved = false; // whether the browser kept the bag at the last change
+    if (store) this.bag = this.validLines(store.load());
+  }
+
+  /**
+   * Keep only saved lines the shop would still accept, with the same checks as Add.
+   *
+   * :param lines: Lines from the store.
+   * :return: The accepted lines.
+   */
+  validLines(lines) {
+    const kept = [];
+    for (const l of lines) {
+      const piece = this.pieces.find((p) => p.id === l.pieceId);
+      if (!piece || !SIZES.includes(l.size) || kept.some((k) => k.pieceId === l.pieceId && k.size === l.size)) continue;
+      if (l.size !== MTM && l.quantity > piece.bands[l.size].stock) continue;
+      kept.push({ ...l });
+    }
+    return kept;
+  }
+
+  /** Save the bag in the browser, if this page has a store. Called after every bag change. */
+  persist() {
+    this.bagSaved = this.store ? this.store.save(this.bag) : false;
+    return this.bagSaved;
+  }
+
+  /**
+   * Read the bag again from the store, after another tab or the bag window changed it.
+   * Returns true when the bag changed.
+   */
+  reloadBag() {
+    if (!this.store) return false;
+    const lines = this.validLines(this.store.load());
+    if (JSON.stringify(lines) === JSON.stringify(this.bag)) return false;
+    this.bag = lines;
+    this.version += 1;
+    this.emit("bag");
+    return true;
   }
 
   /** Call fn(changeKind) after every change. Returns an unsubscribe function. */
@@ -314,7 +433,8 @@ export class DesignerShopPage {
 
   /** The searchable values, for filters and schemas. */
   options() {
-    const prints = PRINTS.filter((pr) => this.pieces.some((p) => p.faces.side1.print === pr || p.faces.side2.print === pr));
+    // Side 2 is always plain, so the print that tells pieces apart is side 1's.
+    const prints = PRINTS.filter((pr) => this.pieces.some((p) => p.faces.side1.print === pr));
     return {
       kinds: Object.keys(KINDS),
       kindLabels: Object.fromEntries(Object.entries(KINDS).map(([k, v]) => [k, v.label])),
@@ -324,6 +444,7 @@ export class DesignerShopPage {
       lengths: LENGTHS,
       necklines: NECKLINES,
       prints,
+      printLabels: Object.fromEntries(prints.map((pr) => [pr, printLabel(pr)])),
     };
   }
 
@@ -438,7 +559,7 @@ export class DesignerShopPage {
   /**
    * Read-only search. Every criterion is optional; all given criteria must match.
    * band keeps pieces in stock in that band and lists only that band; join keeps pieces
-   * that provide or attach at it; print matches either face.
+   * that provide or attach at it; print matches side 1 (side 2 is always plain).
    */
   searchPieces(criteria = {}) {
     if (!isPlainObject(criteria)) return refuse("Search criteria must be an object.", "criteria");
@@ -463,7 +584,7 @@ export class DesignerShopPage {
       if (c.shape && p.options.shape !== c.shape) continue;
       if (c.length && p.options.length !== c.length) continue;
       if (c.neckline && p.options.neckline !== c.neckline) continue;
-      if (c.print && p.faces.side1.print !== c.print && p.faces.side2.print !== c.print) continue;
+      if (c.print && p.faces.side1.print !== c.print) continue;
       if (c.band && p.bands[c.band].stock < 1) continue;
       if (c.maxPriceGBP != null) {
         const price = c.band ? p.bands[c.band].priceGBP : Math.min(...BAND_IDS.map((b) => p.bands[b].priceGBP));
@@ -472,7 +593,10 @@ export class DesignerShopPage {
       pieces.push(this.pieceSummary(p, { band: c.band || null }));
     }
     const result = { ok: true, count: pieces.length, pieces };
-    if (c.band) result.note = `Only pieces in stock in band ${c.band} are listed. Any piece can also be made to measure.`;
+    const notes = [];
+    if (c.band) notes.push(`Only pieces in stock in band ${c.band} are listed. Any piece can also be made to measure.`);
+    if (c.print === "plain") notes.push("print matches side 1. Every piece's side 2 is plain, so every piece can be worn plain.");
+    if (notes.length) result.note = notes.join(" ");
     return clone(result);
   }
 
@@ -534,15 +658,61 @@ export class DesignerShopPage {
       answer.canAddToBag = false;
       answer.reason = stock === 0
         ? `${piece.name} is sold out in band ${size.size}. It can be made to measure (${formatPence(piece.madeToMeasure.priceGBP * 100)}, about ${piece.madeToMeasure.weeks} weeks).`
-        : `Only ${stock} of ${piece.name} ${stock === 1 ? "is" : "are"} left in band ${size.size}.`;
+        : `You asked for ${qty.quantity}, and ${stockText(piece, size.size, stock)}`;
     } else if (inBag + qty.quantity > stock) {
       answer.canAddToBag = false;
-      answer.reason = `You already have ${inBag} in your bag, and only ${stock} ${stock === 1 ? "is" : "are"} left in band ${size.size}.`;
+      answer.reason = `You already have ${inBag} in your bag, and ${stockText(piece, size.size, stock)}`;
     } else if (inBag + qty.quantity > MAX_QUANTITY) {
       answer.canAddToBag = false;
       answer.reason = `You already have ${inBag} in your bag; at most ${MAX_QUANTITY} of one piece in one size fit in a demo bag.`;
     }
     return answer;
+  }
+
+  /**
+   * Read-only. Which SZUGAR fit band fits these body girths, by the standard's own rule
+   * (standard.bandFor): the smallest band whose top covers every girth given; made to
+   * measure when no band is big enough, or when one girth would need more take-in than the
+   * adjusters give. It only compares numbers the visitor gives; it measures nothing.
+   */
+  findBand(input = {}) {
+    if (!isPlainObject(input)) return refuse("The measurements must be an object.", "measurements");
+    const bad = unknownKey(input, BAND_KEYS, "find_band");
+    if (bad) return bad;
+    const m = {};
+    const [low, high] = GIRTH_LIMITS_CM;
+    for (const key of BAND_KEYS) {
+      const value = input[key];
+      if (value == null || value === "") continue;
+      if (typeof value !== "number" || !Number.isFinite(value) || value < low || value > high) {
+        return refuse(`${key} must be a body girth in cm, between ${low} and ${high}.`, key);
+      }
+      m[key] = Math.round(value * 10) / 10;
+    }
+    if (!Object.keys(m).length) return refuse("Give at least one of bust, waist or hip, in cm.", "bust");
+    const given = Object.keys(m);
+    const missing = BAND_KEYS.filter((k) => !given.includes(k));
+    const fit = bandFor(m);
+    const answer = {
+      ok: true,
+      measurementsCm: m,
+      rule: `The smallest band whose top covers every girth given. Each piece is drafted at the top of its band and its adjusters take in up to ${ADJUST_RANGE_CM} cm.`,
+    };
+    if (missing.length) answer.missing = `Not given: ${missing.join(", ")}. The band may change once ${missing.length === 1 ? "it is" : "they are"} known.`;
+    if (!fit.ok) {
+      return clone({ ...answer, band: null, madeToMeasureAdvised: true, note: fit.reason });
+    }
+    const band = FIT_BANDS.find((b) => b.id === fit.band);
+    return clone({
+      ...answer,
+      band: fit.band,
+      uk: fit.uk,
+      sizeLabel: sizeLabel(fit.band),
+      bandRangesCm: { bust: band.bust, waist: band.waist, hip: band.hip },
+      takeInCm: fit.takeInCm,
+      madeToMeasureAdvised: Boolean(fit.note),
+      note: fit.note || `Band ${fit.band} fits: the adjusters take it in to your ${given.length > 1 ? `${given.slice(0, -1).join(", ")} and ${given.at(-1)}` : given[0]}.`,
+    });
   }
 
   // ---------- writing ----------
@@ -556,6 +726,7 @@ export class DesignerShopPage {
     if (line) line.quantity += check.quantity;
     else this.bag.push({ pieceId: check.pieceId, size: check.size, quantity: check.quantity });
     this.version += 1;
+    this.persist();
     this.emit("bag");
     const bag = this.bagSummary();
     return {
@@ -575,11 +746,12 @@ export class DesignerShopPage {
     if (!qty.ok) return qty;
     const piece = this.pieces.find((p) => p.id === pieceId);
     if (size !== MTM && qty.quantity > piece.bands[size].stock) {
-      return refuse(`Only ${piece.bands[size].stock} of ${piece.name} ${piece.bands[size].stock === 1 ? "is" : "are"} left in band ${size}.`, "quantity");
+      return refuse(stockText(piece, size, piece.bands[size].stock), "quantity");
     }
     if (qty.quantity === 0) this.bag.splice(index, 1);
     else this.bag[index].quantity = qty.quantity;
     this.version += 1;
+    this.persist();
     this.emit("bag");
     return { ok: true, bag: this.bagSummary(), version: this.version };
   }
@@ -638,7 +810,7 @@ export class DesignerShopPage {
     for (const l of this.bag) {
       const piece = this.pieces.find((p) => p.id === l.pieceId);
       if (l.size !== MTM && l.quantity > piece.bands[l.size].stock) {
-        return refuse(`Only ${piece.bands[l.size].stock} of ${piece.name} ${piece.bands[l.size].stock === 1 ? "is" : "are"} left in band ${l.size}. Change that line first.`, "bag");
+        return refuse(`${stockText(piece, l.size, piece.bands[l.size].stock)} Change that line first.`, "bag");
       }
     }
     const bag = this.bagSummary();
@@ -704,6 +876,7 @@ export class DesignerShopPage {
     this.latestOrder = order;
     this.bag = [];
     this.version += 1;
+    this.persist();
     this.emit("order");
     return { ok: true, message: `Demo order ${order.orderNumber} placed. No payment taken; nothing will be made or posted.`, order: clone(order), version: this.version };
   }
@@ -770,7 +943,7 @@ export class DesignerShopView {
     };
     fill(this.$("f-kind"), o.kinds, (k) => o.kindLabels[k], "All pieces");
     fill(this.$("f-band"), o.bands, (b) => `Band ${b} (UK ${FIT_BANDS.find((x) => x.id === b).uk}) in stock`, "Any band");
-    fill(this.$("f-print"), o.prints, (p) => p.charAt(0).toUpperCase() + p.slice(1), "Any print");
+    fill(this.$("f-print"), o.prints, (p) => o.printLabels[p], `Any ${(SHOP.printFilterLabel || "print").toLowerCase()}`);
     for (const id of ["f-kind", "f-band", "f-print"]) this.$(id).addEventListener("change", () => this.renderGrid());
     this.$("f-clear").addEventListener("click", () => {
       for (const id of ["f-kind", "f-band", "f-print"]) this.$(id).value = "";
@@ -850,7 +1023,7 @@ export class DesignerShopView {
     refs.chips.replaceChildren(...p.bands.map((b) => el("li", {
       class: `chip${b.stock === 0 ? " chip--out" : ""}${refs.size.value === b.band ? " chip--on" : ""}`,
       title: `Band ${b.band}, UK ${b.uk}: ${b.stock === 0 ? "sold out" : `${b.stock} in stock`}, ${b.price}`,
-    }, el("span", { class: "chip-band", text: b.band }), el("span", { class: "chip-stock", text: b.stock === 0 ? "none" : `${b.stock} left` }))));
+    }, el("span", { class: "chip-band", text: b.band }), el("span", { class: "chip-stock", text: b.stock === 0 ? "none" : `${b.stock} in stock` }))));
     const size = refs.size.value;
     refs.fits.textContent = fitsText(p.kind, BAND_IDS.includes(size) ? size : null);
     if (!size) {
@@ -935,6 +1108,8 @@ export class DesignerShopView {
     this.$("bag-subtotal").textContent = bag.subtotal;
     this.$("bag-count").textContent = bag.itemCount ? `(${bag.itemCount})` : "";
     this.$("checkout").hidden = bag.lineCount === 0;
+    // An earlier demo order's receipt stays only until the visitor shops again.
+    if (bag.lineCount > 0) this.$("order-done").hidden = true;
     if (this.review && this.review.version !== bag.version) this.cancelReview("Your bag changed, so review the order again.");
   }
 
@@ -984,6 +1159,8 @@ export class DesignerShopView {
     this.$("review-place").addEventListener("click", () => {
       const r = this.review;
       if (!r) return;
+      // Placing the order changes the bag; that is not the "bag changed" renderBag warns about.
+      this.review = null;
       const input = { name: r.name, email: r.email, fulfilment: r.fulfilment, expectedVersion: r.version };
       if (r.address) input.address = r.address;
       const placed = this.page.placeDemoOrder(input);
@@ -1046,6 +1223,7 @@ export class DesignerShopView {
     if (!o) return;
     this.review = null;
     this.$("order-review").hidden = true;
+    this.clearErrors();
     const box = this.$("order-done");
     box.replaceChildren(
       el("h3", { text: `Demo order ${o.orderNumber}` }),
@@ -1060,7 +1238,9 @@ export class DesignerShopView {
 
 /** Static access to the single page object, which site-actions.js and site.js use. */
 export class App {
-  static page = new DesignerShopPage();
+  // In a browser the bag is kept on this site's origin, so it survives a reload and the
+  // bag window can add to it. In Node (tests, sync.mjs) there is no store.
+  static page = new DesignerShopPage({ store: typeof window !== "undefined" ? BagStore.browser() : null });
   static view = null;
 }
 
@@ -1068,6 +1248,10 @@ if (typeof document !== "undefined" && document.getElementById && typeof documen
   && document.querySelector("#piece-grid")) {
   App.view = new DesignerShopView(App.page);
   App.view.init();
+  // The bag window, or this shop in another tab, changed the saved bag: show it here too.
+  globalThis.addEventListener?.("storage", (event) => {
+    if (event.key === null || event.key === BagStore.key()) App.page.reloadBag();
+  });
   // A bag link (#bag=...) adds its lines once, then leaves the address bar, so a reload
   // does not add them again.
   if (typeof location !== "undefined" && App.view.applyBagLink(location.hash)) {

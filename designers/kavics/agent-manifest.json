@@ -5,13 +5,14 @@
       "name": "kavics",
       "front_man": "kavics_assistant",
       "hocon": "./kavics.network.json",
-      "description": "Find Kavics' reversible linen, hemp and indigo pieces by kind, band, join or fabric, check stock and prices in a fit band or made to measure, fill your bag and place a demo order.",
+      "description": "Find Kavics's reversible linen, hemp and indigo pieces by kind, band, join or fabric, check stock and prices in a fit band or made to measure, fill your bag and place a demo order.",
       "tags": [
         "agentified-website",
         "szugar-collective"
       ],
       "sample_queries": [
         "Which Kavics bodices are in stock in band E, and what necklines do they have?",
+        "My waist is 92 cm and my hips 118. Which band am I in for shorts?",
         "How much is the wide-leg trouser pair made to measure, and how long does it take?",
         "Add the indigo bell sleeves in band C to my bag.",
         "Place a demo order for my bag for collection. I'm Rhian Moss, rhian@example.com.",
@@ -72,6 +73,7 @@
     "bridge": "./bridge/action-bridge.html",
     "agentTools": [
       "get_designer_state",
+      "find_band",
       "search_pieces",
       "check_piece",
       "add_to_bag",

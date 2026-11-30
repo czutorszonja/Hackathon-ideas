@@ -74,6 +74,8 @@ test('a matched outfit passes its join checks and estimates fabric for both face
   assert.equal(o.leftovers.largestRectCm.length, 2);
   assert.equal(typeof o.leftovers.charityIdea, 'string');
   assert.ok(o.leftovers.charityIdea.length > 20);
+  // honest: one rectangle makes an unlined tote (body + straps), never 'a lined tote'
+  assert.doesNotMatch(o.leftovers.charityIdea, /\blined tote/i);
   // all pieces render together
   const svg = G.patternToSVG(o);
   for (const t of ['SKIRT BASE FRONT', 'SKIRT LENGTH BACK', 'SHORTS BACK', 'TROUSER LEG FRONT', 'ANKLE BAND']) assert.ok(svg.includes(t), t);
@@ -106,6 +108,19 @@ test('draftOutfit refuses bad input without throwing', { skip }, () => {
     assert.equal(r.ok, false);
     assert.equal(typeof r.reason, 'string');
   }
+  // names that live on Object.prototype are unknown pieces too, with a plain reason
+  for (const kind of ['toString', 'constructor', '__proto__', 'hasOwnProperty']) {
+    const r = G.draftModule(kind, { measurements: M, fit: C });
+    assert.equal(r.ok, false); assert.equal(r.field, 'kind'); assert.match(r.reason, /^Unknown piece/);
+    const o = G.draftOutfit([{ kind }], { measurements: M, fit: C });
+    assert.equal(o.ok, false); assert.match(o.reason, /^Unknown piece/);
+  }
+  assert.equal(G.draftModule('skirt-length', { measurements: M, fit: C, options: { toString: 'x' } }).field, 'options.toString');
+  // option refusals are not double-prefixed with the piece name
+  const bad = G.draftOutfit([{ kind: 'skirt-base' }, { kind: 'skirt-length', options: { length: 'mini' } }], { measurements: M, fit: C });
+  assert.equal(bad.ok, false);
+  assert.doesNotMatch(bad.reason, /Skirt length: Skirt length/);
+  assert.match(bad.reason, /^Skirt length: length must be one of/);
   const narrow = G.draftOutfit([{ kind: 'skirt-base' }], { measurements: M, fit: C, fabricWidthCm: 20 });
   assert.equal(narrow.ok, true);
   assert.equal(narrow.fabric.ok, false);

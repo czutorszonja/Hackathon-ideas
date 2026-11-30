@@ -22,11 +22,12 @@ export const DESIGNER = {
   themePrimary: "#7d1424",
   assistant: {
     heading: "Ask the Pipacs assistant",
-    sentence: "It can find Pipacs pieces by kind, band, join, shape or print, check stock and prices in your band or made to measure, add a piece to your bag and place a demo order for you.",
+    sentence: "It can tell you your SZUGAR band from the bust, waist and hip you give it, find Pipacs pieces by kind, band, join, shape or print, check stock and prices in your band or made to measure, add a piece to your bag and place a demo order for you.",
     greeting: "Hello! I can find Pipacs pieces for your band, check stock and prices, tell you which SZUGAR pieces they join, add a piece to your bag and place a demo order. No payment is taken.",
-    description: "Find Pipacs' reversible 70s folk pieces by kind, band, join or print, check stock and prices in a fit band or made to measure, fill your bag and place a demo order.",
+    description: "Find Pipacs's reversible 70s folk pieces by kind, band, join or print, check stock and prices in a fit band or made to measure, fill your bag and place a demo order.",
     sampleQueries: [
       "Which skirt lengths do you have in stock in band C, and how much are they?",
+      "My bust is 98 cm, waist 80 and hip 106. Which band am I, and which bodices fit?",
       "Is the bishop sleeve in stock in band D, and will it zip onto a band-D bodice from another SZUGAR designer?",
       "Add the gingham shorts base in band B to my bag.",
       "Place a demo order for my bag, posted to 12 Mare Street, London E8 4RP. I'm Ana Kis, ana@example.com.",
@@ -46,6 +47,9 @@ export const SHOP = {
   returns: "Unworn band pieces can be returned within 30 days. Made-to-measure pieces get one free alteration instead.",
   care: "Wash at 30 °C inside out; both faces are finished, so either side can face out.",
   contact: "hello@pipacs.example (a demo address)",
+  // The print filter on the page, and what search_pieces' print values mean here.
+  printFilterLabel: "Print",
+  printLabels: { poppy: "Poppy", stripe: "Market stripe", gingham: "Gingham" },
 };
 
 const cream = "#f3e6c8";
@@ -80,7 +84,7 @@ export const PIECES = [
     faces: { side1: POPPY, side2: plain("Crimson", "#a3162c") },
     bands: bands(128, [1, 3, 2, 0, 1, 1]),
     madeToMeasure: { priceGBP: 168, weeks: 3 },
-    description: "Zips on to make a floor-sweeping 70s maxi. Cut on the cross grain in a full flare, with a deep hem you can let down.",
+    description: "Zips on to make a floor-sweeping 70s maxi. Cut in eight flared panels, each with the grain down its centre so the poppies stand upright, and a deep hem you can let down.",
   },
   {
     id: "pip-stripe-midi-length",
@@ -150,6 +154,6 @@ export const PIECES = [
     faces: { side1: GINGHAM, side2: plain("Crimson", "#a3162c") },
     bands: bands(72, [1, 2, 2, 1, 0, 1]),
     madeToMeasure: { priceGBP: 112, weeks: 2 },
-    description: "A pair of short puffed sleeves that end above the elbow. Add them for a picnic, zip them off when it gets hot.",
+    description: "A pair of puffed sleeves gathered into a narrow band at the elbow. Add them for a picnic, zip them off when it gets hot.",
   },
 ];

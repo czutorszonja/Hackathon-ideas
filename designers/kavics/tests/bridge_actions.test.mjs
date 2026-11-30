@@ -1,7 +1,9 @@
 // Checks what this site shares with other agent sites through its action bridge
-// (bridge/bridge-actions.js): two reads of the public catalogue for every site, and one
-// write, adding a piece to the bag in this site's own window (bridge/bag-window.js), for
-// the SZUGAR Studio only. Also checks the bag link that window gives.
+// (bridge/bridge-actions.js): three reads for every site (the band finder and two reads of
+// the public catalogue), and one write, adding a piece to the bag in this site's own window
+// (bridge/bag-window.js), for the SZUGAR Studio only. Also checks that the window saves the
+// line in the browser bag the shop page shows, and, when the browser keeps no bag, says so
+// and gives the bag link instead.
 // Run from the repository root: node --test "designers/<site>/tests/*.test.mjs"
 // These tests use the real shop code with a stub document. They call no LLM provider.
 import assert from "node:assert/strict";
@@ -9,7 +11,7 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { registerActions } from "../bridge/bridge-actions.js";
 import { BagWindow } from "../bridge/bag-window.js";
-import { App, BAND_IDS, DesignerShopPage, MTM } from "../js/shop.js";
+import { App, BAND_IDS, BagStore, DesignerShopPage, MTM } from "../js/shop.js";
 import { DESIGNER, PIECES } from "../js/catalogue.js";
 import { SiteActions } from "../site-actions.js";
 import { StubDocument } from "./stub_document.mjs";
@@ -59,17 +61,46 @@ function freshWindow() {
   document.head = new StubElement("head");
 }
 
+/** A localStorage stand-in: a Map behind getItem, setItem and removeItem. */
+class MemoryStorage {
+  constructor() {
+    this.items = new Map();
+  }
+
+  getItem(key) {
+    return this.items.has(key) ? this.items.get(key) : null;
+  }
+
+  setItem(key, value) {
+    this.items.set(key, String(value));
+  }
+
+  removeItem(key) {
+    this.items.delete(key);
+  }
+}
+
+/** Run fn with a browser localStorage, as the bag window has on the shop's origin. */
+async function withStorage(storage, fn) {
+  globalThis.localStorage = storage;
+  try {
+    return await fn();
+  } finally {
+    delete globalThis.localStorage;
+  }
+}
+
 /** The first piece and band with at least this much stock. */
 function inStock(min = 1) {
   for (const piece of PIECES) for (const band of BAND_IDS) if (piece.bands[band].stock >= min) return { piece, band };
   throw new Error("Nothing in stock.");
 }
 
-test("both reads are shared with every site, with the page's name and input", async () => {
+test("the reads are shared with every site, with the page's name and input", async () => {
   const manifest = JSON.parse(await readFile(new URL("../agent-manifest.json", import.meta.url), "utf8"));
   const actions = await shared();
   const page = pageActions();
-  assert.deepEqual([...actions.keys()], ["search_pieces", "check_piece", "add_to_bag"]);
+  assert.deepEqual([...actions.keys()], ["find_band", "search_pieces", "check_piece", "add_to_bag"]);
   for (const name of ["search_pieces", "check_piece"]) {
     const read = actions.get(name);
     assert.equal(read.effect, "read");
@@ -82,6 +113,18 @@ test("both reads are shared with every site, with the page's name and input", as
   for (const name of ["get_designer_state", "place_demo_order"]) {
     assert.equal(actions.has(name), false, `${name} is shared with other sites.`);
   }
+  const band = actions.get("find_band");
+  assert.deepEqual([band.effect, band.availability, band.callerOrigins], ["read", "bridge", ["*"]]);
+  assert.deepEqual(band.inputSchema, page.get("find_band").inputSchema);
+  assert.ok(manifest.actions.agentTools.includes("find_band"));
+});
+
+test("the shared band finder gives the standard's band and keeps nothing", async () => {
+  const find = (await shared()).get("find_band");
+  assert.deepEqual(await find.execute({ bust: 100, waist: 80, hip: 108 }), new DesignerShopPage().findBand({ bust: 100, waist: 80, hip: 108 }));
+  assert.equal((await find.execute({ bust: 100, waist: 80, hip: 108 })).band, "C");
+  assert.equal((await find.execute({})).ok, false);
+  assert.equal(App.page.bagSummary().lineCount, 0);
 });
 
 test("the shared add_to_bag is a window write for the SZUGAR Studio only", async () => {
@@ -131,33 +174,80 @@ test("the shared add refuses what the shop refuses, before the window shows anyt
   assert.equal(document.body.children.length, 0);
 });
 
-test("the shared add shows the piece, links to the shop and returns only a reference and the line", async () => {
+test("the shared add saves the line in the browser bag the shop page shows", async () => {
+  freshWindow();
+  const storage = new MemoryStorage();
+  const a = inStock(1);
+  const price = `£${a.piece.bands[a.band].priceGBP}.00`;
+  await withStorage(storage, async () => {
+    const answer = BagWindow.start({ pieceId: a.piece.id, band: a.band }, { callerOrigin: STUDIO });
+    assert.ok(answer instanceof Promise);
+    const rows = find(document.body, (e) => e.tag === "dl").children.map((e) => e.textContent);
+    assert.deepEqual(rows.filter((_, i) => i % 2 === 0), ["Piece", "Kind", "Size", "Quantity", "Price"]);
+    assert.equal(rows[1], a.piece.name);
+    assert.match(rows[5], new RegExp(`^Band ${a.band} \\(UK `));
+    assert.equal(rows[9], price);
+    assert.ok(find(document.body, (e) => e.textContent.includes("The assistant on 127.0.0.1:8080 asked us")));
+    assert.ok(find(document.body, (e) => e.textContent.includes("kept in your bag")));
+    byText(BagWindow.CONFIRM_LABEL).dispatch("click");
+    byText("Added to your bag");
+    const link = byText(`Open my bag at ${DESIGNER.shortName}`);
+    assert.ok(link.href.endsWith("/#bag"), link.href);
+    assert.equal(link.target, "_blank");
+    assert.equal(link.focused, true);
+    // "Back to the chat" leaves the line in the bag: a fresh shop page, as a later visit
+    // or an open tab sees it, has it.
+    byText("Back to the chat").dispatch("click");
+    const result = await answer;
+    const shop = new DesignerShopPage({ store: BagStore.browser() });
+    assert.deepEqual(shop.bagSummary().lines.map((l) => [l.pieceId, l.size, l.quantity]), [[a.piece.id, a.band, 1]]);
+    assert.equal(shop.bagSummary().subtotal, price);
+    assert.deepEqual(Object.keys(result), ["ok", "addedToBag", "reference", "line", "bag", "shopUrl", "message"]);
+    assert.equal(result.addedToBag, true);
+    assert.match(result.reference, new RegExp(`^${DESIGNER.referencePrefix}-[A-HJ-NP-Z2-9]{6}$`));
+    assert.deepEqual([result.line.pieceId, result.line.size, result.line.quantity, result.line.price], [a.piece.id, a.band, 1, price]);
+    assert.deepEqual(result.bag, { itemCount: 1, subtotal: price });
+    assert.equal(result.shopUrl, link.href);
+    assert.match(result.message, /is in the visitor's bag/);
+  });
+});
+
+test("a second shared add counts what is already in the saved bag", async () => {
+  freshWindow();
+  const storage = new MemoryStorage();
+  const a = inStock(1);
+  await withStorage(storage, async () => {
+    const shop = new DesignerShopPage({ store: BagStore.browser() });
+    assert.equal(shop.addToBag({ pieceId: a.piece.id, band: a.band, quantity: a.piece.bands[a.band].stock }).ok, true);
+    const result = BagWindow.start({ pieceId: a.piece.id, band: a.band }, { callerOrigin: STUDIO });
+    assert.equal(result.ok, false);
+    assert.match(result.reason, /already have/);
+    assert.equal(document.body.children.length, 0);
+  });
+});
+
+test("without browser storage the window says it is not in a bag and gives the bag link", async () => {
   freshWindow();
   const a = inStock(1);
-  const answer = BagWindow.start({ pieceId: a.piece.id, band: a.band }, { callerOrigin: STUDIO });
-  assert.ok(answer instanceof Promise);
-  const rows = find(document.body, (e) => e.tag === "dl").children.map((e) => e.textContent);
   const price = `£${a.piece.bands[a.band].priceGBP}.00`;
-  assert.deepEqual(rows.filter((_, i) => i % 2 === 0), ["Piece", "Kind", "Size", "Quantity", "Price"]);
-  assert.equal(rows[1], a.piece.name);
-  assert.match(rows[5], new RegExp(`^Band ${a.band} \\(UK `));
-  assert.equal(rows[9], price);
-  assert.ok(find(document.body, (e) => e.textContent.includes("The assistant on 127.0.0.1:8080 asked us")));
-  byText("Add to my bag").dispatch("click");
-  const link = byText("Continue to the shop with this in my bag");
+  const answer = BagWindow.start({ pieceId: a.piece.id, band: a.band }, { callerOrigin: STUDIO });
+  assert.ok(find(document.body, (e) => e.textContent.includes("cannot hold a bag here")));
+  byText(BagWindow.LINK_LABEL).dispatch("click");
+  byText("Not in a bag yet: open the shop to add it");
+  const link = byText("Open the shop with this in my bag");
   assert.ok(link.href.endsWith(`/#bag=${a.piece.id}:${a.band}:1`));
   assert.equal(link.target, "_blank");
-  assert.equal(link.focused, true);
   // The link carries the line the shop page adds, through its own addToBag.
   const shop = new DesignerShopPage();
   const carried = shop.addLinesFromLink(new URL(link.href).hash);
   assert.deepEqual(carried.added.map((l) => [l.pieceId, l.size, l.quantity]), [[a.piece.id, a.band, 1]]);
   assert.equal(shop.bagSummary().subtotal, price);
-  byText("Back to the chat").dispatch("click");
+  byText("Back to the chat without adding").dispatch("click");
   const result = await answer;
-  assert.deepEqual(Object.keys(result), ["ok", "reference", "added"]);
-  assert.match(result.reference, new RegExp(`^${DESIGNER.referencePrefix}-[A-HJ-NP-Z2-9]{6}$`));
-  assert.deepEqual(result.added, { pieceId: a.piece.id, size: a.band, quantity: 1, price });
+  assert.deepEqual(Object.keys(result), ["ok", "addedToBag", "reference", "line", "shopUrl", "linkOpened", "message"]);
+  assert.deepEqual([result.ok, result.addedToBag, result.linkOpened], [true, false, false]);
+  assert.equal(result.shopUrl, link.href);
+  assert.match(result.message, /^Not in a bag yet/);
 });
 
 test("a made-to-measure add says how long it takes", async () => {
@@ -167,10 +257,10 @@ test("a made-to-measure add says how long it takes", async () => {
   const rows = find(document.body, (e) => e.tag === "dl").children.map((e) => e.textContent);
   assert.ok(rows.includes("Made to measure"));
   assert.ok(rows.includes(`about ${piece.madeToMeasure.weeks} weeks after you send your measurements`));
-  byText("Add to my bag").dispatch("click");
-  assert.ok(byText("Continue to the shop with this in my bag").href.endsWith(`#bag=${piece.id}:${MTM}:2`));
-  byText("Back to the chat").dispatch("click");
-  assert.equal((await answer).added.price, `£${piece.madeToMeasure.priceGBP * 2}.00`);
+  byText(BagWindow.LINK_LABEL).dispatch("click");
+  assert.ok(byText("Open the shop with this in my bag").href.endsWith(`#bag=${piece.id}:${MTM}:2`));
+  byText("Back to the chat without adding").dispatch("click");
+  assert.equal((await answer).line.price, `£${piece.madeToMeasure.priceGBP * 2}.00`);
 });
 
 test("cancelling the shared add adds nothing", async () => {
@@ -179,5 +269,5 @@ test("cancelling the shared add adds nothing", async () => {
   const answer = BagWindow.start({ pieceId: a.piece.id, band: a.band }, { callerOrigin: STUDIO });
   byText("Cancel").dispatch("click");
   assert.deepEqual(await answer, { ok: false, reason: "The visitor cancelled in the shop's window. Nothing was added." });
-  assert.equal(find(document.body, (e) => e.textContent === "Add to my bag"), null);
+  assert.equal(find(document.body, (e) => e.textContent === BagWindow.LINK_LABEL), null);
 });

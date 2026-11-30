@@ -14,9 +14,11 @@ teaching the word *enough*.
 ## Logo and marks (`studio/brand/`)
 | File | Use |
 |---|---|
-| `szugar-wordmark-700.webp` (+ `.png` fallback), `szugar-wordmark.webp` (1400 px) | Header wordmark. Use `<picture>`, `alt="SZUGAR"`, 40–52 px tall. Only on parchment or other light grounds. |
-| `szugar-mark-gold.webp` | Monogram (heart-shaped S), charcoal with a gold inline. Light grounds. |
-| `szugar-mark-print.webp` | Monogram filled with the DoFF 70s print. Works on light and charcoal grounds (footer, stamps). |
+| `szugar-wordmark.svg` | **The web wordmark.** Traced from `szugar-wordmark.webp`: true charcoal `#303030` letterforms, a gold inline (gradient `#d2b385` → `#b49c84` → `#906c48`) with a fine glitter speckle, parchment pin-dots. Crisp at every size; `<img src="brand/szugar-wordmark.svg" alt="SZUGAR" width="1400" height="509">`. Header: 60 px tall on desktop, 46 px below 860 px. Sign-off band above the footer (`.signoff`): up to 760 px wide, the one place the glitter inline can really be seen. Light grounds only. Lockup: "STUDIO" (or a designer's name) in Source Code Pro 500, 12 px, uppercase, letter-spaced .3em, charcoal, after a 2 px gold rule. Not in Bungee, which outweighs the thin-line wordmark. |
+| `szugar-wordmark-700.webp` (+ `.png`), `szugar-wordmark.webp` (1400 px) | The original raster with photo texture. Its dark strokes are warm brown (about `#59462f`), not charcoal, and its 1 px inline turns to noise below ~100 px tall: keep for print or social images, not the page. |
+| `szugar-mark.svg` | Monogram (heart-shaped S), traced from `szugar-mark-gold.webp` like the wordmark. Light grounds. Used in the hero stamp (`.art-stamp`: a paper disc with a charcoal/gold/charcoal ring, 104 px, 76 px on phones) and as the studio's icon in the assistant's agent list. |
+| `szugar-mark-gold.webp` | The raster original of `szugar-mark.svg`. |
+| `szugar-mark-print.webp` | Monogram filled with the DoFF 70s print. Its strokes contain pale print, so it falls apart on parchment and on charcoal, and below ~140 px it breaks into confetti: only on an **oxblood disc** with a gold ring, at 140 px or more (`.footer-stamp`, 152 px; 140 px on phones). |
 | `favicon-64.png`, `apple-touch-icon.png` | `<link rel="icon" type="image/png" sizes="64x64">` and `<link rel="apple-touch-icon">`. |
 | `puzzle-piece.svg` | Mask shape (knobs top and right, socket at the bottom) for step badges: `mask: url(brand/puzzle-piece.svg)` on a pseudo-element, so the text is not masked. |
 | `jigsaw-tile.svg` | 120 px repeating jigsaw lines for the page background, rust at 16 % opacity. |
@@ -72,12 +74,44 @@ One, Monoton (hard to read), Gloock and Fraunces (too bookish).
 - Step badges are puzzle pieces (oxblood, crimson, charcoal in turn).
 - The page ground is jigsaw lines over a 24 px pattern-paper dot grid.
 - The hero shows an outfit as its modules (bodice, sleeves, skirt base, skirt length) with gold
-  dashed zips, one print per piece: poppy, stripe and a 70s wave.
+  dashed zips, one print per piece: poppy, stripe and a 70s wave. Its labels are ink-2 text; gold is only
+  the dashed zip line. On phones the order is headline, outfit (240 px tall at most), the two actions, then
+  the copy, so "Start with your measurements" is on the first screen down to 320 px.
+
+## Components
+- **Forms**: the field title sits above the input and the hint goes *under* it (CSS `order`), so inputs in a row
+  line up however long a hint is. Placeholders use `--ink-3`.
+- **Choice cards** (silhouettes) have a rust border (3:1 against paper); selected = oxblood border on accent-soft.
+- **Swatches**: selected = an offset oxblood ring plus a check on a parchment dot, which reads on any colour.
+- **Pattern and layout drawings**: drafting code writes black-on-white SVG for print and download. On screen, CSS
+  in `.pattern-view`/`.layout-view` swaps in Source Code Pro, charcoal strokes and tinted pieces (caramel
+  `#F1D9B4`, sage `#E2D9C4`, rust `#E3C9B3`, crimson `#EFD3CF`), and shows only piece names on the pattern
+  because the 4–5 mm labels cannot be read at screen scale.
+- **Assistant runtime**: inside `#agent-app` every button, input and select uses Source Code Pro and is at
+  least 44 px tall. Primary actions are oxblood pills, secondary actions are outlined pills, as `.btn`.
+  The status badge is restyled in the palette ("API key required" = oxblood on accent-soft with a crimson
+  border). Agent-list icons are the monogram (this studio) and masked puzzle pieces (partners), not the
+  runtime's emoji. Once the runtime has mounted, the page's own `#assistant-status` line is hidden, because
+  the badge and the first chat message already say what to do; it still shows while loading or on failure.
+- **Honesty about scope**: the hero carries an "In the studio today" note (`#studio-scope`) that says what the
+  tools draft right now. Update or remove it when the outfit builder ships; never let copy promise more than
+  the tools do.
+
+## 3D preview fabrics (`js/config.js`)
+The preview shows the brand's own cloth. `FABRIC_COLOURS` (ids are what the assistant uses), default oxblood:
+oxblood `#581213`, crimson `#BB1735`, caramel `#E4BF8E`, orange `#E8962E`, rust `#8C6447`, sage `#A69577`,
+parchment `#EDE1C8`, charcoal `#303030`. Each carries `motifs` ([motif, accent, dark, leaf]) that colour the
+prints on that ground. `FABRIC_PRINTS`: plain, poppy, stripe, gingham — the collective's catalogue prints,
+drawn by the preview's reversible-face print textures (`preview3d.js` `printTexture`). Gingham uses a cream
+ground on dark colours. Still to come with the outfit builder: a side 1 / side 2 flip (`setFace`).
 
 ## Accessibility rules
 - Text contrast at least 4.5:1 (3:1 for 24 px and up). Gold never carries small text on light grounds.
 - `:focus-visible` uses a 3 px crimson outline (caramel in the footer).
-- Interactive targets are at least 44 px tall (buttons, tabs, nav links, swatches, check rows).
+- Interactive targets are at least 44 px tall (buttons, tabs, nav links, segmented controls, swatches, check rows, assistant controls).
+- Small type floor: 12 px, no exceptions (tags, band sizes, the "STUDIO" lockup and fit-band labels are set in px or rem at 12 px or more).
+- `scroll-padding-top` is 108 px, and 120 px below 860 px, where the masthead wraps to two rows.
+- Below 520 px the step nav fits without scrolling ("Assistant" becomes "Ask"); at 380 px and below the links tighten (4 px padding, 12 px type), so all six fit down to 320 px.
 - No horizontal page scroll at 390 px; the step nav scrolls sideways inside itself on small screens.
 - `prefers-reduced-motion` turns off smooth scrolling and the hero pieces' settle animation.
 - Light theme only (`color-scheme: light`); a dark theme is not designed yet.

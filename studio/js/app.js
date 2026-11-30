@@ -42,7 +42,7 @@ export class StudioPage {
     this.measurementSource = "starter";
     this.style = normalizeStyle({});
     this.style.lengthCm = null; // null: follow the waist-to-knee measurement
-    this.fabric = { widthCm: DEFAULT_FABRIC_WIDTH, directional: false, colour: "navy", print: "" };
+    this.fabric = { widthCm: DEFAULT_FABRIC_WIDTH, directional: false, colour: FABRIC_COLOURS[0].id, print: "" };
     this.preview = { motion: reduceMotion() ? "still" : "sway", autoRotate: false };
     this.scan = { status: "none", confidence: null, notes: [], warnings: [], measured: null };
     this.scanMesh = null;
@@ -93,7 +93,7 @@ export class StudioPage {
       options: {
         silhouettes: SILHOUETTES,
         fabricColours: FABRIC_COLOURS.map((c) => c.id),
-        fabricPrints: ["plain", "stripe", "gingham"],
+        fabricPrints: FABRIC_PRINTS.map((x) => x || "plain"),
         fabricWidthsCm: FABRIC_WIDTHS,
         motions: MOTIONS,
       },
@@ -302,7 +302,7 @@ export class StudioPage {
     }
     if ("print" in p) {
       const print = p.print === "plain" ? "" : p.print;
-      if (!FABRIC_PRINTS.includes(print)) return { ok: false, reason: "Print must be plain, stripe or gingham.", field: "print" };
+      if (!FABRIC_PRINTS.includes(print)) return { ok: false, reason: `Print must be one of: ${FABRIC_PRINTS.map((x) => x || "plain").join(", ")}.`, field: "print" };
       next.print = print;
     }
     let estimate = this.fabricEstimate;
@@ -717,7 +717,11 @@ class PageView {
     const colour = FABRIC_COLOURS.find((c) => c.id === page.fabric.colour) || FABRIC_COLOURS[0];
     const fKey = `${colour.hex}:${page.fabric.print}`;
     if (fKey !== this.lastFabricKey) {
-      ctl.setFabric({ color: colour.hex, sheen: 0.3, pattern: page.fabric.print || null });
+      // Prints use the brand colours that go with this ground: [ground, motif, accent, dark, leaf].
+      // Gingham checks the colour against a cream ground (the motif colour on light grounds).
+      const motifs = [...(colour.motifs || [])];
+      if (page.fabric.print === "gingham" && !colour.light) motifs[0] = "#F3E9D4";
+      ctl.setFabric({ color: colour.hex, sheen: 0.3, pattern: page.fabric.print || null, colors: [colour.hex, ...motifs] });
       this.lastFabricKey = fKey;
     }
     ctl.setMotion(page.preview.motion);

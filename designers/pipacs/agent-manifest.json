@@ -5,13 +5,14 @@
       "name": "pipacs",
       "front_man": "pipacs_assistant",
       "hocon": "./pipacs.network.json",
-      "description": "Find Pipacs' reversible 70s folk pieces by kind, band, join or print, check stock and prices in a fit band or made to measure, fill your bag and place a demo order.",
+      "description": "Find Pipacs's reversible 70s folk pieces by kind, band, join or print, check stock and prices in a fit band or made to measure, fill your bag and place a demo order.",
       "tags": [
         "agentified-website",
         "szugar-collective"
       ],
       "sample_queries": [
         "Which skirt lengths do you have in stock in band C, and how much are they?",
+        "My bust is 98 cm, waist 80 and hip 106. Which band am I, and which bodices fit?",
         "Is the bishop sleeve in stock in band D, and will it zip onto a band-D bodice from another SZUGAR designer?",
         "Add the gingham shorts base in band B to my bag.",
         "Place a demo order for my bag, posted to 12 Mare Street, London E8 4RP. I'm Ana Kis, ana@example.com.",
@@ -72,6 +73,7 @@
     "bridge": "./bridge/action-bridge.html",
     "agentTools": [
       "get_designer_state",
+      "find_band",
       "search_pieces",
       "check_piece",
       "add_to_bag",

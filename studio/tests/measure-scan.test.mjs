@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as THREE from '../vendor/three/three.module.js';
-import { SCAN_TIPS, loadScanFile, normalizeScan, measureBody, measureScanFile } from '../js/measure-scan.js';
+import { SCAN_TIPS, SEAT_ALLOWANCE_CM, loadScanFile, normalizeScan, measureBody, measureScanFile } from '../js/measure-scan.js';
 import { makeSampleBody, geometryToOBJ } from '../js/sample-body.js';
 
 const SAMPLE_URL = new URL('../samples/sample-body.obj', import.meta.url);
@@ -428,4 +428,102 @@ test('the upper-arm loop can be placed in 3D from centre, u and w', async () => 
   const rMean = pts.reduce((acc, q) => acc + Math.hypot(q[0] - s.centre[0], q[1] - s.centre[1], q[2] - s.centre[2]), 0) / pts.length;
   assert.ok(Math.abs(2 * Math.PI * rMean - r.measurements.upperArm) < 2, `ring radius ${rMean}`);
   assert.ok(pts.every((q) => Math.abs(q[0]) > 15), 'loop sits out on the arm');
+});
+
+// ---------------------------------------------------------------------------
+// Wide arms, per-figure confidence, fuller bodies (review round 2)
+
+test('wide A-pose and T-pose: shoulder and arm length are right or null with a note, never a wrong guess', () => {
+  for (const armAngleDeg of [49, 50, 51, 60, 80, 90]) {
+    const g = makeSampleBody({ armAngleDeg });
+    const t = g.userData.truth;
+    const r = measureBody(new THREE.Mesh(g));
+    assert.equal(r.ok, true, r.reason);
+    const m = r.measurements, label = `arms ${armAngleDeg}`;
+    for (const k of NEW_FIGS) assert.ok(m[k] === null || Number.isFinite(m[k]), `${label} ${k}`);
+    // a figure that is reported must be right (the old bug: shoulder 40-88 cm,
+    // arm length 29 cm, upper arm 23.5 cm, all 'good')
+    for (const k of ['shoulder', 'armLength', 'upperArm']) {
+      if (m[k] !== null) assert.ok(Math.abs(m[k] - t[k]) <= 1.5, `${label} ${k}: ${m[k]} vs ${t[k].toFixed(1)}`);
+    }
+    for (const k of ['shoulder', 'armLength', 'upperArm']) {
+      if (m[k] === null) {
+        assert.equal(r.figureConfidence[k], 'missing', `${label} ${k}`);
+        assert.ok(r.notes.some((n) => (r.noteFigures[n] || []).includes(k)), `${label}: no note names ${k}: ${r.notes.join(' | ')}`);
+      }
+    }
+    // the neck point doesn't need the shoulder tip: back length survives
+    assert.ok(Math.abs(m.backLength - t.backLength) <= 1.5, `${label} backLength ${m.backLength}`);
+    // the skirt figures and their confidence are unaffected by the arms
+    assertGirths(m, TRUTH, 1, label);
+    assert.equal(r.confidence, 'good', `${label}: ${r.notes.join(' | ')}`);
+  }
+  // 49-51 degrees still read the biceps (cut square to the arm)
+  const m50 = measureBody(new THREE.Mesh(makeSampleBody({ armAngleDeg: 50 }))).measurements;
+  assert.equal(m50.shoulder, null);
+  assert.ok(Number.isFinite(m50.upperArm));
+});
+
+test('a wide A-pose on a bigger body does not report a shoulder at the elbow', () => {
+  const g = makeSampleBody({ armAngleDeg: 50, heightCm: 178, bust: 104, waist: 88, hip: 108 });
+  const r = measureBody(new THREE.Mesh(g));
+  const m = r.measurements, t = g.userData.truth;
+  assert.ok(m.shoulder === null || Math.abs(m.shoulder - t.shoulder) <= 1.5, `shoulder ${m.shoulder}`);
+  assert.ok(m.armLength === null || Math.abs(m.armLength - t.armLength) <= 1.5, `armLength ${m.armLength}`);
+  for (const p of r.landmarks.shoulderPoints || []) assert.ok(Math.abs(p[0]) < 25, `shoulder point x ${p[0]}`);
+});
+
+test('per-figure confidence: limb notes name their figures and leave the skirt confidence alone', () => {
+  const armless = measureBody(new THREE.Mesh(makeSampleBody({ arms: false })));
+  assert.equal(armless.confidence, 'good', armless.notes.join(' | '));
+  assert.equal(armless.figureConfidence.upperArm, 'missing');
+  assert.equal(armless.figureConfidence.armLength, 'missing');
+  for (const k of ['bust', 'waist', 'hip', 'hipDepth', 'skirtLength', 'height']) assert.equal(armless.figureConfidence[k], 'good', k);
+  assert.equal(armless.figureConfidence.thigh, 'good');
+  const armNote = armless.notes.find((n) => /follow your arms/i.test(n));
+  assert.ok(armNote, armless.notes.join(' | '));
+  assert.deepEqual(armless.noteFigures[armNote].sort(), ['armLength', 'upperArm']);
+  // every note is mapped to at least one figure
+  for (const n of armless.notes) assert.ok(Array.isArray(armless.noteFigures[n]) && armless.noteFigures[n].length, n);
+
+  // arms down: upper arm is flagged, thigh is not
+  const down = measureBody(new THREE.Mesh(makeSampleBody({ armAngleDeg: 3 })));
+  assert.ok(['check', 'poor'].includes(down.figureConfidence.upperArm), down.figureConfidence.upperArm);
+  assert.equal(down.figureConfidence.thigh, 'good');
+  assert.ok(['check', 'poor'].includes(down.limbConfidence));
+
+  // the default body is good everywhere
+  const ok = measureBody(new THREE.Mesh(makeSampleBody()));
+  assert.equal(ok.limbConfidence, 'good');
+  for (const v of Object.values(ok.figureConfidence)) assert.equal(v, 'good');
+});
+
+test('fuller bodies: the arm hangs clear of the bust and the upper arm reads right', () => {
+  for (const opts of [{ heightCm: 168, bust: 120, waist: 105, hip: 128 }, { heightCm: 168, bust: 130, waist: 115, hip: 138 }]) {
+    const g = makeSampleBody(opts);
+    const r = measureBody(new THREE.Mesh(g));
+    assert.equal(r.ok, true, r.reason);
+    assertNewFigures(r.measurements, g.userData.truth, 1.5, JSON.stringify(opts));
+    assert.equal(r.figureConfidence.upperArm, 'good', r.notes.join(' | '));
+  }
+});
+
+test('an arm hanging ~1 cm off the side at bust level is not reported as touching', () => {
+  for (const opts of [{ heightCm: 172, bust: 80, waist: 60, hip: 86 }, { heightCm: 178, bust: 104, waist: 88, hip: 108 }]) {
+    const r = measureBody(new THREE.Mesh(makeSampleBody(opts)));
+    assert.ok(!r.notes.some((n) => /bust level/i.test(n)), `${JSON.stringify(opts)}: ${r.notes.join(' | ')}`);
+    assert.equal(r.confidence, 'good', r.notes.join(' | '));
+  }
+});
+
+test('the generator uses the scanner’s seat allowance for body rise', () => {
+  const t = makeSampleBody().userData.truth;
+  assert.ok(Math.abs(t.bodyRise - (t.waistHeight - t.crotchHeight + SEAT_ALLOWANCE_CM)) < 1e-9);
+});
+
+test('measureScanFile passes the per-figure confidence through', async () => {
+  const r = await measureScanFile(sampleFile());
+  assert.equal(r.limbConfidence, 'good');
+  assert.equal(r.figureConfidence.shoulder, 'good');
+  assert.equal(typeof r.noteFigures, 'object');
 });

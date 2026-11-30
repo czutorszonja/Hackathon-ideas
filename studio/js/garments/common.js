@@ -9,10 +9,14 @@
 //
 // Piece shape (drafting.js piece + extras):
 //   {id, name, cut, copies, onFold, fabric:'both', outline, cutLine, darts,
-//    grainline, notches, labels, guides, marks, edges, segmentAllowances, bbox}
+//    grainline, notches, labels, guides, marks, edges, edgeRuns, edgeTags,
+//    segmentAllowances, bbox}
+//   edges: {name: [start, end]} — every edge name is one contiguous run of
+//   outline segments (makePiece refuses repeats), as in drafting.js.
 //   copies = per fabric (every module is cut once in the side-1 print fabric
 //   and once in the side-2 plain fabric, then bagged out: seams enclosed).
-//   marks: [{type:'button'|'buttonhole'|'tab'|'eyelet'|'slit', at:[x,y], angle?, label?}]
+//   marks: [{type:'button'|'buttonhole'|'tab'|'eyelet'|'slit'|'position', at:[x,y], angle?, label?}]
+//   ('position': where the back band's end sits at a waist-tab setting.)
 
 import { _internals as D, estimateFabric as estimateFabricD, layoutToSVG as layoutToSVGD, escapeXml } from '../drafting.js';
 import * as S from '../standard.js';
@@ -30,28 +34,40 @@ export const COMMON_DEFAULTS = Object.freeze({
     underlapCm: 3,         // CB underlap for the waistband button
     cbButtonInsetCm: 1.5,  // CB button / buttonhole centre from the band end
   }),
+  // Each tab carries 3 buttonholes 2.5 cm apart (the standard's 3 positions) and
+  // buttons onto ONE link button on the front band, so no unused button ever sits
+  // under the lapped band or the tab (a belt, not a row of buttons).
   tab: Object.freeze({
     widthCm: 3,            // finished tab width
-    reachCm: 4,            // side seam -> buttonhole centre with the tab lying flat (no take-in)
     seamInCm: 1.5,         // tab length caught in the back band's side end, between its two layers
+    nearestHoleCm: 2.5,    // back band end -> nearest buttonhole centre (used at full take-in)
+    pastHoleCm: 1.5,       // farthest buttonhole centre -> start of the point
     pointCm: 1.5,          // pointed end
   }),
+  // Side vents: the waist tabs lap the back over the front by up to 5 cm per side
+  // at the waist, fading to nothing at the vent foot. A deep vent spreads that
+  // wedge like a long side dart (5 cm over 16–18 cm ≈ Aldrich's 3 cm over 10 cm)
+  // instead of a short beak; the foot stays above the hip line.
   vent: Object.freeze({
-    depthCm: 10,           // side vent below the waist that lets the tabs take the waist in // check
+    depthCm: 18,           // side vent below the waist (at most) // check
+    minDepthCm: 6,
     minAboveHipCm: 3,      // vent foot at least this far above the hip line
     lapCm: 3,              // front lap beyond the side seam at the waist (half at the vent foot)
+    pullOnEaseCm: 2,       // girth at the vent foot must pass the body hip by this to drop the CB zip
   }),
   fabric: Object.freeze({
     widthCm: 140,          // default fabric width
     leftoverCellCm: 1,     // grid size for finding the largest unused rectangle
   }),
   // Zero-waste charity makes for leftovers, honestly sized (cutting sizes incl. seams).
-  // A single rectangle `one` makes it; or two rectangles of `pair` (folded lay = 2 layers).
+  // A single rectangle `one` makes it; or two rectangles of `pair` (folded lay = 2
+  // layers); pair null = needs the single rectangle. `size` = the finished make.
   charity: Object.freeze([
-    { id: 'tote', name: 'a lined tote bag', one: [40, 90], pair: [40, 45], why: 'carries a weekly shop' },
-    { id: 'fruit-bag', name: 'a drawstring fruit and veg bag', one: [30, 70], pair: [30, 35], why: 'replaces plastic produce bags' },
-    { id: 'purse', name: 'a small zip purse', one: [16, 36], pair: [16, 18], why: 'holds coins and cards' },
-    { id: 'scrunchie', name: 'a scrunchie', one: [10, 50], pair: [10, 25], why: 'makes a quick gift' },
+    // 40 × 90 body folded at the base + two 8 × 60 straps cut beside it (56 = 40 + 2 × 8)
+    { id: 'tote', name: 'an unlined tote bag with two straps', size: 'about 37 × 42 cm', one: [56, 90], pair: null, why: 'carries a weekly shop' },
+    { id: 'fruit-bag', name: 'a drawstring fruit and veg bag', size: 'about 27 × 33 cm, closed with a cord', one: [30, 70], pair: [30, 35], why: 'replaces plastic produce bags' },
+    { id: 'purse', name: 'a small zip purse', size: 'about 13 × 16 cm', one: [16, 36], pair: [16, 18], why: 'holds coins and cards' },
+    { id: 'scrunchie', name: 'a scrunchie', size: '10 × 50 cm strip', one: [10, 50], pair: [10, 25], why: 'makes a quick gift' },
   ]),
 });
 
@@ -312,12 +328,24 @@ export function cutText(copies, onFold) {
   return `Cut ${copies} in each fabric`;
 }
 
-function edgeRangesFrom(segEdge) {
+/**
+ * Contiguous runs of each edge tag: {name: [[start, end], ...]} (segments
+ * start..end-1, so outline.slice(start, end + 1) is the edge). makePiece starts
+ * the outline at a run boundary, so no run wraps past the last point.
+ */
+export function edgeRunsFrom(segEdge) {
   const r = {};
   for (let i = 0; i < segEdge.length; i++) {
     const e = segEdge[i];
-    if (!r[e]) r[e] = [i, i + 1]; else r[e][1] = i + 1;
+    if (i > 0 && segEdge[i - 1] === e) r[e][r[e].length - 1][1] = i + 1;
+    else (r[e] = r[e] || []).push([i, i + 1]);
   }
+  return r;
+}
+/** drafting.js-style {name: [start, end]} — only for edges that are one run. */
+function edgeRangesFrom(runs) {
+  const r = {};
+  for (const [e, rs] of Object.entries(runs)) if (rs.length === 1) r[e] = rs[0].slice();
   return r;
 }
 
@@ -338,6 +366,13 @@ export function makePiece(o) {
     const T = P.map((_, k) => tags[(n - 2 - k + n) % n]);
     pts = P; tags = T;
   }
+  // start at a run boundary so no edge run wraps round the end of the list
+  if (tags.length > 1 && tags[0] === tags[tags.length - 1] && tags.some((t) => t !== tags[0])) {
+    let k = 0;
+    while (tags[k] === tags[0]) k++;
+    pts = [...pts.slice(k), ...pts.slice(0, k)];
+    tags = [...tags.slice(k), ...tags.slice(0, k)];
+  }
   const segAllow = tags.map((e) => {
     const a = o.allow[e];
     if (!isNum(a)) throw new Error(`no allowance for edge "${e}"`);
@@ -348,8 +383,10 @@ export function makePiece(o) {
     id: o.id, name: o.name, cut: cutText(o.copies, !!o.onFold), copies: o.copies, onFold: !!o.onFold, fabric: 'both',
     outline: pts, cutLine, darts: o.darts || [], grainline: o.grainline, notches: o.notches || [],
     labels: o.labels || [], guides: o.guides || [], marks: o.marks || [],
-    edges: edgeRangesFrom(tags), edgeTags: tags, segmentAllowances: segAllow, bbox: null,
+    edges: null, edgeRuns: edgeRunsFrom(tags), edgeTags: tags, segmentAllowances: segAllow, bbox: null,
   };
+  piece.edges = edgeRangesFrom(piece.edgeRuns);
+  for (const e of Object.keys(piece.edgeRuns)) if (!piece.edges[e]) throw new Error(`edge "${e}" of ${o.id} is not one run; give each edge its own name`);
   const bb = bboxOf(cutLine);
   translatePiece(piece, -bb.x, -bb.y);
   piece.bbox = { x: 0, y: 0, width: r4(bb.width), height: r4(bb.height) };
@@ -398,23 +435,26 @@ export function faceNote() {
 // ---------------------------------------------------------------------------
 //
 // Construction (reversible, every edge bagged):
-//  * The side seams of the base are left open for `vent.depthCm` below the
-//    waist as side vents. Each front piece carries a lap beyond the side seam
-//    line (`vent.lapCm` at the waist, half that at the vent foot); the back vent
-//    edge is a plain bagged edge.
+//  * The side seams of the base are left open as side vents, `vent.depthCm`
+//    (up to 18 cm) below the waist, the foot at least 3 cm above the hip line. Each
+//    front piece carries a lap beyond the side seam line (`vent.lapCm` at the
+//    waist, half that at the vent foot), its top level with the side-waist
+//    point; the back vent edge is a plain bagged edge.
 //  * The waistband is split at the side seams: a front band (side lap to side
-//    lap) and two back bands (CB to side seam; the right one carries the CB
-//    underlap). Each is drawn with its length down the page so its grainline
-//    runs down the fabric, as the cutting layout lays it.
-//  * A bagged tab (one layer of each fabric) is caught in the side end of each
-//    back band, between the two band layers, so it folds to either face. It
-//    buttons onto the front band at 3 positions 2.5 cm apart with link buttons
-//    (a button on each face joined by a thread shank), so it works whichever
-//    face is out. At the first position the back vent edge meets the front
-//    side seam line (largest waist); at the third the back laps 5 cm over the
-//    front at the waist, fading to nothing at the vent foot (smallest waist).
-//    Overlap is a flat lap, not a pleat, and the wearer laps the back over the
-//    front on either face because both vent edges are free.
+//    lap) and the back. When the vents alone let the base pass over the hips
+//    (girth at the vent foot >= body hip + 2 cm, true for almost every body)
+//    the back is one band, side to side, and there is no CB zip; otherwise two
+//    back bands fasten at a short CB zip with a link button. Bands are drawn
+//    with their length down the page (grainline down the fabric).
+//  * A bagged tab (one layer of each fabric) is caught in each side end of the
+//    back band, between its two layers, so it folds to either face. It has 3
+//    buttonholes 2.5 cm apart and buttons onto ONE link button on the front band
+//    (a button on each face joined by a thread shank). Farthest hole: the back
+//    vent edge meets the front side seam line (largest waist). Nearest hole: the
+//    back laps 5 cm over the front at the waist, fading to nothing at the vent
+//    foot (smallest waist). Ticks on the front band show where the back band end
+//    sits at each setting; guides on the front piece show the lapped vent edge.
+//    No unused button ever sits under the lapped band or the tab.
 
 export const LOWER_FIT = Object.freeze({
   adjustable: Object.freeze(['waist']),
@@ -435,33 +475,52 @@ function outwardNormal(poly, a, b) {
  * Open the top `depthCm` of the side seam (measured along it from the waist
  * corner) as a bagged side vent. With lapCm > 0 the vent gets a lap beyond the
  * seam line, lapCm wide at the waist and lapCm / 2 at the vent foot, squared
- * back to the seam there. Vent edges are tagged 'vent'; the lap top (sewn into
- * the waistband with the waist) 'lapTop'. Returns {outline, segEdge, foot, top}.
+ * back to the seam there; the lap top runs level from the side-waist point.
+ * Vent edges are tagged 'vent'; the lap top (sewn into the waistband with the
+ * waist) 'lapTop'. With takeIn = {perSideCm, spacingCm} (front piece) it also
+ * returns guides showing where the lapped back vent edge lies at each tab
+ * setting. Returns {outline, segEdge, foot, top, positionGuides}.
  */
-export function addSideVent(outline, segEdge, { depthCm, lapCm = 0 }) {
+export function addSideVent(outline, segEdge, { depthCm, lapCm = 0, takeIn = null }) {
   const n = outline.length;
   let iS = -1;
   for (let i = 0; i < n; i++) if (segEdge[i] === 'side' && segEdge[(i - 1 + n) % n] === 'waist') { iS = i; break; }
   if (iS < 0) throw new Error('no side seam below the waist');
   // walk the side chain from the waist corner
-  const chain = [outline[iS]], idx = [iS];
+  const chain = [outline[iS]];
   let acc = 0, foot = null, j = iS;
   while (segEdge[j] === 'side') {
     const a = outline[j], b = outline[(j + 1) % n], d = dist(a, b);
     if (acc + d >= depthCm) { foot = lerpPt(a, b, (depthCm - acc) / d); break; }
-    acc += d; j = (j + 1) % n; chain.push(outline[j]); idx.push(j);
+    acc += d; j = (j + 1) % n; chain.push(outline[j]);
   }
   if (!foot) throw new Error('side seam shorter than the vent');
   const pts = [...chain, foot];
   const arc = [0];
   for (let i = 1; i < pts.length; i++) arc.push(arc[i - 1] + dist(pts[i - 1], pts[i]));
+  const normals = pts.map((_, i) => {
+    const nA = i > 0 ? outwardNormal(outline, pts[i - 1], pts[i]) : null;
+    const nB = i < pts.length - 1 ? outwardNormal(outline, pts[i], pts[i + 1]) : null;
+    return unit(nA && nB ? add(nA, nB) : (nA || nB));
+  });
   const ventPts = [];
   if (lapCm > 0) {
-    for (let i = 0; i < pts.length; i++) {
-      const nA = i > 0 ? outwardNormal(outline, pts[i - 1], pts[i]) : null;
-      const nB = i < pts.length - 1 ? outwardNormal(outline, pts[i], pts[i + 1]) : null;
-      const nr = unit(nA && nB ? add(nA, nB) : (nA || nB));
-      ventPts.push(add(pts[i], mul(nr, lapCm * (1 - 0.5 * arc[i] / depthCm))));
+    for (let i = 0; i < pts.length; i++) ventPts.push(add(pts[i], mul(normals[i], lapCm * (1 - 0.5 * arc[i] / depthCm))));
+    // lap top level with the side-waist point (the straight band lap it is sewn to)
+    const S0 = pts[0], p1 = ventPts[1], p0 = ventPts[0];
+    if (Math.abs(p0[1] - p1[1]) > 1e-6) {
+      const t = (S0[1] - p1[1]) / (p0[1] - p1[1]);
+      ventPts[0] = [p1[0] + t * (p0[0] - p1[0]), S0[1]];
+    }
+  }
+  const positionGuides = [];
+  if (takeIn && takeIn.perSideCm > 0) {
+    const steps = Math.round(takeIn.perSideCm / takeIn.spacingCm);
+    if (lapCm > 0) positionGuides.push({ kind: 'line', label: 'side seam line', from: pts[0], to: foot, points: pts.map((p) => p.slice()), takeInCm: 0 });
+    for (let k = 1; k <= steps; k++) {
+      const a = k * takeIn.spacingCm;
+      const g = pts.map((p, i) => sub(p, mul(normals[i], a * (1 - arc[i] / depthCm))));
+      positionGuides.push({ kind: 'line', label: k === steps ? `back edge at ${fmt(a)} cm take-in` : `${fmt(a)} cm`, from: g[0], to: g[g.length - 1], points: g, takeInCm: a });
     }
   }
   // rebuild: outline[0..iS] (waist ends at the corner), vent, foot, rest of the side
@@ -477,64 +536,115 @@ export function addSideVent(outline, segEdge, { depthCm, lapCm = 0 }) {
     tags.push('side');
   }
   for (let i = j + 1; i < n; i++) { out.push(outline[i]); tags.push(segEdge[i]); }
-  return { outline: out, segEdge: tags, foot, top: lapCm > 0 ? ventPts[0] : outline[iS] };
+  return { outline: out, segEdge: tags, foot, top: lapCm > 0 ? ventPts[0] : outline[iS], positionGuides };
 }
 
-/** The waistband's side-vent figures for a base whose hip line is hipY below the waist. */
+/** The side-vent figures for a base whose hip line is hipY below the waist. */
 export function ventSpec(hipY) {
   const V = COMMON_DEFAULTS.vent;
-  return { depthCm: Math.min(V.depthCm, Math.max(6, hipY - V.minAboveHipCm)), lapCm: V.lapCm };
+  return { depthCm: Math.min(V.depthCm, Math.max(V.minDepthCm, hipY - V.minAboveHipCm)), lapCm: V.lapCm };
+}
+
+/** Width of a piece outline (before seam allowance) at height y. */
+export function widthAtY(outline, y) {
+  const xs = hCrossings(outline, y);
+  return xs.length >= 2 ? xs[xs.length - 1] - xs[0] : 0;
 }
 
 /**
- * Waistband pieces for a base with a CB opening and side vents: front band
- * (lap to lap) and left / right back bands (CB to side; the right one has the
- * CB underlap). backQ / frontQ = finished half-back / half-front waist.
- * Drawn with the band length down the page (grainline down the fabric).
+ * Does the base need a CB zip? frontW / backW = widths of the front and back
+ * pieces (each a quarter of the body) at the vent foot; above it the vents open
+ * the waist completely. bodyHip = the largest hip the base must pass over.
  */
-export function waistbandPieces({ idPrefix, backQ, frontQ, SA, lapCm, closureLabel = 'CB' }) {
-  const W = COMMON_DEFAULTS.waistband, T = COMMON_DEFAULTS.tab, A = S.ADJUSTERS['waist-tabs'];
-  const w = W.widthCm, cx = w / 2;
+export function cbOpeningSpec({ frontW, backW, bodyHip, footY, hipY }) {
+  const V = COMMON_DEFAULTS.vent;
+  const pullOnCm = 2 * (frontW + backW);
+  const zip = pullOnCm < bodyHip + V.pullOnEaseCm;
+  return {
+    zip, pullOnCm: r1(pullOnCm), bodyHipCm: bodyHip,
+    note: zip
+      ? `CB zip: the side vents open the waist, but the base measures only ${fmt(pullOnCm)} cm round at the vent foot (${fmt(footY)} cm below the waist), less than your hip (${fmt(bodyHip)} cm) + ${fmt(V.pullOnEaseCm)} cm, so the CB seam opens to just below the hip line (${fmt(hipY)} cm) for a reversible zip.`
+      : `No CB zip: the two side vents open the waistband completely, and the base measures ${fmt(pullOnCm)} cm round at the vent foot (${fmt(footY)} cm below the waist), enough to pass over a ${fmt(bodyHip)} cm hip, so it steps in and the CB is a plain seam — one less zip to make reversible.`,
+  };
+}
+
+/** Tab geometry shared by the band, the tab piece and the notes. */
+function tabGeometry() {
+  const T = COMMON_DEFAULTS.tab, A = S.ADJUSTERS['waist-tabs'];
+  const holes = Array.from({ length: A.positions }, (_, k) => T.nearestHoleCm + k * A.spacingCm); // from the band end
+  return { holes, buttonFromSideCm: holes[holes.length - 1], spacing: A.spacingCm, positions: A.positions };
+}
+
+/**
+ * Waistband pieces for a base with side vents: front band (lap to lap) and the
+ * back — one band side to side, or (cbZip) left / right back bands with the CB
+ * underlap on the right. backQ / frontQ = finished half-back / half-front waist.
+ * Drawn with the band length down the page (grainline down the fabric).
+ * Labels keep to x <= 2.6 cm; the grainline runs near the far edge.
+ */
+export function waistbandPieces({ idPrefix, backQ, frontQ, SA, lapCm, cbZip = false, closureLabel = 'CB' }) {
+  const W = COMMON_DEFAULTS.waistband, A = S.ADJUSTERS['waist-tabs'];
+  const tg = tabGeometry();
+  const w = W.widthCm, cx = w / 2, gx = w - 0.45;
   const rect = (L) => [[0, 0], [w, 0], [w, L], [0, L]];
-  const segEdge = ['end', 'long', 'end', 'long'];
-  const allow = { end: SA, long: SA };
-  const grain = (L) => ({ from: [w * 0.82, Math.min(6, L * 0.2)], to: [w * 0.82, Math.min(L - 3, Math.max(L * 0.5, 12))] });
+  const segEdge = ['endA', 'waistSeam', 'endB', 'topEdge'];
+  const allow = { endA: SA, waistSeam: SA, endB: SA, topEdge: SA };
   const lab = (text, x, y, size) => ({ text, at: [x, y], rotate: 90, ...(size ? { size } : {}) });
+  const grainSpan = (y0, y1) => (y1 - y0 >= 5 ? { from: [gx, y0], to: [gx, y1] } : { from: [gx, Math.max(1, (y0 + y1) / 2 - 2.5)], to: [gx, (y0 + y1) / 2 + 2.5] });
   // Front: y = 0 at the wearer's right lap end, through CF, to the left lap end.
   const Lf = 2 * frontQ + 2 * lapCm;
   const sR = lapCm, cf = lapCm + frontQ, sL = lapCm + 2 * frontQ;
-  const fMarks = [];
-  for (let k = 0; k < A.positions; k++) {
-    const d = T.reachCm + k * A.spacingCm;
-    fMarks.push({ type: 'button', at: [cx, sR + d] }, { type: 'button', at: [cx, sL - d] });
-  }
+  const bR = sR + tg.buttonFromSideCm, bL = sL - tg.buttonFromSideCm;
+  const fMarks = [{ type: 'button', at: [cx, bR], label: undefined }, { type: 'button', at: [cx, bL] }];
+  for (let k = 1; k < tg.positions; k++) fMarks.push({ type: 'position', at: [cx, sR + k * tg.spacing] }, { type: 'position', at: [cx, sL - k * tg.spacing] });
+  const r1y = bR + 1.5;
   const front = makePiece({
     id: `${idPrefix}/waistband-front`, name: 'Front waistband', copies: 1, onFold: false,
     outline: rect(Lf), segEdge, allow,
     notches: [[0, sR], [w, sR], [0, cf], [w, cf], [0, sL], [w, sL]],
-    marks: fMarks,
+    marks: fMarks.map(({ label, ...m }) => m),
     labels: [
-      lab('FRONT WAISTBAND', 0.6, sR + T.reachCm + 2 * A.spacingCm + 1.5, 'title'),
-      lab(`${cutText(1, false)} · interface the print layer · ${fmt(w)} cm finished`, 1.5, sR + T.reachCm + 2 * A.spacingCm + 1.5),
-      lab('link buttons · 3 tab positions each side (0 / 2.5 / 5 cm take-in)', 2.25, sR + T.reachCm + 2 * A.spacingCm + 1.5, 'small'),
+      lab('FRONT BAND', 0.6, r1y, 'title'),
+      lab(cutText(1, false), 1.55, r1y),
+      lab(`${fmt(w)} cm finished · interface print`, 2.2, r1y, 'small'),
+      lab('ticks: back band end at', 1.55, cf + 1.4, 'small'),
+      lab(`0 / ${fmt(tg.spacing)} / ${fmt(2 * tg.spacing)} cm take-in`, 2.1, cf + 1.4, 'small'),
       lab('R lap', 0.5, 0.4, 'small'), lab('R side', 0.5, sR + 0.3, 'small'),
       lab('CF', 0.5, cf + 0.3, 'small'), lab('L side', 0.5, sL + 0.3, 'small'),
     ],
-    grainline: grain(Lf),
+    grainline: grainSpan(Math.max(r1y, cf - 6), Math.min(bL - 1.5, cf + 6)),
   });
+  const tabMark = (y) => ({ type: 'tab', at: [cx, y], angle: 90 });
+  if (!cbZip) {
+    // One back band: y = 0 at the right side end, CB at backQ, left side end at 2 backQ.
+    const Lb = 2 * backQ;
+    const back = makePiece({
+      id: `${idPrefix}/waistband-back`, name: 'Back waistband', copies: 1, onFold: false,
+      outline: rect(Lb), segEdge, allow,
+      notches: [[0, backQ], [w, backQ]],
+      marks: [tabMark(0.6), tabMark(Lb - 0.6)],
+      labels: [
+        lab('BACK BAND', 0.6, 2.2, 'title'),
+        lab(cutText(1, false), 1.55, 2.2),
+        lab('interface print · tabs caught in both ends', 2.2, 2.2, 'small'),
+        lab('CB', 0.5, backQ + 0.3, 'small'),
+      ],
+      grainline: grainSpan(backQ + 1.5, Lb - 2),
+    });
+    return [front, back];
+  }
   // Back left: y = 0 at CB (buttonhole end) to the left side end (tab caught in).
   const backL = makePiece({
     id: `${idPrefix}/waistband-back-left`, name: 'Back waistband, left', copies: 1, onFold: false,
     outline: rect(backQ), segEdge, allow,
     notches: [],
-    marks: [{ type: 'buttonhole', at: [cx, W.cbButtonInsetCm], angle: 90 }, { type: 'tab', at: [cx, backQ - 0.6], angle: 90 }],
+    marks: [{ type: 'buttonhole', at: [cx, W.cbButtonInsetCm], angle: 90 }, tabMark(backQ - 0.6)],
     labels: [
-      lab('BACK BAND LEFT', 0.6, 3, 'title'),
-      lab(`${cutText(1, false)} · interface print`, 1.5, 3),
-      lab(`${closureLabel} end`, 2.4, 3, 'small'),
-      lab('side end: tab caught in', 2.4, Math.max(3, backQ - 9), 'small'),
+      lab('BACK BAND L', 0.6, 3, 'title'),
+      lab(cutText(1, false), 1.55, 3),
+      lab(`${closureLabel} end at top · tab end below`, 2.2, 3, 'small'),
     ],
-    grainline: { from: [w * 0.85, backQ * 0.55], to: [w * 0.85, backQ - 2] },
+    grainline: grainSpan(3, backQ - 1.6),
   });
   // Back right: y = 0 at the right side end (tab) to CB + underlap.
   const Lr = backQ + W.underlapCm;
@@ -542,56 +652,66 @@ export function waistbandPieces({ idPrefix, backQ, frontQ, SA, lapCm, closureLab
     id: `${idPrefix}/waistband-back-right`, name: 'Back waistband, right', copies: 1, onFold: false,
     outline: rect(Lr), segEdge, allow,
     notches: [[0, backQ], [w, backQ]],
-    marks: [{ type: 'tab', at: [cx, 0.6], angle: 90 }, { type: 'button', at: [cx, backQ + W.cbButtonInsetCm] }],
+    marks: [tabMark(0.6), { type: 'button', at: [cx, backQ + W.cbButtonInsetCm] }],
     labels: [
-      lab('BACK BAND RIGHT', 0.6, 3, 'title'),
-      lab(`${cutText(1, false)} · interface print`, 1.5, 3),
-      lab('side end: tab caught in', 2.4, 3, 'small'),
-      lab(`${closureLabel} · underlap ${fmt(W.underlapCm)} cm`, 2.4, Math.max(3, backQ - 8), 'small'),
+      lab('BACK BAND R', 0.6, 2.2, 'title'),
+      lab(cutText(1, false), 1.55, 2.2),
+      lab(`tab end at top · ${closureLabel} underlap ${fmt(W.underlapCm)} cm`, 2.2, 2.2, 'small'),
     ],
-    grainline: { from: [w * 0.85, Lr * 0.5], to: [w * 0.85, backQ - 3] },
+    grainline: grainSpan(2.2, backQ - 1),
   });
   return [front, backL, backR];
 }
 
-/** Total finished waistband length: front (with laps) + both backs (with the underlap). */
-export function waistbandTotalCm(waistCm, lapCm) {
-  return waistCm + 2 * lapCm + COMMON_DEFAULTS.waistband.underlapCm;
+/** Total finished waistband length: front (with laps) + back (+ the CB underlap with a CB zip). */
+export function waistbandTotalCm(waistCm, lapCm, cbZip = false) {
+  return waistCm + 2 * lapCm + (cbZip ? COMMON_DEFAULTS.waistband.underlapCm : 0);
 }
 
 /** How the split waistband, vents and tabs go together (shared with the shorts). */
-export function waistNotes({ waistCm, wbW, wbTotal, vent }) {
+export function waistNotes({ waistCm, wbW, wbTotal, vent, cbZip, hipY }) {
   const U = COMMON_DEFAULTS.waistband.underlapCm;
+  const tg = tabGeometry();
+  const max = (tg.positions - 1) * tg.spacing;
   return [
-    `Waistband ${fmt(wbW)} cm finished, in three pieces split at the side seams (${fmt(wbTotal, 1)} cm in all: finished waist ${fmt(waistCm, 2)} + ${fmt(vent.lapCm)} cm lap each side + ${fmt(U)} cm CB underlap). Each is cut with its length down the grain, so it fits any fabric width.`,
-    `Side vents: the side seams stay open ${fmt(vent.depthCm)} cm below the waist. The front carries a ${fmt(vent.lapCm)} cm lap (half that at the vent foot) under the back vent edge; bag both vent edges, then bar-tack across the vent foot.`,
-    `Adjuster tabs: bag each tab (one layer of each fabric) and catch it in the side end of a back band, between its two layers, so it folds to whichever face is out. It buttons onto the front band at 3 positions 2.5 cm apart with link buttons (a button on each face joined by a thread shank). First position: the back vent edge meets the side seam line (waist ${fmt(waistCm, 1)} cm). Third: the back laps 5 cm over the front at each side, fading to nothing at the vent foot (waist ${fmt(waistCm - 10, 1)} cm). The take-in is a flat lap, not a pleat, and works the same on either face because both vent edges are free.`,
-    'The waist tabs adjust the waist only; the hip is cut as drafted.',
+    `Waistband ${fmt(wbW)} cm finished, split at the side seams into a front band and ${cbZip ? 'two back bands that fasten at the CB zip with a link button' : 'one back band'} (${fmt(wbTotal, 1)} cm in all: finished waist ${fmt(waistCm, 2)} + ${fmt(vent.lapCm)} cm lap each side${cbZip ? ` + ${fmt(U)} cm CB underlap` : ''}). Each is cut with its length down the grain, so it fits any fabric width.`,
+    `Side vents: the side seams stay open ${fmt(vent.depthCm)} cm below the waist (the foot ${fmt(hipY - vent.depthCm)} cm above the hip line). The front carries a ${fmt(vent.lapCm)} cm lap (level with the side waist at the top, half as wide at the vent foot) under the back vent edge; bag both vent edges, then bar-tack across the vent foot.`,
+    `Adjuster tabs: bag each tab (one layer of each fabric) and catch it in a side end of the back band, between its two layers, so it folds to whichever face is out. Each tab has ${tg.positions} buttonholes ${fmt(tg.spacing)} cm apart and buttons onto one link button (a button on each face joined by a thread shank; use flat sew-through buttons) ${fmt(tg.buttonFromSideCm)} cm in front of the side seam. Farthest hole: the back vent edge meets the side seam line (waist ${fmt(waistCm, 1)} cm). Nearest hole: the back laps ${fmt(max)} cm over the front at the waist, fading to nothing at the vent foot (waist ${fmt(waistCm - 2 * max, 1)} cm) — like a ${fmt(max)} × ${fmt(vent.depthCm)} cm side dart, shown on the front piece by the dashed guides. The take-in is a flat lap, not a pleat, it works on either face because both vent edges are free, and no spare button sits under the lap.`,
+    `The waist tabs adjust the waist (up to ${fmt(2 * max)} cm) and, fading down the vents, the high hip (about ${fmt(max)} cm half-way down); the hip itself is cut as drafted, because the join below it is a fixed size.`,
   ];
 }
 
 export function tabPiece({ idPrefix, SA }) {
   const T = COMMON_DEFAULTS.tab;
-  const w = T.widthCm, Lr = T.seamInCm + T.reachCm + 1, P = T.pointCm;
+  const tg = tabGeometry();
+  const w = T.widthCm, Lr = T.seamInCm + tg.holes[tg.holes.length - 1] + T.pastHoleCm, P = T.pointCm;
   const outline = [[0, 0], [w, 0], [w, Lr], [w / 2, Lr + P], [0, Lr]];
   const segEdge = ['seam', 'edge', 'edge', 'edge', 'edge'];
   return makePiece({
     id: `${idPrefix}/tab`, name: 'Adjuster tab', copies: 2, onFold: false, outline, segEdge,
     allow: { seam: SA, edge: Math.min(SA, 1) },
     notches: [[0, T.seamInCm], [w, T.seamInCm]],
-    marks: [{ type: 'buttonhole', at: [w / 2, T.seamInCm + T.reachCm], angle: 90 }],
-    labels: [{ text: 'TAB', at: [0.25, 2.6], size: 'small' }, { text: 'Cut 2 each', at: [0.25, 3.2], size: 'small' },
-      { text: 'into back', at: [0.25, 0.6], size: 'small' }, { text: 'band end', at: [0.25, 1.1], size: 'small' }],
-    grainline: { from: [w * 0.85, 1.8], to: [w * 0.85, 4.6] },
+    marks: tg.holes.map((h) => ({ type: 'buttonhole', at: [w / 2, T.seamInCm + h], angle: 90 })),
+    labels: [
+      { text: 'TAB · cut 2 in each fabric', at: [0.3, T.seamInCm + 0.5], rotate: 90, size: 'small' },
+      { text: `${tg.positions} holes · ${fmt(tg.spacing)} cm apart`, at: [0.8, T.seamInCm + 0.5], rotate: 90, size: 'small' },
+      { text: 'into band end', at: [0.3, 0.4], size: 'small' },
+    ],
+    grainline: { from: [w - 0.5, T.seamInCm + 0.8], to: [w - 0.5, Lr - 0.3] },
   });
 }
 
-export function waistTabsAdjuster(vent) {
+export function waistTabsAdjuster(vent, cb = null) {
   const A = S.ADJUSTERS['waist-tabs'];
+  const tg = tabGeometry();
+  const perSide = (tg.positions - 1) * tg.spacing;
   return {
     id: 'waist-tabs', takesInCm: A.takesInCm, positions: A.positions, spacingCm: A.spacingCm, name: A.name, how: A.how,
     perSideCm: A.takesInCm / 2, ventDepthCm: r1(vent.depthCm), lapCm: vent.lapCm,
-    construction: `Waistband split at the side seams over ${fmt(vent.depthCm)} cm side vents. A bagged tab caught in the side end of each back band (between its layers, so it folds to either face) buttons onto the front band with link buttons at 3 positions ${A.spacingCm} cm apart; the back laps over the front's ${fmt(vent.lapCm)} cm lap by 0, ${fmt(A.spacingCm)} or ${fmt(2 * A.spacingCm)} cm per side.`,
+    // what the tabs take in at each level (cm of girth, fully taken in)
+    reach: { waistCm: 2 * perSide, highHipCm: perSide, highHipBelowWaistCm: r1(vent.depthCm / 2), hipCm: 0 },
+    tabHoles: tg.positions, buttonFromSideCm: tg.buttonFromSideCm, cbZip: !!(cb && cb.zip),
+    construction: `Waistband split at the side seams over ${fmt(vent.depthCm)} cm side vents. A bagged tab caught in each side end of the back band (between its layers, so it folds to either face) has ${A.positions} buttonholes ${A.spacingCm} cm apart and buttons onto one link button on the front band; the back laps over the front's ${fmt(vent.lapCm)} cm lap by 0, ${fmt(A.spacingCm)} or ${fmt(2 * A.spacingCm)} cm per side at the waist, fading to nothing at the vent foot.`,
   };
 }
 
@@ -695,6 +815,8 @@ export function pieceSVG(piece, showSA = true) {
       out.push(`<line x1="${n2(x - dx)}" y1="${n2(y - dy)}" x2="${n2(x + dx)}" y2="${n2(y + dy)}" stroke="${k}" stroke-width="0.12"/>`);
     } else if (mk.type === 'eyelet') {
       out.push(`<circle cx="${n2(x)}" cy="${n2(y)}" r="0.35" fill="none" stroke="${k}" stroke-width="0.05"/><circle cx="${n2(x)}" cy="${n2(y)}" r="0.15" fill="${k}"/>`);
+    } else if (mk.type === 'position') {
+      out.push(`<line x1="${n2(x - 1.5)}" y1="${n2(y)}" x2="${n2(x + 1.5)}" y2="${n2(y)}" stroke="${k}" stroke-width="0.04" stroke-dasharray="0.2 0.12"/>`);
     } else if (mk.type === 'tab') {
       out.push(`<rect x="${n2(x - 0.9)}" y="${n2(y - 0.35)}" width="1.8" height="0.7" fill="none" stroke="${k}" stroke-width="0.04" stroke-dasharray="0.15 0.1"/>`);
     } else {
@@ -895,7 +1017,7 @@ export function layoutLeftovers(x, fabricResult) {
   const items = {};
   for (const it of COMMON_DEFAULTS.charity) {
     if (fits(it.one)) items[it.id] = 'one';
-    else if (layers >= 2 ? fits(it.pair) : (fits([it.pair[0], 2 * it.pair[1]]) || fits([2 * it.pair[0], it.pair[1]]))) items[it.id] = 'pair';
+    else if (it.pair && (layers >= 2 ? fits(it.pair) : (fits([it.pair[0], 2 * it.pair[1]]) || fits([2 * it.pair[0], it.pair[1]])))) items[it.id] = 'pair';
     else items[it.id] = null;
   }
   return { areaCm2: Math.round(areaCm2), largestRectCm: [best.w * cell, best.hgt * cell], copies: layers, items };
@@ -908,7 +1030,7 @@ export function charityIdea(...leftovers) {
     const lo = los.find((l) => l.items && l.items[it.id]);
     if (!lo) continue;
     const how = lo.items[it.id] === 'one' ? `one ${it.one[0]} × ${it.one[1]} cm piece` : `two ${it.pair[0]} × ${it.pair[1]} cm panels`;
-    return { id: it.id, text: `The leftovers from your cutting layout have room for ${how} — enough for ${it.name}, which ${it.why}. SZUGAR makes these from offcuts and gives them to charity; you could too.` };
+    return { id: it.id, text: `The leftovers from your cutting layout have room for ${how} — enough for ${it.name} (${it.size}), which ${it.why}. SZUGAR makes these from offcuts and gives them to charity; you could too.` };
   }
   const big = los.map((l) => l.largestRectCm).sort((a, b) => b[0] * b[1] - a[0] * a[1])[0] || [0, 0];
   return { id: 'scraps', text: `The largest leftover is only about ${big[0]} × ${big[1]} cm — too small for a bag. Keep the scraps for patchwork, pocket bags or stuffing a draught excluder.` };

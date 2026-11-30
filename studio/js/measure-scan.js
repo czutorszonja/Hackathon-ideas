@@ -2,7 +2,14 @@
 //
 //   loadScanFile(file)                 -> {ok, object} | {ok:false, reason}
 //   normalizeScan(object3D, {heightCm}) -> {ok, mesh, heightCm, scaleApplied, scaleSource, warnings}
-//   measureBody(mesh, opts)            -> {ok, measurements, confidence, notes, slices}
+//   measureBody(mesh, opts)            -> {ok, measurements, confidence, limbConfidence,
+//                                          figureConfidence, notes, noteFigures, slices, landmarks}
+//
+// confidence ('good' | 'check' | 'poor') is about the skirt figures only (height,
+// bust, waist, hip, hipDepth, skirtLength), so a scan without arms is still
+// 'good' for a skirt. limbConfidence is the worst over the limb figures that
+// were measured; figureConfidence = {figure: 'good'|'check'|'poor'|'missing'}
+// for every figure; noteFigures = {note text: [figures it is about]}.
 //   measureScanFile(file, {heightCm})  -> everything above in one go
 //
 // Normalized convention: centimetres, Y up, feet at y = 0, torso axis at
@@ -33,7 +40,13 @@
 //              degrees, is ~2-4 cm further out and is NOT the shoulder point; it
 //              is only used to start following the arm. Checked against the
 //              generator's acromion and the Fit Standard / Aldrich shoulder
-//              (12-12.5 cm for a 90 cm bust).
+//              (12-12.5 cm for a 90 cm bust). The outer edge is looked for no
+//              further than 0.15 H out from the neck point, and a shoulder outside
+//              8-19 cm or more than 5 cm from 0.0115 x bust + 11 (Fit Standard) is
+//              dropped as a misread: with the arms raised past ~48 degrees, or in
+//              a T-pose, the outline runs along the arm and the shoulder tip can't
+//              be told from the front, so shoulder and armLength are then null
+//              with a note (backLength and upperArm are still read).
 //   backLength side-neck-point height minus waist height (vertical). Not the
 //              tape from the centre-back nape: the side neck point sits ~1.5-2 cm
 //              above the nape, which roughly cancels the 1-2 cm a tape gains
@@ -88,6 +101,19 @@ export const SEAT_ALLOWANCE_CM = 1.5;
 // Upper-arm and thigh figures within this distance (cm) of another part of the
 // body are flagged as possibly touching.
 const TOUCH_CM = 1.0;
+// The figures measureLimbs adds; each gets its own confidence.
+const LIMB_FIGURES = ['upperArm', 'thigh', 'shoulder', 'backLength', 'armLength', 'bodyRise'];
+const CORE_FIGURES = ['height', 'bust', 'waist', 'hip', 'hipDepth', 'skirtLength'];
+const LEVELS = ['good', 'check', 'poor'];
+// Shoulder search and plausibility (see shoulderSide): the outer shoulder edge
+// is looked for no further than this x height out from the neck point (the real
+// edge is <= 0.13 H out even on thick arms at 45 degrees; a raised arm's elbow
+// is >= 0.16 H out), and a
+// shoulder outside SHOULDER_RANGE_CM or more than SHOULDER_TOL_CM from the Fit
+// Standard's 0.0115 x bust + 11 is treated as a misread.
+const SHOULDER_REACH_H = 0.15;
+const SHOULDER_RANGE_CM = [8, 19];
+const SHOULDER_TOL_CM = 5;
 
 const fail = (reason) => ({ ok: false, reason });
 const round05 = (v) => Math.round(v * 2) / 2;
@@ -979,7 +1005,11 @@ export function measureBody(mesh, opts = {}) {
           for (let i = 0; i < hull.length; i++) dmin = Math.min(dmin, distToSegment(p, hull[i], hull[(i + 1) % hull.length]));
         }
         if (inside > 0) return flag(name === 'bust' ? 2 : 1, noteTouch);
-        if (dmin < 1.5) return flag(1, noteTouch);
+        // near but still a separate loop: the hull girth doesn't include it,
+        // so only warn when it is close enough that a real (noisier) scan may
+        // have fused it in places. At the bust an A-pose arm often hangs ~1 cm
+        // off the side; that alone doesn't make the bust figure too big.
+        if (dmin < (name === 'bust' ? 0.5 : 1.5)) return flag(1, noteTouch);
       }
     };
     touching(bust, 'bust', ARMS_NOTE);
@@ -1005,9 +1035,16 @@ export function measureBody(mesh, opts = {}) {
     try {
       limbs = measureLimbs({ arr, slicer, slice, axis, H, crotchY, crotchX, crotchFound, legPair, waist, bust, hip });
     } catch (e) {
-      limbs = { figures: {}, notes: [`We couldn’t read your arms and legs from this scan, so the upper-arm, thigh, shoulder and arm figures are missing. (${shortErr(e)})`], level: 1, slices: {} };
+      const note = `We couldn’t read your arms and legs from this scan, so the upper-arm, thigh, shoulder and arm figures are missing. (${shortErr(e)})`;
+      limbs = { figures: {}, notes: [note], level: 1, slices: {}, figLevel: Object.fromEntries(LIMB_FIGURES.map((k) => [k, 1])), noteFigures: { [note]: LIMB_FIGURES.slice() } };
     }
-    for (const n of limbs.notes) flag(limbs.level, n);
+    // The overall confidence stays about the skirt figures (height, bust,
+    // waist, hip, hip depth, skirt length), as before the limb figures were
+    // added: a scan without arms still reads 'good' for a skirt. The limb
+    // figures get their own confidence each, and their notes say which.
+    const coreLevel = level;
+    const coreNotes = notes.slice();
+    for (const n of limbs.notes) if (!notes.includes(n)) notes.push(n);
 
     const loopOut = (s) => {
       let pts = s.torso.pts;
@@ -1035,8 +1072,18 @@ export function measureBody(mesh, opts = {}) {
     return {
       ok: true,
       measurements,
-      confidence: ['good', 'check', 'poor'][level],
+      confidence: LEVELS[coreLevel],
+      limbConfidence: LEVELS[Math.max(0, ...LIMB_FIGURES.filter((k) => measurements[k] !== null).map((k) => limbs.figLevel[k]))],
+      figureConfidence: Object.fromEntries([
+        ...CORE_FIGURES.map((k) => [k, LEVELS[coreLevel]]),
+        ...LIMB_FIGURES.map((k) => [k, measurements[k] === null ? 'missing' : LEVELS[limbs.figLevel[k]]]),
+      ]),
       notes,
+      // which figures each note is about (skirt-figure notes name the skirt figures)
+      noteFigures: Object.fromEntries([
+        ...coreNotes.map((n) => [n, n.startsWith('Hip depth is measured') ? ['hipDepth'] : n.includes('body rise') ? [...CORE_FIGURES, 'bodyRise', 'thigh'] : CORE_FIGURES.slice()]),
+        ...limbs.notes.map((n) => [n, limbs.noteFigures[n] || LIMB_FIGURES.slice()]),
+      ]),
       slices: { bust: loopOut(bust), waist: loopOut(waist), hip: loopOut(hip), ...limbs.slices },
       landmarks: limbs.landmarks || {},
     };
@@ -1105,8 +1152,16 @@ function loopGap(a, b) {
 
 function measureLimbs({ arr, slicer, slice, axis, H, crotchY, crotchX, crotchFound, legPair, waist, bust, hip }) {
   const figures = {}, notes = [], slices = {}, landmarks = {};
+  // per-figure confidence: 0 good, 1 check, 2 poor; every limb note names the
+  // figures it is about, so a caller using only some figures can tell
+  const figLevel = Object.fromEntries(LIMB_FIGURES.map((k) => [k, 0]));
+  const noteFigures = {};
   let level = 0;
-  const flag = (lv, note) => { level = Math.max(level, lv); if (note && !notes.includes(note)) notes.push(note); };
+  const flag = (lv, note, figs) => {
+    level = Math.max(level, lv);
+    for (const k of figs) figLevel[k] = Math.max(figLevel[k], lv);
+    if (note && !notes.includes(note)) { notes.push(note); noteFigures[note] = figs.slice(); }
+  };
 
   // ---- thigh: one leg loop 5 cm below the crotch
   {
@@ -1126,7 +1181,7 @@ function measureLimbs({ arr, slicer, slice, axis, H, crotchY, crotchX, crotchFou
     if (!crotchFound) {
       // the thigh level hangs off the crotch: without one there is no thigh figure
     } else if (!legs.length || (!pair && s.torso)) {
-      flag(1, 'We couldn’t see your two legs separately just below the crotch, so the thigh figure is missing. Standing with feet slightly apart helps — or measure your thigh with a tape.');
+      flag(1, 'We couldn’t see your two legs separately just below the crotch, so the thigh figure is missing. Standing with feet slightly apart helps — or measure your thigh with a tape.', ['thigh']);
     } else {
       let touch = false;
       for (const g of legs) {
@@ -1137,9 +1192,9 @@ function measureLimbs({ arr, slicer, slice, axis, H, crotchY, crotchX, crotchFou
       }
       const gs = legs.map((g) => g.loop.hullPerimeter);
       figures.thigh = gs.reduce((a, b) => a + b, 0) / gs.length;
-      if (legs.length === 1) flag(1, 'Only one leg was clear just below the crotch, so the thigh figure comes from that leg alone.');
-      else if (Math.abs(gs[0] - gs[1]) > 0.08 * figures.thigh) flag(1, 'Your two thighs came out quite different in the scan — check the thigh figure with a tape.');
-      if (touch) flag(1, 'Your hands seem to touch your thighs in the scan — the thigh figure may be off. Re-scan with hands away from your legs, or check it with a tape.');
+      if (legs.length === 1) flag(1, 'Only one leg was clear just below the crotch, so the thigh figure comes from that leg alone.', ['thigh']);
+      else if (Math.abs(gs[0] - gs[1]) > 0.08 * figures.thigh) flag(1, 'Your two thighs came out quite different in the scan — check the thigh figure with a tape.', ['thigh']);
+      if (touch) flag(1, 'Your hands seem to touch your thighs in the scan — the thigh figure may be off. Re-scan with hands away from your legs, or check it with a tape.', ['thigh']);
       const best = legs[0];
       slices.thigh = { y: round1(y), side: best.side > 0 ? 'left' : 'right', loop: best.loop.pts.filter((_, i, a) => a.length <= 240 || i % Math.ceil(a.length / 240) === 0).map((p) => [round1(p[0] - axis[0]) + 0, round1(p[1] - axis[1]) + 0]) };
     }
@@ -1151,7 +1206,7 @@ function measureLimbs({ arr, slicer, slice, axis, H, crotchY, crotchX, crotchFou
   if (crotchFound) {
     const lean = Math.abs(Math.atan2(bust.torso.centroid[0] - hip.torso.centroid[0], bust.y - hip.y)) * 180 / Math.PI;
     if (lean > 1.5 || Math.abs(crotchX - axis[0]) > 2.5) {
-      flag(1, 'You seem to lean, or stand with your weight on one leg, in the scan — the body rise and thigh figures may be a little off. Standing straight with your weight on both feet helps.');
+      flag(1, 'You seem to lean, or stand with your weight on one leg, in the scan — the body rise and thigh figures may be a little off. Standing straight with your weight on both feet helps.', ['bodyRise', 'thigh']);
     }
   }
 
@@ -1185,6 +1240,11 @@ function measureLimbs({ arr, slicer, slice, axis, H, crotchY, crotchX, crotchFou
       const g = gain(i);
       if (!Number.isFinite(g)) continue;
       if (iNeck < 0) { if (g > 1) iNeck = i; continue; }
+      // the outer shoulder edge is never more than ~0.13 H out from the neck
+      // point (about 21 cm on a 165 cm body with thick arms at 45 degrees). Beyond
+      // that the outline is a raised arm, and the first steep step there is
+      // the elbow or the fingertips, not the shoulder.
+      if (pts[i] && pts[i].x > pts[iNeck].x + SHOULDER_REACH_H * H) break;
       if (g < 1 && pts[i].x > pts[iNeck].x + 0.03 * H) {
         // stays steep for the next centimetre
         let ok = true;
@@ -1192,7 +1252,11 @@ function measureLimbs({ arr, slicer, slice, axis, H, crotchY, crotchX, crotchFou
         if (ok) { iSh = i; break; }
       }
     }
-    if (iNeck < 0 || iSh < 0) return null;
+    if (iNeck < 0) return null;
+    const P = (i) => [axis[0] + side * pts[i].x, pts[i].y, pts[i].z];
+    // neck point found but no shoulder edge (arms raised high, or a T-pose):
+    // the back length only needs the neck point, so keep it
+    if (iSh < 0) return { neckPoint: P(iNeck), shoulderPoint: null, outerPoint: null };
     // iSh is the outer edge of the shoulder, over the deltoid. The shoulder
     // point a pattern cutter means (the bony tip, where the shoulder seam
     // ends) is further in: where the straight shoulder slope ends and the
@@ -1211,28 +1275,53 @@ function measureLimbs({ arr, slicer, slice, axis, H, crotchY, crotchX, crotchFou
         if (Number.isFinite(g) && g < gT) { iTip = i; break; }
       }
     }
-    const P = (i) => [axis[0] + side * pts[i].x, pts[i].y, pts[i].z];
+    // no rounding-over found inside the outer edge: the "edge" is not a
+    // shoulder (a raised arm's elbow or hand), so don't guess a point
+    if (iTip === iSh) return { neckPoint: P(iNeck), shoulderPoint: null, outerPoint: null };
     return { neckPoint: P(iNeck), shoulderPoint: P(iTip), outerPoint: P(iSh) };
   };
   const sh = { 1: shoulderSide(1), [-1]: shoulderSide(-1) };
-  const shBoth = [sh[1], sh[-1]].filter(Boolean);
+  // plausibility gate: a shoulder far from what the bust predicts (Fit
+  // Standard: 0.0115 x bust + 11, about 12 cm for a 90 cm bust; real bodies
+  // spread +-2-3 cm) is a misread, not a body. Drop the shoulder point (and so
+  // the arm length) but keep the neck point for the back length.
+  const shExpected = 0.0115 * bust.girth + 11;
+  let shRejected = false;
+  for (const side of [1, -1]) {
+    const s = sh[side];
+    if (!s || !s.shoulderPoint) continue;
+    const len = dist3(s.neckPoint, s.shoulderPoint);
+    if (len < SHOULDER_RANGE_CM[0] || len > SHOULDER_RANGE_CM[1] || Math.abs(len - shExpected) > SHOULDER_TOL_CM) {
+      sh[side] = { neckPoint: s.neckPoint, shoulderPoint: null, outerPoint: null };
+      shRejected = true;
+    }
+  }
+  const necks = [sh[1], sh[-1]].filter(Boolean);
+  const shBoth = necks.filter((s) => s.shoulderPoint);
+  if (necks.length) {
+    const napeY = necks.reduce((a, s) => a + s.neckPoint[1], 0) / necks.length;
+    figures.backLength = napeY - waist.y;
+    landmarks.neckPoints = necks.map((s) => s.neckPoint.map(round1));
+  } else {
+    flag(1, 'We couldn’t make out your neck in the scan, so the shoulder, back length and arm length figures are missing. Tie long hair up so your neck shows clearly.', ['shoulder', 'backLength', 'armLength']);
+  }
   if (shBoth.length) {
     figures.shoulder = shBoth.reduce((a, s) => a + dist3(s.neckPoint, s.shoulderPoint), 0) / shBoth.length;
-    const napeY = shBoth.reduce((a, s) => a + s.neckPoint[1], 0) / shBoth.length;
-    figures.backLength = napeY - waist.y;
-    landmarks.neckPoints = shBoth.map((s) => s.neckPoint.map(round1));
     landmarks.shoulderPoints = shBoth.map((s) => s.shoulderPoint.map(round1));
     if (shBoth.length === 2 && Math.abs(dist3(sh[1].neckPoint, sh[1].shoulderPoint) - dist3(sh[-1].neckPoint, sh[-1].shoulderPoint)) > 2) {
-      flag(1, 'Your two shoulders came out quite different in the scan — check the shoulder figure with a tape.');
+      flag(1, 'Your two shoulders came out quite different in the scan — check the shoulder figure with a tape.', ['shoulder', 'armLength']);
     }
-  } else {
-    flag(1, 'We couldn’t make out your neck and shoulder line in the scan, so the shoulder, back length and arm length figures are missing. Tie long hair up and keep your arms a little away from your body.');
+    if (shBoth.length === 1) flag(1, 'Only one shoulder was clear in the scan, so the shoulder figure comes from that side alone.', ['shoulder']);
+  } else if (necks.length) {
+    flag(1, shRejected
+      ? 'Your shoulder line didn’t read clearly in the scan (it came out far from a usual shoulder for your bust), so the shoulder and arm length figures are missing. Stand in an A-pose with your arms about 30 degrees from your body, or measure them with a tape.'
+      : 'We couldn’t make out where your shoulders end in the scan — usually because the arms are raised too high — so the shoulder and arm length figures are missing. Stand in an A-pose with your arms about 30 degrees from your body, or measure them with a tape.', ['shoulder', 'armLength']);
   }
 
   // ---- arms: follow each arm down in horizontal slices, fit its axis, then cut square to it
   const arms = [];
   for (const side of [1, -1]) {
-    const shs = sh[side];
+    const shs = sh[side] && sh[side].shoulderPoint ? sh[side] : null;
     const yTop = shs ? shs.outerPoint[1] - 6 : Math.min(0.78 * H, bust.y + 8);
     const yLock = Math.max(crotchY + 3, waist.y - 15);
     let prev = null, prev2 = null;
@@ -1314,7 +1403,7 @@ function measureLimbs({ arr, slicer, slice, axis, H, crotchY, crotchX, crotchFou
     armFig.push({ a, wrist, biceps, bicepsTouch });
   }
   if (!armFig.length) {
-    flag(1, 'We couldn’t follow your arms in the scan, so the upper-arm and arm length figures are missing. Stand in an A-pose with your arms a little away from your body.');
+    flag(1, 'We couldn’t follow your arms in the scan, so the upper-arm and arm length figures are missing. Stand in an A-pose with your arms a little away from your body.', ['upperArm', 'armLength']);
   } else {
     const bs = armFig.filter((f) => f.biceps);
     if (bs.length) {
@@ -1333,17 +1422,17 @@ function measureLimbs({ arr, slicer, slice, axis, H, crotchY, crotchX, crotchFou
       };
     }
     if (armFig.some((f) => f.bicepsTouch) || arms.some((a) => a.ok && a.touchFrac > 0.25)) {
-      flag(1, 'Your arms seem to touch your sides near the armpit or upper arm — the upper-arm figure may be off. Re-scan with your arms a little away from your body, or check it with a tape.');
+      flag(1, 'Your arms seem to touch your sides near the armpit or upper arm — the upper-arm figure may be off. Re-scan with your arms a little away from your body, or check it with a tape.', ['upperArm']);
     }
-    const ws = armFig.filter((f) => f.wrist && sh[f.a.side]);
+    const ws = armFig.filter((f) => f.wrist && sh[f.a.side] && sh[f.a.side].shoulderPoint);
     if (ws.length) {
       figures.armLength = ws.reduce((s, f) => s + dist3(sh[f.a.side].shoulderPoint, f.a.ps.to3D(f.wrist.s, f.wrist.arm.centroid)), 0) / ws.length;
       landmarks.wrists = ws.map((f) => f.a.ps.to3D(f.wrist.s, f.wrist.arm.centroid).map(round1));
     } else if (shBoth.length) {
-      flag(1, 'We couldn’t find your wrists in the scan, so the arm length is missing. Make sure your hands are in the scan.');
+      flag(1, 'We couldn’t find your wrists in the scan, so the arm length is missing. Make sure your hands are in the scan.', ['armLength']);
     }
   }
-  return { figures, notes, level, slices, landmarks };
+  return { figures, notes, level, slices, landmarks, figLevel, noteFigures };
 }
 
 // ===========================================================================
@@ -1361,7 +1450,10 @@ export async function measureScanFile(file, { heightCm } = {}) {
       mesh: norm.mesh,
       measurements: m.measurements,
       confidence: m.confidence,
+      limbConfidence: m.limbConfidence,
+      figureConfidence: m.figureConfidence,
       notes: m.notes,
+      noteFigures: m.noteFigures,
       warnings: norm.warnings,
       slices: m.slices,
       landmarks: m.landmarks,

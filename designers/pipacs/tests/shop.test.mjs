@@ -8,10 +8,10 @@ import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import {
-  BAND_IDS, DesignerShopPage, MAX_QUANTITY, MTM, bagHash, catalogueProblems, joinOf, parseBagHash, publicCatalogue,
+  BAND_IDS, BagStore, DesignerShopPage, MAX_QUANTITY, MTM, bagHash, catalogueProblems, joinOf, parseBagHash, publicCatalogue,
 } from "../js/shop.js";
 import { PIECES, SHOP } from "../js/catalogue.js";
-import { MODULE_KINDS, joinCircumference } from "../js/standard.js";
+import { MODULE_KINDS, bandFor, joinCircumference } from "../js/standard.js";
 
 const NOW = () => new Date(2026, 10, 28, 11, 15);
 const fresh = () => new DesignerShopPage({ now: NOW });
@@ -235,4 +235,128 @@ test("a demo order lowers stock, empties the bag and numbers itself", () => {
   assert.match(placed.order.demo, /no payment/);
   // The catalogue module itself is untouched: a fresh visit sees the original stock.
   assert.equal(fresh().findPiece(a.piece.id).piece.bands[a.band].stock, a.piece.bands[a.band].stock);
+});
+
+test("find_band gives the standard's own band and advises made to measure when it should", () => {
+  const page = fresh();
+  for (const m of [{ bust: 80, waist: 62, hip: 88 }, { bust: 100, waist: 80, hip: 108 }, { bust: 98, waist: 90, hip: 105 }, { hip: 130 }, { waist: 70 }]) {
+    const r = page.findBand(m);
+    const std = bandFor(m);
+    assert.equal(r.ok, true, JSON.stringify(m));
+    assert.equal(r.band, std.band, JSON.stringify(m));
+    assert.deepEqual(r.takeInCm, std.takeInCm);
+    assert.equal(r.madeToMeasureAdvised, Boolean(std.note));
+  }
+  // The largest girth decides: a band-C bust with a band-D waist is band D.
+  assert.equal(page.findBand({ bust: 100, waist: 90, hip: 108 }).band, "D");
+  // One girth far below the band top: it would stay loose, so made to measure is advised.
+  const loose = page.findBand({ bust: 80, waist: 90, hip: 95 });
+  assert.equal(loose.band, "D");
+  assert.equal(loose.madeToMeasureAdvised, true);
+  assert.match(loose.note, /Made to measure/);
+  // Larger than band F: no band.
+  const big = page.findBand({ bust: 140, waist: 120, hip: 150 });
+  assert.deepEqual([big.ok, big.band, big.madeToMeasureAdvised], [true, null, true]);
+  // A girth not given is named.
+  assert.match(page.findBand({ hip: 100 }).missing, /bust, waist/);
+  for (const bad of [{}, { bust: "100" }, { bust: 10 }, { hip: 500 }, { height: 170 }, { bust: Number.NaN }]) {
+    const refused = page.findBand(bad);
+    assert.equal(refused.ok, false, JSON.stringify(bad));
+    assert.ok(refused.reason);
+  }
+  assert.equal(page.version, 0, "find_band changed the page.");
+});
+
+test("the print filter is side 1's print: side 2 is always plain", () => {
+  const page = fresh();
+  const { prints, printLabels } = page.options();
+  assert.deepEqual(prints.slice().sort(), [...new Set(PIECES.map((p) => p.faces.side1.print))].sort());
+  assert.ok(!prints.includes("plain") || PIECES.some((p) => p.faces.side1.print === "plain"));
+  for (const print of prints) assert.ok(printLabels[print]);
+  const plain = page.searchPieces({ print: "plain" });
+  assert.equal(plain.count, PIECES.filter((p) => p.faces.side1.print === "plain").length);
+  assert.match(plain.note, /side 2 is plain/);
+});
+
+test("stock is told as a plain count, without scarcity words", () => {
+  const page = fresh();
+  const last = find((s) => s === 1);
+  const two = page.checkPiece({ pieceId: last.piece.id, band: last.band, quantity: 2 });
+  assert.equal(two.available, false);
+  assert.match(two.reason, /has 1 in stock in band/);
+  assert.doesNotMatch(two.reason, /\b(only|left)\b/i);
+});
+
+/** A localStorage stand-in that can be told to refuse writes. */
+class MemoryStorage {
+  constructor() {
+    this.items = new Map();
+    this.full = false;
+  }
+
+  getItem(key) {
+    return this.items.has(key) ? this.items.get(key) : null;
+  }
+
+  setItem(key, value) {
+    if (this.full) throw new Error("QuotaExceededError");
+    this.items.set(key, String(value));
+  }
+
+  removeItem(key) {
+    this.items.delete(key);
+  }
+}
+
+test("the bag is saved in the browser and comes back on the next visit", () => {
+  const storage = new MemoryStorage();
+  const a = find((s) => s >= 2);
+  const first = new DesignerShopPage({ now: NOW, store: new BagStore(storage) });
+  assert.equal(first.addToBag({ pieceId: a.piece.id, band: a.band, quantity: 2 }).ok, true);
+  assert.equal(first.addToBag({ pieceId: PIECES[0].id, madeToMeasure: true }).ok, true);
+  assert.equal(first.bagSaved, true);
+  const saved = JSON.parse(storage.getItem(BagStore.key()));
+  assert.deepEqual(saved, first.bag);
+  assert.ok(Object.keys(saved[0]).every((k) => ["pieceId", "size", "quantity"].includes(k)), "The saved bag holds more than the lines.");
+  const again = new DesignerShopPage({ now: NOW, store: new BagStore(storage) });
+  assert.deepEqual(again.bagSummary().lines, first.bagSummary().lines);
+  // Another tab changes the saved bag: reloadBag shows it and moves the version on.
+  first.setLineQuantity({ pieceId: a.piece.id, size: a.band, quantity: 1 });
+  const before = again.version;
+  assert.equal(again.reloadBag(), true);
+  assert.equal(again.version, before + 1);
+  assert.equal(again.bagSummary().lines[0].quantity, 1);
+  assert.equal(again.reloadBag(), false);
+  // A placed order empties the saved bag.
+  const placed = again.placeDemoOrder({ ...valid, expectedVersion: again.version });
+  assert.equal(placed.ok, true);
+  assert.equal(storage.getItem(BagStore.key()), null);
+  assert.equal(new DesignerShopPage({ store: new BagStore(storage) }).bagSummary().lineCount, 0);
+});
+
+test("a saved bag the shop would refuse is dropped line by line, and a full store is reported", () => {
+  const storage = new MemoryStorage();
+  const out = find((s) => s === 0);
+  const ok = find((s) => s >= 1);
+  storage.setItem(BagStore.key(), JSON.stringify([
+    { pieceId: ok.piece.id, size: ok.band, quantity: 1 },
+    { pieceId: out.piece.id, size: out.band, quantity: 1 },
+    { pieceId: "no-such-piece", size: "C", quantity: 1 },
+    { pieceId: ok.piece.id, size: "G", quantity: 1 },
+    { pieceId: ok.piece.id, size: "MTM", quantity: 99 },
+    "<img src=x onerror=alert(1)>",
+  ]));
+  const page = new DesignerShopPage({ store: new BagStore(storage) });
+  assert.deepEqual(page.bag, [{ pieceId: ok.piece.id, size: ok.band, quantity: 1 }]);
+  storage.setItem(BagStore.key(), "not json");
+  assert.deepEqual(new DesignerShopPage({ store: new BagStore(storage) }).bag, []);
+  storage.full = true;
+  const full = new DesignerShopPage({ store: new BagStore(storage) });
+  assert.equal(full.addToBag({ pieceId: ok.piece.id, band: ok.band }).ok, true);
+  assert.equal(full.bagSaved, false);
+  // No storage at all: the bag lives in the page only.
+  const none = fresh();
+  none.addToBag({ pieceId: ok.piece.id, band: ok.band });
+  assert.equal(none.bagSaved, false);
+  assert.equal(BagStore.browser(), null);
 });

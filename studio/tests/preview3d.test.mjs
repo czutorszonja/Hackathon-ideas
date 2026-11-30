@@ -367,20 +367,36 @@ test('outfit: joins coincide (base join ring == extension top ring, position and
   }
 });
 
-test('outfit: cloth stays outside the body (>= 0.5 cm) on the mannequin', () => {
+/**
+ * Worst clearance of a module's cloth over the mannequin. A waistband is
+ * drafted with about 1 cm of ease, so it (and the darted part down to the hip
+ * line) sits snug (>= 0.1 cm); everywhere else the cloth keeps >= 0.5 cm.
+ */
+function clearanceOf(m, prof, minY = -Infinity) {
+  const { positions, hidden, vertexCount } = m.mesh;
+  // (between the waist and the hip line a base keeps only the ease its darts leave: snug there too)
+  const bandTop = prof.waistY + 0.01; const bandBottom = prof.hipY - 0.5;
+  const isBase = m.kind === 'skirt-base' || m.kind === 'shorts-base';
+  let worst = Infinity; let worstBand = Infinity;
+  for (let i = 0; i < vertexCount; i++) {
+    if (hidden[i]) continue; // the shorts' centre walls, enclosed inside the body
+    const p = [positions[3 * i], positions[3 * i + 1], positions[3 * i + 2]];
+    if (p[1] < minY) continue;
+    const c = prof.clearance(p);
+    if (isBase && p[1] <= bandTop && p[1] >= bandBottom) worstBand = Math.min(worstBand, c); else worst = Math.min(worst, c);
+  }
+  return { worst, worstBand };
+}
+
+test('outfit: cloth stays outside the body (>= 0.5 cm, a snug waistband >= 0.1 cm) on the mannequin', () => {
   for (const body of [BODY, { heightCm: 158, bust: 100, waist: 82, hip: 108, hipDepth: 21 }]) {
     const prof = mannequinProfile(body);
     for (const name of Object.keys(OUTFITS)) {
       const o = buildOutfit(OUTFITS[name], prof);
       for (const m of o.modules) {
-        const { positions, hidden, vertexCount } = m.mesh;
-        let worst = Infinity;
-        for (let i = 0; i < vertexCount; i++) {
-          if (hidden[i]) continue; // the shorts' centre walls, enclosed inside the body
-          const c = prof.clearance([positions[3 * i], positions[3 * i + 1], positions[3 * i + 2]]);
-          if (c < worst) worst = c;
-        }
+        const { worst, worstBand } = clearanceOf(m, prof);
         assert.ok(worst >= 0.49, `${name}/${m.kind} on ${body.bust}/${body.waist}/${body.hip}: clearance ${worst.toFixed(2)} cm`);
+        assert.ok(worstBand >= 0.1, `${name}/${m.kind}: the waistband sits on the body, not in it (${worstBand.toFixed(2)} cm)`);
       }
     }
   }
@@ -431,7 +447,7 @@ test('body change: garments are drawn taken in to hug the body within their rang
     const sk = o.modules.find((m) => m.kind === 'skirt-base');
     const w = measureRing(sk, sk.ringRows[0]);
     assert.ok(w >= 79 - 10 - 0.5 && w <= 79 * 1.02 + prof.params.waist * 0 + 4, `waist ring ${w} within the adjust range`);
-    assert.ok(w >= prof.sampleGirth(prof.waistY) + 3, 'outside the body at the waist');
+    assert.ok(w >= prof.sampleGirth(prof.waistY) + 0.6, 'outside the body at the waist');
     waists.push(w);
   }
   assert.ok(waists[0] < waists[1] && waists[1] < waists[2], `taken in further as the body shrinks: ${waists.map((x) => x.toFixed(1))}`);
@@ -483,4 +499,400 @@ test('mannequin limbs follow upperArm and thigh measurements', () => {
   // small thigh gap below the crotch: the legs don't cross the centre line
   const k = thin.legAt(thin.crotchY - 8);
   assert.ok(k.cx - k.a > 0.3, 'thigh gap');
+});
+
+// ---------------------------------------------------------------------------
+// Honest sizes: a body bigger than the garment never makes the garment bigger
+// ---------------------------------------------------------------------------
+
+import { measureFabric } from '../js/garment-mesh.js';
+
+const bodyAt = (delta) => {
+  const g = changedGirths({ ...prof0.params }, delta);
+  return mannequinProfile({ ...prof0.params, ...g });
+};
+
+test('out-of-range body: finished sizes and join rings never grow; a tight module opens instead', () => {
+  for (const delta of [12, 20, 30]) {
+    const prof = bodyAt(delta);
+    for (const name of ['dress', 'trousers', 'misc']) {
+      const o = buildOutfit(OUTFITS[name], prof);
+      for (const m of o.modules) {
+        for (const r of m.ringRows) {
+          if (m.kind === 'bodice') {
+            // the fabric keeps its closed size; the lacing gapes past its maximum
+            near(measureFabric(m, r), r.fabricCirc, r.fabricCirc * 0.02, `+${delta} ${name}/bodice ${r.name}: fabric`);
+          } else {
+            const got = measureRing(m, r);
+            assert.ok(got <= r.draftCirc * 1.02, `+${delta} ${name}/${m.kind} d=${r.d}: drawn ${got.toFixed(1)} > finished ${r.draftCirc}`);
+            near(got, r.circ, r.circ * 0.02, `+${delta} ${name}/${m.kind} d=${r.d}: drawn at its set size`);
+          }
+        }
+        if (m.openCm > 0.5) assert.equal(m.fit.status, 'tight', `+${delta} ${name}/${m.kind}: an opening is always reported as tight`);
+        const { worst, worstBand } = clearanceOf(m, prof);
+        assert.ok(worst >= 0.45 && worstBand >= 0.08, `+${delta} ${name}/${m.kind}: cloth outside the body (${worst.toFixed(2)}, ${worstBand.toFixed(2)})`);
+      }
+      // the joins keep the standard's sizes exactly
+      const sl = o.modules.find((m) => m.kind === 'sleeve');
+      near(measureRing(sl, sl.ringRows[0]), JA, JA * 0.02, `+${delta}: sleeve join cloth stays at the standard size`);
+    }
+    const sk = buildOutfit(OUTFITS.dress, prof).modules;
+    const base = sk.find((m) => m.kind === 'skirt-base');
+    assert.equal(base.fit.status, 'tight');
+    assert.ok(base.openCm > 1, `+${delta}: the side vents open (${base.openCm.toFixed(1)} cm)`);
+    const bo = sk.find((m) => m.kind === 'bodice');
+    assert.equal(bo.fit.status, 'tight');
+    assert.ok(bo.extra.lacing.gapBustCm > bo.extra.lacing.maxGapCm, 'the lacing gapes past its maximum');
+  }
+  // +20 / +30: the skirt length can't close over the hips either, and says so
+  const o30 = buildOutfit(OUTFITS.dress, bodyAt(30));
+  const len = o30.modules.find((m) => m.kind === 'skirt-length');
+  assert.equal(len.fit.status, 'tight', len.fit.message);
+  near(measureRing(len, len.ringRows[0]), JS, JS * 0.02, 'skirt-length join cloth stays at the standard size');
+});
+
+test('fit messages: extensions without a base, a skirt length on big hips, a waist laced closed', () => {
+  const g = bodyGirths(prof0);
+  const alone = outfitFitReport([FX.skirtALine, FX.legWide, FX.sleevePuff], g);
+  for (const r of alone) assert.match(r.message, /Add a (skirt base|shorts base|bodice) to wear it\./, r.message);
+  const withBase = outfitFitReport([FX.skirtBase, FX.skirtALine], g, { profile: prof0 });
+  assert.match(withBase[1].message, /zips onto the skirt base/);
+  assert.doesNotMatch(withBase[1].message, /-\d/, 'no negative room');
+  const big = bodyAt(30);
+  const rep = outfitFitReport([FX.skirtBase, FX.skirtALine], bodyGirths(big), { profile: big });
+  assert.equal(rep[1].status, 'tight', rep[1].message);
+  // bust fits but the waist is laced closed with room to spare: say so
+  const f = moduleFit(FX.bodice, { bust: 91, waist: 64, hip: 99 });
+  assert.equal(f.status, 'fits');
+  assert.match(f.message, /laced closed at the waist with \d+(\.\d)? cm to spare/, f.message);
+  // a hip too big for the skirt base even though the waist is loose: tabs let out, and it says why
+  const h = moduleFit(FX.skirtBase, { waist: 60, hip: 107.5 });
+  assert.equal(h.status, 'tight');
+  assert.equal(h.setting.takeInCm, 0);
+  assert.match(h.message, /hips/);
+  // room to grow / shrink are the honest distances to the next size, from the waist
+  const m = moduleFit(FX.skirtBase, { waist: 72, hip: 98 });
+  const grow = Number(/grow about ([\d.]+)/.exec(m.message)[1]); const shrink = Number(/shrink about ([\d.]+)/.exec(m.message)[1]);
+  assert.equal(moduleFit(FX.skirtBase, { waist: 72 + grow + 0.2, hip: 98 }).status, 'tight');
+  assert.equal(moduleFit(FX.skirtBase, { waist: 72 + grow - 0.2, hip: 98 }).status, 'fits');
+  assert.equal(moduleFit(FX.skirtBase, { waist: 72 - shrink - 0.2, hip: 98 }).status, 'loose');
+  assert.equal(moduleFit(FX.skirtBase, { waist: 72 - shrink + 0.2, hip: 98 }).status, 'fits');
+});
+
+test('lacing cords ride over the underlay, never under it, at every opening', () => {
+  for (const delta of [0, 3, 5, 12]) {
+    const prof = bodyAt(delta - 1);
+    const b = buildOutfit([FX.bodice], prof).modules[0];
+    const P = b.trims.ribbon.positions;
+    let below = 0;
+    for (let i = 0; i < P.length; i += 3) {
+      const r = Math.hypot(P[i], P[i + 2]);
+      const under = b.bodiceRadius(P[i + 1], Math.atan2(P[i + 2], P[i])) - 0.1; // the underlay
+      if (r < under + 0.01) below++;
+    }
+    assert.equal(below, 0, `${delta}: ${below} cord vertices under the underlay`);
+    for (let i = 0; i < P.length; i += 3) assert.ok(prof.clearance([P[i], P[i + 1], P[i + 2]]) > 0, 'cord outside the body');
+  }
+});
+
+test('motion: moving sleeves and legs stay clear of the (still) body, cuffs included', () => {
+  for (const name of ['trousers', 'misc', 'balloon', 'maxi']) {
+    const o = built(name, bodyGirths(prof0));
+    for (const m of o.modules) {
+      const prep = prepareMotion(m.mesh);
+      if (!prep) continue;
+      for (const mode of ['sway', 'walk']) {
+        for (let t = 0; t < 4; t += 0.15) {
+          applyOutfitMotion(m.mesh, prep, t, { amplitude: 1, mode });
+          const { positions: P, hidden, vertexCount } = m.mesh;
+          for (let i = 0; i < vertexCount; i += 2) {
+            if (hidden[i]) continue;
+            const c = prof0.clearance([P[3 * i], P[3 * i + 1], P[3 * i + 2]]);
+            if (c < 0.45) assert.fail(`${name}/${m.kind} ${mode} t=${t.toFixed(2)}: ${c.toFixed(2)} cm`);
+          }
+        }
+      }
+      applyOutfitMotion(m.mesh, prep, 0, { mode: 'still' });
+    }
+  }
+});
+
+test('larger made-to-measure bodies: bodice, underlay and sleeves stay outside the body', async () => {
+  const { draftModule } = await import('../js/garments/index.js');
+  for (const meas of [{ bust: 112, waist: 84, hip: 104, height: 168, hipDepth: 20 }, { bust: 128, waist: 112, hip: 136, height: 172, hipDepth: 23 }]) {
+    const D = (k, o = {}) => { const r = draftModule(k, { measurements: meas, fit: { mode: 'measure' }, options: o }); assert.ok(r.ok, r.reason); return r.draft; };
+    const prof = mannequinProfile({ heightCm: meas.height, ...meas });
+    const o = buildOutfit([D('bodice'), D('sleeve', { length: 'wrist', shape: 'bishop' }), D('skirt-base'), D('skirt-length', { length: 'midi', shape: 'a-line' })], prof);
+    for (const m of o.modules) {
+      assert.equal(m.fit.status, 'fits', `${meas.bust}: ${m.fit.message}`);
+      const { worst, worstBand } = clearanceOf(m, prof);
+      assert.ok(worst >= 0.45 && worstBand >= 0.08, `${meas.bust}/${m.kind}: clearance ${worst.toFixed(2)} / ${worstBand.toFixed(2)}`);
+    }
+  }
+});
+
+// ---------------------------------------------------------------------------
+// Outfits on a body scan (the procedural sample scan, arms at 25 and 8 degrees)
+// ---------------------------------------------------------------------------
+
+import * as THREE from '../vendor/three/three.module.js';
+import { makeSampleBody } from '../js/sample-body.js';
+import { sliceBodyMesh, scanProfile } from '../js/preview3d.js';
+
+/** Signed distance (cm, negative inside) of p from a mesh, from its horizontal slice at p's height. */
+function meshClearance(geo) {
+  const P = geo.attributes.position.array; const I = geo.index.array;
+  const cache = new Map();
+  const slice = (y) => {
+    const key = Math.round(y * 4);
+    if (cache.has(key)) return cache.get(key);
+    const yy = key / 4; const segs = [];
+    for (let f = 0; f < I.length; f += 3) {
+      const pts = [];
+      for (const [a, b] of [[I[f], I[f + 1]], [I[f + 1], I[f + 2]], [I[f + 2], I[f]]]) {
+        const ya = P[3 * a + 1]; const yb = P[3 * b + 1];
+        if ((ya - yy) * (yb - yy) < 0) { const t = (yy - ya) / (yb - ya); pts.push([P[3 * a] + (P[3 * b] - P[3 * a]) * t, P[3 * a + 2] + (P[3 * b + 2] - P[3 * a + 2]) * t]); }
+      }
+      if (pts.length === 2) segs.push(pts);
+    }
+    cache.set(key, segs);
+    return segs;
+  };
+  return (p) => {
+    let inside = false; let d = Infinity;
+    for (const [a, b] of slice(p[1])) {
+      if ((a[1] > p[2]) !== (b[1] > p[2])) { const x = a[0] + ((p[2] - a[1]) * (b[0] - a[0])) / (b[1] - a[1]); if (x > p[0]) inside = !inside; }
+      const ex = b[0] - a[0]; const ez = b[1] - a[1];
+      const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * ex + (p[2] - a[1]) * ez) / (ex * ex + ez * ez || 1)));
+      d = Math.min(d, Math.hypot(p[0] - a[0] - t * ex, p[2] - a[1] - t * ez));
+    }
+    return inside ? -d : d;
+  };
+}
+
+test('outfit on a body scan: the torso follows the scan, sleeves follow its own arms, cloth stays outside it', () => {
+  for (const angle of [25, 8]) {
+    const geo = makeSampleBody({ heightCm: 166, bust: 92, waist: 72, hip: 98, armAngleDeg: angle });
+    const fit = sliceBodyMesh(new THREE.Mesh(geo), { waistY: 0.62 * 166, hipY: 0.505 * 166 });
+    assert.ok(fit.arms.right && Math.abs(fit.arms.right.angleDeg - angle) < 2.5, `arms found at ${angle} deg: ${JSON.stringify(fit.arms.right)}`);
+    near(fit.arms.right.upperArm, geo.userData.truth.upperArm, 2.5, 'upper arm girth from the scan');
+    const prof = scanProfile(fit, 166, 0.62 * 166, 0.505 * 166, {});
+    const clear = meshClearance(geo);
+    for (const name of ['dress', 'trousers', 'misc']) {
+      const o = buildOutfit(OUTFITS[name], prof, { girths: { ...TOP_OF_BAND, ...bodyGirths(prof), bust: 92, waist: 72, hip: 98 } });
+      for (const m of o.modules) {
+        assert.notEqual(m.fit.status, 'tight', `${angle}/${name}/${m.kind}: ${m.fit.message}`);
+        const { positions: P, hidden, vertexCount } = m.mesh;
+        let worst = Infinity; let at = null;
+        for (let i = 0; i < vertexCount; i += 2) {
+          if (hidden[i]) continue;
+          const p = [P[3 * i], P[3 * i + 1], P[3 * i + 2]];
+          if (p[1] < 8) continue; // a floor-length hem over the scan's feet
+          const c = clear(p);
+          if (c < worst) { worst = c; at = p; }
+        }
+        // arms resting on the body (8 deg) leave no room under them: the cloth tucks under, hidden
+        const tol = angle < 15 && (m.kind === 'bodice' || m.kind === 'sleeve') ? -1 : 0.1;
+        assert.ok(worst >= tol, `${angle}/${name}/${m.kind}: ${worst.toFixed(2)} cm at ${at.map((v) => v.toFixed(1))}`);
+      }
+    }
+  }
+});
+
+// ---------------------------------------------------------------------------
+// Review round 2: feet, mismatched joins, shading, wording, print scale, motion
+// ---------------------------------------------------------------------------
+
+const legStraightAnkle = mk('trouser-leg', { type: 'leg', anchor: 'join:trouser-leg', shape: 'straight', rings: [{ d: 0, circ: JT }, { d: 30, circ: 50 }, { d: 66, circ: 44 }] });
+
+test('trouser hems stay clear of the feet and heels: checked against the mannequin mesh itself, short and tall bodies', () => {
+  const bodies = [
+    { heightCm: 150, bust: 80, waist: 62, hip: 88, hipDepth: 18 },
+    { heightCm: 152, bust: 86, waist: 66, hip: 94, hipDepth: 19 },
+    { heightCm: 186, bust: 94, waist: 74, hip: 100, hipDepth: 23 },
+  ];
+  for (const body of bodies) {
+    const prof = mannequinProfile(body);
+    const clear = meshClearance(makeMannequin(body));
+    assert.ok(prof.footTopY > 6 && prof.footTopY < 14, `instep height ${prof.footTopY}`);
+    for (const leg of [FX.legBalloon, FX.legWide, FX.legFlared, legStraightAnkle]) {
+      const m = buildOutfit([FX.shorts, leg], prof).modules.find((x) => x.kind === 'trouser-leg');
+      assert.ok(m.bottomY >= prof.footTopY + 1, `${leg.shape3d.shape} on ${body.heightCm} cm: hem ${m.bottomY.toFixed(1)} above the instep ${prof.footTopY.toFixed(1)}`);
+      const { positions: P, vertexCount } = m.mesh;
+      let worstMesh = Infinity; let worstAna = Infinity;
+      for (let i = 0; i < vertexCount; i++) {
+        const p = [P[3 * i], P[3 * i + 1], P[3 * i + 2]];
+        if (p[1] > 30) continue;
+        worstMesh = Math.min(worstMesh, clear(p));
+        worstAna = Math.min(worstAna, prof.clearance(p)); // the analytic profile now counts the feet too
+      }
+      assert.ok(worstMesh > 0.3, `${leg.shape3d.shape} on ${body.heightCm} cm: ${worstMesh.toFixed(2)} cm from the mannequin mesh`);
+      assert.ok(worstAna >= 0.49, `${leg.shape3d.shape} on ${body.heightCm} cm: analytic clearance ${worstAna.toFixed(2)}`);
+    }
+  }
+  // the analytic clearance sees a foot: a point inside the heel is negative
+  const prof = mannequinProfile(bodies[0]);
+  const fx = 8.2 * (150 / 165);
+  assert.ok(prof.clearance([fx, 4, -2]) < 0, 'inside the foot');
+  assert.ok(prof.clearance([fx, prof.footTopY + 3, -12]) > 0, 'behind the heel, above it');
+});
+
+test("pieces whose joins don't match are reported as won't zip, and drawn unzipped with a gap", () => {
+  const g = bodyGirths(prof0);
+  const skirtC = mk('skirt-length', { type: 'tube', anchor: 'join:skirt-length', shape: 'a-line', rings: [{ d: 0, circ: JS + 10 }, { d: 20, circ: 140 }, { d: 43, circ: 160 }] }, { band: 'C', label: 'Skirt length (midi, a-line)' });
+  const sleeveD = mk('sleeve', { type: 'sleeve', anchor: 'join:sleeve', shape: 'straight', rings: [{ d: 0, circ: JA + 6 }, { d: 24.8, circ: 34 }, { d: 49.9, circ: 27 }] }, { band: 'D', label: 'Full-length straight sleeve' });
+  const rep = outfitFitReport([FX.skirtBase, skirtC, FX.bodice, sleeveD], g, { profile: prof0 });
+  const sk = rep.find((r) => r.kind === 'skirt-length'); const sl = rep.find((r) => r.kind === 'sleeve');
+  assert.equal(sk.status, 'mismatch', sk.message);
+  assert.match(sk.message, /won’t zip on/);
+  assert.match(sk.message, new RegExp(`${JS + 10} cm`));
+  assert.match(sk.message, new RegExp(`${JS} cm`));
+  assert.match(sk.message, /band C skirt length/);
+  assert.match(sk.message, new RegExp(`A band ${BAND} skirt length will zip on`));
+  assert.equal(sl.status, 'mismatch', sl.message);
+  assert.match(sl.message, /band D sleeve’s zip is \d+ cm and the band B bodice’s is \d+ cm/);
+  // without the base worn, nothing to compare against: not a mismatch
+  assert.notEqual(outfitFitReport([skirtC], g)[0].status, 'mismatch');
+  // matching pieces still zip on
+  for (const r of outfitFitReport(OUTFITS.dress, g, { profile: prof0 })) assert.notEqual(r.status, 'mismatch', r.message);
+  // the no-WebGL controller says the same
+  const ctl = createPreview(null, { body: BODY });
+  assert.equal(ctl.setOutfit([FX.skirtBase, skirtC]).find((r) => r.kind === 'skirt-length').status, 'mismatch');
+  // drawn: the extension hangs below its base, unzipped (its own zip half shown), not tucked inside
+  const o = buildOutfit([FX.skirtBase, skirtC, FX.bodice, sleeveD], prof0);
+  const base = o.modules.find((m) => m.kind === 'skirt-base'); const ext = o.modules.find((m) => m.kind === 'skirt-length');
+  assert.ok(ext.topY <= base.joinRings['skirt-length'].y - 2, `gap below the base: ${ext.topY.toFixed(1)} vs ${base.joinRings['skirt-length'].y.toFixed(1)}`);
+  assert.ok(ext.trims.zip && ext.trims.zip.positions.length > 0, 'its own zip half is drawn');
+  const sleeve = o.modules.find((m) => m.kind === 'sleeve');
+  assert.ok(sleeve.trims.zip && sleeve.trims.zip.positions.length > 0, 'the sleeve shows its unzipped zip');
+  assert.ok(sleeve.joinRings.sleeve.t > o.modules.find((m) => m.kind === 'bodice').joinRings.sleeve.t + 2, 'the sleeve hangs below the cap');
+});
+
+test('bodice shading is smooth through the bust apex (no near-duplicate rows, no normal jump)', () => {
+  for (const body of [BODY, { heightCm: 168, bust: 100, waist: 82, hip: 108, hipDepth: 21 }]) {
+    const prof = mannequinProfile(body);
+    const m = buildOutfit([FX.bodiceV], prof).modules[0];
+    const { positions: P, normals: N, vertexCount } = m.mesh;
+    const rows = new Map();
+    for (let i = 0; i < vertexCount; i++) {
+      const x = P[3 * i]; const y = P[3 * i + 1]; const z = P[3 * i + 2];
+      if (Math.abs(x - 6) > 0.5 || z <= 0 || y < prof.waistY + 2 || y > prof.armpitY - 1) continue;
+      const key = Math.round(y * 100);
+      if (!rows.has(key)) rows.set(key, { y, ny: N[3 * i + 1] });
+    }
+    const list = [...rows.values()].sort((a, b) => a.y - b.y);
+    assert.ok(list.length > 8, 'rows sampled');
+    for (let k = 1; k < list.length; k++) {
+      const dy = list[k].y - list[k - 1].y;
+      assert.ok(dy > 0.25, `rows ${list[k - 1].y.toFixed(2)} and ${list[k].y.toFixed(2)} nearly coincide`);
+      const rate = Math.abs(list[k].ny - list[k - 1].ny) / dy;
+      assert.ok(rate < 0.6, `normal turns ${rate.toFixed(2)} per cm at y = ${list[k].y.toFixed(2)} (a crease)`);
+    }
+  }
+});
+
+test('fit wording: zips by length, spare room, tabs let right out, bands, made to measure re-drafts', () => {
+  const g = bodyGirths(prof0);
+  const ext = outfitFitReport([FX.skirtBase, FX.skirtALine], g, { profile: prof0 })[1].message;
+  assert.match(ext, new RegExp(`zips onto the skirt base with its ${JS} cm zip, about \\d+ cm more than your hips and thighs there`), ext);
+  const alone = outfitFitReport([FX.sleevePuff], g)[0].message;
+  assert.match(alone, /with its \d+ cm zip.*\. Add a bodice to wear it\. Nothing to adjust\./, alone);
+  // waist tabs: both let right out reads as such (no "taken in 0 cm")
+  const eW = 79 - FX.skirtBase.draftGirths.waist;
+  const out = moduleFit(FX.skirtBase, { waist: 79 - Math.max(eW, 0.98) - 0.3, hip: 98 });
+  assert.equal(out.status, 'fits');
+  assert.match(out.message, /both tabs let right out/);
+  assert.doesNotMatch(out.message, /taken in 0 cm/);
+  assert.match(out.message, /before another band is needed/);
+  // made to measure: no "smaller band" advice, it is re-drafted
+  const mtm = { ...FX.skirtBase, fitMode: 'measure' };
+  const loose = moduleFit(mtm, { waist: 50, hip: 90 });
+  assert.equal(loose.status, 'loose');
+  assert.match(loose.message, /re-draft it to your new measurements/);
+  assert.doesNotMatch(loose.message, /band/);
+});
+
+test('waist tabs round to the nearest step within 0.5 cm: made to measure sits on the middle buttons', () => {
+  const eW = 79 - FX.skirtBase.draftGirths.waist;
+  const ease = Math.max(eW, GARMENT_MESH_CONSTANTS.GAP * 0 + 2 * Math.PI * 0.155);
+  for (const [want, steps] of [[4.9, 2], [4.6, 2], [4.4, 1], [2.1, 1], [0.4, 0], [9.6, 4]]) {
+    const gw = 79 - ease - want;
+    const f = moduleFit(FX.shorts, { waist: gw, hip: 98 });
+    assert.equal(f.setting.takeInCm, steps * 2.5, `take-in wanted ${want} cm: ${f.message}`);
+    if (steps === 2) assert.match(f.message, /both tabs on the middle button/);
+    // the band is never drawn into the body, even taken in a little past what is wanted
+    assert.ok(f.render.waist >= gw + 2 * Math.PI * 0.155 - 1e-9, `drawn waist ${f.render.waist} over the body ${gw}`);
+  }
+});
+
+test('print scale is true: u is cloth centimetres round every ring; folds run on, seams break', () => {
+  const o = buildOutfit([FX.skirtBase, FX.skirtFlared, FX.skirtBase, FX.skirtALine], prof0);
+  for (const m of o.modules.filter((x) => x.kind === 'skirt-length')) {
+    const part = m.parts[0];
+    const { rows, cols, gaps } = part.grid;
+    const C1 = cols + 1;
+    const gap = new Set(gaps);
+    for (const i of [0, rows - 1]) {
+      let du = 0; let arc = 0;
+      for (let j = 0; j < cols; j++) {
+        if (gap.has(j)) continue;
+        const a = i * C1 + j; const b = a + 1;
+        arc += Math.hypot(part.positions[3 * b] - part.positions[3 * a], part.positions[3 * b + 1] - part.positions[3 * a + 1], part.positions[3 * b + 2] - part.positions[3 * a + 2]);
+        du += Math.abs(part.uvs[2 * b] - part.uvs[2 * a]);
+      }
+      near(du, arc, arc * 0.002, `${m.shape3d.shape} row ${i}: u spans the arc length`);
+    }
+    // the a-line's front and back are cut on the fold: the print runs on across the centre back (column 0 == column cols)
+    if (m.shape3d.shape === 'a-line') for (let i = 0; i < rows; i++) near(part.uvs[2 * (i * C1)], part.uvs[2 * (i * C1 + cols)], 1e-3, 'continuous across the fold');
+  }
+  // the left sleeve is the same cloth as the right, not its mirror image: u runs the other way round
+  const s = buildOutfit([FX.bodice, FX.sleeveBell], prof0).modules.find((m) => m.kind === 'sleeve');
+  const R = s.parts[0]; const L = s.parts[2];
+  for (let k = 0; k < R.uvs.length; k += 2) assert.equal(L.uvs[k], -R.uvs[k]);
+  // seams are drawn where the print breaks on still pieces (skirt base centre back, shorts centre seams, bodice)
+  for (const m of buildOutfit([FX.skirtBase, FX.shorts, FX.bodice], prof0).modules) assert.ok(m.trims.seam && m.trims.seam.positions.length > 0, `${m.kind} seam lines`);
+});
+
+test('motion reads: long hems swing several cm, walking strides the legs in turn', () => {
+  const maxi = built('maxi').modules.find((m) => m.kind === 'skirt-length');
+  const prepS = prepareMotion(maxi.mesh);
+  const rest = new Float32Array(maxi.mesh.positions);
+  let most = 0;
+  for (let t = 0; t < 4; t += 0.2) {
+    applyOutfitMotion(maxi.mesh, prepS, t, { amplitude: 1, mode: 'sway' });
+    for (let i = 0; i < rest.length; i += 3) most = Math.max(most, Math.hypot(maxi.mesh.positions[i] - rest[i], maxi.mesh.positions[i + 2] - rest[i + 2]));
+  }
+  applyOutfitMotion(maxi.mesh, prepS, 0, { mode: 'still' });
+  assert.ok(most > 3.5, `a flared maxi hem sways ${most.toFixed(2)} cm`);
+  const legs = built('trousers', bodyGirths(prof0)).modules.find((m) => m.kind === 'trouser-leg');
+  const prepL = prepareMotion(legs.mesh);
+  const restL = new Float32Array(legs.mesh.positions);
+  let opposite = false; let stride = 0;
+  for (let t = 0.1; t < 2; t += 0.1) {
+    applyOutfitMotion(legs.mesh, prepL, t, { amplitude: 1, mode: 'walk' });
+    let dzR = 0; let dzL = 0;
+    for (let i = 0; i < restL.length; i += 3) {
+      const dz = legs.mesh.positions[i + 2] - restL[i + 2];
+      if (restL[i] > 0) dzR = Math.abs(dz) > Math.abs(dzR) ? dz : dzR; else dzL = Math.abs(dz) > Math.abs(dzL) ? dz : dzL;
+    }
+    stride = Math.max(stride, Math.abs(dzR));
+    if (dzR * dzL < 0 && Math.abs(dzR) > 1) opposite = true;
+  }
+  applyOutfitMotion(legs.mesh, prepL, 0, { mode: 'still' });
+  assert.ok(stride > 2.5, `trouser hems stride ${stride.toFixed(2)} cm`);
+  assert.ok(opposite, 'left and right legs swing in turn');
+});
+
+test('mannequin: the neck is part of the torso loft (no separate intersecting neck mesh)', () => {
+  const geo = makeMannequin(BODY);
+  const names = geo.userData.parts.map((p) => p.name);
+  assert.ok(!names.includes('neck'), names.join(','));
+  geo.computeBoundingBox();
+  const prof = mannequinProfile(BODY);
+  // the torso part still reaches up to the head
+  const t = geo.userData.parts.find((p) => p.name === 'torso');
+  let maxY = 0; const P = geo.attributes.position.array;
+  for (let i = t.start; i < t.start + t.count; i++) maxY = Math.max(maxY, P[3 * i + 1]);
+  assert.ok(maxY > prof.neckBaseY + 5, 'torso loft runs on up the neck');
+  assert.ok(prof.torsoTopY < prof.neckBaseY + 0.5, 'but the profile torso (for garments) still ends at the neck base');
 });

@@ -6,8 +6,8 @@
 // assistant and the page's own buttons and forms share one set of rules. This module
 // imports js/shop.js by the same URL index.html loads it from, so both use the same page
 // state. Operations return {ok: false, reason, field} when they refuse, and change nothing.
-import { App, BAND_IDS, MAX_QUANTITY } from "./js/shop.js";
-import { PIECES } from "./js/catalogue.js";
+import { App, BAND_IDS, GIRTH_LIMITS_CM, MAX_QUANTITY } from "./js/shop.js";
+import { PIECES, SHOP } from "./js/catalogue.js";
 
 /**
  * Describes the shop's operations as actions the agents can call.
@@ -23,6 +23,7 @@ export class SiteActions {
    */
   static registerActions(actions) {
     actions.register(SiteActions.readStateAction());
+    actions.register(SiteActions.findBandAction());
     actions.register(SiteActions.searchPiecesAction());
     actions.register(SiteActions.checkPieceAction());
     actions.register(SiteActions.addToBagAction());
@@ -56,9 +57,65 @@ export class SiteActions {
         length: { type: "string", enum: options.lengths, description: "Length of a skirt length, trouser legs or sleeves." },
         neckline: { type: "string", enum: options.necklines, description: "Neckline of a bodice." },
         maxPriceGBP: { type: "number", minimum: 0, maximum: 10000, description: "Highest band price in GBP." },
-        print: { type: "string", enum: options.prints, description: "A print on either face." },
+        print: { type: "string", enum: options.prints, description: SiteActions.printDescription(options) },
       },
     };
+  }
+
+  /**
+   * Say what the print values mean on this site, so the model names fabrics rightly.
+   *
+   * :param options: The page's searchable values.
+   * :return: The description of the print criterion.
+   */
+  static printDescription(options) {
+    const labels = options.prints.map((print) => `${print} = ${options.printLabels[print]}`).join("; ");
+    const note = SHOP.printNote ? ` ${SHOP.printNote}` : "";
+    return `The pattern of side 1, the printed or textured face (side 2 is always plain): ${labels}.${note} Call a fabric by its face name from the results.`;
+  }
+
+  /**
+   * The input of find_band: body girths in cm. The page asks for at least one.
+   *
+   * :return: The input schema.
+   */
+  static bandSchema() {
+    const [low, high] = GIRTH_LIMITS_CM;
+    const girth = (where) => ({ type: "number", minimum: low, maximum: high, description: `${where} girth in cm, as the visitor gave it.` });
+    return {
+      type: "object",
+      additionalProperties: false,
+      properties: {
+        bust: girth("Bust"),
+        waist: girth("Waist"),
+        hip: girth("Hip"),
+      },
+    };
+  }
+
+  /**
+   * Describe the read that matches body girths to a SZUGAR fit band.
+   *
+   * :return: The action definition.
+   */
+  static findBandAction() {
+    return {
+      name: "find_band",
+      description: "Find the SZUGAR fit band for bust, waist and hip girths in cm that the visitor gives, with the SZUGAR Fit Standard's own rule: the smallest band whose top covers every girth. Says how much the adjusters take in, and advises made to measure when no band is big enough or one girth would stay loose. Use it whenever the visitor gives measurements instead of a band; never work a band out yourself. It measures nothing. Changes nothing.",
+      effect: "read",
+      inputSchema: SiteActions.bandSchema(),
+      execute: SiteActions.findBand,
+    };
+  }
+
+  /**
+   * Find the band with the page's own method, which wraps the standard's bandFor.
+   *
+   * :param args: The validated girths.
+   * :return: The band and take-in, or ok false with a reason.
+   */
+  static findBand(args) {
+    return App.page.findBand(args);
   }
 
   /**

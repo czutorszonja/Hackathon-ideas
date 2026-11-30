@@ -294,7 +294,13 @@ function normalizeParams(p = {}) {
   const upperArm = clamp(Number(p.upperArm) || 0.31 * bust + 1, 18, 60);
   const thigh = clamp(Number(p.thigh) || 0.6 * hip + 0.5, 34, 100);
   const armAngleDeg = clamp(p.armAngleDeg == null || !Number.isFinite(Number(p.armAngleDeg)) ? ARM_ANGLE_DEG : Number(p.armAngleDeg), 5, 45);
-  return { heightCm, bust, waist, hip, hipDepth, upperArm, thigh, armAngleDeg };
+  // optional shoulder-joint position (cm), e.g. fitted to a body scan's arms
+  const fin = (v) => (v != null && Number.isFinite(Number(v)) ? Number(v) : null);
+  const shoulderX = fin(p.shoulderX) != null ? clamp(fin(p.shoulderX), 8, 30) : null;
+  const shoulderZ = fin(p.shoulderZ) != null ? clamp(fin(p.shoulderZ), -8, 8) : null;
+  // how far the forearm tips forwards from the upper arm (a relaxed arm: about 9 degrees)
+  const forearmFwdDeg = fin(p.forearmFwdDeg) != null ? clamp(fin(p.forearmFwdDeg), -15, 45) : 9;
+  return { heightCm, bust, waist, hip, hipDepth, upperArm, thigh, armAngleDeg, shoulderX, shoulderZ, forearmFwdDeg };
 }
 
 /** Default arm abduction (A-pose): wide enough for sleeves to clear a bodice. */
@@ -381,11 +387,11 @@ function buildStations(params) {
 
   // Arm (right, x > 0) as a polyline: shoulder joint -> elbow -> wrist -> hand.
   const tilt = (np.armAngleDeg * Math.PI) / 180;
-  const shoulder = [15.2 * s * bf, 0.796 * H, -0.8 * s];
+  const shoulder = [np.shoulderX != null ? np.shoulderX : 15.2 * s * bf, 0.796 * H, np.shoulderZ != null ? np.shoulderZ : -0.8 * s];
   const L1 = 0.18 * H; // upper arm
   const L2 = 0.142 * H; // forearm
   const d1 = [Math.sin(tilt), -Math.cos(tilt), 0];
-  const fwd = (9 * Math.PI) / 180;
+  const fwd = (np.forearmFwdDeg * Math.PI) / 180;
   const d2 = [Math.sin(tilt) * Math.cos(fwd), -Math.cos(tilt) * Math.cos(fwd), Math.sin(fwd)];
   const elbow = shoulder.map((v, i) => v + d1[i] * L1);
   // above the shoulder joint the arm root turns in towards the neck (so the
@@ -451,6 +457,8 @@ function buildStations(params) {
     armPath: { shoulder, d0, d1, d2, L1, L2, elbow, tStart: -3.5 * s, tEnd: (k2 + 16) * s, s },
     neckBaseY: 0.838 * H,
     shoulderY: 0.796 * H,
+    // highest point of the instep (the loft never overshoots its keys)
+    footTopY: Math.max(...foot.map((k) => k.cy + k.b)),
   };
 }
 
@@ -472,13 +480,15 @@ export function makeMannequin(params = {}) {
   const parts = [];
   const add = (name, part) => parts.push({ name, ...part });
 
-  add('torso', loftPart(st.torso, { segments: TORSO_SEGMENTS, step: 1.6, startCap: 2.2, endCap: 1.5, horizontal: true }));
+  // the torso runs on up into the neck as one loft (two intersecting meshes
+  // left a jagged, hard-shaded edge at the base of the neck)
+  const neckUp = st.neck.filter((k) => k.t > st.neckBaseY + 1.5);
+  add('torso', loftPart([...st.torso, ...neckUp], { segments: TORSO_SEGMENTS, step: 1.2, startCap: 2.2, endCap: 1.2, horizontal: true }));
   add('legR', loftPart(st.leg, { segments: LIMB_SEGMENTS, step: 2.2, endCap: 3, horizontal: true }));
   add('legL', loftPart(mirrorKeysX(st.leg), { segments: LIMB_SEGMENTS, step: 2.2, endCap: 3, horizontal: true }));
   add('armR', loftPart(st.arm, { segments: LIMB_SEGMENTS, step: 1.8, refU: [1, 0, 0], startCap: 1.2, endCap: 1.1 }));
   add('armL', loftPart(mirrorKeysX(st.arm), { segments: LIMB_SEGMENTS, step: 1.8, refU: [-1, 0, 0], startCap: 1.2, endCap: 1.1 }));
-  add('neck', loftPart(st.neck, { segments: LIMB_SEGMENTS, step: 1.5, startCap: 1, endCap: 1, horizontal: true }));
-  add('head', loftPart(st.head, { segments: 40, step: 1.2, startCap: 0.8, endCap: 1.6, horizontal: true }));
+  add('head', loftPart(st.head, { segments: TORSO_SEGMENTS, step: 0.8, startCap: 0.8, endCap: 1.6, horizontal: true }));
 
   // Feet: loft in local space, then rotate (toe-out) and place under each ankle.
   for (const side of [1, -1]) {
@@ -553,6 +563,7 @@ export function mannequinProfile(params = {}) {
     return pts;
   };
   const cache = new Map();
+  const torsoCache = new Map();
   const sectionAt = (y) => {
     const key = Math.round(y * 100);
     if (cache.has(key)) return cache.get(key);
@@ -621,11 +632,31 @@ export function mannequinProfile(params = {}) {
     return a.dist <= b.dist ? a.t : ap.L1 + b.t;
   };
   const ellipseR = (a, b, ang) => (a * b) / Math.hypot(b * Math.cos(ang), a * Math.sin(ang));
+  // ---- feet (lofted heel -> toe along local +z, turned out, under each ankle) ----
+  const footIt = makeInterpolator(st.foot);
+  const footClear = (p) => {
+    let best = Infinity;
+    if (p[1] > st.footTopY + 3) return best;
+    for (const sd of [1, -1]) {
+      const ang = sd * st.footToeOut;
+      const ca = Math.cos(ang); const sa = Math.sin(ang);
+      const X = p[0] - sd * st.footX; const Z = p[2] + 1.5 * st.s;
+      const lx = X * ca - Z * sa; const lz = X * sa + Z * ca;
+      const tc = clamp(lz, footIt.t0, footIt.t1);
+      const k = footIt.at(tc);
+      const dx = lx - k.c[0]; const dy = p[1] - k.c[1];
+      const th = Math.atan2(dy, dx);
+      const r = 1 / Math.pow(Math.pow(Math.abs(Math.cos(th) / k.a), k.n) + Math.pow(Math.abs(Math.sin(th) / k.b), k.n), 1 / k.n);
+      const d = Math.hypot(dx, dy) - r;
+      best = Math.min(best, Math.abs(lz - tc) > 0 ? Math.max(d, Math.abs(lz - tc)) : d);
+    }
+    return best;
+  };
   /**
    * Clearance (cm) of point p = [x, y, z] from the mannequin surface: positive
    * outside, negative inside. Uses the torso (with legs merged below the
-   * crotch, as a tape measure would), each leg and each arm; head, neck and
-   * feet are ignored. parts: optional subset of ['torso', 'legs', 'arms'].
+   * crotch, as a tape measure would), each leg, each arm and each foot; head
+   * and neck are ignored. parts: optional subset of ['torso', 'legs', 'arms', 'feet'].
    */
   const clearance = (p, parts = null) => {
     const use = (n) => !parts || parts.includes(n);
@@ -661,6 +692,7 @@ export function mannequinProfile(params = {}) {
         best = Math.min(best, Math.hypot(X, Y) - ellipseR(k.a, k.b, Math.atan2(Y, X)));
       }
     }
+    if (use('feet')) best = Math.min(best, footClear(p));
     return best;
   };
   const shoulderPointT = -3 * st.s;
@@ -675,6 +707,8 @@ export function mannequinProfile(params = {}) {
     armpitY: st.armpitY,
     shoulderY: st.shoulderY,
     neckBaseY: st.neckBaseY,
+    /** Top of the instep: trouser hems stop clear above it. */
+    footTopY: st.footTopY,
     torsoTopY: torso.t1,
     heightCm: st.H,
     aspect: BODY_ASPECT,
@@ -689,7 +723,16 @@ export function mannequinProfile(params = {}) {
     armParamOf,
     clearance,
     /** Torso-only section (no legs) as a convex polygon [[x, z], ...]. */
-    torsoSectionAt: (y) => convexHull2D(ring2D(torso, clamp(y, torso.t0, torso.t1))),
+    torsoSectionAt: (y) => {
+      const key = Math.round(clamp(y, torso.t0, torso.t1) * 100);
+      let h = torsoCache.get(key);
+      if (!h) {
+        h = convexHull2D(ring2D(torso, key / 100));
+        if (torsoCache.size > 4000) torsoCache.clear();
+        torsoCache.set(key, h);
+      }
+      return h;
+    },
     sampleGirth(y) {
       const hull = sectionAt(y);
       return hull.length ? polygonPerimeter(hull) : 0;

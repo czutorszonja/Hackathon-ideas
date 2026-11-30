@@ -44,12 +44,12 @@ const MISSING = {
 /** Draft one module. Never throws. */
 export function draftModule(kind, input = {}) {
   try {
-    const spec = MODULES[kind];
-    if (!spec) return refuse('kind', `Unknown piece "${kind}". Choose one of: ${KINDS.join(', ')}.`);
+    const spec = typeof kind === 'string' && Object.hasOwn(MODULES, kind) ? MODULES[kind] : null;
+    if (!spec) return refuse('kind', `Unknown piece "${typeof kind === 'symbol' ? kind.toString() : String(kind)}". Choose one of: ${KINDS.join(', ')}.`);
     const inp = input && typeof input === 'object' ? input : {};
     if (inp.options != null && typeof inp.options !== 'object') return refuse('options', 'Options are not in the expected form.');
     const given = inp.options || {};
-    for (const k of Object.keys(given)) if (!spec.options[k]) return refuse(`options.${k}`, `A ${spec.label.toLowerCase()} has no "${k}" option.`);
+    for (const k of Object.keys(given)) if (!Object.hasOwn(spec.options, k)) return refuse(`options.${k}`, `A ${spec.label.toLowerCase()} has no "${k}" option.`);
     const options = { ...spec.defaults, ...given };
     for (const [k, allowed] of Object.entries(spec.options)) {
       if (!allowed.includes(options[k])) return refuse(`options.${k}`, `${spec.label}: ${k} must be one of ${allowed.join(', ')}.`);
@@ -75,9 +75,14 @@ export function draftOutfit(modules, ctx = {}) {
     const drafts = [];
     for (let i = 0; i < modules.length; i++) {
       const mod = modules[i];
-      if (!mod || !MODULES[mod.kind]) return { ...refuse(`modules[${i}].kind`, `Unknown piece "${mod && mod.kind}".`), module: i };
+      if (!mod || typeof mod !== 'object' || typeof mod.kind !== 'string' || !Object.hasOwn(MODULES, mod.kind)) return { ...refuse(`modules[${i}].kind`, `Unknown piece "${mod && typeof mod === 'object' ? String(mod.kind) : String(mod)}". Choose one of: ${KINDS.join(', ')}.`), module: i };
       const r = draftModule(mod.kind, { measurements: c.measurements, fit: mod.fit || c.fit, options: mod.options, allowances: c.allowances });
-      if (!r.ok) return { ok: false, reason: `${MODULES[mod.kind].label}: ${r.reason}`, field: r.field, module: i, kind: mod.kind };
+      if (!r.ok) {
+        const label = MODULES[mod.kind].label;
+        // module refusals often name the piece already ("Skirt length: length must be…")
+        const reason = String(r.reason).startsWith(`${label}:`) || String(r.reason).startsWith(`A ${label.toLowerCase()}`) ? r.reason : `${label}: ${r.reason}`;
+        return { ok: false, reason, field: r.field, module: i, kind: mod.kind };
+      }
       drafts.push(r.draft);
     }
     const joinChecks = [], missing = [], warnings = [], notes = [];

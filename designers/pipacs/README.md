@@ -53,12 +53,13 @@ is told to serve the visitor: no upselling, urgency or discounts.
 | Action | Effect | Wraps |
 |---|---|---|
 | `get_designer_state` | read | `App.page.getState()` without the catalogue: bag and version, latest demo order, shop rules, the Fit Standard |
-| `search_pieces` | read | `App.page.searchPieces({kind, band, join, shape, length, neckline, maxPriceGBP, print})` |
+| `find_band` | read | `App.page.findBand({bust, waist, hip})`, which wraps the standard's `bandFor`: the smallest band whose top covers every girth, or made to measure |
+| `search_pieces` | read | `App.page.searchPieces({kind, band, join, shape, length, neckline, maxPriceGBP, print})`; `print` is side 1's (side 2 is always plain) |
 | `check_piece` | read | `App.page.checkPiece({pieceId, band \| madeToMeasure, quantity})` |
-| `add_to_bag` | write (runs at once) | `App.page.addToBag(...)`, the cards' Add button |
+| `add_to_bag` | write (runs at once) | `App.page.addToBag(...)`, the cards' Add button. The bag is kept in this browser (`localStorage`, lines only), so it survives a reload |
 | `place_demo_order` | irreversible (dialog in `site.js`) | `App.page.placeDemoOrder({name, email, fulfilment, address, expectedVersion})`, checked first by `checkOrder` |
 
-It cannot take payment, make or post pieces, take measurements, sell patterns, alter other
+It cannot take payment, make or post pieces, take measurements (it only matches girths the visitor gives to a band), sell patterns, alter other
 clothes, dye to order, send swatches, take discount codes or track orders.
 
 ## Other agent sites
@@ -68,14 +69,21 @@ network name). Another site's assistant (such as the SZUGAR Studio) runs this ne
 its own visitor's browser, after the visitor allows it on a consent card. It gets none of
 the page's tools, only what `bridge/bridge-actions.js` shares:
 
-- `search_pieces` and `check_piece` with every site (`"*"`): public catalogue facts only,
-  computed on a fresh page object, without any visitor's bag;
+- `find_band`, `search_pieces` and `check_piece` with every site (`"*"`): the band rule and
+  public catalogue facts only, computed on a fresh page object, without any visitor's bag;
 - `add_to_bag` only with `http://127.0.0.1:8080` (the SZUGAR Studio): it opens a window on
   this site (`bridge/bag-window.js`) that shows the piece, size and price; the visitor adds
-  it or cancels there, and can open the shop with the line in the bag (`#bag=...`). The
-  calling assistant gets back only a reference and the line. No personal details are asked.
+  it or cancels there. Because the window is on this site's origin, "Add to my bag" saves
+  the line in the same browser bag the shop page shows (an open shop tab updates at once),
+  and the caller gets `{ok: true, addedToBag: true, reference, line, bag, shopUrl, message}`.
+  When the browser keeps no site data, nothing can be saved: the window says so, and the
+  caller gets `addedToBag: false` with a `shopUrl` carrying `#bag=...` that the visitor must
+  open to put the line in a bag. No personal details are asked.
 
-The public catalogue is also at `catalogue.json`.
+The public catalogue is also at `catalogue.json`. Partners should read it through the
+bridge's `search_pieces`: the skill's local `serve_site.mjs` sends no
+`Access-Control-Allow-Origin` header for `catalogue.json` (only `_headers` on a static host
+does), so a cross-origin `fetch` of it fails in the local demo.
 
 ## Hosting
 

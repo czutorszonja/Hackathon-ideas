@@ -3,11 +3,16 @@
 //
 // A partner's write runs in a window on this site that the visitor sees, not in the
 // partner's page. This module shows the piece, its size and its price there, with the
-// shop's stylesheet, and asks the visitor to add it or cancel. On "Add to my bag" it gives
-// a link that opens the shop page with the line in its bag (#bag=..., which js/shop.js
-// reads when the page loads). It takes no personal details, and the calling assistant gets
-// back only a reference and the line that was added.
-import { DesignerShopPage, bagHash, sizeArgs } from "../js/shop.js";
+// shop's stylesheet, and asks the visitor to add it or cancel.
+//
+// The window is on the shop's own origin, so "Add to my bag" saves the line in the same
+// browser bag the shop page shows (BagStore in js/shop.js); an open shop tab updates at
+// once. When the browser keeps no site data (a private window, blocked storage), nothing
+// can be saved: the window says so and gives a link that opens the shop page with the line
+// in its bag (#bag=..., which js/shop.js reads when the page loads), and the caller is told
+// the line is not in a bag yet. It takes no personal details. The calling assistant gets
+// back a reference, the line, whether it is in the bag, and the shop link.
+import { BagStore, DesignerShopPage, bagHash, sizeArgs } from "../js/shop.js";
 import { DESIGNER } from "../js/catalogue.js";
 import { SiteActions } from "../site-actions.js";
 
@@ -15,9 +20,8 @@ import { SiteActions } from "../site-actions.js";
  * Shares "add to bag" with the sites listed in CALLERS, with the rules the page's own Add
  * button uses.
  *
- * The window starts a fresh page object, as a fresh visit would, so it cannot see the
- * visitor's bag on another tab. The line reaches the bag on the shop page through the link
- * this window gives.
+ * The window's page object reads the visitor's saved bag, so its checks count what is
+ * already there, and adds to that same saved bag.
  */
 export class BagWindow {
   /**
@@ -37,6 +41,11 @@ export class BagWindow {
    * The confirm button's label, which says what it does.
    */
   static CONFIRM_LABEL = "Add to my bag";
+
+  /**
+   * The confirm button's label when the browser keeps no bag, so only a link can be given.
+   */
+  static LINK_LABEL = "Get a link that adds it";
 
   /**
    * The shop page, which reads the bag link when it loads.
@@ -77,7 +86,7 @@ export class BagWindow {
   static definition() {
     return {
       name: "add_to_bag",
-      description: `Add one ${DESIGNER.name} piece in one fit band, or made to measure, to the visitor's bag at ${DESIGNER.name}. Call it only when the visitor asks, with an id from a search. A window opens on this site, where the visitor checks the piece, size and price and can open the shop with it in their bag. It takes no personal details, so never ask for any. It returns once the visitor has added it or cancelled there: ok true with a reference and the line added, or ok false with the shop's reason. Nothing is ordered or paid.`,
+      description: `Add one ${DESIGNER.name} piece in one fit band, or made to measure, to the visitor's bag at ${DESIGNER.name}. Call it only when the visitor asks, with an id from a search. A window opens on that shop's site, where the visitor checks the piece, size and price and confirms. It takes no personal details, so never ask for any. It returns once the visitor has confirmed or cancelled there. ok false: nothing was added; tell them the reason. ok true with addedToBag true: the line is saved in their bag at ${DESIGNER.name} in this browser; give them shopUrl to check out there. ok true with addedToBag false: the browser keeps no bag, so it is NOT in a bag yet; say so and give them shopUrl, which opens the shop with the line in its bag. Repeat the facts in result.message, never more. Nothing is ordered or paid.`,
       // The visitor can change or remove the line on the shop page. A shared write opens
       // this window either way.
       effect: "write",
@@ -99,7 +108,9 @@ export class BagWindow {
    * :return: A refusal now, or a promise of the result or the visitor's cancel.
    */
   static start(args, context) {
-    const page = new DesignerShopPage();
+    // The visitor's saved bag, or none when the browser keeps no site data.
+    const store = BagStore.browser();
+    const page = new DesignerShopPage({ store });
     const check = page.checkPiece(args);
     // A line the shop would refuse gets no window content, only the shop's reason.
     if (!check.ok || !check.canAddToBag) {
@@ -116,9 +127,11 @@ export class BagWindow {
         quantity: check.quantity,
       },
       check: check,
+      canSave: store !== null,
       caller: BagWindow.hostOf(context?.callerOrigin),
       done: false,
       result: null,
+      linkOpened: false,
     };
     return new Promise(BagWindow.show.bind(null, state));
   }
@@ -139,7 +152,7 @@ export class BagWindow {
     document.body.classList?.add("bag-window");
     const box = BagWindow.element("main", "");
     state.box = box;
-    const confirmButton = BagWindow.element("button", BagWindow.CONFIRM_LABEL, "btn btn-primary");
+    const confirmButton = BagWindow.element("button", state.canSave ? BagWindow.CONFIRM_LABEL : BagWindow.LINK_LABEL, "btn btn-primary");
     confirmButton.type = "button";
     const cancelButton = BagWindow.element("button", "Cancel", "btn btn-quiet");
     cancelButton.type = "button";
@@ -199,7 +212,9 @@ export class BagWindow {
     const intro = BagWindow.element("section", "");
     intro.append(
       BagWindow.element("h1", "Add this piece to your bag?"),
-      BagWindow.element("p", `The assistant on ${state.caller} asked us to add this piece to your bag. Nothing is ordered or paid here. You can change or remove it in your bag on the shop page.`),
+      BagWindow.element("p", state.canSave
+        ? `The assistant on ${state.caller} asked us to add this piece to your bag. If you add it, it is kept in your bag on the ${BagWindow.SITE_NAME} shop in this browser, where you can change or remove it. Nothing is ordered or paid here.`
+        : `The assistant on ${state.caller} asked us to add this piece to your bag. This browser is not keeping site data for us, so we cannot hold a bag here: you will get a link that opens the shop with this piece in its bag. Nothing is ordered or paid here.`),
       BagWindow.element("p", `${DESIGNER.name} is a fictional demo shop: no payment is taken and nothing is made or posted.`, "demo-tag"),
     );
     return intro;
@@ -252,6 +267,8 @@ export class BagWindow {
     if (state.done || state.result) {
       return;
     }
+    // Another tab may have changed the saved bag while this window was open.
+    state.page.reloadBag();
     const added = state.page.addToBag({
       pieceId: state.request.pieceId,
       ...sizeArgs(state.request.size),
@@ -262,18 +279,53 @@ export class BagWindow {
       state.error.hidden = false;
       return;
     }
-    state.result = {
-      ok: true,
-      reference: BagWindow.reference(),
-      added: {
-        pieceId: state.request.pieceId,
-        size: state.request.size,
-        quantity: state.request.quantity,
-        price: state.check.price,
-      },
-    };
+    // True only when the browser really kept the bag with this line in it.
+    state.saved = state.page.bagSaved;
+    state.reference = BagWindow.reference();
+    state.result = BagWindow.result(state, added.bag);
     state.box.replaceChildren(BagWindow.addedPanel(state));
     state.continueLink.focus();
+  }
+
+  /**
+   * The caller's result, which says plainly whether the line is in a bag.
+   *
+   * :param state: The window's state, after the visitor confirmed.
+   * :param bag: The bag after the add, from the shop's addToBag.
+   * :return: The result.
+   */
+  static result(state, bag) {
+    const line = {
+      pieceId: state.request.pieceId,
+      name: state.check.name,
+      size: state.request.size,
+      sizeLabel: state.check.sizeLabel,
+      quantity: state.request.quantity,
+      price: state.check.price,
+    };
+    const what = `${line.quantity} × ${line.name}, ${line.sizeLabel} (${line.price})`;
+    if (state.saved) {
+      return {
+        ok: true,
+        addedToBag: true,
+        reference: state.reference,
+        line,
+        bag: { itemCount: bag.itemCount, subtotal: bag.subtotal },
+        shopUrl: BagWindow.shopLink(null),
+        message: `${what} is in the visitor's bag at ${BagWindow.SITE_NAME}, saved in this browser. Bag: ${bag.itemCount} item${bag.itemCount === 1 ? "" : "s"}, ${bag.subtotal}. They can review it and check out at the shop page (shopUrl). Nothing is ordered or paid yet.`,
+      };
+    }
+    return {
+      ok: true,
+      addedToBag: false,
+      reference: state.reference,
+      line,
+      shopUrl: BagWindow.shopLink([state.request]),
+      linkOpened: state.linkOpened,
+      message: state.linkOpened
+        ? `This browser keeps no bag for ${BagWindow.SITE_NAME}, so ${what} is not saved in a bag. The visitor opened the shop in a new tab with the link, which puts it in that tab's bag until they close it. The same link (shopUrl) adds it again. Nothing is ordered or paid.`
+        : `Not in a bag yet: this browser keeps no bag for ${BagWindow.SITE_NAME}. To add ${what}, the visitor opens shopUrl, which opens the shop with it in the bag. Nothing is ordered or paid.`,
+    };
   }
 
   /**
@@ -285,36 +337,52 @@ export class BagWindow {
    */
   static addedPanel(state) {
     const panel = BagWindow.element("section", "", "panel");
-    const link = BagWindow.element("a", "Continue to the shop with this in my bag", "btn btn-primary");
-    link.href = BagWindow.shopLink([state.request]);
+    const link = BagWindow.element("a", state.saved
+      ? `Open my bag at ${DESIGNER.shortName}`
+      : "Open the shop with this in my bag", "btn btn-primary");
+    link.href = state.result.shopUrl;
     link.target = "_blank";
     link.rel = "noopener";
     link.addEventListener("click", BagWindow.finishSoon.bind(null, state));
     state.continueLink = link;
-    const back = BagWindow.element("button", "Back to the chat", "btn btn-quiet");
+    const back = BagWindow.element("button", state.saved ? "Back to the chat" : "Back to the chat without adding", "btn btn-quiet");
     back.type = "button";
     back.addEventListener("click", BagWindow.finish.bind(null, state));
     const actions = BagWindow.element("div", "", "actions");
     actions.append(link, back);
-    panel.append(
-      BagWindow.element("h2", "Added to your bag"),
-      BagWindow.element("p", `${state.request.quantity} × ${state.check.name}, ${state.check.sizeLabel}: ${state.check.price}.`),
-      BagWindow.element("p", "Your reference"),
-      BagWindow.element("p", state.result.reference, "reference"),
-      BagWindow.element("p", "Open the shop to see it in your bag and check out there. This window then closes, and the chat gets the reference and the line."),
-      actions,
-    );
+    const line = `${state.request.quantity} × ${state.check.name}, ${state.check.sizeLabel}: ${state.check.price}.`;
+    if (state.saved) {
+      panel.append(
+        BagWindow.element("h2", "Added to your bag"),
+        BagWindow.element("p", line),
+        BagWindow.element("p", `It is saved in your bag on the ${BagWindow.SITE_NAME} shop in this browser, so it is still there if you go back to the chat. Check out there whenever you like.`),
+        BagWindow.element("p", "Your reference"),
+        BagWindow.element("p", state.reference, "reference"),
+        BagWindow.element("p", "Either button closes this window and tells the chat what is in your bag."),
+        actions,
+      );
+    } else {
+      panel.append(
+        BagWindow.element("h2", "Not in a bag yet: open the shop to add it"),
+        BagWindow.element("p", line),
+        BagWindow.element("p", "This browser is not keeping site data for us, so we could not save a bag. The link opens the shop in a new tab with this piece in its bag. If you go back to the chat without it, nothing is added; the chat gets the same link to give you later."),
+        BagWindow.element("p", "Your reference"),
+        BagWindow.element("p", state.reference, "reference"),
+        actions,
+      );
+    }
     return panel;
   }
 
   /**
-   * Build the link to the shop page that carries bag lines.
+   * Build the link to the shop page: to its bag section, or one that carries bag lines.
    *
-   * :param lines: The lines, each with pieceId, size and quantity.
+   * :param lines: The lines, each with pieceId, size and quantity, or null for a plain
+   *   link to the bag (when the lines are already saved in it).
    * :return: The link.
    */
   static shopLink(lines) {
-    return `${BagWindow.SHOP_PAGE}${bagHash(lines)}`;
+    return `${BagWindow.SHOP_PAGE}${lines ? bagHash(lines) : "#bag"}`;
   }
 
   /**
@@ -324,6 +392,7 @@ export class BagWindow {
    * :param state: The window's state.
    */
   static finishSoon(state) {
+    state.linkOpened = true;
     setTimeout(BagWindow.finish.bind(null, state), 300);
   }
 
@@ -338,7 +407,8 @@ export class BagWindow {
     }
     state.done = true;
     clearTimeout(state.timer);
-    state.resolve(state.result);
+    // Rebuilt so it says whether the visitor opened the link.
+    state.resolve(BagWindow.result(state, state.page.bagSummary()));
   }
 
   /**
@@ -375,7 +445,7 @@ export class BagWindow {
       return;
     }
     state.done = true;
-    state.resolve(state.result || {
+    state.resolve(state.result ? BagWindow.result(state, state.page.bagSummary()) : {
       ok: false,
       reason: "The visitor did not answer in the shop's window in time. Nothing was added.",
     });

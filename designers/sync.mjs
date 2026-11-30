@@ -84,7 +84,7 @@ function manifest(d) {
       version: 1,
       module: "./site-actions.js",
       bridge: "./bridge/action-bridge.html",
-      agentTools: ["get_designer_state", "search_pieces", "check_piece", "add_to_bag", "place_demo_order"],
+      agentTools: ["get_designer_state", "find_band", "search_pieces", "check_piece", "add_to_bag", "place_demo_order"],
     },
   };
 }
@@ -118,6 +118,7 @@ async function syncSite(id) {
     STORY: d.story.map((p) => `        <p>${escapeHtml(p)}</p>`).join("\n"),
     STYLE_LINE: escapeHtml(d.assistant.styleLine),
     DEMO: escapeHtml(SHOP.demoNotice),
+    PRINT_FILTER: escapeHtml(SHOP.printFilterLabel || "Print"),
     POST_LABEL: escapeHtml(SHOP.fulfilment.post.label),
     POST_NOTE: escapeHtml(SHOP.fulfilment.post.note),
     COLLECT_LABEL: escapeHtml(SHOP.fulfilment.collect.label),

@@ -627,7 +627,7 @@ class AgentifiedSiteTest {
     assert.deepEqual(document.snapshot(), page);
     assert.equal(App.page.resetStyle().ok, true);
     assert.equal(App.page.setStyle({silhouette: "straight"}).ok, true);
-    assert.equal(App.page.setFabric({widthCm: 150, colour: "navy"}).ok, true);
+    assert.equal(App.page.setFabric({widthCm: 150, colour: "oxblood"}).ok, true);
   }
 
   /**
@@ -833,7 +833,7 @@ class AgentifiedSiteTest {
     const state = App.page.getState();
     assert.equal(App.page.setFabric({widthCm: "wide"}).ok, false);
     assert.deepEqual(App.page.getState(), state);
-    assert.equal(App.page.setFabric({widthCm: 150, directional: false, colour: "navy", print: "plain"}).ok, true);
+    assert.equal(App.page.setFabric({widthCm: 150, directional: false, colour: "oxblood", print: "plain"}).ok, true);
   }
 
   /**

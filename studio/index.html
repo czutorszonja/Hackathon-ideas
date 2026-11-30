@@ -21,10 +21,7 @@
   <header class="masthead">
     <div class="wrap masthead-inner">
       <a class="brand" href="./">
-        <picture>
-          <source srcset="brand/szugar-wordmark-700.webp" type="image/webp">
-          <img class="wordmark" src="brand/szugar-wordmark-700.png" alt="SZUGAR" width="700" height="254">
-        </picture>
+        <img class="wordmark" src="brand/szugar-wordmark.svg" alt="SZUGAR" width="1400" height="509">
         <span class="brand-sub">Studio</span>
       </a>
       <nav class="steps-nav-wrap" aria-label="Studio steps">
@@ -34,7 +31,7 @@
           <li><a href="#preview">Preview</a></li>
           <li><a href="#pattern">Pattern</a></li>
           <li><a href="#fabric">Fabric</a></li>
-          <li><a href="#assistant">Assistant</a></li>
+          <li><a href="#assistant"><span class="nav-long">Assistant</span><span class="nav-short" aria-hidden="true">Ask</span></a></li>
         </ol>
       </nav>
     </div>
@@ -49,6 +46,7 @@
           <h1 id="hero-h">Clothes that grow with&nbsp;you, piece by&nbsp;piece.</h1>
           <p class="lede">SZUGAR pieces fit together like a puzzle: a bodice, sleeves, a skirt or shorts base, and the lengths that zip on. Every piece is reversible, a print on one side and a plain on the other, so one wardrobe gives you twice the outfits.</p>
           <p class="lede">Have it made to your measurements, or pick your fit band, A to F. Buttons and lacing take a piece in or let it out as your body changes, so it keeps fitting long after you buy it.</p>
+          <p class="scope-note" id="studio-scope"><b>In the studio today:</b> one piece, a made-to-measure skirt block you can draft, see on a 3D body, print at home and cut from one fabric. The full Puzzleware builder (bases, zip-on lengths, bodice and sleeves, cut as two-layer reversible pieces) is being added next.</p>
           <div class="hero-actions">
             <a class="btn primary" href="#measure">Start with your measurements</a>
             <a class="btn ghost" href="#preview">See it on a 3D body</a>
@@ -124,7 +122,7 @@
             <span class="tag tag-plain">Side 2 · plain</span>
             <span class="art-note">Each piece turns inside out. Gold lines are zips.</span>
           </figcaption>
-          <img class="art-stamp" src="brand/szugar-mark-print.webp" alt="" width="512" height="512" loading="lazy">
+          <span class="art-stamp" aria-hidden="true"><img src="brand/szugar-mark.svg" alt="" width="512" height="512"></span>
         </figure>
       </div>
 
@@ -238,7 +236,7 @@
         <span class="step-no" aria-hidden="true">2</span>
         <div>
           <h2 id="style-h">Style</h2>
-          <p>Choose the shape, length and fit. The pattern and preview update as you go.</p>
+          <p>Choose the shape, length and fit of your skirt block. The pattern and preview update as you go.</p>
         </div>
       </header>
       <form id="style-form" class="style-form" novalidate>
@@ -307,6 +305,7 @@
             <label>Print
               <select id="p-print">
                 <option value="">Plain</option>
+                <option value="poppy">Poppy</option>
                 <option value="stripe">Stripe</option>
                 <option value="gingham">Gingham</option>
               </select>
@@ -323,7 +322,7 @@
         <span class="step-no" aria-hidden="true">4</span>
         <div>
           <h2 id="pattern-h">Pattern</h2>
-          <p>Solid lines are stitching lines, dashed lines are cutting lines.</p>
+          <p>Solid lines are stitching lines, dashed lines are cutting lines. On screen only the piece names are shown; the download and the print-out carry every marking.</p>
         </div>
       </header>
       <div class="pattern-summary" id="pattern-summary"></div>
@@ -348,7 +347,7 @@
         <span class="step-no" aria-hidden="true">5</span>
         <div>
           <h2 id="fabric-h">Fabric</h2>
-          <p>How much to buy, and how to lay the pieces out.</p>
+          <p>How much to buy, and how to lay the pieces out. Today that is one fabric; a reversible piece will need a print and a plain.</p>
         </div>
       </header>
       <form id="fabric-form" class="grid-form" novalidate>
@@ -389,17 +388,24 @@
     </section>
   </main>
 
+  <aside class="signoff" aria-label="SZUGAR">
+    <div class="wrap signoff-inner">
+      <img class="signoff-wordmark" src="brand/szugar-wordmark.svg" alt="SZUGAR" width="1400" height="509" loading="lazy">
+      <p class="signoff-line">Puzzleware that grows with you. Fewer pieces, more outfits, and the word <em>enough</em>.</p>
+    </div>
+  </aside>
+
   <footer class="footer">
     <div class="inline-rule" aria-hidden="true"></div>
     <div class="wrap footer-grid">
       <div class="footer-brand">
-        <img class="footer-mark" src="brand/szugar-mark-print.webp" alt="" width="512" height="512" loading="lazy">
-        <p class="footer-motto">Puzzleware that grows with you.</p>
+        <span class="footer-stamp"><img class="footer-mark" src="brand/szugar-mark-print.webp" alt="" width="512" height="512" loading="lazy"></span>
+        <p class="footer-motto">Slow fashion that adapts to fast fashion.</p>
       </div>
       <div class="footer-text">
         <p>SZUGAR Studio drafts patterns to the SZUGAR Fit Standard: six fit bands, A to F, or made to measure, with the same joins for every designer in the collective. Today it drafts a close-fitting straight skirt block and its variations. Always make a toile (a test version) first.</p>
         <p id="etsy-line"></p>
-        <p class="footer-small">An open agentic website: its agent network is public at <a href="bias_and_block.network.json">bias_and_block.network.json</a>. No pop-ups, no tracking, and the assistant works for you, not for a sales target.</p>
+        <p class="footer-small">An open agentic website: its agents and what they may do are public in <a href="agent-manifest.json">agent-manifest.json</a>. No pop-ups, no tracking, and the assistant works for you, not for a sales target.</p>
       </div>
     </div>
   </footer>

@@ -22,8 +22,10 @@
 // 12.5 and 58 cm for 165 cm, 90/70/96).
 
 import * as THREE from '../vendor/three/three.module.js';
-// body rise = waist height - crotch height + this allowance, by definition
-import { SEAT_ALLOWANCE_CM } from './measure-scan.js';
+// body rise = waist height - crotch height + this allowance, by definition.
+// Same value as measure-scan.js SEAT_ALLOWANCE_CM (a test checks they match);
+// kept here so the generator doesn't pull in the scanner and its loaders.
+const SEAT_ALLOWANCE_CM = 1.5;
 
 // Fractions of height. Kept in step with the search bands in measure-scan.js.
 export const SAMPLE_LANDMARKS = {
@@ -123,6 +125,9 @@ const THIGH_R = 9.0; // at the crotch, for 165 cm (scaled by the hip calibration
 const ANKLE_X = 10.0; // ankle centre distance from the midline
 // shoulder joint (centre of the arm's top): under and just inside the acromion
 const SHOULDER = { x: 16.8, t: 0.796, z: -0.6 };
+// the trunk's half-width at t = 0.75 (just under the armpit) on the default
+// 165/90/70/96 body is 15.70 cm; the arm joint moves out past this (see armOut)
+const ARMPIT_HALF_WIDTH_REF = 15.75;
 
 
 function ellipsePerimeter(a, b) { // Ramanujan II
@@ -431,9 +436,16 @@ export function makeSampleBody(options = {}) {
     const soft = (p[1] + lim - Math.sqrt((p[1] - lim) ** 2 + e * e)) / 2;
     return [p[0], p[1] + w * (soft - p[1]), p[2]];
   };
+  // Fuller bodies: the trunk's shoulder rows aren't scaled by the bust
+  // calibration, but the chest under them is, so a fixed shoulder joint would
+  // bury the arm in a big bust. Move the joint out by however much the trunk
+  // at the armpit (t = 0.75) is wider than on the reference body. 0 for the
+  // default and slimmer bodies, so they are unchanged.
+  const armOut = Math.max(0, sh.a(0.75) / k - ARMPIT_HALF_WIDTH_REF);
+  const shX = (SHOULDER.x + armOut) * k;
   for (const side of o.arms === false ? [] : [1, -1]) {
     from = mark();
-    const J = [side * SHOULDER.x * k, SHOULDER.t * H, SHOULDER.z * k];
+    const J = [side * shX, SHOULDER.t * H, SHOULDER.z * k];
     const d = [side * Math.sin(alpha), -Math.cos(alpha), 0];
     const e1 = [side * Math.cos(alpha), Math.sin(alpha), 0];
     const rings = [];
@@ -461,7 +473,7 @@ export function makeSampleBody(options = {}) {
   //   acromion    the bony tip of the shoulder: the widest point of the trunk's
   //               own shoulder (TORSO_KEYS row at t = 0.822), before the arm is
   //               added. The arm's joint sits under and just inside it.
-  const J = [SHOULDER.x * k, SHOULDER.t * H, SHOULDER.z * k];
+  const J = [shX, SHOULDER.t * H, SHOULDER.z * k];
   const dA = [Math.sin(alpha), -Math.cos(alpha), 0];
   const NECK_T = 0.851;
   const neckPoint = [sh.a(NECK_T), NECK_T * H, sh.zc(NECK_T)];

@@ -9,6 +9,7 @@
 @font-face { font-family: "Source Code Pro"; src: url("fonts/source-code-pro-latin-400-italic.woff2") format("woff2"); font-weight: 400; font-style: italic; font-display: swap; }
 @font-face { font-family: "Source Code Pro"; src: url("fonts/source-code-pro-latin-500-normal.woff2") format("woff2"); font-weight: 500; font-display: swap; }
 @font-face { font-family: "Source Code Pro"; src: url("fonts/source-code-pro-latin-600-normal.woff2") format("woff2"); font-weight: 600 700; font-display: swap; }
+@font-face { font-family: "Newsreader"; src: url("fonts/newsreader-latin-400-normal.woff2") format("woff2"); font-weight: 400; font-display: swap; }
 @font-face { font-family: "Bungee"; src: url("fonts/bungee-latin-400-normal.woff2") format("woff2"); font-weight: 400; font-display: swap; }
 
 :root {
@@ -243,6 +244,8 @@ tbody th { font-family: var(--accent-font); font-weight: 400; }
 .qty { min-width: 1.5em; text-align: center; font-weight: 600; }
 .bag-line-total { font-weight: 600; min-width: 5.5em; text-align: right; }
 .bag-total { font-size: 1.05rem; text-align: right; }
+/* The hidden attribute wins over a display set below (the checkout, the review). */
+[hidden] { display: none !important; }
 .checkout { display: flex; flex-direction: column; gap: 12px; }
 .checkout h3 { margin: 0; }
 .review dl, .policies dl { display: grid; grid-template-columns: fit-content(40%) 1fr; gap: 6px 14px; margin: 0 0 12px; font-size: .9rem; }
@@ -287,19 +290,22 @@ tbody th { font-family: var(--accent-font); font-weight: 400; }
 #agent-app .ns-devtoggle:not(.on):hover, #agent-app .ns-modal-close:hover { background: transparent; }
 #agent-app .ns-w-choice:disabled:hover { background: #fafbfc; }
 #agent-app .ns-consent { background: #fffbeb; }
+/* The runtime's amber warning hint is 11px at 4.1-4.3:1 here; make it readable (AA). */
+#agent-app .ns-hint { font-size: 12.5px; }
+#agent-app .ns-hint.warn { color: #7a3a06; }
 #agent-app .ns-msgs:has(.ns-consent-actions) > .ns-turn-status { display: none; }
 #agent-app .ns-msg { overflow-wrap: break-word; }
 #agent-app .ns-consent-actions { flex-wrap: wrap; }
 #agent-app .ns-consent-actions button { white-space: nowrap; }
-body > dialog h2 { margin: 0 0 12px; font: 700 1.25em system-ui, sans-serif; }
+body > dialog h2 { margin: 0 0 12px; font: 400 1.4em/1.2 var(--display); color: var(--heading, var(--ink)); }
 body > dialog button { margin-right: 8px; }
-.assistant-review { max-width: 640px; width: 85%; max-height: 85vh; overflow: auto; border: 1px solid #888; border-radius: 12px; padding: 24px; font: 16px system-ui, sans-serif; }
+.assistant-review { max-width: 640px; width: 85%; max-height: 85vh; overflow: auto; border: 1px solid #888; border-radius: 12px; padding: 24px; font: 15px/1.55 var(--body); color: var(--ink); background: var(--panel); }
 .assistant-review dl { display: grid; grid-template-columns: fit-content(40%) 1fr; gap: 4px 16px; margin: 12px 0; }
 .assistant-review dt { font-weight: 600; }
 .assistant-review dd { margin: 0; overflow-wrap: anywhere; }
 .assistant-review details { margin: 12px 0; }
 .assistant-review pre { white-space: pre-wrap; overflow-wrap: anywhere; }
-.assistant-review button { min-height: 40px; padding: 6px 14px; border-radius: 999px; border: 2px solid var(--primary); background: var(--primary); color: #fff; font: 600 .95rem system-ui, sans-serif; cursor: pointer; }
+.assistant-review button { min-height: 40px; padding: 6px 14px; border-radius: 999px; border: 2px solid var(--primary); background: var(--primary); color: #fff; font: 600 .95rem/1.2 var(--body); cursor: pointer; }
 .assistant-review .assistant-decline { background: transparent; color: inherit; border: 1px solid currentColor; }
 
 @media (max-width: 760px) {

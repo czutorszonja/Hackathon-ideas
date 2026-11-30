@@ -11,8 +11,9 @@ import { SiteActions } from "../site-actions.js";
 import { BagWindow } from "./bag-window.js";
 
 /**
- * Shares two reads of the public catalogue with every site, and one write, adding a
- * piece to the visitor's bag, with the exact sites listed in bag-window.js.
+ * Shares three reads with every site (finding a fit band from girths, and two reads of the
+ * public catalogue), and one write, adding a piece to the visitor's bag, with the exact
+ * sites listed in bag-window.js.
  *
  * A partner's agent calls them from the partner's page. Each read runs here, in a hidden
  * frame on this site's origin, with the shop's own code on a fresh page object, as a fresh
@@ -36,9 +37,35 @@ class BridgeActions {
    * :param actions: The runtime registry facade with a register(definition) method.
    */
   static registerActions(actions) {
+    actions.register(BridgeActions.findBandAction());
     actions.register(BridgeActions.searchPiecesAction());
     actions.register(BridgeActions.checkPieceAction());
     actions.register(BagWindow.definition());
+  }
+
+  /**
+   * Describe the shared band finder. It has the name, input and rule of the page's own
+   * action, and reads nothing but the girths it is given.
+   *
+   * :return: The action definition.
+   */
+  static findBandAction() {
+    return {
+      ...SiteActions.findBandAction(),
+      availability: "bridge",
+      callerOrigins: BridgeActions.EVERY_SITE,
+      execute: BridgeActions.findBand,
+    };
+  }
+
+  /**
+   * Find the band on a fresh page object. It keeps no record of the girths.
+   *
+   * :param args: The validated girths.
+   * :return: The band and take-in, or ok false with a reason.
+   */
+  static findBand(args) {
+    return new DesignerShopPage().findBand(args);
   }
 
   /**

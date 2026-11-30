@@ -20,18 +20,22 @@ export const STARTER_MEASUREMENTS = {
   height: 165,
 };
 
-// Fabric colours for the 3D preview. The ids are what the assistant uses.
+// Fabric colours for the 3D preview: the SZUGAR palette (docs/brand.md). The ids are what
+// the assistant uses. `motifs` colour the prints on that ground, in the order the preview's
+// print textures read them: [motif, accent, dark, leaf] (stripe uses the motif; gingham uses a
+// cream ground, or the motif on `light` colours).
 export const FABRIC_COLOURS = [
-  { id: "navy", name: "Navy", hex: "#22344d" },
-  { id: "terracotta", name: "Terracotta", hex: "#b5482f" },
-  { id: "sage", name: "Sage", hex: "#8a9a7b" },
-  { id: "mustard", name: "Mustard", hex: "#c99a2e" },
-  { id: "burgundy", name: "Burgundy", hex: "#6d1f2c" },
-  { id: "denim", name: "Denim blue", hex: "#4f6f8f" },
-  { id: "black", name: "Black", hex: "#1c1c1e" },
-  { id: "ivory", name: "Ivory", hex: "#efe6d2" },
+  { id: "oxblood", name: "Oxblood", hex: "#581213", motifs: ["#E4BF8E", "#E8962E", "#303030", "#A69577"] },
+  { id: "crimson", name: "Crimson", hex: "#BB1735", motifs: ["#EDE1C8", "#E8962E", "#581213", "#E4BF8E"] },
+  { id: "caramel", name: "Caramel", hex: "#E4BF8E", light: true, motifs: ["#BB1735", "#E8962E", "#581213", "#8C6447"] },
+  { id: "orange", name: "Orange", hex: "#E8962E", motifs: ["#581213", "#EDE1C8", "#303030", "#8C6447"] },
+  { id: "rust", name: "Rust", hex: "#8C6447", motifs: ["#E4BF8E", "#E8962E", "#303030", "#A69577"] },
+  { id: "sage", name: "Sage", hex: "#A69577", motifs: ["#581213", "#E8962E", "#303030", "#EDE1C8"] },
+  { id: "parchment", name: "Parchment", hex: "#EDE1C8", light: true, motifs: ["#BB1735", "#E8962E", "#303030", "#A69577"] },
+  { id: "charcoal", name: "Charcoal", hex: "#303030", motifs: ["#E8962E", "#E4BF8E", "#BB1735", "#A69577"] },
 ];
 
-export const FABRIC_PRINTS = ["", "stripe", "gingham"];
+// "" is plain. Poppy, stripe and gingham are the collective's catalogue prints.
+export const FABRIC_PRINTS = ["", "poppy", "stripe", "gingham"];
 export const FABRIC_WIDTHS = [112, 140, 150];
 export const MOTIONS = ["still", "sway", "walk"];

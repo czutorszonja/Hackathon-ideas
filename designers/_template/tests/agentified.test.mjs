@@ -444,6 +444,9 @@ class AgentifiedSiteTest {
     assert.ok(instructions.includes("This site cannot take real payment, make or post real pieces"));
     assert.ok(instructions.includes("never push extra pieces, urgency or discounts"), "The agent serves the visitor, not sales.");
     assert.ok(instructions.includes("never guess a band"));
+    assert.ok(instructions.includes("call website_find_band"), "Bands from girths come from the standard's rule, not the model.");
+    assert.ok(!instructions.includes("such as a basket, a booking or an order"), "The shop has bag and order tools.");
+    assert.ok(!instructions.includes("a phone number"), "The shop state has no phone number.");
   }
 
   /**
@@ -505,7 +508,7 @@ class AgentifiedSiteTest {
     const order = registered.get(IRREVERSIBLE_ACTION);
     assert.equal(order.effect, "irreversible");
     assert.ok(order.description.includes(`In the turn you call it, first call website_${READ_ACTION}`));
-    assert.deepEqual(loaded.manifest.actions.agentTools, [READ_ACTION, "search_pieces", "check_piece", WRITE_ACTION, IRREVERSIBLE_ACTION]);
+    assert.deepEqual(loaded.manifest.actions.agentTools, [READ_ACTION, "find_band", "search_pieces", "check_piece", WRITE_ACTION, IRREVERSIBLE_ACTION]);
   }
 
   /**

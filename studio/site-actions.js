@@ -4,7 +4,7 @@
 // Every action wraps a method of App.page, the same methods the page's own forms call.
 // Import the page script by the same URL index.html uses, so there is one page state.
 import { App } from "./js/app.js";
-import { FABRIC_COLOURS } from "./js/config.js";
+import { FABRIC_COLOURS, FABRIC_PRINTS } from "./js/config.js";
 
 const num = (description, minimum, maximum) => ({ type: "number", minimum, maximum, description });
 
@@ -129,7 +129,7 @@ export class SiteActions {
           widthCm: num("Fabric width, cm (common: 112, 140, 150).", 70, 300),
           directional: { type: "boolean", description: "true for nap or a one-way print (velvet, corduroy): pieces cannot be turned." },
           colour: { type: "string", enum: FABRIC_COLOURS.map((c) => c.id), description: "Preview colour." },
-          print: { type: "string", enum: ["plain", "stripe", "gingham"], description: "Preview print." },
+          print: { type: "string", enum: FABRIC_PRINTS.map((x) => x || "plain"), description: "Preview print: plain, or one of the collective's catalogue prints." },
         },
       },
       execute: (args) => App.page.setFabric(args),

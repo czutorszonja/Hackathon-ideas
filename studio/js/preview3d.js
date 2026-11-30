@@ -17,6 +17,7 @@ const MANNEQUIN_COLOR = '#c6c1bb'; // warm grey dress-form
 const SCAN_COLOR = '#c9c4be';      // neutral matte for body scans
 const DEFAULT_FABRIC = { color: '#2f4f6f', sheen: 0.35, pattern: null };
 const MOTIONS = ['still', 'sway', 'walk'];
+const TAU_STRIDE = Math.PI * 2 * 0.9; // one stride per ~1.1 s (matches the cloth's walk)
 
 function canUseWebGL() {
   try {
@@ -263,62 +264,73 @@ function printTexture(print, colors = [], baseColor) {
     return { texture: tex(), periodCm };
   }
   if (print === 'linen') {
-    S = 256; periodCm = 7;
+    S = 256; periodCm = 9;
     [c, g] = canvas2d(S, S);
     g.fillStyle = c0; g.fillRect(0, 0, S, S);
     const rnd = seededRandom(11);
-    // slub weave: irregular thicker threads in both directions
-    for (let k = 0; k < 140; k++) {
-      const horiz = k % 2 === 0;
-      const p = rnd() * S; const start = rnd() * S; const len = 20 + rnd() * 120;
-      const w = 0.6 + rnd() * 1.8;
-      const light = rnd() < 0.5;
-      g.strokeStyle = shade(c0, light ? 0.12 + rnd() * 0.08 : -(0.08 + rnd() * 0.08));
-      g.globalAlpha = 0.55;
+    // the fine plain weave: faint alternating threads both ways
+    for (let k = 0; k < S; k += 2) {
+      g.fillStyle = k % 4 ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.05)';
+      g.fillRect(0, k, S, 1); g.fillRect(k, 0, 1, S);
+    }
+    // slub weave: irregular thick-and-thin threads in both directions, the
+    // thing that makes linen read as linen from a distance
+    for (let k = 0; k < 300; k++) {
+      const horiz = k % 3 !== 0; // more slubs in the weft
+      const p = rnd() * S; const start = rnd() * S; const len = 25 + rnd() * 150;
+      const w = 1.2 + rnd() * 2.8;
+      const light = rnd() < 0.55;
+      g.strokeStyle = shade(c0, light ? 0.14 + rnd() * 0.12 : -(0.12 + rnd() * 0.12));
+      g.globalAlpha = 0.45 + rnd() * 0.3;
       g.lineWidth = w;
+      g.lineCap = 'round';
+      const wob = (rnd() - 0.5) * 1.5;
       wrapped(S, (ox, oy) => {
         g.beginPath();
-        if (horiz) { g.moveTo(start + ox, p + oy); g.lineTo(start + len + ox, p + oy + (rnd() - 0.5)); } else { g.moveTo(p + ox, start + oy); g.lineTo(p + ox + (rnd() - 0.5), start + len + oy); }
+        if (horiz) { g.moveTo(start + ox, p + oy); g.quadraticCurveTo(start + len / 2 + ox, p + oy + wob, start + len + ox, p + oy); } else { g.moveTo(p + ox, start + oy); g.quadraticCurveTo(p + ox + wob, start + len / 2 + oy, p + ox, start + len + oy); }
         g.stroke();
       });
     }
     g.globalAlpha = 1;
-    addThreadNoise(g, S, S, 12);
+    addThreadNoise(g, S, S, 14);
     return { texture: tex(), periodCm };
   }
   if (print === 'indigo') {
-    S = 512; periodCm = 26;
+    S = 512; periodCm = 30;
     [c, g] = canvas2d(S, S);
     const base = cssColor(colors[0] || baseColor, '#25395f');
     g.fillStyle = base; g.fillRect(0, 0, S, S);
     const rnd = seededRandom(23);
-    // mottled natural indigo: soft lighter clouds and darker pools
-    for (let k = 0; k < 150; k++) {
-      const x = rnd() * S; const y = rnd() * S; const r = 18 + rnd() * 80;
-      const light = rnd() < 0.62;
-      const col = new THREE.Color(base);
-      col.lerp(new THREE.Color(light ? '#8da3c4' : '#0c1528'), light ? 0.1 + rnd() * 0.12 : 0.08 + rnd() * 0.1);
-      const rgb = `${Math.round(col.r * 255)},${Math.round(col.g * 255)},${Math.round(col.b * 255)}`;
+    const tint = (to, k) => { const col = new THREE.Color(base).lerp(new THREE.Color(to), k); return `${Math.round(col.r * 255)},${Math.round(col.g * 255)},${Math.round(col.b * 255)}`; };
+    // hand-dyed indigo: the warp takes the dye unevenly, so the cloth shows
+    // soft lengthwise streaks of lighter and deeper blue
+    for (let k = 0; k < 55; k++) {
+      const x = rnd() * S; const w = 10 + rnd() * 30; const y0 = rnd() * S; const len = S * (0.3 + rnd() * 0.9);
+      const light = rnd() < 0.5;
+      const rgb = tint(light ? '#9fb3d1' : '#081022', light ? 0.04 + rnd() * 0.05 : 0.05 + rnd() * 0.06);
       wrapped(S, (ox, oy) => {
-        const grd = g.createRadialGradient(x + ox, y + oy, 0, x + ox, y + oy, r);
-        grd.addColorStop(0, `rgba(${rgb},0.4)`);
-        grd.addColorStop(1, `rgba(${rgb},0)`);
-        g.fillStyle = grd;
-        g.fillRect(x + ox - r, y + oy - r, 2 * r, 2 * r);
+        const grd = g.createLinearGradient(0, y0 + oy, 0, y0 + oy + len);
+        grd.addColorStop(0, `rgba(${rgb},0)`); grd.addColorStop(0.5, `rgba(${rgb},0.5)`); grd.addColorStop(1, `rgba(${rgb},0)`);
+        g.fillStyle = grd; g.filter = 'blur(1.5px)'; g.fillRect(x + ox, y0 + oy, w, len); g.filter = 'none';
       });
     }
-    // the slub of hand-woven cloth, in a lighter blue
-    for (let k = 0; k < 160; k++) {
-      const horiz = k % 2 === 0;
-      const p = rnd() * S; const st = rnd() * S; const len = 15 + rnd() * 70;
-      g.strokeStyle = rnd() < 0.5 ? 'rgba(170,190,220,0.07)' : 'rgba(5,10,25,0.08)';
-      g.lineWidth = 0.8 + rnd() * 1.4;
-      const j = rnd() - 0.5;
+    // a few very soft dip marks (gentle, not tie-dye)
+    for (let k = 0; k < 10; k++) {
+      const x = rnd() * S; const y = rnd() * S; const r = 90 + rnd() * 120;
+      const rgb = tint('#8ea3c3', 0.08);
       wrapped(S, (ox, oy) => {
-        g.beginPath();
-        if (horiz) { g.moveTo(st + ox, p + oy); g.lineTo(st + len + ox, p + oy + j); } else { g.moveTo(p + ox, st + oy); g.lineTo(p + ox + j, st + len + oy); }
-        g.stroke();
+        const grd = g.createRadialGradient(x + ox, y + oy, 0, x + ox, y + oy, r);
+        grd.addColorStop(0, `rgba(${rgb},0.35)`); grd.addColorStop(1, `rgba(${rgb},0)`);
+        g.fillStyle = grd; g.fillRect(x + ox - r, y + oy - r, 2 * r, 2 * r);
       });
+    }
+    // the weft slub of hand-woven cloth
+    for (let k = 0; k < 200; k++) {
+      const p = rnd() * S; const st = rnd() * S; const len = 15 + rnd() * 80;
+      g.strokeStyle = rnd() < 0.5 ? 'rgba(175,195,225,0.10)' : 'rgba(5,10,25,0.12)';
+      g.lineWidth = 0.8 + rnd() * 1.6;
+      const j = rnd() - 0.5;
+      wrapped(S, (ox, oy) => { g.beginPath(); g.moveTo(st + ox, p + oy); g.lineTo(st + len + ox, p + oy + j); g.stroke(); });
     }
     addThreadNoise(g, S, S, 10);
     return { texture: tex(), periodCm };
@@ -404,7 +416,8 @@ export function sliceBodyMesh(mesh, { waistY, hipY, slices } = {}) {
     if (v.y > maxY) maxY = v.y;
   }
   const heightCm = maxY - Math.min(0, minY);
-  const top = Math.min(maxY, waistY + 8);
+  // the whole torso up to the neck (outfits need the shoulders), not just the skirt's part
+  const top = Math.min(maxY, Math.max(waistY + 8, 0.87 * heightCm));
   const bottom = Math.max(minY, 0);
   const sections = []; // { y, hull }
 
@@ -432,6 +445,78 @@ export function sliceBodyMesh(mesh, { waistY, hipY, slices } = {}) {
     const xr = walk(1) + 0.5;
     const xl = walk(-1) - 0.5;
     return pts.filter((p) => p[0] >= xl && p[0] <= xr);
+  };
+  // the arm beside the torso in a slice: points beyond the torso's edge on one side
+  const armBlob = (pts, torso, side) => {
+    let edge = side > 0 ? -Infinity : Infinity;
+    for (const p of torso) edge = side > 0 ? Math.max(edge, p[0]) : Math.min(edge, p[0]);
+    const out = pts.filter((p) => side * (p[0] - edge) > 0.4 && side * (p[0] - edge) < 26);
+    return out.length >= 6 ? convexHull2D(out) : null;
+  };
+  const armSamples = { 1: [], [-1]: [] };
+  const yJ = 0.796 * heightCm; // shoulder-joint height (as the mannequin's)
+  // fit a straight arm to each side's samples: its angle from the vertical,
+  // where it meets the shoulder-joint height, and its girth across the arm
+  const arms = {};
+  const fitArms = () => {
+    for (const side of [1, -1]) {
+      const S = armSamples[side];
+      if (S.length < 5) continue;
+      let my = 0; let mx = 0;
+      for (const q of S) { my += q.y; mx += q.c[0]; }
+      my /= S.length; mx /= S.length;
+      let sxy = 0; let syy = 0;
+      for (const q of S) { const dy = q.y - my; syy += dy * dy; sxy += dy * (q.c[0] - mx); }
+      if (syy < 1e-6) continue;
+      const bx = sxy / syy; // dx/dy (the arm goes out as y falls)
+      if (side * bx > 0.02) continue; // not an arm hanging from the shoulder
+      const tilt = Math.atan(Math.abs(bx));
+      // depth from the upper-arm samples (the forearm tips forwards)
+      const up = S.filter((q) => q.y > 0.64 * heightCm);
+      const zs = (up.length >= 2 ? up : S).map((q) => q.c[1]);
+      const mz = zs.reduce((t, v) => t + v, 0) / zs.length;
+      const cosT = Math.cos(tilt);
+      let girth = 0;
+      for (const q of (up.length >= 2 ? up : S)) {
+        // a horizontal cut of a slanted arm is stretched across: squeeze it back
+        const sq = q.hull.map(([x, z]) => [q.c[0] + (x - q.c[0]) * cosT, z]);
+        girth = Math.max(girth, polygonPerimeter(sq));
+      }
+      if (up.length < 2) girth *= 1.12; // the forearm is slimmer than the upper arm
+      // the forearm's forward tip, from the samples below the elbow
+      const yElbow = yJ - 0.18 * heightCm * cosT;
+      const fore = S.filter((q) => q.y < yElbow - 3);
+      let forearmFwdDeg = null;
+      if (fore.length >= 3) {
+        let fy = 0; let fz = 0;
+        for (const q of fore) { fy += q.y; fz += q.c[1]; }
+        fy /= fore.length; fz /= fore.length;
+        let szy = 0; let syy2 = 0;
+        for (const q of fore) { const dy = q.y - fy; syy2 += dy * dy; szy += dy * (q.c[1] - fz); }
+        if (syy2 > 1e-6) forearmFwdDeg = THREE.MathUtils.radToDeg(Math.atan(-(szy / syy2) * cosT));
+      }
+      arms[side > 0 ? 'right' : 'left'] = {
+        angleDeg: THREE.MathUtils.radToDeg(tilt),
+        shoulder: [mx + bx * (yJ - my), yJ, mz],
+        upperArm: girth,
+        forearmFwdDeg,
+        samples: S.length,
+        x: (y) => mx + bx * (y - my), z: mz, radius: girth / (2 * Math.PI), cosT,
+      };
+    }
+  };
+  /** A slice's points without those inside either fitted arm (between the elbow and the shoulder joint). */
+  const withoutArms = (pts, y) => {
+    const list = Object.values(arms);
+    if (!list.length || y < 0.5 * heightCm || y > yJ - 1) return pts;
+    return pts.filter(([x, z]) => {
+      for (const a of list) {
+        const ax = a.radius * 1.18 / a.cosT + 0.3; const az = a.radius * 1.18 + 0.3;
+        const dx = (x - a.x(y)) / ax; const dz = (z - a.z) / az;
+        if (dx * dx + dz * dz < 1) return false;
+      }
+      return true;
+    });
   };
 
   if (Array.isArray(slices)) {
@@ -479,11 +564,31 @@ export function sliceBodyMesh(mesh, { waistY, hipY, slices } = {}) {
       if (!index || i1 < i2) cutEdge(i1, i2);
       if (!index || i2 < i0) cutEdge(i2, i0);
     }
+    // pass 1: the arms where they hang clear of the torso (elbow up to the
+    // armpit, and the forearm when the arms are close to the body)
     for (let k = 0; k <= count; k++) {
-      const pts = buckets[k].length >= 3 ? torsoOnly(buckets[k]) : [];
-      if (pts.length >= 3) sections.push({ y: bottom + k * step, hull: convexHull2D(pts) });
+      const y = bottom + k * step;
+      if (y < 0.52 * heightCm || y > 0.735 * heightCm || buckets[k].length < 3) continue;
+      const pts = torsoOnly(buckets[k]);
+      if (pts.length < 3) continue;
+      for (const side of [1, -1]) {
+        const hull = armBlob(buckets[k], pts, side);
+        if (!hull) continue;
+        let cx = 0; let cz = 0;
+        for (const q of hull) { cx += q[0]; cz += q[1]; }
+        armSamples[side].push({ y, c: [cx / hull.length, cz / hull.length], hull });
+      }
+    }
+    fitArms();
+    // pass 2: torso sections, leaving out the arms where they touch the torso
+    for (let k = 0; k <= count; k++) {
+      const y = bottom + k * step;
+      let pts = buckets[k];
+      if (pts.length >= 3) pts = torsoOnly(withoutArms(pts, y));
+      if (pts.length >= 3) sections.push({ y, hull: convexHull2D(pts) });
     }
   }
+  if (Array.isArray(slices)) fitArms();
 
   const find = (y) => {
     if (!sections.length) return null;
@@ -529,6 +634,7 @@ export function sliceBodyMesh(mesh, { waistY, hipY, slices } = {}) {
   }
   return {
     waistY, hipY, kneeY: 0.285 * heightCm, heightCm, aspect, radiusAt, sampleGirth, fromScan: true,
+    arms: Object.fromEntries(Object.entries(arms).map(([k, a]) => [k, { angleDeg: a.angleDeg, shoulder: a.shoulder, upperArm: a.upperArm, forearmFwdDeg: a.forearmFwdDeg, samples: a.samples }])),
   };
 }
 
@@ -551,6 +657,40 @@ function signedVolume(geo) {
   }
   // an open or self-inconsistent mesh gives a small net volume: stay double-sided
   return Math.abs(vol) > 0.3 * mag ? vol : 0;
+}
+
+/**
+ * Body profile for dressing a scan: the torso (to the neck) follows the scan;
+ * arms and legs come from a mannequin with the scan's measurements, its arms
+ * set to the scan's own arm angle, shoulder-joint position and upper-arm
+ * girth (fitted from the scan), so sleeves follow the scan's arms.
+ */
+export function scanProfile(fit, h, waistY, hipY, measurements = {}) {
+  const meas = bodyParams({ heightCm: h, ...measurements });
+  if (!meas.waist) meas.waist = fit.sampleGirth(waistY) || undefined;
+  if (!meas.hip) meas.hip = fit.sampleGirth(hipY) || undefined;
+  if (!meas.bust) meas.bust = fit.sampleGirth(0.72 * h) || undefined;
+  meas.hipDepth = waistY - hipY;
+  const arms = Object.values(fit.arms || {}).filter((a) => a && a.angleDeg > 2 && a.angleDeg < 50 && a.shoulder[0] !== 0);
+  if (arms.length) {
+    const avg = (f) => arms.reduce((t, a) => t + f(a), 0) / arms.length;
+    meas.armAngleDeg = avg((a) => a.angleDeg);
+    meas.shoulderX = avg((a) => Math.abs(a.shoulder[0]));
+    meas.shoulderZ = avg((a) => a.shoulder[2]);
+    const fw = arms.filter((a) => a.forearmFwdDeg != null);
+    if (fw.length) meas.forearmFwdDeg = fw.reduce((t, a) => t + a.forearmFwdDeg, 0) / fw.length;
+    const ua = avg((a) => a.upperArm);
+    if (!measurements.upperArm && ua > 18 && ua < 60) meas.upperArm = ua;
+  }
+  const limbs = mannequinProfile(meas);
+  return {
+    ...limbs,
+    waistY, hipY, heightCm: h,
+    radiusAt: fit.radiusAt, sampleGirth: fit.sampleGirth,
+    sectionAt: null, torsoSectionAt: null,
+    params: { ...limbs.params },
+    fromScan: true,
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -578,7 +718,10 @@ function fitOnlyController(opts = {}) {
   let base = bodyParams(opts.body || {});
   let delta = 0;
   let drafts = [];
-  const report = () => outfitFitReport(drafts, changedGirths(mannequinProfile(base).params, delta));
+  const report = () => {
+    const prof = mannequinProfile(changedParams(base, delta));
+    return outfitFitReport(drafts, bodyGirths(prof), { profile: prof });
+  };
   return {
     isWebGLAvailable: false,
     setBodyFromMeasurements: (m) => { base = bodyParams(m || {}); return report(); },
@@ -593,7 +736,9 @@ function fitOnlyController(opts = {}) {
     setModuleFaces: noop,
     setBodyChange: (d) => { delta = clampDelta(d); return report(); },
     getFitReport: report,
+    flush: noop,
     resetView: noop,
+    setView: () => 'front',
     snapshot: () => null,
     dispose: noop,
   };
@@ -630,7 +775,8 @@ export function createPreview(container, opts = {}) {
   canvas.style.display = 'block';
   canvas.style.width = '100%';
   canvas.style.height = '100%';
-  canvas.setAttribute('aria-label', opts.label || '3D preview of the skirt on a mannequin. Drag to turn, pinch or scroll to zoom.');
+  const baseLabel = opts.label || '3D preview of the skirt on a mannequin. Drag to turn, pinch or scroll to zoom.';
+  canvas.setAttribute('aria-label', baseLabel);
   canvas.setAttribute('role', 'img');
   container.appendChild(canvas);
 
@@ -684,7 +830,11 @@ export function createPreview(container, opts = {}) {
   const mannequin = new THREE.Mesh(new THREE.BufferGeometry(), mannequinMat);
   mannequin.castShadow = true;
   mannequin.receiveShadow = true;
-  scene.add(mannequin);
+  // the body and everything worn on it: 'walk' shifts its weight from foot to foot
+  const figure = new THREE.Group();
+  figure.name = 'figure';
+  scene.add(figure);
+  figure.add(mannequin);
   let scanMesh = null;
   let bodyFit = null; // { waistY, hipY, kneeY, heightCm, aspect, radiusAt, sampleGirth }
 
@@ -702,14 +852,14 @@ export function createPreview(container, opts = {}) {
   skirt.castShadow = true;
   skirt.receiveShadow = true;
   skirt.visible = false;
-  scene.add(skirt);
+  figure.add(skirt);
   let garment = null;
   let restPositions = null;
 
   // ---- outfit (modules) ---------------------------------------------------------
   const outfitGroup = new THREE.Group();
   outfitGroup.name = 'outfit';
-  scene.add(outfitGroup);
+  figure.add(outfitGroup);
   let outfitDrafts = [];
   let outfit = null;          // last buildOutfit result
   let outfitMeshes = [];      // [{ geo, front, back, prep, module }]
@@ -724,10 +874,15 @@ export function createPreview(container, opts = {}) {
     metal: new THREE.MeshStandardMaterial({ color: '#b49c84', roughness: 0.32, metalness: 0.85 }),
     ribbon: new THREE.MeshStandardMaterial({ color: '#581213', roughness: 0.55, metalness: 0, side: THREE.DoubleSide }),
     stitch: new THREE.MeshStandardMaterial({ color: '#3a3330', roughness: 0.9, metalness: 0 }),
+    // seams: a soft shadow line that darkens whatever face is out
+    seam: new THREE.MeshBasicMaterial({ color: '#000000', transparent: true, opacity: 0.22, depthWrite: false }),
   };
   let bodyBase = bodyParams(opts.body || {});
   let bodyDelta = 0;
   let bodyProfile = null; // mannequin profile (or a scan + mannequin limbs)
+  let pendingBody = false; // a body change waiting to be drawn (slider drags rebuild at most every ~120 ms)
+  let lastBodyBuild = 0;
+  let bodyTimer = 0;
 
   // ---- camera / controls ---------------------------------------------------
   const camera = new THREE.PerspectiveCamera(28, 1, 10, 1000) // tight near/far: 16-bit depth buffers exist (phones, software GL);
@@ -767,8 +922,19 @@ export function createPreview(container, opts = {}) {
     dirty = false;
   };
 
+  /** Camera directions for the named views (towards the camera from the target). */
+  const VIEW_DIRS = {
+    front: [0.5, 0.2, 1],
+    back: [-0.45, 0.2, -1],
+    side: [1, 0.15, 0.12],
+    // three-quarter: the side lacing and the waist tabs read clearly past the A-pose arm
+    adjusters: [0.95, 0.12, 0.85],
+  };
+  let view = 'front';
+
   function frameCamera(force = false) {
     if (!bodyFit) return;
+    if (view === 'adjusters' && frameAdjusters(force)) return;
     if (framed && userMoved && !force) return; // respect the visitor's own view
     framed = true;
     if (force) userMoved = false;
@@ -783,7 +949,9 @@ export function createPreview(container, opts = {}) {
       const hasTop = outfit.modules.some((m) => m.type === 'bodice' || m.type === 'sleeve');
       top = hasTop ? fit.heightCm + 3 : Math.max(top, outfit.bounds.maxY + 12);
       bottom = Math.max(2, Math.min(bottom, outfit.bounds.minY - 8));
-      if (hasTop) halfW = 58;
+      // the A-pose arms need width; on a narrow (portrait) screen let the hands
+      // go a little past the edges so the outfit fills the height instead
+      if (hasTop) halfW = camera.aspect < 0.62 ? 41 : camera.aspect < 0.85 ? 50 : 58;
     }
     const ty = (top + bottom) / 2;
     const half = (top - bottom) / 2;
@@ -791,12 +959,48 @@ export function createPreview(container, opts = {}) {
     const distV = (half / Math.tan(vfov)) * 1.08;
     const distH = halfW / (Math.tan(vfov) * Math.max(0.3, camera.aspect));
     const dist = THREE.MathUtils.clamp(Math.max(distV, distH), controls.minDistance, controls.maxDistance);
-    const dir = new THREE.Vector3(0.38, 0.2, 1).normalize();
+    const dir = new THREE.Vector3(...(VIEW_DIRS[view] || VIEW_DIRS.front)).normalize();
     controls.target.set(0, ty, 0);
     camera.position.copy(controls.target).addScaledVector(dir, dist);
     camera.lookAt(controls.target);
     controls.update();
     dirty = true;
+  }
+
+  /** Close three-quarter view of the adjusters (side lacing, waist tabs). False when there are none. */
+  function frameAdjusters(force) {
+    const mods = outfit ? outfit.modules : [];
+    const hasBodice = mods.some((m) => m.type === 'bodice');
+    const hasBase = mods.some((m) => m.kind === 'skirt-base' || m.kind === 'shorts-base');
+    if (!hasBodice && !hasBase) return false;
+    if (framed && userMoved && !force) return true;
+    framed = true;
+    if (force) userMoved = false;
+    const fit = bodyFit;
+    const bustY = Number.isFinite(fit.bustY) ? fit.bustY : fit.waistY + 0.15 * fit.heightCm;
+    const top = hasBodice ? bustY + 10 : fit.waistY + 10;
+    const bottom = hasBase ? fit.waistY - 16 : fit.waistY - 8;
+    const half = (top - bottom) / 2;
+    const vfov = THREE.MathUtils.degToRad(camera.fov / 2);
+    const distV = (half / Math.tan(vfov)) * 1.15;
+    const distH = 30 / (Math.tan(vfov) * Math.max(0.3, camera.aspect));
+    const dist = THREE.MathUtils.clamp(Math.max(distV, distH), controls.minDistance, controls.maxDistance);
+    const dir = new THREE.Vector3(...VIEW_DIRS.adjusters).normalize();
+    controls.target.set(0, (top + bottom) / 2, 0);
+    camera.position.copy(controls.target).addScaledVector(dir, dist);
+    camera.lookAt(controls.target);
+    controls.update();
+    dirty = true;
+    return true;
+  }
+
+  /** Named camera view: 'front' (default), 'back', 'side' or 'adjusters'. Returns the view now shown. */
+  function setView(name) {
+    if (!VIEW_DIRS[name]) return view;
+    view = name;
+    frameCamera(true);
+    if (running) render();
+    return view;
   }
 
   controls.addEventListener('start', () => { userMoved = true; });
@@ -844,55 +1048,91 @@ export function createPreview(container, opts = {}) {
     const key = `${spec.print}|${spec.colors.join(',')}`;
     if (!printCache.has(key)) {
       const pt = printTexture(spec.print, spec.colors, spec.color);
-      if (pt) pt.texture.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+      if (pt) {
+        pt.texture.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+        // u and v are cloth centimetres (garment-mesh.js): one shared texture
+        // per print, at its true scale everywhere (no copies, no re-uploads)
+        pt.texture.repeat.set(1 / pt.periodCm, 1 / pt.periodCm);
+        pt.texture.needsUpdate = true;
+      }
       printCache.set(key, pt);
     }
     return printCache.get(key);
   }
 
-  function makeFaceMaterial(spec, cRef, side) {
+  // A plain face still samples a texture (so one shader serves every face):
+  // a 1 x 1 white one, tinted by the face colour.
+  const whiteTex = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1);
+  whiteTex.colorSpace = THREE.SRGBColorSpace;
+  whiteTex.needsUpdate = true;
+
+  /**
+   * One double-sided material per module: the outer face (side the visitor
+   * turned out) on front faces, the inner face on back faces, chosen in the
+   * shader with gl_FrontFacing. Half the draw calls and vertex work of an
+   * outer + inner mesh pair.
+   */
+  function makeFaceMaterial() {
     const mat = new THREE.MeshPhysicalMaterial({
-      color: '#ffffff', roughness: 0.82, metalness: 0, side,
+      color: '#ffffff', roughness: 0.82, metalness: 0, side: THREE.DoubleSide,
       sheen: 0.35, sheenRoughness: 0.55, sheenColor: new THREE.Color('#ffffff'),
-      bumpMap: weaveTex, bumpScale: spec.print === 'linen' ? 0.18 : 0.1,
+      bumpMap: weaveTex, bumpScale: 0.12, map: whiteTex,
     });
-    applyFace(mat, spec, cRef);
+    mat.shadowSide = THREE.DoubleSide;
+    const u = {
+      map2: { value: whiteTex },
+      uvScale2: { value: new THREE.Vector2(1, 1) },
+      tint1: { value: new THREE.Color('#ffffff') },
+      tint2: { value: new THREE.Color('#ffffff') },
+    };
+    mat.userData.faceUniforms = u;
+    mat.onBeforeCompile = (shader) => {
+      Object.assign(shader.uniforms, u);
+      shader.fragmentShader = shader.fragmentShader
+        .replace('#include <common>', '#include <common>\nuniform sampler2D map2;\nuniform vec2 uvScale2;\nuniform vec3 tint1;\nuniform vec3 tint2;')
+        .replace('#include <map_fragment>', [
+          '#ifdef USE_MAP',
+          '  vec4 sampledDiffuseColor = gl_FrontFacing ? texture2D( map, vMapUv ) : texture2D( map2, vMapUv * uvScale2 );',
+          '  diffuseColor *= sampledDiffuseColor;',
+          '#endif',
+          '  diffuseColor.rgb *= gl_FrontFacing ? tint1 : tint2;',
+        ].join('\n'));
+    };
+    mat.customProgramCacheKey = () => 'szugar-two-faced-cloth';
     return mat;
   }
 
-  function applyFace(mat, spec, cRef) {
-    const pt = printFor(spec);
-    if (mat.map) { mat.map.dispose(); mat.map = null; }
-    if (pt) {
-      // a whole number of repeats around the reference ring: the print meets itself at the seam
-      const t = pt.texture.clone();
-      t.needsUpdate = true;
-      const period = pt.periodCm;
-      const ref = Math.max(10, cRef || 100);
-      t.repeat.set(Math.max(1, Math.round(ref / period)) / ref, 1 / period);
-      mat.map = t;
-      mat.color.set('#ffffff');
-    } else {
-      mat.color.set(spec.colors[0] || spec.color);
-    }
-    const base = new THREE.Color(spec.colors[0] || spec.color);
-    const linenish = spec.print === 'linen' || spec.print === 'indigo';
+  /** Point a module's material at its outer and inner faces. */
+  function applyFaces(mat, outerSpec, innerSpec) {
+    const u = mat.userData.faceUniforms;
+    const p1 = printFor(outerSpec); const p2 = printFor(innerSpec);
+    const t1 = p1 ? p1.texture : whiteTex; const t2 = p2 ? p2.texture : whiteTex;
+    mat.map = t1;
+    u.map2.value = t2;
+    // the shader takes the outer texture's uv transform; rescale for the inner one
+    u.uvScale2.value.set(t2.repeat.x / (t1.repeat.x || 1), t2.repeat.y / (t1.repeat.y || 1));
+    u.tint1.value.set(p1 ? '#ffffff' : (outerSpec.colors[0] || outerSpec.color));
+    u.tint2.value.set(p2 ? '#ffffff' : (innerSpec.colors[0] || innerSpec.color));
+    // the face the visitor sees sets the cloth's feel
+    const base = new THREE.Color(outerSpec.colors[0] || outerSpec.color);
+    const linenish = outerSpec.print === 'linen' || outerSpec.print === 'indigo';
     mat.roughness = linenish ? 0.9 : 0.8;
     mat.sheen = linenish ? 0.2 : 0.4;
+    mat.bumpScale = outerSpec.print === 'linen' ? 0.18 : 0.1;
     mat.sheenColor.copy(base).lerp(new THREE.Color('#ffffff'), 0.6);
-    mat.needsUpdate = true;
   }
 
   function refreshFaces() {
     for (const om of outfitMeshes) {
       const outer = face;
       const inner = face === 'side1' ? 'side2' : 'side1';
-      applyFace(om.front.material, faceSpec(outer, om.module.index), om.module.cRef);
-      applyFace(om.back.material, faceSpec(inner, om.module.index), om.module.cRef);
+      applyFaces(om.front.material, faceSpec(outer, om.module.index), faceSpec(inner, om.module.index));
     }
-    // the lacing ribbon picks up the inner face's main colour (a quiet contrast)
-    const inner = faceSpec(face === 'side1' ? 'side2' : 'side1', 0);
-    const outerSpec = faceSpec(face, 0);
+    // the lacing ribbon picks up the bodice's inner face colour (a quiet contrast)
+    const bodiceMod = outfit && outfit.modules.find((m) => m.kind === 'bodice');
+    const bi = bodiceMod ? bodiceMod.index : 0;
+    const inner = faceSpec(face === 'side1' ? 'side2' : 'side1', bi);
+    const outerSpec = faceSpec(face, bi);
     const rib = new THREE.Color(outerSpec.print === 'plain' ? '#581213' : (inner.colors[0] || '#581213'));
     trimMats.ribbon.color.copy(rib);
     dirty = true;
@@ -901,26 +1141,37 @@ export function createPreview(container, opts = {}) {
   // ---- outfit: geometry -------------------------------------------------------
   function clearOutfitMeshes() {
     for (const om of outfitMeshes) {
-      outfitGroup.remove(om.front, om.back);
+      outfitGroup.remove(om.front);
       om.geo.dispose();
-      for (const m of [om.front.material, om.back.material]) { if (m.map) m.map.dispose(); m.dispose(); }
+      om.front.material.dispose(); // its textures are shared (printCache)
     }
     for (const tm of trimMeshes) { outfitGroup.remove(tm); tm.geometry.dispose(); }
     outfitMeshes = [];
     trimMeshes = [];
   }
 
+  const isScan = () => !!(bodyFit && bodyFit.fromScan);
+  /** Girths the garments are drawn for: the body as shown (a mannequin already carries the change). */
   function currentGirths() {
     const p = bodyProfile && bodyProfile.params ? bodyProfile.params : mannequinProfile(bodyBase).params;
-    if (bodyFit && bodyFit.fromScan) return changedGirths(bodyGirths({ params: p }), bodyDelta);
-    return bodyGirths({ params: p }); // the mannequin already carries the change
+    return bodyGirths({ params: p });
+  }
+
+  /** The fit report for the current body and change, without building any geometry. */
+  function quickReport() {
+    if (isScan() && bodyProfile) {
+      return outfitFitReport(outfitDrafts, changedGirths(currentGirths(), bodyDelta), { profile: bodyProfile, deltaCm: bodyDelta });
+    }
+    const prof = mannequinProfile(changedParams(bodyBase, bodyDelta));
+    return outfitFitReport(outfitDrafts, bodyGirths(prof), { profile: prof });
   }
 
   function rebuildOutfit() {
     clearOutfitMeshes();
     outfit = null;
-    if (!outfitDrafts.length || !bodyProfile) { lastReport = outfitFitReport(outfitDrafts, currentGirths()); dirty = true; return lastReport; }
-    const res = buildOutfit(outfitDrafts, bodyProfile, { girths: currentGirths() });
+    if (!outfitDrafts.length || !bodyProfile) { lastReport = quickReport(); dirty = true; return lastReport; }
+    // a scan can't be reshaped: it is dressed as it is, and the change is reported on
+    const res = buildOutfit(outfitDrafts, bodyProfile, { girths: currentGirths(), reportDeltaCm: isScan() ? bodyDelta : 0 });
     outfit = res;
     const trimSinks = {};
     for (const mod of res.modules) {
@@ -931,15 +1182,13 @@ export function createPreview(container, opts = {}) {
       geo.setAttribute('uv', new THREE.BufferAttribute(mesh.uvs, 2));
       geo.setIndex(new THREE.BufferAttribute(mesh.indices, 1));
       geo.computeBoundingSphere();
-      const outer = face; const inner = face === 'side1' ? 'side2' : 'side1';
-      const front = new THREE.Mesh(geo, makeFaceMaterial(faceSpec(outer, mod.index), mod.cRef, THREE.FrontSide));
-      const back = new THREE.Mesh(geo, makeFaceMaterial(faceSpec(inner, mod.index), mod.cRef, THREE.BackSide));
+      // one mesh, both faces (outer on the front faces, inner on the back faces)
+      const front = new THREE.Mesh(geo, makeFaceMaterial());
       front.castShadow = true; front.receiveShadow = true;
-      back.castShadow = false; back.receiveShadow = true;
-      front.name = `${mod.kind}:outer`; back.name = `${mod.kind}:inner`;
-      outfitGroup.add(front, back);
+      front.name = `${mod.kind}:cloth`;
+      outfitGroup.add(front);
       const prep = prepareMotion(mesh);
-      outfitMeshes.push({ geo, front, back, prep, module: mod, mesh });
+      outfitMeshes.push({ geo, front, prep, module: mod, mesh });
       for (const [k, t] of Object.entries(mod.trims)) (trimSinks[k] = trimSinks[k] || []).push(t);
     }
     // one merged mesh per trim material (few draw calls on phones)
@@ -958,7 +1207,7 @@ export function createPreview(container, opts = {}) {
       geo.setAttribute('normal', new THREE.BufferAttribute(nrm, 3));
       geo.setIndex(new THREE.BufferAttribute(idx, 1));
       const m = new THREE.Mesh(geo, trimMats[k] || trimMats.zip);
-      m.castShadow = k !== 'stitch'; m.receiveShadow = true; m.name = `trim:${k}`;
+      m.castShadow = k !== 'stitch' && k !== 'seam'; m.receiveShadow = true; m.name = `trim:${k}`;
       outfitGroup.add(m);
       trimMeshes.push(m);
     }
@@ -995,7 +1244,16 @@ export function createPreview(container, opts = {}) {
     moduleFaces = outfitDrafts.map((d) => (d.faces && (d.faces.side1 || d.faces.side2) ? { side1: d.faces.side1, side2: d.faces.side2 } : undefined));
     if (outfitDrafts.length) { garment = null; skirt.visible = false; }
     framed = framed && userMoved;
+    flushBody(false);
+    updateLabel();
     return rebuildOutfit();
+  }
+
+  function updateLabel() {
+    if (!outfitDrafts.length) { canvas.setAttribute('aria-label', baseLabel); return; }
+    const names = outfitDrafts.map((d) => String(d.label || d.kind).toLowerCase());
+    const list = names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : names[0];
+    canvas.setAttribute('aria-label', `3D preview of your outfit (${list}) on ${isScan() ? 'your body scan' : 'a mannequin'}. Drag to turn, pinch or scroll to zoom.`);
   }
 
   /** Both faces of a reversible outfit: {side1:{color, print, colors}, side2:{...}}. */
@@ -1026,11 +1284,37 @@ export function createPreview(container, opts = {}) {
    */
   function setBodyChange(deltaCm) {
     if (disposed) return [];
-    bodyDelta = clampDelta(deltaCm);
-    if (bodyFit && bodyFit.fromScan) return rebuildOutfit(); // a scan can't be reshaped: report only
+    const d = clampDelta(deltaCm);
+    const changed = d !== bodyDelta;
+    bodyDelta = d;
+    // the report is immediate; the picture follows (throttled, so a slider stays smooth)
+    lastReport = quickReport();
+    if (isScan()) {
+      // a scan can't be reshaped: it stays dressed as it is; only the report changes
+      if (outfit) for (const m of outfit.modules) { const r = lastReport[m.index]; if (r) m.fit = { ...m.fit, ...r }; }
+      return lastReport.slice();
+    }
+    if (changed || !bodyProfile) scheduleBody();
+    return lastReport.slice();
+  }
+
+  function scheduleBody() {
+    pendingBody = true;
+    dirty = true;
+    if (bodyTimer) return;
+    const wait = Math.max(0, 120 - (performance.now() - lastBodyBuild));
+    bodyTimer = setTimeout(() => { bodyTimer = 0; flushBody(true); }, wait);
+  }
+
+  /** Draw a pending body change now (snapshots, tests and the end of a drag). */
+  function flushBody(draw = true) {
+    if (bodyTimer) { clearTimeout(bodyTimer); bodyTimer = 0; }
+    if (!pendingBody || disposed) return;
+    pendingBody = false;
+    lastBodyBuild = performance.now();
     applyMannequin(false);
     rebuildSkirt();
-    return rebuildOutfit();
+    if (draw) rebuildOutfit();
   }
 
   function applyMannequin(reframe) {
@@ -1040,7 +1324,7 @@ export function createPreview(container, opts = {}) {
     const old = mannequin.geometry;
     mannequin.geometry = geo;
     old.dispose();
-    if (scanMesh) { scene.remove(scanMesh); scanMesh = null; }
+    if (scanMesh) { figure.remove(scanMesh); scanMesh = null; }
     mannequin.visible = true;
     bodyProfile = prof;
     bodyFit = {
@@ -1054,6 +1338,7 @@ export function createPreview(container, opts = {}) {
     if (disposed) return [];
     const wasScan = bodyFit && bodyFit.fromScan;
     bodyBase = bodyParams(m);
+    pendingBody = false; if (bodyTimer) { clearTimeout(bodyTimer); bodyTimer = 0; }
     applyMannequin(true);
     frameCamera(!!wasScan);
     rebuildSkirt();
@@ -1064,7 +1349,7 @@ export function createPreview(container, opts = {}) {
     if (disposed || !mesh || !mesh.geometry || !mesh.geometry.attributes.position) return;
     const geo = mesh.geometry;
     if (!geo.attributes.normal) geo.computeVertexNormals();
-    if (scanMesh) scene.remove(scanMesh);
+    if (scanMesh) figure.remove(scanMesh);
     // Our own mesh sharing the scan's geometry, so the caller's mesh (and its
     // material / parent) is left untouched.
     mesh.updateMatrixWorld(true);
@@ -1078,30 +1363,19 @@ export function createPreview(container, opts = {}) {
     scanMesh.matrix.copy(mesh.matrixWorld);
     scanMesh.castShadow = true;
     scanMesh.receiveShadow = true;
-    scene.add(scanMesh);
+    figure.add(scanMesh);
     mannequin.visible = false;
     const box = new THREE.Box3().setFromObject(mesh);
     const h = box.max.y - Math.min(0, box.min.y);
     const waistY = Number.isFinite(info.waistY) ? info.waistY : 0.63 * h;
     const hipY = Number.isFinite(info.hipY) && info.hipY < waistY ? info.hipY : waistY - 20;
+    pendingBody = false; if (bodyTimer) { clearTimeout(bodyTimer); bodyTimer = 0; }
     bodyFit = sliceBodyMesh(mesh, { waistY, hipY, slices: info.slices });
-    // outfits on a scan: the torso follows the scan; arms and legs come from a
-    // mannequin with the scan's measurements (scans have arms in their own pose)
-    const meas = bodyParams({ heightCm: h, ...(info.measurements || {}) });
-    if (!meas.waist) meas.waist = bodyFit.sampleGirth(waistY) || undefined;
-    if (!meas.hip) meas.hip = bodyFit.sampleGirth(hipY) || undefined;
-    meas.hipDepth = waistY - hipY;
-    const limbs = mannequinProfile(meas);
-    bodyProfile = {
-      ...limbs,
-      waistY, hipY, heightCm: h,
-      radiusAt: bodyFit.radiusAt, sampleGirth: bodyFit.sampleGirth,
-      sectionAt: null, torsoSectionAt: null,
-      params: { ...limbs.params },
-    };
+    bodyProfile = scanProfile(bodyFit, h, waistY, hipY, info.measurements || {});
     framed = false;
     frameCamera(true);
     rebuildSkirt();
+    updateLabel();
     rebuildOutfit();
   }
 
@@ -1127,9 +1401,18 @@ export function createPreview(container, opts = {}) {
     const sheen = THREE.MathUtils.clamp(Number(fabric.sheen) || 0, 0, 1);
     const base = new THREE.Color(fabric.color || DEFAULT_FABRIC.color);
     if (patternTex) { patternTex.dispose(); patternTex = null; }
-    const pattern = fabric.pattern === 'gingham' || fabric.pattern === 'stripe' ? fabric.pattern : null;
+    const pattern = ['gingham', 'stripe', 'poppy'].includes(fabric.pattern) ? fabric.pattern : null;
     if (pattern) {
-      patternTex = patternTexture(pattern, base);
+      // With catalogue colours ([ground, motif, accent, dark, leaf]) or for poppy, use the
+      // reversible-face prints; otherwise the plain two-tone stripe and gingham.
+      const colors = Array.isArray(fabric.colors) && fabric.colors.length ? fabric.colors : null;
+      if (colors || pattern === 'poppy') {
+        const pt = printTexture(pattern, colors || [], base);
+        patternTex = pt.texture;
+        patternTex.repeat.set(1 / pt.periodCm, 1 / pt.periodCm);
+      } else {
+        patternTex = patternTexture(pattern, base);
+      }
       patternTex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
       fabricMat.map = patternTex;
       fitPatternRepeat();
@@ -1181,6 +1464,16 @@ export function createPreview(container, opts = {}) {
         skirtAtRest = true;
         dirty = true;
       }
+    }
+    // walking: the whole figure turns its hips a little and shifts its weight
+    // from foot to foot with each step (the cloth swings with the stride)
+    const wAmp = swayMode === 'walk' ? amp : 0;
+    if (wAmp > 0 || figure.rotation.y !== 0 || figure.rotation.z !== 0) {
+      const ph = TAU_STRIDE * simTime;
+      figure.rotation.y = wAmp * 0.045 * Math.sin(ph);
+      figure.rotation.z = wAmp * 0.006 * Math.sin(ph + 0.4);
+      if (wAmp === 0) { figure.rotation.y = 0; figure.rotation.z = 0; }
+      dirty = true;
     }
     if (outfitMeshes.length) {
       if (amp > 0) {
@@ -1250,12 +1543,14 @@ export function createPreview(container, opts = {}) {
 
   function snapshot() {
     if (disposed) return null;
+    flushBody(true);
     render();
     return canvas.toDataURL('image/png');
   }
 
   function dispose() {
     if (disposed) return;
+    if (bodyTimer) clearTimeout(bodyTimer);
     disposed = true;
     running = false;
     cancelAnimationFrame(raf);
@@ -1266,13 +1561,13 @@ export function createPreview(container, opts = {}) {
     canvas.removeEventListener('webglcontextrestored', onContextRestored);
     if (reducedQuery && reducedQuery.removeEventListener) reducedQuery.removeEventListener('change', onReducedChange);
     controls.dispose();
-    if (scanMesh) scene.remove(scanMesh);
+    if (scanMesh) figure.remove(scanMesh);
     for (const g of [mannequin.geometry, skirt.geometry, floorGeo, contactGeo]) g.dispose();
     for (const m of [mannequinMat, scanMat, fabricMat, floorMat, contactMat]) m.dispose();
     clearOutfitMeshes();
     for (const m of Object.values(trimMats)) m.dispose();
     for (const pt of printCache.values()) if (pt) pt.texture.dispose();
-    for (const t of [bgTex, floorAlpha, contactTex, weaveTex, patternTex]) if (t) t.dispose();
+    for (const t of [bgTex, floorAlpha, contactTex, weaveTex, patternTex, whiteTex]) if (t) t.dispose();
     envRT.dispose();
     renderer.dispose();
     canvas.remove();
@@ -1295,15 +1590,21 @@ export function createPreview(container, opts = {}) {
     getFitReport: () => lastReport.slice(),
     get face() { return face; },
     get bodyChange() { return bodyDelta; },
-    /** Re-frame the camera on the garments. */
-    resetView: () => frameCamera(true),
+    /** Re-frame the camera on the garments (front view). */
+    resetView: () => { view = 'front'; frameCamera(true); },
+    /** Camera presets: 'front' | 'back' | 'side' | 'adjusters' (close on the side lacing and waist tabs). */
+    setView,
+    get view() { return view; },
     snapshot,
     dispose,
     // for debugging / demos
     get motion() { return motion; },
     _three: { scene, camera, renderer, controls, skirt, mannequin, outfitGroup, get outfit() { return outfit; }, get bodyFit() { return bodyFit; }, get scanMesh() { return scanMesh; } },
+    /** Draw a pending body change now (the picture otherwise follows within ~120 ms). */
+    flush: () => flushBody(true),
     /** Pose the cloth at a given time (for screenshots / tests). */
     _setTime(t, mode = swayMode) {
+      flushBody(true);
       simTime = t;
       if (restPositions) applySway(skirt.geometry, restPositions, t, { amplitude: 1, mode });
       skirtAtRest = false;
