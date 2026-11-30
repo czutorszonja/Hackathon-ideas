@@ -309,12 +309,16 @@ test('the cutting layout packs real outlines: no overlaps, fold pieces on the fo
     assert.ok(lo.usePctOfBought < lo.usePct, `${face}: ${lo.usePctOfBought}% of the cloth bought, ${lo.usePct}% of the lay`);
     assert.ok(Math.abs(lo.usePctOfBought - lo.usePct * f.lengthCm / (100 * f.recommendedMetres)) <= 1, `${face}: ${lo.usePctOfBought}%`);
   }
-  assert.match(o.leftovers.charityIdea, new RegExp(`packed by their outlines and use about (${lo1.usePctOfBought}% of the ${lo1.boughtMetres}|${o.leftovers.perFace.side2.usePctOfBought}% of the ${o.leftovers.perFace.side2.boughtMetres}) m you buy`));
+  assert.match(o.leftovers.charityIdea, new RegExp(`packed by their outlines and use about (${lo1.usePctOfBought}% of the ${lo1.boughtMetres}|${o.leftovers.perFace.side2.usePctOfBought}% of the ${o.leftovers.perFace.side2.boughtMetres}) m (of each fabric|of the side-1 print|of the side-2 plain) you buy`));
   assert.doesNotMatch(o.leftovers.charityIdea, /as tightly as/);
   // when drafting.js's box packing wins, it says so
   const { charityIdea } = await import('../js/garments/common.js');
   const boxIdea = charityIdea({ packedBy: 'box', usePct: 58, usePctOfBought: 52, boughtMetres: 1.6, largestRectCm: [40, 50], items: { purse: 'one' } });
   assert.match(boxIdea.text, /laid out as rectangles, in rows and use about 52% of the 1.6 m you buy/);
+  // a reversible lay (cut once in each fabric) says the metres are of each fabric
+  const lay = (m, extra = {}) => ({ packedBy: 'outline', usePct: 60, usePctOfBought: 59, boughtMetres: m, largestRectCm: [10, 10], items: {}, ...extra });
+  assert.match(charityIdea(lay(1.5), lay(1.5)).text, /use about 59% of the 1\.5 m of each fabric you buy/);
+  assert.match(charityIdea(lay(1.5, { faceName: 'the side-1 print' }), lay(1.6, { usePct: 50 })).text, /59% of the 1\.5 m of the side-1 print you buy/);
   // the make is named once, with its finished size and the size to cut, each said once
   assert.match(boxIdea.text, /big enough for a small zip purse, about 13 × 16 cm finished: cut one 16 × 36 cm piece\. It holds coins and cards\./);
   for (const size of ['13 × 16', '16 × 36']) assert.equal(boxIdea.text.split(size).length, 2, size);

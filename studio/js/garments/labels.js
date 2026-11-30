@@ -86,15 +86,32 @@ function grainBox(g) {
   return [[g.from[0] - hw, g.from[1]], [g.from[0] + hw, g.from[1]], [g.to[0] + hw, g.to[1]], [g.to[0] - hw, g.to[1]]];
 }
 const insideAll = (b, outline) => b.every((q) => inPoly(q, outline)) && !edgesOf(b).some(([u, v]) => outline.some((o, i) => segX(u, v, o, outline[(i + 1) % outline.length])));
-/** The boxes of the words printed along guides (pieceSVG: 15% along, 0.4 cm text, turned with the guide). */
+/**
+ * Where a guide's words are printed: 15% of the way along the guide itself (not
+ * the straight line between its ends, which leaves a bent guide such as the
+ * front bust line), turned with the segment there. Returns {at, ang} (ang in
+ * radians, never upside down).
+ */
+export function guideLabelPlace(pts) {
+  let total = 0;
+  for (let i = 1; i < pts.length; i++) total += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+  let s = 0.15 * total, k = 1;
+  for (; k < pts.length - 1; k++) {
+    const d = Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1]);
+    if (s <= d) break;
+    s -= d;
+  }
+  const a = pts[k - 1], b = pts[k], d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, t = Math.min(1, s / d);
+  let ang = Math.atan2(b[1] - a[1], b[0] - a[0]);
+  if (Math.abs(ang) > Math.PI / 2) ang += Math.PI;
+  return { at: [a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])], ang };
+}
+/** The boxes of the words printed along guides (pieceSVG: see guideLabelPlace, 0.4 cm text). */
 function guideBoxes(piece) {
   const out = [];
   for (const g of piece.guides || []) {
     if (g.kind === 'fold' || !g.label) continue;
-    const pts = g.points || [g.from, g.to], p0 = pts[0], p1 = pts[pts.length - 1];
-    let ang = Math.atan2(p1[1] - p0[1], p1[0] - p0[0]);
-    if (Math.abs(ang) > Math.PI / 2) ang += Math.PI;
-    const at = [p0[0] + 0.15 * (p1[0] - p0[0]), p0[1] + 0.15 * (p1[1] - p0[1])], w = textWidthCm(g.label, 0.4);
+    const { at, ang } = guideLabelPlace(g.points || [g.from, g.to]), w = textWidthCm(g.label, 0.4);
     const cs = Math.cos(ang), sn = Math.sin(ang);
     out.push([[0, -0.6], [w, -0.6], [w, -0.15], [0, -0.15]].map(([u, v]) => [at[0] + u * cs - v * sn, at[1] + u * sn + v * cs]));
   }

@@ -102,6 +102,7 @@ export const DEFAULTS = Object.freeze({
   // whole bust dart, so its quarter-waist is this much bigger and the back's this much smaller // check
   frontWaistShiftCm: 0.75,
   wideFrontDartCm: 7,          // a wider front waist dart is split in two (Aldrich), each pointing at the bust point
+  wideFrontDartDeg: 28,        // ... and so is one steeper than this at its point (a short torso's short dart)
   frontDartSplit: Object.freeze({ gapCm: 4, secondPointBelowBustCm: 4 }), // second dart this far nearer the side (on the waist, dart closed), stopping further below the bust point // check
   frontDartPointBelowBustCm: 2, // waist dart stops short of the bust point
   backDart: Object.freeze({ fromCB: 0.45, maxLengthCm: 14 }), // centre at 45% of the back bust width from CB, under the shoulder blade // check
@@ -416,14 +417,22 @@ export function draftBodice(input) {
       const apexOf = (a, b, k) => add(BP, mul(unit(add(unit(sub(a, BP)), unit(sub(b, BP)))), k));
       return [{ L: f.L, R: R1, apex: apexOf(f.L, R1, C.frontDartPointBelowBustCm) }, { L: L2, R: R2, apex: apexOf(L2, R2, C.frontDartSplit.secondPointBelowBustCm) }];
     };
-    const split = dist(fl0.L, fl0.R) > C.wideFrontDartCm;
-    let aF = aF0, twF, fl = fl0, sp = null;
-    for (let i = 0; i < 8; i++) {
-      fl = frontLegs(aF);
-      if (split) { sp = splitOf(fl); twF = trueWaist2({ centre: [0, yW], sw: SWf, sideDir: sideDirF, darts: sp }); } else twF = trueWaist({ centre: [0, yW], sw: SWf, sideDir: sideDirF, L: fl.L, R: fl.R, apex: fl.apex });
-      if (Math.abs(twF.foldedLen - frontTarget) < 1e-5) break;
-      aF += (twF.foldedLen - frontTarget) / 2;
-    }
+    let aF, twF, fl, sp = null;
+    const solveFront = (split) => {
+      aF = aF0; fl = fl0; sp = null;
+      for (let i = 0; i < 8; i++) {
+        fl = frontLegs(aF);
+        if (split) { sp = splitOf(fl); twF = trueWaist2({ centre: [0, yW], sw: SWf, sideDir: sideDirF, darts: sp }); } else twF = trueWaist({ centre: [0, yW], sw: SWf, sideDir: sideDirF, L: fl.L, R: fl.R, apex: fl.apex });
+        if (Math.abs(twF.foldedLen - frontTarget) < 1e-5) break;
+        aF += (twF.foldedLen - frontTarget) / 2;
+      }
+    };
+    // decided on the single dart as it is cut (after truing): too wide at the waist, or too wide an
+    // angle at its point (a short torso makes a short, steep dart)
+    solveFront(false);
+    const one = { w: dist(twF.legs[0], twF.legs[1]), len: dist(fl.apex, twF.legs[0]) };
+    const split = one.w > C.wideFrontDartCm || 2 * Math.asin(Math.min(1, one.w / 2 / one.len)) * (180 / Math.PI) > C.wideFrontDartDeg;
+    if (split) solveFront(true);
     const frontDarts = split
       ? twF.darts.map((t, k) => ({ apex: sp[k].apex, legs: t.legs, lengthCm: dist(sp[k].apex, t.legs[0]), intakeCm: dist(t.legs[0], t.legs[1]), cap: t.cap }))
       : [{ apex: fl.apex, legs: twF.legs, lengthCm: dist(fl.apex, twF.legs[0]), intakeCm: dist(twF.legs[0], twF.legs[1]), cap: twF.cap }];

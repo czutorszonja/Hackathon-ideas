@@ -21,7 +21,7 @@
 import { _internals as D, estimateFabric as estimateFabricD, layoutToSVG as layoutToSVGD, escapeXml } from '../drafting.js';
 import * as S from '../standard.js';
 import { geom as UG } from './sleeve.js';
-import { textWidthCm, fitLabel, tidyLabels } from './labels.js';
+import { textWidthCm, fitLabel, tidyLabels, guideLabelPlace } from './labels.js';
 
 export { textWidthCm, fitLabel, tidyLabels };
 
@@ -264,7 +264,7 @@ export function resolveFit(fit, m, keys, opts = {}) {
     const bf = S.bandFit(band, body);
     for (const k of Object.keys(bf.takeInCm)) {
       const t = bf.takeInCm[k];
-      if (t < 0) warnings.push(`Your ${k} (${fmt(m[k])} cm) is above the top of band ${band.id} (${band[k][1]} cm), so this will be tight there. ${nextBand(band.id) ? `Band ${nextBand(band.id)}` : 'Made to measure'} would fit.`);
+      if (t < 0) warnings.push(`Your ${k} (${fmt(m[k])} cm) is above the top of band ${band.id} (${band[k][1]} cm), so this will be tight there. ${largerOrMeasure(band.id, body, k)}`);
       else if (adjustable.includes(k) && t > S.ADJUST_RANGE_CM) warnings.push(`Band ${band.id} stays ${fmt(t - S.ADJUST_RANGE_CM)} cm loose on your ${k} even fully taken in. ${smallerOrMeasure(band.id, body, k)}`);
       else if (!adjustable.includes(k) && t > S.ADJUST_RANGE_CM / 2) {
         const msg = `At your ${k} (${fmt(m[k])} cm) band ${band.id} has ${fmt(t)} cm more room than at the top of the band, and nothing takes the ${k} in, so it will sit relaxed rather than close there.${t > S.ADJUST_RANGE_CM ? ` ${smallerOrMeasure(band.id, body, k)}` : ' Made to measure would fit it more closely.'}`;
@@ -318,7 +318,19 @@ function smallerOrMeasure(id, body = {}, k = null) {
   if (tooSmall.length) return `Band ${below.id} would be too small for your ${tooSmall.join(' and ')}, so made to measure fits better.`;
   return 'A smaller band or made to measure fits better.';
 }
-function nextBand(id) { const i = S.FIT_BANDS.findIndex((b) => b.id === id); return S.FIT_BANDS[i + 1] ? S.FIT_BANDS[i + 1].id : null; }
+/** Advice when girth k is above band `id`: the first larger band whose top covers it (checked), else made to measure. */
+function largerOrMeasure(id, body = {}, k = null) {
+  const i = S.FIT_BANDS.findIndex((b) => b.id === id);
+  // the first larger band that covers this girth and none smaller than the others
+  const covers = (x, g) => !x[g] || !isNum(body[g]) || body[g] <= x[g][1] + 1e-9;
+  const b = S.FIT_BANDS.slice(i + 1).find((x) => Object.keys(body).every((g) => covers(x, g)));
+  if (!b && S.FIT_BANDS.slice(i + 1).some((x) => covers(x, k))) return 'Made to measure fits better.';
+  if (!b) return `No band goes up to your ${k}; band ${S.FIT_BANDS[S.FIT_BANDS.length - 1].id} stops at ${S.FIT_BANDS[S.FIT_BANDS.length - 1][k][1]} cm.`;
+  // the bigger band would be looser than the adjusters can take in on another girth
+  const loose = Object.keys(body).filter((g) => isNum(body[g]) && b[g] && b[g][1] - body[g] > S.ADJUST_RANGE_CM + 1e-9);
+  if (loose.length) return `Band ${b.id} is the smallest band that is not tight, but it would be loose on your ${loose.join(' and ')}, so made to measure fits better.`;
+  return `Band ${b.id} would fit.`;
+}
 
 /** Merge options with defaults and check them against the allowed values. */
 export function normaliseOptions(spec, defaults, options) {
@@ -684,12 +696,17 @@ export function addSideVent(outline, segEdge, { depthCm, lapCm = 0, takeIn = nul
   const ventPts = [];
   if (lapCm > 0) {
     for (let i = 0; i < pts.length; i++) ventPts.push(add(pts[i], mul(normals[i], lapCm * (1 - 0.5 * arc[i] / depthCm))));
-    // lap top level with the side-waist point (the straight band lap it is sewn to)
-    const S0 = pts[0], p1 = ventPts[1], p0 = ventPts[0];
+    // lap top level with the side-waist point (the straight band lap it is sewn to). A very short first
+    // step of the side seam can throw the next lap point up to (or above) that level, which would make a
+    // spike in the stitching line: drop such points first, and any within 1 mm of the lap top corner.
+    const S0 = pts[0];
+    while (ventPts.length > 2 && ventPts[1][1] <= S0[1] + 0.1) ventPts.splice(1, 1);
+    const p1 = ventPts[1], p0 = ventPts[0];
     if (Math.abs(p0[1] - p1[1]) > 1e-6) {
       const t = (S0[1] - p1[1]) / (p0[1] - p1[1]);
       ventPts[0] = [p1[0] + t * (p0[0] - p1[0]), S0[1]];
     }
+    while (ventPts.length > 2 && dist(ventPts[0], ventPts[1]) < 0.1) ventPts.splice(1, 1);
   }
   const positionGuides = [];
   if (takeIn && takeIn.perSideCm > 0) {
@@ -959,11 +976,8 @@ export function pieceSVG(piece, showSA = true) {
       const pts = g.points || [g.from, g.to];
       out.push(`<polyline points="${ptsAttr(pts)}" fill="none" stroke="#666" stroke-width="0.03" stroke-dasharray="0.25 0.2"/>`);
       if (g.label) {
-        const p0 = pts[0], p1 = pts[pts.length - 1];
-        const ang = Math.atan2(p1[1] - p0[1], p1[0] - p0[0]) * 180 / Math.PI;
-        const flip = Math.abs(ang) > 90;
-        const at = lerpPt(p0, p1, 0.15);
-        out.push(`<text x="${n2(at[0])}" y="${n2(at[1] - 0.25)}" font-size="0.4" fill="#555" transform="rotate(${n2(flip ? ang + 180 : ang)} ${n2(at[0])} ${n2(at[1])})">${escapeXml(g.label)}</text>`);
+        const { at, ang } = guideLabelPlace(pts);
+        out.push(`<text x="${n2(at[0])}" y="${n2(at[1] - 0.25)}" font-size="0.4" fill="#555" transform="rotate(${n2((ang * 180) / Math.PI)} ${n2(at[0])} ${n2(at[1])})">${escapeXml(g.label)}</text>`);
       }
     }
   }
@@ -1373,16 +1387,21 @@ export function charityIdea(...leftovers) {
     const lo = los.find((l) => l.items && l.items[it.id]);
     if (!lo) continue;
     const how = lo.items[it.id] === 'one' ? `one ${it.one[0]} × ${it.one[1]} cm piece` : `two ${it.pair[0]} × ${it.pair[1]} cm pieces`;
-    return { id: it.id, text: `${packedText(lo)} The offcuts are big enough for ${it.name}, ${it.size} finished: cut ${how}. It ${it.why}. SZUGAR plans to sew its own offcuts into things like this, for charity.` };
+    return { id: it.id, text: `${packedText(lo, los)} The offcuts are big enough for ${it.name}, ${it.size} finished: cut ${how}. It ${it.why}. SZUGAR plans to sew its own offcuts into things like this, for charity.` };
   }
   const big = los.map((l) => l.largestRectCm).sort((a, b) => b[0] * b[1] - a[0] * a[1])[0] || [0, 0];
   const lo = los.slice().sort((a, b) => (b.usePct || 0) - (a.usePct || 0))[0];
-  return { id: 'scraps', text: `${lo ? `${packedText(lo)} ` : ''}The largest offcut is only about ${big[0]} × ${big[1]} cm: too small for a bag. Keep the scraps for patchwork, pocket bags or stuffing a draught excluder.` };
+  return { id: 'scraps', text: `${lo ? `${packedText(lo, los)} ` : ''}The largest offcut is only about ${big[0]} × ${big[1]} cm: too small for a bag. Keep the scraps for patchwork, pocket bags or stuffing a draught excluder.` };
 }
 /** How the lay was packed and how much of the cloth you buy the pieces use, in plain words. */
-function packedText(lo) {
+function packedText(lo, all = []) {
   const how = lo.packedBy === 'outline' ? 'The pieces are packed by their outlines' : 'The pieces are laid out as rectangles, in rows';
-  if (isNum(lo.usePctOfBought) && isNum(lo.boughtMetres)) return `${how} and use about ${lo.usePctOfBought}% of the ${fmt(lo.boughtMetres)} m you buy.`;
+  if (isNum(lo.usePctOfBought) && isNum(lo.boughtMetres)) {
+    // a reversible make buys each fabric: say which cloth the share is of
+    const others = all.filter((l) => l && l !== lo && isNum(l.boughtMetres));
+    const of = !others.length ? '' : others.every((l) => l.boughtMetres === lo.boughtMetres) ? ' of each fabric' : lo.faceName ? ` of ${lo.faceName}` : ' of one of the fabrics';
+    return `${how} and use about ${lo.usePctOfBought}% of the ${fmt(lo.boughtMetres)} m${of} you buy.`;
+  }
   return isNum(lo.usePct) ? `${how} and use about ${lo.usePct}% of the cloth.` : `${how}.`;
 }
 

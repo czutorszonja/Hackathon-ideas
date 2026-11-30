@@ -28,36 +28,51 @@ Done (30 Nov 2026):
 2. DONE 3D preview of every module on the mannequin or a scan, reversible face toggle, "your body changes" slider (studio/js/preview3d.js and friends).
 3. DONE SZUGAR visual identity and outfit builder in the studio (network szugar_studio).
 4. DONE Two designer sites (designers/pipacs, designers/kavics) and the deadstock supplier rebrand (fabric-shop, network remnant_room), agentified and linked through consent-gated bridges.
-   Tests: studio 422, fabric-shop 59, pipacs 53, kavics 53, all passing; every `build_network.mjs --check` up to date.
+   Tests: studio 467, fabric-shop 62, pipacs 58, kavics 58, all passing; every `build_network.mjs --check` up to date.
    Fix round done (30 Nov 2026): trouser legs, sleeve joins, layouts, scan checks, accessibility and site fixes after a full review.
+5. DONE Squaring round (30 Nov 2026): hems, seams, darts and joins trued square; fit copy and scan checks tidied.
+6. DONE Hosting preparation (30 Nov 2026): local and hosted origin profiles; deploy steps in deploy/DEPLOY.md. The committed profile is local.
+   Development timeline with dated screenshots: docs/DEVELOPMENT_TIMELINE.md (images in docs/timeline/).
 
-Known issues (open after the fix round):
-- [major] Trouser-leg hems are not trued square to the seams (flared, straight-knee and balloon); hem corners not squared.
-- [major] Puff sleeve body: underarm seam meets the gathered top and the hem far off square.
-- [major] Made-to-measure knee balloon leg, short body, band-F hip: says "tight at the thigh" and calls a lower ring "the zip".
-- [major] Made to measure does not yet keep ±5 cm at every boundary for tall band-A knee balloon legs.
-- [minor] Legs: flared and big-band straight legs pinch to a tight knee curve; zip edge meets the seams at 82/98 deg; SIDE SEAM / INSIDE LEG labels cross the stitch line on tapered legs; "straight" legs are generous, knee balloon band may bind.
-- [minor] Skirt-base and shorts waist darts not trued; base tells a mixed-band body to pick a smaller band that would not fit its hip.
-- [minor] Sleeves: squared seams turn very tightly below the zip (about 1 cm radius); cap underarm curve hooks for large bust and slim arm; band F sleeve join fails inside ±5 when measured upper arm is large; room-to-grow band bump and cuff growth untested.
-- [minor] Bodice: front waist dart is wide in every band (up to 8.5 cm, 34° at F); FRONT labels cross the grainline.
-- [minor] Cutting: cuff, hem band and puff join band print grain across the layout grain; sub-millimetre loops in some cut lines; small seam-geometry nits; leftover % is measured on the lay, not the metres bought; leftovers text repeats the offcut size.
-- [minor] Fit copy: "Won't fit" still has status "tight"; "Room to grow about 0 cm"; designer copy leaves the made-to-measure join basis implicit; beyond band F copy warts (says drafted made to measure while every piece is set aside; bodice/sleeve note inconsistent).
-- [minor] 3D: walk is subtle from the front; plain shelves on bodice shoulders on the sample scan.
-- [minor] Scan: false "hands touch thighs" note when thighs press together; says "Looks good." while thigh and rise are flagged; some errors hidden on noisy or coarse meshes; big bust on arms-down fused scans flagged but passed on; thick arms read 3-6 cm small, marked only "check"; drop zone keeps a refused file's name; measure-scan tests are slow.
-- [minor] Studio: "Forget my scan" unreachable after a failed second scan; unsaved typed figures overwritten by outside changes; a tab following a link can lose its scan file; beyond band F with F chosen, auto or made to measure is refused; retrying one designer replaces the collective message; without Web Locks a second fresh tab deletes the first tab's scan (by design); one-off wording has no contact route.
-- [minor] Sites: shop nav overflows 1-3 px at 380-382 px; bridge page viewport meta added only by script; merged basket/bag link lines refused whole; percent-encoded bag lines get the wrong reason; top-up message reports a cut below the minimum; dates in US order; postcode regex refuses a non-breaking space; per-site READMEs contain an absolute container path.
-- [minor] Tests: Aldrich grading in the bust-point test uses 0.1 cm per cm of bust.
+Known issues (still open):
+Patterns
+- [minor] Made-to-measure waist darts on curvy bodies are still very wide and steep: back up to 8.2 cm at 37°, split front darts up to 6.3 cm at 34°.
+- [minor] Needle spike in the cut line at every skirt-base and shorts-base front vent foot.
+- [minor] New thigh room warning says "grow only about 0 cm".
+- [minor] Bishop elbow sleeve at band C, short full-figure bodies: hem 3.5° off square 2 cm from the seam.
+- [minor] Shorts-base crotch curve meets the inside leg at about 83° front and back; crotch point not squared (pre-existing).
+- [minor] Sleeve underarm seams still bend at about 1.3-1.65 cm radius just below the join, less than the 1.5 cm allowance (pre-existing).
+- [minor] Labels still cross lines on a curvy made-to-measure bodice front; a few labels cross the stitch line or grainline.
+- [minor] Front bodice waist dart is wide where it is not split.
+- [minor] Knee-line notches on ankle straight and flared legs do not match front to back.
+- [minor] Cap sleeve crown has a small point at the shoulder notch.
+- [minor] Short grainlines on a few pieces.
+- [minor] Known: band print direction, ankle length, generous straight leg.
+- [minor] Copy nits in new and nearby text; knee balloon copy gives the same number twice.
+Hosting
+- [minor] Bridge page still has no static viewport meta.
+- [minor] Offline designer still logs console errors from the favicon probe.
+- [minor] DEPLOY.md does not say to push deploy/ and scripts/ to main before connecting Cloudflare.
+- [minor] Cloudflare dashboard steps may not match the current UI; Node version not pinned.
+- [minor] Post-deploy checks 2 and 3 need a laptop.
+- [minor] Made-to-measure copy in standardSummary is slightly ambiguous.
+- [minor] Tests fail while the repo is switched to a hosted profile in place (expected, documented).
+- [minor] Link parts each below the minimum cut are refused even when their total is valid (pre-existing).
+- [minor] Percent-encoded bag link gives the wrong reason.
+- [minor] Studio requests are near the size budget (note only).
+Studio
+- [minor] Made to measure is still offered where it will be refused, outside band F; beyond band F in band mode is still labelled made to measure.
+- [minor] Set-aside note ends with a one-off sentence that nothing before it leads to.
+- [minor] Scan refusal copy: "We can't read .txt file."
+- [minor] "The main figures look good" also shows when the flagged figure is a main one (waist to hip).
+- [minor] Fit summary lowercases piece names.
+- [minor] Designer band filter text is cut off at 1280 px.
+- [minor] A reload right after "Use these measurements" once lost the scan in use (pre-existing).
 
 Remaining:
-5. Host the four sites on separate HTTPS origins, then replace the local URLs:
-   - studio/js/config.js lines 9, 21-22, 28-29 (fabricShopUrl, designer url + network)
-   - studio/szugar_studio.hocon lines 44-46 and 125-127 (partner networks), then rebuild studio/szugar_studio.network.json
-   - studio/bridge/bridge-actions.js lines 26-28 and studio/agent-manifest.json lines 28-30 (trusted partner origins)
-   - fabric-shop/bridge/basket-window.js line 29 and fabric-shop/js/catalog.js line 579 (studio origin)
-   - designers/{pipacs,kavics,_template}/bridge/bag-window.js line 32 and js/collective.js line 8 (studio origin); run designers/sync.mjs after editing _template
-   - re-run all builds with --check, all tests, and scripts/check_partner.mjs against each hosted origin.
-6. Live end-to-end test with a real visitor key (Otari, alibaba/qwen3.8-flash): studio -> designers search/check/add-to-bag -> supplier, every consent card.
-7. Devpost write-up and demo video before 11 Jan 2027.
+7. Host the four sites on separate HTTPS origins: follow deploy/DEPLOY.md.
+8. Live end-to-end test with a real visitor key (Otari, alibaba/qwen3.8-flash): studio -> designers search/check/add-to-bag -> supplier, every consent card.
+9. Devpost write-up and demo video before 11 Jan 2027.
 
 ## Source material
 The founder's 2022 business report, concept development report and 2023 CYP essay (not in the repo). Key points are summarised in the project memory and in this plan.

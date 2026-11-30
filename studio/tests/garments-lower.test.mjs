@@ -198,12 +198,14 @@ test('made-to-measure join band follows the contract: the band your hip falls in
 });
 
 test('made-to-measure shorts and trouser legs move up a band when the thigh needs a bigger leg join; skirts do not', () => {
-  const m = { ...M, hip: 100, thigh: 76 }; // hip in band B (join 75 cm), thigh needs 80
+  // hip in band B (join 75 cm); the thigh needs 76 + 3 (it grows with the 5 cm room to grow) + 4 = 83 cm: band D (87)
+  const m = { ...M, hip: 100, thigh: 76 };
   const sh = ok('shorts-base', { mode: 'measure' }, {}, m);
   const tl = ok('trouser-leg', { mode: 'measure' }, {}, m);
-  assert.equal(sh.band, 'C');
-  assert.equal(tl.band, 'C');
-  assert.ok(sh.summary.legJoinCm - 76 >= 4);
+  assert.equal(sh.band, 'D');
+  assert.equal(tl.band, 'D');
+  assert.ok(sh.summary.legJoinCm - 76 - 3 >= 4);
+  assert.ok(sh.notes.some((n) => /clear your thigh with room to grow/.test(n)), sh.notes.join(' | '));
   assert.ok(sh.notes.some((n) => /clear your thigh/.test(n)), sh.notes.join(' | '));
   assert.ok(tl.notes.some((n) => /clears your thigh/.test(n)), tl.notes.join(' | '));
   assert.ok(!sh.warnings.some((w) => /thigh/.test(w)));
@@ -211,6 +213,40 @@ test('made-to-measure shorts and trouser legs move up a band when the thigh need
   assert.equal(ok('skirt-length', { mode: 'measure' }, {}, m).band, 'B');
   // an ordinary thigh keeps the hip's band
   assert.equal(ok('shorts-base', { mode: 'measure' }, {}, { ...m, thigh: 62 }).band, 'B');
+});
+
+test('made to measure keeps its 5 cm room to grow round a full thigh too, and says so honestly where band F cannot', async () => {
+  const { mannequinProfile } = await import('../js/mannequin.js');
+  const { bodyGirths, changedGirths, outfitFitReport } = await import('../js/garment-mesh.js');
+  const { FIT_BANDS: BANDS } = await import('../js/standard.js');
+  const { draftModule } = await import('../js/garments/index.js');
+  for (const ratio of [0.62, 0.66, 0.7]) for (const height of [150, 180]) for (let hip = 84; hip <= 144; hip += 4) {
+    const m = { height, bust: hip - 6, waist: hip - 26, hip, hipDepth: Math.round(height * 0.12), thigh: Math.round(hip * ratio * 10) / 10 };
+    const base = draftModule('shorts-base', { measurements: m, fit: { mode: 'measure' } });
+    if (!base.ok) continue;
+    const legs = ok('trouser-leg', { mode: 'measure' }, { length: 'ankle', shape: 'wide' }, m);
+    const prof = mannequinProfile({ heightCm: height, ...m }), g0 = bodyGirths(prof);
+    const tag = `height ${height} hip ${hip} thigh ${m.thigh} band ${base.draft.band}`;
+    const room = base.draft.warnings.find((w) => /room round your thigh/.test(w));
+    if (base.draft.band !== BANDS[BANDS.length - 1].id) {
+      // a bigger band exists, so the join is chosen to clear the grown thigh: fits at 0 and +5 cm, no warning
+      assert.equal(room, undefined, `${tag}: ${room}`);
+      for (const d of [0, 5]) {
+        const rep = outfitFitReport([base.draft, legs], changedGirths(g0, d), { profile: prof, deltaCm: d });
+        assert.ok(rep.every((r) => r.status === 'fits'), `${tag} +${d}: ${rep.map((r) => r.message).join(' | ')}`);
+      }
+    } else if (room) {
+      // band F's leg join is the largest: the drafts say how much growth it does leave, in both modules
+      assert.match(room, /grow only about [\d.]+ cm, not the full 5 cm/);
+      assert.ok(legs.warnings.some((w) => /room round your thigh/.test(w)), tag);
+    }
+  }
+  // the 3D advice never tells a made-to-measure visitor to re-draft into the band they already have
+  const m = { height: 165, bust: 135, waist: 115, hip: 141, hipDepth: 20, thigh: 93.1 };
+  const base = ok('shorts-base', { mode: 'measure' }, {}, m), legs = ok('trouser-leg', { mode: 'measure' }, {}, m);
+  const prof = mannequinProfile({ heightCm: 165, ...m });
+  const rep = outfitFitReport([base, legs], changedGirths(bodyGirths(prof), 5), { profile: prof, deltaCm: 5 });
+  for (const r of rep) assert.doesNotMatch(r.message, /moves up to band F/, r.message);
 });
 
 test('a thigh bigger than the leg join is told plainly: won\'t fit, and which band or made to measure will', () => {

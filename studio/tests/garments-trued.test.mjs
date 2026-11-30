@@ -101,6 +101,58 @@ test('every sleeve and the puff: the underarm seam meets the top edge and the he
   }
 });
 
+/** Point at arc length s along a polyline. */
+function along(o, s) {
+  let acc = 0;
+  for (let i = 1; i < o.length; i++) {
+    const d = Math.hypot(o[i][0] - o[i - 1][0], o[i][1] - o[i - 1][1]);
+    if (acc + d >= s) { const t = (s - acc) / d; return [o[i - 1][0] + (o[i][0] - o[i - 1][0]) * t, o[i - 1][1] + (o[i][1] - o[i - 1][1]) * t]; }
+    acc += d;
+  }
+  return o[o.length - 1];
+}
+const polyLength = (o) => o.slice(1).reduce((s, q, i) => s + Math.hypot(q[0] - o[i][0], q[1] - o[i][1]), 0);
+/** Signed curvature of a polyline resampled every `step` cm. */
+function curvatures(o, step = 0.5) {
+  const H = polyLength(o), pts = [], k = [];
+  for (let s = 0; s <= H + 1e-9; s += step) pts.push(along(o, s));
+  for (let i = 1; i < pts.length - 1; i++) {
+    const [A, B, C] = [pts[i - 1], pts[i], pts[i + 1]];
+    const cr = (B[0] - A[0]) * (C[1] - A[1]) - (B[1] - A[1]) * (C[0] - A[0]);
+    k.push((2 * cr) / (Math.hypot(B[0] - A[0], B[1] - A[1]) * Math.hypot(C[0] - B[0], C[1] - B[1]) * Math.hypot(A[0] - C[0], A[1] - C[1])));
+  }
+  return k;
+}
+
+test('bell and bishop hems are trued like a pattern cutter draws them: square to the seam over 2–3 cm, no hook, no wave', () => {
+  const bodies = [...BODIES, { bust: 120, waist: 104, hip: 132, height: 152, hipDepth: 19 }, { bust: 130, waist: 100, hip: 120, height: 165, hipDepth: 21, upperArm: 24 }];
+  for (const m of bodies) for (const fit of FITS) for (const shape of ['bell', 'bishop']) for (const length of ['elbow', 'wrist']) {
+    const d = draft('sleeve', fit, { shape, length }, m), p = d.pieces.find((q) => q.id.endsWith('sleeve'));
+    const tag = `${shape} ${length} ${fitName(fit)} bust ${m.bust} height ${m.height}`;
+    const hem = edgePts(p, 'hem'), front = edgePts(p, 'underarm-front'), back = edgePts(p, 'underarm-back');
+    // the two underarm seams are sewn together: the same length
+    assert.ok(Math.abs(polyLength(front) - polyLength(back)) < 0.02, `${tag}: seams ${polyLength(front).toFixed(2)} / ${polyLength(back).toFixed(2)}`);
+    // measured along the hem, not just its first step: the chord to 1, 2 and 3 cm along stays square to the seam
+    for (const [h, seam] of [[hem, front.slice().reverse()], [hem.slice().reverse(), back]]) {
+      const b = h[0], up = along(seam[0][0] === b[0] && seam[0][1] === b[1] ? seam : seam.slice().reverse(), 3), sd = [up[0] - b[0], up[1] - b[1]];
+      for (const [c, tol] of [[1, 2], [2, 2], [3, 3]]) {
+        const q = along(h, c), v = [q[0] - b[0], q[1] - b[1]];
+        const deg = (Math.acos((v[0] * sd[0] + v[1] * sd[1]) / Math.hypot(...v) / Math.hypot(...sd)) * 180) / Math.PI;
+        assert.ok(Math.abs(deg - 90) <= tol, `${tag}: hem ${c} cm from the seam is ${deg.toFixed(1)}° to it`);
+      }
+    }
+    const k = curvatures(hem);
+    // no hook: within 15 cm of either seam the hem bends no tighter than an 8 cm radius
+    const near = [...k.slice(0, 30), ...k.slice(-30)];
+    assert.ok(near.every((v) => Math.abs(v) <= 1 / 8), `${tag}: tightest bend near the seam ${(1 / Math.max(...near.map(Math.abs))).toFixed(1)} cm radius`);
+    // no wave: a bell hem bends one way only (a bishop's blouse is a deliberate dip behind the elbow)
+    if (shape === 'bell') {
+      const signs = new Set(k.filter((v) => Math.abs(v) > 1 / 400).map(Math.sign));
+      assert.equal(signs.size, 1, `${tag}: bell hem bends both ways`);
+    }
+  }
+});
+
 test('a seam that squares off below the zip turns no tighter than twice the seam allowance', () => {
   for (const m of BODIES) for (const fit of FITS) for (const options of optionSets('sleeve')) {
     const d = draft('sleeve', fit, options, m);
@@ -234,4 +286,61 @@ test('a wide front waist dart is split in two, each pointing at the bust point, 
     assert.ok(d.summary.frontDartsCm.length === 2 && Math.abs(d.summary.frontDartCm - d.summary.frontDartsCm[0] - d.summary.frontDartsCm[1]) < 0.15);
     assert.ok(d.notes.some((n) => /split into two darts/.test(n)));
   }
+});
+
+test('the front dart is split on the dart as cut: a short torso\'s steep dart is split too, and no single dart is wider than 7 cm or steeper than 28°', () => {
+  for (const height of [150, 152, 160, 168, 188]) for (const bust of [80, 104, 120, 135]) for (const fit of FITS) {
+    const r = draftModule('bodice', { measurements: { bust, waist: bust - 20, hip: bust + 6, height }, fit, options: { neckline: 'square' } });
+    if (!r.ok) continue;
+    for (const dt of r.draft.pieces.find((p) => p.id === 'front').darts) {
+      const ang = (2 * Math.asin(dt.intakeCm / 2 / dt.lengthCm) * 180) / Math.PI;
+      assert.ok(dt.intakeCm <= 7 && ang <= 28, `${height}/${bust} ${fitName(fit)}: a ${dt.intakeCm.toFixed(1)} cm, ${ang.toFixed(0)}° dart`);
+    }
+  }
+  // the reviewer's case: 152 cm, bust 120, band F (one 7.2 cm, 38° dart before)
+  const f = draft('bodice', { mode: 'band', band: 'F' }, { neckline: 'square' }, { bust: 120, waist: 104, hip: 132, height: 152, hipDepth: 19 }).pieces.find((p) => p.id === 'front');
+  assert.equal(f.darts.length, 2);
+});
+
+test('no stitching line turns back on itself in a spike (side vent laps included), for mixed and edge bodies too', () => {
+  const bodies = [M, { bust: 84, waist: 66, hip: 118, height: 160, hipDepth: 20 }, { bust: 140, waist: 125, hip: 140, height: 150, hipDepth: 18 }, { bust: 120, waist: 104, hip: 132, height: 152, hipDepth: 19 }];
+  for (const m of bodies) for (const kind of ['skirt-base', 'shorts-base']) for (const fit of FITS) {
+    const r = draftModule(kind, { measurements: m, fit });
+    if (!r.ok) continue;
+    for (const p of r.draft.pieces) {
+      const o = p.outline, n = o.length;
+      for (let i = 0; i < n; i++) {
+        const a = o[(i - 1 + n) % n], b = o[i], c = o[(i + 1) % n];
+        const u = [a[0] - b[0], a[1] - b[1]], v = [c[0] - b[0], c[1] - b[1]];
+        const deg = (Math.acos(Math.max(-1, Math.min(1, (u[0] * v[0] + u[1] * v[1]) / Math.hypot(...u) / Math.hypot(...v)))) * 180) / Math.PI;
+        assert.ok(deg > 45, `${kind} ${fitName(fit)} waist ${m.waist} hip ${m.hip} ${p.id} point ${i}: ${deg.toFixed(1)}° spike`);
+      }
+    }
+  }
+});
+
+test('above a band, the advice names a band that really fits (or says made to measure), never just the next one', () => {
+  const tight = (m, band = 'A') => draft('skirt-base', { mode: 'band', band }, {}, { height: 160, hipDepth: 20, bust: 84, ...m }).warnings.filter((w) => /above the top of band/.test(w));
+  // hip 118 with a small waist: band B tops out at 104 cm, D is the first that is not tight, and it is loose on the waist
+  const [w] = tight({ waist: 66, hip: 118 });
+  assert.doesNotMatch(w, /Band B would fit/);
+  assert.match(w, /Band D is the smallest band that is not tight, but it would be loose on your waist, so made to measure fits better/);
+  // a body just over band A in both: band B fits both
+  for (const x of tight({ waist: 70, hip: 100 })) assert.match(x, /Band B would fit\./);
+  // over band F: no band, said plainly
+  for (const x of tight({ waist: 120, hip: 150 }, 'F')) assert.match(x, /No band goes up to your (waist|hip); band F stops at/);
+});
+
+test('words on a bent guide sit on the guide (the front bust line runs through the bust point)', async () => {
+  const { guideLabelPlace } = await import('../js/garments/labels.js');
+  const d = draft('bodice', { mode: 'band', band: 'F' }, { neckline: 'square' }, { bust: 120, waist: 104, hip: 132, height: 152, hipDepth: 19 });
+  const g = d.pieces.find((p) => p.id === 'front').guides.find((q) => q.kind === 'bust');
+  assert.ok(g.points.length >= 3, 'the front bust line bends at the bust point');
+  const { at } = guideLabelPlace(g.points);
+  // the words' anchor is on the polyline itself
+  const onLine = g.points.slice(1).some((b, i) => {
+    const a = g.points[i], dx = b[0] - a[0], dy = b[1] - a[1], t = Math.max(0, Math.min(1, ((at[0] - a[0]) * dx + (at[1] - a[1]) * dy) / (dx * dx + dy * dy)));
+    return Math.hypot(at[0] - a[0] - t * dx, at[1] - a[1] - t * dy) < 1e-6;
+  });
+  assert.ok(onLine, `bust line words at ${at}`);
 });

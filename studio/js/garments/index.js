@@ -156,6 +156,8 @@ export function draftOutfit(modules, ctx = {}) {
         ],
       };
       const l1 = layoutLeftovers(outfit, f1), l2 = layoutLeftovers(outfit, f2);
+      if (l1) l1.faceName = 'the side-1 print';
+      if (l2) l2.faceName = 'the side-2 plain';
       const best = [l1, l2].filter(Boolean).sort((a, b) => b.largestRectCm[0] * b.largestRectCm[1] - a.largestRectCm[0] * a.largestRectCm[1])[0];
       const idea = charityIdea(l1, l2);
       leftovers = {

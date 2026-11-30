@@ -36,11 +36,13 @@ on a consent card.
   the founder's direction, in one cloud session. Much of the work ran as automated workflows of several
   agents: builders, independent reviewers, testers and fixers. Every commit is authored as `czutorszonja`
   and carries a `Co-Authored-By: Claude` line.
-- **The screenshots were captured automatically** by those test and review agents while they checked the
-  work. Nobody staged them for this document. They are picked from about 2,800 images (screenshots,
-  pattern renders and a few copied brand files) and shrunk to keep the repository small.
-- **This document** was also written by Claude Code, on 30 November 2026, at the founder's request. It
-  was put together from the git history, the image files' times and the session record.
+- **The screenshots were captured automatically.** Those in stages 2 to 8 were taken by the test and
+  review agents while they checked the work; nobody staged them for this document. They are picked from
+  about 2,800 images (screenshots, pattern renders and a few copied brand files). Those in stage 10 were
+  taken by a script on purpose, to record the current state. All are shrunk to keep the repository small.
+- **This document** was also written by Claude Code, on 30 November 2026, at the founder's request, and
+  brought up to date the same evening (stages 9 and 10). It was put together from the git history, the
+  image files' times, the agents' own reports and the session record.
 
 The drafting follows Aldrich, *Metric Pattern Cutting for Women's Wear*, adapted to the Fit Standard.
 
@@ -260,7 +262,7 @@ refute each fix, and a final whole-site check ran before the commit.
 | 09:18 | `39b273b` | Fix round: trouser legs, sleeve joins, layouts, scan checks, accessibility and site fixes. 587 tests passing. Some issues stay open; they are listed under "Known issues" in `PLAN.md`. |
 
 ![Trouser legs before and after](timeline/2026-11-30_0511-0540_trouser-legs-before-after.png)
-*30 November 2026, 05:11 and 05:40 UTC (two images side by side). Trouser legs before the fix (left), bulging into a vase shape, and after (right), running more smoothly from the zip join to the hem. The hems are not yet squared; that is still listed as open.*
+*30 November 2026, 05:11 and 05:40 UTC (two images side by side). Trouser legs before the fix (left), bulging into a vase shape, and after (right), running more smoothly from the zip join to the hem. The hems were not yet squared at this point; that was done in the next round (stage 9).*
 
 ![Sleeve join before and after](timeline/2026-11-30_0515-0523_sleeve-join-before-after.png)
 *30 November 2026, 05:15 and 05:23 UTC (two images, one above the other). A band-C bell sleeve before (top) and after (bottom): the underarm seams now meet the zip edge square, so the join does not kink.*
@@ -285,14 +287,127 @@ refute each fix, and a final whole-site check ran before the commit.
 ![Studio assistant after consent](timeline/2026-11-30_0906_studio-assistant-after-consent.png)
 *30 November 2026, 09:06 UTC. The studio assistant in an automated test: it updates the measurements, asks to contact Pipacs, and the card shows "Allowed". The test replaced the AI provider's replies with scripted ones, so this is not a live model run.*
 
-## 9. Hosting and launch
+## 9. Fix round: patterns trued, hosting prepared (30 November 2026, 16:45–18:42)
+
+At 16:45 UTC the founder asked for this timeline and for work to continue on the open issues. A third
+workflow started at about 16:48. One agent worked on each area (patterns, hosting, studio), and
+reviewers checked each fix. This timeline was written alongside it.
+
+| Time (UTC) | Commit | What happened |
+|---|---|---|
+| 16:45 | – | The founder asks for the timeline and for work to continue. |
+| 16:48–16:57 | – | First version of this timeline, with 43 images. |
+| 16:50–17:23 | – | Pattern agent renders every trouser leg, sleeve and bodice in bands A, C and F and made to measure, before and after its changes. |
+| 16:57 | `b92e003` | Work-in-progress snapshot: this timeline and the first pattern changes. |
+| 16:58–17:18 | – | Hosting agent writes `deploy/origins.json`, `scripts/set-origins.mjs` and `deploy/DEPLOY.md`. |
+| 17:22–17:59 | – | Studio fixes and their review. |
+| 18:09 | `927db4a` | Work-in-progress snapshot: hosting scripts, deploy guide, pattern labels and fixes. |
+| 18:25–18:36 | – | Second pattern review round. |
+| 18:39–18:42 | – | Fresh screenshots of the whole project (stage 10). |
+
+This round was still going when stage 10 was written: some pattern changes were in the working copy
+but not yet committed. What follows is taken from the agents' reports, not checked again here.
+
+**Patterns.** Trouser-leg and sleeve hems are now trued square to their seams, and the seams meet the
+zip edge square. New tests check this (`studio/tests/garments-trued.test.mjs`). Made-to-measure legs
+and shorts now keep the promised 5 cm of room even with a full thigh. Bell and bishop sleeve hems are
+square. The "band X would fit" advice now names a band that does fit. Pattern labels are kept inside
+the piece and off the stitching lines. A spike in the vent lap was removed, and the leftovers text now
+counts the cloth you buy. Still open: the band F sleeve draft and the 3D view give slightly different
+room (about 3.8 cm against 4.8 cm), and one browser test (units switch) sometimes fails.
+
+**Hosting prepared, not yet live.** `deploy/origins.json` lists each site's address, locally and when
+hosted. One command, `node scripts/set-origins.mjs`, points the four sites at each other's hosted
+addresses, and `local` puts the committed files back byte for byte. It has its own tests. The plan is
+Cloudflare Pages, one project per site, with Netlify as the alternative. Each site has a `_headers` file.
+`deploy/DEPLOY.md` gives the steps and a checklist, written to be followed on a phone.
+
+**Copy and site fixes.** The Remnant Room shows dates in British order. Designer copy now says the
+made-to-measure join is "the band your measurements fall in". Bag and basket links are checked line by
+line, with the right reason when one is refused. The shop's menu no longer spills over at 380 px. The
+postcode check accepts a non-breaking space. The per-site READMEs no longer name a container path. In
+the studio: the scan drop zone forgets a refused file's name, "Forget my scan" can always be reached,
+typed figures are no longer overwritten, retrying one designer keeps the other's pieces, the page no
+longer says "Looks good." while a scan figure is flagged, and the one-off wording now says how to get
+in touch. Still open: the bridge page sets its phone viewport by script, and an offline designer logs
+one console error. Older open issues are listed under "Known issues" in `PLAN.md`.
+
+## 10. Current state (30 November 2026, 18:39–18:42)
+
+Screenshots taken for this document from the local copies of all four sites, served on their usual
+local addresses. They show the working copy at that time, including the uncommitted pattern changes.
+The consent card was raised by a test script; no AI model was used. Nothing was bought: the bag window
+was cancelled. All the automated tests (`npm test`, every site) passed on this working copy, in a run
+that finished at 18:44 UTC.
+
+**The studio, whole page**
+
+![Studio full page, desktop](timeline/2026-11-30_1839_current-studio-full-page-desktop.jpg)
+*30 November 2026, 18:39 UTC. The whole studio page at 1280 px wide, cut into three columns to fit:
+measure, fit band, outfit, 3D, patterns, fabric, assistant.*
+
+![Studio full page, phone](timeline/2026-11-30_1839_current-studio-full-page-phone.jpg)
+*30 November 2026, 18:39 UTC. The same page at phone width (390 px), cut into five columns.*
+
+**Outfit and 3D**
+
+![Outfit builder](timeline/2026-11-30_1840_current-outfit-builder.png)
+*30 November 2026, 18:40 UTC. The outfit builder with a full outfit: square-neck bodice, puff sleeves,
+skirt base and midi length, all band B, each with its fit note and how it joins.*
+
+![3D preview, both faces](timeline/2026-11-30_1841_current-3d-both-faces.png)
+*30 November 2026, 18:41 UTC (two images side by side). The same outfit in 3D with side 1 (print) out,
+left, and turned inside out to side 2 (plain), right.*
+
+![Pieces from the collective](timeline/2026-11-30_1842_current-collective-pieces.png)
+*30 November 2026, 18:42 UTC. Pieces in the visitor's band, read by the studio from the Pipacs and
+Kavics sites' public catalogues.*
+
+**Patterns and fabric**
+
+![Trouser leg pattern](timeline/2026-11-30_1841_current-pattern-trouser-leg.png)
+*30 November 2026, 18:41 UTC. Wide ankle trouser legs, front and back, band B.*
+
+![Puff sleeve pattern](timeline/2026-11-30_1841_current-pattern-puff-sleeve.png)
+*30 November 2026, 18:41 UTC. The elbow puff sleeve with its hem band and join band, band B.*
+
+![Bodice pattern](timeline/2026-11-30_1841_current-pattern-bodice.png)
+*30 November 2026, 18:41 UTC. The square-neck bodice: front, back, cap sleeve and lacing underlay, with
+eyelets for the side lacing.*
+
+![Print-at-home tiles](timeline/2026-11-30_1841_current-print-tiles.png)
+*30 November 2026, 18:41 UTC. The first 8 of 16 A4 pages for the puff sleeve, with the 5 cm test square
+and page labels. Put side by side here by the screenshot script; in the studio they go to the printer.*
+
+![Fabric estimate](timeline/2026-11-30_1841_current-fabric-estimate.png)
+*30 November 2026, 18:41 UTC. Fabric for the whole outfit: 1.9 m of each cloth at 150 cm wide, the
+cutting layout and the leftovers.*
+
+**Asking other sites**
+
+![Consent card for Pipacs](timeline/2026-11-30_1841_current-consent-card-pipacs.png)
+*30 November 2026, 18:41 UTC. The studio assistant asks before it contacts SZUGAR × Pipacs. The card was
+raised by a test script; no AI model was involved.*
+
+![Pipacs bag window on a phone](timeline/2026-11-30_1842_current-pipacs-bag-window-phone.png)
+*30 November 2026, 18:42 UTC. Pipacs' own window on a phone, opened from the studio, where the visitor
+confirms a piece before it goes in the bag. The test then pressed Cancel.*
+
+**The other three sites**
+
+![Pipacs home page](timeline/2026-11-30_1842_current-pipacs-home.png)
+*30 November 2026, 18:42 UTC. SZUGAR × Pipacs.*
+
+![Kavics home page](timeline/2026-11-30_1842_current-kavics-home.png)
+*30 November 2026, 18:42 UTC. SZUGAR × Kavics.*
+
+![The Remnant Room home page](timeline/2026-11-30_1842_current-remnant-room-home.jpg)
+*30 November 2026, 18:42 UTC. The Remnant Room, the deadstock fabric supplier.*
+
+## 11. Hosting and launch
 
 *To be added.* The sites still have to go live on four separate HTTPS addresses, followed by a live test
 with a real AI key, the Devpost write-up and the demo video, before 11 January 2027.
-
-At 16:45 UTC on 30 November 2026 the founder asked for this timeline and for work to continue. A further
-round (squaring up the remaining pattern issues, preparing hosting) was running when this was written.
-Its results belong here once they are committed.
 
 ---
 
@@ -317,21 +432,24 @@ are UTC.
 | 12 | `13befb8` | 30 Nov 2026, 01:07 | SZUGAR modules, 3D outfits, brand identity and designer collective sites (checkpoint) | 75 | +6,050 / −1,239 |
 | 13 | `39aeed6` | 30 Nov 2026, 05:06 | SZUGAR studio integrated with the designer collective and deadstock supplier | 94 | +6,002 / −2,051 |
 | 14 | `39b273b` | 30 Nov 2026, 09:18 | Fix round: trouser legs, sleeve joins, layouts, scan checks, accessibility and site fixes | 85 | +9,885 / −5,793 |
+| 15 | `b92e003` | 30 Nov 2026, 16:57 | WIP: pattern squaring, hosting prep and timeline in progress | 47 | +464 / −25 |
+| 16 | `927db4a` | 30 Nov 2026, 18:09 | WIP: hosting scripts, deploy guide, pattern labels and fixes in progress | 51 | +3,184 / −530 |
 
 Large line counts in commits 1, 2 and 4 are mostly third-party code (Three.js, the challenge's agent
-runtime) and the sample 3D scan, not hand-written code.
+runtime) and the sample 3D scan, not hand-written code. Commit 15 is mostly this document's images (binary files, not counted in lines).
 
 ## How to verify
 
 - **Commit history on GitHub is the primary record.** Each commit's date and time is stored in git by the
   machine that made it. GitHub also keeps its own record of when each push arrived. The first six commits
   were pushed together at about 20:13 UTC on 28 November 2026. The session record shows most later
-  commits pushed within minutes of being made. On 30 November 2026 the GitHub branch `main` pointed at `39b273b`. Commit `feaa1d8` was
+  commits pushed within minutes of being made. At 18:45 UTC on 30 November 2026 the GitHub branch `main` pointed at `927db4a`, so all 16 commits above are on GitHub. Commit `feaa1d8` was
   replaced by `2af3cb1` on 29 November (author details corrected, same files), so it no longer exists.
 - **Screenshot dates come from the image files' modification times** on the build machine, read on
   30 November 2026. The file names in `docs/timeline/` carry that date and time. Copying, resizing and
   committing the images does not change what the names say, but file times are weaker evidence than git
-  history. Two images are composites of two screenshots each; their captions say so.
+  history. Three images are two screenshots put together (two in stage 8, one in stage 10), and the two
+  full-page studio images in stage 10 are one long screenshot cut into columns; their captions say so.
 - **The full review reports live in the workflow logs** of the Claude Code session, not in this
   repository. The working scripts and the full set of screenshots were kept in `scratch/`, which git
   ignores.

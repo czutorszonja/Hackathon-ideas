@@ -67,6 +67,9 @@ export const SLEEVE_DEFAULTS = Object.freeze({
     endBlend: 0.5,        // most of the hem (share, from each underarm end) that may be redrawn square to the seam (trueHemEnds)
     squareRunCm: 3,       // ... and over its first 3 cm the trued hem bends at least squareRunFlatter × more gently than anywhere else
     squareRunFlatter: 2,
+    // the underarm of a spread sleeve is on the bias and drops in wear, so truing may shorten the underarm
+    // seam a little (as a pattern cutter takes the drop out of a bias hem): at most this much, and this share of it
+    maxLiftCm: 3, maxLiftShare: 0.2,
     hemSamples: 160,      // hem polyline resolution (fine, so the hem really leaves the seam square)
     blousePeak: 0.35,     // bishop blouse peaks 35% of the width from the back seam: behind the elbow, not at the top of the arm
   }),
@@ -571,14 +574,16 @@ function sleeveBody({ joinW, rise, x0, L, hemCirc }) {
  * runs down the arm with the plain sleeve's length ℓ(u) (L − y on the join, so
  * the hem is level when the arm hangs). Spreading rotates each slash line about
  * its top point by θ(u) = θmax·(2u − 1) — outwards on both halves, nothing at
- * the top of the arm — so EVERY slash line keeps its length: the underarm seam
- * stays as long as the plain sleeve's and the top edge is untouched (still the
- * exact join curve). Near each underarm end the hem is lengthened by at most
- * ~1.5 cm, fading out over a quarter of the width, so it leaves the seam at a right angle
- * (no point or dip at the seam once sewn). `blouse` adds extra length peaking
- * towards the back of the arm (bishop). θmax is solved so the hem length is
- * `hemTarget`; it is capped at maxSpreadDeg so the seam never turns back up.
- * Returns the seams (top→hem), the hem (back → front) and the angle used.
+ * the top of the arm — so every slash line keeps its length and the top edge is
+ * untouched (still the exact join curve). The spread hem then leaves each seam
+ * well off square, so it is trued as a pattern cutter does (trueHemEnds): redrawn
+ * near each seam as one smooth curve square to the seam for its first few cm,
+ * bending one way only, with the seam end raised at most maxLiftCm (the underarm
+ * is on the bias and drops in wear). `blouse` then adds extra length peaking
+ * towards the back of the arm (bishop), none at the seams. θmax is solved so the
+ * hem length is `hemTarget`; it is capped at maxSpreadDeg so the seam never turns
+ * back up. Returns the seams (top→hem), the hem (back → front), the angle used
+ * and how much shorter the underarm seam is than the plain sleeve's (liftCm).
  */
 function flareBody({ joinPts, L, hemTarget, elbow = null, blouse = 0, maxSpreadDeg = SLEEVE_DEFAULTS.flare.maxSpreadDeg }) {
   const D = SLEEVE_DEFAULTS.flare, nj = joinPts.length - 1, n = D.hemSamples;
@@ -588,10 +593,8 @@ function flareBody({ joinPts, L, hemTarget, elbow = null, blouse = 0, maxSpreadD
   // the straight elbow line) and the plain sleeve's slash-line lengths
   const base = elbow ? u.map((t) => [cx + (t - 0.5) * elbow.width, elbow.y]) : u.map((t) => [x0 + Wj * t, (rise * (1 + Math.cos(2 * Math.PI * t))) / 2]);
   const len0 = elbow ? u.map(() => L - elbow.y) : base.map((p) => L - p[1]);
-  // blouse: a smooth rise from each seam to its peak at t = blousePeak (smootherstep each way), so
-  // it adds nothing at either seam and leaves the trued hem square there (no slope or bend at the seam)
+  // blouse: a smooth rise from each seam to its peak at blousePeak of the hem (smootherstep each way)
   const tp = D.blousePeak, S5 = (x) => x * x * x * (10 - 15 * x + 6 * x * x);
-  const bump = (t) => (t <= tp ? S5(t / tp) : S5((1 - t) / (1 - tp)));
   const nb = base.length - 1;
   const build = (th, trued = true) => {
     const raw = base.map((b, i) => {
@@ -599,14 +602,16 @@ function flareBody({ joinPts, L, hemTarget, elbow = null, blouse = 0, maxSpreadD
       return [b[0] + len0[i] * Math.sin(a), b[1] + len0[i] * Math.cos(a)];
     });
     // true each end: the end slash lines are the seams
-    const hem = th < 1e-6 || !trued ? raw : trueHemEnds(raw, [Math.sin(-th), Math.cos(-th)], [Math.sin(th), Math.cos(th)], D.endBlend, globalThis.__LIFT || 0);
+    const hem = th < 1e-6 || !trued ? raw : trueHemEnds(raw, [Math.sin(-th), Math.cos(-th)], [Math.sin(th), Math.cos(th)], D.endBlend, Math.min(D.maxLiftCm, D.maxLiftShare * len0[0]));
     if (!blouse) return hem;
-    // then lengthen down the slash lines for the blouse (by share of the hem's length)
-    const H = polyLen(hem);
+    // then lengthen down the slash lines for the blouse, nothing within squareRunCm of either seam
+    // (so the hem stays square there)
+    const H = polyLen(hem), e = Math.min(D.squareRunCm, 0.1 * H), sp = tp * H;
     let acc = 0;
     return hem.map((p, i) => {
       if (i) acc += dist(hem[i - 1], p);
-      const t = acc / H, a = th * (2 * t - 1), l = blouse * bump(t);
+      const a = th * ((2 * acc) / H - 1);
+      const l = blouse * (acc <= e || acc >= H - e ? 0 : acc <= sp ? S5((acc - e) / (sp - e)) : S5((H - e - acc) / (H - e - sp)));
       return [p[0] + l * Math.sin(a), p[1] + l * Math.cos(a)];
     });
   };
@@ -634,7 +639,8 @@ function flareBody({ joinPts, L, hemTarget, elbow = null, blouse = 0, maxSpreadD
   const rightSeam = squareStart(elbow ? roundCorner([joinPts[nj], base[nb], hem[nh]]) : [joinPts[nj], hem[nh]]);
   // a ring part-way down the flare (for the 3D view)
   const ringAt = (f) => polyLen(base.map((b, i) => { const a = th * (2 * u[i] - 1), l = f * len0[i]; return [b[0] + l * Math.sin(a), b[1] + l * Math.cos(a)]; }));
-  return { leftSeam, rightSeam, hem, cx, thetaDeg: (th * 180) / Math.PI, capDeg: (cap * 180) / Math.PI, reached: polyLen(hem) >= hemTarget - 0.05, ringAt };
+  const liftCm = Math.max(0, len0[0] - dist(base[0], hem[0]));
+  return { leftSeam, rightSeam, hem, cx, thetaDeg: (th * 180) / Math.PI, capDeg: (cap * 180) / Math.PI, reached: polyLen(hem) >= hemTarget - 0.05, ringAt, liftCm };
 }
 /** Smallest radius (cm) of a cubic Bézier, overall and over its first `startCm`; 0 if it bends both ways (an S). */
 function bezierRadii(p0, p1, p2, p3, startCm, n = 32) {
@@ -655,12 +661,14 @@ function bezierRadii(p0, p1, p2, p3, startCm, n = 32) {
   return { min: m, start: m0 };
 }
 /**
- * True the start of a spread hem to its seam, as a pattern cutter redraws it: the
- * seam end stays where it is (so the underarm seam keeps its length), and the hem
- * is redrawn from there as one smooth curve that leaves the seam at a right angle
- * and runs into the spread hem tangentially, bending one way only. The run-in
- * point (up to `maxShare` of the hem along) and the curve's handles are chosen so
- * the tightest bend is as gentle as it can be. Returns the new hem (same direction).
+ * True the start of a spread hem to its seam, as a pattern cutter redraws it: from
+ * the seam end (raised up the seam by at most `liftCm`) the hem is redrawn as one
+ * smooth curve (a cubic) that leaves the seam at a right angle and runs into the
+ * spread hem tangentially, bending one way only. The run-in point (up to
+ * `maxShare` of the hem along), the lift and the handles are chosen so the
+ * tightest bend is as gentle as it can be, and over the first squareRunCm at
+ * least squareRunFlatter × gentler still (the hem stays square to the seam there).
+ * Returns the new hem (same direction).
  */
 function trueHemStart(hem, dir, maxShare, liftCm = 0) {
   const H = polyLen(hem);
@@ -689,17 +697,20 @@ function trueHemStart(hem, dir, maxShare, liftCm = 0) {
       }
     }
   }
-  if (globalThis.__dbgBest) globalThis.__dbgBest(best && { R: best.R, at: polyLen(hem.slice(0, best.i + 1)), H, lift: dist(best.Q, hem[0]) });
   if (!best || best.R <= 0) return hem;
   const { Q } = best, P = hem[best.i], k = Math.max(8, Math.ceil(dist(Q, P) / 0.4)), out = [];
   for (let j = 0; j < k; j++) out.push(bezier(Q, best.c1, best.c2, P, j / k));
   return [...out, ...hem.slice(best.i)];
 }
-/** True both ends of a spread hem to their seams (see trueHemStart); the seam ends do not move. */
+/** True both ends of a spread hem to their seams (see trueHemStart). The raw hem is symmetric, so both seams end up the same length. */
 function trueHemEnds(hem, dirL, dirR, maxShare, liftCm = 0) {
-  if (globalThis.__dbgTrue) globalThis.__dbgTrue({ hem, dirL, dirR });
   const left = trueHemStart(hem, dirL, maxShare, liftCm);
   return trueHemStart(left.slice().reverse(), dirR, maxShare, liftCm).reverse();
+}
+/** Plain words on how a spread sleeve's hem was trued (see flareBody). */
+function trueNote(body, level = true) {
+  const lift = body.liftCm >= 0.05 ? ` The underarm seam is ${fmt(body.liftCm)} cm shorter than a plain sleeve's: the underarm is on the bias and drops in wear.` : '';
+  return `${level ? 'The slash lines keep their length, so the hem hangs level across the arm. ' : ''}Near the underarm the hem is redrawn as a smooth curve, square to the seam, so there is no point or dip once sewn.${lift}`;
 }
 /** Round the corner of a 3-point seam (where the fitted part turns into the flare) over up to 3 cm each way (a larger blend would shorten the underarm noticeably). */
 function roundCorner([t, e, h]) {
@@ -795,8 +806,8 @@ export function draftSleeve(input) {
       pieces.push(mainPiece({ id: 'sleeve', name: 'Sleeve', top: joinPts, seamsHem: body, cutCopies: 2,
         extraLabels: [`Join ${fmt(J)} cm · hem ${fmt(hemCirc)} cm · ${fmt(L)} cm long`] }));
       notes.push(elbow
-        ? `Bell sleeve: fitted to the elbow (${fmt(elbow.width)} cm there), then slashed and spread from the hem to a ${fmt(hemCirc)} cm hem; every slash line keeps its length, so the hem hangs level and the underarm seam is as long as a plain sleeve's.`
-        : `Bell sleeve slashed and spread from the hem (pivoting on the join) to a ${fmt(hemCirc)} cm hem at the elbow; every slash line keeps its length, so the hem hangs level and the underarm seam is as long as a plain sleeve's.`);
+        ? `Bell sleeve: fitted to the elbow (${fmt(elbow.width)} cm there), then slashed and spread from the hem to a ${fmt(hemCirc)} cm hem. ${trueNote(body)}`
+        : `Bell sleeve slashed and spread from the hem (pivoting on the join) to a ${fmt(hemCirc)} cm hem at the elbow. ${trueNote(body)}`);
       if (!body.reached) {
         notes.push(elbow
           ? `The bell's spread is capped at ${fmt(body.capDeg, 0)}° at the underarm seam, so it stays a bell in every band rather than a flounce: the hem is ${fmt(hemCirc)} cm rather than ${fmt(target)} cm.`
@@ -807,7 +818,7 @@ export function draftSleeve(input) {
       if (elbow) rings.push({ d: r1(elbowD), circ: r1(elbow.width) });
       rings.push({ d: r1(d0 + 0.5 * (L - d0)), circ: r1(body.ringAt(0.5)) });
       rings.push({ d: r1(L), circ: r1(hemCirc) });
-      bodyInfo = { spreadDeg: r1(body.thetaDeg), underarmSeamCm: r1(polyLen(body.rightSeam)) };
+      bodyInfo = { spreadDeg: r1(body.thetaDeg), underarmSeamCm: r1(polyLen(body.rightSeam)), underarmShorterCm: r1(body.liftCm) };
     } else if (opts.shape === 'bishop') {
       const cuffH = D.bishop.cuffCm[opts.length];
       const cuffCirc = Math.max((opts.length === 'wrist' ? wristG : elbowG) + bandGrow + D.bishop.cuffEaseCm[opts.length], D.handPassCm);
@@ -820,8 +831,8 @@ export function draftSleeve(input) {
         extraLabels: [`Join ${fmt(J)} cm · gather hem ${fmt(gathered)} → ${fmt(cuffCirc)} cm`] }));
       pieces.push(bandPiece({ id: 'cuff', name: opts.length === 'wrist' ? 'Cuff' : 'Elbow band', circ: cuffCirc, h: cuffH, SA }));
       hemCirc = cuffCirc;
-      bodyInfo = { cuffCm: r1(cuffCirc), cuffHeightCm: cuffH, gatheredHemCm: r1(gathered), spreadDeg: r1(body.thetaDeg), underarmSeamCm: r1(polyLen(body.rightSeam)) };
-      notes.push(`Bishop sleeve: plain at the ${fmt(J)} cm join, slashed and spread from the hem to ${fmt(gathered)} cm, which is gathered into a ${fmt(cuffCirc)} cm × ${fmt(cuffH)} cm ${opts.length === 'wrist' ? 'cuff' : 'elbow band'} (wide enough for the hand to slide through, so no placket). The hem is up to ${fmt(blouse)} cm longer behind the elbow so it blouses over the band.`);
+      bodyInfo = { cuffCm: r1(cuffCirc), cuffHeightCm: cuffH, gatheredHemCm: r1(gathered), spreadDeg: r1(body.thetaDeg), underarmSeamCm: r1(polyLen(body.rightSeam)), underarmShorterCm: r1(body.liftCm) };
+      notes.push(`Bishop sleeve: plain at the ${fmt(J)} cm join, slashed and spread from the hem to ${fmt(gathered)} cm, which is gathered into a ${fmt(cuffCirc)} cm × ${fmt(cuffH)} cm ${opts.length === 'wrist' ? 'cuff' : 'elbow band'} (wide enough for the hand to slide through, so no placket). The hem is up to ${fmt(blouse)} cm longer behind the elbow so it blouses over the band. ${trueNote(body, false)}`);
       if (!body.reached) notes.push(`The fullness is limited to a ${fmt(body.capDeg, 0)}° spread at the underarm seam on this short a sleeve (${fmt(gathered)} cm rather than ${fmt(target)} cm to gather).`);
       rings = [{ d: 0, circ: J }, { d: r1(Lb * 0.55), circ: r1(body.ringAt(0.55)) }, { d: r1(Lb - 1.5), circ: r1(0.85 * gathered) }, { d: r1(Lb), circ: r1(cuffCirc) }, { d: r1(L), circ: r1(cuffCirc) }];
     } else { // puff

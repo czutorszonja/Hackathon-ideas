@@ -1054,7 +1054,6 @@ const JOIN_MATCH_CM = 0.25;
  * How a drafted module sits on a body with girths {bust, waist, hip, upperArm,
  * thigh}. ctx (optional, from the body itself): { bodyAlong(d): body girth
  * under an extension's ring at distance d, armAtCap: arm girth at the bodice's
- * cap-sleeve edge, hasBase: the extension's base is in the outfit }.
  * cap-sleeve edge, hasBase: the extension's base is in the outfit, baseJoin:
  * { circ, band, kind } of that base's join }.
  * Returns { kind, status: 'fits'|'loose'|'tight'|'wontfit'|'mismatch', setting, message, render:
@@ -1256,7 +1255,7 @@ export function moduleFit(draft, girths, ctx = {}) {
     message = `${label}: ${onto} with its ${r1(J)} cm zip${spare}.${addBase} Nothing to adjust.`;
   }
   return {
-    kind, status: !tight ? 'fits' : kind === 'trouser-leg' && atZip && r1(worst.spare) <= 0 ? 'wontfit' : 'tight', message,
+    kind, status: !tight ? 'fits' : (kind === 'trouser-leg' || kind === 'sleeve') && atZip && r1(worst.spare) <= 0 ? 'wontfit' : 'tight', message,
     setting: { adjuster: null, joinCm: J }, render: {},
   };
 }

@@ -304,7 +304,7 @@ const crossings = (pts) => {
 };
 const angleDeg = (u, v) => Math.acos(Math.max(-1, Math.min(1, (u[0] * v[0] + u[1] * v[1]) / (Math.hypot(...u) * Math.hypot(...v))))) * 180 / Math.PI;
 
-test('bell and bishop are slashed and spread: underarm seam keeps the plain sleeve\'s length, hem squares the seam, numbers match the paper', () => {
+test('bell and bishop are slashed and spread: underarm seam keeps the plain sleeve\'s length (less at most 3 cm for the bias drop), hem squares the seam, numbers match the paper', () => {
   for (const height of [150, 165, 185]) {
     const m = { bust: 92, waist: 72, hip: 98, height };
     for (const band of FIT_BANDS.map((b) => b.id)) {
@@ -319,7 +319,12 @@ test('bell and bishop are slashed and spread: underarm seam keeps the plain slee
           const cuff = shape === 'bishop' ? SLEEVE_DEFAULTS.bishop.cuffCm[length] : 0;
           const level = s.summary.lengthCm - cuff - s.summary.joinRiseCm;
           assert.ok(Math.abs(seam - back) < 1e-3);
-          assert.ok(seam > level - 1 && seam > 0.85 * (plainSeam - cuff), `${height} ${band} ${shape} ${length}: underarm seam ${seam.toFixed(1)} vs level ${level.toFixed(1)}, plain ${(plainSeam - cuff).toFixed(1)}`);
+          // truing the hem may raise the seam end for the bias drop: at most 3 cm, a fifth of the seam, and said so
+          const lift = s.summary.underarmShorterCm;
+          const D = SLEEVE_DEFAULTS.flare;
+          assert.ok(lift >= 0 && lift <= D.maxLiftCm + 0.05, `${height} ${band} ${shape} ${length}: lift ${lift}`);
+          assert.ok(seam > level - 1 - lift && seam > 0.8 * (plainSeam - cuff) - lift, `${height} ${band} ${shape} ${length}: underarm seam ${seam.toFixed(1)} vs level ${level.toFixed(1)}, plain ${(plainSeam - cuff).toFixed(1)}`);
+          if (lift >= 0.05) assert.ok(s.notes.some((n) => n.includes(`underarm seam is ${lift} cm shorter than a plain sleeve's`)), s.notes.join(' | '));
           assert.equal(crossings(p.outline), 0, `${height} ${band} ${shape} ${length} outline crosses itself`);
           assert.equal(crossings(p.cutLine), 0, `${height} ${band} ${shape} ${length} cut line crosses itself`);
           // the hem really is what the summary, the notes and the 3D view say

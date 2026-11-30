@@ -1293,7 +1293,8 @@ export function createPreview(container, opts = {}) {
   /**
    * "Your body changes": bust, waist, hip change by deltaCm (upper arm and
    * thigh in proportion). Each garment is drawn taken in or let out by its
-   * adjusters. Returns [{kind, status: 'fits'|'loose'|'tight', setting, message}].
+   * adjusters. Returns [{kind, status: 'fits'|'loose'|'tight'|'wontfit'|'mismatch', setting, message}]
+   * ('wontfit': a join no bigger than the limb it goes round; see garment-mesh moduleFit).
    */
   function setBodyChange(deltaCm) {
     if (disposed) return [];

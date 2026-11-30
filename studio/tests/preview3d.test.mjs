@@ -1049,7 +1049,9 @@ test('out-of-range body with drafted pieces (band and made to measure): finished
           if (m.kind === 'bodice') near(measureFabric(m, r), r.fabricCirc, r.fabricCirc * 0.02, `${fit.mode} +${delta} bodice fabric`);
           else assert.ok(measureRing(m, r) <= r.draftCirc * 1.02, `${fit.mode} +${delta} ${m.kind} d=${r.d}: drawn ${measureRing(m, r).toFixed(1)} > finished ${r.draftCirc}`);
         }
-        if (m.openCm > 0.5) assert.equal(m.fit.status, 'tight', `${fit.mode} +${delta} ${m.kind}`);
+        // a join no bigger than the limb is 'won't fit' (sleeves and legs), anything else that can't close is 'tight'
+        if (m.openCm > 0.5) assert.ok(['tight', 'wontfit'].includes(m.fit.status), `${fit.mode} +${delta} ${m.kind}: ${m.fit.status}`);
+        if (m.fit.status === 'wontfit') assert.ok(['sleeve', 'trouser-leg'].includes(m.kind) && /can't close|won’t fit/.test(m.fit.message), m.fit.message);
       }
       const leg = o.modules.find((m) => m.kind === 'trouser-leg');
       near(measureRing(leg, leg.ringRows[0]), outfit[3].shape3d.rings[0].circ, 1.5, `${fit.mode} +${delta}: leg join stays the standard size`);
