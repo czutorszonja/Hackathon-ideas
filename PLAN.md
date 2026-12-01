@@ -70,7 +70,7 @@ Studio
 - [minor] A reload right after "Use these measurements" once lost the scan in use (pre-existing).
 
 Remaining:
-7. Host the four sites on separate HTTPS origins: follow deploy/DEPLOY.md.
+7. DONE (1 Dec 2026) Hosted on Cloudflare Pages: https://szugar-studio.pages.dev, https://szugar-pipacs.pages.dev, https://szugar-kavics.pages.dev, https://szugar-remnant-room.pages.dev. Uploaded directly with wrangler (no Git link yet, so pushes do not redeploy). check_partner passes live.
 8. Live end-to-end test with a real visitor key (Otari, alibaba/qwen3.8-flash): studio -> designers search/check/add-to-bag -> supplier, every consent card.
 9. Devpost write-up and demo video before 11 Jan 2027.
 

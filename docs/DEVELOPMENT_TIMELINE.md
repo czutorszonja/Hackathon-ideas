@@ -404,10 +404,43 @@ confirms a piece before it goes in the bag. The test then pressed Cancel.*
 ![The Remnant Room home page](timeline/2026-11-30_1842_current-remnant-room-home.jpg)
 *30 November 2026, 18:42 UTC. The Remnant Room, the deadstock fabric supplier.*
 
-## 11. Hosting and launch
+## 11. Hosting and launch (1 December 2026, 22:45–23:10)
 
-*To be added.* The sites still have to go live on four separate HTTPS addresses, followed by a live test
-with a real AI key, the Devpost write-up and the demo video, before 11 January 2027.
+The founder created a free Cloudflare account and an API token from their phone. Claude Code then put
+the four sites online on Cloudflare Pages, one project and one HTTPS origin per site:
+
+| Time (UTC) | Step |
+|---|---|
+| 22:45 | Four Pages projects created: `szugar-studio`, `szugar-pipacs`, `szugar-kavics`, `szugar-remnant-room`. Each got the planned address, so no link between the sites had to change. |
+| 22:46 | `node scripts/set-origins.mjs cloudflare --out deploy/dist` built the four sites with their live addresses, and wrangler uploaded each one with its `_headers` file. |
+| 22:50–23:10 | Live checks, below. |
+
+| Site | Address |
+|---|---|
+| SZUGAR Studio | https://szugar-studio.pages.dev |
+| SZUGAR × Pipacs | https://szugar-pipacs.pages.dev |
+| SZUGAR × Kavics | https://szugar-kavics.pages.dev |
+| The Remnant Room | https://szugar-remnant-room.pages.dev |
+
+**Live checks.**
+- All four home pages answer 200 at desktop (1280 px) and phone (390 px) widths, with no console errors,
+  no failed requests and no local address left in the page.
+- The starter kit's `check_partner.mjs` passes for Pipacs, Kavics and The Remnant Room called from the
+  studio, and for the studio called from Pipacs. Its only warning is that Cloudflare serves
+  `action-bridge.html` at `action-bridge` (a redirect the runtime follows).
+- On the live studio, with sample measurements, "From the collective" read the public catalogues of the
+  two live designer sites across origins: 9 Pipacs pieces and 10 Kavics pieces in band B, each with a link
+  into that designer's bag window.
+
+![The live studio at szugar-studio.pages.dev](timeline/2026-12-01_live-studio-pages-dev.jpg)
+
+![Collective pieces read live from szugar-pipacs.pages.dev and szugar-kavics.pages.dev](timeline/2026-12-01_live-studio-collective.jpg)
+
+![SZUGAR × Pipacs live on a phone-sized screen](timeline/2026-12-01_live-pipacs-phone.jpg)
+
+**Still to do:** a live test of the assistants with a real AI key (consent cards and confirm windows
+between the live origins), the Devpost write-up and the demo video, before 11 January 2027. The sites were
+uploaded directly from the build, so a push to GitHub does not update them by itself yet.
 
 ---
 
