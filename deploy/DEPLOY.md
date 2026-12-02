@@ -41,7 +41,31 @@ plan for it.
 
 **Netlify works too** (see the end). It also reads `_headers`.
 
-## Steps on Cloudflare (phone-friendly)
+## Automatic updates (how the live sites are set up now)
+
+Since 2 December 2026 every push to `main` that touches a site updates the live sites by
+itself. The GitHub Action in `.github/workflows/deploy.yml` runs the command above and
+uploads the four folders to the existing Cloudflare Pages projects with Wrangler. It takes
+about a minute; progress shows under the repository's **Actions** tab. It can also be
+started by hand there (**Deploy sites**, then **Run workflow**).
+
+The projects were first created by direct upload, and Cloudflare cannot switch a
+direct-upload project to its own Git connection later, so GitHub does the upload instead.
+The addresses stay the same.
+
+It needs two repository secrets. On GitHub (works on a phone in the browser): the
+repository, then **Settings**, **Secrets and variables**, **Actions**, **New repository
+secret**:
+
+| Name | Value |
+| --- | --- |
+| `CLOUDFLARE_API_TOKEN` | A Cloudflare API token with the **Cloudflare Pages: Edit** permission (dash.cloudflare.com, then **My Profile**, **API Tokens**). |
+| `CLOUDFLARE_ACCOUNT_ID` | The account ID shown on the Cloudflare dashboard's **Workers & Pages** page. |
+
+To change the token later, make or roll a new one in Cloudflare and paste it into the
+same secret (**Update**). Nothing in the repository changes.
+
+## Or: Cloudflare's own Git connection (new projects only)
 
 You need a free Cloudflare account. Do this four times, once per row of the table.
 

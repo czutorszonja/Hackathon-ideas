@@ -1,0 +1,77 @@
+# Puts the four SZUGAR sites on Cloudflare Pages after every push to main.
+# Needs two repository secrets (Settings > Secrets and variables > Actions):
+#   CLOUDFLARE_API_TOKEN   a Cloudflare API token with "Cloudflare Pages: Edit"
+#   CLOUDFLARE_ACCOUNT_ID  the Cloudflare account that owns the four Pages projects
+# See deploy/DEPLOY.md.
+name: Deploy sites
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "studio/**"
+      - "designers/**"
+      - "fabric-shop/**"
+      - "standard/**"
+      - "deploy/origins.json"
+      - "scripts/set-origins.mjs"
+      - ".github/workflows/deploy.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-sites
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      WRANGLER_SEND_METRICS: "false"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Check the secrets are set
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::error::Add CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID as repository secrets (see deploy/DEPLOY.md)."
+            exit 1
+          fi
+
+      - name: Build the four sites with their live addresses
+        run: node scripts/set-origins.mjs cloudflare --out deploy/dist
+
+      - name: Upload to Cloudflare Pages
+        run: |
+          set -e
+          for pair in studio:szugar-studio pipacs:szugar-pipacs kavics:szugar-kavics remnant_room:szugar-remnant-room; do
+            dir="${pair%%:*}"; project="${pair##*:}"
+            echo "::group::$project"
+            for attempt in 1 2 3; do
+              if npx -y wrangler@4 pages deploy "deploy/dist/$dir" --project-name "$project" --branch main --commit-hash "$GITHUB_SHA" --commit-message "${GITHUB_SHA::7}"; then
+                break
+              fi
+              if [ "$attempt" = 3 ]; then exit 1; fi
+              sleep $((attempt * 10))
+            done
+            echo "::endgroup::"
+          done
+
+      - name: Addresses
+        run: |
+          {
+            echo "### Live"
+            echo "- https://szugar-studio.pages.dev"
+            echo "- https://szugar-pipacs.pages.dev"
+            echo "- https://szugar-kavics.pages.dev"
+            echo "- https://szugar-remnant-room.pages.dev"
+          } >> "$GITHUB_STEP_SUMMARY"
