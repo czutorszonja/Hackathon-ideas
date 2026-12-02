@@ -73,10 +73,17 @@ Phone layouts and banner (review, 2 Dec 2026)
 - [minor] Banner film: just after the turn (about 11.2 s) a small print-coloured mark may still show at the bodice side seam; not yet checked whether it is the side lacing or a stray fleck of side 1.
 
 Remaining:
-7. DONE (1 Dec 2026) Hosted on Cloudflare Pages: https://szugar-studio.pages.dev, https://szugar-pipacs.pages.dev, https://szugar-kavics.pages.dev, https://szugar-remnant-room.pages.dev. Uploaded directly with wrangler (no Git link yet, so pushes do not redeploy). check_partner passes live.
+7. DONE (1 Dec 2026) Hosted on Cloudflare Pages: https://szugar-studio.pages.dev, https://szugar-pipacs.pages.dev, https://szugar-kavics.pages.dev, https://szugar-remnant-room.pages.dev. Uploaded directly with wrangler; since 2 Dec a GitHub Action (.github/workflows/deploy.yml) redeploys on push once the two Cloudflare secrets are set. check_partner passes live.
 8. DONE (2 Dec 2026) Simpler phone layouts on all four sites and a new studio banner, a film rendered from the 3D engine (chosen by a judge panel over a technical flat), then review, fixes and 483 passing tests; see stage 12 of docs/DEVELOPMENT_TIMELINE.md.
-9. Live end-to-end test with a real visitor key (Otari, alibaba/qwen3.8-flash): studio -> designers search/check/add-to-bag -> supplier, every consent card.
-10. Devpost write-up and demo video before 11 Jan 2027.
+9. IN PROGRESS (2 Dec 2026) Futuristic line for the whole brand (founder's choice: garments, prints and fabrics, site styling and banner film on all four sites; logo kept), replacing the bohemian/folk look.
+10. NEXT, after the restyle (founder agreed 2 Dec 2026): one simpler demo story with obvious steps.
+    - **Studio:** design the garment by chatting with the assistant and see it on the mannequin; then choose one ending: *pattern only* (download a real-size PDF to print at home and tape, or for extra a professional pattern on heavy paper, posted), *pattern + fabric*, or *made for me*. Add a proper PDF download to the existing tiled home printing.
+    - **Pipacs and Kavics become style houses, not shops:** each assistant is a stylist with its own style; the studio asks them for pieces in their style ("cargo sleeves in Kavics style") to mix and match on the mannequin; a visitor can also chat on their sites and send a look to their studio.
+    - **The Remnant Room:** its assistant finds fabrics matching the design and amounts and sends options to choose from; plus **leftovers to accessories**: the studio passes the exact offcut shapes from the cutting layout, and the assistant suggests patchwork accessories that fit them (bag, belt, choker, scrunchie, pouch), with a small extra pattern, made by the workroom, or offcuts listed back as deadstock or donated.
+    - **New workroom site (the seamstresses):** its assistant receives the order (pattern, fabric choice, measurements, optional accessory), quotes a price and ready date and confirms in a confirm window. Demo only: nothing paid, printed or posted, said plainly.
+    - Demo story: describe it → mix a style house's piece → choose the ending → pick fabric → workroom confirms → turn the leftovers into a matching accessory.
+11. Live end-to-end test with a real visitor key (Otari, alibaba/qwen3.8-flash): studio -> designers search/check/add-to-bag -> supplier, every consent card.
+12. Devpost write-up and demo video before 11 Jan 2027.
 
 ## Source material
 The founder's 2022 business report, concept development report and 2023 CYP essay (not in the repo). Key points are summarised in the project memory and in this plan.
