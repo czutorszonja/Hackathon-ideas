@@ -606,6 +606,7 @@ cannot switch to its own Git connection later, so GitHub does the upload.
 | 08:42–09:15 | Fix round on every site; the film re-staged as separates and rendered again (08:57–09:11). |
 | 09:18–09:24 | Final verification. |
 | about 09:30 | This section written; the round committed and pushed straight after (see Commits). |
+| 09:35–09:40 | Commit `8b2c80f` pushed; the GitHub Action deployed all four sites (run 46852486416, success). Live checks: check_partner passed in all four directions; Playwright at 390 px on the live sites showed 0 errors and no sideways scroll. |
 
 **The three directions and the judges' decision.** Each direction was a working proof: the studio with
 its own prints, colours, fonts and 3D finishes, shot on a phone and checked in the 3D preview.
@@ -757,6 +758,11 @@ are UTC.
 | 19 | `9e2e1ce` | 1 Dec 2026, 23:10 | Ignore wrangler cache | 2 | +1 / −4 |
 | 20 | `41e1bf0` | 2 Dec 2026, 01:59 | WIP: simpler phone layouts on all four sites, banner film in progress | 42 | +4,761 / −783 |
 | 21 | `993ed7c` | 2 Dec 2026, 03:21 | Simpler phone experience on all four sites and a 3D film banner | 36 | +780 / −142 |
+| 22 | `f20ead0` | 2 Dec 2026, 03:23 | Timeline: live sites updated, commits table brought up to date | 1 | +7 / −2 |
+| 23 | `1663e68` | 2 Dec 2026, 05:23 | Deploy the four sites to Cloudflare Pages from GitHub Actions on push | 2 | +102 / −1 |
+| 24 | `ab9fd8f` | 2 Dec 2026, 05:45 | Plan: futuristic restyle in progress; next round agreed | 1 | +10 / −3 |
+| 25 | `0c7eda7` | 2 Dec 2026, 05:46 | Deploy action: point to the guide section | 1 | +1 / −1 |
+| 26 | `8b2c80f` | 2 Dec 2026, 09:35 | Futuristic "Chrome" line across all four sites | 144 | +3,818 / −2,961 |
 
 Large line counts in commits 1, 2 and 4 are mostly third-party code (Three.js, the challenge's agent
 runtime) and the sample 3D scan, not hand-written code. Commit 15 is mostly this document's images (binary files, not counted in lines). Commits 20 and 21 also carry the banner film and the stage 12 images (binary).
