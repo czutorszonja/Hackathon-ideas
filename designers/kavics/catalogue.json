@@ -2,31 +2,34 @@
   "designer": {
     "id": "kavics",
     "name": "SZUGAR × Kavics",
-    "tagline": "Undyed linen, hemp and natural indigo: quiet reversible pieces, made to last and to change with you.",
+    "tagline": "Mercury satin and pearl holo, smooth as river stones: reversible pieces that grow with you.",
     "origin": "Pécs and Bristol",
     "network": "kavics"
   },
   "standardVersion": "0.1",
   "pieces": [
     {
-      "id": "kav-linen-skirt-base",
-      "name": "Linen mini skirt base",
+      "id": "kav-flow-skirt-base",
+      "name": "Mercury mini skirt base",
       "kind": "skirt-base",
       "options": {},
       "faces": {
         "side1": {
-          "name": "Undyed linen",
-          "print": "linen",
+          "name": "Mercury satin",
+          "print": "flow",
           "colors": [
-            "#d8cdb8",
-            "#b5a78c"
+            "#C9CED6",
+            "#EEF1F4",
+            "#4A4270",
+            "#5A616B",
+            "#FFFFFF"
           ]
         },
         "side2": {
-          "name": "Indigo",
+          "name": "Lilac",
           "print": "plain",
           "colors": [
-            "#2e3b57"
+            "#C7C0D8"
           ]
         }
       },
@@ -60,11 +63,11 @@
         "priceGBP": 190,
         "weeks": 2
       },
-      "description": "A plain, well-cut linen mini with button tabs at both hips. The hem zip takes any SZUGAR skirt length."
+      "description": "A plain, well-cut mini in mercury satin with button tabs at both hips. The hem zip takes any SZUGAR skirt length."
     },
     {
-      "id": "kav-linen-knee-length",
-      "name": "Linen straight knee length",
+      "id": "kav-flow-knee-length",
+      "name": "Mercury straight knee length",
       "kind": "skirt-length",
       "options": {
         "length": "knee",
@@ -72,18 +75,21 @@
       },
       "faces": {
         "side1": {
-          "name": "Undyed linen",
-          "print": "linen",
+          "name": "Mercury satin",
+          "print": "flow",
           "colors": [
-            "#d8cdb8",
-            "#b5a78c"
+            "#C9CED6",
+            "#EEF1F4",
+            "#4A4270",
+            "#5A616B",
+            "#FFFFFF"
           ]
         },
         "side2": {
-          "name": "Indigo",
+          "name": "Pearl",
           "print": "plain",
           "colors": [
-            "#2e3b57"
+            "#E6E3DE"
           ]
         }
       },
@@ -120,28 +126,30 @@
       "description": "Zips on to make a straight knee-length skirt with a small back vent. The simplest way to try the system."
     },
     {
-      "id": "kav-indigo-maxi-length",
-      "name": "Indigo A-line maxi length",
+      "id": "kav-holo-maxi-length",
+      "name": "Pearl holo column maxi length",
       "kind": "skirt-length",
       "options": {
         "length": "maxi",
-        "shape": "a-line"
+        "shape": "straight"
       },
       "faces": {
         "side1": {
-          "name": "Natural indigo",
-          "print": "indigo",
+          "name": "Pearl holo",
+          "print": "holo",
           "colors": [
-            "#2f3f5e",
-            "#e7e1d3",
-            "#4a5d80"
+            "#E6E3DE",
+            "#CDBFEA",
+            "#BFD8F2",
+            "#B5E3DF",
+            "#F1CBD3"
           ]
         },
         "side2": {
-          "name": "Stone",
+          "name": "Ice",
           "print": "plain",
           "colors": [
-            "#b8b0a2"
+            "#BFD6DF"
           ]
         }
       },
@@ -175,27 +183,30 @@
         "priceGBP": 158,
         "weeks": 3
       },
-      "description": "Hand-dyed with natural indigo in a ring resist, cut into a long A-line. Reverse it to plain stone linen."
+      "description": "A pearl film that turns lilac, ice and rose as you move, cut into a long straight column. Reverse it to a matte ice plain."
     },
     {
-      "id": "kav-hemp-shorts-base",
-      "name": "Hemp shorts base",
+      "id": "kav-holo-shorts-base",
+      "name": "Pearl holo shorts base",
       "kind": "shorts-base",
       "options": {},
       "faces": {
         "side1": {
-          "name": "Sage hemp",
-          "print": "linen",
+          "name": "Pearl holo",
+          "print": "holo",
           "colors": [
-            "#9da38a",
-            "#7f8770"
+            "#E6E3DE",
+            "#CDBFEA",
+            "#BFD8F2",
+            "#B5E3DF",
+            "#F1CBD3"
           ]
         },
         "side2": {
-          "name": "Stone",
+          "name": "Graphite",
           "print": "plain",
           "colors": [
-            "#b8b0a2"
+            "#2E333B"
           ]
         }
       },
@@ -229,11 +240,11 @@
         "priceGBP": 180,
         "weeks": 2
       },
-      "description": "Hard-wearing hemp shorts with waist tabs and deep pockets. Zip on any SZUGAR trouser legs."
+      "description": "Pearl holo shorts with waist tabs and deep pockets inside. Zip on any SZUGAR trouser legs."
     },
     {
-      "id": "kav-hemp-wide-leg",
-      "name": "Hemp wide ankle legs",
+      "id": "kav-holo-wide-leg",
+      "name": "Pearl holo wide legs",
       "kind": "trouser-leg",
       "options": {
         "length": "ankle",
@@ -241,18 +252,21 @@
       },
       "faces": {
         "side1": {
-          "name": "Sage hemp",
-          "print": "linen",
+          "name": "Pearl holo",
+          "print": "holo",
           "colors": [
-            "#9da38a",
-            "#7f8770"
+            "#E6E3DE",
+            "#CDBFEA",
+            "#BFD8F2",
+            "#B5E3DF",
+            "#F1CBD3"
           ]
         },
         "side2": {
-          "name": "Stone",
+          "name": "Lilac",
           "print": "plain",
           "colors": [
-            "#b8b0a2"
+            "#C7C0D8"
           ]
         }
       },
@@ -289,8 +303,8 @@
       "description": "A pair of wide, straight-falling legs to the ankle. Zip them onto the shorts base for full trousers."
     },
     {
-      "id": "kav-indigo-knee-leg",
-      "name": "Indigo straight knee legs",
+      "id": "kav-flow-knee-leg",
+      "name": "Mercury straight knee legs",
       "kind": "trouser-leg",
       "options": {
         "length": "knee",
@@ -298,19 +312,21 @@
       },
       "faces": {
         "side1": {
-          "name": "Natural indigo",
-          "print": "indigo",
+          "name": "Mercury satin",
+          "print": "flow",
           "colors": [
-            "#2f3f5e",
-            "#e7e1d3",
-            "#4a5d80"
+            "#C9CED6",
+            "#EEF1F4",
+            "#4A4270",
+            "#5A616B",
+            "#FFFFFF"
           ]
         },
         "side2": {
-          "name": "Sage",
+          "name": "Ice",
           "print": "plain",
           "colors": [
-            "#8f9a82"
+            "#BFD6DF"
           ]
         }
       },
@@ -344,29 +360,32 @@
         "priceGBP": 118,
         "weeks": 2
       },
-      "description": "A pair of straight legs that stop at the knee, for long walking shorts. Indigo one side, sage the other."
+      "description": "A pair of straight legs that stop at the knee, for long walking shorts. Mercury one side, ice the other."
     },
     {
-      "id": "kav-linen-boat-bodice",
-      "name": "Linen boat-neck bodice",
+      "id": "kav-flow-boat-bodice",
+      "name": "Mercury boat-neck bodice",
       "kind": "bodice",
       "options": {
         "neckline": "boat"
       },
       "faces": {
         "side1": {
-          "name": "Undyed linen",
-          "print": "linen",
+          "name": "Mercury satin",
+          "print": "flow",
           "colors": [
-            "#d8cdb8",
-            "#b5a78c"
+            "#C9CED6",
+            "#EEF1F4",
+            "#4A4270",
+            "#5A616B",
+            "#FFFFFF"
           ]
         },
         "side2": {
-          "name": "Indigo",
+          "name": "Pearl",
           "print": "plain",
           "colors": [
-            "#2e3b57"
+            "#E6E3DE"
           ]
         }
       },
@@ -403,27 +422,29 @@
       "description": "A wide boat neck and cap sleeves, laced at both sides over an underlay so it closes edge to edge or opens 5 cm a side."
     },
     {
-      "id": "kav-indigo-v-bodice",
-      "name": "Indigo V-neck bodice",
+      "id": "kav-holo-high-bodice",
+      "name": "Pearl holo high-neck bodice",
       "kind": "bodice",
       "options": {
-        "neckline": "v"
+        "neckline": "high"
       },
       "faces": {
         "side1": {
-          "name": "Natural indigo",
-          "print": "indigo",
+          "name": "Pearl holo",
+          "print": "holo",
           "colors": [
-            "#2f3f5e",
-            "#e7e1d3",
-            "#4a5d80"
+            "#E6E3DE",
+            "#CDBFEA",
+            "#BFD8F2",
+            "#B5E3DF",
+            "#F1CBD3"
           ]
         },
         "side2": {
-          "name": "Oat",
+          "name": "Lilac",
           "print": "plain",
           "colors": [
-            "#dcd3c1"
+            "#C7C0D8"
           ]
         }
       },
@@ -457,31 +478,33 @@
         "priceGBP": 265,
         "weeks": 3
       },
-      "description": "A soft V neck in hand-dyed indigo, reversing to oat. Side lacing makes room as your body changes."
+      "description": "A high round neck in pearl holo, reversing to lilac. Side lacing makes room as your body changes."
     },
     {
-      "id": "kav-indigo-bell-sleeve",
-      "name": "Indigo bell elbow sleeves",
+      "id": "kav-holo-bell-sleeve",
+      "name": "Pearl holo bell sleeves",
       "kind": "sleeve",
       "options": {
-        "length": "elbow",
+        "length": "wrist",
         "shape": "bell"
       },
       "faces": {
         "side1": {
-          "name": "Natural indigo",
-          "print": "indigo",
+          "name": "Pearl holo",
+          "print": "holo",
           "colors": [
-            "#2f3f5e",
-            "#e7e1d3",
-            "#4a5d80"
+            "#E6E3DE",
+            "#CDBFEA",
+            "#BFD8F2",
+            "#B5E3DF",
+            "#F1CBD3"
           ]
         },
         "side2": {
-          "name": "Stone",
+          "name": "Ice",
           "print": "plain",
           "colors": [
-            "#b8b0a2"
+            "#BFD6DF"
           ]
         }
       },
@@ -515,11 +538,11 @@
         "priceGBP": 105,
         "weeks": 2
       },
-      "description": "A pair of sleeves that flare gently to a bell just below the elbow. They zip onto any SZUGAR cap sleeve."
+      "description": "A pair of sleeves that flare gently to a bell at the wrist. They zip onto any SZUGAR cap sleeve."
     },
     {
-      "id": "kav-linen-wrist-sleeve",
-      "name": "Linen straight wrist sleeves",
+      "id": "kav-flow-wrist-sleeve",
+      "name": "Mercury gauntlet sleeves",
       "kind": "sleeve",
       "options": {
         "length": "wrist",
@@ -527,18 +550,21 @@
       },
       "faces": {
         "side1": {
-          "name": "Undyed linen",
-          "print": "linen",
+          "name": "Mercury satin",
+          "print": "flow",
           "colors": [
-            "#d8cdb8",
-            "#b5a78c"
+            "#C9CED6",
+            "#EEF1F4",
+            "#4A4270",
+            "#5A616B",
+            "#FFFFFF"
           ]
         },
         "side2": {
-          "name": "Indigo",
+          "name": "Graphite",
           "print": "plain",
           "colors": [
-            "#2e3b57"
+            "#2E333B"
           ]
         }
       },
@@ -572,7 +598,7 @@
         "priceGBP": 108,
         "weeks": 2
       },
-      "description": "A pair of plain long sleeves with a turned-back cuff. Zip them on for cool evenings."
+      "description": "A pair of close, straight sleeves to the wrist with a turned-back cuff. Zip them on for cool evenings."
     }
   ]
 }

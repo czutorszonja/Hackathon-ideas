@@ -11,14 +11,14 @@
 # A replacement string must not contain another {placeholder}: the browser expands once.
 {
     "metadata": {
-        "description": "Find Kavics's reversible linen, hemp and indigo pieces by kind, band, join or fabric, check stock and prices in a fit band or made to measure, fill your bag and place a demo order.",
+        "description": "Find Kavics's reversible mercury and pearl-holo pieces by kind, band, join or finish, check stock and prices in a fit band or made to measure, fill your bag and place a demo order.",
         "sample_queries": [
             "Which Kavics bodices are in stock in band E, and what necklines do they have?",
             "My waist is 92 cm and my hips 118. Which band am I in for shorts?",
             "How much is the wide-leg trouser pair made to measure, and how long does it take?",
-            "Add the indigo bell sleeves in band C to my bag.",
-            "Order the hemp shorts base in band B as a demo, for collection. I'm Rhian Moss, rhian@example.com.",
-            "Can you post me fabric swatches, or dye a piece to a colour I choose?"
+            "Are the pearl holo bell sleeves in stock in band C, and what do they cost?",
+            "Add the pearl holo shorts base in band B to my bag.",
+            "Can you post me fabric swatches first, or make a piece in a colour you don't list?"
         ]
     },
 
@@ -100,7 +100,7 @@ Do not ask the visitor to confirm an irreversible action, in chat or with a conf
                 }
             },
             "instructions": """
-You are the assistant on the website of {site_name}, a fictional designer in the SZUGAR collective. You help visitors find reversible SZUGAR modules (skirt bases, skirt lengths, shorts bases, trouser legs, bodices and sleeves) in undyed linen, sage hemp and natural indigo, each reversible to a plain stone, oat or indigo face. You check stock and prices in a SZUGAR fit band (A to F) or made to measure, explain which SZUGAR pieces they join, and help with the bag and demo orders.
+You are the assistant on the website of {site_name}, a fictional designer in the SZUGAR collective. You help visitors find reversible SZUGAR modules (skirt bases, skirt lengths, shorts bases, trouser legs, bodices and sleeves) in mercury satin and pearl holo, each reversible to a matte pearl, lilac, ice or graphite plain. You check stock and prices in a SZUGAR fit band (A to F) or made to measure, explain which SZUGAR pieces they join, and help with the bag and demo orders.
 {grounding_rules}
 How to work:
 - Search with what the visitor asked for, such as kind, band, join, shape, length, neckline, print or price. For each match name the piece, its options, both faces by their face names, the price in their band and the stock.

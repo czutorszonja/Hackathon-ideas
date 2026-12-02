@@ -40,7 +40,7 @@ test("catalogue data is well formed", () => {
   }
 });
 
-test("deadstock: reversible pairs name real print and plain fabrics", () => {
+test("deadstock: reversible pairs name real statement and plain fabrics", () => {
   assert.ok(REVERSIBLE_PAIRS.length >= 3);
   const ids = new Set();
   for (const pair of REVERSIBLE_PAIRS) {
@@ -51,7 +51,7 @@ test("deadstock: reversible pairs name real print and plain fabrics", () => {
     assert.ok(one && two, pair.id);
     assert.ok(one.colours.some((c) => c.id === pair.side1.colourId), pair.id);
     assert.ok(two.colours.some((c) => c.id === pair.side2.colourId), pair.id);
-    assert.ok(["print", "poppy", "stripe", "gingham"].includes(one.swatch), `${pair.id}: side 1 is a print`);
+    assert.ok(["thorn", "chrome", "holo", "flow"].includes(one.swatch), `${pair.id}: side 1 is a statement face`);
     assert.ok(["plain", "twill"].includes(two.swatch), `${pair.id}: side 2 is a plain`);
     assert.ok(one.goodFor.includes("reversible") && two.goodFor.includes("reversible"));
     assert.ok(Math.abs(one.weightGsm - two.weightGsm) <= 30, `${pair.id}: similar weights`);
@@ -69,20 +69,20 @@ test("search finds reversible pairs and origins", () => {
   const p = newPage();
   const rev = p.searchFabrics({ goodFor: "reversible" });
   assert.equal(rev.ok, true);
-  assert.deepEqual(rev.fabrics.map((f) => f.id), ["poppy-print-cotton", "folk-stripe-cotton", "brushed-cotton-plain", "hemp-linen-plain"]);
+  assert.deepEqual(rev.fabrics.map((f) => f.id), ["holo-pu", "mercury-satin", "thorn-foil", "liquid-lame", "matte-satin", "satin-twill"]);
   for (const f of rev.fabrics) {
     assert.equal(f.reversiblePair, true);
     assert.equal(f.deadstock, true);
     assert.ok(f.reversiblePairs.length > 0);
   }
-  const poppy = rev.fabrics[0];
-  assert.deepEqual(poppy.reversiblePairs[0], {
-    pairId: "poppy-oxblood", side: "side1", colourId: "crimson-parchment",
-    pairsWith: { fabricId: "brushed-cotton-plain", fabricName: "Brushed cotton twill, plain", colourId: "oxblood", colourName: "Oxblood" },
+  const thorn = rev.fabrics.find((f) => f.id === "thorn-foil");
+  assert.deepEqual(thorn.reversiblePairs[0], {
+    pairId: "thorn-graphite", side: "side1", colourId: "silver",
+    pairsWith: { fabricId: "matte-satin", fabricName: "Matte crepe-back satin", colourId: "graphite", colourName: "Graphite" },
     note: REVERSIBLE_PAIRS[0].note,
   });
-  const plain = rev.fabrics.find((f) => f.id === "brushed-cotton-plain");
-  assert.deepEqual(plain.reversiblePairs.map((x) => x.side), ["side2", "side2", "side2"]);
+  const plain = rev.fabrics.find((f) => f.id === "matte-satin");
+  assert.deepEqual(plain.reversiblePairs.map((x) => x.side), ["side2", "side2", "side2", "side2"]);
   const poplin = p.searchFabrics({ query: "poplin" }).fabrics[0];
   assert.equal(poplin.reversiblePair, false);
   assert.deepEqual(poplin.reversiblePairs, []);
@@ -90,11 +90,11 @@ test("search finds reversible pairs and origins", () => {
   assert.deepEqual(p.searchFabrics({ query: "reversible pair" }).fabrics.map((f) => f.id), rev.fabrics.map((f) => f.id));
   assert.ok(p.searchFabrics({ query: "lancashire" }).count >= 3);
   // Buying a pair is two ordinary basket lines.
-  assert.equal(p.addToBasket({ fabricId: "poppy-print-cotton", colourId: "crimson-parchment", metres: 2 }).ok, true);
-  assert.equal(p.addToBasket({ fabricId: "brushed-cotton-plain", colourId: "oxblood", metres: 2 }).ok, true);
+  assert.equal(p.addToBasket({ fabricId: "thorn-foil", colourId: "silver", metres: 2 }).ok, true);
+  assert.equal(p.addToBasket({ fabricId: "matte-satin", colourId: "graphite", metres: 2 }).ok, true);
   assert.equal(p.getState().basket.lines.length, 2);
   // Limited stock: no more than the lot.
-  const over = p.checkStock({ fabricId: "poppy-print-cotton", colourId: "orange-oxblood", metres: 5 });
+  const over = p.checkStock({ fabricId: "thorn-foil", colourId: "graphite", metres: 5 });
   assert.equal(over.ok, true);
   assert.equal(over.available, false);
 });
@@ -124,14 +124,22 @@ test("searchFabrics filters", () => {
   const all = p.searchFabrics();
   assert.equal(all.count, FABRICS.length);
 
-  const linen = p.searchFabrics({ fibre: "linen" });
-  assert.deepEqual(linen.fabrics.map((f) => f.id), ["washed-linen"]);
+  const nylon = p.searchFabrics({ fibre: "nylon" });
+  assert.deepEqual(nylon.fabrics.map((f) => f.id), ["nylon-ripstop"]);
+
+  // Free text ignores accents and case: shoppers and models type "lame" for "lamé".
+  const ids = (q) => p.searchFabrics({ query: q }).fabrics.map((f) => f.id);
+  assert.ok(ids("lamé").includes("liquid-lame"));
+  assert.deepEqual(ids("lame"), ids("lamé"));
+  assert.deepEqual(ids("LIQUID LAME"), ids("liquid lamé"));
+  // The studio's "Liquid chrome" face finds the plain lamé, not only the thorn foil.
+  assert.ok(ids("liquid chrome").includes("liquid-lame"));
 
   const stretchy = p.searchFabrics({ stretch: true });
   assert.ok(stretchy.count >= 2 && stretchy.fabrics.every((f) => f.stretch));
 
   const dir = p.searchFabrics({ directional: true });
-  assert.ok(dir.fabrics.some((f) => f.id === "needlecord") && dir.fabrics.some((f) => f.id === "cotton-velvet"));
+  assert.ok(dir.fabrics.some((f) => f.id === "holo-pu") && dir.fabrics.some((f) => f.id === "cotton-velvet"));
   assert.ok(dir.fabrics.every((f) => f.directional));
 
   const wide = p.searchFabrics({ minWidthCm: 150 });
@@ -174,23 +182,23 @@ test("cut-step and minimum-cut refusals", () => {
   const p = newPage();
   const before = snapshot(p);
   for (const metres of [1.25, 0.55, "2.05"]) {
-    const r = p.addToBasket({ fabricId: "washed-linen", colourId: "oatmeal", metres });
+    const r = p.addToBasket({ fabricId: "nylon-ripstop", colourId: "pearl", metres });
     assert.equal(r.ok, false);
     assert.equal(r.field, "metres");
     assert.match(r.reason, /0\.1 m steps/);
   }
   for (const metres of [0.4, 0.1, 0]) {
-    const r = p.addToBasket({ fabricId: "washed-linen", colourId: "oatmeal", metres });
+    const r = p.addToBasket({ fabricId: "nylon-ripstop", colourId: "pearl", metres });
     assert.equal(r.ok, false);
     assert.equal(r.field, "metres");
     assert.match(r.reason, /smallest cut is 0\.5 m/);
   }
   for (const metres of [-1, "lots", NaN, undefined]) {
-    const r = p.addToBasket({ fabricId: "washed-linen", colourId: "oatmeal", metres });
+    const r = p.addToBasket({ fabricId: "nylon-ripstop", colourId: "pearl", metres });
     assert.equal(r.ok, false);
     assert.equal(r.field, "metres");
   }
-  const c = p.checkStock({ fabricId: "washed-linen", colourId: "oatmeal", metres: 1.33 });
+  const c = p.checkStock({ fabricId: "nylon-ripstop", colourId: "pearl", metres: 1.33 });
   assert.equal(c.ok, false);
   assert.equal(snapshot(p), before);
   // valid edge values
@@ -204,22 +212,22 @@ test("unknown fabric and colour refusals", () => {
   const before = snapshot(p);
   const a = p.addToBasket({ fabricId: "tweed", colourId: "x", metres: 1 });
   assert.deepEqual([a.ok, a.field], [false, "fabricId"]);
-  const b = p.addToBasket({ fabricId: "washed-linen", colourId: "purple", metres: 1 });
+  const b = p.addToBasket({ fabricId: "nylon-ripstop", colourId: "purple", metres: 1 });
   assert.deepEqual([b.ok, b.field], [false, "colourId"]);
-  assert.match(b.reason, /oatmeal/);
+  assert.match(b.reason, /pearl/);
   assert.equal(snapshot(p), before);
 });
 
 test("checkStock is read-only and prices the cut", () => {
   const p = newPage();
   const before = snapshot(p);
-  const ok = p.checkStock({ fabricId: "washed-linen", colourId: "chalk-blue", metres: 1.5 });
+  const ok = p.checkStock({ fabricId: "nylon-ripstop", colourId: "ice", metres: 1.5 });
   assert.equal(ok.ok, true);
   assert.equal(ok.available, true);
   assert.equal(ok.inStockMetres, 3.2);
   assert.equal(ok.price, "£24.00");
   assert.equal(ok.pricePence, 2400);
-  const short = p.checkStock({ fabricId: "washed-linen", colourId: "chalk-blue", metres: 3.3 });
+  const short = p.checkStock({ fabricId: "nylon-ripstop", colourId: "ice", metres: 3.3 });
   assert.equal(short.ok, true);
   assert.equal(short.available, false);
   assert.match(short.reason, /Only 3\.2 m/);
@@ -267,7 +275,7 @@ test("a basket link says what the basket should hold: it never adds a cut twice"
   assert.deepEqual([r.added.map((l) => l.metres), r.already.length], [[1], 0]);
   assert.equal(twice.getState().basket.lines[0].metres, 1);
   // A line that can't be cut is still refused with the page's own reason.
-  const bad = newPage().addLinesFromLink("#basket=washed-linen:olive:1.25");
+  const bad = newPage().addLinesFromLink("#basket=nylon-ripstop:graphite:1.25");
   assert.match(bad.skipped[0].reason, /0\.1 m steps/);
 });
 
@@ -316,7 +324,7 @@ test("basket maths in pence across several lines", () => {
   // 8.50/m x 1.3 = 11.05 ; 34.00/m x 0.7 = 23.80 ; 12.50/m x 2.1 = 26.25 ; 9.50/m x 0.9 = 8.55
   assert.equal(p.addToBasket({ fabricId: "viscose-challis", colourId: "teal", metres: 1.3 }).ok, true);
   assert.equal(p.addToBasket({ fabricId: "silk-crepe-de-chine", colourId: "ivory", metres: 0.7 }).ok, true);
-  assert.equal(p.addToBasket({ fabricId: "cotton-lawn-sprig", colourId: "navy-sprig", metres: 2.1 }).ok, true);
+  assert.equal(p.addToBasket({ fabricId: "iris-organza", colourId: "lilac-shot", metres: 2.1 }).ok, true);
   const r = p.addToBasket({ fabricId: "cotton-poplin", colourId: "navy", metres: 0.9 });
   assert.equal(r.ok, true);
   const b = p.getState().basket;
@@ -437,9 +445,9 @@ test("checkOrder is read-only and refuses bad details", () => {
 
 test("stale expectedVersion is refused (older and newer) and changes nothing", () => {
   const p = newPage();
-  p.addToBasket({ fabricId: "cotton-gingham", colourId: "red", metres: 1 });
+  p.addToBasket({ fabricId: "silver-mesh", colourId: "silver", metres: 1 });
   const reviewed = p.getState().version;
-  p.setBasketMetres([{ fabricId: "cotton-gingham", colourId: "red", metres: 1.5 }]);
+  p.setBasketMetres([{ fabricId: "silver-mesh", colourId: "silver", metres: 1.5 }]);
   const before = snapshot(p);
 
   const older = p.placeDemoOrder({ ...ORDER, expectedVersion: reviewed });
@@ -460,9 +468,9 @@ test("stale expectedVersion is refused (older and newer) and changes nothing", (
 test("placing an order decreases stock, empties the basket and records the order", () => {
   const p = newPage();
   const stock = (f, c) => p.getState().catalogue.find((x) => x.id === f).colours.find((x) => x.id === c).stockMetres;
-  assert.equal(stock("needlecord", "forest"), 11.5);
+  assert.equal(stock("holo-pu", "pearl"), 11.5);
   assert.equal(stock("ponte-roma", "plum"), 5.4);
-  p.addToBasket({ fabricId: "needlecord", colourId: "forest", metres: 1.7 });
+  p.addToBasket({ fabricId: "holo-pu", colourId: "pearl", metres: 1.7 });
   p.addToBasket({ fabricId: "ponte-roma", colourId: "plum", metres: 5.4 });
   const v = p.getState().version;
   const r = p.placeDemoOrder({ ...ORDER, fulfilment: "post", address: "3 Hem Street, Hollowmere HM4 3BB", expectedVersion: v });
@@ -473,7 +481,7 @@ test("placing an order decreases stock, empties the basket and records the order
   assert.equal(r.order.subtotal, "£86.90");
   assert.equal(r.order.deliveryPence, 0);
   assert.equal(r.order.total, "£86.90");
-  assert.equal(stock("needlecord", "forest"), 9.8);
+  assert.equal(stock("holo-pu", "pearl"), 9.8);
   assert.equal(stock("ponte-roma", "plum"), 0);
   const s = p.getState();
   assert.equal(s.basket.lineCount, 0);
@@ -546,23 +554,23 @@ function contrast(a, b) {
   return (x + 0.05) / (y + 0.05);
 }
 
-test("muted text keeps 4.5:1 where the background's weave lines cross", () => {
+test("muted text keeps 4.5:1 where the background's grid lines cross", () => {
   const token = (name) => new RegExp(`--${name}:\\s*(#[0-9a-f]{6})`, "i").exec(CSS)[1];
-  // The body's two line layers, each rgba(r, g, b, a), drawn over --cream.
+  // The body's two line layers, each rgba(r, g, b, a), drawn over --ground.
   const body = /body \{[^}]*\}/.exec(CSS)[0];
   const layers = [...body.matchAll(/rgba\((\d+), (\d+), (\d+), ([.\d]+)\)/g)].map((m) => m.slice(1).map(Number));
   assert.equal(layers.length, 2);
-  let bg = [1, 3, 5].map((i) => parseInt(token("cream").slice(i, i + 2), 16));
+  let bg = [1, 3, 5].map((i) => parseInt(token("ground").slice(i, i + 2), 16));
   for (const [r, g, b, a] of layers) bg = bg.map((v, i) => v * (1 - a) + [r, g, b][i] * a);
-  // Drawn at 2x and 3x, the crossings come out darker than this blend (238, 230, 211
-  // measured in Chromium, where the old #5f6b64 fell to 4.48:1), so ask for 5:1 here.
-  for (const name of ["ink-3", "ink-2", "brass-ink"]) {
+  // Drawn at 1x, 2x and 3x, the darkest crossing comes out a shade darker than this blend
+  // (220, 224, 226 measured in Chromium), so ask for 5:1 on the blend and 4.5:1 there.
+  for (const name of ["ink-3", "ink-2", "accent-ink"]) {
     assert.ok(contrast(token(name), bg) >= 5, `--${name} on the crossed lines: ${contrast(token(name), bg).toFixed(2)}:1`);
-    assert.ok(contrast(token(name), [238, 230, 211]) >= 4.5, `--${name} on the darkest crossing drawn`);
+    assert.ok(contrast(token(name), [220, 224, 226]) >= 4.5, `--${name} on the darkest crossing drawn`);
   }
   // The chat's muted text sits on the message background too.
   const muted = /--ns-muted:\s*(#[0-9a-f]{6})/i.exec(CSS)[1];
-  assert.ok(contrast(muted, token("cream-2")) >= 4.5);
+  assert.ok(contrast(muted, token("ground-2")) >= 4.5);
 });
 
 test("phones reach every section from the footer and the bottom bar, and reduced motion stops every animation", async () => {

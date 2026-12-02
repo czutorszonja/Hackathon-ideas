@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>SZUGAR Studio — Puzzleware that grows with you</title>
   <meta name="description" content="SZUGAR makes modular, reversible Puzzleware that grows with your body: made to measure or in fit bands A–F, from a collective of independent designers. Measure yourself by tape or 3D scan, build an outfit, see it on a 3D body, print the patterns at home and work out both cloths.">
-  <meta name="theme-color" content="#EDE1C8">
+  <meta name="theme-color" content="#EEF0F2">
   <meta name="color-scheme" content="light">
   <link rel="icon" href="brand/favicon-64.png" type="image/png" sizes="64x64">
   <link rel="apple-touch-icon" href="brand/apple-touch-icon.png">
-  <link rel="preload" href="fonts/righteous-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/unbounded-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="fonts/source-code-pro-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="media/hero-film-poster.jpg" as="image" fetchpriority="high">
   <link rel="stylesheet" href="styles.css">
@@ -47,7 +47,7 @@
         <div class="hero-copy">
           <p class="eyebrow"><span class="eyebrow-tag">Puzzleware</span> modular · reversible</p>
           <h1 id="hero-h">Clothes that grow with&nbsp;you, piece by&nbsp;piece.</h1>
-          <p class="lede">Bases fit your body. Lengths and sleeves zip on and off. Every piece turns inside out: print on one side, plain on the other.</p>
+          <p class="lede">Bases fit your body. Lengths and sleeves zip on and off. Every piece turns inside out: a statement face on one side, a matte plain on the other.</p>
           <div class="hero-actions">
             <a class="btn primary" href="#measure">Start with your measurements</a>
             <a class="hero-alt" href="#outfit">or build an outfit</a>
@@ -69,14 +69,14 @@
             </video>
             <p class="film-caption" aria-hidden="true"><span class="film-step"></span><span class="film-line">Four pieces,
 one outfit</span></p>
-            <p class="film-side" data-side="1" aria-hidden="true">Side 1 · print</p>
+            <p class="film-side" data-side="1" aria-hidden="true">Side 1 · statement</p>
             <button class="film-start" type="button"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5v11l9-5.5z"/></svg>Play the film</button>
             <button class="film-toggle" type="button" aria-label="Play the film">
               <svg class="i-pause" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5h3v11H4zM9 2.5h3v11H9z"/></svg>
               <svg class="i-play" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 2.5v11l9-5.5z"/></svg>
             </button>
           </div>
-          <figcaption class="sr-only" id="film-desc">A 14-second silent film of one SZUGAR outfit on a dress form, made of four pieces joined by gold zips: a poppy-print bodice, striped elbow sleeves, a poppy-print skirt base and a knee-length poppy skirt length. The zip at one shoulder opens, and that sleeve slides down the arm and away; the other sleeve follows. Long poppy-print bell sleeves slide up the arms and zip on. Then the zip at the skirt opens, the knee length drops away, and a striped midi length rises and zips on. The form turns round once and the outfit is now inside out, on its plain side: every piece in plain oxblood. A sheet of paper wipes across and the film starts again.</figcaption>
+          <figcaption class="sr-only" id="film-desc">A 14-second silent film of one SZUGAR outfit on a dress form, made of four pieces joined by chrome zips: a liquid-thorn high-neck bodice, liquid-thorn gauntlet sleeves, a liquid-thorn shorts base and a pair of knee-length legs. The zip at one shoulder opens, and that sleeve slides down the arm and away; the other sleeve follows. Mercury bell sleeves slide up the arms and zip on. Then the zips at the shorts open, the knee legs drop away, and liquid-chrome parachute legs rise and zip on. The form turns round once and the outfit is now inside out, on its plain side: every piece in matte graphite. A band of light sweeps across and the film starts again.</figcaption>
           <span class="art-stamp" aria-hidden="true"><img src="brand/szugar-mark.svg" alt="" width="512" height="512"></span>
         </figure>
         </div>
@@ -89,7 +89,7 @@ one outfit</span></p>
         </details>
         <details class="more more--chip promise" data-open-desktop="820">
           <summary class="more__sum"><span class="more__line">Two sides</span><span class="more__hint" aria-hidden="true">More</span></summary>
-          <p>Every piece is two full layers with the seams sewn inside. Wear the print, or turn it out and wear the plain.</p>
+          <p>Every piece is two full layers with the seams sewn inside. Wear the statement face, or turn it out and wear the matte plain.</p>
         </details>
         <details class="more more--chip promise" data-open-desktop="820">
           <summary class="more__sum"><span class="more__line">One standard</span><span class="more__hint" aria-hidden="true">More</span></summary>
@@ -105,7 +105,7 @@ one outfit</span></p>
             <li><b>E</b><span>20–22</span></li>
             <li><b>F</b><span>24–26</span></li>
           </ol>
-          <p class="bands-note">Or made to your measurements. Slow fashion that adapts to fast fashion: fewer pieces, more outfits, and room to learn the word <em>enough</em>.</p>
+          <p class="bands-note">Or made to your measurements. Fewer pieces, more outfits.</p>
         </div>
       </div>
     </section>
@@ -289,8 +289,8 @@ one outfit</span></p>
             <summary class="more__sum"><span class="more__line">Change cloth</span></summary>
           <form id="cloth-form" class="cloth-form" novalidate>
             <h3>Studio cloth <span id="cloth-preview"></span></h3>
-            <p class="hint">For the pieces you make from studio patterns. Side 1 is a print, side 2 a plain.</p>
-            <label>Side 1 print
+            <p class="hint">For the pieces you make from studio patterns. Side 1 is a statement finish or a plain; side 2 is always a matte plain.</p>
+            <label>Side 1 finish
               <select id="cloth-print" name="print"></select>
             </label>
             <fieldset>
@@ -298,7 +298,7 @@ one outfit</span></p>
               <div class="swatches" id="swatches-side1"></div>
             </fieldset>
             <fieldset>
-              <legend>Side 2 plain</legend>
+              <legend>Side 2 matte plain</legend>
               <div class="swatches" id="swatches-side2"></div>
             </fieldset>
             <p class="hint" id="cloth-names"></p>
@@ -353,8 +353,8 @@ one outfit</span></p>
               <fieldset>
                 <legend>Which side out</legend>
                 <div class="seg">
-                  <label><input type="radio" name="face" value="side1"><span>Side 1 · print</span></label>
-                  <label><input type="radio" name="face" value="side2"><span>Side 2 · plain</span></label>
+                  <label><input type="radio" name="face" value="side1"><span>Side 1 · statement</span></label>
+                  <label><input type="radio" name="face" value="side2"><span>Side 2 · matte</span></label>
                 </div>
               </fieldset>
               <fieldset>
@@ -433,7 +433,7 @@ one outfit</span></p>
         <span class="step-no" aria-hidden="true">5</span>
         <div>
           <h2 id="fabric-h">Fabric</h2>
-          <p>Each piece is cut in both cloths, so you buy two lengths: the side 1 print and the side 2 plain.</p>
+          <p>Each piece is cut in both cloths, so you buy two lengths: the side 1 statement cloth and the side 2 matte plain.</p>
         </div>
       </header>
       <form id="fabric-form" class="grid-form" novalidate>
@@ -444,7 +444,7 @@ one outfit</span></p>
             <option value="150">150 cm (59″)</option>
           </select>
         </label>
-        <label class="check"><input type="checkbox" id="f-directional" name="directional"> Side 1 is a one-way print or has a nap</label>
+        <label class="check"><input type="checkbox" id="f-directional" name="directional"> Side 1 is one-way (a print, a sheen or a nap)</label>
         <label hidden>Cutting layout for
           <select id="layout-pick" name="layout"></select>
         </label>
@@ -504,7 +504,7 @@ one outfit</span></p>
   <aside class="signoff" aria-label="SZUGAR">
     <div class="wrap signoff-inner">
       <img class="signoff-wordmark" src="brand/szugar-wordmark.svg" alt="SZUGAR" width="1400" height="509" loading="lazy">
-      <p class="signoff-line">Puzzleware that grows with you. Fewer pieces, more outfits, and the word <em>enough</em>.</p>
+      <p class="signoff-line">Puzzleware that grows with you. Fewer clothes, more ways to wear them.</p>
     </div>
   </aside>
 
@@ -512,8 +512,8 @@ one outfit</span></p>
     <div class="inline-rule" aria-hidden="true"></div>
     <div class="wrap footer-grid">
       <div class="footer-brand">
-        <span class="footer-stamp"><img class="footer-mark" src="brand/szugar-mark-print.webp" alt="" width="512" height="512" loading="lazy"></span>
-        <p class="footer-motto">Slow fashion that adapts to fast fashion.</p>
+        <span class="footer-stamp"><img class="footer-mark" src="brand/szugar-mark.svg" alt="" width="512" height="512" loading="lazy"></span>
+        <p class="footer-motto">Built in pieces. Made to last.</p>
       </div>
       <div class="footer-text">
         <p class="footer-lead">A fictional demo for the Open Agentic Web Challenge: nothing is sold or made.</p>

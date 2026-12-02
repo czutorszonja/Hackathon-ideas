@@ -4,9 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>The Remnant Room — rescued deadstock fabric, cut to order</title>
-  <meta name="description" content="Deadstock fabric for the SZUGAR collective: end-of-roll and mill-surplus cottons, linens, wools and cords, with reversible print-and-plain pairs, cut to order in 10 cm steps. A demo shop.">
-  <meta name="theme-color" content="#173f30">
+  <meta name="description" content="Deadstock fabric for the SZUGAR collective: lamé, foils, holographic PU, ripstop, mesh and clear TPU, plus wool, silk and cotton basics, with reversible statement-and-plain pairs, cut to order in 10 cm steps. A demo shop.">
+  <meta name="theme-color" content="#18222B">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/space-grotesk-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="styles.css">
   <script src="js/ux.js" defer></script>
 </head>
@@ -17,12 +18,17 @@
     <div class="wrap masthead-inner">
       <a class="brand" href="./" aria-label="The Remnant Room, home">
         <svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true">
-          <!-- a wooden thread spool -->
-          <rect x="9" y="5" width="22" height="5" rx="1.5" fill="currentColor"/>
-          <rect x="9" y="30" width="22" height="5" rx="1.5" fill="currentColor"/>
-          <rect x="12" y="10" width="16" height="20" fill="none" stroke="currentColor" stroke-width="1.6"/>
-          <path d="M12 13.5h16M12 17h16M12 20.5h16M12 24h16M12 27.5h16" stroke="currentColor" stroke-width="1.3"/>
-          <path d="M28 22c4 1 5 5 3 8" fill="none" stroke="currentColor" stroke-width="1.3" stroke-dasharray="2 1.6"/>
+          <!-- a chrome bobbin wound with ice thread -->
+          <defs>
+            <linearGradient id="bobbin-chrome" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#FFFFFF"/><stop offset=".35" stop-color="#C9CED6"/><stop offset=".62" stop-color="#7D848F"/><stop offset="1" stop-color="#F1F3F5"/>
+            </linearGradient>
+          </defs>
+          <circle cx="20" cy="20" r="17" fill="url(#bobbin-chrome)"/>
+          <circle cx="20" cy="20" r="12" fill="none" stroke="#7FD8E6" stroke-width="2"/>
+          <circle cx="20" cy="20" r="9" fill="none" stroke="#18222B" stroke-opacity=".35" stroke-width=".8"/>
+          <circle cx="20" cy="20" r="5.5" fill="#18222B"/>
+          <circle cx="20" cy="20" r="1.8" fill="#C9CED6"/>
         </svg>
         <span class="brand-name">The Remnant Room</span>
       </a>
@@ -44,40 +50,81 @@
     <section class="hero wrap" aria-labelledby="hero-h">
       <div class="hero-text">
       <p class="eyebrow">Deadstock fabric · SZUGAR collective</p>
-      <h1 id="hero-h">Rescued cloth, cut to the length you need.</h1>
-      <p class="lede">Rescued ends of rolls, cut by hand from 0.5&nbsp;m. When a colour is gone, it is gone.</p>
+      <h1 id="hero-h">Technical deadstock, cut to the length you need.</h1>
+      <p class="lede">Lamé, foils, ripstop and mesh left over from other people's runs, plus wool, silk and cotton basics. Cut by hand from 0.5&nbsp;m. When a colour is gone, it is gone.</p>
       <p class="hero-cta"><a class="btn btn-primary" href="#fabrics">Browse fabrics</a></p>
       <p class="demo-notice" id="demo-notice"></p>
       <p class="today today--wide" id="year-note"></p>
       </div>
       <svg class="hero-art" viewBox="0 0 420 300" aria-hidden="true" focusable="false">
-        <!-- shelf of fabric bolts -->
+        <!-- a rack of five rolls on a slate rail: lamé, pearl holo, ripstop, organza, clear TPU -->
         <defs>
-          <pattern id="art-wale" width="6" height="10" patternUnits="userSpaceOnUse"><rect width="6" height="10" fill="#9c4a25"/><rect width="2" height="10" fill="#7d3a1c"/></pattern>
-          <pattern id="art-check" width="16" height="16" patternUnits="userSpaceOnUse"><rect width="16" height="16" fill="#fbf8f0"/><rect width="8" height="16" fill="#233257" opacity=".5"/><rect width="16" height="8" fill="#233257" opacity=".5"/></pattern>
-          <pattern id="art-stripe" width="14" height="10" patternUnits="userSpaceOnUse"><rect width="14" height="10" fill="#fbf8f0"/><rect width="7" height="10" fill="#4a74a8"/></pattern>
+          <linearGradient id="art-cyl" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stop-color="#000" stop-opacity=".2"/><stop offset=".28" stop-color="#fff" stop-opacity=".4"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".24"/>
+          </linearGradient>
+          <linearGradient id="art-chrome" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stop-color="#7D848F"/><stop offset=".2" stop-color="#F1F3F5"/><stop offset=".3" stop-color="#FFFFFF"/><stop offset=".56" stop-color="#9CA3AD"/><stop offset=".8" stop-color="#5A616B"/><stop offset="1" stop-color="#C9CED6"/>
+          </linearGradient>
+          <linearGradient id="art-holo" x1="0" y1="0" x2=".4" y2="1">
+            <stop offset="0" stop-color="#CDBFEA"/><stop offset=".35" stop-color="#BFD8F2"/><stop offset=".65" stop-color="#B5E3DF"/><stop offset="1" stop-color="#F1CBD3"/>
+          </linearGradient>
+          <linearGradient id="art-shot" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#C7C0D8"/><stop offset=".5" stop-color="#BFD6DF"/><stop offset="1" stop-color="#C7C0D8"/>
+          </linearGradient>
+          <pattern id="art-ripstop" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="#2E333B"/><path d="M0 .5h6M.5 0v6" stroke="#fff" stroke-opacity=".2" stroke-width="1"/></pattern>
+          <radialGradient id="art-glow" cx=".5" cy=".5" r=".5">
+            <stop offset=".78" stop-color="#fff" stop-opacity="0"/><stop offset=".86" stop-color="#fff" stop-opacity=".9"/><stop offset=".9" stop-color="#fff" stop-opacity="0"/>
+          </radialGradient>
         </defs>
-        <rect x="10" y="262" width="400" height="14" rx="3" fill="#7a5710"/>
-        <rect x="10" y="276" width="400" height="6" fill="#5c420c"/>
-        <g>
-          <rect x="30" y="92" width="62" height="170" rx="6" fill="#173f30"/>
-          <rect x="30" y="92" width="62" height="18" rx="6" fill="#256049"/>
-          <rect x="102" y="70" width="62" height="192" rx="6" fill="url(#art-wale)"/>
-          <rect x="174" y="110" width="62" height="152" rx="6" fill="url(#art-check)" stroke="#cbbb94"/>
-          <rect x="246" y="58" width="62" height="204" rx="6" fill="#c4952f"/>
-          <rect x="246" y="58" width="62" height="18" rx="6" fill="#e4c06a"/>
-          <rect x="318" y="124" width="62" height="138" rx="6" fill="url(#art-stripe)" stroke="#cbbb94"/>
-        </g>
-        <!-- tape measure draped over the bolts -->
-        <path d="M18 60c60 30 120 -10 190 20s140 10 200 -20" fill="none" stroke="#f3dc95" stroke-width="14" stroke-linecap="round"/>
-        <path d="M18 60c60 30 120 -10 190 20s140 10 200 -20" fill="none" stroke="#7a5710" stroke-width="2" stroke-dasharray="1.5 8"/>
-        <!-- swing tag -->
-        <g transform="translate(330 160) rotate(-8)">
-          <path d="M0 0h58l12 14-12 14H0z" fill="#fffbf1" stroke="#7a5710" stroke-width="1.5"/>
-          <circle cx="60" cy="14" r="3" fill="#7a5710"/>
-          <text x="8" y="19" font-family="Georgia, serif" font-size="13" font-weight="700" fill="#173f30">0.1 m</text>
+        <!-- ring light behind the rack (decor) -->
+        <circle cx="210" cy="152" r="136" fill="url(#art-glow)"/>
+        <circle cx="210" cy="152" r="118" fill="none" stroke="#fff" stroke-opacity=".95" stroke-width="2.5"/>
+        <!-- 1 lamé -->
+        <rect x="40" y="88" width="56" height="170" rx="4" fill="url(#art-chrome)"/>
+        <ellipse cx="68" cy="88" rx="28" ry="8" fill="#E9ECEF" stroke="#9CA3AD"/>
+        <ellipse cx="68" cy="88" rx="7" ry="2.4" fill="#18222B"/>
+        <!-- 2 pearl holo -->
+        <rect x="112" y="58" width="56" height="200" rx="4" fill="url(#art-holo)"/>
+        <rect x="112" y="58" width="56" height="200" rx="4" fill="url(#art-cyl)"/>
+        <ellipse cx="140" cy="58" rx="28" ry="8" fill="#ECE8F4" stroke="#B9B2CC"/>
+        <ellipse cx="140" cy="58" rx="7" ry="2.4" fill="#18222B"/>
+        <!-- 3 graphite ripstop -->
+        <rect x="184" y="108" width="56" height="150" rx="4" fill="url(#art-ripstop)"/>
+        <rect x="184" y="108" width="56" height="150" rx="4" fill="url(#art-cyl)"/>
+        <ellipse cx="212" cy="108" rx="28" ry="8" fill="#3E444D" stroke="#22262C"/>
+        <ellipse cx="212" cy="108" rx="7" ry="2.4" fill="#C9CED6"/>
+        <!-- 5 clear TPU, behind the sheer organza drape -->
+        <rect x="328" y="118" width="56" height="140" rx="4" fill="#FFFFFF" fill-opacity=".55" stroke="#9CA3AD" stroke-width="1.2"/>
+        <path d="M338 128l14 120M356 128l14 120" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".9"/>
+        <ellipse cx="356" cy="118" rx="28" ry="8" fill="#F4F6F8" fill-opacity=".8" stroke="#9CA3AD" stroke-width="1.2"/>
+        <ellipse cx="356" cy="118" rx="7" ry="2.4" fill="#18222B"/>
+        <!-- 4 iridescent organza, with a sheer length drawn off the roll -->
+        <rect x="256" y="72" width="56" height="186" rx="4" fill="url(#art-shot)" fill-opacity=".85"/>
+        <rect x="256" y="72" width="56" height="186" rx="4" fill="url(#art-cyl)"/>
+        <ellipse cx="284" cy="72" rx="28" ry="8" fill="#E4E0EE" stroke="#A9A2BF"/>
+        <ellipse cx="284" cy="72" rx="7" ry="2.4" fill="#18222B"/>
+        <path d="M300 150c26 4 44 22 58 52s20 46 40 56h-62c-10-30-22-62-36-108z" fill="#C7C0D8" fill-opacity=".45" stroke="#fff" stroke-opacity=".7"/>
+        <!-- slate rail with its ice LED line -->
+        <rect x="16" y="258" width="388" height="14" rx="7" fill="#18222B"/>
+        <rect x="28" y="259" width="364" height="1.5" rx=".75" fill="#7FD8E6"/>
+        <rect x="40" y="272" width="10" height="14" fill="#22303B"/>
+        <rect x="370" y="272" width="10" height="14" fill="#22303B"/>
+        <!-- swing tag on an ice thread, hung from the ripstop roll -->
+        <path d="M216 109c10 22 12 48 8 84" fill="none" stroke="#7FD8E6" stroke-width="1.5"/>
+        <g transform="translate(170 186) rotate(-7)">
+          <path d="M0 0h54l12 14-12 14H0z" fill="#FAFBFC" stroke="#18222B" stroke-width="1.5"/>
+          <circle cx="56" cy="14" r="3" fill="none" stroke="#18222B" stroke-width="1.5"/>
+          <text x="8" y="19" style="font-family: var(--display)" font-size="13" font-weight="600" fill="#18222B">0.5 m</text>
         </g>
       </svg>
+      <ul class="cloth-strip" id="cloth-strip" aria-label="Cloth in the shop">
+        <li><span class="swatch swatch--chrome" style="--c:#c9ced6" aria-hidden="true"></span>Lamé</li>
+        <li><span class="swatch swatch--holo" style="--c:#e6e3de" aria-hidden="true"></span>Holographic PU</li>
+        <li><span class="swatch swatch--ripstop" style="--c:#2e333b" aria-hidden="true"></span>Ripstop</li>
+        <li><span class="swatch swatch--organza" style="--c:#c7c0d8" aria-hidden="true"></span>Organza</li>
+        <li><span class="swatch swatch--tpu" style="--c:#d6dde2" aria-hidden="true"></span>Clear TPU</li>
+        <li><span class="swatch swatch--mesh" style="--c:#2e333b" aria-hidden="true"></span>Mesh</li>
+      </ul>
     </section>
 
     <div class="wrap layout">
@@ -95,7 +142,7 @@
           <div class="filter-row">
             <button type="button" class="btn btn-quiet filters-toggle" id="filters-toggle" aria-expanded="false" aria-controls="filters-more">Filters</button>
             <button type="button" class="chip" id="chip-pairs" aria-pressed="false" aria-describedby="chip-pairs-hint">⇄ Reversible pairs</button>
-            <p class="chip-hint" id="chip-pairs-hint">Each pair is a print for side&nbsp;1 and a plain for side&nbsp;2 that wash and wear together.</p>
+            <p class="chip-hint" id="chip-pairs-hint">A statement face for side&nbsp;1 and a matte plain for side&nbsp;2, of the same weight.</p>
           </div>
           <div class="filters-more" id="filters-more" data-open="false">
           <div class="field">

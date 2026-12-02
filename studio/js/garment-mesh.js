@@ -2461,6 +2461,14 @@ function buildBodice(draft, fit, ctx) {
   // of the bodice (the print doesn't run on across a seam)
   const seam = trimSink();
   addSeamLine(seam, seamPts, (k, p) => [0, p[1], 0]);
+  // the centre-front separating zip (bodice.js: the CF opening, neck to waist), with its
+  // pull at the neck: chrome teeth sitting on the seam
+  if (seamPts.length >= 2) {
+    const zp = seamPts.map((p) => { const d = norm3([p[0], 0, p[2]]); return [p[0] + d[0] * 0.12, p[1], p[2] + d[2] * 0.12]; });
+    addTube(zip, zp, 0.12, { sides: 5, flat: 0.5 });
+    const top = zp[zp.length - 1]; const out = norm3([top[0], 0, top[2]]);
+    addDisc(metal, [top[0] + out[0] * 0.12, top[1] - 0.8, top[2] + out[2] * 0.12], out, 0.3, 0.08, 8);
+  }
   {
     const gCap = (x, y, z) => { const rb2 = bodiceR(y, Math.atan2(z, x)); return rb2 > 0 ? rb2 - Math.hypot(x, z) + 0.02 : -1; };
     const gapSet = new Set(capGaps);

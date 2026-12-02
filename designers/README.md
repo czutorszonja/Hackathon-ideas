@@ -6,8 +6,8 @@ Their pieces join each other's, and the SZUGAR Studio's, because all follow the
 
 | Folder | Site | Look | Local URL | Network |
 |---|---|---|---|---|
-| `pipacs/` | SZUGAR × Pipacs ("poppy") | Warm 70s folk: poppies, market stripes, gingham | `http://[::1]:8082/` | `http://[::1]:8082/pipacs` |
-| `kavics/` | SZUGAR × Kavics ("pebble") | Calm, earthy: undyed linen, hemp, natural indigo | `http://[::1]:8083/` | `http://[::1]:8083/kavics` |
+| `pipacs/` | SZUGAR × Pipacs ("poppy") | Liquid thorn and liquid chrome, with one signal-red flash | `http://[::1]:8082/` | `http://[::1]:8082/pipacs` |
+| `kavics/` | SZUGAR × Kavics ("pebble") | Mercury satin and pearl holo, calm and rounded | `http://[::1]:8083/` | `http://[::1]:8083/kavics` |
 
 Each published folder is self-contained. To host them, see `deploy/DEPLOY.md`: one
 command (`node scripts/set-origins.mjs`) points every site at the others' addresses.
@@ -24,7 +24,7 @@ node designers/sync.mjs pipacs     # one site
 
 | A site owns (edit these) | Copied from `_template/` (edit there) | Generated (never edit) |
 |---|---|---|
-| `js/catalogue.js` (designer, shop rules, pieces), `theme.css`, `brand/favicon.png`, `README.md` | `js/shop.js`, `js/ux.js`, `site-actions.js`, `site.js`, `styles.css`, `bridge/bridge-actions.js`, `bridge/bag-window.js`, `tests/`, `fonts/`, `brand/szugar-mark*.webp` | `index.html`, `catalogue.json`, `<network>.hocon`, `agent-manifest.json`, `links.json`; then by the skill's build: `<network>.network.json`, `bridge/action-bridge.html`, `bridge/agent-manifest.json`, `agent-mcp.json`, `.well-known/` |
+| `js/catalogue.js` (designer, shop rules, pieces), `theme.css`, `brand/favicon.png`, `README.md` | `js/shop.js`, `js/ux.js`, `site-actions.js`, `site.js`, `styles.css`, `bridge/bridge-actions.js`, `bridge/bag-window.js`, `tests/`, `fonts/`, `brand/szugar-mark*.webp`, `brand/swatch-*.webp` | `index.html`, `catalogue.json`, `<network>.hocon`, `agent-manifest.json`, `links.json`; then by the skill's build: `<network>.network.json`, `bridge/action-bridge.html`, `bridge/agent-manifest.json`, `agent-mcp.json`, `.well-known/` |
 
 `sync.mjs` also copies `standard/szugar-fit-standard.js` to `js/standard.js` and the
 agentify-website skill's `runtime/` unchanged. It looks for the skill in the starter kit

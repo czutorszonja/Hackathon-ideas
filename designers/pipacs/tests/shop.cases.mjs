@@ -544,7 +544,9 @@ test("each unreadable part of a bag link gets its own reason, worked out before 
   const long = `${enc(id)}:${enc("MTM")}:${enc("1")}`;
   // Over 80 characters, so the old check, which re-read the shortened text, gave
   // "isn't a bag line" (a broken % code at the cut) instead of the quantity's reason.
-  const longBadQuantity = `${enc(id)}:C:${enc("0000")}`;
+  // (Padded with zeros so it is over 80 whatever this site's longest piece id is.)
+  const zeros = "0".repeat(Math.max(4, Math.ceil((81 - enc(id).length - 3) / 3)));
+  const longBadQuantity = `${enc(id)}:C:${enc(zeros)}`;
   assert.ok(longBadQuantity.length > 80, longBadQuantity);
   const parsed = parseBagHash(`#bag=${[...good, long].join(",")}`);
   assert.equal(parsed.lines.length, 12);

@@ -574,12 +574,12 @@ class AgentifiedSiteTest {
     const entry = await AgentifiedSiteTest.tool(loaded, ctx, WRITE_ACTION);
     const before = await AgentifiedSiteTest.readState(registry);
     AgentifiedSiteTest.clearFocus();
-    // An old refusal on the linen card must not stay next to the new result.
-    const card = App.view.cardRefs.get("washed-linen");
-    card.msg.textContent = "Only 3.2 m of Washed linen in Chalk blue is in stock.";
+    // An old refusal on the ripstop card must not stay next to the new result.
+    const card = App.view.cardRefs.get("nylon-ripstop");
+    card.msg.textContent = "Only 3.2 m of Ripstop nylon in Ice is in stock.";
     const receipt = await dispatchToolCall(ctx, entry, {
-      fabricId: "washed-linen",
-      colourId: "olive",
+      fabricId: "nylon-ripstop",
+      colourId: "graphite",
       metres: 1.5,
     }, null, []);
     assert.equal(receipt.status, "succeeded");
@@ -588,32 +588,32 @@ class AgentifiedSiteTest {
     assert.deepEqual(AgentifiedSiteTest.focusedIds(), [], `website_${WRITE_ACTION} moved focus.`);
     const after = await AgentifiedSiteTest.readState(registry);
     assert.notDeepEqual(after, before);
-    // 1.5 m of linen at £16.00 a metre is £24.00.
+    // 1.5 m of ripstop at £16.00 a metre is £24.00.
     assert.equal(after.version, before.version + 1);
     assert.equal(receipt.result.version, after.version);
     assert.equal(after.basket.subtotalPence, before.basket.subtotalPence + 2400);
-    const line = after.basket.lines.find((l) => l.fabricId === "washed-linen" && l.colourId === "olive");
+    const line = after.basket.lines.find((l) => l.fabricId === "nylon-ripstop" && l.colourId === "graphite");
     assert.equal(line.metres, 1.5);
     assert.equal(line.lineTotal, "£24.00");
     assert.equal(document.getElementById("basket-count").textContent, String(after.basket.lineCount));
     assert.equal(document.getElementById("basket-subtotal").textContent, formatPence(after.basket.subtotalPence));
     assert.equal(document.getElementById("basket-empty").hidden, true);
     assert.equal(card.msg.textContent, "", "The old message on the card is still there.");
-    // The card still shows its own colour choice, oatmeal, not the olive the assistant added.
+    // The card still shows its own colour choice, pearl, not the graphite the assistant added.
     assert.equal(card.stock.textContent, "21 m in stock");
     const page = document.snapshot();
     await assert.rejects(dispatchToolCall(ctx, entry, {
       fabricId: "no-such-id",
-      colourId: "olive",
+      colourId: "graphite",
       metres: 1,
     }, null, []), /Invalid arguments/);
     // A colour the fabric does not come in, a length off the 10 cm steps and more than
     // the stock: the shop refuses each with its reason, and nothing changes.
     for (const [args, reason] of [
-      [{fabricId: "washed-linen", colourId: "navy", metres: 1}, /doesn't come in "navy"/],
-      [{fabricId: "washed-linen", colourId: "olive", metres: 1.25}, /0\.1 m steps/],
-      [{fabricId: "washed-linen", colourId: "olive", metres: 0.4}, /smallest cut is 0\.5 m/],
-      [{fabricId: "washed-linen", colourId: "chalk-blue", metres: 3.3}, /Only 3\.2 m/],
+      [{fabricId: "nylon-ripstop", colourId: "navy", metres: 1}, /doesn't come in "navy"/],
+      [{fabricId: "nylon-ripstop", colourId: "graphite", metres: 1.25}, /0\.1 m steps/],
+      [{fabricId: "nylon-ripstop", colourId: "graphite", metres: 0.4}, /smallest cut is 0\.5 m/],
+      [{fabricId: "nylon-ripstop", colourId: "ice", metres: 3.3}, /Only 3\.2 m/],
       [{fabricId: "cotton-poplin", colourId: "coral", metres: 0.5}, /out of stock/],
     ]) {
       const refused = await dispatchToolCall(ctx, entry, args, null, []);
@@ -780,12 +780,12 @@ class AgentifiedSiteTest {
     assert.deepEqual(await AgentifiedSiteTest.readState(registry), state);
     // Exactly £60.00 of fabric (7.5 m at £8.00) still pays postage; £60.80 does not.
     for (const [metres, postage, total] of [[7.5, "£3.95", "£63.95"], [7.6, "Free", "£60.80"]]) {
-      const gingham = await AgentifiedSiteTest.basketOf(registry, [{fabricId: "cotton-gingham", colourId: "red", metres: metres}]);
+      const mesh = await AgentifiedSiteTest.basketOf(registry, [{fabricId: "silver-mesh", colourId: "silver", metres: metres}]);
       const details = AssistantMount.dialogContent({
         action: IRREVERSIBLE_ACTION,
         origin: BASE,
         effect: "irreversible",
-        arguments: {name: "Ada Lovelace", email: "ada@example.com", fulfilment: "post", address: "1 Loom Street, Hollowmere HM1 1AA", expectedVersion: gingham.version},
+        arguments: {name: "Ada Lovelace", email: "ada@example.com", fulfilment: "post", address: "1 Loom Street, Hollowmere HM1 1AA", expectedVersion: mesh.version},
       }).details;
       assert.equal(details.Postage, postage);
       assert.equal(details.Total, total);
@@ -1125,9 +1125,9 @@ class AgentifiedSiteTest {
     const ctx = AgentifiedSiteTest.context(loaded, registry, new ScriptedModel([]), AgentifiedSiteTest.approve);
     const entry = await AgentifiedSiteTest.tool(loaded, ctx, IRREVERSIBLE_ACTION);
     const cuts = [
-      {fabricId: "needlecord", colourId: "forest", metres: 1.4},
+      {fabricId: "holo-pu", colourId: "pearl", metres: 1.4},
       {fabricId: "cotton-poplin", colourId: "sage", metres: 2.2},
-      {fabricId: "jumbo-cord", colourId: "cream", metres: 0.5},
+      {fabricId: "reflect-twill", colourId: "pearl", metres: 0.5},
     ];
     const input = {
       name: "  Grace Hopper ",
@@ -1208,7 +1208,7 @@ class AgentifiedSiteTest {
     for (const fabric of navy.fabrics) {
       assert.deepEqual(fabric.colours.map((c) => c.id), ["navy"]);
     }
-    assert.deepEqual((await search({fibre: "Linen"})).fabrics.map((f) => f.id), ["washed-linen"]);
+    assert.deepEqual((await search({fibre: "Nylon"})).fabrics.map((f) => f.id), ["nylon-ripstop"]);
     assert.deepEqual((await search({query: "velvet"})).fabrics.map((f) => f.id), ["cotton-velvet"]);
     assert.ok((await search({maxPricePerMetre: 9})).fabrics.every((f) => f.pricePerMetre <= 9));
     assert.deepEqual((await search({stretch: true})).fabrics.map((f) => f.id), ["stretch-denim", "ponte-roma"]);
@@ -1273,12 +1273,12 @@ class AgentifiedSiteTest {
     const entry = await AgentifiedSiteTest.tool(loaded, ctx, "set_basket_metres");
     const before = await AgentifiedSiteTest.basketOf(registry, [
       {fabricId: "rigid-denim", colourId: "indigo", metres: 1},
-      {fabricId: "cotton-lawn-sprig", colourId: "navy-sprig", metres: 2},
+      {fabricId: "iris-organza", colourId: "lilac-shot", metres: 2},
     ]);
     const page = document.snapshot();
     for (const lines of [
-      [{fabricId: "rigid-denim", colourId: "indigo", metres: 2}, {fabricId: "cotton-lawn-sprig", colourId: "navy-sprig", metres: 0.3}],
-      [{fabricId: "rigid-denim", colourId: "indigo", metres: 2}, {fabricId: "cotton-lawn-sprig", colourId: "navy-sprig", metres: 9}],
+      [{fabricId: "rigid-denim", colourId: "indigo", metres: 2}, {fabricId: "iris-organza", colourId: "lilac-shot", metres: 0.3}],
+      [{fabricId: "rigid-denim", colourId: "indigo", metres: 2}, {fabricId: "iris-organza", colourId: "lilac-shot", metres: 9}],
       [{fabricId: "rigid-denim", colourId: "indigo", metres: 2}, {fabricId: "rigid-denim", colourId: "indigo", metres: 3}],
       [{fabricId: "rigid-denim", colourId: "plum", metres: 2}],
     ]) {
@@ -1289,7 +1289,7 @@ class AgentifiedSiteTest {
     assert.deepEqual(document.snapshot(), page);
     AgentifiedSiteTest.clearFocus();
     const changed = await dispatchToolCall(ctx, entry, {lines: [
-      {fabricId: "cotton-lawn-sprig", colourId: "navy-sprig", metres: 0},
+      {fabricId: "iris-organza", colourId: "lilac-shot", metres: 0},
       {fabricId: "rigid-denim", colourId: "indigo", metres: 2.5},
     ]}, null, []);
     assert.equal(changed.result.ok, true);
@@ -1312,7 +1312,7 @@ class AgentifiedSiteTest {
     assert.equal(App.view.applyBasketLink("#fabrics"), null);
     assert.equal(App.view.applyBasketLink(""), null);
     assert.deepEqual(await AgentifiedSiteTest.readState(registry), before);
-    const result = App.view.applyBasketLink("#basket=cotton-poplin:navy:2.2,nonsense,washed-linen:olive:1.25,cotton-poplin:tartan:1,wool-crepe:burgundy:5,cupro-lining:ivory:0.5");
+    const result = App.view.applyBasketLink("#basket=cotton-poplin:navy:2.2,nonsense,nylon-ripstop:graphite:1.25,cotton-poplin:tartan:1,wool-crepe:burgundy:5,cupro-lining:ivory:0.5");
     assert.deepEqual(result.added.map((l) => [l.fabricId, l.colourId, l.metres]), [["cotton-poplin", "navy", 2.2], ["cupro-lining", "ivory", 0.5]]);
     assert.equal(result.skipped.length, 4);
     const after = await AgentifiedSiteTest.readState(registry);

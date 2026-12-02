@@ -2,33 +2,34 @@
   "designer": {
     "id": "pipacs",
     "name": "SZUGAR × Pipacs",
-    "tagline": "70s folk prints, poppies and market stripes: reversible pieces that grow with you.",
+    "tagline": "Liquid thorn and liquid chrome with a signal-red quiet side: reversible pieces that grow with you.",
     "origin": "Budapest and London",
     "network": "pipacs"
   },
   "standardVersion": "0.1",
   "pieces": [
     {
-      "id": "pip-poppy-skirt-base",
-      "name": "Poppy mini skirt base",
+      "id": "pip-thorn-skirt-base",
+      "name": "Liquid thorn mini skirt base",
       "kind": "skirt-base",
       "options": {},
       "faces": {
         "side1": {
-          "name": "Poppy field",
-          "print": "poppy",
+          "name": "Liquid thorn",
+          "print": "thorn",
           "colors": [
-            "#f3e6c8",
-            "#c8202f",
-            "#2b1b17",
-            "#6f7d4c"
+            "#ADB1B6",
+            "#EEF1F4",
+            "#B3122B",
+            "#2A2F37",
+            "#FFFFFF"
           ]
         },
         "side2": {
-          "name": "Mustard",
+          "name": "Signal red",
           "print": "plain",
           "colors": [
-            "#d9a23a"
+            "#B3122B"
           ]
         }
       },
@@ -65,29 +66,30 @@
       "description": "A mini that is a whole skirt on its own. Button tabs at both hips take it in by up to 10 cm, and a zip at the hem takes any SZUGAR skirt length."
     },
     {
-      "id": "pip-poppy-maxi-length",
-      "name": "Poppy flared maxi length",
+      "id": "pip-thorn-maxi-length",
+      "name": "Liquid thorn column maxi length",
       "kind": "skirt-length",
       "options": {
         "length": "maxi",
-        "shape": "flared"
+        "shape": "straight"
       },
       "faces": {
         "side1": {
-          "name": "Poppy field",
-          "print": "poppy",
+          "name": "Liquid thorn",
+          "print": "thorn",
           "colors": [
-            "#f3e6c8",
-            "#c8202f",
-            "#2b1b17",
-            "#6f7d4c"
+            "#ADB1B6",
+            "#EEF1F4",
+            "#B3122B",
+            "#2A2F37",
+            "#FFFFFF"
           ]
         },
         "side2": {
-          "name": "Crimson",
+          "name": "Graphite",
           "print": "plain",
           "colors": [
-            "#a3162c"
+            "#2E333B"
           ]
         }
       },
@@ -121,32 +123,33 @@
         "priceGBP": 168,
         "weeks": 3
       },
-      "description": "Zips on to make a floor-sweeping 70s maxi. Cut in eight flared panels, each with the grain down its centre so the poppies stand upright, and a deep hem you can let down."
+      "description": "Zips on to make a straight column to the floor, with chrome tendrils running the full length and a deep hem you can let down."
     },
     {
-      "id": "pip-stripe-midi-length",
-      "name": "Market stripe A-line midi length",
+      "id": "pip-chrome-midi-length",
+      "name": "Liquid chrome straight midi length",
       "kind": "skirt-length",
       "options": {
         "length": "midi",
-        "shape": "a-line"
+        "shape": "straight"
       },
       "faces": {
         "side1": {
-          "name": "Market stripe",
-          "print": "stripe",
+          "name": "Liquid chrome",
+          "print": "chrome",
           "colors": [
-            "#c8202f",
-            "#d9a23a",
-            "#f3e6c8",
-            "#6f7d4c"
+            "#C9CED6",
+            "#F4F6F8",
+            "#B3122B",
+            "#2A2F37",
+            "#FFFFFF"
           ]
         },
         "side2": {
-          "name": "Sage",
+          "name": "Black",
           "print": "plain",
           "colors": [
-            "#8e9a6c"
+            "#16181C"
           ]
         }
       },
@@ -180,27 +183,30 @@
         "priceGBP": 138,
         "weeks": 2
       },
-      "description": "Mid-calf and gently A-line, with the stripes chevroned at the side seams. Reverse it for a quiet sage skirt."
+      "description": "A straight midi in mirror lamé that hangs in soft vertical folds. Reverse it for a matte black skirt."
     },
     {
-      "id": "pip-gingham-shorts-base",
-      "name": "Picnic gingham shorts base",
+      "id": "pip-chrome-shorts-base",
+      "name": "Liquid chrome shorts base",
       "kind": "shorts-base",
       "options": {},
       "faces": {
         "side1": {
-          "name": "Picnic gingham",
-          "print": "gingham",
+          "name": "Liquid chrome",
+          "print": "chrome",
           "colors": [
-            "#c8202f",
-            "#f3e6c8"
+            "#C9CED6",
+            "#F4F6F8",
+            "#B3122B",
+            "#2A2F37",
+            "#FFFFFF"
           ]
         },
         "side2": {
-          "name": "Cream",
+          "name": "Signal red",
           "print": "plain",
           "colors": [
-            "#efe2c4"
+            "#B3122B"
           ]
         }
       },
@@ -237,29 +243,30 @@
       "description": "High-waisted shorts with button tabs at the waist. Zip on any SZUGAR trouser legs at the leg openings."
     },
     {
-      "id": "pip-stripe-flared-leg",
-      "name": "Market stripe flared trouser legs",
+      "id": "pip-chrome-balloon-leg",
+      "name": "Liquid chrome parachute legs",
       "kind": "trouser-leg",
       "options": {
         "length": "ankle",
-        "shape": "flared"
+        "shape": "balloon"
       },
       "faces": {
         "side1": {
-          "name": "Market stripe",
-          "print": "stripe",
+          "name": "Liquid chrome",
+          "print": "chrome",
           "colors": [
-            "#c8202f",
-            "#d9a23a",
-            "#f3e6c8",
-            "#6f7d4c"
+            "#C9CED6",
+            "#F4F6F8",
+            "#B3122B",
+            "#2A2F37",
+            "#FFFFFF"
           ]
         },
         "side2": {
-          "name": "Mustard",
+          "name": "Graphite",
           "print": "plain",
           "colors": [
-            "#d9a23a"
+            "#2E333B"
           ]
         }
       },
@@ -293,32 +300,33 @@
         "priceGBP": 165,
         "weeks": 3
       },
-      "description": "A pair of ankle-length legs with a proper 70s flare from the knee. Zip them on for trousers, off for shorts."
+      "description": "A pair of ankle-length legs gathered into a cuff, parachute style. Zip them on for trousers, off for shorts."
     },
     {
-      "id": "pip-poppy-balloon-leg",
-      "name": "Poppy balloon knee legs",
+      "id": "pip-thorn-knee-leg",
+      "name": "Liquid thorn straight knee legs",
       "kind": "trouser-leg",
       "options": {
         "length": "knee",
-        "shape": "balloon"
+        "shape": "straight"
       },
       "faces": {
         "side1": {
-          "name": "Poppy field",
-          "print": "poppy",
+          "name": "Liquid thorn",
+          "print": "thorn",
           "colors": [
-            "#f3e6c8",
-            "#c8202f",
-            "#2b1b17",
-            "#6f7d4c"
+            "#ADB1B6",
+            "#EEF1F4",
+            "#B3122B",
+            "#2A2F37",
+            "#FFFFFF"
           ]
         },
         "side2": {
-          "name": "Sage",
+          "name": "Black",
           "print": "plain",
           "colors": [
-            "#8e9a6c"
+            "#16181C"
           ]
         }
       },
@@ -352,31 +360,32 @@
         "priceGBP": 135,
         "weeks": 2
       },
-      "description": "A pair of gathered legs that balloon to a cuffed band at the knee, for culottes that travel well."
+      "description": "A pair of straight legs to the knee. Zip them on for knee-length trousers."
     },
     {
-      "id": "pip-poppy-square-bodice",
-      "name": "Poppy square-neck bodice",
+      "id": "pip-thorn-v-bodice",
+      "name": "Liquid thorn V-neck bodice",
       "kind": "bodice",
       "options": {
-        "neckline": "square"
+        "neckline": "v"
       },
       "faces": {
         "side1": {
-          "name": "Poppy field",
-          "print": "poppy",
+          "name": "Liquid thorn",
+          "print": "thorn",
           "colors": [
-            "#f3e6c8",
-            "#c8202f",
-            "#2b1b17",
-            "#6f7d4c"
+            "#ADB1B6",
+            "#EEF1F4",
+            "#B3122B",
+            "#2A2F37",
+            "#FFFFFF"
           ]
         },
         "side2": {
-          "name": "Cream",
+          "name": "Signal red",
           "print": "plain",
           "colors": [
-            "#efe2c4"
+            "#B3122B"
           ]
         }
       },
@@ -410,32 +419,33 @@
         "priceGBP": 250,
         "weeks": 3
       },
-      "description": "A corset-inspired bodice with a square neck and cap sleeves. Side lacing over an underlay closes edge to edge or opens 5 cm a side."
+      "description": "A V-neck bodice with cap sleeves and a chrome zip at the front. Side lacing over an underlay closes edge to edge or opens 5 cm a side."
     },
     {
-      "id": "pip-poppy-bishop-sleeve",
-      "name": "Poppy bishop sleeves",
+      "id": "pip-thorn-gauntlet-sleeve",
+      "name": "Liquid thorn gauntlet sleeves",
       "kind": "sleeve",
       "options": {
         "length": "wrist",
-        "shape": "bishop"
+        "shape": "straight"
       },
       "faces": {
         "side1": {
-          "name": "Poppy field",
-          "print": "poppy",
+          "name": "Liquid thorn",
+          "print": "thorn",
           "colors": [
-            "#f3e6c8",
-            "#c8202f",
-            "#2b1b17",
-            "#6f7d4c"
+            "#ADB1B6",
+            "#EEF1F4",
+            "#B3122B",
+            "#2A2F37",
+            "#FFFFFF"
           ]
         },
         "side2": {
-          "name": "Cream",
+          "name": "Graphite",
           "print": "plain",
           "colors": [
-            "#efe2c4"
+            "#2E333B"
           ]
         }
       },
@@ -469,30 +479,33 @@
         "priceGBP": 125,
         "weeks": 2
       },
-      "description": "A pair of full sleeves gathered into a narrow wrist band, folk-blouse style. They zip onto any SZUGAR cap sleeve."
+      "description": "A pair of close-fitting straight sleeves to the wrist, like a gauntlet. They zip onto any SZUGAR cap sleeve."
     },
     {
-      "id": "pip-gingham-puff-sleeve",
-      "name": "Gingham puff elbow sleeves",
+      "id": "pip-chrome-bell-sleeve",
+      "name": "Liquid chrome bell sleeves",
       "kind": "sleeve",
       "options": {
         "length": "elbow",
-        "shape": "puff"
+        "shape": "bell"
       },
       "faces": {
         "side1": {
-          "name": "Picnic gingham",
-          "print": "gingham",
+          "name": "Liquid chrome",
+          "print": "chrome",
           "colors": [
-            "#c8202f",
-            "#f3e6c8"
+            "#C9CED6",
+            "#F4F6F8",
+            "#B3122B",
+            "#2A2F37",
+            "#FFFFFF"
           ]
         },
         "side2": {
-          "name": "Crimson",
+          "name": "Signal red",
           "print": "plain",
           "colors": [
-            "#a3162c"
+            "#B3122B"
           ]
         }
       },
@@ -526,7 +539,7 @@
         "priceGBP": 112,
         "weeks": 2
       },
-      "description": "A pair of puffed sleeves gathered into a narrow band at the elbow. Add them for a picnic, zip them off when it gets hot."
+      "description": "A pair of elbow sleeves that flare into a mirror bell. Zip them off when it gets hot."
     }
   ]
 }

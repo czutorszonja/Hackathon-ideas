@@ -4,7 +4,8 @@ The SZUGAR collective's deadstock fabric supplier, made up for the demo
 (catalogue, basket, demo checkout) with an assistant built into the page. Every
 fabric is rescued end-of-roll or mill surplus with a (fictional) origin note, and
 each colour's metres are all there is of that lot: never restocked. Reversible
-pairs (a print for side 1 and a plain for side 2 of a two-layer SZUGAR piece) are
+pairs (a statement face for side 1 and a matte plain for side 2 of a two-layer
+SZUGAR piece, such as liquid thorn foil satin with matte crepe-back satin) are
 flagged **Reversible pair** (`goodFor: "reversible"`, listed in
 `REVERSIBLE_PAIRS` in `js/catalog.js`), and offcuts go to charity sewing groups as
 "charity trims". The assistant runs in the visitor's browser, uses
@@ -120,7 +121,8 @@ After changing the `.hocon` or the manifest, run the build without `--check`.
 
 ## Files
 
-- `index.html`, `styles.css` (assistant styles at the end), `favicon.svg`.
+- `index.html`, `styles.css` (assistant styles at the end), `favicon.svg`. The look is the SZUGAR chrome line: slate, pearl grey and ice, a faint technical grid, and CSS-only swatches for each finish (liquid thorn foil, liquid lamé, mercury satin, pearl holographic PU, ripstop, mesh, organza, clear TPU, reflective twill).
+- `fonts/`: Space Grotesk 500 and 600 for headings and labels (self-hosted, SIL Open Font License, see `fonts/README.md`). Body text uses the system sans.
 - `js/catalog.js`: `FABRICS` (with `origin`), `REVERSIBLE_PAIRS`, `GOOD_FOR_LABELS`, `SHOP` (with `deadstock`, `charityTrims`, `collective`). `js/shop.js`: `ShopPage` (`App.page`), the page view and basket links.
 - `site.js`: boots the assistant and shows the order dialog. `site-actions.js`: the actions above.
 - `remnant_room.hocon`: the network's source. `remnant_room.network.json`, `agent-mcp.json`, `.well-known/`: generated.

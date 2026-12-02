@@ -12,7 +12,7 @@ import * as S from "./standard.js";
 import { outfitFitReport, bodyGirths, changedGirths } from "./garment-mesh.js";
 import { mannequinProfile } from "./mannequin.js";
 import {
-  SITE, COLLECTIVE, STARTER_MEASUREMENTS, FACE_COLOURS, SIDE1_PRINTS, STUDIO_FACES, PRESETS,
+  SITE, COLLECTIVE, STARTER_MEASUREMENTS, FACE_COLOURS, SIDE1_PRINTS, PRINT_NAMES, STUDIO_FACES, PRESETS,
   FABRIC_WIDTHS, MOTIONS, BODY_CHANGE_CM,
 } from "./config.js";
 
@@ -77,9 +77,7 @@ export function faceSpec(choice, side) {
   const colour = FACE_COLOURS.find((c) => c.id === (choice && choice.colour)) || FACE_COLOURS[0];
   const print = side === "side2" ? "plain" : ((choice && choice.print) || "plain");
   if (print === "plain") return { name: colour.name, print: "plain", colors: [colour.hex] };
-  const motifs = [...colour.motifs];
-  if (print === "gingham" && !colour.light) motifs[0] = "#F3E9D4";
-  return { name: `${cap(print)} on ${colour.name.toLowerCase()}`, print, colors: [colour.hex, ...motifs] };
+  return { name: `${PRINT_NAMES[print] || cap(print)} on ${colour.name.toLowerCase()}`, print, colors: [colour.hex, ...colour.motifs] };
 }
 
 /** Check a face choice {side1:{print?, colour?}, side2:{colour?}} against the studio's cloth. */
@@ -146,7 +144,7 @@ export function normaliseCatalogue(designer, data) {
     }
     const face = (f, side) => ({
       name: String(f.name || (side === "side1" ? "Print" : "Plain")).slice(0, 60),
-      print: ["poppy", "stripe", "gingham", "linen", "indigo", "plain"].includes(f.print) ? f.print : "plain",
+      print: SIDE1_PRINTS.includes(f.print) ? f.print : "plain",
       colors: (Array.isArray(f.colors) ? f.colors : []).map(hexColour).filter(Boolean).slice(0, 6),
     });
     const mtm = p.madeToMeasure || {};
@@ -632,6 +630,7 @@ export class StudioPage {
         bands: S.FIT_BANDS.map((b) => ({ band: b.id, uk: b.uk, bust: b.bust, waist: b.waist, hip: b.hip })),
         faceColours: FACE_COLOURS.map((c) => c.id),
         side1Prints: SIDE1_PRINTS,
+        printNames: { ...PRINT_NAMES, plain: "Plain" },
         fabricWidthsCm: FABRIC_WIDTHS,
         motions: MOTIONS,
         bodyChangeCm: BODY_CHANGE_CM,
@@ -756,11 +755,11 @@ export class StudioPage {
       standard: `SZUGAR Fit Standard ${S.STANDARD_VERSION}: bands A-F, each two UK sizes and 10 cm of bust, waist and hip. A band piece is drafted at the top of its band and its adjusters take it in by up to ${S.ADJUST_RANGE_CM} cm. Made to measure is drafted at your measurement + ${S.ADJUST_RANGE_CM / 2} cm and worn at the middle setting, so it lets out or takes in ${S.ADJUST_RANGE_CM / 2} cm.`,
       joins: Object.values(S.JOINS).map((j) => `${j.name}: ${j.where} Fastening: ${j.fastening}.`),
       adjusters: Object.values(S.ADJUSTERS).map((a) => `${a.name}: ${a.how}`),
-      reversible: "Every piece is two full layers, side 1 (a print) and side 2 (a plain), sewn with the seams inside, so it can be worn either way out.",
+      reversible: "Every piece is two full layers, side 1 (a statement finish or a plain) and side 2 (a matte plain), sewn with the seams inside, so it can be worn either way out.",
       printing: "Print at 100% (actual size) and check the 5 cm test square before taping pages together. Paper: A4 or US Letter.",
       advice: TOILE_ADVICE,
       collective: COLLECTIVE.map((d) => ({ name: d.name, url: d.url, look: d.look, fictional: true })),
-      fabricShop: SITE.fabricShopUrl ? { name: SITE.fabricShopName, url: SITE.fabricShopUrl, sells: "deadstock fabric, including reversible pairs (a print and a plain of the same weight)" } : null,
+      fabricShop: SITE.fabricShopUrl ? { name: SITE.fabricShopName, url: SITE.fabricShopUrl, sells: "deadstock fabric, including reversible pairs (a statement face and a matte plain of similar weight)" } : null,
       patternShop: SITE.patternShopUrl ? { label: SITE.patternShopLabel, url: SITE.patternShopUrl } : null,
     };
   }

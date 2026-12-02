@@ -553,10 +553,10 @@ class AgentifiedSiteTest {
       standardVersion: "0.1",
       pieces: [
         {
-          id: "pip-poppy-bishop-sleeve", name: "Poppy bishop sleeves", kind: "sleeve",
-          options: {length: "wrist", shape: "bishop"},
-          faces: {side1: {name: "Poppy field", print: "poppy", colors: ["#f3e6c8", "#c8202f"]}, side2: {name: "Cream", print: "plain", colors: ["#f3e9d4"]}},
-          bands, madeToMeasure: {priceGBP: 125, weeks: 2}, description: "Wrist-length bishop sleeves.",
+          id: "pip-thorn-gauntlet-sleeve", name: "Liquid thorn gauntlet sleeves", kind: "sleeve",
+          options: {length: "wrist", shape: "straight"},
+          faces: {side1: {name: "Liquid thorn", print: "thorn", colors: ["#ADB1B6", "#EEF1F4"]}, side2: {name: "Graphite", print: "plain", colors: ["#2E333B"]}},
+          bands, madeToMeasure: {priceGBP: 125, weeks: 2}, description: "Wrist-length gauntlet sleeves.",
         },
         {id: "broken", name: "Not a module", kind: "hat", options: {}, faces: {}, bands},
       ],
@@ -575,7 +575,7 @@ class AgentifiedSiteTest {
     const state = (await read({})).result;
     assert.deepEqual(state, before);
     // The page opens with the first ready-made outfit, drafted in band B for the starter body.
-    assert.deepEqual(state.outfit.modules.map((m) => m.kind), ["bodice", "sleeve", "skirt-base", "skirt-length"]);
+    assert.deepEqual(state.outfit.modules.map((m) => m.kind), ["bodice", "sleeve", "shorts-base", "trouser-leg"]);
     assert.equal(state.fit.band, "B");
     assert.deepEqual(state.fit.groups.top.takeInCm, {bust: 4, waist: 6});
     assert.deepEqual(state.fit.groups.bottom.roomToGrowCm, {waist: 6, hip: 6});
@@ -583,7 +583,7 @@ class AgentifiedSiteTest {
     assert.deepEqual(state.outfit.missing, []);
     // Joins are the standard's circumferences for band B.
     assert.equal(state.outfit.modules[1].joins[0].circumferenceCm, 37);
-    assert.equal(state.outfit.modules[3].joins[0].circumferenceCm, 114);
+    assert.equal(state.outfit.modules[3].joins[0].circumferenceCm, 75);
     const receipt = await estimate({
       measurements: state.measurements,
       modules: state.outfit.modules.map((m) => ({kind: m.kind, options: m.options})),
@@ -662,7 +662,7 @@ class AgentifiedSiteTest {
   static async testChangeOutfit() {
     AgentifiedSiteTest.reset();
     const change = await AgentifiedSiteTest.caller("change_outfit");
-    let r = (await change({do: "preset", preset: "travel-trousers"})).result;
+    let r = (await change({do: "preset", preset: "wide-legs"})).result;
     assert.deepEqual(r.outfit.modules.map((m) => m.kind), ["shorts-base", "trouser-leg"]);
     assert.equal(r.outfit.joinChecks[0].join, "trouser-leg");
     assert.equal(r.outfit.joinChecks[0].ok, true);
@@ -682,7 +682,7 @@ class AgentifiedSiteTest {
       [{do: "add", kind: "sleeve", options: {neckline: "v"}}, "options.neckline", /no "neckline" option/],
       [{do: "update", index: 1, options: {length: "maxi"}}, "options.length", /length must be one of knee, ankle/],
       [{do: "remove", kind: "bodice"}, "kind", /does not go with do: remove/],
-      [{do: "add", designer: "pipacs", pieceId: "pip-poppy-bishop-sleeve"}, "source.designer", /not loaded on this page yet: the visitor can press "Show pieces from the collective"/],
+      [{do: "add", designer: "pipacs", pieceId: "pip-thorn-gauntlet-sleeve"}, "source.designer", /not loaded on this page yet: the visitor can press "Show pieces from the collective"/],
     ]);
     r = (await change({do: "remove", index: 0})).result;
     r = (await change({do: "remove", index: 0})).result;
@@ -704,18 +704,20 @@ class AgentifiedSiteTest {
     const pipacs = state.collective.find((d) => d.id === "pipacs");
     assert.equal(pipacs.status, "ready");
     // Only real modules, in stock in the visitor's band, are listed.
-    assert.deepEqual(pipacs.piecesInYourFit.map((p) => p.pieceId), ["pip-poppy-bishop-sleeve"]);
+    assert.deepEqual(pipacs.piecesInYourFit.map((p) => p.pieceId), ["pip-thorn-gauntlet-sleeve"]);
     assert.deepEqual(pipacs.piecesInYourFit[0].yourBand, {band: "B", stock: 2, priceGBP: 85});
     const before = state.fabric.side1Metres;
     let r = (await change({do: "remove", index: 1})).result;
-    r = (await change({do: "add", designer: "pipacs", pieceId: "pip-poppy-bishop-sleeve"})).result;
+    r = (await change({do: "add", designer: "pipacs", pieceId: "pip-thorn-gauntlet-sleeve"})).result;
     assert.equal(r.ok, true);
     const piece = r.outfit.modules[3];
     assert.equal(piece.madeBy.designerName, "SZUGAR × Pipacs");
-    assert.deepEqual(piece.faces, {side1: "Poppy field", side2: "Cream", ownCloth: false});
+    assert.deepEqual(piece.faces, {side1: "Liquid thorn", side2: "Graphite", ownCloth: false});
     assert.ok(r.outfit.joinChecks.find((j) => j.join === "sleeve").ok);
-    assert.deepEqual(r.fabric.fromTheCollective, ["Sleeves (wrist, bishop) by SZUGAR × Pipacs"]);
-    assert.ok(!r.fabric.madeByYou.some((name) => /bishop/i.test(name)));
+    assert.deepEqual(r.fabric.fromTheCollective, ["Sleeves (wrist, straight) by SZUGAR × Pipacs"]);
+    // the collective sleeve is left out of the cloth the visitor cuts (the bodice keeps its cap sleeves)
+    assert.ok(!r.fabric.madeByYou.some((name) => /straight sleeve/i.test(name)));
+    assert.equal(r.fabric.madeByYou.length, 3);
     assert.ok(r.fabric.side1Metres <= before);
     assert.equal(App.page.makeDrafts().length, 3);
     // Its designer sets the options and the cloth.
@@ -724,7 +726,7 @@ class AgentifiedSiteTest {
       [{do: "add", designer: "pipacs", pieceId: "nope"}, "source.pieceId", /has no piece "nope"/],
     ]);
     await AgentifiedSiteTest.expectRefusals(cloth, [
-      [{index: 3, side1: {print: "stripe"}}, "index", /in its own cloth/],
+      [{index: 3, side1: {print: "flow"}}, "index", /in its own cloth/],
     ]);
     // In band C the sleeves are sold out, so they are not listed.
     App.page.setFitMode({mode: "band", band: "C"});
@@ -741,17 +743,17 @@ class AgentifiedSiteTest {
     const cloth = await AgentifiedSiteTest.caller("set_cloth");
     const fabric = await AgentifiedSiteTest.caller("set_fabric");
     const preview = await AgentifiedSiteTest.caller("set_preview");
-    let r = (await cloth({side1: {print: "stripe", colour: "sage"}, side2: {colour: "rust"}})).result;
-    assert.equal(r.faces.studioCloth.side1, "Stripe on sage");
-    assert.equal(r.faces.studioCloth.side2, "Rust");
+    let r = (await cloth({side1: {print: "flow", colour: "lilac"}, side2: {colour: "gunmetal"}})).result;
+    assert.equal(r.faces.studioCloth.side1, "Mercury on lilac");
+    assert.equal(r.faces.studioCloth.side2, "Gunmetal");
     assert.equal(r.fabric.perFace.length, 2);
-    r = (await cloth({index: 1, side1: {print: "gingham"}})).result;
-    assert.equal(r.outfit.modules[1].faces.side1, "Gingham on sage");
+    r = (await cloth({index: 1, side1: {print: "chrome"}})).result;
+    assert.equal(r.outfit.modules[1].faces.side1, "Liquid chrome on lilac");
     assert.equal(r.fabric.perFace.filter((f) => f.side === "side1").length, 2);
     r = (await cloth({index: 1, reset: true})).result;
     assert.equal(r.outfit.modules[1].faces.ownCloth, false);
     r = (await cloth({reset: true})).result;
-    assert.equal(r.faces.studioCloth.side1, "Poppy on parchment");
+    assert.equal(r.faces.studioCloth.side1, "Liquid thorn on silver");
     const wide = r.fabric.side1Metres;
     r = (await fabric({widthCm: 112})).result;
     assert.ok(r.fabric.side1Metres >= wide);
@@ -767,7 +769,7 @@ class AgentifiedSiteTest {
     assert.equal(App.page.setPreview({bodyChangeCm: 20}).field, "bodyChangeCm");
     assert.equal(App.page.setFabric({widthCm: 20}).field, "widthCm");
     await AgentifiedSiteTest.expectRefusals(cloth, [
-      [{index: 7, side2: {colour: "rust"}}, "index", /no piece 7/],
+      [{index: 7, side2: {colour: "gunmetal"}}, "index", /no piece 7/],
     ]);
   }
 
@@ -827,7 +829,7 @@ class AgentifiedSiteTest {
         action: WRITE_ACTION,
         origin: BASE,
         effect: "write",
-        arguments: {do: "preset", preset: "travel-trousers"},
+        arguments: {do: "preset", preset: "wide-legs"},
       },
     ];
     AssistantMount.defaultReview = AgentifiedSiteTest.recordRuntimeReview;

@@ -17,7 +17,7 @@ test("gathered cuffs and balloon legs fit the starter body in its own band, as t
     ["shorts-base", "trouser-leg", { length: "knee", shape: "balloon" }],
     ["shorts-base", "trouser-leg", { length: "ankle", shape: "balloon" }],
   ]) {
-    page.usePreset("folk-dress");
+    page.usePreset("column");
     for (let i = page.modules.length - 1; i >= 0; i--) page.removeModule(i);
     assert.equal(page.addModule({ kind: base }).ok, true);
     assert.equal(page.addModule({ kind, options }).ok, true);
@@ -28,7 +28,7 @@ test("gathered cuffs and balloon legs fit the starter body in its own band, as t
 
 test("a piece loose on one girth is loose, not 'fits'", () => {
   const page = new StudioPage();
-  page.usePreset("folk-dress");
+  page.usePreset("column");
   assert.equal(page.setMeasurements({ bust: 92, waist: 100, hip: 100 }).ok, true);
   const bodice = fitOf(page, "bodice");
   const skirt = fitOf(page, "skirt-base");
@@ -40,11 +40,11 @@ test("a piece loose on one girth is loose, not 'fits'", () => {
 
 test("valid measurements are always saved; a base beyond band F is taken out and the note says why", () => {
   const page = new StudioPage();
-  page.usePreset("folk-dress");
+  page.usePreset("column");
   const r = page.setMeasurements({ bust: 120, waist: 112, hip: 150 });
   assert.equal(r.ok, true);
   assert.equal(page.measurements.hip, 150);
-  assert.deepEqual(r.setAside.map((x) => x.name), ["Skirt base", "Skirt length (midi, A-line)"]);
+  assert.deepEqual(r.setAside.map((x) => x.name), ["Skirt base", "Skirt length (maxi, straight)"]);
   assert.match(r.note, /^Your measurements are saved\. Skirt base and Skirt length .* were taken out of your outfit: .*beyond band F/);
   assert.deepEqual(page.modules.map((m) => m.kind), ["bodice", "sleeve"]);
   // a bad measurement is still refused, changing nothing
@@ -94,7 +94,7 @@ test("collective catalogues accept whole pounds and stock only, and 3- or 6-digi
   const designer = { id: "pipacs", name: "SZUGAR × Pipacs", url: "http://example.com/" };
   const piece = (bands, colors = ["#abc", "#aabbcc", "#aabbccdd", "#abcd"]) => ({
     id: "p1", name: "P", kind: "skirt-base", options: {},
-    faces: { side1: { name: "A", print: "poppy", colors }, side2: { name: "B", print: "plain", colors: ["#123456"] } },
+    faces: { side1: { name: "A", print: "thorn", colors }, side2: { name: "B", print: "plain", colors: ["#123456"] } },
     bands, madeToMeasure: { priceGBP: 12.5, weeks: 2 },
   });
   const n = normaliseCatalogue(designer, { pieces: [piece({ A: { stock: 1, priceGBP: 12.5 }, B: { stock: -1, priceGBP: 10 }, C: { stock: 2, priceGBP: 40 }, D: { stock: 2, priceGBP: 0 } })] });
@@ -126,7 +126,7 @@ const PIPACS = JSON.parse(readFileSync(new URL("../../designers/pipacs/catalogue
 
 test("an extension whose base is not worn is listed, never drawn floating", () => {
   const page = new StudioPage();
-  page.usePreset("travel-trousers");
+  page.usePreset("wide-legs");
   page.addModule({ kind: "bodice" });
   page.addModule({ kind: "sleeve" });
   const shorts = page.modules.findIndex((m) => m.kind === "shorts-base");
@@ -143,6 +143,10 @@ test("an extension whose base is not worn is listed, never drawn floating", () =
 
 test("cloth too narrow for a piece never refuses a body: the fabric says so", () => {
   const page = new StudioPage();
+  // a top and an A-line midi: the skirt length's front is the widest piece
+  page.usePreset("column");
+  page.removeModule(3);
+  assert.equal(page.addModule({ kind: "skirt-length", options: { length: "midi", shape: "a-line" } }).ok, true);
   assert.equal(page.setFabric({ widthCm: 90 }).ok, true);
   const r = page.setMeasurements({ hip: 120, waist: 95, bust: 112 });
   assert.equal(r.ok, true, r.reason);
@@ -159,7 +163,7 @@ test("cloth too narrow for a piece never refuses a body: the fabric says so", ()
 
 test("the DIY kit has a zip for each leg and each sleeve, and interfacing only for what is made", () => {
   const page = new StudioPage();
-  page.usePreset("travel-trousers");
+  page.usePreset("wide-legs");
   const kit = page.getState().diyKit.map((k) => k.item);
   assert.ok(kit.some((k) => /^2 × reversible separating zip, 75 cm, custom cut$/.test(k)), kit.join(" | "));
   assert.ok(kit.includes("Thread and interfacing"));
@@ -174,7 +178,7 @@ test("the DIY kit has a zip for each leg and each sleeve, and interfacing only f
 
 test("pieces a body can't have are set aside and come back when the measurements allow", () => {
   const page = new StudioPage();
-  page.usePreset("folk-dress");
+  page.usePreset("column");
   const before = page.modules.map((m) => m.kind);
   const deep = page.setMeasurements({ hipDepth: 27 });
   assert.equal(deep.ok, true);
@@ -189,7 +193,7 @@ test("pieces a body can't have are set aside and come back when the measurements
 
 test("advice never names a band that doesn't exist, and the suggested band fits a body inside it", () => {
   const page = new StudioPage();
-  page.usePreset("boat-maxi");
+  page.usePreset("column");
   page.setMeasurements({ bust: 70, waist: 54, hip: 76, height: 145 });
   const st = page.getState();
   for (const g of Object.values(st.fit.groups)) assert.doesNotMatch(g.note || "", /smaller band/i);
@@ -205,8 +209,8 @@ test("advice never names a band that doesn't exist, and the suggested band fits 
 test("a collective piece says what its designer offers in the band it is drafted at", () => {
   const page = new StudioPage();
   page.receiveCatalogue("pipacs", PIPACS);
-  page.usePreset("folk-dress");
-  const r = page.addModule({ source: { designer: "pipacs", pieceId: "pip-poppy-maxi-length" } });
+  page.usePreset("column");
+  const r = page.addModule({ source: { designer: "pipacs", pieceId: "pip-thorn-maxi-length" } });
   assert.equal(r.ok, true, r.reason);
   page.setFitMode({ mode: "band", band: "D" });
   const m = page.getState().outfit.modules.find((x) => typeof x.madeBy === "object");
@@ -224,8 +228,8 @@ test("the visitor's work comes back from a snapshot, checked like new input", ()
   const page = new StudioPage();
   page.receiveCatalogue("pipacs", PIPACS);
   page.setMeasurements({ bust: 104, waist: 86, hip: 110 });
-  page.addModule({ source: { designer: "pipacs", pieceId: "pip-poppy-bishop-sleeve" } });
-  page.setFaces(null, { side1: { colour: "sage", print: "stripe" } });
+  page.addModule({ source: { designer: "pipacs", pieceId: "pip-thorn-gauntlet-sleeve" } });
+  page.setFaces(null, { side1: { colour: "lilac", print: "flow" } });
   page.setFabric({ widthCm: 140, directional: true });
   const snap = JSON.parse(JSON.stringify(page.snapshot()));
   const again = new StudioPage();

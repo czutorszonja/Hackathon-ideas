@@ -19,7 +19,7 @@ import {
 export const BAND_IDS = FIT_BANDS.map((b) => b.id);
 export const MTM = "MTM"; // the size code of a made-to-measure line
 export const SIZES = [...BAND_IDS, MTM];
-export const PRINTS = ["poppy", "stripe", "gingham", "linen", "indigo", "plain"];
+export const PRINTS = ["thorn", "flow", "chrome", "holo", "plain"];
 export const MAX_QUANTITY = 3;
 const MAX_TEXT = 200;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -174,7 +174,7 @@ const LINK_QTY_RE = /^[1-9]$/;
 
 /**
  * Build the URL fragment that carries bag lines to the shop page, such as
- * "#bag=pip-poppy-skirt-base:C:1". The bag window (bridge/bag-window.js) links with it.
+ * "#bag=pip-thorn-skirt-base:C:1". The bag window (bridge/bag-window.js) links with it.
  */
 export function bagHash(lines) {
   const parts = lines.map((l) => [l.pieceId, l.size, String(l.quantity)].map(encodeURIComponent).join(":"));

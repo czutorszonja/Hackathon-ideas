@@ -319,7 +319,7 @@ class BridgeActionsTest {
    */
   static async testWriteCancel() {
     BridgeActionsTest.freshWindow();
-    const answer = BasketWindow.start({fabricId: "washed-linen", colourId: "olive", metres: 1}, {callerOrigin: BridgeActionsTest.STUDIO});
+    const answer = BasketWindow.start({fabricId: "nylon-ripstop", colourId: "graphite", metres: 1}, {callerOrigin: BridgeActionsTest.STUDIO});
     BridgeActionsTest.byText("Cancel").dispatch("click");
     assert.deepEqual(await answer, {ok: false, reason: "The visitor cancelled in the shop's window. Nothing was added."});
     assert.equal(BridgeActionsTest.find(document.body, (element) => element.textContent === "Add to my basket"), null);

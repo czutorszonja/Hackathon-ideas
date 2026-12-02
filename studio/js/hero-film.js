@@ -21,10 +21,10 @@
     [9.7, 12.95, '4 of 4', 'Turn it\ninside out'],
     [13.4, 99, '', 'Four pieces,\none outfit'],
   ];
-  // which face is out: side 2 from the middle of the turn until the wipe back to the start.
-  // 0 hides the label while the far sleeve passes under it and while the paper wipe crosses.
+  // which face is out: side 2 from the middle of the turn until the light sweep back to the start.
+  // 0 hides the label while the far sleeve passes under it and while the light sweep crosses.
   const sideAt = (t) => ((t >= 3.55 && t < 4.4) || (t >= 13.0 && t < 13.75) ? 0 : t >= 10.85 && t < 13.0 ? 2 : 1);
-  const SIDES = { 1: 'Side 1 · print', 2: 'Side 2 · plain' };
+  const SIDES = { 1: 'Side 1 · statement', 2: 'Side 2 · matte' };
 
   const reduce = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
   let wanted = !reduce.matches; // the visitor's own choice wins once they make one

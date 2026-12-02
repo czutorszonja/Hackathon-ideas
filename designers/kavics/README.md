@@ -1,6 +1,6 @@
 # SZUGAR × Kavics (fictional SZUGAR designer, demo shop)
 
-Undyed linen, hemp and natural indigo: quiet reversible pieces, made to last and to change with you. Kavics (say KAH-vich) is Hungarian for pebble.
+Mercury satin and pearl holo, smooth as river stones: reversible pieces that grow with you. Kavics (say KAH-vich) is Hungarian for pebble.
 
 A made-up member of the SZUGAR collective, built to show designers' sites working together
 on the open agentic web. 10 reversible pieces (skirt-base, skirt-length, shorts-base, trouser-leg, bodice, sleeve), each in fit bands A–F
@@ -43,8 +43,8 @@ node $S/check_partner.mjs "http://[::1]:8083/kavics" --origin http://127.0.0.1:8
 ## The page
 
 The Kavics logo (the SZUGAR monogram, masked with CSS and filled with Kavics's own
-print, with the original gold inline on top), the designer's story, the catalogue with
-filters (kind, band, print), both faces of each piece as CSS swatches, stock and price in
+finish, with the original gold inline on top), the designer's story, the catalogue with
+filters (kind, band, finish), both faces of each piece as swatches (small renders of the studio's finish textures), stock and price in
 each band, the made-to-measure price and weeks and the join each piece fits, a bag, a demo
 checkout, and a section on the SZUGAR Fit Standard (bands, joins, adjusters) read from
 `js/standard.js`.
@@ -120,11 +120,11 @@ from `deploy/origins.json`; see `deploy/DEPLOY.md`.
 | `bridge/` | Action bridge for other agent sites: `bridge-actions.js`, `bag-window.js` (+ two built files) |
 | `runtime/` | The agentify-website skill's browser runtime, unchanged |
 | `tests/` | Node tests: agent network and actions, shop rules, bridge |
-| `brand/`, `fonts/` | Monogram mask and gold inline, favicon; OFL fonts |
+| `brand/`, `fonts/` | Monogram mask and gold inline, favicon, the four finish swatches; OFL fonts |
 
 ## Limits
 
 Demo only: stock lives in the page's memory. `write` actions run without a dialog. Partner
 calls cost the visitor more tokens than the consent card estimates. The network file,
-instructions included, is public. Fonts: Righteous stands in for the SZUGAR display face,
-which is not licensed for the web.
+instructions included, is public. Fonts (SIL Open Font License, self-hosted in `fonts/`):
+Unbounded for display, Space Grotesk for labels and Kavics's headings and Source Code Pro for body text.

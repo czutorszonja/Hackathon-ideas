@@ -10,7 +10,7 @@ import { moduleName, optionsText, optionLabel, faceSpec, _internals } from "./ap
 import * as keep from "./keep.js";
 import { StepsBar } from "./steps-bar.js";
 import {
-  SITE, COLLECTIVE, FACE_COLOURS, SIDE1_PRINTS, PRESETS, STARTER_MEASUREMENTS,
+  SITE, COLLECTIVE, FACE_COLOURS, SIDE1_PRINTS, PRINT_NAMES, PRESETS, STARTER_MEASUREMENTS,
 } from "./config.js";
 
 const { MEASUREMENT_LABELS } = _internals;
@@ -56,7 +56,7 @@ const OPTIONAL_KEYS = ["upperArm", "thigh", "backLength", "armLength"];
 // pieces shown per designer before "More from …"
 const COLLECTIVE_FIRST = 3;
 // the ready-made outfits' button words (config.js keeps the full labels the assistant reads)
-const PRESET_SHORT = { "folk-dress": "Puff-sleeve midi", "travel-trousers": "Shorts + wide legs", "boat-maxi": "Bell-sleeve maxi" };
+const PRESET_SHORT = { "cargo-set": "Cargo set", "column": "Chrome column", "wide-legs": "Wide legs" };
 /** The ready-made outfit the outfit is now, piece for piece, or null. */
 function presetInUse(modules) {
   const same = (a, b) => JSON.stringify(Object.entries(a).sort()) === JSON.stringify(Object.entries(b).sort());
@@ -67,14 +67,36 @@ function presetInUse(modules) {
   return p ? p.id : null;
 }
 
+/**
+ * Liquid thorn in miniature: one poured tendril with two hooked spikes and an open oval
+ * cell, in the line colour with a dark rim, on the ground colour (an inline SVG).
+ */
+function thornDot(c0, c1, c3) {
+  const enc = (h) => encodeURIComponent(h);
+  // the tendril is a tapered fill (poured, thick in the middle, pointed at the ends)
+  const shapes = "<path d='M2 32C7 26 5.4 19 10.6 14.2S20.6 6.6 25.5-2C22.6 6.4 16.4 10 12.8 15.6S10.4 26.4 2 32Z'/>"
+    + "<path d='M8.4 21.4Q13.6 21.6 17.2 16.4Q13.8 19.4 9.2 23.6Z'/>"
+    + "<path d='M16.6 9.4Q12.8 10.2 10.8 7Q13.2 9 14.4 11.8Z'/>"
+    + "<path fill-rule='evenodd' d='M19.6 18.4a3.4 4.8 -28 1 0 .01 0Zm1.3 1.6a1.7 3 -28 1 1-.01 0Z'/>";
+  const svg = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'>"
+    + `<g fill='${enc(c3)}' opacity='.4' transform='translate(.8 1)'>${shapes}</g>`
+    + `<g fill='${enc(c1)}'>${shapes}</g>`
+    + "<path d='M8.4 18.6C9.6 16 11.4 14.4 13.4 13' fill='none' stroke='%23fff' stroke-width='.9' stroke-linecap='round' opacity='.9'/>"
+    + "</svg>";
+  return `url("data:image/svg+xml,${svg}") center / cover no-repeat, ${c0}`;
+}
+
 /** A small two-face swatch: side 1 over side 2, as the cloth looks folded back. */
 function faceDots(faces, label) {
   const dot = (f) => {
     const cs = f.colors && f.colors.length ? f.colors : ["#ccc"];
-    const bg = f.print === "plain" || cs.length === 1 ? cs[0]
-      : f.print === "stripe" ? `repeating-linear-gradient(100deg, ${cs[0]} 0 4px, ${cs[1]} 4px 6px, ${cs[0]} 6px 9px, ${cs[2] || cs[1]} 9px 10px)`
-        : f.print === "gingham" ? `repeating-linear-gradient(0deg, transparent 0 4px, ${cs[1]}88 4px 8px), repeating-linear-gradient(90deg, ${cs[0]} 0 4px, ${cs[1]}88 4px 8px)`
-          : `radial-gradient(circle at 30% 30%, ${cs[1]} 0 3px, transparent 3.5px), radial-gradient(circle at 75% 70%, ${cs[2] || cs[1]} 0 2.5px, transparent 3px), ${cs[0]}`;
+    const c0 = cs[0]; const c1 = cs[1] || "#EEF1F4"; const c3 = cs[3] || "#2A2F37";
+    const bg = f.print === "plain" || cs.length === 1 ? c0
+      : f.print === "chrome" ? `linear-gradient(160deg, #fff 0%, ${c0} 30%, #6B727C 50%, #F1F3F5 62%, ${c0} 100%)`
+        // mercury: liquid-metal contour ripples (never straight stripes)
+        : f.print === "flow" ? `linear-gradient(160deg, rgba(255, 255, 255, .35), transparent 55%), repeating-radial-gradient(ellipse 130% 90% at 0% 100%, ${c0} 0 4px, ${c1} 5px 6.5px, ${c0} 7.5px 11px)`
+          : f.print === "holo" ? `linear-gradient(115deg, color-mix(in srgb, #CDBFEA 45%, ${c0}), color-mix(in srgb, #BFD8F2 45%, ${c0}), color-mix(in srgb, #B5E3DF 45%, ${c0}), color-mix(in srgb, #F1CBD3 45%, ${c0}))`
+            : thornDot(c0, c1, c3);
     return el("span", { class: "dot", style: `background:${bg}` });
   };
   return el("span", { class: "face-dots", role: "img", "aria-label": label || `${faces.side1.name} and ${faces.side2.name}` }, dot(faces.side1), dot(faces.side2));
@@ -571,7 +593,7 @@ export class PageView {
     // studio cloth
     const clothForm = $("#cloth-form");
     const printSel = $("#cloth-print");
-    for (const p of SIDE1_PRINTS) printSel.append(el("option", { value: p, text: cap(p) }));
+    for (const p of SIDE1_PRINTS) printSel.append(el("option", { value: p, text: PRINT_NAMES[p] ?? "Plain" }));
     for (const side of ["side1", "side2"]) {
       const box = $(`#swatches-${side}`);
       for (const c of FACE_COLOURS) {
@@ -1102,7 +1124,7 @@ export class PageView {
           el("summary", { class: "more__sum" }, el("span", { class: "more__line", text: m.faces.ownCloth ? "Its own cloth" : "Cloth: same as the outfit" }), el("span", { class: "more__hint", "aria-hidden": "true", text: "More" })),
           el("div", { class: "cloth-row" },
             el("label", { class: "inline" }, "Side 1", el("select", { dataset: { cloth: "side1.print", fk: `c1p-${i}` } },
-              el("option", { value: "outfit", text: "outfit cloth" }), SIDE1_PRINTS.map((p) => el("option", { value: p, text: p, selected: m.faces.ownCloth && this.page.modules[i].faces.side1.print === p })))),
+              el("option", { value: "outfit", text: "outfit cloth" }), SIDE1_PRINTS.map((p) => el("option", { value: p, text: PRINT_NAMES[p] ?? "Plain", selected: m.faces.ownCloth && this.page.modules[i].faces.side1.print === p })))),
             el("select", { dataset: { cloth: "side1.colour", fk: `c1c-${i}` }, "aria-label": "Side 1 colour" },
               el("option", { value: "outfit", text: "outfit colour" }), FACE_COLOURS.map((c) => el("option", { value: c.id, text: c.name, selected: m.faces.ownCloth && this.page.modules[i].faces.side1.colour === c.id }))),
             el("label", { class: "inline" }, "Side 2", el("select", { dataset: { cloth: "side2.colour", fk: `c2c-${i}` } },
@@ -1261,7 +1283,7 @@ export class PageView {
         : `${worn.length === 1 ? "The piece fits" : `All ${worn.length} pieces fit`}`;
     const names = worn.map((i) => st.outfit.modules[i].name.toLowerCase());
     $("#stage").setAttribute("aria-label", names.length
-      ? `3D preview: ${names.join(", ")}, ${p.face === "side1" ? "side 1 (print) out" : "side 2 (plain) out"}, on ${p.bodySource}.${keptIdx.length ? ` Not shown: ${listAnd(keptIdx.map((i) => st.outfit.modules[i].name.toLowerCase()))}, kept to swap in.` : ""}${loneText ? ` ${loneText}` : ""}`
+      ? `3D preview: ${names.join(", ")}, ${p.face === "side1" ? "side 1 (statement) out" : "side 2 (matte) out"}, on ${p.bodySource}.${keptIdx.length ? ` Not shown: ${listAnd(keptIdx.map((i) => st.outfit.modules[i].name.toLowerCase()))}, kept to swap in.` : ""}${loneText ? ` ${loneText}` : ""}`
       : "3D preview: the outfit is empty.");
   }
 
@@ -1377,7 +1399,7 @@ export class PageView {
         ...fab.faces.map((x) => el("div", { class: `face-card ${x.side}` },
           faceDots({ side1: x, side2: x }, x.name),
           el("div", {},
-            el("p", { class: "face-side", text: x.side === "side1" ? "Side 1 · the print" : "Side 2 · the plain" }),
+            el("p", { class: "face-side", text: x.side === "side1" ? "Side\u00a01\u00a0· statement" : "Side\u00a02\u00a0· matte plain" }),
             el("p", { class: "face-name", text: x.name }),
             fab.faces.filter((y) => y.side === x.side).length > 1 ? el("p", { class: "hint", text: x.pieces.join(", ") }) : null),
           el("span", { class: "big", text: `${x.metres.toFixed(1)} m` }))),
@@ -1430,17 +1452,17 @@ export class PageView {
 }
 
 /**
- * The cloths to look for: "2.1 m of a print and 2.1 m of a plain" when each side is one
- * cloth, else each cloth by name, so two different prints are never added together.
+ * The cloths to look for: "2.1 m of a statement cloth and 2.1 m of a matte plain" when each side
+ * is one cloth, else each cloth by name, so two different finishes are never added together.
  */
 function clothList(faces) {
   const side1 = faces.filter((x) => x.side === "side1");
   const side2 = faces.filter((x) => x.side === "side2");
   const m = (x) => `${x.metres.toFixed(1)} m`;
   if (side1.length <= 1 && side2.length <= 1) {
-    return [side1[0] && `${m(side1[0])} of a print`, side2[0] && `${m(side2[0])} of a plain`].filter(Boolean).join(" and ");
+    return [side1[0] && `${m(side1[0])} of a statement cloth`, side2[0] && `${m(side2[0])} of a matte plain`].filter(Boolean).join(" and ");
   }
-  const items = [...side1.map((x) => `${m(x)} of ${x.name} (print)`), ...side2.map((x) => `${m(x)} of ${x.name} (plain)`)];
+  const items = [...side1.map((x) => `${m(x)} of ${x.name} (side 1)`), ...side2.map((x) => `${m(x)} of ${x.name} (side 2)`)];
   return items.length > 1 ? `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}` : items[0];
 }
 

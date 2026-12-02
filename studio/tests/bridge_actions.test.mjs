@@ -106,7 +106,7 @@ class BridgeActionsTest {
     // Change the page a lot: other measurements, a band, another outfit and a scan.
     assert.equal(App.page.setMeasurements({bust: 120, waist: 100, hip: 125}).ok, true);
     assert.equal(App.page.setFitMode({mode: "band", band: "F"}).ok, true);
-    assert.equal(App.page.usePreset("travel-trousers").ok, true);
+    assert.equal(App.page.usePreset("wide-legs").ok, true);
     App.page.holdScanResult({ok: true, confidence: "good", notes: ["Scanned in a hallway"], warnings: [], measurements: {bust: 120, waist: 100, hip: 125, hipDepth: 21, height: 170, waistHeight: 104, hipHeight: 83}});
     const before = App.page.getState();
     const again = await estimate.execute(args);

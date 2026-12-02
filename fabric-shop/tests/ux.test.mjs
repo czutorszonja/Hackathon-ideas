@@ -50,8 +50,8 @@ test("the kit's CSS block is the studio's, and reads only its own tokens", () =>
   for (const v of kit.match(/var\(--[\w-]+/g)) assert.match(v, /var\(--(ux-[\w-]+|head-h|bar-h)$/, v);
   const studio = new URL("../../studio/styles.css", import.meta.url);
   if (existsSync(studio)) assert.equal(kit, block(readFileSync(studio, "utf8")), "The ux-kit block differs from the studio's.");
-  // the shop keeps its own palette: the kit's tokens map to green, cream and brass
-  assert.match(CSS, /--ux-primary: var\(--green-900\);/);
+  // the shop keeps its own palette: the kit's tokens map to slate, pearl grey and ice
+  assert.match(CSS, /--ux-primary: var\(--slate-900\);/);
   assert.match(CSS, /--ux-focus: var\(--focus\);/);
 });
 
@@ -85,7 +85,7 @@ test("each basket change shows in the header and the bottom bar, the visitor's o
   assert.equal($("basket-bar-go").hidden, true);
   assert.equal($("basket-chip-total").hidden, true);
   // the same page method the assistant's add_to_basket calls
-  const r = App.page.addToBasket({ fabricId: "washed-linen", colourId: "olive", metres: 1.5 });
+  const r = App.page.addToBasket({ fabricId: "nylon-ripstop", colourId: "graphite", metres: 1.5 });
   assert.equal(r.ok, true, r.reason);
   assert.equal($("basket-count").textContent, "1");
   assert.equal($("basket-chip-total").textContent, "£24.00");

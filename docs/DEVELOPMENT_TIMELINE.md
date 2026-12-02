@@ -565,6 +565,168 @@ All were fixed in the fix round (02:28–03:01). Two small notes stay open and a
 
 The live sites on Cloudflare Pages were updated afterwards from commit `993ed7c` (2 December, about 03:20 UTC). `check_partner.mjs` passes again from the studio to Pipacs, Kavics and The Remnant Room, and from Pipacs to the studio; all four load with no console errors and no sideways scroll at 390 and 1280 px, and the studio film plays.
 
+## 13. A futuristic line for the whole brand (2 December 2026, about 05:20–09:30)
+
+**Why.** The founder asked, after seeing the new banner: "i like the video concept now, but i don't like
+the patterns and the style of the dress. maybe we can create a futuristic line, since it is a tech
+hackathon anyway, so we can make something that is more tech-techno style or something, not this
+bohemian, slow-living farm aesthetic. i sent some reference images for the style". Asked how far it
+should go, the founder chose: "Whole brand: new futuristic garments, prints and fabrics on all four
+sites, and the site styling (colours, backgrounds, banner) restyled to match. Logo kept."
+
+The founder's five reference images are third-party mood pictures (silver metallic dresses with
+liquid-chrome appliqué and chrome masks, a "Y3K" board of holographic and metallic separates, a "Sacred
+tech" board in pearl, silver and iridescent film, and silver metallic separates). They were used only as
+mood: nothing was copied or traced from them, and they are not in the repository. The concept did not
+change: Puzzleware pieces that zip on and off, reversible pieces, room to grow, the SZUGAR Fit Standard
+(bands A–F or made to measure), a collective of designers on one standard, deadstock cloth, honest demo
+notices and the agents. The logo files were not touched. The founder set the direction; Claude Code did
+the work as one automated workflow of direction builders, a judge panel, a planner, five builders,
+reviewers and fixers.
+
+In the same request the founder asked for the live sites to update by themselves. Since commit `1663e68`
+(05:23) a GitHub Action (`.github/workflows/deploy.yml`) uploads the four sites to the existing
+Cloudflare Pages projects on every push to `main`, once two repository secrets are set
+(`deploy/DEPLOY.md`, "Automatic updates"). The projects were made by direct upload, which Cloudflare
+cannot switch to its own Git connection later, so GitHub does the upload.
+
+**Times are approximate.** They come from the modification times of the working files in
+`scratch/futur/` (which git ignores), the git log and the clock at the end, so each can be a few minutes out.
+
+| Time (UTC, approx.) | What happened |
+|---|---|
+| 05:23–05:46 | Automatic deploys from GitHub (commits `1663e68`, `0c7eda7`) and `PLAN.md` marked "in progress" (`ab9fd8f`). |
+| 05:30–05:34 | Audit of every place the old look lives (styles, copy, prints, fabric ids, test pins) and "before" screenshots of all four sites. |
+| 05:44–06:24 | Three directions built side by side, each in its own throwaway copy of the studio (Pearl and Chrome done by 06:02, Y3K by 06:24). |
+| about 06:25–06:35 | A judge panel compared the three and chose **Chrome** (below). |
+| 06:35–06:40 | One build plan for all four sites, with every colour pair's contrast worked out. |
+| 06:48–07:37 | Five builders in parallel: the studio's 3D and data, the studio site, the designer template, The Remnant Room, then the first "after" shots (07:08–07:37). |
+| 07:42–07:57 | The banner film rendered and encoded in the new look. |
+| about 08:00–08:39 | Independent review of all four sites at phone and desktop sizes. |
+| 08:42–09:15 | Fix round on every site; the film re-staged as separates and rendered again (08:57–09:11). |
+| 09:18–09:24 | Final verification. |
+| about 09:30 | This section written; the round committed and pushed straight after (see Commits). |
+
+**The three directions and the judges' decision.** Each direction was a working proof: the studio with
+its own prints, colours, fonts and 3D finishes, shot on a phone and checked in the 3D preview.
+
+- **Pearl** ("Sacred tech"): pearl and silver, a calm liquid-chrome column dress, a soft holographic
+  film and a fine traced line print. **1 vote.**
+- **Chrome**: mirror-silver cloth with raised poured-chrome line work, on cool pearl-grey grounds, with
+  matte plains on side 2. **2 votes, chosen.**
+- **Y3K**: a holographic top with graphite ripstop cargo trousers, an ice-blue LED accent and a
+  technical grid. **0 votes.**
+
+The plan took Chrome and folded in the best of the others: Y3K's clean liquid-chrome recipe (not a
+hammered foil) and its strip of cloth swatches for The Remnant Room, and Pearl's mercury satin, pearl
+holo and vertical lamé folds. The judges' one must-fix was the thorn line work: in the proof it read as
+twigs, so it was redrawn as a few thick, smooth tendrils with hooked spikes and open oval cells, so that
+it reads as sculpted chrome at full-body size.
+
+![The three direction proofs on a phone](timeline/2026-12-02_0623_direction-proofs.jpg)
+*2 December 2026, 06:01–06:23 UTC. The studio's first screen on a phone (390 × 844) in each direction's
+proof: Pearl (left), Chrome (middle, chosen) and Y3K (right). Three screenshots put side by side for
+this document.*
+
+**What changed on each site.**
+
+- **Garments (studio).** The default outfit is now separates, the preset `cargo-set`: a high-neck
+  bodice, straight wrist ("gauntlet") sleeves, a shorts base and ankle balloon ("parachute") legs. The
+  other presets are `column` (the same top with a straight maxi) and `wide-legs` (the old trousers
+  preset). No pattern or Fit Standard rule changed and nothing is drawn that is not on the printed
+  pattern; the only new 3D detail is the bodice's centre-front zip, which the pattern already has.
+  Strapless and halter tops, cut-outs, corsets, capes, bra tops and cargo pockets are outside the
+  Standard, so the new look comes from cloth, cut choices and chrome zips.
+- **Faces and finishes.** One print list on every site: `thorn` (Liquid thorn), `flow` (Mercury),
+  `chrome` (Liquid chrome), `holo` (Pearl holo) and `plain`. The colours are silver, pearl, graphite,
+  gunmetal, ice, lilac, signal red and black. The default cloth is Liquid thorn on silver with a matte
+  graphite side 2. A new `studio/js/chrome-prints.js` draws seamless canvas textures and per-pixel
+  metal, roughness and bump maps; the thorn tile is 768 px on desktop and 512 px on phones, built when
+  the browser is idle. The 3D lighting became a cool studio with strip lights and a ring light; zips and
+  eyelets are chrome and the lacing cord is ice. The poppy, gingham, stripe, linen and indigo prints are gone.
+- **Styling (all four sites).** Pearl-grey grounds with a faint 28 px technical grid, white cards,
+  graphite buttons with a thin ice "LED" line, chrome bezels and holographic hairlines used only as
+  decoration, never behind text. Fonts: Unbounded (headings), Space Grotesk (labels) and Source Code Pro
+  (body), all self-hosted with their OFL licences; Righteous, Bungee and Newsreader were removed. The
+  logo files are unchanged; on dark bands the monogram sits on a white plate. Full tokens are in
+  `docs/brand.md`.
+- **Banner film.** The same 14 s story, now in separates: four pieces in liquid thorn on silver, a
+  gauntlet sleeve unzips and leaves, Mercury bell sleeves zip on, the knee legs drop away and
+  liquid-chrome parachute legs zip on, the form turns once and the outfit is matte graphite, then a band
+  of light sweeps across. The film is on a pale pearl backdrop with a static ring light, and the caption
+  corner stays light (ink contrast about 16). WebM, MP4 and poster: 1,070,376 bytes. The figcaption was
+  rewritten to match. The small mark noted after the turn in stage 12 is now plainly the ice lacing cord
+  at the bodice side.
+- **SZUGAR × Pipacs and SZUGAR × Kavics** (edited once in `designers/_template`, then synced). Pipacs is
+  liquid thorn and liquid chrome with one flash of signal red (still named after the poppy); Kavics is
+  mercury satin and pearl holo with pearl, lilac, ice and graphite plains, with Space Grotesk headings so
+  the two shops do not look alike. All 19 pieces got new names, ids and descriptions but kept their stock,
+  band prices and made-to-measure prices. Swatches are four small pre-rendered images (each under 12 KB)
+  drawn from the studio's own textures, and the favicons were re-rendered from the new monogram fills.
+- **The Remnant Room.** A slate, pearl-grey and ice palette, Space Grotesk headings, a chrome bobbin as
+  its glyph, a rack of five technical rolls in the hero and a strip of cloth swatches under it. Ten folk
+  fabrics were replaced in place (ripstop nylon, holographic PU, reflective cargo twill, metallic tulle
+  mesh, mercury satin, iridescent organza, liquid thorn foil satin, liquid lamé, matte crepe-back satin,
+  satin-back twill) and clear TPU film was added: 22 fabrics, the technical ones listed first. The six
+  reversible pairs match the studio's prints (thorn-graphite, thorn-pearl, chrome-black, chrome-silver,
+  holo-lilac, flow-ice). Search now ignores accents, so "lame" finds lamé.
+- **Contract changes.** The print enum, the studio's colour and preset ids, the designers' piece ids and
+  ten fabric ids changed, the same way on every site that reads them (the studio reads the designers'
+  catalogues and The Remnant Room's fabrics). Catalogue fields and order, side 2 always plain, order
+  references, the agents' allowed callers, consent cards and confirm windows did not change. Tests that
+  pinned the old names were moved to the new ones with the same intent; none was deleted or skipped.
+
+![The studio on a phone, before the restyle](timeline/2026-12-02_0534_studio-phone-before-restyle.jpg)
+*2 December 2026, 05:34 UTC. Before: the studio's first screen on a phone (390 × 844), warm parchment
+and a folk-print dress in the film.*
+
+![The studio on a phone, Chrome line](timeline/2026-12-02_0919_studio-phone-chrome-line.jpg)
+*2 December 2026, 09:19 UTC. After: pearl grid ground, graphite button with the ice line, the film in a
+chrome bezel (caught mid-film, "Unzip a sleeve").*
+
+![SZUGAR × Pipacs on a phone, before the restyle](timeline/2026-12-02_0534_pipacs-phone-before-restyle.jpg)
+*2 December 2026, 05:34 UTC. Before: SZUGAR × Pipacs, "70s folk prints, poppies and market stripes".*
+
+![SZUGAR × Pipacs on a phone, Chrome line](timeline/2026-12-02_0920_pipacs-phone-chrome-line.jpg)
+*2 December 2026, 09:20 UTC. After: liquid thorn and liquid chrome with a signal-red quiet side; the
+monogram in chrome cut by one red band. SZUGAR × Kavics has the same layout in pearl and iris.*
+
+![The Remnant Room on a phone, before the restyle](timeline/2026-12-02_0534_remnant-room-phone-before-restyle.jpg)
+*2 December 2026, 05:34 UTC. Before: The Remnant Room, forest green and brass, cotton poplin first.*
+
+![The Remnant Room on a phone, Chrome line](timeline/2026-12-02_0920_remnant-room-phone-chrome-line.jpg)
+*2 December 2026, 09:20 UTC. After: slate masthead, "Technical deadstock, cut to the length you need",
+and the cloth strip.*
+
+![The three studio presets in the 3D preview](timeline/2026-12-02_0923_3d-presets-chrome-line.jpg)
+*2 December 2026, 09:23 UTC. The studio's 3D preview at phone size (software WebGL): the cargo set on
+side 1 (Liquid thorn on silver) and side 2 (matte graphite), the chrome column, and the wide legs
+(framed close on the lower body). Four screenshots put side by side for this document.*
+
+![Frames from the Chrome banner film](timeline/2026-12-02_0912_banner-film-frames-chrome-line.jpg)
+*2 December 2026, 09:12 UTC (contact sheet of the final render). Six frames: four pieces on, bell sleeves
+zipped on, the knee legs drop away, chrome parachute legs on, the form inside out in matte graphite, and
+back to the start.*
+
+**Review.** The independent review (about 08:00–08:39) found layout problems at 320 px (the fit card,
+face cards, the assistant chat and the banner), a thorn swatch in The Remnant Room that read as barbed
+wire, flat-looking designer swatches, a cut-off band select on the designer shops, warm grounds left on
+Kavics, a search that missed "lamé" when typed without the accent, and the assistant not knowing that
+"Mercury" means `flow`. All were fixed in the fix round (08:42–09:15), and the film was re-staged as
+separates to match the studio's default outfit. What is still open is listed in `PLAN.md`.
+
+**Verification** (09:18–09:24, on the working copy):
+- `npm test`: 483 of 483 pass (studio 288, The Remnant Room 69, Pipacs 60, Kavics 60, hosting scripts 6).
+- `build_network.mjs --check` is up to date for all four networks. Instructions: studio 4,856, Pipacs
+  4,965, Kavics 4,963 and The Remnant Room 3,933 characters (budget 5,000). A studio model request in the
+  contract check is about 15,950 characters (budget 16,000).
+- `designers/sync.mjs` run again gives no difference; all four copies of `standard.js` and all five of
+  `ux.js` are byte-identical; `runtime/` is untouched; the committed origins are still the local profile.
+- `node scripts/set-origins.mjs cloudflare --out …` builds all four hosted sites.
+- Playwright at 390 × 844 (touch) and 1280 × 900: all four sites load with no console errors, failed
+  requests or sideways scroll; the film plays, and with reduced motion it stays still.
+- The old folk words are gone from the sites' code and copy, except "Pipacs is Hungarian for poppy".
+
 ---
 
 ## Commits
@@ -607,13 +769,15 @@ runtime) and the sample 3D scan, not hand-written code. Commit 15 is mostly this
   commits pushed within minutes of being made. At 18:45 UTC on 30 November 2026 the GitHub branch `main` pointed at `927db4a`, so all 16 commits above are on GitHub. Commit `feaa1d8` was
   replaced by `2af3cb1` on 29 November (author details corrected, same files), so it no longer exists.
 - **Screenshot dates come from the image files' modification times** on the build machine, read on
-  30 November 2026 (2 December for stage 12). The file names in `docs/timeline/` carry that date and time. Copying, resizing and
+  30 November 2026 (2 December for stages 12 and 13). The file names in `docs/timeline/` carry that date and time. Copying, resizing and
   committing the images does not change what the names say, but file times are weaker evidence than git
-  history. Five images are put together from several screenshots or frames (two in stage 8, one in stage 10 and
-  the two banner strips in stage 12), and the two
+  history. Eight images are put together from several screenshots or frames (two in stage 8, one in stage 10,
+  the two banner strips in stage 12, and the direction proofs, the 3D presets and the film frames in
+  stage 13), and the two
   full-page studio images in stage 10 are one long screenshot cut into columns; their captions say so.
 - **The full review reports live in the workflow logs** of the Claude Code session, not in this
   repository. The working scripts and the full set of screenshots were kept in `scratch/`, which git
-  ignores.
+  ignores. The founder's reference images for stage 13 are third-party pictures and are
+  deliberately not in the repository.
 - **The founder's source documents** (2022–2023 application drafts, reports and essay) and the original
   logo file are not in the repository. Only web versions of the logo are (`studio/brand/`).

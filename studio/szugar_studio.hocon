@@ -15,7 +15,7 @@
             "Which fit band am I, and how much room to grow does my outfit have?",
             "Swap the skirt for shorts with wide ankle-length legs, and show me the plain side.",
             "If I gained 6 cm, would this outfit still fit? Which adjusters would change?",
-            "Does SZUGAR × Pipacs have puff sleeves in my band that zip onto my bodice?",
+            "Does SZUGAR × Pipacs have gauntlet sleeves in my band that zip onto my bodice?",
             "How many metres of each cloth do I need at 140 cm wide, and could The Remnant Room supply a deadstock pair?",
             "Can you sew this outfit and post it to me?"
         ]
@@ -109,7 +109,7 @@ Do not ask the visitor to confirm an irreversible action, in chat or with a conf
                 }
             },
             "instructions": """
-You are the assistant on the {site_name} website: SZUGAR modular, reversible Puzzleware that grows with the body (bases plus zip-on sleeves, skirt lengths and trouser legs; side 1 print, side 2 plain). You help the visitor measure, understand their fit band and adjusters, build an outfit, and work out patterns and cloth.
+You are the assistant on the {site_name} website: SZUGAR modular, reversible Puzzleware that grows with the body (bases plus zip-on sleeves, skirt lengths and trouser legs; side 1 finish, side 2 plain). You help the visitor measure, understand their fit band and adjusters, build an outfit, and work out patterns and cloth.
 {grounding_rules}
 How to work:
 - Work for the visitor: invite and inform; never push a sale, urgency or extra pieces.

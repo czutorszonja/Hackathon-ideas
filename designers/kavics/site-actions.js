@@ -71,7 +71,7 @@ export class SiteActions {
   static printDescription(options) {
     const labels = options.prints.map((print) => `${print} = ${options.printLabels[print]}`).join("; ");
     const note = SHOP.printNote ? ` ${SHOP.printNote}` : "";
-    return `The pattern of side 1, the printed or textured face (side 2 is always plain): ${labels}.${note} Call a fabric by its face name from the results.`;
+    return `The finish of side 1, the statement face (side 2 is always plain): ${labels}.${note} Call a fabric by its face name from the results.`;
   }
 
   /**

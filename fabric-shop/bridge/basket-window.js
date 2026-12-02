@@ -71,7 +71,7 @@ export class BasketWindow {
 .basket-window dt { font-weight: 600; }
 .basket-window dd { margin: 0; }
 .basket-window .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
-.basket-window .reference { font-family: var(--serif); font-size: 1.4rem; font-weight: 700; margin: 0 0 8px; }
+.basket-window .reference { font-family: var(--display); font-size: 1.4rem; font-weight: 700; margin: 0 0 8px; }
 `;
 
   /**

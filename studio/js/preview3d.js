@@ -12,10 +12,11 @@ import { OrbitControls } from '../vendor/three/addons/controls/OrbitControls.js'
 import { makeMannequin, mannequinProfile, convexHull2D, polygonPerimeter, rayToPolygon } from './mannequin.js';
 import { makeSkirtGeometry, applySway } from './skirt-mesh.js';
 import { buildOutfit, bodyGirths, changedGirths, outfitFitReport, prepareMotion, applyOutfitMotion, wornDrafts } from './garment-mesh.js';
+import { finishTextures, finishesReady, FINISHES } from './chrome-prints.js';
 
-const MANNEQUIN_COLOR = '#c6c1bb'; // warm grey dress-form
-const SCAN_COLOR = '#c9c4be';      // neutral matte for body scans
-const DEFAULT_FABRIC = { color: '#2f4f6f', sheen: 0.35, pattern: null };
+const MANNEQUIN_COLOR = '#dde0e4'; // porcelain-grey gallery form
+const SCAN_COLOR = '#d6d9dd';      // neutral matte for body scans
+const DEFAULT_FABRIC = { color: '#adb1b6', sheen: 0.35, pattern: null };
 const MOTIONS = ['still', 'sway', 'walk'];
 const TAU_STRIDE = Math.PI * 2 * 0.9; // one stride per ~1.1 s (matches the cloth's walk)
 
@@ -55,9 +56,9 @@ function canvas2d(w, h) {
 function gradientBackground() {
   const [c, g] = canvas2d(4, 512);
   const grd = g.createLinearGradient(0, 0, 0, 512);
-  grd.addColorStop(0, '#f6f3ef');
-  grd.addColorStop(0.55, '#ece6df');
-  grd.addColorStop(1, '#d9d1c7');
+  grd.addColorStop(0, '#f6f7f9');
+  grd.addColorStop(0.55, '#e8ebee');
+  grd.addColorStop(1, '#cfd4da');
   g.fillStyle = grd;
   g.fillRect(0, 0, 4, 512);
   const t = new THREE.CanvasTexture(c);
@@ -76,267 +77,13 @@ function radialTexture(inner, outer, stops = [[0, 1], [0.6, 0.85], [1, 0]]) {
   return new THREE.CanvasTexture(c);
 }
 
-function addThreadNoise(g, w, h, strength = 10) {
-  const img = g.getImageData(0, 0, w, h);
-  const d = img.data;
-  let seed = 1234567;
-  const rnd = () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
-  for (let y = 0; y < h; y++) {
-    for (let x = 0; x < w; x++) {
-      const i = (y * w + x) * 4;
-      const n = (rnd() - 0.5) * strength + ((x + y) % 4 < 2 ? 2 : -2);
-      d[i] += n; d[i + 1] += n; d[i + 2] += n;
-    }
-  }
-  g.putImageData(img, 0, 0);
-}
+// ---- reversible faces: statement finishes (chrome-prints.js; uv units are cm) ----
 
-/** Pattern texture; returns { texture, periodCm } (uv units are cm). */
-function patternTexture(pattern, color) {
-  const S = 128;
-  const [c, g] = canvas2d(S, S);
-  const col = new THREE.Color(color);
-  const css = `#${col.getHexString()}`;
-  let periodCm = 2.4;
-  if (pattern === 'gingham') {
-    g.fillStyle = '#f6f3ec';
-    g.fillRect(0, 0, S, S);
-    g.globalAlpha = 0.55;
-    g.fillStyle = css;
-    g.fillRect(0, 0, S / 2, S);
-    g.fillRect(0, 0, S, S / 2);
-    g.globalAlpha = 1;
-    g.fillRect(0, 0, S / 2, S / 2);
-    periodCm = 2.2;
-  } else if (pattern === 'stripe') {
-    g.fillStyle = css;
-    g.fillRect(0, 0, S, S);
-    g.fillStyle = '#f4efe6';
-    g.fillRect(S * 0.08, 0, S * 0.3, S);
-    periodCm = 3.2;
-  } else {
-    return null;
-  }
-  addThreadNoise(g, S, S, 8);
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.repeat.set(1 / periodCm, 1 / periodCm);
-  t.userData.periodCm = periodCm;
-  return t;
-}
-
-// ---- reversible faces: procedural prints (uv units are cm) -------------------
-
-const PRINTS = ['poppy', 'stripe', 'gingham', 'linen', 'indigo', 'plain'];
+const PRINTS = ['thorn', 'flow', 'chrome', 'holo', 'plain'];
 const DEFAULT_FACES = {
-  side1: { print: 'poppy', colors: ['#EDE1C8', '#BB1735', '#E8962E', '#303030', '#A69577'] },
-  side2: { print: 'plain', colors: ['#8C6447'] },
+  side1: { print: 'thorn', colors: ['#ADB1B6', '#EEF1F4', '#7FD8E6', '#2A2F37', '#FFFFFF'] },
+  side2: { print: 'plain', colors: ['#2E333B'] },
 };
-
-function seededRandom(seed) {
-  let x = seed >>> 0 || 1;
-  return () => { x ^= x << 13; x >>>= 0; x ^= x >>> 17; x ^= x << 5; x >>>= 0; return x / 4294967296; };
-}
-
-function cssColor(c, fallback) {
-  try { return `#${new THREE.Color(c || fallback).getHexString()}`; } catch { return fallback; }
-}
-function shade(c, k) {
-  const col = new THREE.Color(c);
-  if (k >= 0) col.lerp(new THREE.Color('#ffffff'), k); else col.lerp(new THREE.Color('#000000'), -k);
-  return `#${col.getHexString()}`;
-}
-
-/** Draw fn(g, ox, oy) at the 9 wrapped offsets so motifs tile seamlessly. */
-function wrapped(S, fn) { for (const ox of [-S, 0, S]) for (const oy of [-S, 0, S]) fn(ox, oy); }
-
-/** A stylised 1970s poppy: rounded petals, dark heart, stamen dots. */
-function drawPoppy(g, x, y, r, rot, petal, heart, dark, rnd) {
-  g.save();
-  g.translate(x, y);
-  g.rotate(rot);
-  const n = 5;
-  for (let k = 0; k < n; k++) {
-    const a = (k / n) * Math.PI * 2;
-    g.save();
-    g.rotate(a);
-    g.fillStyle = petal;
-    g.beginPath();
-    g.ellipse(r * 0.52, 0, r * 0.62, r * 0.5, 0, 0, Math.PI * 2);
-    g.fill();
-    // a soft fold line on each petal
-    g.strokeStyle = shade(petal, -0.25);
-    g.lineWidth = r * 0.05;
-    g.beginPath();
-    g.moveTo(r * 0.25, 0);
-    g.quadraticCurveTo(r * 0.7, r * 0.08 * (rnd() - 0.5), r * 0.98, 0);
-    g.stroke();
-    g.restore();
-  }
-  g.fillStyle = heart;
-  g.beginPath(); g.arc(0, 0, r * 0.34, 0, Math.PI * 2); g.fill();
-  g.fillStyle = dark;
-  g.beginPath(); g.arc(0, 0, r * 0.2, 0, Math.PI * 2); g.fill();
-  for (let k = 0; k < 10; k++) {
-    const a = (k / 10) * Math.PI * 2;
-    g.beginPath(); g.arc(Math.cos(a) * r * 0.3, Math.sin(a) * r * 0.3, r * 0.045, 0, Math.PI * 2); g.fill();
-  }
-  g.restore();
-}
-
-/**
- * Print texture for a face: { texture, periodCm } or null for plain. colors
- * follow the catalogue: [ground, motif, accent, dark, leaf].
- */
-function printTexture(print, colors = [], baseColor) {
-  const c0 = cssColor(colors[0] || baseColor, '#EDE1C8');
-  let S = 256;
-  let periodCm = 3;
-  let c; let g;
-  const tex = () => {
-    const t = new THREE.CanvasTexture(c);
-    t.colorSpace = THREE.SRGBColorSpace;
-    t.wrapS = t.wrapT = THREE.RepeatWrapping;
-    t.userData.periodCm = periodCm;
-    return t;
-  };
-  if (print === 'poppy') {
-    S = 512; periodCm = 21;
-    [c, g] = canvas2d(S, S);
-    const petal = cssColor(colors[1], '#BB1735');
-    const accent = cssColor(colors[2], '#E8962E');
-    const dark = cssColor(colors[3], '#303030');
-    const leaf = cssColor(colors[4], '#A69577');
-    const rnd = seededRandom(7);
-    g.fillStyle = c0; g.fillRect(0, 0, S, S);
-    // folk filler: tiny accent dots and sprigs
-    for (let k = 0; k < 60; k++) {
-      const x = rnd() * S; const y = rnd() * S;
-      wrapped(S, (ox, oy) => { g.fillStyle = shade(accent, 0.15); g.beginPath(); g.arc(x + ox, y + oy, 3 + rnd() * 2, 0, Math.PI * 2); g.fill(); });
-    }
-    const flowers = [[90, 110, 62], [330, 70, 50], [230, 270, 70], [440, 330, 56], [120, 410, 52], [370, 480, 40], [20, 250, 34]];
-    // stems and leaves first
-    for (const [x, y, r] of flowers) {
-      const a = rnd() * Math.PI * 2;
-      wrapped(S, (ox, oy) => {
-        g.strokeStyle = leaf; g.lineWidth = 7; g.lineCap = 'round';
-        g.beginPath();
-        g.moveTo(x + ox, y + oy);
-        g.bezierCurveTo(x + ox + r * 0.6, y + oy + r * 0.8, x + ox - r * 0.4, y + oy + r * 1.3, x + ox + r * 0.2, y + oy + r * 1.8);
-        g.stroke();
-        g.fillStyle = leaf;
-        for (const sgn of [1, -1]) {
-          g.save();
-          g.translate(x + ox + r * 0.15, y + oy + r * 1.05);
-          g.rotate(a * 0.2 + sgn * 0.9);
-          g.beginPath(); g.ellipse(sgn * r * 0.38, 0, r * 0.4, r * 0.13, 0, 0, Math.PI * 2); g.fill();
-          g.restore();
-        }
-      });
-    }
-    for (const [x, y, r] of flowers) {
-      const rot = rnd() * Math.PI;
-      wrapped(S, (ox, oy) => drawPoppy(g, x + ox, y + oy, r, rot, petal, accent, dark, seededRandom(Math.round(x * 13 + y))));
-    }
-    addThreadNoise(g, S, S, 6);
-    return { texture: tex(), periodCm };
-  }
-  if (print === 'stripe') {
-    S = 128; periodCm = 3.2;
-    [c, g] = canvas2d(S, S);
-    const c1 = cssColor(colors[1], '#f4efe6');
-    g.fillStyle = c0; g.fillRect(0, 0, S, S);
-    g.fillStyle = c1; g.fillRect(S * 0.1, 0, S * 0.32, S);
-    g.fillStyle = shade(c1, -0.12); g.fillRect(S * 0.6, 0, S * 0.06, S);
-    addThreadNoise(g, S, S, 8);
-    return { texture: tex(), periodCm };
-  }
-  if (print === 'gingham') {
-    S = 128; periodCm = 2.4;
-    [c, g] = canvas2d(S, S);
-    const ground = cssColor(colors[1], '#f6f3ec');
-    g.fillStyle = ground; g.fillRect(0, 0, S, S);
-    g.globalAlpha = 0.55; g.fillStyle = c0;
-    g.fillRect(0, 0, S / 2, S); g.fillRect(0, 0, S, S / 2);
-    g.globalAlpha = 1; g.fillRect(0, 0, S / 2, S / 2);
-    addThreadNoise(g, S, S, 8);
-    return { texture: tex(), periodCm };
-  }
-  if (print === 'linen') {
-    S = 256; periodCm = 9;
-    [c, g] = canvas2d(S, S);
-    g.fillStyle = c0; g.fillRect(0, 0, S, S);
-    const rnd = seededRandom(11);
-    // the fine plain weave: faint alternating threads both ways
-    for (let k = 0; k < S; k += 2) {
-      g.fillStyle = k % 4 ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.05)';
-      g.fillRect(0, k, S, 1); g.fillRect(k, 0, 1, S);
-    }
-    // slub weave: irregular thick-and-thin threads in both directions, the
-    // thing that makes linen read as linen from a distance
-    for (let k = 0; k < 300; k++) {
-      const horiz = k % 3 !== 0; // more slubs in the weft
-      const p = rnd() * S; const start = rnd() * S; const len = 25 + rnd() * 150;
-      const w = 1.2 + rnd() * 2.8;
-      const light = rnd() < 0.55;
-      g.strokeStyle = shade(c0, light ? 0.14 + rnd() * 0.12 : -(0.12 + rnd() * 0.12));
-      g.globalAlpha = 0.45 + rnd() * 0.3;
-      g.lineWidth = w;
-      g.lineCap = 'round';
-      const wob = (rnd() - 0.5) * 1.5;
-      wrapped(S, (ox, oy) => {
-        g.beginPath();
-        if (horiz) { g.moveTo(start + ox, p + oy); g.quadraticCurveTo(start + len / 2 + ox, p + oy + wob, start + len + ox, p + oy); } else { g.moveTo(p + ox, start + oy); g.quadraticCurveTo(p + ox + wob, start + len / 2 + oy, p + ox, start + len + oy); }
-        g.stroke();
-      });
-    }
-    g.globalAlpha = 1;
-    addThreadNoise(g, S, S, 14);
-    return { texture: tex(), periodCm };
-  }
-  if (print === 'indigo') {
-    S = 512; periodCm = 30;
-    [c, g] = canvas2d(S, S);
-    const base = cssColor(colors[0] || baseColor, '#25395f');
-    g.fillStyle = base; g.fillRect(0, 0, S, S);
-    const rnd = seededRandom(23);
-    const tint = (to, k) => { const col = new THREE.Color(base).lerp(new THREE.Color(to), k); return `${Math.round(col.r * 255)},${Math.round(col.g * 255)},${Math.round(col.b * 255)}`; };
-    // hand-dyed indigo: the warp takes the dye unevenly, so the cloth shows
-    // soft lengthwise streaks of lighter and deeper blue
-    for (let k = 0; k < 55; k++) {
-      const x = rnd() * S; const w = 10 + rnd() * 30; const y0 = rnd() * S; const len = S * (0.3 + rnd() * 0.9);
-      const light = rnd() < 0.5;
-      const rgb = tint(light ? '#9fb3d1' : '#081022', light ? 0.04 + rnd() * 0.05 : 0.05 + rnd() * 0.06);
-      wrapped(S, (ox, oy) => {
-        const grd = g.createLinearGradient(0, y0 + oy, 0, y0 + oy + len);
-        grd.addColorStop(0, `rgba(${rgb},0)`); grd.addColorStop(0.5, `rgba(${rgb},0.5)`); grd.addColorStop(1, `rgba(${rgb},0)`);
-        g.fillStyle = grd; g.filter = 'blur(1.5px)'; g.fillRect(x + ox, y0 + oy, w, len); g.filter = 'none';
-      });
-    }
-    // a few very soft dip marks (gentle, not tie-dye)
-    for (let k = 0; k < 10; k++) {
-      const x = rnd() * S; const y = rnd() * S; const r = 90 + rnd() * 120;
-      const rgb = tint('#8ea3c3', 0.08);
-      wrapped(S, (ox, oy) => {
-        const grd = g.createRadialGradient(x + ox, y + oy, 0, x + ox, y + oy, r);
-        grd.addColorStop(0, `rgba(${rgb},0.35)`); grd.addColorStop(1, `rgba(${rgb},0)`);
-        g.fillStyle = grd; g.fillRect(x + ox - r, y + oy - r, 2 * r, 2 * r);
-      });
-    }
-    // the weft slub of hand-woven cloth
-    for (let k = 0; k < 200; k++) {
-      const p = rnd() * S; const st = rnd() * S; const len = 15 + rnd() * 80;
-      g.strokeStyle = rnd() < 0.5 ? 'rgba(175,195,225,0.10)' : 'rgba(5,10,25,0.12)';
-      g.lineWidth = 0.8 + rnd() * 1.6;
-      const j = rnd() - 0.5;
-      wrapped(S, (ox, oy) => { g.beginPath(); g.moveTo(st + ox, p + oy); g.lineTo(st + len + ox, p + oy + j); g.stroke(); });
-    }
-    addThreadNoise(g, S, S, 10);
-    return { texture: tex(), periodCm };
-  }
-  return null;
-}
 
 function weaveBumpTexture() {
   const S = 64;
@@ -367,13 +114,13 @@ function studioEnvironment(renderer) {
   const geos = [];
   const mats = [];
   const roomGeo = new THREE.BoxGeometry(20, 12, 20);
-  const roomMat = new THREE.MeshBasicMaterial({ color: 0x6f6862, side: THREE.BackSide });
+  const roomMat = new THREE.MeshBasicMaterial({ color: 0x3a3f47, side: THREE.BackSide });
   geos.push(roomGeo); mats.push(roomMat);
   const room = new THREE.Mesh(roomGeo, roomMat);
   room.position.y = 4;
   env.add(room);
   const floorGeo = new THREE.PlaneGeometry(20, 20);
-  const floorMat = new THREE.MeshBasicMaterial({ color: 0x9a9188 });
+  const floorMat = new THREE.MeshBasicMaterial({ color: 0xb9c0c8 });
   geos.push(floorGeo); mats.push(floorMat);
   const floor = new THREE.Mesh(floorGeo, floorMat);
   floor.rotation.x = -Math.PI / 2;
@@ -388,11 +135,31 @@ function studioEnvironment(renderer) {
     m.lookAt(0, 0.5, 0);
     env.add(m);
   };
-  panel(5, 4, 9, 0xfff2e2, [-6, 4, 6]);   // key softbox
-  panel(3, 6, 6, 0xe6eeff, [7, 2.5, -6]); // rim strip
-  panel(8, 8, 2.5, 0xffffff, [0, 9.5, 0]); // overhead
-  panel(6, 3, 2, 0xfff8f0, [7, 1, 6]);    // fill
-  const rt = pmrem.fromScene(env, 0.035);
+  // tall strip softboxes: long clean highlights run down chrome cloth
+  panel(1.4, 9, 14, 0xf7f9fc, [-6.5, 3.5, 5]);  // key strip, front left
+  panel(1.0, 9, 10, 0xe9f4f8, [7, 3.5, -5.5]);  // cool rim strip, back right
+  panel(1.0, 9, 6, 0xffffff, [6.5, 3.5, 5.5]);  // fill strip, front right
+  panel(10, 3, 3.2, 0xffffff, [0, 9.5, 0]);     // overhead band
+  panel(9, 1.2, 4, 0xeef4ff, [0, -0.5, 8]);     // low horizon strip: a bright line along hems
+  panel(7, 5, 1.1, 0xf2f5f8, [0, 3, 9.5]);      // a soft white sweep behind the camera: mirror cloth reads silver, not dark
+  // a ring light behind the figure (the halo chrome picks up at its edges)
+  const ringGeo = new THREE.TorusGeometry(2.6, 0.12, 8, 64);
+  const ringMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffffff).multiplyScalar(8) });
+  geos.push(ringGeo); mats.push(ringMat);
+  const ring = new THREE.Mesh(ringGeo, ringMat);
+  ring.position.set(0, 3.5, -8.5);
+  env.add(ring);
+  // two near-black flags, left and right: dark edges give mirror cloth its shape
+  for (const x of [-9.5, 9.5]) {
+    const geo = new THREE.PlaneGeometry(3, 9);
+    const mat = new THREE.MeshBasicMaterial({ color: 0x08090b, side: THREE.DoubleSide });
+    geos.push(geo); mats.push(mat);
+    const flag = new THREE.Mesh(geo, mat);
+    flag.position.set(x, 3.5, 0.5);
+    flag.lookAt(0, 3.5, 0.5);
+    env.add(flag);
+  }
+  const rt = pmrem.fromScene(env, 0.012);
   for (const g of geos) g.dispose();
   for (const m of mats) m.dispose();
   pmrem.dispose();
@@ -740,6 +507,7 @@ function fitOnlyController(opts = {}) {
     resetView: noop,
     setView: () => 'front',
     snapshot: () => null,
+    whenReady: () => Promise.resolve(),
     dispose: noop,
   };
 }
@@ -785,11 +553,11 @@ export function createPreview(container, opts = {}) {
   scene.background = bgTex;
   const envRT = studioEnvironment(renderer);
   scene.environment = envRT.texture;
-  scene.environmentIntensity = 0.55;
+  scene.environmentIntensity = 1.0;
 
-  const hemi = new THREE.HemisphereLight(0xfbf8f4, 0xb3aba2, 0.9);
+  const hemi = new THREE.HemisphereLight(0xf4f7fb, 0xa2a9b2, 0.55);
   scene.add(hemi);
-  const key = new THREE.DirectionalLight(0xfff4e9, 2.3);
+  const key = new THREE.DirectionalLight(0xf5f8ff, 2.2);
   key.position.set(-90, 230, 150);
   key.castShadow = true;
   const isSmall = Math.min(window.innerWidth || 1024, window.innerHeight || 768) < 600;
@@ -800,16 +568,16 @@ export function createPreview(container, opts = {}) {
   key.shadow.radius = 4;
   key.target.position.set(0, 70, 0);
   scene.add(key, key.target);
-  const rim = new THREE.DirectionalLight(0xe4ecff, 1.6);
+  const rim = new THREE.DirectionalLight(0xe2f2f8, 2.0);
   rim.position.set(140, 170, -170);
   scene.add(rim);
-  const fill = new THREE.DirectionalLight(0xfff6ea, 0.45);
+  const fill = new THREE.DirectionalLight(0xeef3ff, 0.45);
   fill.position.set(170, 60, 140);
   scene.add(fill);
 
   // floor disc with soft edge + contact shadow
   const floorAlpha = radialTexture('255,255,255', '#000', [[0, 1], [0.55, 0.95], [1, 0]]);
-  const floorMat = new THREE.MeshStandardMaterial({ color: '#e8e1d7', roughness: 0.95, metalness: 0, transparent: true, alphaMap: floorAlpha, depthWrite: false });
+  const floorMat = new THREE.MeshStandardMaterial({ color: '#e3e6ea', roughness: 0.8, metalness: 0, transparent: true, alphaMap: floorAlpha, depthWrite: false });
   const floorGeo = new THREE.CircleGeometry(95, 96);
   const floor = new THREE.Mesh(floorGeo, floorMat);
   floor.rotation.x = -Math.PI / 2;
@@ -825,7 +593,7 @@ export function createPreview(container, opts = {}) {
   scene.add(contact);
 
   // ---- body -------------------------------------------------------------------
-  const mannequinMat = new THREE.MeshStandardMaterial({ color: MANNEQUIN_COLOR, roughness: 0.52, metalness: 0 });
+  const mannequinMat = new THREE.MeshStandardMaterial({ color: MANNEQUIN_COLOR, roughness: 0.42, metalness: 0 });
   const scanMat = new THREE.MeshStandardMaterial({ color: SCAN_COLOR, roughness: 0.88, metalness: 0, side: THREE.DoubleSide });
   const mannequin = new THREE.Mesh(new THREE.BufferGeometry(), mannequinMat);
   mannequin.castShadow = true;
@@ -868,14 +636,14 @@ export function createPreview(container, opts = {}) {
   let moduleFaces = [];       // per module index: { side1, side2 } or undefined
   let face = 'side1';
   let lastReport = [];
-  const printCache = new Map(); // key -> { texture, periodCm }
   const trimMats = {
-    zip: new THREE.MeshStandardMaterial({ color: '#5a4630', roughness: 0.4, metalness: 0.55 }),
-    metal: new THREE.MeshStandardMaterial({ color: '#b49c84', roughness: 0.32, metalness: 0.85 }),
-    ribbon: new THREE.MeshStandardMaterial({ color: '#581213', roughness: 0.55, metalness: 0, side: THREE.DoubleSide }),
-    stitch: new THREE.MeshStandardMaterial({ color: '#3a3330', roughness: 0.9, metalness: 0 }),
+    // chrome zips, eyelets and buttons; the lacing cord is the one ice-blue accent
+    zip: new THREE.MeshStandardMaterial({ color: '#c9ced6', roughness: 0.22, metalness: 1 }),
+    metal: new THREE.MeshStandardMaterial({ color: '#d4d8de', roughness: 0.16, metalness: 1 }),
+    ribbon: new THREE.MeshStandardMaterial({ color: '#7fd8e6', roughness: 0.35, metalness: 0.2, side: THREE.DoubleSide }),
+    stitch: new THREE.MeshStandardMaterial({ color: '#6b727c', roughness: 0.9, metalness: 0.3 }),
     // seams: a soft shadow line that darkens whatever face is out
-    seam: new THREE.MeshBasicMaterial({ color: '#000000', transparent: true, opacity: 0.22, depthWrite: false }),
+    seam: new THREE.MeshBasicMaterial({ color: '#000000', transparent: true, opacity: 0.14, depthWrite: false }),
   };
   let bodyBase = bodyParams(opts.body || {});
   let bodyDelta = 0;
@@ -1040,24 +808,18 @@ export function createPreview(container, opts = {}) {
     const per = moduleFaces[index];
     const f = (per && per[side]) || faces[side] || DEFAULT_FACES[side];
     const print = PRINTS.includes(f.print) ? f.print : 'plain';
-    const colors = Array.isArray(f.colors) && f.colors.length ? f.colors : [f.color || (side === 'side1' ? '#BB1735' : '#8C6447')];
+    const colors = Array.isArray(f.colors) && f.colors.length ? f.colors : [f.color || (side === 'side1' ? '#ADB1B6' : '#2E333B')];
     return { print, colors, color: f.color || colors[0] };
   }
 
+  const maxAniso = () => Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  /** A face's finish textures (shared, cached in chrome-prints.js), or null for a plain. */
   function printFor(spec) {
-    const key = `${spec.print}|${spec.colors.join(',')}`;
-    if (!printCache.has(key)) {
-      const pt = printTexture(spec.print, spec.colors, spec.color);
-      if (pt) {
-        pt.texture.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-        // u and v are cloth centimetres (garment-mesh.js): one shared texture
-        // per print, at its true scale everywhere (no copies, no re-uploads)
-        pt.texture.repeat.set(1 / pt.periodCm, 1 / pt.periodCm);
-        pt.texture.needsUpdate = true;
-      }
-      printCache.set(key, pt);
-    }
-    return printCache.get(key);
+    // u and v are cloth centimetres (garment-mesh.js): one shared texture per face, at its
+    // true scale everywhere (no copies, no re-uploads)
+    const pt = finishTextures(spec.print, spec.colors, THREE, { anisotropy: maxAniso() });
+    if (pt && pt.placeholder) pt.ready.then(() => { if (!disposed) dirty = true; });
+    return pt;
   }
 
   // A plain face still samples a texture (so one shader serves every face):
@@ -1074,9 +836,11 @@ export function createPreview(container, opts = {}) {
    */
   function makeFaceMaterial() {
     const mat = new THREE.MeshPhysicalMaterial({
-      color: '#ffffff', roughness: 0.82, metalness: 0, side: THREE.DoubleSide,
-      sheen: 0.35, sheenRoughness: 0.55, sheenColor: new THREE.Color('#ffffff'),
-      bumpMap: weaveTex, bumpScale: 0.12, map: whiteTex,
+      color: '#ffffff', roughness: 0.6, metalness: 0, side: THREE.DoubleSide,
+      sheen: 0, sheenRoughness: 0.45, sheenColor: new THREE.Color('#ffffff'),
+      iridescence: 0, iridescenceIOR: 1.3, iridescenceThicknessRange: [250, 520],
+      clearcoat: 0, clearcoatRoughness: 0.06,
+      bumpMap: weaveTex, bumpScale: 0.08, map: whiteTex,
     });
     mat.shadowSide = THREE.DoubleSide;
     const u = {
@@ -1084,21 +848,73 @@ export function createPreview(container, opts = {}) {
       uvScale2: { value: new THREE.Vector2(1, 1) },
       tint1: { value: new THREE.Color('#ffffff') },
       tint2: { value: new THREE.Color('#ffffff') },
+      // per face: metalness, roughness, iridescence, clearcoat; the fx maps (R metal,
+      // G roughness, B clearcoat mask) when the face has one
+      fin1: { value: new THREE.Vector4(0, 0.6, 0, 0) },
+      fin2: { value: new THREE.Vector4(0, 0.6, 0, 0) },
+      fxOn1: { value: 0 }, fxOn2: { value: 0 },
+      fxMap1: { value: whiteTex }, fxMap2: { value: whiteTex },
+      sheen1: { value: 0 }, sheen2: { value: 0 },
+      bumpK2: { value: 1 },
     };
     mat.userData.faceUniforms = u;
+    mat.userData.flags = '';
     mat.onBeforeCompile = (shader) => {
       Object.assign(shader.uniforms, u);
       shader.fragmentShader = shader.fragmentShader
-        .replace('#include <common>', '#include <common>\nuniform sampler2D map2;\nuniform vec2 uvScale2;\nuniform vec3 tint1;\nuniform vec3 tint2;')
+        .replace('#include <common>', [
+          '#include <common>',
+          'uniform sampler2D map2;',
+          'uniform vec2 uvScale2;',
+          'uniform vec3 tint1;',
+          'uniform vec3 tint2;',
+          'uniform vec4 fin1;',
+          'uniform vec4 fin2;',
+          'uniform float fxOn1;',
+          'uniform float fxOn2;',
+          'uniform sampler2D fxMap1;',
+          'uniform sampler2D fxMap2;',
+          'uniform float sheen1;',
+          'uniform float sheen2;',
+          'uniform float bumpK2;',
+        ].join('\n'))
+        // the inner face takes a softer share of the outer face's relief
+        .replace('#include <bumpmap_pars_fragment>', THREE.ShaderChunk.bumpmap_pars_fragment
+          .replaceAll('bumpScale * texture2D', '( gl_FrontFacing ? bumpScale : bumpScale * bumpK2 ) * texture2D'))
         .replace('#include <map_fragment>', [
           '#ifdef USE_MAP',
           '  vec4 sampledDiffuseColor = gl_FrontFacing ? texture2D( map, vMapUv ) : texture2D( map2, vMapUv * uvScale2 );',
           '  diffuseColor *= sampledDiffuseColor;',
           '#endif',
           '  diffuseColor.rgb *= gl_FrontFacing ? tint1 : tint2;',
+        ].join('\n'))
+        .replace('#include <metalnessmap_fragment>', [
+          '#include <metalnessmap_fragment>',
+          '  vec4 finF = gl_FrontFacing ? fin1 : fin2;',
+          '  float fxOn = gl_FrontFacing ? fxOn1 : fxOn2;',
+          '  vec4 fxS = gl_FrontFacing ? texture2D( fxMap1, vMapUv ) : texture2D( fxMap2, vMapUv * uvScale2 );',
+          '  metalnessFactor = mix( finF.x, fxS.r, fxOn );',
+          '  roughnessFactor = mix( finF.y, fxS.g, fxOn );',
+        ].join('\n'))
+        .replace('#include <lights_physical_fragment>', [
+          '#include <lights_physical_fragment>',
+          '#ifdef USE_CLEARCOAT',
+          '  material.clearcoat *= finF.w * mix( 1.0, fxS.b, fxOn );',
+          '#endif',
+          '#ifdef USE_IRIDESCENCE',
+          '  material.iridescence *= finF.z;',
+          '#endif',
+          '#ifdef USE_SHEEN',
+          '  material.sheenColor *= gl_FrontFacing ? sheen1 : sheen2;',
+          '#endif',
+        ].join('\n'))
+        // plains keep their form under the bright studio: less ambient light off the room
+        .replace('#include <lights_fragment_maps>', [
+          '#include <lights_fragment_maps>',
+          '  if ( metalnessFactor < 0.3 ) iblIrradiance *= 0.55;',
         ].join('\n'));
     };
-    mat.customProgramCacheKey = () => 'szugar-two-faced-cloth';
+    mat.customProgramCacheKey = () => `szugar-two-faced-cloth-${mat.userData.flags}`;
     return mat;
   }
 
@@ -1106,20 +922,38 @@ export function createPreview(container, opts = {}) {
   function applyFaces(mat, outerSpec, innerSpec) {
     const u = mat.userData.faceUniforms;
     const p1 = printFor(outerSpec); const p2 = printFor(innerSpec);
-    const t1 = p1 ? p1.texture : whiteTex; const t2 = p2 ? p2.texture : whiteTex;
+    const t1 = p1 ? p1.map : whiteTex; const t2 = p2 ? p2.map : whiteTex;
     mat.map = t1;
     u.map2.value = t2;
     // the shader takes the outer texture's uv transform; rescale for the inner one
     u.uvScale2.value.set(t2.repeat.x / (t1.repeat.x || 1), t2.repeat.y / (t1.repeat.y || 1));
     u.tint1.value.set(p1 ? '#ffffff' : (outerSpec.colors[0] || outerSpec.color));
     u.tint2.value.set(p2 ? '#ffffff' : (innerSpec.colors[0] || innerSpec.color));
-    // the face the visitor sees sets the cloth's feel
-    const base = new THREE.Color(outerSpec.colors[0] || outerSpec.color);
-    const linenish = outerSpec.print === 'linen' || outerSpec.print === 'indigo';
-    mat.roughness = linenish ? 0.9 : 0.8;
-    mat.sheen = linenish ? 0.2 : 0.4;
-    mat.bumpScale = outerSpec.print === 'linen' ? 0.18 : 0.1;
-    mat.sheenColor.copy(base).lerp(new THREE.Color('#ffffff'), 0.6);
+    // each face's finish: the statement face is metal, the plain face a matte satin
+    const f1 = FINISHES[outerSpec.print] || FINISHES.plain;
+    const f2 = FINISHES[innerSpec.print] || FINISHES.plain;
+    u.fin1.value.set(f1.metal, f1.rough, f1.irid, f1.coat);
+    u.fin2.value.set(f2.metal, f2.rough, f2.irid, f2.coat);
+    u.fxMap1.value = (p1 && p1.fx) || whiteTex; u.fxOn1.value = p1 && p1.fx ? 1 : 0;
+    u.fxMap2.value = (p2 && p2.fx) || whiteTex; u.fxOn2.value = p2 && p2.fx ? 1 : 0;
+    u.sheen1.value = f1.sheen; u.sheen2.value = f2.sheen;
+    // iridescence, clearcoat and sheen cost shader work: on only when a face needs them
+    const irid = f1.irid > 0 || f2.irid > 0;
+    const coat = f1.coat > 0 || f2.coat > 0;
+    const sheen = f1.sheen > 0 || f2.sheen > 0;
+    const fx = u.fxOn1.value > 0 || u.fxOn2.value > 0;
+    mat.iridescence = irid ? 1 : 0;
+    mat.clearcoat = coat ? 1 : 0;
+    mat.clearcoatRoughness = f1.coat > 0 ? f1.coatRough : f2.coatRough;
+    mat.sheen = sheen ? 1 : 0;
+    const plainSpec = outerSpec.print === 'plain' ? outerSpec : innerSpec;
+    mat.sheenColor.set(plainSpec.colors[0] || plainSpec.color).lerp(new THREE.Color('#ffffff'), 0.5);
+    const flags = `${irid ? 'i' : ''}${coat ? 'c' : ''}${sheen ? 's' : ''}${fx ? 'f' : ''}`;
+    if (flags !== mat.userData.flags) { mat.userData.flags = flags; mat.needsUpdate = true; }
+    // the relief follows the outer face; an inner plain under a metal face takes less of it
+    mat.bumpMap = (p1 && p1.bump) || weaveTex;
+    mat.bumpScale = f1.bump;
+    u.bumpK2.value = innerSpec.print === 'plain' && f1.metal > 0.3 ? 0.3 : 1;
   }
 
   function refreshFaces() {
@@ -1128,13 +962,6 @@ export function createPreview(container, opts = {}) {
       const inner = face === 'side1' ? 'side2' : 'side1';
       applyFaces(om.front.material, faceSpec(outer, om.module.index), faceSpec(inner, om.module.index));
     }
-    // the lacing ribbon picks up the bodice's inner face colour (a quiet contrast)
-    const bodiceMod = outfit && outfit.modules.find((m) => m.kind === 'bodice');
-    const bi = bodiceMod ? bodiceMod.index : 0;
-    const inner = faceSpec(face === 'side1' ? 'side2' : 'side1', bi);
-    const outerSpec = faceSpec(face, bi);
-    const rib = new THREE.Color(outerSpec.print === 'plain' ? '#581213' : (inner.colors[0] || '#581213'));
-    trimMats.ribbon.color.copy(rib);
     dirty = true;
   }
 
@@ -1143,7 +970,7 @@ export function createPreview(container, opts = {}) {
     for (const om of outfitMeshes) {
       outfitGroup.remove(om.front);
       om.geo.dispose();
-      om.front.material.dispose(); // its textures are shared (printCache)
+      om.front.material.dispose(); // its textures are shared (chrome-prints.js cache)
     }
     for (const tm of trimMeshes) { outfitGroup.remove(tm); tm.geometry.dispose(); }
     outfitMeshes = [];
@@ -1179,7 +1006,19 @@ export function createPreview(container, opts = {}) {
       const geo = new THREE.BufferGeometry();
       geo.setAttribute('position', new THREE.BufferAttribute(mesh.positions, 3));
       geo.setAttribute('normal', new THREE.BufferAttribute(mesh.normals, 3));
-      geo.setAttribute('uv', new THREE.BufferAttribute(mesh.uvs, 2));
+      // uv is in cloth cm: each piece starts the print tile at its own place, so a large
+      // motif does not line up at the same spot on both legs or on every panel
+      const uvs = Float32Array.from(mesh.uvs);
+      const du = (mod.index * 17.3) % 44; const dv = (mod.index * 29.1) % 44;
+      for (let i = 0; i < uvs.length; i += 2) { uvs[i] += du; uvs[i + 1] += dv; }
+      // the left leg or sleeve of a pair is its own piece of cloth, cut from further along the roll
+      const gs = (mesh.grids || []).slice().sort((a, b) => a.start - b.start);
+      gs.forEach((g, k) => {
+        if (!/^(leg|arm)L$/.test(g.field || '')) return;
+        const end = k + 1 < gs.length ? gs[k + 1].start : uvs.length / 2;
+        for (let v = g.start; v < end; v++) uvs[2 * v + 1] += 21;
+      });
+      geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
       geo.setIndex(new THREE.BufferAttribute(mesh.indices, 1));
       geo.computeBoundingSphere();
       // one mesh, both faces (outer on the front faces, inner on the back faces)
@@ -1420,29 +1259,32 @@ export function createPreview(container, opts = {}) {
     Object.assign(fabric, f);
     const sheen = THREE.MathUtils.clamp(Number(fabric.sheen) || 0, 0, 1);
     const base = new THREE.Color(fabric.color || DEFAULT_FABRIC.color);
+    // the skirt's own copy of a shared finish (its repeat is fitted round the skirt)
     if (patternTex) { patternTex.dispose(); patternTex = null; }
-    const pattern = ['gingham', 'stripe', 'poppy'].includes(fabric.pattern) ? fabric.pattern : null;
-    if (pattern) {
-      // With catalogue colours ([ground, motif, accent, dark, leaf]) or for poppy, use the
-      // reversible-face prints; otherwise the plain two-tone stripe and gingham.
-      const colors = Array.isArray(fabric.colors) && fabric.colors.length ? fabric.colors : null;
-      if (colors || pattern === 'poppy') {
-        const pt = printTexture(pattern, colors || [], base);
-        patternTex = pt.texture;
-        patternTex.repeat.set(1 / pt.periodCm, 1 / pt.periodCm);
-      } else {
-        patternTex = patternTexture(pattern, base);
-      }
-      patternTex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+    const print = PRINTS.includes(fabric.pattern) && fabric.pattern !== 'plain' ? fabric.pattern : null;
+    const colors = Array.isArray(fabric.colors) && fabric.colors.length ? fabric.colors : [`#${base.getHexString()}`];
+    const pt = print ? finishTextures(print, colors, THREE, { anisotropy: maxAniso() }) : null;
+    const fin = FINISHES[pt ? print : 'plain'];
+    if (pt) {
+      patternTex = pt.map.clone();
+      patternTex.userData.periodCm = pt.periodCm;
       fabricMat.map = patternTex;
       fitPatternRepeat();
       fabricMat.color.set('#ffffff');
+      fabricMat.metalness = fin.metal;
+      fabricMat.roughness = fin.rough;
+      fabricMat.sheen = 0;
+      if (pt.placeholder) {
+        const asked = fabric.pattern;
+        pt.ready.then(() => { if (!disposed && fabric.pattern === asked) setFabric({}); });
+      }
     } else {
       fabricMat.map = null;
       fabricMat.color.copy(base);
+      fabricMat.metalness = 0;
+      fabricMat.roughness = 0.86 - 0.32 * sheen;
+      fabricMat.sheen = 0.15 + 0.85 * sheen;
     }
-    fabricMat.roughness = 0.86 - 0.32 * sheen;
-    fabricMat.sheen = 0.15 + 0.85 * sheen;
     fabricMat.sheenRoughness = 0.65 - 0.3 * sheen;
     fabricMat.sheenColor.copy(base).lerp(new THREE.Color('#ffffff'), 0.55);
     fabricMat.needsUpdate = true;
@@ -1588,7 +1430,6 @@ export function createPreview(container, opts = {}) {
     for (const m of [mannequinMat, scanMat, fabricMat, floorMat, contactMat]) m.dispose();
     clearOutfitMeshes();
     for (const m of Object.values(trimMats)) m.dispose();
-    for (const pt of printCache.values()) if (pt) pt.texture.dispose();
     for (const t of [bgTex, floorAlpha, contactTex, weaveTex, patternTex, whiteTex]) if (t) t.dispose();
     envRT.dispose();
     renderer.dispose();
@@ -1618,6 +1459,8 @@ export function createPreview(container, opts = {}) {
     setView,
     get view() { return view; },
     snapshot,
+    /** Resolves once every finish texture has its real tile (the thorn tile is drawn when idle). */
+    whenReady: () => finishesReady().then(() => { dirty = true; }),
     dispose,
     // for debugging / demos
     get motion() { return motion; },
@@ -1636,6 +1479,3 @@ export function createPreview(container, opts = {}) {
     },
   };
 }
-
-/** Procedural print for a reversible face (exposed for the studio's swatches and tests). */
-export { printTexture as _printTexture };

@@ -11,8 +11,8 @@ fixed join circumferences per band.
 | Folder | Site | Network | Local URL |
 | --- | --- | --- | --- |
 | `studio/` | **SZUGAR Studio**: measure (tape or 3D scan), fit band or made to measure, Puzzleware outfit builder with pieces from the collective, 3D preview inside out and as your body changes, print-at-home patterns, both cloths' metres and leftovers | `szugar_studio` | http://127.0.0.1:8080/ |
-| `designers/pipacs/` | **SZUGAR × Pipacs** (fictional): 70s folk prints | `pipacs` | http://[::1]:8082/ |
-| `designers/kavics/` | **SZUGAR × Kavics** (fictional): linen, hemp, indigo | `kavics` | http://[::1]:8083/ |
+| `designers/pipacs/` | **SZUGAR × Pipacs** (fictional): liquid thorn and liquid chrome, with signal-red plains | `pipacs` | http://[::1]:8082/ |
+| `designers/kavics/` | **SZUGAR × Kavics** (fictional): mercury satin and pearl holo, with pearl, lilac and ice plains | `kavics` | http://[::1]:8083/ |
 | `fabric-shop/` | **The Remnant Room** (demo): deadstock fabric, reversible pairs | `remnant_room` | http://localhost:8081/ |
 
 The studio's assistant asks the designers for pieces in the visitor's band and the

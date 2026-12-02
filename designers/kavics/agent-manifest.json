@@ -5,7 +5,7 @@
       "name": "kavics",
       "front_man": "kavics_assistant",
       "hocon": "./kavics.network.json",
-      "description": "Find Kavics's reversible linen, hemp and indigo pieces by kind, band, join or fabric, check stock and prices in a fit band or made to measure, fill your bag and place a demo order.",
+      "description": "Find Kavics's reversible mercury and pearl-holo pieces by kind, band, join or finish, check stock and prices in a fit band or made to measure, fill your bag and place a demo order.",
       "tags": [
         "agentified-website",
         "szugar-collective"
@@ -14,9 +14,9 @@
         "Which Kavics bodices are in stock in band E, and what necklines do they have?",
         "My waist is 92 cm and my hips 118. Which band am I in for shorts?",
         "How much is the wide-leg trouser pair made to measure, and how long does it take?",
-        "Add the indigo bell sleeves in band C to my bag.",
-        "Order the hemp shorts base in band B as a demo, for collection. I'm Rhian Moss, rhian@example.com.",
-        "Can you post me fabric swatches, or dye a piece to a colour I choose?"
+        "Are the pearl holo bell sleeves in stock in band C, and what do they cost?",
+        "Add the pearl holo shorts base in band B to my bag.",
+        "Can you post me fabric swatches first, or make a piece in a colour you don't list?"
       ]
     }
   ],
@@ -39,7 +39,7 @@
     "reason": "This is a static bundle; a public MCP facade requires an application host."
   },
   "theme": {
-    "primary": "#2f3d58"
+    "primary": "#4A4270"
   },
   "linking": {
     "protocol": "nsdeploy-link/v1",

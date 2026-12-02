@@ -57,7 +57,7 @@ test("beyond band F: band F brings the set-aside pieces back, and the notes prom
   off();
   assert.equal(f.ok, true);
   assert.equal(page.modules.length, 4);
-  assert.deepEqual(f.putBack, ["Bodice (square neck)", "Sleeves (elbow, puff)", "Skirt base", "Skirt length (midi, A-line)"]);
+  assert.deepEqual(f.putBack, ["Bodice (high neck)", "Sleeves (wrist, straight)", "Shorts base", "Trouser legs (ankle, balloon)"]);
   // band F is smaller than this body: back in the outfit, but tight (adjusters only take in)
   assert.match(f.note, /are back in your outfit: they can be drafted in band F, but they will be tight\.$/);
   assert.deepEqual(seen.setAside, [], "listeners see the set-aside list already cleared");
@@ -77,7 +77,7 @@ test("pieces back in a band that fits say so without 'tight'", () => {
 
 test("one piece back reads in the singular", () => {
   const page = new StudioPage();
-  page.usePreset("travel-trousers");
+  page.usePreset("wide-legs");
   page.removeModule(1);
   const r = page.setMeasurements({ hip: 150, waist: 122 });
   assert.match(r.note, /It goes back in by itself once your measurements let it be drafted\./);
@@ -92,7 +92,7 @@ test("a ready-made outfit clears the set-aside list in the same change", () => {
   assert.deepEqual(page.setAside.map((x) => x.module.kind), ["bodice", "sleeve"]);
   const seen = [];
   page.onChange((p) => seen.push(p.getState().outfit.setAside.length));
-  const r = page.usePreset("travel-trousers");
+  const r = page.usePreset("wide-legs");
   assert.equal(r.ok, true);
   assert.deepEqual(r.outfit.setAside, []);
   assert.deepEqual(seen, [0], "one change, and it already has no set-aside pieces");
@@ -126,8 +126,8 @@ test("a cloth change that names nothing is refused, so a piece never quietly get
   }
   assert.equal(page.modules[1].faces, null);
   assert.equal(page.version, v);
-  assert.equal(page.setFaces(1, { side2: { colour: "sage" } }).ok, true);
-  assert.equal(page.modules[1].faces.side2.colour, "sage");
+  assert.equal(page.setFaces(1, { side2: { colour: "lilac" } }).ok, true);
+  assert.equal(page.modules[1].faces.side2.colour, "lilac");
 });
 
 test("the page works out the outfit's fabric once per change, and the same lay's offcuts once", () => {
@@ -154,8 +154,8 @@ test("an empty outfit still names the fit, never an empty band list", () => {
 
 test("Start again goes back to how the page opens; Forget my scan forgets the scan and keeps the measurements", () => {
   const page = new StudioPage();
-  page.usePreset("travel-trousers");
-  page.setFaces(null, { side1: { print: "stripe" } });
+  page.usePreset("wide-legs");
+  page.setFaces(null, { side1: { print: "flow" } });
   page.setFabric({ widthCm: 112 });
   page.holdScanResult({ ok: true, confidence: "good", notes: [], warnings: [], mesh: { positions: new Float32Array(9) }, measurements: { bust: 96, waist: 76, hip: 102, hipDepth: 20, height: 168, waistHeight: 104, hipHeight: 84 } });
   page.useScanMeasurements();
@@ -170,8 +170,8 @@ test("Start again goes back to how the page opens; Forget my scan forgets the sc
   assert.equal(r.ok, true);
   assert.deepEqual(page.measurements, STARTER_MEASUREMENTS);
   assert.equal(r.measurementSource, "starter");
-  assert.deepEqual(r.outfit.modules.map((m) => m.kind), ["bodice", "sleeve", "skirt-base", "skirt-length"]);
-  assert.equal(r.faces.studioCloth.choice.side1.print, "poppy");
+  assert.deepEqual(r.outfit.modules.map((m) => m.kind), ["bodice", "sleeve", "shorts-base", "trouser-leg"]);
+  assert.equal(r.faces.studioCloth.choice.side1.print, "thorn");
   assert.equal(r.fabric.widthCm, 150);
   assert.deepEqual(r.outfit.setAside, []);
 });
@@ -195,7 +195,7 @@ test("beyond band F with band F chosen: auto and made to measure set pieces asid
     assert.equal(page.modules.length, 0);
     assert.equal(page.setAside.length, 4);
     assert.equal(r.setAside.length, 4);
-    assert.match(r.note, /^(Your fit follows your measurements again|Made to measure is chosen)\. Bodice \(square neck\) and Sleeves \(elbow, puff\) were taken out of your outfit: /);
+    assert.match(r.note, /^(Your fit follows your measurements again|Made to measure is chosen)\. Bodice \(high neck\) and Sleeves \(wrist, straight\) were taken out of your outfit: /);
     assert.match(r.note, /They go back in by themselves once a fit or new measurements let them be drafted\. The studio can't draft a one-off piece yet\.$/);
     // band F brings them all back again
     const f = page.setFitMode({ mode: "band", band: "F" });

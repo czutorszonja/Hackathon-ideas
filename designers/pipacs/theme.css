@@ -1,64 +1,47 @@
-/* SZUGAR × Pipacs — warm 70s folk: cream, poppy red, mustard, sage and crimson.
-   Loaded after styles.css; sets its tokens and adds a few folk touches.
-   Contrast on --bg: ink 13.9, ink-2 7.6, primary 8.2, accent-ink 6.0 (white on primary 9.1). */
+/* SZUGAR × Pipacs — liquid chrome with one signal-red flash.
+   Loaded after styles.css; sets its tokens and adds a few touches of its own.
+   Contrast on --bg #F1F2F4: ink 16.04, ink-2 8.90, primary 6.17 (6.56 on panel, 5.53 on
+   bg-2; white on it 6.91), line-strong 3.85, ok 5.76, bad 7.03; banner ink 16.26. */
 :root {
-  --bg: #f6ecd6;
-  --bg-2: #efdfbd;
-  --panel: #fffaf0;
-  --ink: #2b1b17;
-  --ink-2: #5e4433;
-  --heading: #7d1424;
-  --line: #dcc49a;
-  --primary: #9e1b2b;
-  --primary-hover: #7d1424;
-  --accent: #c8202f;
-  --accent-ink: #a51d2a;
-  --accent-soft: #f6d9a8;
-  --ok: #3d5a24;
-  --bad: #a01530;
-  --banner-bg: #7d1424;
-  --banner-ink: #fbeed4;
-  --radius: 10px;
+  --bg: #F1F2F4;
+  --bg-2: #E4E6EA;
+  --panel: #F8F9FA;
+  --ink: #14171C;
+  --ink-2: #3D434C;
+  --heading: #14171C;
+  --line: #C6CBD2;
+  --line-strong: #737B86;
+  --primary: #B3122B;
+  --primary-hover: #8E0E22;
+  --accent: #B3122B;
+  --accent-ink: #B3122B;
+  --accent-soft: #F7E3E6;
+  --led: #5E0A17;
+  --ok: #1E6B4A;
+  --bad: #9F1D1D;
+  --banner-bg: #16181C;
+  --banner-ink: #F3F5F7;
+  --radius: 12px;
   --radius-lg: 20px;
-  --display: "Righteous", "Avenir Next", "Futura", "Trebuchet MS", sans-serif;
-  --accent-font: "Bungee", "Righteous", sans-serif;
-  /* The monogram filled with poppies over a market stripe. */
-  --mark-fill:
-    radial-gradient(circle at 50% 50%, #2b1b17 0 6%, #ef3b45 7% 31%, transparent 32%) 0 0 / 44px 44px,
-    radial-gradient(circle at 50% 50%, #2b1b17 0 5%, #f0b43c 6% 22%, transparent 23%) 22px 22px / 44px 44px,
-    linear-gradient(90deg, #7d1424 0 42%, #a8b07a 42% 50%, #7d1424 50% 100%) 0 0 / 44px 44px;
+  --display: "Unbounded", "Avenir Next", "Futura", system-ui, sans-serif;
+  --accent-font: "Space Grotesk", system-ui, sans-serif;
+  --masthead-bg: rgba(241, 242, 244, .86);
+  /* The monogram in poured chrome, cut by one band of signal red. */
+  --mark-fill: linear-gradient(165deg, #FFFFFF 0%, #C3C8CF 22%, #6B727C 40%, #B3122B 41% 50%, #E9ECEF 51%, #8C939C 74%, #F4F6F8 100%);
   --mark-inline: 1;
-  /* A 70s sunburst behind the big logo. */
-  --hero-bg: repeating-conic-gradient(from 0deg at 50% 60%, #f3d9a6 0 7.5deg, #f8ead0 7.5deg 15deg);
+  /* A ring light behind the big logo. */
+  --hero-bg:
+    radial-gradient(circle at 50% 56%, transparent 0 38%, rgba(255, 255, 255, .95) 38.5% 40%, transparent 41%),
+    radial-gradient(circle at 50% 56%, #FFFFFF 0, #E4E6EA 72%);
+  /* One 3 px signal-red rule under the header. */
+  --ribbon-h: 3px;
+  --masthead-rule: #B3122B;
 }
 
-/* A four-colour folk ribbon under the header: 12 px, thinned to 4 px on phones, where the
-   header stays at the top of the screen. */
-:root { --ribbon-h: 12px; }
-@media (max-width: 760px) { :root { --ribbon-h: 4px; } }
-.masthead { border-bottom: 0; }
-.masthead::after {
-  content: "";
-  display: block;
-  height: var(--ribbon-h);
-  background: linear-gradient(180deg, #c8202f 0 25%, #e8962e 25% 50%, #d9a23a 50% 75%, #8e9a6c 75%);
-}
-.brand-name { color: var(--heading); }
-.hero-mark { box-shadow: inset 0 0 0 3px #fffaf0, inset 0 0 0 5px #d9a23a; }
-h2 { position: relative; }
-h2::after {
-  content: "";
-  display: block;
-  width: 72px;
-  height: 6px;
-  margin-top: 10px;
-  border-radius: 3px;
-  background: linear-gradient(90deg, #c8202f 0 33%, #e8962e 33% 66%, #8e9a6c 66%);
-}
-.piece-card { border-width: 2px; }
-.piece-card--base { border-color: #d9a23a; }
-.kind { background: #f6d9a8; }
-.std-card { border-top: 6px solid #c8202f; }
-.std-card:nth-child(2) { border-top-color: #e8962e; }
-.std-card:nth-child(3) { border-top-color: #8e9a6c; }
-.footer { border-top: 12px solid #d9a23a; }
+.brand-name { font-weight: 700; }
+/* The big logo sits in a fine chrome bezel. */
+.hero-mark { box-shadow: inset 0 0 0 1px #FFFFFF, 0 0 0 1px var(--line), 0 18px 34px -26px rgba(20, 23, 28, .7); }
+/* A short signal-red tick under section headings: the one flash of red. */
+h2::after { content: ""; display: block; width: 28px; height: 3px; margin-top: 12px; background: #B3122B; }
+.piece-card--base { border-color: #9CA3AD; }
+.footer { border-top: 3px solid #B3122B; }

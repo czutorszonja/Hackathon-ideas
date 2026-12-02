@@ -9,8 +9,8 @@ A collective of independent SZUGAR designer sites whose AI agents work together:
 | Folder | Site | Role |
 |---|---|---|
 | `studio/` | SZUGAR Studio | Measure (tape/scan), fit band or made to measure, outfit builder, 3D preview, patterns, fabric. Agent asks designers and the supplier. |
-| `designers/pipacs/` | SZUGAR × Pipacs (fictional) | 70s folk prints; sells modules in bands A–F. Agent + bridge. |
-| `designers/kavics/` | SZUGAR × Kavics (fictional) | Earthy minimal linen; sells modules. Agent + bridge. |
+| `designers/pipacs/` | SZUGAR × Pipacs (fictional) | Liquid thorn and liquid chrome, with signal-red plains; sells modules in bands A–F. Agent + bridge. |
+| `designers/kavics/` | SZUGAR × Kavics (fictional) | Mercury satin and pearl holo, with pearl, lilac and ice plains; sells modules. Agent + bridge. |
 | `fabric-shop/` | The Remnant Room | Deadstock fabric supplier. Agent + bridge. |
 | `standard/` | SZUGAR Fit Standard | Shared rules (bands, joins, adjusters). Copied into each site. |
 
@@ -70,12 +70,18 @@ Studio
 - [minor] A reload right after "Use these measurements" once lost the scan in use (pre-existing).
 Phone layouts and banner (review, 2 Dec 2026)
 - [minor] On the 390 px first screen the hero's chip row peeks, half cut, under the bottom bar (left as a scroll cue).
-- [minor] Banner film: just after the turn (about 11.2 s) a small print-coloured mark may still show at the bodice side seam; not yet checked whether it is the side lacing or a stray fleck of side 1.
+Chrome line (review and fix round, 2 Dec 2026)
+- [minor] 3D: bodice cap sleeves look puffed under straight sleeves. The cap volume comes from the Standard's sleeve join circumference, so it was left rather than drawn smaller than the pattern.
+- [minor] 3D: Mercury (flow) can show dented-foil reflections in the try-on; suggested bump about .12 and roughness at least .16 (not yet tried).
+- [minor] Local only: "Show pieces from the collective" fails on the local servers, because serve_site sends no Access-Control-Allow-Origin header for the designers' catalogue.json. The live sites work (their _headers file sets it).
+- [minor] The designer swatch images and The Remnant Room's thorn swatches are pre-rendered from studio/js/chrome-prints.js; if a finish changes, re-render them (scratch/futur/designers/render-swatches.cjs, then node designers/sync.mjs).
+- [minor] Studio instructions are 4,856 characters, one over the 4,855 they had before (budget 5,000).
+- [note] The Remnant Room's first card on a phone is ripstop in Pearl, which reads pale.
 
 Remaining:
 7. DONE (1 Dec 2026) Hosted on Cloudflare Pages: https://szugar-studio.pages.dev, https://szugar-pipacs.pages.dev, https://szugar-kavics.pages.dev, https://szugar-remnant-room.pages.dev. Uploaded directly with wrangler; since 2 Dec a GitHub Action (.github/workflows/deploy.yml) redeploys on push once the two Cloudflare secrets are set. check_partner passes live.
 8. DONE (2 Dec 2026) Simpler phone layouts on all four sites and a new studio banner, a film rendered from the 3D engine (chosen by a judge panel over a technical flat), then review, fixes and 483 passing tests; see stage 12 of docs/DEVELOPMENT_TIMELINE.md.
-9. IN PROGRESS (2 Dec 2026) Futuristic line for the whole brand (founder's choice: garments, prints and fabrics, site styling and banner film on all four sites; logo kept), replacing the bohemian/folk look.
+9. DONE (2 Dec 2026) Futuristic "Chrome" line for the whole brand (founder's choice: garments, prints and fabrics, site styling and banner film on all four sites; logo kept), replacing the bohemian/folk look. Three directions judged (Chrome 2, Pearl 1, Y3K 0); one print enum on every site (thorn, flow, chrome, holo, plain); default outfit the cargo set; new designer pieces and 22 Remnant Room fabrics; Unbounded, Space Grotesk and Source Code Pro; the banner film re-rendered as separates; review, fixes and 483 passing tests. See stage 13 of docs/DEVELOPMENT_TIMELINE.md and docs/brand.md.
 10. NEXT, after the restyle (founder agreed 2 Dec 2026): one simpler demo story with obvious steps.
     - **Studio:** design the garment by chatting with the assistant and see it on the mannequin; then choose one ending: *pattern only* (download a real-size PDF to print at home and tape, or for extra a professional pattern on heavy paper, posted), *pattern + fabric*, or *made for me*. Add a proper PDF download to the existing tiled home printing.
     - **Pipacs and Kavics become style houses, not shops:** each assistant is a stylist with its own style; the studio asks them for pieces in their style ("cargo sleeves in Kavics style") to mix and match on the mannequin; a visitor can also chat on their sites and send a look to their studio.

@@ -171,7 +171,7 @@ test("typed figures survive a units switch and other changes, and save exactly",
   assert.equal(await page.inputValue("#m-waist"), "72");
   // a change elsewhere on the page leaves a typed, unsaved figure alone
   await page.fill("#m-hip", "103");
-  await page.click('#presets [data-preset="travel-trousers"]');
+  await page.click('#presets [data-preset="wide-legs"]');
   assert.equal(await page.inputValue("#m-hip"), "103");
   await page.check("input[name=units][value=in]", { force: true });
   await page.click("#measure-form button[type=submit]");
@@ -209,7 +209,7 @@ test("the pattern picker follows its piece when another is removed", { skip }, a
   await page.selectOption("#pattern-pick", "3");
   await page.click('#outfit-list [data-remove="0"]');
   assert.equal(await page.inputValue("#pattern-pick"), "2");
-  assert.match(await page.textContent("#pattern-summary"), /^Skirt length \(midi, A-line\)/);
+  assert.match(await page.textContent("#pattern-summary"), /^Trouser legs \(ankle, balloon\)/);
   await page.click('#outfit-list [data-remove="2"]'); // the picked piece itself
   assert.equal(await page.inputValue("#pattern-pick"), "all");
   await context.close();
@@ -220,7 +220,7 @@ test("Start again clears the work and Undo brings it back, until something else 
   const { page } = await openStudio(context);
   await page.fill("#m-bust", "104");
   await page.click("#measure-form button[type=submit]");
-  await page.click('#presets [data-preset="travel-trousers"]');
+  await page.click('#presets [data-preset="wide-legs"]');
   await page.evaluate(async () => { const { App } = await import("./js/app.js"); App.page.setPreview({ bodyChangeCm: 6 }); });
   await page.waitForFunction(() => document.querySelector("#fit-summary-live").textContent);
   const summary = await page.textContent("#fit-summary-live");
@@ -242,7 +242,7 @@ test("Start again clears the work and Undo brings it back, until something else 
   assert.equal(await active(page), "forget-work");
   await page.click("#forget-work");
   await page.waitForFunction(() => !document.querySelector("#undo-forget").hidden);
-  await page.click('#presets [data-preset="boat-maxi"]');
+  await page.click('#presets [data-preset="column"]');
   assert.equal(await page.isHidden("#undo-forget"), true);
   await context.close();
 });
@@ -405,7 +405,7 @@ test("beyond band F: the fit card never says set-aside pieces are drafted, and a
     assert.match(await page.textContent("#fit-msg"), /^Your fit follows your measurements again\. .* The studio can't draft a one-off piece yet\.$/);
     assert.equal(await page.getAttribute("#fit-msg", "class"), "form-msg bad");
     assert.equal(await page.inputValue("#fit-band"), "auto");
-    assert.match(await page.textContent("#join-list"), /Set aside: Bodice \(square neck\)\. It can't be drafted for you yet, and goes back in by itself once it can\./);
+    assert.match(await page.textContent("#join-list"), /Set aside: Bodice \(high neck\)\. It can't be drafted for you yet, and goes back in by itself once it can\./);
     assert.deepEqual(errors, []);
     await context.close();
   }
@@ -460,14 +460,14 @@ test("a phone screen stays calm: the collective shows a few pieces per designer,
   const context = await newContext({ viewport: PHONE });
   const { page, errors } = await openStudio(context);
   // the ready-made outfit in use is marked; short labels carry the full one in their name
-  assert.equal(await page.getAttribute('#presets [data-preset="folk-dress"]', "aria-pressed"), "true");
-  assert.match(await page.getAttribute('#presets [data-preset="folk-dress"]', "aria-label"), /^Puff-sleeve midi: bodice, puff sleeves and a midi skirt$/);
-  await page.click('#presets [data-preset="travel-trousers"]');
-  assert.equal(await page.getAttribute('#presets [data-preset="travel-trousers"]', "aria-pressed"), "true");
-  assert.equal(await page.getAttribute('#presets [data-preset="folk-dress"]', "aria-pressed"), "false");
+  assert.equal(await page.getAttribute('#presets [data-preset="cargo-set"]', "aria-pressed"), "true");
+  assert.match(await page.getAttribute('#presets [data-preset="cargo-set"]', "aria-label"), /^Cargo set: high-neck top, gauntlet sleeves, shorts and parachute legs$/);
+  await page.click('#presets [data-preset="wide-legs"]');
+  assert.equal(await page.getAttribute('#presets [data-preset="wide-legs"]', "aria-pressed"), "true");
+  assert.equal(await page.getAttribute('#presets [data-preset="cargo-set"]', "aria-pressed"), "false");
   assert.match(await page.textContent("#outfit-msg"), /^Outfit changed to: shorts and wide trouser legs\.$/);
   // the collective: outlined Try it on, three per designer, the rest behind "More from …"
-  await page.click('#presets [data-preset="folk-dress"]');
+  await page.click('#presets [data-preset="cargo-set"]');
   await page.click("[data-load-collective]");
   await page.waitForFunction(() => document.querySelector("#collective-msg").textContent, null, { timeout: 15000 });
   const grid = await page.evaluate(() => [...document.querySelectorAll("#collective-grid .designer")].map((d) => ({

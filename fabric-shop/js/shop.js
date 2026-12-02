@@ -16,6 +16,8 @@ const ORDER_KEYS = ["name", "email", "fulfilment", "address", "expectedVersion"]
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+// Case- and accent-insensitive text for search, so "lame" finds "lamé".
+const foldText = (s) => String(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 // A UK postcode anywhere in the address, in the official format (outward code, spaces or
 // none, inward code), such as "LS1 4AP", "sw1a1aa" or "HM1 1AA". A no-break space (which
 // some phones and pasted addresses use) counts as a space.
@@ -470,7 +472,7 @@ export class ShopPage {
     let query = "";
     if (c.query != null && c.query !== "") {
       if (typeof c.query !== "string") return refuse("query must be text.", "query");
-      query = c.query.trim().toLowerCase().slice(0, MAX_STRING);
+      query = foldText(c.query.trim()).slice(0, MAX_STRING);
     }
     let fibre = "";
     if (c.fibre != null && c.fibre !== "") {
@@ -517,10 +519,10 @@ export class ShopPage {
       if (c.stretch != null && f.stretch !== c.stretch) continue;
       if (c.directional != null && f.directional !== c.directional) continue;
       if (query) {
-        const hay = [f.name, f.fibre, f.composition, f.weave, f.description, f.drape, f.origin || "", "deadstock",
+        const hay = foldText([f.name, f.fibre, f.composition, f.weave, f.description, f.drape, f.origin || "", "deadstock",
           this.reversiblePairs(f.id).length ? "reversible pair" : "",
           ...f.goodFor, ...f.goodFor.map((t) => GOOD_FOR_LABELS[t] || ""),
-          ...f.colours.flatMap((col) => [col.name, col.family])].join(" ").toLowerCase();
+          ...f.colours.flatMap((col) => [col.name, col.family])].join(" "));
         const words = query.split(/\s+/).filter(Boolean);
         if (!words.every((w) => hay.includes(w))) continue;
       }
@@ -1127,7 +1129,7 @@ export class ShopView {
         .map(([k, v]) => el("div", {}, el("dt", { text: k }), el("dd", { text: v }))));
 
     const badges = el("p", { class: "badges" },
-      f.reversiblePair ? el("span", { class: "badge badge-pair", title: "Half of a reversible pair: a print for side 1 and a plain for side 2" }, "Reversible pair") : null,
+      f.reversiblePair ? el("span", { class: "badge badge-pair", title: "Half of a reversible pair: a statement face for side 1 and a matte plain for side 2" }, "Reversible pair") : null,
       f.directional ? el("span", { class: "badge badge-dir", title: "Has a nap or one-way design: cut all pieces the same way up" }, "Directional") : null,
       f.stretch ? el("span", { class: "badge badge-stretch" }, "Stretch") : null);
 
@@ -1528,4 +1530,13 @@ if (typeof document !== "undefined" && document.querySelector && document.queryS
   };
   takeBasketLink();
   globalThis.addEventListener?.("hashchange", takeBasketLink);
+  // The cloth strip under the hero scrolls sideways on narrow screens: while it overflows
+  // it takes keyboard focus, so it can be scrolled with the arrow keys too.
+  const strip = document.getElementById("cloth-strip");
+  if (strip && typeof ResizeObserver !== "undefined") {
+    new ResizeObserver(() => {
+      if (strip.scrollWidth > strip.clientWidth + 1) strip.setAttribute("tabindex", "0");
+      else strip.removeAttribute("tabindex");
+    }).observe(strip);
+  }
 }

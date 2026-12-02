@@ -16,7 +16,7 @@ export class AssistantMount {
   /**
    * The first chat message once the visitor has a key: what the assistant can do here.
    */
-  static GREETING = "I can find rescued deadstock fabric and reversible print-and-plain pairs, tell you where each lot came from, check stock and the price of a cut, change your basket and place a demo order for you. No payment is taken.";
+  static GREETING = "I can find rescued deadstock fabric and reversible statement-and-plain pairs, tell you where each lot came from, check stock and the price of a cut, change your basket and place a demo order for you. No payment is taken.";
 
   /**
    * The confirmation dialog's words for each irreversible action. Name each button after

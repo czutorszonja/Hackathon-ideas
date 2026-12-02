@@ -5,9 +5,9 @@ served from this folder; the site makes no font requests to other hosts.
 
 | Files | Family | Source package (npm) | Reserved Font Name |
 |---|---|---|---|
-| `righteous-latin-400-normal.woff2` | Righteous 400 | `@fontsource/righteous@5.3.0` | "Righteous" |
-| `source-code-pro-latin-{400,500,600}-normal.woff2`, `source-code-pro-latin-400-italic.woff2` | Source Code Pro | `@fontsource/source-code-pro@5.3.1` | "Source" |
-| `bungee-latin-400-normal.woff2` | Bungee 400 | `@fontsource/bungee@5.3.0` | none |
+| `unbounded-latin-{500,700}-normal.woff2` | Unbounded 500, 700 (display) | `@fontsource/unbounded@5.3.0` | none |
+| `space-grotesk-latin-{500,600}-normal.woff2` | Space Grotesk 500, 600 (labels) | `@fontsource/space-grotesk@5.3.0` | none |
+| `source-code-pro-latin-{400,500,600}-normal.woff2`, `source-code-pro-latin-400-italic.woff2` | Source Code Pro (body) | `@fontsource/source-code-pro@5.3.1` | "Source" |
 
 The files are copied byte for byte from each package's `files/` folder (`npm pack`, then
 `package/files/`). We did not re-subset or edit them. The "latin" subset is the one

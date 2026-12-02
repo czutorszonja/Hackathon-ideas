@@ -21,14 +21,14 @@ export const COLLECTIVE = [
     name: "SZUGAR × Pipacs",
     url: "http://[::1]:8082/",
     network: "http://[::1]:8082/pipacs",
-    look: "70s folk prints: poppies, market stripes and gingham",
+    look: "Liquid thorn and liquid chrome, with signal-red plains",
   },
   {
     id: "kavics",
     name: "SZUGAR × Kavics",
     url: "http://[::1]:8083/",
     network: "http://[::1]:8083/kavics",
-    look: "undyed linen, hemp and natural indigo",
+    look: "Mercury satin and pearl holo, with pearl, lilac and ice plains",
   },
 ];
 
@@ -41,58 +41,61 @@ export const STARTER_MEASUREMENTS = {
   height: 165,
 };
 
-// Cloth colours for the studio's own pieces: the SZUGAR palette (docs/brand.md). The ids
-// are what the assistant uses. `motifs` colour a print on that ground, in the order the 3D
-// preview's print textures read them: [motif, accent, dark, leaf] (gingham uses a cream
-// ground, or the motif on `light` colours).
+// Cloth colours for the studio's own pieces: the SZUGAR Chrome palette (docs/brand.md).
+// The ids are what the assistant uses. `motifs` colour a finish on that ground, in the
+// order the 3D preview's finish textures read them: [line, accent, dark, light].
 export const FACE_COLOURS = [
-  { id: "parchment", name: "Parchment", hex: "#EDE1C8", light: true, motifs: ["#BB1735", "#E8962E", "#303030", "#A69577"] },
-  { id: "oxblood", name: "Oxblood", hex: "#581213", motifs: ["#E4BF8E", "#E8962E", "#303030", "#A69577"] },
-  { id: "crimson", name: "Crimson", hex: "#BB1735", motifs: ["#EDE1C8", "#E8962E", "#581213", "#E4BF8E"] },
-  { id: "caramel", name: "Caramel", hex: "#E4BF8E", light: true, motifs: ["#BB1735", "#E8962E", "#581213", "#8C6447"] },
-  { id: "orange", name: "Orange", hex: "#E8962E", motifs: ["#581213", "#EDE1C8", "#303030", "#8C6447"] },
-  { id: "rust", name: "Rust", hex: "#8C6447", motifs: ["#E4BF8E", "#E8962E", "#303030", "#A69577"] },
-  { id: "sage", name: "Sage", hex: "#A69577", motifs: ["#581213", "#E8962E", "#303030", "#EDE1C8"] },
-  { id: "charcoal", name: "Charcoal", hex: "#303030", motifs: ["#E8962E", "#E4BF8E", "#BB1735", "#A69577"] },
+  { id: "silver", name: "Silver", hex: "#ADB1B6", light: true, motifs: ["#EEF1F4", "#7FD8E6", "#2A2F37", "#FFFFFF"] },
+  { id: "pearl", name: "Pearl", hex: "#E6E3DE", light: true, motifs: ["#C9CED6", "#7FD8E6", "#3D434C", "#FFFFFF"] },
+  { id: "graphite", name: "Graphite", hex: "#2E333B", motifs: ["#C9CED6", "#7FD8E6", "#16181C", "#EEF1F4"] },
+  { id: "gunmetal", name: "Gunmetal", hex: "#5A616B", motifs: ["#D9DDE2", "#7FD8E6", "#2A2F37", "#EEF1F4"] },
+  { id: "ice", name: "Ice", hex: "#BFD6DF", light: true, motifs: ["#EEF6F9", "#0B6477", "#3E6B78", "#FFFFFF"] },
+  { id: "lilac", name: "Lilac", hex: "#C7C0D8", light: true, motifs: ["#F1EEF7", "#7FD8E6", "#4A4270", "#FFFFFF"] },
+  { id: "signal", name: "Signal red", hex: "#B3122B", motifs: ["#E9ECEF", "#7FD8E6", "#5E0A17", "#F3F5F7"] },
+  { id: "black", name: "Black", hex: "#16181C", motifs: ["#B9C0CA", "#7FD8E6", "#000000", "#E9ECEF"] },
 ];
 
-// Side 1 is the print (or a plain); side 2 is always a plain.
-export const SIDE1_PRINTS = ["poppy", "stripe", "gingham", "plain"];
+// Side 1 is a statement finish (or a plain); side 2 is always a matte plain. The same
+// enum, in this order, is used by the designers' catalogues and the 3D preview.
+export const SIDE1_PRINTS = ["thorn", "flow", "chrome", "holo", "plain"];
+
+// What each finish is called on the page and in face names ("Liquid thorn on silver").
+export const PRINT_NAMES = { thorn: "Liquid thorn", flow: "Mercury", chrome: "Liquid chrome", holo: "Pearl holo" };
 
 // The studio's own cloth, until the visitor picks another.
 export const STUDIO_FACES = {
-  side1: { print: "poppy", colour: "parchment" },
-  side2: { colour: "oxblood" },
+  side1: { print: "thorn", colour: "silver" },
+  side2: { colour: "graphite" },
 };
 
 // Ready-made outfits for the builder. The first one is on the page when it opens.
 export const PRESETS = [
   {
-    id: "folk-dress",
-    label: "Bodice, puff sleeves and a midi skirt",
+    id: "cargo-set",
+    label: "High-neck top, gauntlet sleeves, shorts and parachute legs",
     modules: [
-      { kind: "bodice", options: { neckline: "square" } },
-      { kind: "sleeve", options: { length: "elbow", shape: "puff" } },
-      { kind: "skirt-base", options: {} },
-      { kind: "skirt-length", options: { length: "midi", shape: "a-line" } },
+      { kind: "bodice", options: { neckline: "high" } },
+      { kind: "sleeve", options: { length: "wrist", shape: "straight" } },
+      { kind: "shorts-base", options: {} },
+      { kind: "trouser-leg", options: { length: "ankle", shape: "balloon" } },
     ],
   },
   {
-    id: "travel-trousers",
+    id: "column",
+    label: "High-neck top, gauntlet sleeves and a column maxi",
+    modules: [
+      { kind: "bodice", options: { neckline: "high" } },
+      { kind: "sleeve", options: { length: "wrist", shape: "straight" } },
+      { kind: "skirt-base", options: {} },
+      { kind: "skirt-length", options: { length: "maxi", shape: "straight" } },
+    ],
+  },
+  {
+    id: "wide-legs",
     label: "Shorts and wide trouser legs",
     modules: [
       { kind: "shorts-base", options: {} },
       { kind: "trouser-leg", options: { length: "ankle", shape: "wide" } },
-    ],
-  },
-  {
-    id: "boat-maxi",
-    label: "Boat-neck bodice, bell sleeves and a maxi",
-    modules: [
-      { kind: "bodice", options: { neckline: "boat" } },
-      { kind: "sleeve", options: { length: "wrist", shape: "bell" } },
-      { kind: "skirt-base", options: {} },
-      { kind: "skirt-length", options: { length: "maxi", shape: "flared" } },
     ],
   },
 ];
