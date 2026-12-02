@@ -2,7 +2,7 @@
 # Needs two repository secrets (Settings > Secrets and variables > Actions):
 #   CLOUDFLARE_API_TOKEN   a Cloudflare API token with "Cloudflare Pages: Edit"
 #   CLOUDFLARE_ACCOUNT_ID  the Cloudflare account that owns the four Pages projects
-# See deploy/DEPLOY.md.
+# See deploy/DEPLOY.md ("Automatic updates").
 name: Deploy sites
 
 on:
