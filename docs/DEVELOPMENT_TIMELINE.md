@@ -1,6 +1,6 @@
 # SZUGAR: development timeline
 
-A dated record of how this project was made, for future reference. It covers 28 to 30 November 2026.
+A dated record of how this project was made, for future reference. It covers 28 November to 2 December 2026.
 All times are UTC. Accuracy matters more than polish here: where something is uncertain, it says so.
 
 ## What SZUGAR is
@@ -39,9 +39,12 @@ on a consent card.
 - **The screenshots were captured automatically.** Those in stages 2 to 8 were taken by the test and
   review agents while they checked the work; nobody staged them for this document. They are picked from
   about 2,800 images (screenshots, pattern renders and a few copied brand files). Those in stage 10 were
-  taken by a script on purpose, to record the current state. All are shrunk to keep the repository small.
+  taken by a script on purpose, to record the current state. Those in stage 12 were taken by the workflow's
+  own scripts, before and after the changes, and the two banner strips were put together for this document.
+  All are shrunk to keep the repository small.
 - **This document** was also written by Claude Code, on 30 November 2026, at the founder's request, and
-  brought up to date the same evening (stages 9 and 10). It was put together from the git history, the
+  brought up to date the same evening (stages 9 and 10), on 1 December (stage 11) and on 2 December
+  (stage 12). It was put together from the git history, the
   image files' times, the agents' own reports and the session record.
 
 The drafting follows Aldrich, *Metric Pattern Cutting for Women's Wear*, adapted to the Fit Standard.
@@ -442,6 +445,126 @@ the four sites online on Cloudflare Pages, one project and one HTTPS origin per 
 between the live origins), the Devpost write-up and the demo video, before 11 January 2027. The sites were
 uploaded directly from the build, so a push to GitHub does not update them by itself yet.
 
+## 12. Simpler phone experience and a new banner (1 December 2026, about 23:20 – 2 December 2026, about 03:15)
+
+**Why.** The founder asked for two things, looking at the sites on a phone. First, about the studio banner:
+"maybe a video of showing how pieces are being assembled, taken the sleeve down, put a new sleeve etc,
+something that shows the idea … but maybe less like a drawing, more professional looking". Second: "feels
+like a lot of information, and a lot to look at and click, any way we can simplify the user experience?"
+The founder set the direction; Claude Code did the work as one automated workflow of builders, a judge
+panel, reviewers and fixers.
+
+**Times are approximate.** They come from the modification times of the working files in
+`scratch/ux/` (which git ignores) and the clock at the end, not from a log, so each can be a few minutes out.
+
+| Time (UTC, approx.) | What happened |
+|---|---|
+| 1 Dec, 23:23–23:32 | "Before" screenshots of all four sites at phone (390 px) and desktop (1280 px) widths, plus a scripted visit on each. |
+| 23:37 – 2 Dec, 00:18 | Two banner candidates built side by side: **A**, a technical flat drawn as an SVG animation (23:43–23:49), and **B**, a short film rendered from the studio's own 3D engine (first encode 00:14). |
+| shortly after 00:18 | A judge panel compared them and chose **B** (below). |
+| 00:27–01:15 | Phone layouts simplified on all four sites ("after" shots: designers 00:42–00:55, studio 01:01–01:15, The Remnant Room 01:09–01:14). |
+| 01:22–02:06 | The film reworked after the judges' notes and fitted into the studio's hero; checked at 320, 375, 390 px and 1280 px (02:03). |
+| 01:59 | Work-in-progress commit `41e1bf0`. |
+| 02:23–02:30 | Independent review of all four sites. |
+| 02:28–03:01 | Fix round: studio, The Remnant Room, the designer template; agent contract checks; the film rendered once more (02:53–03:00). |
+| 03:08–03:10 | Final verification. |
+| about 03:15 | This section written. |
+
+**The two banner candidates and the judges' decision.** The judges looked at every phone and desktop
+frame of both, the full-page screenshots, the reduced-motion stills and frames pulled straight from the
+film.
+
+- **A (technical flat)** told the clearest story: the pieces part along gold zip lines, slide away, and
+  the knee length drops and is swapped for a midi. It was very light (59 KB, no extra requests). But, in the
+  judges' words, "this is still a drawing": a cleaner one, a well-made line sheet, but flat fills and stiff
+  sleeves still read as a vector illustration, which is what the founder wanted to move away from. On a
+  phone the garment was only about 200 px tall, and on desktop the banner was cut off at the fold.
+- **B (film from the 3D engine)** was what the founder asked for: a real outfit on a dress form, soft
+  studio light, warm paper and believable drape. It uses the same engine as the studio's "See it on you"
+  step, so the banner is an honest preview of the product. It weighs about 0.6 MB per visit.
+- **Winner: B**, but "not yet ship quality". The judges found no readable zip on screen (so "Unzip a
+  sleeve" looked like a sleeve sliding down the arm), sleeves turning see-through while still on the arm, a
+  double-exposed outfit at the loop's cross-fade, and a muddy inside-out step.
+
+The shipped film fixes those: a gold zip shows on every join in every frame, pieces stay solid and leave
+or arrive through the frame edge, the inside-out step is one full turn of the form with the faces swapped
+in one cut as it passes side-on, and a paper wipe takes it back to the start. It is 14 s, 960 × 600, silent,
+as WebM (VP9) and MP4 (H.264) with a poster image: 950,429 bytes in all with its script. Captions are
+HTML, top left. It has a 44 px pause button, and with reduced motion it shows a still with a "Play the film"
+button and never plays by itself.
+
+![Banner candidates A and B](timeline/2026-12-02_0014_banner-candidates-a-b.jpg)
+*1–2 December 2026, frames from both candidates at the same steps (A drawn 23:49 UTC, B encoded 00:14
+UTC): five pieces, unzip a sleeve, zip on another, change the length, turn it inside out. Top: A, the
+technical flat. Bottom: B, the first film from the 3D engine, which the judges chose. Put side by side for
+this document.*
+
+![Frames from the shipped banner film](timeline/2026-12-02_0300_banner-film-frames.jpg)
+*2 December 2026, 03:00 UTC (file time of the shipped film). Six frames pulled from
+`studio/media/hero-film.mp4` and cropped to the dress form: gold zips on every join, a puff sleeve unzips,
+bell sleeves zip on, the knee length drops, a striped midi zips on, then the form turns and the outfit is on
+its plain side.*
+
+**What was simplified.** Presentation only: no agent action, network, `standard.js` copy or studio page API
+changed, and everything a visitor or an agent could do before can still be reached. A shared helper,
+`js/ux.js` (the same file on every site), opens a folded section when something inside it changes, so an
+agent's change is always visible.
+
+- **Studio.** On phones the six step links left the masthead, which is now one 56 px row. A bottom bar
+  shows where you are, the next step as one button, "Steps" (the same links as a sheet) and "Ask". The first
+  screen is the Puzzleware tag, headline, banner, one line of copy and one action, "Start with your
+  measurements". Long notes fold behind "More". The outfit presets got short labels and show which one is
+  in use, the fabric totals are said once, and before an AI key is set "Ask" goes to the settings, with one
+  filled button there instead of three.
+- **SZUGAR × Pipacs and SZUGAR × Kavics** (edited once in `designers/_template`, then synced). A one-row
+  header with Pieces and Bag, a one-line demo notice, a smaller monogram, the pieces nearer the top with the
+  band picker and a folded filter ("Filter · 9 pieces"), and "Ask" at the bottom.
+- **The Remnant Room.** A shorter introduction, a one-line demo notice, search, "Filters" and "Reversible
+  pairs" near the top, and the first fabric on the first screen, with "Ask" at the bottom.
+
+![Studio on a phone, before](timeline/2026-12-01_2323_studio-phone-before.jpg)
+*1 December 2026, 23:23 UTC. Before: the studio's first screen on a phone (390 × 844), with the flat
+drawing as the banner.*
+
+![Studio on a phone, after](timeline/2026-12-02_0309_studio-phone-after.jpg)
+*2 December 2026, 03:09 UTC. After: one masthead row, the film in the banner, one action, and the bottom
+bar with "Steps" and "Ask".*
+
+![SZUGAR × Pipacs on a phone, before](timeline/2026-12-01_2323_pipacs-phone-before.jpg)
+*1 December 2026, 23:23 UTC. Before: SZUGAR × Pipacs on a phone.*
+
+![SZUGAR × Pipacs on a phone, after](timeline/2026-12-02_0309_pipacs-phone-after.jpg)
+*2 December 2026, 03:09 UTC. After: the pieces, the band picker and the filter are on the first screen.
+SZUGAR × Kavics has the same layout.*
+
+![The Remnant Room on a phone, before](timeline/2026-12-01_2330_remnant-room-phone-before.jpg)
+*1 December 2026, 23:30 UTC. Before: The Remnant Room on a phone.*
+
+![The Remnant Room on a phone, after](timeline/2026-12-02_0309_remnant-room-phone-after.jpg)
+*2 December 2026, 03:09 UTC. After: search, filters and the first fabric on the first screen.*
+
+**Review.** An independent review (02:23–02:30) found only minor issues: three equal filled buttons in
+the assistant's settings, a fit heading hidden under the masthead and a repeated "Next" button, preset
+labels cut off with no selected state, the fabric total said three times, the main action hidden behind
+the bar on a 320 × 640 screen, two "Back" buttons at once, and a cross-fade in the film's inside-out step.
+All were fixed in the fix round (02:28–03:01). Two small notes stay open and are listed in `PLAN.md`.
+
+**Verification** (03:08–03:10, on the working copy):
+- `npm test`: 483 of 483 pass (studio 288, The Remnant Room 69, Pipacs 60, Kavics 60, hosting scripts 6).
+- `build_network.mjs --check` is up to date for all four networks. The studio's instructions are still
+  4,855 characters (budget 5,000), and a studio model request in the contract check was about 16,300
+  characters.
+- `designers/sync.mjs`, run on a copy, gives files identical to `designers/pipacs` and `designers/kavics`;
+  all four copies of `standard.js` are byte-identical; the committed origins are still the local profile.
+- `node scripts/set-origins.mjs cloudflare --out …` builds all four hosted sites, banner files included,
+  and leaves the repository on local.
+- Playwright at 390 × 844 (touch) and 1280 × 900: all four sites load with no console errors and no
+  sideways scroll. Agent contract checks, with a mocked AI model (no real model was used), ran the
+  studio assistant through consent cards for Kavics and The Remnant Room, the bag and basket windows, and
+  a declined consent, and ran each site's own actions.
+
+The live sites on Cloudflare Pages were not updated in this round; they still show the stage 11 version.
+
 ---
 
 ## Commits
@@ -479,9 +602,10 @@ runtime) and the sample 3D scan, not hand-written code. Commit 15 is mostly this
   commits pushed within minutes of being made. At 18:45 UTC on 30 November 2026 the GitHub branch `main` pointed at `927db4a`, so all 16 commits above are on GitHub. Commit `feaa1d8` was
   replaced by `2af3cb1` on 29 November (author details corrected, same files), so it no longer exists.
 - **Screenshot dates come from the image files' modification times** on the build machine, read on
-  30 November 2026. The file names in `docs/timeline/` carry that date and time. Copying, resizing and
+  30 November 2026 (2 December for stage 12). The file names in `docs/timeline/` carry that date and time. Copying, resizing and
   committing the images does not change what the names say, but file times are weaker evidence than git
-  history. Three images are two screenshots put together (two in stage 8, one in stage 10), and the two
+  history. Five images are put together from several screenshots or frames (two in stage 8, one in stage 10 and
+  the two banner strips in stage 12), and the two
   full-page studio images in stage 10 are one long screenshot cut into columns; their captions say so.
 - **The full review reports live in the workflow logs** of the Claude Code session, not in this
   repository. The working scripts and the full set of screenshots were kept in `scratch/`, which git

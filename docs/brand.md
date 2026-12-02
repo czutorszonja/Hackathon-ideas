@@ -80,10 +80,12 @@ One, Monoton (hard to read), Gloock and Fraunces (too bookish).
   takes it back to the start. Side 1 is always a print (poppy, stripe) and side 2 one plain (oxblood).
   Pieces stay solid while they move and leave or arrive through the frame edge. The captions are HTML
   (Righteous in oxblood, a Source Code Pro step line, a Bungee "Side 1 · print" label), top left, clear of
-  the figure. It fills the banner slot (`.hero-media`, 16:10, at most 34 % of a phone screen); the monogram
-  stamp sits on its top right corner. On phones the order is the Puzzleware tag, headline, banner, one line of
-  copy, then one action, so "Start with your measurements" is on the first screen down to 320 px.
-  To render it again, see `scratch/ux/hero-b/` (harness3, render3, encode3; not committed).
+  the figure. It fills the banner slot (`.hero-media`, 16:10, at most 34 % of a phone screen and smaller on
+  short phones); the monogram stamp sits on its top right corner. On phones the order is the Puzzleware tag,
+  headline, banner, one line of copy, then one action, so "Start with your measurements" is on the first
+  screen, clear of the bottom bar, from 375 × 667 up. The film counts the four pieces the studio drafts: a pair
+  of sleeves is one piece.
+  To render it again, see `scratch/ux/hero-b/` (harness4, render4, then `encode3.sh <frames> 34 25 960`; not committed). The faces change in one cut as the form passes side-on, never a cross-fade.
 
 ## Components
 - **Forms**: the field title sits above the input and the hint goes *under* it (CSS `order`), so inputs in a row

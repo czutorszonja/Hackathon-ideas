@@ -53,6 +53,19 @@ function reveal(node, opts = {}) {
   return node;
 }
 const OPTIONAL_KEYS = ["upperArm", "thigh", "backLength", "armLength"];
+// pieces shown per designer before "More from …"
+const COLLECTIVE_FIRST = 3;
+// the ready-made outfits' button words (config.js keeps the full labels the assistant reads)
+const PRESET_SHORT = { "folk-dress": "Puff-sleeve midi", "travel-trousers": "Shorts + wide legs", "boat-maxi": "Bell-sleeve maxi" };
+/** The ready-made outfit the outfit is now, piece for piece, or null. */
+function presetInUse(modules) {
+  const same = (a, b) => JSON.stringify(Object.entries(a).sort()) === JSON.stringify(Object.entries(b).sort());
+  const p = PRESETS.find((x) => x.modules.length === modules.length && x.modules.every((m, i) => {
+    const mod = modules[i];
+    return !mod.source && mod.kind === m.kind && same(mod.options || {}, { ...MODULES[m.kind].defaults, ...m.options });
+  }));
+  return p ? p.id : null;
+}
 
 /** A small two-face swatch: side 1 over side 2, as the cloth looks folded back. */
 function faceDots(faces, label) {
@@ -76,6 +89,7 @@ export class PageView {
     this.patternIndex = null;
     this.layoutIndex = 0;
     this.collectiveKind = "all";
+    this.collectiveOpen = new Set(); // designers whose "More from …" the visitor opened
     this.keys = {};
     this.marked = new Map();
   }
@@ -276,9 +290,10 @@ export class PageView {
       // with every piece taken out there is no fit to name: the note says why
       if (result.note) this.setMsg(msg, `${result.setAside ? "" : "Saved. "}${result.note}${result.outfit.empty ? "" : ` ${this.fitHeadline(result.fit, result.outfit)}`}`, result.setAside ? "bad" : "ok");
       else this.setMsg(msg, result.outfit.empty ? "Saved." : `Saved. ${this.fitHeadline(result.fit, result.outfit)} Your outfit below is redrafted.`, "ok");
-      // the answer is the fit card: bring its headline into view (focus stays; the message says it)
+      // the answer is the fit card: bring its headline into view, under its "Your fit" heading,
+      // clear of the sticky masthead (focus stays; the message says it)
       const head = $("#fit-headline");
-      if (window.UX && !window.UX.inView(head)) head.scrollIntoView({ block: "start", behavior: window.UX.reducedMotion() ? "auto" : "smooth" });
+      if (window.UX && !window.UX.inView(head)) $("#fit-h").scrollIntoView({ block: "start", behavior: window.UX.reducedMotion() ? "auto" : "smooth" });
     });
     // a starter figure is selected when its box is entered, so typing replaces it at once
     form.addEventListener("focusin", (e) => {
@@ -520,14 +535,17 @@ export class PageView {
   bindOutfit() {
     const presets = $("#presets");
     for (const p of PRESETS) {
-      presets.append(el("button", { type: "button", class: "btn ghost small", dataset: { preset: p.id }, text: p.label }));
+      // a short label that fits a phone; the full one is said too, after it
+      const short = PRESET_SHORT[p.id];
+      presets.append(el("button", { type: "button", class: "btn ghost small", dataset: { preset: p.id }, "aria-pressed": "false", "aria-label": short ? `${short}: ${p.label.toLowerCase()}` : null, text: short || p.label }));
     }
     presets.addEventListener("click", (e) => {
       const b = e.target.closest("[data-preset]");
       if (!b) return;
       this.editOpen = null;
       const r = this.page.usePreset(b.dataset.preset);
-      this.outfitMsg($("#outfit-msg"), r.ok ? `Outfit changed to: ${b.textContent.toLowerCase()}.` : r.reason, r.ok ? "ok" : "bad");
+      const label = PRESETS.find((p) => p.id === b.dataset.preset).label;
+      this.outfitMsg($("#outfit-msg"), r.ok ? `Outfit changed to: ${label.toLowerCase()}.` : r.reason, r.ok ? "ok" : "bad");
     });
 
     // add a studio piece
@@ -593,16 +611,16 @@ export class PageView {
           other.setAttribute("aria-expanded", String(on));
           $(`#${other.getAttribute("aria-controls")}`).hidden = !on;
         }
-        this.editOpen = open ? index : null;
-        this.editKind = open ? this.page.modules[index].kind : null;
+        // the open row follows its piece (by object, as flashModule does), not its index
+        this.editOpen = open ? this.page.modules[index] : null;
+        this.editIndex = open ? index : -1;
         return;
       }
       const b = e.target.closest("[data-remove]");
       if (!b) return;
       const index = Number(b.dataset.remove);
       const name = this.page.getState().outfit.modules[index].name;
-      if (this.editOpen === index) this.editOpen = null;
-      else if (this.editOpen > index) this.editOpen -= 1;
+      if (this.editOpen === this.page.modules[index]) this.editOpen = null;
       const r = this.page.removeModule(index);
       const left = this.page.modules.length;
       this.outfitMsg($("#outfit-msg"), r.ok ? `Removed: ${name.toLowerCase()}.${left ? "" : " Your outfit is empty: add a piece, or pick a ready-made outfit."}` : r.reason, r.ok ? "ok" : "bad");
@@ -626,6 +644,12 @@ export class PageView {
       const retry = e.target.closest("[data-retry]");
       if (retry) this.loadCollective([COLLECTIVE.find((d) => d.id === retry.dataset.retry)]);
     });
+    // "More from …" stays open across redraws (a new fit, a filter change)
+    $("#collective-grid").addEventListener("toggle", (e) => {
+      const d = e.target;
+      if (!d.matches || !d.matches("details.piece-more")) return;
+      if (d.open) this.collectiveOpen.add(d.dataset.designer); else this.collectiveOpen.delete(d.dataset.designer);
+    }, true);
   }
 
   // ----- the collective's catalogues -----
@@ -1053,7 +1077,15 @@ export class PageView {
       }, 2000);
     }
     this.newIndex = this.flashModule ? mods.indexOf(this.flashModule) : -1;
-    if (this.editOpen != null && (!mods[this.editOpen] || mods[this.editOpen].kind !== this.editKind)) this.editOpen = null;
+    // the open Edit row follows its piece when rows above it go (the visitor's ✕ or the
+    // assistant's remove); a piece redrawn in place (an option or its cloth changed) keeps it open
+    if (this.editOpen) {
+      const at = mods.indexOf(this.editOpen);
+      const slot = mods[this.editIndex];
+      if (at !== -1) this.editIndex = at;
+      else if (prev && prev !== mods && mods.length === prev.length && slot && !prev.includes(slot) && slot.kind === this.editOpen.kind) this.editOpen = slot;
+      else { this.editOpen = null; this.editIndex = -1; }
+    }
     // Rebuilt whenever anything a card shows changes, including the fit sentence and warnings.
     this.rebuild(list, JSON.stringify([o.modules.map((m) => [m.kind, m.options, m.madeBy, m.faces, m.band, m.fitMode, m.fitNow, m.warnings, m.shownIn3D, m.notShownBecause]), st.version > 0 && st.faces]), () => {
       if (!o.modules.length) return el("li", { class: "empty" }, "Your outfit is empty. Pick a ready-made outfit above, or add a piece.");
@@ -1066,8 +1098,8 @@ export class PageView {
           : el("label", { class: "inline" }, cap(name), el("select", { dataset: { option: name, fk: `opt-${i}-${name}` }, "aria-label": `${spec.label}: ${name}` },
             values.map((v) => el("option", { value: v, text: optionLabel(v), selected: v === m.options[name] })))));
         const fit = m.fitNow;
-        const cloth = fromDesigner ? null : el("details", { class: "cloth" },
-          el("summary", { text: m.faces.ownCloth ? "Its own cloth" : "Cloth: same as the outfit" }),
+        const cloth = fromDesigner ? null : el("details", { class: "more cloth" },
+          el("summary", { class: "more__sum" }, el("span", { class: "more__line", text: m.faces.ownCloth ? "Its own cloth" : "Cloth: same as the outfit" }), el("span", { class: "more__hint", "aria-hidden": "true", text: "More" })),
           el("div", { class: "cloth-row" },
             el("label", { class: "inline" }, "Side 1", el("select", { dataset: { cloth: "side1.print", fk: `c1p-${i}` } },
               el("option", { value: "outfit", text: "outfit cloth" }), SIDE1_PRINTS.map((p) => el("option", { value: p, text: p, selected: m.faces.ownCloth && this.page.modules[i].faces.side1.print === p })))),
@@ -1077,7 +1109,7 @@ export class PageView {
               el("option", { value: "outfit", text: "outfit plain" }), FACE_COLOURS.map((c) => el("option", { value: c.id, text: c.name, selected: m.faces.ownCloth && this.page.modules[i].faces.side2.colour === c.id }))))));
         // a compact row (swatch, name, band, fit, cloth) with its options, fit sentence and
         // cloth behind Edit; warnings stay in view
-        const open = this.editOpen === i;
+        const open = Boolean(this.editOpen) && this.editIndex === i;
         const note = (text, warn) => el("p", { class: `note${warn ? " warn" : ""}`, text });
         return el("li", { class: `module-card ${spec.role}${m.shownIn3D ? "" : " not-worn"}${this.newIndex === i ? " is-new" : ""}`, dataset: { index: i, uxEdit: "" } },
           el("div", { class: "module-row" },
@@ -1115,6 +1147,8 @@ export class PageView {
       : problems ? `How the pieces join: ${problems} thing${problems > 1 ? "s" : ""} to check`
         : o.modules.length === 1 ? "One piece: nothing to join yet" : `All ${o.modules.length} pieces join`;
     this.clearRefusal($("#add-form"), $("#add-msg"));
+    const inUse = presetInUse(mods);
+    for (const b of $$("#presets [data-preset]")) b.setAttribute("aria-pressed", String(b.dataset.preset === inUse));
     // studio cloth
     const ch = st.faces.studioCloth.choice;
     this.setValue($("#cloth-print"), ch.side1.print);
@@ -1158,25 +1192,34 @@ export class PageView {
       } else {
         const pieces = d.piecesInYourFit.filter((p) => this.collectiveKind === "all" || p.kind === this.collectiveKind);
         const hidden = c.pieces.filter((p) => this.collectiveKind === "all" || p.kind === this.collectiveKind).length - pieces.length;
+        const short = d.name.replace("SZUGAR × ", "");
+        const card = (p) => {
+          const full = c.pieces.find((x) => x.id === p.pieceId);
+          const offer = p.yourBand && p.yourBand.stock > 0
+            ? `Band ${p.yourBand.band} · £${p.yourBand.priceGBP} · ${p.yourBand.stock} in stock`
+            : `Made to measure · £${p.madeToMeasure.priceGBP}${p.madeToMeasure.weeks ? ` · about ${p.madeToMeasure.weeks} weeks` : ""}`;
+          const size = p.yourBand && p.yourBand.stock > 0 ? p.yourBand.band : "MTM";
+          return el("li", { class: "piece" },
+            faceDots(full.faces),
+            el("div", { class: "piece-text" },
+              el("h4", { text: p.name }),
+              el("p", { class: "piece-kind", text: `${MODULES[p.kind].label}${optionsText(p.kind, p.options) ? ` · ${optionsText(p.kind, p.options)}` : ""}` }),
+              el("p", { class: "piece-faces", text: `${p.faces.side1} / ${p.faces.side2}` }),
+              el("p", { class: "piece-offer", text: offer })),
+            el("div", { class: "piece-actions" },
+              el("button", { type: "button", class: "btn small ghost", dataset: { addPiece: p.pieceId, designer: d.id, name: p.name, fk: `add-${p.pieceId}` }, text: "Try it on" }),
+              outLink(`${d.url}#bag=${encodeURIComponent(p.pieceId)}:${size}:1`, `Put in my ${short} bag ↗`, { class: "small-link" })));
+        };
+        // the first few in view; the rest one tap away, so a phone screen is not all buttons
+        const first = pieces.slice(0, COLLECTIVE_FIRST);
+        const rest = pieces.slice(COLLECTIVE_FIRST);
+        const more = rest.length ? el("details", { class: "more piece-more", open: this.collectiveOpen.has(d.id), dataset: { designer: d.id } },
+          el("summary", { class: "more__sum" }, el("span", { class: "more__line", text: `More from ${short} (${rest.length})` }), el("span", { class: "more__hint", "aria-hidden": "true", text: "More" })),
+          el("ul", { class: "piece-list" }, rest.map(card))) : null;
         body = el("div", {},
-          pieces.length ? el("ul", { class: "piece-list" }, pieces.map((p) => {
-            const full = c.pieces.find((x) => x.id === p.pieceId);
-            const offer = p.yourBand && p.yourBand.stock > 0
-              ? `Band ${p.yourBand.band} · £${p.yourBand.priceGBP} · ${p.yourBand.stock} in stock`
-              : `Made to measure · £${p.madeToMeasure.priceGBP}${p.madeToMeasure.weeks ? ` · about ${p.madeToMeasure.weeks} weeks` : ""}`;
-            const size = p.yourBand && p.yourBand.stock > 0 ? p.yourBand.band : "MTM";
-            return el("li", { class: "piece" },
-              faceDots(full.faces),
-              el("div", { class: "piece-text" },
-                el("h4", { text: p.name }),
-                el("p", { class: "piece-kind", text: `${MODULES[p.kind].label}${optionsText(p.kind, p.options) ? ` · ${optionsText(p.kind, p.options)}` : ""}` }),
-                el("p", { class: "piece-faces", text: `${p.faces.side1} / ${p.faces.side2}` }),
-                el("p", { class: "piece-offer", text: offer })),
-              el("div", { class: "piece-actions" },
-                el("button", { type: "button", class: "btn small primary", dataset: { addPiece: p.pieceId, designer: d.id, name: p.name, fk: `add-${p.pieceId}` }, text: "Try it on" }),
-                outLink(`${d.url}#bag=${encodeURIComponent(p.pieceId)}:${size}:1`, `Put in my ${d.name.replace("SZUGAR × ", "")} bag ↗`, { class: "small-link" })));
-          })) : el("p", { text: `Nothing of this kind from ${d.name} in your fit right now.` }),
-          hidden > 0 ? el("p", { class: "hint", text: `${hidden} more piece${hidden > 1 ? "s are" : " is"} not in stock in your band; every piece can also be made to measure at ${d.name}.` }) : null);
+          pieces.length ? el("ul", { class: "piece-list" }, first.map(card)) : el("p", { text: `Nothing of this kind from ${d.name} in your fit right now.` }),
+          more,
+          hidden > 0 ? el("p", { class: "hint", text: `${hidden} other piece${hidden > 1 ? "s are" : " is"} not in stock in your band; every piece can also be made to measure at ${d.name}.` }) : null);
       }
       return el("section", { class: "designer", "aria-label": d.name }, head, body);
     }));

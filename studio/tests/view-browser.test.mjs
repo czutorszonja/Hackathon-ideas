@@ -455,3 +455,44 @@ test("on a phone, nothing the assistant changes stays out of sight, and Ask is o
   assert.deepEqual(errors, []);
   await context.close();
 });
+
+test("a phone screen stays calm: the collective shows a few pieces per designer, presets say which is in use, Edit follows its piece", { skip, timeout: 60000 }, async () => {
+  const context = await newContext({ viewport: PHONE });
+  const { page, errors } = await openStudio(context);
+  // the ready-made outfit in use is marked; short labels carry the full one in their name
+  assert.equal(await page.getAttribute('#presets [data-preset="folk-dress"]', "aria-pressed"), "true");
+  assert.match(await page.getAttribute('#presets [data-preset="folk-dress"]', "aria-label"), /^Puff-sleeve midi: bodice, puff sleeves and a midi skirt$/);
+  await page.click('#presets [data-preset="travel-trousers"]');
+  assert.equal(await page.getAttribute('#presets [data-preset="travel-trousers"]', "aria-pressed"), "true");
+  assert.equal(await page.getAttribute('#presets [data-preset="folk-dress"]', "aria-pressed"), "false");
+  assert.match(await page.textContent("#outfit-msg"), /^Outfit changed to: shorts and wide trouser legs\.$/);
+  // the collective: outlined Try it on, three per designer, the rest behind "More from …"
+  await page.click('#presets [data-preset="folk-dress"]');
+  await page.click("[data-load-collective]");
+  await page.waitForFunction(() => document.querySelector("#collective-msg").textContent, null, { timeout: 15000 });
+  const grid = await page.evaluate(() => [...document.querySelectorAll("#collective-grid .designer")].map((d) => ({
+    first: d.querySelectorAll(":scope > div > .piece-list > .piece").length,
+    more: d.querySelector("details.piece-more") ? [d.querySelector("details.piece-more").open, d.querySelectorAll("details.piece-more .piece").length, d.querySelector("details.piece-more .more__line").textContent] : null,
+    filled: d.querySelectorAll(".btn.primary").length,
+  })));
+  for (const d of grid) {
+    assert.ok(d.first <= 3, JSON.stringify(d));
+    assert.equal(d.filled, 0);
+    if (d.more) { assert.equal(d.more[0], false); assert.match(d.more[2], new RegExp(`^More from (Pipacs|Kavics) \\(${d.more[1]}\\)$`)); }
+  }
+  // Edit stays on its piece when the assistant takes out a row above it
+  await page.click('#outfit-list [data-edit="2"]');
+  const name = await page.evaluate(() => document.querySelectorAll("#outfit-list .module-name")[2].textContent);
+  await page.evaluate(async () => { const { App } = await import("./js/app.js"); App.page.removeModule(0); });
+  const open = await page.evaluate(() => [...document.querySelectorAll("#outfit-list > li")].filter((li) => !li.querySelector(".module-edit").hidden).map((li) => li.querySelector(".module-name").textContent));
+  assert.deepEqual(open, [name]);
+  // the bar names a movement change by the assistant, and its controls come into view
+  await page.waitForTimeout(1600);
+  await page.evaluate(async () => { const { App } = await import("./js/app.js"); App.page.setPreview({ autoRotate: true }); });
+  assert.match(await page.textContent("#bar-status"), /^3D view changed by the assistant$/);
+  assert.equal(await page.evaluate(() => document.querySelector(".preview-more").open), true);
+  // the fit card's own "Next" link is left to the bar on phones
+  assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector(".fit-next")).display), "none");
+  assert.deepEqual(errors, []);
+  await context.close();
+});

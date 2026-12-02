@@ -1199,6 +1199,8 @@ export class DesignerShopView {
     // Shown after a successful add, beside the status line.
     refs.viewBag = el("a", { class: "view-bag", href: "#bag", text: "View bag" });
     refs.viewBag.hidden = true;
+    // said once: hidden while Made to measure is chosen, because the status line gives it then
+    refs.mtm = el("p", { class: "mtm-line", text: `Made to measure: ${p.madeToMeasure.price}, about ${p.madeToMeasure.weeks} weeks.` });
     const update = () => {
       this.updateCard(p.id);
       if (refs.status.textContent) this.announce(refs.status.textContent);
@@ -1239,7 +1241,7 @@ export class DesignerShopView {
             el("p", { class: "desc", text: p.description }),
             refs.fits,
             refs.chips,
-            el("p", { class: "mtm-line", text: `Made to measure: ${p.madeToMeasure.price}, about ${p.madeToMeasure.weeks} weeks.` }),
+            refs.mtm,
             el("label", { for: qtyId, class: "qty-label" }, "Quantity", refs.qty)))));
     this.updateCard(p.id);
     return card;
@@ -1257,6 +1259,7 @@ export class DesignerShopView {
     // The "View bag" link belongs to the status it was shown with.
     refs.viewBag.hidden = true;
     const size = refs.size.value;
+    refs.mtm.hidden = false;
     refs.fits.textContent = size === MTM
       ? `${fitsText(p.kind)} ${madeToMeasureJoinText(p.kind)}`
       : fitsText(p.kind, BAND_IDS.includes(size) ? size : null);
@@ -1276,6 +1279,7 @@ export class DesignerShopView {
       const when = check.size === MTM ? `, made for you in about ${check.weeks} weeks` : `, ${check.stock} in stock`;
       refs.status.textContent = `${check.sizeLabel}: ${check.price}${when}.`;
       refs.status.className = "buy-status is-ok";
+      refs.mtm.hidden = check.size === MTM;
     }
   }
 
@@ -1398,6 +1402,8 @@ export class DesignerShopView {
     go.hidden = !label;
     // js/ux.js draws the same in the bar (and shows only Ask when there is no label).
     globalThis.UX?.bar?.set({ status, mainLabel: label, mainHref: "#bag" });
+    // presentation only: the hero's action steps back while the bar offers Check out
+    globalThis.document?.body?.classList?.toggle("bag-has-items", bag.lineCount > 0);
   }
 
   /** "Check out" goes to the bag and starts the form; "View" goes to the receipt. */

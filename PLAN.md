@@ -68,11 +68,15 @@ Studio
 - [minor] Fit summary lowercases piece names.
 - [minor] Designer band filter text is cut off at 1280 px.
 - [minor] A reload right after "Use these measurements" once lost the scan in use (pre-existing).
+Phone layouts and banner (review, 2 Dec 2026)
+- [minor] On the 390 px first screen the hero's chip row peeks, half cut, under the bottom bar (left as a scroll cue).
+- [minor] Banner film: just after the turn (about 11.2 s) a small print-coloured mark may still show at the bodice side seam; not yet checked whether it is the side lacing or a stray fleck of side 1.
 
 Remaining:
 7. DONE (1 Dec 2026) Hosted on Cloudflare Pages: https://szugar-studio.pages.dev, https://szugar-pipacs.pages.dev, https://szugar-kavics.pages.dev, https://szugar-remnant-room.pages.dev. Uploaded directly with wrangler (no Git link yet, so pushes do not redeploy). check_partner passes live.
-8. Live end-to-end test with a real visitor key (Otari, alibaba/qwen3.8-flash): studio -> designers search/check/add-to-bag -> supplier, every consent card.
-9. Devpost write-up and demo video before 11 Jan 2027.
+8. DONE (2 Dec 2026) Simpler phone layouts on all four sites and a new studio banner, a film rendered from the 3D engine (chosen by a judge panel over a technical flat), then review, fixes and 483 passing tests; see stage 12 of docs/DEVELOPMENT_TIMELINE.md.
+9. Live end-to-end test with a real visitor key (Otari, alibaba/qwen3.8-flash): studio -> designers search/check/add-to-bag -> supplier, every consent card.
+10. Devpost write-up and demo video before 11 Jan 2027.
 
 ## Source material
 The founder's 2022 business report, concept development report and 2023 CYP essay (not in the repo). Key points are summarised in the project memory and in this plan.

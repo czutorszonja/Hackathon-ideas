@@ -967,7 +967,8 @@ function tabSetting(takeIn) {
   const left = Math.ceil(steps / 2); const right = Math.floor(steps / 2);
   return { steps, takeInCm: steps * 2.5, left: left + 1, right: right + 1 };
 }
-const BUTTON_WORDS = ['', 'first (let out)', 'middle', 'last (fully in)'];
+// where one side's tab sits: button 1 (let out), 2 (middle), 3 (fully in)
+const tabOn = (button) => (button >= 3 ? 'fully in on the last button' : button === 2 ? 'on the middle button' : 'let out to the first button');
 const ellipsePerim = (a, b) => Math.PI * (3 * (a + b) - Math.sqrt((3 * a + b) * (a + 3 * b)));
 /** Room left to grow and to shrink, in plain words: never 'about 0 cm'. */
 const room = (grow, shrink, draft) => {
@@ -1104,8 +1105,8 @@ export function moduleFit(draft, girths, ctx = {}) {
       message = `${label}: the waist fits with the tabs taken in ${set.takeInCm} cm, but it stays about ${r1(hipLoose)} cm loose over the hips even fully taken in. ${oneGirthAdvice(draft, g)}`;
     } else {
       const both = T === 0 ? 'both tabs let right out (on the first button)'
-        : set.left === set.right ? `both tabs on the ${BUTTON_WORDS[set.left]} button (taken in ${T} cm)`
-          : `one tab on the ${BUTTON_WORDS[set.left]} button, the other on the ${BUTTON_WORDS[set.right]} (taken in ${T} cm)`;
+        : set.left === set.right ? `both tabs ${tabOn(set.left)} (taken in ${T} cm)`
+          : `one tab ${tabOn(set.left)}, the other ${tabOn(set.right)} (taken in ${T} cm)`;
       // the leg openings fix the room too: the thigh grows with the hip (DERIVED.thigh)
       const legRoom = kind === 'shorts-base' && Number.isFinite(num(s3.legJoinCirc, NaN)) && Number.isFinite(g.thigh)
         ? Math.floor(((s3.legJoinCirc - g.thigh - THIGH_EASE) / THIGH_PER_HIP) * 10) / 10 : Infinity;

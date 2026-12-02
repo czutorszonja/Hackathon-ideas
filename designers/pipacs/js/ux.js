@@ -14,6 +14,13 @@
   const FOCUSABLE = "a[href], button, input, select, textarea, summary, [tabindex]";
   const TEXT_ENTRY = "textarea, input:not([type]), input[type=text], input[type=number], input[type=email], input[type=search], input[type=tel], input[type=password], input[type=url]";
 
+  // focus moved by the kit itself (it scrolls on its own): the focus guard below leaves it alone
+  let quietFocus = false;
+  function focusQuietly(el) {
+    quietFocus = true;
+    try { el.focus({ preventScroll: true }); } finally { quietFocus = false; }
+  }
+
   function cssPx(name) {
     const v = parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name));
     return Number.isFinite(v) ? v : 0;
@@ -66,7 +73,7 @@
     }
     if (o.focus) {
       if (!el.matches(FOCUSABLE)) el.setAttribute("tabindex", "-1");
-      el.focus({ preventScroll: true });
+      focusQuietly(el);
     }
     return el;
   }
@@ -103,6 +110,7 @@
     state: { show: true, status: "", mainLabel: "", mainHref: "", mainAction: null, hideAsk: false },
     height: 0,
     hiders: new Set(),
+    inAssistant: false,
     /**
      * Set what the bar shows. Fields left out keep their value.
      * :param s: {status, mainLabel, mainHref, mainAction, hideAsk, show}. status is plain text (not a
@@ -148,7 +156,11 @@
       if (!el) return;
       const on = this.enabled();
       document.body.classList.toggle("has-ux-bar", on);
-      const hide = !on || this.hiders.size > 0;
+      // in the assistant the bar holds only "Back to …" (after Ask), or nothing
+      const back = this.inAssistant && Boolean(ask.from);
+      el.classList.toggle("action-bar--back", back);
+      const hiders = [...this.hiders].filter((r) => !(back && r === "typing"));
+      const hide = !on || hiders.length > 0 || (this.inAssistant && !back);
       if (el.hidden !== hide) el.hidden = hide;
       if (!hide) this.height = el.offsetHeight;
       document.documentElement.style.setProperty("--bar-h", on ? `${this.height || 64}px` : "0px");
@@ -164,13 +176,29 @@
     // out of the way of the assistant and of a checkout, and of the on-screen keyboard
     if ("IntersectionObserver" in window) {
       const io = new IntersectionObserver((entries) => {
-        for (const en of entries) bar.hideFor(en.target, en.isIntersecting);
+        for (const en of entries) {
+          if (en.target.id === "assistant") { bar.inAssistant = en.isIntersecting; bar.update(); } else bar.hideFor(en.target, en.isIntersecting);
+        }
       }, { rootMargin: "0px 0px -45% 0px" });
       for (const t of document.querySelectorAll("#assistant, [data-ux-bar-hide]")) io.observe(t);
     }
     document.addEventListener("focusin", (e) => {
       const t = e.target;
       bar.hideFor("typing", Boolean(t && t.matches && t.matches(TEXT_ENTRY) && !el.contains(t)));
+    });
+    // keyboard focus never lands under the bar or the sticky header
+    document.addEventListener("focusin", (e) => {
+      const t = e.target;
+      if (quietFocus || !t || !t.getBoundingClientRect || el.contains(t) || (t.closest && t.closest(".masthead"))) return;
+      requestAnimationFrame(() => {
+        if (document.activeElement !== t) return;
+        const r = t.getBoundingClientRect();
+        if (!r.height) return;
+        const bottom = el.hidden ? window.innerHeight : el.getBoundingClientRect().top;
+        const top = cssPx("--head-h");
+        if (r.bottom > bottom - 8) window.scrollBy({ top: Math.min(r.bottom - bottom + 16, r.top - top - 8), behavior: "instant" });
+        else if (r.top < top) window.scrollBy({ top: r.top - top - 8, behavior: "instant" });
+      });
     });
     document.addEventListener("focusout", () => setTimeout(() => {
       const t = document.activeElement;
@@ -200,24 +228,35 @@
       const label = typeof this.labelFor === "function" ? this.labelFor() : "";
       this.from = { y: window.scrollY, el: active && active !== document.body ? active : null };
       openAround(section);
-      section.scrollIntoView({ block: "start", behavior: behaviour() });
+      // the section's heading at the top when the chat input still shows below it; else the
+      // chat's input just above the bar
+      const top = window.scrollY + section.getBoundingClientRect().top - cssPx("--head-h") - 8;
+      const chat = section.querySelector("[data-ns-slot='chat']");
+      let y = top;
+      if (chat && chat.offsetHeight) {
+        const room = window.innerHeight - (bar.enabled() ? bar.height || 64 : 0) - 8;
+        y = Math.max(top, window.scrollY + chat.getBoundingClientRect().bottom - room);
+      }
+      window.scrollTo({ top: y, behavior: behaviour() });
       const input = document.getElementById("ns-input");
       const status = document.getElementById("assistant-status");
       const target = input && input.offsetParent !== null ? input : status && status.offsetParent !== null ? status : section.querySelector("h2") || section;
       if (!target.matches(FOCUSABLE)) target.setAttribute("tabindex", "-1");
-      target.focus({ preventScroll: true });
+      focusQuietly(target);
       for (const b of document.querySelectorAll(".ux-back")) {
         b.textContent = label || "Back to where you were";
         b.hidden = false;
       }
+      bar.update();
     },
     back() {
       const from = this.from;
       if (!from) return;
       window.scrollTo({ top: from.y, behavior: "instant" });
-      if (from.el && from.el.isConnected) from.el.focus({ preventScroll: true });
+      if (from.el && from.el.isConnected) focusQuietly(from.el);
       this.from = null;
       for (const b of document.querySelectorAll(".ux-back")) b.hidden = true;
+      bar.update();
     },
   };
   document.addEventListener("click", (e) => {
@@ -247,6 +286,13 @@
     if (settings && !needsKey && !tidy.closedSettings) {
       settings.open = false;
       tidy.closedSettings = true;
+    }
+    // the chat scrolls inside its box: keyboard users can reach and scroll it
+    const msgs = app.querySelector("#ns-msgs");
+    if (msgs && !msgs.hasAttribute("tabindex")) {
+      msgs.tabIndex = 0;
+      msgs.setAttribute("role", "region");
+      msgs.setAttribute("aria-label", "Chat messages");
     }
     for (const hint of app.querySelectorAll("#ns-profile-hint")) {
       if (/^\s*To start/.test(hint.textContent || "")) hint.classList.add("ux-hide");

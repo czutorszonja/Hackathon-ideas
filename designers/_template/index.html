@@ -91,7 +91,7 @@
       <noscript><p class="note">The catalogue needs JavaScript. The same data is in <a href="catalogue.json">catalogue.json</a>.</p></noscript>
     </section>
 
-    <section id="bag" class="bag wrap" aria-labelledby="bag-heading" data-ux-bar-hide>
+    <section id="bag" class="bag wrap" aria-labelledby="bag-heading">
       <h2 id="bag-heading" tabindex="-1">Your bag</h2>
       <div class="bag-grid">
         <div class="bag-main">
@@ -100,8 +100,8 @@
           <ul id="bag-lines" class="bag-lines"></ul>
           <p id="bag-total" class="bag-total" hidden>Subtotal <strong id="bag-subtotal"></strong></p>
 
-          <form id="checkout" class="checkout panel" hidden novalidate>
-            <h3>Demo checkout</h3>
+          <form id="checkout" class="checkout panel" hidden novalidate data-ux-bar-hide>
+            <h3>Checkout</h3>
             <p class="demo-tag">This is a demo: no payment is taken and nothing is made or posted.</p>
             <label for="c-name">Name <input id="c-name" autocomplete="name" maxlength="100" required></label>
             <label for="c-email">Email <input id="c-email" type="email" autocomplete="email" maxlength="200" required></label>
@@ -117,7 +117,7 @@
             <button type="submit" class="btn btn-primary">Review demo order</button>
           </form>
 
-          <div id="order-review" class="panel review" hidden>
+          <div id="order-review" class="panel review" hidden data-ux-bar-hide>
             <h3>Check your demo order</h3>
             <dl id="review-list"></dl>
             <p class="actions">
@@ -128,7 +128,7 @@
           <div id="order-done" class="panel done" tabindex="-1" hidden></div>
         </div>
         <aside class="policies" aria-label="Shop rules">
-          <details class="more" id="policies-more" data-open-desktop>
+          <details class="more" id="policies-more">
             <summary class="more__sum"><span class="more__line">Returns, care and made to measure</span><span class="more__hint" aria-hidden="true">More</span></summary>
             <dl>
               <dt>Made to measure</dt><dd>{{MTM}} <span id="mtm-limit"></span></dd>
@@ -145,7 +145,7 @@
     <section id="assistant" class="assistant wrap" aria-labelledby="assistant-heading">
       <div class="assistant-head">
         <h2 id="assistant-heading">{{ASSISTANT_HEADING}}</h2>
-        <button type="button" class="ux-back" hidden>Back to where you were</button>
+        <button type="button" class="btn btn-quiet ux-back" hidden>Back to where you were</button>
       </div>
       <p class="assistant-line">Ask about pieces, fit and stock. It can fill your bag, with your OK. Your messages go to the AI provider you choose.</p>
       <details class="more assistant-more">
@@ -223,13 +223,14 @@
     <p class="action-bar__status" id="bag-bar-total" hidden></p>
     <div class="action-bar__row" id="bag-bar">
       <a class="btn btn-primary action-bar__main" id="bag-bar-go" href="#bag" hidden>Check out</a>
+      <button type="button" class="btn btn-quiet ux-back" hidden>Back to where you were</button>
       <a class="btn btn-quiet action-bar__ask" href="#assistant" data-ux-ask>Ask</a>
     </div>
   </nav>
 
   <footer class="footer">
     <div class="wrap footer-inner">
-      <p>{{NAME}} is a fictional SZUGAR brand extension. Demo only: nothing is sold.</p>
+      <p>{{NAME}} is a fictional SZUGAR brand extension, in a demo shop that sells nothing.</p>
       <p class="mark-note">Every SZUGAR brand extension has its own SZUGAR logo. This is {{SHORT}}'s.</p>
       <ul class="footer-links">
         <li><a href="{{STUDIO_URL}}">Find your band at {{STUDIO_NAME}}</a></li>

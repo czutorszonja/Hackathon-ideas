@@ -51,14 +51,26 @@ export class StepsBar {
     this.watchSubmit();
     this.bindSheet();
     UX.ask.labelFor = () => (this.current != null ? `Back to ${STEPS[this.current].name}` : "Back to where you were");
+    // with no AI provider yet the first step is in the settings: Ask lands there, not on the
+    // chat box (which would open a phone's keyboard over the settings)
+    const go = UX.ask.go;
+    UX.ask.go = function (ev) {
+      go.call(this, ev);
+      const section = document.getElementById("assistant");
+      const settings = section && section.classList.contains("needs-key") ? section.querySelector("details.ns-settings > summary") : null;
+      if (settings && settings.offsetParent) UX.reveal(settings, { focus: true, block: "start" });
+    };
     this.paint();
   }
 
   signature() {
     const p = this.page;
+    // a piece's own cloth lives on its module: it counts as a cloth change, not an outfit change
     return {
-      measurements: JSON.stringify(p.measurements), fit: JSON.stringify(p.fit), modules: JSON.stringify(p.modules),
-      faces: JSON.stringify(p.faces), fabric: JSON.stringify(p.fabric), view: JSON.stringify([p.preview.face, p.preview.bodyChangeCm]),
+      measurements: JSON.stringify(p.measurements), fit: JSON.stringify(p.fit), modules: JSON.stringify(p.modules.map(({ faces, ...m }) => m)),
+      faces: JSON.stringify([p.faces, p.modules.map((m) => m.faces)]), fabric: JSON.stringify(p.fabric),
+      view: JSON.stringify([p.preview.face, p.preview.bodyChangeCm, p.preview.motion, p.preview.autoRotate]),
+      motion: JSON.stringify([p.preview.motion, p.preview.autoRotate]),
     };
   }
 
@@ -72,7 +84,9 @@ export class StepsBar {
     if (!hit) return;
     // the fit headline follows the measurements; name the cause
     this.change = { text: hit[2], target: hit[1] };
-    // a change to an optional measurement opens "More measurements" (view.js), the rest is in view
+    // a change to an optional measurement opens "More measurements" (view.js); one to the
+    // movement or "Turn slowly" opens "More views and movement", where those controls are
+    if (was.motion !== now.motion) { const more = document.querySelector(".preview-more"); if (more) more.open = true; }
     this.paint();
   }
 

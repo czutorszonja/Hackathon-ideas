@@ -441,7 +441,7 @@ h4 { font-family: var(--display); font-weight: 400; color: var(--oxblood); margi
 .band-strip span { font-size: 11px; line-height: 1.2; color: #d9ccb2; letter-spacing: -.02em; text-align: center; overflow-wrap: anywhere; }
 .band-strip li.on { background: var(--caramel); box-shadow: 0 0 0 2px var(--gold); }
 .band-strip li.on b, .band-strip li.on span { color: var(--charcoal); }
-.fit-form { display: grid; gap: 12px; margin-bottom: 14px; }
+.fit-form { display: grid; gap: 12px; margin-bottom: 6px; }
 .fit-form legend, .fit-form label { color: var(--parchment); }
 .fit-card .seg { display: flex; flex-wrap: wrap; width: 100%; background: rgba(237, 225, 200, .08); border-color: rgba(180, 156, 132, .5); }
 .fit-card .seg label { flex: 1 1 0; } /* basis 0: side by side, each label wrapping its own words; a row of its own only when a word cannot fit */
@@ -499,7 +499,7 @@ h4 { font-family: var(--display); font-weight: 400; color: var(--oxblood); margi
 .status.loose { background: #f5e1b8; color: #6b4300; }
 .status.tight, .status.wontfit { background: #f6d2cf; color: var(--bad); }
 .cloth { margin-top: 10px; font-size: .84rem; }
-.cloth > summary { cursor: pointer; color: var(--oxblood); font-weight: 600; min-height: 44px; padding: 10px 0; }
+.cloth > .more__sum { font-weight: 600; }
 .cloth-row { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; padding-top: 6px; }
 .cloth-row select { min-height: 44px; padding: 6px 10px; font-size: .86rem; }
 .joins-h { margin-top: 26px; }
@@ -528,6 +528,8 @@ h4 { font-family: var(--display); font-weight: 400; color: var(--oxblood); margi
 .designer-head h3 { margin: 0; font-size: 1.15rem; }
 .designer-head h3 a { text-decoration-thickness: 1px; }
 .designer-head .hint { margin: 2px 0 0; }
+.piece-more { border-top: 1px dashed var(--stitch); margin-top: 10px; }
+.piece-more > .more__sum { font-weight: 600; }
 .piece-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .piece { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px 0; border-top: 1px dashed var(--stitch); }
 .piece:first-child { border-top: 0; }
@@ -674,6 +676,9 @@ select { max-width: 100%; }
 #agent-app .ns-settings-body button.ghost, #agent-app .ns-consent-actions button.ghost, #agent-app .ns-linker-form button.ghost, #agent-app .ns-w-btn.ghost, #agent-app .ns-devtoggle, #agent-app .ns-chat button:not([class]) {
   padding: 10px 18px; border: 2px solid var(--oxblood); border-radius: 999px; background: transparent; color: var(--oxblood); box-shadow: none; }
 #agent-app .ns-settings-body button.ghost:hover, #agent-app .ns-consent-actions button.ghost:hover, #agent-app .ns-w-btn.ghost:hover, #agent-app .ns-chat button:not([class]):hover, #agent-app .ns-devtoggle:not(.on):hover { background: var(--paper-2); color: var(--crimson); border-color: var(--crimson); }
+/* One filled action in the settings ("Save and start"); the two Connect buttons are outlined. */
+#agent-app .ns-settings-body #ns-connect-otari, #agent-app .ns-settings-body #ns-connect-openrouter { padding: 10px 18px; background: transparent; color: var(--oxblood); box-shadow: none; }
+#agent-app .ns-settings-body #ns-connect-otari:hover, #agent-app .ns-settings-body #ns-connect-openrouter:hover { background: var(--paper-2); color: var(--crimson); border-color: var(--crimson); }
 /* "New chat" carries inline colours from the runtime. */
 #agent-app #ns-newchat { padding: 10px 18px; border-radius: 999px; background: transparent !important; color: var(--oxblood) !important; border: 2px solid var(--oxblood) !important; }
 #agent-app #ns-newchat:hover { color: var(--crimson) !important; border-color: var(--crimson) !important; }
@@ -884,7 +889,9 @@ html:has(body.has-ux-bar) { scroll-padding-bottom: calc(var(--bar-h) + 8px); }
   .hero-copy > *, .hero-media { grid-column: 1; }
   .eyebrow { order: 1; margin: 0 0 10px; }
   .hero h1 { order: 2; margin: 0 0 14px; max-width: none; font-size: clamp(2rem, 9.4vw, 2.6rem); }
-  .hero-media { order: 3; max-height: 34svh; margin: 0 auto 14px; }
+  /* sized by width so it stays 16:10: at most 34% of the screen, and small enough on short
+     phones (375x667) that "Start with your measurements" clears the bottom bar */
+  .hero-media { order: 3; width: clamp(220px, min(34svh * 1.6, (100svh - 480px) * 1.6), 100%); margin: 0 auto 14px; }
   .hero .lede { order: 4; margin: 0 0 14px; }
   .hero-actions { order: 5; align-items: stretch; margin: 0 0 4px; gap: 0; width: 100%; max-width: 440px; }
   .hero-actions .btn { width: 100%; }
@@ -900,6 +907,14 @@ html:has(body.has-ux-bar) { scroll-padding-bottom: calc(var(--bar-h) + 8px); }
   .promises { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
   .promises .bands { display: none; }
   .promise.more--chip[open] { flex: 1 1 100%; order: -1; }
+}
+/* very narrow phones (320 px): a smaller banner and lede, so the one action clears the bar */
+@media (max-width: 359px) {
+  .hero-media { width: clamp(180px, min(34svh * 1.6, (100svh - 520px) * 1.6), 100%); }
+  .hero .lede { font-size: .9rem; }
+  .film-caption { left: 10px; top: 8px; }
+  .film-line { font-size: 1rem; }
+  .film-side { left: 10px; bottom: 10px; }
 }
 @media (max-width: 360px) {
   /* the narrowest phones: a smaller title keeps the caption clear of the far sleeve */
@@ -929,12 +944,23 @@ html:has(body.has-ux-bar) { scroll-padding-bottom: calc(var(--bar-h) + 8px); }
 .fit-card .fit-next { margin-top: 14px; width: 100%; color: var(--caramel); border-color: var(--caramel); background: transparent; }
 .fit-card .fit-next:hover { color: var(--charcoal); background: var(--caramel); border-color: var(--caramel); }
 .fit-card .fit-next:focus-visible { outline-color: var(--caramel); }
+/* on phones the bottom bar carries the next step: not said twice */
+body.has-ux-bar .fit-card .fit-next { display: none; }
+.fit-card #fit-msg:empty { min-height: 0; margin-top: -12px; }
 
 /* outfit: chips, compact rows, tools */
-.presets { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding: 4px 2px 6px; margin: -4px -2px 18px; }
-.presets::-webkit-scrollbar { display: none; }
+.presets { flex-wrap: wrap; padding: 4px 2px 6px; margin: -4px -2px 18px; }
 .presets .btn { flex: none; white-space: nowrap; }
+.presets .btn[aria-pressed="true"] { background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--oxblood); }
+.presets .btn[aria-pressed="true"]::before { content: "✓"; margin-right: 6px; }
 .presets-label { flex: none; }
+/* phones: the three side by side, each label on up to two lines, nothing cut off */
+@media (max-width: 599px) {
+  .presets { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .presets-label { grid-column: 1 / -1; }
+  .presets .btn { white-space: normal; padding: 6px 4px; font-size: .8rem; line-height: 1.25; border-radius: 18px; }
+  .presets .btn[aria-pressed="true"]::before { content: none; } /* the thicker edge and fill say it */
+}
 .module-card { padding: 10px 12px 10px 18px; }
 .module-row { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; grid-template-areas: "dots name btns" "dots meta meta"; gap: 4px 10px; align-items: center; }
 .module-row > .face-dots { grid-area: dots; align-self: start; margin-top: 2px; }
@@ -1001,6 +1027,7 @@ html:has(body.has-ux-bar) { scroll-padding-bottom: calc(var(--bar-h) + 8px); }
 
 /* assistant */
 #assistant > .ux-back { margin: -10px 0 4px -6px; }
+body.has-ux-bar #assistant > .ux-back { display: none; }
 #agent-app .ns-devtoggle { border: 0; background: none; color: var(--ink-2); text-decoration: underline; text-decoration-color: var(--rust); text-underline-offset: 3px; padding: 0 8px; min-height: 44px; }
 #agent-app .ns-devtoggle:not(.on):hover { color: var(--crimson); background: none; }
 .assistant-more { margin: -8px 0 8px; }

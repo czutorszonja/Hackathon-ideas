@@ -66,6 +66,9 @@ export class AssistantMount {
       status.textContent = needsKey
         ? "Assistant needs your AI provider key. Add it in AI model settings below."
         : "Assistant connected to this page.";
+      if (needsKey) {
+        AssistantMount.foldSettings();
+      }
       if (!needsKey) {
         AssistantMount.greet();
       }
@@ -304,6 +307,28 @@ export class AssistantMount {
   static finishDialog(dialog, resolve) {
     dialog.remove();
     resolve(dialog.returnValue === "confirm");
+  }
+
+  /**
+   * Presentation only: a first visit with no key saved starts with ⚙ AI model settings
+   * closed, so the chat is not followed by a wall of setup forms. Its summary stays in
+   * view, the chat's first message points to it, and Ask opens it while no key is saved.
+   * Every control stays in the page; runtime/ is not changed.
+   */
+  static foldSettings() {
+    const settings = () => document.querySelector("#agent-app details.ns-settings");
+    const box = settings();
+    if (box) {
+      box.open = false;
+    }
+    document.addEventListener("click", (event) => {
+      const ask = event.target?.closest?.("[data-ux-ask]");
+      const section = document.getElementById("assistant");
+      const open = settings();
+      if (ask && open && section?.classList.contains("needs-key")) {
+        open.open = true;
+      }
+    });
   }
 
   /**

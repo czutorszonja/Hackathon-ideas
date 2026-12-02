@@ -884,10 +884,6 @@ function el(tag, attrs = {}, ...children) {
   return node;
 }
 
-/** True on a screen of 1080px or wider, where details start open. False in Node. */
-function wideScreen() {
-  return typeof globalThis.matchMedia === "function" && globalThis.matchMedia("(min-width: 1080px)").matches;
-}
 function swatchEl(swatch, hex, extraClass = "") {
   return el("span", { class: `swatch swatch--${swatch} ${extraClass}`.trim(), style: `--c:${hex}`, "aria-hidden": "true" });
 }
@@ -1104,6 +1100,8 @@ export class ShopView {
           this.lastAdded = f.id;
           this.$("#basket-back").setAttribute("href", `#${cid}`);
           this.announce(r.message);
+          // on phones the line can sit under the bottom bar: bring it into view (no focus move)
+          globalThis.UX?.reveal(msg);
         } else {
           msg.className = "card-msg bad";
           msg.textContent = r.reason;
@@ -1134,8 +1132,9 @@ export class ShopView {
       f.stretch ? el("span", { class: "badge badge-stretch" }, "Stretch") : null);
 
     // The buying controls show first; the origin, the pairs, the facts and the uses sit
-    // under one "More" (open from 1080px, where there is room).
-    const more = el("details", { class: "more more--card card-more", open: wideScreen() },
+    // under one "More", closed on every screen so the cards stay short. Its summary
+    // already names the pair partner.
+    const more = el("details", { class: "more more--card card-more" },
       el("summary", { class: "more__sum" },
         el("span", { class: "more__line", text: f.reversiblePairs.length
           ? `Pairs with ${[...new Set(f.reversiblePairs.map((rp) => rp.pairsWith.fabricName))].join(" or ")}`
@@ -1258,6 +1257,8 @@ export class ShopView {
     }
     total.textContent = status;
     total.hidden = !status;
+    // the header chip shows the same total from 380px, so CSS hides this line there
+    total.dataset.total = b.lineCount > 0 ? "1" : "0";
     go.textContent = label || "Basket and checkout";
     go.setAttribute("href", href);
     go.hidden = !label;
@@ -1401,7 +1402,14 @@ export class ShopView {
     if (target) {
       target.setAttribute("aria-invalid", "true");
       target.setAttribute("aria-describedby", "checkout-error");
-      target.focus();
+      if (globalThis.UX) {
+        // the message and the field's label stay in view below the sticky header: show the
+        // message at the top, then focus the field without another scroll
+        globalThis.UX.reveal(err, { block: "start" });
+        globalThis.UX.reveal(target, { focus: true, scroll: false });
+      } else target.focus();
+    } else if (globalThis.UX) {
+      globalThis.UX.reveal(err, { block: "start", focus: true });
     } else {
       err.focus();
     }
@@ -1470,9 +1478,8 @@ export class ShopView {
   renderPolicies(s) {
     const shop = s.shop;
     const root = this.$("#policies-body");
-    // Each block is a disclosure: closed on phones and tablets, open from 1080px.
-    const open = wideScreen();
-    const block = (title, ...children) => el("details", { class: "policy", open },
+    // Each block is a disclosure, closed on every screen; a link to one opens it.
+    const block = (title, ...children) => el("details", { class: "policy" },
       el("summary", { class: "policy-sum" }, el("h3", { text: title })), ...children);
     const list = (items) => el("ul", {}, items.map((t) => el("li", { text: t })));
     const f = shop.fulfilment;

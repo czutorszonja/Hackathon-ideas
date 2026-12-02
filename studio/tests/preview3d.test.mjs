@@ -836,6 +836,10 @@ test('waist tabs round to the nearest step within 0.5 cm: made to measure sits o
     const f = moduleFit(FX.shorts, { waist: gw, hip: 98 });
     assert.equal(f.setting.takeInCm, steps * 2.5, `take-in wanted ${want} cm: ${f.message}`);
     if (steps === 2) assert.match(f.message, /both tabs on the middle button/);
+    if (steps === 1) assert.match(f.message, /one tab on the middle button, the other let out to the first button \(taken in 2\.5 cm\)/);
+    if (steps === 4) assert.match(f.message, /both tabs fully in on the last button \(taken in 10 cm\)/);
+    // never two brackets in a row
+    assert.doesNotMatch(f.message, /\) \(/, f.message);
     // the band is never drawn into the body, even taken in a little past what is wanted
     assert.ok(f.render.waist >= gw + 2 * Math.PI * 0.155 - 1e-9, `drawn waist ${f.render.waist} over the body ${gw}`);
   }

@@ -108,9 +108,11 @@ code { font-family: var(--body); background: var(--bg-2); padding: 0 4px; border
 .brand-sub { font-size: .75rem; color: var(--ink-2); letter-spacing: .04em; }
 .nav { display: flex; flex-wrap: nowrap; align-items: center; gap: 4px 12px; }
 .nav a { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; padding: 0 6px; text-decoration: none; font-weight: 500; white-space: nowrap; border-bottom: 2px solid transparent; }
-.nav a:hover { border-bottom-color: var(--accent); }
 .nav .nav-bag { gap: .35em; padding: 0 14px; border: 2px solid var(--primary); border-radius: 999px; }
-.nav .nav-bag:hover { background: var(--accent-soft); border-color: var(--primary-hover); }
+@media (hover: hover) {
+  .nav a:hover { border-bottom-color: var(--accent); }
+  .nav .nav-bag:hover { background: var(--accent-soft); border-color: var(--primary-hover); }
+}
 .demo-banner { margin: 0; background: var(--banner-bg); color: var(--banner-ink); text-align: center; font-size: .75rem; line-height: 1.4; padding: 5px 8px; }
 
 /* ---------- hero: the monogram, the name, one line, one action ---------- */
@@ -152,9 +154,11 @@ section[id] { scroll-margin-top: calc(var(--head-h) + 8px); }
   font: 600 .95rem/1.2 var(--body); cursor: pointer; text-decoration: none;
 }
 .btn-primary { background: var(--primary); color: #fff; }
-.btn-primary:hover { background: var(--primary-hover); border-color: var(--primary-hover); color: #fff; }
 .btn-quiet { background: transparent; color: var(--primary); }
-.btn-quiet:hover { background: var(--accent-soft); color: var(--primary-hover); }
+@media (hover: hover) {
+  .btn-primary:hover { background: var(--primary-hover); border-color: var(--primary-hover); color: #fff; }
+  .btn-quiet:hover { background: var(--accent-soft); color: var(--primary-hover); }
+}
 .btn-small { min-height: 36px; padding: 4px 12px; font-size: .85rem; }
 .btn:disabled { opacity: .45; cursor: not-allowed; }
 label { display: block; font-weight: 500; font-size: .9rem; }
@@ -322,7 +326,9 @@ tbody th { font-family: var(--accent-font); font-weight: 400; }
 
 /* ---------- assistant (from the agentify-website skill's assistant.css) ---------- */
 .assistant { margin-top: 8px; }
-.assistant-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 16px; }
+.assistant-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; margin-bottom: 8px; }
+.assistant-head h2 { margin-bottom: 0; }
+body.has-ux-bar .assistant-head .ux-back { display: none; }
 .assistant-line { max-width: 72ch; margin-bottom: .25em; }
 .assistant-more > p { max-width: 72ch; }
 .assistant-note { font-size: .85rem; color: var(--ink-2); }
@@ -363,14 +369,14 @@ tbody th { font-family: var(--accent-font); font-weight: 400; }
 #agent-app .ns-consent-actions { flex-wrap: wrap; }
 #agent-app .ns-consent-actions button { white-space: nowrap; }
 body > dialog h2 { margin: 0 0 12px; font: 400 1.4em/1.2 var(--display); color: var(--heading, var(--ink)); }
-body > dialog button { margin-right: 8px; }
+body > dialog button { margin-right: 8px; min-height: 44px; }
 .assistant-review { max-width: 640px; width: 85%; max-height: 85vh; overflow: auto; border: 1px solid #888; border-radius: 12px; padding: 24px; font: 15px/1.55 var(--body); color: var(--ink); background: var(--panel); }
 .assistant-review dl { display: grid; grid-template-columns: fit-content(40%) 1fr; gap: 4px 16px; margin: 12px 0; }
 .assistant-review dt { font-weight: 600; }
 .assistant-review dd { margin: 0; overflow-wrap: anywhere; }
 .assistant-review details { margin: 12px 0; }
 .assistant-review pre { white-space: pre-wrap; overflow-wrap: anywhere; }
-.assistant-review button { min-height: 40px; padding: 6px 14px; border-radius: 999px; border: 2px solid var(--primary); background: var(--primary); color: #fff; font: 600 .95rem/1.2 var(--body); cursor: pointer; }
+.assistant-review button { min-height: 44px; padding: 6px 14px; border-radius: 999px; border: 2px solid var(--primary); background: var(--primary); color: #fff; font: 600 .95rem/1.2 var(--body); cursor: pointer; }
 .assistant-review .assistant-decline { background: transparent; color: inherit; border: 1px solid currentColor; }
 
 @media (max-width: 760px) {
@@ -428,9 +434,9 @@ body > dialog button { margin-right: 8px; }
    least 44 px, in the body face (as the SZUGAR Studio's). Restyled from the page only,
    because runtime/ is vendored. */
 #agent-app button, #agent-app input:not([type="checkbox"]):not([type="radio"]), #agent-app select, #agent-app textarea { font-family: var(--body); }
+#agent-app :is(button, select, summary, input:not([type="checkbox"]):not([type="radio"])) { min-height: 44px; }
+#agent-app summary { display: flex; align-items: center; padding-block: 10px; }
 @media (max-width: 760px), (pointer: coarse) {
-  #agent-app :is(button, select, summary, input:not([type="checkbox"]):not([type="radio"])) { min-height: 44px; }
-  #agent-app summary { display: flex; align-items: center; padding-block: 10px; }
   #agent-app :is(.ns-key-help, .ns-openrouter-key, .ns-otari-key) a,
   #agent-app .ns-key-providers a { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 0 6px; min-height: 44px; }
   #agent-app .ns-devtoggle { min-width: 44px; padding: 8px 12px; background: transparent; border-color: transparent !important; text-decoration: underline; text-underline-offset: 3px; }
@@ -466,7 +472,7 @@ body > dialog button { margin-right: 8px; }
 .more--chip[open] > .more__sum > .more__hint::before { content: none; }
 /* a summary drawn as an outlined pill ("+ Add a piece", "Filters") */
 .more--button > .more__sum { display: inline-flex; justify-content: center; padding: 0 18px; border: 2px solid var(--ux-primary); border-radius: 999px; color: var(--ux-primary); font-weight: 600; background: transparent; }
-.more--button[open] > .more__sum { background: var(--ux-primary); color: var(--ux-on-primary); }
+.more--button[open] > .more__sum { background: color-mix(in srgb, var(--ux-primary) 10%, var(--ux-surface)); }
 .ux-hide { display: none !important; }
 
 /* bottom action bar: after <main> in the DOM, fixed to the bottom on small screens */
@@ -478,6 +484,9 @@ body > dialog button { margin-right: 8px; }
 .action-bar__main { flex: 1 1 auto; min-width: 0; display: block; padding: 13px 10px; line-height: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center; }
 .action-bar__row > :not(.action-bar__main) { flex: none; padding-inline: 12px; }
 .action-bar--ask-only .action-bar__row { justify-content: flex-end; }
+.action-bar--back .action-bar__status, .action-bar--back .action-bar__row > :not(.ux-back) { display: none !important; }
+.action-bar--back .action-bar__row > .ux-back { flex: 1 1 auto; }
+.action-bar:not(.action-bar--back) .ux-back { display: none !important; }
 body.has-ux-bar { padding-bottom: calc(var(--bar-h) + env(safe-area-inset-bottom)); }
 html:has(body.has-ux-bar) { scroll-padding-bottom: calc(var(--bar-h) + 8px); }
 
@@ -494,3 +503,28 @@ html:has(body.has-ux-bar) { scroll-padding-bottom: calc(var(--bar-h) + 8px); }
 .hero-media { position: relative; aspect-ratio: 16 / 10; width: 100%; }
 .hero-media__pause { position: absolute; right: 8px; bottom: 8px; min-width: 44px; min-height: 44px; }
 /* ux-kit end */
+
+/* ===========================================================================
+   The designer sites on top of the kit
+   =========================================================================== */
+/* The filter toggle: an outlined pill with a chevron, open or closed (never filled: the
+   one filled pill on a screen is the main action). The state is the summary's own
+   expanded state. */
+.filters-more > .more__sum::after { content: ""; flex: none; width: 7px; height: 7px; margin-left: 10px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: translateY(-2px) rotate(45deg); }
+.filters-more[open] > .more__sum::after { transform: translateY(2px) rotate(-135deg); }
+@media (min-width: 1080px) {
+  /* Wide screens, where the filters start open: the summary is a plain caption on the
+     same row as Your band, Kind and Print. */
+  .filters-more[open] { display: flex; align-items: flex-end; gap: 6px 16px; }
+  .filters-more[open]::details-content { flex: 1 1 auto; min-width: 0; }
+  .filters-more[open] > .more__sum { padding: 0 4px; border-color: transparent; background: transparent; color: var(--ink); white-space: nowrap; }
+  .filters-more[open] > .filters { margin-top: 0; }
+}
+/* "More" sits right after its label on wider screens, not out at the far edge. */
+@media (min-width: 820px) {
+  .more:not(.more--button):not(.more--chip):not(.more--card) > .more__sum { justify-content: flex-start; gap: 12px; }
+  .more:not(.more--button):not(.more--chip):not(.more--card) > .more__sum > .more__line { flex: 0 1 auto; }
+}
+/* With pieces in the bag the phone bar's "Check out" is the filled pill, so the hero's
+   "See the pieces" steps back to an outlined one. */
+body.has-ux-bar.bag-has-items .hero-actions .btn-primary { background: transparent; color: var(--primary); }
