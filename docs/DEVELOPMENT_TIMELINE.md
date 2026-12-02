@@ -563,7 +563,7 @@ All were fixed in the fix round (02:28–03:01). Two small notes stay open and a
   studio assistant through consent cards for Kavics and The Remnant Room, the bag and basket windows, and
   a declined consent, and ran each site's own actions.
 
-The live sites on Cloudflare Pages were not updated in this round; they still show the stage 11 version.
+The live sites on Cloudflare Pages were updated afterwards from commit `993ed7c` (2 December, about 03:20 UTC). `check_partner.mjs` passes again from the studio to Pipacs, Kavics and The Remnant Room, and from Pipacs to the studio; all four load with no console errors and no sideways scroll at 390 and 1280 px, and the studio film plays.
 
 ---
 
@@ -590,9 +590,14 @@ are UTC.
 | 14 | `39b273b` | 30 Nov 2026, 09:18 | Fix round: trouser legs, sleeve joins, layouts, scan checks, accessibility and site fixes | 85 | +9,885 / −5,793 |
 | 15 | `b92e003` | 30 Nov 2026, 16:57 | WIP: pattern squaring, hosting prep and timeline in progress | 47 | +464 / −25 |
 | 16 | `927db4a` | 30 Nov 2026, 18:09 | WIP: hosting scripts, deploy guide, pattern labels and fixes in progress | 51 | +3,184 / −530 |
+| 17 | `ca28fd3` | 30 Nov 2026, 19:12 | Square up patterns, prepare hosting, development timeline | 29 | +455 / −108 |
+| 18 | `719db55` | 1 Dec 2026, 23:10 | Sites live on Cloudflare Pages; timeline hosting section | 6 | +41 / −4 |
+| 19 | `9e2e1ce` | 1 Dec 2026, 23:10 | Ignore wrangler cache | 2 | +1 / −4 |
+| 20 | `41e1bf0` | 2 Dec 2026, 01:59 | WIP: simpler phone layouts on all four sites, banner film in progress | 42 | +4,761 / −783 |
+| 21 | `993ed7c` | 2 Dec 2026, 03:21 | Simpler phone experience on all four sites and a 3D film banner | 36 | +780 / −142 |
 
 Large line counts in commits 1, 2 and 4 are mostly third-party code (Three.js, the challenge's agent
-runtime) and the sample 3D scan, not hand-written code. Commit 15 is mostly this document's images (binary files, not counted in lines).
+runtime) and the sample 3D scan, not hand-written code. Commit 15 is mostly this document's images (binary files, not counted in lines). Commits 20 and 21 also carry the banner film and the stage 12 images (binary).
 
 ## How to verify
 
