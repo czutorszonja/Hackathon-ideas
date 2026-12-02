@@ -8,6 +8,7 @@ import { MODULES, KINDS } from "./garments/index.js";
 import * as S from "./standard.js";
 import { moduleName, optionsText, optionLabel, faceSpec, _internals } from "./app.js";
 import * as keep from "./keep.js";
+import { StepsBar } from "./steps-bar.js";
 import {
   SITE, COLLECTIVE, FACE_COLOURS, SIDE1_PRINTS, PRESETS, STARTER_MEASUREMENTS,
 } from "./config.js";
@@ -42,6 +43,16 @@ function el(tag, attrs = {}, ...children) {
   for (const c of children.flat()) if (c != null && c !== false) e.append(c);
   return e;
 }
+
+/** Open the disclosures around an element (ux-kit when loaded), and focus it if asked. */
+function reveal(node, opts = {}) {
+  if (!node) return null;
+  if (window.UX) return window.UX.reveal(node, opts);
+  for (let n = node; n; n = n.parentElement) if (n.tagName === "DETAILS") n.open = true;
+  if (opts.focus) node.focus({ preventScroll: true });
+  return node;
+}
+const OPTIONAL_KEYS = ["upperArm", "thigh", "backLength", "armLength"];
 
 /** A small two-face swatch: side 1 over side 2, as the cloth looks folded back. */
 function faceDots(faces, label) {
@@ -85,6 +96,8 @@ export class PageView {
     this.lazyPreview();
     this.bindCollectiveStart();
     this.keepDeepLink();
+    this.steps = new StepsBar(this.page);
+    this.steps.start();
   }
 
   // ----- the visitor's work, kept in this tab (Back or a reload finds it as it was) -----
@@ -163,6 +176,7 @@ export class PageView {
     if (!field) return null;
     const input = form.querySelector(`[name="${CSS.escape(field)}"]`);
     if (input) {
+      reveal(input, { scroll: false });
       input.setAttribute("aria-invalid", "true");
       input.setCustomValidity(reason || "");
       if (msg && msg.id) {
@@ -262,6 +276,14 @@ export class PageView {
       // with every piece taken out there is no fit to name: the note says why
       if (result.note) this.setMsg(msg, `${result.setAside ? "" : "Saved. "}${result.note}${result.outfit.empty ? "" : ` ${this.fitHeadline(result.fit, result.outfit)}`}`, result.setAside ? "bad" : "ok");
       else this.setMsg(msg, result.outfit.empty ? "Saved." : `Saved. ${this.fitHeadline(result.fit, result.outfit)} Your outfit below is redrafted.`, "ok");
+      // the answer is the fit card: bring its headline into view (focus stays; the message says it)
+      const head = $("#fit-headline");
+      if (window.UX && !window.UX.inView(head)) head.scrollIntoView({ block: "start", behavior: window.UX.reducedMotion() ? "auto" : "smooth" });
+    });
+    // a starter figure is selected when its box is entered, so typing replaces it at once
+    form.addEventListener("focusin", (e) => {
+      const t = e.target;
+      if (t.type === "number" && t.value !== "") requestAnimationFrame(() => { if (document.activeElement === t) t.select(); });
     });
     // Start again clears the work at once, and Undo (next to it) brings it back until the
     // visitor changes something else.
@@ -503,6 +525,7 @@ export class PageView {
     presets.addEventListener("click", (e) => {
       const b = e.target.closest("[data-preset]");
       if (!b) return;
+      this.editOpen = null;
       const r = this.page.usePreset(b.dataset.preset);
       this.outfitMsg($("#outfit-msg"), r.ok ? `Outfit changed to: ${b.textContent.toLowerCase()}.` : r.reason, r.ok ? "ok" : "bad");
     });
@@ -560,17 +583,33 @@ export class PageView {
       if (r) this.outfitMsg($("#outfit-msg"), r.ok ? "" : r.reason, r.ok ? "" : "bad");
     });
     list.addEventListener("click", (e) => {
+      // Edit opens the row's options, fit sentence and cloth in place (kept open across redraws)
+      const edit = e.target.closest("[data-edit]");
+      if (edit) {
+        const index = Number(edit.dataset.edit);
+        const open = edit.getAttribute("aria-expanded") !== "true";
+        for (const other of $$("[data-edit]", list)) {
+          const on = other === edit && open;
+          other.setAttribute("aria-expanded", String(on));
+          $(`#${other.getAttribute("aria-controls")}`).hidden = !on;
+        }
+        this.editOpen = open ? index : null;
+        this.editKind = open ? this.page.modules[index].kind : null;
+        return;
+      }
       const b = e.target.closest("[data-remove]");
       if (!b) return;
       const index = Number(b.dataset.remove);
       const name = this.page.getState().outfit.modules[index].name;
+      if (this.editOpen === index) this.editOpen = null;
+      else if (this.editOpen > index) this.editOpen -= 1;
       const r = this.page.removeModule(index);
       const left = this.page.modules.length;
       this.outfitMsg($("#outfit-msg"), r.ok ? `Removed: ${name.toLowerCase()}.${left ? "" : " Your outfit is empty: add a piece, or pick a ready-made outfit."}` : r.reason, r.ok ? "ok" : "bad");
       if (!r.ok) return;
       // the card that had focus is gone: the next card's Remove (or the last one), else the add-piece control
       const next = left ? $(`[data-fk="rm-${Math.min(index, left - 1)}"]`, list) : $("#add-kind");
-      if (next) next.focus();
+      if (next) reveal(next, { focus: true });
     });
 
     // collective
@@ -696,6 +735,13 @@ export class PageView {
       if (e.target.id === "p-change-reset") this.page.setPreview({ bodyChangeCm: 0 });
     });
     form.addEventListener("submit", (e) => e.preventDefault());
+    // the buttons on the stage set the same controls (the assistant's set_preview moves them too)
+    $("#sc-side1").addEventListener("click", () => this.page.setPreview({ face: "side1" }));
+    $("#sc-side2").addEventListener("click", () => this.page.setPreview({ face: "side2" }));
+    $("#sc-motion").addEventListener("click", () => {
+      const still = this.page.preview.motion === "still";
+      this.page.setPreview({ motion: still ? this.lastMotion || "sway" : "still" });
+    });
   }
 
   /** Load the 3D preview now (it says so in the stage while it loads). */
@@ -873,6 +919,7 @@ export class PageView {
     if (shown !== this.shownMeasurements) {
       const before = this.shownMeasurements ? JSON.parse(this.shownMeasurements) : null;
       this.shownMeasurements = shown;
+      if (before && OPTIONAL_KEYS.some((k) => before[k] !== st.measurements[k])) form.querySelector(".more-measures").open = true;
       for (const key of FORM_KEYS) {
         const input = form.elements[key];
         if (this.boxTyped(input)) {
@@ -885,7 +932,7 @@ export class PageView {
       }
     }
     $("#measure-source").textContent = {
-      starter: "Showing starter measurements (a typical UK 10) until you enter your own.",
+      starter: "Starter figures for a typical UK 10. Type yours over them.",
       manual: "Using the measurements you typed.",
       scan: "Using your scan's measurements. You can correct any of them here.",
     }[st.measurementSource] || "";
@@ -926,7 +973,8 @@ export class PageView {
     const labels = [...new Set(groups.map(([, g]) => (g.mode === "band" ? g.band : "made to measure")))];
     // every group shown drafts nothing (its pieces were all set aside): never say how they are drafted
     const nothing = groups.length > 0 && groups.every(([, g]) => g.draftsNothing);
-    this.rebuild(head, JSON.stringify([f.mode, f.followsMeasurements, groups.map(([id, g]) => [id, g.mode, g.band]), nothing]), () => {
+    const starter = st.measurementSource === "starter";
+    this.rebuild(head, JSON.stringify([f.mode, f.followsMeasurements, groups.map(([id, g]) => [id, g.mode, g.band]), nothing, starter]), () => {
       if (nothing) {
         return [el("span", { class: "fit-big", text: f.mode === "measure" || labels.every((x) => x === "made to measure") ? "Made to measure" : `Band ${labels.join(" and ")}` }),
           el("span", { class: "fit-sub", text: "nothing in your outfit can be drafted for these measurements yet: the pieces are set aside (see the notes below)" })];
@@ -937,7 +985,7 @@ export class PageView {
       // a group with no band that fits falls back to made to measure: name it, never hide it
       if (labels.length === 1 && labels[0] !== "made to measure") {
         return [el("span", { class: "fit-big" }, "Band ", el("b", { text: labels[0] })),
-          el("span", { class: "fit-sub", text: `UK ${S.FIT_BANDS.find((b) => b.id === labels[0]).uk}${f.followsMeasurements ? ", from your measurements" : ", your choice"}` })];
+          el("span", { class: "fit-sub", text: `UK ${S.FIT_BANDS.find((b) => b.id === labels[0]).uk}${f.followsMeasurements ? (starter ? ", from starter figures" : ", from your measurements") : ", your choice"}` })];
       }
       if (labels.length === 1) {
         return [el("span", { class: "fit-big", text: "Made to measure" }),
@@ -992,6 +1040,20 @@ export class PageView {
     this.clearStaleOutfitMsgs();
     const o = st.outfit;
     const list = $("#outfit-list");
+    const mods = this.page.modules;
+    const prev = this.prevModules;
+    this.prevModules = mods;
+    if (prev && mods.length === prev.length + 1 && prev.every((m) => mods.includes(m))) {
+      // a piece added (by the visitor or the assistant): outline its row for 2 s
+      this.flashModule = mods.find((m) => !prev.includes(m));
+      clearTimeout(this.flashTimer);
+      this.flashTimer = setTimeout(() => {
+        this.flashModule = null;
+        for (const li of $$("#outfit-list .is-new")) li.classList.toggle("is-new", false);
+      }, 2000);
+    }
+    this.newIndex = this.flashModule ? mods.indexOf(this.flashModule) : -1;
+    if (this.editOpen != null && (!mods[this.editOpen] || mods[this.editOpen].kind !== this.editKind)) this.editOpen = null;
     // Rebuilt whenever anything a card shows changes, including the fit sentence and warnings.
     this.rebuild(list, JSON.stringify([o.modules.map((m) => [m.kind, m.options, m.madeBy, m.faces, m.band, m.fitMode, m.fitNow, m.warnings, m.shownIn3D, m.notShownBecause]), st.version > 0 && st.faces]), () => {
       if (!o.modules.length) return el("li", { class: "empty" }, "Your outfit is empty. Pick a ready-made outfit above, or add a piece.");
@@ -1013,23 +1075,29 @@ export class PageView {
               el("option", { value: "outfit", text: "outfit colour" }), FACE_COLOURS.map((c) => el("option", { value: c.id, text: c.name, selected: m.faces.ownCloth && this.page.modules[i].faces.side1.colour === c.id }))),
             el("label", { class: "inline" }, "Side 2", el("select", { dataset: { cloth: "side2.colour", fk: `c2c-${i}` } },
               el("option", { value: "outfit", text: "outfit plain" }), FACE_COLOURS.map((c) => el("option", { value: c.id, text: c.name, selected: m.faces.ownCloth && this.page.modules[i].faces.side2.colour === c.id }))))));
-        return el("li", { class: `module-card ${spec.role}${m.shownIn3D ? "" : " not-worn"}`, dataset: { index: i } },
-          el("div", { class: "module-head" },
+        // a compact row (swatch, name, band, fit, cloth) with its options, fit sentence and
+        // cloth behind Edit; warnings stay in view
+        const open = this.editOpen === i;
+        const note = (text, warn) => el("p", { class: `note${warn ? " warn" : ""}`, text });
+        return el("li", { class: `module-card ${spec.role}${m.shownIn3D ? "" : " not-worn"}${this.newIndex === i ? " is-new" : ""}`, dataset: { index: i, uxEdit: "" } },
+          el("div", { class: "module-row" },
             faceDots(faces),
-            el("div", { class: "module-title" },
-              el("h4", { text: m.name }),
-              el("p", { class: "module-meta" },
-                el("span", { class: "tag-band", text: m.fitMode === "measure" ? `made to measure · joins band ${m.band}` : `band ${m.band}` }),
-                m.shownIn3D ? null : el("span", { class: "tag-kept", text: m.notShownBecause === "needs-base" ? `not worn: needs a ${MODULES[{ "skirt-length": "skirt-base", "trouser-leg": "shorts-base", sleeve: "bodice" }[m.kind]].label.toLowerCase()}` : "kept to swap in" }),
-                el("span", { text: fromDesigner ? `by ${m.madeBy.designerName}` : "studio pattern" }),
-                el("span", { text: `${faces.side1.name} / ${faces.side2.name}` }))),
-            el("button", { type: "button", class: "icon-btn", dataset: { remove: i, fk: `rm-${i}` }, "aria-label": `Remove ${m.name}`, text: "Remove" })),
-          opts.some(Boolean) ? el("div", { class: "module-opts" }, opts) : null,
-          fit ? el("p", { class: `fit-line ${fit.status}` }, el("span", { class: `status ${fit.status}`, text: STATUS_WORDS[fit.status] || fit.status }), ` ${sentence(fit.says)}`) : null,
-          ...(m.warnings || []).map((w) => el("p", { class: "note warn", text: w })),
-          fromDesigner && m.madeBy.offer ? el("p", { class: `note${m.madeBy.offer.inStock === false ? " warn" : ""}`, text: m.madeBy.offer.says }) : null,
-          fromDesigner ? el("p", { class: "note" }, `${m.madeBy.pieceName}, made by ${m.madeBy.designerName} in its own cloth. `, outLink(m.madeBy.url, `See it at ${m.madeBy.designerName} ↗`), ".") : null,
-          cloth);
+            el("h4", { class: "module-name", text: m.name }),
+            el("p", { class: "module-meta" },
+              el("span", { class: "tag-band", text: m.fitMode === "measure" ? `made to measure · joins band ${m.band}` : `band ${m.band}` }),
+              fit ? el("span", { class: `status ${fit.status}`, text: STATUS_WORDS[fit.status] || fit.status }) : null,
+              m.shownIn3D ? null : el("span", { class: "tag-kept", text: m.notShownBecause === "needs-base" ? `not worn: needs a ${MODULES[{ "skirt-length": "skirt-base", "trouser-leg": "shorts-base", sleeve: "bodice" }[m.kind]].label.toLowerCase()}` : "kept to swap in" }),
+              el("span", { class: "module-cloth", text: fromDesigner ? `by ${m.madeBy.designerName}` : `${faces.side1.name} / ${faces.side2.name}` })),
+            el("div", { class: "module-btns" },
+              el("button", { type: "button", class: "icon-btn", dataset: { edit: i, fk: `edit-${i}`, uxToggle: "" }, "aria-expanded": String(open), "aria-controls": `module-edit-${i}`, "aria-label": `${fromDesigner ? "Details" : "Edit"}: ${m.name}`, text: fromDesigner ? "Details" : "Edit" }),
+              el("button", { type: "button", class: "icon-btn rm", dataset: { remove: i, fk: `rm-${i}` }, "aria-label": `Remove ${m.name}`, title: "Remove", text: "✕" }))),
+          ...(m.warnings || []).map((w) => note(w, true)),
+          el("div", { class: "module-edit", id: `module-edit-${i}`, hidden: !open },
+            opts.some(Boolean) ? el("div", { class: "module-opts" }, opts) : null,
+            fit ? el("p", { class: `fit-line ${fit.status}` }, el("span", { class: `status ${fit.status}`, text: STATUS_WORDS[fit.status] || fit.status }), ` ${sentence(fit.says)}`) : null,
+            fromDesigner ? el("p", { class: "note" }, `${m.madeBy.pieceName}, made by ${m.madeBy.designerName} in its own cloth. `, outLink(m.madeBy.url, `See it at ${m.madeBy.designerName} ↗`), ".") : null,
+            fromDesigner && m.madeBy.offer ? note(m.madeBy.offer.says, m.madeBy.offer.inStock === false) : null,
+            cloth));
       });
     });
     const joins = $("#join-list");
@@ -1042,6 +1110,10 @@ export class PageView {
         `Kept to swap in, not shown on the 3D body: ${kept.map((i) => keptName(o.modules[i])).join(", ")}. You wear one base and one length at a time.`) : null,
       ...o.setAside.map((x) => el("li", { class: "bad" }, el("span", { class: "mark", "aria-hidden": "true", text: "!" }), `Set aside: ${x.name}. It can't be drafted for you yet, and goes back in by itself once it can.`)),
     ]);
+    const problems = o.joinChecks.filter((j) => !j.ok).length + o.missing.length + o.setAside.length;
+    $("#join-sum").textContent = !o.modules.length ? "How the pieces join"
+      : problems ? `How the pieces join: ${problems} thing${problems > 1 ? "s" : ""} to check`
+        : o.modules.length === 1 ? "One piece: nothing to join yet" : `All ${o.modules.length} pieces join`;
     this.clearRefusal($("#add-form"), $("#add-msg"));
     // studio cloth
     const ch = st.faces.studioCloth.choice;
@@ -1069,9 +1141,8 @@ export class PageView {
     $("#collective-kind").closest("label").hidden = st.collective.every((d) => d.status === "idle");
     if (st.collective.every((d) => d.status === "idle")) {
       this.rebuild(grid, key, () => el("div", { class: "collective-start" },
-        el("p", {}, "See what ", ...COLLECTIVE.flatMap((d, i) => [i ? " and " : "", el("b", { text: d.name })]),
-          " have in your fit. The studio then reads their public catalogues from their sites; nothing about you is sent."),
-        el("button", { type: "button", class: "btn primary small", dataset: { loadCollective: "1", fk: "load-collective" }, text: "Show pieces from the collective" })));
+        el("button", { type: "button", class: "btn ghost", dataset: { loadCollective: "1", fk: "load-collective" }, text: "Show pieces from the collective" }),
+        el("p", { class: "hint" }, "Reads the public catalogues of ", ...COLLECTIVE.flatMap((d, i) => [i ? " and " : "", d.name]), ". Nothing about you is sent.")));
       return;
     }
     this.rebuild(grid, key, () => st.collective.map((d) => {
@@ -1116,6 +1187,11 @@ export class PageView {
     for (const r of $$('input[name="motion"]')) r.checked = r.value === p.motion;
     for (const r of $$('input[name="face"]')) r.checked = r.value === p.face;
     $("#p-rotate").checked = p.autoRotate;
+    $("#sc-side1").setAttribute("aria-pressed", String(p.face === "side1"));
+    $("#sc-side2").setAttribute("aria-pressed", String(p.face === "side2"));
+    if (p.motion !== "still") this.lastMotion = p.motion;
+    $("#sc-motion").textContent = p.motion === "still" ? "Play" : "Pause";
+    $("#sc-motion").setAttribute("aria-label", p.motion === "still" ? "Play the movement" : "Pause the movement");
     this.setValue($("#p-change"), p.bodyChangeCm);
     const changeText = p.bodyChangeCm === 0 ? "as you are today" : `${p.bodyChangeCm > 0 ? "+" : "−"}${Math.abs(p.bodyChangeCm)} cm on bust, waist and hip`;
     $("#p-change-out").textContent = changeText;
@@ -1136,6 +1212,10 @@ export class PageView {
       `${listAnd(keptIdx.map((i) => { const m = st.outfit.modules[i]; return m.madeBy && typeof m.madeBy === "object" ? keptName(m) : m.name.toLowerCase(); }))}, kept to swap in. You wear one base and one length at a time, so the body shows the ${listAnd(worn.map((i) => st.outfit.modules[i].name.toLowerCase()))}.`) : null,
     loneText ? el("li", { class: "kept" }, loneText) : null]);
     this.announceFit(report, worn, st);
+    const off = worn.filter((i) => report[i] && report[i].status !== "fits");
+    $("#fit-sits-sum").textContent = !worn.length ? "How each piece sits"
+      : off.length ? `${worn.length - off.length} of ${worn.length} pieces fit: ${listAnd(off.map((i) => `${st.outfit.modules[i].name.toLowerCase()} ${(STATUS_WORDS[report[i].status] || report[i].status).toLowerCase()}`))}`
+        : `${worn.length === 1 ? "The piece fits" : `All ${worn.length} pieces fit`}`;
     const names = worn.map((i) => st.outfit.modules[i].name.toLowerCase());
     $("#stage").setAttribute("aria-label", names.length
       ? `3D preview: ${names.join(", ")}, ${p.face === "side1" ? "side 1 (print) out" : "side 2 (plain) out"}, on ${p.bodySource}.${keptIdx.length ? ` Not shown: ${listAnd(keptIdx.map((i) => st.outfit.modules[i].name.toLowerCase()))}, kept to swap in.` : ""}${loneText ? ` ${loneText}` : ""}`
@@ -1297,10 +1377,9 @@ export class PageView {
     const shop = $("#shop-link");
     if (SITE.fabricShopUrl) {
       this.rebuild(shop, JSON.stringify([fab && fab.faces && fab.faces.map((x) => [x.name, x.metres]), f.widthCm, f.problem]), () => [
-        el("b", { text: "Where to find cloth: " }),
-        outLink(SITE.fabricShopUrl, `${SITE.fabricShopName} ↗`),
-        " sells deadstock: end-of-roll cloth that would otherwise go to waste, including reversible pairs (a print and a plain of the same weight). ",
-        fab && !fab.none && fab.ok !== false ? `Look for ${clothList(fab.faces)}, ${f.widthCm} cm wide, or ask the assistant to ask the shop.` : "",
+        `Short of cloth? ${SITE.fabricShopName} sells deadstock ends, including reversible pairs. `,
+        fab && !fab.none && fab.ok !== false ? `Look for ${clothList(fab.faces)}, ${f.widthCm} cm wide.` : "",
+        outLink(SITE.fabricShopUrl, `Find cloth at ${SITE.fabricShopName} ↗`, { class: "btn ghost small shop-btn" }),
       ]);
     }
     $("#fabric-notes").replaceChildren(...(fab && !fab.none ? [...fab.notes, ...(l ? l.est.notes : [])] : []).map((n) => el("li", { text: n })));

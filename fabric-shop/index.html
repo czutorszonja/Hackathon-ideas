@@ -8,6 +8,7 @@
   <meta name="theme-color" content="#173f30">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="styles.css">
+  <script src="js/ux.js" defer></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to the fabrics</a>
@@ -27,12 +28,13 @@
       </a>
       <nav aria-label="Sections" class="site-nav">
         <a href="#fabrics">Fabrics</a>
-        <a href="#policies"><span class="nav-full">Deadstock &amp; policies</span><span class="nav-short">Policies</span></a>
-        <a href="#assistant">Assistant</a>
+        <a href="#policies">Deadstock &amp; policies</a>
+        <a href="#assistant" data-ux-ask>Assistant</a>
       </nav>
       <a class="basket-chip" id="header-basket" href="#basket" aria-label="Basket">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1.4 11H6.4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 8a3 3 0 0 1 6 0" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
         <span class="chip-label">Basket</span>
+        <span class="chip-total" id="basket-chip-total" hidden></span>
         <span class="chip-count" id="basket-count">0</span>
       </a>
     </div>
@@ -41,12 +43,12 @@
   <main id="main">
     <section class="hero wrap" aria-labelledby="hero-h">
       <div class="hero-text">
-      <p class="eyebrow">Deadstock fabric supplier to the SZUGAR collective · Hollowmere</p>
+      <p class="eyebrow">Deadstock fabric · SZUGAR collective</p>
       <h1 id="hero-h">Rescued cloth, cut to the length you need.</h1>
-      <p class="lede">Ends of rolls, mill surplus and over-orders that would otherwise be thrown away. Each fabric says where it came from, and what you see is all there is: when a colour is gone, it is gone. Every cut is measured by hand in 10&nbsp;cm steps, from half a metre.</p>
-      <p class="lede lede-small">Making a reversible SZUGAR piece? Look for <strong>Reversible pair</strong>: a print for side&nbsp;1 and a plain for side&nbsp;2 that wash and wear together. Offcuts go to charity sewing groups as <a href="#policies">charity trims</a>.</p>
+      <p class="lede">Rescued ends of rolls, cut by hand from 0.5&nbsp;m. When a colour is gone, it is gone.</p>
+      <p class="hero-cta"><a class="btn btn-primary" href="#fabrics">Browse fabrics</a></p>
       <p class="demo-notice" id="demo-notice"></p>
-      <p class="today" id="year-note"></p>
+      <p class="today today--wide" id="year-note"></p>
       </div>
       <svg class="hero-art" viewBox="0 0 420 300" aria-hidden="true" focusable="false">
         <!-- shelf of fabric bolts -->
@@ -88,8 +90,14 @@
         <form class="filters" id="filters" role="search" aria-label="Filter fabrics">
           <div class="field field-query">
             <label for="f-query">Search</label>
-            <input id="f-query" type="search" name="query" placeholder="e.g. reversible pair, linen, Lancashire" autocomplete="off">
+            <input id="f-query" type="search" name="query" placeholder="Search fabric, colour or use" autocomplete="off">
           </div>
+          <div class="filter-row">
+            <button type="button" class="btn btn-quiet filters-toggle" id="filters-toggle" aria-expanded="false" aria-controls="filters-more">Filters</button>
+            <button type="button" class="chip" id="chip-pairs" aria-pressed="false" aria-describedby="chip-pairs-hint">⇄ Reversible pairs</button>
+            <p class="chip-hint" id="chip-pairs-hint">Each pair is a print for side&nbsp;1 and a plain for side&nbsp;2 that wash and wear together.</p>
+          </div>
+          <div class="filters-more" id="filters-more" data-open="false">
           <div class="field">
             <label for="f-fibre">Fibre</label>
             <select id="f-fibre" name="fibre"><option value="">Any fibre</option></select>
@@ -109,14 +117,18 @@
           <div class="field field-reset">
             <button type="reset" class="btn btn-quiet">Clear filters</button>
           </div>
+          </div>
         </form>
 
         <div class="fabric-grid" id="fabric-grid"></div>
       </section>
 
       <aside class="side" aria-label="Basket and checkout">
-        <section class="basket panel" id="basket" aria-labelledby="basket-h">
-          <h2 id="basket-h" tabindex="-1">Your basket</h2>
+        <section class="basket panel" id="basket" aria-labelledby="basket-h" data-ux-bar-hide>
+          <div class="basket-head">
+            <h2 id="basket-h" tabindex="-1">Your basket</h2>
+            <a class="basket-back" id="basket-back" href="#fabrics">Back to fabrics</a>
+          </div>
           <p class="sr-only" id="basket-live" aria-live="polite" aria-atomic="true"></p>
           <p class="basket-note" id="basket-note" role="status" hidden></p>
           <p class="basket-empty" id="basket-empty">Your basket is empty. Choose a colour and a length on any fabric to add it. For a reversible pair, add the same length of each.</p>
@@ -127,7 +139,7 @@
           </div>
         </section>
 
-        <section class="checkout panel" id="checkout" aria-labelledby="checkout-h" hidden>
+        <section class="checkout panel" id="checkout" aria-labelledby="checkout-h" data-ux-bar-hide hidden>
           <h2 id="checkout-h">Checkout</h2>
           <p class="demo-tag">Demo — no payment taken, nothing will be posted</p>
           <p class="form-error" id="checkout-error" role="alert" tabindex="-1" hidden></p>
@@ -143,6 +155,7 @@
             </div>
             <fieldset class="field choice">
               <legend>Collection or post</legend>
+              <a class="policy-link" href="#policy-post">How collection and post work</a>
               <label class="radio"><input type="radio" id="c-pickup" name="fulfilment" value="pickup" checked> Collect from the shop <span class="hint">free</span></label>
               <label class="radio"><input type="radio" id="c-post" name="fulfilment" value="post"> Tracked post <span class="hint">£3.95, free over £60</span></label>
             </fieldset>
@@ -170,9 +183,9 @@
           </div>
         </section>
 
-        <section class="confirmation panel" id="confirmation" aria-labelledby="confirm-h" hidden>
+        <section class="confirmation panel" id="confirmation" aria-labelledby="confirm-h" data-ux-bar-hide hidden>
           <h2 id="confirm-h" tabindex="-1">Thank you — demo order placed</h2>
-          <p class="demo-tag">Demo — no payment taken, nothing will be posted</p>
+          <p class="demo-line">Demo: nothing was charged.</p>
           <p class="order-no">Order number <strong id="confirm-number"></strong></p>
           <ul class="summary-lines" id="confirm-lines"></ul>
           <p>Total: <strong id="confirm-total"></strong></p>
@@ -188,9 +201,16 @@
     </section>
 
     <section id="assistant" class="assistant wrap" aria-labelledby="assistant-heading">
-      <h2 id="assistant-heading">Ask The Remnant Room</h2>
-      <p>Our assistant can find deadstock fabric and reversible pairs for your next piece, tell you where each lot came from, check stock and the price of a cut, change your basket and place a demo order for you.</p>
-      <p class="assistant-note">Your messages and this page's data go to the LLM provider you choose in the settings below. You confirm anything that cannot be undone before it happens.</p>
+      <div class="assistant-head">
+        <h2 id="assistant-heading">Ask The Remnant Room</h2>
+        <button type="button" class="btn btn-quiet ux-back" hidden>Back to where you were</button>
+      </div>
+      <p class="assistant-line">Ask about fabric, pairs and stock. It can fill your basket, with your OK. Your messages go to the AI provider you choose.</p>
+      <details class="more assistant-more">
+        <summary class="more__sum"><span class="more__line">What it can do, and what it sends</span><span class="more__hint" aria-hidden="true">More</span></summary>
+        <p>Our assistant can find deadstock fabric and reversible pairs for your next piece, tell you where each lot came from, check stock and the price of a cut, change your basket and place a demo order for you.</p>
+        <p class="assistant-note">Your messages and this page's data go to the LLM provider you choose in the settings below. You confirm anything that cannot be undone before it happens.</p>
+      </details>
       <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still use the page directly.</p>
       <div id="agent-app">
         <div data-ns-slot="header"></div>
@@ -204,10 +224,25 @@
   </main>
 
   <footer class="site-foot">
-    <div class="wrap">
-      <p>The Remnant Room is a made-up shop for a demo, part of the SZUGAR collective demo. Fabrics, mills, origins, prices and stock are examples.</p>
+    <div class="wrap foot-inner">
+      <nav class="foot-nav" aria-label="Shop info">
+        <a href="#fabrics">Fabrics</a>
+        <a href="#basket">Basket</a>
+        <a href="#policies">Policies</a>
+        <a href="#assistant" data-ux-ask>Assistant</a>
+      </nav>
+      <p>A fictional shop for a demo, part of the SZUGAR collective. Nothing is sold, cut or posted. Mills, origins, prices and stock are examples.</p>
     </div>
   </footer>
+
+  <nav class="action-bar" id="action-bar" aria-label="Basket and assistant" data-ux-bar="1079" hidden>
+    <p class="action-bar__status" id="basket-bar-total" hidden></p>
+    <div class="action-bar__row" id="basket-bar">
+      <a class="btn btn-primary action-bar__main" id="basket-bar-go" href="#basket" hidden>Basket and checkout</a>
+      <button type="button" class="btn btn-quiet ux-back" hidden>Back to where you were</button>
+      <a class="btn btn-quiet action-bar__ask" href="#assistant" data-ux-ask>Ask</a>
+    </div>
+  </nav>
 
   <noscript><p class="wrap">This shop needs JavaScript to show the fabrics and basket.</p></noscript>
   <script type="module" src="js/shop.js"></script>

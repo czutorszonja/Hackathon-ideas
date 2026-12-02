@@ -410,3 +410,48 @@ test("beyond band F: the fit card never says set-aside pieces are drafted, and a
     await context.close();
   }
 });
+
+test("on a phone, nothing the assistant changes stays out of sight, and Ask is one tap from anywhere", { skip, timeout: 60000 }, async () => {
+  const context = await newContext({ viewport: PHONE });
+  const { page, errors } = await openStudio(context);
+  await page.waitForFunction(() => window.UX && !document.querySelector("#action-bar").hidden);
+  // one primary action on the first screen, fully in view above the bar
+  const first = await page.evaluate(() => {
+    const cta = document.querySelector(".hero-actions .btn.primary").getBoundingClientRect();
+    const filled = [...document.querySelectorAll(".btn.primary")].filter((b) => { const r = b.getBoundingClientRect(); return r.width && r.top < innerHeight && r.bottom > 0; });
+    return { bottom: cta.bottom, filled: filled.length, head: document.querySelector(".masthead").getBoundingClientRect().height };
+  });
+  assert.ok(first.bottom <= 760, `Start is at ${first.bottom}`);
+  assert.equal(first.filled, 1);
+  assert.ok(first.head <= 64, `masthead ${first.head}px`);
+  await page.waitForTimeout(2600); // the bar names changes the visitor did not make, after the page has settled
+  // an optional measurement set by the assistant opens "More measurements"
+  await page.evaluate(async () => { const { App } = await import("./js/app.js"); App.page.setMeasurements({ thigh: 57 }); });
+  assert.equal(await page.evaluate(() => document.querySelector(".more-measures").open), true);
+  assert.match(await page.textContent("#bar-status"), /^Measurements changed by the assistant$/);
+  assert.equal(await page.textContent("#bar-main"), "See it");
+  // the last piece removed: the add-piece disclosure opens on its first control
+  for (let i = (await appState(page)).outfit.modules.length; i > 0; i--) { await page.focus('#outfit-list [data-remove="0"]'); await page.keyboard.press("Enter"); }
+  assert.equal(await active(page), "add-kind");
+  assert.equal(await page.evaluate(() => document.querySelector("#add-more").open), true);
+  // a link to something inside a closed disclosure opens it
+  await page.evaluate(() => { const a = document.createElement("a"); a.href = "#fit-statuses"; a.id = "probe-link"; a.textContent = "x"; document.body.append(a); });
+  await page.click("#probe-link");
+  assert.equal(await page.evaluate(() => document.querySelector("#fit-statuses").closest("details").open), true);
+  // the stage's buttons and the assistant's set_preview move together
+  await page.evaluate(async () => { const { App } = await import("./js/app.js"); App.page.setPreview({ face: "side2", motion: "still" }); });
+  assert.equal(await page.getAttribute("#sc-side2", "aria-pressed"), "true");
+  assert.equal(await page.textContent("#sc-motion"), "Play");
+  // Ask: the chat input, then back where the visitor was
+  await page.evaluate(() => document.querySelector("#pattern").scrollIntoView({ behavior: "instant" }));
+  await page.waitForTimeout(300);
+  const y = await page.evaluate(() => scrollY);
+  await page.click("#bar-ask");
+  // the chat input, or the assistant's status line where the runtime has not mounted
+  assert.ok(["ns-input", "assistant-status"].includes(await active(page)), await active(page));
+  await page.waitForFunction(() => document.querySelector("#action-bar").classList.contains("action-bar--back"));
+  await page.click("#action-bar .ux-back");
+  assert.ok(Math.abs((await page.evaluate(() => scrollY)) - y) < 100);
+  assert.deepEqual(errors, []);
+  await context.close();
+});

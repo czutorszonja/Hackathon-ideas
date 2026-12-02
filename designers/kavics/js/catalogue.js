@@ -13,7 +13,7 @@ export const DESIGNER = {
   origin: "Pécs and Bristol",
   meaning: "Kavics (say KAH-vich) is Hungarian for pebble.",
   story: [
-    "Kavics is a made-up designer for this demo of the SZUGAR collective: picture a weaver's daughter from Pécs who now cuts linen in a small Bristol studio and dyes with indigo she grows on an allotment.",
+    "Picture a weaver's daughter from Pécs who now cuts linen in a small Bristol studio and dyes with indigo she grows on an allotment.",
     "The palette is a riverbed: stone, oat, sage and indigo. Every piece is reversible, with a textured face and a plain one, and follows the SZUGAR Fit Standard, so it zips to a Pipacs skirt length or any collective piece in the same band.",
     "Linen and hemp soften with every wash and need little water to grow. Buy one piece, wear both sides, change the length when the season changes. That is the idea.",
   ],

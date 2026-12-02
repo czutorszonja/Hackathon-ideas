@@ -884,6 +884,10 @@ function el(tag, attrs = {}, ...children) {
   return node;
 }
 
+/** True on a screen of 1080px or wider, where details start open. False in Node. */
+function wideScreen() {
+  return typeof globalThis.matchMedia === "function" && globalThis.matchMedia("(min-width: 1080px)").matches;
+}
 function swatchEl(swatch, hex, extraClass = "") {
   return el("span", { class: `swatch swatch--${swatch} ${extraClass}`.trim(), style: `--c:${hex}`, "aria-hidden": "true" });
 }
@@ -897,6 +901,7 @@ export class ShopView {
     this.cards = new Map(); // fabricId -> {colourId, metres}
     this.cardRefs = new Map(); // fabricId -> {stock, add, options: [{label, colourId}]} of the card on show
     this.review = null; // checkOrder result while confirming
+    this.lastAdded = null; // fabricId of the card the visitor last added from, for "Back to fabrics"
     this.$ = (s) => document.querySelector(s);
   }
 
@@ -908,6 +913,7 @@ export class ShopView {
     this.renderGrid();
     this.renderBasket();
     this.wireCheckout();
+    this.wireBasketBar();
     this.page.subscribe((kind) => {
       if (kind === "basket" || kind === "order") this.clearOldMessages();
       if (kind === "filters" || kind === "order") this.renderGrid();
@@ -999,6 +1005,30 @@ export class ShopView {
     form.addEventListener("change", apply);
     form.addEventListener("submit", (e) => { e.preventDefault(); apply(); });
     form.addEventListener("reset", () => setTimeout(apply, 0));
+
+    // Phones and tablets: the four selects and "Clear filters" sit behind one button, in
+    // the same form. From 1080px the stylesheet shows them and hides the button.
+    const toggle = this.$("#filters-toggle");
+    toggle.addEventListener("click", () => {
+      const open = toggle.getAttribute("aria-expanded") !== "true";
+      toggle.setAttribute("aria-expanded", String(open));
+      this.$("#filters-more").setAttribute("data-open", String(open));
+    });
+    // One tap to the reversible pairs: the same "Good for" filter as the select.
+    this.$("#chip-pairs").addEventListener("click", () => {
+      const goodFor = this.$("#f-goodfor");
+      goodFor.value = this.page.getState().filters.goodFor === "reversible" ? "" : "reversible";
+      apply();
+    });
+    this.syncFilterControls(s);
+  }
+
+  /** The Filters button counts the filters in use; the pairs chip shows whether it is on. */
+  syncFilterControls(s = this.page.getState()) {
+    const f = s.filters;
+    const active = [f.fibre, f.colourFamily, f.minWidthCm, f.goodFor].filter(Boolean).length;
+    this.$("#filters-toggle").textContent = active ? `Filters (${active})` : "Filters";
+    this.$("#chip-pairs").setAttribute("aria-pressed", String(f.goodFor === "reversible"));
   }
 
   // ----- fabric grid -----
@@ -1013,6 +1043,7 @@ export class ShopView {
     this.$("#results-count").textContent = n === 0
       ? "No fabrics match those filters. Try clearing one."
       : `Showing ${n} of ${s.catalogue.length} fabrics`;
+    this.syncFilterControls(s);
   }
 
   cardState(f) {
@@ -1070,6 +1101,8 @@ export class ShopView {
         if (r.ok) {
           msg.className = "card-msg ok";
           msg.textContent = `Added ${r.line.metres === Number(metres.value) ? "" : "more "}to your basket (${r.line.metres} m in total).`;
+          this.lastAdded = f.id;
+          this.$("#basket-back").setAttribute("href", `#${cid}`);
           this.announce(r.message);
         } else {
           msg.className = "card-msg bad";
@@ -1086,8 +1119,10 @@ export class ShopView {
         add),
       stock, msg);
 
+    // The "Reversible pair" badge already says it, so the tag list leaves it out.
+    const goodFor = f.reversiblePair ? f.goodFor.filter((t) => t !== "reversible") : f.goodFor;
     const tags = el("ul", { class: "tags", "aria-label": "Good for" },
-      f.goodFor.slice(0, 4).map((t) => el("li", { text: GOOD_FOR_LABELS[t] || t })));
+      goodFor.slice(0, 4).map((t) => el("li", { text: GOOD_FOR_LABELS[t] || t })));
 
     const facts = el("dl", { class: "facts" },
       [["Fibre", f.composition], ["Weight", `${f.weightGsm} gsm`], ["Width", `${f.widthCm} cm`], ["Drape", titleCase(f.drape)]]
@@ -1098,6 +1133,30 @@ export class ShopView {
       f.directional ? el("span", { class: "badge badge-dir", title: "Has a nap or one-way design: cut all pieces the same way up" }, "Directional") : null,
       f.stretch ? el("span", { class: "badge badge-stretch" }, "Stretch") : null);
 
+    // The buying controls show first; the origin, the pairs, the facts and the uses sit
+    // under one "More" (open from 1080px, where there is room).
+    const more = el("details", { class: "more more--card card-more", open: wideScreen() },
+      el("summary", { class: "more__sum" },
+        el("span", { class: "more__line", text: f.reversiblePairs.length
+          ? `Pairs with ${[...new Set(f.reversiblePairs.map((rp) => rp.pairsWith.fabricName))].join(" or ")}`
+          : "Origin, facts and uses" }),
+        el("span", { class: "more__hint", "aria-hidden": "true", text: "More" })),
+      f.origin ? el("p", { class: "origin" }, el("span", { class: "origin-label", text: "Deadstock origin: " }), f.origin) : null,
+      f.reversiblePairs.length ? el("div", { class: "pairs" },
+        el("span", { class: "origin-label", text: "Pairs:" }),
+        el("ul", {}, f.reversiblePairs.map((rp) => {
+          const mine = (f.colours.find((c) => c.id === rp.colourId) || {}).name || rp.colourId;
+          const partner = `${rp.pairsWith.fabricName}, ${rp.pairsWith.colourName}`;
+          const link = el("a", {
+            href: `#card-${rp.pairsWith.fabricId}`,
+            onclick: (e) => this.showPartner(e, rp.pairsWith),
+          }, partner);
+          return rp.side === "side1"
+            ? el("li", {}, `${mine} (side 1) with `, link, " (side 2)")
+            : el("li", {}, `${mine} (side 2) behind `, link, " (side 1)");
+        }))) : null,
+      facts, tags);
+
     const article = el("article", { class: "fabric-card", id: cid, "aria-labelledby": `${cid}-h` },
       el("div", { class: "swatch-wrap" }, swatch, badges),
       el("div", { class: "card-body" },
@@ -1105,16 +1164,7 @@ export class ShopView {
           el("h3", { id: `${cid}-h`, text: f.name }),
           el("p", { class: "price" }, el("strong", { text: formatPence(f.pricePerMetrePence) }), el("span", { text: " / m" }))),
         el("p", { class: "desc", text: f.description }),
-        f.origin ? el("p", { class: "origin" }, el("span", { class: "origin-label", text: "Deadstock origin: " }), f.origin) : null,
-        f.reversiblePairs.length ? el("p", { class: "pairs" },
-          el("span", { class: "origin-label", text: "Reversible pairs:" }),
-          el("ul", {}, f.reversiblePairs.map((rp) => {
-            const mine = (f.colours.find((c) => c.id === rp.colourId) || {}).name || rp.colourId;
-            return el("li", { text: rp.side === "side1"
-              ? `${mine} (side 1) with ${rp.pairsWith.fabricName}, ${rp.pairsWith.colourName} (side 2)`
-              : `${mine} (side 2) behind ${rp.pairsWith.fabricName}, ${rp.pairsWith.colourName} (side 1)` });
-          }))) : null,
-        facts, tags, form));
+        form, more));
     // Keep references to the parts updateStock changes, so it never searches the page.
     this.cardRefs.set(f.id, { stock, msg, add, options });
     this.updateStock(f.id);
@@ -1145,6 +1195,26 @@ export class ShopView {
     for (const id of this.cards.keys()) this.updateStock(id);
   }
 
+  /**
+   * A partner link in a card's reversible pairs: show the partner card with the paired
+   * colour picked. When a filter hides that card, clear the filters first, so the link
+   * always lands. Browser only (it needs the rendered card).
+   */
+  showPartner(event, pairsWith) {
+    const s = this.page.getState();
+    if (!s.visibleFabricIds.includes(pairsWith.fabricId)) {
+      this.$("#filters").reset();
+      this.page.setFilters({ query: "", fibre: "", colourFamily: "", minWidthCm: 0, goodFor: "" });
+    }
+    const colour = document.getElementById(`card-${pairsWith.fabricId}-${pairsWith.colourId}`);
+    if (colour && !colour.checked) colour.click();
+    if (globalThis.UX) {
+      event.preventDefault();
+      globalThis.UX.reveal(`#card-${pairsWith.fabricId}`, { block: "start" });
+      globalThis.UX.reveal(`#card-${pairsWith.fabricId}-h`, { focus: true, scroll: false });
+    }
+  }
+
   // ----- basket -----
 
   renderBasket() {
@@ -1153,11 +1223,64 @@ export class ShopView {
     const list = this.$("#basket-lines");
     this.$("#basket-count").textContent = b.lineCount ? `${b.lineCount}` : "0";
     this.$("#header-basket").setAttribute("aria-label", `Basket: ${b.lineCount} line${b.lineCount === 1 ? "" : "s"}, ${b.subtotal}`);
+    const chipTotal = this.$("#basket-chip-total");
+    chipTotal.textContent = b.lineCount ? b.subtotal : "";
+    chipTotal.hidden = b.lineCount === 0;
     this.$("#basket-subtotal").textContent = b.subtotal;
-    this.$("#basket-empty").hidden = b.lineCount > 0;
+    // A demo order just placed reads first, not "Your basket is empty".
+    this.$("#basket-empty").hidden = b.lineCount > 0 || !this.$("#confirmation").hidden;
     this.$("#basket-foot").hidden = b.lineCount === 0;
     this.$("#checkout").hidden = b.lineCount === 0 && !this.review;
     list.replaceChildren(...b.lines.map((l) => this.basketLine(l)));
+    this.renderBasketBar(b);
+  }
+
+  /**
+   * The basket part of the bottom bar on phones and tablets: the cuts and total with
+   * "Basket and checkout", or "Demo order placed" with "View order". With neither, the bar
+   * is the Ask button alone. js/ux.js draws it and hides it over the basket and checkout.
+   *
+   * :param b: basketSummary(), when the caller has it.
+   */
+  renderBasketBar(b = this.page.basketSummary()) {
+    const total = this.$("#basket-bar-total");
+    const go = this.$("#basket-bar-go");
+    let status = "";
+    let label = "";
+    let href = "#basket";
+    if (b.lineCount > 0) {
+      status = `${b.lineCount} cut${b.lineCount === 1 ? "" : "s"} · ${b.subtotal}`;
+      label = "Basket and checkout";
+    } else if (!this.$("#confirmation").hidden) {
+      status = "Demo order placed";
+      label = "View order";
+      href = "#confirmation";
+    }
+    total.textContent = status;
+    total.hidden = !status;
+    go.textContent = label || "Basket and checkout";
+    go.setAttribute("href", href);
+    go.hidden = !label;
+    globalThis.UX?.bar?.set({ status, mainLabel: label, mainHref: href });
+  }
+
+  /** "Basket and checkout" goes to the basket and its heading; "View order" to the receipt. */
+  wireBasketBar() {
+    this.$("#basket-bar-go").addEventListener("click", (event) => {
+      if (!globalThis.UX) return;
+      event.preventDefault();
+      const order = this.$("#basket-bar-go").getAttribute("href") === "#confirmation";
+      const panel = order ? this.$("#confirmation") : this.$("#basket");
+      globalThis.UX.reveal(panel, { block: "start" });
+      globalThis.UX.reveal(order ? this.$("#confirm-h") : this.$("#basket-h"), { focus: true, scroll: false });
+    });
+    this.$("#basket-back").addEventListener("click", (event) => {
+      if (!globalThis.UX) return;
+      event.preventDefault();
+      const card = this.lastAdded && this.page.getState().visibleFabricIds.includes(this.lastAdded) ? `#card-${this.lastAdded}` : "#fabrics";
+      globalThis.UX.reveal(card, { block: "start" });
+      globalThis.UX.reveal(card === "#fabrics" ? "#fabrics-h" : `${card}-h`, { focus: true, scroll: false });
+    });
   }
 
   basketLine(l) {
@@ -1257,6 +1380,7 @@ export class ShopView {
     });
     this.$("#confirm-dismiss").addEventListener("click", () => {
       this.$("#confirmation").hidden = true;
+      this.renderBasket();
       this.$("#fabrics-h").focus();
     });
   }
@@ -1337,6 +1461,8 @@ export class ShopView {
     this.$("#confirm-total").textContent = `${o.total} (${o.deliveryPence === 0 ? "free delivery" : `including ${o.delivery} postage`})`;
     this.$("#confirm-how").textContent = o.fulfilment === "post" ? `${o.fulfilmentLabel} to ${o.address}` : o.fulfilmentLabel;
     box.hidden = false;
+    this.$("#basket-empty").hidden = true;
+    this.renderBasketBar();
   }
 
   // ----- policies (rendered from SHOP) -----
@@ -1344,17 +1470,20 @@ export class ShopView {
   renderPolicies(s) {
     const shop = s.shop;
     const root = this.$("#policies-body");
-    const block = (title, ...children) => el("div", { class: "policy" }, el("h3", { text: title }), ...children);
+    // Each block is a disclosure: closed on phones and tablets, open from 1080px.
+    const open = wideScreen();
+    const block = (title, ...children) => el("details", { class: "policy", open },
+      el("summary", { class: "policy-sum" }, el("h3", { text: title })), ...children);
     const list = (items) => el("ul", {}, items.map((t) => el("li", { text: t })));
     const f = shop.fulfilment;
     root.replaceChildren(
       block("Deadstock", el("p", { text: shop.deadstock.summary }), list(shop.deadstock.rules)),
       block("Charity trims", el("p", { text: shop.charityTrims })),
       block("Cutting", list(shop.cutting.rules)),
-      block("Collection & post", el("dl", { class: "policy-dl" },
-        [f.pickup, f.post].map((x) => el("div", {}, el("dt", { text: x.label }), el("dd", { text: x.description }))))),
+      Object.assign(block("Collection & post", el("dl", { class: "policy-dl" },
+        [f.pickup, f.post].map((x) => el("div", {}, el("dt", { text: x.label }), el("dd", { text: x.description }))))), { id: "policy-post" }),
       block("Returns", list(shop.returns)),
-      block("Opening hours", el("dl", { class: "hours" },
+      block(`Opening hours · ${s.today.openingHours === "Closed" ? "Closed today" : `Open today ${s.today.openingHours}`}`, el("dl", { class: "hours" },
         shop.openingHours.map((h) => el("div", { class: h.day.startsWith(s.today.label.slice(0, 3)) ? "is-today" : null },
           el("dt", { text: h.day }), el("dd", { text: h.opens ? `${h.opens}–${h.closes}` : "Closed" }))))),
       block("Find us",
@@ -1362,7 +1491,8 @@ export class ShopView {
         el("p", {}, el("a", { href: `mailto:${shop.email}`, text: shop.email }), el("br"), shop.phone),
         el("p", { class: "fine", text: shop.address.note })),
     );
-    this.$("#demo-notice").textContent = shop.demoNotice;
+    // One short line at the top; the footer says the rest (mills, origins and stock are examples).
+    this.$("#demo-notice").textContent = "Demo shop: nothing is charged or posted.";
   }
 }
 

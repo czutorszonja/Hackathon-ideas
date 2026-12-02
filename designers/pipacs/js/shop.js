@@ -1048,27 +1048,36 @@ export function swatchStyle(face) {
   return face.colors.map((c, i) => `--c${i + 1}:${c}`).join(";");
 }
 
-function swatch(face, label) {
-  return el("figure", { class: "face" },
-    el("div", { class: `swatch swatch--${face.print}`, style: swatchStyle(face), "aria-hidden": "true" }),
-    el("figcaption", {}, el("span", { class: "face-side", text: label }), ` ${face.name}`));
+function swatch(face) {
+  return el("div", { class: `swatch swatch--${face.print}`, style: swatchStyle(face), "aria-hidden": "true" });
+}
+
+/** Both faces side by side, with one caption that names each side. */
+function faceStrip(faces) {
+  return el("figure", { class: "faces" },
+    el("div", { class: "faces-strip" }, swatch(faces.side1), swatch(faces.side2)),
+    el("figcaption", { class: "faces-cap" },
+      el("span", { class: "face-side", text: "Side 1" }), ` ${faces.side1.name} · `,
+      el("span", { class: "face-side", text: "Side 2" }), ` ${faces.side2.name}`));
 }
 
 /** Renders App.page and wires the page's controls to the page object's methods. */
 export class DesignerShopView {
   constructor(page) {
     this.page = page;
-    this.cardRefs = new Map(); // pieceId -> {size, qty, status, add, fits, chips}
+    this.cardRefs = new Map(); // pieceId -> {size, qty, status, add, fits, chips, viewBag}
     this.review = null; // checkOrder result while confirming
     this.$ = (id) => document.getElementById(id);
   }
 
   init() {
     this.buildFilters();
+    this.wireFinder();
     this.renderStandard();
     this.renderGrid();
     this.renderBag();
     this.wireCheckout();
+    this.wireBagBar();
     this.page.subscribe((kind) => {
       this.refreshCards();
       this.renderBag();
@@ -1088,7 +1097,7 @@ export class DesignerShopView {
       select.replaceChildren(el("option", { value: "", text: any }), ...values.map((v) => el("option", { value: v, text: labels(v) })));
     };
     fill(this.$("f-kind"), o.kinds, (k) => o.kindLabels[k], "All pieces");
-    fill(this.$("f-band"), o.bands, (b) => `Band ${b} (UK ${FIT_BANDS.find((x) => x.id === b).uk}) in stock`, "Any band");
+    fill(this.$("f-band"), o.bands, (b) => `Band ${b} (UK ${FIT_BANDS.find((x) => x.id === b).uk})`, "Any band");
     fill(this.$("f-print"), o.prints, (p) => o.printLabels[p], `Any ${(SHOP.printFilterLabel || "print").toLowerCase()}`);
     for (const id of ["f-kind", "f-band", "f-print"]) this.$(id).addEventListener("change", () => this.renderGrid());
     this.$("f-clear").addEventListener("click", () => {
@@ -1113,7 +1122,59 @@ export class DesignerShopView {
     const pieces = result.ok ? result.pieces : [];
     grid.replaceChildren(...pieces.map((p) => this.card(p.id, criteria.band || "")));
     this.$("f-count").textContent = `${pieces.length} piece${pieces.length === 1 ? "" : "s"}`;
+    // The closed Filter button says how many of its own filters (kind, print) are on.
+    const on = ["kind", "print"].filter((k) => criteria[k]).length;
+    this.$("f-active").textContent = on ? ` (${on} on)` : "";
+    // "Sold-out pieces are hidden" is true only while a band is chosen.
+    this.$("f-band-hint").hidden = !criteria.band;
     this.$("grid-empty").hidden = pieces.length > 0;
+  }
+
+  // ---------- the band finder ----------
+
+  wireFinder() {
+    this.$("bf-go").addEventListener("click", () => this.findBandFromForm());
+    for (const id of ["bf-bust", "bf-waist", "bf-hip"]) {
+      this.$(id).addEventListener("keydown", (event) => {
+        if (event.key === "Enter") {
+          event.preventDefault();
+          this.findBandFromForm();
+        }
+      });
+    }
+  }
+
+  /**
+   * Read the finder's girths, ask page.findBand (the same read find_band wraps) and show
+   * its answer. A band that fits sets "Your band", so every card offers that band.
+   *
+   * :return: findBand's answer.
+   */
+  findBandFromForm() {
+    const input = {};
+    for (const [key, id] of [["bust", "bf-bust"], ["waist", "bf-waist"], ["hip", "bf-hip"]]) {
+      const raw = String(this.$(id).value ?? "").trim().replace(",", ".");
+      if (raw !== "") input[key] = Number(raw);
+    }
+    const r = this.page.findBand(input);
+    const out = this.$("bf-result");
+    if (!r.ok) {
+      out.textContent = r.reason;
+      return r;
+    }
+    const named = `Band ${r.band} (UK ${r.uk})`;
+    const parts = !r.band ? [r.note]
+      : r.note.startsWith(`Band ${r.band} `) ? [r.note.replace(`Band ${r.band}`, named)] : [`${named}. ${r.note}`];
+    if (r.missing) parts.push(r.missing);
+    if (r.band && !r.madeToMeasureAdvised) {
+      this.$("f-band").value = r.band;
+      this.renderGrid();
+      parts.push(`The pieces below now show band ${r.band}.`);
+    } else if (r.madeToMeasureAdvised) {
+      parts.push("Choose Made to measure in a piece's Size menu.");
+    }
+    out.textContent = parts.join(" ");
+    return r;
   }
 
   card(pieceId, presetBand) {
@@ -1132,9 +1193,12 @@ export class DesignerShopView {
     // Not a live region: every bag change refreshes every card, and each would be read out.
     // A change the visitor makes on this card is announced once, through #live.
     refs.status = el("p", { class: "buy-status", id: `status-${p.id}` });
-    refs.add = el("button", { type: "button", class: "btn btn-primary", text: "Add to bag" });
+    refs.add = el("button", { type: "button", class: "btn btn-quiet btn-add", text: "Add to bag" });
     refs.fits = el("p", { class: "fits" });
-    refs.chips = el("ul", { class: "band-chips", "aria-label": "Stock in each fit band" });
+    refs.chips = el("p", { class: "stock-line" });
+    // Shown after a successful add, beside the status line.
+    refs.viewBag = el("a", { class: "view-bag", href: "#bag", text: "View bag" });
+    refs.viewBag.hidden = true;
     const update = () => {
       this.updateCard(p.id);
       if (refs.status.textContent) this.announce(refs.status.textContent);
@@ -1150,24 +1214,33 @@ export class DesignerShopView {
     this.cardRefs.set(p.id, refs);
 
     const price = p.samePriceInEveryBand
-      ? `${p.bands[0].price} in every band`
+      ? p.bands[0].price
       : `From ${formatPence(Math.min(...p.bands.map((b) => b.priceGBP)) * 100)}`;
+    const bands = `bands ${BAND_IDS[0]}–${BAND_IDS[BAND_IDS.length - 1]}`;
+    // The default view: the faces, the name, one price line and the buy row. The rest is
+    // one tap away under "Details, fit and stock"; updateCard fills it while it is closed.
     const card = el("article", { class: `piece-card piece-card--${p.role}`, id: `piece-${p.id}`, "aria-labelledby": `name-${p.id}` },
-      el("div", { class: "faces" }, swatch(p.faces.side1, "Side 1"), swatch(p.faces.side2, "Side 2")),
+      faceStrip(p.faces),
       el("div", { class: "card-body" },
         el("p", { class: "kind-tag" }, el("span", { class: "kind", text: p.kindLabel }), ` ${p.optionsText}`),
         el("h3", { id: `name-${p.id}`, text: p.name }),
-        el("p", { class: "desc", text: p.description }),
-        refs.fits,
-        refs.chips,
         el("p", { class: "price-line" },
           el("strong", { text: price }),
-          el("span", { text: ` · Made to measure ${p.madeToMeasure.price}, about ${p.madeToMeasure.weeks} weeks` })),
+          el("span", { text: ` · ${bands} or made to measure` })),
         el("div", { class: "buy" },
           el("label", { for: sizeId }, "Size", refs.size),
-          el("label", { for: qtyId, class: "qty-label" }, "Qty", refs.qty),
           refs.add),
-        refs.status));
+        el("div", { class: "buy-foot" }, refs.status, refs.viewBag),
+        el("details", { class: "more more--card" },
+          el("summary", { class: "more__sum" },
+            el("span", { class: "more__line", text: "Details, fit and stock" }),
+            el("span", { class: "more__hint", "aria-hidden": "true", text: "More" })),
+          el("div", { class: "card-more" },
+            el("p", { class: "desc", text: p.description }),
+            refs.fits,
+            refs.chips,
+            el("p", { class: "mtm-line", text: `Made to measure: ${p.madeToMeasure.price}, about ${p.madeToMeasure.weeks} weeks.` }),
+            el("label", { for: qtyId, class: "qty-label" }, "Quantity", refs.qty)))));
     this.updateCard(p.id);
     return card;
   }
@@ -1177,10 +1250,12 @@ export class DesignerShopView {
     const refs = this.cardRefs.get(pieceId);
     if (!refs) return;
     const p = this.page.pieceSummary(this.page.findPiece(pieceId).piece);
-    refs.chips.replaceChildren(...p.bands.map((b) => el("li", {
-      class: `chip${b.stock === 0 ? " chip--out" : ""}${refs.size.value === b.band ? " chip--on" : ""}`,
-      title: `Band ${b.band}, UK ${b.uk}: ${b.stock === 0 ? "sold out" : `${b.stock} in stock`}, ${b.price}`,
-    }, el("span", { class: "chip-band", text: b.band }), el("span", { class: "chip-stock", text: b.stock === 0 ? "none" : `${b.stock} in stock` }))));
+    // One plain line, not boxes, so it does not look tappable.
+    const inStock = p.bands.filter((b) => b.stock > 0).map((b) => `${b.band} ${b.stock}`);
+    const out = p.bands.filter((b) => b.stock === 0).map((b) => b.band);
+    refs.chips.textContent = `In stock by band: ${inStock.length ? inStock.join(" · ") : "none"}${out.length ? `. Sold out: ${out.join(", ")} (made to measure instead)` : ""}.`;
+    // The "View bag" link belongs to the status it was shown with.
+    refs.viewBag.hidden = true;
     const size = refs.size.value;
     refs.fits.textContent = size === MTM
       ? `${fitsText(p.kind)} ${madeToMeasureJoinText(p.kind)}`
@@ -1228,6 +1303,7 @@ export class DesignerShopView {
     }
     refs.status.textContent = result.message;
     refs.status.className = "buy-status is-ok";
+    refs.viewBag.hidden = false;
     this.announce(result.message);
   }
 
@@ -1285,14 +1361,58 @@ export class DesignerShopView {
       if (target) target.focus();
       else (list.querySelector("button:not([disabled])") || this.$("bag-heading")).focus();
     }
-    this.$("bag-empty").hidden = bag.lineCount > 0;
+    // A placed order's receipt comes first, not "Your bag is empty".
+    this.$("bag-empty").hidden = bag.lineCount > 0 || !this.$("order-done").hidden;
     this.$("bag-total").hidden = bag.lineCount === 0;
     this.$("bag-subtotal").textContent = bag.subtotal;
     this.$("bag-count").textContent = bag.itemCount ? `(${bag.itemCount})` : "";
     this.$("checkout").hidden = bag.lineCount === 0;
     // An earlier demo order's receipt stays only until the visitor shops again.
     if (bag.lineCount > 0) this.$("order-done").hidden = true;
+    this.renderBagBar(bag);
     if (this.review && this.review.version !== bag.version) this.cancelReview("Your bag changed, so review the order again.");
+  }
+
+  /**
+   * The bag part of the phone's bottom bar: the count and total with "Check out", or
+   * "Demo order placed" with "View" after an order. With neither, the bar is the Ask
+   * button alone.
+   *
+   * :param bag: bagSummary(), when the caller has it.
+   */
+  renderBagBar(bag = this.page.bagSummary()) {
+    const total = this.$("bag-bar-total");
+    const go = this.$("bag-bar-go");
+    let status = "";
+    let label = "";
+    if (bag.lineCount > 0) {
+      status = `${bag.itemCount} item${bag.itemCount === 1 ? "" : "s"} · ${bag.subtotal}`;
+      label = "Check out";
+    } else if (!this.$("order-done").hidden) {
+      status = "Demo order placed";
+      label = "View";
+    }
+    total.textContent = status;
+    total.hidden = !status;
+    go.textContent = label || "Check out";
+    go.hidden = !label;
+    // js/ux.js draws the same in the bar (and shows only Ask when there is no label).
+    globalThis.UX?.bar?.set({ status, mainLabel: label, mainHref: "#bag" });
+  }
+
+  /** "Check out" goes to the bag and starts the form; "View" goes to the receipt. */
+  wireBagBar() {
+    this.$("bag-bar-go").addEventListener("click", (event) => {
+      event.preventDefault();
+      const target = !this.$("checkout").hidden ? this.$("c-name")
+        : !this.$("order-done").hidden ? this.$("order-done") : this.$("bag-heading");
+      if (globalThis.UX) {
+        globalThis.UX.reveal(this.$("bag"), { block: "start" });
+        globalThis.UX.reveal(target, { focus: true, scroll: false });
+      } else {
+        target.focus?.();
+      }
+    });
   }
 
   bagLine(l) {
@@ -1439,6 +1559,8 @@ export class DesignerShopView {
       el("p", { text: o.madeToMeasure || "" }),
       el("p", { class: "demo-tag", text: o.demo }));
     box.hidden = false;
+    this.$("bag-empty").hidden = true;
+    this.renderBagBar();
     // An order the assistant placed leaves focus in the chat, so say it once here.
     if (!this.receiptFocused) this.announce(`Demo order ${o.orderNumber} placed. No payment taken.`);
   }

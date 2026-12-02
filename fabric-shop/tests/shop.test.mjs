@@ -565,17 +565,21 @@ test("muted text keeps 4.5:1 where the background's weave lines cross", () => {
   assert.ok(contrast(muted, token("cream-2")) >= 4.5);
 });
 
-test("phones get the section links, and reduced motion stops every animation", () => {
-  // The links are hidden at no width: below 900px they have a row of their own.
-  assert.match(CSS, /\.site-nav \{\s*display: flex;/);
-  assert.doesNotMatch(CSS, /\.site-nav \{[^}]*display: none/);
-  // At 320px the name and basket keep one row and the links fit without a hidden scroll:
-  // a short "Policies" label takes the place of "Deadstock & policies". The long label
-  // needs about 383px, so the short one is used below 420px (it overflowed at 380-382px).
-  const narrow = /@media \(max-width: 419\.98px\) \{([\s\S]*?)\n\}/.exec(CSS)[1];
-  assert.match(narrow, /\.nav-full \{ display: none; \}/);
-  assert.match(narrow, /\.nav-short \{ display: inline; \}/);
-  assert.match(CSS, /^\.nav-short \{ display: none; \}/m);
+test("phones reach every section from the footer and the bottom bar, and reduced motion stops every animation", async () => {
+  const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
+  // Below 900px the header is one row (name and basket); the section links leave it.
+  assert.match(CSS, /\.site-nav \{ display: flex;/);
+  assert.match(CSS, /@media \(max-width: 899\.98px\) \{ \.site-nav \{ display: none; \} \}/);
+  // ...and stay one tap away: the footer's "Shop info" links every section, and the
+  // bottom bar (after <main>) always holds Ask.
+  const foot = /<nav class="foot-nav" aria-label="Shop info">([\s\S]*?)<\/nav>/.exec(html);
+  assert.ok(foot, "The footer has no Shop info links.");
+  for (const id of ["fabrics", "basket", "policies", "assistant"]) assert.match(foot[1], new RegExp(`href="#${id}"`));
+  assert.ok(html.indexOf('id="action-bar"') > html.indexOf("</main>"), "The bottom bar comes after <main>.");
+  assert.match(html, /class="btn btn-quiet action-bar__ask" href="#assistant" data-ux-ask>Ask</);
+  // The sticky header is at most 64px on phones, and anchors clear it.
+  assert.match(CSS, /--head-h: 64px;/);
+  assert.match(CSS, /scroll-padding-top: calc\(var\(--head-h\) \+ 8px\)/);
   // The runtime adds its spinner and pulsing dots to the page; the page's rule stops them.
   const reduce = /@media \(prefers-reduced-motion: reduce\) \{([\s\S]*?)\n\}/.exec(CSS)[1];
   assert.match(reduce, /\*, \*::before, \*::after \{[^}]*animation-duration: \.01ms !important; animation-iteration-count: 1 !important;/);

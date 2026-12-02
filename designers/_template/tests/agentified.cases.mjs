@@ -983,6 +983,10 @@ class AgentifiedSiteTest {
     assert.match(byTool.orderNumber, /^[A-Z]{3}-261128-\d{4}$/);
     assert.equal(App.page.getState().bag.lineCount, 0, "The order empties the bag.");
     assert.equal(document.getElementById("order-done").hidden, false, "The page shows the placed order.");
+    // The receipt comes first: "Your bag is empty" is hidden, and the phone's bar says so.
+    assert.equal(document.getElementById("bag-empty").hidden, true, "A placed order still reads \"Your bag is empty\".");
+    assert.equal(document.getElementById("bag-bar-total").textContent, "Demo order placed");
+    assert.equal(document.getElementById("bag-bar-go").hidden, false);
     // Stock went down by each band line's quantity.
     for (const line of byTool.lines) {
       if (line.size !== MTM) {
@@ -1094,6 +1098,67 @@ test("the page announces what the visitor did once, not every card's refresh", a
   App.page.setLineQuantity({ pieceId: other.id, size: MTM, quantity: 0 });
   refs.size.value = "";
   assert.match(document.getElementById("mtm-limit").textContent, /Made to measure has a limit/);
+});
+
+test("the band finder asks page.findBand, as find_band does, and sets Your band on every card", async () => {
+  const { FIT_BANDS } = await import("../js/standard.js");
+  const band = FIT_BANDS[2];
+  const girths = { bust: band.bust[1], waist: band.waist[1], hip: band.hip[1] };
+  // find_band itself is a read: it leaves the page as it was.
+  const page = document.snapshot();
+  const expected = App.page.findBand(girths);
+  assert.deepEqual(document.snapshot(), page, "findBand changed the page.");
+  assert.equal(expected.band, band.id);
+  const calls = [];
+  const findBand = App.page.findBand;
+  App.page.findBand = function (input) {
+    calls.push(input);
+    return findBand.call(this, input);
+  };
+  try {
+    document.getElementById("bf-bust").value = String(girths.bust);
+    document.getElementById("bf-waist").value = String(girths.waist);
+    document.getElementById("bf-hip").value = ` ${girths.hip} `;
+    document.getElementById("bf-go").dispatch("click");
+  } finally {
+    App.page.findBand = findBand;
+  }
+  assert.deepEqual(calls, [girths]);
+  assert.equal(document.getElementById("f-band").value, band.id);
+  assert.ok(document.getElementById("bf-result").textContent.startsWith(`Band ${band.id} (UK ${band.uk})`), document.getElementById("bf-result").textContent);
+  assert.equal(document.getElementById("f-band-hint").hidden, false);
+  assert.ok(App.view.cardRefs.size > 0);
+  for (const refs of App.view.cardRefs.values()) assert.equal(refs.size.value, band.id);
+  // A typo is refused in words, and Your band stays as it was.
+  document.getElementById("bf-bust").value = "9";
+  document.getElementById("bf-go").dispatch("click");
+  assert.match(document.getElementById("bf-result").textContent, /bust must be a body girth in cm/);
+  assert.equal(document.getElementById("f-band").value, band.id);
+  // Put the page back for the tests after this one.
+  for (const id of ["bf-bust", "bf-waist", "bf-hip"]) document.getElementById(id).value = "";
+  document.getElementById("bf-result").textContent = "";
+  document.getElementById("f-band").value = "";
+  App.view.renderGrid();
+  assert.equal(document.getElementById("f-band-hint").hidden, true);
+});
+
+test("Your band names each band without \"in stock\", and the phone's bar follows the bag", () => {
+  const options = document.getElementById("f-band").children;
+  assert.deepEqual(options.map((o) => o.textContent), ["Any band", ...BAND_IDS.map((b) => `Band ${b} (UK ${App.page.getState().standard.bands.find((x) => x.id === b).uk})`)]);
+  const piece = PIECES.find((p) => App.page.checkPiece({ pieceId: p.id, madeToMeasure: true }).canAddToBag);
+  const before = App.page.bagSummary();
+  assert.equal(App.page.addToBag({ pieceId: piece.id, madeToMeasure: true }).ok, true);
+  const bag = App.page.bagSummary();
+  assert.equal(document.getElementById("bag-bar-total").textContent, `${bag.itemCount} item${bag.itemCount === 1 ? "" : "s"} · ${bag.subtotal}`);
+  assert.equal(document.getElementById("bag-bar-total").hidden, false);
+  assert.equal(document.getElementById("bag-bar-go").textContent, "Check out");
+  assert.equal(document.getElementById("bag-bar-go").hidden, false);
+  App.page.setLineQuantity({ pieceId: piece.id, size: MTM, quantity: App.page.bagQuantity(piece.id, MTM) - 1 });
+  assert.equal(App.page.bagSummary().itemCount, before.itemCount);
+  if (before.lineCount === 0) {
+    assert.equal(document.getElementById("bag-bar-go").hidden, true, "An empty bag leaves only Ask in the bar.");
+    assert.equal(document.getElementById("bag-bar-total").hidden, true);
+  }
 });
 
 // This one changes the page for good, so it runs last.

@@ -3,7 +3,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>SZUGAR × Kavics — reversible SZUGAR Puzzleware (demo)</title>
   <meta name="description" content="Undyed linen, hemp and natural indigo: quiet reversible pieces, made to last and to change with you.">
   <meta name="theme-color" content="#2f3d58">
@@ -11,6 +11,7 @@
   <link rel="apple-touch-icon" href="brand/favicon.png">
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="theme.css">
+  <script src="js/ux.js" defer></script>
   <script type="module" src="js/shop.js"></script>
   <script type="module" src="site.js"></script>
 </head>
@@ -20,98 +21,77 @@
     <div class="wrap masthead-inner">
       <a class="brand" href="#top">
         <span class="mark mark--small" aria-hidden="true"></span>
-        <span class="brand-text"><span class="brand-name">SZUGAR × Kavics</span><span class="brand-sub">a SZUGAR brand extension</span></span>
+        <span class="brand-text"><span class="brand-name"><span class="brand-szugar">SZUGAR × </span>Kavics</span><span class="brand-sub">a SZUGAR brand extension</span></span>
       </a>
       <nav class="nav" aria-label="Sections">
         <a href="#catalogue">Pieces</a>
-        <a href="#standard">Fit Standard</a>
-        <a href="#bag">Bag <span id="bag-count"></span></a>
-        <a href="#assistant">Ask</a>
+        <a href="#standard" class="nav-wide">Fit Standard</a>
+        <a href="#bag" class="nav-bag">Bag <span id="bag-count"></span></a>
+        <a href="#assistant" class="nav-wide" data-ux-ask>Ask</a>
       </nav>
     </div>
   </header>
-  <p class="demo-banner">SZUGAR × Kavics is a fictional demo shop: no payment is taken and nothing is made or posted.</p>
+  <p class="demo-banner">Demo shop: nothing is charged, made or posted.</p>
 
   <main id="main">
     <section class="hero wrap" id="top" aria-labelledby="hero-heading">
       <div class="hero-mark">
         <span class="mark mark--hero" role="img" aria-label="The Kavics SZUGAR monogram: a heart-shaped S filled with Kavics's own print"></span>
-        <p class="mark-note">Every SZUGAR brand extension has its own SZUGAR logo. This is Kavics's.</p>
       </div>
       <div class="hero-text">
-        <p class="eyebrow">SZUGAR collective · Pécs and Bristol</p>
         <h1 id="hero-heading"><span class="h1-szugar">SZUGAR ×</span> Kavics</h1>
         <p class="tagline">Undyed linen, hemp and natural indigo: quiet reversible pieces, made to last and to change with you.</p>
         <p class="meaning">Kavics (say KAH-vich) is Hungarian for pebble.</p>
         <p class="hero-actions">
           <a class="btn btn-primary" href="#catalogue">See the pieces</a>
-          <a class="btn btn-quiet" href="#standard">How the pieces join</a>
+          <a class="text-link" href="#std-more">How the pieces join</a>
         </p>
       </div>
-    </section>
-
-    <section class="story wrap" aria-labelledby="story-heading">
-      <h2 id="story-heading">The designer <span class="h2-note">(fictional)</span></h2>
-      <div class="story-text">
-        <p>Kavics is a made-up designer for this demo of the SZUGAR collective: picture a weaver's daughter from Pécs who now cuts linen in a small Bristol studio and dyes with indigo she grows on an allotment.</p>
-        <p>The palette is a riverbed: stone, oat, sage and indigo. Every piece is reversible, with a textured face and a plain one, and follows the SZUGAR Fit Standard, so it zips to a Pipacs skirt length or any collective piece in the same band.</p>
-        <p>Linen and hemp soften with every wash and need little water to grow. Buy one piece, wear both sides, change the length when the season changes. That is the idea.</p>
-      </div>
+      <!-- A slot for a later clip of pieces being zipped together. Empty, it shows nothing. -->
+      <div class="hero-media" data-ux-media></div>
     </section>
 
     <section id="catalogue" class="catalogue wrap" aria-labelledby="catalogue-heading">
       <h2 id="catalogue-heading">Pieces</h2>
-      <p class="lede">Undyed linen, sage hemp and natural indigo, each reversible to a plain stone, oat or indigo face. Every piece is two full layers bagged out with the seams enclosed, so either side can face out. Choose your SZUGAR fit band, or made to measure.</p>
-      <div class="filters" role="search" aria-label="Filter the pieces">
-        <label for="f-kind">Kind <select id="f-kind"></select></label>
-        <label for="f-band">Band <select id="f-band"></select></label>
-        <label for="f-print">Fabric <select id="f-print"></select></label>
-        <button type="button" id="f-clear" class="btn btn-quiet btn-small">Clear</button>
-        <span id="f-count" class="f-count" aria-live="polite"></span>
+      <p class="lede">Every piece zips onto any SZUGAR base in your band.</p>
+      <div class="pieces-tools">
+        <div class="band-pick">
+          <label for="f-band">Your band</label>
+          <select id="f-band" aria-describedby="f-band-hint"></select>
+          <p id="f-band-hint" class="hint" hidden>Sold-out pieces are hidden. Any piece can be made to measure.</p>
+        </div>
+        <details class="more more--button filters-more" id="filters-more" data-open-desktop>
+          <summary class="more__sum"><span class="more__line">Filter<span id="f-active"></span> · <span id="f-count" class="f-count" aria-live="polite"></span></span></summary>
+          <div class="filters" role="search" aria-label="Filter the pieces">
+            <label for="f-kind">Kind <select id="f-kind"></select></label>
+            <label for="f-print">Fabric <select id="f-print"></select></label>
+            <button type="button" id="f-clear" class="btn btn-quiet">Clear filters</button>
+          </div>
+        </details>
+        <details class="more band-finder" id="band-finder">
+          <summary class="more__sum"><span class="more__line">Not sure? Find your band</span><span class="more__hint" aria-hidden="true">More</span></summary>
+          <div class="finder panel">
+            <p class="fine">Give your bust, waist or hip in centimetres. One is enough; all three is best.</p>
+            <div class="finder-fields">
+              <label for="bf-bust">Bust <input id="bf-bust" type="number" inputmode="decimal" min="40" max="220" step="0.5" autocomplete="off"></label>
+              <label for="bf-waist">Waist <input id="bf-waist" type="number" inputmode="decimal" min="40" max="220" step="0.5" autocomplete="off"></label>
+              <label for="bf-hip">Hip <input id="bf-hip" type="number" inputmode="decimal" min="40" max="220" step="0.5" autocomplete="off"></label>
+            </div>
+            <button type="button" id="bf-go" class="btn btn-quiet">Find my band</button>
+            <p id="bf-result" class="finder-result" role="status"></p>
+            <ul class="finder-links">
+              <li><a href="#std-bands">See all bands</a></li>
+              <li><a href="http://127.0.0.1:8080/">Measure with a tape or 3D scan in SZUGAR Studio</a></li>
+            </ul>
+          </div>
+        </details>
       </div>
       <div id="piece-grid" class="piece-grid"></div>
-      <p id="grid-empty" class="note" hidden>No pieces match these filters. A sold-out band can still be made to measure: clear the band filter to see every piece.</p>
+      <p id="grid-empty" class="note" hidden>No pieces match. A sold-out band can still be made to measure: set Your band to Any band, or clear the filters, to see every piece.</p>
       <noscript><p class="note">The catalogue needs JavaScript. The same data is in <a href="catalogue.json">catalogue.json</a>.</p></noscript>
     </section>
 
-    <section id="standard" class="standard wrap" aria-labelledby="standard-heading">
-      <h2 id="standard-heading">The SZUGAR Fit Standard <span class="h2-note">v<span id="std-version"></span></span></h2>
-      <p class="lede">Kavics is one of several independent designers in the SZUGAR collective. Our pieces join each other's because we all draft to one shared standard: fit bands instead of sizes, adjusters that let a piece follow your body as it changes, and zip joins of a fixed size in every band.</p>
-      <p class="studio-link">Not sure of your band? The <a href="http://127.0.0.1:8080/">SZUGAR Studio</a> measures you with a tape or a 3D scan, finds your band and lets you plan a whole outfit from every SZUGAR designer's pieces.</p>
-      <div class="std-grid">
-        <article class="std-card">
-          <h3>1. Fit bands, not sizes</h3>
-          <p>A band spans two UK sizes. Pieces are cut for the top of the band and adjust down by up to 10 cm, so one piece fits the whole band and keeps fitting if your body changes.</p>
-          <div class="table-scroll">
-            <table>
-              <caption>Body measurements in cm (from, up to)</caption>
-              <thead><tr><th scope="col">Band</th><th scope="col">UK</th><th scope="col">Bust</th><th scope="col">Waist</th><th scope="col">Hip</th></tr></thead>
-              <tbody id="std-bands"></tbody>
-            </table>
-          </div>
-        </article>
-        <article class="std-card">
-          <h3>2. Standard joins</h3>
-          <p>Bases provide a join; extensions attach at it with a reversible separating zip. Each join has one fixed circumference per band, so any designer's band-C sleeve fits any designer's band-C bodice.</p>
-          <div class="table-scroll">
-            <table class="joins-table">
-              <caption>Join circumference in cm, per band</caption>
-              <thead><tr><th scope="col">Join</th><th scope="col">A</th><th scope="col">B</th><th scope="col">C</th><th scope="col">D</th><th scope="col">E</th><th scope="col">F</th></tr></thead>
-              <tbody id="std-joins"></tbody>
-            </table>
-          </div>
-          <ul id="std-join-where" class="std-list std-where"></ul>
-        </article>
-        <article class="std-card">
-          <h3>3. Adjusters that grow with you</h3>
-          <ul id="std-adjusters" class="std-list"></ul>
-          <h3>4. Made to measure</h3>
-          <p id="std-mtm"></p>
-        </article>
-      </div>
-    </section>
-
-    <section id="bag" class="bag wrap" aria-labelledby="bag-heading">
+    <section id="bag" class="bag wrap" aria-labelledby="bag-heading" data-ux-bar-hide>
       <h2 id="bag-heading" tabindex="-1">Your bag</h2>
       <div class="bag-grid">
         <div class="bag-main">
@@ -148,22 +128,31 @@
           <div id="order-done" class="panel done" tabindex="-1" hidden></div>
         </div>
         <aside class="policies" aria-label="Shop rules">
-          <h3>Good to know</h3>
-          <dl>
-            <dt>Made to measure</dt><dd>Made to measure costs £40 more than a band piece and takes 2–3 weeks. After ordering you send your bust, waist, hip and height (or your SZUGAR Studio measurements). <span id="mtm-limit"></span></dd>
-            <dt>Returns</dt><dd>Unworn band pieces can be returned within 30 days. Made-to-measure pieces get one free alteration instead.</dd>
-            <dt>Care</dt><dd>Wash at 30 °C with a mild soap and line dry. Natural indigo fades softly; wash it alone the first time.</dd>
-            <dt>Measuring</dt><dd>Find your band at the <a href="http://127.0.0.1:8080/">SZUGAR Studio</a>.</dd>
-            <dt>Contact</dt><dd>studio@kavics.example (a demo address)</dd>
-          </dl>
+          <details class="more" id="policies-more" data-open-desktop>
+            <summary class="more__sum"><span class="more__line">Returns, care and made to measure</span><span class="more__hint" aria-hidden="true">More</span></summary>
+            <dl>
+              <dt>Made to measure</dt><dd>Made to measure costs £40 more than a band piece and takes 2–3 weeks. After ordering you send your bust, waist, hip and height (or your SZUGAR Studio measurements). <span id="mtm-limit"></span></dd>
+              <dt>Returns</dt><dd>Unworn band pieces can be returned within 30 days. Made-to-measure pieces get one free alteration instead.</dd>
+              <dt>Care</dt><dd>Wash at 30 °C with a mild soap and line dry. Natural indigo fades softly; wash it alone the first time.</dd>
+              <dt>Measuring</dt><dd>Not sure of your band? Use <a href="#band-finder">Find your band</a>, under Pieces.</dd>
+              <dt>Contact</dt><dd>studio@kavics.example (a demo address)</dd>
+            </dl>
+          </details>
         </aside>
       </div>
     </section>
 
     <section id="assistant" class="assistant wrap" aria-labelledby="assistant-heading">
-      <h2 id="assistant-heading">Ask the Kavics assistant</h2>
-      <p>It can tell you your SZUGAR band from the bust, waist and hip you give it, find Kavics pieces by kind, band, join, shape or fabric, check stock and prices in your band or made to measure, add a piece to your bag and place a demo order for you. It answers only from this shop's catalogue and is told never to push you to buy.</p>
-      <p class="assistant-note">Your messages and this page's data go to the LLM provider you choose in the settings below. You confirm anything that cannot be undone before it happens.</p>
+      <div class="assistant-head">
+        <h2 id="assistant-heading">Ask the Kavics assistant</h2>
+        <button type="button" class="ux-back" hidden>Back to where you were</button>
+      </div>
+      <p class="assistant-line">Ask about pieces, fit and stock. It can fill your bag, with your OK. Your messages go to the AI provider you choose.</p>
+      <details class="more assistant-more">
+        <summary class="more__sum"><span class="more__line">What it can do, and where your messages go</span><span class="more__hint" aria-hidden="true">More</span></summary>
+        <p>It can tell you your SZUGAR band from the bust, waist and hip you give it, find Kavics pieces by kind, band, join, shape or fabric, check stock and prices in your band or made to measure, add a piece to your bag and place a demo order for you. It answers only from this shop's catalogue and is told never to push you to buy.</p>
+        <p class="assistant-note">Your messages and this page's data go to the LLM provider you choose in the settings below. You confirm anything that cannot be undone before it happens.</p>
+      </details>
       <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still use the page directly.</p>
       <div id="agent-app">
         <div data-ns-slot="header"></div>
@@ -174,12 +163,80 @@
         <div data-ns-slot="settings"></div>
       </div>
     </section>
+
+    <section class="story wrap" id="about" aria-labelledby="story-heading">
+      <h2 id="story-heading">About Kavics <span class="h2-note">(fictional)</span></h2>
+      <p class="story-where">SZUGAR collective · Pécs and Bristol</p>
+      <div class="story-text">
+        <p>Picture a weaver's daughter from Pécs who now cuts linen in a small Bristol studio and dyes with indigo she grows on an allotment.</p>
+        <details class="more story-more">
+          <summary class="more__sum"><span class="more__line">More about Kavics and the cloth</span><span class="more__hint" aria-hidden="true">More</span></summary>
+          <p>Undyed linen, sage hemp and natural indigo, each reversible to a plain stone, oat or indigo face. Every piece is two full layers bagged out with the seams enclosed, so either side can face out. Choose your SZUGAR fit band, or made to measure.</p>
+          <p>The palette is a riverbed: stone, oat, sage and indigo. Every piece is reversible, with a textured face and a plain one, and follows the SZUGAR Fit Standard, so it zips to a Pipacs skirt length or any collective piece in the same band.</p>
+          <p>Linen and hemp soften with every wash and need little water to grow. Buy one piece, wear both sides, change the length when the season changes. That is the idea.</p>
+        </details>
+      </div>
+    </section>
+
+    <section id="standard" class="standard wrap" aria-labelledby="standard-heading">
+      <h2 id="standard-heading">The SZUGAR Fit Standard <span class="h2-note">v<span id="std-version"></span></span></h2>
+      <p class="lede">One standard, six bands: every SZUGAR piece joins at the same measurements.</p>
+      <p class="studio-link">Not sure of your band? The <a href="http://127.0.0.1:8080/">SZUGAR Studio</a> measures you with a tape or a 3D scan, finds your band and lets you plan a whole outfit from every SZUGAR designer's pieces.</p>
+      <details class="more std-more" id="std-more">
+        <summary class="more__sum"><span class="more__line">Bands, joins and adjusters</span><span class="more__hint" aria-hidden="true">More</span></summary>
+        <p class="std-intro">Kavics is one of several independent designers in the SZUGAR collective. Our pieces join each other's because we all draft to one shared standard: fit bands instead of sizes, adjusters that let a piece follow your body as it changes, and zip joins of a fixed size in every band.</p>
+        <div class="std-grid">
+          <article class="std-card">
+            <h3>1. Fit bands, not sizes</h3>
+            <p>A band spans two UK sizes. Pieces are cut for the top of the band and adjust down by up to 10 cm, so one piece fits the whole band and keeps fitting if your body changes.</p>
+            <div class="table-scroll">
+              <table>
+                <caption>Body measurements in cm (from, up to)</caption>
+                <thead><tr><th scope="col">Band</th><th scope="col">UK</th><th scope="col">Bust</th><th scope="col">Waist</th><th scope="col">Hip</th></tr></thead>
+                <tbody id="std-bands"></tbody>
+              </table>
+            </div>
+          </article>
+          <article class="std-card">
+            <h3>2. Standard joins</h3>
+            <p>Bases provide a join; extensions attach at it with a reversible separating zip. Each join has one fixed circumference per band, so any designer's band-C sleeve fits any designer's band-C bodice.</p>
+            <div class="table-scroll">
+              <table class="joins-table">
+                <caption>Join circumference in cm, per band</caption>
+                <thead><tr><th scope="col">Join</th><th scope="col">A</th><th scope="col">B</th><th scope="col">C</th><th scope="col">D</th><th scope="col">E</th><th scope="col">F</th></tr></thead>
+                <tbody id="std-joins"></tbody>
+              </table>
+            </div>
+            <ul id="std-join-where" class="std-list std-where"></ul>
+          </article>
+          <article class="std-card">
+            <h3>3. Adjusters that grow with you</h3>
+            <ul id="std-adjusters" class="std-list"></ul>
+            <h3>4. Made to measure</h3>
+            <p id="std-mtm"></p>
+          </article>
+        </div>
+      </details>
+    </section>
   </main>
+
+  <nav class="action-bar" id="action-bar" aria-label="Bag and assistant" data-ux-bar="1079" hidden>
+    <p class="action-bar__status" id="bag-bar-total" hidden></p>
+    <div class="action-bar__row" id="bag-bar">
+      <a class="btn btn-primary action-bar__main" id="bag-bar-go" href="#bag" hidden>Check out</a>
+      <a class="btn btn-quiet action-bar__ask" href="#assistant" data-ux-ask>Ask</a>
+    </div>
+  </nav>
 
   <footer class="footer">
     <div class="wrap footer-inner">
-      <p><strong>SZUGAR × Kavics</strong> is a fictional designer, made up to demonstrate the SZUGAR collective and the SZUGAR Fit Standard. SZUGAR × Kavics is a fictional demo shop: no payment is taken and nothing is made or posted.</p>
-      <p>Agents: this site publishes an agent network named <code>kavics</code> (<a href="agent-manifest.json">agent-manifest.json</a>) and its catalogue as <a href="catalogue.json">catalogue.json</a>.</p>
+      <p>SZUGAR × Kavics is a fictional SZUGAR brand extension. Demo only: nothing is sold.</p>
+      <p class="mark-note">Every SZUGAR brand extension has its own SZUGAR logo. This is Kavics's.</p>
+      <ul class="footer-links">
+        <li><a href="http://127.0.0.1:8080/">Find your band at SZUGAR Studio</a></li>
+        <li><a href="agent-manifest.json">For agents: the <code>kavics</code> network (agent-manifest.json)</a></li>
+        <li><a href="catalogue.json">The catalogue as data (catalogue.json)</a></li>
+      </ul>
     </div>
   </footer>
   <p id="live" class="visually-hidden" aria-live="polite"></p>

@@ -25,7 +25,7 @@ const SKILL = requireSkillDir();
 const SITES = ["pipacs", "kavics"];
 // Copied unchanged from the template into each site.
 const SHARED = [
-  "styles.css", "site-actions.js", "site.js", "js/shop.js", "js/collective.js",
+  "styles.css", "site-actions.js", "site.js", "js/shop.js", "js/collective.js", "js/ux.js",
   "bridge/bridge-actions.js", "bridge/bag-window.js",
   "tests", "fonts", "brand/szugar-mark.webp", "brand/szugar-mark-inline.webp",
 ];
@@ -119,6 +119,9 @@ async function syncSite(id) {
     MEANING: escapeHtml(d.meaning),
     THEME: escapeHtml(d.themePrimary),
     STORY: d.story.map((p) => `        <p>${escapeHtml(p)}</p>`).join("\n"),
+    // The story's first paragraph shows; the rest sits under "More".
+    STORY_LEAD: escapeHtml(d.story[0]),
+    STORY_MORE: d.story.slice(1).map((p) => `          <p>${escapeHtml(p)}</p>`).join("\n"),
     STYLE_LINE: escapeHtml(d.assistant.styleLine),
     DEMO: escapeHtml(SHOP.demoNotice),
     PRINT_FILTER: escapeHtml(SHOP.printFilterLabel || "Print"),

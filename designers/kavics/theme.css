@@ -54,3 +54,5 @@ tbody th { font-family: var(--display); font-size: 1rem; }
 .policies { border: 1px solid var(--line); background: transparent; }
 .note { border-left-color: var(--primary); }
 .demo-banner { letter-spacing: .05em; }
+/* Kavics's controls are square-cornered, the bag link and the Filter button too. */
+.nav .nav-bag, .more--button > .more__sum { border-radius: var(--radius); border-width: 1px; }

@@ -56,6 +56,9 @@ export class AssistantMount {
       AssistantMount.defaultConsent = booted.engine.onConsent;
       booted.engine.onConsent = AssistantMount.consent;
       AssistantMount.makeChatAccessible();
+      // Presentation only (js/ux.js): hide the loading line, close the settings when a key
+      // is already saved, and drop the settings' repeat of the chat's first message.
+      globalThis.UX?.tidyAssistant?.();
       // Without a key the chat cannot answer yet. This is the same test as the
       // runtime's "API key required" badge in runtime/ui.js.
       const needsKey = !booted.engine.mockLLM
@@ -315,6 +318,11 @@ export class AssistantMount {
     if (!msgs || typeof MutationObserver === "undefined") {
       return;
     }
+    // The messages scroll inside a fixed height, so a keyboard must be able to reach them.
+    if (!msgs.hasAttribute("tabindex")) {
+      msgs.tabIndex = 0;
+      msgs.setAttribute("aria-label", "Chat messages");
+    }
     const live = document.createElement("p");
     live.id = "assistant-live";
     live.setAttribute("aria-live", "polite");
@@ -419,7 +427,46 @@ export class AssistantMount {
   }
 }
 
+/**
+ * Keep a control reached with Tab clear of the sticky header and the phone's bottom bar.
+ * A browser scrolls a control into view when it takes focus, but leaves one alone that is
+ * already partly on screen, even when the bar covers it.
+ *
+ * :param event: The focusin event.
+ */
+export function keepFocusClear(event) {
+  const target = event.target;
+  if (!target || !target.getBoundingClientRect || target === document.body) {
+    return;
+  }
+  const bar = document.getElementById("action-bar");
+  const head = document.querySelector(".masthead");
+  if ((bar && bar.contains(target)) || (head && head.contains(target)) || target.closest("dialog")) {
+    return;
+  }
+  const box = target.getBoundingClientRect();
+  if (!box.height) {
+    return;
+  }
+  const top = head ? head.getBoundingClientRect().bottom + 8 : 0;
+  const bottom = bar && !bar.hidden ? bar.getBoundingClientRect().top - 8 : window.innerHeight;
+  if (box.bottom > bottom && box.top - (box.bottom - bottom) >= top) {
+    window.scrollBy({ top: box.bottom - bottom, behavior: "instant" });
+  } else if (box.top < top) {
+    window.scrollBy({ top: box.top - top, behavior: "instant" });
+  }
+}
+
 // Boot only in a browser. Node tests import this file to check the dialog's words.
 if (typeof window !== "undefined") {
+  // Only for focus moved with Tab, after the browser's own focus scroll, so it corrects
+  // what is still covered and never cuts short a scroll the page started itself.
+  let tabbedAt = -1;
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Tab") tabbedAt = performance.now();
+  }, true);
+  document.addEventListener("focusin", (event) => {
+    if (performance.now() - tabbedAt < 400) requestAnimationFrame(() => keepFocusClear(event));
+  });
   await AssistantMount.start();
 }

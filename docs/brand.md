@@ -14,9 +14,9 @@ teaching the word *enough*.
 ## Logo and marks (`studio/brand/`)
 | File | Use |
 |---|---|
-| `szugar-wordmark.svg` | **The web wordmark.** Traced from `szugar-wordmark.webp`: true charcoal `#303030` letterforms, a gold inline (gradient `#d2b385` → `#b49c84` → `#906c48`) with a fine glitter speckle, parchment pin-dots. Crisp at every size; `<img src="brand/szugar-wordmark.svg" alt="SZUGAR" width="1400" height="509">`. Header: 60 px tall on desktop, 46 px below 860 px. Sign-off band above the footer (`.signoff`): up to 760 px wide, the one place the glitter inline can really be seen. Light grounds only. Lockup: "STUDIO" (or a designer's name) in Source Code Pro 500, 12 px, uppercase, letter-spaced .3em, charcoal, after a 2 px gold rule. Not in Bungee, which outweighs the thin-line wordmark. |
+| `szugar-wordmark.svg` | **The web wordmark.** Traced from `szugar-wordmark.webp`: true charcoal `#303030` letterforms, a gold inline (gradient `#d2b385` → `#b49c84` → `#906c48`) with a fine glitter speckle, parchment pin-dots. Crisp at every size; `<img src="brand/szugar-wordmark.svg" alt="SZUGAR" width="1400" height="509">`. Header: 60 px tall on desktop, 30 px below 820 px (the phone masthead is one 56 px row). Sign-off band above the footer (`.signoff`): up to 760 px wide, the one place the glitter inline can really be seen. Light grounds only. Lockup: "STUDIO" (or a designer's name) in Source Code Pro 500, 12 px, uppercase, letter-spaced .3em, charcoal, after a 2 px gold rule. Not in Bungee, which outweighs the thin-line wordmark. |
 | `szugar-wordmark-700.webp` (+ `.png`), `szugar-wordmark.webp` (1400 px) | The original raster with photo texture. Its dark strokes are warm brown (about `#59462f`), not charcoal, and its 1 px inline turns to noise below ~100 px tall: keep for print or social images, not the page. |
-| `szugar-mark.svg` | Monogram (heart-shaped S), traced from `szugar-mark-gold.webp` like the wordmark. Light grounds. Used in the hero stamp (`.art-stamp`: a paper disc with a charcoal/gold/charcoal ring, 104 px, 76 px on phones) and as the studio's icon in the assistant's agent list. |
+| `szugar-mark.svg` | Monogram (heart-shaped S), traced from `szugar-mark-gold.webp` like the wordmark. Light grounds. Used in the hero stamp (`.art-stamp`: a paper disc with a charcoal/gold/charcoal ring, 104 px; 52 px on the phone banner) and as the studio's icon in the assistant's agent list. |
 | `szugar-mark-gold.webp` | The raster original of `szugar-mark.svg`. |
 | `szugar-mark-print.webp` | Monogram filled with the DoFF 70s print. Its strokes contain pale print, so it falls apart on parchment and on charcoal, and below ~140 px it breaks into confetti: only on an **oxblood disc** with a gold ring, at 140 px or more (`.footer-stamp`, 152 px; 140 px on phones). |
 | `favicon-64.png`, `apple-touch-icon.png` | `<link rel="icon" type="image/png" sizes="64x64">` and `<link rel="apple-touch-icon">`. |
@@ -73,10 +73,17 @@ One, Monoton (hard to read), Gloock and Fraunces (too bookish).
   notches on the top edge.
 - Step badges are puzzle pieces (oxblood, crimson, charcoal in turn).
 - The page ground is jigsaw lines over a 24 px pattern-paper dot grid.
-- The hero shows an outfit as its modules (bodice, sleeves, skirt base, skirt length) with gold
-  dashed zips, one print per piece: poppy, stripe and a 70s wave. Its labels are ink-2 text; gold is only
-  the dashed zip line. On phones the order is headline, outfit (240 px tall at most), the two actions, then
-  the copy, so "Start with your measurements" is on the first screen down to 320 px.
+- The hero banner is a 14 s silent film rendered from the studio's own 3D preview (`media/hero-film.*`,
+  `js/hero-film.js`): one outfit of four pieces (bodice, sleeves, skirt base, skirt length) on the dress form.
+  Every join shows its gold zip. A sleeve unzips and slides off, bell sleeves slide on and zip, the knee length
+  drops away and a midi zips on, then the form turns once and the outfit is on its plain side. A paper wipe
+  takes it back to the start. Side 1 is always a print (poppy, stripe) and side 2 one plain (oxblood).
+  Pieces stay solid while they move and leave or arrive through the frame edge. The captions are HTML
+  (Righteous in oxblood, a Source Code Pro step line, a Bungee "Side 1 · print" label), top left, clear of
+  the figure. It fills the banner slot (`.hero-media`, 16:10, at most 34 % of a phone screen); the monogram
+  stamp sits on its top right corner. On phones the order is the Puzzleware tag, headline, banner, one line of
+  copy, then one action, so "Start with your measurements" is on the first screen down to 320 px.
+  To render it again, see `scratch/ux/hero-b/` (harness3, render3, encode3; not committed).
 
 ## Components
 - **Forms**: the field title sits above the input and the hint goes *under* it (CSS `order`), so inputs in a row
@@ -110,8 +117,8 @@ ground on dark colours. Still to come with the outfit builder: a side 1 / side 2
 - `:focus-visible` uses a 3 px crimson outline (caramel in the footer).
 - Interactive targets are at least 44 px tall (buttons, tabs, nav links, segmented controls, swatches, check rows, assistant controls).
 - Small type floor: 12 px, no exceptions (tags, band sizes, the "STUDIO" lockup and fit-band labels are set in px or rem at 12 px or more).
-- `scroll-padding-top` is 108 px, and 120 px below 860 px, where the masthead wraps to two rows.
-- Below 520 px the step nav fits without scrolling ("Assistant" becomes "Ask"); at 380 px and below the links tighten (4 px padding, 12 px type), so all six fit down to 320 px.
-- No horizontal page scroll at 390 px; the step nav scrolls sideways inside itself on small screens.
-- `prefers-reduced-motion` turns off smooth scrolling and the hero pieces' settle animation.
+- `scroll-padding-top` is `--head-h` + 8 px: about 100 px on desktop, 120 px from 820 to 860 px (where the masthead wraps to two rows), and 64 px below 820 px.
+- Below 820 px the six step links leave the masthead: the same nav opens as the "Steps" sheet (48 px rows) from the bottom action bar, which also holds the next step and "Ask". On wider screens the top nav marks the step in view with `aria-current="step"`.
+- No horizontal page scroll at 320, 390 or 768 px.
+- `prefers-reduced-motion` turns off smooth scrolling and shows the hero film as a still with a Play button. The film never autoplays then, and it always has a pause control when it plays (WCAG 2.2.2).
 - Light theme only (`color-scheme: light`); a dark theme is not designed yet.

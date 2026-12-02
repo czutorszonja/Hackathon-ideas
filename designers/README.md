@@ -24,12 +24,16 @@ node designers/sync.mjs pipacs     # one site
 
 | A site owns (edit these) | Copied from `_template/` (edit there) | Generated (never edit) |
 |---|---|---|
-| `js/catalogue.js` (designer, shop rules, pieces), `theme.css`, `brand/favicon.png`, `README.md` | `js/shop.js`, `site-actions.js`, `site.js`, `styles.css`, `bridge/bridge-actions.js`, `bridge/bag-window.js`, `tests/`, `fonts/`, `brand/szugar-mark*.webp` | `index.html`, `catalogue.json`, `<network>.hocon`, `agent-manifest.json`, `links.json`; then by the skill's build: `<network>.network.json`, `bridge/action-bridge.html`, `bridge/agent-manifest.json`, `agent-mcp.json`, `.well-known/` |
+| `js/catalogue.js` (designer, shop rules, pieces), `theme.css`, `brand/favicon.png`, `README.md` | `js/shop.js`, `js/ux.js`, `site-actions.js`, `site.js`, `styles.css`, `bridge/bridge-actions.js`, `bridge/bag-window.js`, `tests/`, `fonts/`, `brand/szugar-mark*.webp` | `index.html`, `catalogue.json`, `<network>.hocon`, `agent-manifest.json`, `links.json`; then by the skill's build: `<network>.network.json`, `bridge/action-bridge.html`, `bridge/agent-manifest.json`, `agent-mcp.json`, `.well-known/` |
 
 `sync.mjs` also copies `standard/szugar-fit-standard.js` to `js/standard.js` and the
 agentify-website skill's `runtime/` unchanged. It looks for the skill in the starter kit
 cloned next to this repository (`../agentic-web`); set `AGENTIFY_SKILL_DIR` to its
 `skills/agentify-website` folder if it is somewhere else (`scripts/skill-dir.mjs`).
+
+`js/ux.js` is the SZUGAR sites' shared ux-kit (disclosures that open when something
+inside them changes, the phone's bottom bar with the bag and Ask, and tidying the assistant
+once it loads). It is the same file as `studio/js/ux.js`; keep the copies identical.
 
 To add a designer: copy `pipacs/js/catalogue.js` and `pipacs/theme.css` into a new
 folder, change them, add the id to `SITES` in `sync.mjs`, make a favicon and run it.

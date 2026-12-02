@@ -13,7 +13,7 @@ export const DESIGNER = {
   origin: "Budapest and London",
   meaning: "Pipacs (say PEE-pach) is Hungarian for poppy.",
   story: [
-    "Pipacs is a made-up designer for this demo of the SZUGAR collective: imagine a Budapest-born print designer who grew up with her grandmother's embroidered poppies and her mum's 1970s market-stall stripes.",
+    "Imagine a Budapest-born print designer who grew up with her grandmother's embroidered poppies and her mum's 1970s market-stall stripes.",
     "Every Pipacs piece follows the SZUGAR Fit Standard, so it zips to a Kavics sleeve, a SZUGAR studio skirt length or any other collective piece in the same band. Each one is reversible: a loud print on one side, a calm plain on the other, seams enclosed.",
     "Small runs, cut from deadstock where we can find it. When a band sells out we make it to measure instead of making more just in case. Enough is a good word.",
   ],
