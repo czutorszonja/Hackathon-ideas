@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "about": "The shot spec every hero comparison render uses (BUILD.md §7 0A, reused by 6A): one figure, one camera, one light, the same four shots. 'maincam' = a studio tree with ONLY its CAMERA_PRESETS replaced by the luxe presets below (the luxe editorial lens and slight low angle), so an older tree is framed exactly like the luxe stage that renders Lode.",
+  "spec": "maincam",
+  "figure": { "bust": 87, "waist": 65, "hip": 93, "hipDepth": 20, "height": 175 },
+  "viewport": { "width": 1280, "height": 900, "deviceScaleFactor": 1 },
+  "camera": {
+    "from": "the luxe working copy's studio/js/preview3d.js CAMERA_PRESETS (carried into studio/ by 1A)",
+    "presets": {
+      "full": "  full: Object.freeze({ fov: 15, pad: 1.0, elev: -0.045, top: (H) => H + 0.075 * H, bottom: () => -0.05 * 180, halfW: () => 44 }),",
+      "three-quarter": "  'three-quarter': Object.freeze({ fov: 17, pad: 1.06, elev: -0.02, top: (H) => H + 3, bottom: (H, f) => (f && f.kneeY ? f.kneeY - 8 : 0.24 * H), halfW: () => 44 }),",
+      "crop": "  crop: Object.freeze({ fov: 12, pad: 1.1, elev: -0.02, top: (H, f) => (f && f.waistY ? f.waistY + 30 : 0.82 * H), bottom: (H, f) => (f && f.waistY ? f.waistY - 30 : 0.45 * H), halfW: (half) => Math.max(14, half * 0.8) }),"
+    }
+  },
+  "light": "studio",
+  "motion": "still",
+  "shots": [
+    { "key": "front", "label": "Front", "size": [600, 900],
+      "shot": { "id": "front", "yawDeg": 0, "framing": { "preset": "full", "refHeightCm": 175 }, "light": "studio", "motion": "still" } },
+    { "key": "three", "label": "Three-quarter", "size": [600, 900],
+      "shot": { "id": "front", "yawDeg": -32, "framing": { "preset": "full", "refHeightCm": 175 }, "light": "studio", "motion": "still" } },
+    { "key": "back", "label": "Back", "size": [600, 900],
+      "shot": { "id": "back", "yawDeg": 180, "framing": { "preset": "full", "refHeightCm": 175 }, "light": "studio", "motion": "still" } },
+    { "key": "hip", "label": "Hip detail", "size": [640, 800],
+      "shot": { "id": "detail", "yawDeg": -25, "framing": { "preset": "crop", "refHeightCm": 175, "yTopCm": 135, "yBottomCm": 70, "halfWidthCm": 26 }, "light": "studio", "motion": "still" } }
+  ],
+  "output": { "type": "image/jpeg", "quality": 0.78 },
+  "baseline": {
+    "commit": "31b6157",
+    "outDir": "docs/hero/baseline",
+    "look": "Lilac Undertow",
+    "why": "Main's nearest look to the hero: the 'loose, draped' design (1b) of the design agent's check 1, docs/timeline/2026-12-03_0116_check-1-fitted-vs-draped.jpg. A one-shoulder relaxed top with one bell sleeve over a circle-cut wrap maxi, 15 cm longer on one side: the closest main could come to an asymmetric draped wrap before Lode. The pieces are the exact make_design pieces of that run, with their own faces.",
+    "pieces": [
+      { "kind": "bodice", "cut": { "body": { "length": "waist", "fit": "relaxed", "flare": 1.2, "closure": "back-zip" }, "asym": { "side": "left", "strapless": true } },
+        "faces": { "side1": { "print": "holo", "colour": "pearl" }, "side2": { "colour": "lilac" } }, "drape": "medium" },
+      { "kind": "sleeve", "cut": { "sleeve": { "length": "wrist", "profile": "bell", "folds": "flared", "sides": "right" } },
+        "faces": { "side1": { "print": "plain", "colour": "ice" }, "side2": { "colour": "lilac" } }, "drape": "fluid" },
+      { "kind": "skirt-base", "cut": { "pleats": { "style": "none" } },
+        "faces": { "side1": { "print": "plain", "colour": "lilac" }, "side2": { "colour": "ice" } }, "drape": "fluid" },
+      { "kind": "skirt-length", "cut": { "skirt": { "length": "maxi", "silhouette": "circle", "suns": 1.2 }, "wrap": { "overlapCm": 20, "side": "left", "fasten": "tie", "showReverse": true }, "asym": { "side": "right", "hemCm": 15 } },
+        "faces": { "side1": { "print": "plain", "colour": "lilac" }, "side2": { "colour": "ice" } }, "drape": "fluid" }
+    ],
+    "greyFaces": { "side1": { "print": "plain", "colors": ["#9C9A97"] }, "side2": { "print": "plain", "colors": ["#5E5C59"] } }
+  }
+}

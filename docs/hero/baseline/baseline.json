@@ -1,0 +1,52 @@
+{
+  "about": "Before renders of main's nearest look to the hero, by scripts/evidence/render-baseline.cjs with the shot spec of scripts/evidence/shots.json.",
+  "commit": "31b6157",
+  "spec": "maincam",
+  "look": "Lilac Undertow",
+  "kinds": [
+    "bodice",
+    "sleeve",
+    "skirt-base",
+    "skirt-length"
+  ],
+  "sets": {
+    "design": [
+      {
+        "key": "front",
+        "label": "Front",
+        "file": "baseline-front.jpg",
+        "w": 600,
+        "h": 900,
+        "bytes": 17107,
+        "sha256": "f7e9a1ca2814bfc6e27036592bae82205aa3f8096852b2038ee0ecd46dc19175"
+      },
+      {
+        "key": "three",
+        "label": "Three-quarter",
+        "file": "baseline-three.jpg",
+        "w": 600,
+        "h": 900,
+        "bytes": 18057,
+        "sha256": "8ce2efa68f6d3d3d9ce657f9a3d7fa9c6d23f7f2a0b15b7cf5182af0e1cc2179"
+      },
+      {
+        "key": "back",
+        "label": "Back",
+        "file": "baseline-back.jpg",
+        "w": 600,
+        "h": 900,
+        "bytes": 22016,
+        "sha256": "47dc6c6e01c729e959c13a7cb0de7dd4098482e58a5c1bdaac097fb45ee3c32b"
+      },
+      {
+        "key": "hip",
+        "label": "Hip detail",
+        "file": "baseline-hip.jpg",
+        "w": 640,
+        "h": 800,
+        "bytes": 19959,
+        "sha256": "bf8574fd811ddc653d9eccad374343eededc1e834a6839a883e3ce75888c38aa"
+      }
+    ]
+  }
+}

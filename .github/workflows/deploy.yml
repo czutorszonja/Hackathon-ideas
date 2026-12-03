@@ -1,6 +1,8 @@
 # Puts the four SZUGAR sites on Cloudflare Pages after every push to main.
-# A push to a feature/** branch deploys only the studio as a Cloudflare preview
-# (https://<branch-name-with-dashes>.szugar-studio.pages.dev); the live sites are untouched.
+# A push to a feature/** branch deploys all four sites as Cloudflare branch previews
+# (https://<alias>.szugar-studio.pages.dev, and the same alias on szugar-pipacs,
+# szugar-kavics and szugar-remnant-room), built so that they name each other by those
+# preview addresses. The live sites and deploy/active-origins.json are untouched.
 # Needs two repository secrets (Settings > Secrets and variables > Actions):
 #   CLOUDFLARE_API_TOKEN   a Cloudflare API token with "Cloudflare Pages: Edit"
 #   CLOUDFLARE_ACCOUNT_ID  the Cloudflare account that owns the four Pages projects
@@ -49,15 +51,34 @@ jobs:
             exit 1
           fi
 
-      - name: Build the four sites with their live addresses
-        run: node scripts/set-origins.mjs cloudflare --out deploy/dist
+      - name: Work out the addresses
+        run: |
+          set -e
+          if [ "$GITHUB_REF_NAME" = "main" ]; then
+            echo "ORIGINS=cloudflare" >> "$GITHUB_ENV"
+            exit 0
+          fi
+          # Cloudflare's branch alias: lower case, anything but a-z and 0-9 becomes "-",
+          # at most 28 characters (a trailing "-" left by the cut is dropped).
+          alias=$(echo "$GITHUB_REF_NAME" | tr 'A-Z' 'a-z' | sed 's/[^a-z0-9]/-/g' | cut -c1-28 | sed 's/-*$//')
+          if [ -z "$alias" ]; then echo "::error::Cannot make a preview alias from branch '$GITHUB_REF_NAME'."; exit 1; fi
+          file="$RUNNER_TEMP/preview-origins.json"
+          printf '{"studio":"https://%s.szugar-studio.pages.dev","pipacs":"https://%s.szugar-pipacs.pages.dev","kavics":"https://%s.szugar-kavics.pages.dev","remnant_room":"https://%s.szugar-remnant-room.pages.dev"}\n' \
+            "$alias" "$alias" "$alias" "$alias" > "$file"
+          cat "$file"
+          echo "ORIGINS=$file" >> "$GITHUB_ENV"
+          echo "PREVIEW_ALIAS=$alias" >> "$GITHUB_ENV"
+
+      - name: Build the four sites with their addresses
+        # main: the live addresses (profile "cloudflare"); other branches: the preview
+        # addresses written above. --out leaves the repository (and active-origins.json) as it is.
+        run: node scripts/set-origins.mjs "$ORIGINS" --out deploy/dist
 
       - name: Upload to Cloudflare Pages
         run: |
           set -e
           branch="$GITHUB_REF_NAME"
           pairs="studio:szugar-studio pipacs:szugar-pipacs kavics:szugar-kavics remnant_room:szugar-remnant-room"
-          if [ "$branch" != "main" ]; then pairs="studio:szugar-studio"; fi
           for pair in $pairs; do
             dir="${pair%%:*}"; project="${pair##*:}"
             echo "::group::$project"
@@ -74,8 +95,15 @@ jobs:
       - name: Addresses
         run: |
           if [ "$GITHUB_REF_NAME" != "main" ]; then
-            alias=$(echo "$GITHUB_REF_NAME" | tr 'A-Z' 'a-z' | sed 's/[^a-z0-9]/-/g')
-            echo "### Studio preview: https://$alias.szugar-studio.pages.dev" >> "$GITHUB_STEP_SUMMARY"
+            {
+              echo "### Branch previews ($GITHUB_REF_NAME)"
+              echo "- https://$PREVIEW_ALIAS.szugar-studio.pages.dev"
+              echo "- https://$PREVIEW_ALIAS.szugar-pipacs.pages.dev"
+              echo "- https://$PREVIEW_ALIAS.szugar-kavics.pages.dev"
+              echo "- https://$PREVIEW_ALIAS.szugar-remnant-room.pages.dev"
+              echo ""
+              echo "The four previews name each other by these addresses. The live sites are unchanged."
+            } >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
           {

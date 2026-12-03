@@ -44,7 +44,7 @@ plan for it.
 ## Automatic updates (how the live sites are set up now)
 
 Since 2 December 2026 every push to `main` that touches a site updates the live sites by
-itself. The GitHub Action in `.github/workflows/deploy.yml` runs the command above and
+itself (a push to a `feature/` branch deploys previews instead; see **Branch previews**). The GitHub Action in `.github/workflows/deploy.yml` runs the command above and
 uploads the four folders to the existing Cloudflare Pages projects with Wrangler. It takes
 about a minute; progress shows under the repository's **Actions** tab. It can also be
 started by hand there (**Deploy sites**, then **Run workflow**).
@@ -64,6 +64,73 @@ secret**:
 
 To change the token later, make or roll a new one in Cloudflare and paste it into the
 same secret (**Update**). Nothing in the repository changes.
+
+## Branch previews (feature/** branches)
+
+A push to a branch whose name starts with `feature/` (for example `feature/hero-puzzleware`)
+deploys **all four sites** as Cloudflare Pages branch previews. The live sites, `main` and
+`deploy/active-origins.json` are untouched: the repository keeps the `local` profile, and
+Cloudflare treats an upload with `--branch` set to anything but the production branch (`main`)
+as a preview only.
+
+Each preview is built to name the other three previews, so the studio's links, the designers'
+bag windows and the shop's basket window work between previews just as they do between the live
+sites. The workflow:
+
+1. Works out Cloudflare's branch alias from the branch name: lower case, every character other
+   than a-z and 0-9 becomes `-`, cut to 28 characters (a `-` left at the end by the cut is
+   dropped). `feature/hero-puzzleware` becomes `feature-hero-puzzleware`.
+2. Writes the four preview origins to a file outside the repository
+   (`$RUNNER_TEMP/preview-origins.json`):
+
+   ```json
+   {"studio":"https://<alias>.szugar-studio.pages.dev",
+    "pipacs":"https://<alias>.szugar-pipacs.pages.dev",
+    "kavics":"https://<alias>.szugar-kavics.pages.dev",
+    "remnant_room":"https://<alias>.szugar-remnant-room.pages.dev"}
+   ```
+
+3. Builds with that file instead of a profile name, into `deploy/dist` only:
+
+   ```shell
+   node scripts/set-origins.mjs "$RUNNER_TEMP/preview-origins.json" --out deploy/dist
+   ```
+
+4. Uploads the four folders with `--branch "<branch name>"` to the same four projects.
+5. Lists the four preview addresses in the run's summary (the **Actions** tab, the run, then
+   **Summary**).
+
+For `feature/hero-puzzleware` the previews are:
+
+| Site | Preview address |
+| --- | --- |
+| SZUGAR Studio | https://feature-hero-puzzleware.szugar-studio.pages.dev |
+| SZUGAR × Pipacs | https://feature-hero-puzzleware.szugar-pipacs.pages.dev |
+| SZUGAR × Kavics | https://feature-hero-puzzleware.szugar-kavics.pages.dev |
+| The Remnant Room | https://feature-hero-puzzleware.szugar-remnant-room.pages.dev |
+
+Only pushes that touch a site (`studio/`, `designers/`, `fabric-shop/`, `standard/`), the
+origins files or the workflow deploy; a push that changes only `docs/` or `scripts/` does not.
+
+To build the same preview copies on a laptop (nothing in the repository changes):
+
+```shell
+printf '{"studio":"https://feature-hero-puzzleware.szugar-studio.pages.dev","pipacs":"https://feature-hero-puzzleware.szugar-pipacs.pages.dev","kavics":"https://feature-hero-puzzleware.szugar-kavics.pages.dev","remnant_room":"https://feature-hero-puzzleware.szugar-remnant-room.pages.dev"}' > /tmp/po.json
+node scripts/set-origins.mjs /tmp/po.json --out /tmp/dist
+grep -r "feature-hero-puzzleware.szugar-studio" /tmp/dist/pipacs/bridge/bag-window.js
+```
+
+After a preview deploy, check that the four addresses answer and that the Pipacs bag window
+names the preview studio:
+
+```shell
+A=feature-hero-puzzleware
+for p in studio pipacs kavics remnant-room; do curl -s -o /dev/null -w "%{http_code} $p\n" https://$A.szugar-$p.pages.dev/; done
+curl -s https://$A.szugar-pipacs.pages.dev/bridge/bag-window.js | grep -o "https://$A.szugar-studio.pages.dev"
+```
+
+If the API token cannot deploy to one of the partner projects, that upload fails and the run
+says so; the partner flows can still be checked locally with the `local` profile.
 
 ## Or: Cloudflare's own Git connection (new projects only)
 
