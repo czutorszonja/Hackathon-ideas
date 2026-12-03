@@ -10,7 +10,7 @@ fixed join circumferences per band.
 
 | Folder | Site | Network | Local URL |
 | --- | --- | --- | --- |
-| `studio/` | **SZUGAR Studio**: measure (tape or 3D scan), fit band or made to measure, Puzzleware outfit builder with pieces from the collective, 3D preview inside out and as your body changes, print-at-home patterns, both cloths' metres and leftovers | `szugar_studio` | http://127.0.0.1:8080/ |
+| `studio/` | **SZUGAR Studio**: an assistant that designs original garments from photos, words or both; six example looks and an editorial collection; measure (tape or 3D scan), fit band or made to measure, Puzzleware outfit builder with pieces from the collective, 3D preview inside out and as your body changes, print-at-home patterns, both cloths' metres and leftovers | `szugar_studio` | http://127.0.0.1:8080/ |
 | `designers/pipacs/` | **SZUGAR × Pipacs** (fictional): liquid thorn and liquid chrome, with signal-red plains | `pipacs` | http://[::1]:8082/ |
 | `designers/kavics/` | **SZUGAR × Kavics** (fictional): mercury satin and pearl holo, with pearl, lilac and ice plains | `kavics` | http://[::1]:8083/ |
 | `fabric-shop/` | **The Remnant Room** (demo): deadstock fabric, reversible pairs | `remnant_room` | http://localhost:8081/ |
@@ -79,6 +79,68 @@ the `local` profile in commits: the tests and the run commands above expect it.
 ```shell
 node --test "scripts/tests/*.test.mjs"   # set-origins on a temporary copy
 ```
+
+## Design
+
+The studio's assistant designs **original garments** within Puzzleware. Give it a description,
+up to three reference photos, or both, and say what to take from each photo. It reads the photos
+in two steps (first a plain description of each garment's features in Fashionpedia's terms and of
+what you asked to borrow, then design parameters), writes a short garment brief and renders one
+coherent look on the 3D figure, with a designer's note. Edits keep their scope: a colour change keeps
+the cut, and "start over" makes a new design. Ask for options and it makes two or three looks that
+differ in cut, volume, proportion or fabric behaviour, shown in one colour on the same figure. A
+chosen look gets a Lookbook: front, back, side, the detail that explains it, and movement.
+
+- **Cut, inside the Fit Standard.** `studio/js/design-spec.js` holds the design vocabulary, adapted
+  from GarmentCode's design parameters: crop, point, high-low and diagonal hems; funnel, stand,
+  plunge, halter and strapless necks; one-shoulder tops and per-side asymmetry; armlets that carry
+  detached sleeves; bell, gauntlet, sculpted and one-sided sleeves; pleats, slits, wrap and pencil
+  skirts; column and floor legs. The joins and adjusters do not change.
+- **Honest patterns.** The studio drafts the new cuts where its tests pass; anything else is shown
+  and labelled as a 3D concept with the nearest base pattern. With your measurements, the Pattern
+  Making skill's drafting scripts run in the browser (a one-time download of about 6 MB, asked for
+  first). Always make a toile.
+- **Example looks.** ORBIT, COMET, PLEAT STATIC, MERIDIAN, HALF-MOON and FAULT LINE
+  (`studio/js/config.js` `PRESETS`): proportion contrast rather than volume, one sharp gesture per
+  piece, colour, and chrome or holo on one piece at most.
+- **Editorial pages.** The homepage opens on a still of ORBIT, then chapters that show each look
+  whole, then the detail that explains it, then the next look, then "Puzzleware in four moves".
+  `studio/collection/` has a static page per look (no agent runtime, readable without JavaScript).
+  Every picture is a small WebP still of the studio's own 3D looks. To re-render after a look
+  changes, start the local sites and run:
+
+  ```shell
+  node scripts/render-stills.cjs        # studio/media/looks/*.webp and stills.json (Playwright)
+  node scripts/build-collection.mjs     # studio/collection/*.html (--check to compare)
+  ```
+
+The tools, the budget and the privacy rules are in `studio/README.md` ("Designing"); colours, type
+and the editorial frame are in `docs/brand.md`. Reference photos stay in the visitor's browser tab
+and go only to the AI provider they chose, when they ask for a design from them.
+
+## Credits and licences
+
+The design knowledge, vocabulary and methods are original summaries, written in new words and with
+changes, of open sources. The authors of these sources do not endorse SZUGAR.
+
+| Source | Licence | Used for |
+| --- | --- | --- |
+| Pattern Making Skill | MIT | Drafting knowledge, and its drafting scripts run unmodified in the browser (Pyodide, MPL-2.0; CPython, PSF licence) |
+| Open Design (fashion skills) | Apache-2.0 | Design knowledge topics |
+| Fashion Skill | CC BY 4.0 | Styling context |
+| GarmentCode | MIT | The design parameter space behind the design spec |
+| ChatGarment | Apache-2.0 | The two-step method: photo to text description to parameters; edits as text instructions |
+| Fashionpedia (API code; annotations) | BSD-2-Clause; CC BY 4.0 | The vocabulary for reading photos and naming designs |
+| Art Direct | MIT | The method for two or three alternatives that differ in cut |
+| Editorial Portfolio Chapters | MIT | The structure of the homepage and collection pages |
+| Award Website Builder | MIT | Techniques only (type scale, mask reveal) |
+
+Lumina Studio's fashion-production guide has no licence, so it was read for ideas only; the
+Lookbook guide is SZUGAR's own text. Full credits, commits, changes and licence texts:
+`studio/skills/ATTRIBUTION.md` and `studio/skills/LICENSES/`. The fonts (Unbounded, Space Grotesk,
+Source Code Pro) are under the SIL Open Font License, beside their files in `studio/fonts/`; Three.js
+is MIT. The Fashionpedia annotation licence is still to be confirmed against the project's own page
+(see `studio/skills/ATTRIBUTION.md`).
 
 ## Drafting method
 

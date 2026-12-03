@@ -16,7 +16,7 @@ export class AssistantMount {
   /**
    * The first chat message once the visitor has a key: what the assistant can do here.
    */
-  static GREETING = "Hello. I can explain your fit band and how your pieces take in and let out, change your measurements or your outfit (bases, sleeves, lengths and legs, and the cloth), show what happens as your body changes, and work out the patterns and both cloths. If you allow it, I can also ask SZUGAR × Pipacs or SZUGAR × Kavics for pieces in your band, and The Remnant Room for deadstock cloth; anything added to a bag or basket is confirmed by you in that site's own window.";
+  static GREETING = "Hello. I can design an original garment from your words, from reference photos you add on this page, or both, then change it or show you a few directions. I can also explain your fit band and how your pieces take in and let out, change your measurements or your outfit, show what happens as your body changes, and work out the patterns and both cloths. If you allow it, I can also ask SZUGAR × Pipacs or SZUGAR × Kavics for pieces in your band, and The Remnant Room for deadstock cloth; anything added to a bag or basket is confirmed by you in that site's own window.";
 
   /**
    * The confirmation dialog's words for each irreversible action. Name each button after

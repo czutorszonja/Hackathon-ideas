@@ -10,6 +10,7 @@ import { geom, SLEEVE_DEFAULTS } from '../js/garments/sleeve.js';
 import { labelProblems } from '../js/garments/labels.js';
 import { edgeLength, finishedEdgeLength } from '../js/garments/common.js';
 import { FIT_BANDS, joinCircumference } from '../js/standard.js';
+import { readFileSync } from 'node:fs';
 
 const M = { bust: 92, waist: 72, hip: 98, height: 168, hipDepth: 21 };
 const BODIES = [M, { bust: 130, waist: 112, hip: 140, height: 155, hipDepth: 20 }, { bust: 80, waist: 60, hip: 88, height: 185, hipDepth: 22 }];
@@ -343,4 +344,36 @@ test('words on a bent guide sit on the guide (the front bust line runs through t
     return Math.hypot(at[0] - a[0] - t * dx, at[1] - a[1] - t * dy) < 1e-6;
   });
   assert.ok(onLine, `bust line words at ${at}`);
+});
+
+// The designed cuts (review: the trued checks covered only the Standard options). One fit per band and
+// made to measure, over every D-status fixture in fixtures/design/ready-*.json. What is checked here
+// holds today; the designed sleeve's underarm corners and a shaped skirt hem's side corners are not yet
+// trued square (up to about 10° and 45° off): those are listed as open work, not tested.
+test('designed cuts: trouser legs, skirt-length joins and sleeve cuffs are trued square at every corner', () => {
+  const fits = [{ mode: 'band', band: 'A' }, { mode: 'band', band: 'C' }, { mode: 'band', band: 'F' }, { mode: 'measure' }];
+  const checks = {
+    'trouser-leg': () => true,
+    'skirt-length': (c) => /^(centre|join|side|seam)$/.test(c.from) && /^(centre|join|side|seam)$/.test(c.to),
+    sleeve: (c, p) => /cuff|thumb-loop|join-band/.test(p.id),
+  };
+  let n = 0;
+  for (const kind of Object.keys(checks)) {
+    const cases = JSON.parse(readFileSync(new URL(`./fixtures/design/ready-${kind}.json`, import.meta.url), 'utf8')).filter((c) => c.status === 'D');
+    assert.ok(cases.length > 0, kind);
+    for (const c of cases) {
+      const piece = c.design.pieces.find((p) => p.kind === kind);
+      for (const fit of fits) {
+        const r = draftModule(kind, { measurements: M, fit, cut: piece.cut || {}, drape: piece.drape });
+        assert.equal(r.ok, true, `${c.id} ${fitName(fit)}: ${r.reason}`);
+        for (const p of r.draft.pieces.filter((q) => q.edges)) {
+          for (const k of corners(p).filter((x) => checks[kind](x, p))) {
+            n += 1;
+            assert.ok(Math.abs(k.deg - 90) <= 2, `${c.id} ${fitName(fit)} ${p.id} ${k.from}/${k.to}: ${k.deg.toFixed(1)}°`);
+          }
+        }
+      }
+    }
+  }
+  assert.ok(n > 500, `${n} corners checked`);
 });

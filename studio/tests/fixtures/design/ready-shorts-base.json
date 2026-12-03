@@ -1,0 +1,43 @@
+[
+ {
+  "id": "shorts-base|(no cut)",
+  "kind": "shorts-base",
+  "field": null,
+  "value": null,
+  "status": "D",
+  "phase": "A",
+  "design": {
+   "name": "Fixture shorts-base",
+   "brief": {
+    "concept": "Fixture for the shorts base.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. The shorts base has no cut fields.",
+   "pieces": [
+    {
+     "kind": "shorts-base",
+     "cut": {},
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 0,
+   "cut": {},
+   "resolved": {},
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "shorts-base",
+    "drape": "medium"
+   }
+  }
+ }
+]

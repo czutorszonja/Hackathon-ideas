@@ -5,8 +5,19 @@
 //   draftOutfit(modules, ctx)    -> drafts + join checks + missing pieces + two-face fabric + leftovers
 //   patternToSVG / patternToPrintTiles / estimateFabric / layoutToSVG for a draft OR an outfit
 //
-// input = {measurements (cm), fit:{mode:'band', band} | {mode:'measure'}, options, allowances}
+// input = {measurements (cm), fit:{mode:'band', band} | {mode:'measure'}, options, allowances, cut?, drape?}
 // fit missing -> made to measure (the draft's notes say so). allowances: seam 0.5–3 cm, hem 1–8 cm.
+//
+// With a cut (the design spec, ../design-spec.js): the cut is checked and resolved, the
+// Standard options are derived from it (MODULE_KINDS stays untouched), and the drafter
+// receives `design` (the resolved cut) and `drape` beside the options. The draft then
+// carries cut, patternStatus ('drafted' | 'engine' | 'concept'), conceptFeatures
+// [{key, label, status}] and shape3d.design. A concept feature drafts the nearest base
+// pattern and is listed, never passed off as sewable. A drafter that reads `design`
+// returns draft.designPending: the feature keys (or fields) it cannot draft yet, [] when
+// it drafts them all; those count as concept. A drafter that returns no designPending
+// has not read the design, so every feature of the cut counts as concept.
+// With no cut, the draft is byte for byte what it was before the design spec.
 //
 // Made-to-measure join band. The contract (designers' sites, standard.js bandFor): "its
 // joins keep the standard circumference of the band your measurements fall in", a band
@@ -25,6 +36,7 @@ import { draftSkirtBase, draftSkirtLength, SKIRT_LENGTH_DEFAULT_OPTIONS } from '
 import { draftShortsBase, draftTrouserLeg, TROUSER_LEG_DEFAULT_OPTIONS } from './shorts.js';
 import { draftBodice } from './bodice.js';
 import { draftSleeve } from './sleeve.js';
+import { validateCut, resolveCut, deriveOptions, design3d, pieceStatus, DRAPES } from '../design-spec.js';
 
 export { patternToSVG, patternToPrintTiles, estimateFabric, layoutToSVG, piecesOf, draftsOf };
 
@@ -60,6 +72,7 @@ export function draftModule(kind, input = {}) {
     const spec = typeof kind === 'string' && Object.hasOwn(MODULES, kind) ? MODULES[kind] : null;
     if (!spec) return refuse('kind', `Unknown piece "${typeof kind === 'symbol' ? kind.toString() : String(kind)}". Choose one of: ${KINDS.join(', ')}.`);
     const inp = input && typeof input === 'object' ? input : {};
+    if (inp.cut != null) return draftDesigned(kind, spec, inp);
     if (inp.options != null && typeof inp.options !== 'object') return refuse('options', 'Options are not in the expected form.');
     const given = inp.options || {};
     for (const k of Object.keys(given)) if (!Object.hasOwn(spec.options, k)) return refuse(`options.${k}`, `A ${spec.label.toLowerCase()} has no "${k}" option.`);
@@ -84,9 +97,48 @@ export function draftModule(kind, input = {}) {
   }
 }
 
+/** draftModule with a cut: resolve it, derive the options, pass the design to the drafter. */
+function draftDesigned(kind, spec, inp) {
+  const vc = validateCut(kind, inp.cut, 'cut');
+  if (!vc.ok) return refuse(vc.field, vc.reason);
+  if (inp.drape != null && !DRAPES.includes(inp.drape)) return refuse('drape', `Drape must be one of ${DRAPES.join(', ')}.`);
+  const drape = inp.drape || 'medium';
+  const design = resolveCut(kind, vc.cut);
+  const options = { ...spec.defaults, ...deriveOptions(kind, vc.cut) };
+  const al = normaliseAllowances(inp.allowances);
+  if (!al.ok) return al;
+  const noFit = inp.fit == null;
+  const fit = noFit ? { mode: 'measure' } : inp.fit;
+  const r = DRAFTERS[kind]({ measurements: inp.measurements, fit, options, allowances: { seamAllowanceCm: al.seamAllowanceCm, hemAllowanceCm: al.hemAllowanceCm }, design, drape });
+  if (!r || typeof r !== 'object') return refuse(null, `The ${spec.label.toLowerCase()} could not be drafted.`);
+  if (!r.ok || !r.draft) return r;
+  const d = r.draft;
+  const aware = Array.isArray(d.designPending);
+  const pending = aware ? d.designPending : Object.keys(design).flatMap((sub) => [sub]);
+  const m = inp.measurements && typeof inp.measurements === 'object' ? inp.measurements : {};
+  const st = pieceStatus(kind, vc.cut, { measurements: m, pending });
+  const s3 = d.shape3d && typeof d.shape3d === 'object' ? d.shape3d : null;
+  if (s3 && !s3.design) {
+    const attach = (d.joins || []).find((j) => j.side === 'attaches') || (d.joins || []).find((j) => j.side === 'provides');
+    s3.design = design3d(kind, design, {
+      J: kind === 'bodice' ? s3.sleeveJoinCirc : attach && attach.circumferenceCm,
+      backLengthCm: s3.backLengthCm, hipDepth: m.hipDepth, height: m.height, hip: m.hip, band: d.band,
+    }, drape);
+  }
+  d.cut = design;
+  d.drape = drape;
+  d.patternStatus = st.status;
+  d.conceptFeatures = [...st.concept, ...st.engine].map((f) => ({ key: f.key, label: f.label, status: f.status }));
+  const notes = [];
+  if (st.concept.length) notes.push(`3D concept for now, drafted here as the nearest base pattern: ${st.concept.map((f) => f.label).join(', ')}.`);
+  if (st.engine.length) notes.push(`The pattern engine drafts ${st.engine.map((f) => f.label).join(', ')} from your measurements; this is the nearest studio pattern.`);
+  d.notes = [...(noFit ? [NO_FIT_NOTE] : []), ...notes, ...(Array.isArray(d.notes) ? d.notes : [])];
+  return r;
+}
+
 /**
- * Draft an outfit. modules = [{kind, options, fit?}] (fit overrides ctx.fit for
- * that module). ctx = {measurements, fit, allowances, fabricWidthCm, directional}; with
+ * Draft an outfit. modules = [{kind, options, fit?, cut?, drape?}] (fit overrides ctx.fit for
+ * that module; a cut is drafted as in draftModule). ctx = {measurements, fit, allowances, fabricWidthCm, directional}; with
  * ctx.fabric false the whole-outfit fabric and leftovers are skipped (null).
  * ok is false only when a module cannot be drafted; failed joins are reported in
  * joinChecks (joinsOk false) and warnings, and gaps in `missing`.
@@ -99,7 +151,9 @@ export function draftOutfit(modules, ctx = {}) {
     for (let i = 0; i < modules.length; i++) {
       const mod = modules[i];
       if (!mod || typeof mod !== 'object' || typeof mod.kind !== 'string' || !Object.hasOwn(MODULES, mod.kind)) return { ...refuse(`modules[${i}].kind`, `Unknown piece "${mod && typeof mod === 'object' ? String(mod.kind) : String(mod)}". Choose one of: ${KINDS.join(', ')}.`), module: i };
-      const r = draftModule(mod.kind, { measurements: c.measurements, fit: mod.fit || c.fit, options: mod.options, allowances: c.allowances });
+      const r = mod.cut == null
+        ? draftModule(mod.kind, { measurements: c.measurements, fit: mod.fit || c.fit, options: mod.options, allowances: c.allowances })
+        : draftModule(mod.kind, { measurements: c.measurements, fit: mod.fit || c.fit, cut: mod.cut, drape: mod.drape, allowances: c.allowances });
       if (!r.ok) {
         const label = MODULES[mod.kind].label;
         // module refusals often name the piece already ("Skirt length: length must be…")
@@ -136,8 +190,8 @@ export function draftOutfit(modules, ctx = {}) {
     const outfit = { drafts };
     const fw = c.fabricWidthCm === undefined ? COMMON_DEFAULTS.fabric.widthCm : c.fabricWidthCm;
     const directional = !!c.directional;
-    const f1 = estimateFabric(outfit, { fabricWidthCm: fw, directional });
-    const f2 = f1.ok ? estimateFabric(outfit, { fabricWidthCm: fw, directional: false }) : f1;
+    const f1 = estimateFabric(outfit, { fabricWidthCm: fw, directional, face: 'side1' });
+    const f2 = f1.ok ? estimateFabric(outfit, { fabricWidthCm: fw, directional: false, face: 'side2' }) : f1;
     let fabric, leftovers = null;
     if (!f1.ok) {
       fabric = { ok: false, reason: f1.reason, field: f1.field };

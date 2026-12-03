@@ -1,0 +1,9348 @@
+[
+ {
+  "id": "bodice|body.length=crop",
+  "kind": "bodice",
+  "field": "body.length",
+  "value": "crop",
+  "status": "D",
+  "phase": "A",
+  "design": {
+   "name": "Fixture bodice",
+   "brief": {
+    "concept": "Fixture for bodice body.length crop.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "bodice",
+     "cut": {
+      "body": {
+       "length": "crop"
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 0,
+   "cut": {
+    "body": {
+     "length": "crop"
+    }
+   },
+   "resolved": {
+    "body": {
+     "length": "crop",
+     "fit": "fitted",
+     "flare": 1,
+     "closure": "cf-zip",
+     "lines": "none"
+    },
+    "neck": {
+     "style": "square",
+     "depthCm": 8,
+     "backDepthCm": 4,
+     "widthCm": 9,
+     "heightCm": 4,
+     "curve": 0
+    },
+    "shoulder": {
+     "style": "set",
+     "standCm": 5,
+     "armlets": false
+    },
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "cutouts": [],
+    "wrap": null
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "bodice",
+    "drape": "medium",
+    "lengthCm": -6,
+    "ease": {
+     "bustCm": 8,
+     "waistCm": 5,
+     "hipCm": 6,
+     "boxiness": 0,
+     "armholeDropCm": 0
+    },
+    "flare": 1,
+    "closure": "cf-zip",
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "neck": {
+     "style": "square",
+     "frontDepthCm": 8,
+     "backDepthCm": 4,
+     "widthCm": 9,
+     "heightCm": 0,
+     "curve": 0,
+     "bareSide": null,
+     "dropSide": null
+    },
+    "shoulder": {
+     "style": "set",
+     "capRootCirc": null,
+     "capHeightCm": null,
+     "standCm": 0
+    },
+    "armlets": false,
+    "seams": [],
+    "panels": [],
+    "cutouts": [],
+    "collar": null,
+    "lacing": {
+     "sides": true,
+     "minCm": 6
+    },
+    "wrap": null
+   }
+  }
+ },
+ {
+  "id": "bodice|body.length=underbust",
+  "kind": "bodice",
+  "field": "body.length",
+  "value": "underbust",
+  "status": "D",
+  "phase": "A",
+  "design": {
+   "name": "Fixture bodice",
+   "brief": {
+    "concept": "Fixture for bodice body.length underbust.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "bodice",
+     "cut": {
+      "body": {
+       "length": "underbust"
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 0,
+   "cut": {
+    "body": {
+     "length": "underbust"
+    }
+   },
+   "resolved": {
+    "body": {
+     "length": "underbust",
+     "fit": "fitted",
+     "flare": 1,
+     "closure": "cf-zip",
+     "lines": "none"
+    },
+    "neck": {
+     "style": "square",
+     "depthCm": 8,
+     "backDepthCm": 4,
+     "widthCm": 9,
+     "heightCm": 4,
+     "curve": 0
+    },
+    "shoulder": {
+     "style": "set",
+     "standCm": 5,
+     "armlets": false
+    },
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "cutouts": [],
+    "wrap": null
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "bodice",
+    "drape": "medium",
+    "lengthCm": -11.3,
+    "ease": {
+     "bustCm": 8,
+     "waistCm": 5,
+     "hipCm": 6,
+     "boxiness": 0,
+     "armholeDropCm": 0
+    },
+    "flare": 1,
+    "closure": "cf-zip",
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "neck": {
+     "style": "square",
+     "frontDepthCm": 8,
+     "backDepthCm": 4,
+     "widthCm": 9,
+     "heightCm": 0,
+     "curve": 0,
+     "bareSide": null,
+     "dropSide": null
+    },
+    "shoulder": {
+     "style": "set",
+     "capRootCirc": null,
+     "capHeightCm": null,
+     "standCm": 0
+    },
+    "armlets": false,
+    "seams": [],
+    "panels": [],
+    "cutouts": [],
+    "collar": null,
+    "lacing": {
+     "sides": true,
+     "minCm": 6
+    },
+    "wrap": null
+   }
+  }
+ },
+ {
+  "id": "bodice|body.length=waist",
+  "kind": "bodice",
+  "field": "body.length",
+  "value": "waist",
+  "status": "D",
+  "phase": "A",
+  "design": {
+   "name": "Fixture bodice",
+   "brief": {
+    "concept": "Fixture for bodice body.length waist.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "bodice",
+     "cut": {
+      "body": {
+       "length": "waist"
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 0,
+   "cut": {
+    "body": {
+     "length": "waist"
+    }
+   },
+   "resolved": {
+    "body": {
+     "length": "waist",
+     "fit": "fitted",
+     "flare": 1,
+     "closure": "cf-zip",
+     "lines": "none"
+    },
+    "neck": {
+     "style": "square",
+     "depthCm": 8,
+     "backDepthCm": 4,
+     "widthCm": 9,
+     "heightCm": 4,
+     "curve": 0
+    },
+    "shoulder": {
+     "style": "set",
+     "standCm": 5,
+     "armlets": false
+    },
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "cutouts": [],
+    "wrap": null
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "bodice",
+    "drape": "medium",
+    "lengthCm": 0,
+    "ease": {
+     "bustCm": 8,
+     "waistCm": 5,
+     "hipCm": 6,
+     "boxiness": 0,
+     "armholeDropCm": 0
+    },
+    "flare": 1,
+    "closure": "cf-zip",
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "neck": {
+     "style": "square",
+     "frontDepthCm": 8,
+     "backDepthCm": 4,
+     "widthCm": 9,
+     "heightCm": 0,
+     "curve": 0,
+     "bareSide": null,
+     "dropSide": null
+    },
+    "shoulder": {
+     "style": "set",
+     "capRootCirc": null,
+     "capHeightCm": null,
+     "standCm": 0
+    },
+    "armlets": false,
+    "seams": [],
+    "panels": [],
+    "cutouts": [],
+    "collar": null,
+    "lacing": {
+     "sides": true,
+     "minCm": 6
+    },
+    "wrap": null
+   }
+  }
+ },
+ {
+  "id": "bodice|body.length=hip",
+  "kind": "bodice",
+  "field": "body.length",
+  "value": "hip",
+  "status": "C",
+  "phase": "A",
+  "design": {
+   "name": "Fixture bodice",
+   "brief": {
+    "concept": "Fixture for bodice body.length hip.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "bodice",
+     "cut": {
+      "body": {
+       "length": "hip"
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 0,
+   "cut": {
+    "body": {
+     "length": "hip"
+    }
+   },
+   "resolved": {
+    "body": {
+     "length": "hip",
+     "fit": "fitted",
+     "flare": 1,
+     "closure": "cf-zip",
+     "lines": "none"
+    },
+    "neck": {
+     "style": "square",
+     "depthCm": 8,
+     "backDepthCm": 4,
+     "widthCm": 9,
+     "heightCm": 4,
+     "curve": 0
+    },
+    "shoulder": {
+     "style": "set",
+     "standCm": 5,
+     "armlets": false
+    },
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "cutouts": [],
+    "wrap": null
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "bodice",
+    "drape": "medium",
+    "lengthCm": 20.5,
+    "ease": {
+     "bustCm": 8,
+     "waistCm": 5,
+     "hipCm": 6,
+     "boxiness": 0,
+     "armholeDropCm": 0
+    },
+    "flare": 1,
+    "closure": "cf-zip",
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "neck": {
+     "style": "square",
+     "frontDepthCm": 8,
+     "backDepthCm": 4,
+     "widthCm": 9,
+     "heightCm": 0,
+     "curve": 0,
+     "bareSide": null,
+     "dropSide": null
+    },
+    "shoulder": {
+     "style": "set",
+     "capRootCirc": null,
+     "capHeightCm": null,
+     "standCm": 0
+    },
+    "armlets": false,
+    "seams": [],
+    "panels": [],
+    "cutouts": [],
+    "collar": null,
+    "lacing": {
+     "sides": true,
+     "minCm": 6
+    },
+    "wrap": null
+   }
+  }
+ },
+ {
+  "id": "bodice|body.length=tunic",
+  "kind": "bodice",
+  "field": "body.length",
+  "value": "tunic",
+  "status": "C",
+  "phase": "A",
+  "design": {
+   "name": "Fixture bodice",
+   "brief": {
+    "concept": "Fixture for bodice body.length tunic.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "bodice",
+     "cut": {
+      "body": {
+       "length": "tunic"
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 0,
+   "cut": {
+    "body": {
+     "length": "tunic"
+    }
+   },
+   "resolved": {
+    "body": {
+     "length": "tunic",
+     "fit": "fitted",
+     "flare": 1,
+     "closure": "cf-zip",
+     "lines": "none"
+    },
+    "neck": {
+     "style": "square",
+     "depthCm": 8,
+     "backDepthCm": 4,
+     "widthCm": 9,
+     "heightCm": 4,
+     "curve": 0
+    },
+    "shoulder": {
+     "style": "set",
+     "standCm": 5,
+     "armlets": false
+    },
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "cutouts": [],
+    "wrap": null
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "bodice",
+    "drape": "medium",
+    "lengthCm": 32.5,
+    "ease": {
+     "bustCm": 8,
+     "waistCm": 5,
+     "hipCm": 6,
+     "boxiness": 0,
+     "armholeDropCm": 0
+    },
+    "flare": 1,
+    "closure": "cf-zip",
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "neck": {
+     "style": "square",
+     "frontDepthCm": 8,
+     "backDepthCm": 4,
+     "widthCm": 9,
+     "heightCm": 0,
+     "curve": 0,
+     "bareSide": null,
+     "dropSide": null
+    },
+    "shoulder": {
+     "style": "set",
+     "capRootCirc": null,
+     "capHeightCm": null,
+     "standCm": 0
+    },
+    "armlets": false,
+    "seams": [],
+    "panels": [],
+    "cutouts": [],
+    "collar": null,
+    "lacing": {
+     "sides": true,
+     "minCm": 6
+    },
+    "wrap": null
+   }
+  }
+ },
+ {
+  "id": "bodice|body.length=mini",
+  "kind": "bodice",
+  "field": "body.length",
+  "value": "mini",
+  "status": "C",
+  "phase": "A",
+  "design": {
+   "name": "Fixture bodice",
+   "brief": {
+    "concept": "Fixture for bodice body.length mini.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "bodice",
+     "cut": {
+      "body": {
+       "length": "mini"
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 0,
+   "cut": {
+    "body": {
+     "length": "mini"
+    }
+   },
+   "resolved": {
+    "body": {
+     "length": "mini",
+     "fit": "fitted",
+     "flare": 1,
+     "closure": "cf-zip",
+     "lines": "none"
+    },
+    "neck": {
+     "style": "square",
+     "depthCm": 8,
+     "backDepthCm": 4,
+     "widthCm": 9,
+     "heightCm": 4,
+     "curve": 0
+    },
+    "shoulder": {
+     "style": "set",
+     "standCm": 5,
+     "armlets": false
+    },
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "cutouts": [],
+    "wrap": null
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "bodice",
+    "drape": "medium",
+    "lengthCm": 39.9,
+    "ease": {
+     "bustCm": 8,
+     "waistCm": 5,
+     "hipCm": 6,
+     "boxiness": 0,
+     "armholeDropCm": 0
+    },
+    "flare": 1,
+    "closure": "cf-zip",
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "neck": {
+     "style": "square",
+     "frontDepthCm": 8,
+     "backDepthCm": 4,
+     "widthCm": 9,
+     "heightCm": 0,
+     "curve": 0,
+     "bareSide": null,
+     "dropSide": null
+    },
+    "shoulder": {
+     "style": "set",
+     "capRootCirc": null,
+     "capHeightCm": null,
+     "standCm": 0
+    },
+    "armlets": false,
+    "seams": [],
+    "panels": [],
+    "cutouts": [],
+    "collar": null,
+    "lacing": {
+     "sides": true,
+     "minCm": 6
+    },
+    "wrap": null
+   }
+  }
+ },
+ {
+  "id": "bodice|body.fit=bodycon",
+  "kind": "bodice",
+  "field": "body.fit",
+  "value": "bodycon",
+  "status": "D",
+  "phase": "A",
+  "design": {
+   "name": "Fixture bodice",
+   "brief": {
+    "concept": "Fixture for bodice body.fit bodycon.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "bodice",
+     "cut": {
+      "body": {
+       "fit": "bodycon"
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 0,
+   "cut": {
+    "body": {
+     "fit": "bodycon"
+    }
+   },
+   "resolved": {
+    "body": {
+     "length": "waist",
+     "fit": "bodycon",
+     "flare": 1,
+     "closure": "cf-zip",
+     "lines": "none"
+    },
+    "neck": {
+     "style": "square",
+     "depthCm": 8,
+     "backDepthCm": 4,
+     "widthCm": 9,
+     "heightCm": 4,
+     "curve": 0
+    },
+    "shoulder": {
+     "style": "set",
+     "standCm": 5,
+     "armlets": false
+    },
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "cutouts": [],
+    "wrap": null
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "bodice",
+    "drape": "medium",
+    "lengthCm": 0,
+    "ease": {
+     "bustCm": 4,
+     "waistCm": 3,
+     "hipCm": 4,
+     "boxiness": 0,
+     "armholeDropCm": 0
+    },
+    "flare": 1,
+    "closure": "cf-zip",
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "neck": {
+     "style": "square",
+     "frontDepthCm": 8,
+     "backDepthCm": 4,
+     "widthCm": 9,
+     "heightCm": 0,
+     "curve": 0,
+     "bareSide": null,
+     "dropSide": null
+    },
+    "shoulder": {
+     "style": "set",
+     "capRootCirc": null,
+     "capHeightCm": null,
+     "standCm": 0
+    },
+    "armlets": false,
+    "seams": [],
+    "panels": [],
+    "cutouts": [],
+    "collar": null,
+    "lacing": {
+     "sides": true,
+     "minCm": 6
+    },
+    "wrap": null
+   }
+  }
+ },
+ {
+  "id": "bodice|body.fit=fitted",
+  "kind": "bodice",
+  "field": "body.fit",
+  "value": "fitted",
+  "status": "D",
+  "phase": "A",
+  "design": {
+   "name": "Fixture bodice",
+   "brief": {
+    "concept": "Fixture for bodice body.fit fitted.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "bodice",
+     "cut": {
+      "body": {
+       "fit": "fitted"
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 0,
+   "cut": {
+    "body": {
+     "fit": "fitted"
+    }
+   },
+   "resolved": {
+    "body": {
+     "length": "waist",
+     "fit": "fitted",
+     "flare": 1,
+     "closure": "cf-zip",
+     "lines": "none"
+    },
+    "neck": {
+     "style": "square",
+     "depthCm": 8,
+     "backDepthCm": 4,
+     "widthCm": 9,
+     "heightCm": 4,
+     "curve": 0
+    },
+    "shoulder": {
+     "style": "set",
+     "standCm": 5,
+     "armlets": false
+    },
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "cutouts": [],
+    "wrap": null
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "bodice",
+    "drape": "medium",
+    "lengthCm": 0,
+    "ease": {
+     "bustCm": 8,
+     "waistCm": 5,
+     "hipCm": 6,
+     "boxiness": 0,
+     "armholeDropCm": 0
+    },
+    "flare": 1,
+    "closure": "cf-zip",
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "neck": {
+     "style": "square",
+     "frontDepthCm": 8,
+     "backDepthCm": 4,
+     "widthCm": 9,
+     "heightCm": 0,
+     "curve": 0,
+     "bareSide": null,
+     "dropSide": null
+    },
+    "shoulder": {
+     "style": "set",
+     "capRootCirc": null,
+     "capHeightCm": null,
+     "standCm": 0
+    },
+    "armlets": false,
+    "seams": [],
+    "panels": [],
+    "cutouts": [],
+    "collar": null,
+    "lacing": {
+     "sides": true,
+     "minCm": 6
+    },
+    "wrap": null
+   }
+  }
+ },
+ {
+  "id": "bodice|body.fit=relaxed",
+  "kind": "bodice",
+  "field": "body.fit",
+  "value": "relaxed",
+  "status": "D",
+  "phase": "A",
+  "design": {
+   "name": "Fixture bodice",
+   "brief": {
+    "concept": "Fixture for bodice body.fit relaxed.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "bodice",
+     "cut": {
+      "body": {
+       "fit": "relaxed"
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 0,
+   "cut": {
+    "body": {
+     "fit": "relaxed"
+    }
+   },
+   "resolved": {
+    "body": {
+     "length": "waist",
+     "fit": "relaxed",
+     "flare": 1,
+     "closure": "cf-zip",
+     "lines": "none"
+    },
+    "neck": {
+     "style": "square",
+     "depthCm": 8,
+     "backDepthCm": 4,
+     "widthCm": 9,
+     "heightCm": 4,
+     "curve": 0
+    },
+    "shoulder": {
+     "style": "set",
+     "standCm": 5,
+     "armlets": false
+    },
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "cutouts": [],
+    "wrap": null
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "bodice",
+    "drape": "medium",
+    "lengthCm": 0,
+    "ease": {
+     "bustCm": 14,
+     "waistCm": 14,
+     "hipCm": 12,
+     "boxiness": 0.3,
+     "armholeDropCm": 0
+    },
+    "flare": 1,
+    "closure": "cf-zip",
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "neck": {
+     "style": "square",
+     "frontDepthCm": 8,
+     "backDepthCm": 4,
+     "widthCm": 9,
+     "heightCm": 0,
+     "curve": 0,
+     "bareSide": null,
+     "dropSide": null
+    },
+    "shoulder": {
+     "style": "set",
+     "capRootCirc": null,
+     "capHeightCm": null,
+     "standCm": 0
+    },
+    "armlets": false,
+    "seams": [],
+    "panels": [],
+    "cutouts": [],
+    "collar": null,
+    "lacing": {
+     "sides": true,
+     "minCm": 6
+    },
+    "wrap": null
+   }
+  }
+ },
+ {
+  "id": "bodice|body.fit=oversized",
+  "kind": "bodice",
+  "field": "body.fit",
+  "value": "oversized",
+  "status": "D",
+  "phase": "A",
+  "design": {
+   "name": "Fixture bodice",
+   "brief": {
+    "concept": "Fixture for bodice body.fit oversized.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "bodice",
+     "cut": {
+      "body": {
+       "fit": "oversized"
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 0,
+   "cut": {
+    "body": {
+     "fit": "oversized"
+    }
+   },
+   "resolved": {
+    "body": {
+     "length": "waist",
+     "fit": "oversized",
+     "flare": 1,
+     "closure": "cf-zip",
+     "lines": "none"
+    },
+    "neck": {
+     "style": "square",
+     "depthCm": 8,
+     "backDepthCm": 4,
+     "widthCm": 9,
+     "heightCm": 4,
+     "curve": 0
+    },
+    "shoulder": {
+     "style": "set",
+     "standCm": 5,
+     "armlets": false
+    },
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "cutouts": [],
+    "wrap": null
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "bodice",
+    "drape": "medium",
+    "lengthCm": 0,
+    "ease": {
+     "bustCm": 24,
+     "waistCm": 30,
+     "hipCm": 24,
+     "boxiness": 0.6,
+     "armholeDropCm": 2
+    },
+    "flare": 1,
+    "closure": "cf-zip",
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "neck": {
+     "style": "square",
+     "frontDepthCm": 8,
+     "backDepthCm": 4,
+     "widthCm": 9,
+     "heightCm": 0,
+     "curve": 0,
+     "bareSide": null,
+     "dropSide": null
+    },
+    "shoulder": {
+     "style": "set",
+     "capRootCirc": null,
+     "capHeightCm": null,
+     "standCm": 0
+    },
+    "armlets": false,
+    "seams": [],
+    "panels": [],
+    "cutouts": [],
+    "collar": null,
+    "lacing": {
+     "sides": true,
+     "minCm": 6
+    },
+    "wrap": null
+   }
+  }
+ },
+ {
+  "id": "bodice|body.flare=*",
+  "kind": "bodice",
+  "field": "body.flare",
+  "value": "*",
+  "status": "D",
+  "phase": "A",
+  "design": {
+   "name": "Fixture bodice",
+   "brief": {
+    "concept": "Fixture for bodice body.flare *.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "bodice",
+     "cut": {
+      "body": {
+       "flare": 1.3
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 0,
+   "cut": {
+    "body": {
+     "flare": 1.3
+    }
+   },
+   "resolved": {
+    "body": {
+     "length": "waist",
+     "fit": "fitted",
+     "flare": 1.3,
+     "closure": "cf-zip",
+     "lines": "none"
+    },
+    "neck": {
+     "style": "square",
+     "depthCm": 8,
+     "backDepthCm": 4,
+     "widthCm": 9,
+     "heightCm": 4,
+     "curve": 0
+    },
+    "shoulder": {
+     "style": "set",
+     "standCm": 5,
+     "armlets": false
+    },
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "cutouts": [],
+    "wrap": null
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "bodice",
+    "drape": "medium",
+    "lengthCm": 0,
+    "ease": {
+     "bustCm": 8,
+     "waistCm": 5,
+     "hipCm": 6,
+     "boxiness": 0,
+     "armholeDropCm": 0
+    },
+    "flare": 1.3,
+    "closure": "cf-zip",
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "neck": {
+     "style": "square",
+     "frontDepthCm": 8,
+     "backDepthCm": 4,
+     "widthCm": 9,
+     "heightCm": 0,
+     "curve": 0,
+     "bareSide": null,
+     "dropSide": null
+    },
+    "shoulder": {
+     "style": "set",
+     "capRootCirc": null,
+     "capHeightCm": null,
+     "standCm": 0
+    },
+    "armlets": false,
+    "seams": [],
+    "panels": [],
+    "cutouts": [],
+    "collar": null,
+    "lacing": {
+     "sides": true,
+     "minCm": 6
+    },
+    "wrap": null
+   }
+  }
+ },
+ {
+  "id": "bodice|body.closure=cf-zip",
+  "kind": "bodice",
+  "field": "body.closure",
+  "value": "cf-zip",
+  "status": "D",
+  "phase": "A",
+  "design": {
+   "name": "Fixture bodice",
+   "brief": {
+    "concept": "Fixture for bodice body.closure cf-zip.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "bodice",
+     "cut": {
+      "body": {
+       "closure": "cf-zip"
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 0,
+   "cut": {
+    "body": {
+     "closure": "cf-zip"
+    }
+   },
+   "resolved": {
+    "body": {
+     "length": "waist",
+     "fit": "fitted",
+     "flare": 1,
+     "closure": "cf-zip",
+     "lines": "none"
+    },
+    "neck": {
+     "style": "square",
+     "depthCm": 8,
+     "backDepthCm": 4,
+     "widthCm": 9,
+     "heightCm": 4,
+     "curve": 0
+    },
+    "shoulder": {
+     "style": "set",
+     "standCm": 5,
+     "armlets": false
+    },
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "cutouts": [],
+    "wrap": null
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "bodice",
+    "drape": "medium",
+    "lengthCm": 0,
+    "ease": {
+     "bustCm": 8,
+     "waistCm": 5,
+     "hipCm": 6,
+     "boxiness": 0,
+     "armholeDropCm": 0
+    },
+    "flare": 1,
+    "closure": "cf-zip",
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "neck": {
+     "style": "square",
+     "frontDepthCm": 8,
+     "backDepthCm": 4,
+     "widthCm": 9,
+     "heightCm": 0,
+     "curve": 0,
+     "bareSide": null,
+     "dropSide": null
+    },
+    "shoulder": {
+     "style": "set",
+     "capRootCirc": null,
+     "capHeightCm": null,
+     "standCm": 0
+    },
+    "armlets": false,
+    "seams": [],
+    "panels": [],
+    "cutouts": [],
+    "collar": null,
+    "lacing": {
+     "sides": true,
+     "minCm": 6
+    },
+    "wrap": null
+   }
+  }
+ },
+ {
+  "id": "bodice|body.closure=back-zip",
+  "kind": "bodice",
+  "field": "body.closure",
+  "value": "back-zip",
+  "status": "D",
+  "phase": "A",
+  "design": {
+   "name": "Fixture bodice",
+   "brief": {
+    "concept": "Fixture for bodice body.closure back-zip.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "bodice",
+     "cut": {
+      "body": {
+       "closure": "back-zip"
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 0,
+   "cut": {
+    "body": {
+     "closure": "back-zip"
+    }
+   },
+   "resolved": {
+    "body": {
+     "length": "waist",
+     "fit": "fitted",
+     "flare": 1,
+     "closure": "back-zip",
+     "lines": "none"
+    },
+    "neck": {
+     "style": "square",
+     "depthCm": 8,
+     "backDepthCm": 4,
+     "widthCm": 9,
+     "heightCm": 4,
+     "curve": 0
+    },
+    "shoulder": {
+     "style": "set",
+     "standCm": 5,
+     "armlets": false
+    },
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "cutouts": [],
+    "wrap": null
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "bodice",
+    "drape": "medium",
+    "lengthCm": 0,
+    "ease": {
+     "bustCm": 8,
+     "waistCm": 5,
+     "hipCm": 6,
+     "boxiness": 0,
+     "armholeDropCm": 0
+    },
+    "flare": 1,
+    "closure": "back-zip",
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "neck": {
+     "style": "square",
+     "frontDepthCm": 8,
+     "backDepthCm": 4,
+     "widthCm": 9,
+     "heightCm": 0,
+     "curve": 0,
+     "bareSide": null,
+     "dropSide": null
+    },
+    "shoulder": {
+     "style": "set",
+     "capRootCirc": null,
+     "capHeightCm": null,
+     "standCm": 0
+    },
+    "armlets": false,
+    "seams": [],
+    "panels": [],
+    "cutouts": [],
+    "collar": null,
+    "lacing": {
+     "sides": true,
+     "minCm": 6
+    },
+    "wrap": null
+   }
+  }
+ },
+ {
+  "id": "bodice|body.closure=wrap",
+  "kind": "bodice",
+  "field": "body.closure",
+  "value": "wrap",
+  "status": "C",
+  "phase": "A2",
+  "design": {
+   "name": "Fixture bodice",
+   "brief": {
+    "concept": "Fixture for bodice body.closure wrap.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "bodice",
+     "cut": {
+      "wrap": {
+       "side": "right"
+      },
+      "body": {
+       "closure": "wrap"
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 0,
+   "cut": {
+    "wrap": {
+     "side": "right"
+    },
+    "body": {
+     "closure": "wrap"
+    }
+   },
+   "resolved": {
+    "body": {
+     "length": "waist",
+     "fit": "fitted",
+     "flare": 1,
+     "closure": "wrap",
+     "lines": "none"
+    },
+    "neck": {
+     "style": "square",
+     "depthCm": 8,
+     "backDepthCm": 4,
+     "widthCm": 9,
+     "heightCm": 4,
+     "curve": 0
+    },
+    "shoulder": {
+     "style": "set",
+     "standCm": 5,
+     "armlets": false
+    },
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "cutouts": [],
+    "wrap": {
+     "overlapCm": 18,
+     "side": "right",
+     "fasten": "snaps",
+     "showReverse": true
+    }
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "bodice",
+    "drape": "medium",
+    "lengthCm": 0,
+    "ease": {
+     "bustCm": 8,
+     "waistCm": 5,
+     "hipCm": 6,
+     "boxiness": 0,
+     "armholeDropCm": 0
+    },
+    "flare": 1,
+    "closure": "wrap",
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "neck": {
+     "style": "square",
+     "frontDepthCm": 8,
+     "backDepthCm": 4,
+     "widthCm": 9,
+     "heightCm": 0,
+     "curve": 0,
+     "bareSide": null,
+     "dropSide": null
+    },
+    "shoulder": {
+     "style": "set",
+     "capRootCirc": null,
+     "capHeightCm": null,
+     "standCm": 0
+    },
+    "armlets": false,
+    "seams": [],
+    "panels": [],
+    "cutouts": [],
+    "collar": null,
+    "lacing": {
+     "sides": true,
+     "minCm": 6
+    },
+    "wrap": {
+     "overlapCm": 18,
+     "side": "right",
+     "fasten": "snaps",
+     "showReverse": true
+    }
+   }
+  }
+ },
+ {
+  "id": "bodice|body.lines=none",
+  "kind": "bodice",
+  "field": "body.lines",
+  "value": "none",
+  "status": "D",
+  "phase": "A",
+  "design": {
+   "name": "Fixture bodice",
+   "brief": {
+    "concept": "Fixture for bodice body.lines none.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "bodice",
+     "cut": {
+      "body": {
+       "lines": "none"
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 0,
+   "cut": {
+    "body": {
+     "lines": "none"
+    }
+   },
+   "resolved": {
+    "body": {
+     "length": "waist",
+     "fit": "fitted",
+     "flare": 1,
+     "closure": "cf-zip",
+     "lines": "none"
+    },
+    "neck": {
+     "style": "square",
+     "depthCm": 8,
+     "backDepthCm": 4,
+     "widthCm": 9,
+     "heightCm": 4,
+     "curve": 0
+    },
+    "shoulder": {
+     "style": "set",
+     "standCm": 5,
+     "armlets": false
+    },
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "cutouts": [],
+    "wrap": null
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "bodice",
+    "drape": "medium",
+    "lengthCm": 0,
+    "ease": {
+     "bustCm": 8,
+     "waistCm": 5,
+     "hipCm": 6,
+     "boxiness": 0,
+     "armholeDropCm": 0
+    },
+    "flare": 1,
+    "closure": "cf-zip",
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "neck": {
+     "style": "square",
+     "frontDepthCm": 8,
+     "backDepthCm": 4,
+     "widthCm": 9,
+     "heightCm": 0,
+     "curve": 0,
+     "bareSide": null,
+     "dropSide": null
+    },
+    "shoulder": {
+     "style": "set",
+     "capRootCirc": null,
+     "capHeightCm": null,
+     "standCm": 0
+    },
+    "armlets": false,
+    "seams": [],
+    "panels": [],
+    "cutouts": [],
+    "collar": null,
+    "lacing": {
+     "sides": true,
+     "minCm": 6
+    },
+    "wrap": null
+   }
+  }
+ },
+ {
+  "id": "bodice|body.lines=princess",
+  "kind": "bodice",
+  "field": "body.lines",
+  "value": "princess",
+  "status": "E",
+  "phase": "A",
+  "design": {
+   "name": "Fixture bodice",
+   "brief": {
+    "concept": "Fixture for bodice body.lines princess.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "bodice",
+     "cut": {
+      "body": {
+       "lines": "princess"
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 0,
+   "cut": {
+    "body": {
+     "lines": "princess"
+    }
+   },
+   "resolved": {
+    "body": {
+     "length": "waist",
+     "fit": "fitted",
+     "flare": 1,
+     "closure": "cf-zip",
+     "lines": "princess"
+    },
+    "neck": {
+     "style": "square",
+     "depthCm": 8,
+     "backDepthCm": 4,
+     "widthCm": 9,
+     "heightCm": 4,
+     "curve": 0
+    },
+    "shoulder": {
+     "style": "set",
+     "standCm": 5,
+     "armlets": false
+    },
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "cutouts": [],
+    "wrap": null
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "bodice",
+    "drape": "medium",
+    "lengthCm": 0,
+    "ease": {
+     "bustCm": 8,
+     "waistCm": 5,
+     "hipCm": 6,
+     "boxiness": 0,
+     "armholeDropCm": 0
+    },
+    "flare": 1,
+    "closure": "cf-zip",
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "neck": {
+     "style": "square",
+     "frontDepthCm": 8,
+     "backDepthCm": 4,
+     "widthCm": 9,
+     "heightCm": 0,
+     "curve": 0,
+     "bareSide": null,
+     "dropSide": null
+    },
+    "shoulder": {
+     "style": "set",
+     "capRootCirc": null,
+     "capHeightCm": null,
+     "standCm": 0
+    },
+    "armlets": false,
+    "seams": [
+     "princess-front",
+     "princess-back"
+    ],
+    "panels": [],
+    "cutouts": [],
+    "collar": null,
+    "lacing": {
+     "sides": true,
+     "minCm": 6
+    },
+    "wrap": null
+   }
+  }
+ },
+ {
+  "id": "bodice|body.lines=princess-panel",
+  "kind": "bodice",
+  "field": "body.lines",
+  "value": "princess-panel",
+  "status": "E",
+  "phase": "A",
+  "design": {
+   "name": "Fixture bodice",
+   "brief": {
+    "concept": "Fixture for bodice body.lines princess-panel.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "bodice",
+     "cut": {
+      "body": {
+       "lines": "princess-panel"
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 0,
+   "cut": {
+    "body": {
+     "lines": "princess-panel"
+    }
+   },
+   "resolved": {
+    "body": {
+     "length": "waist",
+     "fit": "fitted",
+     "flare": 1,
+     "closure": "cf-zip",
+     "lines": "princess-panel"
+    },
+    "neck": {
+     "style": "square",
+     "depthCm": 8,
+     "backDepthCm": 4,
+     "widthCm": 9,
+     "heightCm": 4,
+     "curve": 0
+    },
+    "shoulder": {
+     "style": "set",
+     "standCm": 5,
+     "armlets": false
+    },
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "cutouts": [],
+    "wrap": null
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "bodice",
+    "drape": "medium",
+    "lengthCm": 0,
+    "ease": {
+     "bustCm": 8,
+     "waistCm": 5,
+     "hipCm": 6,
+     "boxiness": 0,
+     "armholeDropCm": 0
+    },
+    "flare": 1,
+    "closure": "cf-zip",
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "neck": {
+     "style": "square",
+     "frontDepthCm": 8,
+     "backDepthCm": 4,
+     "widthCm": 9,
+     "heightCm": 0,
+     "curve": 0,
+     "bareSide": null,
+     "dropSide": null
+    },
+    "shoulder": {
+     "style": "set",
+     "capRootCirc": null,
+     "capHeightCm": null,
+     "standCm": 0
+    },
+    "armlets": false,
+    "seams": [
+     "princess-front",
+     "princess-back"
+    ],
+    "panels": [
+     {
+      "at": "cf",
+      "face": "side2"
+     }
+    ],
+    "cutouts": [],
+    "collar": null,
+    "lacing": {
+     "sides": true,
+     "minCm": 6
+    },
+    "wrap": null
+   }
+  }
+ },
+ {
+  "id": "bodice|neck.style=crew",
+  "kind": "bodice",
+  "field": "neck.style",
+  "value": "crew",
+  "status": "D",
+  "phase": "A",
+  "design": {
+   "name": "Fixture bodice",
+   "brief": {
+    "concept": "Fixture for bodice neck.style crew.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "bodice",
+     "cut": {
+      "neck": {
+       "style": "crew"
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 0,
+   "cut": {
+    "neck": {
+     "style": "crew"
+    }
+   },
+   "resolved": {
+    "body": {
+     "length": "waist",
+     "fit": "fitted",
+     "flare": 1,
+     "closure": "cf-zip",
+     "lines": "none"
+    },
+    "neck": {
+     "style": "crew",
+     "depthCm": 2,
+     "backDepthCm": 1.5,
+     "widthCm": 8,
+     "heightCm": 4,
+     "curve": 0
+    },
+    "shoulder": {
+     "style": "set",
+     "standCm": 5,
+     "armlets": false
+    },
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "cutouts": [],
+    "wrap": null
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "bodice",
+    "drape": "medium",
+    "lengthCm": 0,
+    "ease": {
+     "bustCm": 8,
+     "waistCm": 5,
+     "hipCm": 6,
+     "boxiness": 0,
+     "armholeDropCm": 0
+    },
+    "flare": 1,
+    "closure": "cf-zip",
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "neck": {
+     "style": "crew",
+     "frontDepthCm": 2,
+     "backDepthCm": 1.5,
+     "widthCm": 8,
+     "heightCm": 0,
+     "curve": 0,
+     "bareSide": null,
+     "dropSide": null
+    },
+    "shoulder": {
+     "style": "set",
+     "capRootCirc": null,
+     "capHeightCm": null,
+     "standCm": 0
+    },
+    "armlets": false,
+    "seams": [],
+    "panels": [],
+    "cutouts": [],
+    "collar": null,
+    "lacing": {
+     "sides": true,
+     "minCm": 6
+    },
+    "wrap": null
+   }
+  }
+ },
+ {
+  "id": "bodice|neck.style=square",
+  "kind": "bodice",
+  "field": "neck.style",
+  "value": "square",
+  "status": "D",
+  "phase": "A",
+  "design": {
+   "name": "Fixture bodice",
+   "brief": {
+    "concept": "Fixture for bodice neck.style square.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "bodice",
+     "cut": {
+      "neck": {
+       "style": "square"
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 0,
+   "cut": {
+    "neck": {
+     "style": "square"
+    }
+   },
+   "resolved": {
+    "body": {
+     "length": "waist",
+     "fit": "fitted",
+     "flare": 1,
+     "closure": "cf-zip",
+     "lines": "none"
+    },
+    "neck": {
+     "style": "square",
+     "depthCm": 8,
+     "backDepthCm": 4,
+     "widthCm": 9,
+     "heightCm": 4,
+     "curve": 0
+    },
+    "shoulder": {
+     "style": "set",
+     "standCm": 5,
+     "armlets": false
+    },
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "cutouts": [],
+    "wrap": null
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "bodice",
+    "drape": "medium",
+    "lengthCm": 0,
+    "ease": {
+     "bustCm": 8,
+     "waistCm": 5,
+     "hipCm": 6,
+     "boxiness": 0,
+     "armholeDropCm": 0
+    },
+    "flare": 1,
+    "closure": "cf-zip",
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "neck": {
+     "style": "square",
+     "frontDepthCm": 8,
+     "backDepthCm": 4,
+     "widthCm": 9,
+     "heightCm": 0,
+     "curve": 0,
+     "bareSide": null,
+     "dropSide": null
+    },
+    "shoulder": {
+     "style": "set",
+     "capRootCirc": null,
+     "capHeightCm": null,
+     "standCm": 0
+    },
+    "armlets": false,
+    "seams": [],
+    "panels": [],
+    "cutouts": [],
+    "collar": null,
+    "lacing": {
+     "sides": true,
+     "minCm": 6
+    },
+    "wrap": null
+   }
+  }
+ },
+ {
+  "id": "bodice|neck.style=boat",
+  "kind": "bodice",
+  "field": "neck.style",
+  "value": "boat",
+  "status": "D",
+  "phase": "A",
+  "design": {
+   "name": "Fixture bodice",
+   "brief": {
+    "concept": "Fixture for bodice neck.style boat.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "bodice",
+     "cut": {
+      "neck": {
+       "style": "boat"
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 0,
+   "cut": {
+    "neck": {
+     "style": "boat"
+    }
+   },
+   "resolved": {
+    "body": {
+     "length": "waist",
+     "fit": "fitted",
+     "flare": 1,
+     "closure": "cf-zip",
+     "lines": "none"
+    },
+    "neck": {
+     "style": "boat",
+     "depthCm": 2,
+     "backDepthCm": 3,
+     "widthCm": 11,
+     "heightCm": 4,
+     "curve": 0
+    },
+    "shoulder": {
+     "style": "set",
+     "standCm": 5,
+     "armlets": false
+    },
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "cutouts": [],
+    "wrap": null
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "bodice",
+    "drape": "medium",
+    "lengthCm": 0,
+    "ease": {
+     "bustCm": 8,
+     "waistCm": 5,
+     "hipCm": 6,
+     "boxiness": 0,
+     "armholeDropCm": 0
+    },
+    "flare": 1,
+    "closure": "cf-zip",
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "neck": {
+     "style": "boat",
+     "frontDepthCm": 2,
+     "backDepthCm": 3,
+     "widthCm": 11,
+     "heightCm": 0,
+     "curve": 0,
+     "bareSide": null,
+     "dropSide": null
+    },
+    "shoulder": {
+     "style": "set",
+     "capRootCirc": null,
+     "capHeightCm": null,
+     "standCm": 0
+    },
+    "armlets": false,
+    "seams": [],
+    "panels": [],
+    "cutouts": [],
+    "collar": null,
+    "lacing": {
+     "sides": true,
+     "minCm": 6
+    },
+    "wrap": null
+   }
+  }
+ },
+ {
+  "id": "bodice|neck.style=high",
+  "kind": "bodice",
+  "field": "neck.style",
+  "value": "high",
+  "status": "D",
+  "phase": "A",
+  "design": {
+   "name": "Fixture bodice",
+   "brief": {
+    "concept": "Fixture for bodice neck.style high.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "bodice",
+     "cut": {
+      "neck": {
+       "style": "high"
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 0,
+   "cut": {
+    "neck": {
+     "style": "high"
+    }
+   },
+   "resolved": {
+    "body": {
+     "length": "waist",
+     "fit": "fitted",
+     "flare": 1,
+     "closure": "cf-zip",
+     "lines": "none"
+    },
+    "neck": {
+     "style": "high",
+     "depthCm": 0.5,
+     "backDepthCm": 1.5,
+     "widthCm": 7,
+     "heightCm": 4,
+     "curve": 0
+    },
+    "shoulder": {
+     "style": "set",
+     "standCm": 5,
+     "armlets": false
+    },
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "cutouts": [],
+    "wrap": null
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "bodice",
+    "drape": "medium",
+    "lengthCm": 0,
+    "ease": {
+     "bustCm": 8,
+     "waistCm": 5,
+     "hipCm": 6,
+     "boxiness": 0,
+     "armholeDropCm": 0
+    },
+    "flare": 1,
+    "closure": "cf-zip",
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "neck": {
+     "style": "high",
+     "frontDepthCm": 0.5,
+     "backDepthCm": 1.5,
+     "widthCm": 7,
+     "heightCm": 0,
+     "curve": 0,
+     "bareSide": null,
+     "dropSide": null
+    },
+    "shoulder": {
+     "style": "set",
+     "capRootCirc": null,
+     "capHeightCm": null,
+     "standCm": 0
+    },
+    "armlets": false,
+    "seams": [],
+    "panels": [],
+    "cutouts": [],
+    "collar": null,
+    "lacing": {
+     "sides": true,
+     "minCm": 6
+    },
+    "wrap": null
+   }
+  }
+ },
+ {
+  "id": "bodice|neck.style=v",
+  "kind": "bodice",
+  "field": "neck.style",
+  "value": "v",
+  "status": "D",
+  "phase": "A",
+  "design": {
+   "name": "Fixture bodice",
+   "brief": {
+    "concept": "Fixture for bodice neck.style v.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "bodice",
+     "cut": {
+      "neck": {
+       "style": "v"
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 0,
+   "cut": {
+    "neck": {
+     "style": "v"
+    }
+   },
+   "resolved": {
+    "body": {
+     "length": "waist",
+     "fit": "fitted",
+     "flare": 1,
+     "closure": "cf-zip",
+     "lines": "none"
+    },
+    "neck": {
+     "style": "v",
+     "depthCm": 14,
+     "backDepthCm": 2,
+     "widthCm": 8,
+     "heightCm": 4,
+     "curve": 0
+    },
+    "shoulder": {
+     "style": "set",
+     "standCm": 5,
+     "armlets": false
+    },
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "cutouts": [],
+    "wrap": null
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "bodice",
+    "drape": "medium",
+    "lengthCm": 0,
+    "ease": {
+     "bustCm": 8,
+     "waistCm": 5,
+     "hipCm": 6,
+     "boxiness": 0,
+     "armholeDropCm": 0
+    },
+    "flare": 1,
+    "closure": "cf-zip",
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "neck": {
+     "style": "v",
+     "frontDepthCm": 14,
+     "backDepthCm": 2,
+     "widthCm": 8,
+     "heightCm": 0,
+     "curve": 0,
+     "bareSide": null,
+     "dropSide": null
+    },
+    "shoulder": {
+     "style": "set",
+     "capRootCirc": null,
+     "capHeightCm": null,
+     "standCm": 0
+    },
+    "armlets": false,
+    "seams": [],
+    "panels": [],
+    "cutouts": [],
+    "collar": null,
+    "lacing": {
+     "sides": true,
+     "minCm": 6
+    },
+    "wrap": null
+   }
+  }
+ },
+ {
+  "id": "bodice|neck.style=sweetheart",
+  "kind": "bodice",
+  "field": "neck.style",
+  "value": "sweetheart",
+  "status": "D",
+  "phase": "A",
+  "design": {
+   "name": "Fixture bodice",
+   "brief": {
+    "concept": "Fixture for bodice neck.style sweetheart.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "bodice",
+     "cut": {
+      "neck": {
+       "style": "sweetheart"
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 0,
+   "cut": {
+    "neck": {
+     "style": "sweetheart"
+    }
+   },
+   "resolved": {
+    "body": {
+     "length": "waist",
+     "fit": "fitted",
+     "flare": 1,
+     "closure": "cf-zip",
+     "lines": "none"
+    },
+    "neck": {
+     "style": "sweetheart",
+     "depthCm": 12,
+     "backDepthCm": 3,
+     "widthCm": 9,
+     "heightCm": 4,
+     "curve": 0
+    },
+    "shoulder": {
+     "style": "set",
+     "standCm": 5,
+     "armlets": false
+    },
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "cutouts": [],
+    "wrap": null
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "bodice",
+    "drape": "medium",
+    "lengthCm": 0,
+    "ease": {
+     "bustCm": 8,
+     "waistCm": 5,
+     "hipCm": 6,
+     "boxiness": 0,
+     "armholeDropCm": 0
+    },
+    "flare": 1,
+    "closure": "cf-zip",
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "neck": {
+     "style": "sweetheart",
+     "frontDepthCm": 12,
+     "backDepthCm": 3,
+     "widthCm": 9,
+     "heightCm": 0,
+     "curve": 0,
+     "bareSide": null,
+     "dropSide": null
+    },
+    "shoulder": {
+     "style": "set",
+     "capRootCirc": null,
+     "capHeightCm": null,
+     "standCm": 0
+    },
+    "armlets": false,
+    "seams": [],
+    "panels": [],
+    "cutouts": [],
+    "collar": null,
+    "lacing": {
+     "sides": true,
+     "minCm": 6
+    },
+    "wrap": null
+   }
+  }
+ },
+ {
+  "id": "bodice|neck.style=plunge",
+  "kind": "bodice",
+  "field": "neck.style",
+  "value": "plunge",
+  "status": "D",
+  "phase": "A",
+  "design": {
+   "name": "Fixture bodice",
+   "brief": {
+    "concept": "Fixture for bodice neck.style plunge.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "bodice",
+     "cut": {
+      "neck": {
+       "style": "plunge"
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 0,
+   "cut": {
+    "neck": {
+     "style": "plunge"
+    }
+   },
+   "resolved": {
+    "body": {
+     "length": "waist",
+     "fit": "fitted",
+     "flare": 1,
+     "closure": "cf-zip",
+     "lines": "none"
+    },
+    "neck": {
+     "style": "plunge",
+     "depthCm": 22,
+     "backDepthCm": 2,
+     "widthCm": 8,
+     "heightCm": 4,
+     "curve": 0
+    },
+    "shoulder": {
+     "style": "set",
+     "standCm": 5,
+     "armlets": false
+    },
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "cutouts": [],
+    "wrap": null
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "bodice",
+    "drape": "medium",
+    "lengthCm": 0,
+    "ease": {
+     "bustCm": 8,
+     "waistCm": 5,
+     "hipCm": 6,
+     "boxiness": 0,
+     "armholeDropCm": 0
+    },
+    "flare": 1,
+    "closure": "cf-zip",
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "neck": {
+     "style": "plunge",
+     "frontDepthCm": 22,
+     "backDepthCm": 2,
+     "widthCm": 8,
+     "heightCm": 0,
+     "curve": 0,
+     "bareSide": null,
+     "dropSide": null
+    },
+    "shoulder": {
+     "style": "set",
+     "capRootCirc": null,
+     "capHeightCm": null,
+     "standCm": 0
+    },
+    "armlets": false,
+    "seams": [],
+    "panels": [],
+    "cutouts": [],
+    "collar": null,
+    "lacing": {
+     "sides": true,
+     "minCm": 6
+    },
+    "wrap": null
+   }
+  }
+ },
+ {
+  "id": "bodice|neck.style=keyhole",
+  "kind": "bodice",
+  "field": "neck.style",
+  "value": "keyhole",
+  "status": "D",
+  "phase": "A",
+  "design": {
+   "name": "Fixture bodice",
+   "brief": {
+    "concept": "Fixture for bodice neck.style keyhole.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "bodice",
+     "cut": {
+      "neck": {
+       "style": "keyhole"
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 0,
+   "cut": {
+    "neck": {
+     "style": "keyhole"
+    }
+   },
+   "resolved": {
+    "body": {
+     "length": "waist",
+     "fit": "fitted",
+     "flare": 1,
+     "closure": "cf-zip",
+     "lines": "none"
+    },
+    "neck": {
+     "style": "keyhole",
+     "depthCm": 3,
+     "backDepthCm": 1.5,
+     "widthCm": 7,
+     "heightCm": 4,
+     "curve": 0
+    },
+    "shoulder": {
+     "style": "set",
+     "standCm": 5,
+     "armlets": false
+    },
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "cutouts": [],
+    "wrap": null
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "bodice",
+    "drape": "medium",
+    "lengthCm": 0,
+    "ease": {
+     "bustCm": 8,
+     "waistCm": 5,
+     "hipCm": 6,
+     "boxiness": 0,
+     "armholeDropCm": 0
+    },
+    "flare": 1,
+    "closure": "cf-zip",
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "neck": {
+     "style": "keyhole",
+     "frontDepthCm": 3,
+     "backDepthCm": 1.5,
+     "widthCm": 7,
+     "heightCm": 0,
+     "curve": 0,
+     "bareSide": null,
+     "dropSide": null
+    },
+    "shoulder": {
+     "style": "set",
+     "capRootCirc": null,
+     "capHeightCm": null,
+     "standCm": 0
+    },
+    "armlets": false,
+    "seams": [],
+    "panels": [],
+    "cutouts": [],
+    "collar": null,
+    "lacing": {
+     "sides": true,
+     "minCm": 6
+    },
+    "wrap": null
+   }
+  }
+ },
+ {
+  "id": "bodice|neck.style=funnel",
+  "kind": "bodice",
+  "field": "neck.style",
+  "value": "funnel",
+  "status": "D",
+  "phase": "A",
+  "design": {
+   "name": "Fixture bodice",
+   "brief": {
+    "concept": "Fixture for bodice neck.style funnel.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "bodice",
+     "cut": {
+      "neck": {
+       "style": "funnel"
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 0,
+   "cut": {
+    "neck": {
+     "style": "funnel"
+    }
+   },
+   "resolved": {
+    "body": {
+     "length": "waist",
+     "fit": "fitted",
+     "flare": 1,
+     "closure": "cf-zip",
+     "lines": "none"
+    },
+    "neck": {
+     "style": "funnel",
+     "depthCm": 0,
+     "backDepthCm": 0,
+     "widthCm": 8,
+     "heightCm": 6,
+     "curve": 0
+    },
+    "shoulder": {
+     "style": "set",
+     "standCm": 5,
+     "armlets": false
+    },
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "cutouts": [],
+    "wrap": null
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "bodice",
+    "drape": "medium",
+    "lengthCm": 0,
+    "ease": {
+     "bustCm": 8,
+     "waistCm": 5,
+     "hipCm": 6,
+     "boxiness": 0,
+     "armholeDropCm": 0
+    },
+    "flare": 1,
+    "closure": "cf-zip",
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "neck": {
+     "style": "funnel",
+     "frontDepthCm": 0,
+     "backDepthCm": 0,
+     "widthCm": 8,
+     "heightCm": 6,
+     "curve": 0,
+     "bareSide": null,
+     "dropSide": null
+    },
+    "shoulder": {
+     "style": "set",
+     "capRootCirc": null,
+     "capHeightCm": null,
+     "standCm": 0
+    },
+    "armlets": false,
+    "seams": [],
+    "panels": [],
+    "cutouts": [],
+    "collar": {
+     "style": "funnel",
+     "heightCm": 6
+    },
+    "lacing": {
+     "sides": true,
+     "minCm": 6
+    },
+    "wrap": null
+   }
+  }
+ },
+ {
+  "id": "bodice|neck.style=stand",
+  "kind": "bodice",
+  "field": "neck.style",
+  "value": "stand",
+  "status": "D",
+  "phase": "A",
+  "design": {
+   "name": "Fixture bodice",
+   "brief": {
+    "concept": "Fixture for bodice neck.style stand.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "bodice",
+     "cut": {
+      "neck": {
+       "style": "stand"
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 0,
+   "cut": {
+    "neck": {
+     "style": "stand"
+    }
+   },
+   "resolved": {
+    "body": {
+     "length": "waist",
+     "fit": "fitted",
+     "flare": 1,
+     "closure": "cf-zip",
+     "lines": "none"
+    },
+    "neck": {
+     "style": "stand",
+     "depthCm": 1,
+     "backDepthCm": 1,
+     "widthCm": 7,
+     "heightCm": 4,
+     "curve": 0
+    },
+    "shoulder": {
+     "style": "set",
+     "standCm": 5,
+     "armlets": false
+    },
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "cutouts": [],
+    "wrap": null
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "bodice",
+    "drape": "medium",
+    "lengthCm": 0,
+    "ease": {
+     "bustCm": 8,
+     "waistCm": 5,
+     "hipCm": 6,
+     "boxiness": 0,
+     "armholeDropCm": 0
+    },
+    "flare": 1,
+    "closure": "cf-zip",
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "neck": {
+     "style": "stand",
+     "frontDepthCm": 1,
+     "backDepthCm": 1,
+     "widthCm": 7,
+     "heightCm": 4,
+     "curve": 0,
+     "bareSide": null,
+     "dropSide": null
+    },
+    "shoulder": {
+     "style": "set",
+     "capRootCirc": null,
+     "capHeightCm": null,
+     "standCm": 0
+    },
+    "armlets": false,
+    "seams": [],
+    "panels": [],
+    "cutouts": [],
+    "collar": {
+     "style": "stand",
+     "heightCm": 4
+    },
+    "lacing": {
+     "sides": true,
+     "minCm": 6
+    },
+    "wrap": null
+   }
+  }
+ },
+ {
+  "id": "bodice|neck.style=halter",
+  "kind": "bodice",
+  "field": "neck.style",
+  "value": "halter",
+  "status": "C",
+  "phase": "A",
+  "design": {
+   "name": "Fixture bodice",
+   "brief": {
+    "concept": "Fixture for bodice neck.style halter.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "bodice",
+     "cut": {
+      "neck": {
+       "style": "halter"
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 0,
+   "cut": {
+    "neck": {
+     "style": "halter"
+    }
+   },
+   "resolved": {
+    "body": {
+     "length": "waist",
+     "fit": "fitted",
+     "flare": 1,
+     "closure": "cf-zip",
+     "lines": "none"
+    },
+    "neck": {
+     "style": "halter",
+     "depthCm": 6,
+     "backDepthCm": 16,
+     "widthCm": 4,
+     "heightCm": 4,
+     "curve": 0
+    },
+    "shoulder": {
+     "style": "set",
+     "standCm": 5,
+     "armlets": false
+    },
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "cutouts": [],
+    "wrap": null
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "bodice",
+    "drape": "medium",
+    "lengthCm": 0,
+    "ease": {
+     "bustCm": 8,
+     "waistCm": 5,
+     "hipCm": 6,
+     "boxiness": 0,
+     "armholeDropCm": 0
+    },
+    "flare": 1,
+    "closure": "cf-zip",
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "neck": {
+     "style": "halter",
+     "frontDepthCm": 6,
+     "backDepthCm": 16,
+     "widthCm": 4,
+     "heightCm": 0,
+     "curve": 0,
+     "bareSide": "both",
+     "dropSide": null
+    },
+    "shoulder": {
+     "style": "set",
+     "capRootCirc": null,
+     "capHeightCm": null,
+     "standCm": 0
+    },
+    "armlets": false,
+    "seams": [],
+    "panels": [],
+    "cutouts": [],
+    "collar": null,
+    "lacing": {
+     "sides": true,
+     "minCm": 6
+    },
+    "wrap": null
+   }
+  }
+ },
+ {
+  "id": "bodice|neck.style=strapless",
+  "kind": "bodice",
+  "field": "neck.style",
+  "value": "strapless",
+  "status": "C",
+  "phase": "A",
+  "design": {
+   "name": "Fixture bodice",
+   "brief": {
+    "concept": "Fixture for bodice neck.style strapless.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "bodice",
+     "cut": {
+      "neck": {
+       "style": "strapless"
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 0,
+   "cut": {
+    "neck": {
+     "style": "strapless"
+    }
+   },
+   "resolved": {
+    "body": {
+     "length": "waist",
+     "fit": "fitted",
+     "flare": 1,
+     "closure": "cf-zip",
+     "lines": "none"
+    },
+    "neck": {
+     "style": "strapless",
+     "depthCm": 0,
+     "backDepthCm": 0,
+     "widthCm": 12,
+     "heightCm": 4,
+     "curve": 0
+    },
+    "shoulder": {
+     "style": "set",
+     "standCm": 5,
+     "armlets": false
+    },
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "cutouts": [],
+    "wrap": null
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "bodice",
+    "drape": "medium",
+    "lengthCm": 0,
+    "ease": {
+     "bustCm": 8,
+     "waistCm": 5,
+     "hipCm": 6,
+     "boxiness": 0,
+     "armholeDropCm": 0
+    },
+    "flare": 1,
+    "closure": "cf-zip",
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "neck": {
+     "style": "strapless",
+     "frontDepthCm": 0,
+     "backDepthCm": 0,
+     "widthCm": 12,
+     "heightCm": 0,
+     "curve": 0,
+     "bareSide": "both",
+     "dropSide": null
+    },
+    "shoulder": {
+     "style": "set",
+     "capRootCirc": null,
+     "capHeightCm": null,
+     "standCm": 0
+    },
+    "armlets": false,
+    "seams": [],
+    "panels": [],
+    "cutouts": [],
+    "collar": null,
+    "lacing": {
+     "sides": true,
+     "minCm": 6
+    },
+    "wrap": null
+   }
+  }
+ },
+ {
+  "id": "bodice|neck.depthCm=*",
+  "kind": "bodice",
+  "field": "neck.depthCm",
+  "value": "*",
+  "status": "D",
+  "phase": "A",
+  "design": {
+   "name": "Fixture bodice",
+   "brief": {
+    "concept": "Fixture for bodice neck.depthCm *.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "bodice",
+     "cut": {
+      "neck": {
+       "depthCm": 12
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 0,
+   "cut": {
+    "neck": {
+     "depthCm": 12
+    }
+   },
+   "resolved": {
+    "body": {
+     "length": "waist",
+     "fit": "fitted",
+     "flare": 1,
+     "closure": "cf-zip",
+     "lines": "none"
+    },
+    "neck": {
+     "style": "square",
+     "depthCm": 12,
+     "backDepthCm": 4,
+     "widthCm": 9,
+     "heightCm": 4,
+     "curve": 0
+    },
+    "shoulder": {
+     "style": "set",
+     "standCm": 5,
+     "armlets": false
+    },
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "cutouts": [],
+    "wrap": null
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "bodice",
+    "drape": "medium",
+    "lengthCm": 0,
+    "ease": {
+     "bustCm": 8,
+     "waistCm": 5,
+     "hipCm": 6,
+     "boxiness": 0,
+     "armholeDropCm": 0
+    },
+    "flare": 1,
+    "closure": "cf-zip",
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "neck": {
+     "style": "square",
+     "frontDepthCm": 12,
+     "backDepthCm": 4,
+     "widthCm": 9,
+     "heightCm": 0,
+     "curve": 0,
+     "bareSide": null,
+     "dropSide": null
+    },
+    "shoulder": {
+     "style": "set",
+     "capRootCirc": null,
+     "capHeightCm": null,
+     "standCm": 0
+    },
+    "armlets": false,
+    "seams": [],
+    "panels": [],
+    "cutouts": [],
+    "collar": null,
+    "lacing": {
+     "sides": true,
+     "minCm": 6
+    },
+    "wrap": null
+   }
+  }
+ },
+ {
+  "id": "bodice|neck.backDepthCm=*",
+  "kind": "bodice",
+  "field": "neck.backDepthCm",
+  "value": "*",
+  "status": "D",
+  "phase": "A",
+  "design": {
+   "name": "Fixture bodice",
+   "brief": {
+    "concept": "Fixture for bodice neck.backDepthCm *.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "bodice",
+     "cut": {
+      "neck": {
+       "backDepthCm": 10
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 0,
+   "cut": {
+    "neck": {
+     "backDepthCm": 10
+    }
+   },
+   "resolved": {
+    "body": {
+     "length": "waist",
+     "fit": "fitted",
+     "flare": 1,
+     "closure": "cf-zip",
+     "lines": "none"
+    },
+    "neck": {
+     "style": "square",
+     "depthCm": 8,
+     "backDepthCm": 10,
+     "widthCm": 9,
+     "heightCm": 4,
+     "curve": 0
+    },
+    "shoulder": {
+     "style": "set",
+     "standCm": 5,
+     "armlets": false
+    },
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "cutouts": [],
+    "wrap": null
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "bodice",
+    "drape": "medium",
+    "lengthCm": 0,
+    "ease": {
+     "bustCm": 8,
+     "waistCm": 5,
+     "hipCm": 6,
+     "boxiness": 0,
+     "armholeDropCm": 0
+    },
+    "flare": 1,
+    "closure": "cf-zip",
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "neck": {
+     "style": "square",
+     "frontDepthCm": 8,
+     "backDepthCm": 10,
+     "widthCm": 9,
+     "heightCm": 0,
+     "curve": 0,
+     "bareSide": null,
+     "dropSide": null
+    },
+    "shoulder": {
+     "style": "set",
+     "capRootCirc": null,
+     "capHeightCm": null,
+     "standCm": 0
+    },
+    "armlets": false,
+    "seams": [],
+    "panels": [],
+    "cutouts": [],
+    "collar": null,
+    "lacing": {
+     "sides": true,
+     "minCm": 6
+    },
+    "wrap": null
+   }
+  }
+ },
+ {
+  "id": "bodice|neck.widthCm=*",
+  "kind": "bodice",
+  "field": "neck.widthCm",
+  "value": "*",
+  "status": "D",
+  "phase": "A",
+  "design": {
+   "name": "Fixture bodice",
+   "brief": {
+    "concept": "Fixture for bodice neck.widthCm *.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "bodice",
+     "cut": {
+      "neck": {
+       "widthCm": 10
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 0,
+   "cut": {
+    "neck": {
+     "widthCm": 10
+    }
+   },
+   "resolved": {
+    "body": {
+     "length": "waist",
+     "fit": "fitted",
+     "flare": 1,
+     "closure": "cf-zip",
+     "lines": "none"
+    },
+    "neck": {
+     "style": "square",
+     "depthCm": 8,
+     "backDepthCm": 4,
+     "widthCm": 10,
+     "heightCm": 4,
+     "curve": 0
+    },
+    "shoulder": {
+     "style": "set",
+     "standCm": 5,
+     "armlets": false
+    },
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "cutouts": [],
+    "wrap": null
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "bodice",
+    "drape": "medium",
+    "lengthCm": 0,
+    "ease": {
+     "bustCm": 8,
+     "waistCm": 5,
+     "hipCm": 6,
+     "boxiness": 0,
+     "armholeDropCm": 0
+    },
+    "flare": 1,
+    "closure": "cf-zip",
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "neck": {
+     "style": "square",
+     "frontDepthCm": 8,
+     "backDepthCm": 4,
+     "widthCm": 10,
+     "heightCm": 0,
+     "curve": 0,
+     "bareSide": null,
+     "dropSide": null
+    },
+    "shoulder": {
+     "style": "set",
+     "capRootCirc": null,
+     "capHeightCm": null,
+     "standCm": 0
+    },
+    "armlets": false,
+    "seams": [],
+    "panels": [],
+    "cutouts": [],
+    "collar": null,
+    "lacing": {
+     "sides": true,
+     "minCm": 6
+    },
+    "wrap": null
+   }
+  }
+ },
+ {
+  "id": "bodice|neck.heightCm=*",
+  "kind": "bodice",
+  "field": "neck.heightCm",
+  "value": "*",
+  "status": "D",
+  "phase": "A",
+  "design": {
+   "name": "Fixture bodice",
+   "brief": {
+    "concept": "Fixture for bodice neck.heightCm *.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "bodice",
+     "cut": {
+      "neck": {
+       "style": "funnel",
+       "heightCm": 8
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 0,
+   "cut": {
+    "neck": {
+     "style": "funnel",
+     "heightCm": 8
+    }
+   },
+   "resolved": {
+    "body": {
+     "length": "waist",
+     "fit": "fitted",
+     "flare": 1,
+     "closure": "cf-zip",
+     "lines": "none"
+    },
+    "neck": {
+     "style": "funnel",
+     "depthCm": 0,
+     "backDepthCm": 0,
+     "widthCm": 8,
+     "heightCm": 8,
+     "curve": 0
+    },
+    "shoulder": {
+     "style": "set",
+     "standCm": 5,
+     "armlets": false
+    },
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "cutouts": [],
+    "wrap": null
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "bodice",
+    "drape": "medium",
+    "lengthCm": 0,
+    "ease": {
+     "bustCm": 8,
+     "waistCm": 5,
+     "hipCm": 6,
+     "boxiness": 0,
+     "armholeDropCm": 0
+    },
+    "flare": 1,
+    "closure": "cf-zip",
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "neck": {
+     "style": "funnel",
+     "frontDepthCm": 0,
+     "backDepthCm": 0,
+     "widthCm": 8,
+     "heightCm": 8,
+     "curve": 0,
+     "bareSide": null,
+     "dropSide": null
+    },
+    "shoulder": {
+     "style": "set",
+     "capRootCirc": null,
+     "capHeightCm": null,
+     "standCm": 0
+    },
+    "armlets": false,
+    "seams": [],
+    "panels": [],
+    "cutouts": [],
+    "collar": {
+     "style": "funnel",
+     "heightCm": 8
+    },
+    "lacing": {
+     "sides": true,
+     "minCm": 6
+    },
+    "wrap": null
+   }
+  }
+ },
+ {
+  "id": "bodice|neck.curve=*",
+  "kind": "bodice",
+  "field": "neck.curve",
+  "value": "*",
+  "status": "D",
+  "phase": "A",
+  "design": {
+   "name": "Fixture bodice",
+   "brief": {
+    "concept": "Fixture for bodice neck.curve *.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "bodice",
+     "cut": {
+      "neck": {
+       "curve": 0.6
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 0,
+   "cut": {
+    "neck": {
+     "curve": 0.6
+    }
+   },
+   "resolved": {
+    "body": {
+     "length": "waist",
+     "fit": "fitted",
+     "flare": 1,
+     "closure": "cf-zip",
+     "lines": "none"
+    },
+    "neck": {
+     "style": "square",
+     "depthCm": 8,
+     "backDepthCm": 4,
+     "widthCm": 9,
+     "heightCm": 4,
+     "curve": 0.6
+    },
+    "shoulder": {
+     "style": "set",
+     "standCm": 5,
+     "armlets": false
+    },
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "cutouts": [],
+    "wrap": null
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "bodice",
+    "drape": "medium",
+    "lengthCm": 0,
+    "ease": {
+     "bustCm": 8,
+     "waistCm": 5,
+     "hipCm": 6,
+     "boxiness": 0,
+     "armholeDropCm": 0
+    },
+    "flare": 1,
+    "closure": "cf-zip",
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "neck": {
+     "style": "square",
+     "frontDepthCm": 8,
+     "backDepthCm": 4,
+     "widthCm": 9,
+     "heightCm": 0,
+     "curve": 0.6,
+     "bareSide": null,
+     "dropSide": null
+    },
+    "shoulder": {
+     "style": "set",
+     "capRootCirc": null,
+     "capHeightCm": null,
+     "standCm": 0
+    },
+    "armlets": false,
+    "seams": [],
+    "panels": [],
+    "cutouts": [],
+    "collar": null,
+    "lacing": {
+     "sides": true,
+     "minCm": 6
+    },
+    "wrap": null
+   }
+  }
+ },
+ {
+  "id": "bodice|shoulder.style=set",
+  "kind": "bodice",
+  "field": "shoulder.style",
+  "value": "set",
+  "status": "D",
+  "phase": "A",
+  "design": {
+   "name": "Fixture bodice",
+   "brief": {
+    "concept": "Fixture for bodice shoulder.style set.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "bodice",
+     "cut": {
+      "shoulder": {
+       "style": "set"
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 0,
+   "cut": {
+    "shoulder": {
+     "style": "set"
+    }
+   },
+   "resolved": {
+    "body": {
+     "length": "waist",
+     "fit": "fitted",
+     "flare": 1,
+     "closure": "cf-zip",
+     "lines": "none"
+    },
+    "neck": {
+     "style": "square",
+     "depthCm": 8,
+     "backDepthCm": 4,
+     "widthCm": 9,
+     "heightCm": 4,
+     "curve": 0
+    },
+    "shoulder": {
+     "style": "set",
+     "standCm": 5,
+     "armlets": false
+    },
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "cutouts": [],
+    "wrap": null
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "bodice",
+    "drape": "medium",
+    "lengthCm": 0,
+    "ease": {
+     "bustCm": 8,
+     "waistCm": 5,
+     "hipCm": 6,
+     "boxiness": 0,
+     "armholeDropCm": 0
+    },
+    "flare": 1,
+    "closure": "cf-zip",
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "neck": {
+     "style": "square",
+     "frontDepthCm": 8,
+     "backDepthCm": 4,
+     "widthCm": 9,
+     "heightCm": 0,
+     "curve": 0,
+     "bareSide": null,
+     "dropSide": null
+    },
+    "shoulder": {
+     "style": "set",
+     "capRootCirc": null,
+     "capHeightCm": null,
+     "standCm": 0
+    },
+    "armlets": false,
+    "seams": [],
+    "panels": [],
+    "cutouts": [],
+    "collar": null,
+    "lacing": {
+     "sides": true,
+     "minCm": 6
+    },
+    "wrap": null
+   }
+  }
+ },
+ {
+  "id": "bodice|shoulder.style=cap",
+  "kind": "bodice",
+  "field": "shoulder.style",
+  "value": "cap",
+  "status": "D",
+  "phase": "A",
+  "design": {
+   "name": "Fixture bodice",
+   "brief": {
+    "concept": "Fixture for bodice shoulder.style cap.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "bodice",
+     "cut": {
+      "shoulder": {
+       "style": "cap"
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 0,
+   "cut": {
+    "shoulder": {
+     "style": "cap"
+    }
+   },
+   "resolved": {
+    "body": {
+     "length": "waist",
+     "fit": "fitted",
+     "flare": 1,
+     "closure": "cf-zip",
+     "lines": "none"
+    },
+    "neck": {
+     "style": "square",
+     "depthCm": 8,
+     "backDepthCm": 4,
+     "widthCm": 9,
+     "heightCm": 4,
+     "curve": 0
+    },
+    "shoulder": {
+     "style": "cap",
+     "standCm": 5,
+     "armlets": false
+    },
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "cutouts": [],
+    "wrap": null
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "bodice",
+    "drape": "medium",
+    "lengthCm": 0,
+    "ease": {
+     "bustCm": 8,
+     "waistCm": 5,
+     "hipCm": 6,
+     "boxiness": 0,
+     "armholeDropCm": 0
+    },
+    "flare": 1,
+    "closure": "cf-zip",
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "neck": {
+     "style": "square",
+     "frontDepthCm": 8,
+     "backDepthCm": 4,
+     "widthCm": 9,
+     "heightCm": 0,
+     "curve": 0,
+     "bareSide": null,
+     "dropSide": null
+    },
+    "shoulder": {
+     "style": "cap",
+     "capRootCirc": null,
+     "capHeightCm": null,
+     "standCm": 0
+    },
+    "armlets": false,
+    "seams": [],
+    "panels": [],
+    "cutouts": [],
+    "collar": null,
+    "lacing": {
+     "sides": true,
+     "minCm": 6
+    },
+    "wrap": null
+   }
+  }
+ },
+ {
+  "id": "bodice|shoulder.style=flat",
+  "kind": "bodice",
+  "field": "shoulder.style",
+  "value": "flat",
+  "status": "D",
+  "phase": "A",
+  "design": {
+   "name": "Fixture bodice",
+   "brief": {
+    "concept": "Fixture for bodice shoulder.style flat.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "bodice",
+     "cut": {
+      "shoulder": {
+       "style": "flat"
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 0,
+   "cut": {
+    "shoulder": {
+     "style": "flat"
+    }
+   },
+   "resolved": {
+    "body": {
+     "length": "waist",
+     "fit": "fitted",
+     "flare": 1,
+     "closure": "cf-zip",
+     "lines": "none"
+    },
+    "neck": {
+     "style": "square",
+     "depthCm": 8,
+     "backDepthCm": 4,
+     "widthCm": 9,
+     "heightCm": 4,
+     "curve": 0
+    },
+    "shoulder": {
+     "style": "flat",
+     "standCm": 5,
+     "armlets": false
+    },
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "cutouts": [],
+    "wrap": null
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "bodice",
+    "drape": "medium",
+    "lengthCm": 0,
+    "ease": {
+     "bustCm": 8,
+     "waistCm": 5,
+     "hipCm": 6,
+     "boxiness": 0,
+     "armholeDropCm": 0
+    },
+    "flare": 1,
+    "closure": "cf-zip",
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "neck": {
+     "style": "square",
+     "frontDepthCm": 8,
+     "backDepthCm": 4,
+     "widthCm": 9,
+     "heightCm": 0,
+     "curve": 0,
+     "bareSide": null,
+     "dropSide": null
+    },
+    "shoulder": {
+     "style": "flat",
+     "capRootCirc": null,
+     "capHeightCm": null,
+     "standCm": 0
+    },
+    "armlets": false,
+    "seams": [],
+    "panels": [],
+    "cutouts": [],
+    "collar": null,
+    "lacing": {
+     "sides": true,
+     "minCm": 6
+    },
+    "wrap": null
+   }
+  }
+ },
+ {
+  "id": "bodice|shoulder.style=none",
+  "kind": "bodice",
+  "field": "shoulder.style",
+  "value": "none",
+  "status": "D",
+  "phase": "A",
+  "design": {
+   "name": "Fixture bodice",
+   "brief": {
+    "concept": "Fixture for bodice shoulder.style none.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "bodice",
+     "cut": {
+      "shoulder": {
+       "style": "none"
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 0,
+   "cut": {
+    "shoulder": {
+     "style": "none"
+    }
+   },
+   "resolved": {
+    "body": {
+     "length": "waist",
+     "fit": "fitted",
+     "flare": 1,
+     "closure": "cf-zip",
+     "lines": "none"
+    },
+    "neck": {
+     "style": "square",
+     "depthCm": 8,
+     "backDepthCm": 4,
+     "widthCm": 9,
+     "heightCm": 4,
+     "curve": 0
+    },
+    "shoulder": {
+     "style": "none",
+     "standCm": 5,
+     "armlets": false
+    },
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "cutouts": [],
+    "wrap": null
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "bodice",
+    "drape": "medium",
+    "lengthCm": 0,
+    "ease": {
+     "bustCm": 8,
+     "waistCm": 5,
+     "hipCm": 6,
+     "boxiness": 0,
+     "armholeDropCm": 0
+    },
+    "flare": 1,
+    "closure": "cf-zip",
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "neck": {
+     "style": "square",
+     "frontDepthCm": 8,
+     "backDepthCm": 4,
+     "widthCm": 9,
+     "heightCm": 0,
+     "curve": 0,
+     "bareSide": null,
+     "dropSide": null
+    },
+    "shoulder": {
+     "style": "none",
+     "capRootCirc": null,
+     "capHeightCm": null,
+     "standCm": 0
+    },
+    "armlets": false,
+    "seams": [],
+    "panels": [],
+    "cutouts": [],
+    "collar": null,
+    "lacing": {
+     "sides": true,
+     "minCm": 6
+    },
+    "wrap": null
+   }
+  }
+ },
+ {
+  "id": "bodice|shoulder.style=sharp",
+  "kind": "bodice",
+  "field": "shoulder.style",
+  "value": "sharp",
+  "status": "C",
+  "phase": "A",
+  "design": {
+   "name": "Fixture bodice",
+   "brief": {
+    "concept": "Fixture for bodice shoulder.style sharp.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "bodice",
+     "cut": {
+      "shoulder": {
+       "style": "sharp"
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 0,
+   "cut": {
+    "shoulder": {
+     "style": "sharp"
+    }
+   },
+   "resolved": {
+    "body": {
+     "length": "waist",
+     "fit": "fitted",
+     "flare": 1,
+     "closure": "cf-zip",
+     "lines": "none"
+    },
+    "neck": {
+     "style": "square",
+     "depthCm": 8,
+     "backDepthCm": 4,
+     "widthCm": 9,
+     "heightCm": 4,
+     "curve": 0
+    },
+    "shoulder": {
+     "style": "sharp",
+     "standCm": 5,
+     "armlets": false
+    },
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "cutouts": [],
+    "wrap": null
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "bodice",
+    "drape": "medium",
+    "lengthCm": 0,
+    "ease": {
+     "bustCm": 8,
+     "waistCm": 5,
+     "hipCm": 6,
+     "boxiness": 0,
+     "armholeDropCm": 0
+    },
+    "flare": 1,
+    "closure": "cf-zip",
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "neck": {
+     "style": "square",
+     "frontDepthCm": 8,
+     "backDepthCm": 4,
+     "widthCm": 9,
+     "heightCm": 0,
+     "curve": 0,
+     "bareSide": null,
+     "dropSide": null
+    },
+    "shoulder": {
+     "style": "sharp",
+     "capRootCirc": null,
+     "capHeightCm": null,
+     "standCm": 0
+    },
+    "armlets": false,
+    "seams": [],
+    "panels": [],
+    "cutouts": [],
+    "collar": null,
+    "lacing": {
+     "sides": true,
+     "minCm": 6
+    },
+    "wrap": null
+   }
+  }
+ },
+ {
+  "id": "bodice|shoulder.style=standing",
+  "kind": "bodice",
+  "field": "shoulder.style",
+  "value": "standing",
+  "status": "C",
+  "phase": "A",
+  "design": {
+   "name": "Fixture bodice",
+   "brief": {
+    "concept": "Fixture for bodice shoulder.style standing.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "bodice",
+     "cut": {
+      "shoulder": {
+       "style": "standing"
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 0,
+   "cut": {
+    "shoulder": {
+     "style": "standing"
+    }
+   },
+   "resolved": {
+    "body": {
+     "length": "waist",
+     "fit": "fitted",
+     "flare": 1,
+     "closure": "cf-zip",
+     "lines": "none"
+    },
+    "neck": {
+     "style": "square",
+     "depthCm": 8,
+     "backDepthCm": 4,
+     "widthCm": 9,
+     "heightCm": 4,
+     "curve": 0
+    },
+    "shoulder": {
+     "style": "standing",
+     "standCm": 5,
+     "armlets": false
+    },
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "cutouts": [],
+    "wrap": null
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "bodice",
+    "drape": "medium",
+    "lengthCm": 0,
+    "ease": {
+     "bustCm": 8,
+     "waistCm": 5,
+     "hipCm": 6,
+     "boxiness": 0,
+     "armholeDropCm": 0
+    },
+    "flare": 1,
+    "closure": "cf-zip",
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "neck": {
+     "style": "square",
+     "frontDepthCm": 8,
+     "backDepthCm": 4,
+     "widthCm": 9,
+     "heightCm": 0,
+     "curve": 0,
+     "bareSide": null,
+     "dropSide": null
+    },
+    "shoulder": {
+     "style": "standing",
+     "capRootCirc": null,
+     "capHeightCm": null,
+     "standCm": 5
+    },
+    "armlets": false,
+    "seams": [],
+    "panels": [],
+    "cutouts": [],
+    "collar": null,
+    "lacing": {
+     "sides": true,
+     "minCm": 6
+    },
+    "wrap": null
+   }
+  }
+ },
+ {
+  "id": "bodice|shoulder.style=pleated",
+  "kind": "bodice",
+  "field": "shoulder.style",
+  "value": "pleated",
+  "status": "C",
+  "phase": "A",
+  "design": {
+   "name": "Fixture bodice",
+   "brief": {
+    "concept": "Fixture for bodice shoulder.style pleated.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "bodice",
+     "cut": {
+      "shoulder": {
+       "style": "pleated"
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 0,
+   "cut": {
+    "shoulder": {
+     "style": "pleated"
+    }
+   },
+   "resolved": {
+    "body": {
+     "length": "waist",
+     "fit": "fitted",
+     "flare": 1,
+     "closure": "cf-zip",
+     "lines": "none"
+    },
+    "neck": {
+     "style": "square",
+     "depthCm": 8,
+     "backDepthCm": 4,
+     "widthCm": 9,
+     "heightCm": 4,
+     "curve": 0
+    },
+    "shoulder": {
+     "style": "pleated",
+     "standCm": 5,
+     "armlets": false
+    },
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "cutouts": [],
+    "wrap": null
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "bodice",
+    "drape": "medium",
+    "lengthCm": 0,
+    "ease": {
+     "bustCm": 8,
+     "waistCm": 5,
+     "hipCm": 6,
+     "boxiness": 0,
+     "armholeDropCm": 0
+    },
+    "flare": 1,
+    "closure": "cf-zip",
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "neck": {
+     "style": "square",
+     "frontDepthCm": 8,
+     "backDepthCm": 4,
+     "widthCm": 9,
+     "heightCm": 0,
+     "curve": 0,
+     "bareSide": null,
+     "dropSide": null
+    },
+    "shoulder": {
+     "style": "pleated",
+     "capRootCirc": null,
+     "capHeightCm": null,
+     "standCm": 0
+    },
+    "armlets": false,
+    "seams": [],
+    "panels": [],
+    "cutouts": [],
+    "collar": null,
+    "lacing": {
+     "sides": true,
+     "minCm": 6
+    },
+    "wrap": null
+   }
+  }
+ },
+ {
+  "id": "bodice|shoulder.standCm=*",
+  "kind": "bodice",
+  "field": "shoulder.standCm",
+  "value": "*",
+  "status": "C",
+  "phase": "A",
+  "design": {
+   "name": "Fixture bodice",
+   "brief": {
+    "concept": "Fixture for bodice shoulder.standCm *.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "bodice",
+     "cut": {
+      "shoulder": {
+       "style": "standing",
+       "standCm": 7
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 0,
+   "cut": {
+    "shoulder": {
+     "style": "standing",
+     "standCm": 7
+    }
+   },
+   "resolved": {
+    "body": {
+     "length": "waist",
+     "fit": "fitted",
+     "flare": 1,
+     "closure": "cf-zip",
+     "lines": "none"
+    },
+    "neck": {
+     "style": "square",
+     "depthCm": 8,
+     "backDepthCm": 4,
+     "widthCm": 9,
+     "heightCm": 4,
+     "curve": 0
+    },
+    "shoulder": {
+     "style": "standing",
+     "standCm": 7,
+     "armlets": false
+    },
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "cutouts": [],
+    "wrap": null
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "bodice",
+    "drape": "medium",
+    "lengthCm": 0,
+    "ease": {
+     "bustCm": 8,
+     "waistCm": 5,
+     "hipCm": 6,
+     "boxiness": 0,
+     "armholeDropCm": 0
+    },
+    "flare": 1,
+    "closure": "cf-zip",
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "neck": {
+     "style": "square",
+     "frontDepthCm": 8,
+     "backDepthCm": 4,
+     "widthCm": 9,
+     "heightCm": 0,
+     "curve": 0,
+     "bareSide": null,
+     "dropSide": null
+    },
+    "shoulder": {
+     "style": "standing",
+     "capRootCirc": null,
+     "capHeightCm": null,
+     "standCm": 7
+    },
+    "armlets": false,
+    "seams": [],
+    "panels": [],
+    "cutouts": [],
+    "collar": null,
+    "lacing": {
+     "sides": true,
+     "minCm": 6
+    },
+    "wrap": null
+   }
+  }
+ },
+ {
+  "id": "bodice|shoulder.armlets=true",
+  "kind": "bodice",
+  "field": "shoulder.armlets",
+  "value": "true",
+  "status": "D",
+  "phase": "A",
+  "design": {
+   "name": "Fixture bodice",
+   "brief": {
+    "concept": "Fixture for bodice shoulder.armlets true.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "bodice",
+     "cut": {
+      "shoulder": {
+       "armlets": true
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 0,
+   "cut": {
+    "shoulder": {
+     "armlets": true
+    }
+   },
+   "resolved": {
+    "body": {
+     "length": "waist",
+     "fit": "fitted",
+     "flare": 1,
+     "closure": "cf-zip",
+     "lines": "none"
+    },
+    "neck": {
+     "style": "square",
+     "depthCm": 8,
+     "backDepthCm": 4,
+     "widthCm": 9,
+     "heightCm": 4,
+     "curve": 0
+    },
+    "shoulder": {
+     "style": "set",
+     "standCm": 5,
+     "armlets": true
+    },
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "cutouts": [],
+    "wrap": null
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "bodice",
+    "drape": "medium",
+    "lengthCm": 0,
+    "ease": {
+     "bustCm": 8,
+     "waistCm": 5,
+     "hipCm": 6,
+     "boxiness": 0,
+     "armholeDropCm": 0
+    },
+    "flare": 1,
+    "closure": "cf-zip",
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "neck": {
+     "style": "square",
+     "frontDepthCm": 8,
+     "backDepthCm": 4,
+     "widthCm": 9,
+     "heightCm": 0,
+     "curve": 0,
+     "bareSide": null,
+     "dropSide": null
+    },
+    "shoulder": {
+     "style": "set",
+     "capRootCirc": null,
+     "capHeightCm": null,
+     "standCm": 0
+    },
+    "armlets": true,
+    "seams": [],
+    "panels": [],
+    "cutouts": [],
+    "collar": null,
+    "lacing": {
+     "sides": true,
+     "minCm": 6
+    },
+    "wrap": null
+   }
+  }
+ },
+ {
+  "id": "bodice|hem.shape=level",
+  "kind": "bodice",
+  "field": "hem.shape",
+  "value": "level",
+  "status": "D",
+  "phase": "A",
+  "design": {
+   "name": "Fixture bodice",
+   "brief": {
+    "concept": "Fixture for bodice hem.shape level.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "bodice",
+     "cut": {
+      "hem": {
+       "shape": "level"
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 0,
+   "cut": {
+    "hem": {
+     "shape": "level"
+    }
+   },
+   "resolved": {
+    "body": {
+     "length": "waist",
+     "fit": "fitted",
+     "flare": 1,
+     "closure": "cf-zip",
+     "lines": "none"
+    },
+    "neck": {
+     "style": "square",
+     "depthCm": 8,
+     "backDepthCm": 4,
+     "widthCm": 9,
+     "heightCm": 4,
+     "curve": 0
+    },
+    "shoulder": {
+     "style": "set",
+     "standCm": 5,
+     "armlets": false
+    },
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "cutouts": [],
+    "wrap": null
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "bodice",
+    "drape": "medium",
+    "lengthCm": 0,
+    "ease": {
+     "bustCm": 8,
+     "waistCm": 5,
+     "hipCm": 6,
+     "boxiness": 0,
+     "armholeDropCm": 0
+    },
+    "flare": 1,
+    "closure": "cf-zip",
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "neck": {
+     "style": "square",
+     "frontDepthCm": 8,
+     "backDepthCm": 4,
+     "widthCm": 9,
+     "heightCm": 0,
+     "curve": 0,
+     "bareSide": null,
+     "dropSide": null
+    },
+    "shoulder": {
+     "style": "set",
+     "capRootCirc": null,
+     "capHeightCm": null,
+     "standCm": 0
+    },
+    "armlets": false,
+    "seams": [],
+    "panels": [],
+    "cutouts": [],
+    "collar": null,
+    "lacing": {
+     "sides": true,
+     "minCm": 6
+    },
+    "wrap": null
+   }
+  }
+ },
+ {
+  "id": "bodice|hem.shape=curve",
+  "kind": "bodice",
+  "field": "hem.shape",
+  "value": "curve",
+  "status": "D",
+  "phase": "A",
+  "design": {
+   "name": "Fixture bodice",
+   "brief": {
+    "concept": "Fixture for bodice hem.shape curve.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "bodice",
+     "cut": {
+      "hem": {
+       "shape": "curve"
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 0,
+   "cut": {
+    "hem": {
+     "shape": "curve"
+    }
+   },
+   "resolved": {
+    "body": {
+     "length": "waist",
+     "fit": "fitted",
+     "flare": 1,
+     "closure": "cf-zip",
+     "lines": "none"
+    },
+    "neck": {
+     "style": "square",
+     "depthCm": 8,
+     "backDepthCm": 4,
+     "widthCm": 9,
+     "heightCm": 4,
+     "curve": 0
+    },
+    "shoulder": {
+     "style": "set",
+     "standCm": 5,
+     "armlets": false
+    },
+    "hem": {
+     "shape": "curve",
+     "frontCm": 0,
+     "backCm": 12,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "cutouts": [],
+    "wrap": null
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "bodice",
+    "drape": "medium",
+    "lengthCm": 0,
+    "ease": {
+     "bustCm": 8,
+     "waistCm": 5,
+     "hipCm": 6,
+     "boxiness": 0,
+     "armholeDropCm": 0
+    },
+    "flare": 1,
+    "closure": "cf-zip",
+    "hem": {
+     "shape": "curve",
+     "frontCm": 0,
+     "backCm": 12,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "neck": {
+     "style": "square",
+     "frontDepthCm": 8,
+     "backDepthCm": 4,
+     "widthCm": 9,
+     "heightCm": 0,
+     "curve": 0,
+     "bareSide": null,
+     "dropSide": null
+    },
+    "shoulder": {
+     "style": "set",
+     "capRootCirc": null,
+     "capHeightCm": null,
+     "standCm": 0
+    },
+    "armlets": false,
+    "seams": [],
+    "panels": [],
+    "cutouts": [],
+    "collar": null,
+    "lacing": {
+     "sides": true,
+     "minCm": 6
+    },
+    "wrap": null
+   }
+  }
+ },
+ {
+  "id": "bodice|hem.shape=high-low",
+  "kind": "bodice",
+  "field": "hem.shape",
+  "value": "high-low",
+  "status": "D",
+  "phase": "A",
+  "design": {
+   "name": "Fixture bodice",
+   "brief": {
+    "concept": "Fixture for bodice hem.shape high-low.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "bodice",
+     "cut": {
+      "hem": {
+       "shape": "high-low"
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 0,
+   "cut": {
+    "hem": {
+     "shape": "high-low"
+    }
+   },
+   "resolved": {
+    "body": {
+     "length": "waist",
+     "fit": "fitted",
+     "flare": 1,
+     "closure": "cf-zip",
+     "lines": "none"
+    },
+    "neck": {
+     "style": "square",
+     "depthCm": 8,
+     "backDepthCm": 4,
+     "widthCm": 9,
+     "heightCm": 4,
+     "curve": 0
+    },
+    "shoulder": {
+     "style": "set",
+     "standCm": 5,
+     "armlets": false
+    },
+    "hem": {
+     "shape": "high-low",
+     "frontCm": 0,
+     "backCm": 20,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "cutouts": [],
+    "wrap": null
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "bodice",
+    "drape": "medium",
+    "lengthCm": 0,
+    "ease": {
+     "bustCm": 8,
+     "waistCm": 5,
+     "hipCm": 6,
+     "boxiness": 0,
+     "armholeDropCm": 0
+    },
+    "flare": 1,
+    "closure": "cf-zip",
+    "hem": {
+     "shape": "high-low",
+     "frontCm": 0,
+     "backCm": 20,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "neck": {
+     "style": "square",
+     "frontDepthCm": 8,
+     "backDepthCm": 4,
+     "widthCm": 9,
+     "heightCm": 0,
+     "curve": 0,
+     "bareSide": null,
+     "dropSide": null
+    },
+    "shoulder": {
+     "style": "set",
+     "capRootCirc": null,
+     "capHeightCm": null,
+     "standCm": 0
+    },
+    "armlets": false,
+    "seams": [],
+    "panels": [],
+    "cutouts": [],
+    "collar": null,
+    "lacing": {
+     "sides": true,
+     "minCm": 6
+    },
+    "wrap": null
+   }
+  }
+ },
+ {
+  "id": "bodice|hem.shape=point",
+  "kind": "bodice",
+  "field": "hem.shape",
+  "value": "point",
+  "status": "D",
+  "phase": "A",
+  "design": {
+   "name": "Fixture bodice",
+   "brief": {
+    "concept": "Fixture for bodice hem.shape point.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "bodice",
+     "cut": {
+      "hem": {
+       "shape": "point"
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 0,
+   "cut": {
+    "hem": {
+     "shape": "point"
+    }
+   },
+   "resolved": {
+    "body": {
+     "length": "waist",
+     "fit": "fitted",
+     "flare": 1,
+     "closure": "cf-zip",
+     "lines": "none"
+    },
+    "neck": {
+     "style": "square",
+     "depthCm": 8,
+     "backDepthCm": 4,
+     "widthCm": 9,
+     "heightCm": 4,
+     "curve": 0
+    },
+    "shoulder": {
+     "style": "set",
+     "standCm": 5,
+     "armlets": false
+    },
+    "hem": {
+     "shape": "point",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 6,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "cutouts": [],
+    "wrap": null
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "bodice",
+    "drape": "medium",
+    "lengthCm": 0,
+    "ease": {
+     "bustCm": 8,
+     "waistCm": 5,
+     "hipCm": 6,
+     "boxiness": 0,
+     "armholeDropCm": 0
+    },
+    "flare": 1,
+    "closure": "cf-zip",
+    "hem": {
+     "shape": "point",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 6,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "neck": {
+     "style": "square",
+     "frontDepthCm": 8,
+     "backDepthCm": 4,
+     "widthCm": 9,
+     "heightCm": 0,
+     "curve": 0,
+     "bareSide": null,
+     "dropSide": null
+    },
+    "shoulder": {
+     "style": "set",
+     "capRootCirc": null,
+     "capHeightCm": null,
+     "standCm": 0
+    },
+    "armlets": false,
+    "seams": [],
+    "panels": [],
+    "cutouts": [],
+    "collar": null,
+    "lacing": {
+     "sides": true,
+     "minCm": 6
+    },
+    "wrap": null
+   }
+  }
+ },
+ {
+  "id": "bodice|hem.shape=handkerchief",
+  "kind": "bodice",
+  "field": "hem.shape",
+  "value": "handkerchief",
+  "status": "C",
+  "phase": "A",
+  "design": {
+   "name": "Fixture bodice",
+   "brief": {
+    "concept": "Fixture for bodice hem.shape handkerchief.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "bodice",
+     "cut": {
+      "hem": {
+       "shape": "handkerchief"
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 0,
+   "cut": {
+    "hem": {
+     "shape": "handkerchief"
+    }
+   },
+   "resolved": {
+    "body": {
+     "length": "waist",
+     "fit": "fitted",
+     "flare": 1,
+     "closure": "cf-zip",
+     "lines": "none"
+    },
+    "neck": {
+     "style": "square",
+     "depthCm": 8,
+     "backDepthCm": 4,
+     "widthCm": 9,
+     "heightCm": 4,
+     "curve": 0
+    },
+    "shoulder": {
+     "style": "set",
+     "standCm": 5,
+     "armlets": false
+    },
+    "hem": {
+     "shape": "handkerchief",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 12,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "cutouts": [],
+    "wrap": null
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "bodice",
+    "drape": "medium",
+    "lengthCm": 0,
+    "ease": {
+     "bustCm": 8,
+     "waistCm": 5,
+     "hipCm": 6,
+     "boxiness": 0,
+     "armholeDropCm": 0
+    },
+    "flare": 1,
+    "closure": "cf-zip",
+    "hem": {
+     "shape": "handkerchief",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 12,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "neck": {
+     "style": "square",
+     "frontDepthCm": 8,
+     "backDepthCm": 4,
+     "widthCm": 9,
+     "heightCm": 0,
+     "curve": 0,
+     "bareSide": null,
+     "dropSide": null
+    },
+    "shoulder": {
+     "style": "set",
+     "capRootCirc": null,
+     "capHeightCm": null,
+     "standCm": 0
+    },
+    "armlets": false,
+    "seams": [],
+    "panels": [],
+    "cutouts": [],
+    "collar": null,
+    "lacing": {
+     "sides": true,
+     "minCm": 6
+    },
+    "wrap": null
+   }
+  }
+ },
+ {
+  "id": "bodice|hem.frontCm=*",
+  "kind": "bodice",
+  "field": "hem.frontCm",
+  "value": "*",
+  "status": "D",
+  "phase": "A",
+  "design": {
+   "name": "Fixture bodice",
+   "brief": {
+    "concept": "Fixture for bodice hem.frontCm *.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "bodice",
+     "cut": {
+      "hem": {
+       "shape": "high-low",
+       "backCm": 15,
+       "frontCm": -3
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 0,
+   "cut": {
+    "hem": {
+     "shape": "high-low",
+     "backCm": 15,
+     "frontCm": -3
+    }
+   },
+   "resolved": {
+    "body": {
+     "length": "waist",
+     "fit": "fitted",
+     "flare": 1,
+     "closure": "cf-zip",
+     "lines": "none"
+    },
+    "neck": {
+     "style": "square",
+     "depthCm": 8,
+     "backDepthCm": 4,
+     "widthCm": 9,
+     "heightCm": 4,
+     "curve": 0
+    },
+    "shoulder": {
+     "style": "set",
+     "standCm": 5,
+     "armlets": false
+    },
+    "hem": {
+     "shape": "high-low",
+     "frontCm": -3,
+     "backCm": 15,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "cutouts": [],
+    "wrap": null
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "bodice",
+    "drape": "medium",
+    "lengthCm": 0,
+    "ease": {
+     "bustCm": 8,
+     "waistCm": 5,
+     "hipCm": 6,
+     "boxiness": 0,
+     "armholeDropCm": 0
+    },
+    "flare": 1,
+    "closure": "cf-zip",
+    "hem": {
+     "shape": "high-low",
+     "frontCm": -3,
+     "backCm": 15,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "neck": {
+     "style": "square",
+     "frontDepthCm": 8,
+     "backDepthCm": 4,
+     "widthCm": 9,
+     "heightCm": 0,
+     "curve": 0,
+     "bareSide": null,
+     "dropSide": null
+    },
+    "shoulder": {
+     "style": "set",
+     "capRootCirc": null,
+     "capHeightCm": null,
+     "standCm": 0
+    },
+    "armlets": false,
+    "seams": [],
+    "panels": [],
+    "cutouts": [],
+    "collar": null,
+    "lacing": {
+     "sides": true,
+     "minCm": 6
+    },
+    "wrap": null
+   }
+  }
+ },
+ {
+  "id": "bodice|hem.backCm=*",
+  "kind": "bodice",
+  "field": "hem.backCm",
+  "value": "*",
+  "status": "D",
+  "phase": "A",
+  "design": {
+   "name": "Fixture bodice",
+   "brief": {
+    "concept": "Fixture for bodice hem.backCm *.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "bodice",
+     "cut": {
+      "hem": {
+       "shape": "high-low",
+       "backCm": 15
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 0,
+   "cut": {
+    "hem": {
+     "shape": "high-low",
+     "backCm": 15
+    }
+   },
+   "resolved": {
+    "body": {
+     "length": "waist",
+     "fit": "fitted",
+     "flare": 1,
+     "closure": "cf-zip",
+     "lines": "none"
+    },
+    "neck": {
+     "style": "square",
+     "depthCm": 8,
+     "backDepthCm": 4,
+     "widthCm": 9,
+     "heightCm": 4,
+     "curve": 0
+    },
+    "shoulder": {
+     "style": "set",
+     "standCm": 5,
+     "armlets": false
+    },
+    "hem": {
+     "shape": "high-low",
+     "frontCm": 0,
+     "backCm": 15,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "cutouts": [],
+    "wrap": null
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "bodice",
+    "drape": "medium",
+    "lengthCm": 0,
+    "ease": {
+     "bustCm": 8,
+     "waistCm": 5,
+     "hipCm": 6,
+     "boxiness": 0,
+     "armholeDropCm": 0
+    },
+    "flare": 1,
+    "closure": "cf-zip",
+    "hem": {
+     "shape": "high-low",
+     "frontCm": 0,
+     "backCm": 15,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "neck": {
+     "style": "square",
+     "frontDepthCm": 8,
+     "backDepthCm": 4,
+     "widthCm": 9,
+     "heightCm": 0,
+     "curve": 0,
+     "bareSide": null,
+     "dropSide": null
+    },
+    "shoulder": {
+     "style": "set",
+     "capRootCirc": null,
+     "capHeightCm": null,
+     "standCm": 0
+    },
+    "armlets": false,
+    "seams": [],
+    "panels": [],
+    "cutouts": [],
+    "collar": null,
+    "lacing": {
+     "sides": true,
+     "minCm": 6
+    },
+    "wrap": null
+   }
+  }
+ },
+ {
+  "id": "bodice|hem.dropCm=*",
+  "kind": "bodice",
+  "field": "hem.dropCm",
+  "value": "*",
+  "status": "D",
+  "phase": "A",
+  "design": {
+   "name": "Fixture bodice",
+   "brief": {
+    "concept": "Fixture for bodice hem.dropCm *.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "bodice",
+     "cut": {
+      "hem": {
+       "shape": "point",
+       "dropCm": 9
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 0,
+   "cut": {
+    "hem": {
+     "shape": "point",
+     "dropCm": 9
+    }
+   },
+   "resolved": {
+    "body": {
+     "length": "waist",
+     "fit": "fitted",
+     "flare": 1,
+     "closure": "cf-zip",
+     "lines": "none"
+    },
+    "neck": {
+     "style": "square",
+     "depthCm": 8,
+     "backDepthCm": 4,
+     "widthCm": 9,
+     "heightCm": 4,
+     "curve": 0
+    },
+    "shoulder": {
+     "style": "set",
+     "standCm": 5,
+     "armlets": false
+    },
+    "hem": {
+     "shape": "point",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 9,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "cutouts": [],
+    "wrap": null
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "bodice",
+    "drape": "medium",
+    "lengthCm": 0,
+    "ease": {
+     "bustCm": 8,
+     "waistCm": 5,
+     "hipCm": 6,
+     "boxiness": 0,
+     "armholeDropCm": 0
+    },
+    "flare": 1,
+    "closure": "cf-zip",
+    "hem": {
+     "shape": "point",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 9,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "neck": {
+     "style": "square",
+     "frontDepthCm": 8,
+     "backDepthCm": 4,
+     "widthCm": 9,
+     "heightCm": 0,
+     "curve": 0,
+     "bareSide": null,
+     "dropSide": null
+    },
+    "shoulder": {
+     "style": "set",
+     "capRootCirc": null,
+     "capHeightCm": null,
+     "standCm": 0
+    },
+    "armlets": false,
+    "seams": [],
+    "panels": [],
+    "cutouts": [],
+    "collar": null,
+    "lacing": {
+     "sides": true,
+     "minCm": 6
+    },
+    "wrap": null
+   }
+  }
+ },
+ {
+  "id": "bodice|hem.pointDeg=*",
+  "kind": "bodice",
+  "field": "hem.pointDeg",
+  "value": "*",
+  "status": "D",
+  "phase": "A",
+  "design": {
+   "name": "Fixture bodice",
+   "brief": {
+    "concept": "Fixture for bodice hem.pointDeg *.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "bodice",
+     "cut": {
+      "hem": {
+       "shape": "point",
+       "dropCm": 8,
+       "pointDeg": 30
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 0,
+   "cut": {
+    "hem": {
+     "shape": "point",
+     "dropCm": 8,
+     "pointDeg": 30
+    }
+   },
+   "resolved": {
+    "body": {
+     "length": "waist",
+     "fit": "fitted",
+     "flare": 1,
+     "closure": "cf-zip",
+     "lines": "none"
+    },
+    "neck": {
+     "style": "square",
+     "depthCm": 8,
+     "backDepthCm": 4,
+     "widthCm": 9,
+     "heightCm": 4,
+     "curve": 0
+    },
+    "shoulder": {
+     "style": "set",
+     "standCm": 5,
+     "armlets": false
+    },
+    "hem": {
+     "shape": "point",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 8,
+     "pointDeg": 30
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "cutouts": [],
+    "wrap": null
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "bodice",
+    "drape": "medium",
+    "lengthCm": 0,
+    "ease": {
+     "bustCm": 8,
+     "waistCm": 5,
+     "hipCm": 6,
+     "boxiness": 0,
+     "armholeDropCm": 0
+    },
+    "flare": 1,
+    "closure": "cf-zip",
+    "hem": {
+     "shape": "point",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 8,
+     "pointDeg": 30
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "neck": {
+     "style": "square",
+     "frontDepthCm": 8,
+     "backDepthCm": 4,
+     "widthCm": 9,
+     "heightCm": 0,
+     "curve": 0,
+     "bareSide": null,
+     "dropSide": null
+    },
+    "shoulder": {
+     "style": "set",
+     "capRootCirc": null,
+     "capHeightCm": null,
+     "standCm": 0
+    },
+    "armlets": false,
+    "seams": [],
+    "panels": [],
+    "cutouts": [],
+    "collar": null,
+    "lacing": {
+     "sides": true,
+     "minCm": 6
+    },
+    "wrap": null
+   }
+  }
+ },
+ {
+  "id": "bodice|asym.side=left",
+  "kind": "bodice",
+  "field": "asym.side",
+  "value": "left",
+  "status": "D",
+  "phase": "A2",
+  "design": {
+   "name": "Fixture bodice",
+   "brief": {
+    "concept": "Fixture for bodice asym.side left.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "bodice",
+     "cut": {
+      "asym": {
+       "side": "left"
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 0,
+   "cut": {
+    "asym": {
+     "side": "left"
+    }
+   },
+   "resolved": {
+    "body": {
+     "length": "waist",
+     "fit": "fitted",
+     "flare": 1,
+     "closure": "cf-zip",
+     "lines": "none"
+    },
+    "neck": {
+     "style": "square",
+     "depthCm": 8,
+     "backDepthCm": 4,
+     "widthCm": 9,
+     "heightCm": 4,
+     "curve": 0
+    },
+    "shoulder": {
+     "style": "set",
+     "standCm": 5,
+     "armlets": false
+    },
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "left",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "cutouts": [],
+    "wrap": null
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "bodice",
+    "drape": "medium",
+    "lengthCm": 0,
+    "ease": {
+     "bustCm": 8,
+     "waistCm": 5,
+     "hipCm": 6,
+     "boxiness": 0,
+     "armholeDropCm": 0
+    },
+    "flare": 1,
+    "closure": "cf-zip",
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "left",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "neck": {
+     "style": "square",
+     "frontDepthCm": 8,
+     "backDepthCm": 4,
+     "widthCm": 9,
+     "heightCm": 0,
+     "curve": 0,
+     "bareSide": null,
+     "dropSide": null
+    },
+    "shoulder": {
+     "style": "set",
+     "capRootCirc": null,
+     "capHeightCm": null,
+     "standCm": 0
+    },
+    "armlets": false,
+    "seams": [],
+    "panels": [],
+    "cutouts": [],
+    "collar": null,
+    "lacing": {
+     "sides": true,
+     "minCm": 6
+    },
+    "wrap": null
+   }
+  }
+ },
+ {
+  "id": "bodice|asym.side=right",
+  "kind": "bodice",
+  "field": "asym.side",
+  "value": "right",
+  "status": "D",
+  "phase": "A2",
+  "design": {
+   "name": "Fixture bodice",
+   "brief": {
+    "concept": "Fixture for bodice asym.side right.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "bodice",
+     "cut": {
+      "asym": {
+       "side": "right"
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 0,
+   "cut": {
+    "asym": {
+     "side": "right"
+    }
+   },
+   "resolved": {
+    "body": {
+     "length": "waist",
+     "fit": "fitted",
+     "flare": 1,
+     "closure": "cf-zip",
+     "lines": "none"
+    },
+    "neck": {
+     "style": "square",
+     "depthCm": 8,
+     "backDepthCm": 4,
+     "widthCm": 9,
+     "heightCm": 4,
+     "curve": 0
+    },
+    "shoulder": {
+     "style": "set",
+     "standCm": 5,
+     "armlets": false
+    },
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "right",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "cutouts": [],
+    "wrap": null
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "bodice",
+    "drape": "medium",
+    "lengthCm": 0,
+    "ease": {
+     "bustCm": 8,
+     "waistCm": 5,
+     "hipCm": 6,
+     "boxiness": 0,
+     "armholeDropCm": 0
+    },
+    "flare": 1,
+    "closure": "cf-zip",
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "right",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "neck": {
+     "style": "square",
+     "frontDepthCm": 8,
+     "backDepthCm": 4,
+     "widthCm": 9,
+     "heightCm": 0,
+     "curve": 0,
+     "bareSide": null,
+     "dropSide": null
+    },
+    "shoulder": {
+     "style": "set",
+     "capRootCirc": null,
+     "capHeightCm": null,
+     "standCm": 0
+    },
+    "armlets": false,
+    "seams": [],
+    "panels": [],
+    "cutouts": [],
+    "collar": null,
+    "lacing": {
+     "sides": true,
+     "minCm": 6
+    },
+    "wrap": null
+   }
+  }
+ },
+ {
+  "id": "bodice|asym.strapless=true",
+  "kind": "bodice",
+  "field": "asym.strapless",
+  "value": "true",
+  "status": "D",
+  "phase": "A2",
+  "design": {
+   "name": "Fixture bodice",
+   "brief": {
+    "concept": "Fixture for bodice asym.strapless true.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "bodice",
+     "cut": {
+      "asym": {
+       "side": "right",
+       "strapless": true
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 0,
+   "cut": {
+    "asym": {
+     "side": "right",
+     "strapless": true
+    }
+   },
+   "resolved": {
+    "body": {
+     "length": "waist",
+     "fit": "fitted",
+     "flare": 1,
+     "closure": "cf-zip",
+     "lines": "none"
+    },
+    "neck": {
+     "style": "square",
+     "depthCm": 8,
+     "backDepthCm": 4,
+     "widthCm": 9,
+     "heightCm": 4,
+     "curve": 0
+    },
+    "shoulder": {
+     "style": "set",
+     "standCm": 5,
+     "armlets": false
+    },
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "right",
+     "strapless": true,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "cutouts": [],
+    "wrap": null
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "bodice",
+    "drape": "medium",
+    "lengthCm": 0,
+    "ease": {
+     "bustCm": 8,
+     "waistCm": 5,
+     "hipCm": 6,
+     "boxiness": 0,
+     "armholeDropCm": 0
+    },
+    "flare": 1,
+    "closure": "cf-zip",
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "right",
+     "strapless": true,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "neck": {
+     "style": "square",
+     "frontDepthCm": 8,
+     "backDepthCm": 4,
+     "widthCm": 9,
+     "heightCm": 0,
+     "curve": 0,
+     "bareSide": "right",
+     "dropSide": null
+    },
+    "shoulder": {
+     "style": "set",
+     "capRootCirc": null,
+     "capHeightCm": null,
+     "standCm": 0
+    },
+    "armlets": false,
+    "seams": [],
+    "panels": [],
+    "cutouts": [],
+    "collar": null,
+    "lacing": {
+     "sides": true,
+     "minCm": 6
+    },
+    "wrap": null
+   }
+  }
+ },
+ {
+  "id": "bodice|asym.hemCm=*",
+  "kind": "bodice",
+  "field": "asym.hemCm",
+  "value": "*",
+  "status": "D",
+  "phase": "A2",
+  "design": {
+   "name": "Fixture bodice",
+   "brief": {
+    "concept": "Fixture for bodice asym.hemCm *.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "bodice",
+     "cut": {
+      "asym": {
+       "side": "left",
+       "hemCm": 12
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 0,
+   "cut": {
+    "asym": {
+     "side": "left",
+     "hemCm": 12
+    }
+   },
+   "resolved": {
+    "body": {
+     "length": "waist",
+     "fit": "fitted",
+     "flare": 1,
+     "closure": "cf-zip",
+     "lines": "none"
+    },
+    "neck": {
+     "style": "square",
+     "depthCm": 8,
+     "backDepthCm": 4,
+     "widthCm": 9,
+     "heightCm": 4,
+     "curve": 0
+    },
+    "shoulder": {
+     "style": "set",
+     "standCm": 5,
+     "armlets": false
+    },
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "left",
+     "strapless": false,
+     "hemCm": 12,
+     "neckDropCm": 0
+    },
+    "cutouts": [],
+    "wrap": null
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "bodice",
+    "drape": "medium",
+    "lengthCm": 0,
+    "ease": {
+     "bustCm": 8,
+     "waistCm": 5,
+     "hipCm": 6,
+     "boxiness": 0,
+     "armholeDropCm": 0
+    },
+    "flare": 1,
+    "closure": "cf-zip",
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "left",
+     "strapless": false,
+     "hemCm": 12,
+     "neckDropCm": 0
+    },
+    "neck": {
+     "style": "square",
+     "frontDepthCm": 8,
+     "backDepthCm": 4,
+     "widthCm": 9,
+     "heightCm": 0,
+     "curve": 0,
+     "bareSide": null,
+     "dropSide": null
+    },
+    "shoulder": {
+     "style": "set",
+     "capRootCirc": null,
+     "capHeightCm": null,
+     "standCm": 0
+    },
+    "armlets": false,
+    "seams": [],
+    "panels": [],
+    "cutouts": [],
+    "collar": null,
+    "lacing": {
+     "sides": true,
+     "minCm": 6
+    },
+    "wrap": null
+   }
+  }
+ },
+ {
+  "id": "bodice|asym.neckDropCm=*",
+  "kind": "bodice",
+  "field": "asym.neckDropCm",
+  "value": "*",
+  "status": "D",
+  "phase": "A2",
+  "design": {
+   "name": "Fixture bodice",
+   "brief": {
+    "concept": "Fixture for bodice asym.neckDropCm *.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "bodice",
+     "cut": {
+      "asym": {
+       "side": "left",
+       "neckDropCm": 8
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 0,
+   "cut": {
+    "asym": {
+     "side": "left",
+     "neckDropCm": 8
+    }
+   },
+   "resolved": {
+    "body": {
+     "length": "waist",
+     "fit": "fitted",
+     "flare": 1,
+     "closure": "cf-zip",
+     "lines": "none"
+    },
+    "neck": {
+     "style": "square",
+     "depthCm": 8,
+     "backDepthCm": 4,
+     "widthCm": 9,
+     "heightCm": 4,
+     "curve": 0
+    },
+    "shoulder": {
+     "style": "set",
+     "standCm": 5,
+     "armlets": false
+    },
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "left",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 8
+    },
+    "cutouts": [],
+    "wrap": null
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "bodice",
+    "drape": "medium",
+    "lengthCm": 0,
+    "ease": {
+     "bustCm": 8,
+     "waistCm": 5,
+     "hipCm": 6,
+     "boxiness": 0,
+     "armholeDropCm": 0
+    },
+    "flare": 1,
+    "closure": "cf-zip",
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "left",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 8
+    },
+    "neck": {
+     "style": "square",
+     "frontDepthCm": 8,
+     "backDepthCm": 4,
+     "widthCm": 9,
+     "heightCm": 0,
+     "curve": 0,
+     "bareSide": null,
+     "dropSide": "left"
+    },
+    "shoulder": {
+     "style": "set",
+     "capRootCirc": null,
+     "capHeightCm": null,
+     "standCm": 0
+    },
+    "armlets": false,
+    "seams": [],
+    "panels": [],
+    "cutouts": [],
+    "collar": null,
+    "lacing": {
+     "sides": true,
+     "minCm": 6
+    },
+    "wrap": null
+   }
+  }
+ },
+ {
+  "id": "bodice|wrap.overlapCm=*",
+  "kind": "bodice",
+  "field": "wrap.overlapCm",
+  "value": "*",
+  "status": "C",
+  "phase": "A2",
+  "design": {
+   "name": "Fixture bodice",
+   "brief": {
+    "concept": "Fixture for bodice wrap.overlapCm *.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "bodice",
+     "cut": {
+      "body": {
+       "closure": "wrap"
+      },
+      "wrap": {
+       "overlapCm": 22
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 0,
+   "cut": {
+    "body": {
+     "closure": "wrap"
+    },
+    "wrap": {
+     "overlapCm": 22
+    }
+   },
+   "resolved": {
+    "body": {
+     "length": "waist",
+     "fit": "fitted",
+     "flare": 1,
+     "closure": "wrap",
+     "lines": "none"
+    },
+    "neck": {
+     "style": "square",
+     "depthCm": 8,
+     "backDepthCm": 4,
+     "widthCm": 9,
+     "heightCm": 4,
+     "curve": 0
+    },
+    "shoulder": {
+     "style": "set",
+     "standCm": 5,
+     "armlets": false
+    },
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "cutouts": [],
+    "wrap": {
+     "overlapCm": 22,
+     "side": "right",
+     "fasten": "snaps",
+     "showReverse": true
+    }
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "bodice",
+    "drape": "medium",
+    "lengthCm": 0,
+    "ease": {
+     "bustCm": 8,
+     "waistCm": 5,
+     "hipCm": 6,
+     "boxiness": 0,
+     "armholeDropCm": 0
+    },
+    "flare": 1,
+    "closure": "wrap",
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "neck": {
+     "style": "square",
+     "frontDepthCm": 8,
+     "backDepthCm": 4,
+     "widthCm": 9,
+     "heightCm": 0,
+     "curve": 0,
+     "bareSide": null,
+     "dropSide": null
+    },
+    "shoulder": {
+     "style": "set",
+     "capRootCirc": null,
+     "capHeightCm": null,
+     "standCm": 0
+    },
+    "armlets": false,
+    "seams": [],
+    "panels": [],
+    "cutouts": [],
+    "collar": null,
+    "lacing": {
+     "sides": true,
+     "minCm": 6
+    },
+    "wrap": {
+     "overlapCm": 22,
+     "side": "right",
+     "fasten": "snaps",
+     "showReverse": true
+    }
+   }
+  }
+ },
+ {
+  "id": "bodice|wrap.side=left",
+  "kind": "bodice",
+  "field": "wrap.side",
+  "value": "left",
+  "status": "C",
+  "phase": "A2",
+  "design": {
+   "name": "Fixture bodice",
+   "brief": {
+    "concept": "Fixture for bodice wrap.side left.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "bodice",
+     "cut": {
+      "body": {
+       "closure": "wrap"
+      },
+      "wrap": {
+       "side": "left"
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 0,
+   "cut": {
+    "body": {
+     "closure": "wrap"
+    },
+    "wrap": {
+     "side": "left"
+    }
+   },
+   "resolved": {
+    "body": {
+     "length": "waist",
+     "fit": "fitted",
+     "flare": 1,
+     "closure": "wrap",
+     "lines": "none"
+    },
+    "neck": {
+     "style": "square",
+     "depthCm": 8,
+     "backDepthCm": 4,
+     "widthCm": 9,
+     "heightCm": 4,
+     "curve": 0
+    },
+    "shoulder": {
+     "style": "set",
+     "standCm": 5,
+     "armlets": false
+    },
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "cutouts": [],
+    "wrap": {
+     "overlapCm": 18,
+     "side": "left",
+     "fasten": "snaps",
+     "showReverse": true
+    }
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "bodice",
+    "drape": "medium",
+    "lengthCm": 0,
+    "ease": {
+     "bustCm": 8,
+     "waistCm": 5,
+     "hipCm": 6,
+     "boxiness": 0,
+     "armholeDropCm": 0
+    },
+    "flare": 1,
+    "closure": "wrap",
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "neck": {
+     "style": "square",
+     "frontDepthCm": 8,
+     "backDepthCm": 4,
+     "widthCm": 9,
+     "heightCm": 0,
+     "curve": 0,
+     "bareSide": null,
+     "dropSide": null
+    },
+    "shoulder": {
+     "style": "set",
+     "capRootCirc": null,
+     "capHeightCm": null,
+     "standCm": 0
+    },
+    "armlets": false,
+    "seams": [],
+    "panels": [],
+    "cutouts": [],
+    "collar": null,
+    "lacing": {
+     "sides": true,
+     "minCm": 6
+    },
+    "wrap": {
+     "overlapCm": 18,
+     "side": "left",
+     "fasten": "snaps",
+     "showReverse": true
+    }
+   }
+  }
+ },
+ {
+  "id": "bodice|wrap.side=right",
+  "kind": "bodice",
+  "field": "wrap.side",
+  "value": "right",
+  "status": "C",
+  "phase": "A2",
+  "design": {
+   "name": "Fixture bodice",
+   "brief": {
+    "concept": "Fixture for bodice wrap.side right.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "bodice",
+     "cut": {
+      "body": {
+       "closure": "wrap"
+      },
+      "wrap": {
+       "side": "right"
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 0,
+   "cut": {
+    "body": {
+     "closure": "wrap"
+    },
+    "wrap": {
+     "side": "right"
+    }
+   },
+   "resolved": {
+    "body": {
+     "length": "waist",
+     "fit": "fitted",
+     "flare": 1,
+     "closure": "wrap",
+     "lines": "none"
+    },
+    "neck": {
+     "style": "square",
+     "depthCm": 8,
+     "backDepthCm": 4,
+     "widthCm": 9,
+     "heightCm": 4,
+     "curve": 0
+    },
+    "shoulder": {
+     "style": "set",
+     "standCm": 5,
+     "armlets": false
+    },
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "cutouts": [],
+    "wrap": {
+     "overlapCm": 18,
+     "side": "right",
+     "fasten": "snaps",
+     "showReverse": true
+    }
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "bodice",
+    "drape": "medium",
+    "lengthCm": 0,
+    "ease": {
+     "bustCm": 8,
+     "waistCm": 5,
+     "hipCm": 6,
+     "boxiness": 0,
+     "armholeDropCm": 0
+    },
+    "flare": 1,
+    "closure": "wrap",
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "neck": {
+     "style": "square",
+     "frontDepthCm": 8,
+     "backDepthCm": 4,
+     "widthCm": 9,
+     "heightCm": 0,
+     "curve": 0,
+     "bareSide": null,
+     "dropSide": null
+    },
+    "shoulder": {
+     "style": "set",
+     "capRootCirc": null,
+     "capHeightCm": null,
+     "standCm": 0
+    },
+    "armlets": false,
+    "seams": [],
+    "panels": [],
+    "cutouts": [],
+    "collar": null,
+    "lacing": {
+     "sides": true,
+     "minCm": 6
+    },
+    "wrap": {
+     "overlapCm": 18,
+     "side": "right",
+     "fasten": "snaps",
+     "showReverse": true
+    }
+   }
+  }
+ },
+ {
+  "id": "bodice|wrap.fasten=snaps",
+  "kind": "bodice",
+  "field": "wrap.fasten",
+  "value": "snaps",
+  "status": "C",
+  "phase": "A2",
+  "design": {
+   "name": "Fixture bodice",
+   "brief": {
+    "concept": "Fixture for bodice wrap.fasten snaps.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "bodice",
+     "cut": {
+      "body": {
+       "closure": "wrap"
+      },
+      "wrap": {
+       "fasten": "snaps"
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 0,
+   "cut": {
+    "body": {
+     "closure": "wrap"
+    },
+    "wrap": {
+     "fasten": "snaps"
+    }
+   },
+   "resolved": {
+    "body": {
+     "length": "waist",
+     "fit": "fitted",
+     "flare": 1,
+     "closure": "wrap",
+     "lines": "none"
+    },
+    "neck": {
+     "style": "square",
+     "depthCm": 8,
+     "backDepthCm": 4,
+     "widthCm": 9,
+     "heightCm": 4,
+     "curve": 0
+    },
+    "shoulder": {
+     "style": "set",
+     "standCm": 5,
+     "armlets": false
+    },
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "cutouts": [],
+    "wrap": {
+     "overlapCm": 18,
+     "side": "right",
+     "fasten": "snaps",
+     "showReverse": true
+    }
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "bodice",
+    "drape": "medium",
+    "lengthCm": 0,
+    "ease": {
+     "bustCm": 8,
+     "waistCm": 5,
+     "hipCm": 6,
+     "boxiness": 0,
+     "armholeDropCm": 0
+    },
+    "flare": 1,
+    "closure": "wrap",
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "neck": {
+     "style": "square",
+     "frontDepthCm": 8,
+     "backDepthCm": 4,
+     "widthCm": 9,
+     "heightCm": 0,
+     "curve": 0,
+     "bareSide": null,
+     "dropSide": null
+    },
+    "shoulder": {
+     "style": "set",
+     "capRootCirc": null,
+     "capHeightCm": null,
+     "standCm": 0
+    },
+    "armlets": false,
+    "seams": [],
+    "panels": [],
+    "cutouts": [],
+    "collar": null,
+    "lacing": {
+     "sides": true,
+     "minCm": 6
+    },
+    "wrap": {
+     "overlapCm": 18,
+     "side": "right",
+     "fasten": "snaps",
+     "showReverse": true
+    }
+   }
+  }
+ },
+ {
+  "id": "bodice|wrap.fasten=tie",
+  "kind": "bodice",
+  "field": "wrap.fasten",
+  "value": "tie",
+  "status": "C",
+  "phase": "A2",
+  "design": {
+   "name": "Fixture bodice",
+   "brief": {
+    "concept": "Fixture for bodice wrap.fasten tie.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "bodice",
+     "cut": {
+      "body": {
+       "closure": "wrap"
+      },
+      "wrap": {
+       "fasten": "tie"
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 0,
+   "cut": {
+    "body": {
+     "closure": "wrap"
+    },
+    "wrap": {
+     "fasten": "tie"
+    }
+   },
+   "resolved": {
+    "body": {
+     "length": "waist",
+     "fit": "fitted",
+     "flare": 1,
+     "closure": "wrap",
+     "lines": "none"
+    },
+    "neck": {
+     "style": "square",
+     "depthCm": 8,
+     "backDepthCm": 4,
+     "widthCm": 9,
+     "heightCm": 4,
+     "curve": 0
+    },
+    "shoulder": {
+     "style": "set",
+     "standCm": 5,
+     "armlets": false
+    },
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "cutouts": [],
+    "wrap": {
+     "overlapCm": 18,
+     "side": "right",
+     "fasten": "tie",
+     "showReverse": true
+    }
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "bodice",
+    "drape": "medium",
+    "lengthCm": 0,
+    "ease": {
+     "bustCm": 8,
+     "waistCm": 5,
+     "hipCm": 6,
+     "boxiness": 0,
+     "armholeDropCm": 0
+    },
+    "flare": 1,
+    "closure": "wrap",
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "neck": {
+     "style": "square",
+     "frontDepthCm": 8,
+     "backDepthCm": 4,
+     "widthCm": 9,
+     "heightCm": 0,
+     "curve": 0,
+     "bareSide": null,
+     "dropSide": null
+    },
+    "shoulder": {
+     "style": "set",
+     "capRootCirc": null,
+     "capHeightCm": null,
+     "standCm": 0
+    },
+    "armlets": false,
+    "seams": [],
+    "panels": [],
+    "cutouts": [],
+    "collar": null,
+    "lacing": {
+     "sides": true,
+     "minCm": 6
+    },
+    "wrap": {
+     "overlapCm": 18,
+     "side": "right",
+     "fasten": "tie",
+     "showReverse": true
+    }
+   }
+  }
+ },
+ {
+  "id": "bodice|wrap.showReverse=true",
+  "kind": "bodice",
+  "field": "wrap.showReverse",
+  "value": "true",
+  "status": "C",
+  "phase": "A2",
+  "design": {
+   "name": "Fixture bodice",
+   "brief": {
+    "concept": "Fixture for bodice wrap.showReverse true.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "bodice",
+     "cut": {
+      "body": {
+       "closure": "wrap"
+      },
+      "wrap": {
+       "showReverse": true
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 0,
+   "cut": {
+    "body": {
+     "closure": "wrap"
+    },
+    "wrap": {
+     "showReverse": true
+    }
+   },
+   "resolved": {
+    "body": {
+     "length": "waist",
+     "fit": "fitted",
+     "flare": 1,
+     "closure": "wrap",
+     "lines": "none"
+    },
+    "neck": {
+     "style": "square",
+     "depthCm": 8,
+     "backDepthCm": 4,
+     "widthCm": 9,
+     "heightCm": 4,
+     "curve": 0
+    },
+    "shoulder": {
+     "style": "set",
+     "standCm": 5,
+     "armlets": false
+    },
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "cutouts": [],
+    "wrap": {
+     "overlapCm": 18,
+     "side": "right",
+     "fasten": "snaps",
+     "showReverse": true
+    }
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "bodice",
+    "drape": "medium",
+    "lengthCm": 0,
+    "ease": {
+     "bustCm": 8,
+     "waistCm": 5,
+     "hipCm": 6,
+     "boxiness": 0,
+     "armholeDropCm": 0
+    },
+    "flare": 1,
+    "closure": "wrap",
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "neck": {
+     "style": "square",
+     "frontDepthCm": 8,
+     "backDepthCm": 4,
+     "widthCm": 9,
+     "heightCm": 0,
+     "curve": 0,
+     "bareSide": null,
+     "dropSide": null
+    },
+    "shoulder": {
+     "style": "set",
+     "capRootCirc": null,
+     "capHeightCm": null,
+     "standCm": 0
+    },
+    "armlets": false,
+    "seams": [],
+    "panels": [],
+    "cutouts": [],
+    "collar": null,
+    "lacing": {
+     "sides": true,
+     "minCm": 6
+    },
+    "wrap": {
+     "overlapCm": 18,
+     "side": "right",
+     "fasten": "snaps",
+     "showReverse": true
+    }
+   }
+  }
+ },
+ {
+  "id": "bodice|cutouts.at=waist-pair",
+  "kind": "bodice",
+  "field": "cutouts.at",
+  "value": "waist-pair",
+  "status": "C",
+  "phase": "A",
+  "design": {
+   "name": "Fixture bodice",
+   "brief": {
+    "concept": "Fixture for bodice cutouts.at waist-pair.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "bodice",
+     "cut": {
+      "cutouts": [
+       {
+        "at": "waist-pair",
+        "sizeCm": 8
+       }
+      ]
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 0,
+   "cut": {
+    "cutouts": [
+     {
+      "at": "waist-pair",
+      "sizeCm": 8
+     }
+    ]
+   },
+   "resolved": {
+    "body": {
+     "length": "waist",
+     "fit": "fitted",
+     "flare": 1,
+     "closure": "cf-zip",
+     "lines": "none"
+    },
+    "neck": {
+     "style": "square",
+     "depthCm": 8,
+     "backDepthCm": 4,
+     "widthCm": 9,
+     "heightCm": 4,
+     "curve": 0
+    },
+    "shoulder": {
+     "style": "set",
+     "standCm": 5,
+     "armlets": false
+    },
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "cutouts": [
+     {
+      "at": "waist-pair",
+      "sizeCm": 8
+     }
+    ],
+    "wrap": null
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "bodice",
+    "drape": "medium",
+    "lengthCm": 0,
+    "ease": {
+     "bustCm": 8,
+     "waistCm": 5,
+     "hipCm": 6,
+     "boxiness": 0,
+     "armholeDropCm": 0
+    },
+    "flare": 1,
+    "closure": "cf-zip",
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "neck": {
+     "style": "square",
+     "frontDepthCm": 8,
+     "backDepthCm": 4,
+     "widthCm": 9,
+     "heightCm": 0,
+     "curve": 0,
+     "bareSide": null,
+     "dropSide": null
+    },
+    "shoulder": {
+     "style": "set",
+     "capRootCirc": null,
+     "capHeightCm": null,
+     "standCm": 0
+    },
+    "armlets": false,
+    "seams": [],
+    "panels": [],
+    "cutouts": [
+     {
+      "at": "waist-pair",
+      "sizeCm": 8
+     }
+    ],
+    "collar": null,
+    "lacing": {
+     "sides": true,
+     "minCm": 6
+    },
+    "wrap": null
+   }
+  }
+ },
+ {
+  "id": "bodice|cutouts.at=underbust",
+  "kind": "bodice",
+  "field": "cutouts.at",
+  "value": "underbust",
+  "status": "C",
+  "phase": "A",
+  "design": {
+   "name": "Fixture bodice",
+   "brief": {
+    "concept": "Fixture for bodice cutouts.at underbust.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "bodice",
+     "cut": {
+      "cutouts": [
+       {
+        "at": "underbust",
+        "sizeCm": 8
+       }
+      ]
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 0,
+   "cut": {
+    "cutouts": [
+     {
+      "at": "underbust",
+      "sizeCm": 8
+     }
+    ]
+   },
+   "resolved": {
+    "body": {
+     "length": "waist",
+     "fit": "fitted",
+     "flare": 1,
+     "closure": "cf-zip",
+     "lines": "none"
+    },
+    "neck": {
+     "style": "square",
+     "depthCm": 8,
+     "backDepthCm": 4,
+     "widthCm": 9,
+     "heightCm": 4,
+     "curve": 0
+    },
+    "shoulder": {
+     "style": "set",
+     "standCm": 5,
+     "armlets": false
+    },
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "cutouts": [
+     {
+      "at": "underbust",
+      "sizeCm": 8
+     }
+    ],
+    "wrap": null
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "bodice",
+    "drape": "medium",
+    "lengthCm": 0,
+    "ease": {
+     "bustCm": 8,
+     "waistCm": 5,
+     "hipCm": 6,
+     "boxiness": 0,
+     "armholeDropCm": 0
+    },
+    "flare": 1,
+    "closure": "cf-zip",
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "neck": {
+     "style": "square",
+     "frontDepthCm": 8,
+     "backDepthCm": 4,
+     "widthCm": 9,
+     "heightCm": 0,
+     "curve": 0,
+     "bareSide": null,
+     "dropSide": null
+    },
+    "shoulder": {
+     "style": "set",
+     "capRootCirc": null,
+     "capHeightCm": null,
+     "standCm": 0
+    },
+    "armlets": false,
+    "seams": [],
+    "panels": [],
+    "cutouts": [
+     {
+      "at": "underbust",
+      "sizeCm": 8
+     }
+    ],
+    "collar": null,
+    "lacing": {
+     "sides": true,
+     "minCm": 6
+    },
+    "wrap": null
+   }
+  }
+ },
+ {
+  "id": "bodice|cutouts.at=slash",
+  "kind": "bodice",
+  "field": "cutouts.at",
+  "value": "slash",
+  "status": "C",
+  "phase": "A",
+  "design": {
+   "name": "Fixture bodice",
+   "brief": {
+    "concept": "Fixture for bodice cutouts.at slash.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "bodice",
+     "cut": {
+      "cutouts": [
+       {
+        "at": "slash",
+        "sizeCm": 8
+       }
+      ]
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 0,
+   "cut": {
+    "cutouts": [
+     {
+      "at": "slash",
+      "sizeCm": 8
+     }
+    ]
+   },
+   "resolved": {
+    "body": {
+     "length": "waist",
+     "fit": "fitted",
+     "flare": 1,
+     "closure": "cf-zip",
+     "lines": "none"
+    },
+    "neck": {
+     "style": "square",
+     "depthCm": 8,
+     "backDepthCm": 4,
+     "widthCm": 9,
+     "heightCm": 4,
+     "curve": 0
+    },
+    "shoulder": {
+     "style": "set",
+     "standCm": 5,
+     "armlets": false
+    },
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "cutouts": [
+     {
+      "at": "slash",
+      "sizeCm": 8
+     }
+    ],
+    "wrap": null
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "bodice",
+    "drape": "medium",
+    "lengthCm": 0,
+    "ease": {
+     "bustCm": 8,
+     "waistCm": 5,
+     "hipCm": 6,
+     "boxiness": 0,
+     "armholeDropCm": 0
+    },
+    "flare": 1,
+    "closure": "cf-zip",
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "neck": {
+     "style": "square",
+     "frontDepthCm": 8,
+     "backDepthCm": 4,
+     "widthCm": 9,
+     "heightCm": 0,
+     "curve": 0,
+     "bareSide": null,
+     "dropSide": null
+    },
+    "shoulder": {
+     "style": "set",
+     "capRootCirc": null,
+     "capHeightCm": null,
+     "standCm": 0
+    },
+    "armlets": false,
+    "seams": [],
+    "panels": [],
+    "cutouts": [
+     {
+      "at": "slash",
+      "sizeCm": 8
+     }
+    ],
+    "collar": null,
+    "lacing": {
+     "sides": true,
+     "minCm": 6
+    },
+    "wrap": null
+   }
+  }
+ },
+ {
+  "id": "bodice|cutouts.at=back",
+  "kind": "bodice",
+  "field": "cutouts.at",
+  "value": "back",
+  "status": "C",
+  "phase": "A",
+  "design": {
+   "name": "Fixture bodice",
+   "brief": {
+    "concept": "Fixture for bodice cutouts.at back.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "bodice",
+     "cut": {
+      "cutouts": [
+       {
+        "at": "back",
+        "sizeCm": 8
+       }
+      ]
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 0,
+   "cut": {
+    "cutouts": [
+     {
+      "at": "back",
+      "sizeCm": 8
+     }
+    ]
+   },
+   "resolved": {
+    "body": {
+     "length": "waist",
+     "fit": "fitted",
+     "flare": 1,
+     "closure": "cf-zip",
+     "lines": "none"
+    },
+    "neck": {
+     "style": "square",
+     "depthCm": 8,
+     "backDepthCm": 4,
+     "widthCm": 9,
+     "heightCm": 4,
+     "curve": 0
+    },
+    "shoulder": {
+     "style": "set",
+     "standCm": 5,
+     "armlets": false
+    },
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "cutouts": [
+     {
+      "at": "back",
+      "sizeCm": 8
+     }
+    ],
+    "wrap": null
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "bodice",
+    "drape": "medium",
+    "lengthCm": 0,
+    "ease": {
+     "bustCm": 8,
+     "waistCm": 5,
+     "hipCm": 6,
+     "boxiness": 0,
+     "armholeDropCm": 0
+    },
+    "flare": 1,
+    "closure": "cf-zip",
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "neck": {
+     "style": "square",
+     "frontDepthCm": 8,
+     "backDepthCm": 4,
+     "widthCm": 9,
+     "heightCm": 0,
+     "curve": 0,
+     "bareSide": null,
+     "dropSide": null
+    },
+    "shoulder": {
+     "style": "set",
+     "capRootCirc": null,
+     "capHeightCm": null,
+     "standCm": 0
+    },
+    "armlets": false,
+    "seams": [],
+    "panels": [],
+    "cutouts": [
+     {
+      "at": "back",
+      "sizeCm": 8
+     }
+    ],
+    "collar": null,
+    "lacing": {
+     "sides": true,
+     "minCm": 6
+    },
+    "wrap": null
+   }
+  }
+ },
+ {
+  "id": "bodice|cutouts.sizeCm=*",
+  "kind": "bodice",
+  "field": "cutouts.sizeCm",
+  "value": "*",
+  "status": "C",
+  "phase": "A",
+  "design": {
+   "name": "Fixture bodice",
+   "brief": {
+    "concept": "Fixture for bodice cutouts.sizeCm *.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "bodice",
+     "cut": {
+      "cutouts": [
+       {
+        "at": "slash",
+        "sizeCm": 9
+       }
+      ]
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 0,
+   "cut": {
+    "cutouts": [
+     {
+      "at": "slash",
+      "sizeCm": 9
+     }
+    ]
+   },
+   "resolved": {
+    "body": {
+     "length": "waist",
+     "fit": "fitted",
+     "flare": 1,
+     "closure": "cf-zip",
+     "lines": "none"
+    },
+    "neck": {
+     "style": "square",
+     "depthCm": 8,
+     "backDepthCm": 4,
+     "widthCm": 9,
+     "heightCm": 4,
+     "curve": 0
+    },
+    "shoulder": {
+     "style": "set",
+     "standCm": 5,
+     "armlets": false
+    },
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "cutouts": [
+     {
+      "at": "slash",
+      "sizeCm": 9
+     }
+    ],
+    "wrap": null
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "bodice",
+    "drape": "medium",
+    "lengthCm": 0,
+    "ease": {
+     "bustCm": 8,
+     "waistCm": 5,
+     "hipCm": 6,
+     "boxiness": 0,
+     "armholeDropCm": 0
+    },
+    "flare": 1,
+    "closure": "cf-zip",
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "neck": {
+     "style": "square",
+     "frontDepthCm": 8,
+     "backDepthCm": 4,
+     "widthCm": 9,
+     "heightCm": 0,
+     "curve": 0,
+     "bareSide": null,
+     "dropSide": null
+    },
+    "shoulder": {
+     "style": "set",
+     "capRootCirc": null,
+     "capHeightCm": null,
+     "standCm": 0
+    },
+    "armlets": false,
+    "seams": [],
+    "panels": [],
+    "cutouts": [
+     {
+      "at": "slash",
+      "sizeCm": 9
+     }
+    ],
+    "collar": null,
+    "lacing": {
+     "sides": true,
+     "minCm": 6
+    },
+    "wrap": null
+   }
+  }
+ }
+]

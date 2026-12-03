@@ -1,0 +1,6021 @@
+[
+ {
+  "id": "skirt-length|skirt.length=knee",
+  "kind": "skirt-length",
+  "field": "skirt.length",
+  "value": "knee",
+  "status": "D",
+  "phase": "A",
+  "design": {
+   "name": "Fixture skirt-length",
+   "brief": {
+    "concept": "Fixture for skirt-length skirt.length knee.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "skirt-base",
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    },
+    {
+     "kind": "skirt-length",
+     "cut": {
+      "skirt": {
+       "length": "knee"
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 1,
+   "cut": {
+    "skirt": {
+     "length": "knee"
+    }
+   },
+   "resolved": {
+    "skirt": {
+     "length": "knee",
+     "extraCm": 0,
+     "silhouette": "a-line",
+     "taper": 0.82,
+     "suns": 1,
+     "godets": {
+      "count": 6,
+      "widthCm": 18,
+      "depthCm": 25
+     },
+     "tiers": {
+      "count": 3,
+      "ruffle": 1.4
+     },
+     "folds": "smooth"
+    },
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "slits": [],
+    "wrap": null
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "skirt-length",
+    "drape": "medium",
+    "length": "knee",
+    "extraCm": 0,
+    "silhouette": "a-line",
+    "rings": [
+     {
+      "at": "join",
+      "ratio": 1,
+      "circ": 114
+     },
+     {
+      "at": "hem",
+      "ratio": 1.35,
+      "circ": 153.9
+     }
+    ],
+    "folds": "smooth",
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "hemCm": 0
+    },
+    "slits": [],
+    "wrap": null,
+    "godets": null,
+    "tiers": null
+   }
+  }
+ },
+ {
+  "id": "skirt-length|skirt.length=midi",
+  "kind": "skirt-length",
+  "field": "skirt.length",
+  "value": "midi",
+  "status": "D",
+  "phase": "A",
+  "design": {
+   "name": "Fixture skirt-length",
+   "brief": {
+    "concept": "Fixture for skirt-length skirt.length midi.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "skirt-base",
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    },
+    {
+     "kind": "skirt-length",
+     "cut": {
+      "skirt": {
+       "length": "midi"
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 1,
+   "cut": {
+    "skirt": {
+     "length": "midi"
+    }
+   },
+   "resolved": {
+    "skirt": {
+     "length": "midi",
+     "extraCm": 0,
+     "silhouette": "a-line",
+     "taper": 0.82,
+     "suns": 1,
+     "godets": {
+      "count": 6,
+      "widthCm": 18,
+      "depthCm": 25
+     },
+     "tiers": {
+      "count": 3,
+      "ruffle": 1.4
+     },
+     "folds": "smooth"
+    },
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "slits": [],
+    "wrap": null
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "skirt-length",
+    "drape": "medium",
+    "length": "midi",
+    "extraCm": 0,
+    "silhouette": "a-line",
+    "rings": [
+     {
+      "at": "join",
+      "ratio": 1,
+      "circ": 114
+     },
+     {
+      "at": "hem",
+      "ratio": 1.35,
+      "circ": 153.9
+     }
+    ],
+    "folds": "smooth",
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "hemCm": 0
+    },
+    "slits": [],
+    "wrap": null,
+    "godets": null,
+    "tiers": null
+   }
+  }
+ },
+ {
+  "id": "skirt-length|skirt.length=maxi",
+  "kind": "skirt-length",
+  "field": "skirt.length",
+  "value": "maxi",
+  "status": "D",
+  "phase": "A",
+  "design": {
+   "name": "Fixture skirt-length",
+   "brief": {
+    "concept": "Fixture for skirt-length skirt.length maxi.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "skirt-base",
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    },
+    {
+     "kind": "skirt-length",
+     "cut": {
+      "skirt": {
+       "length": "maxi"
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 1,
+   "cut": {
+    "skirt": {
+     "length": "maxi"
+    }
+   },
+   "resolved": {
+    "skirt": {
+     "length": "maxi",
+     "extraCm": 0,
+     "silhouette": "a-line",
+     "taper": 0.82,
+     "suns": 1,
+     "godets": {
+      "count": 6,
+      "widthCm": 18,
+      "depthCm": 25
+     },
+     "tiers": {
+      "count": 3,
+      "ruffle": 1.4
+     },
+     "folds": "smooth"
+    },
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "slits": [],
+    "wrap": null
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "skirt-length",
+    "drape": "medium",
+    "length": "maxi",
+    "extraCm": 0,
+    "silhouette": "a-line",
+    "rings": [
+     {
+      "at": "join",
+      "ratio": 1,
+      "circ": 114
+     },
+     {
+      "at": "hem",
+      "ratio": 1.35,
+      "circ": 153.9
+     }
+    ],
+    "folds": "smooth",
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "hemCm": 0
+    },
+    "slits": [],
+    "wrap": null,
+    "godets": null,
+    "tiers": null
+   }
+  }
+ },
+ {
+  "id": "skirt-length|skirt.length=floor",
+  "kind": "skirt-length",
+  "field": "skirt.length",
+  "value": "floor",
+  "status": "D",
+  "phase": "A",
+  "design": {
+   "name": "Fixture skirt-length",
+   "brief": {
+    "concept": "Fixture for skirt-length skirt.length floor.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "skirt-base",
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    },
+    {
+     "kind": "skirt-length",
+     "cut": {
+      "skirt": {
+       "length": "floor"
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 1,
+   "cut": {
+    "skirt": {
+     "length": "floor"
+    }
+   },
+   "resolved": {
+    "skirt": {
+     "length": "floor",
+     "extraCm": 0,
+     "silhouette": "a-line",
+     "taper": 0.82,
+     "suns": 1,
+     "godets": {
+      "count": 6,
+      "widthCm": 18,
+      "depthCm": 25
+     },
+     "tiers": {
+      "count": 3,
+      "ruffle": 1.4
+     },
+     "folds": "smooth"
+    },
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "slits": [],
+    "wrap": null
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "skirt-length",
+    "drape": "medium",
+    "length": "floor",
+    "extraCm": 4,
+    "silhouette": "a-line",
+    "rings": [
+     {
+      "at": "join",
+      "ratio": 1,
+      "circ": 114
+     },
+     {
+      "at": "hem",
+      "ratio": 1.35,
+      "circ": 153.9
+     }
+    ],
+    "folds": "smooth",
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "hemCm": 0
+    },
+    "slits": [],
+    "wrap": null,
+    "godets": null,
+    "tiers": null
+   }
+  }
+ },
+ {
+  "id": "skirt-length|skirt.extraCm=*",
+  "kind": "skirt-length",
+  "field": "skirt.extraCm",
+  "value": "*",
+  "status": "D",
+  "phase": "A",
+  "design": {
+   "name": "Fixture skirt-length",
+   "brief": {
+    "concept": "Fixture for skirt-length skirt.extraCm *.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "skirt-base",
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    },
+    {
+     "kind": "skirt-length",
+     "cut": {
+      "skirt": {
+       "extraCm": 5
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 1,
+   "cut": {
+    "skirt": {
+     "extraCm": 5
+    }
+   },
+   "resolved": {
+    "skirt": {
+     "length": "midi",
+     "extraCm": 5,
+     "silhouette": "a-line",
+     "taper": 0.82,
+     "suns": 1,
+     "godets": {
+      "count": 6,
+      "widthCm": 18,
+      "depthCm": 25
+     },
+     "tiers": {
+      "count": 3,
+      "ruffle": 1.4
+     },
+     "folds": "smooth"
+    },
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "slits": [],
+    "wrap": null
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "skirt-length",
+    "drape": "medium",
+    "length": "midi",
+    "extraCm": 5,
+    "silhouette": "a-line",
+    "rings": [
+     {
+      "at": "join",
+      "ratio": 1,
+      "circ": 114
+     },
+     {
+      "at": "hem",
+      "ratio": 1.35,
+      "circ": 153.9
+     }
+    ],
+    "folds": "smooth",
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "hemCm": 0
+    },
+    "slits": [],
+    "wrap": null,
+    "godets": null,
+    "tiers": null
+   }
+  }
+ },
+ {
+  "id": "skirt-length|skirt.silhouette=pencil",
+  "kind": "skirt-length",
+  "field": "skirt.silhouette",
+  "value": "pencil",
+  "status": "D",
+  "phase": "A",
+  "design": {
+   "name": "Fixture skirt-length",
+   "brief": {
+    "concept": "Fixture for skirt-length skirt.silhouette pencil.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "skirt-base",
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    },
+    {
+     "kind": "skirt-length",
+     "cut": {
+      "skirt": {
+       "silhouette": "pencil"
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 1,
+   "cut": {
+    "skirt": {
+     "silhouette": "pencil"
+    },
+    "slits": [
+     {
+      "at": "cb",
+      "heightCm": 18
+     }
+    ]
+   },
+   "resolved": {
+    "skirt": {
+     "length": "midi",
+     "extraCm": 0,
+     "silhouette": "pencil",
+     "taper": 0.82,
+     "suns": 1,
+     "godets": {
+      "count": 6,
+      "widthCm": 18,
+      "depthCm": 25
+     },
+     "tiers": {
+      "count": 3,
+      "ruffle": 1.4
+     },
+     "folds": "smooth"
+    },
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "slits": [
+     {
+      "at": "cb",
+      "heightCm": 18
+     }
+    ],
+    "wrap": null
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "skirt-length",
+    "drape": "medium",
+    "length": "midi",
+    "extraCm": 0,
+    "silhouette": "pencil",
+    "rings": [
+     {
+      "at": "join",
+      "ratio": 1,
+      "circ": 114
+     },
+     {
+      "at": "knee",
+      "ratio": 0.91,
+      "circ": 103.7
+     },
+     {
+      "at": "hem",
+      "ratio": 0.82,
+      "circ": 93.5
+     }
+    ],
+    "folds": "smooth",
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "hemCm": 0
+    },
+    "slits": [
+     {
+      "at": "cb",
+      "heightCm": 18
+     }
+    ],
+    "wrap": null,
+    "godets": null,
+    "tiers": null
+   }
+  }
+ },
+ {
+  "id": "skirt-length|skirt.silhouette=straight",
+  "kind": "skirt-length",
+  "field": "skirt.silhouette",
+  "value": "straight",
+  "status": "D",
+  "phase": "A",
+  "design": {
+   "name": "Fixture skirt-length",
+   "brief": {
+    "concept": "Fixture for skirt-length skirt.silhouette straight.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "skirt-base",
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    },
+    {
+     "kind": "skirt-length",
+     "cut": {
+      "skirt": {
+       "silhouette": "straight"
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 1,
+   "cut": {
+    "skirt": {
+     "silhouette": "straight"
+    }
+   },
+   "resolved": {
+    "skirt": {
+     "length": "midi",
+     "extraCm": 0,
+     "silhouette": "straight",
+     "taper": 0.82,
+     "suns": 1,
+     "godets": {
+      "count": 6,
+      "widthCm": 18,
+      "depthCm": 25
+     },
+     "tiers": {
+      "count": 3,
+      "ruffle": 1.4
+     },
+     "folds": "smooth"
+    },
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "slits": [],
+    "wrap": null
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "skirt-length",
+    "drape": "medium",
+    "length": "midi",
+    "extraCm": 0,
+    "silhouette": "straight",
+    "rings": [
+     {
+      "at": "join",
+      "ratio": 1,
+      "circ": 114
+     },
+     {
+      "at": "hem",
+      "ratio": 1,
+      "circ": 114
+     }
+    ],
+    "folds": "smooth",
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "hemCm": 0
+    },
+    "slits": [],
+    "wrap": null,
+    "godets": null,
+    "tiers": null
+   }
+  }
+ },
+ {
+  "id": "skirt-length|skirt.silhouette=a-line",
+  "kind": "skirt-length",
+  "field": "skirt.silhouette",
+  "value": "a-line",
+  "status": "D",
+  "phase": "A",
+  "design": {
+   "name": "Fixture skirt-length",
+   "brief": {
+    "concept": "Fixture for skirt-length skirt.silhouette a-line.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "skirt-base",
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    },
+    {
+     "kind": "skirt-length",
+     "cut": {
+      "skirt": {
+       "silhouette": "a-line"
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 1,
+   "cut": {
+    "skirt": {
+     "silhouette": "a-line"
+    }
+   },
+   "resolved": {
+    "skirt": {
+     "length": "midi",
+     "extraCm": 0,
+     "silhouette": "a-line",
+     "taper": 0.82,
+     "suns": 1,
+     "godets": {
+      "count": 6,
+      "widthCm": 18,
+      "depthCm": 25
+     },
+     "tiers": {
+      "count": 3,
+      "ruffle": 1.4
+     },
+     "folds": "smooth"
+    },
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "slits": [],
+    "wrap": null
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "skirt-length",
+    "drape": "medium",
+    "length": "midi",
+    "extraCm": 0,
+    "silhouette": "a-line",
+    "rings": [
+     {
+      "at": "join",
+      "ratio": 1,
+      "circ": 114
+     },
+     {
+      "at": "hem",
+      "ratio": 1.35,
+      "circ": 153.9
+     }
+    ],
+    "folds": "smooth",
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "hemCm": 0
+    },
+    "slits": [],
+    "wrap": null,
+    "godets": null,
+    "tiers": null
+   }
+  }
+ },
+ {
+  "id": "skirt-length|skirt.silhouette=flared",
+  "kind": "skirt-length",
+  "field": "skirt.silhouette",
+  "value": "flared",
+  "status": "D",
+  "phase": "A",
+  "design": {
+   "name": "Fixture skirt-length",
+   "brief": {
+    "concept": "Fixture for skirt-length skirt.silhouette flared.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "skirt-base",
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    },
+    {
+     "kind": "skirt-length",
+     "cut": {
+      "skirt": {
+       "silhouette": "flared"
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 1,
+   "cut": {
+    "skirt": {
+     "silhouette": "flared"
+    }
+   },
+   "resolved": {
+    "skirt": {
+     "length": "midi",
+     "extraCm": 0,
+     "silhouette": "flared",
+     "taper": 0.82,
+     "suns": 1,
+     "godets": {
+      "count": 6,
+      "widthCm": 18,
+      "depthCm": 25
+     },
+     "tiers": {
+      "count": 3,
+      "ruffle": 1.4
+     },
+     "folds": "flared"
+    },
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "slits": [],
+    "wrap": null
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "skirt-length",
+    "drape": "medium",
+    "length": "midi",
+    "extraCm": 0,
+    "silhouette": "flared",
+    "rings": [
+     {
+      "at": "join",
+      "ratio": 1,
+      "circ": 114
+     },
+     {
+      "at": "hem",
+      "ratio": 1.75,
+      "circ": 199.5
+     }
+    ],
+    "folds": "flared",
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "hemCm": 0
+    },
+    "slits": [],
+    "wrap": null,
+    "godets": null,
+    "tiers": null
+   }
+  }
+ },
+ {
+  "id": "skirt-length|skirt.silhouette=circle",
+  "kind": "skirt-length",
+  "field": "skirt.silhouette",
+  "value": "circle",
+  "status": "D",
+  "phase": "A",
+  "design": {
+   "name": "Fixture skirt-length",
+   "brief": {
+    "concept": "Fixture for skirt-length skirt.silhouette circle.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "skirt-base",
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    },
+    {
+     "kind": "skirt-length",
+     "cut": {
+      "skirt": {
+       "silhouette": "circle"
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 1,
+   "cut": {
+    "skirt": {
+     "silhouette": "circle"
+    }
+   },
+   "resolved": {
+    "skirt": {
+     "length": "midi",
+     "extraCm": 0,
+     "silhouette": "circle",
+     "taper": 0.82,
+     "suns": 1,
+     "godets": {
+      "count": 6,
+      "widthCm": 18,
+      "depthCm": 25
+     },
+     "tiers": {
+      "count": 3,
+      "ruffle": 1.4
+     },
+     "folds": "flared"
+    },
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "slits": [],
+    "wrap": null
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "skirt-length",
+    "drape": "medium",
+    "length": "midi",
+    "extraCm": 0,
+    "silhouette": "circle",
+    "rings": [
+     {
+      "at": "join",
+      "ratio": 1,
+      "circ": 114
+     },
+     {
+      "at": "hem",
+      "ratio": 2.6,
+      "circ": 296.4
+     }
+    ],
+    "folds": "flared",
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "hemCm": 0
+    },
+    "slits": [],
+    "wrap": null,
+    "godets": null,
+    "tiers": null
+   }
+  }
+ },
+ {
+  "id": "skirt-length|skirt.silhouette=godet",
+  "kind": "skirt-length",
+  "field": "skirt.silhouette",
+  "value": "godet",
+  "status": "D",
+  "phase": "A2",
+  "design": {
+   "name": "Fixture skirt-length",
+   "brief": {
+    "concept": "Fixture for skirt-length skirt.silhouette godet.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "skirt-base",
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    },
+    {
+     "kind": "skirt-length",
+     "cut": {
+      "skirt": {
+       "silhouette": "godet"
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 1,
+   "cut": {
+    "skirt": {
+     "silhouette": "godet"
+    }
+   },
+   "resolved": {
+    "skirt": {
+     "length": "midi",
+     "extraCm": 0,
+     "silhouette": "godet",
+     "taper": 0.82,
+     "suns": 1,
+     "godets": {
+      "count": 6,
+      "widthCm": 18,
+      "depthCm": 25
+     },
+     "tiers": {
+      "count": 3,
+      "ruffle": 1.4
+     },
+     "folds": "flared"
+    },
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "slits": [],
+    "wrap": null
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "skirt-length",
+    "drape": "medium",
+    "length": "midi",
+    "extraCm": 0,
+    "silhouette": "godet",
+    "rings": [
+     {
+      "at": "join",
+      "ratio": 1,
+      "circ": 114
+     },
+     {
+      "at": "hem",
+      "ratio": 1.95,
+      "circ": 222
+     }
+    ],
+    "folds": "flared",
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "hemCm": 0
+    },
+    "slits": [],
+    "wrap": null,
+    "godets": {
+     "count": 6,
+     "widthCm": 18,
+     "depthCm": 25
+    },
+    "tiers": null
+   }
+  }
+ },
+ {
+  "id": "skirt-length|skirt.silhouette=tiered",
+  "kind": "skirt-length",
+  "field": "skirt.silhouette",
+  "value": "tiered",
+  "status": "E",
+  "phase": "A2",
+  "design": {
+   "name": "Fixture skirt-length",
+   "brief": {
+    "concept": "Fixture for skirt-length skirt.silhouette tiered.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "skirt-base",
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    },
+    {
+     "kind": "skirt-length",
+     "cut": {
+      "skirt": {
+       "silhouette": "tiered"
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 1,
+   "cut": {
+    "skirt": {
+     "silhouette": "tiered"
+    }
+   },
+   "resolved": {
+    "skirt": {
+     "length": "midi",
+     "extraCm": 0,
+     "silhouette": "tiered",
+     "taper": 0.82,
+     "suns": 1,
+     "godets": {
+      "count": 6,
+      "widthCm": 18,
+      "depthCm": 25
+     },
+     "tiers": {
+      "count": 3,
+      "ruffle": 1.4
+     },
+     "folds": "gathered"
+    },
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "slits": [],
+    "wrap": null
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "skirt-length",
+    "drape": "medium",
+    "length": "midi",
+    "extraCm": 0,
+    "silhouette": "tiered",
+    "rings": [
+     {
+      "at": "join",
+      "ratio": 1,
+      "circ": 114
+     },
+     {
+      "at": "hem",
+      "ratio": 1.96,
+      "circ": 223.4
+     }
+    ],
+    "folds": "gathered",
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "hemCm": 0
+    },
+    "slits": [],
+    "wrap": null,
+    "godets": null,
+    "tiers": {
+     "count": 3,
+     "ruffle": 1.4
+    }
+   }
+  }
+ },
+ {
+  "id": "skirt-length|skirt.silhouette=trumpet",
+  "kind": "skirt-length",
+  "field": "skirt.silhouette",
+  "value": "trumpet",
+  "status": "C",
+  "phase": "A",
+  "design": {
+   "name": "Fixture skirt-length",
+   "brief": {
+    "concept": "Fixture for skirt-length skirt.silhouette trumpet.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "skirt-base",
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    },
+    {
+     "kind": "skirt-length",
+     "cut": {
+      "skirt": {
+       "silhouette": "trumpet"
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 1,
+   "cut": {
+    "skirt": {
+     "silhouette": "trumpet"
+    }
+   },
+   "resolved": {
+    "skirt": {
+     "length": "midi",
+     "extraCm": 0,
+     "silhouette": "trumpet",
+     "taper": 0.82,
+     "suns": 1,
+     "godets": {
+      "count": 6,
+      "widthCm": 18,
+      "depthCm": 25
+     },
+     "tiers": {
+      "count": 3,
+      "ruffle": 1.4
+     },
+     "folds": "flared"
+    },
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "slits": [],
+    "wrap": null
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "skirt-length",
+    "drape": "medium",
+    "length": "midi",
+    "extraCm": 0,
+    "silhouette": "trumpet",
+    "rings": [
+     {
+      "at": "join",
+      "ratio": 1,
+      "circ": 114
+     },
+     {
+      "at": "knee",
+      "ratio": 0.92,
+      "circ": 104.9
+     },
+     {
+      "at": "hem",
+      "ratio": 1.8,
+      "circ": 205.2
+     }
+    ],
+    "folds": "flared",
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "hemCm": 0
+    },
+    "slits": [],
+    "wrap": null,
+    "godets": null,
+    "tiers": null
+   }
+  }
+ },
+ {
+  "id": "skirt-length|skirt.taper=*",
+  "kind": "skirt-length",
+  "field": "skirt.taper",
+  "value": "*",
+  "status": "D",
+  "phase": "A",
+  "design": {
+   "name": "Fixture skirt-length",
+   "brief": {
+    "concept": "Fixture for skirt-length skirt.taper *.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "skirt-base",
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    },
+    {
+     "kind": "skirt-length",
+     "cut": {
+      "skirt": {
+       "silhouette": "pencil",
+       "taper": 0.78
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 1,
+   "cut": {
+    "skirt": {
+     "silhouette": "pencil",
+     "taper": 0.78
+    },
+    "slits": [
+     {
+      "at": "cb",
+      "heightCm": 18
+     }
+    ]
+   },
+   "resolved": {
+    "skirt": {
+     "length": "midi",
+     "extraCm": 0,
+     "silhouette": "pencil",
+     "taper": 0.78,
+     "suns": 1,
+     "godets": {
+      "count": 6,
+      "widthCm": 18,
+      "depthCm": 25
+     },
+     "tiers": {
+      "count": 3,
+      "ruffle": 1.4
+     },
+     "folds": "smooth"
+    },
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "slits": [
+     {
+      "at": "cb",
+      "heightCm": 18
+     }
+    ],
+    "wrap": null
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "skirt-length",
+    "drape": "medium",
+    "length": "midi",
+    "extraCm": 0,
+    "silhouette": "pencil",
+    "rings": [
+     {
+      "at": "join",
+      "ratio": 1,
+      "circ": 114
+     },
+     {
+      "at": "knee",
+      "ratio": 0.89,
+      "circ": 101.5
+     },
+     {
+      "at": "hem",
+      "ratio": 0.78,
+      "circ": 88.9
+     }
+    ],
+    "folds": "smooth",
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "hemCm": 0
+    },
+    "slits": [
+     {
+      "at": "cb",
+      "heightCm": 18
+     }
+    ],
+    "wrap": null,
+    "godets": null,
+    "tiers": null
+   }
+  }
+ },
+ {
+  "id": "skirt-length|skirt.suns=*",
+  "kind": "skirt-length",
+  "field": "skirt.suns",
+  "value": "*",
+  "status": "D",
+  "phase": "A",
+  "design": {
+   "name": "Fixture skirt-length",
+   "brief": {
+    "concept": "Fixture for skirt-length skirt.suns *.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "skirt-base",
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    },
+    {
+     "kind": "skirt-length",
+     "cut": {
+      "skirt": {
+       "silhouette": "circle",
+       "suns": 1.5
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 1,
+   "cut": {
+    "skirt": {
+     "silhouette": "circle",
+     "suns": 1.5
+    }
+   },
+   "resolved": {
+    "skirt": {
+     "length": "midi",
+     "extraCm": 0,
+     "silhouette": "circle",
+     "taper": 0.82,
+     "suns": 1.5,
+     "godets": {
+      "count": 6,
+      "widthCm": 18,
+      "depthCm": 25
+     },
+     "tiers": {
+      "count": 3,
+      "ruffle": 1.4
+     },
+     "folds": "flared"
+    },
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "slits": [],
+    "wrap": null
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "skirt-length",
+    "drape": "medium",
+    "length": "midi",
+    "extraCm": 0,
+    "silhouette": "circle",
+    "rings": [
+     {
+      "at": "join",
+      "ratio": 1,
+      "circ": 114
+     },
+     {
+      "at": "hem",
+      "ratio": 3.4,
+      "circ": 387.6
+     }
+    ],
+    "folds": "flared",
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "hemCm": 0
+    },
+    "slits": [],
+    "wrap": null,
+    "godets": null,
+    "tiers": null
+   }
+  }
+ },
+ {
+  "id": "skirt-length|skirt.godets=*",
+  "kind": "skirt-length",
+  "field": "skirt.godets",
+  "value": "*",
+  "status": "D",
+  "phase": "A2",
+  "design": {
+   "name": "Fixture skirt-length",
+   "brief": {
+    "concept": "Fixture for skirt-length skirt.godets *.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "skirt-base",
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    },
+    {
+     "kind": "skirt-length",
+     "cut": {
+      "skirt": {
+       "silhouette": "godet",
+       "godets": {
+        "count": 8,
+        "widthCm": 24,
+        "depthCm": 35
+       }
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 1,
+   "cut": {
+    "skirt": {
+     "silhouette": "godet",
+     "godets": {
+      "count": 8,
+      "widthCm": 24,
+      "depthCm": 35
+     }
+    }
+   },
+   "resolved": {
+    "skirt": {
+     "length": "midi",
+     "extraCm": 0,
+     "silhouette": "godet",
+     "taper": 0.82,
+     "suns": 1,
+     "godets": {
+      "count": 8,
+      "widthCm": 24,
+      "depthCm": 35
+     },
+     "tiers": {
+      "count": 3,
+      "ruffle": 1.4
+     },
+     "folds": "flared"
+    },
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "slits": [],
+    "wrap": null
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "skirt-length",
+    "drape": "medium",
+    "length": "midi",
+    "extraCm": 0,
+    "silhouette": "godet",
+    "rings": [
+     {
+      "at": "join",
+      "ratio": 1,
+      "circ": 114
+     },
+     {
+      "at": "hem",
+      "ratio": 2.68,
+      "circ": 306
+     }
+    ],
+    "folds": "flared",
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "hemCm": 0
+    },
+    "slits": [],
+    "wrap": null,
+    "godets": {
+     "count": 8,
+     "widthCm": 24,
+     "depthCm": 35
+    },
+    "tiers": null
+   }
+  }
+ },
+ {
+  "id": "skirt-length|skirt.tiers=*",
+  "kind": "skirt-length",
+  "field": "skirt.tiers",
+  "value": "*",
+  "status": "E",
+  "phase": "A2",
+  "design": {
+   "name": "Fixture skirt-length",
+   "brief": {
+    "concept": "Fixture for skirt-length skirt.tiers *.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "skirt-base",
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    },
+    {
+     "kind": "skirt-length",
+     "cut": {
+      "skirt": {
+       "silhouette": "tiered",
+       "tiers": {
+        "count": 4,
+        "ruffle": 1.6
+       }
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 1,
+   "cut": {
+    "skirt": {
+     "silhouette": "tiered",
+     "tiers": {
+      "count": 4,
+      "ruffle": 1.6
+     }
+    }
+   },
+   "resolved": {
+    "skirt": {
+     "length": "midi",
+     "extraCm": 0,
+     "silhouette": "tiered",
+     "taper": 0.82,
+     "suns": 1,
+     "godets": {
+      "count": 6,
+      "widthCm": 18,
+      "depthCm": 25
+     },
+     "tiers": {
+      "count": 4,
+      "ruffle": 1.6
+     },
+     "folds": "gathered"
+    },
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "slits": [],
+    "wrap": null
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "skirt-length",
+    "drape": "medium",
+    "length": "midi",
+    "extraCm": 0,
+    "silhouette": "tiered",
+    "rings": [
+     {
+      "at": "join",
+      "ratio": 1,
+      "circ": 114
+     },
+     {
+      "at": "hem",
+      "ratio": 4.1,
+      "circ": 466.9
+     }
+    ],
+    "folds": "gathered",
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "hemCm": 0
+    },
+    "slits": [],
+    "wrap": null,
+    "godets": null,
+    "tiers": {
+     "count": 4,
+     "ruffle": 1.6
+    }
+   }
+  }
+ },
+ {
+  "id": "skirt-length|skirt.folds=smooth",
+  "kind": "skirt-length",
+  "field": "skirt.folds",
+  "value": "smooth",
+  "status": "D",
+  "phase": "A",
+  "design": {
+   "name": "Fixture skirt-length",
+   "brief": {
+    "concept": "Fixture for skirt-length skirt.folds smooth.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "skirt-base",
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    },
+    {
+     "kind": "skirt-length",
+     "cut": {
+      "skirt": {
+       "folds": "smooth"
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 1,
+   "cut": {
+    "skirt": {
+     "folds": "smooth"
+    }
+   },
+   "resolved": {
+    "skirt": {
+     "length": "midi",
+     "extraCm": 0,
+     "silhouette": "a-line",
+     "taper": 0.82,
+     "suns": 1,
+     "godets": {
+      "count": 6,
+      "widthCm": 18,
+      "depthCm": 25
+     },
+     "tiers": {
+      "count": 3,
+      "ruffle": 1.4
+     },
+     "folds": "smooth"
+    },
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "slits": [],
+    "wrap": null
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "skirt-length",
+    "drape": "medium",
+    "length": "midi",
+    "extraCm": 0,
+    "silhouette": "a-line",
+    "rings": [
+     {
+      "at": "join",
+      "ratio": 1,
+      "circ": 114
+     },
+     {
+      "at": "hem",
+      "ratio": 1.35,
+      "circ": 153.9
+     }
+    ],
+    "folds": "smooth",
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "hemCm": 0
+    },
+    "slits": [],
+    "wrap": null,
+    "godets": null,
+    "tiers": null
+   }
+  }
+ },
+ {
+  "id": "skirt-length|skirt.folds=flared",
+  "kind": "skirt-length",
+  "field": "skirt.folds",
+  "value": "flared",
+  "status": "D",
+  "phase": "A",
+  "design": {
+   "name": "Fixture skirt-length",
+   "brief": {
+    "concept": "Fixture for skirt-length skirt.folds flared.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "skirt-base",
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    },
+    {
+     "kind": "skirt-length",
+     "cut": {
+      "skirt": {
+       "folds": "flared"
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 1,
+   "cut": {
+    "skirt": {
+     "folds": "flared"
+    }
+   },
+   "resolved": {
+    "skirt": {
+     "length": "midi",
+     "extraCm": 0,
+     "silhouette": "a-line",
+     "taper": 0.82,
+     "suns": 1,
+     "godets": {
+      "count": 6,
+      "widthCm": 18,
+      "depthCm": 25
+     },
+     "tiers": {
+      "count": 3,
+      "ruffle": 1.4
+     },
+     "folds": "flared"
+    },
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "slits": [],
+    "wrap": null
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "skirt-length",
+    "drape": "medium",
+    "length": "midi",
+    "extraCm": 0,
+    "silhouette": "a-line",
+    "rings": [
+     {
+      "at": "join",
+      "ratio": 1,
+      "circ": 114
+     },
+     {
+      "at": "hem",
+      "ratio": 1.35,
+      "circ": 153.9
+     }
+    ],
+    "folds": "flared",
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "hemCm": 0
+    },
+    "slits": [],
+    "wrap": null,
+    "godets": null,
+    "tiers": null
+   }
+  }
+ },
+ {
+  "id": "skirt-length|skirt.folds=gathered",
+  "kind": "skirt-length",
+  "field": "skirt.folds",
+  "value": "gathered",
+  "status": "D",
+  "phase": "A",
+  "design": {
+   "name": "Fixture skirt-length",
+   "brief": {
+    "concept": "Fixture for skirt-length skirt.folds gathered.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "skirt-base",
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    },
+    {
+     "kind": "skirt-length",
+     "cut": {
+      "skirt": {
+       "folds": "gathered"
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 1,
+   "cut": {
+    "skirt": {
+     "folds": "gathered"
+    }
+   },
+   "resolved": {
+    "skirt": {
+     "length": "midi",
+     "extraCm": 0,
+     "silhouette": "a-line",
+     "taper": 0.82,
+     "suns": 1,
+     "godets": {
+      "count": 6,
+      "widthCm": 18,
+      "depthCm": 25
+     },
+     "tiers": {
+      "count": 3,
+      "ruffle": 1.4
+     },
+     "folds": "gathered"
+    },
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "slits": [],
+    "wrap": null
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "skirt-length",
+    "drape": "medium",
+    "length": "midi",
+    "extraCm": 0,
+    "silhouette": "a-line",
+    "rings": [
+     {
+      "at": "join",
+      "ratio": 1,
+      "circ": 114
+     },
+     {
+      "at": "hem",
+      "ratio": 1.35,
+      "circ": 153.9
+     }
+    ],
+    "folds": "gathered",
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "hemCm": 0
+    },
+    "slits": [],
+    "wrap": null,
+    "godets": null,
+    "tiers": null
+   }
+  }
+ },
+ {
+  "id": "skirt-length|skirt.folds=pleated",
+  "kind": "skirt-length",
+  "field": "skirt.folds",
+  "value": "pleated",
+  "status": "D",
+  "phase": "A",
+  "design": {
+   "name": "Fixture skirt-length",
+   "brief": {
+    "concept": "Fixture for skirt-length skirt.folds pleated.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "skirt-base",
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    },
+    {
+     "kind": "skirt-length",
+     "cut": {
+      "skirt": {
+       "folds": "pleated"
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 1,
+   "cut": {
+    "skirt": {
+     "folds": "pleated"
+    }
+   },
+   "resolved": {
+    "skirt": {
+     "length": "midi",
+     "extraCm": 0,
+     "silhouette": "a-line",
+     "taper": 0.82,
+     "suns": 1,
+     "godets": {
+      "count": 6,
+      "widthCm": 18,
+      "depthCm": 25
+     },
+     "tiers": {
+      "count": 3,
+      "ruffle": 1.4
+     },
+     "folds": "pleated"
+    },
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "slits": [],
+    "wrap": null
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "skirt-length",
+    "drape": "medium",
+    "length": "midi",
+    "extraCm": 0,
+    "silhouette": "a-line",
+    "rings": [
+     {
+      "at": "join",
+      "ratio": 1,
+      "circ": 114
+     },
+     {
+      "at": "hem",
+      "ratio": 1.35,
+      "circ": 153.9
+     }
+    ],
+    "folds": "pleated",
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "hemCm": 0
+    },
+    "slits": [],
+    "wrap": null,
+    "godets": null,
+    "tiers": null
+   }
+  }
+ },
+ {
+  "id": "skirt-length|hem.shape=level",
+  "kind": "skirt-length",
+  "field": "hem.shape",
+  "value": "level",
+  "status": "D",
+  "phase": "A",
+  "design": {
+   "name": "Fixture skirt-length",
+   "brief": {
+    "concept": "Fixture for skirt-length hem.shape level.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "skirt-base",
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    },
+    {
+     "kind": "skirt-length",
+     "cut": {
+      "hem": {
+       "shape": "level"
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 1,
+   "cut": {
+    "hem": {
+     "shape": "level"
+    }
+   },
+   "resolved": {
+    "skirt": {
+     "length": "midi",
+     "extraCm": 0,
+     "silhouette": "a-line",
+     "taper": 0.82,
+     "suns": 1,
+     "godets": {
+      "count": 6,
+      "widthCm": 18,
+      "depthCm": 25
+     },
+     "tiers": {
+      "count": 3,
+      "ruffle": 1.4
+     },
+     "folds": "smooth"
+    },
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "slits": [],
+    "wrap": null
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "skirt-length",
+    "drape": "medium",
+    "length": "midi",
+    "extraCm": 0,
+    "silhouette": "a-line",
+    "rings": [
+     {
+      "at": "join",
+      "ratio": 1,
+      "circ": 114
+     },
+     {
+      "at": "hem",
+      "ratio": 1.35,
+      "circ": 153.9
+     }
+    ],
+    "folds": "smooth",
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "hemCm": 0
+    },
+    "slits": [],
+    "wrap": null,
+    "godets": null,
+    "tiers": null
+   }
+  }
+ },
+ {
+  "id": "skirt-length|hem.shape=curve",
+  "kind": "skirt-length",
+  "field": "hem.shape",
+  "value": "curve",
+  "status": "D",
+  "phase": "A2",
+  "design": {
+   "name": "Fixture skirt-length",
+   "brief": {
+    "concept": "Fixture for skirt-length hem.shape curve.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "skirt-base",
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    },
+    {
+     "kind": "skirt-length",
+     "cut": {
+      "hem": {
+       "shape": "curve"
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 1,
+   "cut": {
+    "hem": {
+     "shape": "curve"
+    }
+   },
+   "resolved": {
+    "skirt": {
+     "length": "midi",
+     "extraCm": 0,
+     "silhouette": "a-line",
+     "taper": 0.82,
+     "suns": 1,
+     "godets": {
+      "count": 6,
+      "widthCm": 18,
+      "depthCm": 25
+     },
+     "tiers": {
+      "count": 3,
+      "ruffle": 1.4
+     },
+     "folds": "smooth"
+    },
+    "hem": {
+     "shape": "curve",
+     "frontCm": 0,
+     "backCm": 12,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "slits": [],
+    "wrap": null
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "skirt-length",
+    "drape": "medium",
+    "length": "midi",
+    "extraCm": 0,
+    "silhouette": "a-line",
+    "rings": [
+     {
+      "at": "join",
+      "ratio": 1,
+      "circ": 114
+     },
+     {
+      "at": "hem",
+      "ratio": 1.35,
+      "circ": 153.9
+     }
+    ],
+    "folds": "smooth",
+    "hem": {
+     "shape": "curve",
+     "frontCm": 0,
+     "backCm": 12,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "hemCm": 0
+    },
+    "slits": [],
+    "wrap": null,
+    "godets": null,
+    "tiers": null
+   }
+  }
+ },
+ {
+  "id": "skirt-length|hem.shape=high-low",
+  "kind": "skirt-length",
+  "field": "hem.shape",
+  "value": "high-low",
+  "status": "D",
+  "phase": "A2",
+  "design": {
+   "name": "Fixture skirt-length",
+   "brief": {
+    "concept": "Fixture for skirt-length hem.shape high-low.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "skirt-base",
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    },
+    {
+     "kind": "skirt-length",
+     "cut": {
+      "hem": {
+       "shape": "high-low"
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 1,
+   "cut": {
+    "hem": {
+     "shape": "high-low"
+    }
+   },
+   "resolved": {
+    "skirt": {
+     "length": "midi",
+     "extraCm": 0,
+     "silhouette": "a-line",
+     "taper": 0.82,
+     "suns": 1,
+     "godets": {
+      "count": 6,
+      "widthCm": 18,
+      "depthCm": 25
+     },
+     "tiers": {
+      "count": 3,
+      "ruffle": 1.4
+     },
+     "folds": "smooth"
+    },
+    "hem": {
+     "shape": "high-low",
+     "frontCm": 0,
+     "backCm": 20,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "slits": [],
+    "wrap": null
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "skirt-length",
+    "drape": "medium",
+    "length": "midi",
+    "extraCm": 0,
+    "silhouette": "a-line",
+    "rings": [
+     {
+      "at": "join",
+      "ratio": 1,
+      "circ": 114
+     },
+     {
+      "at": "hem",
+      "ratio": 1.35,
+      "circ": 153.9
+     }
+    ],
+    "folds": "smooth",
+    "hem": {
+     "shape": "high-low",
+     "frontCm": 0,
+     "backCm": 20,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "hemCm": 0
+    },
+    "slits": [],
+    "wrap": null,
+    "godets": null,
+    "tiers": null
+   }
+  }
+ },
+ {
+  "id": "skirt-length|hem.shape=point",
+  "kind": "skirt-length",
+  "field": "hem.shape",
+  "value": "point",
+  "status": "D",
+  "phase": "A2",
+  "design": {
+   "name": "Fixture skirt-length",
+   "brief": {
+    "concept": "Fixture for skirt-length hem.shape point.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "skirt-base",
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    },
+    {
+     "kind": "skirt-length",
+     "cut": {
+      "hem": {
+       "shape": "point"
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 1,
+   "cut": {
+    "hem": {
+     "shape": "point"
+    }
+   },
+   "resolved": {
+    "skirt": {
+     "length": "midi",
+     "extraCm": 0,
+     "silhouette": "a-line",
+     "taper": 0.82,
+     "suns": 1,
+     "godets": {
+      "count": 6,
+      "widthCm": 18,
+      "depthCm": 25
+     },
+     "tiers": {
+      "count": 3,
+      "ruffle": 1.4
+     },
+     "folds": "smooth"
+    },
+    "hem": {
+     "shape": "point",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 6,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "slits": [],
+    "wrap": null
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "skirt-length",
+    "drape": "medium",
+    "length": "midi",
+    "extraCm": 0,
+    "silhouette": "a-line",
+    "rings": [
+     {
+      "at": "join",
+      "ratio": 1,
+      "circ": 114
+     },
+     {
+      "at": "hem",
+      "ratio": 1.35,
+      "circ": 153.9
+     }
+    ],
+    "folds": "smooth",
+    "hem": {
+     "shape": "point",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 6,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "hemCm": 0
+    },
+    "slits": [],
+    "wrap": null,
+    "godets": null,
+    "tiers": null
+   }
+  }
+ },
+ {
+  "id": "skirt-length|hem.shape=handkerchief",
+  "kind": "skirt-length",
+  "field": "hem.shape",
+  "value": "handkerchief",
+  "status": "C",
+  "phase": "A2",
+  "design": {
+   "name": "Fixture skirt-length",
+   "brief": {
+    "concept": "Fixture for skirt-length hem.shape handkerchief.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "skirt-base",
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    },
+    {
+     "kind": "skirt-length",
+     "cut": {
+      "hem": {
+       "shape": "handkerchief"
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 1,
+   "cut": {
+    "hem": {
+     "shape": "handkerchief"
+    }
+   },
+   "resolved": {
+    "skirt": {
+     "length": "midi",
+     "extraCm": 0,
+     "silhouette": "a-line",
+     "taper": 0.82,
+     "suns": 1,
+     "godets": {
+      "count": 6,
+      "widthCm": 18,
+      "depthCm": 25
+     },
+     "tiers": {
+      "count": 3,
+      "ruffle": 1.4
+     },
+     "folds": "smooth"
+    },
+    "hem": {
+     "shape": "handkerchief",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 12,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "slits": [],
+    "wrap": null
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "skirt-length",
+    "drape": "medium",
+    "length": "midi",
+    "extraCm": 0,
+    "silhouette": "a-line",
+    "rings": [
+     {
+      "at": "join",
+      "ratio": 1,
+      "circ": 114
+     },
+     {
+      "at": "hem",
+      "ratio": 1.35,
+      "circ": 153.9
+     }
+    ],
+    "folds": "smooth",
+    "hem": {
+     "shape": "handkerchief",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 12,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "hemCm": 0
+    },
+    "slits": [],
+    "wrap": null,
+    "godets": null,
+    "tiers": null
+   }
+  }
+ },
+ {
+  "id": "skirt-length|hem.frontCm=*",
+  "kind": "skirt-length",
+  "field": "hem.frontCm",
+  "value": "*",
+  "status": "D",
+  "phase": "A2",
+  "design": {
+   "name": "Fixture skirt-length",
+   "brief": {
+    "concept": "Fixture for skirt-length hem.frontCm *.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "skirt-base",
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    },
+    {
+     "kind": "skirt-length",
+     "cut": {
+      "hem": {
+       "shape": "high-low",
+       "backCm": 30,
+       "frontCm": -3
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 1,
+   "cut": {
+    "hem": {
+     "shape": "high-low",
+     "backCm": 30,
+     "frontCm": -3
+    }
+   },
+   "resolved": {
+    "skirt": {
+     "length": "midi",
+     "extraCm": 0,
+     "silhouette": "a-line",
+     "taper": 0.82,
+     "suns": 1,
+     "godets": {
+      "count": 6,
+      "widthCm": 18,
+      "depthCm": 25
+     },
+     "tiers": {
+      "count": 3,
+      "ruffle": 1.4
+     },
+     "folds": "smooth"
+    },
+    "hem": {
+     "shape": "high-low",
+     "frontCm": -3,
+     "backCm": 30,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "slits": [],
+    "wrap": null
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "skirt-length",
+    "drape": "medium",
+    "length": "midi",
+    "extraCm": 0,
+    "silhouette": "a-line",
+    "rings": [
+     {
+      "at": "join",
+      "ratio": 1,
+      "circ": 114
+     },
+     {
+      "at": "hem",
+      "ratio": 1.35,
+      "circ": 153.9
+     }
+    ],
+    "folds": "smooth",
+    "hem": {
+     "shape": "high-low",
+     "frontCm": -3,
+     "backCm": 30,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "hemCm": 0
+    },
+    "slits": [],
+    "wrap": null,
+    "godets": null,
+    "tiers": null
+   }
+  }
+ },
+ {
+  "id": "skirt-length|hem.backCm=*",
+  "kind": "skirt-length",
+  "field": "hem.backCm",
+  "value": "*",
+  "status": "D",
+  "phase": "A2",
+  "design": {
+   "name": "Fixture skirt-length",
+   "brief": {
+    "concept": "Fixture for skirt-length hem.backCm *.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "skirt-base",
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    },
+    {
+     "kind": "skirt-length",
+     "cut": {
+      "hem": {
+       "shape": "high-low",
+       "backCm": 45
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 1,
+   "cut": {
+    "hem": {
+     "shape": "high-low",
+     "backCm": 45
+    }
+   },
+   "resolved": {
+    "skirt": {
+     "length": "midi",
+     "extraCm": 0,
+     "silhouette": "a-line",
+     "taper": 0.82,
+     "suns": 1,
+     "godets": {
+      "count": 6,
+      "widthCm": 18,
+      "depthCm": 25
+     },
+     "tiers": {
+      "count": 3,
+      "ruffle": 1.4
+     },
+     "folds": "smooth"
+    },
+    "hem": {
+     "shape": "high-low",
+     "frontCm": 0,
+     "backCm": 45,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "slits": [],
+    "wrap": null
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "skirt-length",
+    "drape": "medium",
+    "length": "midi",
+    "extraCm": 0,
+    "silhouette": "a-line",
+    "rings": [
+     {
+      "at": "join",
+      "ratio": 1,
+      "circ": 114
+     },
+     {
+      "at": "hem",
+      "ratio": 1.35,
+      "circ": 153.9
+     }
+    ],
+    "folds": "smooth",
+    "hem": {
+     "shape": "high-low",
+     "frontCm": 0,
+     "backCm": 45,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "hemCm": 0
+    },
+    "slits": [],
+    "wrap": null,
+    "godets": null,
+    "tiers": null
+   }
+  }
+ },
+ {
+  "id": "skirt-length|hem.dropCm=*",
+  "kind": "skirt-length",
+  "field": "hem.dropCm",
+  "value": "*",
+  "status": "D",
+  "phase": "A2",
+  "design": {
+   "name": "Fixture skirt-length",
+   "brief": {
+    "concept": "Fixture for skirt-length hem.dropCm *.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "skirt-base",
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    },
+    {
+     "kind": "skirt-length",
+     "cut": {
+      "hem": {
+       "shape": "handkerchief",
+       "dropCm": 20
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 1,
+   "cut": {
+    "hem": {
+     "shape": "handkerchief",
+     "dropCm": 20
+    }
+   },
+   "resolved": {
+    "skirt": {
+     "length": "midi",
+     "extraCm": 0,
+     "silhouette": "a-line",
+     "taper": 0.82,
+     "suns": 1,
+     "godets": {
+      "count": 6,
+      "widthCm": 18,
+      "depthCm": 25
+     },
+     "tiers": {
+      "count": 3,
+      "ruffle": 1.4
+     },
+     "folds": "smooth"
+    },
+    "hem": {
+     "shape": "handkerchief",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 20,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "slits": [],
+    "wrap": null
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "skirt-length",
+    "drape": "medium",
+    "length": "midi",
+    "extraCm": 0,
+    "silhouette": "a-line",
+    "rings": [
+     {
+      "at": "join",
+      "ratio": 1,
+      "circ": 114
+     },
+     {
+      "at": "hem",
+      "ratio": 1.35,
+      "circ": 153.9
+     }
+    ],
+    "folds": "smooth",
+    "hem": {
+     "shape": "handkerchief",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 20,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "hemCm": 0
+    },
+    "slits": [],
+    "wrap": null,
+    "godets": null,
+    "tiers": null
+   }
+  }
+ },
+ {
+  "id": "skirt-length|hem.pointDeg=*",
+  "kind": "skirt-length",
+  "field": "hem.pointDeg",
+  "value": "*",
+  "status": "D",
+  "phase": "A2",
+  "design": {
+   "name": "Fixture skirt-length",
+   "brief": {
+    "concept": "Fixture for skirt-length hem.pointDeg *.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "skirt-base",
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    },
+    {
+     "kind": "skirt-length",
+     "cut": {
+      "hem": {
+       "shape": "point",
+       "dropCm": 12,
+       "pointDeg": 30
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 1,
+   "cut": {
+    "hem": {
+     "shape": "point",
+     "dropCm": 12,
+     "pointDeg": 30
+    }
+   },
+   "resolved": {
+    "skirt": {
+     "length": "midi",
+     "extraCm": 0,
+     "silhouette": "a-line",
+     "taper": 0.82,
+     "suns": 1,
+     "godets": {
+      "count": 6,
+      "widthCm": 18,
+      "depthCm": 25
+     },
+     "tiers": {
+      "count": 3,
+      "ruffle": 1.4
+     },
+     "folds": "smooth"
+    },
+    "hem": {
+     "shape": "point",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 12,
+     "pointDeg": 30
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "slits": [],
+    "wrap": null
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "skirt-length",
+    "drape": "medium",
+    "length": "midi",
+    "extraCm": 0,
+    "silhouette": "a-line",
+    "rings": [
+     {
+      "at": "join",
+      "ratio": 1,
+      "circ": 114
+     },
+     {
+      "at": "hem",
+      "ratio": 1.35,
+      "circ": 153.9
+     }
+    ],
+    "folds": "smooth",
+    "hem": {
+     "shape": "point",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 12,
+     "pointDeg": 30
+    },
+    "asym": {
+     "side": "none",
+     "hemCm": 0
+    },
+    "slits": [],
+    "wrap": null,
+    "godets": null,
+    "tiers": null
+   }
+  }
+ },
+ {
+  "id": "skirt-length|asym.side=left",
+  "kind": "skirt-length",
+  "field": "asym.side",
+  "value": "left",
+  "status": "D",
+  "phase": "A2",
+  "design": {
+   "name": "Fixture skirt-length",
+   "brief": {
+    "concept": "Fixture for skirt-length asym.side left.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "skirt-base",
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    },
+    {
+     "kind": "skirt-length",
+     "cut": {
+      "asym": {
+       "side": "left"
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 1,
+   "cut": {
+    "asym": {
+     "side": "left"
+    }
+   },
+   "resolved": {
+    "skirt": {
+     "length": "midi",
+     "extraCm": 0,
+     "silhouette": "a-line",
+     "taper": 0.82,
+     "suns": 1,
+     "godets": {
+      "count": 6,
+      "widthCm": 18,
+      "depthCm": 25
+     },
+     "tiers": {
+      "count": 3,
+      "ruffle": 1.4
+     },
+     "folds": "smooth"
+    },
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "left",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "slits": [],
+    "wrap": null
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "skirt-length",
+    "drape": "medium",
+    "length": "midi",
+    "extraCm": 0,
+    "silhouette": "a-line",
+    "rings": [
+     {
+      "at": "join",
+      "ratio": 1,
+      "circ": 114
+     },
+     {
+      "at": "hem",
+      "ratio": 1.35,
+      "circ": 153.9
+     }
+    ],
+    "folds": "smooth",
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "left",
+     "hemCm": 0
+    },
+    "slits": [],
+    "wrap": null,
+    "godets": null,
+    "tiers": null
+   }
+  }
+ },
+ {
+  "id": "skirt-length|asym.side=right",
+  "kind": "skirt-length",
+  "field": "asym.side",
+  "value": "right",
+  "status": "D",
+  "phase": "A2",
+  "design": {
+   "name": "Fixture skirt-length",
+   "brief": {
+    "concept": "Fixture for skirt-length asym.side right.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "skirt-base",
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    },
+    {
+     "kind": "skirt-length",
+     "cut": {
+      "asym": {
+       "side": "right"
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 1,
+   "cut": {
+    "asym": {
+     "side": "right"
+    }
+   },
+   "resolved": {
+    "skirt": {
+     "length": "midi",
+     "extraCm": 0,
+     "silhouette": "a-line",
+     "taper": 0.82,
+     "suns": 1,
+     "godets": {
+      "count": 6,
+      "widthCm": 18,
+      "depthCm": 25
+     },
+     "tiers": {
+      "count": 3,
+      "ruffle": 1.4
+     },
+     "folds": "smooth"
+    },
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "right",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "slits": [],
+    "wrap": null
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "skirt-length",
+    "drape": "medium",
+    "length": "midi",
+    "extraCm": 0,
+    "silhouette": "a-line",
+    "rings": [
+     {
+      "at": "join",
+      "ratio": 1,
+      "circ": 114
+     },
+     {
+      "at": "hem",
+      "ratio": 1.35,
+      "circ": 153.9
+     }
+    ],
+    "folds": "smooth",
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "right",
+     "hemCm": 0
+    },
+    "slits": [],
+    "wrap": null,
+    "godets": null,
+    "tiers": null
+   }
+  }
+ },
+ {
+  "id": "skirt-length|asym.hemCm=*",
+  "kind": "skirt-length",
+  "field": "asym.hemCm",
+  "value": "*",
+  "status": "D",
+  "phase": "A2",
+  "design": {
+   "name": "Fixture skirt-length",
+   "brief": {
+    "concept": "Fixture for skirt-length asym.hemCm *.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "skirt-base",
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    },
+    {
+     "kind": "skirt-length",
+     "cut": {
+      "asym": {
+       "side": "left",
+       "hemCm": 30
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 1,
+   "cut": {
+    "asym": {
+     "side": "left",
+     "hemCm": 30
+    }
+   },
+   "resolved": {
+    "skirt": {
+     "length": "midi",
+     "extraCm": 0,
+     "silhouette": "a-line",
+     "taper": 0.82,
+     "suns": 1,
+     "godets": {
+      "count": 6,
+      "widthCm": 18,
+      "depthCm": 25
+     },
+     "tiers": {
+      "count": 3,
+      "ruffle": 1.4
+     },
+     "folds": "smooth"
+    },
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "left",
+     "strapless": false,
+     "hemCm": 30,
+     "neckDropCm": 0
+    },
+    "slits": [],
+    "wrap": null
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "skirt-length",
+    "drape": "medium",
+    "length": "midi",
+    "extraCm": 0,
+    "silhouette": "a-line",
+    "rings": [
+     {
+      "at": "join",
+      "ratio": 1,
+      "circ": 114
+     },
+     {
+      "at": "hem",
+      "ratio": 1.35,
+      "circ": 153.9
+     }
+    ],
+    "folds": "smooth",
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "left",
+     "hemCm": 30
+    },
+    "slits": [],
+    "wrap": null,
+    "godets": null,
+    "tiers": null
+   }
+  }
+ },
+ {
+  "id": "skirt-length|wrap.overlapCm=*",
+  "kind": "skirt-length",
+  "field": "wrap.overlapCm",
+  "value": "*",
+  "status": "D",
+  "phase": "A2",
+  "design": {
+   "name": "Fixture skirt-length",
+   "brief": {
+    "concept": "Fixture for skirt-length wrap.overlapCm *.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "skirt-base",
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    },
+    {
+     "kind": "skirt-length",
+     "cut": {
+      "wrap": {
+       "overlapCm": 22
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 1,
+   "cut": {
+    "wrap": {
+     "overlapCm": 22
+    }
+   },
+   "resolved": {
+    "skirt": {
+     "length": "midi",
+     "extraCm": 0,
+     "silhouette": "a-line",
+     "taper": 0.82,
+     "suns": 1,
+     "godets": {
+      "count": 6,
+      "widthCm": 18,
+      "depthCm": 25
+     },
+     "tiers": {
+      "count": 3,
+      "ruffle": 1.4
+     },
+     "folds": "smooth"
+    },
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "slits": [],
+    "wrap": {
+     "overlapCm": 22,
+     "side": "right",
+     "fasten": "snaps",
+     "showReverse": true
+    }
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "skirt-length",
+    "drape": "medium",
+    "length": "midi",
+    "extraCm": 0,
+    "silhouette": "a-line",
+    "rings": [
+     {
+      "at": "join",
+      "ratio": 1,
+      "circ": 114
+     },
+     {
+      "at": "hem",
+      "ratio": 1.35,
+      "circ": 153.9
+     }
+    ],
+    "folds": "smooth",
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "hemCm": 0
+    },
+    "slits": [],
+    "wrap": {
+     "overlapCm": 22,
+     "side": "right",
+     "fasten": "snaps",
+     "showReverse": true
+    },
+    "godets": null,
+    "tiers": null
+   }
+  }
+ },
+ {
+  "id": "skirt-length|wrap.side=left",
+  "kind": "skirt-length",
+  "field": "wrap.side",
+  "value": "left",
+  "status": "D",
+  "phase": "A2",
+  "design": {
+   "name": "Fixture skirt-length",
+   "brief": {
+    "concept": "Fixture for skirt-length wrap.side left.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "skirt-base",
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    },
+    {
+     "kind": "skirt-length",
+     "cut": {
+      "wrap": {
+       "side": "left"
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 1,
+   "cut": {
+    "wrap": {
+     "side": "left"
+    }
+   },
+   "resolved": {
+    "skirt": {
+     "length": "midi",
+     "extraCm": 0,
+     "silhouette": "a-line",
+     "taper": 0.82,
+     "suns": 1,
+     "godets": {
+      "count": 6,
+      "widthCm": 18,
+      "depthCm": 25
+     },
+     "tiers": {
+      "count": 3,
+      "ruffle": 1.4
+     },
+     "folds": "smooth"
+    },
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "slits": [],
+    "wrap": {
+     "overlapCm": 18,
+     "side": "left",
+     "fasten": "snaps",
+     "showReverse": true
+    }
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "skirt-length",
+    "drape": "medium",
+    "length": "midi",
+    "extraCm": 0,
+    "silhouette": "a-line",
+    "rings": [
+     {
+      "at": "join",
+      "ratio": 1,
+      "circ": 114
+     },
+     {
+      "at": "hem",
+      "ratio": 1.35,
+      "circ": 153.9
+     }
+    ],
+    "folds": "smooth",
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "hemCm": 0
+    },
+    "slits": [],
+    "wrap": {
+     "overlapCm": 18,
+     "side": "left",
+     "fasten": "snaps",
+     "showReverse": true
+    },
+    "godets": null,
+    "tiers": null
+   }
+  }
+ },
+ {
+  "id": "skirt-length|wrap.side=right",
+  "kind": "skirt-length",
+  "field": "wrap.side",
+  "value": "right",
+  "status": "D",
+  "phase": "A2",
+  "design": {
+   "name": "Fixture skirt-length",
+   "brief": {
+    "concept": "Fixture for skirt-length wrap.side right.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "skirt-base",
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    },
+    {
+     "kind": "skirt-length",
+     "cut": {
+      "wrap": {
+       "side": "right"
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 1,
+   "cut": {
+    "wrap": {
+     "side": "right"
+    }
+   },
+   "resolved": {
+    "skirt": {
+     "length": "midi",
+     "extraCm": 0,
+     "silhouette": "a-line",
+     "taper": 0.82,
+     "suns": 1,
+     "godets": {
+      "count": 6,
+      "widthCm": 18,
+      "depthCm": 25
+     },
+     "tiers": {
+      "count": 3,
+      "ruffle": 1.4
+     },
+     "folds": "smooth"
+    },
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "slits": [],
+    "wrap": {
+     "overlapCm": 18,
+     "side": "right",
+     "fasten": "snaps",
+     "showReverse": true
+    }
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "skirt-length",
+    "drape": "medium",
+    "length": "midi",
+    "extraCm": 0,
+    "silhouette": "a-line",
+    "rings": [
+     {
+      "at": "join",
+      "ratio": 1,
+      "circ": 114
+     },
+     {
+      "at": "hem",
+      "ratio": 1.35,
+      "circ": 153.9
+     }
+    ],
+    "folds": "smooth",
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "hemCm": 0
+    },
+    "slits": [],
+    "wrap": {
+     "overlapCm": 18,
+     "side": "right",
+     "fasten": "snaps",
+     "showReverse": true
+    },
+    "godets": null,
+    "tiers": null
+   }
+  }
+ },
+ {
+  "id": "skirt-length|wrap.fasten=snaps",
+  "kind": "skirt-length",
+  "field": "wrap.fasten",
+  "value": "snaps",
+  "status": "D",
+  "phase": "A2",
+  "design": {
+   "name": "Fixture skirt-length",
+   "brief": {
+    "concept": "Fixture for skirt-length wrap.fasten snaps.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "skirt-base",
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    },
+    {
+     "kind": "skirt-length",
+     "cut": {
+      "wrap": {
+       "fasten": "snaps"
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 1,
+   "cut": {
+    "wrap": {
+     "fasten": "snaps"
+    }
+   },
+   "resolved": {
+    "skirt": {
+     "length": "midi",
+     "extraCm": 0,
+     "silhouette": "a-line",
+     "taper": 0.82,
+     "suns": 1,
+     "godets": {
+      "count": 6,
+      "widthCm": 18,
+      "depthCm": 25
+     },
+     "tiers": {
+      "count": 3,
+      "ruffle": 1.4
+     },
+     "folds": "smooth"
+    },
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "slits": [],
+    "wrap": {
+     "overlapCm": 18,
+     "side": "right",
+     "fasten": "snaps",
+     "showReverse": true
+    }
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "skirt-length",
+    "drape": "medium",
+    "length": "midi",
+    "extraCm": 0,
+    "silhouette": "a-line",
+    "rings": [
+     {
+      "at": "join",
+      "ratio": 1,
+      "circ": 114
+     },
+     {
+      "at": "hem",
+      "ratio": 1.35,
+      "circ": 153.9
+     }
+    ],
+    "folds": "smooth",
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "hemCm": 0
+    },
+    "slits": [],
+    "wrap": {
+     "overlapCm": 18,
+     "side": "right",
+     "fasten": "snaps",
+     "showReverse": true
+    },
+    "godets": null,
+    "tiers": null
+   }
+  }
+ },
+ {
+  "id": "skirt-length|wrap.fasten=tie",
+  "kind": "skirt-length",
+  "field": "wrap.fasten",
+  "value": "tie",
+  "status": "D",
+  "phase": "A2",
+  "design": {
+   "name": "Fixture skirt-length",
+   "brief": {
+    "concept": "Fixture for skirt-length wrap.fasten tie.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "skirt-base",
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    },
+    {
+     "kind": "skirt-length",
+     "cut": {
+      "wrap": {
+       "fasten": "tie"
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 1,
+   "cut": {
+    "wrap": {
+     "fasten": "tie"
+    }
+   },
+   "resolved": {
+    "skirt": {
+     "length": "midi",
+     "extraCm": 0,
+     "silhouette": "a-line",
+     "taper": 0.82,
+     "suns": 1,
+     "godets": {
+      "count": 6,
+      "widthCm": 18,
+      "depthCm": 25
+     },
+     "tiers": {
+      "count": 3,
+      "ruffle": 1.4
+     },
+     "folds": "smooth"
+    },
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "slits": [],
+    "wrap": {
+     "overlapCm": 18,
+     "side": "right",
+     "fasten": "tie",
+     "showReverse": true
+    }
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "skirt-length",
+    "drape": "medium",
+    "length": "midi",
+    "extraCm": 0,
+    "silhouette": "a-line",
+    "rings": [
+     {
+      "at": "join",
+      "ratio": 1,
+      "circ": 114
+     },
+     {
+      "at": "hem",
+      "ratio": 1.35,
+      "circ": 153.9
+     }
+    ],
+    "folds": "smooth",
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "hemCm": 0
+    },
+    "slits": [],
+    "wrap": {
+     "overlapCm": 18,
+     "side": "right",
+     "fasten": "tie",
+     "showReverse": true
+    },
+    "godets": null,
+    "tiers": null
+   }
+  }
+ },
+ {
+  "id": "skirt-length|wrap.showReverse=true",
+  "kind": "skirt-length",
+  "field": "wrap.showReverse",
+  "value": "true",
+  "status": "D",
+  "phase": "A2",
+  "design": {
+   "name": "Fixture skirt-length",
+   "brief": {
+    "concept": "Fixture for skirt-length wrap.showReverse true.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "skirt-base",
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    },
+    {
+     "kind": "skirt-length",
+     "cut": {
+      "wrap": {
+       "showReverse": true
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 1,
+   "cut": {
+    "wrap": {
+     "showReverse": true
+    }
+   },
+   "resolved": {
+    "skirt": {
+     "length": "midi",
+     "extraCm": 0,
+     "silhouette": "a-line",
+     "taper": 0.82,
+     "suns": 1,
+     "godets": {
+      "count": 6,
+      "widthCm": 18,
+      "depthCm": 25
+     },
+     "tiers": {
+      "count": 3,
+      "ruffle": 1.4
+     },
+     "folds": "smooth"
+    },
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "slits": [],
+    "wrap": {
+     "overlapCm": 18,
+     "side": "right",
+     "fasten": "snaps",
+     "showReverse": true
+    }
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "skirt-length",
+    "drape": "medium",
+    "length": "midi",
+    "extraCm": 0,
+    "silhouette": "a-line",
+    "rings": [
+     {
+      "at": "join",
+      "ratio": 1,
+      "circ": 114
+     },
+     {
+      "at": "hem",
+      "ratio": 1.35,
+      "circ": 153.9
+     }
+    ],
+    "folds": "smooth",
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "hemCm": 0
+    },
+    "slits": [],
+    "wrap": {
+     "overlapCm": 18,
+     "side": "right",
+     "fasten": "snaps",
+     "showReverse": true
+    },
+    "godets": null,
+    "tiers": null
+   }
+  }
+ },
+ {
+  "id": "skirt-length|slits.at=cf",
+  "kind": "skirt-length",
+  "field": "slits.at",
+  "value": "cf",
+  "status": "D",
+  "phase": "A",
+  "design": {
+   "name": "Fixture skirt-length",
+   "brief": {
+    "concept": "Fixture for skirt-length slits.at cf.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "skirt-base",
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    },
+    {
+     "kind": "skirt-length",
+     "cut": {
+      "slits": [
+       {
+        "at": "cf",
+        "heightCm": 18
+       }
+      ]
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 1,
+   "cut": {
+    "slits": [
+     {
+      "at": "cf",
+      "heightCm": 18
+     }
+    ]
+   },
+   "resolved": {
+    "skirt": {
+     "length": "midi",
+     "extraCm": 0,
+     "silhouette": "a-line",
+     "taper": 0.82,
+     "suns": 1,
+     "godets": {
+      "count": 6,
+      "widthCm": 18,
+      "depthCm": 25
+     },
+     "tiers": {
+      "count": 3,
+      "ruffle": 1.4
+     },
+     "folds": "smooth"
+    },
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "slits": [
+     {
+      "at": "cf",
+      "heightCm": 18
+     }
+    ],
+    "wrap": null
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "skirt-length",
+    "drape": "medium",
+    "length": "midi",
+    "extraCm": 0,
+    "silhouette": "a-line",
+    "rings": [
+     {
+      "at": "join",
+      "ratio": 1,
+      "circ": 114
+     },
+     {
+      "at": "hem",
+      "ratio": 1.35,
+      "circ": 153.9
+     }
+    ],
+    "folds": "smooth",
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "hemCm": 0
+    },
+    "slits": [
+     {
+      "at": "cf",
+      "heightCm": 18
+     }
+    ],
+    "wrap": null,
+    "godets": null,
+    "tiers": null
+   }
+  }
+ },
+ {
+  "id": "skirt-length|slits.at=cb",
+  "kind": "skirt-length",
+  "field": "slits.at",
+  "value": "cb",
+  "status": "D",
+  "phase": "A",
+  "design": {
+   "name": "Fixture skirt-length",
+   "brief": {
+    "concept": "Fixture for skirt-length slits.at cb.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "skirt-base",
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    },
+    {
+     "kind": "skirt-length",
+     "cut": {
+      "slits": [
+       {
+        "at": "cb",
+        "heightCm": 18
+       }
+      ]
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 1,
+   "cut": {
+    "slits": [
+     {
+      "at": "cb",
+      "heightCm": 18
+     }
+    ]
+   },
+   "resolved": {
+    "skirt": {
+     "length": "midi",
+     "extraCm": 0,
+     "silhouette": "a-line",
+     "taper": 0.82,
+     "suns": 1,
+     "godets": {
+      "count": 6,
+      "widthCm": 18,
+      "depthCm": 25
+     },
+     "tiers": {
+      "count": 3,
+      "ruffle": 1.4
+     },
+     "folds": "smooth"
+    },
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "slits": [
+     {
+      "at": "cb",
+      "heightCm": 18
+     }
+    ],
+    "wrap": null
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "skirt-length",
+    "drape": "medium",
+    "length": "midi",
+    "extraCm": 0,
+    "silhouette": "a-line",
+    "rings": [
+     {
+      "at": "join",
+      "ratio": 1,
+      "circ": 114
+     },
+     {
+      "at": "hem",
+      "ratio": 1.35,
+      "circ": 153.9
+     }
+    ],
+    "folds": "smooth",
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "hemCm": 0
+    },
+    "slits": [
+     {
+      "at": "cb",
+      "heightCm": 18
+     }
+    ],
+    "wrap": null,
+    "godets": null,
+    "tiers": null
+   }
+  }
+ },
+ {
+  "id": "skirt-length|slits.at=left",
+  "kind": "skirt-length",
+  "field": "slits.at",
+  "value": "left",
+  "status": "D",
+  "phase": "A",
+  "design": {
+   "name": "Fixture skirt-length",
+   "brief": {
+    "concept": "Fixture for skirt-length slits.at left.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "skirt-base",
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    },
+    {
+     "kind": "skirt-length",
+     "cut": {
+      "slits": [
+       {
+        "at": "left",
+        "heightCm": 18
+       }
+      ]
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 1,
+   "cut": {
+    "slits": [
+     {
+      "at": "left",
+      "heightCm": 18
+     }
+    ]
+   },
+   "resolved": {
+    "skirt": {
+     "length": "midi",
+     "extraCm": 0,
+     "silhouette": "a-line",
+     "taper": 0.82,
+     "suns": 1,
+     "godets": {
+      "count": 6,
+      "widthCm": 18,
+      "depthCm": 25
+     },
+     "tiers": {
+      "count": 3,
+      "ruffle": 1.4
+     },
+     "folds": "smooth"
+    },
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "slits": [
+     {
+      "at": "left",
+      "heightCm": 18
+     }
+    ],
+    "wrap": null
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "skirt-length",
+    "drape": "medium",
+    "length": "midi",
+    "extraCm": 0,
+    "silhouette": "a-line",
+    "rings": [
+     {
+      "at": "join",
+      "ratio": 1,
+      "circ": 114
+     },
+     {
+      "at": "hem",
+      "ratio": 1.35,
+      "circ": 153.9
+     }
+    ],
+    "folds": "smooth",
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "hemCm": 0
+    },
+    "slits": [
+     {
+      "at": "left",
+      "heightCm": 18
+     }
+    ],
+    "wrap": null,
+    "godets": null,
+    "tiers": null
+   }
+  }
+ },
+ {
+  "id": "skirt-length|slits.at=right",
+  "kind": "skirt-length",
+  "field": "slits.at",
+  "value": "right",
+  "status": "D",
+  "phase": "A",
+  "design": {
+   "name": "Fixture skirt-length",
+   "brief": {
+    "concept": "Fixture for skirt-length slits.at right.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "skirt-base",
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    },
+    {
+     "kind": "skirt-length",
+     "cut": {
+      "slits": [
+       {
+        "at": "right",
+        "heightCm": 18
+       }
+      ]
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 1,
+   "cut": {
+    "slits": [
+     {
+      "at": "right",
+      "heightCm": 18
+     }
+    ]
+   },
+   "resolved": {
+    "skirt": {
+     "length": "midi",
+     "extraCm": 0,
+     "silhouette": "a-line",
+     "taper": 0.82,
+     "suns": 1,
+     "godets": {
+      "count": 6,
+      "widthCm": 18,
+      "depthCm": 25
+     },
+     "tiers": {
+      "count": 3,
+      "ruffle": 1.4
+     },
+     "folds": "smooth"
+    },
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "slits": [
+     {
+      "at": "right",
+      "heightCm": 18
+     }
+    ],
+    "wrap": null
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "skirt-length",
+    "drape": "medium",
+    "length": "midi",
+    "extraCm": 0,
+    "silhouette": "a-line",
+    "rings": [
+     {
+      "at": "join",
+      "ratio": 1,
+      "circ": 114
+     },
+     {
+      "at": "hem",
+      "ratio": 1.35,
+      "circ": 153.9
+     }
+    ],
+    "folds": "smooth",
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "hemCm": 0
+    },
+    "slits": [
+     {
+      "at": "right",
+      "heightCm": 18
+     }
+    ],
+    "wrap": null,
+    "godets": null,
+    "tiers": null
+   }
+  }
+ },
+ {
+  "id": "skirt-length|slits.at=left-front",
+  "kind": "skirt-length",
+  "field": "slits.at",
+  "value": "left-front",
+  "status": "D",
+  "phase": "A",
+  "design": {
+   "name": "Fixture skirt-length",
+   "brief": {
+    "concept": "Fixture for skirt-length slits.at left-front.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "skirt-base",
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    },
+    {
+     "kind": "skirt-length",
+     "cut": {
+      "slits": [
+       {
+        "at": "left-front",
+        "heightCm": 18
+       }
+      ]
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 1,
+   "cut": {
+    "slits": [
+     {
+      "at": "left-front",
+      "heightCm": 18
+     }
+    ]
+   },
+   "resolved": {
+    "skirt": {
+     "length": "midi",
+     "extraCm": 0,
+     "silhouette": "a-line",
+     "taper": 0.82,
+     "suns": 1,
+     "godets": {
+      "count": 6,
+      "widthCm": 18,
+      "depthCm": 25
+     },
+     "tiers": {
+      "count": 3,
+      "ruffle": 1.4
+     },
+     "folds": "smooth"
+    },
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "slits": [
+     {
+      "at": "left-front",
+      "heightCm": 18
+     }
+    ],
+    "wrap": null
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "skirt-length",
+    "drape": "medium",
+    "length": "midi",
+    "extraCm": 0,
+    "silhouette": "a-line",
+    "rings": [
+     {
+      "at": "join",
+      "ratio": 1,
+      "circ": 114
+     },
+     {
+      "at": "hem",
+      "ratio": 1.35,
+      "circ": 153.9
+     }
+    ],
+    "folds": "smooth",
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "hemCm": 0
+    },
+    "slits": [
+     {
+      "at": "left-front",
+      "heightCm": 18
+     }
+    ],
+    "wrap": null,
+    "godets": null,
+    "tiers": null
+   }
+  }
+ },
+ {
+  "id": "skirt-length|slits.at=right-front",
+  "kind": "skirt-length",
+  "field": "slits.at",
+  "value": "right-front",
+  "status": "D",
+  "phase": "A",
+  "design": {
+   "name": "Fixture skirt-length",
+   "brief": {
+    "concept": "Fixture for skirt-length slits.at right-front.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "skirt-base",
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    },
+    {
+     "kind": "skirt-length",
+     "cut": {
+      "slits": [
+       {
+        "at": "right-front",
+        "heightCm": 18
+       }
+      ]
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 1,
+   "cut": {
+    "slits": [
+     {
+      "at": "right-front",
+      "heightCm": 18
+     }
+    ]
+   },
+   "resolved": {
+    "skirt": {
+     "length": "midi",
+     "extraCm": 0,
+     "silhouette": "a-line",
+     "taper": 0.82,
+     "suns": 1,
+     "godets": {
+      "count": 6,
+      "widthCm": 18,
+      "depthCm": 25
+     },
+     "tiers": {
+      "count": 3,
+      "ruffle": 1.4
+     },
+     "folds": "smooth"
+    },
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "slits": [
+     {
+      "at": "right-front",
+      "heightCm": 18
+     }
+    ],
+    "wrap": null
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "skirt-length",
+    "drape": "medium",
+    "length": "midi",
+    "extraCm": 0,
+    "silhouette": "a-line",
+    "rings": [
+     {
+      "at": "join",
+      "ratio": 1,
+      "circ": 114
+     },
+     {
+      "at": "hem",
+      "ratio": 1.35,
+      "circ": 153.9
+     }
+    ],
+    "folds": "smooth",
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "hemCm": 0
+    },
+    "slits": [
+     {
+      "at": "right-front",
+      "heightCm": 18
+     }
+    ],
+    "wrap": null,
+    "godets": null,
+    "tiers": null
+   }
+  }
+ },
+ {
+  "id": "skirt-length|slits.heightCm=*",
+  "kind": "skirt-length",
+  "field": "slits.heightCm",
+  "value": "*",
+  "status": "D",
+  "phase": "A",
+  "design": {
+   "name": "Fixture skirt-length",
+   "brief": {
+    "concept": "Fixture for skirt-length slits.heightCm *.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "skirt-base",
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    },
+    {
+     "kind": "skirt-length",
+     "cut": {
+      "slits": [
+       {
+        "at": "cb",
+        "heightCm": 40
+       }
+      ]
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 1,
+   "cut": {
+    "slits": [
+     {
+      "at": "cb",
+      "heightCm": 40
+     }
+    ]
+   },
+   "resolved": {
+    "skirt": {
+     "length": "midi",
+     "extraCm": 0,
+     "silhouette": "a-line",
+     "taper": 0.82,
+     "suns": 1,
+     "godets": {
+      "count": 6,
+      "widthCm": 18,
+      "depthCm": 25
+     },
+     "tiers": {
+      "count": 3,
+      "ruffle": 1.4
+     },
+     "folds": "smooth"
+    },
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "slits": [
+     {
+      "at": "cb",
+      "heightCm": 40
+     }
+    ],
+    "wrap": null
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "skirt-length",
+    "drape": "medium",
+    "length": "midi",
+    "extraCm": 0,
+    "silhouette": "a-line",
+    "rings": [
+     {
+      "at": "join",
+      "ratio": 1,
+      "circ": 114
+     },
+     {
+      "at": "hem",
+      "ratio": 1.35,
+      "circ": 153.9
+     }
+    ],
+    "folds": "smooth",
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "hemCm": 0
+    },
+    "slits": [
+     {
+      "at": "cb",
+      "heightCm": 40
+     }
+    ],
+    "wrap": null,
+    "godets": null,
+    "tiers": null
+   }
+  }
+ }
+]

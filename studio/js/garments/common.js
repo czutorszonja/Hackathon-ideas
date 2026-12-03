@@ -15,8 +15,36 @@
 //   outline segments (makePiece refuses repeats), as in drafting.js.
 //   copies = per fabric (every module is cut once in the side-1 print fabric
 //   and once in the side-2 plain fabric, then bagged out: seams enclosed).
-//   marks: [{type:'button'|'buttonhole'|'tab'|'eyelet'|'slit'|'position', at:[x,y], angle?, label?}]
+//   marks: [{type:'button'|'buttonhole'|'tab'|'eyelet'|'slit'|'position'|'snap'|'zip', at:[x,y], angle?, label?}]
 //   ('position': where the back band's end sits at a waist-tab setting.)
+//
+// Shared drafting API for designed pieces (published 6 Dec for the bodice, sleeve and
+// lower drafters). Every key below is added to a piece only when it is used, so a piece
+// drafted without them is byte for byte what it was before.
+//   makePiece({..., cutSingle: true})
+//       A one-sided piece (an asymmetric front, a one-sided sleeve, a wrap skirt): cut 1
+//       in each fabric, never a pair, never on a fold. piece.cutSingle = true and
+//       piece.cut = SINGLE_CUT_TEXT ("Cut 1 in each fabric (right sides together)"): the
+//       two fabrics are cut together, right sides facing, so the side-2 layer comes out as
+//       the mirror image that bags out onto side 1. estimateFabric lays such a piece once,
+//       right side up (face down in the side-2 lay, opts.face 'side2'), and never on a
+//       folded lay; layoutToSVG labels it "cut 1".
+//   makePiece({..., holes: [{outline, allowCm?, label?}]})
+//       Inner holes (cut-outs, keyholes): outline = the stitching line of the hole. The cut
+//       line is drawn allowCm (default 1 cm) inside the hole; the two layers are stitched
+//       round it before bagging, clipped and turned through. piece.holes = [{outline,
+//       cutLine, label?}]. patternToSVG and the print tiles draw them (the cut-away part
+//       shaded), layoutToSVG shows them, labels keep clear of them (labels.js).
+//   makePiece({..., faceSwap: 'note'})
+//       A panel cut the other way round (a princess panel that shows side 2 outside): its
+//       outer layer comes from the side-2 fabric and its inner layer from the side-1 print.
+//       Each fabric still gets one of it, so estimateFabric's totals are unchanged; it adds
+//       a note naming the panel (piece.faceSwap = the note, or a plain default).
+//   makePiece({..., pleats: [{x, intakeCm, edges: ['waist', 'join']}]})
+//       Pleat intake let into a piece: finishedEdgeLength() subtracts it on the named edges,
+//       so an edge "with the pleats closed" can be checked against its target.
+//   mirrorOutline(outline, segEdge)   the same outline mirrored about x = 0, tags kept.
+//   cutText(copies, onFold, single)   the cutting words ('Cut 1 in each fabric (right sides together)').
 
 import { _internals as D, estimateFabric as estimateFabricD, layoutToSVG as layoutToSVGD, escapeXml } from '../drafting.js';
 import * as S from '../standard.js';
@@ -364,7 +392,9 @@ export function prepareModule(input, { required, girthKeys, optionSpec = {}, opt
 // ---------------------------------------------------------------------------
 
 /** Reversible cutting text. copies = per fabric. */
-export function cutText(copies, onFold) {
+export const SINGLE_CUT_TEXT = 'Cut 1 in each fabric (right sides together)';
+export function cutText(copies, onFold, single = false) {
+  if (single) return SINGLE_CUT_TEXT;
   if (onFold) return `Cut ${copies} on fold in each fabric`;
   if (copies === 2) return 'Cut 2 in each fabric (a pair)';
   return `Cut ${copies} in each fabric`;
@@ -423,18 +453,45 @@ export function makePiece(o) {
   // an outward offset loops back on itself where a curve turns tighter than its allowance
   // (a dart leg, a short step at a corner): cut those swallowtails out (a cutter clips there)
   const cutLine = UG.removeLoops(offsetPolygon(pts, segAllow).filter((q, i, a) => i === 0 || dist(q, a[i - 1]) >= 0.005));
+  const single = !!o.cutSingle;
+  const copies = single ? 1 : o.copies, onFold = single ? false : !!o.onFold;
   const piece = {
-    id: o.id, name: o.name, cut: cutText(o.copies, !!o.onFold), copies: o.copies, onFold: !!o.onFold, fabric: 'both',
+    id: o.id, name: o.name, cut: cutText(copies, onFold, single), copies, onFold, fabric: 'both',
     outline: pts, cutLine, darts: o.darts || [], grainline: o.grainline, notches: o.notches || [],
     labels: o.labels || [], guides: o.guides || [], marks: o.marks || [],
     edges: null, edgeRuns: edgeRunsFrom(tags), edgeTags: tags, segmentAllowances: segAllow, bbox: null,
   };
+  // the shared API keys, only when used (a piece without them is unchanged)
+  if (single) piece.cutSingle = true;
+  if (Array.isArray(o.holes) && o.holes.length) piece.holes = o.holes.map(holeOf);
+  if (o.faceSwap) piece.faceSwap = typeof o.faceSwap === 'string' ? o.faceSwap : `The ${String(o.name).toLowerCase()} is face-swapped: its outer layer is cut from the side-2 plain and its inner layer from the side-1 print, so the plain shows on it when side 1 is worn out.`;
+  if (Array.isArray(o.pleats) && o.pleats.length) piece.pleats = o.pleats.map((p) => ({ x: p.x, intakeCm: p.intakeCm, edges: (p.edges || ['waist']).slice(), ...(p.style ? { style: p.style } : {}) }));
   piece.edges = edgeRangesFrom(piece.edgeRuns);
   for (const e of Object.keys(piece.edgeRuns)) if (!piece.edges[e]) throw new Error(`edge "${e}" of ${o.id} is not one run; give each edge its own name`);
   const bb = bboxOf(cutLine);
   translatePiece(piece, -bb.x, -bb.y);
   piece.bbox = { x: 0, y: 0, width: r4(bb.width), height: r4(bb.height) };
   return tidyLabels(piece); // no label across the stitching line, the grainline or another label
+}
+
+/** A hole of a piece: its stitching line (clockwise) and its cut line allowCm inside it. */
+function holeOf(h) {
+  let pts = (Array.isArray(h) ? h : h.outline).map((p) => p.slice());
+  if (signedArea(pts) < 0) pts = pts.reverse(); // clockwise, as the outer outline
+  const a = isNum(h.allowCm) ? h.allowCm : 1;
+  // offsetPolygon moves a clockwise polygon outward: run it the other way round to move inward
+  const ccw = pts.slice().reverse();
+  const cut = UG.removeLoops(offsetPolygon(ccw, ccw.map(() => a)).filter((q, i, arr) => i === 0 || dist(q, arr[i - 1]) >= 0.005)).reverse();
+  return { outline: pts, cutLine: cut, allowCm: a, ...(h.label ? { label: String(h.label) } : {}) };
+}
+
+/** An outline mirrored about x = 0 (the other side of the body), still clockwise, each segment keeping its tag. */
+export function mirrorOutline(outline, segEdge) {
+  const n = outline.length;
+  const pts = outline.map(([x, y]) => [-x, y]).reverse();
+  // segment i of the mirrored list runs from mirrored point n-1-i to n-2-i: the original segment n-2-i
+  const tags = pts.map((_, i) => segEdge[(n - 2 - i + n) % n]);
+  return { outline: pts, segEdge: tags };
 }
 
 export function translatePiece(piece, dx, dy) {
@@ -447,6 +504,8 @@ export function translatePiece(piece, dx, dy) {
   piece.labels = piece.labels.map((l) => ({ ...l, at: T(l.at) }));
   piece.guides = piece.guides.map((g) => ({ ...g, from: T(g.from), to: T(g.to), ...(g.points ? { points: g.points.map(T) } : {}) }));
   piece.marks = piece.marks.map((m) => ({ ...m, at: T(m.at) }));
+  if (piece.holes) piece.holes = piece.holes.map((h) => ({ ...h, outline: h.outline.map(T), cutLine: h.cutLine.map(T) }));
+  if (piece.pleats) piece.pleats = piece.pleats.map((p) => ({ ...p, x: r4(p.x + dx) }));
 }
 
 /** Length of a named edge of a finished piece, measured on the stitching line. */
@@ -460,6 +519,7 @@ export function edgeLength(piece, edge) {
 export function finishedEdgeLength(piece, edge) {
   let L = edgeLength(piece, edge);
   for (const d of piece.darts) if (d.edge === edge || (!d.edge && edge === 'waist')) L -= d.cap ? dist(d.legs[0], d.cap) + dist(d.cap, d.legs[1]) : d.intakeCm;
+  for (const p of piece.pleats || []) if (p.edges.includes(edge)) L -= p.intakeCm; // with the pleats closed
   return L;
 }
 
@@ -740,6 +800,45 @@ export function ventSpec(hipY) {
   return { depthCm: Math.min(V.depthCm, Math.max(V.minDepthCm, hipY - V.minAboveHipCm)), lapCm: V.lapCm };
 }
 
+/** y of a (roughly horizontal) edge at x, from the outline segments tagged `tag`. */
+export function edgeYAt(outline, segEdge, tag, x) {
+  const n = outline.length;
+  for (let i = 0; i < n; i++) {
+    if (segEdge[i] !== tag) continue;
+    const a = outline[i], b = outline[(i + 1) % n];
+    if ((x - a[0]) * (x - b[0]) <= 0 && Math.abs(b[0] - a[0]) > 1e-12) return a[1] + ((b[1] - a[1]) * (x - a[0])) / (b[0] - a[0]);
+  }
+  const pts = outline.filter((q, i) => segEdge[i] === tag);
+  return pts.reduce((best, q) => (Math.abs(q[0] - x) < Math.abs(best[0] - x) ? q : best), pts[0])[1];
+}
+/**
+ * The point `d` cm up a seam (tag) from the corner where it meets `endTag` (the hem or join
+ * edge), measured along the seam: {at, bottom, path (bottom -> at), inward (unit normal into the piece)}.
+ */
+export function pointUpEdge(outline, segEdge, tag, endTag, d) {
+  const n = outline.length;
+  let k = -1;
+  for (let i = 0; i < n; i++) if (segEdge[i] === tag && segEdge[(i + 1) % n] === endTag) { k = (i + 1) % n; break; }
+  if (k < 0) for (let i = 0; i < n; i++) if (segEdge[(i - 1 + n) % n] === endTag && segEdge[i] === tag) { k = i; break; }
+  if (k < 0) throw new Error(`no ${tag} seam meets the ${endTag} edge`);
+  // walk away from the corner along the seam
+  const forward = segEdge[k] === tag;
+  const path = [outline[k]];
+  let i = k, acc = 0, at = outline[k];
+  for (let g = 0; g < n; g++) {
+    const j = forward ? (i + 1) % n : (i - 1 + n) % n;
+    if ((forward ? segEdge[i] : segEdge[j]) !== tag) break;
+    const L = dist(outline[i], outline[j]);
+    if (acc + L >= d) { at = lerpPt(outline[i], outline[j], (d - acc) / L); path.push(at); acc = d; break; }
+    acc += L; i = j; at = outline[j]; path.push(at);
+  }
+  const dir = unit(sub(path[path.length - 1], path[Math.max(0, path.length - 2)]));
+  let inward = [-dir[1], dir[0]];
+  const c = outline.reduce((s, q) => [s[0] + q[0] / n, s[1] + q[1] / n], [0, 0]);
+  if ((c[0] - at[0]) * inward[0] + (c[1] - at[1]) * inward[1] < 0) inward = mul(inward, -1);
+  return { at, bottom: outline[k], path, inward };
+}
+
 /** Width of a piece outline (before seam allowance) at height y. */
 export function widthAtY(outline, y) {
   const xs = hCrossings(outline, y);
@@ -960,6 +1059,14 @@ export function pieceSVG(piece, showSA = true) {
   const k = '#111';
   if (showSA) out.push(`<polygon points="${ptsAttr(piece.cutLine)}" fill="#fff" stroke="${k}" stroke-width="0.04" stroke-dasharray="0.5 0.25"/>`);
   out.push(`<polygon points="${ptsAttr(piece.outline)}" fill="${showSA ? 'none' : '#fff'}" stroke="${k}" stroke-width="0.06"/>`);
+  // inner holes: the part cut away is shaded; solid = stitching line, dashed = cut line
+  for (const h of piece.holes || []) {
+    const cutAway = showSA ? h.cutLine : h.outline;
+    out.push(`<polygon points="${ptsAttr(cutAway)}" fill="#e4e4e4" stroke="${k}" stroke-width="0.04"${showSA ? ' stroke-dasharray="0.5 0.25"' : ''}/>`);
+    out.push(`<polygon points="${ptsAttr(h.outline)}" fill="none" stroke="${k}" stroke-width="0.06"/>`);
+    const c = h.outline.reduce((a, q) => [a[0] + q[0] / h.outline.length, a[1] + q[1] / h.outline.length], [0, 0]);
+    out.push(`<text x="${n2(c[0])}" y="${n2(c[1] + 0.15)}" font-size="0.4" text-anchor="middle" fill="#555">${escapeXml(h.label || 'cut out')}</text>`);
+  }
   for (const g of piece.guides || []) {
     if (g.kind === 'fold') {
       const d = unit(sub(g.to, g.from));
@@ -1009,6 +1116,11 @@ export function pieceSVG(piece, showSA = true) {
       out.push(`<circle cx="${n2(x)}" cy="${n2(y)}" r="0.35" fill="none" stroke="${k}" stroke-width="0.05"/><circle cx="${n2(x)}" cy="${n2(y)}" r="0.15" fill="${k}"/>`);
     } else if (mk.type === 'position') {
       out.push(`<line x1="${n2(x - 1.5)}" y1="${n2(y)}" x2="${n2(x + 1.5)}" y2="${n2(y)}" stroke="${k}" stroke-width="0.04" stroke-dasharray="0.2 0.12"/>`);
+    } else if (mk.type === 'snap') {
+      out.push(`<circle cx="${n2(x)}" cy="${n2(y)}" r="0.5" fill="none" stroke="${k}" stroke-width="0.04"/><circle cx="${n2(x)}" cy="${n2(y)}" r="0.18" fill="none" stroke="${k}" stroke-width="0.04"/>`);
+    } else if (mk.type === 'zip') {
+      const a = ((mk.angle || 0) * Math.PI) / 180, dx = Math.cos(a) * 0.7, dy = Math.sin(a) * 0.7;
+      out.push(`<line x1="${n2(x - dx)}" y1="${n2(y - dy)}" x2="${n2(x + dx)}" y2="${n2(y + dy)}" stroke="${k}" stroke-width="0.1"/>`);
     } else if (mk.type === 'tab') {
       out.push(`<rect x="${n2(x - 0.9)}" y="${n2(y - 0.35)}" width="1.8" height="0.7" fill="none" stroke="${k}" stroke-width="0.04" stroke-dasharray="0.15 0.1"/>`);
     } else {
@@ -1152,7 +1264,8 @@ export function estimateFabric(x, opts = {}) {
   const pieces = piecesOf(x);
   const o = opts && typeof opts === 'object' ? opts : {};
   // the page asks again on every change: the same pieces on the same cloth give the same lay
-  const key = `${o.fabricWidthCm}|${o.directional}|${layoutKey(pieces)}`;
+  if (o.face !== undefined && o.face !== 'side1' && o.face !== 'side2') return refuse('face', "Face must be 'side1' or 'side2'.");
+  const key = `${o.fabricWidthCm}|${o.directional}|${o.face || ''}|${layoutKey(pieces)}`;
   if (LAY_CACHE.has(key)) return structuredClone(LAY_CACHE.get(key));
   const r = estimateFabricUncached(pieces, opts);
   if (r.ok) {
@@ -1168,21 +1281,27 @@ function layoutKey(pieces) {
   const mix = (n) => { h = Math.imul(h ^ (Math.round(n * 100) | 0), 16777619); };
   for (const p of pieces) {
     for (let i = 0; i < p.id.length; i++) mix(p.id.charCodeAt(i));
-    mix(p.copies); mix(p.onFold ? 1 : 0);
+    mix(p.copies); mix(p.onFold ? 1 : 0); mix(p.cutSingle ? 1 : 0);
+    // the shared-API notes name the piece and carry the face-swap words
+    for (const t of [p.cutSingle ? p.name : '', p.faceSwap || '']) for (let i = 0; i < t.length; i++) mix(t.charCodeAt(i));
     for (const [px, py] of p.cutLine) { mix(px); mix(py); }
   }
   return `${pieces.length}:${(h >>> 0).toString(36)}`;
 }
 
 function estimateFabricUncached(pieces, opts) {
-  const base = estimateFabricD({ pieces }, opts);
-  if (!base.ok) return base;
+  const base0 = estimateFabricD({ pieces }, opts);
+  if (!base0.ok) return base0;
+  const extra = sharedNotes(pieces, opts);
+  const base = extra.length ? { ...base0, notes: [...base0.notes, ...extra] } : base0;
   const fw = base.fabricWidthCm, directional = base.directional;
+  const side2 = opts && opts.face === 'side2';
   let best = null;
-  const modes = pieces.some((p) => p.onFold) ? [true, false] : [false];
+  // a cut-single piece is never cut through a folded lay (that would give a mirrored spare)
+  const modes = pieces.some((p) => p.onFold) && !pieces.some((p) => p.cutSingle) ? [true, false] : [false];
   // cloth without a one-way print may also be cut as if it had one, so it never needs more
   for (const folded of modes) for (const oneWay of directional ? [true] : [true, false]) {
-    const r = packOutlines(pieces, folded ? fw / 2 : fw, folded, oneWay);
+    const r = packOutlines(pieces, folded ? fw / 2 : fw, folded, oneWay, side2);
     if (r && (!best || r.lengthCm < best.lengthCm - 1e-6)) best = r;
   }
   if (!best || best.lengthCm >= base.lengthCm - 1e-6) return { ...base, packedBy: 'box' };
@@ -1200,8 +1319,22 @@ function estimateFabricUncached(pieces, opts) {
   }
   notes.push(`Pieces are packed by their outlines, so they nest into each other's curves. All grainlines run parallel to the selvedge.${directional ? ' One-way fabric: every piece points the same way.' : ' Some pieces are turned head to tail to save fabric (fine on fabric without a one-way print or nap).'}`);
   notes.push(`Layout length ${fmt(lengthCm)} cm, rounded up to the next 10 cm plus ${allowance} cm for straightening the grain and shrinkage.`);
+  notes.push(...extra);
   return { ok: true, lengthCm, recommendedMetres, foldedWidthCm: r4(best.usable), folded: best.folded, fabricWidthCm: fw, directional, layout: best.layout, notes, packedBy: 'outline' };
 }
+
+/** Notes for cut-single and face-swapped pieces (the shared API); [] when there are none. */
+function sharedNotes(pieces, opts) {
+  const out = [];
+  const singles = pieces.filter((p) => p.cutSingle);
+  if (singles.length) {
+    const names = singles.map((p) => p.name.toLowerCase());
+    out.push(`Cut 1, not a pair: the ${joinNames(names)} ${names.length === 1 ? 'is' : 'are'} one-sided, so ${names.length === 1 ? 'it is' : 'each is'} laid once, ${opts && opts.face === 'side2' ? 'pattern face down on the side-2 plain' : 'pattern face up'}. Simplest: lay the two fabrics right sides together and cut both at once, so the side-2 layer is the mirror image that bags out onto side 1.`);
+  }
+  for (const p of pieces.filter((q) => q.faceSwap)) out.push(`${p.faceSwap} Each fabric still gets one of every piece, so the amounts are unchanged.`);
+  return out;
+}
+const joinNames = (xs) => (xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
 
 const PACK = Object.freeze({ cellCm: 0.5, gapCm: 0.3 });
 
@@ -1222,7 +1355,7 @@ function columnSpans(polys, width) {
 }
 
 /** Bottom-left fill of real outlines on cloth `usable` cm wide; null if a piece is too wide. */
-function packOutlines(pieces, usable, folded, directional) {
+function packOutlines(pieces, usable, folded, directional, side2 = false) {
   const c = PACK.cellCm, g = PACK.gapCm;
   const ncol = Math.floor(usable / c + 1e-9);
   const shapes = [];
@@ -1237,6 +1370,7 @@ function packOutlines(pieces, usable, folded, directional) {
       if (p.onFold) add1({ foldOnly: true, copies: 1 });
       else for (let k = 0; k < Math.ceil(p.copies / 2); k++) add1({ copies: 2 });
     } else if (p.onFold) add1({ opened: true, copies: 1 });
+    else if (p.cutSingle) add1({ flipped: side2, copies: 1 });
     else for (let k = 0; k < p.copies; k++) add1({ flipped: k % 2 === 1, copies: 1 });
   }
   if (shapes.some((sh) => sh.variants[0].spans.length > ncol)) return null;

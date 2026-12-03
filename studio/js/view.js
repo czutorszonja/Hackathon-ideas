@@ -1,16 +1,22 @@
 // SZUGAR Studio page view: renders App.page's state into the DOM and turns the page's own
 // controls into the page object's operations. Browser only (js/app.js loads it when the
-// page is a real document). Never moves focus on its own; a refused form puts focus on
+// page is a real document). The design workspace has its own modules: design-dock.js (the
+// reference tray and the New look / Edit / Options control), look-card.js, options-strip.js
+// and lookbook-view.js; this file starts them and keeps them in step with the page. Never moves focus on its own; a refused form puts focus on
 // the field to fix, a list it rebuilds keeps focus on the control that had it, and a
 // control the visitor pressed that goes away (a removed card, the collective's button)
 // hands focus to the nearest sensible place.
 import { MODULES, KINDS } from "./garments/index.js";
 import * as S from "./standard.js";
-import { moduleName, optionsText, optionLabel, faceSpec, _internals } from "./app.js";
+import { moduleName, optionsText, optionLabel, faceSpec, presetState, isDesignedPreset, _internals } from "./app.js";
 import * as keep from "./keep.js";
 import { StepsBar } from "./steps-bar.js";
+import { DesignDock } from "./design-dock.js";
+import { LookCard } from "./look-card.js";
+import { OptionsStrip } from "./options-strip.js";
+import { LookbookView } from "./lookbook-view.js";
 import {
-  SITE, COLLECTIVE, FACE_COLOURS, SIDE1_PRINTS, PRINT_NAMES, PRESETS, STARTER_MEASUREMENTS,
+  SITE, COLLECTIVE, FACE_COLOURS, SIDE1_PRINTS, PRINT_NAMES, STARTER_MEASUREMENTS,
 } from "./config.js";
 
 const { MEASUREMENT_LABELS } = _internals;
@@ -57,14 +63,51 @@ const OPTIONAL_KEYS = ["upperArm", "thigh", "backLength", "armLength"];
 const COLLECTIVE_FIRST = 3;
 // the ready-made outfits' button words (config.js keeps the full labels the assistant reads)
 const PRESET_SHORT = { "cargo-set": "Cargo set", "column": "Chrome column", "wide-legs": "Wide legs" };
-/** The ready-made outfit the outfit is now, piece for piece, or null. */
-function presetInUse(modules) {
+/**
+ * The ready-made looks shown as chips: every preset not marked legacy (legacy ones stay accepted by
+ * usePreset and the assistant, critique 14). With none marked yet, every preset is shown.
+ */
+export function chipPresets(presets) {
+  const shown = presets.filter((p) => !p.legacy);
+  return shown.length ? shown : presets.slice();
+}
+const presetCache = new Map();
+/** The modules a designed preset puts on the page (checked once by the design rules), or null. */
+function presetModules(p) {
+  if (!presetCache.has(p)) {
+    let mods = null;
+    try { const st = presetState(p); mods = st.ok ? st.modules : null; } catch { mods = null; }
+    presetCache.set(p, mods);
+  }
+  return presetCache.get(p);
+}
+/**
+ * The ready-made look the outfit is now, piece for piece, or null. A designed preset compares the
+ * cut and the fabric behaviour of every piece (so an edited look no longer shows it pressed); a
+ * legacy one compares the Standard options of pieces that carry no cut.
+ */
+export function presetInUse(modules, presets) {
   const same = (a, b) => JSON.stringify(Object.entries(a).sort()) === JSON.stringify(Object.entries(b).sort());
-  const p = PRESETS.find((x) => x.modules.length === modules.length && x.modules.every((m, i) => {
-    const mod = modules[i];
-    return !mod.source && mod.kind === m.kind && same(mod.options || {}, { ...MODULES[m.kind].defaults, ...m.options });
-  }));
+  const p = presets.find((x) => {
+    if (isDesignedPreset(x)) {
+      const exp = presetModules(x);
+      return !!exp && exp.length === modules.length && exp.every((e, i) => {
+        const mod = modules[i];
+        return !mod.source && mod.kind === e.kind && JSON.stringify(mod.cut || null) === JSON.stringify(e.cut || null) && (mod.drape || "medium") === (e.drape || "medium");
+      });
+    }
+    return x.modules.length === modules.length && x.modules.every((m, i) => {
+      const mod = modules[i];
+      return !mod.source && !mod.cut && mod.kind === m.kind && same(mod.options || {}, { ...MODULES[m.kind].defaults, ...m.options });
+    });
+  });
   return p ? p.id : null;
+}
+/** A chip's words: a designed look's name ("ORBIT"), or a legacy outfit's short label. */
+function chipText(p) {
+  const short = p.name || PRESET_SHORT[p.id];
+  const full = String(p.label || "");
+  return { text: short || full, label: short && full && full.toLowerCase() !== short.toLowerCase() ? `${short}: ${full.toLowerCase()}` : null };
 }
 
 /**
@@ -117,23 +160,54 @@ export class PageView {
   }
 
   init() {
+    const rebuild = (c, k, b) => this.rebuild(c, k, b);
+    this.dock = new DesignDock(this.page, { setMsg: (n, t, k) => this.setMsg(n, t, k), rebuild });
+    this.card = new LookCard(this.page, { rebuild, stageKey: () => this.stageKey(), onSay: (t) => this.setMsg($("#refs-msg"), t) });
+    this.options = new OptionsStrip(this.page, { rebuild });
+    this.lookbook = new LookbookView(this.page, { onClosed: () => { if (this.page.preview.lookbook) this.page.setPreview({ lookbook: false }); } });
     this.bindTabs();
     this.bindMeasure();
     this.bindFit();
     this.bindScan();
     this.bindOutfit();
     this.bindPreview();
+    this.dock.bind();
+    this.card.bind();
+    this.options.bind();
     this.bindPattern();
+    this.bindEngine();
     this.bindFabric();
     this.renderStatic();
     this.restoreWork();
+    const asked = this.lookFromUrl();
     this.page.onChange(() => { this.render(); this.saveSoon(); });
     this.render();
     this.lazyPreview();
     this.bindCollectiveStart();
+    void asked;
     this.keepDeepLink();
     this.steps = new StepsBar(this.page);
     this.steps.start();
+  }
+
+  /**
+   * ?look=<id> (the collection pages link with it): that ready-made look goes on the figure and the
+   * page goes to the workspace. The address loses the parameter afterwards, so a reload keeps the
+   * visitor's own work. Returns true when a look was asked for.
+   */
+  lookFromUrl() {
+    let id = null;
+    try { id = new URL(location.href).searchParams.get("look"); } catch { id = null; }
+    if (!id) return false;
+    const r = this.page.usePreset(id);
+    if (!r.ok) this.outfitMsg($("#outfit-msg"), `There is no ready-made look called ${id}. ${r.reason}`, "bad");
+    try {
+      const u = new URL(location.href);
+      u.searchParams.delete("look");
+      if (r.ok && !u.hash) u.hash = "preview";
+      history.replaceState(history.state, "", u.pathname + u.search + u.hash);
+    } catch { /* the address stays as it was */ }
+    return r.ok;
   }
 
   // ----- the visitor's work, kept in this tab (Back or a reload finds it as it was) -----
@@ -556,18 +630,19 @@ export class PageView {
   // ----- outfit -----
   bindOutfit() {
     const presets = $("#presets");
-    for (const p of PRESETS) {
-      // a short label that fits a phone; the full one is said too, after it
-      const short = PRESET_SHORT[p.id];
-      presets.append(el("button", { type: "button", class: "btn ghost small", dataset: { preset: p.id }, "aria-pressed": "false", "aria-label": short ? `${short}: ${p.label.toLowerCase()}` : null, text: short || p.label }));
+    for (const p of chipPresets(this.page.presets)) {
+      // a short label that fits a phone (a look's name); the full one is said too, after it
+      const t = chipText(p);
+      presets.append(el("button", { type: "button", class: `btn ghost small${isDesignedPreset(p) ? " chip-look" : ""}`, dataset: { preset: p.id }, "aria-pressed": "false", "aria-label": t.label, text: t.text }));
     }
     presets.addEventListener("click", (e) => {
       const b = e.target.closest("[data-preset]");
       if (!b) return;
       this.editOpen = null;
       const r = this.page.usePreset(b.dataset.preset);
-      const label = PRESETS.find((p) => p.id === b.dataset.preset).label;
-      this.outfitMsg($("#outfit-msg"), r.ok ? `Outfit changed to: ${label.toLowerCase()}.` : r.reason, r.ok ? "ok" : "bad");
+      const p = this.page.presets.find((x) => x.id === b.dataset.preset);
+      const words = p.name ? `${p.name}, ${String(p.label || "").toLowerCase()}` : String(p.label).toLowerCase();
+      this.outfitMsg($("#outfit-msg"), r.ok ? `Outfit changed to: ${words.replace(/^(.+?), \1$/i, "$1")}.` : r.reason, r.ok ? "ok" : "bad");
     });
 
     // add a studio piece
@@ -623,6 +698,14 @@ export class PageView {
       if (r) this.outfitMsg($("#outfit-msg"), r.ok ? "" : r.reason, r.ok ? "" : "bad");
     });
     list.addEventListener("click", (e) => {
+      // the piece's name picks it for "Edit this look" (aria-pressed; a glow on it in 3D)
+      const pick = e.target.closest("[data-pick]");
+      if (pick) {
+        const i = Number(pick.dataset.pick);
+        const sel = this.page.selection;
+        this.page.select(sel && sel.pieceIndex === i ? null : { pieceIndex: i });
+        return;
+      }
       // Edit opens the row's options, fit sentence and cloth in place (kept open across redraws)
       const edit = e.target.closest("[data-edit]");
       if (edit) {
@@ -854,6 +937,38 @@ export class PageView {
     if (this.lastChange !== page.preview.bodyChangeCm) { ctl.setBodyChange(page.preview.bodyChangeCm); this.lastChange = page.preview.bodyChangeCm; }
     ctl.setMotion(page.preview.motion);
     ctl.setAutoRotate(page.preview.autoRotate);
+    if (typeof ctl.setOutline === "function" && !!ctl.outline !== !!page.preview.outline) ctl.setOutline(!!page.preview.outline);
+    this.highlightPiece(ctl, drafts);
+  }
+
+  /** A string that changes whenever the garments on the stage, the side out or the outline do. */
+  stageKey() {
+    if (!this.page.previewController || !this.lastOutfitKey) return "";
+    return `${this.lastOutfitKey}|${this.page.preview.face}|${this.page.preview.outline ? 1 : 0}|${this.lastBodyKey}`;
+  }
+
+  /**
+   * The picked piece glows softly in 3D (an emissive rim on its cloth), so the visitor sees what
+   * "Edit this look" will change. Uses preview3d's setHighlight when it has one.
+   */
+  highlightPiece(ctl, drafts) {
+    const sel = this.page.selection;
+    const idx = sel && Number.isInteger(sel.pieceIndex) ? drafts.findIndex((d) => d.index === sel.pieceIndex) : -1;
+    const key = `${this.lastOutfitKey}|${idx}|${this.page.preview.outline ? 1 : 0}`;
+    if (key === this.lastHighlight) return;
+    this.lastHighlight = key;
+    if (typeof ctl.setHighlight === "function") { ctl.setHighlight(idx); return; }
+    const group = ctl._three && ctl._three.outfitGroup;
+    if (!group) return;
+    const cloth = group.children.filter((m) => /:cloth$/.test(m.name || ""));
+    cloth.forEach((m, i) => {
+      const mat = m.userData && m.userData.faceMat;
+      if (!mat || !mat.emissive) return;
+      const on = i === idx && !this.page.preview.outline;
+      mat.emissive.setRGB(on ? 0.05 : 0, on ? 0.33 : 0, on ? 0.4 : 0);
+      mat.emissiveIntensity = on ? 1 : 0;
+    });
+    ctl.setFace(this.page.preview.face); // redraws
   }
 
   // ----- patterns -----
@@ -915,6 +1030,82 @@ export class PageView {
     setTimeout(done, 1000);
   }
 
+  // ----- the Pattern Making engine (made to measure, in this browser) -----
+  bindEngine() {
+    const msg = $("#engine-msg");
+    const bar = $("#engine-progress");
+    // the page asks before the one-time download; the visitor answers in a small dialog
+    this.page.engineConfirm = (info) => this.confirmEngine(info);
+    this.page.engineProgress = (p) => {
+      bar.hidden = false;
+      if (Number.isFinite(p && p.fraction)) bar.value = Math.max(0, Math.min(1, p.fraction)); else bar.removeAttribute("value");
+      const words = { download: "Downloading the pattern engine", ready: "Starting the pattern engine", drafting: "Drafting your pattern", done: "Done" }[p && p.stage] || "Working";
+      this.setMsg(msg, `${words}…${Number.isFinite(p && p.fraction) ? ` ${Math.round(p.fraction * 100)}%` : ""}`);
+    };
+    $("#engine-draft").addEventListener("click", async () => {
+      const btn = $("#engine-draft");
+      btn.disabled = true;
+      this.setMsg(msg, "Asking the pattern engine…");
+      try {
+        const r = await this.page.draftPatternWithEngine({ format: $("#engine-format").value });
+        if (!r.ok) this.setMsg(msg, r.reason, "bad");
+        else {
+          const ok = r.pieces.filter((p) => p.ok).length;
+          this.setMsg(msg, `${ok} of ${r.pieces.length} piece${r.pieces.length > 1 ? "s" : ""} drafted by the engine. ${r.label || ""} ${r.advice || ""}`.replace(/\s+/g, " ").trim(), ok ? "ok" : "bad");
+        }
+      } catch (err) {
+        console.error(err);
+        this.setMsg(msg, "The pattern engine could not run in this browser. The studio's own patterns above still work.", "bad");
+      } finally {
+        btn.disabled = false;
+        bar.hidden = true;
+      }
+    });
+    $("#engine-files").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-engine-file]");
+      if (!b) return;
+      const piece = this.page.enginePattern && this.page.enginePattern.pieces[Number(b.dataset.piece)];
+      const text = piece && piece.files && piece.files[b.dataset.engineFile];
+      if (text == null) return;
+      const name = b.dataset.engineFile;
+      this.download(text, name, /\.svg$/i.test(name) ? "image/svg+xml" : /\.dxf$/i.test(name) ? "application/dxf" : "text/plain");
+      this.setMsg(msg, `Downloaded ${name}.`, "ok");
+    });
+  }
+
+  /** Consent for the one-time engine download: a small dialog with the page's own words. */
+  confirmEngine({ megabytes, saveData, text } = {}) {
+    return new Promise((resolve) => {
+      let d = $("#engine-confirm");
+      if (!d) {
+        d = el("dialog", { class: "confirm-dialog", id: "engine-confirm", "aria-labelledby": "engine-confirm-h" });
+        document.body.append(d);
+      }
+      const done = (yes) => { if (d.open) d.close(); resolve(yes); };
+      d.replaceChildren(
+        el("h2", { id: "engine-confirm-h", text: "Download the pattern engine?" }),
+        el("p", { text: text || `The Pattern Making engine is about ${megabytes || 6} MB, downloaded once into this browser.` }),
+        saveData ? el("p", { class: "hint", text: "Your browser asks to save data. The studio's own patterns need no download." }) : null,
+        el("div", { class: "form-actions" },
+          el("button", { type: "button", class: "btn primary", onclick: () => done(true), text: "Download and draft" }),
+          el("button", { type: "button", class: "btn ghost", onclick: () => done(false), text: "Not now" })));
+      d.addEventListener("cancel", () => resolve(false), { once: true });
+      try { d.showModal(); } catch { resolve(false); }
+    });
+  }
+
+  renderEngine() {
+    const ep = this.page.enginePattern;
+    const box = $("#engine-files");
+    this.rebuild(box, ep ? String(ep.at) : "none", () => {
+      if (!ep) return [];
+      const mods = this.page.getState().outfit.modules;
+      return ep.pieces.flatMap((p, k) => Object.keys(p.files || {}).map((name) => el("li", {},
+        el("button", { type: "button", class: "btn ghost small", dataset: { engineFile: name, piece: k, fk: `ef-${k}-${name}` } }, `Download ${name}`),
+        el("span", { class: "hint", text: ` ${mods[p.index] ? mods[p.index].name : p.kind}${p.method ? `, ${p.method}` : ""}` }))));
+    });
+  }
+
   // ----- fabric -----
   bindFabric() {
     $("#fabric-form").addEventListener("change", (e) => {
@@ -954,6 +1145,33 @@ export class PageView {
     this.renderPreview();
     this.renderPatterns(st);
     this.renderFabric(st);
+    this.renderDesign(st);
+  }
+
+  /** The design workspace: tray, look card, options and the Lookbook, and a new look's arrival. */
+  renderDesign(st) {
+    this.dock.render(st);
+    this.card.render(st);
+    this.options.render(st);
+    this.renderEngine();
+    // a new design (make_design, Develop this, a look from the history): the card glows, and the
+    // stage comes into view when the visitor is not in the chat (the copy above the chat shows it there)
+    const id = st.look ? st.look.id : null;
+    if (this.seenLook !== undefined && id && id !== this.seenLook) {
+      const look = this.page.looks.find((l) => l.id === id);
+      if (look && look.mode !== "preset") {
+        this.card.pulse();
+        const stage = $("#stage");
+        const chatting = window.UX && window.UX.inView && window.UX.inView($("#assistant"));
+        if (!chatting && window.UX && !window.UX.inView(stage)) stage.scrollIntoView({ block: "center", behavior: window.UX.reducedMotion() ? "auto" : "smooth" });
+      }
+    }
+    this.seenLook = id;
+    // the Lookbook follows the page's preview.lookbook (the card's button or the assistant's set_preview)
+    if (st.preview.lookbook && !this.lookbook.isOpen) {
+      if (!this.page.previewController) { this.startPreview(); this.previewLoading.then(() => { if (this.page.preview.lookbook && !this.lookbook.isOpen) this.lookbook.open(); }); }
+      else this.lookbook.open();
+    } else if (!st.preview.lookbook && this.lookbook.isOpen) this.lookbook.close({ fromPage: true });
   }
 
   renderMeasure(st) {
@@ -1109,7 +1327,8 @@ export class PageView {
       else { this.editOpen = null; this.editIndex = -1; }
     }
     // Rebuilt whenever anything a card shows changes, including the fit sentence and warnings.
-    this.rebuild(list, JSON.stringify([o.modules.map((m) => [m.kind, m.options, m.madeBy, m.faces, m.band, m.fitMode, m.fitNow, m.warnings, m.shownIn3D, m.notShownBecause]), st.version > 0 && st.faces]), () => {
+    const picked = st.selection && Number.isInteger(st.selection.pieceIndex) ? st.selection.pieceIndex : -1;
+    this.rebuild(list, JSON.stringify([o.modules.map((m) => [m.kind, m.name, m.options, m.madeBy, m.faces, m.band, m.fitMode, m.fitNow, m.warnings, m.shownIn3D, m.notShownBecause]), st.version > 0 && st.faces, picked]), () => {
       if (!o.modules.length) return el("li", { class: "empty" }, "Your outfit is empty. Pick a ready-made outfit above, or add a piece.");
       return o.modules.map((m, i) => {
         const spec = MODULES[m.kind];
@@ -1136,7 +1355,7 @@ export class PageView {
         return el("li", { class: `module-card ${spec.role}${m.shownIn3D ? "" : " not-worn"}${this.newIndex === i ? " is-new" : ""}`, dataset: { index: i, uxEdit: "" } },
           el("div", { class: "module-row" },
             faceDots(faces),
-            el("h4", { class: "module-name", text: m.name }),
+            el("h4", { class: "module-name" }, fromDesigner ? m.name : el("button", { type: "button", class: "module-pick", dataset: { pick: i, fk: `pick-row-${i}` }, "aria-pressed": String(picked === i), "aria-label": `Pick ${m.name} for editing`, text: m.name })),
             el("p", { class: "module-meta" },
               el("span", { class: "tag-band", text: m.fitMode === "measure" ? `made to measure · joins band ${m.band}` : `band ${m.band}` }),
               fit ? el("span", { class: `status ${fit.status}`, text: STATUS_WORDS[fit.status] || fit.status }) : null,
@@ -1169,7 +1388,7 @@ export class PageView {
       : problems ? `How the pieces join: ${problems} thing${problems > 1 ? "s" : ""} to check`
         : o.modules.length === 1 ? "One piece: nothing to join yet" : `All ${o.modules.length} pieces join`;
     this.clearRefusal($("#add-form"), $("#add-msg"));
-    const inUse = presetInUse(mods);
+    const inUse = presetInUse(mods, this.page.presets);
     for (const b of $$("#presets [data-preset]")) b.setAttribute("aria-pressed", String(b.dataset.preset === inUse));
     // studio cloth
     const ch = st.faces.studioCloth.choice;

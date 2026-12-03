@@ -5,13 +5,14 @@
       "name": "szugar_studio",
       "front_man": "szugar_studio_assistant",
       "hocon": "./szugar_studio.network.json",
-      "description": "Ask me about your fit band, to build or change your SZUGAR outfit, how it joins and grows with you, the patterns and how much of each cloth to buy, or to ask the collective's designers and The Remnant Room.",
+      "description": "Ask me to design a garment from your words or reference photos, about your fit band, to build or change your SZUGAR outfit, how it joins and grows with you, the patterns and how much of each cloth to buy, or to ask the collective's designers and The Remnant Room.",
       "tags": [
         "agentified-website"
       ],
       "sample_queries": [
         "Which fit band am I, and how much room to grow does my outfit have?",
-        "Swap the skirt for shorts with wide ankle-length legs, and show me the plain side.",
+        "Design an asymmetric wrap maxi with one bare shoulder, from my reference photos.",
+        "Show me three different directions for an evening top with sculptural sleeves.",
         "If I gained 6 cm, would this outfit still fit? Which adjusters would change?",
         "Does SZUGAR × Pipacs have gauntlet sleeves in my band that zip onto my bodice?",
         "How many metres of each cloth do I need at 140 cm wide, and could The Remnant Room supply a deadstock pair?",
@@ -77,6 +78,9 @@
     "agentTools": [
       "get_studio_state",
       "estimate_outfit",
+      "start_design",
+      "make_design",
+      "draft_pattern",
       "set_measurements",
       "set_fit",
       "change_outfit",

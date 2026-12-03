@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { ShopPage, App, BasketStore, basketLinkProblem, formatPence, parseBasketHash, validateMetres, UK_POSTCODE_RE } from "../js/shop.js";
-import { FABRICS, SHOP, REVERSIBLE_PAIRS } from "../js/catalog.js";
+import { FABRICS, SHOP, REVERSIBLE_PAIRS, GOOD_FOR_LABELS } from "../js/catalog.js";
 
 const fixedNow = () => new Date(2026, 10, 28, 11, 15); // Sat 28 Nov 2026, 11:15 local
 const newPage = () => new ShopPage({ now: fixedNow });
@@ -22,7 +22,7 @@ test("imports without a DOM and exposes App.page", () => {
 });
 
 test("catalogue data is well formed", () => {
-  assert.ok(FABRICS.length >= 18 && FABRICS.length <= 24);
+  assert.equal(FABRICS.length, 25); // 22 fabrics plus the three warm remnants
   const ids = new Set();
   for (const f of FABRICS) {
     assert.ok(!ids.has(f.id), `duplicate id ${f.id}`);
@@ -63,6 +63,37 @@ test("deadstock: reversible pairs name real statement and plain fabrics", () => 
   assert.match(SHOP.tagline, /deadstock/i);
   assert.match(SHOP.deadstock.summary, /not restocked/);
   assert.match(SHOP.charityTrims, /charity/i);
+});
+
+test("the three warm remnants: oxblood crepe, ember twill and caramel cotton", () => {
+  const p = newPage();
+  const want = {
+    "oxblood-crepe": { colour: "oxblood", hex: "#581213", family: "red", drape: "medium" },
+    "ember-twill": { colour: "ember", hex: "#e8962e", family: "orange", drape: "crisp" },
+    "caramel-cotton": { colour: "caramel", hex: "#e4bf8e", family: "brown", drape: "medium" },
+  };
+  for (const [id, w] of Object.entries(want)) {
+    const f = FABRICS.find((x) => x.id === id);
+    assert.ok(f, id);
+    assert.equal(f.drape, w.drape, `${id} drape`);
+    assert.ok(Array.isArray(f.goodFor) && f.goodFor.length >= 3, `${id} goodFor`);
+    for (const tag of f.goodFor) assert.ok(GOOD_FOR_LABELS[tag], `${id}: ${tag} is a shop tag`);
+    assert.deepEqual(f.colours.map((c) => [c.id, c.hex, c.family]), [[w.colour, w.hex, w.family]]);
+    // a single lot, not part of a reversible pair: the partner contract and the pairs are unchanged
+    assert.ok(!f.goodFor.includes("reversible"), id);
+    assert.equal(p.checkStock({ fabricId: id, colourId: w.colour, metres: 1 }).available, true);
+  }
+  const ids = (criteria) => p.searchFabrics(criteria).fabrics.map((f) => f.id);
+  assert.deepEqual(ids({ query: "ember" }), ["ember-twill"]);
+  assert.deepEqual(ids({ colour: "ember" }), ["ember-twill"]);
+  assert.ok(ids({ colour: "red" }).includes("oxblood-crepe"));
+  assert.ok(ids({ colour: "oxblood" }).includes("oxblood-crepe"));
+  assert.ok(ids({ colour: "brown" }).includes("caramel-cotton"));
+  assert.ok(ids({ query: "caramel" }).includes("caramel-cotton"));
+  for (const f of p.searchFabrics({ colour: "red" }).fabrics) assert.ok(f.colours.every((c) => c.family === "red" || /red/i.test(c.name)));
+  // the shop's own filter bar offers the families
+  for (const fam of ["red", "orange", "brown"]) assert.ok(p.options().colourFamilies.includes(fam), fam);
+  assert.equal(p.setFilters({ colourFamily: "orange" }).ok, true);
 });
 
 test("search finds reversible pairs and origins", () => {

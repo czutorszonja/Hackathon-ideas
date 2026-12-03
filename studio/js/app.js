@@ -6,6 +6,13 @@
 // Flow: measurements -> fit (band A-F per garment group, or made to measure) -> outfit of
 // Puzzleware modules (studio pieces and pieces from the collective) -> drafts, joins,
 // fit statuses -> 3D preview, patterns and fabric for both faces.
+//
+// Designing (final plan sections 4, 6 and 7): startDesign gathers this site's design guidance
+// (design-notes.js) and reads the visitor's reference photos (references.js); makeDesign checks a
+// design with the design spec (design-spec.js validateDesign) and puts it on the figure. A designed
+// module carries `cut` (the spec's cut), `drape` and `look` (the look it belongs to) beside the
+// Standard options derived from the cut. Looks, the last options set, the design intent and the
+// selection live here (looks.js) and are kept with the rest of the visitor's work (keep.js).
 import { MODULES, KINDS, draftOutfit, patternToSVG, patternToPrintTiles, estimateFabric, layoutToSVG } from "./garments/index.js";
 import { BODY_LIMITS, layoutLeftovers, charityIdea } from "./garments/common.js";
 import * as S from "./standard.js";
@@ -15,6 +22,17 @@ import {
   SITE, COLLECTIVE, STARTER_MEASUREMENTS, FACE_COLOURS, SIDE1_PRINTS, PRINT_NAMES, STUDIO_FACES, PRESETS,
   FABRIC_WIDTHS, MOTIONS, BODY_CHANGE_CM,
 } from "./config.js";
+import {
+  validateDesign, validatePreset, vocabText, validateCut, deriveOptions, cutFromOptions, describeCut, signature as lookSignature, cutLevel,
+  NEUTRAL_FACES, VOCAB_TEXT, JOIN_RULES_TEXT, DRAPES,
+} from "./design-spec.js";
+import { loadTopics, methodFor, pickTopics } from "./design-notes.js";
+import { planShots } from "./lookbook-plan.js";
+import { ReferenceStore, analyse, downscale, sanitisePhotoData, plain } from "./references.js";
+import {
+  INTENTS, makeLook, pushLook, mergeBrief, lookSummary, selectedSpec, lookPattern, drapeText,
+  checkSavedLook, checkSavedOptions, makeOptionsSet, lookFromPreset,
+} from "./looks.js";
 
 const REQUIRED_MEASUREMENTS = ["bust", "waist", "hip", "hipDepth", "height"];
 const OPTIONAL_MEASUREMENTS = ["upperArm", "thigh", "backLength", "armLength", "bodyRise", "shoulder"];
@@ -37,6 +55,14 @@ const GROUPS = {
 const GROUP_OF = Object.fromEntries(Object.entries(GROUPS).flatMap(([g, v]) => v.kinds.map((k) => [k, g])));
 const BASE_OF = { "skirt-length": "skirt-base", "trouser-leg": "shorts-base", sleeve: "bodice" };
 const SLOT_OF = { bodice: "top", "skirt-base": "lower", "shorts-base": "lower", "skirt-length": "skirt-length", "trouser-leg": "trouser-leg", sleeve: "sleeve" };
+// start_design's whole result stays at or under this many characters, with 3 photos (critique 19).
+const START_DESIGN_MAX = 15000;
+const ALWAYS_NOTES = ["brief", "taste"];
+export const DESIGN_CREDITS = "Design method and vocabulary adapted from Pattern Making Skill (MIT), Open Design (Apache-2.0), Fashion Skill (CC BY 4.0), GarmentCode (MIT), ChatGarment (Apache-2.0), Fashionpedia (CC BY 4.0) and Art Direct (MIT); changes made. Licences: skills/ATTRIBUTION.md";
+const PRIVACY_PHOTOS = "Reference photos go only to your AI provider, when you ask for a design from them.";
+const ENGINE_FORMATS = ["svg", "dxf", "both"];
+// The studio cloth when a preset names none: plain black, reversing to oxblood (final plan 11).
+const FALLBACK_FACES = { side1: { print: "plain", colour: "black" }, side2: { colour: "oxblood" } };
 
 const round1 = (n) => Math.round(n * 10) / 10;
 const fmt = (n) => `${round1(n)} cm`;
@@ -349,6 +375,22 @@ function fabricFor(drafts, faceOf, makeIdx, widthCm, directional) {
   };
 }
 
+/**
+ * How many zips a join of a draft takes. A one-sided sleeve (sleeve.sides left or right) is one
+ * sleeve, so one zip (critique 13); a one-shoulder bodice without armlets carries one sleeve join,
+ * and a bare-shouldered bodice without armlets carries none.
+ */
+function joinCount(d, j) {
+  const c = d.cut;
+  if (c && d.kind === "sleeve" && j.join === "sleeve" && c.sleeve && (c.sleeve.sides === "left" || c.sleeve.sides === "right")) return 1;
+  if (c && d.kind === "bodice" && j.join === "sleeve" && j.side === "provides" && c.shoulder && !c.shoulder.armlets) {
+    const bare = c.shoulder.style === "none" || (c.neck && ["halter", "strapless"].includes(c.neck.style));
+    if (bare) return 0;
+    if (c.asym && c.asym.side !== "none" && c.asym.strapless) return 1;
+  }
+  return j.count || 1;
+}
+
 /** Hardware for a DIY kit, read from the drafts the visitor makes (zips, buttons, eyelets). */
 function kitFor(drafts, makeIdx) {
   const items = [];
@@ -356,13 +398,14 @@ function kitFor(drafts, makeIdx) {
     const d = drafts[i];
     for (const j of d.joins || []) {
       if (j.side !== "provides") continue;
-      const count = j.count || 1;
+      const count = joinCount(d, j);
+      if (!count) continue;
       items.push({ item: `${count > 1 ? `${count} × ` : ""}reversible separating zip, ${Math.round(j.zipLengthCm)} cm, custom cut`, why: `${d.label}: the ${S.JOINS[j.join].name.toLowerCase()}${count > 1 ? ` (one at each ${j.join === "sleeve" ? "arm" : "leg"})` : ""}; the other half goes on the piece that zips on` });
     }
     for (const j of d.joins || []) {
       if (j.side !== "attaches") continue;
-      const providerMade = makeIdx.some((k) => k !== i && (drafts[k].joins || []).some((q) => q.side === "provides" && q.join === j.join));
-      const count = j.count || 1;
+      const providerMade = makeIdx.some((k) => k !== i && (drafts[k].joins || []).some((q) => q.side === "provides" && q.join === j.join && joinCount(drafts[k], q) > 0));
+      const count = joinCount(d, j);
       if (!providerMade) items.push({ item: `${count > 1 ? `${count} × ` : ""}reversible separating zip, ${Math.round(j.zipLengthCm)} cm (one half of each used)`, why: `${d.label}: zips onto a base from the collective${count > 1 ? ", one zip for each of the pair" : ""}` });
     }
     for (const a of d.adjusters || []) {
@@ -452,17 +495,160 @@ function tightFor(groups, kinds) {
   return [...new Set(kinds.map((k) => GROUP_OF[k]))].some((g) => groups[g] && groups[g].mode === "band" && Object.values(groups[g].takeInCm || {}).some((v) => v < 0));
 }
 
+// ---------- presets and designed modules ----------
+
+/** A face choice checked against the palette, merged onto a base; null when nothing valid is given. */
+function facesOver(faces, base) {
+  if (!isPlainObject(faces)) return null;
+  const c = checkFaceChoice(faces, base);
+  return c.ok ? c.faces : null;
+}
+
+/** The palette's own version of a face choice: colours that are not in it fall back to the first ones. */
+function paletteFaces(f) {
+  const has = (id) => FACE_COLOURS.some((c) => c.id === id);
+  const s1 = f && f.side1 ? f.side1 : {}, s2 = f && f.side2 ? f.side2 : {};
+  return {
+    side1: { print: SIDE1_PRINTS.includes(s1.print) ? s1.print : "plain", colour: has(s1.colour) ? s1.colour : FACE_COLOURS.find((c) => !c.light)?.id || FACE_COLOURS[0].id },
+    side2: { colour: has(s2.colour) ? s2.colour : FACE_COLOURS[0].id },
+  };
+}
+
+/**
+ * The studio cloth a preset starts with: the preset's own faces, or STUDIO_FACES (one choice, or one
+ * per preset id), or plain black reversing to oxblood.
+ */
+export function presetFaces(preset) {
+  if (preset && isPlainObject(preset.faces) && preset.faces.side1) return paletteFaces(preset.faces);
+  if (isPlainObject(STUDIO_FACES) && STUDIO_FACES.side1) return paletteFaces(STUDIO_FACES);
+  if (preset && isPlainObject(STUDIO_FACES) && isPlainObject(STUDIO_FACES[preset.id])) return paletteFaces(STUDIO_FACES[preset.id]);
+  if (isPlainObject(STUDIO_FACES) && isPlainObject(STUDIO_FACES.fallback)) return paletteFaces(STUDIO_FACES.fallback);
+  return paletteFaces(FALLBACK_FACES);
+}
+
+/** True for a preset that carries a design (a cut, faces or drape on any module) rather than Standard options only. */
+export function isDesignedPreset(preset) {
+  return !!preset && !preset.legacy && Array.isArray(preset.modules) && preset.modules.some((m) => isPlainObject(m.cut) || isPlainObject(m.faces) || typeof m.drape === "string");
+}
+
+/** A module made from a design piece: the cut, the drape, the Standard options it drafts on, its own faces. */
+function moduleFromPiece(p, i, lookId, baseFaces) {
+  const kind = p.kind;
+  const cut = isPlainObject(p.cut) ? clone(p.cut) : {};
+  return {
+    kind,
+    options: { ...MODULES[kind].defaults, ...deriveOptions(kind, cut) },
+    cut,
+    drape: DRAPES.includes(p.drape) ? p.drape : "medium",
+    faces: facesOver(p.faces, baseFaces),
+    source: null,
+    look: lookId,
+    piece: i,
+  };
+}
+
+/** Modules for a look's pieces. */
+function modulesForLook(look, baseFaces) {
+  return look.pieces.map((p, i) => moduleFromPiece(p, i, look.id, baseFaces));
+}
+
+/** A legacy module (Standard options only). */
+function legacyModule(m) {
+  return { kind: m.kind, options: { ...MODULES[m.kind].defaults, ...(m.options || {}) }, source: null, faces: null };
+}
+
+/**
+ * What a preset puts on the page: {modules, look, faces}. A preset with a design is checked by the
+ * design spec (validatePreset) and becomes a look; a legacy preset keeps its Standard options.
+ */
+export function presetState(preset, baseFaces = presetFaces(preset)) {
+  if (!isDesignedPreset(preset)) return { ok: true, modules: preset.modules.map(legacyModule), look: null, faces: baseFaces };
+  const v = validatePreset(preset);
+  if (!v.ok) return refuse(v.field || "preset", `The ready-made look ${preset.id} does not pass the design rules: ${v.reason}`);
+  const look = lookFromPreset(preset, v.pieces);
+  return { ok: true, modules: modulesForLook(look, baseFaces), look, faces: baseFaces };
+}
+
+/**
+ * Keep start_design's result at or under max characters (critique 19; review: the notes that matter must
+ * survive photos). Undroppable: the method with its digests, the vocabulary, the rules, the brief and taste
+ * notes, the mode's own note (edit-scope, alternatives) and, with 2 or more photos, combine. In order: the
+ * other keyword notes go (lowest priority first), the photo data is shortened to 1,500 characters, the
+ * selected look's descriptions go, an edit's vocabulary is cut to its look's kinds, the photo data is
+ * shortened to 1,200 and then 600 characters, and only
+ * then the taste note, then the brief note. The mode note and combine are never dropped.
+ */
+function fitStartDesign(result, max, { refsCount = 0 } = {}) {
+  const len = () => JSON.stringify(result).length;
+  const notes = result.guide.notes;
+  const keep = [...ALWAYS_NOTES, { edit: "edit-scope", options: "alternatives" }[result.mode], refsCount >= 2 ? "combine" : null].filter(Boolean);
+  const dropNote = (kept) => {
+    const i = notes.map((n) => n.id).findLastIndex((id) => !kept.includes(id));
+    if (i < 0) return false;
+    notes.splice(i, 1);
+    return true;
+  };
+  const shrinkPhotos = (floor) => {
+    const pd = result.photoData;
+    if (!pd || !pd.images || !pd.images.length) return;
+    const others = len() - JSON.stringify(pd).length;
+    const captions = [];
+    for (const im of pd.images) captions[im.n - 1] = im.caption || "";
+    result.photoData = sanitisePhotoData(pd, { captions, max: Math.max(floor, max - others) });
+  };
+  while (len() > max && dropNote(keep)) { /* keyword notes first */ }
+  if (len() > max) shrinkPhotos(1500);
+  if (len() > max && result.selected) for (const p of result.selected.pieces) delete p.describe;
+  // an edit needs the vocabulary of its look's kinds only (a lone sleeve or bodice is added to it by the rules)
+  if (len() > max && result.selected && Array.isArray(result.selected.pieces)) {
+    result.guide.vocab = vocabText([...new Set([...result.selected.pieces.map((p) => p.kind), "bodice", "sleeve"])]);
+  }
+  if (len() > max) shrinkPhotos(1200);
+  // the selected look's brief is merged with the edit's on the page (mergeBrief): its concept and
+  // silhouette are enough for the agent
+  if (len() > max && result.selected && result.selected.brief) {
+    const { concept, silhouette } = result.selected.brief;
+    result.selected.brief = { concept, silhouette, merged: "The other brief fields are kept unless the edit gives them." };
+  }
+  if (len() > max) shrinkPhotos(600);
+  for (const id of ["taste", "brief"]) {
+    if (len() <= max) break;
+    const i = notes.findIndex((n) => n.id === id);
+    if (i >= 0) notes.splice(i, 1);
+  }
+  return result;
+}
+
 /** The studio: measurements -> fit -> outfit -> drafts, 3D, patterns and fabric. */
 export class StudioPage {
-  constructor() {
+  /**
+   * opts.presets: the ready-made looks (config.js PRESETS; the first opens the page).
+   * opts.references: a ReferenceStore (tests pass one with their own storage).
+   */
+  constructor(opts = {}) {
     this.version = 0;
+    this.presets = Array.isArray(opts.presets) && opts.presets.length ? opts.presets : PRESETS;
     this.measurements = { ...STARTER_MEASUREMENTS };
     this.measurementSource = "starter";
     this.fit = { mode: "band", band: null };
-    this.modules = PRESETS[0].modules.map((m) => ({ kind: m.kind, options: { ...MODULES[m.kind].defaults, ...m.options }, source: null, faces: null }));
-    this.faces = clone(STUDIO_FACES);
+    // the design work: looks (history, newest last), the look on the stage, the last options set
+    this.looks = [];
+    this.lookId = null;
+    this.optionsSet = null;
+    this.designIntent = "create";
+    this.selection = null;
+    this.references = opts.references || new ReferenceStore();
+    this.visionClient = undefined; // undefined: references.js finds the page's own AI client
+    this.patternEngine = null; // created on the first engine pattern request
+    this.engineConfirm = null; // the view's consent dialog ({megabytes, saveData, text}) -> Promise<boolean>
+    this.engineProgress = null;
+    this.enginePattern = null; // the last engine run's files, for the view's downloads
+    const start = this.openingState();
+    this.modules = start.modules;
+    this.faces = start.faces;
+    if (start.look) { this.looks = [start.look]; this.lookId = start.look.id; }
     this.fabric = { widthCm: DEFAULT_FABRIC_WIDTH, directional: false };
-    this.preview = { motion: reduceMotion() ? "still" : "sway", face: "side1", bodyChangeCm: 0, autoRotate: false };
+    this.preview = { motion: reduceMotion() ? "still" : "sway", face: "side1", bodyChangeCm: 0, autoRotate: false, outline: false, lookbook: false };
     this.scan = { status: "none", confidence: null, notes: [], warnings: [], measured: null };
     this.scanMesh = null; // the latest measured scan, held for the visitor to review
     this.scanBody = null; // the scan the visitor chose to use: {id, mesh, waistY, hipY, measured}
@@ -477,6 +663,24 @@ export class StudioPage {
     this.listeners = new Set();
     const first = this.compute({});
     if (first.ok) this.derived = first.derived;
+  }
+
+  /** How the page opens: the first ready-made look (config.js PRESETS[0]), through the same path as usePreset. */
+  openingState() {
+    const preset = this.presets[0];
+    const r = presetState(preset);
+    if (r.ok) return r;
+    // a first preset that fails the design rules must never leave the page empty: its kinds, plain
+    console.error(r.reason);
+    return { ok: true, modules: preset.modules.map((m) => legacyModule({ kind: m.kind, options: deriveOptions(m.kind, m.cut || {}) })), look: null, faces: presetFaces(preset) };
+  }
+
+  /** "Bodice (crop (top), funnel (neck), …)" for a designed module; moduleName for the others. */
+  nameOf(m) {
+    if (!m.cut || m.source) return m.source ? m.source.pieceName : moduleName(m.kind, m.options);
+    const label = MODULES[m.kind].label;
+    const d = describeCut(m.kind, m.cut);
+    return d && d.toLowerCase() !== label.toLowerCase() && d.toLowerCase() !== m.kind.replace("-", " ") ? `${label} (${d})` : label;
   }
 
   // ---------- computing ----------
@@ -503,7 +707,7 @@ export class StudioPage {
     const { groups, moduleFit } = resolveBands(measurements, fit);
     const derived = { groups, outfit: null, drafts: [], fitReport: [], fabric: null, kit: [], worn: [] };
     if (modules.length) {
-      const outfit = draftOutfit(modules.map((m) => ({ kind: m.kind, options: m.options, fit: moduleFit(m.kind) })),
+      const outfit = draftOutfit(modules.map((m) => ({ kind: m.kind, options: m.options, fit: moduleFit(m.kind), ...(m.cut ? { cut: m.cut, drape: m.drape } : {}) })),
         // fabric: false: the page works out each face's cloth itself (fabricFor), for the pieces
         // the visitor makes, so draftOutfit's own whole-outfit lay is not worked out as well
         { measurements, fit: moduleFit(modules[0].kind), fabricWidthCm: fabric.widthCm, fabric: false });
@@ -543,7 +747,8 @@ export class StudioPage {
       if (!g || g.mode !== "band" || g.band !== largest) return false;
       const said = [report[i] ? report[i].message : "", ...((drafts[i] && drafts[i].warnings) || [])].join(" ");
       if (!OFFERS_MEASURE.test(said)) return false;
-      const alt = draftOutfit([{ kind: modules[i].kind, options: modules[i].options, fit: { mode: "measure" } }], { measurements, fit: { mode: "measure" }, fabric: false });
+      const m = modules[i];
+      const alt = draftOutfit([{ kind: m.kind, options: m.options, fit: { mode: "measure" }, ...(m.cut ? { cut: m.cut, drape: m.drape } : {}) }], { measurements, fit: { mode: "measure" }, fabric: false });
       return !alt.ok;
     });
   }
@@ -634,10 +839,71 @@ export class StudioPage {
         fabricWidthsCm: FABRIC_WIDTHS,
         motions: MOTIONS,
         bodyChangeCm: BODY_CHANGE_CM,
-        presets: PRESETS.map((p) => ({ id: p.id, label: p.label })),
+        presets: this.presets.map((p) => ({ id: p.id, label: p.label, ...(p.name ? { name: p.name } : {}), ...(p.legacy ? { legacy: true } : {}) })),
+        // how many looks the last "Options" set holds (designOptions has their directions)
+        count: this.optionsSet ? this.optionsSet.looks.length : 0,
       },
+      look: this.lookState(),
+      designOptions: this.optionsSet ? { setId: this.optionsSet.setId, count: this.optionsSet.looks.length, looks: this.optionsSet.looks.map((L) => ({ n: L.n, name: L.name, direction: L.direction })) } : { count: 0 },
+      looks: this.looks.map((l) => ({ id: l.id, name: l.name, mode: l.mode, scope: l.scope, parent: l.parent })),
+      references: this.references.state(),
+      designIntent: this.designIntent,
+      selection: this.selectionState(),
       pageFacts: this.pageFacts(),
     });
+  }
+
+  /**
+   * The look on the stage, read back from the outfit's modules: {look, outfitIndex} or null. With
+   * no designed look (a legacy preset, or pieces added by hand), the outfit's studio pieces stand
+   * for it (id null), so "Edit this look" works on any outfit.
+   */
+  currentLook() {
+    // a stored look none of whose pieces is on the figure any more (all removed) no longer stands for the outfit
+    const found = this.lookId ? this.looks.find((l) => l.id === this.lookId) : null;
+    const stored = found && this.modules.some((m) => m.look === found.id && !m.source) ? found : null;
+    const pick = this.modules.map((m, i) => ({ m, i })).filter(({ m }) => (stored ? m.look === stored.id && !m.source : !m.source));
+    if (!pick.length) return null;
+    const pieces = pick.map(({ m }) => ({
+      kind: m.kind,
+      cut: m.cut ? clone(m.cut) : cutFromOptions(m.kind, m.options),
+      faces: clone(m.faces || this.faces),
+      ...(m.cut ? { drape: m.drape || "medium" } : {}),
+    }));
+    const meta = stored || { id: null, name: "This outfit", mode: "preset", scope: "new", parent: null, brief: { concept: "", silhouette: "" }, note: "", lookbook: { detail: "auto", movement: "auto" } };
+    const look = makeLook({ ...meta, pieces });
+    if (!stored) look.id = null;
+    return { look, outfitIndex: pick.map(({ i }) => i) };
+  }
+
+  /** getState's look: {id, name, mode, scope, brief (a summary of 300 characters or less, with Fashionpedia terms), note, terms, signature, pattern}. */
+  lookState() {
+    const cur = this.currentLook();
+    if (!cur || !cur.look.id) return null;
+    const { look } = cur;
+    const drafts = this.derived ? cur.outfitIndex.map((i) => this.derived.drafts[i]).filter(Boolean) : [];
+    return {
+      id: look.id, name: look.name, mode: look.mode, scope: look.scope, parent: look.parent,
+      brief: lookSummary(look), note: look.note, terms: look.terms, signature: look.signature,
+      pieces: cur.outfitIndex,
+      pattern: drafts.length ? lookPattern(drafts, { measured: this.measurementSource !== "starter" }).text : null,
+    };
+  }
+
+  /** The selection, with what it points at. */
+  selectionState() {
+    const sel = this.selection;
+    if (!sel) return null;
+    const out = { lookId: sel.lookId || null, pieceIndex: Number.isInteger(sel.pieceIndex) ? sel.pieceIndex : null };
+    if (out.pieceIndex !== null && this.modules[out.pieceIndex]) {
+      const m = this.modules[out.pieceIndex];
+      out.kind = m.kind;
+      out.name = this.nameOf(m);
+      const cur = this.currentLook();
+      const j = cur ? cur.outfitIndex.indexOf(out.pieceIndex) : -1;
+      if (j >= 0) out.piece = j;
+    }
+    return out;
   }
 
   /**
@@ -664,8 +930,16 @@ export class StudioPage {
     return {
       index: i,
       kind: m.kind,
-      name: moduleName(m.kind, m.options),
+      name: this.nameOf(m),
       options: m.options,
+      design: m.cut && !m.source ? {
+        look: m.look || null,
+        describe: describeCut(m.kind, m.cut),
+        drape: m.drape || "medium",
+        cut: m.cut,
+        pattern: d ? d.patternStatus || "drafted" : null,
+        concept: d && Array.isArray(d.conceptFeatures) ? d.conceptFeatures.filter((f) => f.status === "C").map((f) => f.label) : [],
+      } : null,
       madeBy: m.source ? { designer: m.source.designer, designerName: m.source.designerName, pieceId: m.source.pieceId, pieceName: m.source.pieceName, url: m.source.url, offer: this.offerFor(m, d) } : "you, from the studio pattern",
       faces: { side1: faces.side1.name, side2: faces.side2.name, ownCloth: !!m.faces },
       band: d ? d.band : null,
@@ -712,9 +986,15 @@ export class StudioPage {
         side1Metres: null, side2Metres: null, totalMetres: null, leftovers: null, notes: [],
       };
     }
+    const made = (this.derived.makeIdx || []).map((i) => this.modules[i]).filter(Boolean);
+    const drape = drapeText(made.map((m) => ({ kind: m.kind, drape: m.cut ? m.drape : "medium" })));
     return {
       widthCm: this.fabric.widthCm,
       directional: this.fabric.directional,
+      // how the cloth must behave (crisp holds a sculpted shape, fluid falls close and swings): for a fabric request
+      drape,
+      side1: { drape },
+      side2: { drape },
       madeByYou: (this.derived.makeIdx || []).map((i) => this.derived.drafts[i].label),
       fromTheCollective: this.modules.filter((m) => m.source).map((m) => `${moduleName(m.kind, m.options)} by ${m.source.designerName}`),
       perFace: fab.faces.map((f) => ({ side: f.side, cloth: f.name, metres: f.metres, pieces: f.pieces })),
@@ -751,7 +1031,7 @@ export class StudioPage {
   pageFacts() {
     return {
       units: "All figures are centimetres.",
-      privacy: "The studio uploads nothing: scan files are measured in the visitor's browser. The assistant sends the chat, and the page figures it reads, to the AI provider the visitor chose. The visitor's figures and outfit are kept in this browser tab only (sessionStorage), until the tab is closed or they press Start again. A scan file they use stays on this device (IndexedDB, never uploaded) so a reload can show it: Forget my scan or Start again deletes it, and so does the next visit after the tab is closed. The page contacts the collective designers' sites only when the visitor presses 'Show pieces from the collective' (it reads their public catalogues; nothing about the visitor is sent). A question to a designer or to The Remnant Room goes to that site's assistant only after the visitor allows it on a card.",
+      privacy: `The studio uploads nothing: scan files are measured in the visitor's browser. The assistant sends the chat, and the page figures it reads, to the AI provider the visitor chose. The visitor's figures and outfit are kept in this browser tab only (sessionStorage), until the tab is closed or they press Start again. A scan file they use stays on this device (IndexedDB, never uploaded) so a reload can show it: Forget my scan or Start again deletes it, and so does the next visit after the tab is closed. The page contacts the collective designers' sites only when the visitor presses 'Show pieces from the collective' (it reads their public catalogues; nothing about the visitor is sent). A question to a designer or to The Remnant Room goes to that site's assistant only after the visitor allows it on a card. ${PRIVACY_PHOTOS} They stay in this browser tab (sessionStorage) until the tab is closed or the visitor presses Forget photos or Start again, and they are never sent to SZUGAR, the designers or the shop.`,
       standard: `SZUGAR Fit Standard ${S.STANDARD_VERSION}: bands A-F, each two UK sizes and 10 cm of bust, waist and hip. A band piece is drafted at the top of its band and its adjusters take it in by up to ${S.ADJUST_RANGE_CM} cm. Made to measure is drafted at your measurement + ${S.ADJUST_RANGE_CM / 2} cm and worn at the middle setting, so it lets out or takes in ${S.ADJUST_RANGE_CM / 2} cm.`,
       joins: Object.values(S.JOINS).map((j) => `${j.name}: ${j.where} Fastening: ${j.fastening}.`),
       adjusters: Object.values(S.ADJUSTERS).map((a) => `${a.name}: ${a.how}`),
@@ -791,7 +1071,7 @@ export class StudioPage {
       if (!isNum(p.fabricWidthCm) || p.fabricWidthCm < 70 || p.fabricWidthCm > 300) return refuse("fabricWidthCm", "Fabric width must be between 70 and 300 cm.");
       widthCm = p.fabricWidthCm;
     }
-    const r = this.compute({ measurements: m.measurements, fit: fit.fit || fit, modules, faces: clone(STUDIO_FACES), fabric: { widthCm, directional: false }, bodyChangeCm: 0 });
+    const r = this.compute({ measurements: m.measurements, fit: fit.fit || fit, modules, faces: presetFaces(null), fabric: { widthCm, directional: false }, bodyChangeCm: 0 });
     if (!r.ok) return r;
     const d = r.derived;
     return clone({
@@ -922,7 +1202,7 @@ export class StudioPage {
     let r = this.compute({ ...change, modules });
     while (!r.ok && Number.isInteger(r.module) && modules[r.module]) {
       const out = modules[r.module];
-      setAside.push({ module: out, name: out.source ? out.source.pieceName : moduleName(out.kind, out.options), reason: r.reason });
+      setAside.push({ module: out, name: this.nameOf(out), reason: r.reason });
       modules = modules.filter((_, j) => j !== r.module);
       r = this.compute({ ...change, modules });
     }
@@ -1027,8 +1307,60 @@ export class StudioPage {
     if (!isPlainObject(options)) return refuse("options", "Options must be given by name.");
     const c = this.checkModule({ kind: m.kind, options: { ...m.options, ...options } });
     if (!c.ok) return c;
+    if (m.cut) return this.updateDesignedModule(index, c.options);
     const modules = this.modules.map((x, j) => (j === index ? { ...x, options: c.options } : x));
     return this.try({ modules });
+  }
+
+  /**
+   * A Standard option changed on a designed piece: the cut field it stands for changes (and only
+   * that one), the options are derived again, and the look records the edit at its level.
+   */
+  updateDesignedModule(index, options) {
+    const m = this.modules[index];
+    const OPTION_FIELD = {
+      bodice: { neckline: "neck.style" },
+      sleeve: { length: "sleeve.length", shape: "sleeve.profile" },
+      "skirt-length": { length: "skirt.length", shape: "skirt.silhouette" },
+      "trouser-leg": { length: "leg.length", shape: "leg.silhouette" },
+    }[m.kind] || {};
+    const cut = clone(m.cut);
+    for (const [k, path] of Object.entries(OPTION_FIELD)) {
+      if (options[k] === m.options[k]) continue;
+      const [sub, field] = path.split(".");
+      cut[sub] = { ...(cut[sub] || {}), [field]: options[k] };
+      if (path === "sleeve.profile") delete cut.sleeve.shape;
+    }
+    const v = validateCut(m.kind, cut);
+    if (!v.ok) return refuse(`options`, v.reason);
+    const mod = { ...m, cut: v.cut, options: { ...MODULES[m.kind].defaults, ...deriveOptions(m.kind, v.cut) } };
+    const modules = this.modules.map((x, j) => (j === index ? mod : x));
+    return this.commitLookEdit(modules, { scope: null });
+  }
+
+  /**
+   * Commit an outfit change to the look on the stage (a cloth change, or an option changed on the
+   * page) and record it in the history as an edit with its scope: the narrowest scope that holds the
+   * change (colour for faces only). The look keeps its brief, note and name.
+   */
+  commitLookEdit(modules, { scope = null, extra = {} } = {}) {
+    const before = this.currentLook();
+    const r = this.compute({ ...extra, modules });
+    if (!r.ok) return r;
+    const prev = before && before.look.id ? this.looks.find((l) => l.id === before.look.id) : null;
+    if (!prev) return this.commit({ ...extra, modules }, r.derived);
+    // read the look back from the new modules, then record it as a new look in the history
+    const faces = extra.faces || this.faces;
+    const pieces = modules.filter((m) => m.look === prev.id && !m.source).map((m) => ({ kind: m.kind, cut: clone(m.cut || cutFromOptions(m.kind, m.options)), faces: clone(m.faces || faces), drape: m.drape || "medium" }));
+    const level = before ? cutLevel(before.look.pieces, pieces) : "silhouette";
+    if (level === "none") return this.commit({ ...extra, modules }, r.derived);
+    const look = makeLook({ ...prev, id: undefined, mode: "edit", scope: scope || (level === "colour" ? "colour" : level), parent: prev.id, presetId: null, option: null, pieces, at: undefined });
+    const relabelled = modules.map((m) => (m.look === prev.id ? { ...m, look: look.id } : m));
+    const looks = pushLook(this.looks, look);
+    const sel = this.selection && this.selection.lookId === prev.id ? { ...this.selection, lookId: look.id } : this.selection;
+    const out = this.commit({ ...extra, modules: relabelled, looks, lookId: look.id, selection: sel }, r.derived);
+    out.lookEdit = { id: look.id, parent: prev.id, scope: look.scope, signature: look.signature, sameSignature: look.signature === prev.signature };
+    return out;
   }
 
   removeModule(index) {
@@ -1039,12 +1371,22 @@ export class StudioPage {
 
   /** Replace the outfit with one of the ready-made outfits. */
   usePreset(id) {
-    const preset = PRESETS.find((p) => p.id === id);
-    if (!preset) return refuse("preset", `Preset must be one of: ${PRESETS.map((p) => p.id).join(", ")}.`);
-    const modules = preset.modules.map((m) => ({ kind: m.kind, options: { ...MODULES[m.kind].defaults, ...m.options }, source: null, faces: null }));
+    const preset = this.presets.find((p) => p.id === id);
+    if (!preset) return refuse("preset", `Preset must be one of: ${this.presets.map((p) => p.id).join(", ")}.`);
+    // a designed preset goes through the design rules and becomes a look; a legacy one keeps its options
+    // an example look brings its own studio cloth (STUDIO_FACES[id]), so a piece added to it matches
+    // the look; a legacy preset keeps the visitor's current cloth
+    const designed = isDesignedPreset(preset);
+    const st = presetState(preset, designed ? presetFaces(preset) : this.faces);
+    if (!st.ok) return st;
     // a ready-made outfit replaces the whole outfit, pieces set aside included; cleared in the
     // same commit, so nothing that listens to the page sees the old set-aside list
-    return this.try({ modules, setAside: [] });
+    const change = { modules: st.modules, setAside: [], lookId: st.look ? st.look.id : null, selection: null };
+    if (designed) change.faces = st.faces;
+    if (st.look) change.looks = pushLook(this.looks, st.look);
+    const r = this.compute(change);
+    if (!r.ok) return r;
+    return this.commit(change, r.derived);
   }
 
   /** Cloth for the studio's pieces (index null) or for one studio piece (faces null resets it). */
@@ -1052,6 +1394,13 @@ export class StudioPage {
     if (index === null || index === undefined) {
       const c = checkFaceChoice(faces, this.faces);
       if (!c.ok) return c;
+      // on a designed look the cloth change reaches the look's own pieces too, and is recorded as a
+      // colour-scope edit: the cut, and so the look's signature, stay exactly as they were (critique 8)
+      const cur = this.currentLook();
+      if (cur && cur.look.id) {
+        const modules = this.modules.map((m) => (m.look === cur.look.id && m.faces ? { ...m, faces: checkFaceChoice(faces, m.faces).faces } : m));
+        return this.commitLookEdit(modules, { scope: "colour", extra: { faces: c.faces } });
+      }
       return this.try({ faces: c.faces });
     }
     const i = this.checkIndex(index);
@@ -1065,6 +1414,7 @@ export class StudioPage {
       own = c.faces;
     }
     const modules = this.modules.map((x, j) => (j === index ? { ...x, faces: own } : x));
+    if (m.look && m.look === this.lookId) return this.commitLookEdit(modules, { scope: "colour" });
     return this.try({ modules });
   }
 
@@ -1089,11 +1439,21 @@ export class StudioPage {
     return this.commit({ fabric: next }, r.derived);
   }
 
-  /** Preview: movement, which face is out, the body change slider and slow turning. */
+  /**
+   * Preview: movement, which face is out, the body change slider, slow turning, the black-and-white
+   * outline and the Lookbook (lookbook: true opens it for the look on the stage; the view sets it
+   * back to false when the visitor closes it).
+   */
   setPreview(partial) {
-    if (!isPlainObject(partial)) return refuse("preview", "Give motion, face, bodyChangeCm and/or autoRotate.");
+    if (!isPlainObject(partial)) return refuse("preview", "Give motion, face, bodyChangeCm, autoRotate, outline and/or lookbook.");
     const next = { ...this.preview };
-    for (const k of Object.keys(partial)) if (!["motion", "face", "bodyChangeCm", "autoRotate"].includes(k)) return refuse(k, `"${k}" is not a preview setting.`);
+    for (const k of Object.keys(partial)) if (!["motion", "face", "bodyChangeCm", "autoRotate", "outline", "lookbook"].includes(k)) return refuse(k, `"${k}" is not a preview setting.`);
+    for (const k of ["outline", "lookbook"]) {
+      if (!(k in partial)) continue;
+      if (typeof partial[k] !== "boolean") return refuse(k, `${k} must be true or false.`);
+      next[k] = partial[k];
+    }
+    if (partial.lookbook === true && !(this.derived && this.derived.worn.length)) return refuse("lookbook", "There is nothing on the figure to make a lookbook of yet. Design a look or choose one first.");
     if ("motion" in partial) {
       if (!MOTIONS.includes(partial.motion)) return refuse("motion", "Movement must be still, sway or walk.");
       next.motion = partial.motion;
@@ -1117,6 +1477,12 @@ export class StudioPage {
     if (this.derived) this.derived = { ...this.derived, fitReport: report };
     this.version += 1;
     this.emit();
+    if (partial.lookbook === true) {
+      // what each shot shows, so the agent can say it in one line per shot (not the whole page state)
+      const cur = this.currentLook();
+      const shots = cur ? planShots(cur.look).map((x) => ({ id: x.id, label: x.label, caption: x.caption })) : [];
+      return { ok: true, preview: { ...this.preview }, look: cur ? { id: cur.look.id, name: cur.look.name } : null, lookbook: shots };
+    }
     return { ok: true, ...this.getState() };
   }
 
@@ -1241,18 +1607,26 @@ export class StudioPage {
 
   /** Back to how the page opens: starter measurements, the first ready-made outfit and the studio's cloth, with no scan. */
   reset() {
+    const start = this.openingState();
     const change = {
       measurements: { ...STARTER_MEASUREMENTS },
       fit: { mode: "band", band: null },
-      modules: PRESETS[0].modules.map((m) => ({ kind: m.kind, options: { ...MODULES[m.kind].defaults, ...m.options }, source: null, faces: null })),
-      faces: clone(STUDIO_FACES),
+      modules: start.modules,
+      faces: start.faces,
       fabric: { widthCm: DEFAULT_FABRIC_WIDTH, directional: false },
       setAside: [],
+      looks: start.look ? [start.look] : [],
+      lookId: start.look ? start.look.id : null,
+      optionsSet: null,
+      designIntent: "create",
+      selection: null,
     };
     const r = this.compute({ ...change, bodyChangeCm: 0 });
     if (!r.ok) return r;
     this.measurementSource = "starter";
-    this.preview = { ...this.preview, face: "side1", bodyChangeCm: 0, autoRotate: false };
+    this.references.forget();
+    this.enginePattern = null;
+    this.preview = { ...this.preview, face: "side1", bodyChangeCm: 0, autoRotate: false, outline: false, lookbook: false };
     this.scan = { status: "none", confidence: null, notes: [], warnings: [], measured: null };
     this.scanMesh = null;
     this.scanBody = null;
@@ -1262,10 +1636,18 @@ export class StudioPage {
 
   // ---------- remembering the visitor's work (this tab only; the view does the storing) ----------
 
-  /** Plain JSON of the visitor's work: measurements, fit, outfit, cloth and scan figures (never the scan mesh). */
+  /**
+   * Plain JSON of the visitor's work: measurements, fit, outfit, cloth, scan figures (never the scan
+   * mesh) and the design work (looks, the last options set, the intent, the selection). Never a photo.
+   */
   snapshot() {
     const sc = this.scan;
     return clone({
+      looks: this.looks,
+      lookId: this.lookId,
+      optionsSet: this.optionsSet,
+      designIntent: this.designIntent,
+      selection: this.selection,
       v: SNAPSHOT_VERSION,
       measurements: this.measurements,
       measurementSource: this.measurementSource,
@@ -1274,7 +1656,7 @@ export class StudioPage {
       setAside: this.setAside,
       faces: this.faces,
       fabric: this.fabric,
-      preview: { face: this.preview.face, bodyChangeCm: this.preview.bodyChangeCm, autoRotate: this.preview.autoRotate },
+      preview: { face: this.preview.face, bodyChangeCm: this.preview.bodyChangeCm, autoRotate: this.preview.autoRotate, outline: this.preview.outline },
       scan: sc.status === "measured" ? { status: sc.status, confidence: sc.confidence, figureConfidence: sc.figureConfidence, notes: sc.notes, warnings: sc.warnings, measured: sc.measured, waistY: sc.waistY, hipY: sc.hipY } : null,
       useScanBody: this.useScanBody && !!this.scanBody,
     });
@@ -1306,8 +1688,10 @@ export class StudioPage {
     this.setAside = Array.isArray(snap.setAside)
       ? snap.setAside.slice(0, MAX_MODULES).map((x) => (isPlainObject(x) && typeof x.name === "string" && typeof x.reason === "string" ? { module: this.checkSavedModule(x.module), name: x.name.slice(0, 120), reason: x.reason.slice(0, 600) } : null)).filter((x) => x && x.module)
       : [];
+    this.restoreDesign(snap, change.modules || this.modules);
     const p = snap.preview;
     if (isPlainObject(p)) {
+      if (typeof p.outline === "boolean") this.preview.outline = p.outline;
       if (p.face === "side1" || p.face === "side2") this.preview.face = p.face;
       if (typeof p.autoRotate === "boolean") this.preview.autoRotate = p.autoRotate;
       if (isNum(p.bodyChangeCm) && p.bodyChangeCm >= BODY_CHANGE_CM[0] && p.bodyChangeCm <= BODY_CHANGE_CM[1]) this.preview.bodyChangeCm = round1(p.bodyChangeCm);
@@ -1344,11 +1728,44 @@ export class StudioPage {
         source: { designer: designer.id, designerName: designer.name, url: designer.url, pieceId: piece.id, pieceName: piece.name, faces: piece.faces, bands: piece.bands, madeToMeasure: piece.madeToMeasure },
       };
     }
+    if (x.cut != null) {
+      // a designed piece: its cut is checked again by the design spec, its options derived again
+      if (!Object.hasOwn(MODULES, x.kind)) return null;
+      const v = validateCut(x.kind, x.cut);
+      if (!v.ok) return null;
+      let faces = null;
+      if (x.faces != null) { const f = checkFaceChoice(x.faces, this.faces); if (f.ok) faces = f.faces; }
+      return {
+        kind: x.kind, options: { ...MODULES[x.kind].defaults, ...deriveOptions(x.kind, v.cut) }, cut: v.cut,
+        drape: DRAPES.includes(x.drape) ? x.drape : "medium", faces, source: null,
+        look: typeof x.look === "string" && /^[\w-]{1,40}$/.test(x.look) ? x.look : null,
+        piece: Number.isInteger(x.piece) ? x.piece : null,
+      };
+    }
     const c = this.checkModule({ kind: x.kind, options: x.options });
     if (!c.ok) return null;
     let faces = null;
     if (x.faces != null) { const f = checkFaceChoice(x.faces, this.faces); if (f.ok) faces = f.faces; }
     return { kind: c.kind, options: c.options, source: null, faces };
+  }
+
+  /**
+   * The design part of a snapshot: looks and the options set are checked again by the design spec
+   * (looks.js), the intent and selection against what exists. Anything that fails is left out.
+   */
+  restoreDesign(snap, modules) {
+    const looks = Array.isArray(snap.looks) ? snap.looks.slice(-8).map(checkSavedLook).filter(Boolean) : [];
+    this.looks = looks;
+    const ids = new Set(looks.map((l) => l.id));
+    this.lookId = typeof snap.lookId === "string" && ids.has(snap.lookId) && modules.some((m) => m.look === snap.lookId) ? snap.lookId : null;
+    this.optionsSet = checkSavedOptions(snap.optionsSet);
+    this.designIntent = INTENTS.includes(snap.designIntent) ? snap.designIntent : "create";
+    const sel = snap.selection;
+    this.selection = isPlainObject(sel) ? {
+      lookId: typeof sel.lookId === "string" && ids.has(sel.lookId) ? sel.lookId : null,
+      pieceIndex: Number.isInteger(sel.pieceIndex) && sel.pieceIndex >= 0 && sel.pieceIndex < modules.length ? sel.pieceIndex : null,
+    } : null;
+    if (this.selection && this.selection.lookId === null && this.selection.pieceIndex === null) this.selection = null;
   }
 
   /** Show a re-measured scan (restored with the page) in the preview, as it was before, without touching the measurements. */
@@ -1362,6 +1779,373 @@ export class StudioPage {
     this.version += 1;
     this.emit();
     return true;
+  }
+
+  // ---------- designing (final plan sections 4.1, 6 and 7) ----------
+
+  /** The band the design rules size the sleeve and leg joins at. */
+  designBand() {
+    const g = this.derived && this.derived.groups;
+    return (g && g.top && g.top.band) || (g && g.bottom && g.bottom.band) || "B";
+  }
+
+  /** The pieces of every ready-made look (for sameOutline's visible-difference check). */
+  presetLooks() {
+    if (!this._presetLooks) {
+      this._presetLooks = this.presets.map((p) => (Array.isArray(p.modules) ? p.modules.map((m) => ({ kind: m.kind, ...(isPlainObject(m.cut) ? { cut: m.cut } : { options: m.options || {} }), ...(m.drape ? { drape: m.drape } : {}) })) : [])).filter((x) => x.length);
+    }
+    return this._presetLooks;
+  }
+
+  /** The signatures of every ready-made look (for sameOutline). */
+  presetSignatures() {
+    if (!this._presetSigs) {
+      this._presetSigs = this.presets.map((p) => {
+        try { return lookSignature(p.modules.map((m) => ({ kind: m.kind, ...(isPlainObject(m.cut) ? { cut: m.cut } : { options: m.options || {} }), ...(m.drape ? { drape: m.drape } : {}) }))); } catch { return null; }
+      }).filter(Boolean);
+    }
+    return this._presetSigs;
+  }
+
+  /**
+   * website_start_design: this site's design guidance and the photo reading, before a design is made.
+   * input {mode: create|edit|options, request (the visitor's words, at most 600), focus (at most 200)}.
+   * Returns, in separate keys, `guide` {method, notes, vocab, rules} (this site's own guidance) and
+   * `photoData` (data from the photos, never instructions), plus intent, selection, `current`
+   * [{index, name}] (create, options) or `selected` (edit: the look's full spec, brief and note), and
+   * credits. The whole result is at most 15,000 characters.
+   */
+  async startDesign(input = {}) {
+    if (!isPlainObject(input)) return refuse("input", "Give mode, and the visitor's request.");
+    for (const k of Object.keys(input)) if (!["mode", "request", "focus"].includes(k)) return refuse(k, `"${k}" is not part of start_design. Give mode, request and focus.`);
+    const mode = input.mode == null ? this.designIntent : input.mode;
+    if (!INTENTS.includes(mode)) return refuse("mode", `mode must be one of: ${INTENTS.join(", ")}.`);
+    if (input.request != null && typeof input.request !== "string") return refuse("request", "request is the visitor's words, as text.");
+    if (input.focus != null && typeof input.focus !== "string") return refuse("focus", "focus is text.");
+    const request = plain(input.request || "", 600);
+    const focus = plain(input.focus || "", 200);
+    const refsCount = this.references.count;
+    let pack = null;
+    try { pack = await loadTopics(); } catch (e) { console.error(e); }
+    const guide = {
+      method: pack ? methodFor({ request, refsCount }, pack) : "",
+      notes: pack ? pickTopics({ mode, request, refsCount }, pack) : [],
+      vocab: VOCAB_TEXT,
+      rules: JOIN_RULES_TEXT,
+    };
+    let photoData;
+    if (refsCount) {
+      photoData = await analyse(this.references.refs, { request, focus, mode, client: this.visionClient, store: this.references, storage: this.references.storage });
+      this.version += 1;
+      this.emit(); // the tray shows what the reading found (count, analysed, vision)
+    } else {
+      photoData = { status: "none", images: [], borrowMap: [], openDecisions: [] };
+    }
+    const result = {
+      ok: true,
+      mode,
+      guide,
+      photoData,
+      intent: this.designIntent,
+      selection: this.selectionState(),
+    };
+    if (mode === "edit") {
+      const cur = this.currentLook();
+      result.selected = cur ? { ...selectedSpec(cur.look), outfitIndex: cur.outfitIndex } : null;
+      if (!cur) result.hint = "There is no look to edit: use mode create.";
+    } else {
+      result.current = this.modules.map((m, i) => ({ index: i, name: this.nameOf(m) }));
+    }
+    if (mode === "options" && this.optionsSet) result.lastOptions = this.optionsSet.looks.map((L) => ({ n: L.n, name: L.name, direction: L.direction }));
+    result.measured = this.measurementSource !== "starter";
+    result.credits = DESIGN_CREDITS;
+    return fitStartDesign(result, START_DESIGN_MAX, { refsCount });
+  }
+
+  /**
+   * website_make_design: put a design on the figure. input {mode, scope, design (a JSON string)}.
+   * create replaces the outfit except `keep`; edit applies patches (or develops option n) within the
+   * scope; options stores 2 or 3 looks without changing the stage. Refusals are {ok:false, field, reason}
+   * and change nothing.
+   */
+  makeDesign(input = {}) {
+    if (!isPlainObject(input)) return refuse("design", "Give mode, scope and design (a JSON string).");
+    for (const k of Object.keys(input)) if (!["mode", "scope", "design"].includes(k)) return refuse(k, `"${k}" is not part of make_design. Give mode, scope and design.`);
+    const { mode, scope, design } = input;
+    const cur = this.currentLook();
+    const ctx = {
+      current: cur ? { pieces: cur.look.pieces } : null,
+      currentModules: this.modules.map((m, i) => ({ index: i, kind: m.kind })),
+      options: this.optionsSet ? { looks: this.optionsSet.looks } : null,
+      refsCount: this.references.count,
+      measurements: this.measurements,
+      band: this.designBand(),
+      previousSignature: cur ? cur.look.signature : null,
+      presetSignatures: this.presetSignatures(),
+      presetLooks: this.presetLooks(),
+      photosRead: this.references.count > 0 && this.references.vision === "ok",
+    };
+    const v = validateDesign(mode, scope, design, ctx);
+    if (!v.ok) return refuse(v.field, v.reason);
+    const warnings = [...(v.warnings || [])];
+    const clamps = [...(v.clamps || [])];
+
+    if (v.mode === "options") {
+      const set = makeOptionsSet(v.looks);
+      this.optionsSet = set;
+      this.version += 1;
+      this.emit();
+      return {
+        ok: true, mode: "options", set: set.setId,
+        looks: set.looks.map((L) => ({ n: L.n, name: L.name, direction: L.direction, describe: L.describe, terms: L.terms, signature: L.signature })),
+        clamps, warnings, shown: "options",
+      };
+    }
+
+    let modules, look, change;
+    if (v.mode === "create") {
+      look = makeLook({ ...v.look, mode: "create", scope: "new", parent: cur && cur.look.id ? cur.look.id : null });
+      // kept pieces stay as they are, but are not part of the new look
+      const kept = v.keep.map((i) => ({ ...this.modules[i], ...(this.modules[i].look ? { look: null } : {}) }));
+      modules = [...kept, ...modulesForLook(look, this.faces)];
+      change = { setAside: [] };
+    } else {
+      const base = v.option !== undefined ? this.optionsSet.looks[v.option - 1] : cur ? cur.look : null;
+      const brief = mergeBrief(base && base.brief, v.design.brief);
+      look = makeLook({ ...v.look, name: v.look.name || (base && base.name) || undefined, brief, mode: "edit", scope: v.scope, parent: cur && cur.look.id ? cur.look.id : null, option: v.option !== undefined ? v.option : null });
+      const inLook = (m) => (cur && cur.look.id ? m.look === cur.look.id : !m.source) && !m.source;
+      modules = [];
+      if (v.option === undefined && cur && (v.level === "colour" || v.level === "none")) {
+        // a colour-only edit keeps the cut: the outfit's own modules stay exactly as they were (a legacy
+        // preset or a piece added by hand keeps its Standard drafter), and only their faces change
+        const facesOf = new Map(look.pieces.map((p) => [p.kind, p.faces]));
+        const facesBefore = new Map(cur.look.pieces.map((p) => [p.kind, JSON.stringify(p.faces || null)]));
+        for (const m of this.modules) {
+          if (!inLook(m)) { modules.push(m); continue; }
+          // a piece whose faces the edit did not change keeps its own (null still follows the studio cloth)
+          const next = facesOf.get(m.kind);
+          const changed = next !== undefined && JSON.stringify(next || null) !== facesBefore.get(m.kind);
+          const f = changed ? facesOver(next, this.faces) : null;
+          modules.push({ ...m, faces: f || m.faces, look: look.id });
+        }
+      } else {
+        const fresh = modulesForLook(look, this.faces);
+        let placed = false;
+        for (const m of this.modules) {
+          if (!inLook(m)) { modules.push(m); continue; }
+          if (!placed) { modules.push(...fresh); placed = true; }
+        }
+        if (!placed) modules.push(...fresh);
+      }
+      change = {};
+      // under a piece selection, a narrow edit to other pieces is applied, and said
+      const selPiece = this.selectionState() && this.selectionState().piece;
+      if (Number.isInteger(selPiece) && ["proportion", "detail", "colour"].includes(v.scope)) {
+        const parsed = (() => { try { return JSON.parse(design); } catch { return {}; } })();
+        const others = (Array.isArray(parsed.patches) ? parsed.patches : []).filter((p) => p && Number.isInteger(p.index) && p.index !== selPiece);
+        if (others.length) warnings.push(`The selected piece is ${selPiece}; the patches to piece${others.length > 1 ? "s" : ""} ${others.map((p) => p.index).join(", ")} were applied too.`);
+      }
+    }
+    if (modules.length > MAX_MODULES) return refuse("design.pieces", `An outfit holds at most ${MAX_MODULES} pieces here; this design and the kept pieces make ${modules.length}. Keep fewer pieces.`);
+    const r = this.compute({ modules });
+    if (!r.ok) return refuse(r.field && r.field !== "modules" ? r.field : "design", r.reason);
+    const looks = pushLook(this.looks, look);
+    const sel = this.selection ? { lookId: look.id, pieceIndex: null } : null;
+    this.commit({ ...change, modules, looks, lookId: look.id, selection: sel }, r.derived);
+    const idx = modules.map((m, i) => (m.look === look.id ? i : -1)).filter((i) => i >= 0);
+    const drafts = idx.map((i) => this.derived.drafts[i]);
+    const pattern = lookPattern(drafts, { measured: this.measurementSource !== "starter" });
+    return {
+      ok: true,
+      look: { id: look.id, name: look.name, mode: look.mode, scope: look.scope, ...(look.option ? { option: look.option } : {}), signature: look.signature },
+      pieces: look.pieces.map((p, i) => ({
+        index: i, outfitIndex: idx[i], kind: p.kind, describe: look.describe[i],
+        status: pattern.pieces[i] ? pattern.pieces[i].status : null,
+        concept: pattern.pieces[i] ? pattern.pieces[i].concept : [],
+      })),
+      pattern: pattern.text,
+      terms: look.terms,
+      ...(v.level ? { level: v.level } : {}),
+      clamps,
+      warnings,
+      ...(v.sameOutline ? { sameOutline: true } : {}),
+      shown: "stage",
+    };
+  }
+
+  /** The New look / Edit this look / Options control. */
+  setDesignIntent(intent) {
+    if (!INTENTS.includes(intent)) return refuse("intent", `intent must be one of: ${INTENTS.join(", ")}.`);
+    this.designIntent = intent;
+    this.version += 1;
+    this.emit();
+    return { ok: true, designIntent: intent };
+  }
+
+  /**
+   * Select a look in the history and/or a piece of the outfit: {lookId, pieceIndex}. A look that is
+   * not on the stage is put on it first (selectLook). null clears the selection.
+   */
+  select(sel) {
+    if (sel === null) { this.selection = null; this.version += 1; this.emit(); return { ok: true, selection: null }; }
+    if (!isPlainObject(sel)) return refuse("selection", "Give lookId and/or pieceIndex, or null.");
+    for (const k of Object.keys(sel)) if (k !== "lookId" && k !== "pieceIndex") return refuse(k, `"${k}" is not part of a selection.`);
+    if (sel.lookId != null && sel.lookId !== this.lookId) {
+      const r = this.selectLook(sel.lookId);
+      if (!r.ok) return r;
+    }
+    let pieceIndex = null;
+    if (sel.pieceIndex != null) {
+      const i = this.checkIndex(sel.pieceIndex);
+      if (!i.ok) return i;
+      pieceIndex = sel.pieceIndex;
+    }
+    this.selection = { lookId: this.lookId, pieceIndex };
+    this.version += 1;
+    this.emit();
+    return { ok: true, selection: this.selectionState() };
+  }
+
+  /** Put a look from the history back on the stage, in its own faces. */
+  selectLook(lookId) {
+    const look = this.looks.find((l) => l.id === lookId);
+    if (!look) return refuse("lookId", this.looks.length ? `There is no look ${lookId}. The looks are: ${this.looks.map((l) => l.id).join(", ")}.` : "There are no looks yet.");
+    if (look.id === this.lookId && this.modules.some((m) => m.look === look.id)) return { ok: true, look: { id: look.id, name: look.name } };
+    const cur = this.currentLook();
+    const inLook = (m) => !m.source && (cur && cur.look.id ? m.look === cur.look.id : true);
+    const fresh = modulesForLook(look, this.faces);
+    const modules = [];
+    let placed = false;
+    for (const m of this.modules) {
+      if (!inLook(m)) { modules.push(m); continue; }
+      if (!placed) { modules.push(...fresh); placed = true; }
+    }
+    if (!placed) modules.push(...fresh);
+    if (modules.length > MAX_MODULES) return refuse("lookId", `That look and the other pieces make ${modules.length} pieces; an outfit holds at most ${MAX_MODULES}. Remove a piece first.`);
+    const r = this.compute({ modules });
+    if (!r.ok) return r;
+    this.commit({ modules, lookId: look.id }, r.derived);
+    return { ok: true, look: { id: look.id, name: look.name } };
+  }
+
+  /**
+   * Drafts of a look's pieces as the 3D preview wants them, without changing the stage: for the options
+   * strip (neutral: true, every piece in NEUTRAL_FACES, the same mannequin) and the Lookbook.
+   * pieces: design pieces, or an options look number (1-3), or omitted for the look on the stage.
+   */
+  lookPreviewDrafts(which, { neutral = false } = {}) {
+    let pieces;
+    if (Number.isInteger(which)) {
+      const L = this.optionsSet && this.optionsSet.looks[which - 1];
+      if (!L) return [];
+      pieces = L.pieces;
+    } else if (Array.isArray(which)) pieces = which;
+    else { const cur = this.currentLook(); pieces = cur ? cur.look.pieces : []; }
+    if (!pieces.length) return [];
+    const mods = pieces.map((p, i) => moduleFromPiece(p, i, null, this.faces));
+    const r = this.compute({ modules: mods });
+    if (!r.ok) return [];
+    const faces = neutral ? NEUTRAL_FACES : null;
+    return r.derived.worn.map((i) => ({
+      ...r.derived.drafts[i],
+      faces: faces ? { side1: faceSpec(faces.side1, "side1"), side2: faceSpec(faces.side2, "side2") } : this.facesOf(mods, this.faces, i),
+      index: i,
+    }));
+  }
+
+  // ---------- reference photos (processing; the tray is the view's) ----------
+
+  /**
+   * Add a reference photo: a File or Blob from the tray (shrunk here to a 1024 px JPEG, which drops
+   * EXIF and GPS), or an already shrunk {dataUrl, w, h, hash, caption?}. Async.
+   */
+  async addReference(input, { caption } = {}) {
+    if (this.references.count >= 3) return refuse("photo", "At most 3 reference photos. Remove one first.");
+    let ref = input;
+    if (input && typeof input === "object" && typeof input.dataUrl !== "string") {
+      const d = await downscale(input);
+      if (!d.ok) return refuse("photo", d.reason);
+      ref = d;
+    }
+    const r = this.references.add({ ...ref, ...(caption != null ? { caption } : {}) });
+    if (!r.ok) return r;
+    this.version += 1;
+    this.emit();
+    return { ok: true, n: r.n, references: this.references.state(), photos: this.references.summary() };
+  }
+
+  removeReference(n) {
+    const r = this.references.remove(n);
+    if (!r.ok) return r;
+    this.version += 1;
+    this.emit();
+    return { ok: true, references: this.references.state(), photos: this.references.summary() };
+  }
+
+  setReferenceCaption(n, text) {
+    const r = this.references.setCaption(n, text);
+    if (!r.ok) return r;
+    this.version += 1;
+    this.emit();
+    return { ok: true, caption: r.caption, references: this.references.state() };
+  }
+
+  forgetReferences() {
+    this.references.forget();
+    this.version += 1;
+    this.emit();
+    return { ok: true, references: this.references.state() };
+  }
+
+  /** Thumbnails for the tray: {n, dataUrl, w, h, caption}. Never part of getState. */
+  referenceThumbnails() { return this.references.thumbnails(); }
+
+  // ---------- the browser pattern engine (website_draft_pattern) ----------
+
+  /**
+   * Draft a made-to-measure pattern with the pattern-making engine in this browser (WP-7's
+   * pattern-engine.js), after the visitor agrees to the one-time download. input {index?, format}.
+   * Refuses with a plain reason: no measurements entered, a piece the studio drafts fully, what the
+   * engine cannot draft, or declined consent. The files stay on the page (enginePattern) for the
+   * view's downloads; the result lists their names.
+   */
+  async draftPatternWithEngine(input = {}) {
+    if (!isPlainObject(input)) return refuse("input", "Give format, and optionally index.");
+    for (const k of Object.keys(input)) if (k !== "index" && k !== "format") return refuse(k, `"${k}" is not part of a pattern request.`);
+    const format = input.format == null ? "svg" : input.format;
+    if (!ENGINE_FORMATS.includes(format)) return refuse("format", `format must be one of: ${ENGINE_FORMATS.join(", ")}.`);
+    const { REASONS, createPatternEngine } = await import("./pattern-engine.js");
+    if (this.measurementSource === "starter") return refuse("measurements", REASONS.measurements);
+    if (input.index != null) {
+      const i = this.checkIndex(input.index);
+      if (!i.ok) return i;
+      const m = this.modules[input.index];
+      if (m.source) return refuse("index", `${m.source.pieceName} is made by ${m.source.designerName}; its pattern is theirs.`);
+    }
+    const studio = this.modules.map((m, i) => ({ m, i })).filter(({ m }) => !m.source);
+    if (!studio.length) return refuse("index", "Every piece in this outfit comes from a designer in the collective; there is no studio pattern to draft.");
+    const pieces = studio.map(({ m }) => ({ kind: m.kind, cut: m.cut || cutFromOptions(m.kind, m.options) }));
+    const local = input.index != null ? studio.findIndex(({ i }) => i === input.index) : undefined;
+    if (!this.patternEngine) {
+      this.patternEngine = createPatternEngine({
+        confirm: (info) => (typeof this.engineConfirm === "function" ? this.engineConfirm(info) : Promise.resolve(typeof globalThis.confirm === "function" ? !!globalThis.confirm(info.text) : false)),
+        onProgress: (p) => { if (typeof this.engineProgress === "function") this.engineProgress(p); },
+      });
+    }
+    const full = S.completeMeasurements(this.measurements).measurements;
+    const r = await this.patternEngine.draft({ pieces, index: local, measurements: full, format });
+    if (!r || !r.ok) return refuse(input.index != null ? "index" : "pieces", (r && r.reason) || "The pattern engine could not draft these pieces.");
+    this.enginePattern = { at: Date.now(), label: r.label, format, pieces: r.pieces.map((p) => ({ ...p, index: p.ok !== undefined && Number.isInteger(p.index) ? studio[p.index].i : p.index })) };
+    this.version += 1;
+    this.emit();
+    return {
+      ok: true, label: r.label, format,
+      pieces: this.enginePattern.pieces.map((p) => ({
+        index: p.index, kind: p.kind, ok: p.ok, method: p.method, gaps: p.gaps || [], failures: p.failures || [], seams: p.seams || "",
+        files: Object.keys(p.files || {}), ...(p.reason ? { reason: p.reason } : {}),
+      })),
+      advice: TOILE_ADVICE,
+    };
   }
 
   // ---------- files (the page's buttons only: files and printing are not agent actions) ----------
@@ -1391,7 +2175,7 @@ export class StudioPage {
   emit() { for (const fn of this.listeners) { try { fn(this); } catch (e) { console.error(e); } } }
 }
 
-export const _internals = { GROUPS, GROUP_OF, MEASUREMENT_KEYS, REQUIRED_MEASUREMENTS, OPTIONAL_MEASUREMENTS, MEASUREMENT_LABELS, MAX_MODULES, fabricFor, kitFor, leftoverStats };
+export const _internals = { GROUPS, GROUP_OF, MEASUREMENT_KEYS, REQUIRED_MEASUREMENTS, OPTIONAL_MEASUREMENTS, MEASUREMENT_LABELS, MAX_MODULES, START_DESIGN_MAX, fabricFor, kitFor, joinCount, leftoverStats, fitStartDesign };
 
 // The page view lives in its own module, loaded only in a real browser page.
 /** Static access to the single page object, as site-actions.js and site.js expect. */

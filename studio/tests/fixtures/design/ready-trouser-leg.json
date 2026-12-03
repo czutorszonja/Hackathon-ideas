@@ -1,0 +1,1463 @@
+[
+ {
+  "id": "trouser-leg|leg.length=knee",
+  "kind": "trouser-leg",
+  "field": "leg.length",
+  "value": "knee",
+  "status": "D",
+  "phase": "A",
+  "design": {
+   "name": "Fixture trouser-leg",
+   "brief": {
+    "concept": "Fixture for trouser-leg leg.length knee.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "shorts-base",
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    },
+    {
+     "kind": "trouser-leg",
+     "cut": {
+      "leg": {
+       "length": "knee"
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 1,
+   "cut": {
+    "leg": {
+     "length": "knee"
+    }
+   },
+   "resolved": {
+    "leg": {
+     "length": "knee",
+     "silhouette": "wide",
+     "shape": {
+      "knee": 1.05,
+      "hem": 1.1
+     },
+     "crease": false,
+     "hemSplit": 0,
+     "cuff": "none"
+    }
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "trouser-leg",
+    "drape": "medium",
+    "length": "knee",
+    "extraCm": 0,
+    "silhouette": "wide",
+    "rings": [
+     {
+      "at": "join",
+      "ratio": 1,
+      "circ": 75
+     },
+     {
+      "at": "knee",
+      "ratio": 1.05,
+      "circ": 78.8
+     },
+     {
+      "at": "hem",
+      "ratio": 1.1,
+      "circ": 82.5
+     }
+    ],
+    "crease": false,
+    "hemSplit": 0,
+    "cuff": "none",
+    "ankleZip": false
+   }
+  }
+ },
+ {
+  "id": "trouser-leg|leg.length=cropped",
+  "kind": "trouser-leg",
+  "field": "leg.length",
+  "value": "cropped",
+  "status": "D",
+  "phase": "A",
+  "design": {
+   "name": "Fixture trouser-leg",
+   "brief": {
+    "concept": "Fixture for trouser-leg leg.length cropped.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "shorts-base",
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    },
+    {
+     "kind": "trouser-leg",
+     "cut": {
+      "leg": {
+       "length": "cropped"
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 1,
+   "cut": {
+    "leg": {
+     "length": "cropped"
+    }
+   },
+   "resolved": {
+    "leg": {
+     "length": "cropped",
+     "silhouette": "wide",
+     "shape": {
+      "knee": 1.05,
+      "hem": 1.1
+     },
+     "crease": false,
+     "hemSplit": 0,
+     "cuff": "none"
+    }
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "trouser-leg",
+    "drape": "medium",
+    "length": "cropped",
+    "extraCm": -8,
+    "silhouette": "wide",
+    "rings": [
+     {
+      "at": "join",
+      "ratio": 1,
+      "circ": 75
+     },
+     {
+      "at": "knee",
+      "ratio": 1.05,
+      "circ": 78.8
+     },
+     {
+      "at": "hem",
+      "ratio": 1.1,
+      "circ": 82.5
+     }
+    ],
+    "crease": false,
+    "hemSplit": 0,
+    "cuff": "none",
+    "ankleZip": false
+   }
+  }
+ },
+ {
+  "id": "trouser-leg|leg.length=ankle",
+  "kind": "trouser-leg",
+  "field": "leg.length",
+  "value": "ankle",
+  "status": "D",
+  "phase": "A",
+  "design": {
+   "name": "Fixture trouser-leg",
+   "brief": {
+    "concept": "Fixture for trouser-leg leg.length ankle.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "shorts-base",
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    },
+    {
+     "kind": "trouser-leg",
+     "cut": {
+      "leg": {
+       "length": "ankle"
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 1,
+   "cut": {
+    "leg": {
+     "length": "ankle"
+    }
+   },
+   "resolved": {
+    "leg": {
+     "length": "ankle",
+     "silhouette": "wide",
+     "shape": {
+      "knee": 1.05,
+      "hem": 1.1
+     },
+     "crease": false,
+     "hemSplit": 0,
+     "cuff": "none"
+    }
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "trouser-leg",
+    "drape": "medium",
+    "length": "ankle",
+    "extraCm": 0,
+    "silhouette": "wide",
+    "rings": [
+     {
+      "at": "join",
+      "ratio": 1,
+      "circ": 75
+     },
+     {
+      "at": "knee",
+      "ratio": 1.05,
+      "circ": 78.8
+     },
+     {
+      "at": "hem",
+      "ratio": 1.1,
+      "circ": 82.5
+     }
+    ],
+    "crease": false,
+    "hemSplit": 0,
+    "cuff": "none",
+    "ankleZip": false
+   }
+  }
+ },
+ {
+  "id": "trouser-leg|leg.length=floor",
+  "kind": "trouser-leg",
+  "field": "leg.length",
+  "value": "floor",
+  "status": "D",
+  "phase": "A",
+  "design": {
+   "name": "Fixture trouser-leg",
+   "brief": {
+    "concept": "Fixture for trouser-leg leg.length floor.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "shorts-base",
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    },
+    {
+     "kind": "trouser-leg",
+     "cut": {
+      "leg": {
+       "length": "floor"
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 1,
+   "cut": {
+    "leg": {
+     "length": "floor"
+    }
+   },
+   "resolved": {
+    "leg": {
+     "length": "floor",
+     "silhouette": "wide",
+     "shape": {
+      "knee": 1.05,
+      "hem": 1.1
+     },
+     "crease": false,
+     "hemSplit": 0,
+     "cuff": "none"
+    }
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "trouser-leg",
+    "drape": "medium",
+    "length": "floor",
+    "extraCm": 4,
+    "silhouette": "wide",
+    "rings": [
+     {
+      "at": "join",
+      "ratio": 1,
+      "circ": 75
+     },
+     {
+      "at": "knee",
+      "ratio": 1.05,
+      "circ": 78.8
+     },
+     {
+      "at": "hem",
+      "ratio": 1.1,
+      "circ": 82.5
+     }
+    ],
+    "crease": false,
+    "hemSplit": 0,
+    "cuff": "none",
+    "ankleZip": false
+   }
+  }
+ },
+ {
+  "id": "trouser-leg|leg.silhouette=straight",
+  "kind": "trouser-leg",
+  "field": "leg.silhouette",
+  "value": "straight",
+  "status": "D",
+  "phase": "A",
+  "design": {
+   "name": "Fixture trouser-leg",
+   "brief": {
+    "concept": "Fixture for trouser-leg leg.silhouette straight.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "shorts-base",
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    },
+    {
+     "kind": "trouser-leg",
+     "cut": {
+      "leg": {
+       "silhouette": "straight"
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 1,
+   "cut": {
+    "leg": {
+     "silhouette": "straight"
+    }
+   },
+   "resolved": {
+    "leg": {
+     "length": "ankle",
+     "silhouette": "straight",
+     "shape": {
+      "knee": 0.8,
+      "hem": 0.75
+     },
+     "crease": false,
+     "hemSplit": 0,
+     "cuff": "none"
+    }
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "trouser-leg",
+    "drape": "medium",
+    "length": "ankle",
+    "extraCm": 0,
+    "silhouette": "straight",
+    "rings": [
+     {
+      "at": "join",
+      "ratio": 1,
+      "circ": 75
+     },
+     {
+      "at": "knee",
+      "ratio": 0.8,
+      "circ": 60
+     },
+     {
+      "at": "hem",
+      "ratio": 0.75,
+      "circ": 56.3
+     }
+    ],
+    "crease": false,
+    "hemSplit": 0,
+    "cuff": "none",
+    "ankleZip": false
+   }
+  }
+ },
+ {
+  "id": "trouser-leg|leg.silhouette=wide",
+  "kind": "trouser-leg",
+  "field": "leg.silhouette",
+  "value": "wide",
+  "status": "D",
+  "phase": "A",
+  "design": {
+   "name": "Fixture trouser-leg",
+   "brief": {
+    "concept": "Fixture for trouser-leg leg.silhouette wide.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "shorts-base",
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    },
+    {
+     "kind": "trouser-leg",
+     "cut": {
+      "leg": {
+       "silhouette": "wide"
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 1,
+   "cut": {
+    "leg": {
+     "silhouette": "wide"
+    }
+   },
+   "resolved": {
+    "leg": {
+     "length": "ankle",
+     "silhouette": "wide",
+     "shape": {
+      "knee": 1.05,
+      "hem": 1.1
+     },
+     "crease": false,
+     "hemSplit": 0,
+     "cuff": "none"
+    }
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "trouser-leg",
+    "drape": "medium",
+    "length": "ankle",
+    "extraCm": 0,
+    "silhouette": "wide",
+    "rings": [
+     {
+      "at": "join",
+      "ratio": 1,
+      "circ": 75
+     },
+     {
+      "at": "knee",
+      "ratio": 1.05,
+      "circ": 78.8
+     },
+     {
+      "at": "hem",
+      "ratio": 1.1,
+      "circ": 82.5
+     }
+    ],
+    "crease": false,
+    "hemSplit": 0,
+    "cuff": "none",
+    "ankleZip": false
+   }
+  }
+ },
+ {
+  "id": "trouser-leg|leg.silhouette=flared",
+  "kind": "trouser-leg",
+  "field": "leg.silhouette",
+  "value": "flared",
+  "status": "D",
+  "phase": "A",
+  "design": {
+   "name": "Fixture trouser-leg",
+   "brief": {
+    "concept": "Fixture for trouser-leg leg.silhouette flared.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "shorts-base",
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    },
+    {
+     "kind": "trouser-leg",
+     "cut": {
+      "leg": {
+       "silhouette": "flared"
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 1,
+   "cut": {
+    "leg": {
+     "silhouette": "flared"
+    }
+   },
+   "resolved": {
+    "leg": {
+     "length": "ankle",
+     "silhouette": "flared",
+     "shape": {
+      "knee": 0.8,
+      "hem": 1.5
+     },
+     "crease": false,
+     "hemSplit": 0,
+     "cuff": "none"
+    }
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "trouser-leg",
+    "drape": "medium",
+    "length": "ankle",
+    "extraCm": 0,
+    "silhouette": "flared",
+    "rings": [
+     {
+      "at": "join",
+      "ratio": 1,
+      "circ": 75
+     },
+     {
+      "at": "knee",
+      "ratio": 0.8,
+      "circ": 60
+     },
+     {
+      "at": "hem",
+      "ratio": 1.5,
+      "circ": 112.5
+     }
+    ],
+    "crease": false,
+    "hemSplit": 0,
+    "cuff": "none",
+    "ankleZip": false
+   }
+  }
+ },
+ {
+  "id": "trouser-leg|leg.silhouette=balloon",
+  "kind": "trouser-leg",
+  "field": "leg.silhouette",
+  "value": "balloon",
+  "status": "D",
+  "phase": "A",
+  "design": {
+   "name": "Fixture trouser-leg",
+   "brief": {
+    "concept": "Fixture for trouser-leg leg.silhouette balloon.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "shorts-base",
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    },
+    {
+     "kind": "trouser-leg",
+     "cut": {
+      "leg": {
+       "silhouette": "balloon"
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 1,
+   "cut": {
+    "leg": {
+     "silhouette": "balloon"
+    }
+   },
+   "resolved": {
+    "leg": {
+     "length": "ankle",
+     "silhouette": "balloon",
+     "shape": {
+      "knee": 1.35,
+      "hem": 0.62
+     },
+     "crease": false,
+     "hemSplit": 0,
+     "cuff": "none"
+    }
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "trouser-leg",
+    "drape": "medium",
+    "length": "ankle",
+    "extraCm": 0,
+    "silhouette": "balloon",
+    "rings": [
+     {
+      "at": "join",
+      "ratio": 1,
+      "circ": 75
+     },
+     {
+      "at": "knee",
+      "ratio": 1.35,
+      "circ": 101.3
+     },
+     {
+      "at": "hem",
+      "ratio": 0.62,
+      "circ": 46.5
+     }
+    ],
+    "crease": false,
+    "hemSplit": 0,
+    "cuff": "none",
+    "ankleZip": false
+   }
+  }
+ },
+ {
+  "id": "trouser-leg|leg.silhouette=tapered",
+  "kind": "trouser-leg",
+  "field": "leg.silhouette",
+  "value": "tapered",
+  "status": "D",
+  "phase": "A",
+  "design": {
+   "name": "Fixture trouser-leg",
+   "brief": {
+    "concept": "Fixture for trouser-leg leg.silhouette tapered.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "shorts-base",
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    },
+    {
+     "kind": "trouser-leg",
+     "cut": {
+      "leg": {
+       "silhouette": "tapered"
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 1,
+   "cut": {
+    "leg": {
+     "silhouette": "tapered"
+    }
+   },
+   "resolved": {
+    "leg": {
+     "length": "ankle",
+     "silhouette": "tapered",
+     "shape": {
+      "knee": 0.72,
+      "hem": 0.55
+     },
+     "crease": false,
+     "hemSplit": 0,
+     "cuff": "none"
+    }
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "trouser-leg",
+    "drape": "medium",
+    "length": "ankle",
+    "extraCm": 0,
+    "silhouette": "tapered",
+    "rings": [
+     {
+      "at": "join",
+      "ratio": 1,
+      "circ": 75
+     },
+     {
+      "at": "knee",
+      "ratio": 0.72,
+      "circ": 54
+     },
+     {
+      "at": "hem",
+      "ratio": 0.55,
+      "circ": 41.3
+     }
+    ],
+    "crease": false,
+    "hemSplit": 0,
+    "cuff": "none",
+    "ankleZip": false
+   }
+  }
+ },
+ {
+  "id": "trouser-leg|leg.silhouette=column",
+  "kind": "trouser-leg",
+  "field": "leg.silhouette",
+  "value": "column",
+  "status": "D",
+  "phase": "A",
+  "design": {
+   "name": "Fixture trouser-leg",
+   "brief": {
+    "concept": "Fixture for trouser-leg leg.silhouette column.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "shorts-base",
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    },
+    {
+     "kind": "trouser-leg",
+     "cut": {
+      "leg": {
+       "silhouette": "column"
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 1,
+   "cut": {
+    "leg": {
+     "silhouette": "column"
+    }
+   },
+   "resolved": {
+    "leg": {
+     "length": "ankle",
+     "silhouette": "column",
+     "shape": {
+      "knee": 0.68,
+      "hem": 0.66
+     },
+     "crease": false,
+     "hemSplit": 0,
+     "cuff": "none"
+    }
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "trouser-leg",
+    "drape": "medium",
+    "length": "ankle",
+    "extraCm": 0,
+    "silhouette": "column",
+    "rings": [
+     {
+      "at": "join",
+      "ratio": 1,
+      "circ": 75
+     },
+     {
+      "at": "knee",
+      "ratio": 0.68,
+      "circ": 51
+     },
+     {
+      "at": "hem",
+      "ratio": 0.66,
+      "circ": 49.5
+     }
+    ],
+    "crease": false,
+    "hemSplit": 0,
+    "cuff": "none",
+    "ankleZip": false
+   }
+  }
+ },
+ {
+  "id": "trouser-leg|leg.shape=*",
+  "kind": "trouser-leg",
+  "field": "leg.shape",
+  "value": "*",
+  "status": "D",
+  "phase": "A",
+  "design": {
+   "name": "Fixture trouser-leg",
+   "brief": {
+    "concept": "Fixture for trouser-leg leg.shape *.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "shorts-base",
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    },
+    {
+     "kind": "trouser-leg",
+     "cut": {
+      "leg": {
+       "shape": {
+        "knee": 0.9,
+        "hem": 1.6
+       }
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 1,
+   "cut": {
+    "leg": {
+     "shape": {
+      "knee": 0.9,
+      "hem": 1.6
+     }
+    }
+   },
+   "resolved": {
+    "leg": {
+     "length": "ankle",
+     "silhouette": "wide",
+     "shape": {
+      "knee": 0.9,
+      "hem": 1.6
+     },
+     "crease": false,
+     "hemSplit": 0,
+     "cuff": "none"
+    }
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "trouser-leg",
+    "drape": "medium",
+    "length": "ankle",
+    "extraCm": 0,
+    "silhouette": "wide",
+    "rings": [
+     {
+      "at": "join",
+      "ratio": 1,
+      "circ": 75
+     },
+     {
+      "at": "knee",
+      "ratio": 0.9,
+      "circ": 67.5
+     },
+     {
+      "at": "hem",
+      "ratio": 1.6,
+      "circ": 120
+     }
+    ],
+    "crease": false,
+    "hemSplit": 0,
+    "cuff": "none",
+    "ankleZip": false
+   }
+  }
+ },
+ {
+  "id": "trouser-leg|leg.crease=true",
+  "kind": "trouser-leg",
+  "field": "leg.crease",
+  "value": "true",
+  "status": "D",
+  "phase": "A",
+  "design": {
+   "name": "Fixture trouser-leg",
+   "brief": {
+    "concept": "Fixture for trouser-leg leg.crease true.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "shorts-base",
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    },
+    {
+     "kind": "trouser-leg",
+     "cut": {
+      "leg": {
+       "crease": true
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 1,
+   "cut": {
+    "leg": {
+     "crease": true
+    }
+   },
+   "resolved": {
+    "leg": {
+     "length": "ankle",
+     "silhouette": "wide",
+     "shape": {
+      "knee": 1.05,
+      "hem": 1.1
+     },
+     "crease": true,
+     "hemSplit": 0,
+     "cuff": "none"
+    }
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "trouser-leg",
+    "drape": "medium",
+    "length": "ankle",
+    "extraCm": 0,
+    "silhouette": "wide",
+    "rings": [
+     {
+      "at": "join",
+      "ratio": 1,
+      "circ": 75
+     },
+     {
+      "at": "knee",
+      "ratio": 1.05,
+      "circ": 78.8
+     },
+     {
+      "at": "hem",
+      "ratio": 1.1,
+      "circ": 82.5
+     }
+    ],
+    "crease": true,
+    "hemSplit": 0,
+    "cuff": "none",
+    "ankleZip": false
+   }
+  }
+ },
+ {
+  "id": "trouser-leg|leg.hemSplit=*",
+  "kind": "trouser-leg",
+  "field": "leg.hemSplit",
+  "value": "*",
+  "status": "D",
+  "phase": "A",
+  "design": {
+   "name": "Fixture trouser-leg",
+   "brief": {
+    "concept": "Fixture for trouser-leg leg.hemSplit *.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "shorts-base",
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    },
+    {
+     "kind": "trouser-leg",
+     "cut": {
+      "leg": {
+       "hemSplit": 8
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 1,
+   "cut": {
+    "leg": {
+     "hemSplit": 8
+    }
+   },
+   "resolved": {
+    "leg": {
+     "length": "ankle",
+     "silhouette": "wide",
+     "shape": {
+      "knee": 1.05,
+      "hem": 1.1
+     },
+     "crease": false,
+     "hemSplit": 8,
+     "cuff": "none"
+    }
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "trouser-leg",
+    "drape": "medium",
+    "length": "ankle",
+    "extraCm": 0,
+    "silhouette": "wide",
+    "rings": [
+     {
+      "at": "join",
+      "ratio": 1,
+      "circ": 75
+     },
+     {
+      "at": "knee",
+      "ratio": 1.05,
+      "circ": 78.8
+     },
+     {
+      "at": "hem",
+      "ratio": 1.1,
+      "circ": 82.5
+     }
+    ],
+    "crease": false,
+    "hemSplit": 8,
+    "cuff": "none",
+    "ankleZip": false
+   }
+  }
+ },
+ {
+  "id": "trouser-leg|leg.cuff=none",
+  "kind": "trouser-leg",
+  "field": "leg.cuff",
+  "value": "none",
+  "status": "D",
+  "phase": "A",
+  "design": {
+   "name": "Fixture trouser-leg",
+   "brief": {
+    "concept": "Fixture for trouser-leg leg.cuff none.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "shorts-base",
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    },
+    {
+     "kind": "trouser-leg",
+     "cut": {
+      "leg": {
+       "cuff": "none"
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 1,
+   "cut": {
+    "leg": {
+     "cuff": "none"
+    }
+   },
+   "resolved": {
+    "leg": {
+     "length": "ankle",
+     "silhouette": "wide",
+     "shape": {
+      "knee": 1.05,
+      "hem": 1.1
+     },
+     "crease": false,
+     "hemSplit": 0,
+     "cuff": "none"
+    }
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "trouser-leg",
+    "drape": "medium",
+    "length": "ankle",
+    "extraCm": 0,
+    "silhouette": "wide",
+    "rings": [
+     {
+      "at": "join",
+      "ratio": 1,
+      "circ": 75
+     },
+     {
+      "at": "knee",
+      "ratio": 1.05,
+      "circ": 78.8
+     },
+     {
+      "at": "hem",
+      "ratio": 1.1,
+      "circ": 82.5
+     }
+    ],
+    "crease": false,
+    "hemSplit": 0,
+    "cuff": "none",
+    "ankleZip": false
+   }
+  }
+ },
+ {
+  "id": "trouser-leg|leg.cuff=band",
+  "kind": "trouser-leg",
+  "field": "leg.cuff",
+  "value": "band",
+  "status": "D",
+  "phase": "A",
+  "design": {
+   "name": "Fixture trouser-leg",
+   "brief": {
+    "concept": "Fixture for trouser-leg leg.cuff band.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "shorts-base",
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    },
+    {
+     "kind": "trouser-leg",
+     "cut": {
+      "leg": {
+       "cuff": "band"
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 1,
+   "cut": {
+    "leg": {
+     "cuff": "band"
+    }
+   },
+   "resolved": {
+    "leg": {
+     "length": "ankle",
+     "silhouette": "wide",
+     "shape": {
+      "knee": 1.05,
+      "hem": 1.1
+     },
+     "crease": false,
+     "hemSplit": 0,
+     "cuff": "band"
+    }
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "trouser-leg",
+    "drape": "medium",
+    "length": "ankle",
+    "extraCm": 0,
+    "silhouette": "wide",
+    "rings": [
+     {
+      "at": "join",
+      "ratio": 1,
+      "circ": 75
+     },
+     {
+      "at": "knee",
+      "ratio": 1.05,
+      "circ": 78.8
+     },
+     {
+      "at": "hem",
+      "ratio": 1.1,
+      "circ": 82.5
+     }
+    ],
+    "crease": false,
+    "hemSplit": 0,
+    "cuff": "band",
+    "ankleZip": false
+   }
+  }
+ }
+]

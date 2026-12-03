@@ -18,6 +18,23 @@ const MANNEQUIN_COLOR = '#dde0e4'; // porcelain-grey gallery form
 const SCAN_COLOR = '#d6d9dd';      // neutral matte for body scans
 const DEFAULT_FABRIC = { color: '#adb1b6', sheen: 0.35, pattern: null };
 const MOTIONS = ['still', 'sway', 'walk'];
+const NEUTRAL_HEX = '#3A3F47'; // graphite: the options strip shows every option in it, on a #9AA0A6 ground, so cut and volume read at phone size
+
+/**
+ * Camera framings for shots (the Lookbook, option snapshots, the editorial stills). A shot's
+ * own yTopCm / yBottomCm override the preset's default extent. fov in degrees.
+ */
+export const CAMERA_PRESETS = Object.freeze({
+  full: Object.freeze({ fov: 28, pad: 1.05, elev: 0.1, top: (H) => H + 3, bottom: () => -1, halfW: () => 50 }),
+  'three-quarter': Object.freeze({ fov: 28, pad: 1.06, elev: 0.12, top: (H) => H + 2, bottom: (H, f) => (f && f.kneeY ? f.kneeY - 8 : 0.24 * H), halfW: () => 46 }),
+  crop: Object.freeze({ fov: 24, pad: 1.1, elev: 0.05, top: (H, f) => (f && f.waistY ? f.waistY + 30 : 0.82 * H), bottom: (H, f) => (f && f.waistY ? f.waistY - 30 : 0.45 * H), halfW: (half) => Math.max(14, half * 0.8) }),
+});
+/** Light set-ups for shots: intensities of the hemisphere, key, rim and fill lights, the studio reflections and exposure. */
+export const LIGHT_PRESETS = Object.freeze({
+  studio: Object.freeze({ hemi: 0.55, key: 2.2, rim: 2.0, fill: 0.45, env: 1.0, exposure: 1.0 }),
+  rim: Object.freeze({ hemi: 0.32, key: 1.45, rim: 3.6, fill: 0.22, env: 0.8, exposure: 1.02 }),
+  soft: Object.freeze({ hemi: 0.95, key: 1.15, rim: 0.85, fill: 0.95, env: 1.15, exposure: 1.02 }),
+});
 const TAU_STRIDE = Math.PI * 2 * 0.9; // one stride per ~1.1 s (matches the cloth's walk)
 
 function canUseWebGL() {
@@ -53,12 +70,12 @@ function canvas2d(w, h) {
   return [c, c.getContext('2d')];
 }
 
-function gradientBackground() {
+function gradientBackground(stops = ['#f6f7f9', '#e8ebee', '#cfd4da']) {
   const [c, g] = canvas2d(4, 512);
   const grd = g.createLinearGradient(0, 0, 0, 512);
-  grd.addColorStop(0, '#f6f7f9');
-  grd.addColorStop(0.55, '#e8ebee');
-  grd.addColorStop(1, '#cfd4da');
+  grd.addColorStop(0, stops[0]);
+  grd.addColorStop(0.55, stops[1]);
+  grd.addColorStop(1, stops[2]);
   g.fillStyle = grd;
   g.fillRect(0, 0, 4, 512);
   const t = new THREE.CanvasTexture(c);
@@ -107,6 +124,38 @@ function weaveBumpTexture() {
   return t;
 }
 
+// finishes whose reflections show every dent: no weave bump, smoothed normals, roughness clamped
+const SHINY = new Set(['chrome', 'holo', 'flow']);
+
+/**
+ * Laplacian smoothing of a cloth mesh's normals over its triangles (in place): each pass sets a
+ * normal to the mean of its own and its neighbours'. Positions (and so the silhouette) stay.
+ */
+function smoothNormals(geo, passes = 3) {
+  const nAttr = geo.attributes.normal; const idx = geo.index;
+  if (!nAttr || !idx) return;
+  const N = nAttr.array; const I = idx.array; const n = N.length / 3;
+  const acc = new Float32Array(N.length);
+  for (let p = 0; p < passes; p++) {
+    acc.set(N);
+    for (let t = 0; t < I.length; t += 3) {
+      const a = I[t]; const b = I[t + 1]; const c = I[t + 2];
+      for (let o = 0; o < 3; o++) {
+        const na = N[3 * a + o]; const nb = N[3 * b + o]; const nc = N[3 * c + o];
+        acc[3 * a + o] += nb + nc; acc[3 * b + o] += na + nc; acc[3 * c + o] += na + nb;
+      }
+    }
+    for (let v = 0; v < n; v++) {
+      const x = acc[3 * v]; const y = acc[3 * v + 1]; const z = acc[3 * v + 2];
+      const l = Math.hypot(x, y, z) || 1;
+      // keep the original direction when the neighbours cancel out (a fold edge seen from both sides)
+      if (x * N[3 * v] + y * N[3 * v + 1] + z * N[3 * v + 2] <= 0) continue;
+      N[3 * v] = x / l; N[3 * v + 1] = y / l; N[3 * v + 2] = z / l;
+    }
+  }
+  nAttr.needsUpdate = true;
+}
+
 /** A tiny procedural photo studio (softboxes in a grey room) for reflections. */
 function studioEnvironment(renderer) {
   const pmrem = new THREE.PMREMGenerator(renderer);
@@ -139,6 +188,10 @@ function studioEnvironment(renderer) {
   panel(1.4, 9, 14, 0xf7f9fc, [-6.5, 3.5, 5]);  // key strip, front left
   panel(1.0, 9, 10, 0xe9f4f8, [7, 3.5, -5.5]);  // cool rim strip, back right
   panel(1.0, 9, 6, 0xffffff, [6.5, 3.5, 5.5]);  // fill strip, front right
+  // two tall strips at yaw +/-60 degrees: a straight tube of chrome (a pencil skirt, a column leg)
+  // catches one long vertical highlight on each side instead of the flat grey of the room
+  panel(1.2, 10, 21, 0xf7f9fc, [-7.6, 3.5, 4.4]);
+  panel(1.2, 10, 21, 0xf7f9fc, [7.6, 3.5, 4.4]);
   panel(10, 3, 3.2, 0xffffff, [0, 9.5, 0]);     // overhead band
   panel(9, 1.2, 4, 0xeef4ff, [0, -0.5, 8]);     // low horizon strip: a bright line along hems
   panel(7, 5, 1.1, 0xf2f5f8, [0, 3, 9.5]);      // a soft white sweep behind the camera: mirror cloth reads silver, not dark
@@ -507,6 +560,11 @@ function fitOnlyController(opts = {}) {
     resetView: noop,
     setView: () => 'front',
     snapshot: () => null,
+    setOutline: () => false,
+    renderShot: () => null,
+    setPose: () => false,
+    renderLookShots: () => [],
+    meshHash: () => '',
     whenReady: () => Promise.resolve(),
     dispose: noop,
   };
@@ -636,6 +694,7 @@ export function createPreview(container, opts = {}) {
   let moduleFaces = [];       // per module index: { side1, side2 } or undefined
   let face = 'side1';
   let lastReport = [];
+  let outline = false;
   const trimMats = {
     // chrome zips, eyelets and buttons; the lacing cord is the one ice-blue accent
     zip: new THREE.MeshStandardMaterial({ color: '#c9ced6', roughness: 0.22, metalness: 1 }),
@@ -644,6 +703,9 @@ export function createPreview(container, opts = {}) {
     stitch: new THREE.MeshStandardMaterial({ color: '#6b727c', roughness: 0.9, metalness: 0.3 }),
     // seams: a soft shadow line that darkens whatever face is out
     seam: new THREE.MeshBasicMaterial({ color: '#000000', transparent: true, opacity: 0.14, depthWrite: false }),
+    // zips and join lines in a full view: the cloth's own colour, darker (never a light line round
+    // the body); the chrome teeth (zip) are shown only in a close detail shot
+    zipLine: new THREE.MeshBasicMaterial({ color: '#000000', transparent: true, opacity: 0.2, depthWrite: false }),
   };
   let bodyBase = bodyParams(opts.body || {});
   let bodyDelta = 0;
@@ -861,6 +923,11 @@ export function createPreview(container, opts = {}) {
     mat.userData.flags = '';
     mat.onBeforeCompile = (shader) => {
       Object.assign(shader.uniforms, u);
+      // per-vertex faceSwap (garment-mesh.js): a princess panel or a pleat recess shows the
+      // other face; geometry facing (and so lighting) is unchanged
+      shader.vertexShader = shader.vertexShader
+        .replace('#include <common>', '#include <common>\nattribute float faceSwap;\nvarying float vFaceSwap;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\n  vFaceSwap = faceSwap;');
       shader.fragmentShader = shader.fragmentShader
         .replace('#include <common>', [
           '#include <common>',
@@ -877,24 +944,28 @@ export function createPreview(container, opts = {}) {
           'uniform float sheen1;',
           'uniform float sheen2;',
           'uniform float bumpK2;',
+          'varying float vFaceSwap;',
+          'bool szFront() { return gl_FrontFacing != ( vFaceSwap > 0.5 ); }',
         ].join('\n'))
         // the inner face takes a softer share of the outer face's relief
         .replace('#include <bumpmap_pars_fragment>', THREE.ShaderChunk.bumpmap_pars_fragment
-          .replaceAll('bumpScale * texture2D', '( gl_FrontFacing ? bumpScale : bumpScale * bumpK2 ) * texture2D'))
+          .replaceAll('bumpScale * texture2D', '( szFront() ? bumpScale : bumpScale * bumpK2 ) * texture2D'))
         .replace('#include <map_fragment>', [
           '#ifdef USE_MAP',
-          '  vec4 sampledDiffuseColor = gl_FrontFacing ? texture2D( map, vMapUv ) : texture2D( map2, vMapUv * uvScale2 );',
+          '  vec4 sampledDiffuseColor = szFront() ? texture2D( map, vMapUv ) : texture2D( map2, vMapUv * uvScale2 );',
           '  diffuseColor *= sampledDiffuseColor;',
           '#endif',
-          '  diffuseColor.rgb *= gl_FrontFacing ? tint1 : tint2;',
+          '  diffuseColor.rgb *= szFront() ? tint1 : tint2;',
         ].join('\n'))
         .replace('#include <metalnessmap_fragment>', [
           '#include <metalnessmap_fragment>',
-          '  vec4 finF = gl_FrontFacing ? fin1 : fin2;',
-          '  float fxOn = gl_FrontFacing ? fxOn1 : fxOn2;',
-          '  vec4 fxS = gl_FrontFacing ? texture2D( fxMap1, vMapUv ) : texture2D( fxMap2, vMapUv * uvScale2 );',
+          '  vec4 finF = szFront() ? fin1 : fin2;',
+          '  float fxOn = szFront() ? fxOn1 : fxOn2;',
+          '  vec4 fxS = szFront() ? texture2D( fxMap1, vMapUv ) : texture2D( fxMap2, vMapUv * uvScale2 );',
           '  metalnessFactor = mix( finF.x, fxS.r, fxOn );',
           '  roughnessFactor = mix( finF.y, fxS.g, fxOn );',
+          // mirror cloth is never a perfect mirror: a near-zero roughness shows every dent
+          '  if ( metalnessFactor > 0.5 || finF.z > 0.0 ) roughnessFactor = clamp( roughnessFactor, 0.12, 0.18 );',
         ].join('\n'))
         .replace('#include <lights_physical_fragment>', [
           '#include <lights_physical_fragment>',
@@ -905,7 +976,7 @@ export function createPreview(container, opts = {}) {
           '  material.iridescence *= finF.z;',
           '#endif',
           '#ifdef USE_SHEEN',
-          '  material.sheenColor *= gl_FrontFacing ? sheen1 : sheen2;',
+          '  material.sheenColor *= szFront() ? sheen1 : sheen2;',
           '#endif',
         ].join('\n'))
         // plains keep their form under the bright studio: less ambient light off the room
@@ -952,16 +1023,24 @@ export function createPreview(container, opts = {}) {
     if (flags !== mat.userData.flags) { mat.userData.flags = flags; mat.needsUpdate = true; }
     // the relief follows the outer face; an inner plain under a metal face takes less of it
     mat.bumpMap = (p1 && p1.bump) || weaveTex;
-    mat.bumpScale = f1.bump;
-    u.bumpK2.value = innerSpec.print === 'plain' && f1.metal > 0.3 ? 0.3 : 1;
+    // a mirror face (chrome, holo, mercury) magnifies the weave relief: none there. Very dark
+    // plains show it as lumpy noise: half there.
+    const lum = (spec) => { const c = new THREE.Color(spec.colors[0] || spec.color); return 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b; };
+    const shiny1 = SHINY.has(outerSpec.print); const shiny2 = SHINY.has(innerSpec.print);
+    mat.bumpScale = shiny1 ? 0 : f1.bump * (outerSpec.print === 'plain' && lum(outerSpec) < 0.15 ? 0.5 : 1);
+    u.bumpK2.value = shiny2 ? 0 : innerSpec.print === 'plain' && f1.metal > 0.3 ? 0.3 : 1;
   }
 
-  function refreshFaces() {
-    for (const om of outfitMeshes) {
+  function refreshFaces(list = outfitMeshes, specOf = faceSpec) {
+    for (const om of list) {
       const outer = face;
       const inner = face === 'side1' ? 'side2' : 'side1';
-      applyFaces(om.front.material, faceSpec(outer, om.module.index), faceSpec(inner, om.module.index));
+      const so = specOf(outer, om.module.index); const si = specOf(inner, om.module.index);
+      applyFaces(om.front.userData.faceMat || om.front.material, so, si);
+      // a mirror face magnifies every small dent in the cloth: its normals are smoothed (3 passes)
+      if (!om.smoothed && (SHINY.has(so.print) || SHINY.has(si.print))) { smoothNormals(om.geo, 3); om.smoothed = true; }
     }
+    if (outline) applyOutline(true);
     dirty = true;
   }
 
@@ -970,7 +1049,7 @@ export function createPreview(container, opts = {}) {
     for (const om of outfitMeshes) {
       outfitGroup.remove(om.front);
       om.geo.dispose();
-      om.front.material.dispose(); // its textures are shared (chrome-prints.js cache)
+      (om.front.userData.faceMat || om.front.material).dispose(); // its textures are shared (chrome-prints.js cache)
     }
     for (const tm of trimMeshes) { outfitGroup.remove(tm); tm.geometry.dispose(); }
     outfitMeshes = [];
@@ -993,13 +1072,9 @@ export function createPreview(container, opts = {}) {
     return outfitFitReport(outfitDrafts, bodyGirths(prof, bodyDelta), { profile: prof });
   }
 
-  function rebuildOutfit() {
-    clearOutfitMeshes();
-    outfit = null;
-    if (!outfitDrafts.length || !bodyProfile) { lastReport = quickReport(); dirty = true; return lastReport; }
-    // a scan can't be reshaped: it is dressed as it is, and the change is reported on
-    const res = buildOutfit(outfitDrafts, bodyProfile, { girths: currentGirths(), reportDeltaCm: isScan() ? bodyDelta : 0 });
-    outfit = res;
+  /** Meshes for a built outfit, added to `group`: [{geo, front, prep, module, mesh}] and the trim meshes. */
+  function makeOutfitMeshes(res, group) {
+    const meshes = []; const trims = [];
     const trimSinks = {};
     for (const mod of res.modules) {
       const mesh = mod.mesh;
@@ -1019,15 +1094,18 @@ export function createPreview(container, opts = {}) {
         for (let v = g.start; v < end; v++) uvs[2 * v + 1] += 21;
       });
       geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+      // a princess panel or a pleat recess shows the other face (the shader reads faceSwap)
+      if (mesh.faceSwap) geo.setAttribute('faceSwap', new THREE.BufferAttribute(mesh.faceSwap, 1));
       geo.setIndex(new THREE.BufferAttribute(mesh.indices, 1));
       geo.computeBoundingSphere();
       // one mesh, both faces (outer on the front faces, inner on the back faces)
       const front = new THREE.Mesh(geo, makeFaceMaterial());
+      front.userData.faceMat = front.material;
       front.castShadow = true; front.receiveShadow = true;
       front.name = `${mod.kind}:cloth`;
-      outfitGroup.add(front);
+      group.add(front);
       const prep = prepareMotion(mesh);
-      outfitMeshes.push({ geo, front, prep, module: mod, mesh });
+      meshes.push({ geo, front, prep, module: mod, mesh });
       for (const [k, t] of Object.entries(mod.trims)) (trimSinks[k] = trimSinks[k] || []).push(t);
     }
     // one merged mesh per trim material (few draw calls on phones)
@@ -1045,11 +1123,24 @@ export function createPreview(container, opts = {}) {
       geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
       geo.setAttribute('normal', new THREE.BufferAttribute(nrm, 3));
       geo.setIndex(new THREE.BufferAttribute(idx, 1));
-      const m = new THREE.Mesh(geo, trimMats[k] || trimMats.zip);
+      const m = new THREE.Mesh(geo, k === 'zip' ? trimMats.zipLine : (trimMats[k] || trimMats.zip));
+      m.userData.mat = m.material;
       m.castShadow = k !== 'stitch' && k !== 'seam'; m.receiveShadow = true; m.name = `trim:${k}`;
-      outfitGroup.add(m);
-      trimMeshes.push(m);
+      group.add(m);
+      trims.push(m);
     }
+    return { meshes, trims };
+  }
+
+  function rebuildOutfit() {
+    clearOutfitMeshes();
+    outfit = null;
+    if (!outfitDrafts.length || !bodyProfile) { lastReport = quickReport(); dirty = true; return lastReport; }
+    // a scan can't be reshaped: it is dressed as it is, and the change is reported on
+    const res = buildOutfit(outfitDrafts, bodyProfile, { girths: currentGirths(), reportDeltaCm: isScan() ? bodyDelta : 0 });
+    outfit = res;
+    const made = makeOutfitMeshes(res, outfitGroup);
+    outfitMeshes = made.meshes; trimMeshes = made.trims;
     refreshFaces();
     lastReport = res.fits.map((f) => ({ kind: f.kind, status: f.status, setting: f.setting, message: f.message, shown: f.shown !== false }));
     if (amp > 0) poseOutfit(simTime, amp, swayMode);
@@ -1058,9 +1149,9 @@ export function createPreview(container, opts = {}) {
     return lastReport;
   }
 
-  function poseOutfit(t, a, mode) {
+  function poseOutfit(t, a, mode, list = outfitMeshes) {
     let changed = false;
-    for (const om of outfitMeshes) {
+    for (const om of list) {
       if (!om.prep) continue;
       if (applyOutfitMotion(om.mesh, om.prep, t, { amplitude: a, mode })) {
         om.geo.attributes.position.needsUpdate = true;
@@ -1082,6 +1173,7 @@ export function createPreview(container, opts = {}) {
     // per-module faces belong to the pieces: a draft may carry its own `faces`
     moduleFaces = outfitDrafts.map((d) => (d.faces && (d.faces.side1 || d.faces.side2) ? { side1: d.faces.side1, side2: d.faces.side2 } : undefined));
     if (outfitDrafts.length) { garment = null; skirt.visible = false; }
+    startCrossFade();
     framed = framed && userMoved;
     flushBody(false);
     updateLabel();
@@ -1405,11 +1497,249 @@ export function createPreview(container, opts = {}) {
   updateRunning();
   render();
 
-  function snapshot() {
+  // ---- outline (black garments, white mannequin, white ground) -----------------
+  const outlineMats = {
+    black: new THREE.MeshBasicMaterial({ color: 0x000000, side: THREE.DoubleSide, toneMapped: false }),
+    white: new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, toneMapped: false }),
+  };
+  const whiteBg = new THREE.Color(0xffffff);
+  let toneBefore = renderer.toneMapping;
+  function applyOutline(on, lists = [outfitMeshes], trimsLists = [trimMeshes]) {
+    for (const list of lists) for (const om of list) om.front.material = on ? outlineMats.black : (om.front.userData.faceMat || om.front.material);
+    for (const list of trimsLists) for (const m of list) m.material = on ? outlineMats.black : (m.userData.mat || m.material);
+    mannequin.material = on ? outlineMats.white : mannequinMat;
+    if (scanMesh) scanMesh.material = on ? outlineMats.white : scanMat;
+    skirt.material = on ? outlineMats.black : fabricMat;
+    scene.background = on ? whiteBg : bgTex;
+    floor.visible = !on; contact.visible = !on;
+    if (on && renderer.toneMapping !== THREE.NoToneMapping) { toneBefore = renderer.toneMapping; renderer.toneMapping = THREE.NoToneMapping; }
+    if (!on) renderer.toneMapping = toneBefore;
+    dirty = true;
+  }
+  /** Outline view: garments unlit black, the mannequin white, the ground white (the UI toggle and the verification masks). */
+  function setOutline(on) {
+    if (disposed) return outline;
+    outline = !!on;
+    applyOutline(outline);
+    if (running) render();
+    return outline;
+  }
+
+  // ---- cross-fade between the old and the new garments (0.4 s; off under reduced motion) ----
+  let fadeEl = null; let fadeTimer = 0;
+  function startCrossFade() {
+    if (reduced || opts.crossFade === false || !running || !outfitMeshes.length || typeof document === 'undefined') return;
+    try {
+      render();
+      const c = document.createElement('canvas');
+      c.width = canvas.width; c.height = canvas.height;
+      const g = c.getContext('2d');
+      if (!g) return;
+      g.drawImage(canvas, 0, 0);
+      if (fadeEl) fadeEl.remove();
+      if (fadeTimer) clearTimeout(fadeTimer);
+      if (getComputedStyle(container).position === 'static') container.style.position = 'relative';
+      Object.assign(c.style, { position: 'absolute', left: '0', top: '0', width: '100%', height: '100%', pointerEvents: 'none', opacity: '1', transition: 'opacity 0.4s ease' });
+      c.setAttribute('aria-hidden', 'true');
+      container.appendChild(c);
+      fadeEl = c;
+      requestAnimationFrame(() => { if (fadeEl === c) c.style.opacity = '0'; });
+      fadeTimer = setTimeout(() => { c.remove(); if (fadeEl === c) fadeEl = null; fadeTimer = 0; }, 460);
+    } catch { /* a fade is decoration only */ }
+  }
+
+  // ---- shots: fixed cameras, lights and poses (Lookbook, option snapshots, stills) ----
+  const heightNow = () => (bodyFit && bodyFit.heightCm) || 166;
+  function frameShot(shot, aspect) {
+    const fr = shot.framing || {};
+    const preset = CAMERA_PRESETS[fr.preset] || CAMERA_PRESETS.full;
+    const H = heightNow();
+    const k = Number(fr.refHeightCm) > 0 ? H / Number(fr.refHeightCm) : 1;
+    const top = Number.isFinite(fr.yTopCm) ? fr.yTopCm * k : preset.top(H, bodyFit);
+    const bottom = Number.isFinite(fr.yBottomCm) ? fr.yBottomCm * k : preset.bottom(H, bodyFit);
+    const half = Math.max(4, (top - bottom) / 2);
+    const vfov = THREE.MathUtils.degToRad(preset.fov / 2);
+    const halfW = Number.isFinite(fr.halfWidthCm) ? fr.halfWidthCm * k : preset.halfW(half);
+    const dist = Math.max((half / Math.tan(vfov)) * preset.pad, halfW / (Math.tan(vfov) * Math.max(0.3, aspect)));
+    const ca = THREE.MathUtils.degToRad(90 - (Number(fr.centreThDeg) || 0));
+    const cr = (Number(fr.centreRadiusCm) || 0) * k;
+    const target = new THREE.Vector3(cr * Math.cos(ca), (top + bottom) / 2, cr * Math.sin(ca));
+    const ya = THREE.MathUtils.degToRad(90 - (Number(shot.yawDeg) || 0));
+    const dir = new THREE.Vector3(Math.cos(ya), preset.elev, Math.sin(ya)).normalize();
+    return { fov: preset.fov, target, pos: target.clone().addScaledVector(dir, dist) };
+  }
+  function lightShot(name) {
+    const L = LIGHT_PRESETS[name] || LIGHT_PRESETS.studio;
+    hemi.intensity = L.hemi; key.intensity = L.key; rim.intensity = L.rim; fill.intensity = L.fill;
+    scene.environmentIntensity = L.env; renderer.toneMappingExposure = L.exposure;
+  }
+  /** Pose a mesh list for a shot: motion still | walk | sway | turn at phase 0..1 of its cycle. */
+  function poseShot(shot, list) {
+    const ph = ((Number(shot.phase) || 0) % 1 + 1) % 1;
+    const m = shot.motion || 'still';
+    figure.rotation.set(0, 0, 0);
+    if (m === 'walk') { const t = ph / 0.9; poseOutfit(t, 1, 'walk', list); poseFigure(t, 1); return; }
+    if (m === 'sway') { poseOutfit(ph / 0.42, 1, 'sway', list); return; }
+    poseOutfit(0, 0, 'still', list);
+    if (m === 'turn') figure.rotation.y = ph * Math.PI * 2;
+  }
+  function capture(shot, o, list) {
+    const w = Math.max(16, Math.round(Number(o.w) || 480)); const h = Math.max(16, Math.round(Number(o.h) || 720));
+    const prevPR = renderer.getPixelRatio(); const prevSize = renderer.getSize(new THREE.Vector2());
+    const saved = { pos: camera.position.clone(), target: controls.target.clone(), fov: camera.fov, aspect: camera.aspect,
+      li: [hemi.intensity, key.intensity, rim.intensity, fill.intensity, scene.environmentIntensity, renderer.toneMappingExposure] };
+    try {
+      renderer.setPixelRatio(1); renderer.setSize(w, h, false);
+      const fr = frameShot(shot, w / h);
+      camera.aspect = w / h; camera.fov = fr.fov; camera.updateProjectionMatrix();
+      camera.position.copy(fr.pos); camera.lookAt(fr.target);
+      if (!outline) lightShot(shot.light);
+      poseShot(shot, list);
+      // o.mannequinTone: a dark satin form under pale cloth (stills and the Lookbook)
+      if (o.mannequinTone && !outline) { saved.tone = [mannequinMat.color.getHex(), mannequinMat.roughness]; mannequinMat.color.set(o.mannequinTone); mannequinMat.roughness = 0.45; }
+      // o.field: [top, bottom] of the look's own colour field behind the figure
+      if (Array.isArray(o.field) && o.field.length >= 2 && !outline) {
+        saved.bg = scene.background; saved.floor = floorMat.color.getHex();
+        scene.background = gradientBackground([o.field[0], o.field[0], o.field[1]]);
+        floorMat.color.set(o.field[1]).multiplyScalar(0.82);
+      }
+      // a close detail shot shows the chrome zip teeth; every other view a darker line
+      const teeth = !outline && shot.framing && shot.framing.preset === 'crop';
+      const zips = [];
+      if (teeth) figure.traverse((m) => { if (m.isMesh && m.name === 'trim:zip' && m.material === trimMats.zipLine) { m.material = trimMats.zip; zips.push(m); } });
+      renderer.render(scene, camera); // read in the same frame it is drawn
+      for (const m of zips) m.material = trimMats.zipLine;
+      const type = o.type || 'image/webp';
+      let url = canvas.toDataURL(type, o.quality ?? 0.86);
+      if (type === 'image/webp' && !url.startsWith('data:image/webp')) url = canvas.toDataURL('image/png');
+      return url;
+    } finally {
+      if (saved.tone) { mannequinMat.color.setHex(saved.tone[0]); mannequinMat.roughness = saved.tone[1]; }
+      if (saved.bg !== undefined) { if (scene.background && scene.background !== saved.bg && scene.background.dispose) scene.background.dispose(); scene.background = saved.bg; floorMat.color.setHex(saved.floor); }
+      [hemi.intensity, key.intensity, rim.intensity, fill.intensity, scene.environmentIntensity, renderer.toneMappingExposure] = saved.li;
+      renderer.setPixelRatio(prevPR); renderer.setSize(prevSize.x, prevSize.y, false);
+      camera.fov = saved.fov; camera.aspect = saved.aspect; camera.updateProjectionMatrix();
+      camera.position.copy(saved.pos); controls.target.copy(saved.target); camera.lookAt(saved.target); controls.update();
+      figure.rotation.set(0, 0, 0);
+      poseOutfit(simTime, amp, amp > 0 ? swayMode : 'still', list);
+      if (list === outfitMeshes) poseFigure(simTime, swayMode === 'walk' ? amp : 0);
+      dirty = true;
+    }
+  }
+  /** Faces for a shot: {side1, side2} for every piece, an array per piece, or 'neutral' (pearl both sides). */
+  function shotFaceSpec(f, fallback) {
+    if (!f) return fallback;
+    if (f === 'neutral') return (side) => ({ print: 'plain', colors: [NEUTRAL_HEX], color: NEUTRAL_HEX, _s: side });
+    return (side, index) => {
+      const per = Array.isArray(f) ? f[index] : f;
+      const g = (per && per[side]) || faces[side] || DEFAULT_FACES[side];
+      const print = PRINTS.includes(g.print) ? g.print : 'plain';
+      const colors = Array.isArray(g.colors) && g.colors.length ? g.colors : [g.color || (side === 'side1' ? '#ADB1B6' : '#2E333B')];
+      return { print, colors, color: g.color || colors[0] };
+    };
+  }
+  /**
+   * One Lookbook shot of the outfit on the stage, as a data URL (WebP where the browser
+   * writes it, else PNG). shot: {yawDeg, framing: {preset, yTopCm, yBottomCm, centreThDeg,
+   * centreRadiusCm, refHeightCm}, light, motion, phase}. Rendered and read in the same
+   * frame; the stage's view, light and pose are restored after.
+   */
+  /** Pose numbers the mannequin takes: {armAngleDeg, armFwdDeg}, each only when a number. */
+  function poseParams(pose) {
+    const out = {};
+    if (pose && Number.isFinite(Number(pose.armAngleDeg))) out.armAngleDeg = Number(pose.armAngleDeg);
+    if (pose && Number.isFinite(Number(pose.armFwdDeg))) out.armFwdDeg = Number(pose.armFwdDeg);
+    return out;
+  }
+  /**
+   * The editorial pose for the Lookbook (arms 12-15 degrees from the body, swung forwards for a
+   * side view): the stage's figure and garments are rebuilt in it. null returns to the A-pose
+   * of the workspace. A scan keeps its own pose.
+   */
+  let poseBase = null;
+  function setPose(pose) {
+    if (disposed || isScan()) return false;
+    if (pose) {
+      if (!poseBase) poseBase = { armAngleDeg: bodyBase.armAngleDeg, armFwdDeg: bodyBase.armFwdDeg };
+      bodyBase = { ...bodyBase, ...poseParams(pose) };
+    } else if (poseBase) {
+      bodyBase = { ...bodyBase, armAngleDeg: poseBase.armAngleDeg, armFwdDeg: poseBase.armFwdDeg };
+      poseBase = null;
+    } else return false;
+    applyMannequin(false);
+    rebuildOutfit();
+    return true;
+  }
+
+  function renderShot(shot = {}, o = {}) {
     if (disposed) return null;
     flushBody(true);
-    render();
-    return canvas.toDataURL('image/png');
+    if (o.faces) refreshFaces(outfitMeshes, shotFaceSpec(o.faces, faceSpec));
+    try { return capture(shot, o, outfitMeshes); } finally { if (o.faces) refreshFaces(); render(); }
+  }
+  /**
+   * Shots of a look built off the stage (options in NEUTRAL faces, a Lookbook of a look not
+   * worn): the stage's own garments are hidden, never rebuilt, and shown again after.
+   */
+  let neutralBg = null;
+  function renderLookShots(drafts, shots = [], o = {}) {
+    if (disposed || !bodyProfile) return [];
+    flushBody(true);
+    const list = (Array.isArray(drafts) ? drafts : []).filter((d) => d && d.shape3d);
+    if (!list.length) return [];
+    // o.pose: the editorial pose for these shots (arms lower, or swung forwards for a side view);
+    // the stage's body and garments are untouched
+    if (o.pose && !isScan()) {
+      const saved = bodyBase;
+      bodyBase = { ...bodyBase, ...poseParams(o.pose) };
+      applyMannequin(false);
+      try { return renderLookShots(drafts, shots, { ...o, pose: null }); } finally { bodyBase = saved; applyMannequin(false); render(); }
+    }
+    const res = buildOutfit(list, bodyProfile, { girths: currentGirths() });
+    const group = new THREE.Group(); group.name = 'look-offscreen';
+    figure.add(group);
+    const made = makeOutfitMeshes(res, group);
+    const perDraft = list.map((d) => (d.faces && (d.faces.side1 || d.faces.side2) ? d.faces : null));
+    const specOf = shotFaceSpec(o.faces || (perDraft.some(Boolean) ? perDraft : null), (side) => faceSpec(side, -1));
+    refreshFaces(made.meshes, specOf);
+    if (outline) applyOutline(true, [made.meshes], [made.trims]);
+    const wasVisible = outfitGroup.visible;
+    outfitGroup.visible = false;
+    // the options are shot in graphite on a flat #9AA0A6 ground, so the difference in cut reads at
+    // phone size (not in the outline view)
+    const prevBg = scene.background;
+    const prevFloor = floorMat.color.getHex();
+    if (o.faces === 'neutral' && !outline) { scene.background = neutralBg || (neutralBg = gradientBackground(['#9AA0A6', '#9AA0A6', '#9AA0A6'])); floorMat.color.set('#9AA0A6').multiplyScalar(0.85); }
+    try {
+      return shots.map((sh) => capture(sh, o, made.meshes));
+    } finally {
+      scene.background = prevBg;
+      floorMat.color.setHex(prevFloor);
+      outfitGroup.visible = wasVisible;
+      figure.remove(group);
+      for (const om of made.meshes) { om.geo.dispose(); (om.front.userData.faceMat || om.front.material).dispose(); }
+      for (const m of made.trims) m.geometry.dispose();
+      render();
+    }
+  }
+
+  function snapshot(o) {
+    if (disposed) return null;
+    flushBody(true);
+    if (!o || !Array.isArray(o.yaws)) { render(); return canvas.toDataURL('image/png'); }
+    // fixed cameras round the figure, still pose (also under reduced motion): one data URL per yaw
+    return o.yaws.map((yaw) => renderShot({ yawDeg: yaw, framing: { preset: o.preset || 'full' }, light: o.light || 'studio', motion: 'still', phase: 0 },
+      { w: o.w || 320, h: o.h || 480, type: o.type || 'image/png', faces: o.faces }));
+  }
+  /** A hash of the stage garments' rest positions (unchanged by colour, by shots, by off-stage looks). */
+  function meshHash() {
+    let h = 2166136261 >>> 0;
+    const f32 = new Float32Array(1); const u32 = new Uint32Array(f32.buffer);
+    for (const om of outfitMeshes) {
+      const P = om.prep ? om.prep.rest : om.mesh.positions;
+      for (let i = 0; i < P.length; i++) { f32[0] = Math.round(P[i] * 1000) / 1000; h ^= u32[0]; h = Math.imul(h, 16777619) >>> 0; }
+    }
+    return h.toString(16);
   }
 
   function dispose() {
@@ -1430,6 +1760,8 @@ export function createPreview(container, opts = {}) {
     for (const m of [mannequinMat, scanMat, fabricMat, floorMat, contactMat]) m.dispose();
     clearOutfitMeshes();
     for (const m of Object.values(trimMats)) m.dispose();
+    for (const m of Object.values(outlineMats)) m.dispose();
+    if (fadeEl) fadeEl.remove(); if (fadeTimer) clearTimeout(fadeTimer);
     for (const t of [bgTex, floorAlpha, contactTex, weaveTex, patternTex, whiteTex]) if (t) t.dispose();
     envRT.dispose();
     renderer.dispose();
@@ -1459,6 +1791,12 @@ export function createPreview(container, opts = {}) {
     setView,
     get view() { return view; },
     snapshot,
+    setOutline,
+    get outline() { return outline; },
+    renderShot,
+    renderLookShots,
+    setPose,
+    meshHash,
     /** Resolves once every finish texture has its real tile (the thorn tile is drawn when idle). */
     whenReady: () => finishesReady().then(() => { dirty = true; }),
     dispose,

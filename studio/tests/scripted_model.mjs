@@ -8,7 +8,9 @@ export class ScriptedModel {
   /**
    * Create the model from its script.
    *
-   * :param steps: A list of steps. A step is {tool, arguments} for a tool call or {text} for an answer.
+   * :param steps: A list of steps. A step is {tool, arguments} for a tool call or {text} for an answer,
+   *   or a function of (request, model) that returns one: a step that reads what the runtime sent,
+   *   such as the last tool result, and decides from it.
    */
   constructor(steps) {
     this.steps = steps;
@@ -28,7 +30,10 @@ export class ScriptedModel {
       tools: Array.from(request.tools || []),
       messages: Array.from(request.messages || []),
     });
-    const step = this.steps[this.calls.length - 1];
+    let step = this.steps[this.calls.length - 1];
+    if (typeof step === "function") {
+      step = step(request, this);
+    }
     if (step === undefined) {
       throw new Error(`ScriptedModel ran out of steps after ${this.steps.length} replies.`);
     }
@@ -65,6 +70,22 @@ export class ScriptedModel {
       names.push(tool.function.name);
     }
     return names;
+  }
+
+  /**
+   * Return the parsed results of the tool calls in a request, oldest first.
+   *
+   * :param request: The runtime's request, with messages.
+   * :return: The parsed tool messages.
+   */
+  static resultsIn(request) {
+    const results = [];
+    for (const message of request.messages || []) {
+      if (message.role === "tool") {
+        results.push(JSON.parse(message.content));
+      }
+    }
+    return results;
   }
 
   /**

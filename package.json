@@ -7,6 +7,12 @@
     "test:studio": "node --test \"studio/tests/*.test.mjs\"",
     "test:shop": "node --test \"fabric-shop/tests/*.test.mjs\"",
     "test:designers": "node --test \"designers/pipacs/tests/*.test.mjs\" \"designers/kavics/tests/*.test.mjs\"",
-    "test:hosting": "node --test \"scripts/tests/*.test.mjs\""
+    "test:hosting": "node --test \"scripts/tests/*.test.mjs\"",
+    "test:engine": "node scripts/engine-check.mjs",
+    "build:skills": "node scripts/build-skills.mjs",
+    "vendor:pyodide": "node scripts/vendor-pyodide.mjs"
+  },
+  "devDependencies": {
+    "pyodide": "0.27.7"
   }
 }

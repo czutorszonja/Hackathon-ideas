@@ -1,6 +1,8 @@
 // Page rules found in review: the fit report agrees with the 3D body, measurements are
 // always saved, scans reach the preview only once used, leftovers count both faces, and
 // collective catalogues are read as strictly as the designer shops write them.
+// Tests that need a particular outfit choose it with a legacy preset id; the default look is
+// config.js PRESETS[0] and is never pinned here.
 // Run from the repository root: node --test "studio/tests/*.test.mjs"
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -226,6 +228,7 @@ test("a collective piece says what its designer offers in the band it is drafted
 
 test("the visitor's work comes back from a snapshot, checked like new input", () => {
   const page = new StudioPage();
+  page.usePreset("cargo-set");
   page.receiveCatalogue("pipacs", PIPACS);
   page.setMeasurements({ bust: 104, waist: 86, hip: 110 });
   page.addModule({ source: { designer: "pipacs", pieceId: "pip-thorn-gauntlet-sleeve" } });
@@ -242,6 +245,7 @@ test("the visitor's work comes back from a snapshot, checked like new input", ()
   bad.modules.push({ kind: "cape" }, { kind: "sleeve", options: { shape: "<b>" } }, { kind: "sleeve", source: { designer: "evil", pieceId: "x" } });
   bad.fabric = { widthCm: 9999 };
   const third = new StudioPage();
+  third.usePreset("cargo-set");
   assert.equal(third.restore(bad).ok, true);
   assert.equal(third.modules.length, page.modules.length);
   assert.equal(third.fabric.widthCm, 150);

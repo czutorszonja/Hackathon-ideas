@@ -1,0 +1,29 @@
+Fashionpedia ontology and annotations
+Creative Commons Attribution 4.0 International (CC BY 4.0)
+
+Creators: Menglin Jia, Mengyuan Shi, Mikhail Sirotenko, Yin Cui, Claire Cardie,
+Bharath Hariharan, Hartwig Adam, Serge Belongie.
+"Fashionpedia: Ontology, Segmentation, and an Attribute Localization Dataset", ECCV 2020.
+Dataset page: https://github.com/cvdfoundation/fashionpedia
+Material used: category and attribute names and ids from
+https://github.com/KMnP/fashionpedia-api (data/demo/category_attributes_descriptions.json,
+commit 1ef732050e15).
+
+Licence: CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
+Full legal code: https://creativecommons.org/licenses/by/4.0/legalcode
+
+Status of this licence statement: taken from the founder's checked table of sources.
+It was not confirmed against the Fashionpedia project page, which could not be reached
+when this file was written; the cloned repositories do not state the annotation licence.
+
+Changes made: a subset of names and ids was selected and reformatted into
+studio/skills/vocab/fashionpedia-terms.json; the names are used to read reference
+photos and to name designs. No endorsement by the creators is implied.
+
+Disclaimer (from the licence, section 5): unless otherwise separately undertaken by the
+Licensor, to the extent possible, the Licensor offers the Licensed Material as-is and
+as-available, and makes no representations or warranties of any kind concerning the
+Licensed Material.
+
+The Fashionpedia API code is under the BSD 2-Clause licence: see
+fashionpedia-api.BSD-2-Clause.txt in this folder.

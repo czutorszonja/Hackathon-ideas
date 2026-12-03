@@ -42,8 +42,10 @@ class BridgeActionsTest {
   }
 
   /**
-   * The bridge shares one read with the partner sites, with the page action's name and input,
-   * listed in the manifest's agentTools, and the bridge's manifest loads this module.
+   * The bridge shares one read with the partner sites, with the studio's shared estimate schema,
+   * listed in the manifest's agentTools, and the bridge's manifest loads this module. The page
+   * itself no longer registers estimate_outfit (it would not fit the request budget), so only
+   * the bridge does.
    */
   static async testSharesOneReadWithEverySite() {
     const shared = await BridgeActionsTest.shared();
@@ -55,7 +57,11 @@ class BridgeActionsTest {
     // the partner sites in allowed_peers, never every site: the calling visitor's measurements go into it
     assert.deepEqual(estimate.callerOrigins, ["http://[::1]:8082", "http://[::1]:8083", "http://localhost:8081"]);
     assert.ok(estimate.description.includes("Changes nothing"));
-    assert.deepEqual(estimate.inputSchema, BridgeActionsTest.page().get("estimate_outfit").inputSchema);
+    assert.deepEqual(estimate.inputSchema, SiteActions.estimateSchema());
+    assert.ok(!BridgeActionsTest.page().has("estimate_outfit"), "The page registers estimate_outfit again; only the bridge should.");
+    // the definition kept for the bridge has the same name and input
+    assert.equal(SiteActions.estimateOutfitAction().name, "estimate_outfit");
+    assert.deepEqual(SiteActions.estimateOutfitAction().inputSchema, estimate.inputSchema);
     const manifest = JSON.parse(await readFile(new URL("../agent-manifest.json", import.meta.url), "utf8"));
     assert.ok(manifest.actions.agentTools.includes("estimate_outfit"));
     const bridge = JSON.parse(await readFile(new URL("../bridge/agent-manifest.json", import.meta.url), "utf8"));
@@ -83,8 +89,9 @@ class BridgeActionsTest {
     assert.equal(result.fabric.widthCm, 140);
     assert.ok(result.fabric.side1Metres > 0 && result.fabric.side2Metres > 0);
     assert.equal(result.fabric.totalMetres, Math.round((result.fabric.side1Metres + result.fabric.side2Metres) * 10) / 10);
-    // The page's own action gives the same answer.
-    assert.deepEqual(await BridgeActionsTest.page().get("estimate_outfit").execute({measurements: BODY, modules, fabricWidthCm: 140}), result);
+    // The page's own estimate gives the same answer.
+    assert.deepEqual(await SiteActions.estimateOutfitAction().execute({measurements: BODY, modules, fabricWidthCm: 140}), result);
+    assert.deepEqual(App.page.estimateOutfit({measurements: BODY, modules, fabricWidthCm: 140}), result);
     // Made to measure: drafted at the waist + 5 cm, joins of the band the standard gives.
     const mtm = await estimate.execute({measurements: BODY, modules: [{kind: "shorts-base"}, {kind: "trouser-leg"}], fit: {mode: "measure"}});
     assert.equal(mtm.ok, true);

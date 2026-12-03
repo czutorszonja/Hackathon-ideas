@@ -574,10 +574,8 @@ bohemian, slow-living farm aesthetic. i sent some reference images for the style
 should go, the founder chose: "Whole brand: new futuristic garments, prints and fabrics on all four
 sites, and the site styling (colours, backgrounds, banner) restyled to match. Logo kept."
 
-The founder's five reference images are third-party mood pictures (silver metallic dresses with
-liquid-chrome appliqué and chrome masks, a "Y3K" board of holographic and metallic separates, a "Sacred
-tech" board in pearl, silver and iridescent film, and silver metallic separates). They were used only as
-mood: nothing was copied or traced from them, and they are not in the repository. The concept did not
+The founder's five reference images are third-party mood pictures. They were used only as mood:
+nothing was copied or traced from them, they are not in the repository, and they are not described here. The concept did not
 change: Puzzleware pieces that zip on and off, reversible pieces, room to grow, the SZUGAR Fit Standard
 (bands A–F or made to measure), a collective of designers on one standard, deadstock cloth, honest demo
 notices and the agents. The logo files were not touched. The founder set the direction; Claude Code did
@@ -727,6 +725,63 @@ separates to match the studio's default outfit. What is still open is listed in 
 - Playwright at 390 × 844 (touch) and 1280 × 900: all four sites load with no console errors, failed
   requests or sideways scroll; the film plays, and with reduced motion it stays still.
 - The old folk words are gone from the sites' code and copy, except "Pipacs is Hungarian for poppy".
+
+---
+
+## 14. The design agent and an editorial site (2 December 2026, about 09:40 onwards; in progress)
+
+**Why.** After the Chrome line went live, the founder's verdict was: "the garments look pretty bad, i
+sent you reference photos, not only for the colour, but for the style of the garments, can you please
+make them look cool? it does not need to be all chrome, the photos were more of a reference for the
+style, or futuristic interesting shapes ... create something cool on the website, other than these
+baggy - recoloured but same looking clothes". She asked for an agent on the live website that designs
+original garments from reference photos, a description or both, and for the public pages to get a
+fashion-editorial identity built around the garments.
+
+**What this release changes** (plan written about 16:00–16:42 UTC; the plan, its critique and the
+build evidence are in `scratch/design-agent/`, which git ignores):
+- **A design spec for cut**, inside the unchanged Fit Standard joins: its vocabulary is adapted from
+  GarmentCode's design parameters (MIT), including the left/right asymmetry block, strapless and
+  one-shoulder tops, standing shoulders, collar curves, godets, multi-level skirts, per-side slits and
+  asymmetric hems. The 3D renderer draws every value; the drafters draft the ones that pass their tests,
+  and anything else is labelled a 3D concept.
+- **The studio's assistant designs garments** with two tools: it reads reference photos in two steps
+  after ChatGarment (Apache-2.0), names what it sees in Fashionpedia's vocabulary, writes a short garment
+  brief and renders one coherent look, with a designer's note. Options follow Art Direct (MIT): two or
+  three looks that differ in cut, shown in one colour on the same figure. A chosen look gets a Lookbook
+  (front, back, side, the detail that explains it, movement). With measurements, the Pattern Making
+  skill's drafting scripts run in the browser after the visitor agrees to a one-time download.
+- **Six original example looks** replace the old outfits as the studio's ready-made looks: ORBIT,
+  COMET, PLEAT STATIC, MERIDIAN, HALF-MOON and FAULT LINE. Warm colour is back (oxblood, ember,
+  caramel); chrome or holo sits on one piece per look at most.
+- **An editorial homepage and collection pages** (structure after Editorial Portfolio Chapters, MIT):
+  an opening still of ORBIT, then chapters that show a look whole, then the detail that explains it,
+  then the next look; "Puzzleware in four moves"; and static pages for each look in `studio/collection/`.
+  All pictures are small WebP stills of the studio's own 3D looks (about 0.75 MB for all 68 files).
+- **The hero film was retired.** It showed the old outfit and cost about 1 MB on a phone; its four-step
+  story (unzip a sleeve, zip on another, change the length, turn it inside out) is now four stills.
+- Every source used is credited with its licence in `studio/skills/ATTRIBUTION.md` and
+  `studio/skills/LICENSES/`.
+
+The founder's reference images were used only to test the reading of photos, in runs kept outside the
+repository; they, screenshots that show them and descriptions of them are not in the repository.
+
+**Times are approximate and the stage is not finished.** They come from the modification times of the
+build folders in `scratch/design-agent/build/` (the last file each work package wrote): design spec
+17:08, skirt and trouser drafting 17:35, knowledge pack and browser pattern engine 17:36, page state
+18:08, bodice and sleeve drafting 18:33, agent tools 18:59, 3D renderer 19:22, example looks 19:44,
+design workspace 20:13, editorial pages and stills about 20:50. The commits and the verification are
+added when the release is committed.
+
+![The six example looks as editorial stills](timeline/2026-12-02_2035_six-looks-editorial-stills.jpg)
+*2 December 2026, 20:35 UTC. The six example looks, front view, each on its own colour field, as
+rendered by `scripts/render-stills.cjs` from the studio's 3D figure: ORBIT, COMET, PLEAT STATIC,
+MERIDIAN, HALF-MOON and FAULT LINE. Six stills put side by side for this document.*
+
+![The homepage chapters on a phone](timeline/2026-12-02_2047_homepage-chapters-phone.jpg)
+*2 December 2026, 20:47 UTC. The homepage's first chapter at 390 px: ORBIT whole, then the detail
+that explains it (the bell sleeve hanging from an armlet below a bare shoulder), then the next look.
+Cropped from one long screenshot.*
 
 ---
 

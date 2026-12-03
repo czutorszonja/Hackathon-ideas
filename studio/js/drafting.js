@@ -964,15 +964,22 @@ export function patternToPrintTiles(draft, opts = {}) {
 function transformCut(piece, { rotated = false, flipped = false, opened = false } = {}) {
   const w = piece.bbox.width, h = piece.bbox.height;
   let pts = piece.cutLine.map((p) => p.slice());
+  // inner holes (garments/common.js makePiece holes): their cut lines, moved the same way.
+  // They are returned apart (holes) so packing treats a piece as solid; only drawings use them.
+  let holes = (piece.holes || []).map((hl) => hl.cutLine.map((p) => p.slice()));
   if (opened) {
     // mirror across the fold (x = 0): full piece spans [0, 2w]
     const right = pts.map(([x, y]) => [w + x, y]);
     const left = pts.map(([x, y]) => [w - x, y]);
-    return { polys: [right, left], width: 2 * w, height: h };
+    const out = { polys: [right, left], width: 2 * w, height: h };
+    if (holes.length) out.holes = [...holes.map((q) => q.map(([x, y]) => [w + x, y])), ...holes.map((q) => q.map(([x, y]) => [w - x, y]))];
+    return out;
   }
-  if (flipped) pts = pts.map(([x, y]) => [w - x, y]);
-  if (rotated) pts = pts.map(([x, y]) => [w - x, h - y]);
-  return { polys: [pts], width: w, height: h };
+  if (flipped) { pts = pts.map(([x, y]) => [w - x, y]); holes = holes.map((q) => q.map(([x, y]) => [w - x, y])); }
+  if (rotated) { pts = pts.map(([x, y]) => [w - x, h - y]); holes = holes.map((q) => q.map(([x, y]) => [w - x, h - y])); }
+  const out = { polys: [pts], width: w, height: h };
+  if (holes.length) out.holes = holes;
+  return out;
 }
 
 function profile(polys, height, step) {
@@ -994,11 +1001,14 @@ function profile(polys, height, step) {
   return { left, right };
 }
 
-function makeShapes(draft, folded, directional) {
+function makeShapes(draft, folded, directional, side2 = false) {
   // Each shape = one placement on the fabric.
   const shapes = [];
   for (const p of draft.pieces) {
-    if (folded) {
+    if (p.cutSingle) {
+      // a one-sided piece: laid once, right side up (face down in the side-2 lay), never folded
+      shapes.push({ pieceId: p.id, piece: p, flipped: side2, copies: 1, orients: directional ? [false] : [false, true] });
+    } else if (folded) {
       const orients = p.onFold || directional ? [false] : [false, true];
       shapes.push({ pieceId: p.id, piece: p, foldOnly: p.onFold, copies: p.onFold ? 1 : 2, orients });
     } else {
@@ -1104,13 +1114,13 @@ function skyline(units, W) {
   return { placed, length };
 }
 
-function bestLayout(draft, usable, folded, directional) {
+function bestLayout(draft, usable, folded, directional, side2 = false) {
   const step = DEFAULTS.fabric.widthStepCm;
   const Wq = Math.floor(usable / step + 1e-9) * step;
   const candidates = [];
   const nestOpts = directional ? [false, true] : [false, true];
-  const shapesD = makeShapes(draft, folded, true);
-  const shapesN = directional ? null : makeShapes(draft, folded, false);
+  const shapesD = makeShapes(draft, folded, true, side2);
+  const shapesN = directional ? null : makeShapes(draft, folded, false, side2);
   for (const nest of nestOpts) {
     candidates.push(buildUnits(shapesD, nest));
     if (shapesN) candidates.push(buildUnits(shapesN, nest));
@@ -1140,11 +1150,14 @@ export function estimateFabric(draft, opts = {}) {
   if (r) return r;
   if (o.directional !== undefined && typeof o.directional !== 'boolean') return refuse('directional', 'Directional (nap / one-way print) must be true or false.');
   const directional = !!o.directional;
+  if (o.face !== undefined && o.face !== 'side1' && o.face !== 'side2') return refuse('face', "Face must be 'side1' or 'side2'.");
+  const side2 = o.face === 'side2';
   const notes = [];
-  const anyFold = draft.pieces.some((p) => p.onFold);
+  // a one-sided (cut-single) piece is never cut through a folded lay: it would give a mirrored spare
+  const anyFold = draft.pieces.some((p) => p.onFold) && !draft.pieces.some((p) => p.cutSingle);
   let folded = anyFold;
   let usable = folded ? fw / 2 : fw;
-  let layout = folded ? bestLayout(draft, usable, true, directional) : null;
+  let layout = folded ? bestLayout(draft, usable, true, directional, side2) : null;
   if (folded && !layout) {
     const wide = draft.pieces.filter((p) => p.bbox.width > fw / 2 + 1e-9).map((p) => p.name.toLowerCase());
     notes.push(`${wide.length ? wide.join(' and ') : 'The pieces'} will not fit on fabric folded to ${fmt(fw / 2)} cm, so this is a single-layer (open) layout: cut the front as a whole piece (open the pattern out at the fold) and cut each 'Cut 2' piece twice, turning the pattern over for the second.`);
@@ -1153,13 +1166,13 @@ export function estimateFabric(draft, opts = {}) {
   if (folded && layout) {
     // A single-layer (open) lay can beat the folded one on narrow fabric;
     // taking the shorter also guarantees wider fabric never needs more.
-    const open = bestLayout(draft, fw, false, directional);
+    const open = bestLayout(draft, fw, false, directional, side2);
     if (open && open.length < layout.length - 1e-6) {
       notes.push(`A single-layer (open) layout is shorter on ${fmt(fw)} cm fabric than cutting on the fold, so it is used here: open the front pattern out at the fold line and cut each 'Cut 2' piece twice, turning the pattern over for the second.`);
       folded = false; usable = fw; layout = open;
     }
   }
-  if (!folded && !layout) layout = bestLayout(draft, usable, false, directional);
+  if (!folded && !layout) layout = bestLayout(draft, usable, false, directional, side2);
   if (!layout) {
     const widest = draft.pieces.map((p) => ({ p, w: p.onFold ? 2 * p.bbox.width : p.bbox.width })).sort((a, b) => b.w - a.w)[0];
     return refuse('fabricWidthCm', `The ${widest.p.name.toLowerCase()} is ${fmt(widest.w)} cm wide, wider than your ${fmt(fw)} cm fabric. Choose a wider fabric or add a seam to the piece.`);
@@ -1231,6 +1244,10 @@ export function layoutToSVG(draft, fabricResult) {
       const pts = poly.map(([x, y]) => tx(pl.x + x, pl.y + y));
       parts.push(`<polygon points="${ptsAttr(pts)}" fill="${fill}" stroke="#333" stroke-width="0.25"/>`);
     }
+    for (const poly of t.holes || []) {
+      const pts = poly.map(([x, y]) => tx(pl.x + x, pl.y + y));
+      parts.push(`<polygon points="${ptsAttr(pts)}" fill="#f7f4ee" stroke="#333" stroke-width="0.15"/>`);
+    }
     if (pl.opened) {
       const a = tx(pl.x + p.bbox.width, pl.y), b = tx(pl.x + p.bbox.width, pl.y + p.bbox.height);
       parts.push(`<line x1="${n2(a[0])}" y1="${n2(a[1])}" x2="${n2(b[0])}" y2="${n2(b[1])}" stroke="#333" stroke-width="0.15" stroke-dasharray="1 0.6"/>`);
@@ -1240,7 +1257,7 @@ export function layoutToSVG(draft, fabricResult) {
     // The label stays inside its piece: the name on one line and how it is laid on the
     // next, sized to the piece, and turned to run along a piece that is taller than wide.
     const lines = [`${p.name}${pl.copies > 1 ? ' ×' + pl.copies : ''}${spare}`,
-      [pl.rotated ? '(turned)' : '', pl.flipped ? '(pattern face down)' : ''].filter(Boolean).join(' ')].filter(Boolean);
+      [p.cutSingle ? 'cut 1' : '', pl.rotated ? '(turned)' : '', pl.flipped ? '(pattern face down)' : ''].filter(Boolean).join(' ')].filter(Boolean);
     const dx = t.height, dy = t.width; // the piece's extent across the diagram (x) and down it (y)
     const vertical = dy > dx * 1.3;
     const room = (vertical ? dy * 0.7 : dx) * 0.9, across = (vertical ? dx : dy) * 0.8;

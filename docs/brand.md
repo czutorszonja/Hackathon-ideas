@@ -10,6 +10,13 @@ SZUGAR Fit Standard (bands A–F or made to measure), a collective of independen
 standard, deadstock cloth, and agents that work for the visitor. Only the aesthetic moved: mirror
 silver, poured-chrome line work, pearl and soft holographic film, on cool pearl-grey studio grounds.
 
+The design-agent release (December 2026) kept the Chrome line's grounds but changed the garments:
+original, sculptural and often asymmetric cuts (point-hem crops, detached sleeves on armlets, a back
+that falls behind the knee, a diagonal wrap that shows its reverse face), with warm colour back in
+the cloth. Chrome and holo are now an accent on at most one piece per look, never the whole outfit.
+The public pages gained an editorial frame (near-black, warm white, one muted colour field per look);
+see "Editorial pages" below.
+
 ## Voice
 Invite and inform. Honest, plain and calm: no pop-ups, no countdowns, no "only 2 left", no
 exclamation marks, sentence case, plain British English. Agents serve the visitor and never push
@@ -87,7 +94,7 @@ Inside `#agent-app`: `--ns-bg #FFFFFF`, `--ns-msgbg #E2E5E9` (must differ from `
 ## Type (self-hosted in `studio/fonts/`, SIL OFL 1.1, latin subset, `font-display: swap`)
 | Token | Face | Use |
 |---|---|---|
-| `--display` | Unbounded 500 / 700 | h1–h3, big numbers, the film's caption line, the sign-off and footer motto. Headings use 500; the hero h1 (and the Pipacs brand name) use 700. Letter-spacing -0.01em, line-height about 1.15. Wide: check long words at 320 px (`overflow-wrap: anywhere` on the h1). |
+| `--display` | Unbounded 500 / 700 | h1–h3, big numbers, look names (ORBIT, COMET), the sign-off and footer motto. Headings use 500; the hero h1 (and the Pipacs brand name) use 700. Letter-spacing -0.01em, line-height about 1.15. Wide: check long words at 320 px (`overflow-wrap: anywhere` on the h1). |
 | `--accent-font` | Space Grotesk 500 / 600 | Labels: eyebrows, chips, kind and band tags, status chips, step numerals, side labels ("Side 1 · statement"), small headings (h4: piece names). Labels are uppercase, letter-spacing .12em, at least 12 px, in `--ink` or `--ink-2` on light and `--on-dark` or `--ice` on dark. |
 | `--mono` (also `--sans`) | Source Code Pro 400/500/600, 400 italic | Body, form text, figures. 15–16 px, line-height 1.65, lines under about 72ch. |
 
@@ -103,7 +110,7 @@ fetched from another host.
 - **Panels** (the five steps and the assistant): `--surface`, a 1 px `--line` ring, radius 20 px, the shared shadow (`0 1px 0 rgba(255,255,255,.8) inset, 0 10px 22px -18px rgba(20,23,28,.6)`), and a 1 px holo hairline along the top edge.
 - **Cards** (promises, module rows, designer cards, face cards): `--surface` or white, 1 px `--line`, radius 10–14 px. Promise cards and module rows carry a 3 px accent bar on the left (chrome for promises, graphite for bases, ice-ink for zip-on pieces).
 - **Dark cards** (fit card, bands card): `--graphite` with `--on-dark` text, `--ice` accent text and a 2 px holo hairline at the bottom.
-- **Hero frame**: the film sits in a 1.5 px `--chrome` bezel (outer radius 22 px, inner 20 px). Behind it on desktop, a static white ring light (decor; it never crosses text).
+- **Hero frame**: the opening still (ORBIT, full length) sits in a rounded frame on ORBIT's own colour field, with a near-black caption bar (look name and one line). Behind it on desktop, a static white ring light (decor; it never crosses text).
 - **Sign-off** on `--ground-2`; **footer** on `--graphite`.
 
 ## Components
@@ -133,47 +140,89 @@ One print enum on every site: `thorn`, `flow`, `chrome`, `holo`, `plain`.
 | `holo` | Pearl holo | Pearl ground with a soft pastel iridescent film (no green, no orange) | metal .35, iridescence .5, clearcoat .6 |
 | `plain` | (named by its colour) | Matte plain, side 2 always | no metal, rough .60, sheen .5 |
 
-Face names: a side-1 print is "`<label>` on `<colour>`" ("Liquid thorn on silver"); a plain is
-its colour name ("Graphite"). Studio colours (ids are what the assistant uses): silver `#ADB1B6`,
-pearl `#E6E3DE`, graphite `#2E333B`, gunmetal `#5A616B`, ice `#BFD6DF`, lilac `#C7C0D8`, signal red
-`#B3122B`, black `#16181C`. The studio's default cloth is Liquid thorn on silver with a graphite
-side 2. Textures are procedural (canvas) and seamless; the thorn tile is 768 px on desktop and
+Face names: a side-1 print is "`<label>` on `<colour>`" ("Liquid chrome on silver"); a plain is
+its colour name ("Graphite"). Studio colours (ids are what the assistant uses; `js/config.js`
+`FACE_COLOURS`, each with the colour family The Remnant Room files it under):
+
+| Id | Hex | Family | | Id | Hex | Family |
+|---|---|---|---|---|---|---|
+| silver | `#ADB1B6` | grey | | signal (red) | `#B3122B` | red |
+| pearl | `#E6E3DE` | neutral | | black | `#16181C` | black |
+| graphite | `#2E333B` | grey | | oxblood | `#581213` | red |
+| gunmetal | `#5A616B` | grey | | ember | `#E8962E` | orange |
+| ice | `#BFD6DF` | blue | | caramel | `#E4BF8E` | brown |
+| lilac | `#C7C0D8` | purple | | | | |
+
+Oxblood, ember and caramel are the three warm plains brought back from the first, colourful build. Ember is an accent: no example look uses it on a whole piece.
+Each example look carries its own cloth on every piece; the studio's cloth for a piece added to a
+look follows that look (`STUDIO_FACES`, per look), and the fallback is plain black reversing to
+oxblood. Liquid chrome or pearl holo goes on at most one piece per look. Textures are procedural (canvas) and seamless; the thorn tile is 768 px on desktop and
 512 px on phones, built when the browser is idle, with a plain placeholder until it is ready.
 Iridescence, clearcoat and sheen are switched on per material only when a face needs them; there
-is no transmission. Zips and eyelets are chrome, the lacing cord is ice.
+is no transmission. Zips and eyelets are chrome in a close detail shot; in a full view a zip or join is drawn as a line a little darker than its cloth, never a light line round the body. The lacing cord is ice. Mirror faces (chrome, holo, mercury) carry no weave relief, smoothed normals and a roughness of 0.12 to 0.18, so they read as polished, not crumpled.
 
-Within the SZUGAR Fit Standard the line uses high, V, boat and square necks; straight, bell,
-bishop and puff sleeves; knee to maxi lengths; and straight, wide, flared or balloon legs.
-Strapless and halter tops, cut-outs, corsets, capes, bra tops and cargo pockets are outside the
-Standard, so the futuristic look comes from cloth, cut choices and chrome zips.
+The joins and adjusters of the SZUGAR Fit Standard do not change. Inside each piece, the design
+spec (`js/design-spec.js`, its vocabulary adapted from GarmentCode, MIT) adds the cut: crop, point,
+high-low and diagonal hems; funnel, stand, plunge, halter and strapless necks; one-shoulder tops;
+armlets that carry detached sleeves; bell, gauntlet and one-sided sleeves; pleats, slits, godets,
+wrap and pencil skirts; column and floor legs. Sharp and standing shoulders, sculpted sleeves, tiered
+skirts and circle skirts in fluid cloth are kept for when a visitor asks for them: they read as volume. Anything the studio cannot yet draft as a pattern is
+shown and labelled as a 3D concept, never passed off as sewable. Cargo pockets and baggy volumes are
+not part of the look.
 
-## The hero film (`media/hero-film.*`, `js/hero-film.js`)
-A 14 s silent loop rendered from the studio's own 3D preview: one outfit of four pieces, separates
-like the studio's cargo set (a high-neck bodice, gauntlet sleeves, a shorts base and knee legs, in
-liquid thorn on silver), on the dress form, every join a chrome zip. A sleeve unzips and slides off,
-Mercury bell sleeves slide on and zip, the knee legs drop away and liquid-chrome parachute legs zip
-on, then the form turns once and the outfit is on its plain side, all matte graphite. A light sweep takes it back to the
-start. The faces change in one cut as the form passes side-on, never a cross-fade.
+## Editorial pages (homepage chapters and `collection/`)
+Structure after Editorial Portfolio Chapters (MIT; our own content): one opening image, then
+chapters that show each look whole, then the one detail that explains it (larger, deliberately
+cropped, one caption line), then the next look. A few techniques (type scale, mask reveal) after
+Award Website Builder (MIT); nothing from the fashion brand that builder drew on.
 
-The captions are HTML on pale plates (`rgba(248, 249, 250, .92)`, ink 16.75 on it), top left, clear
-of the figure: an Unbounded 500 line, a Space Grotesk step line ("1 of 4") and a Space Grotesk side
-label ("Side 1 · statement" with a chrome dot, "Side 2 · matte" with a graphite dot). The film's
-backdrop is a vertical pearl gradient (`#F6F7F9` → `#E8EBEE` → `#CFD4DA`), kept light behind the
-caption corner. It fills the banner slot (`.hero-media`, 16:10, at most 34 % of a phone screen and
-smaller on short phones). On phones the order is the Puzzleware tag, headline, banner, one line of
-copy, then one action, so "Start with your measurements" is on the first screen, clear of the
-bottom bar. Banner media (webm + mp4 + poster) stays at or under about 1.2 MB. The render harness
-lives in `scratch/futur/film/` (not committed).
+- **Frame**: near-black `#0E0F12`, warm white text `#F2EDE4` (17.0 on the frame), secondary
+  `#BFB8AC` (9.6), hairline rules `rgba(242, 237, 228, .18)`. Almost no shadow, radius 3 px on images.
+- **One muted colour field per look**, the same colour the stills are rendered on, so a picture runs
+  into its panel: the look's main colour mixed into a light grey (a near-black look stands on pale
+  grey), from `js/lookbook-plan.js` `editorialStyle`, recorded in `media/looks/stills.json` `fields`
+  by `scripts/render-stills.cjs`. The stills and the Lookbook are shot on a dark satin form beside a
+  pale or coloured top and a light warm grey form beside a near-black or mirror top, arms lowered to
+  13 degrees (swung 20 degrees forwards for the side views); the workspace keeps its A-pose.
 
-To render it again: serve the repo root on port 8261, then from `scratch/futur/film/` run
-`node render4.cjs "$(cat QUERY.txt)" frames 30` (the harness's `lower=skirt` query brings back the
-earlier skirt version; 420 frames, 14 s at 30 fps; it imports the real
-`preview3d.js`, `chrome-prints.js`, `draftOutfit` and `faceSpec`, so a change to the cloth shows up
-in the film) and `POSTER_Q=2 bash encode3.sh frames 31 23 960` (VP9 crf 31, x264 crf 23, 960 px wide), then
-copy `media3/hero-film.webm`, `hero-film.mp4` and `hero-film-poster.jpg` to `studio/media/`.
-`README-chrome.txt` there records the settings and sizes of the committed film. If the outfit or
-the story changes, update the `#film-desc` figcaption in `index.html` and the cues in
-`js/hero-film.js` to match.
+  | Look | Field | Look | Field |
+  |---|---|---|---|
+  | ORBIT (and the four moves) | `#AEB2B6` → `#8F9295` | MERIDIAN | `#A2989C` → `#857D80` |
+  | COMET | `#AEB2B6` → `#8F9295` | HALF-MOON | `#B498A1` → `#947D84` |
+  | PLEAT STATIC | `#B6BFC5` → `#959DA2` | FAULT LINE | `#B498A1` → `#947D84` |
+
+  Chapters alternate the dark frame with a whole chapter on its field's top colour; text there is
+  ink `#121317` (at least 6.4 on every field) and captions `#2E2B27` (at least 4.86). "Design your own" switches to warm white with one
+  signal-red action (`#B3122B`, white on it 6.91).
+- **Type**: look names in Unbounded 700; display lines and notes in Space Grotesk 500/600; labels,
+  captions and numbers in Source Code Pro (uppercase labels letter-spaced .1–.18em). No other fonts.
+- **Grid**: 12 columns, 40–64 px side margins on desktop, 16 px gutters on a phone. On a phone the
+  whole look is about two thirds of the width and the detail the full width: the change of scale.
+- **Motion** (`js/editorial.js`): a mask reveal on images and a 10 px rise on text, 560–720 ms,
+  `cubic-bezier(.22, .61, .36, 1)`, staggered 55 ms; images scale at most 1.02 on hover. Off under
+  reduced motion; no scroll hijack, no parallax. Nothing is hidden when JavaScript is off.
+- **Collection pages** (`studio/collection/`, made by `node scripts/build-collection.mjs` from
+  `config.js PRESETS`, `media/looks/stills.json` and `scripts/collection-template.html`): static HTML,
+  no agent runtime, readable without JavaScript. Each look page: front, back, side, the detail and a
+  movement still, the note, the brief, the Fashionpedia terms, the pattern status and "Open in the
+  studio" (`../?look=<id>#preview`).
+
+## Stills (`media/looks/`)
+Every picture of a look on the public pages is a WebP still rendered from the studio's own 3D figure,
+with the shot planner the Lookbook uses (`js/lookbook-plan.js`): front, back, side (towards the open
+or asymmetric side), the detail that explains the design, and one movement frame (mid-stride, or
+three-quarter from behind mid-turn). "Puzzleware in four moves" uses ORBIT's pieces: unzip a bell
+sleeve from its armlet, zip on gauntlets, change the knee pencil length for a floor length, turn the
+chrome crop inside out to oxblood.
+
+To render them again (after a look changes): start the local sites
+(`bash scratch/servers/start.sh`), then `node scripts/render-stills.cjs` (or `--only orbit,moves`)
+and `node scripts/build-collection.mjs`. Shots are 800 px wide (2:3, the detail 4:5) and 400 px,
+WebP quality 0.72. Budgets: the opening still at most 45 KB at 400 px and 110 KB at 800 px; every
+other still at most 16 KB at 400 px and 40 KB at 800 px; all stills together at most 1.6 MB
+(today about 0.75 MB). `studio/tests/collection.test.mjs` checks the budgets, the alt text and that
+the pages match the build. The earlier hero film was retired in this release: it showed the old
+outfit and cost about 1 MB on a phone.
 
 ## The collective sites
 
@@ -249,5 +298,5 @@ same studio texture as the studio's own thorn.
 - `scroll-padding-top` is `--head-h` + 8 px: about 100 px on desktop, 120 px from 820 to 860 px (where the masthead wraps to two rows), and 64 px below 820 px.
 - Below 820 px the six step links leave the masthead: the same nav opens as the "Steps" sheet (48 px rows) from the bottom action bar, which also holds the next step and "Ask".
 - No horizontal page scroll at 320, 390 or 768 px (check the wide Unbounded headings).
-- `prefers-reduced-motion` turns off smooth scrolling and every transition, and shows the hero film as a still with a Play button. The film never autoplays then, and it always has a pause control when it plays (WCAG 2.2.2). The page has no shimmer or sweep animations.
-- Light theme only (`color-scheme: light`).
+- `prefers-reduced-motion` turns off smooth scrolling, every transition and the editorial reveal, and the Lookbook's movement shows one frame with a Play button. Nothing on the page autoplays video. The page has no shimmer or sweep animations.
+- The studio follows the system's light or dark setting (`color-scheme: light dark`; `data-theme` on `<html>` forces one). The 3D stage, pattern sheets and stills stay light, since they are pictures. The editorial chapters and collection pages are always on the near-black frame.
