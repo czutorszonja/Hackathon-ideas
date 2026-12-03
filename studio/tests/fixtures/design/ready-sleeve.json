@@ -1,0 +1,2974 @@
+[
+ {
+  "id": "sleeve|sleeve.length=elbow",
+  "kind": "sleeve",
+  "field": "sleeve.length",
+  "value": "elbow",
+  "status": "D",
+  "phase": "A",
+  "design": {
+   "name": "Fixture sleeve",
+   "brief": {
+    "concept": "Fixture for sleeve sleeve.length elbow.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "bodice",
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    },
+    {
+     "kind": "sleeve",
+     "cut": {
+      "sleeve": {
+       "length": "elbow"
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 1,
+   "cut": {
+    "sleeve": {
+     "length": "elbow"
+    }
+   },
+   "resolved": {
+    "sleeve": {
+     "length": "elbow",
+     "profile": "bishop",
+     "shape": {
+      "elbow": 1,
+      "wrist": 1.3,
+      "hem": 0.62
+     },
+     "folds": "smooth",
+     "cuff": {
+      "type": "none",
+      "lenCm": 6,
+      "flare": 1.4
+     },
+     "sides": "both"
+    }
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "sleeve",
+    "drape": "medium",
+    "length": "elbow",
+    "extraCm": 0,
+    "profile": "bishop",
+    "rings": [
+     {
+      "at": "join",
+      "ratio": 1,
+      "circ": 37
+     },
+     {
+      "at": "elbow",
+      "ratio": 1,
+      "circ": 37
+     },
+     {
+      "at": "wrist",
+      "ratio": 1.3,
+      "circ": 48.1
+     },
+     {
+      "at": "hem",
+      "ratio": 0.62,
+      "circ": 22.9
+     }
+    ],
+    "folds": "smooth",
+    "side": "both",
+    "joinCount": 2,
+    "cuff": {
+     "type": "none",
+     "lenCm": 6,
+     "flare": 1.4
+    },
+    "thumbLoop": false,
+    "wristSplitCm": 0
+   }
+  }
+ },
+ {
+  "id": "sleeve|sleeve.length=three-quarter",
+  "kind": "sleeve",
+  "field": "sleeve.length",
+  "value": "three-quarter",
+  "status": "D",
+  "phase": "A",
+  "design": {
+   "name": "Fixture sleeve",
+   "brief": {
+    "concept": "Fixture for sleeve sleeve.length three-quarter.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "bodice",
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    },
+    {
+     "kind": "sleeve",
+     "cut": {
+      "sleeve": {
+       "length": "three-quarter"
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 1,
+   "cut": {
+    "sleeve": {
+     "length": "three-quarter"
+    }
+   },
+   "resolved": {
+    "sleeve": {
+     "length": "three-quarter",
+     "profile": "bishop",
+     "shape": {
+      "elbow": 1,
+      "wrist": 1.3,
+      "hem": 0.62
+     },
+     "folds": "smooth",
+     "cuff": {
+      "type": "none",
+      "lenCm": 6,
+      "flare": 1.4
+     },
+     "sides": "both"
+    }
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "sleeve",
+    "drape": "medium",
+    "length": "three-quarter",
+    "extraCm": 0,
+    "profile": "bishop",
+    "rings": [
+     {
+      "at": "join",
+      "ratio": 1,
+      "circ": 37
+     },
+     {
+      "at": "elbow",
+      "ratio": 1,
+      "circ": 37
+     },
+     {
+      "at": "wrist",
+      "ratio": 1.3,
+      "circ": 48.1
+     },
+     {
+      "at": "hem",
+      "ratio": 0.62,
+      "circ": 22.9
+     }
+    ],
+    "folds": "smooth",
+    "side": "both",
+    "joinCount": 2,
+    "cuff": {
+     "type": "none",
+     "lenCm": 6,
+     "flare": 1.4
+    },
+    "thumbLoop": false,
+    "wristSplitCm": 10
+   }
+  }
+ },
+ {
+  "id": "sleeve|sleeve.length=wrist",
+  "kind": "sleeve",
+  "field": "sleeve.length",
+  "value": "wrist",
+  "status": "D",
+  "phase": "A",
+  "design": {
+   "name": "Fixture sleeve",
+   "brief": {
+    "concept": "Fixture for sleeve sleeve.length wrist.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "bodice",
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    },
+    {
+     "kind": "sleeve",
+     "cut": {
+      "sleeve": {
+       "length": "wrist"
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 1,
+   "cut": {
+    "sleeve": {
+     "length": "wrist"
+    }
+   },
+   "resolved": {
+    "sleeve": {
+     "length": "wrist",
+     "profile": "bishop",
+     "shape": {
+      "elbow": 1,
+      "wrist": 1.3,
+      "hem": 0.62
+     },
+     "folds": "smooth",
+     "cuff": {
+      "type": "none",
+      "lenCm": 6,
+      "flare": 1.4
+     },
+     "sides": "both"
+    }
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "sleeve",
+    "drape": "medium",
+    "length": "wrist",
+    "extraCm": 0,
+    "profile": "bishop",
+    "rings": [
+     {
+      "at": "join",
+      "ratio": 1,
+      "circ": 37
+     },
+     {
+      "at": "elbow",
+      "ratio": 1,
+      "circ": 37
+     },
+     {
+      "at": "wrist",
+      "ratio": 1.3,
+      "circ": 48.1
+     },
+     {
+      "at": "hem",
+      "ratio": 0.62,
+      "circ": 22.9
+     }
+    ],
+    "folds": "smooth",
+    "side": "both",
+    "joinCount": 2,
+    "cuff": {
+     "type": "none",
+     "lenCm": 6,
+     "flare": 1.4
+    },
+    "thumbLoop": false,
+    "wristSplitCm": 10
+   }
+  }
+ },
+ {
+  "id": "sleeve|sleeve.length=hand",
+  "kind": "sleeve",
+  "field": "sleeve.length",
+  "value": "hand",
+  "status": "D",
+  "phase": "A",
+  "design": {
+   "name": "Fixture sleeve",
+   "brief": {
+    "concept": "Fixture for sleeve sleeve.length hand.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "bodice",
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    },
+    {
+     "kind": "sleeve",
+     "cut": {
+      "sleeve": {
+       "length": "hand"
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 1,
+   "cut": {
+    "sleeve": {
+     "length": "hand"
+    }
+   },
+   "resolved": {
+    "sleeve": {
+     "length": "hand",
+     "profile": "bishop",
+     "shape": {
+      "elbow": 1,
+      "wrist": 1.3,
+      "hem": 0.62
+     },
+     "folds": "smooth",
+     "cuff": {
+      "type": "none",
+      "lenCm": 6,
+      "flare": 1.4
+     },
+     "sides": "both"
+    }
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "sleeve",
+    "drape": "medium",
+    "length": "hand",
+    "extraCm": 6,
+    "profile": "bishop",
+    "rings": [
+     {
+      "at": "join",
+      "ratio": 1,
+      "circ": 37
+     },
+     {
+      "at": "elbow",
+      "ratio": 1,
+      "circ": 37
+     },
+     {
+      "at": "wrist",
+      "ratio": 1.3,
+      "circ": 48.1
+     },
+     {
+      "at": "hem",
+      "ratio": 0.62,
+      "circ": 22.9
+     }
+    ],
+    "folds": "smooth",
+    "side": "both",
+    "joinCount": 2,
+    "cuff": {
+     "type": "none",
+     "lenCm": 6,
+     "flare": 1.4
+    },
+    "thumbLoop": true,
+    "wristSplitCm": 10
+   }
+  }
+ },
+ {
+  "id": "sleeve|sleeve.profile=straight",
+  "kind": "sleeve",
+  "field": "sleeve.profile",
+  "value": "straight",
+  "status": "D",
+  "phase": "A",
+  "design": {
+   "name": "Fixture sleeve",
+   "brief": {
+    "concept": "Fixture for sleeve sleeve.profile straight.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "bodice",
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    },
+    {
+     "kind": "sleeve",
+     "cut": {
+      "sleeve": {
+       "profile": "straight"
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 1,
+   "cut": {
+    "sleeve": {
+     "profile": "straight"
+    }
+   },
+   "resolved": {
+    "sleeve": {
+     "length": "wrist",
+     "profile": "straight",
+     "shape": {
+      "elbow": 0.8,
+      "wrist": 0.62,
+      "hem": 0.62
+     },
+     "folds": "smooth",
+     "cuff": {
+      "type": "none",
+      "lenCm": 6,
+      "flare": 1.4
+     },
+     "sides": "both"
+    }
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "sleeve",
+    "drape": "medium",
+    "length": "wrist",
+    "extraCm": 0,
+    "profile": "straight",
+    "rings": [
+     {
+      "at": "join",
+      "ratio": 1,
+      "circ": 37
+     },
+     {
+      "at": "elbow",
+      "ratio": 0.8,
+      "circ": 29.6
+     },
+     {
+      "at": "wrist",
+      "ratio": 0.62,
+      "circ": 22.9
+     },
+     {
+      "at": "hem",
+      "ratio": 0.62,
+      "circ": 22.9
+     }
+    ],
+    "folds": "smooth",
+    "side": "both",
+    "joinCount": 2,
+    "cuff": {
+     "type": "none",
+     "lenCm": 6,
+     "flare": 1.4
+    },
+    "thumbLoop": false,
+    "wristSplitCm": 10
+   }
+  }
+ },
+ {
+  "id": "sleeve|sleeve.profile=bell",
+  "kind": "sleeve",
+  "field": "sleeve.profile",
+  "value": "bell",
+  "status": "D",
+  "phase": "A",
+  "design": {
+   "name": "Fixture sleeve",
+   "brief": {
+    "concept": "Fixture for sleeve sleeve.profile bell.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "bodice",
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    },
+    {
+     "kind": "sleeve",
+     "cut": {
+      "sleeve": {
+       "profile": "bell"
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 1,
+   "cut": {
+    "sleeve": {
+     "profile": "bell"
+    }
+   },
+   "resolved": {
+    "sleeve": {
+     "length": "wrist",
+     "profile": "bell",
+     "shape": {
+      "elbow": 0.85,
+      "wrist": 1.2,
+      "hem": 1.6
+     },
+     "folds": "flared",
+     "cuff": {
+      "type": "none",
+      "lenCm": 6,
+      "flare": 1.4
+     },
+     "sides": "both"
+    }
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "sleeve",
+    "drape": "medium",
+    "length": "wrist",
+    "extraCm": 0,
+    "profile": "bell",
+    "rings": [
+     {
+      "at": "join",
+      "ratio": 1,
+      "circ": 37
+     },
+     {
+      "at": "elbow",
+      "ratio": 0.85,
+      "circ": 31.5
+     },
+     {
+      "at": "wrist",
+      "ratio": 1.2,
+      "circ": 44.4
+     },
+     {
+      "at": "hem",
+      "ratio": 1.6,
+      "circ": 59.2
+     }
+    ],
+    "folds": "flared",
+    "side": "both",
+    "joinCount": 2,
+    "cuff": {
+     "type": "none",
+     "lenCm": 6,
+     "flare": 1.4
+    },
+    "thumbLoop": false,
+    "wristSplitCm": 0
+   }
+  }
+ },
+ {
+  "id": "sleeve|sleeve.profile=bishop",
+  "kind": "sleeve",
+  "field": "sleeve.profile",
+  "value": "bishop",
+  "status": "D",
+  "phase": "A",
+  "design": {
+   "name": "Fixture sleeve",
+   "brief": {
+    "concept": "Fixture for sleeve sleeve.profile bishop.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "bodice",
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    },
+    {
+     "kind": "sleeve",
+     "cut": {
+      "sleeve": {
+       "profile": "bishop"
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 1,
+   "cut": {
+    "sleeve": {
+     "profile": "bishop"
+    }
+   },
+   "resolved": {
+    "sleeve": {
+     "length": "wrist",
+     "profile": "bishop",
+     "shape": {
+      "elbow": 1,
+      "wrist": 1.3,
+      "hem": 0.62
+     },
+     "folds": "smooth",
+     "cuff": {
+      "type": "none",
+      "lenCm": 6,
+      "flare": 1.4
+     },
+     "sides": "both"
+    }
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "sleeve",
+    "drape": "medium",
+    "length": "wrist",
+    "extraCm": 0,
+    "profile": "bishop",
+    "rings": [
+     {
+      "at": "join",
+      "ratio": 1,
+      "circ": 37
+     },
+     {
+      "at": "elbow",
+      "ratio": 1,
+      "circ": 37
+     },
+     {
+      "at": "wrist",
+      "ratio": 1.3,
+      "circ": 48.1
+     },
+     {
+      "at": "hem",
+      "ratio": 0.62,
+      "circ": 22.9
+     }
+    ],
+    "folds": "smooth",
+    "side": "both",
+    "joinCount": 2,
+    "cuff": {
+     "type": "none",
+     "lenCm": 6,
+     "flare": 1.4
+    },
+    "thumbLoop": false,
+    "wristSplitCm": 10
+   }
+  }
+ },
+ {
+  "id": "sleeve|sleeve.profile=puff",
+  "kind": "sleeve",
+  "field": "sleeve.profile",
+  "value": "puff",
+  "status": "D",
+  "phase": "A",
+  "design": {
+   "name": "Fixture sleeve",
+   "brief": {
+    "concept": "Fixture for sleeve sleeve.profile puff.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "bodice",
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    },
+    {
+     "kind": "sleeve",
+     "cut": {
+      "sleeve": {
+       "profile": "puff"
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 1,
+   "cut": {
+    "sleeve": {
+     "profile": "puff"
+    }
+   },
+   "resolved": {
+    "sleeve": {
+     "length": "wrist",
+     "profile": "puff",
+     "shape": {
+      "elbow": 1.25,
+      "wrist": 0.65,
+      "hem": 0.62
+     },
+     "folds": "gathered",
+     "cuff": {
+      "type": "none",
+      "lenCm": 6,
+      "flare": 1.4
+     },
+     "sides": "both"
+    }
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "sleeve",
+    "drape": "medium",
+    "length": "wrist",
+    "extraCm": 0,
+    "profile": "puff",
+    "rings": [
+     {
+      "at": "join",
+      "ratio": 1,
+      "circ": 37
+     },
+     {
+      "at": "elbow",
+      "ratio": 1.25,
+      "circ": 46.3
+     },
+     {
+      "at": "wrist",
+      "ratio": 0.65,
+      "circ": 24.1
+     },
+     {
+      "at": "hem",
+      "ratio": 0.62,
+      "circ": 22.9
+     }
+    ],
+    "folds": "gathered",
+    "side": "both",
+    "joinCount": 2,
+    "cuff": {
+     "type": "none",
+     "lenCm": 6,
+     "flare": 1.4
+    },
+    "thumbLoop": false,
+    "wristSplitCm": 10
+   }
+  }
+ },
+ {
+  "id": "sleeve|sleeve.profile=gauntlet",
+  "kind": "sleeve",
+  "field": "sleeve.profile",
+  "value": "gauntlet",
+  "status": "D",
+  "phase": "A",
+  "design": {
+   "name": "Fixture sleeve",
+   "brief": {
+    "concept": "Fixture for sleeve sleeve.profile gauntlet.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "bodice",
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    },
+    {
+     "kind": "sleeve",
+     "cut": {
+      "sleeve": {
+       "profile": "gauntlet"
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 1,
+   "cut": {
+    "sleeve": {
+     "profile": "gauntlet"
+    }
+   },
+   "resolved": {
+    "sleeve": {
+     "length": "wrist",
+     "profile": "gauntlet",
+     "shape": {
+      "elbow": 0.75,
+      "wrist": 0.62,
+      "hem": 1.1
+     },
+     "folds": "flared",
+     "cuff": {
+      "type": "none",
+      "lenCm": 6,
+      "flare": 1.4
+     },
+     "sides": "both"
+    }
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "sleeve",
+    "drape": "medium",
+    "length": "wrist",
+    "extraCm": 0,
+    "profile": "gauntlet",
+    "rings": [
+     {
+      "at": "join",
+      "ratio": 1,
+      "circ": 37
+     },
+     {
+      "at": "elbow",
+      "ratio": 0.75,
+      "circ": 27.8
+     },
+     {
+      "at": "wrist",
+      "ratio": 0.62,
+      "circ": 22.9
+     },
+     {
+      "at": "hem",
+      "ratio": 1.1,
+      "circ": 40.7
+     }
+    ],
+    "folds": "flared",
+    "side": "both",
+    "joinCount": 2,
+    "cuff": {
+     "type": "none",
+     "lenCm": 6,
+     "flare": 1.4
+    },
+    "thumbLoop": false,
+    "wristSplitCm": 0
+   }
+  }
+ },
+ {
+  "id": "sleeve|sleeve.profile=lantern",
+  "kind": "sleeve",
+  "field": "sleeve.profile",
+  "value": "lantern",
+  "status": "D",
+  "phase": "A",
+  "design": {
+   "name": "Fixture sleeve",
+   "brief": {
+    "concept": "Fixture for sleeve sleeve.profile lantern.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "bodice",
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    },
+    {
+     "kind": "sleeve",
+     "cut": {
+      "sleeve": {
+       "profile": "lantern"
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 1,
+   "cut": {
+    "sleeve": {
+     "profile": "lantern"
+    }
+   },
+   "resolved": {
+    "sleeve": {
+     "length": "wrist",
+     "profile": "lantern",
+     "shape": {
+      "elbow": 1.5,
+      "wrist": 0.9,
+      "hem": 0.62
+     },
+     "folds": "smooth",
+     "cuff": {
+      "type": "none",
+      "lenCm": 6,
+      "flare": 1.4
+     },
+     "sides": "both"
+    }
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "sleeve",
+    "drape": "medium",
+    "length": "wrist",
+    "extraCm": 0,
+    "profile": "lantern",
+    "rings": [
+     {
+      "at": "join",
+      "ratio": 1,
+      "circ": 37
+     },
+     {
+      "at": "elbow",
+      "ratio": 1.5,
+      "circ": 55.5
+     },
+     {
+      "at": "wrist",
+      "ratio": 0.9,
+      "circ": 33.3
+     },
+     {
+      "at": "hem",
+      "ratio": 0.62,
+      "circ": 22.9
+     }
+    ],
+    "folds": "smooth",
+    "side": "both",
+    "joinCount": 2,
+    "cuff": {
+     "type": "none",
+     "lenCm": 6,
+     "flare": 1.4
+    },
+    "thumbLoop": false,
+    "wristSplitCm": 10
+   }
+  }
+ },
+ {
+  "id": "sleeve|sleeve.profile=trumpet",
+  "kind": "sleeve",
+  "field": "sleeve.profile",
+  "value": "trumpet",
+  "status": "D",
+  "phase": "A",
+  "design": {
+   "name": "Fixture sleeve",
+   "brief": {
+    "concept": "Fixture for sleeve sleeve.profile trumpet.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "bodice",
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    },
+    {
+     "kind": "sleeve",
+     "cut": {
+      "sleeve": {
+       "profile": "trumpet"
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 1,
+   "cut": {
+    "sleeve": {
+     "profile": "trumpet"
+    }
+   },
+   "resolved": {
+    "sleeve": {
+     "length": "wrist",
+     "profile": "trumpet",
+     "shape": {
+      "elbow": 0.75,
+      "wrist": 0.9,
+      "hem": 1.9
+     },
+     "folds": "flared",
+     "cuff": {
+      "type": "none",
+      "lenCm": 6,
+      "flare": 1.4
+     },
+     "sides": "both"
+    }
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "sleeve",
+    "drape": "medium",
+    "length": "wrist",
+    "extraCm": 0,
+    "profile": "trumpet",
+    "rings": [
+     {
+      "at": "join",
+      "ratio": 1,
+      "circ": 37
+     },
+     {
+      "at": "elbow",
+      "ratio": 0.75,
+      "circ": 27.8
+     },
+     {
+      "at": "wrist",
+      "ratio": 0.9,
+      "circ": 33.3
+     },
+     {
+      "at": "hem",
+      "ratio": 1.9,
+      "circ": 70.3
+     }
+    ],
+    "folds": "flared",
+    "side": "both",
+    "joinCount": 2,
+    "cuff": {
+     "type": "none",
+     "lenCm": 6,
+     "flare": 1.4
+    },
+    "thumbLoop": false,
+    "wristSplitCm": 0
+   }
+  }
+ },
+ {
+  "id": "sleeve|sleeve.profile=sculpted",
+  "kind": "sleeve",
+  "field": "sleeve.profile",
+  "value": "sculpted",
+  "status": "D",
+  "phase": "A",
+  "design": {
+   "name": "Fixture sleeve",
+   "brief": {
+    "concept": "Fixture for sleeve sleeve.profile sculpted.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "bodice",
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    },
+    {
+     "kind": "sleeve",
+     "cut": {
+      "sleeve": {
+       "profile": "sculpted"
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 1,
+   "cut": {
+    "sleeve": {
+     "profile": "sculpted"
+    }
+   },
+   "resolved": {
+    "sleeve": {
+     "length": "wrist",
+     "profile": "sculpted",
+     "shape": {
+      "elbow": 0.9,
+      "wrist": 0.7,
+      "hem": 1.5
+     },
+     "folds": "smooth",
+     "cuff": {
+      "type": "none",
+      "lenCm": 6,
+      "flare": 1.4
+     },
+     "sides": "both"
+    }
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "sleeve",
+    "drape": "medium",
+    "length": "wrist",
+    "extraCm": 0,
+    "profile": "sculpted",
+    "rings": [
+     {
+      "at": "join",
+      "ratio": 1,
+      "circ": 37
+     },
+     {
+      "at": "elbow",
+      "ratio": 0.9,
+      "circ": 33.3
+     },
+     {
+      "at": "wrist",
+      "ratio": 0.7,
+      "circ": 25.9
+     },
+     {
+      "at": "hem",
+      "ratio": 1.5,
+      "circ": 55.5
+     }
+    ],
+    "folds": "smooth",
+    "side": "both",
+    "joinCount": 2,
+    "cuff": {
+     "type": "none",
+     "lenCm": 6,
+     "flare": 1.4
+    },
+    "thumbLoop": false,
+    "wristSplitCm": 0
+   }
+  }
+ },
+ {
+  "id": "sleeve|sleeve.profile=custom",
+  "kind": "sleeve",
+  "field": "sleeve.profile",
+  "value": "custom",
+  "status": "D",
+  "phase": "A",
+  "design": {
+   "name": "Fixture sleeve",
+   "brief": {
+    "concept": "Fixture for sleeve sleeve.profile custom.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "bodice",
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    },
+    {
+     "kind": "sleeve",
+     "cut": {
+      "sleeve": {
+       "profile": "custom"
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 1,
+   "cut": {
+    "sleeve": {
+     "profile": "custom"
+    }
+   },
+   "resolved": {
+    "sleeve": {
+     "length": "wrist",
+     "profile": "custom",
+     "shape": {
+      "elbow": 1,
+      "wrist": 1,
+      "hem": 1
+     },
+     "folds": "smooth",
+     "cuff": {
+      "type": "none",
+      "lenCm": 6,
+      "flare": 1.4
+     },
+     "sides": "both"
+    }
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "sleeve",
+    "drape": "medium",
+    "length": "wrist",
+    "extraCm": 0,
+    "profile": "custom",
+    "rings": [
+     {
+      "at": "join",
+      "ratio": 1,
+      "circ": 37
+     },
+     {
+      "at": "elbow",
+      "ratio": 1,
+      "circ": 37
+     },
+     {
+      "at": "wrist",
+      "ratio": 1,
+      "circ": 37
+     },
+     {
+      "at": "hem",
+      "ratio": 1,
+      "circ": 37
+     }
+    ],
+    "folds": "smooth",
+    "side": "both",
+    "joinCount": 2,
+    "cuff": {
+     "type": "none",
+     "lenCm": 6,
+     "flare": 1.4
+    },
+    "thumbLoop": false,
+    "wristSplitCm": 0
+   }
+  }
+ },
+ {
+  "id": "sleeve|sleeve.shape=*",
+  "kind": "sleeve",
+  "field": "sleeve.shape",
+  "value": "*",
+  "status": "D",
+  "phase": "A",
+  "design": {
+   "name": "Fixture sleeve",
+   "brief": {
+    "concept": "Fixture for sleeve sleeve.shape *.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "bodice",
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    },
+    {
+     "kind": "sleeve",
+     "cut": {
+      "sleeve": {
+       "profile": "custom",
+       "shape": {
+        "elbow": 1.8,
+        "wrist": 0.7,
+        "hem": 1.4
+       }
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 1,
+   "cut": {
+    "sleeve": {
+     "profile": "custom",
+     "shape": {
+      "elbow": 1.8,
+      "wrist": 0.7,
+      "hem": 1.4
+     }
+    }
+   },
+   "resolved": {
+    "sleeve": {
+     "length": "wrist",
+     "profile": "custom",
+     "shape": {
+      "elbow": 1.8,
+      "wrist": 0.7,
+      "hem": 1.4
+     },
+     "folds": "flared",
+     "cuff": {
+      "type": "none",
+      "lenCm": 6,
+      "flare": 1.4
+     },
+     "sides": "both"
+    }
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "sleeve",
+    "drape": "medium",
+    "length": "wrist",
+    "extraCm": 0,
+    "profile": "custom",
+    "rings": [
+     {
+      "at": "join",
+      "ratio": 1,
+      "circ": 37
+     },
+     {
+      "at": "elbow",
+      "ratio": 1.8,
+      "circ": 66.6
+     },
+     {
+      "at": "wrist",
+      "ratio": 0.7,
+      "circ": 25.9
+     },
+     {
+      "at": "hem",
+      "ratio": 1.4,
+      "circ": 51.8
+     }
+    ],
+    "folds": "flared",
+    "side": "both",
+    "joinCount": 2,
+    "cuff": {
+     "type": "none",
+     "lenCm": 6,
+     "flare": 1.4
+    },
+    "thumbLoop": false,
+    "wristSplitCm": 0
+   }
+  }
+ },
+ {
+  "id": "sleeve|sleeve.folds=smooth",
+  "kind": "sleeve",
+  "field": "sleeve.folds",
+  "value": "smooth",
+  "status": "D",
+  "phase": "A",
+  "design": {
+   "name": "Fixture sleeve",
+   "brief": {
+    "concept": "Fixture for sleeve sleeve.folds smooth.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "bodice",
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    },
+    {
+     "kind": "sleeve",
+     "cut": {
+      "sleeve": {
+       "folds": "smooth"
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 1,
+   "cut": {
+    "sleeve": {
+     "folds": "smooth"
+    }
+   },
+   "resolved": {
+    "sleeve": {
+     "length": "wrist",
+     "profile": "bishop",
+     "shape": {
+      "elbow": 1,
+      "wrist": 1.3,
+      "hem": 0.62
+     },
+     "folds": "smooth",
+     "cuff": {
+      "type": "none",
+      "lenCm": 6,
+      "flare": 1.4
+     },
+     "sides": "both"
+    }
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "sleeve",
+    "drape": "medium",
+    "length": "wrist",
+    "extraCm": 0,
+    "profile": "bishop",
+    "rings": [
+     {
+      "at": "join",
+      "ratio": 1,
+      "circ": 37
+     },
+     {
+      "at": "elbow",
+      "ratio": 1,
+      "circ": 37
+     },
+     {
+      "at": "wrist",
+      "ratio": 1.3,
+      "circ": 48.1
+     },
+     {
+      "at": "hem",
+      "ratio": 0.62,
+      "circ": 22.9
+     }
+    ],
+    "folds": "smooth",
+    "side": "both",
+    "joinCount": 2,
+    "cuff": {
+     "type": "none",
+     "lenCm": 6,
+     "flare": 1.4
+    },
+    "thumbLoop": false,
+    "wristSplitCm": 10
+   }
+  }
+ },
+ {
+  "id": "sleeve|sleeve.folds=flared",
+  "kind": "sleeve",
+  "field": "sleeve.folds",
+  "value": "flared",
+  "status": "D",
+  "phase": "A",
+  "design": {
+   "name": "Fixture sleeve",
+   "brief": {
+    "concept": "Fixture for sleeve sleeve.folds flared.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "bodice",
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    },
+    {
+     "kind": "sleeve",
+     "cut": {
+      "sleeve": {
+       "folds": "flared"
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 1,
+   "cut": {
+    "sleeve": {
+     "folds": "flared"
+    }
+   },
+   "resolved": {
+    "sleeve": {
+     "length": "wrist",
+     "profile": "bishop",
+     "shape": {
+      "elbow": 1,
+      "wrist": 1.3,
+      "hem": 0.62
+     },
+     "folds": "flared",
+     "cuff": {
+      "type": "none",
+      "lenCm": 6,
+      "flare": 1.4
+     },
+     "sides": "both"
+    }
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "sleeve",
+    "drape": "medium",
+    "length": "wrist",
+    "extraCm": 0,
+    "profile": "bishop",
+    "rings": [
+     {
+      "at": "join",
+      "ratio": 1,
+      "circ": 37
+     },
+     {
+      "at": "elbow",
+      "ratio": 1,
+      "circ": 37
+     },
+     {
+      "at": "wrist",
+      "ratio": 1.3,
+      "circ": 48.1
+     },
+     {
+      "at": "hem",
+      "ratio": 0.62,
+      "circ": 22.9
+     }
+    ],
+    "folds": "flared",
+    "side": "both",
+    "joinCount": 2,
+    "cuff": {
+     "type": "none",
+     "lenCm": 6,
+     "flare": 1.4
+    },
+    "thumbLoop": false,
+    "wristSplitCm": 10
+   }
+  }
+ },
+ {
+  "id": "sleeve|sleeve.folds=gathered",
+  "kind": "sleeve",
+  "field": "sleeve.folds",
+  "value": "gathered",
+  "status": "D",
+  "phase": "A",
+  "design": {
+   "name": "Fixture sleeve",
+   "brief": {
+    "concept": "Fixture for sleeve sleeve.folds gathered.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "bodice",
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    },
+    {
+     "kind": "sleeve",
+     "cut": {
+      "sleeve": {
+       "folds": "gathered"
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 1,
+   "cut": {
+    "sleeve": {
+     "folds": "gathered"
+    }
+   },
+   "resolved": {
+    "sleeve": {
+     "length": "wrist",
+     "profile": "bishop",
+     "shape": {
+      "elbow": 1,
+      "wrist": 1.3,
+      "hem": 0.62
+     },
+     "folds": "gathered",
+     "cuff": {
+      "type": "none",
+      "lenCm": 6,
+      "flare": 1.4
+     },
+     "sides": "both"
+    }
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "sleeve",
+    "drape": "medium",
+    "length": "wrist",
+    "extraCm": 0,
+    "profile": "bishop",
+    "rings": [
+     {
+      "at": "join",
+      "ratio": 1,
+      "circ": 37
+     },
+     {
+      "at": "elbow",
+      "ratio": 1,
+      "circ": 37
+     },
+     {
+      "at": "wrist",
+      "ratio": 1.3,
+      "circ": 48.1
+     },
+     {
+      "at": "hem",
+      "ratio": 0.62,
+      "circ": 22.9
+     }
+    ],
+    "folds": "gathered",
+    "side": "both",
+    "joinCount": 2,
+    "cuff": {
+     "type": "none",
+     "lenCm": 6,
+     "flare": 1.4
+    },
+    "thumbLoop": false,
+    "wristSplitCm": 10
+   }
+  }
+ },
+ {
+  "id": "sleeve|sleeve.folds=pleated",
+  "kind": "sleeve",
+  "field": "sleeve.folds",
+  "value": "pleated",
+  "status": "D",
+  "phase": "A",
+  "design": {
+   "name": "Fixture sleeve",
+   "brief": {
+    "concept": "Fixture for sleeve sleeve.folds pleated.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "bodice",
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    },
+    {
+     "kind": "sleeve",
+     "cut": {
+      "sleeve": {
+       "folds": "pleated"
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 1,
+   "cut": {
+    "sleeve": {
+     "folds": "pleated"
+    }
+   },
+   "resolved": {
+    "sleeve": {
+     "length": "wrist",
+     "profile": "bishop",
+     "shape": {
+      "elbow": 1,
+      "wrist": 1.3,
+      "hem": 0.62
+     },
+     "folds": "pleated",
+     "cuff": {
+      "type": "none",
+      "lenCm": 6,
+      "flare": 1.4
+     },
+     "sides": "both"
+    }
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "sleeve",
+    "drape": "medium",
+    "length": "wrist",
+    "extraCm": 0,
+    "profile": "bishop",
+    "rings": [
+     {
+      "at": "join",
+      "ratio": 1,
+      "circ": 37
+     },
+     {
+      "at": "elbow",
+      "ratio": 1,
+      "circ": 37
+     },
+     {
+      "at": "wrist",
+      "ratio": 1.3,
+      "circ": 48.1
+     },
+     {
+      "at": "hem",
+      "ratio": 0.62,
+      "circ": 22.9
+     }
+    ],
+    "folds": "pleated",
+    "side": "both",
+    "joinCount": 2,
+    "cuff": {
+     "type": "none",
+     "lenCm": 6,
+     "flare": 1.4
+    },
+    "thumbLoop": false,
+    "wristSplitCm": 10
+   }
+  }
+ },
+ {
+  "id": "sleeve|sleeve.cuff.type=none",
+  "kind": "sleeve",
+  "field": "sleeve.cuff.type",
+  "value": "none",
+  "status": "D",
+  "phase": "A",
+  "design": {
+   "name": "Fixture sleeve",
+   "brief": {
+    "concept": "Fixture for sleeve sleeve.cuff.type none.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "bodice",
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    },
+    {
+     "kind": "sleeve",
+     "cut": {
+      "sleeve": {
+       "cuff": {
+        "type": "none"
+       }
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 1,
+   "cut": {
+    "sleeve": {
+     "cuff": {
+      "type": "none"
+     }
+    }
+   },
+   "resolved": {
+    "sleeve": {
+     "length": "wrist",
+     "profile": "bishop",
+     "shape": {
+      "elbow": 1,
+      "wrist": 1.3,
+      "hem": 0.62
+     },
+     "folds": "smooth",
+     "cuff": {
+      "type": "none",
+      "lenCm": 6,
+      "flare": 1.4
+     },
+     "sides": "both"
+    }
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "sleeve",
+    "drape": "medium",
+    "length": "wrist",
+    "extraCm": 0,
+    "profile": "bishop",
+    "rings": [
+     {
+      "at": "join",
+      "ratio": 1,
+      "circ": 37
+     },
+     {
+      "at": "elbow",
+      "ratio": 1,
+      "circ": 37
+     },
+     {
+      "at": "wrist",
+      "ratio": 1.3,
+      "circ": 48.1
+     },
+     {
+      "at": "hem",
+      "ratio": 0.62,
+      "circ": 22.9
+     }
+    ],
+    "folds": "smooth",
+    "side": "both",
+    "joinCount": 2,
+    "cuff": {
+     "type": "none",
+     "lenCm": 6,
+     "flare": 1.4
+    },
+    "thumbLoop": false,
+    "wristSplitCm": 10
+   }
+  }
+ },
+ {
+  "id": "sleeve|sleeve.cuff.type=band",
+  "kind": "sleeve",
+  "field": "sleeve.cuff.type",
+  "value": "band",
+  "status": "D",
+  "phase": "A",
+  "design": {
+   "name": "Fixture sleeve",
+   "brief": {
+    "concept": "Fixture for sleeve sleeve.cuff.type band.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "bodice",
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    },
+    {
+     "kind": "sleeve",
+     "cut": {
+      "sleeve": {
+       "cuff": {
+        "type": "band"
+       }
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 1,
+   "cut": {
+    "sleeve": {
+     "cuff": {
+      "type": "band"
+     }
+    }
+   },
+   "resolved": {
+    "sleeve": {
+     "length": "wrist",
+     "profile": "bishop",
+     "shape": {
+      "elbow": 1,
+      "wrist": 1.3,
+      "hem": 0.62
+     },
+     "folds": "smooth",
+     "cuff": {
+      "type": "band",
+      "lenCm": 6,
+      "flare": 1.4
+     },
+     "sides": "both"
+    }
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "sleeve",
+    "drape": "medium",
+    "length": "wrist",
+    "extraCm": 0,
+    "profile": "bishop",
+    "rings": [
+     {
+      "at": "join",
+      "ratio": 1,
+      "circ": 37
+     },
+     {
+      "at": "elbow",
+      "ratio": 1,
+      "circ": 37
+     },
+     {
+      "at": "wrist",
+      "ratio": 1.3,
+      "circ": 48.1
+     },
+     {
+      "at": "hem",
+      "ratio": 0.62,
+      "circ": 22.9
+     }
+    ],
+    "folds": "smooth",
+    "side": "both",
+    "joinCount": 2,
+    "cuff": {
+     "type": "band",
+     "lenCm": 6,
+     "flare": 1.4
+    },
+    "thumbLoop": false,
+    "wristSplitCm": 10
+   }
+  }
+ },
+ {
+  "id": "sleeve|sleeve.cuff.type=flare",
+  "kind": "sleeve",
+  "field": "sleeve.cuff.type",
+  "value": "flare",
+  "status": "C",
+  "phase": "A2",
+  "design": {
+   "name": "Fixture sleeve",
+   "brief": {
+    "concept": "Fixture for sleeve sleeve.cuff.type flare.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "bodice",
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    },
+    {
+     "kind": "sleeve",
+     "cut": {
+      "sleeve": {
+       "cuff": {
+        "type": "flare"
+       }
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 1,
+   "cut": {
+    "sleeve": {
+     "cuff": {
+      "type": "flare"
+     }
+    }
+   },
+   "resolved": {
+    "sleeve": {
+     "length": "wrist",
+     "profile": "bishop",
+     "shape": {
+      "elbow": 1,
+      "wrist": 1.3,
+      "hem": 0.62
+     },
+     "folds": "smooth",
+     "cuff": {
+      "type": "flare",
+      "lenCm": 6,
+      "flare": 1.4
+     },
+     "sides": "both"
+    }
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "sleeve",
+    "drape": "medium",
+    "length": "wrist",
+    "extraCm": 0,
+    "profile": "bishop",
+    "rings": [
+     {
+      "at": "join",
+      "ratio": 1,
+      "circ": 37
+     },
+     {
+      "at": "elbow",
+      "ratio": 1,
+      "circ": 37
+     },
+     {
+      "at": "wrist",
+      "ratio": 1.3,
+      "circ": 48.1
+     },
+     {
+      "at": "hem",
+      "ratio": 0.62,
+      "circ": 22.9
+     }
+    ],
+    "folds": "smooth",
+    "side": "both",
+    "joinCount": 2,
+    "cuff": {
+     "type": "flare",
+     "lenCm": 6,
+     "flare": 1.4
+    },
+    "thumbLoop": false,
+    "wristSplitCm": 10
+   }
+  }
+ },
+ {
+  "id": "sleeve|sleeve.cuff.lenCm=*",
+  "kind": "sleeve",
+  "field": "sleeve.cuff.lenCm",
+  "value": "*",
+  "status": "D",
+  "phase": "A",
+  "design": {
+   "name": "Fixture sleeve",
+   "brief": {
+    "concept": "Fixture for sleeve sleeve.cuff.lenCm *.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "bodice",
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    },
+    {
+     "kind": "sleeve",
+     "cut": {
+      "sleeve": {
+       "cuff": {
+        "type": "band",
+        "lenCm": 10
+       }
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 1,
+   "cut": {
+    "sleeve": {
+     "cuff": {
+      "type": "band",
+      "lenCm": 10
+     }
+    }
+   },
+   "resolved": {
+    "sleeve": {
+     "length": "wrist",
+     "profile": "bishop",
+     "shape": {
+      "elbow": 1,
+      "wrist": 1.3,
+      "hem": 0.62
+     },
+     "folds": "smooth",
+     "cuff": {
+      "type": "band",
+      "lenCm": 10,
+      "flare": 1.4
+     },
+     "sides": "both"
+    }
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "sleeve",
+    "drape": "medium",
+    "length": "wrist",
+    "extraCm": 0,
+    "profile": "bishop",
+    "rings": [
+     {
+      "at": "join",
+      "ratio": 1,
+      "circ": 37
+     },
+     {
+      "at": "elbow",
+      "ratio": 1,
+      "circ": 37
+     },
+     {
+      "at": "wrist",
+      "ratio": 1.3,
+      "circ": 48.1
+     },
+     {
+      "at": "hem",
+      "ratio": 0.62,
+      "circ": 22.9
+     }
+    ],
+    "folds": "smooth",
+    "side": "both",
+    "joinCount": 2,
+    "cuff": {
+     "type": "band",
+     "lenCm": 10,
+     "flare": 1.4
+    },
+    "thumbLoop": false,
+    "wristSplitCm": 10
+   }
+  }
+ },
+ {
+  "id": "sleeve|sleeve.cuff.flare=*",
+  "kind": "sleeve",
+  "field": "sleeve.cuff.flare",
+  "value": "*",
+  "status": "C",
+  "phase": "A2",
+  "design": {
+   "name": "Fixture sleeve",
+   "brief": {
+    "concept": "Fixture for sleeve sleeve.cuff.flare *.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "bodice",
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    },
+    {
+     "kind": "sleeve",
+     "cut": {
+      "sleeve": {
+       "cuff": {
+        "type": "flare",
+        "flare": 1.7
+       }
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 1,
+   "cut": {
+    "sleeve": {
+     "cuff": {
+      "type": "flare",
+      "flare": 1.7
+     }
+    }
+   },
+   "resolved": {
+    "sleeve": {
+     "length": "wrist",
+     "profile": "bishop",
+     "shape": {
+      "elbow": 1,
+      "wrist": 1.3,
+      "hem": 0.62
+     },
+     "folds": "smooth",
+     "cuff": {
+      "type": "flare",
+      "lenCm": 6,
+      "flare": 1.7
+     },
+     "sides": "both"
+    }
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "sleeve",
+    "drape": "medium",
+    "length": "wrist",
+    "extraCm": 0,
+    "profile": "bishop",
+    "rings": [
+     {
+      "at": "join",
+      "ratio": 1,
+      "circ": 37
+     },
+     {
+      "at": "elbow",
+      "ratio": 1,
+      "circ": 37
+     },
+     {
+      "at": "wrist",
+      "ratio": 1.3,
+      "circ": 48.1
+     },
+     {
+      "at": "hem",
+      "ratio": 0.62,
+      "circ": 22.9
+     }
+    ],
+    "folds": "smooth",
+    "side": "both",
+    "joinCount": 2,
+    "cuff": {
+     "type": "flare",
+     "lenCm": 6,
+     "flare": 1.7
+    },
+    "thumbLoop": false,
+    "wristSplitCm": 10
+   }
+  }
+ },
+ {
+  "id": "sleeve|sleeve.sides=both",
+  "kind": "sleeve",
+  "field": "sleeve.sides",
+  "value": "both",
+  "status": "D",
+  "phase": "A",
+  "design": {
+   "name": "Fixture sleeve",
+   "brief": {
+    "concept": "Fixture for sleeve sleeve.sides both.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "bodice",
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    },
+    {
+     "kind": "sleeve",
+     "cut": {
+      "sleeve": {
+       "sides": "both"
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 1,
+   "cut": {
+    "sleeve": {
+     "sides": "both"
+    }
+   },
+   "resolved": {
+    "sleeve": {
+     "length": "wrist",
+     "profile": "bishop",
+     "shape": {
+      "elbow": 1,
+      "wrist": 1.3,
+      "hem": 0.62
+     },
+     "folds": "smooth",
+     "cuff": {
+      "type": "none",
+      "lenCm": 6,
+      "flare": 1.4
+     },
+     "sides": "both"
+    }
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "sleeve",
+    "drape": "medium",
+    "length": "wrist",
+    "extraCm": 0,
+    "profile": "bishop",
+    "rings": [
+     {
+      "at": "join",
+      "ratio": 1,
+      "circ": 37
+     },
+     {
+      "at": "elbow",
+      "ratio": 1,
+      "circ": 37
+     },
+     {
+      "at": "wrist",
+      "ratio": 1.3,
+      "circ": 48.1
+     },
+     {
+      "at": "hem",
+      "ratio": 0.62,
+      "circ": 22.9
+     }
+    ],
+    "folds": "smooth",
+    "side": "both",
+    "joinCount": 2,
+    "cuff": {
+     "type": "none",
+     "lenCm": 6,
+     "flare": 1.4
+    },
+    "thumbLoop": false,
+    "wristSplitCm": 10
+   }
+  }
+ },
+ {
+  "id": "sleeve|sleeve.sides=left",
+  "kind": "sleeve",
+  "field": "sleeve.sides",
+  "value": "left",
+  "status": "D",
+  "phase": "A",
+  "design": {
+   "name": "Fixture sleeve",
+   "brief": {
+    "concept": "Fixture for sleeve sleeve.sides left.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "bodice",
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    },
+    {
+     "kind": "sleeve",
+     "cut": {
+      "sleeve": {
+       "sides": "left"
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 1,
+   "cut": {
+    "sleeve": {
+     "sides": "left"
+    }
+   },
+   "resolved": {
+    "sleeve": {
+     "length": "wrist",
+     "profile": "bishop",
+     "shape": {
+      "elbow": 1,
+      "wrist": 1.3,
+      "hem": 0.62
+     },
+     "folds": "smooth",
+     "cuff": {
+      "type": "none",
+      "lenCm": 6,
+      "flare": 1.4
+     },
+     "sides": "left"
+    }
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "sleeve",
+    "drape": "medium",
+    "length": "wrist",
+    "extraCm": 0,
+    "profile": "bishop",
+    "rings": [
+     {
+      "at": "join",
+      "ratio": 1,
+      "circ": 37
+     },
+     {
+      "at": "elbow",
+      "ratio": 1,
+      "circ": 37
+     },
+     {
+      "at": "wrist",
+      "ratio": 1.3,
+      "circ": 48.1
+     },
+     {
+      "at": "hem",
+      "ratio": 0.62,
+      "circ": 22.9
+     }
+    ],
+    "folds": "smooth",
+    "side": "left",
+    "joinCount": 1,
+    "cuff": {
+     "type": "none",
+     "lenCm": 6,
+     "flare": 1.4
+    },
+    "thumbLoop": false,
+    "wristSplitCm": 10
+   }
+  }
+ },
+ {
+  "id": "sleeve|sleeve.sides=right",
+  "kind": "sleeve",
+  "field": "sleeve.sides",
+  "value": "right",
+  "status": "D",
+  "phase": "A",
+  "design": {
+   "name": "Fixture sleeve",
+   "brief": {
+    "concept": "Fixture for sleeve sleeve.sides right.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "bodice",
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    },
+    {
+     "kind": "sleeve",
+     "cut": {
+      "sleeve": {
+       "sides": "right"
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 1,
+   "cut": {
+    "sleeve": {
+     "sides": "right"
+    }
+   },
+   "resolved": {
+    "sleeve": {
+     "length": "wrist",
+     "profile": "bishop",
+     "shape": {
+      "elbow": 1,
+      "wrist": 1.3,
+      "hem": 0.62
+     },
+     "folds": "smooth",
+     "cuff": {
+      "type": "none",
+      "lenCm": 6,
+      "flare": 1.4
+     },
+     "sides": "right"
+    }
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "sleeve",
+    "drape": "medium",
+    "length": "wrist",
+    "extraCm": 0,
+    "profile": "bishop",
+    "rings": [
+     {
+      "at": "join",
+      "ratio": 1,
+      "circ": 37
+     },
+     {
+      "at": "elbow",
+      "ratio": 1,
+      "circ": 37
+     },
+     {
+      "at": "wrist",
+      "ratio": 1.3,
+      "circ": 48.1
+     },
+     {
+      "at": "hem",
+      "ratio": 0.62,
+      "circ": 22.9
+     }
+    ],
+    "folds": "smooth",
+    "side": "right",
+    "joinCount": 1,
+    "cuff": {
+     "type": "none",
+     "lenCm": 6,
+     "flare": 1.4
+    },
+    "thumbLoop": false,
+    "wristSplitCm": 10
+   }
+  }
+ }
+]

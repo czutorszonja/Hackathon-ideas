@@ -38,7 +38,10 @@ class BridgeActions {
   }
 
   /**
-   * Describe the shared estimate. It has the name and input of the page's own action.
+   * Describe the shared estimate, with the studio's shared input (SiteActions.estimateSchema()).
+   * Only the bridge registers it: the studio page stopped registering it to keep each model
+   * request inside its size budget, so partners keep it and the page's own assistant reads the
+   * page instead.
    *
    * :return: The action definition.
    */

@@ -85,7 +85,8 @@ function grainBox(g) {
   const hw = 0.4;
   return [[g.from[0] - hw, g.from[1]], [g.from[0] + hw, g.from[1]], [g.to[0] + hw, g.to[1]], [g.to[0] - hw, g.to[1]]];
 }
-const insideAll = (b, outline) => b.every((q) => inPoly(q, outline)) && !edgesOf(b).some(([u, v]) => outline.some((o, i) => segX(u, v, o, outline[(i + 1) % outline.length])));
+const insideAll = (b, outline, holes) => b.every((q) => inPoly(q, outline)) && !edgesOf(b).some(([u, v]) => outline.some((o, i) => segX(u, v, o, outline[(i + 1) % outline.length])))
+  && !(holes || []).some((h) => boxesMeet(b, h.outline)); // clear of any inner hole (common.js makePiece holes)
 /**
  * Where a guide's words are printed: 15% of the way along the guide itself (not
  * the straight line between its ends, which leaves a bent guide such as the
@@ -122,7 +123,7 @@ export function labelProblems(piece) {
   const out = [], boxes = piece.labels.map((l) => labelBox(l, piece.outline)), gw = guideBoxes(piece);
   const g = piece.grainline, gb = g && Math.abs(g.from[0] - g.to[0]) < 1e-6 ? grainBox(g) : null;
   boxes.forEach((b, i) => {
-    if (!insideAll(b, piece.outline)) out.push({ i, why: 'crosses the stitching line' });
+    if (!insideAll(b, piece.outline, piece.holes)) out.push({ i, why: 'crosses the stitching line' });
     if (gb && boxesMeet(b, gb)) out.push({ i, why: 'crosses the grainline' });
     if (gw.some((q) => boxesMeet(b, q))) out.push({ i, why: 'overlaps the words on a guide' });
     for (let j = i + 1; j < boxes.length; j++) if (boxesMeet(b, boxes[j])) out.push({ i, j, why: 'overlaps another label' });
@@ -136,7 +137,7 @@ function labelClear(piece, i, gw) {
   if (g && Math.abs(g.from[0] - g.to[0]) < 1e-6 && boxesMeet(b, grainBox(g))) return false;
   if (gw.some((q) => boxesMeet(b, q))) return false;
   for (let j = 0; j < piece.labels.length; j++) if (j !== i && boxesMeet(b, labelBox(piece.labels[j], piece.outline))) return false;
-  return insideAll(b, piece.outline);
+  return insideAll(b, piece.outline, piece.holes);
 }
 /** Does a vertical grainline box cross a dart (its two legs and the line to its point)? */
 function crossesDart(gb, piece) {
@@ -153,7 +154,7 @@ export function tidyLabels(piece) {
   const outline = piece.outline, g = piece.grainline;
   const boxes = () => piece.labels.map((l) => labelBox(l, outline));
   if (g && Math.abs(g.from[0] - g.to[0]) < 1e-6) {
-    const clearAt = (x, bs, darts = true) => { const gb = grainBox({ from: [x, g.from[1]], to: [x, g.to[1]] }); return !bs.some((b) => boxesMeet(b, gb)) && (!darts || !crossesDart(gb, piece)) && insideAll(gb, outline); };
+    const clearAt = (x, bs, darts = true) => { const gb = grainBox({ from: [x, g.from[1]], to: [x, g.to[1]] }); return !bs.some((b) => boxesMeet(b, gb)) && (!darts || !crossesDart(gb, piece)) && insideAll(gb, outline, piece.holes); };
     const bs = boxes();
     // a grainline clear of the labels as drafted stays where it is, even across a dart
     if (!clearAt(g.from[0], bs, false)) {

@@ -1,0 +1,952 @@
+[
+ {
+  "id": "skirt-base|pleats.style=none",
+  "kind": "skirt-base",
+  "field": "pleats.style",
+  "value": "none",
+  "status": "D",
+  "phase": "A",
+  "design": {
+   "name": "Fixture skirt-base",
+   "brief": {
+    "concept": "Fixture for skirt-base pleats.style none.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "skirt-base",
+     "cut": {
+      "pleats": {
+       "style": "none"
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 0,
+   "cut": {
+    "pleats": {
+     "style": "none"
+    }
+   },
+   "resolved": {
+    "pleats": {
+     "style": "none",
+     "count": 28,
+     "depthCm": 1.4,
+     "stitchedCm": 8
+    },
+    "slits": []
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "skirt-base",
+    "drape": "medium",
+    "pleats": {
+     "style": "none",
+     "count": 28,
+     "depthCm": 1.4,
+     "stitchedCm": 8
+    },
+    "slits": []
+   }
+  }
+ },
+ {
+  "id": "skirt-base|pleats.style=knife",
+  "kind": "skirt-base",
+  "field": "pleats.style",
+  "value": "knife",
+  "status": "D",
+  "phase": "A",
+  "design": {
+   "name": "Fixture skirt-base",
+   "brief": {
+    "concept": "Fixture for skirt-base pleats.style knife.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "skirt-base",
+     "cut": {
+      "pleats": {
+       "style": "knife"
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 0,
+   "cut": {
+    "pleats": {
+     "style": "knife"
+    }
+   },
+   "resolved": {
+    "pleats": {
+     "style": "knife",
+     "count": 28,
+     "depthCm": 1.4,
+     "stitchedCm": 8
+    },
+    "slits": []
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "skirt-base",
+    "drape": "medium",
+    "pleats": {
+     "style": "knife",
+     "count": 28,
+     "depthCm": 1.4,
+     "stitchedCm": 8
+    },
+    "slits": []
+   }
+  }
+ },
+ {
+  "id": "skirt-base|pleats.style=box",
+  "kind": "skirt-base",
+  "field": "pleats.style",
+  "value": "box",
+  "status": "D",
+  "phase": "A",
+  "design": {
+   "name": "Fixture skirt-base",
+   "brief": {
+    "concept": "Fixture for skirt-base pleats.style box.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "skirt-base",
+     "cut": {
+      "pleats": {
+       "style": "box"
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 0,
+   "cut": {
+    "pleats": {
+     "style": "box"
+    }
+   },
+   "resolved": {
+    "pleats": {
+     "style": "box",
+     "count": 28,
+     "depthCm": 1.4,
+     "stitchedCm": 8
+    },
+    "slits": []
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "skirt-base",
+    "drape": "medium",
+    "pleats": {
+     "style": "box",
+     "count": 28,
+     "depthCm": 1.4,
+     "stitchedCm": 8
+    },
+    "slits": []
+   }
+  }
+ },
+ {
+  "id": "skirt-base|pleats.count=*",
+  "kind": "skirt-base",
+  "field": "pleats.count",
+  "value": "*",
+  "status": "D",
+  "phase": "A",
+  "design": {
+   "name": "Fixture skirt-base",
+   "brief": {
+    "concept": "Fixture for skirt-base pleats.count *.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "skirt-base",
+     "cut": {
+      "pleats": {
+       "style": "knife",
+       "count": 20
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 0,
+   "cut": {
+    "pleats": {
+     "style": "knife",
+     "count": 20
+    }
+   },
+   "resolved": {
+    "pleats": {
+     "style": "knife",
+     "count": 20,
+     "depthCm": 1.4,
+     "stitchedCm": 8
+    },
+    "slits": []
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "skirt-base",
+    "drape": "medium",
+    "pleats": {
+     "style": "knife",
+     "count": 20,
+     "depthCm": 1.4,
+     "stitchedCm": 8
+    },
+    "slits": []
+   }
+  }
+ },
+ {
+  "id": "skirt-base|pleats.depthCm=*",
+  "kind": "skirt-base",
+  "field": "pleats.depthCm",
+  "value": "*",
+  "status": "D",
+  "phase": "A",
+  "design": {
+   "name": "Fixture skirt-base",
+   "brief": {
+    "concept": "Fixture for skirt-base pleats.depthCm *.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "skirt-base",
+     "cut": {
+      "pleats": {
+       "style": "knife",
+       "depthCm": 2
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 0,
+   "cut": {
+    "pleats": {
+     "style": "knife",
+     "depthCm": 2
+    }
+   },
+   "resolved": {
+    "pleats": {
+     "style": "knife",
+     "count": 28,
+     "depthCm": 2,
+     "stitchedCm": 8
+    },
+    "slits": []
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "skirt-base",
+    "drape": "medium",
+    "pleats": {
+     "style": "knife",
+     "count": 28,
+     "depthCm": 2,
+     "stitchedCm": 8
+    },
+    "slits": []
+   }
+  }
+ },
+ {
+  "id": "skirt-base|pleats.stitchedCm=*",
+  "kind": "skirt-base",
+  "field": "pleats.stitchedCm",
+  "value": "*",
+  "status": "D",
+  "phase": "A",
+  "design": {
+   "name": "Fixture skirt-base",
+   "brief": {
+    "concept": "Fixture for skirt-base pleats.stitchedCm *.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "skirt-base",
+     "cut": {
+      "pleats": {
+       "style": "knife",
+       "stitchedCm": 12
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 0,
+   "cut": {
+    "pleats": {
+     "style": "knife",
+     "stitchedCm": 12
+    }
+   },
+   "resolved": {
+    "pleats": {
+     "style": "knife",
+     "count": 28,
+     "depthCm": 1.4,
+     "stitchedCm": 12
+    },
+    "slits": []
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "skirt-base",
+    "drape": "medium",
+    "pleats": {
+     "style": "knife",
+     "count": 28,
+     "depthCm": 1.4,
+     "stitchedCm": 12
+    },
+    "slits": []
+   }
+  }
+ },
+ {
+  "id": "skirt-base|slits.at=cf",
+  "kind": "skirt-base",
+  "field": "slits.at",
+  "value": "cf",
+  "status": "D",
+  "phase": "A",
+  "design": {
+   "name": "Fixture skirt-base",
+   "brief": {
+    "concept": "Fixture for skirt-base slits.at cf.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "skirt-base",
+     "cut": {
+      "slits": [
+       {
+        "at": "cf",
+        "heightCm": 18
+       }
+      ]
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 0,
+   "cut": {
+    "slits": [
+     {
+      "at": "cf",
+      "heightCm": 18
+     }
+    ]
+   },
+   "resolved": {
+    "pleats": {
+     "style": "none",
+     "count": 28,
+     "depthCm": 1.4,
+     "stitchedCm": 8
+    },
+    "slits": [
+     {
+      "at": "cf",
+      "heightCm": 18
+     }
+    ]
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "skirt-base",
+    "drape": "medium",
+    "pleats": {
+     "style": "none",
+     "count": 28,
+     "depthCm": 1.4,
+     "stitchedCm": 8
+    },
+    "slits": [
+     {
+      "at": "cf",
+      "heightCm": 18
+     }
+    ]
+   }
+  }
+ },
+ {
+  "id": "skirt-base|slits.at=cb",
+  "kind": "skirt-base",
+  "field": "slits.at",
+  "value": "cb",
+  "status": "D",
+  "phase": "A",
+  "design": {
+   "name": "Fixture skirt-base",
+   "brief": {
+    "concept": "Fixture for skirt-base slits.at cb.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "skirt-base",
+     "cut": {
+      "slits": [
+       {
+        "at": "cb",
+        "heightCm": 18
+       }
+      ]
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 0,
+   "cut": {
+    "slits": [
+     {
+      "at": "cb",
+      "heightCm": 18
+     }
+    ]
+   },
+   "resolved": {
+    "pleats": {
+     "style": "none",
+     "count": 28,
+     "depthCm": 1.4,
+     "stitchedCm": 8
+    },
+    "slits": [
+     {
+      "at": "cb",
+      "heightCm": 18
+     }
+    ]
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "skirt-base",
+    "drape": "medium",
+    "pleats": {
+     "style": "none",
+     "count": 28,
+     "depthCm": 1.4,
+     "stitchedCm": 8
+    },
+    "slits": [
+     {
+      "at": "cb",
+      "heightCm": 18
+     }
+    ]
+   }
+  }
+ },
+ {
+  "id": "skirt-base|slits.at=left",
+  "kind": "skirt-base",
+  "field": "slits.at",
+  "value": "left",
+  "status": "D",
+  "phase": "A",
+  "design": {
+   "name": "Fixture skirt-base",
+   "brief": {
+    "concept": "Fixture for skirt-base slits.at left.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "skirt-base",
+     "cut": {
+      "slits": [
+       {
+        "at": "left",
+        "heightCm": 18
+       }
+      ]
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 0,
+   "cut": {
+    "slits": [
+     {
+      "at": "left",
+      "heightCm": 18
+     }
+    ]
+   },
+   "resolved": {
+    "pleats": {
+     "style": "none",
+     "count": 28,
+     "depthCm": 1.4,
+     "stitchedCm": 8
+    },
+    "slits": [
+     {
+      "at": "left",
+      "heightCm": 18
+     }
+    ]
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "skirt-base",
+    "drape": "medium",
+    "pleats": {
+     "style": "none",
+     "count": 28,
+     "depthCm": 1.4,
+     "stitchedCm": 8
+    },
+    "slits": [
+     {
+      "at": "left",
+      "heightCm": 18
+     }
+    ]
+   }
+  }
+ },
+ {
+  "id": "skirt-base|slits.at=right",
+  "kind": "skirt-base",
+  "field": "slits.at",
+  "value": "right",
+  "status": "D",
+  "phase": "A",
+  "design": {
+   "name": "Fixture skirt-base",
+   "brief": {
+    "concept": "Fixture for skirt-base slits.at right.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "skirt-base",
+     "cut": {
+      "slits": [
+       {
+        "at": "right",
+        "heightCm": 18
+       }
+      ]
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 0,
+   "cut": {
+    "slits": [
+     {
+      "at": "right",
+      "heightCm": 18
+     }
+    ]
+   },
+   "resolved": {
+    "pleats": {
+     "style": "none",
+     "count": 28,
+     "depthCm": 1.4,
+     "stitchedCm": 8
+    },
+    "slits": [
+     {
+      "at": "right",
+      "heightCm": 18
+     }
+    ]
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "skirt-base",
+    "drape": "medium",
+    "pleats": {
+     "style": "none",
+     "count": 28,
+     "depthCm": 1.4,
+     "stitchedCm": 8
+    },
+    "slits": [
+     {
+      "at": "right",
+      "heightCm": 18
+     }
+    ]
+   }
+  }
+ },
+ {
+  "id": "skirt-base|slits.at=left-front",
+  "kind": "skirt-base",
+  "field": "slits.at",
+  "value": "left-front",
+  "status": "D",
+  "phase": "A",
+  "design": {
+   "name": "Fixture skirt-base",
+   "brief": {
+    "concept": "Fixture for skirt-base slits.at left-front.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "skirt-base",
+     "cut": {
+      "slits": [
+       {
+        "at": "left-front",
+        "heightCm": 18
+       }
+      ]
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 0,
+   "cut": {
+    "slits": [
+     {
+      "at": "left-front",
+      "heightCm": 18
+     }
+    ]
+   },
+   "resolved": {
+    "pleats": {
+     "style": "none",
+     "count": 28,
+     "depthCm": 1.4,
+     "stitchedCm": 8
+    },
+    "slits": [
+     {
+      "at": "left-front",
+      "heightCm": 18
+     }
+    ]
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "skirt-base",
+    "drape": "medium",
+    "pleats": {
+     "style": "none",
+     "count": 28,
+     "depthCm": 1.4,
+     "stitchedCm": 8
+    },
+    "slits": [
+     {
+      "at": "left-front",
+      "heightCm": 18
+     }
+    ]
+   }
+  }
+ },
+ {
+  "id": "skirt-base|slits.at=right-front",
+  "kind": "skirt-base",
+  "field": "slits.at",
+  "value": "right-front",
+  "status": "D",
+  "phase": "A",
+  "design": {
+   "name": "Fixture skirt-base",
+   "brief": {
+    "concept": "Fixture for skirt-base slits.at right-front.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "skirt-base",
+     "cut": {
+      "slits": [
+       {
+        "at": "right-front",
+        "heightCm": 18
+       }
+      ]
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 0,
+   "cut": {
+    "slits": [
+     {
+      "at": "right-front",
+      "heightCm": 18
+     }
+    ]
+   },
+   "resolved": {
+    "pleats": {
+     "style": "none",
+     "count": 28,
+     "depthCm": 1.4,
+     "stitchedCm": 8
+    },
+    "slits": [
+     {
+      "at": "right-front",
+      "heightCm": 18
+     }
+    ]
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "skirt-base",
+    "drape": "medium",
+    "pleats": {
+     "style": "none",
+     "count": 28,
+     "depthCm": 1.4,
+     "stitchedCm": 8
+    },
+    "slits": [
+     {
+      "at": "right-front",
+      "heightCm": 18
+     }
+    ]
+   }
+  }
+ },
+ {
+  "id": "skirt-base|slits.heightCm=*",
+  "kind": "skirt-base",
+  "field": "slits.heightCm",
+  "value": "*",
+  "status": "D",
+  "phase": "A",
+  "design": {
+   "name": "Fixture skirt-base",
+   "brief": {
+    "concept": "Fixture for skirt-base slits.heightCm *.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "skirt-base",
+     "cut": {
+      "slits": [
+       {
+        "at": "cb",
+        "heightCm": 20
+       }
+      ]
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 0,
+   "cut": {
+    "slits": [
+     {
+      "at": "cb",
+      "heightCm": 20
+     }
+    ]
+   },
+   "resolved": {
+    "pleats": {
+     "style": "none",
+     "count": 28,
+     "depthCm": 1.4,
+     "stitchedCm": 8
+    },
+    "slits": [
+     {
+      "at": "cb",
+      "heightCm": 20
+     }
+    ]
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "skirt-base",
+    "drape": "medium",
+    "pleats": {
+     "style": "none",
+     "count": 28,
+     "depthCm": 1.4,
+     "stitchedCm": 8
+    },
+    "slits": [
+     {
+      "at": "cb",
+      "heightCm": 20
+     }
+    ]
+   }
+  }
+ }
+]

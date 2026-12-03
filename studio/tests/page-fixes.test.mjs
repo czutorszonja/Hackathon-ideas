@@ -3,16 +3,25 @@
 // in one change; a scan with a limb figure out of range is still used; an empty cloth
 // choice is refused; the page works out the fabric once; copy beyond band F is honest;
 // Start again and Forget my scan; the privacy fact matches the storage.
+// The page opens on config.js PRESETS[0], whatever it is: tests that need a particular outfit
+// choose it (legacy preset ids stay accepted), and the default is read from config, never pinned.
 // Run from the repository root: node --test "studio/tests/*.test.mjs"
 import assert from "node:assert/strict";
 import test from "node:test";
-import { StudioPage, _internals } from "../js/app.js";
-import { STARTER_MEASUREMENTS } from "../js/config.js";
+import { StudioPage, _internals, presetState, presetFaces } from "../js/app.js";
+import { STARTER_MEASUREMENTS, PRESETS } from "../js/config.js";
+
+/** A page wearing the legacy four-piece outfit these rules were written against. */
+function legacyPage() {
+  const page = new StudioPage();
+  assert.equal(page.usePreset("cargo-set").ok, true);
+  return page;
+}
 
 const BEYOND_F = { bust: 140, waist: 122, hip: 150, hipDepth: 22, height: 170 };
 
 test("a refused fit changes nothing and says why", () => {
-  const page = new StudioPage();
+  const page = legacyPage();
   page.setMeasurements({ bust: 100, waist: 80, hip: 108, upperArm: 46 });
   const before = page.getState();
   const r = page.setFitMode({ mode: "measure" });
@@ -25,7 +34,7 @@ test("a refused fit changes nothing and says why", () => {
 });
 
 test("beyond band F: band F brings the set-aside pieces back, and the notes promise nothing they can't keep", () => {
-  const page = new StudioPage();
+  const page = legacyPage();
   const r = page.setMeasurements(BEYOND_F);
   assert.equal(page.modules.length, 0);
   assert.equal(page.setAside.length, 4);
@@ -68,7 +77,7 @@ test("beyond band F: band F brings the set-aside pieces back, and the notes prom
 });
 
 test("pieces back in a band that fits say so without 'tight'", () => {
-  const page = new StudioPage();
+  const page = legacyPage();
   page.setMeasurements({ hip: 150, waist: 122 });
   assert.ok(page.setAside.length > 0);
   const back = page.setMeasurements({ hip: 98, waist: 72 });
@@ -86,7 +95,7 @@ test("one piece back reads in the singular", () => {
 });
 
 test("a ready-made outfit clears the set-aside list in the same change", () => {
-  const page = new StudioPage();
+  const page = legacyPage();
   page.setFitMode({ mode: "measure" });
   page.setMeasurements({ upperArm: 50 }); // too big for any sleeve join made to measure
   assert.deepEqual(page.setAside.map((x) => x.module.kind), ["bodice", "sleeve"]);
@@ -116,7 +125,7 @@ test("a scan with an arm or leg figure out of range is used, and says which figu
 });
 
 test("a cloth change that names nothing is refused, so a piece never quietly gets its own cloth", () => {
-  const page = new StudioPage();
+  const page = legacyPage();
   const v = page.version;
   for (const faces of [{}, { side1: {} }, { side1: {}, side2: {} }]) {
     const r = page.setFaces(1, faces);
@@ -170,8 +179,10 @@ test("Start again goes back to how the page opens; Forget my scan forgets the sc
   assert.equal(r.ok, true);
   assert.deepEqual(page.measurements, STARTER_MEASUREMENTS);
   assert.equal(r.measurementSource, "starter");
-  assert.deepEqual(r.outfit.modules.map((m) => m.kind), ["bodice", "sleeve", "shorts-base", "trouser-leg"]);
-  assert.equal(r.faces.studioCloth.choice.side1.print, "thorn");
+  // the opening look is config.js PRESETS[0], through the same path as choosing it
+  const opening = presetState(PRESETS[0]);
+  assert.deepEqual(r.outfit.modules.map((m) => m.kind), opening.modules.map((m) => m.kind));
+  assert.deepEqual(r.faces.studioCloth.choice, presetFaces(PRESETS[0]));
   assert.equal(r.fabric.widthCm, 150);
   assert.deepEqual(r.outfit.setAside, []);
 });
@@ -181,10 +192,25 @@ test("the privacy fact says where a used scan file is kept and how it goes", () 
   assert.match(privacy, /kept in this browser tab only \(sessionStorage\), until the tab is closed/);
   assert.match(privacy, /A scan file they use stays on this device \(IndexedDB, never uploaded\)/);
   assert.match(privacy, /Forget my scan or Start again deletes it/);
+  assert.match(privacy, /Reference photos go only to your AI provider, when you ask for a design from them\./);
+});
+
+test("the page opens on PRESETS[0] from config, and the legacy preset ids are still accepted", () => {
+  const page = new StudioPage();
+  const opening = presetState(PRESETS[0]);
+  assert.equal(opening.ok, true, opening.reason);
+  assert.deepEqual(page.modules.map((m) => m.kind), opening.modules.map((m) => m.kind));
+  assert.deepEqual(page.modules.map((m) => m.options), opening.modules.map((m) => m.options));
+  assert.equal(page.lookId, opening.look ? opening.look.id : null);
+  for (const id of ["cargo-set", "column", "wide-legs"]) {
+    if (!PRESETS.some((p) => p.id === id)) continue;
+    const r = page.usePreset(id);
+    assert.equal(r.ok, true, `${id}: ${r.reason}`);
+  }
 });
 
 test("beyond band F with band F chosen: auto and made to measure set pieces aside instead of being refused", () => {
-  const page = new StudioPage();
+  const page = legacyPage();
   page.setMeasurements(BEYOND_F);
   page.setFitMode({ mode: "band", band: "F" });
   assert.equal(page.modules.length, 4);
@@ -203,14 +229,14 @@ test("beyond band F with band F chosen: auto and made to measure set pieces asid
     assert.equal(page.setAside.length, 0);
   }
   // a body inside the bands: a fit that can't draft the outfit is still refused (nothing changes)
-  const inBand = new StudioPage();
+  const inBand = legacyPage();
   inBand.setMeasurements({ bust: 100, waist: 80, hip: 108, upperArm: 46 });
   assert.equal(inBand.setFitMode({ mode: "measure" }).ok, false);
   assert.equal(inBand.modules.length, 4);
 });
 
 test("in band F, a piece made to measure can't draft is never offered made to measure", () => {
-  const page = new StudioPage();
+  const page = legacyPage();
   page.setMeasurements(BEYOND_F);
   page.setFitMode({ mode: "band", band: "F" });
   const said = (st) => st.outfit.modules.flatMap((m) => [m.fitNow.says, ...m.warnings]).join(" | ");
@@ -222,7 +248,7 @@ test("in band F, a piece made to measure can't draft is never offered made to me
   page.setPreview({ bodyChangeCm: 4 });
   assert.doesNotMatch(page.getState().outfit.modules.map((m) => m.fitNow.says).join(" "), /made to measure (will fit|fits|would fit)/i);
   // where made to measure can draft the piece (slim arms, hip within the joins), it is still offered
-  const near = new StudioPage();
+  const near = legacyPage();
   near.setMeasurements({ bust: 138, waist: 117, hip: 140, upperArm: 38, hipDepth: 22, height: 170 });
   near.setFitMode({ mode: "band", band: "F" });
   const bodice = near.getState().outfit.modules.find((m) => m.kind === "bodice");

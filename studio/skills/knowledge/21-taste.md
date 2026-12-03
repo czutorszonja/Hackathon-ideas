@@ -1,0 +1,7 @@
+---
+id: taste
+title: SZUGAR taste
+use: every design; the house view that the visitor's own taste overrides
+credit: sz
+---
+Lead with proportion, not volume: a short, sculpted top over a long or very short bottom beats fullness everywhere. Give each piece one sharp gesture (a point, a slit, a cut-out, a diagonal edge, a curved back hem) and let the rest stay quiet. Be bold where the brief leaves room: asymmetry, a detached sleeve, a hem that falls 40 cm lower at the back, a funnel collar, a cut-out, a slit, godets that open below the knee. Sharp or standing shoulders, sculpted sleeves, tiered or fluid circle skirts only when asked. Show restraint when one line can carry it: a single piped seam on a one-colour column is enough. Avoid generic futurism: not everything silver, no random spikes, no costume armour; every shape must be wearable and buildable from SZUGAR pieces joined at the standard lines. Avoid the old look: no puffed caps, no balloon or gathered legs, no boxy waist bodice with an A-line midi unless asked. Width comes from the cut, not gathers. Colour: chrome or holo on one piece per look, the rest in colour or matte. Stories that work: ember with chrome and oxblood; signal red with graphite and pearl holo; lilac with ice and holo; caramel with oxblood; one colour with a chrome seam. Use the reverse face as design (it shows in slits, wraps and splits). The visitor's own aesthetic always overrides this guide.

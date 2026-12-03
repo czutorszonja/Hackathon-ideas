@@ -1,6 +1,6 @@
 # SZUGAR: development timeline
 
-A dated record of how this project was made, for future reference. It covers 28 November to 2 December 2026.
+A dated record of how this project was made, for future reference. It covers 28 November to 3 December 2026.
 All times are UTC. Accuracy matters more than polish here: where something is uncertain, it says so.
 
 ## What SZUGAR is
@@ -41,10 +41,12 @@ on a consent card.
   about 2,800 images (screenshots, pattern renders and a few copied brand files). Those in stage 10 were
   taken by a script on purpose, to record the current state. Those in stage 12 were taken by the workflow's
   own scripts, before and after the changes, and the two banner strips were put together for this document.
+  Those in stage 14 are the site's own 3D stills, renders saved by the founder-check scripts (only the
+  studio's 3D, never a reference photo) and phone screenshots taken for this document.
   All are shrunk to keep the repository small.
 - **This document** was also written by Claude Code, on 30 November 2026, at the founder's request, and
-  brought up to date the same evening (stages 9 and 10), on 1 December (stage 11) and on 2 December
-  (stage 12). It was put together from the git history, the
+  brought up to date the same evening (stages 9 and 10), on 1 December (stage 11), on 2 December
+  (stages 12 and 13) and on 3 December (stage 14). It was put together from the git history, the
   image files' times, the agents' own reports and the session record.
 
 The drafting follows Aldrich, *Metric Pattern Cutting for Women's Wear*, adapted to the Fit Standard.
@@ -574,10 +576,8 @@ bohemian, slow-living farm aesthetic. i sent some reference images for the style
 should go, the founder chose: "Whole brand: new futuristic garments, prints and fabrics on all four
 sites, and the site styling (colours, backgrounds, banner) restyled to match. Logo kept."
 
-The founder's five reference images are third-party mood pictures (silver metallic dresses with
-liquid-chrome appliqué and chrome masks, a "Y3K" board of holographic and metallic separates, a "Sacred
-tech" board in pearl, silver and iridescent film, and silver metallic separates). They were used only as
-mood: nothing was copied or traced from them, and they are not in the repository. The concept did not
+The founder's five reference images are third-party mood pictures. They were used only as mood:
+nothing was copied or traced from them, they are not in the repository, and they are not described here. The concept did not
 change: Puzzleware pieces that zip on and off, reversible pieces, room to grow, the SZUGAR Fit Standard
 (bands A–F or made to measure), a collective of designers on one standard, deadstock cloth, honest demo
 notices and the agents. The logo files were not touched. The founder set the direction; Claude Code did
@@ -730,6 +730,276 @@ separates to match the studio's default outfit. What is still open is listed in 
 
 ---
 
+## 14. A design agent that designs from references (2 December 2026, about 09:40 – 3 December 2026, about 01:40)
+
+**Why.** After the Chrome line went live, the founder's verdict on the site was (verbatim): "the
+garments look pretty bad, i sent you reference photos, not only for the colour, but for the style of
+the garments, can you please make them look cool? it does not need to be all chrome, the photos were
+more of a reference for the style, or futuristic interesting shapes ... create something cool on the
+website, other than these baggy - recoloured but same looking clothes".
+
+Her full brief for this round is not kept word for word in the working notes, so it is **paraphrased**
+here: an agent on the live website that designs original garments from reference photos, a
+description, or both, where her words decide what to borrow from each photo. It first identifies what
+is visually distinctive in each reference (silhouette, proportion, cut, volume, drape, fabric
+behaviour, closures, where details sit), decides which observations matter, and makes one coherent
+garment: bold where the brief leaves room, restrained where one well-judged seam is enough. A concise
+internal garment brief (silhouette, front and back proportions, defining construction details, fabric
+behaviour, what is borrowed from each reference) goes into the actual render, and the photos go to the
+model when it can see images. "Create" makes a fresh design; "Edit" respects the scope of the request
+(a colour-only change keeps the cut, "start over" may change it). The result is shown as the render
+plus a short designer's note. The agent was to use three skills inside the deployed site's own agents:
+the Pattern Making skill (with its drafting scripts when a pattern is asked for with measurements),
+Open Design's fashion skills and Fashion Skill (styling context without a questionnaire).
+
+She then added this brief, which is kept **verbatim** in the working notes:
+
+> Give the public-facing website a fashion-editorial identity. Use **Editorial Portfolio Chapters** to
+> design the homepage and collection pages around the garments. Show the whole silhouette before
+> cropping into a detail. Choose that detail because it explains the design: a side view that reveals
+> a cocoon back, a close-up that shows how a sleeve is pleated, or a movement shot that reveals a
+> split. In the creation workspace, keep the reference photos, the brief and the resulting garment easy
+> to compare.
+>
+> Give the **live garment-creation agent** access to Fashionpedia's vocabulary and adapt Art Direct's
+> approach to exploring different directions. When the user provides photos, identify which features
+> they asked to borrow and which design decisions are open. When they provide only a description, turn
+> the language into choices about cut, proportion and fabric. If they ask for alternatives, make the
+> differences visible even when every option is shown in the same colour, on the same model, in the
+> same pose.
+>
+> For example, if I upload a photograph of a shell and ask for a sculptural evening jacket, one
+> interpretation could use overlapping curved panels that open as the wearer moves. Another could use
+> a continuous spiral seam to draw volume towards one shoulder. Both should visibly relate to the
+> reference and produce different jackets. **A shell print on the same stock blazer would miss the
+> brief.**
+>
+> Once the user chooses a design, use the Fashion Production guides to present it as a lookbook. Keep
+> the garment consistent across the full-length shot, back view and detail shot. Choose the
+> photography to show what the user actually designed.
+
+The founder set the direction and supplied the sources; Claude Code did the work as automated
+workflows of auditors, a planner, a critic, builders, reviewers, fixers and a checker.
+
+**The root cause.** An audit of the garment engine (about 15:40–16:26 UTC) found why every outfit
+looked like the same baggy shape recoloured:
+
+- **Fixed option lists.** The assistant could only pick names from short lists, fixed in the four
+  identical `standard.js` copies: necklines square, boat, high or V; sleeves elbow or wrist, straight,
+  bell, bishop or puff; skirt lengths knee, midi or maxi, straight, A-line or flared; trouser legs knee
+  or ankle, straight, wide, flared or balloon. The bases had no options at all. Its tools could only
+  edit the current outfit one piece at a time, starting from the default `cargo-set`, so results stayed
+  anchored to the previous look.
+- **One ring-based bodice.** There was a single bodice: waist length, side lacing, a centre-front zip
+  and a 10 cm cap sleeve always sewn into the armhole (the "puffed shoulder" on every outfit). The 3D
+  preview drew every garment as a stack of horizontal rings, one circumference per height, so it could
+  not show a hem that curves, a bare shoulder, a strapless edge or a cut-out.
+- **Generous joins.** The Fit Standard fixes each zip join's circumference, and they are roomy (band B:
+  sleeve join 37 cm against a 31 cm arm; skirt join 114 cm against 94.7 cm of body at that height;
+  trouser-leg join 75 cm against a 58.8 cm thigh). Everything hung from those widths, so pieces read as
+  baggy.
+- **No image generator.** The site does not make pictures with an image model. The garment picture is
+  the live 3D render of pieces that can really be cut, so a new look needs new geometry, not a new
+  prompt. The Chrome line had changed colours and prints but kept the same outlines.
+
+**Stages of the work, with the skills and resources used.** Times are approximate: they come from
+the modification times of the working files in `scratch/design-agent/` and the session's scratch
+folder, which git ignores. Nothing in the working files records the hours between about 09:40 and
+15:40, so that part of the day is not described.
+
+| Time (UTC, approx.) | Stage | Skills and resources used |
+|---|---|---|
+| 15:40–16:26 | Audits: garment engine (with a working prototype that cuts the 3D mesh with shape functions), agent flow (with a relay harness that runs the real site against a stand-in model), a skills pack, a proof that the pattern engine runs in the browser, and a style direction. The founder's added sources were cloned read-only (`ADDITIONS.md`, 15:44). | Pattern Making Skill, Open Design, Fashion Skill (read and summarised); Pyodide (browser Python); GarmentCode and ChatGarment found for the known limits |
+| 16:00–16:42 | Plan: a judged plan with work packages WP-0 to WP-10, a critique with 26 mandatory corrections, and the final plan with all of them applied. | — |
+| 17:08–21:03 | Build, eleven work packages: design spec (17:08), skirt and trouser drafting (17:35), knowledge pack and browser pattern engine (17:36), page state (18:08–18:15), bodice and sleeve drafting (18:33), agent tools (18:40–18:59), 3D renderer (18:55–19:22), example looks (19:31–19:44), design workspace (19:39–20:13), editorial pages and stills (20:44–21:03), founder-check harness (20:52). | All sources below |
+| 21:13–21:37 | Integration: every package joined, tests and budgets brought back to green. | — |
+| 21:44–22:09 | Three independent reviews: contracts, design (renders) and agent flow. | — |
+| about 22:10 – 3 Dec, 00:00 | Two fix rounds: geometry and looks (22:12–23:27), and contracts and the agent's flow. | — |
+| 3 Dec, 00:18–01:20 | The founder's checks, run through the real site (an earlier attempt, 00:18–00:42, stopped without a report; the runs reported below are 00:52–01:20). | — |
+| 3 Dec, from 01:30 | This section, `PLAN.md` and the evidence images. | — |
+
+The sources, what each one gave, and its licence. Full credits, the commits read, the changes made and
+the licence texts are in `studio/skills/ATTRIBUTION.md` and `studio/skills/LICENSES/`, which ship with
+the studio site.
+
+| Source | Licence | Where it is used |
+|---|---|---|
+| [GarmentCode](https://github.com/maria-korosteleva/GarmentCode) (Korosteleva and Sorkine-Hornung) | MIT | The backbone of the design vocabulary in `studio/js/design-spec.js`: shirt length, width and flare; strapless; collar depths and curves; standing shoulder; sleeve widths and cuffs; the LEFT/RIGHT asymmetry block; pencil, circle, godet and multi-level skirts; per-side slits; asymmetric front length; trouser width and flare. No code. |
+| [ChatGarment](https://github.com/biansy000/ChatGarment) (Bian et al.) | Apache-2.0 | The two-step method: a photo becomes a text description of each garment's features, then parameters; edits are text instructions applied to the parameters. No code, prompts or model. |
+| [Fashionpedia API](https://github.com/KMnP/fashionpedia-api) and the Fashionpedia ontology | BSD-2-Clause (code and names file); CC BY 4.0 for the annotations (not yet confirmed, see the limits) | The names the agent uses to read photos and to name its own designs (`studio/skills/vocab/fashionpedia-terms.json`). |
+| [Pattern Making Skill](https://github.com/adriendelmas/pattern-making-skill) (Adrien Delmas) | MIT | Knowledge topics on volume, shapes, seams, openings, sleeves, necklines, hems, fabric and fit; its drafting engine, unmodified, runs in the browser for made-to-measure patterns. |
+| [Open Design, fashion skills](https://github.com/shoongpark-create/open-design) | Apache-2.0 | The design-development method: brief, combining references, restraint, colour, the fit ladder. |
+| [Fashion Skill](https://github.com/googlarz/fashion-skill) (Dawid Piaskowski) | CC BY 4.0 | Styling context for an occasion, the designer's note, colour. No questionnaire, profile or shopping features. |
+| [Art Direct](https://github.com/nraford7/art-direct) (Noah Raford) | MIT | Options: two or three directions that differ in cut, volume, proportion or fabric behaviour, shown in one colour on the same figure and pose. |
+| [Editorial Portfolio Chapters](https://github.com/MengTo/Skills) (Meng To) | MIT | The structure of the homepage and collection pages: whole silhouette, then the detail that explains it, then the next look. |
+| [Award Website Builder](https://github.com/SorarinX/award-website-builder) | MIT | Techniques only (type scale, mask reveals). Nothing from the fashion brand's site it drew on. |
+| Lumina Studio, fashion-production guide | No licence | Read for ideas only. The Lookbook topic is SZUGAR's own text. |
+| [Pyodide](https://github.com/pyodide/pyodide) 0.27.7, with the CPython standard library | MPL-2.0; PSF | Runs the Pattern Making engine in a Web Worker, unmodified; a one-time download of about 6 MB, asked for first. Notices for the libraries compiled into it ship beside it. |
+
+Found but not used: Design2GarmentCode (MIT; the same split as ours, read about only), AIpparel (MIT;
+needs a GPU), FreeSewing (MIT; kept as an option), three-simplecloth (MIT; cloned, not used) and the
+V&A Collections API (blocked from the build machine).
+
+**What changed.**
+
+- **A design spec for cut**, inside the unchanged Fit Standard joins and adjusters. Bodices from crop
+  to mini dress, fit from body-close to oversized; curved, pointed, high-low and diagonal hems; funnel,
+  stand, plunge, halter, strapless and peaked strapless (sweetheart) edges; one-shoulder tops and
+  per-side asymmetry; armlets that carry detached sleeves; bell, gauntlet, lantern and one-sided
+  sleeves; pencil, wrap, godet, tiered and box-pleated skirts; slits; column and floor-length
+  trousers. The 3D renderer draws every value by cutting the mesh with shape functions. The drafters
+  draft what passes the pattern tests; anything else is labelled a 3D concept with the nearest base
+  pattern, never passed off as sewable.
+- **The assistant designs.** Two new tools: `start_design` returns the method, two or three knowledge
+  topics picked for the request, the vocabulary and the reading of any photos (a separate call with
+  the photos attached, in Fashionpedia's terms, with a "borrow map" of what the visitor's words point
+  to); `make_design` checks and clamps the design, then renders it with a designer's note. A
+  colour-only edit keeps the cut exactly. Options must differ visibly in outline, measured from what the
+  renderer draws. A chosen look gets a Lookbook: front, back, side, the detail that explains it, and
+  movement. 26 knowledge topics, each 1,500 characters or less, each ending with its sources.
+- **Six original example looks** replace the old outfits: ORBIT, COMET, PLEAT STATIC, MERIDIAN,
+  HALF-MOON and FAULT LINE. Proportion contrast, one sharp gesture per piece, colour beyond silver
+  (oxblood and signal red in the looks; ember and caramel added to the cloth list for visitors' designs),
+  chrome or holo on one piece per look at most. The page opens on ORBIT.
+- **An editorial homepage and collection pages**: an opening still, then chapters that show each look
+  whole, then its detail, then the next look; "Puzzleware in four moves"; a static page per look in
+  `studio/collection/`. The pictures are 68 small WebP stills of the studio's own 3D looks
+  (672,490 bytes in all).
+- **The hero film was retired.** It showed the rejected outfit and cost about 1 MB on a phone. Its
+  four-step story is now four stills.
+- **After the reviews**, the fix rounds made sharp shoulders square and standing shoulders a single
+  thin fin, gave mirror finishes smooth normals so chrome no longer looks like crumpled foil, held fluid
+  skirts and tiers to believable widths, closed the pleats, posed the stills with the arms down and the
+  form in a contrasting tone, rebuilt the six looks so they no longer share one outline, made colour
+  edits keep the cut for every kind of outfit, read photos once per set, and kept the method notes from
+  being cut by the size cap. The founder's checks then found one more fault, fixed the same night (check
+  3 below).
+
+![The six example looks after the review fixes](timeline/2026-12-02_2254_six-looks-after-review.jpg)
+*2 December 2026, 22:54 UTC. The six example looks after the fix rounds, front view, each on its own
+colour field: ORBIT, COMET, PLEAT STATIC, MERIDIAN, HALF-MOON and FAULT LINE. Six of the site's own
+stills (`studio/media/looks/`) put side by side for this document. Compare the first build of the same
+looks at 20:35, below.*
+
+![The six example looks as first built](timeline/2026-12-02_2035_six-looks-editorial-stills.jpg)
+*2 December 2026, 20:35 UTC. The first build of the six looks, before the reviews. The review found
+that they still shared one outline and that chrome looked crumpled; both were fixed.*
+
+![The homepage on a phone after the fixes](timeline/2026-12-03_0137_homepage-phone-after-review.jpg)
+*3 December 2026, 01:37 UTC. The homepage at 390 × 844 on the local site: the opening still of
+ORBIT, the first chapter, and the detail that explains it (the sleeve hanging from an armlet below a
+bare shoulder) with the link to the next look. Three screenshots put side by side for this document.*
+
+![The homepage chapters on a phone, first build](timeline/2026-12-02_2047_homepage-chapters-phone.jpg)
+*2 December 2026, 20:47 UTC. The first build of the homepage's first chapter at 390 px. Cropped from
+one long screenshot.*
+
+**The founder's checks** (3 December, 00:52–01:20 UTC). There is no AI key on the build machine, so
+each check ran the real local studio in a browser with its AI provider pointed at the relay harness.
+Every request the site sent was written to a file and answered by a separate Claude agent that saw
+only that request, as a hosted model would. Where a check uses photos, the founder's own reference
+photos were added through the site's photo tray. They are third-party pictures: they were used only
+for these runs, kept outside the repository, and hidden before every screenshot. Every image below
+shows only the studio's own 3D.
+
+1. **Same photos, two words: "fitted, sharply tailored" against "loose, draped". Pass.** Two separate
+   Create requests with the same two photos. Both read the photos first, then designed. 1a, "Chrome Seam
+   Column": a strapless chrome corset with princess panels and a point at the front waist, over a
+   graphite pencil midi with a slit. 1b, "Lilac Undertow": a one-shoulder loose holo top with one bell
+   sleeve, over a wrap maxi 15 cm longer on the right. Outline overlap (IoU) front 0.592, side 0.648,
+   back 0.576, against a pass mark of 0.80 or less; widths differ by 14–28 cm at bust, waist and hip.
+   Reservation: 1b reads as a stiff boxy crop, not a soft drape.
+
+   ![Check 1: fitted against draped from the same photos](timeline/2026-12-03_0116_check-1-fitted-vs-draped.jpg)
+   *3 December 2026, 00:58–01:16 UTC. 1a front and side, 1b front and side, and the two front outlines
+   laid over each other (black: both; blue: 1b only). Crops of the check's renders, put side by side
+   for this document.*
+
+2. **Description only, no photos: a dramatic back. Pass, with a reservation.** No photo call was made.
+   "Gunmetal Tail": a high-neck bodice with a 24 cm back neckline and a hem that curves down to a tail
+   50 cm longer at centre back, over oxblood trousers. Measured on the render, the back hem sits 52 cm
+   below the front. The Lookbook's detail shot is a three-quarter back view, chosen by what was
+   designed. Reservations: the tail lies on the seat like a long back panel, nothing shows it moving,
+   and the shorts base under the trousers bulges at the hip.
+
+   ![Check 2: a design from words only](timeline/2026-12-03_0114_check-2-description-only.jpg)
+   *3 December 2026, 00:59–01:14 UTC. Front, side and back, then the five Lookbook shots. Put together
+   for this document from the check's renders.*
+
+3. **Sleeve from photo 1, neckline from photo 2. Failed first, passed after a fix.** The photo reading
+   and the design agreed: a detached wide sleeve with a band cuff from photo 1, a strapless edge that
+   rises to a peak over each bust and dips at centre front from photo 2. On the first run the brief and
+   the note promised the peaks, but the 3D drew the edge straight across: the site had no way to draw a
+   peaked strapless edge. The fix (`studio/js/mesh-cuts.js`, the vocabulary in `design-spec.js`, the
+   necklines topic and a new test) draws a strapless edge with a curve as a sweetheart edge. On the
+   re-run, "Signal Armlet" has the peaked edge, holo sleeves with a 6 cm band cuff on armlets and a
+   graphite midi with a slit; the Lookbook's detail is the sleeve on its armlet.
+
+   ![Check 3: the neckline fix and the final look](timeline/2026-12-03_0114_check-3-sleeve-and-neckline.jpg)
+   *3 December 2026, 01:11–01:14 UTC. Top: the same design before and after the fix. Middle: front,
+   side and back after the fix. Bottom: the Lookbook. Put together for this document.*
+
+4. **Colour-only edit: "Try it in a different colour, keep everything else." Pass.** Turn 1 made a
+   cropped top with standing shoulders and wide sleeves over a short pleated skirt. Turn 2 changed ember,
+   oxblood and caramel to signal red, pearl holo and graphite. The design signature and the mesh are
+   identical before and after, and the outlines overlap exactly (IoU 1.000 at front, side and back).
+   Reservation: the standing shoulders render as flat rectangular tabs.
+
+   ![Check 4: a colour-only edit keeps the cut](timeline/2026-12-03_0116_check-4-colour-only-edit.jpg)
+   *3 December 2026, 01:03–01:16 UTC. Before and after, front and back, and the two front outlines laid
+   over each other (all black: no pixel differs). Put together for this document.*
+
+**Also checked: "show me three alternatives". Pass.** Three looks in one call, accepted first time:
+a crisp top with a tail 55 cm lower at the back; a fluid flared tunic with a cut-out back over a pencil
+midi; and a halter crop with bell sleeves on armlets over wide floor-length trousers. Shown in one
+colour, same pose. Pairwise outline overlap at the front 0.799, 0.623 and 0.541 (pass at 0.85 or less).
+
+![The three alternatives as outlines](timeline/2026-12-03_0109_check-5-three-alternatives-outlines.jpg)
+*3 December 2026, 01:09 UTC. The three alternatives (one per row) as black-and-white outlines, front,
+side and back.*
+
+**Honest limits.**
+
+- **The checks did not use a live hosted model.** A Claude agent answered the site's real requests
+  through the relay. Whether the default hosted model (Otari, `alibaba/qwen3.8-flash`) accepts images
+  was not checked; if it does not, the site says so and designs from the words. A live run with a real
+  visitor key is still to do.
+- **Render quality.** The shorts base shows as a separate hip yoke with a thigh seam and bulges under
+  trousers. Fluid cloth falls in regular tube folds and loose tops look like stiff boxes. Notes promise
+  movement that stills cannot show. Standing shoulders are flat tabs, and a sharp one-shoulder top in
+  chrome is uneven (both are marked "do not use unless asked"). Dark chrome can read as black vinyl.
+  MERIDIAN's mini hem shows a small step over the skirt.
+- **Patterns.** Some cuts are 3D concepts only and say so. Designed sleeves are up to about 10° off
+  square where the underarm seam meets the join, and shaped skirt hems meet the side seam up to about
+  45° off; this needs drafter work. Always make a toile.
+- **Choices made against the review.** On a phone the opening figure fills about 53% of the screen,
+  not 60%, so the "Design a garment" button stays on the first screen. Three of the rebuilt looks differ
+  from the review's recipe in one feature each, to keep the existing set rules.
+- **Licence.** The CC BY 4.0 licence of the Fashionpedia annotations is not yet confirmed: the project
+  page could not be reached from the build machine. `studio/skills/ATTRIBUTION.md` says so.
+- **Weight.** The homepage still downloads the studio's whole script graph on first load (about
+  884 KB gzip; the editorial critical path is about 185 KB). The pattern engine is about 6 MB, only
+  after the visitor agrees; its live compression is to be checked after the first deploy.
+- **Not yet committed or deployed** when this section was written. The commits and the live check are
+  added when the release is committed.
+
+**Verification** (3 December, about 01:30–01:45, on the working copy, after all fixes):
+- `npm test` (3 December, about 01:40): 678 tests, 677 pass, 0 fail, 1 skipped. The skipped test
+  rebuilds the Fashionpedia file and runs only when `FASHIONPEDIA_JSON` points at the source; with it
+  set during integration, the skills-pack tests passed 11 of 11.
+- `build_network.mjs --check` is up to date for all four networks. Instructions: studio 4,902,
+  Pipacs 4,965, Kavics 4,963 and The Remnant Room 3,933 characters (budget 5,000). The studio's first
+  model request is 15,483 characters (budget 16,000).
+- All four copies of `standard.js` and all five of `ux.js` are byte-identical; `runtime/` is untouched;
+  the committed origins are still the local profile; `node scripts/set-origins.mjs cloudflare` builds
+  all four hosted sites.
+- Playwright at 390 × 844 and 1280 × 900 on the studio home, the collection index, a collection page,
+  the shop and both designer sites: no console, page or request errors and no sideways scroll.
+- No reference photo is in the repository (a hash check against the founder's images found none).
+
+
+---
+
 ## Commits
 
 All commits are authored and committed as `czutorszonja`, with a `Co-Authored-By: Claude` line. Times
@@ -763,6 +1033,7 @@ are UTC.
 | 24 | `ab9fd8f` | 2 Dec 2026, 05:45 | Plan: futuristic restyle in progress; next round agreed | 1 | +10 / −3 |
 | 25 | `0c7eda7` | 2 Dec 2026, 05:46 | Deploy action: point to the guide section | 1 | +1 / −1 |
 | 26 | `8b2c80f` | 2 Dec 2026, 09:35 | Futuristic "Chrome" line across all four sites | 144 | +3,818 / −2,961 |
+| 27 | `58080a7` | 2 Dec 2026, 09:37 | Timeline: Chrome line committed, deployed and checked live; commits 22-26 | 1 | +6 / −0 |
 
 Large line counts in commits 1, 2 and 4 are mostly third-party code (Three.js, the challenge's agent
 runtime) and the sample 3D scan, not hand-written code. Commit 15 is mostly this document's images (binary files, not counted in lines). Commits 20 and 21 also carry the banner film and the stage 12 images (binary).
@@ -775,15 +1046,17 @@ runtime) and the sample 3D scan, not hand-written code. Commit 15 is mostly this
   commits pushed within minutes of being made. At 18:45 UTC on 30 November 2026 the GitHub branch `main` pointed at `927db4a`, so all 16 commits above are on GitHub. Commit `feaa1d8` was
   replaced by `2af3cb1` on 29 November (author details corrected, same files), so it no longer exists.
 - **Screenshot dates come from the image files' modification times** on the build machine, read on
-  30 November 2026 (2 December for stages 12 and 13). The file names in `docs/timeline/` carry that date and time. Copying, resizing and
+  30 November 2026 (2 December for stages 12 and 13, 3 December for stage 14). The file names in `docs/timeline/` carry that date and time. Copying, resizing and
   committing the images does not change what the names say, but file times are weaker evidence than git
-  history. Eight images are put together from several screenshots or frames (two in stage 8, one in stage 10,
-  the two banner strips in stage 12, and the direction proofs, the 3D presets and the film frames in
-  stage 13), and the two
+  history. Fifteen images are put together from several screenshots, stills or frames (two in stage 8, one in stage 10,
+  the two banner strips in stage 12, the direction proofs, the 3D presets and the film frames in
+  stage 13, and the two six-look strips, the homepage phone strip and the four check images in
+  stage 14), and the two
   full-page studio images in stage 10 are one long screenshot cut into columns; their captions say so.
 - **The full review reports live in the workflow logs** of the Claude Code session, not in this
   repository. The working scripts and the full set of screenshots were kept in `scratch/`, which git
-  ignores. The founder's reference images for stage 13 are third-party pictures and are
-  deliberately not in the repository.
+  ignores. The founder's reference images for stages 13 and 14 are third-party pictures and are
+  deliberately not in the repository, nor in any image here. Stage 14's founder-check runs (requests,
+  answers and evidence) were kept in `scratch/design-agent/verify/` and the session's scratch folder.
 - **The founder's source documents** (2022–2023 application drafts, reports and essay) and the original
   logo file are not in the repository. Only web versions of the logo are (`studio/brand/`).

@@ -5,14 +5,16 @@
 
 const STEPS = [
   { id: "measure", name: "Measure", next: "Next: Build your outfit", href: "#outfit" },
-  { id: "outfit", name: "Outfit", next: "Next: See it on you", href: "#preview" },
-  { id: "preview", name: "See it on you", next: "Next: Get the pattern", href: "#pattern" },
+  { id: "outfit", name: "Outfit", next: "Next: Design and see it", href: "#preview" },
+  { id: "preview", name: "Design", next: "Next: Get the pattern", href: "#pattern" },
   { id: "pattern", name: "Patterns", next: "Next: Work out the cloth", href: "#fabric" },
   { id: "fabric", name: "Fabric", next: "Ask the assistant", href: "#assistant", ask: true },
 ];
 
 // What a change touched, where it shows, and the bar's words for it.
 const WATCH = [
+  ["look", "#stage", "New look"],
+  ["options", "#options-strip", "Options shown"],
   ["measurements", "#measure-form", "Measurements changed"],
   ["fit", "#fit-headline", "Fit changed"],
   ["modules", "#outfit-list", "Outfit changed"],
@@ -20,6 +22,11 @@ const WATCH = [
   ["fabric", "#fabric-faces", "Fabric changed"],
   ["view", "#stage", "3D view changed"],
 ];
+
+/** The cut of the look on the figure (colour excluded), so a colour change is not a new look. */
+function lookSignature(p) {
+  try { const cur = typeof p.currentLook === "function" ? p.currentLook() : null; return cur && cur.look.id ? cur.look.signature : null; } catch { return null; }
+}
 
 export class StepsBar {
   constructor(page) {
@@ -67,9 +74,12 @@ export class StepsBar {
     const p = this.page;
     // a piece's own cloth lives on its module: it counts as a cloth change, not an outfit change
     return {
-      measurements: JSON.stringify(p.measurements), fit: JSON.stringify(p.fit), modules: JSON.stringify(p.modules.map(({ faces, ...m }) => m)),
+      measurements: JSON.stringify(p.measurements), fit: JSON.stringify(p.fit), modules: JSON.stringify(p.modules.map(({ faces, look, piece, ...m }) => m)),
       faces: JSON.stringify([p.faces, p.modules.map((m) => m.faces)]), fabric: JSON.stringify(p.fabric),
-      view: JSON.stringify([p.preview.face, p.preview.bodyChangeCm, p.preview.motion, p.preview.autoRotate]),
+      view: JSON.stringify([p.preview.face, p.preview.bodyChangeCm, p.preview.motion, p.preview.autoRotate, p.preview.outline]),
+      // a new look on the figure (a design, an option developed): named before "Outfit changed"
+      look: JSON.stringify(lookSignature(p)),
+      options: JSON.stringify(p.optionsSet ? p.optionsSet.setId : null),
       motion: JSON.stringify([p.preview.motion, p.preview.autoRotate]),
     };
   }

@@ -8,7 +8,7 @@ A collective of independent SZUGAR designer sites whose AI agents work together:
 ## Sites
 | Folder | Site | Role |
 |---|---|---|
-| `studio/` | SZUGAR Studio | Measure (tape/scan), fit band or made to measure, outfit builder, 3D preview, patterns, fabric. Agent asks designers and the supplier. |
+| `studio/` | SZUGAR Studio | Design assistant (original garments from photos, words or both), editorial homepage and collection, measure (tape/scan), fit band or made to measure, outfit builder, 3D preview, patterns, fabric. Agent asks designers and the supplier. |
 | `designers/pipacs/` | SZUGAR × Pipacs (fictional) | Liquid thorn and liquid chrome, with signal-red plains; sells modules in bands A–F. Agent + bridge. |
 | `designers/kavics/` | SZUGAR × Kavics (fictional) | Mercury satin and pearl holo, with pearl, lilac and ice plains; sells modules. Agent + bridge. |
 | `fabric-shop/` | The Remnant Room | Deadstock fabric supplier. Agent + bridge. |
@@ -77,19 +77,36 @@ Chrome line (review and fix round, 2 Dec 2026)
 - [minor] The designer swatch images and The Remnant Room's thorn swatches are pre-rendered from studio/js/chrome-prints.js; if a finish changes, re-render them (scratch/futur/designers/render-swatches.cjs, then node designers/sync.mjs).
 - [minor] Studio instructions are 4,856 characters, one over the 4,855 they had before (budget 5,000).
 - [note] The Remnant Room's first card on a phone is ripstop in Pearl, which reads pale.
+Design agent (founder checks and reviews, 3 Dec 2026)
+- [major] Not yet run with a live hosted model: the founder checks used a Claude agent answering the site's real requests through the relay. Whether alibaba/qwen3.8-flash accepts images is unchecked (if not, the site says so and designs from words).
+- [minor] 3D: the shorts base shows as a separate hip yoke with a thigh seam and bulges under trousers.
+- [minor] 3D: fluid cloth falls in regular tube folds; loose tops look like stiff boxes.
+- [minor] 3D: notes can promise movement (a tail that swings open) that stills and the turning shot do not show.
+- [minor] 3D: standing shoulders render as flat tabs; a sharp one-shoulder top in chrome is uneven (both marked "do not use unless asked"); dark chrome can read as black vinyl; MERIDIAN's mini hem shows a small step over the skirt; a small raised peak remains at the outer shoulder line of the set shoulder.
+- [minor] Patterns: designed sleeves are up to about 10° off square where the underarm seam meets the join (about 3° at a sculpted hem); shaped skirt-length hems (high-low, point) meet the side seam up to about 45° off. Needs drafter work.
+- [minor] Fashionpedia annotation licence (CC BY 4.0) not confirmed: the project page could not be reached from the build machine. Confirm and update studio/skills/ATTRIBUTION.md.
+- [minor] Homepage first load still pulls the studio's whole script graph (about 884 KB gzip; editorial critical path about 185 KB). Split garment-mesh and the drafters behind import() and add a JS-bytes test.
+- [minor] After the first deploy, record the live compression and transfer size of vendor/pyodide-0.27.7/pyodide.asm.wasm in studio/README.md.
+- [minor] Phone opening figure fills about 53% of the screen height, not the reviewed 60%, so "Design a garment" stays on the first screen.
+- [minor] A look made by a colour edit of a legacy or hand-built outfit, put back on the stage from the history, is rebuilt from the cut, not the legacy options.
+- [minor] An edit with 3 photos and a long selected brief cuts the photo data to about 500 characters to stay under 15,000.
+- [minor] Not done: picking the Lookbook's auto detail from the field with the highest edit level; phone page-length reflow (stage above the photo tray, Measure and Build as one-line summaries); the Lookbook Play/Pause button showed as a white pill with no visible label in one screenshot.
+- [note] The studio build_network --check prints "partner_rules differs from templates/network.hocon"; that cut is needed to stay under the instruction cap.
+- [note] docs/timeline images from before the review fixes show the first build of the looks; they are dated records.
 
 Remaining:
 7. DONE (1 Dec 2026) Hosted on Cloudflare Pages: https://szugar-studio.pages.dev, https://szugar-pipacs.pages.dev, https://szugar-kavics.pages.dev, https://szugar-remnant-room.pages.dev. Uploaded directly with wrangler; since 2 Dec a GitHub Action (.github/workflows/deploy.yml) redeploys on push once the two Cloudflare secrets are set. check_partner passes live.
 8. DONE (2 Dec 2026) Simpler phone layouts on all four sites and a new studio banner, a film rendered from the 3D engine (chosen by a judge panel over a technical flat), then review, fixes and 483 passing tests; see stage 12 of docs/DEVELOPMENT_TIMELINE.md.
 9. DONE (2 Dec 2026) Futuristic "Chrome" line for the whole brand (founder's choice: garments, prints and fabrics, site styling and banner film on all four sites; logo kept), replacing the bohemian/folk look. Three directions judged (Chrome 2, Pearl 1, Y3K 0); one print enum on every site (thorn, flow, chrome, holo, plain); default outfit the cargo set; new designer pieces and 22 Remnant Room fabrics; Unbounded, Space Grotesk and Source Code Pro; the banner film re-rendered as separates; review, fixes and 483 passing tests. See stage 13 of docs/DEVELOPMENT_TIMELINE.md and docs/brand.md.
-10. NEXT, after the restyle (founder agreed 2 Dec 2026): one simpler demo story with obvious steps.
-    - **Studio:** design the garment by chatting with the assistant and see it on the mannequin; then choose one ending: *pattern only* (download a real-size PDF to print at home and tape, or for extra a professional pattern on heavy paper, posted), *pattern + fabric*, or *made for me*. Add a proper PDF download to the existing tiled home printing.
+10. DONE (2-3 Dec 2026, not yet committed or deployed when written) A design agent that designs original garments from reference photos, a description or both, after the founder said the Chrome line's garments were "baggy - recoloured but same looking clothes". A design spec for cut (vocabulary after GarmentCode, MIT) drawn in 3D and drafted where the pattern tests pass, otherwise labelled a 3D concept; photo reading in two steps after ChatGarment (Apache-2.0) in Fashionpedia's terms; Create, scoped Edit (colour-only keeps the cut) and Options after Art Direct (MIT); a Lookbook; Pattern Making Skill (MIT) knowledge and its engine in the browser (Pyodide); Open Design (Apache-2.0) and Fashion Skill (CC BY 4.0) topics; six new example looks; an editorial homepage and collection pages after Editorial Portfolio Chapters (MIT); hero film retired. Founder checks: same photos fitted vs draped PASS, description only PASS, sleeve from photo 1 and neckline from photo 2 PASS after a fix (peaked strapless edge), colour-only edit PASS, three alternatives PASS. Credits in studio/skills/ATTRIBUTION.md and studio/skills/LICENSES/. See stage 14 of docs/DEVELOPMENT_TIMELINE.md.
+11. NEXT (founder agreed 2 Dec 2026): one simpler demo story with obvious steps.
+    - **Studio:** designing by chatting with the assistant and seeing it on the mannequin is done (item 10); next, choose one ending: *pattern only* (download a real-size PDF to print at home and tape, or for extra a professional pattern on heavy paper, posted), *pattern + fabric*, or *made for me*. Add a proper PDF download to the existing tiled home printing.
     - **Pipacs and Kavics become style houses, not shops:** each assistant is a stylist with its own style; the studio asks them for pieces in their style ("cargo sleeves in Kavics style") to mix and match on the mannequin; a visitor can also chat on their sites and send a look to their studio.
     - **The Remnant Room:** its assistant finds fabrics matching the design and amounts and sends options to choose from; plus **leftovers to accessories**: the studio passes the exact offcut shapes from the cutting layout, and the assistant suggests patchwork accessories that fit them (bag, belt, choker, scrunchie, pouch), with a small extra pattern, made by the workroom, or offcuts listed back as deadstock or donated.
     - **New workroom site (the seamstresses):** its assistant receives the order (pattern, fabric choice, measurements, optional accessory), quotes a price and ready date and confirms in a confirm window. Demo only: nothing paid, printed or posted, said plainly.
     - Demo story: describe it → mix a style house's piece → choose the ending → pick fabric → workroom confirms → turn the leftovers into a matching accessory.
-11. Live end-to-end test with a real visitor key (Otari, alibaba/qwen3.8-flash): studio -> designers search/check/add-to-bag -> supplier, every consent card.
-12. Devpost write-up and demo video before 11 Jan 2027.
+12. Live end-to-end test with a real visitor key (Otari, alibaba/qwen3.8-flash): studio -> designers search/check/add-to-bag -> supplier, every consent card; plus the five design checks of stage 14 (does the model accept images?).
+13. Devpost write-up and demo video before 11 Jan 2027.
 
 ## Source material
 The founder's 2022 business report, concept development report and 2023 CYP essay (not in the repo). Key points are summarised in the project memory and in this plan.

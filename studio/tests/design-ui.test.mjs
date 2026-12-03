@@ -1,0 +1,423 @@
+// The design workspace and the homepage opening in a real browser (Playwright's Chromium), final
+// plan section 8 and 10.3 (WP-5): at 390 px nothing scrolls sideways (homepage, tray, look card,
+// options strip, Lookbook), in light and dark, with reduced motion respected; every control has a
+// name and works from the keyboard; the tray takes 3 photos and refuses a 4th; the look card after
+// a scripted makeDesign, and without WebGL; the options strip and Develop this; the Lookbook's five
+// shots, Escape and focus; ?look=<id>; and the homepage contract (no hero film, the opening
+// picture, the #chapters mount, the credits). The photos here are plain colour squares made by the
+// test: no reference photos are used.
+// Skipped where Playwright or its Chromium is not installed.
+// Run from the repository root: node --test "studio/tests/*.test.mjs"
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { createRequire } from "node:module";
+import path from "node:path";
+import test from "node:test";
+import { fileURLToPath } from "node:url";
+import zlib from "node:zlib";
+import { PRESETS } from "../js/config.js";
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+const STUDIO_DIR = path.join(ROOT, "studio");
+const STUDIO = "http://127.0.0.1:8298/";
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".webp": "image/webp", ".woff2": "font/woff2", ".md": "text/markdown" };
+const PRIVACY = "Photos stay in this browser tab. Each time you ask the assistant to design from them, they are shrunk and sent to the AI provider you chose in Settings, to be described in words. They are never sent to SZUGAR, the designers or the shop, and they are forgotten when you close the tab or press Forget. Only add photos you are allowed to use.";
+
+let chromium = null;
+try { chromium = createRequire(import.meta.url)("playwright").chromium; } catch { /* not installed */ }
+let browser = null;
+if (chromium) { try { browser = await chromium.launch(); } catch { browser = null; } }
+const skip = browser ? false : "Playwright's Chromium is not installed";
+test.after(async () => { if (browser) await browser.close(); });
+
+// ---- a solid-colour PNG, so the tray has real image files to shrink ----
+function crc32(buf) {
+  let c, crc = 0xffffffff;
+  for (let n = 0; n < buf.length; n++) { c = (crc ^ buf[n]) & 0xff; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; crc = (crc >>> 8) ^ c; }
+  return (crc ^ 0xffffffff) >>> 0;
+}
+function png(r, g, b, size = 48) {
+  const chunk = (type, data) => { const len = Buffer.alloc(4); len.writeUInt32BE(data.length); const td = Buffer.concat([Buffer.from(type), data]); const crc = Buffer.alloc(4); crc.writeUInt32BE(crc32(td)); return Buffer.concat([len, td, crc]); };
+  const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(size, 0); ihdr.writeUInt32BE(size, 4); ihdr[8] = 8; ihdr[9] = 2;
+  const row = Buffer.concat([Buffer.from([0]), Buffer.from(Array.from({ length: size }, () => [r, g, b]).flat())]);
+  const raw = Buffer.concat(Array.from({ length: size }, () => row));
+  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk("IHDR", ihdr), chunk("IDAT", zlib.deflateSync(raw)), chunk("IEND", Buffer.alloc(0))]);
+}
+const PHOTOS = [[200, 60, 60], [60, 160, 90], [70, 90, 210], [220, 200, 40]].map(([r, g, b], i) => ({ name: `colour-${i + 1}.png`, mimeType: "image/png", buffer: png(r, g, b) }));
+
+async function newContext({ viewport = { width: 1280, height: 900 }, scheme = "light", reduced = false, webgl = true } = {}) {
+  const context = await browser.newContext({ viewport, colorScheme: scheme, reducedMotion: reduced ? "reduce" : "no-preference" });
+  await context.route(/^http:\/\/(127\.0\.0\.1:8298|\[::1\]:808[23])\//, async (route) => {
+    const url = new URL(route.request().url());
+    if (url.origin !== "http://127.0.0.1:8298") { await route.abort("connectionrefused"); return; }
+    const rel = decodeURIComponent(url.pathname).replace(/^\/+/, "") || "index.html";
+    const file = path.join(STUDIO_DIR, rel.endsWith("/") ? `${rel}index.html` : rel);
+    if (!file.startsWith(STUDIO_DIR)) { await route.fulfill({ status: 404, body: "" }); return; }
+    try { await route.fulfill({ body: await readFile(file), contentType: TYPES[path.extname(file)] || "application/octet-stream" }); } catch { await route.fulfill({ status: 404, body: "" }); }
+  });
+  if (!webgl) await context.addInitScript(() => { const g = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (t, ...a) { return /webgl/.test(t) ? null : g.call(this, t, ...a); }; });
+  return context;
+}
+
+async function open(context, query = "") {
+  const page = await context.newPage();
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(String(e)));
+  await page.goto(`${STUDIO}${query}`);
+  await page.waitForFunction(() => document.querySelector("#outfit-list li") && document.querySelector("#look-card").childElementCount);
+  return { page, errors };
+}
+
+/** Start the 3D now and wait for its controller. */
+async function stage(page) {
+  await page.evaluate(() => document.querySelector("#preview").scrollIntoView());
+  await waitController(page);
+  await page.evaluate(async () => { const { App } = await import("./js/app.js"); App.page.setPreview({ motion: "still" }); });
+}
+/** Wait for the 3D controller (waitForFunction cannot await an import, so poll). */
+async function waitController(page) {
+  for (let i = 0; i < 240; i++) {
+    if (await page.evaluate(async () => !!(await import("./js/app.js")).App.page.previewController)) return;
+    await page.waitForTimeout(250);
+  }
+  throw new Error("the 3D preview did not start");
+}
+
+const F = (colour, side2, print = "plain") => ({ side1: { print, colour }, side2: { colour: side2 } });
+const DESIGN = {
+  name: "SHARD",
+  brief: { concept: "One bare shoulder answered by one sculpted sleeve", silhouette: "Asymmetric crop, one balloon sleeve, a diagonal wrap midi", fabric: "Crisp bodice, fluid sleeve",
+    borrowed: [{ from: "photo1", take: "one bare shoulder", into: "bodice" }, { from: "photo2", take: "volume at the elbow", into: "sleeve" }, { from: "words", take: "a wrap that opens", into: "skirt" }] },
+  note: "One shoulder is bare and the other carries a single sculpted sleeve. The wrap skirt follows the same diagonal.",
+  pieces: [
+    { kind: "bodice", cut: { body: { length: "crop", fit: "bodycon" }, asym: { side: "right", strapless: true } }, faces: F("black", "graphite") },
+    { kind: "sleeve", cut: { sleeve: { sides: "left", profile: "sculpted", length: "wrist" } }, faces: F("silver", "black", "chrome"), drape: "fluid" },
+    { kind: "skirt-base", cut: {}, faces: F("signal", "pearl") },
+    { kind: "skirt-length", cut: { skirt: { length: "midi", silhouette: "straight" }, wrap: { overlapCm: 20, side: "right" }, asym: { side: "left", hemCm: 26 } }, faces: F("signal", "pearl") },
+  ],
+};
+const OPTIONS = { name: "EVENING", brief: { concept: "Three directions for an evening top", silhouette: "varied" }, note: "Three directions.", looks: [
+  { name: "BELL", direction: "Volume at the wrist on armlets", pieces: [{ kind: "bodice", cut: { body: { length: "crop", fit: "bodycon" }, neck: { style: "halter" }, shoulder: { style: "none", armlets: true } } }, { kind: "sleeve", cut: { sleeve: { profile: "bell", folds: "flared" } } }] },
+  { name: "COLUMN", direction: "A long fluid tunic, no sleeves", pieces: [{ kind: "bodice", cut: { body: { length: "tunic", fit: "relaxed" }, shoulder: { style: "none" } }, drape: "fluid" }] },
+  { name: "SHELL", direction: "Sharp shoulders over a knee pencil", pieces: [{ kind: "bodice", cut: { shoulder: { style: "sharp" } } }, { kind: "skirt-base", cut: {} }, { kind: "skirt-length", cut: { skirt: { silhouette: "pencil", length: "knee" } } }] },
+] };
+const make = (page, mode, design) => page.evaluate(async ([mode, d]) => {
+  const { App } = await import("./js/app.js");
+  const r = App.page.makeDesign({ mode, scope: mode === "edit" ? "silhouette" : "new", design: JSON.stringify(d) });
+  return { ok: r.ok, reason: r.reason };
+}, [mode, design]);
+const addPhotos = (page, n) => page.setInputFiles("#refs-file", PHOTOS.slice(0, n));
+const wideOnes = (page) => page.evaluate(() => ({ sw: document.documentElement.scrollWidth, iw: innerWidth, out: [...document.querySelectorAll("body *")].filter((n) => { const r = n.getBoundingClientRect(); return r.width && r.right > innerWidth + 1 && getComputedStyle(n).position !== "fixed" && !(n.parentElement && n.parentElement.closest(".os-row")); }).slice(0, 4).map((n) => `${n.tagName}.${n.className}`) }));
+const assertNoSideScroll = async (page, where) => { const w = await wideOnes(page); assert.ok(w.sw <= w.iw, `${where}: scrollWidth ${w.sw} > ${w.iw} (${w.out.join(", ")})`); };
+const PHONE = { width: 390, height: 844 };
+
+// ---------------------------------------------------------------------------
+
+test("the homepage follows the section 10.3 contract: no hero film, the opening picture, the #chapters mount and the credits", async () => {
+  const html = await readFile(path.join(STUDIO_DIR, "index.html"), "utf8");
+  assert.doesNotMatch(html, /hero-film|film-video|class="film"/, "no hero film, its script or its poster");
+  const pic = /<picture class="ed-opening">([\s\S]*?)<\/picture>/.exec(html);
+  assert.ok(pic, "the opening <picture class=\"ed-opening\">");
+  const img = /<img [^>]*>/.exec(pic[1])[0];
+  for (const want of [/src="media\/looks\/orbit\/front-400\.webp"/, /media\/looks\/orbit\/front-800\.webp 800w/, /width="\d+"/, /height="\d+"/, /fetchpriority="high"/, /alt="ORBIT[^"]+"/]) assert.match(img, want);
+  assert.match(html, /<link rel="preload" as="image"[^>]*href="media\/looks\/orbit\/front-400\.webp"[^>]*fetchpriority="high"/);
+  assert.match(html, /<link rel="stylesheet" href="css\/editorial\.css">/);
+  // async and first (review: the chapters paint without waiting for the studio's own modules)
+  assert.match(html, /<script type="module" src="js\/editorial\.js" async><\/script>/);
+  assert.ok(html.indexOf('src="js/editorial.js"') < html.indexOf('src="js/app.js"'), "editorial.js comes before app.js");
+  assert.match(html, /<section id="chapters"[^>]* data-editorial[^>]*>[\s\S]*?<a href="collection\/">[^<]+<\/a>[\s\S]*?<\/section>/);
+  assert.match(html, /<a class="btn primary" href="#preview"[^>]*>Design a garment<\/a>/);
+  assert.match(html, /<a class="hero-alt" href="collection\/">See the collection<\/a>/);
+  assert.match(html, /<h1 id="hero-h">Clothes that grow with&nbsp;you, piece by&nbsp;piece\.<\/h1>/);
+  assert.match(html, /id="knowledge-credits">Design method and vocabulary adapted from Pattern Making Skill \(MIT\)[^<]*<a href="skills\/ATTRIBUTION\.md">/);
+  assert.match(html, new RegExp(`<p class="privacy-photos" id="refs-privacy">${PRIVACY.replace(/[.()]/g, "\\$&")}</p>`), "the tray's privacy text, word for word (final plan section 6)");
+  assert.match(html, /<input class="sr-only" id="refs-file" type="file" accept="image\/\*" multiple/);
+});
+
+test("at 390 px nothing scrolls sideways: homepage, tray, look card, options and the Lookbook, light and dark", { skip, timeout: 240000 }, async () => {
+  for (const scheme of ["light", "dark"]) {
+    const context = await newContext({ viewport: PHONE, scheme });
+    const { page, errors } = await open(context);
+    await assertNoSideScroll(page, `${scheme} homepage`);
+    // the dark theme really is dark, and the light one light
+    const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+    const lum = (bg.match(/\d+/g) || []).slice(0, 3).map(Number).reduce((a, v) => a + v, 0) / 3;
+    assert.ok(scheme === "dark" ? lum < 60 : lum > 200, `${scheme} ground ${bg}`);
+    await stage(page);
+    await addPhotos(page, 3);
+    await page.waitForFunction(() => document.querySelectorAll("#tray-slots .slot-img").length === 3);
+    assert.equal((await make(page, "create", DESIGN)).ok, true);
+    await page.waitForFunction(() => document.querySelectorAll("#look-card .lc-shot img").length === 3, null, { timeout: 30000 });
+    await assertNoSideScroll(page, `${scheme} tray and look card`);
+    assert.equal((await make(page, "options", OPTIONS)).ok, true);
+    await page.waitForFunction(() => document.querySelectorAll("#options-strip .os-card").length === 3);
+    await assertNoSideScroll(page, `${scheme} options strip`);
+    // the three cards sit in one row (on a phone it scrolls sideways inside the strip, never the page)
+    const tops = await page.evaluate(() => [...document.querySelectorAll("#options-strip .os-card")].map((c) => Math.round(c.getBoundingClientRect().top)));
+    assert.equal(new Set(tops).size, 1, `one row: ${tops}`);
+    await page.click("#look-card [data-lookbook]");
+    await page.waitForFunction(() => document.querySelector("#lookbook[open]"));
+    await assertNoSideScroll(page, `${scheme} Lookbook`);
+    const dialogWide = await page.evaluate(() => { const d = document.querySelector("#lookbook"); return d.scrollWidth - d.clientWidth; });
+    assert.ok(dialogWide <= 0, `the Lookbook scrolls sideways by ${dialogWide}`);
+    assert.deepEqual(errors, []);
+    await context.close();
+  }
+});
+
+test("the tray takes 3 photos and refuses a 4th; captions, Remove and Forget work from the keyboard", { skip, timeout: 120000 }, async () => {
+  const context = await newContext();
+  const { page, errors } = await open(context);
+  assert.equal(await page.textContent("#refs-privacy"), PRIVACY);
+  await addPhotos(page, 4);
+  await page.waitForFunction(() => /At most 3 reference photos/.test(document.querySelector("#refs-msg").textContent));
+  assert.match(await page.textContent("#refs-msg"), /^3 photos added\. At most 3 reference photos\. Remove one first\.$/);
+  assert.equal(await page.getAttribute("#refs-msg", "class"), "form-msg bad");
+  assert.equal(await page.locator("#tray-slots .slot-img").count(), 3);
+  assert.deepEqual(await page.locator("#tray-slots .slot-n").allTextContents(), ["1", "2", "3"]);
+  assert.equal(await page.isDisabled("#refs-add"), true);
+  // a 4th by the page's own refusal too (a drop, say)
+  await page.evaluate(() => document.querySelector("#refs-add").removeAttribute("disabled"));
+  await page.click("#refs-add");
+  assert.equal(await page.textContent("#refs-msg"), "At most 3 reference photos. Remove one first.");
+  // nothing about the photos reaches the page state but counts
+  const st = await page.evaluate(async () => { const { App } = await import("./js/app.js"); return JSON.stringify(App.page.getState()); });
+  assert.doesNotMatch(st, /data:image/);
+  assert.match(st, /"references":\{"count":3/);
+  // a caption, typed and left
+  await page.fill('[data-caption="2"]', "the sleeve volume");
+  await page.keyboard.press("Tab");
+  assert.equal(await page.evaluate(async () => { const { App } = await import("./js/app.js"); return App.page.referenceThumbnails()[1].caption; }), "the sleeve volume");
+  // Remove photo 1 by the keyboard: the others move up, focus stays on a Remove
+  await page.focus('[data-remove-ref="1"]');
+  await page.keyboard.press("Enter");
+  assert.equal(await page.locator("#tray-slots .slot-img").count(), 2);
+  assert.equal(await page.inputValue('[data-caption="1"]'), "the sleeve volume");
+  assert.match(await page.textContent("#refs-msg"), /^Photo 1 removed\./);
+  assert.equal(await page.evaluate(() => document.activeElement.dataset.fk), "rmref-1");
+  await page.click("#refs-forget");
+  assert.equal(await page.locator("#tray-slots .slot-img").count(), 0);
+  assert.match(await page.textContent("#refs-msg"), /^Your photos are forgotten/);
+  assert.equal(await page.evaluate(() => sessionStorage.getItem("szugar-refs-v1")), null);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("every control in the workspace has a name, and the intent control works from the keyboard without sending", { skip, timeout: 120000 }, async () => {
+  const context = await newContext();
+  const { page, errors } = await open(context);
+  await stage(page);
+  await addPhotos(page, 2);
+  await page.waitForFunction(() => document.querySelectorAll("#tray-slots .slot-img").length === 2);
+  assert.equal((await make(page, "create", DESIGN)).ok, true);
+  assert.equal((await make(page, "options", OPTIONS)).ok, true);
+  await page.waitForFunction(() => document.querySelectorAll("#options-strip .os-card").length === 3);
+  const unnamed = await page.evaluate(() => {
+    const name = (n) => (n.getAttribute("aria-label") || (n.labels && [...n.labels].map((l) => l.textContent).join(" ")) || n.textContent || n.getAttribute("title") || "").trim();
+    return [...document.querySelectorAll("#design-dock :is(button, input, select, a, summary), #look-card :is(button, input, a, summary), #options-strip :is(button, a), #look-mini :is(button, a), #outfit-list .module-pick")]
+      .filter((n) => !name(n)).map((n) => n.outerHTML.slice(0, 80));
+  });
+  assert.deepEqual(unnamed, []);
+  // the intent control: keyboard, aria-pressed, the page's intent; with no assistant mounted it says so
+  await page.focus('#design-dock [data-intent="options"]');
+  await page.keyboard.press("Enter");
+  assert.equal(await page.getAttribute('#design-dock [data-intent="options"]', "aria-pressed"), "true");
+  assert.equal(await page.getAttribute('#design-dock [data-intent="create"]', "aria-pressed"), "false");
+  assert.equal(await page.evaluate(async () => (await import("./js/app.js")).App.page.designIntent), "options");
+  // with a message box: the sentence is put there and focused, never sent
+  await page.evaluate(() => { const i = document.createElement("input"); i.id = "ns-input"; document.querySelector("#agent-app").append(i); window.sent = 0; i.form && i.form.addEventListener("submit", () => { window.sent += 1; }); });
+  await page.evaluate(async () => { const { App } = await import("./js/app.js"); App.page.select({ pieceIndex: 1 }); });
+  await page.click('#design-dock [data-intent="edit"]');
+  assert.equal(await page.inputValue("#ns-input"), "Edit the sleeves: ");
+  assert.equal(await page.evaluate(() => document.activeElement.id), "ns-input");
+  await page.click("#refs-design");
+  assert.match(await page.inputValue("#ns-input"), /^Design an original garment from my reference photos\./);
+  // the picked piece is pressed in the outfit list and in the card
+  assert.equal(await page.getAttribute('#outfit-list [data-pick="1"]', "aria-pressed"), "true");
+  assert.equal(await page.getAttribute('#look-card [data-pick-piece="1"]', "aria-pressed"), "true");
+  await page.click('#outfit-list [data-pick="1"]');
+  assert.equal(await page.getAttribute('#outfit-list [data-pick="1"]', "aria-pressed"), "false");
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("after a scripted makeDesign the look card shows name, note, terms, borrowed chips, 3 snapshots, pattern pill and the brief", { skip, timeout: 120000 }, async () => {
+  const context = await newContext();
+  const { page, errors } = await open(context);
+  await stage(page);
+  await addPhotos(page, 2);
+  await page.waitForFunction(() => document.querySelectorAll("#tray-slots .slot-img").length === 2);
+  assert.equal((await make(page, "create", DESIGN)).ok, true);
+  await page.waitForFunction(() => document.querySelectorAll("#look-card .lc-shot img").length === 3, null, { timeout: 30000 });
+  assert.equal(await page.textContent("#look-card .lc-name"), "SHARD");
+  assert.deepEqual(await page.locator("#look-card .lc-chip").allTextContents(), ["New"]);
+  assert.equal(await page.textContent("#look-card .lc-note"), DESIGN.note);
+  assert.ok((await page.locator("#look-card .lc-terms li").allTextContents()).includes("one shoulder"));
+  const borrowed = await page.locator("#look-card .lc-borrow").allTextContents();
+  assert.deepEqual(borrowed, ["1one bare shoulder → bodice", "2volume at the elbow → sleeve", "Wa wrap that opens → skirt"]);
+  assert.equal(await page.getAttribute('#look-card [data-ref="1"]', "aria-label"), "From photo 1: one bare shoulder, into the bodice");
+  assert.match(await page.textContent("#look-card .lc-pattern"), /^Pattern: \d of 4 pieces drafted/);
+  assert.equal(await page.getAttribute("#look-card .lc-pattern", "href"), "#pattern");
+  assert.equal(await page.textContent("#look-card .lc-brief summary .more__line"), "How it was designed");
+  assert.match(await page.textContent("#look-card .lc-brief"), /ConceptOne bare shoulder answered by one sculpted sleeve/);
+  assert.match(await page.textContent("#look-card .lc-brief .lc-credit"), /GarmentCode \(MIT\).*Credits and licences/);
+  // the history strip: the opening look and this one, this one pressed; the copy above the chat
+  assert.deepEqual(await page.locator("#look-card .lc-hist[aria-pressed=true] .lc-hist-name").allTextContents(), ["SHARD"]);
+  assert.equal(await page.isVisible("#look-mini"), true);
+  assert.equal(await page.textContent("#look-mini .lm-name"), "SHARD");
+  // a snapshot turns the stage; Outline is a toggle on the page's preview
+  await page.click('#look-card [data-turn="back"]');
+  assert.equal(await page.evaluate(async () => (await import("./js/app.js")).App.page.previewController.view), "back");
+  await page.click("#look-card [data-outline]");
+  assert.equal(await page.getAttribute("#look-card [data-outline]", "aria-pressed"), "true");
+  assert.equal(await page.evaluate(async () => (await import("./js/app.js")).App.page.previewController.outline), true);
+  await page.click("#look-card [data-outline]");
+  // the edited look presses no ready-made chip (presetInUse compares the cut)
+  assert.equal(await page.locator("#presets [aria-pressed=true]").count(), 0);
+  // a borrowed chip leads to its photo
+  await page.click('#look-card [data-ref="2"]');
+  assert.equal(await page.evaluate(() => document.querySelector("#ref-slot-2").classList.contains("is-flash")), true);
+  // the history puts the earlier look back
+  await page.click("#look-card .lc-hist[aria-pressed=false]");
+  const st = await page.evaluate(async () => (await import("./js/app.js")).App.page.getState().look);
+  assert.equal(st.name, PRESETS[0].name || PRESETS[0].label);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("without WebGL the look card falls back to the note alone", { skip, timeout: 60000 }, async () => {
+  const context = await newContext({ viewport: PHONE, webgl: false });
+  const { page, errors } = await open(context);
+  await page.evaluate(() => document.querySelector("#preview").scrollIntoView());
+  await waitController(page);
+  assert.equal((await make(page, "create", DESIGN)).ok, true);
+  await page.waitForFunction(() => document.querySelector("#look-card .lc-name").textContent === "SHARD");
+  assert.equal(await page.locator("#look-card .lc-shots").count(), 0);
+  assert.equal(await page.locator("#look-card [data-outline], #look-card [data-lookbook]").count(), 0);
+  assert.equal(await page.textContent("#look-card .lc-note"), DESIGN.note);
+  assert.match(await page.textContent("#look-card .lc-hint"), /can't show 3D/);
+  await assertNoSideScroll(page, "no WebGL");
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("options: 2-3 neutral cards side by side, and Develop this makes that look current", { skip, timeout: 120000 }, async () => {
+  const context = await newContext();
+  const { page, errors } = await open(context);
+  await stage(page);
+  const before = await page.evaluate(async () => { const { App } = await import("./js/app.js"); return [App.page.getState().look.signature, App.page.previewController.meshHash()]; });
+  assert.equal((await make(page, "options", OPTIONS)).ok, true);
+  await page.waitForFunction(() => document.querySelectorAll("#options-strip .os-shots img").length === 6, null, { timeout: 60000 });
+  assert.equal(await page.isVisible("#options-strip"), true);
+  assert.equal(await page.textContent("#options-h"), "3 directions");
+  assert.deepEqual(await page.locator("#options-strip .os-dir").allTextContents(), OPTIONS.looks.map((L) => L.direction));
+  // the stage did not change for the snapshots
+  const after = await page.evaluate(async () => { const { App } = await import("./js/app.js"); return [App.page.getState().look.signature, App.page.previewController.meshHash()]; });
+  assert.deepEqual(after, before);
+  // one neutral colour: the snapshots are made from the pearl drafts
+  const neutral = await page.evaluate(async () => { const { App } = await import("./js/app.js"); return [1, 2, 3].every((n) => App.page.lookPreviewDrafts(n, { neutral: true }).every((d) => d.faces.side1.colors[0] === "#E6E3DE")); });
+  assert.equal(neutral, true);
+  await page.focus('[data-develop="2"]');
+  await page.keyboard.press("Enter");
+  await page.waitForFunction(() => document.querySelector("#look-card .lc-name").textContent === "COLUMN");
+  assert.match(await page.textContent("#options-msg"), /^COLUMN is on the figure now/);
+  assert.equal(await page.getAttribute('[data-develop="2"]', "aria-pressed"), "true");
+  assert.deepEqual(await page.locator("#look-card .lc-chip").allTextContents(), ["Option 2", "developed"]);
+  await page.click("#options-strip [data-hide-options]");
+  assert.equal(await page.isHidden("#options-strip"), true);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("the Lookbook shows 5 shots with one signature, plays its flipbook, closes with Escape and gives focus back", { skip, timeout: 180000 }, async () => {
+  for (const reduced of [false, true]) {
+    const context = await newContext({ reduced });
+    const { page, errors } = await open(context);
+    await stage(page);
+    await page.waitForFunction(() => document.querySelector("#look-card [data-lookbook]"));
+    await page.focus("#look-card [data-lookbook]");
+    await page.keyboard.press("Enter");
+    await page.waitForFunction(() => document.querySelector("#lookbook[open]"));
+    assert.equal(await page.evaluate(async () => (await import("./js/app.js")).App.page.preview.lookbook), true);
+    assert.equal(await page.textContent("#lookbook-h"), PRESETS[0].name || PRESETS[0].label);
+    assert.deepEqual(await page.locator("#lookbook [data-shot]").evaluateAll((n) => n.map((x) => x.dataset.shot)), ["front", "back", "side", "movement", "detail"]);
+    await page.waitForFunction(() => document.querySelectorAll("#lookbook [data-shot] img").length === 5 && !document.querySelector("[data-lb-play]").disabled, null, { timeout: 90000 });
+    // one quiet line, not engineering noise under every shot; the signature rides on it as data
+    assert.equal(await page.locator("#lookbook .lb-sig").count(), 1);
+    assert.equal(await page.textContent("#lookbook .lb-sig"), "Same garment in every shot");
+    assert.match(await page.getAttribute("#lookbook .lb-sig", "data-signature"), /^sg-[0-9a-f]{8}$/);
+    assert.ok((await page.textContent('#lookbook [data-shot="detail"] .lb-cap')).length > 10, "the detail says what it shows");
+    // the flipbook: playing (and a Pause button), or one frame and Play under reduced motion
+    const play = await page.textContent("[data-lb-play]");
+    assert.equal(play, reduced ? "Play" : "Pause");
+    const src0 = await page.getAttribute('#lookbook [data-shot="movement"] img', "src");
+    if (reduced) await page.click("[data-lb-play]");
+    await page.waitForTimeout(500);
+    assert.notEqual(await page.getAttribute('#lookbook [data-shot="movement"] img', "src"), src0, "the frames move once playing");
+    assert.equal(await page.evaluate(() => document.activeElement.closest("#lookbook") !== null), true);
+    await page.keyboard.press("Escape");
+    await page.waitForFunction(() => !document.querySelector("#lookbook[open]"));
+    assert.equal(await page.evaluate(() => document.activeElement.dataset.fk), "c-lookbook");
+    assert.equal(await page.evaluate(async () => (await import("./js/app.js")).App.page.preview.lookbook), false);
+    // the assistant opens it with set_preview, and can close it
+    await page.evaluate(async () => { const { App } = await import("./js/app.js"); App.page.setPreview({ lookbook: true }); });
+    await page.waitForFunction(() => document.querySelector("#lookbook[open]"));
+    await page.evaluate(async () => { const { App } = await import("./js/app.js"); App.page.setPreview({ lookbook: false }); });
+    await page.waitForFunction(() => !document.querySelector("#lookbook[open]"));
+    // reduced motion: the new-look glow does not run
+    if (reduced) {
+      assert.equal((await make(page, "create", DESIGN)).ok, true);
+      assert.equal(await page.evaluate(() => document.querySelector("#look-card").classList.contains("is-pulse")), false);
+    }
+    assert.deepEqual(errors, []);
+    await context.close();
+  }
+});
+
+test("?look=<id> puts that ready-made look on and goes to the workspace; the address loses it", { skip, timeout: 60000 }, async () => {
+  const id = PRESETS.some((p) => p.id === "comet") ? "comet" : PRESETS[1].id;
+  const want = PRESETS.find((p) => p.id === id);
+  const context = await newContext();
+  const { page, errors } = await open(context, `?look=${id}#preview`);
+  const st = await page.evaluate(async () => (await import("./js/app.js")).App.page.getState());
+  if (want.name) assert.equal(st.look.name, want.name);
+  assert.equal(await page.getAttribute(`#presets [data-preset="${id}"]`, "aria-pressed"), "true");
+  assert.equal(await page.evaluate(() => location.search), "");
+  assert.equal(await page.evaluate(() => location.hash), "#preview");
+  await page.waitForTimeout(600);
+  const top = await page.evaluate(() => document.querySelector("#preview").getBoundingClientRect().top);
+  assert.ok(Math.abs(top) < 200, `the workspace is in view (${top})`);
+  // an unknown look says so and changes nothing
+  const other = await open(context, "?look=no-such-look");
+  assert.match(await other.page.textContent("#outfit-msg"), /^There is no ready-made look called no-such-look\./);
+  assert.deepEqual([...errors, ...other.errors], []);
+  await context.close();
+});
+
+test("dark theme: messages and the workspace's small text stay readable (WCAG AA 4.5:1)", { skip, timeout: 120000 }, async () => {
+  const context = await newContext({ scheme: "dark" });
+  const { page } = await open(context);
+  await stage(page);
+  await addPhotos(page, 1);
+  await page.waitForFunction(() => document.querySelectorAll("#tray-slots .slot-img").length === 1);
+  const low = await page.evaluate(() => {
+    const rgb = (c) => (c.match(/[\d.]+/g) || []).map(Number);
+    const lum = ([r, g, b]) => [r, g, b].map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }).reduce((a, v, i) => a + v * [0.2126, 0.7152, 0.0722][i], 0);
+    const bg = (n) => { for (; n; n = n.parentElement) { const c = rgb(getComputedStyle(n).backgroundColor); if (c.length === 3 || c[3] > 0.9) return c.slice(0, 3); } return [17, 19, 23]; };
+    const ratio = (n) => { const a = lum(rgb(getComputedStyle(n).color)), b = lum(bg(n)); return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); };
+    const out = [];
+    for (const m of document.querySelectorAll(".form-msg")) {
+      const was = m.className;
+      for (const kind of ["", "ok", "bad"]) { m.className = `form-msg${kind ? ` ${kind}` : ""}`; const r = ratio(m); if (r < 4.5) out.push(`${m.id} ${kind || "neutral"} ${r.toFixed(2)}`); }
+      m.className = was;
+    }
+    for (const n of document.querySelectorAll("#design-dock :is(.dock-h, .tray-vision, .intent-btn, .slot-rm, .more__hint), #look-card :is(.lc-name, .lc-note, .lc-terms li, .lc-label, .lc-chip, .lc-pattern, .btn, .lc-credit, .more__hint), .panel-head p, .footer-credits")) {
+      if (!n.offsetParent || !n.textContent.trim()) continue;
+      const r = ratio(n);
+      if (r < 4.5) out.push(`${n.className} ${r.toFixed(2)}`);
+    }
+    return out;
+  });
+  assert.deepEqual(low, []);
+  await context.close();
+});

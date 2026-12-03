@@ -263,7 +263,7 @@ function buildThorn(colors, S, periodCm) {
 }
 
 function buildChrome(colors) {
-  // the clean Y3K mirror: soft mottling, never crumpled
+  // the clean mirror: soft mottling, never crumpled
   const S = 256;
   const rnd = seeded(5);
   const ns = [makeNoise(3, 3, rnd), makeNoise(6, 6, rnd), makeNoise(12, 12, rnd)];

@@ -31,7 +31,9 @@ One calm page, in six steps:
    charity idea, and the link to The Remnant Room's deadstock.
 6. **Assistant**: built into the page. It runs in the visitor's browser, on the visitor's
    own LLM key, answers from the studio's real data and calls the studio's own functions on
-   `App.page` (`js/app.js`). It can ask the collective's designers and the supplier.
+   `App.page` (`js/app.js`). It designs original garments from the visitor's words,
+   reference photos added on the page, or both (see [Designing](#designing)), and it can ask
+   the collective's designers and the supplier.
 
 Collective pieces are made by their designer, so they are left out of the patterns and the
 fabric. Plain HTML, CSS and JavaScript modules, no build step.
@@ -71,7 +73,9 @@ and so does the next visit to the studio after that tab is closed (a Web Lock te
 tab from a closed one, so a second tab never deletes the first one's scan). If you use the
 assistant, it sends your messages, and the page data it reads (measurements included), to
 the LLM provider you choose. Changes it makes run at once, with no dialog, and you can
-change them back on the page. The studio has no irreversible actions.
+change them back on the page. The studio has no irreversible actions. Reference photos
+stay in the tab; when you ask for a design from them they are shrunk and sent to the same AI
+provider to be described in words, and never to SZUGAR, the designers or the shop.
 
 ### The collective panel
 
@@ -95,26 +99,116 @@ One source of truth with a `version` counter. Operations return the new state, o
 `addModule({kind, options} | {source: {designer, pieceId}})`, `updateModule(index, options)`,
 `removeModule(index)`, `usePreset(id)`, `setFaces(index|null, {side1?: {print, colour},
 side2?: {colour}} | null)`, `setFabric({widthCm, directional})`,
-`setPreview({motion, face, bodyChangeCm, autoRotate})`, `getState()`, and the read
-`estimateOutfit({measurements, modules, fit?, fabricWidthCm?})`. The view (`js/view.js`)
+`setPreview({motion, face, bodyChangeCm, autoRotate, outline, lookbook})`, `getState()`, the
+read `estimateOutfit({measurements, modules, fit?, fabricWidthCm?})`, and the design calls
+`startDesign({mode, request, focus})`, `makeDesign({mode, scope, design})` and
+`draftPatternWithEngine({index, format})`. The view (`js/view.js`)
 renders the state and calls these; drafting is `js/garments/index.js` (`draftOutfit`).
 
 ## What the assistant can do
 
 | Action (`website_*`) | Effect | Wraps |
 | --- | --- | --- |
-| `get_studio_state` | read | `getState()`: measurements, fit bands with take-in and room to grow, pieces with sizes, joins, adjusters, fit now and maker, join checks, missing pieces, fabric per face, leftovers, DIY kit, preview, collective pieces in the visitor's fit, page facts with links |
-| `estimate_outfit` | read | `estimateOutfit(input)`: what-if for other measurements. The page does not change. |
+| `get_studio_state` | read | `getState()`: measurements, fit bands with take-in and room to grow, pieces with sizes, joins, adjusters, fit now and maker, join checks, missing pieces, fabric per face (with drape), leftovers, DIY kit, preview, the look on the stage and its brief, options, reference-photo count, selection, collective pieces in the visitor's fit, page facts with links |
+| `start_design` | read (240 s) | `startDesign(input)`: the site's design guidance and the photo reading, before a design |
+| `make_design` | write | `makeDesign(input)`: create, edit or options, from one JSON design string |
+| `draft_pattern` | read (300 s) | `draftPatternWithEngine(input)`: a made-to-measure pattern from the pattern-making engine in this browser, after consent to a one-time download of about 6 MB |
 | `set_measurements` | write | `setMeasurements(partial)` |
 | `set_fit` | write | `setFitMode(input)` |
-| `change_outfit` | write | `addModule`, `updateModule`, `removeModule`, `usePreset` (one tool, to keep each model call under the 16,000-character budget) |
+| `change_outfit` | write | `addModule`, `updateModule`, `removeModule`, `usePreset` (one tool, to keep each model call under the 16,000-character budget; the six example looks and the three legacy outfits) |
 | `set_cloth` | write | `setFaces(index, faces)` |
 | `set_fabric` | write | `setFabric(partial)` |
-| `set_preview` | write | `setPreview(partial)` (face, body change, motion, turning) |
+| `set_preview` | write | `setPreview(partial)` (face, body change, motion, turning, the Lookbook) |
+
+`estimate_outfit` (a what-if for other measurements) is no longer a page tool: it did not fit
+the request budget beside the design tools. The bridge still shares it with the partner sites.
 
 It declines sewing, cutting, posting or taking payment; anything outside the six modules;
-measuring from photos or files sent in the chat; and guaranteed fit (it recommends a toile).
+measuring from photos; files sent in the chat (photos and scans are added on the page); and
+guaranteed fit (it recommends a toile).
 It is told to invite and inform, never to push a sale, urgency or extra pieces.
+
+## Designing
+
+The assistant designs one coherent garment at a time from the six Puzzleware modules. There is
+no image generator: the picture is the live 3D render of drafted pieces, with a short designer's
+note. One visitor message takes two tool calls:
+
+1. **`website_start_design {mode, request, focus}`** returns, in separate keys:
+   - `guide`: this site's design guidance, which the instructions tell the agent to follow:
+     `method` (the design method, plus one-line digests that are never dropped: the designer's
+     note always, the photo mapping when photos were added, styling for occasion words and the
+     futuristic-shape rule for "cool" or "futuristic"), `notes` (at most 5 knowledge topics and
+     6,000 characters, chosen by mode and words), `vocab` (the cut fields, the colour ids and the
+     Fashionpedia terms that map onto them) and `rules` (how modules join).
+   - `photoData`: what one vision call saw in the reference photos, in Fashionpedia terms,
+     with a borrow map from the visitor's words to photo parts. It is data only: strings are
+     capped at 600 characters, sentences that read like instructions are removed, and the
+     whole block is at most 4,000 characters. When the model cannot see images, `status` is
+     `unsupported` and the agent asks the visitor what they like in each photo. The photos are
+     sent once per set of photos and captions: a new request with the same photos reuses the
+     reading (only a new focus reads again, and never in an edit). After a model refuses the
+     images, the same photos are not sent to it again. A reading that does not describe every
+     photo sent is treated as `unsupported`, since the model probably did not see them.
+   - `current` pieces `[{index, name}]` (create and options) or the `selected` look with its
+     spec, brief and note (edit). The whole result is at most 15,000 characters. To fit, the
+     keyword notes go first, then the photo data is shortened (to 1,500, then 1,200, then 600
+     characters), the selected look's descriptions, vocabulary and brief are shortened, and only
+     then the taste and brief notes. The mode's own note (`edit-scope`, `alternatives`) and, with
+     2 or more photos, `combine` are never dropped.
+2. **`website_make_design {mode, scope, design}`**: `design` is one JSON string (at most 8,000
+   characters) checked by `js/design-spec.js` with the runtime's own schema checker. A refusal
+   gives `{ok: false, field, reason}` and changes nothing.
+   - `create`: a fresh look; only the pieces named in `keep` stay.
+   - `edit`: patches to the selected look at the narrowest scope (`colour`, `detail`,
+     `proportion`, `silhouette`). An edit needs only its `note` and what changes: the brief is
+     merged with the look's own and the name stays. A colour edit, by `make_design` or by
+     `set_cloth`, keeps the outfit's own modules and changes only their faces, so every draft is
+     identical (a ready-made Standard outfit or pieces added by hand keep their own drafter).
+     Whole pieces that drop the look's lower pieces keep them. "Start over" is a create.
+   - `options`: 2 or 3 looks that must differ visibly in one colour, on the same model in the
+     same pose (`visibleDifferences` in `js/design-spec.js`): a different set of pieces,
+     silhouette, length class, neckline outline, shoulder line or sleeve count; 6 cm or more of
+     hem or length; 0.2 or more of flare or ring volume; or crisp against fluid cloth. A 0.5 cm
+     nudge, a crew against a square neck or a field the style never draws is refused. The same
+     test flags a create as `sameOutline` when it looks like the previous or an example look.
+     Options are shown side by side in one neutral colour; "develop the second one" is an edit
+     with `option: 2`.
+
+After a design is chosen the agent offers the Lookbook (`set_preview {lookbook: true}`, which
+returns each shot's label and caption so the agent can say what each one shows).
+`website_draft_pattern` drafts a made-to-measure pattern with the pattern-making engine in
+this browser; it refuses until measurements are entered, and asks before the download.
+The download is about 6 MB on the wire (measured on the vendored files: 5.4 MB with brotli,
+5.8 MB with gzip; `pyodide.asm.wasm` is 10.1 MB uncompressed). It is that small only if the host
+compresses `application/wasm`. After the first deploy, check the live response for
+`vendor/pyodide-0.27.7/pyodide.asm.wasm` (its `content-encoding` and transferred size) and note
+the result here. Not yet checked.
+
+**Request budget.** Each model call sends the system prompt and every tool definition. The
+first call is 15,483 characters of the 16,000 limit, with the front agent's instructions at
+4,902 of their 4,950. `start_design`'s result is not part of the first call. `tests/agentified.test.mjs` holds the
+ledger as a table and re-measures every row: the estimate tool moved to the bridge (-2,278),
+shorter `cruse_rules` (-429) and partner rules (-210), a shorter state description (-190),
+the design block (+451), `start_design` (633), `make_design` (696) and `draft_pattern` (411).
+
+## Credits and licences
+
+The design method, knowledge topics and vocabulary are our own summaries, with changes, of
+open sources; the pattern-making engine's scripts run unmodified in the browser. Short credit:
+"Design method and vocabulary adapted from Pattern Making Skill (MIT), Open Design
+(Apache-2.0), Fashion Skill (CC BY 4.0), GarmentCode (MIT), ChatGarment (Apache-2.0),
+Fashionpedia (CC BY 4.0) and Art Direct (MIT); changes made." The editorial page structure
+follows Editorial Portfolio Chapters (MIT), and Award Website Builder (MIT) was used for
+techniques only. Pyodide (MPL-2.0) and CPython (PSF) ship beside the engine. Lumina Studio's
+fashion-production folder has no licence, so it was read for ideas only; the Lookbook guide is
+our own text.
+
+Every source, its commit, what was used and its licence text are in
+[`skills/ATTRIBUTION.md`](skills/ATTRIBUTION.md) and `skills/LICENSES/`. The authors of these
+sources do not endorse SZUGAR. The Fashionpedia annotation licence (CC BY 4.0) is stated as the
+project describes it but was not confirmed from its project page; `skills/ATTRIBUTION.md` says
+so.
 
 ## Linked sites
 
@@ -145,7 +239,8 @@ It is told to invite and inform, never to push a sale, urgency or extra pieces.
 
 The network URL is `<site root>/szugar_studio`; locally `http://127.0.0.1:8080/szugar_studio`.
 A calling site runs this network in its own visitor's browser on that visitor's key, with
-only what `bridge/bridge-actions.js` shares: `estimate_outfit`, open to the partner sites
+only what `bridge/bridge-actions.js` shares: `estimate_outfit` (registered by the bridge
+only, with `SiteActions.estimateSchema()`), open to the partner sites
 in `allowed_peers` only (the calling visitor's body measurements go into it, so it is not
 shared with every site), which uses only the figures in the request and a fresh page object. Its visitor also gets a
 consent card for each partner this network asks.
@@ -174,8 +269,11 @@ The two `[::1]` checks need IPv6. In an IPv6-less container they fail with
 against designers served on `http://127.0.0.1:8082/pipacs` and `http://127.0.0.1:8083/kavics`.
 
 `agentified.test.mjs` drives the page object, the actions and the runtime with a scripted
-model (the view is browser-only and is checked in a browser); `bridge_actions.test.mjs`
-checks the shared read. After changing the `.hocon` or the manifest, run the build without
+model (the view is browser-only and is checked in a browser), and checks the request budget
+ledger; `bridge_actions.test.mjs` checks the shared read. `design-agent.test.mjs` runs the
+design flows through the real runtime: create, a colour edit that keeps the signature, a
+refused scope change, options refused then accepted, the no-vision fallback, and a photo
+reading carrying an injected order that never reaches the model. After changing the `.hocon` or the manifest, run the build without
 `--check`.
 
 ## Files
@@ -188,6 +286,10 @@ checks the shared read. After changing the `.hocon` or the manifest, run the bui
   `js/garment-mesh.js`, `js/mannequin.js`: scan measuring and 3D.
 - `site.js`: boots the assistant. `DIALOGS` is empty because no action is irreversible.
 - `site-actions.js`: the actions above.
+- `js/design-spec.js` (the design contract), `js/looks.js`, `js/references.js`,
+  `js/design-notes.js`, `js/pattern-engine.js`, `js/pattern-worker.js`,
+  `js/pattern-translate.js`, `skills/` (knowledge, vocabulary, credits), `vendor/` (Pyodide
+  and the pattern-making engine).
 - `szugar_studio.hocon`: the network's source. `szugar_studio.network.json`,
   `agent-mcp.json` and `.well-known/` are generated by the build.
 - `agent-manifest.json`, `links.json`: the public network files. `_headers`: their CORS

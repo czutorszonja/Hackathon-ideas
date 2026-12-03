@@ -310,7 +310,10 @@ function normalizeParams(p = {}) {
   const shoulderZ = fin(p.shoulderZ) != null ? clamp(fin(p.shoulderZ), -8, 8) : null;
   // how far the forearm tips forwards from the upper arm (a relaxed arm: about 9 degrees)
   const forearmFwdDeg = fin(p.forearmFwdDeg) != null ? clamp(fin(p.forearmFwdDeg), -15, 45) : 9;
-  return { heightCm, bust, waist, hip, hipDepth, upperArm, thigh, armLength, elbow, wrist, armAngleDeg, shoulderX, shoulderZ, forearmFwdDeg };
+  // how far the whole arm swings forwards at the shoulder (editorial side shots: 20 degrees, so
+  // the arm clears the side seam); 0 in the workspace
+  const armFwdDeg = fin(p.armFwdDeg) != null ? clamp(fin(p.armFwdDeg), 0, 40) : 0;
+  return { heightCm, bust, waist, hip, hipDepth, upperArm, thigh, armLength, elbow, wrist, armAngleDeg, shoulderX, shoulderZ, forearmFwdDeg, armFwdDeg };
 }
 
 /** Default arm abduction (A-pose): wide enough for sleeves to clear a bodice. */
@@ -406,8 +409,9 @@ function buildStations(params) {
   const armK = (armLength - 3 * s) / (0.322 * H);
   const L1 = 0.18 * H * armK; // upper arm
   const L2 = 0.142 * H * armK; // forearm
-  const d1 = [Math.sin(tilt), -Math.cos(tilt), 0];
-  const fwd = (np.forearmFwdDeg * Math.PI) / 180;
+  const flex = (np.armFwdDeg * Math.PI) / 180;
+  const d1 = [Math.sin(tilt), -Math.cos(tilt) * Math.cos(flex), Math.cos(tilt) * Math.sin(flex)];
+  const fwd = ((np.forearmFwdDeg + np.armFwdDeg) * Math.PI) / 180;
   const d2 = [Math.sin(tilt) * Math.cos(fwd), -Math.cos(tilt) * Math.cos(fwd), Math.sin(fwd)];
   const elbow = shoulder.map((v, i) => v + d1[i] * L1);
   // above the shoulder joint the arm root turns in towards the neck (so the

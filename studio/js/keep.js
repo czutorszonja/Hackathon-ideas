@@ -10,6 +10,11 @@
 //   or "Start again", or until the studio next opens after that tab has closed (the page
 //   says so). A tab holds a Web Lock for as long as it is open, so opening the studio in a
 //   second tab never deletes the scan of a tab that is still open.
+// - The snapshot also holds the designed looks (at most 8), the last options set, the
+//   design intent and the selection: text and numbers only, never a photo.
+// - Reference photos are kept apart from the snapshot, by references.js, under REFS_KEY
+//   (and their readings under REFS_CACHE_KEY), in this tab's sessionStorage. They never
+//   enter the snapshot; Start again forgets them with everything else.
 
 const STATE_KEY = "szugar-studio-state";
 const TAB_KEY = "szugar-studio-tab";
@@ -17,6 +22,10 @@ const DB_NAME = "szugar-studio";
 const STORE = "scan";
 const LOCK_PREFIX = "szugar-studio-tab-";
 const MAX_SCAN_BYTES = 60 * 1024 * 1024;
+export const REFS_KEY = "szugar-refs-v1";
+export const REFS_CACHE_KEY = "szugar-refs-analysis-v1";
+// What a snapshot may hold of the design work; anything else is dropped before saving.
+const DESIGN_KEYS = ["looks", "lookId", "optionsSet", "designIntent", "selection"];
 
 function session() {
   try { return window.sessionStorage; } catch { return null; }
@@ -80,7 +89,32 @@ export function loadState() {
 export function saveState(snapshot) {
   const s = session();
   if (!s) return false;
-  try { s.setItem(STATE_KEY, JSON.stringify(snapshot)); tabId(); return true; } catch { return false; }
+  try { s.setItem(STATE_KEY, JSON.stringify(withoutImages(snapshot))); tabId(); return true; } catch { return false; }
+}
+
+/**
+ * A snapshot with no image data: any string that holds a data: URL is dropped, so a photo can
+ * never reach this tab's saved state by mistake (photos have their own key, REFS_KEY).
+ */
+export function withoutImages(snapshot) {
+  const walk = (v) => {
+    if (typeof v === "string") return /data:[a-z]+\/[\w.+-]+;base64,/i.test(v) ? undefined : v;
+    if (Array.isArray(v)) return v.map(walk).filter((x) => x !== undefined);
+    if (v && typeof v === "object") {
+      const out = {};
+      for (const [k, x] of Object.entries(v)) { const w = walk(x); if (w !== undefined) out[k] = w; }
+      return out;
+    }
+    return v;
+  };
+  return walk(snapshot);
+}
+
+/** The design part of a snapshot (looks, options set, intent, selection), for tests and the view. */
+export function designPart(snapshot) {
+  const out = {};
+  for (const k of DESIGN_KEYS) if (snapshot && snapshot[k] !== undefined) out[k] = snapshot[k];
+  return withoutImages(out);
 }
 
 function openDb() {
@@ -138,7 +172,7 @@ export async function forgetScan() {
 /** Forget everything this tab kept. */
 export async function forgetAll() {
   const s = session();
-  try { if (s) s.removeItem(STATE_KEY); } catch { /* nothing kept */ }
+  for (const k of [STATE_KEY, REFS_KEY, REFS_CACHE_KEY]) { try { if (s) s.removeItem(k); } catch { /* nothing kept */ } }
   await forgetScan();
 }
 
