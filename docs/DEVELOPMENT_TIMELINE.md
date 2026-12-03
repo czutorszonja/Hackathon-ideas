@@ -980,8 +980,7 @@ side and back.*
 - **Weight.** The homepage still downloads the studio's whole script graph on first load (about
   884 KB gzip; the editorial critical path is about 185 KB). The pattern engine is about 6 MB, only
   after the visitor agrees; its live compression is to be checked after the first deploy.
-- **Not yet committed or deployed** when this section was written. The commits and the live check are
-  added when the release is committed.
+- **Committed and deployed:** commit `862ad75` (3 Dec 2026, 01:47 UTC) was pushed to main, and the GitHub Action deployed all four sites (run 47014451848, success). Live checks afterwards: check_partner passed in all four directions; Playwright at 390 px on the four live sites showed 0 errors and no sideways scroll; the collection page, design spec, knowledge pack and Pyodide files are served.
 
 **Verification** (3 December, about 01:30–01:45, on the working copy, after all fixes):
 - `npm test` (3 December, about 01:40): 678 tests, 677 pass, 0 fail, 1 skipped. The skipped test
@@ -1034,6 +1033,7 @@ are UTC.
 | 25 | `0c7eda7` | 2 Dec 2026, 05:46 | Deploy action: point to the guide section | 1 | +1 / −1 |
 | 26 | `8b2c80f` | 2 Dec 2026, 09:35 | Futuristic "Chrome" line across all four sites | 144 | +3,818 / −2,961 |
 | 27 | `58080a7` | 2 Dec 2026, 09:37 | Timeline: Chrome line committed, deployed and checked live; commits 22-26 | 1 | +6 / −0 |
+| 28 | `862ad75` | 3 Dec 2026, 01:47 | Design agent that designs from references, new garment shapes, editorial collection | 227 | +43,120 / −633 |
 
 Large line counts in commits 1, 2 and 4 are mostly third-party code (Three.js, the challenge's agent
 runtime) and the sample 3D scan, not hand-written code. Commit 15 is mostly this document's images (binary files, not counted in lines). Commits 20 and 21 also carry the banner film and the stage 12 images (binary).
