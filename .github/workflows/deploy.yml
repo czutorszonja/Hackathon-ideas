@@ -1,4 +1,6 @@
 # Puts the four SZUGAR sites on Cloudflare Pages after every push to main.
+# A push to a feature/** branch deploys only the studio as a Cloudflare preview
+# (https://<branch-name-with-dashes>.szugar-studio.pages.dev); the live sites are untouched.
 # Needs two repository secrets (Settings > Secrets and variables > Actions):
 #   CLOUDFLARE_API_TOKEN   a Cloudflare API token with "Cloudflare Pages: Edit"
 #   CLOUDFLARE_ACCOUNT_ID  the Cloudflare account that owns the four Pages projects
@@ -7,7 +9,7 @@ name: Deploy sites
 
 on:
   push:
-    branches: [main]
+    branches: [main, "feature/**"]
     paths:
       - "studio/**"
       - "designers/**"
@@ -19,7 +21,7 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: deploy-sites
+  group: deploy-sites-${{ github.ref_name }}
   cancel-in-progress: false
 
 permissions:
@@ -53,11 +55,14 @@ jobs:
       - name: Upload to Cloudflare Pages
         run: |
           set -e
-          for pair in studio:szugar-studio pipacs:szugar-pipacs kavics:szugar-kavics remnant_room:szugar-remnant-room; do
+          branch="$GITHUB_REF_NAME"
+          pairs="studio:szugar-studio pipacs:szugar-pipacs kavics:szugar-kavics remnant_room:szugar-remnant-room"
+          if [ "$branch" != "main" ]; then pairs="studio:szugar-studio"; fi
+          for pair in $pairs; do
             dir="${pair%%:*}"; project="${pair##*:}"
             echo "::group::$project"
             for attempt in 1 2 3; do
-              if npx -y wrangler@4 pages deploy "deploy/dist/$dir" --project-name "$project" --branch main --commit-hash "$GITHUB_SHA" --commit-message "${GITHUB_SHA::7}"; then
+              if npx -y wrangler@4 pages deploy "deploy/dist/$dir" --project-name "$project" --branch "$branch" --commit-hash "$GITHUB_SHA" --commit-message "${GITHUB_SHA::7}"; then
                 break
               fi
               if [ "$attempt" = 3 ]; then exit 1; fi
@@ -68,6 +73,11 @@ jobs:
 
       - name: Addresses
         run: |
+          if [ "$GITHUB_REF_NAME" != "main" ]; then
+            alias=$(echo "$GITHUB_REF_NAME" | tr 'A-Z' 'a-z' | sed 's/[^a-z0-9]/-/g')
+            echo "### Studio preview: https://$alias.szugar-studio.pages.dev" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
           {
             echo "### Live"
             echo "- https://szugar-studio.pages.dev"
