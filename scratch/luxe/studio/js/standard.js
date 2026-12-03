@@ -1,0 +1,182 @@
+// SZUGAR Fit Standard v0.1 — the shared rules that let modules from different
+// SZUGAR designers join and fit. Every SZUGAR site ships an identical copy of this
+// file (studio/js/standard.js, designer sites' js/standard.js). Change it here, then
+// copy it to each site. Pure data + small helpers; no DOM; runs in browsers and Node.
+//
+// Principles (from the SZUGAR concept: "sizable", "grows with your body"):
+// 1. FIT BANDS, NOT SIZES. A band spans two UK sizes (10 cm of bust/waist/hip).
+//    Garments are drafted for the TOP of their band and carry adjusters that take
+//    them in by up to ADJUST_RANGE_CM, so one garment fits the whole band and keeps
+//    fitting when the wearer's body changes within it.
+// 2. MADE TO MEASURE keeps the same adjusters, centred on the wearer: drafted at
+//    (your measurement + ADJUST_RANGE_CM / 2), worn at the middle setting, so it can
+//    be let out or taken in by half the range.
+// 3. STANDARD JOINS. Detachable modules (skirt lengths, trouser legs, sleeve
+//    extensions) attach at fixed join lines with a fixed circumference per band, so
+//    any designer's band-C sleeve fits any band-C bodice.
+// 4. PROVEN HARDWARE. Joins use reversible separating (open-end) zips, as on
+//    zip-off travel trousers. Waists adjust with side button-tab adjusters (as on
+//    tailored trousers); bodices adjust with side lacing over an underlay.
+
+export const STANDARD_VERSION = "0.1";
+
+export const ADJUST_RANGE_CM = 10; // total take-in available on bust, waist and hip girths
+
+// UK size reference (cm) used to set the bands. +5 cm per UK size.
+export const UK_SIZES = [4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26].map((uk, i) => ({
+  uk, bust: 78 + 5 * i, waist: 60 + 5 * i, hip: 86 + 5 * i,
+}));
+
+// Each band: (min, max] cm on body girths, the top included: a girth exactly at a
+// band's max is in that band (bandFor uses <=); its min is the max of the band
+// below, so it belongs there (girths under band A's min still get band A).
+// Garments are drafted at max.
+export const FIT_BANDS = [
+  { id: "A", uk: "4–6",   bust: [76, 86],   waist: [58, 68],   hip: [84, 94] },
+  { id: "B", uk: "8–10",  bust: [86, 96],   waist: [68, 78],   hip: [94, 104] },
+  { id: "C", uk: "12–14", bust: [96, 106],  waist: [78, 88],   hip: [104, 114] },
+  { id: "D", uk: "16–18", bust: [106, 116], waist: [88, 98],   hip: [114, 124] },
+  { id: "E", uk: "20–22", bust: [116, 126], waist: [98, 108],  hip: [124, 134] },
+  { id: "F", uk: "24–26", bust: [126, 136], waist: [108, 118], hip: [134, 144] },
+];
+
+// Proportions used when a measurement is not given (typical, from size-chart
+// averages; a scan or a tape measurement always wins). Girths in cm.
+export const DERIVED = {
+  upperArm: (m) => 0.31 * m.bust + 1,        // bicep girth
+  thigh: (m) => 0.60 * m.hip + 0.5,          // upper thigh girth, 5 cm below crotch
+  neck: (m) => 0.36 * m.bust + 3.5,
+  backLength: (m) => 0.245 * m.height,       // nape to waist
+  shoulder: (m) => 0.0115 * m.bust + 11,     // one shoulder, neck point to shoulder point
+  armLength: (m) => 0.355 * m.height,        // shoulder point to wrist
+  bodyRise: (m) => 0.17 * m.height + 0.06 * m.hip, // waist to seat when sitting
+};
+
+// Girth of the arm where the sleeve join crosses it (10 cm below the shoulder point,
+// over the deltoid), as a share of the upper arm (bicep) girth.
+export const ARM_AT_SLEEVE_JOIN = 1.05;
+
+// Join lines. circumferenceForBand gives the finished join circumference (cm) that
+// every module at that join must have for a band. Distances are along the body.
+export const JOINS = {
+  "skirt-length": {
+    name: "Skirt length join",
+    where: "Horizontal, 30 cm below the waistline (the skirt base is a mini).",
+    distanceBelowWaistCm: 30,
+    circumferenceForBand: (b) => b.hip[1] + 10, // top of band hip + 6 ease + 4 swing
+    fastening: "reversible separating zip, no. 5, starting at the left side seam",
+  },
+  "trouser-leg": {
+    name: "Trouser leg join",
+    where: "Horizontal, 6 cm below the crotch (the trouser base is a short).",
+    distanceBelowCrotchCm: 6,
+    circumferenceForBand: (b) => Math.round(DERIVED.thigh({ hip: b.hip[1] }) + 12),
+    fastening: "reversible separating zip, no. 5, starting at the inside leg seam",
+  },
+  "sleeve": {
+    name: "Sleeve join",
+    where: "Around the arm, 10 cm below the shoulder point (the bodice has a cap sleeve).",
+    distanceBelowShoulderCm: 10,
+    // The join crosses the arm at the deltoid, where it is about 5% fuller than the
+    // bicep (upperArm); 4.5 cm of ease on top lets the arm move at the top of every
+    // band, the largest included (A 34, B 37, C 40, D 43, E 47, F 50 cm).
+    circumferenceForBand: (b) => Math.round(ARM_AT_SLEEVE_JOIN * DERIVED.upperArm({ bust: b.bust[1] }) + 4.5),
+    fastening: "reversible separating zip, no. 3, starting at the underarm seam",
+  },
+};
+
+// How each base garment adjusts (all reversible-friendly: finished on both faces).
+export const ADJUSTERS = {
+  "waist-tabs": {
+    name: "Side button-tab adjusters",
+    how: "A tab at each side of the waistband buttons at one of three positions, 2.5 cm apart; each side takes in up to 5 cm.",
+    takesInCm: 10, positions: 3, spacingCm: 2.5,
+  },
+  "side-lacing": {
+    name: "Side lacing",
+    how: "Each side seam is an eyelet strip laced with a ribbon over a fabric underlay; each side closes from a 5 cm gap to edge-to-edge.",
+    takesInCm: 10, eyeletSpacingCm: 2.5,
+  },
+};
+
+// Module kinds in the standard. A module either is a BASE (fits the body) or an
+// EXTENSION (attaches at a join). Bases carry adjusters; extensions carry joins only.
+export const MODULE_KINDS = {
+  "skirt-base":   { role: "base", joins: ["skirt-length"], adjusters: ["waist-tabs"] },
+  "skirt-length": { role: "extension", attachesAt: "skirt-length", lengths: ["knee", "midi", "maxi"], shapes: ["straight", "a-line", "flared"] },
+  "shorts-base":  { role: "base", joins: ["trouser-leg"], adjusters: ["waist-tabs"] },
+  "trouser-leg":  { role: "extension", attachesAt: "trouser-leg", lengths: ["knee", "ankle"], shapes: ["straight", "wide", "flared", "balloon"] },
+  "bodice":       { role: "base", joins: ["sleeve"], adjusters: ["side-lacing"], necklines: ["square", "boat", "high", "v"] },
+  "sleeve":       { role: "extension", attachesAt: "sleeve", lengths: ["elbow", "wrist"], shapes: ["straight", "bell", "bishop", "puff"] },
+};
+
+/** The band that fits a body: the smallest band whose top is >= every given girth.
+ *  The garment is then taken in by (band top - girth) on each girth, which must stay
+ *  within ADJUST_RANGE_CM; if one girth needs more, say so (made to measure fits). */
+export function bandFor(m) {
+  const keys = ["bust", "waist", "hip"].filter((k) => typeof m[k] === "number");
+  if (!keys.length) return { ok: false, reason: "Give at least one of bust, waist or hip." };
+  const band = FIT_BANDS.find((b) => keys.every((k) => m[k] <= b[k][1]));
+  if (!band) return { ok: false, reason: "These measurements are larger than band F. Choose made to measure." };
+  const fit = bandFit(band, m);
+  const tooLoose = keys.filter((k) => fit.takeInCm[k] > ADJUST_RANGE_CM);
+  return {
+    ok: true, band: band.id, uk: band.uk, ...fit,
+    note: tooLoose.length
+      ? `Band ${band.id} fits your ${keys.filter((k) => !tooLoose.includes(k)).join(" and ")}, but would stay loose on your ${tooLoose.join(" and ")} even fully taken in. Made to measure will fit better.`
+      : null,
+  };
+}
+
+/** How a band's garment sits on a body: take-in needed per girth and room left. */
+export function bandFit(band, m) {
+  const out = { takeInCm: {}, roomToGrowCm: {}, roomToShrinkCm: {} };
+  for (const k of ["bust", "waist", "hip"]) {
+    if (typeof m[k] !== "number") continue;
+    const takeIn = band[k][1] - m[k];
+    out.takeInCm[k] = round1(takeIn);
+    out.roomToGrowCm[k] = round1(Math.max(0, takeIn));
+    out.roomToShrinkCm[k] = round1(Math.max(0, ADJUST_RANGE_CM - takeIn));
+  }
+  return out;
+}
+
+/** Drafting girths for made to measure: your measurement + half the adjust range. */
+export function madeToMeasureGirths(m) {
+  const half = ADJUST_RANGE_CM / 2;
+  const out = {};
+  for (const k of ["bust", "waist", "hip"]) if (typeof m[k] === "number") out[k] = m[k] + half;
+  return out;
+}
+
+/** Two modules can join when they name the same join and the same band. */
+export function canJoin(a, b) {
+  if (!a || !b) return { ok: false, reason: "Two modules are needed." };
+  const join = a.join || b.join;
+  if (!join || a.join !== b.join) return { ok: false, reason: "These pieces attach at different places." };
+  if (a.band !== b.band) return { ok: false, reason: `Band ${a.band} and band ${b.band} join circumferences differ (${joinCircumference(join, a.band)} vs ${joinCircumference(join, b.band)} cm).` };
+  return { ok: true, circumferenceCm: joinCircumference(join, a.band) };
+}
+
+export function joinCircumference(joinId, bandId) {
+  const band = FIT_BANDS.find((b) => b.id === bandId);
+  const join = JOINS[joinId];
+  return band && join ? join.circumferenceForBand(band) : null;
+}
+
+/** Fill in measurements that were not given, from DERIVED proportions. */
+export function completeMeasurements(m) {
+  const out = { ...m };
+  const derivedKeys = [];
+  for (const [k, f] of Object.entries(DERIVED)) {
+    if (typeof out[k] !== "number") {
+      const needs = f.toString();
+      if ((needs.includes("m.bust") && typeof out.bust !== "number") || (needs.includes("m.hip") && typeof out.hip !== "number") || (needs.includes("m.height") && typeof out.height !== "number")) continue;
+      out[k] = round1(f(out));
+      derivedKeys.push(k);
+    }
+  }
+  return { measurements: out, derived: derivedKeys };
+}
+
+function round1(n) { return Math.round(n * 10) / 10; }
