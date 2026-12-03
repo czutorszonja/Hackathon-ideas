@@ -1,0 +1,4 @@
+{"body":"smooth-probe","bodice":true,"old":true,"wire":true,"outDir":"renders/diagnose","shots":[
+{"view":"front","label":"current engine: skirt-length knee wrap, fluid, asym left (wireframe)","file":"old-wire-front.png"},
+{"view":"three","label":"current engine (wireframe) 3/4","file":"old-wire-three.png"},
+{"view":"below","label":"current engine (wireframe) from below","file":"old-wire-below.png"}]}

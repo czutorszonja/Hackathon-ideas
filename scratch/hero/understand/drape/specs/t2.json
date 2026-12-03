@@ -1,0 +1,7 @@
+{"wraps":["t2"],"bodice":true,"body":"b175-87-65-93","outDir":"renders/iter","shots":[
+{"view":"front","label":"t2 front","file":"t2-front.png"},
+{"view":"three","label":"t2 3/4","file":"t2-three.png"},
+{"view":"side","label":"t2 side","file":"t2-side.png"},
+{"view":"sideR","label":"t2 side other","file":"t2-sideR.png"},
+{"view":"back","label":"t2 back","file":"t2-back.png"},
+{"view":"hip","label":"t2 hip","file":"t2-hip.png"}]}

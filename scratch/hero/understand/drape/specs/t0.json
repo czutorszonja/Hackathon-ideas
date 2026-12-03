@@ -1,0 +1,6 @@
+{"wraps":["t0"],"bodice":true,"outDir":"renders/iter","shots":[
+{"view":"front","label":"t0 front","file":"t0-front.png"},
+{"view":"three","label":"t0 3/4","file":"t0-three.png"},
+{"view":"side","label":"t0 side (wearer-left)","file":"t0-side.png"},
+{"view":"back","label":"t0 back","file":"t0-back.png"},
+{"view":"hip","label":"t0 hip","file":"t0-hip.png"}]}

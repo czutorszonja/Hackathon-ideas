@@ -1,0 +1,7 @@
+{"wraps":["t5"],"bodice":true,"body":"b175-87-65-93","outDir":"renders/iter","shots":[
+{"view":"front","label":"t5 front","file":"t5-front.png"},
+{"view":"three","label":"t5 3/4","file":"t5-three.png"},
+{"view":"side","label":"t5 side","file":"t5-side.png"},
+{"view":"sideR","label":"t5 side other","file":"t5-sideR.png"},
+{"view":"back","label":"t5 back","file":"t5-back.png"},
+{"view":"hip","label":"t5 hip","file":"t5-hip.png"}]}

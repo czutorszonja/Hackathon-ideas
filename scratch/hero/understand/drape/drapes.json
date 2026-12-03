@@ -1,0 +1,438 @@
+{
+ "what": "Offline Blender cloth drapes of the hero wrap extension (prototype)",
+ "units": "GLB in metres, Y up, facing +Z, x>0 = wearer's left; scale x100 to studio cm; body feet at y=0 (no heel lift applied)",
+ "variants": [
+  {
+   "name": "wrap-left-shallow",
+   "glb": "glb/q/wrap-left-shallow.glb",
+   "glbBytes": 109548,
+   "unquantisedBytes": 172236,
+   "tris": 7583,
+   "simTris": 18960,
+   "gather": "left",
+   "body": {
+    "height": 175,
+    "bust": 87,
+    "waist": 65,
+    "hip": 93,
+    "hipDepth": 20
+   },
+   "pose": "studio A-pose: arms 30 deg from the body (ARM_ANGLE_DEG), straight legs, 7 cm heel (luxe mannequin.js, figure standard)",
+   "zip": {
+    "lengthCm": 97.96,
+    "claspDeg": 22.0,
+    "lowY": 87.25,
+    "highY": 106.25
+   },
+   "attachedEdgeAfterSimCm": 98.5,
+   "cutTopEdgeCm": 125.1,
+   "fullnessIntoZipCm": 27.1,
+   "gatherRatio": 1.28,
+   "lengthsCm": {
+    "atClasp": 55,
+    "front": 66,
+    "opposite": 72
+   },
+   "flareDeg": 7,
+   "pickupDepthCm": 26,
+   "fabric": {
+    "massKg": 0.2,
+    "tension": 30,
+    "compression": 40,
+    "shear": 8,
+    "bending": 0.6,
+    "air": 2,
+    "quality": 8,
+    "collQuality": 4
+   },
+   "timing": {
+    "simSeconds": 93.6,
+    "frames": 140,
+    "secondsPerFrame": 0.67,
+    "totalSeconds": 94.0
+   },
+   "qa": {
+    "body": {
+     "inside": 0,
+     "within8mm": 133,
+     "over6cm": 2504,
+     "minDistCm": 0.43
+    },
+    "base": {
+     "checked": 2534,
+     "inside": 0,
+     "within8mm": 1341,
+     "minDistCm": 0.25
+    },
+    "edgeStretch": {
+     "p05": 0.996,
+     "median": 1.0,
+     "p95": 1.009,
+     "max": 1.527
+    },
+    "yMin": 30.8,
+    "yMax": 106.2
+   }
+  },
+  {
+   "name": "wrap-left-deep",
+   "glb": "glb/q/wrap-left-deep.glb",
+   "glbBytes": 132880,
+   "unquantisedBytes": 209068,
+   "tris": 9226,
+   "simTris": 23068,
+   "gather": "left",
+   "body": {
+    "height": 175,
+    "bust": 87,
+    "waist": 65,
+    "hip": 93,
+    "hipDepth": 20
+   },
+   "pose": "studio A-pose: arms 30 deg from the body (ARM_ANGLE_DEG), straight legs, 7 cm heel (luxe mannequin.js, figure standard)",
+   "zip": {
+    "lengthCm": 97.96,
+    "claspDeg": 22.0,
+    "lowY": 87.25,
+    "highY": 106.25
+   },
+   "attachedEdgeAfterSimCm": 99.2,
+   "cutTopEdgeCm": 149.9,
+   "fullnessIntoZipCm": 51.9,
+   "gatherRatio": 1.53,
+   "lengthsCm": {
+    "atClasp": 55,
+    "front": 66,
+    "opposite": 72
+   },
+   "flareDeg": 7,
+   "pickupDepthCm": 26,
+   "fabric": {
+    "massKg": 0.2,
+    "tension": 30,
+    "compression": 40,
+    "shear": 8,
+    "bending": 0.6,
+    "air": 2,
+    "quality": 8,
+    "collQuality": 4
+   },
+   "timing": {
+    "simSeconds": 105.2,
+    "frames": 140,
+    "secondsPerFrame": 0.75,
+    "totalSeconds": 105.8
+   },
+   "qa": {
+    "body": {
+     "inside": 0,
+     "within8mm": 100,
+     "over6cm": 4145,
+     "minDistCm": 0.45
+    },
+    "base": {
+     "checked": 2992,
+     "inside": 0,
+     "within8mm": 1271,
+     "minDistCm": 0.25
+    },
+    "edgeStretch": {
+     "p05": 0.995,
+     "median": 1.0,
+     "p95": 1.009,
+     "max": 1.543
+    },
+    "yMin": 29.7,
+    "yMax": 106.2
+   }
+  },
+  {
+   "name": "wrap-right-shallow",
+   "glb": "glb/q/wrap-right-shallow.glb",
+   "glbBytes": 109544,
+   "unquantisedBytes": 172240,
+   "tris": 7583,
+   "simTris": 18960,
+   "gather": "right",
+   "body": {
+    "height": 175,
+    "bust": 87,
+    "waist": 65,
+    "hip": 93,
+    "hipDepth": 20
+   },
+   "pose": "studio A-pose: arms 30 deg from the body (ARM_ANGLE_DEG), straight legs, 7 cm heel (luxe mannequin.js, figure standard)",
+   "zip": {
+    "lengthCm": 97.96,
+    "claspDeg": 158.0,
+    "lowY": 87.25,
+    "highY": 106.25
+   },
+   "attachedEdgeAfterSimCm": 98.6,
+   "cutTopEdgeCm": 125.1,
+   "fullnessIntoZipCm": 27.1,
+   "gatherRatio": 1.28,
+   "lengthsCm": {
+    "atClasp": 55,
+    "front": 66,
+    "opposite": 72
+   },
+   "flareDeg": 7,
+   "pickupDepthCm": 26,
+   "fabric": {
+    "massKg": 0.2,
+    "tension": 30,
+    "compression": 40,
+    "shear": 8,
+    "bending": 0.6,
+    "air": 2,
+    "quality": 8,
+    "collQuality": 4
+   },
+   "timing": {
+    "simSeconds": 90.9,
+    "frames": 140,
+    "secondsPerFrame": 0.65,
+    "totalSeconds": 91.4
+   },
+   "qa": {
+    "body": {
+     "inside": 0,
+     "within8mm": 169,
+     "over6cm": 2483,
+     "minDistCm": 0.44
+    },
+    "base": {
+     "checked": 2504,
+     "inside": 0,
+     "within8mm": 1391,
+     "minDistCm": 0.25
+    },
+    "edgeStretch": {
+     "p05": 0.996,
+     "median": 1.0,
+     "p95": 1.009,
+     "max": 1.413
+    },
+    "yMin": 30.8,
+    "yMax": 106.2
+   }
+  },
+  {
+   "name": "wrap-right-deep",
+   "glb": "glb/q/wrap-right-deep.glb",
+   "glbBytes": 132884,
+   "unquantisedBytes": 209072,
+   "tris": 9226,
+   "simTris": 23068,
+   "gather": "right",
+   "body": {
+    "height": 175,
+    "bust": 87,
+    "waist": 65,
+    "hip": 93,
+    "hipDepth": 20
+   },
+   "pose": "studio A-pose: arms 30 deg from the body (ARM_ANGLE_DEG), straight legs, 7 cm heel (luxe mannequin.js, figure standard)",
+   "zip": {
+    "lengthCm": 97.96,
+    "claspDeg": 158.0,
+    "lowY": 87.25,
+    "highY": 106.25
+   },
+   "attachedEdgeAfterSimCm": 99.1,
+   "cutTopEdgeCm": 149.9,
+   "fullnessIntoZipCm": 51.9,
+   "gatherRatio": 1.53,
+   "lengthsCm": {
+    "atClasp": 55,
+    "front": 66,
+    "opposite": 72
+   },
+   "flareDeg": 7,
+   "pickupDepthCm": 26,
+   "fabric": {
+    "massKg": 0.2,
+    "tension": 30,
+    "compression": 40,
+    "shear": 8,
+    "bending": 0.6,
+    "air": 2,
+    "quality": 8,
+    "collQuality": 4
+   },
+   "timing": {
+    "simSeconds": 102.4,
+    "frames": 140,
+    "secondsPerFrame": 0.73,
+    "totalSeconds": 102.9
+   },
+   "qa": {
+    "body": {
+     "inside": 0,
+     "within8mm": 102,
+     "over6cm": 3933,
+     "minDistCm": 0.49
+    },
+    "base": {
+     "checked": 2969,
+     "inside": 0,
+     "within8mm": 1313,
+     "minDistCm": 0.25
+    },
+    "edgeStretch": {
+     "p05": 0.995,
+     "median": 1.0,
+     "p95": 1.009,
+     "max": 1.599
+    },
+    "yMin": 30.0,
+    "yMax": 106.2
+   }
+  },
+  {
+   "name": "fit-b173-88-69-95-left-deep",
+   "glb": "glb/q/fit-b173-88-69-95-left-deep.glb",
+   "glbBytes": 139148,
+   "unquantisedBytes": 218932,
+   "tris": 9668,
+   "simTris": 24174,
+   "gather": "left",
+   "body": {
+    "height": 173,
+    "bust": 88,
+    "waist": 69,
+    "hip": 95,
+    "hipDepth": 21
+   },
+   "pose": "studio A-pose: arms 30 deg from the body (ARM_ANGLE_DEG), straight legs, 7 cm heel (luxe mannequin.js, figure standard)",
+   "zip": {
+    "lengthCm": 104.75,
+    "claspDeg": 22.0,
+    "lowY": 84.99,
+    "highY": 104.99
+   },
+   "attachedEdgeAfterSimCm": 105.9,
+   "cutTopEdgeCm": 157.0,
+   "fullnessIntoZipCm": 52.2,
+   "gatherRatio": 1.5,
+   "lengthsCm": {
+    "atClasp": 55,
+    "front": 66,
+    "opposite": 72
+   },
+   "flareDeg": 7,
+   "pickupDepthCm": 26,
+   "fabric": {
+    "massKg": 0.2,
+    "tension": 30,
+    "compression": 40,
+    "shear": 8,
+    "bending": 0.6,
+    "air": 2,
+    "quality": 8,
+    "collQuality": 4
+   },
+   "timing": {
+    "simSeconds": 118.4,
+    "frames": 140,
+    "secondsPerFrame": 0.85,
+    "totalSeconds": 119.0
+   },
+   "qa": {
+    "body": {
+     "inside": 0,
+     "within8mm": 23,
+     "over6cm": 6117,
+     "minDistCm": 0.52
+    },
+    "base": {
+     "checked": 2896,
+     "inside": 0,
+     "within8mm": 1369,
+     "minDistCm": 0.25
+    },
+    "edgeStretch": {
+     "p05": 0.994,
+     "median": 1.0,
+     "p95": 1.009,
+     "max": 1.538
+    },
+    "yMin": 27.9,
+    "yMax": 105.0
+   }
+  },
+  {
+   "name": "fit-b168-100-82-106-left-deep",
+   "glb": "glb/q/fit-b168-100-82-106-left-deep.glb",
+   "glbBytes": 148168,
+   "unquantisedBytes": 233168,
+   "tris": 10301,
+   "simTris": 25754,
+   "gather": "left",
+   "body": {
+    "height": 168,
+    "bust": 100,
+    "waist": 82,
+    "hip": 106,
+    "hipDepth": 21
+   },
+   "pose": "studio A-pose: arms 30 deg from the body (ARM_ANGLE_DEG), straight legs, 7 cm heel (luxe mannequin.js, figure standard)",
+   "zip": {
+    "lengthCm": 115.21,
+    "claspDeg": 22.0,
+    "lowY": 81.84,
+    "highY": 101.84
+   },
+   "attachedEdgeAfterSimCm": 116.4,
+   "cutTopEdgeCm": 167.1,
+   "fullnessIntoZipCm": 51.9,
+   "gatherRatio": 1.45,
+   "lengthsCm": {
+    "atClasp": 55,
+    "front": 66,
+    "opposite": 72
+   },
+   "flareDeg": 7,
+   "pickupDepthCm": 26,
+   "fabric": {
+    "massKg": 0.2,
+    "tension": 30,
+    "compression": 40,
+    "shear": 8,
+    "bending": 0.6,
+    "air": 2,
+    "quality": 8,
+    "collQuality": 4
+   },
+   "timing": {
+    "simSeconds": 118.7,
+    "frames": 140,
+    "secondsPerFrame": 0.85,
+    "totalSeconds": 119.3
+   },
+   "qa": {
+    "body": {
+     "inside": 0,
+     "within8mm": 26,
+     "over6cm": 7402,
+     "minDistCm": 0.63
+    },
+    "base": {
+     "checked": 3133,
+     "inside": 0,
+     "within8mm": 1522,
+     "minDistCm": 0.19
+    },
+    "edgeStretch": {
+     "p05": 0.995,
+     "median": 1.0,
+     "p95": 1.009,
+     "max": 1.556
+    },
+    "yMin": 24.8,
+    "yMax": 101.8
+   }
+  }
+ ]
+}

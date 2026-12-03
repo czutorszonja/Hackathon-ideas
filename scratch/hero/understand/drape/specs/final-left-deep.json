@@ -1,0 +1,44 @@
+{
+ "wraps": [
+  "q/wrap-left-deep"
+ ],
+ "bodice": true,
+ "outDir": "renders/final",
+ "shots": [
+  {
+   "view": "front",
+   "label": "wrap-left-deep | front | Blender cloth, matte grey",
+   "file": "wrap-left-deep-0-front.png"
+  },
+  {
+   "view": "threeR",
+   "label": "wrap-left-deep | three-quarter (gather side) | Blender cloth, matte grey",
+   "file": "wrap-left-deep-1-threequarter.png"
+  },
+  {
+   "view": "side",
+   "label": "wrap-left-deep | side (gather side) | Blender cloth, matte grey",
+   "file": "wrap-left-deep-2-side.png"
+  },
+  {
+   "view": "sideR",
+   "label": "wrap-left-deep | side (long side) | Blender cloth, matte grey",
+   "file": "wrap-left-deep-3-side.png"
+  },
+  {
+   "view": "back",
+   "label": "wrap-left-deep | back | Blender cloth, matte grey",
+   "file": "wrap-left-deep-4-back.png"
+  },
+  {
+   "view": "hip",
+   "label": "wrap-left-deep | gathered hip detail | Blender cloth, matte grey",
+   "file": "wrap-left-deep-5-gathered.png"
+  },
+  {
+   "view": "below",
+   "label": "wrap-left-deep | low angle (legs) | Blender cloth, matte grey",
+   "file": "wrap-left-deep-6-low.png"
+  }
+ ]
+}

@@ -1,0 +1,196 @@
+{
+  "tLoad": 465,
+  "tIdle": 4465,
+  "loadBytes": 2813347,
+  "topReqs": [
+    [
+      691648,
+      "/vendor/three/three.module.js"
+    ],
+    [
+      207111,
+      "/js/garment-mesh.js"
+    ],
+    [
+      129458,
+      "/js/garments/bodice.js"
+    ],
+    [
+      120610,
+      "/js/app.js"
+    ],
+    [
+      107110,
+      "/js/design-spec.js"
+    ],
+    [
+      106370,
+      "/styles.css"
+    ],
+    [
+      102077,
+      "/runtime/ui.js"
+    ],
+    [
+      97320,
+      "/js/view.js"
+    ],
+    [
+      93521,
+      "/js/garments/common.js"
+    ],
+    [
+      86989,
+      "/js/garments/sleeve.js"
+    ],
+    [
+      74548,
+      "/js/garments/skirt.js"
+    ],
+    [
+      71052,
+      "/brand/szugar-wordmark.svg"
+    ],
+    [
+      68712,
+      "/js/drafting.js"
+    ],
+    [
+      64982,
+      "/js/garments/shorts.js"
+    ],
+    [
+      42598,
+      "/brand/szugar-mark.svg"
+    ],
+    [
+      38291,
+      "/"
+    ],
+    [
+      33897,
+      "/js/mannequin.js"
+    ],
+    [
+      31539,
+      "/runtime/runner.js"
+    ],
+    [
+      29790,
+      "/runtime/engine.js"
+    ],
+    [
+      29149,
+      "/js/references.js"
+    ],
+    [
+      28742,
+      "/media/looks/stills.json"
+    ],
+    [
+      21738,
+      "/js/mesh-cuts.js"
+    ],
+    [
+      21092,
+      "/fonts/unbounded-latin-700-normal.woff2"
+    ],
+    [
+      20740,
+      "/fonts/unbounded-latin-500-normal.woff2"
+    ],
+    [
+      18458,
+      "/js/config.js"
+    ]
+  ],
+  "docH": 16603,
+  "offs": [
+    [
+      "chapters",
+      1076,
+      5932
+    ],
+    [
+      "measure",
+      7035,
+      897
+    ],
+    [
+      "outfit",
+      7961,
+      1480
+    ],
+    [
+      "preview",
+      9469,
+      2407
+    ],
+    [
+      "design-dock",
+      9614,
+      372
+    ],
+    [
+      "look-card",
+      10004,
+      1836
+    ],
+    [
+      "stage",
+      9614,
+      640
+    ],
+    [
+      "pattern",
+      11905,
+      1301
+    ],
+    [
+      "fabric",
+      13234,
+      881
+    ],
+    [
+      "assistant",
+      14143,
+      1631
+    ],
+    [
+      "ns-input",
+      15019,
+      44
+    ]
+  ],
+  "asst": {
+    "status": "Assistant needs your AI provider key. Add it in AI model settings below.",
+    "app": "SZUGAR Studio Assistant\nAPI key required\n⚙ Developer\n10 website actions connected\nAsk me to design a garment from your words or reference photos, about your fit band, to build or change your SZUGAR outfit, how it joins and grows with you, the patterns and how much of each cloth to buy, or to ask the collective's designers and The Remnant Room.\n\nTo start, connect an AI provider. In ⚙ AI model settings, select Connect with Otari or Connect with OpenRouter. Or choose a provider, create a key on its site, paste it into the API key field and select Save and start. Your key is saved in this browser.\n\nSend\nNew chat\nWho it can ask: this studio and 3 partner sites\nMore\nAGENTS WORKING FOR YOU\n🧭\nSZUGAR Studio Assistant\nyour concierge\n🏢\nSZUGAR × Pipacs\npartner network\n[::1]:8082/pipacs\n🏢\nSZUGAR × Kavics\npartner network\n[::1]:8083/kavics\n🏢\nThe Remnant Room\npartner network\nlocalhost:8081/remnant_room\n⚙ AI model settings\nIn use: no key yet\nSaved setup \nCustom / unsaved\nDon't have an API key?\n\nAn API key is a private code from an AI provider. It lets this page use that provider for you; it is not your password.\n\nWhat is an API key and how do I get one? ↗\n\nChoose a provider below and create a key. Its recommended settings will be filled in for you.\n\nGoogle AI Studio ↗\nFree tier\nGroq ↗\nFree tier\nOpenAI ↗\nBilling may be required\nAnthropic ↗\nBilling may be required\nFree tiers have usage limits and may vary by region. Other providers may require billing.\nAPI key *\nSave and start\nor\nConnect wi",
+    "input": true
+  },
+  "refsMsg": "Add up to 3 photos first, or describe what you like in words.",
+  "afterIntent": {
+    "y": 14279,
+    "active": "ns-input",
+    "val": "Create a new garment: "
+  },
+  "presets": [
+    "ORBIT",
+    "COMET",
+    "PLEAT STATIC",
+    "MERIDIAN",
+    "HALF-MOON",
+    "FAULT LINE"
+  ],
+  "lookCard": "ON THE FIGURE\n\nORBIT\n\nREADY-MADE\n\nFRONT\nSIDE\nBACK\n\nA chrome crop with a funnel collar floats over a black floor-length pencil skirt; the shoulders are bare, and graphite three-quarter gauntlets hang from armlets below them, so the gap is part of the design. The skirt splits 55 cm at centre front and falls 20 cm longer on the left, so the line breaks on a diagonal as she walks.\n\ncrop (top)\nturtle (neck)\ntight (fit)\nthree quarter (length)\npencil\nfloor (length)\nasymmetrical\nslit\nBodice\nSleeves\nSkirt base\nSkirt length\nPattern: 3 of 4 pieces drafted; drafted by the pattern engine once you enter your measurements: the princess seams.\nOutline\nEdit this look\nNew look\nOptions\nMake the lookbook\nHow it was designed\nMore\nCONCEPT\nA short armoured crop floating over one long dark column.\nSILHOUETTE\nLong and narrow: point-hem crop with a 6 cm funnel collar and bare shoulders, three-quarter gauntlets on armlets, a floor-length pencil skirt.\nFRONT\nThe crop ends in a 6 cm point at centre front; princess seams run over the bust; the skirt splits 55 cm at centre front.\nBACK\nLevel crop hem; the skirt hem drops on a diagonal to the left.\nCONSTRUCTION\nShoulder none with 5 cm armlets carrying the sleeve zips; princess lines; skirt base plus a floor pencil length, cf slit 55 cm, asym left 20 cm.\nFABRIC BEHAVIOUR\nCrisp chrome bodice; graphite gauntlets that flare a little below the elbow; a firm matte black for the skirt.\nNOT\nNo puffed shoulder, no gathers, no warm accent.\n\nDesign method and vocabular",
+  "bar": {
+    "hidden": true,
+    "text": "\n    Step 3 of 5 · Design\n    \n      Next: Get the pattern\n      Steps\n      Ask\n      Back to where you were\n    \n  "
+  },
+  "collText": "Skip to the looks\nSTUDIO\nCOLLECTION\nDESIGN\nSTUDIO\nFRONTThe whole silhouette.\n\nLOOK 01 OF 06\n4 PIECES\n\nORBIT\n\nA short armoured crop floating over one long dark column.\n\nA chrome crop with a funnel collar floats over a black floor-length pencil skirt; the shoulders are bare, and graphite three-quarter gauntlets hang from armlets below them, so the gap is part of the design. The skirt splits 55 cm at centre front and falls 20 cm longer on the left, so the line breaks on a diagonal as she walks.\n\nOpen in the studio\nALL LOOKS\nBACKThe whole silhouette from behind.\nSIDEFrom her left side.\nSLEEVE, SHOULDER TO HANDThe sleeve hangs from an armlet below a bare shoulder: the gap is the construction.\nWALKINGMid-stride: how the cloth moves with the leg.\n\nThe same garment in every picture: one cut and one cloth; only the camera and the pose change.\n\nTHE BRIEF\nCONCEPT\nA short armoured crop floating over one long dark column.\nSILHOUETTE\nLong and narrow: point-hem crop with a 6 cm funnel collar and bare shoulders, three-quarter gauntlets on armlets, a floor-length pencil skirt.\nFRONT\nThe crop ends in a 6 cm point at centre front; princess seams run over the bust; the skirt splits 55 cm at centre front.\nBACK\nLevel crop hem; the skirt hem drops on a diagonal to the left.\nCONSTRUCTION\nShoulder none with 5 cm armlets carrying the sleeve zips; princess lines; skirt base plus a floor pencil length, cf slit 55 cm, asym left 20 cm.\nFABRIC\nCrisp chrome bodice; graphite gauntlets that flare a little below the elbow; a firm matte black for the skirt.\nNOT\nNo puffed shoulder, no gathers, no warm accent.\nFASHIONPEDIA TERMS\ncrop (top)\nturtle (neck)\ntight (fit)\nthree quarter (length)\npencil\nfloor (length)\nasymmetrical\nslit\nPATTERN\n\nPattern: 3 of 4 pieces drafted; drafted by the pattern engine once you enter your measurements: the princess seams.\n\nOpen in the studio\nNEXT LOOK\nCOMET\n\nEvery picture on this page is rendered from SZUGAR Studio's own 3D figure, with the same garment in every shot. The looks are ideas to open, change and draft in the studio; nothing here is for sale.\n\nPage structure after Editorial Portfolio Chapters (MIT). Design method, vocabulary and their licences: credits and licences.",
+  "log": [
+    "[warning] [.WebGL-0x316c003bb600]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[warning] [.WebGL-0x316c003bb600]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[warning] [.WebGL-0x316c003bb600]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[warning] [.WebGL-0x316c003bb600]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)"
+  ]
+}

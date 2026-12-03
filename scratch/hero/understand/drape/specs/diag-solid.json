@@ -1,0 +1,5 @@
+{"body":"smooth-probe","bodice":true,"old":true,"outDir":"renders/diagnose","shots":[
+{"view":"front","label":"current engine: same piece, matte","file":"old-front.png"},
+{"view":"three","label":"current engine 3/4","file":"old-three.png"},
+{"view":"side","label":"current engine side","file":"old-side.png"},
+{"view":"hip","label":"current engine hip","file":"old-hip.png"}]}

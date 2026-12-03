@@ -1,0 +1,7 @@
+{"wraps":["wrap-left-shallow"],"bodice":true,"body":"b175-87-65-93","outDir":"renders/iter","shots":[
+{"view":"front","label":"wrap-left-shallow front","file":"wrap-left-shallow-front.png"},
+{"view":"three","label":"wrap-left-shallow 3/4","file":"wrap-left-shallow-three.png"},
+{"view":"side","label":"wrap-left-shallow side","file":"wrap-left-shallow-side.png"},
+{"view":"sideR","label":"wrap-left-shallow side other","file":"wrap-left-shallow-sideR.png"},
+{"view":"back","label":"wrap-left-shallow back","file":"wrap-left-shallow-back.png"},
+{"view":"hip","label":"wrap-left-shallow hip","file":"wrap-left-shallow-hip.png"}]}
