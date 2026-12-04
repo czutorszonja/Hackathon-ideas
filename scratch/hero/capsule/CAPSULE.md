@@ -21,6 +21,8 @@ Facts checked in code for this synthesis (main tree, read only):
 
 **Headline:** "9 pieces. 27 garments." Each of the 27 is a different **set of pieces**. Colourways are a secondary note ("each in two colours") and are never counted as garments. If proof P5 shows the waist lap over the shorts failing, the nine one-pieces drop out and the headline becomes "9 pieces. 18 garments."
 
+**Sleeve collection (founder's request, 4 Dec; §1.3).** Three more pairs of sleeves zip onto the crew top's cap, beside the Long sleeves: elbow, three-quarter bell and wrist bishop. The Nine stays the hero. The sleeves are its first add-on: **"Add the sleeve collection: 3 more pieces, 21 more garments, 48 in all."** Every sleeve adds exactly 7 garments (the top alone, 3 dresses, 3 one-pieces). Headline options are in §1.3.
+
 ### 1.1 Palette
 
 Three rich neutrals and one accent. There are no metallics, no prints and no chrome. Every piece is fine wool crepe on both faces, so a top and lower in the same colour read as one garment. The one exception is the waistcoat's oxblood face; see the note under the table.
@@ -51,7 +53,7 @@ That is why all 18 top-plus-lower cells can be shown as true one-pieces.
 
 All pieces use the six existing kinds, and every cut field is status D. No new join, drafter, kind or verb is needed. In the cut JSON, **never** pass `sleeve.shape` with a non-custom profile, because the normaliser silently discards it. **Never** pass a `leg.shape` above the straight values (0.8/0.75), because design-spec honours it and the leg goes baggy. Set `profile:'straight'` and the leg `silhouette` explicitly every time, because the defaults are bishop and wide.
 
-Stable uids, for the shelf, the walkthrough and saved looks: `n-tee, n-waistcoat, n-sleeves, n-mini, n-knee, n-midi, n-shorts, n-bermuda, n-trouser`.
+Stable uids, for the shelf, the walkthrough and saved looks: `n-tee, n-waistcoat, n-sleeves, n-mini, n-knee, n-midi, n-shorts, n-bermuda, n-trouser`. The sleeve collection (§1.3) adds `n-elbow, n-bell, n-bishop` (and `n-puff` only if the founder approves it at P7).
 
 | # | uid | Name | Description | Fabric (side 1 / side 2) | Colour (side1 / side2) | Joins | Kind + exact cut |
 |---|---|---|---|---|---|---|---|
@@ -65,12 +67,63 @@ Stable uids, for the shelf, the walkthrough and saved looks: `n-tee, n-waistcoat
 | P8 | n-bermuda | **Knee legs** | Straight, pressed knee-length legs. On the shorts they make tailored bermudas, which turns the very short base into an everyday system. | crepe / crepe | Ink / Camel | Takes the trouser-leg join | `trouser-leg` `{leg:{length:'knee',silhouette:'straight',crease:true}}` (no shape override) |
 | P9 | n-trouser | **Ankle legs** | Slim, pressed ankle-length legs (column, tapered to a 0.5 × join hem, about 34.5 cm). On the shorts they make tailored trousers. The hem falls to the ankle bone. | crepe / crepe | Ink / Camel | Takes the trouser-leg join | `trouser-leg` `{leg:{length:'ankle',silhouette:'column',shape:{knee:0.64,hem:0.5},crease:true}}` |
 
-Systems at a glance: **tops** (P1 and P3 in Pearl/Ink, P2 in Camel/Oxblood); **skirt** (P4-P6 in Ink/Camel); **trousers** (P7-P9 in Ink/Camel).
+Systems at a glance: **tops** (P1 and P3 in Pearl/Ink, P2 in Camel/Oxblood); **skirt** (P4-P6 in Ink/Camel); **trousers** (P7-P9 in Ink/Camel). With the sleeve collection: **sleeves** (P3 plus S1-S3 in §1.3, all Pearl/Ink, all zip onto P1's cap; one pair at a time).
 
 **Fit (mustFix: never boxy).** The capsule sample opens in made to measure on the display figure (`SAMPLE_FIGURE`; the same mode `set_fit` sets), so every join and the bodice waist follow the body.
 - If made to measure cannot be the default, use **auto bands** (lower band A: skirt 104 / leg 69). **Never force band B.** In band B the skirt is 114 cm against a 93 cm hip and the bodice waist stays loose even fully laced.
 - Proof P1 must show no "waist loose" warning on either top.
 - Luxe display hides the zips, bands and lacing (`garment-mesh.js buildOutfit ctx.luxe`). Proof P2 checks the skirt seam (36 cm below the waist, proposed) for a silhouette break.
+
+### 1.3 Sleeve collection
+
+The founder asked (4 Dec): "can you also make the detachable sleeves in different styles and lengths to add to the collection?" This is the DoFF idea from her first collection (a bodice with detachable sleeves), done as a set. **Four pairs of sleeves share one zip**, the no. 3 sleeve join on the crew top's 10 cm cap. You wear one pair at a time and swap them in seconds. Each pair is reversible Pearl/Ink like the crew top, so each one matches the top on both faces.
+
+**What the drafter offers, and what was kept.** `sleeve.js` / `design-spec.js` (proof worktree, commit bcf2fef): lengths elbow, three-quarter, wrist and hand (thumb loop); profiles straight, bell, bishop, puff, lantern, gauntlet, trumpet, sculpted and custom; cuff none or band (flare is concept, C); sides both, left or right. All of these are status D. Every candidate was rendered on the round-3 proof stage (warm clay figure, luxe, Finished, made to measure, self-lined), on the Pearl crew top over the Ink mini, from the front and the three-quarter view. The probe sheet is `scratch/hero/capsule/method/sleeve-probe.jpg`, made from a scratch copy, so the worktree is untouched. What it showed:
+- **Clean:** straight at elbow, three-quarter and wrist.
+- **Too much at the drafter defaults:** bell (hem 1.6 × the join; at three-quarter length it ends in a flipped-out flounce rim), bishop (a balloon), puff (a balloon at the elbow), and trumpet and sculpted (a flounce at the hand). These are costume volumes. Lantern and gauntlet are in the same family, so they are not in the collection.
+- **Refined when softened:** the same bell and bishop as `profile:'custom'` with smaller rings (cuts below). `pieceStatus` returns `drafted`, all D, with no clamps. The custom shape is the **only** legal way to pass `sleeve.shape` (§1.2 rule), and `deriveOptions` still maps them to the standard options bell and bishop (nearest profile).
+- **Not in the collection:** the hand length (the thumb loop reads sporty, not expensive) and one sleeve (`sides:'left'|'right'` reads as costume on an everyday top).
+
+**The pieces.** All are fine wool crepe on both faces, `drape:'medium'`, `edges:'clean'`, `reversible:true`, and take the sleeve join (crew top only).
+
+| # | uid | Name (shelf) | Description | Colour (side 1 / side 2) | Kind + exact cut | Garment word |
+|---|---|---|---|---|---|---|
+| P3 | n-sleeves | **Long sleeves** (in the Nine) | Plain straight wrist sleeves | Pearl / Ink | `sleeve` `{sleeve:{length:'wrist',profile:'straight',cuff:{type:'none'}}}` (as §1.2; a 10 cm snap wrist split is added, because the hem is 22.9 cm round) | Long-sleeve |
+| S1 | n-elbow | **Elbow sleeves** | Straight sleeves ending 1 cm below the elbow. The everyday tee-to-blouse move. | Pearl / Ink | `sleeve` `{sleeve:{length:'elbow',profile:'straight',cuff:{type:'none'}}}` | Elbow-sleeve |
+| S2 | n-bell | **Bell sleeves** | Three-quarter length (halfway from the elbow to the wrist), close to the elbow, then a soft bell. A gentle flare, not a flounce. | Pearl / Ink | `sleeve` `{sleeve:{length:'three-quarter',profile:'custom',shape:{elbow:0.8,wrist:0.95,hem:1.2},folds:'flared',cuff:{type:'none'}}}` | Bell-sleeve |
+| S3 | n-bishop | **Bishop sleeves** | Wrist length, softly full below the elbow and gathered into a 6 cm band cuff. The polished-blouse sleeve. | Pearl / Ink | `sleeve` `{sleeve:{length:'wrist',profile:'custom',shape:{elbow:0.88,wrist:1.05,hem:0.62},folds:'gathered',cuff:{type:'band',lenCm:6}}}` (wrist split added) | Bishop-sleeve |
+| (S4) | n-puff | **Soft puff sleeves**: optional, only if the founder approves at P7 | Elbow length, a small gathered fullness, and a 4 cm elbow band | Pearl / Ink | `sleeve` `{sleeve:{length:'elbow',profile:'custom',shape:{elbow:1.0,wrist:0.75,hem:0.72},folds:'gathered',cuff:{type:'band',lenCm:4}}}` | Puff-sleeve |
+
+- **Why all Pearl/Ink.** Each sleeve has the crew top's two faces, so every sleeved top matches itself on either face, and every dress or one-piece can be shown on Ink (§1.1 Matching faces). That keeps the count honest (below). It also keeps the palette at three neutrals: no camel or oxblood sleeves on a pearl top. Other colourways are a partner matter (§4.3) and are never counted.
+- **Known render notes.** In the live studio, which is not self-lined, the inside of a bell shows the other face at the flare, just as a real reversible bell would. P7 shows both versions so the founder can judge it. The custom profile's look-card word is "sculpted sleeve" (`design-spec.js` `words.custom`), so capsule copy always uses the piece's **garment word** above. That word is a data field in `capsule.js`, not an enum.
+
+**Which tops take them.**
+- **Crew top: all four.** This is the only top in the Nine with the sleeve join.
+- **Waistcoat: no.** It could carry armlets (`shoulder.armlets:true`, a 5 cm band round the upper arm that carries the zip), but the probe (bottom right of the sheet) shows bare bands, cap tabs at the shoulder and a visible zip line on the arm. That breaks the waistcoat's clean V and looks like hardware, not an expensive everyday piece. It would also cost the demo's honest refusal (§3.2 Turn B). The waistcoat stays sleeveless and refuses every sleeve with `missing-join`. The square tank is the same.
+- **Partner tops** cut with a cap shoulder (Pipacs's boat-neck tee, §4.3) take the whole collection. That is the open standard at work.
+
+**Count and headline (counting rule unchanged: different sets of pieces only).**
+- Top states: crew top alone, crew top + each of the 4 sleeves, waistcoat = **6** (7 with S4).
+- Garments = 6 tops alone + 6 lowers alone + 6 × 6 top-plus-lower sets = **48** (12 pieces). With S4: 13 pieces, 55 garments.
+- Each sleeve adds 7 rows: the sleeved top, 3 dresses (mini, pencil, midi) and 3 one-pieces (playsuit, bermuda playsuit, jumpsuit). All are distinct piece sets, and all can be shown tonal on Ink.
+- Not counted: two sleeve pairs at once (one sleeve module per bodice: the attach is refused as `occupied`), any sleeve on the waistcoat (`missing-join`), and colourways or reversals.
+- P5 fallback (no one-pieces): 6 + 6 + 6 × 3 = **30** with the collection (18 for the Nine alone).
+- Headline options:
+  1. **Recommended:** keep **"9 pieces. 27 garments."** as the hero, with the add-on line "Add the sleeve collection: 3 more pieces, 21 more garments, 48 in all." The brand name stays the Nine, and the add-on shows the system growing.
+  2. "12 pieces. 48 garments." It is a bigger number but loses "Nine". Use it only if the founder prefers the number to the name.
+  3. Supporting beat (How it works, collection page): **"Every sleeve adds 7 garments."**
+
+**How the sleeves appear.**
+- **Studio shelf (Create).** Under "Can attach", the sleeves sit in their own **Sleeves** row: a flat icon per pair and a chip such as "Elbow · straight", "Three-quarter · bell", "Wrist · cuffed". When the crew top has no sleeves, each pair shows **Attach**. When one pair is worn, the others show **Swap** (`change_outfit swap`, same kind, so an extension swap is clean: nothing zips onto a sleeve). When the waistcoat is worn, the row is folded under "Needs the crew top" and offers no button, as Long sleeves is today. The counter becomes "N of 12 pieces worn · M of 48 found" once the collection is on the shelf. The live label uses the garment word: "Bell-sleeve top + midi skirt", or "Bishop-sleeve pencil dress" when every face is Ink.
+- **Home.** The hero loop stays seven frames on the Nine. Under the grid, a "+ Sleeve collection" switch adds three top rows: the grid grows from 4 × 7 to **7 × 7** (the corner and 48 garments), and the counter ticks 27 → 48. A small strip shows the four sleeves flat with "One zip. Four sleeves."
+- **Collection.** A new page `studio/collection/sleeves/` shows the four pairs on the Pearl crew top (front and three-quarter), then the 7 garments each one makes. The look pages' "Also makes" lists the sleeve variants of their sets. One optional preset, `bell-top` ("Bell-sleeve top + midi skirt": crew top and bell sleeves Pearl, mini and midi Ink), is added only if the `DESIGNED_PRESETS` budget keeps the first-call margin at 300 or more after C2C re-measures it. Otherwise the sleeves live on the collection page only.
+- **Assistant.**
+  - "Swap to bell sleeves" (or elbow, bishop, long, cuffed) is a 2-call turn: `website_get_studio_state`, then `change_outfit {do:'swap', piece:<worn sleeve>, with:'n-bell'}`, or `attach` if no sleeve is worn.
+  - With the waistcoat on, the same words get the `missing-join` refusal and the offer to swap in the crew top.
+  - The assistant learns the sleeve names from the shelf in `get_studio_state`. So **the hocon instructions do not change** (4,931 of 4,940), and there is no new verb or enum.
+  - The no-key walkthrough gets one intent, `sleeve-style` (§3.3). The 90-second route is unchanged; Turn D (§3.2) is optional.
+- **Partner sites.** **Pipacs stocks the sleeve collection**: the same four pairs, tagged "Fits the Nine: zips onto your crew top's cap". It adds its own colourways (Camel/Ink elbow sleeves, Camel/Ink bell sleeves), which are partner colourways and are never counted. Its cap-shoulder boat-neck tee takes all of them. This shows that a sleeve from one shop fits a top from another.
+- **Remnant Room.** The Pearl and Ink crepe cards add "cuts one pair of sleeves" lines. A remnant length is measured from the drafted pattern at C3C, not guessed here.
 
 ---
 
@@ -114,6 +167,17 @@ Columns are pieces. Each row is a unique set of pieces.
 
 Count check: 3 tops + 6 lowers + 3×3 dresses + 3×3 one-pieces = 27, and every row has a distinct set of pieces. Not possible, so not in the matrix: sleeves on the waistcoat (no sleeve join, which is the demo's refusal), both skirt lengths at once, and both pairs of legs at once.
 
+**With the sleeve collection (§1.3): 48.** Rows 28-48 repeat rows 2, 13-15 and 22-24 with S1, S2 or S3 in place of P3. Each sleeve gives 7 rows, and the matched face is Pearl or Ink for the top alone, otherwise Ink:
+
+| Rows | Sleeve | Top alone | Dresses (mini / pencil / midi) | One-pieces (playsuit / bermuda playsuit / jumpsuit) |
+|---|---|---|---|---|
+| 28-34 | S1 Elbow sleeves | Elbow-sleeve top | Elbow-sleeve mini / pencil / midi dress | Elbow-sleeve playsuit / bermuda playsuit / jumpsuit |
+| 35-41 | S2 Bell sleeves | Bell-sleeve top | Bell-sleeve mini / pencil / midi dress | Bell-sleeve playsuit / bermuda playsuit / jumpsuit |
+| 42-48 | S3 Bishop sleeves | Bishop-sleeve top | Bishop-sleeve mini / pencil / midi dress | Bishop-sleeve playsuit / bermuda playsuit / jumpsuit |
+| (49-55) | (S4 Soft puff, if approved) | Puff-sleeve top | Puff-sleeve mini / pencil / midi dress | Puff-sleeve playsuit / bermuda playsuit / jumpsuit |
+
+Count check with the collection: 6 tops + 6 lowers + 6×3 dresses + 6×3 one-pieces = 48, all distinct piece sets. Two sleeve pairs at once are not possible (`occupied`), so they are not counted. In `capsule.js`, `NINE_GARMENTS` keeps the 27 rows, and `SLEEVE_GARMENTS` holds rows 28-48, so the Nine's headline count never depends on the add-on.
+
 **Named outfits** (separates and colour stories used in the demo, collection and proofs; each one is a row above):
 - **Tee + mini**: row 10's pieces as separates. Pearl tee over an Ink mini. The page opens on this.
 - **Long-sleeve top + trousers** ("Flight"): row 24's pieces as separates. Pearl top over Ink trousers.
@@ -122,6 +186,7 @@ Count check: 3 tops + 6 lowers + 3×3 dresses + 3×3 one-pieces = 27, and every 
 - **Sleeveless jumpsuit**: row 27, all Camel.
 - **Oxblood evening**: row 18's pieces as separates. Waistcoat reversed to Oxblood over an Ink midi skirt. This is the only place the accent appears.
 - **Waistcoat + bermudas**: row 26's pieces as separates. Camel waistcoat over Ink bermudas.
+- Sleeve collection: **Bell-sleeve top + midi skirt** (row 38's pieces as separates: Pearl top and bell sleeves over an Ink mini and midi); **Bishop-sleeve pencil dress** (row 44, all Ink); **Elbow-sleeve top + bermudas** (row 33's pieces as separates: Pearl over Ink).
 
 ---
 
@@ -197,6 +262,13 @@ The figure now wears the **Waistcoat pencil dress**, all Camel.
 
 The figure now wears **Long-sleeve top + trousers** (Pearl over Ink, separates), so the label shows the naming rule a second time.
 
+*Turn D (optional, sleeve collection; it fits only if a beat is trimmed, otherwise it goes in the long video).* "Swap to bell sleeves."
+1. `website_get_studio_state`.
+2. `change_outfit {do:'swap', piece:'n-sleeves', with:'n-bell'}`.
+3. The reply: "Bell sleeves on, on the same zip. Bell-sleeve top + trousers."
+
+That is 2 calls. Asked with the waistcoat on, the same sentence gets the `missing-join` refusal from Turn B.
+
 **78-90 s, Your looks.**
 1. **Open Dinner**: the camel dress returns exactly as saved.
 2. **Open Flight**.
@@ -220,6 +292,10 @@ New file `studio/samples/capsule-walkthrough.json`, in the same format as `hero-
   { "id": "sleeves-on-waistcoat", "kind": "styling", "match": ["\\bsleeves?\\b.*\\b(waistcoat|it)\\b", "\\b(waistcoat)\\b.*\\bsleeves?\\b"],
     "calls": [{ "tool": "change_outfit", "args": { "do": "attach", "piece": "n-sleeves" } }],
     "reply": "{refusal} The crew top has the sleeve zip. Say \"swap in the crew top\" and I will." },
+  // sleeve collection (§1.3): swap the worn pair for the named one, or attach it; refused on the waistcoat
+  { "id": "sleeve-style", "kind": "styling", "match": ["\\b(elbow|bell|bishop|cuffed|long|puff)[- ]sleeves?\\b"],
+    "calls": "{sleeveStyle}",  // handler: worn sleeve -> swap {piece: worn, with: named}; none worn -> attach named; no sleeve join -> attach (refused, missing-join)
+    "reply": "{sleeveName} on, on the same zip at the crew top's cap. {label}. {refusals}" },
   { "id": "dinner", "kind": "styling", "match": ["\\b(dinner|evening|sleeveless)\\b"],
     "calls": [
       { "tool": "change_outfit", "args": { "do": "remove",  "piece": "n-sleeves" }, "if": "worn:n-sleeves" },
@@ -254,6 +330,7 @@ New file `studio/samples/capsule-walkthrough.json`, in the same format as `hero-
 
 - `if` guards and the `{matchFaces}`/`{reverseTo}`/`{attachNamed}` handlers are new, generic helpers in `sample-walkthrough.js`. They replace the Lode-only `wornWrap/wrapSide/shelfWrap/ensureWrap/gather` helpers.
 - Piece names are resolved by `findPiece` (uid or name).
+- Sleeve collection: the `sleeves-on-waistcoat` intent gets the guard `"if": "worn:n-waistcoat"` and attaches the **named** sleeve (`{sleeveNamed}`, default `n-sleeves`). Without the guard, "put the bell sleeves on it" with the crew top worn would be refused by mistake. `{sleeveStyle}` is one more generic handler beside `{attachNamed}`.
 - If the guard syntax is too much for the engine, a fixed script for the demo's start state is acceptable. The judged route starts from a known state.
 - Every reply is labelled "Prepared example".
 
@@ -294,15 +371,15 @@ Both become **independent designers who cut extra pieces to the same Fit Standar
 
 - **Pipacs (tops):**
   - Square tank: Ink / Oxblood. If the founder chooses the waistcoat for the Nine, the tank lives here; it has no sleeve join, so it refuses sleeves.
-  - Elbow sleeves: Pearl / Ink.
+  - **The sleeve collection** (§1.3): Long, Elbow, Bell and Bishop sleeves in Pearl / Ink, the same pieces as the Studio shelf, plus Pipacs colourways Camel / Ink elbow and bell sleeves (colourways, never counted). The elbow sleeves listed here before are now S1.
   - Funnel-neck long-sleeve top: Pearl / Ink, bodice `neck:{style:'funnel'}`.
-  - Boat-neck tee: Ink / Camel.
+  - Boat-neck tee: Ink / Camel, cut with `shoulder:{style:'cap'}`, so it carries the sleeve join and takes the whole sleeve collection.
 - **Kavics (lowers):**
   - Maxi length: straight, Ink / Camel.
   - Pleated mini base: knife pleats, Ink / Camel.
   - Cropped column legs: Ink / Pearl.
   - Floor column legs: Camel / Ink.
-- Data only. Cut JSON uses the same rules as §1.2: no shape overrides, straight or column legs, straight sleeves. `catalogue.json`, `brand/pieces` renders via `render-pieces.cjs`, and `shop.cases` are rewritten.
+- Data only. Cut JSON uses the same rules as §1.2: no shape overrides, straight or column legs, straight sleeves (the sleeve collection's two `custom` cuts in §1.3 are the only exception, copied exactly). `catalogue.json`, `brand/pieces` renders via `render-pieces.cjs`, and `shop.cases` are rewritten.
 - The partner Fit Standard pages lose the wrap-zip row when the standard drops it (§5, C3B).
 
 ### 4.4 The Remnant Room (`fabric-shop/`)
@@ -321,6 +398,7 @@ It sells the fabrics to make or remake the Nine.
   - `lookName` implements the naming rule (§2): top state + lower state, joined names only on matching faces.
   - It also builds the counter "N of 9 pieces worn · M of 27 found".
   - `REFUSE` strings lose the wrap and Lode wording. New strings: `missing-join` reads "The {top} has no sleeve zip. The crew top does."; `occupied` reads "The mini already has a length zipped on. Swap it instead."
+  - Sleeve collection: `occupied` becomes generic ("The {base} already has {ext} zipped on. Swap it instead.", so it also covers "The crew top already has sleeves zipped on"). `lookName` takes the worn sleeve's garment word (Long-, Elbow-, Bell-, Bishop-sleeve). The counter reads "of 12 / of 48" once the collection is on the shelf.
   - Also update `SAMPLE.help` ("Try: make it a dress · dinner · something for a flight · put the sleeves on the waistcoat"), `joinWhere` (drop wrap-zip), and NOTES (from `capsule.js`).
 - **`szugar_studio.hocon` (instructions now 4,931 of a 4,940 cap; the hard limit is under 5,000):**
   - Replace the example prompt "Design an asymmetric wrap maxi with one bare shoulder, from my reference photos." (83 characters) with "Make a dress for dinner from my nine pieces, then something to fly in." (70).
@@ -357,6 +435,8 @@ The §0 invariants from BUILD.md still apply. Every package touches only the fil
 | C3 | C3A Delete Lode · C3B Fit Standard drops wrap-zip (all four copies) + partner re-cut · C3C Remnant Room | suite green; md5 copies identical; no `lode|wrap-extension|clasp` grep hits outside history docs |
 | C4 | C4A Garment and stage tuning (old 5A) · C4B UX fix-up and brand guide (old 5B + 4C) · C4C Evidence (old 6A) | evidence map signed |
 
+**Sleeve collection (§1.3): no new wave and no new package.** It folds into C1A, C1C, C2A, C2B, C2C, C3B and C3C below (each marked "Sleeves:"). It adds no new kind, join, verb, enum or drafter, and makes no `standard.js` or hocon change. It goes through the same C1C stop: the founder approves P7 before any sleeve reaches Home, the collection or Pipacs.
+
 Old BUILD waves: **4A** (prepared drape + Lode lookbook) is dropped and replaced by C1C/C2B. **4B** copy sweep is folded into C2A/C2C. **4C** brand guide goes to C4B. **5A, 5B and 6A** are retargeted as C4A-C4C.
 
 ### Ownership matrix
@@ -364,7 +444,8 @@ Old BUILD waves: **4A** (prepared drape + Lode lookbook) is dropped and replaced
 | File / area | C0A | C1A | C1B | C1C | C2A | C2B | C2C | C3A | C3B | C3C | C4 |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | `scripts/drape/*`, `studio/media/hero/drapes.json` + wrap and clasp GLBs, `docs/hero/drape/*`, `scripts/tests/drape-hash`, `drape-manifest` | **delete** | | | | | | | | | | |
-| `studio/js/capsule.js` (new) | | **own** | | | read | read | read | | | | A |
+| `studio/js/capsule.js` (new; with `SLEEVE_PIECES`, `SLEEVE_GARMENTS`) | | **own** | | | read | read | read | | | | A |
+| `studio/collection/sleeves/` (new, sleeve collection page) | | | | | | **own** | | | | | C |
 | `studio/js/app.js` (`loadSample('capsule')`, imports, wrap entries in `BASE_OF`/`SLOT_OF`, `canAttachHere` wrap filter, `piecesInLook` hero detail) | | own (sample route only) | | | **own** (de-Lode) | | | own (drop hero import) | | | |
 | `studio/js/preview3d.js` l.19 `MANNEQUIN_COLOR` | | | **own** | | | | | own (`WRAP_STILL`, clasp material) | | | A |
 | `studio/js/lookbook-plan.js` (`FORM_TONES.plaster`, capsule lookbook) | | | own (tone) | | | **own** (plan) | | | | | |
@@ -410,6 +491,12 @@ Old BUILD waves: **4A** (prepared drape + Lode lookbook) is dropped and replaced
   - Sleeves on the waistcoat give `missing-join`.
   - Joins at auto bands come to 104/69/37.
   - No cut contains a `sleeve.shape` with a non-custom profile, or a `leg.shape` above 0.8/0.75.
+- Sleeves: `capsule.js` adds `SLEEVE_PIECES` (S1-S3 with the exact cuts in §1.3, plus S4 behind a flag until P7), `SLEEVE_GARMENTS` (rows 28-48 of §2) and a `garmentWord` per sleeve. `pieceByUid` finds them. `loadCapsule` puts them on the shelf after the Nine (with `opts.sleeves !== false`). Tests:
+  - Each sleeve drafts with `ok` and `drafted` status (all D, no clamps beyond the wrist split).
+  - The 48 sets are unique.
+  - Swapping any worn sleeve for any other is accepted.
+  - Attaching a second pair gives `occupied`; any sleeve on the waistcoat gives `missing-join`.
+  - Only S2-S4 carry a `sleeve.shape`, and only with `profile:'custom'`.
 
 **C1B Stage tone, camel and fit defaults.**
 - Set `MANNEQUIN_COLOR = '#7E6A5E'` (`preview3d.js` l.19), `FORM_TONES.plaster = '#7E6A5E'` (`lookbook-plan.js` l.231; drop the espresso form for pale tops), and `FIGURE_SURFACES.standard.color = '#7E6A5E'` (`display-figure.js`): the warm mid clay decided at proof round 2. No test pins these values.
@@ -420,6 +507,7 @@ Old BUILD waves: **4A** (prepared drape + Lode lookbook) is dropped and replaced
 **C1C Proof renders.**
 - `render-stills.cjs` gets a `--set capsule-proof` shot list (§6). Run it against Studio on :8080 in Finished material mode.
 - Output goes to `scratch/hero/capsule/proofs/`, which is git-ignored, plus a contact sheet `proofs/index.html`.
+- Sleeves: add the P7 shots (§6) and the sleeve flats for `pieces.jpg`. `capsule-contact-sheet.py` gets a P7 sheet. The probe `method/sleeve-probe.jpg` is the starting point and is not a proof.
 - **Stop. Show the founder. Nothing in C2 starts before her yes**, or before her chosen changes have been folded back into `capsule.js`.
 
 **C2A Naming rule and assembly de-Lode.**
@@ -430,16 +518,19 @@ Old BUILD waves: **4A** (prepared drape + Lode lookbook) is dropped and replaced
 - `pieces-panel.js` l.315: remove the wrap reselect. `design-dock.js` loads the capsule sample.
 - Tests rewritten on capsule fixtures (they were Lode fixtures): assembly (10), saved-looks, assemble-actions, pieces-panel, stage-api (wrap cases removed), creator-browser sample route, design-ui/collection Lode cases.
 - New test: naming-rule cases (Tee + mini; matched becomes dress; one reversed piece drops back to separates).
+- Sleeves: `lookName` takes the sleeve's garment word; `occupied` becomes generic; `pieces-panel.js` gets the Sleeves row (Attach, Swap when a pair is worn, folded under "Needs the crew top" on the waistcoat); the counter reads "of 12 / of 48". Tests: naming with each sleeve ("Bell-sleeve top + midi skirt", "Bishop-sleeve pencil dress"); the shelf shows Swap, not Attach, when a pair is worn.
 
 **C2B Home, How it works, collection, presets.**
 - §4.1 and §4.2: `index.html`, `render-hero-stills.cjs` (the 7-frame loop + poster), `build-collection.mjs`, `studio/collection/*`, `media/looks/*` (all re-rendered), and `PRESETS` replaced with the six looks. The page now opens on `tee-mini`.
 - The capsule lookbook goes in `lookbook-plan.js`.
+- Sleeves: the Home "+ Sleeve collection" switch (the grid goes from 4 × 7 to 7 × 7; 27 → 48) and the "One zip. Four sleeves." strip; `studio/collection/sleeves/` in `build-collection.mjs`; the sleeve variants in "Also makes"; and the optional `bell-top` preset only if C2C's re-measure keeps the margin at 300 or more. Tests: collection (sleeve page), presets (7 ids if `bell-top` goes in).
 - Tests: presets (29 refs; "opens on ORBIT" becomes "opens on tee-mini"; the `FACE_COLOURS` = 11 assertion **stays true**), lookbook-plan (27), preview3d-design (25), design-page (21), collection (11), pieces-panel (7), design-agent (5), design-spec (4), views (3), design-ui (2), agentified (1), `tests/helpers/silhouette.mjs`.
 
 **C2C Assistant, walkthrough, knowledge.**
 - Change the hocon example and wording (§4.5) and `DESIGNED_PRESETS` (the six ids). Rewrite `design-notes.js` and `knowledge/26-puzzleware.md`.
 - Complete `capsule-walkthrough.json`. In `sample-walkthrough.js`, replace the wrap helpers with the generic `if` guards and the `matchFaces / reverseTo / attachNamed / removeNamed / reverseNamed` handlers.
 - Tests: sample-walkthrough (the §3.2 turns A, B and C run without a key and end in the saved looks Dinner and Flight); skills-pack topic count; the agent budget test (instructions ≤ 4,940, first-call margin ≥ 300).
+- Sleeves: the `sleeve-style` intent and the `{sleeveStyle}`/`{sleeveNamed}` handlers; the `worn:n-waistcoat` guard on the refusal intent; one line in `design-notes.js` and `knowledge/26-puzzleware.md` ("four sleeves share the crew top's zip; one pair at a time; swap one for another"). **No hocon change**: the shelf in `get_studio_state` names the sleeves. Tests: Turn D ("swap to bell sleeves") runs without a key in 2 calls; the same words with the waistcoat on give `missing-join`.
 
 **C3A Delete Lode.**
 - Delete:
@@ -456,14 +547,16 @@ Old BUILD waves: **4A** (prepared drape + Lode lookbook) is dropped and replaced
 **C3B Fit Standard and partners.**
 - Drop `JOINS['wrap-zip']`, the skirt-base `optionalJoins`, `MODULE_KINDS['wrap-extension']` and the `canJoin` side branch from **all four** `standard.js` copies in one commit. Keep `WAIST_LAP`, `ADJUSTERS` and the bands. Run `sync.mjs` and the md5 check.
 - Re-cut Pipacs and Kavics (§4.3): `_template`, `catalogue.json`, `render-pieces.cjs` renders, `shop.cases`.
+- Sleeves: the Pipacs catalogue lists the sleeve collection plus its two Camel/Ink colourways, and the boat-neck tee takes the cap shoulder. A `shop.cases` entry checks that a Pipacs sleeve attaches to the Nine's crew top in Studio.
 
-**C3C Remnant Room.** §4.4 changes in `catalog.js` and `index.html`, plus its tests.
+**C3C Remnant Room.** §4.4 changes in `catalog.js` and `index.html`, plus its tests. Sleeves: "cuts one pair of sleeves" lines on the Pearl and Ink crepe cards, with lengths taken from the drafted patterns.
 
 **C4A Tuning.** Tune the garments and stage on the capsule pieces:
 - the bodice waist at made to measure;
 - the skirt seam (36 cm below the waist, proposed);
 - slit flash;
-- camel against the figure.
+- camel against the figure;
+- the sleeves: the bell's inside at the flare in the live (not self-lined) stage, and the bishop's gather at the cuff.
 
 If the founder asked for a fuller build at P6, change the `display-figure.js` geometry here (for example 89 / 69 / 96). That touches luxe-geometry and the 7 starter-dependent tests.
 
@@ -500,6 +593,7 @@ Render on the warm clay figure (#7E6A5E) in Finished material mode, luxe display
 | P4 | **Oxblood evening** | waistcoat reversed to Oxblood + Ink mini and midi. P4a satin face, P4b crepe face, plus a P4b-alt square tank in the same colours. | the one accent; satin or crepe; **waistcoat or square tank** |
 | P5 | **Sleeveless jumpsuit**, plus a small **Long-sleeve top + trousers** | waistcoat, shorts and ankle legs, all Camel; crew top and sleeves Pearl + shorts and legs Ink | that the waist lap over the shorts renders (this gates the 9 one-pieces and the "27" headline); the slim column trousers |
 | P6 | **Garment grid contact sheet** + figure check | 27 small thumbnails in the §3.1 layout, plus one P1 frame on the current build beside a fuller medium build if `?figure=` allows it | the "few pieces, many garments" read at a glance; whether the figure should go a size fuller (C4A) |
+| P7 | **Sleeve collection** (§1.3) | The Pearl crew top over the Ink mini with each pair (Long, Elbow, Bell, Bishop, and Soft puff as the optional fifth), from the front, three-quarter and back; **Bell-sleeve midi dress** and **Bishop-sleeve pencil dress**, all Ink; the Pearl bell self-lined beside the live stage (inside showing Ink); and the 7 × 7 grid | that each sleeve stays everyday and expensive (no costume volume); whether Soft puff joins; whether the bell's Ink inside is acceptable; the 48-garment grid read |
 
 Questions for the founder with the proofs, all yes/no or pick-one:
 1. Waistcoat or square tank as the sleeveless top?
@@ -507,6 +601,8 @@ Questions for the founder with the proofs, all yes/no or pick-one:
 3. Pearl or ivory?
 4. Is the figure the right build and tone?
 5. Lead the grid with all 27, or with the 18 dresses and one-pieces?
+6. Sleeve collection: Elbow, Bell and Bishop as proposed? Add Soft puff (13 pieces, 55 garments) or not?
+7. Headline: keep "9 pieces. 27 garments." with the sleeve add-on line (recommended), or lead with "12 pieces. 48 garments."?
 
 ---
 
@@ -526,5 +622,6 @@ Questions for the founder with the proofs, all yes/no or pick-one:
 | Delete drape-hash before figure changes; `?sample=capsule` first; ORBIT and 11-colour locks later (J2) | C0A, then C1, then C2B |
 | No new verb or enum; hocon example of equal or shorter length (J1, J2) | §4.5: 83 → 70 characters; budget re-measured in C2C |
 | Keep `standard.js` identical; no waist join (J2). **Open at proof round 2:** the 36 cm mini moves the skirt-length join (`JOINS['skirt-length'].distanceBelowWaistCm` 30 → 36). The proofs draw it through the **proof cut** only (`garment-mesh.js setProofCut`, on for the capsule sample: the 3D join at 36 cm, the lengths trimmed so their hems stay as drafted); `standard.js` and the 2D drafts still say 30. If the founder approves it, all four Fit Standard copies change in one commit (C3B), otherwise the mini stays at 30 cm | Dresses read through matching faces and `lookName`. C3B removes wrap-zip from all four copies in one commit. |
-| Waist lap over the shorts verified before counting the one-pieces (J3) | P5 gates the 9 one-pieces |
+| Waist lap over the shorts verified before counting the one-pieces (J3) | P5 gates the 9 one-pieces (and the 12 sleeve-collection one-pieces: fallback 30) |
+| Sleeve collection counted honestly; no costume volume (founder, 4 Dec) | §1.3 and §2: each sleeve adds 7 distinct piece sets, all Pearl/Ink so every dress and one-piece can be shown tonal; two pairs at once and sleeves on the waistcoat not counted; the drafter-default bell, bishop, puff, trumpet and sculpted rejected on the probe; P7 gates it |
 | Approval first (J1, J2, J3) | C1C stop and §6 |
