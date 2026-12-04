@@ -45,8 +45,8 @@ test('DESIGN_SCHEMA stays inside the runtime strict subset', () => {
   };
   walk(D.DESIGN_SCHEMA, 'design');
   // CUT has one sub-object per concern
-  // (Fit Standard 0.2 adds the skirt base's wrapZip and hemLip and the wrap extension's gather and clasp)
-  assert.deepEqual(Object.keys(D.CUT_SCHEMA.properties), ['body', 'neck', 'shoulder', 'sleeve', 'skirt', 'leg', 'hem', 'asym', 'wrap', 'slits', 'pleats', 'cutouts', 'wrapZip', 'hemLip', 'gather', 'clasp']);
+  // (Fit Standard 0.2 adds the skirt base's hemLip)
+  assert.deepEqual(Object.keys(D.CUT_SCHEMA.properties), ['body', 'neck', 'shoulder', 'sleeve', 'skirt', 'leg', 'hem', 'asym', 'wrap', 'slits', 'pleats', 'cutouts', 'hemLip']);
   // only name, brief.concept, brief.silhouette, note and pieces[].kind are required
   assert.deepEqual(D.DESIGN_SCHEMA.required, ['name', 'brief', 'note']);
   assert.deepEqual(D.DESIGN_SCHEMA.properties.brief.required, ['concept', 'silhouette']);
@@ -59,7 +59,7 @@ test('DESIGN_SCHEMA stays inside the runtime strict subset', () => {
 
 test('every vocabulary field carries its level, and its GarmentCode source where it maps', () => {
   for (const [sub, def] of Object.entries(D.VOCAB)) {
-    // a list or a scalar cut field (wrapZip, hemLip, clasp) is one field, levelled by its own name
+    // a list or a scalar cut field (hemLip) is one field, levelled by its own name
     const whole = def.t === 'list' || D.isScalar(sub);
     const fields = whole ? { [sub]: def } : def;
     for (const [f, fd] of Object.entries(fields)) assert.ok(D.FIELD_LEVEL[whole ? sub : `${sub}.${f}`], `${sub}.${f} has a level`);
@@ -517,11 +517,11 @@ test('deriveOptions is always valid against the unchanged MODULE_KINDS', () => {
 
 test('VOCAB_TEXT and JOIN_RULES_TEXT fit their caps and carry the credit', () => {
   // 2,300: the colour ids and the Fashionpedia term line (review); 2,650 since Fit Standard 0.2 added the
-  // wrap (gather, clasp), the base's wrapZip and hemLip, the waist lap, the finishes and edges. The text goes
+  // base's hemLip, the waist lap, the finishes and edges (the capsule dropped the wrap again). The text goes
   // in the start_design result, not the first call, so the first-call budget is unchanged.
   assert.ok(D.VOCAB_TEXT.length <= 2650, `VOCAB_TEXT ${D.VOCAB_TEXT.length}`);
   assert.ok(D.VOCAB_TEXT.endsWith('Parameters adapted from GarmentCode (MIT)'));
-  // 500, then 580 for the wrap's base rule (under a wrap, base wrapZip = its gather side) and the side-2 finishes
+  // 500, then 580 for the side-2 finishes (the wrap's base rule has gone again with the wrap)
   assert.ok(D.JOIN_RULES_TEXT.length <= 580, `JOIN_RULES_TEXT ${D.JOIN_RULES_TEXT.length}`);
   for (const w of ['halter*C', 'tiered*E', 'high-low', 'sides [both]|left|right', 'strapless bool', 'godet', 'profile']) assert.ok(D.VOCAB_TEXT.includes(w), w);
   assert.ok(!/!/.test(D.VOCAB_TEXT + D.JOIN_RULES_TEXT), 'no exclamation marks');

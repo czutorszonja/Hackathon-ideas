@@ -249,7 +249,7 @@ const mk = (kind, shape3d, extra = {}) => ({
   draftGirths: { bust: bandB.bust[1], waist: bandB.waist[1], hip: bandB.hip[1] }, shape3d, ...extra,
 });
 const FX = {
-  skirtBase: mk('skirt-base', { type: 'tube', anchor: 'waist', waistbandCm: 3.5, rings: [{ d: 0, circ: 79 }, { d: 20, circ: 108 }, { d: 30, circ: JS }] },
+  skirtBase: mk('skirt-base', { type: 'tube', anchor: 'waist', waistbandCm: 3.5, rings: [{ d: 0, circ: 79 }, { d: 20, circ: 108 }, { d: 36, circ: JS }] },
     { adjusters: [{ id: 'waist-tabs', takesInCm: 10, positions: 3, spacingCm: 2.5 }] }),
   skirtALine: mk('skirt-length', { type: 'tube', anchor: 'join:skirt-length', shape: 'a-line', rings: [{ d: 0, circ: JS }, { d: 20, circ: 132 }, { d: 43, circ: 152 }] }),
   skirtFlared: mk('skirt-length', { type: 'tube', anchor: 'join:skirt-length', shape: 'flared', rings: [{ d: 0, circ: JS }, { d: 30, circ: 200 }, { d: 66, circ: 286 }] }),
@@ -340,7 +340,7 @@ test('outfit: joins coincide (base join ring == extension top ring, position and
     const bottom = rowOf(base, 0, base.parts[0].grid.rows - 1);
     const top = rowOf(ext, 0, 0);
     assert.ok(maxDiff(bottom, top) < 1e-4, `${name}: skirt join rings coincide`);
-    near(bottom[1], prof0.waistY - GARMENT_MESH_CONSTANTS.SKIRT_JOIN_CM, 1e-4, `${name}: join 30 cm below the waist`);
+    near(bottom[1], prof0.waistY - GARMENT_MESH_CONSTANTS.SKIRT_JOIN_CM, 1e-4, `${name}: join at the standard skirt join (36 cm below the waist)`);
     const rj = ext.ringRows[0];
     near(measureRing(ext, rj), JS, JS * 0.02, `${name}: join circumference`);
   }

@@ -42,7 +42,7 @@ const BEFORE = [
   "REVERSIBLE PAIR", "make the wrap longer",
 ];
 
-const STUDIO_SCRIPTS = ["copy", "hero", "view", "views", "design-dock", "look-card", "pieces-panel", "panels", "ask-panel", "options-strip", "lookbook-view", "assembly", "design-notes"]
+const STUDIO_SCRIPTS = ["copy", "capsule", "view", "views", "design-dock", "look-card", "pieces-panel", "panels", "ask-panel", "options-strip", "lookbook-view", "assembly", "design-notes"]
   .map((f) => `studio/js/${f}.js`).concat(["studio/site.js"]);
 
 async function pages() {
@@ -119,7 +119,7 @@ test("empty states and the sample's edit placeholder say what to do next", async
   const pieces = await read("studio/js/pieces-panel.js");
   assert.match(pieces, /empty: "No pieces yet\. Describe a look or try a sample brief\."/);
   const { shelfText } = await import("../js/pieces-panel.js");
-  assert.equal(shelfText({ name: "Lode wrap, deep" }), "Lode wrap, deep", "the heading Can attach says where it is");
+  assert.equal(shelfText({ name: "Wide legs" }), "Wide legs", "the heading Can attach says where it is");
   const { STATUS } = await import("../js/copy.js");
   assert.equal(STATUS.readyMade, "Ready-made look");
 });

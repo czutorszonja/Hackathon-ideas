@@ -1,4 +1,4 @@
-// The look's name and status (UX-PLAN §2.2 item 1, BUILD 2C): "Lode", sentence case, with one status
+// The look's name and status (UX-PLAN §2.2 item 1, BUILD 2C): "Crew top and mini", sentence case, with one status
 // line ("Prepared example · Sample figure", "Your design · Fitted to your measurements") and, by the
 // name, "Your looks": a small menu of the looks saved in this browser and the looks made in this tab,
 // for reopening one. "How it was designed" (closed) sits at the end of the column (#look-how): the
@@ -21,7 +21,7 @@ export function modeWords(look) {
   return ["New"];
 }
 
-/** A look's name in sentence case: "ORBIT" -> "Orbit", "Lode mini" stays. */
+/** A look's name in sentence case: "ORBIT" -> "Orbit", "Crew top" stays. */
 export function lookName(name) {
   const t = String(name || "").trim();
   if (!t) return "";

@@ -36,7 +36,6 @@ import { draftSkirtBase, draftSkirtLength, SKIRT_LENGTH_DEFAULT_OPTIONS } from '
 import { draftShortsBase, draftTrouserLeg, TROUSER_LEG_DEFAULT_OPTIONS } from './shorts.js';
 import { draftBodice } from './bodice.js';
 import { draftSleeve } from './sleeve.js';
-import { draftWrap } from './wrap.js';
 import { validateCut, resolveCut, deriveOptions, design3d, pieceStatus, DRAPES } from '../design-spec.js';
 
 export { patternToSVG, patternToPrintTiles, estimateFabric, layoutToSVG, piecesOf, draftsOf };
@@ -49,19 +48,17 @@ export const MODULES = Object.freeze({
   'trouser-leg': Object.freeze({ label: 'Trouser legs', role: K['trouser-leg'].role, options: Object.freeze({ length: K['trouser-leg'].lengths, shape: K['trouser-leg'].shapes }), defaults: TROUSER_LEG_DEFAULT_OPTIONS }),
   'bodice': Object.freeze({ label: 'Bodice', role: K.bodice.role, options: Object.freeze({ neckline: K.bodice.necklines }), defaults: Object.freeze({ neckline: 'square' }) }),
   'sleeve': Object.freeze({ label: 'Sleeves', role: K.sleeve.role, options: Object.freeze({ length: K.sleeve.lengths, shape: K.sleeve.shapes }), defaults: Object.freeze({ length: 'wrist', shape: 'bishop' }) }),
-  // Fit Standard 0.2: the wrap zips onto a skirt base cut with a wrap zip (garments/wrap.js)
-  'wrap-extension': Object.freeze({ label: 'Wrap', role: K['wrap-extension'].role, options: Object.freeze({}), defaults: Object.freeze({}) }),
 });
 // The six Standard kinds, an explicit list (the agent's outfit tools and the presets use it, so
-// registering a new module never grows their enums); DESIGN_KINDS adds the wrap.
+// registering a new module never grows their enums). DESIGN_KINDS, the kinds a design may carry,
+// is the same six.
 export const KINDS = Object.freeze(['skirt-base', 'skirt-length', 'shorts-base', 'trouser-leg', 'bodice', 'sleeve']);
-export const DESIGN_KINDS = Object.freeze([...KINDS, 'wrap-extension']);
+export const DESIGN_KINDS = KINDS;
 
 const DRAFTERS = {
   'skirt-base': draftSkirtBase, 'skirt-length': draftSkirtLength,
   'shorts-base': draftShortsBase, 'trouser-leg': draftTrouserLeg,
   'bodice': draftBodice, 'sleeve': draftSleeve,
-  'wrap-extension': draftWrap,
 };
 
 // Plain-English gaps when an extension has no base to attach to.
@@ -69,7 +66,6 @@ const MISSING = {
   'skirt-length': 'A skirt length needs a skirt base to zip onto.',
   'trouser-leg': 'Trouser legs need a shorts base to zip onto.',
   'sleeve': 'Sleeves need a bodice to zip onto.',
-  'wrap-zip': 'The wrap zips onto a skirt base cut with a wrap zip. Add the Lode mini base first.',
 };
 
 const NO_FIT_NOTE = 'No fit was chosen, so this is drafted made to measure from your measurements.';
@@ -179,16 +175,15 @@ export function draftOutfit(modules, ctx = {}) {
         if (j.side !== 'attaches') continue;
         const providers = drafts.filter((p) => p !== d && (p.joins || []).some((q) => q.side === 'provides' && q.join === j.join));
         if (!providers.length) {
-          // a skirt base without a wrap zip: the wrap has nothing to zip onto (code missing-join)
-          const hasBase = j.join === 'wrap-zip' && drafts.some((p) => p.kind === 'skirt-base');
-          const why = hasBase ? 'This skirt base has no wrap zip, so the wrap has nothing to zip onto.' : (MISSING[j.join] || `${d.label} needs a base to attach to.`);
+          // an extension with no base to zip onto (code slot)
+          const why = MISSING[j.join] || `${d.label} needs a base to attach to.`;
           missing.push(why);
-          missingCodes.push({ kind: d.kind, join: j.join, code: hasBase ? 'missing-join' : 'slot', reason: why });
+          missingCodes.push({ kind: d.kind, join: j.join, code: 'slot', reason: why });
           continue;
         }
         const p = providers[0];
         const pj = p.joins.find((q) => q.side === 'provides' && q.join === j.join);
-        const cj = S.canJoin({ join: j.join, band: p.band, side: pj.hip }, { join: j.join, band: d.band, side: j.hip });
+        const cj = S.canJoin({ join: j.join, band: p.band }, { join: j.join, band: d.band });
         const same = pj.circumferenceCm === j.circumferenceCm;
         const ok = cj.ok && same;
         const reason = ok
@@ -198,7 +193,7 @@ export function draftOutfit(modules, ctx = {}) {
         if (!ok) warnings.push(reason);
       }
     }
-    for (const join of ['skirt-length', 'trouser-leg', 'sleeve', 'wrap-zip']) {
+    for (const join of ['skirt-length', 'trouser-leg', 'sleeve']) {
       const ext = drafts.filter((d) => (d.joins || []).some((q) => q.side === 'attaches' && q.join === join));
       if (ext.length > 1) notes.push(`${ext.length} pieces attach at the ${S.JOINS[join].name.toLowerCase()}; you wear one at a time and swap them.`);
     }

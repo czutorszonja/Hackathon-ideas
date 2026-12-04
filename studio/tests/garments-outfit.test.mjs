@@ -19,12 +19,12 @@ const C = { mode: 'band', band: 'C' };
 
 test('MODULES lists the six standard kinds with their options and defaults', { skip }, () => {
   const { MODULES, KINDS, DESIGN_KINDS } = G;
-  // Fit Standard 0.2 adds the wrap extension to MODULE_KINDS; KINDS stays the explicit, frozen list of
-  // the six kinds every tool enum is built from, and DESIGN_KINDS adds the wrap
+  // KINDS stays the explicit, frozen list of the six kinds every tool enum is built from; DESIGN_KINDS
+  // and MODULE_KINDS are the same six (Fit Standard 0.2 no longer has the wrap extension)
   const SIX = ['skirt-base', 'skirt-length', 'shorts-base', 'trouser-leg', 'bodice', 'sleeve'];
   assert.deepEqual([...KINDS], SIX);
   assert.ok(Object.isFrozen(KINDS));
-  assert.deepEqual([...DESIGN_KINDS], [...SIX, 'wrap-extension']);
+  assert.deepEqual([...DESIGN_KINDS], SIX);
   assert.deepEqual(Object.keys(MODULES).sort(), [...DESIGN_KINDS].sort());
   assert.deepEqual(Object.keys(MODULE_KINDS).sort(), [...DESIGN_KINDS].sort());
   for (const [kind, spec] of Object.entries(MODULES)) {

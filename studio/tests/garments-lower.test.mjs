@@ -418,7 +418,7 @@ test('shape3d follows the contract', () => {
   const C = FITS[1];
   const sb = ok('skirt-base', C).shape3d;
   assert.equal(sb.type, 'tube'); assert.equal(sb.anchor, 'waist');
-  assert.deepEqual(sb.rings.map((r) => r.d), [0, M.hipDepth, 30]);
+  assert.deepEqual(sb.rings.map((r) => r.d), [0, M.hipDepth, 36]); // the skirt-length join, 36 cm below the waist
   assert.equal(sb.rings[2].circ, joinCircumference('skirt-length', 'C'));
   const sl = ok('skirt-length', C, { length: 'midi', shape: 'flared' }).shape3d;
   assert.equal(sl.anchor, 'join:skirt-length'); assert.equal(sl.rings[0].d, 0); assert.equal(sl.rings[0].circ, joinCircumference('skirt-length', 'C'));
@@ -437,7 +437,7 @@ test('refusals return {ok:false} with a reason and never throw', () => {
     { measurements: { waist: 72 } },
     { measurements: { ...M, waist: 'x' } },
     { measurements: { ...M, hip: 400 } },
-    { measurements: { ...M, hipDepth: 29 }, fit: { mode: 'band', band: 'C' } },
+    { measurements: { ...M, hipDepth: 33 }, fit: { mode: 'band', band: 'C' } },
     { measurements: M, fit: { mode: 'band', band: 'Z' } },
     { measurements: M, fit: { mode: 'tight' } },
     { measurements: M, fit: 'C' },
@@ -450,7 +450,7 @@ test('refusals return {ok:false} with a reason and never throw', () => {
       let r;
       assert.doesNotThrow(() => { r = fn(input); });
       // a hip line too close to the skirt join: both skirt modules refuse it (they are worn together)
-      const skirtOnly = input && input.measurements && input.measurements.hipDepth === 29;
+      const skirtOnly = input && input.measurements && input.measurements.hipDepth === 33;
       if (fn === draftSkirtBase || fn === draftSkirtLength || !skirtOnly) {
         assert.equal(r.ok, false, `${fn.name} ${JSON.stringify(input)}`);
         assert.equal(typeof r.reason, 'string');

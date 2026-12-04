@@ -3,10 +3,21 @@
 // DOM, no logic beyond filling in names and numbers. One file, so a copy pass changes the words
 // without touching the rules (BUILD C6; owned by the copy sweep, 4B, in wave 4).
 //
-// Words follow BUILD §2.6 and §4: sides are always "the wearer's left/right"; faces are named by
-// what is seen ("Silver face"); fullness is "Shallow · Deep".
+// Words follow the capsule build (scratch/hero/capsule/BUILD-CAPSULE.md §1): sides are always
+// "the wearer's left/right"; faces are named by what is seen ("Pearl face"). The prepared example is
+// the capsule (capsule.js): Tee + mini on the sample figure.
 
-import { NOTES, SAMPLE_BRIEF } from "./hero.js";
+import { SAMPLE_BRIEF } from "./capsule.js";
+
+/** Status lines of the prepared example (the capsule sample; K2: they live here, not in a data file). */
+export const SAMPLE_NOTES = Object.freeze({
+  afterCreate: "Tee + mini: a Pearl crew top over an Ink mini. Sleeves zip onto the top's cap; a length zips onto the mini's hem.",
+  firstReverse: "Same piece, second face.",
+  oneFace: "This piece has one face.",
+  remove: "It waits under Can attach.",
+  save: "Saved. Reopen it from Your looks.",
+  joins: "Every join is a zip: sleeves at the cap, lengths at the mini's hem, legs at the shorts.",
+});
 
 const listAnd = (xs) => (xs.length > 1 ? `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}` : xs[0] || "");
 const cap = (s) => String(s).charAt(0).toUpperCase() + String(s).slice(1);
@@ -14,45 +25,43 @@ const sideWord = (side) => (side === "right" ? "right" : "left");
 
 // ---------- assembly (page.assemble; BUILD C6) ----------
 
-/** What a piece of each kind is called in a sentence ("a wrap", "the wrap"). */
+/** What a piece of each kind is called in a sentence ("a skirt length", "the sleeves"). */
 export const KIND_WORDS = Object.freeze({
   bodice: "bodice", sleeve: "sleeves", "skirt-base": "skirt base", "skirt-length": "skirt length",
-  "shorts-base": "shorts base", "trouser-leg": "trouser legs", "wrap-extension": "wrap",
+  "shorts-base": "shorts base", "trouser-leg": "trouser legs",
 });
 
 /** The joins as the Pieces list names them, and where each one is. */
 export const JOIN_LABELS = Object.freeze({
-  "skirt-length": "Skirt length zip", "trouser-leg": "Leg zips", sleeve: "Sleeve zips", "wrap-zip": "Wrap zip",
+  "skirt-length": "Skirt length zip", "trouser-leg": "Leg zips", sleeve: "Sleeve zips",
 });
 export function joinWhere(id, side) {
-  if (id === "wrap-zip") return `Curved seam to the wearer's ${sideWord(side)} hip`;
+  void side;
   return { "skirt-length": "Round the hem of the skirt base", "trouser-leg": "Round each leg of the shorts base", sleeve: "Round each armhole" }[id] || "";
 }
 
 /** The seven refusal codes (BUILD C6, §1 #25), in plain words. */
 export const REFUSE = Object.freeze({
   slot: (kind) => ({
-    "wrap-extension": "The wrap zips onto a skirt base. Add the Lode mini base first.",
     "skirt-length": "A skirt length zips onto a skirt base. Add a skirt base first.",
     "trouser-leg": "Trouser legs zip onto a shorts base. Add a shorts base first.",
     sleeve: "Sleeves zip onto a bodice. Add a bodice first.",
   }[kind] || "This piece has nothing to zip onto here."),
-  "missing-join": "This skirt base has no wrap zip, so the wrap has nothing to zip onto.",
-  side: (wrapSide, zipSide) => `This wrap gathers on the wearer's ${sideWord(wrapSide)} hip; your mini's wrap zip runs to the ${sideWord(zipSide)} hip.`,
-  band: ({ joinName = "wrap zip", pieceKind = "wrap-extension", pieceBand, pieceCm, baseBand, baseCm, baseName = "mini" }) =>
+  "missing-join": "This top has no sleeve zip, so the sleeves have nothing to zip onto. The crew top has one.",
+  side: (pieceSide, baseSide) => `This piece is cut for the wearer's ${sideWord(pieceSide)} side; the piece it zips onto is cut for the ${sideWord(baseSide)}.`,
+  band: ({ joinName = "zip", pieceKind = "piece", pieceBand, pieceCm, baseBand, baseCm, baseName = "base" }) =>
     `This ${KIND_WORDS[pieceKind] || "piece"} fits a different ${joinName}: cut for band ${pieceBand} (${pieceCm} cm); your ${baseName}'s is band ${baseBand} (${baseCm} cm).`,
   occupied: (kind) => {
-    if (kind === "wrap-extension") return "A wrap is already on. Swap it, or remove it first.";
     const many = kind === "sleeve" || kind === "trouser-leg";
     const word = KIND_WORDS[kind] || "piece";
     return `${many ? cap(word) : `A ${word}`} ${many ? "are" : "is"} already on. Swap ${many ? "them" : "it"}, or remove ${many ? "them" : "it"} first.`;
   },
-  renderer: "The Studio can't show the wrap over a skirt length yet. Wear one at a time.",
+  renderer: "The Studio can't show these two pieces together yet. Wear one at a time.",
   place: (kind, baseKind) => ({
     "trouser-leg": "Trouser legs zip onto a shorts base, not a skirt base.",
     "skirt-length": "A skirt length zips onto a skirt base, not a shorts base.",
   }[kind] || `This ${KIND_WORDS[kind] || "piece"} doesn't zip onto a ${KIND_WORDS[baseKind] || "piece like this"}.`),
-  oneFace: NOTES.oneFace,
+  oneFace: SAMPLE_NOTES.oneFace,
 });
 
 /** Words for the other refusals of page.assemble (bad input, nothing to do). */
@@ -80,42 +89,41 @@ export const ASSEMBLE_INPUT = Object.freeze({
 
 /** Status lines after each assembly action (BUILD §2.6). */
 export const ASSEMBLY = Object.freeze({
-  attach: (name, { kind, side, simplified }) => {
-    if (kind === "wrap-extension") {
-      const line = simplified ? NOTES.afterAttachSimplified : NOTES.afterAttach;
-      return side === "right" ? line.replace("wearer's left hip", "wearer's right hip") : line;
-    }
-    return `${name} zipped on.`;
-  },
-  remove: (name, kind) => (kind === "wrap-extension" ? NOTES.remove : `${name} is off. It waits under Can attach.`),
+  attach: (name, opts = {}) => { void opts; return `${name} zipped on.`; },
+  remove: (name, kind) => { void kind; return `${name} is off. ${SAMPLE_NOTES.remove}`; },
   swap: (outName, inName) => `${inName} in place of ${outName}, at the same zip.`,
-  firstReverse: (kind) => (kind === "wrap-extension" ? NOTES.firstReverse : "Same piece, second face."),
+  swapOff: (inName, offNames) => `${listAnd(offNames)} came off and ${offNames.length > 1 ? "wait" : "waits"} under Can attach: ${inName} has no zip for ${offNames.length > 1 ? "them" : "it"}.`,
+  firstReverse: (kind) => { void kind; return SAMPLE_NOTES.firstReverse; },
   reverse: (faceName) => `${faceName} out.`,
   undo: (what) => (what ? `Undone: ${what}.` : "Undone."),
   undoWhat: { attach: "the attach", remove: "the remove", swap: "the swap", reverse: "the reverse", open: "opening the look" },
-  save: NOTES.save,
+  save: SAMPLE_NOTES.save,
   open: (name) => `Opened ${name}.`,
   openSkipped: (names) => `Opened, without ${listAnd(names)}: ${names.length > 1 ? "they" : "it"} no longer passed the rules.`,
 });
 
-/** A face as the Pieces list names it: "Silver face"; a print keeps its own name. */
+/** A face as the Pieces list names it: "Pearl face"; a print keeps its own name. */
 export function faceOutName(spec) {
   if (!spec || !spec.name) return "";
   return spec.print && spec.print !== "plain" ? spec.name : `${spec.name} face`;
 }
 
-/** The design edits a piece offers (UX-PLAN H2: group "design" changes the cut). */
+/**
+ * The design edits a piece offers (UX-PLAN H2: group "design" changes the cut). No capsule piece
+ * offers one today (the capsule changes shape by zipping pieces on and off); the words stay for
+ * the callers that still name them.
+ */
 export const EDITS = Object.freeze({
   gather: { label: "Gather at", options: [{ value: "left", label: "Wearer-left" }, { value: "right", label: "Wearer-right" }] },
   fullness: { label: "Fullness", options: [{ value: "shallow", label: "Shallow" }, { value: "deep", label: "Deep" }] },
-  deepest: NOTES.deepest,
-  gatherMoved: NOTES.gatherMoved,
+  deepest: "This is the deepest this piece goes.",
+  gatherMoved: (side = "right") => `Moved to the wearer's ${sideWord(side)} side.`,
   already: (label, value) => `${label} is already ${value}.`,
   badEdit: (id) => `"${id}" is not something this piece can change here.`,
   badValue: (label, values) => `${label} must be one of: ${listAnd(values)}.`,
   noEdits: "This piece has no design edits here.",
   changed: (label, value) => `${label}: ${value}.`,
-  folded: "Fullness: deep. The folds are deeper and the front edge is lifted higher.",
+  folded: "Fullness: deep.",
 });
 
 // ---------- the pattern line (UX-PLAN §5 F: "Patterns ready for 3 of 4 pieces") ----------
@@ -159,9 +167,9 @@ export const SAMPLE = Object.freeze({
   brief: SAMPLE_BRIEF,
   loading: "Loading the prepared example…",
   edited: "The prepared example uses the sample brief. To design from your words, connect a provider.",
-  help: "In the prepared example I can: attach, reverse or remove the wrap, move the gather, deepen the folds, make it black. To design freely, connect a provider.",
-  unknown: (id) => `There is no prepared example "${id}". The prepared example is hero.`,
-  lookName: "Lode",
+  help: "In the prepared example I can: zip on sleeves, a skirt length or trouser legs, take a piece off, swap the skirt for trousers, reverse a piece to its second face, save and open your looks. To design freely, connect a provider.",
+  unknown: (id) => `There is no prepared example "${id}". The prepared example is the capsule.`,
+  lookName: "Tee + mini",
 });
 
 // ---------- the rest of the page (app.js) ----------
@@ -204,7 +212,7 @@ export const FACTS = Object.freeze({
   standard: (version, range) => `SZUGAR Fit Standard ${version}: bands A-F, each two UK sizes and 10 cm of bust, waist and hip. A band piece is drafted at the top of its band and its adjusters take it in by up to ${range} cm. Made to measure is drafted at your measurement + ${range / 2} cm and worn at the middle setting, so it lets out or takes in ${range / 2} cm.`,
   join: (name, where, fastening) => `${name}: ${where} Fastening: ${fastening}.`,
   adjuster: (name, how) => `${name}: ${how}`,
-  // BUILD §2: only the pieces marked reversible have two faces (the Lode bodice and mini base are one-faced)
+  // every capsule piece is reversible; a one-faced piece (a designer's) has a lining
   reversible: "Pieces marked reversible are two full layers, side 1 (a statement finish or a plain) and side 2 (a matte plain), sewn with the seams inside, so they can be worn either way out. A one-faced piece has a lining and is worn one way.",
   printing: "Print at 100% (actual size) and check the 5 cm test square before taping pages together. Paper: A4 or US Letter.",
   fabricShopSells: "deadstock fabric, including reversible pairs (a statement face and a matte plain of similar weight)",

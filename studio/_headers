@@ -20,9 +20,3 @@
   Cache-Control: public, max-age=31536000, immutable
 /js/pattern-worker.js
   Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'
-/media/hero/drapes/*
-  Cache-Control: public, max-age=31536000, immutable
-/media/hero/clasp.*
-  Cache-Control: public, max-age=31536000, immutable
-/media/hero/drapes.json
-  Cache-Control: public, max-age=300, must-revalidate

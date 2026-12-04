@@ -10,7 +10,7 @@ import { StudioPage } from "../js/app.js";
 import { ReferenceStore } from "../js/references.js";
 import { SAVED_KEY, MAX_SAVED, readSaved, writeSaved, savedModule } from "../js/assembly.js";
 import { saveState, loadState, withoutImages, assemblyPart } from "../js/keep.js";
-import { NOTES } from "../js/hero.js";
+import { SAMPLE_NOTES } from "../js/copy.js";
 
 function memoryStorage() {
   const m = new Map();
@@ -20,14 +20,15 @@ const throwing = { getItem() { throw new Error("blocked"); }, setItem() { throw 
 const PHOTO = `data:image/jpeg;base64,${Buffer.from("photo").toString("base64")}`;
 const page = (stores, refs = new ReferenceStore({ storage: null })) => new StudioPage({ references: refs, savedStores: stores });
 
-/** The Lode with the wrap on, reversed, gathered to the right and deepened. */
+/** The capsule sample with long sleeves zipped on and reversed, and a knee length recut to midi (a cut edit). */
 function styled(stores) {
   const p = page(stores);
-  p.loadSample("hero");
-  p.assemble({ do: "attach", piece: "Lode wrap" });
-  p.editPiece("Lode wrap", "gather", "right");
-  p.editPiece("Lode wrap", "fullness", "deep");
-  p.assemble({ do: "reverse", piece: "Lode wrap" });
+  p.loadSample("capsule");
+  p.assemble({ do: "attach", piece: "Knee length" });
+  const r = p.makeDesign({ mode: "edit", scope: "proportion", design: JSON.stringify({ note: "Longer.", patches: [{ index: 2, cut: { skirt: { length: "midi" } } }] }) });
+  assert.equal(r.ok, true, r.reason);
+  p.assemble({ do: "attach", piece: "Long sleeves" });
+  p.assemble({ do: "reverse", piece: "Long sleeves" });
   p.setPreview({ shot: "three" });
   return p;
 }
@@ -36,9 +37,9 @@ test("save, reload from the tab snapshot, open: uids, attachment, faceOut, cut e
   const local = memoryStorage();
   const a = styled([local]);
   const want = a.modules.map((m) => ({ uid: m.uid, kind: m.kind, faceOut: m.faceOut, cut: m.cut, name: a.nameOf(m) }));
-  const r = a.assemble({ do: "save", name: "Night Lode" });
+  const r = a.assemble({ do: "save", name: "Weekend" });
   assert.equal(r.ok, true);
-  assert.equal(r.message, NOTES.save);
+  assert.equal(r.message, SAMPLE_NOTES.save);
   assert.ok(local.getItem(SAVED_KEY));
 
   // the tab snapshot (keep.js) through JSON, into a new page: a reload
@@ -49,31 +50,32 @@ test("save, reload from the tab snapshot, open: uids, attachment, faceOut, cut e
   assert.deepEqual(b.available.map((m) => m.uid), a.available.map((m) => m.uid));
   assert.equal(b.sample.active, true);
   assert.equal(b.preview.shot, "three");
-  assert.deepEqual(assemblyPart(snap).pieces.map((x) => x.faceOut), ["side1", "side1", "side2"]);
+  assert.deepEqual(assemblyPart(snap).pieces.map((x) => x.faceOut), ["side1", "side1", "side1", "side2"]);
+  assert.equal(a.modules.find((m) => m.uid === "n-knee").cut.skirt.length, "midi", "the cut edit is in the look");
 
   // change it, then open the saved look by name (any case) or id
-  b.assemble({ do: "remove", piece: "Lode wrap" });
+  b.assemble({ do: "remove", piece: "Long sleeves" });
   b.setPreview({ shot: "front" });
-  const o = b.assemble({ do: "open", name: "night lode" });
+  const o = b.assemble({ do: "open", name: "weekend" });
   assert.equal(o.ok, true);
-  assert.equal(o.message, "Opened Night Lode.");
+  assert.equal(o.message, "Opened Weekend.");
   assert.deepEqual(b.modules.map((m) => ({ uid: m.uid, kind: m.kind, faceOut: m.faceOut, cut: m.cut, name: b.nameOf(m) })), want);
-  assert.ok(b.derived.worn.includes(2), "the wrap is attached again");
+  assert.ok(b.derived.worn.includes(3), "the sleeves are zipped on again");
   assert.equal(b.preview.shot, "three");
-  assert.equal(b.getState().look.name, "Lode");
+  assert.equal(b.getState().look.name, "Tee + mini");
   assert.equal(b.assemble({ do: "open", name: r.saved.id }).ok, true);
   // open is an assembly action: undo goes back to before it
   b.assemble({ do: "undo" });
   assert.equal(b.assemble({ do: "undo" }).ok, true);
-  assert.equal(b.modules.length, 2);
+  assert.equal(b.modules.length, 3);
   assert.match(b.assemble({ do: "open", name: "nothing" }).reason, /no saved look/);
 });
 
 test("the undo stack survives a reload", () => {
   const p = page([memoryStorage()]);
-  p.loadSample("hero");
-  p.assemble({ do: "attach", piece: "Lode wrap" });
-  p.assemble({ do: "reverse", piece: "Lode wrap" });
+  p.loadSample("capsule");
+  p.assemble({ do: "attach", piece: "Long sleeves" });
+  p.assemble({ do: "reverse", piece: "Long sleeves" });
   const q = page([memoryStorage()]);
   q.restore(JSON.parse(JSON.stringify(p.snapshot())));
   assert.equal(q.assemblyUndo.length, 2);
@@ -88,7 +90,7 @@ test("saved looks never hold a photo, even with photos in the tray", async () =>
   const refs = new ReferenceStore({ storage: memoryStorage() });
   const p = page([local], refs);
   await p.addReference({ dataUrl: PHOTO, w: 10, h: 10, hash: "a".repeat(64) }, { caption: "the neckline", role: "the neckline" });
-  p.loadSample("hero");
+  p.loadSample("capsule");
   // even a piece that somehow carried a data: URL is cleaned
   p.modules = p.modules.map((m, i) => (i === 0 ? { ...m, name: PHOTO } : m));
   assert.equal(p.assemble({ do: "save", name: "With photos" }).ok, true);
@@ -101,7 +103,7 @@ test("saved looks never hold a photo, even with photos in the tray", async () =>
 test("at most 12 saved looks; the same name replaces; blocked localStorage falls back to sessionStorage; both blocked refuses plainly", () => {
   const local = memoryStorage();
   const p = page([local]);
-  p.loadSample("hero");
+  p.loadSample("capsule");
   for (let i = 1; i <= MAX_SAVED + 2; i++) assert.equal(p.assemble({ do: "save", name: `Look ${i}` }).ok, true);
   let list = readSaved([local]);
   assert.equal(list.length, MAX_SAVED);
@@ -113,13 +115,13 @@ test("at most 12 saved looks; the same name replaces; blocked localStorage falls
 
   const session = memoryStorage();
   const q = page([throwing, session]);
-  q.loadSample("hero");
+  q.loadSample("capsule");
   assert.equal(q.assemble({ do: "save", name: "Fallback" }).ok, true);
   assert.equal(readSaved([throwing, session])[0].name, "Fallback");
   assert.equal(q.assemble({ do: "open", name: "Fallback" }).ok, true);
 
   const none = page([throwing]);
-  none.loadSample("hero");
+  none.loadSample("capsule");
   const r = none.assemble({ do: "save", name: "Nowhere" });
   assert.equal(r.ok, false);
   assert.match(r.reason, /wouldn't keep the look/);
@@ -131,15 +133,15 @@ test("at most 12 saved looks; the same name replaces; blocked localStorage falls
 test("open re-checks every piece: a broken saved piece is left out and said", () => {
   const local = memoryStorage();
   const p = page([local]);
-  p.loadSample("hero");
-  p.assemble({ do: "attach", piece: "Lode wrap" });
+  p.loadSample("capsule");
+  p.assemble({ do: "attach", piece: "Long sleeves" });
   p.assemble({ do: "save", name: "Edited" });
   const list = readSaved([local]);
-  list[0].modules[2].cut = { gather: { side: "sideways" } };
+  list[0].modules[2].cut = { sleeve: { length: "sideways" } };
   writeSaved(list, [local]);
   const r = p.assemble({ do: "open", name: "Edited" });
   assert.equal(r.ok, true);
-  assert.match(r.message, /without Lode wrap/);
+  assert.match(r.message, /without Long sleeves/);
   assert.equal(p.modules.length, 2);
 });
 
@@ -151,8 +153,8 @@ test("the tab snapshot written by keep.js holds the assembly state, never images
     const p = styled([memoryStorage()]);
     assert.equal(saveState(p.snapshot()), true);
     const back = loadState();
-    assert.equal(back.available.length, 2);
-    assert.equal(back.modules[2].faceOut, "side2");
+    assert.equal(back.available.length, 8);
+    assert.equal(back.modules[3].faceOut, "side2");
     assert.ok(back.modules.every((m) => typeof m.uid === "string"));
     assert.doesNotMatch(JSON.stringify(back), /data:/);
   } finally {

@@ -103,7 +103,7 @@ test('skirt base pleats: with the pleats closed the join is exactly J and the wa
   }
 });
 
-test('skirt base slits: per side, clamped on the 30 cm base, notched on a seam or drawn as a slit line', () => {
+test('skirt base slits: per side, clamped on the 36 cm base, notched on a seam or drawn as a slit line', () => {
   const d = draft('skirt-base', { slits: [{ at: 'left', heightCm: 25 }, { at: 'right-front', heightCm: 9 }] });
   assert.ok(d.summary.slits[0].heightCm < 25 && d.warnings.some((w) => /left side slit/.test(w)));
   const f = piece(d, 'front');
@@ -122,7 +122,10 @@ test('pencil skirts and tapered legs: every ring at or under J, with the slit or
       assert.ok(d.shape3d.rings.every((r) => r.circ <= J + 1e-6), `pencil ${taper} ${length} band ${band}`);
       assert.ok(d.shape3d.design.rings.every((r) => r.circ <= J + 0.05));
       assert.ok(Math.abs(d.summary.hemCm - taper * J) < 0.05, `hem ${d.summary.hemCm}`);
-      assert.deepEqual(d.summary.slits, [{ at: 'cb', heightCm: SKIRT_DEFAULTS.length.pencilSlitCm }]);
+      // the walking slit: pencilSlitCm, or as deep as the length allows below the 36 cm join (a short knee length)
+      const room = Math.round((d.summary.lengthsCm.cb - SKIRT_DEFAULTS.length.slitTopBelowJoinCm) * 10) / 10;
+      assert.deepEqual(d.summary.slits, [{ at: 'cb', heightCm: Math.min(SKIRT_DEFAULTS.length.pencilSlitCm, room) }]);
+      if (room >= SKIRT_DEFAULTS.length.pencilSlitCm) assert.ok(!d.warnings.some((w) => /slit/.test(w)), 'the full walking slit needs no warning');
       assert.ok(piece(d, 'back').copies === 2 && !piece(d, 'back').onFold, 'the CB is a seam, opened for the slit');
     }
     const J = joinCircumference('trouser-leg', band);

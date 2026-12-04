@@ -1,9 +1,10 @@
 // pieces-panel.js — "Pieces in this look" (UX-PLAN §2.3, BUILD 2C step 5): one row per piece on
-// the figure ("Lode wrap · Graphite face"; a one-faced piece shows no face), the pieces under
+// the figure ("Long sleeves · Pearl face"; a one-faced piece shows no face), the pieces under
 // "Can attach", and for the selected piece only its own actions (Attach, Swap, Reverse, Remove:
-// absent, not disabled) and its design edits ("Gather at: Wearer-left · Wearer-right", "Fullness:
-// Shallow · Deep"). Choosers list every candidate, a refused one with its reason. Footer: Undo ·
-// Save look · Compare. One aria-live status line says what each action did, in the page's words.
+// absent, not disabled) and any design edits the page offers for it (no capsule piece has one: its
+// shape changes by zipping pieces on and off). Choosers list every candidate, a refused one with
+// its reason. Footer: Undo · Save look · Compare. One aria-live status line says what each action
+// did, in the page's words.
 //
 // The rows come from the page (page.piecesInLook() and page.availableRows(), BUILD C6) and every
 // action goes through page.assemble({do, piece, with, name}) by uid, the agent's own rule path.
@@ -14,14 +15,14 @@
 // wires the clicks. Presentation only: it never moves the camera (the stage keeps its view on
 // every assembly action) and never moves focus except to keep it on the control that had it.
 
-/** A piece row's words: "Lode wrap · Graphite face"; a one-faced piece is its name alone. */
+/** A piece row's words: "Long sleeves · Pearl face"; a one-faced piece is its name alone. */
 export function rowText(row) {
   const name = String((row && row.name) || "");
   if (!row || row.reversible === false || !row.faceOutName) return name;
   return `${name} · ${row.faceOutName}`;
 }
 
-/** A shelf row's words: its name ("Lode wrap"); the list's heading, "Can attach", says where it is. */
+/** A shelf row's words: its name ("Midi length"); the list's heading, "Can attach", says where it is. */
 export function shelfText(row) {
   return String((row && row.name) || "");
 }
@@ -310,9 +311,9 @@ export class PiecesPanel {
       if (typeof fn !== "function") return;
       const r = fn.call(this.page, edit.dataset.uid, edit.dataset.editId, edit.dataset.value);
       if (r && r.ok) {
-        // a design edit makes a new version of the look: the piece keeps its place
+        // a design edit makes a new version of the look: the piece keeps its uid, so it stays selected
         const asm = assemblyOf(this.page.getState());
-        const same = asm.pieces.find((p) => p.kind === "wrap-extension") || null;
+        const same = asm.pieces.find((p) => p.uid === edit.dataset.uid) || null;
         if (same) this.sel = { where: "look", uid: same.uid };
         this.say(r.message || "", "ok");
       } else if (r) this.say(r.reason || "", "bad");

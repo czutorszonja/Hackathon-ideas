@@ -30,24 +30,23 @@ import { FINISH_IDS, SIDE2_FINISHES } from './finishes.js';
 
 export const SPEC_VERSION = 2;
 
-// The six Standard kinds (unchanged: the presets, the collective pieces and the agent's outfit tools
-// use these). DESIGN_KINDS adds the Fit Standard 0.2 extension a design may also carry: the wrap.
+// The six Standard kinds (the presets, the collective pieces and the agent's outfit tools use these).
+// DESIGN_KINDS, the kinds a design may carry, is the same six.
 export const KINDS = Object.freeze(['bodice', 'sleeve', 'skirt-base', 'skirt-length', 'shorts-base', 'trouser-leg']);
-export const DESIGN_KINDS = Object.freeze([...KINDS, 'wrap-extension']);
-const KIND_LABEL = { bodice: 'bodice', sleeve: 'sleeve', 'skirt-base': 'skirt base', 'skirt-length': 'skirt length', 'shorts-base': 'shorts base', 'trouser-leg': 'trouser leg', 'wrap-extension': 'wrap' };
-const A_KIND = { bodice: 'a bodice', sleeve: 'a sleeve', 'skirt-base': 'a skirt base', 'skirt-length': 'a skirt length', 'shorts-base': 'a shorts base', 'trouser-leg': 'a trouser leg', 'wrap-extension': 'a wrap' };
+export const DESIGN_KINDS = KINDS;
+const KIND_LABEL = { bodice: 'bodice', sleeve: 'sleeve', 'skirt-base': 'skirt base', 'skirt-length': 'skirt length', 'shorts-base': 'shorts base', 'trouser-leg': 'trouser leg' };
+const A_KIND = { bodice: 'a bodice', sleeve: 'a sleeve', 'skirt-base': 'a skirt base', 'skirt-length': 'a skirt length', 'shorts-base': 'a shorts base', 'trouser-leg': 'a trouser leg' };
 
 /** The sub-objects of CUT that apply to each kind (rule 10). */
 export const CUT_FIELDS = Object.freeze({
   bodice: Object.freeze(['body', 'neck', 'shoulder', 'hem', 'asym', 'wrap', 'cutouts']),
   sleeve: Object.freeze(['sleeve']),
-  'skirt-base': Object.freeze(['pleats', 'slits', 'wrapZip', 'hemLip']),
+  'skirt-base': Object.freeze(['pleats', 'slits', 'hemLip']),
   'skirt-length': Object.freeze(['skirt', 'hem', 'asym', 'wrap', 'slits']),
   'shorts-base': Object.freeze([]),
   'trouser-leg': Object.freeze(['leg']),
-  'wrap-extension': Object.freeze(['gather', 'clasp']),
 });
-const CUT_KEYS = ['body', 'neck', 'shoulder', 'sleeve', 'skirt', 'leg', 'hem', 'asym', 'wrap', 'slits', 'pleats', 'cutouts', 'wrapZip', 'hemLip', 'gather', 'clasp'];
+const CUT_KEYS = ['body', 'neck', 'shoulder', 'sleeve', 'skirt', 'leg', 'hem', 'asym', 'wrap', 'slits', 'pleats', 'cutouts', 'hemLip'];
 
 // The default shoulder is `set`: WP-1 drafts it as a real lowered crown and emits
 // capRootCirc and capHeightCm, so the 3D draws the drafted numbers (critique 11).
@@ -177,19 +176,12 @@ export const VOCAB = Object.freeze({
   },
   cutouts: { t: 'list', max: 2, level: 'detail', fp: 'cutout', fields: {
     at: enumF(['waist-pair', 'underbust', 'slash', 'back'], 'slash'), sizeCm: numF(3, 12, 8) } },
-  // Fit Standard 0.2. A skirt base may carry the wrap zip (to the wearer's left or right hip) and a
-  // finished lip hem; a wrap extension gathers to one hip under a clasp. wrapZip, hemLip and clasp
-  // are single values of the cut (cut.wrapZip = 'left'), not sub-objects.
-  wrapZip: enumF(['none', 'left', 'right'], 'none', { level: 'silhouette', words: { left: 'wrap zip to the left hip', right: 'wrap zip to the right hip' } }),
+  // Fit Standard 0.2. A skirt base may carry a finished lip hem. hemLip is a single value of the cut
+  // (cut.hemLip = true), not a sub-object.
   hemLip: boolF(false, { level: 'proportion', words: { true: 'lip hem' } }),
-  gather: {
-    side: enumF(['left', 'right'], 'left', { level: 'silhouette', fp: { left: 'asymmetrical', right: 'asymmetrical' }, words: { left: 'gathered to the left hip', right: 'gathered to the right hip' } }),
-    fullness: enumF(['shallow', 'deep'], 'shallow', { level: 'proportion', fp: { shallow: 'gathering', deep: 'gathering' }, words: { shallow: 'shallow folds', deep: 'deep folds' } }),
-  },
-  clasp: enumF(['branch', 'none'], 'branch', { level: 'detail', words: { branch: 'branching clasp', none: 'no clasp' } }),
 });
 const SCALAR_TYPES = new Set(['enum', 'num', 'int', 'bool']);
-/** A cut key that holds a single value (wrapZip, hemLip, clasp) rather than a sub-object or a list. */
+/** A cut key that holds a single value (hemLip) rather than a sub-object or a list. */
 export const isScalar = (sub) => !!VOCAB[sub] && SCALAR_TYPES.has(VOCAB[sub].t);
 
 // Style-dependent defaults (the agent may override each number).
@@ -277,7 +269,6 @@ export const READY = freezeReady({
     'pleats.style': all(vals('pleats', 'style'), 'D/A'),
     'pleats.count': { '*': R('D/A') }, 'pleats.depthCm': { '*': R('D/A') }, 'pleats.stitchedCm': { '*': R('D/A') },
     'slits.at': all(['cf', 'cb', 'left', 'right', 'left-front', 'right-front'], 'D/A'), 'slits.heightCm': { '*': R('D/A') },
-    wrapZip: { left: R('D/A2'), right: R('D/A2') },
     hemLip: { true: R('D/A2') },
   },
   'skirt-length': {
@@ -297,12 +288,6 @@ export const READY = freezeReady({
     'leg.length': all(vals('leg', 'length'), 'D/A'),
     'leg.silhouette': all(vals('leg', 'silhouette'), 'D/A'),
     'leg.shape': { '*': R('D/A') }, 'leg.crease': { true: R('D/A') }, 'leg.hemSplit': { '*': R('D/A') }, 'leg.cuff': all(['none', 'band'], 'D/A'),
-  },
-  // the wrap's pattern is drafted (garments/wrap.js); its drape is prepared on the sample figure
-  'wrap-extension': {
-    'gather.side': all(['left', 'right'], 'D/A2'),
-    'gather.fullness': all(['shallow', 'deep'], 'D/A2'),
-    clasp: all(['branch', 'none'], 'D/A2'),
   },
 });
 
@@ -365,7 +350,7 @@ export const FACES_SCHEMA = sObj({
 // reversible: false for a one-faced piece (its lining is side 2; its hardware sits on one face only)
 const PIECE_SCHEMA = sObj({ kind: sEnum(DESIGN_KINDS), cut: CUT_SCHEMA, faces: FACES_SCHEMA, drape: sEnum(DRAPES), reversible: { type: 'boolean' } }, ['kind']);
 const BORROW_FROM = ['photo1', 'photo2', 'photo3', 'words'];
-const BORROW_INTO = ['bodice', 'neck', 'shoulder', 'sleeve', 'hem', 'skirt', 'leg', 'fabric', 'colour', 'hardware', 'drape'];
+const BORROW_INTO = ['bodice', 'neck', 'shoulder', 'sleeve', 'hem', 'skirt', 'leg', 'fabric', 'colour', 'drape'];
 const BRIEF_SCHEMA = sObj({
   concept: sStr(140), silhouette: sStr(220), front: sStr(160), back: sStr(160), construction: sStr(220), fabric: sStr(160), not: sStr(140),
   borrowed: sArr(sObj({ from: sEnum(BORROW_FROM), take: sStr(100), into: sEnum(BORROW_INTO) }), 6),
@@ -684,11 +669,8 @@ export function design3d(kind, resolvedCut, sizes = {}, drape = 'medium') {
       return {
         v: SPEC_VERSION, kind, drape: dr, pleats: { ...c.pleats }, slits: c.slits.map((x) => ({ ...x })),
         // Fit Standard 0.2 (only when cut so, so every other base is drawn as before)
-        ...(c.wrapZip && c.wrapZip !== 'none' ? { wrapZip: c.wrapZip } : {}),
         ...(c.hemLip ? { hemLip: true } : {}),
       };
-    case 'wrap-extension':
-      return { v: SPEC_VERSION, kind, drape: dr, gather: { ...c.gather }, clasp: c.clasp, rendering: 'simplified' };
     case 'skirt-length': {
       const sk = c.skirt;
       const hemR = skirtHemRatio(sk, J);
@@ -895,11 +877,6 @@ function termsForPiece(kind, cut, { fpOnly }) {
       if (c.leg.crease && !fpOnly) out.push('pressed crease');
       add('leg.cuff', c.leg.cuff);
       break;
-    case 'wrap-extension':
-      if (!fpOnly) out.push(featureLabel('gather.side', c.gather.side), featureLabel('gather.fullness', c.gather.fullness));
-      out.push('asymmetrical', 'gathering');
-      if (c.clasp === 'branch' && !fpOnly) out.push('branching clasp');
-      break;
     default: break;
   }
   return [...new Set(out)];
@@ -971,7 +948,6 @@ export function signature(pieces) {
 // before them keeps its id.
 function sigCut(r) {
   const out = { ...r };
-  if (out.wrapZip === 'none') delete out.wrapZip;
   if (out.hemLip === false) delete out.hemLip;
   if (isObj(out.body) && out.body.waistLap === false) { out.body = { ...out.body }; delete out.body.waistLap; }
   return out;
@@ -1169,14 +1145,10 @@ const UNSUPPORTED = [
   [/\bcowl\b/i, 'a cowl'],
   [/\bsmock(ed|ing)\b/i, 'smocking'],
 ];
-const CLASP_RE = /\bclasp\b/i;
 function unsupportedWarning(d, pieces, warnings, at = 'design') {
   const text = [d && d.note, ...(d && isObj(d.brief) ? Object.values(d.brief).filter((v) => typeof v === 'string') : [])].join(' ');
   if (!text) return;
   for (const [re, what] of UNSUPPORTED) if (re.test(text)) warnings.push(`${at}: Shown as text only: the Studio can't draw ${what} yet.`);
-  if (CLASP_RE.test(text) && !(pieces || []).some((p) => p.kind === 'wrap-extension' && resolveCut('wrap-extension', p.cut).clasp !== 'none')) {
-    warnings.push(`${at}: Shown as text only: the Studio can't draw a clasp on these pieces yet (only a wrap gathers to a clasp).`);
-  }
 }
 
 // Every required field missing from a value, as paths (so one refusal names them all).
@@ -1260,26 +1232,13 @@ export function validateLook(pieces, ctx = {}) {
     }
     p.cut = cut;
   }
-  // rule 5: an extension without its base gets the base, in the same faces (a wrap's base is cut with
-  // the wrap zip on the wrap's side)
-  for (const [ext, baseKind] of [['skirt-length', 'skirt-base'], ['trouser-leg', 'shorts-base'], ['wrap-extension', 'skirt-base']]) {
+  // rule 5: an extension without its base gets the base, in the same faces
+  for (const [ext, baseKind] of [['skirt-length', 'skirt-base'], ['trouser-leg', 'shorts-base']]) {
     const i = list.findIndex((p) => p.kind === ext);
     if (i >= 0 && !list.some((p) => p.kind === baseKind)) {
-      const cut = ext === 'wrap-extension' ? { wrapZip: resolveCut(ext, list[i].cut).gather.side } : {};
-      const added = { kind: baseKind, cut, ...(list[i].faces ? { faces: clone(list[i].faces) } : {}), ...(list[i].drape && ext !== 'wrap-extension' ? { drape: list[i].drape } : {}) };
+      const added = { kind: baseKind, cut: {}, ...(list[i].faces ? { faces: clone(list[i].faces) } : {}), ...(list[i].drape ? { drape: list[i].drape } : {}) };
       list.splice(i, 0, added);
       warnings.push(`A ${KIND_LABEL[baseKind]} was added, because ${A_KIND[ext]} zips onto it.`);
-    }
-  }
-  // rule 12 (Fit Standard 0.2): a wrap zips on along the base's wrap zip, so the base's wrap zip runs to
-  // the hip the wrap gathers to
-  const wrapPiece = list.find((p) => p.kind === 'wrap-extension');
-  if (wrapPiece) {
-    const side = resolveCut('wrap-extension', wrapPiece.cut).gather.side;
-    const bi = list.findIndex((p) => p.kind === 'skirt-base');
-    if (bi >= 0 && resolveCut('skirt-base', list[bi].cut).wrapZip !== side) {
-      list[bi].cut = { ...list[bi].cut, wrapZip: side };
-      clamps.push(`${path}[${bi}].cut.wrapZip set to ${side}: the wrap gathers on the wearer's ${side} hip, so the base's wrap zip runs to that hip.`);
     }
   }
   // a create or options look with a bodice and nothing below it is designed over a shorts
@@ -1458,9 +1417,6 @@ function pieceVisible(kind, x, y) {
     if (ringGap(da.rings, db.rings) >= VISIBLE.ratio) out.push(`${lab} shape`);
   } else if (kind === 'skirt-base') {
     if ((ca.pleats.style === 'none') !== (cb.pleats.style === 'none')) out.push(`${lab} pleats`);
-  } else if (kind === 'wrap-extension') {
-    if (ca.gather.side !== cb.gather.side) out.push(`${lab} gather side`);
-    if (ca.gather.fullness !== cb.gather.fullness) out.push(`${lab} fullness`);
   }
   return out;
 }
@@ -1799,7 +1755,7 @@ export function vocabText(kinds = DESIGN_KINDS) {
   const tail = [
     sharedLine(),
     `drape crisp|[medium]|fluid. faces{side1{print ${PRINTS.join('|')} colour finish} side2{colour finish(matte|satin|crepe)} edges clean|[contrast]} finish ${FINISH_IDS.join('|')} colour ${COLOUR_IDS.join('|')}; piece reversible bool`,
-    'Terms: one shoulder=asym.side+strapless true; straight across=neck strapless; peaked strapless=strapless curve .6..1; mandarin=neck stand; turtle=neck funnel; high low=hem high-low; surplice=body.closure wrap; gathered to one hip, clasp=wrap-extension (wearer side); peplum, cowl: brief.construction',
+    'Terms: one shoulder=asym.side+strapless true; straight across=neck strapless; peaked strapless=strapless curve .6..1; mandarin=neck stand; turtle=neck funnel; high low=hem high-low; surplice=body.closure wrap; peplum, cowl: brief.construction',
     'Parameters adapted from GarmentCode (MIT)',
   ];
   return [head, ...lines, ...tail].join('\n');
@@ -1807,4 +1763,4 @@ export function vocabText(kinds = DESIGN_KINDS) {
 
 export const VOCAB_TEXT = vocabText();
 
-export const JOIN_RULES_TEXT = 'Join rules: one module per kind (one sleeve module; sides left|right for one sleeve). A skirt length or a wrap needs a skirt base, trouser legs a shorts base (added if missing); under a wrap, base wrapZip = its gather side. Bare shoulders with sleeves get armlets; one shoulder keeps the sleeve on the covered side unless armlets. A pencil gets a CB slit. Front hem no higher than underbust+2. Hand openings under 23 cm get a split. wrap+asym: the long side is the open edge, opposite the wrap side. Side 2 is plain (matte, satin or crepe). A shorts base has no cut.';
+export const JOIN_RULES_TEXT = 'Join rules: one module per kind (one sleeve module; sides left|right for one sleeve). A skirt length needs a skirt base, trouser legs a shorts base (added if missing). Bare shoulders with sleeves get armlets; one shoulder keeps the sleeve on the covered side unless armlets. A pencil gets a CB slit. Front hem no higher than underbust+2. Hand openings under 23 cm get a split. wrap+asym: the long side is the open edge, opposite the wrap side. Side 2 is plain (matte, satin or crepe). A shorts base has no cut.';

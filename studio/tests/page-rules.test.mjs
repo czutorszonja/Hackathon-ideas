@@ -183,11 +183,16 @@ test("pieces a body can't have are set aside and come back when the measurements
   const page = new StudioPage();
   page.usePreset("column");
   const before = page.modules.map((m) => m.kind);
-  const deep = page.setMeasurements({ hipDepth: 27 });
+  const m0 = { bust: page.measurements.bust, waist: page.measurements.waist, hip: page.measurements.hip };
+  // with the skirt join at 36 cm (Fit Standard, capsule C1B) no hip depth the page takes is too close
+  // to it any more; an upper arm wider than band F's sleeve join (estimated from a 140 cm bust) is a
+  // piece the body can't have: the bodice and its sleeves are set aside
+  const deep = page.setMeasurements({ bust: 140, waist: 60, hip: 90 });
   assert.equal(deep.ok, true);
   assert.ok(deep.setAside.length >= 1);
+  assert.ok(deep.setAside.some((x) => /sleeve join/.test(x.reason)), JSON.stringify(deep.setAside));
   assert.ok(page.getState().outfit.setAside.length >= 1);
-  const back = page.setMeasurements({ hipDepth: 20 });
+  const back = page.setMeasurements(m0);
   assert.equal(back.ok, true);
   assert.ok(back.putBack.length >= 1, back.note);
   assert.deepEqual(page.modules.map((m) => m.kind).sort(), [...before].sort());

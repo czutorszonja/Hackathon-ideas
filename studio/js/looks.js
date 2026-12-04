@@ -29,8 +29,8 @@ export function newLookId(prefix = "lk") {
 
 /**
  * Only the design fields of a piece: {kind, cut, faces?, drape?, reversible?}. Any design kind
- * (DESIGN_KINDS: the six Standard kinds and the Fit Standard 0.2 wrap); `reversible` is kept only
- * when false (a one-faced piece, such as the Lode bodice and mini base).
+ * (DESIGN_KINDS: the six Standard kinds); `reversible` is kept only
+ * when false (a one-faced piece; every capsule piece is reversible).
  */
 export function cleanPiece(p) {
   if (!isObj(p) || !DESIGN_KINDS.includes(p.kind)) return null;

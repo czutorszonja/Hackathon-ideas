@@ -1,85 +1,111 @@
-// Pieces in this look, without a browser (BUILD 2C step 5, UX-PLAN §2.3): the row words ("Lode wrap ·
-// Graphite face", a one-faced piece is its name alone), only the selected piece's actions and edits
-// (absent, not disabled), the choosers with their refusal reasons, the shelf, the footer, the
-// assemble inputs by uid, and a page without the assembly API. Also the brief block's routes
-// (sample, edited sample, walkthrough, live, no provider) and the partner links (C8).
+// Pieces in this look, without a browser (BUILD 2C step 5, UX-PLAN §2.3), on the capsule's own rows:
+// the row words ("Long sleeves · Black face", a one-faced piece is its name alone), only the selected
+// piece's actions and edits (absent, not disabled), the choosers with their refusal reasons, the
+// shelf, the footer, the assemble inputs by uid, and a page without the assembly API. Also the brief
+// block's routes (sample, edited sample, walkthrough, live, no provider) and the partner links (C8).
 // Run from the repository root: node --test studio/tests/pieces-panel.test.mjs
 import assert from "node:assert/strict";
 import test from "node:test";
 import { rowText, shelfText, panelModel, assemblyOf, assembleInput, fallbackRows, LABELS } from "../js/pieces-panel.js";
 import { briefRoute, WORDS } from "../js/design-dock.js";
 import { partnerLink, studioBack, hasResult } from "../js/view.js";
+import { SAMPLE_BRIEF } from "../js/capsule.js";
 
-const WRAP = {
-  uid: "w1", index: 2, name: "Lode wrap", kind: "wrap-extension", faceOut: "side2", faceOutName: "Graphite face", reversible: true,
-  detail: "Zips on along the curved seam.", hardware: [{ id: "vein-clasp", name: "Vein clasp", detail: "Both ends meet on its post." }],
-  joins: [], canAttachHere: [], canSwapWith: [{ uid: "w2", name: "Lode wrap, deep", ok: true }, { uid: "w3", name: "Lode wrap, right hip", ok: false, code: "side", reason: "This wrap gathers on the wearer's right hip; your mini's wrap zip runs to the left hip." }],
-  actions: ["swap", "reverse", "remove"],
-  edits: [
-    { id: "gather", label: "Gather at", options: [{ value: "left", label: "Wearer-left" }, { value: "right", label: "Wearer-right" }], value: "left", group: "design" },
-    { id: "fullness", label: "Fullness", options: [{ value: "shallow", label: "Shallow" }, { value: "deep", label: "Deep" }], value: "shallow", group: "design" },
-  ],
-  rendering: "simplified", shownIn3D: true,
+const MISSING = "This top has no sleeve zip, so the sleeves have nothing to zip onto. The crew top has one.";
+const PLACE = "Trouser legs zip onto a shorts base. Add a shorts base first.";
+// the Tee + mini with long sleeves zipped on, rows as page.piecesInLook() gives them
+const TOP = {
+  uid: "n-tee", index: 0, name: "Crew top", kind: "bodice", faceOut: "side1", faceOutName: "Pearl face", reversible: true,
+  detail: "Crew · cap", joins: [], canAttachHere: [{ uid: "n-elbow", name: "Elbow sleeves", ok: false, code: "occupied", reason: "One sleeve pair at a time." }],
+  canSwapWith: [{ uid: "n-waistcoat", name: "Waistcoat", ok: true }], actions: ["attach", "swap", "reverse", "remove"], edits: [], rendering: "full", shownIn3D: true,
 };
-const BODICE = { uid: "b1", index: 0, name: "Lode bodice", kind: "bodice", faceOut: "side1", faceOutName: "Silver face", reversible: false, joins: [], canAttachHere: [], canSwapWith: [], actions: ["remove"], edits: [], rendering: "full", shownIn3D: true };
-const BASE = { uid: "m1", index: 1, name: "Lode mini base", kind: "skirt-base", faceOut: "side1", faceOutName: "Silver face", reversible: true, joins: [], canAttachHere: [{ uid: "w2", name: "Lode wrap, deep", ok: true }], canSwapWith: [], actions: ["attach", "reverse", "remove"], edits: [], rendering: "full", shownIn3D: true };
+const MINI = {
+  uid: "n-mini", index: 1, name: "Mini", kind: "skirt-base", faceOut: "side1", faceOutName: "Black face", reversible: true, detail: "Mini · base", joins: [],
+  canAttachHere: [{ uid: "n-knee", name: "Knee length", ok: true }, { uid: "n-midi", name: "Midi length", ok: true }],
+  canSwapWith: [{ uid: "n-shorts", name: "Shorts", ok: true }], actions: ["attach", "swap", "reverse", "remove"], edits: [], rendering: "full", shownIn3D: true,
+};
+const SLEEVES = {
+  uid: "n-sleeves", index: 2, name: "Long sleeves", kind: "sleeve", faceOut: "side2", faceOutName: "Black face", reversible: true, detail: "Long · zips at the cap",
+  joins: [], canAttachHere: [],
+  canSwapWith: [{ uid: "n-elbow", name: "Elbow sleeves", ok: true }, { uid: "n-bell", name: "Bell sleeves", ok: true }],
+  actions: ["swap", "reverse", "remove"], edits: [], rendering: "full", shownIn3D: true,
+};
+// a one-faced piece (none in the capsule today; the panel still says its name alone)
+const PLAIN = { uid: "p1", index: 3, name: "Plain top", kind: "bodice", faceOut: "side1", faceOutName: "Pearl face", reversible: false, joins: [], canAttachHere: [], canSwapWith: [], actions: ["remove"], edits: [], rendering: "full", shownIn3D: true };
 const SHELF = [
-  { uid: "w2", name: "Lode wrap, deep", kind: "wrap-extension", faceOutName: "Silver face", reversible: true, ok: true },
-  { uid: "w3", name: "Lode wrap, right hip", kind: "wrap-extension", faceOutName: "Silver face", reversible: true, ok: false, code: "side", reason: "This wrap gathers on the wearer's right hip; your mini's wrap zip runs to the left hip." },
+  { uid: "n-knee", name: "Knee length", kind: "skirt-length", faceOutName: "Black face", reversible: true, ok: true },
+  { uid: "n-wide", name: "Wide legs", kind: "trouser-leg", faceOutName: "Black face", reversible: true, ok: false, code: "place", reason: PLACE },
+  { uid: "n-waistcoat", name: "Waistcoat", kind: "bodice", faceOutName: "Camel face", reversible: true, ok: false, code: "occupied", reason: "One top at a time." },
 ];
-const ASM = { pieces: [BODICE, BASE, WRAP], available: SHELF, canUndo: true, saved: [], fallback: false };
+const ASM = { pieces: [TOP, MINI, SLEEVES], available: SHELF, canUndo: true, saved: [], fallback: false };
 
 test("a row says the piece and the face that is out; a one-faced piece says its name alone", () => {
-  assert.equal(rowText(WRAP), "Lode wrap · Graphite face");
-  assert.equal(rowText(BODICE), "Lode bodice");
-  assert.equal(rowText({ ...WRAP, faceOutName: "" }), "Lode wrap");
-  assert.equal(shelfText(SHELF[0]), "Lode wrap, deep");
+  assert.equal(rowText(SLEEVES), "Long sleeves · Black face");
+  assert.equal(rowText(TOP), "Crew top · Pearl face");
+  assert.equal(rowText(PLAIN), "Plain top");
+  assert.equal(rowText({ ...SLEEVES, faceOutName: "" }), "Long sleeves");
+  assert.equal(shelfText(SHELF[0]), "Knee length");
 });
 
 test("with nothing selected no piece shows actions or edits", () => {
   const m = panelModel(ASM);
   assert.equal(m.empty, false);
-  assert.deepEqual(m.rows.map((r) => r.text), ["Lode bodice", "Lode mini base · Silver face", "Lode wrap · Graphite face"]);
+  assert.deepEqual(m.rows.map((r) => r.text), ["Crew top · Pearl face", "Mini · Black face", "Long sleeves · Black face"]);
   for (const r of m.rows) { assert.equal(r.selected, false); assert.deepEqual(r.actions, []); assert.deepEqual(r.edits, []); assert.equal(r.detail, ""); }
-  assert.deepEqual(m.rows.map((r) => r.face), ["", "Silver face", "Graphite face"]);
+  assert.deepEqual(m.rows.map((r) => r.face), ["Pearl face", "Black face", "Black face"]);
 });
 
 test("only the selected piece's own actions appear, in order, absent rather than disabled", () => {
-  const m = panelModel(ASM, { sel: { where: "look", uid: "w1" } });
-  const wrap = m.rows.find((r) => r.uid === "w1");
-  assert.deepEqual(wrap.actions.map((a) => a.label), ["Swap", "Reverse", "Remove"]);
-  assert.equal(wrap.actions.some((a) => a.id === "attach"), false, "the wrap has nothing to attach: no Attach");
-  assert.equal(wrap.detail, "Zips on along the curved seam.");
-  assert.deepEqual(wrap.hardware.map((h) => h.name), ["Vein clasp"]);
-  assert.equal(wrap.simplified, true);
-  for (const r of m.rows.filter((x) => x.uid !== "w1")) assert.deepEqual(r.actions, []);
-  const bodice = panelModel(ASM, { sel: { where: "look", uid: "b1" } }).rows[0];
-  assert.deepEqual(bodice.actions.map((a) => a.label), ["Remove"], "a one-faced piece has no Reverse");
+  const m = panelModel(ASM, { sel: { where: "look", uid: "n-sleeves" } });
+  const sleeves = m.rows.find((r) => r.uid === "n-sleeves");
+  assert.deepEqual(sleeves.actions.map((a) => a.label), ["Swap", "Reverse", "Remove"]);
+  assert.equal(sleeves.actions.some((a) => a.id === "attach"), false, "nothing zips onto the sleeves: no Attach");
+  assert.equal(sleeves.detail, "Long · zips at the cap");
+  assert.deepEqual(sleeves.hardware, []);
+  assert.equal(sleeves.simplified, false, "every capsule piece is drawn in full");
+  for (const r of m.rows.filter((x) => x.uid !== "n-sleeves")) assert.deepEqual(r.actions, []);
+  const top = panelModel(ASM, { sel: { where: "look", uid: "n-tee" } }).rows[0];
+  assert.deepEqual(top.actions.map((a) => a.label), ["Attach", "Swap", "Reverse", "Remove"]);
+  assert.equal(top.detail, "Crew · cap");
+  const plain = panelModel({ ...ASM, pieces: [PLAIN] }, { sel: { where: "look", uid: "p1" } }).rows[0];
+  assert.deepEqual(plain.actions.map((a) => a.label), ["Remove"], "a one-faced piece has no Reverse");
 });
 
-test("the wrap's design edits: Gather at Wearer-left · Wearer-right and Fullness Shallow · Deep, the current value pressed", () => {
-  const wrap = panelModel(ASM, { sel: { where: "look", uid: "w1" } }).rows[2];
-  assert.deepEqual(wrap.edits.map((e) => [e.label, e.group, e.options.map((o) => `${o.label}${o.on ? "*" : ""}`)]), [
-    ["Gather at", "design", ["Wearer-left*", "Wearer-right"]],
-    ["Fullness", "design", ["Shallow*", "Deep"]],
-  ]);
+test("a capsule piece has no edits; a page that offers one shows its options with the current value pressed", () => {
+  const sleeves = panelModel(ASM, { sel: { where: "look", uid: "n-sleeves" } }).rows[2];
+  assert.deepEqual(sleeves.edits, []);
+  // the panel draws whatever edits a row carries, grouped design or wear
+  const withEdit = { ...MINI, edits: [{ id: "length", label: "Length", options: [{ value: "mini", label: "Mini" }, { value: "knee", label: "Knee" }], value: "mini", group: "wear" }] };
+  const row = panelModel({ ...ASM, pieces: [TOP, withEdit] }, { sel: { where: "look", uid: "n-mini" } }).rows[1];
+  assert.deepEqual(row.edits.map((e) => [e.label, e.group, e.options.map((o) => `${o.label}${o.on ? "*" : ""}`)]), [["Length", "wear", ["Mini*", "Knee"]]]);
+  const noGroup = { ...MINI, edits: [{ id: "x", label: "X", options: [{ value: 1, label: "One" }], value: 1 }] };
+  assert.equal(panelModel({ ...ASM, pieces: [noGroup] }, { sel: { where: "look", uid: "n-mini" } }).rows[0].edits[0].group, "design", "an edit without a group is a design edit");
 });
 
 test("a chooser lists every candidate, a refused one with its reason in plain words", () => {
-  const swap = panelModel(ASM, { sel: { where: "look", uid: "w1" }, chooser: "swap" }).rows[2].chooser;
+  const swap = panelModel(ASM, { sel: { where: "look", uid: "n-sleeves" }, chooser: "swap" }).rows[2].chooser;
   assert.equal(swap.title, LABELS.choose.swap);
-  assert.deepEqual(swap.options.map((o) => [o.text, o.ok]), [["Lode wrap, deep", true], ["Lode wrap, right hip", false]]);
-  assert.match(swap.options[1].reason, /wearer's right hip/);
+  assert.deepEqual(swap.options.map((o) => [o.text, o.ok]), [["Elbow sleeves", true], ["Bell sleeves", true]]);
   // a chooser for an action the piece lacks is not drawn
-  assert.equal(panelModel(ASM, { sel: { where: "look", uid: "w1" }, chooser: "attach" }).rows[2].chooser, null);
-  const attach = panelModel(ASM, { sel: { where: "look", uid: "m1" }, chooser: "attach" }).rows[1].chooser;
-  assert.deepEqual(attach.options.map((o) => o.text), ["Lode wrap, deep"]);
+  assert.equal(panelModel(ASM, { sel: { where: "look", uid: "n-sleeves" }, chooser: "attach" }).rows[2].chooser, null);
+  const attach = panelModel(ASM, { sel: { where: "look", uid: "n-mini" }, chooser: "attach" }).rows[1].chooser;
+  assert.equal(attach.title, LABELS.choose.attach);
+  assert.deepEqual(attach.options.map((o) => o.text), ["Knee length", "Midi length"]);
+  const topAttach = panelModel(ASM, { sel: { where: "look", uid: "n-tee" }, chooser: "attach" }).rows[0].chooser;
+  assert.deepEqual(topAttach.options.map((o) => [o.text, o.ok]), [["Elbow sleeves", false]]);
+  assert.match(topAttach.options[0].reason, /One sleeve pair/);
+  // the waistcoat: its sleeves chooser says why there is no zip
+  const vest = { ...TOP, uid: "n-waistcoat", name: "Waistcoat", canAttachHere: [{ uid: "n-sleeves", name: "Long sleeves", ok: false, code: "missing-join", reason: MISSING }] };
+  const c = panelModel({ ...ASM, pieces: [vest, MINI] }, { sel: { where: "look", uid: "n-waistcoat" }, chooser: "attach" }).rows[0].chooser;
+  assert.equal(c.options[0].ok, false);
+  assert.equal(c.options[0].reason, MISSING);
 });
 
 test("Can attach: each waiting piece, selectable; a refused one keeps its reason", () => {
-  const m = panelModel(ASM, { sel: { where: "shelf", uid: "w3" } });
-  assert.deepEqual(m.shelf.map((q) => [q.text, q.selected, q.ok]), [["Lode wrap, deep", false, true], ["Lode wrap, right hip", true, false]]);
-  assert.match(m.shelf[1].reason, /right hip/);
+  const m = panelModel(ASM, { sel: { where: "shelf", uid: "n-wide" } });
+  assert.deepEqual(m.shelf.map((q) => [q.text, q.selected, q.ok]), [["Knee length", false, true], ["Wide legs", true, false], ["Waistcoat", false, false]]);
+  assert.equal(m.shelf[1].reason, PLACE);
+  assert.match(m.shelf[2].reason, /One top/);
   for (const r of m.rows) assert.deepEqual(r.actions, [], "a shelf selection selects no worn piece");
 });
 
@@ -91,20 +117,20 @@ test("the footer: Undo when there is something to undo, Save look, Compare once 
 });
 
 test("every action is one page.assemble input by uid", () => {
-  assert.deepEqual(assembleInput("attach", "w2"), { do: "attach", piece: "w2" });
-  assert.deepEqual(assembleInput("swap", "w1", "w2"), { do: "swap", piece: "w1", with: "w2" });
-  assert.deepEqual(assembleInput("reverse", "w1"), { do: "reverse", piece: "w1" });
-  assert.deepEqual(assembleInput("remove", "w1"), { do: "remove", piece: "w1" });
+  assert.deepEqual(assembleInput("attach", "n-sleeves"), { do: "attach", piece: "n-sleeves" });
+  assert.deepEqual(assembleInput("swap", "n-knee", "n-midi"), { do: "swap", piece: "n-knee", with: "n-midi" });
+  assert.deepEqual(assembleInput("reverse", "n-sleeves"), { do: "reverse", piece: "n-sleeves" });
+  assert.deepEqual(assembleInput("remove", "n-mini"), { do: "remove", piece: "n-mini" });
   assert.deepEqual(assembleInput("undo"), { do: "undo" });
   assert.deepEqual(assembleInput("save"), { do: "save" });
-  assert.equal(assembleInput("explode", "w1"), null);
+  assert.equal(assembleInput("explode", "n-mini"), null);
 });
 
 test("a page state with the assembly rows is read as is; without them each piece offers Remove only", () => {
-  const st = { assembly: { pieces: [WRAP], available: SHELF, canUndo: false, saved: [{ id: "sv1", name: "Lode" }] } };
+  const st = { assembly: { pieces: [SLEEVES], available: SHELF, canUndo: false, saved: [{ id: "sv1", name: "Weekend" }] } };
   const a = assemblyOf(st);
   assert.equal(a.fallback, false);
-  assert.equal(a.pieces[0].uid, "w1");
+  assert.equal(a.pieces[0].uid, "n-sleeves");
   assert.equal(a.saved.length, 1);
   const old = { outfit: { modules: [{ kind: "bodice", name: "Bodice (high neck)" }, { kind: "skirt-base", name: "Skirt base" }], shownIn3D: [0] } };
   const b = assemblyOf(old);
@@ -123,13 +149,14 @@ test("a page state with the assembly rows is read as is; without them each piece
 });
 
 test("the brief block's routes: sample, edited sample, a sentence for the prepared example, live, no provider", () => {
-  const S = "A silver one-shoulder mini with a clean neckline.";
+  const S = SAMPLE_BRIEF;
+  assert.ok(typeof S === "string" && S.length > 10, "the capsule's sample brief");
   assert.equal(briefRoute({ text: S, sampleMode: true, sampleBrief: S }), "sample");
   assert.equal(briefRoute({ text: `  ${S.toUpperCase()} `, sampleMode: true, sampleBrief: S }), "sample", "case and spacing are not an edit");
   assert.equal(briefRoute({ text: "A black linen day dress", sampleMode: true, sampleBrief: S }), "edited");
   assert.equal(briefRoute({ text: "A black linen day dress", sampleMode: true, sampleBrief: S, provider: true }), "live");
   assert.equal(briefRoute({ text: "x", sampleMode: true, isEdited: () => false }), "sample", "the page's own isEdited decides when it has one");
-  assert.equal(briefRoute({ text: "Reverse the wrap", sampleActive: true, sampleMode: true }), "walkthrough");
+  assert.equal(briefRoute({ text: "Reverse the sleeves", sampleActive: true, sampleMode: true }), "walkthrough");
   assert.equal(briefRoute({ text: "A black linen day dress" }), "noProvider");
   assert.equal(briefRoute({ text: "A black linen day dress", provider: true }), "live");
   assert.equal(briefRoute({ text: "   " }), "empty");

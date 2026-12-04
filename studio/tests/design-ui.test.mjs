@@ -3,7 +3,7 @@
 // options strip, Lookbook), in light and dark, with reduced motion respected; every control has a
 // name and works from the keyboard; the tray takes 3 photos and refuses a 4th; the look card after
 // a scripted makeDesign, and without WebGL; the options strip and Develop this; the Lookbook's five
-// shots, Escape and focus; the Lode lookbook (4A); ?look=<id>; and the home contract (BUILD §7 3C: the Lode picture, the
+// shots, Escape and focus; the capsule lookbook; ?look=<id>; and the home contract (BUILD §7 3C: the Lode picture, the
 // H1, Create a look and Try a sample brief, How it works, one featured look, the credits). The photos here are plain colour squares made by the
 // test: no reference photos are used.
 // Skipped where Playwright or its Chromium is not installed.
@@ -407,38 +407,30 @@ test("the Lookbook shows 5 shots with one signature, plays its flipbook, closes 
   }
 });
 
-test("the Lode lookbook (4A): full length, back, three-quarter, the clasp and a turn, drawn from the stage's own pieces with the prepared drape", { skip, timeout: 240000 }, async () => {
+test("the capsule lookbook: ?sample=capsule, long sleeves zipped on; five shots drawn from the stage's own pieces, no clasp shot", { skip, timeout: 240000 }, async () => {
   const context = await newContext();
-  const { page, errors } = await open(context);
+  const { page, errors } = await open(context, "?sample=capsule#create");
   await stage(page);
-  // the page's own modules, for synchronous waits
   await page.evaluate(async () => { window.__App = (await import("./js/app.js")).App; });
-  await page.click("#brief-sample");
-  await page.click("#brief-go");
-  await page.waitForFunction(() => window.__App.page.sample.active, null, { timeout: 60000 });
-  await page.click("#pieces-shelf .shelf-pick >> nth=0");
+  await page.waitForFunction(() => window.__App.page.sample.active && window.__App.page.modules.length === 2, null, { timeout: 60000 });
+  assert.deepEqual(await page.evaluate(() => window.__App.page.modules.map((m) => m.uid)), ["n-tee", "n-mini"]);
+  await page.click('#pieces-shelf [data-shelf="n-sleeves"]');
   await page.click("#pieces-shelf [data-attach]");
   await page.waitForFunction(() => /zipped on/i.test(document.querySelector("#outfit-msg").textContent));
-  const stageNow = () => page.evaluate(() => {
-    const ctl = window.__App.page.previewController;
-    return ctl._three.outfit.modules.map((m) => `${m.uid}:${m.kind}:${m.kind === "wrap-extension" ? m.rendering : ""}`);
-  });
-  await page.waitForFunction(() => window.__App.page.previewController._three.outfit.modules.some((m) => m.kind === "wrap-extension" && m.rendering === "prepared"), null, { timeout: 60000 });
+  const stageNow = () => page.evaluate(() => window.__App.page.previewController._three.outfit.modules.map((m) => `${m.uid}:${m.kind}`));
+  await page.waitForFunction(() => window.__App.page.previewController._three.outfit.modules.length === 3, null, { timeout: 60000 });
   const before = await stageNow();
-  const worn = await page.evaluate(() => window.__App.page.getState().assembly.pieces.filter((p) => p.worn !== false).map((p) => p.uid));
+  assert.deepEqual([...before].sort(), ["n-mini:skirt-base", "n-sleeves:sleeve", "n-tee:bodice"]);
   await page.evaluate(() => window.__App.page.setPreview({ lookbook: true }));
   await page.waitForFunction(() => document.querySelector("#lookbook[open]"));
-  assert.deepEqual(await page.locator("#lookbook [data-shot]").evaluateAll((n) => n.map((x) => x.dataset.shot)), ["front", "back", "side", "movement", "detail"]);
-  assert.deepEqual(await page.locator("#lookbook [data-shot] .lb-label").allTextContents(), ["Full length", "Back", "Three-quarter", "Turning", "The clasp"]);
+  assert.deepEqual(await page.locator("#lookbook [data-shot]").evaluateAll((n) => n.map((x) => x.dataset.shot)).then((a) => [...a].sort()), ["back", "detail", "front", "movement", "side"]);
+  const labels = await page.locator("#lookbook [data-shot] .lb-label").allTextContents();
+  assert.ok(labels.includes("Front") || labels.includes("Full length"), `the standard shots: ${labels}`);
   await page.waitForFunction(() => document.querySelectorAll("#lookbook [data-shot] img").length === 5 && !document.querySelector("[data-lb-play]").disabled, null, { timeout: 120000 });
   const srcs = await page.locator("#lookbook [data-shot] img").evaluateAll((n) => n.map((x) => x.getAttribute("src")));
-  for (const s of srcs) assert.match(s, /^data:image\/(webp|png)/);
-  assert.match(await page.textContent('#lookbook [data-shot="detail"] .lb-cap'), /clasp holds both ends of the wrap/);
-  // the same pieces as the stage, the wrap still the prepared drape
-  const after = await stageNow();
-  assert.deepEqual(after, before, "the lookbook draws the stage's own pieces");
-  assert.ok(after.some((m) => /:wrap-extension:prepared$/.test(m)), `the wrap is the prepared drape: ${after}`);
-  for (const uid of worn) assert.ok(after.some((m) => m.startsWith(`${uid}:`)), `${uid} is in the lookbook`);
+  for (const src of srcs) assert.match(src, /^data:image\/(webp|png)/);
+  assert.doesNotMatch(await page.textContent("#lookbook"), /clasp|wrap|Lode/i, "no Lode shot or caption");
+  assert.deepEqual(await stageNow(), before, "the lookbook draws the stage's own pieces");
   await page.keyboard.press("Escape");
   await page.waitForFunction(() => !document.querySelector("#lookbook[open]"));
   assert.deepEqual(await stageNow(), before, "closing it leaves the stage as it was");

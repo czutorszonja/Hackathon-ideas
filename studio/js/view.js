@@ -4,7 +4,7 @@
 // The Create workspace has its own modules: design-dock.js (the brief block), pieces-panel.js
 // (Pieces in this look), look-card.js (name, status, Your looks, How it was designed),
 // options-strip.js and lookbook-view.js; this file starts them, keeps them in step with the page,
-// and runs the figure's toolbar (angles, View menu, Matte or Finished, See the clasp, Compare).
+// and runs the figure's toolbar (angles, View menu, Matte or Finished, Show joins, Compare).
 // The camera never moves on an assembly action: only the visitor's own shot buttons move it. Never moves focus on its own; a refused form puts focus on
 // the field to fix, a list it rebuilds keeps focus on the control that had it, and a
 // control the visitor pressed that goes away (a removed card, the collective's button)
@@ -12,6 +12,7 @@
 import { MODULES, KINDS } from "./garments/index.js";
 import * as S from "./standard.js";
 import { moduleName, optionsText, optionLabel, faceSpec, presetState, isDesignedPreset, _internals } from "./app.js";
+import { SAMPLE_NOTES } from "./copy.js";
 import * as keep from "./keep.js";
 import { PiecesPanel, assemblyOf } from "./pieces-panel.js";
 import { DesignDock } from "./design-dock.js";
@@ -66,7 +67,7 @@ const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 const STATUS_WORDS = { fits: "Fits", loose: "Loose", tight: "Tight", wontfit: "Won’t fit" };
 /** A designer as the page names it: "Pipacs", not the network's "SZUGAR × Pipacs". */
 const brandless = (name) => String(name || "").replace(/^SZUGAR × /, "");
-/** The fit summary's words for a piece that doesn't fit: "Lode bodice may be loose." */
+/** The fit summary's words for a piece that doesn't fit: "Crew top may be loose." */
 const MAY_BE = { loose: "may be loose", tight: "may be tight", wontfit: "won’t fit" };
 const NEW_TAB = "(opens in a new tab)";
 
@@ -246,9 +247,10 @@ export class PageView {
   }
 
   /**
-   * ?sample=hero (or ?sample=1; the home's "Try a sample brief" and How it works link with it): the
-   * brief fills with the sample brief in prepared-example mode, one click from "Create look". The
-   * address loses the parameter afterwards, so a reload keeps the visitor's own work.
+   * ?sample=capsule (?sample=hero, ?sample=1 and ?sample= are aliases; Home's "Try the sample" and
+   * How it works link with it): the capsule's prepared example goes on the figure, Tee + mini, in
+   * prepared-example mode (sentences typed next go to the walkthrough). The address loses the
+   * parameter afterwards, so a reload keeps the visitor's own work.
    */
   sampleFromUrl() {
     let id = null;
@@ -260,9 +262,11 @@ export class PageView {
       if (!u.hash || u.hash === "#") u.hash = "create";
       history.replaceState(history.state, "", u.pathname + u.search + u.hash);
     } catch { /* the address stays as it was */ }
-    if (id !== "hero" && id !== "1" && id !== "") return false;
-    this.dock.fillSample();
-    return true;
+    if (!["capsule", "hero", "1", ""].includes(id)) return false;
+    if (this.dock && typeof this.dock.createSample === "function") { this.dock.createSample(); return true; }
+    const r = this.page.loadSample("capsule");
+    if (r && r.ok) this.onCreated("sample");
+    return !!(r && r.ok);
   }
 
   /**
@@ -852,9 +856,9 @@ export class PageView {
   // ----- preview -----
   /**
    * The figure's toolbar (UX-PLAN §2.2, BUILD 2C step 6): Front · Side · Back (the visitor's own
-   * shots: the only thing that moves the camera), Matte or Finished, See the clasp and its Show
-   * joins, Pause motion, and the View menu (movement, Turn slowly, Outline view). The body-change
-   * slider is in Fit to me (#preview-form).
+   * shots: the only thing that moves the camera), Matte or Finished, Show joins (the zips of the
+   * selected piece, else of the worn piece with the most zips), Pause motion, and the View menu
+   * (movement, Turn slowly, Outline view). The body-change slider is in Fit to me (#preview-form).
    */
   bindPreview() {
     const form = $("#preview-form");
@@ -886,18 +890,13 @@ export class PageView {
       const still = this.page.preview.motion === "still";
       this.page.setPreview({ motion: still ? this.lastMotion || "sway" : "still" });
     });
-    $("#see-clasp").addEventListener("click", () => {
-      if (this.closeup) { this.setShot(this.shotBeforeCloseup || "front"); return; }
-      this.shotBeforeCloseup = this.shot || "front";
-      this.setShot("closeup");
-    });
     $("#show-joins").addEventListener("click", () => {
       const ctl = this.page.previewController;
       const on = $("#show-joins").getAttribute("aria-pressed") !== "true";
-      const row = this.claspRow();
+      const row = this.joinsRow();
       if (ctl && typeof ctl.showJoins === "function") ctl.showJoins(on && row ? row.uid : null);
-      $("#show-joins").setAttribute("aria-pressed", String(on));
-      this.caption(on ? this.notes.claspJoins : "");
+      $("#show-joins").setAttribute("aria-pressed", String(on && !!row));
+      this.caption(on && row ? SAMPLE_NOTES.joins : "");
       if (!on) this.pieces.restage();
     });
   }
@@ -913,7 +912,6 @@ export class PageView {
     if (ctl && typeof ctl.setPreview === "function") ctl.setPreview({ shot });
     else if (ctl && typeof ctl.setView === "function" && shot !== "closeup") ctl.setView(shot);
     void r;
-    if (!this.closeup) { $("#show-joins").setAttribute("aria-pressed", "false"); this.caption(""); this.pieces.restage(); }
     this.renderTools();
   }
 
@@ -925,20 +923,27 @@ export class PageView {
     this.renderTools();
   }
 
-  /** A line under the figure (the clasp's joins), or none. */
+  /** A line under the figure (where the zips are), or none. */
   caption(text) {
     const c = $("#stage-caption");
     c.textContent = text || "";
     c.hidden = !text;
   }
 
-  /** The worn piece that carries hardware (the clasp), from Pieces in this look, or null. */
-  claspRow() {
+  /**
+   * The worn piece whose zips Show joins draws (Pieces in this look): the selected one when it has
+   * a join, else the worn piece with the most joins (the crew top with its sleeves first), or null.
+   */
+  joinsRow() {
     const asm = assemblyOf(this.page.getState());
-    return asm.pieces.find((p) => p.shownIn3D !== false && p.hardware && p.hardware.length) || null;
+    const worn = asm.pieces.filter((p) => p.shownIn3D !== false && Array.isArray(p.joins) && p.joins.length);
+    const ps = this.pieces && this.pieces.sel;
+    const sel = ps && ps.where === "look" ? worn.find((p) => p.uid === ps.uid) : null;
+    if (sel) return sel;
+    return worn.slice().sort((a, b) => b.joins.length - a.joins.length || a.index - b.index)[0] || null;
   }
 
-  /** The toolbar's pressed states and the chips that come and go (See the clasp, Matte or Finished). */
+  /** The toolbar's pressed states and the chips that come and go (Show joins, Matte or Finished). */
   renderTools() {
     const shot = this.shot || "front";
     for (const b of $$("#stage-tools [data-shot]")) b.setAttribute("aria-pressed", String(b.dataset.shot === shot));
@@ -946,12 +951,10 @@ export class PageView {
     const ctl = this.page.previewController;
     const can = !!ctl && typeof ctl.setPreview === "function";
     $("#finish-seg").hidden = !can || !this.resultNow;
-    const clasp = can && !!this.claspRow();
-    const see = $("#see-clasp");
-    see.hidden = !clasp;
-    see.setAttribute("aria-pressed", String(!!this.closeup && clasp));
-    $("#show-joins").hidden = !(clasp && this.closeup);
-    if (!clasp && this.closeup) { this.closeup = false; this.caption(""); }
+    const joins = can && !!this.resultNow && typeof ctl.showJoins === "function" && !!this.joinsRow();
+    const sj = $("#show-joins");
+    sj.hidden = !joins;
+    if (!joins && sj.getAttribute("aria-pressed") === "true") { sj.setAttribute("aria-pressed", "false"); this.caption(""); }
   }
 
   /** Load the 3D preview now (it says so in the stage while it loads). */
@@ -1063,8 +1066,6 @@ export class PageView {
 
   // ----- the stage's extras: the hotspot, Compare, the phone keyboard -----
   bindStageExtras() {
-    this.notes = { claspJoins: "Both ends of the wrap meet on the clasp post." };
-    import("./hero.js").then((h) => { if (h && h.NOTES) this.notes = { ...this.notes, ...h.NOTES }; }).catch(() => {});
     $("#stage-hotspots").addEventListener("click", (e) => {
       const b = e.target.closest("[data-hotspot]");
       if (!b) return;
@@ -1080,15 +1081,22 @@ export class PageView {
     tick();
   }
 
-  /** "Wrap attaches here": a wrap waits under Can attach and the skirt base on the figure has its zip. */
+  /**
+   * "<piece> attaches here": the first piece under Can attach that may go on now (ok), pinned to the
+   * join it zips onto on the worn base (the stage's generic 'join:<id>' anchor of that base).
+   */
   renderHotspot(st) {
     const asm = assemblyOf(st);
-    const wrap = asm.available.find((q) => q.kind === "wrap-extension" && q.ok !== false);
-    const box = $("#stage-hotspots");
-    const uid = wrap && this.resultNow && !st.preview.outline ? wrap.uid : null;
-    if (uid !== this.hotspotUid) {
+    const BASE = { "skirt-length": "skirt-base", "trouser-leg": "shorts-base", sleeve: "bodice" };
+    const q = asm.available.find((x) => x.ok !== false && BASE[x.kind] && asm.pieces.some((p) => p.kind === BASE[x.kind] && p.shownIn3D !== false));
+    const base = q ? asm.pieces.find((p) => p.kind === BASE[q.kind] && p.shownIn3D !== false) : null;
+    const uid = q && base && this.resultNow && !st.preview.outline ? q.uid : null;
+    const key = uid ? `${uid}|${base.uid}|${q.kind}` : null;
+    if (key !== this.hotspotKey) {
+      this.hotspotKey = key;
       this.hotspotUid = uid;
-      box.replaceChildren(uid ? el("button", { type: "button", class: "hotspot", dataset: { hotspot: uid }, hidden: true, text: "Wrap attaches here" }) : "");
+      this.hotspotAt = uid ? { uid: base.uid, id: `join:${q.kind}` } : null;
+      $("#stage-hotspots").replaceChildren(uid ? el("button", { type: "button", class: "hotspot", dataset: { hotspot: uid }, hidden: true, text: `${q.name} attaches here` }) : "");
     }
     if (uid) this.placeHotspot();
   }
@@ -1096,21 +1104,31 @@ export class PageView {
   placeHotspot() {
     const ctl = this.page.previewController;
     const b = $("#stage-hotspots .hotspot");
-    if (!b) return;
+    if (!b || !this.hotspotAt) return;
     const all = ctl && typeof ctl.anchors === "function" ? ctl.anchors() : [];
-    const a = all.find((x) => x.id === "wrap-zip-low" && x.visible) || all.find((x) => x.id === "join:wrap-zip" && x.visible);
+    const at = this.hotspotAt;
+    const a = all.find((x) => x.uid === at.uid && x.id === at.id && x.visible);
     if (!a) { b.hidden = true; return; }
     b.hidden = false;
-    b.style.left = `${a.x}px`;
+    // the pill's dot sits on the zip (the dot's centre is 16 px in from the pill's left edge); the
+    // pill stays inside the stage, sliding left only when the zip is near its right edge
+    const box = b.parentElement ? b.parentElement.clientWidth : 0;
+    const w = b.offsetWidth || 0;
+    const left = box && w ? Math.max(8, Math.min(a.x - 16, box - w - 8)) : a.x - 16;
+    b.style.transform = "translate(0, -50%)";
+    b.style.left = `${left}px`;
     b.style.top = `${a.y}px`;
   }
 
-  /** After the prepared example (or a design) is created: Matte first, until the visitor clicks Finished. */
+  /**
+   * After the prepared example (or a design) is created. The capsule sample opens in Finished (its
+   * colours are the point: BUILD-CAPSULE §1.2), and Compare starts again with a "Before" still.
+   */
   onCreated(how) {
     if (how === "sample") {
       this.compareShots = [];
-      this.setMaterial("matte");
-      this.captureCompare(this.page.currentLook ? (this.page.currentLook()?.look?.name || "Mini") : "Mini", { replace: true, label: "Mini" });
+      this.setMaterial("finished");
+      this.captureCompare("Before", { replace: true, label: "Before" });
     }
     this.render();
   }
@@ -1118,11 +1136,7 @@ export class PageView {
   /** After each assembly action: Compare keeps the looks the visitor made (same shot). */
   afterAssembly(verb, r) {
     if (!r || !r.ok) return;
-    const asm = assemblyOf(this.page.getState());
-    const wrap = asm.pieces.find((p) => p.kind === "wrap-extension");
-    if (verb === "attach" && wrap) this.captureCompare("With the wrap");
-    else if (verb === "reverse" && wrap) this.captureCompare("Wrap reversed");
-    else if (verb === "attach" || verb === "swap" || verb === "reverse") this.captureCompare(verb === "reverse" ? "Reversed" : "With the new piece");
+    if (verb === "attach" || verb === "swap" || verb === "reverse" || verb === "remove") this.captureCompare("After");
     this.renderTools();
   }
 
@@ -1604,7 +1618,7 @@ export class PageView {
   }
 
   joinSentence(j, st) {
-    const words = { sleeve: "Sleeves zip on at the cap", "skirt-length": "The skirt length zips on 30 cm below the waist", "trouser-leg": "The trouser legs zip on 6 cm below the crotch" }[j.join] || j.join;
+    const words = { sleeve: "Sleeves zip on at the cap", "skirt-length": "The skirt length zips on 36 cm below the waist", "trouser-leg": "The trouser legs zip on 6 cm below the crotch" }[j.join] || j.join;
     const mods = st.outfit.modules;
     const ext = mods.find((m) => m.kind === j.pieces[1]);
     const c = ext && ext.joins.find((x) => x.join === j.join);

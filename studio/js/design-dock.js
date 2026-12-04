@@ -5,7 +5,8 @@
 //
 // What "Create look" does:
 //   prepared example (the sample brief, no AI key): "Loading the prepared example…" for as long as
-//     page.loadSample("hero") really takes, then the look; sentences typed afterwards go to the sample
+//     page.loadSample("capsule") really takes, then Tee + mini on the figure (the capsule, capsule.js);
+//     sentences typed afterwards go to the sample
 //     walkthrough (sample-walkthrough.js say()), whose steps and reply show under the brief. A sample
 //     brief edited materially says so, and the edit is kept (§1 #8).
 //   live (a provider is connected): the brief goes to the assistant through window.SZUGAR_ASK.send and is
@@ -13,6 +14,8 @@
 //   no provider: "Live design needs an AI provider…" with Connect (opens Ask's settings).
 // Presentation only: photos are shrunk and kept by App.page (references.js); nothing is sent from
 // here except through the assistant the visitor connected. Browser only (view.js starts it).
+
+import { SAMPLE_BRIEF } from "./capsule.js";
 
 export const MAX_PHOTOS = 3;
 
@@ -126,7 +129,7 @@ export class DesignDock {
     this.busy = 0;
     this.sampleMode = false;
     this.working = false;
-    this.sampleBrief = "";
+    this.sampleBrief = SAMPLE_BRIEF;
     this.walk = null;
   }
 
@@ -141,7 +144,6 @@ export class DesignDock {
     this.slots = $("tray-slots");
     this.mode = $("brief-mode");
     this.connectRow = $("brief-connect-row");
-    import("./hero.js").then((h) => { this.sampleBrief = h.SAMPLE_BRIEF || ""; }).catch(() => {});
     this.form.addEventListener("submit", (e) => { e.preventDefault(); this.submit(); });
     // Enter sends, Shift+Enter starts a new line (as in a chat box)
     this.brief.addEventListener("keydown", (e) => {
@@ -190,7 +192,7 @@ export class DesignDock {
 
   say(text, kind = "") { this.setMsg(this.msg, text, kind); }
 
-  /** The sample brief in the box, in prepared-example mode (the chip, ?sample=hero). */
+  /** The sample brief in the box, in prepared-example mode (the chip, ?sample=capsule). */
   fillSample({ focus = false } = {}) {
     const put = (text) => {
       this.sampleMode = true;
@@ -202,9 +204,8 @@ export class DesignDock {
       this.onSample();
       if (focus) this.go.focus({ preventScroll: true });
     };
-    const fromPage = this.page.sample && this.page.sample.brief;
-    if (fromPage || this.sampleBrief) { put(fromPage || this.sampleBrief); return Promise.resolve(); }
-    return import("./hero.js").then((h) => { this.sampleBrief = h.SAMPLE_BRIEF || ""; put(this.sampleBrief); }).catch(() => {});
+    put((this.page.sample && this.page.sample.brief) || this.sampleBrief);
+    return Promise.resolve();
   }
 
   /** "Start your own" (Compare): the brief empties for the visitor's words, Add photos is pointed out. */
@@ -268,7 +269,7 @@ export class DesignDock {
     // one frame so the line is painted before the build blocks the main thread
     await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
     let r;
-    try { r = this.page.loadSample("hero"); } catch (err) { console.error(err); r = { ok: false, reason: WORDS.failed }; }
+    try { r = this.page.loadSample("capsule"); } catch (err) { console.error(err); r = { ok: false, reason: WORDS.failed }; }
     this.working = false;
     this.go.removeAttribute("aria-busy");
     if (!r || !r.ok) { this.say((r && r.reason) || WORDS.failed, "bad"); return; }

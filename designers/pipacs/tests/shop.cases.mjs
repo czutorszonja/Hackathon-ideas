@@ -33,7 +33,7 @@ function find(test) {
 test("the catalogue follows the SZUGAR Fit Standard and the price rules", () => {
   assert.deepEqual(catalogueProblems(), []);
   assert.ok(PIECES.length >= 8 && PIECES.length <= 10, `${PIECES.length} pieces; the collective asks for 8 to 10.`);
-  assert.deepEqual([...new Set(PIECES.map((p) => p.kind))].sort(), Object.keys(KINDS).sort(), "Every kind the shop sells is offered."); // the shop's own KINDS: Fit Standard 0.2 adds the wrap extension, which shops do not sell
+  assert.deepEqual([...new Set(PIECES.map((p) => p.kind))].sort(), Object.keys(KINDS).sort(), "Every kind the shop sells is offered."); // the shop's own KINDS
   for (const p of PIECES) {
     const base = MODULE_KINDS[p.kind].role === "base";
     for (const band of BAND_IDS) {
@@ -114,7 +114,7 @@ test("the kind chips cover every kind the shop sells, each in one chip", () => {
   assert.equal(new Set(grouped).size, grouped.length);
   assert.equal(groupOfKind("skirt-length"), "skirts");
   assert.equal(groupOfKind("sleeve"), "sleeves");
-  assert.equal(groupOfKind("wrap-extension"), "all", "a kind the shop does not sell filters nothing");
+  assert.equal(groupOfKind("cape"), "all", "a kind the shop does not sell filters nothing");
 });
 
 test("an arrival from the Studio is read from the query, and only a Studio address is a way back", () => {
@@ -128,7 +128,7 @@ test("an arrival from the Studio is read from the query, and only a Studio addre
   assert.equal(parseArrival(q({ band: "C" })), null);
   assert.equal(parseArrival(q({ from: "elsewhere", band: "C", back })), null);
   // unknown values are dropped, not trusted
-  const odd = parseArrival(q({ from: "studio", band: "Z", kind: "wrap-extension", back }));
+  const odd = parseArrival(q({ from: "studio", band: "Z", kind: "cape", back }));
   assert.deepEqual([odd.band, odd.kind, odd.back], [null, null, new URL(back).href]);
   // a way back must be on the Studio's own origin, under its path, over http(s), without a login part
   const refused = [

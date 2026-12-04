@@ -12,7 +12,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { draftModule } from '../js/garments/index.js';
-import { buildOutfit, metalOuter } from '../js/garment-mesh.js';
+import { buildOutfit, metalOuter, registerBuilder } from '../js/garment-mesh.js';
 import { mannequinProfile } from '../js/mannequin.js';
 
 const M = { height: 175, bust: 87, waist: 65, hip: 93, hipDepth: 20 };
@@ -36,7 +36,7 @@ const LOOKS = {
     { kind: 'bodice', cut: { body: { length: 'mini', fit: 'bodycon' }, neck: { style: 'strapless' }, shoulder: { style: 'none' } } },
     { kind: 'skirt-base', cut: {} },
   ],
-  // a one-shoulder bodycon bodice over the skirt base (the hero's nearest vocabulary today)
+  // a one-shoulder bodycon bodice over the skirt base
   oneshoulder: [
     { kind: 'bodice', cut: { body: { length: 'waist', fit: 'bodycon', lines: 'princess', closure: 'back-zip' }, asym: { side: 'right', strapless: true } }, drape: 'medium' },
     { kind: 'skirt-base', cut: {}, drape: 'medium' },
@@ -353,19 +353,28 @@ test('relaxed and oversized bodices keep their own fall over a base', () => {
 test('a kind no builder knows is not drawn and does not throw (rendering "none")', () => {
   const base = draft({ kind: 'skirt-base', cut: {} });
   const top = draft({ kind: 'bodice', cut: { body: { length: 'waist', fit: 'fitted' } } });
-  // a wrap draft (even one borrowing a tube's shape3d): its builder (2A, C5) hangs it only on a
-  // worn skirt base's wrap zip; this base has none, so it is not drawn either, and its fit says why
-  const wrap = { kind: 'wrap-extension', label: 'Lode wrap', shape3d: { ...base.shape3d } };
+  // a draft of a kind no builder knows (even one borrowing a tube's shape3d) is listed, not drawn
+  const cape = { kind: 'cape', label: 'Cape', shape3d: { ...base.shape3d } };
   for (const display of ['workshop', 'luxe']) {
     let o;
-    assert.doesNotThrow(() => { o = buildOutfit([wrap, base, { kind: 'cowl', shape3d: { type: 'cowl' } }, top], prof, { display }); });
+    assert.doesNotThrow(() => { o = buildOutfit([cape, base, { kind: 'cowl', shape3d: { type: 'cowl' } }, top], prof, { display }); });
     assert.deepEqual(o.modules.map((m) => m.kind).sort(), ['bodice', 'skirt-base']);
-    assert.deepEqual(o.unrendered.map((u) => [u.draftIndex, u.kind, u.rendering]), [[0, 'wrap-extension', 'none'], [2, 'cowl', 'none']]);
-    assert.equal(o.unrendered[0].label, 'Lode wrap');
+    assert.deepEqual(o.unrendered.map((u) => [u.draftIndex, u.kind, u.rendering]), [[0, 'cape', 'none'], [2, 'cowl', 'none']]);
+    assert.equal(o.unrendered[0].label, 'Cape');
     assert.deepEqual(o.modules.map((m) => [m.kind, m.draftIndex, m.rendering]).sort(), [['bodice', 3, 'full'], ['skirt-base', 1, 'full']]);
-    assert.equal(o.fits.length, 3, 'the fit report covers the pieces with a builder, the wrap included');
-    assert.match(o.fits[0].message, /This skirt base has no wrap zip, so the wrap has nothing to zip onto\./);
+    assert.equal(o.fits.length, 2, 'the fit report covers the pieces with a builder');
   }
+  // registerBuilder (1B, C5): a registered builder draws its kind on the worn pieces as built; one
+  // that returns null leaves it unrendered; null removes the builder again (no kind has a default)
+  const seen = [];
+  assert.equal(registerBuilder('cape', (d, fit, ctx) => { seen.push(ctx.built.map((b) => b.kind).sort().join()); return { parts: [{ ...ctx.built[0].parts[0] }], trims: {}, topY: 100, bottomY: 80, rendering: 'simplified' }; }), null);
+  const drawn = buildOutfit([cape, base, top], prof, { display: 'workshop' });
+  assert.deepEqual(drawn.modules.map((m) => [m.kind, m.rendering]).sort(), [['bodice', 'full'], ['cape', 'simplified'], ['skirt-base', 'full']]);
+  assert.deepEqual(seen, ['bodice,skirt-base'], 'built after the standard pieces, which it can read');
+  registerBuilder('cape', () => null);
+  assert.deepEqual(buildOutfit([cape, base, top], prof, { display: 'workshop' }).unrendered.map((u) => u.kind), ['cape']);
+  assert.equal(typeof registerBuilder('cape', null), 'function');
+  assert.deepEqual(buildOutfit([cape, base], prof).unrendered.map((u) => u.kind), ['cape']);
   assert.deepEqual(buildOutfit([], prof).unrendered, []);
 });
 

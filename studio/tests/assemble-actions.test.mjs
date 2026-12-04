@@ -1,8 +1,9 @@
-// The assistant's wearing changes (BUILD 3B, §1 #9, #12-#14, #22): website_change_outfit's attach,
-// remove, swap, reverse, undo, save and open call page.assemble, the one rule path the Pieces buttons
-// use, so the agent path and the UI path leave identical page state; each verb takes only its own
-// fields; the schemas stay flat and strict; set_preview has no whole-outfit face; "Swap for the deeper
-// wrap" is styling while "Deepen the folds" is a design edit that mentions the deeper wrap.
+// The assistant's wearing changes (BUILD 3B, §1 #9, #12-#14, #22; BUILD-CAPSULE §1.8): on the capsule,
+// website_change_outfit's attach, remove, swap, reverse, undo, save and open call page.assemble, the
+// one rule path the Pieces buttons use, so the agent path and the UI path leave identical page state;
+// each verb takes only its own fields; the schemas stay flat and strict; set_preview has no
+// whole-outfit face; "Make these wide-leg trousers" is styling (remove the slim ankle legs, attach the
+// wide legs: two calls, so the change shows) while a colour change is a design edit.
 // The real network, runtime and page code, driven by a scripted model. No LLM provider is called.
 // Run from the repository root: node --test "studio/tests/assemble-actions.test.mjs"
 import assert from "node:assert/strict";
@@ -32,8 +33,8 @@ const { registerActions, SiteActions } = await import("../site-actions.js");
 const { App, StudioPage } = await import("../js/app.js");
 const { ReferenceStore } = await import("../js/references.js");
 const { CODES } = await import("../js/assembly.js");
-const { LODE_SHELF, NOTES } = await import("../js/hero.js");
 const C = await import("../js/copy.js");
+const { SAMPLE_NOTES } = C;
 delete globalThis.window;
 
 function memoryStorage() {
@@ -50,12 +51,19 @@ function comparable(page) {
   return st;
 }
 
+/** A page with the capsule's prepared example (Tee + mini). */
+function sample() {
+  const page = newPage();
+  assert.equal(page.loadSample("capsule").ok, true);
+  return page;
+}
+
 /** Two pages with the identical prepared example (the second restored from the first's snapshot). */
 function twins() {
-  const ui = newPage();
-  assert.equal(ui.loadSample("hero").ok, true);
+  const ui = sample();
   const agent = newPage();
   assert.equal(agent.restore(JSON.parse(JSON.stringify(ui.snapshot()))).ok, true);
+  assert.deepEqual(agent.available.map((m) => m.uid), ui.available.map((m) => m.uid), "a restore keeps all ten pieces under Can attach");
   assert.deepEqual(comparable(agent), comparable(ui), "the twins start equal");
   return {ui, agent};
 }
@@ -82,16 +90,21 @@ test("each wearing verb through change_outfit leaves the same page state as the 
   const {ui, agent} = twins();
   const change = SiteActions.tools(agent).change_outfit;
   const ops = [
-    [{do: "attach", piece: "Lode wrap"}],
-    [{do: "reverse", piece: "Lode wrap"}],
-    [{do: "swap", piece: "Lode wrap", with: "Lode wrap, deep"}],
-    [{do: "remove", piece: "Lode wrap, deep"}],
-    [{do: "attach", piece: "Lode wrap, deep"}],
+    [{do: "attach", piece: "Long sleeves"}],
+    [{do: "reverse", piece: "Long sleeves"}],
+    [{do: "attach", piece: "Midi length"}],
+    [{do: "swap", piece: "Midi length", with: "Knee length"}],
+    [{do: "remove", piece: "Knee length"}],
+    [{do: "attach", piece: "Midi length"}],
     [{do: "undo"}],
-    [{do: "attach", piece: "Lode wrap"}],
-    [{do: "save", name: "Night"}],
-    [{do: "remove", piece: "Lode mini base"}],
-    [{do: "open", name: "night"}],
+    [{do: "attach", piece: "Knee length"}],
+    [{do: "save", name: "Weekend"}],
+    [{do: "remove", piece: "Mini"}],
+    [{do: "attach", piece: "Shorts"}],
+    [{do: "attach", piece: "Slim ankle legs"}],
+    [{do: "remove", piece: "Slim ankle legs"}],
+    [{do: "attach", piece: "Wide legs"}],
+    [{do: "open", name: "weekend"}],
     [{do: "reverse", index: 2}, {do: "reverse", piece: 2}],
     [{do: "remove", index: 0}, {do: "remove", piece: 0}],
   ];
@@ -107,14 +120,20 @@ test("each wearing verb through change_outfit leaves the same page state as the 
     assert.deepEqual(r2.assembly.pieces.map((p) => p.name), ui.piecesInLook().map((p) => p.name));
     assert.deepEqual(comparable(agent), comparable(ui), `state differs after ${JSON.stringify(args)}`);
   }
+  // "open weekend" brought back the crew top, the sleeves (reversed), the mini and the knee length;
+  // the sleeves turned back, then the crew top came off and took its sleeves with it
+  assert.deepEqual(agent.modules.map((m) => m.uid), ["n-mini", "n-knee"]);
+  assert.equal(agent.available.find((m) => m.uid === "n-sleeves").faceOut, "side1");
+  assert.equal(agent.available.length, 10, "every other piece waits under Can attach");
 });
 
 test("refusals through change_outfit are page.assemble's own words and codes, and change nothing", () => {
   const {ui, agent} = twins();
   const change = SiteActions.tools(agent).change_outfit;
   const cases = [
-    [{do: "attach", piece: "Lode wrap, right hip"}, "side", LODE_SHELF[2].reason],
-    [{do: "reverse", piece: "Lode bodice"}, "one-face", NOTES.oneFace],
+    [{do: "attach", piece: "Wide legs"}, "place", C.REFUSE.place("trouser-leg", "skirt-base")],
+    [{do: "attach", piece: "Shorts"}, "occupied", C.REFUSE.occupied("shorts-base")],
+    [{do: "attach", piece: "Waistcoat"}, "occupied", C.REFUSE.occupied("bodice")],
   ];
   for (const [args, code, reason] of cases) {
     const before = comparable(agent);
@@ -126,32 +145,36 @@ test("refusals through change_outfit are page.assemble's own words and codes, an
     assert.deepEqual(r, u, "the same refusal from both paths");
     assert.deepEqual(comparable(agent), before, "a refusal changes nothing");
   }
-  assert.equal(change.execute({do: "attach", piece: "Lode wrap"}).ok, true);
-  const occ = change.execute({do: "attach", piece: "Lode wrap, deep"});
+  assert.equal(change.execute({do: "attach", piece: "Long sleeves"}).ok, true);
+  const occ = change.execute({do: "attach", piece: "Bell sleeves"});
   assert.equal(occ.code, "occupied");
-  assert.equal(occ.reason, C.REFUSE.occupied("wrap-extension"));
-  assert.ok(CODES.includes("occupied") && CODES.includes("side"));
-  // a wrap with no skirt base under it
-  change.execute({do: "remove", piece: "Lode mini base"});
-  const slot = change.execute({do: "attach", piece: "Lode wrap"});
+  assert.equal(occ.reason, C.REFUSE.occupied("sleeve"));
+  assert.ok(CODES.includes("occupied") && CODES.includes("missing-join"));
+  // sleeves with no top under them
+  change.execute({do: "remove", piece: "Crew top"});
+  const slot = change.execute({do: "attach", piece: "Long sleeves"});
   assert.equal(slot.code, "slot");
-  assert.equal(slot.reason, C.REFUSE.slot("wrap-extension"));
+  assert.equal(slot.reason, C.REFUSE.slot("sleeve"));
+  // the waistcoat has no sleeve zip
+  assert.equal(change.execute({do: "attach", piece: "Waistcoat"}).ok, true);
+  const mj = change.execute({do: "attach", piece: "Elbow sleeves"});
+  assert.equal(mj.code, "missing-join");
+  assert.equal(mj.reason, C.REFUSE["missing-join"]);
 });
 
 test("each verb takes only its own fields (with is read without shadowing the reserved word)", () => {
-  const page = newPage();
-  page.loadSample("hero");
+  const page = sample();
   const change = SiteActions.tools(page).change_outfit;
   const before = comparable(page);
   for (const [args, field, re] of [
-    [{do: "attach", piece: "Lode wrap", with: "Lode wrap, deep"}, "with", /"with" does not go with do: attach/],
-    [{do: "swap", piece: "Lode wrap", name: "x"}, "name", /"name" does not go with do: swap/],
-    [{do: "undo", piece: "Lode wrap"}, "piece", /"piece" does not go with do: undo/],
-    [{do: "save", piece: "Lode wrap"}, "piece", /"piece" does not go with do: save/],
+    [{do: "attach", piece: "Long sleeves", with: "Elbow sleeves"}, "with", /"with" does not go with do: attach/],
+    [{do: "swap", piece: "Mini", name: "x"}, "name", /"name" does not go with do: swap/],
+    [{do: "undo", piece: "Mini"}, "piece", /"piece" does not go with do: undo/],
+    [{do: "save", piece: "Mini"}, "piece", /"piece" does not go with do: save/],
     [{do: "open", index: 1}, "index", /"index" does not go with do: open/],
-    [{do: "reverse", piece: "Lode wrap", index: 2}, "index", /piece or index, not both/],
+    [{do: "reverse", piece: "Mini", index: 1}, "index", /piece or index, not both/],
     [{do: "attach", kind: "sleeve"}, "kind", /"kind" does not go with do: attach/],
-    [{do: "update", piece: "Lode wrap"}, "piece", /"piece" does not go with do: update/],
+    [{do: "update", piece: "Mini"}, "piece", /"piece" does not go with do: update/],
     [{do: "dance"}, "do", /do must be one of: add, update, preset, attach, remove, swap, reverse, undo, save, open/],
   ]) {
     const r = change.execute(args);
@@ -189,8 +212,7 @@ test("the schemas are flat and strict: no oneOf, anyOf or null; set_preview has 
 });
 
 test("set_preview's shot goes to the page; material reaches the stage the toolbar drives", () => {
-  const page = newPage();
-  page.loadSample("hero");
+  const page = sample();
   const seen = [];
   page.previewController = {setPreview: (p) => seen.push(p)};
   const preview = SiteActions.tools(page).set_preview;
@@ -205,16 +227,16 @@ test("set_preview's shot goes to the page; material reaches the stage the toolba
   assert.equal(preview.execute({material: "shiny"}).field, "material");
 });
 
-test("through the live agent path: attach, reverse, remove, undo and save as the model calls them", async () => {
-  const page = newPage();
-  page.loadSample("hero");
+test("through the live agent path: attach long sleeves, lengthen, reverse, remove, undo and save as the model calls them", async () => {
+  const page = sample();
   App.page = page;
   const calls = [
-    {do: "attach", piece: "Lode wrap"},
-    {do: "reverse", piece: "Lode wrap"},
-    {do: "remove", piece: "Lode wrap"},
+    {do: "attach", piece: "n-sleeves"},
+    {do: "attach", piece: "n-midi"},
+    {do: "reverse", piece: "n-tee"},
+    {do: "remove", piece: "n-midi"},
     {do: "undo"},
-    {do: "save", name: "Night"},
+    {do: "save", name: "Weekend"},
   ];
   const steps = calls.map((args, i) => (req) => {
     if (i > 0) assert.equal(lastResult(req).result.ok, true, JSON.stringify(lastResult(req).result));
@@ -223,52 +245,87 @@ test("through the live agent path: attach, reverse, remove, undo and save as the
   steps.push((req) => {
     const r = lastResult(req).result;
     assert.equal(r.ok, true);
-    return {text: "Saved as Night."};
+    return {text: "Saved as Weekend."};
   });
-  const {model, result, prompt} = await runFront(steps, "Put the wrap on, reverse it, take it off, undo that, and save this as Night.");
-  assert.match(result.text, /Night/);
+  const {model, result, prompt} = await runFront(steps, "Zip on the long sleeves and the midi, reverse the top, take the midi off, undo that, and save this as Weekend.");
+  assert.match(result.text, /Weekend/);
   assert.match(prompt, /Wearing changes \(attach, remove, swap, reverse, undo, save\): change_outfit, never a redesign\./);
   const results = model.toolResults(calls.length).map((x) => x.result);
-  assert.deepEqual(results.map((r) => r.message), [NOTES.afterAttachSimplified, NOTES.firstReverse, NOTES.remove, "Undone: the remove.", NOTES.save]);
-  assert.deepEqual(page.piecesInLook().map((p) => `${p.name}: ${p.faceOutName}`), ["Lode bodice: Silver face", "Lode mini base: Silver face", "Lode wrap: Graphite face"]);
-  assert.deepEqual(page.savedLooks().map((x) => x.name), ["Night"]);
+  assert.deepEqual(results.map((r) => r.message), [
+    C.ASSEMBLY.attach("Long sleeves", {kind: "sleeve"}), C.ASSEMBLY.attach("Midi length", {kind: "skirt-length"}),
+    SAMPLE_NOTES.firstReverse, C.ASSEMBLY.remove("Midi length", "skirt-length"), "Undone: the remove.", C.ASSEMBLY.save,
+  ]);
+  const faces = Object.fromEntries(page.piecesInLook().map((p) => [p.uid, p.faceOut]));
+  assert.deepEqual(faces, {"n-tee": "side2", "n-mini": "side1", "n-sleeves": "side1", "n-midi": "side1"});
+  assert.deepEqual(page.savedLooks().map((x) => x.name), ["Weekend"]);
 });
 
-test("Swap for the deeper wrap is styling; Deepen the folds is a design edit that names the deeper wrap", async () => {
-  const page = newPage();
-  page.loadSample("hero");
+test("Make these wide-leg trousers is styling: remove the slim ankle legs, attach the wide legs, as two calls", async () => {
+  const page = sample();
   App.page = page;
-  page.assemble({do: "attach", piece: "Lode wrap"});
+  for (const op of [{do: "remove", piece: "Mini"}, {do: "attach", piece: "Shorts"}, {do: "attach", piece: "Slim ankle legs"}]) assert.equal(page.assemble(op).ok, true);
   const look = page.lookId;
-  // styling: the swap keeps the look's cut (no new version)
-  const swap = SiteActions.tools(page).change_outfit.execute({do: "swap", piece: "Lode wrap", with: "Lode wrap, deep"});
-  assert.equal(swap.ok, true);
-  assert.equal(swap.kind, "styling");
-  assert.equal(page.lookId, look, "a swap makes no design version");
-  page.assemble({do: "undo"});
-  // design: start_design's guide says so, and make_design recuts the wrap as a new version
-  const {model} = await runFront([
-    {tool: "website_start_design", arguments: {mode: "edit", request: "Deepen the folds."}},
+  const {model, result} = await runFront([
+    {tool: "website_get_studio_state", arguments: {}},
     (req) => {
-      const r = lastResult(req).result;
-      assert.equal(r.ok, true);
-      assert.match(r.guide.method, /deepening the folds \(gather\.fullness deep on this wrap; mention the deeper wrap under Can attach\) are design edits/);
-      assert.ok(r.guide.notes.some((n) => n.id === "puzzleware"), "the Puzzleware note travels with the request");
-      const note = r.guide.notes.find((n) => n.id === "puzzleware").text;
-      assert.match(note, /"deepen the folds" = gather\.fullness deep on this wrap/);
-      assert.match(note, /"Swap for the deeper wrap" = swap/);
-      const wrap = r.selected.pieces.find((p) => p.kind === "wrap-extension");
-      return {tool: "website_make_design", arguments: {mode: "edit", scope: "proportion", design: JSON.stringify({note: "Deeper folds; the deeper wrap also waits under Can attach.", patches: [{index: wrap.index, cut: {gather: {fullness: "deep"}}}]})}};
+      const st = lastResult(req).result;
+      assert.ok(JSON.stringify(st).includes("Slim ankle legs"), "the state lists the legs that are on");
+      return {tool: "website_change_outfit", arguments: {do: "remove", piece: "n-trouser"}};
     },
     (req) => {
       const r = lastResult(req).result;
       assert.equal(r.ok, true, r.reason);
-      return {text: "Deepened the folds: the wrap is recut. The deeper wrap is also under Can attach."};
+      assert.deepEqual(r.changed, ["n-trouser"]);
+      return {tool: "website_change_outfit", arguments: {do: "attach", piece: "n-wide"}};
     },
-  ], "Deepen the folds.");
+    (req) => {
+      const r = lastResult(req).result;
+      assert.equal(r.ok, true, r.reason);
+      return {text: "Same shorts, new legs: I unzipped the slim ankle legs and zipped on the wide legs."};
+    },
+  ], "Make these wide-leg trousers.");
+  assert.equal(model.calls.length, 4, "three tool calls and the reply");
+  assert.match(result.text, /Same shorts, new legs/);
+  assert.deepEqual(page.modules.map((m) => m.uid), ["n-tee", "n-shorts", "n-wide"]);
+  assert.ok(page.available.some((m) => m.uid === "n-trouser"), "the slim legs wait under Can attach");
+  assert.equal(page.lookId, look, "styling makes no design version");
+});
+
+test("a colour change is a design edit through make_design: a new version, the same pieces", async () => {
+  const page = sample();
+  App.page = page;
+  page.assemble({do: "attach", piece: "Long sleeves"});
+  const look = page.lookId;
+  const ids = page.modules.map((m) => m.uid);
+  // styling: a swap keeps the look's cut (no new version)
+  const swap = SiteActions.tools(page).change_outfit.execute({do: "swap", piece: "Long sleeves", with: "Bell sleeves"});
+  assert.equal(swap.ok, true);
+  assert.equal(swap.kind, "styling");
+  assert.equal(page.lookId, look, "a swap makes no design version");
+  page.assemble({do: "undo"});
+  // design: start_design's guide carries the Puzzleware note, and make_design recolours as a new version
+  const {model} = await runFront([
+    {tool: "website_start_design", arguments: {mode: "edit", request: "Make the mini camel and keep the sleeves zipped on."}},
+    (req) => {
+      const r = lastResult(req).result;
+      assert.equal(r.ok, true);
+      assert.ok(r.guide.notes.some((n) => n.id === "puzzleware"), "the Puzzleware note travels with the request");
+      const note = r.guide.notes.find((n) => n.id === "puzzleware").text;
+      assert.match(note, /website_change_outfit, never a redesign/, "wearing changes are styling");
+      assert.match(note, /make_design edit/, "a colour change is a design edit");
+      const mini = r.selected.pieces.find((p) => p.kind === "skirt-base");
+      return {tool: "website_make_design", arguments: {mode: "edit", scope: "colour", design: JSON.stringify({note: "Camel mini; the cut is unchanged.", patches: [{index: mini.index, faces: {side1: {colour: "caramel"}}}]})}};
+    },
+    (req) => {
+      const r = lastResult(req).result;
+      assert.equal(r.ok, true, r.reason);
+      return {text: "The mini is camel now: a colour change, a new version. The sleeves stay zipped on."};
+    },
+  ], "Make the mini camel and keep the sleeves zipped on.");
   assert.equal(model.calls.length, 3);
   assert.notEqual(page.lookId, look, "a design edit is a new version");
-  const wrap = page.modules.find((m) => m.kind === "wrap-extension");
-  assert.equal(wrap.cut.gather.fullness, "deep");
-  assert.equal(wrap.name, "Lode wrap", "the same piece, recut");
+  assert.deepEqual(page.modules.map((m) => m.uid), ids, "the same pieces");
+  const mini = page.modules.find((m) => m.kind === "skirt-base");
+  assert.equal(mini.faces.side1.colour, "caramel");
+  assert.equal(mini.name, "Mini", "the same piece, recoloured");
 });

@@ -1,15 +1,25 @@
-// sample-walkthrough.js — the prepared example's own conversation, with no AI provider (BUILD C7, 3B).
-// In sample mode the brief box sends what the visitor types here instead of to a model.
+// sample-walkthrough.js — the prepared example's own conversation, with no AI provider (BUILD C7;
+// BUILD-CAPSULE §1.8). In sample mode the brief box sends what the visitor types here instead of to
+// a model.
 //
-// A small intent matcher (studio/samples/hero-walkthrough.json) maps a typed sentence to prepared
+// A small intent matcher (studio/samples/capsule-walkthrough.json) maps a typed sentence to prepared
 // steps, and runs them through the site's own actions (site-actions.js, SiteActions.tools) exactly as
 // the model would call them: change_outfit for wearing changes (attach, remove, swap, reverse, undo,
-// save, open), make_design edits for design changes (move the gather, deepen the folds, a colour).
-// The runtime's mock model is not used. Anything else gets the help text (copy.js SAMPLE.help).
+// save, open), a make_design edit for a colour change. The runtime's mock model is not used.
+// Anything else gets the help text (copy.js SAMPLE.help).
 //
-//   createSample(page, actions) -> { say(text) -> {handled, reply, steps, kind?, intent?, label} }
+// An intent is {id, kind, match:[regex], if?, handler?, calls?, reply?}: the first intent whose
+// `match` hits the lower-cased sentence and whose `if` guards all hold is run by handlers[handler ||
+// id]. Guards read the figure: "worn:<uid>" (that capsule piece is on), "face:<uid>=side1|side2"
+// (it is on with that face out), either negated with a leading "!". The generic handlers name a
+// piece from the sentence (pieceNamed): attachNamed zips a piece from Can attach on (a swap when
+// one of its kind is already on), removeNamed takes a worn piece off (a base takes what is zipped
+// onto it), reverseNamed turns a worn piece to its other face.
+//
+//   createSample(page, actions?, data?) -> { say(text) -> {handled, reply, steps, kind?, intent?, label} }
 //     page     the StudioPage on the stage (App.page in the browser)
 //     actions  the actions to call, {name: {execute(args)}}; default SiteActions.tools(page)
+//     data     the walkthrough data; default the JSON file (WALKTHROUGH)
 //     handled  true when a sentence was recognised and its steps ran (a refusal is still handled)
 //     reply    the assistant's line under the brief box, starting "Prepared example: "
 //     steps    [{do, tool, piece?, ok, message}] for the dock to list
@@ -18,7 +28,7 @@ import { SAMPLE } from "./copy.js";
 import { COLOUR_IDS } from "./design-spec.js";
 import { SiteActions } from "../site-actions.js";
 
-export const DATA_URL = new URL("../samples/hero-walkthrough.json", import.meta.url);
+export const DATA_URL = new URL("../samples/capsule-walkthrough.json", import.meta.url);
 
 /** Load the walkthrough data once: node:fs under Node (guarded dynamic import), fetch in the browser. */
 async function loadData() {
@@ -37,10 +47,18 @@ try { DATA = await loadData(); } catch (err) { console.error(err); }
 /** The walkthrough data (null when it could not be loaded: every sentence then gets the help text). */
 export const WALKTHROUGH = DATA;
 
-const COLOUR_WORDS = { red: "signal" };
-const SIDES = ["left", "right"];
-const other = (side) => (side === "right" ? "left" : "right");
+/** Colour words a visitor may use for a palette id (the site names black "Ink" and caramel "Camel"). */
+const COLOUR_WORDS = { ink: "black", camel: "caramel", red: "signal" };
+/** How a palette id is said in a reply. */
+const COLOUR_SAID = { black: "ink", caramel: "camel", signal: "signal red" };
+/** Words that name a piece by its kind when its name is not said ("the top", "the skirt", "the legs"). */
+const KIND_HINTS = Object.freeze({
+  bodice: ["top"], sleeve: ["sleeve"], "skirt-base": ["skirt", "mini"], "skirt-length": ["length"],
+  "shorts-base": ["shorts", "short"], "trouser-leg": ["leg", "trouser"],
+});
 const capital = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s);
+const listAnd = (xs) => (xs.length > 1 ? `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}` : xs[0] || "");
+const listOr = (xs) => (xs.length > 1 ? `${xs.slice(0, -1).join(", ")} or ${xs[xs.length - 1]}` : xs[0] || "");
 
 /** "{name}" -> the value itself (number, array...); "text {name}" -> text with the value filled in. */
 export function fill(value, vars) {
@@ -54,22 +72,58 @@ export function fill(value, vars) {
   return value;
 }
 
-/** The wearer's side a sentence names, and whether it was said as seen from the front (converted). */
-export function sideFrom(text, current) {
-  const t = text.toLowerCase();
-  if (/\b(other|opposite)\b/.test(t)) return { side: other(current), converted: false };
-  const viewer = /\b(as (i|you) (look at|see|face) (it|her|the figure)|from (the )?front|viewer'?s|on screen)\b/.test(t);
-  const m = /\b(left|right)\b/.exec(t);
-  if (!m) return { side: other(current), converted: false };
-  return viewer ? { side: other(m[1]), converted: true } : { side: m[1], converted: false };
+/** The words of a text, lower-cased and singular ("Long sleeves" -> ["long", "sleeve"]). */
+export function nameWords(text) {
+  return String(text || "").toLowerCase().replace(/[’‘]/g, "'").split(/[^a-z0-9-]+/)
+    .filter(Boolean).flatMap((w) => w.split("-")).filter(Boolean)
+    .map((w) => (w.length > 3 && w.endsWith("s") && !w.endsWith("ss") ? w.slice(0, -1) : w));
+}
+
+/**
+ * The row a sentence names among `rows` ({uid, name, kind}): each word of a row's name said counts
+ * 2, a word for its kind ("top", "skirt", "legs") 1, its uid said outright wins. Returns {row} for
+ * one best row, {tied:[rows]} when several score the same, or {} when none is named.
+ */
+export function pieceNamed(text, rows) {
+  const said = new Set(nameWords(text));
+  const raw = String(text || "").toLowerCase();
+  const byUid = rows.find((r) => r.uid && raw.includes(String(r.uid).toLowerCase()));
+  if (byUid) return { row: byUid };
+  let best = 0; let top = [];
+  for (const r of rows) {
+    const own = new Set(nameWords(r.name));
+    let score = 0;
+    for (const w of own) if (said.has(w)) score += 2;
+    if ((KIND_HINTS[r.kind] || []).some((w) => said.has(w) && !own.has(w))) score += 1;
+    if (score > best) { best = score; top = [r]; } else if (score === best && score > 0) top.push(r);
+  }
+  if (!best) return {};
+  return top.length === 1 ? { row: top[0] } : { tied: top };
+}
+
+/** Do the intent's `if` guards all hold on this page? ("worn:<uid>", "face:<uid>=side1", "!" negates.) */
+export function guardsHold(page, intent) {
+  const list = intent && intent.if == null ? [] : Array.isArray(intent.if) ? intent.if : [intent.if];
+  const worn = (uid) => (page.modules || []).find((m) => m.uid === uid || m.pieceId === uid) || null;
+  return list.every((g) => {
+    const s = String(g).trim();
+    const neg = s.startsWith("!");
+    const body = neg ? s.slice(1) : s;
+    let ok;
+    let m;
+    if ((m = /^worn:([\w-]+)$/.exec(body))) ok = !!worn(m[1]);
+    else if ((m = /^face:([\w-]+)=(side1|side2)$/.exec(body))) { const w = worn(m[1]); ok = !!w && (w.faceOut === "side2" ? "side2" : "side1") === m[2]; }
+    else return false; // an unknown guard never holds
+    return neg ? !ok : ok;
+  });
 }
 
 /** The prepared example's assistant for `page` (a StudioPage). */
-export function createSample(page, actions = null) {
+export function createSample(page, actions = null, data = DATA) {
   const tools = actions && Object.keys(actions).length ? actions : SiteActions.tools(page);
-  // the design changes made here, so "undo" can put the cut back (the assembly undo never undoes a design).
-  // An entry holds while the look it made is still on the stage and no wearing change came after it
-  // (a design edit empties the assembly undo stack; any attach, remove, swap or reverse refills it).
+  // the design changes made here, so "undo" can put the colour back (the assembly undo never undoes a
+  // design). An entry holds while the look it made is still on the stage and no wearing change came
+  // after it (a design edit empties the assembly undo stack; any attach, remove, swap or reverse refills it).
   const history = [];
   const remember = (what, inverse) => history.push({ lookId: page.lookId, what, inverse });
   const fresh = (top) => !!top && top.lookId === page.lookId && page.assemblyUndo.length === 0;
@@ -80,40 +134,15 @@ export function createSample(page, actions = null) {
     try { return a.execute(args) || { ok: false, reason: `${tool} gave no answer.` }; } catch (err) { return { ok: false, reason: String(err && err.message ? err.message : err) }; }
   };
   const pieces = () => page.piecesInLook();
-  const wornWrap = () => pieces().find((p) => p.kind === "wrap-extension") || null;
   const shelf = () => page.availableRows();
   const lookIndex = (uid) => {
     const cur = page.currentLook();
     const i = page.modules.findIndex((m) => m.uid === uid);
     return cur && i >= 0 ? cur.outfitIndex.indexOf(i) : -1;
   };
-  const wrapSide = (row) => {
-    const g = row && row.edits ? row.edits.find((e) => e.id === "gather") : null;
-    return g && SIDES.includes(g.value) ? g.value : "left";
-  };
-  const wrapFullness = (row) => {
-    const f = row && row.edits ? row.edits.find((e) => e.id === "fullness") : null;
-    return f ? f.value : "shallow";
-  };
-  const shelfWrap = (t) => {
-    const wraps = shelf().filter((q) => q.kind === "wrap-extension");
-    if (/\bright hip\b/.test(t)) return wraps.find((q) => /right hip/i.test(q.name)) || null;
-    if (/\bdeep(er)?\b/.test(t)) return wraps.find((q) => /\bdeep\b/i.test(q.name)) || null;
-    if (/\b(shallow|plain|first|original)\b/.test(t)) return wraps.find((q) => !/\b(deep|right hip)\b/i.test(q.name)) || null;
-    const ok = wraps.filter((q) => q.ok);
-    return ok.find((q) => q.name === "Lode wrap") || ok[ok.length - 1] || wraps[0] || null;
-  };
-  // which worn piece a sentence names: the wrap unless it names the bodice or the mini
-  const namedPiece = (t) => {
-    const rows = pieces();
-    if (/\bbodice\b|\btop\b/.test(t)) return rows.find((p) => p.kind === "bodice") || null;
-    if (/\b(mini|base|skirt)\b/.test(t) && !/\bwrap\b/.test(t)) return rows.find((p) => p.kind === "skirt-base") || null;
-    if (/\b(whole|everything|all of it|the outfit|the look)\b/.test(t) && !/\bwrap\b/.test(t)) return rows.find((p) => p.reversible === false) || null;
-    return wornWrap();
-  };
 
-  const words = (DATA && DATA.words) || {};
-  const label = (DATA && DATA.label) || "Prepared example";
+  const words = (data && data.words) || {};
+  const label = (data && data.label) || "Prepared example";
   const labelled = (text) => `${label}: ${text}`;
   const help = () => ({ handled: false, reply: SAMPLE.help, steps: [] });
   const done = (intent, steps, reply) => ({ handled: true, intent: intent.id, kind: intent.kind, reply: labelled(reply), steps, label });
@@ -143,20 +172,11 @@ export function createSample(page, actions = null) {
     }
     return { steps, last, ok: true };
   };
-
-  /** Zip the wrap on first when a design change needs it (a step of its own, as the model would). */
-  const ensureWrap = (t, intent) => {
-    if (wornWrap()) return { ok: true, pre: [] };
-    if (!intent.needsWrap) return { ok: false, reply: words.notWorn };
-    const q = shelfWrap(t.replace(/\bright hip\b/g, ""));
-    if (!q) return { ok: false, reply: words.noneToAttach };
-    const args = { do: "attach", piece: q.name };
-    const r = call("change_outfit", args);
-    const s = step({ tool: "change_outfit" }, args, r);
-    return r.ok ? { ok: true, pre: [s] } : { ok: false, pre: [s], reply: r.reason };
-  };
+  /** One change_outfit call outside an intent's own calls (a swap in place of an attach). */
+  const runOne = (args) => run({ calls: [{ tool: "change_outfit", args }] }, {});
 
   const refusal = (intent, res) => done(intent, res.steps, (res.last && res.last.reason) || words.notWorn);
+  const which = (rows) => fill(words.which, { names: listOr(rows.map((r) => r.name)) });
 
   const handlers = {
     undo(intent) {
@@ -166,7 +186,7 @@ export function createSample(page, actions = null) {
         const res = run({ calls: [{ tool: "make_design", args: top.inverse }] }, {});
         return res.ok ? done({ ...intent, kind: "design" }, res.steps, fill(words.undoDesign, { what: top.what })) : refusal(intent, res);
       }
-      const res = run({ calls: [{ tool: "change_outfit", args: { do: "undo" } }] }, {});
+      const res = runOne({ do: "undo" });
       return res.ok ? done(intent, res.steps, fill(words.undoStyling, { message: res.last.message })) : refusal(intent, res);
     },
     save(intent, t, raw) {
@@ -181,95 +201,91 @@ export function createSample(page, actions = null) {
       const res = run(intent, { name: name || null });
       return res.ok ? done(intent, res.steps, fill(intent.reply, { opened: res.last.opened ? res.last.opened.name : name })) : refusal(intent, res);
     },
-    gather(intent, t, raw, deepen) {
-      const ready = ensureWrap(t, intent);
-      if (!ready.ok) return done(intent, ready.pre || [], ready.reply);
-      const wrap = wornWrap();
-      const before = { side: wrapSide(wrap), fullness: wrapFullness(wrap) };
-      const { side, converted } = sideFrom(t, before.side);
-      if (side === before.side && (!deepen || before.fullness === "deep")) return done(intent, ready.pre, fill(words.alreadySide, { side }));
-      const base = pieces().find((p) => p.kind === "skirt-base");
-      const vars = { side, wrapIndex: lookIndex(wrap.uid), baseIndex: base ? lookIndex(base.uid) : -1, conversion: converted ? words.conversion : "" };
-      const res = run(intent, vars, ready.pre);
-      if (!res.ok) return refusal(intent, res);
-      const back = { gather: { side: before.side, ...(deepen ? { fullness: before.fullness } : {}) } };
-      remember(deepen ? "gather side and fullness" : "gather side", { mode: "edit", scope: "silhouette", design: { note: "Back as it was.", patches: [{ index: vars.wrapIndex, cut: back }, ...(vars.baseIndex >= 0 ? [{ index: vars.baseIndex, cut: { wrapZip: before.side } }] : [])] } });
-      return done(intent, res.steps, fill(intent.reply, vars));
-    },
-    "move-and-deepen"(intent, t, raw) { return handlers.gather(intent, t, raw, true); },
-    "move-gather"(intent, t, raw) { return handlers.gather(intent, t, raw, false); },
-    deepen(intent, t) {
-      const ready = ensureWrap(t, intent);
-      if (!ready.ok) return done(intent, ready.pre || [], ready.reply);
-      const wrap = wornWrap();
-      if (wrapFullness(wrap) === "deep") return done(intent, ready.pre, words.deepest);
-      const vars = { wrapIndex: lookIndex(wrap.uid) };
-      const res = run(intent, vars, ready.pre);
-      if (!res.ok) return refusal(intent, res);
-      remember("fullness", { mode: "edit", scope: "proportion", design: { note: "Back as it was.", patches: [{ index: vars.wrapIndex, cut: { gather: { fullness: "shallow" } } }] } });
-      return done(intent, res.steps, intent.reply);
-    },
-    swap(intent, t) {
-      const wrap = wornWrap();
-      const target = shelfWrap(t.replace(/\bswap\b/g, ""));
-      if (!target) return done(intent, [], words.noneToAttach);
-      if (!wrap) return handlers.attach({ ...DATA.intents.find((i) => i.id === "attach") }, t, t, target);
-      const res = run(intent, { wrap: wrap.name, target: target.name });
+    /** Zip a piece from Can attach on; a swap when one of its kind is already zipped on. */
+    attachNamed(intent, t) {
+      const rows = shelf();
+      const worn = pieces();
+      // a piece named better by what is on than by what waits ("add the crew top" while it is on)
+      const either = pieceNamed(t, [...worn, ...rows]);
+      if (either.row && worn.includes(either.row)) return done(intent, [], fill(words.alreadyOn, { name: either.row.name }));
+      const named = pieceNamed(t, rows);
+      let target = named.row || null;
+      if (named.tied) {
+        // several fit the words: when none can go on for want of a join, the page says why (the
+        // first one's refusal); otherwise the visitor says which
+        if (named.tied.some((r) => r.ok || r.code === "occupied")) return done(intent, [], which(named.tied));
+        target = named.tied[0];
+      }
+      if (!target) {
+        const on = pieceNamed(t, worn);
+        if (on.row) return done(intent, [], fill(words.alreadyOn, { name: on.row.name }));
+        return done(intent, [], rows.length ? fill(words.whichToAttach, { names: listOr(rows.filter((r) => r.ok).map((r) => r.name)) || listOr(rows.map((r) => r.name)) }) : words.noneToAttach);
+      }
+      const occupant = target.code === "occupied" ? worn.find((p) => p.kind === target.kind) : null;
+      if (occupant && occupant.actions && occupant.actions.includes("swap")) {
+        const res = runOne({ do: "swap", piece: occupant.name, with: target.name });
+        return res.ok ? done(intent, res.steps, fill(words.swapped, { target: target.name, worn: occupant.name })) : refusal(intent, res);
+      }
+      const res = run(intent, { target: target.name });
       return res.ok ? done(intent, res.steps, fill(intent.reply, { target: target.name })) : refusal(intent, res);
     },
-    reverse(intent, t) {
-      const p = namedPiece(t);
-      if (!p) return done(intent, [], words.notWorn);
+    /** Take a worn piece off; a base takes what is zipped onto it to Can attach too. */
+    removeNamed(intent, t) {
+      const rows = pieces();
+      const named = pieceNamed(t, rows);
+      if (named.tied) return done(intent, [], which(named.tied));
+      const p = named.row;
+      if (!p) return done(intent, [], rows.length ? fill(words.whichPiece, { names: listOr(rows.map((r) => r.name)) }) : words.notWorn);
       const res = run(intent, { piece: p.name });
       if (!res.ok) return refusal(intent, res);
+      const also = (res.last.changed || []).filter((u) => u !== p.uid).map((u) => (rows.find((r) => r.uid === u) || {}).name).filter(Boolean).map((n) => n.toLowerCase());
+      return done(intent, res.steps, fill(intent.reply, { pieceName: p.name, alsoOff: also.length ? fill(words.alsoOff, { names: listAnd(also) }) : "" }));
+    },
+    /** Turn a worn piece to its other face. */
+    reverseNamed(intent, t) {
       const rows = pieces();
-      const now = rows.find((x) => x.uid === p.uid);
-      const rest = rows.filter((x) => x.uid !== p.uid);
+      const named = pieceNamed(t, rows);
+      if (named.tied) return done(intent, [], which(named.tied));
+      const p = named.row;
+      if (!p) return done(intent, [], rows.length ? fill(words.whichPiece, { names: listOr(rows.map((r) => r.name)) }) : words.notWorn);
+      const res = run(intent, { piece: p.name });
+      if (!res.ok) return refusal(intent, res);
+      const after = pieces();
+      const now = after.find((x) => x.uid === p.uid);
+      const rest = after.filter((x) => x.uid !== p.uid && x.faceOutName);
       const faceNames = [...new Set(rest.map((x) => x.faceOutName.replace(/ face$/, "").toLowerCase()))];
-      const onlyLode = rest.length && rest.every((x) => x.kind === "bodice" || x.kind === "skirt-base");
       return done(intent, res.steps, fill(intent.reply, {
-        pieceName: capital(p.kind === "wrap-extension" ? "wrap" : p.name),
+        pieceName: p.name,
         faceOut: (now ? now.faceOutName : "").toLowerCase(),
-        others: onlyLode ? words.bodiceAndMini : words.theOthers,
-        othersFace: faceNames.join(", "),
+        others: rest.length ? fill(words.othersKept, { othersFace: faceNames.join(", ") }) : "",
       }));
     },
-    remove(intent, t) {
-      const p = namedPiece(t);
-      if (!p) return done(intent, [], words.notWorn);
-      const res = run(intent, { piece: p.name });
-      return res.ok ? done(intent, res.steps, fill(intent.reply, { pieceName: capital(p.kind === "wrap-extension" ? "the wrap" : p.name) })) : refusal(intent, res);
-    },
-    attach(intent, t, raw, chosen = null) {
-      const target = chosen || shelfWrap(t);
-      if (!target) return done(intent, [], wornWrap() ? `${wornWrap().name} is already on.` : words.noneToAttach);
-      const res = run(intent, { target: target.name });
-      if (!res.ok) return refusal(intent, res);
-      return done(intent, res.steps, fill(intent.reply, { target: target.name, side: wrapSide(wornWrap()) }));
-    },
+    /** A colour change is a design edit: the cut stays, the face that is out takes the colour. */
     colour(intent, t) {
-      const word = COLOUR_IDS.find((c) => new RegExp(`\\b${c}\\b`).test(t)) || Object.keys(COLOUR_WORDS).find((w) => new RegExp(`\\b${w}\\b`).test(t));
+      const said = nameWords(t);
+      const word = COLOUR_IDS.find((c) => said.includes(c)) || Object.keys(COLOUR_WORDS).find((w) => said.includes(w));
       const colour = COLOUR_WORDS[word] || word;
       if (!COLOUR_IDS.includes(colour)) return help();
-      const rows = pieces();
-      const wrapOnly = /\bwrap\b/.test(t);
-      const chosen = (wrapOnly ? rows.filter((p) => p.kind === "wrap-extension") : rows).filter((p) => lookIndex(p.uid) >= 0);
+      const rows = pieces().filter((p) => lookIndex(p.uid) >= 0);
+      const named = pieceNamed(t.replace(new RegExp(`\\b${word}\\b`, "g"), ""), rows);
+      const chosen = named.row ? [named.row] : rows;
       if (!chosen.length) return done(intent, [], words.notWorn);
       const cur = page.currentLook();
-      // the face that is out is the one the visitor sees: a reversed wrap turns black on its graphite face
+      // the face that is out is the one the visitor sees: a reversed piece takes the colour on its side 2
       const before = chosen.map((p) => {
         const side = p.faceOut === "side2" ? "side2" : "side1";
         const faces = cur.look.pieces[lookIndex(p.uid)].faces || {};
         return { index: lookIndex(p.uid), side, colour: faces[side] && faces[side].colour };
       });
-      const colourName = capital(colour === "signal" ? "signal red" : colour);
-      const targets = wrapOnly ? words.theWrap : rows.some((p) => p.kind === "wrap-extension") ? words.everything : words.theLook;
-      if (before.every((b) => b.colour === colour)) return done(intent, [], fill(words.sameColour, { targets: targets.replace(/ (is|are)$/, "").toLowerCase(), colourName: colourName.toLowerCase() }));
+      const colourName = COLOUR_SAID[colour] || colour;
+      const names = listAnd(chosen.map((p) => p.name.toLowerCase()));
+      const targets = `${capital(names)} ${chosen.length > 1 ? "are" : "is"}`;
+      if (before.every((b) => b.colour === colour)) return done(intent, [], fill(chosen.length > 1 ? words.sameColour : words.sameColourOne, { targets: names, colourName }));
       const colourPatches = before.map((b) => ({ index: b.index, faces: { [b.side]: { colour } } }));
       const res = run(intent, { colourPatches, colourName });
       if (!res.ok) return refusal(intent, res);
       remember("colour", { mode: "edit", scope: "colour", design: { note: "Back as it was.", patches: before.map((b) => ({ index: b.index, faces: { [b.side]: { colour: b.colour } } })) } });
-      return done(intent, res.steps, fill(intent.reply, { targets, colourName: colourName.toLowerCase() }));
+      return done(intent, res.steps, fill(intent.reply, { targets, colourName }));
     },
   };
 
@@ -279,11 +295,12 @@ export function createSample(page, actions = null) {
     /** Answer one sentence typed in sample mode. */
     say(text) {
       const raw = String(text == null ? "" : text).trim();
-      if (!raw || !DATA || !Array.isArray(DATA.intents)) return help();
+      if (!raw || !data || !Array.isArray(data.intents)) return help();
       const t = raw.toLowerCase().replace(/[’‘]/g, "'").replace(/\s+/g, " ");
-      const intent = DATA.intents.find((i) => (i.match || []).some((re) => new RegExp(re).test(t)));
-      if (!intent || !handlers[intent.id]) return help();
-      return handlers[intent.id](intent, t, raw);
+      const intent = data.intents.find((i) => (i.match || []).some((re) => new RegExp(re).test(t)) && guardsHold(page, i));
+      const handler = intent && handlers[intent.handler || intent.id];
+      if (!handler) return help();
+      return handler(intent, t, raw);
     },
   };
 }

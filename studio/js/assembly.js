@@ -2,8 +2,10 @@
 // storage helpers, no DOM: app.js's page.assemble is the one entry point the page's buttons and
 // the assistant both call, and it asks this module whether a piece may attach.
 //
-//   canAttach(piece, modules, ctx)   the first failing check, in order: slot -> missing-join ->
-//                                    side -> band -> occupied -> renderer -> place
+//   canAttach(piece, modules, ctx)   the first failing check, in the order of CODES: slot ->
+//                                    missing-join -> side -> band -> occupied -> renderer -> place
+//                                    (missing-join is the page's, from the drafted joins; slot and
+//                                    place both mean nothing to zip onto, so only one can apply)
 //   joinOf(kind), baseOf(kind)       where an extension zips on, and onto what
 //   savedModule(m)                   a module as a saved look keeps it (never a photo)
 //   readSaved / writeSaved           the saved looks, localStorage "szugar.saved.v1" (at most 12),
@@ -25,12 +27,21 @@ export const VERBS = Object.freeze(["attach", "remove", "swap", "reverse", "undo
 export const VERB_FIELDS = Object.freeze({
   attach: ["piece"], swap: ["piece", "with"], reverse: ["piece"], remove: ["piece"], save: ["name"], open: ["name"], undo: [],
 });
-/** The seven refusal codes, in the order canAttach checks them. */
+/**
+ * The seven refusal codes (BUILD C6), in their check order. canAttach itself answers slot, place,
+ * band and occupied; page.canAttachHere answers missing-join first, from the joins the worn base
+ * provides as drafted (the waistcoat has no sleeve zip). No piece today is cut for one side or
+ * needs a renderer the Studio lacks, so side and renderer are never answered; the codes stay so
+ * the agent's enum and the page's refusal words do not change.
+ */
 export const CODES = Object.freeze(["slot", "missing-join", "side", "band", "occupied", "renderer", "place"]);
 
-const BASE_OF = Object.freeze({ "skirt-length": "skirt-base", "trouser-leg": "shorts-base", sleeve: "bodice", "wrap-extension": "skirt-base" });
-const JOIN_OF = Object.freeze({ "skirt-length": "skirt-length", "trouser-leg": "trouser-leg", sleeve: "sleeve", "wrap-extension": "wrap-zip" });
+const BASE_OF = Object.freeze({ "skirt-length": "skirt-base", "trouser-leg": "shorts-base", sleeve: "bodice" });
+const JOIN_OF = Object.freeze({ "skirt-length": "skirt-length", "trouser-leg": "trouser-leg", sleeve: "sleeve" });
 const SLOT_OF = Object.freeze({ bodice: "top", "skirt-base": "lower", "shorts-base": "lower" });
+
+/** What a base is called in a band refusal ("your skirt base's is band A"). */
+const BASE_NAME = Object.freeze({ bodice: "top", "skirt-base": "skirt base", "shorts-base": "shorts" });
 
 const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 const clone = (v) => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));
@@ -41,18 +52,6 @@ export const baseOf = (kind) => BASE_OF[kind] || null;
 export const joinOf = (kind) => JOIN_OF[kind] || null;
 /** The slot a base fills ("top" or "lower"); null for an extension. */
 export const slotOf = (kind) => SLOT_OF[kind] || null;
-
-/** The hip a wrap gathers to: its cut's gather.side ('left' unless 'right'). */
-export function wrapSide(m) {
-  const g = m && isObj(m.cut) && isObj(m.cut.gather) ? m.cut.gather : {};
-  return g.side === "right" ? "right" : "left";
-}
-
-/** The hip a skirt base's wrap zip runs to, or null when it has none. */
-export function zipSide(m) {
-  const z = m && isObj(m.cut) ? m.cut.wrapZip : null;
-  return z === "left" || z === "right" ? z : null;
-}
 
 const no = (code, reason) => ({ ok: false, code, reason });
 
@@ -75,17 +74,11 @@ export function canAttach(piece, modules, ctx = {}) {
   }
   const base = others.findLast((m) => m.kind === baseKind);
   if (!base) {
-    // nothing to zip onto: a different base in the same place is the wrong place, unless the
-    // piece is a wrap (it names the skirt base it needs)
-    const lower = others.find((m) => slotOf(m.kind) === slotOf(baseKind));
-    if (kind === "wrap-extension" || !lower) return no("slot", REFUSE.slot(kind));
-    return no("place", REFUSE.place(kind, lower.kind));
-  }
-  if (kind === "wrap-extension") {
-    const zs = zipSide(base);
-    if (!zs) return no("missing-join", REFUSE["missing-join"]);
-    const ws = wrapSide(piece);
-    if (ws !== zs) return no("side", REFUSE.side(ws, zs));
+    // nothing to zip onto: a different base in the same place is the wrong place (legs on the
+    // mini, a length on the shorts); no base there at all is a missing slot
+    const here = others.find((m) => slotOf(m.kind) === slotOf(baseKind));
+    if (!here) return no("slot", REFUSE.slot(kind));
+    return no("place", REFUSE.place(kind, here.kind));
   }
   const join = joinOf(kind);
   const baseBand = bandOf(base);
@@ -93,13 +86,11 @@ export function canAttach(piece, modules, ctx = {}) {
     return no("band", REFUSE.band({
       joinName: (S.JOINS[join] && S.JOINS[join].name.toLowerCase()) || "zip", pieceKind: kind,
       pieceBand: piece.band, pieceCm: S.joinCircumference(join, piece.band),
-      baseBand, baseCm: S.joinCircumference(join, baseBand), baseName: base.kind === "skirt-base" ? "mini" : (base.kind === "bodice" ? "bodice" : "shorts"),
+      baseBand, baseCm: S.joinCircumference(join, baseBand), baseName: BASE_NAME[base.kind] || "base",
     }));
   }
+  // one sleeve pair, one length, one pair of legs at a time
   if (others.some((m) => m.kind === kind)) return no("occupied", REFUSE.occupied(kind));
-  if ((kind === "wrap-extension" && others.some((m) => m.kind === "skirt-length")) || (kind === "skirt-length" && others.some((m) => m.kind === "wrap-extension"))) {
-    return no("renderer", REFUSE.renderer);
-  }
   return { ok: true };
 }
 

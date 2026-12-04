@@ -1,9 +1,9 @@
-// The prepared example's conversation with no AI provider (BUILD C7, 3B): a typed sentence is
-// matched to prepared steps (studio/samples/hero-walkthrough.json) that run through the site's own
-// actions (SiteActions), exactly as the model calls them: change_outfit for wearing changes and
-// make_design edits for design changes. Every reply is labelled "Prepared example"; anything else gets
-// the help text. "Make it black" keeps the cut and the drape key; "Deepen the folds" is a design edit
-// that mentions the deeper wrap, "Swap for the deeper wrap" is styling.
+// The prepared example's conversation with no AI provider (BUILD C7, BUILD-CAPSULE §1.8): a typed
+// sentence is matched to prepared steps (studio/samples/capsule-walkthrough.json) that run through
+// the site's own actions (SiteActions), exactly as the model calls them: change_outfit for wearing
+// changes and a make_design edit for a colour change. Every reply is labelled "Prepared example";
+// anything else gets the help text. The capsule starts as Tee + mini: long sleeves zip onto the
+// crew top, a length onto the mini, legs onto the shorts; taking a base off takes what is zipped on.
 // Run from the repository root: node --test "studio/tests/sample-walkthrough.test.mjs"
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -11,9 +11,8 @@ import test from "node:test";
 import { StudioPage } from "../js/app.js";
 import { ReferenceStore } from "../js/references.js";
 import { SiteActions } from "../site-actions.js";
-import { createSample, fill, sideFrom, WALKTHROUGH } from "../js/sample-walkthrough.js";
-import { SAMPLE } from "../js/copy.js";
-import { NOTES, drapeKey } from "../js/hero.js";
+import { createSample, fill, guardsHold, nameWords, pieceNamed, WALKTHROUGH } from "../js/sample-walkthrough.js";
+import { REFUSE, SAMPLE, SAMPLE_NOTES } from "../js/copy.js";
 import { signature } from "../js/design-spec.js";
 
 function memoryStorage() {
@@ -23,7 +22,7 @@ function memoryStorage() {
 const newPage = () => new StudioPage({ references: new ReferenceStore({ storage: null }), savedStores: [memoryStorage()] });
 const sample = () => {
   const page = newPage();
-  assert.equal(page.loadSample("hero").ok, true);
+  assert.equal(page.loadSample("capsule").ok, true);
   return page;
 };
 /** A sample whose tool calls are recorded on their way to SiteActions. */
@@ -33,13 +32,16 @@ function spied(page) {
   const actions = Object.fromEntries(Object.entries(real).map(([n, a]) => [n, { ...a, execute: (args) => { calls.push([n, args]); return a.execute(args); } }]));
   return { s: createSample(page, actions), calls };
 }
-const wrapOf = (page) => page.modules.find((m) => m.kind === "wrap-extension") || null;
+const worn = (page) => page.modules.map((m) => m.uid);
+const wornOne = (page, uid) => page.modules.find((m) => m.uid === uid) || null;
+const shelf = (page) => page.availableRows().map((q) => q.uid);
 const rows = (page) => page.piecesInLook().map((p) => `${p.name}: ${p.faceOutName}`);
 const cuts = (page) => page.modules.map((m) => ({ kind: m.kind, cut: m.cut }));
 const comparable = (page) => { const st = page.getState(); delete st.version; st.assembly.saved = st.assembly.saved.map((x) => x.name); return st; };
+const P = (s) => `Prepared example: ${s}`;
 
-test("the walkthrough data: every prepared call is change_outfit or make_design, with a reply", () => {
-  const src = JSON.parse(readFileSync(new URL("../samples/hero-walkthrough.json", import.meta.url), "utf8"));
+test("the walkthrough data: every prepared call is change_outfit or make_design, with a reply and a handler", () => {
+  const src = JSON.parse(readFileSync(new URL("../samples/capsule-walkthrough.json", import.meta.url), "utf8"));
   assert.deepEqual(WALKTHROUGH, src);
   assert.equal(src.label, "Prepared example");
   const verbs = SiteActions.tools(newPage()).change_outfit.inputSchema.properties.do.enum;
@@ -53,83 +55,197 @@ test("the walkthrough data: every prepared call is change_outfit or make_design,
     }
     if (intent.calls) assert.ok(intent.reply, intent.id);
   }
-  // design intents are the cut and colour changes; wearing changes are styling
+  // the colour change is the one design intent; every wearing change is styling, in this order
   const kinds = Object.fromEntries(src.intents.map((i) => [i.id, i.kind]));
-  assert.deepEqual(kinds, { undo: "styling", save: "styling", open: "styling", "move-and-deepen": "design", "move-gather": "design", swap: "styling", deepen: "design", reverse: "styling", remove: "styling", attach: "styling", colour: "design" });
+  assert.deepEqual(kinds, { undo: "styling", save: "styling", open: "styling", reverse: "styling", remove: "styling", attach: "styling", colour: "design" });
+  // the named-piece verbs run the generic handlers; nothing names a side, a gather or a fold
+  assert.deepEqual(src.intents.filter((i) => i.handler).map((i) => [i.id, i.handler]), [["reverse", "reverseNamed"], ["remove", "removeNamed"], ["attach", "attachNamed"]]);
+  assert.doesNotMatch(JSON.stringify(src), /lode|wrap|gather|fold|hip|clasp|drape/i);
+  for (const k of ["notWorn", "noneToAttach", "which", "whichPiece", "whichToAttach", "alreadyOn", "swapped", "alsoOff", "othersKept", "undoDesign", "undoStyling", "sameColour", "sameColourOne"]) {
+    assert.equal(typeof src.words[k], "string", k);
+  }
 });
 
-test("fill and sideFrom: whole placeholders keep their type; 'as I look at it' converts to the wearer's side", () => {
-  assert.deepEqual(fill({ index: "{i}", note: "to the {side} hip", p: "{list}" }, { i: 2, side: "right", list: [1] }), { index: 2, note: "to the right hip", p: [1] });
-  assert.deepEqual(sideFrom("move the gather to the other hip", "left"), { side: "right", converted: false });
-  assert.deepEqual(sideFrom("move the gather to my right hip", "left"), { side: "right", converted: false });
-  assert.deepEqual(sideFrom("move the gather to the left as i look at it", "left"), { side: "right", converted: true });
+test("fill, nameWords and pieceNamed: placeholders keep their type; a sentence names one piece, a tie, or none", () => {
+  assert.deepEqual(fill({ index: "{i}", note: "the {name} is on", p: "{list}", keep: "{nope}" }, { i: 2, name: "mini", list: [1] }), { index: 2, note: "the mini is on", p: [1], keep: "{nope}" });
+  assert.deepEqual(nameWords("Add the Long Sleeves"), ["add", "the", "long", "sleeve"]);
+  assert.deepEqual(nameWords("Slim ankle-legs, please"), ["slim", "ankle", "leg", "please"]);
+  assert.deepEqual(nameWords("the dress"), ["the", "dress"], "a double s stays");
+  const shelfRows = [
+    { uid: "n-sleeves", name: "Long sleeves", kind: "sleeve" },
+    { uid: "n-elbow", name: "Elbow sleeves", kind: "sleeve" },
+    { uid: "n-knee", name: "Knee length", kind: "skirt-length" },
+    { uid: "n-bermuda", name: "Knee legs", kind: "trouser-leg" },
+    { uid: "n-wide", name: "Wide legs", kind: "trouser-leg" },
+  ];
+  assert.equal(pieceNamed("add the long sleeves", shelfRows).row.uid, "n-sleeves");
+  assert.equal(pieceNamed("zip on the knee length", shelfRows).row.uid, "n-knee", "two name words beat one");
+  assert.equal(pieceNamed("attach n-wide", shelfRows).row.uid, "n-wide", "the uid said outright wins");
+  assert.deepEqual(pieceNamed("add the sleeves", shelfRows).tied.map((r) => r.uid), ["n-sleeves", "n-elbow"]);
+  assert.deepEqual(pieceNamed("add the legs", shelfRows).tied.map((r) => r.uid), ["n-bermuda", "n-wide"]);
+  assert.deepEqual(pieceNamed("tell me a joke", shelfRows), {});
+  // a kind word counts when the name is not said ("the top" is the crew top, "the skirt" the mini)
+  const wornRows = [{ uid: "n-tee", name: "Crew top", kind: "bodice" }, { uid: "n-mini", name: "Mini", kind: "skirt-base" }];
+  assert.equal(pieceNamed("reverse the top", wornRows).row.uid, "n-tee");
+  assert.equal(pieceNamed("remove the skirt", wornRows).row.uid, "n-mini");
+});
+
+test("guardsHold reads the figure: worn:<uid>, face:<uid>=side1|side2, ! negates, unknown guards never hold", () => {
+  const page = sample();
+  assert.equal(guardsHold(page, {}), true, "no guard holds");
+  assert.equal(guardsHold(page, { if: "worn:n-tee" }), true);
+  assert.equal(guardsHold(page, { if: "worn:n-sleeves" }), false);
+  assert.equal(guardsHold(page, { if: "!worn:n-sleeves" }), true);
+  assert.equal(guardsHold(page, { if: ["worn:n-tee", "worn:n-mini"] }), true);
+  assert.equal(guardsHold(page, { if: ["worn:n-tee", "worn:n-wide"] }), false, "every guard must hold");
+  assert.equal(guardsHold(page, { if: "face:n-tee=side1" }), true);
+  assert.equal(guardsHold(page, { if: "face:n-tee=side2" }), false);
+  assert.equal(guardsHold(page, { if: "face:n-sleeves=side1" }), false, "a face guard needs the piece on");
+  assert.equal(guardsHold(page, { if: "side:left" }), false);
+  assert.equal(page.assemble({ do: "reverse", piece: "n-tee" }).ok, true);
+  assert.equal(guardsHold(page, { if: "face:n-tee=side2" }), true);
+  assert.equal(guardsHold(page, { if: "!face:n-tee=side1" }), true);
+
+  // an intent with a guard is skipped while it fails: the next intent that matches runs instead
+  const data = {
+    label: "Prepared example",
+    words: WALKTHROUGH.words,
+    intents: [
+      { id: "first", kind: "styling", handler: "reverseNamed", if: "worn:n-sleeves", match: ["\\bflip\\b"], calls: [{ tool: "change_outfit", args: { do: "reverse", piece: "{piece}" } }], reply: "first {pieceName}.{others}" },
+      { id: "second", kind: "styling", handler: "reverseNamed", match: ["\\bflip\\b"], calls: [{ tool: "change_outfit", args: { do: "reverse", piece: "{piece}" } }], reply: "second {pieceName}.{others}" },
+    ],
+  };
+  const fresh = sample();
+  const s = createSample(fresh, null, data);
+  let r = s.say("flip the mini");
+  assert.equal(r.intent, "second");
+  assert.match(r.reply, /^Prepared example: second Mini\./);
+  assert.equal(fresh.assemble({ do: "attach", piece: "n-sleeves" }).ok, true);
+  r = s.say("flip the mini");
+  assert.equal(r.intent, "first");
+  assert.equal(wornOne(fresh, "n-mini").faceOut, "side1", "flipped twice");
 });
 
 test("unknown sentences get the help text and change nothing; the dock's createSample(page, {}) uses the site's actions", () => {
   const page = sample();
   const before = comparable(page);
   const s = createSample(page, {});
-  for (const t of ["", "what is this?", "tell me a joke"]) {
+  for (const t of ["", "what is this?", "tell me a joke", "deepen the folds"]) {
     const r = s.say(t);
-    assert.equal(r.handled, false);
+    assert.equal(r.handled, false, t);
     assert.equal(r.reply, SAMPLE.help);
     assert.deepEqual(r.steps, []);
   }
   assert.deepEqual(comparable(page), before);
   assert.equal(typeof s.actions.change_outfit.execute, "function");
+  assert.match(SAMPLE.help, /sleeves/);
+  // with no data every sentence gets the help text
+  assert.equal(createSample(page, null, null).say("add the long sleeves").reply, SAMPLE.help);
 });
 
-test("the demo route by typing: attach, reverse just the wrap, remove, put it back, swap, all styling", () => {
+test("the demo route by typing: long sleeves on, a length on and swapped, reverse, the mini off takes its length, all styling", () => {
   const page = sample();
   const { s, calls } = spied(page);
   const look = page.lookId;
-  let r = s.say("Reverse just the wrap.");
+  assert.deepEqual(worn(page), ["n-tee", "n-mini"]);
+
+  let r = s.say("Add the long sleeves.");
   assert.equal(r.handled, true);
-  assert.equal(r.reply, `Prepared example: ${WALKTHROUGH.words.notWorn}`);
-  assert.equal(calls.length, 0, "nothing to reverse: no call");
-
-  r = s.say("Put the wrap on.");
   assert.equal(r.kind, "styling");
-  assert.deepEqual(calls.at(-1), ["change_outfit", { do: "attach", piece: "Lode wrap" }]);
-  assert.match(r.reply, /^Prepared example: Lode wrap zipped on along the curved seam, gathered at your left hip \(wearer-left\)/);
-  assert.equal(r.steps[0].message, NOTES.afterAttachSimplified);
+  assert.deepEqual(calls.at(-1), ["change_outfit", { do: "attach", piece: "Long sleeves" }]);
+  assert.equal(r.reply, P("Long sleeves zipped on. That's styling: nothing was recut."));
+  assert.equal(r.steps[0].message, "Long sleeves zipped on.");
+  assert.deepEqual(worn(page), ["n-tee", "n-mini", "n-sleeves"]);
 
-  r = s.say("Reverse just the wrap.");
-  assert.deepEqual(calls.at(-1), ["change_outfit", { do: "reverse", piece: "Lode wrap" }]);
-  assert.equal(r.reply, "Prepared example: Wrap reversed: graphite face out. Bodice and mini unchanged (silver). That's styling: the cut stays.");
-  assert.equal(r.steps[0].message, NOTES.firstReverse);
-  assert.deepEqual(rows(page), ["Lode bodice: Silver face", "Lode mini base: Silver face", "Lode wrap: Graphite face"]);
+  r = s.say("Zip on the midi length");
+  assert.deepEqual(calls.at(-1), ["change_outfit", { do: "attach", piece: "Midi length" }]);
+  assert.ok(worn(page).includes("n-midi"));
 
-  r = s.say("Zip off the wrap");
-  assert.deepEqual(calls.at(-1), ["change_outfit", { do: "remove", piece: "Lode wrap" }]);
-  assert.equal(r.steps[0].message, NOTES.remove);
-  assert.equal(wrapOf(page), null);
-  assert.ok(page.availableRows().some((q) => q.name === "Lode wrap"));
+  // a second length goes on in place of the first: one change_outfit swap at the same zip
+  r = s.say("add the knee length");
+  assert.deepEqual(calls.at(-1), ["change_outfit", { do: "swap", piece: "Midi length", with: "Knee length" }]);
+  assert.equal(r.reply, P("Knee length in place of Midi length, at the same zip. That's styling: nothing was recut."));
+  assert.ok(worn(page).includes("n-knee") && !worn(page).includes("n-midi"));
+  assert.ok(shelf(page).includes("n-midi"));
 
-  r = s.say("Put the wrap back on");
-  assert.deepEqual(calls.at(-1), ["change_outfit", { do: "attach", piece: "Lode wrap" }]);
-  assert.equal(wrapOf(page).faceOut, "side2", "it comes back as it went off");
+  r = s.say("Reverse the top");
+  assert.deepEqual(calls.at(-1), ["change_outfit", { do: "reverse", piece: "Crew top" }]);
+  assert.equal(r.steps[0].message, SAMPLE_NOTES.firstReverse);
+  assert.match(r.reply, /^Prepared example: Crew top reversed: black face out\. The other pieces are unchanged \(.+\)\. That's styling: the cut stays\.$/);
+  assert.equal(wornOne(page, "n-tee").faceOut, "side2");
+  assert.equal(wornOne(page, "n-sleeves").faceOut, "side1", "only the top turned");
 
-  r = s.say("Swap for the deeper wrap");
-  assert.equal(r.kind, "styling");
-  assert.deepEqual(calls.at(-1), ["change_outfit", { do: "swap", piece: "Lode wrap", with: "Lode wrap, deep" }]);
-  assert.match(r.reply, /That's styling/);
-  assert.equal(wrapOf(page).name, "Lode wrap, deep");
+  r = s.say("reverse the sleeves");
+  assert.deepEqual(calls.at(-1), ["change_outfit", { do: "reverse", piece: "Long sleeves" }]);
+  assert.equal(wornOne(page, "n-sleeves").faceOut, "side2");
   assert.equal(page.lookId, look, "styling makes no new version");
 
   r = s.say("undo");
   assert.deepEqual(calls.at(-1), ["change_outfit", { do: "undo" }]);
-  assert.equal(r.reply, "Prepared example: Undone: the swap.");
-  assert.equal(wrapOf(page).name, "Lode wrap");
+  assert.equal(r.reply, P("Undone: the reverse."));
+  assert.equal(wornOne(page, "n-sleeves").faceOut, "side1");
 
-  r = s.say("Attach the right hip wrap");
+  // the mini is a base: the knee length zipped onto it comes off with it
+  r = s.say("Remove the skirt");
+  assert.deepEqual(calls.at(-1), ["change_outfit", { do: "remove", piece: "Mini" }]);
+  assert.equal(r.reply, P("Mini is off and waits under Can attach. The knee length came off with it. That's styling: nothing was recut."));
+  assert.deepEqual(worn(page), ["n-tee", "n-sleeves"]);
+  assert.ok(shelf(page).includes("n-mini") && shelf(page).includes("n-knee"));
+
+  r = s.say("add the shorts");
+  assert.deepEqual(calls.at(-1), ["change_outfit", { do: "attach", piece: "Shorts" }]);
+  r = s.say("add the legs");
+  assert.equal(r.reply, P("Which one: Knee legs, Slim ankle legs or Wide legs?"));
+  assert.deepEqual(r.steps, [], "a question makes no call");
+  r = s.say("attach the wide legs");
+  assert.deepEqual(calls.at(-1), ["change_outfit", { do: "attach", piece: "Wide legs" }]);
+  assert.deepEqual(worn(page), ["n-tee", "n-sleeves", "n-shorts", "n-wide"]);
+  assert.deepEqual(rows(page), ["Crew top: Black face", "Long sleeves: Pearl face", "Shorts: Black face", "Wide legs: Black face"]);
+
+  // the crew top takes its sleeves with it
+  r = s.say("take off the crew top");
+  assert.match(r.reply, /^Prepared example: Crew top is off and waits under Can attach\. The long sleeves came off with it\./);
+  assert.deepEqual(worn(page), ["n-shorts", "n-wide"]);
+  for (const x of [r]) assert.ok(x.reply.startsWith("Prepared example"));
+  assert.equal(page.lookId, look, "still no new version");
+});
+
+test("questions and refusals: nothing named, already on, two of a kind, no sleeve zip on the waistcoat, nothing worn", () => {
+  const page = sample();
+  const { s, calls } = spied(page);
+  let r = s.say("add the crew top");
+  assert.equal(r.reply, P("The Crew top is already on."));
+  assert.equal(calls.length, 0);
+  r = s.say("add something");
+  assert.match(r.reply, /^Prepared example: Which piece\? Under Can attach: /);
+  assert.match(r.reply, /Long sleeves/);
+  r = s.say("reverse it");
+  assert.equal(r.reply, P("Which piece: Crew top or Mini?"));
+  r = s.say("add the sleeves");
+  assert.equal(r.reply, P("Which one: Long sleeves, Elbow sleeves or Bell sleeves?"));
+  assert.equal(calls.length, 0, "questions make no call");
+
+  // the waistcoat goes on in place of the crew top; sleeves then have no zip to go on
+  r = s.say("put on the waistcoat");
+  assert.deepEqual(calls.at(-1), ["change_outfit", { do: "swap", piece: "Crew top", with: "Waistcoat" }]);
+  assert.deepEqual(worn(page), ["n-waistcoat", "n-mini"]);
+  r = s.say("add the long sleeves");
   assert.equal(r.handled, true);
   assert.equal(r.steps[0].ok, false);
-  assert.match(r.reply, /^Prepared example: This wrap gathers on the wearer's right hip; your mini's wrap zip runs to the left hip\.$/);
+  assert.equal(r.reply, P(REFUSE["missing-join"]));
+  assert.ok(!worn(page).includes("n-sleeves"));
+  r = s.say("put the sleeves on the waistcoat");
+  assert.equal(r.reply, P(REFUSE["missing-join"]), "a tie the waistcoat refuses gets the page's reason, not a question");
 
-  r = s.say("Reverse the bodice");
-  assert.equal(r.reply, `Prepared example: ${NOTES.oneFace}`);
-  for (const x of [r]) assert.ok(x.reply.startsWith("Prepared example"));
+  // trouser legs need the shorts: the page says so
+  r = s.say("add the wide legs");
+  assert.equal(r.steps[0].ok, false);
+  assert.match(r.reply, /^Prepared example: .*shorts/);
+
+  for (const t of ["remove the waistcoat", "remove the mini"]) assert.equal(s.say(t).steps[0].ok, true, t);
+  assert.deepEqual(worn(page), []);
+  assert.equal(s.say("reverse the mini").reply, P(WALKTHROUGH.words.notWorn));
+  assert.equal(s.say("remove the mini").reply, P(WALKTHROUGH.words.notWorn));
 });
 
 test("a typed step leaves the same page state as the button that does it", () => {
@@ -138,10 +254,13 @@ test("a typed step leaves the same page state as the button that does it", () =>
   typed.restore(JSON.parse(JSON.stringify(ui.snapshot())));
   const s = createSample(typed);
   for (const [sentence, op] of [
-    ["put the wrap on", { do: "attach", piece: "Lode wrap" }],
-    ["reverse just the wrap", { do: "reverse", piece: "Lode wrap" }],
-    ["swap for the deeper wrap", { do: "swap", piece: "Lode wrap", with: "Lode wrap, deep" }],
-    ["take off the wrap", { do: "remove", piece: "Lode wrap, deep" }],
+    ["add the long sleeves", { do: "attach", piece: "Long sleeves" }],
+    ["reverse the sleeves", { do: "reverse", piece: "Long sleeves" }],
+    ["zip on the midi length", { do: "attach", piece: "Midi length" }],
+    ["add the knee length", { do: "swap", piece: "Midi length", with: "Knee length" }],
+    ["remove the mini", { do: "remove", piece: "Mini" }],
+    ["add the shorts", { do: "attach", piece: "Shorts" }],
+    ["attach the slim ankle legs", { do: "attach", piece: "Slim ankle legs" }],
     ["undo", { do: "undo" }],
   ]) {
     assert.equal(s.say(sentence).steps.every((x) => x.ok), true, sentence);
@@ -150,103 +269,76 @@ test("a typed step leaves the same page state as the button that does it", () =>
   }
 });
 
-test("Move the gather to the other hip and deepen the folds: one design edit, neckline and base length kept, undo puts it back", () => {
+test("Make it camel is a colour change: one make_design edit, the cut and signature kept, undo puts it back", () => {
   const page = sample();
   const { s, calls } = spied(page);
-  s.say("put the wrap on");
+  s.say("add the long sleeves");
   const before = cuts(page);
+  const sig = page.getState().look.signature;
   const look = page.lookId;
-  const r = s.say("Move the gather to the other hip and deepen the folds.");
+  let r = s.say("Make it camel");
   assert.equal(r.kind, "design");
-  assert.equal(r.reply, "Prepared example: Moved the gather to your right hip (wearer-right) and deepened the folds. That's a design change, a new version: the wrap is recut and the mini's wrap zip moves with it. Neckline and base length kept.");
+  assert.equal(r.reply, P("Crew top, mini and long sleeves are now camel outside. That's a colour change: the cut is unchanged."));
   const [tool, args] = calls.at(-1);
   assert.equal(tool, "make_design");
   assert.equal(args.mode, "edit");
-  assert.equal(args.scope, "silhouette");
+  assert.equal(args.scope, "colour");
   const design = JSON.parse(args.design);
-  assert.deepEqual(design.patches, [{ index: 2, cut: { gather: { side: "right", fullness: "deep" } } }, { index: 1, cut: { wrapZip: "right" } }]);
-  assert.notEqual(page.lookId, look, "a new version");
-  const after = cuts(page);
-  assert.deepEqual(after[0], before[0], "bodice (neckline) unchanged");
-  assert.deepEqual({ ...after[1].cut, wrapZip: "left" }, before[1].cut, "base unchanged but for its wrap zip");
-  assert.equal(after[1].cut.wrapZip, "right");
-  assert.deepEqual(after[2].cut.gather, { side: "right", fullness: "deep" });
-  assert.equal(wrapOf(page).name, "Lode wrap", "the same piece, recut");
-
-  const u = s.say("undo");
-  assert.equal(u.kind, "design");
-  assert.equal(calls.at(-1)[0], "make_design");
-  assert.match(u.reply, /^Prepared example: Undone: the gather side and fullness change\./);
-  assert.deepEqual(cuts(page), before);
-});
-
-test("Deepen the folds recuts this wrap (design) and mentions the deeper wrap; the deepest says so", () => {
-  const page = sample();
-  const { s, calls } = spied(page);
-  const r = s.say("Deepen the folds");
-  // the wrap goes on first, as the model would, then the edit
-  assert.deepEqual(r.steps.map((x) => x.do), ["attach", "edit (proportion)"]);
-  assert.deepEqual(calls.map(([n, a]) => [n, a.do || a.scope]), [["change_outfit", "attach"], ["make_design", "proportion"]]);
-  assert.equal(r.kind, "design");
-  assert.match(r.reply, /That's a design change: the wrap is recut as a new version\. A ready-made deeper wrap also waits under Can attach; say "swap for the deeper wrap"/);
-  assert.equal(wrapOf(page).cut.gather.fullness, "deep");
-  assert.equal(s.say("deepen the folds").reply, `Prepared example: ${WALKTHROUGH.words.deepest}`);
-});
-
-test("Make it black keeps the cut, the signature and the drape key; make the wrap black changes the wrap only", () => {
-  const page = sample();
-  const s = createSample(page);
-  s.say("put the wrap on");
-  const before = cuts(page);
-  const key = drapeKey("A", wrapOf(page).cut);
-  const sig = page.getState().look.signature;
-  let r = s.say("Make it black");
-  assert.equal(r.kind, "design");
-  assert.equal(r.reply, "Prepared example: Bodice, mini and wrap are now black outside. That's a colour change: the cut and the drape are unchanged.");
+  assert.equal(design.patches.length, 3);
+  for (const p of design.patches) assert.deepEqual(p.faces, { side1: { colour: "caramel" } });
+  assert.notEqual(page.lookId, look, "a design change is a new version");
   assert.deepEqual(cuts(page), before, "the cut is unchanged");
-  assert.equal(drapeKey("A", wrapOf(page).cut), key);
   assert.equal(page.getState().look.signature, sig);
-  for (const m of page.modules) assert.equal(m.faces.side1.colour, "black", m.kind);
-  // the finish stays: a colour change edits the colour only
-  assert.deepEqual(page.modules.map((m) => m.faces.side1.finish), ["duchess", "duchess", "lame"]);
+  assert.deepEqual(worn(page), ["n-tee", "n-mini", "n-sleeves"], "the same pieces, recoloured");
+  for (const m of page.modules) assert.equal(m.faces.side1.colour, "caramel", m.uid);
+
   r = s.say("undo");
-  assert.deepEqual(page.modules.map((m) => m.faces.side1.colour), ["silver", "silver", "silver"]);
-  r = s.say("Make the wrap black.");
-  assert.equal(r.reply, "Prepared example: The wrap is now black outside. That's a colour change: the cut and the drape are unchanged.");
-  assert.deepEqual(page.modules.map((m) => m.faces.side1.colour), ["silver", "silver", "black"]);
+  assert.equal(r.kind, "design");
+  assert.equal(calls.at(-1)[0], "make_design");
+  assert.equal(r.reply, P("Undone: the colour change. The cut is back as it was before, as a new version."));
+  assert.deepEqual(page.modules.map((m) => m.faces.side1.colour), ["pearl", "black", "pearl"]);
+  assert.deepEqual(cuts(page), before);
+
+  // one named piece: only it changes
+  r = s.say("Make the mini camel.");
+  assert.equal(r.reply, P("Mini is now camel outside. That's a colour change: the cut is unchanged."));
+  assert.equal(wornOne(page, "n-mini").faces.side1.colour, "caramel");
+  assert.notEqual(wornOne(page, "n-tee").faces.side1.colour, "caramel");
   assert.equal(signature(page.currentLook().look), sig);
-  // a reversed wrap: what is out turns black (its graphite face), the silver face stays
+  r = s.say("make the mini camel");
+  assert.equal(r.reply, P("The mini is already camel outside."));
+  assert.deepEqual(r.steps, []);
+
+  // a reversed piece: what is out takes the colour, its first face stays
   s.say("undo");
-  s.say("reverse the wrap");
-  r = s.say("make the wrap black");
-  assert.equal(wrapOf(page).faces.side2.colour, "black");
-  assert.equal(wrapOf(page).faces.side1.colour, "silver");
-  assert.deepEqual(page.piecesInLook().map((p) => p.faceOutName), ["Silver face", "Silver face", "Black face"]);
+  s.say("reverse the sleeves");
+  const side1 = wornOne(page, "n-sleeves").faces.side1.colour;
+  r = s.say("make the sleeves camel");
+  assert.equal(wornOne(page, "n-sleeves").faces.side2.colour, "caramel");
+  assert.equal(wornOne(page, "n-sleeves").faces.side1.colour, side1);
+  assert.match(r.reply, /^Prepared example: Long sleeves is now camel outside\./);
+  assert.match(page.piecesInLook().find((p) => p.uid === "n-sleeves").faceOutName, /^Ca(mel|ramel) face$/);
 });
 
-test("save this as Night, then open Night, by typing", () => {
+test("save this as Weekend, then open Weekend, by typing", () => {
   const page = sample();
   const s = createSample(page);
-  s.say("put the wrap on");
-  s.say("reverse the wrap");
-  let r = s.say("Save this as \"Night\".");
-  assert.equal(r.reply, "Prepared example: Saved as Night. Reopen it from Your looks, or say \"open Night\".");
-  assert.deepEqual(page.savedLooks().map((x) => x.name), ["Night"]);
-  s.say("take off the wrap");
-  assert.equal(wrapOf(page), null);
-  r = s.say("open Night");
+  s.say("add the long sleeves");
+  s.say("reverse the sleeves");
+  let r = s.say("Save this as \"Weekend\".");
+  assert.equal(r.reply, P("Saved as Weekend. Reopen it from Your looks, or say \"open Weekend\"."));
+  assert.deepEqual(page.savedLooks().map((x) => x.name), ["Weekend"]);
+  s.say("take off the crew top");
+  assert.equal(wornOne(page, "n-sleeves"), null, "the sleeves came off with the top");
+  r = s.say("open Weekend");
   assert.equal(r.handled, true);
-  assert.equal(r.steps[0].message, "Opened Night.");
-  assert.equal(wrapOf(page).faceOut, "side2");
+  assert.equal(r.reply, P("Opened Weekend: its pieces, faces and what is zipped on, as saved."));
+  assert.equal(wornOne(page, "n-sleeves").faceOut, "side2", "as saved");
+  assert.deepEqual(worn(page), ["n-tee", "n-mini", "n-sleeves"]);
   r = s.say("open Day");
   assert.equal(r.steps[0].ok, false);
   assert.match(r.reply, /^Prepared example: There is no saved look "Day"/);
-});
-
-test("Move the gather to the left as I look at it: says the conversion to wearer-right", () => {
-  const page = sample();
-  const s = createSample(page);
-  const r = s.say("Move the gather to the left as I look at it");
-  assert.match(r.reply, /^Prepared example: On the left as you look at the figure is the wearer's right, so: Moved the gather to your right hip \(wearer-right\)/);
-  assert.equal(wrapOf(page).cut.gather.side, "right");
+  r = s.say("undo");
+  assert.equal(r.reply, P("Undone: opening the look."));
+  assert.deepEqual(worn(page), ["n-mini"]);
 });

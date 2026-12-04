@@ -11,15 +11,22 @@ import * as THREE from '../vendor/three/three.module.js';
 import { OrbitControls } from '../vendor/three/addons/controls/OrbitControls.js';
 import { makeMannequin, mannequinProfile, convexHull2D, polygonPerimeter, rayToPolygon } from './mannequin.js';
 import { makeSkirtGeometry, applySway } from './skirt-mesh.js';
-import { buildOutfit, bodyGirths, changedGirths, outfitFitReport, prepareMotion, applyOutfitMotion, wornDrafts } from './garment-mesh.js';
+import { buildOutfit, bodyGirths, changedGirths, outfitFitReport, prepareMotion, applyOutfitMotion, wornDrafts, proofCut } from './garment-mesh.js';
 import { finishTextures, finishesReady, FINISHES, ALL_FINISHES, reliefMetal } from './chrome-prints.js';
 import { softboxEnvironment, makeBackdrop } from './luxe-studio.js';
 import { applyFigureSurface, figureGeometryParam, normalizeFigure } from './display-figure.js';
-// (4A) the prepared drapes: importing registers the wrap's builder (the baked drape, else the procedural wrap)
-import { onDrapeChange, preloadClasp } from './prepared-drapes.js';
 
-const MANNEQUIN_COLOR = '#DCD6CE'; // a warm plaster gallery form (matte, a soft satin bloom)
+const MANNEQUIN_COLOR = '#7E6A5E'; // the capsule: a warm mid clay (L* 47), medium-toned, clear of camel (59), pearl (90) and ink (8)
 const SCAN_COLOR = '#D6D1CA';      // neutral matte for body scans
+// The capsule: swatch hex -> stage albedo, measured so the rendered cloth reads as
+// the swatch. Ink is lifted (folds and seams read, not a flat black), Oxblood deepened and browned
+// (it rendered cherry), Camel browned and desaturated (it rendered mustard), Pearl a touch cooler.
+const STAGE_ALBEDO = Object.freeze({
+  '#16181C': '#36373C', // Ink
+  '#581213': '#5E3A3B', // Oxblood (round 3: deeper and browner; it still read cherry)
+  '#A47B52': '#AE8B6A', // Camel
+  '#E6E3DE': '#F1F4F6', // Pearl
+});
 const DEFAULT_FABRIC = { color: '#adb1b6', sheen: 0.35, pattern: null };
 const MOTIONS = ['still', 'sway', 'walk'];
 const NEUTRAL_HEX = '#3A3F47'; // graphite: the options strip shows every option in it, on a #9AA0A6 ground, so cut and volume read at phone size
@@ -110,9 +117,6 @@ function radialTexture(inner, outer, stops = [[0, 1], [0.6, 0.85], [1, 0]]) {
   g.fillRect(0, 0, 256, 256);
   return new THREE.CanvasTexture(c);
 }
-
-/** (2A) Why the stage is held still while a wrap is worn. */
-export const WRAP_STILL = 'The draped wrap is a still';
 
 // ---- reversible faces: statement finishes (chrome-prints.js; uv units are cm) ----
 
@@ -762,7 +766,8 @@ export function createPreview(container, opts = {}) {
     brass: new THREE.MeshPhysicalMaterial({ color: '#c9a66b', metalness: 1, roughness: 0.22 }),
     stone: new THREE.MeshPhysicalMaterial({ color: '#d9d3ca', metalness: 0, roughness: 0.82, sheen: 0.2, sheenRoughness: 0.8, sheenColor: new THREE.Color('#ffffff') }),
     // (round 3) the display pump: black patent leather, a soft clear coat (double-sided: the shell is open at the instep)
-    shoe: new THREE.MeshPhysicalMaterial({ color: '#141211', metalness: 0, roughness: 0.32, clearcoat: 1, clearcoatRoughness: 0.12, side: THREE.DoubleSide }),
+    // (capsule proofs) a softer coat: the full clear coat mirrored the pale room and the pump read as a grey ghost
+    shoe: new THREE.MeshPhysicalMaterial({ color: '#141211', metalness: 0, roughness: 0.5, clearcoat: 0.3, clearcoatRoughness: 0.3, envMapIntensity: 0.5, side: THREE.DoubleSide }),
   };
   const extrasGroup = new THREE.Group();
   extrasGroup.name = 'figure-extras';
@@ -817,8 +822,6 @@ export function createPreview(container, opts = {}) {
     accentGold: new THREE.MeshStandardMaterial({ color: '#e2c48e', roughness: 0.18, metalness: 1 }),
     // matte (setPreview({material:'matte'})): hardware in the garments' matte grey (BUILD C1)
     matte: new THREE.MeshStandardMaterial({ color: MATTE_HEX, roughness: 0.92, metalness: 0 }),
-    // (2A) the Vein clasp: mirror metal, the Lode look's one metallic accent
-    clasp: new THREE.MeshStandardMaterial({ color: '#e8eaec', roughness: 0.07, metalness: 1 }),
   };
   // garments drawn as finished pieces (concealed lacing, tabs and zips; seamless joins): 'luxe'
   // by default; opts.display 'workshop' shows every adjuster and zip (garment-mesh buildOutfit)
@@ -830,8 +833,6 @@ export function createPreview(container, opts = {}) {
   const moduleFaceOut = new Map();
   // the camera stays where it is while the outfit is restyled (setOutfit keeps a piece)
   let holdCamera = false;
-  // (4A) the stage's line on how the worn wrap is drawn (prepared drape, approximated, concept, simplified)
-  let drapeNote = null; let drapeWords = '';
   let bodyBase = bodyParams(opts.body || {});
   let bodyDelta = 0;
   let bodyProfile = null; // mannequin profile (or a scan + mannequin limbs)
@@ -859,9 +860,9 @@ export function createPreview(container, opts = {}) {
   let autoRotate = reduced ? false : !!opts.autoRotate;
   controls.autoRotate = autoRotate;
   let swayMode = motion === 'still' ? 'sway' : motion; // mode being eased in/out
-  // (2A) motion asked for, and why it is held still (a worn wrap), or null
+  // motion asked for, and why it is held still (nothing holds it today), or null
   let wantedMotion = motion;
-  let motionLock = null;
+  const motionLock = null;
   let amp = motion === 'still' ? 0 : 1;
   let simTime = 0;
   let skirtAtRest = true;
@@ -1147,7 +1148,12 @@ export function createPreview(container, opts = {}) {
   /** A face's flat colour: a metal's own colour, else the face colour. */
   function faceTint(spec, fin) {
     if (spec.print === 'relief') return reliefMetal(spec.colors);
-    return fin.base || spec.colors[0] || spec.color;
+    const hex = fin.base || spec.colors[0] || spec.color;
+    // stage albedo for a few plains whose swatch hex reads wrong under the stage light (NeutralToneMapping
+    // lifts and saturates warm darks; a near-black crushes to a silhouette): the cloth on screen
+    // then reads as its swatch
+    const cal = proofCut() && typeof hex === 'string' ? STAGE_ALBEDO[hex.toUpperCase()] : null;
+    return cal || hex;
   }
 
   /** Point a module's material at its outer and inner faces. */
@@ -1203,21 +1209,25 @@ export function createPreview(container, opts = {}) {
   }
 
   /** Which face of a stage module is out: its own (setModuleFace, draft faceOut), else the outfit's. */
-  // (2A) a one-faced piece (reversible: false, the Lode bodice and mini base) always shows side 1
+  // (2A) a one-faced piece (reversible: false) always shows side 1
   const outerOf = (om) => (om && om.module && om.module.reversible === false ? 'side1' : (om && om.uid && moduleFaceOut.get(om.uid)) || face);
   /** A module's index among the drafts it was built from (its faces and uid are the draft's). */
   const draftIdx = (mod) => (Number.isInteger(mod && mod.draftIndex) ? mod.draftIndex : mod.index);
   const MATTE_SPEC = Object.freeze({ print: 'plain', colors: [MATTE_HEX], color: MATTE_HEX });
   /** Point one module's materials at its faces (and its edge band at side 1, BUILD C1). */
+  let selfLined = false;
   function applyModuleFaces(om, specOf = faceSpec, matte = false) {
     const outer = outerOf(om);
     const inner = outer === 'side1' ? 'side2' : 'side1';
     const so = matte ? MATTE_SPEC : specOf(outer, draftIdx(om.module));
-    const si = matte ? MATTE_SPEC : specOf(inner, draftIdx(om.module));
+    // selfLined (a capture option, the capsule proofs): the inside shows the face that is out, so
+    // the reverse never peeps at a hem, cuff or armhole; it shows only when the piece is turned
+    const si = matte ? MATTE_SPEC : selfLined ? so : specOf(inner, draftIdx(om.module));
     applyFaces(om.front.userData.faceMat || om.front.material, so, si);
     // group 1, the edge band: always side 1 (a rolled edge shows a fine side-1 edge when side 2
     // is out); drawn with side 1 on both of its surfaces, so on the side-2 surface too
-    if (om.front.userData.edgeMat) { const s1 = matte ? MATTE_SPEC : specOf('side1', draftIdx(om.module)); applyFaces(om.front.userData.edgeMat, s1, s1); }
+    // (selfLined: the face that is out, so a turned piece has no contrast rim at its cuffs)
+    if (om.front.userData.edgeMat) { const s1 = matte ? MATTE_SPEC : selfLined ? so : specOf('side1', draftIdx(om.module)); applyFaces(om.front.userData.edgeMat, s1, s1); }
     return [so, si];
   }
 
@@ -1381,12 +1391,6 @@ export function createPreview(container, opts = {}) {
     outfit = res;
     const made = makeOutfitMeshes(res, outfitGroup, { drafts: outfitDrafts, reuse });
     outfitMeshes = made.meshes; trimMeshes = made.trims;
-    // (2A) the draped wrap is a still: Walk and Sway wait while one is worn
-    const lock = res.modules.some((m) => m.kind === 'wrap-extension') ? WRAP_STILL : null;
-    if (lock !== motionLock) { motionLock = lock; motion = lock ? 'still' : wantedMotion; if (motion !== 'still') swayMode = motion; }
-    // (4A) the Vein clasp GLB comes with a mini that has the wrap zip; the wrap's drape label
-    if (res.modules.some((m) => m.wrapZip)) preloadClasp();
-    showDrapeNote(res.modules.find((m) => m.kind === 'wrap-extension') || null);
     refreshFaces();
     refreshHighlight();
     refreshJoinLines();
@@ -1396,45 +1400,6 @@ export function createPreview(container, opts = {}) {
     dirty = true;
     return lastReport;
   }
-
-  // ---- (4A) the prepared drape: how the wrap is drawn, said on the stage; rebuilt when a GLB lands ----
-  /** The line on the stage that says how the worn wrap is drawn (and, for a concept, the way to the sample figure). */
-  function showDrapeNote(wrap) {
-    const d = wrap && wrap.drape;
-    const text = d && d.label ? d.label : '';
-    drapeWords = text;
-    updateLabel();
-    if (!container || typeof document === 'undefined') return;
-    if (!text) { if (drapeNote) drapeNote.hidden = true; return; }
-    if (!drapeNote) {
-      drapeNote = document.createElement('p');
-      drapeNote.className = 'stage-caption stage-drape';
-      drapeNote.dataset.drapeNote = '';
-      drapeNote.setAttribute('aria-live', 'polite');
-      // top left, clear of the clasp's caption (top centre) and the chips (top right)
-      drapeNote.style.cssText = 'left:12px;top:12px;transform:none;max-width:min(58%,320px);text-align:left;pointer-events:auto;';
-      container.appendChild(drapeNote);
-    }
-    drapeNote.replaceChildren(document.createTextNode(text));
-    if (d.action) {
-      const b = document.createElement('button');
-      b.type = 'button'; b.className = 'linklike'; b.textContent = d.action;
-      b.addEventListener('click', () => container.dispatchEvent(new CustomEvent('szugar:sample-figure', { bubbles: true })));
-      drapeNote.append(document.createTextNode(' '), b);
-    }
-    drapeNote.dataset.status = d.status || '';
-    drapeNote.hidden = false;
-  }
-  // a drape or the clasp finished loading: the outfit is built again where it uses it (camera kept),
-  // and the page is told (szugar:drape on the stage) so its words follow
-  const offDrape = onDrapeChange((ev) => {
-    if (disposed || !outfitDrafts.length) return;
-    const uses = ev.type === 'clasp' ? outfitDrafts.some((d) => d.shape3d && d.shape3d.wrapZip) : outfitDrafts.some((d) => d.kind === 'wrap-extension');
-    if (!uses) return;
-    holdCamera = true;
-    try { rebuildOutfit({ keep: true }); } finally { holdCamera = false; }
-    if (container) container.dispatchEvent(new CustomEvent('szugar:drape', { bubbles: true, detail: { type: ev.type, key: ev.key || null } }));
-  });
 
   function poseOutfit(t, a, mode, list = outfitMeshes) {
     let changed = false;
@@ -1494,7 +1459,7 @@ export function createPreview(container, opts = {}) {
     const lone = out.filter((i) => needs(outfitDrafts[i])).map((i) => `${name(outfitDrafts[i])}, which needs a ${BASE[outfitDrafts[i].kind]}`);
     const keptText = (kept.length ? ` Not shown: ${and(kept)}, kept to swap in (you wear one base and one length at a time).` : '')
       + (lone.length ? ` Not worn: ${lone.join('; ')}.` : '');
-    canvas.setAttribute('aria-label', `3D preview of your outfit (${and(worn.map((i) => name(outfitDrafts[i])))}) on ${on}.${keptText}${drapeWords ? ` The wrap: ${drapeWords}.` : ''} Drag to turn, pinch or scroll to zoom.`);
+    canvas.setAttribute('aria-label', `3D preview of your outfit (${and(worn.map((i) => name(outfitDrafts[i])))}) on ${on}.${keptText} Drag to turn, pinch or scroll to zoom.`);
   }
 
   /** Both faces of a reversible outfit: {side1:{color, print, colors}, side2:{...}}. */
@@ -1521,7 +1486,7 @@ export function createPreview(container, opts = {}) {
 
   // ---- stage API (BUILD C1): per-piece faces, matte, light, shots, highlight, joins, anchors ----
   /** Hardware trims that take the matte grey (thread lines, seams and zip lines keep their own). */
-  const MATTE_TRIMS = new Set(['zip', 'metal', 'ribbon', 'accent', 'accentGold', 'clasp', 'hardware']);
+  const MATTE_TRIMS = new Set(['zip', 'metal', 'ribbon', 'accent', 'accentGold', 'hardware']);
   /** Trim materials for the finished or the matte stage (a trim's own material is userData.mat). */
   function applyTrimMaterials(list = trimMeshes, matte = materialMode === 'matte') {
     for (const m of list) {
@@ -1584,7 +1549,6 @@ export function createPreview(container, opts = {}) {
   let joinsUid = null;
   function clearJoinLines() {
     for (const c of joinGroup.children.slice()) { joinGroup.remove(c); if (c.geometry !== joinBeadGeo) c.geometry.dispose(); }
-    for (const tm of trimMeshes) if (tm.userData.trim === 'clasp') tm.visible = true;
     dirty = true;
   }
   /** Draw the shown piece's join lines again (after a rebuild); [ids of the joins drawn]. */
@@ -1593,12 +1557,7 @@ export function createPreview(container, opts = {}) {
     const om = moduleByUid(joinsUid);
     if (!om) return [];
     const ids = [];
-    // (2A) a wrap shows the join it zips onto: the base's wrap zip
     const rings = { ...(om.module.joinRings || {}) };
-    if (om.module.kind === 'wrap-extension') {
-      const base = outfitMeshes.find((x) => x.module && x.module.joinRings && x.module.joinRings['wrap-zip']);
-      if (base) rings['wrap-zip'] = base.module.joinRings['wrap-zip'];
-    }
     for (const [id, ring] of Object.entries(rings)) {
       for (const pl of ringPolylines(ring)) {
         // pushed 0.3 cm out from the body axis, so the cord sits on the cloth, not in it
@@ -1616,22 +1575,16 @@ export function createPreview(container, opts = {}) {
       b.position.set(...a.point); b.name = `anchor:${a.id}`;
       joinGroup.add(b);
     }
-    // (2A, C5) the clasp's join, shown exploded along the post: plate, the wrap's two end tabs,
-    // its pick-up tab and the plaque, 1 cm apart (the parts present, in their layer order); the
-    // clasp as worn is hidden meanwhile
-    if (om.module.explode || om.module.kind === 'wrap-extension') {
-      const parts = []; let frame = null;
-      for (const x of outfitMeshes) {
-        const ex = x.module && x.module.explode;
-        if (!ex || !Array.isArray(ex.parts)) continue;
-        if (!frame || x.module.kind === 'skirt-base') frame = ex;
-        for (const pt of ex.parts) if (pt && pt.positions && pt.positions.length) parts.push(pt);
-      }
+    // (2A, C5) a piece's exploded hardware parts (module.explode {normal, stepCm, parts:[{id, layer,
+    // positions, normals?, indices}]}), shown stepCm apart along the normal in their layer order
+    if (om.module.explode && Array.isArray(om.module.explode.parts)) {
+      const frame = om.module.explode;
+      const parts = frame.parts.filter((pt) => pt && pt.positions && pt.positions.length);
       if (frame && parts.length) {
         const layers = [...new Set(parts.map((pt) => Number(pt.layer) || 0))].sort((a, b) => a - b);
         const n = new THREE.Vector3(...frame.normal).normalize();
         const step = Number(frame.stepCm) || 1;
-        const mat = materialMode === 'matte' ? trimMats.matte : trimMats.clasp;
+        const mat = materialMode === 'matte' ? trimMats.matte : trimMats.accent;
         for (const pt of parts) {
           const g = new THREE.BufferGeometry();
           g.setAttribute('position', new THREE.BufferAttribute(Float32Array.from(pt.positions), 3));
@@ -1643,8 +1596,7 @@ export function createPreview(container, opts = {}) {
           mesh.name = `explode:${pt.id}`;
           joinGroup.add(mesh);
         }
-        for (const tm of trimMeshes) if (tm.userData.trim === 'clasp') tm.visible = false;
-        ids.push('clasp');
+        ids.push('explode');
       }
     }
     dirty = true;
@@ -1684,8 +1636,7 @@ export function createPreview(container, opts = {}) {
   /**
    * Screen anchors of the worn pieces: [{uid, id, x, y, visible}] in CSS px of the canvas. Every
    * piece has 'piece' (the cloth point nearest the middle of the piece as seen); join rings add
-   * 'join:<id>' (the ring point nearest the camera); a module's named anchors (wrap-zip-low,
-   * clasp-post) add their own ids.
+   * 'join:<id>' (the ring point nearest the camera); a module's named anchors add their own ids.
    */
   function anchors() {
     if (disposed) return [];
@@ -1744,13 +1695,9 @@ export function createPreview(container, opts = {}) {
 
   // stage shots: the camera views of setPreview({shot}) and the stills of snapshot(shot)
   let shotName = 'front';
-  VIEW_DIRS.three = [1, 0.06, 1.05]; // three-quarter from the wearer's left, the gather side
-  /** The point a close-up looks at: the clasp post when a piece has one, else the wearer's left hip. */
+  VIEW_DIRS.three = [1, 0.06, 1.05]; // three-quarter from the wearer's left
+  /** The point a close-up looks at: the wearer's left hip (the waist tab and the side seam). */
   function closeupPoint() {
-    for (const id of ['clasp-post', 'wrap-zip-low']) for (const om of outfitMeshes) {
-      const a = moduleAnchors(om.module).find((x) => x.id === id);
-      if (a) return { point: new THREE.Vector3(...a.point), normal: a.normal ? new THREE.Vector3(...a.normal) : null, id };
-    }
     const fit = bodyFit || { hipY: 90, waistY: 105 };
     const hipY = Number.isFinite(fit.hipY) ? fit.hipY : fit.waistY - 20;
     // 25 degrees in front of the wearer's left side seam (mannequin angles: from +X towards +Z)
@@ -1999,7 +1946,7 @@ export function createPreview(container, opts = {}) {
   function setMotion(m) {
     if (!MOTIONS.includes(m)) return;
     wantedMotion = m;
-    if (motionLock) { motion = 'still'; dirty = true; return; } // a worn wrap: still until it is off
+    if (motionLock) { motion = 'still'; dirty = true; return; }
     motion = m;
     if (m !== 'still') swayMode = m;
     dirty = true;
@@ -2172,7 +2119,7 @@ export function createPreview(container, opts = {}) {
   const heightNow = () => (bodyFit && bodyFit.heightCm) || 166;
   function frameShot(shot, aspect, list = outfitMeshes) {
     let fr = shot.framing || {};
-    // (4A) a close-up on a named point of the pieces shot (framing.anchor, e.g. 'clasp-post'): the
+    // (4A) a close-up on a named point of the pieces shot (framing.anchor, a module anchor id): the
     // point as built; without it, the framing's own window
     if (typeof fr.anchor === 'string') {
       let hit = null;
@@ -2230,8 +2177,7 @@ export function createPreview(container, opts = {}) {
   /** Pose a mesh list for a shot: motion still | walk | sway | turn at phase 0..1 of its cycle. */
   function poseShot(shot, list) {
     const ph = ((Number(shot.phase) || 0) % 1 + 1) % 1;
-    // (2A) a look with the wrap on is posed still (the draped wrap is a still)
-    const m = list.some((om) => om.module && om.module.kind === 'wrap-extension') && shot.motion !== 'turn' ? 'still' : (shot.motion || 'still');
+    const m = shot.motion || 'still';
     figure.rotation.set(0, 0, 0);
     if (m === 'walk') { const t = ph / 0.9; poseOutfit(t, 1, 'walk', list); poseFigure(t, 1); return; }
     if (m === 'sway') { poseOutfit(ph / 0.42, 1, 'sway', list); return; }
@@ -2255,13 +2201,33 @@ export function createPreview(container, opts = {}) {
       poseShot(shot, list);
       // o.mannequinTone: a dark satin form under pale cloth (stills and the Lookbook)
       if (o.mannequinTone && !outline) { saved.tone = [mannequinMat.color.getHex(), mannequinMat.roughness]; mannequinMat.color.set(o.mannequinTone); mannequinMat.roughness = lumOf(o.mannequinTone) < 0.2 ? 0.42 : 0.58; }
+      // o.selfLined: insides drawn in the face that is out (see applyModuleFaces)
+      if (o.selfLined && !outline && list === outfitMeshes) { saved.selfLined = true; selfLined = true; refreshFaces(list); }
+      // o.onlyUids: only these pieces' cloth is drawn (no trims): a piece shot on its own, drafted in
+      // context (the capsule pieces strip); o.joinsOf: that piece's join rings drawn as cords, in
+      // o.joinColor (a pale cord on a dark piece)
+      if (Array.isArray(o.onlyUids) && list === outfitMeshes) {
+        saved.only = [];
+        for (const om of list) { saved.only.push([om.front, om.front.visible]); om.front.visible = o.onlyUids.includes(om.uid); }
+        for (const tm of trimMeshes) { saved.only.push([tm, tm.visible]); tm.visible = false; }
+      }
+      if (o.joinsOf && list === outfitMeshes) {
+        saved.joins = [joinsUid, joinLineMat.color.getHex()];
+        if (o.joinColor) joinLineMat.color.set(o.joinColor);
+        joinsUid = String(o.joinsOf); refreshJoinLines();
+      }
+      // o.noTeeth: a close detail keeps the fine zip line (no chrome teeth)
+      // o.hideShoes: the figure's pumps hidden (the bare display foot)
+      if (o.hideShoes && !o.hideFigure) { saved.shoes = extrasGroup.visible; extrasGroup.visible = false; }
+      // o.hideFigure: the garments alone, without the form or its floor shadow (the capsule's pieces strip)
+      if (o.hideFigure) { saved.figureVisible = [mannequin.visible, extrasGroup.visible, floor.visible]; mannequin.visible = false; extrasGroup.visible = false; floor.visible = false; }
       // o.field: [wall, floor] of the studio backdrop behind the look (lookbook-plan.js editorialStyle)
       if (Array.isArray(o.field) && o.field.length >= 2 && !outline) {
         saved.field = backdrop.getColours();
         backdrop.setColours(o.field[0], o.field[1]);
       }
       // a close detail shot shows the chrome zip teeth; every other view a darker line
-      const teeth = !outline && shot.framing && shot.framing.preset === 'crop';
+      const teeth = !outline && !o.noTeeth && shot.framing && shot.framing.preset === 'crop';
       const zips = [];
       const teethMat = materialMode === 'matte' && list === outfitMeshes ? trimMats.matte : trimMats.zip;
       if (teeth) figure.traverse((m) => { if (m.isMesh && m.name === 'trim:zip' && m.material === trimMats.zipLine) { m.material = teethMat; zips.push(m); } });
@@ -2286,6 +2252,11 @@ export function createPreview(container, opts = {}) {
       return url;
     } finally {
       if (saved.tone) { mannequinMat.color.setHex(saved.tone[0]); mannequinMat.roughness = saved.tone[1]; }
+      if (saved.selfLined) { selfLined = false; refreshFaces(list); }
+      if (saved.only) for (const [m, v] of saved.only) m.visible = v;
+      if (saved.joins) { joinLineMat.color.setHex(saved.joins[1]); joinsUid = saved.joins[0]; refreshJoinLines(); }
+      if (saved.shoes !== undefined) extrasGroup.visible = saved.shoes;
+      if (saved.figureVisible) { mannequin.visible = saved.figureVisible[0]; extrasGroup.visible = saved.figureVisible[1]; floor.visible = saved.figureVisible[2]; }
       if (saved.field) backdrop.setColours(...saved.field);
       lightShot(lightName); // the stage light, its key and room included
       renderer.setPixelRatio(prevPR); renderer.setSize(prevSize.x, prevSize.y, false);
@@ -2531,8 +2502,6 @@ export function createPreview(container, opts = {}) {
     canvas.removeEventListener('pointerdown', onPointerDown);
     canvas.removeEventListener('pointerup', onPointerUp);
     pickers.clear();
-    offDrape();
-    if (drapeNote) drapeNote.remove();
     if (reducedQuery && reducedQuery.removeEventListener) reducedQuery.removeEventListener('change', onReducedChange);
     controls.dispose();
     if (scanMesh) { figure.remove(scanMesh); scanMesh.geometry.dispose(); }
@@ -2595,7 +2564,7 @@ export function createPreview(container, opts = {}) {
     dispose,
     // for debugging / demos
     get motion() { return motion; },
-    /** (2A) Why Walk and Sway are off: 'The draped wrap is a still' while a wrap is worn, else null. */
+    /** Why Walk and Sway are held off, or null (nothing holds them today). */
     get motionLock() { return motionLock; },
     _three: { scene, camera, renderer, controls, skirt, mannequin, outfitGroup, get outfit() { return outfit; }, get bodyFit() { return bodyFit; }, get scanMesh() { return scanMesh; } },
     /** Draw a pending body change now (the picture otherwise follows within ~120 ms). */

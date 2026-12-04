@@ -1,0 +1,82 @@
+{
+  "version": 2,
+  "note": "The prepared example's conversation (BUILD-CAPSULE §1.8): what a visitor may type with no AI provider, and the exact tool calls the assistant would make for it, on the capsule (Tee + mini to start). js/sample-walkthrough.js matches a sentence (lower-cased) against each intent in order; the first whose match hits and whose `if` guards hold (worn:<uid>, face:<uid>=side1|side2, ! negates) runs through handlers[handler || id], calling the site's own actions (SiteActions.tools), the same ones the model calls. A value that is exactly \"{name}\" is replaced by that value with its type; other strings fill in their {names}. attachNamed, removeNamed and reverseNamed name the piece from the sentence. Every reply is labelled \"Prepared example\".",
+  "label": "Prepared example",
+  "intents": [
+    {
+      "id": "undo",
+      "kind": "styling",
+      "match": ["^(please )?(undo|undo (that|it|the last (change|step))|go back|take (that|it) back|change (it|that) back)\\b"]
+    },
+    {
+      "id": "save",
+      "kind": "styling",
+      "match": ["\\bsave\\b"],
+      "calls": [{ "tool": "change_outfit", "args": { "do": "save", "name": "{name}" } }],
+      "reply": "Saved as {saved}. Reopen it from Your looks, or say \"open {saved}\"."
+    },
+    {
+      "id": "open",
+      "kind": "styling",
+      "match": ["^(please )?(re)?open\\b"],
+      "calls": [{ "tool": "change_outfit", "args": { "do": "open", "name": "{name}" } }],
+      "reply": "Opened {opened}: its pieces, faces and what is zipped on, as saved."
+    },
+    {
+      "id": "reverse",
+      "kind": "styling",
+      "handler": "reverseNamed",
+      "match": ["\\b(reverse|reversed|inside out|flip|other (face|side) out|second (face|colour|color)|turn (it|the [a-z -]+?) (over|round|around))\\b"],
+      "calls": [{ "tool": "change_outfit", "args": { "do": "reverse", "piece": "{piece}" } }],
+      "reply": "{pieceName} reversed: {faceOut} out.{others} That's styling: the cut stays."
+    },
+    {
+      "id": "remove",
+      "kind": "styling",
+      "handler": "removeNamed",
+      "match": ["\\b(remove|take off|take (it|them|the [a-z -]+?) off|zip off|zip (it|them|the [a-z -]+?) off|unzip|detach|lose the)\\b"],
+      "calls": [{ "tool": "change_outfit", "args": { "do": "remove", "piece": "{piece}" } }],
+      "reply": "{pieceName} is off and waits under Can attach.{alsoOff} That's styling: nothing was recut."
+    },
+    {
+      "id": "attach",
+      "kind": "styling",
+      "handler": "attachNamed",
+      "match": ["\\b(attach|add|wear|zip on|zip (it|them|the [a-z -]+?) (back )?on|put on|put (it|them|the [a-z -]+?) (back )?on)\\b"],
+      "calls": [{ "tool": "change_outfit", "args": { "do": "attach", "piece": "{target}" } }],
+      "reply": "{target} zipped on. That's styling: nothing was recut."
+    },
+    {
+      "id": "colour",
+      "kind": "design",
+      "match": ["\\b(make|turn|dye|change|try|do|in|go)\\b.*\\b(black|ink|pearl|camel|caramel|oxblood)\\b"],
+      "calls": [{
+        "tool": "make_design",
+        "args": {
+          "mode": "edit",
+          "scope": "colour",
+          "design": {
+            "note": "Now {colourName} outside; the cut is unchanged.",
+            "patches": "{colourPatches}"
+          }
+        }
+      }],
+      "reply": "{targets} now {colourName} outside. That's a colour change: the cut is unchanged."
+    }
+  ],
+  "words": {
+    "notWorn": "Nothing is on the figure yet. Say \"add the crew top\" first.",
+    "noneToAttach": "Nothing is waiting under Can attach.",
+    "which": "Which one: {names}?",
+    "whichPiece": "Which piece: {names}?",
+    "whichToAttach": "Which piece? Under Can attach: {names}.",
+    "alreadyOn": "The {name} is already on.",
+    "swapped": "{target} in place of {worn}, at the same zip. That's styling: nothing was recut.",
+    "alsoOff": " The {names} came off with it.",
+    "othersKept": " The other pieces are unchanged ({othersFace}).",
+    "undoDesign": "Undone: the {what} change. The cut is back as it was before, as a new version.",
+    "undoStyling": "{message}",
+    "sameColour": "The {targets} are already {colourName} outside.",
+    "sameColourOne": "The {targets} is already {colourName} outside."
+  }
+}

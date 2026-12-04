@@ -573,6 +573,7 @@ function buildStations(params) {
   // height), so a cuff or band drafted on them sits as planned on any height. The draft's
   // elbow is taken round the bent elbow; straight, as here, the arm there is about 8% less.
   const Ag = (t, a, b, girth) => { const c = armC(t * s); const sc = girth / ellPerim(a, b); return { t: t * s, cx: c[0], cy: c[1], cz: c[2], a: a * sc, b: b * sc, n: 2, f: 0 }; };
+  const HK = 1.18;
   const arm = [
     A(-3.5, 3.1, 3.6),
     A(0, 4.4, 4.6),
@@ -592,12 +593,14 @@ function buildStations(params) {
     // little in towards the thigh; the thumb is its own small form (thumbR / thumbL)
     // (round 3) an abstract display hand: one slim, smooth tapering form with the thumb folded
     // into the palm (a gentle swell on its front edge), fingers together, a soft rounded tip
-    A(k2 + 2.0, 1.62, 3.15, 0),
-    { ...A(k2 + 5.2, 1.5, 3.6, 0), f: 0 },
-    A(k2 + 8.6, 1.38, 3.55, 0),
-    A(k2 + 11.8, 1.18, 3.1, 0),
-    A(k2 + 14.4, 0.98, 2.45, 0),
-    A(k2 + 16.0, 0.82, 1.75, 0),
+    // (capsule proofs) a fuller, longer hand (about 18% fuller, 1.5 cm longer): the round-3 hand read
+    // as a stub at the end of the arm
+    A(k2 + 2.0, 1.62, 3.15, 0), // (the wrist end as before: a sleeve to the wrist keeps its clearance)
+    { ...A(k2 + 5.4, 1.5 * HK, 3.6 * HK, 0), f: 0 },
+    A(k2 + 9.0, 1.4 * HK, 3.6 * HK, 0),
+    A(k2 + 12.6, 1.22 * HK, 3.2 * HK, 0),
+    A(k2 + 15.6, 1.0 * HK, 2.5 * HK, 0),
+    A(k2 + 17.5, 0.8 * HK, 1.7 * HK, 0),
   ];
   // the folded thumb: the front edge of the palm sits a little forward over the thumb's root
   for (const k of arm) {
@@ -677,7 +680,7 @@ function buildStations(params) {
     footX: 8.2 * s, footToeOut: (8 * Math.PI) / 180,
     params: np,
     heelCm: heel,
-    armPath: { shoulder, d0, d1, d2, L1, L2, elbow, tStart: -3.5 * s, tEnd: (k2 + 17.6) * s, s },
+    armPath: { shoulder, d0, d1, d2, L1, L2, elbow, tStart: -3.5 * s, tEnd: (k2 + 19.1) * s, s },
     neckBaseY: 0.838 * H,
     shoulderY: 0.796 * H,
     // highest point of the instep (the loft never overshoots its keys)
@@ -803,7 +806,9 @@ function pumpShell(st) {
   // half-angle of the shell measured from straight down, along the foot
   const zt = z0 + (z1 - z0) * 0.52; // the throat (the vamp's front edge)
   const alphaAt = (z) => {
-    const back = Math.PI * 0.6;            // the heel counter: a little over half way up
+    // (capsule proofs, round 3) a higher heel counter (0.6 -> 0.82 PI): from behind, the clay heel
+    // stood above a low counter as a round blob
+    const back = Math.PI * 0.82;           // the heel counter: most of the way up the heel
     const side = Math.PI * 0.47;           // the low sides at the arch
     const u1 = smooth01((z - (z0 + 2.6 * s)) / (5 * s));
     let a = back + (side - back) * u1;
@@ -824,7 +829,9 @@ function pumpShell(st) {
       const e = 2 / k.n;
       const x = Math.sign(c) * Math.pow(Math.abs(c), e);
       const y = Math.sign(sn) * Math.pow(Math.abs(sn), e);
-      const grow = 1.05; const pad = 0.12 * s;
+      // (round 3) more clearance round the heel (the clay heel showed through the counter from behind)
+      const backK = 1 - smooth01((z - z0) / (5 * s));
+      const grow = 1.06 + 0.1 * backK; const pad = (0.2 + 0.35 * backK) * s;
       pts.push([x * (k.a * grow + pad) * scale, k.c[1] + y * (k.b * grow + pad) * scale - (y < 0 ? 0.05 * s : 0), z]);
     }
     return pts;
@@ -858,6 +865,34 @@ function pumpShell(st) {
   const last = (rows.length - 1) * W;
   for (let i = 0; i < N; i++) indices.push(last + i, tip, last + i + 1);
   return { positions, indices };
+}
+
+/**
+ * (capsule proofs) the hand's rounded end faces the floor, so it shaded near black and read as a
+ * painted fingertip: over its last 4 cm the normals are turned towards the horizontal, so the tip
+ * takes the same clay tone as the rest of the hand (a soft abstract end, no dark nail).
+ */
+function softHandTips(geo, ranges, s) {
+  const pos = geo.attributes.position; const nor = geo.attributes.normal;
+  for (const r of ranges) {
+    if (r.name !== 'armR' && r.name !== 'armL') continue;
+    let minY = Infinity;
+    for (let i = r.start; i < r.start + r.count; i++) minY = Math.min(minY, pos.getY(i));
+    const span = 4 * s;
+    for (let i = r.start; i < r.start + r.count; i++) {
+      const w = 1 - (pos.getY(i) - minY) / span;
+      if (w <= 0) continue;
+      let nx = nor.getX(i); let ny = nor.getY(i); let nz = nor.getZ(i);
+      if (ny >= 0) continue;
+      ny *= 1 - 0.85 * Math.min(1, w * 1.4);
+      const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
+      // the pole itself has no horizontal direction: give it the arm's outward one
+      if (Math.abs(nx) + Math.abs(nz) < 0.05) { nx = r.name === 'armR' ? 0.7 : -0.7; nz = 0.7; ny = -0.2; }
+      const l2 = Math.hypot(nx, ny, nz) || 1;
+      nor.setXYZ(i, nx / l2, ny / l2, nz / l2);
+    }
+  }
+  nor.needsUpdate = true;
 }
 
 /**
@@ -989,6 +1024,7 @@ export function makeMannequin(params = {}) {
   geo.setIndex(new THREE.BufferAttribute(idx, 1));
   geo.computeVertexNormals();
   weldNormals(geo, ranges, ['torso', 'legR', 'legL'], st.crotchY);
+  softHandTips(geo, ranges, st.s);
   geo.computeBoundingBox();
   geo.computeBoundingSphere();
   geo.userData = {

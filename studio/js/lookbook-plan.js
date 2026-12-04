@@ -16,7 +16,6 @@
 import { resolveCut, signature as lookSignature } from './design-spec.js';
 import { FACE_COLOURS } from './config.js';
 import { LUXE_COLOURS } from './luxe-materials.js';
-import { ARM_ANGLE_DEG } from './mannequin.js';
 
 const REF = Object.freeze({
   heightCm: 166, waistY: 104.6, hipY: 84.6, crotchY: 78.4, bustY: 119.9, armpitY: 124.8,
@@ -160,43 +159,8 @@ function movementShot(F, choice) {
 }
 
 /**
- * (4A) A look with the wrap zip's clasp (the Lode mini base, with or without its wrap): the
- * gather side, and whether the wrap is on; else null.
- */
-function claspLook(pieces) {
-  const base = pieces.find((p) => p.kind === 'skirt-base' && (p.cut.wrapZip === 'left' || p.cut.wrapZip === 'right'));
-  const wrap = pieces.find((p) => p.kind === 'wrap-extension');
-  if (!base && !wrap) return null;
-  const side = (wrap && wrap.cut.gather && wrap.cut.gather.side) || (base && base.cut.wrapZip) || 'left';
-  return { side: side === 'right' ? 'right' : 'left', wrap: !!wrap };
-}
-
-/**
- * (4A) The Lode lookbook (BUILD §7 4A): full length from the front, the back, a three-quarter from
- * the clasp side, and the clasp close-up (on the post as built), with a turn for the movement (the
- * draped wrap is a still: it is turned round, never walked). Every shot keeps the stage's own pose
- * (arms as the drape was baked), so the lookbook shows the same pieces as the stage.
- */
-function claspShots(L) {
-  const g = L.side === 'right' ? 270 : 90;
-  const toward = (off) => (g === 270 ? 360 - off : off);
-  const hip = L.side === 'right' ? "wearer's right hip" : "wearer's left hip";
-  const pose = { armAngleDeg: ARM_ANGLE_DEG, armFwdDeg: 0 };
-  return [
-    { id: 'front', label: 'Full length', caption: L.wrap ? 'The whole look from the front: the wrap falls longer under the gather.' : 'The whole look from the front.', yawDeg: 0, framing: framing('full'), light: 'studio', motion: 'still', phase: 0, pose },
-    { id: 'back', label: 'Back', caption: 'The whole look from behind.', yawDeg: 180, framing: framing('full'), light: 'studio', motion: 'still', phase: 0, pose },
-    { id: 'side', label: 'Three-quarter', caption: L.wrap ? `From the clasp side: the folds pull up towards the ${hip}.` : `From the clasp side: the curved seam runs down to the ${hip}.`, yawDeg: toward(40), framing: framing('three-quarter'), light: 'studio', motion: 'still', phase: 0, pose },
-    { id: 'detail', detail: 'clasp', label: 'The clasp', caption: L.wrap ? 'The Vein clasp holds both ends of the wrap and gathers it at the hip.' : 'The Vein clasp ends the curved seam at the hip.',
-      yawDeg: toward(62), light: 'studio', motion: 'still', phase: 0, pose,
-      framing: framing('crop', { anchor: 'clasp-post', halfHeightCm: 12, yTopCm: REF.hipY + 12, yBottomCm: REF.hipY - 12, centreThDeg: toward(75), centreRadiusCm: 17, halfWidthCm: 14 }) },
-    { id: 'movement', label: 'Turning', caption: L.wrap ? 'A full turn: the draped wrap from every side.' : 'A full turn: front, side, back and the other side.', yawDeg: 0, framing: framing('full'), light: 'studio', motion: 'turn', phase: 0, frames: MOVEMENT_FRAMES, pose },
-  ];
-}
-
-/**
  * The five shots of a look: front, back, side (towards the asymmetric or open side), the
- * detail that explains the design, and an 8-frame movement. A look with the wrap zip's clasp
- * (Lode) is shot as its own lookbook (claspShots).
+ * detail that explains the design, and an 8-frame movement.
  * look: { pieces | modules: [{kind, cut, drape, faces}], lookbook?: {detail, movement}, signature? }.
  */
 export function planShots(look, opts = {}) {
@@ -207,8 +171,6 @@ export function planShots(look, opts = {}) {
   let sig = look && typeof look.signature === 'string' ? look.signature : null;
   if (!sig) { try { sig = lookSignature(pieces.map((p) => ({ kind: p.kind, cut: p.raw, drape: p.drape }))); } catch { sig = ''; } }
   const faces = pieces.map((p) => p.faces);
-  const clasp = claspLook(pieces);
-  if (clasp) { void opts; return claspShots(clasp).map((s) => ({ ...s, signature: sig, faces })); }
   const shots = [
     { id: 'front', label: 'Front', caption: 'The whole silhouette from the front.', yawDeg: 0, framing: framing('full'), light: 'studio', motion: 'still', phase: 0 },
     { id: 'back', label: 'Back', caption: 'The whole silhouette from behind.', yawDeg: 180, framing: framing('full'), light: 'studio', motion: 'still', phase: 0 },
@@ -266,7 +228,7 @@ export const STUDIO_FIELDS = Object.freeze({
   fog: Object.freeze(['#DCDDDD', '#C9CACA']),
 });
 /** Gallery forms: a warm matte plaster, or an espresso satin form under pale cloth. */
-export const FORM_TONES = Object.freeze({ plaster: '#DCD6CE', espresso: '#3A322D' });
+export const FORM_TONES = Object.freeze({ plaster: '#7E6A5E', espresso: '#3A322D' });
 
 /**
  * How a look is shot editorially: on a calm seamless studio backdrop (pale warm stone; a deeper
@@ -293,7 +255,7 @@ export function editorialStyle(look) {
 
 /**
  * The editorial pose for a shot: arms lowered; swung forwards for a side view or a detail from the
- * side or back. A shot that names its own pose (the Lode lookbook keeps the stage's) has that.
+ * side or back. A shot that names its own pose has that.
  */
 export function shotPose(shot) {
   if (shot && shot.pose && Number.isFinite(Number(shot.pose.armAngleDeg))) return { armAngleDeg: Number(shot.pose.armAngleDeg), armFwdDeg: Number(shot.pose.armFwdDeg) || 0 };
