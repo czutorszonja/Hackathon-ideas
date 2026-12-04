@@ -1,7 +1,7 @@
 # The Remnant Room, agentified
 
 The SZUGAR collective's deadstock fabric supplier, made up for the demo
-(catalogue, basket, demo checkout) with an assistant built into the page. Every
+(catalogue, bag, demo checkout) with an assistant built into the page. Every
 fabric is rescued end-of-roll or mill surplus with a (fictional) origin note, and
 each colour's metres are all there is of that lot: never restocked. Reversible
 pairs (a statement face for side 1 and a matte plain for side 2 of a two-layer
@@ -40,8 +40,8 @@ under **Advanced settings (optional)** and close the tab: the tab keeps using
 the key until it is closed.
 
 The assistant sends your messages, and the page data it reads, to the LLM
-provider you choose. Basket and orders stay in page memory; no payment is taken
-and nothing is posted. Adding to or changing the basket runs without asking
+provider you choose. The bag and orders stay in page memory; no payment is taken
+and nothing is posted. Adding to or changing the bag runs without asking
 (you can undo it on the page); placing the demo order opens a confirmation
 dialog with the lines, postage, total, name, email and collection or post.
 
@@ -49,7 +49,7 @@ dialog with the lines, postage, total, name, email and collection or post.
 
 | Action (`website_*`) | Effect | Wraps |
 | --- | --- | --- |
-| `get_shop_state` | read | `getState()` without the catalogue: today, basket and version, latest order, shop rules |
+| `get_shop_state` | read | `getState()` without the catalogue: today, bag (`basket`) and version, latest order, shop rules |
 | `search_fabrics` | read | `searchFabrics(criteria)`; each fabric has `origin`, `deadstock`, `reversiblePair` and `reversiblePairs: [{pairId, side, colourId, pairsWith: {fabricId, fabricName, colourId, colourName}, note}]` |
 | `check_stock` | read | `checkStock({fabricId, colourId, metres})` |
 | `add_to_basket` | write | `addToBasket(...)` |
@@ -66,20 +66,20 @@ A calling site runs this network in its own visitor's browser on that visitor's
 key, with no page tools. It gets only what `bridge/bridge-actions.js` shares:
 
 - `search_fabrics` and `check_stock`, for every site (`"*"`): public catalogue
-  and stock facts, with no basket fields;
+  and stock facts, with no bag fields;
 - `add_to_basket`, only for the origins in `BasketWindow.CALLERS` in
   `bridge/basket-window.js` (the studio's origin, locally `http://127.0.0.1:8080`;
   `scripts/set-origins.mjs` sets it). It opens a window on this site showing
-  the fabric, colour, length and price, with **Add to my basket** / **Cancel**.
-  Because the window is on this site's origin, **Add to my basket** saves the cut
-  in the same browser basket the shop page shows (`BasketStore` in `js/shop.js`,
+  the fabric, colour, length and price, with **Add to my bag** / **Cancel**.
+  Because the window is on this site's origin, **Add to my bag** saves the cut
+  in the same browser bag the shop page shows (`BasketStore` in `js/shop.js`,
   `localStorage` key `remnant-room-basket-v1`, lines only; an open shop tab
   updates at once), and the caller gets `{ok: true, addedToBasket: true,
   reference, added, basket, shopUrl, message}`. When the browser keeps no site
   data nothing can be saved: the window says so, and the caller gets
   `addedToBasket: false`. Either way `shopUrl` carries
   `#basket=<fabricId>:<colourId>:<metres>[,...]`. The shop page adds through
-  `addToBasket` only what its basket lacks, so the link is safe to open twice or
+  `addToBasket` only what its bag lacks, so the link is safe to open twice or
   after the cut was saved.
 
 This site calls no partner sites.
@@ -88,9 +88,9 @@ This site calls no partner sites.
 
 These come from the agentify-website skill's runtime; say them to anyone trying the site:
 
-- **Writes run with no dialog.** `add_to_basket` and `set_basket_metres` change the basket
+- **Writes run with no dialog.** `add_to_basket` and `set_basket_metres` change the bag
   as soon as the assistant calls them, without first showing the visitor where the change
-  goes or its arguments; the basket on the page shows the change and can undo it. Only
+  goes or its arguments; the bag on the page shows the change and can undo it. Only
   `place_demo_order` asks first, in a dialog. A partner's `add_to_basket` is the exception:
   it opens this site's own window, where the visitor confirms.
 - **The network file is public.** `remnant_room.network.json`, the instructions in it and
@@ -121,15 +121,15 @@ After changing the `.hocon` or the manifest, run the build without `--check`.
 
 ## Files
 
-- `index.html`, `styles.css` (assistant styles at the end), `favicon.svg`. The look is the SZUGAR chrome line: slate, pearl grey and ice, a faint technical grid, and CSS-only swatches for each finish (liquid thorn foil, liquid lamé, mercury satin, pearl holographic PU, ripstop, mesh, organza, clear TPU, reflective twill).
-- `fonts/`: Space Grotesk 500 and 600 for headings and labels (self-hosted, SIL Open Font License, see `fonts/README.md`). Body text uses the system sans.
-- `js/catalog.js`: `FABRICS` (with `origin`), `REVERSIBLE_PAIRS`, `GOOD_FOR_LABELS`, `SHOP` (with `deadstock`, `charityTrims`, `collective`). `js/shop.js`: `ShopPage` (`App.page`), the page view and basket links.
+- `index.html`, `styles.css` (assistant styles at the end), `favicon.svg`, with the shared `css/base.css` and `js/ux.js`. The page opens on the fabric: the search, "More filters" and six quick chips (Reversible pairs, Lamé, Satin, Crepe, Organza, Mesh), then the grid, where each card shows the swatch, name, price per metre, width and weight before anything else; origin and uses are under "Origin and uses". The bag (`#basket`) holds the "Check out" button, which opens the demo checkout; Ask in the header opens the assistant as a sheet. The look is cool and quiet: ivory ground, slate ink, one slate accent, and CSS-only swatches for each finish (liquid thorn foil, liquid lamé, mercury satin, pearl holographic PU, ripstop, mesh, organza, clear TPU, reflective twill).
+- `fonts/`: DM Sans for all text (self-hosted, SIL Open Font License, see `fonts/README.md`).
+- `js/catalog.js`: `FABRICS` (with `origin`), `REVERSIBLE_PAIRS`, `GOOD_FOR_LABELS`, `SHOP` (with `deadstock`, `charityTrims`, `collective`). `js/shop.js`: `ShopPage` (`App.page`), the page view and bag links (`#basket=`).
 - `site.js`: boots the assistant and shows the order dialog. `site-actions.js`: the actions above.
 - `remnant_room.hocon`: the network's source. `remnant_room.network.json`, `agent-mcp.json`, `.well-known/`: generated.
 - `agent-manifest.json`, `links.json`: public network files. `_headers`: their CORS header and the sandbox worker policy, for Netlify-style hosts.
 - `bridge/`: `action-bridge.html` and `agent-manifest.json` (generated), `bridge-actions.js` (shared actions), `basket-window.js` (the shared add).
 - `runtime/`: the skill's browser runtime, unchanged.
-- `tests/`: `shop.test.mjs` (page object), `agentified.test.mjs` (network, actions, dialog), `bridge_actions.test.mjs` (bridge), with DOM stand-ins and a scripted model.
+- `tests/`: `shop.test.mjs` (page object), `ux.test.mjs` (page layout and view), `agentified.test.mjs` (network, actions, dialog), `bridge_actions.test.mjs` (bridge), with DOM stand-ins and a scripted model.
 
 ## Hosting
 

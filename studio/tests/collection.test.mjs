@@ -1,13 +1,14 @@
-// The editorial homepage chapters, the collection pages and the stills (final plan section 10, WP-9).
-// Static checks: the generated pages match scripts/build-collection.mjs; every <img> has width,
-// height and alt; every referenced still exists and meets its byte budget; stills.json matches the
-// files; no local host names; no reference images or descriptions of them; the hero film is gone
-// and nothing references it; editorial.js stays within 6 KB; the homepage details are the ones
-// lookbook-plan.js planShots chooses. Browser checks (Playwright's Chromium, 390 px, deviceScaleFactor
-// 1): no horizontal scroll, no console errors, the collection pages render without JavaScript and
-// within 300 KB, the homepage's critical first load within 250 KB, and each homepage chapter shows
-// the whole silhouette before its detail crop. Skipped where Playwright is not installed.
-// Run from the repository root: node --test "studio/tests/*.test.mjs"
+// The Studio's home and How it works stills, the collection pages and the look stills (BUILD §7 3C,
+// UX-PLAN §2.1, §2.5, §2.6). Static checks: the generated pages match scripts/build-collection.mjs;
+// every <img> has width, height and alt; every referenced still exists and meets its byte budget;
+// stills.json files match the files; the collection is ivory DM Sans with no capitals, counters or
+// script; one construction sentence per look, on its own page only; no local host names; no
+// reference images or descriptions of them; the hero film is gone. Browser checks (Playwright's
+// Chromium, deviceScaleFactor 1): the collection pages at 390 px (no sideways scroll, no console
+// errors, within 300 KB, the same without JavaScript), and the home's first view at 390 and 1440
+// (the hero look and Create a look together, H1 in two lines, the phone's first load within 450 KB
+// until the hero still paints and load fires, height within about three screens). Skipped where
+// Playwright is not installed. Run from the repository root: node --test "studio/tests/*.test.mjs"
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
@@ -18,7 +19,7 @@ import { fileURLToPath } from 'node:url';
 import zlib from 'node:zlib';
 import { PRESETS } from '../js/config.js';
 import { planShots } from '../js/lookbook-plan.js';
-import { buildCollection } from '../../scripts/build-collection.mjs';
+import { buildCollection, DETAIL, sentenceName } from '../../scripts/build-collection.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const STUDIO = path.join(ROOT, 'studio');
@@ -27,7 +28,8 @@ const COLL = path.join(STUDIO, 'collection');
 const KB = 1024;
 const LOOKS = PRESETS.filter((p) => !p.legacy);
 const STILLS = JSON.parse(readFileSync(path.join(LOOKS_DIR, 'stills.json'), 'utf8'));
-const HOME_CHAPTERS = ['orbit', 'comet', 'fault-line'];
+const HERO_DIR = path.join(STUDIO, 'media/hero/stills');
+const HERO = JSON.parse(readFileSync(path.join(HERO_DIR, 'stills.json'), 'utf8'));
 const LEAK_RE = /127\.0\.0\.1|localhost|\[::1\]|\/home\/|\/root\/|\/Users\/|\/tmp\/|file:\/\//;
 // the founder's reference photos are never used or described on these pages (skills-pack.test.mjs
 // also greps all of studio/, these pages included, for the banned board names)
@@ -114,36 +116,90 @@ test('the detail stills are the ones planShots chooses (ORBIT sleeve and armlet,
   assert.equal(det('comet').detail, 'back');
   assert.equal(det('fault-line').detail, 'wrap');
   assert.equal(det('fault-line').motion, 'walk');
-  const js = read(path.join(STUDIO, 'js/editorial.js'));
-  assert.match(js, /const LOOKS = \['orbit', 'comet', 'fault-line'\]/, 'the homepage chapters are ORBIT, COMET and FAULT LINE');
 });
 
 test('no local host names, no reference images and no descriptions of them', () => {
-  const files = [...pages.map((f) => path.join(COLL, f)), path.join(LOOKS_DIR, 'stills.json'), path.join(STUDIO, 'js/editorial.js'), path.join(STUDIO, 'css/editorial.css'), path.join(ROOT, 'scripts/collection-template.html')];
+  const files = [...pages.map((f) => path.join(COLL, f)), path.join(LOOKS_DIR, 'stills.json'), path.join(HERO_DIR, 'stills.json'), path.join(STUDIO, 'index.html'), path.join(STUDIO, 'css/home.css'), path.join(STUDIO, 'css/editorial.css'), path.join(ROOT, 'scripts/collection-template.html')];
   for (const f of files) {
     const text = read(f);
     assert.doesNotMatch(text, LEAK_RE, `${path.relative(ROOT, f)} names a local host or path`);
-    assert.doesNotMatch(text, REFERENCE_RE, `${path.relative(ROOT, f)} mentions a reference image`);
-    const visible = f.endsWith('.html') ? text.replace(/<!doctype[^>]*>/i, '').replace(/<[^>]+>/g, ' ') : f.endsWith('.json') ? JSON.parse(text).stills.map((s) => `${s.alt} ${s.caption}`).join(' ') : '';
+    // (index.html speaks of the visitor's own reference photos in the Create view and the privacy note)
+    if (!f.endsWith('studio/index.html')) assert.doesNotMatch(text, REFERENCE_RE, `${path.relative(ROOT, f)} mentions a reference image`);
+    const visible = f.endsWith('.html') ? text.replace(/<!doctype[^>]*>/i, '').replace(/<script[\s\S]*?<\/script>/g, ' ').replace(/<[^>]+>/g, ' ') : f.endsWith('.json') ? JSON.parse(text).stills.map((s) => `${s.alt} ${s.caption || ''}`).join(' ') : '';
     assert.doesNotMatch(visible, /!/, `${path.relative(ROOT, f)}: no exclamation marks in visible text`);
   }
 });
 
-test('the collection pages load no agent runtime and link back to the studio', () => {
-  for (const f of pages) {
+test('the collection: ivory and DM Sans, one card per look (picture, name, Try this look), no script, no counters', () => {
+  const css = read(path.join(STUDIO, 'css/editorial.css'));
+  assert.doesNotMatch(css, /@font-face|@import|url\(["']?https?:/, 'no fonts of its own and nothing from elsewhere: DM Sans comes from css/base.css');
+  assert.doesNotMatch(css, /text-transform:\s*uppercase|letter-spacing:\s*\.?\d*[1-9]|font-family/, 'no capitals, no tracking, no other family');
+  assert.doesNotMatch(css, /#0E0F12|--ed-black/, 'the dark frame is gone');
+  assert.ok(!existsSync(path.join(STUDIO, 'js/editorial.js')), 'js/editorial.js is deleted (no chapters, no reveal)');
+  for (const f of [...pages.map((x) => path.join(COLL, x)), path.join(STUDIO, 'index.html')]) assert.doesNotMatch(read(f), /editorial\.js/, `${path.basename(f)} loads no editorial.js`);
+  const index = read(path.join(COLL, 'index.html'));
+  assert.match(index, /<h1 id="coll-h">Collection<\/h1>/);
+  const cards = [...index.matchAll(/<li class="ed-card">([\s\S]*?)<\/li>/g)].map((m) => m[1]);
+  assert.equal(cards.length, LOOKS.length, 'one card per example look');
+  LOOKS.forEach((p, i) => {
+    const c = cards[i];
+    assert.match(c, new RegExp(`<a class="ed-card-img" href="${p.id}\\.html"><img [^>]*media/looks/${p.id}/front-400\\.webp`), `${p.id}: the picture opens the look page`);
+    assert.match(c, new RegExp(`<h2 class="ed-card-name"><a href="${p.id}\\.html">${sentenceName(p.name)}</a></h2>`), `${p.id}: the name in sentence case`);
+    assert.match(c, new RegExp(`href="\\.\\./\\?look=${p.id}#create"[^>]*>Try this look<`), `${p.id}: Try this look opens it in Create`);
+  });
+  assert.equal(sentenceName('PLEAT STATIC'), 'Pleat static');
+  const visible = index.replace(/<[^>]+>/g, ' ');
+  assert.doesNotMatch(visible, /\b0\d\b|of \d+ looks|Look \d|pieces\b/, 'no counters, numbering or kickers on the index');
+  for (const p of LOOKS) assert.ok(!index.includes(DETAIL[p.id][1]), `${p.id}: the construction sentence is not on the index`);
+});
+
+test('each look page: the whole silhouette first, the back and side, one construction sentence, Try this look, All looks, How it was designed closed', () => {
+  for (const p of LOOKS) {
+    const f = `${p.id}.html`;
     const html = read(path.join(COLL, f));
+    assert.deepEqual([...html.matchAll(/<script\b/g)], [], `${f}: no script`);
+    const order = ['front', 'back', 'side', 'detail'].map((shot) => html.indexOf(`media/looks/${p.id}/${shot}-400.webp`));
+    assert.ok(order.every((x) => x > 0), `${f}: front, back, side and the close-up`);
+    assert.deepEqual([...order].sort((a, b) => a - b), order, `${f}: the whole silhouette first`);
+    assert.match(html, new RegExp(`<h1 id="h-${p.id}">${sentenceName(p.name)}</h1>`));
+    assert.match(html, new RegExp(`<a class="btn primary" href="\\.\\./\\?look=${p.id}#create">Try this look</a><a class="ed-all" href="\\./">All looks</a>`));
+    const [h, line] = DETAIL[p.id];
+    assert.equal((html.match(/<section class="ed-in ed-detail"/g) || []).length, 1, `${f}: one construction section`);
+    assert.ok(html.includes(`<h2 id="d-${p.id}">${h}</h2>`), `${f}: the construction heading`);
+    assert.ok(html.includes(`<p>${line}</p>`), `${f}: the construction sentence`);
+    for (const other of LOOKS.filter((x) => x.id !== p.id)) assert.ok(!html.includes(DETAIL[other.id][1]), `${f}: no other look's construction sentence`);
+    assert.match(html, /<details class="ed-designed">\s*<summary>How it was designed<\/summary>/, `${f}: How it was designed, closed`);
+    assert.match(html, /Fashionpedia terms/); assert.match(html, /Pattern: \d of \d/); assert.match(html, /<dl class="ed-brief">/);
+    assert.match(html, /<link rel="stylesheet" href="\.\.\/css\/base\.css">\s*<link rel="stylesheet" href="\.\.\/css\/editorial\.css">/);
     assert.doesNotMatch(html, /runtime\/|site\.js|js\/app\.js|styles\.css|vendor\/three/, `${f}: no agent runtime, no studio app`);
-    const scripts = [...html.matchAll(/<script\b[^>]*src="([^"]+)"/g)].map((m) => m[1]);
-    assert.deepEqual(scripts, ['../js/editorial.js'], `${f}: only the reveal script`);
-    assert.match(html, /<link rel="stylesheet" href="\.\.\/css\/editorial\.css">/);
-    if (f !== 'index.html') {
-      const id = f.replace('.html', '');
-      assert.match(html, new RegExp(`href="\\.\\./\\?look=${id}#preview">Open in the studio<`), `${f}: Open in the studio`);
-      for (const shot of ['front', 'back', 'side', 'detail', 'movement']) assert.match(html, new RegExp(`media/looks/${id}/${shot}-400\\.webp`), `${f}: ${shot} still`);
-      assert.match(html, /Fashionpedia terms/); assert.match(html, /Pattern: \d of \d/); assert.match(html, /<dl class="ed-brief">/);
-    } else {
-      assert.equal((html.match(/<article class="ed-chapter/g) || []).length, LOOKS.length, 'one chapter per example look');
-    }
+  }
+  const orbit = DETAIL.orbit;
+  assert.deepEqual(orbit, ['How this sleeve attaches', 'The sleeve zips onto an armlet, so the shoulder stays bare.'], "ORBIT's construction, word for word (UX-PLAN §2.6)");
+  const withOrbit = pages.filter((f) => read(path.join(COLL, f)).includes(orbit[1]));
+  assert.deepEqual(withOrbit, ['orbit.html'], "ORBIT's construction is one sentence on orbit.html only");
+});
+
+test('the hero stills: four Lode stills at 400, 780 and 1200 px in AVIF and WebP, listed with their real sizes and within budget', () => {
+  const files = readdirSync(HERO_DIR).filter((f) => f !== 'stills.json').sort();
+  const want = [];
+  for (const name of ['wrap-front', 'mini', 'wrap', 'reversed']) for (const w of [400, 780, 1200]) for (const fmt of ['avif', 'webp']) want.push(`lode-${name}-${w}.${fmt}`);
+  assert.deepEqual(files, [...want].sort(), 'exactly the final paths (6A renders them again in place)');
+  assert.deepEqual(HERO.stills.map((s) => `lode-${s.name}-${s.w}.${s.format}`).sort(), [...want].sort(), 'stills.json lists every file');
+  for (const s of HERO.stills) {
+    const file = path.join(HERO_DIR, `lode-${s.name}-${s.w}.${s.format}`);
+    const buf = readFileSync(file);
+    assert.equal(s.bytes, buf.length, `${path.basename(file)}: bytes in stills.json`);
+    assert.equal(s.h, Math.round((s.w * 5) / 4), `${path.basename(file)}: 4:5`);
+    if (s.format === 'webp') assert.deepEqual(webpSize(buf), { w: s.w, h: s.h }, `${path.basename(file)}: size`);
+    else assert.equal(buf.subarray(4, 12).toString(), 'ftypavif', `${path.basename(file)}: an AVIF file`);
+    assert.ok(s.alt && s.alt.length > 40, `${s.name}: alt text`);
+    const hero = s.name === 'wrap-front';
+    const limit = hero ? { 400: 45 * KB, 780: 120 * KB, 1200: 220 * KB }[s.w] : { 400: 30 * KB, 780: 60 * KB, 1200: 120 * KB }[s.w];
+    assert.ok(buf.length <= limit, `${path.basename(file)}: ${buf.length} B, budget ${limit} B`);
+  }
+  const html = read(path.join(STUDIO, 'index.html'));
+  for (const s of HERO.stills.filter((x) => x.format === 'webp' && x.w === 400)) {
+    assert.ok(html.includes(`alt="${s.alt}"`), `index.html uses the manifest's alt text for ${s.name}`);
   }
 });
 
@@ -157,22 +213,13 @@ test('the hero film is gone and nothing references it', () => {
   for (const f of [...scan(STUDIO), path.join(ROOT, 'README.md'), path.join(ROOT, 'docs/brand.md')]) assert.doesNotMatch(read(f), /hero-film|heroFilm/, `${path.relative(ROOT, f)} references the hero film`);
 });
 
-test('editorial.js stays within 6 KB and editorial.css adds no fonts', () => {
-  assert.ok(statSync(path.join(STUDIO, 'js/editorial.js')).size <= 6 * KB, 'editorial.js at most 6 KB');
-  const css = read(path.join(STUDIO, 'css/editorial.css'));
-  assert.doesNotMatch(css, /@font-face|@import|url\(["']?https?:/, 'no new fonts and nothing from elsewhere');
-  const fams = [...css.matchAll(/font(?:-family)?:[^;]*?"([^"]+)"/g)].map((m) => m[1]);
-  for (const f of fams) assert.ok(['Space Grotesk', 'Unbounded', 'Source Code Pro', 'Avenir Next'].includes(f), `vendored fonts only (${f})`);
-  assert.match(css, /prefers-reduced-motion: reduce/);
-});
-
 // ---------------- browser checks ----------------
 let chromium = null;
 try { chromium = createRequire(import.meta.url)('playwright').chromium; } catch { /* not installed */ }
 let browser = null;
 if (chromium) { try { browser = await chromium.launch(); } catch { browser = null; } }
 const skip = browser ? false : "Playwright's Chromium is not installed";
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2', '.md': 'text/markdown', '.wasm': 'application/wasm', '.zip': 'application/zip' };
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.avif': 'image/avif', '.woff2': 'font/woff2', '.md': 'text/markdown', '.wasm': 'application/wasm', '.zip': 'application/zip' };
 let server = null; let BASE = '';
 if (browser) {
   server = createServer((req, res) => {
@@ -221,61 +268,100 @@ test('the collection pages at 390 px: no sideways scroll, no console errors, at 
     assert.ok(await noSideScroll(page), `${f}: no horizontal scroll at 390 px`);
     assert.deepEqual(errors, [], `${f}: no console errors`);
     await ctx.close();
-    // without JavaScript: every still loads and nothing waits for a reveal
+    // without JavaScript (the pages have none): every still loads
     const nojs = await open(url, { js: false });
     await nojs.page.waitForTimeout(400);
     const state = await nojs.page.evaluate(async () => {
       const images = [...document.querySelectorAll('img')];
       await Promise.all(images.map((i) => (i.complete ? 0 : new Promise((r) => { i.onload = i.onerror = r; }))));
-      return { h1: !!document.querySelector('h1'), broken: images.filter((i) => !i.naturalWidth).map((i) => i.src), hidden: [...document.querySelectorAll('.ed-reveal img, .ed-reveal .ed-text > *')].filter((n) => Number(getComputedStyle(n).opacity) < 0.5 || getComputedStyle(n).clipPath !== 'none').length, motion: document.documentElement.classList.contains('ed-motion') };
+      return { h1: !!document.querySelector('h1'), broken: images.filter((i) => !i.naturalWidth).map((i) => i.src), hidden: images.filter((n) => Number(getComputedStyle(n).opacity) < 0.5).length };
     });
     assert.ok(state.h1, `${f}: has its heading without JavaScript`);
     assert.deepEqual(state.broken, [], `${f}: every image loads without JavaScript`);
     assert.equal(state.hidden, 0, `${f}: nothing hidden without JavaScript`);
-    assert.equal(state.motion, false);
     assert.ok(await noSideScroll(nojs.page), `${f}: no horizontal scroll without JavaScript`);
     await nojs.ctx.close();
   }
 });
 
-test('the homepage chapters: the whole silhouette before the detail, the four moves, and a light first load', { skip, timeout: 180000 }, async () => {
-  for (const width of [390, 1280]) {
-    const { ctx, page, errors, rows } = await open('', { width });
-    await page.waitForSelector('#chapters[data-built] .ed-chapter', { timeout: 60000 });
-    const ch = await page.evaluate(() => [...document.querySelectorAll('#chapters .ed-chapter')].map((c) => {
-      const box = (sel) => { const r = c.querySelector(sel).getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; };
-      const order = [...c.querySelectorAll('.ed-whole, .ed-detail')].map((n) => (n.classList.contains('ed-whole') ? 'whole' : 'detail'));
-      return { id: c.id, order, whole: box('.ed-whole img'), detail: box('.ed-detail img'), wholeSrc: c.querySelector('.ed-whole img').getAttribute('src'), detailSrc: c.querySelector('.ed-detail img').getAttribute('src'), caption: c.querySelector('.ed-caption').textContent, next: c.querySelector('.ed-next').getAttribute('href') };
-    }));
-    assert.deepEqual(ch.map((c) => c.id), ['ed-orbit', 'ed-comet', 'ed-fault-line']);
-    for (const c of ch) {
-      const id = c.id.slice(3);
-      assert.deepEqual(c.order, ['whole', 'detail'], `${id}: the whole silhouette comes first in reading order`);
-      assert.equal(c.wholeSrc, `media/looks/${id}/front-400.webp`);
-      assert.equal(c.detailSrc, `media/looks/${id}/detail-400.webp`);
-      if (width < 900) assert.ok(c.whole.y + c.whole.h <= c.detail.y + 1, `${id}: at 390 px the whole look is above the detail`);
-      else assert.ok(c.whole.x + c.whole.w <= c.detail.x + 1, `${id}: at 1280 px the whole look is left of the detail`);
-      assert.ok(c.detail.w > c.whole.w, `${id}: the detail changes scale (shown larger)`);
-    }
-    assert.match(ch[0].caption, /armlet/); assert.match(ch[1].caption, /back falls/i); assert.match(ch[2].caption, /wrap/i);
-    assert.deepEqual(ch.map((c) => c.next), ['#ed-comet', '#ed-fault-line', '#ed-moves']);
-    assert.equal(await page.locator('#ed-moves img').count(), 4, 'Puzzleware in four moves');
-    assert.equal(await page.locator('#ed-own a[href="#preview"]').count(), 1, 'Design your own leads to the workspace');
-    assert.ok(await noSideScroll(page), `no horizontal scroll at ${width} px`);
-    if (width === 390) {
-      // the critical first load: the document, CSS, fonts, images before load, editorial.js and stills.json
-      // (the studio application's own modules, the 3D stage and the agent runtime are counted apart)
-      const critical = rows.filter((r) => ['document', 'stylesheet', 'font', 'image'].includes(r.type) || /js\/(editorial|ux)\.js$|stills\.json$/.test(r.url));
-      const sum = critical.reduce((s, r) => s + r.bytes, 0);
-      assert.ok(sum <= 250 * KB, `homepage critical first load ${sum} B at 390 px, budget 250 KB`);
-      const opening = rows.find((r) => /orbit\/front-400\.webp$/.test(r.url));
-      assert.ok(opening && opening.bytes <= 45 * KB, 'the opening still is the 400 px file');
-    }
-    assert.deepEqual(errors, [], `no console errors at ${width} px`);
-    await ctx.close();
+/** Bytes the page downloads until the load event: text as gzip (the host compresses it), the rest as is. */
+async function untilLoad(url, viewport, { mobile = false } = {}) {
+  const ctx = await browser.newContext({ viewport, deviceScaleFactor: 1, isMobile: mobile, hasTouch: mobile });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  let loaded = false;
+  const seen = [];
+  page.on('load', () => { loaded = true; });
+  page.on('response', (r) => { if (!loaded) seen.push(r); });
+  await page.goto(BASE + url, { waitUntil: 'load' });
+  const rows = [];
+  for (const r of seen) {
+    try {
+      const b = await r.body(); const ct = r.headers()['content-type'] || '';
+      rows.push({ url: r.url().replace(BASE, ''), bytes: /text|javascript|json|svg|css|html|markdown/.test(ct) ? zlib.gzipSync(b).length : b.length });
+    } catch { /* no body */ }
   }
-  const rm = await open('', { reduced: true });
-  await rm.page.waitForSelector('#chapters[data-built] .ed-chapter', { timeout: 60000 });
-  assert.equal(await rm.page.evaluate(() => document.documentElement.classList.contains('ed-motion')), false, 'no reveal motion under reduced motion');
-  await rm.ctx.close();
+  return { ctx, page, errors, rows };
+}
+const firstView = (page) => page.evaluate(() => {
+  const box = (sel) => { const n = document.querySelector(sel); if (!n) return null; const r = n.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, h: r.height, w: r.width }; };
+  const h1 = document.querySelector('#hero-h');
+  const lh = parseFloat(getComputedStyle(h1).lineHeight);
+  const img = document.querySelector('.home-still img');
+  return {
+    vh: innerHeight, figure: box('.home-figure'), h1: box('#hero-h'), lines: Math.round(h1.getBoundingClientRect().height / lh),
+    line: box('.home-line'), create: box('.hero-actions .btn.primary'), sample: box('.hero-actions .home-sample'),
+    createText: document.querySelector('.hero-actions .btn.primary').textContent.trim(), createHref: document.querySelector('.hero-actions .btn.primary').getAttribute('href'),
+    sampleText: document.querySelector('.hero-actions .home-sample').textContent.trim(), sampleHref: document.querySelector('.hero-actions .home-sample').getAttribute('href'),
+    painted: img.complete && img.naturalWidth > 0, src: img.currentSrc, height: document.documentElement.scrollHeight,
+    frames: [...document.querySelectorAll('.home-how .frames figcaption')].map((n) => n.textContent.trim()),
+    frameSrcs: [...document.querySelectorAll('.home-how .frames img')].map((n) => n.getAttribute('src')),
+    feature: document.querySelector('.home-feature h2').textContent.trim(),
+    viewCollection: [...document.querySelectorAll('.home-feature a')].filter((a) => a.textContent.trim() === 'View collection').map((a) => a.getAttribute('href')),
+  };
+});
+
+test('the home first view at 390 px: the hero look and Create a look together, the sample link, H1 in two lines, a light first load', { skip, timeout: 120000 }, async () => {
+  const { ctx, page, errors, rows } = await untilLoad('', { width: 390, height: 844 }, { mobile: true });
+  const f = await firstView(page);
+  assert.ok(f.painted, 'the hero still has painted by load');
+  assert.match(f.src, /media\/hero\/stills\/lode-wrap-front-400\.(avif|webp)$/, `the phone takes the 400 px hero (${f.src})`);
+  assert.ok(f.figure.top >= 0 && f.figure.bottom <= f.vh, `the whole picture is in the first view (${JSON.stringify(f.figure)})`);
+  assert.ok(f.figure.h >= 0.5 * f.vh, `the picture is large (${f.figure.h} px)`);
+  assert.ok(f.create.bottom <= f.vh, `Create a look is fully in the first view (${f.create.bottom})`);
+  assert.ok(f.sample.bottom <= f.vh, `Try a sample brief is visible without scrolling (${f.sample.bottom})`);
+  assert.ok(f.lines <= 2, `H1 in at most two lines (${f.lines})`);
+  assert.deepEqual([f.createText, f.createHref, f.sampleText, f.sampleHref], ['Create a look', '#create', 'Try a sample brief', '?sample=hero#create']);
+  assert.ok(f.height <= 2600, `home height ${f.height} px at 390, at most about three screens`);
+  assert.ok(await noSideScroll(page), 'no horizontal scroll at 390 px');
+  const total = rows.reduce((s, r) => s + r.bytes, 0);
+  assert.ok(total <= 450 * KB, `phone transfer until the hero paints and load fires: ${total} B, budget 450 KB (${rows.map((r) => `${r.url} ${r.bytes}`).join(', ')})`);
+  assert.ok(!rows.some((r) => /js\/app\.js|preview3d|vendor\/three|runtime\//.test(r.url)), 'the Studio, the 3D and the agent runtime load after the home, not before load');
+  // below the first view: How it works (three frames of one outfit) and one featured look
+  assert.deepEqual(f.frames, ['The mini', 'Zip on the wrap', 'Same wrap, second face']);
+  assert.deepEqual(f.frameSrcs, ['mini', 'wrap', 'reversed'].map((n) => `media/hero/stills/lode-${n}-400.webp`));
+  assert.equal(f.feature, 'Orbit');
+  assert.deepEqual(f.viewCollection, ['collection/']);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('the home first view at 1440 px: picture, H1, sentence and both actions in view; Back from the collection returns home', { skip, timeout: 120000 }, async () => {
+  const { ctx, page, errors } = await untilLoad('', { width: 1440, height: 900 });
+  const f = await firstView(page);
+  for (const k of ['h1', 'line', 'create', 'sample']) assert.ok(f[k].top >= 0 && f[k].bottom <= f.vh, `${k} in the first view (${JSON.stringify(f[k])})`);
+  assert.ok(f.figure.top < f.vh && f.figure.bottom <= f.vh + 1 && f.figure.h >= 0.85 * (f.vh - 64), `the picture fills the column under the header (${JSON.stringify(f.figure)})`);
+  assert.ok(f.figure.right <= f.h1.left, 'the picture is the left column, the words beside it');
+  assert.ok(Math.abs(f.create.top - f.sample.top) < 4, 'both actions side by side');
+  assert.ok(f.painted);
+  assert.ok(await noSideScroll(page));
+  // the collection is its own pages; Back returns to the Studio view it came from
+  await page.click('.home-feature a.btn');
+  await page.waitForURL(/collection\/$/);
+  await page.goBack();
+  await page.waitForFunction(() => document.documentElement.dataset.currentView === 'home');
+  assert.deepEqual(errors, []);
+  await ctx.close();
 });

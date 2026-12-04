@@ -4,8 +4,8 @@
 // Old addresses redirect with replaceState: #studio, #preview, #outfit -> #create; #measure -> #fit;
 // #pattern, #fabric -> #make; #assistant -> the current view with Ask open.
 //
-// It also boots the Studio lazily (BUILD §1 #20): the home view paints from this file and
-// editorial.js alone; js/app.js (the page state, the garments, the 3D) is imported only when the
+// It also boots the Studio lazily (BUILD §1 #20): the home view paints from the markup, the
+// stylesheets and this file alone; js/app.js (the page state, the garments, the 3D) is imported only when the
 // visitor enters Create or How it works, when the address asks for a look (?look=, ?sample=), or
 // once the page has loaded and the browser is idle.
 //

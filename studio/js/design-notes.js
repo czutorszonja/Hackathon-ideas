@@ -9,7 +9,7 @@
 export const TOPIC_IDS = Object.freeze([
   'method', 'brief', 'read-refs', 'combine', 'restraint', 'volume', 'shapes', 'seams', 'openings', 'sleeves',
   'necklines', 'hems', 'fabric', 'fit', 'styling', 'colour', 'edit-scope', 'designer-note', 'pattern-request',
-  'sculptural', 'credits', 'taste', 'vocabulary', 'alternatives', 'lookbook', 'asymmetry',
+  'sculptural', 'credits', 'taste', 'vocabulary', 'alternatives', 'lookbook', 'asymmetry', 'puzzleware',
 ]);
 
 export const MAX_TOPICS = 5;
@@ -60,16 +60,18 @@ export function methodText(pack = cache) {
 // a summary of its topic in studio/skills/knowledge, under that topic's credit.
 export const DIGESTS = Object.freeze({
   'designer-note': 'Note (design.note, 2-4 sentences): the key choice and where on the body; where each borrowed feature landed ("the bell from photo 2 now opens below the elbow"); one practical line (cloth, opening or pairing); say plainly when a feature is only a 3D concept or could not be done. No parameter lists.',
-  'read-refs': 'Photos: rank the one or two observations that make each photo. Map them to fields: deep curved back = bodice hem.shape curve, backCm 45-60; a sleeve that widens below the elbow = sleeve.profile custom, shape{elbow 1, wrist 1.6, hem 2}; standing collar = neck.style stand or funnel, heightCm 5-8; one bare shoulder = asym.side + asym.strapless true. A feature with no field goes into brief.construction and the note. Borrow at least one feature the words point to, or say in the note why not.',
+  'read-refs': 'Photos: rank the one or two observations that make each photo. Map them to fields: deep curved back = bodice hem.shape curve, backCm 45-60; a sleeve that widens below the elbow = sleeve.profile custom, shape{elbow 1, wrist 1.6, hem 2}; standing collar = neck.style stand or funnel, heightCm 5-8; one bare shoulder = asym.side + asym.strapless true. A feature with no field goes into brief.construction and the note. Borrow at least one feature the words point to, or say in the note why not. Photos with no words: one considered proposal plus one sentence on how you read them. A photo\'s role (photoData role, "Use for…") says what to take from it; the note gives one line per borrowed feature: "From photo 1 → branching clasp, wearer-left hip".',
+  puzzleware: 'Puzzleware: wearing changes (attach, remove, swap, reverse, undo, save, open) are website_change_outfit, never a redesign. Moving the gather (wrap gather.side; the base wrapZip follows) and deepening the folds (gather.fullness deep on this wrap; mention the deeper wrap under Can attach) are design edits; a colour change edits faces only, keeping cut and drape. "My left" = wearer-left; "on the left as I look at it" = wearer-right: say so. Only pieces marked reversible have a second face. Not drawn: sheer layers, ruching, a cowl, pleats on a skirt length, a gather anywhere but on a wrap.',
   styling: 'Styling: read occasion, vibe, season and time of day from the words; never run a questionnaire or show a form; fill gaps with a stated default. Let the context change the cut (a walkable hem for day, a train or bare back for evening). One volume per level.',
   sculptural: 'Futuristic reads from the outline first (an extreme crop, a sleeve on armlets, a back hem 40 cm lower than the front, a funnel collar, a sharp point at one hip), the surface second: futuristic does not mean chrome or baggy. Standing shoulders, sculpted sleeves, tiered or fluid circle skirts only when asked.',
 });
-const DIGEST_CREDIT = 'Digests adapted, with changes, from: Open Design fashion skills (Apache-2.0); Fashion Skill, D. Piaskowski (CC BY 4.0); ChatGarment, S. Bian et al. (Apache-2.0); Pattern Making Skill, A. Delmas (MIT).';
+const DIGEST_CREDIT = 'Digests adapted, with changes, from: Open Design fashion skills (Apache-2.0); Fashion Skill, D. Piaskowski (CC BY 4.0); ChatGarment, S. Bian et al. (Apache-2.0); Pattern Making Skill, A. Delmas (MIT); with SZUGAR practice.';
 
 /**
  * guide.method for one request: the method topic, then the digests that apply: always the designer note;
- * the photo mapping when photos were added; styling for wearer, occasion or outfit words; sculptural for
- * futuristic or cool words.
+ * the photo mapping (with photo-only and photo-role lines) when photos were added; styling for wearer,
+ * occasion or outfit words; sculptural for futuristic or cool words; Puzzleware (styling against design,
+ * sides, one face, what cannot be drawn) for wrap, gather, clasp, attach, reverse or side words.
  */
 export function methodFor({ request = '', refsCount = 0 } = {}, pack = cache) {
   const base = methodText(pack);
@@ -79,6 +81,7 @@ export function methodFor({ request = '', refsCount = 0 } = {}, pack = cache) {
   if ((Number(refsCount) || 0) >= 1 || PHOTO(s)) ids.push('read-refs');
   if (STYLING(s)) ids.push('styling');
   if (SCULPTURAL(s)) ids.push('sculptural');
+  if (PUZZLEWARE(s)) ids.push('puzzleware');
   return `${base}\nAlways:\n${ids.map((id) => `- ${DIGESTS[id]}`).join('\n')}\n${DIGEST_CREDIT}`;
 }
 
@@ -88,6 +91,8 @@ const ALTERNATIVES = words(/\b(options?|alternatives?|directions?|versions?|vari
 const PHOTO = words(/\b(photos?|images?|pictures?|pics?|references?|refs?)\b/);
 const ASYMMETRY = words(/\b(asymmetric(al)?|asymmetry|one[- ]shoulder(ed)?|wrap(ped|s)?|diagonal|one sleeve|off[- ]cent(re|er))\b/);
 const STYLING = words(/\b(wedding|guest|party|parties|evening|night out|day ?(dress|look|wear)|daytime|work|office|travel|holiday|vacation|festival|stage|concert|dinner|date|gala|prom|ceremony|occasion|outfit|wardrobe|wear (it )?with|pair (it )?with|goes with|for (me|my|her|him)|winter|summer|spring|autumn|weekend|brunch|interview)\b/);
+// Puzzleware words: the wrap and its gather and clasp, wearing changes, sides (BUILD 3B, knowledge 26).
+const PUZZLEWARE = words(/\b(wraps?|gather(ed|s)?|clasp|lode|puzzleware|attach(ed)?|detach|zip(ped)? (it )?(on|off)|reverse(d)?|inside out|swap|deepen|deeper|fullness|(my|your|wearer'?s?|the) (left|right)|wearer-(left|right)|(left|right) hip|one face|second face)\b/);
 const LOOKBOOK = words(/\b(look ?book|lookbook|photo ?shoot|shoot|campaign|editorial|back view|present (it|the design))\b/);
 const SCULPTURAL = words(/\b(sculpt(ural|ed)?|futuristic|future|architectural|armou?r|avant[- ]garde|structured|cool|edgy|space|cyber|techy?|not baggy)\b/);
 const KEYWORD_TOPICS = [
@@ -111,7 +116,7 @@ const KEYWORD_TOPICS = [
 /**
  * The topic ids for a design request, in priority order (final plan 5.1): brief and taste always; then
  * edit-scope (edit), alternatives (options, or options words), combine (2+ photos, or photo words),
- * asymmetry, styling (wearer, occasion, outfit or wardrobe words), lookbook, the caller's extra ids, then
+ * asymmetry, puzzleware (wrap, gather, clasp, wearing or side words), styling (wearer, occasion, outfit or wardrobe words), lookbook, the caller's extra ids, then
  * keyword topics. At most 5. The 6,000-character cap needs the texts: see pickTopics.
  */
 export function pickTopicIds({ mode = 'create', request = '', refsCount = 0, extra = [], all = false } = {}) {
@@ -122,6 +127,7 @@ export function pickTopicIds({ mode = 'create', request = '', refsCount = 0, ext
   if (mode === 'options' || ALTERNATIVES(s)) add('alternatives');
   if ((Number(refsCount) || 0) >= 2 || PHOTO(s)) add('combine');
   if (ASYMMETRY(s)) add('asymmetry');
+  if (PUZZLEWARE(s)) add('puzzleware');
   if (STYLING(s)) add('styling');
   if (LOOKBOOK(s)) add('lookbook');
   for (const id of Array.isArray(extra) ? extra : []) add(String(id));

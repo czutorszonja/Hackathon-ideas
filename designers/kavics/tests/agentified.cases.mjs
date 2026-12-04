@@ -1161,5 +1161,47 @@ test("Your band names each band without \"in stock\", and the phone's bar follow
   }
 });
 
+test("a visitor from a Studio look sees where they came from, a way back, their band and each piece's fit", async () => {
+  const { parseArrival } = await import("../js/shop.js");
+  const { STUDIO } = await import("../js/collective.js");
+  const piece = PIECES.find((p) => BAND_IDS.some((b) => p.bands[b].stock > 0) && BAND_IDS.some((b) => p.bands[b].stock === 0)) || PIECES[0];
+  const band = BAND_IDS.find((b) => piece.bands[b].stock > 0);
+  const studio = new URL(STUDIO.url);
+  const back = `${studio.origin}${studio.pathname}#create`;
+  const bar = document.getElementById("arrival");
+  assert.equal(bar.hidden, true, "no arrival, no bar");
+  App.view.arrival = parseArrival(`?${new URLSearchParams({ from: "studio", band, kind: piece.kind, back })}`);
+  try {
+    App.view.applyArrival();
+    App.view.renderGrid();
+    assert.equal(bar.hidden, false);
+    assert.equal(document.getElementById("arrival-text").textContent, `From your Studio look · band ${band}`);
+    const link = document.getElementById("arrival-back");
+    assert.equal(link.textContent, "Back to my look");
+    assert.equal(link.getAttribute("href"), new URL(back).href);
+    assert.equal(document.getElementById("f-band").value, band, "the look's band is preset");
+    assert.equal(document.getElementById("f-band-hint").hidden, false);
+    const refs = App.view.cardRefs.get(piece.id);
+    assert.equal(refs.answer.textContent, `Fits your band ${band} look`);
+    assert.equal(refs.answer.hidden, false);
+    assert.equal(refs.fits.textContent.includes(`band ${band}`), refs.size.value === band, refs.fits.textContent);
+    // A way back that is not the Studio's is never offered: the bar links to the Studio's home.
+    App.view.arrival = parseArrival(`?${new URLSearchParams({ from: "studio", band, back: "https://evil.example/" })}`);
+    App.view.applyArrival();
+    assert.equal(link.textContent, `Open ${STUDIO.name}`);
+    assert.equal(link.getAttribute("href"), STUDIO.url);
+  } finally {
+    // Put the page back for the tests after this one.
+    App.view.arrival = null;
+    App.view.applyArrival();
+    App.view.setGroup("all", { render: false });
+    document.getElementById("f-band").value = "";
+    App.view.renderGrid();
+  }
+  assert.equal(bar.hidden, true);
+  for (const refs of App.view.cardRefs.values()) assert.equal(refs.answer.hidden, true);
+  assert.equal(document.getElementById("f-band-hint").hidden, true);
+});
+
 // This one changes the page for good, so it runs last.
 test("an approved irreversible call stores the record", AgentifiedSiteTest.testApprovedIrreversibleCall);

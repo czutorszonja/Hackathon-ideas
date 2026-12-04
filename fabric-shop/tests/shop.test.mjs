@@ -317,7 +317,7 @@ test("a cut named twice that is too long in all still adds its first part", () =
   const r = p.addLinesFromLink("#basket=wool-crepe:burgundy:0.7,wool-crepe:burgundy:0.7,cotton-poplin:navy:1");
   assert.deepEqual(r.added.map((l) => [l.fabricId, l.metres]), [["wool-crepe", 0.7], ["cotton-poplin", 1]]);
   assert.deepEqual(r.skipped.map((s) => s.line), ["wool-crepe:burgundy:0.7"]);
-  assert.match(r.skipped[0].reason, /you already have 0\.7 m in your basket, so only 0\.5 m more can be added/);
+  assert.match(r.skipped[0].reason, /you already have 0\.7 m in your bag, so only 0\.5 m more can be added/);
   for (const s of r.skipped) assert.doesNotMatch(`${s.line} ${s.reason}`, /1\.4/);
   assert.equal(p.getState().basket.lines[0].metres, 0.7);
   // Opened again: the 0.7 m is already there, and the second part is still skipped.
@@ -333,10 +333,10 @@ test("each unreadable part of a basket link gets its own reason, worked out befo
   assert.ok(long.length > 80);
   const parsed = parseBasketHash(`#basket=${[...good, long].join(",")}`);
   assert.equal(parsed.lines.length, 20);
-  assert.deepEqual(parsed.problems, [{ line: "silk-crepe-de-chine:ivory:1.5", reason: "A basket link carries at most 20 lines, so this one was left out." }]);
+  assert.deepEqual(parsed.problems, [{ line: "silk-crepe-de-chine:ivory:1.5", reason: "A bag link carries at most 20 lines, so this one was left out." }]);
   const cases = {
     "cotton%2Dpoplin:navy:x": /metres in this part of the link must be a number/,
-    "cotton-poplin%3Anavy:1": /isn't a basket line/,
+    "cotton-poplin%3Anavy:1": /isn't a bag line/,
     "%E0%A4%A:navy:1": /broken % code/,
     "COTTON:navy:1": /no valid fabric or colour id/,
   };
@@ -608,16 +608,18 @@ test("muted text keeps 4.5:1 where the background's grid lines cross", () => {
 
 test("phones reach every section from the footer and the bottom bar, and reduced motion stops every animation", async () => {
   const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
-  // Below 900px the header is one row (name and basket); the section links leave it.
+  // Below 900px the header is one row (name, bag and Ask); the section links leave it.
   assert.match(CSS, /\.site-nav \{ display: flex;/);
   assert.match(CSS, /@media \(max-width: 899\.98px\) \{ \.site-nav \{ display: none; \} \}/);
-  // ...and stay one tap away: the footer's "Shop info" links every section, and the
-  // bottom bar (after <main>) always holds Ask.
+  // ...and stay one tap away: the footer's "Shop info" links every section, the header
+  // always holds Ask (it opens the assistant sheet), and the bottom bar (after <main>) holds the bag.
   const foot = /<nav class="foot-nav" aria-label="Shop info">([\s\S]*?)<\/nav>/.exec(html);
   assert.ok(foot, "The footer has no Shop info links.");
   for (const id of ["fabrics", "basket", "policies", "assistant"]) assert.match(foot[1], new RegExp(`href="#${id}"`));
   assert.ok(html.indexOf('id="action-bar"') > html.indexOf("</main>"), "The bottom bar comes after <main>.");
-  assert.match(html, /class="btn btn-quiet action-bar__ask" href="#assistant" data-ux-ask>Ask</);
+  assert.match(html, /<button type="button" class="ask-btn" id="ask-open" data-ux-ask aria-controls="assistant">Ask<\/button>/);
+  assert.match(CSS, /\.ask-btn \{/);
+  assert.doesNotMatch(CSS, /\.ask-btn[^{]*\{[^}]*display: none/, "Ask never leaves the header.");
   // The sticky header is at most 64px on phones, and anchors clear it.
   assert.match(CSS, /--head-h: 64px;/);
   assert.match(CSS, /scroll-padding-top: calc\(var\(--head-h\) \+ 8px\)/);
@@ -629,4 +631,24 @@ test("phones reach every section from the footer and the bottom bar, and reduced
 test("the README names no absolute path from the machine it was written on", async () => {
   const readme = await readFile(new URL("../README.md", import.meta.url), "utf8");
   assert.doesNotMatch(readme, /\/home\/|\/root\/|\/Users\/|[A-Z]:\\/);
+});
+
+test("addPair adds the same length of both sides of a reversible pair, or nothing", () => {
+  const p = newPage();
+  const r = p.addPair({ pairId: "thorn-graphite", metres: 1 });
+  assert.equal(r.ok, true, r.reason);
+  assert.equal(r.message, "Added 1 m of each: Liquid thorn foil satin in Chrome on silver and Matte crepe-back satin in Graphite. Bag: 2 lines, £21.00.");
+  assert.deepEqual(p.getState().basket.lines.map((l) => [l.fabricId, l.colourId, l.metres]),
+    [["thorn-foil", "silver", 1], ["matte-satin", "graphite", 1]]);
+  assert.equal(r.version, p.getState().version);
+  // refusals change nothing
+  const before = JSON.stringify(p.getState().basket);
+  assert.equal(p.addPair({ pairId: "nope", metres: 1 }).reason, `There's no reversible pair "nope" in this shop.`);
+  assert.equal(p.addPair({ pairId: "thorn-graphite", metres: 0.55 }).ok, false);
+  const short = p.addPair({ pairId: "thorn-graphite", metres: 7 }); // 6.5 m of the thorn side left
+  assert.equal(short.ok, false);
+  assert.match(short.reason, /Liquid thorn foil satin/);
+  assert.equal(JSON.stringify(p.getState().basket), before);
+  // every pair in the catalogue can be added
+  for (const pair of REVERSIBLE_PAIRS) assert.equal(newPage().addPair({ pairId: pair.id, metres: 0.5 }).ok, true, pair.id);
 });

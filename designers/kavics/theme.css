@@ -1,62 +1,10 @@
-/* SZUGAR × Kavics — pearl, mercury and soft film.
-   Loaded after styles.css; sets its tokens and quietens the shared layout.
-   Cool pearl grounds, as the rest of the collective, with the iris accent.
-   Contrast on --bg #EFEEF2: ink 14.65, ink-2 9.31, heading 12.39, primary 7.89 (7.25 on
-   bg-2; white on it 9.11), accent-soft text 7.35, line-strong 4.50 (4.99 on panel), ok
-   5.58, bad 6.35; banner ink 12.39. On the grid crossing (#E2E0E6): ink-2 8.22, ok 4.92. */
+/* Kavics — one accent: iris. Loaded after styles.css; sets only the accent and the
+   monogram's fill (ink with an iris lower bowl, the original gold inline kept over it). The
+   ground, the ink and the one family come from css/base.css, as on every SZUGAR site.
+   Contrast: white on --accent 9.11, --accent on --ground 8.16. */
 :root {
-  --bg: #EFEEF2;
-  --bg-2: #E6E4EE;
-  --panel: #FAFAFC;
-  --ink: #1D1B29;
-  --ink-2: #3E3B52;
-  --heading: #2B2740;
-  --line: #D6D2E0;
-  --line-strong: #6E6A80;
-  --primary: #4A4270;
-  --primary-hover: #37315A;
   --accent: #4A4270;
-  --accent-ink: #4A4270;
-  --accent-soft: #E9E5F1;
-  --led: #CDBFEA;
-  --ok: #1E6B4A;
-  --bad: #A3271B;
-  --banner-bg: #2B2740;
-  --banner-ink: #EFEEF2;
-  --radius: 18px;
-  --radius-lg: 28px;
-  --display: "Space Grotesk", system-ui, sans-serif;
-  --display-weight: 500;
-  --h1-weight: 500;
-  --display-tracking: -0.015em;
-  --accent-font: "Space Grotesk", system-ui, sans-serif;
-  --grid-line: rgba(43, 39, 64, .035);
-  --masthead-bg: rgba(239, 238, 242, .86);
-  /* The monogram as a polished pebble: pearl, mercury and a breath of ice. */
-  /* (A touch deeper than pearl in the middle, and an ice-to-slate lower bowl that keeps its
-     edge on the pale tile, so the S still reads as a 32 px favicon.) */
-  --mark-fill: linear-gradient(165deg, #FFFFFF 0%, #C9C2DD 24%, #6E6690 46%, #E9E6F0 60%, #5FB3C4 80%, #6E8FA6 100%);
+  --accent-hover: #37315A;
+  --mark-fill: linear-gradient(165deg, #17161A 0 54%, #4A4270 54% 100%);
   --mark-inline: .9;
-  /* A ring light behind the big logo, on a framed pearl tile (as Pipacs's, in Kavics's lilac). */
-  --hero-bg:
-    radial-gradient(circle at 50% 56%, transparent 0 38%, rgba(255, 255, 255, .95) 38.5% 40%, transparent 41%),
-    radial-gradient(circle at 50% 56%, #FFFFFF 0, #E6E4EE 72%);
 }
-
-body { font-size: 14.5px; }
-.h1-szugar { font-family: var(--body); font-weight: 500; font-size: max(12px, .26em); letter-spacing: .3em; }
-.eyebrow { font-size: .75rem; letter-spacing: .22em; }
-.brand-name { font-size: 1.25rem; letter-spacing: .01em; }
-.btn { font-weight: 500; letter-spacing: .02em; }
-.hero-mark { box-shadow: inset 0 0 0 1px #FFFFFF, 0 0 0 1px var(--line), 0 18px 34px -26px rgba(43, 39, 64, .6); }
-.piece-card { box-shadow: 0 14px 30px -26px rgba(43, 39, 64, .55); }
-.kind { background: transparent; border: 1px solid var(--line-strong); color: var(--ink-2); letter-spacing: .14em; }
-.face-side { letter-spacing: .16em; }
-.chip { background: transparent; }
-.chip-band { font-family: var(--display); font-size: .95rem; }
-tbody th { font-family: var(--display); font-weight: 500; font-size: 1rem; }
-.std-card { border: 0; border-top: 2px solid var(--primary); border-radius: 0; background: transparent; box-shadow: none; padding-left: 0; padding-right: 0; }
-.panel { box-shadow: none; }
-.policies { border: 1px solid var(--line); background: transparent; }
-.note { border-left-color: var(--primary); }
-.demo-banner { letter-spacing: .1em; }

@@ -3,8 +3,8 @@
 // options strip, Lookbook), in light and dark, with reduced motion respected; every control has a
 // name and works from the keyboard; the tray takes 3 photos and refuses a 4th; the look card after
 // a scripted makeDesign, and without WebGL; the options strip and Develop this; the Lookbook's five
-// shots, Escape and focus; ?look=<id>; and the homepage contract (no hero film, the opening
-// picture, the #chapters mount, the credits). The photos here are plain colour squares made by the
+// shots, Escape and focus; ?look=<id>; and the home contract (BUILD §7 3C: the Lode picture, the
+// H1, Create a look and Try a sample brief, How it works, one featured look, the credits). The photos here are plain colour squares made by the
 // test: no reference photos are used.
 // Skipped where Playwright or its Chromium is not installed.
 // Run from the repository root: node --test "studio/tests/*.test.mjs"
@@ -20,7 +20,7 @@ import { PRESETS } from "../js/config.js";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const STUDIO_DIR = path.join(ROOT, "studio");
 const STUDIO = "http://127.0.0.1:8298/";
-const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".webp": "image/webp", ".woff2": "font/woff2", ".md": "text/markdown" };
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".webp": "image/webp", ".avif": "image/avif", ".woff2": "font/woff2", ".md": "text/markdown" };
 const PRIVACY = "Photos stay in this browser tab. Each time you ask the assistant to design from them, they are shrunk and sent to the AI provider you chose in Settings, to be described in words. They are never sent to SZUGAR, the designers or the shop, and they are forgotten when you close the tab or press Forget. Only add photos you are allowed to use.";
 
 let chromium = null;
@@ -116,26 +116,40 @@ const openHow = (page) => page.evaluate(() => { const d = document.querySelector
 
 // ---------------------------------------------------------------------------
 
-test("the homepage follows the section 10.3 contract: no hero film, the opening picture, the #chapters mount and the credits", async () => {
+test("the home follows BUILD §7 3C: the Lode picture, the H1, Create a look and Try a sample brief, How it works, one featured look, no chapters", async () => {
   const html = await readFile(path.join(STUDIO_DIR, "index.html"), "utf8");
   assert.doesNotMatch(html, /hero-film|film-video|class="film"/, "no hero film, its script or its poster");
-  const pic = /<picture class="ed-opening">([\s\S]*?)<\/picture>/.exec(html);
-  assert.ok(pic, "the opening <picture class=\"ed-opening\">");
+  const pic = /<picture class="home-still">([\s\S]*?)<\/picture>/.exec(html);
+  assert.ok(pic, "the hero <picture class=\"home-still\">");
+  assert.match(pic[1], /<source type="image\/avif" srcset="media\/hero\/stills\/lode-wrap-front-400\.avif 400w, media\/hero\/stills\/lode-wrap-front-780\.avif 780w, media\/hero\/stills\/lode-wrap-front-1200\.avif 1200w"/);
   const img = /<img [^>]*>/.exec(pic[1])[0];
-  for (const want of [/src="media\/looks\/orbit\/front-400\.webp"/, /media\/looks\/orbit\/front-800\.webp 800w/, /width="\d+"/, /height="\d+"/, /fetchpriority="high"/, /alt="ORBIT[^"]+"/]) assert.match(img, want);
-  assert.match(html, /<link rel="preload" as="image"[^>]*href="media\/looks\/orbit\/front-400\.webp"[^>]*fetchpriority="high"/);
-  assert.match(html, /<link rel="stylesheet" href="css\/editorial\.css">/);
-  // async and first (review: the chapters paint without waiting for the studio's own modules); the
-  // Studio itself (js/app.js) is no longer a script of the page: js/views.js imports it when it is
-  // needed (BUILD 2C step 2, lazy boot)
-  assert.match(html, /<script type="module" src="js\/editorial\.js" async><\/script>/);
+  for (const want of [/src="media\/hero\/stills\/lode-wrap-front-780\.webp"/, /lode-wrap-front-400\.webp 400w/, /width="1200"/, /height="1500"/, /fetchpriority="high"/, /alt="Lode, full length[^"]+"/]) assert.match(img, want);
+  assert.match(html, /<link rel="preload" as="image" type="image\/avif" imagesrcset="media\/hero\/stills\/lode-wrap-front-400\.avif 400w[^"]*"[^>]*fetchpriority="high"/);
+  assert.match(html, /<link rel="stylesheet" href="styles\.css">\s*<link rel="stylesheet" href="css\/home\.css">/, "css/home.css right after styles.css");
+  // the Studio itself (js/app.js) is no longer a script of the page: js/views.js imports it when it
+  // is needed (BUILD 2C step 2, lazy boot); the chapters and their script are gone
   assert.doesNotMatch(html, /src="js\/app\.js"/, "js/app.js is imported by js/views.js, not loaded by the page");
+  assert.doesNotMatch(html, /editorial\.(js|css)|id="chapters"|data-editorial/, "no editorial chapters");
   assert.match(html, /<script type="module" src="js\/views\.js"><\/script>/);
-  assert.ok(html.indexOf('src="js/editorial.js"') < html.indexOf('src="js/views.js"'), "editorial.js comes before the router");
-  assert.match(html, /<section id="chapters"[^>]* data-editorial[^>]*>[\s\S]*?<a href="collection\/">[^<]+<\/a>[\s\S]*?<\/section>/);
-  assert.match(html, /<a class="btn primary" href="#preview"[^>]*>Design a garment<\/a>/);
-  assert.match(html, /<a class="hero-alt" href="collection\/">See the collection<\/a>/);
-  assert.match(html, /<h1 id="hero-h">Clothes that grow with&nbsp;you, piece by&nbsp;piece\.<\/h1>/);
+  assert.match(html, /<h1 id="hero-h" data-view-heading>Design a look\. Change how it’s worn\.<\/h1>/);
+  assert.match(html, /<p class="home-line">Create it on the figure, then zip pieces on, off or inside out\.<\/p>/);
+  assert.match(html, /<div class="hero-actions">\s*<a class="btn primary" href="#create" data-to-brief>Create a look<\/a>\s*<a class="btn ghost home-sample" href="\?sample=hero#create">Try a sample brief<\/a>/);
+  // How it works on the home: three frames of the same outfit, one link
+  const how = /<section class="home-how[\s\S]*?<\/section>/.exec(html)[0];
+  assert.deepEqual([...how.matchAll(/<figcaption>([^<]+)<\/figcaption>/g)].map((m) => m[1]), ["The mini", "Zip on the wrap", "Same wrap, second face"]);
+  assert.match(how, /<a class="home-link" href="\?sample=hero#create">Try it on the figure<\/a>/);
+  // one featured look and View collection
+  const feature = /<section class="home-feature[\s\S]*?<\/section>/.exec(html)[0];
+  assert.match(feature, /<h2 id="feature-h">Orbit<\/h2>/);
+  assert.match(feature, /<a class="btn ghost" href="collection\/">View collection<\/a>/);
+  // the #how view: one heading, the same three frames, one primary action
+  const hv = /<div class="view view-how"[\s\S]*?<\/div>/.exec(html)[0];
+  assert.match(hv, /<h1 id="how-h" data-view-heading>Same outfit, three ways<\/h1>/);
+  assert.equal((hv.match(/<figure>/g) || []).length, 3);
+  assert.match(hv, /<a class="btn primary" href="\?sample=hero#create">Try it on the figure<\/a>/);
+  assert.doesNotMatch(hv, /<p>(?!<a)[^<]{40,}/, "no paragraphs on How it works");
+  // what the home no longer carries (UX-PLAN package B task 3)
+  for (const gone of [/class="eyebrow/, /class="promises/, /class="bands"/, /class="signoff/, /footer-stamp/, /footer-motto/, /Puzzleware in four moves/, /hero-privacy/]) assert.doesNotMatch(html, gone);
   assert.match(html, /id="knowledge-credits">Design method and vocabulary adapted from Pattern Making Skill \(MIT\)[^<]*<a href="skills\/ATTRIBUTION\.md">/);
   assert.match(html, new RegExp(`<p class="privacy-photos" id="refs-privacy">${PRIVACY.replace(/[.()]/g, "\\$&")}</p>`), "the tray's privacy text, word for word (final plan section 6)");
   assert.match(html, /<input class="sr-only" id="refs-file" type="file" accept="image\/\*" multiple/);

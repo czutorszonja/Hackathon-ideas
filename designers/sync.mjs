@@ -4,7 +4,8 @@
 //   node designers/sync.mjs pipacs     # one site
 //
 // Each site folder (designers/<id>/) owns only: js/catalogue.js (the designer, the shop's
-// rules and the pieces), theme.css, brand/favicon.png and README.md. This script copies
+// rules and the pieces), theme.css, brand/favicon.png, brand/pieces/ (each piece's picture,
+// from scripts/render-pieces.cjs; never shared between sites) and README.md. This script copies
 // the shared code from designers/_template/ into it, the SZUGAR Fit Standard from
 // standard/ and the browser runtime from the agentify-website skill, then writes the
 // generated files: index.html, catalogue.json, <network>.hocon, agent-manifest.json and
@@ -104,12 +105,21 @@ async function syncSite(id) {
 
   // The site's own data, through the shared page code that now sits in the site.
   const shop = await import(pathToFileURL(path.join(site, "js", "shop.js")).href);
-  const { DESIGNER: d, SHOP } = await import(pathToFileURL(path.join(site, "js", "catalogue.js")).href);
+  const { DESIGNER: d, SHOP, PIECES } = await import(pathToFileURL(path.join(site, "js", "catalogue.js")).href);
   const { STUDIO } = await import(pathToFileURL(path.join(site, "js", "collective.js")).href);
   const problems = shop.catalogueProblems();
   if (problems.length) throw new Error(`${id}: catalogue problems:\n${problems.join("\n")}`);
   if (d.id !== id || d.network !== id) throw new Error(`${id}: DESIGNER.id and DESIGNER.network must be "${id}".`);
   await writeFile(path.join(site, "catalogue.json"), `${JSON.stringify(shop.publicCatalogue(), null, 2)}\n`);
+  // The identity band's one picture: the designer's signature piece.
+  const hero = PIECES.find((p) => p.id === d.heroPiece);
+  if (!hero || !hero.image) throw new Error(`${id}: DESIGNER.heroPiece must name a piece with an image (scripts/render-pieces.cjs makes them).`);
+  for (const piece of PIECES.filter((p) => p.image)) {
+    for (const w of [400, 800]) {
+      const file = path.join(site, piece.image.replace(/-400\.webp$/, `-${w}.webp`));
+      await readFile(file).catch(() => { throw new Error(`${id}: ${path.relative(REPO, file)} is missing; run scripts/render-pieces.cjs.`); });
+    }
+  }
 
   const page = fill(await readFile(path.join(TEMPLATE, "index.html"), "utf8"), {
     GENERATED,
@@ -118,6 +128,9 @@ async function syncSite(id) {
     TAGLINE: escapeHtml(d.tagline),
     ORIGIN: escapeHtml(d.origin),
     MEANING: escapeHtml(d.meaning),
+    HERO_IMAGE: escapeHtml(hero.image.replace(/-400\.webp$/, "-800.webp")),
+    HERO_SRCSET: escapeHtml(shop.imageSrcset(hero.image)),
+    HERO_ALT: escapeHtml(hero.imageAlt),
     THEME: escapeHtml(d.themePrimary),
     STORY: d.story.map((p) => `        <p>${escapeHtml(p)}</p>`).join("\n"),
     // The story's first paragraph shows; the rest sits under "More".

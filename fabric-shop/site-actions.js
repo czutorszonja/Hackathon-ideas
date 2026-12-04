@@ -89,7 +89,7 @@ export class SiteActions {
   static readStateAction() {
     return {
       name: "get_shop_state",
-      description: "Read today's date and opening hours, the basket with its version, the latest demo order in this tab, and the shop's rules: cutting, postage, collection, returns, address and contact. Call it before answering about these, and again in each turn that needs it: the visitor can also use the page. For fabrics, use website_search_fabrics.",
+      description: "Read today's date and opening hours, the bag with its version, the latest demo order in this tab, and the shop's rules: cutting, postage, collection, returns, address and contact. Call it before answering about these, and again in each turn that needs it: the visitor can also use the page. For fabrics, use website_search_fabrics.",
       effect: "read",
       inputSchema: {
         type: "object",
@@ -148,7 +148,7 @@ export class SiteActions {
   static checkStockAction() {
     return {
       name: "check_stock",
-      description: "Check one cut: whether that length is in stock, whether it can still be added given the basket, and its price. Changes nothing. Returns ok false with the shop's reason for a length it cannot cut.",
+      description: "Check one cut: whether that length is in stock, whether it can still be added given the bag, and its price. Changes nothing. Returns ok false with the shop's reason for a length it cannot cut.",
       effect: "read",
       inputSchema: SiteActions.cutSchema(),
       execute: SiteActions.checkStock,
@@ -173,7 +173,7 @@ export class SiteActions {
   static addToBasketAction() {
     return {
       name: "add_to_basket",
-      description: "Call it only when the visitor asks. Adds one cut to the visible basket, or more to a line already there. Returns the basket with its new version, or ok false with the shop's reason. Does not order.",
+      description: "Call it only when the visitor asks. Adds one cut to the visible bag, or more to a line already there. Returns the bag with its new version, or ok false with the shop's reason. Does not order.",
       effect: "write",
       inputSchema: SiteActions.cutSchema(),
       execute: SiteActions.addToBasket,
@@ -198,7 +198,7 @@ export class SiteActions {
   static setBasketMetresAction() {
     return {
       name: "set_basket_metres",
-      description: "Call it only when the visitor asks to change or remove basket lines. Sets each listed line to an exact length; 0 removes it, and lines not listed stay. Checks every line before changing any. Returns the basket with its new version, or ok false with a reason.",
+      description: "Call it only when the visitor asks to change or remove bag lines. Sets each listed line to an exact length; 0 removes it, and lines not listed stay. Checks every line before changing any. Returns the bag with its new version, or ok false with a reason.",
       effect: "write",
       inputSchema: {
         type: "object",
@@ -245,7 +245,7 @@ export class SiteActions {
   static placeDemoOrderAction() {
     return {
       name: "place_demo_order",
-      description: "Place the demo order for the whole basket. First ask for the visitor's name, email, and collection or post, and the address for post. In the turn you call it, first call website_get_shop_state and wait for its result: this needs its current version, and results from earlier turns are not kept. The browser asks the visitor to confirm. The shop refuses a stale expectedVersion. Returns the order with its number. No payment is taken and nothing is posted.",
+      description: "Place the demo order for the whole bag. First ask for the visitor's name, email, and collection or post, and the address for post. In the turn you call it, first call website_get_shop_state and wait for its result: this needs its current version, and results from earlier turns are not kept. The browser asks the visitor to confirm. The shop refuses a stale expectedVersion. Returns the order with its number. No payment is taken and nothing is posted.",
       effect: "irreversible",
       inputSchema: {
         type: "object",
@@ -259,7 +259,7 @@ export class SiteActions {
           expectedVersion: {
             type: "integer",
             minimum: 0,
-            description: "The latest basket version in this turn: from website_get_shop_state, or from a basket change made after that read.",
+            description: "The latest bag version in this turn: from website_get_shop_state, or from a bag change made after that read.",
           },
         },
       },

@@ -16,6 +16,8 @@ const ORDER_KEYS = ["name", "email", "fulfilment", "address", "expectedVersion"]
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+// The page's quick cloth chips: each sets the search to its cloth (index.html has the buttons).
+const CLOTH_CHIPS = [["chip-lame", "Lamé"], ["chip-satin", "Satin"], ["chip-crepe", "Crepe"], ["chip-organza", "Organza"], ["chip-mesh", "Mesh"]];
 // Case- and accent-insensitive text for search, so "lame" finds "lamé".
 const foldText = (s) => String(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 // A UK postcode anywhere in the address, in the official format (outward code, spaces or
@@ -150,14 +152,14 @@ function linkPartText(part, fields) {
 
 function linkFieldsProblem(fields) {
   if (!fields) return "This part of the link has a broken % code, so it can't be read.";
-  if (fields.length !== 3) return "This part of the link isn't a basket line (a line is fabric:colour:metres).";
+  if (fields.length !== 3) return "This part of the link isn't a bag line (a line is fabric:colour:metres).";
   if (!LINK_ID_RE.test(fields[0]) || !LINK_ID_RE.test(fields[1])) return "This part of the link has no valid fabric or colour id.";
   if (!LINK_METRES_RE.test(fields[2])) return "The metres in this part of the link must be a number, such as 1.5.";
   return null;
 }
 
 function tooManyLines() {
-  return `A basket link carries at most ${MAX_LINK_LINES} lines, so this one was left out.`;
+  return `A bag link carries at most ${MAX_LINK_LINES} lines, so this one was left out.`;
 }
 
 /** Why one part of a basket link is not a basket line, in words for the visitor. */
@@ -551,7 +553,7 @@ export class ShopPage {
     const pence = cutPence(fabric, m.metres);
     let reason;
     if (!available) reason = `Only ${fmtMetres(colour.stockMetres)} of ${fabric.name} in ${colour.name} is in stock.`;
-    else if (!canAdd) reason = `${fmtMetres(m.metres)} is in stock, but you already have ${fmtMetres(fromTenths(inBasketTenths))} in your basket, so only ${fmtMetres(fromTenths(stockTenths - inBasketTenths))} more can be added.`;
+    else if (!canAdd) reason = `${fmtMetres(m.metres)} is in stock, but you already have ${fmtMetres(fromTenths(inBasketTenths))} in your bag, so only ${fmtMetres(fromTenths(stockTenths - inBasketTenths))} more can be added.`;
     return {
       ok: true,
       available,
@@ -611,7 +613,7 @@ export class ShopPage {
     const stock = toTenths(colour.stockMetres);
     if (want > stock) {
       const left = fromTenths(Math.max(0, stock - have));
-      const already = have ? ` You already have ${fmtMetres(fromTenths(have))} in your basket.` : "";
+      const already = have ? ` You already have ${fmtMetres(fromTenths(have))} in your bag.` : "";
       const reason = stock === 0
         ? `${fabric.name} in ${colour.name} is out of stock.`
         : `Only ${fmtMetres(colour.stockMetres)} of ${fabric.name} in ${colour.name} is in stock.${already} You can add up to ${fmtMetres(left)} more.`;
@@ -619,7 +621,7 @@ export class ShopPage {
     }
     const line = this.basket.find((l) => l.fabricId === fabric.id && l.colourId === colour.id);
     if (!line && this.basket.length >= MAX_BASKET_LINES) {
-      return refuse(`A demo basket holds at most ${MAX_BASKET_LINES} different cuts. Check out, or remove a cut from your basket, first.`, "fabricId");
+      return refuse(`A demo bag holds at most ${MAX_BASKET_LINES} different cuts. Check out, or remove a cut from your bag, first.`, "fabricId");
     }
     if (line) line.tenths = want;
     else this.basket.push({ fabricId: fabric.id, colourId: colour.id, tenths: want });
@@ -629,8 +631,41 @@ export class ShopPage {
     const basket = this.basketSummary();
     return {
       ok: true,
-      message: `Added ${fmtMetres(m.metres)} of ${fabric.name} in ${colour.name}. Basket: ${basket.lineCount} line${basket.lineCount === 1 ? "" : "s"}, ${basket.subtotal}.`,
+      message: `Added ${fmtMetres(m.metres)} of ${fabric.name} in ${colour.name}. Bag: ${basket.lineCount} line${basket.lineCount === 1 ? "" : "s"}, ${basket.subtotal}.`,
       line: clone(basket.lines.find((l) => l.fabricId === fabric.id && l.colourId === colour.id)),
+      basket: clone(basket),
+      version: this.version,
+    };
+  }
+
+  /**
+   * Add the same length of both fabrics of a reversible pair (the page's "Add both"). Both
+   * cuts are checked first, so either both are added or neither is, with the shop's reason.
+   */
+  addPair({ pairId, metres } = {}) {
+    const pair = REVERSIBLE_PAIRS.find((p) => p.id === pairId);
+    if (!pair) return refuse(`There's no reversible pair "${pairId}" in this shop.`, "pairId");
+    const m = validateMetres(metres);
+    if (!m.ok) return m;
+    const cuts = [pair.side1, pair.side2];
+    let newLines = 0;
+    for (const cut of cuts) {
+      const check = this.checkStock({ ...cut, metres: m.metres });
+      if (!check.ok) return check;
+      // say which side of the pair is short: the stock reason alone doesn't name it
+      if (!check.canAddToBasket) return refuse(check.reason.includes(check.fabricName) ? check.reason : `${check.fabricName} in ${check.colourName}: ${check.reason}`, "metres");
+      if (!this.basketTenths(cut.fabricId, cut.colourId)) newLines += 1;
+    }
+    if (this.basket.length + newLines > MAX_BASKET_LINES) {
+      return refuse(`A demo bag holds at most ${MAX_BASKET_LINES} different cuts. Check out, or remove a cut from your bag, first.`, "fabricId");
+    }
+    const added = cuts.map((cut) => this.addToBasket({ ...cut, metres: m.metres }));
+    const basket = this.basketSummary();
+    const names = added.map((r) => `${r.line.fabricName} in ${r.line.colourName}`).join(" and ");
+    return {
+      ok: true,
+      message: `Added ${fmtMetres(m.metres)} of each: ${names}. Bag: ${basket.lineCount} line${basket.lineCount === 1 ? "" : "s"}, ${basket.subtotal}.`,
+      lines: added.map((r) => r.line),
       basket: clone(basket),
       version: this.version,
     };
@@ -686,7 +721,7 @@ export class ShopPage {
     const basket = this.basketSummary();
     return {
       ok: true,
-      message: changed ? `Basket updated: ${basket.lineCount} line${basket.lineCount === 1 ? "" : "s"}, ${basket.subtotal}.` : "Basket unchanged.",
+      message: changed ? `Bag updated: ${basket.lineCount} line${basket.lineCount === 1 ? "" : "s"}, ${basket.subtotal}.` : "Bag unchanged.",
       basket: clone(basket),
       version: this.version,
     };
@@ -766,7 +801,7 @@ export class ShopPage {
     const bad = unknownKey(input, ORDER_KEYS, "checkOrder");
     if (bad) return bad;
     const { name, email, fulfilment, address, expectedVersion } = input;
-    if (this.basket.length === 0) return refuse("The basket is empty. Add some fabric first.", "basket");
+    if (this.basket.length === 0) return refuse("The bag is empty. Add some fabric first.", "basket");
     if (typeof name !== "string" || name.trim().length < 2) return refuse("Please give a name for the order.", "name");
     if (name.length > 100) return refuse("That name is too long.", "name");
     if (typeof email !== "string" || !EMAIL_RE.test(email.trim()) || email.length > MAX_STRING) {
@@ -785,17 +820,17 @@ export class ShopPage {
       addr = address.trim();
     }
     if (!Number.isInteger(expectedVersion)) {
-      return refuse(`expectedVersion must be the basket version you reviewed (currently ${this.version}).`, "expectedVersion");
+      return refuse(`expectedVersion must be the bag version you reviewed (currently ${this.version}).`, "expectedVersion");
     }
     if (expectedVersion < this.version) {
       return refuse(
-        `The basket has changed since it was reviewed (version ${expectedVersion}; it is now version ${this.version}). Review the basket again before placing the order.`,
+        `The bag has changed since it was reviewed (version ${expectedVersion}; it is now version ${this.version}). Review the bag again before placing the order.`,
         "expectedVersion", { currentVersion: this.version },
       );
     }
     if (expectedVersion > this.version) {
       return refuse(
-        `Basket version ${expectedVersion} doesn't exist yet (the current version is ${this.version}). Read the basket again before placing the order.`,
+        `Bag version ${expectedVersion} doesn't exist yet (the current version is ${this.version}). Read the bag again before placing the order.`,
         "expectedVersion", { currentVersion: this.version },
       );
     }
@@ -905,7 +940,9 @@ export class ShopView {
 
   init() {
     const s = this.page.getState();
-    this.$("#year-note").textContent = `Today is ${s.today.label}. Shop hours today: ${s.today.openingHours}.`;
+    // Today's hours sit on the Collect option at checkout (and in "Opening hours").
+    this.$("#pickup-hours").textContent = s.today.openingHours === "Closed" ? "Closed today" : `Open today ${s.today.openingHours}`;
+    this.checkoutOpen = false;
     this.buildFilters(s);
     this.renderPolicies(s);
     this.renderGrid();
@@ -918,7 +955,7 @@ export class ShopView {
       else this.refreshCardStock();
       if (kind === "order") this.showPlacedOrder();
       this.renderBasket();
-      if (kind === "basket" && this.review) this.cancelReview("The basket changed, so please review the order again.");
+      if (kind === "basket" && this.review) this.cancelReview("The bag changed, so please review the order again.");
     });
   }
 
@@ -958,10 +995,10 @@ export class ShopView {
       parts.push(`Made longer from your link: ${longer.map((l) => `${l.fabricName} in ${l.colourName}, from ${l.lengthenedFromMetres} m to ${l.metres} m`).join("; ")}.`);
     }
     if (r.already.length) {
-      parts.push(`Already in your basket: ${r.already.map((l) => `${l.metres} m of ${l.fabricName} in ${l.colourName}`).join("; ")}.`);
+      parts.push(`Already in your bag: ${r.already.map((l) => `${l.metres} m of ${l.fabricName} in ${l.colourName}`).join("; ")}.`);
     }
     for (const s of r.skipped) parts.push(`Not added (${s.line}): ${s.reason}`);
-    if (!parts.length) parts.push("The link you followed had no basket lines.");
+    if (!parts.length) parts.push("The link you followed had no bag lines.");
     note.textContent = parts.join(" ");
     note.className = r.skipped.length ? "basket-note bad" : "basket-note";
     note.hidden = false;
@@ -999,13 +1036,14 @@ export class ShopView {
       });
       if (!r.ok) this.$("#results-count").textContent = r.reason;
     };
+    this.applyFilters = apply;
     form.addEventListener("input", apply);
     form.addEventListener("change", apply);
     form.addEventListener("submit", (e) => { e.preventDefault(); apply(); });
     form.addEventListener("reset", () => setTimeout(apply, 0));
 
-    // Phones and tablets: the four selects and "Clear filters" sit behind one button, in
-    // the same form. From 1080px the stylesheet shows them and hides the button.
+    // Fibre, colour, width, good for and "Clear filters" sit behind one button on every
+    // screen, in the same form, so submit and reset work as before.
     const toggle = this.$("#filters-toggle");
     toggle.addEventListener("click", () => {
       const open = toggle.getAttribute("aria-expanded") !== "true";
@@ -1018,15 +1056,32 @@ export class ShopView {
       goodFor.value = this.page.getState().filters.goodFor === "reversible" ? "" : "reversible";
       apply();
     });
+    // The cloth chips set the search to their cloth; the same chip again clears it.
+    for (const { chip, term } of this.clothChips()) {
+      chip.addEventListener("click", () => {
+        const query = this.$("#f-query");
+        query.value = foldText(this.page.getState().filters.query.trim()) === foldText(term) ? "" : term;
+        apply();
+      });
+    }
     this.syncFilterControls(s);
   }
 
-  /** The Filters button counts the filters in use; the pairs chip shows whether it is on. */
+  /** The quick cloth chips on the page, each with the cloth it searches for. */
+  clothChips() {
+    return CLOTH_CHIPS.map(([id, term]) => ({ chip: this.$(`#${id}`), term })).filter((c) => c.chip);
+  }
+
+  /** "More filters" counts the filters in use; each chip shows whether it is on. */
   syncFilterControls(s = this.page.getState()) {
     const f = s.filters;
     const active = [f.fibre, f.colourFamily, f.minWidthCm, f.goodFor].filter(Boolean).length;
-    this.$("#filters-toggle").textContent = active ? `Filters (${active})` : "Filters";
-    this.$("#chip-pairs").setAttribute("aria-pressed", String(f.goodFor === "reversible"));
+    this.$("#filters-toggle").textContent = active ? `More filters (${active})` : "More filters";
+    const pairs = f.goodFor === "reversible";
+    this.$("#chip-pairs").setAttribute("aria-pressed", String(pairs));
+    this.$("#chip-pairs-hint").hidden = !pairs;
+    const query = foldText(f.query.trim());
+    for (const { chip, term } of this.clothChips()) chip.setAttribute("aria-pressed", String(query !== "" && query === foldText(term)));
   }
 
   // ----- fabric grid -----
@@ -1036,11 +1091,13 @@ export class ShopView {
     const grid = this.$("#fabric-grid");
     const visible = new Set(s.visibleFabricIds);
     const fabrics = s.catalogue.filter((f) => visible.has(f.id));
+    this.pairsOn = s.filters.goodFor === "reversible";
     grid.replaceChildren(...fabrics.map((f) => this.card(f)));
     const n = fabrics.length;
+    const all = s.catalogue.length;
     this.$("#results-count").textContent = n === 0
       ? "No fabrics match those filters. Try clearing one."
-      : `Showing ${n} of ${s.catalogue.length} fabrics`;
+      : n === all ? `${all} fabrics` : `${n} of ${all} fabrics`;
     this.syncFilterControls(s);
   }
 
@@ -1060,6 +1117,9 @@ export class ShopView {
     const colourName = el("span", { class: "colour-name", text: colour().name });
     const stock = el("p", { class: "stock", id: `${cid}-stock` });
     const msg = el("p", { class: "card-msg", id: `${cid}-msg`, role: "status" });
+    // With "Reversible pairs" on, a paired card says what it pairs with and offers "Add both".
+    const pairLine = this.pairsOn && f.reversiblePairs.length ? el("p", { class: "pair-line", id: `${cid}-pair` }) : null;
+    const addBoth = pairLine ? el("button", { type: "button", class: "btn btn-quiet", "aria-describedby": `${cid}-pair ${cid}-msg` }, "Add both") : null;
 
     const options = [];
     const picker = el("fieldset", { class: "colour-picker" },
@@ -1086,29 +1146,32 @@ export class ShopView {
 
     const metres = el("input", {
       type: "number", id: `${cid}-metres`, name: "metres", min: "0.5", step: "0.1", inputmode: "decimal",
-      value: st.metres, required: true, "aria-describedby": `${cid}-stock ${cid}-msg`,
+      value: st.metres, required: true, "aria-describedby": `${cid}-hint ${cid}-stock ${cid}-msg`,
       oninput: (e) => { st.metres = e.target.value; },
     });
-    const add = el("button", { type: "submit", class: "btn btn-primary" }, "Add to basket");
+    const add = el("button", { type: "submit", class: "btn btn-quiet" }, "Add to bag");
+    const done = (r) => {
+      msg.className = "card-msg ok";
+      this.lastAdded = f.id;
+      this.$("#basket-back").setAttribute("href", `#${cid}`);
+      this.announce(r.message);
+      // on phones the line can sit under the bottom bar: bring it into view (no focus move)
+      globalThis.UX?.reveal(msg);
+    };
+    const refused = (r) => {
+      msg.className = "card-msg bad";
+      msg.textContent = r.reason;
+      if (r.field === "metres") metres.focus();
+    };
 
     const form = el("form", {
       class: "card-buy", novalidate: true, "aria-label": `Buy ${f.name}`,
       onsubmit: (e) => {
         e.preventDefault();
         const r = this.page.addToBasket({ fabricId: f.id, colourId: st.colourId, metres: metres.value });
-        if (r.ok) {
-          msg.className = "card-msg ok";
-          msg.textContent = `Added ${r.line.metres === Number(metres.value) ? "" : "more "}to your basket (${r.line.metres} m in total).`;
-          this.lastAdded = f.id;
-          this.$("#basket-back").setAttribute("href", `#${cid}`);
-          this.announce(r.message);
-          // on phones the line can sit under the bottom bar: bring it into view (no focus move)
-          globalThis.UX?.reveal(msg);
-        } else {
-          msg.className = "card-msg bad";
-          msg.textContent = r.reason;
-          if (r.field === "metres") metres.focus();
-        }
+        if (!r.ok) return refused(r);
+        msg.textContent = `Added ${r.line.metres === Number(metres.value) ? "" : "more "}to your bag (${r.line.metres} m in total).`;
+        done(r);
       },
     },
       picker,
@@ -1116,32 +1179,28 @@ export class ShopView {
         el("label", { class: "metres-field", for: `${cid}-metres` },
           el("span", { class: "label-text", text: "Metres" }),
           el("span", { class: "unit-input" }, metres, el("span", { "aria-hidden": "true", text: "m" }))),
-        add),
+        el("p", { class: "metres-hint", id: `${cid}-hint`, text: "From 0.5 m, in 10 cm steps" })),
+      pairLine,
+      el("div", { class: "add-row" }, add, addBoth),
       stock, msg);
 
-    // The "Reversible pair" badge already says it, so the tag list leaves it out.
-    const goodFor = f.reversiblePair ? f.goodFor.filter((t) => t !== "reversible") : f.goodFor;
-    const tags = el("ul", { class: "tags", "aria-label": "Good for" },
-      goodFor.slice(0, 4).map((t) => el("li", { text: GOOD_FOR_LABELS[t] || t })));
+    if (addBoth) {
+      addBoth.addEventListener("click", () => {
+        const rp = this.pairFor(f, st.colourId);
+        if (!rp) return refused({ reason: `${colour().name} has no pair. Choose ${this.pairedColours(f)}.` });
+        const r = this.page.addPair({ pairId: rp.pairId, metres: metres.value });
+        if (!r.ok) return refused(r);
+        msg.textContent = `Added ${metres.value.trim()} m of each to your bag.`;
+        done(r);
+      });
+    }
 
-    const facts = el("dl", { class: "facts" },
-      [["Fibre", f.composition], ["Weight", `${f.weightGsm} gsm`], ["Width", `${f.widthCm} cm`], ["Drape", titleCase(f.drape)]]
-        .map(([k, v]) => el("div", {}, el("dt", { text: k }), el("dd", { text: v }))));
-
-    const badges = el("p", { class: "badges" },
-      f.reversiblePair ? el("span", { class: "badge badge-pair", title: "Half of a reversible pair: a statement face for side 1 and a matte plain for side 2" }, "Reversible pair") : null,
-      f.directional ? el("span", { class: "badge badge-dir", title: "Has a nap or one-way design: cut all pieces the same way up" }, "Directional") : null,
-      f.stretch ? el("span", { class: "badge badge-stretch" }, "Stretch") : null);
-
-    // The buying controls show first; the origin, the pairs, the facts and the uses sit
-    // under one "More", closed on every screen so the cards stay short. Its summary
-    // already names the pair partner.
-    const more = el("details", { class: "more more--card card-more" },
-      el("summary", { class: "more__sum" },
-        el("span", { class: "more__line", text: f.reversiblePairs.length
-          ? `Pairs with ${[...new Set(f.reversiblePairs.map((rp) => rp.pairsWith.fabricName))].join(" or ")}`
-          : "Origin, facts and uses" }),
-        el("span", { class: "more__hint", "aria-hidden": "true", text: "More" })),
+    const facts = [f.reversiblePair ? "Reversible pair" : "", f.directional ? "One-way design" : "", f.stretch ? "Stretch" : ""].filter(Boolean);
+    // The buying controls show first; the description, origin, pairs, fibre and uses sit in
+    // "Origin and uses", closed on every screen so the cards stay short.
+    const more = el("details", { class: "card-more" },
+      el("summary", { class: "card-more__sum" }, "Origin and uses"),
+      el("p", { class: "desc", text: f.description }),
       f.origin ? el("p", { class: "origin" }, el("span", { class: "origin-label", text: "Deadstock origin: " }), f.origin) : null,
       f.reversiblePairs.length ? el("div", { class: "pairs" },
         el("span", { class: "origin-label", text: "Pairs:" }),
@@ -1153,23 +1212,36 @@ export class ShopView {
             onclick: (e) => this.showPartner(e, rp.pairsWith),
           }, partner);
           return rp.side === "side1"
-            ? el("li", {}, `${mine} (side 1) with `, link, " (side 2)")
-            : el("li", {}, `${mine} (side 2) behind `, link, " (side 1)");
+            ? el("li", {}, `${mine} (statement face) with `, link, " (plain)")
+            : el("li", {}, `${mine} (plain) behind `, link, " (statement face)");
         }))) : null,
-      facts, tags);
+      el("p", { class: "fibre-line", text: `${f.composition} · ${titleCase(f.drape)} drape` }),
+      el("p", { class: "uses-line", text: `Good for: ${f.goodFor.filter((t) => t !== "reversible").map((t) => GOOD_FOR_LABELS[t] || t).join(", ")}` }));
 
     const article = el("article", { class: "fabric-card", id: cid, "aria-labelledby": `${cid}-h` },
-      el("div", { class: "swatch-wrap" }, swatch, badges),
+      swatch,
       el("div", { class: "card-body" },
         el("header", { class: "card-head" },
           el("h3", { id: `${cid}-h`, text: f.name }),
           el("p", { class: "price" }, el("strong", { text: formatPence(f.pricePerMetrePence) }), el("span", { text: " / m" }))),
-        el("p", { class: "desc", text: f.description }),
+        el("p", { class: "spec-line", text: `${f.widthCm} cm wide · ${f.weightGsm} gsm` }),
+        facts.length ? el("p", { class: "facts-line", text: facts.join(" · ") }) : null,
         form, more));
     // Keep references to the parts updateStock changes, so it never searches the page.
-    this.cardRefs.set(f.id, { stock, msg, add, options });
+    this.cardRefs.set(f.id, { stock, msg, add, addBoth, pairLine, options });
     this.updateStock(f.id);
     return article;
+  }
+
+  /** The reversible pair this card's colour belongs to, or null. */
+  pairFor(f, colourId) {
+    return f.reversiblePairs.find((rp) => rp.colourId === colourId) || null;
+  }
+
+  /** "Graphite or Pearl": the colours of this fabric that belong to a pair. */
+  pairedColours(f) {
+    const names = [...new Set(f.reversiblePairs.map((rp) => (f.colours.find((c) => c.id === rp.colourId) || {}).name || rp.colourId))];
+    return names.length > 1 ? `${names.slice(0, -1).join(", ")} or ${names.at(-1)}` : names[0];
   }
 
   updateStock(fabricId) {
@@ -1181,11 +1253,18 @@ export class ShopView {
     const c = f.colours.find((x) => x.id === st.colourId);
     const out = c.stockMetres - c.inBasketMetres < 0.5;
     let text = c.stockMetres < 0.5 ? "Out of stock in this colour" : `${c.stockMetres} m in stock`;
-    if (c.inBasketMetres) text += ` · ${c.inBasketMetres} m in your basket`;
+    if (c.inBasketMetres) text += ` · ${c.inBasketMetres} m in your bag`;
     refs.stock.textContent = text;
     refs.stock.className = c.stockMetres < 3 ? "stock low" : "stock";
     refs.add.disabled = out;
-    refs.add.textContent = out ? (c.stockMetres < 0.5 ? "Out of stock" : "All in basket") : "Add to basket";
+    refs.add.textContent = out ? (c.stockMetres < 0.5 ? "Out of stock" : "All in bag") : "Add to bag";
+    if (refs.pairLine) {
+      const rp = this.pairFor(f, c.id);
+      refs.pairLine.textContent = rp
+        ? `${rp.side === "side1" ? "Plain" : "Statement face"}: ${rp.pairsWith.fabricName}, ${rp.pairsWith.colourName}`
+        : `Choose ${this.pairedColours(f)} for its pair.`;
+      refs.addBoth.disabled = !rp;
+    }
     for (const option of refs.options) {
       const col = f.colours.find((x) => x.id === option.colourId);
       option.label.className = col.stockMetres < 0.5 ? "colour-option is-out" : "colour-option";
@@ -1223,23 +1302,26 @@ export class ShopView {
     const b = s.basket;
     const list = this.$("#basket-lines");
     this.$("#basket-count").textContent = b.lineCount ? `${b.lineCount}` : "0";
-    this.$("#header-basket").setAttribute("aria-label", `Basket: ${b.lineCount} line${b.lineCount === 1 ? "" : "s"}, ${b.subtotal}`);
+    this.$("#header-basket").setAttribute("aria-label", `Bag: ${b.lineCount} line${b.lineCount === 1 ? "" : "s"}, ${b.subtotal}`);
     const chipTotal = this.$("#basket-chip-total");
     chipTotal.textContent = b.lineCount ? b.subtotal : "";
     chipTotal.hidden = b.lineCount === 0;
     this.$("#basket-subtotal").textContent = b.subtotal;
-    // A demo order just placed reads first, not "Your basket is empty".
+    // A demo order just placed reads first, not "Your bag is empty".
     this.$("#basket-empty").hidden = b.lineCount > 0 || !this.$("#confirmation").hidden;
     this.$("#basket-foot").hidden = b.lineCount === 0;
-    this.$("#checkout").hidden = b.lineCount === 0 && !this.review;
+    // "Check out" reveals the form; an emptied bag closes it again.
+    if (b.lineCount === 0 && !this.review) this.checkoutOpen = false;
+    this.$("#checkout").hidden = !(this.checkoutOpen || this.review);
+    this.$("#checkout-open").setAttribute("aria-expanded", String(Boolean(this.checkoutOpen)));
     list.replaceChildren(...b.lines.map((l) => this.basketLine(l)));
     this.renderBasketBar(b);
   }
 
   /**
-   * The basket part of the bottom bar on phones and tablets: the cuts and total with
-   * "Basket and checkout", or "Demo order placed" with "View order". With neither, the bar
-   * is the Ask button alone. js/ux.js draws it and hides it over the basket and checkout.
+   * The bottom bar on phones and tablets is for the bag only: the cuts and total with
+   * "Bag and checkout", or "Demo order placed" with "View order". With neither, there is no
+   * bar. js/ux.js draws it and hides it over the bag and checkout.
    *
    * :param b: basketSummary(), when the caller has it.
    */
@@ -1251,7 +1333,7 @@ export class ShopView {
     let href = "#basket";
     if (b.lineCount > 0) {
       status = `${b.lineCount} cut${b.lineCount === 1 ? "" : "s"} · ${b.subtotal}`;
-      label = "Basket and checkout";
+      label = "Bag and checkout";
     } else if (!this.$("#confirmation").hidden) {
       status = "Demo order placed";
       label = "View order";
@@ -1259,16 +1341,27 @@ export class ShopView {
     }
     total.textContent = status;
     total.hidden = !status;
-    // the header chip shows the same total from 380px, so CSS hides this line there
+    // the header chip shows the same total from 480px, so CSS hides this line there
     total.dataset.total = b.lineCount > 0 ? "1" : "0";
-    go.textContent = label || "Basket and checkout";
+    go.textContent = label || "Bag and checkout";
     go.setAttribute("href", href);
     go.hidden = !label;
-    globalThis.UX?.bar?.set({ status, mainLabel: label, mainHref: href });
+    // the bar is for the bag only: with nothing in it, there is no bar (Ask is in the header)
+    globalThis.UX?.bar?.set({ status, mainLabel: label, mainHref: href, show: Boolean(label) });
   }
 
-  /** "Basket and checkout" goes to the basket and its heading; "View order" to the receipt. */
+  /** "Bag and checkout" goes to the bag and its heading; "View order" to the receipt. */
   wireBasketBar() {
+    // "Check out" (the bag's primary action) reveals the checkout form and moves focus to it.
+    this.$("#checkout-open").addEventListener("click", () => {
+      this.checkoutOpen = true;
+      this.renderBasket();
+      const heading = this.$("#checkout-h");
+      if (globalThis.UX) {
+        globalThis.UX.reveal(this.$("#checkout"), { block: "start" });
+        globalThis.UX.reveal(heading, { focus: true, scroll: false });
+      } else heading.focus();
+    });
     this.$("#basket-bar-go").addEventListener("click", (event) => {
       if (!globalThis.UX) return;
       event.preventDefault();
@@ -1489,7 +1582,7 @@ export class ShopView {
       block("Deadstock", el("p", { text: shop.deadstock.summary }), list(shop.deadstock.rules)),
       block("Charity trims", el("p", { text: shop.charityTrims })),
       block("Cutting", list(shop.cutting.rules)),
-      Object.assign(block("Collection & post", el("dl", { class: "policy-dl" },
+      Object.assign(block("Collection and post", el("dl", { class: "policy-dl" },
         [f.pickup, f.post].map((x) => el("div", {}, el("dt", { text: x.label }), el("dd", { text: x.description }))))), { id: "policy-post" }),
       block("Returns", list(shop.returns)),
       block(`Opening hours · ${s.today.openingHours === "Closed" ? "Closed today" : `Open today ${s.today.openingHours}`}`, el("dl", { class: "hours" },
@@ -1498,10 +1591,9 @@ export class ShopView {
       block("Find us",
         el("address", {}, ...shop.address.lines.flatMap((l, i) => (i ? [el("br"), l] : [l]))),
         el("p", {}, el("a", { href: `mailto:${shop.email}`, text: shop.email }), el("br"), shop.phone),
-        el("p", { class: "fine", text: shop.address.note })),
+        el("p", { class: "fine", text: `Open today: ${s.today.openingHours === "Closed" ? "closed" : s.today.openingHours}` })),
     );
-    // One short line at the top; the footer says the rest (mills, origins and stock are examples).
-    this.$("#demo-notice").textContent = "Demo shop: nothing is charged or posted.";
+    // The demo status is said once on browsing screens (the footer) and again at checkout.
   }
 }
 
@@ -1530,13 +1622,4 @@ if (typeof document !== "undefined" && document.querySelector && document.queryS
   };
   takeBasketLink();
   globalThis.addEventListener?.("hashchange", takeBasketLink);
-  // The cloth strip under the hero scrolls sideways on narrow screens: while it overflows
-  // it takes keyboard focus, so it can be scrolled with the arrow keys too.
-  const strip = document.getElementById("cloth-strip");
-  if (strip && typeof ResizeObserver !== "undefined") {
-    new ResizeObserver(() => {
-      if (strip.scrollWidth > strip.clientWidth + 1) strip.setAttribute("tabindex", "0");
-      else strip.removeAttribute("tabindex");
-    }).observe(strip);
-  }
 }

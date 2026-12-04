@@ -240,10 +240,10 @@ class BridgeActionsTest {
       // £22.00 x 2.3 = £50.60.
       assert.deepEqual(rows, ["Fabric", "Cotton velvet", "Colour", "Midnight", "Length", "2.3 m", "Price per metre", "£22.00", "Price for this cut", "£50.60"]);
       assert.ok(BridgeActionsTest.find(document.body, (element) => element.textContent.includes("The assistant on 127.0.0.1:8080 asked us")));
-      assert.ok(BridgeActionsTest.find(document.body, (element) => element.textContent.includes("kept in your basket")));
-      BridgeActionsTest.byText("Add to my basket").dispatch("click");
-      BridgeActionsTest.byText("Added to your basket");
-      const link = BridgeActionsTest.byText("Open my basket at The Remnant Room");
+      assert.ok(BridgeActionsTest.find(document.body, (element) => element.textContent.includes("kept in your bag")));
+      BridgeActionsTest.byText("Add to my bag").dispatch("click");
+      BridgeActionsTest.byText("Added to your bag");
+      const link = BridgeActionsTest.byText("Open my bag at The Remnant Room");
       // Like the designers' bag window, the link always carries the cut. The shop adds only
       // what its basket lacks, so opening it now adds nothing twice.
       assert.ok(link.href.endsWith("/#basket=cotton-velvet:midnight:2.3"), link.href);
@@ -266,7 +266,7 @@ class BridgeActionsTest {
       assert.deepEqual(result.added, {fabricId: "cotton-velvet", colourId: "midnight", fabricName: "Cotton velvet", colourName: "Midnight", metres: 2.3, price: "£50.60"});
       assert.deepEqual(result.basket, {lineCount: 1, subtotal: "£50.60"});
       assert.equal(result.shopUrl, link.href);
-      assert.match(result.message, /is in the visitor's basket/);
+      assert.match(result.message, /is in the visitor's bag/);
       assert.ok(BridgeActionsTest.byText(result.reference));
     });
   }
@@ -278,10 +278,10 @@ class BridgeActionsTest {
   static async testWriteWithoutStorage() {
     BridgeActionsTest.freshWindow();
     const answer = BasketWindow.start({fabricId: "cotton-velvet", colourId: "midnight", metres: 2.3}, {callerOrigin: BridgeActionsTest.STUDIO});
-    assert.ok(BridgeActionsTest.find(document.body, (element) => element.textContent.includes("cannot hold a basket here")));
+    assert.ok(BridgeActionsTest.find(document.body, (element) => element.textContent.includes("cannot hold a bag here")));
     BridgeActionsTest.byText(BasketWindow.LINK_LABEL).dispatch("click");
-    BridgeActionsTest.byText("Not in a basket yet: open the shop to add it");
-    const link = BridgeActionsTest.byText("Open the shop with this in my basket");
+    BridgeActionsTest.byText("Not in a bag yet: open the shop to add it");
+    const link = BridgeActionsTest.byText("Open the shop with this in my bag");
     assert.ok(link.href.endsWith("/#basket=cotton-velvet:midnight:2.3"));
     // The link carries the line the shop page adds, through its own addToBasket.
     const shop = new ShopPage();
@@ -293,7 +293,7 @@ class BridgeActionsTest {
     assert.deepEqual(Object.keys(result), ["ok", "addedToBasket", "reference", "added", "shopUrl", "linkOpened", "message"]);
     assert.deepEqual([result.ok, result.addedToBasket, result.linkOpened], [true, false, false]);
     assert.equal(result.shopUrl, link.href);
-    assert.match(result.message, /^Not in a basket yet/);
+    assert.match(result.message, /^Not in a bag yet/);
   }
 
   /**
@@ -322,7 +322,7 @@ class BridgeActionsTest {
     const answer = BasketWindow.start({fabricId: "nylon-ripstop", colourId: "graphite", metres: 1}, {callerOrigin: BridgeActionsTest.STUDIO});
     BridgeActionsTest.byText("Cancel").dispatch("click");
     assert.deepEqual(await answer, {ok: false, reason: "The visitor cancelled in the shop's window. Nothing was added."});
-    assert.equal(BridgeActionsTest.find(document.body, (element) => element.textContent === "Add to my basket"), null);
+    assert.equal(BridgeActionsTest.find(document.body, (element) => element.textContent === "Add to my bag"), null);
   }
 
   /**
@@ -343,7 +343,7 @@ class BridgeActionsTest {
       ["a:b", "c:d:e", "Upper:case:1", "x:y:-1"],
     ]);
     assert.deepEqual(mixed.problems.map((p) => p.line), mixed.malformed);
-    assert.match(basketLinkProblem("a:b"), /isn't a basket line/);
+    assert.match(basketLinkProblem("a:b"), /isn't a bag line/);
     assert.match(basketLinkProblem("x:y:-1"), /metres/);
     assert.doesNotMatch(basketLinkProblem("Upper:case:1"), /search|Fabrics/);
     const many = Array.from({length: 25}, () => "cotton-poplin:white:0.5").join(",");
@@ -377,7 +377,7 @@ test("closing the window after adding still tells the chat the cut is in the bas
   BridgeActionsTest.freshWindow();
   await withStorage(new MemoryStorage(), () => withClosableWindow(async (close) => {
     const answer = BasketWindow.start({fabricId: "cotton-velvet", colourId: "midnight", metres: 2.3}, {callerOrigin: BridgeActionsTest.STUDIO});
-    BridgeActionsTest.byText("Add to my basket").dispatch("click");
+    BridgeActionsTest.byText("Add to my bag").dispatch("click");
     close();
     const result = await answer;
     assert.equal(result.ok, true);

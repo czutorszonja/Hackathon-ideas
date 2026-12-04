@@ -46,11 +46,6 @@
   --head-h: 64px;   /* sticky masthead on desktop */
   --bar-h: 0px;     /* set by ux.js from the action bar's real height */
 }
-/* The editorial chapters name their own families in css/editorial.css, which loads after this
-   file and sets --ed-* on :root. Until that file moves to the studio line, html:root (more
-   specific) keeps them in DM Sans. */
-html:root { --ed-disp: var(--font); --ed-name: var(--font); --ed-label: var(--font); }
-
 /* ---------------------------------------------------------------------------
    Base
    --------------------------------------------------------------------------- */
@@ -93,13 +88,10 @@ h1, h2, h3 { font-family: var(--display); font-weight: 500; color: var(--ink); l
 h3 { font-size: 1.1rem; line-height: 1.3; margin: 0 0 8px; }
 strong, b { font-weight: 600; }
 
-/* A 1px holographic hairline (decor), under the masthead and above the footer. */
-.inline-rule { height: 1px; background: var(--holo-line); }
-
 /* ---------------------------------------------------------------------------
    Masthead
    --------------------------------------------------------------------------- */
-.masthead { position: sticky; top: 0; z-index: 10; background: rgba(238, 240, 242, .86); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+.masthead { position: sticky; top: 0; z-index: 10; background: var(--ground); }
 .masthead-inner { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 68px; padding-block: 6px; }
 .brand { display: inline-flex; align-items: flex-end; gap: 12px; text-decoration: none; color: var(--ink); min-height: 44px; }
 .wordmark { display: block; height: 60px; width: auto; aspect-ratio: 1400 / 509; }
@@ -118,72 +110,6 @@ strong, b { font-weight: 600; }
 .btn:disabled { opacity: .55; cursor: not-allowed; }
 .linklike { display: inline-flex; align-items: center; background: none; border: 0; padding: 0 6px; font: inherit; font-weight: 600; color: var(--ice-ink); text-decoration: underline; text-decoration-color: currentColor; text-underline-offset: 4px; cursor: pointer; min-height: 44px; min-width: 44px; justify-content: center; }
 .linklike:hover { color: var(--ink); }
-
-/* ---------------------------------------------------------------------------
-   Hero
-   --------------------------------------------------------------------------- */
-.hero { padding: clamp(28px, 5vw, 64px) 0 12px; }
-.hero-grid { display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, .92fr); gap: clamp(24px, 4vw, 56px); align-items: center; }
-.eyebrow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 0 0 18px; font: 600 12px/1.4 var(--accent-font); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-2); }
-/* a dark chip with the ice LED dot */
-.eyebrow-tag { display: inline-flex; align-items: center; gap: 8px; font: 600 12px/1 var(--accent-font); letter-spacing: .12em; text-transform: uppercase; color: var(--on-dark); background: var(--graphite); padding: 8px 12px 8px 10px; border-radius: 999px; }
-.eyebrow-tag::before { content: ""; flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--ice); box-shadow: 0 0 6px var(--ice); }
-h1 { font-weight: 700; font-size: clamp(2rem, 4.6vw, 3.4rem); line-height: 1.08; margin: 0 0 22px; max-width: 14ch; text-wrap: balance; overflow-wrap: anywhere; }
-.lede { font-size: 1.02rem; color: var(--ink); max-width: 56ch; margin: 0 0 14px; }
-.scope-note { font-size: .86rem; line-height: 1.6; color: var(--ink); max-width: 58ch; margin: 18px 0 0; padding: 10px 14px; background: var(--surface-2); border: 1px dashed var(--line-strong); border-radius: var(--radius); }
-.scope-note b { color: var(--ink); }
-.hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin: 24px 0 22px; }
-.privacy-note { font-size: .84rem; line-height: 1.6; color: var(--ink-2); max-width: 60ch; margin: 0; padding: 2px 0 2px 14px; border-left: 2px solid var(--ice-ink); }
-
-/* The opening: one full-look image (ORBIT, from the 3D renderer's stills; WP-9's editorial.css
-   may refine it). A near-black frame with a muted colour field from the look's palette; the
-   image keeps its 2:3 shape and its space is reserved, so nothing shifts while it loads. */
-.hero-art { position: relative; margin: 0; padding: 18px 18px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); box-shadow: var(--shadow); }
-.opening-frame { position: relative; margin: 0; height: 100%; display: grid; grid-template-rows: minmax(0, 1fr) auto; overflow: hidden; border-radius: 22px;
-  background: linear-gradient(#F6F7F9, #E8EBEE 55%, #CFD4DA); box-shadow: 0 24px 40px -28px rgba(20, 23, 28, .55); }
-/* the still's own studio grey runs on round it, so the figure stands in one space */
-.ed-opening { position: relative; display: block; min-height: 0; }
-.ed-opening img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; max-width: none; object-fit: contain; object-position: 50% 100%; color: #3D434C; font-size: .8rem; }
-.opening-caption { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 0; padding: 12px 18px 14px; background: #121317; color: #F3F5F7; }
-.opening-name { font: 600 .82rem/1 var(--accent-font); letter-spacing: .2em; text-transform: uppercase; color: #F3F5F7; }
-.opening-line { font-size: .82rem; line-height: 1.4; color: #C9CED6; }
-/* The monogram on a white plate with a fine steel ring. */
-.art-stamp { position: absolute; z-index: 4; display: grid; place-items: center; width: 96px; height: 96px; right: -16px; top: -22px; padding: 10px; border-radius: 50%; background: #FFFFFF; box-shadow: 0 0 0 2px #FFFFFF, 0 0 0 3.5px #9CA3AD, 0 12px 24px -14px rgba(20, 23, 28, .6); }
-.art-stamp img { display: block; width: 100%; height: 100%; }
-/* A ring light behind the frame (decor; desktop only, so it never crosses text). */
-.hero-media { isolation: isolate; }
-@media (min-width: 820px) {
-  .hero-media::before { content: ""; position: absolute; z-index: -1; left: 50%; top: 50%; width: 112%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; pointer-events: none;
-    background: radial-gradient(circle at 50% 50%, transparent 0 66%, rgba(255, 255, 255, .55) 67.5%, rgba(255, 255, 255, .95) 69% 69.6%, rgba(255, 255, 255, .5) 70.8%, transparent 72.5%); }
-}
-
-/* promises + bands */
-.promises { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.25fr); gap: 14px; margin-top: clamp(28px, 4vw, 48px); }
-.promise { position: relative; padding: 20px 18px 16px 20px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); }
-.promise::before { content: ""; position: absolute; left: 0; top: 18px; bottom: 18px; width: 3px; border-radius: 0 3px 3px 0; background: var(--chrome); }
-.promise-h { font-size: 1.05rem; line-height: 1.2; margin: 0 0 8px; }
-.promise p { margin: 0; font-size: .86rem; color: var(--ink-2); }
-.bands { padding: 18px; background: var(--graphite); color: var(--on-dark); border-radius: 14px; position: relative; overflow: hidden; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08); }
-.bands::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--holo-line); }
-.bands-label { margin: 0 0 10px; font: 600 12px/1 var(--accent-font); letter-spacing: .12em; text-transform: uppercase; color: var(--ice); }
-.band-list { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; list-style: none; margin: 0 0 12px; padding: 0; }
-.band-list li { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 2px 7px; border-radius: 8px; background: rgba(255, 255, 255, .04); box-shadow: inset 0 0 0 1px rgba(174, 181, 191, .35); }
-.band-list b { font: 700 1.1rem/1 var(--display); color: var(--on-dark); }
-.bands-label span { font: 500 12px/1 var(--mono); letter-spacing: .03em; text-transform: none; color: var(--on-dark-2); }
-.band-list span { font-size: 12px; line-height: 1.2; text-align: center; color: var(--on-dark-2); white-space: nowrap; }
-.bands-note { margin: 0; font-size: .8rem; line-height: 1.55; color: var(--on-dark); }
-.bands-note em { font-style: italic; color: var(--ice); }
-.bands :focus-visible { outline-color: var(--ice); box-shadow: none; }
-
-@media (max-width: 1000px) {
-  .promises { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .bands { grid-column: 1 / -1; }
-}
-@media (max-width: 460px) {
-  .art-stamp { width: 72px; height: 72px; padding: 8px; right: -6px; top: -16px; }
-  .band-list { gap: 4px; }
-  .band-list span { font-size: 12px; letter-spacing: -.03em; }
-}
 
 /* ---------------------------------------------------------------------------
    Panels: clean studio cards with a holographic hairline on the top edge
@@ -671,25 +597,9 @@ body > dialog button { margin-right: 8px; }
 /* ---------------------------------------------------------------------------
    Footer
    --------------------------------------------------------------------------- */
-/* Sign-off: the wordmark large, on a recessed pearl band (the wordmark reads on light grounds). */
-.signoff { margin-top: 56px; padding: clamp(28px, 5vw, 56px) 0 clamp(24px, 4vw, 40px); background: var(--ground-2); border-top: 1px solid var(--line); }
-.signoff-inner { display: flex; flex-direction: column; align-items: center; gap: 18px; text-align: center; }
-.signoff-wordmark { display: block; width: min(760px, 100%); height: auto; aspect-ratio: 1400 / 509; }
-.signoff-line { margin: 0; max-width: 46ch; font: 500 clamp(.98rem, 2vw, 1.2rem)/1.45 var(--display); letter-spacing: -.01em; color: var(--ink); text-wrap: balance; }
-.signoff-line em { font-style: normal; color: var(--ice-ink); }
-.footer { margin-top: 0; background: var(--graphite); color: var(--on-dark); font-size: .86rem; }
-.footer-grid { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 32px; padding: 36px 0 48px; }
-.footer-brand { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }
-/* The logo plate: the monogram unchanged, on a round white plate with a steel and a gold ring. */
-.footer-stamp { display: grid; place-items: center; width: 112px; height: 112px; padding: 11px; border-radius: 50%; background: #FFFFFF; box-shadow: 0 0 0 1px #C6CBD2, 0 0 0 2px #C8A866, 0 12px 26px -12px rgba(0, 0, 0, .7); }
-.footer-mark { display: block; width: 100%; height: 100%; }
-.footer-motto { margin: 0; font: 500 1.05rem/1.3 var(--display); letter-spacing: -.01em; color: var(--on-dark); text-wrap: balance; }
-.footer-text p { margin: 0 0 10px; max-width: 72ch; }
-.footer-small { color: var(--on-dark-2); font-size: .8rem; }
-.footer a { color: var(--ice); text-decoration-color: currentColor; }
-.footer a:hover { color: #fff; }
-.footer :focus-visible { outline-color: var(--ice); box-shadow: none; }
-@media (max-width: 700px) { .footer-grid { grid-template-columns: 1fr; gap: 18px; } .footer-brand { flex-direction: row; align-items: center; gap: 20px; } .footer-stamp { width: 88px; height: 88px; padding: 9px; flex: none; } }
+/* The footer: on pale stone below every view (css/home.css styles its parts). */
+.footer { background: var(--ground-2); color: var(--ink-2); font-size: var(--fs-small); border-top: 1px solid var(--line); }
+.privacy-note, .scope-note { max-width: 72ch; color: var(--ink-2); }
 
 /* ---------------------------------------------------------------------------
    Print-at-home view
@@ -777,54 +687,6 @@ html:has(body.has-ux-bar) { scroll-padding-bottom: calc(var(--bar-h) + 8px); }
 /* ===========================================================================
    Studio layout on top of the kit: one job per screen on a phone
    =========================================================================== */
-
-/* hero: tag, headline, banner slot, one line, one action, privacy in one line */
-.hero-actions { flex-direction: column; align-items: flex-start; gap: 4px; margin: 22px 0 12px; }
-.hero-actions .btn.primary { min-height: 52px; padding-inline: 26px; }
-.hero-alt { display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px; font-weight: 600; }
-.hero-privacy { max-width: 60ch; font-size: .86rem; color: var(--ink-2); }
-.hero-privacy > .more__sum { color: var(--ink-2); line-height: 1.45; }
-.hero-privacy .privacy-note { margin: 4px 0 12px; }
-.hero-privacy .scope-note { margin: 0 0 8px; }
-.hero-media .hero-art { height: 100%; }
-.hero-media .art-stamp { right: -8px; }
-.promise.more--chip { padding: 0; background: none; border: 0; box-shadow: none; }
-.promise.more--chip::before { content: none; }
-.promise.more--chip > p { margin: 8px 0 0; font-size: .86rem; color: var(--ink-2); }
-@media (min-width: 820px) {
-  /* desktop: the promises stay as cards (open by default), the bands card beside them */
-  .promise.more--chip { position: relative; padding: 14px 18px 16px 20px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); }
-  .promise.more--chip::before { content: ""; position: absolute; left: 0; top: 18px; bottom: 18px; width: 3px; border-radius: 0 3px 3px 0; background: var(--chrome); }
-  .promise.more--chip > .more__sum { display: flex; padding: 0; border: 0; background: none; font: 500 1.02rem/1.25 var(--display); letter-spacing: -.01em; color: var(--ink); }
-}
-@media (max-width: 819px) {
-  .hero { padding: 14px 0 6px; }
-  .hero-grid { grid-template-columns: 1fr; gap: 0; }
-  .hero-copy { display: contents; }
-  .hero-copy > *, .hero-media { grid-column: 1; }
-  .eyebrow { order: 1; margin: 0 0 10px; }
-  .hero h1 { order: 2; margin: 0 0 14px; max-width: none; font-size: clamp(1.7rem, 7.2vw, 3.2rem); line-height: 1.12; }
-  /* sized by width so it stays 16:10: at most 34% of the screen, and small enough on short
-     phones (375x667) that "Start with your measurements" clears the bottom bar */
-  .hero-media { order: 3; width: clamp(220px, min(34svh * 1.6, (100svh - 480px) * 1.6), 100%); margin: 0 auto 14px; }
-  .hero .lede { order: 4; margin: 0 0 14px; }
-  .hero-actions { order: 5; align-items: stretch; margin: 0 0 4px; gap: 0; width: 100%; max-width: 440px; }
-  .hero-actions .btn { width: 100%; }
-  .hero-actions .btn.primary { min-height: 48px; }
-  .hero-alt { align-self: center; }
-  .hero-privacy { order: 6; }
-  /* the stamp sits small on the panel's top right corner, over the backdrop and clear of the figure */
-  .hero-media .art-stamp { width: 48px; height: 48px; padding: 5px; right: -6px; top: -12px; box-shadow: 0 0 0 1.5px #FFFFFF, 0 0 0 2.5px #9CA3AD, 0 8px 16px -10px rgba(20, 23, 28, .6); }
-  /* the fit card's band strip already shows A-F */
-  .promises { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
-  .promises .bands { display: none; }
-  .promise.more--chip[open] { flex: 1 1 100%; order: -1; }
-}
-/* very narrow phones (320 px): a smaller banner and lede, so the one action clears the bar */
-@media (max-width: 359px) {
-  .hero-media { width: clamp(180px, min(34svh * 1.6, (100svh - 520px) * 1.6), 100%); }
-  .hero .lede { font-size: .9rem; }
-}
 
 /* measure */
 .measure-source { margin: 0 0 14px; font-size: .88rem; color: var(--ink-2); }
@@ -927,18 +789,9 @@ body.has-ux-bar #assistant > .ux-back { display: none; }
 
 /* assistant: the agent list folds away on phones (the runtime opens it with Developer) */
 .agents-more > .more__sum { color: var(--ink-2); }
-@media (max-width: 819px) {
-  .signoff { margin-top: 20px; padding: 20px 0 22px; }
-  .footer-grid { padding: 24px 0 28px; }
-}
-/* footer: the bar's room goes under the dark footer, not under the page */
+/* footer: the bar's room goes under the footer, not under the page */
 body.has-ux-bar { padding-bottom: 0; }
 body.has-ux-bar .footer { padding-bottom: calc(var(--bar-h) + env(safe-area-inset-bottom)); }
-/* footer */
-.footer-lead { font-weight: 600; }
-.footer-links { display: flex; flex-wrap: wrap; gap: 0 18px; }
-.footer-links a { display: inline-flex; align-items: center; min-height: 44px; }
-.footer-more { margin-top: 2px; }
 @media (max-width: 600px) {
   .panel { margin-block: 16px; }
   .panel::before { left: 18px; right: 18px; }
@@ -971,32 +824,11 @@ body.has-ux-bar .footer { padding-bottom: calc(var(--bar-h) + env(safe-area-inse
 }
 @media (max-width: 359px) {
   /* the one action keeps to one line, so the text link under it clears the bar */
-  .hero-actions .btn.primary { font-size: .84rem; letter-spacing: 0; padding-inline: 14px; white-space: nowrap; }
-  .hero h1, .hero .lede, .hero-media { margin-bottom: 10px; }
   /* which side out: too narrow for one line each, so both labels may wrap */
   .preview-more-body .seg span { white-space: normal; }
   /* outfit rows: Edit and remove get a row of their own, so piece names keep the width */
   .module-row { grid-template-columns: 44px minmax(0, 1fr); grid-template-areas: "dots name" "dots meta" "btns btns"; }
   .module-row > .module-btns { justify-self: end; }
-}
-
-/* ===========================================================================
-   The opening (homepage): ORBIT full length in a near-black frame
-   =========================================================================== */
-.hero-media.hero-opening { aspect-ratio: 4 / 5; max-height: 640px; margin-inline: auto; }
-.hero-media.hero-opening::before { content: none; }
-.chapters { margin: 0; }
-.chapters-fallback { margin-block: 18px 0; font-size: .92rem; }
-.chapters-fallback:only-child a { font-weight: 600; }
-@media (max-width: 819px) {
-  /* a full-width portrait frame: the whole silhouette first and as large as the screen allows,
-     with the one action still above the bottom bar; the name sits over the foot of the picture */
-  .hero-media.hero-opening { aspect-ratio: auto; width: 100%; height: clamp(400px, calc(100svh - 360px), 600px); max-height: none; margin: 0 0 14px; }
-  .hero-grid:has(.hero-opening) .hero-actions { order: 4; margin-bottom: 14px; }
-  .hero-grid:has(.hero-opening) .lede { order: 5; }
-  .opening-frame { border-radius: 18px; grid-template-rows: minmax(0, 1fr); }
-  .opening-caption { position: absolute; left: 0; bottom: 0; padding: 6px 12px 8px; border-top-right-radius: 10px; background: rgba(18, 19, 23, .82); }
-  .opening-line { display: none; }
 }
 
 /* ===========================================================================
@@ -1206,8 +1038,8 @@ dialog.lookbook :focus-visible { outline-color: var(--ice); box-shadow: none; }
 .confirm-dialog h2 { margin: 0 0 8px; font-size: 1.2rem; }
 .engine-progress { width: 100%; height: 8px; accent-color: var(--ice-ink); }
 .engine-files { display: grid; gap: 6px; list-style: none; margin: 8px 0 0; padding: 0; }
-.footer-credits { margin: 10px 0 0; font-size: .78rem; line-height: 1.55; color: var(--on-dark-2); max-width: 70ch; }
-.footer-credits a { color: var(--ice); }
+.footer-credits { margin: 10px 0 0; font-size: var(--fs-small); line-height: 1.55; color: var(--ink-3); max-width: 70ch; }
+.footer-credits a { color: var(--ink); }
 
 /* ===========================================================================
    Dark theme: the studio line on a warm near-black floor. Follows the system setting
@@ -1242,21 +1074,19 @@ dialog.lookbook :focus-visible { outline-color: var(--ice); box-shadow: none; }
   :root:not([data-theme="light"]) .masthead { background: rgba(20, 19, 18, .9); }
   :root:not([data-theme="light"]) :focus-visible { box-shadow: 0 0 0 8px var(--ground); }
   :root:not([data-theme="light"]) :is(.designer, .collective-start) { background: var(--surface-2); }
-  :root:not([data-theme="light"]) :is(.fit-card, .bands, .footer) { background: #24221F; }
+  :root:not([data-theme="light"]) :is(.fit-card, .footer) { background: #24221F; }
   :root:not([data-theme="light"]) .btn.primary { background: var(--ink); border-color: var(--ink); color: var(--on-ink); box-shadow: none; }
   :root:not([data-theme="light"]) .btn.primary:hover { background: #FFFFFF; border-color: #FFFFFF; color: var(--on-ink); }
-  :root:not([data-theme="light"]) .footer-stamp { box-shadow: 0 0 0 1px var(--line), 0 0 0 2px var(--silver), 0 12px 26px -12px rgba(0, 0, 0, .7); }
-  :root:not([data-theme="light"]) :is(.wordmark, .signoff-wordmark) { filter: none; background: #F6F2EA; border-radius: 8px; padding: 4px 10px; object-fit: contain; }
+  :root:not([data-theme="light"]) .wordmark { filter: none; background: #F6F2EA; border-radius: 8px; padding: 4px 10px; object-fit: contain; }
   :root:not([data-theme="light"]) #agent-app { --ns-bg: #262421; --ns-fg: #F2EEE7; --ns-primary: #F2EEE7; --ns-accent: #C9C3B9; --ns-border: #3A3733; --ns-panelbg: #262421; --ns-msgbg: #2F2D2A; --ns-muted: #A39D93; }
   :root:not([data-theme="light"]) #agent-app :is(.ns-send, .ns-settings-body button:not(.ghost), .ns-consent-actions button:not(.ghost), .ns-w-btn:not(.ghost)) { color: #141312; background: #F2EEE7; border-color: #F2EEE7; }
 }
 :root[data-theme="dark"] .masthead { background: rgba(20, 19, 18, .9); }
 :root[data-theme="dark"] :focus-visible { box-shadow: 0 0 0 8px var(--ground); }
 :root[data-theme="dark"] :is(.designer, .collective-start) { background: var(--surface-2); }
-:root[data-theme="dark"] :is(.fit-card, .bands, .footer) { background: #24221F; }
+:root[data-theme="dark"] :is(.fit-card, .footer) { background: #24221F; }
 :root[data-theme="dark"] .btn.primary { background: var(--ink); border-color: var(--ink); color: var(--on-ink); box-shadow: none; }
 :root[data-theme="dark"] .btn.primary:hover { background: #FFFFFF; border-color: #FFFFFF; color: var(--on-ink); }
-:root[data-theme="dark"] .footer-stamp { box-shadow: 0 0 0 1px var(--line), 0 0 0 2px var(--silver), 0 12px 26px -12px rgba(0, 0, 0, .7); }
-:root[data-theme="dark"] :is(.wordmark, .signoff-wordmark) { filter: none; background: #F6F2EA; border-radius: 8px; padding: 4px 10px; object-fit: contain; }
+:root[data-theme="dark"] .wordmark { filter: none; background: #F6F2EA; border-radius: 8px; padding: 4px 10px; object-fit: contain; }
 :root[data-theme="dark"] #agent-app { --ns-bg: #262421; --ns-fg: #F2EEE7; --ns-primary: #F2EEE7; --ns-accent: #C9C3B9; --ns-border: #3A3733; --ns-panelbg: #262421; --ns-msgbg: #2F2D2A; --ns-muted: #A39D93; }
 :root[data-theme="dark"] #agent-app :is(.ns-send, .ns-settings-body button:not(.ghost), .ns-consent-actions button:not(.ghost), .ns-w-btn:not(.ghost)) { color: #141312; background: #F2EEE7; border-color: #F2EEE7; }

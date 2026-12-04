@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>The Remnant Room — rescued deadstock fabric, cut to order</title>
+  <title>The Remnant Room: deadstock fabric, cut to your length</title>
   <meta name="description" content="Deadstock fabric for the SZUGAR collective: lamé, foils, holographic PU, ripstop, mesh and clear TPU, plus wool, silk and cotton basics, with reversible statement-and-plain pairs, cut to order in 10 cm steps. A demo shop.">
-  <meta name="theme-color" content="#2C3A45">
+  <meta name="theme-color" content="#F6F2EA">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="preload" href="fonts/dm-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/base.css">
@@ -13,183 +13,106 @@
   <script src="js/ux.js" defer></script>
 </head>
 <body>
-  <a class="skip" href="#main">Skip to the fabrics</a>
+  <a class="skip" href="#fabrics">Skip to content</a>
 
   <header class="masthead">
     <div class="wrap masthead-inner">
       <a class="brand" href="./" aria-label="The Remnant Room, home">
         <svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true">
-          <!-- a chrome bobbin wound with ice thread -->
-          <defs>
-            <linearGradient id="bobbin-chrome" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0" stop-color="#FFFFFF"/><stop offset=".35" stop-color="#C9CED6"/><stop offset=".62" stop-color="#7D848F"/><stop offset="1" stop-color="#F1F3F5"/>
-            </linearGradient>
-          </defs>
-          <circle cx="20" cy="20" r="17" fill="url(#bobbin-chrome)"/>
-          <circle cx="20" cy="20" r="12" fill="none" stroke="#7FD8E6" stroke-width="2"/>
-          <circle cx="20" cy="20" r="9" fill="none" stroke="#18222B" stroke-opacity=".35" stroke-width=".8"/>
-          <circle cx="20" cy="20" r="5.5" fill="#18222B"/>
-          <circle cx="20" cy="20" r="1.8" fill="#C9CED6"/>
+          <!-- a spool of thread seen from above: flat, slate and silver -->
+          <circle cx="20" cy="20" r="18" fill="#ECE6DC" stroke="#2C3A45" stroke-width="1.5"/>
+          <circle cx="20" cy="20" r="12.5" fill="#A7ABB0"/>
+          <circle cx="20" cy="20" r="9" fill="none" stroke="#2C3A45" stroke-opacity=".35" stroke-width=".8"/>
+          <circle cx="20" cy="20" r="4.5" fill="#2C3A45"/>
         </svg>
         <span class="brand-name">The Remnant Room</span>
       </a>
       <nav aria-label="Sections" class="site-nav">
         <a href="#fabrics">Fabrics</a>
-        <a href="#policies">Deadstock &amp; policies</a>
-        <a href="#assistant" data-ux-ask>Assistant</a>
       </nav>
-      <a class="basket-chip" id="header-basket" href="#basket" aria-label="Basket">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1.4 11H6.4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 8a3 3 0 0 1 6 0" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
-        <span class="chip-label">Basket</span>
+      <a class="basket-chip" id="header-basket" href="#basket" aria-label="Bag">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1.4 11H6.4z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M9 8a3 3 0 0 1 6 0" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
+        <span class="chip-label">Bag</span>
         <span class="chip-total" id="basket-chip-total" hidden></span>
         <span class="chip-count" id="basket-count">0</span>
       </a>
+      <button type="button" class="ask-btn" id="ask-open" data-ux-ask aria-controls="assistant">Ask</button>
     </div>
   </header>
 
-  <main id="main">
-    <section class="hero wrap" aria-labelledby="hero-h">
-      <div class="hero-text">
-      <p class="eyebrow">Deadstock fabric · SZUGAR collective</p>
-      <h1 id="hero-h">Technical deadstock, cut to the length you need.</h1>
-      <p class="lede">Lamé, foils, ripstop and mesh left over from other people's runs, plus wool, silk and cotton basics. Cut by hand from 0.5&nbsp;m. When a colour is gone, it is gone.</p>
-      <p class="hero-cta"><a class="btn btn-primary" href="#fabrics">Browse fabrics</a></p>
-      <p class="demo-notice" id="demo-notice"></p>
-      <p class="today today--wide" id="year-note"></p>
-      </div>
-      <svg class="hero-art" viewBox="0 0 420 300" aria-hidden="true" focusable="false">
-        <!-- a rack of five rolls on a slate rail: lamé, pearl holo, ripstop, organza, clear TPU -->
-        <defs>
-          <linearGradient id="art-cyl" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0" stop-color="#000" stop-opacity=".2"/><stop offset=".28" stop-color="#fff" stop-opacity=".4"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".24"/>
-          </linearGradient>
-          <linearGradient id="art-chrome" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0" stop-color="#7D848F"/><stop offset=".2" stop-color="#F1F3F5"/><stop offset=".3" stop-color="#FFFFFF"/><stop offset=".56" stop-color="#9CA3AD"/><stop offset=".8" stop-color="#5A616B"/><stop offset="1" stop-color="#C9CED6"/>
-          </linearGradient>
-          <linearGradient id="art-holo" x1="0" y1="0" x2=".4" y2="1">
-            <stop offset="0" stop-color="#CDBFEA"/><stop offset=".35" stop-color="#BFD8F2"/><stop offset=".65" stop-color="#B5E3DF"/><stop offset="1" stop-color="#F1CBD3"/>
-          </linearGradient>
-          <linearGradient id="art-shot" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stop-color="#C7C0D8"/><stop offset=".5" stop-color="#BFD6DF"/><stop offset="1" stop-color="#C7C0D8"/>
-          </linearGradient>
-          <pattern id="art-ripstop" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="#2E333B"/><path d="M0 .5h6M.5 0v6" stroke="#fff" stroke-opacity=".2" stroke-width="1"/></pattern>
-          <radialGradient id="art-glow" cx=".5" cy=".5" r=".5">
-            <stop offset=".78" stop-color="#fff" stop-opacity="0"/><stop offset=".86" stop-color="#fff" stop-opacity=".9"/><stop offset=".9" stop-color="#fff" stop-opacity="0"/>
-          </radialGradient>
-        </defs>
-        <!-- ring light behind the rack (decor) -->
-        <circle cx="210" cy="152" r="136" fill="url(#art-glow)"/>
-        <circle cx="210" cy="152" r="118" fill="none" stroke="#fff" stroke-opacity=".95" stroke-width="2.5"/>
-        <!-- 1 lamé -->
-        <rect x="40" y="88" width="56" height="170" rx="4" fill="url(#art-chrome)"/>
-        <ellipse cx="68" cy="88" rx="28" ry="8" fill="#E9ECEF" stroke="#9CA3AD"/>
-        <ellipse cx="68" cy="88" rx="7" ry="2.4" fill="#18222B"/>
-        <!-- 2 pearl holo -->
-        <rect x="112" y="58" width="56" height="200" rx="4" fill="url(#art-holo)"/>
-        <rect x="112" y="58" width="56" height="200" rx="4" fill="url(#art-cyl)"/>
-        <ellipse cx="140" cy="58" rx="28" ry="8" fill="#ECE8F4" stroke="#B9B2CC"/>
-        <ellipse cx="140" cy="58" rx="7" ry="2.4" fill="#18222B"/>
-        <!-- 3 graphite ripstop -->
-        <rect x="184" y="108" width="56" height="150" rx="4" fill="url(#art-ripstop)"/>
-        <rect x="184" y="108" width="56" height="150" rx="4" fill="url(#art-cyl)"/>
-        <ellipse cx="212" cy="108" rx="28" ry="8" fill="#3E444D" stroke="#22262C"/>
-        <ellipse cx="212" cy="108" rx="7" ry="2.4" fill="#C9CED6"/>
-        <!-- 5 clear TPU, behind the sheer organza drape -->
-        <rect x="328" y="118" width="56" height="140" rx="4" fill="#FFFFFF" fill-opacity=".55" stroke="#9CA3AD" stroke-width="1.2"/>
-        <path d="M338 128l14 120M356 128l14 120" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".9"/>
-        <ellipse cx="356" cy="118" rx="28" ry="8" fill="#F4F6F8" fill-opacity=".8" stroke="#9CA3AD" stroke-width="1.2"/>
-        <ellipse cx="356" cy="118" rx="7" ry="2.4" fill="#18222B"/>
-        <!-- 4 iridescent organza, with a sheer length drawn off the roll -->
-        <rect x="256" y="72" width="56" height="186" rx="4" fill="url(#art-shot)" fill-opacity=".85"/>
-        <rect x="256" y="72" width="56" height="186" rx="4" fill="url(#art-cyl)"/>
-        <ellipse cx="284" cy="72" rx="28" ry="8" fill="#E4E0EE" stroke="#A9A2BF"/>
-        <ellipse cx="284" cy="72" rx="7" ry="2.4" fill="#18222B"/>
-        <path d="M300 150c26 4 44 22 58 52s20 46 40 56h-62c-10-30-22-62-36-108z" fill="#C7C0D8" fill-opacity=".45" stroke="#fff" stroke-opacity=".7"/>
-        <!-- slate rail with its ice LED line -->
-        <rect x="16" y="258" width="388" height="14" rx="7" fill="#18222B"/>
-        <rect x="28" y="259" width="364" height="1.5" rx=".75" fill="#7FD8E6"/>
-        <rect x="40" y="272" width="10" height="14" fill="#22303B"/>
-        <rect x="370" y="272" width="10" height="14" fill="#22303B"/>
-        <!-- swing tag on an ice thread, hung from the ripstop roll -->
-        <path d="M216 109c10 22 12 48 8 84" fill="none" stroke="#7FD8E6" stroke-width="1.5"/>
-        <g transform="translate(170 186) rotate(-7)">
-          <path d="M0 0h54l12 14-12 14H0z" fill="#FAFBFC" stroke="#18222B" stroke-width="1.5"/>
-          <circle cx="56" cy="14" r="3" fill="none" stroke="#18222B" stroke-width="1.5"/>
-          <text x="8" y="19" style="font-family: var(--display)" font-size="13" font-weight="600" fill="#18222B">0.5 m</text>
-        </g>
-      </svg>
-      <ul class="cloth-strip" id="cloth-strip" aria-label="Cloth in the shop">
-        <li><span class="swatch swatch--chrome" style="--c:#c9ced6" aria-hidden="true"></span>Lamé</li>
-        <li><span class="swatch swatch--holo" style="--c:#e6e3de" aria-hidden="true"></span>Holographic PU</li>
-        <li><span class="swatch swatch--ripstop" style="--c:#2e333b" aria-hidden="true"></span>Ripstop</li>
-        <li><span class="swatch swatch--organza" style="--c:#c7c0d8" aria-hidden="true"></span>Organza</li>
-        <li><span class="swatch swatch--tpu" style="--c:#d6dde2" aria-hidden="true"></span>Clear TPU</li>
-        <li><span class="swatch swatch--mesh" style="--c:#2e333b" aria-hidden="true"></span>Mesh</li>
-      </ul>
+  <main id="main" tabindex="-1">
+    <section class="intro wrap" aria-labelledby="hero-h">
+      <h1 id="hero-h">Deadstock fabric, cut to your length</h1>
     </section>
 
     <div class="wrap layout">
       <section class="catalogue" id="fabrics" aria-labelledby="fabrics-h">
-        <div class="section-head">
-          <h2 id="fabrics-h" tabindex="-1">Fabrics</h2>
-          <p class="results-count" id="results-count" role="status"></p>
-        </div>
+        <h2 id="fabrics-h" class="sr-only" tabindex="-1">Fabrics</h2>
 
         <form class="filters" id="filters" role="search" aria-label="Filter fabrics">
-          <div class="field field-query">
-            <label for="f-query">Search</label>
-            <input id="f-query" type="search" name="query" placeholder="Search fabric, colour or use" autocomplete="off">
+          <div class="search-row">
+            <div class="field field-query">
+              <label for="f-query" class="sr-only">Search fabrics</label>
+              <input id="f-query" type="search" name="query" placeholder="Search fabric or colour" autocomplete="off">
+            </div>
+            <button type="button" class="btn btn-quiet filters-toggle" id="filters-toggle" aria-expanded="false" aria-controls="filters-more">More filters</button>
           </div>
-          <div class="filter-row">
-            <button type="button" class="btn btn-quiet filters-toggle" id="filters-toggle" aria-expanded="false" aria-controls="filters-more">Filters</button>
-            <button type="button" class="chip" id="chip-pairs" aria-pressed="false" aria-describedby="chip-pairs-hint">⇄ Reversible pairs</button>
-            <p class="chip-hint" id="chip-pairs-hint">A statement face for side&nbsp;1 and a matte plain for side&nbsp;2, of the same weight.</p>
+          <div class="quick-chips" id="cloth-strip" role="group" aria-label="Quick filters">
+            <button type="button" class="chip" id="chip-pairs" aria-pressed="false" aria-describedby="chip-pairs-hint">Reversible pairs</button>
+            <button type="button" class="chip chip--cloth" id="chip-lame" aria-pressed="false"><span class="swatch swatch--chrome" style="--c:#c9ced6" aria-hidden="true"></span>Lamé</button>
+            <button type="button" class="chip chip--cloth" id="chip-satin" aria-pressed="false"><span class="swatch swatch--sheen" style="--c:#3e444d" aria-hidden="true"></span>Satin</button>
+            <button type="button" class="chip chip--cloth" id="chip-crepe" aria-pressed="false"><span class="swatch swatch--crepe" style="--c:#6e2a33" aria-hidden="true"></span>Crepe</button>
+            <button type="button" class="chip chip--cloth" id="chip-organza" aria-pressed="false"><span class="swatch swatch--organza" style="--c:#c7c0d8" aria-hidden="true"></span>Organza</button>
+            <button type="button" class="chip chip--cloth" id="chip-mesh" aria-pressed="false"><span class="swatch swatch--mesh" style="--c:#2e333b" aria-hidden="true"></span>Mesh</button>
           </div>
+          <p class="chip-hint" id="chip-pairs-hint" hidden>Each pair is a statement face and a matching plain, the same weight. Add both in the same length.</p>
           <div class="filters-more" id="filters-more" data-open="false">
-          <div class="field">
-            <label for="f-fibre">Fibre</label>
-            <select id="f-fibre" name="fibre"><option value="">Any fibre</option></select>
-          </div>
-          <div class="field">
-            <label for="f-colour">Colour</label>
-            <select id="f-colour" name="colourFamily"><option value="">Any colour</option></select>
-          </div>
-          <div class="field">
-            <label for="f-width">Width</label>
-            <select id="f-width" name="minWidthCm"><option value="">Any width</option></select>
-          </div>
-          <div class="field">
-            <label for="f-goodfor">Good for</label>
-            <select id="f-goodfor" name="goodFor"><option value="">Anything</option></select>
-          </div>
-          <div class="field field-reset">
-            <button type="reset" class="btn btn-quiet">Clear filters</button>
-          </div>
+            <div class="field">
+              <label for="f-fibre">Fibre</label>
+              <select id="f-fibre" name="fibre"><option value="">Any fibre</option></select>
+            </div>
+            <div class="field">
+              <label for="f-colour">Colour</label>
+              <select id="f-colour" name="colourFamily"><option value="">Any colour</option></select>
+            </div>
+            <div class="field">
+              <label for="f-width">Width</label>
+              <select id="f-width" name="minWidthCm"><option value="">Any width</option></select>
+            </div>
+            <div class="field">
+              <label for="f-goodfor">Good for</label>
+              <select id="f-goodfor" name="goodFor"><option value="">Anything</option></select>
+            </div>
+            <div class="field field-reset">
+              <button type="reset" class="btn btn-quiet">Clear filters</button>
+            </div>
           </div>
         </form>
 
+        <p class="results-count" id="results-count" role="status"></p>
         <div class="fabric-grid" id="fabric-grid"></div>
       </section>
 
-      <aside class="side" aria-label="Basket and checkout">
+      <aside class="side" aria-label="Bag and checkout">
         <section class="basket panel" id="basket" aria-labelledby="basket-h" data-ux-bar-hide>
           <div class="basket-head">
-            <h2 id="basket-h" tabindex="-1">Your basket</h2>
+            <h2 id="basket-h" tabindex="-1">Your bag</h2>
             <a class="basket-back" id="basket-back" href="#fabrics">Back to fabrics</a>
           </div>
           <p class="sr-only" id="basket-live" aria-live="polite" aria-atomic="true"></p>
           <p class="basket-note" id="basket-note" role="status" hidden></p>
-          <p class="basket-empty" id="basket-empty">Your basket is empty. Choose a colour and a length on any fabric to add it. For a reversible pair, add the same length of each.</p>
+          <p class="basket-empty" id="basket-empty">Your bag is empty. Choose a colour and a length on any fabric to add it.</p>
           <ul class="basket-lines" id="basket-lines"></ul>
           <div class="basket-foot" id="basket-foot" hidden>
             <p class="subtotal"><span>Subtotal</span> <strong id="basket-subtotal">£0.00</strong></p>
-            <p class="fine">Postage is worked out at checkout. Collection from the shop is free.</p>
+            <p class="fine" id="basket-delivery">Collect free, or tracked post £3.95 (free over £60)</p>
+            <button type="button" class="btn btn-primary btn-wide" id="checkout-open" aria-controls="checkout" aria-expanded="false">Check out</button>
           </div>
         </section>
 
         <section class="checkout panel" id="checkout" aria-labelledby="checkout-h" data-ux-bar-hide hidden>
-          <h2 id="checkout-h">Checkout</h2>
-          <p class="demo-tag">Demo — no payment taken, nothing will be posted</p>
+          <h2 id="checkout-h" tabindex="-1">Checkout</h2>
+          <p class="demo-tag">Demo checkout: no payment is taken.</p>
           <p class="form-error" id="checkout-error" role="alert" tabindex="-1" hidden></p>
 
           <form id="checkout-form" novalidate>
@@ -203,9 +126,9 @@
             </div>
             <fieldset class="field choice">
               <legend>Collection or post</legend>
+              <label class="radio"><input type="radio" id="c-pickup" name="fulfilment" value="pickup" checked> <span class="radio-text">Collect from the shop <span class="hint">free</span><span class="radio-sub" id="pickup-hours"></span></span></label>
+              <label class="radio"><input type="radio" id="c-post" name="fulfilment" value="post"> <span class="radio-text">Tracked post <span class="hint">£3.95, free over £60</span></span></label>
               <a class="policy-link" href="#policy-post">How collection and post work</a>
-              <label class="radio"><input type="radio" id="c-pickup" name="fulfilment" value="pickup" checked> Collect from the shop <span class="hint">free</span></label>
-              <label class="radio"><input type="radio" id="c-post" name="fulfilment" value="post"> Tracked post <span class="hint">£3.95, free over £60</span></label>
             </fieldset>
             <div class="field" id="address-row" hidden>
               <label for="c-address">Postal address <span class="hint">including postcode</span></label>
@@ -215,7 +138,7 @@
           </form>
 
           <div class="review" id="review" hidden>
-            <h3 id="review-h" tabindex="-1">Check your demo order</h3>
+            <h3 id="review-h" tabindex="-1">Check your order</h3>
             <ul class="summary-lines" id="review-lines"></ul>
             <dl class="totals">
               <div><dt>Subtotal</dt><dd id="review-subtotal"></dd></div>
@@ -226,14 +149,13 @@
             <p class="review-how" id="review-how"></p>
             <div class="button-row">
               <button type="button" class="btn btn-quiet" id="review-back">Back</button>
-              <button type="button" class="btn btn-primary" id="review-place">Place demo order</button>
+              <button type="button" class="btn btn-primary" id="review-place">Place order</button>
             </div>
           </div>
         </section>
 
         <section class="confirmation panel" id="confirmation" aria-labelledby="confirm-h" data-ux-bar-hide hidden>
-          <h2 id="confirm-h" tabindex="-1">Thank you — demo order placed</h2>
-          <p class="demo-line">Demo: nothing was charged.</p>
+          <h2 id="confirm-h" tabindex="-1">Demo order placed</h2>
           <p class="order-no">Order number <strong id="confirm-number"></strong></p>
           <ul class="summary-lines" id="confirm-lines"></ul>
           <p>Total: <strong id="confirm-total"></strong></p>
@@ -244,21 +166,15 @@
     </div>
 
     <section class="policies wrap" id="policies" aria-labelledby="policies-h">
-      <h2 id="policies-h">Deadstock, cutting &amp; policies</h2>
+      <h2 id="policies-h">About and delivery</h2>
       <div class="policy-grid" id="policies-body"></div>
     </section>
 
-    <section id="assistant" class="assistant wrap" aria-labelledby="assistant-heading">
-      <div class="assistant-head">
+    <section id="assistant" class="assistant wrap" aria-labelledby="assistant-heading" data-ux-sheet>
+      <header class="assistant-head">
         <h2 id="assistant-heading">Ask The Remnant Room</h2>
-        <button type="button" class="btn btn-quiet ux-back" hidden>Back to where you were</button>
-      </div>
-      <p class="assistant-line">Ask about fabric, pairs and stock. It can fill your basket, with your OK. Your messages go to the AI provider you choose.</p>
-      <details class="more assistant-more">
-        <summary class="more__sum"><span class="more__line">What it can do, and what it sends</span><span class="more__hint" aria-hidden="true">More</span></summary>
-        <p>Our assistant can find deadstock fabric and reversible pairs for your next piece, tell you where each lot came from, check stock and the price of a cut, change your basket and place a demo order for you.</p>
-        <p class="assistant-note">Your messages and this page's data go to the LLM provider you choose in the settings below. You confirm anything that cannot be undone before it happens.</p>
-      </details>
+      </header>
+      <p class="assistant-line">Ask about fabric, pairs and stock. It can fill your bag, with your OK. Your messages go to the AI provider you choose, and you confirm an order before it is placed.</p>
       <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still use the page directly.</p>
       <div id="agent-app">
         <div data-ns-slot="header"></div>
@@ -275,24 +191,22 @@
     <div class="wrap foot-inner">
       <nav class="foot-nav" aria-label="Shop info">
         <a href="#fabrics">Fabrics</a>
-        <a href="#basket">Basket</a>
-        <a href="#policies">Policies</a>
-        <a href="#assistant" data-ux-ask>Assistant</a>
+        <a href="#basket">Bag</a>
+        <a href="#policies">About and delivery</a>
+        <a href="#assistant" data-ux-ask aria-controls="assistant">Ask</a>
       </nav>
-      <p>A fictional shop for a demo, part of the SZUGAR collective. Nothing is sold, cut or posted. Mills, origins, prices and stock are examples.</p>
+      <p>A fictional demo shop, part of the SZUGAR collective. Nothing is sold, cut or posted. Mills, origins, prices and stock are examples.</p>
     </div>
   </footer>
 
-  <nav class="action-bar" id="action-bar" aria-label="Basket and assistant" data-ux-bar="1079" hidden>
+  <nav class="action-bar" id="action-bar" aria-label="Bag" data-ux-bar="1079" hidden>
     <p class="action-bar__status" id="basket-bar-total" hidden></p>
     <div class="action-bar__row" id="basket-bar">
-      <a class="btn btn-primary action-bar__main" id="basket-bar-go" href="#basket" hidden>Basket and checkout</a>
-      <button type="button" class="btn btn-quiet ux-back" hidden>Back to where you were</button>
-      <a class="btn btn-quiet action-bar__ask" href="#assistant" data-ux-ask>Ask</a>
+      <a class="btn btn-primary action-bar__main" id="basket-bar-go" href="#basket" hidden>Bag and checkout</a>
     </div>
   </nav>
 
-  <noscript><p class="wrap">This shop needs JavaScript to show the fabrics and basket.</p></noscript>
+  <noscript><p class="wrap">This shop needs JavaScript to show the fabrics and bag.</p></noscript>
   <script type="module" src="js/shop.js"></script>
   <script type="module" src="site.js"></script>
 </body>

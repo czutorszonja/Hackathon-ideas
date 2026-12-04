@@ -1,10 +1,12 @@
 #!/usr/bin/env node
-// The static collection pages (final plan section 10.1): studio/collection/index.html (an opening
-// look and one chapter per example look) and studio/collection/<id>.html (front, back, side,
-// detail and movement stills, the designer's note, the brief, the Fashionpedia terms, the pattern
-// status and "Open in the studio"). Made from config.js PRESETS, studio/media/looks/stills.json
-// (scripts/render-stills.cjs) and scripts/collection-template.html. The pages load no agent
-// runtime and work without JavaScript; js/editorial.js only adds the reveal motion.
+// The static collection pages (UX-PLAN §2.6, BUILD §7 3C): studio/collection/index.html (H1
+// "Collection" and one card per example look: its picture, its name and "Try this look") and
+// studio/collection/<id>.html (the whole silhouette first, then the back and the side, one
+// construction heading and sentence beside the close-up that shows it, "Try this look", "All looks",
+// and a closed "How it was designed" with the designer's note, the brief, the Fashionpedia terms and
+// the pattern line). Ivory, DM Sans (css/base.css) and the Studio's header; no script at all.
+// Made from config.js PRESETS, studio/media/looks/stills.json (scripts/render-stills.cjs) and
+// scripts/collection-template.html. One explanation per look, on its own page only.
 //
 //   node scripts/build-collection.mjs           write the pages
 //   node scripts/build-collection.mjs --check   fail if a page on disk differs from the build
@@ -15,10 +17,18 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const STUDIO = join(ROOT, 'studio');
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const n2 = (n) => String(n).padStart(2, '0');
-const WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'];
 const BRIEF = [['concept', 'Concept'], ['silhouette', 'Silhouette'], ['front', 'Front'], ['back', 'Back'], ['construction', 'Construction'], ['fabric', 'Fabric'], ['not', 'Not']];
-const MOVE_CAPTION = { walk: 'Mid-stride: how the cloth moves with the leg.', sway: 'The fluid cloth swings, caught mid-swing.', turn: 'Mid-turn, seen three-quarter from behind.' };
+/** Look names in sentence case: ORBIT -> Orbit, PLEAT STATIC -> Pleat static. */
+export const sentenceName = (name) => { const s = String(name).toLowerCase(); return s.charAt(0).toUpperCase() + s.slice(1); };
+/** The one construction explanation per look: a heading and one sentence, shown beside its close-up. */
+export const DETAIL = Object.freeze({
+  orbit: ['How this sleeve attaches', 'The sleeve zips onto an armlet, so the shoulder stays bare.'],
+  comet: ['How the tail is made', "The top's hem drops 60 cm at the back, and its pearl reverse lines the tail."],
+  'pleat-static': ['How the pleats move', 'Sixteen box pleats are stitched down 6 cm, then released, so they open as she walks and show the lilac reverse.'],
+  meridian: ['How the column stays unbroken', 'A floor length zips onto the skirt base under a mini top in the same oxblood, so nothing breaks at the waist.'],
+  'half-moon': ['How the hem flares', 'Six half-moon godets are set in below the knee, so the skirt stays narrow at the hip and swings only at the hem.'],
+  'fault-line': ['How the wrap opens', 'The midi length wraps right over left; where it opens at the left front, its pearl reverse shows.'],
+});
 
 /** Every page of the collection: Map of path (relative to studio/collection) to HTML. */
 export async function buildCollection({ root = ROOT } = {}) {
@@ -33,91 +43,83 @@ export async function buildCollection({ root = ROOT } = {}) {
     if (!s) throw new Error(`stills.json has no ${id}/${shot}-${w}: run node scripts/render-stills.cjs`);
     return s;
   };
+  for (const p of looks) if (!DETAIL[p.id]) throw new Error(`build-collection.mjs DETAIL has no construction sentence for ${p.id}`);
   const src = (id, shot, w) => `../media/looks/${id}/${shot}-${w}.webp`;
-  const field = (id) => { const f = S.fields[id] || S.fields.moves; return `--f1:${f[0]};--f2:${f[1]}`; };
-  const img = (id, shot, sizes, { eager = false } = {}) => {
+  const img = (id, shot, sizes, { eager = false, alt = null } = {}) => {
     const a = still(id, shot, 400);
-    return `<img src="${src(id, shot, 400)}" srcset="${src(id, shot, 400)} 400w, ${src(id, shot, 800)} 800w" sizes="${sizes}" width="${a.w}" height="${a.h}" alt="${esc(a.alt)}" ${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async">`;
+    return `<img src="${src(id, shot, 400)}" srcset="${src(id, shot, 400)} 400w, ${src(id, shot, 800)} 800w" sizes="${sizes}" width="${a.w}" height="${a.h}" alt="${esc(alt ?? a.alt)}" ${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async">`;
   };
   const preload = (id, sizes) => `<link rel="preload" as="image" type="image/webp" href="${src(id, 'front', 400)}" imagesrcset="${src(id, 'front', 400)} 400w, ${src(id, 'front', 800)} 800w" imagesizes="${sizes}" fetchpriority="high">`;
   const page = ({ title, description, main, pre, here }) => tpl
     .replace('{{title}}', esc(title)).replace('{{description}}', esc(description)).replace('{{preload}}', pre)
-    .replace('{{navCollection}}', here ? ' aria-current="page"' : '').replace('{{main}}', main);
-  const OPEN_SIZES = '(min-width: 900px) 520px, calc(100vw - 32px)';
+    .replaceAll('{{navCollection}}', here ? ' aria-current="page"' : '').replace('{{main}}', main);
+  const CARD_SIZES = '(min-width: 1100px) 340px, (min-width: 700px) 30vw, calc(50vw - 24px)';
+  const OPEN_SIZES = '(min-width: 820px) 440px, calc(100vw - 32px)';
   const pages = new Map();
 
-  // ---- the index: an opening look, then one chapter per look ----
-  const first = looks[0];
-  let main = `    <section class="ed-open ed-in" aria-labelledby="open-h">
-      <figure class="ed-fig"><div class="ed-frame" style="${field(first.id)}">${img(first.id, 'front', OPEN_SIZES, { eager: true })}</div>
-        <figcaption class="ed-caption"><b>${esc(first.name)}</b>${esc(first.brief.concept)}</figcaption></figure>
-      <div>
-        <p class="ed-kicker"><span>The collection</span><span>${n2(looks.length)} looks</span></p>
-        <h1 class="ed-title" id="open-h">${WORDS[looks.length] || looks.length} looks in Puzzleware.</h1>
-        <p class="ed-note">Each look is shown whole first, then by the one detail that explains it. Every piece zips onto the next and turns inside out to its plain side, so one look leads to the next.</p>
-        <ul class="ed-links"><li><a href="#${first.id}">Start with ${esc(first.name)}</a></li><li><a href="../#preview">Design your own</a></li></ul>
-      </div>
-    </section>\n`;
-  looks.forEach((p, i) => {
-    const d = still(p.id, 'detail', 400);
-    const nx = looks[i + 1];
-    const next = nx ? [`#${nx.id}`, 'Next look', nx.name] : ['../#preview', 'Next', 'Design your own'];
-    main += `    <article class="ed-chapter ed-reveal" id="${p.id}" data-tone="${i % 2 ? 'field' : 'dark'}" style="${field(p.id)}" aria-labelledby="h-${p.id}"><div class="ed-in">
-      <div class="ed-grid">
-        <div class="ed-text"><p class="ed-num" style="--i:0"><span>Look ${n2(i + 1)}</span><span>${p.modules.length} pieces</span></p>
-          <h2 class="ed-name" id="h-${p.id}" style="--i:1">${esc(p.name)}</h2><p class="ed-concept" style="--i:2">${esc(p.brief.concept)}</p><p class="ed-note" style="--i:3">${esc(p.note)}</p>
-          <ul class="ed-links" style="--i:4"><li><a href="${p.id}.html">See the look</a></li><li><a href="../?look=${p.id}#preview">Open in the studio</a></li></ul></div>
-        <figure class="ed-fig ed-whole" style="--i:1"><a href="${p.id}.html" aria-label="${esc(p.name)}: see the look"><div class="ed-frame">${img(p.id, 'front', '(min-width: 900px) 30vw, 64vw')}</div></a></figure>
-        <figure class="ed-fig ed-detail" style="--i:3"><div class="ed-frame">${img(p.id, 'detail', '(min-width: 900px) 52vw, calc(100vw - 32px)')}</div>
-          <figcaption class="ed-caption" style="--i:5"><b>${esc(d.label)}</b>${esc(d.caption)}</figcaption></figure>
-      </div>
-      <a class="ed-next" href="${next[0]}"><span>${next[1]}</span><span>${esc(next[2])}</span></a>
-    </div></article>\n`;
-  });
+  // ---- the index: a heading and six cards ----
+  const cards = looks.map((p, i) => {
+    const name = sentenceName(p.name);
+    return `      <li class="ed-card">
+        <a class="ed-card-img" href="${p.id}.html">${img(p.id, 'front', CARD_SIZES, { eager: i < 2 })}</a>
+        <h2 class="ed-card-name"><a href="${p.id}.html">${esc(name)}</a></h2>
+        <a class="ed-try" href="../?look=${p.id}#create" aria-label="Try ${esc(name)} on the figure">Try this look</a>
+      </li>`;
+  }).join('\n');
   pages.set('index.html', page({
-    title: `The collection: ${(WORDS[looks.length] || looks.length).toString().toLowerCase()} looks in Puzzleware | SZUGAR Studio`,
-    description: `${looks.length} SZUGAR looks in modular, reversible Puzzleware, each shown whole and then by the detail that explains it: ${looks.map((p) => p.name).join(', ')}.`,
-    main: main.replace(/\n$/, ''), pre: preload(first.id, OPEN_SIZES), here: true,
+    title: 'Collection | SZUGAR Studio',
+    description: `${looks.length} SZUGAR looks in modular, reversible Puzzleware: ${looks.map((p) => sentenceName(p.name)).join(', ')}. Open one to see how it is made, or try it on the figure.`,
+    main: `    <section class="ed-in ed-index" aria-labelledby="coll-h">
+      <h1 id="coll-h">Collection</h1>
+      <ul class="ed-grid">
+${cards}
+      </ul>
+    </section>`,
+    pre: preload(looks[0].id, CARD_SIZES), here: true,
   }));
 
   // ---- one page per look ----
   looks.forEach((p, i) => {
+    const name = sentenceName(p.name);
     const nx = looks[(i + 1) % looks.length];
-    const side = still(p.id, 'side', 400); const det = still(p.id, 'detail', 400); const mv = still(p.id, 'movement', 400);
+    const side = still(p.id, 'side', 400);
+    const sideLabel = /right side/.test(side.alt) ? 'Right side' : 'Left side';
+    const [detailH, detailLine] = DETAIL[p.id];
     const terms = fashionpediaTerms(p);
     const pattern = patternSummary(p.modules).text;
     const brief = BRIEF.filter(([k]) => p.brief[k]).map(([k, label]) => `<dt>${label}</dt><dd>${esc(p.brief[k])}</dd>`).join('');
-    const fig = (cls, shot, sizes, label, caption) => `<figure class="ed-fig ${cls} ed-reveal"><div class="ed-frame">${img(p.id, shot, sizes)}</div><figcaption class="ed-caption"><b>${esc(label)}</b>${esc(caption)}</figcaption></figure>`;
-    const m = `    <section class="ed-open ed-in" aria-labelledby="h-${p.id}" style="${field(p.id)}">
-      <figure class="ed-fig"><div class="ed-frame">${img(p.id, 'front', OPEN_SIZES, { eager: true })}</div>
-        <figcaption class="ed-caption"><b>Front</b>The whole silhouette.</figcaption></figure>
-      <div>
-        <p class="ed-kicker"><span>Look ${n2(i + 1)} of ${n2(looks.length)}</span><span>${p.modules.length} pieces</span></p>
-        <h1 class="ed-name" id="h-${p.id}">${esc(p.name)}</h1>
+    const view = (shot, label, sizes) => `<figure class="ed-view">${img(p.id, shot, sizes)}<figcaption>${label}</figcaption></figure>`;
+    const m = `    <section class="ed-in ed-look" aria-labelledby="h-${p.id}">
+      <figure class="ed-whole">${img(p.id, 'front', OPEN_SIZES, { eager: true })}<figcaption>Front</figcaption></figure>
+      <div class="ed-look-copy">
+        <h1 id="h-${p.id}">${esc(name)}</h1>
         <p class="ed-concept">${esc(p.brief.concept)}</p>
-        <p class="ed-note">${esc(p.note)}</p>
-        <a class="ed-cta" href="../?look=${p.id}#preview">Open in the studio</a>
-        <ul class="ed-links"><li><a href="./#${p.id}">All looks</a></li></ul>
+        <div class="ed-actions"><a class="btn primary" href="../?look=${p.id}#create">Try this look</a><a class="ed-all" href="./">All looks</a></div>
       </div>
     </section>
-    <section class="ed-band" aria-label="${esc(p.name)} from every side" style="${field(p.id)}"><div class="ed-in ed-views">
-      ${fig('ed-v-back', 'back', '(min-width: 900px) 22vw, 45vw', 'Back', 'The whole silhouette from behind.')}
-      ${fig('ed-v-side', 'side', '(min-width: 900px) 22vw, 45vw', 'Side', side.caption)}
-      ${fig('ed-v-detail ed-wide', 'detail', '(min-width: 900px) 46vw, calc(100vw - 32px)', det.label, det.caption)}
-      ${fig('ed-v-move', 'movement', '(min-width: 900px) 22vw, 45vw', mv.label, MOVE_CAPTION[mv.motion] || mv.caption)}
-      <p class="ed-caption ed-v-note">The same garment in every picture: one cut and one cloth; only the camera and the pose change.</p>
-    </div></section>
-    <section class="ed-band" aria-labelledby="brief-${p.id}"><div class="ed-in ed-facts">
-      <div><h2 class="ed-h" id="brief-${p.id}">The brief</h2><dl class="ed-brief">${brief}</dl></div>
-      <div class="ed-side">
-        <h2 class="ed-h">Fashionpedia terms</h2><ul class="ed-terms">${terms.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>
-        <h2 class="ed-h" style="margin-top:26px">Pattern</h2><p>${esc(pattern)}</p>
-        <a class="ed-cta" href="../?look=${p.id}#preview">Open in the studio</a>
+    <section class="ed-in ed-views" aria-label="${esc(name)} from the back and the side">
+      ${view('back', 'Back', '(min-width: 820px) 300px, calc(50vw - 24px)')}
+      ${view('side', sideLabel, '(min-width: 820px) 300px, calc(50vw - 24px)')}
+    </section>
+    <section class="ed-in ed-detail" aria-labelledby="d-${p.id}">
+      <figure class="ed-close">${img(p.id, 'detail', '(min-width: 820px) 460px, calc(100vw - 32px)')}</figure>
+      <div>
+        <h2 id="d-${p.id}">${esc(detailH)}</h2>
+        <p>${esc(detailLine)}</p>
       </div>
-    </div></section>
-    <nav class="ed-in" aria-label="Next look"><a class="ed-next" href="${nx.id}.html"><span>Next look</span><span>${esc(nx.name)}</span></a></nav>`;
+    </section>
+    <section class="ed-in">
+      <details class="ed-designed">
+        <summary>How it was designed</summary>
+        <p>${esc(p.note)}</p>
+        <dl class="ed-brief">${brief}</dl>
+        <h3>Fashionpedia terms</h3><ul class="ed-terms">${terms.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>
+        <h3>Pattern</h3><p>${esc(pattern)}</p>
+      </details>
+    </section>
+    <nav class="ed-in ed-next" aria-label="Next look"><a href="${nx.id}.html">Next look: ${esc(sentenceName(nx.name))}</a></nav>`;
     pages.set(`${p.id}.html`, page({
-      title: `${p.name} | SZUGAR collection`,
+      title: `${name} | SZUGAR collection`,
       description: p.note.split('. ')[0].replace(/\.?$/, '.'),
       main: m, pre: preload(p.id, OPEN_SIZES), here: false,
     }));

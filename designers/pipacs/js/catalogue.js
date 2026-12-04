@@ -9,9 +9,11 @@ export const DESIGNER = {
   shortName: "Pipacs",
   network: "pipacs",
   frontAgent: "pipacs_assistant",
-  tagline: "Liquid thorn and liquid chrome with a signal-red quiet side: reversible pieces that grow with you.",
+  tagline: "Liquid chrome pieces that reverse to signal red.",
   origin: "Budapest and London",
   meaning: "Pipacs (say PEE-pach) is Hungarian for poppy.",
+  // The identity band's one picture: this piece's image (designers/sync.mjs).
+  heroPiece: "pip-chrome-midi-length",
   story: [
     "Imagine a Budapest-born designer who keeps one thing from the poppy her label is named after: a single flash of red. The rest is liquid chrome, cut sharp.",
     "Every Pipacs piece follows the SZUGAR Fit Standard, so it zips to a Kavics sleeve, a SZUGAR studio skirt length or any other collective piece in the same band. Each one is reversible: a chrome face on one side, a matte plain on the other.",
@@ -38,10 +40,10 @@ export const DESIGNER = {
 };
 
 export const SHOP = {
-  demoNotice: "SZUGAR × Pipacs is a fictional demo shop: no payment is taken and nothing is made or posted.",
+  demoNotice: "Pipacs is a fictional designer, and this is a demo shop: no payment is taken and nothing is made or posted.",
   fulfilment: {
     post: { label: "Royal Mail tracked, UK", pricePence: 495, freeOverPence: 20000, note: "£4.95, free on orders of £200 or more." },
-    collect: { label: "Collect from the Pipacs studio, Signal Yard, Hollowmere (a made-up place for this demo)", pricePence: 0, note: "Free. Saturdays 11:00–17:00." },
+    collect: { label: "Collect from the Pipacs studio, Signal Yard, Hollowmere", pricePence: 0, note: "Free. Saturdays 11:00–17:00." },
   },
   madeToMeasure: "Made to measure costs £40 more than a band piece and takes 2–3 weeks. After ordering you send your bust, waist, hip and height (or your SZUGAR Studio measurements).",
   returns: "Unworn band pieces can be returned within 30 days. Made-to-measure pieces get one free alteration instead.",
@@ -76,6 +78,8 @@ export const PIECES = [
     bands: bands(165, [2, 4, 3, 2, 1, 1]),
     madeToMeasure: { priceGBP: 205, weeks: 2 },
     description: "A mini that is a whole skirt on its own. Button tabs at both hips take it in by up to 10 cm, and a zip at the hem takes any SZUGAR skirt length.",
+    image: "brand/pieces/pip-thorn-skirt-base-400.webp",
+    imageAlt: "Liquid thorn mini skirt base on the SZUGAR standard figure, front view.",
   },
   {
     id: "pip-thorn-maxi-length",
@@ -86,6 +90,8 @@ export const PIECES = [
     bands: bands(128, [1, 3, 2, 0, 1, 1]),
     madeToMeasure: { priceGBP: 168, weeks: 3 },
     description: "Zips on to make a straight column to the floor, with chrome tendrils running the full length and a deep hem you can let down.",
+    image: "brand/pieces/pip-thorn-maxi-length-400.webp",
+    imageAlt: "Liquid thorn column maxi length on the SZUGAR standard figure, front view, zipped onto a plain graphite skirt base.",
   },
   {
     id: "pip-chrome-midi-length",
@@ -96,6 +102,8 @@ export const PIECES = [
     bands: bands(98, [2, 2, 4, 3, 2, 0]),
     madeToMeasure: { priceGBP: 138, weeks: 2 },
     description: "A straight midi in mirror lamé that hangs in soft vertical folds. Reverse it for a matte black skirt.",
+    image: "brand/pieces/pip-chrome-midi-length-400.webp",
+    imageAlt: "Liquid chrome straight midi length on the SZUGAR standard figure, front view, zipped onto a plain graphite skirt base.",
   },
   {
     id: "pip-chrome-shorts-base",
@@ -106,6 +114,8 @@ export const PIECES = [
     bands: bands(150, [1, 3, 3, 2, 0, 1]),
     madeToMeasure: { priceGBP: 190, weeks: 2 },
     description: "High-waisted shorts with button tabs at the waist. Zip on any SZUGAR trouser legs at the leg openings.",
+    image: "brand/pieces/pip-chrome-shorts-base-400.webp",
+    imageAlt: "Liquid chrome shorts base on the SZUGAR standard figure, front view.",
   },
   {
     id: "pip-chrome-balloon-leg",
@@ -116,6 +126,8 @@ export const PIECES = [
     bands: bands(125, [0, 2, 3, 2, 2, 1]),
     madeToMeasure: { priceGBP: 165, weeks: 3 },
     description: "A pair of ankle-length legs gathered into a cuff, parachute style. Zip them on for trousers, off for shorts.",
+    image: "brand/pieces/pip-chrome-balloon-leg-400.webp",
+    imageAlt: "Liquid chrome parachute legs on the SZUGAR standard figure, front view, zipped onto a plain graphite shorts base.",
   },
   {
     id: "pip-thorn-knee-leg",
@@ -126,6 +138,8 @@ export const PIECES = [
     bands: bands(95, [2, 2, 1, 1, 1, 0]),
     madeToMeasure: { priceGBP: 135, weeks: 2 },
     description: "A pair of straight legs to the knee. Zip them on for knee-length trousers.",
+    image: "brand/pieces/pip-thorn-knee-leg-400.webp",
+    imageAlt: "Liquid thorn straight knee legs on the SZUGAR standard figure, front view, zipped onto a plain graphite shorts base.",
   },
   {
     id: "pip-thorn-v-bodice",
@@ -136,6 +150,8 @@ export const PIECES = [
     bands: bands(210, [1, 2, 3, 2, 1, 1]),
     madeToMeasure: { priceGBP: 250, weeks: 3 },
     description: "A V-neck bodice with cap sleeves and a chrome zip at the front. Side lacing over an underlay closes edge to edge or opens 5 cm a side.",
+    image: "brand/pieces/pip-thorn-v-bodice-400.webp",
+    imageAlt: "Liquid thorn V-neck bodice on the SZUGAR standard figure, front view.",
   },
   {
     id: "pip-thorn-gauntlet-sleeve",
@@ -146,6 +162,8 @@ export const PIECES = [
     bands: bands(85, [2, 3, 2, 2, 1, 1]),
     madeToMeasure: { priceGBP: 125, weeks: 2 },
     description: "A pair of close-fitting straight sleeves to the wrist, like a gauntlet. They zip onto any SZUGAR cap sleeve.",
+    image: "brand/pieces/pip-thorn-gauntlet-sleeve-400.webp",
+    imageAlt: "Liquid thorn gauntlet sleeves on the SZUGAR standard figure, front view, zipped onto a plain graphite bodice.",
   },
   {
     id: "pip-chrome-bell-sleeve",
@@ -156,5 +174,7 @@ export const PIECES = [
     bands: bands(72, [1, 2, 2, 1, 0, 1]),
     madeToMeasure: { priceGBP: 112, weeks: 2 },
     description: "A pair of elbow sleeves that flare into a mirror bell. Zip them off when it gets hot.",
+    image: "brand/pieces/pip-chrome-bell-sleeve-400.webp",
+    imageAlt: "Liquid chrome bell sleeves on the SZUGAR standard figure, front view, zipped onto a plain graphite bodice.",
   },
 ];

@@ -22,7 +22,7 @@ const FP_CLONE = process.env.FASHIONPEDIA_JSON || '';
 
 test('every topic is 1,500 characters or less and ends with its credit line', () => {
   const topics = readTopics();
-  assert.equal(topics.length, 26);
+  assert.equal(topics.length, 27);
   assert.deepEqual(topicProblems(topics), []);
   for (const t of topics) {
     const text = renderTopic(t);
@@ -133,7 +133,7 @@ test('loadTopics reads the pack under Node; node:fs only through a guarded dynam
   let calls = 0;
   const fake = async (href) => { calls++; assert.match(href, /skills\/topics\.json$/); return { ok: true, json: async () => JSON.parse(readFileSync(join(SKILLS, 'topics.json'), 'utf8')) }; };
   const p2 = await loadTopics({ url: 'https://studio.example/skills/topics.json', fetchImpl: fake, reload: true });
-  assert.equal(p2.topics.length, 26);
+  assert.equal(p2.topics.length, 27);
   await loadTopics();
   assert.equal(calls, 1);
   const { method, notes } = await designNotes({ mode: 'create', request: 'a cropped top' });
@@ -151,6 +151,10 @@ test('pickTopics: brief and taste always; mode, photos and words add topics in p
   assert.ok(ids({ mode: 'create', refsCount: 0, request: 'like the image I described' }).includes('combine'));
   assert.ok(ids({ mode: 'create', request: 'something for a wedding guest' }).includes('styling'));
   assert.ok(ids({ mode: 'create', request: 'an asymmetric wrap maxi with one bare shoulder' }).includes('asymmetry'));
+  // Puzzleware (knowledge 26): the wrap, its gather and clasp, wearing changes and sides
+  assert.ok(ids({ mode: 'edit', request: 'Move the gather to the other hip and deepen the folds.' }).includes('puzzleware'));
+  assert.ok(ids({ mode: 'create', request: 'a mini with a wrap that gathers to my left hip under a clasp' }).includes('puzzleware'));
+  assert.ok(!ids({ mode: 'create', request: 'a black linen day dress with a square neck' }).includes('puzzleware'));
   assert.ok(ids({ mode: 'create', request: 'make the lookbook for it' }).includes('lookbook'));
   assert.ok(ids({ mode: 'create', request: 'a top', extra: ['necklines'] }).includes('necklines'));
   assert.deepEqual(pickTopicIds({ mode: 'edit', refsCount: 3, request: 'options for a wedding guest, asymmetric' }).slice(0, 5), ['brief', 'taste', 'edit-scope', 'alternatives', 'combine']);

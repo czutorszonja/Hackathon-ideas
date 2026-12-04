@@ -5,40 +5,43 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{{title}}</title>
   <meta name="description" content="{{description}}">
-  <meta name="theme-color" content="#0E0F12">
-  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#F6F2EA">
+  <meta name="color-scheme" content="light">
   <link rel="icon" href="../brand/favicon-64.png" type="image/png" sizes="64x64">
   <link rel="apple-touch-icon" href="../brand/apple-touch-icon.png">
+  <link rel="preload" href="../fonts/dm-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
   {{preload}}
-  <style>
-    @font-face { font-family: "Unbounded"; src: url("../fonts/unbounded-latin-700-normal.woff2") format("woff2"); font-weight: 600 700; font-display: swap; }
-    @font-face { font-family: "Space Grotesk"; src: url("../fonts/space-grotesk-latin-500-normal.woff2") format("woff2"); font-weight: 500; font-display: swap; }
-    @font-face { font-family: "Space Grotesk"; src: url("../fonts/space-grotesk-latin-600-normal.woff2") format("woff2"); font-weight: 600 700; font-display: swap; }
-    @font-face { font-family: "Source Code Pro"; src: url("../fonts/source-code-pro-latin-400-normal.woff2") format("woff2"); font-weight: 400; font-display: swap; }
-    @font-face { font-family: "Source Code Pro"; src: url("../fonts/source-code-pro-latin-600-normal.woff2") format("woff2"); font-weight: 500 700; font-display: swap; }
-  </style>
+  <link rel="stylesheet" href="../css/base.css">
   <link rel="stylesheet" href="../css/editorial.css">
-  <script type="module" src="../js/editorial.js"></script>
 </head>
 <body class="ed-page">
-  <a class="ed-skip" href="#main">Skip to the looks</a>
+  <a class="ed-skip" href="#main">Skip to content</a>
   <header class="ed-bar">
-    <div class="ed-in">
+    <div class="ed-in ed-bar-in">
       <a class="ed-brand" href="../"><img src="../brand/szugar-wordmark.svg" alt="SZUGAR" width="1400" height="509"><span>Studio</span></a>
-      <nav class="ed-nav" aria-label="Site">
+      <nav class="ed-nav" aria-label="Studio">
+        <a href="../#create">Create</a>
+        <a href="../#how">How it works</a>
         <a href="./"{{navCollection}}>Collection</a>
-        <a href="../#preview">Design</a>
-        <a href="../">Studio</a>
       </nav>
+      <details class="ed-menu">
+        <summary>Menu</summary>
+        <nav aria-label="Studio, menu">
+          <a href="../#create">Create</a>
+          <a href="../#how">How it works</a>
+          <a href="./"{{navCollection}}>Collection</a>
+        </nav>
+      </details>
+      <a class="ed-ask" href="../#assistant">Ask</a>
     </div>
   </header>
-  <main id="main">
+  <main id="main" tabindex="-1">
 {{main}}
   </main>
   <footer class="ed-foot">
     <div class="ed-in">
-      <p>Every picture on this page is rendered from SZUGAR Studio's own 3D figure, with the same garment in every shot. The looks are ideas to open, change and draft in the studio; nothing here is for sale.</p>
-      <p>Page structure after Editorial Portfolio Chapters (MIT). Design method, vocabulary and their licences: <a href="../skills/ATTRIBUTION.md">credits and licences</a>.</p>
+      <p>Every picture is rendered from SZUGAR Studio's own 3D figure, with the same garment in every view. The looks are ideas to open, change and draft in the Studio; nothing here is for sale.</p>
+      <p>Design method, vocabulary and their licences: <a href="../skills/ATTRIBUTION.md">credits and licences</a>.</p>
     </div>
   </footer>
 </body>

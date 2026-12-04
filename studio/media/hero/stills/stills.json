@@ -1,0 +1,227 @@
+{
+ "note": "Written by scripts/render-hero-stills.cjs from the Studio's own 3D stage. Do not edit by hand.",
+ "look": "lode",
+ "wrap": "procedural (simplified preview); 6A renders these again after the prepared drape lands",
+ "field": [
+  "#CFC9BF",
+  "#B9B2A7"
+ ],
+ "stills": [
+  {
+   "name": "wrap-front",
+   "w": 1200,
+   "h": 1500,
+   "format": "avif",
+   "bytes": 15352,
+   "q": 62,
+   "alt": "Lode, full length from the front: a silver one-shoulder mini, covered on the wearer's right shoulder, with a silver wrap zipped on along its curved seam and gathered to the wearer's left hip under a branching clasp."
+  },
+  {
+   "name": "wrap-front",
+   "w": 1200,
+   "h": 1500,
+   "format": "webp",
+   "bytes": 21684,
+   "q": 80,
+   "alt": "Lode, full length from the front: a silver one-shoulder mini, covered on the wearer's right shoulder, with a silver wrap zipped on along its curved seam and gathered to the wearer's left hip under a branching clasp."
+  },
+  {
+   "name": "wrap-front",
+   "w": 780,
+   "h": 975,
+   "format": "avif",
+   "bytes": 9240,
+   "q": 62,
+   "alt": "Lode, full length from the front: a silver one-shoulder mini, covered on the wearer's right shoulder, with a silver wrap zipped on along its curved seam and gathered to the wearer's left hip under a branching clasp."
+  },
+  {
+   "name": "wrap-front",
+   "w": 780,
+   "h": 975,
+   "format": "webp",
+   "bytes": 12244,
+   "q": 80,
+   "alt": "Lode, full length from the front: a silver one-shoulder mini, covered on the wearer's right shoulder, with a silver wrap zipped on along its curved seam and gathered to the wearer's left hip under a branching clasp."
+  },
+  {
+   "name": "wrap-front",
+   "w": 400,
+   "h": 500,
+   "format": "avif",
+   "bytes": 4455,
+   "q": 62,
+   "alt": "Lode, full length from the front: a silver one-shoulder mini, covered on the wearer's right shoulder, with a silver wrap zipped on along its curved seam and gathered to the wearer's left hip under a branching clasp."
+  },
+  {
+   "name": "wrap-front",
+   "w": 400,
+   "h": 500,
+   "format": "webp",
+   "bytes": 5200,
+   "q": 80,
+   "alt": "Lode, full length from the front: a silver one-shoulder mini, covered on the wearer's right shoulder, with a silver wrap zipped on along its curved seam and gathered to the wearer's left hip under a branching clasp."
+  },
+  {
+   "name": "mini",
+   "w": 1200,
+   "h": 1500,
+   "format": "avif",
+   "bytes": 12139,
+   "q": 62,
+   "alt": "Lode as a mini: the silver one-shoulder bodice over a short silver skirt whose curved seam runs down to the clasp at the wearer's left hip."
+  },
+  {
+   "name": "mini",
+   "w": 1200,
+   "h": 1500,
+   "format": "webp",
+   "bytes": 17330,
+   "q": 80,
+   "alt": "Lode as a mini: the silver one-shoulder bodice over a short silver skirt whose curved seam runs down to the clasp at the wearer's left hip."
+  },
+  {
+   "name": "mini",
+   "w": 780,
+   "h": 975,
+   "format": "avif",
+   "bytes": 7144,
+   "q": 62,
+   "alt": "Lode as a mini: the silver one-shoulder bodice over a short silver skirt whose curved seam runs down to the clasp at the wearer's left hip."
+  },
+  {
+   "name": "mini",
+   "w": 780,
+   "h": 975,
+   "format": "webp",
+   "bytes": 9398,
+   "q": 80,
+   "alt": "Lode as a mini: the silver one-shoulder bodice over a short silver skirt whose curved seam runs down to the clasp at the wearer's left hip."
+  },
+  {
+   "name": "mini",
+   "w": 400,
+   "h": 500,
+   "format": "avif",
+   "bytes": 3327,
+   "q": 62,
+   "alt": "Lode as a mini: the silver one-shoulder bodice over a short silver skirt whose curved seam runs down to the clasp at the wearer's left hip."
+  },
+  {
+   "name": "mini",
+   "w": 400,
+   "h": 500,
+   "format": "webp",
+   "bytes": 3922,
+   "q": 80,
+   "alt": "Lode as a mini: the silver one-shoulder bodice over a short silver skirt whose curved seam runs down to the clasp at the wearer's left hip."
+  },
+  {
+   "name": "wrap",
+   "w": 1200,
+   "h": 1500,
+   "format": "avif",
+   "bytes": 15708,
+   "q": 62,
+   "alt": "Lode with the wrap zipped on along the curved seam: the silver wrap falls longer and gathers to the clasp at the wearer's left hip."
+  },
+  {
+   "name": "wrap",
+   "w": 1200,
+   "h": 1500,
+   "format": "webp",
+   "bytes": 22462,
+   "q": 80,
+   "alt": "Lode with the wrap zipped on along the curved seam: the silver wrap falls longer and gathers to the clasp at the wearer's left hip."
+  },
+  {
+   "name": "wrap",
+   "w": 780,
+   "h": 975,
+   "format": "avif",
+   "bytes": 9313,
+   "q": 62,
+   "alt": "Lode with the wrap zipped on along the curved seam: the silver wrap falls longer and gathers to the clasp at the wearer's left hip."
+  },
+  {
+   "name": "wrap",
+   "w": 780,
+   "h": 975,
+   "format": "webp",
+   "bytes": 12470,
+   "q": 80,
+   "alt": "Lode with the wrap zipped on along the curved seam: the silver wrap falls longer and gathers to the clasp at the wearer's left hip."
+  },
+  {
+   "name": "wrap",
+   "w": 400,
+   "h": 500,
+   "format": "avif",
+   "bytes": 4407,
+   "q": 62,
+   "alt": "Lode with the wrap zipped on along the curved seam: the silver wrap falls longer and gathers to the clasp at the wearer's left hip."
+  },
+  {
+   "name": "wrap",
+   "w": 400,
+   "h": 500,
+   "format": "webp",
+   "bytes": 5508,
+   "q": 80,
+   "alt": "Lode with the wrap zipped on along the curved seam: the silver wrap falls longer and gathers to the clasp at the wearer's left hip."
+  },
+  {
+   "name": "reversed",
+   "w": 1200,
+   "h": 1500,
+   "format": "avif",
+   "bytes": 14985,
+   "q": 62,
+   "alt": "Lode with the same wrap turned to its graphite face; the bodice and the mini stay silver."
+  },
+  {
+   "name": "reversed",
+   "w": 1200,
+   "h": 1500,
+   "format": "webp",
+   "bytes": 21176,
+   "q": 80,
+   "alt": "Lode with the same wrap turned to its graphite face; the bodice and the mini stay silver."
+  },
+  {
+   "name": "reversed",
+   "w": 780,
+   "h": 975,
+   "format": "avif",
+   "bytes": 8819,
+   "q": 62,
+   "alt": "Lode with the same wrap turned to its graphite face; the bodice and the mini stay silver."
+  },
+  {
+   "name": "reversed",
+   "w": 780,
+   "h": 975,
+   "format": "webp",
+   "bytes": 11624,
+   "q": 80,
+   "alt": "Lode with the same wrap turned to its graphite face; the bodice and the mini stay silver."
+  },
+  {
+   "name": "reversed",
+   "w": 400,
+   "h": 500,
+   "format": "avif",
+   "bytes": 4161,
+   "q": 62,
+   "alt": "Lode with the same wrap turned to its graphite face; the bodice and the mini stay silver."
+  },
+  {
+   "name": "reversed",
+   "w": 400,
+   "h": 500,
+   "format": "webp",
+   "bytes": 4930,
+   "q": 80,
+   "alt": "Lode with the same wrap turned to its graphite face; the bodice and the mini stay silver."
+  }
+ ]
+}

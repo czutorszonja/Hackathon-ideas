@@ -8,7 +8,8 @@ import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import {
-  BAND_IDS, BagStore, DesignerShopPage, KINDS, MAX_QUANTITY, MTM, bagHash, bagLinkProblem, catalogueProblems, joinOf, madeToMeasureJoinText, parseBagHash, publicCatalogue,
+  BAND_IDS, BagStore, DesignerShopPage, KINDS, KIND_GROUPS, MAX_QUANTITY, MTM, arrivalFit, arrivalText, bagHash, bagLinkProblem, catalogueProblems, deliveryLine,
+  fitsLine, formatPrice, groupOfKind, imageSrcset, joinOf, madeToMeasureJoinText, parseArrival, parseBagHash, publicCatalogue, reversesText, safeBack,
 } from "../js/shop.js";
 import { STUDIO } from "../js/collective.js";
 import { PIECES, SHOP } from "../js/catalogue.js";
@@ -52,9 +53,108 @@ test("catalogue.json is the published catalogue, written from js/catalogue.js", 
   assert.deepEqual(published, publicCatalogue(), "Run node designers/sync.mjs to rewrite catalogue.json.");
   assert.equal(published.standardVersion, "0.2");
   assert.deepEqual(Object.keys(published.designer), ["id", "name", "tagline", "origin", "network"]);
+  const keys = ["id", "name", "kind", "options", "faces", "bands", "madeToMeasure", "description"];
   for (const piece of published.pieces) {
-    assert.deepEqual(Object.keys(piece), ["id", "name", "kind", "options", "faces", "bands", "madeToMeasure", "description"]);
+    // A piece's picture is optional, but its two keys come together (image, then imageAlt).
+    assert.deepEqual(Object.keys(piece), "image" in piece || "imageAlt" in piece ? [...keys, "image", "imageAlt"] : keys, piece.id);
   }
+});
+
+test("each piece picture is a 400 px WebP under brand/pieces/ with an 800 px one beside it, and words for it", () => {
+  for (const p of PIECES.filter((x) => x.image)) {
+    assert.match(p.image, /^brand\/pieces\/[a-z0-9-]+-400\.webp$/, p.id);
+    for (const w of [400, 800]) {
+      const file = new URL(`../${p.image.replace(/-400\.webp$/, `-${w}.webp`)}`, import.meta.url);
+      assert.ok(existsSync(file), `${p.id}: ${w} px picture is missing`);
+    }
+    assert.ok(p.imageAlt.includes(p.name), `${p.id}: the words name the piece`);
+    assert.equal(imageSrcset(p.image), `${p.image} 400w, ${p.image.replace("-400.webp", "-800.webp")} 800w`);
+  }
+  // Both keys, or neither; and a picture must be a piece picture.
+  const one = PIECES[0];
+  const without = { ...one, image: undefined, imageAlt: undefined };
+  delete without.image;
+  delete without.imageAlt;
+  assert.deepEqual(catalogueProblems([without]), []);
+  assert.match(catalogueProblems([{ ...without, image: `brand/pieces/${one.id}-400.webp` }]).join(" "), /image and imageAlt go together/);
+  assert.match(catalogueProblems([{ ...without, image: "https://example.com/x.webp", imageAlt: "A picture of the piece." }]).join(" "), /brand\/pieces/);
+});
+
+test("a card's one compatibility line is short; check_piece keeps the long sentence for the agents", () => {
+  const page = fresh();
+  for (const p of PIECES) {
+    const base = MODULE_KINDS[p.kind].role === "base";
+    const plain = fitsLine(p.kind);
+    assert.match(plain, base ? /^Joins any SZUGAR [a-z ]+$/ : /^Zips onto any SZUGAR [a-z ]+$/, plain);
+    assert.ok(plain.includes(KINDS[p.kind].partner.split(" ")[0]), plain);
+    assert.equal(fitsLine(p.kind, "C"), plain.replace("SZUGAR", "band C"));
+    assert.equal(fitsLine(p.kind, MTM), plain, "made to measure has no band to name");
+    // the agents' answer is unchanged, word for word
+    assert.match(page.checkPiece({ pieceId: p.id, madeToMeasure: true }).fits, /^Fits any SZUGAR .+ of the same band at the .+ join/);
+  }
+  assert.equal(fitsLine("skirt-base"), "Joins any SZUGAR skirt length");
+  assert.equal(fitsLine("skirt-length", "C"), "Zips onto any band C skirt base");
+  assert.equal(fitsLine("bodice"), "Joins any SZUGAR sleeves");
+  assert.equal(fitsLine("trouser-leg"), "Zips onto any SZUGAR shorts base");
+});
+
+test("the face caption names the second face, and prices drop trailing zeros", () => {
+  for (const p of PIECES) assert.equal(reversesText(p.faces), `Reverses to ${p.faces.side2.name.toLowerCase()}`);
+  assert.equal(formatPrice(16500), "£165");
+  assert.equal(formatPrice(495), "£4.95");
+  assert.equal(formatPrice(123450), "£1,234.50");
+  const post = SHOP.fulfilment.post;
+  assert.equal(deliveryLine(0), `Delivery ${formatPrice(post.pricePence)}, free from ${formatPrice(post.freeOverPence)}`);
+  assert.equal(deliveryLine(post.freeOverPence), `Delivery free (orders from ${formatPrice(post.freeOverPence)})`);
+});
+
+test("the kind chips cover every kind the shop sells, each in one chip", () => {
+  const grouped = KIND_GROUPS.flatMap((g) => g.kinds || []);
+  assert.deepEqual([...grouped].sort(), Object.keys(KINDS).sort());
+  assert.equal(new Set(grouped).size, grouped.length);
+  assert.equal(groupOfKind("skirt-length"), "skirts");
+  assert.equal(groupOfKind("sleeve"), "sleeves");
+  assert.equal(groupOfKind("wrap-extension"), "all", "a kind the shop does not sell filters nothing");
+});
+
+test("an arrival from the Studio is read from the query, and only a Studio address is a way back", () => {
+  const studio = new URL(STUDIO.url);
+  const back = `${studio.origin}${studio.pathname}?look=orbit#create`;
+  const q = (o) => `?${new URLSearchParams(o)}`;
+  assert.deepEqual(parseArrival(q({ from: "studio", band: "C", kind: "skirt-length", back })), { band: "C", kind: "skirt-length", back: new URL(back).href });
+  assert.deepEqual(parseArrival(q({ from: "studio", band: "MTM", back })).band, MTM);
+  // not from the Studio: no arrival at all
+  assert.equal(parseArrival(""), null);
+  assert.equal(parseArrival(q({ band: "C" })), null);
+  assert.equal(parseArrival(q({ from: "elsewhere", band: "C", back })), null);
+  // unknown values are dropped, not trusted
+  const odd = parseArrival(q({ from: "studio", band: "Z", kind: "wrap-extension", back }));
+  assert.deepEqual([odd.band, odd.kind, odd.back], [null, null, new URL(back).href]);
+  // a way back must be on the Studio's own origin, under its path, over http(s), without a login part
+  const refused = [
+    "https://evil.example/#create",
+    "javascript:alert(1)",
+    `${studio.protocol}//user:pw@${studio.host}${studio.pathname}#create`,
+    `${studio.origin}.evil.example/`,
+    "not a url",
+    "",
+  ];
+  for (const r of refused) {
+    assert.equal(safeBack(r), null, r);
+    assert.equal(parseArrival(q({ from: "studio", band: "C", back: r })).back, null, r);
+  }
+  assert.equal(safeBack(back, "http://127.0.0.1:8080/studio/"), null, "outside the Studio's path");
+  assert.equal(safeBack("http://127.0.0.1:8080/studio/#create", "http://127.0.0.1:8080/studio/"), "http://127.0.0.1:8080/studio/#create");
+  // the bar's words and each card's answer
+  assert.equal(arrivalText({ band: "C" }), "From your Studio look · band C");
+  assert.equal(arrivalText({ band: MTM }), "From your Studio look · made to measure");
+  assert.equal(arrivalText({ band: null }), "From your Studio look");
+  const out = find((s) => s === 0);
+  const ok = find((s) => s > 0);
+  assert.equal(arrivalFit(ok.piece, ok.band), `Fits your band ${ok.band} look`);
+  assert.equal(arrivalFit(out.piece, out.band), `Not in stock in band ${out.band}: made to measure`);
+  assert.equal(arrivalFit(ok.piece, MTM), "Made to measure for your look");
+  assert.equal(arrivalFit(ok.piece, null), "");
 });
 
 test("js/standard.js is an identical copy of the SZUGAR Fit Standard", async (t) => {

@@ -1,36 +1,34 @@
-/* The Remnant Room — shop styles. Self-contained: no external resource. The shared tokens,
+/* The Remnant Room: shop styles. Self-contained: no external resource. The shared tokens,
    the one family (DM Sans, SIL OFL 1.1, fonts/) and the base elements are in css/base.css,
-   linked before this file. */
+   linked before this file. The studio line: flat ivory ground, ink type, one accent (slate)
+   for the primary action and the active filter only; the swatches carry the colour. */
 :root {
-  /* The studio line in the shop's own accent, slate. Ratios are WCAG contrast on the flat
-     ivory ground. The core values repeat css/base.css so the shop's checks read them here. */
+  /* Ratios are WCAG contrast on the flat ivory ground. The core values repeat css/base.css
+     so the shop's checks read them here. */
   --ground: #F6F2EA;
   --ground-2: #ECE6DC;
   --card: var(--surface);
-  --primary: #2C3A45;      /* the shop's one accent: masthead, footer, primary buttons; ivory on it 10.46 */
+  --primary: #2C3A45;      /* the shop's one accent, slate: primary buttons and pressed chips; ivory on it 10.46 */
   --primary-hover: #3A4955;
+  --accent: var(--primary);
+  --on-accent: var(--on-ink);
   --slate-900: var(--primary);
   --slate-800: var(--primary-hover);
   --on-slate: var(--on-ink);  /* 10.46 on slate */
-  --on-slate-2: #C9C3B9;   /* 6.7 on slate */
   --ink: #17161A;          /* 16.13 on ground */
   --ink-2: #47443F;        /* 8.68 on ground */
   --ink-3: #635E57;        /* muted text: 5.75 on ground, 5.18 on ground-2 */
   --line-2: var(--line-strong);  /* control borders: 3.36 on ground */
-  --accent: var(--silver); /* a light tone on slate only (5.1 with slate text); never text on a light ground */
-  --accent-ink: #17161A;   /* links and accent text: ink */
-  --focus: var(--ink);     /* focus ring on light grounds; --accent on slate */
-  --ice-soft: var(--ground-2);  /* selected and note backgrounds */
+  --accent-ink: #17161A;   /* links: ink */
+  --focus: var(--ink);     /* focus ring */
+  --tint: #E7E9EB;         /* a cool pale tint of slate: selected rows and notes (ink 14.6 on it) */
+  --ice-soft: var(--tint);
   --low: var(--warn);      /* low stock: 5.96 on ground */
   --bad: var(--error);
   --bad-soft: var(--error-soft);
-  /* older decor tokens, flattened (no chrome or holo in the studio line) */
-  --chrome: linear-gradient(var(--silver), var(--silver));
-  --holo-line: linear-gradient(var(--line), var(--line));
 
   --radius: var(--r-card);
   --radius-sm: var(--r-control);
-  --shadow: 0 10px 24px -18px rgba(23, 22, 26, .45);
   --gutter: 16px;
   /* The sticky header (64px on phones, 72px from 900px) and the phone's bottom bar. */
   --head-h: 64px;
@@ -63,19 +61,20 @@ body {
   background: var(--ground);
   overflow-x: hidden;
 }
+::selection { background: color-mix(in srgb, var(--primary) 22%, var(--ground)); color: var(--ink); }
 
 img, svg { max-width: 100%; }
-h1, h2, h3 { font-family: var(--display); font-weight: 600; line-height: 1.15; letter-spacing: -.01em; color: var(--ink); margin: 0 0 .5em; }
-h2 { font-size: 1.6rem; }
-h3 { font-size: 1.12rem; }
+h1, h2, h3 { font-family: var(--font); font-weight: 600; line-height: 1.2; color: var(--ink); margin: 0 0 .5em; }
+h2 { font-size: var(--fs-heading); }
+h3 { font-size: 1.0625rem; }
 p { margin: 0 0 .75em; }
-a { color: var(--accent-ink); text-underline-offset: 4px; }
-a:hover { color: var(--ink); }
+a { color: var(--accent-ink); text-underline-offset: 4px; text-decoration-thickness: 1px; }
+@media (hover: hover) { a:not(.btn):hover { color: var(--ink); text-decoration-thickness: 2px; } }
 
-/* Focus: an ice-ink ring with a white halo, so it shows on the grid, on cards and on white. */
-:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 4px; box-shadow: 0 0 0 5px #FFFFFF; }
+/* Focus: a 2px ink ring, offset, on every control. */
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
 [tabindex="-1"]:focus { outline: none; }
-[tabindex="-1"]:focus-visible { outline: 3px solid var(--focus); }
+[tabindex="-1"]:focus-visible { outline: 2px solid var(--focus); }
 [hidden] { display: none !important; }
 
 .sr-only {
@@ -84,7 +83,7 @@ a:hover { color: var(--ink); }
 }
 .skip {
   position: absolute; left: var(--gutter); top: -60px; z-index: 50;
-  background: var(--accent); color: var(--slate-900); padding: 10px 14px; border-radius: var(--radius-sm);
+  background: var(--ink); color: var(--on-ink); padding: 10px 14px; border-radius: var(--radius-sm);
   font-weight: 600;
 }
 .skip:focus { top: 8px; }
@@ -92,132 +91,71 @@ a:hover { color: var(--ink); }
 .wrap { width: 100%; max-width: 1240px; margin: 0 auto; padding-left: var(--gutter); padding-right: var(--gutter); }
 @media (min-width: 720px) { :root { --gutter: 24px; } }
 
-/* ---------- masthead ---------- */
+/* ---------- masthead: ivory, one hairline under it ---------- */
 .masthead {
   position: sticky; top: 0; z-index: 20;
-  background: var(--slate-900);
-  color: var(--on-slate);
-  box-shadow: 0 2px 12px rgba(24, 34, 43, .22);
+  background: var(--ground);
+  color: var(--ink);
+  border-bottom: 1px solid var(--line);
 }
-/* a 1px holographic hairline under the masthead (decor; no text sits on it) */
-.masthead::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 1px; background: var(--holo-line); pointer-events: none; }
-.masthead-inner { display: flex; align-items: center; gap: 12px; min-height: 64px; }
-.brand { display: inline-flex; align-items: center; gap: 10px; color: var(--on-slate); text-decoration: none; min-height: 44px; min-width: 0; }
-.brand:hover { color: #fff; }
-.brand-mark { width: 34px; height: 34px; flex: none; }
-.brand-name { font-family: var(--display); font-size: 1.25rem; font-weight: 600; letter-spacing: -.005em; white-space: nowrap; }
-/* Phones and tablets: one row of name and basket (64px with the hairline). The section
-   links move to the footer's "Shop info", and Ask to the bottom bar. From 900px the links
-   sit in the header row. */
-.masthead-inner { min-height: 61px; }
-.site-nav { display: flex; gap: 4px; margin: 0 0 0 auto; }
+.masthead-inner { display: flex; align-items: center; gap: 8px; min-height: 63px; }
+.brand { display: inline-flex; align-items: center; gap: 10px; color: var(--ink); text-decoration: none; min-height: 44px; min-width: 0; margin-right: auto; }
+.brand:hover { color: var(--ink); }
+.brand-mark { width: 30px; height: 30px; flex: none; }
+.brand-name { font-size: 1.125rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Phones and tablets: name, Bag and Ask on one row; "Fabrics" (this page) joins them from 900px. */
+.site-nav { display: flex; gap: 4px; margin: 0; }
 @media (max-width: 899.98px) { .site-nav { display: none; } }
 .site-nav a {
-  color: var(--on-slate); text-decoration: none; padding: 8px 10px; border-radius: var(--radius-sm);
-  min-height: 40px; display: inline-flex; align-items: center; white-space: nowrap;
+  color: var(--ink); text-decoration: none; padding: 8px 12px; border-radius: var(--r-pill);
+  min-height: 44px; display: inline-flex; align-items: center; white-space: nowrap; font-weight: 500;
 }
-@media (hover: hover) { .site-nav a:hover { background: var(--slate-800); color: #fff; } }
-.basket-chip {
-  margin-left: auto; display: inline-flex; align-items: center; gap: 8px; flex: none;
-  min-height: 44px; padding: 6px 12px; border-radius: 999px;
-  background: var(--accent); color: var(--slate-900); text-decoration: none; font-weight: 600;
+@media (hover: hover) { .site-nav a:hover { background: var(--ground-2); } }
+.basket-chip, .ask-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; flex: none;
+  min-height: 44px; padding: 6px 14px; border-radius: var(--r-pill);
+  border: 1px solid var(--line-2); background: var(--surface-2); color: var(--ink);
+  font: 500 1rem/1 var(--font); text-decoration: none; cursor: pointer;
 }
-@media (hover: hover) { .basket-chip:hover { background: #DDF3F7; color: var(--slate-900); } }
+@media (hover: hover) { .basket-chip:hover, .ask-btn:hover { background: var(--ground-2); color: var(--ink); } }
+.ask-btn[aria-expanded="true"] { background: var(--ink); border-color: var(--ink); color: var(--on-ink); }
 .basket-chip svg { width: 20px; height: 20px; }
-.chip-total { font-variant-numeric: tabular-nums; }
+.chip-total, .chip-count { font-variant-numeric: tabular-nums; }
 .chip-count {
-  min-width: 24px; height: 24px; border-radius: 12px; padding: 0 6px;
-  display: inline-grid; place-items: center; background: var(--slate-900); color: var(--on-slate); font-size: .85rem; font-variant-numeric: tabular-nums;
+  min-width: 22px; height: 22px; border-radius: 11px; padding: 0 6px;
+  display: inline-grid; place-items: center; background: var(--ground-2); color: var(--ink); font-size: .85rem; font-weight: 600;
 }
-.basket-chip:focus-visible { outline-color: var(--on-slate); }
-/* On the slate masthead the ice-ink ring is faint: use the ice LED (9.88), with no white halo. */
-.masthead :focus-visible { outline-color: var(--accent); box-shadow: none; }
-/* With cuts in the basket the chip shows the total in place of the word "Basket". */
+/* With cuts in the bag the chip shows the total in place of the word "Bag" (from 480px; the
+   bottom bar shows it below that). */
 .basket-chip:has(.chip-total:not([hidden])) .chip-label { display: none; }
-@media (max-width: 420px) {
-  .brand-name { font-size: 1.12rem; }
-  .chip-label { display: none; }
-}
-/* Down to 320px (the WCAG reflow width) the name and the basket keep one row. */
+/* Phones: the bag icon and its count (its name is in its label); the bottom bar shows the total. */
+@media (max-width: 479.98px) { .chip-total, .chip-label { display: none !important; } .basket-chip { padding-inline: 12px; gap: 6px; } }
 @media (max-width: 379.98px) {
-  .masthead-inner { gap: 8px; }
+  .masthead-inner { gap: 6px; }
   .brand { gap: 8px; }
-  .brand-mark { width: 28px; height: 28px; }
-  .brand-name { font-size: 1.05rem; }
-  .chip-total { display: none; }
+  .brand-mark { width: 26px; height: 26px; }
+  .brand-name { font-size: 1rem; }
+  .basket-chip, .ask-btn { padding-inline: 10px; }
+  .chip-label { display: none !important; }
 }
 @media (min-width: 900px) {
-  .masthead-inner { min-height: 64px; }
-  .site-nav a { padding: 10px 12px; min-height: 44px; }
-  .basket-chip { margin-left: 8px; }
+  .masthead-inner { min-height: 71px; gap: 10px; }
+  .brand-name { font-size: 1.25rem; }
 }
 
-/* ---------- hero ---------- */
-.hero { padding-top: 20px; padding-bottom: 8px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; align-items: center; }
-.hero-art { display: none; }
-@media (min-width: 900px) {
-  .hero { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); }
-  .hero-art { display: block; width: 100%; max-width: 460px; justify-self: end; height: auto; }
-}
-@media (min-width: 720px) { .hero { padding-top: 40px; padding-bottom: 24px; } }
-.eyebrow {
-  font-family: var(--display); font-size: .8rem; letter-spacing: .12em; text-transform: uppercase; font-weight: 600; color: var(--ink-2);
-  margin-bottom: .6em;
-}
-.hero h1 { font-size: clamp(1.8rem, 1.1rem + 2.8vw, 3rem); max-width: 20ch; margin-bottom: .4em; }
-.lede { font-size: 1.12rem; color: var(--ink-2); max-width: 60ch; }
-.hero-cta { margin: 12px 0 10px; }
-.hero-cta .btn { min-width: 12rem; font-size: 1.05rem; }
-/* Phones: the search field and the first fabric are already on the first screen. */
-@media (max-width: 719.98px) { .hero-cta { display: none; } }
-.demo-notice {
-  display: inline-block; max-width: 100%;
-  font-size: .88rem; color: var(--ink); background: var(--ice-soft);
-  border: 1px solid var(--accent-ink); border-radius: var(--radius-sm); padding: 4px 10px;
-}
-.today { font-size: .9rem; color: var(--ink-3); }
-
-/* The cloth strip: a row of the shop's technical cloth under the hero (decorative, not
-   links). On phones it scrolls sideways with snap points; js/shop.js makes it focusable
-   only while it overflows, so a keyboard can scroll it too. */
-.cloth-strip {
-  grid-column: 1 / -1; list-style: none; margin: 0; padding: 4px 2px 8px;
-  display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain;
-  scrollbar-width: thin;
-}
-.cloth-strip li {
-  flex: none; scroll-snap-align: start; display: flex; flex-direction: column; align-items: center; gap: 6px; width: 84px;
-  font-family: var(--display); font-weight: 500; font-size: .8rem; line-height: 1.25; text-align: center; color: var(--ink-2);
-}
-.cloth-strip .swatch {
-  width: 56px; height: 56px; border-radius: 14px;
-  box-shadow: inset 0 0 0 1px rgba(24, 34, 43, .22), 0 6px 14px -10px rgba(24, 34, 43, .6);
-}
-.cloth-strip .swatch--tpu { box-shadow: inset 0 0 0 1px #9CA3AD, 0 6px 14px -10px rgba(24, 34, 43, .6); }
-.cloth-strip:focus-visible { border-radius: var(--radius); }
-@media (max-width: 719.98px) {
-  .cloth-strip { padding-right: 16px; }
-  .cloth-strip li { width: 72px; }
-}
-@media (min-width: 720px) {
-  .cloth-strip { overflow: visible; gap: 20px; padding: 12px 0 4px; border-top: 1px solid var(--line); }
-  .cloth-strip li { width: auto; flex-direction: row; gap: 10px; font-size: .86rem; }
-  .cloth-strip .swatch { width: 44px; height: 44px; border-radius: 12px; }
-}
-@media (min-width: 1080px) { .cloth-strip .swatch { width: 56px; height: 56px; } }
-/* Phones: today's hours show in the policies' "Opening hours" line instead. The line
-   stays in the page, because the shop writes it. */
-@media (max-width: 719.98px) { .today--wide { display: none; } }
+/* ---------- intro: one line ---------- */
+.intro { padding-top: 20px; padding-bottom: 4px; }
+.intro h1 { font-size: clamp(1.375rem, 1rem + 1.6vw, 2rem); font-weight: 500; letter-spacing: -.01em; margin: 0; text-wrap: balance; }
+@media (min-width: 900px) { .intro { padding-top: 32px; padding-bottom: 8px; } }
 
 /* ---------- layout ---------- */
 .layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; padding-bottom: 40px; }
 @media (min-width: 1080px) {
-  .layout { grid-template-columns: minmax(0, 1fr) 360px; align-items: start; }
-  .side { position: sticky; top: 84px; max-height: calc(100vh - 100px); overflow-y: auto; padding: 2px; }
+  .layout { grid-template-columns: minmax(0, 1fr) 340px; align-items: start; gap: 36px; }
+  .side { position: sticky; top: calc(var(--head-h) + 16px); max-height: calc(100vh - var(--head-h) - 32px); overflow-y: auto; padding: 2px; }
 }
 
-.section-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; }
-.results-count { color: var(--ink-3); font-size: .95rem; margin: 0; }
+.results-count { color: var(--ink-3); font-size: var(--fs-small); margin: 0 0 12px; font-variant-numeric: tabular-nums; }
 
 /* ---------- forms ---------- */
 label, legend { font-weight: 600; font-size: .92rem; color: var(--ink); }
@@ -226,172 +164,146 @@ input, select, textarea, button { font: inherit; color: inherit; }
 input[type="search"], input[type="text"], input[type="email"], input:not([type]), input[type="number"], select, textarea {
   width: 100%; min-height: 44px; padding: 8px 12px;
   /* the border is what shows a field is a field: --ink-3 keeps it at 3:1 or more (WCAG 1.4.11) */
-  background: #fff; border: 1.5px solid var(--ink-3); border-radius: var(--radius-sm);
+  background: var(--surface-2); border: 1px solid var(--ink-3); border-radius: var(--radius-sm);
+  font-variant-numeric: tabular-nums;
 }
 textarea { resize: vertical; }
 select {
   appearance: none; -webkit-appearance: none; padding-right: 36px;
-  background-image: linear-gradient(45deg, transparent 50%, var(--slate-900) 50%), linear-gradient(135deg, var(--slate-900) 50%, transparent 50%);
+  background-image: linear-gradient(45deg, transparent 50%, var(--ink) 50%), linear-gradient(135deg, var(--ink) 50%, transparent 50%);
   background-position: calc(100% - 18px) 52%, calc(100% - 13px) 52%;
   background-size: 5px 5px; background-repeat: no-repeat;
 }
-input:hover, select:hover, textarea:hover { border-color: var(--accent-ink); }
+input:hover, select:hover, textarea:hover { border-color: var(--ink); }
 input[aria-invalid="true"], textarea[aria-invalid="true"] { border-color: var(--bad); background: var(--bad-soft); }
 .field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-  min-height: 44px; padding: 10px 18px; border-radius: 999px;
-  border: 1.5px solid transparent; font-weight: 650; cursor: pointer; text-decoration: none;
+  min-height: 44px; padding: 10px 18px; border-radius: var(--r-pill);
+  border: 1px solid transparent; font-weight: 600; cursor: pointer; text-decoration: none; line-height: 1.2;
   transition: background-color .15s, border-color .15s;
 }
-/* Primary: slate with an ice LED line along its foot (decor; the label sits above it). */
-.btn-primary { background: var(--slate-900); color: var(--on-slate); border-color: var(--slate-900); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12), inset 0 -2px 0 var(--accent); }
-@media (hover: hover) { .btn-primary:hover { background: var(--slate-800); border-color: var(--slate-800); } }
-.btn-primary:disabled { background: #C6CBD2; border-color: #C6CBD2; color: #2A2F37; box-shadow: none; cursor: not-allowed; }
-.btn-quiet { background: var(--card); color: var(--ink); border-color: var(--line-2); }
-@media (hover: hover) { .btn-quiet:hover { background: var(--ground-2); border-color: var(--slate-900); } }
+/* Primary: the shop's slate, flat. One per screen: Check out, Review order, Place order. */
+.btn-primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+@media (hover: hover) { .btn-primary:hover { background: var(--primary-hover); border-color: var(--primary-hover); color: var(--on-accent); } }
+.btn-primary:disabled { background: var(--ground-2); border-color: var(--ground-2); color: var(--ink-3); cursor: not-allowed; }
+.btn-quiet { background: var(--surface-2); color: var(--ink); border-color: var(--line-2); }
+@media (hover: hover) { .btn-quiet:hover:not(:disabled) { background: var(--ground-2); border-color: var(--ink); } }
+.btn-quiet:disabled { color: var(--ink-3); border-color: var(--line); background: transparent; cursor: not-allowed; }
 .btn-wide { width: 100%; }
 
 .unit-input { position: relative; display: block; }
 .unit-input input { padding-right: 34px; }
 .unit-input > span { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: var(--ink-3); pointer-events: none; }
 
-/* ---------- filters ---------- */
-.filters {
-  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px;
-  background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
-  padding: 14px; margin: 8px 0 20px; box-shadow: var(--shadow);
+/* ---------- search, quick chips and "More filters" ---------- */
+.filters { display: flex; flex-direction: column; gap: 10px; margin: 12px 0 16px; }
+.search-row { display: flex; gap: 8px; align-items: stretch; }
+.field-query { flex: 1 1 auto; }
+.filters-toggle { flex: none; }
+.filters-toggle[aria-expanded="true"] { background: var(--ground-2); border-color: var(--ink); }
+/* Quick chips: one row that scrolls sideways on phones, wrapping from 720px. */
+.quick-chips {
+  display: flex; gap: 8px; margin: 0 calc(var(--gutter) * -1); padding: 2px var(--gutter) 4px;
+  overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; scroll-padding-inline: var(--gutter);
 }
-.field-query { grid-column: 1 / -1; }
+.quick-chips::-webkit-scrollbar { display: none; }
+@media (min-width: 720px) { .quick-chips { flex-wrap: wrap; overflow: visible; margin: 0; padding: 0; } }
+.chip {
+  display: inline-flex; align-items: center; gap: 8px; flex: none; min-height: 44px; padding: 6px 16px 6px 14px;
+  border: 1px solid var(--line-2); border-radius: var(--r-pill); background: var(--surface-2); color: var(--ink);
+  font-weight: 500; cursor: pointer; white-space: nowrap;
+}
+.chip--cloth { padding-left: 6px; }
+.chip .swatch { width: 30px; height: 30px; border-radius: 50%; flex: none; box-shadow: inset 0 0 0 1px rgba(23, 22, 26, .18); }
+@media (hover: hover) { .chip:hover { background: var(--ground-2); border-color: var(--ink); } }
+.chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.chip[aria-pressed="true"] .swatch { box-shadow: 0 0 0 2px var(--on-accent); }
+/* The pairs line: shown only while "Reversible pairs" is on. */
+.chip-hint { margin: 0; font-size: var(--fs-small); color: var(--ink-2); max-width: 70ch; }
+.filters-more {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: end;
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px;
+}
+.filters-more[data-open="false"] { display: none; }
 .field-reset { grid-column: 1 / -1; }
 .field-reset .btn { width: 100%; }
-.filter-row { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
-.filters-toggle { flex: none; border-radius: 999px; padding-inline: 16px; }
-/* Phones and tablets: the selects and "Clear filters" sit behind the Filters button. */
-.filters-more { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-.filters-more[data-open="false"] { display: none; }
-@media (max-width: 1079.98px) {
-  .filters { padding: 0; margin: 4px 0 16px; gap: 10px; background: none; border: 0; box-shadow: none; }
-  .filters-more { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px; }
-  .field-query > label { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-}
 @media (min-width: 720px) {
-  .filters { grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: end; }
-  .filters-more { grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: end; }
+  .filters-more { grid-template-columns: repeat(4, minmax(0, 1fr)) auto; }
+  .field-reset { grid-column: auto; }
 }
-/* From 1080px: the filter bar all in view, and no button. Search and the pairs chip share
-   the first row and the selects the second, so the tab order matches what you see. */
-@media (min-width: 1080px) {
-  .field-query { grid-column: 1 / span 2; }
-  .filter-row { grid-column: 3 / span 2; align-self: end; flex-wrap: nowrap; min-height: 44px; }
-  .filter-row .chip { flex: none; }
-  .chip-hint { flex: 1 1 auto; font-size: .85rem; line-height: 1.35; }
-  .field-reset { grid-column: 4; }
-  .filters-toggle { display: none; }
-  .filters-more, .filters-more[data-open="false"] { display: contents; }
-}
-
-/* the one-tap "Reversible pairs" chip */
-.chip {
-  display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 8px 16px;
-  border: 1.5px solid var(--slate-900); border-radius: 999px; background: var(--card); color: var(--ink);
-  font-weight: 650; cursor: pointer;
-}
-@media (hover: hover) { .chip:hover { background: var(--ice-soft); } }
-.chip[aria-pressed="true"] { background: var(--slate-900); color: var(--on-slate); box-shadow: inset 0 -2px 0 var(--accent); }
-.chip[aria-pressed="true"]::after { content: "✓"; }
-/* The chip's description: read with the chip, and shown while the chip is on. */
-.chip-hint { margin: 0; flex: 1 1 100%; font-size: .88rem; color: var(--ink-3); }
-.chip[aria-pressed="false"] ~ .chip-hint { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 /* ---------- fabric cards ---------- */
-.fabric-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 14px; }
-@media (min-width: 720px) { .fabric-grid { gap: 20px; } }
+.fabric-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 16px; }
+@media (min-width: 720px) { .fabric-grid { gap: 24px 20px; } }
 .fabric-card {
   display: flex; flex-direction: column; min-width: 0;
-  background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
-  box-shadow: var(--shadow); overflow: hidden;
+  background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden;
 }
-.swatch-wrap { position: relative; }
-.badges { position: absolute; left: 10px; top: 10px; display: flex; gap: 6px; margin: 0; }
-.badge {
-  font-family: var(--display); font-size: .75rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; padding: 3px 9px; border-radius: 999px;
-  background: var(--card); color: var(--ink); border: 1px solid var(--line-2);
-}
-.badge-dir::before { content: "↑ "; }
-.badges { flex-wrap: wrap; right: 10px; }
-.badge-pair { background: var(--slate-900); color: var(--on-slate); border-color: var(--slate-900); }
-.badge-pair::before { content: "⇄ "; }
-.origin, .pairs { font-size: .85rem; color: var(--ink-2); margin: 0 0 10px; padding: 6px 10px; background: var(--ground); border-left: 2px solid var(--accent-ink); border-radius: 0 var(--radius-sm) var(--radius-sm) 0; }
-.pairs ul { list-style: none; margin: 4px 0 0; padding: 0; }
-.pairs li + li { margin-top: 6px; }
-/* each partner fabric is a link to its card: a 44px row of its own on phones and touch screens */
-.pairs li a { font-weight: 600; }
-@media (max-width: 1079.98px), (pointer: coarse) { .pairs li a { display: flex; align-items: center; min-height: 44px; } }
-/* the summary sits at the card foot, so the "More" rows line up too */
-.fabric-card .card-more { margin-top: auto; }
-.fabric-card .card-more > .more__sum { font: 650 .86rem/1.3 var(--sans); text-transform: none; letter-spacing: 0; color: var(--ink); padding: 0; }
-.card-more[open] > .more__sum { margin-bottom: 6px; }
-.origin-label { font-weight: 700; color: var(--ink); }
-.card-body { padding: 12px 14px 8px; display: flex; flex-direction: column; flex: 1; }
-@media (min-width: 720px) { .card-body { padding: 14px 16px 12px; } }
-.card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
-.card-head h3 { margin: 0; }
+.card-body { padding: 12px 14px 4px; display: flex; flex-direction: column; flex: 1; }
+@media (min-width: 720px) { .card-body { padding: 14px 16px 6px; } }
+.card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.card-head h3 { margin: 0; min-width: 0; }
 .price { margin: 0; white-space: nowrap; color: var(--ink-2); }
-.price strong { color: var(--ink); font-family: var(--display); font-weight: 600; font-size: 1.12rem; font-variant-numeric: tabular-nums; }
-.desc { color: var(--ink-2); font-size: .93rem; line-height: 1.5; margin: 4px 0 8px; }
-/* While "More" is closed: two lines on phones (three on pair cards, whose last sentence
-   names the side), three in a grid of cards; all of it once "More" is open. In a grid the
-   description keeps three lines' room, so the colour, metres and Add rows line up. */
-.card-body:has(> .card-more:not([open])) > .desc { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
-.fabric-card:has(.badge-pair) .card-body:has(> .card-more:not([open])) > .desc { -webkit-line-clamp: 3; line-clamp: 3; }
-@media (min-width: 720px) {
-  .card-body:has(> .card-more:not([open])) > .desc { -webkit-line-clamp: 3; line-clamp: 3; }
-  .desc { min-height: 4.5em; }
-}
-.facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 12px; margin: 0 0 10px; font-size: .88rem; }
-.facts div { min-width: 0; }
-.facts dt { color: var(--ink-3); font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; }
-.facts dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
-.tags { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; padding: 0; margin: 0 0 6px; }
-.tags li { font-size: .78rem; padding: 2px 8px; border-radius: 999px; background: var(--ground-2); color: var(--ink-2); font-weight: 600; }
-.card-buy { border-top: 1px solid var(--line); padding-top: 10px; margin-bottom: 10px; }
-.colour-picker legend { margin-bottom: 4px; }
+.price strong { color: var(--ink); font-weight: 600; font-size: 1.0625rem; font-variant-numeric: tabular-nums; }
+.spec-line { margin: 2px 0 0; font-size: var(--fs-small); color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.facts-line { margin: 0; font-size: var(--fs-small); color: var(--ink-3); }
+.card-buy { margin: 10px 0 4px; display: flex; flex-direction: column; gap: 8px; }
+.colour-picker legend { margin-bottom: 2px; }
 .colour-name { font-weight: 400; color: var(--ink-2); }
-.colour-options { display: flex; flex-wrap: wrap; gap: 2px; margin-bottom: 4px; }
+.colour-options { display: flex; flex-wrap: wrap; gap: 2px; margin-left: -6px; }
 .colour-option {
   position: relative; width: 44px; height: 44px; display: grid; place-items: center; cursor: pointer; border-radius: 50%;
 }
 .colour-option input { position: absolute; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
 .colour-option .swatch--dot {
-  width: 32px; height: 32px; border-radius: 50%;
-  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .25);
+  width: 30px; height: 30px; border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .22);
 }
-.colour-option input:checked + .swatch--dot { box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--slate-900); }
-.colour-option input:focus-visible { box-shadow: none; }
-.colour-option input:focus-visible + .swatch--dot { outline: 3px solid var(--focus); outline-offset: 4px; }
+.colour-option input:checked + .swatch--dot { box-shadow: 0 0 0 2px var(--card), 0 0 0 3.5px var(--ink); }
+.colour-option input:focus-visible { outline: none; }
+.colour-option input:focus-visible + .swatch--dot { outline: 2px solid var(--focus); outline-offset: 5px; }
 .colour-option.is-out .swatch--dot::after {
   content: ""; position: absolute; inset: 0; border-radius: 50%;
   background: linear-gradient(135deg, transparent 46%, var(--bad) 46% 54%, transparent 54%);
 }
-.buy-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-/* "Metres" sits beside its field, so the card is one row shorter. */
+.buy-row { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; }
+/* "Metres" sits beside its field, with the cutting rule beside it. */
 .metres-field { display: flex; align-items: center; gap: 8px; flex: none; }
 .metres-field .unit-input { width: 88px; }
-.buy-row .btn { flex: 1 1 9rem; }
-.stock { font-size: .86rem; color: var(--ink-3); margin: 4px 0 0; }
+.metres-hint { margin: 0; font-size: var(--fs-small); color: var(--ink-3); }
+.add-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.add-row .btn { flex: 1 1 8rem; }
+.pair-line { margin: 0; font-size: var(--fs-small); color: var(--ink-2); }
+.stock { font-size: var(--fs-small); color: var(--ink-3); margin: 0; font-variant-numeric: tabular-nums; }
 .stock.low { color: var(--low); font-weight: 600; }
-.card-msg, .line-msg { font-size: .88rem; margin: 6px 0 0; }
+.card-msg, .line-msg { font-size: .88rem; margin: 0; }
 .card-msg:empty, .line-msg:empty { display: none; }
 .ok { color: var(--ok); }
 .bad { color: var(--bad); }
+/* "Origin and uses": closed on every screen, at the card's foot, a 44px row with a chevron. */
+.card-more { margin-top: auto; border-top: 1px solid var(--line); }
+.card-more__sum { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; cursor: pointer; list-style: none; font-weight: 500; font-size: .94rem; }
+.card-more__sum::-webkit-details-marker { display: none; }
+.card-more__sum::marker { content: ""; }
+.card-more__sum::after { content: ""; flex: none; width: 7px; height: 7px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: translateY(-2px) rotate(45deg); }
+.card-more[open] > .card-more__sum::after { transform: translateY(2px) rotate(-135deg); }
+.card-more[open] { padding-bottom: 10px; }
+.card-more > p, .card-more > div { font-size: .9rem; color: var(--ink-2); margin: 0 0 8px; }
+.origin-label { font-weight: 600; color: var(--ink); }
+.pairs ul { list-style: none; margin: 4px 0 0; padding: 0; }
+.pairs li + li { margin-top: 4px; }
+/* each partner fabric is a link to its card: a 44px row of its own on phones and touch screens */
+.pairs li a { font-weight: 500; }
+@media (max-width: 1079.98px), (pointer: coarse) { .pairs li a { display: inline-flex; align-items: center; min-height: 44px; } }
 
 /* ---------- swatches (CSS only) ---------- */
 .swatch { display: block; position: relative; background-color: var(--c, #ccc); overflow: hidden; }
-.swatch--hero { height: 72px; border-bottom: 1px solid var(--line); }
-@media (max-width: 719.98px) { .swatch--hero { height: 60px; } }
+/* The card's image: the cloth at 4:3, with a soft light across it as if it lay on a table. */
+.swatch--hero { aspect-ratio: 4 / 3; width: 100%; border-bottom: 1px solid var(--line); }
+.swatch--hero::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(118deg, rgba(255, 255, 255, .2), transparent 38%, transparent 62%, rgba(0, 0, 0, .14)); }
 .swatch--plain {
   background-image:
     repeating-linear-gradient(0deg, rgba(255, 255, 255, .06) 0 1px, transparent 1px 3px),
@@ -448,11 +360,11 @@ fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
     radial-gradient(120% 90% at 20% 10%, rgba(255, 255, 255, .45), transparent 55%),
     linear-gradient(115deg, color-mix(in srgb, #CDBFEA 55%, var(--c)), color-mix(in srgb, #BFD8F2 55%, var(--c)), color-mix(in srgb, #B5E3DF 55%, var(--c)), color-mix(in srgb, #F1CBD3 55%, var(--c)));
 }
-/* Ripstop: the reinforcing grid. */
+/* Ripstop: the reinforcing grid, a light and a dark thread so it reads on pale and dark cloth. */
 .swatch--ripstop {
   background-image:
-    repeating-linear-gradient(0deg, rgba(255, 255, 255, .18) 0 1px, transparent 1px 6px),
-    repeating-linear-gradient(90deg, rgba(255, 255, 255, .18) 0 1px, transparent 1px 6px);
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, .2) 0 1px, rgba(0, 0, 0, .07) 1px 2px, transparent 2px 7px),
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, .2) 0 1px, rgba(0, 0, 0, .07) 1px 2px, transparent 2px 7px);
 }
 /* Mesh: a fine net. */
 .swatch--mesh {
@@ -479,22 +391,20 @@ fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
     repeating-linear-gradient(135deg, transparent 0 15px, rgba(255, 255, 255, .8) 15px 18px);
 }
 
-/* ---------- panels: basket, checkout, confirmation ---------- */
-.side { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+/* ---------- panels: bag, checkout, confirmation ---------- */
+.side { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 .panel {
   background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
-  padding: 18px; box-shadow: var(--shadow);
+  padding: 18px;
 }
-.basket { border-top: 3px solid var(--slate-900); }
-.basket h2, .checkout h2, .confirmation h2 { font-size: 1.35rem; }
+.basket h2, .checkout h2, .confirmation h2 { font-size: 1.25rem; }
 .basket-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 12px; }
-.basket-back, .policy-link { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; }
-.policy-link { font-weight: 500; font-size: .92rem; align-self: flex-start; }
+.basket-back, .policy-link { display: inline-flex; align-items: center; min-height: 44px; font-weight: 500; }
+.policy-link { font-size: .92rem; align-self: flex-start; }
 @media (min-width: 1080px) { .basket-back { display: none; } }
 /* A demo order just placed reads first. */
 .side:has(> #confirmation:not([hidden])) > #confirmation { order: -1; }
-.demo-line { font-size: .9rem; color: var(--ink-2); }
-.basket-empty { color: var(--ink-3); }
+.basket-empty { color: var(--ink-3); margin: 0; }
 .basket-lines { list-style: none; margin: 0; padding: 0; }
 .basket-line {
   display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 12px; align-items: start;
@@ -503,32 +413,32 @@ fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 .swatch--line { width: 40px; height: 40px; border-radius: 8px; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .2); }
 .line-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
 .line-name { margin: 0; line-height: 1.3; min-width: 0; }
+.line-name strong { font-weight: 600; }
 .line-name span { color: var(--ink-2); }
-.line-meta { margin: 2px 0 6px; font-size: .85rem; color: var(--ink-3); }
+.line-meta { margin: 2px 0 6px; font-size: .85rem; color: var(--ink-3); font-variant-numeric: tabular-nums; }
 .line-controls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .line-metres { width: 96px; }
-.line-total { margin: 0; font-weight: 700; color: var(--ink); white-space: nowrap; font-variant-numeric: tabular-nums; }
-.subtotal { display: flex; justify-content: space-between; align-items: baseline; font-size: 1.1rem; margin: 12px 0 4px; }
-.subtotal strong { font-family: var(--display); font-weight: 600; font-size: 1.35rem; color: var(--ink); font-variant-numeric: tabular-nums; }
+.line-total { margin: 0; font-weight: 600; color: var(--ink); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.subtotal { display: flex; justify-content: space-between; align-items: baseline; font-size: 1.05rem; margin: 12px 0 2px; }
+.subtotal strong { font-weight: 600; font-size: 1.25rem; color: var(--ink); font-variant-numeric: tabular-nums; }
 .fine { font-size: .85rem; color: var(--ink-3); }
+.basket-foot .fine { margin-bottom: 12px; }
 
-.checkout { border-top: 2px solid var(--slate-900); }
-.demo-tag {
-  font-size: .85rem; font-weight: 700; color: var(--on-slate);
-  background: var(--slate-900); border-left: 4px solid var(--accent);
-  padding: 6px 10px; border-radius: var(--radius-sm);
-}
+.demo-tag { font-size: .9rem; color: var(--ink-2); margin: 0 0 12px; }
 #checkout-form { display: flex; flex-direction: column; gap: 14px; }
 /* A field scrolled to by focus keeps its label in view under the sticky header. */
 #checkout-form :is(input, textarea) { scroll-margin-top: 2rem; }
 .choice { gap: 6px; }
 .radio {
-  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
-  min-height: 44px; padding: 8px 12px; border: 1.5px solid var(--line-2); border-radius: var(--radius-sm);
-  background: #fff; font-weight: 500; cursor: pointer;
+  display: flex; align-items: flex-start; gap: 10px;
+  min-height: 44px; padding: 10px 12px; border: 1px solid var(--line-2); border-radius: var(--radius-sm);
+  background: var(--surface-2); font-weight: 500; cursor: pointer;
 }
-.radio:has(input:checked) { border-color: var(--slate-900); background: var(--ice-soft); }
-.radio input { width: 20px; height: 20px; margin: 0; accent-color: var(--slate-900); }
+.radio-text { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; }
+.radio-sub { flex-basis: 100%; font-weight: 400; font-size: .85rem; color: var(--ink-3); }
+.radio-sub:empty { display: none; }
+.radio:has(input:checked) { border-color: var(--ink); background: var(--tint); }
+.radio input { width: 20px; height: 20px; margin: 2px 0 0; flex: none; accent-color: var(--accent); }
 .form-error {
   color: var(--bad); background: var(--bad-soft); border: 1px solid #E7B8BF;
   border-radius: var(--radius-sm); padding: 8px 12px; font-size: .92rem;
@@ -538,49 +448,42 @@ fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
   display: flex; justify-content: space-between; gap: 12px; padding: 6px 0;
   border-bottom: 1px solid var(--line); font-size: .93rem;
 }
-.summary-lines li span:last-child { white-space: nowrap; font-weight: 600; }
-.totals { margin: 0 0 12px; }
+.summary-lines li span:last-child { white-space: nowrap; font-weight: 600; font-variant-numeric: tabular-nums; }
+.totals { margin: 0 0 12px; font-variant-numeric: tabular-nums; }
 .totals div { display: flex; justify-content: space-between; padding: 3px 0; }
 .totals dd { margin: 0; font-weight: 600; }
-.totals .grand { font-size: 1.12rem; border-top: 2px solid var(--slate-900); margin-top: 4px; padding-top: 6px; }
-.totals .grand dd { color: var(--ink); font-weight: 750; font-variant-numeric: tabular-nums; }
+.totals .grand { font-size: 1.1rem; border-top: 1px solid var(--ink); margin-top: 4px; padding-top: 6px; }
+.totals .grand dd { color: var(--ink); }
 .review-who, .review-how { font-size: .93rem; color: var(--ink-2); overflow-wrap: anywhere; }
 .button-row { display: flex; gap: 10px; flex-wrap: wrap; }
 .button-row .btn-primary { flex: 1; }
-.confirmation { border-top: 3px solid var(--ok); }
-.order-no strong { font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 1.15rem; color: var(--ink); }
+.confirmation { border-color: var(--ok); }
+.order-no strong { font-weight: 600; font-size: 1.15rem; color: var(--ink); font-variant-numeric: tabular-nums; }
 #confirm-how { overflow-wrap: anywhere; }
 
-/* ---------- policies ---------- */
-.policies { padding-top: 36px; padding-bottom: 36px; border-top: 1px solid var(--line); }
-.policy-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 18px; }
-.policy {
-  background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 2px 16px;
-}
+/* ---------- about and delivery: seven closed disclosures ---------- */
+.policies { padding-top: 32px; padding-bottom: 36px; border-top: 1px solid var(--line); }
+.policy-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 0 32px; }
+.policy { border-bottom: 1px solid var(--line); }
 .policy[open] { padding-bottom: 16px; }
-/* Each block is a disclosure: its heading is the summary, a 44px row with a chevron. */
-.policy-sum { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; cursor: pointer; list-style: none; }
+/* Each block is a disclosure: its heading is the summary, a 48px row with a chevron. */
+.policy-sum { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; cursor: pointer; list-style: none; }
 .policy-sum::-webkit-details-marker { display: none; }
 .policy-sum::marker { content: ""; }
-.policy-sum::after { content: ""; flex: none; width: 8px; height: 8px; border-right: 2px solid var(--slate-900); border-bottom: 2px solid var(--slate-900); transform: translateY(-2px) rotate(45deg); }
+.policy-sum::after { content: ""; flex: none; width: 7px; height: 7px; border-right: 1.5px solid var(--ink); border-bottom: 1.5px solid var(--ink); transform: translateY(-2px) rotate(45deg); }
 .policy[open] > .policy-sum::after { transform: translateY(2px) rotate(-135deg); }
-.policy h3 { color: var(--ink); border-bottom: 2px solid var(--accent-ink); display: inline-block; padding-bottom: 2px; margin: 0; }
-.policy[open] > .policy-sum { margin-bottom: 8px; }
-@media (max-width: 1079.98px) {
-  .policies { padding-top: 24px; padding-bottom: 24px; }
-  .policy-grid { gap: 6px; }
-  .policy h3 { font-size: 1.02rem; border-bottom: 0; }
-}
+.policy h3 { color: var(--ink); font-size: 1rem; font-weight: 500; margin: 0; }
+.policy[open] > .policy-sum { margin-bottom: 4px; }
 .policy ul { padding-left: 1.1em; margin: 0; }
 .policy li { margin-bottom: .4em; color: var(--ink-2); }
 .policy-dl { margin: 0; }
-.policy-dl dt { font-weight: 700; }
+.policy-dl dt { font-weight: 600; }
 .policy-dl dd { margin: 0 0 .7em; color: var(--ink-2); }
-.hours { margin: 0; }
+.hours { margin: 0; font-variant-numeric: tabular-nums; }
 .hours div { display: flex; justify-content: space-between; gap: 12px; padding: 3px 6px; border-radius: 6px; }
 .policy a { overflow-wrap: anywhere; display: inline-flex; align-items: center; min-height: 44px; }
 .hours dd { margin: 0; color: var(--ink-2); white-space: nowrap; }
-.hours .is-today { background: var(--ice-soft); font-weight: 700; }
+.hours .is-today { background: var(--tint); font-weight: 600; }
 .hours .is-today dd { color: var(--ink); }
 address { font-style: normal; margin-bottom: .75em; }
 
@@ -590,8 +493,6 @@ address { font-style: normal; margin-bottom: .75em; }
 .assistant-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 16px; }
 .assistant-line { max-width: 72ch; margin-bottom: .25em; }
 .assistant-more > p { max-width: 72ch; }
-/* On phones the bottom bar holds "Back to where you were". */
-body.has-ux-bar .assistant-head .ux-back { display: none; }
 #assistant-status { color: var(--ink-2); font-weight: 600; }
 
 /* The runtime reads these variables for its chat, settings and agent panels.
@@ -686,20 +587,18 @@ body > dialog button { margin-right: 8px; }
   .assistant-review dd { margin-bottom: 8px; }
 }
 
-/* The basket note after following a basket link. */
-.basket-note { background: var(--ice-soft); border-radius: var(--radius-sm); padding: 8px 12px; font-size: .92rem; }
+/* The bag note after following a bag link. */
+.basket-note { background: var(--tint); border-radius: var(--radius-sm); padding: 8px 12px; font-size: .92rem; }
 .basket-note.bad { background: var(--bad-soft); color: var(--bad); }
 
-/* ---------- footer ---------- */
-.site-foot { background: var(--slate-900); color: var(--on-slate); padding: 16px 0 20px; font-size: .9rem; border-top: 1px solid transparent; border-image: var(--holo-line) 1; }
-.site-foot p { margin: 0; }
-.foot-nav { display: flex; flex-wrap: wrap; gap: 0 18px; margin-bottom: 6px; }
-.foot-nav a { display: inline-flex; align-items: center; min-height: 44px; color: #fff; }
-.foot-nav a:hover { color: var(--accent); }
-.site-foot :focus-visible { outline-color: var(--accent); box-shadow: none; }
+/* ---------- footer: ivory, a hairline above it ---------- */
+.site-foot { background: var(--ground); color: var(--ink-2); padding: 12px 0 24px; font-size: .9rem; border-top: 1px solid var(--line); }
+.site-foot p { margin: 0; max-width: 72ch; }
+.foot-nav { display: flex; flex-wrap: wrap; gap: 0 20px; margin-bottom: 4px; }
+.foot-nav a { display: inline-flex; align-items: center; min-height: 44px; color: var(--ink); font-weight: 500; }
 /* The confirm button in site.js's dialog, in the shop's own button style. */
-.assistant-review button { min-height: 44px; padding: 10px 18px; border-radius: 999px; border: 1.5px solid var(--slate-900); background: var(--slate-900); color: var(--on-slate); font-weight: 650; cursor: pointer; }
-.assistant-review button:hover { background: var(--slate-800); border-color: var(--slate-800); }
+.assistant-review button { min-height: 44px; padding: 10px 18px; border-radius: 999px; border: 1px solid var(--accent); background: var(--accent); color: var(--on-accent); font-weight: 600; cursor: pointer; }
+.assistant-review button:hover { background: var(--primary-hover); border-color: var(--primary-hover); }
 .assistant-review .assistant-decline:hover { background: var(--ground-2); }
 .assistant-review h2:focus-visible { outline: none; }
 
@@ -807,9 +706,9 @@ html:has(body.has-ux-bar) { scroll-padding-bottom: calc(var(--bar-h) + 8px); }
 /* ===========================================================================
    The Remnant Room on top of the kit
    =========================================================================== */
-/* The bar's pills in the shop's shapes: rounded like the basket chip. */
+/* The bar is for the bag only: the cuts and total, and "Bag and checkout". */
 .action-bar .btn { border-radius: 999px; }
-.action-bar__status { font-weight: 600; color: var(--ink); }
+.action-bar__status { font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
 /* The assistant's controls on phones and touch screens: restyled from the page only,
    because runtime/ is vendored. */
 @media (max-width: 1079.98px), (pointer: coarse) {
@@ -821,21 +720,23 @@ html:has(body.has-ux-bar) { scroll-padding-bottom: calc(var(--bar-h) + 8px); }
   #agent-app .ns-agents { padding: 10px 12px; }
 }
 
-/* The bar's labels at body size, like the page's other pills. */
+/* The bar's label at body size, like the page's other pills. */
 .action-bar .action-bar__row > .btn { font-size: 1rem; }
-/* From 380px the header chip shows the basket total, so the bar does not repeat it. */
-@media (min-width: 380px) { .action-bar__status[data-total="1"] { display: none; } }
-/* With nothing in the basket, Ask sits at the right of a full-width band, as on the other
-   SZUGAR sites, so it never floats over the page's text. */
-.action-bar--ask-only:not(.action-bar--back) .action-bar__ask { background: var(--card); border-color: var(--slate-900); padding-inline: 20px; }
-/* Once the bar offers "Basket and checkout", the cards' Add buttons step back to outlines,
-   so one filled button leads on each screen. */
-@media (max-width: 1079.98px) {
-  body.has-ux-bar:has(#basket-bar-go:not([hidden])) .card-buy .btn-primary:not(:disabled) { background: var(--card); color: var(--ink); border-color: var(--slate-900); box-shadow: none; }
-}
-@media (max-width: 1079.98px) and (hover: hover) {
-  body.has-ux-bar:has(#basket-bar-go:not([hidden])) .card-buy .btn-primary:not(:disabled):hover { background: var(--ice-soft); }
-}
+/* From 480px the header chip shows the bag total, so the bar does not repeat it. */
+@media (min-width: 480px) { .action-bar__status[data-total="1"] { display: none; } }
+
+/* The Ask sheet: the chat first; the runtime's header and agent cards sit in a closed
+   "Connected sites" at the end of the provider settings (site.js arrange). */
+#agent-app .ns-settings > summary { min-height: 44px; display: flex; align-items: center; color: var(--ink-2); font-size: .9rem; }
+#agent-app .ask-connected { margin-top: 10px; border-top: 1px solid var(--line); }
+#agent-app .ask-connected > summary { display: flex; align-items: center; min-height: 44px; cursor: pointer; color: var(--ink-2); font-size: .9rem; font-weight: 600; }
+#agent-app .ask-connected__body { display: grid; gap: 10px; padding: 4px 0 8px; }
+#agent-app .ask-connected .ns-header { flex-wrap: wrap; gap: 8px; padding: 0 0 8px; border-bottom: 1px solid var(--line); }
+#agent-app .ask-connected .ns-agents { height: auto; max-height: none; }
+#agent-app .ask-connected .ns-action-status { padding: 0 !important; max-height: none !important; }
+.ux-sheet[data-open] .assistant-line { max-width: none; font-size: .92rem; color: var(--ink-2); }
+.ux-sheet[data-open] .assistant-panels { grid-template-columns: 1fr; margin-top: 0; }
+.assistant-head h2 { margin: 0; }
 
 /* The assistant's settings and agent cards: no text below 12 px (the runtime uses 10-12 px). */
 #agent-app .ns-settings { font-size: 13px; }

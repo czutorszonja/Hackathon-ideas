@@ -1,47 +1,10 @@
-/* SZUGAR × Pipacs — liquid chrome with one signal-red flash.
-   Loaded after styles.css; sets its tokens and adds a few touches of its own.
-   Contrast on --bg #F1F2F4: ink 16.04, ink-2 8.90, primary 6.17 (6.56 on panel, 5.53 on
-   bg-2; white on it 6.91), line-strong 3.85, ok 5.76, bad 7.03; banner ink 16.26. */
+/* Pipacs — one accent: poppy red. Loaded after styles.css; sets only the accent and the
+   monogram's fill (ink with one band of poppy, the original gold inline kept over it). The
+   ground, the ink and the one family come from css/base.css, as on every SZUGAR site.
+   Contrast: white on --accent 6.91, --accent on --ground 6.19. */
 :root {
-  --bg: #F1F2F4;
-  --bg-2: #E4E6EA;
-  --panel: #F8F9FA;
-  --ink: #14171C;
-  --ink-2: #3D434C;
-  --heading: #14171C;
-  --line: #C6CBD2;
-  --line-strong: #737B86;
-  --primary: #B3122B;
-  --primary-hover: #8E0E22;
   --accent: #B3122B;
-  --accent-ink: #B3122B;
-  --accent-soft: #F7E3E6;
-  --led: #5E0A17;
-  --ok: #1E6B4A;
-  --bad: #9F1D1D;
-  --banner-bg: #16181C;
-  --banner-ink: #F3F5F7;
-  --radius: 12px;
-  --radius-lg: 20px;
-  --display: "Unbounded", "Avenir Next", "Futura", system-ui, sans-serif;
-  --accent-font: "Space Grotesk", system-ui, sans-serif;
-  --masthead-bg: rgba(241, 242, 244, .86);
-  /* The monogram in poured chrome, cut by one band of signal red. */
-  --mark-fill: linear-gradient(165deg, #FFFFFF 0%, #C3C8CF 22%, #6B727C 40%, #B3122B 41% 50%, #E9ECEF 51%, #8C939C 74%, #F4F6F8 100%);
+  --accent-hover: #8E0E22;
+  --mark-fill: linear-gradient(165deg, #17161A 0 54%, #B3122B 54% 100%);
   --mark-inline: 1;
-  /* A ring light behind the big logo. */
-  --hero-bg:
-    radial-gradient(circle at 50% 56%, transparent 0 38%, rgba(255, 255, 255, .95) 38.5% 40%, transparent 41%),
-    radial-gradient(circle at 50% 56%, #FFFFFF 0, #E4E6EA 72%);
-  /* One 3 px signal-red rule under the header. */
-  --ribbon-h: 3px;
-  --masthead-rule: #B3122B;
 }
-
-.brand-name { font-weight: 700; }
-/* The big logo sits in a fine chrome bezel. */
-.hero-mark { box-shadow: inset 0 0 0 1px #FFFFFF, 0 0 0 1px var(--line), 0 18px 34px -26px rgba(20, 23, 28, .7); }
-/* A short signal-red tick under section headings: the one flash of red. */
-h2::after { content: ""; display: block; width: 28px; height: 3px; margin-top: 12px; background: #B3122B; }
-.piece-card--base { border-color: #9CA3AD; }
-.footer { border-top: 3px solid #B3122B; }

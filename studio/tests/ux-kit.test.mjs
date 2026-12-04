@@ -220,15 +220,11 @@ const noBrowser = browser ? false : "Playwright's Chromium is not installed";
 test.after(async () => { if (browser) await browser.close(); });
 
 /**
- * The Studio page as served. Until the creator markup (contract C10: data-ux-sheet on #assistant
- * and the css/ask.css link) is in index.html, the test adds those two things itself, so the
- * same checks run before and after it lands.
+ * The Remnant Room carries data-ux-sheet since wave 3; `?nosheet` serves its page with the
+ * attribute removed, so the scroll path for pages without the sheet keeps its coverage.
  */
-function withSheetMarkup(html) {
-  if (html.includes("data-ux-sheet")) return html;
-  return html
-    .replace(/<section id="assistant" class="([^"]*)"/, '<section id="assistant" class="$1" data-ux-sheet')
-    .replace('<link rel="stylesheet" href="styles.css">', '<link rel="stylesheet" href="styles.css">\n  <link rel="stylesheet" href="css/ask.css">');
+function withoutSheet(html) {
+  return html.replace(/(<section id="assistant"[^>]*?) data-ux-sheet(="")?/, "$1");
 }
 
 async function askContext(opts) {
@@ -244,9 +240,7 @@ async function askContext(opts) {
     if (!file.startsWith(root)) { await route.fulfill({ status: 404, body: "" }); return; }
     try {
       let body = await readFile(file);
-      if (root.endsWith("studio") && rel === "index.html") body = withSheetMarkup(body.toString("utf8"));
-      // the old Steps bar (deleted with the creator markup) sent Ask to the settings; not here
-      if (root.endsWith("studio") && rel === "js/steps-bar.js") body = body.toString("utf8").replace("UX.ask.go = function (ev) {", "UX.ask.stepsGo = function (ev) {");
+      if (root.endsWith("fabric-shop") && rel === "index.html" && url.searchParams.has("nosheet")) body = withoutSheet(body.toString("utf8"));
       await route.fulfill({ body, contentType: TYPES[path.extname(file)] || "application/octet-stream" });
     } catch { await route.fulfill({ status: 404, body: "" }); }
   });
@@ -341,10 +335,11 @@ for (const [label, opts] of [["desktop 1440", { viewport: { width: 1440, height:
   });
 }
 
-test("Ask on a page without the sheet (The Remnant Room today) still scrolls to the chat", { skip: noBrowser, timeout: 90000 }, async () => {
+test("Ask on a page without the sheet (a Remnant Room copy with data-ux-sheet removed) still scrolls to the chat", { skip: noBrowser, timeout: 90000 }, async () => {
   const { context } = await askContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   const page = await context.newPage();
-  await page.goto("http://127.0.0.1:8296/", { waitUntil: "load" });
+  await page.goto("http://127.0.0.1:8296/?nosheet", { waitUntil: "load" });
+  assert.equal(await page.evaluate(() => document.querySelector("#assistant").hasAttribute("data-ux-sheet")), false);
   // under a loaded machine the shop's own start-up can still be moving focus: wait for the kit and
   // the assistant's mount, and record every focus move rather than sampling the last one
   await page.waitForFunction(() => window.UX && document.querySelector("#assistant.is-mounted, #assistant-status"));
@@ -358,6 +353,25 @@ test("Ask on a page without the sheet (The Remnant Room today) still scrolls to 
   await page.locator("[data-ux-ask]:visible").first().click();
   await page.waitForFunction(() => window.focusedInAsk, null, { timeout: 15000 });
   assert.equal(await page.evaluate(() => document.querySelector("#assistant").hasAttribute("data-open")), false);
+  assert.deepEqual(await page.evaluate(() => window.asked), [true]);
+  await context.close();
+});
+
+test("Ask on The Remnant Room opens its assistant as the sheet", { skip: noBrowser, timeout: 90000 }, async () => {
+  const { context } = await askContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  const page = await context.newPage();
+  await page.goto("http://127.0.0.1:8296/", { waitUntil: "load" });
+  await page.waitForFunction(() => window.UX && document.querySelector("#assistant.is-mounted, #assistant-status"));
+  await page.waitForFunction(() => document.querySelector("#assistant.is-mounted") || /could not load/.test(document.querySelector("#assistant-status").textContent), null, { timeout: 45000 }).catch(() => {});
+  await page.evaluate(() => {
+    window.asked = [];
+    window.focusedInAsk = false;
+    document.addEventListener("ux:ask", (e) => window.asked.push(e.detail.open));
+    document.addEventListener("focusin", (e) => { if (e.target.closest && e.target.closest("#assistant")) window.focusedInAsk = true; });
+  });
+  await page.locator("[data-ux-ask]:visible").first().click();
+  await page.waitForFunction(() => window.focusedInAsk, null, { timeout: 15000 });
+  assert.equal(await page.evaluate(() => document.querySelector("#assistant").hasAttribute("data-open")), true);
   assert.deepEqual(await page.evaluate(() => window.asked), [true]);
   await context.close();
 });

@@ -16,7 +16,7 @@ export class AssistantMount {
   /**
    * The first chat message once the visitor has a key: what the assistant can do here.
    */
-  static GREETING = "I can find rescued deadstock fabric and reversible statement-and-plain pairs, tell you where each lot came from, check stock and the price of a cut, change your basket and place a demo order for you. No payment is taken.";
+  static GREETING = "I can find rescued deadstock fabric and reversible statement-and-plain pairs, tell you where each lot came from, check stock and the price of a cut, change your bag and place a demo order for you. No payment is taken.";
 
   /**
    * The confirmation dialog's words for each irreversible action. Name each button after
@@ -54,6 +54,7 @@ export class AssistantMount {
       AssistantMount.defaultConsent = booted.engine.onConsent;
       booted.engine.onConsent = AssistantMount.consent;
       AssistantMount.makeChatAccessible();
+      AssistantMount.arrange();
       // Without a key the chat cannot answer yet. This is the same test as the
       // runtime's "API key required" badge in runtime/ui.js.
       const needsKey = !booted.engine.mockLLM
@@ -70,6 +71,44 @@ export class AssistantMount {
       status.textContent = "The assistant could not load. You can still use the page directly.";
       console.error("Assistant startup failed", error);
       return null;
+    }
+  }
+
+  /**
+   * The words of the closed disclosure that holds the runtime's header, action count and
+   * agent cards, at the end of the provider settings (as in the Studio's Ask).
+   */
+  static CONNECTED_SITES = "Connected sites";
+
+  /**
+   * Put the chat first in the Ask sheet: the runtime's header, its actions line and the
+   * agent cards go into a closed "Connected sites" disclosure at the end of the provider
+   * settings. Idempotent; does nothing when the runtime has not drawn its settings.
+   */
+  static arrange() {
+    const app = document.querySelector("#agent-app");
+    const settings = app && app.querySelector("details.ns-settings");
+    if (!settings) {
+      return;
+    }
+    const body = settings.querySelector(".ns-settings-body") || settings;
+    let box = app.querySelector("details.ask-connected");
+    if (!box) {
+      box = document.createElement("details");
+      box.className = "ask-connected";
+      const summary = document.createElement("summary");
+      summary.textContent = AssistantMount.CONNECTED_SITES;
+      const inner = document.createElement("div");
+      inner.className = "ask-connected__body";
+      box.append(summary, inner);
+      body.append(box);
+    }
+    const inner = box.querySelector(".ask-connected__body") || box;
+    for (const selector of ['[data-ns-slot="header"]', ".ns-action-status", '[data-ns-slot="agents"]']) {
+      const node = app.querySelector(selector);
+      if (node && !box.contains(node)) {
+        inner.append(node);
+      }
     }
   }
 

@@ -11,14 +11,13 @@
   <link rel="icon" href="brand/favicon-64.png" type="image/png" sizes="64x64">
   <link rel="apple-touch-icon" href="brand/apple-touch-icon.png">
   <link rel="preload" href="fonts/dm-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" as="image" type="image/webp" href="media/looks/orbit/front-400.webp" imagesrcset="media/looks/orbit/front-400.webp 400w, media/looks/orbit/front-800.webp 800w" imagesizes="(min-width: 820px) 380px, calc(100vw - 32px)" fetchpriority="high">
+  <link rel="preload" as="image" type="image/avif" imagesrcset="media/hero/stills/lode-wrap-front-400.avif 400w, media/hero/stills/lode-wrap-front-780.avif 780w, media/hero/stills/lode-wrap-front-1200.avif 1200w" imagesizes="(min-width: 820px) min(52vw, 760px), 100vw" fetchpriority="high">
   <link rel="stylesheet" href="css/base.css">
   <link rel="stylesheet" href="styles.css">
-  <link rel="stylesheet" href="css/editorial.css">
+  <link rel="stylesheet" href="css/home.css">
   <link rel="stylesheet" href="css/create.css">
   <link rel="stylesheet" href="css/ask.css">
-  <!-- the home view paints from these two alone; js/views.js imports js/app.js (the Studio) when it is needed -->
-  <script type="module" src="js/editorial.js" async></script>
+  <!-- the home view paints from the markup and the router alone; js/views.js imports js/app.js (the Studio) when it is needed -->
   <script type="module" src="js/views.js"></script>
   <script type="module" src="site.js"></script>
   <script src="js/ux.js" defer></script>
@@ -49,65 +48,43 @@
   <main id="main" tabindex="-1">
     <!-- Home (js/views.js shows one view at a time: #home, #create, #how) -->
     <div class="view view-home" id="home" data-view="home">
-      <section class="hero" aria-labelledby="hero-h">
-        <div class="wrap hero-grid">
-          <div class="hero-copy">
-            <p class="eyebrow"><span class="eyebrow-tag">Puzzleware</span> modular · reversible</p>
-            <h1 id="hero-h">Clothes that grow with&nbsp;you, piece by&nbsp;piece.</h1>
-            <p class="lede">Bases fit your body. Lengths and sleeves zip on and off. Every piece turns inside out: a statement face on one side, a matte plain on the other. Design your own from photos or words, and see it on a 3D figure.</p>
-            <div class="hero-actions">
-              <a class="btn primary" href="#preview" data-to-brief>Design a garment</a>
-              <a class="hero-alt" href="collection/">See the collection</a>
-            </div>
-            <details class="more hero-privacy">
-              <summary class="more__sum"><span class="more__line">Private by design: your figures stay in this browser unless you use the assistant.</span><span class="more__hint" aria-hidden="true">More</span></summary>
-              <p class="privacy-note" id="privacy-note">Your scan is measured in this browser and the studio uploads nothing. Your figures and outfit are kept in this browser tab only, until you close it. A scan file you use stays on this device until you press Forget my scan or Start again, or open the studio again after closing the tab. If you use the assistant, your chat and the page figures it reads go to the AI provider you choose. The collective designers' sites are contacted only when you ask to see their pieces (their public catalogues; nothing about you is sent), and a question to a designer or to The Remnant Room goes to that site only after you allow it. Buying from the collective is a demo: the designers are fictional and nothing is charged or made. Reference photos you add for a design stay in this browser tab and go only to your AI provider, when you ask for a design from them.</p>
-              <p class="scope-note" id="studio-scope"><b>In the studio:</b> measure yourself, build an outfit from bases and zip-on pieces (yours, or the collective's), see it on a 3D body inside out and as your body changes, then print the patterns at home and work out both cloths.</p>
-            </details>
-          </div>
-
-          <div class="hero-media hero-opening">
-            <figure class="opening-frame">
-              <picture class="ed-opening">
-                <img src="media/looks/orbit/front-400.webp" srcset="media/looks/orbit/front-400.webp 400w, media/looks/orbit/front-800.webp 800w" sizes="(min-width: 820px) 380px, calc(100vw - 32px)" width="400" height="600" fetchpriority="high" decoding="async"
-                     alt="ORBIT, full length: a silver liquid-chrome crop top with a funnel collar, a pointed hem and bare shoulders, graphite gauntlets zipped onto armlets, and a black floor-length pencil skirt split at the front and longer on the left.">
-              </picture>
-              <figcaption class="opening-caption"><span class="opening-name">ORBIT</span><span class="opening-line">Bare shoulders, gauntlets on armlets, a chrome crop over a floor-length split pencil skirt.</span></figcaption>
-            </figure>
-          </div>
-        </div>
-
-        <div class="wrap promises">
-          <details class="more more--chip promise" data-open-desktop="820">
-            <summary class="more__sum"><span class="more__line">Grows with you</span><span class="more__hint" aria-hidden="true">More</span></summary>
-            <p>Each piece is cut at the top of its band. Button tabs at the waist and lacing on the bodice take it in by up to 10&nbsp;cm, then let it out again.</p>
-          </details>
-          <details class="more more--chip promise" data-open-desktop="820">
-            <summary class="more__sum"><span class="more__line">Two sides</span><span class="more__hint" aria-hidden="true">More</span></summary>
-            <p>Every piece is two full layers with the seams sewn inside. Wear the statement face, or turn it out and wear the matte plain.</p>
-          </details>
-          <details class="more more--chip promise" data-open-desktop="820">
-            <summary class="more__sum"><span class="more__line">One standard</span><span class="more__hint" aria-hidden="true">More</span></summary>
-            <p>Independent designers make SZUGAR pieces to the same Fit Standard, so a sleeve from one zips onto a bodice from another.</p>
-          </details>
-          <div class="bands" role="group" aria-label="Fit bands A to F and the UK sizes they cover">
-            <p class="bands-label">Fit bands <span>· UK sizes</span></p>
-            <ol class="band-list">
-              <li><b>A</b><span>4–6</span></li>
-              <li><b>B</b><span>8–10</span></li>
-              <li><b>C</b><span>12–14</span></li>
-              <li><b>D</b><span>16–18</span></li>
-              <li><b>E</b><span>20–22</span></li>
-              <li><b>F</b><span>24–26</span></li>
-            </ol>
-            <p class="bands-note">Or made to your measurements. Fewer pieces, more outfits.</p>
+      <section class="home-hero" aria-labelledby="hero-h">
+        <figure class="home-figure">
+          <picture class="home-still">
+            <source type="image/avif" srcset="media/hero/stills/lode-wrap-front-400.avif 400w, media/hero/stills/lode-wrap-front-780.avif 780w, media/hero/stills/lode-wrap-front-1200.avif 1200w" sizes="(min-width: 820px) min(52vw, 760px), 100vw">
+            <img src="media/hero/stills/lode-wrap-front-780.webp" srcset="media/hero/stills/lode-wrap-front-400.webp 400w, media/hero/stills/lode-wrap-front-780.webp 780w, media/hero/stills/lode-wrap-front-1200.webp 1200w" sizes="(min-width: 820px) min(52vw, 760px), 100vw" width="1200" height="1500" fetchpriority="high" decoding="async"
+                 alt="Lode, full length from the front: a silver one-shoulder mini, covered on the wearer's right shoulder, with a silver wrap zipped on along its curved seam and gathered to the wearer's left hip under a branching clasp.">
+          </picture>
+        </figure>
+        <div class="home-copy">
+          <h1 id="hero-h" data-view-heading>Design a look. Change how it’s worn.</h1>
+          <p class="home-line">Create it on the figure, then zip pieces on, off or inside out.</p>
+          <div class="hero-actions">
+            <a class="btn primary" href="#create" data-to-brief>Create a look</a>
+            <a class="btn ghost home-sample" href="?sample=hero#create">Try a sample brief</a>
           </div>
         </div>
       </section>
 
-      <!-- The collection: editorial chapters (js/editorial.js fills this; the link is the no-script way in) -->
-      <section id="chapters" class="chapters" data-editorial aria-label="The collection">
-        <p class="wrap chapters-fallback"><a href="collection/">See the collection: six looks, each from the whole silhouette to the detail that explains it</a></p>
+      <section class="home-how wrap" aria-labelledby="home-how-h">
+        <div class="home-how-head">
+          <h2 id="home-how-h">How it works</h2>
+          <a class="home-link" href="?sample=hero#create">Try it on the figure</a>
+        </div>
+        <ol class="frames">
+          <li><figure><picture><source type="image/avif" srcset="media/hero/stills/lode-mini-400.avif 400w, media/hero/stills/lode-mini-780.avif 780w" sizes="(min-width: 820px) 30vw, 31vw"><img src="media/hero/stills/lode-mini-400.webp" srcset="media/hero/stills/lode-mini-400.webp 400w, media/hero/stills/lode-mini-780.webp 780w" sizes="(min-width: 820px) 30vw, 31vw" width="400" height="500" loading="lazy" decoding="async" alt="Lode as a mini: the silver one-shoulder bodice over a short silver skirt whose curved seam runs down to the clasp at the wearer's left hip."></picture><figcaption>The mini</figcaption></figure></li>
+          <li><figure><picture><source type="image/avif" srcset="media/hero/stills/lode-wrap-400.avif 400w, media/hero/stills/lode-wrap-780.avif 780w" sizes="(min-width: 820px) 30vw, 31vw"><img src="media/hero/stills/lode-wrap-400.webp" srcset="media/hero/stills/lode-wrap-400.webp 400w, media/hero/stills/lode-wrap-780.webp 780w" sizes="(min-width: 820px) 30vw, 31vw" width="400" height="500" loading="lazy" decoding="async" alt="Lode with the wrap zipped on along the curved seam: the silver wrap falls longer and gathers to the clasp at the wearer's left hip."></picture><figcaption>Zip on the wrap</figcaption></figure></li>
+          <li><figure><picture><source type="image/avif" srcset="media/hero/stills/lode-reversed-400.avif 400w, media/hero/stills/lode-reversed-780.avif 780w" sizes="(min-width: 820px) 30vw, 31vw"><img src="media/hero/stills/lode-reversed-400.webp" srcset="media/hero/stills/lode-reversed-400.webp 400w, media/hero/stills/lode-reversed-780.webp 780w" sizes="(min-width: 820px) 30vw, 31vw" width="400" height="500" loading="lazy" decoding="async" alt="Lode with the same wrap turned to its graphite face; the bodice and the mini stay silver."></picture><figcaption>Same wrap, second face</figcaption></figure></li>
+        </ol>
+      </section>
+
+      <section class="home-feature wrap" aria-labelledby="feature-h">
+        <a class="feature-img" href="collection/orbit.html" tabindex="-1" aria-hidden="true"><img src="media/looks/orbit/front-400.webp" srcset="media/looks/orbit/front-400.webp 400w, media/looks/orbit/front-800.webp 800w" sizes="(min-width: 820px) 360px, 56vw" width="400" height="600" loading="lazy" decoding="async" alt=""></a>
+        <div class="feature-copy">
+          <h2 id="feature-h">Orbit</h2>
+          <p>One of six looks in the collection: a silver crop, bare shoulders and gauntlets zipped onto armlets.</p>
+          <a class="btn ghost" href="collection/">View collection</a>
+        </div>
       </section>
     </div>
 
@@ -512,12 +489,12 @@
     <div class="view view-how" id="how" data-view="how" hidden>
       <section class="how wrap" aria-labelledby="how-h">
         <h1 id="how-h" data-view-heading>Same outfit, three ways</h1>
-        <ol class="how-frames">
-          <li><figure><img src="media/looks/moves/1-400.webp" srcset="media/looks/moves/1-400.webp 400w, media/looks/moves/1-800.webp 800w" sizes="(min-width: 820px) 30vw, 80vw" width="400" height="600" alt="One gauntlet unzips from its armlet; the armlet stays on. Orbit, full length." loading="lazy" decoding="async"><figcaption>Unzip a sleeve</figcaption></figure></li>
-          <li><figure><img src="media/looks/moves/2-400.webp" srcset="media/looks/moves/2-400.webp 400w, media/looks/moves/2-800.webp 800w" sizes="(min-width: 820px) 30vw, 80vw" width="400" height="600" alt="Ice trumpet sleeves zip onto the same armlets. Orbit, full length." loading="lazy" decoding="async"><figcaption>Zip on another</figcaption></figure></li>
-          <li><figure><img src="media/looks/moves/4-400.webp" srcset="media/looks/moves/4-400.webp 400w, media/looks/moves/4-800.webp 800w" sizes="(min-width: 820px) 30vw, 80vw" width="400" height="600" alt="The chrome crop turned inside out: its oxblood side. Orbit, full length." loading="lazy" decoding="async"><figcaption>Turn it inside out</figcaption></figure></li>
+        <ol class="frames frames-how">
+          <li><figure><picture><source type="image/avif" srcset="media/hero/stills/lode-mini-400.avif 400w, media/hero/stills/lode-mini-780.avif 780w, media/hero/stills/lode-mini-1200.avif 1200w" sizes="(min-width: 820px) 31vw, 44vw"><img src="media/hero/stills/lode-mini-400.webp" srcset="media/hero/stills/lode-mini-400.webp 400w, media/hero/stills/lode-mini-780.webp 780w, media/hero/stills/lode-mini-1200.webp 1200w" sizes="(min-width: 820px) 31vw, 44vw" width="400" height="500" loading="lazy" decoding="async" alt="Lode as a mini: the silver one-shoulder bodice over a short silver skirt whose curved seam runs down to the clasp at the wearer's left hip."></picture><figcaption>The mini</figcaption></figure></li>
+          <li><figure><picture><source type="image/avif" srcset="media/hero/stills/lode-wrap-400.avif 400w, media/hero/stills/lode-wrap-780.avif 780w, media/hero/stills/lode-wrap-1200.avif 1200w" sizes="(min-width: 820px) 31vw, 44vw"><img src="media/hero/stills/lode-wrap-400.webp" srcset="media/hero/stills/lode-wrap-400.webp 400w, media/hero/stills/lode-wrap-780.webp 780w, media/hero/stills/lode-wrap-1200.webp 1200w" sizes="(min-width: 820px) 31vw, 44vw" width="400" height="500" loading="lazy" decoding="async" alt="Lode with the wrap zipped on along the curved seam: the silver wrap falls longer and gathers to the clasp at the wearer's left hip."></picture><figcaption>Zip on the wrap</figcaption></figure></li>
+          <li><figure><picture><source type="image/avif" srcset="media/hero/stills/lode-reversed-400.avif 400w, media/hero/stills/lode-reversed-780.avif 780w, media/hero/stills/lode-reversed-1200.avif 1200w" sizes="(min-width: 820px) 31vw, 44vw"><img src="media/hero/stills/lode-reversed-400.webp" srcset="media/hero/stills/lode-reversed-400.webp 400w, media/hero/stills/lode-reversed-780.webp 780w, media/hero/stills/lode-reversed-1200.webp 1200w" sizes="(min-width: 820px) 31vw, 44vw" width="400" height="500" loading="lazy" decoding="async" alt="Lode with the same wrap turned to its graphite face; the bodice and the mini stay silver."></picture><figcaption>Same wrap, second face</figcaption></figure></li>
         </ol>
-        <p><a class="btn primary" href="?sample=hero#create">Try it on the figure</a></p>
+        <p class="how-go"><a class="btn primary" href="?sample=hero#create">Try it on the figure</a></p>
       </section>
     </div>
 
@@ -551,31 +528,19 @@
     </section>
   </main>
 
-  <aside class="signoff" aria-label="SZUGAR">
-    <div class="wrap signoff-inner">
-      <img class="signoff-wordmark" src="brand/szugar-wordmark.svg" alt="SZUGAR" width="1400" height="509" loading="lazy">
-      <p class="signoff-line">Puzzleware that grows with you. Fewer clothes, more ways to wear them.</p>
-    </div>
-  </aside>
-
   <footer class="footer">
-    <div class="inline-rule" aria-hidden="true"></div>
-    <div class="wrap footer-grid">
-      <div class="footer-brand">
-        <span class="footer-stamp"><img class="footer-mark" src="brand/szugar-mark.svg" alt="" width="512" height="512" loading="lazy"></span>
-        <p class="footer-motto">Built in pieces. Made to last.</p>
-      </div>
-      <div class="footer-text">
-        <p class="footer-lead">A fictional demo for the Open Agentic Web Challenge: nothing is sold or made.</p>
-        <p class="footer-links"><a href="agent-manifest.json">Agent manifest: what its agents may do</a></p>
-        <p class="footer-credits" id="knowledge-credits">Design method and vocabulary adapted from Pattern Making Skill (MIT), Open Design (Apache-2.0), Fashion Skill (CC BY 4.0), GarmentCode (MIT), ChatGarment (Apache-2.0), Fashionpedia (CC BY 4.0) and Art Direct (MIT); changes made. <a href="skills/ATTRIBUTION.md">Credits and licences</a></p>
-        <details class="more more--dark footer-more">
-          <summary class="more__sum"><span class="more__line">About the Fit Standard and this demo</span><span class="more__hint" aria-hidden="true">More</span></summary>
-          <p>SZUGAR Studio drafts patterns to the SZUGAR Fit Standard: six fit bands, A to F, or made to measure, with the same joins for every designer in the collective: <span id="collective-links"></span>. The designers and the shop in this demo are fictional, no payment is taken and nothing is made. Always make a toile (a test version) first.</p>
-          <p id="etsy-line"></p>
-          <p class="footer-small">An open agentic website: its agents and what they may do are public in <a href="agent-manifest.json">agent-manifest.json</a>. No ads, no nagging pop-ups (a window opens only to confirm something you asked for), no tracking, and the assistant works for you, not for a sales target.</p>
-        </details>
-      </div>
+    <div class="wrap footer-inner">
+      <p class="footer-lead">A fictional demo for the Open Agentic Web Challenge: nothing is sold or made.</p>
+      <p class="footer-links"><a href="agent-manifest.json">Agent manifest: what its agents may do</a></p>
+      <p class="footer-credits" id="knowledge-credits">Design method and vocabulary adapted from Pattern Making Skill (MIT), Open Design (Apache-2.0), Fashion Skill (CC BY 4.0), GarmentCode (MIT), ChatGarment (Apache-2.0), Fashionpedia (CC BY 4.0) and Art Direct (MIT); changes made. <a href="skills/ATTRIBUTION.md">Credits and licences</a></p>
+      <details class="more footer-more">
+        <summary class="more__sum"><span class="more__line">About the Fit Standard, your privacy and this demo</span><span class="more__hint" aria-hidden="true">More</span></summary>
+        <p class="scope-note" id="studio-scope"><b>In the studio:</b> measure yourself, build an outfit from bases and zip-on pieces (yours, or the collective's), see it on a 3D body inside out and as your body changes, then print the patterns at home and work out both cloths.</p>
+        <p class="privacy-note" id="privacy-note">Your scan is measured in this browser and the studio uploads nothing. Your figures and outfit are kept in this browser tab only, until you close it. A scan file you use stays on this device until you press Forget my scan or Start again, or open the studio again after closing the tab. If you use the assistant, your chat and the page figures it reads go to the AI provider you choose. The collective designers' sites are contacted only when you ask to see their pieces (their public catalogues; nothing about you is sent), and a question to a designer or to The Remnant Room goes to that site only after you allow it. Buying from the collective is a demo: the designers are fictional and nothing is charged or made. Reference photos you add for a design stay in this browser tab and go only to your AI provider, when you ask for a design from them.</p>
+        <p>SZUGAR Studio drafts patterns to the SZUGAR Fit Standard: six fit bands, A to F, or made to measure, with the same joins for every designer in the collective: <span id="collective-links"></span>. The designers and the shop in this demo are fictional, no payment is taken and nothing is made. Always make a toile (a test version) first.</p>
+        <p id="etsy-line"></p>
+        <p class="footer-small">An open agentic website: its agents and what they may do are public in <a href="agent-manifest.json">agent-manifest.json</a>. No ads, no nagging pop-ups (a window opens only to confirm something you asked for), no tracking, and the assistant works for you, not for a sales target.</p>
+      </details>
     </div>
   </footer>
 

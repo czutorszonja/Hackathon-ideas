@@ -37,7 +37,7 @@ export class BasketWindow {
   /**
    * The confirm button's label, which says what it does.
    */
-  static CONFIRM_LABEL = "Add to my basket";
+  static CONFIRM_LABEL = "Add to my bag";
 
   /**
    * The confirm button's label when the browser keeps no basket: it makes a link instead.
@@ -65,13 +65,13 @@ export class BasketWindow {
    */
   static STYLE = `
 .basket-window main { max-width: 560px; margin: 0 auto; padding: 20px 16px 40px; }
-.basket-window h1 { font-size: 1.6rem; margin: 4px 0 8px; }
+.basket-window h1 { font-size: 1.5rem; font-weight: 600; margin: 4px 0 8px; }
 .basket-window .panel { margin-top: 16px; }
 .basket-window dl { display: grid; grid-template-columns: fit-content(45%) 1fr; gap: 4px 16px; margin: 0 0 8px; }
 .basket-window dt { font-weight: 600; }
 .basket-window dd { margin: 0; }
 .basket-window .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
-.basket-window .reference { font-family: var(--display); font-size: 1.4rem; font-weight: 700; margin: 0 0 8px; }
+.basket-window .reference { font-size: 1.4rem; font-weight: 600; font-variant-numeric: tabular-nums; margin: 0 0 8px; }
 `;
 
   /**
@@ -83,7 +83,7 @@ export class BasketWindow {
   static definition() {
     return {
       name: "add_to_basket",
-      description: "Add one cut of a fabric to the visitor's basket at The Remnant Room. Call it only when the visitor asks, with ids from a search, and only after check_stock for the same fabric, colour and metres says it is available (a cut the shop refuses would open a window only to close it again). A window opens on this site, where the visitor checks the cut and its price and confirms. It takes no personal details, so never ask for any. It returns once the visitor has confirmed or cancelled there. ok false: nothing was added; tell them the reason. ok true with addedToBasket true: the cut is saved in their basket at The Remnant Room in this browser; give them shopUrl to check out there. ok true with addedToBasket false: the browser keeps no basket, so it is NOT in a basket yet; say so and give them shopUrl, which opens the shop with the cut in its basket. Repeat the facts in result.message, never more. Nothing is ordered or paid.",
+      description: "Add one cut of a fabric to the visitor's bag at The Remnant Room. Call it only when the visitor asks, with ids from a search, and only after check_stock for the same fabric, colour and metres says it is available (a cut the shop refuses would open a window only to close it again). A window opens on this site, where the visitor checks the cut and its price and confirms. It takes no personal details, so never ask for any. It returns once the visitor has confirmed or cancelled there. ok false: nothing was added; tell them the reason. ok true with addedToBasket true: the cut is saved in their bag at The Remnant Room in this browser; give them shopUrl to check out there. ok true with addedToBasket false: the browser keeps no bag, so it is NOT in a bag yet; say so and give them shopUrl, which opens the shop with the cut in its bag. Repeat the facts in result.message, never more. Nothing is ordered or paid.",
       // The visitor can change or remove the line on the shop page. A shared write opens
       // this window either way.
       effect: "write",
@@ -147,7 +147,7 @@ export class BasketWindow {
     // Closing the window with its own close button still answers the caller: with the
     // result once the visitor has added the cut, so the chat knows it is in, else as a cancel.
     globalThis.addEventListener?.("pagehide", BasketWindow.closed.bind(null, state), { once: true });
-    document.title = `Add to your basket — ${BasketWindow.SITE_NAME}`;
+    document.title = `Add to your bag: ${BasketWindow.SITE_NAME}`;
     BasketWindow.addStyles();
     document.body.classList?.add("basket-window");
     const box = BasketWindow.element("main", "");
@@ -183,13 +183,17 @@ export class BasketWindow {
       document.head.append(viewport);
     }
     // Resolved from this module, so the bridge page's own location does not matter.
+    // The shared base (tokens and DM Sans) first, as on the shop page, then the shop's styles.
+    const base = document.createElement("link");
+    base.rel = "stylesheet";
+    base.href = new URL("../css/base.css", import.meta.url).href;
     const sheet = document.createElement("link");
     sheet.rel = "stylesheet";
     sheet.href = new URL("../styles.css", import.meta.url).href;
     const icon = document.createElement("link");
     icon.rel = "icon";
     icon.href = new URL("../favicon.svg", import.meta.url).href;
-    document.head.append(sheet, icon, BasketWindow.element("style", BasketWindow.STYLE));
+    document.head.append(base, sheet, icon, BasketWindow.element("style", BasketWindow.STYLE));
   }
 
   /**
@@ -214,10 +218,10 @@ export class BasketWindow {
   static intro(state) {
     const intro = BasketWindow.element("section", "");
     intro.append(
-      BasketWindow.element("h1", "Add this fabric to your basket?"),
+      BasketWindow.element("h1", "Add this fabric to your bag?"),
       BasketWindow.element("p", state.canSave
-        ? `The assistant on ${state.caller} asked us to add this cut to your basket. If you add it, it is kept in your basket on The Remnant Room shop in this browser, where you can change or remove it. Nothing is ordered or paid here.`
-        : `The assistant on ${state.caller} asked us to add this cut to your basket. This browser is not keeping site data for us, so we cannot hold a basket here: you will get a link that opens the shop with this cut in its basket. Nothing is ordered or paid here.`),
+        ? `The assistant on ${state.caller} asked us to add this cut to your bag. If you add it, it is kept in your bag on The Remnant Room shop in this browser, where you can change or remove it. Nothing is ordered or paid here.`
+        : `The assistant on ${state.caller} asked us to add this cut to your bag. This browser is not keeping site data for us, so we cannot hold a bag here: you will get a link that opens the shop with this cut in its bag. Nothing is ordered or paid here.`),
       BasketWindow.element("p", "The Remnant Room is a made-up demo shop: no payment is taken and nothing is posted.", "demo-tag"),
     );
     return intro;
@@ -309,7 +313,7 @@ export class BasketWindow {
         added,
         basket: { lineCount: basket.lineCount, subtotal: basket.subtotal },
         shopUrl: BasketWindow.shopLink([state.request]),
-        message: `${what} is in the visitor's basket at ${BasketWindow.SITE_NAME}, saved in this browser. Basket: ${basket.lineCount} line${basket.lineCount === 1 ? "" : "s"}, ${basket.subtotal}. They can review it and check out at the shop page (shopUrl). Nothing is ordered or paid yet.`,
+        message: `${what} is in the visitor's bag at ${BasketWindow.SITE_NAME}, saved in this browser. Bag: ${basket.lineCount} line${basket.lineCount === 1 ? "" : "s"}, ${basket.subtotal}. They can review it and check out at the shop page (shopUrl). Nothing is ordered or paid yet.`,
       };
     }
     return {
@@ -320,8 +324,8 @@ export class BasketWindow {
       shopUrl: BasketWindow.shopLink([state.request]),
       linkOpened: state.linkOpened,
       message: state.linkOpened
-        ? `This browser keeps no basket for ${BasketWindow.SITE_NAME}, so ${what} is not saved in a basket. The visitor opened the shop in a new tab with the link, which puts it in that tab's basket until they close it. The same link (shopUrl) adds it again. Nothing is ordered or paid.`
-        : `Not in a basket yet: this browser keeps no basket for ${BasketWindow.SITE_NAME}. To add ${what}, the visitor opens shopUrl, which opens the shop with it in the basket. Nothing is ordered or paid.`,
+        ? `This browser keeps no bag for ${BasketWindow.SITE_NAME}, so ${what} is not saved in a bag. The visitor opened the shop in a new tab with the link, which puts it in that tab's bag until they close it. The same link (shopUrl) adds it again. Nothing is ordered or paid.`
+        : `Not in a bag yet: this browser keeps no bag for ${BasketWindow.SITE_NAME}. To add ${what}, the visitor opens shopUrl, which opens the shop with it in the bag. Nothing is ordered or paid.`,
     };
   }
 
@@ -334,7 +338,7 @@ export class BasketWindow {
    */
   static addedPanel(state) {
     const panel = BasketWindow.element("section", "", "panel");
-    const link = BasketWindow.element("a", state.saved ? "Open my basket at The Remnant Room" : "Open the shop with this in my basket", "btn btn-primary");
+    const link = BasketWindow.element("a", state.saved ? "Open my bag at The Remnant Room" : "Open the shop with this in my bag", "btn btn-primary");
     link.href = state.result.shopUrl;
     link.target = "_blank";
     link.rel = "noopener";
@@ -348,19 +352,19 @@ export class BasketWindow {
     const line = `${state.request.metres} m of ${state.check.fabricName} in ${state.check.colourName}, ${state.check.price}.`;
     if (state.saved) {
       panel.append(
-        BasketWindow.element("h2", "Added to your basket"),
+        BasketWindow.element("h2", "Added to your bag"),
         BasketWindow.element("p", line),
-        BasketWindow.element("p", "It is saved in your basket on The Remnant Room shop in this browser, so it is still there if you go back to the chat. Check out there whenever you like."),
+        BasketWindow.element("p", "It is saved in your bag on The Remnant Room shop in this browser, so it is still there if you go back to the chat. Check out there whenever you like."),
         BasketWindow.element("p", "Your reference"),
         BasketWindow.element("p", state.reference, "reference"),
-        BasketWindow.element("p", "Either button closes this window and tells the chat what is in your basket."),
+        BasketWindow.element("p", "Either button closes this window and tells the chat what is in your bag."),
         actions,
       );
     } else {
       panel.append(
-        BasketWindow.element("h2", "Not in a basket yet: open the shop to add it"),
+        BasketWindow.element("h2", "Not in a bag yet: open the shop to add it"),
         BasketWindow.element("p", line),
-        BasketWindow.element("p", "This browser is not keeping site data for us, so we could not save a basket. The link opens the shop in a new tab with this cut in its basket. If you go back to the chat without it, nothing is added; the chat gets the same link to give you later."),
+        BasketWindow.element("p", "This browser is not keeping site data for us, so we could not save a bag. The link opens the shop in a new tab with this cut in its bag. If you go back to the chat without it, nothing is added; the chat gets the same link to give you later."),
         BasketWindow.element("p", "Your reference"),
         BasketWindow.element("p", state.reference, "reference"),
         actions,

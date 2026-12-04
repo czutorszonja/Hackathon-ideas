@@ -138,6 +138,122 @@ export function fitsText(kind, band) {
   return `Fits any SZUGAR band-${band} ${partner} at the ${name} (${joinCircumference(join.id, band)} cm zip).`;
 }
 
+/** "£165" for whole pounds, "£4.95" otherwise: the shorter price the cards and the bag show. */
+export function formatPrice(pence) {
+  const text = formatPence(pence);
+  return text.endsWith(".00") ? text.slice(0, -3) : text;
+}
+
+// The piece a card's compatibility line names, as a visitor says it (sleeves and trouser legs
+// come in pairs).
+const PARTNER_NOUN = {
+  "skirt length": "skirt length", "skirt base": "skirt base", "trouser leg": "trouser legs",
+  "shorts base": "shorts base", "sleeve": "sleeves", "bodice": "bodice",
+};
+
+/**
+ * The one compatibility line a card shows, in plain words: "Joins any SZUGAR skirt length"
+ * for a base, "Zips onto any SZUGAR skirt base" for an extension, and with a band "Joins any
+ * band C skirt length". check_piece keeps the longer fitsText sentence, word for word.
+ */
+export function fitsLine(kind, band = null) {
+  const verb = MODULE_KINDS[kind].role === "base" ? "Joins" : "Zips onto";
+  const noun = PARTNER_NOUN[KINDS[kind].partner];
+  return BAND_IDS.includes(band) ? `${verb} any band ${band} ${noun}` : `${verb} any SZUGAR ${noun}`;
+}
+
+/** The caption beside a card's two face dots: "Reverses to signal red". */
+export function reversesText(faces) {
+  return `Reverses to ${faces.side2.name.toLowerCase()}`;
+}
+
+/** The kind chips over the grid: one chip per group of kinds a visitor shops for. */
+export const KIND_GROUPS = Object.freeze([
+  { id: "all", label: "All", kinds: null },
+  { id: "skirts", label: "Skirts", kinds: ["skirt-base", "skirt-length"] },
+  { id: "trousers", label: "Trousers", kinds: ["shorts-base", "trouser-leg"] },
+  { id: "tops", label: "Tops", kinds: ["bodice"] },
+  { id: "sleeves", label: "Sleeves", kinds: ["sleeve"] },
+]);
+
+/** The chip a module kind falls under ("skirt-length" -> "skirts"), or "all" for an unknown kind. */
+export function groupOfKind(kind) {
+  return (KIND_GROUPS.find((g) => g.kinds && g.kinds.includes(kind)) || KIND_GROUPS[0]).id;
+}
+
+// ---------- arrival from the SZUGAR Studio (?from=studio&band=&kind=&back=) ----------
+
+/**
+ * The Studio address a visitor may be sent back to, or null. Only an http(s) address on the
+ * Studio's own origin and under its path is accepted (UX-PLAN 4.3: the same value
+ * scripts/set-origins.mjs writes into js/collective.js), so a link cannot send a visitor
+ * anywhere else under the words "Back to my look".
+ *
+ * :param raw: The back parameter as it arrived.
+ * :param studioUrl: The Studio's address (STUDIO.url).
+ * :return: The address, normalised, or null.
+ */
+export function safeBack(raw, studioUrl = STUDIO.url) {
+  if (typeof raw !== "string" || !raw || raw.length > 2000) return null;
+  let url;
+  let studio;
+  try {
+    url = new URL(raw);
+    studio = new URL(studioUrl);
+  } catch {
+    return null;
+  }
+  if (url.protocol !== "http:" && url.protocol !== "https:") return null;
+  if (url.username || url.password || url.origin !== studio.origin) return null;
+  if (!url.pathname.startsWith(studio.pathname)) return null;
+  return url.href;
+}
+
+/**
+ * Read an arrival from the Studio out of the page's query string. Returns null unless
+ * from=studio, else {band, kind, back}: band is a band A-F or "MTM" (null when missing or
+ * unknown), kind a kind this shop sells (null otherwise, such as the Studio's wrap) and back
+ * the checked return address (null when missing or refused, and the page then links to the
+ * Studio's front door instead).
+ *
+ * :param search: location.search, with or without its "?".
+ * :param studioUrl: The Studio's address (STUDIO.url).
+ * :return: The arrival, or null.
+ */
+export function parseArrival(search, studioUrl = STUDIO.url) {
+  if (typeof search !== "string" || !search) return null;
+  const params = new URLSearchParams(search);
+  if (params.get("from") !== "studio") return null;
+  const band = params.get("band");
+  const kind = params.get("kind");
+  return {
+    band: SIZES.includes(band) ? band : null,
+    kind: Object.hasOwn(KINDS, kind || "") ? kind : null,
+    back: safeBack(params.get("back"), studioUrl),
+  };
+}
+
+/** The arrival bar's words: "From your Studio look · band C". */
+export function arrivalText(arrival) {
+  if (!arrival.band) return "From your Studio look";
+  return `From your Studio look · ${arrival.band === MTM ? "made to measure" : `band ${arrival.band}`}`;
+}
+
+/**
+ * A card's answer to "does this fit my piece?" for a visitor who arrived with a band:
+ * "Fits your band C look", or the made-to-measure answer when band C is sold out.
+ *
+ * :param piece: A catalogue piece (or its summary) with bands as {band: {stock}} or a list.
+ * :param band: The arrival's band, "MTM" or null.
+ * :return: The sentence, or "" without a band.
+ */
+export function arrivalFit(piece, band) {
+  if (!band) return "";
+  if (band === MTM) return "Made to measure for your look";
+  const row = Array.isArray(piece.bands) ? piece.bands.find((b) => b.band === band) : piece.bands[band];
+  return row && row.stock > 0 ? `Fits your band ${band} look` : `Not in stock in band ${band}: made to measure`;
+}
+
 /**
  * Which band's join a made-to-measure piece gets, by join (as the SZUGAR Studio drafts
  * it): the skirt and trouser joins hang from the hip, the sleeve join goes round the arm.
@@ -346,8 +462,23 @@ export function catalogueProblems(pieces = PIECES) {
       problems.push(`${where}: madeToMeasure needs whole priceGBP and weeks.`);
     }
     if (!p.description) problems.push(`${where}: needs a description.`);
+    // A picture of the piece (scripts/render-pieces.cjs): both keys, or neither (the card
+    // then shows the two faces as swatches).
+    if ((p.image == null) !== (p.imageAlt == null)) problems.push(`${where}: image and imageAlt go together.`);
+    if (p.image != null && !PIECE_IMAGE_RE.test(String(p.image))) problems.push(`${where}: image must be brand/pieces/<name>-400.webp.`);
+    if (p.imageAlt != null && (typeof p.imageAlt !== "string" || p.imageAlt.length < 10 || p.imageAlt.length > 200)) {
+      problems.push(`${where}: imageAlt must say what the picture shows, in 10 to 200 characters.`);
+    }
   }
   return problems;
+}
+
+/** A piece's picture: the 400 px WebP under brand/pieces/ (an 800 px one sits beside it). */
+export const PIECE_IMAGE_RE = /^brand\/pieces\/[a-z0-9-]+-400\.webp$/;
+
+/** The srcset of a piece picture, "…-400.webp 400w, …-800.webp 800w". */
+export function imageSrcset(image) {
+  return `${image} 400w, ${image.replace(/-400\.webp$/, "-800.webp")} 800w`;
 }
 
 /** The public catalogue file (catalogue.json) for this site. */
@@ -360,6 +491,7 @@ export function publicCatalogue() {
     pieces: PIECES.map((p) => ({
       id: p.id, name: p.name, kind: p.kind, options: p.options, faces: p.faces, bands: p.bands,
       madeToMeasure: p.madeToMeasure, description: p.description,
+      ...(p.image ? { image: p.image, imageAlt: p.imageAlt } : {}),
     })),
   };
 }
@@ -1030,6 +1162,14 @@ export class DesignerShopPage {
 
 // ---------- the view (browser only) ----------
 
+/** The delivery line under the bag's subtotal: "Delivery £4.95, free from £200". */
+export function deliveryLine(subtotalPence) {
+  const post = SHOP.fulfilment.post;
+  const limit = post.freeOverPence;
+  if (limit != null && subtotalPence >= limit) return `Delivery free (orders from ${formatPrice(limit)})`;
+  return `Delivery ${formatPrice(post.pricePence)}${limit != null ? `, free from ${formatPrice(limit)}` : ""}`;
+}
+
 function el(tag, attrs = {}, ...children) {
   const node = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs)) {
@@ -1052,28 +1192,35 @@ function swatch(face) {
   return el("div", { class: `swatch swatch--${face.print}`, style: swatchStyle(face), "aria-hidden": "true" });
 }
 
-/** Both faces side by side, with one caption that names each side. */
+/** Both faces side by side: the card's picture when a piece has no rendered image. */
 function faceStrip(faces) {
-  return el("figure", { class: "faces" },
-    el("div", { class: "faces-strip" }, swatch(faces.side1), swatch(faces.side2)),
-    el("figcaption", { class: "faces-cap" },
-      el("span", { class: "face-side", text: "Side 1" }), ` ${faces.side1.name} · `,
-      el("span", { class: "face-side", text: "Side 2" }), ` ${faces.side2.name}`));
+  return el("div", { class: "faces-strip", "aria-hidden": "true" }, swatch(faces.side1), swatch(faces.side2));
+}
+
+/** The two faces as two small dots, and one line: "Reverses to signal red". */
+function faceDots(faces) {
+  const dot = (face) => el("span", { class: `face-dot swatch--${face.print}`, style: swatchStyle(face), "aria-hidden": "true" });
+  return el("p", { class: "reverses" }, dot(faces.side1), dot(faces.side2), el("span", { text: reversesText(faces) }));
 }
 
 /** Renders App.page and wires the page's controls to the page object's methods. */
 export class DesignerShopView {
   constructor(page) {
     this.page = page;
-    this.cardRefs = new Map(); // pieceId -> {size, qty, status, add, fits, chips, viewBag}
+    this.cardRefs = new Map(); // pieceId -> {size, qty, status, add, fits, chips, viewBag, finderSlot, find}
     this.review = null; // checkOrder result while confirming
+    this.group = "all"; // the kind chip that is on
+    this.arrival = null; // parseArrival(location.search), once init has read it
+    this.finderFor = null; // the piece whose "Find my band" opened the finder, or "" for the filter row's
     this.$ = (id) => document.getElementById(id);
   }
 
   init() {
+    this.arrival = parseArrival(globalThis.location?.search || "");
     this.buildFilters();
     this.wireFinder();
     this.renderStandard();
+    this.applyArrival();
     this.renderGrid();
     this.renderBag();
     this.wireCheckout();
@@ -1089,6 +1236,58 @@ export class DesignerShopView {
     this.$("live").textContent = text;
   }
 
+  // ---------- arrival from the Studio ----------
+
+  /**
+   * A visitor who came from a Studio look (?from=studio&band=C&kind=skirt-length&back=…):
+   * the bar under the header says so and links back to the look, the band is preset and the
+   * kind's chip is on. The query stays in the address, so a reload keeps it.
+   */
+  applyArrival() {
+    const a = this.arrival;
+    const bar = this.$("arrival");
+    if (!a) {
+      bar.hidden = true;
+      return;
+    }
+    this.$("arrival-text").textContent = arrivalText(a);
+    const back = this.$("arrival-back");
+    if (a.back) {
+      back.textContent = "Back to my look";
+      back.setAttribute("href", a.back);
+      back.addEventListener("click", (event) => this.backToLook(event, a.back));
+    } else {
+      back.textContent = `Open ${STUDIO.name}`;
+      back.setAttribute("href", STUDIO.url);
+    }
+    bar.hidden = false;
+    if (BAND_IDS.includes(a.band)) this.$("f-band").value = a.band;
+    if (a.kind) this.setGroup(groupOfKind(a.kind), { render: false });
+  }
+
+  /**
+   * "Back to my look". The Studio opens the shops in a new tab and keeps the look in its own
+   * tab, so when this tab was opened from the Studio, closing it shows the look exactly as it
+   * was; a tab the browser will not let a page close (the shop was opened in the Studio's own
+   * tab) follows the link, and that tab's Studio still holds the look.
+   */
+  backToLook(event, href) {
+    const ref = String(globalThis.document?.referrer || "");
+    let fromStudio = false;
+    try {
+      fromStudio = Boolean(ref) && new URL(ref).origin === new URL(href).origin;
+    } catch {
+      fromStudio = false;
+    }
+    if (!fromStudio || typeof window === "undefined" || typeof window.close !== "function") return;
+    event.preventDefault();
+    window.close();
+    // Still open: the browser refused to close it, so go back by the link.
+    setTimeout(() => {
+      if (!window.closed) window.location.assign(href);
+    }, 250);
+  }
+
   // ---------- filters and grid ----------
 
   buildFilters() {
@@ -1096,19 +1295,33 @@ export class DesignerShopView {
     const fill = (select, values, labels, any) => {
       select.replaceChildren(el("option", { value: "", text: any }), ...values.map((v) => el("option", { value: v, text: labels(v) })));
     };
-    fill(this.$("f-kind"), o.kinds, (k) => o.kindLabels[k], "All pieces");
     fill(this.$("f-band"), o.bands, (b) => `Band ${b} (UK ${FIT_BANDS.find((x) => x.id === b).uk})`, "Any band");
     fill(this.$("f-print"), o.prints, (p) => o.printLabels[p], `Any ${(SHOP.printFilterLabel || "print").toLowerCase()}`);
-    for (const id of ["f-kind", "f-band", "f-print"]) this.$(id).addEventListener("change", () => this.renderGrid());
+    for (const id of ["f-band", "f-print"]) this.$(id).addEventListener("change", () => this.renderGrid());
+    // A chip shows only when the shop sells one of its kinds.
+    for (const g of KIND_GROUPS) {
+      const chip = this.$(`f-kind-${g.id}`);
+      chip.hidden = Boolean(g.kinds) && !g.kinds.some((k) => this.page.pieces.some((p) => p.kind === k));
+      chip.addEventListener("click", () => this.setGroup(g.id));
+    }
     this.$("f-clear").addEventListener("click", () => {
-      for (const id of ["f-kind", "f-band", "f-print"]) this.$(id).value = "";
+      for (const id of ["f-band", "f-print"]) this.$(id).value = "";
+      this.setGroup("all", { render: false });
       this.renderGrid();
+      this.$("f-kind-all").focus?.();
     });
+    this.$("f-find").addEventListener("click", () => this.openFinder(""));
+  }
+
+  /** Turn one kind chip on (aria-pressed), the rest off. */
+  setGroup(id, { render = true } = {}) {
+    this.group = KIND_GROUPS.some((g) => g.id === id) ? id : "all";
+    for (const g of KIND_GROUPS) this.$(`f-kind-${g.id}`).setAttribute("aria-pressed", String(g.id === this.group));
+    if (render) this.renderGrid();
   }
 
   criteria() {
     const c = {};
-    if (this.$("f-kind").value) c.kind = this.$("f-kind").value;
     if (this.$("f-band").value) c.band = this.$("f-band").value;
     if (this.$("f-print").value) c.print = this.$("f-print").value;
     return c;
@@ -1118,35 +1331,92 @@ export class DesignerShopView {
     const criteria = this.criteria();
     const result = this.page.searchPieces(criteria);
     const grid = this.$("piece-grid");
+    this.parkFinder();
     this.cardRefs.clear();
-    const pieces = result.ok ? result.pieces : [];
-    grid.replaceChildren(...pieces.map((p) => this.card(p.id, criteria.band || "")));
+    const kinds = KIND_GROUPS.find((g) => g.id === this.group).kinds;
+    const pieces = (result.ok ? result.pieces : []).filter((p) => !kinds || kinds.includes(p.kind));
+    // A visitor from a made-to-measure Studio look gets made to measure on every card.
+    const preset = criteria.band || (this.arrival && this.arrival.band === MTM ? MTM : "");
+    grid.replaceChildren(...pieces.map((p) => this.card(p.id, preset)));
     this.$("f-count").textContent = `${pieces.length} piece${pieces.length === 1 ? "" : "s"}`;
-    // The closed Filter button says how many of its own filters (kind, print) are on.
-    const on = ["kind", "print"].filter((k) => criteria[k]).length;
-    this.$("f-active").textContent = on ? ` (${on} on)` : "";
+    // "More filters" says how many of its own filters (finish) are on.
+    this.$("f-active").textContent = criteria.print ? " (1 on)" : "";
+    const anyOn = Boolean(criteria.band || criteria.print || this.group !== "all");
+    this.$("f-clear").hidden = !anyOn;
     // "Sold-out pieces are hidden" is true only while a band is chosen.
     this.$("f-band-hint").hidden = !criteria.band;
-    this.$("grid-empty").hidden = pieces.length > 0;
+    const empty = this.$("grid-empty");
+    empty.hidden = pieces.length > 0;
+    empty.textContent = criteria.band
+      ? `Nothing in band ${criteria.band} with these filters. Clear filters, or choose made to measure on any piece.`
+      : "Nothing matches these filters. Clear filters to see every piece.";
   }
 
-  // ---------- the band finder ----------
+  // ---------- the band finder (one, opened under the card that asked) ----------
 
   wireFinder() {
     this.$("bf-go").addEventListener("click", () => this.findBandFromForm());
+    this.$("bf-close").addEventListener("click", () => this.closeFinder());
     for (const id of ["bf-bust", "bf-waist", "bf-hip"]) {
       this.$(id).addEventListener("keydown", (event) => {
         if (event.key === "Enter") {
           event.preventDefault();
           this.findBandFromForm();
+        } else if (event.key === "Escape") {
+          event.preventDefault();
+          this.closeFinder();
         }
       });
     }
   }
 
   /**
+   * Open the band finder in place: under the card whose "Find my band" was pressed, or under
+   * the filter row for its own button (pieceId ""). Focus goes to its first field.
+   */
+  openFinder(pieceId) {
+    const finder = this.$("band-finder");
+    const refs = pieceId ? this.cardRefs.get(pieceId) : null;
+    (refs ? refs.finderSlot : this.$("finder-home")).append(finder);
+    this.finderFor = refs ? pieceId : "";
+    for (const r of this.cardRefs.values()) r.find.setAttribute("aria-expanded", String(r === refs));
+    this.$("f-find").setAttribute("aria-expanded", String(!refs));
+    finder.hidden = false;
+    this.$("bf-bust").focus?.();
+  }
+
+  /** Put the finder back under the filter row, closed (before the grid is rebuilt). */
+  parkFinder() {
+    const finder = this.$("band-finder");
+    if (this.finderFor !== null) this.$("finder-home").append(finder);
+    this.finderFor = null;
+    finder.hidden = true;
+    this.$("f-find").setAttribute("aria-expanded", "false");
+  }
+
+  /**
+   * Close the finder and give focus back to the control that opened it.
+   *
+   * :param from: The piece whose button opened it ("" for the filter row's), when the grid
+   *   has been rebuilt since.
+   */
+  closeFinder({ focus = true, from = this.finderFor } = {}) {
+    this.parkFinder();
+    if (!focus) return;
+    const refs = from ? this.cardRefs.get(from) : null;
+    if (refs) {
+      refs.find.setAttribute("aria-expanded", "false");
+      refs.size.focus?.();
+    } else {
+      this.$("f-band").focus?.();
+    }
+  }
+
+  /**
    * Read the finder's girths, ask page.findBand (the same read find_band wraps) and show
-   * its answer. A band that fits sets "Your band", so every card offers that band.
+   * its answer. A band that fits sets the Band filter, so every card offers that band; the
+   * finder then closes and focus returns to the card's Band (or the filter's), with the
+   * answer read out once.
    *
    * :return: findBand's answer.
    */
@@ -1167,23 +1437,28 @@ export class DesignerShopView {
       : r.note.startsWith(`Band ${r.band} `) ? [r.note.replace(`Band ${r.band}`, named)] : [`${named}. ${r.note}`];
     if (r.missing) parts.push(r.missing);
     if (r.band && !r.madeToMeasureAdvised) {
+      const from = this.finderFor;
       this.$("f-band").value = r.band;
+      parts.push(`The pieces now show band ${r.band}.`);
+      out.textContent = parts.join(" ");
       this.renderGrid();
-      parts.push(`The pieces below now show band ${r.band}.`);
-    } else if (r.madeToMeasureAdvised) {
-      parts.push("Choose Made to measure in a piece's Size menu.");
+      this.closeFinder({ from });
+      this.announce(out.textContent);
+      return r;
     }
+    if (r.madeToMeasureAdvised) parts.push("Choose Made to measure in a piece's Band menu.");
     out.textContent = parts.join(" ");
     return r;
   }
 
   card(pieceId, presetBand) {
-    const p = this.page.pieceSummary(this.page.findPiece(pieceId).piece);
+    const piece = this.page.findPiece(pieceId).piece;
+    const p = this.page.pieceSummary(piece);
     const refs = {};
     const sizeId = `size-${p.id}`;
     const qtyId = `qty-${p.id}`;
     refs.size = el("select", { id: sizeId },
-      el("option", { value: "", text: "Choose band…" }),
+      el("option", { value: "", text: "Choose a band" }),
       // A sold-out band stays in the menu, so the visitor sees it, but cannot be chosen.
       ...p.bands.map((b) => el("option", { value: b.band, disabled: b.stock === 0, text: `Band ${b.band} · UK ${b.uk}${b.stock === 0 ? " · sold out" : ""}` })),
       el("option", { value: MTM, text: "Made to measure" }));
@@ -1195,12 +1470,15 @@ export class DesignerShopView {
     refs.status = el("p", { class: "buy-status", id: `status-${p.id}` });
     refs.add = el("button", { type: "button", class: "btn btn-quiet btn-add", text: "Add to bag" });
     refs.fits = el("p", { class: "fits" });
+    refs.answer = el("p", { class: "arrival-fit" });
     refs.chips = el("p", { class: "stock-line" });
+    refs.find = el("button", { type: "button", class: "find-band", "aria-controls": "band-finder", "aria-expanded": "false", text: "Find my band" });
+    refs.finderSlot = el("div", { class: "finder-slot" });
     // Shown after a successful add, beside the status line.
     refs.viewBag = el("a", { class: "view-bag", href: "#bag", text: "View bag" });
     refs.viewBag.hidden = true;
     // said once: hidden while Made to measure is chosen, because the status line gives it then
-    refs.mtm = el("p", { class: "mtm-line", text: `Made to measure: ${p.madeToMeasure.price}, about ${p.madeToMeasure.weeks} weeks.` });
+    refs.mtm = el("p", { class: "mtm-line", text: `Made to measure: ${formatPrice(p.madeToMeasure.priceGBP * 100)}, about ${p.madeToMeasure.weeks} weeks.` });
     const update = () => {
       this.updateCard(p.id);
       if (refs.status.textContent) this.announce(refs.status.textContent);
@@ -1213,33 +1491,41 @@ export class DesignerShopView {
     refs.size.addEventListener("change", update);
     refs.qty.addEventListener("change", update);
     refs.add.addEventListener("click", () => this.addFromCard(p.id));
+    refs.find.addEventListener("click", () => (this.finderFor === p.id ? this.closeFinder() : this.openFinder(p.id)));
     this.cardRefs.set(p.id, refs);
 
     const price = p.samePriceInEveryBand
-      ? p.bands[0].price
-      : `From ${formatPence(Math.min(...p.bands.map((b) => b.priceGBP)) * 100)}`;
-    const bands = `bands ${BAND_IDS[0]}–${BAND_IDS[BAND_IDS.length - 1]}`;
-    // The default view: the faces, the name, one price line and the buy row. The rest is
-    // one tap away under "Details, fit and stock"; updateCard fills it while it is closed.
+      ? formatPrice(p.bands[0].priceGBP * 100)
+      : `From ${formatPrice(Math.min(...p.bands.map((b) => b.priceGBP)) * 100)}`;
+    // The picture first (a render of the piece, or its two faces as swatches), then the name,
+    // the price and one compatibility line; the band and Add to bag; the rest under Details.
+    const media = piece.image
+      ? el("img", {
+        class: "piece-img", src: piece.image, srcset: imageSrcset(piece.image), sizes: "(max-width: 760px) calc(100vw - 32px), 280px",
+        width: "400", height: "500", alt: piece.imageAlt, loading: "lazy", decoding: "async",
+      })
+      : faceStrip(p.faces);
     const card = el("article", { class: `piece-card piece-card--${p.role}`, id: `piece-${p.id}`, "aria-labelledby": `name-${p.id}` },
-      faceStrip(p.faces),
+      el("div", { class: "piece-media" }, media),
       el("div", { class: "card-body" },
-        el("p", { class: "kind-tag" }, el("span", { class: "kind", text: p.kindLabel }), ` ${p.optionsText}`),
         el("h3", { id: `name-${p.id}`, text: p.name }),
-        el("p", { class: "price-line" },
-          el("strong", { text: price }),
-          el("span", { text: ` · ${bands} or made to measure` })),
+        el("p", { class: "price-line" }, el("strong", { text: price })),
+        refs.fits,
+        refs.answer,
+        faceDots(p.faces),
         el("div", { class: "buy" },
-          el("label", { for: sizeId }, "Size", refs.size),
+          el("div", { class: "band-row" },
+            el("label", { for: sizeId }, "Band"),
+            refs.find),
+          refs.size,
+          refs.finderSlot,
           refs.add),
         el("div", { class: "buy-foot" }, refs.status, refs.viewBag),
         el("details", { class: "more more--card" },
-          el("summary", { class: "more__sum" },
-            el("span", { class: "more__line", text: "Details, fit and stock" }),
-            el("span", { class: "more__hint", "aria-hidden": "true", text: "More" })),
+          el("summary", { class: "more__sum" }, el("span", { class: "more__line", text: "Details and stock" })),
           el("div", { class: "card-more" },
             el("p", { class: "desc", text: p.description }),
-            refs.fits,
+            el("p", { class: "opts", text: `${p.kindLabel} · ${p.optionsText}` }),
             refs.chips,
             refs.mtm,
             el("label", { for: qtyId, class: "qty-label" }, "Quantity", refs.qty)))));
@@ -1247,7 +1533,7 @@ export class DesignerShopView {
     return card;
   }
 
-  /** Fill a card's stock chips, its join sentence and its status for the chosen size. */
+  /** Fill a card's stock line, its compatibility line and its status for the chosen band. */
   updateCard(pieceId) {
     const refs = this.cardRefs.get(pieceId);
     if (!refs) return;
@@ -1260,9 +1546,9 @@ export class DesignerShopView {
     refs.viewBag.hidden = true;
     const size = refs.size.value;
     refs.mtm.hidden = false;
-    refs.fits.textContent = size === MTM
-      ? `${fitsText(p.kind)} ${madeToMeasureJoinText(p.kind)}`
-      : fitsText(p.kind, BAND_IDS.includes(size) ? size : null);
+    refs.fits.textContent = fitsLine(p.kind, BAND_IDS.includes(size) ? size : null);
+    refs.answer.textContent = this.arrival ? arrivalFit(p, this.arrival.band) : "";
+    refs.answer.hidden = !refs.answer.textContent;
     if (!size) {
       refs.status.textContent = "";
       refs.status.className = "buy-status";
@@ -1316,8 +1602,10 @@ export class DesignerShopView {
     const result = this.page.addLinesFromLink(hash);
     if (!result) return false;
     const parts = [];
-    const list = (lines) => lines.map((l) => `${l.quantity} × ${l.name}, ${l.sizeLabel}`).join("; ");
-    if (result.added.length) parts.push(`Added from your link: ${list(result.added)}.`);
+    const fromStudio = Boolean(this.arrival);
+    const line = (l) => `${l.quantity > 1 ? `${l.quantity} × ` : ""}${l.name}, ${l.size === MTM ? "made to measure" : `band ${l.size}`}`;
+    const list = (lines) => lines.map(line).join("; ");
+    if (result.added.length) parts.push(`Added from your ${fromStudio ? "Studio look" : "link"}: ${list(result.added)}.`);
     if (result.already.length) parts.push(`Already in your bag: ${list(result.already)}.`);
     for (const s of result.skipped) parts.push(`Not added (${s.line}): ${s.reason}`);
     // The note is focused once the page has scrolled to it, so a screen reader reads it
@@ -1327,7 +1615,6 @@ export class DesignerShopView {
     note.hidden = parts.length === 0;
     return true;
   }
-
   // ---------- the standard ----------
 
   renderStandard() {
@@ -1369,6 +1656,7 @@ export class DesignerShopView {
     this.$("bag-empty").hidden = bag.lineCount > 0 || !this.$("order-done").hidden;
     this.$("bag-total").hidden = bag.lineCount === 0;
     this.$("bag-subtotal").textContent = bag.subtotal;
+    this.$("bag-delivery").textContent = deliveryLine(bag.subtotalPence);
     this.$("bag-count").textContent = bag.itemCount ? `(${bag.itemCount})` : "";
     this.$("checkout").hidden = bag.lineCount === 0;
     // An earlier demo order's receipt stays only until the visitor shops again.
@@ -1378,9 +1666,8 @@ export class DesignerShopView {
   }
 
   /**
-   * The bag part of the phone's bottom bar: the count and total with "Check out", or
-   * "Demo order placed" with "View" after an order. With neither, the bar is the Ask
-   * button alone.
+   * The phone's bottom bar, for the bag only: the count and total with "Check out", or
+   * "Demo order placed" with "View" after an order. With neither, there is no bar.
    *
    * :param bag: bagSummary(), when the caller has it.
    */
@@ -1400,8 +1687,9 @@ export class DesignerShopView {
     total.hidden = !status;
     go.textContent = label || "Check out";
     go.hidden = !label;
-    // js/ux.js draws the same in the bar (and shows only Ask when there is no label).
-    globalThis.UX?.bar?.set({ status, mainLabel: label, mainHref: "#bag" });
+    // js/ux.js draws the same in the bar. The bar is for the bag only (never for navigation:
+    // Ask is in the header), so with nothing in the bag it is not shown at all.
+    globalThis.UX?.bar?.set({ status, mainLabel: label, mainHref: "#bag", show: Boolean(label) });
     // presentation only: the hero's action steps back while the bar offers Check out
     globalThis.document?.body?.classList?.toggle("bag-has-items", bag.lineCount > 0);
   }
@@ -1598,8 +1886,14 @@ if (typeof document !== "undefined" && document.getElementById && typeof documen
     // The note says what the link added; focus it so keyboard and screen-reader users hear it.
     const toBag = () => setTimeout(() => {
       const note = document.getElementById("bag-link-note");
-      if (note && !note.hidden) note.focus({ preventScroll: true });
-      document.getElementById("bag").scrollIntoView?.();
+      if (note && !note.hidden) {
+        note.focus({ preventScroll: true });
+        // the note in the middle of the screen, clear of the header and the phone's bag bar;
+        // at once, as a smooth scroll this early is cut short while the page is still loading
+        note.scrollIntoView?.({ block: "center", behavior: "instant" });
+      } else {
+        document.getElementById("bag").scrollIntoView?.();
+      }
     }, 150);
     if (!onLoad || document.readyState === "complete") toBag();
     else window.addEventListener("load", toBag, { once: true });

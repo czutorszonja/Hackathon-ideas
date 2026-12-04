@@ -256,8 +256,9 @@ test("the sample brief check and the walkthrough skeleton", () => {
   assert.equal(p.sample.isEdited(SAMPLE_BRIEF.toUpperCase()), false);
   const s = createSample(p, {});
   const before = JSON.stringify(p.modules);
-  const out = s.say("reverse the wrap");
+  // 3B filled the matcher (sample-walkthrough.test.mjs): a sentence it does not know still gets the help text
+  const out = s.say("tell me a joke");
   assert.deepEqual(out, { handled: false, reply: SAMPLE.help, steps: [] });
   assert.equal(SAMPLE.help, "In the prepared example I can: attach, reverse or remove the wrap, move the gather, deepen the folds, make it black. To design freely, connect a provider.");
-  assert.equal(JSON.stringify(p.modules), before, "the skeleton changes nothing");
+  assert.equal(JSON.stringify(p.modules), before, "an unknown sentence changes nothing");
 });

@@ -9,9 +9,11 @@ export const DESIGNER = {
   shortName: "Kavics",
   network: "kavics",
   frontAgent: "kavics_assistant",
-  tagline: "Mercury satin and pearl holo, smooth as river stones: reversible pieces that grow with you.",
+  tagline: "Mercury satin and pearl holo, reversible to soft plains.",
   origin: "Pécs and Bristol",
   meaning: "Kavics (say KAH-vich) is Hungarian for pebble.",
+  // The identity band's one picture: this piece's image (designers/sync.mjs).
+  heroPiece: "kav-holo-maxi-length",
   story: [
     "Picture a designer from Pécs who names her work after the pebble: a stone the river has polished until it holds the light.",
     "Every piece follows the SZUGAR Fit Standard, so it zips to a Pipacs skirt length or any collective piece in the same band.",
@@ -38,10 +40,10 @@ export const DESIGNER = {
 };
 
 export const SHOP = {
-  demoNotice: "SZUGAR × Kavics is a fictional demo shop: no payment is taken and nothing is made or posted.",
+  demoNotice: "Kavics is a fictional designer, and this is a demo shop: no payment is taken and nothing is made or posted.",
   fulfilment: {
     post: { label: "Royal Mail tracked, UK, in a reused box", pricePence: 395, freeOverPence: 15000, note: "£3.95, free on orders of £150 or more." },
-    collect: { label: "Collect from the Kavics workroom, Stonebrook (a made-up place for this demo)", pricePence: 0, note: "Free. Thursdays and Fridays 10:00–16:00." },
+    collect: { label: "Collect from the Kavics workroom, Stonebrook", pricePence: 0, note: "Free. Thursdays and Fridays 10:00–16:00." },
   },
   madeToMeasure: "Made to measure costs £40 more than a band piece and takes 2–3 weeks. After ordering you send your bust, waist, hip and height (or your SZUGAR Studio measurements).",
   returns: "Unworn band pieces can be returned within 30 days. Made-to-measure pieces get one free alteration instead.",
@@ -73,6 +75,8 @@ export const PIECES = [
     bands: bands(150, [1, 3, 4, 3, 2, 1]),
     madeToMeasure: { priceGBP: 190, weeks: 2 },
     description: "A plain, well-cut mini in mercury satin with button tabs at both hips. The hem zip takes any SZUGAR skirt length.",
+    image: "brand/pieces/kav-flow-skirt-base-400.webp",
+    imageAlt: "Mercury mini skirt base on the SZUGAR standard figure, front view, in mercury satin.",
   },
   {
     id: "kav-flow-knee-length",
@@ -83,6 +87,8 @@ export const PIECES = [
     bands: bands(70, [2, 2, 3, 3, 1, 1]),
     madeToMeasure: { priceGBP: 110, weeks: 2 },
     description: "Zips on to make a straight knee-length skirt with a small back vent. The simplest way to try the system.",
+    image: "brand/pieces/kav-flow-knee-length-400.webp",
+    imageAlt: "Mercury straight knee length on the SZUGAR standard figure, front view, in mercury satin, zipped onto a plain graphite skirt base.",
   },
   {
     id: "kav-holo-maxi-length",
@@ -93,6 +99,8 @@ export const PIECES = [
     bands: bands(118, [1, 1, 2, 2, 0, 1]),
     madeToMeasure: { priceGBP: 158, weeks: 3 },
     description: "A pearl film that turns lilac, ice and rose as you move, cut into a long straight column. Reverse it to a matte ice plain.",
+    image: "brand/pieces/kav-holo-maxi-length-400.webp",
+    imageAlt: "Pearl holo column maxi length on the SZUGAR standard figure, front view, zipped onto a plain graphite skirt base.",
   },
   {
     id: "kav-holo-shorts-base",
@@ -103,6 +111,8 @@ export const PIECES = [
     bands: bands(140, [2, 2, 3, 2, 2, 1]),
     madeToMeasure: { priceGBP: 180, weeks: 2 },
     description: "Pearl holo shorts with waist tabs and deep pockets inside. Zip on any SZUGAR trouser legs.",
+    image: "brand/pieces/kav-holo-shorts-base-400.webp",
+    imageAlt: "Pearl holo shorts base on the SZUGAR standard figure, front view.",
   },
   {
     id: "kav-holo-wide-leg",
@@ -113,6 +123,8 @@ export const PIECES = [
     bands: bands(110, [1, 2, 2, 3, 1, 0]),
     madeToMeasure: { priceGBP: 150, weeks: 3 },
     description: "A pair of wide, straight-falling legs to the ankle. Zip them onto the shorts base for full trousers.",
+    image: "brand/pieces/kav-holo-wide-leg-400.webp",
+    imageAlt: "Pearl holo wide legs on the SZUGAR standard figure, front view, zipped onto a plain graphite shorts base.",
   },
   {
     id: "kav-flow-knee-leg",
@@ -123,6 +135,8 @@ export const PIECES = [
     bands: bands(78, [0, 1, 2, 2, 1, 1]),
     madeToMeasure: { priceGBP: 118, weeks: 2 },
     description: "A pair of straight legs that stop at the knee, for long walking shorts. Mercury one side, ice the other.",
+    image: "brand/pieces/kav-flow-knee-leg-400.webp",
+    imageAlt: "Mercury straight knee legs on the SZUGAR standard figure, front view, in mercury satin, zipped onto a plain graphite shorts base.",
   },
   {
     id: "kav-flow-boat-bodice",
@@ -133,6 +147,8 @@ export const PIECES = [
     bands: bands(195, [1, 2, 2, 2, 2, 1]),
     madeToMeasure: { priceGBP: 235, weeks: 3 },
     description: "A wide boat neck and cap sleeves, laced at both sides over an underlay so it closes edge to edge or opens 5 cm a side.",
+    image: "brand/pieces/kav-flow-boat-bodice-400.webp",
+    imageAlt: "Mercury boat-neck bodice on the SZUGAR standard figure, front view, in mercury satin.",
   },
   {
     id: "kav-holo-high-bodice",
@@ -143,6 +159,8 @@ export const PIECES = [
     bands: bands(225, [0, 1, 1, 2, 1, 1]),
     madeToMeasure: { priceGBP: 265, weeks: 3 },
     description: "A high round neck in pearl holo, reversing to lilac. Side lacing makes room as your body changes.",
+    image: "brand/pieces/kav-holo-high-bodice-400.webp",
+    imageAlt: "Pearl holo high-neck bodice on the SZUGAR standard figure, front view.",
   },
   {
     id: "kav-holo-bell-sleeve",
@@ -153,6 +171,8 @@ export const PIECES = [
     bands: bands(65, [1, 2, 3, 2, 1, 1]),
     madeToMeasure: { priceGBP: 105, weeks: 2 },
     description: "A pair of sleeves that flare gently to a bell at the wrist. They zip onto any SZUGAR cap sleeve.",
+    image: "brand/pieces/kav-holo-bell-sleeve-400.webp",
+    imageAlt: "Pearl holo bell sleeves on the SZUGAR standard figure, front view, zipped onto a plain graphite bodice.",
   },
   {
     id: "kav-flow-wrist-sleeve",
@@ -163,5 +183,7 @@ export const PIECES = [
     bands: bands(68, [2, 2, 2, 1, 1, 0]),
     madeToMeasure: { priceGBP: 108, weeks: 2 },
     description: "A pair of close, straight sleeves to the wrist with a turned-back cuff. Zip them on for cool evenings.",
+    image: "brand/pieces/kav-flow-wrist-sleeve-400.webp",
+    imageAlt: "Mercury gauntlet sleeves on the SZUGAR standard figure, front view, in mercury satin, zipped onto a plain graphite bodice.",
   },
 ];

@@ -849,7 +849,7 @@ class AgentifiedSiteTest {
     const dialogs = document.body.children.length;
     const call = dispatchToolCall(ctx, entry, AgentifiedSiteTest.irreversibleArguments(state), null, []);
     assert.equal(document.body.children.length, dialogs, "A dialog opened for an empty basket.");
-    await assert.rejects(call, {message: "The basket is empty. Add some fabric first."});
+    await assert.rejects(call, {message: "The bag is empty. Add some fabric first."});
     assert.deepEqual(await AgentifiedSiteTest.readState(registry), state);
   }
 

@@ -2,7 +2,7 @@
   "designer": {
     "id": "pipacs",
     "name": "SZUGAR × Pipacs",
-    "tagline": "Liquid thorn and liquid chrome with a signal-red quiet side: reversible pieces that grow with you.",
+    "tagline": "Liquid chrome pieces that reverse to signal red.",
     "origin": "Budapest and London",
     "network": "pipacs"
   },
@@ -63,7 +63,9 @@
         "priceGBP": 205,
         "weeks": 2
       },
-      "description": "A mini that is a whole skirt on its own. Button tabs at both hips take it in by up to 10 cm, and a zip at the hem takes any SZUGAR skirt length."
+      "description": "A mini that is a whole skirt on its own. Button tabs at both hips take it in by up to 10 cm, and a zip at the hem takes any SZUGAR skirt length.",
+      "image": "brand/pieces/pip-thorn-skirt-base-400.webp",
+      "imageAlt": "Liquid thorn mini skirt base on the SZUGAR standard figure, front view."
     },
     {
       "id": "pip-thorn-maxi-length",
@@ -123,7 +125,9 @@
         "priceGBP": 168,
         "weeks": 3
       },
-      "description": "Zips on to make a straight column to the floor, with chrome tendrils running the full length and a deep hem you can let down."
+      "description": "Zips on to make a straight column to the floor, with chrome tendrils running the full length and a deep hem you can let down.",
+      "image": "brand/pieces/pip-thorn-maxi-length-400.webp",
+      "imageAlt": "Liquid thorn column maxi length on the SZUGAR standard figure, front view, zipped onto a plain graphite skirt base."
     },
     {
       "id": "pip-chrome-midi-length",
@@ -183,7 +187,9 @@
         "priceGBP": 138,
         "weeks": 2
       },
-      "description": "A straight midi in mirror lamé that hangs in soft vertical folds. Reverse it for a matte black skirt."
+      "description": "A straight midi in mirror lamé that hangs in soft vertical folds. Reverse it for a matte black skirt.",
+      "image": "brand/pieces/pip-chrome-midi-length-400.webp",
+      "imageAlt": "Liquid chrome straight midi length on the SZUGAR standard figure, front view, zipped onto a plain graphite skirt base."
     },
     {
       "id": "pip-chrome-shorts-base",
@@ -240,7 +246,9 @@
         "priceGBP": 190,
         "weeks": 2
       },
-      "description": "High-waisted shorts with button tabs at the waist. Zip on any SZUGAR trouser legs at the leg openings."
+      "description": "High-waisted shorts with button tabs at the waist. Zip on any SZUGAR trouser legs at the leg openings.",
+      "image": "brand/pieces/pip-chrome-shorts-base-400.webp",
+      "imageAlt": "Liquid chrome shorts base on the SZUGAR standard figure, front view."
     },
     {
       "id": "pip-chrome-balloon-leg",
@@ -300,7 +308,9 @@
         "priceGBP": 165,
         "weeks": 3
       },
-      "description": "A pair of ankle-length legs gathered into a cuff, parachute style. Zip them on for trousers, off for shorts."
+      "description": "A pair of ankle-length legs gathered into a cuff, parachute style. Zip them on for trousers, off for shorts.",
+      "image": "brand/pieces/pip-chrome-balloon-leg-400.webp",
+      "imageAlt": "Liquid chrome parachute legs on the SZUGAR standard figure, front view, zipped onto a plain graphite shorts base."
     },
     {
       "id": "pip-thorn-knee-leg",
@@ -360,7 +370,9 @@
         "priceGBP": 135,
         "weeks": 2
       },
-      "description": "A pair of straight legs to the knee. Zip them on for knee-length trousers."
+      "description": "A pair of straight legs to the knee. Zip them on for knee-length trousers.",
+      "image": "brand/pieces/pip-thorn-knee-leg-400.webp",
+      "imageAlt": "Liquid thorn straight knee legs on the SZUGAR standard figure, front view, zipped onto a plain graphite shorts base."
     },
     {
       "id": "pip-thorn-v-bodice",
@@ -419,7 +431,9 @@
         "priceGBP": 250,
         "weeks": 3
       },
-      "description": "A V-neck bodice with cap sleeves and a chrome zip at the front. Side lacing over an underlay closes edge to edge or opens 5 cm a side."
+      "description": "A V-neck bodice with cap sleeves and a chrome zip at the front. Side lacing over an underlay closes edge to edge or opens 5 cm a side.",
+      "image": "brand/pieces/pip-thorn-v-bodice-400.webp",
+      "imageAlt": "Liquid thorn V-neck bodice on the SZUGAR standard figure, front view."
     },
     {
       "id": "pip-thorn-gauntlet-sleeve",
@@ -479,7 +493,9 @@
         "priceGBP": 125,
         "weeks": 2
       },
-      "description": "A pair of close-fitting straight sleeves to the wrist, like a gauntlet. They zip onto any SZUGAR cap sleeve."
+      "description": "A pair of close-fitting straight sleeves to the wrist, like a gauntlet. They zip onto any SZUGAR cap sleeve.",
+      "image": "brand/pieces/pip-thorn-gauntlet-sleeve-400.webp",
+      "imageAlt": "Liquid thorn gauntlet sleeves on the SZUGAR standard figure, front view, zipped onto a plain graphite bodice."
     },
     {
       "id": "pip-chrome-bell-sleeve",
@@ -539,7 +555,9 @@
         "priceGBP": 112,
         "weeks": 2
       },
-      "description": "A pair of elbow sleeves that flare into a mirror bell. Zip them off when it gets hot."
+      "description": "A pair of elbow sleeves that flare into a mirror bell. Zip them off when it gets hot.",
+      "image": "brand/pieces/pip-chrome-bell-sleeve-400.webp",
+      "imageAlt": "Liquid chrome bell sleeves on the SZUGAR standard figure, front view, zipped onto a plain graphite bodice."
     }
   ]
 }
