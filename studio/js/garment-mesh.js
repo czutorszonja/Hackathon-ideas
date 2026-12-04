@@ -720,6 +720,9 @@ function mergeParts(parts) {
   const weights = new Float32Array(nv);
   const hidden = new Uint8Array(nv);
   const indices = new Uint32Array(ni);
+  // (2A) the edge band (BUILD C1 group 1): vertices of parts marked `band`; the groups are made
+  // from this mask when the outfit is finished (bandGroups), so later index edits can't skew them
+  let band = null;
   const grids = [];
   const dups = [];
   // clipped cloth that moves (a cut or slit skirt): vertex and index ranges, for motion
@@ -751,11 +754,14 @@ function mergeParts(parts) {
     if (p.grid && p.dups) for (let k = 0; k < p.dups.length; k++) dups.push(p.dups[k] + vo);
     if (!p.grid && p.motionTri && p.vfield) tris.push({ start: vo, count: n, i0: io, i1: io + p.indices.length, field: p.vfield });
     if (p.faceSwap) { if (!faceSwap) faceSwap = new Float32Array(nv); faceSwap.set(p.faceSwap, vo); }
+    if (p.band) { if (!band) band = new Uint8Array(nv); band.fill(1, vo, vo + n); }
+    else if (p.bandMask) { if (!band) band = new Uint8Array(nv); band.set(p.bandMask.subarray(0, n), vo); }
     vo += n; io += p.indices.length;
   }
   const out = { positions, normals, uvs, weights, hidden, indices, grids, vertexCount: nv, frames, dups: dups.length ? Int32Array.from(dups) : null };
   if (tris.length) out.tris = tris;
   if (faceSwap) out.faceSwap = faceSwap;
+  if (band) out.band = band;
   return out;
 }
 
@@ -1084,7 +1090,7 @@ function thighJoinAdvice(draft, need) {
     : `Choose band ${b.id} (leg join ${J} cm) for the shorts and the legs together, or made to measure.`;
 }
 const NOUN1 = { 'skirt-length': 'skirt length', 'trouser-leg': 'trouser leg', sleeve: 'sleeve' };
-const NOUN = { 'skirt-length': 'skirt length', 'trouser-leg': 'pair of trouser legs', sleeve: 'pair of sleeves', 'skirt-base': 'skirt base', 'shorts-base': 'shorts base', bodice: 'bodice' };
+const NOUN = { 'skirt-length': 'skirt length', 'trouser-leg': 'pair of trouser legs', sleeve: 'pair of sleeves', 'skirt-base': 'skirt base', 'shorts-base': 'shorts base', bodice: 'bodice', 'wrap-extension': 'wrap' };
 /** The join a base provides: { join, circ } (from its joins list, else its shape3d). */
 export function providedJoin(draft) {
   if (!draft) return null;
@@ -1100,6 +1106,26 @@ export function providedJoin(draft) {
   if (draft.kind === 'bodice' && Number.isFinite(Number(s3.sleeveJoinCirc))) return { join: 'sleeve', circ: Number(s3.sleeveJoinCirc) };
   return null;
 }
+/**
+ * (2A) A wrap's fit: it hangs from the base's wrap zip, so it fits when that zip is on the same
+ * hip and the same length (band); the body is never measured for it (the zip sits on the base).
+ */
+function wrapFit(draft, c) {
+  const label = (draft && draft.label) || 'Wrap';
+  const s3 = (draft && draft.shape3d) || {};
+  const side = s3.side === 'right' ? 'right' : 'left';
+  const Z = Number(s3.zipCm);
+  const b = c.wrapBase;
+  const out = (status, message, extra = {}) => ({ kind: 'wrap-extension', status, message: `${label}: ${message}`, setting: null, render: {}, ...extra });
+  if (!b) return out('fits', 'zips onto a skirt base cut with a wrap zip. Add one to wear it.', { needsBase: true });
+  if (!b.zip) return out('mismatch', 'This skirt base has no wrap zip, so the wrap has nothing to zip onto.', { code: 'missing-join' });
+  if (b.zip.side !== side) return out('mismatch', `This wrap gathers on the wearer's ${side} hip; your mini's wrap zip runs to the ${b.zip.side} hip.`, { code: 'side' });
+  if (Number.isFinite(Z) && Number.isFinite(b.zip.lengthCm) && Math.abs(Z - b.zip.lengthCm) > JOIN_MATCH_CM) {
+    return out('mismatch', `This wrap fits a different wrap zip: cut for band ${draft.band || '?'} (${r1(Z)} cm); your mini's is band ${b.band || '?'} (${r1(b.zip.lengthCm)} cm).`, { code: 'band' });
+  }
+  return out('fits', `zips onto the ${String(b.label).toLowerCase()} along its curved seam (${r1(b.zip.lengthCm)} cm) and gathers to the wearer's ${side} hip.`);
+}
+
 /** Body girth along a limb from its join, as a share of the upper arm / thigh: [d cm, share]. */
 const ARM_TAPER = [[0, 1.03], [10, 0.94], [20, 0.8], [30, 0.8], [40, 0.59], [46, 0.54]];
 const LEG_TAPER = [[0, 0.99], [12, 0.75], [24, 0.6], [30, 0.57], [42, 0.58], [54, 0.42], [62, 0.37]];
@@ -1133,6 +1159,7 @@ export function moduleFit(draft, girths, ctx = {}) {
   const range = ADJUST_RANGE_CM;
   const label = (draft && draft.label) || kind;
   const c = ctx || {};
+  if (kind === 'wrap-extension') return wrapFit(draft, c);
   if (kind === 'skirt-base' || kind === 'shorts-base') {
     const rings = cleanRings(s3.rings, null);
     const W = num(s3.waistCirc, rings ? rings[0].circ : 80);
@@ -1413,7 +1440,7 @@ function tabMesh(rowsT, nA, nB, radial) {
  * A side whose vent is open (the body is too big) shows its buttons but no
  * tab: it can't reach across.
  */
-function addWaistTabs(clothParts, metal, stitch, waistRow, bandRow, cols, setting, gaps = [], openSides = {}, coverY = Infinity) {
+function addWaistTabs(clothParts, metal, stitch, waistRow, bandRow, cols, setting, gaps = [], openSides = {}, coverY = Infinity, backCm = {}) {
   const yTop = waistRow[1]; const yBot = bandRow[1];
   const yMid = (yTop + yBot) / 2;
   // under a bodice (its hem at coverY) the tabs are hidden; a tab whose buttons show below the
@@ -1436,7 +1463,9 @@ function addWaistTabs(clothParts, metal, stitch, waistRow, bandRow, cols, settin
     const ps = at(thSide, 0) || at(thSide + side * 0.15, 0);
     const R0 = ps ? Math.hypot(ps[0], ps[2]) : 12;
     // front is +z: on the right side (theta 0) front means increasing theta; on the left (theta PI) decreasing
-    const thAt = (arc) => (side > 0 ? thSide + arc / R0 : thSide - arc / R0);
+    // (2A) backCm[side]: the whole tab and its buttons moved that far towards the back
+    const off = num(backCm[side], 0);
+    const thAt = (arc) => (side > 0 ? thSide + (arc - off) / R0 : thSide - (arc - off) / R0);
     const btn = side > 0 ? setting.rightButton : setting.leftButton;
     const buttons = [1.6, 4.1, 6.6];
     for (let k = 0; k < 3; k++) {
@@ -1508,6 +1537,254 @@ function addOpeningEdges(sink, rows, gapCols) {
   }
 }
 
+// ---------------------------------------------------------------------------
+// (2A) The wrap zip on a skirt base (Fit Standard 0.2, contract C5): the drafted curved line put on
+// the built base, its piped flap, the clasp post and the Vein clasp
+// ---------------------------------------------------------------------------
+
+const liftPt = (p, n, by) => [p[0] + n[0] * by, p[1] + n[1] * by, p[2] + n[2] * by];
+
+/**
+ * A closed horizontal row as a function of the body angle (0 CF, 90 the wearer's left, 180 CB,
+ * 270 her right) and the front quarter's share qF of the girth (the back's is 0.5 - qF), as the
+ * drafter places its line: the angle runs in proportion along each finished quarter.
+ */
+function rowByBodyAngle(row, n) {
+  const S = new Float64Array(n + 1);
+  const A = new Float64Array(n + 1);
+  for (let j = 0; j <= n; j++) {
+    const q = j % n;
+    if (j) S[j] = S[j - 1] + Math.hypot(row[3 * q] - row[3 * (j - 1)], row[3 * q + 2] - row[3 * (j - 1) + 2]);
+    let a = Math.atan2(row[3 * q + 2], row[3 * q]);
+    if (a < -Math.PI / 2 - 1e-6) a += TAU; // column 0 is the CB seam (-PI/2); angles rise from there
+    if (j === n) a = A[0] + TAU;
+    else if (j && a < A[j - 1] - 1e-9) a = A[j - 1];
+    A[j] = a;
+  }
+  const T = S[n];
+  let sC = T / 2;
+  for (let j = 0; j < n; j++) if (A[j] <= Math.PI / 2 && A[j + 1] >= Math.PI / 2) { const t = (Math.PI / 2 - A[j]) / ((A[j + 1] - A[j]) || 1); sC = S[j] + t * (S[j + 1] - S[j]); break; }
+  const uOf = (th, qF) => {
+    const t = ((th % 360) + 360) % 360; const qB = 0.5 - qF;
+    if (t < 90) return (t / 90) * qF;
+    if (t < 180) return qF + ((t - 90) / 90) * qB;
+    if (t < 270) return 0.5 + ((t - 180) / 90) * qB;
+    return 0.5 + qB + ((t - 270) / 90) * qF;
+  };
+  return (th, qF = 0.25) => {
+    // from CF towards the wearer's left the mesh angle falls, and so does the arc
+    const s = ((((sC - uOf(th, qF) * T) % T) + T) % T);
+    let lo = 0; let hi = n;
+    while (hi - lo > 1) { const m = (lo + hi) >> 1; if (S[m] <= s) lo = m; else hi = m; }
+    const t = (s - S[lo]) / ((S[hi] - S[lo]) || 1); const a = lo % n; const b = hi % n;
+    return [lerp(row[3 * a], row[3 * b], t), lerp(row[3 * a + 1], row[3 * b + 1], t), lerp(row[3 * a + 2], row[3 * b + 2], t)];
+  };
+}
+
+/**
+ * The wrap zip on the built base. rowsW/ds: the base's world rows and their depths below the
+ * waist; wz: the draft's shape3d.wrapZip (line [{angleDeg, dCm}] from the high point over the front
+ * to the low point and on round the back). Returns the join ring (two equal half polylines from
+ * the low point, front and back), the anchors wrap-zip-low and clasp-post, the flap part, the
+ * clasp frame and the exploded clasp (showJoins), and `data` for the wrap builder.
+ */
+function wrapZipOnBase({ rowsW, ds, cols, wz, dJoin }) {
+  const fns = rowsW.map((r) => rowByBodyAngle(r, cols));
+  const dMax = Math.min(dJoin, ds[ds.length - 1]);
+  // the front quarter's share of the girth at each depth (the draft's finished girths)
+  const GZ = (Array.isArray(wz.girths) ? wz.girths : []).filter((g) => g && g.dCm >= 1 && g.dCm <= dJoin - 1 && g.cm > 0);
+  const qAt = (d) => {
+    if (!GZ.length) return 0.25;
+    const q = (g) => g.frontCm / (2 * g.cm);
+    if (d <= GZ[0].dCm) return q(GZ[0]);
+    for (let k = 1; k < GZ.length; k++) if (d <= GZ[k].dCm) return lerp(q(GZ[k - 1]), q(GZ[k]), (d - GZ[k - 1].dCm) / (GZ[k].dCm - GZ[k - 1].dCm));
+    return q(GZ[GZ.length - 1]);
+  };
+  const P = (th, d) => {
+    const dd = clamp(d, 0, dMax);
+    let i = 0; while (i < ds.length - 2 && ds[i + 1] < dd) i++;
+    const t = clamp((dd - ds[i]) / ((ds[i + 1] - ds[i]) || 1), 0, 1);
+    const a = fns[i](th, qAt(ds[i])); const b = fns[i + 1](th, qAt(ds[i + 1]));
+    return [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
+  };
+  const at = (th, d) => {
+    const p = P(th, d);
+    const a = P(th - 0.6, d); const b = P(th + 0.6, d); const c = P(th, d - 0.4); const e = P(th, d + 0.4);
+    let n = norm3(cross([b[0] - a[0], b[1] - a[1], b[2] - a[2]], [e[0] - c[0], e[1] - c[1], e[2] - c[2]]));
+    if (n[0] * p[0] + n[2] * p[2] < 0) n = [-n[0], -n[1], -n[2]];
+    return { p, n, theta: th, d };
+  };
+  // the drafted line, resampled finely (angles unwrapped), closed
+  const L = wz.line.map((q) => ({ a: Number(q.angleDeg), d: Number(q.dCm) })).filter((q) => Number.isFinite(q.a) && Number.isFinite(q.d));
+  for (let i = 1; i < L.length; i++) { while (L[i].a - L[i - 1].a > 180) L[i].a -= 360; while (L[i].a - L[i - 1].a < -180) L[i].a += 360; }
+  const span = L[L.length - 1].a - L[0].a;
+  if (Math.abs(Math.abs(span) - 360) > 1e-6) L.push({ a: L[0].a + 360 * Math.sign(span || 1), d: L[0].d });
+  const SUB = 3; const orig = [];
+  for (let i = 0; i < L.length - 1; i++) for (let k = 0; k < SUB; k++) { const t = k / SUB; orig.push({ a: lerp(L[i].a, L[i + 1].a, t), d: lerp(L[i].d, L[i + 1].d, t) }); }
+  const N = orig.length;
+  let low = 0; for (let i = 1; i < N; i++) if (orig[i].d > orig[low].d) low = i;
+  // from the low point over the front (the drafted order runs high -> front -> low) and on round
+  // the back to the low point again
+  // the ring runs along the zip's teeth, a millimetre off the cloth (the cloth point is kept)
+  const ZL = 0.1;
+  const atZ = (th, d) => { const g = at(th, d); g.cloth = g.p; g.p = liftPt(g.p, g.n, ZL); return g; };
+  const ring = [];
+  for (let k = 0; k <= N; k++) { const q = orig[(((low - k) % N) + N) % N]; ring.push(atZ(q.a, q.d)); }
+  let s = 0;
+  ring.forEach((q, k) => { if (k) s += Math.hypot(q.p[0] - ring[k - 1].p[0], q.p[1] - ring[k - 1].p[1], q.p[2] - ring[k - 1].p[2]); q.s = s; });
+  const length = s;
+  // the two halves meet at the top stops: the point half the zip from the low point (the high
+  // point of the drafted line, within a few mm: the 3D surface slopes a little differently at the
+  // front and the back), so both halves are equal, as the standard asks
+  let highIndex = 1; while (highIndex < ring.length - 2 && ring[highIndex + 1].s <= length / 2) highIndex++;
+  {
+    const a = ring[highIndex]; const b = ring[highIndex + 1]; const t = (length / 2 - a.s) / ((b.s - a.s) || 1);
+    const mid = atZ(lerp(a.theta, b.theta, t), lerp(a.d, b.d, t)); mid.s = length / 2;
+    ring.splice(highIndex + 1, 0, mid); highIndex++;
+  }
+  const halves = { front: ring[highIndex].s, back: length - ring[highIndex].s };
+  const side = wz.side === 'right' ? 'right' : 'left';
+  const sg = sideSign(side);
+  const lowQ = ring[0];
+  const post = at(Number(wz.post && wz.post.angleDeg) || lowQ.theta, Number(wz.post && wz.post.dCm) || lowQ.d - 2.5);
+  // the piped flap: caught 1 cm above the zip, lying down over it to a piped edge just below it
+  // (rows across the flap: depth offset from the line, lift off the cloth)
+  const ACROSS = [[-1.0, 0.03], [-0.65, 0.12], [-0.15, 0.17], [0.0, 0.3], [0.1, 0.4], [0.2, 0.33], [0.27, 0.12], [0.3, 0.02]];
+  const cut0 = 0.6; const k0 = ring.findIndex((q) => q.s >= cut0); const k1 = ring.length - 1 - ring.slice().reverse().findIndex((q) => q.s <= length - cut0);
+  const along = ring.slice(k0, k1 + 1);
+  const taper = (q) => smooth01(Math.min(q.s - cut0, length - cut0 - q.s) / 1.4);
+  const rowsF = ACROSS.map(([dd, lift]) => {
+    const row = new Float64Array(along.length * 3);
+    along.forEach((q, j) => {
+      const g = at(q.theta, q.d + dd);
+      const p = liftPt(g.p, g.n, lift * (0.35 + 0.65 * taper(q)));
+      row[3 * j] = p[0]; row[3 * j + 1] = p[1]; row[3 * j + 2] = p[2];
+    });
+    return row;
+  });
+  const flap = gridPart(rowsF, along.length, { v: ACROSS.map(([dd]) => -dd), cRef: 100, gaps: [along.length - 1] });
+  flap.name = 'wrap-zip-flap';
+  // the tongue: a small rounded self tab at the flap end, over the retainer boxes at the low point
+  const cmLow = Math.max(0.05, Math.hypot(...[0, 1, 2].map((o) => P(lowQ.theta + 0.5, lowQ.d)[o] - P(lowQ.theta - 0.5, lowQ.d)[o])));
+  const TU = [-1.15, -0.95, -0.6, -0.2, 0.2, 0.6, 0.95, 1.15]; const TV = [-0.75, -0.6, -0.25, 0.2, 0.6, 0.85, 1.0];
+  const rowsT = TV.map((v) => {
+    const row = new Float64Array(TU.length * 3);
+    TU.forEach((u, j) => {
+      const edge = Math.min(1.15 - Math.abs(u), Math.min(v + 0.75, 1.0 - v) * 1.3);
+      const g = at(lowQ.theta + u / cmLow, lowQ.d + v);
+      const p = liftPt(g.p, g.n, 0.08 + 0.42 * smooth01(edge / 0.3));
+      row[3 * j] = p[0]; row[3 * j + 1] = p[1]; row[3 * j + 2] = p[2];
+    });
+    return row;
+  });
+  const tongue = gridPart(rowsT, TU.length, { v: TV.map((v) => -v), cRef: 100, gaps: [TU.length - 1] });
+  tongue.name = 'wrap-zip-tongue';
+  // the clasp: the plaque grips the post and overlaps the flap end at the low point; its frame
+  // maps plaque (u along the seam towards the front, v up, h off the cloth) onto the base
+  const cmPerDeg = Math.max(0.05, Math.hypot(...[0, 1, 2].map((o) => P(post.theta + 0.5, post.d)[o] - P(post.theta - 0.5, post.d)[o])));
+  const cv = 0.45; // the plaque's centre sits a little below the post, so it laps the flap end
+  const claspFrame = {
+    origin: post.p, normal: post.n,
+    map: (u, v, h) => { const g = at(post.theta - (sg * u) / cmPerDeg, post.d + cv - v); return liftPt(g.p, g.n, 0.42 + h); },
+  };
+  const explode = {
+    origin: post.p.slice(), normal: post.n.slice(), stepCm: 1,
+    parts: [
+      { id: 'plate', layer: 0, ...finishTrim(veinPlate(post)) },
+      { id: 'plaque', layer: 3, ...finishTrim(addVeinClasp(trimSink(), claspFrame)) },
+    ],
+  };
+  const joinRing = {
+    front: ring.slice(0, highIndex + 1).map((q) => q.p.slice()),
+    back: ring.slice(highIndex).reverse().map((q) => q.p.slice()),
+    y: lowQ.p[1], circ: Number(wz.lengthCm) || length, lengthCm: length, halves, side,
+  };
+  const anchors = [
+    { id: 'wrap-zip-low', point: liftPt(lowQ.cloth, lowQ.n, 0.3), normal: lowQ.n.slice() },
+    { id: 'clasp-post', point: liftPt(post.p, post.n, 0.6), normal: post.n.slice() },
+  ];
+  const data = { side, ring, length, halves, highIndex, post, at, P, claspFrame, lengthCm: Number(wz.lengthCm) || length };
+  return { joinRing, anchors, flap, tongue, claspFrame, explode, data };
+}
+
+/** The clasp's screw-back plate and its 6 mm post (seen only when the clasp is shown exploded). */
+function veinPlate(post) {
+  const sink = trimSink();
+  addDisc(sink, post.p, post.n, 0.9, 0.12, 16);
+  addDisc(sink, liftPt(post.p, post.n, 0.1), post.n, 0.3, 0.55, 12);
+  return sink;
+}
+
+/**
+ * (2A) The Vein clasp, placeholder until the drape bake's clasp.glb: a tapering three-branch
+ * plaque 5.5 x 3.5 cm, 0.6 cm thick at its root and 0.25 cm at the tips, with rounded polished
+ * edges and open space between the branches. frame.map(u, v, h): plaque cm (u towards the front
+ * along the seam, v up, h off the cloth) to world. Returns the sink.
+ */
+function addVeinClasp(sink, frame) {
+  const branches = [
+    // [points (u, v)], width root -> tip, thickness root -> tip
+    { pts: [[-2.5, -1.4], [-1.6, -1.05], [-0.4, -0.45], [0.9, 0.2], [2.0, 0.85], [2.6, 1.3]], w: [0.95, 0.24], h: [0.6, 0.25] },
+    { pts: [[-0.55, -0.4], [0.4, -0.75], [1.4, -0.95], [2.45, -0.8]], w: [0.62, 0.2], h: [0.48, 0.25] },
+    { pts: [[-0.7, -0.4], [-0.35, 0.35], [0.1, 1.0], [0.75, 1.55]], w: [0.6, 0.2], h: [0.48, 0.25] },
+  ];
+  for (const b of branches) addTaperBranch(sink, b.pts, b.w, b.h, frame.map);
+  return sink;
+}
+
+/** One tapering branch: a flattened rounded section along a (u, v) polyline, mapped to world. */
+function addTaperBranch(sink, pts, [w0, w1], [h0, h1], map) {
+  const fine = [];
+  for (let i = 0; i < pts.length - 1; i++) for (let k = 0; k < 6; k++) { const t = k / 6; fine.push([lerp(pts[i][0], pts[i + 1][0], t), lerp(pts[i][1], pts[i + 1][1], t)]); }
+  fine.push(pts[pts.length - 1]);
+  const Ls = [0]; for (let i = 1; i < fine.length; i++) Ls.push(Ls[i - 1] + Math.hypot(fine[i][0] - fine[i - 1][0], fine[i][1] - fine[i - 1][1]));
+  const tot = Ls[Ls.length - 1];
+  const S = 12; const base = sink.positions.length / 3;
+  const n = fine.length;
+  for (let i = 0; i < n; i++) {
+    const a = fine[Math.max(0, i - 1)]; const b = fine[Math.min(n - 1, i + 1)];
+    const tl = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; const tu = (b[0] - a[0]) / tl; const tv = (b[1] - a[1]) / tl;
+    const f = Ls[i] / tot;
+    // rounded ends: the width closes over the last few mm at both ends
+    const capA = Math.sqrt(clamp(Ls[i] / 0.35, 0, 1)); const capB = Math.sqrt(clamp((tot - Ls[i]) / 0.3, 0, 1));
+    const cap = Math.min(capA, capB);
+    const w = lerp(w0, w1, Math.pow(f, 0.8)) * (0.25 + 0.75 * cap); const h = lerp(h0, h1, f) * (0.4 + 0.6 * cap);
+    for (let k = 0; k < S; k++) {
+      const ph = (k / S) * TAU; const c = Math.cos(ph); const sn = Math.sin(ph);
+      const u = fine[i][0] - tv * c * w / 2; const v = fine[i][1] + tu * c * w / 2;
+      sink.positions.push(...map(u, v, sn > 0 ? sn * h : sn * 0.03));
+      sink.normals.push(0, 0, 0);
+    }
+  }
+  for (let i = 0; i < n - 1; i++) for (let k = 0; k < S; k++) {
+    const k2 = (k + 1) % S;
+    const a = base + i * S + k; const b = base + i * S + k2; const c = base + (i + 1) * S + k; const d = base + (i + 1) * S + k2;
+    sink.indices.push(a, b, c, b, d, c);
+  }
+  // end caps (fans)
+  for (const [i, flip] of [[0, true], [n - 1, false]]) {
+    const ci = sink.positions.length / 3;
+    let cx = 0; let cy = 0; let cz = 0;
+    for (let k = 0; k < S; k++) { const o = 3 * (base + i * S + k); cx += sink.positions[o]; cy += sink.positions[o + 1]; cz += sink.positions[o + 2]; }
+    sink.positions.push(cx / S, cy / S, cz / S); sink.normals.push(0, 0, 0);
+    for (let k = 0; k < S; k++) { const a = base + i * S + k; const b = base + i * S + ((k + 1) % S); if (flip) sink.indices.push(ci, b, a); else sink.indices.push(ci, a, b); }
+  }
+  smoothSinkNormals(sink, base);
+}
+
+/** Vertex normals of a trim sink's vertices from `from` on (area-weighted face normals). */
+function smoothSinkNormals(sink, from = 0) {
+  const P = sink.positions; const Nn = sink.normals; const I = sink.indices;
+  for (let v = from; v < P.length / 3; v++) { Nn[3 * v] = 0; Nn[3 * v + 1] = 0; Nn[3 * v + 2] = 0; }
+  for (let t = 0; t < I.length; t += 3) {
+    const a = I[t]; const b = I[t + 1]; const c = I[t + 2];
+    if (a < from || b < from || c < from) continue;
+    const fn = cross([P[3 * b] - P[3 * a], P[3 * b + 1] - P[3 * a + 1], P[3 * b + 2] - P[3 * a + 2]], [P[3 * c] - P[3 * a], P[3 * c + 1] - P[3 * a + 1], P[3 * c + 2] - P[3 * a + 2]]);
+    for (const v of [a, b, c]) { Nn[3 * v] += fn[0]; Nn[3 * v + 1] += fn[1]; Nn[3 * v + 2] += fn[2]; }
+  }
+  for (let v = from; v < P.length / 3; v++) { const l = Math.hypot(Nn[3 * v], Nn[3 * v + 1], Nn[3 * v + 2]) || 1; Nn[3 * v] /= l; Nn[3 * v + 1] /= l; Nn[3 * v + 2] /= l; }
+}
+
 /** skirt-base: waist -> hip -> skirt-length join (30 cm below the waist). */
 function buildSkirtBase(draft, fit, ctx) {
   const s3 = draft.shape3d || {};
@@ -1530,10 +1807,27 @@ function buildSkirtBase(draft, fit, ctx) {
   const yAt = (d) => fit.waistY - (d / dJoin) * SKIRT_JOIN_CM;
   const easeW = keysC[0] - fit.girthAt(yAt(0));
   const easeH = hipC - fit.girthAt(yAt(hipRing.d));
-  const circAt = (d) => (d > 0 && d < hipRing.d ? fit.girthAt(yAt(d)) + lerp(easeW, easeH, smooth01(d / hipRing.d)) : spline(d));
+  const circAt0 = (d) => (d > 0 && d < hipRing.d ? fit.girthAt(yAt(d)) + lerp(easeW, easeH, smooth01(d / hipRing.d)) : spline(d));
+  // (2A) a base with a wrap zip is drawn at its finished girth (the draft's, darts closed) below
+  // the waistband, so the zip line on it is the zip's length (the drape bake zips the wrap onto
+  // it); the tabs take in the waistband only, easing out over 2.5 cm below it
+  const GZ = s3.wrapZip && Array.isArray(s3.wrapZip.girths) ? s3.wrapZip.girths.filter((g) => g && g.dCm >= 1 && g.dCm <= dJoin - 1 && g.cm > 0) : [];
+  const gzAt = (d) => {
+    if (d <= GZ[0].dCm) return GZ[0].cm;
+    for (let k = 1; k < GZ.length; k++) if (d <= GZ[k].dCm) return lerp(GZ[k - 1].cm, GZ[k].cm, (d - GZ[k - 1].dCm) / (GZ[k].dCm - GZ[k - 1].dCm));
+    return lerp(GZ[GZ.length - 1].cm, rings[rings.length - 1].circ, clamp((d - GZ[GZ.length - 1].dCm) / Math.max(0.5, dJoin - GZ[GZ.length - 1].dCm), 0, 1));
+  };
+  const wbZ = clamp(num(s3.waistbandCm, 3.5), 2, 6);
+  const circAt = GZ.length > 4 ? (d) => (d > wbZ && d < dJoin ? lerp(circAt0(d), Math.max(circAt0(d), gzAt(d)), smooth01((d - wbZ) / 2.5)) : circAt0(d)) : circAt0;
   const n = SKIRT_COLS;
   const rctx = ringCtx(n, SEAM_BACK);
+  // (2A) a lip hem (Fit Standard 0.2 hemLipCm): both layers run on past the hem zip; the outer
+  // lip is drawn, a little outside the join ring so a skirt length zipped in sits under it
+  const LIP = clamp(num(s3.hemLipCm, 0), 0, 6);
+  const LIP_OUT = 0.25;
   const ds = rowDistances(keysD, dJoin, 1.2);
+  if (LIP > 0) for (const k of [0.5, 1.2, 2.2, 3.2, LIP].filter((v) => v <= LIP + 1e-9)) ds.push(dJoin + k);
+  const joinI = ds.findIndex((d) => Math.abs(d - dJoin) < 1e-9);
   const rowsW = []; const vs = []; const ringRows = [];
   const join = skirtJoinRing(fit, J);
   const cols = join.sol.cols;
@@ -1553,9 +1847,15 @@ function buildSkirtBase(draft, fit, ctx) {
   let maxOpen = 0;
   for (const d of ds) {
     let sol;
-    const y = fit.waistY - (d / dJoin) * SKIRT_JOIN_CM;
+    const y = d > dJoin ? fit.waistY - SKIRT_JOIN_CM - (d - dJoin) : fit.waistY - (d / dJoin) * SKIRT_JOIN_CM;
     if (Math.abs(d - dJoin) < 1e-9) sol = join.sol;
-    else {
+    else if (d > dJoin) {
+      // the lip, below the hem zip: the join's ring carried straight down (the pattern's sides run
+      // straight on), eased out to the outer lip
+      const yl = fit.waistY - SKIRT_JOIN_CM - (d - dJoin);
+      const circ = J + TAU * LIP_OUT * smooth01((d - dJoin) / 1);
+      sol = solveSplit({ ctx: rctx, body: bodyRays(fit.polyAt(yl), rctx), blend: 0.45, asp: 0.8, circ, cBase: circ, gap: GAP }, SPLITS.skirt);
+    } else {
       const blend = d <= hipRing.d ? 0 : 0.45 * smooth01((d - hipRing.d) / Math.max(1, dJoin - hipRing.d));
       const body = bodyRays(fit.polyAt(y), rctx);
       // a snug waistband sits close; below it the clearance grows as the ease allows
@@ -1584,7 +1884,8 @@ function buildSkirtBase(draft, fit, ctx) {
     rowsW.push(ringToWorldVertical(sol.xy, cols, y));
     vs.push(-d);
     const key = rings.find((r) => Math.abs(r.d - d) < 1e-9);
-    if (key) ringRows.push({ d: key.d, circ: keysC[rings.indexOf(key)], draftCirc: key.circ, part: 0, row: rowsW.length - 1, cols, gaps, openCm: sol.openCm, ...(A > 0.01 ? { pleated: true } : {}) });
+    // (2A) the ring as drawn: a wrap-zip base keeps its finished girth below the waistband
+    if (key) ringRows.push({ d: key.d, circ: GZ.length > 4 ? circAt(key.d) : keysC[rings.indexOf(key)], draftCirc: key.circ, part: 0, row: rowsW.length - 1, cols, gaps, openCm: sol.openCm, ...(A > 0.01 ? { pleated: true } : {}) });
   }
   const cRef = Math.sqrt(rings[0].circ * J);
   const main = gridPart(rowsW, cols, { v: vs, cRef, outward: (i) => [0, rowsW[i][1], 0], gaps });
@@ -1608,23 +1909,45 @@ function buildSkirtBase(draft, fit, ctx) {
     baseDesign = { slits: SL.list };
   }
   const metal = trimSink(); const zip = trimSink(); const stitch = trimSink();
+  // (2A) the Lode mini base: the wrap zip (a curved seam under a piped flap), its clasp post and
+  // the Vein clasp; the same geometry in both displays (the drape bake checks the base surface)
+  const WZ = s3.wrapZip && Array.isArray(s3.wrapZip.line) && s3.wrapZip.line.length > 8
+    ? wrapZipOnBase({ rowsW, ds, cols, fit, wz: s3.wrapZip, dJoin }) : null;
+  const clasp = trimSink();
+  if (WZ) {
+    parts.push(WZ.flap, WZ.tongue);
+    addVeinClasp(clasp, WZ.claspFrame);
+    // workshop: the two zip halves and the invisible entry zip as lines
+    addTube(zip, WZ.data.ring.slice(0, WZ.data.highIndex + 1).map((q) => liftPt(q.cloth, q.n, 0.14)), 0.12, { sides: 5, flat: 0.5 });
+    addTube(zip, WZ.data.ring.slice(WZ.data.highIndex).map((q) => liftPt(q.cloth, q.n, 0.14)), 0.12, { sides: 5, flat: 0.5 });
+    if (s3.entryZip && Number.isFinite(Number(s3.entryZip.endDCm))) {
+      const th = sideSign(s3.entryZip.side) > 0 ? 90 : 270;
+      const ez = [];
+      for (let d = 0.5; d <= Number(s3.entryZip.endDCm) + wb; d += 1) { const q = WZ.data.at(th, d); if (q) ez.push(liftPt(q.p, q.n, 0.1)); }
+      if (ez.length > 1) addTube(zip, ez, 0.07, { sides: 4 });
+    }
+  }
   // waistband stitch line + tabs
   const bandRowI = ds.findIndex((d) => d >= wb - 1e-9);
   const bandRow = rowsW[Math.max(1, bandRowI)];
   addRowStitch(stitch, bandRow, cols, gaps);
-  addWaistTabs(parts, metal, stitch, rowsW[0], bandRow, cols, adj.setting || { leftButton: 1, rightButton: 1 }, gaps, openSidesOf(rowsW[0], cols, gaps), num(ctx.coverY, Infinity));
+  // (2A) the gather-side tab sits 3 cm towards the back (clear of the entry zip): shape3d.adjusters
+  const tabBack = {};
+  for (const a of Array.isArray(s3.adjusters) ? s3.adjusters : []) if (sideSign(a && a.side)) tabBack[sideSign(a.side)] = num(a.offsetBackCm, 0);
+  addWaistTabs(parts, metal, stitch, rowsW[0], bandRow, cols, adj.setting || { leftButton: 1, rightButton: 1 }, gaps, openSidesOf(rowsW[0], cols, gaps), num(ctx.coverY, Infinity), tabBack);
   if (maxOpen > 0.3) addOpeningEdges(stitch, rowsW.map((r) => ({ p: (k) => [r[3 * k], r[3 * k + 1], r[3 * k + 2]] })), gaps);
-  addZip(zip, rowPoints(rowsW[rowsW.length - 1], cols), () => [0, rowsW[rowsW.length - 1][1], 0], 0.14, gaps);
+  addZip(zip, rowPoints(rowsW[joinI], cols), () => [0, rowsW[joinI][1], 0], 0.14, gaps);
   // centre-back seam (where the print meets itself, or doesn't, as on real cloth)
   const seam = trimSink();
   if (!ctx.luxe) addSeamLine(seam, rowsW.map((r) => [r[0], r[1], r[2]]), (k, p) => [0, p[1], 0]);
   // side seams (closed vents), below the waistband
   if (maxOpen <= 0.3 && !ctx.luxe) for (const g of gaps) addSeamLine(seam, rowsW.slice(Math.max(1, bandRowI)).map((r) => [r[3 * g], r[3 * g + 1], r[3 * g + 2]]), (k, p) => [0, p[1], 0]);
   return {
-    parts, trims: { metal, zip, stitch, seam }, ringRows, cRef,
+    parts, trims: { metal, zip, stitch, seam, ...(WZ ? { clasp } : {}) }, ringRows, cRef,
     ringParts: parts[0] !== main ? [main] : null, ...(baseDesign ? { design: baseDesign } : {}),
     topY: fit.waistY, bottomY: rowsW[rowsW.length - 1][1],
-    joinRings: { 'skirt-length': { row: rowsW[rowsW.length - 1], y: join.y, circ: J } },
+    joinRings: { 'skirt-length': { row: rowsW[joinI], y: join.y, circ: J }, ...(WZ ? { 'wrap-zip': WZ.joinRing } : {}) },
+    ...(WZ ? { wrapZip: WZ.data, anchors: WZ.anchors, explode: WZ.explode } : {}),
     openCm: maxOpen,
   };
 }
@@ -3248,7 +3571,14 @@ function buildBodice(draft, fit, ctx) {
   // (luxe display: a fine turned edge, 0.25 cm, not a binding)
   // (round 3: luxe, a level waist-length bodice over a lower piece runs on into it as one cloth:
   // no edge is drawn at its hem, luxeWaistJoin lays the hem onto the lower piece)
-  if (DZ) { const st = edgeStrip(bodicePart, { keep: (x, y, z) => Math.abs(fOpen(x, y, z)) < 0.15 && !(seamless && y < fit.waistY + 0.6), ...(LUX ? { roll: 0.24, outer: true } : {}) }); if (st) parts.push(st); } // (round 3: luxe, a rolled edge)
+  // (2A) edges 'clean' (Fit Standard 0.2: self-faced, rolled 2 mm inside, no contrast strip): a
+  // rolled edge in both displays, drawn as the edge band (BUILD C1 group 1, always side 1), so no
+  // reverse face shows along it from either side
+  const cleanEdge = s3.edges === 'clean';
+  if (DZ) {
+    const st = edgeStrip(bodicePart, { keep: (x, y, z) => Math.abs(fOpen(x, y, z)) < 0.15 && !(seamless && y < fit.waistY + 0.6), ...(LUX || cleanEdge ? { roll: 0.24, outer: !cleanEdge } : {}) });
+    if (st) { if (cleanEdge) st.band = true; parts.push(st); }
+  } // (round 3: luxe, a rolled edge)
   if (!bare[1]) parts.push(capR);
   if (!bare[-1]) parts.push(capL);
   if (finR) { if (!bare[1]) parts.push(finR); if (!bare[-1]) parts.push(mirrorPart(finR)); }
@@ -3498,6 +3828,164 @@ function buildBodice(draft, fit, ctx) {
 }
 
 // ---------------------------------------------------------------------------
+// (2A, C5) The wrap: a procedural preview on the base's curved zip
+// ---------------------------------------------------------------------------
+
+/** A point of the built wrap-zip ring at arc s from the low point (front half first). */
+function ringAt(ring, s) {
+  let lo = 0; let hi = ring.length - 1;
+  while (hi - lo > 1) { const m = (lo + hi) >> 1; if (ring[m].s <= s) lo = m; else hi = m; }
+  const a = ring[lo]; const b = ring[hi]; const t = clamp((s - a.s) / ((b.s - a.s) || 1), 0, 1);
+  const L3 = (u, v) => [lerp(u[0], v[0], t), lerp(u[1], v[1], t), lerp(u[2], v[2], t)];
+  return { p: L3(a.p, b.p), n: norm3(L3(a.n, b.n)), theta: lerp(a.theta, b.theta, t), d: lerp(a.d, b.d, t) };
+}
+
+/** Flat eyelet tabs (2.5 x 4.5 cm) on the clasp post: the two wrap ends and the lifted pick-up. */
+function wrapTabs(frame, us) {
+  const sink = trimSink();
+  for (const [u, tilt] of us) addTaperBranch(sink, [[u, 1.25], [u + tilt, -3.25]], [2.5, 2.3], [0.16, 0.14], frame.map);
+  return sink;
+}
+
+/**
+ * The wrap drawn procedurally (rendering 'simplified', until a prepared drape is registered for
+ * the kind): one panel hanging from the whole wrap-zip ring of the worn base, a cone with the
+ * draft's flare (7 degrees), an equal drop below the zip everywhere (so the hem runs parallel to
+ * the curved seam), pushed out (never in) over the base and the legs. Outward-only folds, deeper
+ * where the pleats near both ends are released below their stitching; the front end (A) laps over
+ * end B at the low point and its pick-up is lifted to the clasp post, which opens the front
+ * diagonally. The open ends and the hem are the edge band (group 1). Returns null when it can't
+ * hang (no wrap zip on the worn base, or a zip on the other hip).
+ */
+function buildWrapProcedural(d, fit, ctx) {
+  const base = ctx && ctx.wrapBase;
+  const WZ = base && base.wrapZip;
+  const s3 = (d && d.shape3d) || {};
+  const w = s3.wrap || {};
+  if (!WZ || !Array.isArray(WZ.ring) || WZ.ring.length < 8) return null;
+  if ((w.side || s3.side || 'left') !== WZ.side) return null;
+  const ring = WZ.ring; const L = WZ.length;
+  const DROP = num(w.dropCm, num(s3.lengthsCm && s3.lengthsCm.front, 60));
+  const fl = (num(w.flareDeg, 7) * Math.PI) / 180;
+  const pleats = Array.isArray(w.pleats) ? w.pleats : [];
+  const lifted = (Array.isArray(w.pickups) ? w.pickups : []).find((q) => q && q.lifted);
+  const PICK = Math.min(DROP - 10, num(lifted && lifted.belowTopCm, num(s3.pickupCm, 26)));
+  const deep = (w.fullness || s3.fullness) === 'deep';
+  // columns along the zip (from the low point over the front: end A, round the back: end B), rows down
+  const EB = 0.3; // the edge band's width (the rolled edge, 2 mm, and its shadow)
+  const sCols = [0, EB];
+  { const n = Math.max(60, Math.round((L - 2 * EB) / 0.6)); for (let k = 1; k < n; k++) sCols.push(EB + ((L - 2 * EB) * k) / n); }
+  sCols.push(L - EB, L);
+  const tRows = [];
+  for (let t = 0; t < DROP - EB - 1e-6; t += 1.2) tRows.push(t);
+  tRows.push(DROP - EB, DROP);
+  const C = sCols.length; const R = tRows.length;
+  // what the panel hangs over: the base without its flap (the wrap's top edge lies under the
+  // flap) and the body (the legs' hull below the crotch)
+  const baseParts = (base.parts || []).filter((q) => q && q.name !== 'wrap-zip-flap' && q.name !== 'wrap-zip-tongue');
+  let yTop = -Infinity; for (const q of ring) yTop = Math.max(yTop, q.p[1]);
+  const yBot = yTop - DROP - 2;
+  const surf = surfaceRadius(baseParts.map((q) => q.positions), Math.min(base.bottomY, yTop) - 1, yTop + 1);
+  const baseBot = base.bottomY;
+  const bodyR = (th, y) => { const poly = fit.polyAt(y); const h = poly ? rayPoly(poly, Math.cos(th), Math.sin(th)) : null; return h ? h.t : 0; };
+  const need = (th, y) => Math.max(y >= baseBot - 0.2 ? surf(th, y) + 0.35 : 0, bodyR(th, y) + GAP + 0.4);
+  // end A's pick-up: lifted to the post, fading round the front; its lap over end B
+  const wA = (s) => Math.exp(-((s / 24) ** 2));
+  const lapA = (s) => 0.55 * Math.exp(-((s / 5) ** 2));
+  const pleatAmp = (s, t) => {
+    let a = 0;
+    for (const q of pleats) {
+      const st = num(q.stitchedCm, 6); const at = num(q.sZipCm, 0);
+      const ds = Math.min(Math.abs(s - at), Math.abs(s - at - L), Math.abs(s - at + L));
+      a += Math.exp(-((ds / 2.6) ** 2)) * smooth01((t - st) / 9) * (deep ? 2.6 : 2.1);
+    }
+    return a;
+  };
+  const LAM = L / Math.max(8, Math.round(L / 9.5)); // fold spacing round the zip (a whole number of folds)
+  const rows = Array.from({ length: R }, () => new Float64Array(C * 3));
+  const push = new Float64Array(C);
+  const cols = sCols.map((s) => ringAt(ring, s));
+  for (let i = 0; i < R; i++) {
+    const t0 = tRows[i];
+    for (let j = 0; j < C; j++) {
+      const s = sCols[j]; const Z = cols[j];
+      const a = wA(s);
+      // the pick-up: cloth above it gathers up towards the post (bunched out a little), cloth
+      // below it hangs from the post
+      const lift = PICK * a * Math.min(1, t0 / PICK);
+      const t = t0 - 0.92 * lift;
+      const bunch = 0.11 * PICK * a * Math.sin(Math.PI * Math.min(1, t0 / PICK)) + (t0 > PICK ? 0.6 * a * smooth01((t0 - PICK) / 6) : 0);
+      // top edge: on the zip tape (under the flap), 1.5 mm proud of the teeth
+      const top = liftPt(Z.p, Z.n, 0.15 + lapA(s));
+      const th = Math.atan2(top[2], top[0]);
+      const out = [Math.cos(th), 0, Math.sin(th)];
+      // the cone: down at the flare angle, outward
+      let x = top[0] + t * Math.sin(fl) * out[0]; let y = top[1] - t * Math.cos(fl); let z = top[2] + t * Math.sin(fl) * out[2];
+      // folds: outward only, opening down the drop; near end A they run diagonally to the post
+      const diag = 0.55 * Math.exp(-((s / 34) ** 2)) * t;
+      const ph = (TAU * (s + diag)) / LAM;
+      const amp = (deep ? 2.3 : 1.8) * smooth01((t - 2) / 26) * (0.75 + 0.25 * Math.sin(ph * 0.37 + 1.3));
+      const fold = amp * 0.5 * (1 - Math.cos(ph)) + pleatAmp(s, t) * 0.5 * (1 - Math.cos((TAU * s) / 3.2)) + bunch + lapA(s);
+      let r = Math.hypot(x, z) + fold;
+      const rq = need(th, y);
+      push[j] = i === 0 ? Math.max(0, rq - r) : Math.max(push[j] * 0.985, rq - r);
+      r += push[j];
+      x = r * Math.cos(th); z = r * Math.sin(th);
+      rows[i][3 * j] = x; rows[i][3 * j + 1] = y; rows[i][3 * j + 2] = z;
+    }
+    // a hanging cloth never kinks round the circle: soften the push across neighbouring columns
+    // (never inwards of what the body and base need)
+    if (i > 0) {
+      for (let pass = 0; pass < 2; pass++) {
+        const rr = Array.from({ length: C }, (_, j) => Math.hypot(rows[i][3 * j], rows[i][3 * j + 2]));
+        for (let j = 1; j < C - 1; j++) {
+          const want = Math.max(rr[j], (rr[j - 1] + 2 * rr[j] + rr[j + 1]) / 4);
+          const th = Math.atan2(rows[i][3 * j + 2], rows[i][3 * j]);
+          rows[i][3 * j] = want * Math.cos(th); rows[i][3 * j + 2] = want * Math.sin(th);
+        }
+      }
+    }
+  }
+  const part = gridPart(rows, C, { v: tRows.map((t) => -t), cRef: 100, gaps: [C - 1], outward: (i) => [0, rows[i][1], 0] });
+  part.name = 'wrap-panel';
+  // the edge band: the rolled open ends and the hem (vertices of the outer column pairs and row pair)
+  const C1 = C + 1; const mask = new Uint8Array(part.positions.length / 3);
+  for (let i = 0; i < R; i++) for (let j = 0; j <= C; j++) if (j <= 1 || j >= C - 2 || i >= R - 2) mask[i * C1 + j] = 1;
+  part.bandMask = mask;
+  let bottomY = Infinity; for (const r of rows) for (let j = 0; j < C; j++) bottomY = Math.min(bottomY, r[3 * j + 1]);
+  // the clasp exploded (showJoins): the two end tabs (1 cm out from the plate) and the pick-up tab
+  const F = WZ.claspFrame;
+  const explode = F ? {
+    origin: WZ.post.p.slice(), normal: WZ.post.n.slice(), stepCm: 1,
+    parts: [
+      { id: 'end-tabs', layer: 1, ...finishTrim(wrapTabs(F, [[0.55, 0.1], [-0.55, -0.1]])) },
+      { id: 'pickup-tab', layer: 2, ...finishTrim(wrapTabs(F, [[0, 0.5]])) },
+    ],
+  } : null;
+  return {
+    parts: [part], trims: {}, cRef: 100, topY: yTop, bottomY, joinRings: {},
+    rendering: 'simplified', motion: null, explode,
+  };
+}
+
+/**
+ * (2A, C5) Builders by kind for the pieces that hang on another one's join: today the wrap, drawn
+ * procedurally until the drape bake registers its prepared builder (4A). registerBuilder(kind, fn)
+ * sets the builder (fn(draft, fit, ctx) -> a module result or null when it can't be drawn; ctx.wrapBase
+ * is the worn base as built) and returns the one it replaced; fn null restores the default.
+ */
+const DEFAULT_KIND_BUILDERS = Object.freeze({ 'wrap-extension': buildWrapProcedural });
+const KIND_BUILDERS = { ...DEFAULT_KIND_BUILDERS };
+export function registerBuilder(kind, fn) {
+  if (typeof kind !== 'string' || !kind) throw new TypeError('registerBuilder: kind must be a string');
+  const prev = KIND_BUILDERS[kind] || null;
+  if (fn == null) { if (DEFAULT_KIND_BUILDERS[kind]) KIND_BUILDERS[kind] = DEFAULT_KIND_BUILDERS[kind]; else delete KIND_BUILDERS[kind]; }
+  else if (typeof fn === 'function') KIND_BUILDERS[kind] = fn;
+  else throw new TypeError('registerBuilder: fn must be a function or null');
+  return prev;
+}
+
+// ---------------------------------------------------------------------------
 // Outfit
 // ---------------------------------------------------------------------------
 
@@ -3513,7 +4001,7 @@ const BUILDERS = {
 // when its shape3d borrows one of their types (1B, contract C5)
 const BUILT_KINDS = new Set(['skirt-base', 'skirt-length', 'shorts-base', 'trouser-leg', 'bodice', 'sleeve']);
 function typeOf(d) {
-  if (d && typeof d.kind === 'string' && !BUILT_KINDS.has(d.kind)) return null;
+  if (d && typeof d.kind === 'string' && !BUILT_KINDS.has(d.kind)) return KIND_BUILDERS[d.kind] ? 'ext' : null;
   const t = d && d.shape3d && d.shape3d.type;
   if (BUILDERS[t]) return t;
   switch (d && d.kind) {
@@ -3570,6 +4058,10 @@ export function wornDrafts(drafts) {
     const i = last((k) => k === ext);
     if (i >= 0) worn.push(i);
   }
+  // (2A) a wrap hangs from the worn skirt base's wrap zip: drawn only with that base on and no
+  // skirt length at the base's hem (the Studio draws one at a time); the last given wins
+  const wi = last((k) => k === 'wrap-extension');
+  if (wi >= 0 && worn.some((i) => list[i].kind === 'skirt-base') && !worn.some((i) => list[i].kind === 'skirt-length')) worn.push(wi);
   return worn.sort((a, b) => a - b);
 }
 
@@ -3579,9 +4071,13 @@ function keptFit(f, d, list, worn) {
   const instead = worn.map((i) => list[i]).find((x) => slot.includes(x.kind));
   const label = d.label || d.kind;
   const baseIn = BASE_OF[d.kind] && list.some((x) => x && x.kind === BASE_OF[d.kind]);
-  const why = instead
+  const wrapWhy = d.kind !== 'wrap-extension' || instead ? null
+    : worn.some((i) => list[i].kind === 'skirt-length') ? "not drawn on the body: the Studio can't show the wrap over a skirt length yet. Wear one at a time."
+      : worn.some((i) => list[i].kind === 'skirt-base') ? 'not drawn on the body.'
+        : 'not drawn on the body: it zips onto a skirt base cut with a wrap zip.';
+  const why = wrapWhy || (instead
     ? `kept to swap in, not drawn on the body: you wear one ${slot.length > 1 ? 'base' : NOUN[d.kind] || 'piece'} at a time, and the ${String(instead.label || instead.kind).toLowerCase()} is shown.`
-    : `not drawn on the body: ${baseIn ? `its ${NOUN[BASE_OF[d.kind]]} is kept to swap in` : `it needs a ${NOUN[BASE_OF[d.kind]] || 'base'}`}.`;
+    : `not drawn on the body: ${baseIn ? `its ${NOUN[BASE_OF[d.kind]]} is kept to swap in` : `it needs a ${NOUN[BASE_OF[d.kind]] || 'base'}`}.`);
   const rest = String(f.message || '').startsWith(`${label}: `) ? String(f.message).slice(label.length + 2) : String(f.message || '');
   return { ...f, shown: false, message: `${label}: ${why} ${rest.charAt(0).toUpperCase()}${rest.slice(1)}` };
 }
@@ -3689,7 +4185,12 @@ function fitContexts(list, fit, shortsShape, capCm, extraDeltaCm = 0) {
   return list.map((d) => {
     const c = {};
     if (BASE_OF[d.kind]) c.baseJoin = baseJoinFor(list, d);
-    if (d.kind === 'skirt-length') {
+    if (d.kind === 'wrap-extension') {
+      // the skirt base it zips onto (the last given, as worn): its wrap zip's side, length and band
+      const b = list.findLast((x) => x && x.kind === 'skirt-base');
+      const z = b && b.shape3d && b.shape3d.wrapZip;
+      c.wrapBase = b ? { label: b.label || 'skirt base', band: b.band || null, zip: z ? { side: z.side, lengthCm: Number(z.lengthCm) } : null } : null;
+    } else if (d.kind === 'skirt-length') {
       c.hasBase = kinds.has('skirt-base');
       c.bodyAlong = (dd) => { const g = fit.girthAt(fit.waistY - SKIRT_JOIN_CM - 0.97 * dd); return g > 0 ? g + dx : NaN; };
     } else if (d.kind === 'trouser-leg') {
@@ -3751,6 +4252,21 @@ function hideCovered(built, fit) {
       if (I !== t.indices) m.trims[k] = { ...t, indices: I };
     }
   }
+}
+
+/**
+ * (2A) The edge band (BUILD C1 group 1): the triangles of a mesh's band vertices (parts marked
+ * `band`: a clean rolled edge, a wrap's rolled open edges and hem) moved to the end of the index
+ * buffer as group 1, so the preview draws them in side 1 on both surfaces.
+ */
+function bandGroups(mesh) {
+  const B = mesh && mesh.band;
+  if (!B) return;
+  const I = mesh.indices; const a = []; const b = [];
+  for (let t = 0; t < I.length; t += 3) (B[I[t]] && B[I[t + 1]] && B[I[t + 2]] ? b : a).push(I[t], I[t + 1], I[t + 2]);
+  if (!b.length) { delete mesh.groups; return; }
+  mesh.indices = Uint32Array.from(a.concat(b));
+  mesh.groups = [{ start: 0, count: a.length, materialIndex: 0 }, { start: a.length, count: b.length, materialIndex: 1 }];
 }
 
 /**
@@ -3858,7 +4374,8 @@ function accentKeyOf(draft) {
 function luxeFinish(built) {
   const mods = built.filter(Boolean);
   for (const m of mods) {
-    for (const k of Object.keys(m.trims)) if (k !== 'seam' && k !== 'accent' && k !== 'accentGold' && k !== 'zipCB') delete m.trims[k];
+    // (2A) the Vein clasp is the look's one metallic accent: it stays
+    for (const k of Object.keys(m.trims)) if (k !== 'seam' && k !== 'accent' && k !== 'accentGold' && k !== 'zipCB' && k !== 'clasp') delete m.trims[k];
     // (1B) the slim centre-back zip of a back-zip design stays, as the module's zip line
     if (m.trims.zipCB) { m.trims.zip = m.trims.zipCB; delete m.trims.zipCB; }
   }
@@ -4521,7 +5038,7 @@ export function buildOutfit(drafts, profile, opts = {}) {
   const out = [];
   const built = new Array(list.length);
   // lower bases first (a bodice is worn over them)
-  const PRI = { shorts: 0, tube: 0, leg: 1, bodice: 2, sleeve: 3 };
+  const PRI = { shorts: 0, tube: 0, leg: 1, bodice: 2, sleeve: 3, ext: 4 };
   // only what is worn is drawn: two bases (or two pieces at one join) never overlap
   const order = worn.slice().sort((a, b) => (PRI[typeOf(list[a])] - PRI[typeOf(list[b])]) || (a - b));
   ctx.hasSleeves = worn.some((i) => typeOf(list[i]) === 'sleeve');
@@ -4597,7 +5114,17 @@ export function buildOutfit(drafts, profile, opts = {}) {
       if (b) mctx.bodiceRadius = b.bodiceRadius;
       if (b && b.design && b.design.bare) mctx.bodiceBare = b.design.bare;
     }
-    const res = BUILDERS[type](d, fit, mctx);
+    let res;
+    if (type === 'ext') {
+      // (2A, C5) a piece on another one's join (the wrap): built by its registered builder on the
+      // worn base as built; when it can't hang there it is not drawn (rendering 'none')
+      mctx.wrapBase = built.find((b) => b && b.kind === 'skirt-base' && b.wrapZip) || null;
+      try { res = KIND_BUILDERS[d.kind] ? KIND_BUILDERS[d.kind](d, fit, mctx) : null; } catch (e) { res = null; }
+      if (!res || !Array.isArray(res.parts) || !res.parts.length || res.rendering === 'none') {
+        unrendered.push({ draftIndex: draftIndex[i], kind: d.kind, label: d.label || d.kind, rendering: 'none' });
+        continue;
+      }
+    } else res = BUILDERS[type](d, fit, mctx);
     const mesh = mergeParts(res.parts.map((p) => ({ ...p, field: p.field || null })));
     if (res.motion) mesh.motionSpan = res.motion.L || Math.max(0, (res.motion.topY || 0) - (res.motion.hemY || 0));
     if (Number(res.motionScale) > 0 && res.motionScale !== 1) mesh.motionScale = res.motionScale;
@@ -4616,13 +5143,17 @@ export function buildOutfit(drafts, profile, opts = {}) {
       fits[i] = { ...fits[i], status: 'tight', message: `${d.label || d.kind}: too small for this body in places, so it can't close there (about ${r1(openCm)} cm short). ${advice(d, 'larger', girths)}` };
     }
     built[i] = {
-      index: i, draftIndex: draftIndex[i], rendering: 'full', kind: d.kind, label: d.label || d.kind, type, fit: fits[i],
+      index: i, draftIndex: draftIndex[i], rendering: res.rendering || 'full', kind: d.kind, label: d.label || d.kind, type, fit: fits[i],
       mesh, trims, ringRows: res.ringRows, parts: res.parts, ringParts: res.ringParts || null, design: res.design || null,
       cRef: res.cRef, topY: res.topY, bottomY: res.bottomY, joinRings: res.joinRings || {},
       motion: res.motion || null, extra: { lacing: res.lacing, neckline: res.neckline, yc: res.yc, yJoin: res.yJoin },
       waistRow, openCm,
       surfaceRows: res.surfaceRows || null,
       bodiceRadius: res.bodiceRadius || null,
+      // (2A, C5) named anchors (wrap-zip-low, clasp-post), the clasp shown exploded (showJoins), the
+      // wrap zip as built (for the wrap's builder), whether the piece has two faces
+      anchors: res.anchors || null, explode: res.explode || null, wrapZip: res.wrapZip || null,
+      reversible: d.reversible !== false,
       capRows: res.capRows || null,
       shape3d: d.shape3d,
     };
@@ -4641,12 +5172,16 @@ export function buildOutfit(drafts, profile, opts = {}) {
     if (sl && skb) luxeRelax([skb, sl], fit, { yLo: sl.topY - 16, yHi: sl.topY + 10, iters: 40, feather: 6 });
     luxeLongLap(built, fit);
     luxeWaistJoin(built, fit);
-    luxeFinish(built);
+    // (2A) a piece hanging on a join (the wrap) is finished on its own: it never welds to, or
+    // reshades, the base it hangs on
+    luxeFinish(built.filter((m) => m && m.type !== 'ext'));
+    luxeFinish(built.filter((m) => m && m.type === 'ext'));
   }
-  for (const b of built) if (b) out.push(b);
+  for (const b of built) if (b) { bandGroups(b.mesh); out.push(b); }
   let minY = Infinity; let maxY = -Infinity;
   for (const m of out) { minY = Math.min(minY, m.bottomY); maxY = Math.max(maxY, m.topY); }
   const fitsOut = opts.reportDeltaCm ? outfitFitReport(list, changedGirths(girths, opts.reportDeltaCm), { profile, deltaCm: opts.reportDeltaCm }).map((r, i) => ({ ...fits[i], ...r })) : fits;
+  unrendered.sort((a, b) => a.draftIndex - b.draftIndex);
   return { modules: out, fits: fitsOut, bounds: { minY, maxY }, fit, unrendered };
 }
 

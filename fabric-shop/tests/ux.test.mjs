@@ -48,8 +48,23 @@ test("the kit's CSS block is the studio's, and reads only its own tokens", () =>
   const kit = block(CSS);
   assert.ok(kit.length > 1000);
   for (const v of kit.match(/var\(--[\w-]+/g)) assert.match(v, /var\(--(ux-[\w-]+|head-h|bar-h)$/, v);
+  // the Ask sheet rules sit inside the block here; the studio loads the same rules from
+  // css/ask.css, so with them taken out the block is the studio's, byte for byte
+  const sheetOf = (css) => {
+    const a = css.indexOf("/* ux-kit Ask sheet");
+    const end = "/* ux-kit Ask sheet end */\n";
+    const b = css.indexOf(end);
+    return a >= 0 && b > a ? css.slice(a, b + end.length) : "";
+  };
+  const sheet = sheetOf(kit);
+  assert.ok(sheet.length > 1500, "the ux-kit block holds the Ask sheet rules");
   const studio = new URL("../../studio/styles.css", import.meta.url);
-  if (existsSync(studio)) assert.equal(kit, block(readFileSync(studio, "utf8")), "The ux-kit block differs from the studio's.");
+  const ask = new URL("../../studio/css/ask.css", import.meta.url);
+  if (existsSync(studio)) {
+    const studioKit = block(readFileSync(studio, "utf8"));
+    assert.equal(kit.replace(sheet, ""), studioKit.replace(sheetOf(studioKit), ""), "The ux-kit block differs from the studio's.");
+  }
+  if (existsSync(ask)) assert.equal(sheet, sheetOf(readFileSync(ask, "utf8")), "The Ask sheet rules differ from studio/css/ask.css.");
   // the shop keeps its own accent: the kit's primary is the shop's slate, focus is ink
   assert.match(CSS, /--ux-primary: var\(--primary\);/);
   assert.match(CSS, /--ux-focus: var\(--ink\);/);

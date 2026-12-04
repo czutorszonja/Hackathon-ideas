@@ -34,11 +34,330 @@ test("the studio loads the kit, and every interactive id the page had is still i
     "fabric-faces", "layout-view", "leftovers", "fabric-notes", "shop-link", "assistant", "assistant-status", "agent-app", "collective-links", "privacy-note", "studio-scope"]) {
     assert.ok(html.includes(`id="${id}"`), `index.html lost #${id}`);
   }
-  // the bars come after <main>, so the focus order is header, main, then the action bar
-  assert.ok(html.indexOf('id="action-bar"') > html.indexOf("</main>"));
+  // the Studio has no bottom action bar (BUILD §1 #18); where a page keeps one, it comes after
+  // <main>, so the focus order is header, main, then the bar
+  if (html.includes('id="action-bar"')) assert.ok(html.indexOf('id="action-bar"') > html.indexOf("</main>"));
+  assert.ok(!html.includes('id="bar-steps"') || html.includes('id="action-bar"'), "no Steps button without its bar");
   // the kit's CSS reads only its own tokens
   const css = readFileSync(new URL("studio/styles.css", ROOT), "utf8");
   const kit = css.slice(css.indexOf("ux-kit (shared"), css.indexOf("/* ux-kit end */"));
   assert.ok(kit.length > 1000);
   for (const v of kit.match(/var\(--[\w-]+/g)) assert.match(v, /var\(--(ux-[\w-]+|head-h|bar-h)$/, v);
+});
+
+// ---------------------------------------------------------------------------
+// Ask (BUILD 2D, contract C10): one sheet, opened by ux.js, the runtime loaded only when asked
+// ---------------------------------------------------------------------------
+const KIT_FILES = ["studio/styles.css", "designers/_template/styles.css", "fabric-shop/styles.css"];
+const SHEET_START = "/* ux-kit Ask sheet";
+const SHEET_END = "/* ux-kit Ask sheet end */\n";
+const kitBlock = (css) => css.slice(css.indexOf("ux-kit (shared"), css.indexOf("/* ux-kit end */"));
+const sheetOf = (css) => {
+  const a = css.indexOf(SHEET_START);
+  const b = css.indexOf(SHEET_END);
+  return a >= 0 && b > a ? css.slice(a, b + SHEET_END.length) : "";
+};
+
+test("the Ask sheet rules are one block: in the partner ux-kit blocks and in the Studio's css/ask.css", () => {
+  const ask = readFileSync(new URL("studio/css/ask.css", ROOT), "utf8");
+  const sheet = sheetOf(ask);
+  assert.ok(sheet.length > 1500, "studio/css/ask.css holds the ux-kit Ask sheet block");
+  const studioKit = kitBlock(readFileSync(new URL(KIT_FILES[0], ROOT), "utf8"));
+  for (const path of KIT_FILES.slice(1)) {
+    const kit = kitBlock(readFileSync(new URL(path, ROOT), "utf8"));
+    assert.equal(sheetOf(kit), sheet, `${path}: the Ask sheet block differs from studio/css/ask.css`);
+    // with the sheet block taken out, the partner block is the Studio's ux-kit block
+    const rest = kit.replace(sheet, "");
+    const studioRest = studioKit.replace(sheetOf(studioKit), "");
+    assert.equal(rest, studioRest, `${path}: the rest of the ux-kit block differs from the Studio's`);
+  }
+  // the block reads only the kit's tokens, and never sets capitals, tracking or monospace
+  for (const v of sheet.match(/var\(--[\w-]+/g)) assert.match(v, /var\(--(ux-[\w-]+|head-h|bar-h)$/, v);
+  assert.doesNotMatch(sheet, /text-transform:\s*uppercase|letter-spacing:\s*\.?\d*[1-9]|font-family:[^;]*monospace/);
+  // the runtime's own capitals, tracking and monospace (runtime/ui.js, never edited) are overridden
+  for (const sel of [".ns-agents h3", ".ns-modal-card h5", ".ns-graph h3", ".ns-log h3"]) assert.ok(sheet.includes(sel), sel);
+  for (const sel of [".ns-consent-sub", ".ns-breadcrumb", ".ns-node", ".ns-tbox", ".ns-row"]) assert.ok(sheet.includes(sel), sel);
+  assert.match(sheet, /text-transform: none; letter-spacing: normal;/);
+  // a side panel from 1024 px, a bottom sheet of 70svh below
+  assert.match(sheet, /height: 70svh;/);
+  assert.match(sheet, /@media \(min-width: 1024px\) \{\s*\.ux-sheet\[data-open\] \{ inset: var\(--head-h\) 0 0 auto; width: 400px;/);
+});
+
+test("ux.js opens a [data-ux-sheet] assistant as a sheet and falls back to the scroll elsewhere", () => {
+  const src = readFileSync(new URL(COPIES[0], ROOT), "utf8");
+  assert.match(src, /hasAttribute\("data-ux-sheet"\)/);
+  assert.match(src, /new CustomEvent\("ux:ask", \{ detail: \{ open \} \}\)/);
+  assert.match(src, /e\.key !== "Escape"/);
+  assert.match(src, /connectLine: "Connect an AI provider to send this\."/);
+  // the scroll path for pages without the sheet is still there
+  assert.match(src, /window\.scrollTo\(\{ top: y, behavior: behaviour\(\) \}\)/);
+});
+
+// --- js/ask-panel.js with stand-ins for the window and the document ---
+const { AskPanel, needsKey, signInWaiting, setupHasKey, CONNECT_LINE, SIGN_IN_ITEMS } = await import("../js/ask-panel.js");
+
+class Events {
+  constructor() { this.handlers = {}; }
+  addEventListener(name, fn) { (this.handlers[name] ||= []).push(fn); }
+  removeEventListener() {}
+  dispatchEvent(ev) { for (const fn of this.handlers[ev.type] || []) fn(ev); return true; }
+}
+class FakeEvent { constructor(type, init = {}) { this.type = type; this.detail = init.detail; } }
+
+function stage({ setup = null, signIn = false, engine = { mockLLM: false, byokKey: "" } } = {}) {
+  const win = new Events();
+  win.CustomEvent = FakeEvent;
+  win.sessionStorage = { getItem: (k) => (signIn && k === SIGN_IN_ITEMS[0] ? "{}" : null) };
+  const opened = [];
+  win.UX = { ask: { go: () => opened.push("go"), back: () => opened.push("back"), isOpen: () => opened.at(-1) === "go", connectLine: "" } };
+  const doc = new Events();
+  doc.readyState = "interactive";
+  const sent = [];
+  const input = { value: "", disabled: false, closest: () => ({ dataset: { turnActive: "false" } }) };
+  const button = { disabled: false, click: () => sent.push(input.value) };
+  doc.getElementById = (id) => ({ "ns-input": input, "ns-send": button }[id] || null);
+  doc.querySelector = () => null;
+  doc.querySelectorAll = () => [];
+  let starts = 0;
+  const panel = new AskPanel({ win, doc, start: async () => { starts += 1; return engine; }, readSetup: async () => setup });
+  return { win, doc, panel, opened, sent, input, starts: () => starts };
+}
+
+test("ask-panel: the runtime loads on the first Ask, once, and not before", async () => {
+  const s = stage();
+  s.panel.install();
+  await new Promise((r) => setTimeout(r, 5));
+  assert.equal(s.starts(), 0, "installing loads nothing");
+  assert.equal(s.win.UX.ask.connectLine, CONNECT_LINE);
+  s.doc.dispatchEvent(new FakeEvent("ux:ask", { detail: { open: true } }));
+  s.doc.dispatchEvent(new FakeEvent("ux:ask", { detail: { open: true } }));
+  await s.panel.ready();
+  assert.equal(s.starts(), 1);
+  // closing does not load anything more
+  s.doc.dispatchEvent(new FakeEvent("ux:ask", { detail: { open: false } }));
+  assert.equal(s.starts(), 1);
+});
+
+test("ask-panel: back from a provider sign-in, the assistant loads at once and Ask opens", async () => {
+  const s = stage({ signIn: true });
+  s.panel.install();
+  await s.panel.ready();
+  assert.equal(s.starts(), 1);
+  assert.deepEqual(s.opened, ["go"]);
+  assert.equal(signInWaiting({ getItem: () => null }), false);
+  assert.equal(signInWaiting({ getItem() { throw new Error("blocked"); } }), false);
+});
+
+test("ask-panel: focusing the brief loads the assistant only when a provider is set up", async () => {
+  const none = stage({ setup: { key: "" } });
+  none.panel.install();
+  none.doc.dispatchEvent({ type: "focusin", target: { id: "brief" } });
+  await new Promise((r) => setTimeout(r, 5));
+  assert.equal(none.starts(), 0);
+  const keyed = stage({ setup: { key: "sk-test" }, engine: { byokKey: "sk-test" } });
+  keyed.panel.install();
+  keyed.doc.dispatchEvent({ type: "focusin", target: { id: "brief" } });
+  await new Promise((r) => setTimeout(r, 5));
+  assert.equal(keyed.starts(), 1);
+  assert.equal(setupHasKey({ key: "demo" }), false);
+  assert.equal(setupHasKey(null), false);
+});
+
+test("ask-panel: a live send without a provider opens the settings; with one it sends the text", async () => {
+  const none = stage();
+  assert.equal(await none.panel.hasProvider(), false);
+  assert.deepEqual(await none.panel.send("  "), { ok: false, reason: "empty" });
+  const refused = await none.panel.send("A black linen day dress");
+  assert.deepEqual(refused, { ok: false, reason: "needs-key" });
+  assert.deepEqual(none.sent, [], "nothing is sent without a provider");
+  assert.ok(none.opened.includes("go"), "Ask opens at its settings");
+
+  const keyed = stage({ engine: { byokKey: "sk-test" } });
+  const result = await keyed.panel.send("A black linen day dress", { open: true });
+  assert.equal(result.ok, true);
+  assert.deepEqual(keyed.sent, ["A black linen day dress"]);
+  assert.equal(await keyed.panel.hasProvider(), true);
+  const reply = await result.done;
+  assert.deepEqual(reply, { text: "", error: false });
+
+  // a turn already running: the brief is not pushed into it
+  const busy = stage({ engine: { byokKey: "sk-test" } });
+  busy.input.closest = () => ({ dataset: { turnActive: "true" } });
+  assert.deepEqual(await busy.panel.send("Shorter"), { ok: false, reason: "busy" });
+  assert.equal(needsKey({ mockLLM: true }), false);
+  assert.equal(needsKey({ publisherFundedLLM: true }), false);
+  assert.equal(needsKey({ byokKey: "demo" }), true);
+  assert.equal(needsKey(null), true);
+});
+
+test("ask-panel: a runtime that fails to load leaves the page working and says so to callers", async () => {
+  const s = stage();
+  s.panel.startRuntime = async () => { throw new Error("no runtime"); };
+  const quiet = console.error;
+  console.error = () => {};
+  try {
+    assert.equal(await s.panel.ready(), null);
+    assert.deepEqual(await s.panel.send("Hello"), { ok: false, reason: "failed" });
+  } finally {
+    console.error = quiet;
+  }
+});
+
+// --- the Ask sheet in a real browser (Playwright's Chromium; skipped where it is not installed) ---
+import { createRequire } from "node:module";
+import { readFile } from "node:fs/promises";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+const ORIGINS = { "http://127.0.0.1:8297": path.join(REPO, "studio"), "http://127.0.0.1:8296": path.join(REPO, "fabric-shop") };
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".webp": "image/webp", ".jpg": "image/jpeg", ".woff2": "font/woff2", ".obj": "text/plain", ".hocon": "text/plain", ".md": "text/markdown" };
+let chromium = null;
+try { chromium = createRequire(import.meta.url)("playwright").chromium; } catch { /* not installed */ }
+let browser = null;
+if (chromium) { try { browser = await chromium.launch(); } catch { browser = null; } }
+const noBrowser = browser ? false : "Playwright's Chromium is not installed";
+test.after(async () => { if (browser) await browser.close(); });
+
+/**
+ * The Studio page as served. Until the creator markup (contract C10: data-ux-sheet on #assistant
+ * and the css/ask.css link) is in index.html, the test adds those two things itself, so the
+ * same checks run before and after it lands.
+ */
+function withSheetMarkup(html) {
+  if (html.includes("data-ux-sheet")) return html;
+  return html
+    .replace(/<section id="assistant" class="([^"]*)"/, '<section id="assistant" class="$1" data-ux-sheet')
+    .replace('<link rel="stylesheet" href="styles.css">', '<link rel="stylesheet" href="styles.css">\n  <link rel="stylesheet" href="css/ask.css">');
+}
+
+async function askContext(opts) {
+  const context = await browser.newContext(opts);
+  const requests = [];
+  await context.route(/^https?:\/\//, async (route) => {
+    const url = new URL(route.request().url());
+    const root = ORIGINS[url.origin];
+    if (!root) { await route.abort("connectionrefused"); return; }
+    requests.push(url.pathname);
+    const rel = decodeURIComponent(url.pathname).replace(/^\/+/, "") || "index.html";
+    const file = path.join(root, rel.endsWith("/") ? `${rel}index.html` : rel);
+    if (!file.startsWith(root)) { await route.fulfill({ status: 404, body: "" }); return; }
+    try {
+      let body = await readFile(file);
+      if (root.endsWith("studio") && rel === "index.html") body = withSheetMarkup(body.toString("utf8"));
+      // the old Steps bar (deleted with the creator markup) sent Ask to the settings; not here
+      if (root.endsWith("studio") && rel === "js/steps-bar.js") body = body.toString("utf8").replace("UX.ask.go = function (ev) {", "UX.ask.stepsGo = function (ev) {");
+      await route.fulfill({ body, contentType: TYPES[path.extname(file)] || "application/octet-stream" });
+    } catch { await route.fulfill({ status: 404, body: "" }); }
+  });
+  return { context, requests };
+}
+
+/** Every element inside the open sheet: no capitals, no positive tracking, no monospace. */
+async function sheetStyleFaults(page) {
+  return page.evaluate(() => {
+    const faults = [];
+    for (const el of document.querySelectorAll("#assistant, #assistant *")) {
+      const cs = getComputedStyle(el);
+      const ls = parseFloat(cs.letterSpacing);
+      if (cs.textTransform === "uppercase") faults.push(`${el.tagName}.${el.className} uppercase`);
+      if (Number.isFinite(ls) && ls > 0.01) faults.push(`${el.tagName}.${el.className} letter-spacing ${cs.letterSpacing}`);
+      if (/mono/i.test(cs.fontFamily)) faults.push(`${el.tagName}.${el.className} ${cs.fontFamily}`);
+    }
+    return faults;
+  });
+}
+
+for (const [label, opts] of [["desktop 1440", { viewport: { width: 1440, height: 900 } }], ["phone 390", { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }]]) {
+  test(`Ask (${label}): one sheet, the chat first, the runtime only once asked, Esc puts focus back`, { skip: noBrowser, timeout: 90000 }, async () => {
+    const { context, requests } = await askContext(opts);
+    const page = await context.newPage();
+    const errors = [];
+    page.on("pageerror", (e) => errors.push(String(e)));
+    await page.goto("http://127.0.0.1:8297/", { waitUntil: "load" });
+    await page.waitForTimeout(1200);
+    assert.ok(!requests.some((p) => /\/runtime\/(ui|index)\.js$/.test(p)), "no runtime UI before Ask");
+    assert.equal(await page.locator("#assistant").isVisible(), false, "Ask starts closed");
+
+    // the header's Ask (or, before the creator markup, the first Ask on screen)
+    const opener = page.locator("[data-ux-ask][aria-controls='assistant']:visible, [data-ux-ask]:visible").first();
+    await opener.evaluate((el) => el.setAttribute("data-test-opener", ""));
+    await opener.click();
+    await page.waitForSelector("#assistant[data-open]");
+    const box = await page.locator("#assistant").boundingBox();
+    const vp = page.viewportSize();
+    if (vp.width >= 1024) {
+      assert.ok(Math.abs(box.width - 400) <= 1 && Math.abs(box.x + box.width - vp.width) <= 1, `side panel ${JSON.stringify(box)}`);
+    } else {
+      assert.ok(Math.abs(box.height - vp.height * 0.7) <= 2 && Math.abs(box.y + box.height - vp.height) <= 1, `bottom sheet ${JSON.stringify(box)}`);
+    }
+    // the runtime loads now; focus goes into the chat input once it is drawn
+    await page.waitForSelector("#ns-input", { timeout: 30000 });
+    await page.waitForFunction(() => document.activeElement && document.activeElement.id === "ns-input", null, { timeout: 10000 });
+    assert.ok(requests.some((p) => p.endsWith("/runtime/ui.js")), "the runtime UI loaded on Ask");
+    // the chat first: provider settings closed, the agent cards and developer items in "Connected sites" inside them
+    assert.equal(await page.evaluate(() => document.querySelector("#agent-app details.ns-settings").open), false);
+    const arranged = await page.evaluate(() => {
+      const box = document.querySelector("#agent-app details.ns-settings .ask-connected");
+      return box && {
+        summary: box.querySelector("summary").textContent,
+        open: box.open,
+        cards: Boolean(box.querySelector("#ns-anodes")),
+        dev: Boolean(box.querySelector("#ns-devtoggle")),
+        actions: Boolean(box.querySelector(".ns-action-status")),
+      };
+    });
+    assert.deepEqual(arranged, { summary: "Connected sites", open: false, cards: true, dev: true, actions: true });
+    assert.deepEqual(await sheetStyleFaults(page), []);
+
+    // connect at send: a send without a provider opens the settings with one plain line
+    await page.fill("#ns-input", "Reverse just the wrap.");
+    await page.press("#ns-input", "Enter");
+    await page.waitForSelector("#agent-app .ux-connect");
+    assert.equal(await page.textContent("#agent-app .ux-connect"), "Connect an AI provider to send this. The sample works without one.");
+    assert.equal(await page.evaluate(() => document.querySelector("#agent-app details.ns-settings").open), true);
+    assert.deepEqual(await sheetStyleFaults(page), []);
+
+    // Esc closes it and focus goes back to the opener
+    await page.keyboard.press("Escape");
+    await page.waitForSelector("#assistant:not([data-open])", { state: "attached" });
+    assert.equal(await page.locator("#assistant").isVisible(), false);
+    assert.equal(await page.evaluate(() => document.activeElement && document.activeElement.hasAttribute("data-test-opener")), true);
+    // the Ask button again opens, and once more closes
+    await opener.click();
+    await page.waitForSelector("#assistant[data-open]");
+    await page.waitForFunction(() => document.activeElement && document.activeElement.id === "ns-input");
+    // (the header's Ask stays on screen beside the sheet; the old phone bar's Ask did not)
+    const askShown = page.locator("[data-ux-ask]:visible");
+    if (await askShown.count()) await askShown.first().click();
+    else await page.click("#assistant .ux-sheet-close");
+    await page.waitForSelector("#assistant:not([data-open])", { state: "attached" });
+    // and its own Close button
+    await opener.click();
+    await page.click("#assistant .ux-sheet-close");
+    await page.waitForSelector("#assistant:not([data-open])", { state: "attached" });
+    assert.deepEqual(errors, []);
+    await context.close();
+  });
+}
+
+test("Ask on a page without the sheet (The Remnant Room today) still scrolls to the chat", { skip: noBrowser, timeout: 90000 }, async () => {
+  const { context } = await askContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  const page = await context.newPage();
+  await page.goto("http://127.0.0.1:8296/", { waitUntil: "load" });
+  // under a loaded machine the shop's own start-up can still be moving focus: wait for the kit and
+  // the assistant's mount, and record every focus move rather than sampling the last one
+  await page.waitForFunction(() => window.UX && document.querySelector("#assistant.is-mounted, #assistant-status"));
+  await page.waitForFunction(() => document.querySelector("#assistant.is-mounted") || /could not load/.test(document.querySelector("#assistant-status").textContent), null, { timeout: 45000 }).catch(() => {});
+  await page.evaluate(() => {
+    window.asked = [];
+    window.focusedInAsk = false;
+    document.addEventListener("ux:ask", (e) => window.asked.push(e.detail.open));
+    document.addEventListener("focusin", (e) => { if (e.target.closest && e.target.closest("#assistant")) window.focusedInAsk = true; });
+  });
+  await page.locator("[data-ux-ask]:visible").first().click();
+  await page.waitForFunction(() => window.focusedInAsk, null, { timeout: 15000 });
+  assert.equal(await page.evaluate(() => document.querySelector("#assistant").hasAttribute("data-open")), false);
+  assert.deepEqual(await page.evaluate(() => window.asked), [true]);
+  await context.close();
 });

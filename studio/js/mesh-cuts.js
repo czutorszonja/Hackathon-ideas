@@ -82,7 +82,6 @@ export function hemLength({ base = 0, hem = null, asym = null, lengthsCm = null 
 // ---------------------------------------------------------------------------
 
 const smoothMin = (a, b, k = 1.2) => { const h = clamp(0.5 + (0.5 * (b - a)) / k, 0, 1); return lerp(b, a, h) - k * h * (1 - h); };
-const smoothMax = (a, b, k = 0.8) => -smoothMin(-a, -b, k);
 
 /**
  * Neckline of a designed bodice.
@@ -217,25 +216,22 @@ export function designNeck(fit, nd = {}, asym = {}, drafted = {}) {
     topEdge = 'one-shoulder';
     bareSide = asym.side;
     const sx = sideSign(asym.side);
-    const xL = -1.5 * s; const yL = yN - 1.2;
+    // (2A) one clean diagonal from the covered shoulder, at the side of the neck, down to under
+    // the bare arm: no round neck under it (the dip and rise of a round neck where it met the
+    // diagonal read as a bump in the line). The strap is the cloth outside the neck on the
+    // covered shoulder; the diagonal is cut on a gentle curve, monotone all the way down.
+    const xL = -half; const yL = yN - 0.4;
     const xR = 17 * s; const yR = fit.bustY + 2.5 * s;
-    // the covered side keeps a clean, high round neck so the diagonal reads as one line
-    const D1 = Math.min(D, frontDrop + 1.5);
-    const round = (x, y, z) => {
-      const ax = Math.abs(x);
-      if (ax >= half) return -1 - (ax - half);
-      const u = ax / half;
-      return y - (yN - (z > 0 ? D1 * Math.sqrt(1 - u * u) : backDepth(u)) - drop(x));
-    };
+    const bow = Math.min(1.4 * (1 + curve), 0.3 * (yL - yR));
     f = (x, y, z) => {
-      const nf = round(x, y, z);
       const X = sx * x;
-      if (X < xL) return nf;
+      if (X < xL) return -1 - (xL - X); // the covered shoulder: the strap
       const k = clamp((X - xL) / (xR - xL), 0, 1);
-      // a gently curved diagonal (the edge is cut on a curve, not a straight line)
       // (round 2: the back drops in smoothly round the side, not as a 1.5 cm step at z = 0)
-      const ye = lerp(yL, yR, k) - 1.4 * (1 + curve) * Math.sin(Math.PI * k) - 1.5 * k * smooth01(-z / 4);
-      return smoothMax(nf, y - ye, 0.6);
+      const ye = lerp(yL, yR, k) - bow * Math.sin(Math.PI * k) - 1.5 * k * smooth01(-z / 4);
+      // the back of the covered side: a shallow back neck between the strap and CB
+      const back = z < 0 && Math.abs(x) < half ? y - (yN - backDepth(Math.abs(x) / half) - drop(x)) : -Infinity;
+      return Math.max(y - ye, back);
     };
   }
   const collar = style === 'funnel' || style === 'stand' ? { style, heightCm: clamp(num(nd.heightCm, 5), 2, 10) } : null;

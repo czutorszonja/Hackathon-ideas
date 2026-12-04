@@ -55,13 +55,31 @@ async function newContext({ viewport = { width: 1280, height: 900 }, offline = n
   return context;
 }
 
-async function openStudio(context) {
+// BUILD 2C: one workspace (#create) with three panels (#fit, #make, #compatible) by address; the
+// Studio's code (js/app.js) is imported by the router once a workspace address is opened
+async function openStudio(context, hash = "#create") {
   const page = await context.newPage();
   const errors = [];
   page.on("pageerror", (e) => errors.push(String(e)));
-  await page.goto(STUDIO);
+  await page.goto(`${STUDIO}${hash}`);
   await page.waitForFunction(() => document.querySelector("#outfit-list li"));
   return { page, errors };
+}
+/** Open a view or panel by its address, as a link would. */
+async function go(page, hash) {
+  await page.evaluate((h) => { location.hash = h; }, hash);
+  const name = hash.slice(1);
+  await page.waitForFunction((n) => { const d = document.documentElement.dataset; return d.currentPanel === n || (!d.currentPanel && d.currentView === n); }, name);
+}
+/** Pieces in this look: a row's tools (Remove, Swap…) show once that piece is picked. */
+async function pickRow(page, i) {
+  const pick = `#outfit-list [data-pick="${i}"]`;
+  if ((await page.getAttribute(pick, "aria-pressed")) !== "true") await page.click(pick);
+}
+const pickCount = (page) => page.locator("#outfit-list [data-pick]").count();
+async function removeRow(page, i, { keyboard = true } = {}) {
+  await pickRow(page, i);
+  if (keyboard) { await page.focus(`#outfit-list [data-remove="${i}"]`); await page.keyboard.press("Enter"); } else await page.click(`#outfit-list [data-remove="${i}"]`);
 }
 
 // the ready-made looks shown as chips (view.js chipPresets), and the legacy ones hidden
@@ -82,7 +100,7 @@ const scanKeys = (page) => page.evaluate(() => new Promise((resolve) => {
 
 test("a refused fit puts the controls back on the fit in force and says why", { skip }, async () => {
   const context = await newContext();
-  const { page, errors } = await openStudio(context);
+  const { page, errors } = await openStudio(context, "#fit");
   await page.click(".more-measures summary");
   for (const [id, v] of [["#m-upperArm", "46"], ["#m-bust", "100"], ["#m-waist", "80"], ["#m-hip", "108"]]) await page.fill(id, v);
   await page.click("#measure-form button[type=submit]");
@@ -133,7 +151,7 @@ test("every form message is readable on its own background, neutral, ok or bad (
 
 test("the collective: focus goes to its heading and the result is said once", { skip }, async () => {
   const context = await newContext();
-  const { page, errors } = await openStudio(context);
+  const { page, errors } = await openStudio(context, "#compatible");
   const said = [];
   await page.exposeFunction("noteSaid", (t) => said.push(t));
   await page.evaluate(() => new MutationObserver(() => { const t = document.querySelector("#collective-msg").textContent; if (t) window.noteSaid(t); })
@@ -152,18 +170,23 @@ test("the collective: focus goes to its heading and the result is said once", { 
   await context.close();
 });
 
-test("removing cards keeps focus: the next card's Remove, then the add-piece control", { skip }, async () => {
+test("removing pieces keeps focus: the next piece in the list, then the brief", { skip }, async () => {
   const context = await newContext();
   const { page } = await openStudio(context);
   assert.equal(await usePreset(page, "cargo-set"), true); // four pieces
-  await page.focus('#outfit-list [data-remove="0"]');
-  await page.keyboard.press("Enter");
-  assert.equal(await active(page), "rm-0");
-  await page.focus('#outfit-list [data-remove="2"]'); // the last of three
-  await page.keyboard.press("Enter");
-  assert.equal(await active(page), "rm-1");
-  for (let i = 0; i < 2; i++) { await page.focus('#outfit-list [data-remove="0"]'); await page.keyboard.press("Enter"); }
-  assert.equal(await active(page), "add-kind");
+  const uid = (i) => page.getAttribute(`#outfit-list [data-pick="${i}"]`, "data-uid");
+  // focus on the piece now at that place in the list, or the one before it when the last went
+  const focusAt = async (i) => { const n = await pickCount(page); assert.ok(n > 0); assert.equal(await active(page), `pick-${await uid(Math.min(i, n - 1))}`); };
+  // Pieces in this look (BUILD 2C): a piece is picked, then removed
+  const n0 = await pickCount(page);
+  await removeRow(page, n0 - 1); // the last piece
+  await focusAt(n0 - 1);
+  // the first piece (with the assembly rules, pieces joined to it go too and wait under Can attach)
+  await removeRow(page, 0);
+  if (await pickCount(page)) await focusAt(0);
+  while (await pickCount(page)) await removeRow(page, 0);
+  // nothing left to pick: the brief, where the next look starts
+  assert.equal(await active(page), "brief");
   assert.match(await page.textContent("#outfit-msg"), /Your outfit is empty: add a piece, or pick a ready-made outfit\.$/);
   // empty states say the outfit is empty, not that it all comes from the collective
   assert.equal(await page.textContent("#pattern-empty"), "Your outfit is empty, so there is no pattern yet. Add a piece, or pick a ready-made outfit.");
@@ -173,7 +196,7 @@ test("removing cards keeps focus: the next card's Remove, then the add-piece con
 
 test("typed figures survive a units switch and other changes, and save exactly", { skip }, async () => {
   const context = await newContext();
-  const { page } = await openStudio(context);
+  const { page } = await openStudio(context, "#fit");
   await page.fill("#m-bust", "101");
   await page.check("input[name=units][value=in]", { force: true });
   assert.equal(await page.inputValue("#m-bust"), "39.8");
@@ -184,7 +207,9 @@ test("typed figures survive a units switch and other changes, and save exactly",
   assert.equal(await page.inputValue("#m-waist"), "65");
   // a change elsewhere on the page leaves a typed, unsaved figure alone
   await page.fill("#m-hip", "103");
+  await go(page, "#compatible");
   await otherChip(page).click();
+  await go(page, "#fit");
   assert.equal(await page.inputValue("#m-hip"), "103");
   await page.check("input[name=units][value=in]", { force: true });
   await page.click("#measure-form button[type=submit]");
@@ -197,7 +222,7 @@ test("typed figures survive a units switch and other changes, and save exactly",
 
 test("a box the visitor is only in follows a change; a saved figure shows as saved", { skip }, async () => {
   const context = await newContext();
-  const { page } = await openStudio(context);
+  const { page } = await openStudio(context, "#fit");
   await page.focus("#m-waist");
   await page.evaluate(async () => { const { App } = await import("./js/app.js"); App.page.setMeasurements({ waist: 84 }); });
   assert.equal(await page.inputValue("#m-waist"), "84");
@@ -220,11 +245,15 @@ test("the pattern picker follows its piece when another is removed", { skip }, a
   const context = await newContext();
   const { page } = await openStudio(context);
   assert.equal(await usePreset(page, "cargo-set"), true);
+  await go(page, "#make");
   await page.selectOption("#pattern-pick", "3");
-  await page.click('#outfit-list [data-remove="0"]');
+  await go(page, "#create");
+  await removeRow(page, 1, { keyboard: false }); // the sleeves: nothing is joined to them
+  await go(page, "#make");
   assert.equal(await page.inputValue("#pattern-pick"), "2");
   assert.match(await page.textContent("#pattern-summary"), /^Trouser legs \(ankle, balloon\)/);
-  await page.click('#outfit-list [data-remove="2"]'); // the picked piece itself
+  await go(page, "#create");
+  await removeRow(page, 2, { keyboard: false }); // the picked piece itself
   assert.equal(await page.inputValue("#pattern-pick"), "all");
   await context.close();
 });
@@ -233,11 +262,14 @@ test("Start again clears the work and Undo brings it back, until something else 
   const context = await newContext();
   const { page } = await openStudio(context);
   const opening = (await appState(page)).outfit.modules.map((x) => x.kind);
+  await go(page, "#fit");
   await page.fill("#m-bust", "104");
   await page.click("#measure-form button[type=submit]");
+  await go(page, "#compatible");
   const chip = otherChip(page);
   const chosen = await chip.getAttribute("data-preset");
   await chip.click();
+  await go(page, "#fit");
   const chosenKinds = (await appState(page)).outfit.modules.map((x) => x.kind);
   assert.ok(chosen);
   await page.evaluate(async () => { const { App } = await import("./js/app.js"); App.page.setPreview({ bodyChangeCm: 6 }); });
@@ -261,6 +293,7 @@ test("Start again clears the work and Undo brings it back, until something else 
   assert.equal(await active(page), "forget-work");
   await page.click("#forget-work");
   await page.waitForFunction(() => !document.querySelector("#undo-forget").hidden);
+  await go(page, "#compatible");
   await otherChip(page).click();
   assert.equal(await page.isHidden("#undo-forget"), true);
   await context.close();
@@ -268,7 +301,7 @@ test("Start again clears the work and Undo brings it back, until something else 
 
 test("a used scan is kept per tab: a second tab keeps it, Forget my scan deletes it, a closed tab's goes on the next visit", { skip, timeout: 120000 }, async () => {
   const context = await newContext();
-  const { page, errors } = await openStudio(context);
+  const { page, errors } = await openStudio(context, "#fit");
   await page.click("#tab-scan");
   await page.click("#scan-sample");
   await page.waitForFunction(() => !document.querySelector("#scan-result").hidden, null, { timeout: 60000 });
@@ -331,7 +364,7 @@ const PHONE = { width: 390, height: 844 };
 test("a refused scan file leaves the drop zone, and Forget my scan stays in reach of the scan in use", { skip }, async () => {
   for (const viewport of [undefined, PHONE]) {
     const context = await newContext({ viewport });
-    const { page, errors } = await openStudio(context);
+    const { page, errors } = await openStudio(context, "#fit");
     await page.click("#tab-scan");
     // a scan measured and used earlier (its figures are what matter here, not its shape)
     await page.evaluate(async () => {
@@ -357,7 +390,7 @@ test("a refused scan file leaves the drop zone, and Forget my scan stays in reac
 
 test("the scan says 'Looks good.' only when no figure is marked to check", { skip }, async () => {
   const context = await newContext();
-  const { page } = await openStudio(context);
+  const { page } = await openStudio(context, "#fit");
   await page.click("#tab-scan");
   const hold = (figureConfidence) => page.evaluate(async (fc) => {
     const { App } = await import("./js/app.js");
@@ -374,7 +407,7 @@ test("the scan says 'Looks good.' only when no figure is marked to check", { ski
 
 test("typed figures in boxes the visitor has left survive a change to other measurements", { skip }, async () => {
   const context = await newContext();
-  const { page } = await openStudio(context);
+  const { page } = await openStudio(context, "#fit");
   await page.fill("#m-hip", "103");
   await page.fill("#m-bust", "99");
   await page.focus("#m-height"); // in neither typed box
@@ -395,7 +428,7 @@ test("typed figures in boxes the visitor has left survive a change to other meas
 test("trying one designer again keeps the whole collective in the message", { skip }, async () => {
   const offline = new Set(["http://[::1]:8083"]);
   const context = await newContext({ offline });
-  const { page } = await openStudio(context);
+  const { page } = await openStudio(context, "#compatible");
   await page.click("[data-load-collective]");
   await page.waitForFunction(() => document.querySelector("#collective-msg").textContent, null, { timeout: 20000 });
   assert.match(await page.textContent("#collective-msg"), /^SZUGAR × Pipacs: \d+ pieces? in your fit\. SZUGAR × Kavics didn't answer just now\.$/);
@@ -409,7 +442,7 @@ test("trying one designer again keeps the whole collective in the message", { sk
 test("beyond band F: the fit card never says set-aside pieces are drafted, and auto after band F sets them aside", { skip }, async () => {
   for (const viewport of [undefined, PHONE]) {
     const context = await newContext({ viewport });
-    const { page, errors } = await openStudio(context);
+    const { page, errors } = await openStudio(context, "#fit");
     assert.equal(await usePreset(page, "cargo-set"), true);
     for (const [id, v] of [["#m-bust", "140"], ["#m-waist", "122"], ["#m-hip", "150"], ["#m-hipDepth", "22"], ["#m-height", "170"]]) await page.fill(id, v);
     await page.click("#measure-form button[type=submit]");
@@ -431,12 +464,13 @@ test("beyond band F: the fit card never says set-aside pieces are drafted, and a
   }
 });
 
-test("on a phone, nothing the assistant changes stays out of sight, and Ask is one tap from anywhere", { skip, timeout: 60000 }, async () => {
+test("on a phone, nothing the assistant changes stays out of sight, and Ask is one tap from anywhere", { skip, timeout: 120000 }, async () => {
   const context = await newContext({ viewport: PHONE });
-  const { page, errors } = await openStudio(context);
-  await page.waitForFunction(() => window.UX && !document.querySelector("#action-bar").hidden);
-  // one primary action on the first screen, fully in view above the bar
-  const first = await page.evaluate(() => {
+  // the homepage: one primary action on the first screen, fully in view under a short masthead
+  const home = await context.newPage();
+  await home.goto(STUDIO);
+  await home.waitForFunction(() => document.documentElement.dataset.currentView === "home");
+  const first = await home.evaluate(() => {
     const cta = document.querySelector(".hero-actions .btn.primary").getBoundingClientRect();
     const filled = [...document.querySelectorAll(".btn.primary")].filter((b) => { const r = b.getBoundingClientRect(); return r.width && r.top < innerHeight && r.bottom > 0; });
     return { bottom: cta.bottom, filled: filled.length, head: document.querySelector(".masthead").getBoundingClientRect().height };
@@ -444,41 +478,37 @@ test("on a phone, nothing the assistant changes stays out of sight, and Ask is o
   assert.ok(first.bottom <= 760, `Start is at ${first.bottom}`);
   assert.equal(first.filled, 1);
   assert.ok(first.head <= 64, `masthead ${first.head}px`);
-  await page.waitForTimeout(2600); // the bar names changes the visitor did not make, after the page has settled
+  await home.close();
+  const { page, errors } = await openStudio(context, "#fit");
   // an optional measurement set by the assistant opens "More measurements"
   await page.evaluate(async () => { const { App } = await import("./js/app.js"); App.page.setMeasurements({ thigh: 57 }); });
   assert.equal(await page.evaluate(() => document.querySelector(".more-measures").open), true);
-  assert.match(await page.textContent("#bar-status"), /^Measurements changed by the assistant$/);
-  assert.equal(await page.textContent("#bar-main"), "See it");
-  // the last piece removed: the add-piece disclosure opens on its first control
-  for (let i = (await appState(page)).outfit.modules.length; i > 0; i--) { await page.focus('#outfit-list [data-remove="0"]'); await page.keyboard.press("Enter"); }
-  assert.equal(await active(page), "add-kind");
-  assert.equal(await page.evaluate(() => document.querySelector("#add-more").open), true);
   // a link to something inside a closed disclosure opens it
-  await page.evaluate(() => { const a = document.createElement("a"); a.href = "#fit-statuses"; a.id = "probe-link"; a.textContent = "x"; document.body.append(a); });
+  await page.evaluate(() => { const d = document.querySelector("#fit-statuses").closest("details"); if (d) d.open = false; const a = document.createElement("a"); a.href = "#fit-statuses"; a.id = "probe-link"; a.textContent = "x"; document.querySelector("#fit").append(a); });
   await page.click("#probe-link");
-  assert.equal(await page.evaluate(() => document.querySelector("#fit-statuses").closest("details").open), true);
+  assert.equal(await page.evaluate(() => { const d = document.querySelector("#fit-statuses").closest("details"); return !d || d.open; }), true);
+  // the last piece removed: Pieces in this look gives focus to the brief, where a new look starts
+  await go(page, "#create");
+  assert.equal(await usePreset(page, "cargo-set"), true);
+  while (await pickCount(page)) await removeRow(page, 0);
+  assert.equal(await active(page), "brief");
   // the stage's buttons and the assistant's set_preview move together
-  await page.evaluate(async () => { const { App } = await import("./js/app.js"); App.page.setPreview({ face: "side2", motion: "still" }); });
-  assert.equal(await page.getAttribute("#sc-side2", "aria-pressed"), "true");
-  assert.equal(await page.textContent("#sc-motion"), "Play");
-  // Ask: the chat input, then back where the visitor was
-  await page.evaluate(() => document.querySelector("#pattern").scrollIntoView({ behavior: "instant" }));
-  await page.waitForTimeout(300);
-  const y = await page.evaluate(() => scrollY);
-  await page.click("#bar-ask");
-  // the chat input, or the assistant's status line where the runtime has not mounted
-  assert.ok(["ns-input", "assistant-status"].includes(await active(page)), await active(page));
-  await page.waitForFunction(() => document.querySelector("#action-bar").classList.contains("action-bar--back"));
-  await page.click("#action-bar .ux-back");
-  assert.ok(Math.abs((await page.evaluate(() => scrollY)) - y) < 100);
+  await page.evaluate(async () => { const { App } = await import("./js/app.js"); App.page.setPreview({ motion: "still" }); });
+  assert.equal(await page.textContent("#sc-motion"), "Play motion");
+  assert.equal(await page.getAttribute("#sc-motion", "aria-pressed"), "true");
+  // Ask: one tap from the header, wherever the visitor is
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  await page.waitForTimeout(200);
+  const ask = await page.evaluate(() => { const r = document.querySelector("#ask-open").getBoundingClientRect(); return { top: r.top, bottom: r.bottom, w: r.width }; });
+  assert.ok(ask.w > 0 && ask.top >= 0 && ask.bottom <= 64, JSON.stringify(ask));
+  assert.equal(await page.getAttribute("#ask-open", "aria-controls"), "assistant");
   assert.deepEqual(errors, []);
   await context.close();
 });
 
 test("a phone screen stays calm: the collective shows a few pieces per designer, presets say which is in use, Edit follows its piece", { skip, timeout: 60000 }, async () => {
   const context = await newContext({ viewport: PHONE });
-  const { page, errors } = await openStudio(context);
+  const { page, errors } = await openStudio(context, "#compatible");
   // the ready-made look in use is marked: the default is PRESETS[0], read from config; short
   // labels (a look's name) carry the full label in their accessible name; legacy outfits have no chip
   const first = PRESETS[0];
@@ -509,19 +539,18 @@ test("a phone screen stays calm: the collective shows a few pieces per designer,
     assert.equal(d.filled, 0);
     if (d.more) { assert.equal(d.more[0], false); assert.match(d.more[2], new RegExp(`^More from (Pipacs|Kavics) \\(${d.more[1]}\\)$`)); }
   }
-  // Edit stays on its piece when the assistant takes out a row above it
-  await page.click('#outfit-list [data-edit="2"]');
+  // the picked piece (its tools open) stays picked when the assistant takes out a row above it
+  assert.equal(await usePreset(page, "cargo-set"), true); // four pieces; a look other than the opening one shows Pieces in this look
+  await go(page, "#create");
+  await page.waitForFunction(() => document.querySelectorAll("#outfit-list [data-pick]").length > 2);
+  await page.click('#outfit-list [data-pick="2"]');
   const name = await page.evaluate(() => document.querySelectorAll("#outfit-list .module-name")[2].textContent);
   await page.evaluate(async () => { const { App } = await import("./js/app.js"); App.page.removeModule(0); });
-  const open = await page.evaluate(() => [...document.querySelectorAll("#outfit-list > li")].filter((li) => !li.querySelector(".module-edit").hidden).map((li) => li.querySelector(".module-name").textContent));
+  const open = await page.evaluate(() => [...document.querySelectorAll("#outfit-list > li")].filter((li) => { const t = li.querySelector(".module-edit"); return t && !t.hidden; }).map((li) => li.querySelector(".module-name").textContent));
   assert.deepEqual(open, [name]);
-  // the bar names a movement change by the assistant, and its controls come into view
-  await page.waitForTimeout(1600);
+  // a movement change by the assistant shows in the View menu
   await page.evaluate(async () => { const { App } = await import("./js/app.js"); App.page.setPreview({ autoRotate: true }); });
-  assert.match(await page.textContent("#bar-status"), /^3D view changed by the assistant$/);
-  assert.equal(await page.evaluate(() => document.querySelector(".preview-more").open), true);
-  // the fit card's own "Next" link is left to the bar on phones
-  assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector(".fit-next")).display), "none");
+  assert.equal(await page.isChecked("#p-rotate"), true);
   assert.deepEqual(errors, []);
   await context.close();
 });

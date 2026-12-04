@@ -128,6 +128,19 @@ window.lstar = async (url, box) => {
   }
   return s / n;
 };
+// (2A) the Lode look on the display figure's band: bodice, mini base with its wrap zip, the wrap
+window.lode = async (withWrap) => {
+  const { draftOutfit } = await import('/js/garments/index.js');
+  const H = await import('/js/hero.js');
+  const [bod, base, wrap] = H.LODE_DESIGN.pieces;
+  const list = [
+    { kind: 'bodice', cut: bod.cut, drape: bod.drape, faces: bod.faces, reversible: false, fit: { mode: 'measure' } },
+    { kind: 'skirt-base', cut: base.cut, drape: base.drape, faces: base.faces, reversible: false, fit: { mode: 'band', band: 'A' } },
+    ...(withWrap ? [{ kind: 'wrap-extension', cut: wrap.cut, drape: wrap.drape, faces: wrap.faces, fit: { mode: 'band', band: 'A' } }] : []),
+  ];
+  const o = draftOutfit(list, { measurements: M, fabric: false });
+  return o.drafts.map((d, i) => ({ ...d, uid: ['l-bodice', 'l-base', 'l-wrap'][i] }));
+};
 window.ready = true;
 </script>`;
 
@@ -306,6 +319,60 @@ test('highlight, showJoins, anchors, onPick and snapshot(shot)', { skip, timeout
     await page.mouse.move(box.x + len.x + 40, box.y + len.y, { steps: 4 }); await page.mouse.up();
     const picked = await page.evaluate(() => window.picked);
     assert.deepEqual(picked, ['u-len', null]);
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+test('Lode (2A): one-faced pieces keep side 1, the wrap reverses; the clasp\'s join shown exploded; the wrap holds the stage still', { skip, timeout: 180000 }, async () => {
+  const { context, page, errors } = await openHarness();
+  try {
+    const r = await page.evaluate(async () => {
+      const c = window.ctl;
+      c.setMotion('sway');
+      c.setOutfit(await window.lode(false));
+      const before = { motion: c.motion, lock: c.motionLock };
+      const uniBase = window.uni(window.byUid('l-base'));
+      const faceBase = c.setModuleFace('l-base', 'side2');
+      const uniBase2 = window.uni(window.byUid('l-base'));
+      const joins = c.showJoins('l-base');
+      const ex = window.ctl._three.outfitGroup.getObjectByName('joins').children.filter((m) => /^explode:/.test(m.name));
+      const exMini = ex.map((m) => [m.name, +m.position.length().toFixed(3)]);
+      const claspHidden = window.ctl._three.outfitGroup.children.filter((m) => m.name === 'trim:clasp').map((m) => m.visible);
+      c.showJoins(null);
+      const claspBack = window.ctl._three.outfitGroup.children.filter((m) => m.name === 'trim:clasp').map((m) => m.visible);
+      const anchorIds = c.anchors().filter((a) => a.uid === 'l-base').map((a) => a.id);
+      c.setOutfit(await window.lode(true));
+      const withWrap = { motion: c.motion, lock: c.motionLock };
+      c.setMotion('walk');
+      const walkAsked = c.motion;
+      const uniWrap = window.uni(window.byUid('l-wrap'));
+      const faceWrap = c.setModuleFace('l-wrap', 'side2');
+      const uniWrap2 = window.uni(window.byUid('l-wrap'));
+      const wrapMesh = window.byUid('l-wrap');
+      const groups = wrapMesh.geometry.groups.map((g) => g.materialIndex);
+      const joinsWrap = c.showJoins('l-wrap');
+      const exWrap = window.ctl._three.outfitGroup.getObjectByName('joins').children.filter((m) => /^explode:/.test(m.name)).map((m) => [m.name, +m.position.length().toFixed(3)]);
+      c.showJoins(null);
+      c.setOutfit(await window.lode(false));
+      const after = { motion: c.motion, lock: c.motionLock };
+      return { before, uniBase, faceBase, uniBase2, joins, exMini, claspHidden, claspBack, anchorIds, withWrap, walkAsked, uniWrap, faceWrap, uniWrap2, groups, joinsWrap, exWrap, after };
+    });
+    assert.deepEqual(r.before, { motion: 'sway', lock: null });
+    assert.equal(r.faceBase, false, 'the mini base has one face');
+    assert.equal(r.uniBase2, r.uniBase);
+    assert.ok(r.joins.includes('wrap-zip') && r.joins.includes('clasp'), `base joins: ${r.joins}`);
+    assert.deepEqual(r.exMini, [['explode:plate', 0], ['explode:plaque', 1]], 'plate and plaque 1 cm apart');
+    assert.deepEqual(r.claspHidden, [false]); assert.deepEqual(r.claspBack, [true]);
+    for (const id of ['wrap-zip-low', 'clasp-post', 'join:wrap-zip']) assert.ok(r.anchorIds.includes(id), `${id} in ${r.anchorIds}`);
+    assert.deepEqual(r.withWrap, { motion: 'still', lock: 'The draped wrap is a still' });
+    assert.equal(r.walkAsked, 'still', 'Walk waits while the wrap is on');
+    assert.equal(r.faceWrap, true);
+    assert.notEqual(r.uniWrap2, r.uniWrap, 'the wrap turns to its graphite face');
+    assert.ok(r.groups.includes(1), 'the wrap has its edge band (group 1)');
+    assert.ok(r.joinsWrap.includes('wrap-zip') && r.joinsWrap.includes('clasp'), `wrap joins: ${r.joinsWrap}`);
+    assert.deepEqual(r.exWrap.map(([n]) => n).sort(), ['explode:end-tabs', 'explode:pickup-tab', 'explode:plaque', 'explode:plate']);
+    assert.deepEqual(Object.fromEntries(r.exWrap), { 'explode:plate': 0, 'explode:end-tabs': 1, 'explode:pickup-tab': 2, 'explode:plaque': 3 });
+    assert.deepEqual(r.after, { motion: 'walk', lock: null }, 'the motion asked for comes back when the wrap is off');
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });

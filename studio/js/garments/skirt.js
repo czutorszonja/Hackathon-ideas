@@ -538,8 +538,9 @@ function lodeBase(o) {
     grainline: { from: [Tg.widthCm - 0.6, 0.4], to: [Tg.widthCm - 0.6, Tg.lengthCm - 1.2] },
   }));
   const lineOut = [];
-  const step = Math.max(1, Math.round(L.pts.length / 72));
-  for (let i = 0; i < L.pts.length; i += step) { const s = at(L.pts[i].u); lineOut.push({ angleDeg: ang(s.a), dCm: r2(s.y) }); }
+  // (2A, C2b) 180 samples, to 0.01 degree: the 3D base puts the line on itself from these
+  const step = Math.max(1, Math.round(L.pts.length / 180));
+  for (let i = 0; i < L.pts.length; i += step) { const s = at(L.pts[i].u); lineOut.push({ angleDeg: r2(side === 'left' ? s.a : (360 - s.a) % 360), dCm: r2(s.y) }); }
   const wz = {
     side, lengthCm: Z, naturalCm: r2(L.natural),
     low: { dCm: r2(L.yL), angleDeg: ang(90 - ZJ.lowPointDegFromSideSeam), belowHipCm: r2(L.yL - m.hipDepth) },
@@ -548,6 +549,10 @@ function lodeBase(o) {
     atSeams: { gatherCm: r2(yG), farCm: r2(yF) },
     flapCm: WD.flapCm, post: { dCm: r2(postY), aboveLowCm: WD.postAboveLowCm, angleDeg: ang(90 - ZJ.lowPointDegFromSideSeam) },
     line: lineOut,
+    // (2A, C2b) the finished girth of the base (darts closed) and its front half, every cm down to
+    // the hem zip: the 3D base is drawn at this size round the wrap zip, and the line is put on it
+    // by girth share, exactly as it is drafted
+    girths: Array.from({ length: Math.floor(joinY) + 1 }, (_, d) => { const f = quarterAt(capF, d).f; const b = quarterAt(capB, d).f; return { dCm: d, cm: r2(2 * (f + b)), frontCm: r2(2 * f) }; }),
   };
   const entryZip = { side, lengthCm: zipLen, endDCm: r2(zipEnd), aboveLineCm: r2(yG - zipEnd) };
   const adjusters = [{ side, offsetBackCm: WD.gatherTabBackCm }, { side: side === 'left' ? 'right' : 'left', offsetBackCm: 0 }];

@@ -1,0 +1,347 @@
+// copy.js — the Studio page's visible words: every sentence app.js and the assembly code
+// (assembly.js) show the visitor or hand the assistant. Pure data and small text functions, no
+// DOM, no logic beyond filling in names and numbers. One file, so a copy pass changes the words
+// without touching the rules (BUILD C6; owned by the copy sweep, 4B, in wave 4).
+//
+// Words follow BUILD §2.6 and §4: sides are always "the wearer's left/right"; faces are named by
+// what is seen ("Silver face"); fullness is "Shallow · Deep".
+
+import { NOTES, SAMPLE_BRIEF } from "./hero.js";
+
+const listAnd = (xs) => (xs.length > 1 ? `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}` : xs[0] || "");
+const cap = (s) => String(s).charAt(0).toUpperCase() + String(s).slice(1);
+const sideWord = (side) => (side === "right" ? "right" : "left");
+
+// ---------- assembly (page.assemble; BUILD C6) ----------
+
+/** What a piece of each kind is called in a sentence ("a wrap", "the wrap"). */
+export const KIND_WORDS = Object.freeze({
+  bodice: "bodice", sleeve: "sleeves", "skirt-base": "skirt base", "skirt-length": "skirt length",
+  "shorts-base": "shorts base", "trouser-leg": "trouser legs", "wrap-extension": "wrap",
+});
+
+/** The joins as the Pieces list names them, and where each one is. */
+export const JOIN_LABELS = Object.freeze({
+  "skirt-length": "Skirt length zip", "trouser-leg": "Leg zips", sleeve: "Sleeve zips", "wrap-zip": "Wrap zip",
+});
+export function joinWhere(id, side) {
+  if (id === "wrap-zip") return `Curved seam to the wearer's ${sideWord(side)} hip`;
+  return { "skirt-length": "Round the hem of the skirt base", "trouser-leg": "Round each leg of the shorts base", sleeve: "Round each armhole" }[id] || "";
+}
+
+/** The seven refusal codes (BUILD C6, §1 #25), in plain words. */
+export const REFUSE = Object.freeze({
+  slot: (kind) => ({
+    "wrap-extension": "The wrap zips onto a skirt base. Add the Lode mini base first.",
+    "skirt-length": "A skirt length zips onto a skirt base. Add a skirt base first.",
+    "trouser-leg": "Trouser legs zip onto a shorts base. Add a shorts base first.",
+    sleeve: "Sleeves zip onto a bodice. Add a bodice first.",
+  }[kind] || "This piece has nothing to zip onto here."),
+  "missing-join": "This skirt base has no wrap zip, so the wrap has nothing to zip onto.",
+  side: (wrapSide, zipSide) => `This wrap gathers on the wearer's ${sideWord(wrapSide)} hip; your mini's wrap zip runs to the ${sideWord(zipSide)} hip.`,
+  band: ({ joinName = "wrap zip", pieceKind = "wrap-extension", pieceBand, pieceCm, baseBand, baseCm, baseName = "mini" }) =>
+    `This ${KIND_WORDS[pieceKind] || "piece"} fits a different ${joinName}: cut for band ${pieceBand} (${pieceCm} cm); your ${baseName}'s is band ${baseBand} (${baseCm} cm).`,
+  occupied: (kind) => {
+    if (kind === "wrap-extension") return "A wrap is already on. Swap it, or remove it first.";
+    const many = kind === "sleeve" || kind === "trouser-leg";
+    const word = KIND_WORDS[kind] || "piece";
+    return `${many ? cap(word) : `A ${word}`} ${many ? "are" : "is"} already on. Swap ${many ? "them" : "it"}, or remove ${many ? "them" : "it"} first.`;
+  },
+  renderer: "The Studio can't show the wrap over a skirt length yet. Wear one at a time.",
+  place: (kind, baseKind) => ({
+    "trouser-leg": "Trouser legs zip onto a shorts base, not a skirt base.",
+    "skirt-length": "A skirt length zips onto a skirt base, not a shorts base.",
+  }[kind] || `This ${KIND_WORDS[kind] || "piece"} doesn't zip onto a ${KIND_WORDS[baseKind] || "piece like this"}.`),
+  oneFace: NOTES.oneFace,
+});
+
+/** Words for the other refusals of page.assemble (bad input, nothing to do). */
+export const ASSEMBLE_INPUT = Object.freeze({
+  notObject: "Give do (attach, remove, swap, reverse, undo, save or open) and the piece.",
+  badDo: "do must be one of: attach, remove, swap, reverse, undo, save, open.",
+  field: (k, verb, allowed) => `"${k}" is not part of ${verb}.${allowed.length ? ` It takes ${listAnd(allowed)}.` : " It takes nothing else."}`,
+  needPiece: (verb) => `Say which piece to ${verb}: its uid, its name, or its number in the outfit.`,
+  noPiece: (p) => `There is no piece "${p}" in this look.`,
+  noShelfPiece: (p) => `There is no piece "${p}" waiting to attach. The pieces that can attach are under Can attach.`,
+  noneWaiting: "There is nothing waiting to attach.",
+  alreadyOn: (name) => `${name} is already on.`,
+  needWith: "Say which piece to swap in: with, a piece under Can attach.",
+  swapKinds: (a, b) => `${a} and ${b} don't go in the same place, so they can't be swapped.`,
+  nothingToUndo: "There is nothing to undo.",
+  needName: "Give the look a name.",
+  noSaved: (name) => `There is no saved look "${name}". Your looks: open one by its name.`,
+  noSavedAtAll: "There are no saved looks yet.",
+  savedFull: (n) => `Your looks hold at most ${n}; the oldest one was replaced.`,
+  saveFailed: "This browser wouldn't keep the look (storage is full or blocked). It is still on the stage.",
+  aPiece: "a piece",
+  tooMany: (n) => `An outfit holds at most ${n} pieces here. Remove one first.`,
+  piecesLeftOut: (names) => `${listAnd(names)} could not be put back, so ${names.length > 1 ? "they were" : "it was"} left out.`,
+});
+
+/** Status lines after each assembly action (BUILD §2.6). */
+export const ASSEMBLY = Object.freeze({
+  attach: (name, { kind, side, simplified }) => {
+    if (kind === "wrap-extension") {
+      const line = simplified ? NOTES.afterAttachSimplified : NOTES.afterAttach;
+      return side === "right" ? line.replace("wearer's left hip", "wearer's right hip") : line;
+    }
+    return `${name} zipped on.`;
+  },
+  remove: (name, kind) => (kind === "wrap-extension" ? NOTES.remove : `${name} is off. It waits under Can attach.`),
+  swap: (outName, inName) => `${inName} in place of ${outName}, at the same zip.`,
+  firstReverse: (kind) => (kind === "wrap-extension" ? NOTES.firstReverse : "Same piece, second face."),
+  reverse: (faceName) => `${faceName} out.`,
+  undo: (what) => (what ? `Undone: ${what}.` : "Undone."),
+  undoWhat: { attach: "the attach", remove: "the remove", swap: "the swap", reverse: "the reverse", open: "opening the look" },
+  save: NOTES.save,
+  open: (name) => `Opened ${name}.`,
+  openSkipped: (names) => `Opened, without ${listAnd(names)}: ${names.length > 1 ? "they" : "it"} no longer passed the rules.`,
+});
+
+/** A face as the Pieces list names it: "Silver face"; a print keeps its own name. */
+export function faceOutName(spec) {
+  if (!spec || !spec.name) return "";
+  return spec.print && spec.print !== "plain" ? spec.name : `${spec.name} face`;
+}
+
+/** The design edits a piece offers (UX-PLAN H2: group "design" changes the cut). */
+export const EDITS = Object.freeze({
+  gather: { label: "Gather at", options: [{ value: "left", label: "Wearer-left" }, { value: "right", label: "Wearer-right" }] },
+  fullness: { label: "Fullness", options: [{ value: "shallow", label: "Shallow" }, { value: "deep", label: "Deep" }] },
+  deepest: NOTES.deepest,
+  gatherMoved: NOTES.gatherMoved,
+  already: (label, value) => `${label} is already ${value}.`,
+  badEdit: (id) => `"${id}" is not something this piece can change here.`,
+  badValue: (label, values) => `${label} must be one of: ${listAnd(values)}.`,
+  noEdits: "This piece has no design edits here.",
+  changed: (label, value) => `${label}: ${value}.`,
+  folded: "Fullness: deep. The folds are deeper and the front edge is lifted higher.",
+});
+
+// ---------- status line and the prepared example (BUILD §4, §1 #8, C7) ----------
+
+export const STATUS = Object.freeze({
+  sample: "Prepared example",
+  design: "Your design",
+  needsProvider: "Live design needs a provider",
+  sampleFigure: "Sample figure",
+  yourFigure: "Fitted to your measurements",
+  join: (mode, body) => `${mode} · ${body}`,
+});
+
+export const SAMPLE = Object.freeze({
+  brief: SAMPLE_BRIEF,
+  loading: "Loading the prepared example…",
+  edited: "The prepared example uses the sample brief. To design from your words, connect a provider.",
+  help: "In the prepared example I can: attach, reverse or remove the wrap, move the gather, deepen the folds, make it black. To design freely, connect a provider.",
+  unknown: (id) => `There is no prepared example "${id}". The prepared example is hero.`,
+  lookName: "Lode",
+});
+
+// ---------- the rest of the page (app.js) ----------
+// Names, notes, facts and refusals of the measurement, fit, outfit, cloth, preview, collective, scan,
+// design, photo and pattern-engine operations. A refusal names the field to fix; ids in lists
+// (colours, prints, kinds) come from config.js and are filled in, never written here.
+
+const isAre = (n) => (n > 1 ? "are" : "is");
+
+export const MEASUREMENT_LABELS = Object.freeze({
+  bust: "Bust", waist: "Waist", hip: "Hip", hipDepth: "Waist to hip", height: "Height",
+  upperArm: "Upper arm", thigh: "Thigh", backLength: "Back length", armLength: "Arm length",
+  bodyRise: "Body rise", shoulder: "Shoulder",
+});
+export const GROUP_LABELS = Object.freeze({ top: "Bodice and sleeves", bottom: "Skirts and shorts" });
+/** Readable Standard option values: "a-line" -> "A-line", "v" -> "V-neck". */
+export const OPTION_LABELS = Object.freeze({ "a-line": "A-line", v: "V-neck", high: "high neck", square: "square neck", boat: "boat neck" });
+
+export const PAGE = Object.freeze({
+  toile: "Always make a toile (a test version in cheap cloth) before cutting good fabric.",
+  credits: "Design method and vocabulary adapted from Pattern Making Skill (MIT), Open Design (Apache-2.0), Fashion Skill (CC BY 4.0), GarmentCode (MIT), ChatGarment (Apache-2.0), Fashionpedia (CC BY 4.0) and Art Direct (MIT); changes made. Licences: skills/ATTRIBUTION.md",
+  privacyPhotos: "Reference photos go only to your AI provider, when you ask for a design from them.",
+  thisOutfit: "This outfit",
+  madeToMeasure: "made to measure",
+  and: " and ",
+  bodyScan: "your scan",
+  bodyMannequin: "mannequin from your measurements",
+  madeByYou: "you, from the studio pattern",
+  mergedBrief: "The other brief fields are kept unless the edit gives them.",
+  noLookToEdit: "There is no look to edit: use mode create.",
+  presetFails: (id, reason) => `The ready-made look ${id} does not pass the design rules: ${reason}`,
+  sampleSetPieces: (sel, others) => `The selected piece is ${sel}; the patches to piece${others.length > 1 ? "s" : ""} ${others.join(", ")} were applied too.`,
+  pageStart: "The studio page could not start",
+});
+
+/** The page facts the assistant reads (getState().pageFacts). */
+export const FACTS = Object.freeze({
+  units: "All figures are centimetres.",
+  privacy: (photos) => `The studio uploads nothing: scan files are measured in the visitor's browser. The assistant sends the chat, and the page figures it reads, to the AI provider the visitor chose. The visitor's figures and outfit are kept in this browser tab only (sessionStorage), until the tab is closed or they press Start again. A scan file they use stays on this device (IndexedDB, never uploaded) so a reload can show it: Forget my scan or Start again deletes it, and so does the next visit after the tab is closed. The page contacts the collective designers' sites only when the visitor presses 'Show pieces from the collective' (it reads their public catalogues; nothing about the visitor is sent). A question to a designer or to The Remnant Room goes to that site's assistant only after the visitor allows it on a card. ${photos} They stay in this browser tab (sessionStorage) until the tab is closed or the visitor presses Forget photos or Start again, and they are never sent to SZUGAR, the designers or the shop.`,
+  standard: (version, range) => `SZUGAR Fit Standard ${version}: bands A-F, each two UK sizes and 10 cm of bust, waist and hip. A band piece is drafted at the top of its band and its adjusters take it in by up to ${range} cm. Made to measure is drafted at your measurement + ${range / 2} cm and worn at the middle setting, so it lets out or takes in ${range / 2} cm.`,
+  join: (name, where, fastening) => `${name}: ${where} Fastening: ${fastening}.`,
+  adjuster: (name, how) => `${name}: ${how}`,
+  // BUILD §2: only the pieces marked reversible have two faces (the Lode bodice and mini base are one-faced)
+  reversible: "Pieces marked reversible are two full layers, side 1 (a statement finish or a plain) and side 2 (a matte plain), sewn with the seams inside, so they can be worn either way out. A one-faced piece has a lining and is worn one way.",
+  printing: "Print at 100% (actual size) and check the 5 cm test square before taping pages together. Paper: A4 or US Letter.",
+  fabricShopSells: "deadstock fabric, including reversible pairs (a statement face and a matte plain of similar weight)",
+});
+
+/** The fit of a garment group (resolveBands). */
+export const FIT = Object.freeze({
+  beyond: (over, largest) => `Your ${over.join(" and ")} ${isAre(over.length)} larger than band ${largest}, the largest band.`,
+  soMeasure: (beyond) => `${beyond} So these pieces are drafted made to measure.`,
+  betterBand: (band) => `Band ${band} or made to measure fits.`,
+  measureFits: "Made to measure fits.",
+  tight: (band, girths, largest, better) => `Band ${band} is smaller than your ${girths.join(" and ")}: it will be tight. ${largest ? `No band is larger than ${band}.` : better}`,
+  loose: (band, girths, tail) => `Band ${band} stays loose on your ${girths.join(" and ")} even fully taken in. ${tail}`,
+  looseSmallest: (band) => `Band ${band} is the smallest band, so made to measure fits better.`,
+  looseBetter: (band) => `Band ${band} or made to measure fits better.`,
+  looseMeasure: "Made to measure fits better.",
+  setAsideGroup: (why, names) => `${why ? `${why} ` : ""}${listAnd(names)} can't be drafted for you yet, so ${names.length > 1 ? "they are" : "it is"} set aside.`,
+  // the made-to-measure offer, where made to measure can't draft the piece either
+  noMeasureSoBetter: ", and made to measure can't be drafted for you yet.",
+  noMeasureFits: "; no band is larger, and made to measure can't be drafted for you yet.",
+  noMeasureWould: " No band is larger, and made to measure can't be drafted for you yet.",
+});
+
+/** Fabric and the DIY kit (the pieces the visitor makes). */
+export const FABRIC = Object.freeze({
+  none: "Every piece in this outfit comes from a designer in the collective, made in their own cloth, so there is no fabric to buy.",
+  cutTwice: "Every piece you make is cut twice: once in the side 1 cloth and once in the side 2 plain, then the two layers are sewn together with the seams inside.",
+  oneWay: "Side 1 is a one-way print, so its pieces all point the same way; the plain side may be turned to save cloth.",
+});
+export const KIT = Object.freeze({
+  zip: (count, cm) => `${count > 1 ? `${count} × ` : ""}reversible separating zip, ${cm} cm, custom cut`,
+  zipWhy: (label, joinName, count, join) => `${label}: the ${joinName}${count > 1 ? ` (one at each ${join === "sleeve" ? "arm" : "leg"})` : ""}; the other half goes on the piece that zips on`,
+  halfZip: (count, cm) => `${count > 1 ? `${count} × ` : ""}reversible separating zip, ${cm} cm (one half of each used)`,
+  halfZipWhy: (label, count) => `${label}: zips onto a base from the collective${count > 1 ? ", one zip for each of the pair" : ""}`,
+  buttons: "2 buttons, about 18 mm",
+  buttonsWhy: (label) => `${label}: one link button each side for the waist tabs (the tabs are in the pattern)`,
+  eyelets: (n) => `${n} eyelets and 2 laces`,
+  eyeletsWhy: (label, per, spacing) => `${label}: side lacing, ${per} eyelets each side, ${spacing} cm apart`,
+  cfZip: (cm) => `reversible separating zip, ${cm} cm`,
+  cfZipWhy: (label) => `${label}: centre front opening`,
+  waistband: "the waistband",
+  eyeletStrips: "the eyelet strips",
+  threadInterfacing: "Thread and interfacing",
+  threadInterfacingWhy: (parts) => `thread to sew both layers; interfacing for ${parts.join(" and ")}`,
+  thread: "Thread",
+  threadWhy: "to sew both layers (nothing in these pieces needs interfacing)",
+});
+
+/** Notes when a change takes pieces out of the outfit or puts them back. */
+export const OUTFIT_NOTES = Object.freeze({
+  putBack: (names, what, tight) => {
+    const many = names.length > 1;
+    return `${many ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]} are` : `${names[0]} is`} back in your outfit: ${many ? "they" : "it"} can be drafted ${what}${tight ? `, but ${many ? "they" : "it"} will be tight` : ""}.`;
+  },
+  takenOut: (names, why) => `${listAnd(names)} ${names.length > 1 ? "were" : "was"} taken out of your outfit: ${why}`,
+  oneOff: " The studio can't draft a one-off piece yet.",
+  setAside: (lead, out, many, by, oneOff) => `${lead} ${out} ${many ? "They go back in by themselves" : "It goes back in by itself"} once ${by} let ${many ? "them" : "it"} be drafted.${oneOff}`,
+  measurementsSaved: "Your measurements are saved.",
+  byMeasurements: "your measurements",
+  forMeasurements: "for these measurements",
+  measureChosen: "Made to measure is chosen.",
+  followsAgain: "Your fit follows your measurements again.",
+  byFit: "a fit or new measurements",
+  inMeasure: "made to measure",
+  inBand: (band) => `in band ${band}`,
+  inSuggested: "in your suggested bands",
+  scanDropped: (kept) => `These measurements now differ from your scan, so the 3D preview shows a mannequin built from them; "Use these measurements" under the scan brings your scan back.${kept.length ? ` Kept from your scan: ${kept.join(", ")}.` : ""}`,
+  leftOutWord: (label, value, lo, hi) => `${label} (${value}; the studio drafts for ${lo} to ${hi} cm)`,
+  leftOut: (words, n) => `Left out of your scan: ${words.join(" and ")}. ${n > 1 ? "Typical proportions are" : "A typical proportion is"} used instead; measure with a tape and type ${n > 1 ? "them" : "it"} in if you can.`,
+});
+
+/** A collective piece: what its designer offers, and the catalogue notes. */
+export const COLLECTIVE_TEXT = Object.freeze({
+  mtm: (short, price, weeks) => `made to measure at ${short} for £${price}${weeks ? `, about ${weeks} weeks` : ""}`,
+  mtmForYou: (mtm) => `Made to measure for you: ${mtm}.`,
+  noMtmPrice: (short) => `${short} does not list a made-to-measure price for this piece; ask at its shop.`,
+  inStock: (band, short, price, stock) => `Band ${band} at ${short}: £${price}, ${stock} in stock.`,
+  noneInStock: (short, band) => `${short} has none in band ${band} in stock right now`,
+  notMade: (short, band) => `${short} does not make this piece in band ${band}`,
+  offerTail: (none, mtm) => `${none}${mtm ? `; it can be ${mtm}` : ""}.`,
+  notLoaded: (name) => `Not loaded: the page reads ${name}'s catalogue only when the visitor presses "Show pieces from the collective". You can also ask ${name} through its assistant.`,
+});
+
+/** Refusals of the page's operations (each names the field to fix). */
+export const PAGE_REFUSE = Object.freeze({
+  facesShape: "Faces must name side1 and/or side2.",
+  facesNothing: "Say what to change: a side 1 print or colour, or a side 2 colour. Or reset the cloth.",
+  edges: "Edges must be clean or contrast.",
+  notAFace: (key) => `"${key}" is not a face. Use side1 (print) or side2 (plain).`,
+  faceObject: (key) => `${key} must be an object with a colour${key === "side1" ? " and a print" : ""}.`,
+  colourOneOf: (ids) => `Colour must be one of: ${ids.join(", ")}.`,
+  printOneOf: (ids) => `Side 1 print must be one of: ${ids.join(", ")}.`,
+  side2Plain: "Side 2 is always a plain: give it a colour only.",
+  finishOneOf: (key, ids) => `${key} finish must be one of: ${ids.join(", ")}.`,
+  notFaceField: (k, key) => `"${k}" is not something a face has. Give a colour${key === "side1" ? " and a print" : ""}.`,
+  catalogueShape: "The catalogue is not in the expected form.",
+  estimateInput: "Give measurements and modules.",
+  estimateField: (key) => `"${key}" is not something this estimate uses.`,
+  estimateModules: "Give at least one module, such as {kind: \"skirt-base\"}.",
+  atMostModules: (n) => `At most ${n} modules.`,
+  fabricWidth: "Fabric width must be between 70 and 300 cm.",
+  measurementsShape: "Measurements must be given by name, in centimetres.",
+  notMeasurement: (key, keys) => `"${key}" is not a measurement this studio uses. Use: ${keys.join(", ")}.`,
+  needsNumber: (label) => `${label} needs a number in centimetres.`,
+  between: (label, lo, hi) => `${label} should be between ${lo} and ${hi} cm. Please check it.`,
+  needed: (label) => `${label} is needed, in centimetres.`,
+  hipSmall: (hip, waist) => `Hip (${hip}) is much smaller than waist (${waist}). Measure the hip round the fullest part of the seat.`,
+  fitShape: "Fit must be {mode: 'band', band} or {mode: 'measure'}.",
+  fitField: (k) => `"${k}" is not part of a fit choice.`,
+  fitMode: "Fit mode must be band or measure.",
+  band: "Choose a band from A to F, or auto for the band your measurements suggest.",
+  pieceKind: "A piece needs a kind, such as skirt-base.",
+  pieceField: (k) => `"${k}" is not part of a piece. Give kind and options.`,
+  kindOneOf: (kinds) => `Kind must be one of: ${kinds.join(", ")}.`,
+  optionsByName: "Options must be given by name.",
+  noOption: (label, k, has) => `A ${label.toLowerCase()} has no "${k}" option${has.length ? `; it has ${has.join(" and ")}` : ""}.`,
+  optionOneOf: (label, k, values) => `${label}: ${k} must be one of ${values.join(", ")}.`,
+  noIndex: (index, n) => (n ? `There is no piece ${index}. The outfit has pieces 0 to ${n - 1}.` : "The outfit is empty."),
+  module: "A piece needs a kind, or a designer and pieceId from the collective.",
+  outfitFull: (n) => `An outfit holds at most ${n} pieces here. Remove one first.`,
+  notKind: (name, label, kind) => `${name} is a ${label.toLowerCase()}, not a ${kind}.`,
+  designerOptions: (name, text) => `${name} comes as ${text || "it is"}; its designer sets the options.`,
+  fixedOptions: (piece, designer) => `${piece} is ${designer}'s design, so its options are fixed. Add a studio piece of that kind to choose your own.`,
+  presetOneOf: (ids) => `Preset must be one of: ${ids.join(", ")}.`,
+  ownCloth: (piece, designer, s1, s2) => `${piece} is made by ${designer} in its own cloth (${s1} / ${s2}).`,
+  fabricShape: "Give widthCm and/or directional.",
+  fabricField: (k) => `"${k}" is not a fabric setting. Use widthCm or directional.`,
+  directional: "directional must be true or false.",
+  previewShape: "Give motion, face, bodyChangeCm, autoRotate, outline and/or lookbook.",
+  previewField: (k) => `"${k}" is not a preview setting.`,
+  shotOneOf: (shots) => `shot must be one of: ${shots.join(", ")}.`,
+  trueFalse: (k) => `${k} must be true or false.`,
+  nothingForLookbook: "There is nothing on the figure to make a lookbook of yet. Design a look or choose one first.",
+  motion: "Movement must be still, sway or walk.",
+  face: "Face must be side1 (print out) or side2 (plain out).",
+  bodyChange: (lo, hi) => `Body change must be between ${lo} and ${hi} cm.`,
+  source: "Name the designer and the pieceId.",
+  designerOneOf: (ids) => `Designer must be one of: ${ids.join(", ")}.`,
+  catalogueIdle: (name) => `${name}'s catalogue is not loaded on this page yet: the visitor can press "Show pieces from the collective" (the page contacts the designers only when asked), then try it on.`,
+  catalogueNotReady: (name, reason) => `${name}'s catalogue has not loaded on this page${reason ? ` (${reason})` : ""}, so its pieces cannot be added here yet.`,
+  noDesignerPiece: (name, id, ids) => `${name} has no piece "${id}". Its pieces: ${ids.join(", ")}.`,
+  unknownDesigner: "Unknown designer.",
+  scanUnread: "The scan could not be read.",
+  noScan: "There is no measured scan to use yet.",
+  nothingToRestore: "Nothing to restore.",
+  startInput: "Give mode, and the visitor's request.",
+  startField: (k) => `"${k}" is not part of start_design. Give mode, request and focus.`,
+  modeOneOf: (ids) => `mode must be one of: ${ids.join(", ")}.`,
+  requestText: "request is the visitor's words, as text.",
+  focusText: "focus is text.",
+  designInput: "Give mode, scope and design (a JSON string).",
+  designField: (k) => `"${k}" is not part of make_design. Give mode, scope and design.`,
+  designTooMany: (max, n) => `An outfit holds at most ${max} pieces here; this design and the kept pieces make ${n}. Keep fewer pieces.`,
+  intentOneOf: (ids) => `intent must be one of: ${ids.join(", ")}.`,
+  selectionShape: "Give lookId and/or pieceIndex, or null.",
+  selectionField: (k) => `"${k}" is not part of a selection.`,
+  noLook: (id, ids) => (ids.length ? `There is no look ${id}. The looks are: ${ids.join(", ")}.` : "There are no looks yet."),
+  lookTooMany: (n, max) => `That look and the other pieces make ${n} pieces; an outfit holds at most ${max}. Remove a piece first.`,
+  photosFull: "At most 3 reference photos. Remove one first.",
+  engineInput: "Give format, and optionally index.",
+  engineField: (k) => `"${k}" is not part of a pattern request.`,
+  formatOneOf: (ids) => `format must be one of: ${ids.join(", ")}.`,
+  theirPattern: (piece, designer) => `${piece} is made by ${designer}; its pattern is theirs.`,
+  noStudioPattern: "Every piece in this outfit comes from a designer in the collective; there is no studio pattern to draft.",
+  engineFailed: "The pattern engine could not draft these pieces.",
+});

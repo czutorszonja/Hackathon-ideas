@@ -1,0 +1,68 @@
+/* Ask: the Studio's one way to ask the assistant (BRIEF-UX §3; BUILD 2D, contract C10).
+   #assistant (data-ux-sheet) opens as a side panel on desktop and a bottom sheet on phones;
+   js/ux.js opens and closes it and js/ask-panel.js loads and arranges the runtime inside.
+   The first block is the ux-kit's Ask sheet, byte-identical to the one in the designer and
+   Remnant Room stylesheets (studio/tests/ux-kit.test.mjs checks it); the Studio's own touches
+   follow it. */
+
+/* ux-kit Ask sheet (identical in studio/css/ask.css, which is how the Studio loads it).
+   A page whose #assistant has data-ux-sheet gets it as a sheet over the page, garment still in
+   view: a side panel from 1024 px, a bottom sheet (70svh) below. ux.js adds .ux-sheet, the
+   Close button and data-open. The runtime's uppercase, tracked and monospace labels are set
+   in the site's sentence case here too, sheet or not. */
+.ux-sheet:not([data-open]) { display: none !important; }
+.ux-sheet[data-open] { position: fixed; z-index: 60; inset: auto 0 0 0; display: flex; flex-direction: column; gap: 10px; box-sizing: border-box; width: auto; max-width: none; height: 70svh; max-height: calc(100dvh - var(--head-h)); margin: 0; padding: 14px 16px calc(14px + env(safe-area-inset-bottom)); overflow-y: auto; overscroll-behavior: contain; color: var(--ux-ink); background: var(--ux-surface); border: 0; border-top: 1px solid var(--ux-rule); border-radius: 16px 16px 0 0; box-shadow: 0 -18px 40px -26px rgba(0, 0, 0, .5); }
+.ux-sheet[data-open]::before { content: none; }
+.ux-sheet[data-open] > * { flex: none; margin-block: 0; }
+.ux-sheet [hidden], .ux-sheet .ux-back { display: none !important; }
+.ux-sheet-close { position: sticky; top: 0; z-index: 1; align-self: flex-end; min-height: 44px; padding: 0 16px; border: 1px solid var(--ux-rule); border-radius: 999px; color: var(--ux-ink); background: var(--ux-surface); font: 600 .9rem/1 var(--ux-font, sans-serif); cursor: pointer; }
+.ux-sheet[data-open] > .ux-sheet-close { margin: 0 0 -54px; }
+.ux-sheet-close:hover { border-color: var(--ux-ink-2); }
+.ux-sheet-close:focus-visible { outline: 3px solid var(--ux-focus); outline-offset: 2px; }
+.ux-sheet[data-open] > :is(header, h2, .panel-head) { min-height: 44px; padding-right: 96px; }
+.ux-sheet[data-open] #agent-app { flex: 1 1 0; display: flex; flex-direction: column; gap: 8px; min-height: 320px; }
+.ux-sheet[data-open] #agent-app > * { flex: none; }
+.ux-sheet[data-open] #agent-app > :has([data-ns-slot="chat"]), .ux-sheet[data-open] #agent-app > [data-ns-slot="chat"] { flex: 1 1 auto; display: flex; flex-direction: column; gap: 8px; min-height: 0; margin: 0; }
+.ux-sheet[data-open] #agent-app.ns-composed-app [data-ns-slot="chat"] { flex: 1 1 auto; display: flex; height: auto; min-height: 240px; }
+.ux-sheet[data-open] #agent-app [data-ns-slot="chat"] > .ns-chat { flex: 1 1 auto; height: auto; min-height: 0; }
+@media (min-width: 1024px) {
+  .ux-sheet[data-open] { inset: var(--head-h) 0 0 auto; width: 400px; height: auto; max-height: none; padding: 18px 20px 20px; border-top: 0; border-left: 1px solid var(--ux-rule); border-radius: 0; box-shadow: -18px 0 40px -30px rgba(0, 0, 0, .45); }
+}
+.ux-connect { scroll-margin-top: 56px; margin: 0 0 4px; color: var(--ux-ink); font-size: .95rem; font-weight: 600; line-height: 1.35; }
+#agent-app :is(.ns-agents h3, .ns-graph h3, .ns-log h3, .ns-modal-card h5) { text-transform: none; letter-spacing: normal; font-size: .9rem; font-weight: 600; }
+#agent-app :is(.ns-consent-sub, .ns-breadcrumb, .ns-node, .ns-tbox, .ns-row, pre, code, kbd, samp) { font-family: var(--ux-font, sans-serif); letter-spacing: normal; }
+/* ux-kit Ask sheet end */
+
+/* ---------- the Studio's sheet ---------- */
+/* the chat comes first: a heading, one disclosure ("What it can do, and what it sends", which
+   holds the privacy line), then the chat with its input in view at both sizes. The long intro
+   paragraph says what that disclosure says, and the garment is in view beside or above the
+   sheet, so the intro paragraph, the old step badge and the look summary card stay out of it. */
+#assistant.ux-sheet[data-open] .panel-head { display: block; margin: 0; }
+#assistant.ux-sheet[data-open] .panel-head h2 { margin: 8px 0 0; font-size: 1.25rem; line-height: 1.2; font-weight: 600; }
+#assistant.ux-sheet[data-open] :is(.panel-head p, .step-no, .look-mini) { display: none; }
+#assistant.ux-sheet[data-open] .assistant-more { margin: 0; }
+#assistant.ux-sheet[data-open] .assistant-more > p { font-size: .88rem; }
+#assistant.ux-sheet[data-open] .assistant-panels { display: flex; flex-direction: column; gap: 8px; margin: 0; }
+#assistant.ux-sheet[data-open] #agent-app .ns-chat { border-radius: 12px; }
+#assistant.ux-sheet[data-open] #agent-app .ns-msg { font-size: .95rem; line-height: 1.45; }
+#assistant.ux-sheet[data-open] #agent-app .ns-inputbar { flex-wrap: nowrap; gap: 6px; }
+#assistant.ux-sheet[data-open] #agent-app .ns-inputbar input { flex: 1 1 auto; min-width: 0; }
+#assistant.ux-sheet[data-open] #agent-app .ns-inputbar button { flex: none; white-space: nowrap; }
+
+/* the provider settings: closed until needed, with "Connected sites" at their end */
+#agent-app .ns-settings > summary { min-height: 44px; display: flex; align-items: center; color: var(--ink-2); font-size: .9rem; }
+#agent-app .ask-connected { margin-top: 10px; border-top: 1px solid var(--line); }
+#agent-app .ask-connected > summary { display: flex; align-items: center; min-height: 44px; cursor: pointer; color: var(--ink-2); font-size: .9rem; font-weight: 600; }
+#agent-app .ask-connected > summary:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; border-radius: 4px; }
+#agent-app .ask-connected__body { display: grid; gap: 10px; padding: 4px 0 8px; }
+#agent-app .ask-connected .ns-header { flex-wrap: wrap; gap: 8px; padding: 0 0 8px; border-bottom: 1px solid var(--line); }
+#agent-app .ask-connected .ns-title { font-size: 1rem; font-weight: 600; }
+#agent-app .ask-connected .ns-agents { height: auto; max-height: none; }
+#agent-app .ask-connected .ns-action-status { padding: 0 !important; max-height: none !important; }
+
+/* the Studio's older chips and the runtime badge, where they still appear in the sheet */
+#assistant :is(.lc-chip, .ns-llmbadge) { text-transform: none; letter-spacing: normal; }
+
+/* the visitor's own confirmation dialog (site.js) reads in the one family too */
+.assistant-review pre { font-family: var(--font); white-space: pre-wrap; }

@@ -25,6 +25,8 @@ export const MAX_INPUT_BYTES = 30 * 1024 * 1024;
 export const MAX_STRING = 600;
 export const MAX_PHOTO_DATA = 4000;
 export const MAX_CAPTION = 120;
+/** A photo's role ("Use for…": what the visitor wants from it, such as "the neckline"): at most 80 characters. */
+export const MAX_ROLE = 80;
 export const ANALYSIS_MAX_TOKENS = 2000;
 export const ANALYSIS_TEMPERATURE = 0.2;
 export const UNSUPPORTED_HINT = "Ask the visitor in one plain chat sentence what they like in each photo (outline, length, sleeve, neckline, fabric); do not show a form";
@@ -148,6 +150,9 @@ export function cleanText(s, n = MAX_STRING) {
 /** A visitor's caption ("What do you like here?"), as data. */
 export function cleanCaption(s) { return cleanText(s, MAX_CAPTION); }
 
+/** A photo's role ("Use for…", such as "the neckline"), as data: sanitised like a caption, at most 80 characters. */
+export function cleanRole(s) { return cleanText(s, MAX_ROLE); }
+
 const cleanList = (a, n, max = MAX_STRING) => (Array.isArray(a) ? a.map((x) => cleanText(x, max)).filter(Boolean).slice(0, n) : []);
 const prune = (o) => {
   if (Array.isArray(o)) { const a = o.map(prune).filter((x) => x !== undefined); return a.length ? a : undefined; }
@@ -159,12 +164,13 @@ const prune = (o) => {
   return o === "" || o == null ? undefined : o;
 };
 
-function cleanImage(img, i, captions) {
+function cleanImage(img, i, captions, roles = []) {
   const n = Number.isInteger(img && img.n) && img.n >= 1 && img.n <= MAX_REFS ? img.n : i + 1;
   const f = isObj(img && img.features) ? img.features : {};
   const out = {
     n,
     caption: captions[n - 1] || "",
+    role: roles[n - 1] || "",
     garment: cleanText(img && img.garment, 160),
     features: {
       silhouette: cleanText(f.silhouette, 120), length: cleanText(f.length, 120), neckline: cleanText(f.neckline, 120),
@@ -189,14 +195,18 @@ function cleanImage(img, i, captions) {
  * sentences are removed, and the JSON is at most `max` characters (4,000): the least important
  * parts go first (surface, then the later geometry sentences, then whole images' details).
  */
-export function sanitisePhotoData(data, { captions = [], max = MAX_PHOTO_DATA } = {}) {
+export function sanitisePhotoData(data, { captions = [], roles = [], max = MAX_PHOTO_DATA } = {}) {
   const d = isObj(data) ? data : {};
   const caps = captions.map((c) => cleanCaption(c));
+  const rls = roles.map((r) => cleanRole(r));
   const status = ["ok", "none", "unsupported", "error"].includes(d.status) ? d.status : "error";
   const out = { status };
-  out.images = Array.isArray(d.images) ? d.images.slice(0, MAX_REFS).map((img, i) => cleanImage(img, i, caps)) : [];
-  // captions are always returned, so the agent keeps the visitor's own words about each photo
-  for (let i = 0; i < caps.length; i++) if (caps[i] && !out.images.some((im) => im.n === i + 1)) out.images.push({ n: i + 1, caption: caps[i] });
+  out.images = Array.isArray(d.images) ? d.images.slice(0, MAX_REFS).map((img, i) => cleanImage(img, i, caps, rls)) : [];
+  // captions and roles are always returned, so the agent keeps the visitor's own words about each photo
+  for (let i = 0; i < Math.max(caps.length, rls.length); i++) {
+    if (!(caps[i] || rls[i]) || out.images.some((im) => im.n === i + 1)) continue;
+    out.images.push(prune({ n: i + 1, caption: caps[i] || "", role: rls[i] || "" }));
+  }
   out.images.sort((a, b) => a.n - b.n);
   out.borrowMap = Array.isArray(d.borrowMap) ? d.borrowMap.filter(isObj).slice(0, 8).map((b) => prune({
     words: cleanText(b.words, 160), photo: Number.isInteger(b.photo) && b.photo >= 1 && b.photo <= MAX_REFS ? b.photo : undefined,
@@ -223,7 +233,7 @@ export function sanitisePhotoData(data, { captions = [], max = MAX_PHOTO_DATA } 
     delete im.features;
   }
   while (size() > max && out.borrowMap.length > 1) out.borrowMap.pop();
-  if (size() > max) out.images = out.images.map((im) => ({ n: im.n, caption: plain(im.caption || "", 80), garment: plain(im.garment || "", 80) }));
+  if (size() > max) out.images = out.images.map((im) => prune({ n: im.n, caption: plain(im.caption || "", 80), role: im.role || "", garment: plain(im.garment || "", 80) }) || { n: im.n });
   return out;
 }
 
@@ -244,19 +254,22 @@ export class ReferenceStore {
 
   get count() { return this.refs.length; }
 
-  /** {n, w, h, hash, caption} for each photo: no image data (for the page state and tests). */
-  summary() { return this.refs.map((r) => ({ n: r.n, w: r.w, h: r.h, hash: r.hash.slice(0, 12), caption: r.caption })); }
+  /** {n, w, h, hash, caption, role} for each photo: no image data (for the page state and tests). */
+  summary() { return this.refs.map((r) => ({ n: r.n, w: r.w, h: r.h, hash: r.hash.slice(0, 12), caption: r.caption, role: r.role })); }
 
-  /** {n, dataUrl, w, h, caption}: thumbnails for the tray only, never for the assistant. */
-  thumbnails() { return this.refs.map((r) => ({ n: r.n, dataUrl: r.dataUrl, w: r.w, h: r.h, caption: r.caption })); }
+  /** {n, dataUrl, w, h, caption, role}: thumbnails for the tray only, never for the assistant. */
+  thumbnails() { return this.refs.map((r) => ({ n: r.n, dataUrl: r.dataUrl, w: r.w, h: r.h, caption: r.caption, role: r.role })); }
 
-  /** Add a downscaled photo {dataUrl, w, h, hash, caption?}. */
+  /** The photos' roles in order ("" where none), for start_design's photo data. */
+  roles() { return this.refs.map((r) => r.role || ""); }
+
+  /** Add a downscaled photo {dataUrl, w, h, hash, caption?, role?}. */
   add(ref) {
     if (this.refs.length >= MAX_REFS) return { ok: false, field: "photo", reason: `At most ${MAX_REFS} reference photos. Remove one first.` };
     if (!isObj(ref) || typeof ref.dataUrl !== "string" || !/^data:image\/(jpeg|png|webp);base64,/.test(ref.dataUrl)) return { ok: false, field: "photo", reason: "That photo could not be added." };
     if (typeof ref.hash !== "string" || !/^[0-9a-f]{16,64}$/.test(ref.hash)) return { ok: false, field: "photo", reason: "That photo could not be added." };
     if (this.refs.some((r) => r.hash === ref.hash)) return { ok: false, field: "photo", reason: "That photo is already in the tray." };
-    this.refs.push({ n: this.refs.length + 1, dataUrl: ref.dataUrl, w: Math.round(Number(ref.w) || 0), h: Math.round(Number(ref.h) || 0), hash: ref.hash, caption: cleanCaption(ref.caption || "") });
+    this.refs.push({ n: this.refs.length + 1, dataUrl: ref.dataUrl, w: Math.round(Number(ref.w) || 0), h: Math.round(Number(ref.h) || 0), hash: ref.hash, caption: cleanCaption(ref.caption || ""), role: cleanRole(ref.role || "") });
     this.save();
     return { ok: true, n: this.refs.length };
   }
@@ -278,6 +291,16 @@ export class ReferenceStore {
     r.caption = cleanCaption(text);
     this.save();
     return { ok: true, caption: r.caption };
+  }
+
+  /** Set photo n's role ("Use for…", such as "the neckline"): text, sanitised, at most 80 characters; "" clears it. */
+  setRole(n, text) {
+    const r = this.refs.find((x) => x.n === n);
+    if (!r) return { ok: false, field: "n", reason: this.refs.length ? `There is no photo ${n}.` : "There are no photos." };
+    if (typeof text !== "string") return { ok: false, field: "role", reason: "What a photo is used for is text." };
+    r.role = cleanRole(text);
+    this.save();
+    return { ok: true, role: r.role };
   }
 
   /** Forget every photo and every reading of them. */
@@ -302,7 +325,7 @@ export class ReferenceStore {
     this.refs = [];
     for (const r of list.slice(0, MAX_REFS)) {
       if (isObj(r) && typeof r.dataUrl === "string" && /^data:image\/(jpeg|png|webp);base64,/.test(r.dataUrl) && typeof r.hash === "string" && /^[0-9a-f]{16,64}$/.test(r.hash)) {
-        this.refs.push({ n: this.refs.length + 1, dataUrl: r.dataUrl, w: Math.round(Number(r.w) || 0), h: Math.round(Number(r.h) || 0), hash: r.hash, caption: cleanCaption(r.caption || "") });
+        this.refs.push({ n: this.refs.length + 1, dataUrl: r.dataUrl, w: Math.round(Number(r.w) || 0), h: Math.round(Number(r.h) || 0), hash: r.hash, caption: cleanCaption(r.caption || ""), role: cleanRole(r.role || "") });
       }
     }
   }
@@ -464,6 +487,7 @@ export async function visionClient({ loadByok, fetchImpl = globalThis.fetch, eng
 export async function analyse(refs, { request = "", focus = "", mode = "create", signal, client, storage = sessionStore(), store } = {}) {
   const list = Array.isArray(refs) ? refs : [];
   const captions = list.map((r) => r.caption || "");
+  const roles = list.map((r) => r.role || "");
   if (!list.length) return { status: "none", images: [], borrowMap: [], openDecisions: [] };
   const key = cacheKey(list);
   if (store) store.lastKey = key;
@@ -471,7 +495,7 @@ export async function analyse(refs, { request = "", focus = "", mode = "create",
   const strip = ({ focus: _f, ...rest }) => rest;
   if (hit && (mode === "edit" || !plain(focus, 200) || sameFocus(hit.focus || "", focus))) {
     if (store) store.vision = "ok";
-    return { ...sanitisePhotoData(strip(hit), { captions }), cached: true };
+    return { ...sanitisePhotoData(strip(hit), { captions, roles }), cached: true };
   }
   let c = null;
   try { c = typeof client === "function" ? await client() : client !== undefined ? client : await visionClient(); } catch { c = null; }
@@ -481,12 +505,12 @@ export async function analyse(refs, { request = "", focus = "", mode = "create",
       store.vision = vision;
       if (vision === "unsupported" && c) store.refusedKey = refusedKey;
     }
-    return sanitisePhotoData(data, { captions });
+    return sanitisePhotoData(data, { captions, roles });
   };
   if (!c || typeof c.send !== "function") return done({ status: "unsupported", reason: NO_CLIENT, hint: UNSUPPORTED_HINT }, "unsupported");
   if (store && store.refusedKey === refusedKey) {
     store.vision = "unsupported";
-    return { ...sanitisePhotoData({ status: "unsupported", reason: "The AI model could not see these photos last time, so they were not sent again.", hint: UNSUPPORTED_HINT }, { captions }), cached: true };
+    return { ...sanitisePhotoData({ status: "unsupported", reason: "The AI model could not see these photos last time, so they were not sent again.", hint: UNSUPPORTED_HINT }, { captions, roles }), cached: true };
   }
   const system = analysisPrompt({ request, focus, captions: list.map((r) => ({ n: r.n, caption: r.caption })) });
   const user = [{ type: "text", text: `${list.length === 1 ? "One reference photo" : `${list.length} reference photos`}, numbered 1 to ${list.length} in order. Describe the garments and answer with the JSON only.` }];
@@ -516,10 +540,10 @@ export async function analyse(refs, { request = "", focus = "", mode = "create",
   }
   const data = { status: "ok", images: parsed.images, borrowMap: Array.isArray(parsed.borrowMap) ? parsed.borrowMap : [], openDecisions: parsed.openDecisions };
   if (!Array.isArray(parsed.borrowMap)) data.hint = NO_BORROW_MAP_HINT;
-  const clean = sanitisePhotoData(data, { captions });
-  // the cache keeps the reading without the visitor's captions (they are added back on a hit), with the
-  // focus it was made for
-  const cached = { ...clean, images: clean.images.map(({ caption, ...rest }) => rest), focus: plain(focus, 200) };
+  const clean = sanitisePhotoData(data, { captions, roles });
+  // the cache keeps the reading without the visitor's captions and roles (they are added back on a hit),
+  // with the focus it was made for
+  const cached = { ...clean, images: clean.images.map(({ caption, role, ...rest }) => rest), focus: plain(focus, 200) };
   cachePut(key, cached, storage);
   if (store) { store.vision = "ok"; store.refusedKey = null; }
   return clean;

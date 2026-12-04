@@ -59,7 +59,7 @@ async function newContext({ viewport = { width: 1280, height: 900 }, scheme = "l
   return context;
 }
 
-async function open(context, query = "") {
+async function open(context, query = "#create") {
   const page = await context.newPage();
   const errors = [];
   page.on("pageerror", (e) => errors.push(String(e)));
@@ -110,6 +110,9 @@ const addPhotos = (page, n) => page.setInputFiles("#refs-file", PHOTOS.slice(0, 
 const wideOnes = (page) => page.evaluate(() => ({ sw: document.documentElement.scrollWidth, iw: innerWidth, out: [...document.querySelectorAll("body *")].filter((n) => { const r = n.getBoundingClientRect(); return r.width && r.right > innerWidth + 1 && getComputedStyle(n).position !== "fixed" && !(n.parentElement && n.parentElement.closest(".os-row")); }).slice(0, 4).map((n) => `${n.tagName}.${n.className}`) }));
 const assertNoSideScroll = async (page, where) => { const w = await wideOnes(page); assert.ok(w.sw <= w.iw, `${where}: scrollWidth ${w.sw} > ${w.iw} (${w.out.join(", ")})`); };
 const PHONE = { width: 390, height: 844 };
+/** Open How it was designed (closed by default under the look's name). */
+const openHow = (page) => page.evaluate(() => { const d = document.querySelector("#look-how details.lc-brief"); if (d) d.open = true; });
+
 
 // ---------------------------------------------------------------------------
 
@@ -122,9 +125,13 @@ test("the homepage follows the section 10.3 contract: no hero film, the opening 
   for (const want of [/src="media\/looks\/orbit\/front-400\.webp"/, /media\/looks\/orbit\/front-800\.webp 800w/, /width="\d+"/, /height="\d+"/, /fetchpriority="high"/, /alt="ORBIT[^"]+"/]) assert.match(img, want);
   assert.match(html, /<link rel="preload" as="image"[^>]*href="media\/looks\/orbit\/front-400\.webp"[^>]*fetchpriority="high"/);
   assert.match(html, /<link rel="stylesheet" href="css\/editorial\.css">/);
-  // async and first (review: the chapters paint without waiting for the studio's own modules)
+  // async and first (review: the chapters paint without waiting for the studio's own modules); the
+  // Studio itself (js/app.js) is no longer a script of the page: js/views.js imports it when it is
+  // needed (BUILD 2C step 2, lazy boot)
   assert.match(html, /<script type="module" src="js\/editorial\.js" async><\/script>/);
-  assert.ok(html.indexOf('src="js/editorial.js"') < html.indexOf('src="js/app.js"'), "editorial.js comes before app.js");
+  assert.doesNotMatch(html, /src="js\/app\.js"/, "js/app.js is imported by js/views.js, not loaded by the page");
+  assert.match(html, /<script type="module" src="js\/views\.js"><\/script>/);
+  assert.ok(html.indexOf('src="js/editorial.js"') < html.indexOf('src="js/views.js"'), "editorial.js comes before the router");
   assert.match(html, /<section id="chapters"[^>]* data-editorial[^>]*>[\s\S]*?<a href="collection\/">[^<]+<\/a>[\s\S]*?<\/section>/);
   assert.match(html, /<a class="btn primary" href="#preview"[^>]*>Design a garment<\/a>/);
   assert.match(html, /<a class="hero-alt" href="collection\/">See the collection<\/a>/);
@@ -134,28 +141,33 @@ test("the homepage follows the section 10.3 contract: no hero film, the opening 
   assert.match(html, /<input class="sr-only" id="refs-file" type="file" accept="image\/\*" multiple/);
 });
 
-test("at 390 px nothing scrolls sideways: homepage, tray, look card, options and the Lookbook, light and dark", { skip, timeout: 240000 }, async () => {
+test("at 390 px nothing scrolls sideways: homepage, brief, look, options and the Lookbook, light and dark", { skip, timeout: 240000 }, async () => {
   for (const scheme of ["light", "dark"]) {
     const context = await newContext({ viewport: PHONE, scheme });
+    const home = await context.newPage();
+    await home.goto(STUDIO);
+    await home.waitForFunction(() => document.documentElement.dataset.currentView === "home");
+    await assertNoSideScroll(home, `${scheme} homepage`);
+    await home.close();
     const { page, errors } = await open(context);
-    await assertNoSideScroll(page, `${scheme} homepage`);
     // the dark theme really is dark, and the light one light
     const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
     const lum = (bg.match(/\d+/g) || []).slice(0, 3).map(Number).reduce((a, v) => a + v, 0) / 3;
     assert.ok(scheme === "dark" ? lum < 60 : lum > 200, `${scheme} ground ${bg}`);
     await stage(page);
     await addPhotos(page, 3);
-    await page.waitForFunction(() => document.querySelectorAll("#tray-slots .slot-img").length === 3);
+    await page.waitForFunction(() => document.querySelectorAll("#tray-slots .ref-thumb").length === 3);
     assert.equal((await make(page, "create", DESIGN)).ok, true);
-    await page.waitForFunction(() => document.querySelectorAll("#look-card .lc-shot img").length === 3, null, { timeout: 30000 });
-    await assertNoSideScroll(page, `${scheme} tray and look card`);
+    await page.waitForFunction(() => document.querySelector("#look-card .lc-name").textContent === "Shard");
+    await assertNoSideScroll(page, `${scheme} brief and look`);
     assert.equal((await make(page, "options", OPTIONS)).ok, true);
     await page.waitForFunction(() => document.querySelectorAll("#options-strip .os-card").length === 3);
     await assertNoSideScroll(page, `${scheme} options strip`);
     // the three cards sit in one row (on a phone it scrolls sideways inside the strip, never the page)
     const tops = await page.evaluate(() => [...document.querySelectorAll("#options-strip .os-card")].map((c) => Math.round(c.getBoundingClientRect().top)));
     assert.equal(new Set(tops).size, 1, `one row: ${tops}`);
-    await page.click("#look-card [data-lookbook]");
+    await openHow(page);
+    await page.click("#look-how [data-lookbook]");
     await page.waitForFunction(() => document.querySelector("#lookbook[open]"));
     await assertNoSideScroll(page, `${scheme} Lookbook`);
     const dialogWide = await page.evaluate(() => { const d = document.querySelector("#lookbook"); return d.scrollWidth - d.clientWidth; });
@@ -165,119 +177,124 @@ test("at 390 px nothing scrolls sideways: homepage, tray, look card, options and
   }
 });
 
-test("the tray takes 3 photos and refuses a 4th; captions, Remove and Forget work from the keyboard", { skip, timeout: 120000 }, async () => {
+test("Add photos takes 3 and refuses a 4th; Use for…, Remove and Forget work from the keyboard", { skip, timeout: 120000 }, async () => {
   const context = await newContext();
   const { page, errors } = await open(context);
   assert.equal(await page.textContent("#refs-privacy"), PRIVACY);
+  assert.equal(await page.textContent(".refs-where summary"), "Up to 3 photos. They stay in this tab and go only to your AI provider when you create.");
+  // no empty slots before a photo is added
+  assert.equal(await page.isHidden("#tray-slots"), true);
   await addPhotos(page, 4);
-  await page.waitForFunction(() => /At most 3 reference photos/.test(document.querySelector("#refs-msg").textContent));
-  assert.match(await page.textContent("#refs-msg"), /^3 photos added\. At most 3 reference photos\. Remove one first\.$/);
+  await page.waitForFunction(() => /At most 3 photos/.test(document.querySelector("#refs-msg").textContent));
+  assert.match(await page.textContent("#refs-msg"), /^3 photos added\. At most 3 photos\. Remove one first\.$/);
   assert.equal(await page.getAttribute("#refs-msg", "class"), "form-msg bad");
-  assert.equal(await page.locator("#tray-slots .slot-img").count(), 3);
-  assert.deepEqual(await page.locator("#tray-slots .slot-n").allTextContents(), ["1", "2", "3"]);
+  assert.equal(await page.locator("#tray-slots .ref-thumb").count(), 3);
+  assert.deepEqual(await page.locator("#tray-slots .ref-thumb").evaluateAll((n) => n.map((x) => x.alt)), ["Photo 1", "Photo 2", "Photo 3"]);
   assert.equal(await page.isDisabled("#refs-add"), true);
   // a 4th by the page's own refusal too (a drop, say)
   await page.evaluate(() => document.querySelector("#refs-add").removeAttribute("disabled"));
   await page.click("#refs-add");
-  assert.equal(await page.textContent("#refs-msg"), "At most 3 reference photos. Remove one first.");
+  assert.equal(await page.textContent("#refs-msg"), "At most 3 photos. Remove one first.");
   // nothing about the photos reaches the page state but counts
   const st = await page.evaluate(async () => { const { App } = await import("./js/app.js"); return JSON.stringify(App.page.getState()); });
   assert.doesNotMatch(st, /data:image/);
   assert.match(st, /"references":\{"count":3/);
-  // a caption, typed and left
-  await page.fill('[data-caption="2"]', "the sleeve volume");
+  // what photo 2 is used for, typed and left
+  await page.fill('[data-use="2"]', "the sleeve volume");
   await page.keyboard.press("Tab");
-  assert.equal(await page.evaluate(async () => { const { App } = await import("./js/app.js"); return App.page.referenceThumbnails()[1].caption; }), "the sleeve volume");
+  assert.equal(await page.evaluate(async () => { const { App } = await import("./js/app.js"); const t = App.page.referenceThumbnails()[1]; return t.role || t.caption; }), "the sleeve volume");
   // Remove photo 1 by the keyboard: the others move up, focus stays on a Remove
   await page.focus('[data-remove-ref="1"]');
   await page.keyboard.press("Enter");
-  assert.equal(await page.locator("#tray-slots .slot-img").count(), 2);
-  assert.equal(await page.inputValue('[data-caption="1"]'), "the sleeve volume");
+  assert.equal(await page.locator("#tray-slots .ref-thumb").count(), 2);
+  assert.equal(await page.inputValue('[data-use="1"]'), "the sleeve volume");
   assert.match(await page.textContent("#refs-msg"), /^Photo 1 removed\./);
   assert.equal(await page.evaluate(() => document.activeElement.dataset.fk), "rmref-1");
   await page.click("#refs-forget");
-  assert.equal(await page.locator("#tray-slots .slot-img").count(), 0);
+  assert.equal(await page.locator("#tray-slots .ref-thumb").count(), 0);
   assert.match(await page.textContent("#refs-msg"), /^Your photos are forgotten/);
   assert.equal(await page.evaluate(() => sessionStorage.getItem("szugar-refs-v1")), null);
   assert.deepEqual(errors, []);
   await context.close();
 });
 
-test("every control in the workspace has a name, and the intent control works from the keyboard without sending", { skip, timeout: 120000 }, async () => {
+test("every control in the workspace has a name; Create look without a provider says so and sends nothing; a piece is picked from the list", { skip, timeout: 120000 }, async () => {
   const context = await newContext();
   const { page, errors } = await open(context);
   await stage(page);
   await addPhotos(page, 2);
-  await page.waitForFunction(() => document.querySelectorAll("#tray-slots .slot-img").length === 2);
+  await page.waitForFunction(() => document.querySelectorAll("#tray-slots .ref-thumb").length === 2);
   assert.equal((await make(page, "create", DESIGN)).ok, true);
   assert.equal((await make(page, "options", OPTIONS)).ok, true);
   await page.waitForFunction(() => document.querySelectorAll("#options-strip .os-card").length === 3);
   const unnamed = await page.evaluate(() => {
     const name = (n) => (n.getAttribute("aria-label") || (n.labels && [...n.labels].map((l) => l.textContent).join(" ")) || n.textContent || n.getAttribute("title") || "").trim();
-    return [...document.querySelectorAll("#design-dock :is(button, input, select, a, summary), #look-card :is(button, input, a, summary), #options-strip :is(button, a), #look-mini :is(button, a), #outfit-list .module-pick")]
+    return [...document.querySelectorAll("#design-dock :is(button, input, textarea, select, a, summary), #look-card :is(button, input, a, summary), #look-how :is(button, a, summary), #options-strip :is(button, a), #look-mini :is(button, a), #outfit-list button, #pieces-shelf button, #pieces-foot button, #stage-tools :is(button, summary, input), #ctx-row a")]
       .filter((n) => !name(n)).map((n) => n.outerHTML.slice(0, 80));
   });
   assert.deepEqual(unnamed, []);
-  // the intent control: keyboard, aria-pressed, the page's intent; with no assistant mounted it says so
-  await page.focus('#design-dock [data-intent="options"]');
+  // the brief: with no provider connected, Create look says what to do, keeps the brief, and sends nothing
+  await page.evaluate(() => { const f = document.createElement("form"); const i = document.createElement("input"); i.id = "ns-input"; f.append(i); document.querySelector("#agent-app").append(f); window.sent = 0; f.addEventListener("submit", (e) => { e.preventDefault(); window.sent += 1; }); });
+  await page.fill("#brief", "Make the sleeve longer");
+  await page.focus("#brief");
   await page.keyboard.press("Enter");
-  assert.equal(await page.getAttribute('#design-dock [data-intent="options"]', "aria-pressed"), "true");
-  assert.equal(await page.getAttribute('#design-dock [data-intent="create"]', "aria-pressed"), "false");
-  assert.equal(await page.evaluate(async () => (await import("./js/app.js")).App.page.designIntent), "options");
-  // with a message box: the sentence is put there and focused, never sent
-  await page.evaluate(() => { const i = document.createElement("input"); i.id = "ns-input"; document.querySelector("#agent-app").append(i); window.sent = 0; i.form && i.form.addEventListener("submit", () => { window.sent += 1; }); });
-  await page.evaluate(async () => { const { App } = await import("./js/app.js"); App.page.select({ pieceIndex: 1 }); });
-  await page.click('#design-dock [data-intent="edit"]');
-  assert.equal(await page.inputValue("#ns-input"), "Edit the sleeves: ");
-  assert.equal(await page.evaluate(() => document.activeElement.id), "ns-input");
-  await page.click("#refs-design");
-  assert.match(await page.inputValue("#ns-input"), /^Design an original garment from my reference photos\./);
-  // the picked piece is pressed in the outfit list and in the card
+  await page.waitForFunction(() => /Live design needs an AI provider/.test(document.querySelector("#refs-msg").textContent));
+  assert.equal(await page.inputValue("#brief"), "Make the sleeve longer");
+  assert.equal(await page.evaluate(() => window.sent), 0);
+  assert.equal(await page.textContent("#brief-go"), "Edit this look", "a designed look is on the figure");
+  // a piece picked in Pieces in this look is the page's selection (Edit this look and the assistant read it)
+  await page.click('#outfit-list [data-pick="1"]');
   assert.equal(await page.getAttribute('#outfit-list [data-pick="1"]', "aria-pressed"), "true");
-  assert.equal(await page.getAttribute('#look-card [data-pick-piece="1"]', "aria-pressed"), "true");
+  assert.equal(await page.evaluate(async () => (await import("./js/app.js")).App.page.selection.pieceIndex), 1);
+  assert.equal(await page.isVisible("#module-edit-1"), true);
   await page.click('#outfit-list [data-pick="1"]');
   assert.equal(await page.getAttribute('#outfit-list [data-pick="1"]', "aria-pressed"), "false");
+  assert.equal(await page.evaluate(async () => (await import("./js/app.js")).App.page.selection), null);
   assert.deepEqual(errors, []);
   await context.close();
 });
 
-test("after a scripted makeDesign the look card shows name, note, terms, borrowed chips, 3 snapshots, pattern pill and the brief", { skip, timeout: 120000 }, async () => {
+test("after a scripted makeDesign: the look's name and status, Your looks, and How it was designed (note, terms, borrowed, pattern, brief)", { skip, timeout: 120000 }, async () => {
   const context = await newContext();
   const { page, errors } = await open(context);
   await stage(page);
   await addPhotos(page, 2);
-  await page.waitForFunction(() => document.querySelectorAll("#tray-slots .slot-img").length === 2);
+  await page.waitForFunction(() => document.querySelectorAll("#tray-slots .ref-thumb").length === 2);
   assert.equal((await make(page, "create", DESIGN)).ok, true);
-  await page.waitForFunction(() => document.querySelectorAll("#look-card .lc-shot img").length === 3, null, { timeout: 30000 });
-  assert.equal(await page.textContent("#look-card .lc-name"), "SHARD");
-  assert.deepEqual(await page.locator("#look-card .lc-chip").allTextContents(), ["New"]);
-  assert.equal(await page.textContent("#look-card .lc-note"), DESIGN.note);
-  assert.ok((await page.locator("#look-card .lc-terms li").allTextContents()).includes("one shoulder"));
-  const borrowed = await page.locator("#look-card .lc-borrow").allTextContents();
-  assert.deepEqual(borrowed, ["1one bare shoulder → bodice", "2volume at the elbow → sleeve", "Wa wrap that opens → skirt"]);
-  assert.equal(await page.getAttribute('#look-card [data-ref="1"]', "aria-label"), "From photo 1: one bare shoulder, into the bodice");
-  assert.match(await page.textContent("#look-card .lc-pattern"), /^Pattern: \d of 4 pieces drafted/);
-  assert.equal(await page.getAttribute("#look-card .lc-pattern", "href"), "#pattern");
-  assert.equal(await page.textContent("#look-card .lc-brief summary .more__line"), "How it was designed");
-  assert.match(await page.textContent("#look-card .lc-brief"), /ConceptOne bare shoulder answered by one sculpted sleeve/);
-  assert.match(await page.textContent("#look-card .lc-brief .lc-credit"), /GarmentCode \(MIT\).*Credits and licences/);
-  // the history strip: the opening look and this one, this one pressed; the copy above the chat
-  assert.deepEqual(await page.locator("#look-card .lc-hist[aria-pressed=true] .lc-hist-name").allTextContents(), ["SHARD"]);
-  assert.equal(await page.isVisible("#look-mini"), true);
-  assert.equal(await page.textContent("#look-mini .lm-name"), "SHARD");
-  // a snapshot turns the stage; Outline is a toggle on the page's preview
-  await page.click('#look-card [data-turn="back"]');
-  assert.equal(await page.evaluate(async () => (await import("./js/app.js")).App.page.previewController.view), "back");
-  await page.click("#look-card [data-outline]");
-  assert.equal(await page.getAttribute("#look-card [data-outline]", "aria-pressed"), "true");
+  await page.waitForFunction(() => document.querySelector("#look-card .lc-name").textContent === "Shard");
+  assert.match(await page.textContent("#look-card .lc-status"), /^Your design · (Sample figure|Fitted to your measurements)$/);
+  await openHow(page);
+  assert.equal(await page.textContent("#look-how .lc-brief summary .more__line"), "How it was designed");
+  assert.equal(await page.textContent("#look-how .lc-note"), DESIGN.note);
+  assert.ok((await page.locator("#look-how .lc-terms li").allTextContents()).includes("one shoulder"));
+  const borrowed = await page.locator("#look-how .lc-borrow").allTextContents();
+  assert.deepEqual(borrowed, ["one bare shoulder → bodice", "volume at the elbow → sleeve", "a wrap that opens → skirt"]);
+  assert.equal(await page.getAttribute('#look-how [data-ref="1"]', "aria-label"), "From photo 1: one bare shoulder, into the bodice");
+  assert.match(await page.textContent("#look-how .lc-pattern"), /^Pattern: \d of 4 pieces drafted/);
+  assert.equal(await page.getAttribute("#look-how .lc-pattern", "href"), "#make");
+  assert.match(await page.textContent("#look-how .lc-brief"), /ConceptOne bare shoulder answered by one sculpted sleeve/);
+  assert.match(await page.textContent("#look-how .lc-brief .lc-credit"), /GarmentCode \(MIT\).*Credits and licences/);
+  // Your looks: the opening look and this one, this one pressed; the compact copy follows the look
+  // (look-card unhides and fills it; the Ask sheet itself shows only heading, line and chat,
+  // UX-PLAN 2.4, so ask.css keeps the card out of the open sheet)
+  await page.click("#look-card .lc-looks summary");
+  assert.deepEqual(await page.locator("#look-card .lc-hist[aria-pressed=true]").allTextContents(), ["Shard"]);
+  assert.equal(await page.getAttribute("#look-mini", "hidden"), null);
+  assert.equal(await page.textContent("#look-mini .lm-name"), "Shard");
+  // Outline view is in the View menu, on the page's preview
+  await page.click("#look-card .lc-looks summary");
+  await page.click("#view-menu summary");
+  await page.check("#p-outline");
   assert.equal(await page.evaluate(async () => (await import("./js/app.js")).App.page.previewController.outline), true);
-  await page.click("#look-card [data-outline]");
+  await page.uncheck("#p-outline");
+  await page.keyboard.press("Escape");
   // the edited look presses no ready-made chip (presetInUse compares the cut)
   assert.equal(await page.locator("#presets [aria-pressed=true]").count(), 0);
   // a borrowed chip leads to its photo
-  await page.click('#look-card [data-ref="2"]');
+  await page.click('#look-how [data-ref="2"]');
   assert.equal(await page.evaluate(() => document.querySelector("#ref-slot-2").classList.contains("is-flash")), true);
-  // the history puts the earlier look back
+  // Your looks puts the earlier look back
+  await page.click("#look-card .lc-looks summary");
   await page.click("#look-card .lc-hist[aria-pressed=false]");
   const st = await page.evaluate(async () => (await import("./js/app.js")).App.page.getState().look);
   assert.equal(st.name, PRESETS[0].name || PRESETS[0].label);
@@ -285,17 +302,15 @@ test("after a scripted makeDesign the look card shows name, note, terms, borrowe
   await context.close();
 });
 
-test("without WebGL the look card falls back to the note alone", { skip, timeout: 60000 }, async () => {
+test("without WebGL the look keeps its name and note, and offers no Lookbook", { skip, timeout: 60000 }, async () => {
   const context = await newContext({ viewport: PHONE, webgl: false });
   const { page, errors } = await open(context);
-  await page.evaluate(() => document.querySelector("#preview").scrollIntoView());
   await waitController(page);
   assert.equal((await make(page, "create", DESIGN)).ok, true);
-  await page.waitForFunction(() => document.querySelector("#look-card .lc-name").textContent === "SHARD");
-  assert.equal(await page.locator("#look-card .lc-shots").count(), 0);
-  assert.equal(await page.locator("#look-card [data-outline], #look-card [data-lookbook]").count(), 0);
-  assert.equal(await page.textContent("#look-card .lc-note"), DESIGN.note);
-  assert.match(await page.textContent("#look-card .lc-hint"), /can't show 3D/);
+  await page.waitForFunction(() => document.querySelector("#look-card .lc-name").textContent === "Shard");
+  await openHow(page);
+  assert.equal(await page.locator("#look-how [data-lookbook]").count(), 0);
+  assert.equal(await page.textContent("#look-how .lc-note"), DESIGN.note);
   await assertNoSideScroll(page, "no WebGL");
   assert.deepEqual(errors, []);
   await context.close();
@@ -319,10 +334,10 @@ test("options: 2-3 neutral cards side by side, and Develop this makes that look 
   assert.equal(neutral, true);
   await page.focus('[data-develop="2"]');
   await page.keyboard.press("Enter");
-  await page.waitForFunction(() => document.querySelector("#look-card .lc-name").textContent === "COLUMN");
+  await page.waitForFunction(() => document.querySelector("#look-card .lc-name").textContent === "Column");
   assert.match(await page.textContent("#options-msg"), /^COLUMN is on the figure now/);
   assert.equal(await page.getAttribute('[data-develop="2"]', "aria-pressed"), "true");
-  assert.deepEqual(await page.locator("#look-card .lc-chip").allTextContents(), ["Option 2", "developed"]);
+  assert.deepEqual(await page.locator("#look-mini .lc-chip").allTextContents(), ["Option 2", "developed"]);
   await page.click("#options-strip [data-hide-options]");
   assert.equal(await page.isHidden("#options-strip"), true);
   assert.deepEqual(errors, []);
@@ -330,16 +345,20 @@ test("options: 2-3 neutral cards side by side, and Develop this makes that look 
 });
 
 test("the Lookbook shows 5 shots with one signature, plays its flipbook, closes with Escape and gives focus back", { skip, timeout: 180000 }, async () => {
+  const second = PRESETS.filter((p) => !p.legacy)[1] || PRESETS[1];
   for (const reduced of [false, true]) {
     const context = await newContext({ reduced });
     const { page, errors } = await open(context);
     await stage(page);
-    await page.waitForFunction(() => document.querySelector("#look-card [data-lookbook]"));
-    await page.focus("#look-card [data-lookbook]");
+    // a look other than the opening one is a result: How it was designed (and See lookbook) appear
+    await page.evaluate(async (id) => { const { App } = await import("./js/app.js"); App.page.usePreset(id); }, second.id);
+    await openHow(page);
+    await page.waitForFunction(() => document.querySelector("#look-how [data-lookbook]"));
+    await page.focus("#look-how [data-lookbook]");
     await page.keyboard.press("Enter");
     await page.waitForFunction(() => document.querySelector("#lookbook[open]"));
     assert.equal(await page.evaluate(async () => (await import("./js/app.js")).App.page.preview.lookbook), true);
-    assert.equal(await page.textContent("#lookbook-h"), PRESETS[0].name || PRESETS[0].label);
+    assert.equal(await page.textContent("#lookbook-h"), second.name || second.label);
     assert.deepEqual(await page.locator("#lookbook [data-shot]").evaluateAll((n) => n.map((x) => x.dataset.shot)), ["front", "back", "side", "movement", "detail"]);
     await page.waitForFunction(() => document.querySelectorAll("#lookbook [data-shot] img").length === 5 && !document.querySelector("[data-lb-play]").disabled, null, { timeout: 90000 });
     // one quiet line, not engineering noise under every shot; the signature rides on it as data
@@ -374,7 +393,7 @@ test("the Lookbook shows 5 shots with one signature, plays its flipbook, closes 
   }
 });
 
-test("?look=<id> puts that ready-made look on and goes to the workspace; the address loses it", { skip, timeout: 60000 }, async () => {
+test("?look=<id> puts that ready-made look on and opens Create; the address loses it", { skip, timeout: 60000 }, async () => {
   const id = PRESETS.some((p) => p.id === "comet") ? "comet" : PRESETS[1].id;
   const want = PRESETS.find((p) => p.id === id);
   const context = await newContext();
@@ -383,7 +402,7 @@ test("?look=<id> puts that ready-made look on and goes to the workspace; the add
   if (want.name) assert.equal(st.look.name, want.name);
   assert.equal(await page.getAttribute(`#presets [data-preset="${id}"]`, "aria-pressed"), "true");
   assert.equal(await page.evaluate(() => location.search), "");
-  assert.equal(await page.evaluate(() => location.hash), "#preview");
+  assert.equal(await page.evaluate(() => location.hash), "#create");
   await page.waitForTimeout(600);
   const top = await page.evaluate(() => document.querySelector("#preview").getBoundingClientRect().top);
   assert.ok(Math.abs(top) < 200, `the workspace is in view (${top})`);
@@ -399,7 +418,9 @@ test("dark theme: messages and the workspace's small text stay readable (WCAG AA
   const { page } = await open(context);
   await stage(page);
   await addPhotos(page, 1);
-  await page.waitForFunction(() => document.querySelectorAll("#tray-slots .slot-img").length === 1);
+  await page.waitForFunction(() => document.querySelectorAll("#tray-slots .ref-thumb").length === 1);
+  assert.equal((await make(page, "create", DESIGN)).ok, true);
+  await openHow(page);
   const low = await page.evaluate(() => {
     const rgb = (c) => (c.match(/[\d.]+/g) || []).map(Number);
     const lum = ([r, g, b]) => [r, g, b].map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }).reduce((a, v, i) => a + v * [0.2126, 0.7152, 0.0722][i], 0);
@@ -411,10 +432,10 @@ test("dark theme: messages and the workspace's small text stay readable (WCAG AA
       for (const kind of ["", "ok", "bad"]) { m.className = `form-msg${kind ? ` ${kind}` : ""}`; const r = ratio(m); if (r < 4.5) out.push(`${m.id} ${kind || "neutral"} ${r.toFixed(2)}`); }
       m.className = was;
     }
-    for (const n of document.querySelectorAll("#design-dock :is(.dock-h, .tray-vision, .intent-btn, .slot-rm, .more__hint), #look-card :is(.lc-name, .lc-note, .lc-terms li, .lc-label, .lc-chip, .lc-pattern, .btn, .lc-credit, .more__hint), .panel-head p, .footer-credits")) {
+    for (const n of document.querySelectorAll("#design-dock :is(.brief-label, .brief-mode, .tray-vision, .ref-rm, .refs-where summary, .composer-add), #look-card :is(.lc-name, .lc-status, .lc-looks summary), #look-how :is(.lc-note, .lc-terms li, .lc-pattern, .btn, .lc-credit, .more__hint), #pieces :is(.pieces-h, .pc-name, .pc-face), .ws-panel-head h2, .footer-credits")) {
       if (!n.offsetParent || !n.textContent.trim()) continue;
       const r = ratio(n);
-      if (r < 4.5) out.push(`${n.className} ${r.toFixed(2)}`);
+      if (r < 4.5) out.push(`${n.className || n.tagName} ${r.toFixed(2)}`);
     }
     return out;
   });

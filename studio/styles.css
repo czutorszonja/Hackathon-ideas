@@ -43,7 +43,7 @@
   --ux-ink-2: var(--ink-2);
   --ux-focus: var(--ink);
   --ux-rule: var(--line);
-  --head-h: 92px;   /* sticky masthead on desktop (77px) plus room */
+  --head-h: 64px;   /* sticky masthead on desktop */
   --bar-h: 0px;     /* set by ux.js from the action bar's real height */
 }
 /* The editorial chapters name their own families in css/editorial.css, which loads after this
@@ -57,9 +57,8 @@ html:root { --ed-disp: var(--font); --ed-name: var(--font); --ed-label: var(--fo
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html { scroll-behavior: smooth; scroll-padding-top: calc(var(--head-h) + 8px); -webkit-text-size-adjust: 100%; }
-/* 820-860px: the desktop masthead wraps to two rows (about 112px). Below 820px it is one 56px row. */
-@media (min-width: 820px) and (max-width: 860px) { :root { --head-h: 112px; } }
-@media (max-width: 819px) { :root { --head-h: 56px; } }
+/* the masthead: one 64px row on wide screens, 52px on phones (css/create.css) */
+@media (max-width: 819px) { :root { --head-h: 52px; } }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
@@ -106,19 +105,6 @@ strong, b { font-weight: 600; }
 .wordmark { display: block; height: 60px; width: auto; aspect-ratio: 1400 / 509; }
 /* "STUDIO" stays lighter than the wordmark: spaced Source Code Pro after a fine gold rule (the wordmark's inline). */
 .brand-sub { font: 500 12px/1 var(--mono); letter-spacing: .32em; text-transform: uppercase; color: var(--ink-2); padding: 0 0 9px 12px; border-left: 2px solid var(--gold); }
-.nav-short { display: none; }
-.steps-nav { display: flex; gap: 2px; list-style: none; margin: 0; padding: 0; }
-.steps-nav a { display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 999px; color: var(--ink-2); text-decoration: none; font-size: .86rem; font-weight: 500; white-space: nowrap; }
-.steps-nav a:hover { background: var(--ground-2); color: var(--ink); }
-@media (min-width: 820px) and (max-width: 860px) {
-  .masthead-inner { flex-wrap: wrap; row-gap: 0; padding-bottom: 0; }
-  .steps-nav-wrap { width: calc(100% + 32px); margin-inline: -16px; overflow-x: auto; scrollbar-width: none; -webkit-mask-image: linear-gradient(90deg, transparent, #000 16px, #000 calc(100% - 24px), transparent); mask-image: linear-gradient(90deg, transparent, #000 16px, #000 calc(100% - 24px), transparent); }
-  .steps-nav-wrap::-webkit-scrollbar { display: none; }
-  .steps-nav { padding-inline: 12px; width: max-content; }
-  .steps-nav a { padding: 0 10px; font-size: .84rem; }
-  .wordmark { height: 46px; }
-  .brand-sub { padding-bottom: 7px; font-size: 12px; letter-spacing: .24em; }
-}
 /* ---------------------------------------------------------------------------
    Buttons: primary = a graphite pill with an LED line; secondary = white with a steel edge
    --------------------------------------------------------------------------- */
@@ -213,13 +199,7 @@ h1 { font-weight: 700; font-size: clamp(2rem, 4.6vw, 3.4rem); line-height: 1.08;
   .panel-head > div { display: contents; }
   .panel-head h2 { margin: 0; }
   .panel-head p { grid-column: 1 / -1; }
-  .step-no { width: 52px; height: 52px; }
 }
-/* Step badges: a graphite puzzle piece (the concept) with a fine chrome edge. */
-.step-no { position: relative; z-index: 0; flex: none; display: grid; place-items: center; width: 60px; height: 60px; padding: 0 7px 2px 0; color: var(--on-dark); font: 600 1.2rem/1 var(--accent-font); }
-.step-no::before, .step-no::after { content: ""; position: absolute; -webkit-mask: url("brand/puzzle-piece.svg") center / contain no-repeat; mask: url("brand/puzzle-piece.svg") center / contain no-repeat; }
-.step-no::before { inset: -2px; z-index: -2; background: var(--chrome); }
-.step-no::after { inset: 0; z-index: -1; background: var(--graphite); }
 
 /* ---------------------------------------------------------------------------
    Forms
@@ -797,21 +777,6 @@ html:has(body.has-ux-bar) { scroll-padding-bottom: calc(var(--bar-h) + 8px); }
 /* ===========================================================================
    Studio layout on top of the kit: one job per screen on a phone
    =========================================================================== */
-/* masthead: one 56px row on phones; the steps move to the "Steps" sheet */
-.steps-nav a[aria-current="step"] { color: var(--ink); background: var(--ground-2); box-shadow: inset 0 -2px 0 var(--ice-ink); }
-@media (max-width: 819px) {
-  /* no backdrop-filter here: it would make the masthead the containing block of the fixed Steps sheet */
-  .masthead { background: var(--ground); -webkit-backdrop-filter: none; backdrop-filter: none; }
-  .masthead-inner { min-height: 0; height: 47px; padding-block: 0; gap: 12px; }
-  .brand { align-items: flex-end; gap: 10px; }
-  .wordmark { height: 30px; }
-  .brand-sub { padding: 0 0 3px 10px; font-size: 12px; letter-spacing: .26em; }
-  .steps-nav-wrap { position: fixed; inset-inline: 0; bottom: calc(var(--bar-h) + env(safe-area-inset-bottom)); z-index: 41; max-height: calc(100svh - var(--head-h) - var(--bar-h)); overflow: auto; padding: 8px 16px 10px; background: var(--surface); border-top: 1px solid var(--line); box-shadow: 0 -12px 26px -14px rgba(20, 23, 28, .5); }
-  html:not(.steps-open) .steps-nav-wrap { display: none; }
-  .steps-nav { flex-direction: column; gap: 2px; }
-  .steps-nav a { min-height: 48px; padding: 0 14px; border-radius: 8px; font-size: 1rem; color: var(--ink); }
-  .steps-nav li { counter-increment: step; }
-}
 
 /* hero: tag, headline, banner slot, one line, one action, privacy in one line */
 .hero-actions { flex-direction: column; align-items: flex-start; gap: 4px; margin: 22px 0 12px; }
@@ -878,11 +843,6 @@ html:has(body.has-ux-bar) { scroll-padding-bottom: calc(var(--bar-h) + 8px); }
 .more--dark > .more__sum:focus-visible { outline-color: var(--ice); box-shadow: none; }
 .fit-more { margin-top: 2px; border-top: 1px solid rgba(174, 181, 191, .3); }
 .fit-more > .fit-groups { margin-top: 4px; }
-.fit-card .fit-next { margin-top: 14px; width: 100%; color: var(--ice); border-color: var(--ice); background: transparent; }
-.fit-card .fit-next:hover { color: var(--graphite); background: var(--ice); border-color: var(--ice); }
-.fit-card .fit-next:focus-visible { outline-color: var(--ice); }
-/* on phones the bottom bar carries the next step: not said twice */
-body.has-ux-bar .fit-card .fit-next { display: none; }
 .fit-card #fit-msg:empty { min-height: 0; margin-top: -12px; }
 
 /* outfit: chips, compact rows, tools */
@@ -930,11 +890,6 @@ body.has-ux-bar .fit-card .fit-next { display: none; }
 
 /* 3D: a pause and side switch on the stage itself */
 .stage-wrap { position: relative; min-width: 0; }
-.stage-controls { position: absolute; left: 8px; right: 8px; bottom: 8px; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; pointer-events: none; }
-.stage-btn { pointer-events: auto; min-height: 44px; min-width: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--line-strong); background: color-mix(in srgb, var(--surface-2) 94%, transparent); color: var(--ink); font: 600 .86rem var(--mono); cursor: pointer; }
-.stage-btn:hover { border-color: var(--ice-ink); background: var(--ice-soft); }
-.stage-btn[aria-pressed="true"] { background: var(--graphite); border-color: var(--graphite); color: var(--on-dark); box-shadow: inset 0 -2px 0 var(--site-led); }
-.stage-btn--motion { margin-left: 8px; }
 .preview-controls { gap: 8px; }
 .preview-more-body { display: grid; gap: 16px; padding: 4px 0 10px; }
 .fit-sits > .body-source { margin: 2px 0 8px; }
@@ -956,8 +911,6 @@ body.has-ux-bar .fit-card .fit-next { display: none; }
   /* the bar's "Next" is the filled button on a phone; the downloads are outlined */
   .pattern-actions .btn.primary { min-height: 44px; background: var(--surface-2); border-color: var(--line-strong); color: var(--ink); box-shadow: none; }
 }
-/* the bar's buttons keep the kit's 44px row */
-.action-bar .btn.primary { min-height: 44px; }
 
 /* fabric: the totals, then where to buy, then the layout under More */
 .shop-link { margin: 4px 0 14px; max-width: 72ch; }

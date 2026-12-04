@@ -109,6 +109,9 @@ function radialTexture(inner, outer, stops = [[0, 1], [0.6, 0.85], [1, 0]]) {
   return new THREE.CanvasTexture(c);
 }
 
+/** (2A) Why the stage is held still while a wrap is worn. */
+export const WRAP_STILL = 'The draped wrap is a still';
+
 // ---- reversible faces: statement finishes (chrome-prints.js; uv units are cm) ----
 
 // every finish a face can take (chrome-prints.js FINISHES): the statement prints and the luxe fabrics
@@ -812,6 +815,8 @@ export function createPreview(container, opts = {}) {
     accentGold: new THREE.MeshStandardMaterial({ color: '#e2c48e', roughness: 0.18, metalness: 1 }),
     // matte (setPreview({material:'matte'})): hardware in the garments' matte grey (BUILD C1)
     matte: new THREE.MeshStandardMaterial({ color: MATTE_HEX, roughness: 0.92, metalness: 0 }),
+    // (2A) the Vein clasp: mirror metal, the Lode look's one metallic accent
+    clasp: new THREE.MeshStandardMaterial({ color: '#e8eaec', roughness: 0.07, metalness: 1 }),
   };
   // garments drawn as finished pieces (concealed lacing, tabs and zips; seamless joins): 'luxe'
   // by default; opts.display 'workshop' shows every adjuster and zip (garment-mesh buildOutfit)
@@ -850,6 +855,9 @@ export function createPreview(container, opts = {}) {
   let autoRotate = reduced ? false : !!opts.autoRotate;
   controls.autoRotate = autoRotate;
   let swayMode = motion === 'still' ? 'sway' : motion; // mode being eased in/out
+  // (2A) motion asked for, and why it is held still (a worn wrap), or null
+  let wantedMotion = motion;
+  let motionLock = null;
   let amp = motion === 'still' ? 0 : 1;
   let simTime = 0;
   let skirtAtRest = true;
@@ -1191,18 +1199,21 @@ export function createPreview(container, opts = {}) {
   }
 
   /** Which face of a stage module is out: its own (setModuleFace, draft faceOut), else the outfit's. */
-  const outerOf = (om) => (om && om.uid && moduleFaceOut.get(om.uid)) || face;
+  // (2A) a one-faced piece (reversible: false, the Lode bodice and mini base) always shows side 1
+  const outerOf = (om) => (om && om.module && om.module.reversible === false ? 'side1' : (om && om.uid && moduleFaceOut.get(om.uid)) || face);
+  /** A module's index among the drafts it was built from (its faces and uid are the draft's). */
+  const draftIdx = (mod) => (Number.isInteger(mod && mod.draftIndex) ? mod.draftIndex : mod.index);
   const MATTE_SPEC = Object.freeze({ print: 'plain', colors: [MATTE_HEX], color: MATTE_HEX });
   /** Point one module's materials at its faces (and its edge band at side 1, BUILD C1). */
   function applyModuleFaces(om, specOf = faceSpec, matte = false) {
     const outer = outerOf(om);
     const inner = outer === 'side1' ? 'side2' : 'side1';
-    const so = matte ? MATTE_SPEC : specOf(outer, om.module.index);
-    const si = matte ? MATTE_SPEC : specOf(inner, om.module.index);
+    const so = matte ? MATTE_SPEC : specOf(outer, draftIdx(om.module));
+    const si = matte ? MATTE_SPEC : specOf(inner, draftIdx(om.module));
     applyFaces(om.front.userData.faceMat || om.front.material, so, si);
     // group 1, the edge band: always side 1 (a rolled edge shows a fine side-1 edge when side 2
     // is out); drawn with side 1 on both of its surfaces, so on the side-2 surface too
-    if (om.front.userData.edgeMat) { const s1 = matte ? MATTE_SPEC : specOf('side1', om.module.index); applyFaces(om.front.userData.edgeMat, s1, s1); }
+    if (om.front.userData.edgeMat) { const s1 = matte ? MATTE_SPEC : specOf('side1', draftIdx(om.module)); applyFaces(om.front.userData.edgeMat, s1, s1); }
     return [so, si];
   }
 
@@ -1270,7 +1281,7 @@ export function createPreview(container, opts = {}) {
     const own = moduleIds(res.modules);
     const free = new Set(reuse);
     for (const [mi, mod] of res.modules.entries()) {
-      const { uid, explicit } = (all && all[mod.index]) || own[mi];
+      const { uid, explicit } = (all && all[draftIdx(mod)]) || own[mi];
       const key = geometryKey(mod.mesh);
       for (const [k, t] of Object.entries(mod.trims)) (trimSinks[k] = trimSinks[k] || []).push(t);
       const old = [...free].find((om) => om.uid === uid && om.key === key);
@@ -1365,6 +1376,9 @@ export function createPreview(container, opts = {}) {
     outfit = res;
     const made = makeOutfitMeshes(res, outfitGroup, { drafts: outfitDrafts, reuse });
     outfitMeshes = made.meshes; trimMeshes = made.trims;
+    // (2A) the draped wrap is a still: Walk and Sway wait while one is worn
+    const lock = res.modules.some((m) => m.kind === 'wrap-extension') ? WRAP_STILL : null;
+    if (lock !== motionLock) { motionLock = lock; motion = lock ? 'still' : wantedMotion; if (motion !== 'still') swayMode = motion; }
     refreshFaces();
     refreshHighlight();
     refreshJoinLines();
@@ -1483,7 +1497,7 @@ export function createPreview(container, opts = {}) {
   function setModuleFace(uid, side) {
     if (disposed || (side !== 'side1' && side !== 'side2')) return false;
     const om = moduleByUid(uid);
-    if (!om) return false;
+    if (!om || om.module.reversible === false) return false; // a one-faced piece: "This piece has one face."
     moduleFaceOut.set(om.uid, side);
     if (!outline) applyModuleFaces(om, faceSpec, materialMode === 'matte');
     dirty = true;
@@ -1523,6 +1537,7 @@ export function createPreview(container, opts = {}) {
   let joinsUid = null;
   function clearJoinLines() {
     for (const c of joinGroup.children.slice()) { joinGroup.remove(c); if (c.geometry !== joinBeadGeo) c.geometry.dispose(); }
+    for (const tm of trimMeshes) if (tm.userData.trim === 'clasp') tm.visible = true;
     dirty = true;
   }
   /** Draw the shown piece's join lines again (after a rebuild); [ids of the joins drawn]. */
@@ -1531,7 +1546,13 @@ export function createPreview(container, opts = {}) {
     const om = moduleByUid(joinsUid);
     if (!om) return [];
     const ids = [];
-    for (const [id, ring] of Object.entries(om.module.joinRings || {})) {
+    // (2A) a wrap shows the join it zips onto: the base's wrap zip
+    const rings = { ...(om.module.joinRings || {}) };
+    if (om.module.kind === 'wrap-extension') {
+      const base = outfitMeshes.find((x) => x.module && x.module.joinRings && x.module.joinRings['wrap-zip']);
+      if (base) rings['wrap-zip'] = base.module.joinRings['wrap-zip'];
+    }
+    for (const [id, ring] of Object.entries(rings)) {
       for (const pl of ringPolylines(ring)) {
         // pushed 0.3 cm out from the body axis, so the cord sits on the cloth, not in it
         const pts = pl.points.map(([x, y, z]) => { const r = Math.hypot(x, z) || 1; const k = (r + 0.3) / r; return new THREE.Vector3(x * k, y, z * k); });
@@ -1547,6 +1568,37 @@ export function createPreview(container, opts = {}) {
       const b = new THREE.Mesh(joinBeadGeo, joinBeadMat);
       b.position.set(...a.point); b.name = `anchor:${a.id}`;
       joinGroup.add(b);
+    }
+    // (2A, C5) the clasp's join, shown exploded along the post: plate, the wrap's two end tabs,
+    // its pick-up tab and the plaque, 1 cm apart (the parts present, in their layer order); the
+    // clasp as worn is hidden meanwhile
+    if (om.module.explode || om.module.kind === 'wrap-extension') {
+      const parts = []; let frame = null;
+      for (const x of outfitMeshes) {
+        const ex = x.module && x.module.explode;
+        if (!ex || !Array.isArray(ex.parts)) continue;
+        if (!frame || x.module.kind === 'skirt-base') frame = ex;
+        for (const pt of ex.parts) if (pt && pt.positions && pt.positions.length) parts.push(pt);
+      }
+      if (frame && parts.length) {
+        const layers = [...new Set(parts.map((pt) => Number(pt.layer) || 0))].sort((a, b) => a - b);
+        const n = new THREE.Vector3(...frame.normal).normalize();
+        const step = Number(frame.stepCm) || 1;
+        const mat = materialMode === 'matte' ? trimMats.matte : trimMats.clasp;
+        for (const pt of parts) {
+          const g = new THREE.BufferGeometry();
+          g.setAttribute('position', new THREE.BufferAttribute(Float32Array.from(pt.positions), 3));
+          if (pt.normals) g.setAttribute('normal', new THREE.BufferAttribute(Float32Array.from(pt.normals), 3));
+          g.setIndex(new THREE.BufferAttribute(Uint32Array.from(pt.indices), 1));
+          if (!pt.normals) g.computeVertexNormals();
+          const mesh = new THREE.Mesh(g, mat);
+          mesh.position.copy(n).multiplyScalar(layers.indexOf(Number(pt.layer) || 0) * step);
+          mesh.name = `explode:${pt.id}`;
+          joinGroup.add(mesh);
+        }
+        for (const tm of trimMeshes) if (tm.userData.trim === 'clasp') tm.visible = false;
+        ids.push('clasp');
+      }
     }
     dirty = true;
     return ids;
@@ -1899,6 +1951,8 @@ export function createPreview(container, opts = {}) {
 
   function setMotion(m) {
     if (!MOTIONS.includes(m)) return;
+    wantedMotion = m;
+    if (motionLock) { motion = 'still'; dirty = true; return; } // a worn wrap: still until it is off
     motion = m;
     if (m !== 'still') swayMode = m;
     dirty = true;
@@ -2122,7 +2176,8 @@ export function createPreview(container, opts = {}) {
   /** Pose a mesh list for a shot: motion still | walk | sway | turn at phase 0..1 of its cycle. */
   function poseShot(shot, list) {
     const ph = ((Number(shot.phase) || 0) % 1 + 1) % 1;
-    const m = shot.motion || 'still';
+    // (2A) a look with the wrap on is posed still (the draped wrap is a still)
+    const m = list.some((om) => om.module && om.module.kind === 'wrap-extension') && shot.motion !== 'turn' ? 'still' : (shot.motion || 'still');
     figure.rotation.set(0, 0, 0);
     if (m === 'walk') { const t = ph / 0.9; poseOutfit(t, 1, 'walk', list); poseFigure(t, 1); return; }
     if (m === 'sway') { poseOutfit(ph / 0.42, 1, 'sway', list); return; }
@@ -2484,6 +2539,8 @@ export function createPreview(container, opts = {}) {
     dispose,
     // for debugging / demos
     get motion() { return motion; },
+    /** (2A) Why Walk and Sway are off: 'The draped wrap is a still' while a wrap is worn, else null. */
+    get motionLock() { return motionLock; },
     _three: { scene, camera, renderer, controls, skirt, mannequin, outfitGroup, get outfit() { return outfit; }, get bodyFit() { return bodyFit; }, get scanMesh() { return scanMesh; } },
     /** Draw a pending body change now (the picture otherwise follows within ~120 ms). */
     flush: () => flushBody(true),

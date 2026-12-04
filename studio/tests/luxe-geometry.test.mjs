@@ -110,11 +110,16 @@ function cutLoops(part) {
   const seen = new Set(); const loops = [];
   for (const s of adj.keys()) {
     if (seen.has(s)) continue;
-    const L = [s]; seen.add(s); let cur = s; let prev = -1;
-    for (;;) {
-      const nx = adj.get(cur).find((v) => v !== prev && !seen.has(v));
-      if (nx == null) break;
-      L.push(nx); seen.add(nx); prev = cur; cur = nx;
+    // walk both ways from the start (it may lie mid-way along an open edge), so one edge is one loop
+    const L = [s]; seen.add(s);
+    for (const dir of [1, -1]) {
+      let cur = s; let prev = dir > 0 ? -1 : L[1] ?? -1;
+      for (;;) {
+        const nx = adj.get(cur).find((v) => v !== prev && !seen.has(v));
+        if (nx == null) break;
+        if (dir > 0) L.push(nx); else L.unshift(nx);
+        seen.add(nx); prev = cur; cur = nx;
+      }
     }
     loops.push(L);
   }
@@ -348,7 +353,8 @@ test('relaxed and oversized bodices keep their own fall over a base', () => {
 test('a kind no builder knows is not drawn and does not throw (rendering "none")', () => {
   const base = draft({ kind: 'skirt-base', cut: {} });
   const top = draft({ kind: 'bodice', cut: { body: { length: 'waist', fit: 'fitted' } } });
-  // a wrap draft before its builder exists, even one borrowing a tube's shape3d
+  // a wrap draft (even one borrowing a tube's shape3d): its builder (2A, C5) hangs it only on a
+  // worn skirt base's wrap zip; this base has none, so it is not drawn either, and its fit says why
   const wrap = { kind: 'wrap-extension', label: 'Lode wrap', shape3d: { ...base.shape3d } };
   for (const display of ['workshop', 'luxe']) {
     let o;
@@ -357,7 +363,8 @@ test('a kind no builder knows is not drawn and does not throw (rendering "none")
     assert.deepEqual(o.unrendered.map((u) => [u.draftIndex, u.kind, u.rendering]), [[0, 'wrap-extension', 'none'], [2, 'cowl', 'none']]);
     assert.equal(o.unrendered[0].label, 'Lode wrap');
     assert.deepEqual(o.modules.map((m) => [m.kind, m.draftIndex, m.rendering]).sort(), [['bodice', 3, 'full'], ['skirt-base', 1, 'full']]);
-    assert.equal(o.fits.length, 2, 'the fit report covers the drawn pieces');
+    assert.equal(o.fits.length, 3, 'the fit report covers the pieces with a builder, the wrap included');
+    assert.match(o.fits[0].message, /This skirt base has no wrap zip, so the wrap has nothing to zip onto\./);
   }
   assert.deepEqual(buildOutfit([], prof).unrendered, []);
 });

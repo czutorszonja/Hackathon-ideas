@@ -9,7 +9,7 @@
 // Saved looks (keep.js, this tab only) are checked again on restore through the design spec's
 // own validateDesign, so a changed or hand-edited snapshot can never put an unchecked cut on
 // the page.
-import { validateDesign, signature, fashionpediaTerms, describeCut, KINDS } from "./design-spec.js";
+import { validateDesign, signature, fashionpediaTerms, describeCut, DESIGN_KINDS } from "./design-spec.js";
 
 export const MAX_LOOKS = 8;
 export const SUMMARY_MAX = 300;
@@ -27,12 +27,17 @@ export function newLookId(prefix = "lk") {
   return `${prefix}-${Date.now().toString(36)}-${counter.toString(36)}`;
 }
 
-/** Only the design fields of a piece: {kind, cut, faces?, drape?}. */
+/**
+ * Only the design fields of a piece: {kind, cut, faces?, drape?, reversible?}. Any design kind
+ * (DESIGN_KINDS: the six Standard kinds and the Fit Standard 0.2 wrap); `reversible` is kept only
+ * when false (a one-faced piece, such as the Lode bodice and mini base).
+ */
 export function cleanPiece(p) {
-  if (!isObj(p) || !KINDS.includes(p.kind)) return null;
+  if (!isObj(p) || !DESIGN_KINDS.includes(p.kind)) return null;
   const out = { kind: p.kind, cut: isObj(p.cut) ? clone(p.cut) : {} };
   if (isObj(p.faces)) out.faces = clone(p.faces);
   if (typeof p.drape === "string") out.drape = p.drape;
+  if (p.reversible === false) out.reversible = false;
   return out;
 }
 

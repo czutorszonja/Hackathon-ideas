@@ -31,36 +31,42 @@ import { planShots } from "./lookbook-plan.js";
 import { ReferenceStore, analyse, downscale, sanitisePhotoData, plain } from "./references.js";
 import {
   INTENTS, makeLook, pushLook, mergeBrief, lookSummary, selectedSpec, lookPattern, drapeText,
-  checkSavedLook, checkSavedOptions, makeOptionsSet, lookFromPreset,
+  checkSavedLook, checkSavedOptions, makeOptionsSet, lookFromPreset, newLookId,
 } from "./looks.js";
+import { FINISH_IDS, SIDE2_FINISHES } from "./finishes.js";
+import {
+  canAttach, attachedTo, baseOf, joinOf, slotOf, wrapSide, pushUndo, savedModule, readSaved, writeSaved, savedStores, briefEdited,
+  VERBS, VERB_FIELDS, MAX_SAVED, MAX_UNDO,
+} from "./assembly.js";
+import { LODE_MINI_DESIGN, LODE_DESIGN, LODE_PIECES, LODE_SHELF, SAMPLE_BRIEF, SAMPLE_FIGURE, NOTES } from "./hero.js";
+import * as C from "./copy.js";
 
 const REQUIRED_MEASUREMENTS = ["bust", "waist", "hip", "hipDepth", "height"];
 const OPTIONAL_MEASUREMENTS = ["upperArm", "thigh", "backLength", "armLength", "bodyRise", "shoulder"];
 const MEASUREMENT_KEYS = [...REQUIRED_MEASUREMENTS, ...OPTIONAL_MEASUREMENTS];
-const MEASUREMENT_LABELS = {
-  bust: "Bust", waist: "Waist", hip: "Hip", hipDepth: "Waist to hip", height: "Height",
-  upperArm: "Upper arm", thigh: "Thigh", backLength: "Back length", armLength: "Arm length",
-  bodyRise: "Body rise", shoulder: "Shoulder",
-};
+const MEASUREMENT_LABELS = C.MEASUREMENT_LABELS;
 const BAND_IDS = S.FIT_BANDS.map((b) => b.id);
 const MAX_MODULES = 8;
 const DEFAULT_FABRIC_WIDTH = 150;
 const SNAPSHOT_VERSION = 1;
-const TOILE_ADVICE = "Always make a toile (a test version in cheap cloth) before cutting good fabric.";
+const TOILE_ADVICE = C.PAGE.toile;
 // Which girths each garment touches: the band of a group comes from these (standard.bandFor).
 const GROUPS = {
-  top: { label: "Bodice and sleeves", kinds: ["bodice", "sleeve"], girths: ["bust", "waist"] },
-  bottom: { label: "Skirts and shorts", kinds: ["skirt-base", "skirt-length", "shorts-base", "trouser-leg"], girths: ["waist", "hip"] },
+  top: { label: C.GROUP_LABELS.top, kinds: ["bodice", "sleeve"], girths: ["bust", "waist"] },
+  bottom: { label: C.GROUP_LABELS.bottom, kinds: ["skirt-base", "skirt-length", "shorts-base", "trouser-leg", "wrap-extension"], girths: ["waist", "hip"] },
 };
 const GROUP_OF = Object.fromEntries(Object.entries(GROUPS).flatMap(([g, v]) => v.kinds.map((k) => [k, g])));
-const BASE_OF = { "skirt-length": "skirt-base", "trouser-leg": "shorts-base", sleeve: "bodice" };
-const SLOT_OF = { bodice: "top", "skirt-base": "lower", "shorts-base": "lower", "skirt-length": "skirt-length", "trouser-leg": "trouser-leg", sleeve: "sleeve" };
+const BASE_OF = { "skirt-length": "skirt-base", "trouser-leg": "shorts-base", sleeve: "bodice", "wrap-extension": "skirt-base" };
+const SLOT_OF = { bodice: "top", "skirt-base": "lower", "shorts-base": "lower", "skirt-length": "skirt-length", "trouser-leg": "trouser-leg", sleeve: "sleeve", "wrap-extension": "wrap-extension" };
+const FACE_SIDES = ["side1", "side2"];
 // start_design's whole result stays at or under this many characters, with 3 photos (critique 19).
 const START_DESIGN_MAX = 15000;
 const ALWAYS_NOTES = ["brief", "taste"];
-export const DESIGN_CREDITS = "Design method and vocabulary adapted from Pattern Making Skill (MIT), Open Design (Apache-2.0), Fashion Skill (CC BY 4.0), GarmentCode (MIT), ChatGarment (Apache-2.0), Fashionpedia (CC BY 4.0) and Art Direct (MIT); changes made. Licences: skills/ATTRIBUTION.md";
-const PRIVACY_PHOTOS = "Reference photos go only to your AI provider, when you ask for a design from them.";
+export const DESIGN_CREDITS = C.PAGE.credits;
+const PRIVACY_PHOTOS = C.PAGE.privacyPhotos;
 const ENGINE_FORMATS = ["svg", "dxf", "both"];
+// the stage shots (BUILD C1), kept with the page so a saved look reopens at its shot
+const SHOTS = ["front", "three", "side", "back", "closeup"];
 // The studio cloth when a preset names none: plain black, reversing to oxblood (final plan 11).
 const FALLBACK_FACES = { side1: { print: "plain", colour: "black" }, side2: { colour: "oxblood" } };
 
@@ -81,7 +87,7 @@ function reduceMotion() {
 
 /** Readable option value: "a-line" -> "A-line", "v" -> "V-neck". */
 export function optionLabel(v) {
-  return { "a-line": "A-line", v: "V-neck", high: "high neck", square: "square neck", boat: "boat neck" }[v] || String(v);
+  return C.OPTION_LABELS[v] || String(v);
 }
 
 /** "length: midi, shape: a-line" -> "midi, A-line" */
@@ -102,33 +108,50 @@ export function moduleName(kind, options) {
 export function faceSpec(choice, side) {
   const colour = FACE_COLOURS.find((c) => c.id === (choice && choice.colour)) || FACE_COLOURS[0];
   const print = side === "side2" ? "plain" : ((choice && choice.print) || "plain");
-  if (print === "plain") return { name: colour.name, print: "plain", colors: [colour.hex] };
-  return { name: `${PRINT_NAMES[print] || cap(print)} on ${colour.name.toLowerCase()}`, print, colors: [colour.hex, ...colour.motifs] };
+  // a design finish (finishes.js: duchess, lame, satin...) is how the cloth is made, never a colour
+  const finish = choice && typeof choice.finish === "string" && FINISH_IDS.includes(choice.finish) ? { finish: choice.finish } : {};
+  if (print === "plain") return { name: colour.name, print: "plain", colors: [colour.hex], ...finish };
+  return { name: `${PRINT_NAMES[print] || cap(print)} on ${colour.name.toLowerCase()}`, print, colors: [colour.hex, ...colour.motifs], ...finish };
 }
 
-/** Check a face choice {side1:{print?, colour?}, side2:{colour?}} against the studio's cloth. */
-function checkFaceChoice(faces, current) {
-  if (!isPlainObject(faces)) return refuse("faces", "Faces must name side1 and/or side2.");
+/**
+ * Check a face choice {side1:{print?, colour?}, side2:{colour?}} against the studio's cloth.
+ * opts.design: a design piece's faces, which may also name each face's finish (finishes.js; side 2
+ * keeps to matte, satin or crepe) and the edges (clean or contrast). The visitor's own cloth
+ * controls never set a finish: a colour change keeps the finish a piece has (BUILD §1 #13).
+ */
+function checkFaceChoice(faces, current, { design = false } = {}) {
+  if (!isPlainObject(faces)) return refuse("faces", C.PAGE_REFUSE.facesShape);
   // nothing to change is not a choice: it must never quietly give a piece its own copy of the cloth
   if (!Object.values(faces).some((f) => isPlainObject(f) ? Object.keys(f).length : f !== undefined)) {
-    return refuse("faces", "Say what to change: a side 1 print or colour, or a side 2 colour. Or reset the cloth.");
+    return refuse("faces", C.PAGE_REFUSE.facesNothing);
   }
   const next = { side1: { ...current.side1 }, side2: { ...current.side2 } };
+  if (current.edges) next.edges = current.edges;
   for (const key of Object.keys(faces)) {
-    if (key !== "side1" && key !== "side2") return refuse(`faces.${key}`, `"${key}" is not a face. Use side1 (print) or side2 (plain).`);
+    if (design && key === "edges") {
+      if (faces.edges !== "clean" && faces.edges !== "contrast") return refuse("faces.edges", C.PAGE_REFUSE.edges);
+      next.edges = faces.edges;
+      continue;
+    }
+    if (key !== "side1" && key !== "side2") return refuse(`faces.${key}`, C.PAGE_REFUSE.notAFace(key));
     const f = faces[key];
-    if (!isPlainObject(f)) return refuse(`faces.${key}`, `${key} must be an object with a colour${key === "side1" ? " and a print" : ""}.`);
+    if (!isPlainObject(f)) return refuse(`faces.${key}`, C.PAGE_REFUSE.faceObject(key));
     for (const k of Object.keys(f)) {
       if (k === "colour") {
-        if (!FACE_COLOURS.some((c) => c.id === f.colour)) return refuse(`faces.${key}.colour`, `Colour must be one of: ${FACE_COLOURS.map((c) => c.id).join(", ")}.`);
+        if (!FACE_COLOURS.some((c) => c.id === f.colour)) return refuse(`faces.${key}.colour`, C.PAGE_REFUSE.colourOneOf(FACE_COLOURS.map((c) => c.id)));
         next[key].colour = f.colour;
       } else if (k === "print" && key === "side1") {
-        if (!SIDE1_PRINTS.includes(f.print)) return refuse("faces.side1.print", `Side 1 print must be one of: ${SIDE1_PRINTS.join(", ")}.`);
+        if (!SIDE1_PRINTS.includes(f.print)) return refuse("faces.side1.print", C.PAGE_REFUSE.printOneOf(SIDE1_PRINTS));
         next.side1.print = f.print;
       } else if (k === "print") {
-        if (f.print !== "plain") return refuse("faces.side2.print", "Side 2 is always a plain: give it a colour only.");
+        if (f.print !== "plain") return refuse("faces.side2.print", C.PAGE_REFUSE.side2Plain);
+      } else if (k === "finish" && design) {
+        const allowed = key === "side2" ? SIDE2_FINISHES : FINISH_IDS;
+        if (!allowed.includes(f.finish)) return refuse(`faces.${key}.finish`, C.PAGE_REFUSE.finishOneOf(key, allowed));
+        next[key].finish = f.finish;
       } else {
-        return refuse(`faces.${key}.${k}`, `"${k}" is not something a face has. Give a colour${key === "side1" ? " and a print" : ""}.`);
+        return refuse(`faces.${key}.${k}`, C.PAGE_REFUSE.notFaceField(k, key));
       }
     }
   }
@@ -149,7 +172,7 @@ function hexColour(c) {
 
 /** Normalise one designer catalogue (catalogue.json, or the bridge's search_pieces result). */
 export function normaliseCatalogue(designer, data) {
-  if (!isPlainObject(data) || !Array.isArray(data.pieces)) return refuse("catalogue", "The catalogue is not in the expected form.");
+  if (!isPlainObject(data) || !Array.isArray(data.pieces)) return refuse("catalogue", C.PAGE_REFUSE.catalogueShape);
   const pieces = [];
   for (const p of data.pieces.slice(0, 60)) {
     if (!isPlainObject(p) || typeof p.id !== "string" || !Object.hasOwn(MODULES, p.kind)) continue;
@@ -203,7 +226,7 @@ export function resolveBands(m, fit) {
     // (a piece that can't is set aside and says why), so the note never promises it
     const largestBand = S.FIT_BANDS[S.FIT_BANDS.length - 1];
     const over = g.girths.filter((k) => isNum(m[k]) && m[k] > largestBand[k][1]);
-    const beyond = over.length ? `Your ${over.join(" and ")} ${over.length > 1 ? "are" : "is"} larger than band ${largestBand.id}, the largest band.` : suggested.reason;
+    const beyond = over.length ? C.FIT.beyond(over, largestBand.id) : suggested.reason;
     const out = {
       label: g.label,
       girths: g.girths,
@@ -221,7 +244,7 @@ export function resolveBands(m, fit) {
         out.mode = "measure";
         out.draftedAtCm = Object.fromEntries(Object.entries(S.madeToMeasureGirths(body)).map(([k, v]) => [k, round1(v)]));
         out.roomEachWayCm = S.ADJUST_RANGE_CM / 2;
-        out.note = `${beyond} So these pieces are drafted made to measure.`;
+        out.note = C.FIT.soMeasure(beyond);
       } else {
         const band = S.FIT_BANDS.find((b) => b.id === bandId);
         const bf = S.bandFit(band, body);
@@ -236,11 +259,11 @@ export function resolveBands(m, fit) {
         const loose = g.girths.filter((k) => bf.takeInCm[k] > S.ADJUST_RANGE_CM);
         const largest = BAND_IDS[BAND_IDS.length - 1];
         if (tight.length) {
-          const better = out.suggestedBand && out.suggestedBand !== band.id ? `Band ${out.suggestedBand} or made to measure fits.` : "Made to measure fits.";
-          out.note = `Band ${band.id} is smaller than your ${tight.join(" and ")}: it will be tight. ${band.id === largest ? `No band is larger than ${largest}.` : better}`;
+          const better = out.suggestedBand && out.suggestedBand !== band.id ? C.FIT.betterBand(out.suggestedBand) : C.FIT.measureFits;
+          out.note = C.FIT.tight(band.id, tight, band.id === largest, better);
         } else if (loose.length) {
           const smaller = BAND_IDS.indexOf(band.id) > 0 && out.suggestedBand && out.suggestedBand !== band.id;
-          out.note = `Band ${band.id} stays loose on your ${loose.join(" and ")} even fully taken in. ${band.id === BAND_IDS[0] ? `Band ${band.id} is the smallest band, so made to measure fits better.` : smaller ? `Band ${out.suggestedBand} or made to measure fits better.` : "Made to measure fits better."}`;
+          out.note = C.FIT.loose(band.id, loose, band.id === BAND_IDS[0] ? C.FIT.looseSmallest(band.id) : smaller ? C.FIT.looseBetter(out.suggestedBand) : C.FIT.looseMeasure);
         }
         else if (!fit.band && suggested.note) out.note = suggested.note;
       }
@@ -263,19 +286,25 @@ export function resolveBands(m, fit) {
 export function wornModules(modules) {
   const lastOf = (pred) => modules.findLastIndex(pred);
   const worn = new Set([lastOf((m) => SLOT_OF[m.kind] === "lower"), lastOf((m) => m.kind === "bodice")].filter((i) => i >= 0));
-  for (const ext of ["skirt-length", "trouser-leg", "sleeve"]) {
+  for (const ext of ["skirt-length", "trouser-leg", "sleeve", "wrap-extension"]) {
     const base = BASE_OF[ext];
-    if (![...worn].some((i) => modules[i].kind === base)) continue;
+    const b = [...worn].find((i) => modules[i].kind === base);
+    if (b === undefined) continue;
+    // a wrap zips on along the base's wrap zip, and the Studio draws one of wrap or skirt length
+    // at a time (assembly.js refuses the pair with code "renderer")
+    if (ext === "wrap-extension" && (!modules[b].cut || !["left", "right"].includes(modules[b].cut.wrapZip) || [...worn].some((i) => modules[i].kind === "skirt-length"))) continue;
     const i = lastOf((m) => m.kind === ext);
     if (i >= 0) worn.add(i);
   }
   return [...worn].sort((a, b) => a - b);
 }
 
-/** Why module i is not on the 3D body: "needs-base" (its base is not in the outfit) or "kept" (to swap in). */
+/** Why module i is not on the 3D body: "needs-base" (its base is not in the outfit), "renderer" (a wrap with a skirt length) or "kept" (to swap in). */
 function notWornWhy(modules, i) {
   const base = BASE_OF[modules[i].kind];
-  return base && !modules.some((m) => m.kind === base) ? "needs-base" : "kept";
+  if (base && !modules.some((m) => m.kind === base)) return "needs-base";
+  if (modules[i].kind === "wrap-extension" && modules.some((m) => m.kind === "skirt-length")) return "renderer";
+  return "kept";
 }
 
 // The offcuts of a lay, kept across changes: the page asks again on every change, and the
@@ -305,7 +334,7 @@ function leftoversFor(drafts, est) {
 function fabricFor(drafts, faceOf, makeIdx, widthCm, directional) {
   if (!makeIdx.length) {
     return { ok: true, none: true, widthCm, directional, faces: [], side1Metres: 0, side2Metres: 0, totalMetres: 0, layouts: [], leftovers: null,
-      notes: ["Every piece in this outfit comes from a designer in the collective, made in their own cloth, so there is no fabric to buy."] };
+      notes: [C.FABRIC.none] };
   }
   const groups = [];
   for (const side of ["side1", "side2"]) {
@@ -358,9 +387,9 @@ function fabricFor(drafts, faceOf, makeIdx, widthCm, directional) {
   const best = leftovers.map((l) => l.largestRectCm).sort((a, b) => b[0] * b[1] - a[0] * a[1])[0] || [0, 0];
   const s1 = sum("side1"), s2 = sum("side2");
   const notes = [
-    `Every piece you make is cut twice: once in the side 1 cloth and once in the side 2 plain, then the two layers are sewn together with the seams inside.`,
+    C.FABRIC.cutTwice,
   ];
-  if (directional) notes.push("Side 1 is a one-way print, so its pieces all point the same way; the plain side may be turned to save cloth.");
+  if (directional) notes.push(C.FABRIC.oneWay);
   return {
     ok: true, none: false, widthCm, directional, faces,
     side1Metres: s1, side2Metres: s2, totalMetres: round1(s1 + s2),
@@ -400,38 +429,37 @@ function kitFor(drafts, makeIdx) {
       if (j.side !== "provides") continue;
       const count = joinCount(d, j);
       if (!count) continue;
-      items.push({ item: `${count > 1 ? `${count} × ` : ""}reversible separating zip, ${Math.round(j.zipLengthCm)} cm, custom cut`, why: `${d.label}: the ${S.JOINS[j.join].name.toLowerCase()}${count > 1 ? ` (one at each ${j.join === "sleeve" ? "arm" : "leg"})` : ""}; the other half goes on the piece that zips on` });
+      items.push({ item: C.KIT.zip(count, Math.round(j.zipLengthCm)), why: C.KIT.zipWhy(d.label, S.JOINS[j.join].name.toLowerCase(), count, j.join) });
     }
     for (const j of d.joins || []) {
       if (j.side !== "attaches") continue;
       const providerMade = makeIdx.some((k) => k !== i && (drafts[k].joins || []).some((q) => q.side === "provides" && q.join === j.join && joinCount(drafts[k], q) > 0));
       const count = joinCount(d, j);
-      if (!providerMade) items.push({ item: `${count > 1 ? `${count} × ` : ""}reversible separating zip, ${Math.round(j.zipLengthCm)} cm (one half of each used)`, why: `${d.label}: zips onto a base from the collective${count > 1 ? ", one zip for each of the pair" : ""}` });
+      if (!providerMade) items.push({ item: C.KIT.halfZip(count, Math.round(j.zipLengthCm)), why: C.KIT.halfZipWhy(d.label, count) });
     }
     for (const a of d.adjusters || []) {
-      if (a.id === "waist-tabs") items.push({ item: "2 buttons, about 18 mm", why: `${d.label}: one link button each side for the waist tabs (the tabs are in the pattern)` });
+      if (a.id === "waist-tabs") items.push({ item: C.KIT.buttons, why: C.KIT.buttonsWhy(d.label) });
       if (a.id === "side-lacing") {
         const per = d.summary.eyeletsPerSide || a.positions * 2;
-        items.push({ item: `${per * 2} eyelets and 2 laces`, why: `${d.label}: side lacing, ${per} eyelets each side, ${a.spacingCm} cm apart` });
+        items.push({ item: C.KIT.eyelets(per * 2), why: C.KIT.eyeletsWhy(d.label, per, a.spacingCm) });
       }
     }
-    if (d.kind === "bodice" && isNum(d.summary.cfZipCm)) items.push({ item: `reversible separating zip, ${Math.round(d.summary.cfZipCm)} cm`, why: `${d.label}: centre front opening` });
+    if (d.kind === "bodice" && isNum(d.summary.cfZipCm)) items.push({ item: C.KIT.cfZip(Math.round(d.summary.cfZipCm)), why: C.KIT.cfZipWhy(d.label) });
   }
   if (makeIdx.length) {
     // interfacing only for what is being made: waistbands (tabs) and eyelet strips (lacing)
     const made = makeIdx.flatMap((i) => (drafts[i].adjusters || []).map((a) => a.id));
-    const firm = [made.includes("waist-tabs") && "the waistband", made.includes("side-lacing") && "the eyelet strips"].filter(Boolean);
+    const firm = [made.includes("waist-tabs") && C.KIT.waistband, made.includes("side-lacing") && C.KIT.eyeletStrips].filter(Boolean);
     items.push(firm.length
-      ? { item: "Thread and interfacing", why: `thread to sew both layers; interfacing for ${firm.join(" and ")}` }
-      : { item: "Thread", why: "to sew both layers (nothing in these pieces needs interfacing)" });
+      ? { item: C.KIT.threadInterfacing, why: C.KIT.threadInterfacingWhy(firm) }
+      : { item: C.KIT.thread, why: C.KIT.threadWhy });
   }
   return items;
 }
 
 /** "Skirt base and Skirt length (midi) are back in your outfit: they can be drafted in band F." */
 function putBackNote(names, what, tight = false) {
-  const many = names.length > 1;
-  return `${many ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]} are` : `${names[0]} is`} back in your outfit: ${many ? "they" : "it"} can be drafted ${what}${tight ? `, but ${many ? "they" : "it"} will be tight` : ""}.`;
+  return C.OUTFIT_NOTES.putBack(names, what, tight);
 }
 
 /** The measured figures a scan marks "check" or "poor", in the studio's order. */
@@ -455,10 +483,10 @@ function setAsideNote(setAside, lead, by) {
     byReason.set(why, [...(byReason.get(why) || []), x.name]);
   }
   const many = setAside.length > 1;
-  const out = [...byReason].map(([why, names]) => `${listAnd(names)} ${names.length > 1 ? "were" : "was"} taken out of your outfit: ${why}`).join(" ");
+  const out = [...byReason].map(([why, names]) => C.OUTFIT_NOTES.takenOut(names, why)).join(" ");
   // a piece beyond the standard would need a one-off: say plainly that the studio can't make one
-  const oneOff = setAside.some((x) => /one-off/.test(x.reason)) ? " The studio can't draft a one-off piece yet." : "";
-  return `${lead} ${out} ${many ? "They go back in by themselves" : "It goes back in by itself"} once ${by} let ${many ? "them" : "it"} be drafted.${oneOff}`;
+  const oneOff = setAside.some((x) => /one-off/.test(x.reason)) ? C.OUTFIT_NOTES.oneOff : "";
+  return C.OUTFIT_NOTES.setAside(lead, out, many, by, oneOff);
 }
 
 /**
@@ -468,9 +496,9 @@ function setAsideNote(setAside, lead, by) {
  */
 function withoutMadeToMeasure(text) {
   return String(text)
-    .replace(/,? so made to measure (?:will fit|fits) better\./g, ", and made to measure can't be drafted for you yet.")
-    .replace(/ — made to measure fits\./g, "; no band is larger, and made to measure can't be drafted for you yet.")
-    .replace(/ Made to measure would fit\./g, " No band is larger, and made to measure can't be drafted for you yet.");
+    .replace(/,? so made to measure (?:will fit|fits) better\./g, C.FIT.noMeasureSoBetter)
+    .replace(/ — made to measure fits\./g, C.FIT.noMeasureFits)
+    .replace(/ Made to measure would fit\./g, C.FIT.noMeasureWould);
 }
 const OFFERS_MEASURE = /made to measure (?:will fit|fits|would fit)/i;
 /** A fit report with withoutMadeToMeasure applied to the pieces at the given indexes. */
@@ -500,7 +528,7 @@ function tightFor(groups, kinds) {
 /** A face choice checked against the palette, merged onto a base; null when nothing valid is given. */
 function facesOver(faces, base) {
   if (!isPlainObject(faces)) return null;
-  const c = checkFaceChoice(faces, base);
+  const c = checkFaceChoice(faces, base, { design: true });
   return c.ok ? c.faces : null;
 }
 
@@ -535,7 +563,7 @@ export function isDesignedPreset(preset) {
 function moduleFromPiece(p, i, lookId, baseFaces) {
   const kind = p.kind;
   const cut = isPlainObject(p.cut) ? clone(p.cut) : {};
-  return {
+  return withIdentity({
     kind,
     options: { ...MODULES[kind].defaults, ...deriveOptions(kind, cut) },
     cut,
@@ -544,7 +572,21 @@ function moduleFromPiece(p, i, lookId, baseFaces) {
     source: null,
     look: lookId,
     piece: i,
-  };
+    ...(p.reversible === false ? { reversible: false } : {}),
+  });
+}
+
+/**
+ * A module with its identity (PLAN §5.1): a uid that stays with the piece through every assembly
+ * action and restyle, which face is out (faceOut) and whether it has a second face (reversible:
+ * false only for a one-faced piece). Pieces are reversible unless they say otherwise.
+ */
+function withIdentity(m) {
+  if (!m) return m;
+  const reversible = m.reversible !== false;
+  const faceOut = reversible && m.faceOut === "side2" ? "side2" : "side1";
+  if (typeof m.uid === "string" && m.uid && m.faceOut === faceOut && m.reversible === reversible) return m;
+  return { ...m, uid: typeof m.uid === "string" && /^[\w-]{1,48}$/.test(m.uid) ? m.uid : newLookId("pc"), faceOut, reversible };
 }
 
 /** Modules for a look's pieces. */
@@ -554,7 +596,7 @@ function modulesForLook(look, baseFaces) {
 
 /** A legacy module (Standard options only). */
 function legacyModule(m) {
-  return { kind: m.kind, options: { ...MODULES[m.kind].defaults, ...(m.options || {}) }, source: null, faces: null };
+  return withIdentity({ kind: m.kind, options: { ...MODULES[m.kind].defaults, ...(m.options || {}) }, source: null, faces: null });
 }
 
 /**
@@ -564,7 +606,7 @@ function legacyModule(m) {
 export function presetState(preset, baseFaces = presetFaces(preset)) {
   if (!isDesignedPreset(preset)) return { ok: true, modules: preset.modules.map(legacyModule), look: null, faces: baseFaces };
   const v = validatePreset(preset);
-  if (!v.ok) return refuse(v.field || "preset", `The ready-made look ${preset.id} does not pass the design rules: ${v.reason}`);
+  if (!v.ok) return refuse(v.field || "preset", C.PAGE.presetFails(preset.id, v.reason));
   const look = lookFromPreset(preset, v.pieces);
   return { ok: true, modules: modulesForLook(look, baseFaces), look, faces: baseFaces };
 }
@@ -593,8 +635,9 @@ function fitStartDesign(result, max, { refsCount = 0 } = {}) {
     if (!pd || !pd.images || !pd.images.length) return;
     const others = len() - JSON.stringify(pd).length;
     const captions = [];
-    for (const im of pd.images) captions[im.n - 1] = im.caption || "";
-    result.photoData = sanitisePhotoData(pd, { captions, max: Math.max(floor, max - others) });
+    const roles = [];
+    for (const im of pd.images) { captions[im.n - 1] = im.caption || ""; roles[im.n - 1] = im.role || ""; }
+    result.photoData = sanitisePhotoData(pd, { captions, roles, max: Math.max(floor, max - others) });
   };
   while (len() > max && dropNote(keep)) { /* keyword notes first */ }
   if (len() > max) shrinkPhotos(1500);
@@ -608,7 +651,7 @@ function fitStartDesign(result, max, { refsCount = 0 } = {}) {
   // silhouette are enough for the agent
   if (len() > max && result.selected && result.selected.brief) {
     const { concept, silhouette } = result.selected.brief;
-    result.selected.brief = { concept, silhouette, merged: "The other brief fields are kept unless the edit gives them." };
+    result.selected.brief = { concept, silhouette, merged: C.PAGE.mergedBrief };
   }
   if (len() > max) shrinkPhotos(600);
   for (const id of ["taste", "brief"]) {
@@ -638,6 +681,14 @@ export class StudioPage {
     this.designIntent = "create";
     this.selection = null;
     this.references = opts.references || new ReferenceStore();
+    // assembly (PLAN §5.1): the shelf of pieces off the figure, the assembly undo stack (apart from
+    // the look history), where saved looks are kept, and the prepared example
+    this.available = [];
+    this.assemblyUndo = [];
+    this.savedStores = Array.isArray(opts.savedStores) ? opts.savedStores : savedStores();
+    this.reversedUids = new Set();
+    this.renderingOf = null; // (uid, kind) -> "prepared" | "simplified" | ...: the stage tells the page how a piece is drawn
+    this.sample = { active: false, id: null, brief: SAMPLE_BRIEF, isEdited: (text) => briefEdited(text, SAMPLE_BRIEF) };
     this.visionClient = undefined; // undefined: references.js finds the page's own AI client
     this.patternEngine = null; // created on the first engine pattern request
     this.engineConfirm = null; // the view's consent dialog ({megabytes, saveData, text}) -> Promise<boolean>
@@ -648,7 +699,7 @@ export class StudioPage {
     this.faces = start.faces;
     if (start.look) { this.looks = [start.look]; this.lookId = start.look.id; }
     this.fabric = { widthCm: DEFAULT_FABRIC_WIDTH, directional: false };
-    this.preview = { motion: reduceMotion() ? "still" : "sway", face: "side1", bodyChangeCm: 0, autoRotate: false, outline: false, lookbook: false };
+    this.preview = { motion: reduceMotion() ? "still" : "sway", face: "side1", bodyChangeCm: 0, autoRotate: false, outline: false, lookbook: false, shot: "front" };
     this.scan = { status: "none", confidence: null, notes: [], warnings: [], measured: null };
     this.scanMesh = null; // the latest measured scan, held for the visitor to review
     this.scanBody = null; // the scan the visitor chose to use: {id, mesh, waistY, hipY, measured}
@@ -677,6 +728,7 @@ export class StudioPage {
 
   /** "Bodice (crop (top), funnel (neck), …)" for a designed module; moduleName for the others. */
   nameOf(m) {
+    if (typeof m.name === "string" && m.name) return m.name;
     if (!m.cut || m.source) return m.source ? m.source.pieceName : moduleName(m.kind, m.options);
     const label = MODULES[m.kind].label;
     const d = describeCut(m.kind, m.cut);
@@ -768,6 +820,11 @@ export class StudioPage {
 
   /** Commit a computed change. */
   commit(change, derived) {
+    if (Array.isArray(change.modules)) change.modules = change.modules.map(withIdentity);
+    if (Array.isArray(change.available)) change.available = change.available.map(withIdentity);
+    // the assembly undo stack holds assembly actions only: any other change to the pieces (a design,
+    // a ready-made look, a piece added by hand) starts it again, so an undo never undoes a design
+    if (change.modules && !this._assembling && !("assemblyUndo" in change)) change.assemblyUndo = [];
     for (const [k, v] of Object.entries(change)) {
       if (k === "bodyChangeCm") continue;
       this[k] = v;
@@ -792,7 +849,7 @@ export class StudioPage {
     const outfit = d.outfit;
     // the bands of the groups the outfit uses (an empty outfit: every group, as the fit card shows)
     const usedGroups = new Set(this.modules.map((m) => GROUP_OF[m.kind]));
-    const bandIds = [...new Set(Object.entries(d.groups).filter(([g]) => usedGroups.has(g) || !usedGroups.size).map(([, g]) => g.band || "made to measure"))];
+    const bandIds = [...new Set(Object.entries(d.groups).filter(([g]) => usedGroups.has(g) || !usedGroups.size).map(([, g]) => g.band || C.PAGE.madeToMeasure))];
     return clone({
       version: this.version,
       measurements: this.measurements,
@@ -801,7 +858,7 @@ export class StudioPage {
         mode: this.fit.mode,
         chosenBand: this.fit.band,
         followsMeasurements: this.fit.mode === "band" && !this.fit.band,
-        band: this.fit.mode === "measure" ? "made to measure" : bandIds.length === 1 ? bandIds[0] : bandIds.join(" and "),
+        band: this.fit.mode === "measure" ? C.PAGE.madeToMeasure : bandIds.length === 1 ? bandIds[0] : bandIds.join(C.PAGE.and),
         groups: this.groupsState(d.groups),
         adjustRangeCm: S.ADJUST_RANGE_CM,
       },
@@ -815,10 +872,18 @@ export class StudioPage {
         setAside: this.setAside.map((x) => ({ name: x.name, kind: x.module.kind, reason: x.reason })),
         empty: !this.modules.length,
       },
+      assembly: {
+        pieces: this.piecesInLook(),
+        available: this.availableRows(),
+        canUndo: this.assemblyUndo.length > 0,
+        saved: this.savedLooks().map((x) => ({ id: x.id, name: x.name, savedAt: x.savedAt })),
+        sample: { active: this.sample.active, id: this.sample.id },
+        status: this.status(),
+      },
       faces: { studioCloth: { side1: faceSpec(this.faces.side1, "side1").name, side2: faceSpec(this.faces.side2, "side2").name, choice: this.faces } },
       fabric: this.fabricState(d.fabric),
       diyKit: d.kit,
-      preview: { ...this.preview, bodySource: this.useScanBody && this.scanBody ? "your scan" : "mannequin from your measurements" },
+      preview: { ...this.preview, bodySource: this.useScanBody && this.scanBody ? C.PAGE.bodyScan : C.PAGE.bodyMannequin },
       scan: {
         status: this.scan.status,
         confidence: this.scan.confidence,
@@ -870,7 +935,7 @@ export class StudioPage {
       faces: clone(m.faces || this.faces),
       ...(m.cut ? { drape: m.drape || "medium" } : {}),
     }));
-    const meta = stored || { id: null, name: "This outfit", mode: "preset", scope: "new", parent: null, brief: { concept: "", silhouette: "" }, note: "", lookbook: { detail: "auto", movement: "auto" } };
+    const meta = stored || { id: null, name: C.PAGE.thisOutfit, mode: "preset", scope: "new", parent: null, brief: { concept: "", silhouette: "" }, note: "", lookbook: { detail: "auto", movement: "auto" } };
     const look = makeLook({ ...meta, pieces });
     if (!stored) look.id = null;
     return { look, outfitIndex: pick.map(({ i }) => i) };
@@ -918,7 +983,7 @@ export class StudioPage {
       g.draftsNothing = true;
       // a body beyond band F: say why no band fits, not "so these pieces are drafted made to measure"
       const why = g.mode === "measure" && this.fit.mode === "band" ? g.suggestionNote : g.note;
-      g.note = `${why ? `${why} ` : ""}${listAnd(aside)} can't be drafted for you yet, so ${aside.length > 1 ? "they are" : "it is"} set aside.`;
+      g.note = C.FIT.setAsideGroup(why, aside);
     }
     return out;
   }
@@ -929,9 +994,12 @@ export class StudioPage {
     const faces = this.facesOf(this.modules, this.faces, i);
     return {
       index: i,
+      uid: m.uid,
       kind: m.kind,
       name: this.nameOf(m),
       options: m.options,
+      faceOut: m.faceOut || "side1",
+      reversible: m.reversible !== false,
       design: m.cut && !m.source ? {
         look: m.look || null,
         describe: describeCut(m.kind, m.cut),
@@ -940,7 +1008,7 @@ export class StudioPage {
         pattern: d ? d.patternStatus || "drafted" : null,
         concept: d && Array.isArray(d.conceptFeatures) ? d.conceptFeatures.filter((f) => f.status === "C").map((f) => f.label) : [],
       } : null,
-      madeBy: m.source ? { designer: m.source.designer, designerName: m.source.designerName, pieceId: m.source.pieceId, pieceName: m.source.pieceName, url: m.source.url, offer: this.offerFor(m, d) } : "you, from the studio pattern",
+      madeBy: m.source ? { designer: m.source.designer, designerName: m.source.designerName, pieceId: m.source.pieceId, pieceName: m.source.pieceName, url: m.source.url, offer: this.offerFor(m, d) } : C.PAGE.madeByYou,
       faces: { side1: faces.side1.name, side2: faces.side2.name, ownCloth: !!m.faces },
       band: d ? d.band : null,
       fitMode: d ? d.fitMode : null,
@@ -964,16 +1032,16 @@ export class StudioPage {
     const src = m.source;
     const short = src.designerName.replace(/^SZUGAR × /, "");
     const mtm = src.madeToMeasure;
-    const mtmText = mtm ? `made to measure at ${short} for £${mtm.priceGBP}${mtm.weeks ? `, about ${mtm.weeks} weeks` : ""}` : null;
+    const mtmText = mtm ? C.COLLECTIVE_TEXT.mtm(short, mtm.priceGBP, mtm.weeks) : null;
     if (!d) return null;
     if (d.fitMode === "measure") {
-      return mtm ? { madeToMeasure: true, priceGBP: mtm.priceGBP, weeks: mtm.weeks, says: `Made to measure for you: ${mtmText}.` }
-        : { madeToMeasure: true, priceGBP: null, weeks: null, says: `${short} does not list a made-to-measure price for this piece; ask at its shop.` };
+      return mtm ? { madeToMeasure: true, priceGBP: mtm.priceGBP, weeks: mtm.weeks, says: C.COLLECTIVE_TEXT.mtmForYou(mtmText) }
+        : { madeToMeasure: true, priceGBP: null, weeks: null, says: C.COLLECTIVE_TEXT.noMtmPrice(short) };
     }
     const b = src.bands && src.bands[d.band];
-    if (b && b.stock > 0) return { band: d.band, stock: b.stock, priceGBP: b.priceGBP, inStock: true, says: `Band ${d.band} at ${short}: £${b.priceGBP}, ${b.stock} in stock.` };
-    const none = b ? `${short} has none in band ${d.band} in stock right now` : `${short} does not make this piece in band ${d.band}`;
-    return { band: d.band, stock: b ? b.stock : 0, priceGBP: b ? b.priceGBP : null, inStock: false, says: `${none}${mtmText ? `; it can be ${mtmText}` : ""}.` };
+    if (b && b.stock > 0) return { band: d.band, stock: b.stock, priceGBP: b.priceGBP, inStock: true, says: C.COLLECTIVE_TEXT.inStock(d.band, short, b.priceGBP, b.stock) };
+    const none = b ? C.COLLECTIVE_TEXT.noneInStock(short, d.band) : C.COLLECTIVE_TEXT.notMade(short, d.band);
+    return { band: d.band, stock: b ? b.stock : 0, priceGBP: b ? b.priceGBP : null, inStock: false, says: C.COLLECTIVE_TEXT.offerTail(none, mtmText) };
   }
 
   fabricState(fab) {
@@ -1023,23 +1091,23 @@ export class StudioPage {
       }).filter((p) => p.inYourFit);
       return {
         id: d.id, name: d.name, url: d.url, look: d.look, status: c.status, reason: c.reason, piecesInYourFit: pieces,
-        ...(c.status === "idle" ? { note: `Not loaded: the page reads ${d.name}'s catalogue only when the visitor presses "Show pieces from the collective". You can also ask ${d.name} through its assistant.` } : {}),
+        ...(c.status === "idle" ? { note: C.COLLECTIVE_TEXT.notLoaded(d.name) } : {}),
       };
     });
   }
 
   pageFacts() {
     return {
-      units: "All figures are centimetres.",
-      privacy: `The studio uploads nothing: scan files are measured in the visitor's browser. The assistant sends the chat, and the page figures it reads, to the AI provider the visitor chose. The visitor's figures and outfit are kept in this browser tab only (sessionStorage), until the tab is closed or they press Start again. A scan file they use stays on this device (IndexedDB, never uploaded) so a reload can show it: Forget my scan or Start again deletes it, and so does the next visit after the tab is closed. The page contacts the collective designers' sites only when the visitor presses 'Show pieces from the collective' (it reads their public catalogues; nothing about the visitor is sent). A question to a designer or to The Remnant Room goes to that site's assistant only after the visitor allows it on a card. ${PRIVACY_PHOTOS} They stay in this browser tab (sessionStorage) until the tab is closed or the visitor presses Forget photos or Start again, and they are never sent to SZUGAR, the designers or the shop.`,
-      standard: `SZUGAR Fit Standard ${S.STANDARD_VERSION}: bands A-F, each two UK sizes and 10 cm of bust, waist and hip. A band piece is drafted at the top of its band and its adjusters take it in by up to ${S.ADJUST_RANGE_CM} cm. Made to measure is drafted at your measurement + ${S.ADJUST_RANGE_CM / 2} cm and worn at the middle setting, so it lets out or takes in ${S.ADJUST_RANGE_CM / 2} cm.`,
-      joins: Object.values(S.JOINS).map((j) => `${j.name}: ${j.where} Fastening: ${j.fastening}.`),
-      adjusters: Object.values(S.ADJUSTERS).map((a) => `${a.name}: ${a.how}`),
-      reversible: "Every piece is two full layers, side 1 (a statement finish or a plain) and side 2 (a matte plain), sewn with the seams inside, so it can be worn either way out.",
-      printing: "Print at 100% (actual size) and check the 5 cm test square before taping pages together. Paper: A4 or US Letter.",
+      units: C.FACTS.units,
+      privacy: C.FACTS.privacy(PRIVACY_PHOTOS),
+      standard: C.FACTS.standard(S.STANDARD_VERSION, S.ADJUST_RANGE_CM),
+      joins: Object.values(S.JOINS).map((j) => C.FACTS.join(j.name, j.where, j.fastening)),
+      adjusters: Object.values(S.ADJUSTERS).map((a) => C.FACTS.adjuster(a.name, a.how)),
+      reversible: C.FACTS.reversible,
+      printing: C.FACTS.printing,
       advice: TOILE_ADVICE,
       collective: COLLECTIVE.map((d) => ({ name: d.name, url: d.url, look: d.look, fictional: true })),
-      fabricShop: SITE.fabricShopUrl ? { name: SITE.fabricShopName, url: SITE.fabricShopUrl, sells: "deadstock fabric, including reversible pairs (a statement face and a matte plain of similar weight)" } : null,
+      fabricShop: SITE.fabricShopUrl ? { name: SITE.fabricShopName, url: SITE.fabricShopUrl, sells: C.FACTS.fabricShopSells } : null,
       patternShop: SITE.patternShopUrl ? { label: SITE.patternShopLabel, url: SITE.patternShopUrl } : null,
     };
   }
@@ -1050,14 +1118,14 @@ export class StudioPage {
    */
   estimateOutfit(input) {
     const p = input;
-    if (!isPlainObject(p)) return refuse("input", "Give measurements and modules.");
+    if (!isPlainObject(p)) return refuse("input", C.PAGE_REFUSE.estimateInput);
     for (const key of Object.keys(p)) {
-      if (!["measurements", "modules", "fit", "fabricWidthCm"].includes(key)) return refuse(key, `"${key}" is not something this estimate uses.`);
+      if (!["measurements", "modules", "fit", "fabricWidthCm"].includes(key)) return refuse(key, C.PAGE_REFUSE.estimateField(key));
     }
     const m = this.checkMeasurements(p.measurements, {}, { all: true });
     if (!m.ok) return m;
-    if (!Array.isArray(p.modules) || !p.modules.length) return refuse("modules", "Give at least one module, such as {kind: \"skirt-base\"}.");
-    if (p.modules.length > MAX_MODULES) return refuse("modules", `At most ${MAX_MODULES} modules.`);
+    if (!Array.isArray(p.modules) || !p.modules.length) return refuse("modules", C.PAGE_REFUSE.estimateModules);
+    if (p.modules.length > MAX_MODULES) return refuse("modules", C.PAGE_REFUSE.atMostModules(MAX_MODULES));
     const modules = [];
     for (let i = 0; i < p.modules.length; i++) {
       const r = this.checkModule(p.modules[i], `modules[${i}]`);
@@ -1068,7 +1136,7 @@ export class StudioPage {
     if (fit.ok === false) return fit;
     let widthCm = DEFAULT_FABRIC_WIDTH;
     if (p.fabricWidthCm != null) {
-      if (!isNum(p.fabricWidthCm) || p.fabricWidthCm < 70 || p.fabricWidthCm > 300) return refuse("fabricWidthCm", "Fabric width must be between 70 and 300 cm.");
+      if (!isNum(p.fabricWidthCm) || p.fabricWidthCm < 70 || p.fabricWidthCm > 300) return refuse("fabricWidthCm", C.PAGE_REFUSE.fabricWidth);
       widthCm = p.fabricWidthCm;
     }
     const r = this.compute({ measurements: m.measurements, fit: fit.fit || fit, modules, faces: presetFaces(null), fabric: { widthCm, directional: false }, bodyChangeCm: 0 });
@@ -1096,48 +1164,48 @@ export class StudioPage {
 
   /** Merge and check measurements. opts.all: every required one must be given. */
   checkMeasurements(partial, base, opts = {}) {
-    if (!isPlainObject(partial)) return refuse("measurements", "Measurements must be given by name, in centimetres.");
+    if (!isPlainObject(partial)) return refuse("measurements", C.PAGE_REFUSE.measurementsShape);
     const next = { ...base };
     for (const [key, raw] of Object.entries(partial)) {
-      if (!MEASUREMENT_KEYS.includes(key)) return refuse(key, `"${key}" is not a measurement this studio uses. Use: ${MEASUREMENT_KEYS.join(", ")}.`);
+      if (!MEASUREMENT_KEYS.includes(key)) return refuse(key, C.PAGE_REFUSE.notMeasurement(key, MEASUREMENT_KEYS));
       if ((raw === null || raw === "") && OPTIONAL_MEASUREMENTS.includes(key)) { delete next[key]; continue; }
       const value = typeof raw === "string" && raw.trim() !== "" ? Number(raw) : raw;
-      if (!isNum(value)) return refuse(key, `${MEASUREMENT_LABELS[key]} needs a number in centimetres.`);
+      if (!isNum(value)) return refuse(key, C.PAGE_REFUSE.needsNumber(MEASUREMENT_LABELS[key]));
       const [lo, hi] = BODY_LIMITS[key];
-      if (value < lo || value > hi) return refuse(key, `${MEASUREMENT_LABELS[key]} should be between ${lo} and ${hi} cm. Please check it.`);
+      if (value < lo || value > hi) return refuse(key, C.PAGE_REFUSE.between(MEASUREMENT_LABELS[key], lo, hi));
       next[key] = round1(value);
     }
     for (const key of REQUIRED_MEASUREMENTS) {
-      if (!isNum(next[key])) return refuse(key, `${MEASUREMENT_LABELS[key]} is needed, in centimetres.`);
+      if (!isNum(next[key])) return refuse(key, C.PAGE_REFUSE.needed(MEASUREMENT_LABELS[key]));
     }
-    if (next.hip < next.waist - 12) return refuse("hip", `Hip (${fmt(next.hip)}) is much smaller than waist (${fmt(next.waist)}). Measure the hip round the fullest part of the seat.`);
+    if (next.hip < next.waist - 12) return refuse("hip", C.PAGE_REFUSE.hipSmall(fmt(next.hip), fmt(next.waist)));
     return { ok: true, measurements: next };
   }
 
   checkFit(input) {
-    if (!isPlainObject(input)) return refuse("fit", "Fit must be {mode: 'band', band} or {mode: 'measure'}.");
-    for (const k of Object.keys(input)) if (k !== "mode" && k !== "band") return refuse(k, `"${k}" is not part of a fit choice.`);
+    if (!isPlainObject(input)) return refuse("fit", C.PAGE_REFUSE.fitShape);
+    for (const k of Object.keys(input)) if (k !== "mode" && k !== "band") return refuse(k, C.PAGE_REFUSE.fitField(k));
     if (input.mode === "measure") {
       // made to measure has no band to choose (it is drafted from the measurements), so a band given with it is ignored
       return { ok: true, fit: { mode: "measure", band: null } };
     }
-    if (input.mode !== "band") return refuse("mode", "Fit mode must be band or measure.");
+    if (input.mode !== "band") return refuse("mode", C.PAGE_REFUSE.fitMode);
     const band = input.band == null || input.band === "auto" ? null : input.band;
-    if (band !== null && !BAND_IDS.includes(band)) return refuse("band", "Choose a band from A to F, or auto for the band your measurements suggest.");
+    if (band !== null && !BAND_IDS.includes(band)) return refuse("band", C.PAGE_REFUSE.band);
     return { ok: true, fit: { mode: "band", band } };
   }
 
   checkModule(input, field = "") {
     const at = (k) => (field ? `${field}.${k}` : k);
-    if (!isPlainObject(input)) return refuse(field || "kind", "A piece needs a kind, such as skirt-base.");
-    for (const k of Object.keys(input)) if (k !== "kind" && k !== "options") return refuse(at(k), `"${k}" is not part of a piece. Give kind and options.`);
-    if (!Object.hasOwn(MODULES, input.kind)) return refuse(at("kind"), `Kind must be one of: ${KINDS.join(", ")}.`);
+    if (!isPlainObject(input)) return refuse(field || "kind", C.PAGE_REFUSE.pieceKind);
+    for (const k of Object.keys(input)) if (k !== "kind" && k !== "options") return refuse(at(k), C.PAGE_REFUSE.pieceField(k));
+    if (!Object.hasOwn(MODULES, input.kind)) return refuse(at("kind"), C.PAGE_REFUSE.kindOneOf(KINDS));
     const spec = MODULES[input.kind];
-    if (input.options != null && !isPlainObject(input.options)) return refuse(at("options"), "Options must be given by name.");
+    if (input.options != null && !isPlainObject(input.options)) return refuse(at("options"), C.PAGE_REFUSE.optionsByName);
     const options = { ...spec.defaults };
     for (const [k, v] of Object.entries(input.options || {})) {
-      if (!Object.hasOwn(spec.options, k)) return refuse(at(`options.${k}`), `A ${spec.label.toLowerCase()} has no "${k}" option${Object.keys(spec.options).length ? `; it has ${Object.keys(spec.options).join(" and ")}` : ""}.`);
-      if (!spec.options[k].includes(v)) return refuse(at(`options.${k}`), `${spec.label}: ${k} must be one of ${spec.options[k].join(", ")}.`);
+      if (!Object.hasOwn(spec.options, k)) return refuse(at(`options.${k}`), C.PAGE_REFUSE.noOption(spec.label, k, Object.keys(spec.options)));
+      if (!spec.options[k].includes(v)) return refuse(at(`options.${k}`), C.PAGE_REFUSE.optionOneOf(spec.label, k, spec.options[k]));
       options[k] = v;
     }
     return { ok: true, kind: input.kind, options };
@@ -1145,7 +1213,7 @@ export class StudioPage {
 
   checkIndex(index) {
     if (!Number.isInteger(index) || index < 0 || index >= this.modules.length) {
-      return refuse("index", this.modules.length ? `There is no piece ${index}. The outfit has pieces 0 to ${this.modules.length - 1}.` : "The outfit is empty.");
+      return refuse("index", C.PAGE_REFUSE.noIndex(index, this.modules.length));
     }
     return { ok: true };
   }
@@ -1177,16 +1245,16 @@ export class StudioPage {
     const notes = [];
     if (setAside.length) {
       result.setAside = setAside.map((x) => ({ name: x.name, reason: x.reason }));
-      notes.push(setAsideNote(setAside, "Your measurements are saved.", "your measurements"));
+      notes.push(setAsideNote(setAside, C.OUTFIT_NOTES.measurementsSaved, C.OUTFIT_NOTES.byMeasurements));
     }
     if (back.length) {
       result.putBack = back;
-      notes.push(putBackNote(back, "for these measurements", tightFor(r.derived.groups, put.backKinds)));
+      notes.push(putBackNote(back, C.OUTFIT_NOTES.forMeasurements, tightFor(r.derived.groups, put.backKinds)));
     }
     if (scanDropped) {
       result.scanBodyDropped = true;
       const kept = ["bodyRise", "shoulder"].filter((k) => isNum(m.measurements[k]) && !(k in partial)).map((k) => `${MEASUREMENT_LABELS[k].toLowerCase()} ${fmt(m.measurements[k])}`);
-      notes.push(`These measurements now differ from your scan, so the 3D preview shows a mannequin built from them; "Use these measurements" under the scan brings your scan back.${kept.length ? ` Kept from your scan: ${kept.join(", ")}.` : ""}`);
+      notes.push(C.OUTFIT_NOTES.scanDropped(kept));
     }
     if (notes.length) result.note = notes.join(" ");
     return result;
@@ -1263,25 +1331,25 @@ export class StudioPage {
     const notes = [];
     if (setAside.length) {
       result.setAside = setAside.map((x) => ({ name: x.name, reason: x.reason }));
-      notes.push(setAsideNote(setAside, f.fit.mode === "measure" ? "Made to measure is chosen." : "Your fit follows your measurements again.", "a fit or new measurements"));
+      notes.push(setAsideNote(setAside, f.fit.mode === "measure" ? C.OUTFIT_NOTES.measureChosen : C.OUTFIT_NOTES.followsAgain, C.OUTFIT_NOTES.byFit));
     }
-    if (put.back.length) { result.putBack = put.back; notes.push(putBackNote(put.back, f.fit.mode === "measure" ? "made to measure" : f.fit.band ? `in band ${f.fit.band}` : "in your suggested bands", tightFor(put.r.derived.groups, put.backKinds))); }
+    if (put.back.length) { result.putBack = put.back; notes.push(putBackNote(put.back, f.fit.mode === "measure" ? C.OUTFIT_NOTES.inMeasure : f.fit.band ? C.OUTFIT_NOTES.inBand(f.fit.band) : C.OUTFIT_NOTES.inSuggested, tightFor(put.r.derived.groups, put.backKinds))); }
     if (notes.length) result.note = notes.join(" ");
     return result;
   }
 
   /** Add a piece. source = {designer, pieceId} adds a collective piece in its designer's cloth. */
   addModule(input) {
-    if (!isPlainObject(input)) return refuse("module", "A piece needs a kind, or a designer and pieceId from the collective.");
-    if (this.modules.length >= MAX_MODULES) return refuse("module", `An outfit holds at most ${MAX_MODULES} pieces here. Remove one first.`);
+    if (!isPlainObject(input)) return refuse("module", C.PAGE_REFUSE.module);
+    if (this.modules.length >= MAX_MODULES) return refuse("module", C.PAGE_REFUSE.outfitFull(MAX_MODULES));
     const { source, ...rest } = input;
     let mod;
     if (source != null) {
       const s = this.findCollectivePiece(source);
       if (!s.ok) return s;
-      if (rest.kind != null && rest.kind !== s.piece.kind) return refuse("kind", `${s.piece.name} is a ${MODULES[s.piece.kind].label.toLowerCase()}, not a ${rest.kind}.`);
+      if (rest.kind != null && rest.kind !== s.piece.kind) return refuse("kind", C.PAGE_REFUSE.notKind(s.piece.name, MODULES[s.piece.kind].label, rest.kind));
       if (rest.options != null && JSON.stringify({ ...s.piece.options }) !== JSON.stringify({ ...s.piece.options, ...rest.options })) {
-        return refuse("options", `${s.piece.name} comes as ${optionsText(s.piece.kind, s.piece.options) || "it is"}; its designer sets the options.`);
+        return refuse("options", C.PAGE_REFUSE.designerOptions(s.piece.name, optionsText(s.piece.kind, s.piece.options)));
       }
       mod = {
         kind: s.piece.kind, options: { ...s.piece.options }, faces: null,
@@ -1303,8 +1371,8 @@ export class StudioPage {
     const i = this.checkIndex(index);
     if (!i.ok) return i;
     const m = this.modules[index];
-    if (m.source) return refuse("index", `${m.source.pieceName} is ${m.source.designerName}'s design, so its options are fixed. Add a studio piece of that kind to choose your own.`);
-    if (!isPlainObject(options)) return refuse("options", "Options must be given by name.");
+    if (m.source) return refuse("index", C.PAGE_REFUSE.fixedOptions(m.source.pieceName, m.source.designerName));
+    if (!isPlainObject(options)) return refuse("options", C.PAGE_REFUSE.optionsByName);
     const c = this.checkModule({ kind: m.kind, options: { ...m.options, ...options } });
     if (!c.ok) return c;
     if (m.cut) return this.updateDesignedModule(index, c.options);
@@ -1372,7 +1440,7 @@ export class StudioPage {
   /** Replace the outfit with one of the ready-made outfits. */
   usePreset(id) {
     const preset = this.presets.find((p) => p.id === id);
-    if (!preset) return refuse("preset", `Preset must be one of: ${this.presets.map((p) => p.id).join(", ")}.`);
+    if (!preset) return refuse("preset", C.PAGE_REFUSE.presetOneOf(this.presets.map((p) => p.id)));
     // a designed preset goes through the design rules and becomes a look; a legacy one keeps its options
     // an example look brings its own studio cloth (STUDIO_FACES[id]), so a piece added to it matches
     // the look; a legacy preset keeps the visitor's current cloth
@@ -1381,11 +1449,12 @@ export class StudioPage {
     if (!st.ok) return st;
     // a ready-made outfit replaces the whole outfit, pieces set aside included; cleared in the
     // same commit, so nothing that listens to the page sees the old set-aside list
-    const change = { modules: st.modules, setAside: [], lookId: st.look ? st.look.id : null, selection: null };
+    const change = { modules: st.modules, setAside: [], lookId: st.look ? st.look.id : null, selection: null, available: [] };
     if (designed) change.faces = st.faces;
     if (st.look) change.looks = pushLook(this.looks, st.look);
     const r = this.compute(change);
     if (!r.ok) return r;
+    this.sample = { ...this.sample, active: false, id: null };
     return this.commit(change, r.derived);
   }
 
@@ -1406,7 +1475,7 @@ export class StudioPage {
     const i = this.checkIndex(index);
     if (!i.ok) return i;
     const m = this.modules[index];
-    if (m.source) return refuse("index", `${m.source.pieceName} is made by ${m.source.designerName} in its own cloth (${m.source.faces.side1.name} / ${m.source.faces.side2.name}).`);
+    if (m.source) return refuse("index", C.PAGE_REFUSE.ownCloth(m.source.pieceName, m.source.designerName, m.source.faces.side1.name, m.source.faces.side2.name));
     let own = null;
     if (faces !== null) {
       const c = checkFaceChoice(faces, m.faces || this.faces);
@@ -1420,16 +1489,16 @@ export class StudioPage {
 
   /** Fabric width and one-way print, used for the metres of both faces. */
   setFabric(partial) {
-    if (!isPlainObject(partial)) return refuse("fabric", "Give widthCm and/or directional.");
+    if (!isPlainObject(partial)) return refuse("fabric", C.PAGE_REFUSE.fabricShape);
     const next = { ...this.fabric };
-    for (const k of Object.keys(partial)) if (k !== "widthCm" && k !== "directional") return refuse(k, `"${k}" is not a fabric setting. Use widthCm or directional.`);
+    for (const k of Object.keys(partial)) if (k !== "widthCm" && k !== "directional") return refuse(k, C.PAGE_REFUSE.fabricField(k));
     if ("widthCm" in partial) {
       const v = typeof partial.widthCm === "string" ? Number(partial.widthCm) : partial.widthCm;
-      if (!isNum(v) || v < 70 || v > 300) return refuse("widthCm", "Fabric width must be between 70 and 300 cm.");
+      if (!isNum(v) || v < 70 || v > 300) return refuse("widthCm", C.PAGE_REFUSE.fabricWidth);
       next.widthCm = round1(v);
     }
     if ("directional" in partial) {
-      if (typeof partial.directional !== "boolean") return refuse("directional", "directional must be true or false.");
+      if (typeof partial.directional !== "boolean") return refuse("directional", C.PAGE_REFUSE.directional);
       next.directional = partial.directional;
     }
     const r = this.compute({ fabric: next });
@@ -1445,35 +1514,39 @@ export class StudioPage {
    * back to false when the visitor closes it).
    */
   setPreview(partial) {
-    if (!isPlainObject(partial)) return refuse("preview", "Give motion, face, bodyChangeCm, autoRotate, outline and/or lookbook.");
+    if (!isPlainObject(partial)) return refuse("preview", C.PAGE_REFUSE.previewShape);
     const next = { ...this.preview };
-    for (const k of Object.keys(partial)) if (!["motion", "face", "bodyChangeCm", "autoRotate", "outline", "lookbook"].includes(k)) return refuse(k, `"${k}" is not a preview setting.`);
+    for (const k of Object.keys(partial)) if (!["motion", "face", "bodyChangeCm", "autoRotate", "outline", "lookbook", "shot"].includes(k)) return refuse(k, C.PAGE_REFUSE.previewField(k));
+    if ("shot" in partial && !SHOTS.includes(partial.shot)) return refuse("shot", C.PAGE_REFUSE.shotOneOf(SHOTS));
     for (const k of ["outline", "lookbook"]) {
       if (!(k in partial)) continue;
-      if (typeof partial[k] !== "boolean") return refuse(k, `${k} must be true or false.`);
+      if (typeof partial[k] !== "boolean") return refuse(k, C.PAGE_REFUSE.trueFalse(k));
       next[k] = partial[k];
     }
-    if (partial.lookbook === true && !(this.derived && this.derived.worn.length)) return refuse("lookbook", "There is nothing on the figure to make a lookbook of yet. Design a look or choose one first.");
+    if (partial.lookbook === true && !(this.derived && this.derived.worn.length)) return refuse("lookbook", C.PAGE_REFUSE.nothingForLookbook);
     if ("motion" in partial) {
-      if (!MOTIONS.includes(partial.motion)) return refuse("motion", "Movement must be still, sway or walk.");
+      if (!MOTIONS.includes(partial.motion)) return refuse("motion", C.PAGE_REFUSE.motion);
       next.motion = partial.motion;
     }
     if ("face" in partial) {
-      if (partial.face !== "side1" && partial.face !== "side2") return refuse("face", "Face must be side1 (print out) or side2 (plain out).");
+      if (partial.face !== "side1" && partial.face !== "side2") return refuse("face", C.PAGE_REFUSE.face);
       next.face = partial.face;
     }
+    if ("shot" in partial) next.shot = partial.shot;
     if ("autoRotate" in partial) {
-      if (typeof partial.autoRotate !== "boolean") return refuse("autoRotate", "autoRotate must be true or false.");
+      if (typeof partial.autoRotate !== "boolean") return refuse("autoRotate", C.PAGE_REFUSE.trueFalse("autoRotate"));
       next.autoRotate = partial.autoRotate;
     }
     let report = this.derived ? this.derived.fitReport : [];
     if ("bodyChangeCm" in partial) {
       const v = typeof partial.bodyChangeCm === "string" ? Number(partial.bodyChangeCm) : partial.bodyChangeCm;
-      if (!isNum(v) || v < BODY_CHANGE_CM[0] || v > BODY_CHANGE_CM[1]) return refuse("bodyChangeCm", `Body change must be between ${BODY_CHANGE_CM[0]} and ${BODY_CHANGE_CM[1]} cm.`);
+      if (!isNum(v) || v < BODY_CHANGE_CM[0] || v > BODY_CHANGE_CM[1]) return refuse("bodyChangeCm", C.PAGE_REFUSE.bodyChange(BODY_CHANGE_CM[0], BODY_CHANGE_CM[1]));
       next.bodyChangeCm = round1(v);
       if (this.derived && this.derived.drafts.length) report = withoutMeasureFor(this.fitReportFor(this.derived.drafts, this.measurements, next.bodyChangeCm), this.derived.noMeasure);
     }
     this.preview = next;
+    // the whole-outfit face (until the assistant's tools move to per-piece reverse): every reversible piece turns
+    if ("face" in partial) this.modules = this.modules.map((m) => (m.reversible === false ? m : { ...m, faceOut: partial.face }));
     if (this.derived) this.derived = { ...this.derived, fitReport: report };
     this.version += 1;
     this.emit();
@@ -1489,21 +1562,21 @@ export class StudioPage {
   // ---------- the collective ----------
 
   findCollectivePiece(source) {
-    if (!isPlainObject(source)) return refuse("source", "Name the designer and the pieceId.");
+    if (!isPlainObject(source)) return refuse("source", C.PAGE_REFUSE.source);
     const designer = COLLECTIVE.find((d) => d.id === source.designer);
-    if (!designer) return refuse("source.designer", `Designer must be one of: ${COLLECTIVE.map((d) => d.id).join(", ")}.`);
+    if (!designer) return refuse("source.designer", C.PAGE_REFUSE.designerOneOf(COLLECTIVE.map((d) => d.id)));
     const c = this.collective[designer.id];
-    if (c.status === "idle") return refuse("source.designer", `${designer.name}'s catalogue is not loaded on this page yet: the visitor can press "Show pieces from the collective" (the page contacts the designers only when asked), then try it on.`);
-    if (c.status !== "ready") return refuse("source.designer", `${designer.name}'s catalogue has not loaded on this page${c.reason ? ` (${c.reason})` : ""}, so its pieces cannot be added here yet.`);
+    if (c.status === "idle") return refuse("source.designer", C.PAGE_REFUSE.catalogueIdle(designer.name));
+    if (c.status !== "ready") return refuse("source.designer", C.PAGE_REFUSE.catalogueNotReady(designer.name, c.reason));
     const piece = c.pieces.find((p) => p.id === source.pieceId);
-    if (!piece) return refuse("source.pieceId", `${designer.name} has no piece "${source.pieceId}". Its pieces: ${c.pieces.map((p) => p.id).join(", ")}.`);
+    if (!piece) return refuse("source.pieceId", C.PAGE_REFUSE.noDesignerPiece(designer.name, source.pieceId, c.pieces.map((p) => p.id)));
     return { ok: true, designer, piece };
   }
 
   /** Keep a designer's catalogue (fetched by the view). */
   receiveCatalogue(designerId, data, via = "catalogue.json") {
     const designer = COLLECTIVE.find((d) => d.id === designerId);
-    if (!designer) return refuse("designer", "Unknown designer.");
+    if (!designer) return refuse("designer", C.PAGE_REFUSE.unknownDesigner);
     const n = normaliseCatalogue(designer, data);
     this.collective[designerId] = n.ok
       ? { status: "ready", via, reason: null, pieces: n.pieces }
@@ -1537,7 +1610,7 @@ export class StudioPage {
    */
   holdScanResult(result) {
     if (!result || !result.ok) {
-      const reason = result && result.reason ? result.reason : "The scan could not be read.";
+      const reason = result && result.reason ? result.reason : C.PAGE_REFUSE.scanUnread;
       if (this.scan.status === "measured") this.scan = { ...this.scan, lastFailed: reason };
       else {
         this.scan = { status: "failed", confidence: null, notes: [reason], warnings: [], measured: null };
@@ -1563,7 +1636,7 @@ export class StudioPage {
 
   /** Copy the scan's figures into the measurements and show the scan in the preview. */
   useScanMeasurements() {
-    if (this.scan.status !== "measured" || !this.scan.measured) return refuse("scan", "There is no measured scan to use yet.");
+    if (this.scan.status !== "measured" || !this.scan.measured) return refuse("scan", C.PAGE_REFUSE.noScan);
     const m = this.scan.measured;
     const next = {};
     // An arm or leg figure the studio can't draft with (a scan can misread a limb) is left
@@ -1581,8 +1654,8 @@ export class StudioPage {
     const notes = result.note ? [result.note] : [];
     if (leftOut.length) {
       result.leftOut = leftOut.map((x) => x.key);
-      const words = leftOut.map((x) => `${MEASUREMENT_LABELS[x.key].toLowerCase()} (${fmt(x.value)}; the studio drafts for ${x.lo} to ${x.hi} cm)`);
-      notes.push(`Left out of your scan: ${words.join(" and ")}. ${leftOut.length > 1 ? "Typical proportions are" : "A typical proportion is"} used instead; measure with a tape and type ${leftOut.length > 1 ? "them" : "it"} in if you can.`);
+      const words = leftOut.map((x) => C.OUTFIT_NOTES.leftOutWord(MEASUREMENT_LABELS[x.key].toLowerCase(), fmt(x.value), x.lo, x.hi));
+      notes.push(C.OUTFIT_NOTES.leftOut(words, leftOut.length));
     }
     if (this.scanMesh) {
       this.scanBodyCount += 1;
@@ -1620,13 +1693,17 @@ export class StudioPage {
       optionsSet: null,
       designIntent: "create",
       selection: null,
+      available: [],
+      assemblyUndo: [],
     };
     const r = this.compute({ ...change, bodyChangeCm: 0 });
     if (!r.ok) return r;
     this.measurementSource = "starter";
     this.references.forget();
     this.enginePattern = null;
-    this.preview = { ...this.preview, face: "side1", bodyChangeCm: 0, autoRotate: false, outline: false, lookbook: false };
+    this.preview = { ...this.preview, face: "side1", bodyChangeCm: 0, autoRotate: false, outline: false, lookbook: false, shot: "front" };
+    this.sample = { ...this.sample, active: false, id: null };
+    this.reversedUids = new Set();
     this.scan = { status: "none", confidence: null, notes: [], warnings: [], measured: null };
     this.scanMesh = null;
     this.scanBody = null;
@@ -1652,11 +1729,15 @@ export class StudioPage {
       measurements: this.measurements,
       measurementSource: this.measurementSource,
       fit: this.fit,
-      modules: this.modules,
+      modules: this.modules.map(savedModule),
       setAside: this.setAside,
       faces: this.faces,
       fabric: this.fabric,
-      preview: { face: this.preview.face, bodyChangeCm: this.preview.bodyChangeCm, autoRotate: this.preview.autoRotate, outline: this.preview.outline },
+      // assembly: the shelf, the undo stack (each entry the pieces before and after) and the prepared example
+      available: this.available.map(savedModule),
+      assemblyUndo: this.assemblyUndo.map((e) => ({ op: e.op, uid: e.uid || null, before: { modules: e.before.modules.map(savedModule), available: e.before.available.map(savedModule) } })),
+      sample: { active: this.sample.active, id: this.sample.id },
+      preview: { face: this.preview.face, bodyChangeCm: this.preview.bodyChangeCm, autoRotate: this.preview.autoRotate, outline: this.preview.outline, shot: this.preview.shot },
       scan: sc.status === "measured" ? { status: sc.status, confidence: sc.confidence, figureConfidence: sc.figureConfidence, notes: sc.notes, warnings: sc.warnings, measured: sc.measured, waistY: sc.waistY, hipY: sc.hipY } : null,
       useScanBody: this.useScanBody && !!this.scanBody,
     });
@@ -1668,7 +1749,7 @@ export class StudioPage {
    * and an outfit that can't be drafted any more is dropped as a whole. Returns {ok, wantsScanBody}.
    */
   restore(snap) {
-    if (!isPlainObject(snap) || snap.v !== SNAPSHOT_VERSION) return refuse("snapshot", "Nothing to restore.");
+    if (!isPlainObject(snap) || snap.v !== SNAPSHOT_VERSION) return refuse("snapshot", C.PAGE_REFUSE.nothingToRestore);
     const m = this.checkMeasurements(snap.measurements, {}, { all: true });
     if (!m.ok) return m;
     const change = { measurements: m.measurements };
@@ -1689,8 +1770,17 @@ export class StudioPage {
       ? snap.setAside.slice(0, MAX_MODULES).map((x) => (isPlainObject(x) && typeof x.name === "string" && typeof x.reason === "string" ? { module: this.checkSavedModule(x.module), name: x.name.slice(0, 120), reason: x.reason.slice(0, 600) } : null)).filter((x) => x && x.module)
       : [];
     this.restoreDesign(snap, change.modules || this.modules);
+    // assembly: the shelf and the undo stack, each piece checked like a saved one
+    const checkList = (list) => (Array.isArray(list) ? list.slice(0, MAX_MODULES).map((x) => this.checkSavedModule(x)).filter(Boolean) : []);
+    change.available = checkList(snap.available);
+    change.assemblyUndo = Array.isArray(snap.assemblyUndo)
+      ? snap.assemblyUndo.slice(-MAX_UNDO).filter((e) => isPlainObject(e) && VERBS.includes(e.op) && isPlainObject(e.before))
+        .map((e) => ({ op: e.op, uid: typeof e.uid === "string" ? e.uid : null, before: { modules: checkList(e.before.modules), available: checkList(e.before.available) } }))
+      : [];
+    if (isPlainObject(snap.sample) && snap.sample.active === true && (snap.sample.id === "hero")) this.sample = { ...this.sample, active: true, id: "hero" };
     const p = snap.preview;
     if (isPlainObject(p)) {
+      if (SHOTS.includes(p.shot)) this.preview.shot = p.shot;
       if (typeof p.outline === "boolean") this.preview.outline = p.outline;
       if (p.face === "side1" || p.face === "side2") this.preview.face = p.face;
       if (typeof p.autoRotate === "boolean") this.preview.autoRotate = p.autoRotate;
@@ -1715,6 +1805,22 @@ export class StudioPage {
 
   /** A saved outfit piece, checked like a new one: a studio piece's options and cloth, or a collective piece's catalogue entry. */
   checkSavedModule(x) {
+    const m = this.checkSavedPiece(x);
+    if (!m) return null;
+    // the piece's identity: its uid, which face is out, one face or two, its name and where it came from
+    const id = {};
+    if (typeof x.uid === "string" && /^[\w-]{1,48}$/.test(x.uid)) id.uid = x.uid;
+    if (x.reversible === false) id.reversible = false;
+    if (x.faceOut === "side2" && x.reversible !== false) id.faceOut = "side2";
+    if (typeof x.name === "string" && x.name.trim()) id.name = plain(x.name, 60);
+    if (typeof x.pieceId === "string" && /^[\w-]{1,40}$/.test(x.pieceId)) id.pieceId = x.pieceId;
+    if (["designed", "hero", "collective", "studio"].includes(x.origin)) id.origin = x.origin;
+    if (BAND_IDS.includes(x.band)) id.band = x.band;
+    return withIdentity({ ...m, ...id });
+  }
+
+  /** The piece part of a saved module (checkSavedModule adds its identity). */
+  checkSavedPiece(x) {
     if (!isPlainObject(x)) return null;
     if (x.source != null) {
       const src = x.source;
@@ -1734,7 +1840,7 @@ export class StudioPage {
       const v = validateCut(x.kind, x.cut);
       if (!v.ok) return null;
       let faces = null;
-      if (x.faces != null) { const f = checkFaceChoice(x.faces, this.faces); if (f.ok) faces = f.faces; }
+      if (x.faces != null) { const f = checkFaceChoice(x.faces, this.faces, { design: true }); if (f.ok) faces = f.faces; }
       return {
         kind: x.kind, options: { ...MODULES[x.kind].defaults, ...deriveOptions(x.kind, v.cut) }, cut: v.cut,
         drape: DRAPES.includes(x.drape) ? x.drape : "medium", faces, source: null,
@@ -1816,12 +1922,12 @@ export class StudioPage {
    * credits. The whole result is at most 15,000 characters.
    */
   async startDesign(input = {}) {
-    if (!isPlainObject(input)) return refuse("input", "Give mode, and the visitor's request.");
-    for (const k of Object.keys(input)) if (!["mode", "request", "focus"].includes(k)) return refuse(k, `"${k}" is not part of start_design. Give mode, request and focus.`);
+    if (!isPlainObject(input)) return refuse("input", C.PAGE_REFUSE.startInput);
+    for (const k of Object.keys(input)) if (!["mode", "request", "focus"].includes(k)) return refuse(k, C.PAGE_REFUSE.startField(k));
     const mode = input.mode == null ? this.designIntent : input.mode;
-    if (!INTENTS.includes(mode)) return refuse("mode", `mode must be one of: ${INTENTS.join(", ")}.`);
-    if (input.request != null && typeof input.request !== "string") return refuse("request", "request is the visitor's words, as text.");
-    if (input.focus != null && typeof input.focus !== "string") return refuse("focus", "focus is text.");
+    if (!INTENTS.includes(mode)) return refuse("mode", C.PAGE_REFUSE.modeOneOf(INTENTS));
+    if (input.request != null && typeof input.request !== "string") return refuse("request", C.PAGE_REFUSE.requestText);
+    if (input.focus != null && typeof input.focus !== "string") return refuse("focus", C.PAGE_REFUSE.focusText);
     const request = plain(input.request || "", 600);
     const focus = plain(input.focus || "", 200);
     const refsCount = this.references.count;
@@ -1852,7 +1958,7 @@ export class StudioPage {
     if (mode === "edit") {
       const cur = this.currentLook();
       result.selected = cur ? { ...selectedSpec(cur.look), outfitIndex: cur.outfitIndex } : null;
-      if (!cur) result.hint = "There is no look to edit: use mode create.";
+      if (!cur) result.hint = C.PAGE.noLookToEdit;
     } else {
       result.current = this.modules.map((m, i) => ({ index: i, name: this.nameOf(m) }));
     }
@@ -1869,8 +1975,8 @@ export class StudioPage {
    * and change nothing.
    */
   makeDesign(input = {}) {
-    if (!isPlainObject(input)) return refuse("design", "Give mode, scope and design (a JSON string).");
-    for (const k of Object.keys(input)) if (!["mode", "scope", "design"].includes(k)) return refuse(k, `"${k}" is not part of make_design. Give mode, scope and design.`);
+    if (!isPlainObject(input)) return refuse("design", C.PAGE_REFUSE.designInput);
+    for (const k of Object.keys(input)) if (!["mode", "scope", "design"].includes(k)) return refuse(k, C.PAGE_REFUSE.designField(k));
     const { mode, scope, design } = input;
     const cur = this.currentLook();
     const ctx = {
@@ -1909,6 +2015,8 @@ export class StudioPage {
       const kept = v.keep.map((i) => ({ ...this.modules[i], ...(this.modules[i].look ? { look: null } : {}) }));
       modules = [...kept, ...modulesForLook(look, this.faces)];
       change = { setAside: [] };
+      // a new design is the visitor's own: the prepared example ends
+      this.sample = { ...this.sample, active: false, id: null };
     } else {
       const base = v.option !== undefined ? this.optionsSet.looks[v.option - 1] : cur ? cur.look : null;
       const brief = mergeBrief(base && base.brief, v.design.brief);
@@ -1929,7 +2037,18 @@ export class StudioPage {
           modules.push({ ...m, faces: f || m.faces, look: look.id });
         }
       } else {
-        const fresh = modulesForLook(look, this.faces);
+        // a piece recut by the edit stays the same piece: it keeps its uid, which face is out, its
+        // name and where it came from (matched by kind, in order), so the stage restyles it in place
+        const was = this.modules.filter(inLook);
+        const fresh = modulesForLook(look, this.faces).map((f) => {
+          const i = was.findIndex((w) => w.kind === f.kind);
+          if (i < 0) return f;
+          const [w] = was.splice(i, 1);
+          const keep = { uid: w.uid };
+          for (const k of ["name", "pieceId", "origin"]) if (w[k] !== undefined) keep[k] = w[k];
+          if (f.reversible !== false && w.faceOut === "side2") keep.faceOut = "side2";
+          return { ...f, ...keep };
+        });
         let placed = false;
         for (const m of this.modules) {
           if (!inLook(m)) { modules.push(m); continue; }
@@ -1943,10 +2062,10 @@ export class StudioPage {
       if (Number.isInteger(selPiece) && ["proportion", "detail", "colour"].includes(v.scope)) {
         const parsed = (() => { try { return JSON.parse(design); } catch { return {}; } })();
         const others = (Array.isArray(parsed.patches) ? parsed.patches : []).filter((p) => p && Number.isInteger(p.index) && p.index !== selPiece);
-        if (others.length) warnings.push(`The selected piece is ${selPiece}; the patches to piece${others.length > 1 ? "s" : ""} ${others.map((p) => p.index).join(", ")} were applied too.`);
+        if (others.length) warnings.push(C.PAGE.sampleSetPieces(selPiece, others.map((p) => p.index)));
       }
     }
-    if (modules.length > MAX_MODULES) return refuse("design.pieces", `An outfit holds at most ${MAX_MODULES} pieces here; this design and the kept pieces make ${modules.length}. Keep fewer pieces.`);
+    if (modules.length > MAX_MODULES) return refuse("design.pieces", C.PAGE_REFUSE.designTooMany(MAX_MODULES, modules.length));
     const r = this.compute({ modules });
     if (!r.ok) return refuse(r.field && r.field !== "modules" ? r.field : "design", r.reason);
     const looks = pushLook(this.looks, look);
@@ -1975,7 +2094,7 @@ export class StudioPage {
 
   /** The New look / Edit this look / Options control. */
   setDesignIntent(intent) {
-    if (!INTENTS.includes(intent)) return refuse("intent", `intent must be one of: ${INTENTS.join(", ")}.`);
+    if (!INTENTS.includes(intent)) return refuse("intent", C.PAGE_REFUSE.intentOneOf(INTENTS));
     this.designIntent = intent;
     this.version += 1;
     this.emit();
@@ -1988,8 +2107,8 @@ export class StudioPage {
    */
   select(sel) {
     if (sel === null) { this.selection = null; this.version += 1; this.emit(); return { ok: true, selection: null }; }
-    if (!isPlainObject(sel)) return refuse("selection", "Give lookId and/or pieceIndex, or null.");
-    for (const k of Object.keys(sel)) if (k !== "lookId" && k !== "pieceIndex") return refuse(k, `"${k}" is not part of a selection.`);
+    if (!isPlainObject(sel)) return refuse("selection", C.PAGE_REFUSE.selectionShape);
+    for (const k of Object.keys(sel)) if (k !== "lookId" && k !== "pieceIndex") return refuse(k, C.PAGE_REFUSE.selectionField(k));
     if (sel.lookId != null && sel.lookId !== this.lookId) {
       const r = this.selectLook(sel.lookId);
       if (!r.ok) return r;
@@ -2009,7 +2128,7 @@ export class StudioPage {
   /** Put a look from the history back on the stage, in its own faces. */
   selectLook(lookId) {
     const look = this.looks.find((l) => l.id === lookId);
-    if (!look) return refuse("lookId", this.looks.length ? `There is no look ${lookId}. The looks are: ${this.looks.map((l) => l.id).join(", ")}.` : "There are no looks yet.");
+    if (!look) return refuse("lookId", C.PAGE_REFUSE.noLook(lookId, this.looks.map((l) => l.id)));
     if (look.id === this.lookId && this.modules.some((m) => m.look === look.id)) return { ok: true, look: { id: look.id, name: look.name } };
     const cur = this.currentLook();
     const inLook = (m) => !m.source && (cur && cur.look.id ? m.look === cur.look.id : true);
@@ -2021,7 +2140,7 @@ export class StudioPage {
       if (!placed) { modules.push(...fresh); placed = true; }
     }
     if (!placed) modules.push(...fresh);
-    if (modules.length > MAX_MODULES) return refuse("lookId", `That look and the other pieces make ${modules.length} pieces; an outfit holds at most ${MAX_MODULES}. Remove a piece first.`);
+    if (modules.length > MAX_MODULES) return refuse("lookId", C.PAGE_REFUSE.lookTooMany(modules.length, MAX_MODULES));
     const r = this.compute({ modules });
     if (!r.ok) return r;
     this.commit({ modules, lookId: look.id }, r.derived);
@@ -2050,7 +2169,353 @@ export class StudioPage {
       ...r.derived.drafts[i],
       faces: faces ? { side1: faceSpec(faces.side1, "side1"), side2: faceSpec(faces.side2, "side2") } : this.facesOf(mods, this.faces, i),
       index: i,
+      faceOut: "side1",
     }));
+  }
+
+  // ---------- assembly: pieces on and off the figure (BUILD C6, PLAN §5.1) ----------
+
+  /**
+   * The one entry point for how a look is worn: input {do, piece, with, name}, with do one of
+   * attach, remove, swap, reverse, undo, save, open (each verb takes only its own fields:
+   * assembly.js VERB_FIELDS). `piece` names a piece by uid, name, or its number in the outfit;
+   * attach and swap's `with` take a piece under Can attach (page.available). Returns
+   * {ok, changed:[uid], message, kind:"styling"} or a refusal {ok:false, reason, code?, field?,
+   * changed:[], kind:"styling"} that changes nothing. The camera, the figure and every other
+   * piece stay as they are; assembly never makes a design version (undo restores the previous
+   * assembly state only).
+   */
+  assemble(input) {
+    const no = (field, reason, code) => ({ ok: false, reason, ...(code ? { code } : {}), ...(field ? { field } : {}), changed: [], kind: "styling" });
+    if (!isPlainObject(input)) return no("do", C.ASSEMBLE_INPUT.notObject);
+    const verb = input.do;
+    if (!VERBS.includes(verb)) return no("do", C.ASSEMBLE_INPUT.badDo);
+    for (const k of Object.keys(input)) {
+      if (k !== "do" && !VERB_FIELDS[verb].includes(k)) return no(k, C.ASSEMBLE_INPUT.field(k, verb, VERB_FIELDS[verb]));
+    }
+    const { piece, with: other, name } = input;
+    switch (verb) {
+      case "attach": return this.attachPiece(piece, no);
+      case "remove": return this.removePiece(piece, no);
+      case "swap": return this.swapPiece(piece, other, no);
+      case "reverse": return this.reversePiece(piece, no);
+      case "undo": return this.undoAssembly(no);
+      case "save": return this.saveLook(name, no);
+      case "open": return this.openLook(name, no);
+      default: return no("do", C.ASSEMBLE_INPUT.badDo);
+    }
+  }
+
+  /** The worn module a piece reference names (uid, name, pieceId or outfit number), or null. */
+  findPiece(ref, list = this.modules) {
+    if (Number.isInteger(ref)) return list === this.modules ? this.modules[ref] || null : null;
+    if (typeof ref !== "string" || !ref.trim()) return null;
+    const t = ref.trim();
+    const low = t.toLowerCase();
+    return list.find((m) => m.uid === t) || list.find((m) => m.pieceId === t)
+      || list.find((m) => this.nameOf(m).toLowerCase() === low) || null;
+  }
+
+  /** The band a worn piece is drafted at (for a piece cut for one band). */
+  bandOfModule(m) {
+    const i = this.modules.indexOf(m);
+    const d = this.derived && i >= 0 ? this.derived.drafts[i] : null;
+    return d && d.fitMode === "band" ? d.band : null;
+  }
+
+  /** How the stage draws a piece: the stage's own word when it has told the page, else simplified for the wrap. */
+  renderingFor(m) {
+    const r = typeof this.renderingOf === "function" ? this.renderingOf(m.uid, m.kind) : null;
+    if (typeof r === "string" && r) return r;
+    return m.kind === "wrap-extension" ? "simplified" : "full";
+  }
+
+  /** Commit an assembly change: {modules, available} plus the undo entry; nothing else moves. */
+  commitAssembly(op, next, { uid = null, undo = true } = {}) {
+    if (next.modules.length > MAX_MODULES) return { ok: false, reason: C.ASSEMBLE_INPUT.tooMany(MAX_MODULES), field: "piece", changed: [], kind: "styling" };
+    const r = this.compute({ modules: next.modules });
+    if (!r.ok) return { ok: false, reason: r.reason, field: "piece", changed: [], kind: "styling" };
+    const change = { modules: next.modules, available: next.available };
+    if (undo) change.assemblyUndo = pushUndo(this.assemblyUndo, { op, uid, before: { modules: this.modules, available: this.available } }, MAX_UNDO);
+    else if (next.assemblyUndo) change.assemblyUndo = next.assemblyUndo;
+    this._assembling = true;
+    try { this.commit(change, r.derived); } finally { this._assembling = false; }
+    return { ok: true };
+  }
+
+  attachPiece(ref, no) {
+    if (ref === undefined && this.available.length === 1) ref = this.available[0].uid;
+    if (ref === undefined || ref === null || ref === "") return no("piece", this.available.length ? C.ASSEMBLE_INPUT.needPiece("attach") : C.ASSEMBLE_INPUT.noneWaiting);
+    const p = this.findPiece(ref, this.available);
+    if (!p) return no("piece", this.findPiece(ref) ? C.ASSEMBLE_INPUT.alreadyOn(this.nameOf(this.findPiece(ref))) : C.ASSEMBLE_INPUT.noShelfPiece(ref));
+    const ok = canAttach(p, this.modules, { bandOf: (m) => this.bandOfModule(m) });
+    if (!ok.ok) return no("piece", ok.reason, ok.code);
+    // a piece zipped onto a piece of the look on the stage becomes part of that look
+    const base = this.modules.findLast((m) => m.kind === baseOf(p.kind));
+    const joined = base && base.look && base.look === this.lookId ? { ...p, look: base.look } : p;
+    const r = this.commitAssembly("attach", { modules: [...this.modules, joined], available: this.available.filter((x) => x.uid !== p.uid) }, { uid: p.uid });
+    if (!r.ok) return r;
+    return { ok: true, changed: [p.uid], message: C.ASSEMBLY.attach(this.nameOf(p), { kind: p.kind, side: wrapSide(p), simplified: this.renderingFor(p) !== "prepared" }), kind: "styling" };
+  }
+
+  removePiece(ref, no) {
+    if (ref === undefined || ref === null || ref === "") return no("piece", C.ASSEMBLE_INPUT.needPiece("remove"));
+    const m = this.findPiece(ref);
+    if (!m) return no("piece", C.ASSEMBLE_INPUT.noPiece(ref));
+    // a base comes off with what zips onto it; everything goes under Can attach, cut and faces kept
+    const off = [m, ...attachedTo(m, this.modules)];
+    const ids = new Set(off.map((x) => x.uid));
+    const r = this.commitAssembly("remove", { modules: this.modules.filter((x) => !ids.has(x.uid)), available: [...this.available, ...off] }, { uid: m.uid });
+    if (!r.ok) return r;
+    return { ok: true, changed: [...ids], message: C.ASSEMBLY.remove(this.nameOf(m), m.kind), kind: "styling" };
+  }
+
+  swapPiece(ref, withRef, no) {
+    if (ref === undefined || ref === null || ref === "") return no("piece", C.ASSEMBLE_INPUT.needPiece("swap"));
+    const m = this.findPiece(ref);
+    if (!m) return no("piece", C.ASSEMBLE_INPUT.noPiece(ref));
+    if (withRef === undefined || withRef === null || withRef === "") return no("with", C.ASSEMBLE_INPUT.needWith);
+    const q = this.findPiece(withRef, this.available);
+    if (!q) return no("with", C.ASSEMBLE_INPUT.noShelfPiece(withRef));
+    const sameJoin = baseOf(m.kind) ? m.kind === q.kind : slotOf(m.kind) && slotOf(m.kind) === slotOf(q.kind);
+    if (!sameJoin) return no("with", C.ASSEMBLE_INPUT.swapKinds(this.nameOf(m), this.nameOf(q)));
+    const ok = canAttach(q, this.modules, { replacing: m.uid, bandOf: (x) => this.bandOfModule(x) });
+    if (!ok.ok) return no("with", ok.reason, ok.code);
+    const inPiece = m.look ? { ...q, look: m.look } : q;
+    const modules = this.modules.map((x) => (x.uid === m.uid ? inPiece : x));
+    const available = this.available.map((x) => (x.uid === q.uid ? m : x));
+    const r = this.commitAssembly("swap", { modules, available }, { uid: q.uid });
+    if (!r.ok) return r;
+    return { ok: true, changed: [m.uid, q.uid], message: C.ASSEMBLY.swap(this.nameOf(m), this.nameOf(q)), kind: "styling" };
+  }
+
+  reversePiece(ref, no) {
+    if (ref === undefined || ref === null || ref === "") return no("piece", C.ASSEMBLE_INPUT.needPiece("reverse"));
+    const m = this.findPiece(ref);
+    if (!m) return no("piece", C.ASSEMBLE_INPUT.noPiece(ref));
+    if (m.reversible === false) return no("piece", C.REFUSE.oneFace, "one-face");
+    const faceOut = m.faceOut === "side2" ? "side1" : "side2";
+    const modules = this.modules.map((x) => (x.uid === m.uid ? { ...x, faceOut } : x));
+    const r = this.commitAssembly("reverse", { modules, available: this.available }, { uid: m.uid });
+    if (!r.ok) return r;
+    const first = !this.reversedUids.has(m.uid);
+    this.reversedUids.add(m.uid);
+    const spec = this.facesOf(this.modules, this.faces, this.modules.findIndex((x) => x.uid === m.uid))[faceOut];
+    return { ok: true, changed: [m.uid], faceOut, message: first ? C.ASSEMBLY.firstReverse(m.kind) : C.ASSEMBLY.reverse(C.faceOutName(spec)), kind: "styling" };
+  }
+
+  undoAssembly(no) {
+    const last = this.assemblyUndo[this.assemblyUndo.length - 1];
+    if (!last) return no(null, C.ASSEMBLE_INPUT.nothingToUndo);
+    const before = last.before;
+    const changed = [...new Set([...this.modules, ...before.modules].map((m) => m.uid))]
+      .filter((u) => JSON.stringify(this.modules.find((m) => m.uid === u) || null) !== JSON.stringify(before.modules.find((m) => m.uid === u) || null));
+    const r = this.commitAssembly("undo", { modules: before.modules, available: before.available, assemblyUndo: this.assemblyUndo.slice(0, -1) }, { undo: false });
+    if (!r.ok) return r;
+    return { ok: true, changed, message: C.ASSEMBLY.undo(C.ASSEMBLY.undoWhat[last.op]), kind: "styling" };
+  }
+
+  /** The saved looks in this browser (newest last). */
+  savedLooks() { return readSaved(this.savedStores); }
+
+  saveLook(name, no) {
+    const cur = this.currentLook();
+    const fallback = cur && cur.look.id ? cur.look.name : `Look ${this.savedLooks().length + 1}`;
+    if (name != null && typeof name !== "string") return no("name", C.ASSEMBLE_INPUT.needName);
+    const label = plain(name == null || !name.trim() ? fallback : name, 40) || fallback;
+    const lookIds = new Set([...this.modules, ...this.available].map((m) => m.look).filter(Boolean));
+    const record = {
+      id: newLookId("sv"),
+      name: label,
+      savedAt: Date.now(),
+      modules: this.modules.map(savedModule),
+      available: this.available.map(savedModule),
+      looks: this.looks.filter((l) => lookIds.has(l.id)),
+      lookId: this.lookId,
+      figure: { source: this.measurementSource === "starter" ? "sample" : this.measurementSource },
+      shot: this.preview.shot,
+    };
+    const list = this.savedLooks().filter((x) => x.name !== label);
+    const full = list.length >= MAX_SAVED;
+    const next = [...list, record].slice(-MAX_SAVED);
+    if (!writeSaved(next, this.savedStores)) return no(null, C.ASSEMBLE_INPUT.saveFailed);
+    this.version += 1;
+    this.emit();
+    return { ok: true, changed: [], saved: { id: record.id, name: record.name }, message: full ? `${C.ASSEMBLY.save} ${C.ASSEMBLE_INPUT.savedFull(MAX_SAVED)}` : C.ASSEMBLY.save, kind: "styling" };
+  }
+
+  openLook(name, no) {
+    const list = this.savedLooks();
+    if (!list.length) return no("name", C.ASSEMBLE_INPUT.noSavedAtAll);
+    if (typeof name !== "string" || !name.trim()) return no("name", C.ASSEMBLE_INPUT.needName);
+    const t = name.trim();
+    const rec = list.find((x) => x.id === t) || list.findLast((x) => typeof x.name === "string" && x.name.toLowerCase() === t.toLowerCase());
+    if (!rec) return no("name", C.ASSEMBLE_INPUT.noSaved(t));
+    // every piece is checked again, like a piece restored with the page
+    const skipped = [];
+    const check = (arr) => (Array.isArray(arr) ? arr : []).slice(0, MAX_MODULES).map((x) => {
+      const m = this.checkSavedModule(x);
+      if (!m && isPlainObject(x)) skipped.push(typeof x.name === "string" ? plain(x.name, 60) : (MODULES[x.kind] ? MODULES[x.kind].label : C.ASSEMBLE_INPUT.aPiece));
+      return m;
+    }).filter(Boolean);
+    const modules = check(rec.modules);
+    const available = check(rec.available);
+    const looks = (Array.isArray(rec.looks) ? rec.looks : []).slice(-8).map(checkSavedLook).filter(Boolean);
+    const before = { modules: this.modules, available: this.available };
+    const r = this.compute({ modules });
+    if (!r.ok) return no("name", r.reason);
+    let allLooks = this.looks;
+    for (const l of looks) allLooks = pushLook(allLooks, l);
+    const lookId = typeof rec.lookId === "string" && looks.some((l) => l.id === rec.lookId) && modules.some((m) => m.look === rec.lookId) ? rec.lookId : null;
+    const change = {
+      modules, available, looks: allLooks, lookId, selection: null, setAside: [],
+      assemblyUndo: pushUndo(this.assemblyUndo, { op: "open", uid: null, before }, MAX_UNDO),
+    };
+    if (SHOTS.includes(rec.shot)) this.preview = { ...this.preview, shot: rec.shot };
+    this._assembling = true;
+    try { this.commit(change, r.derived); } finally { this._assembling = false; }
+    const message = skipped.length ? `${C.ASSEMBLY.open(rec.name)} ${C.ASSEMBLY.openSkipped(skipped)}` : C.ASSEMBLY.open(rec.name);
+    return { ok: true, changed: modules.map((m) => m.uid), opened: { id: rec.id, name: rec.name }, message, kind: "styling" };
+  }
+
+  /**
+   * "Pieces in this look": one row per piece on the figure, {uid, name, kind, faceOut, faceOutName,
+   * reversible, detail?, hardware?, joins:[{id, label, where, attachedTo}], canAttachHere:[{uid, name,
+   * ok, code?, reason?}], canSwapWith:[...], actions:[attach|swap|reverse|remove], edits:[{id, label,
+   * options, value, group}], rendering, shownIn3D}. Only the actions a piece has are listed (absent,
+   * not disabled); the wrap's gather side and fullness are design edits (its anchors are one-sided).
+   */
+  piecesInLook() {
+    const d = this.derived;
+    const worn = d ? d.worn : [];
+    return this.modules.map((m, i) => {
+      const draft = d && d.drafts[i];
+      const faces = this.facesOf(this.modules, this.faces, i);
+      const hero = m.pieceId ? LODE_PIECES.find((x) => x.id === m.pieceId) : null;
+      const provides = draft ? draft.joins.filter((j) => j.side === "provides" && joinCount(draft, j) > 0).map((j) => j.join) : [];
+      const joins = [...new Set(provides)].map((id) => {
+        const on = this.modules.find((x) => joinOf(x.kind) === id && baseOf(x.kind) === m.kind);
+        return { id, label: C.JOIN_LABELS[id] || (S.JOINS[id] ? S.JOINS[id].name : id), where: C.joinWhere(id, m.cut && m.cut.wrapZip), attachedTo: on ? on.uid : null };
+      });
+      if (baseOf(m.kind)) {
+        const base = this.modules.findLast((x) => x.kind === baseOf(m.kind));
+        const id = joinOf(m.kind);
+        joins.push({ id, label: C.JOIN_LABELS[id] || id, where: C.joinWhere(id, m.kind === "wrap-extension" ? wrapSide(m) : null), attachedTo: base ? base.uid : null });
+      }
+      const check = (q, ctx = {}) => {
+        const c = canAttach(q, this.modules, { ...ctx, bandOf: (x) => this.bandOfModule(x) });
+        return { uid: q.uid, name: this.nameOf(q), ok: c.ok, ...(c.ok ? {} : { code: c.code, reason: c.reason }) };
+      };
+      const canAttachHere = this.available.filter((q) => provides.includes(joinOf(q.kind)) && baseOf(q.kind) === m.kind).map((q) => check(q));
+      const canSwapWith = this.available.filter((q) => (baseOf(m.kind) ? q.kind === m.kind : slotOf(m.kind) && slotOf(q.kind) === slotOf(m.kind))).map((q) => check(q, { replacing: m.uid }));
+      const reversible = m.reversible !== false;
+      const actions = [canAttachHere.length && "attach", canSwapWith.length && "swap", reversible && "reverse", "remove"].filter(Boolean);
+      const edits = m.kind === "wrap-extension" && m.cut ? [
+        { id: "gather", label: C.EDITS.gather.label, options: C.EDITS.gather.options, value: wrapSide(m), group: "design" },
+        { id: "fullness", label: C.EDITS.fullness.label, options: C.EDITS.fullness.options, value: m.cut.gather && m.cut.gather.fullness === "deep" ? "deep" : "shallow", group: "design" },
+      ] : [];
+      const hardware = LODE_PIECES.filter((x) => x.listedUnder && hero && x.listedUnder === hero.id).map((x) => ({ id: x.id, name: x.name, detail: x.detail }));
+      return {
+        uid: m.uid, index: i, name: this.nameOf(m), kind: m.kind,
+        faceOut: m.faceOut || "side1", faceOutName: C.faceOutName(faces[m.faceOut || "side1"]), reversible,
+        ...(hero ? { detail: hero.detail } : {}), ...(hardware.length ? { hardware } : {}),
+        joins, canAttachHere, canSwapWith, actions, edits, rendering: this.renderingFor(m), shownIn3D: worn.includes(i),
+      };
+    });
+  }
+
+  /** The pieces under "Can attach" (page.available) as rows: {uid, name, kind, faceOutName, reversible, ok, code?, reason?}. */
+  availableRows() {
+    return this.available.map((q) => {
+      const c = canAttach(q, this.modules, { bandOf: (x) => this.bandOfModule(x) });
+      const choice = q.source ? null : q.faces || this.faces;
+      const spec = q.source ? q.source.faces[q.faceOut || "side1"] : faceSpec(choice[q.faceOut || "side1"], q.faceOut || "side1");
+      return { uid: q.uid, name: this.nameOf(q), kind: q.kind, faceOutName: C.faceOutName(spec), reversible: q.reversible !== false, ok: c.ok, ...(c.ok ? {} : { code: c.code, reason: c.reason }) };
+    });
+  }
+
+  /**
+   * The prepared example (BUILD C6, §2.5): "hero" puts the Lode mini (bodice and base) on the sample
+   * figure, with three wraps under Can attach: Lode wrap, Lode wrap, deep, and Lode wrap, right hip
+   * (which this mini refuses, code side). Measurements the visitor entered are kept.
+   */
+  loadSample(id = "hero") {
+    if (id !== "hero" && id !== "1") return refuse("sample", C.SAMPLE.unknown(id));
+    const v = validateDesign("create", "new", JSON.stringify(LODE_MINI_DESIGN), {});
+    if (!v.ok) return refuse("sample", v.reason);
+    const look = makeLook({ ...v.look, name: C.SAMPLE.lookName, mode: "preset", scope: "new", presetId: null, parent: null });
+    const named = (m, pieceId) => {
+      const hp = LODE_PIECES.find((x) => x.id === pieceId);
+      return { ...m, name: hp ? hp.name : m.name, pieceId, origin: "hero" };
+    };
+    const kindToPiece = { bodice: "lode-bodice", "skirt-base": "lode-mini-base" };
+    const modules = modulesForLook(look, this.faces).map((m) => named(m, kindToPiece[m.kind]));
+    const wrap = LODE_DESIGN.pieces.find((p) => p.kind === "wrap-extension");
+    const shelf = LODE_SHELF.map((sp) => withIdentity({
+      ...moduleFromPiece({ ...wrap, cut: clone(sp.cut) }, 2, look.id, this.faces), name: sp.name, pieceId: sp.id, origin: "hero",
+    }));
+    const change = { modules, available: shelf, looks: pushLook(this.looks, look), lookId: look.id, selection: null, setAside: [], assemblyUndo: [] };
+    if (this.measurementSource === "starter") {
+      change.measurements = { ...this.measurements, bust: SAMPLE_FIGURE.bust, waist: SAMPLE_FIGURE.waist, hip: SAMPLE_FIGURE.hip, hipDepth: SAMPLE_FIGURE.hipDepth, height: SAMPLE_FIGURE.heightCm };
+    }
+    const r = this.compute(change);
+    if (!r.ok) return r;
+    this.sample = { ...this.sample, active: true, id: "hero" };
+    this.reversedUids = new Set();
+    this.commit(change, r.derived);
+    return { ok: true, look: { id: look.id, name: look.name }, changed: modules.map((m) => m.uid), message: NOTES.afterCreate, kind: "styling" };
+  }
+
+  /**
+   * The status line (BUILD §4): {mode, body, text}, such as "Prepared example · Sample figure" or
+   * "Your design · Fitted to your measurements". opts.provider false: no live design is possible,
+   * so outside the prepared example the line says "Live design needs a provider".
+   */
+  status(opts = {}) {
+    const body = this.measurementSource === "starter" ? C.STATUS.sampleFigure : C.STATUS.yourFigure;
+    if (this.sample.active) return { mode: C.STATUS.sample, body, text: C.STATUS.join(C.STATUS.sample, body), sample: true };
+    if (opts.provider === false) return { mode: C.STATUS.needsProvider, body, text: C.STATUS.needsProvider, sample: false };
+    return { mode: C.STATUS.design, body, text: C.STATUS.join(C.STATUS.design, body), sample: false };
+  }
+
+  /**
+   * A design edit a piece offers in Pieces (piecesInLook edits, group "design"): for the wrap,
+   * "gather" ('left' | 'right': the wrap is recut as a mirror and the mini's wrap zip mirrors with it)
+   * and "fullness" ('shallow' | 'deep'). Each makes a new version of the look through makeDesign, so it
+   * is in the look history (not the assembly undo).
+   */
+  editPiece(ref, id, value) {
+    const m = this.findPiece(ref);
+    if (!m) return refuse("piece", C.ASSEMBLE_INPUT.noPiece(ref));
+    if (m.kind !== "wrap-extension" || !m.cut) return refuse("edit", C.EDITS.noEdits);
+    const spec = C.EDITS[id];
+    if (!spec || !spec.options) return refuse("edit", C.EDITS.badEdit(id));
+    const opt = spec.options.find((o) => o.value === value);
+    if (!opt) return refuse("value", C.EDITS.badValue(spec.label, spec.options.map((o) => o.value)));
+    const cur = this.currentLook();
+    const at = (x) => (cur ? cur.outfitIndex.indexOf(this.modules.indexOf(x)) : -1);
+    const wi = at(m);
+    if (wi < 0) return refuse("piece", C.EDITS.noEdits);
+    const g = m.cut.gather || {};
+    let scope, patches, message;
+    if (id === "gather") {
+      if (wrapSide(m) === value) return refuse("value", C.EDITS.already(spec.label, opt.label));
+      const base = this.modules.findLast((x) => x.kind === "skirt-base");
+      const bi = base ? at(base) : -1;
+      patches = [{ index: wi, cut: { gather: { side: value } } }, ...(bi >= 0 ? [{ index: bi, cut: { wrapZip: value } }] : [])];
+      scope = "silhouette";
+      message = C.EDITS.gatherMoved(value);
+    } else {
+      const now = g.fullness === "deep" ? "deep" : "shallow";
+      if (now === "deep" && value === "deep") return refuse("value", C.EDITS.deepest);
+      if (now === value) return refuse("value", C.EDITS.already(spec.label, opt.label));
+      patches = [{ index: wi, cut: { gather: { fullness: value } } }];
+      scope = "proportion";
+      message = value === "deep" ? C.EDITS.folded : null;
+    }
+    const r = this.makeDesign({ mode: "edit", scope, design: JSON.stringify({ note: message || C.EDITS.changed(spec.label, opt.label), patches }) });
+    if (!r.ok) return r;
+    return { ...r, message: message || C.EDITS.changed(spec.label, opt.label), kind: "design" };
   }
 
   // ---------- reference photos (processing; the tray is the view's) ----------
@@ -2059,15 +2524,15 @@ export class StudioPage {
    * Add a reference photo: a File or Blob from the tray (shrunk here to a 1024 px JPEG, which drops
    * EXIF and GPS), or an already shrunk {dataUrl, w, h, hash, caption?}. Async.
    */
-  async addReference(input, { caption } = {}) {
-    if (this.references.count >= 3) return refuse("photo", "At most 3 reference photos. Remove one first.");
+  async addReference(input, { caption, role } = {}) {
+    if (this.references.count >= 3) return refuse("photo", C.PAGE_REFUSE.photosFull);
     let ref = input;
     if (input && typeof input === "object" && typeof input.dataUrl !== "string") {
       const d = await downscale(input);
       if (!d.ok) return refuse("photo", d.reason);
       ref = d;
     }
-    const r = this.references.add({ ...ref, ...(caption != null ? { caption } : {}) });
+    const r = this.references.add({ ...ref, ...(caption != null ? { caption } : {}), ...(role != null ? { role } : {}) });
     if (!r.ok) return r;
     this.version += 1;
     this.emit();
@@ -2090,6 +2555,15 @@ export class StudioPage {
     return { ok: true, caption: r.caption, references: this.references.state() };
   }
 
+  /** What photo n is used for ("Use for…", such as "the neckline"): at most 80 characters, sanitised; "" clears it. */
+  setReferenceRole(n, text) {
+    const r = this.references.setRole(n, text);
+    if (!r.ok) return r;
+    this.version += 1;
+    this.emit();
+    return { ok: true, role: r.role, references: this.references.state(), photos: this.references.summary() };
+  }
+
   forgetReferences() {
     this.references.forget();
     this.version += 1;
@@ -2110,20 +2584,20 @@ export class StudioPage {
    * view's downloads; the result lists their names.
    */
   async draftPatternWithEngine(input = {}) {
-    if (!isPlainObject(input)) return refuse("input", "Give format, and optionally index.");
-    for (const k of Object.keys(input)) if (k !== "index" && k !== "format") return refuse(k, `"${k}" is not part of a pattern request.`);
+    if (!isPlainObject(input)) return refuse("input", C.PAGE_REFUSE.engineInput);
+    for (const k of Object.keys(input)) if (k !== "index" && k !== "format") return refuse(k, C.PAGE_REFUSE.engineField(k));
     const format = input.format == null ? "svg" : input.format;
-    if (!ENGINE_FORMATS.includes(format)) return refuse("format", `format must be one of: ${ENGINE_FORMATS.join(", ")}.`);
+    if (!ENGINE_FORMATS.includes(format)) return refuse("format", C.PAGE_REFUSE.formatOneOf(ENGINE_FORMATS));
     const { REASONS, createPatternEngine } = await import("./pattern-engine.js");
     if (this.measurementSource === "starter") return refuse("measurements", REASONS.measurements);
     if (input.index != null) {
       const i = this.checkIndex(input.index);
       if (!i.ok) return i;
       const m = this.modules[input.index];
-      if (m.source) return refuse("index", `${m.source.pieceName} is made by ${m.source.designerName}; its pattern is theirs.`);
+      if (m.source) return refuse("index", C.PAGE_REFUSE.theirPattern(m.source.pieceName, m.source.designerName));
     }
     const studio = this.modules.map((m, i) => ({ m, i })).filter(({ m }) => !m.source);
-    if (!studio.length) return refuse("index", "Every piece in this outfit comes from a designer in the collective; there is no studio pattern to draft.");
+    if (!studio.length) return refuse("index", C.PAGE_REFUSE.noStudioPattern);
     const pieces = studio.map(({ m }) => ({ kind: m.kind, cut: m.cut || cutFromOptions(m.kind, m.options) }));
     const local = input.index != null ? studio.findIndex(({ i }) => i === input.index) : undefined;
     if (!this.patternEngine) {
@@ -2134,7 +2608,7 @@ export class StudioPage {
     }
     const full = S.completeMeasurements(this.measurements).measurements;
     const r = await this.patternEngine.draft({ pieces, index: local, measurements: full, format });
-    if (!r || !r.ok) return refuse(input.index != null ? "index" : "pieces", (r && r.reason) || "The pattern engine could not draft these pieces.");
+    if (!r || !r.ok) return refuse(input.index != null ? "index" : "pieces", (r && r.reason) || C.PAGE_REFUSE.engineFailed);
     this.enginePattern = { at: Date.now(), label: r.label, format, pieces: r.pieces.map((p) => ({ ...p, index: p.ok !== undefined && Number.isInteger(p.index) ? studio[p.index].i : p.index })) };
     this.version += 1;
     this.emit();
@@ -2168,7 +2642,8 @@ export class StudioPage {
   previewDrafts() {
     const d = this.derived;
     if (!d) return [];
-    return d.worn.map((i) => ({ ...d.drafts[i], faces: this.facesOf(this.modules, this.faces, i), index: i }));
+    // each piece's uid (the stage diffs by it) and which of its faces is out (BUILD C1)
+    return d.worn.map((i) => ({ ...d.drafts[i], faces: this.facesOf(this.modules, this.faces, i), index: i, uid: this.modules[i].uid, faceOut: this.modules[i].faceOut || "side1" }));
   }
 
   onChange(fn) { this.listeners.add(fn); return () => this.listeners.delete(fn); }
@@ -2190,5 +2665,5 @@ if (typeof window !== "undefined" && typeof HTMLElement !== "undefined" && docum
     App.view = new PageView(App.page);
     App.view.init();
     return App.view;
-  }).catch((error) => console.error("The studio page could not start", error));
+  }).catch((error) => console.error(C.PAGE.pageStart, error));
 }

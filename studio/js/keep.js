@@ -12,6 +12,9 @@
 //   second tab never deletes the scan of a tab that is still open.
 // - The snapshot also holds the designed looks (at most 8), the last options set, the
 //   design intent and the selection: text and numbers only, never a photo.
+// - And how the look is worn (assembly.js): each piece's uid and which face is out, the pieces
+//   under Can attach (`available`), the assembly undo stack and whether the prepared example
+//   is on. Saved looks ("Your looks") are kept apart, by assembly.js, in localStorage.
 // - Reference photos are kept apart from the snapshot, by references.js, under REFS_KEY
 //   (and their readings under REFS_CACHE_KEY), in this tab's sessionStorage. They never
 //   enter the snapshot; Start again forgets them with everything else.
@@ -26,6 +29,8 @@ export const REFS_KEY = "szugar-refs-v1";
 export const REFS_CACHE_KEY = "szugar-refs-analysis-v1";
 // What a snapshot may hold of the design work; anything else is dropped before saving.
 const DESIGN_KEYS = ["looks", "lookId", "optionsSet", "designIntent", "selection"];
+// What it holds of how the look is worn (assembly.js).
+const ASSEMBLY_KEYS = ["available", "assemblyUndo", "sample"];
 
 function session() {
   try { return window.sessionStorage; } catch { return null; }
@@ -114,6 +119,19 @@ export function withoutImages(snapshot) {
 export function designPart(snapshot) {
   const out = {};
   for (const k of DESIGN_KEYS) if (snapshot && snapshot[k] !== undefined) out[k] = snapshot[k];
+  return withoutImages(out);
+}
+
+/**
+ * How the look is worn, from a snapshot: each piece's {uid, kind, faceOut, reversible}, the pieces
+ * under Can attach, the undo stack and the prepared example. For tests and the view.
+ */
+export function assemblyPart(snapshot) {
+  const out = {};
+  for (const k of ASSEMBLY_KEYS) if (snapshot && snapshot[k] !== undefined) out[k] = snapshot[k];
+  out.pieces = Array.isArray(snapshot && snapshot.modules)
+    ? snapshot.modules.map((m) => ({ uid: m.uid, kind: m.kind, faceOut: m.faceOut || "side1", reversible: m.reversible !== false }))
+    : [];
   return withoutImages(out);
 }
 

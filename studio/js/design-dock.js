@@ -1,21 +1,42 @@
-// The design dock (final plan sections 6 to 8): the reference tray (three numbered photos with
-// captions, Remove, Forget photos, drag and drop, where the photos go, what the AI model could
-// see) and the New look / Edit this look / Options control. Presentation only: the photos are
-// shrunk and kept by App.page (references.js); this module never sends anything. The control and
-// "Design from my photos" put a starting sentence in the assistant's message box (#ns-input) and
-// focus it; the visitor finishes it and sends it, nothing is sent automatically.
-// Browser only (view.js starts it).
-
-import { MODULES } from "./garments/index.js";
+// The brief block (UX-PLAN §2.2, BUILD 2C step 4): the textarea "Describe your look", the chip "Try a
+// sample brief", "Add photos" (each photo with a "Use for…" field and "Remove"), the privacy line by
+// the control, and the inline primary button directly under the textarea: "Create look", or "Edit this
+// look" once there is a result. No intent switch, no empty slots, no bottom bar.
+//
+// What "Create look" does:
+//   prepared example (the sample brief, no AI key): "Loading the prepared example…" for as long as
+//     page.loadSample("hero") really takes, then the look; sentences typed afterwards go to the sample
+//     walkthrough (sample-walkthrough.js say()), whose steps and reply show under the brief. A sample
+//     brief edited materially says so, and the edit is kept (§1 #8).
+//   live (a provider is connected): the brief goes to the assistant through window.SZUGAR_ASK.send and is
+//     sent; a failure keeps the brief and photos ("The provider didn't answer…").
+//   no provider: "Live design needs an AI provider…" with Connect (opens Ask's settings).
+// Presentation only: photos are shrunk and kept by App.page (references.js); nothing is sent from
+// here except through the assistant the visitor connected. Browser only (view.js starts it).
 
 export const MAX_PHOTOS = 3;
 
-/** Starting sentences for the assistant's message box, by intent. */
+/** Starting sentences for the assistant, by intent (also read by look-card.js). */
 export const PREFILL = Object.freeze({
   create: "Create a new garment: ",
   edit: "Edit this look: ",
   options: "Show me 3 different directions for: ",
   photos: "Design an original garment from my reference photos. From each photo, take: ",
+});
+
+export const WORDS = Object.freeze({
+  create: "Create look",
+  edit: "Edit this look",
+  placeholder: "For example: a black linen day dress with a square neck",
+  placeholderEdit: "Describe a change, for example: make the wrap longer",
+  sampleLabel: "Prepared example · no AI key needed",
+  loading: "Loading the prepared example…",
+  edited: "The prepared example uses the sample brief. To design from your words, connect a provider.",
+  noProvider: "Live design needs an AI provider. Your brief and photos are kept. Try the sample, or connect a provider.",
+  failed: "The provider didn't answer. Your brief is still here. Try again.",
+  sending: "Sent to your AI provider. The look appears on the figure when it is ready.",
+  empty: "Describe your look first, or try the sample brief.",
+  started: "Your look is saved under Your looks. Describe your own, or add photos.",
 });
 
 /** A DOM element: el("p", {class, text, dataset, onclick, ...attrs}, ...children). */
@@ -45,11 +66,15 @@ export function reducedMotion() {
  */
 export function prefillChat(text) {
   const input = document.getElementById("ns-input");
-  if (!input) return false;
-  if (window.UX) window.UX.reveal(input, { block: "end" });
+  if (!input) {
+    // the assistant loads on demand: load it, then fill the box once it is there
+    if (window.SZUGAR_ASK) window.SZUGAR_ASK.ready().then(() => { if (document.getElementById("ns-input")) prefillChat(text); }, () => {});
+    return false;
+  }
+  if (window.UX && window.UX.ask) window.UX.ask.go();
   input.value = text;
   input.dispatchEvent(new Event("input", { bubbles: true }));
-  input.focus({ preventScroll: !!window.UX });
+  input.focus({ preventScroll: true });
   try { input.setSelectionRange(text.length, text.length); } catch { /* not a text input */ }
   return true;
 }
@@ -57,37 +82,73 @@ export function prefillChat(text) {
 /** The sentence for an intent: "Edit the <piece>: " when a piece is selected. */
 export function prefillFor(intent, st) {
   const sel = st && st.selection;
-  if (intent === "edit" && sel && (sel.kind || sel.name)) return `Edit the ${String(MODULES[sel.kind] ? MODULES[sel.kind].label : sel.name).toLowerCase()}: `;
+  if (intent === "edit" && sel && (sel.name || sel.kind)) return `Edit the ${String(sel.name || sel.kind).toLowerCase()}: `;
   return PREFILL[intent] || PREFILL.create;
 }
 
-const NOT_MOUNTED = "The assistant is not connected yet. Choose an AI provider in its Settings (Ask the SZUGAR studio, below), then tell it what to design.";
+/** Normalised words of a brief, to tell an edited sample brief from the sample (when the page has no isEdited). */
+function words(t) { return String(t || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim(); }
+
+/**
+ * What "Create look" does for this brief: "sample" (create the prepared example), "walkthrough" (a
+ * sentence for the prepared example already on the figure), "edited" (a sample brief changed, no
+ * provider), "live", "noProvider" or "empty".
+ */
+export function briefRoute({ text, sampleMode = false, sampleActive = false, isEdited = null, sampleBrief = "", provider = false } = {}) {
+  const t = String(text || "").trim();
+  if (sampleActive && t) return provider && !sampleMode ? "live" : "walkthrough";
+  if (sampleMode) {
+    if (!t) return "sample";
+    const edited = typeof isEdited === "function" ? isEdited(t) : words(t) !== words(sampleBrief);
+    if (!edited) return "sample";
+    return provider ? "live" : "edited";
+  }
+  if (!t) return "empty";
+  return provider ? "live" : "noProvider";
+}
 
 export class DesignDock {
-  constructor(page, { setMsg, rebuild } = {}) {
+  /**
+   * opts.setMsg(node, text, kind), opts.rebuild(container, key, build) (view.js);
+   * opts.onCreated(how): the prepared example or a design arrived (Matte first, Compare);
+   * opts.transport: {available() -> Promise<boolean>, send(text) -> Promise}, the live path
+   * (default: the assistant runtime's message box).
+   */
+  constructor(page, { setMsg, rebuild, onCreated, onSample, transport } = {}) {
     this.page = page;
     this.setMsg = setMsg || ((node, text, kind = "") => { node.textContent = text || ""; node.className = `form-msg${kind ? ` ${kind}` : ""}`; });
     this.rebuild = rebuild;
+    this.onCreated = onCreated || (() => {});
+    this.onSample = onSample || (() => {});
+    this.transport = transport || defaultTransport(page);
     this.busy = 0;
+    this.sampleMode = false;
+    this.working = false;
+    this.sampleBrief = "";
+    this.walk = null;
   }
 
   bind() {
     const $ = (id) => document.getElementById(id);
+    this.form = $("brief-form");
+    this.brief = $("brief");
+    this.go = $("brief-go");
     this.msg = $("refs-msg");
     this.file = $("refs-file");
     this.tray = $("refs-tray");
     this.slots = $("tray-slots");
-    // New look / Edit this look / Options: sets the page's intent and starts the sentence
-    document.querySelector("#design-dock .intent").addEventListener("click", (e) => {
-      const b = e.target.closest("[data-intent]");
-      if (b) this.startIntent(b.dataset.intent);
+    this.mode = $("brief-mode");
+    this.connectRow = $("brief-connect-row");
+    import("./hero.js").then((h) => { this.sampleBrief = h.SAMPLE_BRIEF || ""; }).catch(() => {});
+    this.form.addEventListener("submit", (e) => { e.preventDefault(); this.submit(); });
+    // Enter sends, Shift+Enter starts a new line (as in a chat box)
+    this.brief.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); this.submit(); }
     });
+    this.brief.addEventListener("input", () => this.renderMode());
+    $("brief-sample").addEventListener("click", () => this.fillSample({ focus: true }));
+    $("brief-connect").addEventListener("click", () => this.connect());
     $("refs-add").addEventListener("click", () => this.pick());
-    $("refs-design").addEventListener("click", () => {
-      this.page.setDesignIntent("create");
-      if (!prefillChat(PREFILL.photos)) { this.say(NOT_MOUNTED); this.reachAssistant(); return; }
-      this.say(this.page.references.count ? "" : "Add up to 3 photos first, or describe what you like in words.");
-    });
     $("refs-forget").addEventListener("click", () => {
       const had = this.page.references.count;
       this.page.forgetReferences();
@@ -99,7 +160,6 @@ export class DesignDock {
       this.file.value = "";
       if (files.length) this.addFiles(files);
     });
-    // drag and drop anywhere on the tray
     for (const t of ["dragenter", "dragover"]) this.tray.addEventListener(t, (e) => { e.preventDefault(); this.tray.classList.add("over"); });
     for (const t of ["dragleave", "drop"]) this.tray.addEventListener(t, () => this.tray.classList.remove("over"));
     this.tray.addEventListener("drop", (e) => {
@@ -109,47 +169,192 @@ export class DesignDock {
     });
     this.slots.addEventListener("click", (e) => {
       const rm = e.target.closest("[data-remove-ref]");
-      if (rm) {
-        const n = Number(rm.dataset.removeRef);
-        const r = this.page.removeReference(n);
-        this.say(r.ok ? `Photo ${n} removed.${this.page.references.count ? " The photos after it moved up one number." : ""}` : r.reason, r.ok ? "ok" : "bad");
-        const left = this.page.references.count;
-        const next = left ? this.slots.querySelector(`[data-fk="rmref-${Math.min(n, left)}"]`) : document.getElementById("refs-add");
-        if (next) next.focus();
-        return;
-      }
-      if (e.target.closest("[data-add-ref]")) this.pick();
+      if (!rm) return;
+      const n = Number(rm.dataset.removeRef);
+      const r = this.page.removeReference(n);
+      this.say(r.ok ? `Photo ${n} removed.${this.page.references.count ? " The photos after it moved up one number." : ""}` : r.reason, r.ok ? "ok" : "bad");
+      const left = this.page.references.count;
+      const next = left ? this.slots.querySelector(`[data-fk="rmref-${Math.min(n, left)}"]`) : $("refs-add");
+      if (next) next.focus();
     });
     this.slots.addEventListener("change", (e) => {
-      const cap = e.target.closest("[data-caption]");
-      if (!cap) return;
-      const r = this.page.setReferenceCaption(Number(cap.dataset.caption), cap.value);
+      const use = e.target.closest("[data-use]");
+      if (!use) return;
+      const n = Number(use.dataset.use);
+      const r = typeof this.page.setReferenceRole === "function" ? this.page.setReferenceRole(n, use.value) : this.page.setReferenceCaption(n, use.value);
       if (!r.ok) this.say(r.reason, "bad");
     });
   }
 
-  /** The control's buttons: the page's intent, then the starting sentence in the message box. */
-  startIntent(intent) {
-    const r = this.page.setDesignIntent(intent);
-    if (!r.ok) { this.say(r.reason, "bad"); return; }
-    if (!prefillChat(prefillFor(intent, this.page.getState()))) { this.say(NOT_MOUNTED); this.reachAssistant(); }
+  say(text, kind = "") { this.setMsg(this.msg, text, kind); }
+
+  /** The sample brief in the box, in prepared-example mode (the chip, ?sample=hero). */
+  fillSample({ focus = false } = {}) {
+    const put = (text) => {
+      this.sampleMode = true;
+      this.brief.value = text;
+      this.brief.dispatchEvent(new Event("input", { bubbles: true }));
+      this.say("");
+      this.connectRow.hidden = true;
+      this.renderMode();
+      this.onSample();
+      if (focus) this.go.focus({ preventScroll: true });
+    };
+    const fromPage = this.page.sample && this.page.sample.brief;
+    if (fromPage || this.sampleBrief) { put(fromPage || this.sampleBrief); return Promise.resolve(); }
+    return import("./hero.js").then((h) => { this.sampleBrief = h.SAMPLE_BRIEF || ""; put(this.sampleBrief); }).catch(() => {});
+  }
+
+  /** "Start your own" (Compare): the brief empties for the visitor's words, Add photos is pointed out. */
+  startOwn() {
+    this.sampleMode = false;
+    this.brief.value = "";
+    this.steps([]);
+    this.reply("");
+    this.say(WORDS.started, "ok");
+    this.renderMode();
+    const add = document.getElementById("refs-add");
+    add.classList.remove("is-flash");
+    void add.offsetWidth;
+    add.classList.add("is-flash");
+    setTimeout(() => add.classList.remove("is-flash"), 1800);
+    this.brief.focus();
+  }
+
+  /** Ask opens with its settings, where the visitor connects a provider. */
+  connect() {
+    if (window.SZUGAR_ASK) { window.SZUGAR_ASK.connect(); return; }
+    if (window.UX && window.UX.ask) window.UX.ask.go();
+    const settings = document.querySelector("#agent-app details.ns-settings, #assistant details.ns-settings");
+    if (settings) settings.open = true;
+  }
+
+  async submit() {
+    if (this.working) return;
+    const text = this.brief.value.trim();
+    const sample = this.page.sample || null;
+    let provider = false;
+    try { provider = await this.transport.available(); } catch { provider = false; }
+    const route = briefRoute({
+      text,
+      sampleMode: this.sampleMode,
+      sampleActive: !!(sample && sample.active),
+      isEdited: sample && typeof sample.isEdited === "function" ? (t) => sample.isEdited(t) : null,
+      sampleBrief: (sample && sample.brief) || this.sampleBrief,
+      provider,
+    });
+    this.connectRow.hidden = true;
+    if (route === "empty") { this.say(WORDS.empty, "bad"); this.brief.focus(); return; }
+    if (route === "sample") return this.createSample();
+    if (route === "walkthrough") return this.walkthrough(text);
+    if (route === "edited") { this.say(WORDS.edited, "bad"); this.connectRow.hidden = false; return; }
+    if (route === "noProvider") { this.say(WORDS.noProvider, "bad"); this.connectRow.hidden = false; return; }
+    return this.live(text);
+  }
+
+  /** The prepared example: the message stays only as long as the build really takes. */
+  async createSample() {
+    if (typeof this.page.loadSample !== "function") {
+      // a page without the prepared example (older app.js): the ready-made look stands in
+      this.say(WORDS.noProvider, "bad");
+      this.connectRow.hidden = false;
+      return;
+    }
+    this.working = true;
+    this.go.setAttribute("aria-busy", "true");
+    this.say(WORDS.loading);
+    // one frame so the line is painted before the build blocks the main thread
+    await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
+    let r;
+    try { r = this.page.loadSample("hero"); } catch (err) { console.error(err); r = { ok: false, reason: WORDS.failed }; }
+    this.working = false;
+    this.go.removeAttribute("aria-busy");
+    if (!r || !r.ok) { this.say((r && r.reason) || WORDS.failed, "bad"); return; }
+    this.sampleMode = true;
+    this.brief.value = "";
+    this.say(r.message || "", "ok");
+    this.steps([]);
+    this.reply("");
+    this.renderMode();
+    this.onCreated("sample");
+  }
+
+  /** A sentence for the prepared example on the figure (sample-walkthrough.js). */
+  async walkthrough(text) {
+    if (!this.walk) {
+      try {
+        const mod = await import("./sample-walkthrough.js");
+        this.walk = mod.createSample(this.page, {});
+      } catch { this.walk = { say: () => ({ handled: false, reply: WORDS.edited, steps: [] }) }; }
+    }
+    let r;
+    try { r = this.walk.say(text) || {}; } catch (err) { console.error(err); r = { handled: false, reply: WORDS.failed, steps: [] }; }
+    this.steps(Array.isArray(r.steps) ? r.steps : []);
+    this.reply(r.reply || "");
+    if (r.handled) { this.brief.value = ""; this.say(""); this.renderMode(); this.onCreated("walkthrough"); }
     else this.say("");
   }
 
-  /** With no message box yet, the assistant's own status line says what to do. */
-  reachAssistant() {
-    const s = document.getElementById("assistant-status");
-    if (s && window.UX) window.UX.reveal(s, { block: "start" });
+  /** The live path: the brief goes to the visitor's AI provider through the assistant. */
+  async live(text) {
+    const intent = this.hasResult() ? "edit" : "create";
+    if (typeof this.page.setDesignIntent === "function") this.page.setDesignIntent(intent);
+    this.working = true;
+    this.go.setAttribute("aria-busy", "true");
+    this.say(WORDS.sending);
+    try {
+      const out = await this.transport.send(`${PREFILL[intent]}${text}`);
+      this.sampleMode = false;
+      if (out && out.look) { this.brief.value = ""; this.say(""); this.onCreated("live"); }
+      else this.say("");
+    } catch (err) {
+      if (err) console.warn(err);
+      this.say(WORDS.failed, "bad");
+    } finally {
+      this.working = false;
+      this.go.removeAttribute("aria-busy");
+      this.renderMode();
+    }
+  }
+
+  steps(list) {
+    const box = document.getElementById("brief-steps");
+    box.replaceChildren(...list.map((s) => el("li", { class: s.ok === false ? "bad" : "ok", text: s.message || s.do || "" })));
+    box.hidden = !list.length;
+  }
+
+  reply(text) {
+    document.getElementById("brief-reply-text").textContent = text || "";
+    document.getElementById("brief-reply").hidden = !text;
+  }
+
+  /** A designed look or the prepared example is on the figure. */
+  hasResult() {
+    if (this.page.sample && this.page.sample.active) return true;
+    const cur = typeof this.page.currentLook === "function" ? this.page.currentLook() : null;
+    const look = cur && cur.look && cur.look.id ? this.page.looks.find((l) => l.id === cur.look.id) : null;
+    return !!(look && look.mode !== "preset");
+  }
+
+  renderMode() {
+    if (!this.brief) return;
+    const active = !!(this.page.sample && this.page.sample.active);
+    const result = this.hasResult();
+    this.mode.hidden = !(this.sampleMode || active);
+    document.getElementById("brief-sample").hidden = active;
+    this.mode.textContent = WORDS.sampleLabel;
+    const label = result ? WORDS.edit : WORDS.create;
+    if (this.go.textContent !== label) this.go.textContent = label;
+    const ph = result ? WORDS.placeholderEdit : WORDS.placeholder;
+    if (this.brief.placeholder !== ph) this.brief.placeholder = ph;
   }
 
   pick() {
-    if (this.page.references.count >= MAX_PHOTOS) { this.say(`At most ${MAX_PHOTOS} reference photos. Remove one first.`, "bad"); return; }
+    if (this.page.references.count >= MAX_PHOTOS) { this.say(`At most ${MAX_PHOTOS} photos. Remove one first.`, "bad"); return; }
     this.file.click();
   }
 
-  say(text, kind = "") { this.setMsg(this.msg, text, kind); }
-
-  /** Add photos in order until the tray holds three; the rest are refused with a message. */
+  /** Add photos in order until there are three; the rest are refused with a message. */
   async addFiles(files) {
     const images = files.filter((f) => !f.type || f.type.startsWith("image/"));
     const notImages = files.length - images.length;
@@ -159,7 +364,7 @@ export class DesignDock {
     this.say("Adding your photos… they stay in this tab.");
     try {
       for (const f of images) {
-        if (this.page.references.count >= MAX_PHOTOS) { refused = `At most ${MAX_PHOTOS} reference photos. Remove one first.`; break; }
+        if (this.page.references.count >= MAX_PHOTOS) { refused = `At most ${MAX_PHOTOS} photos. Remove one first.`; break; }
         const r = await this.page.addReference(f);
         if (r.ok) added += 1; else { refused = r.reason; if (r.field === "photo" && /At most/.test(r.reason)) break; }
       }
@@ -175,43 +380,70 @@ export class DesignDock {
   }
 
   render(st) {
+    if (!this.slots) return;
     const thumbs = this.page.referenceThumbnails();
     const r = st.references || { count: 0 };
-    for (const b of document.querySelectorAll("#design-dock [data-intent]")) b.setAttribute("aria-pressed", String(b.dataset.intent === st.designIntent));
-    const key = JSON.stringify(thumbs.map((t) => [t.n, t.dataUrl.length, t.dataUrl.slice(-24), t.caption]));
-    const build = () => Array.from({ length: MAX_PHOTOS }, (_, i) => {
-      const n = i + 1;
-      const t = thumbs.find((x) => x.n === n);
-      if (!t) {
-        return el("li", { class: "slot is-empty", id: `ref-slot-${n}`, dataset: { n } },
-          el("button", { type: "button", class: "slot-add", dataset: { addRef: n, fk: `addref-${n}` }, "aria-label": `Add a reference photo (slot ${n} of ${MAX_PHOTOS})` },
-            el("span", { class: "slot-n", "aria-hidden": "true", text: String(n) }),
-            el("span", { class: "slot-add-text", text: n === thumbs.length + 1 ? "Add a photo" : "Empty" })));
-      }
-      return el("li", { class: "slot", id: `ref-slot-${n}`, dataset: { n } },
-        el("figure", { class: "slot-fig" },
-          el("img", { class: "slot-img", src: t.dataUrl, alt: `Reference photo ${n}`, width: t.w || 72, height: t.h || 72, decoding: "async" }),
-          el("span", { class: "slot-n", "aria-hidden": "true", text: String(n) })),
-        el("label", { class: "slot-cap" },
-          el("span", { class: "sr-only", text: `What do you like in photo ${n}?` }),
-          el("input", { type: "text", maxlength: "120", placeholder: "What do you like here?", value: t.caption || "", dataset: { caption: n, fk: `cap-${n}` } })),
-        el("button", { type: "button", class: "slot-rm linklike", dataset: { removeRef: n, fk: `rmref-${n}` }, "aria-label": `Remove photo ${n}`, text: "Remove" }));
-    });
+    const items = (r.items || []);
+    const roleOf = (n, t) => {
+      const it = items.find((x) => x.n === n);
+      return (it && typeof it.role === "string" ? it.role : null) ?? t.role ?? t.caption ?? "";
+    };
+    const key = JSON.stringify(thumbs.map((t) => [t.n, t.dataUrl.length, t.dataUrl.slice(-24), roleOf(t.n, t)]));
+    const build = () => thumbs.map((t) => el("li", { class: "ref-item", id: `ref-slot-${t.n}`, dataset: { n: t.n } },
+      el("img", { class: "ref-thumb", src: t.dataUrl, alt: `Photo ${t.n}`, width: 56, height: 56, decoding: "async" }),
+      el("label", { class: "ref-role" },
+        el("span", { class: "sr-only", text: `Use photo ${t.n} for` }),
+        el("input", { type: "text", maxlength: "80", placeholder: "Use for…", value: roleOf(t.n, t), dataset: { use: t.n, fk: `use-${t.n}` } })),
+      el("button", { type: "button", class: "ref-rm linklike", dataset: { removeRef: t.n, fk: `rmref-${t.n}` }, "aria-label": `Remove photo ${t.n}`, text: "Remove" })));
     if (this.rebuild) this.rebuild(this.slots, key, build);
     else this.slots.replaceChildren(...build());
+    this.slots.hidden = !thumbs.length;
     document.getElementById("refs-forget").hidden = !thumbs.length;
-    document.getElementById("refs-add").disabled = thumbs.length >= MAX_PHOTOS;
-    document.getElementById("refs-add").textContent = thumbs.length ? "Add another" : "Add photos";
-    // what the AI model could do with them
+    const add = document.getElementById("refs-add");
+    add.disabled = thumbs.length >= MAX_PHOTOS;
+    add.textContent = thumbs.length ? "Add another" : "Add photos";
+    // what the AI model could do with them: said only when it matters
     const vision = document.getElementById("refs-vision");
     let text = "";
-    let cls = "tray-vision";
-    if (r.vision === "unsupported") { text = r.message || "Your AI model can't see images; describe what you like in each photo, or add a caption."; cls += " warn"; }
-    else if (r.vision === "error") { text = "The photos could not be read just now. Describe what you like in each photo, or try again."; cls += " warn"; }
-    else if (r.count && r.analysed) text = `Read by your AI model: what is distinctive in ${r.count === 1 ? "the photo" : `each of the ${r.count} photos`} is ready for the next design.`;
-    else if (r.count) text = "Your photos are read when you ask the assistant for a design from them. Captions tell it what you like in each one.";
-    else text = "Add up to 3 photos of garments you like, or just describe what you want to the assistant.";
+    if (r.vision === "unsupported") text = r.message || "Your AI model can't see images; say what you like in each photo.";
+    else if (r.vision === "error") text = "The photos could not be read just now. Say what you like in each photo, or try again.";
     vision.textContent = text;
-    vision.className = cls;
+    vision.hidden = !text;
+    this.renderMode();
   }
+}
+
+/**
+ * The live path through the assistant (window.SZUGAR_ASK, installed by site.js / ask-panel.js; the
+ * runtime itself loads only when needed): available() is true when a provider is set up; send(text)
+ * hands the brief to the assistant, then resolves when a new look reaches the figure or the turn
+ * ends, and rejects on the assistant's refusal or error, or after 3 min.
+ */
+export function defaultTransport(page) {
+  const ask = () => (typeof window !== "undefined" && window.SZUGAR_ASK) || null;
+  return {
+    async available() {
+      const a = ask();
+      if (!a) return false;
+      try { return !!(await a.hasProvider()); } catch { return false; }
+    },
+    async send(text) {
+      const a = ask();
+      if (!a) throw new Error("no assistant");
+      const before = page.lookId || null;
+      const r = await a.send(text);
+      if (!r || !r.ok) throw new Error((r && r.reason) || "failed");
+      return new Promise((resolve, reject) => {
+        let done = false;
+        const finish = (fn, v) => { if (done) return; done = true; off(); clearTimeout(timer); fn(v); };
+        const off = page.onChange(() => { if (page.lookId && page.lookId !== before) finish(resolve, { look: page.lookId }); });
+        const timer = setTimeout(() => finish(reject, new Error("timeout")), 180000);
+        Promise.resolve(r.done).then((reply) => {
+          if (page.lookId && page.lookId !== before) finish(resolve, { look: page.lookId });
+          else if (reply && reply.error) finish(reject, new Error("provider error"));
+          else finish(resolve, { reply: reply ? reply.text : "" });
+        }, (err) => finish(reject, err));
+      });
+    },
+  };
 }

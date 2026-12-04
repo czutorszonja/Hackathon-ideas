@@ -54,12 +54,12 @@ test("the page opens on PRESETS[0]; a preset with a cut and faces loads through 
   assert.equal(page.modules[0].options.neckline, "high", "Standard options are derived from the cut");
   assert.equal(page.modules[0].faces.side1.print, "chrome");
   assert.equal(page.modules[0].drape, "crisp");
-  // choosing it again goes through the same path and gives the same pieces
-  const before = JSON.stringify(page.modules.map(({ look, ...m }) => m));
+  // choosing it again goes through the same path and gives the same pieces (each a new piece, with its own uid)
+  const before = JSON.stringify(page.modules.map(({ look, uid, ...m }) => m));
   assert.equal(page.usePreset("comet").ok, true);
   assert.equal(page.getState().look.name, "COMET");
   assert.equal(page.usePreset("orbit").ok, true);
-  assert.equal(JSON.stringify(page.modules.map(({ look, ...m }) => m)), before);
+  assert.equal(JSON.stringify(page.modules.map(({ look, uid, ...m }) => m)), before);
   // a legacy preset id is still accepted and has no look
   assert.equal(page.usePreset("cargo-set").ok, true);
   assert.equal(page.getState().look, null);

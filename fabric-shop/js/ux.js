@@ -1,9 +1,16 @@
 // ux-kit: the small presentation helpers shared by the SZUGAR sites (studio, designers and
 // The Remnant Room). Keep this file byte-identical on every site. It changes no agent action,
-// no page state and no runtime code: it only opens disclosures, scrolls, moves focus and shows
-// or hides the bottom action bar. Load it as a classic script: <script src="js/ux.js" defer>.
-// It sets window.UX. Page scripts call it with optional chaining (window.UX?.reveal(el)), so
-// node tests that have no window, or no UX, are unaffected.
+// no page state and no runtime code: it only opens disclosures and the Ask sheet, scrolls,
+// moves focus and shows or hides the bottom action bar. Load it as a classic script:
+// <script src="js/ux.js" defer>. It sets window.UX. Page scripts call it with optional
+// chaining (window.UX?.reveal(el)), so node tests that have no window, or no UX, are unaffected.
+//
+// Ask: a page whose #assistant carries data-ux-sheet gets it as a sheet (a side panel on wide
+// screens, a bottom sheet on phones; the CSS is in the ux-kit block). ask.go() opens it, focuses
+// the chat input, and Esc, Close or the Ask button again closes it and puts focus back where it
+// was. Pages without data-ux-sheet keep the older behaviour: Ask scrolls to the section. Either
+// way the kit tells the page with a "ux:ask" event on document, detail {open: true|false}, so a
+// page can load its assistant only when it is first asked for.
 (function () {
   "use strict";
   if (typeof window === "undefined" || typeof document === "undefined" || window.UX) return;
@@ -20,6 +27,9 @@
     quietFocus = true;
     try { el.focus({ preventScroll: true }); } finally { quietFocus = false; }
   }
+
+  /** Drawn on screen (fixed and sticky elements included, unlike offsetParent). */
+  function drawn(el) { return Boolean(el && el.getClientRects && el.getClientRects().length); }
 
   function cssPx(name) {
     const v = parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name));
@@ -90,7 +100,10 @@
     const el = idFromHash(a.getAttribute("href"));
     if (el) openAround(el);
   });
-  window.addEventListener("hashchange", () => { const el = idFromHash(location.hash); if (el) openAround(el); });
+  window.addEventListener("hashchange", () => {
+    const el = idFromHash(location.hash);
+    if (el && isSheet(el) && el.id === "assistant") ask.go(); else if (el) openAround(el);
+  });
 
   /** [data-open-desktop] disclosures open on wide screens (the value is the breakpoint, default 1080 px). */
   function openDesktop(root) {
@@ -160,7 +173,7 @@
       const back = this.inAssistant && Boolean(ask.from);
       el.classList.toggle("action-bar--back", back);
       const hiders = [...this.hiders].filter((r) => !(back && r === "typing"));
-      const hide = !on || hiders.length > 0 || (this.inAssistant && !back);
+      const hide = !on || hiders.length > 0 || (this.inAssistant && !back) || ask.isOpen();
       if (el.hidden !== hide) el.hidden = hide;
       if (!hide) this.height = el.offsetHeight;
       document.documentElement.style.setProperty("--bar-h", on ? `${this.height || 64}px` : "0px");
@@ -177,7 +190,8 @@
     if ("IntersectionObserver" in window) {
       const io = new IntersectionObserver((entries) => {
         for (const en of entries) {
-          if (en.target.id === "assistant") { bar.inAssistant = en.isIntersecting; bar.update(); } else bar.hideFor(en.target, en.isIntersecting);
+          // a sheet assistant hides the bar while it is open (ask.isOpen), not by being in view
+          if (en.target.id === "assistant") { bar.inAssistant = en.isIntersecting && !isSheet(en.target); bar.update(); } else bar.hideFor(en.target, en.isIntersecting);
         }
       }, { rootMargin: "0px 0px -45% 0px" });
       for (const t of document.querySelectorAll("#assistant, [data-ux-bar-hide]")) io.observe(t);
@@ -189,7 +203,7 @@
     // keyboard focus never lands under the bar or the sticky header
     document.addEventListener("focusin", (e) => {
       const t = e.target;
-      if (quietFocus || !t || !t.getBoundingClientRect || el.contains(t) || (t.closest && t.closest(".masthead"))) return;
+      if (quietFocus || !t || !t.getBoundingClientRect || el.contains(t) || (t.closest && t.closest(".masthead, .ux-sheet[data-open]"))) return;
       requestAnimationFrame(() => {
         if (document.activeElement !== t) return;
         const r = t.getBoundingClientRect();
@@ -216,14 +230,72 @@
   }
 
   // ---------- Ask: one tap to the chat, and back ----------
+  function askSection() { return document.getElementById("assistant"); }
+  function isSheet(section) { return Boolean(section && section.hasAttribute("data-ux-sheet")); }
+  function tell(open) {
+    try { document.dispatchEvent(new CustomEvent("ux:ask", { detail: { open } })); } catch { /* old browsers: the page still works */ }
+  }
+  /** Where focus goes in the assistant: the chat input once it is drawn, else its status or heading. */
+  function askTarget(section) {
+    const input = document.getElementById("ns-input");
+    if (input && section.contains(input) && drawn(input) && !input.disabled) return input;
+    const status = document.getElementById("assistant-status");
+    if (status && section.contains(status) && drawn(status)) return status;
+    return section.querySelector("h2") || section;
+  }
+  /** The sheet's own Close button, made once (its words are the kit's, like "Back to where you were"). */
+  function sheetClose(section) {
+    let btn = section.querySelector(":scope > .ux-sheet-close");
+    if (!btn) {
+      btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "ux-sheet-close";
+      btn.setAttribute("data-ux-close", "");
+      btn.textContent = "Close";
+      section.prepend(btn);
+    }
+    return btn;
+  }
+  function setExpanded(open) {
+    for (const b of document.querySelectorAll("[data-ux-ask][aria-controls='assistant']")) b.setAttribute("aria-expanded", String(open));
+  }
   const ask = {
     from: null,
     /** Optional: a function that returns the back button's words, such as "Back to Outfit". */
     labelFor: null,
+    /** The line shown above the provider settings when someone sends without a provider. */
+    connectLine: "Connect an AI provider to send this.",
+    /** True while the assistant is open as a sheet. */
+    isOpen() {
+      const section = askSection();
+      return Boolean(isSheet(section) && section.hasAttribute("data-open"));
+    },
     go(ev) {
       if (ev) ev.preventDefault();
-      const section = document.getElementById("assistant");
+      const section = askSection();
       if (!section) return;
+      if (isSheet(section)) {
+        // the Ask button again closes the sheet
+        if (this.isOpen()) {
+          if (ev && ev.target && ev.target.closest && ev.target.closest("[data-ux-ask]") && !section.contains(ev.target)) this.back();
+          else focusQuietly(askTarget(section));
+          return;
+        }
+        const active = document.activeElement;
+        this.from = { y: window.scrollY, el: active && active !== document.body && !section.contains(active) ? active : null, sheet: true };
+        sheetClose(section);
+        section.classList.add("ux-sheet");
+        section.setAttribute("data-open", "");
+        section.hidden = false;
+        setExpanded(true);
+        for (const b of section.querySelectorAll(".ux-back")) b.hidden = true;
+        bar.update();
+        tell(true);
+        const target = askTarget(section);
+        if (!target.matches(FOCUSABLE)) target.setAttribute("tabindex", "-1");
+        focusQuietly(target);
+        return;
+      }
       const active = document.activeElement;
       const label = typeof this.labelFor === "function" ? this.labelFor() : "";
       this.from = { y: window.scrollY, el: active && active !== document.body ? active : null };
@@ -238,9 +310,7 @@
         y = Math.max(top, window.scrollY + chat.getBoundingClientRect().bottom - room);
       }
       window.scrollTo({ top: y, behavior: behaviour() });
-      const input = document.getElementById("ns-input");
-      const status = document.getElementById("assistant-status");
-      const target = input && input.offsetParent !== null ? input : status && status.offsetParent !== null ? status : section.querySelector("h2") || section;
+      const target = askTarget(section);
       if (!target.matches(FOCUSABLE)) target.setAttribute("tabindex", "-1");
       focusQuietly(target);
       for (const b of document.querySelectorAll(".ux-back")) {
@@ -248,29 +318,77 @@
         b.hidden = false;
       }
       bar.update();
+      tell(true);
     },
     back() {
       const from = this.from;
+      const section = askSection();
+      if (from && from.sheet || this.isOpen()) {
+        if (section) section.removeAttribute("data-open");
+        setExpanded(false);
+        this.from = null;
+        // the chat input had focus: the bar (where a page has one) comes back with its Ask
+        bar.hideFor("typing", false);
+        tell(false);
+        // focus goes back to what opened Ask, or to the Ask button
+        const opener = from && from.el && from.el.isConnected && drawn(from.el) ? from.el : document.querySelector("[data-ux-ask][aria-controls='assistant']") || document.querySelector("[data-ux-ask]");
+        if (opener) focusQuietly(opener);
+        return;
+      }
       if (!from) return;
       window.scrollTo({ top: from.y, behavior: "instant" });
       if (from.el && from.el.isConnected) focusQuietly(from.el);
       this.from = null;
       for (const b of document.querySelectorAll(".ux-back")) b.hidden = true;
       bar.update();
+      tell(false);
     },
   };
   document.addEventListener("click", (e) => {
     const t = e.target && e.target.closest ? e.target : null;
     if (!t) return;
     if (t.closest("[data-ux-ask]")) { ask.go(e); return; }
-    if (t.closest(".ux-back")) { e.preventDefault(); ask.back(); }
+    if (t.closest(".ux-back, [data-ux-close]")) { e.preventDefault(); ask.back(); }
   });
+  // Esc closes the open sheet first (before a panel under it), unless a dialog is waiting
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape" || e.defaultPrevented || e.isComposing || !ask.isOpen()) return;
+    if (document.querySelector("dialog[open]")) return;
+    const modal = document.getElementById("ns-modal");
+    if (modal && !modal.hidden) return;
+    e.preventDefault();
+    e.stopPropagation();
+    ask.back();
+  }, true);
 
   // ---------- the assistant's runtime panel, tidied after it mounts ----------
-  const tidy = { closedSettings: false };
+  const tidy = { closedSettings: false, sendWatch: false };
+  /** The runtime's settings hint carries a message of its own (not the "To start…" setup text). */
+  function hintSpeaks(app) {
+    const hint = app.querySelector("#ns-profile-hint");
+    const text = hint ? (hint.textContent || "").trim() : "";
+    return Boolean(text) && !/^To start/.test(text);
+  }
+  /** Show ask.connectLine at the top of the provider settings, and open them. */
+  function showConnect(app) {
+    const settings = app.querySelector("details.ns-settings");
+    if (!settings) return;
+    const body = settings.querySelector(".ns-settings-body") || settings;
+    let line = body.querySelector(":scope > .ux-connect");
+    if (!line) {
+      line = document.createElement("p");
+      line.className = "ux-connect";
+      line.setAttribute("role", "status");
+      body.prepend(line);
+    }
+    line.textContent = ask.connectLine;
+    settings.open = true;
+    requestAnimationFrame(() => reveal(line, { block: "nearest" }));
+  }
   /**
    * Idempotent: mark the assistant as mounted (CSS then hides the page's own status line),
-   * close the runtime's settings once a provider is saved, and hide the runtime's repeated
+   * close the runtime's provider settings once on mount (with or without a provider: they open
+   * when someone sends without one, with ask.connectLine), and hide the runtime's repeated
    * "To start…" hint. Never hides a consent card, a dialog or the #agent-app mount itself.
    */
   function tidyAssistant() {
@@ -283,9 +401,24 @@
     const needsKey = badge.classList.contains("error");
     section.classList.toggle("needs-key", needsKey);
     const settings = app.querySelector("details.ns-settings");
-    if (settings && !needsKey && !tidy.closedSettings) {
-      settings.open = false;
+    // a sign-in that just failed keeps its message in view; otherwise the chat comes first
+    if (settings && !tidy.closedSettings) {
+      if (!hintSpeaks(app)) settings.open = false;
       tidy.closedSettings = true;
+    }
+    if (!needsKey) for (const line of app.querySelectorAll(".ux-connect")) line.remove();
+    // connect at send: a send without a provider opens the settings with one plain line
+    const input = app.querySelector("#ns-input");
+    const send = app.querySelector("#ns-send");
+    if (input && send && !tidy.sendWatch) {
+      tidy.sendWatch = true;
+      // only a missing provider ("API key required"), not a provider that answered with an error
+      const check = () => {
+        const b = app.querySelector(".ns-llmbadge");
+        if (b && b.classList.contains("error") && /key/i.test(b.textContent || "") && (input.value || "").trim()) showConnect(app);
+      };
+      send.addEventListener("click", check, true);
+      input.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) check(); }, true);
     }
     // the chat scrolls inside its box: keyboard users can reach and scroll it
     const msgs = app.querySelector("#ns-msgs");
@@ -298,23 +431,42 @@
       if (/^\s*To start/.test(hint.textContent || "")) hint.classList.add("ux-hide");
       else hint.classList.remove("ux-hide");
     }
+    // the sheet was opened before the chat was drawn: focus moves on to the chat input
+    if (ask.isOpen() && input && drawn(input)) {
+      const active = document.activeElement;
+      if (active && section.contains(active) && !app.contains(active) && active !== input) focusQuietly(input);
+    }
   }
   function watchAssistant() {
     const app = document.getElementById("agent-app");
     if (!app) return;
     tidyAssistant();
     if (typeof MutationObserver === "undefined") return;
-    const mo = new MutationObserver(() => tidyAssistant());
+    // the page may mount its assistant late (on the first Ask), so watch until it has mounted
+    let after = null;
+    const mo = new MutationObserver(() => {
+      tidyAssistant();
+      if (!after && app.querySelector(".ns-llmbadge")) after = setTimeout(() => mo.disconnect(), 10000);
+    });
     mo.observe(app, { childList: true, subtree: true });
-    setTimeout(() => mo.disconnect(), 10000);
+  }
+
+  /** A sheet page: the sheet starts closed, with its Close button; an address #assistant opens it. */
+  function prepareSheet() {
+    const section = askSection();
+    if (!isSheet(section)) return;
+    section.classList.add("ux-sheet");
+    sheetClose(section);
+    setExpanded(false);
   }
 
   function start() {
     openDesktop();
+    prepareSheet();
     watchBar();
     watchAssistant();
     const el = idFromHash(location.hash);
-    if (el) openAround(el);
+    if (el && isSheet(el) && el.id === "assistant") ask.go(); else if (el) openAround(el);
   }
 
   window.UX = { reveal, openAround, openDesktop, bar, ask, tidyAssistant, inView, reducedMotion: () => reducedMotion.matches };

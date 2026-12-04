@@ -775,6 +775,33 @@ html:has(body.has-ux-bar) { scroll-padding-bottom: calc(var(--bar-h) + 8px); }
 /* hero media slot: space reserved, so nothing shifts when the banner loads */
 .hero-media { position: relative; aspect-ratio: 16 / 10; width: 100%; }
 .hero-media__pause { position: absolute; right: 8px; bottom: 8px; min-width: 44px; min-height: 44px; }
+/* ux-kit Ask sheet (identical in studio/css/ask.css, which is how the Studio loads it).
+   A page whose #assistant has data-ux-sheet gets it as a sheet over the page, garment still in
+   view: a side panel from 1024 px, a bottom sheet (70svh) below. ux.js adds .ux-sheet, the
+   Close button and data-open. The runtime's uppercase, tracked and monospace labels are set
+   in the site's sentence case here too, sheet or not. */
+.ux-sheet:not([data-open]) { display: none !important; }
+.ux-sheet[data-open] { position: fixed; z-index: 60; inset: auto 0 0 0; display: flex; flex-direction: column; gap: 10px; box-sizing: border-box; width: auto; max-width: none; height: 70svh; max-height: calc(100dvh - var(--head-h)); margin: 0; padding: 14px 16px calc(14px + env(safe-area-inset-bottom)); overflow-y: auto; overscroll-behavior: contain; color: var(--ux-ink); background: var(--ux-surface); border: 0; border-top: 1px solid var(--ux-rule); border-radius: 16px 16px 0 0; box-shadow: 0 -18px 40px -26px rgba(0, 0, 0, .5); }
+.ux-sheet[data-open]::before { content: none; }
+.ux-sheet[data-open] > * { flex: none; margin-block: 0; }
+.ux-sheet [hidden], .ux-sheet .ux-back { display: none !important; }
+.ux-sheet-close { position: sticky; top: 0; z-index: 1; align-self: flex-end; min-height: 44px; padding: 0 16px; border: 1px solid var(--ux-rule); border-radius: 999px; color: var(--ux-ink); background: var(--ux-surface); font: 600 .9rem/1 var(--ux-font, sans-serif); cursor: pointer; }
+.ux-sheet[data-open] > .ux-sheet-close { margin: 0 0 -54px; }
+.ux-sheet-close:hover { border-color: var(--ux-ink-2); }
+.ux-sheet-close:focus-visible { outline: 3px solid var(--ux-focus); outline-offset: 2px; }
+.ux-sheet[data-open] > :is(header, h2, .panel-head) { min-height: 44px; padding-right: 96px; }
+.ux-sheet[data-open] #agent-app { flex: 1 1 0; display: flex; flex-direction: column; gap: 8px; min-height: 320px; }
+.ux-sheet[data-open] #agent-app > * { flex: none; }
+.ux-sheet[data-open] #agent-app > :has([data-ns-slot="chat"]), .ux-sheet[data-open] #agent-app > [data-ns-slot="chat"] { flex: 1 1 auto; display: flex; flex-direction: column; gap: 8px; min-height: 0; margin: 0; }
+.ux-sheet[data-open] #agent-app.ns-composed-app [data-ns-slot="chat"] { flex: 1 1 auto; display: flex; height: auto; min-height: 240px; }
+.ux-sheet[data-open] #agent-app [data-ns-slot="chat"] > .ns-chat { flex: 1 1 auto; height: auto; min-height: 0; }
+@media (min-width: 1024px) {
+  .ux-sheet[data-open] { inset: var(--head-h) 0 0 auto; width: 400px; height: auto; max-height: none; padding: 18px 20px 20px; border-top: 0; border-left: 1px solid var(--ux-rule); border-radius: 0; box-shadow: -18px 0 40px -30px rgba(0, 0, 0, .45); }
+}
+.ux-connect { scroll-margin-top: 56px; margin: 0 0 4px; color: var(--ux-ink); font-size: .95rem; font-weight: 600; line-height: 1.35; }
+#agent-app :is(.ns-agents h3, .ns-graph h3, .ns-log h3, .ns-modal-card h5) { text-transform: none; letter-spacing: normal; font-size: .9rem; font-weight: 600; }
+#agent-app :is(.ns-consent-sub, .ns-breadcrumb, .ns-node, .ns-tbox, .ns-row, pre, code, kbd, samp) { font-family: var(--ux-font, sans-serif); letter-spacing: normal; }
+/* ux-kit Ask sheet end */
 /* ux-kit end */
 
 /* ===========================================================================

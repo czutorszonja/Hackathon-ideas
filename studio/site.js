@@ -4,6 +4,11 @@
 // The studio has no irreversible actions, so reviewDetails() needs no page object and this
 // file imports none. Its actions (site-actions.js) import js/app.js by the URL index.html
 // loads it from, so there is one page state.
+//
+// The runtime loads only when it is needed (js/ask-panel.js): on the first Ask, a live send, or
+// a return from a provider sign-in. Until then the page carries no runtime code, so the home
+// view stays light. window.SZUGAR_ASK is how the rest of the Studio opens Ask or sends to it.
+import { AskPanel } from "./js/ask-panel.js";
 
 /**
  * Boots the browser runtime in the page's assistant section.
@@ -14,7 +19,7 @@
  */
 export class AssistantMount {
   /**
-   * The first chat message once the visitor has a key: what the assistant can do here.
+   * The first chat message: what the assistant can do here.
    */
   static GREETING = "Hello. I can design an original garment from your words, from reference photos you add on this page, or both, then change it or show you a few directions. I can also explain your fit band and how your pieces take in and let out, change your measurements or your outfit, show what happens as your body changes, and work out the patterns and both cloths. If you allow it, I can also ask SZUGAR × Pipacs or SZUGAR × Kavics for pieces in your band, and The Remnant Room for deadstock cloth; anything added to a bag or basket is confirmed by you in that site's own window.";
 
@@ -52,12 +57,12 @@ export class AssistantMount {
       // runtime's "API key required" badge in runtime/ui.js.
       const needsKey = !booted.engine.mockLLM
         && (!booted.engine.byokKey || booted.engine.byokKey === "demo");
+      // The provider settings stay closed until a send without a provider (js/ux.js), so the
+      // first Ask shows the chat with the greeting, key or not.
       status.textContent = needsKey
-        ? "Assistant needs your AI provider key. Add it in AI model settings below."
+        ? "Ask is ready. It asks you to connect an AI provider when you send."
         : "Assistant connected to this page.";
-      if (!needsKey) {
-        AssistantMount.greet();
-      }
+      AssistantMount.greet();
       return booted.engine;
     } catch (error) {
       // The page must keep working without the assistant.
@@ -304,6 +309,8 @@ export class AssistantMount {
         if (text && node.isConnected && node.dataset.said !== text) {
           node.dataset.said = text;
           say(`Assistant: ${text}`);
+          // The brief block shows the last reply as one line ("Open Ask").
+          window.dispatchEvent(new CustomEvent("szugar:ask-reply", { detail: { text, error: /^⚠/.test(text) } }));
         }
       }, 900));
     };
@@ -387,7 +394,10 @@ export class AssistantMount {
   }
 }
 
-// Boot only in a browser. Node tests import this file to check the dialog's words.
-if (typeof window !== "undefined") {
-  await AssistantMount.start();
+// Boot only in a browser, and only when the assistant is first needed. Node tests import this
+// file to check the dialog's words.
+if (typeof window !== "undefined" && typeof document !== "undefined") {
+  const panel = new AskPanel({ start: () => AssistantMount.start() });
+  window.SZUGAR_ASK = panel.api();
+  panel.install();
 }
