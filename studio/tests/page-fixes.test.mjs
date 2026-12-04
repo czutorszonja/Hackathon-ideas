@@ -157,7 +157,8 @@ test("an empty outfit still names the fit, never an empty band list", () => {
   for (let i = page.modules.length - 1; i >= 0; i--) page.removeModule(i);
   const st = page.getState();
   assert.equal(st.outfit.empty, true);
-  assert.equal(st.fit.band, "B");
+  // the starter body (175/87/65/93): band B for tops, band A for skirts and shorts
+  assert.equal(st.fit.band, "B and A");
   assert.equal(st.fabric.estimate, null);
 });
 

@@ -45,7 +45,8 @@ test('DESIGN_SCHEMA stays inside the runtime strict subset', () => {
   };
   walk(D.DESIGN_SCHEMA, 'design');
   // CUT has one sub-object per concern
-  assert.deepEqual(Object.keys(D.CUT_SCHEMA.properties), ['body', 'neck', 'shoulder', 'sleeve', 'skirt', 'leg', 'hem', 'asym', 'wrap', 'slits', 'pleats', 'cutouts']);
+  // (Fit Standard 0.2 adds the skirt base's wrapZip and hemLip and the wrap extension's gather and clasp)
+  assert.deepEqual(Object.keys(D.CUT_SCHEMA.properties), ['body', 'neck', 'shoulder', 'sleeve', 'skirt', 'leg', 'hem', 'asym', 'wrap', 'slits', 'pleats', 'cutouts', 'wrapZip', 'hemLip', 'gather', 'clasp']);
   // only name, brief.concept, brief.silhouette, note and pieces[].kind are required
   assert.deepEqual(D.DESIGN_SCHEMA.required, ['name', 'brief', 'note']);
   assert.deepEqual(D.DESIGN_SCHEMA.properties.brief.required, ['concept', 'silhouette']);
@@ -58,8 +59,10 @@ test('DESIGN_SCHEMA stays inside the runtime strict subset', () => {
 
 test('every vocabulary field carries its level, and its GarmentCode source where it maps', () => {
   for (const [sub, def] of Object.entries(D.VOCAB)) {
-    const fields = def.t === 'list' ? { [sub]: def } : def;
-    for (const [f, fd] of Object.entries(fields)) assert.ok(D.FIELD_LEVEL[def.t === 'list' ? sub : `${sub}.${f}`], `${sub}.${f} has a level`);
+    // a list or a scalar cut field (wrapZip, hemLip, clasp) is one field, levelled by its own name
+    const whole = def.t === 'list' || D.isScalar(sub);
+    const fields = whole ? { [sub]: def } : def;
+    for (const [f, fd] of Object.entries(fields)) assert.ok(D.FIELD_LEVEL[whole ? sub : `${sub}.${f}`], `${sub}.${f} has a level`);
   }
   for (const f of ['body.length', 'body.fit', 'body.flare', 'neck.style', 'neck.depthCm', 'shoulder.style', 'sleeve.length', 'sleeve.profile', 'sleeve.sides', 'skirt.silhouette', 'skirt.suns', 'leg.silhouette', 'asym.side', 'asym.strapless']) {
     const [sub, name] = f.split('.');
@@ -74,7 +77,9 @@ test('every vocabulary field carries its level, and its GarmentCode source where
 test('fixtures are up to date with READY (node studio/tests/fixtures/design/build-fixtures.mjs --write)', () => {
   const fresh = buildFixtures();
   for (const kind of D.KINDS) assert.deepEqual(fixtures[kind], JSON.parse(JSON.stringify(fresh[kind])), `ready-${kind}.json`);
-  const readyCount = Object.values(D.READY).reduce((n, k) => n + Object.values(k).reduce((m, v) => m + Object.keys(v).length, 0), 0);
+  // fixtures cover the six standard kinds (build-fixtures iterates KINDS); the wrap extension's READY
+  // values are checked in hero-spec.test.mjs, so its fixtures do not reach the stage tests yet
+  const readyCount = D.KINDS.reduce((n, kind) => n + Object.values(D.READY[kind] || {}).reduce((m, v) => m + Object.keys(v).length, 0), 0);
   assert.equal(allFixtures.filter((f) => f.field).length, readyCount);
 });
 
@@ -511,9 +516,13 @@ test('deriveOptions is always valid against the unchanged MODULE_KINDS', () => {
 });
 
 test('VOCAB_TEXT and JOIN_RULES_TEXT fit their caps and carry the credit', () => {
-  assert.ok(D.VOCAB_TEXT.length <= 2300, `VOCAB_TEXT ${D.VOCAB_TEXT.length}`); // 2,300: the colour ids and the Fashionpedia term line (review)
+  // 2,300: the colour ids and the Fashionpedia term line (review); 2,650 since Fit Standard 0.2 added the
+  // wrap (gather, clasp), the base's wrapZip and hemLip, the waist lap, the finishes and edges. The text goes
+  // in the start_design result, not the first call, so the first-call budget is unchanged.
+  assert.ok(D.VOCAB_TEXT.length <= 2650, `VOCAB_TEXT ${D.VOCAB_TEXT.length}`);
   assert.ok(D.VOCAB_TEXT.endsWith('Parameters adapted from GarmentCode (MIT)'));
-  assert.ok(D.JOIN_RULES_TEXT.length <= 500, `JOIN_RULES_TEXT ${D.JOIN_RULES_TEXT.length}`);
+  // 500, then 580 for the wrap's base rule (under a wrap, base wrapZip = its gather side) and the side-2 finishes
+  assert.ok(D.JOIN_RULES_TEXT.length <= 580, `JOIN_RULES_TEXT ${D.JOIN_RULES_TEXT.length}`);
   for (const w of ['halter*C', 'tiered*E', 'high-low', 'sides [both]|left|right', 'strapless bool', 'godet', 'profile']) assert.ok(D.VOCAB_TEXT.includes(w), w);
   assert.ok(!/!/.test(D.VOCAB_TEXT + D.JOIN_RULES_TEXT), 'no exclamation marks');
 });

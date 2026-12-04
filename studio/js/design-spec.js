@@ -26,35 +26,48 @@
 import { checkSchema, validateData } from '../runtime/actions.js';
 import { MODULE_KINDS, DERIVED, joinCircumference } from './standard.js';
 import { FACE_COLOURS, SIDE1_PRINTS } from './config.js';
+import { FINISH_IDS, SIDE2_FINISHES } from './finishes.js';
 
 export const SPEC_VERSION = 2;
 
+// The six Standard kinds (unchanged: the presets, the collective pieces and the agent's outfit tools
+// use these). DESIGN_KINDS adds the Fit Standard 0.2 extension a design may also carry: the wrap.
 export const KINDS = Object.freeze(['bodice', 'sleeve', 'skirt-base', 'skirt-length', 'shorts-base', 'trouser-leg']);
-const KIND_LABEL = { bodice: 'bodice', sleeve: 'sleeve', 'skirt-base': 'skirt base', 'skirt-length': 'skirt length', 'shorts-base': 'shorts base', 'trouser-leg': 'trouser leg' };
-const A_KIND = { bodice: 'a bodice', sleeve: 'a sleeve', 'skirt-base': 'a skirt base', 'skirt-length': 'a skirt length', 'shorts-base': 'a shorts base', 'trouser-leg': 'a trouser leg' };
+export const DESIGN_KINDS = Object.freeze([...KINDS, 'wrap-extension']);
+const KIND_LABEL = { bodice: 'bodice', sleeve: 'sleeve', 'skirt-base': 'skirt base', 'skirt-length': 'skirt length', 'shorts-base': 'shorts base', 'trouser-leg': 'trouser leg', 'wrap-extension': 'wrap' };
+const A_KIND = { bodice: 'a bodice', sleeve: 'a sleeve', 'skirt-base': 'a skirt base', 'skirt-length': 'a skirt length', 'shorts-base': 'a shorts base', 'trouser-leg': 'a trouser leg', 'wrap-extension': 'a wrap' };
 
 /** The sub-objects of CUT that apply to each kind (rule 10). */
 export const CUT_FIELDS = Object.freeze({
   bodice: Object.freeze(['body', 'neck', 'shoulder', 'hem', 'asym', 'wrap', 'cutouts']),
   sleeve: Object.freeze(['sleeve']),
-  'skirt-base': Object.freeze(['pleats', 'slits']),
+  'skirt-base': Object.freeze(['pleats', 'slits', 'wrapZip', 'hemLip']),
   'skirt-length': Object.freeze(['skirt', 'hem', 'asym', 'wrap', 'slits']),
   'shorts-base': Object.freeze([]),
   'trouser-leg': Object.freeze(['leg']),
+  'wrap-extension': Object.freeze(['gather', 'clasp']),
 });
-const CUT_KEYS = ['body', 'neck', 'shoulder', 'sleeve', 'skirt', 'leg', 'hem', 'asym', 'wrap', 'slits', 'pleats', 'cutouts'];
+const CUT_KEYS = ['body', 'neck', 'shoulder', 'sleeve', 'skirt', 'leg', 'hem', 'asym', 'wrap', 'slits', 'pleats', 'cutouts', 'wrapZip', 'hemLip', 'gather', 'clasp'];
 
 // The default shoulder is `set`: WP-1 drafts it as a real lowered crown and emits
 // capRootCirc and capHeightCm, so the 3D draws the drafted numbers (critique 11).
 // Collective bodices have no cut and keep today's cap.
 export const DEFAULT_SHOULDER = 'set';
 
-// Colours. Side 2 is always a matte plain. The ids are config.js FACE_COLOURS.
+// Colours. Side 2 is always a plain colour (finish matte, satin or crepe). The ids are config.js FACE_COLOURS.
 const paletteIds = () => FACE_COLOURS.map((c) => c.id);
 export const COLOUR_IDS = Object.freeze([...paletteIds()]);
 export const PRINTS = Object.freeze([...SIDE1_PRINTS]);
 export const DRAPES = Object.freeze(['crisp', 'medium', 'fluid']);
 export const NEUTRAL_FACES = Object.freeze({ side1: Object.freeze({ print: 'plain', colour: 'pearl' }), side2: Object.freeze({ colour: 'pearl' }) });
+// Fit Standard 0.2 face options: a finish per face (finishes.js) and how the edges are finished:
+// 'contrast' (the default: a fine strip of the other face shows at the edge) or 'clean' (self-faced,
+// the inner layer rolled 2 mm to the inside, no strip).
+export const FINISHES = FINISH_IDS;
+export const EDGES = Object.freeze(['clean', 'contrast']);
+// A waist-length bodice that laps the base's waistband (Fit Standard 0.2 WAIST_LAP): its hem sits this far
+// below the waist, the 3.5 cm waistband plus 1 cm.
+export const WAIST_LAP_CM = 4.5;
 
 // ---------------------------------------------------------------------------
 // The vocabulary, field by field (final plan 3.3). One table drives the schema,
@@ -78,6 +91,7 @@ export const VOCAB = Object.freeze({
     flare: numF(0.8, 1.5, 1.0, { gc: 'shirt.flare', level: 'proportion', fpOver: [1.15, 'flare'] }),
     closure: enumF(['cf-zip', 'back-zip', 'wrap'], 'cf-zip', { level: 'silhouette', fp: { 'cf-zip': 'zip-up', 'back-zip': 'zip-up', wrap: 'wrapping' }, words: { 'cf-zip': 'front zip', 'back-zip': 'back zip', wrap: 'wrap (surplice) front' } }),
     lines: enumF(['none', 'princess', 'princess-panel'], 'none', { level: 'silhouette', words: { princess: 'princess seams', 'princess-panel': 'princess panel' } }),
+    waistLap: boolF(false, { level: 'proportion', words: { true: 'waist lap onto the base' } }),
   },
   neck: {
     style: enumF(['crew', 'square', 'boat', 'high', 'v', 'sweetheart', 'plunge', 'keyhole', 'funnel', 'stand', 'halter', 'strapless'], 'square', { gc: 'collar.f_collar, component Turtle, shirt.strapless', level: 'silhouette',
@@ -163,7 +177,20 @@ export const VOCAB = Object.freeze({
   },
   cutouts: { t: 'list', max: 2, level: 'detail', fp: 'cutout', fields: {
     at: enumF(['waist-pair', 'underbust', 'slash', 'back'], 'slash'), sizeCm: numF(3, 12, 8) } },
+  // Fit Standard 0.2. A skirt base may carry the wrap zip (to the wearer's left or right hip) and a
+  // finished lip hem; a wrap extension gathers to one hip under a clasp. wrapZip, hemLip and clasp
+  // are single values of the cut (cut.wrapZip = 'left'), not sub-objects.
+  wrapZip: enumF(['none', 'left', 'right'], 'none', { level: 'silhouette', words: { left: 'wrap zip to the left hip', right: 'wrap zip to the right hip' } }),
+  hemLip: boolF(false, { level: 'proportion', words: { true: 'lip hem' } }),
+  gather: {
+    side: enumF(['left', 'right'], 'left', { level: 'silhouette', fp: { left: 'asymmetrical', right: 'asymmetrical' }, words: { left: 'gathered to the left hip', right: 'gathered to the right hip' } }),
+    fullness: enumF(['shallow', 'deep'], 'shallow', { level: 'proportion', fp: { shallow: 'gathering', deep: 'gathering' }, words: { shallow: 'shallow folds', deep: 'deep folds' } }),
+  },
+  clasp: enumF(['branch', 'none'], 'branch', { level: 'detail', words: { branch: 'branching clasp', none: 'no clasp' } }),
 });
+const SCALAR_TYPES = new Set(['enum', 'num', 'int', 'bool']);
+/** A cut key that holds a single value (wrapZip, hemLip, clasp) rather than a sub-object or a list. */
+export const isScalar = (sub) => !!VOCAB[sub] && SCALAR_TYPES.has(VOCAB[sub].t);
 
 // Style-dependent defaults (the agent may override each number).
 const NECK_DEFAULTS = {
@@ -222,6 +249,7 @@ export const READY = freezeReady({
     'body.flare': { '*': R('D/A') },
     'body.closure': { 'cf-zip': R('D/A'), 'back-zip': R('D/A'), wrap: R('C/A2') },
     'body.lines': { none: R('D/A'), princess: R('E/A'), 'princess-panel': R('E/A') },
+    'body.waistLap': { true: R('D/A2') },
     'neck.style': { ...all(['crew', 'square', 'boat', 'high', 'v', 'sweetheart', 'plunge', 'keyhole', 'funnel', 'stand'], 'D/A'), halter: R('C/A'), strapless: R('C/A') },
     'neck.depthCm': { '*': R('D/A') }, 'neck.backDepthCm': { '*': R('D/A') }, 'neck.widthCm': { '*': R('D/A') },
     'neck.heightCm': { '*': R('D/A') }, 'neck.curve': { '*': R('D/A') },
@@ -249,6 +277,8 @@ export const READY = freezeReady({
     'pleats.style': all(vals('pleats', 'style'), 'D/A'),
     'pleats.count': { '*': R('D/A') }, 'pleats.depthCm': { '*': R('D/A') }, 'pleats.stitchedCm': { '*': R('D/A') },
     'slits.at': all(['cf', 'cb', 'left', 'right', 'left-front', 'right-front'], 'D/A'), 'slits.heightCm': { '*': R('D/A') },
+    wrapZip: { left: R('D/A2'), right: R('D/A2') },
+    hemLip: { true: R('D/A2') },
   },
   'skirt-length': {
     'skirt.length': all(vals('skirt', 'length'), 'D/A'), 'skirt.extraCm': { '*': R('D/A') },
@@ -268,6 +298,12 @@ export const READY = freezeReady({
     'leg.silhouette': all(vals('leg', 'silhouette'), 'D/A'),
     'leg.shape': { '*': R('D/A') }, 'leg.crease': { true: R('D/A') }, 'leg.hemSplit': { '*': R('D/A') }, 'leg.cuff': all(['none', 'band'], 'D/A'),
   },
+  // the wrap's pattern is drafted (garments/wrap.js); its drape is prepared on the sample figure
+  'wrap-extension': {
+    'gather.side': all(['left', 'right'], 'D/A2'),
+    'gather.fullness': all(['shallow', 'deep'], 'D/A2'),
+    clasp: all(['branch', 'none'], 'D/A2'),
+  },
 });
 
 // ---------------------------------------------------------------------------
@@ -283,7 +319,7 @@ const WHOLE = new Set(['sleeve.shape', 'skirt.godets', 'skirt.tiers', 'leg.shape
 export const FIELD_LEVEL = Object.freeze((() => {
   const out = { drape: 'proportion', kinds: 'silhouette', faces: 'colour', wrap: 'silhouette' };
   for (const [sub, def] of Object.entries(VOCAB)) {
-    if (def.t === 'list') { out[sub] = def.level; continue; }
+    if (def.t === 'list' || isScalar(sub)) { out[sub] = def.level; continue; }
     for (const [f, fd] of Object.entries(def)) {
       if (fd.t === 'obj') {
         out[`${sub}.${f}`] = fd.level;
@@ -316,15 +352,20 @@ function fieldSchema(fd) {
 }
 function subSchema(sub) {
   const def = VOCAB[sub];
-  if (def.t === 'list') return fieldSchema(def);
+  if (def.t === 'list' || isScalar(sub)) return fieldSchema(def);
   return sObj(Object.fromEntries(Object.entries(def).map(([f, fd]) => [f, fieldSchema(fd)])));
 }
 
 export const CUT_SCHEMA = sObj(Object.fromEntries(CUT_KEYS.map((k) => [k, subSchema(k)])));
-export const FACES_SCHEMA = sObj({ side1: sObj({ print: sEnum(PRINTS), colour: sEnum(COLOUR_IDS) }), side2: sObj({ colour: sEnum(COLOUR_IDS) }) });
-const PIECE_SCHEMA = sObj({ kind: sEnum(KINDS), cut: CUT_SCHEMA, faces: FACES_SCHEMA, drape: sEnum(DRAPES) }, ['kind']);
+export const FACES_SCHEMA = sObj({
+  side1: sObj({ print: sEnum(PRINTS), colour: sEnum(COLOUR_IDS), finish: sEnum(FINISH_IDS) }),
+  side2: sObj({ colour: sEnum(COLOUR_IDS), finish: sEnum(FINISH_IDS) }),
+  edges: sEnum(EDGES),
+});
+// reversible: false for a one-faced piece (its lining is side 2; its hardware sits on one face only)
+const PIECE_SCHEMA = sObj({ kind: sEnum(DESIGN_KINDS), cut: CUT_SCHEMA, faces: FACES_SCHEMA, drape: sEnum(DRAPES), reversible: { type: 'boolean' } }, ['kind']);
 const BORROW_FROM = ['photo1', 'photo2', 'photo3', 'words'];
-const BORROW_INTO = ['bodice', 'neck', 'shoulder', 'sleeve', 'hem', 'skirt', 'leg', 'fabric', 'colour'];
+const BORROW_INTO = ['bodice', 'neck', 'shoulder', 'sleeve', 'hem', 'skirt', 'leg', 'fabric', 'colour', 'hardware', 'drape'];
 const BRIEF_SCHEMA = sObj({
   concept: sStr(140), silhouette: sStr(220), front: sStr(160), back: sStr(160), construction: sStr(220), fabric: sStr(160), not: sStr(140),
   borrowed: sArr(sObj({ from: sEnum(BORROW_FROM), take: sStr(100), into: sEnum(BORROW_INTO) }), 6),
@@ -334,10 +375,11 @@ export const LOOKBOOK_MOVEMENTS = Object.freeze(['auto', 'turn', 'walk', 'sway']
 const LOOKBOOK_SCHEMA = sObj({ detail: sEnum(LOOKBOOK_DETAILS), movement: sEnum(LOOKBOOK_MOVEMENTS) });
 // Paths `unset` may name: every cut field, plus drape and the face fields.
 const UNSET_PATHS = new Set((() => {
-  const out = ['drape', 'faces', 'faces.side1', 'faces.side1.print', 'faces.side1.colour', 'faces.side2', 'faces.side2.colour'];
+  const out = ['drape', 'faces', 'faces.side1', 'faces.side1.print', 'faces.side1.colour', 'faces.side2', 'faces.side2.colour',
+    'faces.side1.finish', 'faces.side2.finish', 'faces.edges'];
   for (const [sub, def] of Object.entries(VOCAB)) {
     out.push(sub);
-    if (def.t === 'list') continue;
+    if (def.t === 'list' || isScalar(sub)) continue;
     for (const [f, fd] of Object.entries(def)) {
       out.push(`${sub}.${f}`);
       if (fd.t === 'obj') for (const g of Object.keys(fd.fields)) out.push(`${sub}.${f}.${g}`);
@@ -451,6 +493,7 @@ export function resolveCut(kind, cut) {
   for (const sub of subs) {
     const def = VOCAB[sub];
     if (def.t === 'list') { out[sub] = listFill(def, c[sub]); continue; }
+    if (isScalar(sub)) { out[sub] = fillFields({ v: def }, { v: c[sub] }).v; continue; }
     if (sub === 'wrap') continue;
     out[sub] = fillFields(def, c[sub]);
   }
@@ -589,6 +632,14 @@ function skirtHemRatio(sk, J) {
   }
 }
 
+/** Does a resolved bodice lap the base's waistband (Fit Standard 0.2)? Only a waist-length bodice does. */
+const lapsWaist = (body) => !!(body && body.waistLap && body.length === 'waist');
+/** Bodice hem below the waist (cm, negative above) for a resolved body, before the hem shape. */
+function bodiceLengthCm(body, nb) {
+  const L = { crop: -6, underbust: -0.28 * nb.backLength, waist: 0, hip: nb.hipDepth, tunic: nb.hipDepth + 12, mini: nb.rise + 10 }[body.length];
+  return L + (lapsWaist(body) ? WAIST_LAP_CM : 0);
+}
+
 /** shape3d.design for a resolved cut (the drafters emit it with their drafted sizes). */
 export function design3d(kind, resolvedCut, sizes = {}, drape = 'medium') {
   const c = isObj(resolvedCut) ? resolvedCut : resolveCut(kind, {});
@@ -598,7 +649,7 @@ export function design3d(kind, resolvedCut, sizes = {}, drape = 'medium') {
   const nb = bodyNumbers({ backLength: z.backLengthCm, hipDepth: z.hipDepth, riseCm: z.riseCm, height: z.height, hip: z.hip });
   switch (kind) {
     case 'bodice': {
-      const L = { crop: -6, underbust: -0.28 * nb.backLength, waist: 0, hip: nb.hipDepth, tunic: nb.hipDepth + 12, mini: nb.rise + 10 }[c.body.length];
+      const L = bodiceLengthCm(c.body, nb);
       const oneShoulder = c.asym.side !== 'none' && c.asym.strapless;
       const bareSide = oneShoulder ? c.asym.side : ['halter', 'strapless'].includes(c.neck.style) ? 'both' : null;
       return {
@@ -614,6 +665,8 @@ export function design3d(kind, resolvedCut, sizes = {}, drape = 'medium') {
         collar: ['funnel', 'stand'].includes(c.neck.style) ? { style: c.neck.style, heightCm: c.neck.heightCm } : null,
         lacing: { sides: true, minCm: 6 },
         wrap: c.wrap ? { ...c.wrap } : null,
+        // Fit Standard 0.2 (only when cut so, so every other bodice is drawn as before)
+        ...(lapsWaist(c.body) ? { lap: { cm: WAIST_LAP_CM, snaps: 4, depthCm: 1.5 } } : {}),
       };
     }
     case 'sleeve': {
@@ -628,7 +681,14 @@ export function design3d(kind, resolvedCut, sizes = {}, drape = 'medium') {
       };
     }
     case 'skirt-base':
-      return { v: SPEC_VERSION, kind, drape: dr, pleats: { ...c.pleats }, slits: c.slits.map((x) => ({ ...x })) };
+      return {
+        v: SPEC_VERSION, kind, drape: dr, pleats: { ...c.pleats }, slits: c.slits.map((x) => ({ ...x })),
+        // Fit Standard 0.2 (only when cut so, so every other base is drawn as before)
+        ...(c.wrapZip && c.wrapZip !== 'none' ? { wrapZip: c.wrapZip } : {}),
+        ...(c.hemLip ? { hemLip: true } : {}),
+      };
+    case 'wrap-extension':
+      return { v: SPEC_VERSION, kind, drape: dr, gather: { ...c.gather }, clasp: c.clasp, rendering: 'simplified' };
     case 'skirt-length': {
       const sk = c.skirt;
       const hemR = skirtHemRatio(sk, J);
@@ -666,6 +726,7 @@ function fieldDef(path) {
   const def = VOCAB[sub];
   if (!def) return null;
   if (def.t === 'list') return f ? def.fields[f] : def;
+  if (isScalar(sub)) return f ? null : def;
   const fd = def[f];
   if (!fd) return null;
   return g ? (fd.fields ? fd.fields[g] : null) : fd;
@@ -733,7 +794,7 @@ export function pieceFeatures(kind, cut, ctx = {}) {
     if (v === undefined) continue;
     // a feature only when it differs from what the cut would be without it
     const without = clone(c);
-    if (isObj(without[sub])) deletePath(without, field);
+    if (isObj(without[sub]) || isScalar(sub)) deletePath(without, field);
     const base = getPath(resolveCut(kind, without), field);
     if (canon(base) === canon(v) && !(field === 'sleeve.shape' && resolved.sleeve.profile === 'custom' && isObj(getPath(c, 'sleeve.shape')))) continue;
     if (fieldDef(field).t === 'bool' && v === false) continue;
@@ -759,7 +820,7 @@ export function pieceStatus(kind, cut, ctx = {}) {
  * the visitor has entered measurements ({measured: true}); then the engine drafts it.
  */
 export function patternSummary(pieces, { measured = false, measurements } = {}) {
-  const list = Array.isArray(pieces) ? pieces.filter((p) => isObj(p) && KINDS.includes(p.kind)) : [];
+  const list = Array.isArray(pieces) ? pieces.filter((p) => isObj(p) && DESIGN_KINDS.includes(p.kind)) : [];
   const per = list.map((p, index) => {
     const st = pieceStatus(p.kind, pieceCut(p), { measurements });
     const drafted = st.concept.length === 0 && (st.engine.length === 0 || measured);
@@ -834,6 +895,11 @@ function termsForPiece(kind, cut, { fpOnly }) {
       if (c.leg.crease && !fpOnly) out.push('pressed crease');
       add('leg.cuff', c.leg.cuff);
       break;
+    case 'wrap-extension':
+      if (!fpOnly) out.push(featureLabel('gather.side', c.gather.side), featureLabel('gather.fullness', c.gather.fullness));
+      out.push('asymmetrical', 'gathering');
+      if (c.clasp === 'branch' && !fpOnly) out.push('branching clasp');
+      break;
     default: break;
   }
   return [...new Set(out)];
@@ -856,7 +922,7 @@ export function describeCut(kind, cut) {
 export function fashionpediaTerms(look) {
   const pieces = Array.isArray(look) ? look : isObj(look) && Array.isArray(look.pieces) ? look.pieces : isObj(look) && Array.isArray(look.modules) ? look.modules : [];
   const out = [];
-  for (const kind of KINDS) for (const p of pieces) if (isObj(p) && p.kind === kind) out.push(...termsForPiece(kind, pieceCut(p), { fpOnly: true }));
+  for (const kind of DESIGN_KINDS) for (const p of pieces) if (isObj(p) && p.kind === kind) out.push(...termsForPiece(kind, pieceCut(p), { fpOnly: true }));
   if (pieces.some((p) => isObj(p) && p.kind === 'bodice') && !pieces.some((p) => isObj(p) && p.kind === 'sleeve')) {
     const b = pieces.find((p) => isObj(p) && p.kind === 'bodice');
     if (resolveCut('bodice', pieceCut(b)).shoulder.style === 'none') out.push('sleeveless');
@@ -894,11 +960,21 @@ const piecesOfLook = (x) => (Array.isArray(x) ? x : isObj(x) && Array.isArray(x.
 
 /** A short stable id for a look's outline: kinds, every resolved geometry field and drape. Faces do not count. */
 export function signature(pieces) {
-  const list = piecesOfLook(pieces).filter((p) => isObj(p) && KINDS.includes(p.kind))
-    .map((p) => ({ kind: p.kind, cut: resolveCut(p.kind, pieceCut(p)), drape: DRAPES.includes(p.drape) ? p.drape : 'medium' }))
-    .sort((a, b) => KINDS.indexOf(a.kind) - KINDS.indexOf(b.kind) || canon(a).localeCompare(canon(b)));
+  const list = piecesOfLook(pieces).filter((p) => isObj(p) && DESIGN_KINDS.includes(p.kind))
+    .map((p) => ({ kind: p.kind, cut: sigCut(resolveCut(p.kind, pieceCut(p))), drape: DRAPES.includes(p.drape) ? p.drape : 'medium' }))
+    .sort((a, b) => DESIGN_KINDS.indexOf(a.kind) - DESIGN_KINDS.indexOf(b.kind) || canon(a).localeCompare(canon(b)));
   const s = canon(list);
   return `sg-${fnv(s, 2166136261)}${fnv(s, 0x9747b28c)}`;
+}
+
+// The Fit Standard 0.2 fields at their defaults are left out of a signature, so every look designed
+// before them keeps its id.
+function sigCut(r) {
+  const out = { ...r };
+  if (out.wrapZip === 'none') delete out.wrapZip;
+  if (out.hemLip === false) delete out.hemLip;
+  if (isObj(out.body) && out.body.waistLap === false) { out.body = { ...out.body }; delete out.body.waistLap; }
+  return out;
 }
 
 function levelOf(path, a, b) {
@@ -919,8 +995,8 @@ function diffCut(a, b, prefix, out) {
   }
 }
 function pairPieces(a, b) {
-  const pa = piecesOfLook(a).filter((p) => isObj(p) && KINDS.includes(p.kind));
-  const pb = piecesOfLook(b).filter((p) => isObj(p) && KINDS.includes(p.kind));
+  const pa = piecesOfLook(a).filter((p) => isObj(p) && DESIGN_KINDS.includes(p.kind));
+  const pb = piecesOfLook(b).filter((p) => isObj(p) && DESIGN_KINDS.includes(p.kind));
   return { pa, pb };
 }
 function diffLooks(a, b, { faces }) {
@@ -928,7 +1004,7 @@ function diffLooks(a, b, { faces }) {
   const out = [];
   const ka = pa.map((p) => p.kind).sort().join(','), kb = pb.map((p) => p.kind).sort().join(',');
   if (ka !== kb) out.push({ field: 'kinds', level: 'silhouette' });
-  for (const kind of KINDS) {
+  for (const kind of DESIGN_KINDS) {
     const x = pa.find((p) => p.kind === kind), y = pb.find((p) => p.kind === kind);
     if (!x || !y) continue;
     const d = [];
@@ -1086,6 +1162,23 @@ function shoulderWarning(d, pieces, warnings, at = 'design') {
   warnings.push(`${at}: the brief or note says one bare shoulder, but the bodice covers both shoulders; set the bodice's asym.side left or right and asym.strapless true.`);
 }
 
+// The brief or note names something the Studio cannot draw: it stays text only (one warning per thing).
+const UNSUPPORTED = [
+  [/\bsheer (layer|overlay|panel)s?\b|\b(organza|chiffon|tulle) (layer|overlay)s?\b/i, 'sheer layers'],
+  [/\bruch(ed|ing)\b/i, 'ruching'],
+  [/\bcowl\b/i, 'a cowl'],
+  [/\bsmock(ed|ing)\b/i, 'smocking'],
+];
+const CLASP_RE = /\bclasp\b/i;
+function unsupportedWarning(d, pieces, warnings, at = 'design') {
+  const text = [d && d.note, ...(d && isObj(d.brief) ? Object.values(d.brief).filter((v) => typeof v === 'string') : [])].join(' ');
+  if (!text) return;
+  for (const [re, what] of UNSUPPORTED) if (re.test(text)) warnings.push(`${at}: Shown as text only: the Studio can't draw ${what} yet.`);
+  if (CLASP_RE.test(text) && !(pieces || []).some((p) => p.kind === 'wrap-extension' && resolveCut('wrap-extension', p.cut).clasp !== 'none')) {
+    warnings.push(`${at}: Shown as text only: the Studio can't draw a clasp on these pieces yet (only a wrap gathers to a clasp).`);
+  }
+}
+
 // Every required field missing from a value, as paths (so one refusal names them all).
 function missingRequired(schema, value, path) {
   if (!schema || !isObj(value)) return [];
@@ -1111,7 +1204,7 @@ export function validateLook(pieces, ctx = {}) {
   const seen = {};
   for (let i = 0; i < list.length; i++) {
     const k = list[i].kind;
-    if (!KINDS.includes(k)) return refuse(`${path}[${i}].kind`, `${path}[${i}].kind must be one of: ${KINDS.join(', ')}.`);
+    if (!DESIGN_KINDS.includes(k)) return refuse(`${path}[${i}].kind`, `${path}[${i}].kind must be one of: ${DESIGN_KINDS.join(', ')}.`);
     if (Object.hasOwn(seen, k)) {
       const why = k === 'sleeve' ? ' One sleeve module drafts the pair; use sleeve.sides left or right for a single sleeve.' : k === 'trouser-leg' ? ' One trouser-leg module draws both legs.' : '';
       return refuse(`${path}[${i}].kind`, `A look has at most one ${KIND_LABEL[k]} (pieces ${seen[k]} and ${i}).${why}`);
@@ -1136,6 +1229,11 @@ export function validateLook(pieces, ctx = {}) {
         if (isObj(f) && f.colour !== undefined && !palette.includes(f.colour)) return refuse(`${at}.faces.${side}.colour`, `${at}.faces.${side}.colour must be one of: ${palette.join(', ')}.`);
       }
       if (isObj(p.faces.side2) && p.faces.side2.print !== undefined) { delete p.faces.side2.print; warnings.push(`${at}.faces.side2 is always a matte plain; its print was ignored.`); }
+      // side 2 is a plain colour: matte, satin or crepe
+      if (isObj(p.faces.side2) && p.faces.side2.finish !== undefined && !SIDE2_FINISHES.includes(p.faces.side2.finish)) {
+        clamps.push(`${at}.faces.side2.finish set to matte: side 2 is a plain colour in ${SIDE2_FINISHES.join(', ')}.`);
+        p.faces.side2.finish = 'matte';
+      }
     }
     // tidy combinations
     if (kind === 'sleeve' && isObj(cut.sleeve) && isObj(cut.sleeve.shape)) {
@@ -1154,18 +1252,34 @@ export function validateLook(pieces, ctx = {}) {
     if (kind === 'skirt-base' && Array.isArray(cut.slits)) {
       cut.slits.forEach((s, j) => { if (isObj(s) && s.heightCm > 25) { s.heightCm = 25; clamps.push(`${at}.cut.slits[${j}].heightCm limited to 25 cm on the skirt base.`); } });
     }
+    if (kind === 'bodice' && isObj(cut.body) && cut.body.waistLap === true && (cut.body.length || 'waist') !== 'waist') {
+      cut.body.waistLap = false; warnings.push(`${at}.cut.body.waistLap applies to a waist-length bodice only and was ignored.`);
+    }
     if (kind === 'bodice' && isObj(cut.neck) && cut.neck.backDepthCm > 16 && isObj(cut.body) && cut.body.closure === 'back-zip') {
       cut.body.closure = 'cf-zip'; clamps.push(`${at}.cut.body.closure set to cf-zip: a back neck deeper than 16 cm leaves no room for a back zip.`);
     }
     p.cut = cut;
   }
-  // rule 5: an extension without its base gets the base, in the same faces
-  for (const [ext, baseKind] of [['skirt-length', 'skirt-base'], ['trouser-leg', 'shorts-base']]) {
+  // rule 5: an extension without its base gets the base, in the same faces (a wrap's base is cut with
+  // the wrap zip on the wrap's side)
+  for (const [ext, baseKind] of [['skirt-length', 'skirt-base'], ['trouser-leg', 'shorts-base'], ['wrap-extension', 'skirt-base']]) {
     const i = list.findIndex((p) => p.kind === ext);
     if (i >= 0 && !list.some((p) => p.kind === baseKind)) {
-      const added = { kind: baseKind, cut: {}, ...(list[i].faces ? { faces: clone(list[i].faces) } : {}), ...(list[i].drape ? { drape: list[i].drape } : {}) };
+      const cut = ext === 'wrap-extension' ? { wrapZip: resolveCut(ext, list[i].cut).gather.side } : {};
+      const added = { kind: baseKind, cut, ...(list[i].faces ? { faces: clone(list[i].faces) } : {}), ...(list[i].drape && ext !== 'wrap-extension' ? { drape: list[i].drape } : {}) };
       list.splice(i, 0, added);
       warnings.push(`A ${KIND_LABEL[baseKind]} was added, because ${A_KIND[ext]} zips onto it.`);
+    }
+  }
+  // rule 12 (Fit Standard 0.2): a wrap zips on along the base's wrap zip, so the base's wrap zip runs to
+  // the hip the wrap gathers to
+  const wrapPiece = list.find((p) => p.kind === 'wrap-extension');
+  if (wrapPiece) {
+    const side = resolveCut('wrap-extension', wrapPiece.cut).gather.side;
+    const bi = list.findIndex((p) => p.kind === 'skirt-base');
+    if (bi >= 0 && resolveCut('skirt-base', list[bi].cut).wrapZip !== side) {
+      list[bi].cut = { ...list[bi].cut, wrapZip: side };
+      clamps.push(`${path}[${bi}].cut.wrapZip set to ${side}: the wrap gathers on the wearer's ${side} hip, so the base's wrap zip runs to that hip.`);
     }
   }
   // a create or options look with a bodice and nothing below it is designed over a shorts
@@ -1215,7 +1329,7 @@ export function validateLook(pieces, ctx = {}) {
     }
     // rule 4: the front hem stays below underbust - 2; the side lacing keeps 6 cm
     const nb = bodyNumbers(ctx.measurements);
-    const L = { crop: -6, underbust: -0.28 * nb.backLength, waist: 0, hip: nb.hipDepth, tunic: nb.hipDepth + 12, mini: nb.rise + 10 }[r.body.length];
+    const L = bodiceLengthCm(r.body, nb);
     const frontLimit = -0.28 * nb.backLength - 2;
     const sideLimit = -0.48 * nb.backLength + 6;
     const fix = () => {
@@ -1344,6 +1458,9 @@ function pieceVisible(kind, x, y) {
     if (ringGap(da.rings, db.rings) >= VISIBLE.ratio) out.push(`${lab} shape`);
   } else if (kind === 'skirt-base') {
     if ((ca.pleats.style === 'none') !== (cb.pleats.style === 'none')) out.push(`${lab} pleats`);
+  } else if (kind === 'wrap-extension') {
+    if (ca.gather.side !== cb.gather.side) out.push(`${lab} gather side`);
+    if (ca.gather.fullness !== cb.gather.fullness) out.push(`${lab} fullness`);
   }
   return out;
 }
@@ -1357,7 +1474,7 @@ export function visibleDifferences(a, b) {
   const ka = pa.map((p) => p.kind).sort().join(','), kb = pb.map((p) => p.kind).sort().join(',');
   const out = [];
   if (ka !== kb) out.push('a different set of pieces');
-  for (const kind of KINDS) {
+  for (const kind of DESIGN_KINDS) {
     const x = pa.find((p) => p.kind === kind), y = pb.find((p) => p.kind === kind);
     if (x && y) out.push(...pieceVisible(kind, x, y));
   }
@@ -1503,7 +1620,7 @@ export function validateDesign(mode, scope, designString, ctx = {}) {
     d.looks.forEach((L, i) => checkBorrowed(L.brief, c.refsCount, `design.looks[${i}].brief`, warnings));
     const v = validateOptions(d.looks, { ...lookCtx, addLower: true, path: 'design.looks' });
     if (!v.ok) return v;
-    v.looks.forEach((L, i) => { photoWarnings(L.brief, c, `design.looks[${i}].brief`, warnings); shoulderWarning(L, L.pieces, warnings, `design.looks[${i}]`); });
+    v.looks.forEach((L, i) => { photoWarnings(L.brief, c, `design.looks[${i}].brief`, warnings); shoulderWarning(L, L.pieces, warnings, `design.looks[${i}]`); unsupportedWarning(L, L.pieces, warnings, `design.looks[${i}]`); });
     const looks = v.looks.map((L) => ({ ...L, signature: signature(L.pieces), terms: fashionpediaTerms(L), describe: L.pieces.map((p) => describeCut(p.kind, p.cut)) }));
     return { ok: true, mode, scope: sc, design: meta, looks, warnings: [...warnings, ...v.warnings], clamps: v.clamps };
   }
@@ -1536,6 +1653,7 @@ export function validateDesign(mode, scope, designString, ctx = {}) {
     if (sameOutline) warnings.push(`sameOutline: this outline looks the same as the previous look or an example look in one colour; change the silhouette or proportion (${VISIBLE_RULE}) if a new design was asked for.`);
     photoWarnings(d.brief, c, 'design.brief', warnings);
     shoulderWarning(d, v.pieces, warnings);
+    unsupportedWarning(d, v.pieces, warnings);
     return { ok: true, mode, scope: sc, design: meta, keep, look: { ...meta, pieces: v.pieces, signature: sig, terms: fashionpediaTerms(v.pieces), describe: v.pieces.map((p) => describeCut(p.kind, p.cut)) }, warnings: [...warnings, ...v.warnings], clamps: v.clamps, ...(sameOutline ? { sameOutline } : {}) };
   }
 
@@ -1593,13 +1711,14 @@ export function validateDesign(mode, scope, designString, ctx = {}) {
     return refuse(field, `scope ${sc} ${keeps}; these fields changed: ${names.join(', ')}; use a wider scope or create.`);
   }
   shoulderWarning(d, v.pieces, warnings);
+  unsupportedWarning(d, v.pieces, warnings);
   const sig = signature(v.pieces);
   return { ok: true, mode, scope: sc, design: meta, ...(d.option !== undefined ? { option: d.option } : {}), look: { ...meta, pieces: v.pieces, signature: sig, terms: fashionpediaTerms(v.pieces), describe: v.pieces.map((p) => describeCut(p.kind, p.cut)) }, level: cutLevel(beforePieces, v.pieces), warnings: [...warnings, ...v.warnings], clamps: v.clamps };
 }
 
 /** Check a cut on its own (a saved module, draftModule): {ok, cut, warnings} or {ok:false, field, reason}. */
 export function validateCut(kind, cut, path = 'cut') {
-  if (!KINDS.includes(kind)) return refuse('kind', `kind must be one of: ${KINDS.join(', ')}.`);
+  if (!DESIGN_KINDS.includes(kind)) return refuse('kind', `kind must be one of: ${DESIGN_KINDS.join(', ')}.`);
   if (!isObj(cut)) return refuse(path, `${path} must be an object.`);
   const warnings = [];
   const s = stripUnknown(CUT_SCHEMA, cut, path, warnings).value;
@@ -1638,6 +1757,7 @@ function vocabLine(kind) {
   for (const sub of CUT_FIELDS[kind]) {
     if (['hem', 'asym', 'wrap', 'slits'].includes(sub)) { parts.push(sub === 'slits' && kind === 'skirt-base' ? 'slits(heightCm<=25)' : sub); continue; }
     const def = VOCAB[sub];
+    if (isScalar(sub)) { parts.push(def.t === 'enum' ? `${sub} ${enumText(kind, sub, def)}` : `${sub} bool${statusMark(kind, sub, true)}`); continue; }
     if (def.t === 'list') {
       const st = statusMark(kind, `${sub}.${Object.keys(def.fields)[0]}`, Object.values(def.fields)[0].values[0]);
       parts.push(`${sub}${st}[{${Object.entries(def.fields).map(([k, f]) => (f.t === 'enum' ? `${k} ${f.values.join('|')}` : rangeText(k, f))).join(' ')}}]<=${def.max}`);
@@ -1673,13 +1793,13 @@ function sharedLine() {
 }
 
 /** The vocabulary for some kinds only (start_design's size cap: an edit needs only its look's kinds). */
-export function vocabText(kinds = KINDS) {
+export function vocabText(kinds = DESIGN_KINDS) {
   const head = 'Cut (cm; [default]; *C 3D concept; *E pattern engine, needs measurements).';
-  const lines = KINDS.filter((k) => k !== 'shorts-base' && kinds.includes(k)).map(vocabLine);
+  const lines = DESIGN_KINDS.filter((k) => k !== 'shorts-base' && kinds.includes(k)).map(vocabLine);
   const tail = [
     sharedLine(),
-    `drape crisp|[medium]|fluid. faces{side1{print ${PRINTS.join('|')} colour} side2{colour}} colour ${COLOUR_IDS.join('|')}`,
-    'Terms: one shoulder=asym.side+strapless true; straight across=neck strapless; peaked strapless=strapless curve .6..1; mandarin=neck stand; turtle=neck funnel; high low=hem high-low; surplice=body.closure wrap; peplum, cowl: brief.construction',
+    `drape crisp|[medium]|fluid. faces{side1{print ${PRINTS.join('|')} colour finish} side2{colour finish(matte|satin|crepe)} edges clean|[contrast]} finish ${FINISH_IDS.join('|')} colour ${COLOUR_IDS.join('|')}; piece reversible bool`,
+    'Terms: one shoulder=asym.side+strapless true; straight across=neck strapless; peaked strapless=strapless curve .6..1; mandarin=neck stand; turtle=neck funnel; high low=hem high-low; surplice=body.closure wrap; gathered to one hip, clasp=wrap-extension (wearer side); peplum, cowl: brief.construction',
     'Parameters adapted from GarmentCode (MIT)',
   ];
   return [head, ...lines, ...tail].join('\n');
@@ -1687,4 +1807,4 @@ export function vocabText(kinds = KINDS) {
 
 export const VOCAB_TEXT = vocabText();
 
-export const JOIN_RULES_TEXT = 'Join rules: one module per kind (one sleeve module; sides left|right for one sleeve). A skirt length needs a skirt base, trouser legs a shorts base (added if missing). Bare shoulders with sleeves get armlets; one shoulder keeps the sleeve on the covered side unless armlets. A pencil gets a CB slit. Front hem no higher than underbust+2. Hand openings under 23 cm get a split. wrap+asym: the long side is the open edge, opposite the wrap side. Side 2 is a matte plain. A shorts base has no cut.';
+export const JOIN_RULES_TEXT = 'Join rules: one module per kind (one sleeve module; sides left|right for one sleeve). A skirt length or a wrap needs a skirt base, trouser legs a shorts base (added if missing); under a wrap, base wrapZip = its gather side. Bare shoulders with sleeves get armlets; one shoulder keeps the sleeve on the covered side unless armlets. A pencil gets a CB slit. Front hem no higher than underbust+2. Hand openings under 23 cm get a split. wrap+asym: the long side is the open edge, opposite the wrap side. Side 2 is plain (matte, satin or crepe). A shorts base has no cut.';

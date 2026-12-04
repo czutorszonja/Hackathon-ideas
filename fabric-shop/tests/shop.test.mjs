@@ -587,10 +587,12 @@ function contrast(a, b) {
 
 test("muted text keeps 4.5:1 where the background's grid lines cross", () => {
   const token = (name) => new RegExp(`--${name}:\\s*(#[0-9a-f]{6})`, "i").exec(CSS)[1];
-  // The body's two line layers, each rgba(r, g, b, a), drawn over --ground.
+  // Any line layers on the body, each rgba(r, g, b, a), drawn over --ground. Since the studio
+  // line (css/base.css) the ground is flat ivory with no grid, so there are none; the checks
+  // below still hold the muted text to the old darkest crossing as well.
   const body = /body \{[^}]*\}/.exec(CSS)[0];
   const layers = [...body.matchAll(/rgba\((\d+), (\d+), (\d+), ([.\d]+)\)/g)].map((m) => m.slice(1).map(Number));
-  assert.equal(layers.length, 2);
+  assert.equal(layers.length, 0, "The body's ground is flat: no grid layers.");
   let bg = [1, 3, 5].map((i) => parseInt(token("ground").slice(i, i + 2), 16));
   for (const [r, g, b, a] of layers) bg = bg.map((v, i) => v * (1 - a) + [r, g, b][i] * a);
   // Drawn at 1x, 2x and 3x, the darkest crossing comes out a shade darker than this blend

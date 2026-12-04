@@ -46,7 +46,8 @@
      "fit": "fitted",
      "flare": 1,
      "closure": "cf-zip",
-     "lines": "none"
+     "lines": "none",
+     "waistLap": false
     },
     "neck": {
      "style": "square",
@@ -180,7 +181,8 @@
      "fit": "fitted",
      "flare": 1,
      "closure": "cf-zip",
-     "lines": "none"
+     "lines": "none",
+     "waistLap": false
     },
     "neck": {
      "style": "square",
@@ -314,7 +316,8 @@
      "fit": "fitted",
      "flare": 1,
      "closure": "cf-zip",
-     "lines": "none"
+     "lines": "none",
+     "waistLap": false
     },
     "neck": {
      "style": "square",
@@ -448,7 +451,8 @@
      "fit": "fitted",
      "flare": 1,
      "closure": "cf-zip",
-     "lines": "none"
+     "lines": "none",
+     "waistLap": false
     },
     "neck": {
      "style": "square",
@@ -582,7 +586,8 @@
      "fit": "fitted",
      "flare": 1,
      "closure": "cf-zip",
-     "lines": "none"
+     "lines": "none",
+     "waistLap": false
     },
     "neck": {
      "style": "square",
@@ -716,7 +721,8 @@
      "fit": "fitted",
      "flare": 1,
      "closure": "cf-zip",
-     "lines": "none"
+     "lines": "none",
+     "waistLap": false
     },
     "neck": {
      "style": "square",
@@ -850,7 +856,8 @@
      "fit": "bodycon",
      "flare": 1,
      "closure": "cf-zip",
-     "lines": "none"
+     "lines": "none",
+     "waistLap": false
     },
     "neck": {
      "style": "square",
@@ -984,7 +991,8 @@
      "fit": "fitted",
      "flare": 1,
      "closure": "cf-zip",
-     "lines": "none"
+     "lines": "none",
+     "waistLap": false
     },
     "neck": {
      "style": "square",
@@ -1118,7 +1126,8 @@
      "fit": "relaxed",
      "flare": 1,
      "closure": "cf-zip",
-     "lines": "none"
+     "lines": "none",
+     "waistLap": false
     },
     "neck": {
      "style": "square",
@@ -1252,7 +1261,8 @@
      "fit": "oversized",
      "flare": 1,
      "closure": "cf-zip",
-     "lines": "none"
+     "lines": "none",
+     "waistLap": false
     },
     "neck": {
      "style": "square",
@@ -1386,7 +1396,8 @@
      "fit": "fitted",
      "flare": 1.3,
      "closure": "cf-zip",
-     "lines": "none"
+     "lines": "none",
+     "waistLap": false
     },
     "neck": {
      "style": "square",
@@ -1520,7 +1531,8 @@
      "fit": "fitted",
      "flare": 1,
      "closure": "cf-zip",
-     "lines": "none"
+     "lines": "none",
+     "waistLap": false
     },
     "neck": {
      "style": "square",
@@ -1654,7 +1666,8 @@
      "fit": "fitted",
      "flare": 1,
      "closure": "back-zip",
-     "lines": "none"
+     "lines": "none",
+     "waistLap": false
     },
     "neck": {
      "style": "square",
@@ -1794,7 +1807,8 @@
      "fit": "fitted",
      "flare": 1,
      "closure": "wrap",
-     "lines": "none"
+     "lines": "none",
+     "waistLap": false
     },
     "neck": {
      "style": "square",
@@ -1938,7 +1952,8 @@
      "fit": "fitted",
      "flare": 1,
      "closure": "cf-zip",
-     "lines": "none"
+     "lines": "none",
+     "waistLap": false
     },
     "neck": {
      "style": "square",
@@ -2072,7 +2087,8 @@
      "fit": "fitted",
      "flare": 1,
      "closure": "cf-zip",
-     "lines": "princess"
+     "lines": "princess",
+     "waistLap": false
     },
     "neck": {
      "style": "square",
@@ -2209,7 +2225,8 @@
      "fit": "fitted",
      "flare": 1,
      "closure": "cf-zip",
-     "lines": "princess-panel"
+     "lines": "princess-panel",
+     "waistLap": false
     },
     "neck": {
      "style": "square",
@@ -2305,6 +2322,146 @@
   }
  },
  {
+  "id": "bodice|body.waistLap=true",
+  "kind": "bodice",
+  "field": "body.waistLap",
+  "value": "true",
+  "status": "D",
+  "phase": "A2",
+  "design": {
+   "name": "Fixture bodice",
+   "brief": {
+    "concept": "Fixture for bodice body.waistLap true.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "bodice",
+     "cut": {
+      "body": {
+       "waistLap": true
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 0,
+   "cut": {
+    "body": {
+     "waistLap": true
+    }
+   },
+   "resolved": {
+    "body": {
+     "length": "waist",
+     "fit": "fitted",
+     "flare": 1,
+     "closure": "cf-zip",
+     "lines": "none",
+     "waistLap": true
+    },
+    "neck": {
+     "style": "square",
+     "depthCm": 8,
+     "backDepthCm": 4,
+     "widthCm": 9,
+     "heightCm": 4,
+     "curve": 0
+    },
+    "shoulder": {
+     "style": "set",
+     "standCm": 5,
+     "armlets": false
+    },
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "cutouts": [],
+    "wrap": null
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "bodice",
+    "drape": "medium",
+    "lengthCm": 4.5,
+    "ease": {
+     "bustCm": 8,
+     "waistCm": 5,
+     "hipCm": 6,
+     "boxiness": 0,
+     "armholeDropCm": 0
+    },
+    "flare": 1,
+    "closure": "cf-zip",
+    "hem": {
+     "shape": "level",
+     "frontCm": 0,
+     "backCm": 0,
+     "dropCm": 0,
+     "pointDeg": 0
+    },
+    "asym": {
+     "side": "none",
+     "strapless": false,
+     "hemCm": 0,
+     "neckDropCm": 0
+    },
+    "neck": {
+     "style": "square",
+     "frontDepthCm": 8,
+     "backDepthCm": 4,
+     "widthCm": 9,
+     "heightCm": 0,
+     "curve": 0,
+     "bareSide": null,
+     "dropSide": null
+    },
+    "shoulder": {
+     "style": "set",
+     "capRootCirc": null,
+     "capHeightCm": null,
+     "standCm": 0
+    },
+    "armlets": false,
+    "seams": [],
+    "panels": [],
+    "cutouts": [],
+    "collar": null,
+    "lacing": {
+     "sides": true,
+     "minCm": 6
+    },
+    "wrap": null,
+    "lap": {
+     "cm": 4.5,
+     "snaps": 4,
+     "depthCm": 1.5
+    }
+   }
+  }
+ },
+ {
   "id": "bodice|neck.style=crew",
   "kind": "bodice",
   "field": "neck.style",
@@ -2351,7 +2508,8 @@
      "fit": "fitted",
      "flare": 1,
      "closure": "cf-zip",
-     "lines": "none"
+     "lines": "none",
+     "waistLap": false
     },
     "neck": {
      "style": "crew",
@@ -2485,7 +2643,8 @@
      "fit": "fitted",
      "flare": 1,
      "closure": "cf-zip",
-     "lines": "none"
+     "lines": "none",
+     "waistLap": false
     },
     "neck": {
      "style": "square",
@@ -2619,7 +2778,8 @@
      "fit": "fitted",
      "flare": 1,
      "closure": "cf-zip",
-     "lines": "none"
+     "lines": "none",
+     "waistLap": false
     },
     "neck": {
      "style": "boat",
@@ -2753,7 +2913,8 @@
      "fit": "fitted",
      "flare": 1,
      "closure": "cf-zip",
-     "lines": "none"
+     "lines": "none",
+     "waistLap": false
     },
     "neck": {
      "style": "high",
@@ -2887,7 +3048,8 @@
      "fit": "fitted",
      "flare": 1,
      "closure": "cf-zip",
-     "lines": "none"
+     "lines": "none",
+     "waistLap": false
     },
     "neck": {
      "style": "v",
@@ -3021,7 +3183,8 @@
      "fit": "fitted",
      "flare": 1,
      "closure": "cf-zip",
-     "lines": "none"
+     "lines": "none",
+     "waistLap": false
     },
     "neck": {
      "style": "sweetheart",
@@ -3155,7 +3318,8 @@
      "fit": "fitted",
      "flare": 1,
      "closure": "cf-zip",
-     "lines": "none"
+     "lines": "none",
+     "waistLap": false
     },
     "neck": {
      "style": "plunge",
@@ -3289,7 +3453,8 @@
      "fit": "fitted",
      "flare": 1,
      "closure": "cf-zip",
-     "lines": "none"
+     "lines": "none",
+     "waistLap": false
     },
     "neck": {
      "style": "keyhole",
@@ -3423,7 +3588,8 @@
      "fit": "fitted",
      "flare": 1,
      "closure": "cf-zip",
-     "lines": "none"
+     "lines": "none",
+     "waistLap": false
     },
     "neck": {
      "style": "funnel",
@@ -3560,7 +3726,8 @@
      "fit": "fitted",
      "flare": 1,
      "closure": "cf-zip",
-     "lines": "none"
+     "lines": "none",
+     "waistLap": false
     },
     "neck": {
      "style": "stand",
@@ -3697,7 +3864,8 @@
      "fit": "fitted",
      "flare": 1,
      "closure": "cf-zip",
-     "lines": "none"
+     "lines": "none",
+     "waistLap": false
     },
     "neck": {
      "style": "halter",
@@ -3831,7 +3999,8 @@
      "fit": "fitted",
      "flare": 1,
      "closure": "cf-zip",
-     "lines": "none"
+     "lines": "none",
+     "waistLap": false
     },
     "neck": {
      "style": "strapless",
@@ -3965,7 +4134,8 @@
      "fit": "fitted",
      "flare": 1,
      "closure": "cf-zip",
-     "lines": "none"
+     "lines": "none",
+     "waistLap": false
     },
     "neck": {
      "style": "square",
@@ -4099,7 +4269,8 @@
      "fit": "fitted",
      "flare": 1,
      "closure": "cf-zip",
-     "lines": "none"
+     "lines": "none",
+     "waistLap": false
     },
     "neck": {
      "style": "square",
@@ -4233,7 +4404,8 @@
      "fit": "fitted",
      "flare": 1,
      "closure": "cf-zip",
-     "lines": "none"
+     "lines": "none",
+     "waistLap": false
     },
     "neck": {
      "style": "square",
@@ -4369,7 +4541,8 @@
      "fit": "fitted",
      "flare": 1,
      "closure": "cf-zip",
-     "lines": "none"
+     "lines": "none",
+     "waistLap": false
     },
     "neck": {
      "style": "funnel",
@@ -4506,7 +4679,8 @@
      "fit": "fitted",
      "flare": 1,
      "closure": "cf-zip",
-     "lines": "none"
+     "lines": "none",
+     "waistLap": false
     },
     "neck": {
      "style": "square",
@@ -4640,7 +4814,8 @@
      "fit": "fitted",
      "flare": 1,
      "closure": "cf-zip",
-     "lines": "none"
+     "lines": "none",
+     "waistLap": false
     },
     "neck": {
      "style": "square",
@@ -4774,7 +4949,8 @@
      "fit": "fitted",
      "flare": 1,
      "closure": "cf-zip",
-     "lines": "none"
+     "lines": "none",
+     "waistLap": false
     },
     "neck": {
      "style": "square",
@@ -4908,7 +5084,8 @@
      "fit": "fitted",
      "flare": 1,
      "closure": "cf-zip",
-     "lines": "none"
+     "lines": "none",
+     "waistLap": false
     },
     "neck": {
      "style": "square",
@@ -5042,7 +5219,8 @@
      "fit": "fitted",
      "flare": 1,
      "closure": "cf-zip",
-     "lines": "none"
+     "lines": "none",
+     "waistLap": false
     },
     "neck": {
      "style": "square",
@@ -5176,7 +5354,8 @@
      "fit": "fitted",
      "flare": 1,
      "closure": "cf-zip",
-     "lines": "none"
+     "lines": "none",
+     "waistLap": false
     },
     "neck": {
      "style": "square",
@@ -5310,7 +5489,8 @@
      "fit": "fitted",
      "flare": 1,
      "closure": "cf-zip",
-     "lines": "none"
+     "lines": "none",
+     "waistLap": false
     },
     "neck": {
      "style": "square",
@@ -5444,7 +5624,8 @@
      "fit": "fitted",
      "flare": 1,
      "closure": "cf-zip",
-     "lines": "none"
+     "lines": "none",
+     "waistLap": false
     },
     "neck": {
      "style": "square",
@@ -5580,7 +5761,8 @@
      "fit": "fitted",
      "flare": 1,
      "closure": "cf-zip",
-     "lines": "none"
+     "lines": "none",
+     "waistLap": false
     },
     "neck": {
      "style": "square",
@@ -5714,7 +5896,8 @@
      "fit": "fitted",
      "flare": 1,
      "closure": "cf-zip",
-     "lines": "none"
+     "lines": "none",
+     "waistLap": false
     },
     "neck": {
      "style": "square",
@@ -5848,7 +6031,8 @@
      "fit": "fitted",
      "flare": 1,
      "closure": "cf-zip",
-     "lines": "none"
+     "lines": "none",
+     "waistLap": false
     },
     "neck": {
      "style": "square",
@@ -5982,7 +6166,8 @@
      "fit": "fitted",
      "flare": 1,
      "closure": "cf-zip",
-     "lines": "none"
+     "lines": "none",
+     "waistLap": false
     },
     "neck": {
      "style": "square",
@@ -6116,7 +6301,8 @@
      "fit": "fitted",
      "flare": 1,
      "closure": "cf-zip",
-     "lines": "none"
+     "lines": "none",
+     "waistLap": false
     },
     "neck": {
      "style": "square",
@@ -6250,7 +6436,8 @@
      "fit": "fitted",
      "flare": 1,
      "closure": "cf-zip",
-     "lines": "none"
+     "lines": "none",
+     "waistLap": false
     },
     "neck": {
      "style": "square",
@@ -6384,7 +6571,8 @@
      "fit": "fitted",
      "flare": 1,
      "closure": "cf-zip",
-     "lines": "none"
+     "lines": "none",
+     "waistLap": false
     },
     "neck": {
      "style": "square",
@@ -6522,7 +6710,8 @@
      "fit": "fitted",
      "flare": 1,
      "closure": "cf-zip",
-     "lines": "none"
+     "lines": "none",
+     "waistLap": false
     },
     "neck": {
      "style": "square",
@@ -6658,7 +6847,8 @@
      "fit": "fitted",
      "flare": 1,
      "closure": "cf-zip",
-     "lines": "none"
+     "lines": "none",
+     "waistLap": false
     },
     "neck": {
      "style": "square",
@@ -6794,7 +6984,8 @@
      "fit": "fitted",
      "flare": 1,
      "closure": "cf-zip",
-     "lines": "none"
+     "lines": "none",
+     "waistLap": false
     },
     "neck": {
      "style": "square",
@@ -6932,7 +7123,8 @@
      "fit": "fitted",
      "flare": 1,
      "closure": "cf-zip",
-     "lines": "none"
+     "lines": "none",
+     "waistLap": false
     },
     "neck": {
      "style": "square",
@@ -7066,7 +7258,8 @@
      "fit": "fitted",
      "flare": 1,
      "closure": "cf-zip",
-     "lines": "none"
+     "lines": "none",
+     "waistLap": false
     },
     "neck": {
      "style": "square",
@@ -7200,7 +7393,8 @@
      "fit": "fitted",
      "flare": 1,
      "closure": "cf-zip",
-     "lines": "none"
+     "lines": "none",
+     "waistLap": false
     },
     "neck": {
      "style": "square",
@@ -7336,7 +7530,8 @@
      "fit": "fitted",
      "flare": 1,
      "closure": "cf-zip",
-     "lines": "none"
+     "lines": "none",
+     "waistLap": false
     },
     "neck": {
      "style": "square",
@@ -7472,7 +7667,8 @@
      "fit": "fitted",
      "flare": 1,
      "closure": "cf-zip",
-     "lines": "none"
+     "lines": "none",
+     "waistLap": false
     },
     "neck": {
      "style": "square",
@@ -7608,7 +7804,8 @@
      "fit": "fitted",
      "flare": 1,
      "closure": "cf-zip",
-     "lines": "none"
+     "lines": "none",
+     "waistLap": false
     },
     "neck": {
      "style": "square",
@@ -7748,7 +7945,8 @@
      "fit": "fitted",
      "flare": 1,
      "closure": "wrap",
-     "lines": "none"
+     "lines": "none",
+     "waistLap": false
     },
     "neck": {
      "style": "square",
@@ -7898,7 +8096,8 @@
      "fit": "fitted",
      "flare": 1,
      "closure": "wrap",
-     "lines": "none"
+     "lines": "none",
+     "waistLap": false
     },
     "neck": {
      "style": "square",
@@ -8048,7 +8247,8 @@
      "fit": "fitted",
      "flare": 1,
      "closure": "wrap",
-     "lines": "none"
+     "lines": "none",
+     "waistLap": false
     },
     "neck": {
      "style": "square",
@@ -8198,7 +8398,8 @@
      "fit": "fitted",
      "flare": 1,
      "closure": "wrap",
-     "lines": "none"
+     "lines": "none",
+     "waistLap": false
     },
     "neck": {
      "style": "square",
@@ -8348,7 +8549,8 @@
      "fit": "fitted",
      "flare": 1,
      "closure": "wrap",
-     "lines": "none"
+     "lines": "none",
+     "waistLap": false
     },
     "neck": {
      "style": "square",
@@ -8498,7 +8700,8 @@
      "fit": "fitted",
      "flare": 1,
      "closure": "wrap",
-     "lines": "none"
+     "lines": "none",
+     "waistLap": false
     },
     "neck": {
      "style": "square",
@@ -8648,7 +8851,8 @@
      "fit": "fitted",
      "flare": 1,
      "closure": "cf-zip",
-     "lines": "none"
+     "lines": "none",
+     "waistLap": false
     },
     "neck": {
      "style": "square",
@@ -8798,7 +9002,8 @@
      "fit": "fitted",
      "flare": 1,
      "closure": "cf-zip",
-     "lines": "none"
+     "lines": "none",
+     "waistLap": false
     },
     "neck": {
      "style": "square",
@@ -8948,7 +9153,8 @@
      "fit": "fitted",
      "flare": 1,
      "closure": "cf-zip",
-     "lines": "none"
+     "lines": "none",
+     "waistLap": false
     },
     "neck": {
      "style": "square",
@@ -9098,7 +9304,8 @@
      "fit": "fitted",
      "flare": 1,
      "closure": "cf-zip",
-     "lines": "none"
+     "lines": "none",
+     "waistLap": false
     },
     "neck": {
      "style": "square",
@@ -9248,7 +9455,8 @@
      "fit": "fitted",
      "flare": 1,
      "closure": "cf-zip",
-     "lines": "none"
+     "lines": "none",
+     "waistLap": false
     },
     "neck": {
      "style": "square",

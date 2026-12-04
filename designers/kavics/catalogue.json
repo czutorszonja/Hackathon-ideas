@@ -6,7 +6,7 @@
     "origin": "Pécs and Bristol",
     "network": "kavics"
   },
-  "standardVersion": "0.1",
+  "standardVersion": "0.2",
   "pieces": [
     {
       "id": "kav-flow-skirt-base",

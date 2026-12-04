@@ -47,10 +47,12 @@
 // Pure ES module, no DOM. Centimetres. Pieces drawn as halves with the centre
 // line (CB fold / CF zip) on the LEFT, side on the RIGHT, neck at the top.
 
-import { joinCircumference, ADJUSTERS, JOINS } from '../standard.js';
+import { joinCircumference, ADJUSTERS, JOINS, WAIST_LAP } from '../standard.js';
 import { geom, buildPiece, sleeveJoinLine, resolveUpperInput, refuse, SLEEVE_DEFAULTS, SINGLE_CUT_TEXT } from './sleeve.js';
 import { tidyLabels } from './labels.js';
-import { hemOffsetCm, design3d, resolveCut } from '../design-spec.js';
+import { hemOffsetCm, design3d, resolveCut, WAIST_LAP_CM } from '../design-spec.js';
+import { COMMON_DEFAULTS } from './common.js';
+const WAIST_BAND_CM = COMMON_DEFAULTS.waistband.widthCm;
 
 const { sub, add, mul, dist, unit, lerp, r1, fmt, clamp, sampleBezier, bezier, polyLen, rotateAbout, lineIntersect, splitAtLength, pointAtLength, curve, squareSeam } = geom;
 const deg = (d) => (d * Math.PI) / 180;
@@ -1703,7 +1705,18 @@ function draftDesignedBodice(input) {
     if (oneShoulder) notes.push(`One shoulder, the ${bare} side bare: the front and back are drafted whole (cut 1), the ${bare} armhole runs into a diagonal top edge from the ${otherSide(bare)} neck point. That edge is bagged out (each layer facing the other) with a 6 mm boning channel stitched through both layers ${X.boningInsetCm} cm below it, so it stays up. There is no sleeve join on the ${bare} side${armletSides.includes(bare) ? ', only the armlet' : ''}.`);
     if (armletSides.length) notes.push(`Armlet${armletSides.length > 1 ? 's' : ''}: a ${X.armlet.bandCm} cm reversible band round the upper arm whose lower edge carries the sleeve-join zip (exactly ${fmt(J, 2)} cm, ${C.capSleeve.lengthCm} cm below the shoulder point), hung from a ${X.armlet.strapWidthCm} cm strap caught in ${oneShoulder ? 'the top edge at the side' : 'the shoulder seam'}, with a snap tab to take the band in at the top.`);
     if (asymPiece && !oneShoulder) notes.push('Asymmetric: the left and right halves differ, so the pieces are cut 1 each (a fold is opened out into a whole piece).');
-    notes.push(`Reversible make: sew the darts and shoulders in each layer separately, place the layers right sides together and bag out every edge, turn through a gap in the hem and close it. Work the eyelets last. Seam allowance ${fmt(SA)} cm on every edge except a fold.`);
+    // Fit Standard 0.2 looks: one face, a clean (self-faced) edge, the waist lap
+    const oneFace = inp.reversible === false;
+    const edges = inp.faces && ['clean', 'contrast'].includes(inp.faces.edges) ? inp.faces.edges : null;
+    const lap = !!(ds.body.waistLap && ds.body.length === 'waist');
+    if (oneFace) notes.push(`One face: cut every piece once in the face cloth and once in a lining; the lining is bagged to the face at every edge, so the bodice is worn one way out. Work the eyelets last. Seam allowance ${fmt(SA)} cm on every edge except a fold.`);
+    else notes.push(`Reversible make: sew the darts and shoulders in each layer separately, place the layers right sides together and bag out every edge, turn through a gap in the hem and close it. Work the eyelets last. Seam allowance ${fmt(SA)} cm on every edge except a fold.`);
+    if (edges === 'clean') notes.push('Clean edges: the neckline and armholes are self-faced and rolled 2 mm to the inside, so no contrast strip shows on the outside.');
+    else if (edges === 'contrast') notes.push('Contrast edges: the lining is rolled 2 mm to the outside along the neckline and armholes, so a fine line of the second face edges them.');
+    if (lap) {
+      const WL = WAIST_LAP;
+      notes.push(`Waist lap: the hem sits ${fmt(WAIST_LAP_CM)} cm below the waist, lapping the ${fmt(WAIST_BAND_CM)} cm skirt or shorts waistband by 1 cm. It is held by ${WL.snaps} hidden no. 2 snaps (${WL.at.join(', ')}), sockets on the band ${fmt(WL.depthCm)} cm below its top; the princess snaps sit clear of the base's side tabs, which lie flat under the lap.`);
+    }
     notes.push(...r.joinNotes);
 
     // ---- what is drafted here ----
@@ -1716,8 +1729,8 @@ function draftDesignedBodice(input) {
     const draft = {
       kind: 'bodice', label: `${describeNeck} ${fitWords} bodice${capInfo ? ` with ${capInfo.mode === 'set' ? 'set-in' : capInfo.mode === 'flat' ? 'flat' : 'cap'} shoulders` : ', sleeveless'}`.replace(/^./, (c) => c.toUpperCase()),
       band: r.bandId, fitMode: r.mode, draftGirths: { ...dg }, options: { neckline: nlOpt },
-      pieces, reversible: true, joins,
-      adjusters: [{ id: 'side-lacing', takesInCm: takeIn, positions: hf.eyelets.length, spacingCm: LC.eyeletSpacingCm, maxGapPerSideCm: gap, sides: 2 }],
+      pieces, reversible: !oneFace, joins,
+      adjusters: [{ id: 'side-lacing', takesInCm: takeIn, positions: hf.eyelets.length, spacingCm: LC.eyeletSpacingCm, maxGapPerSideCm: gap, sides: 2, at: ['left', 'right'] }],
       summary: {
         bustCm: r1(bustClosed + takeIn), bustClosedCm: r1(bustClosed), bustEaseCm: fitE.bustCm, waistEaseCm: fitE.waistCm,
         hemCm: r1(hemFinished + takeIn), hemClosedCm: r1(hemFinished),
@@ -1733,6 +1746,8 @@ function draftDesignedBodice(input) {
         backLengthCm: r1(F.backLength), neckline: nlOpt, necklineDepthCm: r1(hf.topCentre[1] - npF[1]), necklineWidthCm: r1(2 * npF[0]),
         capSleeveCm: capInfo ? C.capSleeve.lengthCm : 0, sleeveJoinCirc: J, lacing: true, lacingGapMaxCm: gap,
         lengthsCm, hemCirc: r1(hemFinished + takeIn),
+        ...(edges ? { edges } : {}),
+        ...(lap ? { lap: { cm: WAIST_LAP_CM, snaps: WAIST_LAP.snaps, depthCm: WAIST_LAP.depthCm, at: WAIST_LAP.at.slice() } } : {}),
         design: s3design,
       },
       notes, warnings, designPending: [...new Set(pending)],

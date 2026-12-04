@@ -6,7 +6,7 @@
     "origin": "Budapest and London",
     "network": "pipacs"
   },
-  "standardVersion": "0.1",
+  "standardVersion": "0.2",
   "pieces": [
     {
       "id": "pip-thorn-skirt-base",

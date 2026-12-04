@@ -139,6 +139,7 @@ export function designNeck(fit, nd = {}, asym = {}, drafted = {}) {
   };
   let f = base;
   let topEdge = 'neck';
+  let halterRing = null;
   let bareSide = nd.bareSide || null;
   if (style === 'keyhole') {
     const yc = yN - D - 4.5 * s;
@@ -164,20 +165,51 @@ export function designNeck(fit, nd = {}, asym = {}, drafted = {}) {
       const ye = z > 0 ? yF + sweet(x, z) : lerp(yF, yB, clamp(-z / 6, 0, 1));
       return y - ye - (dropS ? -drop(x) : 0);
     };
+  } else if (style === 'halter' && curve >= 0.5) {
+    // a HIGH halter (curve 0.5 and over): the front panel rises from the bust into a mock neck
+    // band that is part of the top (no ring, no separate choker); the armholes sweep from the
+    // band down round the sides into a low, open back that keeps one slim band at the bra line;
+    // a keyhole opens at centre front
+    topEdge = 'halter';
+    const y0 = fit.bustY + 1.5 * s;
+    const bandW = 3.6 * s; const bandY = fit.neckBaseY - 1.8 * s + bandW / 2; // laps the panel's top (round 2: lower, so no skin shows between them)
+    const yTop = fit.neckBaseY - 0.2 * s; // the panel runs on into the band
+    const fullHalf = 11.5 * s; const tipHalf = 4.6 * s;
+    const yB = fit.bustY - lerp(4, 9, clamp(num(nd.backDepthCm, 16) / 24, 0, 1)) * s;
+    const yKey = fit.bustY + 6.5 * s;
+    halterRing = { y: yTop, r: 0, bandY, bandW, high: true, off: 0.8 };
+    f = (x, y, z) => {
+      const t = clamp((y - y0) / Math.max(1, yTop - y0), 0, 1);
+      // a concave sweep: wide over the bust, quickly in, then straight up to the band
+      const halfW = lerp(fullHalf, tipHalf, 1 - Math.pow(1 - t, 2.2));
+      let fPanel = y > yTop ? y - yTop : Math.abs(x) - halfW;
+      fPanel += Math.max(0, 2 - z) * 1.5; // the panel is the front only
+      // the band round the body: its top falls from the panel's foot at the front to the bra line at the back
+      const eSide = lerp(yB, y0, smooth01((z + 5) / 12));
+      let fv = smoothMin(fPanel, y - eSide, 3.5);
+      if (z > 0) fv = Math.max(fv, 1 - ((x / (2.5 * s)) ** 2 + ((y - yKey) / (4.5 * s)) ** 2));
+      return fv;
+    };
   } else if (style === 'halter') {
     topEdge = 'halter';
-    // a front panel narrowing to a band round the neck; bare shoulders and an open back
-    const y0 = fit.bustY + 3 * s; const neckHalf = 4.2 * s; const fullHalf = 12.5 * s;
+    // a front panel narrowing from the bust to a tip at the base of the neck, held by a ring to a
+    // slim band round the neck; bare shoulders and an open back
+    const y0 = fit.bustY + 3 * s; const fullHalf = 12.5 * s;
     const yB = fit.bustY - lerp(2, 8, clamp(num(nd.backDepthCm, 16) / 24, 0, 1)) * s;
+    // the neck band sits round the neck just above its base (a strap: garment-mesh draws it);
+    // the panel's tip stops a ring's width below it
+    const bandY = fit.neckBaseY + 1.4 * s; const bandW = 1.6 * s;
+    const rR = 1.3 * s;
+    const ringY = bandY - bandW / 2 - rR * 0.9;
+    const yRing = ringY - rR * 0.85;
+    const tipHalf = 1.3 * s;
+    halterRing = { y: ringY, r: rR, bandY, bandW };
     f = (x, y, z) => {
-      const t = clamp((y - y0) / Math.max(1, yN - y0), 0, 1);
-      const halfW = lerp(fullHalf, neckHalf, Math.pow(t, 0.65));
-      const fFront = y < y0 ? -1 : Math.abs(x) - halfW;
+      const t = clamp((y - y0) / Math.max(1, yRing - y0), 0, 1);
+      const halfW = lerp(fullHalf, tipHalf, Math.pow(t, 0.8));
+      const fFront = y < y0 ? -1 : y > yRing ? y - yRing : Math.abs(x) - halfW;
       const w = clamp((z + 3) / 6, 0, 1); // 0 at the back, 1 at the front
-      const fBack = y - yB;
-      const g = lerp(fBack, fFront, w);
-      // the neck band itself: keep only a narrow strip round the neck at the top
-      return y > yN - 2 ? Math.max(g, base(x, y, z)) : g;
+      return lerp(y - yB, fFront, w);
     };
   } else if (asym && asym.strapless && sideSign(asym.side)) {
     // one shoulder: the named side is bare; a diagonal edge falls from the neck on the
@@ -201,12 +233,13 @@ export function designNeck(fit, nd = {}, asym = {}, drafted = {}) {
       if (X < xL) return nf;
       const k = clamp((X - xL) / (xR - xL), 0, 1);
       // a gently curved diagonal (the edge is cut on a curve, not a straight line)
-      const ye = lerp(yL, yR, k) - 1.4 * (1 + curve) * Math.sin(Math.PI * k) - (z < 0 ? 1.5 * k : 0);
+      // (round 2: the back drops in smoothly round the side, not as a 1.5 cm step at z = 0)
+      const ye = lerp(yL, yR, k) - 1.4 * (1 + curve) * Math.sin(Math.PI * k) - 1.5 * k * smooth01(-z / 4);
       return smoothMax(nf, y - ye, 0.6);
     };
   }
   const collar = style === 'funnel' || style === 'stand' ? { style, heightCm: clamp(num(nd.heightCm, 5), 2, 10) } : null;
-  return { f, kind: style, D, Db, half, yN, collar, topEdge, bareSide };
+  return { f, kind: style, D, Db, half, yN, collar, topEdge, bareSide, ...(halterRing ? { ring: halterRing } : {}) };
 }
 
 // ---------------------------------------------------------------------------
@@ -307,7 +340,7 @@ export function princessX(fit, y, front = true) {
 // weights?, vfield? }. Returns a part (or null when there is no cut edge).
 // ---------------------------------------------------------------------------
 
-export function edgeStrip(part, { width = 0.3, lift = 0.2, lip = 0.3, keep = null } = {}) {
+export function edgeStrip(part, { width = 0.3, lift = 0.2, lip = 0.3, keep = null, outer = false, roll = 0 } = {}) {
   if (!part || !part.cut || !part.indices || !part.indices.length) return null;
   const P = part.positions; const N = part.normals; const I = part.indices; const cut = part.cut;
   const useCount = new Map();
@@ -362,7 +395,27 @@ export function edgeStrip(part, { width = 0.3, lift = 0.2, lip = 0.3, keep = nul
     d = [d[0] / dl, d[1] / dl, d[2] / dl];
     m = pos.length / 3;
     // three rows: the lip below the edge (thickness), the edge, the facing's inner edge
-    const rows = [
+    // (round 3, roll > 0: a rolled edge, a half-round bead of radius `roll` whose outer extent is
+    // the cut edge, melting back into the cloth: the edge reads as a finished, turned garment edge)
+    let rows; let rn = null;
+    if (roll > 0) {
+      const c = [p[0] + d[0] * roll, p[1] + d[1] * roll, p[2] + d[2] * roll];
+      // (1B: the bead starts on the inside of the cloth a little in, as it ends on the outside,
+      // so it is a closed roll: through the open slot under it the inside of the bead showed, in
+      // the reverse face's colour, as dark specks along a strapless or one-shoulder edge)
+      rows = [[p[0] + d[0] * roll * 2.6 - n[0] * 0.02, p[1] + d[1] * roll * 2.6 - n[1] * 0.02, p[2] + d[2] * roll * 2.6 - n[2] * 0.02]];
+      rn = [[-n[0], -n[1], -n[2]]];
+      for (let q = 0; q <= 6; q++) {
+        const ph = -Math.PI / 2 + (q / 6) * Math.PI; // under the cloth -> the edge -> over it
+        const co = Math.cos(ph); const si = Math.sin(ph);
+        const r = roll * (si > 0 ? 0.75 : 1); // a lower crown on the outside: a soft roll, not a cord
+        rows.push([c[0] - d[0] * r * co + n[0] * r * si, c[1] - d[1] * r * co + n[1] * r * si, c[2] - d[2] * r * co + n[2] * r * si]);
+        rn.push([-d[0] * co + n[0] * si, -d[1] * co + n[1] * si, -d[2] * co + n[2] * si]);
+      }
+      // ... and back down onto the cloth a little further in
+      rows.push([p[0] + d[0] * roll * 2.6 + n[0] * 0.02, p[1] + d[1] * roll * 2.6 + n[1] * 0.02, p[2] + d[2] * roll * 2.6 + n[2] * 0.02]);
+      rn.push([n[0], n[1], n[2]]);
+    } else rows = [
       [p[0] - n[0] * lip, p[1] - n[1] * lip, p[2] - n[2] * lip],
       [p[0] + n[0] * lift, p[1] + n[1] * lift, p[2] + n[2] * lift],
       [p[0] + d[0] * width + n[0] * lift * 0.6, p[1] + d[1] * width + n[1] * lift * 0.6, p[2] + d[2] * width + n[2] * lift * 0.6],
@@ -371,7 +424,7 @@ export function edgeStrip(part, { width = 0.3, lift = 0.2, lip = 0.3, keep = nul
     rows.forEach((r, k) => {
       pos.push(r[0], r[1], r[2]);
       // inward normals: the inner-face material lights it as seen from outside
-      const nn = k === 0 ? [d[0], d[1], d[2]] : [-n[0], -n[1], -n[2]];
+      const nn = rn ? [-rn[k][0], -rn[k][1], -rn[k][2]] : k === 0 ? [d[0], d[1], d[2]] : [-n[0], -n[1], -n[2]];
       nrm.push(nn[0], nn[1], nn[2]);
       uv.push(u0, v0 + (k - 1) * 0.4);
       wt.push(W ? W[v] : 0);
@@ -379,11 +432,12 @@ export function edgeStrip(part, { width = 0.3, lift = 0.2, lip = 0.3, keep = nul
     map.set(v, m);
     return m;
   };
+  const nRows = roll > 0 ? 9 : 3;
   for (const [a, b] of edges) {
     const A = vert(a); const B = vert(b);
     // quads between rows k and k + 1 of A and B; wound so that their front faces point
     // into the cloth (the side seen from outside is a back face: the inner face draws it)
-    for (let k = 0; k < 2; k++) {
+    for (let k = 0; k < nRows - 1; k++) {
       const a0 = A + k; const a1 = A + k + 1; const b0 = B + k; const b1 = B + k + 1;
       // orientation test against the inward direction
       const pa = [pos[3 * a0], pos[3 * a0 + 1], pos[3 * a0 + 2]];
@@ -392,7 +446,15 @@ export function edgeStrip(part, { width = 0.3, lift = 0.2, lip = 0.3, keep = nul
       const u1 = [pb[0] - pa[0], pb[1] - pa[1], pb[2] - pa[2]];
       const u2 = [pc[0] - pa[0], pc[1] - pa[1], pc[2] - pa[2]];
       const fn = [u1[1] * u2[2] - u1[2] * u2[1], u1[2] * u2[0] - u1[0] * u2[2], u1[0] * u2[1] - u1[1] * u2[0]];
-      const want = [nrm[3 * a1], nrm[3 * a1 + 1], nrm[3 * a1 + 2]];
+      // (round 2: the lip wall, k = 0, lies along the cloth normal: test it against its own row's
+      // normal, else its winding flipped at random and the edge drew as a dashed dark line)
+      // (1B: a rolled edge turns its normal round the bead, so each quad is tested against the
+      // mean of its own four normals; one corner's normal flipped the quads of the crown at random
+      // and the reverse face showed through as dark specks along the edge)
+      const wv = k === 0 ? a0 : a1;
+      const want = roll > 0
+        ? [0, 1, 2].map((o) => nrm[3 * a0 + o] + nrm[3 * a1 + o] + nrm[3 * b0 + o] + nrm[3 * b1 + o])
+        : [nrm[3 * wv], nrm[3 * wv + 1], nrm[3 * wv + 2]];
       if (fn[0] * want[0] + fn[1] * want[1] + fn[2] * want[2] >= 0) idx.push(a0, b0, a1, b0, b1, a1);
       else idx.push(a0, a1, b0, b0, a1, b1);
     }
@@ -401,6 +463,9 @@ export function edgeStrip(part, { width = 0.3, lift = 0.2, lip = 0.3, keep = nul
     positions: new Float32Array(pos), normals: new Float32Array(nrm), uvs: new Float32Array(uv),
     indices: idx, weights: new Float32Array(wt), grid: null, field: part.field || null, hidden: null,
     vfield: part.vfield || null, motionTri: !!part.motionTri, edge: true,
+    // outer: the turned edge shows the outer face's cloth (a rolled self edge, luxe display), not
+    // the reverse (a dark reverse read as a drawn outline round every edge)
+    ...(outer ? { faceSwap: new Float32Array(pos.length / 3).fill(1) } : {}),
   };
 }
 

@@ -32,13 +32,14 @@ export const COLLECTIVE = [
   },
 ];
 
-// Starting measurements (a typical UK 10), so the page shows an outfit straight away.
+// Starting measurements, so the page shows an outfit straight away: the medium display figure
+// (js/display-figure.js DISPLAY_FIGURE): 175 cm, toned, neither heavy nor skinny (about UK 8-10).
 export const STARTER_MEASUREMENTS = {
-  bust: 92,
-  waist: 72,
-  hip: 98,
-  hipDepth: 20.5,
-  height: 165,
+  bust: 87,
+  waist: 65,
+  hip: 93,
+  hipDepth: 20,
+  height: 175,
 };
 
 // Cloth colours for the studio's own pieces: the SZUGAR Chrome palette (docs/brand.md), with

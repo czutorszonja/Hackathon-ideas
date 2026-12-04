@@ -15,6 +15,7 @@
 
 import { resolveCut, signature as lookSignature } from './design-spec.js';
 import { FACE_COLOURS } from './config.js';
+import { LUXE_COLOURS } from './luxe-materials.js';
 
 const REF = Object.freeze({
   heightCm: 166, waistY: 104.6, hipY: 84.6, crotchY: 78.4, bustY: 119.9, armpitY: 124.8,
@@ -193,12 +194,20 @@ export const LOOKBOOK_REFERENCE_BODY = REF;
 // ---- the editorial look of a shot (stills and the Lookbook; the workspace keeps its A-pose) ----
 
 /** Arms 13 degrees from the body; swung 20 degrees forwards where the side seam must show. */
-export const EDITORIAL_ARM_DEG = 13;
-export const SIDE_FLEX_DEG = 20;
+export const EDITORIAL_ARM_DEG = 9;
+export const SIDE_FLEX_DEG = 6;
 const hexRgb = (h) => { const n = parseInt(String(h).slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
-const rgbHex = (c) => `#${c.map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('').toUpperCase()}`;
 const lumOf = (h) => { const [r, g, b] = hexRgb(h).map((v) => v / 255); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
 const AREA = { bodice: 3, 'skirt-length': 4, 'trouser-leg': 4, 'skirt-base': 2, 'shorts-base': 1, sleeve: 2 };
+
+/** A colour id (config.js FACE_COLOURS, else the luxe palette) or a hex -> hex, or null. */
+function colourHex(c) {
+  if (typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c)) return c;
+  const hit = FACE_COLOURS.find((x) => x.id === c) || LUXE_COLOURS.find((x) => x.id === c);
+  return hit ? hit.hex : null;
+}
+const METALS = ['chrome', 'holo', 'flow', 'silver', 'gold', 'lame', 'relief', 'thorn'];
+const finishOf = (f) => (f && (f.finish || f.material || f.print)) || 'plain';
 
 /** The colour that covers most of a look (side 1 of its pieces, weighted by the area they cover). */
 export function dominantColour(look) {
@@ -209,28 +218,38 @@ export function dominantColour(look) {
   }
   let best = null;
   for (const [c, n] of w) if (!best || n > best[1]) best = [c, n];
-  const hit = best && FACE_COLOURS.find((x) => x.id === best[0]);
-  return hit ? hit.hex : '#8A9096';
+  return (best && colourHex(best[0])) || '#8A9096';
 }
 
+/** The calm studio backdrops, [wall, floor] (the same tones as luxe-studio.js BACKDROPS). */
+export const STUDIO_FIELDS = Object.freeze({
+  stone: Object.freeze(['#E4DFD8', '#D4CDC3']),
+  greige: Object.freeze(['#CFC8BE', '#BDB5AA']),
+  fog: Object.freeze(['#DCDDDD', '#C9CACA']),
+});
+/** Gallery forms: a warm matte plaster, or an espresso satin form under pale cloth. */
+export const FORM_TONES = Object.freeze({ plaster: '#DCD6CE', espresso: '#3A322D' });
+
 /**
- * How a look is shot editorially: on its own muted colour field (the look's main colour mixed
- * into a mid grey), on a dark satin form so pale cloth always reads (a light warm grey form
- * beside a near-black top), arms lowered.
+ * How a look is shot editorially: on a calm seamless studio backdrop (pale warm stone; a deeper
+ * greige when the look is pale, so ivory and champagne keep their edge; a cool fog when it is
+ * mostly metal), on a plaster gallery form, or an espresso form when the top is pale and would
+ * melt into plaster. Every field is light enough for the editorial pages' ink text.
  */
 export function editorialStyle(look) {
   const dom = dominantColour(look);
-  const mix = (a, b, t) => rgbHex(hexRgb(a).map((v, i) => v + (hexRgb(b)[i] - v) * t));
-  // a near-black look stands on a light field (a dark silhouette on pale grey), any other on a
-  // mid grey tinted with its own colour
-  // (light enough that the editorial pages' ink text keeps a contrast of 6.4 or more on it)
-  const top = lumOf(dom) < 0.1 ? mix('#C3C7CB', dom, 0.12) : mix('#B4B9BE', dom, 0.2);
-  const field = [top, mix(top, '#000000', 0.18)];
+  const pieces = piecesOf(look);
+  const area = (pred) => pieces.filter(pred).reduce((t, p) => t + (AREA[p.kind] || 1), 0);
+  const total = area(() => true) || 1;
+  const metal = area((p) => METALS.includes(finishOf(p.faces && p.faces.side1))) / total;
+  const L = lumOf(dom);
+  const field = (metal > 0.45 ? STUDIO_FIELDS.fog : L > 0.5 ? STUDIO_FIELDS.greige : STUDIO_FIELDS.stone).slice();
   // the form shows beside the top (neck, shoulders, arms): its tone is set against the bodice
-  const top1 = piecesOf(look).find((p) => p.kind === 'bodice');
-  const tc = top1 && top1.faces && top1.faces.side1 ? FACE_COLOURS.find((x) => x.id === top1.faces.side1.colour) : null;
-  const shiny = top1 && top1.faces && top1.faces.side1 && ['chrome', 'holo', 'flow'].includes(top1.faces.side1.print);
-  const mannequinTone = !tc || shiny || lumOf(tc.hex) < 0.12 ? '#B3ADA5' : '#2B2E33';
+  const top1 = pieces.find((p) => p.kind === 'bodice');
+  const tf = top1 && top1.faces && top1.faces.side1;
+  const th = tf ? colourHex(tf.colour) : null;
+  const paleTop = th && !METALS.includes(finishOf(tf)) && lumOf(th) > 0.5;
+  const mannequinTone = paleTop ? FORM_TONES.espresso : FORM_TONES.plaster;
   return { field, mannequinTone };
 }
 

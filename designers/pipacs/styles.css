@@ -1,58 +1,47 @@
 /* SZUGAR designer shop — shared styles for every SZUGAR brand-extension site.
-   Each site's theme.css sets the tokens below (colours, fonts, the logo fill) and may
-   add its own touches. Everything is self-hosted: no external fonts, scripts or images.
-   Fonts (SIL Open Font License 1.1, licences in fonts/): Unbounded (display), Space
-   Grotesk (labels, and the display face where a theme picks it) and Source Code Pro
-   (the SZUGAR body face).
-   Defaults below are the SZUGAR Chrome core palette. On --bg #EEF0F2: ink 15.72, ink-2
-   8.73, accent 5.92 (5.16 on the grid crossing), line-strong 3.75; white on primary 16.5. */
+   The shared tokens, the one family (DM Sans, SIL OFL 1.1, licence in fonts/) and the base
+   elements are in css/base.css, linked before this file. Each site's theme.css sets the tokens
+   below (its accent, the logo fill) and may add its own touches. Everything is self-hosted:
+   no external fonts, scripts or images.
+   Defaults below are the studio line: ivory ground, near-black ink, the site's one accent for
+   the primary action and active state. On --ground #F6F2EA: ink 16.13, ink-2 8.68,
+   line-strong 3.36; ivory on primary (ink) 16.13. */
 
+/* Display faces some themes still name for headings (theme.css --display), kept until the
+   themes move to DM Sans; every other family token resolves to DM Sans (css/base.css). */
 @font-face { font-family: "Unbounded"; src: url("fonts/unbounded-latin-500-normal.woff2") format("woff2"); font-weight: 500; font-display: swap; }
 @font-face { font-family: "Unbounded"; src: url("fonts/unbounded-latin-700-normal.woff2") format("woff2"); font-weight: 700; font-display: swap; }
 @font-face { font-family: "Space Grotesk"; src: url("fonts/space-grotesk-latin-500-normal.woff2") format("woff2"); font-weight: 500; font-display: swap; }
 @font-face { font-family: "Space Grotesk"; src: url("fonts/space-grotesk-latin-600-normal.woff2") format("woff2"); font-weight: 600 700; font-display: swap; }
-@font-face { font-family: "Source Code Pro"; src: url("fonts/source-code-pro-latin-400-normal.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
-@font-face { font-family: "Source Code Pro"; src: url("fonts/source-code-pro-latin-400-italic.woff2") format("woff2"); font-weight: 400; font-style: italic; font-display: swap; }
-@font-face { font-family: "Source Code Pro"; src: url("fonts/source-code-pro-latin-500-normal.woff2") format("woff2"); font-weight: 500; font-display: swap; }
-@font-face { font-family: "Source Code Pro"; src: url("fonts/source-code-pro-latin-600-normal.woff2") format("woff2"); font-weight: 600 700; font-display: swap; }
 
 :root {
-  color-scheme: light;
-  /* Defaults; theme.css overrides them. */
-  --bg: #EEF0F2;
-  --bg-2: #E2E5E9;
-  --panel: #F8F9FA;
-  --field: #FFFFFF;
-  --ink: #14171C;
-  --ink-2: #3D434C;
-  --line: #C6CBD2;          /* decorative hairlines only */
-  --line-strong: #737B86;   /* control borders: 3:1 or more on every ground */
-  --primary: #1C1F25;       /* buttons and links; white text sits on it */
-  --primary-hover: #2A2F37;
-  --accent: #0B6477;
-  --accent-soft: #DDF3F7;
-  --led: #7FD8E6;           /* the LED line under a filled button: decor only */
-  --ice: #7FD8E6;           /* focus on dark bands */
-  --ok: #1E6B4A;
-  --bad: #B3122B;
-  --banner-bg: #1C1F25;
-  --banner-ink: #F3F5F7;
-  --display: "Unbounded", "Avenir Next", "Futura", system-ui, sans-serif;
+  /* Defaults in the studio line; theme.css overrides them. */
+  --bg: var(--ground);
+  --bg-2: var(--ground-2);
+  --panel: var(--surface);
+  --field: var(--surface-2);
+  --primary: var(--ink);    /* buttons and links; ivory text sits on it */
+  --primary-hover: #34323A;
+  --accent: var(--primary); /* the site's one accent (css/base.css .btn.primary, the assistant) */
+  --accent-soft: var(--ground-2);
+  --led: transparent;       /* the LED line under filled buttons is retired */
+  --ice: var(--silver);     /* focus on dark bands */
+  --bad: var(--error);
+  --banner-bg: var(--ink);
+  --banner-ink: var(--on-ink);
   --display-weight: 500;
-  --h1-weight: 700;
-  --display-tracking: -0.01em;
-  --body: "Source Code Pro", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
-  --accent-font: "Space Grotesk", system-ui, sans-serif;
-  --radius: 10px;
-  --radius-lg: 20px;
-  --shadow: 0 1px 0 rgba(255, 255, 255, .8) inset, 0 10px 22px -18px rgba(20, 23, 28, .6);
-  /* Decor only, never behind text. */
-  --chrome: linear-gradient(160deg, #FFFFFF 0%, #D9DDE2 20%, #9CA3AD 44%, #F1F3F5 60%, #7D848F 84%, #CDD2D8 100%);
-  --holo-line: linear-gradient(90deg, #CDBFEA, #BFD8F2, #B5E3DF, #F1CBD3, #CDBFEA);
-  --grid-line: rgba(20, 23, 28, .035);
-  --masthead-bg: rgba(238, 240, 242, .86);
-  --masthead-rule: var(--holo-line);
-  --mark-fill: var(--chrome);
+  --h1-weight: 500;
+  --display-tracking: -0.02em;
+  --radius: var(--r-control);
+  --radius-lg: var(--r-card);
+  --shadow: 0 10px 24px -18px rgba(23, 22, 26, .45);
+  /* Older decor tokens, flattened (no chrome, holo or grid in the studio line). */
+  --chrome: linear-gradient(var(--silver), var(--silver));
+  --holo-line: linear-gradient(var(--line), var(--line));
+  --grid-line: transparent;
+  --masthead-bg: rgba(246, 242, 234, .9);
+  --masthead-rule: var(--line);
+  --mark-fill: var(--ink);
   --mark-inline: 1;
   --hero-bg: transparent;
   /* The sticky header (the theme's rule included) and the phone's bottom bar. */
@@ -61,27 +50,23 @@
   --ribbon-h: 1px;
   /* The ux-kit (end of this file) reads only these. */
   --ux-primary: var(--primary);
-  --ux-on-primary: #fff;
+  --ux-on-primary: var(--on-ink);
   --ux-surface: var(--panel);
   --ux-ink: var(--ink);
   --ux-ink-2: var(--ink-2);
-  --ux-focus: #0B6477;
+  --ux-focus: var(--ink);
   --ux-rule: var(--line);
 }
 
 *, *::before, *::after { box-sizing: border-box; }
 html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; scroll-padding-top: calc(var(--head-h) + 8px); }
+/* Flat ivory ground, DM Sans (css/base.css); no grid, no studio light. */
 body {
   margin: 0;
   min-height: 100vh;
-  /* A fine technical grid on a pearl studio ground, lit from the top right. */
-  background:
-    radial-gradient(ellipse 60% 40% at 85% 0%, rgba(255, 255, 255, .7), transparent 70%),
-    linear-gradient(var(--grid-line) 1px, transparent 1px) 0 0 / 28px 28px,
-    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px) 0 0 / 28px 28px,
-    var(--bg);
+  background: var(--ground);
   color: var(--ink);
-  font: 400 15px/1.6 var(--body);
+  font: 400 1rem/1.55 var(--font);
   overflow-wrap: break-word;
 }
 img { max-width: 100%; }
@@ -369,10 +354,10 @@ body.has-ux-bar .assistant-head .ux-back { display: none; }
 /* Once the runtime has mounted (js/ux.js), its badge and first message say what to do. */
 #assistant.is-mounted #assistant-status { display: none; }
 #agent-app {
-  --ns-font: var(--body);
+  --ns-font: var(--font);
   --ns-bg: #ffffff;
   --ns-fg: var(--ink);
-  --ns-primary: var(--primary);
+  --ns-primary: var(--accent);
   --ns-accent: var(--primary-hover);
   --ns-border: var(--line);
   --ns-panelbg: var(--panel);
@@ -502,7 +487,7 @@ body > dialog button { margin-right: 8px; min-height: 44px; }
 @media (prefers-reduced-motion: reduce) { .more__hint::after { transition: none; } }
 /* inside product cards */
 .more--card { border-top: 1px solid var(--ux-rule); margin-top: 10px; }
-.more--card > .more__sum { font: 600 13px/1.3 "Source Code Pro", ui-monospace, monospace; text-transform: uppercase; letter-spacing: .08em; }
+.more--card > .more__sum { font: 600 1rem/1.3 var(--ux-font, sans-serif); }
 /* a pill summary (short promises in a row) */
 .more--chip > .more__sum { display: inline-flex; padding: 0 16px; border: 1.5px solid var(--ux-rule); border-radius: 999px; background: var(--ux-surface); font-weight: 600; }
 .more--chip > .more__sum > .more__hint { font-size: 0; text-decoration: none; gap: 0; }

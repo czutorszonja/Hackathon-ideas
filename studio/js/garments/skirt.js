@@ -24,7 +24,7 @@ import { _internals as Dr, DEFAULTS as DRAFT_DEFAULTS } from '../drafting.js';
 import {
   standard as S, prepareModule, makePiece, refuse, fmt, r1, r2, isNum, dist, edgeLength, finishedEdgeLength,
   titleLabels, faceNote, waistbandPieces, waistbandTotalCm, tabPiece, waistTabsAdjuster, joinInfo, solve, arcPoints, COMMON_DEFAULTS,
-  LOWER_FIT, addSideVent, capDarts, ventSpec, waistNotes, widthAtY, cbOpeningSpec, extensionFitNote,
+  textWidthCm, LOWER_FIT, addSideVent, capDarts, ventSpec, waistNotes, widthAtY, cbOpeningSpec, extensionFitNote,
   hCrossings, polylineLength, mirrorOutline, add, sub, mul, unit, lerpPt, rotateAbout, SINGLE_CUT_TEXT, edgeYAt, pointUpEdge,
 } from './common.js';
 import { hemOffsetCm, design3d } from '../design-spec.js';
@@ -193,6 +193,368 @@ export const slitWords = (at) => ({ cf: 'centre-front', cb: 'centre-back', left:
 export const SLIT_THETA = Object.freeze({ cf: 0, 'left-front': 45, left: 90, cb: 180, right: 270, 'right-front': 315 });
 
 // ---------------------------------------------------------------------------
+// The wrap zip (Fit Standard 0.2 JOINS["wrap-zip"]) on a skirt base: the Lode mini base
+// ---------------------------------------------------------------------------
+
+const ZJ_WORDS = { low: `${S.JOINS['wrap-zip'].lowPointDegFromSideSeam}° in front of`, high: `${S.JOINS['wrap-zip'].lowPointDegFromSideSeam}° behind` };
+
+export const WRAP_ZIP_DEFAULTS = Object.freeze({
+  entryZipCm: 19,          // invisible coil zip at the gather-side seam, from the waistband top
+  entryZipAboveLineCm: 3,  // ... ending at least this far above the wrap-zip line at that seam
+  farVentAboveLineCm: 1.5, // the far-side vent stops this far above the line
+  minFarVentCm: 4,
+  gatherTabBackCm: 3,      // the gather-side adjuster tab sits this far towards the back
+  flapCm: 1.2,             // self piped flap over the zip
+  postAboveLowCm: 2.5,     // clasp post above the zip's low point (standard: at least 2)
+  tongue: Object.freeze({ widthCm: 4, lengthCm: 3 }),
+  samples: 720,
+});
+
+/** A dart's open width and left edge at depth y (null at or below its point). */
+function dartAt(d, y) {
+  const [L, R] = d.legs, A = d.apex;
+  const ly = (L[1] + R[1]) / 2;
+  if (y >= A[1] - 1e-9 || A[1] - ly < 1e-9) return null;
+  const t = Math.max(0, (y - ly) / (A[1] - ly));
+  const xl = L[0] + (A[0] - L[0]) * t, xr = R[0] + (A[0] - R[0]) * t;
+  return { xl: Math.min(xl, xr), w: Math.abs(xr - xl) };
+}
+
+/** A quarter (half piece, centre at x = 0, side to the right) at depth y: finished width and its darts. */
+function quarterAt(Q, y) {
+  const ds = Q.darts.map((d) => dartAt(d, y)).filter(Boolean).sort((a, b) => a.xl - b.xl);
+  return { f: widthAtY(Q.outline, y) - ds.reduce((t, d) => t + d.w, 0), ds };
+}
+/** Finished distance from the centre -> x on the cut half piece (darts open). */
+function cutX(Q, pf, y) {
+  let x = pf;
+  for (const d of quarterAt(Q, y).ds) if (x >= d.xl - 1e-9) x += d.w;
+  return x;
+}
+
+/**
+ * The wrap-zip line on a skirt base. front/back: the capped half pieces {outline, darts}
+ * (centre at x = 0, side to the right, y down from the waistline). The line is a cosine in the
+ * fraction u of the finished girth: lowest (yL) at the low point, in the gather front quarter
+ * lowPointDegFromSideSeam in front of the side seam, highest (waistDropCm) half the girth away.
+ * Length element ds² = (G(y) du)² + dy², so the two halves are equal by construction.
+ * With targetCm, the low depth is solved so the line is exactly the standard's length.
+ */
+export function wrapZipLine({ front, back, hipDepth, targetCm = null }) {
+  const J = S.JOINS['wrap-zip'], N = WRAP_ZIP_DEFAULTS.samples;
+  const yH = J.waistDropCm, yL0 = hipDepth + J.hipDropCm;
+  const G = (y) => 2 * (quarterAt(front, y).f + quarterAt(back, y).f);
+  const lowFrac = 1 - J.lowPointDegFromSideSeam / 90;
+  const build = (yL) => {
+    const uL = (lowFrac * quarterAt(front, yL).f) / G(yL);
+    const yOf = (u) => yH + ((yL - yH) * (1 + Math.cos(2 * Math.PI * (u - uL)))) / 2;
+    const pts = [];
+    for (let i = 0; i <= N; i++) { const u = uL - 0.5 + i / N; pts.push({ u, y: yOf(u) }); }
+    const halves = [0, 0];
+    for (let i = 1; i <= N; i++) {
+      const a = pts[i - 1], b = pts[i];
+      halves[i <= N / 2 ? 0 : 1] += Math.hypot(G((a.y + b.y) / 2) * (b.u - a.u), b.y - a.y);
+    }
+    return { yL, yH, uL, yOf, pts, halves: { front: halves[0], back: halves[1] }, total: halves[0] + halves[1] };
+  };
+  const natural = build(yL0);
+  let L = natural;
+  if (targetCm) {
+    const yl = solve((y) => build(y).total - targetCm, yH + 4, 29.5, 1e-6);
+    L = build(yl);
+  }
+  // where each sample lies: quarter, body angle (gather on the wearer's left), finished position p
+  const place = (u, y) => {
+    const fF = quarterAt(front, y).f, fB = quarterAt(back, y).f, g = 2 * (fF + fB);
+    const p = (((u % 1) + 1) % 1) * g;
+    if (p < fF) return { q: 'gf', a: (90 * p) / fF, x: cutX(front, p, y) };
+    if (p < fF + fB) return { q: 'gb', a: 90 + (90 * (p - fF)) / fB, x: cutX(back, fB - (p - fF), y) };
+    if (p < fF + 2 * fB) return { q: 'fb', a: 180 + (90 * (p - fF - fB)) / fB, x: cutX(back, p - fF - fB, y) };
+    return { q: 'ff', a: 270 + (90 * (p - fF - 2 * fB)) / fF, x: cutX(front, fF - (p - fF - 2 * fB), y) };
+  };
+  return { ...L, natural: natural.total, naturalLowCm: yL0, place, G };
+}
+
+function segCross(a, b, c, d) {
+  const r = [b[0] - a[0], b[1] - a[1]], s = [d[0] - c[0], d[1] - c[1]];
+  const den = r[0] * s[1] - r[1] * s[0];
+  if (Math.abs(den) < 1e-12) return null;
+  const t = ((c[0] - a[0]) * s[1] - (c[1] - a[1]) * s[0]) / den;
+  const u = ((c[0] - a[0]) * r[1] - (c[1] - a[1]) * r[0]) / den;
+  if (t < -1e-9 || t > 1 + 1e-9 || u < -1e-9 || u > 1 + 1e-9) return null;
+  return { t, u, p: [a[0] + t * r[0], a[1] + t * r[1]] };
+}
+
+/** Split a closed outline by a polyline that crosses it exactly twice: [partA, partB], the cut tagged `tag`. */
+export function splitByLine(outline, segEdge, line, tag) {
+  const n = outline.length, hits = [];
+  for (let k = 0; k < line.length - 1; k++) for (let i = 0; i < n; i++) {
+    const h = segCross(line[k], line[k + 1], outline[i], outline[(i + 1) % n]);
+    if (h) hits.push({ k, i, s: k + h.t, e: h.u, p: h.p });
+  }
+  hits.sort((a, b) => a.s - b.s);
+  const uniq = hits.filter((h, j) => j === 0 || dist(h.p, hits[j - 1].p) > 1e-6);
+  if (uniq.length !== 2) throw new Error(`the wrap-zip line crosses a piece ${uniq.length} times, not twice`);
+  const [h1, h2] = uniq;
+  const walk = (from, to) => {
+    const pts = [from.p], tags = [segEdge[from.i]];
+    if (!(from.i === to.i && to.e > from.e)) {
+      let i = (from.i + 1) % n;
+      for (let g = 0; g <= n; g++) { pts.push(outline[i]); tags.push(segEdge[i]); if (i === to.i) break; i = (i + 1) % n; }
+    }
+    pts.push(to.p); tags.push(tag);
+    return { outline: pts, segEdge: tags };
+  };
+  const inner = line.slice(h1.k + 1, h2.k + 1);
+  const A = walk(h1, h2); for (const q of inner.slice().reverse()) { A.outline.push(q); A.segEdge.push(tag); }
+  const B = walk(h2, h1); for (const q of inner) { B.outline.push(q); B.segEdge.push(tag); }
+  return [A, B];
+}
+
+/** Run the edge tagged `edge` down by `by` cm (the lip below the hem zip), the sides carried straight down. */
+function extendEdgeDown(outline, segEdge, edge, by) {
+  const n = outline.length;
+  const s = segEdge.findIndex((t, i) => t === edge && segEdge[(i - 1 + n) % n] !== edge);
+  const P = [...outline.slice(s), ...outline.slice(0, s)], T = [...segEdge.slice(s), ...segEdge.slice(0, s)];
+  let L = 0; while (T[L] === edge) L++;
+  const out = [P[0]], tags = [T[n - 1]];
+  for (let i = 0; i <= L; i++) { out.push([P[i][0], P[i][1] + by]); tags.push(i < L ? edge : T[L]); }
+  for (let i = L; i < n; i++) { out.push(P[i]); tags.push(T[i]); }
+  return { outline: out, segEdge: tags };
+}
+
+/** Two half pieces (A on the right as drawn, B already mirrored to the left) joined along the CF fold. */
+function joinAtCentre(A, B) {
+  const path = (H) => {
+    const n = H.outline.length;
+    const s = H.segEdge.findIndex((t, i) => t === 'centre' && H.segEdge[(i - 1 + n) % n] !== 'centre');
+    let e = s; while (H.segEdge[(e + 1) % n] === 'centre') e = (e + 1) % n;
+    const pts = [], tags = [];
+    for (let i = (e + 1) % n, g = 0; g < n; g++, i = (i + 1) % n) { pts.push(H.outline[i]); tags.push(H.segEdge[i]); if (i === s) break; }
+    return { pts, tags };
+  };
+  const a = path(A), b = path(B);
+  return { outline: [...a.pts.slice(0, -1), ...b.pts.slice(0, -1)], segEdge: [...a.tags.slice(0, -1), ...b.tags.slice(0, -1)] };
+}
+
+/** A point with room for a title block, and a vertical grainline there. */
+function roomOf(outline) {
+  const xs = outline.map((p) => p[0]), x0 = Math.min(...xs), x1 = Math.max(...xs);
+  const sw = outline.map(([x, y]) => [y, x]);
+  let best = null;
+  for (let i = 1; i < 24; i++) {
+    const x = x0 + ((x1 - x0) * i) / 24, ys = hCrossings(sw, x);
+    if (ys.length >= 2 && (!best || ys[ys.length - 1] - ys[0] > best.h)) best = { x, top: ys[0], bot: ys[ys.length - 1], h: ys[ys.length - 1] - ys[0] };
+  }
+  return best;
+}
+
+
+/**
+ * The Lode mini base pieces: the base cut apart along the wrap-zip line (upper and lower pieces),
+ * an entry zip at the gather-side seam, a shortened vent at the far side, the lip below the hem
+ * zip, the piped flap and the tongue. Everything is drawn for a wearer-left gather and mirrored
+ * as a whole for a wearer-right one. Returns {pieces, wz (shape3d.wrapZip), entryZip, ...}.
+ */
+function lodeBase(o) {
+  const { frH, bkH, tagMap, m, SA, vent, A, LIP, side, band, joinY } = o;
+  const WD = WRAP_ZIP_DEFAULTS, ZJ = S.JOINS['wrap-zip'];
+  const Z = S.joinCircumference('wrap-zip', band);
+  const capF = capDarts(frH.outline, frH.segEdge.map(tagMap), frH.darts);
+  const capB = capDarts(bkH.outline, bkH.segEdge.map(tagMap), bkH.darts);
+  const L = wrapZipLine({ front: capF, back: capB, hipDepth: m.hipDepth, targetCm: Z });
+  const sg = side === 'left' ? 1 : -1;
+  const ang = (a) => r1(side === 'left' ? a : (360 - a) % 360);
+  // the line's samples by quarter (half-piece coordinates), with the seam and centre points put in exactly
+  const Q = { gf: [], gb: [], fb: [], ff: [] };
+  const at = (u) => { const y = L.yOf(u); return { u, y, ...L.place(u, y) }; };
+  let prev = at(L.pts[0].u);
+  Q[prev.q].push(prev);
+  for (let i = 1; i < L.pts.length; i++) {
+    const cur = at(L.pts[i].u);
+    if (cur.q !== prev.q) {
+      let lo = prev.u, hi = cur.u;
+      for (let k = 0; k < 40; k++) { const mid = (lo + hi) / 2; if (at(mid).q === prev.q) lo = mid; else hi = mid; }
+      const y = L.yOf(lo);
+      const edgeX = (q, other) => {
+        const seam = (q === 'gf' && other === 'gb') || (q === 'gb' && other === 'gf') || (q === 'ff' && other === 'fb') || (q === 'fb' && other === 'ff');
+        if (!seam) return 0; // CF or CB
+        return widthAtY((q === 'gf' || q === 'ff' ? capF : capB).outline, y);
+      };
+      Q[prev.q].push({ u: lo, y, q: prev.q, x: edgeX(prev.q, cur.q), seam: true });
+      Q[cur.q].push({ u: lo, y, q: cur.q, x: edgeX(cur.q, prev.q), seam: true });
+    }
+    Q[cur.q].push(cur);
+    prev = cur;
+  }
+  const seamY = (q1, q2) => { const p = Q[q1].find((s) => s.seam && Q[q2].some((t) => t.seam && Math.abs(t.u - s.u) < 1e-12)); return p ? p.y : null; };
+  const yG = seamY('gf', 'gb'), yF = seamY('ff', 'fb');
+  const wbW = COMMON_DEFAULTS.waistband.widthCm;
+  // entry zip from the waistband top, ending at least 3 cm above the line at the gather seam
+  const zipLen = Math.floor(2 * Math.min(WD.entryZipCm, yG - WD.entryZipAboveLineCm + wbW)) / 2;
+  const zipEnd = zipLen - wbW;
+  // far vent: stops 1.5 cm above the line at the far seam
+  const corner = (cap) => cap.outline.find((p, i) => cap.segEdge[i] === 'side' && cap.segEdge[(i - 1 + cap.outline.length) % cap.outline.length] === 'waist');
+  const ventF = Math.max(WD.minFarVentCm, Math.min(vent.depthCm, yF - WD.farVentAboveLineCm - corner(capF)[1]));
+  const ventB = Math.max(WD.minFarVentCm, Math.min(vent.depthCm, yF - WD.farVentAboveLineCm - corner(capB)[1]));
+  const vF = addSideVent(capF.outline, capF.segEdge, { depthCm: ventF, lapCm: vent.lapCm, takeIn: { perSideCm: A.takesInCm / 2, spacingCm: A.spacingCm } });
+  const vB = addSideVent(capB.outline, capB.segEdge, { depthCm: ventB, lapCm: 0 });
+  const MX = ([x, y]) => [-x, y];
+  const mirrorDart = (d) => ({ ...d, apex: MX(d.apex), legs: [MX(d.legs[1]), MX(d.legs[0])], ...(d.cap ? { cap: MX(d.cap) } : {}) });
+  const rename = (H, sideTag) => ({ outline: H.outline.map((p) => p.slice()), segEdge: H.segEdge.map((t) => (t === 'side' ? sideTag : t)) });
+  // front: gather half on the wearer's side (+x for a wearer-left gather as the front is seen from outside)
+  const gHalfF = rename(capF, 'sideG'), fHalfF = rename({ outline: vF.outline, segEdge: vF.segEdge }, 'sideF');
+  const right = sg > 0 ? gHalfF : fHalfF, left = sg > 0 ? fHalfF : gHalfF;
+  const front = joinAtCentre(right, mirrorOutline(left.outline, left.segEdge));
+  const frontDarts = [...capF.darts.map((d) => ({ ...d })), ...capF.darts.map(mirrorDart)];
+  const frontLine = [...Q.ff.map((s) => [-sg * s.x, s.y]), ...Q.gf.map((s) => [sg * s.x, s.y])]
+    .sort((a, b) => a[0] - b[0]).filter((p, i, a) => i === 0 || Math.abs(p[0] - a[i - 1][0]) > 1e-7);
+  // backs (half coordinates, CB at x = 0): seen from outside the wearer-left back has its side seam on the left
+  const gBack = rename(capB, 'sideG'), fBack = rename({ outline: vB.outline, segEdge: vB.segEdge }, 'sideF');
+  const gLine = Q.gb.map((s) => [s.x, s.y]).sort((a, b) => a[0] - b[0]);
+  const fLine = Q.fb.map((s) => [s.x, s.y]).sort((a, b) => a[0] - b[0]);
+  const ext = (ln) => { const a = ln[0], b = ln[ln.length - 1]; return [[a[0] - 1.5, a[1]], ...ln, [b[0] + 1.5, b[1]]]; };
+  const yOnLine = (ln, x) => {
+    for (let i = 1; i < ln.length; i++) if ((ln[i - 1][0] - x) * (ln[i][0] - x) <= 0) { const t = (x - ln[i - 1][0]) / ((ln[i][0] - ln[i - 1][0]) || 1); return ln[i - 1][1] + t * (ln[i][1] - ln[i - 1][1]); }
+    return null;
+  };
+  const splitDarts = (darts, ln) => {
+    const up = [], low = [];
+    for (const d of darts) {
+      const yl = yOnLine(ln, d.apex[0]);
+      if (yl == null || d.apex[1] <= yl + 0.3) { up.push({ ...d, edge: 'waist' }); continue; }
+      const t = (P) => { const s = (yl - P[1]) / (d.apex[1] - P[1]); return [P[0] + s * (d.apex[0] - P[0]), yl]; };
+      const legs = [t(d.legs[0]), t(d.legs[1])];
+      const M = [(d.legs[0][0] + d.legs[1][0]) / 2, (d.legs[0][1] + d.legs[1][1]) / 2], ye = yl - 0.3;
+      up.push({ ...d, edge: 'waist', apex: [M[0] + ((ye - M[1]) / (d.apex[1] - M[1])) * (d.apex[0] - M[0]), ye], lengthCm: r2(ye - M[1]), endsAt: 'wrapZip' });
+      low.push({ apex: d.apex, legs, intakeCm: r2(dist(legs[0], legs[1])), lengthCm: r2(d.apex[1] - yl), edge: 'wrapZip' });
+    }
+    return { up, low };
+  };
+  const bandTxt = o.bandTxt;
+  const pieces = [];
+  const mk = (id, name, part, darts, extra, title, lines, isUpper) => {
+    const allow = {};
+    for (const t of new Set(part.segEdge)) allow[t] = t === 'centre' ? SA : SA;
+    // title block at the left of the piece where it is tall enough, the grainline just right of it
+    const tw = Math.max(textWidthCm(title, 0.8, true), ...lines.map((t) => textWidthCm(t, 0.5)));
+    const blockH = 1.1 + 0.75 * lines.length + 0.6;
+    const xs = part.outline.map((q) => q[0]), x0 = Math.min(...xs), x1 = Math.max(...xs);
+    const sw = part.outline.map(([x, y]) => [y, x]);
+    const spanY = (x) => { const ys = hCrossings(sw, x); return ys.length >= 2 ? [ys[0], ys[ys.length - 1]] : null; };
+    let lx = null, ly = 0;
+    for (let x = x0 + 1; x + tw + 3 < x1 && lx === null; x += 0.5) {
+      const a = spanY(x), b = spanY(x + tw), c = spanY(x + tw + 2);
+      if (!a || !b || !c) continue;
+      const top = Math.max(a[0], b[0], c[0]) + 1.2, bot = Math.min(a[1], b[1], c[1]) - 0.8;
+      if (bot - top >= blockH) { lx = x; ly = top + 0.6; }
+    }
+    const room = roomOf(part.outline);
+    const labels = lx !== null ? titleLabels([lx, ly], title, lines) : room ? titleLabels([room.x + 0.8, room.top + 1.6], title, lines) : [];
+    const gx = lx !== null ? lx + tw + 1.2 : room ? room.x - 1 : null;
+    const gs = gx !== null ? spanY(gx) : null;
+    const p = makePiece({
+      id, name, copies: 1, onFold: false, cutSingle: true, outline: part.outline, segEdge: part.segEdge, allow,
+      darts, notches: extra.notches || [], marks: extra.marks || [], guides: extra.guides || [], labels: [...labels, ...(extra.labels || [])],
+      grainline: gs ? { from: [gx, gs[0] + 1], to: [gx, Math.max(gs[0] + 3, gs[1] - 1)] } : undefined,
+    });
+    pieces.push(p);
+    return p;
+  };
+  const halves = (whole, ln, darts) => {
+    const [a, b] = splitByLine(whole.outline, whole.segEdge, ext(ln), 'wrapZip');
+    const up = a.segEdge.includes('waist') ? a : b, low = up === a ? b : a;
+    const dd = splitDarts(darts, ln);
+    const lowLip = LIP ? extendEdgeDown(low.outline, low.segEdge, 'join', LIP) : low;
+    return { up, low: lowLip, dd };
+  };
+  const lineGuide = (ln, label) => ({ kind: 'line', label, from: ln[0], to: ln[ln.length - 1], points: ln.map((p) => p.slice()) });
+  const joinGuide = (whole) => { const pts = whole.outline.filter((p, i) => whole.segEdge[i] === 'join' || whole.segEdge[(i - 1 + whole.outline.length) % whole.outline.length] === 'join'); const s = pts.slice().sort((a, b) => a[0] - b[0]); return { kind: 'line', label: LIP ? `HEM ZIP (skirt-length join) · lip ${fmt(LIP)} cm below` : '', from: s[0], to: s[s.length - 1], points: s }; };
+  const cutTxt = 'Cut 1 face cloth, 1 lining';
+  const gWord = `wearer's ${side}`, fWord = `wearer's ${side === 'left' ? 'right' : 'left'}`;
+  // the low point, the post and the tongue (gather front quarter)
+  const low = Q.gf.reduce((b, s) => (s.y > b.y ? s : b), Q.gf[0]);
+  const lowPt = [sg * low.x, low.y];
+  const postY = low.y - WD.postAboveLowCm;
+  const postPt = [sg * cutX(capF, quarterAt(capF, postY).f * (1 - ZJ.lowPointDegFromSideSeam / 90), postY), postY];
+  // front
+  {
+    const H = halves(front, frontLine, frontDarts);
+    const gx = sg * widthAtY(capF.outline, zipEnd);
+    const vGuides = vF.positionGuides.map((g) => (sg > 0 ? { ...g, from: MX(g.from), to: MX(g.to), ...(g.points ? { points: g.points.map(MX) } : {}) } : g));
+    const footF = sg > 0 ? MX(vF.foot) : vF.foot;
+    const seamPts = [frontLine[0], frontLine[frontLine.length - 1]];
+    mk('skirt-base/front-upper', 'Mini base front, upper', H.up, H.dd.up, {
+      notches: [...seamPts, [0, yOnLine(frontLine, 0)], lowPt, [gx, zipEnd], footF],
+      marks: [{ type: 'eyelet', at: postPt, label: 'clasp post (stay behind)' }, { type: 'zip', at: [gx - sg * 0.8, zipEnd - 3], label: `entry zip ${fmt(zipLen)} cm` }],
+      guides: [...vGuides, { kind: 'line', label: 'CF', from: [0, 2], to: [0, yOnLine(frontLine, 0) - 1] }],
+      labels: [{ text: `LAP · vent ${fmt(ventF)} cm`, at: [footF[0] + sg * 0.6, Math.max(1, footF[1] - 4)], rotate: 90, size: 'small' }],
+    }, 'FRONT · UPPER', [cutTxt, `${bandTxt} · gather ${side} hip`, 'Wrap zip on the lower edge'], true);
+    mk('skirt-base/front-lower', 'Mini base front, lower', H.low, H.dd.low, {
+      notches: [...seamPts, [0, yOnLine(frontLine, 0)], lowPt],
+      marks: [{ type: 'position', at: [lowPt[0], lowPt[1] + 1.2], label: 'tongue: retainer boxes' }],
+      guides: [joinGuide(front)],
+    }, 'FRONT · LOWER', [cutTxt, LIP ? `Lip ${fmt(LIP)} cm below the hem zip` : 'Hem zip on the lower edge'], false);
+  }
+  // backs: half coordinates, then the wearer-left one mirrored (as seen from outside)
+  const backPiece = (whole, ln, which) => {
+    const isG = which === 'g', wearerLeft = isG ? side === 'left' : side !== 'left';
+    const H = halves(whole, ln, capB.darts.map((d) => ({ ...d })));
+    const T = wearerLeft ? MX : (p) => p;
+    const tf = (part) => (wearerLeft ? mirrorOutline(part.outline, part.segEdge) : part);
+    const td = (ds) => (wearerLeft ? ds.map(mirrorDart) : ds);
+    const seamPts = [ln[0], ln[ln.length - 1]].map(T);
+    const ex = isG
+      ? { notches: [T([widthAtY(capB.outline, zipEnd), zipEnd])], marks: [{ type: 'position', at: T([widthAtY(capB.outline, 1.2) - WD.gatherTabBackCm, 1.2]), label: `adjuster tab ${fmt(WD.gatherTabBackCm)} cm back` }] }
+      : { notches: [T(vB.foot)], guides: vB.positionGuides.map((g) => ({ ...g, from: T(g.from), to: T(g.to), ...(g.points ? { points: g.points.map(T) } : {}) })), labels: [{ text: `VENT ${fmt(ventB)} cm`, at: T([vB.top[0] - 0.9, vB.top[1] + 1.2]), rotate: 90, size: 'small' }] };
+    const hi = !isG ? ln.reduce((b, p) => (p[1] < b[1] ? p : b), ln[0]) : null;
+    const tag = wearerLeft ? 'left' : 'right';
+    mk(`skirt-base/back-${tag}-upper`, `Mini base back ${tag}, upper`, tf(H.up), td(H.dd.up), {
+      ...ex, notches: [...(ex.notches || []), ...seamPts, ...(hi ? [T(hi)] : [])],
+    }, `BACK ${tag.toUpperCase()} · UPPER`, [cutTxt, isG ? `Entry zip ${fmt(zipLen)} cm in the side seam` : 'High point notched'], true);
+    mk(`skirt-base/back-${tag}-lower`, `Mini base back ${tag}, lower`, tf(H.low), td(H.dd.low), {
+      notches: [...seamPts, ...(hi ? [T(hi)] : [])], guides: [((g) => ({ ...g, from: T(g.from), to: T(g.to), points: g.points.map(T) }))(joinGuide(whole))],
+    }, `BACK ${tag.toUpperCase()} · LOWER`, [cutTxt, LIP ? `Lip ${fmt(LIP)} cm below the hem zip` : 'Hem zip on the lower edge'], false);
+  };
+  const order = side === 'left' ? [['f', fBack, fLine], ['g', gBack, gLine]] : [['g', gBack, gLine], ['f', fBack, fLine]];
+  for (const [w, whole, ln] of order) backPiece(whole, ln, w);
+  // the piped flap (two halves) and the tongue
+  const half = Z / 2, fw = 2 * WD.flapCm;
+  pieces.push(makePiece({
+    id: 'skirt-base/flap', name: 'Piped flap', copies: 2, onFold: false,
+    outline: [[0, 0], [fw, 0], [fw, half + 1], [0, half + 1]], segEdge: ['end', 'raw', 'end2', 'fold'],
+    allow: { end: 1, raw: SA, end2: 1, fold: 0 },
+    guides: [{ kind: 'fold', label: 'fold, piping cord inside', from: [WD.flapCm, 0.5], to: [WD.flapCm, half + 0.5] }],
+    notches: Array.from({ length: Math.floor(half / 10) }, (_, k) => [fw, 0.5 + 10 * (k + 1)]),
+    labels: [{ text: `PIPED FLAP · cut 2 (front half, back half) · ${fmt(half)} cm finished`, at: [0.3, 2], rotate: 90, size: 'small' }],
+    grainline: { from: [fw - 0.4, 3], to: [fw - 0.4, half - 3] },
+  }));
+  const Tg = WD.tongue;
+  pieces.push(makePiece({
+    id: 'skirt-base/tongue', name: 'Tongue', copies: 2, onFold: false,
+    outline: [[0, 0], [Tg.widthCm, 0], [Tg.widthCm, Tg.lengthCm - 1], [Tg.widthCm / 2, Tg.lengthCm], [0, Tg.lengthCm - 1]], segEdge: ['seam', 'edge', 'edge', 'edge', 'edge'],
+    allow: { seam: SA, edge: 0.6 },
+    labels: [{ text: 'TONGUE · cut 2', at: [0.3, 0.6], size: 'small' }],
+    grainline: { from: [Tg.widthCm - 0.6, 0.4], to: [Tg.widthCm - 0.6, Tg.lengthCm - 1.2] },
+  }));
+  const lineOut = [];
+  const step = Math.max(1, Math.round(L.pts.length / 72));
+  for (let i = 0; i < L.pts.length; i += step) { const s = at(L.pts[i].u); lineOut.push({ angleDeg: ang(s.a), dCm: r2(s.y) }); }
+  const wz = {
+    side, lengthCm: Z, naturalCm: r2(L.natural),
+    low: { dCm: r2(L.yL), angleDeg: ang(90 - ZJ.lowPointDegFromSideSeam), belowHipCm: r2(L.yL - m.hipDepth) },
+    high: { dCm: r2(L.yH), angleDeg: ang(270 - ZJ.lowPointDegFromSideSeam) },
+    halves: { front: { lengthCm: r2(L.halves.front) }, back: { lengthCm: r2(L.halves.back) } },
+    atSeams: { gatherCm: r2(yG), farCm: r2(yF) },
+    flapCm: WD.flapCm, post: { dCm: r2(postY), aboveLowCm: WD.postAboveLowCm, angleDeg: ang(90 - ZJ.lowPointDegFromSideSeam) },
+    line: lineOut,
+  };
+  const entryZip = { side, lengthCm: zipLen, endDCm: r2(zipEnd), aboveLineCm: r2(yG - zipEnd) };
+  const adjusters = [{ side, offsetBackCm: WD.gatherTabBackCm }, { side: side === 'left' ? 'right' : 'left', offsetBackCm: 0 }];
+  return { pieces, wz, entryZip, adjusters, ventF: r1(Math.min(ventF, ventB)), Z, lowY: L.yL, yG, yF, zipLen, zipEnd, capF, capB, fWord, gWord };
+}
+
+// ---------------------------------------------------------------------------
 // skirt-base
 // ---------------------------------------------------------------------------
 
@@ -212,7 +574,12 @@ export function draftSkirtBase(input) {
     const notes = [...fit.notes], warnings = [...fit.warnings];
     // the design spec (garments/index.js passes the resolved cut): pleats and slits
     const design = input.design && typeof input.design === 'object' ? input.design : null;
-    const PL = design && design.pleats && design.pleats.style !== 'none' && design.pleats.depthCm >= 0.2 ? design.pleats : null;
+    // Fit Standard 0.2: a wrap zip (the Lode mini base) and the lip hem
+    const WZ = design && (design.wrapZip === 'left' || design.wrapZip === 'right') ? design.wrapZip : null;
+    const LIP = design && design.hemLip === true ? S.MODULE_KINDS['skirt-base'].hemLipCm[1] : 0;
+    const PL0 = design && design.pleats && design.pleats.style !== 'none' && design.pleats.depthCm >= 0.2 ? design.pleats : null;
+    if (WZ && PL0) warnings.push('A base with a wrap zip is drafted without pleats: the zip line crosses every pleat.');
+    const PL = WZ ? null : PL0;
     const pleatIntake = PL ? (PL.style === 'box' ? 4 : 2) * PL.depthCm : 0;
     const pleatCount = { front: 0, back: 0 };
 
@@ -259,11 +626,14 @@ export function draftSkirtBase(input) {
     const footY = addSideVent(fr.h.outline, fr.h.segEdge.map(tagMap), { depthCm: vent.depthCm }).foot[1];
     // band: the same garment for every body in the band, so pass the top-of-band hip
     const bodyHip = fit.mode === 'band' ? S.FIT_BANDS.find((b) => b.id === fit.band).hip[1] : m.hip;
-    const cb = cbOpeningSpec({ frontW: widthAtY(fr.h.outline, footY), backW: widthAtY(bk.h.outline, footY), bodyHip, footY: vent.depthCm, hipY: m.hipDepth });
+    const cb0 = cbOpeningSpec({ frontW: widthAtY(fr.h.outline, footY), backW: widthAtY(bk.h.outline, footY), bodyHip, footY: vent.depthCm, hipY: m.hipDepth });
+    // with a wrap zip the entry zip at the gather-side seam opens the base instead (its note comes later)
+    const cb = WZ ? { ...cb0, zip: false, note: '' } : cb0;
     const zipLen = cb.zip ? Math.min(B.zipLengthCm, m.hipDepth + B.zipBelowHipCm - C.cbDropCm, joinY - C.cbDropCm - 4) : 0;
     const bandTxt = fit.mode === 'band' ? `band ${band}` : `made to measure (joins band ${band})`;
     // slits on the 30 cm base, clamped below the vent foot (side) or near the hip line (others)
-    const baseSlits = (design ? design.slits : []).map((sl) => {
+    if (WZ && design.slits && design.slits.length) warnings.push('A base with a wrap zip is drafted without slits: the wrap covers them.');
+    const baseSlits = (design && !WZ ? design.slits : []).map((sl) => {
       const side = sl.at === 'left' || sl.at === 'right';
       let hi = side ? joinY - vent.depthCm - B.slitBelowVentCm : joinY - m.hipDepth - B.slitBelowHipCm;
       if (sl.at === 'cb' && zipLen) hi = Math.min(hi, joinY - (C.cbDropCm + zipLen + 2));
@@ -356,9 +726,15 @@ export function draftSkirtBase(input) {
       const marks = [];
       for (const sl of baseSlits) addBaseSlit(sl, { isFront, outline: v.outline, segEdge: v.segEdge, notches, guides, marks, pleats: pleatDefs, intake: pleatIntake });
       if (pleatDefs) labels.push({ text: `${pleatDefs.length} ${PL.style} pleats · stitch ${fmt(PL.stitchedCm)} cm`, at: [Math.max(1.2, gx - 9), joinY - 2.2], size: 'small' });
+      // lip hem: both layers run on past the hem zip (the join), so the zip sits inside a finished edge
+      const lip = LIP ? extendEdgeDown(v.outline, v.segEdge, 'join', LIP) : v;
+      if (LIP) {
+        const jp = v.outline.filter((q, i) => v.segEdge[i] === 'join' || v.segEdge[(i - 1 + v.outline.length) % v.outline.length] === 'join').sort((a, b) => a[0] - b[0]);
+        guides.push({ kind: 'line', label: `HEM ZIP (skirt-length join) · lip ${fmt(LIP)} cm below`, from: jp[0], to: jp[jp.length - 1], points: jp });
+      }
       return makePiece({
         id: `skirt-base/${kind}`, name: isFront ? 'Skirt base front' : 'Skirt base back', copies: isFront ? 1 : 2, onFold: isFront,
-        outline: v.outline, segEdge: v.segEdge,
+        outline: lip.outline, segEdge: lip.segEdge,
         allow: { waist: SA, side: SA, join: SA, centre: isFront ? 0 : SA, vent: SA, lapTop: SA },
         darts: capped.darts.map((d) => ({ ...d, edge: 'waist' })), notches, labels, guides,
         ...(marks.length ? { marks } : {}),
@@ -378,7 +754,9 @@ export function draftSkirtBase(input) {
     const frontQ = finishedEdgeLength(frontP, 'waist'), backQ = finishedEdgeLength(backP, 'waist');
     const waistCm = 2 * (frontQ + backQ);
     const joinCm = 2 * (finishedEdgeLength(frontP, 'join') + finishedEdgeLength(backP, 'join')); // with any pleats closed
-    const pieces = [frontP, backP,
+    // the Lode mini base: cut apart along the wrap zip, entry zip at the gather side, no CB zip
+    const lode = WZ ? lodeBase({ frH: fr.h, bkH: bk.h, tagMap, m, SA, vent, A, LIP, side: WZ, band, joinY, bandTxt }) : null;
+    const pieces = [...(lode ? lode.pieces : [frontP, backP]),
       ...waistbandPieces({ idPrefix: 'skirt-base', backQ, frontQ, SA, lapCm: vent.lapCm, cbZip: cb.zip }),
       tabPiece({ idPrefix: 'skirt-base', SA })];
     const wbW = COMMON_DEFAULTS.waistband.widthCm;
@@ -415,10 +793,24 @@ export function draftSkirtBase(input) {
         : `${slitWords(sl.at)[0].toUpperCase()}${slitWords(sl.at).slice(1)} slit ${fmt(sl.heightCm)} cm${sl.at === 'cf' ? ', on the fold line' : `, on the ${sl.at.startsWith('left') ? 'left' : 'right'} half only`}: before bagging, stitch the two layers together 0.5 cm each side of the slit line and across its top, cut the line to the stitching, then turn through as usual, so its edges come out finished on both faces.`);
     }
 
+    if (LIP) notes.push(`Lip hem: both layers run ${fmt(LIP)} cm on past the hem zip (the skirt-length join, marked HEM ZIP) and are bagged separately, so the finished length is ${fmt(joinY + LIP)} cm and any SZUGAR skirt length still zips on between the lips.`);
+    if (lode) {
+      const L = lode, far = L.fWord, g = L.gWord;
+      notes.push(
+        `Wrap zip: a curved seam ${fmt(L.Z)} cm round (the band-${band} wrap zip of the Fit Standard), lowest ${fmt(L.wz.low.dCm)} cm below the waist (${fmt(L.wz.low.belowHipCm)} cm below the hip line) ${ZJ_WORDS.low} the ${g} side seam, rising to ${fmt(L.wz.high.dCm)} cm below the waist diametrically opposite, ${ZJ_WORDS.high} the ${far} side seam. Front and back halves ${fmt(L.wz.halves.front.lengthCm)} and ${fmt(L.wz.halves.back.lengthCm)} cm.`,
+        'The front is cut whole (the line is not symmetric) and every base piece is cut apart along the wrap zip: sew each upper piece to its lower piece with the two halves of the separating zip between them, front half from the low point to the high point over the front, back half over the back. Retainer boxes meet at the low point under the tongue; top stops at the high point. Where a dart crosses the line it is sewn to the seam and the seam is sewn with it closed.',
+        `A ${fmt(L.wz.flapCm)} cm self piped flap (cut 2, one per half) is caught into the seam above the zip and lies down over it, so with nothing attached the base shows one curved seam ending at the clasp.`,
+        `Clasp post: fixed ${fmt(L.wz.post.aboveLowCm)} cm above the low point through an eyelet, a screw-back plate behind an interfaced stay. The plaque grips the post with a spring clutch and overlaps the flap end.`,
+        `Entry: a ${fmt(L.zipLen)} cm invisible coil zip in the ${g} side seam from the waistband top, ending ${fmt(L.entryZip.aboveLineCm)} cm above the wrap zip at that seam. The ${far} side keeps a ${fmt(L.ventF)} cm vent (shortened so it stops above the wrap zip).`,
+        `Adjusters: a button tab at each side waist (5 cm each). The ${g} tab sits ${fmt(WRAP_ZIP_DEFAULTS.gatherTabBackCm)} cm towards the back, clear of the entry zip; both lie flat under the bodice lap.`,
+        'One face: the flap, the clasp post and the invisible zip exist on the face side only, so this base is cut once in the face cloth and once in a lining, bagged at the waist, the lip and the zip seams; it is not worn inside out.',
+      );
+    }
     const draft = {
       kind: 'skirt-base', label: 'Skirt base', band, fitMode: fit.mode, draftGirths: { waist: Wg, hip: Hg },
-      pieces, reversible: true,
-      joins: [joinInfo('skirt-length', 'provides', band, { frontCm: r2(2 * jq.front), backCm: r2(2 * jq.back) })],
+      pieces, reversible: !lode && input.reversible !== false,
+      joins: [joinInfo('skirt-length', 'provides', band, { frontCm: r2(2 * jq.front), backCm: r2(2 * jq.back) }),
+        ...(lode ? [joinInfo('wrap-zip', 'provides', band, { hip: WZ, halves: 2, halfCm: r2(lode.Z / 2) })] : [])],
       adjusters: [waistTabsAdjuster(vent, cb)],
       summary: {
         waistCm: r2(waistCm), hipCm: r2(2 * (frontHip + backHip)), joinCm: J, joinMeasuredCm: r2(joinCm),
@@ -432,9 +824,20 @@ export function draftSkirtBase(input) {
       shape3d: {
         type: 'tube', anchor: 'waist', waistbandCm: wbW,
         rings: [{ d: 0, circ: r2(waistCm) }, { d: m.hipDepth, circ: r2(Hd) }, { d: joinY, circ: J }],
+        ...(LIP ? { hemLipCm: LIP } : {}),
+        ...(lode ? { wrapZip: lode.wz, entryZip: lode.entryZip, adjusters: lode.adjusters } : {}),
       },
       notes, warnings,
     };
+    if (LIP || lode) {
+      draft.summary.finishedLengthCm = joinY + LIP;
+      if (LIP) draft.summary.hemLipCm = LIP;
+      if (lode) {
+        draft.summary.ventDepthCm = lode.ventF;
+        draft.summary.wrapZip = { side: WZ, lengthCm: lode.Z, naturalCm: lode.wz.naturalCm, lowDCm: lode.wz.low.dCm, highDCm: lode.wz.high.dCm, halves: { front: lode.wz.halves.front.lengthCm, back: lode.wz.halves.back.lengthCm } };
+        draft.summary.entryZip = { ...lode.entryZip };
+      }
+    }
     if (design) {
       draft.designPending = [];
       draft.shape3d.design = design3d('skirt-base', { ...design, slits: baseSlits, pleats: PL ? { ...PL, count: 2 * (pleatCount.front + pleatCount.back) || PL.count } : design.pleats }, { J }, input.drape);
@@ -966,7 +1369,8 @@ function draftDesignedLength(P, input) {
   const rings = [];
   const steps = Math.max(2, Math.ceil(L / 10));
   for (let i = 0; i <= steps; i++) { const d = (L * i) / steps; rings.push({ d: r1(d), circ: ringAt(d) }); }
-  rings[0].circ = r2(g * J);
+  // the top ring is the join itself (the gathers are drawn up into it); the gathered fullness reaches the mesh as gatherRatio
+  rings[0].circ = r2(J);
 
   // ---- notes
   const what = {
@@ -1025,7 +1429,7 @@ function draftDesignedLength(P, input) {
     options: { length: derivedLength, shape: optShape }, pieces, reversible: true,
     joins: [joinInfo('skirt-length', 'attaches', band, { frontCm: r2(2 * jq.front), backCm: r2(2 * jq.back) })],
     adjusters: [], summary,
-    shape3d: { type: 'tube', anchor: 'join:skirt-length', shape: optShape, rings, lengthsCm: lens, ...(godets ? { godets: { count: godets.count, widthCm: godets.widthCm, depthCm: godets.depthCm } } : {}), ...(wrap ? { wrapFreeEdgeDeg: r1(thFree) } : {}) },
+    shape3d: { type: 'tube', anchor: 'join:skirt-length', shape: optShape, rings, lengthsCm: lens, ...(godets ? { godets: { count: godets.count, widthCm: godets.widthCm, depthCm: godets.depthCm } } : {}), ...(wrap ? { wrapFreeEdgeDeg: r1(thFree) } : {}), ...(g > 1 ? { gatherRatio: g } : {}) },
     notes, warnings, designPending: pending,
   };
   // shape3d.design: the spec's skeleton with the drafted numbers

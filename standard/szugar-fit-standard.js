@@ -1,4 +1,4 @@
-// SZUGAR Fit Standard v0.1 — the shared rules that let modules from different
+// SZUGAR Fit Standard v0.2 — the shared rules that let modules from different
 // SZUGAR designers join and fit. Every SZUGAR site ships an identical copy of this
 // file (studio/js/standard.js, designer sites' js/standard.js). Change it here, then
 // copy it to each site. Pure data + small helpers; no DOM; runs in browsers and Node.
@@ -18,7 +18,7 @@
 //    zip-off travel trousers. Waists adjust with side button-tab adjusters (as on
 //    tailored trousers); bodices adjust with side lacing over an underlay.
 
-export const STANDARD_VERSION = "0.1";
+export const STANDARD_VERSION = "0.2";
 
 export const ADJUST_RANGE_CM = 10; // total take-in available on bust, waist and hip girths
 
@@ -83,6 +83,37 @@ export const JOINS = {
     circumferenceForBand: (b) => Math.round(ARM_AT_SLEEVE_JOIN * DERIVED.upperArm({ bust: b.bust[1] }) + 4.5),
     fastening: "reversible separating zip, no. 3, starting at the underarm seam",
   },
+  // v0.2: an optional, one-sided join. Only a skirt base cut with a wrap zip carries it
+  // (MODULE_KINDS["skirt-base"].optionalJoins); a wrap extension zips on along it. The line is
+  // measured on the drafted SZUGAR skirt base at the top of each band (hip line 20.5 cm below the
+  // waist, darts closed): A 101.2, B 110.6, C 120.1, D 129.7, E 139.3, F 149.0 cm. The formula gives
+  // A 101, B 110.5, C 120, D 129.5, E 139.5, F 149 cm, within 0.5 cm of each; a base drafts its low
+  // point a little higher or lower so its line is exactly this length.
+  "wrap-zip": {
+    name: "Wrap zip",
+    where: "A curved line on the skirt base: lowest 3 cm below the hip line at the gather hip " +
+           "(22° in front of that side seam), rising to 7.5 cm below the waistline at the point " +
+           "diametrically opposite (22° behind the far side seam); front and back halves are equal.",
+    sided: true, halves: 2,          // side: "left" | "right" = the wearer's hip with the low point
+    hipDropCm: 3, waistDropCm: 7.5, lowPointDegFromSideSeam: 22, highPoint: "opposite",
+    circumferenceForBand: (b) => WRAP_ZIP_FORMULA(b),
+    fastening: "two separating zips, each half the line, with elements that engage from either " +
+               "face of the tape (two-faced elements, reversible slider), to be confirmed on a " +
+               "toile; retainer boxes at the low point under a tongue, top stops at the high point; " +
+               "both ends of an extension carry a pin; concealed under a 1.2 cm piped flap when " +
+               "nothing is attached",
+  },
+};
+
+/** Wrap-zip length (cm) for a band, rounded to 0.5 cm (fixed from the drafted base, ±0.5 cm). */
+function WRAP_ZIP_FORMULA(b) { return Math.round(2 * (0.953 * b.hip[1] + 11.55)) / 2; }
+
+// v0.2: the waist join of a bodice that laps a skirt or shorts base (optional; a look may use it).
+// The bodice hem runs past the base's waistband by 1 cm and is held by four hidden snaps.
+export const WAIST_LAP = {
+  name: "Waist lap",
+  lapCm: "waistband + 1", snaps: 4, at: ["CF", "CB", "front princess ×2"], depthCm: 1.5,
+  how: "The bodice hem laps the base's waistband by 1 cm; four hidden no. 2 snaps (balls on the bodice facing, sockets 1.5 cm below the waistband's top edge) at CF, CB and both front princess lines hold it.",
 };
 
 // How each base garment adjusts (all reversible-friendly: finished on both faces).
@@ -102,12 +133,15 @@ export const ADJUSTERS = {
 // Module kinds in the standard. A module either is a BASE (fits the body) or an
 // EXTENSION (attaches at a join). Bases carry adjusters; extensions carry joins only.
 export const MODULE_KINDS = {
-  "skirt-base":   { role: "base", joins: ["skirt-length"], adjusters: ["waist-tabs"] },
+  // v0.2: a skirt base may also be cut with a wrap zip (optionalJoins) and a finished lip hem: both
+  // layers run hemLipCm past the hem zip and are bagged separately (range in cm).
+  "skirt-base":   { role: "base", joins: ["skirt-length"], adjusters: ["waist-tabs"], optionalJoins: ["wrap-zip"], hemLipCm: [0, 4] },
   "skirt-length": { role: "extension", attachesAt: "skirt-length", lengths: ["knee", "midi", "maxi"], shapes: ["straight", "a-line", "flared"] },
   "shorts-base":  { role: "base", joins: ["trouser-leg"], adjusters: ["waist-tabs"] },
   "trouser-leg":  { role: "extension", attachesAt: "trouser-leg", lengths: ["knee", "ankle"], shapes: ["straight", "wide", "flared", "balloon"] },
   "bodice":       { role: "base", joins: ["sleeve"], adjusters: ["side-lacing"], necklines: ["square", "boat", "high", "v"] },
   "sleeve":       { role: "extension", attachesAt: "sleeve", lengths: ["elbow", "wrist"], shapes: ["straight", "bell", "bishop", "puff"] },
+  "wrap-extension": { role: "extension", attachesAt: "wrap-zip", sides: ["left", "right"] },
 };
 
 /** The band that fits a body: the smallest band whose top is >= every given girth.
@@ -149,13 +183,25 @@ export function madeToMeasureGirths(m) {
   return out;
 }
 
-/** Two modules can join when they name the same join and the same band. */
+/** Two modules can join when they name the same join and the same band; a sided join (the
+ *  wrap zip) also needs the same side. a, b = { join, band, side? }. A refusal carries a
+ *  canonical code: "place" (different joins), "side" (wrong hip) or "band". */
 export function canJoin(a, b) {
   if (!a || !b) return { ok: false, reason: "Two modules are needed." };
   const join = a.join || b.join;
-  if (!join || a.join !== b.join) return { ok: false, reason: "These pieces attach at different places." };
-  if (a.band !== b.band) return { ok: false, reason: `Band ${a.band} and band ${b.band} join circumferences differ (${joinCircumference(join, a.band)} vs ${joinCircumference(join, b.band)} cm).` };
+  if (!join || a.join !== b.join) return { ok: false, code: "place", reason: "These pieces attach at different places." };
+  if (JOINS[join] && JOINS[join].sided && a.side !== b.side) return { ok: false, code: "side", reason: "Wrap zip on the wearer's left and right hips differ." };
+  if (a.band !== b.band) return { ok: false, code: "band", reason: `Band ${a.band} and band ${b.band} join circumferences differ (${joinCircumference(join, a.band)} vs ${joinCircumference(join, b.band)} cm).` };
   return { ok: true, circumferenceCm: joinCircumference(join, a.band) };
+}
+
+/** Does a module of this kind carry this join? Required joins always; optional ones (v0.2) only
+ *  when the module is cut with them (cutWith: the optional joins it was cut with). */
+export function carriesJoin(kind, join, cutWith = []) {
+  const spec = MODULE_KINDS[kind];
+  if (!spec) return false;
+  if ((spec.joins || []).includes(join) || spec.attachesAt === join) return true;
+  return (spec.optionalJoins || []).includes(join) && cutWith.includes(join);
 }
 
 export function joinCircumference(joinId, bandId) {

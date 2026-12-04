@@ -188,12 +188,18 @@ function ellipseUnitPerim(ctx, asp) {
 }
 
 /** Fold / gather profile around a ring (roughly in [-1, 1]). */
-function foldWaves(ctx, count, style, phase = 0) {
+function foldWaves(ctx, count, style, phase = 0, irregular = false) {
   const w = new Float64Array(ctx.cols);
   if (!count) return w;
   for (let j = 0; j < ctx.cols; j++) {
     const th = Math.atan2(ctx.sin[j], ctx.cos[j]);
-    if (style === 'gather') {
+    if (irregular && style !== 'gather') {
+      // cloth as it falls (luxe display): folds of uneven width and depth, rounded crests, the
+      // spacing drifting round the body, so no two folds repeat like a tube's flutes
+      const x = count * (th - Math.PI / 2 - phase) + 1.1 * Math.sin(2 * th + 0.4) + 0.7 * Math.sin(3 * th + 2.0) + 0.35 * Math.sin(5 * th + 1.1);
+      const m = 1 + 0.38 * Math.sin(3 * th + 1.3) + 0.22 * Math.sin(5 * th + 0.2) + 0.12 * Math.sin(7 * th + 2.6);
+      w[j] = m * (Math.cos(x) - 0.22 * Math.cos(2 * x) + 0.08 * Math.cos(3 * x + 0.5));
+    } else if (style === 'gather') {
       w[j] = Math.sin(count * th + phase) * (1 + 0.22 * Math.sin(3 * th + 1.1)) + 0.22 * Math.sin(2 * count * th + 0.7 + phase);
     } else {
       const x = count * (th - Math.PI / 2 - phase); // a crest at the front
@@ -813,6 +819,42 @@ function addTube(sink, pts, radius, { closed = false, sides = 6, flat = 1 } = {}
       const c = base + i2 * sides + k; const d = base + i2 * sides + k2;
       sink.indices.push(a, c, b, b, c, d);
     }
+  }
+}
+
+/**
+ * (looks round 2) A raised welt lying ON the cloth along pts: a half-elliptic bead, w wide across
+ * the surface and h high along the outward normal (round the body axis), tapering to nothing at
+ * both ends. Unlike a round tube it reads as sculpted line-work, not as two thin highlights.
+ */
+function addWelt(sink, pts, w, h, sides = 10) {
+  const n = pts.length;
+  if (n < 2) return;
+  const base = sink.positions.length / 3;
+  const L = [0]; for (let i = 1; i < n; i++) L.push(L[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1], pts[i][2] - pts[i - 1][2]));
+  const tot = L[n - 1] || 1; const tap = Math.min(4, tot / 3);
+  for (let i = 0; i < n; i++) {
+    const p = pts[i];
+    const a = pts[Math.max(0, i - 1)]; const b = pts[Math.min(n - 1, i + 1)];
+    const T = norm3([b[0] - a[0], b[1] - a[1], b[2] - a[2]]);
+    let D = norm3([p[0], 0, p[2]]);
+    const dt = D[0] * T[0] + D[1] * T[1] + D[2] * T[2];
+    D = norm3([D[0] - dt * T[0], D[1] - dt * T[1], D[2] - dt * T[2]]);
+    const B = cross(T, D);
+    const k = Math.min(smooth01(L[i] / tap), smooth01((tot - L[i]) / tap));
+    const ww = w * (0.35 + 0.65 * k); const hh = h * k;
+    for (let q = 0; q <= sides; q++) {
+      const ang = (q / sides) * Math.PI; const c = Math.cos(ang); const sn = Math.sin(ang);
+      sink.positions.push(p[0] + B[0] * c * ww + D[0] * (sn * hh - 0.04), p[1] + B[1] * c * ww + D[1] * (sn * hh - 0.04), p[2] + B[2] * c * ww + D[2] * (sn * hh - 0.04));
+      const nn = norm3([B[0] * c / Math.max(0.05, ww) * h + D[0] * sn * 1.2, B[1] * c / Math.max(0.05, ww) * h + D[1] * sn * 1.2, B[2] * c / Math.max(0.05, ww) * h + D[2] * sn * 1.2]);
+      sink.normals.push(nn[0], nn[1], nn[2]);
+    }
+  }
+  const S = sides + 1;
+  for (let i = 0; i < n - 1; i++) for (let q = 0; q < sides; q++) {
+    const a = base + i * S + q; const b = base + i * S + q + 1; const c = base + (i + 1) * S + q; const d = base + (i + 1) * S + q + 1;
+    // both windings: the bead is seen from outside whichever way the run goes
+    sink.indices.push(a, c, b, b, c, d, a, b, c, b, d, c);
   }
 }
 
@@ -1575,9 +1617,9 @@ function buildSkirtBase(draft, fit, ctx) {
   addZip(zip, rowPoints(rowsW[rowsW.length - 1], cols), () => [0, rowsW[rowsW.length - 1][1], 0], 0.14, gaps);
   // centre-back seam (where the print meets itself, or doesn't, as on real cloth)
   const seam = trimSink();
-  addSeamLine(seam, rowsW.map((r) => [r[0], r[1], r[2]]), (k, p) => [0, p[1], 0]);
+  if (!ctx.luxe) addSeamLine(seam, rowsW.map((r) => [r[0], r[1], r[2]]), (k, p) => [0, p[1], 0]);
   // side seams (closed vents), below the waistband
-  if (maxOpen <= 0.3) for (const g of gaps) addSeamLine(seam, rowsW.slice(Math.max(1, bandRowI)).map((r) => [r[3 * g], r[3 * g + 1], r[3 * g + 2]]), (k, p) => [0, p[1], 0]);
+  if (maxOpen <= 0.3 && !ctx.luxe) for (const g of gaps) addSeamLine(seam, rowsW.slice(Math.max(1, bandRowI)).map((r) => [r[3 * g], r[3 * g + 1], r[3 * g + 2]]), (k, p) => [0, p[1], 0]);
   return {
     parts, trims: { metal, zip, stitch, seam }, ringRows, cRef,
     ringParts: parts[0] !== main ? [main] : null, ...(baseDesign ? { design: baseDesign } : {}),
@@ -1702,7 +1744,8 @@ function buildSkirtLength(draft, fit, ctx = {}) {
   if (godets) F = { count: godets.n, absorb: 0.7, style: 'skirt', type: 'flare' };
   if (tiers) F = { count: 15, absorb: 0.4, style: 'gather', type: 'gather' };
   const rctx = ringCtx(SKIRT_COLS, SEAM_BACK);
-  const waves = F.count ? foldWaves(rctx, F.count, F.style) : null;
+  const LUX = !!ctx.luxe;
+  const waves = F.count ? foldWaves(rctx, F.count, F.style, 0, LUX) : null;
   const keys = rings.map((r) => r.d);
   if (tiers) for (let k = 1; k < tiers.n; k++) keys.push(k * tierLen - 0.4, k * tierLen);
   const ds = rowDistances(keys.sort((a, b) => a - b), L, 1.25);
@@ -1722,6 +1765,9 @@ function buildSkirtLength(draft, fit, ctx = {}) {
     if (DZ && DR.name === 'crisp') { absorb *= 0.4; blend = lerp(0.6, 1, smooth01(d / 10)); }
     // fluid falls closer to the legs: the cloth it does not need goes into soft folds
     if (DZ && DR.name === 'fluid' && !tiers) absorb = Math.max(absorb, DR.absorb * smooth01(d / 18) * (c > J * 1.05 ? 1 : 0.35));
+    // luxe display: the cloth skims the hip and the top of the thigh and only breaks into folds
+    // lower down (a bias fall), the folds deepening towards the hem
+    if (LUX && !tiers && !godets) { const lo = smooth01((d - 4) / Math.max(12, L * 0.55)); absorb = Math.max(absorb * lo, DR.name === 'fluid' ? 0.7 * lo : absorb * lo); }
     const cb = cRef + (1 - absorb) * (c - cRef);
     // gravity: the held-in ring widens gradually from the join to the hem, never a shelf
     const gMax = lerp(J, Math.max(J, gravityMax), smooth01(d / Math.max(10, L * 0.85)));
@@ -1729,7 +1775,7 @@ function buildSkirtLength(draft, fit, ctx = {}) {
   };
   // a full hem held in by gravity needs folds to take the surplus: 8-12 vertical folds
   const heavy = heavyCut;
-  const wavesD = heavy ? foldWaves(rctx, 12, 'skirt', 0.4) : DZ && DR.name === 'fluid' && !waves ? foldWaves(rctx, DR.folds, 'skirt', 0.4) : waves;
+  const wavesD = heavy ? foldWaves(rctx, 12, 'skirt', 0.4, LUX) : DZ && DR.name === 'fluid' && !waves ? foldWaves(rctx, DR.folds, 'skirt', 0.4, LUX) : waves;
   // pass 1: drops from approximate radii; pass 2: solve rings at those heights
   const meanR = ds.map((d) => spec(d).cBase / TAU);
   const drops = meridianDrops(ds, meanR);
@@ -1787,13 +1833,16 @@ function buildSkirtLength(draft, fit, ctx = {}) {
     const dAt = (y) => dOfY(-y);
     const hemYAt = (a) => yOfD(HEM.lenAt(a));
     const slitList = Array.isArray(s3.slits) && s3.slits.length ? s3.slits : (DZ.slits || []);
-    const open = DR.name === 'crisp' ? 3.5 : DR.name === 'fluid' ? 8 : 5.5;
+    // (luxe display: a slit parts as the cloth falls away from the leg, so the leg shows)
+    const open = (DR.name === 'crisp' ? 3.5 : DR.name === 'fluid' ? 8 : 5.5) * (LUX ? 1.8 : 1);
     const SL = slitFn(slitList, hemYAt, { openCm: open });
     const fHem = (x, y, z) => dAt(y) - HEM.lenAt(Math.atan2(z, x));
     const fMain = (x, y, z) => Math.max(fHem(x, y, z), SL.f(x, y, z));
     const cutMain = clipPart(main, fMain);
     cutMain.name = 'skirt-length';
-    const strip = edgeStrip(cutMain, { width: 0.6 });
+    // (luxe display: a slit or a cut hem is a clean turned edge; the facing strip read as a ladder)
+    // (round 3: luxe draws it as a soft rolled edge of the outer cloth)
+    const strip = edgeStrip(cutMain, LUX ? { roll: 0.26, outer: true } : { width: 0.6 });
     parts = [cutMain, ...(strip ? [strip] : [])];
     // the wrap: a flap that continues past the side seam over the front, its free edge
     // turned back to show the reverse face (WP-2: the flap laps over the left front
@@ -1916,7 +1965,10 @@ function buildShorts(draft, fit, ctx) {
   const upperRow = (y, circ, d) => {
     const body = bodyRays(fit.polyAt(y), tctx);
     const gap = d <= wb ? WAIST_GAP : d < hipD ? clamp((circ - fit.girthAt(y) - 0.3) / TAU, WAIST_GAP, GAP) : GAP;
-    const sol = solveRing({ ctx: tctx, body, blend: 0, asp: 0.8, circ, gap });
+    // luxe display: below the high hip the cloth bridges the hollows (between the thighs, under the
+    // seat) as tailored cloth does, instead of following every curve of the body
+    const blend = ctx.luxe ? 0.14 * smooth01((d - hipD * 0.4) / Math.max(1, hipD * 0.6)) + 0.16 * smooth01((d - hipD) / Math.max(1, rise - hipD)) : 0;
+    const sol = solveRing({ ctx: tctx, body, blend, asp: 0.78, circ, gap });
     // the half carries one side vent: half of whatever the body needs beyond the cloth
     const sp = splitRing(sol.xy, Lc, SPLITS.torsoHalf, sol.excess > 0.05 ? sol.excess / 2 : 0);
     maxOpen = Math.max(maxOpen, sp.openCm);
@@ -2019,7 +2071,7 @@ function buildShorts(draft, fit, ctx) {
   }
   // centre-front and centre-back seams, waist to crotch
   const seam = trimSink();
-  for (const j of [q1, q3]) {
+  for (const j of ctx.luxe ? [] : [q1, q3]) {
     const pts = rows.filter((r) => r[1] >= torsoBottom).map((r) => [0, r[3 * j + 1], r[3 * j + 2]]);
     addSeamLine(seam, pts, (k, p) => [0, p[1], 0]);
   }
@@ -2090,7 +2142,7 @@ function buildTrouserLeg(draft, fit, ctx) {
   const DR = drapeOf(DZ && DZ.drape);
   const cuffD = cuffStart(rings);
   const lctx = ringCtx(LEG_COLS, Math.PI);
-  const waves = F.count ? foldWaves(lctx, F.count, F.style, 0.4) : null;
+  const waves = F.count ? foldWaves(lctx, F.count, F.style, 0.4, !!ctx.luxe) : null;
   const rows = []; const vs = []; const wts = []; const ringRows = [];
   const span = Math.max(1, yJoin - ys[ys.length - 1]);
   let cols = LEG_COLS + 1; const gaps = SH.gaps;
@@ -2128,7 +2180,9 @@ function buildTrouserLeg(draft, fit, ctx) {
       let jb = 0; let best = -Infinity;
       for (let j = 0; j < cols; j++) { const dz = row[3 * j + 2] - k.cz; if (dz > best) { best = dz; jb = j; } }
       creaseCols.push(jb);
-      for (const [j, a] of [[jb, 0.32], [(jb + 1) % cols, 0.12], [(jb - 1 + cols) % cols, 0.12]]) row[3 * j + 2] += a;
+      // (luxe display: the crease is pressed in below the join, so the join ring stays one cloth)
+      const fade = ctx.luxe ? smooth01((yJoin - row[1]) / 10) : 1;
+      for (const [j, a] of [[jb, 0.32], [(jb + 1) % cols, 0.12], [(jb - 1 + cols) % cols, 0.12]]) row[3 * j + 2] += a * fade;
     }
   }
   let right = gridPart(rows, cols, { v: vs, cRef, gaps, outward: (i) => { const k = fit.legAt(rows[i][1]); return [k.cx, rows[i][1], k.cz]; }, weights: wts, field: 'legR' });
@@ -2145,7 +2199,8 @@ function buildTrouserLeg(draft, fit, ctx) {
     // (or at the outer side seam without one), showing the reverse face
     const kA = fit.legAt(last[1] + 2);
     const yBackHem = last[1];
-    const yFrontHem = floorLen ? Math.max(yBackHem, fit.footTopY + 1.8) : yBackHem;
+    // (luxe display: the figure stands in heels, so a floor hem falls level over the shoe)
+    const yFrontHem = floorLen && !ctx.luxe ? Math.max(yBackHem, fit.footTopY + 1.8) : yBackHem;
     const frontA = Math.PI / 2;
     const hemYAt = (a) => yBackHem + (yFrontHem - yBackHem) * Math.pow(Math.max(0, Math.sin(a)), 1.6);
     const fHem = (x, y, z) => hemYAt(Math.atan2(z - kA.cz, x - kA.cx)) - y;
@@ -2154,7 +2209,7 @@ function buildTrouserLeg(draft, fit, ctx) {
     const fLeg = (x, y, z) => Math.max(fHem(x, y, z), SL.f(x, y, z));
     const cutLeg = clipPart(right, fLeg);
     cutLeg.frames = null; cutLeg.name = 'leg-right';
-    const st = edgeStrip(cutLeg, { width: 0.6 });
+    const st = edgeStrip(cutLeg, ctx.luxe ? { roll: 0.24, outer: true } : { width: 0.6 }); // (round 3: luxe, a rolled hem)
     right = cutLeg;
     hem = st ? { ...st } : null;
     legDesign = { hemYAt, splitAt: DZ.crease ? 'crease' : 'side' };
@@ -2410,11 +2465,14 @@ function buildSleeve(draft, fit, ctx) {
   const circAt0 = monotone(rings.map((r) => r.d), rings.map((r) => r.circ));
   const circAt = cuffF ? (d) => circAt0(d) * (1 + (cuffF.k - 1) * smooth01((d - (L - cuffF.len)) / cuffF.len)) : circAt0;
   const F = foldsOf(draft);
-  const tJ = sleeveJoinT(fit, ctx.capSleeveCm || 10) + joinGapOf(ctx);
+  // (luxe display: a sleeve worn detached, on a bare shoulder, starts 5 cm further down the arm, a
+  // clean ring round the upper arm, clear of the body beside the hanging arm)
+  const detachedLux = !!(ctx.luxe && ctx.bodiceBare && (ctx.bodiceBare[1] || ctx.bodiceBare[-1]));
+  const tJ = sleeveJoinT(fit, ctx.capSleeveCm || 10) + joinGapOf(ctx) + (detachedLux ? 5 : 0);
   const cols = ARM_COLS + SPLITS.arm.cols.length;
   const gaps = SPLITS.arm.cols.slice();
   const actx = ringCtx(ARM_COLS, Math.PI);
-  const waves = F.count ? foldWaves(actx, F.count, F.style, 0.3) : null;
+  const waves = F.count ? foldWaves(actx, F.count, F.style, 0.3, !!ctx.luxe) : null;
   const lay0 = sleeveLayout(rings, F);
   const { ds, ax } = lay0;
   const spec = !DZ ? lay0.spec : (d) => {
@@ -2511,6 +2569,48 @@ function buildSleeve(draft, fit, ctx) {
       addTube(met, loop, 0.22, { closed: true, sides: 5 });
     }
     trims.ribbon = met;
+  }
+  // luxe display: a sleeve worn detached (the bodice is bare on that side) is finished at its top
+  // with one slim polished band: the look's hardware accent
+  if (ctx.luxe && ctx.bodiceBare) {
+    const kJ = fit.armAt(tJ);
+    const band = trimSink();
+    for (const sg of sides) {
+      if (!ctx.bodiceBare[sg]) continue;
+      // (looks round 2: a 1.4 cm polished cuff ring, closed all round, not a hairline)
+      // (round 2: the ring is round the ARM, square to it, just over the sleeve's top: the sleeve's
+      // own top row is slanted and eased, and a band on it stood off the arm like a clip)
+      const top = rowPoints(rows[0], cols);
+      const ringAt = (dt) => {
+        const k = fit.armAt(tJ + dt, 'right');
+        // the sleeve's cloth radius at this angle (so the ring sits ON the sleeve, never in it)
+        const out = [];
+        for (let q = 0; q < 48; q++) {
+          const a = (q / 48) * TAU; const cu = Math.cos(a); const sv = Math.sin(a);
+          const dir = [k.u[0] * cu + k.v[0] * sv, k.u[1] * cu + k.v[1] * sv, k.u[2] * cu + k.v[2] * sv];
+          let rc = Math.hypot(k.a * cu, k.b * sv);
+          for (const p of top) { const d = [p[0] - k.c[0], p[1] - k.c[1], p[2] - k.c[2]]; const along = d[0] * k.T[0] + d[1] * k.T[1] + d[2] * k.T[2]; if (Math.abs(along) > 3) continue; const pr = d[0] * dir[0] + d[1] * dir[1] + d[2] * dir[2]; const perp = Math.hypot(d[0] - along * k.T[0] - pr * dir[0], d[1] - along * k.T[1] - pr * dir[1], d[2] - along * k.T[2] - pr * dir[2]); if (perp < 0.9 && pr > rc) rc = Math.min(pr, Math.hypot(k.a * cu, k.b * sv) + 1.2); }
+          const r = rc + 0.25;
+          out.push([sg * (k.c[0] + dir[0] * r), k.c[1] + dir[1] * r, k.c[2] + dir[2] * r]);
+        }
+        return out;
+      };
+      const A = ringAt(0.6); const B = ringAt(2.0);
+      const base = band.positions.length / 3; const n = A.length;
+      for (let j = 0; j < n; j++) {
+        for (const P of [A[j], B[j]]) {
+          const d = norm3([P[0] - sg * kJ.c[0], P[1] - kJ.c[1], P[2] - kJ.c[2]]);
+          band.positions.push(P[0], P[1], P[2]); band.normals.push(d[0], d[1], d[2]);
+        }
+      }
+      for (let j = 0; j < n; j++) {
+        const a = base + 2 * j; const b = a + 1; const c = base + 2 * ((j + 1) % n); const e = c + 1;
+        band.indices.push(a, b, c, b, e, c, a, c, b, b, c, e); // both faces (the band is seen from either side)
+      }
+      addTube(band, A, 0.14, { closed: true, sides: 8 });
+      addTube(band, B, 0.14, { closed: true, sides: 8 });
+    }
+    if (band.positions.length) trims[accentKeyOf(draft)] = band;
   }
   const sleeveParts = sides.length === 2 ? [right, hem, left, hemL] : sides[0] > 0 ? [right, hem] : [left, hemL];
   return {
@@ -2628,7 +2728,7 @@ function ribbonPart(pts, nrms, width) {
  * returns { seams: [polyline] } for the seam trims.
  */
 function buildBodiceDesignParts(o) {
-  const { DZ, fit, neck, fOpen, fBodice, rowsW, ys, cols, bodiceR, capCols, capGaps, tJ, J, bare, armlet, parts } = o;
+  const { DZ, fit, ctx, neck, fOpen, fBodice, rowsW, ys, cols, bodiceR, capCols, capGaps, tJ, J, bare, armlet, parts, pipingOn, pipingMirror } = o;
   const seams = [];
   const clearOf = typeof (fit.profile && fit.profile.clearance) === 'function' ? (q) => fit.profile.clearance(q) : null;
   const pushOut = (q, need) => {
@@ -2738,13 +2838,21 @@ function buildBodiceDesignParts(o) {
     if (st) parts.push(st);
   }
   // ---- princess seam lines ----
+  // (luxe display: the front princess seams are also drawn as a raised, softly sinuous piping in
+  // polished metal, the one sculpted line of the piece: o.piping)
+  // (1B: only when the piece asks for it, a metal outer face or a seam accent (pipingOn); on a
+  // symmetric cut the wearer-right run is the mirror of the wearer-left one (pipingMirror))
+  const piping = [];
   if ((DZ.seams || []).length) {
     for (const front of [true, false]) {
       for (const sg of [1, -1]) {
+       for (const pipe of ctx.luxe && pipingOn && front && !(pipingMirror && sg < 0) ? [false, true] : [false]) {
         let run = [];
+        const out = pipe ? piping : seams;
         for (let i = 0; i < rowsW.length; i++) {
           const row = rowsW[i]; const y = ys[i];
-          const X = sg * princessX(fit, y, front);
+          const wave = pipe ? 1.8 * Math.sin((y - fit.waistY) / 5.5 + 0.6) * smooth01((y - (fit.waistY - 14)) / 10) : 0;
+          const X = sg * (princessX(fit, y, front) + wave);
           let hit = null;
           for (let j = 0; j < cols; j++) {
             const k = (j + 1) % cols;
@@ -2756,14 +2864,18 @@ function buildBodiceDesignParts(o) {
             hit = [X, y, lerp(za, zb, t)];
             break;
           }
-          if (hit && fBodice(hit[0], hit[1], hit[2]) < -0.3) run.push(hit);
-          else if (run.length) { if (run.length > 1) seams.push(run); run = []; }
+          if (hit && fBodice(hit[0], hit[1], hit[2]) < (pipe ? -0.6 : -0.3)) run.push(hit);
+          else if (run.length) { if (run.length > 1) out.push(run); run = []; }
         }
-        if (run.length > 1) seams.push(run);
+        if (run.length > 1) out.push(run);
+       }
       }
     }
   }
-  return { seams };
+  // (the mirrored run is walked the other way, so the welt built along it keeps its handedness and
+  // its faces stay wound outwards)
+  if (pipingMirror) for (const run of piping.slice()) piping.push(run.map((p) => [-p[0], p[1], p[2]]).reverse());
+  return { seams, piping };
 }
 
 /** bodice: waist -> shoulders with the neckline cut, cap sleeves to the sleeve join, side lacing. */
@@ -2776,6 +2888,8 @@ function buildBodice(draft, fit, ctx) {
   const waistC = num(rb.waist, num(s3.waistCirc, 82) - 5);
   const gapB0 = num(rb.gapBust, 2.5); const gapW0 = num(rb.gapWaist, 2.5);
   const closedB = num(rb.closedBust, bustC - 2 * gapB0); const closedW = num(rb.closedWaist, waistC - 2 * gapW0);
+  // luxe display: the side lacing is drawn closed and concealed (a finished, fitted bodice)
+  const LUX = !!ctx.luxe;
   const maxGap = num(rb.maxGap, num(s3.lacingGapMaxCm, 5));
   const J = num(s3.sleeveJoinCirc, 37);
   const capCm = num(s3.capSleeveCm, 10);
@@ -2799,8 +2913,14 @@ function buildBodice(draft, fit, ctx) {
   if (DZ && neck.topEdge === 'one-shoulder') bare[sideSign(neck.bareSide)] = true;
   const armlet = { 1: !!(DZ && DZ.armlets) && bare[1], '-1': !!(DZ && DZ.armlets) && bare[-1] };
   // sleeveless with the shoulder kept (shoulder none, halter): the armhole is cut in
+  // (1B: the underarm scoop is kept in every display: luxe no longer drops it under a strapless edge)
   const cutIn = DZ && (shoulderStyle === 'none' || setBare || neck.topEdge === 'halter');
-  const yBot = HEM ? fit.waistY - HEM.max - 0.8 : fit.waistY - (hasLower ? BODICE_LAP_CM : 0.5);
+  // (luxe display: a short lap, so the bodice's edge meets the skirt as a waist seam, not a ledge)
+  // (round 3: luxe, a level waist-length bodice over a lower piece laps 1.4 cm further down, so
+  // luxeWaistJoin can lay it onto the lower piece and tuck its hem under: one cloth, no seam)
+  const seamless = !!ctx.luxe && hasLower && !!HEM && HEM.max < 3;
+  const seamDrop = seamless ? 1.4 : 0;
+  const yBot = HEM ? fit.waistY - HEM.max - 0.8 - seamDrop : fit.waistY - (hasLower ? (ctx.luxe ? 1.1 : BODICE_LAP_CM) : 0.5);
   const yTop = fit.torsoTopY - 0.2;
   // the lacing runs from the waist to just above the bust line, below the
   // armhole and clear of the arm hanging beside it
@@ -2844,6 +2964,7 @@ function buildBodice(draft, fit, ctx) {
     for (let q = 1; q <= k; q++) ys.push(q === k ? yk : y0 + ((yk - y0) * q) / k);
   }
   const rowsW = []; const radii = []; const extra = [];
+  const luxeHug = !!ctx.luxe && !!DZ && !!DZ.ease && num(DZ.ease.hipCm, 6) <= 4;
   // designed drape: crisp holds an even, smooth ring off the body below the bust; fluid
   // falls closer and takes up the cloth in soft folds below the waist
   const boxy = DZ && DZ.ease ? num(DZ.ease.boxiness, 0) : 0;
@@ -2855,7 +2976,13 @@ function buildBodice(draft, fit, ctx) {
     const body = bodyRays(poly, bctx);
     const g = body ? body.P0 : 0;
     const circ = below ? circBelow(y, g) * flareAt(y) : (g + TAU * offsetAt(y)) * flareAt(y);
-    const target = Math.abs(y - fit.waistY) < 1e-6 ? waistC * flareAt(y) : Math.abs(y - fit.bustY) < 1e-6 ? bustC : circ;
+    let target = Math.abs(y - fit.waistY) < 1e-6 ? waistC * flareAt(y) : Math.abs(y - fit.bustY) < 1e-6 ? bustC : circ;
+    // (looks round 2) luxe display, bodycon: the bodice is sculpted to the body (a corset's nip at
+    // the waist, close over the bust, the top edge lying on the skin), never wider than drafted
+    if (luxeHug && body) {
+      const hugOff = y <= fit.waistY ? 0.3 : y <= fit.bustY ? lerp(0.3, 0.45, smooth01((y - fit.waistY) / (fit.bustY - fit.waistY))) : lerp(0.45, 0.35, smooth01((y - fit.bustY) / Math.max(1, fit.armpitY - fit.bustY)));
+      target = Math.min(target, g + TAU * hugOff);
+    }
     let sol;
     if (!DZ) sol = solveRing({ ctx: bctx, body, blend: 0, asp: 0.75, circ: target });
     else {
@@ -2933,7 +3060,7 @@ function buildBodice(draft, fit, ctx) {
     return g * (y > lacingTop - 2.2 ? taperAt(y) : 1);
   });
   const gapHalfAt = (y) => {
-    if (y > lacingTop || y < lacingBot - 1) return -1;
+    if (LUX || y > lacingTop || y < lacingBot - 1) return -1;
     if (y <= ys[0]) return gapSideRow[0] / 2;
     let i = 0;
     while (i < ys.length - 2 && ys[i + 1] < y) i++;
@@ -3087,13 +3214,15 @@ function buildBodice(draft, fit, ctx) {
   };
   const fOpen = (x, y, z) => {
     let f = neck.f(x, y, z);
-    if (HEM) f = Math.max(f, hemYAt(Math.atan2(z, x)) - y);
+    if (HEM) f = Math.max(f, hemYAt(Math.atan2(z, x)) - seamDrop - y);
     if (CUTS) f = Math.max(f, CUTS.f(x, y, z));
     if (cutIn) f = Math.max(f, fArmBare(x, y, z));
     return f;
   };
   const fBodice = (x, y, z) => {
     let f = DZ ? fOpen(x, y, z) : neck.f(x, y, z);
+    // (1B: the underarm scoop round the hanging arm is kept on a bare side in luxe too; the
+    // slivers it can leave go with dropIslands below)
     const c = capRadiusAt([x, y, z]);
     if (c && c.R > 0) f = Math.max(f, c.R - c.r - 0.05);
     const gh = gapHalfAt(y);
@@ -3106,7 +3235,9 @@ function buildBodice(draft, fit, ctx) {
     if (rb2 > 0) f = Math.max(f, rb2 - Math.hypot(x, z) + 0.02);
     return f;
   };
-  const bodicePart = clipPart(surface, fBodice);
+  const bodicePart0 = clipPart(surface, fBodice);
+  // (luxe display: slivers of cloth the cuts leave cut off from the bodice, under an arm, go)
+  const bodicePart = LUX ? smoothCutEdges(dropIslands(bodicePart0, 0.04)) : bodicePart0;
   // the zip: centre front, or centre back for a back-zip design
   const cf = DZ && DZ.closure === 'back-zip' ? 0 : cols / 2;
   const seamPts = rowsW.map((r) => [r[3 * cf], r[3 * cf + 1], r[3 * cf + 2]]).filter((p) => fBodice(p[0], p[1], p[2]) < -0.3);
@@ -3114,11 +3245,36 @@ function buildBodice(draft, fit, ctx) {
   const capL = mirrorPart(capR);
   const parts = [bodicePart];
   // the reverse face along every open edge (neckline, hem, cut-outs, cut-in armholes)
-  if (DZ) { const st = edgeStrip(bodicePart, { keep: (x, y, z) => Math.abs(fOpen(x, y, z)) < 0.15 }); if (st) parts.push(st); }
+  // (luxe display: a fine turned edge, 0.25 cm, not a binding)
+  // (round 3: luxe, a level waist-length bodice over a lower piece runs on into it as one cloth:
+  // no edge is drawn at its hem, luxeWaistJoin lays the hem onto the lower piece)
+  if (DZ) { const st = edgeStrip(bodicePart, { keep: (x, y, z) => Math.abs(fOpen(x, y, z)) < 0.15 && !(seamless && y < fit.waistY + 0.6), ...(LUX ? { roll: 0.24, outer: true } : {}) }); if (st) parts.push(st); } // (round 3: luxe, a rolled edge)
   if (!bare[1]) parts.push(capR);
   if (!bare[-1]) parts.push(capL);
   if (finR) { if (!bare[1]) parts.push(finR); if (!bare[-1]) parts.push(mirrorPart(finR)); }
-  const designTrims = DZ ? buildBodiceDesignParts({ DZ, fit, ctx, neck, fOpen, fBodice, rowsW, ys, cols, bodiceR, capCols, capGaps, tJ, J, bare, armlet, cutIn, parts, HEM }) : null;
+  // a halter's neck band: a strap of the cloth round the neck, just above its base
+  if (DZ && neck.ring && neck.ring.bandY) {
+    // (the body's sections stop at the neck base: the neck just above it is that section's size)
+    const pl = fit.polyAt(Math.min(neck.ring.bandY, fit.neckBaseY - 0.3));
+    if (pl) {
+      const pts = []; const nrms = [];
+      for (let q = 0; q <= 48; q++) {
+        const a = (q / 48) * TAU;
+        // (that section is the neck's flare into the shoulders: the neck itself is ~15% narrower)
+        const h = rayPoly(pl, Math.cos(a), Math.sin(a)); const r = (h ? h.t : 5.5);
+        const x = r * Math.cos(a) * 0.85; const z = r * Math.sin(a);
+        const off = neck.ring.off || 0.3;
+        pts.push([x + off * Math.cos(a), neck.ring.bandY, z + off * Math.sin(a)]); nrms.push([Math.cos(a), 0, Math.sin(a)]);
+      }
+      const band = ribbonPart(pts, nrms, neck.ring.bandW);
+      band.name = 'halter-band';
+      parts.push(band);
+    }
+  }
+  // (1B) the luxe piping is a decoration the piece must ask for: a metal outer face or a seam accent
+  const pipingOn = LUX && !!DZ && (metalOuter(draft) || !!DZ.seamAccent);
+  const pipingMirror = pipingOn && symmetricCut(DZ, neck);
+  const designTrims = DZ ? buildBodiceDesignParts({ DZ, fit, ctx, neck, fOpen, fBodice, rowsW, ys, cols, bodiceR, capCols, capGaps, tJ, J, bare, armlet, cutIn, parts, HEM, pipingOn, pipingMirror }) : null;
 
   // ---- underlay strips behind the lacing: a fixed-width piece showing the
   // other face (wound inwards, so the inner-face material draws it) ----
@@ -3126,14 +3282,24 @@ function buildBodice(draft, fit, ctx) {
   // centre-front seam, and the armhole seams where the cap sleeves meet the body
   // of the bodice (the print doesn't run on across a seam)
   const seam = trimSink();
-  addSeamLine(seam, seamPts, (k, p) => [0, p[1], 0]);
+  if (!LUX) addSeamLine(seam, seamPts, (k, p) => [0, p[1], 0]);
   // the centre-front separating zip (bodice.js: the CF opening, neck to waist), with its
   // pull at the neck: chrome teeth sitting on the seam
-  if (seamPts.length >= 2) {
+  if (seamPts.length >= 2 && !LUX) {
     const zp = seamPts.map((p) => { const d = norm3([p[0], 0, p[2]]); return [p[0] + d[0] * 0.12, p[1], p[2] + d[2] * 0.12]; });
     addTube(zip, zp, 0.12, { sides: 5, flat: 0.5 });
     const top = zp[zp.length - 1]; const out = norm3([top[0], 0, top[2]]);
     addDisc(metal, [top[0] + out[0] * 0.12, top[1] - 0.8, top[2] + out[2] * 0.12], out, 0.3, 0.08, 8);
+  }
+  // (1B) luxe display, a back-zip design: a slim concealed zip at centre back, a fine line with a
+  // small flat pull at the top edge (luxeFinish keeps it as the module's 'zip' trim, so the stage
+  // draws it as a zip line in a full view and as teeth in a close detail)
+  const zipCB = trimSink();
+  if (LUX && DZ && DZ.closure === 'back-zip' && seamPts.length >= 2) {
+    const zp = seamPts.map((p) => { const d = norm3([p[0], 0, p[2]]); return [p[0] + d[0] * 0.06, p[1], p[2] + d[2] * 0.06]; });
+    addTube(zipCB, zp, 0.06, { sides: 5, flat: 0.45 });
+    const top = zp[zp.length - 1]; const out = norm3([top[0], 0, top[2]]);
+    addDisc(zipCB, [top[0] + out[0] * 0.05, top[1] - 0.6, top[2] + out[2] * 0.05], out, 0.16, 0.05, 8);
   }
   {
     const gCap = (x, y, z) => { const rb2 = bodiceR(y, Math.atan2(z, x)); return rb2 > 0 ? rb2 - Math.hypot(x, z) + 0.02 : -1; };
@@ -3169,7 +3335,7 @@ function buildBodice(draft, fit, ctx) {
   }
   const lyRows = ys.filter((y) => y <= lacingTop && y >= lacingBot);
   const underHalf = maxGap / 2 + 1.4;
-  if (lyRows.length >= 2) {
+  if (lyRows.length >= 2 && !LUX) {
     for (const sideTh of [0, Math.PI]) {
       const nA = 10;
       const rowsU = [];
@@ -3210,6 +3376,8 @@ function buildBodice(draft, fit, ctx) {
       const fn = cross([B[0] - A[0], B[1] - A[1], B[2] - A[2]], [Cc[0] - A[0], Cc[1] - A[1], Cc[2] - A[2]]);
       if (fn[0] * A[0] + fn[2] * A[2] > 0) for (let q = 0; q < idx.length; q += 3) { const t = idx[q + 1]; idx[q + 1] = idx[q + 2]; idx[q + 2] = t; }
       const under = { positions, normals, uvs, indices: idx, weights: new Float32Array(nR * (nA + 1)), grid: { rows: nR, cols: nA }, field: null, hidden: null };
+      // (luxe display: the concealed lacing's underlay is the outer cloth, not a dark reverse tab)
+      if (LUX) under.faceSwap = new Float32Array(nR * (nA + 1)).fill(1);
       const clipped = clipPart(under, (x, y, z) => GAP - armClear([x, y, z]));
       clipped.underlay = true;
       if (clipped.indices.length) parts.push(clipped);
@@ -3224,7 +3392,7 @@ function buildBodice(draft, fit, ctx) {
     const r = Math.max(bodiceR(y, th), bodiceR(y, a.th * (1 - s) + b.th * s)) + lift + 0.12 * Math.sin(Math.PI * s);
     return [r * Math.cos(th), y, r * Math.sin(th)];
   };
-  for (const sideTh of [0, Math.PI]) {
+  for (const sideTh of LUX ? [] : [0, Math.PI]) {
     const sg = sideTh === 0 ? 1 : -1;
     const pts = { front: [], back: [] };
     for (let y = Math.max(fit.waistY, lacingBot) + 1.0; y <= lacingTop - 1.2; y += ADJUSTERS['side-lacing'].eyeletSpacingCm) {
@@ -3282,13 +3450,41 @@ function buildBodice(draft, fit, ctx) {
     if (bare[sg] && !armlet[sg]) continue;
     addZip(zip, rowPoints(capJoinRow, capCols).map((p) => [sg * p[0], p[1], p[2]]), () => [sg * kJ.c[0], kJ.c[1], kJ.c[2]], 0.14, capGaps);
   }
-  if (designTrims) for (const pts of designTrims.seams) addSeamLine(seam, pts, (k, p) => [0, p[1], 0]);
+  // (luxe display: where a raised piping draws the front princess line, the flat seam shadow beside it goes)
+  // (round 2: luxe draws no flat seam lines at all; on satin or metal they read as scratches)
+  if (designTrims && !LUX) for (const pts of designTrims.seams) addSeamLine(seam, pts, (k, p) => [0, p[1], 0]);
   if (capOpen > 0.3) {
     for (const sg of [1, -1]) if (!bare[sg]) addOpeningEdges(stitch, capRows.slice(DOME).map((r) => ({ p: (q) => [sg * r[3 * q], r[3 * q + 1], r[3 * q + 2]] })), capGaps);
   }
   const lacingGap = (y) => 2 * Math.max(0, gapHalfAt(y));
+  // luxe display: a halter fastens through one polished ring at the front of the neck (the look's
+  // hardware accent)
+  const accents = {};
+  if (LUX && neck.topEdge === 'halter' && !(neck.ring && neck.ring.high)) {
+    const ring = trimSink();
+    const yR = neck.ring ? neck.ring.y : lerp(fit.bustY + 3 * fit.s, neck.yN, 0.58);
+    const rR = neck.ring ? neck.ring.r : 1.55;
+    const zAt = (y) => { const pl = fit.polyAt(y); const rb = y <= ys[ys.length - 1] ? bodiceR(y, Math.PI / 2) : 0; const h = pl ? rayPoly(pl, 0, 1) : null; return Math.max(rb, h ? h.t + 0.3 : 0); };
+    const loop = [];
+    // the ring lies on the slope of the chest, tilted with it
+    // (each point just proud of the chest below it; the body's sections stop at the neck base)
+    const zMax = (y) => zAt(Math.min(y, fit.neckBaseY - 0.3));
+    for (let q = 0; q < 32; q++) { const a = (q / 32) * TAU; const sy = Math.sin(a); const y = yR + rR * sy; loop.push([rR * Math.cos(a), y, zMax(y) + 0.5]); }
+    addTube(ring, loop, 0.33, { closed: true, sides: 10 });
+    accents[accentKeyOf(draft)] = ring;
+  }
+  if (LUX && designTrims && designTrims.piping.length) {
+    const pipe = trimSink();
+    for (const run of designTrims.piping) {
+      // proud of the cloth along its outward normal (round the body axis), finer at its ends
+      // (round 2: a low sculpted welt on the cloth, 1.1 cm wide and 0.3 cm high, not a round tube)
+      const pts = run.map((p) => { const d = norm3([p[0], 0, p[2]]); return [p[0] + d[0] * 0.08, p[1], p[2] + d[2] * 0.08]; });
+      addWelt(pipe, pts, 0.55, 0.3);
+    }
+    accents.accent = pipe;
+  }
   return {
-    parts, trims: { metal, ribbon, zip, stitch, seam }, ringRows, cRef: bustC,
+    parts, trims: { metal, ribbon, zip, stitch, seam, ...accents, ...(zipCB.positions.length ? { zipCB } : {}) }, ringRows, cRef: bustC,
     surfaceRows: rowsW, surfaceCols: cols,
     topY: fit.torsoTopY, bottomY: HEM ? fit.waistY - HEM.max : yBot,
     ...(DZ ? { design: { hem: HEM, hemYAt, bare, armlet, neck: { kind: neck.kind, topEdge: neck.topEdge, collar: neck.collar }, drape: DR.name } } : {}),
@@ -3313,7 +3509,11 @@ const BUILDERS = {
   sleeve: buildSleeve,
 };
 
+// the kinds the builders draw; a draft naming any other kind (a wrap) is not drawn by them, even
+// when its shape3d borrows one of their types (1B, contract C5)
+const BUILT_KINDS = new Set(['skirt-base', 'skirt-length', 'shorts-base', 'trouser-leg', 'bodice', 'sleeve']);
 function typeOf(d) {
+  if (d && typeof d.kind === 'string' && !BUILT_KINDS.has(d.kind)) return null;
   const t = d && d.shape3d && d.shape3d.type;
   if (BUILDERS[t]) return t;
   switch (d && d.kind) {
@@ -3436,6 +3636,40 @@ function surfaceRadius(arrays, yLo, yHi, NB = 256, YB = 0.25) {
   };
 }
 
+/**
+ * (1B) The outermost crossing of a mesh with the horizontal ray from the body's axis at (angle th,
+ * height y): a function (th, y) -> radius, or -1 where the ray misses. Exact on the triangles
+ * (surfaceRadius bins vertices and takes the largest, which stands up to a few mm proud).
+ */
+function outerRayCaster(P, I) {
+  const NB = 360;
+  const buckets = Array.from({ length: NB }, () => []);
+  const angB = (x, z) => ((Math.floor(((Math.atan2(z, x) + Math.PI) / TAU) * NB) % NB) + NB) % NB;
+  for (let t = 0; t < I.length; t += 3) {
+    const b0 = angB(P[3 * I[t]], P[3 * I[t] + 2]); const b1 = angB(P[3 * I[t + 1]], P[3 * I[t + 1] + 2]); const b2 = angB(P[3 * I[t + 2]], P[3 * I[t + 2] + 2]);
+    let lo = Math.min(b0, b1, b2); let hi = Math.max(b0, b1, b2);
+    if (hi - lo > NB / 2) { const l = hi; hi = lo + NB; lo = l; } // across the seam at -pi
+    for (let b = lo; b <= hi; b++) buckets[b % NB].push(t);
+  }
+  return (th, y) => {
+    const dx = Math.cos(th); const dz = Math.sin(th); let best = -1;
+    for (const t of buckets[angB(dx, dz)]) {
+      const a = 3 * I[t]; const b = 3 * I[t + 1]; const c = 3 * I[t + 2];
+      const e1x = P[b] - P[a]; const e1y = P[b + 1] - P[a + 1]; const e1z = P[b + 2] - P[a + 2];
+      const e2x = P[c] - P[a]; const e2y = P[c + 1] - P[a + 1]; const e2z = P[c + 2] - P[a + 2];
+      // Moller-Trumbore with d = (dx, 0, dz), origin (0, y, 0)
+      const px = -dz * e2y; const py = dz * e2x - dx * e2z; const pz = dx * e2y;
+      const det = e1x * px + e1y * py + e1z * pz; if (Math.abs(det) < 1e-9) continue;
+      const tx = -P[a]; const ty = y - P[a + 1]; const tz = -P[a + 2];
+      const u = (tx * px + ty * py + tz * pz) / det; if (u < 0 || u > 1) continue;
+      const qx = ty * e1z - tz * e1y; const qy = tz * e1x - tx * e1z; const qz = tx * e1y - ty * e1x;
+      const w = (dx * qx + dz * qz) / det; if (w < 0 || u + w > 1) continue;
+      const r = (e2x * qx + e2y * qy + e2z * qz) / det; if (r > best) best = r;
+    }
+    return best;
+  };
+}
+
 /** The base an extension zips onto in this outfit: { circ, band, kind } of its join, or null. */
 function baseJoinFor(list, d) {
   const bk = BASE_OF[d && d.kind];
@@ -3519,9 +3753,756 @@ function hideCovered(built, fit) {
   }
 }
 
+/**
+ * The luxe display: concealed hardware (no zip teeth, join lines, tabs, eyelets or lacing
+ * cord; a module may keep a deliberate accent as trims.accent) and one continuous surface
+ * across each join: where two pieces meet on the same ring, their normals are averaged so the
+ * join shades as one cloth (a skirt base and its length, shorts and legs, a cap and a sleeve).
+ */
+/** Finishes that read as metal (luxe display): luxe-materials / chrome-prints ids with metalness >= 0.75. */
+const METAL_FINISHES = new Set(['lame', 'chrome', 'silver', 'gold', 'relief', 'thorn', 'flow', 'metallic', 'mirror']);
+/**
+ * (1B) Is a draft's outer face a metal? Reads the face's print or finish id (faces.side1.print,
+ * faces.side1.finish, faces.finish, draft.finish): matte, satin, duchess, crepe and leather are not.
+ */
+export function metalOuter(draft) {
+  const f = draft && draft.faces;
+  const s1 = f && f.side1;
+  const ids = [s1 && s1.finish, s1 && s1.print, f && f.finish, draft && draft.finish];
+  return ids.some((id) => typeof id === 'string' && METAL_FINISHES.has(id.toLowerCase()));
+}
+
+/** (1B) A bodice cut that is the same on both sides (no one-shoulder, asymmetric hem or one-sided cut-out). */
+function symmetricCut(DZ, neck) {
+  if (!DZ) return true;
+  if (neck && neck.topEdge === 'one-shoulder') return false;
+  if (neck && (neck.bareSide === 'left' || neck.bareSide === 'right')) return false;
+  const a = DZ.asym || {};
+  if (a.side && a.side !== 'none') return false;
+  if ((DZ.cutouts || []).some((c) => c && /left|right/.test(String(c.at || c.side || '')))) return false;
+  if (DZ.wrap) return false;
+  return true;
+}
+
+/**
+ * (1B) Luxe display: the cut edges of a clipped part, smoothed along themselves. A cut through the
+ * cloth's grid leaves an edge that steps a millimetre or two from one triangle to the next; under
+ * a bare rolled edge (no binding over it) that read as a rippled neckline. Each cut vertex on the
+ * part's boundary moves towards the mean of its two neighbours along the edge (Taubin lambda/mu, so
+ * the edge does not shrink); corners (a turn over 35 degrees: a scoop starting, a V) stay put.
+ */
+function smoothCutEdges(part, iters = 6) {
+  const P = part.positions; const I = part.indices; const cut = part.cut;
+  if (!cut || !I || !I.length) return part;
+  const key = (a, b) => (a < b ? a * 4194304 + b : b * 4194304 + a);
+  const use = new Map();
+  for (let t = 0; t < I.length; t += 3) for (let e = 0; e < 3; e++) { const k = key(I[t + e], I[t + ((e + 1) % 3)]); use.set(k, (use.get(k) || 0) + 1); }
+  const nb = new Map();
+  for (const [k, c] of use) {
+    if (c !== 1) continue;
+    const a = Math.floor(k / 4194304); const b = k % 4194304;
+    if (!cut[a] || !cut[b]) continue;
+    (nb.get(a) || nb.set(a, []).get(a)).push(b);
+    (nb.get(b) || nb.set(b, []).get(b)).push(a);
+  }
+  const vs = [];
+  for (const [v, l] of nb) {
+    if (l.length !== 2) continue;
+    const [a, b] = l;
+    const u = [P[3 * v] - P[3 * a], P[3 * v + 1] - P[3 * a + 1], P[3 * v + 2] - P[3 * a + 2]];
+    const w = [P[3 * b] - P[3 * v], P[3 * b + 1] - P[3 * v + 1], P[3 * b + 2] - P[3 * v + 2]];
+    const lu = Math.hypot(...u); const lw = Math.hypot(...w);
+    if (lu < 1e-6 || lw < 1e-6) continue;
+    const cos = (u[0] * w[0] + u[1] * w[1] + u[2] * w[2]) / (lu * lw);
+    if (cos < Math.cos((35 * Math.PI) / 180)) continue; // a corner
+    vs.push([v, a, b]);
+  }
+  const step = (f) => {
+    const next = vs.map(([v, a, b]) => [0, 1, 2].map((o) => P[3 * v + o] + f * ((P[3 * a + o] + P[3 * b + o]) / 2 - P[3 * v + o])));
+    vs.forEach(([v], i) => { for (let o = 0; o < 3; o++) P[3 * v + o] = next[i][o]; });
+  };
+  for (let it = 0; it < iters; it++) { step(0.5); step(-0.53); }
+  return part;
+}
+
+/** A clipped part without its small disconnected pieces (each under `frac` of the largest's triangle count). */
+function dropIslands(part, frac) {
+  const I = part.indices; const nT = I.length / 3;
+  if (!nT) return part;
+  const nV = part.positions.length / 3;
+  const parent = Int32Array.from({ length: nV }, (_, i) => i);
+  const find = (a) => { while (parent[a] !== a) { parent[a] = parent[parent[a]]; a = parent[a]; } return a; };
+  const P = part.positions;
+  // vertices at the same place are one (a soft break duplicates them)
+  const seen = new Map();
+  for (let v = 0; v < nV; v++) { const k = `${Math.round(P[3 * v] * 50)},${Math.round(P[3 * v + 1] * 50)},${Math.round(P[3 * v + 2] * 50)}`; const o = seen.get(k); if (o === undefined) seen.set(k, v); else parent[find(v)] = find(o); }
+  for (let t = 0; t < nT; t++) { const a = find(I[3 * t]); parent[find(I[3 * t + 1])] = a; parent[find(I[3 * t + 2])] = a; }
+  const count = new Map();
+  for (let t = 0; t < nT; t++) { const r = find(I[3 * t]); count.set(r, (count.get(r) || 0) + 1); }
+  const big = Math.max(...count.values());
+  if (count.size < 2) return part;
+  const out = [];
+  for (let t = 0; t < nT; t++) if (count.get(find(I[3 * t])) >= big * frac) out.push(I[3 * t], I[3 * t + 1], I[3 * t + 2]);
+  return { ...part, indices: out };
+}
+
+/** The metal of a piece's one hardware accent (luxe display): soft gold on a warm cloth, else polished silver. */
+function accentKeyOf(draft) {
+  const c = draft && draft.faces && draft.faces.side1 && ((draft.faces.side1.colors && draft.faces.side1.colors[0]) || draft.faces.side1.color);
+  const m = typeof c === 'string' && /^#?([0-9a-f]{6})$/i.exec(c.trim());
+  if (!m) return 'accent';
+  const v = parseInt(m[1], 16); const r = (v >> 16) / 255; const b = (v & 255) / 255;
+  return r - b > 0.12 ? 'accentGold' : 'accent';
+}
+
+function luxeFinish(built) {
+  const mods = built.filter(Boolean);
+  for (const m of mods) {
+    for (const k of Object.keys(m.trims)) if (k !== 'seam' && k !== 'accent' && k !== 'accentGold' && k !== 'zipCB') delete m.trims[k];
+    // (1B) the slim centre-back zip of a back-zip design stays, as the module's zip line
+    if (m.trims.zipCB) { m.trims.zip = m.trims.zipCB; delete m.trims.zipCB; }
+  }
+  const Q = 0.04; // cm: vertices this close are the same point of the join
+  const key = (x, y, z) => `${Math.round(x / Q)},${Math.round(y / Q)},${Math.round(z / Q)}`;
+  const map = new Map();
+  mods.forEach((m, mi) => {
+    const P = m.mesh.positions;
+    for (let v = 0; v < P.length / 3; v++) {
+      const k = key(P[3 * v], P[3 * v + 1], P[3 * v + 2]);
+      let e = map.get(k);
+      if (!e) { e = []; map.set(k, e); }
+      e.push(mi, v);
+    }
+  });
+  // welded groups that span modules (a join)
+  const groups = [];
+  for (const e of map.values()) {
+    if (e.length < 4) continue;
+    for (let q = 2; q < e.length; q += 2) if (e[q] !== e[0]) { groups.push(e); break; }
+  }
+  // smooth normals (3 passes over the triangles, as the preview does for reflective cloth), summed
+  // across each join so both pieces end on the same normal; the preview then leaves them alone
+  for (let pass = 0; pass < 3; pass++) {
+    const accs = mods.map((m) => {
+      const N = m.mesh.normals; const I = m.mesh.indices; const acc = Float32Array.from(N);
+      for (let t = 0; t < I.length; t += 3) {
+        const a = I[t]; const b = I[t + 1]; const c = I[t + 2];
+        for (let o = 0; o < 3; o++) { const na = N[3 * a + o]; const nb = N[3 * b + o]; const nc = N[3 * c + o]; acc[3 * a + o] += nb + nc; acc[3 * b + o] += na + nc; acc[3 * c + o] += na + nb; }
+      }
+      return acc;
+    });
+    for (const e of groups) {
+      const A0 = accs[e[0]]; const o0 = 3 * e[1];
+      let x = 0; let y = 0; let z = 0;
+      for (let q = 0; q < e.length; q += 2) { const A = accs[e[q]]; const o = 3 * e[q + 1]; if (A[o] * A0[o0] + A[o + 1] * A0[o0 + 1] + A[o + 2] * A0[o0 + 2] < 0) continue; x += A[o]; y += A[o + 1]; z += A[o + 2]; }
+      for (let q = 0; q < e.length; q += 2) { const A = accs[e[q]]; const o = 3 * e[q + 1]; if (A[o] * x + A[o + 1] * y + A[o + 2] * z < 0) continue; A[o] = x; A[o + 1] = y; A[o + 2] = z; }
+    }
+    mods.forEach((m, mi) => {
+      const N = m.mesh.normals; const acc = accs[mi];
+      for (let v = 0; v < N.length / 3; v++) {
+        const x = acc[3 * v]; const y = acc[3 * v + 1]; const z = acc[3 * v + 2];
+        if (x * N[3 * v] + y * N[3 * v + 1] + z * N[3 * v + 2] <= 0) continue;
+        const l = Math.hypot(x, y, z) || 1;
+        N[3 * v] = x / l; N[3 * v + 1] = y / l; N[3 * v + 2] = z / l;
+      }
+    });
+  }
+  for (const m of mods) m.mesh.normalsSmoothed = true;
+  for (const e of map.values()) {
+    if (e.length < 4) continue;
+    let multi = false;
+    for (let q = 2; q < e.length; q += 2) if (e[q] !== e[0]) { multi = true; break; }
+    if (!multi) continue;
+    let nx = 0; let ny = 0; let nz = 0;
+    const ref = mods[e[0]].mesh.normals; const r0 = 3 * e[1];
+    for (let q = 0; q < e.length; q += 2) {
+      const N = mods[e[q]].mesh.normals; const o = 3 * e[q + 1];
+      // only normals facing the same way (an outer face, not the inside of a hem roll)
+      if (N[o] * ref[r0] + N[o + 1] * ref[r0 + 1] + N[o + 2] * ref[r0 + 2] < 0.2) continue;
+      nx += N[o]; ny += N[o + 1]; nz += N[o + 2];
+    }
+    const l = Math.hypot(nx, ny, nz) || 1;
+    for (let q = 0; q < e.length; q += 2) {
+      const N = mods[e[q]].mesh.normals; const o = 3 * e[q + 1];
+      if (N[o] * nx + N[o + 1] * ny + N[o + 2] * nz < 0) continue;
+      N[o] = nx / l; N[o + 1] = ny / l; N[o + 2] = nz / l;
+    }
+  }
+}
+
+/**
+ * Luxe display, trousers: cloth hangs from the seat and the hip, it does not cling to the top of
+ * the thigh and flare again. Below the hip line, each point of a shorts base and its trouser legs
+ * is pushed out (never in) to an envelope that falls from everything above it at no more than
+ * HANG_SLOPE cm per cm, measured round each leg's own vertical axis; the inner side (towards the
+ * other leg) is left alone. Coincident points move together, so joins stay closed.
+ */
+const HANG_SLOPE = 0.16;
+function luxeHang(built, fit) {
+  const mods = built.filter((m) => m && (m.kind === 'shorts-base' || m.kind === 'trouser-leg'));
+  if (!mods.some((m) => m.kind === 'trouser-leg')) return;
+  const yTop = fit.hipY + 1;
+  const kK = fit.legAt(fit.kneeY + 8);
+  const NB = 72; const YB = 1;
+  let yMin = Infinity;
+  for (const m of mods) { const P = m.mesh.positions; for (let v = 1; v < P.length; v += 3) yMin = Math.min(yMin, P[v]); }
+  if (!(yMin < yTop)) return;
+  const NY = Math.ceil((yTop - yMin) / YB) + 2;
+  for (const side of [1, -1]) {
+    const cx = side * Math.abs(kK.cx); const cz = kK.cz;
+    const env = new Float64Array(NB * NY).fill(-Infinity);
+    const binOf = (x, z) => { const a = Math.atan2(z - cz, x - cx); return ((Math.floor(((a + Math.PI) / TAU) * NB) % NB) + NB) % NB; };
+    const outward = (x, z) => { const dx = x - cx; const dz = z - cz; const l = Math.hypot(dx, dz) || 1; return (dx / l) * side > -0.25; };
+    // raw radii per (angle, height) from the visible cloth on this side
+    for (const m of mods) {
+      const P = m.mesh.positions; const H = m.mesh.hidden;
+      for (let v = 0; v < P.length / 3; v++) {
+        if (H && H[v]) continue;
+        const x = P[3 * v]; const y = P[3 * v + 1]; const z = P[3 * v + 2];
+        if (x * side < 0 || y > yTop + 1.5 || !outward(x, z)) continue;
+        const iy = Math.max(0, Math.floor((yTop - y) / YB));
+        if (iy >= NY) continue;
+        const b = binOf(x, z); const r = Math.hypot(x - cx, z - cz);
+        const k = b * NY + iy; if (r > env[k]) env[k] = r;
+      }
+    }
+    // (looks round 2) no width below the hip: between the hip line and 12 cm under the crotch the
+    // cloth stands out no further than it does at the hip (per angle round the leg's axis), so the
+    // join of the shorts base and the trouser leg can never jut out as a ridge or a saddlebag
+    {
+      const capRows = Math.min(NY, Math.ceil(4 / YB));
+      const yCapLo = fit.crotchY - 12;
+      const cap = new Float64Array(NB).fill(-Infinity);
+      for (let b = 0; b < NB; b++) for (let iy = 0; iy < capRows; iy++) cap[b] = Math.max(cap[b], env[b * NY + iy]);
+      const capS = new Float64Array(NB);
+      for (let b = 0; b < NB; b++) { let best = -Infinity; for (let d = -2; d <= 2; d++) best = Math.max(best, cap[((b + d + NB) % NB)] - Math.abs(d) * 0.2); capS[b] = best + 0.25; }
+      for (const m of mods) {
+        const P = m.mesh.positions; const H = m.mesh.hidden;
+        let moved = false;
+        for (let v = 0; v < P.length / 3; v++) {
+          if (H && H[v]) continue;
+          const x = P[3 * v]; const y = P[3 * v + 1]; const z = P[3 * v + 2];
+          if (x * side < 0 || y > yTop - 3 || y < yCapLo - 6 || !outward(x, z)) continue;
+          const c = capS[binOf(x, z)]; if (!Number.isFinite(c)) continue;
+          const r = Math.hypot(x - cx, z - cz);
+          if (!(r > c)) continue;
+          // full from 3 cm under the hip to the cap's foot, fading out over the 6 cm below it
+          const w = smooth01((yTop - 3 - y) / 3) * (y >= yCapLo ? 1 : smooth01((y - (yCapLo - 6)) / 6));
+          const rr = r + (c - r) * w;
+          P[3 * v] = cx + ((x - cx) / (r || 1)) * rr; P[3 * v + 2] = cz + ((z - cz) / (r || 1)) * rr;
+          moved = true;
+        }
+        if (moved) m.luxeMoved = true;
+      }
+      for (let b = 0; b < NB; b++) for (let iy = capRows; iy < NY; iy++) {
+        const y = yTop - iy * YB; if (y < yCapLo) break;
+        const k = b * NY + iy; if (Number.isFinite(capS[b])) env[k] = Math.min(env[k], capS[b]);
+      }
+    }
+    // the fall: envelope(y) = max(raw(y), envelope(y + 1) - slope), smoothed across angle
+    for (let b = 0; b < NB; b++) for (let iy = 1; iy < NY; iy++) { const k = b * NY + iy; env[k] = Math.max(env[k], env[k - 1] - HANG_SLOPE * YB); }
+    const sm = new Float64Array(env.length);
+    for (let b = 0; b < NB; b++) for (let iy = 0; iy < NY; iy++) {
+      let best = -Infinity;
+      for (let d = -1; d <= 1; d++) { const e = env[((b + d + NB) % NB) * NY + iy] - Math.abs(d) * 0.35; if (e > best) best = e; }
+      sm[b * NY + iy] = best;
+    }
+    for (const m of mods) {
+      const P = m.mesh.positions; const H = m.mesh.hidden;
+      let moved = false;
+      for (let v = 0; v < P.length / 3; v++) {
+        if (H && H[v]) continue;
+        const x = P[3 * v]; const y = P[3 * v + 1]; const z = P[3 * v + 2];
+        if (x * side < 0 || y > yTop || !outward(x, z)) continue;
+        const iy = Math.floor((yTop - y) / YB);
+        if (iy < 1 || iy >= NY) continue;
+        const r = Math.hypot(x - cx, z - cz);
+        // eased in over the first few cm below the hip, and only towards the outside
+        const want = sm[binOf(x, z) * NY + iy] - 0.15;
+        if (!(want > r)) continue;
+        const w = smooth01((yTop - y) / 4);
+        const rr = r + (want - r) * w;
+        P[3 * v] = cx + ((x - cx) / (r || 1)) * rr; P[3 * v + 2] = cz + ((z - cz) / (r || 1)) * rr;
+        moved = true;
+      }
+      if (moved) m.luxeMoved = true;
+    }
+  }
+  // the crotch: tailored cloth bridges between the legs at the front and back, so the crotch
+  // reads as a soft fold, not a V notch. Per height, the front (back) of both legs is pushed out
+  // to the upper (lower) convex hull of the cloth's plan, fully at the cloth crotch and fading
+  // out above and below it.
+  const sh = mods.find((m) => m.kind === 'shorts-base');
+  const yc = sh && sh.extra && Number.isFinite(sh.extra.yc) ? sh.extra.yc : fit.crotchY - 4.5;
+  const yA = yc + 5; const yB = yc - 16;
+  const NYc = Math.ceil(yA - yB) + 1;
+  const pts = Array.from({ length: NYc }, () => []);
+  for (const m of mods) {
+    const P = m.mesh.positions; const H = m.mesh.hidden;
+    for (let v = 0; v < P.length / 3; v++) {
+      if (H && H[v]) continue;
+      const y = P[3 * v + 1]; if (y > yA || y < yB) continue;
+      pts[Math.min(NYc - 1, Math.floor(yA - y))].push(P[3 * v], P[3 * v + 2]);
+    }
+  }
+  const hullOf = (arr, sign) => {
+    // upper hull of (x, sign * z), as a polyline sorted by x
+    const q = []; for (let i = 0; i < arr.length; i += 2) q.push([arr[i], sign * arr[i + 1]]);
+    q.sort((a, b) => a[0] - b[0]);
+    const h = [];
+    for (const p of q) {
+      while (h.length >= 2) { const a = h[h.length - 2]; const b = h[h.length - 1]; if ((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]) >= 0) h.pop(); else break; }
+      h.push(p);
+    }
+    return h;
+  };
+  const hullAt = (h, x) => { for (let i = 1; i < h.length; i++) if (x <= h[i][0]) { const a = h[i - 1]; const b = h[i]; const t = (x - a[0]) / Math.max(1e-6, b[0] - a[0]); return lerp(a[1], b[1], t); } return null; };
+  const hulls = pts.map((arr) => (arr.length > 12 ? [hullOf(arr, 1), hullOf(arr, -1)] : null));
+  for (const m of mods) {
+    const P = m.mesh.positions; const H = m.mesh.hidden;
+    let moved = false;
+    for (let v = 0; v < P.length / 3; v++) {
+      if (H && H[v]) continue;
+      const x = P[3 * v]; const y = P[3 * v + 1]; const z = P[3 * v + 2];
+      if (y > yA || y < yB) continue;
+      const hh = hulls[Math.min(NYc - 1, Math.floor(yA - y))];
+      if (!hh) continue;
+      const kL = fit.legAt(Math.min(y, fit.crotchY - 1));
+      if (Math.abs(x) > Math.abs(kL.cx) + 1) continue; // the inner halves of the legs only
+      const w = y >= yc ? smooth01((yA - y) / (yA - yc)) : smooth01((y - yB) / (yc - yB));
+      const front = z > kL.cz;
+      const zh = hullAt(hh[front ? 0 : 1], x);
+      if (zh == null) continue;
+      const target = front ? zh - 0.1 : -zh + 0.1;
+      if (front ? target > z : target < z) { P[3 * v + 2] = z + (target - z) * w; moved = true; }
+    }
+    if (moved) m.luxeMoved = true;
+  }
+  for (const m of mods) if (m.luxeMoved) recomputeNormals(m.mesh, fit.hipY + 2);
+}
+
+/**
+ * Luxe display (looks round 2): the trouser legs leave the shorts base at exactly its width, per
+ * angle round each leg's own axis, so the join reads as one cloth (no step in, no ridge). The leg's
+ * top is eased out to the base's hem over 10 cm below the join; the base's hem only ever grows.
+ */
+function luxeJoinMatch(built, fit) {
+  const sb = built.find((m) => m && m.kind === 'shorts-base');
+  const tl = built.find((m) => m && m.kind === 'trouser-leg');
+  if (!sb || !tl) return;
+  const kK = fit.legAt(fit.kneeY + 8);
+  const NB = 64;
+  const yS = (() => { let lo = Infinity; const P = sb.mesh.positions; const H = sb.mesh.hidden; for (let v = 0; v < P.length / 3; v++) if (!(H && H[v])) lo = Math.min(lo, P[3 * v + 1]); return lo; })();
+  if (!Number.isFinite(yS)) return;
+  for (const side of [1, -1]) {
+    const cx = side * Math.abs(kK.cx); const cz = kK.cz;
+    const binOf = (x, z) => { const a = Math.atan2(z - cz, x - cx); return ((Math.floor(((a + Math.PI) / TAU) * NB) % NB) + NB) % NB; };
+    const rS = new Float64Array(NB).fill(-Infinity);
+    { const P = sb.mesh.positions; const H = sb.mesh.hidden;
+      for (let v = 0; v < P.length / 3; v++) {
+        if (H && H[v]) continue;
+        const x = P[3 * v]; const y = P[3 * v + 1]; const z = P[3 * v + 2];
+        if (x * side < 0 || y > yS + 2) continue;
+        const b = binOf(x, z); rS[b] = Math.max(rS[b], Math.hypot(x - cx, z - cz));
+      } }
+    // inner bins (towards the other leg) are left alone: the crotch has its own pass
+    const sm = new Float64Array(NB);
+    for (let b = 0; b < NB; b++) { let best = -Infinity; for (let d = -1; d <= 1; d++) best = Math.max(best, rS[((b + d + NB) % NB)] - Math.abs(d) * 0.3); sm[b] = best; }
+    const P = tl.mesh.positions; const H = tl.mesh.hidden;
+    let moved = false;
+    for (let v = 0; v < P.length / 3; v++) {
+      if (H && H[v]) continue;
+      const x = P[3 * v]; const y = P[3 * v + 1]; const z = P[3 * v + 2];
+      if (x * side < 0 || y > yS + 3 || y < yS - 12) continue;
+      const dx = x - cx; const dz = z - cz; const r = Math.hypot(dx, dz) || 1;
+      if ((dx / r) * side < -0.3) continue;
+      const want = sm[binOf(x, z)] - 0.05;
+      if (!(want > r)) continue;
+      const w = 1 - smooth01((yS - y) / 12);
+      const rr = r + (want - r) * w;
+      P[3 * v] = cx + (dx / r) * rr; P[3 * v + 2] = cz + (dz / r) * rr;
+      moved = true;
+    }
+    if (moved) tl.luxeMoved = true;
+  }
+  if (tl.luxeMoved) recomputeNormals(tl.mesh, fit.hipY + 2);
+}
+
+/**
+ * Luxe display: relax the cloth in a height band (Taubin smoothing over the welded surface of
+ * several pieces, so a crotch transition or a join reads as one smooth cloth, not a pucker).
+ * Open edges (hems, slits, waist) stay put; nothing is drawn into the body (pushed back out
+ * along the body's clearance gradient); hidden walls are dropped from the drawing.
+ */
+function luxeRelax(mods, fit, { yLo, yHi, iters = 20, feather = 4 }) {
+  const clearOf = typeof (fit.profile && fit.profile.clearance) === 'function' ? (q) => fit.profile.clearance(q) : null;
+  const Q = 0.04;
+  const ids = new Map(); const ref = []; // welded id -> [[mod, v], ...]
+  const vid = mods.map((m) => new Int32Array(m.mesh.positions.length / 3));
+  mods.forEach((m, mi) => {
+    const P = m.mesh.positions; const H = m.mesh.hidden;
+    // hidden centre walls are never seen: drop their triangles so no sliver shows at a seam
+    if (H && H.some((h) => h)) {
+      const I = m.mesh.indices; const out = [];
+      for (let t = 0; t < I.length; t += 3) if (!(H[I[t]] || H[I[t + 1]] || H[I[t + 2]])) out.push(I[t], I[t + 1], I[t + 2]);
+      if (out.length !== I.length) m.mesh.indices = Uint32Array.from(out);
+    }
+    for (let v = 0; v < P.length / 3; v++) {
+      const k = `${Math.round(P[3 * v] / Q)},${Math.round(P[3 * v + 1] / Q)},${Math.round(P[3 * v + 2] / Q)}`;
+      let id = ids.get(k);
+      if (id === undefined) { id = ref.length; ids.set(k, id); ref.push([]); }
+      ref[id].push(mi, v); vid[mi][v] = id;
+    }
+  });
+  const n = ref.length;
+  const pos = new Float64Array(n * 3);
+  for (let id = 0; id < n; id++) { const r = ref[id]; const P = mods[r[0]].mesh.positions; pos.set([P[3 * r[1]], P[3 * r[1] + 1], P[3 * r[1] + 2]], 3 * id); }
+  // edges (and boundary edges: used by one triangle only)
+  const edgeCount = new Map();
+  const nb = Array.from({ length: n }, () => new Set());
+  mods.forEach((m, mi) => {
+    const I = m.mesh.indices;
+    for (let t = 0; t < I.length; t += 3) for (let q = 0; q < 3; q++) {
+      const a = vid[mi][I[t + q]]; const b = vid[mi][I[t + (q + 1) % 3]];
+      if (a === b) continue;
+      nb[a].add(b); nb[b].add(a);
+      const k = a < b ? a * n + b : b * n + a;
+      edgeCount.set(k, (edgeCount.get(k) || 0) + 1);
+    }
+  });
+  const fixed = new Uint8Array(n);
+  for (const [k, c] of edgeCount) if (c === 1) { fixed[Math.floor(k / n)] = 1; fixed[k % n] = 1; }
+  const wt = new Float64Array(n);
+  for (let id = 0; id < n; id++) {
+    const y = pos[3 * id + 1];
+    if (fixed[id] || y < yLo || y > yHi || !nb[id].size) continue;
+    wt[id] = Math.min(smooth01((y - yLo) / feather), smooth01((yHi - y) / feather));
+  }
+  const tmp = new Float64Array(n * 3);
+  const step = (lam) => {
+    for (let id = 0; id < n; id++) {
+      if (!wt[id]) continue;
+      let sx = 0; let sy = 0; let sz = 0; let c = 0;
+      for (const j of nb[id]) { sx += pos[3 * j]; sy += pos[3 * j + 1]; sz += pos[3 * j + 2]; c++; }
+      const f = lam * wt[id];
+      tmp[3 * id] = pos[3 * id] + f * (sx / c - pos[3 * id]);
+      tmp[3 * id + 1] = pos[3 * id + 1] + f * 0.5 * (sy / c - pos[3 * id + 1]);
+      tmp[3 * id + 2] = pos[3 * id + 2] + f * (sz / c - pos[3 * id + 2]);
+    }
+    for (let id = 0; id < n; id++) if (wt[id]) { pos[3 * id] = tmp[3 * id]; pos[3 * id + 1] = tmp[3 * id + 1]; pos[3 * id + 2] = tmp[3 * id + 2]; }
+  };
+  for (let it = 0; it < iters; it++) { step(0.55); step(-0.58); }
+  // never into the body
+  if (clearOf) {
+    const need = GAP * 0.8;
+    for (let id = 0; id < n; id++) {
+      if (!wt[id]) continue;
+      let p = [pos[3 * id], pos[3 * id + 1], pos[3 * id + 2]];
+      for (let k = 0; k < 12; k++) {
+        const c = clearOf(p);
+        if (!(c < need)) break;
+        const e = 0.05;
+        const g = norm3([clearOf([p[0] + e, p[1], p[2]]) - clearOf([p[0] - e, p[1], p[2]]), clearOf([p[0], p[1] + e, p[2]]) - clearOf([p[0], p[1] - e, p[2]]), clearOf([p[0], p[1], p[2] + e]) - clearOf([p[0], p[1], p[2] - e])]);
+        p = [p[0] + g[0] * (need - c + 0.02), p[1] + g[1] * (need - c + 0.02), p[2] + g[2] * (need - c + 0.02)];
+      }
+      pos[3 * id] = p[0]; pos[3 * id + 1] = p[1]; pos[3 * id + 2] = p[2];
+    }
+  }
+  for (let id = 0; id < n; id++) {
+    if (!wt[id]) continue;
+    const r = ref[id];
+    for (let q = 0; q < r.length; q += 2) { const P = mods[r[q]].mesh.positions; const v = r[q + 1]; P[3 * v] = pos[3 * id]; P[3 * v + 1] = pos[3 * id + 1]; P[3 * v + 2] = pos[3 * id + 2]; }
+  }
+  for (const m of mods) recomputeNormals(m.mesh, yHi + 1);
+}
+
+/**
+ * (round 3) Luxe display: a waist-length bodice worn over a skirt or shorts base runs on into it as
+ * one surface. The bodice's lowest 2.5 cm are laid onto the lower piece's outer surface (0.06 cm
+ * proud of it, the very hem tucking 0.3 cm under it), blending from the bodice's own fit above, so
+ * no step, ledge or edge line marks the waist; the shading follows the lower piece across it.
+ */
+function luxeWaistJoin(built, fit) {
+  const bod = built.find((m) => m && m.kind === 'bodice');
+  const low = built.find((m) => m && (m.kind === 'skirt-base' || m.kind === 'shorts-base'));
+  if (!bod || !low || !(bod.bottomY > fit.waistY - 3)) return;
+  let y0 = Infinity;
+  { const Pb = bod.mesh.positions; for (let v = 1; v < Pb.length; v += 3) y0 = Math.min(y0, Pb[v]); }
+  const yB = y0 + 3;
+  const NA = 180; const YB = 0.25; const NY = Math.ceil((yB + 1 - (y0 - 1)) / YB) + 1;
+  const env = new Float64Array(NA * NY).fill(-1);
+  const envN = new Float64Array(NA * NY * 3);
+  const P2 = low.mesh.positions; const H2 = low.mesh.hidden; const N2 = low.mesh.normals;
+  const bin = (x, z) => ((Math.round(((Math.atan2(z, x) + Math.PI) / TAU) * NA) % NA) + NA) % NA;
+  for (let v = 0; v < P2.length / 3; v++) {
+    if (H2 && H2[v]) continue;
+    const y = P2[3 * v + 1]; if (y < y0 - 1 || y > yB + 1) continue;
+    const yi = Math.round((y - (y0 - 1)) / YB); const ai = bin(P2[3 * v], P2[3 * v + 2]);
+    const r = Math.hypot(P2[3 * v], P2[3 * v + 2]);
+    if (r > env[yi * NA + ai]) { env[yi * NA + ai] = r; for (let o = 0; o < 3; o++) envN[3 * (yi * NA + ai) + o] = N2[3 * v + o]; }
+  }
+  // fill empty bins round each row from their neighbours (the ring's points are sparser than the bins)
+  for (let yi = 0; yi < NY; yi++) {
+    for (let pass = 0; pass < 6; pass++) {
+      for (let ai = 0; ai < NA; ai++) {
+        if (env[yi * NA + ai] > 0) continue;
+        const l = env[yi * NA + ((ai + NA - 1) % NA)]; const r = env[yi * NA + ((ai + 1) % NA)];
+        const il = yi * NA + ((ai + NA - 1) % NA); const ir = yi * NA + ((ai + 1) % NA); const ic = yi * NA + ai;
+        if (l > 0 && r > 0) { env[ic] = (l + r) / 2; for (let o = 0; o < 3; o++) envN[3 * ic + o] = envN[3 * il + o] + envN[3 * ir + o]; } else if (l > 0 || r > 0) { const is = l > 0 ? il : ir; env[ic] = env[is]; for (let o = 0; o < 3; o++) envN[3 * ic + o] = envN[3 * is + o]; }
+      }
+    }
+  }
+  const lowR = (x, y, z) => {
+    const yf = (y - (y0 - 1)) / YB; const yi = clamp(Math.floor(yf), 0, NY - 2); const t = clamp(yf - yi, 0, 1);
+    const ai = bin(x, z);
+    let best = -1;
+    for (const dy of [0, 1]) { const r = env[(yi + dy) * NA + ai]; if (r > 0) best = best < 0 ? r : lerp(best, r, t); }
+    return best;
+  };
+  const P = bod.mesh.positions; let moved = false;
+  for (let v = 0; v < P.length / 3; v++) {
+    const x = P[3 * v]; const y = P[3 * v + 1]; const z = P[3 * v + 2];
+    if (y > yB) continue;
+    const R = lowR(x, Math.max(y, y0), z); const r = Math.hypot(x, z) || 1;
+    if (!(R > 0) || Math.abs(r - R) > 2.5) continue;
+    const w = smooth01((yB - y) / 3);
+    const off = lerp(0.06, -0.3, smooth01((y0 + 0.5 - y) / 0.5));
+    const rr = lerp(r, R + off, w);
+    P[3 * v] = (x / r) * rr; P[3 * v + 2] = (z / r) * rr; moved = true;
+  }
+  if (!moved) return;
+  recomputeNormals(bod.mesh, yB + 1);
+  // the shading across the join: the bodice's normals turn to the lower piece's over the lap
+  // (and fade back to its own 4 cm above), so a mirror cloth reflects one continuous surface
+  let yTopLow = -Infinity; for (let v = 1; v < P2.length; v += 3) yTopLow = Math.max(yTopLow, P2[v]);
+  const N = bod.mesh.normals;
+  for (let v = 0; v < P.length / 3; v++) {
+    const x = P[3 * v]; const y = P[3 * v + 1]; const z = P[3 * v + 2];
+    if (y > yB + 4) continue;
+    const yq = Math.min(y, yTopLow - 0.1);
+    const yi = clamp(Math.round((yq - (y0 - 1)) / YB), 0, NY - 1); const c = yi * NA + bin(x, z);
+    if (!(env[c] > 0)) continue;
+    let nx = envN[3 * c]; let ny = envN[3 * c + 1]; let nz = envN[3 * c + 2];
+    const nl = Math.hypot(nx, ny, nz); if (nl < 1e-6) continue;
+    nx /= nl; ny /= nl; nz /= nl;
+    if (nx * N[3 * v] + ny * N[3 * v + 1] + nz * N[3 * v + 2] < 0) continue; // the other side of a roll
+    const w = smooth01((yB + 4 - y) / 5);
+    const mx = lerp(N[3 * v], nx, w); const my = lerp(N[3 * v + 1], ny, w); const mz = lerp(N[3 * v + 2], nz, w);
+    const ml = Math.hypot(mx, my, mz) || 1;
+    N[3 * v] = mx / ml; N[3 * v + 1] = my / ml; N[3 * v + 2] = mz / ml;
+  }
+  bod.mesh.normalsSmoothed = true;
+}
+
+/**
+ * (1B) Luxe display: a bodice that runs on below the waist over a skirt or shorts base (a mini or
+ * hip length) lies ONTO the base where it covers it, LAP_GAP_CM proud of the base's smoothed outer
+ * surface, instead of standing off it on its own ease (the stepped shelf at its hem); below the
+ * base's hem it falls from that hem at no more than HANG_SLOPE cm per cm (the build already hangs
+ * it there, see buildOutfit; this only trues it up, in by at most 0.6 cm).
+ * Only the bodice moves (the base, the drape's collider, is never touched). The move is one smooth
+ * field over (angle, height), measured on the bodice's main cloth and applied to all its vertices,
+ * so the rolled edges move with the cloth they finish. Only a close bodice moves (hip ease up to
+ * 6 cm, no peplum flare, median standoff up to 2 cm): a relaxed or oversized one keeps its own fall.
+ */
+const LAP_GAP_CM = 0.1;
+function luxeLongLap(built, fit) {
+  const bod = built.find((m) => m && m.kind === 'bodice');
+  const low = built.find((m) => m && (m.kind === 'skirt-base' || m.kind === 'shorts-base'));
+  if (!bod || !low || !(bod.bottomY <= fit.waistY - 3)) return;
+  const dz = bod.shape3d && bod.shape3d.design;
+  if (!dz || !dz.ease || !(num(dz.ease.hipCm, 99) <= 6) || num(dz.flare, 1) > 1.05) return;
+  const P2 = low.mesh.positions;
+  let lowBot = Infinity; let lowTop = -Infinity;
+  for (let v = 1; v < P2.length; v += 3) { lowBot = Math.min(lowBot, P2[v]); lowTop = Math.max(lowTop, P2[v]); }
+  const yTop = Math.min(lowTop, fit.waistY);
+  const Pb = bod.mesh.positions;
+  const n0 = bod.parts && bod.parts[0] ? bod.parts[0].positions.length / 3 : Pb.length / 3;
+  let bodBot = Infinity; for (let v = 0; v < n0; v++) bodBot = Math.min(bodBot, Pb[3 * v + 1]);
+  const y0 = Math.min(lowBot, bodBot) - 1;
+  const NA = 180; const YB = 0.5; const NY = Math.ceil((yTop + 1 - y0) / YB) + 1;
+  const angOf = (a) => (a / NA) * TAU - Math.PI + TAU / (2 * NA);
+  const binOf = (x, z) => ((Math.floor(((Math.atan2(z, x) + Math.PI) / TAU) * NA) % NA) + NA) % NA;
+  // the base's hem per angle (its lowest point), filled round the circle
+  const hemY = new Float64Array(NA).fill(Infinity);
+  for (let v = 0; v < P2.length / 3; v++) { const a = binOf(P2[3 * v], P2[3 * v + 2]); hemY[a] = Math.min(hemY[a], P2[3 * v + 1]); }
+  for (let a = 0; a < NA; a++) if (!Number.isFinite(hemY[a])) hemY[a] = lowBot;
+  // the base's outer surface on a grid (angle bin centres x YB rows), cast on all its triangles
+  // (mesh.indices leaves out the faces the bodice covers; the parts keep them)
+  const I2 = []; { let vo = 0; for (const part of low.parts || []) { for (const i of part.indices) I2.push(i + vo); vo += part.positions.length / 3; } }
+  const cast = outerRayCaster(P2, I2.length ? I2 : low.mesh.indices);
+  const SG = new Float64Array(NA * NY);
+  for (let iy = 0; iy < NY; iy++) for (let a = 0; a < NA; a++) SG[iy * NA + a] = cast(angOf(a), y0 + iy * YB);
+  // ... and smoothed over about 4 degrees and 2 cm (only cells on the cloth count)
+  const SM = new Float64Array(NA * NY).fill(-1);
+  for (let iy = 0; iy < NY; iy++) for (let a = 0; a < NA; a++) {
+    if (!(SG[iy * NA + a] > 0)) continue;
+    let s = 0; let n = 0;
+    for (let dy = -2; dy <= 2; dy++) { const q = iy + dy; if (q < 0 || q >= NY) continue; for (let da = -2; da <= 2; da++) { const r = SG[q * NA + ((a + da + NA) % NA)]; if (r > 0) { s += r; n++; } } }
+    SM[iy * NA + a] = s / n;
+  }
+  const sample = (G, th, y) => {
+    const f = ((th + Math.PI) / TAU) * NA - 0.5; const a0 = Math.floor(f); const ta = f - a0;
+    const g = clamp((y - y0) / YB, 0, NY - 1); const i0 = Math.min(Math.floor(g), NY - 2); const ty = g - i0;
+    const A0 = ((a0 % NA) + NA) % NA; const A1 = (A0 + 1) % NA;
+    let s = 0; let w = 0;
+    for (const [i, A, k] of [[i0, A0, (1 - ta) * (1 - ty)], [i0, A1, ta * (1 - ty)], [i0 + 1, A0, (1 - ta) * ty], [i0 + 1, A1, ta * ty]]) { const r = G[i * NA + A]; if (r > 0 && k > 0) { s += r * k; w += k; } }
+    return w > 1e-9 ? s / w : -1;
+  };
+  // the target: the smoothed surface, never inside the exact one, plus the gap
+  const target = (th, y, a) => {
+    const yy = clamp(y, hemY[a] + 0.1, lowTop - 0.1);
+    return Math.max(sample(SM, th, yy), sample(SG, th, yy)) + LAP_GAP_CM;
+  };
+  const hemR = new Float64Array(NA);
+  for (let a = 0; a < NA; a++) hemR[a] = target(angOf(a), hemY[a] + 0.75, a);
+  // the move each main-cloth vertex wants, gathered on the grid
+  const sum = new Float64Array(NA * NY); const cnt = new Float64Array(NA * NY);
+  const gaps = [];
+  const own = new Float64Array(n0).fill(NaN); // the exact move of each main-cloth vertex
+  for (let v = 0; v < n0; v++) {
+    const x = Pb[3 * v]; const y = Pb[3 * v + 1]; const z = Pb[3 * v + 2];
+    if (y > yTop + 0.5) continue;
+    const a = binOf(x, z); const r = Math.hypot(x, z);
+    let d;
+    if (y >= hemY[a]) {
+      const t = target(Math.atan2(z, x), y, a); d = t - r;
+      if (y < yTop - 2 && y > hemY[a] + 1) gaps.push(r - t);
+    } else d = Math.max(-0.6, hemR[a] - HANG_SLOPE * (hemY[a] - y) - r); // (in by at most 0.6 cm: the build's hang stood a little proud)
+    const k = clamp(Math.round((y - y0) / YB), 0, NY - 1) * NA + a;
+    sum[k] += d; cnt[k]++; own[v] = d;
+  }
+  if (!gaps.length) return;
+  gaps.sort((p, q) => p - q);
+  if (gaps[Math.floor(gaps.length / 2)] > 2) return;
+  const field = new Float64Array(NA * NY).fill(NaN);
+  for (let k = 0; k < field.length; k++) if (cnt[k]) field[k] = sum[k] / cnt[k];
+  // fill the empty cells: up and down each column (straight lines, the ends held), then round each row
+  for (let a = 0; a < NA; a++) {
+    let last = -1;
+    for (let iy = 0; iy < NY; iy++) {
+      const k = iy * NA + a; if (Number.isNaN(field[k])) continue;
+      if (last < 0) for (let q = 0; q < iy; q++) field[q * NA + a] = field[k];
+      else for (let q = last + 1; q < iy; q++) field[q * NA + a] = lerp(field[last * NA + a], field[k], (q - last) / (iy - last));
+      last = iy;
+    }
+    if (last >= 0) for (let q = last + 1; q < NY; q++) field[q * NA + a] = field[last * NA + a];
+  }
+  for (let iy = 0; iy < NY; iy++) {
+    for (let pass = 0; pass < NA; pass++) {
+      let changed = false;
+      for (let a = 0; a < NA; a++) {
+        const k = iy * NA + a; if (!Number.isNaN(field[k])) continue;
+        const l = field[iy * NA + ((a + NA - 1) % NA)]; const r = field[iy * NA + ((a + 1) % NA)];
+        if (!Number.isNaN(l) || !Number.isNaN(r)) { field[k] = Number.isNaN(l) ? r : Number.isNaN(r) ? l : (l + r) / 2; changed = true; }
+      }
+      if (!changed) break;
+    }
+    for (let a = 0; a < NA; a++) if (Number.isNaN(field[iy * NA + a])) field[iy * NA + a] = 0;
+  }
+  // smoothed (3 x 3, twice): the move never makes a ridge of its own
+  for (let pass = 0; pass < 2; pass++) {
+    const src = field.slice();
+    for (let iy = 0; iy < NY; iy++) for (let a = 0; a < NA; a++) {
+      let s = 0; let n = 0;
+      for (let dy = -1; dy <= 1; dy++) { const q = iy + dy; if (q < 0 || q >= NY) continue; for (let da = -1; da <= 1; da++) { s += src[q * NA + ((a + da + NA) % NA)]; n++; } }
+      field[iy * NA + a] = s / n;
+    }
+  }
+  const moveAt = (x, y, z) => {
+    const f = ((Math.atan2(z, x) + Math.PI) / TAU) * NA - 0.5; const a0 = Math.floor(f); const ta = f - a0;
+    const g = clamp((y - y0) / YB, 0, NY - 1); const i0 = Math.min(Math.floor(g), NY - 2); const ty = g - i0;
+    const A0 = ((a0 % NA) + NA) % NA; const A1 = (A0 + 1) % NA;
+    const at = (i, A) => field[i * NA + A];
+    return lerp(lerp(at(i0, A0), at(i0, A1), ta), lerp(at(i0 + 1, A0), at(i0 + 1, A1), ta), ty);
+  };
+  // the main cloth moves exactly onto its target; every other vertex (rolled edges, seams) with
+  // the main-cloth vertex nearest to it (within 1 cm), else with the smooth field
+  const HC = 0.5; const hash = new Map();
+  const hk = (x, y, z) => `${Math.floor(x / HC)},${Math.floor(y / HC)},${Math.floor(z / HC)}`;
+  for (let v = 0; v < n0; v++) {
+    if (Number.isNaN(own[v])) continue;
+    const k = hk(Pb[3 * v], Pb[3 * v + 1], Pb[3 * v + 2]);
+    const l = hash.get(k); if (l) l.push(v); else hash.set(k, [v]);
+  }
+  const nearMove = (x, y, z) => {
+    const cx = Math.floor(x / HC); const cy = Math.floor(y / HC); const cz = Math.floor(z / HC);
+    let best = 1; let d = null;
+    for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) for (let k = -2; k <= 2; k++) {
+      const l = hash.get(`${cx + i},${cy + j},${cz + k}`); if (!l) continue;
+      for (const v of l) { const q = Math.hypot(Pb[3 * v] - x, Pb[3 * v + 1] - y, Pb[3 * v + 2] - z); if (q < best) { best = q; d = own[v]; } }
+    }
+    return d;
+  };
+  const moves = new Float64Array(Pb.length / 3);
+  for (let v = 0; v < Pb.length / 3; v++) {
+    const x = Pb[3 * v]; const y = Pb[3 * v + 1]; const z = Pb[3 * v + 2];
+    if (y > yTop) continue;
+    let d = v < n0 ? own[v] : nearMove(x, y, z);
+    if (d == null || Number.isNaN(d)) d = moveAt(x, y, z);
+    moves[v] = d;
+  }
+  // the bodice's trims (a piping, the CB zip) move with the cloth under them
+  const trimMoves = Object.values(bod.trims || {}).map((t) => {
+    const T = t.positions; const m = new Float64Array(T.length / 3);
+    for (let v = 0; v < m.length; v++) {
+      const x = T[3 * v]; const y = T[3 * v + 1]; const z = T[3 * v + 2];
+      if (y > yTop) continue;
+      const d = nearMove(x, y, z);
+      m[v] = d == null || Number.isNaN(d) ? moveAt(x, y, z) : d;
+    }
+    return [T, m];
+  });
+  const shiftOut = (A, v, d) => { const x = A[3 * v]; const z = A[3 * v + 2]; const r = Math.hypot(x, z) || 1; A[3 * v] = (x / r) * (r + d); A[3 * v + 2] = (z / r) * (r + d); };
+  for (const [T, m] of trimMoves) for (let v = 0; v < m.length; v++) if (m[v]) shiftOut(T, v, m[v] * smooth01((yTop - 0.3 - T[3 * v + 1]) / 2.5));
+  let moved = false;
+  for (let v = 0; v < Pb.length / 3; v++) {
+    const x = Pb[3 * v]; const y = Pb[3 * v + 1]; const z = Pb[3 * v + 2];
+    if (y > yTop) continue;
+    // full from 2.5 cm under the waist down, fading to nothing at the waist (the bodice's own fit above)
+    const d = moves[v] * smooth01((yTop - 0.3 - y) / 2.5);
+    if (!(Math.abs(d) > 1e-4)) continue;
+    shiftOut(Pb, v, d); moved = true;
+  }
+  if (moved) recomputeNormals(bod.mesh, yTop + 1);
+}
+
+/** Smooth vertex normals from the triangles, for the vertices below yMax (keeps each normal's side). */
+function recomputeNormals(mesh, yMax) {
+  const P = mesh.positions; const N = mesh.normals; const I = mesh.indices;
+  const acc = new Float64Array(P.length);
+  for (let t = 0; t < I.length; t += 3) {
+    const a = I[t]; const b = I[t + 1]; const c = I[t + 2];
+    const ux = P[3 * b] - P[3 * a]; const uy = P[3 * b + 1] - P[3 * a + 1]; const uz = P[3 * b + 2] - P[3 * a + 2];
+    const vx = P[3 * c] - P[3 * a]; const vy = P[3 * c + 1] - P[3 * a + 1]; const vz = P[3 * c + 2] - P[3 * a + 2];
+    const nx = uy * vz - uz * vy; const ny = uz * vx - ux * vz; const nz = ux * vy - uy * vx;
+    for (const q of [a, b, c]) {
+      // a triangle wound against this vertex's normal belongs to the other side of a roll
+      const s = nx * N[3 * q] + ny * N[3 * q + 1] + nz * N[3 * q + 2] >= 0 ? 1 : -1;
+      acc[3 * q] += s * nx; acc[3 * q + 1] += s * ny; acc[3 * q + 2] += s * nz;
+    }
+  }
+  for (let v = 0; v < P.length / 3; v++) {
+    if (P[3 * v + 1] > yMax) continue;
+    const l = Math.hypot(acc[3 * v], acc[3 * v + 1], acc[3 * v + 2]);
+    if (l < 1e-9) continue;
+    N[3 * v] = acc[3 * v] / l; N[3 * v + 1] = acc[3 * v + 1] / l; N[3 * v + 2] = acc[3 * v + 2] / l;
+  }
+}
+
 export function buildOutfit(drafts, profile, opts = {}) {
   const fit = bodyFitFrom(profile);
-  const list = (Array.isArray(drafts) ? drafts : []).filter((d) => d && typeOf(d));
+  const src = Array.isArray(drafts) ? drafts : [];
+  // (1B, contract C5) a draft of a kind no builder knows (a wrap before its builder is registered)
+  // is not drawn and never throws: it is listed in `unrendered` with rendering 'none'. The others
+  // keep their order; each built module carries `draftIndex`, its index in `drafts`.
+  const draftIndex = [];
+  const unrendered = [];
+  src.forEach((d, i) => {
+    if (d && typeOf(d)) draftIndex.push(i);
+    else if (d && typeof d === 'object') unrendered.push({ draftIndex: i, kind: d.kind || null, label: d.label || d.kind || null, rendering: 'none' });
+  });
+  const list = draftIndex.map((i) => src[i]);
   const girths = opts.girths || bodyGirths(profile);
   const shorts = list.find((d) => typeOf(d) === 'shorts');
   const bodice = list.find((d) => typeOf(d) === 'bodice');
@@ -3531,6 +4512,10 @@ export function buildOutfit(drafts, profile, opts = {}) {
   const worn = wornDrafts(list);
   const fits = list.map((d, i) => { const f = moduleFit(d, girths, fctx[i]); return worn.includes(i) ? { ...f, shown: true } : keptFit(f, d, list, worn); });
   const ctx = { girths };
+  // display 'luxe' (the studio's editorial and stage view): the pieces are drawn as finished
+  // garments: the adjusters (side lacing, waist tabs) closed and concealed, the zips and join
+  // bands invisible, the cloth continuous across a join. The drafts, fit and joins are unchanged.
+  ctx.luxe = opts.display === 'luxe';
   ctx.shortsShape = shorts ? shorts.shape3d : null;
   ctx.capSleeveCm = capCm;
   const out = [];
@@ -3586,11 +4571,31 @@ export function buildOutfit(drafts, profile, opts = {}) {
           for (let a = -2; a <= 2; a++) for (let q = -2; q <= 2; q++) { sum += surf(th + a * 0.07, y + q * 1.2); n++; }
           return Math.max(sum / n, surf(th, y) - 0.3) + 0.35;
         } : (th, y) => surf(th, y) + 0.25;
+        // (1B) luxe display: below the lower pieces' hem a long bodice falls from that hem (at most
+        // HANG_SLOPE cm in per cm down), never back in round the legs: a step in under the hem is
+        // the shelf a mini bodice showed over a skirt base
+        if (ctx.luxe && long) {
+          const NB = 128; const hemY = new Float64Array(NB).fill(Infinity);
+          const binA = (th) => ((Math.floor(((Math.atan2(Math.sin(th), Math.cos(th)) + Math.PI) / TAU) * NB) % NB) + NB) % NB;
+          for (const b of lowMeshes) {
+            const P = b.mesh.positions;
+            for (let v = 0; v < P.length; v += 3) { const k = binA(Math.atan2(P[v + 2], P[v])); if (P[v + 1] < hemY[k]) hemY[k] = P[v + 1]; }
+          }
+          let lo = Infinity; for (let k = 0; k < NB; k++) if (Number.isFinite(hemY[k])) lo = Math.min(lo, hemY[k]);
+          for (let k = 0; k < NB; k++) if (!Number.isFinite(hemY[k])) hemY[k] = lo;
+          const over = mctx.lowerAt;
+          mctx.lowerAt = (th, y) => {
+            const h = hemY[binA(th)];
+            if (y >= h) return over(th, y);
+            return Math.max(0, surf(th, h + 0.5) + 0.05 - HANG_SLOPE * (h - y));
+          };
+        }
       }
     }
     if (type === 'sleeve') {
       const b = built.find((x) => x && x.type === 'bodice');
       if (b) mctx.bodiceRadius = b.bodiceRadius;
+      if (b && b.design && b.design.bare) mctx.bodiceBare = b.design.bare;
     }
     const res = BUILDERS[type](d, fit, mctx);
     const mesh = mergeParts(res.parts.map((p) => ({ ...p, field: p.field || null })));
@@ -3611,7 +4616,7 @@ export function buildOutfit(drafts, profile, opts = {}) {
       fits[i] = { ...fits[i], status: 'tight', message: `${d.label || d.kind}: too small for this body in places, so it can't close there (about ${r1(openCm)} cm short). ${advice(d, 'larger', girths)}` };
     }
     built[i] = {
-      index: i, kind: d.kind, label: d.label || d.kind, type, fit: fits[i],
+      index: i, draftIndex: draftIndex[i], rendering: 'full', kind: d.kind, label: d.label || d.kind, type, fit: fits[i],
       mesh, trims, ringRows: res.ringRows, parts: res.parts, ringParts: res.ringParts || null, design: res.design || null,
       cRef: res.cRef, topY: res.topY, bottomY: res.bottomY, joinRings: res.joinRings || {},
       motion: res.motion || null, extra: { lacing: res.lacing, neckline: res.neckline, yc: res.yc, yJoin: res.yJoin },
@@ -3623,11 +4628,26 @@ export function buildOutfit(drafts, profile, opts = {}) {
     };
   }
   hideCovered(built, fit);
+  if (ctx.luxe) {
+    luxeHang(built, fit);
+    const tl = built.find((m) => m && m.kind === 'trouser-leg');
+    const sb = built.find((m) => m && m.kind === 'shorts-base');
+    if (tl && sb) {
+      luxeRelax(built.filter((m) => m && (m.kind === 'shorts-base' || m.kind === 'trouser-leg')), fit, { yLo: tl.topY - 26, yHi: fit.hipY + 4, iters: 90, feather: 8 });
+      luxeJoinMatch(built, fit);
+    }
+    const sl = built.find((m) => m && m.kind === 'skirt-length');
+    const skb = built.find((m) => m && m.kind === 'skirt-base');
+    if (sl && skb) luxeRelax([skb, sl], fit, { yLo: sl.topY - 16, yHi: sl.topY + 10, iters: 40, feather: 6 });
+    luxeLongLap(built, fit);
+    luxeWaistJoin(built, fit);
+    luxeFinish(built);
+  }
   for (const b of built) if (b) out.push(b);
   let minY = Infinity; let maxY = -Infinity;
   for (const m of out) { minY = Math.min(minY, m.bottomY); maxY = Math.max(maxY, m.topY); }
   const fitsOut = opts.reportDeltaCm ? outfitFitReport(list, changedGirths(girths, opts.reportDeltaCm), { profile, deltaCm: opts.reportDeltaCm }).map((r, i) => ({ ...fits[i], ...r })) : fits;
-  return { modules: out, fits: fitsOut, bounds: { minY, maxY }, fit };
+  return { modules: out, fits: fitsOut, bounds: { minY, maxY }, fit, unrendered };
 }
 
 /**

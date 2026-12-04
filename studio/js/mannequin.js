@@ -5,6 +5,11 @@
 // facing +Z. Angles used by profile.radiusAt(y, angle) are measured in the
 // XZ plane from +X towards +Z (x = r cos a, z = r sin a), so a = PI/2 is
 // centre front and a = -PI/2 is centre back.
+//
+// The display default (a medium, toned figure, 175 cm, 87/65/93, hipDepth 20) is in
+// display-figure.js. makeMannequin({ figure: 'gallery' }) gives the abstract
+// gallery figure: the same body and fit, a smoother faceless ovoid head
+// (geometry.userData.figure says which); display-figure.js has its surfaces.
 
 import * as THREE from '../vendor/three/three.module.js';
 import { ARM_AT_SLEEVE_JOIN, DERIVED } from './standard.js';
@@ -15,6 +20,34 @@ const TORSO_SEGMENTS = 64;
 const LIMB_SEGMENTS = 32;
 
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+const smooth01 = (u) => { const x = clamp(u, 0, 1); return x * x * (3 - 2 * x); };
+
+/** A tapered round post from p0 (radius r0) to p1 (radius r1), capped: { positions, indices }. */
+function postPart(p0, p1, r0, r1, sides = 20) {
+  const positions = []; const indices = [];
+  const d = [p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]];
+  const L = Math.hypot(d[0], d[1], d[2]) || 1; const T = d.map((v) => v / L);
+  const ref = Math.abs(T[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0];
+  let u = [ref[1] * T[2] - ref[2] * T[1], ref[2] * T[0] - ref[0] * T[2], ref[0] * T[1] - ref[1] * T[0]];
+  const ul = Math.hypot(...u); u = u.map((v) => v / ul);
+  const v = [T[1] * u[2] - T[2] * u[1], T[2] * u[0] - T[0] * u[2], T[0] * u[1] - T[1] * u[0]];
+  // rings: bottom edge (bevelled), body, top edge (bevelled)
+  const rings = [[0, r0 * 0.9], [0.002 * L + 0.08, r0], [L - 0.08, r1], [L, r1 * 0.9]];
+  for (const [t, r] of rings) for (let j = 0; j < sides; j++) {
+    const a = (j / sides) * TAU; const c = Math.cos(a) * r; const sn = Math.sin(a) * r;
+    positions.push(p0[0] + T[0] * t + u[0] * c + v[0] * sn, p0[1] + T[1] * t + u[1] * c + v[1] * sn, p0[2] + T[2] * t + u[2] * c + v[2] * sn);
+  }
+  for (let r = 0; r < rings.length - 1; r++) for (let j = 0; j < sides; j++) {
+    const a = r * sides + j; const b = r * sides + ((j + 1) % sides); const c = a + sides; const e = b + sides;
+    indices.push(a, c, b, b, c, e);
+  }
+  const c0 = positions.length / 3; positions.push(...p0);
+  const c1 = positions.length / 3; positions.push(...p1);
+  const last = (rings.length - 1) * sides;
+  for (let j = 0; j < sides; j++) { indices.push(c0, j, (j + 1) % sides); indices.push(c1, last + ((j + 1) % sides), last + j); }
+  return { positions, indices };
+}
+
 
 // ---------------------------------------------------------------------------
 // Small 2D geometry helpers (exported for reuse by the preview's scan slicer)
@@ -76,30 +109,34 @@ export function rayToPolygon(poly, angle) {
 
 // ---------------------------------------------------------------------------
 // Cross-section shape: asymmetric superellipse.
-//   n = 2 is an exact ellipse; n > 2 gets boxier. f > 0 pushes the +v side
-//   (the front, for vertical parts) further out.
+//   n = 2 is an exact ellipse; n > 2 gets boxier. f scales the +v half (the
+//   front, for vertical parts) and g the -v half (the back): f < 0 with g > 0
+//   is a flat stomach over a full seat. L > 0 raises two soft lobes on the
+//   front half at x = +-0.5 (the bust); the hull spans the hollow between
+//   them, as a tape measure does.
 // ---------------------------------------------------------------------------
 
-function shapeXY(theta, n, f) {
+function shapeXY(theta, n, f, g = 0, L = 0) {
   const c = Math.cos(theta);
   const s = Math.sin(theta);
   const e = 2 / n;
   const x = Math.sign(c) * Math.pow(Math.abs(c), e);
   let y = Math.sign(s) * Math.pow(Math.abs(s), e);
-  if (y > 0) y *= 1 + f;
+  if (y > 0) {
+    y *= 1 + f;
+    if (L > 0) y += L * Math.pow(s, 1.5) * Math.exp(-(((Math.abs(x) - 0.5) / 0.42) ** 2)); // (round 3: broader, rounder lobes, no points)
+  } else if (y < 0) y *= 1 + g;
   return [x, y];
 }
 
-/** Polygon perimeter of the section with semi-axes (1, aspect), sampled like the mesh. */
-function unitPerimeter(aspect, n, f, segments) {
-  let p = 0;
-  let prev = shapeXY(0, n, f);
-  for (let i = 1; i <= segments; i++) {
-    const q = shapeXY((i / segments) * TAU, n, f);
-    p += Math.hypot(q[0] - prev[0], (q[1] - prev[1]) * aspect);
-    prev = q;
+/** Convex-hull perimeter of the section with semi-axes (1, aspect), sampled like the mesh. */
+function unitPerimeter(aspect, n, f, segments, g = 0, L = 0) {
+  const pts = [];
+  for (let i = 0; i < segments; i++) {
+    const q = shapeXY((i / segments) * TAU, n, f, g, L);
+    pts.push([q[0], q[1] * aspect]);
   }
-  return p;
+  return polygonPerimeter(convexHull2D(pts));
 }
 
 // ---------------------------------------------------------------------------
@@ -145,7 +182,7 @@ function monotone(xs, ys) {
 function makeInterpolator(keys) {
   const ts = keys.map((k) => k.t);
   const ch = {};
-  for (const name of ['cx', 'cy', 'cz', 'a', 'b', 'n', 'f']) {
+  for (const name of ['cx', 'cy', 'cz', 'a', 'b', 'n', 'f', 'g', 'L']) {
     ch[name] = monotone(ts, keys.map((k) => k[name] ?? (name === 'n' ? 2 : 0)));
   }
   return {
@@ -154,7 +191,7 @@ function makeInterpolator(keys) {
     at(t) {
       return {
         c: [ch.cx(t), ch.cy(t), ch.cz(t)],
-        a: ch.a(t), b: ch.b(t), n: ch.n(t), f: ch.f(t),
+        a: ch.a(t), b: ch.b(t), n: ch.n(t), f: ch.f(t), g: ch.g(t), L: Math.max(0, ch.L(t)),
       };
     },
   };
@@ -180,7 +217,7 @@ function ringPoints(st, fr, segments, scale = 1, offset = 0) {
   const pts = [];
   const c = [st.c[0] + fr.T[0] * offset, st.c[1] + fr.T[1] * offset, st.c[2] + fr.T[2] * offset];
   for (let j = 0; j < segments; j++) {
-    const [sx, sy] = shapeXY((j / segments) * TAU, st.n, st.f);
+    const [sx, sy] = shapeXY((j / segments) * TAU, st.n, st.f, st.g, st.L);
     const X = sx * st.a * scale;
     const Y = sy * st.b * scale;
     pts.push([
@@ -208,7 +245,7 @@ function sampleParams(keys, step) {
  * Loft a part into positions/indices. Rounded end caps (quarter-ellipse
  * profile) close each end with a pole vertex.
  */
-function loftPart(keys, { segments, step, refU = [1, 0, 0], startCap = 0, endCap = 0, horizontal = false }) {
+function loftPart(keys, { segments, step, refU = [1, 0, 0], startCap = 0, endCap = 0, horizontal = false, ringAt = null }) {
   const interp = makeInterpolator(keys);
   const H_FRAME = { T: [0, 1, 0], u: [1, 0, 0], v: [0, 0, 1] };
   const frameOf = (t) => (horizontal ? H_FRAME : frameAt(interp, t, refU));
@@ -227,7 +264,7 @@ function loftPart(keys, { segments, step, refU = [1, 0, 0], startCap = 0, endCap
       rings.push(ringPoints(st, fr, segments, Math.cos(phi), -startCap * Math.sin(phi)));
     }
   }
-  for (const t of ts) rings.push(ringPoints(interp.at(t), frameOf(t), segments));
+  for (const t of ts) rings.push(ringAt ? ringAt(t) : ringPoints(interp.at(t), frameOf(t), segments));
   if (endCap > 0) {
     const tl = ts[ts.length - 1];
     const st = interp.at(tl);
@@ -313,18 +350,26 @@ function normalizeParams(p = {}) {
   // how far the whole arm swings forwards at the shoulder (editorial side shots: 20 degrees, so
   // the arm clears the side seam); 0 in the workspace
   const armFwdDeg = fin(p.armFwdDeg) != null ? clamp(fin(p.armFwdDeg), 0, 40) : 0;
-  return { heightCm, bust, waist, hip, hipDepth, upperArm, thigh, armLength, elbow, wrist, armAngleDeg, shoulderX, shoulderZ, forearmFwdDeg, armFwdDeg };
+  // display figure: 'standard' (the dress form) or 'gallery' (abstract, faceless gallery figure:
+  // the same body and fit, a smoother ovoid head); preview3d picks the surface (display-figure.js)
+  const figure = p.figure === 'gallery' ? 'gallery' : 'standard';
+  // display shoes (cm): the feet stand in a pointed pump on a slim heel this high, and the whole
+  // figure is lifted by it (geometry.userData.liftCm); 0 (the default) is a flat foot on the floor
+  const heelCm = fin(p.heelCm) != null ? clamp(fin(p.heelCm), 0, 10) : 0;
+  return { heightCm, bust, waist, hip, hipDepth, upperArm, thigh, armLength, elbow, wrist, armAngleDeg, shoulderX, shoulderZ, forearmFwdDeg, armFwdDeg, figure, heelCm };
 }
 
 /** Default arm abduction (A-pose): wide enough for sleeves to clear a bodice. */
 export const ARM_ANGLE_DEG = 30;
 
-const BODY_ASPECT = 0.72; // depth / width at waist and hip (ellipses there)
+const BODY_ASPECT = 0.72; // nominal depth / width at waist and hip (garment fallbacks read it)
+const WAIST_ASPECT = 0.8; // (round 3: a rounder, narrower-fronted waist, so the waist reads from the front) // a real waist is rounder than the hip ...
+const HIP_ASPECT = 0.71;   // ... and the hip wider and flatter, the seat at the back
 const THIGH_GAP_HALF = 0.8; // cm from the centre line to each inner thigh, below the crotch
 
 /** Semi-axes {a, b} for a section with given girth, aspect, exponent, bias. */
-function axesForGirth(girth, aspect, n = 2, f = 0) {
-  const a = girth / unitPerimeter(aspect, n, f, TORSO_SEGMENTS);
+function axesForGirth(girth, aspect, n = 2, f = 0, g = 0, L = 0) {
+  const a = girth / unitPerimeter(aspect, n, f, TORSO_SEGMENTS, g, L);
   return { a, b: a * aspect };
 }
 
@@ -339,35 +384,97 @@ function buildStations(params) {
   const hipY = waistY - hipDepth;
   const crotchY = Math.min(0.472 * H, hipY - 5);
   const kneeY = 0.285 * H;
-  const underbustY = Math.max(waistY + 5, 0.688 * H);
+  const underbustY = Math.max(waistY + 5, 0.68 * H);
   const bustY = Math.max(underbustY + 3, 0.722 * H);
   const armpitY = Math.max(bustY + 2, 0.752 * H);
 
-  // Girth-driven torso keys (bottom -> top).
-  const G = (t, girth, aspect, n = 2, f = 0, cz = 0) => {
-    const { a, b } = axesForGirth(girth, aspect, n, f);
-    return { t, cx: 0, cy: t, cz, a, b, n, f };
+  // Girth-driven torso keys (bottom -> top). Each section is calibrated to its
+  // girth (convex hull, as a tape reads it). The side silhouette is what reads
+  // as a figure: the FRONT stays one quiet, nearly flat line from the underbust
+  // to the pubis (a toned stomach, no belly: the old symmetric ellipses pushed
+  // the front out as far as the seat), and the seat happens at the BACK (g > 0
+  // under a flatter f < 0 front). Front view: a rounder waist (WAIST_ASPECT)
+  // narrows the waist line between a flatter, wider hip and a softly lobed
+  // bust, so the waist reads without being cinched.
+  // m: where the middle of the section's front-to-back extent sits, as a fraction of its half
+  // depth. The garment engine wraps rings round the body axis, so every section stays close to
+  // centred (|m| <= 0.16): the asymmetry is in the shape (f, g), not in an offset.
+  const G = (t, girth, aspect, n = 2, f = 0, m = 0, g = 0, L = 0) => {
+    const { a, b } = axesForGirth(girth, aspect, n, f, g, L);
+    return { t, cx: 0, cy: t, cz: (m - (f - g) / 2) * b, a, b, n, f, g, L };
   };
-  const D = (t, a, b, n = 2.2, cz = 0) => ({ t, cx: 0, cy: t, cz, a: a * s * bf, b: b * s * bf, n, f: 0 });
+  const D = (t, a, b, n = 2.2, cz = 0) => ({ t, cx: 0, cy: t, cz, a: a * s * bf, b: b * s * bf, n, f: 0, g: 0, L: 0 });
 
-  const hipAxes = axesForGirth(hip, BODY_ASPECT);
+  const hipAxes = axesForGirth(hip, HIP_ASPECT, 2.1, -0.14, 0.16);
+  // the hip section's half width and half depth: the thigh tops are placed against them
+  // (the hip key's front is at 0.88 HB, its back at -1.14 HB)
+  const HA = hipAxes.a; const HB = hipAxes.b;
+
+  const dHW = hip - waist;
   const torso = [
-    G(crotchY - 1.5, hip * 0.62, 0.58, 2.2, 0, -0.6),
-    G(crotchY, hip * 0.84, 0.6, 2.2, 0, -0.9),
-    G((hipY + crotchY) / 2, hip * 0.965, 0.68, 2.1, 0, -0.7),
-    G(hipY, hip, BODY_ASPECT),
-    G(waistY - hipDepth * 0.5, waist + 0.74 * (hip - waist), BODY_ASPECT),
-    G(waistY, waist, BODY_ASPECT),
-    G(underbustY, waist + 0.36 * (bust - waist), 0.7, 2.1, 0.02, 0.6),
-    G(bustY, bust, 0.68, 2.2, 0.12, 0.4),
-    G(armpitY, bust * 0.95, 0.62, 2.4, 0.06, 0.2),
-    D(0.785 * H, 16.4, 9.4, 2.6, -0.2),
-    D(0.803 * H, 17.4, 8.4, 2.7, -0.4),
-    D(0.814 * H, 16.6, 7.4, 2.6, -0.6),
-    D(0.823 * H, 13.2, 6.5, 2.3, -0.8),
-    D(0.831 * H, 8.6, 5.6, 2.1, -0.8),
-    D(0.838 * H, 6.2, 5.0, 2.0, -0.6),
+    // Between the hip line and the crotch the trunk's rings morph into the two thigh tops (see
+    // torsoRingXZ), so trunk and legs are ONE surface: no band across the hips, no ledge where
+    // the seat ends, and the groin reads as a soft V. These two keys only shape the blend.
+    G(crotchY, hip * 0.9, 0.7, 2.15, -0.24, -0.16, 0.3),
+    G((hipY + crotchY) / 2, hip * 0.97, 0.7, 2.15, -0.18, -0.15, 0.22),
+    G(hipY, hip, HIP_ASPECT, 2.1, -0.14, -0.13, 0.16),
+    G(waistY - hipDepth * 0.5, waist + 0.6 * dHW, 0.73, 2.05, -0.1, -0.08, 0.08),
+    G(waistY - hipDepth * 0.25, waist + 0.2 * dHW, 0.74, 2.0, -0.06, -0.04, 0.0),
+    G(waistY, waist, WAIST_ASPECT, 2.0, -0.02, 0, -0.02),
+    G((waistY + underbustY) / 2, waist + 0.16 * (bust - waist), 0.74, 2.0, 0.0, 0, -0.02, 0.015),
+    // the bust as two rounded forms, not a band: the lobes (L) peak at the bust line and fade
+    // above and below it, while the section under them (the rib cage, the upper chest) narrows
+    // (round 3: the lobes rise gradually from the rib cage and fall away softly above: rounded
+    // volumes, no shelf under them and no point at the bust line)
+    G(underbustY, waist + 0.4 * (bust - waist), 0.72, 2.05, 0.03, 0.02, 0.0, 0.05),
+    G(underbustY + 0.45 * (bustY - underbustY), waist + 0.7 * (bust - waist), 0.7, 2.08, 0.08, 0.04, 0.0, 0.08),
+    G(underbustY + 0.78 * (bustY - underbustY), waist + 0.93 * (bust - waist), 0.68, 2.1, 0.11, 0.05, 0.0, 0.095),
+    G(bustY, bust, 0.66, 2.12, 0.12, 0.05, 0.0, 0.1),
+    G((bustY + armpitY) / 2, bust * 0.975, 0.63, 2.15, 0.08, 0.04, 0.0, 0.07),
+    G(armpitY, bust * 0.95, 0.61, 2.2, 0.03, 0.015, 0.0, 0.03),
+    // (the armless gallery form: the shoulder line rounds over into the arm's socket, no walls)
+    ...(np.figure === 'gallery' ? [
+      D(0.785 * H, 16.2, 9.2, 2.15, -0.3),
+      D(0.803 * H, 16.6, 8.2, 2.1, -0.5),
+      D(0.814 * H, 15.4, 7.2, 2.05, -0.7),
+      D(0.823 * H, 13.2, 6.4, 2.05, -0.9),
+    ] : [
+      // (round 3) a sloped, rounded shoulder line from the neck down to the arm (no square
+      // block), with a faint collarbone ridge on the front of the slope
+      D(0.785 * H, 16.9, 9.2, 2.2, -0.3),
+      D(0.801 * H, 17.7, 8.3, 2.3, -0.5),
+      D(0.811 * H, 16.5, 7.5, 2.25, -0.7),
+      { ...D(0.82 * H, 13.4, 6.7, 2.15, -0.85), L: 0.06 },
+      { ...D(0.828 * H, 10.0, 5.9, 2.08, -0.85), L: 0.03 },
+    ]),
+    D(0.834 * H, 7.3, 5.2, 2.0, -0.7),
+    D(0.84 * H, 5.6, 4.6, 2.0, -0.55),
   ];
+  // (looks round 2) Front view: the half width runs as ONE smooth V from the waist up to the
+  // armpit (rib cage, not a band at the bust line). Each key between them keeps its girth; only
+  // its aspect is re-solved so its half width lands on the taper (more depth = more bust).
+  {
+    const kW = torso.find((k) => k.t === waistY); const kA = torso.find((k) => k.t === armpitY);
+    if (kW && kA) {
+      const h = (u) => 0.6 * smooth01(u) + 0.4 * (1 - (1 - u) * (1 - u));
+      for (const k of torso) {
+        if (!(k.t > waistY && k.t < armpitY)) continue;
+        const u = (k.t - waistY) / (armpitY - waistY);
+        const target = kW.a + (kA.a - kW.a) * h(u);
+        const girth = k.a * unitPerimeter(k.b / k.a, k.n, k.f, TORSO_SEGMENTS, k.g, k.L);
+        let lo = 0.4; let hi = 1.1;
+        for (let it = 0; it < 40; it++) {
+          const mid = (lo + hi) / 2;
+          const a = girth / unitPerimeter(mid, k.n, k.f, TORSO_SEGMENTS, k.g, k.L);
+          if (a > target) lo = mid; else hi = mid;
+        }
+        const asp = (lo + hi) / 2;
+        const a = girth / unitPerimeter(asp, k.n, k.f, TORSO_SEGMENTS, k.g, k.L);
+        const m = k.cz / k.b + (k.f - k.g) / 2;
+        k.a = a; k.b = a * asp; k.cz = (m - (k.f - k.g) / 2) * k.b;
+      }
+    }
+  }
 
   // Legs (right leg, x > 0; the left one is mirrored). Upper-leg girths come
   // from the thigh girth (Fit Standard: measured 5 cm below the crotch).
@@ -376,6 +483,11 @@ function buildStations(params) {
     return { t, cx, cy: t, cz, a, b, n: 2, f: 0 };
   };
   const thighCx = Math.max(hipAxes.a - ((0.575 * hip) / TAU) * 1.08, 5);
+  // a thigh-top key: half width aw x HA, outer edge at ox x HA, front / back at fz / bz x HB
+  const legTop = (t, aw, ox, fz, bz) => {
+    const a = aw * HA; const b = ((fz - bz) / 2) * HB;
+    return { t, cx: ox * HA - a, cy: t, cz: ((fz + bz) / 2) * HB, a, b, n: 2, f: 0 };
+  };
   // calf, knee and ankle girths follow the hip far more than the height: a tall body with
   // the same hip has slimmer legs, not fuller ones (only the bones grow a little)
   const sg = Math.pow(s, 0.35);
@@ -383,14 +495,17 @@ function buildStations(params) {
     L(0.032 * H, 7.6 * s, 23 * sg * Math.pow(hf, 0.4), 0.85, -0.6 * s),
     L(0.058 * H, 7.6 * s, 20.5 * sg * Math.pow(hf, 0.4), 0.85, -0.4 * s),
     L(0.12 * H, 7.4 * s, 24.5 * sg * Math.pow(hf, 0.6), 0.9, -0.6 * s),
-    L(0.2 * H, 7.0 * s, 34 * sg * Math.pow(hf, 0.8), 0.95, -1.2 * s),
-    L(0.25 * H, 6.6 * s, 32.5 * sg * Math.pow(hf, 0.8), 0.93, -0.8 * s),
-    L(kneeY, 6.4 * s, 34 * sg * hf, 0.9, 0.2 * s),
-    L(0.335 * H, 6.9 * s, Math.max(38.5 * sg * hf, 0.66 * thigh), 0.92, 0.1 * s),
-    L(0.39 * H, 7.8 * s, 0.82 * thigh, 1.04, -0.2 * s),
-    L(crotchY - 5, thighCx, thigh, 1.3, -0.5),
-    L(crotchY - 1, thighCx, 0.975 * thigh, 1.08, -0.6),
-    L(hipY + 2, thighCx * 0.9, 0.56 * hip, 0.9, -0.4),
+    L(0.205 * H, 6.85 * s, 34 * sg * Math.pow(hf, 0.8), 0.98, -1.5 * s),
+    L(0.25 * H, 6.6 * s, 31.5 * sg * Math.pow(hf, 0.8), 0.98, -0.8 * s),
+    L(kneeY, 6.4 * s, 31.8 * sg * hf, 0.94, 0.2 * s),
+    L(0.335 * H, 6.9 * s, Math.max(38.5 * sg * hf, 0.66 * thigh), 0.92, -0.2 * s),
+    L(0.39 * H, 7.6 * s, 0.82 * thigh, 1.04, -0.6 * s),
+    // the thighs sit under the hip joint, behind the flat front and well forward of the seat
+    // (centred on the leg, not on the torso axis, they would bulge out in front at the groin)
+    L(crotchY - 5, thighCx, thigh, 1.42, -0.04 * hipAxes.b - 0.6 * s),
+    // the thigh tops at the crotch: the two touching ellipses the trunk morphs into. Outer edge
+    // on the hip line, front just behind the flat front, back under the seat.
+    legTop(crotchY, 0.47, 0.96, 0.72, -0.96),
   ].sort((p, q) => p.t - q.t);
   // A dress form's legs have a small thigh gap (about 1.6 cm) below the
   // crotch, so trouser legs can hang without passing through each other.
@@ -398,12 +513,28 @@ function buildStations(params) {
     if (k.t > crotchY - 3) continue;
     k.cx = Math.max(k.cx, k.a + THIGH_GAP_HALF);
     // ... but the outer thigh stays inside the hip line (no saddlebags)
-    if (k.t > crotchY - 12) k.cx = Math.max(k.a + 0.25, Math.min(k.cx, hipAxes.a - k.a - 0.4));
+    if (k.t > crotchY - 12) k.cx = Math.max(k.a + THIGH_GAP_HALF, Math.min(k.cx, hipAxes.a - k.a - 1.0)); // (round 2: the outer line falls on from the hip, no saddlebag)
+    // (round 2) the top thigh key's outer edge sits just under the hip line, so the outer leg
+    // line falls in one taper from the hip to the knee (no step where the blend ends)
+    if (Math.abs(k.t - (crotchY - 5)) < 1e-9) k.cx = Math.max(k.cx, hipAxes.a - k.a - 1.1);
+  }
+  // 3 cm below the crotch, 60% of the way up from the thigh key to the thigh top: the leg
+  // leaves the crotch tapering gently, as the trunk arrives (no ridge or ledge there)
+  {
+    const top = leg[leg.length - 1];
+    const th = leg.find((k) => Math.abs(k.t - (crotchY - 5)) < 1e-9);
+    if (th && top.t > th.t + 3.5 * s) {
+      const mix = (u, v) => u + 0.5 * (v - u);
+      const t = top.t - 3 * s;
+      const k = { t, cx: mix(th.cx, top.cx), cy: t, cz: mix(th.cz, top.cz), a: mix(th.a, top.a), b: mix(th.b, top.b), n: 2, f: 0 };
+      k.cx = Math.max(k.cx, k.a + THIGH_GAP_HALF); // the thigh gap opens by here, as for every key below
+      leg.splice(leg.length - 1, 0, k);
+    }
   }
 
   // Arm (right, x > 0) as a polyline: shoulder joint -> elbow -> wrist -> hand.
   const tilt = (np.armAngleDeg * Math.PI) / 180;
-  const shoulder = [np.shoulderX != null ? np.shoulderX : 15.2 * s * bf, 0.796 * H, np.shoulderZ != null ? np.shoulderZ : -0.8 * s];
+  const shoulder = [np.shoulderX != null ? np.shoulderX : 16.2 * s * bf, 0.793 * H, np.shoulderZ != null ? np.shoulderZ : -0.8 * s];
   // shoulder point (3 cm above the joint) to wrist = the arm length the sleeves are drafted to
   // (measured, else DERIVED.armLength), so a full-length sleeve ends at this mannequin's wrist
   const armK = (armLength - 3 * s) / (0.322 * H);
@@ -416,7 +547,7 @@ function buildStations(params) {
   const elbow = shoulder.map((v, i) => v + d1[i] * L1);
   // above the shoulder joint the arm root turns in towards the neck (so the
   // deltoid sits under the shoulder line instead of poking up above it)
-  const d0 = [-0.8, 0.6, 0];
+  const d0 = [-0.86, 0.5, 0]; // (looks round 2: flatter, so the arm root sinks under the shoulder line)
   const armC = (t) => (t < 0
     ? shoulder.map((v, i) => v - d0[i] * t)
     : t <= L1
@@ -443,46 +574,110 @@ function buildStations(params) {
   // elbow is taken round the bent elbow; straight, as here, the arm there is about 8% less.
   const Ag = (t, a, b, girth) => { const c = armC(t * s); const sc = girth / ellPerim(a, b); return { t: t * s, cx: c[0], cy: c[1], cz: c[2], a: a * sc, b: b * sc, n: 2, f: 0 }; };
   const arm = [
-    A(-3.5, 4.0, 4.2),
-    A(0, 4.8, 4.9),
+    A(-3.5, 3.1, 3.6),
+    A(0, 4.4, 4.6),
     A(jk, 4.6 * jf, 4.5 * jf),
     A(15, 4.2, 4.4),
-    Ag(k1, 3.4, 3.6, 0.92 * elbowG),
-    Ag(k1 + 6, 3.8, 3.5, 0.9 * elbowG),
-    Ag(k2, 1.9, 2.7, wristG),
-    A(k2 + 3, 1.6, 3.8, 0),
-    A(k2 + 8, 1.35, 4.0, 0),
-    A(k2 + 13, 1.05, 3.3, 0),
-    A(k2 + 16, 0.9, 2.2, 0),
+    // (round 3) a slim elbow, the forearm's soft swell below it, then a clear wrist
+    A(k1 - 6, 3.75, 3.95),
+    Ag(k1, 3.3, 3.55, 0.88 * elbowG),
+    Ag(k1 + 5, 3.8, 3.5, 0.95 * elbowG),
+    Ag(k2 - 6, 2.6, 3.1, 1.08 * wristG),
+    // (1A) a flatter wrist (about 0.64 deep for its width, as a real wrist) and a fuller heel of
+    // the hand: the cuff of a sleeve that swings in the walk no longer meets a sudden step from
+    // a thin hand up to the wrist (at least 0.45 cm clear in every walk and sway frame)
+    Ag(k2, 1.8, 2.8, wristG),
+    // (looks round 2) a closed, sculpted hand: palm 3.2 cm thick and 7.6 cm across the
+    // knuckles, the fingers together and softly rounded at the tip (no spike), curling a
+    // little in towards the thigh; the thumb is its own small form (thumbR / thumbL)
+    // (round 3) an abstract display hand: one slim, smooth tapering form with the thumb folded
+    // into the palm (a gentle swell on its front edge), fingers together, a soft rounded tip
+    A(k2 + 2.0, 1.62, 3.15, 0),
+    { ...A(k2 + 5.2, 1.5, 3.6, 0), f: 0 },
+    A(k2 + 8.6, 1.38, 3.55, 0),
+    A(k2 + 11.8, 1.18, 3.1, 0),
+    A(k2 + 14.4, 0.98, 2.45, 0),
+    A(k2 + 16.0, 0.82, 1.75, 0),
   ];
+  // the folded thumb: the front edge of the palm sits a little forward over the thumb's root
+  for (const k of arm) {
+    const d = k.t / s - (k2 + 5.2);
+    if (k.t / s > k2 + 0.5) k.cz += 0.35 * s * Math.exp(-((d / 3.2) ** 2));
+  }
+  // the fingers curl in (towards the body, -x on the right arm) and a touch forward
+  for (const k of arm) {
+    const d = k.t / s - (k2 + 8.8);
+    if (d <= 0) continue;
+    const c = (d / 7.4) ** 2;
+    k.cx -= 0.7 * s * c * Math.cos(tilt); k.cy -= 0.7 * s * c * Math.sin(tilt); k.cz += 0.3 * s * c;
+  }
+  // thumb: from the base of the palm (front side), along the hand, resting against it
+  const thumb = null && (() => {
+    const base = armC((k2 + 2.6) * s);
+    const sc = arF;
+    const o = (t, dx, dz, a, b) => {
+      const c = armC((k2 + t) * s);
+      return { t: t * s, cx: c[0] + dx * s, cy: c[1], cz: c[2] + dz * s, a: a * sc, b: b * sc, n: 2, f: 0 };
+    };
+    void base;
+    return [
+      o(1.6, -0.35, 1.7, 1.15, 1.25),
+      o(3.6, -0.55, 2.75, 1.0, 1.05),
+      o(6.0, -0.75, 3.15, 0.86, 0.9),
+      o(8.0, -0.95, 3.05, 0.74, 0.76),
+    ];
+  })();
 
   // Foot, lofted along +Z (heel -> toe). Width a along X, half-height b along Y.
   const F = (z, cy, a, b) => ({ t: z * s, cx: 0, cy: cy * s, cz: z * s, a: a * s, b: b * s, n: 2.2, f: 0 });
-  const foot = [
+  const heel = np.heelCm;
+  // the sole drops from the heel (on its pin) to the ball of the foot, which stands on the floor
+  const sole = (z) => -heel * smooth01((z + 3.5) / 14);
+  const P = (z, cy, a, b) => { const k = F(z, cy, a, b); k.cy += sole(z); return k; };
+  const foot = heel > 0 ? [
+    P(-5.6, 3.9, 2.7, 3.2),
+    P(-3, 4.9, 3.3, 4.4),
+    P(1, 4.7, 3.4, 4.2),
+    P(5.5, 3.2, 3.4, 2.7),
+    P(10, 1.9, 3.5, 1.6),
+    P(14, 1.25, 2.7, 1.05),
+    P(17.5, 0.95, 1.5, 0.7),
+    P(19.6, 0.8, 0.55, 0.42),
+  ] : [
     F(-5.5, 3.6, 2.8, 3.3),
     F(-3, 4.6, 3.3, 4.4),
     F(1, 4.9, 3.5, 4.6),
-    F(6, 3.5, 4.1, 3.2),
-    F(11, 2.1, 4.4, 1.95),
-    F(15, 1.35, 3.6, 1.2),
+    F(6, 3.5, 3.8, 3.2),
+    F(11, 2.1, 4.0, 1.95),
+    F(15, 1.35, 3.3, 1.2),
     F(17.4, 1.05, 2.0, 0.85),
   ];
 
-  // Neck and head (vertical lofts).
+  // Neck and head (vertical lofts). A display figure's head is a little
+  // smaller than life (about 8 heads tall rather than 7.5) on a long, slim
+  // neck held upright: that, not the body, is most of what reads as poise.
   const N = (t, a, b, cz) => ({ t, cx: 0, cy: t, cz: cz * s, a: a * s * Math.pow(bf, 0.4), b: b * s * Math.pow(bf, 0.4), n: 2, f: 0 });
-  const neck = [N(0.812 * H, 6.6, 6.0, -0.8), N(0.84 * H, 5.5, 5.6, -0.2), N(0.87 * H, 5.0, 5.3, 0.6), N(0.884 * H, 4.9, 5.3, 1.0)];
-  const Hd = (dy, a, b, cz) => ({ t: H - dy * s, cx: 0, cy: H - dy * s, cz: cz * s, a: a * s, b: b * s, n: 2, f: 0 });
-  const head = [
-    Hd(21.8, 2.6, 2.4, 3.8), Hd(20.6, 4.3, 4.4, 3.0), Hd(17.8, 6.0, 7.2, 1.8), Hd(14, 7.1, 9.2, 0.8),
-    Hd(9, 7.6, 9.8, 0.2), Hd(4.6, 7.0, 8.8, -0.1), Hd(1.6, 4.6, 5.6, -0.3),
-  ];
+  // (round 3: about 12% slimmer, and set upright under the head)
+  const neck = [N(0.812 * H, 6.0, 5.5, -0.8), N(0.84 * H, 4.6, 4.7, -0.4), N(0.87 * H, 4.15, 4.45, 0.0), N(0.886 * H, 4.1, 4.45, 0.15), N(0.906 * H, 4.0, 4.35, 0.3)]; // (round 2: runs on up inside the skull, so no flat neck top shows behind the head)
+  const hs = s * 0.97; // head scale (round 3: a touch larger, so the neck reads shorter)
+  const gallery = np.figure === 'gallery';
+  // gallery: one smooth, slightly elongated ovoid (no jaw or brow at all)
+  const Hd = (dy, a, b, cz) => ({ t: H - dy * hs, cx: 0, cy: H - dy * hs, cz: cz * hs, a: a * hs, b: b * hs, n: 2, f: 0 });
+  const head = gallery
+    ? [Hd(22.6, 2.1, 2.2, 2.4), Hd(21.2, 4.0, 4.5, 2.1), Hd(18.2, 5.5, 7.0, 1.4), Hd(13.8, 6.3, 8.3, 0.6),
+      Hd(8.6, 6.4, 8.5, 0.1), Hd(4.2, 5.7, 7.4, -0.2), Hd(1.4, 3.6, 4.6, -0.3)]
+    : [Hd(21.8, 3.3, 2.8, 2.5), Hd(20.4, 4.9, 4.9, 1.9), Hd(17.8, 5.8, 7.1, 1.0), Hd(14, 6.8, 9.0, 0.2),
+      Hd(9, 7.2, 9.6, -0.2), Hd(4.6, 6.7, 8.6, -0.4), Hd(1.6, 4.4, 5.4, -0.5)]; // (round 3: upright over the neck, not pushed forward)
 
   return {
     H, s, waistY, hipY, crotchY, kneeY, bustY, underbustY, armpitY,
-    torso, leg, arm, foot, neck, head,
+    torso, leg, arm, thumb, foot, neck, head,
+    // the trunk's rings morph from the hip line (pure section) to the crotch (the thigh tops)
+    blend: { y0: crotchY, y1: hipY, leg: leg.find((k) => Math.abs(k.t - crotchY) < 1e-9) },
     footX: 8.2 * s, footToeOut: (8 * Math.PI) / 180,
     params: np,
-    armPath: { shoulder, d0, d1, d2, L1, L2, elbow, tStart: -3.5 * s, tEnd: (k2 + 16) * s, s },
+    heelCm: heel,
+    armPath: { shoulder, d0, d1, d2, L1, L2, elbow, tStart: -3.5 * s, tEnd: (k2 + 17.6) * s, s },
     neckBaseY: 0.838 * H,
     shoulderY: 0.796 * H,
     // highest point of the instep (the loft never overshoots its keys)
@@ -494,9 +689,176 @@ function mirrorKeysX(keys) {
   return keys.map((k) => ({ ...k, cx: -k.cx }));
 }
 
+/**
+ * Where on the thigh-top ellipse (angle about the thigh's own centre) the trunk ring's point
+ * at angle th (right half, -PI/2..PI/2) lands. Twice the angle would send a point on the
+ * front of the hip to the inside of the thigh, and the rings in between would sag into a
+ * groove along the groin; this map lands each point roughly straight below itself.
+ */
+const THIGH_MAP_K = 1.7;
+function thighAngle(th) {
+  const u = Math.min(1, Math.abs(th) / (Math.PI / 2));
+  return Math.sign(th) * Math.PI * Math.pow(u, THIGH_MAP_K);
+}
+
+/** Angles of the right leg's ring points (LIMB_SEGMENTS of them), matching the trunk ring's right half. */
+function legRingAngles() {
+  const out = [];
+  for (let k = 0; k < LIMB_SEGMENTS; k++) {
+    const th = (k / TORSO_SEGMENTS) * TAU; // 0 .. just under PI
+    out.push(k <= LIMB_SEGMENTS / 2 ? thighAngle(th) : -thighAngle(((LIMB_SEGMENTS - k) / TORSO_SEGMENTS) * TAU));
+  }
+  return out;
+}
+const LEG_RING_ANGLES = legRingAngles();
+
+/** How far the trunk ring at height y has morphed into the thigh tops (1 at the crotch, 0 from the hip up). */
+function blendAt(bl, y) {
+  if (!bl || !bl.leg || y >= bl.y1) return 0;
+  const u = clamp((y - bl.y0) / Math.max(1e-6, bl.y1 - bl.y0), 0, 1);
+  return (1 - u) * (1 - u); // flat at the hip line; at the crotch the trunk arrives still tapering, as the thigh goes on tapering below it
+}
+
+/**
+ * Trunk cross-section at height y as [[x, z], ...] (TORSO_SEGMENTS points, angle from +X
+ * towards +Z): the keyed superellipse, morphed below the hip line towards the "two touching
+ * ellipses" of the thigh tops. At the crotch the ring IS the two legs' top rings: its right half
+ * (cos >= 0) traces the right thigh (at thighAngle), the left half the mirrored left thigh, so
+ * the leg lofts (built on LEG_RING_ANGLES) start exactly on it, vertex for vertex: one surface.
+ */
+function torsoRingXZ(interp, bl, y) {
+  const k = interp.at(y);
+  const p = blendAt(bl, y);
+  const L = bl && bl.leg;
+  const pts = [];
+  for (let j = 0; j < TORSO_SEGMENTS; j++) {
+    const th = (j / TORSO_SEGMENTS) * TAU;
+    const [sx, sy] = shapeXY(th, k.n, k.f, k.g, k.L);
+    let x = k.c[0] + sx * k.a;
+    let z = k.c[2] + sy * k.b;
+    if (p > 0) {
+      // the centre front (mons) and centre back (seat) hold their shape longer than the sides,
+      // so the groin and the cleft are short soft notches just above the crotch, not a band
+      const cc = 1 - Math.abs(Math.cos(th));
+      const pe = Math.pow(p, 1 + (Math.sin(th) > 0 ? 2.2 : 0.8) * cc * cc);
+      // the right half lands on the right thigh; the left half is the mirror image of the right
+      const right = Math.cos(th) >= -1e-12;
+      let tr = right ? th : Math.PI - th; // the mirrored right-half angle
+      tr = Math.atan2(Math.sin(tr), Math.cos(tr));
+      const ph = thighAngle(tr);
+      const px0 = L.cx + L.a * Math.cos(ph);
+      const px = right ? px0 : -px0;
+      const pz = L.cz + L.b * Math.sin(ph);
+      x = (1 - pe) * x + pe * px;
+      z = (1 - pe) * z + pe * pz;
+    }
+    pts.push([x, z]);
+  }
+  return pts;
+}
+
 // ---------------------------------------------------------------------------
 // Public API
 // ---------------------------------------------------------------------------
+
+/**
+ * The trunk's bottom ring and the legs' top rings share positions (not vertices): average
+ * their normals so the join at the crotch shades as one smooth surface.
+ */
+function weldNormals(geo, ranges, names, y) {
+  const P = geo.attributes.position.array;
+  const N = geo.attributes.normal.array;
+  const groups = new Map();
+  for (const r of ranges) {
+    if (!names.includes(r.name)) continue;
+    for (let i = r.start; i < r.start + r.count; i++) {
+      if (Math.abs(P[3 * i + 1] - y) > 1e-3) continue;
+      const key = `${Math.round(P[3 * i] * 1000)},${Math.round(P[3 * i + 2] * 1000)}`;
+      let g = groups.get(key);
+      if (!g) groups.set(key, (g = []));
+      g.push(i);
+    }
+  }
+  for (const g of groups.values()) {
+    if (g.length < 2) continue;
+    let x = 0; let yy = 0; let z = 0;
+    for (const i of g) { x += N[3 * i]; yy += N[3 * i + 1]; z += N[3 * i + 2]; }
+    const l = Math.hypot(x, yy, z) || 1;
+    for (const i of g) { N[3 * i] = x / l; N[3 * i + 1] = yy / l; N[3 * i + 2] = z / l; }
+  }
+  geo.attributes.normal.needsUpdate = true;
+}
+
+/**
+ * (round 3) A pump over the foot, in the foot's local space (heel -> toe along +Z): the foot's
+ * own sections a little enlarged, kept only from the sole up to a top line that runs low along
+ * the sides (the arch), dips to a soft V throat at the toe box and closes over the toes; a heel
+ * counter wraps the back. Double-sided shell; returns { positions, indices }.
+ */
+function pumpShell(st) {
+  const it = makeInterpolator(st.foot);
+  const z0 = it.t0; const z1 = it.t1;
+  const s = st.s;
+  const N = 28; // points across the shell (from one top edge, under the sole, to the other)
+  // half-angle of the shell measured from straight down, along the foot
+  const zt = z0 + (z1 - z0) * 0.52; // the throat (the vamp's front edge)
+  const alphaAt = (z) => {
+    const back = Math.PI * 0.6;            // the heel counter: a little over half way up
+    const side = Math.PI * 0.47;           // the low sides at the arch
+    const u1 = smooth01((z - (z0 + 2.6 * s)) / (5 * s));
+    let a = back + (side - back) * u1;
+    const u2 = smooth01((z - zt) / (4.2 * s)); // the toe box closes over the toes
+    a = a + (Math.PI - a) * u2;
+    return a;
+  };
+  const rows = [];
+  const steps = 34;
+  const cap = 6;
+  const ring = (k, z, scale, a) => {
+    const pts = [];
+    for (let i = 0; i <= N; i++) {
+      const ph = -a + (2 * a * i) / N; // 0 = straight down
+      // shapeXY angle: theta measured from +x; straight down is -PI/2 in the (x, y) plane
+      const th = -Math.PI / 2 + ph;
+      const c = Math.cos(th); const sn = Math.sin(th);
+      const e = 2 / k.n;
+      const x = Math.sign(c) * Math.pow(Math.abs(c), e);
+      const y = Math.sign(sn) * Math.pow(Math.abs(sn), e);
+      const grow = 1.05; const pad = 0.12 * s;
+      pts.push([x * (k.a * grow + pad) * scale, k.c[1] + y * (k.b * grow + pad) * scale - (y < 0 ? 0.05 * s : 0), z]);
+    }
+    return pts;
+  };
+  // back cap (the heel counter rounds over the back of the heel)
+  for (let q = cap - 1; q >= 1; q--) {
+    const phi = (q / cap) * (Math.PI / 2);
+    const k = it.at(z0);
+    rows.push(ring(k, z0 - 1.5 * s * Math.sin(phi), Math.cos(phi), alphaAt(z0)));
+  }
+  for (let q = 0; q <= steps; q++) {
+    const z = z0 + ((z1 - z0) * q) / steps;
+    rows.push(ring(it.at(z), z, 1, alphaAt(z)));
+  }
+  for (let q = 1; q < cap; q++) {
+    const phi = (q / cap) * (Math.PI / 2);
+    const k = it.at(z1);
+    rows.push(ring(k, z1 + 1.0 * s * Math.sin(phi), Math.cos(phi), Math.PI));
+  }
+  const positions = []; const indices = [];
+  for (const r of rows) for (const p of r) positions.push(p[0], p[1], p[2]);
+  const W = N + 1;
+  for (let r = 0; r < rows.length - 1; r++) {
+    for (let i = 0; i < N; i++) {
+      const a = r * W + i; const b = a + 1; const c = a + W; const d = c + 1;
+      indices.push(a, c, b, b, c, d);
+    }
+  }
+  const tip = positions.length / 3;
+  positions.push(0, it.at(z1).c[1], z1 + 1.0 * s);
+  const last = (rows.length - 1) * W;
+  for (let i = 0; i < N; i++) indices.push(last + i, tip, last + i + 1);
+  return { positions, indices };
+}
 
 /**
  * Build the mannequin as one indexed BufferGeometry (with vertex normals).
@@ -511,15 +873,60 @@ export function makeMannequin(params = {}) {
   // the torso runs on up into the neck as one loft (two intersecting meshes
   // left a jagged, hard-shaded edge at the base of the neck)
   const neckUp = st.neck.filter((k) => k.t > st.neckBaseY + 1.5);
-  add('torso', loftPart([...st.torso, ...neckUp], { segments: TORSO_SEGMENTS, step: 1.2, startCap: 2.2, endCap: 1.2, horizontal: true }));
-  add('legR', loftPart(st.leg, { segments: LIMB_SEGMENTS, step: 2.2, endCap: 3, horizontal: true }));
-  add('legL', loftPart(mirrorKeysX(st.leg), { segments: LIMB_SEGMENTS, step: 2.2, endCap: 3, horizontal: true }));
-  add('armR', loftPart(st.arm, { segments: LIMB_SEGMENTS, step: 1.8, refU: [1, 0, 0], startCap: 1.2, endCap: 1.1 }));
-  add('armL', loftPart(mirrorKeysX(st.arm), { segments: LIMB_SEGMENTS, step: 1.8, refU: [-1, 0, 0], startCap: 1.2, endCap: 1.1 }));
-  add('head', loftPart(st.head, { segments: TORSO_SEGMENTS, step: 0.8, startCap: 0.8, endCap: 1.6, horizontal: true }));
+  // the trunk starts at the crotch on the thigh tops (no cap: the legs close it)
+  const trunkKeys = [...st.torso, ...neckUp];
+  const trunkIt = makeInterpolator(trunkKeys);
+  add('torso', loftPart(trunkKeys, {
+    segments: TORSO_SEGMENTS, step: 1.0, endCap: 1.2, horizontal: true,
+    ringAt: (t) => torsoRingXZ(trunkIt, st.blend, t).map(([x, z]) => [x, t, z]),
+  }));
+  // legs on the trunk's angle map (so their top rings are the trunk's bottom ring); the left
+  // leg is the mirror image of the right one, point for point
+  const legKeys = st.params.figure === 'gallery' ? st.leg.filter((k) => k.t >= 0.058 * st.H - 1e-6) : st.leg;
+  const legIt = makeInterpolator(legKeys);
+  const legR = loftPart(legKeys, {
+    // (gallery: a flat, bevelled cut at the ankle; in heels a rounded end inside the shoe, so the leg is never an open tube)
+    segments: LIMB_SEGMENTS, step: 2.2, horizontal: true, startCap: st.params.figure === 'gallery' ? 0.3 : st.heelCm > 0 ? 1.2 : 0,
+    ringAt: (t) => { const k = legIt.at(t); return LEG_RING_ANGLES.map((ph) => [k.c[0] + k.a * Math.cos(ph), t, k.c[2] + k.b * Math.sin(ph)]); },
+  });
+  add('legR', legR);
+  const legL = { positions: legR.positions.slice(), indices: legR.indices.slice() };
+  for (let i = 0; i < legL.positions.length; i += 3) legL.positions[i] = -legL.positions[i];
+  for (let i = 0; i < legL.indices.length; i += 3) { const tmp = legL.indices[i + 1]; legL.indices[i + 1] = legL.indices[i + 2]; legL.indices[i + 2] = tmp; }
+  add('legL', legL);
+  const gallery = st.params.figure === 'gallery';
+  // the gallery figure: arms cut at mid-bicep with a flat, softly bevelled cap (a sculpture's
+  // section), no hands; the sleeves are still drafted on the full arm (mannequinProfile)
+  // (looks round 2: arms cut at mid-bicep read as cap sleeves; the gallery form is armless, its
+  // shoulders the torso's own smooth line, as a couture dress form)
+  if (!gallery) {
+    add('armR', loftPart(st.arm, { segments: LIMB_SEGMENTS, step: 1.8, refU: [1, 0, 0], startCap: 1.2, endCap: 1.1 }));
+    add('armL', loftPart(mirrorKeysX(st.arm), { segments: LIMB_SEGMENTS, step: 1.8, refU: [-1, 0, 0], startCap: 1.2, endCap: 1.1 }));
+    if (st.thumb) {
+      add('thumbR', loftPart(st.thumb, { segments: 20, step: 0.8, refU: [1, 0, 0], startCap: 0.6, endCap: 1.0 }));
+      add('thumbL', loftPart(mirrorKeysX(st.thumb), { segments: 20, step: 0.8, refU: [-1, 0, 0], startCap: 0.6, endCap: 1.0 }));
+    }
+  }
+  const head = loftPart(st.head, { segments: TORSO_SEGMENTS, step: 0.8, startCap: 0.8, endCap: 1.6, horizontal: true });
+  if (gallery) {
+    // the ovoid head lifted a little (5 degrees, chin up): poise, not a dummy's stare
+    const py = st.head[0].cy; const pz = st.head[0].cz; const th = (5 * Math.PI) / 180;
+    const c = Math.cos(th); const sn = Math.sin(th);
+    for (let i = 0; i < head.positions.length; i += 3) {
+      const dy = head.positions[i + 1] - py; const dz = head.positions[i + 2] - pz;
+      head.positions[i + 1] = py + dy * c + dz * sn; head.positions[i + 2] = pz - dy * sn + dz * c;
+    }
+  }
+  add('head', head);
+  const extras = [];
+  let liftCm = 0;
 
+  // (round 3) the pump: a shell over the foot in its own material (patent leather), cut low at
+  // the instep (a pointed toe box, low sides, a heel counter), so the shoe reads as a pump with
+  // a heel and a bare instep, never a bootie; the foot under it stays the form's own surface
+  const pump = st.heelCm > 0 && !gallery ? pumpShell(st) : null;
   // Feet: loft in local space, then rotate (toe-out) and place under each ankle.
-  for (const side of [1, -1]) {
+  for (const side of gallery ? [] : [1, -1]) {
     const f = loftPart(st.foot, { segments: LIMB_SEGMENTS, step: 1.5, startCap: 1.4, endCap: 0.9 });
     const ang = side * st.footToeOut;
     const ca = Math.cos(ang);
@@ -531,6 +938,35 @@ export function makeMannequin(params = {}) {
       f.positions[i + 2] = -x * sa + z * ca - 1.5 * st.s;
     }
     add(side > 0 ? 'footR' : 'footL', f);
+    if (pump) {
+      const sp = pump.positions.slice();
+      for (let i = 0; i < sp.length; i += 3) {
+        const x = sp[i]; const z = sp[i + 2];
+        sp[i] = x * ca + z * sa + side * st.footX;
+        sp[i + 2] = -x * sa + z * ca - 1.5 * st.s;
+      }
+      const ix = pump.indices.slice();
+      if (side < 0) { /* the mirrored foot keeps the same winding: the shell is placed, not mirrored */ }
+      extras.push({ name: side > 0 ? 'pumpR' : 'pumpL', material: 'shoe', positions: sp, indices: ix });
+    }
+    if (st.heelCm > 0) {
+      // a slim heel pin under the heel of the pump, to the floor (drawn in brass, as an extra)
+      const hz = -3.6 * st.s; const hx = 0;
+      const X = hx * ca + hz * sa + side * st.footX; const Z = -hx * sa + hz * ca - 1.5 * st.s;
+      extras.push({ name: side > 0 ? 'heelR' : 'heelL', material: 'shoe', ...postPart([X, -st.heelCm, Z + 0.3], [X, 0.9 * st.s, Z], 0.38, 0.95, 16) });
+    }
+  }
+  if (st.heelCm > 0) liftCm = st.heelCm;
+  if (gallery) {
+    // on a polished brass pin under each ankle, to a low round stone plinth; the figure is lifted
+    const ankleY = 0.058 * st.H; const lift = 9; const plinthH = 4;
+    for (const side of [1, -1]) {
+      const k = legIt.at(ankleY);
+      const x = side * k.c[0]; const z = k.c[2];
+      extras.push({ name: side > 0 ? 'pinR' : 'pinL', material: 'brass', ...postPart([x, plinthH - lift, z], [x, ankleY - 0.1, z], 0.62, 0.62, 18) });
+    }
+    extras.push({ name: 'plinth', material: 'stone', ...postPart([0, -lift, 1], [0, plinthH - lift, 1], 17, 16.6, 72) });
+    liftCm = lift;
   }
 
   let vCount = 0;
@@ -552,10 +988,17 @@ export function makeMannequin(params = {}) {
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   geo.setIndex(new THREE.BufferAttribute(idx, 1));
   geo.computeVertexNormals();
+  weldNormals(geo, ranges, ['torso', 'legR', 'legL'], st.crotchY);
   geo.computeBoundingBox();
   geo.computeBoundingSphere();
   geo.userData = {
     kind: 'mannequin',
+    figure: st.params.figure,
+    // the figure stands this far above the floor (a heel or a plinth): draw it lifted
+    liftCm,
+    // pieces in another material (heel pins and plinth pins in brass, the plinth in stone), in
+    // the same body coordinates: { name, material, positions, indices }
+    extras,
     parts: ranges,
     torsoVertexCount: ranges[0].count,
     torsoSegments: TORSO_SEGMENTS,
@@ -584,19 +1027,20 @@ export function mannequinProfile(params = {}) {
     const k = it.at(y);
     const pts = [];
     for (let j = 0; j < TORSO_SEGMENTS; j++) {
-      const [sx, sy] = shapeXY((j / TORSO_SEGMENTS) * TAU, k.n, k.f);
+      const [sx, sy] = shapeXY((j / TORSO_SEGMENTS) * TAU, k.n, k.f, k.g, k.L);
       const x = k.c[0] + sx * k.a;
       pts.push([mirror ? -x : x, k.c[2] + sy * k.b]);
     }
     return pts;
   };
+  const torsoRing = (y) => torsoRingXZ(torso, st.blend, y);
   const cache = new Map();
   const torsoCache = new Map();
   const sectionAt = (y) => {
     const key = Math.round(y * 100);
     if (cache.has(key)) return cache.get(key);
     let pts = [];
-    if (y >= torso.t0 && y <= torso.t1) pts = pts.concat(ring2D(torso, y));
+    if (y >= torso.t0 && y <= torso.t1) pts = pts.concat(torsoRing(y));
     if (y >= legR.t0 && y <= legR.t1) pts = pts.concat(ring2D(legR, y), ring2D(legR, y, true));
     const hull = pts.length ? convexHull2D(pts) : [];
     if (cache.size > 4000) cache.clear();
@@ -697,7 +1141,7 @@ export function mannequinProfile(params = {}) {
         const r = rayToPolygon(sectionAt(y), Math.atan2(z, x));
         if (r > 0) best = Math.min(best, Math.hypot(x, z) - r);
       } else {
-        const r = rayToPolygon(ring2D(torso, y), Math.atan2(z, x));
+        const r = rayToPolygon(convexHull2D(torsoRing(y)), Math.atan2(z, x));
         if (r > 0 && y >= torso.t0 + 2.2) best = Math.min(best, Math.hypot(x, z) - r);
       }
     }
@@ -724,6 +1168,21 @@ export function mannequinProfile(params = {}) {
     return best;
   };
   const shoulderPointT = -3 * st.s;
+  // (1A) depth / width of this body's own convex sections at the waist and the hip (a tape's
+  // view), averaged: the shape a plain skirt's rings start from. The constant BODY_ASPECT is
+  // only the fallback: the waist is rounder than the hip, so a skirt waist drawn on 0.72 had
+  // to be pushed out round the front and back and came out 2% too big
+  const aspectOf = (y) => {
+    const hull = sectionAt(y);
+    if (!hull.length) return BODY_ASPECT;
+    let minX = Infinity; let maxX = -Infinity; let minZ = Infinity; let maxZ = -Infinity;
+    for (const [x, z] of hull) {
+      minX = Math.min(minX, x); maxX = Math.max(maxX, x);
+      minZ = Math.min(minZ, z); maxZ = Math.max(maxZ, z);
+    }
+    return maxX > minX ? (maxZ - minZ) / (maxX - minX) : BODY_ASPECT;
+  };
+  const bodyAspect = clamp((aspectOf(st.waistY) + aspectOf(st.hipY)) / 2, 0.55, 0.95);
 
   return {
     waistY: st.waistY,
@@ -739,7 +1198,7 @@ export function mannequinProfile(params = {}) {
     footTopY: st.footTopY,
     torsoTopY: torso.t1,
     heightCm: st.H,
-    aspect: BODY_ASPECT,
+    aspect: bodyAspect,
     params: { ...st.params },
     armPath: { ...ap, tStart: armIt.t0, tEnd: armIt.t1 },
     /** Arm parameter of the shoulder point; the sleeve join is 10 cm further down the arm. */
@@ -755,7 +1214,7 @@ export function mannequinProfile(params = {}) {
       const key = Math.round(clamp(y, torso.t0, torso.t1) * 100);
       let h = torsoCache.get(key);
       if (!h) {
-        h = convexHull2D(ring2D(torso, key / 100));
+        h = convexHull2D(torsoRing(key / 100));
         if (torsoCache.size > 4000) torsoCache.clear();
         torsoCache.set(key, h);
       }
@@ -769,16 +1228,7 @@ export function mannequinProfile(params = {}) {
       const hull = sectionAt(y);
       return hull.length ? rayToPolygon(hull, angle) : 0;
     },
-    aspectAt(y) {
-      const hull = sectionAt(y);
-      if (!hull.length) return BODY_ASPECT;
-      let minX = Infinity; let maxX = -Infinity; let minZ = Infinity; let maxZ = -Infinity;
-      for (const [x, z] of hull) {
-        minX = Math.min(minX, x); maxX = Math.max(maxX, x);
-        minZ = Math.min(minZ, z); maxZ = Math.max(maxZ, z);
-      }
-      return (maxZ - minZ) / (maxX - minX);
-    },
+    aspectAt: aspectOf,
     sectionAt,
   };
 }

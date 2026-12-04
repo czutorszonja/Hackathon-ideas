@@ -1,0 +1,213 @@
+/* SZUGAR shared base: the studio line (December 2026).
+   One file, byte-identical on every SZUGAR site: studio/css/base.css is the master, copied to
+   designers/_template/css/base.css (synced to each designer site by designers/sync.mjs) and
+   fabric-shop/css/base.css. Each page links it before its own styles.css.
+
+   Everything below the font faces sits in the cascade layer "base", so any rule in a site's
+   own stylesheet wins over it whatever its specificity: the base fills gaps, it never fights.
+
+   One family, DM Sans (SIL OFL 1.1, @fontsource/dm-sans 5.1.0, files and licence in ../fonts/).
+   Colour: ivory ground, near-black ink, restrained silver; one accent per site (Studio: none,
+   ink only). WCAG 2.1 ratios on --ground / --ground-2 / white: ink 16.13 / 14.51 / 18.01;
+   ink-2 8.68 / 7.81; ink-3 5.75 / 5.18; silver-ink 5.68 / 5.11; line-strong 3.36 / 3.02 / 3.75
+   (control borders); ok 5.77, warn 5.96, error 6.19 on ground. Silver is decor only (2.07),
+   never text and never behind text. */
+
+@font-face { font-family: "DM Sans"; src: url("../fonts/dm-sans-latin-400-normal.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "DM Sans"; src: url("../fonts/dm-sans-latin-500-normal.woff2") format("woff2"); font-weight: 500; font-style: normal; font-display: swap; }
+@font-face { font-family: "DM Sans"; src: url("../fonts/dm-sans-latin-600-normal.woff2") format("woff2"); font-weight: 600 700; font-style: normal; font-display: swap; }
+/* The local sans scaled to DM Sans's width and line box, so text barely moves when the file
+   arrives (size-adjust from the average advance of DM Sans 400 against Arial's metrics). */
+@font-face { font-family: "DM Sans Fallback"; src: local("Arial"), local("ArialMT"), local("Liberation Sans"), local("Helvetica"); size-adjust: 103.5%; ascent-override: 95.9%; descent-override: 30%; line-gap-override: 0%; }
+
+@layer base {
+  :root {
+    color-scheme: light;
+
+    /* grounds */
+    --ground: #F6F2EA;       /* the page: warm ivory, flat */
+    --ground-2: #ECE6DC;     /* pale stone: recessed bands, segmented tracks, selected rows */
+    --surface: #FBF9F5;      /* the few real cards (a product, a fabric, a look) */
+    --surface-2: #FFFFFF;    /* inputs, sheets, dialogs */
+
+    /* ink */
+    --ink: #17161A;
+    --ink-2: #47443F;        /* secondary text */
+    --ink-3: #635E57;        /* hints, captions */
+    --on-ink: #F6F2EA;       /* text on ink */
+
+    /* lines */
+    --line: #DCD5C9;         /* hairline dividers, decor only */
+    --line-strong: #8A8378;  /* control borders (3:1 and up) */
+
+    /* silver: the selected-piece ring, a fine rule, the active swatch ring */
+    --silver: #A7ABB0;
+    --silver-ink: #5B6067;   /* cool grey text where a silver tone must read */
+
+    /* status */
+    --ok: #1E6B4A;
+    --warn: #805300;
+    --error: #B3122B;
+    --error-soft: #F7E3E6;
+
+    /* the 3D stage and the stills: a mid warm-grey field, so silver never sits on ivory */
+    --stage: #CFC9BF;
+    --stage-2: #B9B2A7;
+    --stage-field: linear-gradient(180deg, var(--stage), var(--stage-2));
+
+    /* the site's one accent: primary action and active state only (Studio has none) */
+    --accent: var(--ink);
+    --on-accent: var(--on-ink);
+
+    /* type: one family, five roles; weight and space carry the hierarchy, not capitals */
+    --font: "DM Sans", "DM Sans Fallback", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --fs-display: clamp(1.75rem, 4.5vw, 3rem);
+    --fs-heading: clamp(1.375rem, 2.6vw, 1.75rem);
+    --fs-sub: 1.125rem;
+    --fs-body: 1rem;
+    --fs-small: .875rem;
+    --fw-display: 500;
+    --fw-heading: 600;
+    --fw-sub: 600;
+    --fw-body: 400;
+    --fw-small: 400;
+    --fw-control: 500;
+
+    /* space: one scale */
+    --space-1: 4px;
+    --space-2: 8px;
+    --space-3: 12px;
+    --space-4: 16px;
+    --space-5: 24px;
+    --space-6: 32px;
+    --space-7: 48px;
+    --space-8: 64px;
+
+    /* radius: controls and images, cards and sheets, pills for buttons and filter chips */
+    --r-control: 8px;
+    --r-card: 12px;
+    --r-pill: 999px;
+
+    /* the one shadow: sheets and dialogs only */
+    --shadow-sheet: 0 18px 40px -20px rgba(23, 22, 26, .38);
+
+    /* the shared kit (js/ux.js and the ux-kit CSS block) and the assistant runtime */
+    --ux-font: var(--font);
+    --ns-font: var(--font);
+    --ns-primary: var(--accent);
+
+    /* Compatibility for this release only (removed in the font clean-up): every older family
+       token names the one family, so pages written for the old faces render in DM Sans. */
+    --display: var(--font);
+    --accent-font: var(--font);
+    --mono: var(--font);
+    --sans: var(--font);
+    --serif: var(--font);
+    --body: var(--font);
+    --ed-disp: var(--font);
+    --ed-name: var(--font);
+    --ed-label: var(--font);
+
+    accent-color: var(--accent);
+    caret-color: var(--ink);
+  }
+
+  /* ---- elements ---- */
+  *, *::before, *::after { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--ground);
+    color: var(--ink);
+    font: var(--fw-body) var(--fs-body)/1.55 var(--font);
+    font-synthesis-weight: none;
+    overflow-wrap: break-word;
+  }
+  h1, h2, h3, h4 { font-family: var(--font); color: var(--ink); text-wrap: balance; margin: 0 0 .5em; }
+  h1 { font-size: var(--fs-display); font-weight: var(--fw-display); line-height: 1.1; letter-spacing: -.02em; }
+  h2 { font-size: var(--fs-heading); font-weight: var(--fw-heading); line-height: 1.2; letter-spacing: -.01em; }
+  h3, h4 { font-size: var(--fs-sub); font-weight: var(--fw-sub); line-height: 1.3; }
+  p { text-wrap: pretty; }
+  strong, b { font-weight: 600; }
+  a { color: var(--ink); text-decoration-line: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+  a:hover { text-decoration-thickness: 2px; }
+  img, svg, video { max-width: 100%; }
+  img { height: auto; }
+  button, input, select, textarea { font: inherit; letter-spacing: inherit; }
+  ::placeholder { color: var(--ink-3); opacity: 1; }
+  ::selection { background: var(--silver); color: var(--ink); }
+  table, .t-num { font-variant-numeric: tabular-nums; }
+  [hidden] { display: none !important; }
+
+  /* Focus: a 2px ink ring, 2px off the element, with an ivory halo outside it, so it shows
+     on photos, swatches and the stage. On ink, the ring turns ivory. */
+  :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; box-shadow: 0 0 0 8px var(--ground); }
+  .on-ink :focus-visible { outline-color: var(--on-ink); box-shadow: none; }
+
+  /* ---- type roles ---- */
+  .t-display { font: var(--fw-display) var(--fs-display)/1.1 var(--font); letter-spacing: -.02em; text-wrap: balance; }
+  .t-heading { font: var(--fw-heading) var(--fs-heading)/1.2 var(--font); letter-spacing: -.01em; text-wrap: balance; }
+  .t-sub { font: var(--fw-sub) var(--fs-sub)/1.3 var(--font); }
+  .t-small { font: var(--fw-small) var(--fs-small)/1.45 var(--font); color: var(--ink-2); }
+
+  /* ---- buttons: one primary per screen, sentence case ---- */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2);
+    min-height: 44px; padding: 10px 20px;
+    border: 1px solid transparent; border-radius: var(--r-pill);
+    background: transparent; color: var(--ink);
+    font: var(--fw-control) var(--fs-body)/1.2 var(--font);
+    text-decoration: none; cursor: pointer;
+  }
+  .btn.primary { min-height: 48px; background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+  .btn.primary:hover { background: color-mix(in srgb, var(--accent) 86%, var(--on-accent)); }
+  .btn.secondary, .btn.ghost, .btn-quiet { background: transparent; border-color: var(--ink); color: var(--ink); }
+  .btn.secondary:hover, .btn.ghost:hover, .btn-quiet:hover { background: var(--ground-2); }
+  .btn.text { padding-inline: var(--space-1); border-color: transparent; text-decoration: underline; text-underline-offset: 4px; }
+  .btn:disabled, .btn[aria-disabled="true"] { opacity: .45; cursor: not-allowed; }
+
+  /* ---- filter and option chips: outline at rest, ink when chosen ---- */
+  .chip[aria-pressed] {
+    display: inline-flex; align-items: center; gap: var(--space-2);
+    min-height: 44px; padding: 8px 16px;
+    border: 1px solid var(--line-strong); border-radius: var(--r-pill);
+    background: transparent; color: var(--ink);
+    font: var(--fw-control) var(--fs-small)/1.2 var(--font); cursor: pointer;
+  }
+  .chip[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--on-ink); }
+
+  /* ---- form fields: label above, hint below, 16px input (no zoom on phones) ---- */
+  .field { display: grid; gap: var(--space-1); }
+  .field > label { font-weight: var(--fw-control); }
+  .field :is(input, select, textarea) {
+    min-height: 44px; padding: 10px 12px;
+    border: 1px solid var(--line-strong); border-radius: var(--r-control);
+    background: var(--surface-2); color: var(--ink); font-size: var(--fs-body);
+  }
+  .field .hint { font-size: var(--fs-small); color: var(--ink-3); }
+
+  /* ---- the site header: identity, links, Ask ---- */
+  .site-header { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); min-height: 56px; padding-inline: var(--space-4); background: var(--ground); border-bottom: 1px solid var(--line); }
+  .site-header a { text-decoration: none; }
+
+  /* ---- skip link and screen-reader text ---- */
+  .skip-link { position: absolute; left: var(--space-4); top: -100px; z-index: 100; padding: 10px 14px; border-radius: var(--r-control); background: var(--ink); color: var(--on-ink); }
+  .skip-link:focus { top: var(--space-2); }
+  .visually-hidden { position: absolute !important; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+  /* ---- sheets: a bottom sheet on phones, a side panel from 1024px ---- */
+  .sheet {
+    position: fixed; z-index: 60; inset: auto 0 0 0;
+    max-height: 88svh; overflow: auto; overscroll-behavior: contain;
+    padding: var(--space-5) var(--space-4) calc(var(--space-5) + env(safe-area-inset-bottom));
+    background: var(--surface-2); color: var(--ink);
+    border-radius: var(--r-card) var(--r-card) 0 0; box-shadow: var(--shadow-sheet);
+  }
+  @media (min-width: 1024px) {
+    .sheet { inset: 0 0 0 auto; width: min(440px, 100vw); max-height: none; border-radius: var(--r-card) 0 0 var(--r-card); padding-bottom: var(--space-5); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { scroll-behavior: auto !important; }
+  }
+}

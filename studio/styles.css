@@ -1,100 +1,55 @@
-/* SZUGAR Studio — design system and page styles ("Chrome" line).
-   Tokens and usage are documented in docs/brand.md. Everything is self-hosted:
+/* SZUGAR Studio — page styles (the studio line, December 2026).
+   The shared tokens, the one family (DM Sans) and the base elements are in css/base.css,
+   linked before this file; docs/brand.md documents them. Everything is self-hosted:
    no external fonts, scripts or images. */
 
 /* ---------------------------------------------------------------------------
-   Fonts (SIL Open Font License 1.1, licences in fonts/)
-   Unbounded 500/700  — display: headings, big numbers
-   Space Grotesk 500/600 — labels: eyebrows, chips, tags, step numerals, side labels
-   Source Code Pro    — body, form text and figures (the brand's own body face)
-   --------------------------------------------------------------------------- */
-@font-face { font-family: "Unbounded"; src: url("fonts/unbounded-latin-500-normal.woff2") format("woff2"); font-weight: 500; font-style: normal; font-display: swap; }
-@font-face { font-family: "Unbounded"; src: url("fonts/unbounded-latin-700-normal.woff2") format("woff2"); font-weight: 600 700; font-style: normal; font-display: swap; }
-@font-face { font-family: "Space Grotesk"; src: url("fonts/space-grotesk-latin-500-normal.woff2") format("woff2"); font-weight: 500; font-style: normal; font-display: swap; }
-@font-face { font-family: "Space Grotesk"; src: url("fonts/space-grotesk-latin-600-normal.woff2") format("woff2"); font-weight: 600 700; font-style: normal; font-display: swap; }
-@font-face { font-family: "Source Code Pro"; src: url("fonts/source-code-pro-latin-400-normal.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
-@font-face { font-family: "Source Code Pro"; src: url("fonts/source-code-pro-latin-400-italic.woff2") format("woff2"); font-weight: 400; font-style: italic; font-display: swap; }
-@font-face { font-family: "Source Code Pro"; src: url("fonts/source-code-pro-latin-500-normal.woff2") format("woff2"); font-weight: 500; font-style: normal; font-display: swap; }
-@font-face { font-family: "Source Code Pro"; src: url("fonts/source-code-pro-latin-600-normal.woff2") format("woff2"); font-weight: 600 700; font-style: normal; font-display: swap; }
-
-/* ---------------------------------------------------------------------------
-   Tokens (WCAG 2.1 ratios; "grid-x" is the crossing of the body's two grid lines, #DFE1E3)
-   ink 15.72 on ground, 17.04 on surface, 13.70 on grid-x; ink-2 8.73 / 9.46 / 7.61;
-   ink-3 5.82 / 6.31 / 5.07. ice-ink 5.92 on ground, 6.42 on surface, 5.16 on grid-x,
-   white on it 6.77. signal 6.05 on ground, white on it 6.91. line-strong (controls)
-   3.75 on ground, 4.06 on surface. On graphite: on-dark 15.11, on-dark-2 7.99, ice 10.12,
-   gold 7.27. Ice is never text on a light ground (1.43). Chrome, holo and gold are decor
-   only and never sit behind body text.
+   Tokens. The core palette (--ground, --ink, --line, --silver, --ok …) and the type roles
+   come from css/base.css. The Studio has no colour accent: ink and silver only. The older
+   token names below are kept for this release so every rule still renders; each now points
+   at the studio line (links and focus in ink, selected = pale stone, no LED or chrome).
    --------------------------------------------------------------------------- */
 :root {
-  color-scheme: light;
+  /* older names, mapped to the studio line */
+  --graphite: var(--ink);          /* primary buttons, dark bands */
+  --graphite-2: #34323A;           /* their hover: on-ink on it 11.3 */
+  --on-dark: var(--on-ink);        /* text on ink: 16.13 */
+  --on-dark-2: #C9C3B9;            /* secondary text on ink: 10.3 */
+  --ice: var(--silver);            /* decor and small labels on ink only (7.8 on ink) */
+  --ice-ink: var(--ink);           /* links, focus, accent text on light */
+  --ice-soft: var(--ground-2);     /* selected and hover grounds */
+  --signal: var(--error);
+  --signal-soft: var(--error-soft);
+  --site-led: transparent;         /* the LED line under filled buttons is retired */
+  --gold: var(--silver);           /* gold lives only inside the wordmark */
+  --chrome: linear-gradient(var(--silver), var(--silver));
+  --holo-line: linear-gradient(var(--line), var(--line));
+  --accent-soft: var(--ground-2);
+  --bad: var(--error);
 
-  /* grounds */
-  --ground: #EEF0F2;       /* the page */
-  --ground-2: #E2E5E9;     /* recessed bands, tracks */
-  --surface: #F8F9FA;      /* cards and panels */
-  --surface-2: #FFFFFF;    /* inputs, plates, wells */
+  --radius: var(--r-control);
+  --radius-lg: var(--r-card);
+  --shadow: 0 10px 24px -18px rgba(23, 22, 26, .45);
 
-  /* ink */
-  --ink: #14171C;
-  --ink-2: #3D434C;        /* secondary text */
-  --ink-3: #565D67;        /* hints, captions */
-
-  /* lines */
-  --line: #C6CBD2;         /* decorative hairlines only */
-  --line-strong: #737B86;  /* control borders (3:1 and up) */
-
-  /* dark band */
-  --graphite: #1C1F25;     /* primary buttons, footer, dark cards */
-  --graphite-2: #2A2F37;
-  --on-dark: #F3F5F7;
-  --on-dark-2: #AEB5BF;
-
-  /* accents */
-  --ice: #7FD8E6;          /* LED glow, cords, focus and accent text on dark only */
-  --ice-ink: #0B6477;      /* links, accent text and focus on light */
-  --ice-soft: #DDF3F7;     /* chips and selected backgrounds */
-  --signal: #B3122B;       /* errors */
-  --signal-soft: #F7E3E6;
-  --site-led: var(--ice);
-
-  /* decor only, never behind text */
-  --gold: #C8A866;
-  --chrome: linear-gradient(160deg, #FFFFFF 0%, #D9DDE2 20%, #9CA3AD 44%, #F1F3F5 60%, #7D848F 84%, #CDD2D8 100%);
-  --holo-line: linear-gradient(90deg, #CDBFEA, #BFD8F2, #B5E3DF, #F1CBD3, #CDBFEA);
-
-  /* roles */
-  --accent: var(--ice-ink);
-  --accent-soft: var(--ice-soft);
-  --ok: #1E6B4A;
-  --warn: #805300;
-  --bad: var(--signal);
-
-  --radius: 10px;
-  --radius-lg: 20px;
-  --shadow: 0 1px 0 rgba(255, 255, 255, .8) inset, 0 10px 22px -18px rgba(20, 23, 28, .6);
-
-  --display: "Unbounded", "Avenir Next", "Futura", system-ui, sans-serif;
-  --accent-font: "Space Grotesk", system-ui, sans-serif;
-  --mono: "Source Code Pro", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
-  --serif: var(--display);   /* older rules and app.js output that ask for --serif */
-  --sans: var(--mono);
-
-  /* Assistant runtime colours: white text sits on primary (16.51:1) and accent (6.77:1). */
-  --ns-primary: #1C1F25;
-  --ns-accent: #0B6477;
+  /* Assistant runtime colours: ivory text sits on primary (ink, 16.1) and accent (ink-2, 8.7). */
+  --ns-primary: var(--accent);
+  --ns-accent: var(--ink-2);
 
   /* ux-kit tokens (js/ux.js and the "ux-kit" block below read only these) */
-  --ux-primary: var(--graphite);
-  --ux-on-primary: var(--on-dark);
+  --ux-primary: var(--accent);
+  --ux-on-primary: var(--on-accent);
   --ux-surface: var(--surface);
   --ux-ink: var(--ink);
   --ux-ink-2: var(--ink-2);
-  --ux-focus: var(--ice-ink);
+  --ux-focus: var(--ink);
   --ux-rule: var(--line);
   --head-h: 92px;   /* sticky masthead on desktop (77px) plus room */
   --bar-h: 0px;     /* set by ux.js from the action bar's real height */
 }
+/* The editorial chapters name their own families in css/editorial.css, which loads after this
+   file and sets --ed-* on :root. Until that file moves to the studio line, html:root (more
+   specific) keeps them in DM Sans. */
+html:root { --ed-disp: var(--font); --ed-name: var(--font); --ed-label: var(--font); }
 
 /* ---------------------------------------------------------------------------
    Base
@@ -110,22 +65,15 @@ html { scroll-behavior: smooth; scroll-padding-top: calc(var(--head-h) + 8px); -
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
 
+/* Flat ivory ground, DM Sans 16px (css/base.css); no grid, no studio light. */
 body {
   margin: 0;
   min-height: 100vh;
-  font: 400 15px/1.65 var(--mono);
+  font: 400 1rem/1.55 var(--font);
   color: var(--ink);
-  background-color: var(--ground);
-  /* a soft studio light top right over a 28px technical grid */
-  background-image:
-    radial-gradient(ellipse 60% 40% at 85% 0%, rgba(255, 255, 255, .7), transparent 70%),
-    linear-gradient(rgba(20, 23, 28, .035) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(20, 23, 28, .035) 1px, transparent 1px);
-  background-size: 100% 100%, 28px 28px, 28px 28px;
-  background-repeat: no-repeat, repeat, repeat;
+  background: var(--ground);
   overflow-x: hidden;
 }
-@media (min-width: 900px) { body { font-size: 16px; } }
 
 img { max-width: 100%; height: auto; }
 .wrap { width: min(1120px, 100% - 32px); margin-inline: auto; }
@@ -601,22 +549,22 @@ select { max-width: 100%; }
 /* ---------------------------------------------------------------------------
    Assistant (from the agentify-website skill's assistant.css, in the SZUGAR palette).
    The runtime reads these variables for its chat, settings and agent panels. White text
-   sits on --ns-primary (graphite, 16.5:1) and --ns-accent (ice-ink, 6.8:1). Keep
-   --ns-msgbg different from --ns-bg, or bot replies lose their bubble.
+   sits on --ns-primary (ink, 18.0:1) and --ns-accent (ink-2, 9.7:1). Keep --ns-msgbg
+   different from --ns-bg, or bot replies lose their bubble.
    --------------------------------------------------------------------------- */
 .assistant-note { font-size: .86rem; color: var(--ink-2); max-width: 72ch; margin: 0 0 8px; }
 #assistant-status { margin-bottom: 4px; }
 
 #agent-app {
-  --ns-font: var(--mono);
+  --ns-font: var(--font);
   --ns-bg: #FFFFFF;
-  --ns-fg: #14171C;
-  --ns-primary: #1C1F25;
-  --ns-accent: #0B6477;
-  --ns-border: #C6CBD2;
+  --ns-fg: #17161A;
+  --ns-primary: var(--accent);
+  --ns-accent: var(--ink-2);
+  --ns-border: #DCD5C9;
   --ns-panelbg: #FFFFFF;
-  --ns-msgbg: #E2E5E9;
-  --ns-muted: #565D67;   /* 5.26 on the message ground, 6.65 on white */
+  --ns-msgbg: #ECE6DC;
+  --ns-muted: #635E57;   /* 5.18 on the message ground, 6.44 on white */
 }
 
 .assistant-panels {
@@ -807,7 +755,7 @@ body > dialog button { margin-right: 8px; }
 @media (prefers-reduced-motion: reduce) { .more__hint::after { transition: none; } }
 /* inside product cards */
 .more--card { border-top: 1px solid var(--ux-rule); margin-top: 10px; }
-.more--card > .more__sum { font: 600 13px/1.3 "Source Code Pro", ui-monospace, monospace; text-transform: uppercase; letter-spacing: .08em; }
+.more--card > .more__sum { font: 600 1rem/1.3 var(--ux-font, sans-serif); }
 /* a pill summary (short promises in a row) */
 .more--chip > .more__sum { display: inline-flex; padding: 0 16px; border: 1.5px solid var(--ux-rule); border-radius: 999px; background: var(--ux-surface); font-weight: 600; }
 .more--chip > .more__sum > .more__hint { font-size: 0; text-decoration: none; gap: 0; }
@@ -1309,55 +1257,53 @@ dialog.lookbook :focus-visible { outline-color: var(--ice); box-shadow: none; }
 .footer-credits a { color: var(--ice); }
 
 /* ===========================================================================
-   Dark theme: the same Chrome line on a near-black studio floor. Follows the system setting
+   Dark theme: the studio line on a warm near-black floor. Follows the system setting
    (prefers-color-scheme); [data-theme="light"] or "dark" on <html> forces one. Ratios
-   (WCAG 2.1): ink 15.9 on ground, 14.4 on surface-2; ink-2 10.0 / 9.1; ink-3 6.6 / 6.0;
-   ice-ink (links, focus) 10.6 on ground; ok 9.0, warn 9.4, bad 6.0 on ground; on-dark on
-   graphite 9.9. The 3D stage, the pattern sheets and the stills keep their own light studio
-   grey: they are pictures, not page.
+   (WCAG 2.1): ink 16.05 on ground, 13.4 on surface-2; ink-2 10.6 / 8.8; ink-3 6.9 / 5.8;
+   line-strong 4.2 on ground; ok 10.7, warn 10.9, error 8.3 on ground; on-dark on graphite
+   12.0. The wordmark sits on a small ivory plate (the file is unchanged). The 3D stage, the
+   pattern sheets and the stills keep their own light field: they are pictures, not page.
    =========================================================================== */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
-    --ground: #111317; --ground-2: #1A1D23; --surface: #171A1F; --surface-2: #1F232A;
-    --ink: #EEF1F4; --ink-2: #C3C9D1; --ink-3: #A0A8B2;
-    --line: #353B45; --line-strong: #808A96;
-    --graphite: #3A414C; --graphite-2: #4A525F; --on-dark: #F3F5F7; --on-dark-2: #C3C9D1;
-    --ice-ink: #7FD8E6; --ice-soft: #17363D; --signal: #FF8A98; --signal-soft: #3A1A20;
-    --ok: #6FD9A2; --warn: #F0BF5C;
-    --shadow: 0 1px 0 rgba(255, 255, 255, .04) inset, 0 12px 24px -18px rgba(0, 0, 0, .9);
-    --ux-focus: var(--ice-ink); --ux-primary: #EEF1F4; --ux-on-primary: #14171C;
+    --ground: #141312; --ground-2: #1F1E1B; --surface: #1D1C1A; --surface-2: #262421;
+    --ink: #F2EEE7; --ink-2: #C9C3B9; --ink-3: #A39D93; --on-ink: #141312;
+    --line: #3A3733; --line-strong: #7D776E; --silver-ink: #B3B7BC;
+    --ok: #6FD9A2; --warn: #F0BF5C; --error: #FF8A98; --error-soft: #3A1A20;
+    --graphite: #2E2C29; --graphite-2: #3A3834; --on-dark: #F2EEE7; --on-dark-2: #C9C3B9;
+    --shadow: 0 12px 24px -18px rgba(0, 0, 0, .9); --shadow-sheet: 0 18px 40px -20px rgba(0, 0, 0, .9);
   }
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --ground: #111317; --ground-2: #1A1D23; --surface: #171A1F; --surface-2: #1F232A;
-  --ink: #EEF1F4; --ink-2: #C3C9D1; --ink-3: #A0A8B2;
-  --line: #353B45; --line-strong: #808A96;
-  --graphite: #3A414C; --graphite-2: #4A525F; --on-dark: #F3F5F7; --on-dark-2: #C3C9D1;
-  --ice-ink: #7FD8E6; --ice-soft: #17363D; --signal: #FF8A98; --signal-soft: #3A1A20;
-  --ok: #6FD9A2; --warn: #F0BF5C;
-  --shadow: 0 1px 0 rgba(255, 255, 255, .04) inset, 0 12px 24px -18px rgba(0, 0, 0, .9);
-  --ux-focus: var(--ice-ink); --ux-primary: #EEF1F4; --ux-on-primary: #14171C;
+  --ground: #141312; --ground-2: #1F1E1B; --surface: #1D1C1A; --surface-2: #262421;
+  --ink: #F2EEE7; --ink-2: #C9C3B9; --ink-3: #A39D93; --on-ink: #141312;
+  --line: #3A3733; --line-strong: #7D776E; --silver-ink: #B3B7BC;
+  --ok: #6FD9A2; --warn: #F0BF5C; --error: #FF8A98; --error-soft: #3A1A20;
+  --graphite: #2E2C29; --graphite-2: #3A3834; --on-dark: #F2EEE7; --on-dark-2: #C9C3B9;
+  --shadow: 0 12px 24px -18px rgba(0, 0, 0, .9); --shadow-sheet: 0 18px 40px -20px rgba(0, 0, 0, .9);
 }
-/* the few light colours written into rules, for both ways of asking for dark */
+/* the few colours written into rules, for both ways of asking for dark */
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) body { background-image: radial-gradient(ellipse 60% 40% at 85% 0%, rgba(127, 216, 230, .06), transparent 70%), linear-gradient(rgba(255, 255, 255, .025) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, .025) 1px, transparent 1px); }
-  :root:not([data-theme="light"]) .masthead { background: rgba(17, 19, 23, .88); }
-  :root:not([data-theme="light"]) :focus-visible { box-shadow: 0 0 0 5px var(--ground); }
+  :root:not([data-theme="light"]) .masthead { background: rgba(20, 19, 18, .9); }
+  :root:not([data-theme="light"]) :focus-visible { box-shadow: 0 0 0 8px var(--ground); }
   :root:not([data-theme="light"]) :is(.designer, .collective-start) { background: var(--surface-2); }
-  :root:not([data-theme="light"]) .fit-card, :root:not([data-theme="light"]) .bands, :root:not([data-theme="light"]) .footer { background: #23272E; }
-  :root:not([data-theme="light"]) .btn.primary { background: #EEF1F4; border-color: #EEF1F4; color: #14171C; box-shadow: inset 0 -2px 0 #0B6477; }
-  :root:not([data-theme="light"]) .btn.primary:hover { background: #FFFFFF; border-color: #FFFFFF; color: #14171C; }
-  :root:not([data-theme="light"]) .footer-stamp { box-shadow: 0 0 0 1px #353B45, 0 0 0 2px #C8A866, 0 12px 26px -12px rgba(0, 0, 0, .7); }
-  :root:not([data-theme="light"]) .wordmark, :root:not([data-theme="light"]) .signoff-wordmark { filter: invert(1) hue-rotate(180deg) brightness(1.1); }
-  :root:not([data-theme="light"]) #agent-app { --ns-bg: #1F232A; --ns-fg: #EEF1F4; --ns-primary: #EEF1F4; --ns-accent: #0B6477; --ns-border: #353B45; --ns-panelbg: #1F232A; --ns-msgbg: #2A2F37; --ns-muted: #A0A8B2; }
-  :root:not([data-theme="light"]) #agent-app .ns-send, :root:not([data-theme="light"]) #agent-app .ns-settings-body button:not(.ghost), :root:not([data-theme="light"]) #agent-app .ns-consent-actions button:not(.ghost), :root:not([data-theme="light"]) #agent-app .ns-w-btn:not(.ghost) { color: #14171C; background: #EEF1F4; border-color: #EEF1F4; }
+  :root:not([data-theme="light"]) :is(.fit-card, .bands, .footer) { background: #24221F; }
+  :root:not([data-theme="light"]) .btn.primary { background: var(--ink); border-color: var(--ink); color: var(--on-ink); box-shadow: none; }
+  :root:not([data-theme="light"]) .btn.primary:hover { background: #FFFFFF; border-color: #FFFFFF; color: var(--on-ink); }
+  :root:not([data-theme="light"]) .footer-stamp { box-shadow: 0 0 0 1px var(--line), 0 0 0 2px var(--silver), 0 12px 26px -12px rgba(0, 0, 0, .7); }
+  :root:not([data-theme="light"]) :is(.wordmark, .signoff-wordmark) { filter: none; background: #F6F2EA; border-radius: 8px; padding: 4px 10px; object-fit: contain; }
+  :root:not([data-theme="light"]) #agent-app { --ns-bg: #262421; --ns-fg: #F2EEE7; --ns-primary: #F2EEE7; --ns-accent: #C9C3B9; --ns-border: #3A3733; --ns-panelbg: #262421; --ns-msgbg: #2F2D2A; --ns-muted: #A39D93; }
+  :root:not([data-theme="light"]) #agent-app :is(.ns-send, .ns-settings-body button:not(.ghost), .ns-consent-actions button:not(.ghost), .ns-w-btn:not(.ghost)) { color: #141312; background: #F2EEE7; border-color: #F2EEE7; }
 }
-:root[data-theme="dark"] body { background-image: radial-gradient(ellipse 60% 40% at 85% 0%, rgba(127, 216, 230, .06), transparent 70%), linear-gradient(rgba(255, 255, 255, .025) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, .025) 1px, transparent 1px); }
-:root[data-theme="dark"] .masthead { background: rgba(17, 19, 23, .88); }
-:root[data-theme="dark"] :focus-visible { box-shadow: 0 0 0 5px var(--ground); }
+:root[data-theme="dark"] .masthead { background: rgba(20, 19, 18, .9); }
+:root[data-theme="dark"] :focus-visible { box-shadow: 0 0 0 8px var(--ground); }
 :root[data-theme="dark"] :is(.designer, .collective-start) { background: var(--surface-2); }
-:root[data-theme="dark"] :is(.fit-card, .bands, .footer) { background: #23272E; }
-:root[data-theme="dark"] .btn.primary { background: #EEF1F4; border-color: #EEF1F4; color: #14171C; box-shadow: inset 0 -2px 0 #0B6477; }
-:root[data-theme="dark"] .wordmark, :root[data-theme="dark"] .signoff-wordmark { filter: invert(1) hue-rotate(180deg) brightness(1.1); }
+:root[data-theme="dark"] :is(.fit-card, .bands, .footer) { background: #24221F; }
+:root[data-theme="dark"] .btn.primary { background: var(--ink); border-color: var(--ink); color: var(--on-ink); box-shadow: none; }
+:root[data-theme="dark"] .btn.primary:hover { background: #FFFFFF; border-color: #FFFFFF; color: var(--on-ink); }
+:root[data-theme="dark"] .footer-stamp { box-shadow: 0 0 0 1px var(--line), 0 0 0 2px var(--silver), 0 12px 26px -12px rgba(0, 0, 0, .7); }
+:root[data-theme="dark"] :is(.wordmark, .signoff-wordmark) { filter: none; background: #F6F2EA; border-radius: 8px; padding: 4px 10px; object-fit: contain; }
+:root[data-theme="dark"] #agent-app { --ns-bg: #262421; --ns-fg: #F2EEE7; --ns-primary: #F2EEE7; --ns-accent: #C9C3B9; --ns-border: #3A3733; --ns-panelbg: #262421; --ns-msgbg: #2F2D2A; --ns-muted: #A39D93; }
+:root[data-theme="dark"] #agent-app :is(.ns-send, .ns-settings-body button:not(.ghost), .ns-consent-actions button:not(.ghost), .ns-w-btn:not(.ghost)) { color: #141312; background: #F2EEE7; border-color: #F2EEE7; }

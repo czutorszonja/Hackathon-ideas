@@ -167,7 +167,8 @@ test("the DIY kit has a zip for each leg and each sleeve, and interfacing only f
   const page = new StudioPage();
   page.usePreset("wide-legs");
   const kit = page.getState().diyKit.map((k) => k.item);
-  assert.ok(kit.some((k) => /^2 × reversible separating zip, 75 cm, custom cut$/.test(k)), kit.join(" | "));
+  // the trouser-leg join of band A (the starter body's skirts-and-shorts band): 69 cm
+  assert.ok(kit.some((k) => /^2 × reversible separating zip, 69 cm, custom cut$/.test(k)), kit.join(" | "));
   assert.ok(kit.includes("Thread and interfacing"));
   assert.match(page.getState().diyKit.find((k) => k.item === "Thread and interfacing").why, /waistband$/);
   // sleeves alone, to zip onto a collective bodice: a pair of zips, and nothing to interface

@@ -47,7 +47,9 @@
      "depthCm": 1.4,
      "stitchedCm": 8
     },
-    "slits": []
+    "slits": [],
+    "wrapZip": "none",
+    "hemLip": false
    },
    "shape3dDesign": {
     "v": 2,
@@ -111,7 +113,9 @@
      "depthCm": 1.4,
      "stitchedCm": 8
     },
-    "slits": []
+    "slits": [],
+    "wrapZip": "none",
+    "hemLip": false
    },
    "shape3dDesign": {
     "v": 2,
@@ -175,7 +179,9 @@
      "depthCm": 1.4,
      "stitchedCm": 8
     },
-    "slits": []
+    "slits": [],
+    "wrapZip": "none",
+    "hemLip": false
    },
    "shape3dDesign": {
     "v": 2,
@@ -241,7 +247,9 @@
      "depthCm": 1.4,
      "stitchedCm": 8
     },
-    "slits": []
+    "slits": [],
+    "wrapZip": "none",
+    "hemLip": false
    },
    "shape3dDesign": {
     "v": 2,
@@ -307,7 +315,9 @@
      "depthCm": 2,
      "stitchedCm": 8
     },
-    "slits": []
+    "slits": [],
+    "wrapZip": "none",
+    "hemLip": false
    },
    "shape3dDesign": {
     "v": 2,
@@ -373,7 +383,9 @@
      "depthCm": 1.4,
      "stitchedCm": 12
     },
-    "slits": []
+    "slits": [],
+    "wrapZip": "none",
+    "hemLip": false
    },
    "shape3dDesign": {
     "v": 2,
@@ -448,7 +460,9 @@
       "at": "cf",
       "heightCm": 18
      }
-    ]
+    ],
+    "wrapZip": "none",
+    "hemLip": false
    },
    "shape3dDesign": {
     "v": 2,
@@ -528,7 +542,9 @@
       "at": "cb",
       "heightCm": 18
      }
-    ]
+    ],
+    "wrapZip": "none",
+    "hemLip": false
    },
    "shape3dDesign": {
     "v": 2,
@@ -608,7 +624,9 @@
       "at": "left",
       "heightCm": 18
      }
-    ]
+    ],
+    "wrapZip": "none",
+    "hemLip": false
    },
    "shape3dDesign": {
     "v": 2,
@@ -688,7 +706,9 @@
       "at": "right",
       "heightCm": 18
      }
-    ]
+    ],
+    "wrapZip": "none",
+    "hemLip": false
    },
    "shape3dDesign": {
     "v": 2,
@@ -768,7 +788,9 @@
       "at": "left-front",
       "heightCm": 18
      }
-    ]
+    ],
+    "wrapZip": "none",
+    "hemLip": false
    },
    "shape3dDesign": {
     "v": 2,
@@ -848,7 +870,9 @@
       "at": "right-front",
       "heightCm": 18
      }
-    ]
+    ],
+    "wrapZip": "none",
+    "hemLip": false
    },
    "shape3dDesign": {
     "v": 2,
@@ -928,7 +952,9 @@
       "at": "cb",
       "heightCm": 20
      }
-    ]
+    ],
+    "wrapZip": "none",
+    "hemLip": false
    },
    "shape3dDesign": {
     "v": 2,
@@ -946,6 +972,195 @@
       "heightCm": 20
      }
     ]
+   }
+  }
+ },
+ {
+  "id": "skirt-base|wrapZip=left",
+  "kind": "skirt-base",
+  "field": "wrapZip",
+  "value": "left",
+  "status": "D",
+  "phase": "A2",
+  "design": {
+   "name": "Fixture skirt-base",
+   "brief": {
+    "concept": "Fixture for skirt-base wrapZip left.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "skirt-base",
+     "cut": {
+      "wrapZip": "left"
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 0,
+   "cut": {
+    "wrapZip": "left"
+   },
+   "resolved": {
+    "pleats": {
+     "style": "none",
+     "count": 28,
+     "depthCm": 1.4,
+     "stitchedCm": 8
+    },
+    "slits": [],
+    "wrapZip": "left",
+    "hemLip": false
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "skirt-base",
+    "drape": "medium",
+    "pleats": {
+     "style": "none",
+     "count": 28,
+     "depthCm": 1.4,
+     "stitchedCm": 8
+    },
+    "slits": [],
+    "wrapZip": "left"
+   }
+  }
+ },
+ {
+  "id": "skirt-base|wrapZip=right",
+  "kind": "skirt-base",
+  "field": "wrapZip",
+  "value": "right",
+  "status": "D",
+  "phase": "A2",
+  "design": {
+   "name": "Fixture skirt-base",
+   "brief": {
+    "concept": "Fixture for skirt-base wrapZip right.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "skirt-base",
+     "cut": {
+      "wrapZip": "right"
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 0,
+   "cut": {
+    "wrapZip": "right"
+   },
+   "resolved": {
+    "pleats": {
+     "style": "none",
+     "count": 28,
+     "depthCm": 1.4,
+     "stitchedCm": 8
+    },
+    "slits": [],
+    "wrapZip": "right",
+    "hemLip": false
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "skirt-base",
+    "drape": "medium",
+    "pleats": {
+     "style": "none",
+     "count": 28,
+     "depthCm": 1.4,
+     "stitchedCm": 8
+    },
+    "slits": [],
+    "wrapZip": "right"
+   }
+  }
+ },
+ {
+  "id": "skirt-base|hemLip=true",
+  "kind": "skirt-base",
+  "field": "hemLip",
+  "value": "true",
+  "status": "D",
+  "phase": "A2",
+  "design": {
+   "name": "Fixture skirt-base",
+   "brief": {
+    "concept": "Fixture for skirt-base hemLip true.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "skirt-base",
+     "cut": {
+      "hemLip": true
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 0,
+   "cut": {
+    "hemLip": true
+   },
+   "resolved": {
+    "pleats": {
+     "style": "none",
+     "count": 28,
+     "depthCm": 1.4,
+     "stitchedCm": 8
+    },
+    "slits": [],
+    "wrapZip": "none",
+    "hemLip": true
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "skirt-base",
+    "drape": "medium",
+    "pleats": {
+     "style": "none",
+     "count": 28,
+     "depthCm": 1.4,
+     "stitchedCm": 8
+    },
+    "slits": [],
+    "hemLip": true
    }
   }
  }

@@ -177,10 +177,11 @@ test("typed figures survive a units switch and other changes, and save exactly",
   await page.fill("#m-bust", "101");
   await page.check("input[name=units][value=in]", { force: true });
   assert.equal(await page.inputValue("#m-bust"), "39.8");
-  assert.equal(await page.inputValue("#m-waist"), "28.3");
+  // the starter body's 65 cm waist (the display figure) in inches
+  assert.equal(await page.inputValue("#m-waist"), "25.6");
   await page.check("input[name=units][value=cm]", { force: true });
   assert.equal(await page.inputValue("#m-bust"), "101");
-  assert.equal(await page.inputValue("#m-waist"), "72");
+  assert.equal(await page.inputValue("#m-waist"), "65");
   // a change elsewhere on the page leaves a typed, unsaved figure alone
   await page.fill("#m-hip", "103");
   await otherChip(page).click();
@@ -190,7 +191,7 @@ test("typed figures survive a units switch and other changes, and save exactly",
   const m = (await appState(page)).measurements;
   assert.equal(m.bust, 101);
   assert.equal(m.hip, 103);
-  assert.equal(m.waist, 72);
+  assert.equal(m.waist, 65);
   await context.close();
 });
 
@@ -248,9 +249,9 @@ test("Start again clears the work and Undo brings it back, until something else 
   await page.waitForTimeout(900);
   assert.equal(await page.textContent("#fit-summary-live"), summary);
   let st = await appState(page);
-  assert.equal(st.measurements.bust, 92);
+  assert.equal(st.measurements.bust, 87); // the starter body (the display figure)
   assert.deepEqual(st.outfit.modules.map((x) => x.kind), opening, "back to the opening look (PRESETS[0])");
-  assert.equal(await page.inputValue("#m-bust"), "92");
+  assert.equal(await page.inputValue("#m-bust"), "87");
   assert.match(await page.textContent("#measure-msg"), /^Started again/);
   await page.click("#undo-forget");
   await page.waitForFunction(() => document.querySelector("#undo-forget").hidden);

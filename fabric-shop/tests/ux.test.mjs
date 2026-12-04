@@ -50,9 +50,9 @@ test("the kit's CSS block is the studio's, and reads only its own tokens", () =>
   for (const v of kit.match(/var\(--[\w-]+/g)) assert.match(v, /var\(--(ux-[\w-]+|head-h|bar-h)$/, v);
   const studio = new URL("../../studio/styles.css", import.meta.url);
   if (existsSync(studio)) assert.equal(kit, block(readFileSync(studio, "utf8")), "The ux-kit block differs from the studio's.");
-  // the shop keeps its own palette: the kit's tokens map to slate, pearl grey and ice
-  assert.match(CSS, /--ux-primary: var\(--slate-900\);/);
-  assert.match(CSS, /--ux-focus: var\(--focus\);/);
+  // the shop keeps its own accent: the kit's primary is the shop's slate, focus is ink
+  assert.match(CSS, /--ux-primary: var\(--primary\);/);
+  assert.match(CSS, /--ux-focus: var\(--ink\);/);
 });
 
 test("Filters opens the selects in place, and the pairs chip sets the same Good for filter", () => {

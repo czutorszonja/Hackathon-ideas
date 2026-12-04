@@ -4,7 +4,11 @@
 //   chrome "Liquid chrome"  clean mirror lamé with soft vertical folds
 //   flow   "Mercury"        liquid-metal contour bands
 //   holo   "Pearl holo"     a pearl ground with a soft pastel film
+//   relief "Liquid-silver relief"  the thorn line work raised in polished metal (an accent)
 //   plain                   no texture (the preview's weave bump, a matte finish)
+//
+// The luxe fabrics (satin, duchess, leather, crepe, organza) and the metals (silver, gold) are
+// flat colours with a small relief tile (luxe-materials.js); FINISHES holds every finish's light.
 //
 // Every tile is seamless (motifs are drawn at the 9 wrapped offsets, noise is periodic,
 // blurs are padded). uv units are cloth centimetres, so a texture's repeat is 1 / period.
@@ -17,16 +21,66 @@
 // textures hold the plain ground colour with a chrome finish, and `ready` resolves once
 // the real tile is in place.
 
-/** How each face catches the light (the 3D preview's per-face material parameters). */
+import { drawFabricRelief, FABRIC_FINISHES } from './luxe-materials.js';
+
+/**
+ * How each face catches the light (the 3D preview's per-face material parameters).
+ *
+ *   metal, rough      metalness and roughness (a texture's fx map overrides them per texel)
+ *   irid, coat        iridescence and clearcoat amounts; coatRough the clearcoat roughness
+ *   sheen             the soft rim glow of a pile or a satin (0..1); sheenRough its spread
+ *   aniso             anisotropic highlight (0..1), stretched down the grain (rolling satin light)
+ *   spec              dielectric specular intensity (1 = a smooth fibre, lower for a matte wool)
+ *   alpha             1 opaque; less for a sheer (organza)
+ *   bump              relief strength of the face's height tile
+ *   base              a metal's own colour (the face colour is ignored), or null
+ *   smooth            smooth the cloth's normals (a clean reflective face shows every dent)
+ *
+ * The luxe finishes (silk satin, duchess satin, leather, fine wool crepe, silk organza,
+ * polished silver, soft gold, liquid-silver relief) are flat colours of the face, plus a small
+ * relief tile (luxe-materials.js); relief has its own drawn tile (raised liquid-metal line work).
+ */
+const F = (o) => Object.freeze({ metal: 0, rough: 0.6, irid: 0, coat: 0, coatRough: 0.1, sheen: 0, sheenRough: 0.45, aniso: 0, spec: 1, alpha: 1, bump: 0.08, base: null, smooth: false, ...o });
 export const FINISHES = Object.freeze({
-  thorn: Object.freeze({ metal: 0.75, rough: 0.40, irid: 0, coat: 1, coatRough: 0.06, sheen: 0, bump: 1.2 }),
-  chrome: Object.freeze({ metal: 1.0, rough: 0.18, irid: 0, coat: 0, coatRough: 0.1, sheen: 0, bump: 0.25 }),
-  flow: Object.freeze({ metal: 0.9, rough: 0.2, irid: 0, coat: 0.4, coatRough: 0.10, sheen: 0, bump: 0.2 }),
-  holo: Object.freeze({ metal: 0.35, rough: 0.18, irid: 0.5, coat: 0.6, coatRough: 0.12, sheen: 0, bump: 0.1 }),
-  plain: Object.freeze({ metal: 0, rough: 0.60, irid: 0, coat: 0, coatRough: 0.1, sheen: 0.5, bump: 0.08 }),
+  thorn: F({ metal: 0.75, rough: 0.40, coat: 1, coatRough: 0.06, bump: 1.2, smooth: true }),
+  chrome: F({ metal: 1.0, rough: 0.18, bump: 0.25, smooth: true }),
+  flow: F({ metal: 0.9, rough: 0.2, coat: 0.4, coatRough: 0.10, bump: 0.2, smooth: true }),
+  holo: F({ metal: 0.35, rough: 0.18, irid: 0.5, coat: 0.6, coatRough: 0.12, bump: 0.1, smooth: true }),
+  plain: F({ rough: 0.66, sheen: 0.5, sheenRough: 0.5, spec: 0.7, bump: 0.08 }),
+  // ---- luxe ----
+  // silk satin: a fluid charmeuse, soft long highlights that roll down the grain
+  // (looks round 2: a tighter, brighter highlight band that rolls down the folds seen straight on)
+  satin: F({ rough: 0.24, sheen: 0.32, sheenRough: 0.3, aniso: 0.82, spec: 1, bump: 0.025, smooth: true }),
+  // duchess satin: heavier and crisper, a broader, brighter highlight, less rim glow
+  // (looks round 1: a little softer than lacquer, so a dark duchess reads as silk, not latex)
+  // (looks round 2: rougher and less specular again, so oxblood and black read as heavy silk, not latex)
+  duchess: F({ rough: 0.5, sheen: 0.55, sheenRough: 0.45, aniso: 0.45, spec: 0.62, bump: 0.05, smooth: true }),
+  // leather: a lacquered nappa, a soft clearcoat over a low-roughness hide with a fine grain
+  leather: F({ rough: 0.6, coat: 0.2, coatRough: 0.4, spec: 0.7, bump: 0.2, smooth: true }),
+  // fine wool crepe: matte, the micro pebble of the yarn, a whisper of rim light
+  crepe: F({ rough: 0.88, sheen: 0.25, sheenRough: 0.75, spec: 0.35, bump: 0.32 }),
+  // silk organza: a crisp sheer with a little lustre
+  organza: F({ rough: 0.4, sheen: 0.6, sheenRough: 0.35, spec: 0.8, alpha: 0.46, bump: 0.03 }),
+  // polished silver and soft gold: accents (a bodice, a collar, a cuff), their own colour
+  silver: F({ metal: 1, rough: 0.14, spec: 1, bump: 0, base: '#E4E5E7', smooth: true }),
+  gold: F({ metal: 1, rough: 0.2, spec: 1, bump: 0, base: '#E2C48E', smooth: true }),
+  // liquid silver lame: a metal-coated silk, polished but soft, its highlights stretched down the
+  // grain like satin (the cloth of a liquid-silver sheath; mirror silver on a skirt read as chrome)
+  lame: F({ metal: 1, rough: 0.2, aniso: 0.7, spec: 1, bump: 0.015, base: '#D9DBDE', smooth: true }),
+  // liquid-silver relief: polished metal with raised, organic poured line work
+  relief: F({ metal: 1, rough: 0.2, coat: 0.5, coatRough: 0.05, bump: 2.2, base: '#DCDEE1', smooth: true }),
 });
 
-export const FINISH_PRINTS = Object.freeze(['thorn', 'flow', 'chrome', 'holo']);
+/** Finishes with a drawn colour tile (the face's colour is in the texture). */
+export const FINISH_PRINTS = Object.freeze(['thorn', 'flow', 'chrome', 'holo', 'relief']);
+/** Every finish id the preview draws, in the order the page should offer them. */
+export const ALL_FINISHES = Object.freeze(['plain', 'satin', 'duchess', 'leather', 'crepe', 'organza', 'silver', 'gold', 'lame', 'relief', 'thorn', 'flow', 'chrome', 'holo']);
+/** Names for the page ("Silk satin in ivory"). */
+export const FINISH_NAMES = Object.freeze({
+  plain: 'Matte', satin: 'Silk satin', duchess: 'Duchess satin', leather: 'Leather', crepe: 'Wool crepe',
+  organza: 'Silk organza', silver: 'Polished silver', gold: 'Soft gold', lame: 'Liquid silver lame', relief: 'Liquid-silver relief',
+  thorn: 'Liquid thorn', flow: 'Mercury', chrome: 'Liquid chrome', holo: 'Pearl holo',
+});
 
 // the pastel film of the holo face: no green and no orange
 const HOLO_PASTELS = ['#CDBFEA', '#BFD8F2', '#B5E3DF', '#F1CBD3'];
@@ -349,6 +403,50 @@ function buildHolo(colors) {
   return { map: done(A), fx: null, bump: done(H) };
 }
 
+/**
+ * Liquid-silver relief: the thorn line work as raised poured metal on a polished ground. Every
+ * texel is metal; the ground is a soft polish (roughness 0.22), the lines a mirror with a clear
+ * coat, a faint occlusion where they rise from the ground. A warm light face colour pours it in
+ * soft gold, any other in silver.
+ */
+export function reliefMetal(colors = []) {
+  const [r, g, b] = hexRgb(colors[0], '#ADB1B6');
+  const warm = r - b > 28 && (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255 > 0.45;
+  return warm ? FINISHES.gold.base : FINISHES.relief.base;
+}
+function buildRelief(colors, S, periodCm) {
+  const pxPerCm = S / periodCm;
+  const k = S / 768;
+  const mask = drawThornMask(S, pxPerCm, 4049);
+  const soft = blurTile(mask, S, 9 * k);
+  const crest = blurTile(mask, S, 3.5 * k);
+  const folds = makeFolds(seeded(77));
+  const mI = mask.getContext('2d').getImageData(0, 0, S, S).data;
+  const sI = soft.getContext('2d').getImageData(0, 0, S, S).data;
+  const cI = crest.getContext('2d').getImageData(0, 0, S, S).data;
+  const A = newTile(S); const Fx = newTile(S); const H = newTile(S);
+  const base = hexRgb(reliefMetal(colors));
+  for (let y = 0; y < S; y++) {
+    for (let x = 0; x < S; x++) {
+      const i = (y * S + x) * 4;
+      const m = mI[i + 3] / 255; const s = sI[i + 3] / 255; const cr = cI[i + 3] / 255;
+      const ridge = folds(x / S, y / S);
+      const occl = 0.38 * Math.min(1, Math.max(0, s - m) * 2.4);
+      const tone = (0.93 + 0.06 * ridge) * (1 - occl) * (1 - m) + (1.0 + 0.04 * cr) * m;
+      for (let ch = 0; ch < 3; ch++) A.img.data[i + ch] = clamp255(base[ch] * tone);
+      A.img.data[i + 3] = 255;
+      Fx.img.data[i] = 255;                                         // metal everywhere
+      Fx.img.data[i + 1] = Math.round(255 * (0.22 + (0.07 - 0.22) * cr)); // polished ground, mirror crest
+      Fx.img.data[i + 2] = Math.round(255 * Math.min(1, cr * 1.2));  // clearcoat on the lines
+      Fx.img.data[i + 3] = 255;
+      const h = 0.06 * ridge + 0.5 * s + 0.44 * cr * cr;
+      H.img.data[i] = H.img.data[i + 1] = H.img.data[i + 2] = clamp255(255 * h);
+      H.img.data[i + 3] = 255;
+    }
+  }
+  return { map: done(A), fx: done(Fx), bump: done(H) };
+}
+
 /** The thorn tile size: 768 px on desktop, 512 px on phones. */
 export function thornSize() {
   try {
@@ -357,7 +455,7 @@ export function thornSize() {
   return 768;
 }
 
-const PERIODS = { thorn: [44, 44], chrome: [48, 40], flow: [26, 26], holo: [30, 30] };
+const PERIODS = { thorn: [44, 44], chrome: [48, 40], flow: [26, 26], holo: [30, 30], relief: [40, 40] };
 
 /**
  * The canvases of one face, drawn now (no THREE): { map, fx|null, bump, periodCm,
@@ -368,6 +466,7 @@ export function drawFinish(print, colors = [], { size } = {}) {
   const [periodCm, bumpPeriodCm] = PERIODS[print];
   const cs = Array.isArray(colors) ? colors : [];
   const tiles = print === 'thorn' ? buildThorn(cs, size || thornSize(), periodCm)
+    : print === 'relief' ? buildRelief(cs, size || Math.min(512, thornSize()), periodCm)
     : print === 'chrome' ? buildChrome(cs)
       : print === 'flow' ? buildFlow(cs)
         : buildHolo(cs);
@@ -404,6 +503,7 @@ function disposeEntry(e) {
  * face's textures are disposed, and three uploads them again if they are still in use).
  */
 export function finishTextures(print, colors, THREE, { size, anisotropy = 1 } = {}) {
+  if (FABRIC_FINISHES.includes(print)) return fabricTextures(print, THREE, anisotropy);
   if (!FINISH_PRINTS.includes(print) || !hasCanvas() || !THREE) return null;
   const cs = (Array.isArray(colors) ? colors : []).map(String);
   const sz = print === 'thorn' ? (size || thornSize()) : 0;
@@ -466,6 +566,28 @@ export function finishTextures(print, colors, THREE, { size, anisotropy = 1 } = 
     cache.delete(oldKey);
     disposeEntry(old);
   }
+  return entry;
+}
+
+// the relief tiles of the luxe fabrics: one per finish, whatever the colour (the colour is a tint)
+const fabricCache = new Map();
+/**
+ * A luxe fabric face (satin, duchess, leather, crepe, organza): { map: null, fx: null, bump,
+ * periodCm, bumpPeriodCm, finish, ready } or null without a document. The face colour is a tint.
+ */
+function fabricTextures(print, THREE, anisotropy) {
+  if (!hasCanvas() || !THREE) return null;
+  if (fabricCache.has(print)) return fabricCache.get(print);
+  const d = drawFabricRelief(print);
+  if (!d) return null;
+  const t = new THREE.CanvasTexture(d.bump);
+  t.colorSpace = THREE.NoColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(1 / d.periodCm, 1 / d.periodCm);
+  t.anisotropy = anisotropy;
+  const entry = { map: null, fx: null, bump: t, periodCm: d.periodCm, bumpPeriodCm: d.periodCm, finish: FINISHES[print], placeholder: false, fabric: true };
+  entry.ready = Promise.resolve(entry);
+  fabricCache.set(print, entry);
   return entry;
 }
 

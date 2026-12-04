@@ -833,16 +833,17 @@ class AgentifiedSiteTest {
     const before = App.page.getState();
     const state = (await read({})).result;
     assert.deepEqual(state, before);
-    // The cargo set, drafted in band B for the starter body.
+    // The cargo set, drafted for the starter body (the display figure, 175/87/65/93): band B on
+    // top (bust 87), band A below (waist 65, hip 93).
     assert.deepEqual(state.outfit.modules.map((m) => m.kind), ["bodice", "sleeve", "shorts-base", "trouser-leg"]);
-    assert.equal(state.fit.band, "B");
-    assert.deepEqual(state.fit.groups.top.takeInCm, {bust: 4, waist: 6});
-    assert.deepEqual(state.fit.groups.bottom.roomToGrowCm, {waist: 6, hip: 6});
+    assert.equal(state.fit.band, "B and A");
+    assert.deepEqual(state.fit.groups.top.takeInCm, {bust: 9, waist: 13});
+    assert.deepEqual(state.fit.groups.bottom.roomToGrowCm, {waist: 3, hip: 1});
     assert.ok(state.outfit.joinChecks.every((j) => j.ok));
     assert.deepEqual(state.outfit.missing, []);
-    // Joins are the standard's circumferences for band B.
+    // Joins are the standard's circumferences: sleeves in band B, trouser legs in band A.
     assert.equal(state.outfit.modules[1].joins[0].circumferenceCm, 37);
-    assert.equal(state.outfit.modules[3].joins[0].circumferenceCm, 75);
+    assert.equal(state.outfit.modules[3].joins[0].circumferenceCm, 69);
     const receipt = await estimate({
       measurements: state.measurements,
       modules: state.outfit.modules.map((m) => ({kind: m.kind, options: m.options})),
@@ -852,7 +853,7 @@ class AgentifiedSiteTest {
     const e = receipt.result;
     assert.equal(e.ok, true);
     assert.deepEqual(e.modules.map((m) => m.finished), state.outfit.modules.map((m) => m.finished));
-    assert.deepEqual(e.modules.map((m) => m.band), ["B", "B", "B", "B"]);
+    assert.deepEqual(e.modules.map((m) => m.band), ["B", "B", "A", "A"]);
     assert.equal(e.fabric.side1Metres, state.fabric.side1Metres);
     assert.equal(e.fabric.side2Metres, state.fabric.side2Metres);
     assert.deepEqual(App.page.getState(), before, "A read changed the page.");
@@ -886,11 +887,11 @@ class AgentifiedSiteTest {
     assert.equal(r.ok, true);
     assert.equal(r.version, version + 1);
     assert.equal(r.fit.groups.top.band, "C");
-    assert.equal(r.fit.groups.bottom.band, "B");
-    assert.equal(r.fit.band, "C and B");
+    assert.equal(r.fit.groups.bottom.band, "A");
+    assert.equal(r.fit.band, "C and A");
     assert.equal(r.outfit.modules[0].band, "C");
     assert.equal(r.outfit.modules[1].joins[0].circumferenceCm, 40);
-    assert.equal(r.outfit.modules[2].band, "B");
+    assert.equal(r.outfit.modules[2].band, "A");
     assert.equal(r.measurements.upperArm, 29);
     r = (await fit({mode: "band", band: "D"})).result;
     assert.ok(r.outfit.modules.every((m) => m.band === "D"));
@@ -1024,7 +1025,9 @@ class AgentifiedSiteTest {
     assert.equal(r.preview.bodyChangeCm, 12);
     assert.ok(r.outfit.modules.some((m) => m.fitNow.status === "tight"));
     r = (await preview({bodyChangeCm: 0})).result;
-    assert.ok(r.outfit.modules.every((m) => m.fitNow.status === "fits"));
+    // on the starter body (65 cm waist) the band-B bodice stays loose at the waist even fully
+    // taken in (the page suggests made to measure); every other piece fits
+    assert.deepEqual(r.outfit.modules.map((m) => m.fitNow.status), ["loose", "fits", "fits", "fits"]);
     // The schema limits the slider; the page's own call refuses too.
     assert.equal(App.page.setPreview({bodyChangeCm: 20}).field, "bodyChangeCm");
     assert.equal(App.page.setFabric({widthCm: 20}).field, "widthCm");

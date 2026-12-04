@@ -8,7 +8,7 @@ import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import {
-  BAND_IDS, BagStore, DesignerShopPage, MAX_QUANTITY, MTM, bagHash, bagLinkProblem, catalogueProblems, joinOf, madeToMeasureJoinText, parseBagHash, publicCatalogue,
+  BAND_IDS, BagStore, DesignerShopPage, KINDS, MAX_QUANTITY, MTM, bagHash, bagLinkProblem, catalogueProblems, joinOf, madeToMeasureJoinText, parseBagHash, publicCatalogue,
 } from "../js/shop.js";
 import { STUDIO } from "../js/collective.js";
 import { PIECES, SHOP } from "../js/catalogue.js";
@@ -32,7 +32,7 @@ function find(test) {
 test("the catalogue follows the SZUGAR Fit Standard and the price rules", () => {
   assert.deepEqual(catalogueProblems(), []);
   assert.ok(PIECES.length >= 8 && PIECES.length <= 10, `${PIECES.length} pieces; the collective asks for 8 to 10.`);
-  assert.deepEqual([...new Set(PIECES.map((p) => p.kind))].sort(), Object.keys(MODULE_KINDS).sort(), "Every module kind is offered.");
+  assert.deepEqual([...new Set(PIECES.map((p) => p.kind))].sort(), Object.keys(KINDS).sort(), "Every kind the shop sells is offered."); // the shop's own KINDS: Fit Standard 0.2 adds the wrap extension, which shops do not sell
   for (const p of PIECES) {
     const base = MODULE_KINDS[p.kind].role === "base";
     for (const band of BAND_IDS) {
@@ -50,7 +50,7 @@ test("the catalogue follows the SZUGAR Fit Standard and the price rules", () => 
 test("catalogue.json is the published catalogue, written from js/catalogue.js", async () => {
   const published = JSON.parse(await readFile(new URL("../catalogue.json", import.meta.url), "utf8"));
   assert.deepEqual(published, publicCatalogue(), "Run node designers/sync.mjs to rewrite catalogue.json.");
-  assert.equal(published.standardVersion, "0.1");
+  assert.equal(published.standardVersion, "0.2");
   assert.deepEqual(Object.keys(published.designer), ["id", "name", "tagline", "origin", "network"]);
   for (const piece of published.pieces) {
     assert.deepEqual(Object.keys(piece), ["id", "name", "kind", "options", "faces", "bands", "madeToMeasure", "description"]);
@@ -70,7 +70,7 @@ test("search_pieces applies each filter and refuses unknown values", () => {
   const page = fresh();
   const all = page.searchPieces({});
   assert.equal(all.count, PIECES.length);
-  for (const kind of Object.keys(MODULE_KINDS)) {
+  for (const kind of Object.keys(KINDS)) {
     const r = page.searchPieces({ kind });
     assert.deepEqual(r.pieces.map((p) => p.id), PIECES.filter((p) => p.kind === kind).map((p) => p.id));
   }

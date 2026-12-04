@@ -36,6 +36,7 @@ import { draftSkirtBase, draftSkirtLength, SKIRT_LENGTH_DEFAULT_OPTIONS } from '
 import { draftShortsBase, draftTrouserLeg, TROUSER_LEG_DEFAULT_OPTIONS } from './shorts.js';
 import { draftBodice } from './bodice.js';
 import { draftSleeve } from './sleeve.js';
+import { draftWrap } from './wrap.js';
 import { validateCut, resolveCut, deriveOptions, design3d, pieceStatus, DRAPES } from '../design-spec.js';
 
 export { patternToSVG, patternToPrintTiles, estimateFabric, layoutToSVG, piecesOf, draftsOf };
@@ -48,13 +49,19 @@ export const MODULES = Object.freeze({
   'trouser-leg': Object.freeze({ label: 'Trouser legs', role: K['trouser-leg'].role, options: Object.freeze({ length: K['trouser-leg'].lengths, shape: K['trouser-leg'].shapes }), defaults: TROUSER_LEG_DEFAULT_OPTIONS }),
   'bodice': Object.freeze({ label: 'Bodice', role: K.bodice.role, options: Object.freeze({ neckline: K.bodice.necklines }), defaults: Object.freeze({ neckline: 'square' }) }),
   'sleeve': Object.freeze({ label: 'Sleeves', role: K.sleeve.role, options: Object.freeze({ length: K.sleeve.lengths, shape: K.sleeve.shapes }), defaults: Object.freeze({ length: 'wrist', shape: 'bishop' }) }),
+  // Fit Standard 0.2: the wrap zips onto a skirt base cut with a wrap zip (garments/wrap.js)
+  'wrap-extension': Object.freeze({ label: 'Wrap', role: K['wrap-extension'].role, options: Object.freeze({}), defaults: Object.freeze({}) }),
 });
-export const KINDS = Object.freeze(Object.keys(MODULES));
+// The six Standard kinds, an explicit list (the agent's outfit tools and the presets use it, so
+// registering a new module never grows their enums); DESIGN_KINDS adds the wrap.
+export const KINDS = Object.freeze(['skirt-base', 'skirt-length', 'shorts-base', 'trouser-leg', 'bodice', 'sleeve']);
+export const DESIGN_KINDS = Object.freeze([...KINDS, 'wrap-extension']);
 
 const DRAFTERS = {
   'skirt-base': draftSkirtBase, 'skirt-length': draftSkirtLength,
   'shorts-base': draftShortsBase, 'trouser-leg': draftTrouserLeg,
   'bodice': draftBodice, 'sleeve': draftSleeve,
+  'wrap-extension': draftWrap,
 };
 
 // Plain-English gaps when an extension has no base to attach to.
@@ -62,6 +69,7 @@ const MISSING = {
   'skirt-length': 'A skirt length needs a skirt base to zip onto.',
   'trouser-leg': 'Trouser legs need a shorts base to zip onto.',
   'sleeve': 'Sleeves need a bodice to zip onto.',
+  'wrap-zip': 'The wrap zips onto a skirt base cut with a wrap zip. Add the Lode mini base first.',
 };
 
 const NO_FIT_NOTE = 'No fit was chosen, so this is drafted made to measure from your measurements.';
@@ -70,7 +78,7 @@ const NO_FIT_NOTE = 'No fit was chosen, so this is drafted made to measure from 
 export function draftModule(kind, input = {}) {
   try {
     const spec = typeof kind === 'string' && Object.hasOwn(MODULES, kind) ? MODULES[kind] : null;
-    if (!spec) return refuse('kind', `Unknown piece "${typeof kind === 'symbol' ? kind.toString() : String(kind)}". Choose one of: ${KINDS.join(', ')}.`);
+    if (!spec) return refuse('kind', `Unknown piece "${typeof kind === 'symbol' ? kind.toString() : String(kind)}". Choose one of: ${DESIGN_KINDS.join(', ')}.`);
     const inp = input && typeof input === 'object' ? input : {};
     if (inp.cut != null) return draftDesigned(kind, spec, inp);
     if (inp.options != null && typeof inp.options !== 'object') return refuse('options', 'Options are not in the expected form.');
@@ -109,7 +117,9 @@ function draftDesigned(kind, spec, inp) {
   if (!al.ok) return al;
   const noFit = inp.fit == null;
   const fit = noFit ? { mode: 'measure' } : inp.fit;
-  const r = DRAFTERS[kind]({ measurements: inp.measurements, fit, options, allowances: { seamAllowanceCm: al.seamAllowanceCm, hemAllowanceCm: al.hemAllowanceCm }, design, drape });
+  // faces (Fit Standard 0.2): only the face options a drafter shapes the pattern by (edges); reversible false = one face
+  const faces = inp.faces && typeof inp.faces === 'object' ? inp.faces : null;
+  const r = DRAFTERS[kind]({ measurements: inp.measurements, fit, options, allowances: { seamAllowanceCm: al.seamAllowanceCm, hemAllowanceCm: al.hemAllowanceCm }, design, drape, ...(faces ? { faces } : {}), ...(inp.reversible === false ? { reversible: false } : {}) });
   if (!r || typeof r !== 'object') return refuse(null, `The ${spec.label.toLowerCase()} could not be drafted.`);
   if (!r.ok || !r.draft) return r;
   const d = r.draft;
@@ -150,10 +160,10 @@ export function draftOutfit(modules, ctx = {}) {
     const drafts = [];
     for (let i = 0; i < modules.length; i++) {
       const mod = modules[i];
-      if (!mod || typeof mod !== 'object' || typeof mod.kind !== 'string' || !Object.hasOwn(MODULES, mod.kind)) return { ...refuse(`modules[${i}].kind`, `Unknown piece "${mod && typeof mod === 'object' ? String(mod.kind) : String(mod)}". Choose one of: ${KINDS.join(', ')}.`), module: i };
+      if (!mod || typeof mod !== 'object' || typeof mod.kind !== 'string' || !Object.hasOwn(MODULES, mod.kind)) return { ...refuse(`modules[${i}].kind`, `Unknown piece "${mod && typeof mod === 'object' ? String(mod.kind) : String(mod)}". Choose one of: ${DESIGN_KINDS.join(', ')}.`), module: i };
       const r = mod.cut == null
         ? draftModule(mod.kind, { measurements: c.measurements, fit: mod.fit || c.fit, options: mod.options, allowances: c.allowances })
-        : draftModule(mod.kind, { measurements: c.measurements, fit: mod.fit || c.fit, cut: mod.cut, drape: mod.drape, allowances: c.allowances });
+        : draftModule(mod.kind, { measurements: c.measurements, fit: mod.fit || c.fit, cut: mod.cut, drape: mod.drape, allowances: c.allowances, ...(mod.faces ? { faces: mod.faces } : {}), ...(mod.reversible === false ? { reversible: false } : {}) });
       if (!r.ok) {
         const label = MODULES[mod.kind].label;
         // module refusals often name the piece already ("Skirt length: length must be…")
@@ -162,31 +172,38 @@ export function draftOutfit(modules, ctx = {}) {
       }
       drafts.push(r.draft);
     }
-    const joinChecks = [], missing = [], warnings = [], notes = [];
+    const joinChecks = [], missing = [], missingCodes = [], warnings = [], notes = [];
     if (c.fit == null && modules.some((m) => m.fit == null)) notes.push('No fit was chosen, so the outfit is drafted made to measure from your measurements. Choose a band (A–F) to draft it at the top of a band instead.');
     for (const d of drafts) {
       for (const j of d.joins || []) {
         if (j.side !== 'attaches') continue;
         const providers = drafts.filter((p) => p !== d && (p.joins || []).some((q) => q.side === 'provides' && q.join === j.join));
-        if (!providers.length) { missing.push(MISSING[j.join] || `${d.label} needs a base to attach to.`); continue; }
+        if (!providers.length) {
+          // a skirt base without a wrap zip: the wrap has nothing to zip onto (code missing-join)
+          const hasBase = j.join === 'wrap-zip' && drafts.some((p) => p.kind === 'skirt-base');
+          const why = hasBase ? 'This skirt base has no wrap zip, so the wrap has nothing to zip onto.' : (MISSING[j.join] || `${d.label} needs a base to attach to.`);
+          missing.push(why);
+          missingCodes.push({ kind: d.kind, join: j.join, code: hasBase ? 'missing-join' : 'slot', reason: why });
+          continue;
+        }
         const p = providers[0];
         const pj = p.joins.find((q) => q.side === 'provides' && q.join === j.join);
-        const cj = S.canJoin({ join: j.join, band: p.band }, { join: j.join, band: d.band });
+        const cj = S.canJoin({ join: j.join, band: p.band, side: pj.hip }, { join: j.join, band: d.band, side: j.hip });
         const same = pj.circumferenceCm === j.circumferenceCm;
         const ok = cj.ok && same;
         const reason = ok
           ? `${p.label} and ${d.label.toLowerCase()} join at ${fmt(j.circumferenceCm)} cm (band ${d.band}).`
           : `${p.label} (band ${p.band}, ${fmt(pj.circumferenceCm)} cm) and ${d.label.toLowerCase()} (band ${d.band}, ${fmt(j.circumferenceCm)} cm) will not zip together: ${cj.ok ? 'the join circumferences differ.' : cj.reason}`;
-        joinChecks.push({ a: p.kind, b: d.kind, join: j.join, ok, reason, circumferenceCm: { a: pj.circumferenceCm, b: j.circumferenceCm } });
+        joinChecks.push({ a: p.kind, b: d.kind, join: j.join, ok, reason, ...(ok ? {} : { code: cj.ok ? 'band' : cj.code }), circumferenceCm: { a: pj.circumferenceCm, b: j.circumferenceCm } });
         if (!ok) warnings.push(reason);
       }
     }
-    for (const join of ['skirt-length', 'trouser-leg', 'sleeve']) {
+    for (const join of ['skirt-length', 'trouser-leg', 'sleeve', 'wrap-zip']) {
       const ext = drafts.filter((d) => (d.joins || []).some((q) => q.side === 'attaches' && q.join === join));
       if (ext.length > 1) notes.push(`${ext.length} pieces attach at the ${S.JOINS[join].name.toLowerCase()}; you wear one at a time and swap them.`);
     }
     // Fabric for both faces: side 1 (print, may be directional) and side 2 (plain).
-    if (c.fabric === false) return { ok: true, drafts, joinChecks, joinsOk: joinChecks.every((j) => j.ok), missing, fabric: null, leftovers: null, warnings, notes };
+    if (c.fabric === false) return { ok: true, drafts, joinChecks, joinsOk: joinChecks.every((j) => j.ok), missing, ...(missingCodes.length ? { missingCodes } : {}), fabric: null, leftovers: null, warnings, notes };
     const outfit = { drafts };
     const fw = c.fabricWidthCm === undefined ? COMMON_DEFAULTS.fabric.widthCm : c.fabricWidthCm;
     const directional = !!c.directional;
@@ -222,7 +239,7 @@ export function draftOutfit(modules, ctx = {}) {
         charityIdea: idea.text, charityItem: idea.id,
       };
     }
-    return { ok: true, drafts, joinChecks, joinsOk: joinChecks.every((j) => j.ok), missing, fabric, leftovers, warnings, notes };
+    return { ok: true, drafts, joinChecks, joinsOk: joinChecks.every((j) => j.ok), missing, ...(missingCodes.length ? { missingCodes } : {}), fabric, leftovers, warnings, notes };
   } catch (err) {
     return { ok: false, reason: `The outfit could not be drafted (${err && err.message ? err.message : 'internal error'}).`, field: null };
   }
