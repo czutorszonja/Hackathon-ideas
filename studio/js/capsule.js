@@ -50,7 +50,7 @@ export const SQUARE_TANK = freeze({
   faces: crepe('caramel', 'oxblood'),
 });
 
-/** Proof P4a: the waistcoat with its Oxblood face in silk satin (P4b keeps crepe on both faces). */
+/** The waistcoat with its Oxblood face in silk satin (round 2's P4a; dropped from the proofs in round 3: it read as PVC). */
 export const WAISTCOAT_SATIN = freeze({
   ...JSON.parse(JSON.stringify(NINE_PIECES.find((p) => p.uid === 'n-waistcoat'))), uid: 'n-waistcoat-satin', name: 'Waistcoat (satin reverse)',
   faces: { side1: { colour: 'caramel', finish: 'crepe' }, side2: { colour: 'oxblood', finish: 'satin' }, edges: 'clean' },
@@ -74,12 +74,14 @@ export const NINE_START = freeze(['n-tee', 'n-mini']);
 const T = 'n-tee'; const W = 'n-waistcoat'; const SL = 'n-sleeves';
 const LOWERS = [['Mini skirt', ['n-mini']], ['Pencil skirt', ['n-mini', 'n-knee']], ['Midi skirt', ['n-mini', 'n-midi']],
   ['Shorts', ['n-shorts']], ['Bermudas', ['n-shorts', 'n-bermuda']], ['Trousers', ['n-shorts', 'n-trouser']]];
-const TOPS = [['Tee', [T]], ['Long-sleeve top', [T, SL]], ['Waistcoat', [W]]];
+const TOPS = [['Crew top', [T]], ['Long-sleeve top', [T, SL]], ['Waistcoat', [W]]];
 const ONE = {
-  'Tee': ['Tee mini dress', 'Tee pencil dress', 'Tee midi dress', 'Playsuit', 'Bermuda playsuit', 'Short-sleeve jumpsuit'],
+  'Crew top': ['Crew mini dress', 'Crew pencil dress', 'Crew midi dress', 'Playsuit', 'Bermuda playsuit', 'Short-sleeve jumpsuit'],
   'Long-sleeve top': ['Long-sleeve mini dress', 'Long-sleeve pencil dress', 'Long-sleeve midi dress', 'Long-sleeve playsuit', 'Long-sleeve bermuda playsuit', 'Long-sleeve jumpsuit'],
   'Waistcoat': ['Waistcoat mini dress', 'Waistcoat pencil dress', 'Waistcoat midi dress', 'Sleeveless playsuit', 'Sleeveless bermuda playsuit', 'Sleeveless jumpsuit'],
 };
+/** The one-colour garment names by top row and lower column (the grid's inner cells). */
+export const GRID_ONE = freeze(deep(ONE));
 export const NINE_GARMENTS = freeze([
   ...TOPS.map(([name, pieces]) => ({ name, type: 'top', pieces, row: 0, col: TOPS.findIndex((t) => t[0] === name) })),
   ...LOWERS.map(([name, pieces], i) => ({ name, type: i < 3 ? 'skirt' : i < 4 ? 'shorts' : i === 5 ? 'trousers' : 'shorts', pieces })),
@@ -95,7 +97,8 @@ export const NINE_GARMENTS = freeze([
  * a top or a lower worn on its own). One colour per cell: the crew top rows in Ink (the top turned to
  * its Ink face, the lowers on theirs), the waistcoat row in Camel (the lowers turned to Camel).
  */
-export const GRID_TOPS = freeze(TOPS.map(([name, pieces]) => ({ name, pieces, face: 'side1', oneFace: pieces[0] === W ? 'side1' : 'side2', lowerFace: pieces[0] === W ? 'side2' : 'side1' })));
+// (round 3) a top worn alone shows its row's colour, so each row reads in one colour
+export const GRID_TOPS = freeze(TOPS.map(([name, pieces]) => ({ name, pieces, face: pieces[0] === W ? 'side1' : 'side2', oneFace: pieces[0] === W ? 'side1' : 'side2', lowerFace: pieces[0] === W ? 'side2' : 'side1' })));
 export const GRID_LOWERS = freeze(LOWERS.map(([name, pieces]) => ({ name, pieces, face: 'side1' })));
 export function gridWear(top, lower) {
   const t = top == null ? null : GRID_TOPS[top]; const l = lower == null ? null : GRID_LOWERS[lower];
@@ -126,11 +129,9 @@ export const PROOF_OUTFITS = freeze([
     wear: [wear('n-tee', 'side2'), wear('n-sleeves', 'side2'), wear('n-mini'), wear('n-midi')] },
   { id: 'p3-waistcoat-pencil-dress', proof: 'P3', name: 'Waistcoat pencil dress', note: "'Dinner': waistcoat + mini + knee length, all Camel",
     wear: [wear('n-waistcoat'), wear('n-mini', 'side2'), wear('n-knee', 'side2')] },
-  { id: 'p4a-oxblood-satin', proof: 'P4a', name: 'Oxblood evening, satin', note: 'Waistcoat reversed to an Oxblood silk-satin face over an Ink mini + midi length',
-    wear: [wear('n-waistcoat-satin', 'side2'), wear('n-mini'), wear('n-midi')] },
-  { id: 'p4-oxblood-evening', proof: 'P4b', name: 'Oxblood evening, crepe', note: 'Waistcoat reversed to its Oxblood crepe face over an Ink mini + midi length',
+  { id: 'p4-oxblood-evening', proof: 'P4', name: 'Oxblood evening', note: 'Waistcoat reversed to its Oxblood crepe face over an Ink mini + midi length (the satin option is dropped)',
     wear: [wear('n-waistcoat', 'side2'), wear('n-mini'), wear('n-midi')] },
-  { id: 'p4b-square-tank-evening', proof: 'P4b alt', name: 'Oxblood square tank', note: 'Square tank (alternative to the waistcoat) in Oxblood crepe over an Ink mini + midi',
+  { id: 'p4b-square-tank-evening', proof: 'P4 alt', name: 'Oxblood square tank', note: 'Square tank (alternative to the waistcoat) in Oxblood crepe over an Ink mini + midi',
     wear: [wear('n-tank', 'side2'), wear('n-mini'), wear('n-midi')] },
   { id: 'p5-sleeveless-jumpsuit', proof: 'P5', name: 'Sleeveless jumpsuit', note: 'Waistcoat + shorts + ankle legs, all Camel',
     wear: [wear('n-waistcoat'), wear('n-shorts', 'side2'), wear('n-trouser', 'side2')] },

@@ -23,7 +23,7 @@ const SCAN_COLOR = '#D6D1CA';      // neutral matte for body scans
 // (it rendered cherry), Camel browned and desaturated (it rendered mustard), Pearl a touch cooler.
 const STAGE_ALBEDO = Object.freeze({
   '#16181C': '#36373C', // Ink
-  '#581213': '#602F34', // Oxblood
+  '#581213': '#5E3A3B', // Oxblood (round 3: deeper and browner; it still read cherry)
   '#A47B52': '#AE8B6A', // Camel
   '#E6E3DE': '#F1F4F6', // Pearl
 });

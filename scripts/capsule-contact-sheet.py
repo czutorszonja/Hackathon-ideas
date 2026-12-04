@@ -4,18 +4,20 @@
     python3 -I scripts/capsule-contact-sheet.py <raw dir> <out dir> [<studio dir>]
 
 Writes, on warm ivory, JPEG quality about 70, at most 2400 px wide:
-  contact-sheet.jpg      the proof outfits side by side, each with a plain caption and a row of piece
-                         chips; the P6 garment grid; the reversal pairs; the figure decision
-  p6-garment-grid.jpg    the 27 garments: lowers across the top, tops down the side, '9 pieces' corner
+  contact-sheet.jpg      the proof outfits side by side (full length), each with a plain caption; the P6
+                         garment grid (each cell with its piece icons); the reversal pairs (both faces
+                         from the front)
+  p6-garment-grid.jpg    the 27 garments: lowers across the top (waist down), tops down the side (waist
+                         up), the nine flat pieces in the corner, each inner cell's pieces as icons
   <outfit>.jpg           each proof outfit front, three-quarter and back, with its chips (< 250 KB)
   details.jpg            the detail crops (P1 shoulder, P2 back slit and seam, P3 zip, P5 waist lap)
-  pieces.jpg             the nine pieces alone: side 1 from the front, turned to side 2 from the back,
-                         the zip join drawn on each
-  figure-check.jpg       the build (display vs fuller medium) and the tone (clay, chosen, vs stone)
+  pieces.jpg             the nine pieces alone, both faces from the front (self-lined, no cord)
+  figure-check.jpg       the build (display vs fuller medium)
 The capsule data (names, faces, worn pieces) is read from studio/js/capsule.js with node.
 """
 import json
 import os
+import re
 import subprocess
 import sys
 
@@ -29,9 +31,13 @@ TEXT2 = (85, 85, 85)      # captions: about #555 (contrast on ivory well above 6
 RULE = (214, 206, 194)
 FACE_HEX = {'pearl': '#E6E3DE', 'black': '#16181C', 'caramel': '#A47B52', 'oxblood': '#581213'}
 FACE_NAME = {'pearl': 'Pearl', 'black': 'Ink', 'caramel': 'Camel', 'oxblood': 'Oxblood'}
-# the full-figure renders are cropped just above the ankle-to-foot join of the display form, so
-# every figure ends at the same place (the trouser hem shows, the pumps never do)
-KEEP_H = 0.94
+# (round 3) full-length looks are framed down to just below the feet: the ankle hem can be judged
+# and no foot pokes into the bottom edge (the frame keeps a strip of floor under the pumps)
+KEEP_H = 1.0
+# the grid's header cells are cropped to the worn half: a top worn alone from the head to just below
+# its hem, a lower worn alone from just above its waistband to the floor (fractions of the render)
+TOP_HALF = (0.03, 0.455)
+LOW_HALF = (0.40, 1.0)
 
 
 def font(size, weight='regular'):
@@ -47,7 +53,7 @@ def font(size, weight='regular'):
 def capsule():
     js = ("import * as C from " + json.dumps('file://' + os.path.abspath(os.path.join(STUDIO, 'js', 'capsule.js'))) + ";"
           "console.log(JSON.stringify({outfits: C.PROOF_OUTFITS, pieces: C.NINE_PIECES, tank: C.SQUARE_TANK, satin: C.WAISTCOAT_SATIN,"
-          " tops: C.GRID_TOPS, lowers: C.GRID_LOWERS, fuller: C.CAPSULE_FULLER, figure: C.CAPSULE_FIGURE}));")
+          " tops: C.GRID_TOPS, lowers: C.GRID_LOWERS, one: C.GRID_ONE, fuller: C.CAPSULE_FULLER, figure: C.CAPSULE_FIGURE}));")
     return json.loads(subprocess.check_output(['node', '--input-type=module', '-e', js], text=True))
 
 
@@ -112,7 +118,7 @@ def cutout(uid, face):
     if k in _cut_cache:
         return _cut_cache[k]
     im = raw(f'piece-{uid}-{face}')
-    bg = raw('piece-stage-180' if face == 'side2' else 'piece-stage-0')
+    bg = raw('piece-stage-0')
     d = ImageChops.difference(im, bg).convert('L')
     # eroded a pixel, never dilated: a dilated mask carried a rim of the pale stage round dark pieces
     mask = d.point(lambda v: 0 if v < 6 else min(255, (v - 6) * 12)).filter(ImageFilter.MinFilter(3)).filter(ImageFilter.GaussianBlur(0.6))
@@ -142,15 +148,15 @@ def face_colour(uid, face):
     return PIECE[uid]['faces'][face]['colour']
 
 
-def chips_row(wear, width, h=64, label_px=15):
+def chips_row(wear, width, h=64, label_px=19):
     """A row of piece chips with each piece's short name and the face shown."""
     gap = 10
     n = len(wear)
     cw = min(h + 30, (width - gap * (n - 1)) // n)
     if cw < 72:
-        label_px = 13
+        label_px = 17
     f = font(label_px, 'medium')
-    row = Image.new('RGB', (width, h + label_px * 2 + 12), IVORY)
+    row = Image.new('RGB', (width, h + label_px * 2 + 14), IVORY)
     d = ImageDraw.Draw(row)
     x = 0
     for w in wear:
@@ -161,7 +167,7 @@ def chips_row(wear, width, h=64, label_px=15):
         cname = FACE_NAME[face_colour(uid, face)]
         for i, t in enumerate([short, cname]):
             tw = d.textlength(t, font=f)
-            d.text((x + (cw - tw) / 2, card.height + 4 + i * (label_px + 2)), t, font=f, fill=TEXT2 if i else INK)
+            d.text((x + (cw - tw) / 2, card.height + 4 + i * (label_px + 3)), t, font=f, fill=TEXT2 if i else INK)
         x += cw + gap
     return row
 
@@ -210,59 +216,134 @@ for o in OUTFITS:
         d.text((pad + i * (fw + 12) + 12, pad + 10), lab, font=font(17, 'medium'), fill=(70, 66, 62))
     y = pad + frames[0].height + 18
     d.text((pad, y), f"{o['proof']}  {o['name']}", font=font(30, 'semibold'), fill=INK)
-    text_block(d, (pad, y + 42), o['note'] + '.  Pieces: ' + pieces_line(o) + '.', font(19), 900, TEXT2)
-    ch = outfit_chips(o, 560, 64)
+    text_block(d, (pad, y + 44), o['note'] + '.  Pieces: ' + pieces_line(o) + '.', font(21), 880, TEXT2)
+    ch = outfit_chips(o, 600, 70)
     sheet.paste(ch, (W - pad - ch.width, y + 6))
     save_jpeg(sheet, os.path.join(OUT, f"{o['id']}.jpg"), 70, 250_000)
 
 # ---- P6 garment grid ----
-def grid_sheet(width=2400, title=True):
+def half(im, frac):
+    """The worn half of a header cell, cut to the cell's own aspect (centred), so it fills the cell."""
+    y0, y1 = round(im.height * frac[0]), round(im.height * frac[1])
+    h = y1 - y0
+    w = round(h * im.width / im.height)
+    x0 = (im.width - w) // 2
+    return im.crop((x0, y0, x0 + w, y1))
+
+
+def icon(uid, face, h):
+    """A tiny piece icon (its flat cut-out), h px high."""
+    base = 'n-waistcoat' if uid in ('n-tank', 'n-waistcoat-satin') else uid
+    a = cutout(base, face)
+    if uid == 'n-sleeves':
+        a = a.crop((a.width // 2, 0, a.width, a.height))
+        a = a.crop(a.getchannel('A').point(lambda v: 255 if v > 40 else 0).getbbox())
+    k = h / a.height
+    return a.resize((max(1, round(a.width * k)), h), Image.LANCZOS)
+
+
+def formula(d, sheet, wear, cx, y, h=40, gap=6):
+    """The cell's pieces as icons with + between, centred on cx."""
+    ics = [icon(w['uid'], w['face'], h) for w in wear]
+    f = font(20, 'medium')
+    pw = d.textlength('+', font=f)
+    total = sum(i.width for i in ics) + (len(ics) - 1) * (pw + 2 * gap)
+    x = cx - total / 2
+    for k, ic in enumerate(ics):
+        sheet.paste(ic, (round(x), y + h - ic.height), ic)
+        x += ic.width
+        if k < len(ics) - 1:
+            d.text((x + gap, y + h / 2 - 13), '+', font=f, fill=TEXT2)
+            x += pw + 2 * gap
+
+
+def nine_strip(cw, ch):
+    """The corner cell: the nine pieces themselves, flat, in their three systems."""
+    cell = Image.new('RGB', (cw, ch), (236, 229, 217))
+    d = ImageDraw.Draw(cell)
+    f1, f2 = font(30, 'semibold'), font(19, 'medium')
+    d.text((14, 12), '9 pieces', font=f1, fill=INK)
+    rows = [['n-tee', 'n-sleeves', 'n-waistcoat'], ['n-mini', 'n-knee', 'n-midi'], ['n-shorts', 'n-bermuda', 'n-trouser']]
+    faces = {'n-tee': 'side2', 'n-sleeves': 'side2', 'n-waistcoat': 'side1'}
+    top = 56
+    rh = (ch - top - 46) // 3
+    for r, uids in enumerate(rows):
+        ics = [icon(u, faces.get(u, 'side1'), rh - 10) for u in uids]
+        k = min(1, (cw - 28 - 2 * 10) / sum(i.width for i in ics))
+        if k < 1:
+            ics = [i.resize((max(1, round(i.width * k)), max(1, round(i.height * k))), Image.LANCZOS) for i in ics]
+        total = sum(i.width for i in ics) + 2 * 10
+        x = (cw - total) / 2
+        for ic in ics:
+            cell.paste(ic, (round(x), top + r * rh + (rh - ic.height) // 2), ic)
+            x += ic.width + 10
+    t = 'make 27 garments'
+    tw = d.textlength(t, font=f2)
+    d.text(((cw - tw) / 2, ch - 34), t, font=f2, fill=INK)
+    return cell
+
+
+def cell_wear(t, l):
+    """The pieces and faces a grid cell shows (capsule.js gridWear, as rendered)."""
+    tops, lowers = CAP['tops'], CAP['lowers']
+    out = []
+    if t is not None:
+        for uid in tops[t]['pieces']:
+            out.append({'uid': uid, 'face': tops[t]['oneFace'] if l is not None else tops[t]['face']})
+    if l is not None:
+        for uid in lowers[l]['pieces']:
+            out.append({'uid': uid, 'face': tops[t]['lowerFace'] if t is not None else lowers[l]['face']})
+    return out
+
+
+def grid_sheet(width=2400, title=True, cap_px=22):
     tops, lowers = CAP['tops'], CAP['lowers']
     cols, rows = len(lowers) + 1, len(tops) + 1
-    pad = 28
+    pad = 28 if title else 0
     head = 120 if title else 0
     cw = (width - pad * 2 - 10 * (cols - 1)) // cols
     probe = figure_crop(raw('grid-x-0'))
     ch = round(probe.height * cw / probe.width)
-    lab_h = 52
-    H = pad + head + rows * (ch + lab_h) + (rows - 1) * 10 + pad
+    icon_h = max(30, round(cw * 0.17))
+    lab_h = cap_px * 2 + 14 + icon_h + 12
+    H = pad + head + rows * (ch + lab_h) + (rows - 1) * 12 + pad
     sheet = Image.new('RGB', (width, H), IVORY)
     d = ImageDraw.Draw(sheet)
     if title:
         d.text((pad, pad), 'P6  The garment grid: 9 pieces, 27 garments', font=font(40, 'semibold'), fill=INK)
-        d.text((pad, pad + 54), 'Lowers worn alone across the top, tops worn alone down the side. Each inner cell is that top and that lower zipped and snapped into one garment, in one colour.', font=font(21), fill=TEXT2)
+        d.text((pad, pad + 54), 'Lowers worn alone across the top, tops worn alone down the side. Each inner cell is that top and that lower zipped and snapped into one garment, in one colour; the pieces it uses are under it.', font=font(22), fill=TEXT2)
     y0 = pad + head
     for r in range(rows):
         for c in range(cols):
             x = pad + c * (cw + 10)
-            y = y0 + r * (ch + lab_h + 10)
+            y = y0 + r * (ch + lab_h + 12)
             if r == 0 and c == 0:
-                d.rectangle((x, y, x + cw, y + ch), fill=(236, 229, 217))
-                f1, f2 = font(64, 'semibold'), font(26, 'medium')
-                for i, (t, f, col) in enumerate([('9', f1, INK), ('pieces', f2, INK), ('27', f1, INK), ('garments', f2, INK)]):
-                    tw = d.textlength(t, font=f)
-                    yy = y + ch * 0.18 + [0, 74, 150, 224][i]
-                    d.text((x + (cw - tw) / 2, yy), t, font=f, fill=col)
+                sheet.paste(nine_strip(cw, ch), (x, y))
                 continue
             t = r - 1 if r else None
             l = c - 1 if c else None
             name = f"grid-{'x' if t is None else t}-{'x' if l is None else l}"
-            im = fit_w(figure_crop(raw(name)), cw)
+            im = figure_crop(raw(name))
+            if t is None:
+                im = half(im, LOW_HALF)
+            elif l is None:
+                im = half(im, TOP_HALF)
+            im = im.resize((cw, ch), Image.LANCZOS)
             sheet.paste(im, (x, y))
             if r == 0 or c == 0:
                 d.rectangle((x, y, x + cw - 1, y + ch - 1), outline=(190, 180, 166), width=2)
-            label = (lowers[l]['name'] if t is None else tops[t]['name'] if l is None else None)
-            if label is None:
-                from_top = tops[t]['name']
-                one = {'Tee': ['Tee mini dress', 'Tee pencil dress', 'Tee midi dress', 'Playsuit', 'Bermuda playsuit', 'Short-sleeve jumpsuit'],
-                       'Long-sleeve top': ['Long-sleeve mini dress', 'Long-sleeve pencil dress', 'Long-sleeve midi dress', 'Long-sleeve playsuit', 'Long-sleeve bermuda playsuit', 'Long-sleeve jumpsuit'],
-                       'Waistcoat': ['Waistcoat mini dress', 'Waistcoat pencil dress', 'Waistcoat midi dress', 'Sleeveless playsuit', 'Sleeveless bermuda playsuit', 'Sleeveless jumpsuit']}
-                label = one[from_top][l]
-            f = font(18, 'medium')
-            lines = wrap(d, label, f, cw - 6)[:2]
+            if t is None:
+                label = lowers[l]['name']
+            elif l is None:
+                label = tops[t]['name']
+            else:
+                label = CAP['one'][tops[t]['name']][l]
+            f = font(cap_px, 'semibold' if (r == 0 or c == 0) else 'medium')
+            lines = wrap(d, label, f, cw - 4)[:2]
             for i, ln in enumerate(lines):
                 tw = d.textlength(ln, font=f)
-                d.text((x + (cw - tw) / 2, y + ch + 6 + i * 21), ln, font=f, fill=TEXT2 if (r and c) else INK)
+                d.text((x + (cw - tw) / 2, y + ch + 6 + i * (cap_px + 4)), ln, font=f, fill=INK)
+            formula(d, sheet, cell_wear(t, l), x + cw / 2, y + ch + 10 + 2 * (cap_px + 4), icon_h)
     return sheet
 
 
@@ -270,7 +351,7 @@ grid = grid_sheet()
 save_jpeg(grid, os.path.join(OUT, 'p6-garment-grid.jpg'), 70)
 
 # ---- details ----
-DETAILS = [('detail-p1-shoulder', 'P1 shoulder', 'The crew top\'s cap lies flush with the shoulder line: no lift, no peak.'),
+DETAILS = [('detail-p1-shoulder', 'P1 shoulder (open issue)', 'The crew top\'s cap sits close to the shoulder, but the display form\'s arm root still lifts its crown into a slight squared corner. Not yet flush: the fix is in the form, not the cloth.'),
            ('detail-p2-back-slit', 'P2 back: slit and skirt seam', 'Midi length zipped onto the mini 36 cm below the waist (the seam line; 36 cm is a proposed Fit Standard change, today 30), 16 cm back slit, self-lined.'),
            ('detail-p3-front-zip', 'P3 waistcoat front', 'The 14 cm V stops above the bust; the centre-front zip is a fine line.'),
            ('detail-p5-back-lap', 'P5 back: waist lap', 'The waistcoat laps the shorts waistband from the back: one line, the CB zip of the shorts hidden.')]
@@ -292,9 +373,9 @@ save_jpeg(sheet, os.path.join(OUT, 'details.jpg'), 70, 400_000)
 # ---- pieces ----
 GROUPS = [('Tops', ['n-tee', 'n-waistcoat', 'n-sleeves']), ('Skirt system', ['n-mini', 'n-knee', 'n-midi']), ('Trouser system', ['n-shorts', 'n-bermuda', 'n-trouser'])]
 JOINS = {'n-tee': 'gives the sleeve zip at the cap; laps any waistband', 'n-waistcoat': 'no sleeve zip (by design); laps any waistband',
-         'n-sleeves': 'a pair (one shown); zip onto the crew top\'s cap', 'n-mini': 'gives the skirt-length zip at its hem',
-         'n-knee': 'zips onto the mini\'s hem', 'n-midi': 'zips onto the mini\'s hem', 'n-shorts': 'gives the leg zips 6 cm below the crotch',
-         'n-bermuda': 'zip onto the shorts', 'n-trouser': 'zip onto the shorts'}
+         'n-sleeves': 'a pair (one shown); zips onto the crew top\'s cap', 'n-mini': 'gives the skirt-length zip at its hem',
+         'n-knee': 'zips onto the mini\'s hem', 'n-midi': 'zips onto the mini\'s hem', 'n-shorts': 'gives the leg zips (6 cm below the crotch; drawn alone with a 10 cm inseam so the legs read)',
+         'n-bermuda': 'zip onto the shorts\' leg openings', 'n-trouser': 'zip onto the shorts\' leg openings'}
 # one scale for every piece: px per render px
 SCALE = 1.35
 cell_w, cell_h = 700, 520
@@ -304,7 +385,7 @@ H = pad + 130 + len(GROUPS) * (cell_h + 20) + 20
 sheet = Image.new('RGB', (W, H), IVORY)
 d = ImageDraw.Draw(sheet)
 d.text((pad, pad), 'The nine pieces', font=font(42, 'semibold'), fill=INK)
-d.text((pad, pad + 58), 'Each piece on its own, at one scale: side 1 from the front, then turned inside out to side 2 and seen from the back. The fine cord marks where it zips on (the waistcoat zips onto nothing: it laps the waistband).', font=font(21), fill=TEXT2)
+d.text((pad, pad + 58), 'Each piece on its own, at one scale, from the front: side 1, then the same piece turned inside out to side 2. Self-lined: no other face shows at a hem.', font=font(22), fill=TEXT2)
 for gi, (gname, uids) in enumerate(GROUPS):
     y = pad + 130 + gi * (cell_h + 20)
     d.line((pad, y - 8, W - pad, y - 8), fill=RULE, width=2)
@@ -314,7 +395,7 @@ for gi, (gname, uids) in enumerate(GROUPS):
         a, b = cutout(uid, 'side1'), cutout(uid, 'side2')
         if uid == 'n-sleeves':
             # one sleeve of the pair (the pair spans the whole figure): the wearer's left from the front, the same sleeve from the back
-            a, b = a.crop((a.width // 2, 0, a.width, a.height)), b.crop((0, 0, b.width // 2, b.height))
+            a, b = a.crop((a.width // 2, 0, a.width, a.height)), b.crop((b.width // 2, 0, b.width, b.height))
             a, b = a.crop(a.getchannel('A').point(lambda v: 255 if v > 40 else 0).getbbox()), b.crop(b.getchannel('A').point(lambda v: 255 if v > 40 else 0).getbbox())
         a = a.resize((round(a.width * SCALE), round(a.height * SCALE)), Image.LANCZOS)
         b = b.resize((round(b.width * SCALE), round(b.height * SCALE)), Image.LANCZOS)
@@ -331,67 +412,63 @@ for gi, (gname, uids) in enumerate(GROUPS):
         p = PIECE[uid]
         s1, s2 = FACE_NAME[p['faces']['side1']['colour']], FACE_NAME[p['faces']['side2']['colour']]
         d.text((x, base + 16), p['name'], font=font(24, 'semibold'), fill=INK)
-        d.text((x, base + 50), f'Side 1 {s1}  /  turned: side 2 {s2}', font=font(18, 'medium'), fill=TEXT2)
-        d.text((x, base + 76), JOINS[uid], font=font(17), fill=TEXT2)
+        d.text((x, base + 50), f'Side 1 {s1}  /  turned: side 2 {s2}', font=font(20, 'medium'), fill=TEXT2)
+        d.text((x, base + 78), JOINS[uid], font=font(19), fill=TEXT2)
 save_jpeg(sheet, os.path.join(OUT, 'pieces.jpg'), 70, 600_000)
 
 # ---- figure check ----
 pairs = [('build-display', f"Display figure: 175 cm, 87 / 65 / 93, upper arm {CAP['figure']['upperArm']}"),
-         ('build-fuller', f"Fuller medium build: {CAP['fuller']['bust']} / {CAP['fuller']['waist']} / {CAP['fuller']['hip']}, upper arm {CAP['fuller']['upperArm']}"),
-         ('tone-clay', 'Warm clay #7E6A5E: CHOSEN'), ('tone-stone', 'Grey stone #76706A: dropped (cold, grey)')]
-fw = 440
+         ('build-fuller', f"Fuller medium build: {CAP['fuller']['bust']} / {CAP['fuller']['waist']} / {CAP['fuller']['hip']}, upper arm {CAP['fuller']['upperArm']}")]
+fw = 560
 ims = [fit_w(figure_crop(raw(n)), fw) for n, _ in pairs]
 pad = 28
-W = pad * 2 + fw * 4 + 16 * 3 + 30
+W = pad * 2 + fw * 2 + 24
 H = pad + 120 + ims[0].height + 110
 sheet = Image.new('RGB', (W, H), IVORY)
 d = ImageDraw.Draw(sheet)
-d.text((pad, pad), 'P6 figure check: build and tone', font=font(36, 'semibold'), fill=INK)
-d.text((pad, pad + 50), 'Decision: the mannequin is warm mid clay #7E6A5E (L* 46), set in MANNEQUIN_COLOR, FORM_TONES.plaster and FIGURE_SURFACES and in CAPSULE.md. The build is the founder\'s call: left pair.', font=font(20), fill=TEXT2)
+d.text((pad, pad), 'Figure check: build', font=font(36, 'semibold'), fill=INK)
+text_block(d, (pad, pad + 50), 'Mannequin tone: warm mid clay #7E6A5E (decided). The build is the founder\'s call: the two are close (the fuller build is about 2 cm wider round the hip).', font(20), W - pad * 2, TEXT2)
 for i, ((n, t), im) in enumerate(zip(pairs, ims)):
-    x = pad + i * (fw + 16) + (30 if i >= 2 else 0)
+    x = pad + i * (fw + 24)
     sheet.paste(im, (x, pad + 120))
-    text_block(d, (x, pad + 120 + im.height + 12), t, font(19, 'semibold' if 'CHOSEN' in t else 'medium'), fw, INK if 'CHOSEN' in t else TEXT2)
-d.line((pad + 2 * (fw + 16) + 6, pad + 120, pad + 2 * (fw + 16) + 6, pad + 120 + ims[0].height), fill=RULE, width=2)
+    text_block(d, (x, pad + 120 + im.height + 12), t, font(20, 'medium'), fw, TEXT2)
 save_jpeg(sheet, os.path.join(OUT, 'figure-check.jpg'), 70, 400_000)
 
 # ---- contact sheet ----
 W = 2400
 pad = 32
 n = len(OUTFITS)
-gap = 14
+gap = 16
 cw = (W - pad * 2 - gap * (n - 1)) // n
 fronts = [fit_w(figure_crop(raw(f"{o['id']}-front")), cw) for o in OUTFITS]
 fh = fronts[0].height
-chip_h = 56
-capt_h = 270
-grid_small = fit_w(grid_sheet(2400, title=False), 1560)
-rev_w = W - pad * 2 - 1560 - 40
-H = pad + 150 + fh + capt_h + 40 + 70 + grid_small.height + 120
+capt_h = 160
+GRID_W = 1660
+grid_small = grid_sheet(GRID_W, title=False, cap_px=21)
+rev_w = W - pad * 2 - GRID_W - 44
+H = pad + 150 + fh + capt_h + 40 + 84 + grid_small.height + 110
 sheet = Image.new('RGB', (W, H), IVORY)
 d = ImageDraw.Draw(sheet)
 d.text((pad, pad), 'SZUGAR Nine   9 pieces. 27 garments.', font=font(52, 'semibold'), fill=INK)
-d.text((pad, pad + 70), 'Nine reversible everyday pieces in fine wool crepe that zip and snap together. Ink, Pearl and Camel; Oxblood only inside the waistcoat. Proof revision 2: front views, made to measure, studio stage.', font=font(23), fill=TEXT2)
+d.text((pad, pad + 72), 'Nine reversible everyday pieces in fine wool crepe that zip and snap together. Ink, Pearl and Camel; Oxblood only inside the waistcoat. Proof revision 3: front views, made to measure, studio stage.', font=font(24), fill=TEXT2)
 y = pad + 150
 for i, (o, im) in enumerate(zip(OUTFITS, fronts)):
     x = pad + i * (cw + gap)
     sheet.paste(im, (x, y))
     yy = y + fh + 12
-    yy = text_block(d, (x, yy), f"{o['proof']}  {o['name']}", font(21, 'semibold'), cw - 4, INK, gap=3)
-    yy = text_block(d, (x, yy + 6), o['note'] + '.', font(17), cw - 4, TEXT2, gap=3)
-    ch = outfit_chips(o, cw, chip_h)
-    sheet.paste(ch, (x, y + fh + capt_h - ch.height + 10))
+    yy = text_block(d, (x, yy), f"{o['proof']}  {o['name']}", font(24, 'semibold'), cw - 4, INK, gap=3)
+    text_block(d, (x, yy + 6), re.sub(r' \([^)]*\)$', '', o['note']) + '.', font(20), cw - 4, TEXT2, gap=3)
 y2 = y + fh + capt_h + 40
 d.line((pad, y2 - 14, W - pad, y2 - 14), fill=RULE, width=2)
-d.text((pad, y2), 'P6  The garment grid: few pieces, many garments', font=font(30, 'semibold'), fill=INK)
-d.text((pad, y2 + 40), 'Lowers alone across the top, tops alone down the side; each inner cell is one top + one lower in one colour.', font=font(19), fill=TEXT2)
-sheet.paste(grid_small, (pad - 18, y2 + 70))
-# reversal pairs: the same piece on both faces
-rx = pad + 1560 + 20
-d.text((rx, y2), 'Turn it inside out', font=font(30, 'semibold'), fill=INK)
-d.text((rx, y2 + 40), 'The same piece on both faces.', font=font(19), fill=TEXT2)
-ry = y2 + 90
-pair_h = 250
+d.text((pad, y2), 'P6  The garment grid: few pieces, many garments', font=font(32, 'semibold'), fill=INK)
+d.text((pad, y2 + 42), 'Lowers alone across the top, tops alone down the side; each inner cell is one top + one lower in one colour, its pieces under it.', font=font(21), fill=TEXT2)
+sheet.paste(grid_small, (pad, y2 + 84))
+# reversal pairs: the same piece on both faces, both from the front
+rx = pad + GRID_W + 44
+d.text((rx, y2), 'Turn it inside out', font=font(32, 'semibold'), fill=INK)
+d.text((rx, y2 + 42), 'The same piece, both faces, from the front.', font=font(21), fill=TEXT2)
+ry = y2 + 100
+pair_h = 270
 for uid in ['n-tee', 'n-waistcoat', 'n-midi', 'n-trouser']:
     a, b = cutout(uid, 'side1'), cutout(uid, 'side2')
     k = min(pair_h / a.height, pair_h / b.height, (rev_w / 2 - 50) / max(a.width, b.width))
@@ -402,12 +479,11 @@ for uid in ['n-tee', 'n-waistcoat', 'n-midi', 'n-trouser']:
     sheet.paste(b, (round(cx + rev_w / 2 - b.width / 2), ry + pair_h - b.height), b)
     p = PIECE[uid]
     s1, s2 = FACE_NAME[p['faces']['side1']['colour']], FACE_NAME[p['faces']['side2']['colour']]
-    d.text((round(cx + rev_w / 4 - 16), ry + pair_h / 2 - 20), '<>', font=font(26, 'medium'), fill=TEXT2)
-    lab = f"{p['name']}: {s1} / {s2}"
-    d.text((rx, ry + pair_h + 8), lab, font=font(19, 'medium'), fill=INK)
-    ry += pair_h + 50
-fy = H - 90
+    d.text((round(cx + rev_w / 4 - 22), ry + pair_h / 2 - 20), '<>', font=font(28, 'medium'), fill=TEXT2)
+    d.text((rx, ry + pair_h + 10), f"{p['name']}: side 1 {s1} / side 2 {s2}", font=font(22, 'medium'), fill=INK)
+    ry += pair_h + 60
+fy = H - 84
 d.line((pad, fy - 16, W - pad, fy - 16), fill=RULE, width=2)
-text_block(d, (pad, fy), 'Mannequin: warm mid clay #7E6A5E (decided; CAPSULE.md updated). Figure 175 cm, 87 / 65 / 93, upper arm 30; a fuller build is on figure-check.jpg. Renders are self-lined: the other face shows only when a piece is turned. Back, three-quarter and detail views: the singles and details.jpg.', font(19), W - pad * 2, TEXT2)
+text_block(d, (pad, fy), 'Mannequin: warm mid clay #7E6A5E. Figure 175 cm, 87 / 65 / 93, upper arm 30; a fuller build is on figure-check.jpg. Renders are self-lined: the other face shows only when a piece is turned. Back and three-quarter views: the singles; close crops: details.jpg; every piece: pieces.jpg.', font(21), W - pad * 2, TEXT2)
 save_jpeg(sheet, os.path.join(OUT, 'contact-sheet.jpg'), 70)
 print('wrote', sorted(os.listdir(OUT)))

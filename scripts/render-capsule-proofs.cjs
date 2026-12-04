@@ -9,9 +9,9 @@
 //   outfits  each capsule.js PROOF_OUTFITS entry front, three-quarter and back
 //   details  close crops: P2 back slit and skirt seam, P5 back waist lap, P3 centre-front zip, P1 shoulder
 //   grid     the 27 garments of the P6 grid (3 tops alone, 6 lowers alone, 18 one-colour garments)
-//   pieces   each of the nine pieces alone (drafted in context, the rest hidden), both faces, with its
-//            zip join drawn as a cord, plus the empty stage the composer cuts them out against
-//   figure   the build check (display figure vs a fuller medium build) and the tone check (clay vs stone)
+//   pieces   each of the nine pieces alone (drafted in context, the rest hidden), both faces from the
+//            front, plus the empty stage the composer cuts them out against
+//   figure   the build check (display figure vs a fuller medium build)
 // Every outfit shot is selfLined (the inside drawn in the face that is out: the reverse shows only
 // when a piece is turned). scripts/capsule-contact-sheet.py composes the JPEGs.
 const { chromium } = require('playwright');
@@ -25,8 +25,8 @@ const OUT = path.resolve(arg('--out', path.join(__dirname, '..', 'scratch', 'cap
 const ONLY = (arg('--only', '') || '').split(',').filter(Boolean);
 const want = (k) => !ONLY.length || ONLY.includes(k);
 
-// full figure, cropped by the composer just above the ankle-to-foot join (the pumps are not shown)
-const FULL = { preset: 'full', yTopCm: 186, yBottomCm: -4, halfWidthCm: 40 };
+// full figure down to just below the feet (round 3: the ankle hem can be judged, no foot cut by the frame)
+const FULL = { preset: 'full', yTopCm: 188, yBottomCm: -12, halfWidthCm: 40 };
 const crop = (target, half) => ({ preset: 'crop', target, halfHeightCm: half });
 const SELF = { selfLined: true };
 
@@ -72,24 +72,20 @@ const SELF = { selfLined: true };
     const CTX = { 'n-tee': ['n-tee', 'n-mini'], 'n-waistcoat': ['n-waistcoat', 'n-mini'], 'n-sleeves': ['n-tee', 'n-sleeves', 'n-mini'],
       'n-mini': ['n-mini'], 'n-knee': ['n-mini', 'n-knee'], 'n-midi': ['n-mini', 'n-midi'],
       'n-shorts': ['n-shorts'], 'n-bermuda': ['n-shorts', 'n-bermuda'], 'n-trouser': ['n-shorts', 'n-trouser'] };
-    // the waistcoat zips onto nothing (no sleeve zip, by design; it laps the waistband): no cord drawn
-    const NO_ZIP = new Set(['n-waistcoat']);
     // a teal backdrop far from every face colour, so the composer can cut a Pearl piece out cleanly
     const KEY = { field: ['#2F7F86', '#2F7F86'] };
-    const DARK = { side1: new Set(['n-mini', 'n-knee', 'n-midi', 'n-shorts', 'n-bermuda', 'n-trouser']), side2: new Set(['n-tee', 'n-sleeves', 'n-waistcoat']) };
     for (const uid of caps.pieces) {
       for (const face of ['side1', 'side2']) {
         const wear = CTX[uid].map((u) => ({ uid: u, face: u === uid ? face : 'side1' }));
-        // side 2 is shown from the back: the piece turned, so its back (slits, zips) shows too
-        shots.push({ name: `piece-${uid}-${face}`, wear, yawDeg: face === 'side2' ? 180 : 0, framing: FULL, w: 600, h: 900,
-          opts: { ...SELF, ...KEY, hideFigure: true, onlyUids: [uid], ...(NO_ZIP.has(uid) ? {} : { joinsOf: uid }), joinColor: DARK[face].has(uid) ? '#E9E2D4' : '#2A2622' } });
+        // (round 3) both faces from the front, the same viewpoint, so a turned piece reads as the same
+        // piece; no join cord (it read as a lining leak at the hems): the flats are finished, self-lined
+        shots.push({ name: `piece-${uid}-${face}`, wear, yawDeg: 0, framing: FULL, w: 600, h: 900,
+          opts: { ...SELF, ...KEY, hideFigure: true, onlyUids: [uid] } });
       }
     }
-    for (const yawDeg of [0, 180]) shots.push({ name: `piece-stage-${yawDeg}`, wear: [{ uid: 'n-mini', face: 'side1' }], yawDeg, framing: FULL, w: 600, h: 900, opts: { ...KEY, hideFigure: true, onlyUids: [] } });
+    for (const yawDeg of [0]) shots.push({ name: `piece-stage-${yawDeg}`, wear: [{ uid: 'n-mini', face: 'side1' }], yawDeg, framing: FULL, w: 600, h: 900, opts: { ...KEY, hideFigure: true, onlyUids: [] } });
   }
   if (want('figure')) {
-    shots.push({ name: 'tone-clay', outfit: 'p3-waistcoat-pencil-dress', framing: FULL, w: 600, h: 900, opts: SELF });
-    shots.push({ name: 'tone-stone', outfit: 'p3-waistcoat-pencil-dress', framing: FULL, w: 600, h: 900, opts: { ...SELF, mannequinTone: '#76706A' } });
     shots.push({ name: 'build-display', outfit: 'p1-tee-mini', framing: FULL, w: 600, h: 900, opts: SELF });
     // last: setMeasurements makes the measurements the visitor's, so later samples would keep them
     shots.push({ name: 'build-fuller', outfit: 'p1-tee-mini', framing: FULL, w: 600, h: 900, measurements: caps.fuller, opts: SELF });

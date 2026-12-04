@@ -13,7 +13,7 @@ const path = require('path');
 const arg = (name, d) => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : d; };
 const BASE = arg('--url', 'http://127.0.0.1:9196/');
 const FIELD = ['#CFC9BF', '#B9B2A7'];
-const FULL = { preset: 'full', yTopCm: 186, yBottomCm: -6, halfWidthCm: 44 };
+const FULL = { preset: 'full', yTopCm: 188, yBottomCm: -12, halfWidthCm: 44 };
 
 async function openStudio(browser, base = BASE) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: 2 });

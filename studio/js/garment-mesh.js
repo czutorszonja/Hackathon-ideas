@@ -2257,7 +2257,8 @@ function legJoinY(fit, shortsS3) {
   if (!Number.isFinite(rise) && Number.isFinite(P.hip)) rise = bodyRiseOf(P, { height: fit.H, hip: P.hip }).cm + SHORTS_DEFAULTS.base.crotchEaseCm;
   const crotch = Number.isFinite(rise) ? fit.waistY - rise : fit.crotchY - 3;
   // the cloth crotch sits just below the body's crotch
-  const yc = Math.min(crotch, fit.crotchY - 4.5);
+  // (capsule proofs, round 3) the crotch bridge 1.8 cm lower: the fitted seat skims, it does not cut in
+  const yc = Math.min(crotch, fit.crotchY - 4.5) - (PROOF_CUT ? 1.8 : 0);
   return { yc, yJoin: yc - INSEAM_CM };
 }
 
@@ -2292,9 +2293,18 @@ function buildShorts(draft, fit, ctx) {
   const W = W0 - T;
   const Hh = Number.isFinite(rnd.hip) ? rnd.hip : H0 - T * 0.5;
   const hipD = clamp(num(s3.hipDepth, fit.waistY - fit.hipY), 8, 30);
-  const J = num(s3.legJoinCirc, 75);
+  const J0 = num(s3.legJoinCirc, 75);
   const wb = clamp(num(s3.waistbandCm, 3.5), 2, 6);
-  const { yc, yJoin } = legJoinY(fit, s3);
+  const { yc, yJoin: yJoin0 } = legJoinY(fit, s3);
+  // (capsule proofs, round 3) shorts worn on their own: the Fit Standard's leg-join girth (sized for
+  // a trouser leg to zip on) flared the hem like a skort. Drawn alone, each leg opening is the thigh
+  // plus 7 cm, so the two legs read as separate, straight, slightly tapered openings.
+  const alone = PROOF_CUT && ctx.luxe && !(ctx.wornKinds && ctx.wornKinds.has('trouser-leg'));
+  const thighAt = (y) => { const k = fit.legAt(y, 'right'); const a = k.a; const b = k.b; return Math.PI * (3 * (a + b) - Math.sqrt((3 * a + b) * (a + 3 * b))); };
+  // ... and the inseam runs 10 cm below the crotch (not the join's 6), so the leg split shows
+  const INS = alone ? 10 : INSEAM_CM;
+  const yJoin = yc - INS;
+  const J = alone ? Math.min(J0, thighAt(yJoin) + 5) : J0;
   const rise = fit.waistY - yc;
   const Lc = LEG_COLS;
   const { C, q1, q3 } = SH;
@@ -2309,13 +2319,18 @@ function buildShorts(draft, fit, ctx) {
   const seatIn = (d) => {
     if (!ctx.luxe || !PROOF_CUT || d <= hipD) return Hh;
     const y = fit.waistY - d; const g = fit.girthAt(y);
-    const floor = g > 0 ? Math.min(Hh, g + 3 + TAU * GAP) : Hh;
-    return lerp(Hh, floor, smooth01((d - hipD) / Math.max(1, rise - hipD)));
+    const floor = g > 0 ? Math.min(Hh + SEAT_EASE, g + 6 + TAU * GAP) : Hh;
+    return lerp(Hh + SEAT_EASE, floor, smooth01((d - hipD) / Math.max(1, rise - hipD)));
   };
-  const circAt = (d) => (d <= 0 ? W : d < hipD ? fit.girthAt(fit.waistY - d) + lerp(easeW, easeH, smooth01(d / hipD)) : seatIn(d));
+  // (capsule proofs, round 3) a little ease through the seat and the front rise (2.5 cm round), so
+  // the cloth skims the body below the high hip instead of tracing it like a legging
+  const SEAT_EASE = ctx.luxe && PROOF_CUT ? 2.5 : 0;
+  const circAt = (d) => (d <= 0 ? W : d < hipD ? fit.girthAt(fit.waistY - d) + lerp(easeW, easeH + SEAT_EASE, smooth01(d / hipD)) : seatIn(d));
   const dsTop = rowDistances([hipD], rise, 1.2);
   const rows = []; const vs = []; const hid = []; const ringRows = [];
   const isOuter = (j) => j >= q1 && j <= q3;
+  // where the hidden centre wall ends (just above the cloth crotch; the proof cut's crotch is lower)
+  const torsoBottom = PROOF_CUT ? Math.min(fit.crotchY - 3.4, yc + 1.1) : fit.crotchY - 3.4;
   const innerS = (j) => (((j - q3) + C) % C) / (C - q3 + q1); // 0 at CF -> 1 at CB
   let maxOpen = 0;
   const upperRow = (y, circ, d) => {
@@ -2324,7 +2339,7 @@ function buildShorts(draft, fit, ctx) {
     // luxe display: below the high hip the cloth bridges the hollows (between the thighs, under the
     // seat) as tailored cloth does, instead of following every curve of the body
     // (capsule proofs: the crotch bridged more, so no dark cleft runs up the centre front)
-    const blend = ctx.luxe ? 0.14 * smooth01((d - hipD * 0.4) / Math.max(1, hipD * 0.6)) + (PROOF_CUT ? 0.4 : 0.16) * smooth01((d - hipD) / Math.max(1, rise - hipD)) : 0;
+    const blend = ctx.luxe ? 0.14 * smooth01((d - hipD * 0.4) / Math.max(1, hipD * 0.6)) + (PROOF_CUT ? 0.75 : 0.16) * smooth01((d - hipD) / Math.max(1, rise - hipD)) : 0;
     const sol = solveRing({ ctx: tctx, body, blend, asp: 0.78, circ, gap });
     // the half carries one side vent: half of whatever the body needs beyond the cloth
     const sp = splitRing(sol.xy, Lc, SPLITS.torsoHalf, sol.excess > 0.05 ? sol.excess / 2 : 0);
@@ -2333,7 +2348,7 @@ function buildShorts(draft, fit, ctx) {
     const row = new Float64Array(C * 3);
     const cf = [xy[2 * q3], xy[2 * q3 + 1]]; const cb = [xy[2 * q1], xy[2 * q1 + 1]];
     // the hidden centre wall runs just inside the body, from CF to CB
-    const zIn = (z) => (y > fit.crotchY - 3.6 ? z - Math.sign(z) * 1.2 : z);
+    const zIn = (z) => (y > torsoBottom - 0.2 ? z - Math.sign(z) * 1.2 : z);
     for (let j = 0; j < C; j++) {
       if (isOuter(j)) { row[3 * j] = Math.max(xy[2 * j], 0); row[3 * j + 2] = xy[2 * j + 1]; } else {
         const s = innerS(j);
@@ -2345,13 +2360,12 @@ function buildShorts(draft, fit, ctx) {
     row[3 * q1] = 0; row[3 * q3] = 0;
     return { row, openCm: sp.openCm };
   };
-  const torsoBottom = fit.crotchY - 3.4;
   for (const d of dsTop) {
     const y = fit.waistY - d;
     const u = upperRow(y, circAt(d), d);
     rows.push(u.row);
     vs.push(-d);
-    hid.push(y > torsoBottom - 0.2);
+    hid.push(y > torsoBottom + (PROOF_CUT ? 1.6 : -0.2));
     if (Math.abs(d) < 1e-9) ringRows.push({ d: 0, circ: W, draftCirc: W0, part: 'torso', row: rows.length - 1, cols: C, gaps: SH.gaps, openCm: 2 * u.openCm });
     if (Math.abs(d - hipD) < 1e-9) ringRows.push({ d: hipD, circ: Hh, draftCirc: H0, part: 'torso', row: rows.length - 1, cols: C, gaps: SH.gaps, openCm: 2 * u.openCm });
   }
@@ -2360,12 +2374,14 @@ function buildShorts(draft, fit, ctx) {
   let joinOpen = 0;
   for (let i = 1; i <= nT; i++) {
     const u = i / nT;
-    const y = yc - u * INSEAM_CM;
-    const A = upperRow(y, seatIn(rise), rise + u * INSEAM_CM).row;
+    const y = yc - u * INS;
+    const A = upperRow(y, seatIn(rise), rise + u * INS).row;
     const B = legRingAt(fit, y, J);
     if (i === nT) joinOpen = B.sol.openCm;
     maxOpen = Math.max(maxOpen, B.sol.openCm);
-    const w = i === nT ? 1 : smooth01(Math.pow(u, 0.8));
+    // (capsule proofs, round 3) the cloth stays bridged longer before the legs part: a soft crotch,
+    // not a sharp inverted V
+    const w = i === nT ? 1 : smooth01(Math.pow(u, PROOF_CUT && ctx.luxe && !alone ? 1.35 : 0.8));
     const row = new Float64Array(C * 3);
     for (let j = 0; j < C; j++) {
       const bx = B.k.cx + B.sol.xy[2 * j]; const bz = B.k.cz + B.sol.xy[2 * j + 1];
@@ -2382,10 +2398,10 @@ function buildShorts(draft, fit, ctx) {
       row[3 * j] = x; row[3 * j + 1] = y; row[3 * j + 2] = z;
     }
     rows.push(row);
-    vs.push(-(rise + u * INSEAM_CM));
+    vs.push(-(rise + u * INS));
     hid.push(false);
   }
-  ringRows.push({ d: rise + INSEAM_CM, circ: J, draftCirc: J, part: 'leg', row: rows.length - 1, cols: C, gaps: SH.gaps, openCm: joinOpen });
+  ringRows.push({ d: rise + INS, circ: J, draftCirc: J, part: 'leg', row: rows.length - 1, cols: C, gaps: SH.gaps, openCm: joinOpen });
   const cRef = J;
   const right = gridPart(rows, C, {
     v: vs, cRef, gaps: SH.gaps,
@@ -2893,9 +2909,12 @@ function buildSleeve(draft, fit, ctx) {
     const d = ds[i];
     const t = Math.min(tJ + ax[i], tMax);
     let R; let k;
+    // (capsule proofs, round 3) a clean cuff: over the last 7 cm the sleeve closes into one smooth even
+    // tube (full blend, no hang), so the wrist ends in a neat, level edge, not a splayed one
+    const cuffK = PROOF_CUT && ctx.luxe && !cuffF ? smooth01((d - (L - 9)) / 5) : 0;
     if (i === 0) { R = armRing(fit, tJ, J); k = R.k; } else {
       const sp = spec(d);
-      R = armRing(fit, t, sp.c, { cBase: sp.cBase, waves, blend: sp.blend, gap: gapAt(d, t) });
+      R = armRing(fit, t, sp.c, { cBase: sp.cBase, waves: cuffK > 0.5 ? null : waves, blend: lerp(sp.blend, 1, cuffK), gap: gapAt(d, t) });
       k = R.k;
     }
     // loose sleeves hang a little: shift the ring centre downwards (towards -u)
@@ -2904,7 +2923,7 @@ function buildSleeve(draft, fit, ctx) {
       const armR = (k.a + k.b) / 2;
       const sp = spec(d);
       const excess = Math.max(0, sp.cBase / TAU - armR - gapAt(d, t));
-      const m = Math.min(0.75 * Math.min(k.a, k.b), 0.5 * excess * (DZ ? DR.sag : 1)) * smooth01(d / 8);
+      const m = Math.min(0.75 * Math.min(k.a, k.b), 0.5 * excess * (DZ ? DR.sag : 1)) * smooth01(d / 8) * (1 - 0.8 * cuffK);
       // gravity projected on the ring plane, in (u, v) components
       const g = [0, -1, 0];
       const gu = g[0] * k.u[0] + g[1] * k.u[1] + g[2] * k.u[2];
@@ -3661,6 +3680,9 @@ function buildBodice(draft, fit, ctx) {
   const fArmBare = (x, y, z) => {
     if (!cutIn || !bare[x >= 0 ? 1 : -1]) return -1;
     const c = PROOF_CUT ? armSmoothAt([x, y, z]) : capRadiusAt([x, y, z]);
+    // (capsule proofs, round 3) an everyday waistcoat armhole: cut closer round the arm (about 2-3 cm
+    // below the armpit), not dropped towards the waist as an evening or racer top
+    if (PROOF_CUT) return c && c.R > 0 ? c.R * 0.9 + 0.3 - c.r : -1;
     return c && c.R > 0 ? c.R * 1.22 + 1.8 - c.r : -1;
   };
   const fOpen = (x, y, z) => {
@@ -4866,6 +4888,98 @@ function luxeRelax(mods, fit, { yLo, yHi, iters = 20, feather = 4 }) {
 }
 
 /**
+ * (capsule proofs, round 3) a fitted skirt falls in one straight line from the hip to the hem. The
+ * drafted rings followed the body below the hip (a hollow under the seat, a swell over the thigh),
+ * which read as horizontal ripples, and the mini kicked out at the hem. For every angle round the
+ * skirt the outer surface's radius between the hip line and the hem is replaced by a straight line
+ * from the radius at the hip to the radius just above the hem (never wider at the hem than at the
+ * hip); every vertex in that bin moves by the same amount, so the hem roll and slits keep their form.
+ * Heights never change, so the hem stays level. Nothing is drawn into the body.
+ */
+function skirtStraight(mods, fit) {
+  const NA = 96; const YB = 0.75;
+  const yHip = fit.hipY + 1;
+  let yMin = Infinity; let zs = 0; let zn = 0;
+  for (const m of mods) {
+    const P = m.mesh.positions;
+    for (let v = 0; v < P.length / 3; v++) {
+      const y = P[3 * v + 1]; yMin = Math.min(yMin, y);
+      if (Math.abs(y - yHip) < 1.5) { zs += P[3 * v + 2]; zn++; }
+    }
+  }
+  if (!(yMin < yHip - 4) || !zn) return;
+  const cz = zs / zn;
+  const NY = Math.ceil((yHip - yMin) / YB) + 2;
+  const env = new Float64Array(NA * NY).fill(-1);
+  const bin = (x, z) => ((Math.floor(((Math.atan2(z - cz, x) + Math.PI) / TAU) * NA) % NA) + NA) % NA;
+  const yiOf = (y) => Math.round((yHip - y) / YB);
+  for (const m of mods) {
+    const P = m.mesh.positions; const H = m.mesh.hidden;
+    for (let v = 0; v < P.length / 3; v++) {
+      if (H && H[v]) continue;
+      const y = P[3 * v + 1]; if (y > yHip + 0.4) continue;
+      const yi = yiOf(y); if (yi < 0 || yi >= NY) continue;
+      const a = bin(P[3 * v], P[3 * v + 2]); const r = Math.hypot(P[3 * v], P[3 * v + 2] - cz);
+      if (r > env[yi * NA + a]) env[yi * NA + a] = r;
+    }
+  }
+  // per angle: the radius at the hip and just above the hem, and the displacement of each row
+  const disp = new Float64Array(NA * NY);
+  const rHipA = new Float64Array(NA); const rHemA = new Float64Array(NA); const yiHemA = new Int32Array(NA);
+  for (let a = 0; a < NA; a++) {
+    let top = -1; let bot = -1;
+    for (let yi = 0; yi < NY; yi++) if (env[yi * NA + a] > 0) { if (top < 0) top = yi; bot = yi; }
+    if (top < 0 || bot - top < 6) { yiHemA[a] = -1; continue; }
+    const hemRow = Math.max(top, bot - Math.round(2 / YB));
+    const near = (yi) => { for (let k = 0; k < 4; k++) { if (yi - k >= 0 && env[(yi - k) * NA + a] > 0) return env[(yi - k) * NA + a]; if (yi + k < NY && env[(yi + k) * NA + a] > 0) return env[(yi + k) * NA + a]; } return -1; };
+    rHipA[a] = near(top); rHemA[a] = near(hemRow); yiHemA[a] = bot;
+  }
+  // smooth the end radii round the skirt (a bin that caught a slit or seam edge would dent it)
+  const smoothA = (arr) => { const o = Float64Array.from(arr); for (let a = 0; a < NA; a++) { let s = 0; let c = 0; for (let k = -2; k <= 2; k++) { const b = (a + k + NA) % NA; if (yiHemA[b] >= 0) { s += arr[b]; c++; } } if (c) o[a] = s / c; } return o; };
+  const rHip = smoothA(rHipA); const rHem0 = smoothA(rHemA);
+  for (let a = 0; a < NA; a++) {
+    if (yiHemA[a] < 0) continue;
+    const rHem = Math.min(rHem0[a], rHip[a]);
+    const span = Math.max(1, yiHemA[a]);
+    let last = 0;
+    for (let yi = 0; yi < NY; yi++) {
+      const t = clamp(yi / span, 0, 1);
+      const target = lerp(rHip[a], rHem, t);
+      const e = env[yi * NA + a];
+      if (e > 0) last = target - e;
+      // above the hip line nothing moves; it fades in over the first 3 cm below it
+      disp[yi * NA + a] = last * smooth01((yi * YB) / 3);
+    }
+  }
+  // smooth the displacement over the bins (no seams between angle bins)
+  const d2 = Float64Array.from(disp);
+  for (let yi = 0; yi < NY; yi++) for (let a = 0; a < NA; a++) {
+    let s = 0; let c = 0;
+    for (let k = -1; k <= 1; k++) for (let q = -1; q <= 1; q++) { const yy = yi + q; if (yy < 0 || yy >= NY) continue; s += disp[yy * NA + ((a + k + NA) % NA)]; c++; }
+    d2[yi * NA + a] = s / c;
+  }
+  const clearOf = typeof (fit.profile && fit.profile.clearance) === 'function' ? (q) => fit.profile.clearance(q) : null;
+  for (const m of mods) {
+    const P = m.mesh.positions;
+    for (let v = 0; v < P.length / 3; v++) {
+      const x = P[3 * v]; const y = P[3 * v + 1]; const z = P[3 * v + 2];
+      if (y > yHip) continue;
+      const yf = (yHip - y) / YB; const y0 = clamp(Math.floor(yf), 0, NY - 1); const y1 = Math.min(NY - 1, y0 + 1); const fy = clamp(yf - y0, 0, 1);
+      const a = bin(x, z);
+      const dd = lerp(d2[y0 * NA + a], d2[y1 * NA + a], fy);
+      const r = Math.hypot(x, z - cz) || 1;
+      let nx = x + (x / r) * dd; let nz = z + ((z - cz) / r) * dd;
+      if (clearOf) {
+        // never into the body: pushed back out along the radius
+        for (let k = 0; k < 8; k++) { const c = clearOf([nx, y, nz]); if (!(c < GAP * 0.8)) break; const rr = Math.hypot(nx, nz - cz) || 1; const add = GAP * 0.8 - c + 0.05; nx += (nx / rr) * add; nz += ((nz - cz) / rr) * add; }
+      }
+      P[3 * v] = nx; P[3 * v + 2] = nz;
+    }
+    recomputeNormals(m.mesh, yHip + 1);
+  }
+}
+
+/**
  * (round 3) Luxe display: a waist-length bodice worn over a skirt or shorts base runs on into it as
  * one surface. The bodice's lowest 2.5 cm are laid onto the lower piece's outer surface (0.06 cm
  * proud of it, the very hem tucking 0.3 cm under it), blending from the bodice's own fit above, so
@@ -5298,10 +5412,15 @@ export function buildOutfit(drafts, profile, opts = {}) {
     if (tl && sb) {
       luxeRelax(built.filter((m) => m && (m.kind === 'shorts-base' || m.kind === 'trouser-leg')), fit, { yLo: tl.topY - 26, yHi: fit.hipY + 4, iters: 90, feather: 8 });
       luxeJoinMatch(built, fit);
+    } else if (sb && PROOF_CUT) {
+      // (capsule proofs, round 3) shorts alone: the seat relaxed too (no horizontal ripples)
+      luxeRelax([sb], fit, { yLo: sb.bottomY - 1, yHi: fit.hipY + 6, iters: 60, feather: 5 });
     }
     const sl = built.find((m) => m && m.kind === 'skirt-length');
     const skb = built.find((m) => m && m.kind === 'skirt-base');
     if (sl && skb) luxeRelax([skb, sl], fit, { yLo: sl.topY - 16, yHi: sl.topY + 10, iters: 40, feather: 6 });
+    // (capsule proofs, round 3) the skirt falls in one straight line from the hip to the hem
+    if (skb && PROOF_CUT) skirtStraight(sl ? [skb, sl] : [skb], fit);
     luxeLongLap(built, fit);
     luxeWaistJoin(built, fit);
     // (2A) a piece hanging on a join (the wrap) is finished on its own: it never welds to, or
