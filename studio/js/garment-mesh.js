@@ -14,6 +14,7 @@
 
 import { ADJUST_RANGE_CM, ADJUSTERS, ARM_AT_SLEEVE_JOIN, DERIVED, FIT_BANDS, joinCircumference } from './standard.js';
 import { SHORTS_DEFAULTS, bodyRiseOf } from './garments/shorts.js';
+import { tailorLower } from './tailor-hang.js';
 import { hemLength, designNeck, cutoutFn, slitFn, princessX, edgeStrip, drapeOf, designFolds, angleOf, thetaOf, sideSign, angDiff } from './mesh-cuts.js';
 
 const TAU = Math.PI * 2;
@@ -2949,6 +2950,19 @@ function buildSleeve(draft, fit, ctx) {
     const key = rings.find((r) => Math.abs(r.d - d) < 1e-9);
     if (key && !(cuffF && key.d > L - cuffF.len + 1e-6)) ringRows.push({ d: key.d, circ: key.circ, draftCirc: key.circ, part: 'sleeve', row: rows.length - 1, cols, gaps, plane: k.T.slice(), openCm: R.sol.openCm });
   }
+  // (capsule proofs) the bodice cap's join row is laid flush onto the shoulder after it is pushed
+  // (flushCrown), so the sleeve's own first row no longer met it and the sleeve head stood proud of
+  // the shoulder as a lip. The sleeve takes the cap's final join row and eases that change out over
+  // its first few cm, so the head sits flush on the shoulder point.
+  const capJ = PROOF_CUT && ctx.luxe && !detachedLux && !joinGapOf(ctx) ? ctx.capJoinRow : null;
+  if (capJ && capJ.length === rows[0].length) {
+    const dl = rows[0].map((v, q) => capJ[q] - v);
+    for (let i = 0; i < rows.length; i++) {
+      const w = 1 - smooth01(ds[i] / (7 * fit.s));
+      if (w <= 0) break;
+      for (let q = 0; q < dl.length; q++) rows[i][q] += w * dl[q];
+    }
+  }
   const cRef = Math.sqrt(J * Math.max(J * 0.6, cEnd));
   const centreOf = (i) => { const k = fit.armAt(Math.min(tJ + ax[i], tMax)); return k.c; };
   const right = gridPart(rows, cols, { v: vs, cRef, outward: centreOf, weights: wts, field: 'armR', gaps, uSinglePanel: true });
@@ -5231,6 +5245,14 @@ function luxeLongLap(built, fit) {
 }
 
 /** Smooth vertex normals from the triangles, for the vertices below yMax (keeps each normal's side). */
+/** Drop the triangles of hidden vertices (centre walls inside the body) from a mesh's drawing. */
+function dropHidden(mesh) {
+  const H = mesh.hidden; if (!H || !H.some((x) => x)) return;
+  const I = mesh.indices; const out = [];
+  for (let t = 0; t < I.length; t += 3) if (!(H[I[t]] || H[I[t + 1]] || H[I[t + 2]])) out.push(I[t], I[t + 1], I[t + 2]);
+  if (out.length !== I.length) mesh.indices = Uint32Array.from(out);
+}
+
 function recomputeNormals(mesh, yMax) {
   const P = mesh.positions; const N = mesh.normals; const I = mesh.indices;
   const acc = new Float64Array(P.length);
@@ -5358,6 +5380,7 @@ export function buildOutfit(drafts, profile, opts = {}) {
     if (type === 'sleeve') {
       const b = built.find((x) => x && x.type === 'bodice');
       if (b) mctx.bodiceRadius = b.bodiceRadius;
+      if (b && b.joinRings && b.joinRings.sleeve) mctx.capJoinRow = b.joinRings.sleeve.row;
       if (b && b.design && b.design.bare) mctx.bodiceBare = b.design.bare;
     }
     let res;
@@ -5406,10 +5429,16 @@ export function buildOutfit(drafts, profile, opts = {}) {
   }
   hideCovered(built, fit);
   if (ctx.luxe) {
-    luxeHang(built, fit);
+    // (method A, capsule/hang) the proof cut's lower pieces hang from the fullest points as cut
+    // cloth (tailor-hang.js): the older shrink-wrap passes below are skipped for what it tailored
+    const tailored = PROOF_CUT ? tailorLower(built, fit, { recomputeNormals }) : { skirt: false, trousers: false };
+    if (!tailored.trousers) luxeHang(built, fit);
     const tl = built.find((m) => m && m.kind === 'trouser-leg');
     const sb = built.find((m) => m && m.kind === 'shorts-base');
-    if (tl && sb) {
+    if (tailored.trousers) {
+      // the hidden centre walls are never seen: their triangles are dropped (as luxeRelax did)
+      for (const m of [tl, sb]) if (m) dropHidden(m.mesh);
+    } else if (tl && sb) {
       luxeRelax(built.filter((m) => m && (m.kind === 'shorts-base' || m.kind === 'trouser-leg')), fit, { yLo: tl.topY - 26, yHi: fit.hipY + 4, iters: 90, feather: 8 });
       luxeJoinMatch(built, fit);
     } else if (sb && PROOF_CUT) {
@@ -5418,9 +5447,11 @@ export function buildOutfit(drafts, profile, opts = {}) {
     }
     const sl = built.find((m) => m && m.kind === 'skirt-length');
     const skb = built.find((m) => m && m.kind === 'skirt-base');
-    if (sl && skb) luxeRelax([skb, sl], fit, { yLo: sl.topY - 16, yHi: sl.topY + 10, iters: 40, feather: 6 });
-    // (capsule proofs, round 3) the skirt falls in one straight line from the hip to the hem
-    if (skb && PROOF_CUT) skirtStraight(sl ? [skb, sl] : [skb], fit);
+    if (!tailored.skirt) {
+      if (sl && skb) luxeRelax([skb, sl], fit, { yLo: sl.topY - 16, yHi: sl.topY + 10, iters: 40, feather: 6 });
+      // (capsule proofs, round 3) the skirt falls in one straight line from the hip to the hem
+      if (skb && PROOF_CUT) skirtStraight(sl ? [skb, sl] : [skb], fit);
+    }
     luxeLongLap(built, fit);
     luxeWaistJoin(built, fit);
     // (2A) a piece hanging on a join (the wrap) is finished on its own: it never welds to, or
@@ -5642,6 +5673,9 @@ export function applyOutfitMotion(mesh, prep, t, { amplitude = 1, mode = 'sway' 
   for (const r of mesh.tris || []) triNormals(pos, mesh.normals, mesh.indices, r, prep.restN);
   const D = mesh.dups;
   if (D) for (let k = 0; k < D.length; k += 2) { const d = 3 * D[k]; const sI = 3 * D[k + 1]; mesh.normals[d] = mesh.normals[sI]; mesh.normals[d + 1] = mesh.normals[sI + 1]; mesh.normals[d + 2] = mesh.normals[sI + 2]; }
+  // (method A) a join never moves (weight 0): it keeps the normal it was finished with, welded to
+  // the piece above it (luxeFinish), so the join does not show as a shaded line while it sways
+  if (mesh.normalsSmoothed) { const W = mesh.weights; for (let i = 0; i < n; i++) if (!(W[i] > 0)) { const o = 3 * i; mesh.normals[o] = prep.restN[o]; mesh.normals[o + 1] = prep.restN[o + 1]; mesh.normals[o + 2] = prep.restN[o + 2]; } }
   return true;
 }
 

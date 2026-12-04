@@ -56,7 +56,21 @@ export const WAISTCOAT_SATIN = freeze({
   faces: { side1: { colour: 'caramel', finish: 'crepe' }, side2: { colour: 'oxblood', finish: 'satin' }, edges: 'clean' },
 });
 
-const EXTRA = [SQUARE_TANK, WAISTCOAT_SATIN];
+/**
+ * (method A) Detachable sleeves in more styles and lengths, drafted by the existing sleeve drafter
+ * (sleeve.length / sleeve.profile): an elbow straight sleeve and a three-quarter bell. Both zip to
+ * the crew top's cap like the long sleeves, both reversible Pearl / Ink.
+ */
+export const SLEEVE_STYLES = freeze([
+  { uid: 'n-sleeves-elbow', name: 'Elbow sleeves', kind: 'sleeve',
+    cut: { sleeve: { length: 'elbow', profile: 'straight', cuff: { type: 'none' } } },
+    faces: crepe('pearl', 'black') },
+  { uid: 'n-sleeves-bell', name: 'Bell sleeves', kind: 'sleeve',
+    cut: { sleeve: { length: 'three-quarter', profile: 'bell', cuff: { type: 'none' } } },
+    faces: crepe('pearl', 'black') },
+].map((p) => ({ ...p, drape: 'medium', reversible: true })));
+
+const EXTRA = [SQUARE_TANK, WAISTCOAT_SATIN, ...SLEEVE_STYLES];
 export const pieceByUid = (uid) => NINE_PIECES.find((p) => p.uid === uid) || EXTRA.find((p) => p.uid === uid) || null;
 
 /**
@@ -137,6 +151,10 @@ export const PROOF_OUTFITS = freeze([
     wear: [wear('n-waistcoat'), wear('n-shorts', 'side2'), wear('n-trouser', 'side2')] },
   { id: 'p5b-long-sleeve-top-trousers', proof: 'P5', name: 'Long-sleeve top + trousers', note: "'Flight': crew top + sleeves in Pearl, shorts + ankle legs in Ink",
     wear: [wear('n-tee'), wear('n-sleeves'), wear('n-shorts'), wear('n-trouser')] },
+  { id: 'o3a-elbow-sleeves', proof: 'O3a', name: 'Elbow sleeves', note: 'Pearl crew top + elbow straight sleeves over the Ink mini',
+    wear: [wear('n-tee'), wear('n-sleeves-elbow'), wear('n-mini')] },
+  { id: 'o3b-bell-sleeves', proof: 'O3b', name: 'Bell sleeves', note: 'Pearl crew top + three-quarter bell sleeves over the Ink mini',
+    wear: [wear('n-tee'), wear('n-sleeves-bell'), wear('n-mini')] },
 ]);
 
 /** A proof outfit as make_design JSON pieces, each with the face that is out moved to side 1. */
