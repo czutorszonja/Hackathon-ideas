@@ -228,7 +228,7 @@ export const STUDIO_FIELDS = Object.freeze({
   fog: Object.freeze(['#DCDDDD', '#C9CACA']),
 });
 /** Gallery forms: a warm matte plaster, or an espresso satin form under pale cloth. */
-export const FORM_TONES = Object.freeze({ plaster: '#DCD6CE', espresso: '#3A322D' });
+export const FORM_TONES = Object.freeze({ plaster: '#7E6A5E', espresso: '#3A322D' });
 
 /**
  * How a look is shot editorially: on a calm seamless studio backdrop (pale warm stone; a deeper

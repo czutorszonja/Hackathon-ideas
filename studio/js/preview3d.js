@@ -16,7 +16,7 @@ import { finishTextures, finishesReady, FINISHES, ALL_FINISHES, reliefMetal } fr
 import { softboxEnvironment, makeBackdrop } from './luxe-studio.js';
 import { applyFigureSurface, figureGeometryParam, normalizeFigure } from './display-figure.js';
 
-const MANNEQUIN_COLOR = '#DCD6CE'; // a warm plaster gallery form (matte, a soft satin bloom)
+const MANNEQUIN_COLOR = '#7E6A5E'; // SZUGAR Nine: a warm mid clay (L* 47), medium-toned, clear of camel (59), pearl (90) and ink (8)
 const SCAN_COLOR = '#D6D1CA';      // neutral matte for body scans
 const DEFAULT_FABRIC = { color: '#adb1b6', sheen: 0.35, pattern: null };
 const MOTIONS = ['still', 'sway', 'walk'];
@@ -2201,6 +2201,8 @@ export function createPreview(container, opts = {}) {
       poseShot(shot, list);
       // o.mannequinTone: a dark satin form under pale cloth (stills and the Lookbook)
       if (o.mannequinTone && !outline) { saved.tone = [mannequinMat.color.getHex(), mannequinMat.roughness]; mannequinMat.color.set(o.mannequinTone); mannequinMat.roughness = lumOf(o.mannequinTone) < 0.2 ? 0.42 : 0.58; }
+      // o.hideFigure: the garments alone, without the form (the capsule's pieces strip)
+      if (o.hideFigure) { saved.figureVisible = [mannequin.visible, extrasGroup.visible]; mannequin.visible = false; extrasGroup.visible = false; }
       // o.field: [wall, floor] of the studio backdrop behind the look (lookbook-plan.js editorialStyle)
       if (Array.isArray(o.field) && o.field.length >= 2 && !outline) {
         saved.field = backdrop.getColours();
@@ -2232,6 +2234,7 @@ export function createPreview(container, opts = {}) {
       return url;
     } finally {
       if (saved.tone) { mannequinMat.color.setHex(saved.tone[0]); mannequinMat.roughness = saved.tone[1]; }
+      if (saved.figureVisible) { mannequin.visible = saved.figureVisible[0]; extrasGroup.visible = saved.figureVisible[1]; }
       if (saved.field) backdrop.setColours(...saved.field);
       lightShot(lightName); // the stage light, its key and room included
       renderer.setPixelRatio(prevPR); renderer.setSize(prevSize.x, prevSize.y, false);

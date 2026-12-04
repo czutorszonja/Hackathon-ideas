@@ -42,7 +42,7 @@ export const FIGURE_SURFACES = Object.freeze({
   // matte bone: a sanded-plaster / gesso dress form; the faint white sheen keeps the
   // silhouette edge soft instead of chalky
   standard: Object.freeze({
-    color: '#e6ddcf', roughness: 0.72, metalness: 0,
+    color: '#7E6A5E', roughness: 0.72, metalness: 0,
     sheen: 0.35, sheenRoughness: 0.75, sheenColor: '#fff8ee',
     clearcoat: 0, clearcoatRoughness: 0, iridescence: 0, envMapIntensity: 0.8,
   }),

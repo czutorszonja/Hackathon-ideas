@@ -40,6 +40,7 @@ import {
 } from "./assembly.js";
 import { LODE_MINI_DESIGN, LODE_DESIGN, LODE_PIECES, LODE_SHELF, SAMPLE_BRIEF, SAMPLE_FIGURE, NOTES } from "./hero.js";
 import * as C from "./copy.js";
+import { NINE_PIECES, NINE_START, PROOF_OUTFITS, pieceByUid } from "./capsule.js";
 
 const REQUIRED_MEASUREMENTS = ["bust", "waist", "hip", "hipDepth", "height"];
 const OPTIONAL_MEASUREMENTS = ["upperArm", "thigh", "backLength", "armLength", "bodyRise", "shoulder"];
@@ -2439,7 +2440,8 @@ export class StudioPage {
    * figure, with three wraps under Can attach: Lode wrap, Lode wrap, deep, and Lode wrap, right hip
    * (which this mini refuses, code side). Measurements the visitor entered are kept.
    */
-  loadSample(id = "hero") {
+  loadSample(id = "hero", opts = {}) {
+    if (id === "capsule") return this.loadCapsule(opts);
     if (id !== "hero" && id !== "1") return refuse("sample", C.SAMPLE.unknown(id));
     const v = validateDesign("create", "new", JSON.stringify(LODE_MINI_DESIGN), {});
     if (!v.ok) return refuse("sample", v.reason);
@@ -2464,6 +2466,41 @@ export class StudioPage {
     this.reversedUids = new Set();
     this.commit(change, r.derived);
     return { ok: true, look: { id: look.id, name: look.name }, changed: modules.map((m) => m.uid), message: NOTES.afterCreate, kind: "styling" };
+  }
+
+  /**
+   * SZUGAR Nine (PROOF STAGE, scratch/hero/capsule/CAPSULE.md): the capsule on the sample figure,
+   * made to measure. opts.outfit names a capsule.js PROOF_OUTFITS id, or opts.wear lists
+   * [{uid, face}]; default the opening look (crew top Pearl + mini Ink). The pieces not worn wait
+   * under Can attach. Each worn piece keeps its stable uid and shows the face asked for.
+   */
+  loadCapsule(opts = {}) {
+    const outfit = opts.outfit ? PROOF_OUTFITS.find((o) => o.id === opts.outfit) : null;
+    if (opts.outfit && !outfit) return refuse("sample", C.SAMPLE.unknown(opts.outfit));
+    const wear = (outfit && outfit.wear) || (Array.isArray(opts.wear) ? opts.wear : NINE_START.map((uid) => ({ uid, face: "side1" })));
+    const worn = wear.map((w) => ({ ...w, piece: pieceByUid(w.uid) }));
+    if (worn.some((w) => !w.piece)) return refuse("sample", C.SAMPLE.unknown(String(worn.find((w) => !w.piece).uid)));
+    const strip = (p) => ({ kind: p.kind, cut: clone(p.cut), faces: clone(p.faces), drape: p.drape, reversible: true });
+    const design = { name: outfit ? outfit.name.slice(0, 24) : "SZUGAR Nine", note: "SZUGAR Nine, the everyday capsule.", brief: { concept: "Nine reversible everyday pieces.", silhouette: "Fitted, clean lines." }, pieces: worn.map((w) => strip(w.piece)) };
+    const v = validateDesign("create", "new", JSON.stringify(design), {});
+    if (!v.ok) return refuse("sample", v.reason);
+    const look = makeLook({ ...v.look, name: design.name, mode: "preset", scope: "new", presetId: null, parent: null });
+    const all = modulesForLook(look, this.faces);
+    if (all.length !== worn.length) return refuse("sample", "The capsule outfit needs a lower piece.");
+    const modules = all.map((m, i) => withIdentity({ ...m, uid: worn[i].uid, name: worn[i].piece.name, pieceId: worn[i].uid, origin: "capsule", faceOut: worn[i].face === "side2" ? "side2" : "side1" }));
+    const shelf = NINE_PIECES.filter((p) => !wear.some((w) => w.uid === p.uid)).map((p, i) => withIdentity({
+      ...moduleFromPiece(strip(p), modules.length + i, look.id, this.faces), uid: p.uid, name: p.name, pieceId: p.uid, origin: "capsule",
+    }));
+    const change = { modules, available: shelf, looks: pushLook(this.looks, look), lookId: look.id, selection: null, setAside: [], assemblyUndo: [], fit: { mode: "measure", band: null } };
+    if (this.measurementSource === "starter") {
+      change.measurements = { ...this.measurements, bust: SAMPLE_FIGURE.bust, waist: SAMPLE_FIGURE.waist, hip: SAMPLE_FIGURE.hip, hipDepth: SAMPLE_FIGURE.hipDepth, height: SAMPLE_FIGURE.heightCm };
+    }
+    const r = this.compute(change);
+    if (!r.ok) return r;
+    this.sample = { ...this.sample, active: true, id: "capsule" };
+    this.reversedUids = new Set(modules.filter((m) => m.faceOut === "side2").map((m) => m.uid));
+    this.commit(change, r.derived);
+    return { ok: true, look: { id: look.id, name: look.name }, changed: modules.map((m) => m.uid), message: "SZUGAR Nine", kind: "styling" };
   }
 
   /**

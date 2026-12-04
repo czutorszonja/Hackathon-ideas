@@ -59,7 +59,7 @@ function draftAtB(p) {
 }
 
 test('the palette has oxblood, ember and caramel, with motifs and families', () => {
-  const want = { oxblood: ['#581213', 'red'], ember: ['#E8962E', 'orange'], caramel: ['#E4BF8E', 'brown'] };
+  const want = { oxblood: ['#581213', 'red'], ember: ['#E8962E', 'orange'], caramel: ['#A4825E', 'brown'] };
   for (const [id, [hex, family]] of Object.entries(want)) {
     const c = FACE_COLOURS.find((x) => x.id === id);
     assert.ok(c, `${id} is in FACE_COLOURS`);

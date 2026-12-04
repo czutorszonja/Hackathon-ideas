@@ -255,6 +255,7 @@ export class PageView {
       if (!u.hash || u.hash === "#") u.hash = "create";
       history.replaceState(history.state, "", u.pathname + u.search + u.hash);
     } catch { /* the address stays as it was */ }
+    if (id === "capsule") { const r = this.page.loadSample("capsule"); return !!(r && r.ok); }
     if (id !== "hero" && id !== "1" && id !== "") return false;
     this.dock.fillSample();
     return true;
