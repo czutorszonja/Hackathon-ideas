@@ -1,0 +1,3 @@
+{"export": "export/O2.json", "studio": [{"mesh": "bodice:cloth", "color": "#A07E5E"}],
+ "garments": [{"npz": "cache/s4.npz", "color": "#A07E5E", "hemSmooth": [5, 8]}],
+ "views": [0, 35, 90, 180], "out": "renders/final/O2", "samples": 48, "w": 800, "h": 1200}
