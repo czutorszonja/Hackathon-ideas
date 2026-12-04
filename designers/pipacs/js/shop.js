@@ -152,14 +152,15 @@ const PARTNER_NOUN = {
 };
 
 /**
- * The one compatibility line a card shows, in plain words: "Joins any SZUGAR skirt length"
- * for a base, "Zips onto any SZUGAR skirt base" for an extension, and with a band "Joins any
- * band C skirt length". check_piece keeps the longer fitsText sentence, word for word.
+ * The one compatibility line a card shows, in plain words: "Joins any skirt length" for a
+ * base, "Zips onto any skirt base" for an extension, and with a band "Joins any band C skirt
+ * length". The site already says every piece follows the SZUGAR standard ("How SZUGAR sizing
+ * works"), so the card does not repeat the name. check_piece keeps the longer fitsText sentence.
  */
 export function fitsLine(kind, band = null) {
   const verb = MODULE_KINDS[kind].role === "base" ? "Joins" : "Zips onto";
   const noun = PARTNER_NOUN[KINDS[kind].partner];
-  return BAND_IDS.includes(band) ? `${verb} any band ${band} ${noun}` : `${verb} any SZUGAR ${noun}`;
+  return BAND_IDS.includes(band) ? `${verb} any band ${band} ${noun}` : `${verb} any ${noun}`;
 }
 
 /** The caption beside a card's two face dots: "Reverses to signal red". */

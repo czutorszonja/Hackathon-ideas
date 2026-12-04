@@ -15,6 +15,8 @@ import { buildOutfit, bodyGirths, changedGirths, outfitFitReport, prepareMotion,
 import { finishTextures, finishesReady, FINISHES, ALL_FINISHES, reliefMetal } from './chrome-prints.js';
 import { softboxEnvironment, makeBackdrop } from './luxe-studio.js';
 import { applyFigureSurface, figureGeometryParam, normalizeFigure } from './display-figure.js';
+// (4A) the prepared drapes: importing registers the wrap's builder (the baked drape, else the procedural wrap)
+import { onDrapeChange, preloadClasp } from './prepared-drapes.js';
 
 const MANNEQUIN_COLOR = '#DCD6CE'; // a warm plaster gallery form (matte, a soft satin bloom)
 const SCAN_COLOR = '#D6D1CA';      // neutral matte for body scans
@@ -828,6 +830,8 @@ export function createPreview(container, opts = {}) {
   const moduleFaceOut = new Map();
   // the camera stays where it is while the outfit is restyled (setOutfit keeps a piece)
   let holdCamera = false;
+  // (4A) the stage's line on how the worn wrap is drawn (prepared drape, approximated, concept, simplified)
+  let drapeNote = null; let drapeWords = '';
   let bodyBase = bodyParams(opts.body || {});
   let bodyDelta = 0;
   let bodyProfile = null; // mannequin profile (or a scan + mannequin limbs)
@@ -1282,6 +1286,7 @@ export function createPreview(container, opts = {}) {
     const free = new Set(reuse);
     for (const [mi, mod] of res.modules.entries()) {
       const { uid, explicit } = (all && all[draftIdx(mod)]) || own[mi];
+      mod.uid = uid; // (4A) the page asks the stage how a piece is drawn, by uid
       const key = geometryKey(mod.mesh);
       for (const [k, t] of Object.entries(mod.trims)) (trimSinks[k] = trimSinks[k] || []).push(t);
       const old = [...free].find((om) => om.uid === uid && om.key === key);
@@ -1379,6 +1384,9 @@ export function createPreview(container, opts = {}) {
     // (2A) the draped wrap is a still: Walk and Sway wait while one is worn
     const lock = res.modules.some((m) => m.kind === 'wrap-extension') ? WRAP_STILL : null;
     if (lock !== motionLock) { motionLock = lock; motion = lock ? 'still' : wantedMotion; if (motion !== 'still') swayMode = motion; }
+    // (4A) the Vein clasp GLB comes with a mini that has the wrap zip; the wrap's drape label
+    if (res.modules.some((m) => m.wrapZip)) preloadClasp();
+    showDrapeNote(res.modules.find((m) => m.kind === 'wrap-extension') || null);
     refreshFaces();
     refreshHighlight();
     refreshJoinLines();
@@ -1388,6 +1396,45 @@ export function createPreview(container, opts = {}) {
     dirty = true;
     return lastReport;
   }
+
+  // ---- (4A) the prepared drape: how the wrap is drawn, said on the stage; rebuilt when a GLB lands ----
+  /** The line on the stage that says how the worn wrap is drawn (and, for a concept, the way to the sample figure). */
+  function showDrapeNote(wrap) {
+    const d = wrap && wrap.drape;
+    const text = d && d.label ? d.label : '';
+    drapeWords = text;
+    updateLabel();
+    if (!container || typeof document === 'undefined') return;
+    if (!text) { if (drapeNote) drapeNote.hidden = true; return; }
+    if (!drapeNote) {
+      drapeNote = document.createElement('p');
+      drapeNote.className = 'stage-caption stage-drape';
+      drapeNote.dataset.drapeNote = '';
+      drapeNote.setAttribute('aria-live', 'polite');
+      // top left, clear of the clasp's caption (top centre) and the chips (top right)
+      drapeNote.style.cssText = 'left:12px;top:12px;transform:none;max-width:min(58%,320px);text-align:left;pointer-events:auto;';
+      container.appendChild(drapeNote);
+    }
+    drapeNote.replaceChildren(document.createTextNode(text));
+    if (d.action) {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'linklike'; b.textContent = d.action;
+      b.addEventListener('click', () => container.dispatchEvent(new CustomEvent('szugar:sample-figure', { bubbles: true })));
+      drapeNote.append(document.createTextNode(' '), b);
+    }
+    drapeNote.dataset.status = d.status || '';
+    drapeNote.hidden = false;
+  }
+  // a drape or the clasp finished loading: the outfit is built again where it uses it (camera kept),
+  // and the page is told (szugar:drape on the stage) so its words follow
+  const offDrape = onDrapeChange((ev) => {
+    if (disposed || !outfitDrafts.length) return;
+    const uses = ev.type === 'clasp' ? outfitDrafts.some((d) => d.shape3d && d.shape3d.wrapZip) : outfitDrafts.some((d) => d.kind === 'wrap-extension');
+    if (!uses) return;
+    holdCamera = true;
+    try { rebuildOutfit({ keep: true }); } finally { holdCamera = false; }
+    if (container) container.dispatchEvent(new CustomEvent('szugar:drape', { bubbles: true, detail: { type: ev.type, key: ev.key || null } }));
+  });
 
   function poseOutfit(t, a, mode, list = outfitMeshes) {
     let changed = false;
@@ -1447,7 +1494,7 @@ export function createPreview(container, opts = {}) {
     const lone = out.filter((i) => needs(outfitDrafts[i])).map((i) => `${name(outfitDrafts[i])}, which needs a ${BASE[outfitDrafts[i].kind]}`);
     const keptText = (kept.length ? ` Not shown: ${and(kept)}, kept to swap in (you wear one base and one length at a time).` : '')
       + (lone.length ? ` Not worn: ${lone.join('; ')}.` : '');
-    canvas.setAttribute('aria-label', `3D preview of your outfit (${and(worn.map((i) => name(outfitDrafts[i])))}) on ${on}.${keptText} Drag to turn, pinch or scroll to zoom.`);
+    canvas.setAttribute('aria-label', `3D preview of your outfit (${and(worn.map((i) => name(outfitDrafts[i])))}) on ${on}.${keptText}${drapeWords ? ` The wrap: ${drapeWords}.` : ''} Drag to turn, pinch or scroll to zoom.`);
   }
 
   /** Both faces of a reversible outfit: {side1:{color, print, colors}, side2:{...}}. */
@@ -2123,8 +2170,15 @@ export function createPreview(container, opts = {}) {
 
   // ---- shots: fixed cameras, lights and poses (Lookbook, option snapshots, stills) ----
   const heightNow = () => (bodyFit && bodyFit.heightCm) || 166;
-  function frameShot(shot, aspect) {
-    const fr = shot.framing || {};
+  function frameShot(shot, aspect, list = outfitMeshes) {
+    let fr = shot.framing || {};
+    // (4A) a close-up on a named point of the pieces shot (framing.anchor, e.g. 'clasp-post'): the
+    // point as built; without it, the framing's own window
+    if (typeof fr.anchor === 'string') {
+      let hit = null;
+      for (const om of list) { const a = moduleAnchors(om.module).find((x) => x.id === fr.anchor); if (a) { hit = a; break; } }
+      if (hit) fr = { ...fr, target: hit.point.slice(0, 3), halfHeightCm: Number(fr.halfHeightCm) || 12 };
+    }
     const preset = CAMERA_PRESETS[fr.preset] || CAMERA_PRESETS.full;
     const H = heightNow();
     const k = Number(fr.refHeightCm) > 0 ? H / Number(fr.refHeightCm) : 1;
@@ -2194,7 +2248,7 @@ export function createPreview(container, opts = {}) {
       const ss = Math.max(1, Math.min(3, Math.round(Number(o.supersample) || 1)));
       renderer.setPixelRatio(ss); renderer.setSize(w, h, false);
       backdrop.setResolution(w * ss, h * ss);
-      const fr = frameShot(shot, w / h);
+      const fr = frameShot(shot, w / h, list);
       camera.aspect = w / h; camera.fov = fr.fov; camera.updateProjectionMatrix();
       camera.position.copy(fr.pos); camera.lookAt(fr.target);
       if (!outline) lightShot(shot.light);
@@ -2477,6 +2531,8 @@ export function createPreview(container, opts = {}) {
     canvas.removeEventListener('pointerdown', onPointerDown);
     canvas.removeEventListener('pointerup', onPointerUp);
     pickers.clear();
+    offDrape();
+    if (drapeNote) drapeNote.remove();
     if (reducedQuery && reducedQuery.removeEventListener) reducedQuery.removeEventListener('change', onReducedChange);
     controls.dispose();
     if (scanMesh) { figure.remove(scanMesh); scanMesh.geometry.dispose(); }

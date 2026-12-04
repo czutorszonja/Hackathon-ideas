@@ -46,7 +46,7 @@ function fill(template, values) {
 
 function manifest(d) {
   return {
-    brand: `${d.name} Assistant`,
+    brand: `${d.shortName} assistant`,
     networks: [{
       name: d.network,
       front_man: d.frontAgent,

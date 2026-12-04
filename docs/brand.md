@@ -1,135 +1,294 @@
-# SZUGAR brand: web design tokens and usage ("Chrome" line)
+# SZUGAR brand: web design tokens and usage (the studio line)
 
-The SZUGAR Studio (`studio/`) is the reference implementation. Designer sites in the collective
-(`designers/*`) reuse these core tokens and add their own accent; The Remnant Room uses the same
-grounds with a slate masthead.
+The SZUGAR Studio (`studio/`) is the reference implementation. The designer shops
+(`designers/_template`, synced to `designers/pipacs` and `designers/kavics`) and The Remnant Room
+(`fabric-shop/`) link the same shared base, `css/base.css`, byte-identical on every site, and add
+one accent each. Every token, class and label this guide names exists in the shipped code; the
+only exception is the list under "Retired in this release" at the end.
 
-The Chrome line (December 2026) replaced the earlier warm, retro print look. The concept did not
-change: Puzzleware modular pieces that zip on and off, reversible pieces, room to grow, the
-SZUGAR Fit Standard (bands A–F or made to measure), a collective of independent designers on one
-standard, deadstock cloth, and agents that work for the visitor. Only the aesthetic moved: mirror
-silver, poured-chrome line work, pearl and soft holographic film, on cool pearl-grey studio grounds.
+## 1. SZUGAR web brand: the studio line
 
-The design-agent release (December 2026) kept the Chrome line's grounds but changed the garments:
-original, sculptural and often asymmetric cuts (point-hem crops, detached sleeves on armlets, a back
-that falls behind the knee, a diagonal wrap that shows its reverse face), with warm colour back in
-the cloth. Chrome and holo are now an accent on at most one piece per look, never the whole outfit.
-The public pages gained an editorial frame (near-black, warm white, one muted colour field per look);
-see "Editorial pages" below.
+In December 2026 the founder asked for an interface that feels like a contemporary fashion
+studio: composed, inviting and easy to use, with the visitor's eye going to the garment first and
+the next action second. The studio line replaces the Chrome line's interface look (a technical
+ground, chrome and pearl-film hairlines, glowing accent lines, tracked capitals, a monospace body
+and three display families) with a warm ivory page, near-black ink, restrained silver and one
+family, DM Sans. The garments keep their own direction: cool and expensive, sculpted or neat
+everyday shapes, luxe fabrics, one metallic or colour accent per look, never baggy.
 
-## Voice
+The concept did not change: Puzzleware modular pieces that zip on and off, reversible pieces,
+room to grow, the SZUGAR Fit Standard (bands A–F or made to measure), a collective of
+independent designers on one standard, deadstock cloth, and agents that work for the visitor.
+
+The idea comes from the university research behind Puzzleware. Its typography, colour and page
+composition are free to change; the wordmark is fixed (section 4).
+
+## 2. Principles
+
+1. The garment first, the next action second. One primary action per screen.
+2. Visitors pick an intention (create a look, see what Puzzleware does, browse the collection) and
+   go straight into it. Back behaves predictably and returns to the look.
+3. Group each object with its actions by proximity. Use spacing, not boxes, badges or frames.
+4. Show a capability when it becomes useful (Fit to me, Make this look, Find compatible pieces),
+   not before.
+5. Every visible line must help someone choose, act, understand a result or recover. Say a
+   benefit where it applies ("Same wrap, second face" on the first reverse); never repeat an
+   explanation.
+6. Check the real screenshots at 390×844 and 1440×900 before calling a screen done.
+
+## 3. Voice and labels
+
+### Voice
 Invite and inform. Honest, plain and calm: no pop-ups, no countdowns, no "only 2 left", no
 exclamation marks, sentence case, plain British English. Agents serve the visitor and never push
 a sale. Recurring ideas: Puzzleware, grows with your body, reversible (a statement face on side 1
 and a matte plain on side 2), made to measure or fit bands A–F, a collective of independent
 designers on one Fit Standard, fewer clothes and more ways to wear them.
 
-## Logo and marks (`studio/brand/`)
-The logo files are unchanged by the Chrome line: never redraw, recolour or stretch them. They are
-drawn for light grounds, so the pearl page suits them; on a dark band they sit on a light plate.
+### One label set
+The interface and the agents (`site-actions.js`, the hocon instructions, `agent-manifest.json`)
+use the same words, in sentence case:
+
+| Where | Labels |
+|---|---|
+| Studio entry | Create a look · Try a sample brief · How it works · View collection · Try this look · Try it on the figure |
+| Creator | Describe your look (Describe a change once there is a look) · Add photos · Create look · Edit this look · See lookbook · Pause motion |
+| Pieces | Pieces in this look · Can attach · Attach · Swap · Reverse · Remove · Undo · Save look · Compare · Your looks · Fullness: Shallow · Deep |
+| Faces and sides | Silver face · Graphite face (named by what is seen) · wearer's left · wearer's right (never "your left") |
+| The stage | See the clasp · Show joins · Matte · Finished |
+| Context panels | Fit to me · Make this look · Find compatible pieces · Back to the look · Use these measurements |
+| Status (one line under the look name) | Prepared example · Your design · Sample figure · Fitted to your measurements · Live design needs a provider |
+| Partner shops | Browse pieces · Find my band · Add to bag · Check out · Back to my look · More filters · Reversible pairs |
+| Everywhere | Ask · Skip to content |
+
+- **One way to ask.** A single header control labelled "Ask" on every site opens the assistant as
+  a sheet; in the Studio's brief, "Open Ask" opens the same conversation. No competing entry
+  labels.
+- **Links are named by their destination**: "See compatible pieces", "Fit to my measurements",
+  "How this wrap attaches". Never "Learn more" or "Read more".
+- **Honesty about scope**: the hero carries an "In the studio" note (`#studio-scope`) that says what the tools draft right now; never let copy promise more than the tools do. Demo and fictional notices stay.
+  (Today the note sits in the Studio's footer disclosure.) The demo-shop status sits in one place
+  per site and at checkout (`.demo-tag`); concept and fitted results are labelled as such.
+
+## 4. Logo and marks (files unchanged)
+
+The logo files are never redrawn, recoloured, stretched or re-typed. The wordmark's own lettering
+is the brand's distinctive type, and DM Sans never imitates it. Leave clear space of at least the
+height of the S's heart around the wordmark.
 
 | File | Use |
 |---|---|
-| `szugar-wordmark.svg` | **The web wordmark**: charcoal letterforms with a gold inline. `<img src="brand/szugar-wordmark.svg" alt="SZUGAR" width="1400" height="509">`. Header: 60 px tall on desktop, 30 px below 820 px, on the pearl masthead as it is. Sign-off band above the footer (`.signoff`, on `--ground-2`): up to 760 px wide. Light grounds only. Lockup: "STUDIO" (or a designer's name) in Source Code Pro 500, 12 px, uppercase, letter-spaced .3em, `--ink-2`, after a 2 px `--gold` rule that echoes the wordmark's inline. |
-| `szugar-wordmark-700.webp` (+ `.png`), `szugar-wordmark.webp` | The original raster with photo texture: for print or social images, not the page. |
-| `szugar-mark.svg` | Monogram (heart-shaped S). Light grounds. Used in the hero stamp and the footer logo plate, and as the studio's icon in the assistant's agent list. |
-| `szugar-mark-gold.webp` | The raster original of `szugar-mark.svg`. |
-| `szugar-mark-print.webp` | The monogram filled with the old print. **Retired from every page**; the file stays on disk and is not edited. |
-| `favicon-64.png`, `apple-touch-icon.png` | `<link rel="icon" type="image/png" sizes="64x64">` and `<link rel="apple-touch-icon">`. |
-| `puzzle-piece.svg` | Mask shape (knobs top and right, socket at the bottom) for step badges and partner icons: `mask: url(brand/puzzle-piece.svg)` on a pseudo-element, so the text is not masked. |
+| `studio/brand/szugar-wordmark.svg` | **The web wordmark**: hand-traced paths, charcoal letterforms with a gold inline (not a font). `<img class="wordmark" src="brand/szugar-wordmark.svg" alt="SZUGAR" width="1400" height="509">`. Header height 40 px on desktop and 28 px on phones (`.wordmark`, `studio/css/create.css`; collection pages `.ed-brand img`, `studio/css/editorial.css`), so it never outweighs the garment. |
+| `studio/brand/szugar-wordmark-700.webp` (+ `.png`), `studio/brand/szugar-wordmark.webp` | The original raster with photo texture: for print or social images, not the page. |
+| `studio/brand/szugar-mark.svg` | Monogram (heart-shaped S): the Studio's icon in the assistant's list of connected sites. |
+| `studio/brand/szugar-mark-gold.webp` | The raster original of `szugar-mark.svg`. |
+| `designers/_template/brand/szugar-mark.webp` (same bytes as `szugar-mark-gold.webp`), `szugar-mark-inline.webp` | The partner monogram: a CSS mask (`.mark`, `.mark--small`) filled with the shop's `--mark-fill`, with the original gold inline laid over it at `--mark-inline` opacity. Synced to both shops by `designers/sync.mjs`. |
+| `studio/brand/favicon-64.png`, `apple-touch-icon.png`; `designers/{pipacs,kavics}/brand/favicon.png` | Favicons. A shop favicon is rendered from its monogram and must still read as the S at 32 px. The Remnant Room's `fabric-shop/favicon.svg` is its own bobbin glyph (`.brand-mark`), not a SZUGAR mark. |
+| `studio/brand/szugar-mark-print.webp` | The monogram filled with the old print. Retired from every page; the file stays on disk and is not edited. |
+| `studio/brand/puzzle-piece.svg` | The mask for the partner icons in the assistant's list of connected sites. The file stays on disk unchanged. |
 
-**Logo plate** (any monogram on a dark band, e.g. `.footer-stamp`): `szugar-mark.svg` unchanged,
-on a round `#FFFFFF` plate (padding about 10 %), with a 1 px `#C6CBD2` ring and a 1 px `#C8A866`
-outer ring (`box-shadow: 0 0 0 1px #C6CBD2, 0 0 0 2px #C8A866`). 112 px in the footer, 88 px on phones.
-**Hero stamp** (`.art-stamp`): the same white plate with a 2 px white and a 1.5 px `#9CA3AD` ring,
-96 px on desktop, 48 px on the phone banner, on the frame's top right corner.
+**Lockup.** The wordmark, then "Studio" (or a partner's name) in DM Sans 500 at 16 px (15 px on
+phones), sentence case, `--ink-2`, with no rule before it and no tracking (`.brand-sub` in
+`studio/css/create.css`; on the collection pages the `span` inside `.ed-brand`). The partner
+lockups "SZUGAR × Pipacs" and "SZUGAR × Kavics" (`.brand-name`, DM Sans 600) and "The Remnant
+Room" are typeset text beside the monogram or glyph, not the logo.
 
-Leave clear space of at least the height of the S's heart around the wordmark.
+**Dark mode.** The Studio follows the system setting. In dark mode the wordmark sits on a small
+ivory plate (`#F6F2EA`, radius 8 px, padding 4 px 10 px; `studio/styles.css`) instead of being
+filtered: the file is drawn for light grounds and is never inverted or recoloured.
 
-## Colour
-Core tokens (studio `:root`; the designer template defaults are the same). "grid-x" is the
-crossing of the body's two 1 px grid lines (`#DFE1E3`), the darkest point of the page ground.
+**Partner monograms.** Each shop keeps the per-extension variant idea: a flat two-tone fill of ink
+and the shop's one accent (`--mark-fill` in its `theme.css`), with the gold inline kept over it.
+
+**Hashes.** These files must stay byte for byte as they are. The table is
+`docs/hero/brand-hashes.txt`; check it with `sha256sum -c docs/hero/brand-hashes.txt`.
+
+| File | sha256 |
+|---|---|
+| `studio/brand/szugar-wordmark-700.png` | `730c6e16e6638edad6a8907bb293c923c1f999c4b867e6895d5c13bb9d5e314c` |
+| `studio/brand/szugar-wordmark-700.webp` | `30e27dde5340963f2a817312e066bfe1f059e070e382fefd94973c3d7a6f5bd4` |
+| `studio/brand/szugar-wordmark.svg` | `d737ebce308470fdbfe3b5e5b59687617f524f2e067d39d494254958ee9b6f81` |
+| `studio/brand/szugar-wordmark.webp` | `272486776825b077f0227fd909c33fd880a7ca27b4d5880461636940f9f6c6eb` |
+| `studio/brand/szugar-mark-gold.webp` | `36038a263f2b80bc5ac4ceaf01064b648d805fcf154ea1ec8a5d487980434ed3` |
+| `studio/brand/szugar-mark-print.webp` | `d1e41128030b3c7876082c0178751e4b764930b76cfc8644dd079f94062a9d1d` |
+| `studio/brand/szugar-mark.svg` | `dd4c3731c7da8292f3a914916b7e76624326affb732a8aa6aa23b9dd672b1387` |
+| `designers/_template/brand/szugar-mark-inline.webp` | `783794ef5bfd500cb4ae2cdbeb63d05595d71f13db8220fe243e773300c8f00c` |
+| `designers/_template/brand/szugar-mark.webp` | `36038a263f2b80bc5ac4ceaf01064b648d805fcf154ea1ec8a5d487980434ed3` |
+
+The Illustrator master is kept outside the repository, for reference only.
+
+## 5. Colour
+
+Core tokens, set once in `css/base.css` `:root`. Contrast is WCAG 2.1, on `--ground` /
+`--ground-2` / white.
 
 | Token | Hex | Role | Contrast |
 |---|---|---|---|
-| `--ground` | `#EEF0F2` | Page ground (with the grid) | |
-| `--ground-2` | `#E2E5E9` | Recessed bands, tracks (tabs, segmented controls), sign-off band | |
-| `--surface` | `#F8F9FA` | Cards and panels | |
-| `--surface-2` | `#FFFFFF` | Inputs, plates, wells, chips | |
-| `--ink` | `#14171C` | Body text, headings | 15.72 on ground, 17.04 on surface, 13.70 on grid-x |
-| `--ink-2` | `#3D434C` | Secondary text | 8.73 / 9.46 / 7.61 |
-| `--ink-3` | `#565D67` | Hints and captions | 5.82 / 6.31 / 5.07 |
-| `--line` | `#C6CBD2` | Decorative hairlines only | |
-| `--line-strong` | `#737B86` | Control borders | 3.75 on ground, 4.06 on surface, 3.27 on grid-x |
-| `--graphite` | `#1C1F25` | Primary buttons, footer, fit card, bands card, dark chips | |
-| `--graphite-2` | `#2A2F37` | Hover on graphite, inner wells on dark | |
-| `--on-dark` | `#F3F5F7` | Text on graphite | 15.11 on graphite, 12.32 on graphite-2 |
-| `--on-dark-2` | `#AEB5BF` | Secondary text on graphite | 7.99 / 6.51 |
-| `--ice` | `#7FD8E6` | The LED accent: glow dots, the line under primary buttons, the lacing cord, accent text and focus **on dark only** | 10.12 on graphite; never text on a light ground (1.43) |
-| `--ice-ink` | `#0B6477` | Links, accent text and focus on light grounds | 5.92 on ground, 6.42 on surface, 5.16 on grid-x; white on it 6.77 |
-| `--ice-soft` | `#DDF3F7` | Chip and selected backgrounds | ice-ink on it 5.88, ink 15.60 |
-| `--signal` | `#B3122B` | Errors; Pipacs's accent | 6.05 on ground, 6.56 on surface; white on it 6.91 |
-| `--signal-soft` | `#F7E3E6` | Error chip ground | signal on it 5.62 |
-| `--ok` | `#1E6B4A` | Success text | 5.64 on ground, 4.92 on grid-x |
-| `--warn` | `#805300` | Warning text | 6.21 on `#F2F8FA` |
+| `--ground` | `#F6F2EA` | The page: warm ivory, flat | |
+| `--ground-2` | `#ECE6DC` | Pale stone: recessed bands, segmented-control tracks, selected rows, a piece's actions (`.pc-tools`), footers | |
+| `--surface` | `#FBF9F5` | The few real cards (a product, a fabric, a look) | |
+| `--surface-2` | `#FFFFFF` | Inputs, sheets, dialogs, menus | |
+| `--ink` | `#17161A` | Text, headings, the Studio's primary buttons | 16.13 / 14.51 / 18.01 |
+| `--ink-2` | `#47443F` | Secondary text, the lockup | 8.68 / 7.81 / 9.69 |
+| `--ink-3` | `#635E57` | Hints, captions, placeholders | 5.75 / 5.18 / 6.42 |
+| `--on-ink` | `#F6F2EA` | Text on ink | 16.13 on ink |
+| `--line` | `#DCD5C9` | Hairline dividers, decor only | 1.31 |
+| `--line-strong` | `#8A8378` | Control borders | 3.36 / 3.02 / 3.75 |
+| `--silver` | `#A7ABB0` | Restrained silver: the selected piece's ring (`.pc-pick[aria-pressed="true"]`), the hotspot dot (`.hotspot`), text selection. **Never text, never behind text** | 2.07 (decor only) |
+| `--silver-ink` | `#5B6067` | Cool grey text where a silver tone must read | 5.68 / 5.11 |
+| `--ok` | `#1E6B4A` | Success text | 5.77 |
+| `--warn` | `#805300` | Warning text | 5.96 |
+| `--error` | `#B3122B` | Errors (`--error-soft` `#F7E3E6` behind an invalid field) | 6.19 |
 
-Decor only, never behind body text:
+- **One accent per site, and one accent per look.** `--accent` (with `--on-accent`) marks the
+  primary action and the active state of its site, nothing else.
 
-- `--gold` `#C8A866`: the logo plate's outer ring and fine glints, echoing the wordmark's gold inline. As text only on graphite (7.27).
-- `--chrome`: `linear-gradient(160deg, #FFFFFF 0%, #D9DDE2 20%, #9CA3AD 44%, #F1F3F5 60%, #7D848F 84%, #CDD2D8 100%)`. Bezels, accent bars, the step badges' edge, swatch dots.
-- `--holo-line`: `linear-gradient(90deg, #CDBFEA, #BFD8F2, #B5E3DF, #F1CBD3, #CDBFEA)`. 1–2 px hairlines only (masthead, panel tops, the dark cards' bottom edge). No green and no orange.
+  | Site | `--accent` | Contrast | `theme-color` | `agent-manifest.json` `theme.primary` |
+  |---|---|---|---|---|
+  | Studio | none: `--accent` is `--ink` (ink and silver only) | ivory on it 16.13 | `#F6F2EA` light, `#141312` dark | `#17161A` |
+  | SZUGAR × Pipacs | poppy `#B3122B` (hover `#8E0E22`) | 6.19 on ivory; white on it 6.91 | `#B3122B` | `#B3122B` |
+  | SZUGAR × Kavics | iris `#4A4270` (hover `#37315A`) | 8.16 on ivory; white on it 9.11 | `#4A4270` | `#4A4270` |
+  | The Remnant Room | slate `#2C3A45` (`--primary`, hover `#3A4955`) | 10.46 on ivory; ivory on it 10.46 | `#F6F2EA` | `#18222B` (the older, darker slate; ivory on it 14.44) |
 
-### Per-site accent (`--site-led` and the accent role)
-- Studio: LED `--ice`, accent text `--ice-ink`. `theme-color` `#EEF0F2`; agent-manifest `theme.primary` `#1C1F25`.
-- Pipacs: LED and accent `--signal` `#B3122B`. `theme-color` and `themePrimary` `#B3122B`.
-- Kavics: LED `#CDBFEA` (lilac) on graphite; accent iris `#4A4270`. `themePrimary` `#4A4270`.
-- The Remnant Room: slate masthead `#18222B`, LED `--ice`, accent text `#0B6477`. `theme-color` `#18222B`.
+- **Focus**: a 2 px `--ink` ring, offset 2 px, with an 8 px `--ground` halo (`css/base.css`
+  `:focus-visible`), so it shows on photos, swatches and the stage; the Studio's own stylesheet
+  uses a 3 px offset and a 5 px white halo. On ink (`.on-ink`) the ring turns ivory.
+  `--ux-focus` is `--ink` on every site.
+- **Garments need tonal separation.** Silver must not sit on ivory alone. The 3D stage, every
+  still and every piece render stand on a mid warm-grey field: `--stage` `#CFC9BF` to `--stage-2`
+  `#B9B2A7` (`--stage-field`, a top-to-bottom gradient). Ink on it reads 10.94 / 8.57. Show the
+  matte grey preview first, then the finished cloth.
+- **Dark mode** (Studio only; `color-scheme: light dark`, `[data-theme="light"]` or `"dark"` on
+  `<html>` forces one): `--ground` `#141312`, `--ground-2` `#1F1E1B`, `--surface` `#1D1C1A`,
+  `--surface-2` `#262421`, `--ink` `#F2EEE7` (16.05), `--ink-2` `#C9C3B9` (10.60), `--ink-3`
+  `#A39D93` (6.89), `--line` `#3A3733`, `--line-strong` `#7D776E` (4.19), `--ok` `#6FD9A2`,
+  `--warn` `#F0BF5C`, `--error` `#FF8A98`. The stage, the pattern sheets and the stills stay as
+  pictures, on their own light field. The partner shops and the collection pages are light only.
+- **Assistant runtime**: the page sets `--ns-font: var(--font)` and `--ns-primary: var(--accent)`
+  (ink in the Studio), `--ns-accent: var(--ink-2)`; inside `#agent-app`, `--ns-bg` `#FFFFFF` and
+  `--ns-msgbg` `#ECE6DC` (it must differ from `--ns-bg`, or replies lose their bubble), `--ns-muted`
+  `#635E57`. `runtime/` is never edited; the runtime sets `--ns-primary` from the manifest's
+  `theme.primary`.
 
-### Assistant runtime
-`--ns-primary: #1C1F25` (graphite, white on it 16.51), `--ns-accent: #0B6477` (ice-ink, 6.77).
-`agent-manifest.json` `theme.primary` is `#1C1F25`, because the runtime sets `--ns-primary` from it.
-Inside `#agent-app`: `--ns-bg #FFFFFF`, `--ns-msgbg #E2E5E9` (must differ from `--ns-bg`),
-`--ns-border #C6CBD2`, `--ns-muted #565D67` (5.26 on the message ground), `--ns-font` Source Code Pro.
+## 6. Type: one family, DM Sans
 
-## Type (self-hosted in `studio/fonts/`, SIL OFL 1.1, latin subset, `font-display: swap`)
-| Token | Face | Use |
-|---|---|---|
-| `--display` | Unbounded 500 / 700 | h1–h3, big numbers, look names (ORBIT, COMET), the sign-off and footer motto. Headings use 500; the hero h1 (and the Pipacs brand name) use 700. Letter-spacing -0.01em, line-height about 1.15. Wide: check long words at 320 px (`overflow-wrap: anywhere` on the h1). |
-| `--accent-font` | Space Grotesk 500 / 600 | Labels: eyebrows, chips, kind and band tags, status chips, step numerals, side labels ("Side 1 · statement"), small headings (h4: piece names). Labels are uppercase, letter-spacing .12em, at least 12 px, in `--ink` or `--ink-2` on light and `--on-dark` or `--ice` on dark. |
-| `--mono` (also `--sans`) | Source Code Pro 400/500/600, 400 italic | Body, form text, figures. 15–16 px, line-height 1.65, lines under about 72ch. |
+- Files, self-hosted, copied byte for byte from `@fontsource/dm-sans@5.1.0` `files/`:
+  `dm-sans-latin-{400,500,600}-normal.woff2` and `OFL-DMSans.txt` (SIL OFL 1.1, no Reserved Font
+  Name), in `studio/fonts/`, `designers/_template/fonts/` (synced to both shops) and
+  `fabric-shop/fonts/`, declared in `css/base.css` with `font-display: swap`. Each page preloads
+  400 only. A metric-matched local fallback, "DM Sans Fallback" (Arial or Helvetica with
+  `size-adjust: 103.5%`), keeps text from moving when the file arrives. No font is fetched from
+  another host. No italic is shipped.
+- One token: `--font: "DM Sans", "DM Sans Fallback", system-ui, -apple-system, "Segoe UI",
+  Roboto, sans-serif`. The kit (`--ux-font`) and the assistant (`--ns-font`) read it too.
+- Five roles. Weight and space carry the hierarchy, not capitals:
 
-Files: `unbounded-latin-{500,700}-normal.woff2` (`@fontsource/unbounded@5.3.0`),
-`space-grotesk-latin-{500,600}-normal.woff2` (`@fontsource/space-grotesk@5.3.0`) and the Source
-Code Pro set, each beside its licence (`OFL-Unbounded.txt`, `OFL-SpaceGrotesk.txt`,
-`OFL-SourceCodePro.txt`). The page preloads Unbounded 500 and Source Code Pro 400. No font is
-fetched from another host.
+| Role | Tokens | Size (phone → desktop) | Weight | Line height | Tracking |
+|---|---|---|---|---|---|
+| Display (`h1`, `.t-display`: the home line, a look's own page) | `--fs-display`, `--fw-display` | clamp(1.75rem, 4.5vw, 3rem) | 500 | 1.1 | -0.02em |
+| Heading (`h2`, `.t-heading`: a view or panel title, the look name) | `--fs-heading`, `--fw-heading` | clamp(1.375rem, 2.6vw, 1.75rem) | 600 | 1.2 | -0.01em |
+| Subheading (`h3`, `h4`, `.t-sub`: a piece name, a card title, "Pieces in this look") | `--fs-sub`, `--fw-sub` | 1.125rem | 600 | 1.3 | 0 |
+| Body, controls, form fields | `--fs-body`, `--fw-body`, `--fw-control` | 1rem (16 px) | 400 (controls 500) | 1.5–1.55 | 0 |
+| Small (`.t-small`: captions, hints, status, metadata) | `--fs-small`, `--fw-small` | 0.875rem (14 px) | 400 | 1.45 | 0 |
 
-## Grounds and surfaces
-- **Page**: `--ground` with a 28 px technical grid (two 1 px layers of `rgba(20, 23, 28, .035)`) and a soft white studio light top right (`radial-gradient(ellipse 60% 40% at 85% 0%, rgba(255,255,255,.7), transparent 70%)`).
-- **Masthead**: `rgba(238, 240, 242, .86)` with a 10 px backdrop blur (solid `--ground` on phones), and a 1 px `--holo-line` under it.
-- **Panels** (the five steps and the assistant): `--surface`, a 1 px `--line` ring, radius 20 px, the shared shadow (`0 1px 0 rgba(255,255,255,.8) inset, 0 10px 22px -18px rgba(20,23,28,.6)`), and a 1 px holo hairline along the top edge.
-- **Cards** (promises, module rows, designer cards, face cards): `--surface` or white, 1 px `--line`, radius 10–14 px. Promise cards and module rows carry a 3 px accent bar on the left (chrome for promises, graphite for bases, ice-ink for zip-on pieces).
-- **Dark cards** (fit card, bands card): `--graphite` with `--on-dark` text, `--ice` accent text and a 2 px holo hairline at the bottom.
-- **Hero frame**: the opening still (ORBIT, full length) sits in a rounded frame on ORBIT's own colour field, with a near-black caption bar (look name and one line). Behind it on desktop, a static white ring light (decor; it never crosses text).
-- **Sign-off** on `--ground-2`; **footer** on `--graphite`.
+- Sentence case everywhere, including buttons, nav and chips. No `text-transform: uppercase` and
+  no positive letter-spacing in the interface. Look names are written as words ("Orbit", "Lode"),
+  never in capitals.
+- A 14 px floor for interface text; 13 px only for legal fine print. Prose stays within 45–75ch.
+  `text-wrap: balance` on headings, `pretty` on paragraphs (both in `css/base.css`). At 390 px a
+  heading takes at most two lines on the first screen.
+- Figures in tables, prices, measurements and order numbers use tabular figures
+  (`font-variant-numeric: tabular-nums`; `table` and `.t-num` in `css/base.css`).
+- No monospace anywhere in the interface: body, chips, captions, order numbers, the Ask sheet and
+  the on-screen pattern labels (`.pattern-view`) all use the one family. Downloadable pattern
+  and print SVG keep Helvetica/Arial (`js/drafting.js`), because that is the printed sheet, not
+  the page.
+- An editorial display face is deferred: the working interface is tried with one family first.
+  If one is added later, it is used for look names only and documented here.
 
-## Components
-- **Primary button**: `--graphite` pill, `--on-dark` text (15.11), at least 48 px tall (52 px for the hero action; 44 px in the phone bar), `inset 0 1px 0 rgba(255,255,255,.12)` and the LED line `inset 0 -2px 0 var(--site-led)`. Hover `--graphite-2`. One primary on a phone's first screen.
-- **Secondary button**: white, 1 px `--line-strong` border, `--ink` text, at least 44 px. Hover: `--ice-soft` with an ice-ink edge.
-- **Links**: `--ice-ink`, underline offset 4 px; on graphite, `--ice`.
-- **Focus**: `outline: 2px solid var(--ice-ink); outline-offset: 3px` plus a 5 px white halo (`box-shadow: 0 0 0 5px #fff`), so it shows on the grid, on chrome and on white. On graphite: a 2 px `--ice` outline, no halo. `--ux-focus` is `--ice-ink`.
-- **Chips and tags**: Space Grotesk 600, 12 px, uppercase. Light chips: `--ice-soft` with `--ice-ink`. Dark chips: `--graphite` with `--on-dark` and a 6 px `--ice` LED dot (`box-shadow: 0 0 6px var(--ice)`), e.g. the hero's "Puzzleware" tag and the fit card's title.
-- **Status chips**: fits = `--ok` on `#DFF0E7` (5.45); loose = `--warn` on `#FBF1DC` (5.93); tight or won't fit = `--signal` on `--signal-soft` (5.62).
-- **Step badges** (the puzzle is the concept, so it stays): the puzzle-piece mask filled `--graphite`, a numeral in Space Grotesk 600 `--on-dark`, and a 2 px chrome edge from a second masked layer behind it.
-- **Tabs and segmented controls**: a `--ground-2` track; the selected option is graphite with on-dark text and the LED line (on the fit card: ice with graphite text).
-- **Swatches**: 44 px circles with a 2 px white inner ring and a 1 px `--line-strong` outer ring; selected = a 2 px `--ice-ink` ring plus an ink check on a white dot, which reads on any colour.
-- **Dashed boxes** (drop zone, empty outfit, kit, collective start): 1 px dashed `--line-strong`.
-- **Forms**: the field title sits above the input and the hint goes under it (CSS `order`), so inputs in a row line up however long a hint is. Placeholders use `--ink-3`.
-- **Pattern and layout drawings**: drafting code writes black-on-white SVG for print and download. On screen, CSS in `.pattern-view`/`.layout-view` swaps in Source Code Pro, ink strokes and cool piece tints (steel `#C9CED6`, lilac `#C7C0D8`, ice `#BFD6DF`, pale steel `#D9DDE2`; every piece is also named by its label), and shows only piece names on the pattern.
-- **Assistant runtime**: inside `#agent-app` every button, input and select uses Source Code Pro and is at least 44 px tall. Primary actions are graphite pills with the LED line, secondary actions are white pills with a steel edge. The status badge is restyled in the palette ("API key required" = signal on signal-soft). Agent-list icons are the monogram (this studio) and masked puzzle pieces (partners), not the runtime's emoji.
-- **Honesty about scope**: the hero carries an "In the studio" note (`#studio-scope`) that says what the tools draft right now; never let copy promise more than the tools do. Demo and fictional notices stay.
+## 7. Layout, grounds and surfaces
 
-## Prints (finishes) and the 3D preview (`js/config.js`, `js/chrome-prints.js`, `js/preview3d.js`)
+- A plain ivory page: flat `--ground`, no pattern or light effect behind it, no hairline
+  gradients, no colour frames around images. Flat surfaces; one shadow token, `--shadow-sheet`,
+  for sheets, menus and dialogs only.
+- Spacing: one scale, `--space-1` to `--space-8` (4, 8, 12, 16, 24, 32, 48, 64 px). Related items
+  sit 8–12 px apart, separate groups 24–48 px apart.
+- Radius: `--r-control` 8 px for controls and images, `--r-card` 12 px for cards and sheets,
+  `--r-pill` only for buttons and filter chips.
+- The header: one row, 64 px on desktop and 52 px on phones (`--head-h`): wordmark and lockup,
+  then the views (Create · How it works · Collection, `.nav-links`; a Menu button below 820 px),
+  then Ask (`.ask-btn`). The current view is marked with an ink underline (`aria-current`).
+- Studio views are one document with hash views (`#home`, `#create`, `#how`); the collection is
+  its own pages.
+- Home (`.home-hero`): the hero look full length on the stage field (`.home-figure`), one line and
+  two actions. On a 390×844 phone the picture takes about 56svh, so the figure, "Create a look"
+  and "Try a sample brief" are visible together without scrolling. Then three frames of the same
+  outfit from one camera (`.frames`), then one featured look from the collection
+  (`.home-feature`) and "View collection".
+- Create (`.ws`): on desktop the figure sits left, sticky, at full height on its field
+  (`.ws-stage`), with one 440 px column on the right; panels (Fit to me, Make this look, Find
+  compatible pieces; `.ws-panel`) open over the column, so the figure stays in view. On a phone
+  the stage takes 50svh (28svh while typing), the column follows it and panels open as bottom
+  sheets. The Studio has no bottom action bar: "Create look" sits directly under the brief.
+- Respect `env(safe-area-inset-bottom)`. On the partner sites the kit's phone bar sets `--bar-h`;
+  a sticky bar or the on-screen keyboard never covers the next action.
+- Cards only for repeatable items (a product, a fabric, a look in the collection). Workspace
+  sections have no frame: a heading, space and at most a hairline divider.
+
+## 8. Components
+
+- **Primary button** (`.btn.primary`; `.btn-accent` on the designer shops, `.btn-primary` in The
+  Remnant Room): an `--accent` pill (ink in the Studio), `--on-accent` text, DM Sans 500 16 px, at
+  least 48 px tall, no highlight line. One per screen.
+- **Secondary**: a 1 px ink outline pill (`.btn.ghost`, `.btn.secondary`, `.btn-quiet`), at least
+  44 px; or a text button with an underline at a 4 px offset (`.btn.text`, `.btn-text`,
+  `.linklike`).
+- **Links**: `--ink`, underlined at a 4 px offset; a thicker underline on hover. Visited is not
+  styled. Destination links in the creator's context row are `.ctx-link` in `.ctx-row`.
+- **The stage toolbar** (`.stage-tools`): Front · Side · Back and View (`.view-menu`) before a
+  result; ¾ and Matte · Finished after one. Buttons are `.tool-btn`; the pressed one is ink.
+  "See the clasp" appears when a piece with hardware is worn. Hotspots on the figure (`.hotspot`)
+  are white pills with a silver dot.
+- **Look name and status** (`.look-card`): the look name at heading size, then one status line in
+  small text (`.lc-status`, e.g. "Prepared example · Sample figure"), then "Your looks".
+- **The brief** (`.brief`): "Describe your look" over the composer (`.composer`: the text, then
+  "Add photos" and the photos with their "Use for…" roles), then "Create look". Photo privacy
+  sits beside "Add photos"; provider settings appear where the visitor connects an AI provider
+  ("Connect a provider").
+- **Pieces in this look** (`.pieces`): a list of piece names (`.pc-pick`, subheading weight) with
+  the face in small text (`.pc-face`, e.g. "Silver face"). Selecting a piece shows only its
+  actions (`.pc-tools`, `.pc-actions`: Attach, Swap, Reverse, Remove) and its wear choices as a
+  segmented control (`.pc-seg`). The selection shows as a silver ring on the figure and an ink
+  outline with a silver ring in the list. Pieces that can attach are dashed rows under "Can
+  attach" (`.shelf-pick`). Compare (`.compare`) shows the look's states side by side from one
+  angle. On a phone the pieces become one row of chips with the chosen piece's actions under them.
+- **Filter chips** (`.chip[aria-pressed]` in `css/base.css`; The Remnant Room's `.chip`,
+  `.chip--cloth` in `.quick-chips`): sentence case, at least 44 px, a 1 px `--line-strong`
+  outline; chosen means an ink fill with ivory text (the site accent in The Remnant Room).
+- **Status and facts are text, not badges**: one small line in the card body, e.g. "Reversible
+  pair · One-way design" (`.facts-line`). Fit results are a sentence ("Fits band C", "A little
+  loose at the hip") in the ok, warn or error colour.
+- **Swatches** (`.swatch`): 44 px circles; chosen = a 2 px ring with a check on a white dot, which
+  reads on any colour.
+- **Forms** (`.field`): label above, hint below (`.hint`), 16 px inputs (no zoom on phones), at
+  least 44 px tall.
+- **Dashed outlines** mean "not on the figure or not added yet", never decoration: the rows under
+  "Can attach" (`.shelf-pick`), the composer while a photo is dragged over it, and the scan drop
+  zone (`.drop`).
+- **Sheets** (`.sheet` in `css/base.css`; the kit's `.ux-sheet`): a bottom sheet on phones, a
+  side panel from 1024 px, white, `--r-card` corners, `--shadow-sheet`. A "Close" button
+  (`.ux-sheet-close`) and Esc close them.
+- **Ask**: `[data-ux-ask]` buttons open `#assistant` (`data-ux-sheet`) as a sheet over the page,
+  the garment still in view: a 400 px side panel from 1024 px, a 70svh bottom sheet below. Inside
+  `#agent-app` everything is DM Sans, sentence case, controls at least 44 px, and the runtime's
+  capitals, tracking and monospace are overridden in the kit's Ask block (`studio/css/ask.css`,
+  identical in the shops' stylesheets). The status reads as a plain sentence.
+
+## 9. Garment imagery, prints and the 3D stage (`js/config.js`, `js/chrome-prints.js`, `js/preview3d.js`)
+
+This section is about cloth, not the interface: `holo` and `ice` below are a print id and a colour
+id that exist in `js/config.js`, not page decoration.
+
 One print enum on every site: `thorn`, `flow`, `chrome`, `holo`, `plain`.
 
 | Id | Label | Look | Finish (outer face) |
@@ -170,85 +329,68 @@ skirts and circle skirts in fluid cloth are kept for when a visitor asks for the
 shown and labelled as a 3D concept, never passed off as sewable. Cargo pockets and baggy volumes are
 not part of the look.
 
-## Editorial pages (homepage chapters and `collection/`)
-Structure after Editorial Portfolio Chapters (MIT; our own content): one opening image, then
-chapters that show each look whole, then the one detail that explains it (larger, deliberately
-cropped, one caption line), then the next look. A few techniques (type scale, mask reveal) after
-Award Website Builder (MIT); nothing from the fashion brand that builder drew on.
+Added in the studio line:
 
-- **Frame**: near-black `#0E0F12`, warm white text `#F2EDE4` (17.0 on the frame), secondary
-  `#BFB8AC` (9.6), hairline rules `rgba(242, 237, 228, .18)`. Almost no shadow, radius 3 px on images.
-- **One muted colour field per look**, the same colour the stills are rendered on, so a picture runs
-  into its panel: the look's main colour mixed into a light grey (a near-black look stands on pale
-  grey), from `js/lookbook-plan.js` `editorialStyle`, recorded in `media/looks/stills.json` `fields`
-  by `scripts/render-stills.cjs`. The stills and the Lookbook are shot on a dark satin form beside a
-  pale or coloured top and a light warm grey form beside a near-black or mirror top, arms lowered to
-  13 degrees (swung 20 degrees forwards for the side views); the workspace keeps its A-pose.
+- **Finishes** (`js/finishes.js`): `matte`, `lame`, `satin`, `duchess`, `crepe`, `leather`, set on a
+  face beside its colour. The hero look, Lode, is bodice and mini base in silver duchess (held,
+  crisp, one face only), the wrap in silver lamé reversing to graphite satin (the only reversible
+  piece), and the Vein clasp in mirror metal: the look's one metallic accent.
+- **The stage field** (section 5): the figure, the stills and the shop piece renders all stand on
+  `--stage-field`. Matte grey first (Matte · Finished on the stage), then the finished cloth;
+  in matte every garment reads about 20 L* away from the field and the figure at its edge.
+- **One metallic or colour accent per look**, never the whole outfit, on a medium figure, never
+  baggy: cool and expensive, sculpted or neat everyday shapes, luxe fabrics.
+- The camera never moves on an assembly action (Attach, Swap, Reverse, Remove); close-ups are
+  asked for ("See the clasp").
 
-  | Look | Field | Look | Field |
-  |---|---|---|---|
-  | ORBIT (and the four moves) | `#AEB2B6` → `#8F9295` | MERIDIAN | `#A2989C` → `#857D80` |
-  | COMET | `#AEB2B6` → `#8F9295` | HALF-MOON | `#B498A1` → `#947D84` |
-  | PLEAT STATIC | `#B6BFC5` → `#959DA2` | FAULT LINE | `#B498A1` → `#947D84` |
+## 10. Collection and stills
 
-  Chapters alternate the dark frame with a whole chapter on its field's top colour; text there is
-  ink `#121317` (at least 6.4 on every field) and captions `#2E2B27` (at least 4.86). "Design your own" switches to warm white with one
-  signal-red action (`#B3122B`, white on it 6.91).
-- **Type**: look names in Unbounded 700; display lines and notes in Space Grotesk 500/600; labels,
-  captions and numbers in Source Code Pro (uppercase labels letter-spaced .1–.18em). No other fonts.
-- **Grid**: 12 columns, 40–64 px side margins on desktop, 16 px gutters on a phone. On a phone the
-  whole look is about two thirds of the width and the detail the full width: the change of scale.
-- **Motion** (`js/editorial.js`): a mask reveal on images and a 10 px rise on text, 560–720 ms,
-  `cubic-bezier(.22, .61, .36, 1)`, staggered 55 ms; images scale at most 1.02 on hover. Off under
-  reduced motion; no scroll hijack, no parallax. Nothing is hidden when JavaScript is off.
-- **Collection pages** (`studio/collection/`, made by `node scripts/build-collection.mjs` from
-  `config.js PRESETS`, `media/looks/stills.json` and `scripts/collection-template.html`): static HTML,
-  no agent runtime, readable without JavaScript. Each look page: front, back, side, the detail and a
-  movement still, the note, the brief, the Fashionpedia terms, the pattern status and "Open in the
-  studio" (`../?look=<id>#preview`).
+- **The collection** (`studio/collection/`, made by `node scripts/build-collection.mjs` from
+  `js/config.js` `PRESETS`, `media/looks/stills.json` and `scripts/collection-template.html`): its
+  own pages, on ivory, in DM Sans, no script and no motion, the same with JavaScript off. The
+  index shows each look's image, name and "Try this look". A look's page shows the whole look
+  front, back and side, then the one detail that explains it with its heading ("How this sleeve
+  attaches") and one sentence, then "How it was designed" (the brief, the Fashionpedia terms,
+  the pattern status), "Try this look" (`../?look=<id>#create`) and "All looks". No numbering,
+  no kicker lines. On the Studio's home, one featured look (Orbit) and "View collection".
+- **Look stills** (`media/looks/`): WebP stills rendered from the Studio's own 3D figure with the
+  shot planner the Lookbook uses (`js/lookbook-plan.js`): front, back, side, the detail and one
+  movement frame, each on its look's own colour field (`stills.json` `fields`). Shots are 800 px
+  wide (2:3, the detail 4:5) and 400 px, WebP quality 0.72. Budgets: the opening still at most
+  45 KB at 400 px and 110 KB at 800 px; every other still at most 16 KB at 400 px and 40 KB at
+  800 px; all together at most 1.6 MB. To render again: start the local sites
+  (`bash scratch/servers/start.sh`), then `node scripts/render-stills.cjs` (or `--only orbit`) and
+  `node scripts/build-collection.mjs`.
+- **Hero stills** (`media/hero/stills/`, the home and How it works): Lode on the stage field at
+  1200, 780 and 400 px wide, AVIF and WebP, 4:5, made by `node scripts/render-hero-stills.cjs`
+  through the same `page.assemble` path a visitor's buttons take. Budgets: the home's hero at most
+  45 / 120 / 220 KB (400 / 780 / 1200 px), the three frames at most 30 / 60 / 120 KB; a phone's
+  first view at most 450 KB until the hero still paints and `load` fires.
+- `studio/tests/collection.test.mjs` checks the budgets, the alt text and that the pages match
+  the build. Every committed image comes from a repo generator or is a screenshot of our own sites.
 
-## Stills (`media/looks/`)
-Every picture of a look on the public pages is a WebP still rendered from the studio's own 3D figure,
-with the shot planner the Lookbook uses (`js/lookbook-plan.js`): front, back, side (towards the open
-or asymmetric side), the detail that explains the design, and one movement frame (mid-stride, or
-three-quarter from behind mid-turn). "Puzzleware in four moves" uses ORBIT's pieces: unzip a bell
-sleeve from its armlet, zip on gauntlets, change the knee pencil length for a floor length, turn the
-chrome crop inside out to oxblood.
-
-To render them again (after a look changes): start the local sites
-(`bash scratch/servers/start.sh`), then `node scripts/render-stills.cjs` (or `--only orbit,moves`)
-and `node scripts/build-collection.mjs`. Shots are 800 px wide (2:3, the detail 4:5) and 400 px,
-WebP quality 0.72. Budgets: the opening still at most 45 KB at 400 px and 110 KB at 800 px; every
-other still at most 16 KB at 400 px and 40 KB at 800 px; all stills together at most 1.6 MB
-(today about 0.75 MB). `studio/tests/collection.test.mjs` checks the budgets, the alt text and that
-the pages match the build. The earlier hero film was retired in this release: it showed the old
-outfit and cost about 1 MB on a phone.
-
-## The collective sites
+## 11. The collective sites
 
 ### Designer shops (`designers/_template`, synced to `designers/pipacs` and `designers/kavics`)
 Edit the template and the four site-owned files only (`js/catalogue.js`, `theme.css`,
-`brand/favicon.png`, `README.md`), then run `node designers/sync.mjs`. The template's default tokens
-are the studio's core palette under shop names: `--bg #EEF0F2`, `--bg-2 #E2E5E9`, `--panel #F8F9FA`,
-`--ink #14171C`, `--ink-2 #3D434C`, `--line #C6CBD2`, `--line-strong #737B86`, `--primary #1C1F25`,
-`--accent #0B6477`, `--accent-soft #DDF3F7`, `--led #7FD8E6`, `--ok #1E6B4A`, `--bad #B3122B`. Same
-grid ground, focus ring, buttons, chips and fonts as the studio (Unbounded, Space Grotesk, Source Code
-Pro, in each site's `fonts/` with their OFL files). Each shop's monogram is the SZUGAR mark mask filled
-with its own `--mark-fill`; the favicon is rendered from it and must still read as the S at 32 px.
+`brand/favicon.png`, `README.md`), then run `node designers/sync.mjs`. The shops use the Studio's
+tokens and type through `css/base.css`; the template's shop names map onto them (`--bg` is
+`--ground`, `--bg-2` `--ground-2`, `--panel` `--surface`, `--field` `--surface-2`, `--primary`
+`--ink`). A theme sets only `--accent`, `--accent-hover`, `--mark-fill`, `--mark-inline` and its
+imagery; headings and the brand name are DM Sans like everything else.
+
+- First screen: the shop's identity and "Browse pieces". Each piece card (`.piece-card`) shows a
+  render of the piece on the Studio's figure (`scripts/render-pieces.cjs`, on the stage field),
+  its name, price (`.price-line`) and, when the visitor arrives from a Studio look, a fit line
+  (`.fits`). The arrival bar (`.arrival`, from `?from=studio&band=&kind=&back=`) carries "Back to
+  my look". The full Fit Standard sits behind a descriptive link; measuring help appears at band
+  choice ("Find my band"); delivery and returns at the order step.
 
 | | SZUGAR × Pipacs | SZUGAR × Kavics |
 |---|---|---|
-| Look | Liquid thorn and liquid chrome, with one signal-red flash (the name still means poppy) | Mercury satin and pearl holo, calm and rounded |
-| Prints | `thorn`, `chrome` | `flow` ("Mercury satin"), `holo` |
-| Plains (side 2) | Signal red, graphite, black | Pearl, lilac, ice, graphite |
-| Grounds | `--bg #F1F2F4`, `--bg-2 #E4E6EA`, `--panel #F8F9FA` | `--bg #EFEEF2`, `--bg-2 #E6E4EE`, `--panel #FAFAFC` |
-| Ink | `#14171C` (16.04), ink-2 `#3D434C` (8.90) | `#1D1B29` (14.65), ink-2 `#3E3B52` (9.31), headings `#2B2740` |
-| Primary / accent | `#B3122B` (6.17 on bg; white on it 6.91), hover `#8E0E22` | iris `#4A4270` (7.89 on bg; white on it 9.11), hover `#37315A` |
-| LED line | `#5E0A17` | lilac `#CDBFEA` |
-| Headings | Unbounded 500, h1 and brand name 700 | Space Grotesk 500 |
-| Radius | 12 / 20 px | 18 / 28 px |
-| Monogram fill | chrome cut by one band of signal red | pearl and mercury with an ice-to-slate lower bowl |
-| Under the header | one 3 px signal-red rule | the holo hairline |
+| Accent | poppy `#B3122B`, hover `#8E0E22` | iris `#4A4270`, hover `#37315A` |
+| Monogram fill | ink with one lower band of poppy, gold inline at full opacity | ink with an iris lower bowl, gold inline at 0.9 |
+| Cloth | Liquid thorn and liquid chrome, with signal-red plains | Mercury satin and pearl holo, with pearl, lilac and ice plains |
 
 **Swatches** on piece cards are four pre-rendered images in `brand/` (`swatch-thorn.webp`,
 `swatch-chrome.webp`, `swatch-flow.webp`, `swatch-holo.webp`, 720 × 220, each under 12 KB), drawn from the
@@ -257,22 +399,19 @@ one side-1 colourway across the collective, so one image per print is enough. No
 ships to the shops. If a finish changes, re-run `scratch/futur/designers/render-swatches.cjs` and sync.
 
 ### The Remnant Room (`fabric-shop/`)
-The same pearl-grey grid ground (32 px), with a slate masthead and footer: `--ground #ECEEF0`,
-`--ground-2 #E1E5E9`, `--card #FAFBFC`, `--slate-900 #18222B` (masthead, footer, primary buttons),
-`--on-slate #EEF2F5` (14.32), `--ink #18222B` (13.86 on ground), `--ink-2 #3F4A55`, `--ink-3 #535C66`
-(5.13 at the grid crossing), `--line #CDD3DA`, `--line-2 #727C87` (controls), `--accent #7FD8E6` (ice,
-on slate only), `--accent-ink #0B6477` (links and focus on light), `--low #805300` (low stock),
-`--bad #B3122B`. Headings and the brand name are Space Grotesk 600 (self-hosted in `fonts/`); body text
-is the system sans. Under the masthead runs the holo hairline. `theme-color` `#18222B`.
+The same ivory page, ink type and DM Sans, with one accent, slate `#2C3A45`, for the primary
+action and the chosen filter only; the swatches carry the colour. The header is ivory with one
+hairline under it: the bobbin glyph and "The Remnant Room", then Bag (`.basket-chip`) and Ask.
+`--head-h` is 64 px on phones and 72 px from 900 px.
 
-- Glyph and favicon: a chrome bobbin with an ice thread ring and a slate hub.
-- Hero (from 900 px): a rack of five rolls on a slate rail (lamé, pearl holo, graphite ripstop,
-  iridescent organza, clear TPU), drawn with SVG gradients and patterns, and a "0.5 m" swing tag.
-- Under the hero, a strip of six decorative cloth swatches ("Cloth in the shop"), scrolling sideways
-  on phones without any sideways page scroll.
-- Fabric swatches are CSS (`.swatch--thorn`, `chrome`, `flow`, `holo`, `ripstop`, `mesh`, `organza`,
-  `tpu`, `reflect`, plus `plain`, `twill`, `crepe`, `sheen`); thorn uses two pre-rendered images in
-  `img/` (silver and graphite). Directional fabrics carry a "Directional" badge.
+- The first view leads with search and swatches: frequent filters stay in view as quick chips
+  (Reversible pairs, Lamé, Satin, Crepe, Organza, Mesh), specialised ones open behind "More
+  filters" (`.filters-more`). The pairing explanation (`.chip-hint`) appears only while
+  "Reversible pairs" is chosen; cutting, postage and collection appear at those decisions.
+- Facts on a fabric card are one line of text (`.facts-line`), not badges.
+- Fabric swatches are CSS (`.swatch--thorn`, `chrome`, `flow`, `holo`, `ripstop`, `mesh`,
+  `organza`, `tpu`, `reflect`, plus `plain`, `twill`, `crepe`, `sheen`); thorn uses two
+  pre-rendered images in `img/` (silver and graphite).
 - Reversible pairs are a statement face (side 1) and a matte plain (side 2) of similar weight.
 
 ### One cloth language on every site
@@ -289,14 +428,55 @@ flow-ice. Colour ids (silver, pearl, graphite, gunmetal, ice, lilac, signal, bla
 every site, and the plain hexes match the studio's colours. A designer's thorn piece is drawn by the
 same studio texture as the studio's own thorn.
 
-## Accessibility rules
-- Text contrast at least 4.5:1 (3:1 for 24 px and up, or 18.66 px bold), measured on the real background, including the grid crossings. Controls and their borders at least 3:1.
-- Ice, gold, chrome and holo never carry text on a light ground, and chrome and holo gradients never sit behind body text.
-- Focus is always visible: ice-ink ring with a white halo on light grounds, ice ring on graphite.
-- Interactive targets are at least 44 px on phones (buttons, tabs, nav links, segmented controls, swatches, check rows, assistant controls).
-- Small type floor: 12 px, no exceptions.
-- `scroll-padding-top` is `--head-h` + 8 px: about 100 px on desktop, 120 px from 820 to 860 px (where the masthead wraps to two rows), and 64 px below 820 px.
-- Below 820 px the six step links leave the masthead: the same nav opens as the "Steps" sheet (48 px rows) from the bottom action bar, which also holds the next step and "Ask".
-- No horizontal page scroll at 320, 390 or 768 px (check the wide Unbounded headings).
-- `prefers-reduced-motion` turns off smooth scrolling, every transition and the editorial reveal, and the Lookbook's movement shows one frame with a Play button. Nothing on the page autoplays video. The page has no shimmer or sweep animations.
-- The studio follows the system's light or dark setting (`color-scheme: light dark`; `data-theme` on `<html>` forces one). The 3D stage, pattern sheets and stills stay light, since they are pictures. The editorial chapters and collection pages are always on the near-black frame.
+The shared kit (`js/ux.js` and its CSS block) is byte-identical on every site.
+
+## 12. Accessibility
+
+- Text contrast at least 4.5:1 (3:1 for 24 px and up, or 18.66 px bold), measured on the real
+  background, images and the stage field included. Controls and their borders at least 3:1.
+- Silver never carries text and never sits behind text.
+- Focus is always visible (section 5). Every view is reachable by Tab; after a view or panel
+  change focus moves to that view's heading, never to `<body>`.
+- Back returns to the previous view and restores the look; Esc closes every sheet, panel and menu.
+- Interactive targets are at least 44 px on phones (buttons, tabs, nav links, segmented controls,
+  swatches, check rows, assistant controls).
+- A 14 px floor for interface text (13 px only for legal fine print).
+- `scroll-padding-top` is `--head-h` + 8 px: 72 px on desktop and 60 px on phones in the Studio.
+- No horizontal page scroll at 320, 390 and 768 px.
+- `prefers-reduced-motion` turns off smooth scrolling, every transition and the hotspot pulse,
+  and the Lookbook's movement shows one frame with a Play button. Nothing autoplays video. No
+  shimmer or sweep animations.
+- The Studio follows the system's light or dark setting (`color-scheme: light dark`;
+  `data-theme` on `<html>` forces one). The stage, pattern sheets and stills stay light, since
+  they are pictures.
+
+## 13. Retired in this release
+
+For future reviewers: none of these may come back without a change to this guide.
+
+- **Fonts**: Unbounded, Space Grotesk and Source Code Pro, and their OFL files (the font
+  clean-up deletes the files from the three `fonts/` folders once nothing references them).
+- **Grounds**: the 28 px (Remnant Room 32 px) technical grid ground, the radial studio light, the
+  blurred pearl masthead, the slate masthead and footer bands, the dark fit and bands cards, the
+  near-black editorial frame of the homepage chapters and collection pages, the hero ring light.
+- **Decoration**: holo hairlines (`--holo-line`), chrome gradients in the UI (`--chrome`), the LED
+  line under filled buttons and the glowing LED dots (`--site-led`, `--led`), the ice accent
+  (`--ice`, `--ice-ink`, `--ice-soft`), the gold rule in the lockup and the logo plate's gold and
+  steel rings, the hero stamp (`.art-stamp`), the footer logo plate (`.footer-stamp`), accent
+  bars on cards, dashed decorative boxes.
+- **Labels and badges**: step badges (the puzzle-piece mask with a numeral, `.step-no`) and the
+  six step links, the "Steps" sheet below 820 px, eyebrows and eyebrow tags, the "Puzzleware" LED
+  chip, uppercase tracked tags (`.tag-band`, `.tag-kept`, `.lc-chip`), "Directional" badges
+  (now the words "One-way design"), "Look 01" numbering (`.ed-num`) and "01–04" move numerals.
+- **Tokens**: `--graphite`, `--graphite-2`, `--on-dark`, `--on-dark-2`, `--ice`, `--ice-ink`,
+  `--ice-soft`, `--gold` (gold lives only inside the logo), `--chrome`, `--holo-line`,
+  `--site-led`, `--led`, `--grid-line`, and `--signal` as an accent (it remains only as
+  `--error` and as Pipacs's poppy). Until the clean-up, `studio/styles.css` keeps the old names
+  as aliases of studio-line values so older rules still render, and `css/base.css` maps the old
+  family tokens (`--display`, `--accent-font`, `--mono`, `--sans`, `--serif`, `--body`,
+  `--ed-disp`, `--ed-name`, `--ed-label`) to `--font`. No new rule may use them.
+- **Pages and motion**: the homepage's editorial chapters, "Puzzleware in four moves", the
+  collection pages' mask reveal and rising text, the Remnant Room's roll-rack hero and its strip
+  of decorative cloth swatches.
+- **Marks on pages**: `szugar-mark-print.webp`, and `puzzle-piece.svg` as a badge shape (it stays
+  only as the partner icon mask in the assistant). The files stay on disk, unedited.

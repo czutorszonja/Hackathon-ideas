@@ -23,7 +23,7 @@ export const DESIGNER = {
   referencePrefix: "KAVB",
   themePrimary: "#4A4270",
   assistant: {
-    heading: "Ask the Kavics assistant",
+    heading: "Ask Kavics",
     sentence: "It can tell you your SZUGAR band from the bust, waist and hip you give it, find Kavics pieces by kind, band, join, shape or finish, check stock and prices in your band or made to measure, add a piece to your bag and place a demo order for you.",
     greeting: "Hello. I can find Kavics pieces for your band, check stock and prices, explain which SZUGAR pieces they join, add a piece to your bag and place a demo order. No payment is taken.",
     description: "Find Kavics's reversible mercury and pearl-holo pieces by kind, band, join or finish, check stock and prices in a fit band or made to measure, fill your bag and place a demo order.",

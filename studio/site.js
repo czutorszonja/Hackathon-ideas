@@ -21,7 +21,7 @@ export class AssistantMount {
   /**
    * The first chat message: what the assistant can do here.
    */
-  static GREETING = "Hello. I can design an original garment from your words, from reference photos you add on this page, or both, then change it or show you a few directions. I can also explain your fit band and how your pieces take in and let out, change your measurements or your outfit, show what happens as your body changes, and work out the patterns and both cloths. If you allow it, I can also ask SZUGAR × Pipacs or SZUGAR × Kavics for pieces in your band, and The Remnant Room for deadstock cloth; anything added to a bag or basket is confirmed by you in that site's own window.";
+  static GREETING = "Hello. I can change this look, such as “make it black”, or design a new one from your words or photos. If you allow it, I can ask Pipacs or Kavics for pieces in your band and The Remnant Room for cloth; anything added to a bag there is confirmed by you in that site's own window.";
 
   /**
    * The confirmation dialog's words for each irreversible action. Name each button after
@@ -61,12 +61,12 @@ export class AssistantMount {
       // first Ask shows the chat with the greeting, key or not.
       status.textContent = needsKey
         ? "Ask is ready. It asks you to connect an AI provider when you send."
-        : "Assistant connected to this page.";
+        : "Ask is connected to this page.";
       AssistantMount.greet();
       return booted.engine;
     } catch (error) {
       // The page must keep working without the assistant.
-      status.textContent = "The assistant could not load. You can still use the page directly.";
+      status.textContent = "Ask could not load. You can still use the page directly.";
       console.error("Assistant startup failed", error);
       return null;
     }

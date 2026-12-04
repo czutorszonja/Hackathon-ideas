@@ -40,6 +40,7 @@ import {
 } from "./assembly.js";
 import { LODE_MINI_DESIGN, LODE_DESIGN, LODE_PIECES, LODE_SHELF, SAMPLE_BRIEF, SAMPLE_FIGURE, NOTES } from "./hero.js";
 import * as C from "./copy.js";
+import { preloadDrape, expectedRendering } from "./prepared-drapes.js";
 
 const REQUIRED_MEASUREMENTS = ["bust", "waist", "hip", "hipDepth", "height"];
 const OPTIONAL_MEASUREMENTS = ["upperArm", "thigh", "backLength", "armLength", "bodyRise", "shoulder"];
@@ -2046,7 +2047,9 @@ export class StudioPage {
           const [w] = was.splice(i, 1);
           const keep = { uid: w.uid };
           for (const k of ["name", "pieceId", "origin"]) if (w[k] !== undefined) keep[k] = w[k];
-          if (f.reversible !== false && w.faceOut === "side2") keep.faceOut = "side2";
+          // a one-faced piece (the Lode bodice and mini base) stays one-faced when it is recut
+          if (w.reversible === false) keep.reversible = false;
+          if (f.reversible !== false && w.reversible !== false && w.faceOut === "side2") keep.faceOut = "side2";
           return { ...f, ...keep };
         });
         let placed = false;
@@ -2227,7 +2230,36 @@ export class StudioPage {
   renderingFor(m) {
     const r = typeof this.renderingOf === "function" ? this.renderingOf(m.uid, m.kind) : null;
     if (typeof r === "string" && r) return r;
-    return m.kind === "wrap-extension" ? "simplified" : "full";
+    if (m.kind !== "wrap-extension") return "full";
+    // (4A) no stage to ask: what the prepared drapes say they would draw for the worn wrap
+    const i = this.modules.findIndex((x) => x.uid === m.uid);
+    const d = i >= 0 && this.derived ? this.derived.drafts[i] : null;
+    return d ? expectedRendering(d) : "simplified";
+  }
+
+  /**
+   * (4A) Load the prepared drapes the pieces under Can attach would show at once, so Attach is
+   * instant: the shallow wraps this mini accepts (a deep wrap loads only when it is worn, and a wrap
+   * the mini refuses never loads). After the stage has drawn the mini; only in a browser page.
+   */
+  preloadShelfDrapes() {
+    const base = this.modules.findLast((m) => m.kind === "skirt-base");
+    if (!base) return [];
+    const band = this.bandOfModule(base);
+    const specs = this.available
+      .filter((q) => q.kind === "wrap-extension" && q.cut && q.cut.gather && (q.cut.gather.fullness || "shallow") === "shallow")
+      .filter((q) => canAttach(q, this.modules, { bandOf: (x) => this.bandOfModule(x) }).ok)
+      .map((q) => ({ band, side: q.cut.gather.side || "left", fullness: "shallow" }));
+    if (!specs.length || typeof window === "undefined") return specs;
+    const go = () => { for (const sp of specs) preloadDrape(sp); };
+    if (typeof requestIdleCallback === "function") requestIdleCallback(go, { timeout: 1500 }); else setTimeout(go, 200);
+    return specs;
+  }
+
+  /** (4A) The sample figure the prepared drapes were baked on (a concept drape offers it): its measurements, as the page opens with. */
+  useSampleFigure() {
+    const r = this.setMeasurements({ height: SAMPLE_FIGURE.heightCm, bust: SAMPLE_FIGURE.bust, waist: SAMPLE_FIGURE.waist, hip: SAMPLE_FIGURE.hip, hipDepth: SAMPLE_FIGURE.hipDepth }, { source: "starter" });
+    return r;
   }
 
   /** Commit an assembly change: {modules, available} plus the undo entry; nothing else moves. */
@@ -2463,6 +2495,7 @@ export class StudioPage {
     this.sample = { ...this.sample, active: true, id: "hero" };
     this.reversedUids = new Set();
     this.commit(change, r.derived);
+    this.preloadShelfDrapes();
     return { ok: true, look: { id: look.id, name: look.name }, changed: modules.map((m) => m.uid), message: NOTES.afterCreate, kind: "styling" };
   }
 
@@ -2666,4 +2699,8 @@ if (typeof window !== "undefined" && typeof HTMLElement !== "undefined" && docum
     App.view.init();
     return App.view;
   }).catch((error) => console.error(C.PAGE.pageStart, error));
+  // (4A) the stage says when a prepared drape lands (the words about the wrap follow) and offers the
+  // sample figure when a drape is only a concept on this body
+  document.addEventListener("szugar:drape", () => App.page.emit());
+  document.addEventListener("szugar:sample-figure", () => App.page.useSampleFigure());
 }

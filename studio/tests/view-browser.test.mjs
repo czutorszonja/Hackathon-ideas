@@ -163,7 +163,7 @@ test("the collective: focus goes to its heading and the result is said once", { 
   await page.waitForTimeout(300);
   assert.equal(await page.getAttribute("#collective-msg", "aria-live"), "polite");
   assert.equal(said.length, 1, said.join(" | "));
-  assert.match(said[0], /^SZUGAR × Pipacs: (\d+ pieces?|nothing) in your fit\. SZUGAR × Kavics: (\d+ pieces?|nothing) in your fit\.$/);
+  assert.match(said[0], /^Pipacs: (\d+ pieces?|nothing) in your fit\. Kavics: (\d+ pieces?|nothing) in your fit\.$/);
   assert.equal(await active(page), "collective-h");
   assert.ok(await page.locator("#collective-grid .piece").count() > 0);
   assert.deepEqual(errors, []);
@@ -187,9 +187,9 @@ test("removing pieces keeps focus: the next piece in the list, then the brief", 
   while (await pickCount(page)) await removeRow(page, 0);
   // nothing left to pick: the brief, where the next look starts
   assert.equal(await active(page), "brief");
-  assert.match(await page.textContent("#outfit-msg"), /Your outfit is empty: add a piece, or pick a ready-made outfit\.$/);
+  assert.match(await page.textContent("#outfit-msg"), /No pieces yet\. Describe a look or try a sample brief\.$/);
   // empty states say the outfit is empty, not that it all comes from the collective
-  assert.equal(await page.textContent("#pattern-empty"), "Your outfit is empty, so there is no pattern yet. Add a piece, or pick a ready-made outfit.");
+  assert.equal(await page.textContent("#pattern-empty"), "No pieces yet, so there is no pattern. Describe a look or try a sample brief.");
   assert.equal(await page.textContent("#kit-list"), "Nothing to make yet: your outfit is empty.");
   await context.close();
 });
@@ -431,11 +431,11 @@ test("trying one designer again keeps the whole collective in the message", { sk
   const { page } = await openStudio(context, "#compatible");
   await page.click("[data-load-collective]");
   await page.waitForFunction(() => document.querySelector("#collective-msg").textContent, null, { timeout: 20000 });
-  assert.match(await page.textContent("#collective-msg"), /^SZUGAR × Pipacs: \d+ pieces? in your fit\. SZUGAR × Kavics didn't answer just now\.$/);
+  assert.match(await page.textContent("#collective-msg"), /^Pipacs: \d+ pieces? in your fit\. Kavics didn't answer just now\.$/);
   offline.clear();
   await page.click('[data-retry="kavics"]');
   await page.waitForFunction(() => /Kavics: /.test(document.querySelector("#collective-msg").textContent), null, { timeout: 20000 });
-  assert.match(await page.textContent("#collective-msg"), /^SZUGAR × Pipacs: \d+ pieces? in your fit\. SZUGAR × Kavics: \d+ pieces? in your fit\.$/);
+  assert.match(await page.textContent("#collective-msg"), /^Pipacs: \d+ pieces? in your fit\. Kavics: \d+ pieces? in your fit\.$/);
   await context.close();
 });
 
@@ -514,8 +514,10 @@ test("a phone screen stays calm: the collective shows a few pieces per designer,
   const first = PRESETS[0];
   const def = `#presets [data-preset="${first.id}"]`;
   assert.equal(await page.getAttribute(def, "aria-pressed"), "true");
-  assert.equal(await page.textContent(def), first.name || first.label);
-  if (first.name && first.label && first.label.toLowerCase() !== first.name.toLowerCase()) assert.equal(await page.getAttribute(def, "aria-label"), `${first.name}: ${first.label.toLowerCase()}`);
+  // a look's name in sentence case ("ORBIT" -> "Orbit"; 4B copy sweep, no all-caps label)
+  const sentence = (n) => (n === n.toUpperCase() ? n.charAt(0) + n.slice(1).toLowerCase() : n);
+  assert.equal(await page.textContent(def), first.name ? sentence(first.name) : first.label);
+  if (first.name && first.label && first.label.toLowerCase() !== first.name.toLowerCase()) assert.equal(await page.getAttribute(def, "aria-label"), `${sentence(first.name)}: ${first.label.toLowerCase()}`);
   assert.equal(await page.locator("#presets [data-preset]").count(), CHIPS.length);
   for (const p of LEGACY) assert.equal(await page.locator(`#presets [data-preset="${p.id}"]`).count(), 0, `${p.id} is legacy: no chip`);
   const second = CHIPS[1];

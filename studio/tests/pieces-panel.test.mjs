@@ -33,7 +33,7 @@ test("a row says the piece and the face that is out; a one-faced piece says its 
   assert.equal(rowText(WRAP), "Lode wrap · Graphite face");
   assert.equal(rowText(BODICE), "Lode bodice");
   assert.equal(rowText({ ...WRAP, faceOutName: "" }), "Lode wrap");
-  assert.equal(shelfText(SHELF[0]), "Lode wrap, deep · not attached");
+  assert.equal(shelfText(SHELF[0]), "Lode wrap, deep");
 });
 
 test("with nothing selected no piece shows actions or edits", () => {
@@ -78,7 +78,7 @@ test("a chooser lists every candidate, a refused one with its reason in plain wo
 
 test("Can attach: each waiting piece, selectable; a refused one keeps its reason", () => {
   const m = panelModel(ASM, { sel: { where: "shelf", uid: "w3" } });
-  assert.deepEqual(m.shelf.map((q) => [q.text, q.selected, q.ok]), [["Lode wrap, deep · not attached", false, true], ["Lode wrap, right hip · not attached", true, false]]);
+  assert.deepEqual(m.shelf.map((q) => [q.text, q.selected, q.ok]), [["Lode wrap, deep", false, true], ["Lode wrap, right hip", true, false]]);
   assert.match(m.shelf[1].reason, /right hip/);
   for (const r of m.rows) assert.deepEqual(r.actions, [], "a shelf selection selects no worn piece");
 });

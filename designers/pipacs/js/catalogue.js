@@ -23,7 +23,7 @@ export const DESIGNER = {
   referencePrefix: "PIPB",
   themePrimary: "#B3122B",
   assistant: {
-    heading: "Ask the Pipacs assistant",
+    heading: "Ask Pipacs",
     sentence: "It can tell you your SZUGAR band from the bust, waist and hip you give it, find Pipacs pieces by kind, band, join, shape or finish, check stock and prices in your band or made to measure, add a piece to your bag and place a demo order for you.",
     greeting: "Hello. I can find Pipacs pieces for your band, check stock and prices, tell you which SZUGAR pieces they join, add a piece to your bag and place a demo order. No payment is taken.",
     description: "Find Pipacs's reversible liquid-chrome pieces by kind, band, join or finish, check stock and prices in a fit band or made to measure, fill your bag and place a demo order.",

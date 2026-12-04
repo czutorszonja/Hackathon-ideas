@@ -85,17 +85,17 @@ test("a card's one compatibility line is short; check_piece keeps the long sente
   for (const p of PIECES) {
     const base = MODULE_KINDS[p.kind].role === "base";
     const plain = fitsLine(p.kind);
-    assert.match(plain, base ? /^Joins any SZUGAR [a-z ]+$/ : /^Zips onto any SZUGAR [a-z ]+$/, plain);
+    assert.match(plain, base ? /^Joins any [a-z ]+$/ : /^Zips onto any [a-z ]+$/, plain);
     assert.ok(plain.includes(KINDS[p.kind].partner.split(" ")[0]), plain);
-    assert.equal(fitsLine(p.kind, "C"), plain.replace("SZUGAR", "band C"));
+    assert.equal(fitsLine(p.kind, "C"), plain.replace(" any ", " any band C "));
     assert.equal(fitsLine(p.kind, MTM), plain, "made to measure has no band to name");
     // the agents' answer is unchanged, word for word
     assert.match(page.checkPiece({ pieceId: p.id, madeToMeasure: true }).fits, /^Fits any SZUGAR .+ of the same band at the .+ join/);
   }
-  assert.equal(fitsLine("skirt-base"), "Joins any SZUGAR skirt length");
+  assert.equal(fitsLine("skirt-base"), "Joins any skirt length");
   assert.equal(fitsLine("skirt-length", "C"), "Zips onto any band C skirt base");
-  assert.equal(fitsLine("bodice"), "Joins any SZUGAR sleeves");
-  assert.equal(fitsLine("trouser-leg"), "Zips onto any SZUGAR shorts base");
+  assert.equal(fitsLine("bodice"), "Joins any sleeves");
+  assert.equal(fitsLine("trouser-leg"), "Zips onto any shorts base");
 });
 
 test("the face caption names the second face, and prices drop trailing zeros", () => {

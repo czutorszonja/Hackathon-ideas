@@ -28,7 +28,9 @@ export const WORDS = Object.freeze({
   create: "Create look",
   edit: "Edit this look",
   placeholder: "For example: a black linen day dress with a square neck",
-  placeholderEdit: "Describe a change, for example: make the wrap longer",
+  placeholderEdit: "For example: make it black",
+  label: "Describe your look",
+  labelEdit: "Describe a change",
   sampleLabel: "Prepared example · no AI key needed",
   loading: "Loading the prepared example…",
   edited: "The prepared example uses the sample brief. To design from your words, connect a provider.",
@@ -340,13 +342,17 @@ export class DesignDock {
     if (!this.brief) return;
     const active = !!(this.page.sample && this.page.sample.active);
     const result = this.hasResult();
-    this.mode.hidden = !(this.sampleMode || active);
+    // before Create the label says no key is needed; after it the status line says "Prepared example"
+    this.mode.hidden = !this.sampleMode || active;
     document.getElementById("brief-sample").hidden = active;
     this.mode.textContent = WORDS.sampleLabel;
     const label = result ? WORDS.edit : WORDS.create;
     if (this.go.textContent !== label) this.go.textContent = label;
     const ph = result ? WORDS.placeholderEdit : WORDS.placeholder;
     if (this.brief.placeholder !== ph) this.brief.placeholder = ph;
+    const head = document.getElementById("dock-h");
+    const words = result ? WORDS.labelEdit : WORDS.label;
+    if (head && head.textContent !== words) head.textContent = words;
   }
 
   pick() {

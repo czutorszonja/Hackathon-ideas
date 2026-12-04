@@ -64,6 +64,10 @@ const fmt = (n) => `${round1(n)} cm`;
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 const STATUS_WORDS = { fits: "Fits", loose: "Loose", tight: "Tight", wontfit: "Won’t fit" };
+/** A designer as the page names it: "Pipacs", not the network's "SZUGAR × Pipacs". */
+const brandless = (name) => String(name || "").replace(/^SZUGAR × /, "");
+/** The fit summary's words for a piece that doesn't fit: "Lode bodice may be loose." */
+const MAY_BE = { loose: "may be loose", tight: "may be tight", wontfit: "won’t fit" };
 const NEW_TAB = "(opens in a new tab)";
 
 /** A link to another site: opens in a new tab, so the studio keeps the visitor's work in this one. */
@@ -139,9 +143,10 @@ export function presetInUse(modules, presets) {
   });
   return p ? p.id : null;
 }
-/** A chip's words: a designed look's name ("ORBIT"), or a legacy outfit's short label. */
+/** A chip's words: a designed look's name in sentence case ("ORBIT" -> "Orbit"), or a legacy outfit's short label. */
 function chipText(p) {
-  const short = p.name || PRESET_SHORT[p.id];
+  const named = String(p.name || "");
+  const short = named ? (named === named.toUpperCase() ? named.charAt(0) + named.slice(1).toLowerCase() : named) : PRESET_SHORT[p.id];
   const full = String(p.label || "");
   return { text: short || full, label: short && full && full.toLowerCase() !== short.toLowerCase() ? `${short}: ${full.toLowerCase()}` : null };
 }
@@ -691,7 +696,7 @@ export class PageView {
       this.editOpen = null;
       const r = this.page.usePreset(b.dataset.preset);
       const p = this.page.presets.find((x) => x.id === b.dataset.preset);
-      const words = p.name ? `${p.name}, ${String(p.label || "").toLowerCase()}` : String(p.label).toLowerCase();
+      const words = p.name ? `${chipText(p).text}, ${String(p.label || "").toLowerCase()}` : String(p.label).toLowerCase();
       this.outfitMsg($("#outfit-msg"), r.ok ? `Outfit changed to: ${words.replace(/^(.+?), \1$/i, "$1")}.` : r.reason, r.ok ? "ok" : "bad");
     });
 
@@ -787,10 +792,10 @@ export class PageView {
     // designer, so one designer's answer never hides the others'
     const said = COLLECTIVE.map((d) => {
       const c = st.collective.find((x) => x.id === d.id);
-      if (c && c.status === "loading") return `${d.name} is still being asked.`;
-      if (!c || c.status !== "ready") return `${d.name} didn't answer just now.`;
+      if (c && c.status === "loading") return `${brandless(d.name)} is still being asked.`;
+      if (!c || c.status !== "ready") return `${brandless(d.name)} didn't answer just now.`;
       const n = c.piecesInYourFit.length;
-      return `${d.name}: ${n ? `${n} piece${n > 1 ? "s" : ""}` : "nothing"} in your fit.`;
+      return `${brandless(d.name)}: ${n ? `${n} piece${n > 1 ? "s" : ""}` : "nothing"} in your fit.`;
     });
     this.setMsg($("#collective-msg"), said.join(" "));
     this.collectiveSaidFor = this.keys["collective-grid"];
@@ -1190,6 +1195,18 @@ export class PageView {
     };
     brief.addEventListener("focus", () => { if (phone()) { root.classList.add("is-typing"); requestAnimationFrame(keep); } });
     brief.addEventListener("blur", () => root.classList.remove("is-typing"));
+    // A press on a button by the brief would blur it on mousedown, the stage would grow back, and the
+    // button would move away before mouseup (the click then lands on the form). Keep the focus until
+    // the click is dispatched, then let the stage grow back.
+    const form = brief.form || brief.closest("form");
+    if (form) {
+      form.addEventListener("mousedown", (e) => {
+        if (root.classList.contains("is-typing") && e.target.closest("button")) e.preventDefault();
+      });
+      form.addEventListener("click", (e) => {
+        if (root.classList.contains("is-typing") && e.target.closest("button")) brief.blur();
+      }, true);
+    }
     brief.addEventListener("input", () => requestAnimationFrame(keep));
     if (window.visualViewport) window.visualViewport.addEventListener("resize", () => requestAnimationFrame(keep));
   }
@@ -1344,7 +1361,7 @@ export class PageView {
     const etsy = $("#etsy-line");
     if (SITE.patternShopUrl) etsy.append("Prefer a ready-printed pattern? ", outLink(SITE.patternShopUrl, SITE.patternShopLabel));
     const links = $("#collective-links");
-    links.append(...COLLECTIVE.flatMap((d, i) => [i ? ", " : "", outLink(d.url, d.name)]), " and ",
+    links.append(...COLLECTIVE.flatMap((d, i) => [i ? ", " : "", outLink(d.url, brandless(d.name))]), " and ",
       outLink(SITE.fabricShopUrl, SITE.fabricShopName));
     // band strip in the fit card
     $("#band-strip").append(...S.FIT_BANDS.map((b) => el("li", { dataset: { band: b.id } }, el("b", { text: b.id }), el("span", { text: b.uk }))));
@@ -1605,23 +1622,23 @@ export class PageView {
     if (st.collective.every((d) => d.status === "idle")) {
       this.rebuild(grid, key, () => el("div", { class: "collective-start" },
         el("button", { type: "button", class: "btn ghost", dataset: { loadCollective: "1", fk: "load-collective" }, text: "Show pieces from the collective" }),
-        el("p", { class: "hint" }, "Reads the public catalogues of ", ...COLLECTIVE.flatMap((d, i) => [i ? " and " : "", d.name]), ". Nothing about you is sent.")));
+        el("p", { class: "hint" }, "Reads the public catalogues of ", ...COLLECTIVE.flatMap((d, i) => [i ? " and " : "", brandless(d.name)]), ". Nothing about you is sent.")));
       return;
     }
     this.rebuild(grid, key, () => st.collective.map((d) => {
       const c = this.page.collective[d.id];
       const head = el("header", { class: "designer-head" },
-        el("h3", {}, outLink(d.url, d.name)),
+        el("h3", {}, outLink(d.url, brandless(d.name))),
         el("p", { class: "hint", text: `${d.look}. A fictional designer for this demo.` }));
       let body;
-      if (d.status === "loading" || d.status === "idle") body = el("p", { class: "form-msg", text: `Asking ${d.name} for its catalogue…` });
+      if (d.status === "loading" || d.status === "idle") body = el("p", { class: "form-msg", text: `Asking ${brandless(d.name)} for its catalogue…` });
       else if (d.status === "failed") {
-        body = el("div", { class: "offline" }, el("p", { text: `${d.name} didn't answer just now (${d.reason}). The rest of the studio works without it.` }),
+        body = el("div", { class: "offline" }, el("p", { text: `${brandless(d.name)} didn't answer just now (${d.reason}). The rest of the studio works without it.` }),
           el("button", { type: "button", class: "btn ghost small", dataset: { retry: d.id, fk: `retry-${d.id}` }, text: "Try again" }));
       } else {
         const pieces = d.piecesInYourFit.filter((p) => this.collectiveKind === "all" || p.kind === this.collectiveKind);
         const hidden = c.pieces.filter((p) => this.collectiveKind === "all" || p.kind === this.collectiveKind).length - pieces.length;
-        const short = d.name.replace("SZUGAR × ", "");
+        const short = brandless(d.name);
         const card = (p) => {
           const full = c.pieces.find((x) => x.id === p.pieceId);
           const offer = p.yourBand && p.yourBand.stock > 0
@@ -1645,14 +1662,14 @@ export class PageView {
         const first = pieces.slice(0, COLLECTIVE_FIRST);
         const rest = pieces.slice(COLLECTIVE_FIRST);
         const more = rest.length ? el("details", { class: "more piece-more", open: this.collectiveOpen.has(d.id), dataset: { designer: d.id } },
-          el("summary", { class: "more__sum" }, el("span", { class: "more__line", text: `More from ${short} (${rest.length})` }), el("span", { class: "more__hint", "aria-hidden": "true", text: "More" })),
+          el("summary", { class: "more__sum" }, el("span", { class: "more__line", text: `More from ${short} (${rest.length})` }), el("span", { class: "more__hint", "aria-hidden": "true" })),
           el("ul", { class: "piece-list" }, rest.map(card))) : null;
         body = el("div", {},
-          pieces.length ? el("ul", { class: "piece-list" }, first.map(card)) : el("p", { text: `Nothing of this kind from ${d.name} in your fit right now.` }),
+          pieces.length ? el("ul", { class: "piece-list" }, first.map(card)) : el("p", { text: `Nothing of this kind from ${brandless(d.name)} in your fit right now.` }),
           more,
-          hidden > 0 ? el("p", { class: "hint", text: `${hidden} other piece${hidden > 1 ? "s are" : " is"} not in stock in your band; every piece can also be made to measure at ${d.name}.` }) : null);
+          hidden > 0 ? el("p", { class: "hint", text: `${hidden} other piece${hidden > 1 ? "s are" : " is"} not in stock in your band; every piece can also be made to measure at ${brandless(d.name)}.` }) : null);
       }
-      return el("section", { class: "designer", "aria-label": d.name }, head, body);
+      return el("section", { class: "designer", "aria-label": brandless(d.name) }, head, body);
     }));
   }
 
@@ -1668,7 +1685,7 @@ export class PageView {
     const changeText = p.bodyChangeCm === 0 ? "as you are today" : `${p.bodyChangeCm > 0 ? "+" : "−"}${Math.abs(p.bodyChangeCm)} cm on bust, waist and hip`;
     $("#p-change-out").textContent = changeText;
     $("#p-change").setAttribute("aria-valuetext", changeText.replace("−", "minus "));
-    $("#body-source").textContent = p.bodySource === "your scan" ? "Showing your scanned body." : "Showing a mannequin built from your measurements.";
+    $("#body-source").textContent = p.bodySource === "your scan" ? "Fitted to your scan." : st.measurementSource === "starter" ? "Sample figure." : "Fitted to your measurements.";
     const report = this.page.derived ? this.page.derived.fitReport : [];
     const worn = st.outfit.shownIn3D;
     const box = $("#fit-statuses");
@@ -1686,7 +1703,7 @@ export class PageView {
     this.announceFit(report, worn, st);
     const off = worn.filter((i) => report[i] && report[i].status !== "fits");
     $("#fit-sits-sum").textContent = !worn.length ? "How each piece sits"
-      : off.length ? `${worn.length - off.length} of ${worn.length} pieces fit: ${listAnd(off.map((i) => `${st.outfit.modules[i].name.toLowerCase()} ${(STATUS_WORDS[report[i].status] || report[i].status).toLowerCase()}`))}`
+      : off.length ? `${off.map((i, n) => { const name = st.outfit.modules[i].name; return `${n ? name.toLowerCase() : name} ${MAY_BE[report[i].status] || `: ${String(STATUS_WORDS[report[i].status] || report[i].status).toLowerCase()}`}`; }).join("; ")}.`
         : `${worn.length === 1 ? "The piece fits" : `All ${worn.length} pieces fit`}`;
     const names = worn.map((i) => st.outfit.modules[i].name.toLowerCase());
     $("#stage").setAttribute("aria-label", names.length
@@ -1758,7 +1775,7 @@ export class PageView {
     for (const b of [$("#dl-svg"), $("#print-tiles")]) b.disabled = !has;
     $("#pattern-empty").hidden = has;
     $("#pattern-empty").textContent = st.outfit.empty
-      ? "Your outfit is empty, so there is no pattern yet. Add a piece, or pick a ready-made outfit."
+      ? "No pieces yet, so there is no pattern. Describe a look or try a sample brief."
       : "Every piece in this outfit comes from the collective, so there is no pattern to print. Add a studio piece to make your own.";
     const view = $("#pattern-view");
     const dk = this.draftsKey();
@@ -1875,7 +1892,7 @@ function clothList(faces) {
 
 /** A piece's name for a list, with who makes it, so two pieces of one kind can be told apart. */
 function keptName(m) {
-  const by = m.madeBy && typeof m.madeBy === "object" ? `${m.madeBy.pieceName || m.name} by ${m.madeBy.designerName}` : `${m.name.toLowerCase()} (studio pattern)`;
+  const by = m.madeBy && typeof m.madeBy === "object" ? `${m.madeBy.pieceName || m.name} by ${brandless(m.madeBy.designerName)}` : `${m.name.toLowerCase()} (studio pattern)`;
   return by;
 }
 

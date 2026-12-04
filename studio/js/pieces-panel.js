@@ -21,9 +21,9 @@ export function rowText(row) {
   return `${name} · ${row.faceOutName}`;
 }
 
-/** A shelf row's words: "Lode wrap · not attached". */
+/** A shelf row's words: its name ("Lode wrap"); the list's heading, "Can attach", says where it is. */
 export function shelfText(row) {
-  return `${String((row && row.name) || "")} · not attached`;
+  return String((row && row.name) || "");
 }
 
 const ACTION_LABELS = Object.freeze({ attach: "Attach", swap: "Swap", reverse: "Reverse", remove: "Remove" });
@@ -36,7 +36,7 @@ export const LABELS = Object.freeze({
   save: "Save look",
   compare: "Compare",
   compatible: "Find compatible pieces",
-  empty: "Nothing on the figure yet. Describe a look, or try the sample brief.",
+  empty: "No pieces yet. Describe a look or try a sample brief.",
   choose: { attach: "Attach which piece?", swap: "Swap in which piece?" },
   none: "No piece is selected.",
 });
@@ -230,12 +230,12 @@ export class PiecesPanel {
       const row = fallbackRows(st).find((p) => p.uid === uid);
       const name = row ? row.name : "";
       r = row ? page.removeModule(row.index) : { ok: false, reason: "That piece is not in this look." };
-      if (r.ok) r = { ...r, message: `Removed: ${name.toLowerCase()}.${page.modules.length ? "" : " Your outfit is empty: add a piece, or pick a ready-made outfit."}` };
+      if (r.ok) r = { ...r, message: `Removed: ${name.toLowerCase()}.${page.modules.length ? "" : " No pieces yet. Describe a look or try a sample brief."}` };
     } else return null;
     if (r && r.ok) {
       const asm = assemblyOf(page.getState());
       // the last piece off: say what to do next, whichever way the piece was removed
-      const EMPTY = "Your outfit is empty: add a piece, or pick a ready-made outfit.";
+      const EMPTY = "No pieces yet. Describe a look or try a sample brief.";
       const msg = r.message || "";
       this.say(verb === "remove" && !asm.pieces.length && !msg.includes(EMPTY) ? `${msg} ${EMPTY}`.trim() : msg, "ok");
       // a removed or swapped-out piece is no longer selectable; an attached one becomes the selection
@@ -441,7 +441,7 @@ export class PiecesPanel {
       el("h4", { class: "pc-shelf-h", id: "pieces-shelf-h", text: LABELS.shelf }),
       el("ul", { class: "shelf-list", "aria-labelledby": "pieces-shelf-h" }, model.shelf.map((q) => el("li", { class: `shelf-row${q.selected ? " is-selected" : ""}` },
         el("button", { type: "button", class: "shelf-pick", dataset: { shelf: q.uid, fk: `shelf-${q.uid}` }, "aria-pressed": String(q.selected) },
-          el("span", { class: "pc-name", text: q.name }), el("span", { class: "pc-face" }, el("span", { class: "pc-sep", "aria-hidden": "true", text: " · " }), "not attached")),
+          el("span", { class: "pc-name", text: q.name })),
         q.selected ? el("div", { class: "pc-actions" },
           q.ok ? el("button", { type: "button", class: "btn primary small", dataset: { attach: q.uid, fk: `attach-${q.uid}` }, "aria-label": `Attach ${q.name}`, text: "Attach" })
             : el("p", { class: "pc-why", text: q.reason })) : null))),

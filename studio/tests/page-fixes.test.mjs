@@ -278,3 +278,26 @@ test("a failed scan keeps the scan measured before it, and the state names figur
   assert.equal(fresh.getState().scan.status, "failed");
   assert.deepEqual(fresh.getState().scan.figuresToCheck, []);
 });
+
+test("a design edit that recuts the Lode look keeps the one-faced pieces one-faced, and the reversed wrap reversed (4A)", () => {
+  const page = new StudioPage();
+  assert.equal(page.loadSample("hero").ok, true);
+  const w0 = page.available.find((p) => p.kind === "wrap-extension" && p.cut.gather.fullness !== "deep");
+  assert.equal(page.assemble({ do: "attach", piece: w0.uid }).ok, true);
+  const wrapIndex = page.modules.findIndex((m) => m.kind === "wrap-extension");
+  assert.equal(page.assemble({ do: "reverse", piece: page.modules[wrapIndex].uid }).ok, true);
+  const before = Object.fromEntries(page.modules.map((m) => [m.kind, { uid: m.uid, reversible: m.reversible, faceOut: m.faceOut }]));
+  assert.equal(before.bodice.reversible, false); assert.equal(before["skirt-base"].reversible, false);
+  assert.equal(before["wrap-extension"].faceOut, "side2");
+  const r = page.makeDesign({ mode: "edit", scope: "proportion", design: JSON.stringify({ note: "Deeper folds.", patches: [{ index: wrapIndex, cut: { gather: { fullness: "deep" } } }] }) });
+  assert.equal(r.ok, true, r.reason);
+  const after = Object.fromEntries(page.modules.map((m) => [m.kind, { uid: m.uid, reversible: m.reversible, faceOut: m.faceOut }]));
+  assert.equal(page.modules.find((m) => m.kind === "wrap-extension").cut.gather.fullness, "deep", "the wrap is recut");
+  for (const k of ["bodice", "skirt-base"]) {
+    assert.equal(after[k].uid, before[k].uid, `${k}: the same piece`);
+    assert.equal(after[k].reversible, false, `${k} stays one-faced`);
+    assert.notEqual(after[k].faceOut, "side2");
+  }
+  assert.equal(after["wrap-extension"].uid, before["wrap-extension"].uid);
+  assert.equal(after["wrap-extension"].faceOut, "side2", "the reversed wrap keeps its graphite face out");
+});

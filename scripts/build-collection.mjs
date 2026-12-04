@@ -35,6 +35,7 @@ export async function buildCollection({ root = ROOT } = {}) {
   const studio = join(root, 'studio');
   const { PRESETS } = await import(pathToFileURL(join(studio, 'js/config.js')).href);
   const { fashionpediaTerms, patternSummary } = await import(pathToFileURL(join(studio, 'js/design-spec.js')).href);
+  const { patternLine } = await import(pathToFileURL(join(studio, 'js/copy.js')).href);
   const S = JSON.parse(readFileSync(join(studio, 'media/looks/stills.json'), 'utf8'));
   const tpl = readFileSync(join(root, 'scripts/collection-template.html'), 'utf8');
   const looks = PRESETS.filter((p) => !p.legacy);
@@ -86,7 +87,7 @@ ${cards}
     const sideLabel = /right side/.test(side.alt) ? 'Right side' : 'Left side';
     const [detailH, detailLine] = DETAIL[p.id];
     const terms = fashionpediaTerms(p);
-    const pattern = patternSummary(p.modules).text;
+    const pattern = patternLine(patternSummary(p.modules).text);
     const brief = BRIEF.filter(([k]) => p.brief[k]).map(([k, label]) => `<dt>${label}</dt><dd>${esc(p.brief[k])}</dd>`).join('');
     const view = (shot, label, sizes) => `<figure class="ed-view">${img(p.id, shot, sizes)}<figcaption>${label}</figcaption></figure>`;
     const m = `    <section class="ed-in ed-look" aria-labelledby="h-${p.id}">
@@ -114,7 +115,7 @@ ${cards}
         <p>${esc(p.note)}</p>
         <dl class="ed-brief">${brief}</dl>
         <h3>Fashionpedia terms</h3><ul class="ed-terms">${terms.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>
-        <h3>Pattern</h3><p>${esc(pattern)}</p>
+        <h3>Patterns</h3><p>${esc(pattern)}</p>
       </details>
     </section>
     <nav class="ed-in ed-next" aria-label="Next look"><a href="${nx.id}.html">Next look: ${esc(sentenceName(nx.name))}</a></nav>`;

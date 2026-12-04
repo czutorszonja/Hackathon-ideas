@@ -1588,7 +1588,7 @@ function rowByBodyAngle(row, n) {
  * the low point, front and back), the anchors wrap-zip-low and clasp-post, the flap part, the
  * clasp frame and the exploded clasp (showJoins), and `data` for the wrap builder.
  */
-function wrapZipOnBase({ rowsW, ds, cols, wz, dJoin }) {
+function wrapZipOnBase({ rowsW, ds, cols, wz, dJoin, wrapOn = false }) {
   const fns = rowsW.map((r) => rowByBodyAngle(r, cols));
   const dMax = Math.min(dJoin, ds[ds.length - 1]);
   // the front quarter's share of the girth at each depth (the draft's finished girths)
@@ -1687,11 +1687,16 @@ function wrapZipOnBase({ rowsW, ds, cols, wz, dJoin }) {
     origin: post.p, normal: post.n,
     map: (u, v, h) => { const g = at(post.theta - (sg * u) / cmPerDeg, post.d + cv - v); return liftPt(g.p, g.n, 0.42 + h); },
   };
+  // (4A) the Vein clasp from the drape bake's clasp.glb, once it has loaded (setClaspModel): its
+  // plate on the post and its plaque over the flap end (lifted over the wrap's tabs when the wrap is
+  // on); until then the placeholder outline
+  const glb = CLASP_MODEL ? claspFromModel(CLASP_MODEL, post, sg, P, wrapOn) : null;
+  if (glb) claspFrame.model = glb;
   const explode = {
     origin: post.p.slice(), normal: post.n.slice(), stepCm: 1,
     parts: [
-      { id: 'plate', layer: 0, ...finishTrim(veinPlate(post)) },
-      { id: 'plaque', layer: 3, ...finishTrim(addVeinClasp(trimSink(), claspFrame)) },
+      { id: 'plate', layer: 0, ...(glb ? glb.plate : finishTrim(veinPlate(post))) },
+      { id: 'plaque', layer: 3, ...(glb ? glb.plaqueExploded : finishTrim(addVeinClasp(trimSink(), claspFrame))) },
     ],
   };
   const joinRing = {
@@ -1912,11 +1917,12 @@ function buildSkirtBase(draft, fit, ctx) {
   // (2A) the Lode mini base: the wrap zip (a curved seam under a piped flap), its clasp post and
   // the Vein clasp; the same geometry in both displays (the drape bake checks the base surface)
   const WZ = s3.wrapZip && Array.isArray(s3.wrapZip.line) && s3.wrapZip.line.length > 8
-    ? wrapZipOnBase({ rowsW, ds, cols, fit, wz: s3.wrapZip, dJoin }) : null;
-  const clasp = trimSink();
+    ? wrapZipOnBase({ rowsW, ds, cols, fit, wz: s3.wrapZip, dJoin, wrapOn: !!(ctx.wornKinds && ctx.wornKinds.has('wrap-extension')) }) : null;
+  let clasp = trimSink();
   if (WZ) {
     parts.push(WZ.flap, WZ.tongue);
-    addVeinClasp(clasp, WZ.claspFrame);
+    if (WZ.claspFrame.model) clasp = WZ.claspFrame.model.plaqueSink;
+    else addVeinClasp(clasp, WZ.claspFrame);
     // workshop: the two zip halves and the invisible entry zip as lines
     addTube(zip, WZ.data.ring.slice(0, WZ.data.highIndex + 1).map((q) => liftPt(q.cloth, q.n, 0.14)), 0.12, { sides: 5, flat: 0.5 });
     addTube(zip, WZ.data.ring.slice(WZ.data.highIndex).map((q) => liftPt(q.cloth, q.n, 0.14)), 0.12, { sides: 5, flat: 0.5 });
@@ -3986,6 +3992,319 @@ export function registerBuilder(kind, fn) {
 }
 
 // ---------------------------------------------------------------------------
+// (4A) The Vein clasp from clasp.glb, and the wrap from a prepared drape (the Blender bake)
+// ---------------------------------------------------------------------------
+
+/**
+ * The clasp model (BUILD C9 `clasp`): { plate: {positions, normals, indices}, plaque: {...} } in the
+ * clasp's own frame, cm: origin at the post foot on the base cloth, +Z out along the post normal,
+ * +Y up, +X along the curved seam towards the front; liftCm {on, off}: how far the plaque stands
+ * off along +Z with the wrap on (over its tabs) and off (over the flap end). null: the placeholder.
+ */
+let CLASP_MODEL = null;
+export function setClaspModel(model) {
+  const ok = (q) => q && q.positions && q.positions.length >= 9 && q.indices && q.indices.length >= 3;
+  const prev = CLASP_MODEL;
+  CLASP_MODEL = model && ok(model.plate) && ok(model.plaque) ? model : null;
+  return prev;
+}
+export function claspModel() { return CLASP_MODEL; }
+
+/**
+ * The clasp model put on a built base's post: the frame (X along the seam towards the front, Y up
+ * across it, Z the post normal) is a rotation on a wearer-right gather and a mirror on a wearer-left
+ * one (determinant -1), so the branches always run forwards; a mirror turns the triangles' winding.
+ */
+function claspFromModel(model, post, sg, P, wrapOn) {
+  const Z = norm3(post.n);
+  const a = P(post.theta - sg * 0.6, post.d); const b = P(post.theta + sg * 0.6, post.d);
+  let X = [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+  const xz = X[0] * Z[0] + X[1] * Z[1] + X[2] * Z[2];
+  X = norm3([X[0] - xz * Z[0], X[1] - xz * Z[1], X[2] - xz * Z[2]]);
+  let Y = cross(Z, X); let det = 1;
+  if (Y[1] < 0) { Y = [-Y[0], -Y[1], -Y[2]]; det = -1; }
+  const O = post.p;
+  const lift = model.liftCm || {};
+  const put = (q, h) => {
+    const n = q.positions.length / 3;
+    const positions = new Float32Array(n * 3); const normals = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) {
+      const x = q.positions[3 * i]; const y = q.positions[3 * i + 1]; const z = q.positions[3 * i + 2] + h;
+      for (let o = 0; o < 3; o++) positions[3 * i + o] = O[o] + X[o] * x + Y[o] * y + Z[o] * z;
+      if (q.normals) {
+        const nx = q.normals[3 * i]; const ny = q.normals[3 * i + 1]; const nz = q.normals[3 * i + 2];
+        const v = norm3([X[0] * nx + Y[0] * ny + Z[0] * nz, X[1] * nx + Y[1] * ny + Z[1] * nz, X[2] * nx + Y[2] * ny + Z[2] * nz]);
+        normals[3 * i] = v[0]; normals[3 * i + 1] = v[1]; normals[3 * i + 2] = v[2];
+      }
+    }
+    const indices = Uint32Array.from(q.indices);
+    if (det < 0) for (let t = 0; t < indices.length; t += 3) { const k = indices[t + 1]; indices[t + 1] = indices[t + 2]; indices[t + 2] = k; }
+    return { positions, normals, indices };
+  };
+  const hOn = num(lift.on, 0.75); const hOff = num(lift.off, 0.42);
+  const plaque = put(model.plaque, wrapOn ? hOn : hOff);
+  return {
+    det, frame: { origin: O.slice(), x: X, y: Y, z: Z },
+    plate: put(model.plate, 0),
+    plaqueExploded: put(model.plaque, hOff),
+    plaque,
+    plaqueSink: { positions: Array.from(plaque.positions), normals: Array.from(plaque.normals), indices: Array.from(plaque.indices) },
+  };
+}
+
+/** The nearest point of a polyline (array of [x, y, z]) to p: { point, dist }. */
+function nearestOnPolyline(pts, p) {
+  let best = null; let bd = Infinity;
+  for (let k = 0; k < pts.length - 1; k++) {
+    const a = pts[k]; const b = pts[k + 1];
+    const ex = b[0] - a[0]; const ey = b[1] - a[1]; const ez = b[2] - a[2];
+    const L2 = ex * ex + ey * ey + ez * ez || 1;
+    const t = clamp(((p[0] - a[0]) * ex + (p[1] - a[1]) * ey + (p[2] - a[2]) * ez) / L2, 0, 1);
+    const q = [a[0] + ex * t, a[1] + ey * t, a[2] + ez * t];
+    const d = Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]);
+    if (d < bd) { bd = d; best = q; }
+  }
+  return { point: best, dist: bd };
+}
+
+/** Each vertex's neighbours (CSR: start offsets and a flat list) from a triangle index list. */
+function vertexNeighbours(n, I) {
+  const sets = Array.from({ length: n }, () => new Set());
+  for (let t = 0; t < I.length; t += 3) {
+    const a = I[t]; const b = I[t + 1]; const c = I[t + 2];
+    sets[a].add(b); sets[a].add(c); sets[b].add(a); sets[b].add(c); sets[c].add(a); sets[c].add(b);
+  }
+  const start = new Int32Array(n + 1); for (let i = 0; i < n; i++) start[i + 1] = start[i] + sets[i].size;
+  const list = new Int32Array(start[n]); for (let i = 0; i < n; i++) { let k = start[i]; for (const j of sets[i]) list[k++] = j; }
+  return { start, list };
+}
+
+/** Area-weighted vertex normals, each kept on the side of a reference normal. */
+function faceNormals(P, I, ref) {
+  const n = P.length / 3; const acc = new Float64Array(n * 3);
+  for (let t = 0; t < I.length; t += 3) {
+    const a = I[t]; const b = I[t + 1]; const c = I[t + 2];
+    const ux = P[3 * b] - P[3 * a]; const uy = P[3 * b + 1] - P[3 * a + 1]; const uz = P[3 * b + 2] - P[3 * a + 2];
+    const vx = P[3 * c] - P[3 * a]; const vy = P[3 * c + 1] - P[3 * a + 1]; const vz = P[3 * c + 2] - P[3 * a + 2];
+    const nx = uy * vz - uz * vy; const ny = uz * vx - ux * vz; const nz = ux * vy - uy * vx;
+    for (const q of [a, b, c]) { acc[3 * q] += nx; acc[3 * q + 1] += ny; acc[3 * q + 2] += nz; }
+  }
+  const N = new Float32Array(n * 3);
+  for (let v = 0; v < n; v++) {
+    let x = acc[3 * v]; let y = acc[3 * v + 1]; let z = acc[3 * v + 2];
+    const l = Math.hypot(x, y, z);
+    if (l < 1e-12) { N[3 * v] = ref[3 * v]; N[3 * v + 1] = ref[3 * v + 1]; N[3 * v + 2] = ref[3 * v + 2]; continue; }
+    if (x * ref[3 * v] + y * ref[3 * v + 1] + z * ref[3 * v + 2] < 0) { x = -x; y = -y; z = -z; }
+    N[3 * v] = x / l; N[3 * v + 1] = y / l; N[3 * v + 2] = z / l;
+  }
+  return N;
+}
+
+/** (4A) Clearances the conform keeps from the body and from the base under the wrap (cm). */
+export const DRAPE_CLEARANCE = Object.freeze({ conform: 0.4, body: 0.3, base: 0.15, conceptCm: 2, snapCm: 0.3, edgeBandCm: 0.25 });
+
+/**
+ * (4A) The wrap from a prepared drape (BUILD §7 4A, C9): the baked cloth (cm, figure coordinates,
+ * the silver face front-facing; uv 0..1 over the pattern, v = 0 the attached top edge, u = 0 and 1
+ * the ends, v = 1 the hem) put on the base as built now:
+ *  - its top edge snapped onto the base's built half rings (the mean shift moves the whole drape,
+ *    what is left fades out down the cloth);
+ *  - on the bake figure nothing else moves (a vertex closer than the bake's clearances is pushed
+ *    out to them); on another body the cloth is pushed out of the body and the base to 0.4 cm with
+ *    a smooth falloff, and a push of more than 2 cm anywhere makes it a concept (returns
+ *    { concept: true, maxPushCm }), as does a top edge that would move more than 2 cm;
+ *  - drawn on the face material: the open ends and the hem carry a fine rolled edge (a strip just
+ *    outside the cloth, group 1, side 1 on both surfaces: a silver edge when the graphite face is
+ *    out, a clean edge when the silver face is out).
+ * drape: { key, positions (cm), normals, uvs (0..1), indices, uvScaleCm {u, v}, pleats }.
+ * opts.exact: the body is the drape's own bake figure.
+ */
+export function buildWrapFromDrape(d, fit, ctx, drape, opts = {}) {
+  const base = ctx && ctx.wrapBase;
+  const WZ = base && base.wrapZip;
+  if (!WZ || !Array.isArray(WZ.ring) || WZ.ring.length < 8 || !drape || !drape.positions) return null;
+  const s3 = (d && d.shape3d) || {};
+  const w = s3.wrap || {};
+  if ((w.side || s3.side || 'left') !== WZ.side) return null;
+  const exact = !!opts.exact;
+  const n = drape.positions.length / 3;
+  const P = Float64Array.from(drape.positions);
+  const UV = drape.uvs; const I = drape.indices;
+  const US = num(drape.uvScaleCm && drape.uvScaleCm.u, 121); const VS = num(drape.uvScaleCm && drape.uvScaleCm.v, 60);
+  const C = DRAPE_CLEARANCE;
+  // the top edge onto the base's built half rings: each top vertex keeps where it lies against the
+  // ring it was baked on (the zip's teeth; the folded layers of a pleat stand off in steps of 3 mm,
+  // and the front end laps over the back one at the low point), moved with that ring to the ring
+  // built now. On the bake figure the two rings are the same and nothing moves.
+  const ringNow = WZ.ring.map((q) => q.p);
+  const ringBake = !exact && Array.isArray(opts.ringBake) && opts.ringBake.length > 8 ? opts.ringBake : null;
+  const top = [];
+  for (let i = 0; i < n; i++) if (UV[2 * i + 1] < 1e-3) top.push(i);
+  if (top.length < 8) return null;
+  const arcs = (pts) => { const s = [0]; for (let k = 1; k < pts.length; k++) s.push(s[k - 1] + Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1], pts[k][2] - pts[k - 1][2])); return s; };
+  const atArc = (pts, S, f) => {
+    const s = clamp(f, 0, 1) * S[S.length - 1];
+    let lo = 0; let hi = S.length - 1;
+    while (hi - lo > 1) { const m = (lo + hi) >> 1; if (S[m] <= s) lo = m; else hi = m; }
+    const t = (s - S[lo]) / ((S[hi] - S[lo]) || 1);
+    return [lerp(pts[lo][0], pts[hi][0], t), lerp(pts[lo][1], pts[hi][1], t), lerp(pts[lo][2], pts[hi][2], t)];
+  };
+  let tdel = top.map(() => [0, 0, 0]);
+  if (ringBake) {
+    const SB = arcs(ringBake); const SN = arcs(ringNow);
+    tdel = top.map((i) => {
+      const p = [P[3 * i], P[3 * i + 1], P[3 * i + 2]];
+      // the nearest point of the bake ring, as a share of its length
+      let bd = Infinity; let bf = 0;
+      for (let k = 0; k < ringBake.length - 1; k++) {
+        const a = ringBake[k]; const b = ringBake[k + 1];
+        const ex = b[0] - a[0]; const ey = b[1] - a[1]; const ez = b[2] - a[2];
+        const L2 = ex * ex + ey * ey + ez * ez || 1;
+        const t = clamp(((p[0] - a[0]) * ex + (p[1] - a[1]) * ey + (p[2] - a[2]) * ez) / L2, 0, 1);
+        const dd = Math.hypot(a[0] + ex * t - p[0], a[1] + ey * t - p[1], a[2] + ez * t - p[2]);
+        if (dd < bd) { bd = dd; bf = (SB[k] + t * (SB[k + 1] - SB[k])) / SB[SB.length - 1]; }
+      }
+      const qb = atArc(ringBake, SB, bf); const qn = atArc(ringNow, SN, bf);
+      return [qn[0] - qb[0], qn[1] - qb[1], qn[2] - qb[2]];
+    });
+  }
+  const mean = [0, 1, 2].map((o) => tdel.reduce((s, v) => s + v[o], 0) / tdel.length);
+  const res = tdel.map((v) => [v[0] - mean[0], v[1] - mean[1], v[2] - mean[2]]);
+  const resMax = Math.max(0, ...res.map((v) => Math.hypot(...v)));
+  const topSnapCm = Math.max(0, ...tdel.map((v) => Math.hypot(...v)));
+  // what is left of the top's move, by u along the edge (top vertices sorted by u)
+  const order = top.map((i, k) => [UV[2 * i], k]).sort((a, b) => a[0] - b[0]);
+  const resAt = (u) => {
+    let lo = 0; let hi = order.length - 1;
+    if (u <= order[0][0]) return res[order[0][1]];
+    if (u >= order[hi][0]) return res[order[hi][1]];
+    while (hi - lo > 1) { const m = (lo + hi) >> 1; if (order[m][0] <= u) lo = m; else hi = m; }
+    const t = (u - order[lo][0]) / ((order[hi][0] - order[lo][0]) || 1);
+    const a = res[order[lo][1]]; const b = res[order[hi][1]];
+    return [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
+  };
+  const FALL = 14; // cm of cloth below the top over which the edge's own move fades out
+  if (topSnapCm > 0) {
+    const topSet = new Set(top);
+    for (let i = 0; i < n; i++) {
+      const vcm = UV[2 * i + 1] * VS;
+      const f = topSet.has(i) ? 1 : 1 - smooth01(vcm / FALL);
+      const r = f > 0 ? (topSet.has(i) ? res[top.indexOf(i)] : resAt(UV[2 * i])) : [0, 0, 0];
+      for (let o = 0; o < 3; o++) P[3 * i + o] += mean[o] + r[o] * f;
+    }
+  }
+  // out of the body and the base (the base without its flap: the top edge lies under the flap)
+  const baseParts = (base.parts || []).filter((q) => q && q.name !== 'wrap-zip-flap' && q.name !== 'wrap-zip-tongue');
+  let yTop = -Infinity; for (const q of WZ.ring) yTop = Math.max(yTop, q.p[1]);
+  const surf = surfaceRadius(baseParts.map((q) => q.positions), Math.min(base.bottomY, yTop) - 1, yTop + 1);
+  const baseBot = base.bottomY;
+  // the body's sections on a 2 mm grid in y (interpolated): a few hundred heights, not one per
+  // vertex, so the figure's own section cache (keyed by height) keeps what the other pieces put in it
+  const ROW = 0.2; const rows = new Map();
+  const rowPoly = (k) => { if (!rows.has(k)) rows.set(k, fit.polyAt(k * ROW)); return rows.get(k); };
+  const radAt = (k, th) => { const poly = rowPoly(k); const h = poly ? rayPoly(poly, Math.cos(th), Math.sin(th)) : null; return h ? h.t : 0; };
+  const bodyR = (th, y) => { const k = Math.floor(y / ROW); const t = y / ROW - k; return radAt(k, th) * (1 - t) + radAt(k + 1, th) * t; };
+  const clrBody = exact ? C.body : C.conform; const clrBase = exact ? C.base : C.conform;
+  const p0 = new Float64Array(n);
+  let maxPush = 0;
+  for (let i = 0; i < n; i++) {
+    const x = P[3 * i]; const y = P[3 * i + 1]; const z = P[3 * i + 2];
+    const r = Math.hypot(x, z); const th = Math.atan2(z, x);
+    // the base under the cloth, but not at the top edge itself (it is zipped to the base there)
+    const vcm = UV[2 * i + 1] * VS;
+    const wb = smooth01((vcm - 1) / 3);
+    let need = bodyR(th, y) + clrBody;
+    if (wb > 0 && y >= baseBot - 0.2 && y <= yTop + 0.5) { const s = surf(th, y); if (s > 0) need = Math.max(need, s + clrBase * wb); }
+    p0[i] = Math.max(0, need - r);
+    if (p0[i] > maxPush) maxPush = p0[i];
+  }
+  if (!exact && (maxPush > C.conceptCm || resMax > C.conceptCm)) return { concept: true, maxPushCm: r1(Math.max(maxPush, resMax)) };
+  let moved = resMax > 0.05;
+  if (maxPush > 0) {
+    // a smooth falloff: each vertex takes at least most of its neighbours' push
+    const nb = vertexNeighbours(n, I);
+    let p = Float64Array.from(p0);
+    for (let pass = 0; pass < 8; pass++) {
+      const q = Float64Array.from(p);
+      for (let i = 0; i < n; i++) {
+        let s = 0; const k0 = nb.start[i]; const k1 = nb.start[i + 1];
+        for (let k = k0; k < k1; k++) s += p[nb.list[k]];
+        if (k1 > k0) q[i] = Math.max(p0[i], 0.85 * (s / (k1 - k0)), p[i] * 0.98);
+      }
+      p = q;
+    }
+    for (const i of top) p[i] = 0; // the zipped edge stays on the zip
+    for (let i = 0; i < n; i++) {
+      if (!(p[i] > 1e-6)) continue;
+      const x = P[3 * i]; const z = P[3 * i + 2]; const r = Math.hypot(x, z) || 1;
+      P[3 * i] = x * (r + p[i]) / r; P[3 * i + 2] = z * (r + p[i]) / r;
+    }
+    moved = true;
+  }
+  const positions = Float32Array.from(P);
+  const normals = moved ? faceNormals(P, I, drape.normals) : Float32Array.from(drape.normals);
+  const uvs = new Float32Array(n * 2);
+  for (let i = 0; i < n; i++) { uvs[2 * i] = (UV[2 * i] - 0.5) * US; uvs[2 * i + 1] = -UV[2 * i + 1] * VS; }
+  const panel = { positions, normals, uvs, indices: Uint32Array.from(I), weights: null, hidden: null, grid: null, name: 'wrap-panel' };
+  // the rolled edge: a strip 2.5 mm wide just outside the open ends and the hem (not the top edge)
+  const edges = new Map();
+  for (let t = 0; t < I.length; t += 3) {
+    const tri = [I[t], I[t + 1], I[t + 2]];
+    for (let k = 0; k < 3; k++) {
+      const a = tri[k]; const b = tri[(k + 1) % 3]; const key = a < b ? `${a},${b}` : `${b},${a}`;
+      const e = edges.get(key);
+      if (e) e.n++; else edges.set(key, { a, b, c: tri[(k + 2) % 3], n: 1 });
+    }
+  }
+  const isTop = (v) => UV[2 * v + 1] < 1e-3;
+  const bnd = [...edges.values()].filter((e) => e.n === 1 && !(isTop(e.a) && isTop(e.b)));
+  const inward = new Map();
+  for (const e of bnd) {
+    for (const v of [e.a, e.b]) {
+      const c = [(positions[3 * e.a] + positions[3 * e.b] + positions[3 * e.c]) / 3, (positions[3 * e.a + 1] + positions[3 * e.b + 1] + positions[3 * e.c + 1]) / 3, (positions[3 * e.a + 2] + positions[3 * e.b + 2] + positions[3 * e.c + 2]) / 3];
+      const acc = inward.get(v) || [0, 0, 0];
+      for (let o = 0; o < 3; o++) acc[o] += c[o] - positions[3 * v + o];
+      inward.set(v, acc);
+    }
+  }
+  const sp = []; const sn = []; const su = []; const si = []; const slot = new Map();
+  const EB = C.edgeBandCm; const OUT = 0.05;
+  for (const [v, acc] of inward) {
+    const N = [normals[3 * v], normals[3 * v + 1], normals[3 * v + 2]];
+    const dn = acc[0] * N[0] + acc[1] * N[1] + acc[2] * N[2];
+    const dir = norm3([acc[0] - dn * N[0], acc[1] - dn * N[1], acc[2] - dn * N[2]]);
+    const k = sp.length / 6; slot.set(v, k); // the pair (k: on the edge, k + 1: inward)
+    for (const along of [0, EB]) {
+      for (let o = 0; o < 3; o++) sp.push(positions[3 * v + o] + dir[o] * along + N[o] * OUT);
+      sn.push(N[0], N[1], N[2]); su.push(uvs[2 * v], uvs[2 * v + 1]);
+    }
+  }
+  for (const e of bnd) {
+    const A = slot.get(e.a); const B = slot.get(e.b);
+    // wound as the cloth's own triangle along that edge (a, b, c), so its front faces outwards too
+    si.push(2 * A, 2 * B, 2 * B + 1, 2 * A, 2 * B + 1, 2 * A + 1);
+  }
+  const parts = [panel];
+  if (si.length) parts.push({ positions: new Float32Array(sp), normals: new Float32Array(sn), uvs: new Float32Array(su), indices: si, weights: null, hidden: null, grid: null, band: true, name: 'wrap-edge' });
+  let bottomY = Infinity; let topY = -Infinity;
+  for (let i = 1; i < positions.length; i += 3) { bottomY = Math.min(bottomY, positions[i]); topY = Math.max(topY, positions[i]); }
+  // the clasp exploded (showJoins): the two end tabs (1 cm out from the plate) and the pick-up tab
+  const F = WZ.claspFrame;
+  const explode = F ? {
+    origin: WZ.post.p.slice(), normal: WZ.post.n.slice(), stepCm: 1,
+    parts: [
+      { id: 'end-tabs', layer: 1, ...finishTrim(wrapTabs(F, [[0.55, 0.1], [-0.55, -0.1]])) },
+      { id: 'pickup-tab', layer: 2, ...finishTrim(wrapTabs(F, [[0, 0.5]])) },
+    ],
+  } : null;
+  return {
+    parts, trims: {}, cRef: 100, topY, bottomY, joinRings: {},
+    rendering: 'prepared', motion: null, explode, normalsReady: true,
+    drape: { key: drape.key || null, approximated: !exact, maxPushCm: r1(maxPush), topSnapCm: Math.round(topSnapCm * 100) / 100 },
+  };
+}
+
+// ---------------------------------------------------------------------------
 // Outfit
 // ---------------------------------------------------------------------------
 
@@ -5126,6 +5445,8 @@ export function buildOutfit(drafts, profile, opts = {}) {
       }
     } else res = BUILDERS[type](d, fit, mctx);
     const mesh = mergeParts(res.parts.map((p) => ({ ...p, field: p.field || null })));
+    // (4A) a prepared drape keeps the bake's own normals (already smooth): no smoothing over them
+    if (res.normalsReady) mesh.normalsSmoothed = true;
     if (res.motion) mesh.motionSpan = res.motion.L || Math.max(0, (res.motion.topY || 0) - (res.motion.hemY || 0));
     if (Number(res.motionScale) > 0 && res.motionScale !== 1) mesh.motionScale = res.motionScale;
     const trims = {};
@@ -5153,10 +5474,15 @@ export function buildOutfit(drafts, profile, opts = {}) {
       // (2A, C5) named anchors (wrap-zip-low, clasp-post), the clasp shown exploded (showJoins), the
       // wrap zip as built (for the wrap's builder), whether the piece has two faces
       anchors: res.anchors || null, explode: res.explode || null, wrapZip: res.wrapZip || null,
+      // (4A) the prepared drape it was drawn from: {key, approximated, maxPushCm, topSnapCm}, or null
+      drape: res.drape || null,
       reversible: d.reversible !== false,
       capRows: res.capRows || null,
       shape3d: d.shape3d,
     };
+    // (4A) the draft it was built from (not enumerable: module records stay plain data to look at);
+    // the prepared drape rebuilds the base on its bake figure from it
+    Object.defineProperty(built[i], 'draft', { value: d, enumerable: false });
   }
   hideCovered(built, fit);
   if (ctx.luxe) {
@@ -5175,7 +5501,7 @@ export function buildOutfit(drafts, profile, opts = {}) {
     // (2A) a piece hanging on a join (the wrap) is finished on its own: it never welds to, or
     // reshades, the base it hangs on
     luxeFinish(built.filter((m) => m && m.type !== 'ext'));
-    luxeFinish(built.filter((m) => m && m.type === 'ext'));
+    luxeFinish(built.filter((m) => m && m.type === 'ext' && !m.mesh.normalsSmoothed));
   }
   for (const b of built) if (b) { bandGroups(b.mesh); out.push(b); }
   let minY = Infinity; let maxY = -Infinity;

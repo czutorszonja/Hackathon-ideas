@@ -34,13 +34,14 @@
 /* ux-kit Ask sheet end */
 
 /* ---------- the Studio's sheet ---------- */
-/* the chat comes first: a heading, one disclosure ("What it can do, and what it sends", which
-   holds the privacy line), then the chat with its input in view at both sizes. The long intro
-   paragraph says what that disclosure says, and the garment is in view beside or above the
-   sheet, so the intro paragraph, the old step badge and the look summary card stay out of it. */
+/* the chat comes first: the heading "Ask" with its one-line intro, one disclosure ("What it can
+   do and what it sends", which holds the privacy line), then the chat with its input in view at
+   both sizes. The garment is in view beside or above the sheet, so the old step badge and the
+   look summary card stay out of it. */
 #assistant.ux-sheet[data-open] .panel-head { display: block; margin: 0; }
 #assistant.ux-sheet[data-open] .panel-head h2 { margin: 8px 0 0; font-size: 1.25rem; line-height: 1.2; font-weight: 600; }
-#assistant.ux-sheet[data-open] :is(.panel-head p, .step-no, .look-mini) { display: none; }
+#assistant.ux-sheet[data-open] .panel-head p { margin: 4px 0 0; }
+#assistant.ux-sheet[data-open] :is(.step-no, .look-mini) { display: none; }
 #assistant.ux-sheet[data-open] .assistant-more { margin: 0; }
 #assistant.ux-sheet[data-open] .assistant-more > p { font-size: .88rem; }
 #assistant.ux-sheet[data-open] .assistant-panels { display: flex; flex-direction: column; gap: 8px; margin: 0; }

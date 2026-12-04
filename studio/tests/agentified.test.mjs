@@ -66,13 +66,18 @@ const BASELINE = {
  * design block is cut by 61 (451 -> 390); the instructions gain the 93-character wearing line (other
  * instruction words +117 -> +211); the grounding rules drop "six" before "SZUGAR modules" (+117 -> +113).
  * Net +156: call 15,639, margin 361; instructions 4,931.
+ *
+ * The copy sweep (BUILD 4B): "bag" on every site, so the grounding rules drop "a basket, " (-10:
+ * +113 -> +103) and the "How to work" line says "A partner's bag" for "A designer's bag or the
+ * shop's basket" (-22: other instruction words +211 -> +189). Call 15,607, margin 393;
+ * instructions 4,899.
  */
 const LEDGER = [
   ["cruse_rules compressed", -450],
   ["partner_rules: restaurant-style lines cut", -210],
-  ["grounding: photos are added on the page", 113],
+  ["grounding: photos are added on the page", 103],
   ["design block", 390],
-  ["other instruction words", 211],
+  ["other instruction words", 189],
   ["estimate_outfit no longer page-registered", -2278],
   ["get_studio_state description", -200],
   ["change_outfit description and new preset ids", 141],
@@ -421,11 +426,11 @@ class AgentifiedSiteTest {
     }
     assert.deepEqual(loaded.manifest.allowed_peers, Object.keys(PARTNERS).map((url) => new URL(url).origin));
     assert.equal(loaded.manifest.linking.imports.length, 0);
-    // The "How to work" lines: what to ask each partner, and when it may add to a bag or basket.
+    // The "How to work" lines: what to ask each partner, and when it may add to a bag.
     assert.ok(instructions.includes("Ask pipacs or kavics for pieces of one kind in the visitor's band"));
-    // a bag or basket is filled in the partner's own window, with the visitor's consent, and
-    // the assistant never collects the visitor's details for it
-    assert.ok(instructions.includes("A designer's bag or the shop's basket is filled in its own window: ask for it only once the visitor agrees, and never ask for their details."));
+    // a bag is filled in the partner's own window, with the visitor's consent, and the assistant
+    // never collects the visitor's details for it ("bag" on every site, BRIEF-UX §4; 4B)
+    assert.ok(instructions.includes("A partner's bag is filled in its own window: ask for it only once the visitor agrees, and never ask for their details."));
     assert.ok(!/website_(set_preview|change_outfit)/.test(instructions), "How to work names no website_* tools: another site's agent may not have them.");
     assert.ok(instructions.includes("Ask remnant_room for deadstock cloth with the state's metres"));
     assert.ok(instructions.includes("never push a sale, urgency or extra pieces"));
@@ -1072,7 +1077,8 @@ class AgentifiedSiteTest {
     assert.deepEqual(AssistantMount.DIALOGS, {});
     const greeting = AssistantMount.GREETING;
     assert.ok(!greeting.includes("TODO"), "GREETING in site.js is not filled in.");
-    for (const name of Object.values(PARTNERS)) {
+    // the page names a designer without the network's "SZUGAR × " (4B copy sweep)
+    for (const name of Object.values(PARTNERS).map((n) => n.replace(/^SZUGAR × /, ""))) {
       assert.ok(greeting.includes(name), `The greeting does not name ${name}.`);
     }
     assert.ok(greeting.includes("If you allow it"));

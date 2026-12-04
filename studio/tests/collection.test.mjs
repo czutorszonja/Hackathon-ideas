@@ -169,7 +169,7 @@ test('each look page: the whole silhouette first, the back and side, one constru
     assert.ok(html.includes(`<p>${line}</p>`), `${f}: the construction sentence`);
     for (const other of LOOKS.filter((x) => x.id !== p.id)) assert.ok(!html.includes(DETAIL[other.id][1]), `${f}: no other look's construction sentence`);
     assert.match(html, /<details class="ed-designed">\s*<summary>How it was designed<\/summary>/, `${f}: How it was designed, closed`);
-    assert.match(html, /Fashionpedia terms/); assert.match(html, /Pattern: \d of \d/); assert.match(html, /<dl class="ed-brief">/);
+    assert.match(html, /Fashionpedia terms/); assert.match(html, /Patterns? ready( for (all )?\d( of \d)? pieces)?\./); assert.match(html, /<dl class="ed-brief">/);
     assert.match(html, /<link rel="stylesheet" href="\.\.\/css\/base\.css">\s*<link rel="stylesheet" href="\.\.\/css\/editorial\.css">/);
     assert.doesNotMatch(html, /runtime\/|site\.js|js\/app\.js|styles\.css|vendor\/three/, `${f}: no agent runtime, no studio app`);
   }

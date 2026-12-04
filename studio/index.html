@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
   <title>SZUGAR Studio · Design a look, change how it's worn</title>
-  <meta name="description" content="SZUGAR makes modular, reversible Puzzleware that grows with your body: made to measure or in fit bands A–F, from a collective of independent designers. Measure yourself by tape or 3D scan, build an outfit, see it on a 3D body, print the patterns at home and work out both cloths.">
+  <meta name="description" content="Design a look on a 3D figure, then zip pieces on, off or inside out. SZUGAR Puzzleware is modular and reversible, cut in fit bands A–F or made to measure, with patterns to print at home.">
   <meta name="theme-color" content="#F6F2EA" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#141312" media="(prefers-color-scheme: dark)">
   <meta name="color-scheme" content="light dark">
@@ -82,7 +82,7 @@
         <a class="feature-img" href="collection/orbit.html" tabindex="-1" aria-hidden="true"><img src="media/looks/orbit/front-400.webp" srcset="media/looks/orbit/front-400.webp 400w, media/looks/orbit/front-800.webp 800w" sizes="(min-width: 820px) 360px, 56vw" width="400" height="600" loading="lazy" decoding="async" alt=""></a>
         <div class="feature-copy">
           <h2 id="feature-h">Orbit</h2>
-          <p>One of six looks in the collection: a silver crop, bare shoulders and gauntlets zipped onto armlets.</p>
+          <p>One of six looks in the collection.</p>
           <a class="btn ghost" href="collection/">View collection</a>
         </div>
       </section>
@@ -112,7 +112,7 @@
               <button type="button" class="btn ghost small" id="brief-sample">Try a sample brief</button>
             </div>
             <details class="refs-where">
-              <summary>Up to 3 photos. They stay in this tab and go only to your AI provider when you create.</summary>
+              <summary>Photos stay in this tab. Saved looks stay in this browser.</summary>
               <p class="privacy-photos" id="refs-privacy">Photos stay in this browser tab. Each time you ask the assistant to design from them, they are shrunk and sent to the AI provider you chose in Settings, to be described in words. They are never sent to SZUGAR, the designers or the shop, and they are forgotten when you close the tab or press Forget. Only add photos you are allowed to use.</p>
             </details>
             <p class="form-msg" id="refs-msg" role="status" aria-live="polite"></p>
@@ -180,7 +180,7 @@
           <p class="form-msg pieces-msg" id="outfit-msg" role="status" aria-live="polite"></p>
           <div class="pieces-foot" id="pieces-foot"></div>
           <details class="more joins-more">
-            <summary class="more__sum"><span class="more__line" id="join-sum">How the pieces join</span><span class="more__hint" aria-hidden="true">More</span></summary>
+            <summary class="more__sum"><span class="more__line" id="join-sum">How the pieces join</span><span class="more__hint" aria-hidden="true"></span></summary>
             <ul class="join-list" id="join-list"></ul>
           </details>
         </section>
@@ -254,7 +254,7 @@
                   </div>
                 </details>
                 <div class="form-actions">
-                  <button type="submit" class="btn primary">Find my fit</button>
+                  <button type="submit" class="btn primary">Use these measurements</button>
                   <p class="form-msg" id="measure-msg" role="status" aria-live="polite"></p>
                 </div>
                 <p class="hint keep-note">Kept in this tab only. <button type="button" class="linklike" id="forget-work">Start again</button> <button type="button" class="linklike" id="undo-forget" hidden>Undo</button></p>
@@ -312,14 +312,15 @@
                 </div>
               </fieldset>
               <label>Band
-                <select id="fit-band" name="band">
+                <select id="fit-band" name="band" aria-describedby="fit-band-why">
                   <option value="auto">Suggested for you</option>
                 </select>
               </label>
+              <p class="hint" id="fit-band-why">Fit bands let a piece follow you as your size changes.</p>
               <p class="form-msg" id="fit-msg" role="status"></p>
             </form>
             <details class="more more--dark fit-more">
-              <summary class="more__sum"><span class="more__line">Room to grow, piece by piece</span><span class="more__hint" aria-hidden="true">More</span></summary>
+              <summary class="more__sum"><span class="more__line">How each band takes in and lets out</span><span class="more__hint" aria-hidden="true"></span></summary>
               <div class="fit-groups" id="fit-groups"></div>
               <p class="fit-explain">A band piece is cut at the top of its band. Buttons and lacing take it in by up to 10&nbsp;cm, so it fits the whole band and keeps fitting as you change. Made to measure is cut 5&nbsp;cm over your measurements and worn at the middle setting.</p>
             </details>
@@ -331,12 +332,12 @@
             <legend id="p-change-legend" class="sr-only">If your size changes</legend>
             <input type="range" id="p-change" name="bodyChange" min="-15" max="15" step="1" value="0" aria-labelledby="p-change-legend" aria-valuetext="as you are today">
             <div class="range-scale" aria-hidden="true"><span>−15 cm</span><span>0</span><span>+15 cm</span></div>
-            <p class="range-out"><output id="p-change-out" for="p-change" aria-live="off">as you are today</output> <button type="button" class="linklike" id="p-change-reset">back to today</button></p>
+            <p class="range-out"><output id="p-change-out" for="p-change" aria-live="off">as you are today</output> <button type="button" class="linklike" id="p-change-reset">Reset</button></p>
             <p class="sr-only" id="fit-summary-live" aria-live="polite"></p>
           </fieldset>
           <p class="form-actions"><button type="button" class="btn ghost small" id="show-adjusters" aria-pressed="false">Show adjusters</button></p>
           <details class="more fit-sits" open>
-            <summary class="more__sum"><span class="more__line" id="fit-sits-sum">How each piece sits</span><span class="more__hint" aria-hidden="true">More</span></summary>
+            <summary class="more__sum"><span class="more__line" id="fit-sits-sum">How each piece sits</span><span class="more__hint" aria-hidden="true"></span></summary>
             <p class="body-source" id="body-source"></p>
             <ul class="fit-statuses" id="fit-statuses"></ul>
           </details>
@@ -360,7 +361,7 @@
           <div class="pattern-summary" id="pattern-summary"></div>
           <div class="pattern-view" id="pattern-view" role="img" aria-label="Pattern pieces for your outfit"></div>
           <div class="form-actions pattern-actions">
-            <button type="button" class="btn primary" id="dl-svg">Download SVG</button>
+            <button type="button" class="btn primary" id="dl-svg">Download pattern</button>
             <button type="button" class="btn ghost" id="print-tiles">Print at home</button>
           </div>
           <div class="print-opts">
@@ -375,7 +376,7 @@
           <p class="hint print-hint">Print at 100% (“actual size”), then check the 5 cm test square before you tape the pages together.</p>
           <p class="form-msg" id="pattern-msg" role="status" aria-live="polite"></p>
           <details class="more engine-more" id="engine-more">
-            <summary class="more__sum"><span class="more__line">Made to measure with the Pattern Making engine</span><span class="more__hint" aria-hidden="true">More</span></summary>
+            <summary class="more__sum"><span class="more__line">Made to measure with the Pattern Making engine</span><span class="more__hint" aria-hidden="true"></span></summary>
             <p class="hint">With your own measurements entered, the Pattern Making skill's drafting engine runs in this browser and drafts a single-layer pattern for each piece it can: cut it twice, once in each cloth. The SZUGAR zip joins, lacing and tabs are not included. It is a one-time download of about 5 MB, asked for first. Still make a toile.</p>
             <div class="form-actions">
               <button type="button" class="btn ghost" id="engine-draft">Draft with the engine</button>
@@ -392,9 +393,9 @@
             <ul class="engine-files" id="engine-files" aria-label="Engine pattern files"></ul>
           </details>
           <details class="more kit">
-            <summary class="more__sum"><span class="more__line">What you need: the pattern, two cloths and a little hardware.</span><span class="more__hint" aria-hidden="true">More</span></summary>
+            <summary class="more__sum"><span class="more__line">What you need to make it</span><span class="more__hint" aria-hidden="true"></span></summary>
             <h3>Make it yourself</h3>
-            <p>A SZUGAR DIY make is this pattern, two cloths and a little hardware. Everything below is worked out from your pattern:</p>
+            <p>This pattern, two cloths and a little hardware, worked out from your pattern:</p>
             <ul class="kit-list" id="kit-list"></ul>
             <p class="hint">Make a toile (a test version in cheap cloth) before you cut good fabric.</p>
           </details>
@@ -419,7 +420,7 @@
           <div class="fabric-faces" id="fabric-faces"></div>
           <p class="shop-link" id="shop-link"></p>
           <details class="more fabric-more">
-            <summary class="more__sum"><span class="more__line">Cutting layout and leftovers</span><span class="more__hint" aria-hidden="true">More</span></summary>
+            <summary class="more__sum"><span class="more__line">Cutting layout and leftovers</span><span class="more__hint" aria-hidden="true"></span></summary>
             <div class="layout-view" id="layout-view" role="img" aria-label="Cutting layout"></div>
             <p class="hint" id="layout-caption"></p>
             <div class="leftovers" id="leftovers"></div>
@@ -453,9 +454,9 @@
           <button type="button" class="btn ghost small" data-panel-back>Back to the look</button>
         </header>
         <section class="collective" id="collective" aria-labelledby="collective-h">
-          <h3 id="collective-h">From the collective</h3>
+          <h3 id="collective-h">Pieces from other designers that zip onto this one</h3>
           <details class="more collective-more">
-            <summary class="more__sum"><span class="more__line">Pieces by designers who build on the SZUGAR standard.</span><span class="more__hint" aria-hidden="true">More</span></summary>
+            <summary class="more__sum"><span class="more__line">How these pieces fit your look</span><span class="more__hint" aria-hidden="true"></span></summary>
             <p class="collective-lede">Independent designers who cut to the same standard. These pieces are in your fit; try one on and it is drafted here in the designer's own cloth. Buying happens on the designer's site.</p>
           </details>
           <label class="inline collective-filter">Show
@@ -503,14 +504,14 @@
       <button type="button" class="linklike ux-back" hidden>Back to where you were</button>
       <header class="panel-head">
         <div>
-          <h2 id="assistant-heading">Ask the SZUGAR studio</h2>
-          <p>Ask it to design a garment from your photos or words, or ask about fit, pieces and cloth. It can change your outfit for you, and you can change it back. Your messages and the page's figures go to the AI provider you choose.</p>
+          <h2 id="assistant-heading">Ask</h2>
+          <p>Ask for a change to this look, or about fit and fabric.</p>
         </div>
       </header>
       <details class="more assistant-more">
-        <summary class="more__sum"><span class="more__line">What it can do, and what it sends</span><span class="more__hint" aria-hidden="true">More</span></summary>
-        <p class="assistant-intro">Ask in plain words, like “design a cropped top with sculpted sleeves from my photos”, “try it in ember” or “what happens if I gain 6 cm?”. It can ask the collective’s designers for pieces in your band, and The Remnant Room for deadstock cloth for both sides.</p>
-        <p class="assistant-note">Your messages and this page's data, your measurements included, go to the AI provider you choose in the settings below. Changes the assistant makes to your outfit happen at once, and you can change them back here. It asks a designer or The Remnant Room only after you allow it on a card, and anything added to a designer's bag or the shop's basket is confirmed by you in that site's own window.</p>
+        <summary class="more__sum"><span class="more__line">What it can do and what it sends</span><span class="more__hint" aria-hidden="true"></span></summary>
+        <p class="assistant-intro">Ask in plain words, like “reverse just the wrap”, “design a black linen day dress from my photos” or “what happens if I gain 6 cm?”. It can ask the collective’s designers for pieces in your band, and The Remnant Room for deadstock cloth for both sides.</p>
+        <p class="assistant-note">Your messages and this page's data, your measurements included, go to the AI provider you choose in the settings below. Changes the assistant makes to your outfit happen at once, and you can change them back here. It asks a designer or The Remnant Room only after you allow it on a card, and anything added to a bag there is confirmed by you in that site's own window.</p>
       </details>
       <p id="assistant-status" class="form-msg" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still use the page directly.</p>
       <aside class="look-mini" id="look-mini" aria-label="The look on the figure" hidden></aside>
@@ -519,7 +520,7 @@
         <div class="assistant-panels">
           <div data-ns-slot="chat"></div>
           <details class="more agents-more" data-open-desktop="820">
-            <summary class="more__sum"><span class="more__line">Who it can ask: this studio and 3 partner sites</span><span class="more__hint" aria-hidden="true">More</span></summary>
+            <summary class="more__sum"><span class="more__line">Connected sites: this studio and 3 partners</span><span class="more__hint" aria-hidden="true"></span></summary>
             <div data-ns-slot="agents"></div>
           </details>
         </div>
@@ -534,9 +535,9 @@
       <p class="footer-links"><a href="agent-manifest.json">Agent manifest: what its agents may do</a></p>
       <p class="footer-credits" id="knowledge-credits">Design method and vocabulary adapted from Pattern Making Skill (MIT), Open Design (Apache-2.0), Fashion Skill (CC BY 4.0), GarmentCode (MIT), ChatGarment (Apache-2.0), Fashionpedia (CC BY 4.0) and Art Direct (MIT); changes made. <a href="skills/ATTRIBUTION.md">Credits and licences</a></p>
       <details class="more footer-more">
-        <summary class="more__sum"><span class="more__line">About the Fit Standard, your privacy and this demo</span><span class="more__hint" aria-hidden="true">More</span></summary>
+        <summary class="more__sum"><span class="more__line">Fit Standard, privacy and this demo</span><span class="more__hint" aria-hidden="true"></span></summary>
         <p class="scope-note" id="studio-scope"><b>In the studio:</b> measure yourself, build an outfit from bases and zip-on pieces (yours, or the collective's), see it on a 3D body inside out and as your body changes, then print the patterns at home and work out both cloths.</p>
-        <p class="privacy-note" id="privacy-note">Your scan is measured in this browser and the studio uploads nothing. Your figures and outfit are kept in this browser tab only, until you close it. A scan file you use stays on this device until you press Forget my scan or Start again, or open the studio again after closing the tab. If you use the assistant, your chat and the page figures it reads go to the AI provider you choose. The collective designers' sites are contacted only when you ask to see their pieces (their public catalogues; nothing about you is sent), and a question to a designer or to The Remnant Room goes to that site only after you allow it. Buying from the collective is a demo: the designers are fictional and nothing is charged or made. Reference photos you add for a design stay in this browser tab and go only to your AI provider, when you ask for a design from them.</p>
+        <p class="privacy-note" id="privacy-note">Your scan is measured in this browser and the studio uploads nothing. Your figures and outfit are kept in this browser tab only, until you close it. A scan file you use stays on this device until you press Forget my scan or Start again, or open the studio again after closing the tab. If you use the assistant, your chat and the page figures it reads go to the AI provider you choose. The collective designers' sites are contacted only when you ask to see their pieces (their public catalogues; nothing about you is sent), and a question to a designer or to The Remnant Room goes to that site only after you allow it. Buying from the collective is a demo: the designers are fictional and nothing is charged or made. Reference photos you add for a design stay in this browser tab and go only to your AI provider, when you ask for a design from them. Looks you save stay in this browser and never hold photos.</p>
         <p>SZUGAR Studio drafts patterns to the SZUGAR Fit Standard: six fit bands, A to F, or made to measure, with the same joins for every designer in the collective: <span id="collective-links"></span>. The designers and the shop in this demo are fictional, no payment is taken and nothing is made. Always make a toile (a test version) first.</p>
         <p id="etsy-line"></p>
         <p class="footer-small">An open agentic website: its agents and what they may do are public in <a href="agent-manifest.json">agent-manifest.json</a>. No ads, no nagging pop-ups (a window opens only to confirm something you asked for), no tracking, and the assistant works for you, not for a sales target.</p>

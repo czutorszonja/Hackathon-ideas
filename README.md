@@ -100,23 +100,27 @@ chosen look gets a Lookbook: front, back, side, the detail that explains it, and
   and labelled as a 3D concept with the nearest base pattern. With your measurements, the Pattern
   Making skill's drafting scripts run in the browser (a one-time download of about 6 MB, asked for
   first). Always make a toile.
-- **Example looks.** ORBIT, COMET, PLEAT STATIC, MERIDIAN, HALF-MOON and FAULT LINE
+- **Example looks.** Orbit, Comet, Pleat static, Meridian, Half-moon and Fault line
   (`studio/js/config.js` `PRESETS`): proportion contrast rather than volume, one sharp gesture per
   piece, colour, and chrome or holo on one piece at most.
-- **Editorial pages.** The homepage opens on a still of ORBIT, then chapters that show each look
-  whole, then the detail that explains it, then the next look, then "Puzzleware in four moves".
-  `studio/collection/` has a static page per look (no agent runtime, readable without JavaScript).
-  Every picture is a small WebP still of the studio's own 3D looks. To re-render after a look
-  changes, start the local sites and run:
+- **Home and collection.** The homepage opens on the hero look, Lode, full length with "Create a
+  look" and "Try a sample brief", then three frames of the same outfit (How it works) and one
+  featured look. `studio/collection/` lists each look by image, name and "Try this look", with a
+  static page per look that shows the detail explaining it (no agent runtime, readable without
+  JavaScript). Every picture is a small still of the studio's own 3D looks. To re-render after a
+  look changes, start the local sites and run:
 
   ```shell
   node scripts/render-stills.cjs        # studio/media/looks/*.webp and stills.json (Playwright)
+  node scripts/render-hero-stills.cjs   # studio/media/hero/stills/ (Lode, AVIF and WebP)
   node scripts/build-collection.mjs     # studio/collection/*.html (--check to compare)
   ```
 
-The tools, the budget and the privacy rules are in `studio/README.md` ("Designing"); colours, type
-and the editorial frame are in `docs/brand.md`. Reference photos stay in the visitor's browser tab
-and go only to the AI provider they chose, when they ask for a design from them.
+The tools, the budget and the privacy rules are in `studio/README.md` ("Designing"). The look of
+all four sites (the studio line: warm ivory, near-black ink, restrained silver, one accent per
+site, one family, DM Sans), the shared labels, the components and the logo rules are in
+`docs/brand.md`. Reference photos stay in the visitor's browser tab and go only to the AI
+provider they chose, when they ask for a design from them.
 
 ## Credits and licences
 
@@ -137,9 +141,10 @@ changes, of open sources. The authors of these sources do not endorse SZUGAR.
 
 Lumina Studio's fashion-production guide has no licence, so it was read for ideas only; the
 Lookbook guide is SZUGAR's own text. Full credits, commits, changes and licence texts:
-`studio/skills/ATTRIBUTION.md` and `studio/skills/LICENSES/`. The fonts (Unbounded, Space Grotesk,
-Source Code Pro) are under the SIL Open Font License, beside their files in `studio/fonts/`; Three.js
-is MIT. The Fashionpedia annotation licence is still to be confirmed against the project's own page
+`studio/skills/ATTRIBUTION.md` and `studio/skills/LICENSES/`. The one font, DM Sans
+(`@fontsource/dm-sans`), is under the SIL Open Font License, beside its files in each site's
+`fonts/` folder; Three.js is MIT. The Fashionpedia annotation licence is still to be confirmed
+against the project's own page
 (see `studio/skills/ATTRIBUTION.md`).
 
 ## Drafting method

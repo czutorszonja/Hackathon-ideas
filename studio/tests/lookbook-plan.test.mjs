@@ -116,3 +116,32 @@ test('bad input never throws', () => {
     assert.equal(shots.length, 5);
   }
 });
+
+test('the Lode lookbook (4A): full length, back, three-quarter from the clasp side, the clasp close-up and a turn, in the stage\'s pose', async () => {
+  const { LODE_DESIGN, LODE_MINI_DESIGN } = await import('../js/hero.js');
+  const { shotPose } = await import('../js/lookbook-plan.js');
+  const { ARM_ANGLE_DEG } = await import('../js/mannequin.js');
+  for (const [design, wrap] of [[LODE_DESIGN, true], [LODE_MINI_DESIGN, false]]) {
+    const shots = planShots({ pieces: design.pieces });
+    assert.deepEqual(shots.map((s) => s.id), ['front', 'back', 'side', 'detail', 'movement']);
+    assert.deepEqual(shots.map((s) => s.label), ['Full length', 'Back', 'Three-quarter', 'The clasp', 'Turning']);
+    const side = shots[2]; const detail = shots[3]; const move = shots[4];
+    assert.ok(side.yawDeg > 0 && side.yawDeg < 90, `towards the wearer's left (the gather): ${side.yawDeg}`);
+    assert.equal(detail.detail, 'clasp');
+    assert.equal(detail.framing.anchor, 'clasp-post', 'the close-up is framed on the clasp as built');
+    assert.equal(move.motion, 'turn', 'the draped wrap is turned round, never walked');
+    assert.equal(move.frames, MOVEMENT_FRAMES);
+    for (const s of shots) {
+      assert.deepEqual(shotPose(s), { armAngleDeg: ARM_ANGLE_DEG, armFwdDeg: 0 }, `${s.id}: the stage's own pose`);
+      assert.equal(s.faces.length, design.pieces.length, 'the same pieces as the stage');
+      assert.equal(typeof s.signature, 'string');
+    }
+    assert.equal(new Set(shots.map((s) => s.signature)).size, 1);
+    assert.equal(/wrap/i.test(shots[0].caption), wrap, `front caption: ${shots[0].caption}`);
+  }
+  // a right-hip clasp turns the three-quarter the other way
+  const right = planShots({ pieces: LODE_DESIGN.pieces.map((p) => (p.kind === 'skirt-base' ? { ...p, cut: { ...p.cut, wrapZip: 'right' } } : p.kind === 'wrap-extension' ? { ...p, cut: { ...p.cut, gather: { ...(p.cut.gather || {}), side: 'right' } } } : p)) });
+  assert.ok(right[2].yawDeg > 270, `towards the wearer's right: ${right[2].yawDeg}`);
+  // other looks keep their own five shots
+  assert.equal(planShots({ pieces: [{ kind: 'skirt-base', cut: {} }] })[0].label, 'Front');
+});

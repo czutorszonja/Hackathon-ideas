@@ -118,11 +118,37 @@ export const EDITS = Object.freeze({
   folded: "Fullness: deep. The folds are deeper and the front edge is lifted higher.",
 });
 
+// ---------- the pattern line (UX-PLAN §5 F: "Patterns ready for 3 of 4 pieces") ----------
+
+/**
+ * The pattern line as the visitor reads it, from the pattern summary the agent reads
+ * ("Pattern: 3 of 4 pieces drafted; drafted by the pattern engine once you enter your
+ * measurements: the princess seams.") -> "Patterns ready for 3 of 4 pieces. The princess seams
+ * need your measurements." Text that is not a pattern summary comes back unchanged.
+ */
+export function patternLine(text) {
+  const t = String(text || "");
+  const m = /^Pattern: (\d+) of (\d+) pieces? drafted(?:; (.*?))?\.?$/.exec(t);
+  if (!m) return t;
+  const done = Number(m[1]); const of = Number(m[2]);
+  const out = [done === of ? (of === 1 ? "Pattern ready." : `Patterns ready for all ${of} pieces.`) : `Patterns ready for ${done} of ${of} pieces.`];
+  const many = (list) => / and /.test(list) || /[^s]s$/.test(list);
+  for (const part of m[3] ? m[3].split("; ") : []) {
+    let x;
+    if ((x = /^drafted by the pattern engine once you enter your measurements: (.+)$/.exec(part))) out.push(`${cap(x[1])} ${many(x[1]) ? "need" : "needs"} your measurements.`);
+    else if ((x = /^drafted by the pattern engine from your measurements: (.+)$/.exec(part))) out.push(`${cap(x[1])} ${many(x[1]) ? "are" : "is"} drafted from your measurements.`);
+    else if ((x = /^3D concept for now, with the nearest base pattern drafted: (.+)$/.exec(part))) out.push(`${cap(x[1])} ${many(x[1]) ? "are" : "is"} a 3D concept for now; the nearest base pattern is ready.`);
+    else out.push(`${cap(part)}.`);
+  }
+  return out.join(" ");
+}
+
 // ---------- status line and the prepared example (BUILD §4, §1 #8, C7) ----------
 
 export const STATUS = Object.freeze({
   sample: "Prepared example",
   design: "Your design",
+  readyMade: "Ready-made look",
   needsProvider: "Live design needs a provider",
   sampleFigure: "Sample figure",
   yourFigure: "Fitted to your measurements",

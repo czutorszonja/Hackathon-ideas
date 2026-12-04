@@ -8,6 +8,7 @@
 // Presentation only: it reads App.page and calls its operations. Browser only (view.js starts it).
 import { el, reducedMotion } from "./design-dock.js";
 import { DESIGN_CREDITS } from "./app.js";
+import { STATUS, patternLine } from "./copy.js";
 
 const BRIEF_FIELDS = [["concept", "Concept"], ["silhouette", "Silhouette"], ["front", "Front"], ["back", "Back"], ["construction", "Construction"], ["fabric", "Fabric behaviour"], ["not", "Not"]];
 
@@ -121,11 +122,13 @@ export class LookCard {
     this.pulseTimer = setTimeout(() => { for (const n of [this.card, this.mini]) if (n) n.classList.remove("is-pulse"); }, 1300);
   }
 
-  status(st, designed) {
+  status(st, designed, preset = false) {
     if (typeof this.page.status === "function") {
       try {
         const p = this.provider();
         const s = this.page.status(p === false ? { provider: false } : {});
+        // a ready-made look from the collection is not the visitor's design (the page reads "Your design")
+        if (s && s.text && preset && !s.sample && s.mode === STATUS.design) return STATUS.join(STATUS.readyMade, s.body);
         if (s && s.text) return s.text;
       } catch { /* the words below */ }
     }
@@ -139,8 +142,8 @@ export class LookCard {
     const designed = !!(st.look && look && look.id && look.mode !== "preset");
     const history = this.page.looks.map((l) => ({ id: l.id, name: lookName(l.name) }));
     const saved = (st.assembly && st.assembly.saved) || [];
-    const name = st.outfit.empty ? "Nothing on the figure" : look && look.name ? lookName(look.name) : "This outfit";
-    const status = this.status(st, designed);
+    const name = st.outfit.empty ? "No look yet" : look && look.name ? lookName(look.name) : "This outfit";
+    const status = this.status(st, designed, !!(look && look.mode === "preset" && !st.outfit.empty));
     const key = JSON.stringify([name, status, look && look.id, history, saved]);
     const build = () => [
       el("div", { class: "lc-top" },
@@ -180,10 +183,10 @@ export class LookCard {
       if (st.look && st.look.pattern) {
         const c = patternCount(st.look.pattern);
         const ok = c ? c.done === c.of : /ready/i.test(st.look.pattern);
-        pattern = el("p", {}, el("a", { class: `lc-pattern ${ok ? "ok" : "partial"}`, href: "#make" }, st.look.pattern));
+        pattern = el("p", {}, el("a", { class: `lc-pattern ${ok ? "ok" : "partial"}`, href: "#make" }, patternLine(st.look.pattern)));
       }
       return el("details", { class: "more lc-brief", open: this.howOpen },
-        el("summary", { class: "more__sum" }, el("span", { class: "more__line", text: "How it was designed" }), el("span", { class: "more__hint", "aria-hidden": "true", text: "Open" })),
+        el("summary", { class: "more__sum" }, el("span", { class: "more__line", text: "How it was designed" }), el("span", { class: "more__hint", "aria-hidden": "true" })),
         el("p", { class: "lc-note", text: look.note || "A ready-made look from Standard pieces." }),
         borrowed.length ? el("ul", { class: "lc-borrowed", "aria-label": "What was borrowed, and from which photo" }, borrowed.map((x) => {
           const c = borrowedChip(x);
