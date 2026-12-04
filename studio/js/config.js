@@ -58,7 +58,7 @@ export const FACE_COLOURS = [
   { id: "black", name: "Black", hex: "#16181C", family: "black", motifs: ["#B9C0CA", "#7FD8E6", "#000000", "#E9ECEF"] },
   { id: "oxblood", name: "Oxblood", hex: "#581213", family: "red", motifs: ["#E3C4C6", "#7FD8E6", "#2B0607", "#F4E7E7"] },
   { id: "ember", name: "Ember", hex: "#E8962E", light: true, family: "orange", motifs: ["#FFF1DE", "#7FD8E6", "#7A3E0A", "#FFFFFF"] },
-  { id: "caramel", name: "Camel", hex: "#A4825E", family: "brown", motifs: ["#FBF0E2", "#7FD8E6", "#6B4A22", "#FFFFFF"] },
+  { id: "caramel", name: "Camel", hex: "#A47B52", family: "brown", motifs: ["#FBF0E2", "#7FD8E6", "#6B4A22", "#FFFFFF"] },
 ];
 
 // Side 1 is a statement finish (or a plain); side 2 is always a matte plain. The same

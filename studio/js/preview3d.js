@@ -11,13 +11,22 @@ import * as THREE from '../vendor/three/three.module.js';
 import { OrbitControls } from '../vendor/three/addons/controls/OrbitControls.js';
 import { makeMannequin, mannequinProfile, convexHull2D, polygonPerimeter, rayToPolygon } from './mannequin.js';
 import { makeSkirtGeometry, applySway } from './skirt-mesh.js';
-import { buildOutfit, bodyGirths, changedGirths, outfitFitReport, prepareMotion, applyOutfitMotion, wornDrafts } from './garment-mesh.js';
+import { buildOutfit, bodyGirths, changedGirths, outfitFitReport, prepareMotion, applyOutfitMotion, wornDrafts, proofCut } from './garment-mesh.js';
 import { finishTextures, finishesReady, FINISHES, ALL_FINISHES, reliefMetal } from './chrome-prints.js';
 import { softboxEnvironment, makeBackdrop } from './luxe-studio.js';
 import { applyFigureSurface, figureGeometryParam, normalizeFigure } from './display-figure.js';
 
 const MANNEQUIN_COLOR = '#7E6A5E'; // SZUGAR Nine: a warm mid clay (L* 47), medium-toned, clear of camel (59), pearl (90) and ink (8)
 const SCAN_COLOR = '#D6D1CA';      // neutral matte for body scans
+// SZUGAR Nine (capsule proofs): swatch hex -> stage albedo, measured so the rendered cloth reads as
+// the swatch. Ink is lifted (folds and seams read, not a flat black), Oxblood deepened and browned
+// (it rendered cherry), Camel browned and desaturated (it rendered mustard), Pearl a touch cooler.
+const STAGE_ALBEDO = Object.freeze({
+  '#16181C': '#36373C', // Ink
+  '#581213': '#602F34', // Oxblood
+  '#A47B52': '#AE8B6A', // Camel
+  '#E6E3DE': '#F1F4F6', // Pearl
+});
 const DEFAULT_FABRIC = { color: '#adb1b6', sheen: 0.35, pattern: null };
 const MOTIONS = ['still', 'sway', 'walk'];
 const NEUTRAL_HEX = '#3A3F47'; // graphite: the options strip shows every option in it, on a #9AA0A6 ground, so cut and volume read at phone size
@@ -760,7 +769,8 @@ export function createPreview(container, opts = {}) {
     brass: new THREE.MeshPhysicalMaterial({ color: '#c9a66b', metalness: 1, roughness: 0.22 }),
     stone: new THREE.MeshPhysicalMaterial({ color: '#d9d3ca', metalness: 0, roughness: 0.82, sheen: 0.2, sheenRoughness: 0.8, sheenColor: new THREE.Color('#ffffff') }),
     // (round 3) the display pump: black patent leather, a soft clear coat (double-sided: the shell is open at the instep)
-    shoe: new THREE.MeshPhysicalMaterial({ color: '#141211', metalness: 0, roughness: 0.32, clearcoat: 1, clearcoatRoughness: 0.12, side: THREE.DoubleSide }),
+    // (capsule proofs) a softer coat: the full clear coat mirrored the pale room and the pump read as a grey ghost
+    shoe: new THREE.MeshPhysicalMaterial({ color: '#141211', metalness: 0, roughness: 0.5, clearcoat: 0.3, clearcoatRoughness: 0.3, envMapIntensity: 0.5, side: THREE.DoubleSide }),
   };
   const extrasGroup = new THREE.Group();
   extrasGroup.name = 'figure-extras';
@@ -1143,7 +1153,12 @@ export function createPreview(container, opts = {}) {
   /** A face's flat colour: a metal's own colour, else the face colour. */
   function faceTint(spec, fin) {
     if (spec.print === 'relief') return reliefMetal(spec.colors);
-    return fin.base || spec.colors[0] || spec.color;
+    const hex = fin.base || spec.colors[0] || spec.color;
+    // stage albedo for a few plains whose swatch hex reads wrong under the stage light (NeutralToneMapping
+    // lifts and saturates warm darks; a near-black crushes to a silhouette): the cloth on screen
+    // then reads as its swatch
+    const cal = proofCut() && typeof hex === 'string' ? STAGE_ALBEDO[hex.toUpperCase()] : null;
+    return cal || hex;
   }
 
   /** Point a module's material at its outer and inner faces. */
@@ -1205,15 +1220,19 @@ export function createPreview(container, opts = {}) {
   const draftIdx = (mod) => (Number.isInteger(mod && mod.draftIndex) ? mod.draftIndex : mod.index);
   const MATTE_SPEC = Object.freeze({ print: 'plain', colors: [MATTE_HEX], color: MATTE_HEX });
   /** Point one module's materials at its faces (and its edge band at side 1, BUILD C1). */
+  let selfLined = false;
   function applyModuleFaces(om, specOf = faceSpec, matte = false) {
     const outer = outerOf(om);
     const inner = outer === 'side1' ? 'side2' : 'side1';
     const so = matte ? MATTE_SPEC : specOf(outer, draftIdx(om.module));
-    const si = matte ? MATTE_SPEC : specOf(inner, draftIdx(om.module));
+    // selfLined (a capture option, the capsule proofs): the inside shows the face that is out, so
+    // the reverse never peeps at a hem, cuff or armhole; it shows only when the piece is turned
+    const si = matte ? MATTE_SPEC : selfLined ? so : specOf(inner, draftIdx(om.module));
     applyFaces(om.front.userData.faceMat || om.front.material, so, si);
     // group 1, the edge band: always side 1 (a rolled edge shows a fine side-1 edge when side 2
     // is out); drawn with side 1 on both of its surfaces, so on the side-2 surface too
-    if (om.front.userData.edgeMat) { const s1 = matte ? MATTE_SPEC : specOf('side1', draftIdx(om.module)); applyFaces(om.front.userData.edgeMat, s1, s1); }
+    // (selfLined: the face that is out, so a turned piece has no contrast rim at its cuffs)
+    if (om.front.userData.edgeMat) { const s1 = matte ? MATTE_SPEC : selfLined ? so : specOf('side1', draftIdx(om.module)); applyFaces(om.front.userData.edgeMat, s1, s1); }
     return [so, si];
   }
 
@@ -2201,15 +2220,33 @@ export function createPreview(container, opts = {}) {
       poseShot(shot, list);
       // o.mannequinTone: a dark satin form under pale cloth (stills and the Lookbook)
       if (o.mannequinTone && !outline) { saved.tone = [mannequinMat.color.getHex(), mannequinMat.roughness]; mannequinMat.color.set(o.mannequinTone); mannequinMat.roughness = lumOf(o.mannequinTone) < 0.2 ? 0.42 : 0.58; }
-      // o.hideFigure: the garments alone, without the form (the capsule's pieces strip)
-      if (o.hideFigure) { saved.figureVisible = [mannequin.visible, extrasGroup.visible]; mannequin.visible = false; extrasGroup.visible = false; }
+      // o.selfLined: insides drawn in the face that is out (see applyModuleFaces)
+      if (o.selfLined && !outline && list === outfitMeshes) { saved.selfLined = true; selfLined = true; refreshFaces(list); }
+      // o.onlyUids: only these pieces' cloth is drawn (no trims): a piece shot on its own, drafted in
+      // context (the capsule pieces strip); o.joinsOf: that piece's join rings drawn as cords, in
+      // o.joinColor (a pale cord on a dark piece)
+      if (Array.isArray(o.onlyUids) && list === outfitMeshes) {
+        saved.only = [];
+        for (const om of list) { saved.only.push([om.front, om.front.visible]); om.front.visible = o.onlyUids.includes(om.uid); }
+        for (const tm of trimMeshes) { saved.only.push([tm, tm.visible]); tm.visible = false; }
+      }
+      if (o.joinsOf && list === outfitMeshes) {
+        saved.joins = [joinsUid, joinLineMat.color.getHex()];
+        if (o.joinColor) joinLineMat.color.set(o.joinColor);
+        joinsUid = String(o.joinsOf); refreshJoinLines();
+      }
+      // o.noTeeth: a close detail keeps the fine zip line (no chrome teeth)
+      // o.hideShoes: the figure's pumps hidden (the bare display foot)
+      if (o.hideShoes && !o.hideFigure) { saved.shoes = extrasGroup.visible; extrasGroup.visible = false; }
+      // o.hideFigure: the garments alone, without the form or its floor shadow (the capsule's pieces strip)
+      if (o.hideFigure) { saved.figureVisible = [mannequin.visible, extrasGroup.visible, floor.visible]; mannequin.visible = false; extrasGroup.visible = false; floor.visible = false; }
       // o.field: [wall, floor] of the studio backdrop behind the look (lookbook-plan.js editorialStyle)
       if (Array.isArray(o.field) && o.field.length >= 2 && !outline) {
         saved.field = backdrop.getColours();
         backdrop.setColours(o.field[0], o.field[1]);
       }
       // a close detail shot shows the chrome zip teeth; every other view a darker line
-      const teeth = !outline && shot.framing && shot.framing.preset === 'crop';
+      const teeth = !outline && !o.noTeeth && shot.framing && shot.framing.preset === 'crop';
       const zips = [];
       const teethMat = materialMode === 'matte' && list === outfitMeshes ? trimMats.matte : trimMats.zip;
       if (teeth) figure.traverse((m) => { if (m.isMesh && m.name === 'trim:zip' && m.material === trimMats.zipLine) { m.material = teethMat; zips.push(m); } });
@@ -2234,7 +2271,11 @@ export function createPreview(container, opts = {}) {
       return url;
     } finally {
       if (saved.tone) { mannequinMat.color.setHex(saved.tone[0]); mannequinMat.roughness = saved.tone[1]; }
-      if (saved.figureVisible) { mannequin.visible = saved.figureVisible[0]; extrasGroup.visible = saved.figureVisible[1]; }
+      if (saved.selfLined) { selfLined = false; refreshFaces(list); }
+      if (saved.only) for (const [m, v] of saved.only) m.visible = v;
+      if (saved.joins) { joinLineMat.color.setHex(saved.joins[1]); joinsUid = saved.joins[0]; refreshJoinLines(); }
+      if (saved.shoes !== undefined) extrasGroup.visible = saved.shoes;
+      if (saved.figureVisible) { mannequin.visible = saved.figureVisible[0]; extrasGroup.visible = saved.figureVisible[1]; floor.visible = saved.figureVisible[2]; }
       if (saved.field) backdrop.setColours(...saved.field);
       lightShot(lightName); // the stage light, its key and room included
       renderer.setPixelRatio(prevPR); renderer.setSize(prevSize.x, prevSize.y, false);

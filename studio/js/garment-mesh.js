@@ -17,6 +17,19 @@ import { SHORTS_DEFAULTS, bodyRiseOf } from './garments/shorts.js';
 import { hemLength, designNeck, cutoutFn, slitFn, princessX, edgeStrip, drapeOf, designFolds, angleOf, thetaOf, sideSign, angDiff } from './mesh-cuts.js';
 
 const TAU = Math.PI * 2;
+// (capsule proofs) the flush cap (buildBodice): the shoulder point's height over the arm joint's
+// shoulder point, the deltoid's rounding radius and the clearance kept over the arm (cm)
+const SH_YS = 2.0; const SH_RC = 6; const SH_CLEAR = 0.7;
+const ANKLE_DROP_CM = 3; // (capsule proofs) legLayout: an ankle hem this far below the instep's top
+// (capsule proofs, PROOF STAGE) the proof cut: the SZUGAR Nine sample (app.js loadSample('capsule'))
+// turns it on, every other sample turns it off. Off, every garment is drawn exactly as before; on:
+// the flush cap shoulder and smooth cut-in armhole, the fitted trouser seat and bridged crotch, the
+// ankle hem at the ankle bone, the waistcoat's centre-front zip line, the mini drawn to 36 cm (a
+// PROPOSED Fit Standard change: standard.js still says 30) and the stage albedo (preview3d.js).
+let PROOF_CUT = false;
+export function setProofCut(on) { PROOF_CUT = !!on; }
+export const proofCut = () => PROOF_CUT;
+const SKIRT_JOIN_PROOF_CM = 36;
 const GAP = 0.6;            // cloth clearance over the body (cm): >= 0.5 cm everywhere
 const LIMB_GAP = 0.55;      // round an arm or leg (finer cross-sections, so less margin is needed)
 const WALL_X = 0.06;        // trouser legs never cross the centre line (|x| >= this)
@@ -26,6 +39,9 @@ const LEG_COLS = 64;        // must be divisible by 4 (shorts map leg halves ont
 const ARM_COLS = 48;
 const BODICE_COLS = 128;
 const SKIRT_JOIN_CM = 30;   // Fit Standard: skirt length join 30 cm below the waist
+// where the 3D skirt join is drawn: the standard's 30 cm, or the proof cut's proposed 36 cm (the draft's
+// rings, at the standard's depths, are stretched to it)
+const skirtJoinCm = () => (PROOF_CUT ? SKIRT_JOIN_PROOF_CM : SKIRT_JOIN_CM);
 const INSEAM_CM = 6;        // trouser leg join 6 cm below the crotch
 const ROLL_CM = 0.35;       // visible cloth thickness at open edges
 
@@ -1361,7 +1377,7 @@ function vRow(world) { return world; }
 
 /** Ring spec for the skirt-length join (shared by skirt base and skirt lengths). */
 function skirtJoinRing(fit, circ, drop = 0) {
-  const y = fit.waistY - SKIRT_JOIN_CM - drop;
+  const y = fit.waistY - skirtJoinCm() - drop;
   const ctx = ringCtx(SKIRT_COLS, SEAM_BACK);
   const body = bodyRays(fit.polyAt(y), ctx);
   const sol = solveSplit({ ctx, body, blend: 0.45, asp: 0.8, circ, cBase: circ }, SPLITS.skirt);
@@ -1804,7 +1820,7 @@ function buildSkirtBase(draft, fit, ctx) {
   const spline = monotone(keysD, keysC);
   // between the waist and the hip line the darts shape the cloth to the body:
   // it follows the body with the ease blending from the waist's to the hip's
-  const yAt = (d) => fit.waistY - (d / dJoin) * SKIRT_JOIN_CM;
+  const yAt = (d) => fit.waistY - (d / dJoin) * skirtJoinCm();
   const easeW = keysC[0] - fit.girthAt(yAt(0));
   const easeH = hipC - fit.girthAt(yAt(hipRing.d));
   const circAt0 = (d) => (d > 0 && d < hipRing.d ? fit.girthAt(yAt(d)) + lerp(easeW, easeH, smooth01(d / hipRing.d)) : spline(d));
@@ -1840,19 +1856,19 @@ function buildSkirtBase(draft, fit, ctx) {
   const lengthOn = !!(ctx.wornKinds && ctx.wornKinds.has('skirt-length'));
   // under a long bodice the pleats open only below its hem (the part it covers lies flat, as a
   // stitched yoke would), so they never push the bodice out into a smock
-  const coverD = ctx.bodiceLongBy > 0 ? (ctx.bodiceLongBy * dJoin) / SKIRT_JOIN_CM + 1 : 0;
+  const coverD = ctx.bodiceLongBy > 0 ? (ctx.bodiceLongBy * dJoin) / skirtJoinCm() + 1 : 0;
   const pleatStart = Math.max(num(PL && PL.stitchedCm, 8), Math.min(coverD, dJoin - 6));
   const pleatA = (d) => (PL ? clamp(num(PL.depthCm, 1.4), 0, 2.5) * smooth01((d - pleatStart) / 3) * (lengthOn ? 1 - smooth01((d - (dJoin - 5)) / 5) : 1) : 0);
   const pleatW = [];
   let maxOpen = 0;
   for (const d of ds) {
     let sol;
-    const y = d > dJoin ? fit.waistY - SKIRT_JOIN_CM - (d - dJoin) : fit.waistY - (d / dJoin) * SKIRT_JOIN_CM;
+    const y = d > dJoin ? fit.waistY - skirtJoinCm() - (d - dJoin) : fit.waistY - (d / dJoin) * skirtJoinCm();
     if (Math.abs(d - dJoin) < 1e-9) sol = join.sol;
     else if (d > dJoin) {
       // the lip, below the hem zip: the join's ring carried straight down (the pattern's sides run
       // straight on), eased out to the outer lip
-      const yl = fit.waistY - SKIRT_JOIN_CM - (d - dJoin);
+      const yl = fit.waistY - skirtJoinCm() - (d - dJoin);
       const circ = J + TAU * LIP_OUT * smooth01((d - dJoin) / 1);
       sol = solveSplit({ ctx: rctx, body: bodyRays(fit.polyAt(yl), rctx), blend: 0.45, asp: 0.8, circ, cBase: circ, gap: GAP }, SPLITS.skirt);
     } else {
@@ -2035,10 +2051,18 @@ function buildSkirtLength(draft, fit, ctx = {}) {
   const DZ = s3.design && typeof s3.design === 'object' && s3.design.kind === 'skirt-length' ? s3.design : null;
   const DR = drapeOf(DZ && DZ.drape);
   let rings = cleanRings(s3.rings, [{ d: 0, circ: 114 }, { d: 40, circ: 130 }]);
+  // (capsule proofs) the proof cut draws the join lower (skirtJoinCm): the length is drafted from the
+  // standard's join, so its top is taken off by the difference and its hem stays where it was drafted
+  const TRIM = skirtJoinCm() - SKIRT_JOIN_CM;
+  let lengthsCm = s3.lengthsCm;
+  if (TRIM > 0 && rings[rings.length - 1].d > TRIM + 10) {
+    rings = [{ ...rings[0], d: 0 }, ...rings.filter((r) => r.d > TRIM + 0.5).map((r) => ({ ...r, d: r.d - TRIM }))];
+    if (lengthsCm && typeof lengthsCm === 'object') lengthsCm = Object.fromEntries(Object.entries(lengthsCm).map(([k, v]) => [k, Number.isFinite(v) ? v - TRIM : v]));
+  }
   const J = rings[0].circ;
   const L0 = rings[rings.length - 1].d;
   // designed hem: the length below the join at every angle (pattern lengths at CF, CB, sides)
-  const HEM = DZ ? hemLength({ base: L0, hem: DZ.hem, asym: DZ.asym, lengthsCm: s3.lengthsCm }) : null;
+  const HEM = DZ ? hemLength({ base: L0, hem: DZ.hem, asym: DZ.asym, lengthsCm }) : null;
   if (HEM && HEM.max > L0 + 0.5) {
     // the drafted cone runs on below its last ring to the longest point of the hem
     const a = rings[rings.length - 2]; const b = rings[rings.length - 1];
@@ -2279,7 +2303,16 @@ function buildShorts(draft, fit, ctx) {
   // from the waist's to the hip's; below the hip line the seat keeps its size
   const easeW = W - fit.girthAt(fit.waistY);
   const easeH = Hh - fit.girthAt(fit.waistY - hipD);
-  const circAt = (d) => (d <= 0 ? W : d < hipD ? fit.girthAt(fit.waistY - d) + lerp(easeW, easeH, smooth01(d / hipD)) : Hh);
+  // (capsule proofs, luxe) below the hip line a fitted trouser falls from the seat to the thigh: the
+  // ring eases in towards the crotch (to the body + 3 cm) instead of keeping the full seat girth,
+  // which stood out at both sides as saddlebags
+  const seatIn = (d) => {
+    if (!ctx.luxe || !PROOF_CUT || d <= hipD) return Hh;
+    const y = fit.waistY - d; const g = fit.girthAt(y);
+    const floor = g > 0 ? Math.min(Hh, g + 3 + TAU * GAP) : Hh;
+    return lerp(Hh, floor, smooth01((d - hipD) / Math.max(1, rise - hipD)));
+  };
+  const circAt = (d) => (d <= 0 ? W : d < hipD ? fit.girthAt(fit.waistY - d) + lerp(easeW, easeH, smooth01(d / hipD)) : seatIn(d));
   const dsTop = rowDistances([hipD], rise, 1.2);
   const rows = []; const vs = []; const hid = []; const ringRows = [];
   const isOuter = (j) => j >= q1 && j <= q3;
@@ -2290,7 +2323,8 @@ function buildShorts(draft, fit, ctx) {
     const gap = d <= wb ? WAIST_GAP : d < hipD ? clamp((circ - fit.girthAt(y) - 0.3) / TAU, WAIST_GAP, GAP) : GAP;
     // luxe display: below the high hip the cloth bridges the hollows (between the thighs, under the
     // seat) as tailored cloth does, instead of following every curve of the body
-    const blend = ctx.luxe ? 0.14 * smooth01((d - hipD * 0.4) / Math.max(1, hipD * 0.6)) + 0.16 * smooth01((d - hipD) / Math.max(1, rise - hipD)) : 0;
+    // (capsule proofs: the crotch bridged more, so no dark cleft runs up the centre front)
+    const blend = ctx.luxe ? 0.14 * smooth01((d - hipD * 0.4) / Math.max(1, hipD * 0.6)) + (PROOF_CUT ? 0.4 : 0.16) * smooth01((d - hipD) / Math.max(1, rise - hipD)) : 0;
     const sol = solveRing({ ctx: tctx, body, blend, asp: 0.78, circ, gap });
     // the half carries one side vent: half of whatever the body needs beyond the cloth
     const sp = splitRing(sol.xy, Lc, SPLITS.torsoHalf, sol.excess > 0.05 ? sol.excess / 2 : 0);
@@ -2327,7 +2361,7 @@ function buildShorts(draft, fit, ctx) {
   for (let i = 1; i <= nT; i++) {
     const u = i / nT;
     const y = yc - u * INSEAM_CM;
-    const A = upperRow(y, Hh, rise + u * INSEAM_CM).row;
+    const A = upperRow(y, seatIn(rise), rise + u * INSEAM_CM).row;
     const B = legRingAt(fit, y, J);
     if (i === nT) joinOpen = B.sol.openCm;
     maxOpen = Math.max(maxOpen, B.sol.openCm);
@@ -2445,7 +2479,9 @@ function legLayout(draft, fit, yJoin) {
   // up over the instep, buildTrouserLeg)
   const floorLen = !!(D3 && D3.length === 'floor');
   const want = floorLen ? clamp(num(s3.hemAboveFloorCm, 3), 1.5, 8) : length === 'knee' ? fit.kneeY - LG.kneeHemBelowKneeCm : length === 'ankle' ? LG.ankleHemAboveFloorCm : yJoin - span;
-  const hemY = floorLen ? want : Math.max(floorY, want);
+  // (capsule proofs) an ankle-length leg on a heeled figure stopped at the instep's top + 1.2 cm,
+  // which reads as a 7/8 crop: it now falls to the ankle bone, ANKLE_DROP_CM below the instep's top
+  const hemY = floorLen ? want : Math.max(PROOF_CUT && length === 'ankle' ? fit.footTopY - ANKLE_DROP_CM : floorY, want);
   // a close hem band (balloon) keeps its depth; the cloth above it takes up the difference
   const cuffD = cuffStart(rings);
   const iBand = Number.isFinite(cuffD) ? ds.findIndex((d) => d >= cuffD - 1e-6) : ds.length - 1;
@@ -2774,6 +2810,44 @@ function sleeveLayout(rings, F) {
 }
 
 /** sleeve: from the sleeve join along the arm to elbow / wrist. */
+// (capsule proofs) flush shoulder crown: the arm root turns up towards the neck, so a cap tube's top
+// stood above the shoulder slope as a peaked, padded 80s shoulder. Every vertex above the slope
+// (neck point -> shoulder point, then a quarter circle rounding down over the deltoid, then the side
+// wall) is laid back onto it, lift cm over the body line. weightOf(i) (0..1) eases it out along the
+// rows.
+function flushCrown(rows, cols, fit, lift, weightOf = null) {
+  const ap = fit.armPath;
+  const xN = 6.6 * fit.s; const yN = fit.neckBaseY - 0.6 * fit.s;
+  const spC = ap.shoulder.map((v, i) => v - (ap.d0 || [-0.86, 0.5, 0])[i] * fit.shoulderPointT);
+  const xS = spC[0] + 1.2 * fit.s; const yS = spC[1] + SH_YS * fit.s;
+  const slopeY = (x) => lerp(yN, yS, clamp((x - xN) / Math.max(1, xS - xN), 0, 1));
+  // past the shoulder point the crown rounds over the deltoid: a quarter circle of radius Rc
+  const Rc = SH_RC * fit.s; const cx = xS; const cy = yS + lift - Rc;
+  const soft = (d, w = 1) => (d >= w ? -w : d > -w ? -((d + w) * (d + w)) / (4 * w) : 0) + 0; // added to d
+  for (let i = 0; i < rows.length; i++) {
+    const row = rows[i]; const w = weightOf ? weightOf(i) : 1;
+    if (w <= 0) continue;
+    for (let j = 0; j < cols; j++) {
+      const x = row[3 * j]; const ax = Math.abs(x); const y = row[3 * j + 1];
+      if (ax <= xS) {
+        const d = y - (slopeY(ax) + lift);
+        row[3 * j + 1] = y + w * (d >= 1 ? -d : soft(d));
+      } else if (y > cy) {
+        const dx = ax - cx; const dy = y - cy; const dist = Math.hypot(dx, dy);
+        const d = dist - Rc;
+        const nd = d >= 1 ? Rc : dist + soft(d);
+        const k = nd / Math.max(1e-6, dist);
+        row[3 * j] = lerp(x, Math.sign(x || 1) * (cx + dx * k), w); row[3 * j + 1] = lerp(y, cy + dy * k, w);
+      } else {
+        // below the circle's centre the side wall opens out gently to the cap's own width
+        const xMax = cx + Rc + 0.7 * (cy - y);
+        const d = ax - xMax;
+        if (d > -1) row[3 * j] = Math.sign(x || 1) * (ax + w * (d >= 1 ? -d : soft(d)));
+      }
+    }
+  }
+}
+
 function buildSleeve(draft, fit, ctx) {
   const s3 = draft.shape3d || {};
   const shape = s3.shape || (draft.options && draft.options.shape) || 'straight';
@@ -3433,6 +3507,9 @@ function buildBodice(draft, fit, ctx) {
   // ---- cap sleeves (right; mirrored) ----
   const capCols = ARM_COLS + SPLITS.arm.cols.length;
   const capGaps = SPLITS.arm.cols.slice();
+  // (capsule proofs) a designed cap, set or flat shoulder lies flush with the shoulder line: see
+  // flushShoulder below
+  const flushHead = PROOF_CUT && DZ && ['cap', 'set', 'flat'].includes(shoulderStyle);
   const tRoot = fit.armPath ? fit.armPath.tStart : -3.5 * fit.s;
   const capRows = []; const capT = []; const capRad = [];
   const tsCap = [];
@@ -3490,6 +3567,33 @@ function buildBodice(draft, fit, ctx) {
     return rootR.k.c.map((v, q) => v - rootR.k.T[q] * (tRoot - t));
   };
   if (head === 'sharp') sharpenShoulder(capRows, capT, capCentre, { tStart: tRoot - domeR, tPeak: fit.shoulderPointT + 1.5, tEnd: tJ, extendCm: 5 * fit.s, raiseCm: 1.2 });
+  // (capsule proofs) flush shoulder: the arm root turns up towards the neck, so the cap tube's top
+  // stood above the shoulder slope as a peaked, padded 80s shoulder. Every cap vertex above the
+  // slope (neck point -> shoulder point, then rounding down over the deltoid) is laid back onto it,
+  // a little over the cloth's own clearance: a neat tee shoulder with no lift.
+  if (flushHead && fit.armPath) {
+    flushCrown(capRows, capCols, fit, eTop + 0.55);
+    // never into the arm: a laid-back vertex inside the arm's own section (plus the limb clearance)
+    // is pushed back out to it, so the deltoid never shows through the crown
+    for (let i = 0; i < capRows.length; i++) {
+      const row = capRows[i]; const t = capT[i];
+      const k = fit.armAt(clamp(t, tRoot, tJ)); const c = capCentre(i);
+      for (let j = 0; j < capCols; j++) {
+        const dd = [row[3 * j] - c[0], row[3 * j + 1] - c[1], row[3 * j + 2] - c[2]];
+        const X = dd[0] * k.u[0] + dd[1] * k.u[1] + dd[2] * k.u[2];
+        const Y = dd[0] * k.v[0] + dd[1] * k.v[1] + dd[2] * k.v[2];
+        const r = Math.hypot(X, Y); if (r < 1e-6) continue;
+        const ang = Math.atan2(Y, X);
+        // the dome rows (inboard of the arm root) close over the shoulder: their section shrinks with
+        // the dome, so the root's full ellipse would stand them up as a peak at the seam
+        const dome = t < tRoot ? Math.cos(Math.asin(clamp((tRoot - t) / Math.max(1e-6, domeR), 0, 1))) : 1;
+        const er = dome * ((k.a * k.b) / Math.hypot(k.b * Math.cos(ang), k.a * Math.sin(ang)) + SH_CLEAR);
+        if (r >= er) continue;
+        const f = er / r - 1;
+        row[3 * j] += (k.u[0] * X + k.v[0] * Y) * f; row[3 * j + 1] += (k.u[1] * X + k.v[1] * Y) * f; row[3 * j + 2] += (k.u[2] * X + k.v[2] * Y) * f;
+      }
+    }
+  }
   const capPart = gridPart(capRows, capCols, { v: capT.map((t) => -(t - fit.shoulderPointT)), cRef: J, outward: capCentre, gaps: capGaps, uSinglePanel: true });
   // standing: a single-layer fin on the shoulder seam (built from the cap's top line)
   const finR = head === 'standing' ? shoulderFin(capRows, capT, { tPeak: fit.shoulderPointT + 1, standCm, cRef: J, fit }) : null;
@@ -3530,9 +3634,33 @@ function buildBodice(draft, fit, ctx) {
 
   // designed open edges: the neckline (or top edge), the hem, cut-outs and cut-in armholes
   const CUTS = DZ && (DZ.cutouts || []).length ? cutoutFn(DZ.cutouts, fit) : null;
+  // (capsule proofs) the cut-in armhole follows the arm's own smooth ellipse, not the cap stack:
+  // the stack's per-angle radii and its branch changes (dome, cap, below the join) scalloped the
+  // armhole edge. One smooth surface round the arm gives one smooth curve.
+  const armSmoothAt = (p) => {
+    const ap = fit.armPath;
+    if (!ap) return null;
+    const q = [Math.abs(p[0]), p[1], p[2]];
+    const rel = [q[0] - ap.shoulder[0], q[1] - ap.shoulder[1], q[2] - ap.shoulder[2]];
+    const d0 = ap.d0 || ap.d1.map((v) => -v);
+    let t = rel[0] * ap.d1[0] + rel[1] * ap.d1[1] + rel[2] * ap.d1[2];
+    if (t < 0) t = -(rel[0] * d0[0] + rel[1] * d0[1] + rel[2] * d0[2]);
+    const tFar = Math.max(tJ + 10, (ap.L1 || 30) + 4);
+    if (t > tFar + 6) return null;
+    const tc = clamp(t, tRoot, tFar);
+    const k = fit.armAt(tc);
+    const c = t < 0 ? ap.shoulder.map((v, i) => v - d0[i] * t) : ap.shoulder.map((v, i) => v + ap.d1[i] * t);
+    const dd = [q[0] - c[0], q[1] - c[1], q[2] - c[2]];
+    const X = dd[0] * k.u[0] + dd[1] * k.u[1] + dd[2] * k.u[2];
+    const Y = dd[0] * k.v[0] + dd[1] * k.v[1] + dd[2] * k.v[2];
+    // a round tube (mean radius) so the edge has no lobes; over the shoulder it closes as a dome
+    let R = Math.sqrt((k.a * k.a + k.b * k.b) / 2) + GAP + 0.6;
+    if (t < tRoot) { const u = clamp((tRoot - t) / Math.max(0.5, domeR + 1.5), 0, 1); R *= Math.sqrt(Math.max(0, 1 - u * u)); }
+    return { R, r: Math.hypot(X, Y) };
+  };
   const fArmBare = (x, y, z) => {
     if (!cutIn || !bare[x >= 0 ? 1 : -1]) return -1;
-    const c = capRadiusAt([x, y, z]);
+    const c = PROOF_CUT ? armSmoothAt([x, y, z]) : capRadiusAt([x, y, z]);
     return c && c.R > 0 ? c.R * 1.22 + 1.8 - c.r : -1;
   };
   const fOpen = (x, y, z) => {
@@ -3554,6 +3682,9 @@ function buildBodice(draft, fit, ctx) {
   };
   const fCap = (x, y, z) => {
     let f = neck.f(x, y, z);
+    // (capsule proofs) a flush cap is laid back over the shoulder, partly inside the bodice's rings:
+    // it is kept whole there (the same cloth over the same cloth), never cut into a hole
+    if (flushHead) return f;
     const rb2 = bodiceR(y, Math.atan2(z, x));
     if (rb2 > 0) f = Math.max(f, rb2 - Math.hypot(x, z) + 0.02);
     return f;
@@ -3625,7 +3756,8 @@ function buildBodice(draft, fit, ctx) {
   // small flat pull at the top edge (luxeFinish keeps it as the module's 'zip' trim, so the stage
   // draws it as a zip line in a full view and as teeth in a close detail)
   const zipCB = trimSink();
-  if (LUX && DZ && DZ.closure === 'back-zip' && seamPts.length >= 2) {
+  // (capsule proofs) a centre-front zip design gets the same fine line at centre front (the waistcoat)
+  if (LUX && DZ && (DZ.closure === 'back-zip' || (PROOF_CUT && DZ.closure === 'cf-zip')) && seamPts.length >= 2) {
     const zp = seamPts.map((p) => { const d = norm3([p[0], 0, p[2]]); return [p[0] + d[0] * 0.06, p[1], p[2] + d[2] * 0.06]; });
     addTube(zipCB, zp, 0.06, { sides: 5, flat: 0.45 });
     const top = zp[zp.length - 1]; const out = norm3([top[0], 0, top[2]]);
@@ -4192,7 +4324,7 @@ function fitContexts(list, fit, shortsShape, capCm, extraDeltaCm = 0) {
       c.wrapBase = b ? { label: b.label || 'skirt base', band: b.band || null, zip: z ? { side: z.side, lengthCm: Number(z.lengthCm) } : null } : null;
     } else if (d.kind === 'skirt-length') {
       c.hasBase = kinds.has('skirt-base');
-      c.bodyAlong = (dd) => { const g = fit.girthAt(fit.waistY - SKIRT_JOIN_CM - 0.97 * dd); return g > 0 ? g + dx : NaN; };
+      c.bodyAlong = (dd) => { const g = fit.girthAt(fit.waistY - skirtJoinCm() - 0.97 * dd); return g > 0 ? g + dx : NaN; };
     } else if (d.kind === 'trouser-leg') {
       c.hasBase = kinds.has('shorts-base');
       // the leg under each ring, where the builder puts that ring (legLayout); a body change

@@ -16,7 +16,7 @@
 import { MODULES, KINDS, draftOutfit, patternToSVG, patternToPrintTiles, estimateFabric, layoutToSVG } from "./garments/index.js";
 import { BODY_LIMITS, layoutLeftovers, charityIdea } from "./garments/common.js";
 import * as S from "./standard.js";
-import { outfitFitReport, bodyGirths, changedGirths } from "./garment-mesh.js";
+import { outfitFitReport, bodyGirths, changedGirths, setProofCut } from "./garment-mesh.js";
 import { mannequinProfile } from "./mannequin.js";
 import {
   SITE, COLLECTIVE, STARTER_MEASUREMENTS, FACE_COLOURS, SIDE1_PRINTS, PRINT_NAMES, STUDIO_FACES, PRESETS,
@@ -40,7 +40,7 @@ import {
 } from "./assembly.js";
 import { LODE_MINI_DESIGN, LODE_DESIGN, LODE_PIECES, LODE_SHELF, SAMPLE_BRIEF, SAMPLE_FIGURE, NOTES } from "./hero.js";
 import * as C from "./copy.js";
-import { NINE_PIECES, NINE_START, PROOF_OUTFITS, pieceByUid } from "./capsule.js";
+import { NINE_PIECES, NINE_START, PROOF_OUTFITS, CAPSULE_FIGURE, pieceByUid } from "./capsule.js";
 
 const REQUIRED_MEASUREMENTS = ["bust", "waist", "hip", "hipDepth", "height"];
 const OPTIONAL_MEASUREMENTS = ["upperArm", "thigh", "backLength", "armLength", "bodyRise", "shoulder"];
@@ -2441,6 +2441,8 @@ export class StudioPage {
    * (which this mini refuses, code side). Measurements the visitor entered are kept.
    */
   loadSample(id = "hero", opts = {}) {
+    // (capsule proofs) the proof cut is drawn for the SZUGAR Nine sample only (garment-mesh.js)
+    setProofCut(id === "capsule");
     if (id === "capsule") return this.loadCapsule(opts);
     if (id !== "hero" && id !== "1") return refuse("sample", C.SAMPLE.unknown(id));
     const v = validateDesign("create", "new", JSON.stringify(LODE_MINI_DESIGN), {});
@@ -2493,7 +2495,7 @@ export class StudioPage {
     }));
     const change = { modules, available: shelf, looks: pushLook(this.looks, look), lookId: look.id, selection: null, setAside: [], assemblyUndo: [], fit: { mode: "measure", band: null } };
     if (this.measurementSource === "starter") {
-      change.measurements = { ...this.measurements, bust: SAMPLE_FIGURE.bust, waist: SAMPLE_FIGURE.waist, hip: SAMPLE_FIGURE.hip, hipDepth: SAMPLE_FIGURE.hipDepth, height: SAMPLE_FIGURE.heightCm };
+      change.measurements = { ...this.measurements, bust: SAMPLE_FIGURE.bust, waist: SAMPLE_FIGURE.waist, hip: SAMPLE_FIGURE.hip, hipDepth: SAMPLE_FIGURE.hipDepth, height: SAMPLE_FIGURE.heightCm, ...CAPSULE_FIGURE };
     }
     const r = this.compute(change);
     if (!r.ok) return r;

@@ -573,6 +573,7 @@ function buildStations(params) {
   // height), so a cuff or band drafted on them sits as planned on any height. The draft's
   // elbow is taken round the bent elbow; straight, as here, the arm there is about 8% less.
   const Ag = (t, a, b, girth) => { const c = armC(t * s); const sc = girth / ellPerim(a, b); return { t: t * s, cx: c[0], cy: c[1], cz: c[2], a: a * sc, b: b * sc, n: 2, f: 0 }; };
+  const HK = 1.18;
   const arm = [
     A(-3.5, 3.1, 3.6),
     A(0, 4.4, 4.6),
@@ -592,12 +593,14 @@ function buildStations(params) {
     // little in towards the thigh; the thumb is its own small form (thumbR / thumbL)
     // (round 3) an abstract display hand: one slim, smooth tapering form with the thumb folded
     // into the palm (a gentle swell on its front edge), fingers together, a soft rounded tip
-    A(k2 + 2.0, 1.62, 3.15, 0),
-    { ...A(k2 + 5.2, 1.5, 3.6, 0), f: 0 },
-    A(k2 + 8.6, 1.38, 3.55, 0),
-    A(k2 + 11.8, 1.18, 3.1, 0),
-    A(k2 + 14.4, 0.98, 2.45, 0),
-    A(k2 + 16.0, 0.82, 1.75, 0),
+    // (capsule proofs) a fuller, longer hand (about 18% fuller, 1.5 cm longer): the round-3 hand read
+    // as a stub at the end of the arm
+    A(k2 + 2.0, 1.62, 3.15, 0), // (the wrist end as before: a sleeve to the wrist keeps its clearance)
+    { ...A(k2 + 5.4, 1.5 * HK, 3.6 * HK, 0), f: 0 },
+    A(k2 + 9.0, 1.4 * HK, 3.6 * HK, 0),
+    A(k2 + 12.6, 1.22 * HK, 3.2 * HK, 0),
+    A(k2 + 15.6, 1.0 * HK, 2.5 * HK, 0),
+    A(k2 + 17.5, 0.8 * HK, 1.7 * HK, 0),
   ];
   // the folded thumb: the front edge of the palm sits a little forward over the thumb's root
   for (const k of arm) {
@@ -677,7 +680,7 @@ function buildStations(params) {
     footX: 8.2 * s, footToeOut: (8 * Math.PI) / 180,
     params: np,
     heelCm: heel,
-    armPath: { shoulder, d0, d1, d2, L1, L2, elbow, tStart: -3.5 * s, tEnd: (k2 + 17.6) * s, s },
+    armPath: { shoulder, d0, d1, d2, L1, L2, elbow, tStart: -3.5 * s, tEnd: (k2 + 19.1) * s, s },
     neckBaseY: 0.838 * H,
     shoulderY: 0.796 * H,
     // highest point of the instep (the loft never overshoots its keys)
