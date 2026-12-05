@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "about": "The shot spec every hero comparison render uses (BUILD.md §7 0A, reused by 6A): one figure, one camera, one light, the same four shots. 'maincam' = a studio tree with ONLY its CAMERA_PRESETS replaced by the luxe presets below (the luxe editorial lens and slight low angle), so an older tree is framed exactly like the luxe stage that renders Lode.",
+  "about": "The shot spec every hero comparison render uses (BUILD.md §7 0A, reused by 6A): one figure, one camera, one light, the same four shots. 'maincam' = a studio tree with ONLY its CAMERA_PRESETS replaced by the luxe presets below (the luxe editorial lens and slight low angle), so an older tree is framed exactly like the luxe stage of wave 1 (the earlier hero look, retired for the capsule on 4 Dec 2026; this spec is history).",
   "spec": "maincam",
   "figure": { "bust": 87, "waist": 65, "hip": 93, "hipDepth": 20, "height": 175 },
   "viewport": { "width": 1280, "height": 900, "deviceScaleFactor": 1 },
@@ -29,7 +29,7 @@
     "commit": "31b6157",
     "outDir": "docs/hero/baseline",
     "look": "Lilac Undertow",
-    "why": "Main's nearest look to the hero: the 'loose, draped' design (1b) of the design agent's check 1, docs/timeline/2026-12-03_0116_check-1-fitted-vs-draped.jpg. A one-shoulder relaxed top with one bell sleeve over a circle-cut wrap maxi, 15 cm longer on one side: the closest main could come to an asymmetric draped wrap before Lode. The pieces are the exact make_design pieces of that run, with their own faces.",
+    "why": "Main's nearest look to the hero: the 'loose, draped' design (1b) of the design agent's check 1, docs/timeline/2026-12-03_0116_check-1-fitted-vs-draped.jpg. A one-shoulder relaxed top with one bell sleeve over a circle-cut wrap maxi, 15 cm longer on one side: the closest main could come to an asymmetric draped wrap before the earlier hero look. The pieces are the exact make_design pieces of that run, with their own faces.",
     "pieces": [
       { "kind": "bodice", "cut": { "body": { "length": "waist", "fit": "relaxed", "flare": 1.2, "closure": "back-zip" }, "asym": { "side": "left", "strapless": true } },
         "faces": { "side1": { "print": "holo", "colour": "pearl" }, "side2": { "colour": "lilac" } }, "drape": "medium" },

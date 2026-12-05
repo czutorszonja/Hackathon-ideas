@@ -22,12 +22,13 @@ stay as an offline tool in `scripts/drape-library/`.
 | Capsule C2 (`1e5eb8a`) | C2A capsule geometry and the puzzle on the cloth · C2B matte crepe shading, figure, Pieces apart · C2C the puzzle in the page | 882 (881 pass, 1 skipped) |
 | Capsule C3 (`94e9ffe`) | C3A Home, How it works, Collection, stills · C3B assistant, walkthrough, knowledge · C3C Pipacs, Kavics, The Remnant Room | 906 (905 pass, 1 skipped) |
 | Capsule C4 | C4A garment and stage tune · C4B copy and UX pass · C4C brand guide and docs | 925 (924 pass, 1 skipped) |
+| Capsule C5 | C5A final stills and piece renders (`760cd22`) · C5B screenshots, demo evidence and docs | 925 (924 pass, 1 skipped); no test added or deleted |
 
 The one skipped test needs a local Fashionpedia file (`FASHIONPEDIA_JSON`).
 
 ## Deleted tests
 
-Only wave C1 deleted test files. The Lode wrap, its wrap zip, the clasp, the baked Blender drapes and
+Only wave C1 deleted test files (C5 deleted and added none). The Lode wrap, its wrap zip, the clasp, the baked Blender drapes and
 the Lode sample were deleted in C1, so the tests that checked only them went with them; their
 still-valid checks moved into the new tests named below. Waves C2, C3 and C4 deleted no
 test (C2C deleted the script `scripts/render-method-a.cjs`, folded into the check-sheet renderer;
@@ -155,3 +156,25 @@ matte wool crepe; partner colourways are never counted in the 47.
 - **C4B.** A bare `#create` opens Tee + mini on the capsule draw path; a Reverse while Matte is on
   switches to Finished and says why; the partner back link drops `?look=` once a face differs; no
   uppercase rules or positive tracking in any stylesheet; only DM Sans in the `fonts/` folders.
+
+## Wave C5: final renders and the evidence (5 Dec 2026)
+
+- **C5A** re-rendered, on the C4 tree, every still the sites show, with the same file names and sizes
+  within the budget: the Home hero loop, How it works, the 47-garment grid and the flat lay
+  (`scripts/render-hero-stills.cjs`), the six collection looks (`scripts/render-stills.cjs`,
+  `scripts/build-collection.mjs`) and the 24 partner piece images (`scripts/render-pieces.cjs`). No
+  page, test or copy changed; the Kavics wide and knee legs now show C4A's parted legs.
+- **C5B** added the evidence harness in `scripts/evidence/`: `capsule-route.cjs` (the §1.8 route on
+  its clock at 1440 and 390, once with the prepared example and once through the live assistant
+  runtime with a scripted model), `capsule-evidence.cjs` (first screens, the grid, Pieces apart, the
+  mid-swap, the waist-tab and side-lacing close-ups, the missing-join refusal, a colour-only reverse
+  with its mesh hash and outline difference, and the BRIEF-UX tasks), `sheets.cjs` (contact strips and
+  before / after pairs), `images-index.mjs` (`docs/hero/IMAGES.md` and its check) and `lib.cjs`
+  (serving the four sites from a checkout through Playwright routes). The evidence and the documents
+  are in `docs/hero/`: `DEMO.md`, `UX-TASKS.md`, `VERIFY.md`, `IMAGES.md`, `demo/`, `screens/`,
+  `puzzle/`, `ux/`, `evidence/evidence.json`.
+- **Removed wording in the evidence scripts:** the 0A comparison spec (`scripts/evidence/shots.json`,
+  `render-baseline.cjs`) no longer names the retired hero look (history only; the baseline renders
+  in `docs/hero/baseline/` are kept and listed in `IMAGES.md`).
+- **Not changed in C5:** no site file, no test, no copy, no `standard.js`, `ux.js` or `base.css` copy,
+  no `runtime/` file, `deploy/active-origins.json` still `"profile": "local"`.

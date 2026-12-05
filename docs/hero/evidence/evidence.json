@@ -1,0 +1,328 @@
+{
+ "at": "2026-12-05T06:41:10.130Z",
+ "items": {
+  "screens": [
+   {
+    "file": "docs/hero/screens/studio-home-first-1440.jpg",
+    "sideways": false,
+    "errors": []
+   },
+   {
+    "file": "docs/hero/screens/pipacs-first-1440.jpg",
+    "sideways": false,
+    "errors": []
+   },
+   {
+    "file": "docs/hero/screens/kavics-first-1440.jpg",
+    "sideways": false,
+    "errors": []
+   },
+   {
+    "file": "docs/hero/screens/remnant-room-first-1440.jpg",
+    "sideways": false,
+    "errors": []
+   },
+   {
+    "file": "docs/hero/screens/studio-home-first-390.jpg",
+    "sideways": false,
+    "errors": []
+   },
+   {
+    "file": "docs/hero/screens/pipacs-first-390.jpg",
+    "sideways": false,
+    "errors": []
+   },
+   {
+    "file": "docs/hero/screens/kavics-first-390.jpg",
+    "sideways": false,
+    "errors": []
+   },
+   {
+    "file": "docs/hero/screens/remnant-room-first-390.jpg",
+    "sideways": false,
+    "errors": []
+   }
+  ],
+  "grid": [
+   {
+    "file": "docs/hero/screens/garment-grid-1440.jpg",
+    "tapped": "docs/hero/screens/garment-grid-tap-1440.jpg",
+    "cells": 35,
+    "errors": []
+   },
+   {
+    "file": "docs/hero/screens/garment-grid-390.jpg",
+    "tapped": "docs/hero/screens/garment-grid-tap-390.jpg",
+    "cells": 35,
+    "errors": []
+   }
+  ],
+  "apart": [
+   {
+    "file": "docs/hero/puzzle/pieces-apart-1440.jpg",
+    "tags": [
+     "Crew top · Ink",
+     "Long sleeves · Ink",
+     "Mini · Ink",
+     "Midi length · Ink"
+    ],
+    "label": "4 pieces",
+    "errors": []
+   },
+   {
+    "file": "docs/hero/puzzle/pieces-apart-390.jpg",
+    "tags": [
+     "Crew top · Ink",
+     "Long sleeves · Ink",
+     "Mini · Ink",
+     "Midi length · Ink"
+    ],
+    "label": "4 pieces",
+    "errors": []
+   }
+  ],
+  "swap": [
+   {
+    "file": "docs/hero/puzzle/mid-swap-1440.jpg",
+    "after": "docs/hero/puzzle/after-swap-1440.jpg",
+    "msg": "Same shorts, new legs. Wide legs in place of Slim ankle legs, at the same zip.",
+    "label": "Long-sleeve wide-leg jumpsuit",
+    "worn": [
+     "n-tee:side2",
+     "n-sleeves:side2",
+     "n-shorts:side1",
+     "n-wide:side1"
+    ],
+    "errors": []
+   },
+   {
+    "file": "docs/hero/puzzle/mid-swap-390.jpg",
+    "after": "docs/hero/puzzle/after-swap-390.jpg",
+    "msg": "Same shorts, new legs. Wide legs in place of Slim ankle legs, at the same zip.",
+    "label": "Long-sleeve wide-leg jumpsuit",
+    "worn": [
+     "n-tee:side2",
+     "n-sleeves:side2",
+     "n-shorts:side1",
+     "n-wide:side1"
+    ],
+    "errors": []
+   }
+  ],
+  "tabs": {
+   "files": [
+    "docs/hero/puzzle/waist-tab-mini.jpg",
+    "docs/hero/puzzle/waist-tab-shorts.jpg"
+   ],
+   "sheet": "docs/hero/puzzle/waist-tabs.jpg",
+   "errors": []
+  },
+  "lacing": {
+   "files": [
+    "docs/hero/puzzle/side-lacing-laced-in.jpg",
+    "docs/hero/puzzle/side-lacing-let-out.jpg"
+   ],
+   "sheet": "docs/hero/puzzle/side-lacing.jpg",
+   "errors": []
+  },
+  "refusal": [
+   {
+    "file": "docs/hero/puzzle/refusal-sleeves-on-waistcoat-1440.jpg",
+    "shelfFile": "docs/hero/puzzle/refusal-shelf-1440.jpg",
+    "replies": [
+     "Prepared example: Long sleeves zipped on. That's styling: nothing was recut.",
+     "Prepared example: Waistcoat in place of Crew top, at the same zip. That's styling: nothing was recut.",
+     "Prepared example: The waistcoat has no sleeve zip. The crew top does."
+    ],
+    "label": "Waistcoat + mini",
+    "worn": [
+     "n-waistcoat:side1",
+     "n-mini:side1"
+    ],
+    "shelf": "Can attach Tops Crew top Crew · cap Swap Sleeves Needs the crew top · 3 Skirt lengths Knee length Knee · pencil Attach Midi length Midi · A-line Attach Shorts and legs Shorts Shorts · base Swap Needs the shorts · 3",
+    "errors": []
+   },
+   {
+    "file": "docs/hero/puzzle/refusal-sleeves-on-waistcoat-390.jpg",
+    "shelfFile": "docs/hero/puzzle/refusal-shelf-390.jpg",
+    "replies": [
+     "Prepared example: Long sleeves zipped on. That's styling: nothing was recut.",
+     "Prepared example: Waistcoat in place of Crew top, at the same zip. That's styling: nothing was recut.",
+     "Prepared example: The waistcoat has no sleeve zip. The crew top does."
+    ],
+    "label": "Waistcoat + mini",
+    "worn": [
+     "n-waistcoat:side1",
+     "n-mini:side1"
+    ],
+    "shelf": "Can attach Tops Crew top Crew · cap Swap Sleeves Needs the crew top · 3 Skirt lengths Knee length Knee · pencil Attach Midi length Midi · A-line Attach Shorts and legs Shorts Shorts · base Swap Needs the shorts · 3",
+    "errors": []
+   }
+  ],
+  "reverse": {
+   "sheet": "docs/hero/puzzle/reverse-colour-only.jpg",
+   "before": {
+    "hash": "4c6ed55f",
+    "worn": [
+     "n-tee:side1",
+     "n-mini:side1"
+    ]
+   },
+   "after": {
+    "hash": "4c6ed55f",
+    "worn": [
+     "n-tee:side1",
+     "n-mini:side2"
+    ]
+   },
+   "sameMesh": true,
+   "silhouette": {
+    "garmentPx": 45883,
+    "differPx": 25,
+    "share": 0.0005448641108907439
+   },
+   "errors": []
+  },
+  "task3": [
+   {
+    "size": "1440",
+    "steps": [
+     {
+      "file": "docs/hero/ux/task3-1-attach-1440.jpg",
+      "label": "Bell-sleeve top + mini",
+      "worn": [
+       "n-tee:side1",
+       "n-mini:side1",
+       "n-bell:side1"
+      ],
+      "msg": "Bell sleeves zipped on."
+     },
+     {
+      "file": "docs/hero/ux/task3-2-reverse-only-sleeves-1440.jpg",
+      "label": "Bell-sleeve top + mini",
+      "worn": [
+       "n-tee:side1",
+       "n-mini:side1",
+       "n-bell:side2"
+      ],
+      "msg": "Same piece, second face."
+     },
+     {
+      "file": "docs/hero/ux/task3-3-remove-1440.jpg",
+      "label": "Tee + mini",
+      "worn": [
+       "n-tee:side1",
+       "n-mini:side1"
+      ],
+      "msg": "Bell sleeves are off. They wait under Can attach."
+     }
+    ],
+    "sideways": false,
+    "errors": []
+   },
+   {
+    "size": "390",
+    "steps": [
+     {
+      "file": "docs/hero/ux/task3-1-attach-390.jpg",
+      "label": "Bell-sleeve top + mini",
+      "worn": [
+       "n-tee:side1",
+       "n-mini:side1",
+       "n-bell:side1"
+      ],
+      "msg": "Bell sleeves zipped on."
+     },
+     {
+      "file": "docs/hero/ux/task3-2-reverse-only-sleeves-390.jpg",
+      "label": "Bell-sleeve top + mini",
+      "worn": [
+       "n-tee:side1",
+       "n-mini:side1",
+       "n-bell:side2"
+      ],
+      "msg": "Same piece, second face."
+     },
+     {
+      "file": "docs/hero/ux/task3-3-remove-390.jpg",
+      "label": "Tee + mini",
+      "worn": [
+       "n-tee:side1",
+       "n-mini:side1"
+      ],
+      "msg": "Bell sleeves are off. They wait under Can attach."
+     }
+    ],
+    "sideways": false,
+    "errors": []
+   }
+  ],
+  "task4": [
+   {
+    "size": "1440",
+    "files": {
+     "fit": "docs/hero/ux/task4-fit-1440.jpg",
+     "make": "docs/hero/ux/task4-make-1440.jpg",
+     "back": "docs/hero/ux/task4-back-1440.jpg"
+    },
+    "sameLook": true,
+    "label": "Tee + mini",
+    "errors": []
+   },
+   {
+    "size": "390",
+    "files": {
+     "fit": "docs/hero/ux/task4-fit-390.jpg",
+     "make": "docs/hero/ux/task4-make-390.jpg",
+     "back": "docs/hero/ux/task4-back-390.jpg"
+    },
+    "sameLook": true,
+    "label": "Tee + mini",
+    "errors": []
+   }
+  ],
+  "task5": [
+   {
+    "size": "1440",
+    "files": {
+     "studio": "docs/hero/ux/task5-studio-1440.jpg",
+     "arrival": "docs/hero/ux/task5-pipacs-arrival-1440.jpg",
+     "back": "docs/hero/ux/task5-back-1440.jpg"
+    },
+    "arrival": "From your Studio look · made to measure Back to my look",
+    "shopClosed": true,
+    "sameLook": true,
+    "label": "Tee + mini",
+    "errors": []
+   },
+   {
+    "size": "390",
+    "files": {
+     "studio": "docs/hero/ux/task5-studio-390.jpg",
+     "arrival": "docs/hero/ux/task5-pipacs-arrival-390.jpg",
+     "back": "docs/hero/ux/task5-back-390.jpg"
+    },
+    "arrival": "From your Studio look · made to measure Back to my look",
+    "shopClosed": true,
+    "sameLook": true,
+    "label": "Tee + mini",
+    "errors": []
+   }
+  ],
+  "focus": {
+   "file": "docs/hero/ux/focus-try-the-sample-1440.jpg",
+   "tabOrder": [
+    "Skip to content",
+    "Studio",
+    "Create",
+    "How it works",
+    "Collection",
+    "Ask",
+    "Pause",
+    "Try the sample"
+   ],
+   "errors": []
+  }
+ },
+ "errors": {}
+}

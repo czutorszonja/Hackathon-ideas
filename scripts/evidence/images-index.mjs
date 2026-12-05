@@ -1,0 +1,135 @@
+#!/usr/bin/env node
+// docs/hero/IMAGES.md: where every committed image comes from (BUILD.md §0 #8, BUILD-CAPSULE §4 C5B).
+//
+//   node scripts/evidence/images-index.mjs            write docs/hero/IMAGES.md
+//   node scripts/evidence/images-index.mjs --check    exit 1 if IMAGES.md is out of date, an image has no
+//                                                     provenance rule, an evidence image is over 150 KB,
+//                                                     or any image matches a founder reference hash
+//
+// The images are the tracked image files (git ls-files) plus new, untracked ones under docs/hero/,
+// outside runtime/ and vendor/. Each is matched to the first rule below (a path pattern, the generator
+// or source, and the commit that made the current file). The founder's reference hashes are read from
+// the git-ignored scratch/hero/ref-hashes.txt and never written anywhere.
+import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+const OUT = path.join(ROOT, "docs/hero/IMAGES.md");
+const IMG = /\.(png|jpe?g|webp|avif|gif|svg|ico)$/i;
+const C5A = "C5A `760cd22`";
+const C5B = "C5B (this package)";
+
+// [pattern, group, generator or source, how it was made, commit, list each file?]
+const RULES = [
+  [/^studio\/brand\/szugar-(wordmark|mark)/, "Brand marks", "The founder's SZUGAR logo, web versions (wordmark, mark, gold and print marks)", "Exported once from the founder's logo file (not in the repository); sha256 in `docs/hero/brand-hashes.txt`, checked at every wave close; never regenerated", "`117e15f`, `2af3cb1` (29 Nov 2026)", true],
+  [/^designers\/_template\/brand\/szugar-mark/, "Brand marks", "The same mark, copied into the partner template", "Copied from `studio/brand/` (hash in `docs/hero/brand-hashes.txt`)", "`2af3cb1`, `8b2c80f`", true],
+  [/^designers\/(pipacs|kavics)\/brand\/szugar-mark/, "Brand marks", "The mark in the partner shops", "Written by `node designers/sync.mjs` from `designers/_template/brand/`", "sync output", true],
+  [/^studio\/brand\//, "Studio icons", "Studio favicon, touch icon and the puzzle-piece glyph", "Drawn for the site (SVG) and exported from the mark", "`2af3cb1`, `13befb8`", true],
+  [/^designers\/(pipacs|kavics)\/brand\/favicon\.png$/, "Partner icons", "Partner shop favicons", "Drawn for the shops; copied by `designers/sync.mjs` with the site data", "`2af3cb1`, `8b2c80f`", true],
+  [/^fabric-shop\/favicon\.svg$/, "Partner icons", "The Remnant Room favicon (a spool)", "Drawn as SVG", "C4B (`bc92af6`)", true],
+  [/^designers\/(pipacs|kavics)\/brand\/pieces\//, "Partner piece renders", "`scripts/render-pieces.cjs`", "`node scripts/render-pieces.cjs` (the Studio stage on the clay figure; shot list frozen)", C5A, true],
+  [/^studio\/media\/hero\/stills\/flat\//, "Home stills", "`scripts/render-hero-stills.cjs` (flat lay of the 12 pieces)", "`node scripts/render-hero-stills.cjs`", C5A, true],
+  [/^studio\/media\/hero\/stills\/grid\//, "Home stills", "`scripts/render-hero-stills.cjs` (the 47-garment grid)", "`node scripts/render-hero-stills.cjs`", C5A, true],
+  [/^studio\/media\/hero\/stills\//, "Home stills", "`scripts/render-hero-stills.cjs` (hero loop and How it works)", "`node scripts/render-hero-stills.cjs`", C5A, true],
+  [/^studio\/media\/looks\//, "Collection stills", "`scripts/render-stills.cjs` (the six capsule looks)", "`node scripts/render-stills.cjs`, then `node scripts/build-collection.mjs`", C5A, true],
+  [/^docs\/hero\/baseline\//, "Wave-0 baseline", "`scripts/evidence/render-baseline.cjs`", "Main's nearest look before the hero build, rendered at `31b6157` with `scripts/evidence/shots.json`", "wave 0 `9dda4b1`", true],
+  [/^docs\/hero\/before\//, "Wave-0 before screenshots", "Playwright screenshots of the four local sites on main (`31b6157`) before the redesign", "Taken for the UX plan (session scratch `scratch/hero/ux/before/`), copied by 0A", "wave 0 `9dda4b1`", false],
+  [/^docs\/hero\/demo\/[^/]+-strip-/, "Demo route", "`scripts/evidence/sheets.cjs` (contact strip of the route frames)", "`node scripts/evidence/sheets.cjs --only strips`", C5B, true],
+  [/^docs\/hero\/demo\/nokey\//, "Demo route", "`scripts/evidence/capsule-route.cjs --mode nokey`", "Screenshots of the Studio served from the C5B worktree (= C5A tree + docs), the prepared example answering", C5B, true],
+  [/^docs\/hero\/demo\/scripted\//, "Demo route", "`scripts/evidence/capsule-route.cjs --mode scripted`", "Screenshots of the Studio, its assistant runtime answered by the scripted model", C5B, true],
+  [/^docs\/hero\/ux\/pairs\//, "UX evidence", "`scripts/evidence/sheets.cjs` (before / after pairs)", "`node scripts/evidence/sheets.cjs --only pairs` (before = `docs/hero/before/`, after = this package's screenshots)", C5B, true],
+  [/^docs\/hero\/(screens|puzzle|ux)\//, "Evidence stills", "`scripts/evidence/capsule-evidence.cjs`", "Screenshots and stage stills (`renderShot`) of the four sites served from the C5B worktree", C5B, true],
+  [/^docs\/timeline\//, "Development timeline", "Screenshots, stills and composites of the sites at each stage", "Captioned in `docs/DEVELOPMENT_TIMELINE.md`; dated by their file names (file times on the build machine)", "commits 15-28 on main (stage 15 adds none: its images are in docs/hero/)", false],
+];
+
+function images() {
+  const tracked = execFileSync("git", ["ls-files"], { cwd: ROOT, encoding: "utf8" }).split("\n");
+  const fresh = execFileSync("git", ["ls-files", "--others", "--exclude-standard", "docs/hero", "docs/timeline"], { cwd: ROOT, encoding: "utf8" }).split("\n");
+  return [...new Set([...tracked, ...fresh])].filter((f) => f && IMG.test(f) && !/(^|\/)(runtime|vendor|node_modules)\//.test(f) && fs.existsSync(path.join(ROOT, f))).sort();
+}
+
+function refHashes() {
+  for (const f of [path.join(ROOT, "scratch/hero/ref-hashes.txt"), "/home/user/hackathon-ideas/scratch/hero/ref-hashes.txt"]) {
+    try { return fs.readFileSync(f, "utf8").split("\n").filter((l) => l && !l.startsWith("#")).map((l) => l.split(/\s+/)[0]).filter(Boolean); } catch { /* next */ }
+  }
+  return null;
+}
+
+function build() {
+  const files = images();
+  const rows = files.map((f) => {
+    const buf = fs.readFileSync(path.join(ROOT, f));
+    const rule = RULES.find((r) => r[0].test(f)) || null;
+    return { f, bytes: buf.length, sha: createHash("sha256").update(buf).digest("hex"), rule };
+  });
+  const groups = new Map();
+  for (const r of rows) {
+    const key = r.rule ? RULES.indexOf(r.rule) : -1;
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(r);
+  }
+  const kb = (n) => `${(n / 1024).toFixed(1)} KB`;
+  const lines = [
+    "# Images: where every committed image comes from",
+    "",
+    "Written by `node scripts/evidence/images-index.mjs` (C5B); `--check` fails when this file is out of date,",
+    "an image has no source below, an evidence image is over 150 KB, or an image matches one of the founder's",
+    "reference images. Every image here is the project's own: a render of our 3D stage, a screenshot of our",
+    "sites, a contact sheet of those, or a brand file. None is a founder reference photo, none shows one, and",
+    "none carries personal details. The reference hashes live only in git-ignored scratch",
+    "(`scratch/hero/ref-hashes.txt`) and are checked at every wave close.",
+    "",
+    `**${rows.length} images**, ${kb(rows.reduce((a, r) => a + r.bytes, 0))} in all.`,
+    "",
+    "## Sources",
+    "",
+    "| Images | Count | Size | Generator or source | How | Made in |",
+    "|---|---|---|---|---|---|",
+  ];
+  for (const [key, list] of [...groups.entries()].sort((a, b) => a[0] - b[0])) {
+    const r = RULES[key];
+    const folders = [...new Set(list.map((x) => path.dirname(x.f)))];
+    const where = folders.length <= 3 ? folders.map((d) => `\`${d}/\``).join(", ") : `\`${commonDir(folders)}/\` (${folders.length} folders)`;
+    if (!r) lines.push(`| ${where} | ${list.length} | ${kb(list.reduce((a, x) => a + x.bytes, 0))} | **NO RULE** | | |`);
+    else lines.push(`| ${where} | ${list.length} | ${kb(list.reduce((a, x) => a + x.bytes, 0))} | ${r[2]} | ${r[3]} | ${r[4]} |`);
+  }
+  lines.push("", "## Every file", "", "Listed per file except the wave-0 before screenshots and the timeline images, whose folders are listed above", "and whose files are captioned where they are used (`docs/hero/UX-TASKS.md` pairs, `docs/DEVELOPMENT_TIMELINE.md`).", "");
+  for (const [key, list] of [...groups.entries()].sort((a, b) => a[0] - b[0])) {
+    const r = RULES[key];
+    if (r && !r[5]) continue;
+    lines.push(`### ${r ? `${r[1]}: ${r[2].replace(/`/g, "")}` : "No rule"}`, "", "| File | Size | sha256 (first 12) |", "|---|---|---|");
+    for (const x of list) lines.push(`| \`${x.f}\` | ${kb(x.bytes)} | \`${x.sha.slice(0, 12)}\` |`);
+    lines.push("");
+  }
+  return { text: lines.join("\n"), rows };
+}
+function commonDir(dirs) {
+  const parts = dirs.map((d) => d.split("/"));
+  const out = [];
+  for (let i = 0; parts.every((p) => i < p.length && p[i] === parts[0][i]); i++) out.push(parts[0][i]);
+  return out.join("/") || ".";
+}
+
+const { text, rows } = build();
+const problems = [];
+for (const r of rows) if (!r.rule) problems.push(`no provenance rule: ${r.f}`);
+for (const r of rows) if (/^docs\/hero\/(demo|screens|puzzle|ux|evidence)\//.test(r.f) && /\.jpe?g$/i.test(r.f) && r.bytes > 150 * 1024) problems.push(`over 150 KB: ${r.f} (${r.bytes})`);
+const refs = refHashes();
+if (refs == null) problems.push("scratch/hero/ref-hashes.txt not found: the founder-image check cannot run");
+else if (!refs.length) problems.push("the reference hash list is empty: the founder-image check would match nothing");
+else for (const r of rows) if (refs.includes(r.sha)) problems.push(`MATCHES A FOUNDER REFERENCE IMAGE: ${r.f}`);
+
+if (process.argv.includes("--check")) {
+  const cur = fs.existsSync(OUT) ? fs.readFileSync(OUT, "utf8") : "";
+  if (cur !== text) problems.push("docs/hero/IMAGES.md is out of date: run node scripts/evidence/images-index.mjs");
+  console.log(`${rows.length} images; ${refs ? refs.length : 0} reference hash(es) checked; ${problems.length ? problems.length + " problem(s)" : "OK"}`);
+  for (const p of problems) console.log(`  ${p}`);
+  process.exit(problems.length ? 1 : 0);
+}
+fs.writeFileSync(OUT, text);
+console.log(`wrote ${path.relative(ROOT, OUT)}: ${rows.length} images; ${refs ? refs.length : 0} reference hash(es) checked`);
+for (const p of problems) console.log(`  ${p}`);
+process.exit(problems.length ? 1 : 0);

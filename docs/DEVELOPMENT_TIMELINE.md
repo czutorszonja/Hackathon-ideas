@@ -1,6 +1,6 @@
 # SZUGAR: development timeline
 
-A dated record of how this project was made, for future reference. It covers 28 November to 3 December 2026.
+A dated record of how this project was made, for future reference. It covers 28 November to 5 December 2026.
 All times are UTC. Accuracy matters more than polish here: where something is uncertain, it says so.
 
 ## What SZUGAR is
@@ -996,6 +996,97 @@ side and back.*
   the shop and both designer sites: no console, page or request errors and no sideways scroll.
 - No reference photo is in the repository (a hash check against the founder's images found none).
 
+## 15. The hero build: from Lode to the capsule, "12 pieces. 47 garments." (3 December 2026, 23:39 – 5 December 2026, about 07:00)
+
+This round is on the branch `feature/hero-puzzleware`, not on `main`; the live sites are unchanged
+until it is merged. It was built in waves of parallel packages by Claude Code agents, each package in
+its own git worktree and branch, then merged and tested by an integrator at the close of each wave.
+The founder set the direction and made the choices; where she was offline, obvious decisions were
+taken in the plan and logged there (`scratch/hero/capsule/BUILD-CAPSULE.md`, which git ignores).
+The full record of what changed, and of every deleted test, is `docs/hero/CHANGES.md`.
+
+**First direction: Lode (waves 0–4, 3 December 23:39 – 4 December 08:42).** Wave 0 recorded
+screenshots and hashes of `main` as the baseline (`docs/hero/before/`, `docs/hero/baseline/`) and set
+up branch previews for all four sites. Waves 1–4 built a luxe hero look called Lode (a silver
+one-shoulder bodice and mini with a chrome wrap, a wrap zip and a clasp, draped offline in Blender),
+together with a new 3D stage, design tokens and DM Sans type, Fit Standard 0.2, saved looks, a
+one-workspace creator, the Ask sheet, assistant tools and a no-key walkthrough, and restyled Home,
+How it works, collection, designer shops and The Remnant Room. After wave 4: 853 tests, 852 pass,
+1 skipped.
+
+**The change of direction (4 December).** The founder replaced Lode with the **SZUGAR capsule**:
+twelve reversible everyday pieces in matte wool crepe (Ink, Pearl, Camel; Oxblood only inside the
+waistcoat) that zip and snap into 47 garments (5 top states, 7 lower states, 35 pairs). She compared
+two ways of drawing the pieces, method A (drafted pattern pieces shaped onto the figure in the
+browser, "tailor-hang") and method B (a Blender cloth bake), and chose method A, asking for "a bit
+more colour" and that "the skirt has more flow". No Blender runs on the sites and no paid server is
+needed; the Blender scripts stay as an offline tool (`scripts/drape-library/`).
+
+**Capsule waves C1–C5 (4 December 22:46 – 5 December, about 07:00).**
+
+- **C1** merged method A, removed Lode from the stage, the pages, the Fit Standard (the wrap zip is
+  gone from all four `standard.js` copies, the skirt join is at 36 cm) and the drafting code, and
+  kept the Blender library offline. It deleted 41 tests in 6 files, only those that checked Lode
+  alone; their still-valid checks moved into new tests (`docs/hero/CHANGES.md` lists each one).
+- **C2** built the capsule geometry with the zips, snaps, waist tabs and side lacing drawn on the
+  cloth, the matte crepe shading, the figure and **Pieces apart**, and put the puzzle in the page.
+- **C3** rebuilt Studio Home ("12 pieces. 47 garments.", the hero loop, the grid of 47), How it
+  works and the collection; the assistant's capsule tools, the no-key walkthrough and its knowledge;
+  and Pipacs, Kavics and The Remnant Room around the capsule.
+- **C4** tuned the garments and the stage, did a copy and UX pass, and updated the brand guide and
+  docs.
+- **C5** made the final stills and piece renders (C5A) and this evidence (C5B): the 90-second demo
+  route captured frame by frame twice at 1440 × 900 and 390 × 844, close-ups of the puzzle, the
+  refusal and a colour-only reverse, first screens of the four sites, and before / after pairs.
+
+| Wave | Commit | Date and time (UTC) | Files | Lines + / − | Tests after |
+|---|---|---|---|---|---|
+| 0 | `9dda4b1` | 3 Dec 2026, 23:39 | 111 | +336 / −8 | (baseline) |
+| 1 | `7475d9d` | 4 Dec 2026, 02:27 | 83 | +8,057 / −1,010 | |
+| 2 | `3afd07f` | 4 Dec 2026, 04:48 | 47 | +7,544 / −1,645 | |
+| 3 | `a1181d7` | 4 Dec 2026, 07:10 | 189 | +10,009 / −2,956 | |
+| 4 | `afe8661` | 4 Dec 2026, 08:42 | 56 | +2,219 / −391 | 853 (852 pass, 1 skipped) |
+| C1 | `9b7e728` | 4 Dec 2026, 22:46 | 137 | +6,337 / −8,255 | 839 (838 pass, 1 skipped) |
+| C2 | `1e5eb8a` | 5 Dec 2026, 02:16 | 31 | +4,277 / −815 | 882 (881 pass, 1 skipped) |
+| C3 | `94e9ffe` | 5 Dec 2026, 04:08 | 527 | +7,524 / −3,949 | 906 (905 pass, 1 skipped) |
+| C4 | `bc92af6` | 5 Dec 2026, 05:50 | 98 | +1,654 / −1,821 | 925 (924 pass, 1 skipped) |
+| C5A | `760cd22` | 5 Dec 2026, 06:21 | 283 | +282 / −270 | 925 (924 pass, 1 skipped) |
+| C5B | see the wave C5 commit | 5 Dec 2026 | | | 925 (924 pass, 1 skipped) |
+
+Wave 3 and C3 touch many files because they regenerate images and the network files of all four
+sites; C5A replaces renders (binary files, not counted in lines).
+
+**The demo, as captured (C5B).** The route follows the plan's 90-second script: Home, **Try the
+sample** (Tee + mini), long sleeves zip on, a midi length zips on, the top and sleeves turn to their
+Ink face (Long-sleeve midi dress), **Pieces apart**, the assistant swaps the skirt for trousers and
+then makes them wide-leg, the look is saved and reopened in a new tab. It was run once with the
+no-key prepared example and once through the Studio's real assistant runtime answered by a scripted
+model (no real model and no key were used). Both runs passed at both sizes: every garment label as planned,
+the reopened look the same as the saved one, no console or page error, no sideways scroll. Without
+screenshots the route ends at about 91 s on a phone (390 × 844) and at 107–114 s at 1440 × 900, where
+software rendering of the larger stage slows each change. The script, timings and exact sentences are
+in `docs/hero/DEMO.md`; the six UX tasks in `docs/hero/UX-TASKS.md`; what this evidence cannot show
+(no real model, software rendering, Chromium only, no toile) in `docs/hero/VERIFY.md`.
+
+**Images.** This stage's images are not copied into `docs/timeline/`; they live in `docs/hero/`, with
+their provenance in `docs/hero/IMAGES.md`:
+
+- The route, frame by frame: `docs/hero/demo/nokey/` and `docs/hero/demo/scripted/`, with one contact
+  strip per run and size (`docs/hero/demo/{nokey,scripted}-strip-{1440,390}.jpg`).
+- First screens of the four sites and the grid of 47: `docs/hero/screens/`.
+- The puzzle close up (Pieces apart, the mid-swap, waist tabs, side lacing, the refusal, a
+  colour-only reverse): `docs/hero/puzzle/`.
+- Before (wave 0, `main` on 3 December) and after, same sizes: `docs/hero/ux/pairs/`.
+- C5A's final stills and piece renders: `docs/hero/` (listed in `docs/hero/IMAGES.md`).
+
+**Honest limits.** The garments are drawn pattern pieces on a clay figure, not a cloth simulation, and
+no toile was sewn, so the zip positions and reversible seams are unproven in cloth. The assistant
+turns were not run with a real model. All evidence was captured in Chromium with software WebGL, so
+each step shows later than it would on a real GPU. Seen while capturing and not yet fixed (the
+evidence package owns no site file): a zigzag pull at the long-sleeve shoulder joins; at 390 the
+creator frames the figure from bust to thigh, so the midi length and the wide legs barely show on a
+phone; the empty-tab grid counter reads "0 of 47 found" while the figure wears Tee + mini.
+`docs/hero/UX-TASKS.md` lists the rest.
 
 ---
 
@@ -1046,7 +1137,7 @@ runtime) and the sample 3D scan, not hand-written code. Commit 15 is mostly this
   commits pushed within minutes of being made. At 18:45 UTC on 30 November 2026 the GitHub branch `main` pointed at `927db4a`, so all 16 commits above are on GitHub. Commit `feaa1d8` was
   replaced by `2af3cb1` on 29 November (author details corrected, same files), so it no longer exists.
 - **Screenshot dates come from the image files' modification times** on the build machine, read on
-  30 November 2026 (2 December for stages 12 and 13, 3 December for stage 14). The file names in `docs/timeline/` carry that date and time. Copying, resizing and
+  30 November 2026 (2 December for stages 12 and 13, 3 December for stage 14; stage 15's images are in `docs/hero/` and are dated by git). The file names in `docs/timeline/` carry that date and time. Copying, resizing and
   committing the images does not change what the names say, but file times are weaker evidence than git
   history. Fifteen images are put together from several screenshots, stills or frames (two in stage 8, one in stage 10,
   the two banner strips in stage 12, the direction proofs, the 3D presets and the film frames in

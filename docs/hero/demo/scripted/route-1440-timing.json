@@ -1,0 +1,276 @@
+{
+ "mode": "scripted",
+ "size": "1440",
+ "startedAt": "2026-12-05T06:37:25.076Z",
+ "steps": [
+  {
+   "id": "home",
+   "what": "Home: the headline, the hero loop and the 6 x 8 garment grid",
+   "scheduledS": 0,
+   "atS": 1.7,
+   "label": null,
+   "want": null,
+   "ok": true
+  },
+  {
+   "id": "try-sample",
+   "what": "Tap Try the sample",
+   "scheduledS": 6,
+   "atS": 9.5,
+   "label": "Tee + mini",
+   "want": "Tee + mini",
+   "ok": true
+  },
+  {
+   "id": "long-sleeves",
+   "what": "Attach Long sleeves (shelf, Sleeves row)",
+   "scheduledS": 14,
+   "atS": 19.6,
+   "label": "Long-sleeve top + mini",
+   "want": "Long-sleeve top + mini",
+   "ok": true,
+   "msg": "Long sleeves zipped on."
+  },
+  {
+   "id": "midi",
+   "what": "Attach Midi length (shelf, Skirt lengths row)",
+   "scheduledS": 20,
+   "atS": 27.8,
+   "label": "Long-sleeve top + midi skirt",
+   "want": "Long-sleeve top + midi skirt",
+   "ok": true,
+   "msg": "Midi length zipped on."
+  },
+  {
+   "id": "reverse-top",
+   "what": "Reverse the crew top to Ink (Pieces in this look)",
+   "scheduledS": 26,
+   "atS": 37,
+   "label": "Long-sleeve top + midi skirt",
+   "want": "Long-sleeve top + midi skirt",
+   "ok": true,
+   "msg": "Same piece, second face."
+  },
+  {
+   "id": "reverse-sleeves",
+   "what": "Reverse the sleeves to Ink: the dress",
+   "scheduledS": 29,
+   "atS": 48.3,
+   "label": "Long-sleeve midi dress",
+   "want": "Long-sleeve midi dress",
+   "ok": true,
+   "worn": [
+    "n-tee:side2",
+    "n-mini:side1",
+    "n-sleeves:side2",
+    "n-midi:side1"
+   ]
+  },
+  {
+   "id": "apart",
+   "what": "Pieces apart",
+   "scheduledS": 33,
+   "atS": 54,
+   "label": "4 pieces",
+   "want": "4 pieces",
+   "ok": true,
+   "tags": [
+    "Crew top · Ink",
+    "Mini · Ink",
+    "Long sleeves · Ink",
+    "Midi length · Ink"
+   ]
+  },
+  {
+   "id": "apart-closed",
+   "what": "Pieces apart again: closed",
+   "scheduledS": 37,
+   "atS": 60.5,
+   "label": "Long-sleeve midi dress",
+   "want": "Long-sleeve midi dress",
+   "ok": true
+  },
+  {
+   "id": "ask-swap",
+   "what": "Ask: \"Swap the skirt for trousers.\"",
+   "scheduledS": 38,
+   "atS": 79.7,
+   "label": "Long-sleeve jumpsuit",
+   "want": "Long-sleeve jumpsuit",
+   "ok": true,
+   "reply": "ok: Done: I unzipped the mini (its midi length came off with it), zipped on the Ink shorts and then the slim ankle legs. With the Ink top and sleeves it reads as a long-sleeve jumpsuit.",
+   "steps": []
+  },
+  {
+   "id": "ask-wide",
+   "what": "Ask: \"Make these wide-leg trousers.\"",
+   "scheduledS": 55,
+   "atS": 96.3,
+   "label": "Long-sleeve wide-leg jumpsuit",
+   "want": "Long-sleeve wide-leg jumpsuit",
+   "ok": true,
+   "reply": "ok: Same shorts, new legs: I unzipped the slim ankle legs and zipped on the wide legs.",
+   "between": {
+    "label": "Long-sleeve playsuit",
+    "worn": [
+     "n-tee:side2",
+     "n-sleeves:side2",
+     "n-shorts:side1"
+    ]
+   },
+   "steps": []
+  },
+  {
+   "id": "save",
+   "what": "Save look (by hand; saved under the garment name)",
+   "scheduledS": 72,
+   "atS": 103.2,
+   "label": "Long-sleeve wide-leg jumpsuit",
+   "want": "Long-sleeve wide-leg jumpsuit",
+   "ok": true,
+   "reply": "Saved. Reopen it from Your looks.",
+   "saved": [
+    "Long-sleeve wide-leg jumpsuit"
+   ]
+  },
+  {
+   "id": "new-tab",
+   "what": "Open the Studio in a new tab (a fresh Create: Tee + mini; saved looks stay in this browser)",
+   "scheduledS": 78,
+   "atS": 106.6,
+   "label": "Tee + mini",
+   "want": "Tee + mini",
+   "ok": true
+  },
+  {
+   "id": "your-looks",
+   "what": "Open Your looks",
+   "scheduledS": 82,
+   "atS": 107.1,
+   "label": "Tee + mini",
+   "want": "Tee + mini",
+   "ok": true,
+   "list": [
+    "Long-sleeve wide-leg jumpsuit"
+   ]
+  },
+  {
+   "id": "reopen",
+   "what": "Reopen the saved look: the same pieces and faces return",
+   "scheduledS": 86,
+   "atS": 114,
+   "label": "Long-sleeve wide-leg jumpsuit",
+   "want": "Long-sleeve wide-leg jumpsuit",
+   "ok": true,
+   "worn": [
+    "n-tee:side2",
+    "n-sleeves:side2",
+    "n-shorts:side1",
+    "n-wide:side1"
+   ],
+   "sameAsSaved": true
+  }
+ ],
+ "modelCalls": [
+  {
+   "n": 1,
+   "t": 69.3,
+   "said": "Swap the skirt for trousers.",
+   "tools": 14,
+   "system": 6977,
+   "chars": 7144,
+   "lastResult": "",
+   "answer": "website_get_studio_state {}"
+  },
+  {
+   "n": 2,
+   "t": 69.6,
+   "said": "Swap the skirt for trousers.",
+   "tools": 14,
+   "system": 6977,
+   "chars": 31505,
+   "lastResult": "get_studio_state succeeded: look: Long-sleeve midi dress",
+   "answer": "website_change_outfit {\"do\":\"remove\",\"piece\":\"n-mini\"}"
+  },
+  {
+   "n": 3,
+   "t": 70.3,
+   "said": "Swap the skirt for trousers.",
+   "tools": 14,
+   "system": 6977,
+   "chars": 40571,
+   "lastResult": "change_outfit succeeded: Mini is off, and the midi length with it. They wait under Can attach.",
+   "answer": "website_change_outfit {\"do\":\"attach\",\"piece\":\"n-shorts\"}"
+  },
+  {
+   "n": 4,
+   "t": 71.6,
+   "said": "Swap the skirt for trousers.",
+   "tools": 14,
+   "system": 6977,
+   "chars": 51590,
+   "lastResult": "change_outfit succeeded: Shorts zipped on.",
+   "answer": "website_change_outfit {\"do\":\"attach\",\"piece\":\"n-trouser\"}"
+  },
+  {
+   "n": 5,
+   "t": 72.9,
+   "said": "Swap the skirt for trousers.",
+   "tools": 14,
+   "system": 6977,
+   "chars": 65187,
+   "lastResult": "change_outfit succeeded: Slim ankle legs zipped on.",
+   "answer": "Done: I unzipped the mini (its midi length came off with it), zipped on the Ink shorts and then the slim ankle legs. With the Ink top and sleeves it reads as a long-sleeve jumpsuit."
+  },
+  {
+   "n": 6,
+   "t": 86.2,
+   "said": "Make these wide-leg trousers.",
+   "tools": 14,
+   "system": 6977,
+   "chars": 7417,
+   "lastResult": "",
+   "answer": "website_get_studio_state {}"
+  },
+  {
+   "n": 7,
+   "t": 86.4,
+   "said": "Make these wide-leg trousers.",
+   "tools": 14,
+   "system": 6977,
+   "chars": 32625,
+   "lastResult": "get_studio_state succeeded: look: Long-sleeve jumpsuit",
+   "answer": "website_change_outfit {\"do\":\"remove\",\"piece\":\"n-trouser\"}"
+  },
+  {
+   "n": 8,
+   "t": 87.1,
+   "said": "Make these wide-leg trousers.",
+   "tools": 14,
+   "system": 6977,
+   "chars": 43681,
+   "lastResult": "change_outfit succeeded: Slim ankle legs are off. They wait under Can attach.",
+   "answer": "website_change_outfit {\"do\":\"attach\",\"piece\":\"n-wide\"}"
+  },
+  {
+   "n": 9,
+   "t": 89.7,
+   "said": "Make these wide-leg trousers.",
+   "tools": 14,
+   "system": 6977,
+   "chars": 57249,
+   "lastResult": "change_outfit succeeded: Same shorts, new legs. Wide legs zipped on.",
+   "answer": "Same shorts, new legs: I unzipped the slim ankle legs and zipped on the wide legs."
+  }
+ ],
+ "errors": [],
+ "missing": [
+  "Failed to load resource: the server responded with a status of 404 (Not Found)",
+  "Failed to load resource: the server responded with a status of 404 (Not Found)",
+  "Failed to load resource: the server responded with a status of 404 (Not Found)"
+ ],
+ "sideways": [],
+ "totalS": 114,
+ "ok": true,
+ "frames": "timing run: no frames"
+}

@@ -69,11 +69,13 @@ const LOOK = {
   slimTrousers: [w('n-tee'), w('n-shorts'), w('n-trouser')],
 };
 
+// The sleeve frames are caught late in the slide (C5A): since C4A the sleeves slide along each arm,
+// and earlier than about 240 ms (sleeve 6+ cm out) the bent forearm shows through the sleeve.
 // Each still: how the figure is dressed (wear), what happens before the shot (attach / swap caught at
 // `at` ms into the move), the camera, and its words. pair: two shots side by side in one frame.
 const HERO = [
   { name: 'tee-mini', wear: LOOK.teeMini, alt: 'Tee + mini: the Pearl crew top over the Ink mini, full length on the clay figure.' },
-  { name: 'sleeves-on', wear: LOOK.teeMini, attach: 'n-sleeves', at: 150, alt: 'The Pearl long sleeves sliding up the arms to zip onto the crew top at the cap, the zip lit.' },
+  { name: 'sleeves-on', wear: LOOK.teeMini, attach: 'n-sleeves', at: 280, alt: 'The Pearl long sleeves sliding up the arms to zip onto the crew top at the cap, the zip lit.' },
   { name: 'midi-on', wear: LOOK.sleevesMini, attach: 'n-midi', at: 170, alt: 'The Ink midi length sliding up to zip onto the mini 36 cm below the waist.' },
   { name: 'midi-dress', wear: LOOK.midiDress, alt: 'The crew top and sleeves turned to Ink over the Ink mini and midi: a long-sleeve midi dress.' },
   { name: 'apart', wear: LOOK.midiDress, apart: true, alt: 'Pieces apart: the crew top, two sleeves, the mini and the midi length unzipped and lifted clear, a fine tonal zip at each join.' },
@@ -83,7 +85,7 @@ const HERO = [
   { name: 'evening', wear: LOOK.evening, alt: 'The waistcoat turned to Oxblood over the Ink mini with the knee length zipped on: waistcoat and pencil skirt.' },
 ];
 const HOW = [
-  { name: 'how-zip-on', wear: LOOK.teeMini, attach: 'n-sleeves', at: 150, framing: UPPER, yawDeg: 20, alt: 'Close up: a Pearl sleeve sliding up to the crew top cap, its tonal zip lit.' },
+  { name: 'how-zip-on', wear: LOOK.teeMini, attach: 'n-sleeves', at: 240, framing: UPPER, yawDeg: 20, alt: 'Close up: a Pearl sleeve sliding up to the crew top cap, its tonal zip lit.' },
   { name: 'how-snap', pair: [{ wear: LOOK.teeMini }, { wear: LOOK.inkTeeMini }], alt: 'Left, the Pearl crew top over the Ink mini: separates. Right, the same top turned to Ink: one colour, a mini dress.' },
   { name: 'how-new-shape', wear: LOOK.slimTrousers, swap: ['n-trouser', 'n-wide'], at: 850, framing: LOWER, yawDeg: 15, alt: 'The slim ankle legs are off; the wide legs slide up to zip onto the same Ink shorts.' },
   { name: 'how-reverse', pair: [{ wear: LOOK.camelWaistcoat }, { wear: LOOK.evening }], alt: 'The same waistcoat on its Camel face, then turned inside out to its Oxblood face, over the Ink pencil skirt.' },
@@ -108,11 +110,21 @@ def fit(im, lim, fmt, q0, alpha=False):
             return buf, q
         q -= 6
 def cutout(png, key):
+    # alpha from the largest channel difference to the key, not its luminance: Camel against the teal
+    # key differs mostly in red (luminance of the difference about 41), so a luminance key left the
+    # Camel waistcoat half transparent and greyed (C5A fix)
     im = Image.open(png).convert('RGB')
     k = Image.new('RGB', im.size, key)
-    d = ImageChops.difference(im, k).convert('L')
+    r, g, b = ImageChops.difference(im, k).split()
+    d = ImageChops.lighter(ImageChops.lighter(r, g), b)
     a = d.point(lambda v: 0 if v < 18 else (255 if v > 60 else int((v - 18) * 255 / 42)))
-    out = im.copy(); out.putalpha(a)
+    # take the key's colour back out of the soft edge (c = a * fg + (1 - a) * key)
+    al = list(a.getdata()); kc = Image.new('RGB', (1, 1), key).getpixel((0, 0))
+    ch = []
+    for band, kv in zip(im.split(), kc):
+        band.putdata([v if t >= 250 or t == 0 else max(0, min(255, round((v - (1 - t / 255) * kv) * 255 / t))) for v, t in zip(band.getdata(), al)])
+        ch.append(band)
+    out = Image.merge('RGB', ch); out.putalpha(a)
     return out
 out = []
 for it in job['items']:

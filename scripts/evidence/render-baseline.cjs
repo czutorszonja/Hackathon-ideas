@@ -7,8 +7,8 @@
 //
 // It exports studio/ exactly as it was at --commit (git archive, so the working tree and any later
 // merge do not matter), swaps ONLY that tree's CAMERA_PRESETS for the luxe presets recorded in
-// scripts/evidence/shots.json (the "maincam" spec: same lens and framing as the luxe stage that
-// renders Lode), serves it on a local port, sets the shared figure (175/87/65/93, hipDepth 20) and
+// scripts/evidence/shots.json (the "maincam" spec: same lens and framing as the luxe stage of
+// wave 1, the earlier hero look; history only since the capsule), serves it on a local port, sets the shared figure (175/87/65/93, hipDepth 20) and
 // renders the baseline look (shots.json baseline.pieces, main's nearest look to the hero) through
 // that tree's own renderLookShots with the four shots of shots.json: front, three-quarter, back and
 // hip detail. Each is written as <out>/baseline[-grey]-<key>.jpg, and <out>/baseline.json records

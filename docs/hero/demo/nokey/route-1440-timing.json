@@ -1,0 +1,183 @@
+{
+ "mode": "nokey",
+ "size": "1440",
+ "startedAt": "2026-12-05T06:34:06.600Z",
+ "steps": [
+  {
+   "id": "home",
+   "what": "Home: the headline, the hero loop and the 6 x 8 garment grid",
+   "scheduledS": 0,
+   "atS": 1.6,
+   "label": null,
+   "want": null,
+   "ok": true
+  },
+  {
+   "id": "try-sample",
+   "what": "Tap Try the sample",
+   "scheduledS": 6,
+   "atS": 9.3,
+   "label": "Tee + mini",
+   "want": "Tee + mini",
+   "ok": true
+  },
+  {
+   "id": "long-sleeves",
+   "what": "Attach Long sleeves (shelf, Sleeves row)",
+   "scheduledS": 14,
+   "atS": 19.7,
+   "label": "Long-sleeve top + mini",
+   "want": "Long-sleeve top + mini",
+   "ok": true,
+   "msg": "Long sleeves zipped on."
+  },
+  {
+   "id": "midi",
+   "what": "Attach Midi length (shelf, Skirt lengths row)",
+   "scheduledS": 20,
+   "atS": 27.2,
+   "label": "Long-sleeve top + midi skirt",
+   "want": "Long-sleeve top + midi skirt",
+   "ok": true,
+   "msg": "Midi length zipped on."
+  },
+  {
+   "id": "reverse-top",
+   "what": "Reverse the crew top to Ink (Pieces in this look)",
+   "scheduledS": 26,
+   "atS": 35.4,
+   "label": "Long-sleeve top + midi skirt",
+   "want": "Long-sleeve top + midi skirt",
+   "ok": true,
+   "msg": "Same piece, second face."
+  },
+  {
+   "id": "reverse-sleeves",
+   "what": "Reverse the sleeves to Ink: the dress",
+   "scheduledS": 29,
+   "atS": 46.1,
+   "label": "Long-sleeve midi dress",
+   "want": "Long-sleeve midi dress",
+   "ok": true,
+   "worn": [
+    "n-tee:side2",
+    "n-mini:side1",
+    "n-sleeves:side2",
+    "n-midi:side1"
+   ]
+  },
+  {
+   "id": "apart",
+   "what": "Pieces apart",
+   "scheduledS": 33,
+   "atS": 52.4,
+   "label": "4 pieces",
+   "want": "4 pieces",
+   "ok": true,
+   "tags": [
+    "Crew top · Ink",
+    "Mini · Ink",
+    "Long sleeves · Ink",
+    "Midi length · Ink"
+   ]
+  },
+  {
+   "id": "apart-closed",
+   "what": "Pieces apart again: closed",
+   "scheduledS": 37,
+   "atS": 59,
+   "label": "Long-sleeve midi dress",
+   "want": "Long-sleeve midi dress",
+   "ok": true
+  },
+  {
+   "id": "ask-swap",
+   "what": "Ask: \"Swap the skirt for trousers.\"",
+   "scheduledS": 38,
+   "atS": 74.6,
+   "label": "Long-sleeve jumpsuit",
+   "want": "Long-sleeve jumpsuit",
+   "ok": true,
+   "reply": "Prepared example: Skirt off, trousers on: I unzipped the mini and its midi length and zipped on the shorts and the slim ankle legs. That's styling: nothing was recut.",
+   "steps": [
+    "Read the pieces on the figure and under Can attach.",
+    "Mini is off, and the midi length with it. They wait under Can attach.",
+    "Shorts zipped on.",
+    "Slim ankle legs zipped on."
+   ]
+  },
+  {
+   "id": "ask-wide",
+   "what": "Ask: \"Make these wide-leg trousers.\"",
+   "scheduledS": 55,
+   "atS": 87.5,
+   "label": "Long-sleeve wide-leg jumpsuit",
+   "want": "Long-sleeve wide-leg jumpsuit",
+   "ok": true,
+   "reply": "Prepared example: Same shorts, new legs: I unzipped the slim ankle legs and zipped on the wide legs.",
+   "between": null,
+   "steps": [
+    "Read the pieces on the figure and under Can attach.",
+    "Slim ankle legs are off. They wait under Can attach.",
+    "Same shorts, new legs. Wide legs zipped on."
+   ]
+  },
+  {
+   "id": "save",
+   "what": "Save it as \"Weekend\" (typed: save it as Weekend)",
+   "scheduledS": 72,
+   "atS": 95.8,
+   "label": "Long-sleeve wide-leg jumpsuit",
+   "want": "Long-sleeve wide-leg jumpsuit",
+   "ok": true,
+   "reply": "Prepared example: Saved as Weekend. Reopen it from Your looks, or say \"open Weekend\".",
+   "saved": [
+    "Weekend"
+   ]
+  },
+  {
+   "id": "new-tab",
+   "what": "Open the Studio in a new tab (a fresh Create: Tee + mini; saved looks stay in this browser)",
+   "scheduledS": 78,
+   "atS": 99.1,
+   "label": "Tee + mini",
+   "want": "Tee + mini",
+   "ok": true
+  },
+  {
+   "id": "your-looks",
+   "what": "Open Your looks",
+   "scheduledS": 82,
+   "atS": 99.6,
+   "label": "Tee + mini",
+   "want": "Tee + mini",
+   "ok": true,
+   "list": [
+    "Weekend"
+   ]
+  },
+  {
+   "id": "reopen",
+   "what": "Reopen the saved look: the same pieces and faces return",
+   "scheduledS": 86,
+   "atS": 106.6,
+   "label": "Long-sleeve wide-leg jumpsuit",
+   "want": "Long-sleeve wide-leg jumpsuit",
+   "ok": true,
+   "worn": [
+    "n-tee:side2",
+    "n-sleeves:side2",
+    "n-shorts:side1",
+    "n-wide:side1"
+   ],
+   "sameAsSaved": true
+  }
+ ],
+ "modelCalls": [],
+ "errors": [],
+ "missing": [],
+ "sideways": [],
+ "totalS": 106.6,
+ "ok": true,
+ "frames": "timing run: no frames"
+}
