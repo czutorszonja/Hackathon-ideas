@@ -21,7 +21,7 @@
 // textures hold the plain ground colour with a chrome finish, and `ready` resolves once
 // the real tile is in place.
 
-import { drawFabricRelief, FABRIC_FINISHES } from './luxe-materials.js';
+import { drawFabricRelief, drawFabricNormal, FABRIC_FINISHES } from './luxe-materials.js';
 
 /**
  * How each face catches the light (the 3D preview's per-face material parameters).
@@ -574,18 +574,35 @@ const fabricCache = new Map();
 /**
  * A luxe fabric face (satin, duchess, leather, crepe, organza): { map: null, fx: null, bump,
  * periodCm, bumpPeriodCm, finish, ready } or null without a document. The face colour is a tint.
+ * (C2B) A finish with a normal tile (luxe-materials NORMAL_FABRICS: wool crepe) also carries
+ * normal (the micro relief, tangent space, linear), rough (R albedo mottle, G roughness), hand
+ * (the shared 30 cm hand normal), each with its own repeat (uv is cloth cm), mipmapped and with
+ * the anisotropy asked for (the stage asks at most 8 on a desktop, 4 on a phone), and
+ * normalPeriodCm, roughPeriodCm, handPeriodCm.
  */
 function fabricTextures(print, THREE, anisotropy) {
   if (!hasCanvas() || !THREE) return null;
   if (fabricCache.has(print)) return fabricCache.get(print);
   const d = drawFabricRelief(print);
   if (!d) return null;
-  const t = new THREE.CanvasTexture(d.bump);
-  t.colorSpace = THREE.NoColorSpace;
-  t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.repeat.set(1 / d.periodCm, 1 / d.periodCm);
-  t.anisotropy = anisotropy;
+  const tex = (canvas, period) => {
+    const t = new THREE.CanvasTexture(canvas);
+    t.colorSpace = THREE.NoColorSpace;
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(1 / period, 1 / period);
+    t.anisotropy = anisotropy;
+    t.generateMipmaps = true;
+    return t;
+  };
+  const t = tex(d.bump, d.periodCm);
   const entry = { map: null, fx: null, bump: t, periodCm: d.periodCm, bumpPeriodCm: d.periodCm, finish: FINISHES[print], placeholder: false, fabric: true };
+  const n = drawFabricNormal(print);
+  if (n) {
+    Object.assign(entry, {
+      normal: tex(n.normal, n.periodCm), rough: tex(n.rough, n.roughPeriodCm), hand: tex(n.hand, n.handPeriodCm),
+      normalPeriodCm: n.periodCm, roughPeriodCm: n.roughPeriodCm, handPeriodCm: n.handPeriodCm,
+    });
+  }
   entry.ready = Promise.resolve(entry);
   fabricCache.set(print, entry);
   return entry;

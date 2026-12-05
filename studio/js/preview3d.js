@@ -15,17 +15,31 @@ import { buildOutfit, bodyGirths, changedGirths, outfitFitReport, prepareMotion,
 import { finishTextures, finishesReady, FINISHES, ALL_FINISHES, reliefMetal } from './chrome-prints.js';
 import { softboxEnvironment, makeBackdrop } from './luxe-studio.js';
 import { applyFigureSurface, figureGeometryParam, normalizeFigure } from './display-figure.js';
+import { pieceByUid } from './capsule.js';
 
 const MANNEQUIN_COLOR = '#7E6A5E'; // the capsule: a warm mid clay (L* 47), medium-toned, clear of camel (59), pearl (90) and ink (8)
 const SCAN_COLOR = '#D6D1CA';      // neutral matte for body scans
 // The capsule: swatch hex -> stage albedo, measured so the rendered cloth reads as
 // the swatch. Ink is lifted (folds and seams read, not a flat black), Oxblood deepened and browned
 // (it rendered cherry), Camel browned and desaturated (it rendered mustard), Pearl a touch cooler.
-const STAGE_ALBEDO = Object.freeze({
-  '#16181C': '#36373C', // Ink
-  '#581213': '#5E3A3B', // Oxblood (round 3: deeper and browner; it still read cherry)
-  '#A47B52': '#AE8B6A', // Camel
-  '#E6E3DE': '#F1F4F6', // Pearl
+// (C2B) slightly richer than method A (the founder preferred A's colour to Blender's faded look),
+// recalibrated for the new light (full room light on the cloth, vertex AO in the folds): Camel
+// browner and a touch more saturated (never mustard), Ink deep with readable folds, Pearl clean
+// (neither cream nor chalk), Oxblood a deep burgundy-brown.
+export const STAGE_ALBEDO = Object.freeze({
+  '#16181C': '#212328', // Ink
+  '#581213': '#432A27', // Oxblood
+  '#A47B52': '#93775F', // Camel
+  '#E6E3DE': '#E9EAE8', // Pearl
+});
+/**
+ * (C2B, shading.md §3.2) the stage's calibration of a finish, over chrome-prints FINISHES: wool
+ * crepe reads as matte wool, not rubber: specular 0.9 (F0 about 0.036, a wool fibre), a broad
+ * sheen in the face's own colour that dark faces keep (black wool's signature is its sheen rim),
+ * and the normal path (micro + hand normal, Toksvig, mottle) at normalScale.
+ */
+export const CLOTH_CALIBRATION = Object.freeze({
+  crepe: Object.freeze({ rough: 0.86, spec: 0.9, sheen: 0.7, sheenRough: 0.55, normalScale: 0.35, hand: 1, mottle: 1, roughTile: 1 }),
 });
 const DEFAULT_FABRIC = { color: '#adb1b6', sheen: 0.35, pattern: null };
 const MOTIONS = ['still', 'sway', 'walk'];
@@ -48,15 +62,17 @@ export const CAMERA_PRESETS = Object.freeze({
  * the key casts the contact shadow.
  */
 export const LIGHT_PRESETS = Object.freeze({
-  studio: Object.freeze({ hemi: 0.15, key: 1.9, rim: 1.0, fill: 0.2, env: 1.0, exposure: 1.0 }),
-  rim: Object.freeze({ hemi: 0.12, key: 1.25, rim: 2.0, fill: 0.15, env: 0.9, exposure: 1.02 }),
-  soft: Object.freeze({ hemi: 0.3, key: 0.9, rim: 0.6, fill: 0.4, env: 1.15, exposure: 1.02 }),
+  // (C2B) the hemisphere fill is at most 0.05: unshadowed, unoccluded light that no AO can touch
+  studio: Object.freeze({ hemi: 0.05, key: 1.9, rim: 1.0, fill: 0.2, env: 1.0, exposure: 1.0 }),
+  rim: Object.freeze({ hemi: 0.05, key: 1.25, rim: 2.0, fill: 0.15, env: 0.9, exposure: 1.02 }),
+  soft: Object.freeze({ hemi: 0.05, key: 0.9, rim: 0.6, fill: 0.4, env: 1.15, exposure: 1.02 }),
   // soft side light (BUILD C1): a soft key from camera-right front (52 degrees round from the
   // front view, 40 degrees up), so the wearer-left hip is lit and raked; fill 0.3 at most of the
   // key's side; the softbox room is turned with the key (envYawDeg) and dimmed, so its own big
   // panel does not fill the shadow side back in. Fixed in the world: every same-side comparison
-  // is lit the same way.
-  'soft-side': Object.freeze({ hemi: 0.1, key: 2.3, rim: 0.4, fill: 0.3, env: 0.62, exposure: 1.0, keyAzDeg: 52, keyElDeg: 40, envYawDeg: 97 }),
+  // is lit the same way. (C2B: env 0.62 -> 0.5 with the full room light on the cloth, so matte
+  // still reads about L* 50.)
+  'soft-side': Object.freeze({ hemi: 0.05, key: 2.3, rim: 0.4, fill: 0.3, env: 0.5, exposure: 1.0, keyAzDeg: 52, keyElDeg: 40, envYawDeg: 97 }),
 });
 /** Where the key stands when a light preset does not say (high front left, as the studio light). */
 const KEY_POS = Object.freeze([-85, 300, 230]);
@@ -168,6 +184,14 @@ function weaveBumpTexture() {
 
 // finishes whose reflections show every dent: no weave bump, smoothed normals, roughness clamped
 const SHINY = new Set(['chrome', 'holo', 'flow', 'silver', 'gold']);
+/** A finish's stage light: chrome-prints FINISHES with the stage calibration over it (CLOTH_CALIBRATION). */
+export function finishLight(print) {
+  const f = FINISHES[print] || FINISHES.plain;
+  const cal = CLOTH_CALIBRATION[print];
+  return cal ? { ...f, ...cal, calibrated: true } : f;
+}
+/** How much of the vertex AO also reaches the key's direct diffuse (the rest: indirect light only). */
+const AO_DIRECT = 0.35;
 
 /**
  * Laplacian smoothing of a cloth mesh's normals over its triangles (in place): each pass sets a
@@ -264,6 +288,22 @@ export function meshGroups(mesh) {
 }
 
 /** Polylines of one join ring ({row} closed; {front, back, points, polyline} open) as [[x,y,z]...] lists. */
+/**
+ * (C2B, K7) A module mesh's soft AO per vertex (garment-mesh `aoShade`, in [0.55, 1]) as a
+ * Float32Array of one value per vertex, clamped to [0, 1]; null when missing or the wrong length
+ * (the shader then compiles without it: no AO, never black).
+ */
+export function aoShadeOf(mesh) {
+  if (!mesh || !mesh.positions) return null;
+  const a = mesh.aoShade || (mesh.attributes && mesh.attributes.aoShade);
+  const arr = a && (a.array || a);
+  const n = mesh.positions.length / 3;
+  if (!arr || typeof arr.length !== 'number' || arr.length !== n) return null;
+  const out = new Float32Array(n);
+  for (let i = 0; i < n; i++) { const v = Number(arr[i]); out[i] = Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : 1; }
+  return out;
+}
+
 export function ringPolylines(ring) {
   if (!ring || typeof ring !== 'object') return [];
   const pts = (a) => {
@@ -644,6 +684,7 @@ function fitOnlyController(opts = {}) {
     snapshot: (o) => (typeof o === 'string' ? Promise.resolve(null) : null),
     setOutline: () => false,
     renderShot: () => null,
+    explodeLook: () => Promise.resolve([]),
     setPose: () => false,
     renderLookShots: () => [],
     renderSwatch: () => null,
@@ -654,6 +695,136 @@ function fitOnlyController(opts = {}) {
 }
 
 function clampDelta(d) { return THREE.MathUtils.clamp(Number(d) || 0, -30, 30); }
+
+/**
+ * (C2B, shading.md §3.3) the display figure's shader: the cavity AO baked per body in mannequin.js
+ * (aoShade: armpits, under the bust, between the legs) times the ring shade the stage writes after
+ * every outfit build (ringShade: the skin just outside a neckline, armhole or hem darkens, a contact
+ * shadow), both in the indirect light and a share of the direct; and a faint gesso normal (0.3 cm,
+ * scale 0.25) that fades out before it can shimmer. Both attributes always exist on the stage
+ * figure (ensureFigureAttributes); a geometry without them falls back to 1 (SZ_FIG_AO undefined).
+ */
+function figureShader(mat) {
+  mat.defines = { ...(mat.defines || {}), SZ_FIG_AO: '', SZ_GESSO: '' };
+  mat.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute float aoShade;\nattribute float ringShade;\nvarying float vSzAo;\nvarying vec3 vSzObj;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\n  vSzAo = aoShade * ringShade;\n  vSzObj = position;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', [
+        '#include <common>',
+        'varying float vSzAo;',
+        'varying vec3 vSzObj;',
+        'float szH3( vec3 p ) { p = fract( p * 0.3183099 + 0.1 ); p *= 17.0; return fract( p.x * p.y * p.z * ( p.x + p.y + p.z ) ); }',
+        'float szN3( vec3 x ) { vec3 i = floor( x ); vec3 f = fract( x ); f = f * f * ( 3.0 - 2.0 * f );',
+        '  return mix( mix( mix( szH3( i ), szH3( i + vec3( 1, 0, 0 ) ), f.x ), mix( szH3( i + vec3( 0, 1, 0 ) ), szH3( i + vec3( 1, 1, 0 ) ), f.x ), f.y ),',
+        '    mix( mix( szH3( i + vec3( 0, 0, 1 ) ), szH3( i + vec3( 1, 0, 1 ) ), f.x ), mix( szH3( i + vec3( 0, 1, 1 ) ), szH3( i + vec3( 1, 1, 1 ) ), f.x ), f.y ), f.z ); }',
+      ].join('\n'))
+      .replace('#include <normal_fragment_maps>', [
+        '#include <normal_fragment_maps>',
+        '#ifdef SZ_GESSO',
+        '  {',
+        '    vec3 szQ = vSzObj / 0.3;',
+        '    float szFw = length( fwidth( szQ ) );',
+        '    float szAmp = 0.04 * ( 1.0 - smoothstep( 0.1, 0.3, szFw ) );',
+        '    if ( szAmp > 0.0 ) {',
+        '      vec3 szG = vec3( szN3( szQ ), szN3( szQ + vec3( 17.3, 5.1, 0.0 ) ), szN3( szQ + vec3( 0.0, 31.7, 9.2 ) ) ) - 0.5;',
+        '      vec3 szV = normalize( ( viewMatrix * vec4( szG, 0.0 ) ).xyz );',
+        '      normal = normalize( normal + szAmp * ( szV - normal * dot( szV, normal ) ) );',
+        '    }',
+        '  }',
+        '#endif',
+      ].join('\n'))
+      .replace('#include <aomap_fragment>', [
+        '#include <aomap_fragment>',
+        '#ifdef SZ_FIG_AO',
+        '  {',
+        '    float szAo = clamp( vSzAo, 0.0, 1.0 );',
+        '    reflectedLight.indirectDiffuse *= szAo;',
+        '    float szDotNV = saturate( dot( geometryNormal, geometryViewDir ) );',
+        '    reflectedLight.indirectSpecular *= computeSpecularOcclusion( szDotNV, szAo, material.roughness );',
+        '#ifdef USE_SHEEN',
+        '    sheenSpecularIndirect *= szAo;',
+        '#endif',
+        '    reflectedLight.directDiffuse *= mix( 1.0, szAo, 0.5 );',
+        '  }',
+        '#endif',
+      ].join('\n'));
+  };
+  mat.customProgramCacheKey = () => 'szugar-figure-ao-gesso';
+  return mat;
+}
+
+/** The figure's AO attributes: a geometry without aoShade (cavity) or ringShade (contact) gets ones. */
+function ensureFigureAttributes(geo) {
+  const n = geo && geo.attributes && geo.attributes.position ? geo.attributes.position.count : 0;
+  if (!n) return;
+  for (const name of ['aoShade', 'ringShade']) {
+    const a = geo.attributes[name];
+    if (!a || a.count !== n) geo.setAttribute(name, new THREE.BufferAttribute(new Float32Array(n).fill(1), 1));
+  }
+}
+
+/**
+ * (C2B) The skin next to a garment's open edge darkens (a neckline, an armhole, a hem): for every
+ * figure vertex, the distance to the nearest open-edge vertex of the cloth (a spatial hash of
+ * cells), shade = mix(0.7, 1, smoothstep(0.2, 2.6 cm, d)). Writes into `out` (Float32Array, one per
+ * figure vertex). edges: [{positions (Float32Array xyz), verts (Uint32Array of open-edge vertex
+ * ids)}]. Pure (exported for the tests).
+ */
+export function ringShadeInto(out, figurePos, edges, { reach = 2.6, inner = 0.2, floor = 0.7 } = {}) {
+  out.fill(1);
+  const cell = reach;
+  const grid = new Map();
+  const key = (x, y, z) => `${x},${y},${z}`;
+  let any = false;
+  for (const e of edges || []) {
+    if (!e || !e.positions || !e.verts) continue;
+    for (const v of e.verts) {
+      const x = e.positions[3 * v]; const y = e.positions[3 * v + 1]; const z = e.positions[3 * v + 2];
+      if (!Number.isFinite(x + y + z)) continue;
+      const k = key(Math.floor(x / cell), Math.floor(y / cell), Math.floor(z / cell));
+      let arr = grid.get(k);
+      if (!arr) grid.set(k, (arr = []));
+      arr.push(x, y, z);
+      any = true;
+    }
+  }
+  if (!any) return out;
+  const r2 = reach * reach;
+  for (let i = 0; i < out.length; i++) {
+    const x = figurePos[3 * i]; const y = figurePos[3 * i + 1]; const z = figurePos[3 * i + 2];
+    const cx = Math.floor(x / cell); const cy = Math.floor(y / cell); const cz = Math.floor(z / cell);
+    let best = r2;
+    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let c = -1; c <= 1; c++) {
+      const arr = grid.get(key(cx + a, cy + b, cz + c));
+      if (!arr) continue;
+      for (let j = 0; j < arr.length; j += 3) {
+        const dx = arr[j] - x; const dy = arr[j + 1] - y; const dz = arr[j + 2] - z;
+        const d2 = dx * dx + dy * dy + dz * dz;
+        if (d2 < best) best = d2;
+      }
+    }
+    if (best < r2) out[i] = floor + (1 - floor) * THREE.MathUtils.smoothstep(Math.sqrt(best), inner, reach);
+  }
+  return out;
+}
+
+/** The vertices on a triangle mesh's open edges (edges used by one triangle only), as a Uint32Array. */
+export function openEdgeVertices(indices) {
+  if (!indices || !indices.length) return new Uint32Array(0);
+  const count = new Map();
+  for (let t = 0; t + 2 < indices.length; t += 3) {
+    for (let e = 0; e < 3; e++) {
+      const a = indices[t + e]; const b = indices[t + ((e + 1) % 3)];
+      const k = a < b ? a * 4194304 + b : b * 4194304 + a;
+      count.set(k, (count.get(k) || 0) + 1);
+    }
+  }
+  const out = new Set();
+  for (const [k, c] of count) if (c === 1) { out.add(Math.floor(k / 4194304)); out.add(k % 4194304); }
+  return Uint32Array.from(out);
+}
 
 export function createPreview(container, opts = {}) {
   const reducedQuery = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;
@@ -718,7 +889,6 @@ export function createPreview(container, opts = {}) {
   key.shadow.bias = -0.0004;
   key.shadow.normalBias = 0.25;
   key.shadow.radius = isSmall ? 5 : 12;
-  key.shadow.blurSamples = 16;
   key.target.position.set(0, 70, 0);
   scene.add(key, key.target);
   // rim: behind right, cool white, a fine edge on shoulders and hips
@@ -751,7 +921,10 @@ export function createPreview(container, opts = {}) {
 
   // ---- body -------------------------------------------------------------------
   // the gallery form: a matte warm plaster with a soft satin bloom at grazing angles
-  const mannequinMat = new THREE.MeshPhysicalMaterial({ color: MANNEQUIN_COLOR, roughness: 0.58, metalness: 0, sheen: 0.35, sheenRoughness: 0.6, sheenColor: new THREE.Color('#ffffff'), specularIntensity: 0.6 });
+  // (C2B, shading.md §3.2) a sanded gesso, not vinyl: rougher, a softer specular and a broad warm
+  // bloom; the tone stays the capsule's warm mid clay (MANNEQUIN_COLOR)
+  const mannequinMat = new THREE.MeshPhysicalMaterial({ color: MANNEQUIN_COLOR, roughness: 0.7, metalness: 0, sheen: 0.3, sheenRoughness: 0.75, sheenColor: new THREE.Color('#fff4ea'), specularIntensity: 0.5 });
+  figureShader(mannequinMat);
   const scanMat = new THREE.MeshStandardMaterial({ color: SCAN_COLOR, roughness: 0.88, metalness: 0, side: THREE.DoubleSide });
   const mannequin = new THREE.Mesh(new THREE.BufferGeometry(), mannequinMat);
   mannequin.castShadow = true;
@@ -1004,7 +1177,8 @@ export function createPreview(container, opts = {}) {
     return { print, colors, color: f.color || colors[0] };
   }
 
-  const maxAniso = () => Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  // (C2B) anisotropic filtering: at most 8 on a desktop, 4 on a phone (grazing views of a skirt)
+  const maxAniso = () => Math.min(isSmall || coarse ? 4 : 8, renderer.capabilities.getMaxAnisotropy());
   /** A face's finish textures (shared, cached in chrome-prints.js), or null for a plain. */
   function printFor(spec) {
     // u and v are cloth centimetres (garment-mesh.js): one shared texture per face, at its
@@ -1054,6 +1228,13 @@ export function createPreview(container, opts = {}) {
       fxMap1: { value: whiteTex }, fxMap2: { value: whiteTex },
       sheenC1: { value: new THREE.Color(0, 0, 0) }, sheenC2: { value: new THREE.Color(0, 0, 0) },
       bumpK2: { value: 1 },
+      // (C2B) the normal path: the shared hand normal and the rough + mottle tile, their uv
+      // scales against the micro normal's (x hand, y rough, z the panel-scale mottle), per face
+      // (y hand, z mottle, w rough tile amounts), and the inner face's share of the micro relief
+      handMap: { value: whiteTex }, roughMap: { value: whiteTex },
+      szUvK: { value: new THREE.Vector3(0.05, 0.375, 0.052) },
+      nrm1: { value: new THREE.Vector4(0, 0, 0, 0) }, nrm2: { value: new THREE.Vector4(0, 0, 0, 0) },
+      normalK2: { value: 1 },
     };
     mat.userData.faceUniforms = u;
     mat.userData.flags = '';
@@ -1072,9 +1253,11 @@ export function createPreview(container, opts = {}) {
       Object.assign(shader.uniforms, u);
       // per-vertex faceSwap (garment-mesh.js): a princess panel or a pleat recess shows the
       // other face; geometry facing (and so lighting) is unchanged
+      // (C2B) aoShade (garment-mesh, K7): soft occlusion in [0.55, 1] per vertex; compiled in
+      // only when the geometry has it (SZ_AO), so a missing attribute reads as 1, never as black
       shader.vertexShader = shader.vertexShader
-        .replace('#include <common>', '#include <common>\nattribute float faceSwap;\nvarying float vFaceSwap;')
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\n  vFaceSwap = faceSwap;');
+        .replace('#include <common>', '#include <common>\nattribute float faceSwap;\nvarying float vFaceSwap;\n#ifdef SZ_AO\nattribute float aoShade;\nvarying float vAoShade;\n#endif')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\n  vFaceSwap = faceSwap;\n#ifdef SZ_AO\n  vAoShade = aoShade;\n#endif');
       shader.fragmentShader = shader.fragmentShader
         .replace('#include <common>', [
           '#include <common>',
@@ -1093,6 +1276,15 @@ export function createPreview(container, opts = {}) {
           'uniform vec3 sheenC1;',
           'uniform vec3 sheenC2;',
           'uniform float bumpK2;',
+          'uniform sampler2D handMap;',
+          'uniform sampler2D roughMap;',
+          'uniform vec3 szUvK;',
+          'uniform vec4 nrm1;',
+          'uniform vec4 nrm2;',
+          'uniform float normalK2;',
+          '#ifdef SZ_AO',
+          'varying float vAoShade;',
+          '#endif',
           'varying float vFaceSwap;',
           'bool szFront() { return gl_FrontFacing != ( vFaceSwap > 0.5 ); }',
         ].join('\n'))
@@ -1117,7 +1309,40 @@ export function createPreview(container, opts = {}) {
           '  roughnessFactor = mix( finF.y, fxS.g, fxOn );',
           // mirror cloth is never a perfect mirror: a near-zero roughness shows every dent
           '  if ( metalnessFactor > 0.5 || finF.z > 0.0 ) roughnessFactor = clamp( roughnessFactor, 0.07, 0.24 );',
+          // (C2B) the crepe's rough + mottle tile: the valleys of the micro relief rougher, a 2-4 %
+          // tonal mottle (fine, plus a panel-scale drift from the same tile at about 29 cm)
+          '#ifdef SZ_FABRIC',
+          '  {',
+          '    vec4 szN = szFront() ? nrm1 : nrm2;',
+          '    vec4 szR = texture2D( roughMap, vNormalMapUv * szUvK.y );',
+          '    float szBig = texture2D( roughMap, vNormalMapUv * szUvK.z + vec2( 0.37, 0.61 ) ).r;',
+          '    diffuseColor.rgb *= 1.0 + ( ( szR.r - 0.5 ) * 0.06 + ( szBig - 0.5 ) * 0.07 ) * szN.z;',
+          '    roughnessFactor = clamp( roughnessFactor + ( szR.g - 0.5 ) * 0.14 * szN.w, 0.05, 1.0 );',
+          '  }',
+          '#endif',
+          // (C2B) Toksvig specular anti-aliasing: where the micro normal minifies, its lost variance
+          // (the mip-averaged normal grows shorter) widens the highlight instead of vanishing, so
+          // distant wool reads soft, not plastic
+          '#ifdef SZ_TOKSVIG',
+          '  {',
+          '    vec3 szRaw = texture2D( normalMap, vNormalMapUv ).xyz * 2.0 - 1.0;',
+          '    float szNl = mix( 1.0, clamp( length( szRaw ), 0.001, 1.0 ), clamp( normalScale.x * ( szFront() ? 1.0 : normalK2 ), 0.0, 1.0 ) );',
+          '    float szA2 = roughnessFactor * roughnessFactor;',
+          '    float szS = 2.0 / max( szA2 * szA2, 1e-4 );',
+          '    float szFt = szNl / ( szNl + szS * ( 1.0 - szNl ) );',
+          '    roughnessFactor = clamp( sqrt( sqrt( 2.0 / ( szFt * szS ) ) ), roughnessFactor, 1.0 );',
+          '  }',
+          '#endif',
         ].join('\n'))
+        // (C2B) the normal path: the micro normal at normalScale (the inner face takes normalK2 of
+        // it), plus the shared hand normal, UDN-blended (partial derivatives added)
+        .replace('#include <normal_fragment_maps>', THREE.ShaderChunk.normal_fragment_maps
+          .replace('mapN.xy *= normalScale;', [
+            'mapN.xy *= normalScale * ( szFront() ? 1.0 : normalK2 );',
+            '#ifdef SZ_FABRIC',
+            '  mapN.xy += ( texture2D( handMap, vNormalMapUv * szUvK.x ).xy * 2.0 - 1.0 ) * ( szFront() ? nrm1.y : nrm2.y );',
+            '#endif',
+          ].join('\n')))
         .replace('#include <lights_physical_fragment>', [
           lightsChunk,
           // a matte wool reflects less than a silk fibre; metals keep their colour
@@ -1133,10 +1358,23 @@ export function createPreview(container, opts = {}) {
           '  material.sheenRoughness = clamp( extF.y, 0.07, 1.0 );',
           '#endif',
         ].join('\n'))
-        // cloth keeps its form under the bright room: a little less ambient light off the walls
-        .replace('#include <lights_fragment_maps>', [
-          '#include <lights_fragment_maps>',
-          '  if ( metalnessFactor < 0.3 ) iblIrradiance *= 0.7;',
+        // (C2B) the room light is no longer dimmed everywhere (the old iblIrradiance *= 0.7): the
+        // vertex AO darkens only the occluded cloth, in the indirect diffuse, sheen and specular
+        .replace('#include <aomap_fragment>', [
+          '#include <aomap_fragment>',
+          '#ifdef SZ_AO',
+          '  {',
+          '    float szAo = clamp( vAoShade, 0.0, 1.0 );',
+          '    reflectedLight.indirectDiffuse *= szAo;',
+          '    float szDotNV = saturate( dot( geometryNormal, geometryViewDir ) );',
+          '    reflectedLight.indirectSpecular *= computeSpecularOcclusion( szDotNV, szAo, material.roughness );',
+          '#ifdef USE_SHEEN',
+          '    sheenSpecularIndirect *= szAo;',
+          '#endif',
+          // a deep fold or a lap is out of the soft key's reach too (its shadow map is too soft to see it)
+          '    reflectedLight.directDiffuse *= mix( 1.0, szAo, SZ_AO_DIRECT );',
+          '  }',
+          '#endif',
         ].join('\n'));
     };
     mat.customProgramCacheKey = () => `szugar-two-faced-cloth-${mat.userData.flags}`;
@@ -1166,8 +1404,8 @@ export function createPreview(container, opts = {}) {
     u.map2.value = t2;
     // the shader takes the outer texture's uv transform; rescale for the inner one
     u.uvScale2.value.set(t2.repeat.x / (t1.repeat.x || 1), t2.repeat.y / (t1.repeat.y || 1));
-    const f1 = FINISHES[outerSpec.print] || FINISHES.plain;
-    const f2 = FINISHES[innerSpec.print] || FINISHES.plain;
+    const f1 = finishLight(outerSpec.print);
+    const f2 = finishLight(innerSpec.print);
     u.tint1.value.set(p1 && p1.map ? '#ffffff' : faceTint(outerSpec, f1));
     u.tint2.value.set(p2 && p2.map ? '#ffffff' : faceTint(innerSpec, f2));
     u.fin1.value.set(f1.metal, f1.rough, f1.irid, f1.coat);
@@ -1177,8 +1415,16 @@ export function createPreview(container, opts = {}) {
     u.fxMap1.value = (p1 && p1.fx) || whiteTex; u.fxOn1.value = p1 && p1.fx ? 1 : 0;
     u.fxMap2.value = (p2 && p2.fx) || whiteTex; u.fxOn2.value = p2 && p2.fx ? 1 : 0;
     // sheen: the face's own colour lifted towards white (a dark cloth glows less than a pale one)
+    // (C2B) a calibrated cloth (wool crepe): mix(albedo, white, 0.35), never reduced for a dark
+    // face (black wool's sheen rim is what makes it read as wool; dark faces x1.15), a pale face
+    // held back a little so Pearl stays clean, not chalky
     const sheenOf = (spec, f, target) => {
       const col = new THREE.Color(faceTint(spec, f));
+      if (f.calibrated) {
+        const l = lumOf(col);
+        target.copy(col).lerp(WHITE, 0.35).multiplyScalar(f.sheen * (l < 0.1 ? 1.15 : 1 - 0.4 * THREE.MathUtils.smoothstep(l, 0.35, 0.85)));
+        return;
+      }
       target.copy(col).lerp(WHITE, 0.5).multiplyScalar(f.sheen * (1 - 0.55 * Math.min(1, lumOf(col) * 1.6)));
     };
     sheenOf(outerSpec, f1, u.sheenC1.value); sheenOf(innerSpec, f2, u.sheenC2.value);
@@ -1196,15 +1442,40 @@ export function createPreview(container, opts = {}) {
     mat.anisotropy = aniso ? 1 : 0;
     mat.transparent = sheer;
     mat.depthWrite = true;
-    const flags = `${irid ? 'i' : ''}${coat ? 'c' : ''}${sheen ? 's' : ''}${fx ? 'f' : ''}${aniso ? 'a' : ''}${sheer ? 't' : ''}`;
-    if (flags !== mat.userData.flags) { mat.userData.flags = flags; mat.needsUpdate = true; }
+    // (C2B) the normal path: the outer face has a normal tile (wool crepe); else the bump path
+    const nrm = !!(p1 && p1.normal && f1.normalScale > 0);
+    const ao = !!mat.userData.ao;
+    const flags = `${irid ? 'i' : ''}${coat ? 'c' : ''}${sheen ? 's' : ''}${fx ? 'f' : ''}${aniso ? 'a' : ''}${sheer ? 't' : ''}${nrm ? 'n' : ''}${ao ? 'o' : ''}`;
+    if (flags !== mat.userData.flags) {
+      mat.userData.flags = flags;
+      for (const d of ['SZ_FABRIC', 'SZ_TOKSVIG', 'SZ_AO', 'SZ_AO_DIRECT']) delete mat.defines[d];
+      if (nrm) { mat.defines.SZ_FABRIC = ''; mat.defines.SZ_TOKSVIG = ''; }
+      if (ao) { mat.defines.SZ_AO = ''; mat.defines.SZ_AO_DIRECT = AO_DIRECT.toFixed(2); }
+      mat.needsUpdate = true;
+    }
+    const shiny1 = SHINY.has(outerSpec.print); const shiny2 = SHINY.has(innerSpec.print);
+    const sameKind = innerSpec.print === outerSpec.print;
+    if (nrm) {
+      mat.bumpMap = null;
+      mat.normalMap = p1.normal;
+      mat.normalScale.set(f1.normalScale, f1.normalScale);
+      u.handMap.value = p1.hand || whiteTex;
+      u.roughMap.value = p1.rough || whiteTex;
+      const mp = p1.normalPeriodCm || 1.5;
+      u.szUvK.value.set(mp / (p1.handPeriodCm || 30), mp / (p1.roughPeriodCm || 4), mp / 29);
+      u.nrm1.value.set(f1.normalScale, f1.hand || 0, f1.mottle || 0, f1.roughTile || 0);
+      // an inner face of the same cloth has the same relief; another cloth takes little of it
+      const k2 = shiny2 ? 0 : sameKind ? 1 : 0.3;
+      u.nrm2.value.set(f1.normalScale * k2, (f2.hand || 0), sameKind ? (f2.mottle || 0) : 0, sameKind ? (f2.roughTile || 0) : 0);
+      u.normalK2.value = k2;
+      return;
+    }
+    mat.normalMap = null;
     // the relief follows the outer face; an inner face of another kind takes little of it
     mat.bumpMap = (p1 && p1.bump) || weaveTex;
     // a mirror face (chrome, holo, mercury) magnifies the weave relief: none there. Very dark
     // plains show it as lumpy noise: half there.
-    const shiny1 = SHINY.has(outerSpec.print); const shiny2 = SHINY.has(innerSpec.print);
     mat.bumpScale = shiny1 ? 0 : f1.bump * (outerSpec.print === 'plain' && lumOf(outerSpec.colors[0] || outerSpec.color) < 0.15 ? 0.5 : 1);
-    const sameKind = innerSpec.print === outerSpec.print;
     u.bumpK2.value = shiny2 || f2.bump === 0 ? 0 : sameKind ? 1 : 0.3;
   }
 
@@ -1222,12 +1493,15 @@ export function createPreview(container, opts = {}) {
     const so = matte ? MATTE_SPEC : specOf(outer, draftIdx(om.module));
     // selfLined (a capture option, the capsule proofs): the inside shows the face that is out, so
     // the reverse never peeps at a hem, cuff or armhole; it shows only when the piece is turned
-    const si = matte ? MATTE_SPEC : selfLined ? so : specOf(inner, draftIdx(om.module));
+    // (C2 close) a capsule piece (garment-mesh capsuleFinish: module.puzzle) is always self-lined on
+    // the stage: its rolled hems are faced in the face that is out, so no light rim at a dark cuff
+    const lined = selfLined || !!(om.module && om.module.puzzle);
+    const si = matte ? MATTE_SPEC : lined ? so : specOf(inner, draftIdx(om.module));
     applyFaces(om.front.userData.faceMat || om.front.material, so, si);
     // group 1, the edge band: always side 1 (a rolled edge shows a fine side-1 edge when side 2
     // is out); drawn with side 1 on both of its surfaces, so on the side-2 surface too
     // (selfLined: the face that is out, so a turned piece has no contrast rim at its cuffs)
-    if (om.front.userData.edgeMat) { const s1 = matte ? MATTE_SPEC : selfLined ? so : specOf('side1', draftIdx(om.module)); applyFaces(om.front.userData.edgeMat, s1, s1); }
+    if (om.front.userData.edgeMat) { const s1 = matte ? MATTE_SPEC : lined ? so : specOf('side1', draftIdx(om.module)); applyFaces(om.front.userData.edgeMat, s1, s1); }
     return [so, si];
   }
 
@@ -1235,7 +1509,7 @@ export function createPreview(container, opts = {}) {
     for (const om of list) {
       const [so, si] = applyModuleFaces(om, specOf, matte);
       // a reflective face magnifies every small dent in the cloth: its normals are smoothed (3 passes)
-      const smooth = (sp) => (FINISHES[sp.print] || FINISHES.plain).smooth;
+      const smooth = (sp) => finishLight(sp.print).smooth;
       // (a luxe outfit's normals are already smoothed across its joins: garment-mesh luxeFinish)
       if (!om.smoothed && !(om.mesh && om.mesh.normalsSmoothed) && (smooth(so) || smooth(si))) { smoothNormals(om.geo, 3); om.smoothed = true; }
     }
@@ -1248,6 +1522,7 @@ export function createPreview(container, opts = {}) {
   /** The cloth material(s) a module mesh is drawn with when not in the outline view. */
   const clothMats = (om) => (om.front.userData.edgeMat ? [om.front.userData.faceMat, om.front.userData.edgeMat] : om.front.userData.faceMat);
   function disposeModuleMesh(om, group = outfitGroup) {
+    if (om.glow) setGlow(om, 0);
     group.remove(om.front);
     if (om.hull) { om.front.remove(om.hull); om.hull = null; }
     om.geo.dispose();
@@ -1298,7 +1573,7 @@ export function createPreview(container, opts = {}) {
       const { uid, explicit } = (all && all[draftIdx(mod)]) || own[mi];
       mod.uid = uid; // (4A) the page asks the stage how a piece is drawn, by uid
       const key = geometryKey(mod.mesh);
-      for (const [k, t] of Object.entries(mod.trims)) (trimSinks[k] = trimSinks[k] || []).push(t);
+      for (const [k, t] of Object.entries(mod.trims || {})) { if (t && t.positions) (trimSinks[k] = trimSinks[k] || []).push({ t, uid }); }
       const old = [...free].find((om) => om.uid === uid && om.key === key);
       if (old) {
         free.delete(old);
@@ -1328,14 +1603,18 @@ export function createPreview(container, opts = {}) {
       geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
       // a princess panel or a pleat recess shows the other face (the shader reads faceSwap)
       if (mesh.faceSwap) geo.setAttribute('faceSwap', new THREE.BufferAttribute(mesh.faceSwap, 1));
+      // (C2B, K7) soft AO per vertex, when garment-mesh gives it (read in the cloth shader)
+      const aoArr = aoShadeOf(mesh);
+      if (aoArr) geo.setAttribute('aoShade', new THREE.BufferAttribute(aoArr, 1));
       geo.setIndex(new THREE.BufferAttribute(mesh.indices, 1));
       geo.computeBoundingSphere();
       // one mesh, both faces (outer on the front faces, inner on the back faces); the only extra
       // group is group 1, the edge band (BUILD C1), when the module mesh names one
       const faceMat = makeFaceMaterial();
+      faceMat.userData.ao = !!aoArr;
       const groups = meshGroups(mesh);
       let edgeMat = null;
-      if (groups) { for (const g of groups) geo.addGroup(g.start, g.count, g.materialIndex); edgeMat = makeFaceMaterial(); }
+      if (groups) { for (const g of groups) geo.addGroup(g.start, g.count, g.materialIndex); edgeMat = makeFaceMaterial(); edgeMat.userData.ao = !!aoArr; }
       const front = new THREE.Mesh(geo, edgeMat ? [faceMat, edgeMat] : faceMat);
       front.userData.faceMat = faceMat;
       front.userData.edgeMat = edgeMat;
@@ -1350,12 +1629,16 @@ export function createPreview(container, opts = {}) {
     // one merged mesh per trim material (few draw calls on phones)
     for (const [k, list] of Object.entries(trimSinks)) {
       let nv = 0; let ni = 0;
-      for (const t of list) { nv += t.positions.length / 3; ni += t.indices.length; }
+      for (const { t } of list) { nv += t.positions.length / 3; ni += t.indices.length; }
       const pos = new Float32Array(nv * 3); const nrm = new Float32Array(nv * 3); const idx = new Uint32Array(ni);
       let vo = 0; let io = 0;
-      for (const t of list) {
-        pos.set(t.positions, vo * 3); nrm.set(t.normals, vo * 3);
+      // (C2B) each module's vertex range in the merged trim, so a piece's hardware moves with it
+      // (Pieces apart, attach and remove) while the trims stay one draw call per material
+      const ranges = [];
+      for (const { t, uid } of list) {
+        pos.set(t.positions, vo * 3); if (t.normals) nrm.set(t.normals, vo * 3);
         for (let i = 0; i < t.indices.length; i++) idx[io + i] = t.indices[i] + vo;
+        ranges.push({ uid, start: vo, count: t.positions.length / 3 });
         vo += t.positions.length / 3; io += t.indices.length;
       }
       const geo = new THREE.BufferGeometry();
@@ -1365,6 +1648,7 @@ export function createPreview(container, opts = {}) {
       const m = new THREE.Mesh(geo, k === 'zip' ? trimMats.zipLine : (trimMats[k] || trimMats.zip));
       m.userData.mat = m.material;
       m.userData.trim = k;
+      m.userData.ranges = ranges;
       m.castShadow = k !== 'stitch' && k !== 'seam'; m.receiveShadow = true; m.name = `trim:${k}`;
       group.add(m);
       trims.push(m);
@@ -1383,6 +1667,7 @@ export function createPreview(container, opts = {}) {
     outfit = null;
     if (!outfitDrafts.length || !bodyProfile) {
       for (const om of reuse) disposeModuleMesh(om);
+      updateFigureShade();
       lastReport = quickReport(); dirty = true; return lastReport;
     }
     // a scan can't be reshaped: it is dressed as it is, and the change is reported on
@@ -1394,11 +1679,35 @@ export function createPreview(container, opts = {}) {
     refreshFaces();
     refreshHighlight();
     refreshJoinLines();
+    updateFigureShade();
+    // (C2B) a kept piece keeps no stale offset or light from before; Pieces apart stays apart
+    for (const om of outfitMeshes) { if (om.offset && om.offset.lengthSq() && !apart) restoreModule(om); if (om.glow && !apart) setGlow(om, 0); }
+    reapplyApart();
     lastReport = res.fits.map((f) => ({ kind: f.kind, status: f.status, setting: f.setting, message: f.message, shown: f.shown !== false }));
     if (amp > 0) poseOutfit(simTime, amp, swayMode);
     frameCamera();
     dirty = true;
     return lastReport;
+  }
+
+  /**
+   * (C2B) The figure's contact shade next to the worn pieces' open edges (ringShadeInto). Each
+   * module's open-edge vertices are found once (om.openEdges); the positions are read as built.
+   */
+  function updateFigureShade(list = outfitMeshes) {
+    const geo = mannequin.geometry;
+    ensureFigureAttributes(geo);
+    const attr = geo.attributes.ringShade;
+    if (!attr) return;
+    const edges = [];
+    for (const om of list) {
+      if (!om || !om.geo || !om.geo.index) continue;
+      if (!om.openEdges) om.openEdges = openEdgeVertices(om.geo.index.array);
+      edges.push({ positions: om.prep && om.prep.rest ? om.prep.rest : om.geo.attributes.position.array, verts: om.openEdges });
+    }
+    ringShadeInto(attr.array, geo.attributes.position.array, edges);
+    attr.needsUpdate = true;
+    dirty = true;
   }
 
   function poseOutfit(t, a, mode, list = outfitMeshes) {
@@ -1421,25 +1730,38 @@ export function createPreview(container, opts = {}) {
    */
   function setOutfit(drafts, o = {}) {
     if (disposed) return [];
-    const before = new Set(outfitMeshes.filter((om) => om.explicitUid).map((om) => om.uid));
+    // (C2B, K8) o.animate {attach:[uid], remove:[uid]}: the change is shown as a move, not a fade
+    const anim = o && o.animate && typeof o.animate === 'object' ? o.animate : null;
+    const uidList = (x) => (Array.isArray(x) ? x : x == null ? [] : [x]).map(String);
+    const attachUids = anim ? uidList(anim.attach) : [];
+    const removeUids = anim ? uidList(anim.remove) : [];
+    cancelAnims((a) => a.kind === 'move');
+    const next = Array.isArray(drafts) ? drafts.filter((d) => d && d.shape3d) : [];
+    const nextUids = new Set(moduleIds(next.map((d) => ({ kind: d.kind })), next).map((x) => x.uid));
+    const ghosts = removeUids.length ? outfitMeshes.filter((om) => removeUids.includes(om.uid) && !nextUids.has(om.uid)) : [];
+    if (ghosts.length) outfitMeshes = outfitMeshes.filter((om) => !ghosts.includes(om));
+    const before = new Set(outfitMeshes.filter((om) => om.explicitUid).map((om) => om.uid).concat(ghosts.map((g) => g.uid)));
     outfitDrafts = Array.isArray(drafts) ? drafts.filter((d) => d && d.shape3d) : [];
     // per-module faces belong to the pieces: a draft may carry its own `faces`
     moduleFaces = outfitDrafts.map((d) => (d.faces && (d.faces.side1 || d.faces.side2) ? { side1: d.faces.side1, side2: d.faces.side2 } : undefined));
     // and its own face out (a reversed piece), by uid
     const ids = moduleIds(outfitDrafts.map((d) => ({ kind: d.kind })), outfitDrafts);
     const live = new Set(ids.map((x) => x.uid));
-    for (const k of [...moduleFaceOut.keys()]) if (!live.has(k)) moduleFaceOut.delete(k);
+    for (const k of [...moduleFaceOut.keys()]) if (!live.has(k) && !ghosts.some((g) => g.uid === k)) moduleFaceOut.delete(k);
     outfitDrafts.forEach((d, i) => { if (d.faceOut === 'side1' || d.faceOut === 'side2') moduleFaceOut.set(ids[i].uid, d.faceOut); });
     if (outfitDrafts.length) { garment = null; skirt.visible = false; }
     // BUILD C1: restyling (a piece with the same uid stays on) never resets the camera; a new
     // look (no piece in common, or drafts without uids) is framed as before, unless the user moved
     const kept = ids.some((x) => x.explicit && before.has(x.uid));
-    holdCamera = !!o.keepCamera || kept;
-    startCrossFade();
+    holdCamera = !!o.keepCamera || kept || ghosts.length > 0;
+    if (!anim) startCrossFade();
     if (!holdCamera) framed = framed && userMoved;
     flushBody(false);
     updateLabel();
-    try { return rebuildOutfit({ keep: true }); } finally { holdCamera = false; }
+    let report;
+    try { report = rebuildOutfit({ keep: true }); } finally { holdCamera = false; }
+    if (anim) playMoves(ghosts, attachUids);
+    return report;
   }
 
   function updateLabel() {
@@ -1517,8 +1839,9 @@ export function createPreview(container, opts = {}) {
   }
 
   // highlight: one piece lifted with a faint warm glow (the Pieces list's hover and focus)
-  const HIGHLIGHT_HEX = '#6A5A3A';
-  const HIGHLIGHT_K = 0.3;
+  // (C2 close) a neutral warm grey, faint: the old olive #6A5A3A at 0.3 turned Ink pieces brown
+  const HIGHLIGHT_HEX = '#9A938A';
+  const HIGHLIGHT_K = 0.12;
   let highlightUid = null;
   function refreshHighlight() {
     for (const om of outfitMeshes) {
@@ -1559,7 +1882,14 @@ export function createPreview(container, opts = {}) {
     const ids = [];
     const rings = { ...(om.module.joinRings || {}) };
     for (const [id, ring] of Object.entries(rings)) {
-      for (const pl of ringPolylines(ring)) {
+      const lines = ringPolylines(ring);
+      // (C2 close) a ring wholly on one side of the body (the sleeve join: the module keeps the
+      // wearer's left arm's ring) stands for a pair: the other arm's ring is its mirror in x
+      for (const pl of lines.slice()) {
+        const xs = pl.points.map((p) => p[0]);
+        if (xs.length > 1 && (xs.every((x) => x > 4) || xs.every((x) => x < -4))) lines.push({ ...pl, id: `${pl.id}-mirror`, points: pl.points.map(([x, y, z]) => [-x, y, z]) });
+      }
+      for (const pl of lines) {
         // pushed 0.3 cm out from the body axis, so the cord sits on the cloth, not in it
         const pts = pl.points.map(([x, y, z]) => { const r = Math.hypot(x, z) || 1; const k = (r + 0.3) / r; return new THREE.Vector3(x * k, y, z * k); });
         const curve = new THREE.CatmullRomCurve3(pts, pl.closed, 'centripetal');
@@ -1610,6 +1940,286 @@ export function createPreview(container, opts = {}) {
     if (running) render();
     return ids;
   }
+
+  // ---- (C2B, K8) the puzzle in motion: Pieces apart, attach / remove / swap, zip highlights ----
+  /** Moving a piece: its cloth (the mesh position) and its share of every merged trim. */
+  const ZERO = new THREE.Vector3();
+  function trimRest(tm) {
+    if (!tm.userData.rest) tm.userData.rest = Float32Array.from(tm.geometry.attributes.position.array);
+    return tm.userData.rest;
+  }
+  function setModuleOffset(om, v) {
+    if (!om || !om.front) return;
+    if (!om.home) om.home = om.front.position.clone(); // the transform it was built with (restored exactly)
+    om.offset = (om.offset || new THREE.Vector3()).copy(v);
+    om.front.position.copy(om.home).add(v);
+    for (const tm of trimMeshes) {
+      const rs = (tm.userData.ranges || []).filter((r) => r.uid === om.uid);
+      if (!rs.length) continue;
+      const rest = trimRest(tm); const P = tm.geometry.attributes.position.array;
+      for (const r of rs) for (let i = r.start; i < r.start + r.count; i++) {
+        P[3 * i] = rest[3 * i] + v.x; P[3 * i + 1] = rest[3 * i + 1] + v.y; P[3 * i + 2] = rest[3 * i + 2] + v.z;
+      }
+      tm.geometry.attributes.position.needsUpdate = true;
+    }
+    dirty = true;
+  }
+  /** Every piece back where it was built: positions and trim buffers copied back bit for bit. */
+  function restoreOffsets(list = outfitMeshes) {
+    for (const om of list) {
+      if (om.home) om.front.position.copy(om.home);
+      if (om.offset) om.offset.set(0, 0, 0);
+    }
+    for (const tm of trimMeshes) {
+      if (!tm.userData.rest) continue;
+      tm.geometry.attributes.position.array.set(tm.userData.rest);
+      tm.geometry.attributes.position.needsUpdate = true;
+    }
+    dirty = true;
+  }
+  /** A module's explode vector (K7 explode {axis, distCm}; world = figure axes), or null without data. */
+  function explodeVec(om, distCm) {
+    const e = om && om.module && om.module.explode;
+    if (!e || !Array.isArray(e.axis) || e.axis.length < 3) return null;
+    const v = new THREE.Vector3(Number(e.axis[0]), Number(e.axis[1]), Number(e.axis[2]));
+    const d = distCm == null ? Number(e.distCm) : distCm;
+    if (![v.x, v.y, v.z, d].every(Number.isFinite) || v.lengthSq() < 1e-8) return null;
+    return v.normalize().multiplyScalar(d);
+  }
+
+  // zip highlight: a warm light laid over a piece's zip tapes (K7 zipTapes; else its join rings)
+  const glowMat = new THREE.MeshBasicMaterial({ color: '#FFE2B0', transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  function glowGeometries(om) {
+    const out = [];
+    const tapes = Array.isArray(om.module && om.module.zipTapes) ? om.module.zipTapes : [];
+    for (const zt of tapes) {
+      const m = zt && zt.mesh;
+      try {
+        if (m && m.isMesh && m.geometry) out.push(m.geometry.clone());
+        else if (m && m.positions && m.indices && m.positions.length >= 9) {
+          const g = new THREE.BufferGeometry();
+          g.setAttribute('position', new THREE.BufferAttribute(Float32Array.from(m.positions), 3));
+          g.setIndex(new THREE.BufferAttribute(Uint32Array.from(m.indices), 1));
+          out.push(g);
+        }
+      } catch { /* a tape we cannot read is not lit */ }
+    }
+    if (out.length) return out;
+    for (const ring of Object.values((om.module && om.module.joinRings) || {})) {
+      for (const pl of ringPolylines(ring)) {
+        if (pl.points.length < 2) continue;
+        const pts = pl.points.map(([x, y, z]) => { const r = Math.hypot(x, z) || 1; const k = (r + 0.25) / r; return new THREE.Vector3(x * k, y, z * k); });
+        out.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, pl.closed, 'centripetal'), Math.min(400, Math.max(16, pts.length * 2)), 0.32, 6, pl.closed));
+      }
+    }
+    return out;
+  }
+  /** Light a piece's zips at `level` (0..1); 0 removes the light. */
+  function setGlow(om, level) {
+    if (!om || !om.front) return;
+    if (level > 0 && !om.glow) {
+      const mat = glowMat.clone();
+      const meshes = glowGeometries(om).map((g) => { const m = new THREE.Mesh(g, mat); m.name = 'zip-glow'; m.renderOrder = 5; om.front.add(m); return m; });
+      om.glow = { mat, meshes };
+    }
+    if (!om.glow) return;
+    om.glow.mat.opacity = 0.65 * Math.min(1, Math.max(0, level));
+    if (level <= 0) {
+      for (const m of om.glow.meshes) { om.front.remove(m); m.geometry.dispose(); }
+      om.glow.mat.dispose(); om.glow = null;
+    }
+    dirty = true;
+  }
+
+  // a small timeline driven by the render loop (and finished by a timer when no frame comes).
+  // The clock starts on the first frame drawn, so a slow first frame after a rebuild (shader
+  // compiles) does not swallow the whole move; the timer re-arms while frames are coming.
+  let anims = [];
+  const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - ((-2 * t + 2) ** 3) / 2);
+  function animate(durS, step, done, delayS = 0) {
+    const a = { t0: null, delay: delayS * 1000, dur: Math.max(1, durS * 1000), step, done, over: false };
+    a.finish = () => { if (a.over) return; a.over = true; clearTimeout(a.timer); try { a.step(1); } finally { anims = anims.filter((x) => x !== a); if (a.done) a.done(); dirty = true; } };
+    const arm = (ms) => {
+      a.timer = setTimeout(() => {
+        // no frame yet while the loop runs (a long first frame): wait a little for it, a few times
+        if (a.t0 == null && running && !(typeof document !== 'undefined' && document.hidden) && (a.waits = (a.waits || 0) + 1) <= 10) { arm(200); return; }
+        const left = a.t0 == null ? 0 : a.t0 + a.dur - performance.now();
+        if (left > 0) arm(left + 120); else a.finish();
+      }, ms);
+    };
+    arm(a.delay + a.dur + 120);
+    anims.push(a);
+    dirty = true;
+    return a;
+  }
+  function runAnims() {
+    // performance.now, not the frame's timestamp: after a long frame the timestamp is the frame's
+    // start, well before this callback runs, and the move would seem half over at its first frame
+    const now = performance.now();
+    for (const a of anims.slice()) {
+      if (a.t0 == null) a.t0 = now + a.delay;
+      const t = (now - a.t0) / a.dur;
+      if (t < 0) continue;
+      if (t >= 1) { clearTimeout(a.timer); a.finish(); } else { a.step(t); dirty = true; }
+    }
+  }
+  function cancelAnims(filter = () => true) {
+    for (const a of anims.filter(filter)) { clearTimeout(a.timer); a.finish(); }
+  }
+  const prefersReduced = () => reduced || !!(reducedQuery && reducedQuery.matches);
+
+  // Pieces apart
+  let apart = false;
+  const COLOUR_NAMES = { '#16181C': 'Ink', '#E6E3DE': 'Pearl', '#A47B52': 'Camel', '#581213': 'Oxblood' };
+  const COLOUR_IDS = { black: 'Ink', ink: 'Ink', pearl: 'Pearl', camel: 'Camel', oxblood: 'Oxblood' };
+  function pieceLabel(om, o) {
+    const d = outfitDrafts[draftIdx(om.module)] || {};
+    if (typeof o.labels === 'function') { try { const t = o.labels(om.uid, d); if (typeof t === 'string') return t; } catch { /* default below */ } }
+    if (o.labels && typeof o.labels === 'object' && typeof o.labels[om.uid] === 'string') return o.labels[om.uid];
+    // a capsule piece by its own name ("Wide legs"); else the draft's
+    let cap = null; try { cap = pieceByUid(om.uid); } catch { cap = null; }
+    const name = (cap && cap.name) || d.name || d.label || om.module.label || om.module.kind || 'Piece';
+    let colour = '';
+    try {
+      const side = outerOf(om); const idx = draftIdx(om.module);
+      const sp = faceSpec(side, idx);
+      colour = COLOUR_NAMES[String(sp.color || '').toUpperCase()] || '';
+      // a capsule face may still name its colour by id ({colour: 'black'}, before the page resolves it)
+      const raw = moduleFaces[idx] && moduleFaces[idx][side];
+      if (!colour && raw && typeof raw.colour === 'string') colour = COLOUR_IDS[raw.colour.toLowerCase()] || '';
+    } catch { /* no colour word */ }
+    return colour ? `${name} · ${colour}` : String(name);
+  }
+  /** Screen anchors of the labels: [{uid, label, x, y}] (CSS px), at each module's labelAnchor as it now stands. */
+  function labelAnchors(o = {}) {
+    camera.updateMatrixWorld(); figure.updateMatrixWorld(true);
+    const out = [];
+    for (const om of outfitMeshes) {
+      const la = om.module && om.module.labelAnchor;
+      let p;
+      if (Array.isArray(la) && la.length >= 3 && la.slice(0, 3).every((v) => Number.isFinite(Number(v)))) p = new THREE.Vector3(Number(la[0]), Number(la[1]), Number(la[2])).add(om.offset || ZERO);
+      else { if (!om.geo.boundingBox) om.geo.computeBoundingBox(); p = om.geo.boundingBox.getCenter(new THREE.Vector3()).add(om.front.position); }
+      const w = figure.localToWorld(p.clone());
+      const sc = toScreen(w);
+      out.push({ uid: om.uid, label: pieceLabel(om, o), x: Math.round(sc.x * 10) / 10, y: Math.round(sc.y * 10) / 10 });
+    }
+    return out;
+  }
+  /**
+   * Pieces apart (K8): explodeLook(true) moves every piece with explode data out along its axis
+   * by its distance (sleeves out along the arm, lengths and legs down, the top up) in 0.6 s with
+   * its zip tapes lit; explodeLook(false) brings them back and restores every transform exactly.
+   * Resolves with the label anchors [{uid, label, x, y}] when opening (o.labels false: []); a look
+   * without explode data is left as it is and resolves [] (never throws). Reduced motion: no glide.
+   */
+  function explodeLook(on, o = {}) {
+    if (disposed) return Promise.resolve([]);
+    const open = !!on;
+    const movers = outfitMeshes.map((om) => [om, explodeVec(om)]).filter(([, v]) => v);
+    if (!movers.length) { if (!open && apart) { apart = false; restoreOffsets(); hideFigureApart(false); } return Promise.resolve([]); }
+    if (open === apart && !anims.some((a) => a.kind === 'apart')) return Promise.resolve(open && o.labels !== false ? labelAnchors(o) : []);
+    cancelAnims((a) => a.kind === 'apart');
+    apart = open;
+    if (open) hideFigureApart(true);
+    const from = new Map(movers.map(([om]) => [om, (om.offset || ZERO).clone()]));
+    const to = new Map(movers.map(([om, v]) => [om, open ? v : ZERO.clone()]));
+    const tmp = new THREE.Vector3();
+    const step = (t) => {
+      const e = ease(t);
+      for (const [om] of movers) { setModuleOffset(om, tmp.copy(from.get(om)).lerp(to.get(om), e)); setGlow(om, open ? Math.min(1, t * 1.5) : 1 - t); }
+    };
+    return new Promise((resolve) => {
+      const done = () => {
+        if (!open) { restoreOffsets(); hideFigureApart(false); } // exact, whatever the float path
+        for (const [om] of movers) setGlow(om, open ? 1 : 0);
+        if (running) render();
+        resolve(open && o.labels !== false ? labelAnchors(o) : []);
+      };
+      if (prefersReduced()) { step(1); done(); return; }
+      const a = animate(0.6, step, done); a.kind = 'apart';
+    });
+  }
+  /** Re-apply Pieces apart to a rebuilt outfit (new pieces included), at once. */
+  function reapplyApart() {
+    if (!apart) return;
+    for (const om of outfitMeshes) { const v = explodeVec(om); if (v) { setModuleOffset(om, v); setGlow(om, 1); } }
+    hideFigureApart(true);
+  }
+  /**
+   * (C2 close) While the pieces are apart the figure steps out: the body stays where it is, so a top
+   * lifted 4 cm or a sleeve slid down the arm would show skin through the cloth. Only what was
+   * visible is hidden, and only that is shown again.
+   */
+  function hideFigureApart(hide) {
+    for (const o of [mannequin, extrasGroup, scanMesh]) {
+      if (!o) continue;
+      if (hide && o.visible) { o.visible = false; o.userData.apartHidden = true; }
+      else if (!hide && o.userData.apartHidden) { o.visible = true; delete o.userData.apartHidden; }
+    }
+    dirty = true;
+  }
+
+  // attach / remove / swap
+  const SLIDE_CM = 10;
+  /** A short highlight round a piece's zips (0.5 s, a soft rise and fall). */
+  function pulse(om, delayS = 0) {
+    const a = animate(0.5, (t) => setGlow(om, apart ? 1 : Math.sin(Math.PI * t)), () => setGlow(om, apart ? 1 : 0), delayS);
+    a.kind = 'move';
+  }
+  /**
+   * (K8) The pieces removed (ghosts: their meshes, kept off the rebuild) slide 10 cm out along
+   * their explode axis and go; the pieces attached slide 10 cm in to their place, each with one
+   * zip highlight (0.5 s). Both: remove, then attach (1.2 s in all). Reduced motion: highlight only.
+   */
+  function playMoves(ghosts, attachUids) {
+    const reducedNow = prefersReduced();
+    const att = outfitMeshes.filter((om) => attachUids.includes(om.uid));
+    const swapDelay = ghosts.length && att.length ? 0.6 : 0;
+    const tmp = new THREE.Vector3();
+    for (const g of ghosts) {
+      const v = explodeVec(g, SLIDE_CM);
+      const finish = () => { setGlow(g, 0); disposeModuleMesh(g); };
+      if (reducedNow || !v) {
+        // highlight the piece where it was, then it goes
+        const a = animate(reducedNow ? 0.5 : 0.5, (t) => setGlow(g, Math.sin(Math.PI * t)), finish); a.kind = 'move';
+        continue;
+      }
+      const base = (g.offset || ZERO).clone();
+      const a = animate(0.5, (t) => { setGhostOffset(g, tmp.copy(base).addScaledVector(v, ease(t))); setGlow(g, Math.sin(Math.PI * Math.min(1, t * 1.2))); }, finish);
+      a.kind = 'move';
+    }
+    for (const om of att) {
+      const v = explodeVec(om, SLIDE_CM);
+      const target = apart ? (explodeVec(om) || ZERO.clone()) : ZERO.clone();
+      if (reducedNow || !v) { pulse(om, swapDelay); continue; }
+      // held out of sight until its turn (a swap shows the old piece leave first)
+      if (swapDelay) { om.front.visible = false; setModuleOffset(om, tmp.set(0, -1e5, 0)); }
+      else setModuleOffset(om, tmp.copy(target).add(v));
+      const a = animate(0.45, (t) => {
+        om.front.visible = true;
+        setModuleOffset(om, tmp.copy(target).addScaledVector(v, 1 - ease(t)));
+        setGlow(om, Math.sin(Math.PI * Math.min(1, 0.25 + 0.75 * t)));
+      }, () => { om.front.visible = true; setModuleOffset(om, target); if (!apart && target.lengthSq() === 0) restoreModule(om); pulseTail(om); }, swapDelay);
+      a.kind = 'move';
+    }
+  }
+  /** A ghost (no longer in the outfit, no trims) moves by its mesh alone. */
+  function setGhostOffset(g, v) { if (!g.home) g.home = g.front.position.clone(); g.front.position.copy(g.home).add(v); dirty = true; }
+  /** One piece back to its built transform and trim buffers, exactly. */
+  function restoreModule(om) {
+    if (om.home) om.front.position.copy(om.home);
+    if (om.offset) om.offset.set(0, 0, 0);
+    for (const tm of trimMeshes) {
+      const rs = (tm.userData.ranges || []).filter((r) => r.uid === om.uid);
+      if (!rs.length || !tm.userData.rest) continue;
+      const P = tm.geometry.attributes.position.array; const rest = tm.userData.rest;
+      for (const r of rs) P.set(rest.subarray(3 * r.start, 3 * (r.start + r.count)), 3 * r.start);
+      tm.geometry.attributes.position.needsUpdate = true;
+    }
+    dirty = true;
+  }
+  /** The last of the zip light after a piece lands (0.05 s fall). */
+  function pulseTail(om) { const a = animate(0.05, (t) => setGlow(om, apart ? 1 : 0.35 * (1 - t)), () => setGlow(om, apart ? 1 : 0)); a.kind = 'move'; }
 
   // anchors: where each piece (and each named point of it) is on the screen, for hotspots
   const raycaster = new THREE.Raycaster();
@@ -1813,6 +2423,7 @@ export function createPreview(container, opts = {}) {
     const geo = makeMannequin(params);
     const prof = mannequinProfile(params);
     const old = mannequin.geometry;
+    ensureFigureAttributes(geo);
     mannequin.geometry = geo;
     old.dispose();
     for (const m of extrasGroup.children.slice()) { extrasGroup.remove(m); m.geometry.dispose(); }
@@ -1964,6 +2575,7 @@ export function createPreview(container, opts = {}) {
     const dt = Math.min(0.05, Math.max(0, (now - lastNow) / 1000));
     lastNow = now;
     const moved = controls.update(dt);
+    if (anims.length) runAnims();
     const target = motion === 'still' ? 0 : 1;
     if (amp !== target) {
       amp += (target - amp) * Math.min(1, dt * 2.5);
@@ -2210,6 +2822,8 @@ export function createPreview(container, opts = {}) {
         saved.only = [];
         for (const om of list) { saved.only.push([om.front, om.front.visible]); om.front.visible = o.onlyUids.includes(om.uid); }
         for (const tm of trimMeshes) { saved.only.push([tm, tm.visible]); tm.visible = false; }
+        // the figure's contact shade only where a piece shot is (none: the bare form)
+        updateFigureShade(list.filter((om) => o.onlyUids.includes(om.uid))); saved.shade = true;
       }
       if (o.joinsOf && list === outfitMeshes) {
         saved.joins = [joinsUid, joinLineMat.color.getHex()];
@@ -2254,6 +2868,7 @@ export function createPreview(container, opts = {}) {
       if (saved.tone) { mannequinMat.color.setHex(saved.tone[0]); mannequinMat.roughness = saved.tone[1]; }
       if (saved.selfLined) { selfLined = false; refreshFaces(list); }
       if (saved.only) for (const [m, v] of saved.only) m.visible = v;
+      if (saved.shade) updateFigureShade();
       if (saved.joins) { joinLineMat.color.setHex(saved.joins[1]); joinsUid = saved.joins[0]; refreshJoinLines(); }
       if (saved.shoes !== undefined) extrasGroup.visible = saved.shoes;
       if (saved.figureVisible) { mannequin.visible = saved.figureVisible[0]; extrasGroup.visible = saved.figureVisible[1]; floor.visible = saved.figureVisible[2]; }
@@ -2314,11 +2929,57 @@ export function createPreview(container, opts = {}) {
     return true;
   }
 
+  /**
+   * (C2B, K8) renderShot options: apart (Pieces apart for this still: each piece at its explode
+   * offset with its zips lit, everything restored after), lacing (the tops' side lacing drawn:
+   * the outfit built off stage with lacing 'show'), closeup 'waist-left' (the waist tabs at the
+   * wearer-left side seam) | 'side-lacing' (the side lacing, the arm lifted clear).
+   */
+  function closeupShot(name, shot) {
+    const fit = bodyFit || { waistY: 105, hipY: 87 };
+    const rAt = (y, a) => { try { const v = bodyFit && bodyFit.radiusAt ? bodyFit.radiusAt(y, a) : NaN; return Number.isFinite(v) && v > 0 ? v : 14; } catch { return 14; } };
+    if (name === 'waist-left') {
+      const a = THREE.MathUtils.degToRad(12); const y = fit.waistY - 4;
+      const r = rAt(y, a) + 1.5;
+      return { ...shot, yawDeg: Number.isFinite(shot.yawDeg) ? shot.yawDeg : 62, framing: { preset: 'crop', target: [r * Math.cos(a), y, r * Math.sin(a)], halfHeightCm: 11 } };
+    }
+    if (name === 'side-lacing') {
+      const y = fit.waistY + 9; const r = rAt(y, 0) + 1;
+      return { ...shot, yawDeg: Number.isFinite(shot.yawDeg) ? shot.yawDeg : 84, framing: { preset: 'crop', target: [r, y, 0], halfHeightCm: 13 } };
+    }
+    return shot;
+  }
   function renderShot(shot = {}, o = {}) {
     if (disposed) return null;
     flushBody(true);
+    const sh = o.closeup ? closeupShot(o.closeup, shot || {}) : shot;
+    if (o.lacing) {
+      // the stage's own pieces, built again off stage with the side lacing shown (their faces and
+      // the face each has out are the stage's); the side-lacing close-up lifts the arm clear
+      const opts = { ...o, lacing: null, apart: null, closeup: null, buildLacing: 'show', keepUids: true };
+      if (o.closeup === 'side-lacing' && !opts.pose) opts.pose = { armAngleDeg: 26 };
+      if (!opts.faces) opts.faces = outfitDrafts.map((d, i) => moduleFaces[i] || null);
+      const out = renderLookShots(outfitDrafts, [sh], opts);
+      return out && out.length ? out[0] : null;
+    }
     if (o.faces) refreshFaces(outfitMeshes, shotFaceSpec(o.faces, faceSpec));
-    try { return capture(shot, o, outfitMeshes); } finally { if (o.faces) refreshFaces(); render(); }
+    const wasApart = apart;
+    const saved = o.apart ? outfitMeshes.map((om) => [om, om.offset ? om.offset.clone() : null, om.glow ? om.glow.mat.opacity / 0.65 : 0]) : null;
+    if (saved) {
+      cancelAnims();
+      for (const om of outfitMeshes) { const v = explodeVec(om); if (v) { setModuleOffset(om, v); setGlow(om, 1); } }
+      if (!wasApart) hideFigureApart(true);
+    }
+    try { return capture(sh, o, outfitMeshes); } finally {
+      if (saved) {
+        restoreOffsets();
+        if (!wasApart) hideFigureApart(false);
+        for (const [om, off, glow] of saved) { if (off && off.lengthSq()) setModuleOffset(om, off); setGlow(om, glow); }
+        apart = wasApart;
+      }
+      if (o.faces) refreshFaces();
+      render();
+    }
   }
   /**
    * Shots of a look built off the stage (options in NEUTRAL faces, a Lookbook of a look not
@@ -2338,19 +2999,22 @@ export function createPreview(container, opts = {}) {
       const variant = o.figure ? normalizeFigure(o.figure) : null;
       bodyBase = { ...bodyBase, ...poseParams(o.pose), ...(variant ? { figure: figureGeometryParam(variant) } : {}) };
       const savedMat = variant && variant !== 'standard' ? mannequinMat.clone() : null;
-      if (savedMat) applyFigureSurface(mannequinMat, variant);
+      if (savedMat) { applyFigureSurface(mannequinMat, variant); figureShader(mannequinMat); } // (copy() resets a material's defines)
       applyMannequin(false);
       try { return renderLookShots(drafts, shots, { ...o, pose: null, figure: null, mannequinTone: savedMat ? null : o.mannequinTone }); } finally {
         bodyBase = saved;
-        if (savedMat) { mannequinMat.copy(savedMat); mannequinMat.needsUpdate = true; savedMat.dispose(); }
-        applyMannequin(false); render();
+        if (savedMat) { mannequinMat.copy(savedMat); figureShader(mannequinMat); mannequinMat.needsUpdate = true; savedMat.dispose(); }
+        applyMannequin(false); updateFigureShade(); render();
       }
     }
-    const res = buildOutfit(list, bodyProfile, { girths: currentGirths(), display: o.display || displayMode });
+    const res = buildOutfit(list, bodyProfile, { girths: currentGirths(), display: o.display || displayMode, ...(o.buildLacing ? { lacing: o.buildLacing } : {}) });
     const group = new THREE.Group(); group.name = 'look-offscreen';
     figure.add(group);
-    const made = makeOutfitMeshes(res, group);
+    // o.keepUids: the pieces keep their drafts' uids (so the stage's face out per piece applies)
+    const made = makeOutfitMeshes(res, group, o.keepUids ? { drafts: list } : {});
     if (o.bare) group.visible = false; // the figure alone (judging the form)
+    // the figure's contact shade follows the pieces shot (the stage's own come back after)
+    updateFigureShade(o.bare ? [] : made.meshes);
     const perDraft = list.map((d) => (d.faces && (d.faces.side1 || d.faces.side2) ? d.faces : null));
     const specOf = shotFaceSpec(o.faces || (perDraft.some(Boolean) ? perDraft : null), (side) => faceSpec(side, -1));
     // o.material 'matte': cut and drape judged without colour or shine (as the stage's matte)
@@ -2372,6 +3036,7 @@ export function createPreview(container, opts = {}) {
       for (const om of made.meshes) disposeModuleMesh(om, group);
       for (const m of made.trims) m.geometry.dispose();
       figure.remove(group);
+      updateFigureShade();
       render();
     }
   }
@@ -2491,6 +3156,8 @@ export function createPreview(container, opts = {}) {
   function dispose() {
     if (disposed) return;
     if (bodyTimer) clearTimeout(bodyTimer);
+    for (const a of anims) clearTimeout(a.timer);
+    anims = [];
     disposed = true;
     running = false;
     cancelAnimationFrame(raf);
@@ -2510,7 +3177,7 @@ export function createPreview(container, opts = {}) {
     clearOutfitMeshes();
     for (const m of Object.values(trimMats)) m.dispose();
     for (const m of Object.values(outlineMats)) m.dispose();
-    joinLineMat.dispose(); joinBeadMat.dispose(); joinBeadGeo.dispose();
+    joinLineMat.dispose(); joinBeadMat.dispose(); joinBeadGeo.dispose(); glowMat.dispose();
     if (fadeEl) fadeEl.remove(); if (fadeTimer) clearTimeout(fadeTimer);
     for (const t of [floorAlpha, contactTex, weaveTex, patternTex, whiteTex]) if (t) t.dispose();
     backdrop.dispose();
@@ -2555,6 +3222,10 @@ export function createPreview(container, opts = {}) {
     setOutline,
     get outline() { return outline; },
     renderShot,
+    /** (C2B, K8) Pieces apart: explodeLook(on, {labels}) -> Promise<[{uid, label, x, y}]>. */
+    explodeLook,
+    /** True while the pieces are shown apart. */
+    get apart() { return apart; },
     renderLookShots,
     renderSwatch,
     setPose,

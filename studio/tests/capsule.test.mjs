@@ -272,3 +272,114 @@ test("the capsule cut draws what the cuts say: the midi flares (A-line), the wid
   assert.deepEqual(Object.keys(wc.joinRings), [], "the waistcoat has no sleeve ring to show");
   assert.deepEqual(Object.keys(drawn("tee-mini").modules.find((m) => m.kind === "bodice").joinRings), ["sleeve"]);
 });
+
+// ---------- C2C: the six looks, usePreset, the shelf rows (BUILD-CAPSULE §1.7, K9) ----------
+
+test("CAPSULE_LOOKS: the six looks of §1.7 in order, each valid and named by the rule; together all twelve pieces, the Oxblood face exactly once", () => {
+  assert.deepEqual(C.CAPSULE_LOOKS.map((l) => [l.id, l.name]), [
+    ["tee-mini", "Tee + mini"], ["midi-dress", "Long-sleeve midi dress"], ["evening", "Waistcoat + pencil skirt"],
+    ["trousers", "Elbow-sleeve top + slim trousers"], ["jumpsuit", "Sleeveless wide-leg jumpsuit"], ["bermudas", "Bell-sleeve top + bermudas"],
+  ]);
+  const mod = (uid) => { const p = C.pieceByUid(uid); return { uid, kind: p.kind, cut: p.cut }; };
+  const pg = page();
+  for (const look of C.CAPSULE_LOOKS) {
+    assert.ok(look.wear.every((w) => C.pieceByUid(w.uid) && ["side1", "side2"].includes(w.face)), look.id);
+    // a capsule garment (one of the 47) that canAttach builds, bases first
+    assert.ok(C.CAPSULE_GARMENTS.some((g) => g.key === C.garmentKey(look.wear.map((w) => w.uid))), `${look.id} is one of the 47`);
+    const worn = [];
+    for (const w of [...look.wear].sort((a, b) => Number(!!BASE_FOR[C.pieceByUid(a.uid).kind]) - Number(!!BASE_FOR[C.pieceByUid(b.uid).kind]))) {
+      const r = canAttach(mod(w.uid), worn);
+      assert.equal(r.ok, true, `${look.id}: ${w.uid} ${r.reason}`);
+      worn.push(mod(w.uid));
+    }
+    assert.equal(C.garmentName(look.wear).label, look.name, `${look.id}: its name is the naming rule's`);
+    const r = pg.usePreset(look.id);
+    assert.equal(r.ok, true, `${look.id}: ${r.reason}`);
+    assert.deepEqual(pg.modules.map((m) => [m.uid, m.faceOut || "side1"]), look.wear.map((w) => [w.uid, w.face]), `${look.id}: the pieces and faces`);
+    assert.equal(pg.getState().look.name, look.name);
+    assert.equal(proofCut(), true, `${look.id}: the capsule draw path`);
+    assert.deepEqual(pg.setAside, [], look.id);
+  }
+  const used = new Set(C.CAPSULE_LOOKS.flatMap((l) => l.wear.map((w) => w.uid)));
+  assert.deepEqual([...used].sort(), C.CAPSULE_PIECES.map((p) => p.uid).sort(), "all twelve pieces");
+  const oxblood = C.CAPSULE_LOOKS.flatMap((l) => l.wear).filter((w) => C.faceColour(w.uid, w.face) === "oxblood");
+  assert.deepEqual(oxblood, [{ uid: "n-waistcoat", face: "side2" }], "the Oxblood face once");
+  assert.equal(C.lookById("evening").name, "Waistcoat + pencil skirt");
+  assert.equal(C.lookById("orbit"), null);
+  // the check outfits start with the six looks (the render scripts shoot them all)
+  assert.deepEqual(C.CHECK_OUTFITS.slice(0, 6).map((o) => [o.id, o.wear]), C.CAPSULE_LOOKS.map((l) => [l.id, l.wear]));
+});
+
+test("K9: usePreset of a capsule look is loadSample('capsule', {wear}); the counter reads 12 pieces and 47 garments", () => {
+  const pg = page();
+  const calls = [];
+  const orig = pg.loadSample.bind(pg);
+  pg.loadSample = (id, opts) => { calls.push([id, opts]); return orig(id, opts); };
+  const r = pg.usePreset("jumpsuit");
+  assert.equal(r.ok, true);
+  assert.deepEqual(calls, [["capsule", { wear: C.lookById("jumpsuit").wear.map((w) => ({ ...w })) }]]);
+  assert.equal(pg.sample.active, true);
+  const c = pg.counter();
+  assert.deepEqual(c, { worn: 3, found: c.found, pieces: 12, garments: 47 });
+  assert.ok(c.found >= 1);
+  assert.deepEqual(pg.getState().assembly.counter, c);
+  assert.equal(pg.getState().assembly.garment.label, "Sleeveless wide-leg jumpsuit");
+  // an unknown id is still refused with the presets' words
+  assert.equal(pg.usePreset("no-such-look").ok, false);
+});
+
+test("the shelf rows: every piece has a row; Swap names the worn piece of its kind; a piece with nothing to zip onto says what it needs", () => {
+  assert.deepEqual(C.SHELF_GROUPS.map((g) => g.label), ["Tops", "Sleeves", "Skirt lengths", "Shorts and legs"]);
+  for (const p of C.CAPSULE_PIECES) assert.ok(C.SHELF_GROUPS.some((g) => g.kinds.includes(p.kind)), p.uid);
+  const pg = page();
+  pg.loadSample("capsule");
+  pg.assemble({ do: "attach", piece: "n-sleeves" });
+  const rows = Object.fromEntries(pg.availableRows().map((r) => [r.uid, r]));
+  assert.deepEqual([rows["n-waistcoat"].group, rows["n-elbow"].group, rows["n-knee"].group, rows["n-wide"].group], ["tops", "sleeves", "skirt", "trousers"]);
+  assert.equal(rows["n-elbow"].chip, "Elbow · straight");
+  assert.equal(rows["n-elbow"].code, "occupied");
+  assert.deepEqual(rows["n-elbow"].swap, { uid: "n-sleeves", name: "Long sleeves", ok: true });
+  assert.deepEqual(rows["n-waistcoat"].swap, { uid: "n-tee", name: "Crew top", ok: true });
+  assert.deepEqual(rows["n-shorts"].swap, { uid: "n-mini", name: "Mini", ok: true });
+  assert.equal(rows["n-knee"].ok, true);
+  assert.equal(rows["n-wide"].needs, "Needs the shorts");
+  assert.equal(rows["n-bermuda"].code, "place");
+  // the waistcoat on: every sleeve pair needs the crew top
+  pg.assemble({ do: "swap", piece: "n-tee", with: "n-waistcoat" });
+  for (const uid of ["n-sleeves", "n-elbow", "n-bell"]) {
+    const r = pg.availableRows().find((x) => x.uid === uid);
+    assert.deepEqual([r.code, r.needs, r.reason], ["missing-join", "Needs the crew top", "The waistcoat has no sleeve zip. The crew top does."], uid);
+  }
+  // the shorts on: the lengths need the mini
+  pg.assemble({ do: "swap", piece: "n-mini", with: "n-shorts" });
+  assert.equal(pg.availableRows().find((x) => x.uid === "n-midi").needs, "Needs the mini");
+  // a swap is like for like: legs for a length is refused in plain words
+  pg.assemble({ do: "attach", piece: "n-wide" });
+  const bad = pg.assemble({ do: "swap", piece: "n-wide", with: "n-midi" });
+  assert.equal(bad.ok, false);
+  assert.match(bad.reason, /can't be swapped/);
+  const ok = pg.assemble({ do: "swap", piece: "n-wide", with: "n-trouser" });
+  assert.equal(ok.message, "Same shorts, new legs. Slim ankle legs in place of Wide legs, at the same zip.");
+});
+
+test("removing a base takes its extensions to the shelf, said in one line; an attach and a remove tell the stage what slid", () => {
+  const pg = page();
+  pg.loadSample("capsule");
+  pg.assemble({ do: "attach", piece: "n-midi" });
+  assert.deepEqual(pg.assemblyMotion && [pg.assemblyMotion.attach, pg.assemblyMotion.remove, pg.assemblyMotion.version], [["n-midi"], [], pg.version]);
+  const r = pg.assemble({ do: "remove", piece: "n-mini" });
+  assert.equal(r.message, "Mini is off, and the midi length with it. They wait under Can attach.");
+  assert.deepEqual(r.changed.sort(), ["n-midi", "n-mini"]);
+  assert.ok(["n-mini", "n-midi"].every((u) => pg.available.some((m) => m.uid === u)));
+  assert.deepEqual([pg.assemblyMotion.attach, pg.assemblyMotion.remove.sort()], [[], ["n-midi", "n-mini"]]);
+  pg.assemble({ do: "attach", piece: "n-shorts" });
+  const sw = pg.assemble({ do: "swap", piece: "n-shorts", with: "n-mini" });
+  assert.equal(sw.ok, true);
+  assert.deepEqual([pg.assemblyMotion.attach, pg.assemblyMotion.remove], [["n-mini"], ["n-shorts"]]);
+  pg.assemble({ do: "reverse", piece: "n-mini" });
+  assert.equal(pg.assemblyMotion, null, "a reverse slides nothing");
+  // a plural base: "Shorts are off, and the … with them"
+  const q = page();
+  q.usePreset("bermudas");
+  assert.match(q.assemble({ do: "remove", piece: "n-shorts" }).message, /^Shorts are off, and the .+ legs with them\. They wait under Can attach\.$/);
+});

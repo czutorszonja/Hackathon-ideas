@@ -4,7 +4,8 @@
 // The Create workspace has its own modules: design-dock.js (the brief block), pieces-panel.js
 // (Pieces in this look), look-card.js (name, status, Your looks, How it was designed),
 // options-strip.js and lookbook-view.js; this file starts them, keeps them in step with the page,
-// and runs the figure's toolbar (angles, View menu, Matte or Finished, Show joins, Compare).
+// and runs the figure's toolbar (angles, View menu, Matte or Finished, Show joins, Pieces apart,
+// Compare) and the live garment name and counter above the figure (BUILD-CAPSULE §1.5).
 // The camera never moves on an assembly action: only the visitor's own shot buttons move it. Never moves focus on its own; a refused form puts focus on
 // the field to fix, a list it rebuilds keeps focus on the control that had it, and a
 // control the visitor pressed that goes away (a removed card, the collective's button)
@@ -12,7 +13,8 @@
 import { MODULES, KINDS } from "./garments/index.js";
 import * as S from "./standard.js";
 import { moduleName, optionsText, optionLabel, faceSpec, presetState, isDesignedPreset, _internals } from "./app.js";
-import { SAMPLE_NOTES } from "./copy.js";
+import { SAMPLE_NOTES, COUNTER, APART } from "./copy.js";
+import { pieceByUid, faceColour } from "./capsule.js";
 import * as keep from "./keep.js";
 import { PiecesPanel, assemblyOf } from "./pieces-panel.js";
 import { DesignDock } from "./design-dock.js";
@@ -899,6 +901,101 @@ export class PageView {
       this.caption(on && row ? SAMPLE_NOTES.joins : "");
       if (!on) this.pieces.restage();
     });
+    $("#pieces-apart").addEventListener("click", () => this.setApart($("#pieces-apart").getAttribute("aria-pressed") !== "true"));
+  }
+
+  /**
+   * Pieces apart (BUILD-CAPSULE §1.6, K8): every piece slides off its zip (the stage's explodeLook),
+   * each with its tag ("Wide legs · Ink"); the label above the figure says how many pieces. Tap
+   * again to zip them back: the stage restores every piece exactly. A stage without explodeLook
+   * never shows the button.
+   */
+  setApart(on, { quiet = false } = {}) {
+    const ctl = this.page.previewController;
+    const btn = $("#pieces-apart");
+    const can = !!ctl && typeof ctl.explodeLook === "function";
+    const open = !!on && can;
+    const was = !!this.apart;
+    this.apart = open;
+    btn.setAttribute("aria-pressed", String(open));
+    clearTimeout(this.apartTimer);
+    if (!open) $("#stage-labels").replaceChildren();
+    // the label above the figure says "4 pieces"; the caption line is cleared (it would cover a tag)
+    if (!quiet) this.caption("");
+    this.renderStageLabel(this.page.getState());
+    if (!can || (!open && !was)) return Promise.resolve([]);
+    const token = (this.apartToken = (this.apartToken || 0) + 1);
+    let p;
+    try { p = ctl.explodeLook(open, { labels: this.apartTags() }); } catch (err) { console.error(err); p = null; }
+    return Promise.resolve(p).then((anchors) => {
+      if (token !== this.apartToken || !this.apart) return [];
+      this.placeApartTags(anchors);
+      // the tags follow the figure while it sways or turns (the stage answers with fresh anchors)
+      const follow = () => {
+        if (token !== this.apartToken || !this.apart) return;
+        Promise.resolve(ctl.explodeLook(true, { labels: this.apartTags() })).then((a) => { if (token === this.apartToken && this.apart) this.placeApartTags(a); }).catch(() => {});
+        this.apartTimer = setTimeout(follow, 200);
+      };
+      this.apartTimer = setTimeout(follow, 200);
+      return anchors || [];
+    }).catch((err) => { console.error(err); return []; });
+  }
+
+  /** Each worn capsule piece's tag while apart: its name and the colour it shows ("Wide legs · Ink"). */
+  apartTags() {
+    const WORDS = { black: "Ink", pearl: "Pearl", caramel: "Camel", oxblood: "Oxblood" };
+    const out = {};
+    for (const m of this.page.modules) {
+      const cap = pieceByUid(m.pieceId || m.uid);
+      const name = (cap && cap.name) || m.name || "";
+      const colour = cap ? WORDS[faceColour(cap.uid, m.faceOut || "side1")] || "" : "";
+      if (name) out[m.uid] = APART.tag(name, colour);
+    }
+    return out;
+  }
+
+  placeApartTags(anchors) {
+    const box = $("#stage-labels");
+    const list = Array.isArray(anchors) ? anchors.filter((a) => a && Number.isFinite(a.x) && Number.isFinite(a.y) && a.label) : [];
+    const w = box.clientWidth || 0; const h = box.clientHeight || 0;
+    const have = new Map([...box.children].map((n) => [n.dataset.uid, n]));
+    const keep = new Set();
+    for (const a of list) {
+      let n = have.get(a.uid);
+      if (!n) { n = el("span", { class: "apart-tag", dataset: { uid: a.uid } }); box.append(n); }
+      if (n.textContent !== a.label) n.textContent = a.label;
+      // the tag stays inside the stage
+      const half = (n.offsetWidth || 0) / 2;
+      const x = w && half ? Math.max(half + 6, Math.min(a.x, w - half - 6)) : a.x;
+      // inside the stage and clear of the toolbar at its foot
+      const y = h ? Math.max(16, Math.min(a.y, h - 84)) : a.y;
+      n.style.left = `${x}px`;
+      n.style.top = `${y}px`;
+      keep.add(a.uid);
+    }
+    for (const [uid, n] of have) if (!keep.has(uid)) n.remove();
+  }
+
+  /**
+   * The live garment name and the counter above the figure: "Long-sleeve midi dress",
+   * "4 of 12 pieces worn · 3 of 47 found" (page.garmentLabel, page.counter). While Pieces apart is
+   * open the name says how many pieces. Shown for a capsule outfit only (a visitor's own design is
+   * named on its look card).
+   */
+  renderStageLabel(st) {
+    const box = $("#stage-label");
+    if (!box) return;
+    const asm = st.assembly || {};
+    const g = asm.garment || { label: null };
+    const c = asm.counter || null;
+    const show = !!this.resultNow && typeof g.label === "string" && g.label !== "" && !!c && !st.preview.outline;
+    box.hidden = !show;
+    if (!show) return;
+    const name = this.apart ? APART.label(this.page.modules.length) : g.label;
+    const line = COUNTER.line(c);
+    if ($("#stage-garment").textContent !== name) $("#stage-garment").textContent = name;
+    if ($("#stage-counter").textContent !== line) $("#stage-counter").textContent = line;
+    box.classList.toggle("is-matched", !!g.matched);
   }
 
   /** The visitor's angle: the page keeps it when it can (the assistant reads it); the stage frames it. */
@@ -955,6 +1052,11 @@ export class PageView {
     const sj = $("#show-joins");
     sj.hidden = !joins;
     if (!joins && sj.getAttribute("aria-pressed") === "true") { sj.setAttribute("aria-pressed", "false"); this.caption(""); }
+    // Pieces apart: only on a stage that can take the pieces apart, with pieces on the figure
+    const apartOk = !!ctl && typeof ctl.explodeLook === "function" && !!this.resultNow && this.page.modules.length > 0 && !this.page.preview.outline;
+    const pa = $("#pieces-apart");
+    pa.hidden = !apartOk;
+    if (!apartOk && this.apart) this.setApart(false, { quiet: true });
   }
 
   /** Load the 3D preview now (it says so in the stage while it loads). */
@@ -1030,9 +1132,16 @@ export class PageView {
       if (geoKey === this.lastGeoKey && typeof ctl.setModuleFace === "function" && faces.every(([u]) => u != null)) {
         for (const [uid, side] of faces) ctl.setModuleFace(uid, side);
       } else {
+        // a new set of pieces closes Pieces apart (the stage zips everything back first)
+        if (this.apart) this.setApart(false, { quiet: true });
         ctl.setFace(page.preview.face);
         ctl.setBodyChange(page.preview.bodyChangeCm);
-        ctl.setOutfit(drafts);
+        // an attach, remove or swap slides along its zip (K8); anything else changes as before
+        const mo = page.assemblyMotion;
+        const animate = mo && mo.version === page.version && mo !== this.lastMotion ? { attach: [...mo.attach], remove: [...mo.remove] } : null;
+        if (mo) this.lastMotion = mo;
+        if (animate) ctl.setOutfit(drafts, { animate });
+        else ctl.setOutfit(drafts);
         this.lastFace = page.preview.face;
         this.lastChange = page.preview.bodyChangeCm;
       }
@@ -1594,6 +1703,7 @@ export class PageView {
     for (const b of $$("#presets [data-preset]")) b.setAttribute("aria-pressed", String(b.dataset.preset === inUse));
     this.renderHotspot(st);
     this.renderTools();
+    this.renderStageLabel(st);
     // studio cloth
     const ch = st.faces.studioCloth.choice;
     this.setValue($("#cloth-print"), ch.side1.print);

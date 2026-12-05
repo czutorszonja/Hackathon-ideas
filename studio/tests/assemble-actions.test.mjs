@@ -132,8 +132,8 @@ test("refusals through change_outfit are page.assemble's own words and codes, an
   const change = SiteActions.tools(agent).change_outfit;
   const cases = [
     [{do: "attach", piece: "Wide legs"}, "place", C.REFUSE.place("trouser-leg", "skirt-base")],
-    [{do: "attach", piece: "Shorts"}, "occupied", C.REFUSE.occupied("shorts-base")],
-    [{do: "attach", piece: "Waistcoat"}, "occupied", C.REFUSE.occupied("bodice")],
+    [{do: "attach", piece: "Shorts"}, "occupied", C.REFUSE.occupied("shorts-base", {on: "Mini"})],
+    [{do: "attach", piece: "Waistcoat"}, "occupied", C.REFUSE.occupied("bodice", {on: "Crew top"})],
   ];
   for (const [args, code, reason] of cases) {
     const before = comparable(agent);
@@ -148,7 +148,8 @@ test("refusals through change_outfit are page.assemble's own words and codes, an
   assert.equal(change.execute({do: "attach", piece: "Long sleeves"}).ok, true);
   const occ = change.execute({do: "attach", piece: "Bell sleeves"});
   assert.equal(occ.code, "occupied");
-  assert.equal(occ.reason, C.REFUSE.occupied("sleeve"));
+  assert.equal(occ.reason, C.REFUSE.occupied("sleeve", {base: "Crew top", on: "Long sleeves"}));
+  assert.equal(occ.reason, "The crew top already has the long sleeves zipped on. Swap them instead.");
   assert.ok(CODES.includes("occupied") && CODES.includes("missing-join"));
   // sleeves with no top under them
   change.execute({do: "remove", piece: "Crew top"});

@@ -4,7 +4,8 @@
 // (skipped where Playwright or its Chromium is not installed): setOutfit keeps the camera and
 // the untouched pieces' buffers, setModuleFace changes one piece's uniforms only, the display
 // toggles at runtime, matte reads about L* 50 under the soft side light, highlight, showJoins,
-// anchors, onPick and snapshot(shot); the capsule pieces' faces and zips.
+// anchors, onPick and snapshot(shot); the capsule pieces' faces and zips; the K8 verbs (C2B:
+// explodeLook, setOutfit({animate}), renderShot({closeup, apart})) on the API, safe without data.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
@@ -369,6 +370,36 @@ test('the capsule (C1A): every piece reverses; showJoins draws the sleeve and le
     assert.deepEqual(r.walk, { motion: 'walk', lock: null });
     assert.deepEqual(r.joinsWaistcoat, [], 'the waistcoat has no sleeve zip');
     assert.deepEqual(r.joinsShorts, ['trouser-leg']);
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+test('K8 (C2B): explodeLook, setOutfit({animate}) and renderShot({closeup}) are on the API and never throw on missing data', { skip, timeout: 180000 }, async () => {
+  const { context, page, errors } = await openHarness();
+  try {
+    const r = await page.evaluate(async (P) => {
+      const c = window.ctl;
+      const api = ['explodeLook', 'setOutfit', 'renderShot'].map((k) => typeof c[k]);
+      const empty = await c.explodeLook(true, { labels: true });
+      const report = c.setOutfit([window.D(P.ONE, 'u-bodice'), window.D(P.BASE, 'u-base')], { animate: { attach: ['u-bodice', 'u-base', 'nobody'], remove: ['ghost'] } });
+      const bad = c.setOutfit([window.D(P.ONE, 'u-bodice'), window.D(P.BASE, 'u-base'), window.D(P.LEN, 'u-len')], { animate: { attach: 'u-len', remove: null } });
+      // the drafted pieces carry no K7 explode data yet: Pieces apart leaves them where they are
+      const pos0 = window.cloth().map((m) => m.position.toArray().join(',')).join(';');
+      const none = await c.explodeLook(true, { labels: true });
+      await new Promise((res) => setTimeout(res, 700));
+      const pos1 = window.cloth().map((m) => m.position.toArray().join(',')).join(';');
+      const shot = { yawDeg: 0, framing: 'full', light: 'studio', motion: 'still', phase: 0 };
+      const urls = [c.renderShot(shot, { w: 160, h: 160, type: 'image/png', closeup: 'waist-left' }), c.renderShot(shot, { w: 160, h: 160, type: 'image/png', closeup: 'side-lacing' }), c.renderShot(shot, { w: 160, h: 240, type: 'image/png', apart: true })];
+      return { api, empty, report: report.length, bad: bad.length, none, same: pos0 === pos1, apart: c.apart, urls: urls.map((u) => String(u).slice(0, 22)), distinct: new Set(urls).size };
+    }, { ONE, BASE, LEN });
+    assert.deepEqual(r.api, ['function', 'function', 'function']);
+    assert.deepEqual(r.empty, []);
+    assert.equal(r.report, 2); assert.equal(r.bad, 3);
+    assert.deepEqual(r.none, []);
+    assert.ok(r.same, 'nothing moves without explode data');
+    assert.equal(r.apart, false);
+    for (const u of r.urls) assert.match(u, /^data:image\/png;base64/);
+    assert.equal(r.distinct, 3, 'two close-ups and the full look differ');
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });

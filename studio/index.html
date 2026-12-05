@@ -128,9 +128,15 @@
         <div class="stage-wrap">
           <div class="stage" id="stage" aria-label="3D preview of your outfit" role="img"></div>
           <div class="stage-hotspots" id="stage-hotspots"></div>
+          <div class="stage-labels" id="stage-labels" aria-hidden="true"></div>
+          <div class="stage-label" id="stage-label" hidden>
+            <p class="sl-name" id="stage-garment" aria-live="polite"></p>
+            <p class="sl-count" id="stage-counter"></p>
+          </div>
           <p class="stage-caption" id="stage-caption" hidden></p>
           <div class="stage-chips">
             <button type="button" class="tool-btn" id="show-joins" aria-pressed="false" hidden>Show joins</button>
+            <button type="button" class="tool-btn" id="pieces-apart" aria-pressed="false" hidden>Pieces apart</button>
           </div>
           <div class="stage-tools" id="stage-tools" role="toolbar" aria-label="Figure">
             <div class="tool-group tool-angles" role="group" aria-label="Angle">

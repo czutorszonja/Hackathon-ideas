@@ -1,6 +1,9 @@
 // pieces-panel.js — "Pieces in this look" (UX-PLAN §2.3, BUILD 2C step 5): one row per piece on
 // the figure ("Long sleeves · Pearl face"; a one-faced piece shows no face), the pieces under
-// "Can attach", and for the selected piece only its own actions (Attach, Swap, Reverse, Remove:
+// "Can attach" in grouped rows (Tops, Sleeves, Skirt lengths, Shorts and legs: capsule.js
+// SHELF_GROUPS) with each piece's chip and its one action (Attach; Swap when one of its kind is
+// worn; folded under "Needs the crew top" when nothing it zips onto is worn), and for the selected
+// piece only its own actions (Attach, Swap, Reverse, Remove:
 // absent, not disabled) and any design edits the page offers for it (no capsule piece has one: its
 // shape changes by zipping pieces on and off). Choosers list every candidate, a refused one with
 // its reason. Footer: Undo · Save look · Compare. One aria-live status line says what each action
@@ -15,6 +18,8 @@
 // wires the clicks. Presentation only: it never moves the camera (the stage keeps its view on
 // every assembly action) and never moves focus except to keep it on the control that had it.
 
+import { SHELF_GROUPS } from "./capsule.js";
+
 /** A piece row's words: "Long sleeves · Pearl face"; a one-faced piece is its name alone. */
 export function rowText(row) {
   const name = String((row && row.name) || "");
@@ -28,6 +33,10 @@ export function shelfText(row) {
 }
 
 const ACTION_LABELS = Object.freeze({ attach: "Attach", swap: "Swap", reverse: "Reverse", remove: "Remove" });
+
+/** The shelf's rows, in order (capsule.js SHELF_GROUPS): Tops, Sleeves, Skirt lengths, Shorts and legs. */
+export const SHELF_ROWS = SHELF_GROUPS;
+const rowOfKind = (kind) => (SHELF_ROWS.find((g) => g.kinds.includes(kind)) || SHELF_ROWS[0]).id;
 export const LABELS = Object.freeze({
   heading: "Pieces in this look",
   shelf: "Can attach",
@@ -86,8 +95,12 @@ export function assemblyOf(st) {
  * The panel as data. sel: {where: "look"|"shelf", uid} or null; chooser: "attach" | "swap" | null;
  * compareCount: how many Compare states exist. Returns
  * {empty, rows:[{uid, index, text, selected, notWorn, simplified, detail, hardware, actions, edits,
- *  chooser:{verb, title, options:[{uid, text, ok, reason}]}|null}], shelf:[{uid, text, selected, ok,
- *  reason, canAttach}], foot:{undo, save, compare}}.
+ *  chooser:{verb, title, options:[{uid, text, ok, reason}]}|null}], shelf:[{uid, text, chip, selected,
+ *  ok, reason, action: "attach"|"swap"|null, swapWith, swapName, needs}], groups:[{id, label,
+ *  items:[shelf row], folded:[shelf row], needs}], foot:{undo, save, compare}}. A waiting piece
+ *  offers Attach when it can go on, Swap when one of its kind is worn (a second sleeve pair,
+ *  length, pair of legs, top or lower), and is folded under its row's "Needs …" when nothing it
+ *  zips onto is worn.
  */
 export function panelModel(asm, { sel = null, chooser = null, compareCount = 0 } = {}) {
   const pieces = asm.pieces || [];
@@ -118,18 +131,37 @@ export function panelModel(asm, { sel = null, chooser = null, compareCount = 0 }
       chooser: ch,
     };
   });
-  const shelf = avail.map((q) => ({
-    uid: q.uid,
-    text: shelfText(q),
-    name: q.name,
-    selected: !!selShelf && selShelf.uid === q.uid,
-    ok: q.ok !== false,
-    reason: q.ok === false ? q.reason || "" : "",
-  }));
+  const shelf = avail.map((q) => {
+    const ok = q.ok !== false;
+    const swap = !ok && q.swap && q.swap.ok !== false && q.swap.uid ? q.swap : null;
+    const folded = !ok && !swap && ["slot", "place", "missing-join"].includes(q.code);
+    const group = q.group || rowOfKind(q.kind);
+    return {
+      uid: q.uid,
+      text: shelfText(q),
+      name: q.name,
+      chip: q.chip || "",
+      group,
+      selected: !!selShelf && selShelf.uid === q.uid,
+      ok,
+      reason: ok ? "" : q.reason || "",
+      action: ok ? "attach" : swap ? "swap" : null,
+      swapWith: swap ? swap.uid : null,
+      swapName: swap ? swap.name || "" : "",
+      folded,
+      needs: folded ? q.needs || (SHELF_ROWS.find((g) => g.id === group) || {}).needs || "" : "",
+    };
+  });
+  const groups = SHELF_ROWS.map((g) => {
+    const mine = shelf.filter((q) => q.group === g.id);
+    const folded = mine.filter((q) => q.folded);
+    return { id: g.id, label: g.label, items: mine.filter((q) => !q.folded), folded, needs: folded.length ? folded[0].needs || g.needs : "" };
+  }).filter((g) => g.items.length || g.folded.length);
   return {
     empty: !pieces.length,
     rows,
     shelf,
+    groups,
     foot: { undo: !!asm.canUndo, save: !asm.fallback && pieces.length > 0, compare: compareCount >= 2 },
   };
 }
@@ -194,6 +226,15 @@ export class PiecesPanel {
     if (!this.msg) return;
     this.msg.textContent = text || "";
     this.msg.className = `form-msg pieces-msg${kind ? ` ${kind}` : ""}`;
+    // the line belongs to the outfit it was said about: another change (a saved look opened, the
+    // assistant's change) clears it (render)
+    this.saidFor = text ? this.outfitSig() : null;
+  }
+
+  /** The pieces on the figure and the face each shows, as one string. */
+  outfitSig() {
+    const mods = Array.isArray(this.page.modules) ? this.page.modules : [];
+    return JSON.stringify(mods.map((m) => [m.uid, m.faceOut || "side1"]));
   }
 
   /** Select a piece on the figure by uid (a pick on the stage); null clears. */
@@ -270,6 +311,12 @@ export class PiecesPanel {
     }
     const attachShelf = t.closest("[data-attach]");
     if (attachShelf) { this.run("attach", attachShelf.dataset.attach); this.focusAfter(attachShelf.dataset.attach); return; }
+    const swapShelf = t.closest("[data-swap]");
+    if (swapShelf) {
+      const r = this.run("swap", swapShelf.dataset.with, swapShelf.dataset.swap);
+      if (r && r.ok) this.focusAfter(swapShelf.dataset.swap);
+      return;
+    }
     const act = t.closest("[data-act]");
     if (act) {
       const verb = act.dataset.act;
@@ -344,6 +391,7 @@ export class PiecesPanel {
 
   render(st, { force = false } = {}) {
     if (!this.list) return;
+    if (this.saidFor && this.saidFor !== this.outfitSig()) this.say("");
     const asm = assemblyOf(st);
     // a selection whose piece went (the assistant removed it, a new look) is dropped
     if (this.sel) {
@@ -371,7 +419,7 @@ export class PiecesPanel {
     const key = JSON.stringify(model);
     void force;
     this.rebuild(this.list, `pc:${key}`, () => this.buildRows(model));
-    this.rebuild(this.shelfBox, `sh:${JSON.stringify(model.shelf)}`, () => this.buildShelf(model));
+    this.rebuild(this.shelfBox, `sh:${JSON.stringify(model.groups)}`, () => this.buildShelf(model));
     this.rebuild(this.foot, `ft:${JSON.stringify(model.foot)}`, () => this.buildFoot(model));
     this.applyHighlight();
   }
@@ -438,14 +486,22 @@ export class PiecesPanel {
 
   buildShelf(model) {
     if (!model.shelf.length) return null;
+    const row = (q) => el("li", { class: `shelf-row${q.selected ? " is-selected" : ""}${q.action ? "" : " no-action"}` },
+      el("button", { type: "button", class: "shelf-pick", dataset: { shelf: q.uid, fk: `shelf-${q.uid}` }, "aria-pressed": String(q.selected), "aria-describedby": !q.action && q.reason && q.selected ? `shelf-why-${q.uid}` : null },
+        el("span", { class: "pc-name", text: q.name }),
+        q.chip ? el("span", { class: "shelf-chip", text: q.chip }) : null),
+      q.action === "attach" ? el("button", { type: "button", class: "btn primary small shelf-act", dataset: { attach: q.uid, fk: `attach-${q.uid}` }, "aria-label": `Attach ${q.name}`, text: "Attach" })
+        : q.action === "swap" ? el("button", { type: "button", class: "btn ghost small shelf-act", dataset: { swap: q.uid, with: q.swapWith, fk: `swap-${q.uid}` }, "aria-label": `Swap ${q.swapName ? `the ${q.swapName.toLowerCase()}` : "it"} for the ${q.name.toLowerCase()}`, text: "Swap" })
+          : null,
+      !q.action && q.reason && q.selected ? el("p", { class: "pc-why", id: `shelf-why-${q.uid}`, text: q.reason }) : null);
     return [
       el("h4", { class: "pc-shelf-h", id: "pieces-shelf-h", text: LABELS.shelf }),
-      el("ul", { class: "shelf-list", "aria-labelledby": "pieces-shelf-h" }, model.shelf.map((q) => el("li", { class: `shelf-row${q.selected ? " is-selected" : ""}` },
-        el("button", { type: "button", class: "shelf-pick", dataset: { shelf: q.uid, fk: `shelf-${q.uid}` }, "aria-pressed": String(q.selected) },
-          el("span", { class: "pc-name", text: q.name })),
-        q.selected ? el("div", { class: "pc-actions" },
-          q.ok ? el("button", { type: "button", class: "btn primary small", dataset: { attach: q.uid, fk: `attach-${q.uid}` }, "aria-label": `Attach ${q.name}`, text: "Attach" })
-            : el("p", { class: "pc-why", text: q.reason })) : null))),
+      ...model.groups.map((g) => el("section", { class: "shelf-group", dataset: { group: g.id }, "aria-labelledby": `shelf-g-${g.id}` },
+        el("h5", { class: "shelf-group-h", id: `shelf-g-${g.id}`, text: g.label }),
+        g.items.length ? el("ul", { class: "shelf-list", "aria-labelledby": `shelf-g-${g.id}` }, g.items.map(row)) : null,
+        g.folded.length ? el("details", { class: "shelf-fold", dataset: { fk: `fold-${g.id}` } },
+          el("summary", {}, el("span", { text: g.needs }), el("span", { class: "shelf-fold-n", text: ` · ${g.folded.length}` })),
+          el("ul", { class: "shelf-list" }, g.folded.map(row))) : null)),
     ];
   }
 

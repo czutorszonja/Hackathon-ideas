@@ -7,6 +7,9 @@
 //                                    (missing-join is the page's, from the drafted joins; slot and
 //                                    place both mean nothing to zip onto, so only one can apply)
 //   joinOf(kind), baseOf(kind)       where an extension zips on, and onto what
+//   attachedTo(base, modules)        what comes off with a base (its extensions go to the shelf too)
+//   canSwap(m, q), swapPartner(q, …)  a swap is only ever like for like: an extension for one of its
+//                                    own kind at the same zip, a top for a top, a lower for a lower
 //   savedModule(m)                   a module as a saved look keeps it (never a photo)
 //   readSaved / writeSaved           the saved looks, localStorage "szugar.saved.v1" (at most 12),
 //                                    falling back to sessionStorage; every access in try/catch
@@ -59,17 +62,20 @@ const no = (code, reason) => ({ ok: false, code, reason });
  * May `piece` go on with `modules` worn? Returns {ok:true} or the first failing check
  * {ok:false, code, reason} in the order of CODES. ctx.replacing: the uid of a worn piece the new
  * one takes the place of (a swap), left out of the checks; ctx.bandOf(module): the band a worn
- * piece is drafted at (for the band check against a piece cut for one band).
+ * piece is drafted at (for the band check against a piece cut for one band); ctx.nameOf(module):
+ * a piece's name for the occupied words ("The crew top already has the long sleeves zipped on").
  */
 export function canAttach(piece, modules, ctx = {}) {
   const { replacing = null, bandOf = () => null } = ctx;
+  const nameOf = (m) => (m ? String((ctx.nameOf ? ctx.nameOf(m) : m.name) || "") : "");
   const others = (Array.isArray(modules) ? modules : []).filter((m) => m && (replacing == null || m.uid !== replacing));
   const kind = piece && piece.kind;
   const baseKind = baseOf(kind);
   if (!baseKind) {
     // a base: one per slot
     const slot = slotOf(kind);
-    if (slot && others.some((m) => slotOf(m.kind) === slot)) return no("occupied", REFUSE.occupied(kind));
+    const there = slot ? others.find((m) => slotOf(m.kind) === slot) : null;
+    if (there) return no("occupied", REFUSE.occupied(kind, { on: nameOf(there) }));
     return { ok: true };
   }
   const base = others.findLast((m) => m.kind === baseKind);
@@ -90,7 +96,8 @@ export function canAttach(piece, modules, ctx = {}) {
     }));
   }
   // one sleeve pair, one length, one pair of legs at a time
-  if (others.some((m) => m.kind === kind)) return no("occupied", REFUSE.occupied(kind));
+  const on = others.find((m) => m.kind === kind);
+  if (on) return no("occupied", REFUSE.occupied(kind, { base: nameOf(base), on: nameOf(on) }));
   return { ok: true };
 }
 
@@ -100,6 +107,22 @@ export function attachedTo(m, modules) {
   const sameKind = modules.filter((x) => x.kind === m.kind && x.uid !== m.uid);
   if (sameKind.length) return []; // another base of this kind stays on: its extensions stay too
   return modules.filter((x) => baseOf(x.kind) === m.kind);
+}
+
+/**
+ * May worn piece m be swapped for q? Only like for like: an extension for one of its own kind (at
+ * the same zip: sleeves for sleeves, a length for a length, legs for legs), a base for a base in the
+ * same place (a top for a top, a lower for a lower).
+ */
+export function canSwap(m, q) {
+  if (!m || !q || m.uid === q.uid) return false;
+  if (baseOf(m.kind) || baseOf(q.kind)) return m.kind === q.kind;
+  return !!slotOf(m.kind) && slotOf(m.kind) === slotOf(q.kind);
+}
+
+/** The worn piece a waiting piece q would take the place of in a swap, or null. */
+export function swapPartner(q, modules) {
+  return (Array.isArray(modules) ? modules : []).findLast((m) => canSwap(m, q)) || null;
 }
 
 /** Push an undo entry, keeping at most MAX_UNDO (the oldest go first). */

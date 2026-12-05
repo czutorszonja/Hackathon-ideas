@@ -7,7 +7,7 @@
 // "the wearer's left/right"; faces are named by what is seen ("Pearl face"). The prepared example is
 // the capsule (capsule.js): Tee + mini on the sample figure.
 
-import { SAMPLE_BRIEF } from "./capsule.js";
+import { SAMPLE_BRIEF, CAPSULE_PIECES, garmentName, HEADLINE } from "./capsule.js";
 
 /** Status lines of the prepared example (the capsule sample; K2: they live here, not in a data file). */
 export const SAMPLE_NOTES = Object.freeze({
@@ -17,11 +17,16 @@ export const SAMPLE_NOTES = Object.freeze({
   remove: "It waits under Can attach.",
   save: "Saved. Reopen it from Your looks.",
   joins: "Every join is a zip: sleeves at the cap, lengths at the mini's hem, legs at the shorts.",
+  waistTabs: "Grows with you: each side takes in or lets out 5 cm.",
+  lacing: "Laced at each side: each side takes in or lets out 5 cm.",
 });
 
 const listAnd = (xs) => (xs.length > 1 ? `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}` : xs[0] || "");
 const cap = (s) => String(s).charAt(0).toUpperCase() + String(s).slice(1);
-const sideWord = (side) => (side === "right" ? "right" : "left");
+// a capsule piece is named in a sentence in lower case ("the long sleeves"); any other piece keeps its own name
+const CAPSULE_NAMES = new Set(CAPSULE_PIECES.map((p) => p.name));
+const inLine = (name) => (CAPSULE_NAMES.has(name) ? String(name).toLowerCase() : String(name));
+const pluralName = (name) => /s$/i.test(String(name || "")) && !/ss$/i.test(String(name || ""));
 
 // ---------- assembly (page.assemble; BUILD C6) ----------
 
@@ -35,8 +40,7 @@ export const KIND_WORDS = Object.freeze({
 export const JOIN_LABELS = Object.freeze({
   "skirt-length": "Skirt length zip", "trouser-leg": "Leg zips", sleeve: "Sleeve zips",
 });
-export function joinWhere(id, side) {
-  void side;
+export function joinWhere(id) {
   return { "skirt-length": "Round the hem of the skirt base", "trouser-leg": "Round each leg of the shorts base", sleeve: "Round each armhole" }[id] || "";
 }
 
@@ -47,16 +51,23 @@ export const REFUSE = Object.freeze({
     "trouser-leg": "Trouser legs zip onto a shorts base. Add a shorts base first.",
     sleeve: "Sleeves zip onto a bodice. Add a bodice first.",
   }[kind] || "This piece has nothing to zip onto here."),
-  "missing-join": "This top has no sleeve zip, so the sleeves have nothing to zip onto. The crew top has one.",
-  side: (pieceSide, baseSide) => `This piece is cut for the wearer's ${sideWord(pieceSide)} side; the piece it zips onto is cut for the ${sideWord(baseSide)}.`,
+  "missing-join": "The waistcoat has no sleeve zip. The crew top does.",
+  /** missing-join for a top that is not the waistcoat (a designer's sleeveless bodice). */
+  noSleeveZip: (name) => `${name ? `The ${inLine(name)}` : "This top"} has no sleeve zip. The crew top does.`,
   band: ({ joinName = "zip", pieceKind = "piece", pieceBand, pieceCm, baseBand, baseCm, baseName = "base" }) =>
     `This ${KIND_WORDS[pieceKind] || "piece"} fits a different ${joinName}: cut for band ${pieceBand} (${pieceCm} cm); your ${baseName}'s is band ${baseBand} (${baseCm} cm).`,
-  occupied: (kind) => {
+  /**
+   * One sleeve pair, length or pair of legs at a time, one top and one lower: "The crew top already
+   * has the long sleeves zipped on. Swap them instead." on: the worn piece in the way; base: the piece
+   * it zips onto (an extension). Without names, the kind's words.
+   */
+  occupied: (kind, { base = "", on = "" } = {}) => {
     const many = kind === "sleeve" || kind === "trouser-leg";
+    if (on && base) return `The ${inLine(base)} already ${pluralName(base) ? "have" : "has"} the ${inLine(on)} zipped on. Swap ${many || pluralName(on) ? "them" : "it"} instead.`;
+    if (on) return `The ${inLine(on)} ${pluralName(on) ? "are" : "is"} already on. Swap ${pluralName(on) ? "them" : "it"} instead.`;
     const word = KIND_WORDS[kind] || "piece";
-    return `${many ? cap(word) : `A ${word}`} ${many ? "are" : "is"} already on. Swap ${many ? "them" : "it"}, or remove ${many ? "them" : "it"} first.`;
+    return `${many ? cap(word) : `A ${word}`} ${many ? "are" : "is"} already on. Swap ${many ? "them" : "it"} instead.`;
   },
-  renderer: "The Studio can't show these two pieces together yet. Wear one at a time.",
   place: (kind, baseKind) => ({
     "trouser-leg": "Trouser legs zip onto a shorts base, not a skirt base.",
     "skirt-length": "A skirt length zips onto a skirt base, not a shorts base.",
@@ -87,11 +98,21 @@ export const ASSEMBLE_INPUT = Object.freeze({
   piecesLeftOut: (names) => `${listAnd(names)} could not be put back, so ${names.length > 1 ? "they were" : "it was"} left out.`,
 });
 
+/** The line for a new shape at the same zip (BUILD-CAPSULE §1.6, C2C). */
+const NEW_SHAPE = Object.freeze({ "trouser-leg": "Same shorts, new legs.", "skirt-length": "Same mini, new length.", sleeve: "Same top, new sleeves." });
+
 /** Status lines after each assembly action (BUILD §2.6). */
 export const ASSEMBLY = Object.freeze({
   attach: (name, opts = {}) => { void opts; return `${name} zipped on.`; },
-  remove: (name, kind) => { void kind; return `${name} is off. ${SAMPLE_NOTES.remove}`; },
-  swap: (outName, inName) => `${inName} in place of ${outName}, at the same zip.`,
+  remove: (name, kind, withNames = []) => {
+    void kind;
+    if (!withNames.length) return pluralName(name) ? `${name} are off. They wait under Can attach.` : `${name} is off. ${SAMPLE_NOTES.remove}`;
+    return `${name} ${pluralName(name) ? "are" : "is"} off, and the ${listAnd(withNames.map(inLine))} with ${pluralName(name) ? "them" : "it"}. They wait under Can attach.`;
+  },
+  swap: (outName, inName, kind) => `${NEW_SHAPE[kind] ? `${NEW_SHAPE[kind]} ` : ""}${inName} in place of ${outName}, at the same zip.`,
+  /** An extension zipped on where one of its kind just came off (the assistant's remove + attach). */
+  attachNew: (name, kind) => `${NEW_SHAPE[kind] ? `${NEW_SHAPE[kind]} ` : ""}${name} zipped on.`,
+  newShape: (kind) => NEW_SHAPE[kind] || "",
   swapOff: (inName, offNames) => `${listAnd(offNames)} came off and ${offNames.length > 1 ? "wait" : "waits"} under Can attach: ${inName} has no zip for ${offNames.length > 1 ? "them" : "it"}.`,
   firstReverse: (kind) => { void kind; return SAMPLE_NOTES.firstReverse; },
   reverse: (faceName) => `${faceName} out.`,
@@ -110,20 +131,45 @@ export function faceOutName(spec) {
 
 /**
  * The design edits a piece offers (UX-PLAN H2: group "design" changes the cut). No capsule piece
- * offers one today (the capsule changes shape by zipping pieces on and off); the words stay for
- * the callers that still name them.
+ * offers one (the capsule changes shape by zipping pieces on and off).
  */
 export const EDITS = Object.freeze({
-  gather: { label: "Gather at", options: [{ value: "left", label: "Wearer-left" }, { value: "right", label: "Wearer-right" }] },
-  fullness: { label: "Fullness", options: [{ value: "shallow", label: "Shallow" }, { value: "deep", label: "Deep" }] },
-  deepest: "This is the deepest this piece goes.",
-  gatherMoved: (side = "right") => `Moved to the wearer's ${sideWord(side)} side.`,
   already: (label, value) => `${label} is already ${value}.`,
   badEdit: (id) => `"${id}" is not something this piece can change here.`,
   badValue: (label, values) => `${label} must be one of: ${listAnd(values)}.`,
   noEdits: "This piece has no design edits here.",
   changed: (label, value) => `${label}: ${value}.`,
-  folded: "Fullness: deep.",
+});
+
+/** What a capsule base carries that makes it sizable (Pieces in this look, the selected piece). */
+export const HARDWARE = Object.freeze({
+  waistTabs: { name: "Waist tabs", detail: SAMPLE_NOTES.waistTabs },
+  lacing: { name: "Side lacing", detail: SAMPLE_NOTES.lacing },
+});
+
+// ---------- the garment's name and the counter (BUILD-CAPSULE §1.4, §1.5) ----------
+
+/**
+ * The name of what is worn (worn: [{uid, face}] or the page's modules {uid, faceOut}): {label,
+ * cell:{top, lower}, matched}. A top with a lower is a dress, playsuit or jumpsuit only when every
+ * worn piece shows the same colour, otherwise "Top + lower" ("Tee + mini"). label null: not a
+ * capsule garment (a visitor's own design keeps its look's name); "" when nothing is worn.
+ */
+export function lookName(worn) {
+  return garmentName(worn);
+}
+
+/** The counter above the figure: "2 of 12 pieces worn · 3 of 47 found". */
+export const COUNTER = Object.freeze({
+  line: ({ worn = 0, found = 0, pieces = 12, garments = 47 } = {}) => `${worn} of ${pieces} pieces worn · ${found} of ${garments} found`,
+  headline: HEADLINE,
+});
+
+/** The label above the figure while Pieces apart is open ("4 pieces"), and each piece's tag ("Wide legs · Ink"). */
+export const APART = Object.freeze({
+  button: "Pieces apart",
+  label: (n) => (n === 1 ? "1 piece" : `${n} pieces`),
+  tag: (name, colour) => (colour ? `${name} · ${colour}` : String(name)),
 });
 
 // ---------- the pattern line (UX-PLAN §5 F: "Patterns ready for 3 of 4 pieces") ----------

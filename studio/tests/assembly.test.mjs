@@ -86,7 +86,8 @@ test("attach long sleeves, reverse, swap a length, remove and undo all go throug
   r = p.assemble({ do: "swap", piece: "n-midi", with: "n-knee" });
   assert.equal(r.ok, true);
   assert.deepEqual(r.changed, ["n-midi", "n-knee"]);
-  assert.equal(r.message, ASSEMBLY.swap("Midi length", "Knee length"));
+  assert.equal(r.message, ASSEMBLY.swap("Midi length", "Knee length", "skirt-length"));
+  assert.equal(r.message, "Same mini, new length. Knee length in place of Midi length, at the same zip.");
   assert.deepEqual(uids(p), ["n-tee", "n-mini", "n-sleeves", "n-knee"], "swapped at the same place");
   assert.ok(p.available.some((m) => m.uid === "n-midi" && m.faceOut === "side2"), "the swapped-out length keeps its face");
 
@@ -166,14 +167,16 @@ test("the refusal codes, in order, with their words; a refusal changes nothing",
   const v1 = p.version;
   // occupied: one sleeve pair at a time
   let r = p.assemble({ do: "attach", piece: "Elbow sleeves" });
-  assert.deepEqual([r.ok, r.code, r.reason], [false, "occupied", REFUSE.occupied("sleeve")]);
+  assert.deepEqual([r.ok, r.code, r.reason], [false, "occupied", REFUSE.occupied("sleeve", { base: "Crew top", on: "Long sleeves" })]);
+  assert.equal(r.reason, "The crew top already has the long sleeves zipped on. Swap them instead.");
   assert.deepEqual(r.changed, []);
   assert.equal(p.version, v1);
   assert.ok(v1 > v);
   assert.equal(JSON.stringify([p.modules, p.available]), snap);
   // one lower at a time: the shorts while the mini is on
   r = p.assemble({ do: "attach", piece: "Shorts" });
-  assert.deepEqual([r.code, r.reason], ["occupied", REFUSE.occupied("shorts-base")]);
+  assert.deepEqual([r.code, r.reason], ["occupied", REFUSE.occupied("shorts-base", { on: "Mini" })]);
+  assert.equal(r.reason, "The mini is already on. Swap it instead.");
   // place: trouser legs on the mini
   r = p.assemble({ do: "attach", piece: "Wide legs" });
   assert.deepEqual([r.code, r.reason], ["place", REFUSE.place("trouser-leg", "skirt-base")]);
@@ -205,6 +208,7 @@ test("the refusal codes, in order, with their words; a refusal changes nothing",
   assert.equal(p.assemble({ do: "attach", piece: "Waistcoat" }).ok, true);
   r = p.assemble({ do: "attach", piece: "Long sleeves" });
   assert.deepEqual([r.ok, r.code, r.reason], [false, "missing-join", REFUSE["missing-join"]]);
+  assert.equal(r.reason, "The waistcoat has no sleeve zip. The crew top does.");
   // the same band refusal through page.assemble
   p.assemble({ do: "remove", piece: "Waistcoat" });
   p.assemble({ do: "attach", piece: "Crew top" });

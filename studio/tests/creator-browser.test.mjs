@@ -1,9 +1,10 @@
 // The one-workspace creator in a real browser (BUILD 2C acceptance, UX-PLAN §2.2-2.3): the home's call
 // to action reaches the brief in one click; at 390 px the figure, the brief and "Create look" are in
 // the first view, and with a 500 px tall viewport and the brief focused "Create look" stays visible;
-// the first-view budget and the Tab order; the prepared example's route on the capsule (attach long
-// sleeves, reverse, swap a length, remove the mini with its length, save and open) keeps the figure in
-// view, the other pieces' faces as they were and the camera where it was; Back from Fit
+// the first-view budget and the Tab order; the §1.8 demo route by hand at 1440 and 390 (attach long
+// sleeves and the midi length, reverse to the dress, Pieces apart, remove the mini with its length,
+// shorts and legs, swap to wide legs, save and open) with the right garment label at each step, the
+// figure in view, the other pieces' faces as they were and the camera where it was; Back from Fit
 // to me returns to the same look; a failed request keeps the brief; and the home loads none of the
 // Studio's code (js/app.js and what it imports) before the page's load event.
 // The prepared example needs the page's assembly API (BUILD C6); without it that test is skipped.
@@ -134,98 +135,160 @@ test("before a result the workspace holds at most 6 controls besides the figure'
   }
 });
 
-test("the prepared example: attach long sleeves, reverse, swap a length, remove the mini with its length, save and open, the figure in view, the other faces and the camera as they were", { skip, timeout: 240000 }, async (t) => {
-  const context = await newContext({ viewport: DESK });
-  const { page, errors } = await open(context, "#create");
-  if (!(await has2B(page))) { t.skip("needs the page's assembly API and prepared example (BUILD C6, package 2B)"); await context.close(); return; }
-  await waitStage(page);
-  await page.click("#brief-sample");
-  assert.equal(await page.isVisible("#brief-mode"), true);
-  await page.click("#brief-go");
-  await page.waitForFunction(async () => (await import("./js/app.js")).App.page.sample.active, null, { timeout: 60000 });
-  const afterCreate = await page.evaluate(async () => (await import("./js/copy.js")).SAMPLE_NOTES.afterCreate);
-  await page.waitForFunction((want) => document.querySelector("#refs-msg").textContent.trim() === want, afterCreate);
-  assert.match(afterCreate, /Tee \+ mini/);
-  assert.equal(await page.textContent("#brief-go"), "Edit this look");
-  assert.equal(await page.isVisible("#pieces"), true);
-  const material = () => page.evaluate(() => { const b = document.querySelector('#finish-seg [aria-pressed="true"]'); return b ? b.dataset.material : null; });
-  const material0 = await material();
-  assert.ok(material0, "a finish is pressed after Create");
-  const cam = () => page.evaluate(async () => { const { App } = await import("./js/app.js"); return App.page.previewController._three.camera.matrixWorld.elements.map((v) => Math.round(v * 1e4) / 1e4); });
-  const faces = () => page.evaluate(async () => { const { App } = await import("./js/app.js"); const st = App.page.getState(); return Object.fromEntries(st.assembly.pieces.map((p) => [p.uid, [p.kind, p.faceOut, JSON.stringify(st.outfit.modules[p.index].faces)]])); });
-  const wornUids = () => page.evaluate(async () => { const { App } = await import("./js/app.js"); return App.page.getState().assembly.pieces.map((p) => p.uid); });
-  const stageInView = async () => { const s = await box(page, ".ws-stage"); assert.ok(s.top >= 0 && s.bottom <= 900 + 1 && s.h > 400, `stage ${JSON.stringify(s)}`); };
-  const others = (f, uid) => Object.fromEntries(Object.entries(f).filter(([u]) => u !== uid));
-  const msg = (re) => page.waitForFunction((src) => new RegExp(src, "i").test(document.querySelector("#outfit-msg").textContent), re.source);
-  assert.deepEqual(await wornUids(), ["n-tee", "n-mini"], "Tee + mini on the figure");
+test("the §1.8 route by hand: Tee + mini, attach long sleeves and the midi length, reverse to the dress, Pieces apart, remove the mini with its length, shorts and slim legs, swap to wide legs, save and open; the label right at each step, the figure in view, the other faces and the camera as they were", { skip, timeout: 300000 }, async (t) => {
+  for (const viewport of [DESK, PHONE]) {
+    const context = await newContext({ viewport });
+    const { page, errors } = await open(context, "#create");
+    if (!(await has2B(page))) { t.skip("needs the page's assembly API and prepared example (BUILD C6, package 2B)"); await context.close(); return; }
+    const at = `${viewport.width} px`;
+    await waitStage(page);
+    await page.click("#brief-sample");
+    assert.equal(await page.isVisible("#brief-mode"), true);
+    await page.click("#brief-go");
+    await page.waitForFunction(async () => (await import("./js/app.js")).App.page.sample.active, null, { timeout: 60000 });
+    const afterCreate = await page.evaluate(async () => (await import("./js/copy.js")).SAMPLE_NOTES.afterCreate);
+    await page.waitForFunction((want) => document.querySelector("#refs-msg").textContent.trim() === want, afterCreate);
+    assert.match(afterCreate, /Tee \+ mini/);
+    assert.equal(await page.textContent("#brief-go"), "Edit this look");
+    assert.equal(await page.isVisible("#pieces"), true);
+    const material = () => page.evaluate(() => { const b = document.querySelector('#finish-seg [aria-pressed="true"]'); return b ? b.dataset.material : null; });
+    const material0 = await material();
+    assert.ok(material0, "a finish is pressed after Create");
+    const cam = () => page.evaluate(async () => { const { App } = await import("./js/app.js"); return App.page.previewController._three.camera.matrixWorld.elements.map((v) => Math.round(v * 1e4) / 1e4); });
+    const faces = () => page.evaluate(async () => { const { App } = await import("./js/app.js"); const st = App.page.getState(); return Object.fromEntries(st.assembly.pieces.map((p) => [p.uid, [p.kind, p.faceOut, JSON.stringify(st.outfit.modules[p.index].faces)]])); });
+    const wornUids = () => page.evaluate(async () => { const { App } = await import("./js/app.js"); return App.page.getState().assembly.pieces.map((p) => p.uid); });
+    // at 1440 the figure stays in view while the shelf is used; at 390 the shelf sits under the figure, so
+    // scroll back up to it and check the label is on screen, over the figure
+    const stageInView = async () => {
+      if (viewport === PHONE) {
+        await page.locator(".ws-stage").scrollIntoViewIfNeeded();
+        const l = await box(page, "#stage-label"); const st = await box(page, ".ws-stage");
+        assert.ok(l.top >= st.top && l.bottom <= st.bottom && l.top >= 0 && l.bottom <= viewport.height, `label inside the figure at ${at}: ${JSON.stringify({ l, st })}`);
+      }
+      const s = await box(page, ".ws-stage"); assert.ok(s.top >= -1 && s.bottom <= viewport.height + 1 && s.h > 300, `stage at ${at}: ${JSON.stringify(s)}`);
+    };
+    const others = (f, ...uids) => Object.fromEntries(Object.entries(f).filter(([u]) => !uids.includes(u)));
+    const msg = (re) => page.waitForFunction((src) => new RegExp(src, "i").test(document.querySelector("#outfit-msg").textContent), re.source);
+    // the live garment label above the figure (copy.js lookName) and the counter under it
+    const label = (want) => page.waitForFunction((w) => { const el = document.querySelector("#stage-garment"); return el && !el.closest("[hidden]") && el.textContent.trim() === w; }, want, { timeout: 15000 }).catch(async () => { assert.fail(`label at ${at}: want "${want}", got "${await page.textContent("#stage-garment")}"`); });
+    const counter = () => page.textContent("#stage-counter");
+    const toShelf = async () => { if (viewport === PHONE) await page.locator("#pieces-shelf").scrollIntoViewIfNeeded(); };
 
-  // Attach: the long sleeves under Can attach, then Attach
-  let c0 = await cam(); let f0 = await faces();
-  await page.click('#pieces-shelf [data-shelf="n-sleeves"]');
-  await page.click("#pieces-shelf [data-attach]");
-  await msg(/Long sleeves zipped on/);
-  assert.deepEqual(await wornUids(), ["n-tee", "n-mini", "n-sleeves"]);
-  assert.deepEqual(await cam(), c0, "the camera stays on Attach");
-  assert.deepEqual(others(await faces(), "n-sleeves"), f0, "the other pieces keep their faces on Attach");
-  await stageInView();
-  assert.equal(await material(), material0, "the finish stays through Attach");
-  assert.match(await page.textContent('#outfit-list [data-pick][data-uid="n-sleeves"]'), /^Long sleeves · .+ face$/);
-  assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll("#outfit-list .pc-actions button")].map((b) => b.textContent)), ["Swap", "Reverse", "Remove"]);
+    assert.deepEqual(await wornUids(), ["n-tee", "n-mini"], "Tee + mini on the figure");
+    await label("Tee + mini");
+    assert.match(await counter(), /^2 of 12 pieces worn · \d+ of 47 found$/);
+    // the shelf rows of §1.8
+    assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll("#pieces-shelf .shelf-group-h")].map((h) => h.textContent.trim())), ["Tops", "Sleeves", "Skirt lengths", "Shorts and legs"]);
+    assert.equal(await page.locator('#pieces-shelf [data-attach="n-trouser"]').count(), 0, "the legs wait folded under Needs the shorts");
+    assert.match(await page.textContent("#pieces-shelf .shelf-fold summary"), /^Needs the shorts/);
 
-  // Reverse the sleeves
-  c0 = await cam(); f0 = await faces();
-  const faceBefore = f0["n-sleeves"][1];
-  await page.click('#outfit-list [data-act="reverse"][data-uid="n-sleeves"]');
-  await msg(/second face/);
-  const f1 = await faces();
-  assert.notEqual(f1["n-sleeves"][1], faceBefore, "the sleeves turned");
-  assert.deepEqual(others(f1, "n-sleeves"), others(f0, "n-sleeves"), "the other pieces keep their faces on Reverse");
-  assert.deepEqual(await cam(), c0, "the camera stays on Reverse");
-  await stageInView();
+    // Attach long sleeves
+    let c0 = await cam(); let f0 = await faces();
+    await toShelf();
+    await page.click('#pieces-shelf [data-attach="n-sleeves"]');
+    await msg(/Long sleeves zipped on/);
+    await label("Long-sleeve top + mini");
+    assert.deepEqual(await wornUids(), ["n-tee", "n-mini", "n-sleeves"]);
+    assert.deepEqual(await cam(), c0, "the camera stays on Attach");
+    assert.deepEqual(others(await faces(), "n-sleeves"), f0, "the other pieces keep their faces on Attach");
+    await stageInView();
+    assert.equal(await material(), material0, "the finish stays through Attach");
+    // a pair worn: the other sleeves offer Swap, not Attach
+    assert.equal(await page.locator('#pieces-shelf [data-attach="n-elbow"]').count(), 0);
+    assert.equal(await page.locator('#pieces-shelf [data-swap="n-elbow"][data-with="n-sleeves"]').count(), 1);
 
-  // A length on the mini, then swapped for another at the same zip
-  await page.click('#pieces-shelf [data-shelf="n-midi"]');
-  await page.click("#pieces-shelf [data-attach]");
-  await msg(/Midi length zipped on/);
-  c0 = await cam(); f0 = await faces();
-  await page.click('#outfit-list [data-act="swap"][data-uid="n-midi"]');
-  await page.click('#outfit-list [data-choose="n-knee"]');
-  await msg(/Knee length/);
-  assert.deepEqual(await wornUids(), ["n-tee", "n-mini", "n-sleeves", "n-knee"]);
-  assert.deepEqual(others(await faces(), "n-knee"), others(f0, "n-midi"), "the other pieces keep their faces on Swap");
-  assert.deepEqual(await cam(), c0, "the camera stays on Swap");
-  assert.ok(await page.locator('#pieces-shelf [data-shelf="n-midi"]').count(), "the midi length waits under Can attach");
+    // Attach the midi length
+    await toShelf();
+    await page.click('#pieces-shelf [data-attach="n-midi"]');
+    await msg(/Midi length zipped on/);
+    await label("Long-sleeve top + midi skirt");
 
-  // Save the look, then remove the mini: its length comes off with it
-  await page.click('#pieces-foot [data-foot="save"]');
-  await page.waitForFunction(async () => (await import("./js/app.js")).App.page.savedLooks().length === 1);
-  c0 = await cam(); f0 = await faces();
-  await page.click('#outfit-list [data-pick][data-uid="n-mini"]');
-  await page.click('#outfit-list [data-remove][data-uid="n-mini"]');
-  await msg(/Mini is off/);
-  assert.deepEqual(await wornUids(), ["n-tee", "n-sleeves"], "the knee length came off with the mini");
-  assert.deepEqual(await faces(), others(others(f0, "n-mini"), "n-knee"), "the top and sleeves keep their faces on Remove");
-  assert.deepEqual(await cam(), c0, "the camera stays on Remove");
-  await stageInView();
-  for (const uid of ["n-mini", "n-knee"]) assert.ok(await page.locator(`#pieces-shelf [data-shelf="${uid}"]`).count(), `${uid} waits under Can attach`);
+    // Reverse the crew top, then the sleeves, to Ink: the dress
+    c0 = await cam(); f0 = await faces();
+    await page.click('#outfit-list [data-pick][data-uid="n-tee"]');
+    await page.click('#outfit-list [data-act="reverse"][data-uid="n-tee"]');
+    await msg(/Same piece, second face/);
+    await label("Long-sleeve top + midi skirt");
+    await page.click('#outfit-list [data-pick][data-uid="n-sleeves"]');
+    await page.click('#outfit-list [data-act="reverse"][data-uid="n-sleeves"]');
+    await msg(/Same piece, second face/);
+    await label("Long-sleeve midi dress");
+    const f1 = await faces();
+    assert.notEqual(f1["n-tee"][1], f0["n-tee"][1], "the top turned");
+    assert.notEqual(f1["n-sleeves"][1], f0["n-sleeves"][1], "the sleeves turned");
+    assert.deepEqual(others(f1, "n-tee", "n-sleeves"), others(f0, "n-tee", "n-sleeves"), "the other pieces keep their faces on Reverse");
+    assert.deepEqual(await cam(), c0, "the camera stays on Reverse");
+    await stageInView();
 
-  // Open the saved look from Your looks: the four pieces and the reversed sleeves come back
-  await page.click('#look-card [data-fk="your-looks"]');
-  await page.click("#look-card [data-open-saved] >> nth=0");
-  await page.waitForFunction(async () => (await import("./js/app.js")).App.page.modules.length === 4);
-  assert.deepEqual(await wornUids(), ["n-tee", "n-mini", "n-sleeves", "n-knee"]);
-  assert.equal((await faces())["n-sleeves"][1], f1["n-sleeves"][1], "the sleeves come back reversed, as saved");
-  assert.equal(await material(), material0, "the finish stays through Open");
+    // Pieces apart, then close (where the 3D stage offers it)
+    if (await page.isVisible("#pieces-apart")) {
+      await page.click("#pieces-apart");
+      await label("4 pieces");
+      assert.equal(await page.getAttribute("#pieces-apart", "aria-pressed"), "true");
+      await page.waitForFunction(() => document.querySelectorAll("#stage-labels .apart-tag").length === 4, null, { timeout: 15000 });
+      await page.click("#pieces-apart");
+      await label("Long-sleeve midi dress");
+      assert.equal(await page.getAttribute("#pieces-apart", "aria-pressed"), "false");
+    } else {
+      assert.equal(await page.evaluate(async () => typeof (await import("./js/app.js")).App.page.previewController.explodeLook), "undefined", "Pieces apart is hidden only when the stage cannot do it");
+    }
 
-  // the finish is the visitor's click; Undo puts the look back as it was before Open
-  const other = material0 === "finished" ? "matte" : "finished";
-  await page.click(`#finish-seg [data-material="${other}"]`);
-  assert.equal(await page.getAttribute(`#finish-seg [data-material="${other}"]`, "aria-pressed"), "true");
-  await page.click('#pieces-foot [data-foot="undo"]');
-  await page.waitForFunction(async () => (await import("./js/app.js")).App.page.modules.length === 2);
-  assert.deepEqual(await wornUids(), ["n-tee", "n-sleeves"]);
-  assert.deepEqual(errors, []);
-  await context.close();
+    // Remove the mini: the midi length comes off with it
+    c0 = await cam(); f0 = await faces();
+    await page.click('#outfit-list [data-pick][data-uid="n-mini"]');
+    await page.click('#outfit-list [data-remove][data-uid="n-mini"]');
+    await msg(/Mini is off, and the midi length with it/);
+    assert.deepEqual(await wornUids(), ["n-tee", "n-sleeves"], "the midi length came off with the mini");
+    assert.deepEqual(await faces(), others(f0, "n-mini", "n-midi"), "the top and sleeves keep their faces on Remove");
+    assert.deepEqual(await cam(), c0, "the camera stays on Remove");
+    for (const uid of ["n-mini", "n-midi"]) assert.ok(await page.locator(`#pieces-shelf [data-shelf="${uid}"]`).count(), `${uid} waits under Can attach`);
+
+    // Shorts, then the slim ankle legs (Ink, as the mini was)
+    await toShelf();
+    await page.click('#pieces-shelf [data-attach="n-shorts"]');
+    await msg(/Shorts/);
+    await toShelf();
+    await page.click('#pieces-shelf [data-attach="n-trouser"]');
+    await msg(/Slim ankle legs/);
+    await label("Long-sleeve jumpsuit");
+
+    // Swap the slim legs for the wide legs, at the same zip
+    c0 = await cam(); f0 = await faces();
+    await toShelf();
+    await page.click('#pieces-shelf [data-swap="n-wide"][data-with="n-trouser"]');
+    await msg(/Same shorts, new legs/);
+    await label("Long-sleeve wide-leg jumpsuit");
+    assert.deepEqual(await wornUids(), ["n-tee", "n-sleeves", "n-shorts", "n-wide"]);
+    assert.deepEqual(others(await faces(), "n-wide"), others(f0, "n-trouser"), "the other pieces keep their faces on Swap");
+    assert.deepEqual(await cam(), c0, "the camera stays on Swap");
+    await stageInView();
+    const found = Number((await counter()).match(/(\d+) of 47 found/)[1]);
+    assert.ok(found >= 7, `found ${found}`);
+
+    // Save, change it, open the saved look from Your looks: the same pieces and faces return
+    const saved = await faces();
+    await page.click('#pieces-foot [data-foot="save"]');
+    await page.waitForFunction(async () => (await import("./js/app.js")).App.page.savedLooks().length === 1);
+    await page.click('#outfit-list [data-pick][data-uid="n-shorts"]');
+    await page.click('#outfit-list [data-remove][data-uid="n-shorts"]');
+    await msg(/Shorts are off, and the wide legs with them/);
+    await page.click('#look-card [data-fk="your-looks"]');
+    await page.click("#look-card [data-open-saved] >> nth=0");
+    await page.waitForFunction(async () => (await import("./js/app.js")).App.page.modules.length === 4);
+    assert.deepEqual(await faces(), saved, "the same pieces and faces return");
+    await label("Long-sleeve wide-leg jumpsuit");
+    assert.equal(await material(), material0, "the finish stays through Open");
+
+    // Undo puts the look back as it was before Open
+    await page.click('#pieces-foot [data-foot="undo"]');
+    await page.waitForFunction(async () => (await import("./js/app.js")).App.page.modules.length === 2);
+    assert.deepEqual(await wornUids(), ["n-tee", "n-sleeves"]);
+    await label("Long-sleeve top");
+    const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    assert.ok(wide <= 0, `no sideways scroll at ${at}: ${wide}`);
+    assert.deepEqual(errors, []);
+    await context.close();
+  }
 });
 
 test("Back from Fit to me returns to Create with the same look", { skip }, async () => {

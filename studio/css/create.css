@@ -74,10 +74,19 @@ main:focus { outline: none; }
   .hotspot::before { animation: hs-pulse 1.8s ease-out infinite; }
   @keyframes hs-pulse { 0% { box-shadow: 0 0 0 2px var(--ink), 0 0 0 0 color-mix(in srgb, var(--silver) 80%, transparent); } 100% { box-shadow: 0 0 0 2px var(--ink), 0 0 0 12px transparent; } }
 }
-.stage-caption { position: absolute; left: 50%; top: 16px; transform: translateX(-50%); max-width: min(90%, 420px); margin: 0; padding: 8px 14px; border-radius: var(--r-control); background: color-mix(in srgb, var(--surface-2) 94%, transparent); color: var(--ink); font-size: var(--fs-small); text-align: center; }
+.stage-caption { position: absolute; left: 50%; bottom: 72px; transform: translateX(-50%); max-width: min(90%, 420px); margin: 0; padding: 8px 14px; border-radius: var(--r-control); background: color-mix(in srgb, var(--surface-2) 94%, transparent); color: var(--ink); font-size: var(--fs-small); text-align: center; }
 .stage-chips { position: absolute; top: 12px; right: 12px; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
 .stage-chips .tool-btn { min-height: 44px; border: 1px solid var(--line); background: color-mix(in srgb, var(--surface-2) 90%, transparent); }
 .stage-chips .tool-btn[aria-pressed="true"] { background: var(--ink); color: var(--on-ink); border-color: var(--ink); }
+/* the live garment name and the counter above the figure (BUILD-CAPSULE §1.5) */
+.stage-label { position: absolute; top: 14px; left: 16px; max-width: min(56%, 420px); display: grid; gap: 2px; pointer-events: none; }
+.stage-label[hidden] { display: none; }
+.sl-name { margin: 0; font: 600 1.125rem/1.25 var(--font); color: var(--ink); letter-spacing: -.005em; overflow-wrap: anywhere; }
+.sl-count { margin: 0; font-size: var(--fs-small); color: var(--ink-2); font-variant-numeric: tabular-nums; }
+/* Pieces apart: one tag per piece, at its place on the figure */
+.stage-labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.apart-tag { position: absolute; transform: translate(-50%, -50%); padding: 4px 10px; border-radius: var(--r-pill); background: color-mix(in srgb, var(--surface-2) 92%, transparent); border: 1px solid var(--line); color: var(--ink); font: 500 .8125rem/1.2 var(--font); white-space: nowrap; box-shadow: 0 1px 2px rgba(30, 24, 18, .08); }
+@media (prefers-reduced-motion: no-preference) { .apart-tag { animation: tag-in .25s ease-out both; } @keyframes tag-in { from { opacity: 0; } to { opacity: 1; } } }
 .view-angles { display: none; }
 .view-angles .seg { display: inline-flex; gap: 2px; padding: 3px; border-radius: var(--r-pill); border: 1px solid var(--line); }
 .stage-tools { position: absolute; left: 12px; right: 12px; bottom: 12px; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px; pointer-events: none; }
@@ -190,9 +199,23 @@ main:focus { outline: none; }
 .pieces-shelf:empty { display: none; }
 .pieces-shelf h4 { margin: 4px 0 0; font-size: var(--fs-small); font-weight: 600; color: var(--ink-2); }
 .shelf-list { display: grid; gap: 6px; list-style: none; margin: 0; padding: 0; }
-.shelf-pick { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 48px; padding: 6px 12px; border: 1px dashed var(--line-strong); border-radius: var(--r-card); background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+/* Can attach, in rows: Tops, Sleeves, Skirt lengths, Shorts and legs; each piece with its chip and one action */
+.shelf-group { display: grid; gap: 6px; }
+.shelf-group + .shelf-group { margin-top: 4px; }
+.shelf-group-h { margin: 0; font-size: .8125rem; font-weight: 600; color: var(--ink-2); }
+.shelf-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+.shelf-pick { display: flex; flex: 1 1 0; flex-wrap: wrap; align-items: baseline; column-gap: 10px; min-width: 0; min-height: 48px; padding: 6px 12px; border: 1px dashed var(--line-strong); border-radius: var(--r-card); background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
 .shelf-pick[aria-pressed="true"] { border-style: solid; border-color: var(--ink); }
 .shelf-pick .pc-face { display: inline; }
+.shelf-chip { color: var(--ink-2); font-size: var(--fs-small); white-space: nowrap; }
+.shelf-act { flex: none; min-height: 44px; min-width: 84px; padding: 0 16px; font: 500 .925rem/1 var(--font); }
+.shelf-act.primary { background: var(--ink); border-color: var(--ink); color: var(--on-ink); box-shadow: none; }
+.shelf-row .pc-why { flex: 1 1 100%; padding-left: 12px; }
+.shelf-fold > summary { display: flex; align-items: center; min-height: 40px; padding: 0 4px; color: var(--ink-2); font-size: var(--fs-small); cursor: pointer; list-style: none; }
+.shelf-fold > summary::-webkit-details-marker { display: none; }
+.shelf-fold > summary::before { content: ""; width: 6px; height: 6px; margin-right: 10px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(-45deg); transition: transform .15s; }
+.shelf-fold[open] > summary::before { transform: rotate(45deg); }
+.shelf-fold .shelf-pick { border-style: dotted; color: var(--ink-2); }
 .pieces-msg { margin: 0; }
 .pieces-msg:empty { display: none; }
 .pieces-foot { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -268,6 +291,12 @@ main:focus { outline: none; }
   .ws-rest > .look-how { order: 7; margin: 8px 16px 0; }
   .ws::after { content: ""; order: 9; height: 24px; }
   html.is-typing .ws-stage { height: 28svh; min-height: 0; }
+  /* left of the head: the name and the counter wrap in a narrow column */
+  .stage-label { top: 10px; left: 12px; max-width: min(38%, 168px); }
+  .sl-name { font-size: .95rem; }
+  .sl-count { font-size: .78rem; }
+  .stage-chips { top: 8px; right: 8px; flex-direction: column; align-items: flex-end; }
+  .stage-caption { bottom: 62px; }
   .stage-tools { left: 8px; right: 8px; bottom: 8px; gap: 4px; }
   .tool-btn { padding: 0 10px; }
   .ws-panel {

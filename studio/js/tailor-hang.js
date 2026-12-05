@@ -39,6 +39,12 @@ const HEM_EASE = 0.9;     // the leg tube clears the leg by at least this at the
 const THIGH_EASE = 1.4;   // ... and this at the thigh
 const SKIRT_HIP_EASE = 1.0;  // radial ease at the hip (girth + ~6 cm)
 const WAIST_EASE = 0.5;
+// (C2A) legs that touch part toward the hem (tailorTrousers)
+const PART_CM = 2.4;       // the wide legs: the gap between the two hems
+const STANCE_CM = 0.6;     // ... and how far each hem stands out over the drafted ring's centre
+const WIDE_FLAT_CM = 31.5; // ... one flat front this far below the join, then the fork opens
+const PART_SHORT_CM = 2.6; // the bermudas: the gap between the two hems at the knee
+const BREAK_CM = 0.55;     // the wide legs' break on the shoe (a soft forward fold over the instep)
 
 // ---- 2D helpers (sections in the XZ plane, [x, z]) ---------------------------------------
 
@@ -223,6 +229,103 @@ function followNearest(srcP, dispX, dispZ, P, from, to) {
 
 // ---- skirts ----------------------------------------------------------------------------------
 
+/** Fritsch-Carlson monotone cubic through (xs ascending, ys); flat beyond the ends' slopes. */
+function monotone1(xs, ys) {
+  const n = xs.length;
+  if (n === 1) return () => ys[0];
+  const dx = []; const m = [];
+  for (let i = 0; i < n - 1; i++) { dx.push(xs[i + 1] - xs[i]); m.push((ys[i + 1] - ys[i]) / Math.max(1e-9, dx[i])); }
+  const t = [m[0]];
+  for (let i = 1; i < n - 1; i++) t.push(m[i - 1] * m[i] <= 0 ? 0 : (3 * (dx[i - 1] + dx[i])) / ((2 * dx[i] + dx[i - 1]) / m[i - 1] + (dx[i] + 2 * dx[i - 1]) / m[i]));
+  t.push(m[n - 2]);
+  return (x) => {
+    if (x <= xs[0]) return ys[0] + t[0] * (x - xs[0]);
+    if (x >= xs[n - 1]) return ys[n - 1] + t[n - 1] * (x - xs[n - 1]);
+    let i = 0; while (i < n - 2 && x > xs[i + 1]) i++;
+    const h = dx[i]; const s = (x - xs[i]) / h;
+    const h00 = (1 + 2 * s) * (1 - s) * (1 - s); const h10 = s * (1 - s) * (1 - s); const h01 = s * s * (3 - 2 * s); const h11 = s * s * (s - 1);
+    return h00 * ys[i] + h10 * h * t[i] + h01 * ys[i + 1] + h11 * h * t[i + 1];
+  };
+}
+
+// (C2A) the capsule's A-line skirts (BUILD-CAPSULE §4 C2A 1-2)
+const MINI_WAVE_CM = 0.28;   // the mini's soft hem: a low radial wave (0.56 cm peak to peak, <= 0.6)
+const MINI_WAVE_LOBES = 7;
+const FLUTES = 6;            // the A-line midi: soft flutes (5-7) ...
+const FLUTE_CM = 1.4;        // ... at most this deep (<= 1.5 cm) at the hem
+const ROUND_MIX = 0.9;       // how far the section rounds from the hip's hull to an ellipse by the join
+const ROUNDER = 0.22;        // ... an ellipse a little rounder than the hip (never boxy at three-quarter)
+
+/**
+ * The mini alone and the A-line midi (BUILD-CAPSULE §4 C2A 1-2): below the fullest hip the skirt
+ * falls as an A-line, never a cylinder. The girth grows from the hip's (the hang hull, eased) to the
+ * drafted base hem at the 36 cm join (the mini, a slight A-line) and on along the drafted rings of an
+ * A-line length (the midi), one monotone curve; the section rounds from the hip's hull to an ellipse
+ * a little rounder than the hip (no box corners at the side seams). The mini alone gets a soft hem
+ * (a low wave of at most 0.6 cm); the midi soft flutes (FLUTES, at most FLUTE_CM deep, growing to
+ * the hem, levels unchanged). Never inside the legs' hull (with ease): it swings clear, no knee print.
+ * Returns the radius table round (0, cz0) per row and angle, and the legs' floor.
+ */
+function aLineTable({ base, len, fit, hipPoly, hipG, cz0, yFull, yHem, sil, NA, angA, q0, NQ, YB }) {
+  const P = base.mesh.positions;
+  let yJ = Infinity; for (let v = 1; v < P.length; v += 3) yJ = Math.min(yJ, P[v]);
+  if (!(yJ < yFull - 2)) return null;
+  const bRings = base.shape3d && Array.isArray(base.shape3d.rings) ? base.shape3d.rings : [];
+  let Cj = bRings.length ? Number(bRings[bRings.length - 1].circ) : NaN;
+  if (!Number.isFinite(Cj)) Cj = hipG * 1.07;
+  Cj = Math.max(Cj, hipG + 2);
+  const xs = [0, yFull - yJ]; const ys = [hipG, Cj];
+  const flare = !!(len && (sil === 'a-line' || sil === 'flared'));
+  if (flare) {
+    const rings = len.shape3d && Array.isArray(len.shape3d.rings) ? len.shape3d.rings : [];
+    for (const r of rings) {
+      const d = Number(r.d); const c = Number(r.circ);
+      if (!(d > 0.5) || !Number.isFinite(c)) continue;
+      xs.push(yFull - yJ + d); ys.push(Math.max(c, ys[ys.length - 1]));
+    }
+  } else if (len) return null;
+  const C = monotone1(xs, ys);
+  // shapes, per angle: the hip's hull and the rounder ellipse, each scaled to a unit girth
+  let xm = 0; let zlo = Infinity; let zhi = -Infinity;
+  for (const [x, z] of hipPoly) { xm = Math.max(xm, Math.abs(x)); zlo = Math.min(zlo, z); zhi = Math.max(zhi, z); }
+  const asp = lerp(xm / Math.max(1, (zhi - zlo) / 2), 1, ROUNDER);
+  const perim = (R) => { let p = 0; for (let a = 0; a < NA; a++) { const b = (a + 1) % NA; const t0 = angA(a); const t1 = angA(b); p += Math.hypot(R[b] * Math.cos(t1) - R[a] * Math.cos(t0), R[b] * Math.sin(t1) - R[a] * Math.sin(t0)); } return p; };
+  const rH = new Float64Array(NA); const rE = new Float64Array(NA);
+  for (let a = 0; a < NA; a++) {
+    const t = angA(a); const c = Math.cos(t); const s = Math.sin(t);
+    rH[a] = Math.max(0, rayHit(hipPoly, 0, cz0, c, s));
+    rE[a] = (asp * 1) / Math.hypot(c, asp * s); // semi-axes asp (x) and 1 (z)
+  }
+  const pH = perim(rH); const pE = perim(rE);
+  for (let a = 0; a < NA; a++) { rH[a] /= pH; rE[a] /= pE; }
+  const R = new Float64Array(NQ * NA); const floor = new Float64Array(NQ * NA);
+  let legPts = [];
+  const row = new Float64Array(NA);
+  for (let i = 0; i < NQ; i++) {
+    const y = q0 + i * YB;
+    const sct = fit.polyAt(y);
+    if (sct && sct.length >= 3) legPts = hull2(legPts.concat(grow(hull2(sct), SKIRT_HIP_EASE + 0.2)));
+    const s = Math.max(0, yFull - y);
+    const girth = C(s);
+    const m = ROUND_MIX * smooth01(s / Math.max(4, yFull - yJ));
+    const u = flare ? clamp((yJ - y) / Math.max(1, yJ - yHem), 0, 1) : 0;
+    const flute = flare ? FLUTE_CM * Math.pow(u, 1.1) : 0;
+    const wave = !len ? MINI_WAVE_CM * smooth01((yHem + 9 - y) / 9) : 0;
+    for (let a = 0; a < NA; a++) {
+      const th = angA(a) - Math.PI / 2; // from the centre front (both are symmetric about x = 0)
+      row[a] = girth * lerp(rH[a], rE[a], m) + flute * Math.cos(FLUTES * th) + wave * Math.cos(MINI_WAVE_LOBES * th);
+    }
+    const k = girth / perim(row);
+    for (let a = 0; a < NA; a++) {
+      const t = angA(a);
+      const f = legPts.length >= 3 ? Math.max(0, rayHit(legPts, 0, cz0, Math.cos(t), Math.sin(t))) : 0;
+      floor[i * NA + a] = f;
+      R[i * NA + a] = Math.max(f, row[a] * k);
+    }
+  }
+  return { R, floor, yJoin: yJ };
+}
+
 function tailorSkirt(built, fit, h) {
   const base = built.find((m) => m && m.kind === 'skirt-base');
   if (!base) return false;
@@ -278,7 +381,10 @@ function tailorSkirt(built, fit, h) {
   const q0 = Math.floor(yHem * 2) / 2 - 1; const NQ = Math.max(2, Math.ceil((yFull - q0) / YB) + 1);
   const angA = (a) => (a / NA) * 2 * Math.PI - Math.PI;
   const raw = new Float64Array(NQ * NA); const floorR = new Float64Array(NQ * NA);
-  {
+  // (C2A) the mini alone and the A-line midi: an A-line from the hip (aLineTable); the pencil keeps
+  // method A's straight-then-taper column below
+  const aLine = !pencil ? aLineTable({ base, len, fit, hang, hipPoly, hipG, cz0, yFull, yHem, sil, NA, angA, q0, NQ, YB }) : null;
+  if (aLine) { raw.set(aLine.R); floorR.set(aLine.floor); } else {
     let legPts = [];
     for (let i = 0; i < NQ; i++) {
       const q = q0 + i * YB;
@@ -295,7 +401,8 @@ function tailorSkirt(built, fit, h) {
   // above the table: the hang hull at the fullest girth (what the skirt is right above it)
   const topR = new Float64Array(NA);
   { const pT = grow(hang(yFull), easeAt(fit, yFull, SKIRT_HIP_EASE)); for (let a = 0; a < NA; a++) { const t = angA(a); topR[a] = Math.max(0, rayHit(pT, 0, cz0, Math.cos(t), Math.sin(t))); } }
-  const SIG = 4 / YB; const KW = Math.ceil(3 * SIG); const sm = new Float64Array(NQ * NA);
+  // the A-line table is smooth by construction: a short vertical smoothing only (the hip line)
+  const SIG = (aLine ? 1.5 : 4) / YB; const KW = Math.ceil(3 * SIG); const sm = new Float64Array(NQ * NA);
   for (let i = 0; i < NQ; i++) for (let a = 0; a < NA; a++) {
     let acc = 0; let wsum = 0;
     for (let k = -KW; k <= KW; k++) { const w = Math.exp(-(k * k) / (2 * SIG * SIG)); const j = i + k; const v = j < 0 ? raw[a] : j >= NQ ? topR[a] : raw[j * NA + a]; acc += w * v; wsum += w; }
@@ -429,10 +536,39 @@ function tailorTrousers(built, fit, h) {
   // turn into the inseam; rounder toward the hem) inside the crotch section scaled to the same
   // extents (the outer side falls from the hip's curve), the two joined by a smooth minimum
   const smin = (a, b, k = 2) => { const hh = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - hh * hh * k / 4; };
+  // (C2A) legs that touch (the wide legs, the bermudas) part toward the hem: a narrow fork of light
+  // between the two legs, so they read as trousers and never as a column skirt. Each leg's inner side
+  // moves off the centre line by up to PART_CM / 2 and its outer side out by STANCE_CM (the stance),
+  // the lost width going into its depth (a pressed leg hangs flatter side to side than front to
+  // back), so the hem keeps the drafted girth. The wide legs stay one flat front down to 31.5 cm
+  // below the join (the fork as method A, no groove), the bermudas part from the join.
+  let yLegTop = -Infinity;
+  if (tl) { const Q = tl.mesh.positions; for (let v = 1; v < Q.length; v += 3) yLegTop = Math.max(yLegTop, Q[v]); }
+  const shortLegs = yHem > fit.kneeY - 8;
+  const PART = touch > 0.5 && tl ? (shortLegs ? { top: yLegTop - 1, G: PART_SHORT_CM, st: 0.5 } : { top: yLegTop - WIDE_FLAT_CM, G: PART_CM, st: STANCE_CM }) : null;
+  // the drafted leg girth at a height: the leg's rings laid evenly from the join to the hem
+  const lr = tl && tl.shape3d && Array.isArray(tl.shape3d.rings) ? tl.shape3d.rings.map((r) => [Number(r.d), Number(r.circ)]).filter(([d, c]) => Number.isFinite(d) && Number.isFinite(c)) : [];
+  const girthAt = lr.length > 1 ? (y) => {
+    const dl = lr[lr.length - 1][0]; const d = clamp(((yLegTop - y) / Math.max(1, yLegTop - yHem)) * dl, 0, dl);
+    let i = 1; while (i < lr.length - 1 && lr[i][0] < d) i++;
+    return lerp(lr[i - 1][1], lr[i][1], clamp((d - lr[i - 1][0]) / Math.max(1e-6, lr[i][0] - lr[i - 1][0]), 0, 1));
+  } : null;
+  const partAt = (y) => (PART && y < PART.top ? smooth01((PART.top - y) / Math.max(1, PART.top - yHem)) : 0);
+  // the wide legs' hem just breaks on the shoe: a soft forward fold over the instep
+  const BREAK = touch > 0.5 && tl && !shortLegs;
+  const breakAt = (y) => (BREAK ? BREAK_CM * Math.exp(-(((y - (yHem + 2.4)) / 1.7) ** 2)) : 0);
   const legAtY = (y) => {
     const t = clamp((yCG - y) / span, 0, 1);
     const e = { xIn: lerp(ext0.xIn, ext1.xIn, t), xOut: lerp(ext0.xOut, ext1.xOut, t), zB: lerp(ext0.zB, ext1.zB, t), zF: lerp(ext0.zF, ext1.zF, t) };
-    const tube = tubeProfile(e.xIn, e.xOut, e.zB, e.zF, lerp(lerp(6, 14, touch), 2.3, smooth01(t * lerp(1.4, 0.9, touch))), touch > 0.5 ? touch : 0);
+    const p = partAt(y);
+    if (p > 0) {
+      const w0 = e.xOut - Math.max(e.xIn, WALL_X);
+      e.xIn = Math.max(e.xIn * (1 - p), WALL_X) + (p * PART.G) / 2;
+      e.xOut += p * PART.st;
+      const loss = w0 - (e.xOut - e.xIn);
+      e.zF += loss * 0.5; e.zB -= loss * 0.5;
+    }
+    const tube = tubeProfile(e.xIn, e.xOut, e.zB, e.zF, lerp(lerp(6, 14, touch), 2.3, smooth01(t * lerp(1.4, 0.9, touch))), touch > 0.5 ? touch * (1 - p) : 0);
     const xm = topD.x[K]; const zs = (e.zF - e.zB) / Math.max(1e-6, ext0.zF - ext0.zB);
     for (let k = 0; k <= K; k++) {
       const xd = ((tube.x[k] - e.xIn) / Math.max(1e-6, e.xOut - e.xIn)) * xm;
@@ -440,6 +576,17 @@ function tailorTrousers(built, fit, h) {
       tube.fr[k] = smin(tube.fr[k], dF); tube.bk[k] = -smin(-tube.bk[k], -dB);
     }
     tube.fr[K] = tube.bk[K] = (tube.fr[K] + tube.bk[K]) / 2;
+    // (C2A) where the legs part, each leg keeps the drafted girth (its rings, laid from the join to
+    // the hem): the section deepens front to back about its centre until its girth is the ring's
+    if (p > 0 && girthAt) {
+      const want = girthAt(y);
+      const cz = (e.zF + e.zB) / 2;
+      const per = (k) => { let q = 0; const poly = profilePoly({ x: tube.x, fr: tube.fr.map((v) => cz + (v - cz) * k), bk: tube.bk.map((v) => cz + (v - cz) * k) }); for (let i = 0; i < poly.length; i++) { const a = poly[i]; const b = poly[(i + 1) % poly.length]; q += Math.hypot(b[0] - a[0], b[1] - a[1]); } return q; };
+      let k = 1;
+      for (let it = 0; it < 4; it++) { const g = per(k); if (!(g > 0)) break; k = clamp(k * (1 + ((want - g) / g) * 1.6), 0.8, 1.6); }
+      k = lerp(1, k, p);
+      for (let i = 0; i <= K; i++) { tube.fr[i] = cz + (tube.fr[i] - cz) * k; tube.bk[i] = cz + (tube.bk[i] - cz) * k; }
+    }
     return tube;
   };
   const shapes = new Map();
@@ -454,7 +601,8 @@ function tailorTrousers(built, fit, h) {
       pr.x = pr.x.map((x) => Math.max(x, WALL_X));
     }
     const s = { pr, poly: profilePoly(pr), c: profileCentre(pr), leg: y < yCG - 1 };
-    s.creaseF = 0.32 * smooth01((yCG - 3 - y) / 8);
+    s.brk = breakAt(y);
+    s.creaseF = 0.32 * smooth01((yCG - 3 - y) / 8) * (1 - 0.7 * s.brk / BREAK_CM);
     s.creaseB = 0.16 * smooth01((yCG - 20 - y) / 10);
     shapes.set(key, s);
     return s;
@@ -539,6 +687,7 @@ function tailorTrousers(built, fit, h) {
       if (s.leg) {
         const jj = j % 65;
         R += jj === 41 ? s.creaseF : jj === 24 ? s.creaseB : jj === 40 || jj === 42 ? 0.2 * s.creaseF : jj === 23 || jj === 25 ? 0.2 * s.creaseB : 0;
+        if (s.brk > 0 && jj >= 35 && jj <= 47) R += s.brk * Math.cos(((jj - 41) / 7) * (Math.PI / 2)) ** 2;
       }
       let nx = cx + dx * R; let nz = cz + dz * R;
       if (nx > WALL_X + 0.3) [nx, nz] = clearOut(clearOf, nx, y, nz, dx, dz, 0.55);

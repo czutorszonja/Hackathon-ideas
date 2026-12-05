@@ -121,6 +121,158 @@ function organzaWeave(S = 64) {
   });
 }
 
+// ---------------------------------------------------------------------------
+// Normal tiles (C2B, shading.md §3.1): the cloth's relief as tangent-space normal maps, which
+// mipmap correctly (a bump map's screen derivatives average to nothing at full-figure size).
+// The height fields are pure (Float32Array, no canvas) so Node tests can check them; the
+// canvases are drawn only in the browser.
+// ---------------------------------------------------------------------------
+
+/** A periodic height field S x S in [0, 1] from fn(u, v) (u, v in [0, 1)). */
+function heightField(S, fn) {
+  const h = new Float32Array(S * S);
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) h[y * S + x] = fn(x / S, y / S);
+  return h;
+}
+
+/**
+ * Sobel over a periodic height field (S x S, heights in [0, 1]) to a tangent-space normal tile:
+ * RGBA bytes, n = normalize(-dh/du * k, -dh/dv * k, 1) packed as n * 0.5 + 0.5. k is the slope
+ * of one height unit per pixel (height units per pixel -> tangent). Row 0 is the top of the
+ * canvas; three flips canvases on upload, so +v (the grain, down the body) is -y here, which
+ * only flips the sign of a random relief.
+ */
+export function sobelNormal(height, S, k) {
+  const out = new Uint8ClampedArray(S * S * 4);
+  const at = (x, y) => height[(((y % S) + S) % S) * S + (((x % S) + S) % S)];
+  for (let y = 0; y < S; y++) {
+    for (let x = 0; x < S; x++) {
+      const gx = (at(x + 1, y - 1) + 2 * at(x + 1, y) + at(x + 1, y + 1)) - (at(x - 1, y - 1) + 2 * at(x - 1, y) + at(x - 1, y + 1));
+      const gy = (at(x - 1, y - 1) + 2 * at(x, y - 1) + at(x + 1, y - 1)) - (at(x - 1, y + 1) + 2 * at(x, y + 1) + at(x + 1, y + 1));
+      // gx / 8: height change per pixel along u; gy / 8 along +v (canvas up)
+      const nx = -(gx / 8) * k; const ny = -(gy / 8) * k; const l = Math.hypot(nx, ny, 1);
+      const i = (y * S + x) * 4;
+      out[i] = Math.round((nx / l * 0.5 + 0.5) * 255);
+      out[i + 1] = Math.round((ny / l * 0.5 + 0.5) * 255);
+      out[i + 2] = Math.round((1 / l * 0.5 + 0.5) * 255);
+      out[i + 3] = 255;
+    }
+  }
+  return out;
+}
+
+/** The steepest per-pixel slope of a height field (Sobel), in height units per pixel. */
+export function maxSobelSlope(height, S) {
+  const at = (x, y) => height[(((y % S) + S) % S) * S + (((x % S) + S) % S)];
+  let m = 0;
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const gx = ((at(x + 1, y - 1) + 2 * at(x + 1, y) + at(x + 1, y + 1)) - (at(x - 1, y - 1) + 2 * at(x - 1, y) + at(x - 1, y + 1))) / 8;
+    const gy = ((at(x - 1, y - 1) + 2 * at(x, y - 1) + at(x + 1, y - 1)) - (at(x - 1, y + 1) + 2 * at(x, y + 1) + at(x + 1, y + 1))) / 8;
+    m = Math.max(m, Math.hypot(gx, gy));
+  }
+  return m;
+}
+
+/**
+ * Wool crepe micro relief at true scale: the pebble of a hard-twist yarn, 256 px over 1.5 cm
+ * (about 170 texels per cm: it mipmaps down to a soft tone and a wider highlight at full figure).
+ */
+export function crepeMicroHeights(S = 256) {
+  const rnd = seeded(529);
+  const a = makeNoise(22, 22, rnd); const b = makeNoise(44, 36, rnd); const c = makeNoise(11, 16, rnd);
+  return heightField(S, (u, v) => 0.5 + 0.3 * (a(u, v) - 0.5) + 0.22 * (b(u, v) - 0.5) + 0.14 * (c(u, v) - 0.5));
+}
+
+/**
+ * The hand of the cloth (shared by every crepe face): a very soft value noise, 128 px over 30 cm,
+ * its cells 1.5 x longer down the grain (v) than across it (u). It breaks the mathematically
+ * perfect curvature of a drafted ring without moving the silhouette.
+ */
+export function handHeights(S = 128) {
+  const rnd = seeded(907);
+  const a = makeNoise(6, 4, rnd); const b = makeNoise(12, 8, rnd);
+  return heightField(S, (u, v) => 0.5 + 0.38 * (a(u, v) - 0.5) + 0.12 * (b(u, v) - 0.5));
+}
+
+/**
+ * The crepe rough + mottle tile, 128 px over 4 cm: R the albedo mottle (0.5 = none; the shader
+ * maps it to 0.97..1.03), G the roughness (0.5 = the finish's own; the shader maps it to +-0.07,
+ * the valleys of the micro relief rougher). Both as Float32Arrays in [0, 1].
+ */
+export function crepeRoughMottle(S = 128) {
+  const rnd = seeded(613);
+  const m1 = makeNoise(5, 7, rnd); const m2 = makeNoise(17, 23, rnd);
+  const r1 = makeNoise(29, 29, rnd); const r2 = makeNoise(58, 47, rnd);
+  const mottle = heightField(S, (u, v) => Math.min(1, Math.max(0, 0.5 + 0.7 * (m1(u, v) - 0.5) + 0.35 * (m2(u, v) - 0.5))));
+  const rough = heightField(S, (u, v) => Math.min(1, Math.max(0, 0.5 - 0.8 * (r1(u, v) - 0.5) - 0.4 * (r2(u, v) - 0.5))));
+  return { mottle, rough };
+}
+
+/** Normal tile settings per fabric: the micro tile's period and its slope at full strength. */
+const HAND_PERIOD_CM = 30;
+const HAND_SIZE = 128;
+/** The hand tile's steepest slope, in degrees (shading.md: at most 3). */
+export const HAND_MAX_SLOPE_DEG = 2.5;
+const NORMAL_TILES = {
+  crepe: { heights: crepeMicroHeights, size: 256, periodCm: 1.5, rms: 0.55 },
+};
+/** Fabric finishes that carry a normal tile (the others keep their bump relief). */
+export const NORMAL_FABRICS = Object.freeze(Object.keys(NORMAL_TILES));
+
+/** The hand tile's normal bytes (RGBA, HAND_SIZE^2), scaled so no slope exceeds HAND_MAX_SLOPE_DEG. */
+export function handNormalBytes(S = HAND_SIZE) {
+  const h = handHeights(S);
+  const k = Math.tan((HAND_MAX_SLOPE_DEG * Math.PI) / 180) / (maxSobelSlope(h, S) || 1);
+  return sobelNormal(h, S, k);
+}
+
+function rmsSlope(h, S) {
+  const at = (x, y) => h[(((y % S) + S) % S) * S + (((x % S) + S) % S)];
+  let s = 0;
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const gx = (at(x + 1, y) - at(x - 1, y)) / 2; const gy = (at(x, y + 1) - at(x, y - 1)) / 2;
+    s += gx * gx + gy * gy;
+  }
+  return Math.sqrt(s / (S * S));
+}
+
+/** The micro normal bytes of a fabric (RGBA) and its size, or null. */
+export function fabricNormalBytes(id) {
+  const t = NORMAL_TILES[id];
+  if (!t) return null;
+  const h = t.heights(t.size);
+  return { bytes: sobelNormal(h, t.size, t.rms / (rmsSlope(h, t.size) || 1)), size: t.size, periodCm: t.periodCm };
+}
+
+function bytesCanvas(bytes, S) {
+  const [c, g] = canvas2d(S, S);
+  const img = g.createImageData(S, S);
+  img.data.set(bytes);
+  g.putImageData(img, 0, 0);
+  return c;
+}
+
+/**
+ * The normal tiles of a fabric finish: { normal (canvas, micro relief), rough (canvas: R mottle,
+ * G roughness), hand (canvas, the shared 30 cm hand), periodCm (micro), roughPeriodCm,
+ * handPeriodCm } or null (no normal tile for this finish, or no document). Built once per call;
+ * chrome-prints.js caches the textures.
+ */
+export function drawFabricNormal(id) {
+  if (!NORMAL_TILES[id] || !hasCanvas()) return null;
+  const n = fabricNormalBytes(id);
+  const RS = 128;
+  const { mottle, rough } = crepeRoughMottle(RS);
+  const rb = new Uint8ClampedArray(RS * RS * 4);
+  for (let i = 0; i < RS * RS; i++) { rb[4 * i] = Math.round(mottle[i] * 255); rb[4 * i + 1] = Math.round(rough[i] * 255); rb[4 * i + 2] = 128; rb[4 * i + 3] = 255; }
+  return {
+    normal: bytesCanvas(n.bytes, n.size),
+    rough: bytesCanvas(rb, RS),
+    hand: bytesCanvas(handNormalBytes(HAND_SIZE), HAND_SIZE),
+    periodCm: n.periodCm, roughPeriodCm: 4, handPeriodCm: HAND_PERIOD_CM,
+  };
+}
+
 /** [builder, periodCm] per fabric finish id. */
 const FABRIC_TILES = {
   satin: [satinFloat, 3],
@@ -140,7 +292,7 @@ export function drawFabricRelief(id) {
 }
 
 /**
- * The luxe palette the finishes were tuned on (sRGB). Rich neutrals plus one accent each look:
+ * The luxe palette the finishes  were tuned on (sRGB). Rich neutrals plus one accent each look:
  * ids for config.js FACE_COLOURS if the page adopts them (lookbook-plan.js falls back to these).
  */
 export const LUXE_COLOURS = Object.freeze([

@@ -11,6 +11,7 @@ import { ReferenceStore } from "../js/references.js";
 import { SAVED_KEY, MAX_SAVED, readSaved, writeSaved, savedModule } from "../js/assembly.js";
 import { saveState, loadState, withoutImages, assemblyPart } from "../js/keep.js";
 import { SAMPLE_NOTES } from "../js/copy.js";
+import { CAPSULE_LOOKS } from "../js/capsule.js";
 
 function memoryStorage() {
   const m = new Map();
@@ -62,13 +63,43 @@ test("save, reload from the tab snapshot, open: uids, attachment, faceOut, cut e
   assert.deepEqual(b.modules.map((m) => ({ uid: m.uid, kind: m.kind, faceOut: m.faceOut, cut: m.cut, name: b.nameOf(m) })), want);
   assert.ok(b.derived.worn.includes(3), "the sleeves are zipped on again");
   assert.equal(b.preview.shot, "three");
-  assert.equal(b.getState().look.name, "Tee + mini");
+  // the look is named by what is worn (copy.js lookName): Pearl top and sleeves, Ink mini, a Camel length
+  assert.equal(b.getState().look.name, "Long-sleeve top + pencil skirt");
   assert.equal(b.assemble({ do: "open", name: r.saved.id }).ok, true);
   // open is an assembly action: undo goes back to before it
   b.assemble({ do: "undo" });
   assert.equal(b.assemble({ do: "undo" }).ok, true);
   assert.equal(b.modules.length, 3);
   assert.match(b.assemble({ do: "open", name: "nothing" }).reason, /no saved look/);
+});
+
+test("every capsule look saved and reopened comes back exactly: pieces, faces, zips, name and counter", () => {
+  const local = memoryStorage();
+  const p = page([local]);
+  const sigOf = (pg) => pg.getState().assembly.pieces.map((x) => [x.uid, x.faceOut, JSON.stringify(x.joins), x.shownIn3D, JSON.stringify(pg.modules[x.index].cut ?? null)]);
+  const sig = () => sigOf(p);
+  const kept = [];
+  for (const look of CAPSULE_LOOKS) {
+    assert.equal(p.usePreset(look.id).ok, true, look.id);
+    assert.deepEqual(p.modules.map((m) => [m.uid, m.faceOut]).sort(), look.wear.map((w) => [w.uid, w.face]).sort(), look.id);
+    assert.equal(p.getState().assembly.garment.label, look.name, look.id);
+    const r = p.assemble({ do: "save", name: look.id });
+    assert.equal(r.ok, true, r.reason);
+    kept.push({ id: look.id, name: look.name, sig: sig(), shelf: p.available.map((m) => m.uid).sort() });
+  }
+  // reopen in another order, in a fresh page reading the same storage (a reload)
+  const b = page([local]);
+  b.loadSample("capsule");
+  const bsig = () => sigOf(b);
+  for (const k of [...kept].reverse()) {
+    const o = b.assemble({ do: "open", name: k.id });
+    assert.equal(o.ok, true, o.reason);
+    assert.deepEqual(bsig(), k.sig, `${k.id} reopens exactly`);
+    assert.deepEqual(b.available.map((m) => m.uid).sort(), k.shelf, `${k.id}: the same pieces wait on the shelf`);
+    assert.equal(b.getState().assembly.garment.label, k.name, `${k.id}: the same name`);
+    assert.equal(b.getState().look.name, k.name);
+    assert.equal(b.counter().worn, k.sig.length);
+  }
 });
 
 test("the undo stack survives a reload", () => {

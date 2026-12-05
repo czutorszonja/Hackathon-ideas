@@ -5,7 +5,8 @@
 //   node scripts/capsule-shots.cjs --url http://127.0.0.1:9196/ --spec shots.json --out <dir>
 //
 // shots.json: [{ name, outfit? | wear?: [{uid, face}], yawDeg?, framing?, w?, h?,
-//   measurements?: {bust, waist, hip, upperArm, ...}, opts?: {mannequinTone, hideFigure, ...} }]
+//   measurements?: {bust, waist, hip, upperArm, ...}, preview?: {bodyChangeCm},
+//   opts?: {mannequinTone, hideFigure, apart, lacing, closeup, ...} }]
 const { chromium } = require('playwright');
 const fs = require('fs');
 const path = require('path');
@@ -36,14 +37,21 @@ async function shoot(page, s) {
   await page.evaluate(async (s) => {
     const { App } = await import('./js/app.js');
     const P = App.page;
+    // the body change first, so the outfit is dressed (its waist tabs set) for the changed body
+    if (s.preview) P.setPreview(s.preview);
     const r = P.loadSample('capsule', s.outfit ? { outfit: s.outfit } : { wear: s.wear });
     if (!r.ok) throw new Error(`${s.name}: ${r.reason}`);
+    if (s.preview) {
+      // e.g. { bodyChangeCm }: the waist tabs and the side lacing follow the body change
+      const v = P.setPreview(s.preview);
+      if (v && v.ok === false) throw new Error(`${s.name}: ${v.reason}`);
+    }
     if (s.measurements) {
       const m = P.setMeasurements(s.measurements);
       if (m && m.ok === false) throw new Error(`${s.name}: ${m.reason}`);
     }
   }, s);
-  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 500)))));
+  await page.evaluate((ms) => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, ms)))), s.preview ? 1200 : 500);
   return page.evaluate(async ({ s, field, full }) => {
     const { App } = await import('./js/app.js');
     const { shotPose } = await import('./js/lookbook-plan.js');

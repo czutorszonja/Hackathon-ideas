@@ -896,6 +896,245 @@ function softHandTips(geo, ranges, s) {
 }
 
 /**
+ * (C2B) Laplacian smoothing of the named parts' normals over their own triangles: the lofts are
+ * C1 between keys, so their normals bend in steps and the form showed soft horizontal bands
+ * (Mach bands) at every key. A few passes average over about 2 cm; positions do not move.
+ */
+function smoothPartNormals(geo, ranges, names, passes = 3) {
+  const N = geo.attributes.normal.array; const I = geo.index.array;
+  const inPart = new Uint8Array(N.length / 3);
+  for (const r of ranges) if (names.includes(r.name)) inPart.fill(1, r.start, r.start + r.count);
+  const acc = new Float32Array(N.length);
+  for (let p = 0; p < passes; p++) {
+    acc.set(N);
+    for (let t = 0; t < I.length; t += 3) {
+      const a = I[t]; const b = I[t + 1]; const c = I[t + 2];
+      if (!inPart[a] || !inPart[b] || !inPart[c]) continue;
+      for (let o = 0; o < 3; o++) {
+        const na = N[3 * a + o]; const nb = N[3 * b + o]; const nc = N[3 * c + o];
+        acc[3 * a + o] += nb + nc; acc[3 * b + o] += na + nc; acc[3 * c + o] += na + nb;
+      }
+    }
+    for (let v = 0; v < inPart.length; v++) {
+      if (!inPart[v]) continue;
+      const x = acc[3 * v]; const y = acc[3 * v + 1]; const z = acc[3 * v + 2];
+      const l = Math.hypot(x, y, z) || 1;
+      if (x * N[3 * v] + y * N[3 * v + 1] + z * N[3 * v + 2] <= 0) continue;
+      N[3 * v] = x / l; N[3 * v + 1] = y / l; N[3 * v + 2] = z / l;
+    }
+  }
+  geo.attributes.normal.needsUpdate = true;
+}
+
+/**
+ * (C2B) The arm keys the drawn form is lofted on (mannequinProfile keeps st.arm, which the sleeves
+ * are drafted to): a fuller, rounder deltoid at the arm root, and the root run on 3.5 cm further
+ * in and up under the shoulder line, so its end cap is buried in the trunk and the arm grows out of
+ * the shoulder as one round form instead of a cylinder standing beside it.
+ */
+function deltoidKeys(st) {
+  const arm = st.arm;
+  const ap = st.armPath;
+  if (!arm || arm.length < 3 || !ap) return arm;
+  const s = st.s;
+  const unit = arm[1].a / 4.4; // the root keys' scale (A(0, 4.4, 4.6))
+  const at = (t) => ap.shoulder.map((v, i) => v - ap.d0[i] * t);
+  // the buried root keys sit lower (dy) and slimmer than the arm's own top, so nothing of them
+  // rises above the trunk's shoulder line where a garment lies close (they showed through a tee)
+  const key = (t, a, b, dy) => { const c = at(t * s); return { t: t * s, cx: c[0], cy: c[1] - dy * s, cz: c[2], a: a * unit, b: b * unit, n: 2, f: 0 }; };
+  return [key(-7, 2.4, 2.8, 1.6), key(-3.5, 3.4, 3.8, 0.9), arm[1], ...arm.slice(2)];
+}
+
+/**
+ * (C2B) A rounder shoulder point (the drawn form only; mannequinProfile, which the garments are
+ * fitted to, is unchanged): the trunk's outer shoulder corner, which stood out square past the arm
+ * root, is tucked in and down inside the arm root, so the arm's own round top becomes the shoulder
+ * point and the shoulder line slopes into it. Every moved vertex stays inside the arm root.
+ */
+function roundShoulderPoints(pos, torso, st) {
+  const s = st.s;
+  const sh = st.armPath.shoulder;
+  const xs = Math.abs(sh[0]);
+  const y0 = st.armpitY + 2 * s; const y1 = st.shoulderY + 2.5 * s;
+  const sstep = (x, a, b) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  for (let i = torso.start; i < torso.start + torso.count; i++) {
+    const x = pos[3 * i]; const y = pos[3 * i + 1];
+    if (y < y0 || y > y1 + 3 * s) continue;
+    const ax = Math.abs(x);
+    const wx = sstep(ax, xs - 5 * s, xs + 1.5 * s);
+    if (wx <= 0) continue;
+    const wy = sstep(y, y0, y0 + 0.5 * (y1 - y0)) * (1 - sstep(y, y1, y1 + 3 * s));
+    const k = 1.0 * s * wx * wy;
+    pos[3 * i] = Math.sign(x) * (ax - k);
+    pos[3 * i + 1] = y - 0.55 * k;
+  }
+}
+
+/**
+ * (C2B) The normals of a lofted part (rings of R vertices, row after row, poles last) taken from
+ * a copy of its positions smoothed along each column (x and z only, `passes` passes of a 1-2-1
+ * filter). The silhouette is the real one; the shading follows the smoothed form, so the C1 kinks
+ * of the loft at its keys (soft horizontal bands across the form) and the hard turn of the
+ * shoulder read as one calm surface.
+ */
+function smoothLoftNormals(geo, range, R, passes = 8) {
+  const P = geo.attributes.position.array; const N = geo.attributes.normal.array; const I = geo.index.array;
+  const rows = Math.floor(range.count / R);
+  if (rows < 3) return;
+  const Q = Float32Array.from(P.subarray(3 * range.start, 3 * (range.start + range.count)));
+  const tmp = new Float32Array(rows);
+  for (let j = 0; j < R; j++) for (const o of [0, 2]) {
+    for (let p = 0; p < passes; p++) {
+      for (let r = 0; r < rows; r++) tmp[r] = Q[3 * (r * R + j) + o];
+      for (let r = 1; r < rows - 1; r++) Q[3 * (r * R + j) + o] = 0.25 * tmp[r - 1] + 0.5 * tmp[r] + 0.25 * tmp[r + 1];
+    }
+  }
+  const acc = new Float32Array(Q.length);
+  const lo = range.start; const hi = range.start + range.count;
+  for (let t = 0; t < I.length; t += 3) {
+    const a = I[t]; const b = I[t + 1]; const c = I[t + 2];
+    if (a < lo || a >= hi || b < lo || b >= hi || c < lo || c >= hi) continue;
+    const ia = 3 * (a - lo); const ib = 3 * (b - lo); const ic = 3 * (c - lo);
+    const ux = Q[ib] - Q[ia]; const uy = Q[ib + 1] - Q[ia + 1]; const uz = Q[ib + 2] - Q[ia + 2];
+    const vx = Q[ic] - Q[ia]; const vy = Q[ic + 1] - Q[ia + 1]; const vz = Q[ic + 2] - Q[ia + 2];
+    const nx = uy * vz - uz * vy; const ny = uz * vx - ux * vz; const nz = ux * vy - uy * vx;
+    for (const i of [ia, ib, ic]) { acc[i] += nx; acc[i + 1] += ny; acc[i + 2] += nz; }
+  }
+  for (let v = 0; v < rows * R; v++) {
+    const x = acc[3 * v]; const y = acc[3 * v + 1]; const z = acc[3 * v + 2];
+    const l = Math.hypot(x, y, z);
+    if (!(l > 0)) continue;
+    const g = 3 * (lo + v);
+    // keep the side the real normal faces (a cap ring folded over by the smoothing never flips)
+    if (x * N[g] + y * N[g + 1] + z * N[g + 2] <= 0) continue;
+    N[g] = x / l; N[g + 1] = y / l; N[g + 2] = z / l;
+  }
+  geo.attributes.normal.needsUpdate = true;
+}
+
+/**
+ * (C2B) Where the arm root meets the trunk (above the armpit) the two surfaces cross with a hard
+ * turn in shading: within `reach` cm of each other their normals are blended towards the shared
+ * mean, so the deltoid reads as one form with the shoulder.
+ */
+function blendShoulderNormals(geo, ranges, st, reach = 2.2) {
+  const P = geo.attributes.position.array; const N = geo.attributes.normal.array;
+  const torso = ranges.find((r) => r.name === 'torso'); if (!torso) return;
+  const y0 = st.armpitY;
+  const cell = reach;
+  const key = (x, y, z) => ((x + 512) * 1024 + (y + 512)) * 1024 + (z + 512);
+  const grid = new Map();
+  for (let i = torso.start; i < torso.start + torso.count; i++) {
+    if (P[3 * i + 1] < y0) continue;
+    const k = key(Math.floor(P[3 * i] / cell), Math.floor(P[3 * i + 1] / cell), Math.floor(P[3 * i + 2] / cell));
+    let a = grid.get(k); if (!a) grid.set(k, (a = [])); a.push(i);
+  }
+  const pairs = [];
+  for (const r of ranges) {
+    if (r.name !== 'armR' && r.name !== 'armL') continue;
+    for (let i = r.start; i < r.start + r.count; i++) {
+      const x = P[3 * i]; const y = P[3 * i + 1]; const z = P[3 * i + 2];
+      if (y < y0) continue;
+      let best = reach * reach; let bj = -1;
+      const cx = Math.floor(x / cell); const cy = Math.floor(y / cell); const cz = Math.floor(z / cell);
+      for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let c = -1; c <= 1; c++) {
+        const arr = grid.get(key(cx + a, cy + b, cz + c)); if (!arr) continue;
+        for (const j of arr) { const d = (P[3 * j] - x) ** 2 + (P[3 * j + 1] - y) ** 2 + (P[3 * j + 2] - z) ** 2; if (d < best) { best = d; bj = j; } }
+      }
+      if (bj >= 0) pairs.push([i, bj, 1 - Math.sqrt(best) / reach]);
+    }
+  }
+  const out = new Map();
+  for (const [i, j, w] of pairs) {
+    const mx = N[3 * i] + N[3 * j]; const my = N[3 * i + 1] + N[3 * j + 1]; const mz = N[3 * i + 2] + N[3 * j + 2];
+    const l = Math.hypot(mx, my, mz); if (!(l > 0.2)) continue;
+    const k = 0.85 * w * w * (3 - 2 * w);
+    for (const v of [i, j]) {
+      const o = out.get(v) || [0, 0, 0, 0];
+      o[0] += mx / l * k; o[1] += my / l * k; o[2] += mz / l * k; o[3] += k;
+      out.set(v, o);
+    }
+  }
+  for (const [v, o] of out) {
+    const k = Math.min(0.85, o[3]);
+    const tx = o[0] / o[3]; const ty = o[1] / o[3]; const tz = o[2] / o[3];
+    const x = N[3 * v] * (1 - k) + tx * k; const y = N[3 * v + 1] * (1 - k) + ty * k; const z = N[3 * v + 2] * (1 - k) + tz * k;
+    const l = Math.hypot(x, y, z) || 1;
+    N[3 * v] = x / l; N[3 * v + 1] = y / l; N[3 * v + 2] = z / l;
+  }
+  geo.attributes.normal.needsUpdate = true;
+}
+
+/**
+ * Nearest-point distances from the vertices of one set of parts (those `keep` accepts) to the
+ * vertices of another, through a hash of `cell` cm cells; beyond one cell the distance is `cell`.
+ */
+function nearestDistances(P, from, to, cell = 3, keep = null) {
+  const grid = new Map();
+  const key = (x, y, z) => ((x + 512) * 1024 + (y + 512)) * 1024 + (z + 512);
+  for (const r of to) for (let i = r.start; i < r.start + r.count; i++) {
+    const k = key(Math.floor(P[3 * i] / cell), Math.floor(P[3 * i + 1] / cell), Math.floor(P[3 * i + 2] / cell));
+    let a = grid.get(k); if (!a) grid.set(k, (a = [])); a.push(i);
+  }
+  const out = new Map();
+  for (const r of from) for (let i = r.start; i < r.start + r.count; i++) {
+    if (keep && !keep(i)) continue;
+    const x = P[3 * i]; const y = P[3 * i + 1]; const z = P[3 * i + 2];
+    const cx = Math.floor(x / cell); const cy = Math.floor(y / cell); const cz = Math.floor(z / cell);
+    let best = cell * cell;
+    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let c = -1; c <= 1; c++) {
+      const arr = grid.get(key(cx + a, cy + b, cz + c)); if (!arr) continue;
+      for (const j of arr) { const d = (P[3 * j] - x) ** 2 + (P[3 * j + 1] - y) ** 2 + (P[3 * j + 2] - z) ** 2; if (d < best) best = d; }
+    }
+    out.set(i, Math.sqrt(best));
+  }
+  return out;
+}
+
+/**
+ * (C2B, shading.md §3.3) the figure's cavity AO, baked once per body as the `aoShade` attribute
+ * in [0.6, 1] (1 = open): the armpits and the inside of the upper arm (torso and arm close to each
+ * other below the armpit line), the inner thighs towards the crotch, under the bust and under the
+ * jaw (downward-facing surfaces there). The stage multiplies it into the figure's indirect light.
+ */
+function figureCavityAO(geo, ranges, st) {
+  const P = geo.attributes.position.array; const N = geo.attributes.normal.array;
+  const n = P.length / 3;
+  const ao = new Float32Array(n).fill(1);
+  const part = (name) => ranges.filter((r) => r.name === name);
+  const sstep = (x, a, b) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  const mul = (i, v) => { ao[i] *= v; };
+  const below = st.armpitY + 1.5 * st.s;
+  // torso <-> arms (each side), below the armpit line only (the arm root meets the shoulder above it)
+  const R = 6 * st.s;
+  for (const [arm, sign] of [['armR', 1], ['armL', -1]]) {
+    const A = part(arm); if (!A.length) continue;
+    const dT = nearestDistances(P, part('torso'), A, R, (i) => P[3 * i + 1] < below && P[3 * i] * sign > 4 * st.s);
+    for (const [i, d] of dT) mul(i, 0.62 + 0.38 * sstep(d, 0.4 * st.s, R));
+    const dA = nearestDistances(P, A, part('torso').concat(part(sign > 0 ? 'legR' : 'legL')), R, (i) => P[3 * i + 1] < below);
+    for (const [i, d] of dA) mul(i, 0.66 + 0.34 * sstep(d, 0.4 * st.s, 5 * st.s));
+  }
+  // the inner thighs (each leg against the other), fading out down the leg
+  const inner = (i) => P[3 * i + 1] > st.kneeY - 10 * st.s && Math.abs(P[3 * i]) < 9 * st.s;
+  const RL = 7 * st.s;
+  const dL = nearestDistances(P, part('legR'), part('legL'), RL, inner);
+  const dR = nearestDistances(P, part('legL'), part('legR'), RL, inner);
+  for (const m of [dL, dR]) for (const [i, d] of m) mul(i, 0.66 + 0.34 * sstep(d, 0.5 * st.s, RL));
+  // downward-facing surfaces under the bust and under the jaw
+  for (const r of part('torso')) for (let i = r.start; i < r.start + r.count; i++) {
+    const y = P[3 * i + 1]; const ny = N[3 * i + 1]; const nz = N[3 * i + 2];
+    if (y > st.underbustY - 3 * st.s && y < st.bustY + 1 * st.s && nz > 0.2) mul(i, 1 - 0.2 * sstep(-ny, 0.05, 0.5));
+  }
+  for (const r of part('head')) for (let i = r.start; i < r.start + r.count; i++) {
+    const ny = N[3 * i + 1];
+    if (P[3 * i + 1] < st.H - 15 * st.s) mul(i, 1 - 0.28 * sstep(-ny, 0.15, 0.7));
+  }
+  for (let i = 0; i < n; i++) ao[i] = Math.max(0.6, Math.min(1, ao[i]));
+  geo.setAttribute('aoShade', new THREE.BufferAttribute(ao, 1));
+  return ao;
+}
+
+/**
  * Build the mannequin as one indexed BufferGeometry (with vertex normals).
  * The torso vertices come first; geometry.userData.parts lists every part's
  * vertex range, and userData.profile holds the mannequinProfile values.
@@ -935,8 +1174,9 @@ export function makeMannequin(params = {}) {
   // (looks round 2: arms cut at mid-bicep read as cap sleeves; the gallery form is armless, its
   // shoulders the torso's own smooth line, as a couture dress form)
   if (!gallery) {
-    add('armR', loftPart(st.arm, { segments: LIMB_SEGMENTS, step: 1.8, refU: [1, 0, 0], startCap: 1.2, endCap: 1.1 }));
-    add('armL', loftPart(mirrorKeysX(st.arm), { segments: LIMB_SEGMENTS, step: 1.8, refU: [-1, 0, 0], startCap: 1.2, endCap: 1.1 }));
+    const armMesh = deltoidKeys(st);
+    add('armR', loftPart(armMesh, { segments: LIMB_SEGMENTS, step: 1.3, refU: [1, 0, 0], startCap: 1.2, endCap: 1.1 }));
+    add('armL', loftPart(mirrorKeysX(armMesh), { segments: LIMB_SEGMENTS, step: 1.3, refU: [-1, 0, 0], startCap: 1.2, endCap: 1.1 }));
     if (st.thumb) {
       add('thumbR', loftPart(st.thumb, { segments: 20, step: 0.8, refU: [1, 0, 0], startCap: 0.6, endCap: 1.0 }));
       add('thumbL', loftPart(mirrorKeysX(st.thumb), { segments: 20, step: 0.8, refU: [-1, 0, 0], startCap: 0.6, endCap: 1.0 }));
@@ -1019,12 +1259,20 @@ export function makeMannequin(params = {}) {
     vo += p.positions.length / 3;
     io += p.indices.length;
   }
+  if (!gallery) roundShoulderPoints(pos, ranges[0], st);
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   geo.setIndex(new THREE.BufferAttribute(idx, 1));
   geo.computeVertexNormals();
+  for (const r of ranges) {
+    if (r.name === 'torso') smoothLoftNormals(geo, r, TORSO_SEGMENTS, 10);
+    else if (/^(arm|leg)[RL]$/.test(r.name)) smoothLoftNormals(geo, r, LIMB_SEGMENTS, 6);
+  }
+  smoothPartNormals(geo, ranges, ['torso', 'legR', 'legL', 'armR', 'armL'], 2);
+  if (!gallery) blendShoulderNormals(geo, ranges, st);
   weldNormals(geo, ranges, ['torso', 'legR', 'legL'], st.crotchY);
   softHandTips(geo, ranges, st.s);
+  figureCavityAO(geo, ranges, st);
   geo.computeBoundingBox();
   geo.computeBoundingSphere();
   geo.userData = {

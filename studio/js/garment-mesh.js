@@ -20,18 +20,17 @@ import { hemLength, designNeck, cutoutFn, slitFn, princessX, edgeStrip, drapeOf,
 const TAU = Math.PI * 2;
 // (capsule proofs) the flush cap (buildBodice): the shoulder point's height over the arm joint's
 // shoulder point, the deltoid's rounding radius and the clearance kept over the arm (cm)
-const SH_YS = 2.0; const SH_RC = 6; const SH_CLEAR = 0.7;
+const SH_YS = 1.5; const SH_RC = 8; const SH_WALL = 6; const SH_CLEAR = 0.7; // (C2A: 2.0 / 6 in method A; SH_WALL keeps its wall)
 const ANKLE_DROP_CM = 3; // (capsule proofs) legLayout: an ankle hem this far below the instep's top
 // The capsule cut (BUILD-CAPSULE §1.9 #5; the function keeps its method-A name setProofCut): the
 // capsule draw path, on while every piece on the figure is a capsule piece (app.js commit). Off,
 // every garment is drawn exactly as before; on: the flush cap shoulder and smooth cut-in armhole,
 // the fitted trouser seat and bridged crotch, the ankle hem at the ankle bone, the waistcoat's
-// centre-front zip line, the mini drawn to 36 cm (C1B moves the Standard's join to 36 cm; C2A then
-// reads it from the Standard) and the stage albedo (preview3d.js).
+// centre-front zip line and the stage albedo (preview3d.js). The mini is drawn to the Standard's
+// skirt join (36 cm, read from S.JOINS, K5) on every path.
 let PROOF_CUT = false;
 export function setProofCut(on) { PROOF_CUT = !!on; }
 export const proofCut = () => PROOF_CUT;
-const SKIRT_JOIN_PROOF_CM = 36;
 const GAP = 0.6;            // cloth clearance over the body (cm): >= 0.5 cm everywhere
 const LIMB_GAP = 0.55;      // round an arm or leg (finer cross-sections, so less margin is needed)
 const WALL_X = 0.06;        // trouser legs never cross the centre line (|x| >= this)
@@ -42,9 +41,8 @@ const ARM_COLS = 48;
 const BODICE_COLS = 128;
 // Fit Standard (K5): the skirt length join, read from the standard (36 cm below the waist)
 const SKIRT_JOIN_CM = Number(JOINS['skirt-length'].distanceBelowWaistCm);
-// where the 3D skirt join is drawn: the standard's join; the proof cut's 36 cm is now the same depth
-// (C2A removes the duplicate SKIRT_JOIN_PROOF_CM)
-const skirtJoinCm = () => (PROOF_CUT ? SKIRT_JOIN_PROOF_CM : SKIRT_JOIN_CM);
+// where the 3D skirt join is drawn: the standard's join, for every draw path (K5)
+const skirtJoinCm = () => SKIRT_JOIN_CM;
 const INSEAM_CM = 6;        // trouser leg join 6 cm below the crotch
 const ROLL_CM = 0.35;       // visible cloth thickness at open edges
 
@@ -1510,6 +1508,9 @@ function addWaistTabs(clothParts, metal, stitch, waistRow, bandRow, cols, settin
   }
 }
 
+/** Where a top's lap hides the builders' own waist tabs (the capsule's luxe path draws its own, below the lap). */
+const tabCover = (ctx) => (ctx.capsule && ctx.luxe ? -Infinity : num(ctx.coverY, Infinity));
+
 /** Is the opening at a split column wide enough to show (either side)? */
 function openSidesOf(row, cols, gaps) {
   const out = {};
@@ -1655,7 +1656,7 @@ function buildSkirtBase(draft, fit, ctx) {
   // a tab may sit towards the back (shape3d.adjusters offsetBackCm)
   const tabBack = {};
   for (const a of Array.isArray(s3.adjusters) ? s3.adjusters : []) if (sideSign(a && a.side)) tabBack[sideSign(a.side)] = num(a.offsetBackCm, 0);
-  addWaistTabs(parts, metal, stitch, rowsW[0], bandRow, cols, adj.setting || { leftButton: 1, rightButton: 1 }, gaps, openSidesOf(rowsW[0], cols, gaps), num(ctx.coverY, Infinity), tabBack);
+  addWaistTabs(parts, metal, stitch, rowsW[0], bandRow, cols, adj.setting || { leftButton: 1, rightButton: 1 }, gaps, openSidesOf(rowsW[0], cols, gaps), tabCover(ctx), tabBack);
   if (maxOpen > 0.3) addOpeningEdges(stitch, rowsW.map((r) => ({ p: (k) => [r[3 * k], r[3 * k + 1], r[3 * k + 2]] })), gaps);
   addZip(zip, rowPoints(rowsW[joinI], cols), () => [0, rowsW[joinI][1], 0], 0.14, gaps);
   // centre-back seam (where the print meets itself, or doesn't, as on real cloth)
@@ -1755,14 +1756,7 @@ function buildSkirtLength(draft, fit, ctx = {}) {
   const DZ = s3.design && typeof s3.design === 'object' && s3.design.kind === 'skirt-length' ? s3.design : null;
   const DR = drapeOf(DZ && DZ.drape);
   let rings = cleanRings(s3.rings, [{ d: 0, circ: 114 }, { d: 40, circ: 130 }]);
-  // (capsule proofs) the proof cut draws the join lower (skirtJoinCm): the length is drafted from the
-  // standard's join, so its top is taken off by the difference and its hem stays where it was drafted
-  const TRIM = skirtJoinCm() - SKIRT_JOIN_CM;
-  let lengthsCm = s3.lengthsCm;
-  if (TRIM > 0 && rings[rings.length - 1].d > TRIM + 10) {
-    rings = [{ ...rings[0], d: 0 }, ...rings.filter((r) => r.d > TRIM + 0.5).map((r) => ({ ...r, d: r.d - TRIM }))];
-    if (lengthsCm && typeof lengthsCm === 'object') lengthsCm = Object.fromEntries(Object.entries(lengthsCm).map(([k, v]) => [k, Number.isFinite(v) ? v - TRIM : v]));
-  }
+  const lengthsCm = s3.lengthsCm;
   const J = rings[0].circ;
   const L0 = rings[rings.length - 1].d;
   // designed hem: the length below the join at every angle (pattern lengths at CF, CB, sides)
@@ -2137,7 +2131,7 @@ function buildShorts(draft, fit, ctx) {
   const waistFull = shortsFullRing(rows[0]);
   const bandFull = shortsFullRing(rows[Math.max(1, bandI)]);
   addRowStitch(stitch, bandFull.row, bandFull.cols, bandFull.gaps);
-  addWaistTabs(parts, metal, stitch, waistFull.row, bandFull.row, waistFull.cols, adj.setting || { leftButton: 1, rightButton: 1 }, waistFull.gaps, openSidesOf(waistFull.row, waistFull.cols, waistFull.gaps), num(ctx.coverY, Infinity));
+  addWaistTabs(parts, metal, stitch, waistFull.row, bandFull.row, waistFull.cols, adj.setting || { leftButton: 1, rightButton: 1 }, waistFull.gaps, openSidesOf(waistFull.row, waistFull.cols, waistFull.gaps), tabCover(ctx));
   if (maxOpen > 0.3) {
     for (const sg of [1, -1]) addOpeningEdges(stitch, rows.map((r) => ({ p: (k) => [sg * r[3 * k], r[3 * k + 1], r[3 * k + 2]] })), SH.gaps);
   }
@@ -2540,17 +2534,22 @@ function flushCrown(rows, cols, fit, lift, weightOf = null) {
   const xN = 6.6 * fit.s; const yN = fit.neckBaseY - 0.6 * fit.s;
   const spC = ap.shoulder.map((v, i) => v - (ap.d0 || [-0.86, 0.5, 0])[i] * fit.shoulderPointT);
   const xS = spC[0] + 1.2 * fit.s; const yS = spC[1] + SH_YS * fit.s;
-  const slopeY = (x) => lerp(yN, yS, clamp((x - xN) / Math.max(1, xS - xN), 0, 1));
-  // past the shoulder point the crown rounds over the deltoid: a quarter circle of radius Rc
-  const Rc = SH_RC * fit.s; const cx = xS; const cy = yS + lift - Rc;
+  // (C2A) the shoulder slope runs on past the shoulder point and the deltoid's rounding circle is
+  // TANGENT to it (method A's circle sat level on top of the slope's end, so the line dipped and
+  // rose again into a flat ledge: the square, padded shoulder). The circle's outer wall stays where
+  // method A had it (xS + SH_WALL); a larger radius rounds the point.
+  const tanA = (yN - yS) / Math.max(1, xS - xN); const al = Math.atan(tanA);
+  const slopeY = (x) => yN + (yS - yN) * ((x - xN) / Math.max(1, xS - xN)); // extended past xS
+  const Rc = SH_RC * fit.s; const cx = xS + SH_WALL * fit.s - Rc;
+  const xT = cx + Rc * Math.sin(al); const cy = slopeY(xT) + lift - Rc * Math.cos(al);
   const soft = (d, w = 1) => (d >= w ? -w : d > -w ? -((d + w) * (d + w)) / (4 * w) : 0) + 0; // added to d
   for (let i = 0; i < rows.length; i++) {
     const row = rows[i]; const w = weightOf ? weightOf(i) : 1;
     if (w <= 0) continue;
     for (let j = 0; j < cols; j++) {
       const x = row[3 * j]; const ax = Math.abs(x); const y = row[3 * j + 1];
-      if (ax <= xS) {
-        const d = y - (slopeY(ax) + lift);
+      if (ax <= xT) {
+        const d = y - (slopeY(Math.max(ax, xN)) + lift);
         row[3 * j + 1] = y + w * (d >= 1 ? -d : soft(d));
       } else if (y > cy) {
         const dx = ax - cx; const dy = y - cy; const dist = Math.hypot(dx, dy);
@@ -2566,12 +2565,66 @@ function flushCrown(rows, cols, fit, lift, weightOf = null) {
       }
     }
   }
+  return { xT };
+}
+
+/**
+ * (C2A) The capsule bell (BUILD-CAPSULE §1.3 S3, §4 C2A 4): its custom rings stay close to the
+ * elbow and open only in the last few cm (the "a bit flouncy" cuff). Drawn on the capsule path, the
+ * girth spreads from the elbow (the narrowest ring past the join) to the drafted hem along one
+ * smooth, monotone curve (BELL_EASE), so the sleeve widens gradually from the elbow to a level hem.
+ * Rings without such a flare (straight sleeves) are returned as they are.
+ */
+const BELL_EASE = 1.35;
+function bellFromElbow(rings) {
+  const n = rings.length;
+  if (n < 3) return rings;
+  let iMin = 1;
+  for (let i = 1; i < n - 1; i++) if (rings[i].circ < rings[iMin].circ) iMin = i;
+  const a = rings[iMin]; const b = rings[n - 1];
+  if (!(b.circ > a.circ * 1.12) || !(b.d - a.d > 4)) return rings;
+  const out = rings.slice(0, iMin + 1).map((r) => ({ ...r }));
+  for (const u of [0.2, 0.4, 0.6, 0.8]) out.push({ d: a.d + u * (b.d - a.d), circ: a.circ + (b.circ - a.circ) * Math.pow(u, BELL_EASE) });
+  out.push({ ...b });
+  return out;
+}
+
+/**
+ * (C2A) A rolled edge turned INWARD at an open hem: from the edge the cloth rounds over (radius
+ * INROLL_R) to the inside and runs back up as a short self facing (INROLL_FACING cm), so its visible
+ * surfaces are all the outer face: no reverse-face rim at a cuff or hem, and the edge reads as a soft
+ * rounded fold. radialOf(j): the outward direction at column j (any length; made square to T), T:
+ * the tube's axis pointing past the hem. Normals are set analytically (the round).
+ */
+const INROLL_R = 0.2; const INROLL_FACING = 1.2;
+function inwardRoll(edgeRow, cols, radialOf, T, v, cRef, gaps = [], extra = {}) {
+  const PH = [0, Math.PI / 4, Math.PI / 2, (3 * Math.PI) / 4, Math.PI];
+  const rows = []; const nrm = [];
+  const dirs = [];
+  for (let j = 0; j < cols; j++) {
+    const r = radialOf(j); const dd = r[0] * T[0] + r[1] * T[1] + r[2] * T[2];
+    dirs.push(norm3([r[0] - dd * T[0], r[1] - dd * T[1], r[2] - dd * T[2]]));
+  }
+  const at = (fn) => { const row = new Float64Array(cols * 3); const nr = new Float64Array(cols * 3); for (let j = 0; j < cols; j++) { const [p, q] = fn(j, [edgeRow[3 * j], edgeRow[3 * j + 1], edgeRow[3 * j + 2]], dirs[j]); row.set(p, 3 * j); nr.set(q, 3 * j); } rows.push(row); nrm.push(nr); };
+  for (const ph of PH) at((j, p, n) => [[0, 1, 2].map((o) => p[o] + INROLL_R * (Math.sin(ph) * T[o] - (1 - Math.cos(ph)) * n[o])), norm3([0, 1, 2].map((o) => Math.cos(ph) * n[o] + Math.sin(ph) * T[o]))]);
+  for (const h of [INROLL_FACING * 0.5, INROLL_FACING]) at((j, p, n) => [[0, 1, 2].map((o) => p[o] - 2 * INROLL_R * n[o] - h * T[o]), n.map((q) => -q)]);
+  const vs = [0, 0.15, 0.3, 0.45, 0.6, 1.2, 1.8].map((dv) => v - dv);
+  // (oriented by the round's middle row, whose outer face looks along T)
+  const part = gridPart(rows, cols, { v: vs, cRef, outwardDir: T, gaps, ...extra });
+  // the analytic normals of the round (gridPart's are one-sided at the turn)
+  const C1 = cols + 1;
+  for (let i = 0; i < rows.length; i++) for (let j = 0; j <= cols; j++) { const q = 3 * (j % cols); const o = 3 * (i * C1 + j); part.normals[o] = nrm[i][q]; part.normals[o + 1] = nrm[i][q + 1]; part.normals[o + 2] = nrm[i][q + 2]; }
+  part.grid.motion = false;
+  part.name = 'hem-roll';
+  return part;
 }
 
 function buildSleeve(draft, fit, ctx) {
   const s3 = draft.shape3d || {};
   const shape = s3.shape || (draft.options && draft.options.shape) || 'straight';
-  const rings = cleanRings(s3.rings, [{ d: 0, circ: 37 }, { d: 45, circ: 24 }]);
+  const rings0 = cleanRings(s3.rings, [{ d: 0, circ: 37 }, { d: 45, circ: 24 }]);
+  // (C2A) the capsule bell spreads from the elbow, never as a flounce in its last few cm
+  const rings = PROOF_CUT ? bellFromElbow(rings0) : rings0;
   const J = rings[0].circ;
   const L = rings[rings.length - 1].d;
   const cEnd = rings[rings.length - 1].circ;
@@ -2673,9 +2726,12 @@ function buildSleeve(draft, fit, ctx) {
   right.name = 'sleeve-right';
   const last = rows[rows.length - 1];
   const kE = fit.armAt(Math.min(tJ + ax[ax.length - 1], tMax));
-  const hem = rollStrip(last, cols, kE.c, kE.T, -L, cRef, undefined, gaps, { uSinglePanel: true });
+  // (C2A) the capsule sleeve's hem turns INWARD in the face colour (a self-faced rolled edge), so
+  // no reverse-face rim shows at the wrist; elsewhere the outward lip as before
+  const hem = PROOF_CUT && ctx.luxe ? inwardRoll(last, cols, (j) => [last[3 * j] - kE.c[0], last[3 * j + 1] - kE.c[1], last[3 * j + 2] - kE.c[2]], kE.T, -L, cRef, gaps, { uSinglePanel: true })
+    : rollStrip(last, cols, kE.c, kE.T, -L, cRef, undefined, gaps, { uSinglePanel: true });
   hem.weights.fill(1); hem.field = 'armR'; hem.grid.motion = true;
-  hem.frames = [frames[frames.length - 1], frames[frames.length - 1]];
+  hem.frames = Array.from({ length: hem.grid.rows }, () => frames[frames.length - 1]);
   const left = mirrorPart(right); const hemL = mirrorPart(hem);
   // one-sided sleeves (design sides left / right): the arm at +X is the wearer's left
   const sides = DZ && (DZ.side === 'left' || DZ.side === 'right') ? [sideSign(DZ.side)] : [1, -1];
@@ -3308,7 +3364,7 @@ function buildBodice(draft, fit, ctx) {
   // slope (neck point -> shoulder point, then rounding down over the deltoid) is laid back onto it,
   // a little over the cloth's own clearance: a neat tee shoulder with no lift.
   if (flushHead && fit.armPath) {
-    flushCrown(capRows, capCols, fit, eTop + 0.55);
+    const crown = flushCrown(capRows, capCols, fit, eTop + 0.55);
     // never into the arm: a laid-back vertex inside the arm's own section (plus the limb clearance)
     // is pushed back out to it, so the deltoid never shows through the crown
     for (let i = 0; i < capRows.length; i++) {
@@ -3327,6 +3383,23 @@ function buildBodice(draft, fit, ctx) {
         if (r >= er) continue;
         const f = er / r - 1;
         row[3 * j] += (k.u[0] * X + k.v[0] * Y) * f; row[3 * j + 1] += (k.u[1] * X + k.v[1] * Y) * f; row[3 * j + 2] += (k.u[2] * X + k.v[2] * Y) * f;
+      }
+    }
+    // (C2A) ... nor into the shoulder itself (the rounder, lower crown passes close over the
+    // figure's deltoid): a crown vertex nearer the body than SH_CLEAR moves out from the cap's axis
+    const clr = fit.profile && typeof fit.profile.clearance === 'function' ? (q) => fit.profile.clearance(q) : null;
+    if (clr) {
+      for (let i = 0; i < capRows.length; i++) {
+        const row = capRows[i]; const c = capCentre(i);
+        for (let j = 0; j < capCols; j++) {
+          let q = [row[3 * j], row[3 * j + 1], row[3 * j + 2]];
+          if (q[1] < fit.armpitY || Math.abs(q[0]) < crown.xT - 0.5) continue; // the deltoid, past the slope
+          const d = norm3([q[0] - c[0], q[1] - c[1], q[2] - c[2]]);
+          // (only near the surface: a vertex deep in the figure is a root row the bodice covers)
+          let moved = 0;
+          for (let it = 0; it < 6; it++) { const cl = clr(q); if (!(cl < SH_CLEAR) || cl < -1.5 || moved > 1.6) break; const add = Math.min(SH_CLEAR - cl + 0.05, 1.6 - moved); moved += add; q = [q[0] + d[0] * add, q[1] + d[1] * add, q[2] + d[2] * add]; }
+          row[3 * j] = q[0]; row[3 * j + 1] = q[1]; row[3 * j + 2] = q[2];
+        }
       }
     }
   }
@@ -4838,6 +4911,548 @@ function declaredRings(d, rings) {
   const { sleeve, ...rest } = rings;
   return rest;
 }
+// ---------------------------------------------------------------------------
+// (C2A) The capsule draw path: the puzzle on the cloth, soft AO and the explode data (K7)
+// ---------------------------------------------------------------------------
+//
+// BUILD-CAPSULE §1.6 and §4 C2A 6-7. Run by buildOutfit on the capsule draw path, after every
+// luxe pass, on the finished module meshes. Everything it adds is CLOTH (appended to the module's
+// own mesh, so it takes the face that is out and turns with the piece): the thin tonal zip tape and
+// its small self-covered pull at every join (never hidden), the faint stitch line of the waist lap,
+// the waist tabs with two self-covered buttons on the skirt and shorts bases (below a top's lap, so
+// they read with a top on), the side lacing (only with ctx.lacing 'show'), and an inward-turned
+// rolled hem where a hem is open. Then, per module (K7): explode {axis, distCm}, zipTapes
+// [{join, mesh}], labelAnchor, and the float attribute aoShade on the cloth.
+
+const ZIP_TAPE_CM = 0.6;     // the tape's width across the join
+const ZIP_LIFT_CM = 0.1;     // its rounded crown over the cloth (0.035 at its edges)
+const ZIP_TOOTH_CM = 0.28;   // the teeth: a ripple of the normal along the middle 0.3 cm (no metal)
+const ZIP_TONE_L = 6;        // the tape is this many L* off the face (darker on Pearl / Camel, lighter on Ink)
+const ZIP_STEP_CM = 0.14;    // tape samples along the ring
+const PULL_W_CM = 0.85; const PULL_H_CM = 1.5; const PULL_LIFT_CM = 0.16;
+const TAB_H_CM = 1.6; const TAB_LIFT_CM = 0.22; const TAB_BELOW_WAIST_CM = 2.45; const TAB_UNDER_HEM_CM = 0.3;
+const TAB_BUTTONS_CM = [1.6, 4.1, 6.6]; // the three button places in front of the side seam (as addWaistTabs)
+const BUTTON_R_CM = 0.42;
+const STITCH_ABOVE_HEM_CM = 0.55; const STITCH_DASH_CM = 0.32; const STITCH_PITCH_CM = 0.55;
+const LACE_ARC_CM = 0.8;     // each eyelet column this far either side of the side seam
+// K7 explode: sleeves 6 cm out along the arm, lengths and legs 8 cm down, the top 4 cm up, bases 0
+const APART_CM = { sleeve: 6, 'skirt-length': 8, 'trouser-leg': 8, bodice: 4, 'skirt-base': 0, 'shorts-base': 0 };
+const JOIN_OF_KIND = { sleeve: 'sleeve', 'skirt-length': 'skirt-length', 'trouser-leg': 'trouser-leg' };
+const SEAM_CLOSE_CM = 1.5; // (C2A) a sleeve's top seam torn open less than this at the elbow is closed
+// soft AO (shading.md §3.3 b): every term multiplies; the result is clamped to [AO_MIN, 1]
+const AO_MIN = 0.55;
+
+/** A cloth part from plain arrays (no grid): weights 0, so it never moves (joins and waists don't). */
+function plainPart(pos, nrm, idx, uv = null) {
+  const n = pos.length / 3;
+  return {
+    positions: Float32Array.from(pos), normals: Float32Array.from(nrm), indices: idx.slice(),
+    uvs: uv ? Float32Array.from(uv) : new Float32Array(n * 2), weights: new Float32Array(n), grid: null, field: null, hidden: null,
+  };
+}
+
+/** Append parts to a merged module mesh (as mergeParts would have laid them out). */
+function appendParts(mesh, parts) {
+  const add = parts.filter((p) => p && p.positions.length);
+  if (!add.length) return [];
+  const n0 = mesh.positions.length / 3;
+  let nv = n0; let ni = mesh.indices.length;
+  for (const p of add) { nv += p.positions.length / 3; ni += p.indices.length; }
+  const grow = (A, k, Ctor, fill = 0) => { const B = new Ctor(nv * k); if (fill) B.fill(fill); if (A) B.set(A.subarray(0, Math.min(A.length, n0 * k))); return B; };
+  const positions = grow(mesh.positions, 3, Float32Array); const normals = grow(mesh.normals, 3, Float32Array);
+  const uvs = grow(mesh.uvs, 2, Float32Array); const weights = grow(mesh.weights, 1, Float32Array);
+  const hidden = grow(mesh.hidden, 1, Uint8Array);
+  const frames = mesh.frames ? grow(mesh.frames, 11, Float32Array, NaN) : null;
+  const faceSwap = mesh.faceSwap ? grow(mesh.faceSwap, 1, Float32Array) : null;
+  const band = mesh.band ? grow(mesh.band, 1, Uint8Array) : null;
+  const indices = new Uint32Array(ni); indices.set(mesh.indices);
+  let vo = n0; let io = mesh.indices.length;
+  const ranges = [];
+  for (const p of add) {
+    const n = p.positions.length / 3;
+    positions.set(p.positions, vo * 3); normals.set(p.normals, vo * 3); uvs.set(p.uvs, vo * 2);
+    if (p.weights) weights.set(p.weights, vo);
+    if (frames && p.frames) for (let v = 0; v < n; v++) frames.set(p.frames.subarray(11 * v, 11 * v + 11), 11 * (vo + v));
+    for (let i = 0; i < p.indices.length; i++) indices[io + i] = p.indices[i] + vo;
+    if (p.grid) mesh.grids.push({ start: vo, rows: p.grid.rows, cols: p.grid.cols, sign: p.grid.sign, motion: p.grid.motion, field: p.field, name: p.name || null, gaps: p.grid.gaps || [] });
+    ranges.push([vo, vo + n]);
+    vo += n; io += p.indices.length;
+  }
+  Object.assign(mesh, { positions, normals, uvs, weights, hidden, indices, vertexCount: nv });
+  if (frames) mesh.frames = frames;
+  if (faceSwap) mesh.faceSwap = faceSwap;
+  if (band) mesh.band = band;
+  return ranges;
+}
+
+/** A ring of a grid row as {p, n, down} per column (down: toward the next row, or away from it). */
+function gridRing(mesh, g, row, towardRow) {
+  const P = mesh.positions; const N = mesh.normals; const C1 = g.cols + 1;
+  const out = [];
+  for (let j = 0; j < g.cols; j++) {
+    const v = g.start + row * C1 + j; const w = g.start + towardRow * C1 + j;
+    out.push({
+      p: [P[3 * v], P[3 * v + 1], P[3 * v + 2]], n: [N[3 * v], N[3 * v + 1], N[3 * v + 2]],
+      down: norm3([P[3 * w] - P[3 * v], P[3 * w + 1] - P[3 * v + 1], P[3 * w + 2] - P[3 * v + 2]]), j,
+    });
+  }
+  return out;
+}
+
+/** Faces of a strip wound so they look along `n` (the outer face out). */
+function orientTris(pos, idx, from, nAt) {
+  for (let t = from; t < idx.length; t += 3) {
+    const a = idx[t]; const b = idx[t + 1]; const c = idx[t + 2];
+    const e1 = [pos[3 * b] - pos[3 * a], pos[3 * b + 1] - pos[3 * a + 1], pos[3 * b + 2] - pos[3 * a + 2]];
+    const e2 = [pos[3 * c] - pos[3 * a], pos[3 * c + 1] - pos[3 * a + 1], pos[3 * c + 2] - pos[3 * a + 2]];
+    const f = cross(e1, e2); const n = nAt(a);
+    if (f[0] * n[0] + f[1] * n[1] + f[2] * n[2] < 0) { idx[t + 1] = c; idx[t + 2] = b; }
+  }
+}
+
+/**
+ * The zip tape along a closed ring of the cloth (§1.6 1): ZIP_TAPE_CM wide, centred on the join,
+ * a low rounded crown (ZIP_LIFT_CM), fine teeth by the normal only, sampled every ZIP_STEP_CM.
+ * skip(p): leave a stretch out (a centre wall between two legs, never seen). Returns plain arrays
+ * and the samples (for the pull).
+ */
+function zipTape(ring, skip = null) {
+  const n = ring.length;
+  const L = [0];
+  for (let j = 1; j <= n; j++) { const a = ring[j - 1].p; const b = ring[j % n].p; L.push(L[j - 1] + Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2])); }
+  const tot = L[n];
+  const NS = Math.max(16, Math.ceil(tot / ZIP_STEP_CM));
+  const S = [];
+  let j = 0;
+  for (let k = 0; k < NS; k++) {
+    const s = (k / NS) * tot;
+    while (j < n - 1 && L[j + 1] < s) j++;
+    const f = clamp((s - L[j]) / Math.max(1e-9, L[j + 1] - L[j]), 0, 1);
+    const a = ring[j]; const b = ring[(j + 1) % n];
+    const mix = (u, w) => [lerp(u[0], w[0], f), lerp(u[1], w[1], f), lerp(u[2], w[2], f)];
+    S.push({ p: mix(a.p, b.p), n: norm3(mix(a.n, b.n)), down: norm3(mix(a.down, b.down)), s, j: f < 0.5 ? a.j : b.j });
+  }
+  const OFF = [-0.5, -0.25, 0, 0.25, 0.5].map((q) => q * ZIP_TAPE_CM);
+  const pos = []; const nrm = []; const uv = []; const idx = [];
+  const keep = S.map((q) => !(skip && skip(q.p)));
+  for (let k = 0; k < NS; k++) {
+    const q = S[k]; const prev = S[(k - 1 + NS) % NS]; const next = S[(k + 1) % NS];
+    const T = norm3([next.p[0] - prev.p[0], next.p[1] - prev.p[1], next.p[2] - prev.p[2]]);
+    const N = q.n;
+    const dn = q.down[0] * N[0] + q.down[1] * N[1] + q.down[2] * N[2];
+    const A = norm3([q.down[0] - dn * N[0], q.down[1] - dn * N[1], q.down[2] - dn * N[2]]);
+    const tooth = Math.sin((TAU * q.s) / ZIP_TOOTH_CM);
+    for (const o of OFF) {
+      const u = (Math.PI * o) / ZIP_TAPE_CM;
+      const lift = 0.035 + (ZIP_LIFT_CM - 0.035) * Math.cos(u);
+      const slope = -(ZIP_LIFT_CM - 0.035) * (Math.PI / ZIP_TAPE_CM) * Math.sin(u);
+      pos.push(q.p[0] + A[0] * o + N[0] * lift, q.p[1] + A[1] * o + N[1] * lift, q.p[2] + A[2] * o + N[2] * lift);
+      const t = Math.abs(o) <= ZIP_TAPE_CM * 0.26 ? 0.28 * tooth : 0;
+      const nn = norm3([N[0] - A[0] * slope + T[0] * t, N[1] - A[1] * slope + T[1] * t, N[2] - A[2] * slope + T[2] * t]);
+      nrm.push(nn[0], nn[1], nn[2]);
+      uv.push(q.s, o);
+    }
+  }
+  const W = OFF.length;
+  for (let k = 0; k < NS; k++) {
+    const k2 = (k + 1) % NS;
+    if (!keep[k] || !keep[k2]) continue;
+    for (let i = 0; i < W - 1; i++) { const a = k * W + i; const b = k2 * W + i; const c = a + 1; const d = b + 1; idx.push(a, b, c, b, d, c); }
+  }
+  orientTris(pos, idx, 0, (v) => [nrm[3 * v], nrm[3 * v + 1], nrm[3 * v + 2]]);
+  return { pos, nrm, uv, idx, samples: S };
+}
+
+/** A small flat self-covered pull hanging from the tape at sample q (a rounded plate with a rim). */
+function zipPull(q, sink) {
+  const N = q.n;
+  const dn = q.down[0] * N[0] + q.down[1] * N[1] + q.down[2] * N[2];
+  const A = norm3([q.down[0] - dn * N[0], q.down[1] - dn * N[1], q.down[2] - dn * N[2]]);
+  const T = norm3(cross(N, A));
+  const c = [0, 1, 2].map((o) => q.p[o] + A[o] * (ZIP_TAPE_CM * 0.25 + PULL_H_CM * 0.5));
+  const base = sink.pos.length / 3; const K = 18;
+  const ringAt = (lift, k, s) => {
+    const a = (k / K) * TAU; const cs = Math.cos(a); const sn = Math.sin(a);
+    const e = 4; // a rounded rectangle (superellipse)
+    const rx = (PULL_W_CM / 2) * s * Math.sign(cs) * Math.pow(Math.abs(cs), 2 / e); const ry = (PULL_H_CM / 2) * s * Math.sign(sn) * Math.pow(Math.abs(sn), 2 / e);
+    return [0, 1, 2].map((o) => c[o] + T[o] * rx + A[o] * ry + N[o] * lift);
+  };
+  sink.pos.push(...c.map((v, o) => v + N[o] * (PULL_LIFT_CM + 0.03))); sink.nrm.push(...N); sink.uv.push(0, 0);
+  for (const [lift, s] of [[PULL_LIFT_CM, 0.82], [PULL_LIFT_CM - 0.02, 1], [0.04, 1.04]]) {
+    for (let k = 0; k < K; k++) {
+      const p = ringAt(lift, k, s);
+      const out = norm3([p[0] - c[0], p[1] - c[1], p[2] - c[2]]);
+      const w = s < 1 ? 0.15 : 0.75;
+      const nn = norm3([N[0] * (1 - w) + out[0] * w, N[1] * (1 - w) + out[1] * w, N[2] * (1 - w) + out[2] * w]);
+      sink.pos.push(...p); sink.nrm.push(...nn); sink.uv.push(k / K, lift);
+    }
+  }
+  const from = sink.idx.length;
+  for (let k = 0; k < K; k++) {
+    const k2 = (k + 1) % K;
+    sink.idx.push(base, base + 1 + k, base + 1 + k2);
+    for (let r = 0; r < 2; r++) { const a = base + 1 + r * K + k; const b = base + 1 + r * K + k2; const cc = a + K; const d = b + K; sink.idx.push(a, cc, b, b, cc, d); }
+  }
+  orientTris(sink.pos, sink.idx, from, (v) => [sink.nrm[3 * v], sink.nrm[3 * v + 1], sink.nrm[3 * v + 2]]);
+}
+
+/** The cloth surface point at (angle th, height y) over a radius function, lifted along its radial. */
+const onSurface = (rad, th, y, lift = 0) => { const r = rad(th, y) + lift; return [r * Math.cos(th), y, r * Math.sin(th)]; };
+
+/** A domed self-covered button (cloth) at p facing radial n. */
+function clothButton(sink, p, n, r = BUTTON_R_CM) {
+  const N = norm3(n); const ref = Math.abs(N[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0];
+  const U = norm3(cross(ref, N)); const V = cross(N, U);
+  const base = sink.pos.length / 3; const K = 14;
+  sink.pos.push(p[0] + N[0] * 0.2, p[1] + N[1] * 0.2, p[2] + N[2] * 0.2); sink.nrm.push(...N); sink.uv.push(0, 0);
+  for (const [rr, h, w] of [[0.6, 0.17, 0.35], [1, 0.07, 0.8]]) {
+    for (let k = 0; k < K; k++) {
+      const a = (k / K) * TAU; const d = [0, 1, 2].map((o) => U[o] * Math.cos(a) + V[o] * Math.sin(a));
+      sink.pos.push(...[0, 1, 2].map((o) => p[o] + d[o] * r * rr + N[o] * h));
+      sink.nrm.push(...norm3([0, 1, 2].map((o) => N[o] * (1 - w) + d[o] * w))); sink.uv.push(Math.cos(a), Math.sin(a));
+    }
+  }
+  const from = sink.idx.length;
+  for (let k = 0; k < K; k++) { const k2 = (k + 1) % K; sink.idx.push(base, base + 1 + k, base + 1 + k2); const a = base + 1 + k; const b = base + 1 + k2; sink.idx.push(a, a + K, b, b, a + K, b + K); }
+  orientTris(sink.pos, sink.idx, from, (v) => [sink.nrm[3 * v], sink.nrm[3 * v + 1], sink.nrm[3 * v + 2]]);
+}
+
+/** A slim cloth tube (stitch dash, lacing cord) into a plain sink. */
+function clothTube(sink, pts, radius, sides = 4) {
+  const tmp = trimSink(); addTube(tmp, pts, radius, { sides });
+  const base = sink.pos.length / 3;
+  sink.pos.push(...tmp.positions); sink.nrm.push(...tmp.normals); for (let i = 0; i < tmp.positions.length / 3; i++) sink.uv.push(0, 0);
+  // addTube winds its faces for the trim materials (seen from inside); cloth's front face is
+  // its outer face, so each triangle is turned over
+  const I = tmp.indices;
+  for (let t = 0; t < I.length; t += 3) sink.idx.push(I[t] + base, I[t + 2] + base, I[t + 1] + base);
+}
+const newSink = () => ({ pos: [], nrm: [], uv: [], idx: [] });
+const sinkPart = (s) => (s.pos.length ? plainPart(s.pos, s.nrm, s.idx, s.uv) : null);
+
+/** The radius of a module's cloth round the body axis at (th, y) (vertex bins; see surfaceRadius). */
+const radiusOf = (m, yLo, yHi) => surfaceRadius([m.mesh.positions], yLo, yHi, 192, 0.25);
+
+/** Main grids of a module (its cloth tubes, not its hem rolls). */
+const mainGrids = (m) => (m.mesh.grids || []).filter((g) => g.rows > 3 && g.name !== 'hem-roll');
+
+/**
+ * (C2A) Weld the normals across a grid's split columns where the split is closed (the sleeve's top
+ * seam, the skirt's side vents, the legs' outer seams): gridNormals takes one-sided differences
+ * there, so a closed seam shaded as a dark line down the piece. Coincident pairs share their mean
+ * normal; the pairs are kept (mesh.weld) so the motion keeps them welded.
+ */
+function weldSplits(mesh, closeCm = 0) {
+  const P = mesh.positions; const N = mesh.normals; const pairs = [];
+  for (const g of mesh.grids || []) {
+    const C1 = g.cols + 1;
+    const cols = [...(g.gaps || [])].map((k) => [k, k + 1]);
+    cols.push([0, g.cols]);
+    for (let i = 0; i < g.rows; i++) for (const [ja, jb] of cols) {
+      const a = g.start + i * C1 + ja; const b = g.start + i * C1 + jb;
+      const d = Math.hypot(P[3 * a] - P[3 * b], P[3 * a + 1] - P[3 * b + 1], P[3 * a + 2] - P[3 * b + 2]);
+      if (d > 0.05) {
+        // closeCm: a seam that tore a little where the arm bends (a sleeve's top seam at the elbow)
+        // is closed again at its midpoint; a real vent (wider) stays open
+        if (!(d < closeCm)) continue;
+        for (let o = 0; o < 3; o++) { const m = (P[3 * a + o] + P[3 * b + o]) / 2; P[3 * a + o] = m; P[3 * b + o] = m; }
+      }
+      pairs.push(a, b);
+    }
+  }
+  weldPairs(N, pairs);
+  if (pairs.length) mesh.weld = Int32Array.from(pairs);
+}
+function weldPairs(N, pairs) {
+  for (let k = 0; k < pairs.length; k += 2) {
+    const a = 3 * pairs[k]; const b = 3 * pairs[k + 1];
+    if (N[a] * N[b] + N[a + 1] * N[b + 1] + N[a + 2] * N[b + 2] < 0.2) continue;
+    const x = N[a] + N[b]; const y = N[a + 1] + N[b + 1]; const z = N[a + 2] + N[b + 2]; const l = Math.hypot(x, y, z) || 1;
+    N[a] = N[b] = x / l; N[a + 1] = N[b + 1] = y / l; N[a + 2] = N[b + 2] = z / l;
+  }
+}
+
+/** Drop a mesh's triangles that use any vertex of the given grids (the outward hem lips). */
+function dropGridTris(mesh, grids) {
+  if (!grids.length) return;
+  const inG = (v) => grids.some((g) => v >= g.start && v < g.start + g.rows * (g.cols + 1));
+  const I = mesh.indices; const out = [];
+  for (let t = 0; t < I.length; t += 3) if (!(inG(I[t]) || inG(I[t + 1]) || inG(I[t + 2]))) out.push(I[t], I[t + 1], I[t + 2]);
+  if (out.length !== I.length) mesh.indices = Uint32Array.from(out);
+}
+
+/** An inward rolled hem on a main grid's last row (post-pass: legs, the mini alone). */
+function inwardHemOn(m, g) {
+  const P = m.mesh.positions; const N = m.mesh.normals; const W = m.mesh.weights; const C1 = g.cols + 1;
+  const last = g.start + (g.rows - 1) * C1;
+  const edge = new Float64Array(g.cols * 3);
+  for (let j = 0; j < g.cols; j++) for (let o = 0; o < 3; o++) edge[3 * j + o] = P[3 * (last + j) + o];
+  const roll = inwardRoll(edge, g.cols, (j) => [N[3 * (last + j)], N[3 * (last + j) + 1], N[3 * (last + j) + 2]], [0, -1, 0], 0, 100, g.gaps || []);
+  for (let i = 0; i < roll.grid.rows; i++) for (let j = 0; j <= g.cols; j++) roll.weights[i * C1 + j] = W[last + (j % g.cols)];
+  if (m.mesh.frames) {
+    roll.frames = new Float32Array(roll.positions.length / 3 * 11);
+    for (let i = 0; i < roll.grid.rows; i++) for (let j = 0; j <= g.cols; j++) roll.frames.set(m.mesh.frames.subarray(11 * (last + (j % g.cols)), 11 * (last + (j % g.cols)) + 11), 11 * (i * C1 + j));
+  }
+  roll.field = g.field; roll.grid.motion = !!g.motion;
+  return roll;
+}
+
+/**
+ * The capsule finish (K7). built: the outfit's modules (luxe passes done). ctx: buildOutfit's
+ * context ({ luxe, lacing, tabs }).
+ */
+function capsuleFinish(built, fit, ctx) {
+  const mods = built.filter((m) => m && BUILT_KINDS.has(m.kind));
+  const by = (k) => mods.find((m) => m.kind === k) || null;
+  const bodice = by('bodice'); const sleeve = by('sleeve');
+  const skb = by('skirt-base'); const sl = by('skirt-length'); const sb = by('shorts-base'); const tl = by('trouser-leg');
+  for (const m of mods) { m.zipTapes = []; m.puzzle = { zipTapes: 0, pulls: 0, tabs: 0, buttons: 0, eyelets: 0, stitches: 0, rolls: 0 }; }
+  // the top's hem, per angle round the body (its lowest cloth in each of NB bins)
+  const NB = 96;
+  const hemY = new Float64Array(NB).fill(Infinity);
+  const binA = (x, z) => ((Math.floor(((Math.atan2(z, x) + Math.PI) / TAU) * NB) % NB) + NB) % NB;
+  if (bodice) {
+    const P = bodice.mesh.positions;
+    for (let v = 0; v < P.length; v += 3) { if (P[v + 1] > fit.waistY + 4) continue; const k = binA(P[v], P[v + 2]); if (P[v + 1] < hemY[k]) hemY[k] = P[v + 1]; }
+  }
+  const hemAt = (th) => { const k = binA(Math.cos(th), Math.sin(th)); let y = Infinity; for (let d = -2; d <= 2; d++) y = Math.min(y, hemY[(k + d + NB) % NB]); return y; };
+  if (ctx.luxe) {
+    // ---- inward rolled hems on the open hems the builders left with an outward lip ----
+    if (tl) {
+      dropGridTris(tl.mesh, (tl.mesh.grids || []).filter((g) => g.rows <= 3));
+      const rolls = mainGrids(tl).map((g) => inwardHemOn(tl, g));
+      appendParts(tl.mesh, rolls); tl.puzzle.rolls += rolls.length;
+    }
+    if (skb && !sl) {
+      const g = mainGrids(skb)[0];
+      if (g) { appendParts(skb.mesh, [inwardHemOn(skb, g)]); skb.puzzle.rolls++; }
+    }
+    if (sleeve) sleeve.puzzle.rolls = (sleeve.mesh.grids || []).filter((g) => g.name === 'hem-roll').length;
+    // ---- zip tapes and pulls at every worn join (never hidden) ----
+    const tapeOn = (ext, join, rings, pullPick, skip = null) => {
+      const parts = []; const copy = newSink();
+      for (const ring of rings) {
+        const t = zipTape(ring, skip);
+        const sink = { pos: t.pos.slice(), nrm: t.nrm.slice(), uv: t.uv.slice(), idx: t.idx.slice() };
+        const q = pullPick(t.samples);
+        if (q) { zipPull(q, sink); ext.puzzle.pulls++; }
+        parts.push(sinkPart(sink));
+        // the K7 copy: the same tape, 0.03 cm proud, for a highlight or a tinted overlay
+        const base = copy.pos.length / 3;
+        for (let v = 0; v < sink.pos.length / 3; v++) { for (let o = 0; o < 3; o++) copy.pos.push(sink.pos[3 * v + o] + sink.nrm[3 * v + o] * 0.03); copy.nrm.push(sink.nrm[3 * v], sink.nrm[3 * v + 1], sink.nrm[3 * v + 2]); }
+        for (const i of sink.idx) copy.idx.push(i + base);
+      }
+      appendParts(ext.mesh, parts);
+      ext.zipTapes.push({ join, mesh: { positions: Float32Array.from(copy.pos), normals: Float32Array.from(copy.nrm), indices: Uint32Array.from(copy.idx), userData: { zipTape: join, toneL: ZIP_TONE_L } } });
+      ext.puzzle.zipTapes += rings.length;
+    };
+    // the sleeve join (10 cm below the shoulder point on the cap): the sleeves' first rows; the pull
+    // at the underarm (the ring's seam column)
+    if (sleeve && bodice) {
+      const rings = (sleeve.mesh.grids || []).filter((g) => g.name === 'sleeve-right').map((g) => gridRing(sleeve.mesh, g, 0, 1));
+      tapeOn(sleeve, 'sleeve', rings, (S) => S.find((q) => q.j === 0) || S[0]);
+    }
+    // the skirt-length join (36 cm): the mini's last row; the pull at the left side seam (+x)
+    if (sl && skb) {
+      const g = mainGrids(skb)[0];
+      if (g) tapeOn(sl, 'skirt-length', [gridRing(skb.mesh, g, g.rows - 1, g.rows - 2)].map((r) => r.map((q) => ({ ...q, down: q.down.map((v) => -v) }))), (S) => S.reduce((a, b) => (b.p[0] > a.p[0] ? b : a)));
+    }
+    // the trouser-leg join (6 cm below the crotch): each leg's first row; the pull at the outside
+    // seam (as the skirt's, at the side); nothing on a centre wall between the legs
+    if (tl && sb) {
+      const rings = mainGrids(tl).filter((g) => g.cols === 65 || g.rows > 3).map((g) => gridRing(tl.mesh, g, 0, 1));
+      tapeOn(tl, 'trouser-leg', rings, (S) => S.reduce((a, b) => (Math.abs(b.p[0]) > Math.abs(a.p[0]) ? b : a)), (p) => Math.abs(p[0]) < 0.35);
+    }
+    // ---- the waist lap: a faint stitch line along the top's hem ----
+    if (bodice && (skb || sb)) {
+      if (hemY.every(Number.isFinite)) {
+        const rad = radiusOf(bodice, fit.waistY - 4, fit.waistY + 5);
+        const sink = newSink();
+        const ring = [];
+        for (let k = 0; k < NB; k++) { const th = ((k + 0.5) / NB) * TAU - Math.PI; const y = (hemY[k] + hemY[(k + 1) % NB] + hemY[(k + NB - 1) % NB]) / 3 + STITCH_ABOVE_HEM_CM; ring.push(onSurface(rad, th, y, 0.035)); }
+        // dashes along the ring
+        const L = [0]; for (let k = 1; k <= NB; k++) { const a = ring[k - 1]; const b = ring[k % NB]; L.push(L[k - 1] + Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2])); }
+        const at = (s) => { let k = 0; while (k < NB - 1 && L[k + 1] < s) k++; const f = (s - L[k]) / Math.max(1e-9, L[k + 1] - L[k]); const a = ring[k]; const b = ring[(k + 1) % NB]; return [lerp(a[0], b[0], f), lerp(a[1], b[1], f), lerp(a[2], b[2], f)]; };
+        for (let s = 0; s + STITCH_DASH_CM < L[NB]; s += STITCH_PITCH_CM) { clothTube(sink, [at(s), at(s + STITCH_DASH_CM / 2), at(s + STITCH_DASH_CM)], 0.03, 4); bodice.puzzle.stitches++; }
+        appendParts(bodice.mesh, [sinkPart(sink)]);
+      }
+    }
+    // ---- waist tabs on the skirt and shorts bases (§1.6 4): a tonal tab in the face cloth with two
+    // self-covered buttons, below the top's lap so it reads with a top on ----
+    if (ctx.tabs !== 'hide') for (const base of [skb, sb].filter(Boolean)) {
+      const rad = radiusOf(base, fit.waistY - 9, fit.waistY + 1);
+      const setting = (base.fit && base.fit.setting) || {};
+      const sink = newSink();
+      for (const side of [1, -1]) {
+        const th0 = side > 0 ? 0 : Math.PI;
+        // just under the top's hem at this side (over the buttons' arc), or below the waistband alone
+        let hem = Infinity;
+        if (bodice) for (let a = -3; a <= 8; a += 1) hem = Math.min(hem, hemAt(side > 0 ? th0 + a / 14 : th0 - a / 14));
+        const yC = Number.isFinite(hem) ? Math.min(fit.waistY - TAB_BELOW_WAIST_CM, hem - TAB_H_CM / 2 - TAB_UNDER_HEM_CM) : fit.waistY - TAB_BELOW_WAIST_CM;
+        const R0 = rad(th0, yC) || 14;
+        const thAt = (arc) => (side > 0 ? th0 + arc / R0 : th0 - arc / R0);
+        const btn = clamp(Math.round(num(side > 0 ? setting.rightButton : setting.leftButton, 1)), 1, 3);
+        const a0 = -2.5; const a1 = TAB_BUTTONS_CM[btn - 1] + 0.75;
+        const nA = 14; const nB = 4; const base0 = sink.pos.length / 3;
+        for (let rI = 0; rI <= nB; rI++) {
+          for (let c = 0; c <= nA; c++) {
+            const arc = lerp(a0, a1, c / nA);
+            const endT = clamp((arc - (a1 - 0.8)) / 0.8, 0, 1);
+            const y = yC + (rI / nB - 0.5) * TAB_H_CM * Math.sqrt(Math.max(0, 1 - endT * endT * 0.85));
+            const th = thAt(arc);
+            const edge = rI === 0 || rI === nB || c === nA ? 0.6 : 1; // the tab's edges round down a little
+            const p = onSurface(rad, th, y, TAB_LIFT_CM * edge);
+            sink.pos.push(...p); sink.nrm.push(Math.cos(th), 0, Math.sin(th)); sink.uv.push(arc, y);
+          }
+        }
+        const from = sink.idx.length;
+        for (let rI = 0; rI < nB; rI++) for (let c = 0; c < nA; c++) { const a = base0 + rI * (nA + 1) + c; const b = a + 1; const cc = a + nA + 1; const d = cc + 1; sink.idx.push(a, b, cc, b, d, cc); }
+        // the tab's lower edge: a slim roll down to the cloth, so it reads as a sewn strap
+        const lip = []; for (let c = 0; c <= nA; c++) { const arc = lerp(a0, a1, c / nA); lip.push(onSurface(rad, thAt(arc), yC - TAB_H_CM / 2 - 0.02, TAB_LIFT_CM * 0.45)); }
+        orientTris(sink.pos, sink.idx, from, (v) => [sink.nrm[3 * v], sink.nrm[3 * v + 1], sink.nrm[3 * v + 2]]);
+        clothTube(sink, lip, 0.1, 5);
+        // two self-covered buttons: the one it is fastened on (on the tab) and the next (on the band)
+        const pair = btn === 3 ? [2, 3] : [btn, btn + 1];
+        for (const b of pair) {
+          const th = thAt(TAB_BUTTONS_CM[b - 1]);
+          clothButton(sink, onSurface(rad, th, yC, b === btn ? TAB_LIFT_CM + 0.04 : 0.06), [Math.cos(th), 0, Math.sin(th)]);
+          base.puzzle.buttons++;
+        }
+        base.puzzle.tabs++;
+      }
+      appendParts(base.mesh, [sinkPart(sink)]);
+    }
+    // ---- side lacing on the tops (§1.6 5): only when asked (ctx.lacing 'show', the close-up) ----
+    if (bodice && ctx.lacing === 'show') {
+      const lac = (bodice.extra && bodice.extra.lacing) || {};
+      const yTop = num(lac.topY, fit.bustY + 2) - 1.2; const yBot = fit.waistY + 1;
+      const rad = radiusOf(bodice, yBot - 2, yTop + 2);
+      const sink = newSink(); const step = ADJUSTERS['side-lacing'].eyeletSpacingCm;
+      for (const side of [1, -1]) {
+        const th0 = side > 0 ? 0 : Math.PI;
+        const ys = []; for (let y = yBot; y <= yTop; y += step) ys.push(y);
+        const eye = (y, s) => { const R = rad(th0, y) || 12; const th = th0 + (s * LACE_ARC_CM) / R; return { th, p: onSurface(rad, th, y, 0.1) }; };
+        for (const y of ys) for (const s of [-1, 1]) {
+          const { th, p } = eye(y, s); const n = [Math.cos(th), 0, Math.sin(th)];
+          // an eyelet: a flat self-covered ring
+          const ref = [0, 1, 0]; const U = norm3(cross(ref, n)); const base0 = sink.pos.length / 3; const K = 10;
+          for (const [r, h] of [[0.3, 0.05], [0.15, 0.1]]) for (let k = 0; k < K; k++) { const a = (k / K) * TAU; sink.pos.push(...[0, 1, 2].map((o) => p[o] + (U[o] * Math.cos(a) + ref[o] * Math.sin(a)) * r + n[o] * h)); sink.nrm.push(...n); sink.uv.push(0, 0); }
+          const from = sink.idx.length;
+          for (let k = 0; k < K; k++) { const k2 = (k + 1) % K; sink.idx.push(base0 + k, base0 + k2, base0 + K + k, base0 + k2, base0 + K + k2, base0 + K + k); }
+          orientTris(sink.pos, sink.idx, from, () => n);
+          bodice.puzzle.eyelets++;
+        }
+        // the cord, criss-cross between the two columns (tonal: the face cloth)
+        for (let i = 0; i + 1 < ys.length; i++) {
+          for (const s of [-1, 1]) {
+            const a = eye(ys[i], s).p; const b = eye(ys[i + 1], -s).p;
+            const lift = (p) => { const r = Math.hypot(p[0], p[2]) || 1; return [p[0] * (1 + 0.08 / r), p[1], p[2] * (1 + 0.08 / r)]; };
+            clothTube(sink, [lift(a), lift([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2]), lift(b)], 0.09, 5);
+          }
+        }
+      }
+      appendParts(bodice.mesh, [sinkPart(sink)]);
+    }
+  }
+  // ---- K7: explode, label anchors ----
+  for (const m of mods) {
+    const P = m.mesh.positions;
+    const dist = APART_CM[m.kind] || 0;
+    let axis = m.kind === 'bodice' ? [0, 1, 0] : [0, -1, 0];
+    let extra = {};
+    if (m.kind === 'sleeve' && fit.armAt && fit.armPath) {
+      // one module carries both sleeves: axis is their shared direction (x = 0, down the arms);
+      // axisRight is the wearer's left arm's (+x) own direction, mirrored in x for the other
+      const k = fit.armAt(sleeveJoinT(fit, ctx.capSleeveCm || 10) + 6);
+      const T = norm3(k.T);
+      axis = norm3([0, T[1], T[2]]);
+      extra = { axisRight: T, mirrorX: true };
+    }
+    m.explode = { ...(m.explode || {}), axis, distCm: dist, ...extra };
+    // the label's anchor: a point on the piece's front, world cm (before any explode)
+    let best = -1; let bz = -Infinity;
+    let yLo = m.bottomY; let yHi = m.topY;
+    if (m.kind === 'bodice') { yLo = fit.bustY - 8; yHi = fit.bustY; } else if (m.kind === 'sleeve') { const mid = (m.topY + m.bottomY) / 2; yLo = mid - 3; yHi = mid + 3; } else { const mid = (m.topY + m.bottomY) / 2; yLo = mid - 2; yHi = mid + 2; }
+    for (let v = 0; v < P.length / 3; v++) {
+      const x = P[3 * v]; const y = P[3 * v + 1]; const z = P[3 * v + 2];
+      if (y < yLo || y > yHi) continue;
+      if (m.kind === 'sleeve' ? x < 0 : Math.abs(x) > (m.kind === 'trouser-leg' ? 12 : 4)) continue;
+      if (m.kind === 'trouser-leg' && x < 1) continue;
+      if (z > bz) { bz = z; best = v; }
+    }
+    m.labelAnchor = best >= 0 ? [P[3 * best], P[3 * best + 1], P[3 * best + 2]] : [0, (m.topY + m.bottomY) / 2, 0];
+  }
+  for (const m of mods) weldSplits(m.mesh, m.kind === 'sleeve' ? SEAM_CLOSE_CM : 0);
+  aoShade(mods, fit, bodice ? hemAt : null);
+}
+
+/**
+ * (C2A) Soft AO (shading.md §3.3 b, BUILD-CAPSULE §4 C2A 7): mesh.aoShade, one float per vertex in
+ * [AO_MIN, 1] (1 = open). Terms (each multiplies):
+ *  - under-lap: a lower piece within 4 cm below the top's hem (the waist lap) darkens toward it;
+ *  - seam valleys: cloth within 0.45 cm of a zip tape's join ring (either piece) takes 0.86;
+ *  - cavity: concave vertices (their neighbours lie above their tangent plane) darken, 0.86 .. 1;
+ *  - clearance: a sleeve's inner side near the torso, a top's side under the arm, a leg's inner side
+ *    toward the other leg: each darkens as the gap closes (0.72 .. 1).
+ * One pass over the vertices and the triangles; a few ms per rebuild.
+ */
+function aoShade(mods, fit, hemAt) {
+  const joinYs = [];
+  for (const m of mods) for (const z of m.zipTapes || []) {
+    if (z.join === 'skirt-length' || z.join === 'trouser-leg') { const P = z.mesh.positions; let y = 0; for (let v = 1; v < P.length; v += 3) y += P[v]; joinYs.push(y / (P.length / 3)); }
+  }
+  const ap = fit.armPath;
+  // the body's sections, cached by half-centimetre (the slow part of the pass)
+  const polyC = new Map(); const armC = new Map();
+  const polyAt = (y) => { const k = Math.round(y * 2); if (!polyC.has(k)) polyC.set(k, fit.torsoPolyAt(k / 2)); return polyC.get(k); };
+  const armAtC = (t) => { const k = Math.round(t * 2); if (!armC.has(k)) armC.set(k, fit.armAt(k / 2)); return armC.get(k); };
+  for (const m of mods) {
+    const mesh = m.mesh; const P = mesh.positions; const N = mesh.normals; const n = P.length / 3;
+    const ao = new Float32Array(n).fill(1);
+    // cavity: sum over triangle edges of dot(n_a, p_b - p_a), normalised by the edge length
+    const cav = new Float32Array(n); const cnt = new Uint8Array(n);
+    const I = mesh.indices;
+    for (let t = 0; t < I.length; t += 3) {
+      for (let e = 0; e < 3; e++) {
+        const a = I[t + e]; const b = I[t + ((e + 1) % 3)];
+        const dx = P[3 * b] - P[3 * a]; const dy = P[3 * b + 1] - P[3 * a + 1]; const dz = P[3 * b + 2] - P[3 * a + 2];
+        const l2 = dx * dx + dy * dy + dz * dz; if (l2 < 1e-8) continue;
+        const il = 1 / Math.sqrt(l2);
+        cav[a] += (N[3 * a] * dx + N[3 * a + 1] * dy + N[3 * a + 2] * dz) * il; cav[b] -= (N[3 * b] * dx + N[3 * b + 1] * dy + N[3 * b + 2] * dz) * il;
+        if (cnt[a] < 250) cnt[a]++; if (cnt[b] < 250) cnt[b]++;
+      }
+    }
+    const lower = m.kind === 'skirt-base' || m.kind === 'shorts-base';
+    const isSleeve = m.kind === 'sleeve'; const isTop = m.kind === 'bodice';
+    const legish = m.kind === 'trouser-leg' || m.kind === 'shorts-base';
+    for (let v = 0; v < n; v++) {
+      const x = P[3 * v]; const y = P[3 * v + 1]; const z = P[3 * v + 2];
+      let a = 1;
+      const c = cnt[v] ? cav[v] / cnt[v] : 0;
+      if (c > 0) a *= 1 - Math.min(0.14, c * 0.9);
+      if (lower && hemAt && y < fit.waistY + 2 && y > fit.waistY - 14) { const hy = hemAt(Math.atan2(z, x)); if (y < hy) a *= lerp(0.62, 1, smooth01((hy - y) / 4)); }
+      for (const yj of joinYs) { const d = Math.abs(y - yj); if (d < 0.75) a *= lerp(0.86, 1, smooth01((d - 0.3) / 0.45)); }
+      if (isSleeve && y < fit.armpitY && y > fit.waistY - 25) {
+        const poly = polyAt(y);
+        if (poly && Math.abs(x) < 26) { const th = Math.atan2(z, x); const h = rayPoly(poly, Math.cos(th), Math.sin(th)); if (h) a *= lerp(0.72, 1, smooth01((Math.sqrt(x * x + z * z) - h.t - 0.6) / 5)); }
+      }
+      if (isTop && ap && y < fit.armpitY + 1 && y > fit.waistY) {
+        // the side under the hanging arm: the gap to the arm's axis line, less its radius
+        const ax = Math.abs(x); const q = [ax - ap.shoulder[0], y - ap.shoulder[1], z - ap.shoulder[2]];
+        const t = q[0] * ap.d1[0] + q[1] * ap.d1[1] + q[2] * ap.d1[2];
+        if (t > 0) { const k = armAtC(t); const ex = ax - k.c[0]; const ey = y - k.c[1]; const ez = z - k.c[2]; const d = Math.sqrt(ex * ex + ey * ey + ez * ez) - (k.a + k.b) / 2; a *= lerp(0.74, 1, smooth01((d - 0.5) / 5)); }
+      }
+      if (legish && y < fit.crotchY) {
+        // a leg's inner side, facing the other leg
+        const facing = Math.max(0, -Math.sign(x) * N[3 * v]);
+        if (facing > 0) a *= lerp(1, lerp(0.72, 1, smooth01((Math.abs(x) - 0.3) / 5)), facing);
+      }
+      ao[v] = Math.max(AO_MIN, Math.min(1, a));
+    }
+    mesh.aoShade = ao;
+  }
+}
+
 export function buildOutfit(drafts, profile, opts = {}) {
   const fit = bodyFitFrom(profile);
   const src = Array.isArray(drafts) ? drafts : [];
@@ -4864,6 +5479,12 @@ export function buildOutfit(drafts, profile, opts = {}) {
   // garments: the adjusters (side lacing, waist tabs) closed and concealed, the zips and join
   // bands invisible, the cloth continuous across a join. The drafts, fit and joins are unchanged.
   ctx.luxe = opts.display === 'luxe';
+  // (C2A, K7) the capsule draw path (every worn piece a capsule piece, or opts.capsule): the puzzle
+  // is drawn on the cloth (zip tapes, waist tabs below a top's lap, the lap's stitch line); the
+  // side lacing only with opts.lacing 'show'; opts.tabs 'hide' leaves the waist tabs out
+  ctx.capsule = opts.capsule ?? PROOF_CUT;
+  ctx.lacing = opts.lacing === 'show' ? 'show' : 'hide';
+  ctx.tabs = opts.tabs === 'hide' ? 'hide' : 'show';
   ctx.shortsShape = shorts ? shorts.shape3d : null;
   ctx.capSleeveCm = capCm;
   const out = [];
@@ -5026,6 +5647,7 @@ export function buildOutfit(drafts, profile, opts = {}) {
     luxeFinish(built.filter((m) => m && m.type !== 'ext'));
     luxeFinish(built.filter((m) => m && m.type === 'ext' && !m.mesh.normalsSmoothed));
   }
+  if (ctx.capsule) capsuleFinish(built, fit, ctx);
   for (const b of built) if (b) { bandGroups(b.mesh); out.push(b); }
   let minY = Infinity; let maxY = -Infinity;
   for (const m of out) { minY = Math.min(minY, m.bottomY); maxY = Math.max(maxY, m.topY); }
@@ -5237,6 +5859,8 @@ export function applyOutfitMotion(mesh, prep, t, { amplitude = 1, mode = 'sway' 
     pos[o] = x; pos[o + 1] = y; pos[o + 2] = z;
   }
   for (const g of mesh.grids) if (g.motion) gridNormals(pos, mesh.normals, g.start, g.rows, g.cols, g.sign, g.gaps);
+  // (C2A) closed seams stay welded while the piece moves
+  if (mesh.weld) weldPairs(mesh.normals, mesh.weld);
   for (const r of mesh.tris || []) triNormals(pos, mesh.normals, mesh.indices, r, prep.restN);
   const D = mesh.dups;
   if (D) for (let k = 0; k < D.length; k += 2) { const d = 3 * D[k]; const sI = 3 * D[k + 1]; mesh.normals[d] = mesh.normals[sI]; mesh.normals[d + 1] = mesh.normals[sI + 1]; mesh.normals[d + 2] = mesh.normals[sI + 2]; }

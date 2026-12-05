@@ -134,11 +134,94 @@ export function garmentCount() {
   return T + L + T * L;
 }
 
-// ---------- the garment grid (the render scripts' 6 x 8 sheet; C2C owns the names) ----------
+// ---------- the garment words (BUILD-CAPSULE §1.5; copy.js lookName reads them) ----------
 
-const T_NAMES = { 'n-tee': 'Tee', 'n-tee+n-sleeves': 'Long-sleeve top', 'n-tee+n-elbow': 'Elbow-sleeve top', 'n-tee+n-bell': 'Bell-sleeve top', 'n-waistcoat': 'Waistcoat' };
-const L_NAMES = { 'n-mini': 'Mini skirt', 'n-mini+n-knee': 'Pencil skirt', 'n-mini+n-midi': 'A-line midi skirt', 'n-shorts': 'Shorts', 'n-shorts+n-bermuda': 'Bermudas', 'n-shorts+n-trouser': 'Slim trousers', 'n-shorts+n-wide': 'Wide-leg trousers' };
-const tKey = (pieces) => pieces.join('+');
+/**
+ * The words for each top state, by garmentKey: alone ("Long-sleeve top"), in "Top + lower"
+ * (separates) and in a one-piece name (one: "Long-sleeve midi dress"). The waistcoat names a dress
+ * "Waistcoat …" but a playsuit or jumpsuit "Sleeveless …" (oneSuit).
+ */
+export const TOP_WORDS = freeze({
+  'n-tee': { alone: 'Tee', separates: 'Tee', one: 'Tee' },
+  'n-sleeves+n-tee': { alone: 'Long-sleeve top', separates: 'Long-sleeve top', one: 'Long-sleeve' },
+  'n-elbow+n-tee': { alone: 'Elbow-sleeve top', separates: 'Elbow-sleeve top', one: 'Elbow-sleeve' },
+  'n-bell+n-tee': { alone: 'Bell-sleeve top', separates: 'Bell-sleeve top', one: 'Bell-sleeve' },
+  'n-waistcoat': { alone: 'Waistcoat', separates: 'Waistcoat', one: 'Waistcoat', oneSuit: 'Sleeveless' },
+});
+/**
+ * The words for each lower state, by garmentKey: alone ("Pencil skirt"), in "Top + lower"
+ * ("pencil skirt") and the one-piece name ({w} is the top's word). type: dress (a skirt) or suit
+ * (shorts: a playsuit or jumpsuit).
+ */
+export const LOWER_WORDS = freeze({
+  'n-mini': { alone: 'Mini skirt', separates: 'mini', one: '{w} mini dress', type: 'dress' },
+  'n-knee+n-mini': { alone: 'Pencil skirt', separates: 'pencil skirt', one: '{w} pencil dress', type: 'dress' },
+  'n-midi+n-mini': { alone: 'A-line midi skirt', separates: 'midi skirt', one: '{w} midi dress', type: 'dress' },
+  'n-shorts': { alone: 'Shorts', separates: 'shorts', one: '{w} playsuit', type: 'suit' },
+  'n-bermuda+n-shorts': { alone: 'Bermudas', separates: 'bermudas', one: '{w} bermuda playsuit', type: 'suit' },
+  'n-shorts+n-trouser': { alone: 'Slim trousers', separates: 'slim trousers', one: '{w} jumpsuit', type: 'suit' },
+  'n-shorts+n-wide': { alone: 'Wide-leg trousers', separates: 'wide-leg trousers', one: '{w} wide-leg jumpsuit', type: 'suit' },
+});
+
+/** The colour a worn piece shows: the face that is out (side1 unless side2 is asked). */
+export function faceColour(uid, face = 'side1') {
+  const p = pieceByUid(uid);
+  return p ? p.faces[face === 'side2' ? 'side2' : 'side1'].colour : null;
+}
+
+/**
+ * Where a set of worn pieces sits in the grid: {top, lower} as indexes of TOP_STATES /
+ * LOWER_STATES (null: none worn), or null when the set is not a capsule garment (a piece that is
+ * not the capsule's, sleeves without the crew top, two lengths).
+ */
+export function garmentCell(uids) {
+  const list = [...new Set((Array.isArray(uids) ? uids : []).map(String))];
+  if (!list.length || list.some((u) => !pieceByUid(u))) return null;
+  const isTop = (u) => ['top', 'sleeve'].includes(pieceByUid(u).group);
+  const tops = list.filter(isTop); const lowers = list.filter((u) => !isTop(u));
+  const top = tops.length ? TOP_STATES.findIndex((s) => garmentKey(s) === garmentKey(tops)) : null;
+  const lower = lowers.length ? LOWER_STATES.findIndex((s) => garmentKey(s) === garmentKey(lowers)) : null;
+  if (top === -1 || lower === -1) return null;
+  return { top, lower };
+}
+
+/**
+ * The name of a set of worn pieces (BUILD-CAPSULE §1.5): worn is [{uid, face}]. A top with a lower
+ * is a dress, playsuit or jumpsuit only when every worn piece shows the same colour; otherwise it is
+ * "Top + lower" (the same garment row, worn as separates). Returns {label, cell, matched}; label null
+ * when the pieces are not a capsule garment, "" when nothing is worn.
+ */
+export function garmentName(worn) {
+  const list = (Array.isArray(worn) ? worn : []).filter((w) => w && (w.uid != null || w.pieceId != null))
+    .map((w) => ({ uid: String(w.pieceId != null && pieceByUid(w.pieceId) ? w.pieceId : w.uid), face: (w.face || w.faceOut) === 'side2' ? 'side2' : 'side1' }));
+  if (!list.length) return { label: '', cell: { top: null, lower: null }, matched: false };
+  const cell = garmentCell(list.map((w) => w.uid));
+  if (!cell) return { label: null, cell: { top: null, lower: null }, matched: false };
+  const t = cell.top == null ? null : TOP_WORDS[garmentKey(TOP_STATES[cell.top])];
+  const l = cell.lower == null ? null : LOWER_WORDS[garmentKey(LOWER_STATES[cell.lower])];
+  if (!l) return { label: t.alone, cell, matched: false };
+  if (!t) return { label: l.alone, cell, matched: false };
+  const matched = new Set(list.map((w) => faceColour(w.uid, w.face))).size === 1;
+  const label = matched ? l.one.replace('{w}', l.type === 'suit' && t.oneSuit ? t.oneSuit : t.one) : `${t.separates} + ${l.separates}`;
+  return { label, cell, matched };
+}
+
+// ---------- the shelf rows (pieces-panel.js) ----------
+
+/**
+ * The shelf's rows, in order: each takes the pieces of its kinds. needs: what the folded pieces of
+ * the row wait for ("Needs the crew top"), when nothing they zip onto is worn.
+ */
+export const SHELF_GROUPS = freeze([
+  { id: 'tops', label: 'Tops', kinds: ['bodice'], needs: '' },
+  { id: 'sleeves', label: 'Sleeves', kinds: ['sleeve'], needs: 'Needs the crew top' },
+  { id: 'skirt', label: 'Skirt lengths', kinds: ['skirt-base', 'skirt-length'], needs: 'Needs the mini' },
+  { id: 'trousers', label: 'Shorts and legs', kinds: ['shorts-base', 'trouser-leg'], needs: 'Needs the shorts' },
+]);
+/** The shelf row a piece of this kind goes in (the tops' row for an unknown kind). */
+export const shelfGroupOf = (kind) => (SHELF_GROUPS.find((g) => g.kinds.includes(kind)) || SHELF_GROUPS[0]).id;
+
+// ---------- the garment grid (the render scripts' 6 x 8 sheet; Home's grid, C3A) ----------
 
 /**
  * Tops down the side, lowers across the top. GRID_TOPS / GRID_LOWERS: the pieces and the face each
@@ -147,9 +230,9 @@ const tKey = (pieces) => pieces.join('+');
  */
 export const GRID_TOPS = freeze(TOP_STATES.map((pieces) => {
   const w = pieces[0] === 'n-waistcoat';
-  return { name: T_NAMES[tKey(pieces)] || tKey(pieces), pieces: [...pieces], face: w ? 'side1' : 'side2', oneFace: w ? 'side1' : 'side2', lowerFace: w ? 'side2' : 'side1' };
+  return { name: TOP_WORDS[garmentKey(pieces)].alone, pieces: [...pieces], face: w ? 'side1' : 'side2', oneFace: w ? 'side1' : 'side2', lowerFace: w ? 'side2' : 'side1' };
 }));
-export const GRID_LOWERS = freeze(LOWER_STATES.map((pieces) => ({ name: L_NAMES[tKey(pieces)] || tKey(pieces), pieces: [...pieces], face: 'side1' })));
+export const GRID_LOWERS = freeze(LOWER_STATES.map((pieces) => ({ name: LOWER_WORDS[garmentKey(pieces)].alone, pieces: [...pieces], face: 'side1' })));
 /** The pieces and faces of a grid cell (either index may be null: a top or a lower alone). */
 export function gridWear(top, lower) {
   const t = top == null ? null : GRID_TOPS[top]; const l = lower == null ? null : GRID_LOWERS[lower];
@@ -158,46 +241,63 @@ export function gridWear(top, lower) {
   if (l) for (const uid of l.pieces) out.push({ uid, face: t ? t.lowerFace : l.face });
   return out;
 }
-/** A grid cell's caption: the top's and the lower's names. */
+/** A grid cell's caption: the garment's name as worn there (an inner cell is one colour: a dress, playsuit or jumpsuit). */
 export function gridName(top, lower) {
-  if (top == null) return GRID_LOWERS[lower].name;
-  if (lower == null) return GRID_TOPS[top].name;
-  return `${GRID_TOPS[top].name} + ${GRID_LOWERS[lower].name.toLowerCase()}`;
+  return garmentName(gridWear(top, lower)).label;
 }
 
-// ---------- check outfits (the render scripts; the method-A proof outfits, renamed) ----------
+// ---------- the six collection looks (BUILD-CAPSULE §1.7, contract K9) ----------
 
 /** A worn piece in an outfit: its uid and which face is out. */
 export const wear = (uid, face = 'side1') => ({ uid, face });
 
 /**
- * Outfits the render scripts shoot. `wear` lists the pieces on the figure and the face each shows.
+ * The six looks of the collection, in order (config.js PRESETS and site-actions.js DESIGNED_PRESETS
+ * read them). Together they use all twelve pieces and show the Oxblood face once. The page opens on
+ * the first. page.usePreset(id) puts one on through loadSample('capsule', {wear}).
+ */
+export const CAPSULE_LOOKS = freeze([
+  { id: 'tee-mini', name: 'Tee + mini', wear: [wear('n-tee'), wear('n-mini')] },
+  { id: 'midi-dress', name: 'Long-sleeve midi dress', wear: [wear('n-tee', 'side2'), wear('n-sleeves', 'side2'), wear('n-mini'), wear('n-midi')] },
+  { id: 'evening', name: 'Waistcoat + pencil skirt', wear: [wear('n-waistcoat', 'side2'), wear('n-mini'), wear('n-knee')] },
+  { id: 'trousers', name: 'Elbow-sleeve top + slim trousers', wear: [wear('n-tee'), wear('n-elbow'), wear('n-shorts'), wear('n-trouser')] },
+  { id: 'jumpsuit', name: 'Sleeveless wide-leg jumpsuit', wear: [wear('n-waistcoat'), wear('n-shorts', 'side2'), wear('n-wide', 'side2')] },
+  { id: 'bermudas', name: 'Bell-sleeve top + bermudas', wear: [wear('n-tee'), wear('n-bell'), wear('n-shorts', 'side2'), wear('n-bermuda', 'side2')] },
+]);
+/** A collection look by id, or null. */
+export const lookById = (id) => CAPSULE_LOOKS.find((l) => l.id === id) || null;
+
+// ---------- check outfits (the render scripts; the method-A proof outfits, renamed) ----------
+
+/**
+ * Outfits the render scripts shoot (the six collection looks first, then the check extras). `wear` lists the pieces on the figure and the face each shows.
  * Faces: crew top and sleeves side1 Pearl, side2 Ink; waistcoat side1 Camel, side2 Oxblood; every
  * lower side1 Ink, side2 Camel.
  */
+const LOOK_NOTES = {
+  'tee-mini': 'Pearl crew top over an Ink mini (the opening look)',
+  'midi-dress': 'Crew top + long sleeves + mini + A-line midi length, all Ink',
+  evening: 'Waistcoat reversed to Oxblood over an Ink mini + knee length',
+  trousers: 'Crew top + elbow sleeves in Pearl, shorts + slim ankle legs in Ink',
+  jumpsuit: 'Waistcoat + shorts + wide legs, all Camel',
+  bermudas: 'Crew top + bell sleeves in Pearl, shorts + knee legs in Camel',
+};
 export const CHECK_OUTFITS = freeze([
-  { id: 'tee-mini', name: 'Tee + mini', note: 'Pearl crew top over an Ink mini (the opening look)',
-    wear: [wear('n-tee'), wear('n-mini')] },
-  { id: 'midi-dress', name: 'Long-sleeve midi dress', note: 'Crew top + long sleeves + mini + A-line midi length, all Ink',
-    wear: [wear('n-tee', 'side2'), wear('n-sleeves', 'side2'), wear('n-mini'), wear('n-midi')] },
+  ...CAPSULE_LOOKS.map((l) => ({ id: l.id, name: l.name, note: LOOK_NOTES[l.id], wear: l.wear.map((w) => ({ ...w })) })),
   { id: 'dinner', name: 'Waistcoat pencil dress', note: 'Waistcoat + mini + knee length, all Camel',
     wear: [wear('n-waistcoat'), wear('n-mini', 'side2'), wear('n-knee', 'side2')] },
-  { id: 'evening', name: 'Waistcoat + pencil skirt', note: 'Waistcoat reversed to Oxblood over an Ink mini + knee length',
-    wear: [wear('n-waistcoat', 'side2'), wear('n-mini'), wear('n-knee')] },
   { id: 'flight', name: 'Long-sleeve top + slim trousers', note: 'Crew top + long sleeves in Pearl, shorts + slim ankle legs in Ink',
     wear: [wear('n-tee'), wear('n-sleeves'), wear('n-shorts'), wear('n-trouser')] },
-  { id: 'trousers', name: 'Elbow-sleeve top + slim trousers', note: 'Crew top + elbow sleeves in Pearl, shorts + slim ankle legs in Ink',
-    wear: [wear('n-tee'), wear('n-elbow'), wear('n-shorts'), wear('n-trouser')] },
-  { id: 'jumpsuit', name: 'Sleeveless wide-leg jumpsuit', note: 'Waistcoat + shorts + wide legs, all Camel',
-    wear: [wear('n-waistcoat'), wear('n-shorts', 'side2'), wear('n-wide', 'side2')] },
-  { id: 'bermudas', name: 'Bell-sleeve top + bermudas', note: 'Crew top + bell sleeves in Pearl, shorts + knee legs in Camel',
-    wear: [wear('n-tee'), wear('n-bell'), wear('n-shorts', 'side2'), wear('n-bermuda', 'side2')] },
   { id: 'elbow', name: 'Elbow-sleeve top + mini', note: 'Pearl crew top + elbow sleeves over the Ink mini',
     wear: [wear('n-tee'), wear('n-elbow'), wear('n-mini')] },
   { id: 'bell', name: 'Bell-sleeve top + mini', note: 'Pearl crew top + bell sleeves over the Ink mini',
     wear: [wear('n-tee'), wear('n-bell'), wear('n-mini')] },
   { id: 'wide-trousers', name: 'Long-sleeve top + wide-leg trousers', note: 'Crew top + long sleeves in Pearl, shorts + wide legs in Ink',
     wear: [wear('n-tee'), wear('n-sleeves'), wear('n-shorts'), wear('n-wide')] },
+  { id: 'long-jumpsuit', name: 'Long-sleeve jumpsuit', note: 'The demo after the assistant swaps the skirt for trousers: all Ink',
+    wear: [wear('n-tee', 'side2'), wear('n-sleeves', 'side2'), wear('n-shorts'), wear('n-trouser')] },
+  { id: 'wide-jumpsuit', name: 'Long-sleeve wide-leg jumpsuit', note: 'The demo after "make these wide-leg trousers": all Ink',
+    wear: [wear('n-tee', 'side2'), wear('n-sleeves', 'side2'), wear('n-shorts'), wear('n-wide')] },
 ]);
 
 /** An outfit as make_design JSON pieces, each with the face that is out moved to side 1. */

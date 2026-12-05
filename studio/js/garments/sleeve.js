@@ -1041,7 +1041,9 @@ function draftDesignedSleeve(input) {
     const handPass = D.handPassCm, keepsOpening = ['straight', 'gauntlet'].includes(ds.profile);
     for (const rg of rings) {
       rg.circ = rg.ratio * J;
-      const lo = minRing(rg.at);
+      // an elbow-length hem sits just below the elbow: it is never under the elbow's own minimum
+      // (the wrist minimum let a straight elbow sleeve close to 23 cm and gape at its seam)
+      const lo = ds.length === 'elbow' && rg.at === 'hem' ? Math.max(minRing('hem'), minRing('elbow')) : minRing(rg.at);
       if (rg.circ < lo) { rg.circ = lo; rg.clamped = true; }
       if (rg.d > elbowD && rg.circ < handPass - 1e-9) {
         if (keepsOpening || rg.at !== 'hem' && L - rg.d > X.wristSplit.lengthCm) { rg.circ = handPass; rg.clamped = true; }

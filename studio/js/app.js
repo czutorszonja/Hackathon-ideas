@@ -35,11 +35,14 @@ import {
 } from "./looks.js";
 import { FINISH_IDS, SIDE2_FINISHES } from "./finishes.js";
 import {
-  canAttach, attachedTo, baseOf, joinOf, slotOf, pushUndo, savedModule, readSaved, writeSaved, savedStores, briefEdited,
+  canAttach, canSwap, swapPartner, attachedTo, baseOf, joinOf, slotOf, pushUndo, savedModule, readSaved, writeSaved, savedStores, briefEdited,
   VERBS, VERB_FIELDS, MAX_SAVED, MAX_UNDO,
 } from "./assembly.js";
 import * as C from "./copy.js";
-import { CAPSULE_PIECES, CAPSULE_START, CHECK_OUTFITS, CAPSULE_FIGURE, SAMPLE_FIGURE, SAMPLE_BRIEF, pieceByUid } from "./capsule.js";
+import {
+  CAPSULE_PIECES, CAPSULE_START, CHECK_OUTFITS, CAPSULE_FIGURE, SAMPLE_FIGURE, SAMPLE_BRIEF, CAPSULE_GARMENTS, pieceByUid, lookById,
+  garmentKey, garmentName, shelfGroupOf, SHELF_GROUPS,
+} from "./capsule.js";
 
 const REQUIRED_MEASUREMENTS = ["bust", "waist", "hip", "hipDepth", "height"];
 const OPTIONAL_MEASUREMENTS = ["upperArm", "thigh", "backLength", "armLength", "bodyRise", "shoulder"];
@@ -49,6 +52,9 @@ const BAND_IDS = S.FIT_BANDS.map((b) => b.id);
 const MAX_MODULES = 8;
 // the pieces a look may keep under Can attach (the capsule's twelve, less what is worn, plus room)
 const MAX_SHELF = 16;
+// the garments found this visit (BUILD-CAPSULE §1.5: "M of 47 found"), kept per tab
+const FOUND_KEY = "szugar.found.v1";
+const GARMENT_KEYS = new Set(CAPSULE_GARMENTS.map((g) => g.key));
 const DEFAULT_FABRIC_WIDTH = 150;
 const SNAPSHOT_VERSION = 1;
 const TOILE_ADVICE = C.PAGE.toile;
@@ -407,6 +413,19 @@ function fabricFor(drafts, faceOf, makeIdx, widthCm, directional) {
  * sleeve, so one zip (critique 13); a one-shoulder bodice without armlets carries one sleeve join,
  * and a bare-shouldered bodice without armlets carries none.
  */
+/** The garments found this visit, from this tab's sessionStorage (an empty set where it can't be read). */
+function readFound() {
+  try {
+    const raw = globalThis.sessionStorage && globalThis.sessionStorage.getItem(FOUND_KEY);
+    const list = raw ? JSON.parse(raw) : [];
+    return new Set(Array.isArray(list) ? list.filter((k) => typeof k === "string" && GARMENT_KEYS.has(k)) : []);
+  } catch { return new Set(); }
+}
+/** Keep the garments found this visit in this tab (never required: blocked storage keeps them in memory). */
+function writeFound(found) {
+  try { if (globalThis.sessionStorage) globalThis.sessionStorage.setItem(FOUND_KEY, JSON.stringify([...found])); } catch { /* blocked: memory only */ }
+}
+
 function joinCount(d, j) {
   const c = d.cut;
   if (c && d.kind === "sleeve" && j.join === "sleeve" && c.sleeve && (c.sleeve.sides === "left" || c.sleeve.sides === "right")) return 1;
@@ -685,6 +704,10 @@ export class StudioPage {
     this.assemblyUndo = [];
     this.savedStores = Array.isArray(opts.savedStores) ? opts.savedStores : savedStores();
     this.reversedUids = new Set();
+    // the capsule garments made this visit (garmentKey of the worn pieces), read from this tab's
+    // sessionStorage where it can be (page.counter); a node page keeps them in memory only
+    this.found = readFound();
+    this.assemblyMotion = null; // the last attach / remove / swap, for the stage's slide (K8)
     this.renderingOf = null; // (uid, kind) -> "prepared" | "simplified" | ...: the stage tells the page how a piece is drawn
     this.sample = { active: false, id: null, brief: SAMPLE_BRIEF, isEdited: (text) => briefEdited(text, SAMPLE_BRIEF) };
     this.visionClient = undefined; // undefined: references.js finds the page's own AI client
@@ -830,10 +853,45 @@ export class StudioPage {
     this.derived = derived;
     // the capsule draw path (method A's capsule cut, garment-mesh.js setProofCut): on while every
     // piece on the figure is a capsule piece; a visitor's own design keeps the standard draw path
-    if (Array.isArray(change.modules)) setProofCut(this.modules.length > 0 && this.modules.every((m) => m.origin === "capsule"));
+    if (Array.isArray(change.modules)) {
+      const capsule = this.isCapsuleOutfit();
+      setProofCut(capsule);
+      if (capsule) this.noteFound();
+    }
     this.version += 1;
     this.emit();
     return { ok: true, ...this.getState() };
+  }
+
+  /** True when every piece on the figure is a capsule piece (the capsule draw path, the garment's name and the counter). */
+  isCapsuleOutfit(modules = this.modules) {
+    return modules.length > 0 && modules.every((m) => m.origin === "capsule" && !!pieceByUid(m.pieceId || m.uid));
+  }
+
+  /** The worn capsule set counts as found when it is one of the 47 garments. */
+  noteFound() {
+    const key = garmentKey(this.modules.map((m) => m.pieceId || m.uid));
+    if (!GARMENT_KEYS.has(key) || this.found.has(key)) return;
+    this.found.add(key);
+    writeFound(this.found);
+  }
+
+  /**
+   * The counter above the figure (K9): {worn, found, pieces: 12, garments: 47}: how many capsule
+   * pieces are on the figure, and how many distinct garments were made this visit.
+   */
+  counter() {
+    const worn = this.modules.filter((m) => m.origin === "capsule" && pieceByUid(m.pieceId || m.uid)).length;
+    return { worn, found: this.found.size, pieces: CAPSULE_PIECES.length, garments: CAPSULE_GARMENTS.length };
+  }
+
+  /**
+   * The garment's name as worn (copy.js lookName, BUILD-CAPSULE §1.5): {label, cell, matched}, or
+   * label null when something on the figure is not a capsule piece.
+   */
+  garmentLabel() {
+    if (!this.isCapsuleOutfit()) return { label: this.modules.length ? null : "", cell: { top: null, lower: null }, matched: false };
+    return C.lookName(this.modules.map((m) => ({ uid: m.pieceId || m.uid, face: m.faceOut || "side1" })));
   }
 
   try(change) {
@@ -880,6 +938,8 @@ export class StudioPage {
         saved: this.savedLooks().map((x) => ({ id: x.id, name: x.name, savedAt: x.savedAt })),
         sample: { active: this.sample.active, id: this.sample.id },
         status: this.status(),
+        garment: this.garmentLabel(),
+        counter: this.counter(),
       },
       faces: { studioCloth: { side1: faceSpec(this.faces.side1, "side1").name, side2: faceSpec(this.faces.side2, "side2").name, choice: this.faces } },
       fabric: this.fabricState(d.fabric),
@@ -939,6 +999,10 @@ export class StudioPage {
     const meta = stored || { id: null, name: C.PAGE.thisOutfit, mode: "preset", scope: "new", parent: null, brief: { concept: "", silhouette: "" }, note: "", lookbook: { detail: "auto", movement: "auto" } };
     const look = makeLook({ ...meta, pieces });
     if (!stored) look.id = null;
+    // a capsule outfit is named by what is worn ("Long-sleeve midi dress", BUILD-CAPSULE §1.5),
+    // whatever it opened as (set after makeLook, which shortens a stored name to 24 characters)
+    const live = this.isCapsuleOutfit() ? this.garmentLabel().label : null;
+    if (live) look.name = live;
     return { look, outfitIndex: pick.map(({ i }) => i) };
   }
 
@@ -1440,6 +1504,9 @@ export class StudioPage {
 
   /** Replace the outfit with one of the ready-made outfits. */
   usePreset(id) {
+    // a capsule collection look (BUILD-CAPSULE §1.7, K9) is the capsule on the sample figure
+    const capsuleLook = lookById(id);
+    if (capsuleLook) return this.loadSample("capsule", { wear: capsuleLook.wear.map((w) => ({ ...w })) });
     const preset = this.presets.find((p) => p.id === id);
     if (!preset) return refuse("preset", C.PAGE_REFUSE.presetOneOf(this.presets.map((p) => p.id)));
     // a designed preset goes through the design rules and becomes a look; a legacy one keeps its options
@@ -2246,10 +2313,10 @@ export class StudioPage {
       if (d && Array.isArray(d.joins)) {
         const id = joinOf(q.kind);
         const has = d.joins.some((j) => j.side === "provides" && j.join === id && joinCount(d, j) > 0);
-        if (!has) return { ok: false, code: "missing-join", reason: C.REFUSE["missing-join"] };
+        if (!has) return { ok: false, code: "missing-join", reason: (base.pieceId || base.uid) === "n-waistcoat" ? C.REFUSE["missing-join"] : C.REFUSE.noSleeveZip(this.nameOf(base)) };
       }
     }
-    return canAttach(q, this.modules, { ...ctx, bandOf: (x) => this.bandOfModule(x) });
+    return canAttach(q, this.modules, { ...ctx, bandOf: (x) => this.bandOfModule(x), nameOf: (x) => this.nameOf(x) });
   }
 
   /** Commit an assembly change: {modules, available} plus the undo entry; nothing else moves. */
@@ -2260,6 +2327,10 @@ export class StudioPage {
     const change = { modules: next.modules, available: next.available };
     if (undo) change.assemblyUndo = pushUndo(this.assemblyUndo, { op, uid, before: { modules: this.modules, available: this.available } }, MAX_UNDO);
     else if (next.assemblyUndo) change.assemblyUndo = next.assemblyUndo;
+    // what slid on and off, for the stage (K8: attach / remove / swap pass animate to setOutfit)
+    const was = new Set(this.modules.map((m) => m.uid)); const now = new Set(next.modules.map((m) => m.uid));
+    const motion = { attach: [...now].filter((u) => !was.has(u)), remove: [...was].filter((u) => !now.has(u)) };
+    this.assemblyMotion = motion.attach.length || motion.remove.length ? { op, ...motion, version: this.version + 1 } : null;
     this._assembling = true;
     try { this.commit(change, r.derived); } finally { this._assembling = false; }
     return { ok: true };
@@ -2275,9 +2346,14 @@ export class StudioPage {
     // a piece zipped onto a piece of the look on the stage becomes part of that look
     const base = this.modules.findLast((m) => m.kind === baseOf(p.kind));
     const joined = base && base.look && base.look === this.lookId ? { ...p, look: base.look } : p;
+    // an extension zipped on where one of its kind just came off (the assistant's remove + attach)
+    const last = this.assemblyUndo[this.assemblyUndo.length - 1];
+    const gone = last && last.op === "remove" ? last.before.modules.find((m) => m.uid === last.uid) : null;
+    const newShape = !!(gone && baseOf(p.kind) && gone.kind === p.kind && gone.uid !== p.uid && base && last.before.modules.some((m) => m.uid === base.uid));
     const r = this.commitAssembly("attach", { modules: [...this.modules, joined], available: this.available.filter((x) => x.uid !== p.uid) }, { uid: p.uid });
     if (!r.ok) return r;
-    return { ok: true, changed: [p.uid], message: C.ASSEMBLY.attach(this.nameOf(p), { kind: p.kind }), kind: "styling" };
+    const message = newShape ? C.ASSEMBLY.attachNew(this.nameOf(p), p.kind) : C.ASSEMBLY.attach(this.nameOf(p), { kind: p.kind });
+    return { ok: true, changed: [p.uid], message, kind: "styling" };
   }
 
   removePiece(ref, no) {
@@ -2289,7 +2365,7 @@ export class StudioPage {
     const ids = new Set(off.map((x) => x.uid));
     const r = this.commitAssembly("remove", { modules: this.modules.filter((x) => !ids.has(x.uid)), available: [...this.available, ...off] }, { uid: m.uid });
     if (!r.ok) return r;
-    return { ok: true, changed: [...ids], message: C.ASSEMBLY.remove(this.nameOf(m), m.kind), kind: "styling" };
+    return { ok: true, changed: [...ids], message: C.ASSEMBLY.remove(this.nameOf(m), m.kind, off.slice(1).map((x) => this.nameOf(x))), kind: "styling" };
   }
 
   swapPiece(ref, withRef, no) {
@@ -2299,9 +2375,9 @@ export class StudioPage {
     if (withRef === undefined || withRef === null || withRef === "") return no("with", C.ASSEMBLE_INPUT.needWith);
     const q = this.findPiece(withRef, this.available);
     if (!q) return no("with", C.ASSEMBLE_INPUT.noShelfPiece(withRef));
-    const sameJoin = baseOf(m.kind) ? m.kind === q.kind : slotOf(m.kind) && slotOf(m.kind) === slotOf(q.kind);
-    if (!sameJoin) return no("with", C.ASSEMBLE_INPUT.swapKinds(this.nameOf(m), this.nameOf(q)));
-    const ok = canAttach(q, this.modules, { replacing: m.uid, bandOf: (x) => this.bandOfModule(x) });
+    // only like for like: sleeves for sleeves, a length for a length, legs for legs, a top for a top, a lower for a lower
+    if (!canSwap(m, q)) return no("with", C.ASSEMBLE_INPUT.swapKinds(this.nameOf(m), this.nameOf(q)));
+    const ok = canAttach(q, this.modules, { replacing: m.uid, bandOf: (x) => this.bandOfModule(x), nameOf: (x) => this.nameOf(x) });
     if (!ok.ok) return no("with", ok.reason, ok.code);
     const inPiece = m.look ? { ...q, look: m.look } : q;
     let modules = this.modules.map((x) => (x.uid === m.uid ? inPiece : x));
@@ -2326,7 +2402,7 @@ export class StudioPage {
     }
     const r = this.commitAssembly("swap", { modules, available }, { uid: q.uid });
     if (!r.ok) return r;
-    const message = C.ASSEMBLY.swap(this.nameOf(m), this.nameOf(q)) + (off.length ? ` ${C.ASSEMBLY.swapOff(this.nameOf(q), off.map((x) => this.nameOf(x)))}` : "");
+    const message = C.ASSEMBLY.swap(this.nameOf(m), this.nameOf(q), q.kind) + (off.length ? ` ${C.ASSEMBLY.swapOff(this.nameOf(q), off.map((x) => this.nameOf(x)))}` : "");
     return { ok: true, changed: [m.uid, q.uid, ...off.map((x) => x.uid)], message, kind: "styling" };
   }
 
@@ -2361,7 +2437,8 @@ export class StudioPage {
 
   saveLook(name, no) {
     const cur = this.currentLook();
-    const fallback = cur && cur.look.id ? cur.look.name : `Look ${this.savedLooks().length + 1}`;
+    // a capsule outfit's own name is what is worn (currentLook)
+    const fallback = cur && (cur.look.id || this.isCapsuleOutfit()) ? cur.look.name : `Look ${this.savedLooks().length + 1}`;
     if (name != null && typeof name !== "string") return no("name", C.ASSEMBLE_INPUT.needName);
     const label = plain(name == null || !name.trim() ? fallback : name, 40) || fallback;
     const lookIds = new Set([...this.modules, ...this.available].map((m) => m.look).filter(Boolean));
@@ -2447,27 +2524,47 @@ export class StudioPage {
         return { uid: q.uid, name: this.nameOf(q), ok: c.ok, ...(c.ok ? {} : { code: c.code, reason: c.reason }) };
       };
       const canAttachHere = this.available.filter((q) => provides.includes(joinOf(q.kind)) && baseOf(q.kind) === m.kind).map((q) => check(q));
-      const canSwapWith = this.available.filter((q) => (baseOf(m.kind) ? q.kind === m.kind : slotOf(m.kind) && slotOf(q.kind) === slotOf(m.kind))).map((q) => check(q, { replacing: m.uid }));
+      const canSwapWith = this.available.filter((q) => canSwap(m, q)).map((q) => check(q, { replacing: m.uid }));
       const reversible = m.reversible !== false;
       const actions = [canAttachHere.length && "attach", canSwapWith.length && "swap", reversible && "reverse", "remove"].filter(Boolean);
       const edits = [];
       const cap = m.origin === "capsule" ? pieceByUid(m.pieceId || m.uid) : null;
+      // what makes a capsule base sizable: the waist tabs on the mini and the shorts, the side lacing on a top
+      const hardware = !cap ? [] : cap.group === "skirt-base" || cap.group === "shorts-base" ? [C.HARDWARE.waistTabs] : cap.group === "top" ? [C.HARDWARE.lacing] : [];
       return {
         uid: m.uid, index: i, name: this.nameOf(m), kind: m.kind,
         faceOut: m.faceOut || "side1", faceOutName: C.faceOutName(faces[m.faceOut || "side1"]), reversible,
-        ...(cap ? { detail: cap.chip } : {}),
+        ...(cap ? { detail: cap.chip, group: shelfGroupOf(m.kind) } : {}),
+        ...(hardware.length ? { hardware: hardware.map((h) => ({ ...h })) } : {}),
         joins, canAttachHere, canSwapWith, actions, edits, rendering: this.renderingFor(m), shownIn3D: worn.includes(i),
       };
     });
   }
 
-  /** The pieces under "Can attach" (page.available) as rows: {uid, name, kind, faceOutName, reversible, ok, code?, reason?}. */
+  /**
+   * The pieces under "Can attach" (page.available) as rows: {uid, name, kind, group, chip?,
+   * faceOutName, reversible, ok, code?, reason?, swap?:{uid, name, ok, reason?}, needs?}. group: the
+   * shelf row (capsule.js SHELF_GROUPS); swap: the worn piece of its kind it can take the place of
+   * (a second sleeve pair, length, pair of legs, top or lower); needs: what a piece with nothing to
+   * zip onto waits for ("Needs the crew top").
+   */
   availableRows() {
     return this.available.map((q) => {
       const c = this.canAttachHere(q);
       const choice = q.source ? null : q.faces || this.faces;
       const spec = q.source ? q.source.faces[q.faceOut || "side1"] : faceSpec(choice[q.faceOut || "side1"], q.faceOut || "side1");
-      return { uid: q.uid, name: this.nameOf(q), kind: q.kind, faceOutName: C.faceOutName(spec), reversible: q.reversible !== false, ok: c.ok, ...(c.ok ? {} : { code: c.code, reason: c.reason }) };
+      const cap = q.origin === "capsule" ? pieceByUid(q.pieceId || q.uid) : null;
+      const group = shelfGroupOf(q.kind);
+      const row = { uid: q.uid, name: this.nameOf(q), kind: q.kind, group, ...(cap ? { chip: cap.chip } : {}), faceOutName: C.faceOutName(spec), reversible: q.reversible !== false, ok: c.ok, ...(c.ok ? {} : { code: c.code, reason: c.reason }) };
+      if (!c.ok && c.code === "occupied") {
+        const m = swapPartner(q, this.modules);
+        if (m) {
+          const s = canAttach(q, this.modules, { replacing: m.uid, bandOf: (x) => this.bandOfModule(x), nameOf: (x) => this.nameOf(x) });
+          row.swap = { uid: m.uid, name: this.nameOf(m), ok: s.ok, ...(s.ok ? {} : { reason: s.reason }) };
+        }
+      }
+      if (!c.ok && ["slot", "place", "missing-join"].includes(c.code)) row.needs = (SHELF_GROUPS.find((g) => g.id === group) || {}).needs || "";
+      return row;
     });
   }
 
@@ -2495,7 +2592,7 @@ export class StudioPage {
     if (!worn.length) return refuse("sample", C.SAMPLE.unknown(""));
     if (worn.some((w) => !w.piece)) return refuse("sample", C.SAMPLE.unknown(String(worn.find((w) => !w.piece).uid)));
     const strip = (p) => ({ kind: p.kind, cut: clone(p.cut), faces: clone(p.faces), drape: p.drape, reversible: true });
-    const name = outfit ? outfit.name : (!opts.wear ? C.SAMPLE.lookName : "Capsule look");
+    const name = outfit ? outfit.name : (!opts.wear ? C.SAMPLE.lookName : garmentName(wear).label || "Capsule look");
     const design = { name: name.slice(0, 24), note: "The SZUGAR capsule.", brief: { concept: "Twelve reversible everyday pieces that zip and snap together.", silhouette: "Fitted, clean lines." }, pieces: worn.map((w) => strip(w.piece)) };
     const v = validateDesign("create", "new", JSON.stringify(design), {});
     if (!v.ok) return refuse("sample", v.reason);

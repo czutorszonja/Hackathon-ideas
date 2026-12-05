@@ -10,8 +10,10 @@ import { rowText, shelfText, panelModel, assemblyOf, assembleInput, fallbackRows
 import { briefRoute, WORDS } from "../js/design-dock.js";
 import { partnerLink, studioBack, hasResult } from "../js/view.js";
 import { SAMPLE_BRIEF } from "../js/capsule.js";
+import { StudioPage } from "../js/app.js";
+import { ReferenceStore } from "../js/references.js";
 
-const MISSING = "This top has no sleeve zip, so the sleeves have nothing to zip onto. The crew top has one.";
+const MISSING = "The waistcoat has no sleeve zip. The crew top does.";
 const PLACE = "Trouser legs zip onto a shorts base. Add a shorts base first.";
 // the Tee + mini with long sleeves zipped on, rows as page.piecesInLook() gives them
 const TOP = {
@@ -107,6 +109,45 @@ test("Can attach: each waiting piece, selectable; a refused one keeps its reason
   assert.equal(m.shelf[1].reason, PLACE);
   assert.match(m.shelf[2].reason, /One top/);
   for (const r of m.rows) assert.deepEqual(r.actions, [], "a shelf selection selects no worn piece");
+});
+
+test("Can attach in rows: Tops, Sleeves, Skirt lengths, Shorts and legs, each piece with its chip and one action", () => {
+  const p = new StudioPage({ references: new ReferenceStore({ storage: null }), savedStores: [] });
+  assert.equal(p.loadSample("capsule").ok, true);
+  const model = () => panelModel(assemblyOf(p.getState()));
+  const act = (m) => Object.fromEntries(m.groups.flatMap((g) => [...g.items, ...g.folded].map((q) => [q.uid, q.action])));
+  let m = model();
+  assert.deepEqual(m.groups.map((g) => g.label), ["Tops", "Sleeves", "Skirt lengths", "Shorts and legs"]);
+  assert.deepEqual(m.groups.map((g) => g.items.map((q) => q.uid)), [["n-waistcoat"], ["n-sleeves", "n-elbow", "n-bell"], ["n-knee", "n-midi"], ["n-shorts"]]);
+  assert.deepEqual(m.groups.find((g) => g.id === "sleeves").items.map((q) => q.chip), ["Wrist · straight", "Elbow · straight", "Three-quarter · bell"]);
+  // nothing for the legs to zip onto: folded under what they need
+  const legs = m.groups.find((g) => g.id === "trousers");
+  assert.deepEqual([legs.needs, legs.folded.map((q) => q.uid)], ["Needs the shorts", ["n-bermuda", "n-trouser", "n-wide"]]);
+  assert.deepEqual(act(m), { "n-waistcoat": "swap", "n-sleeves": "attach", "n-elbow": "attach", "n-bell": "attach", "n-knee": "attach", "n-midi": "attach", "n-shorts": "swap", "n-bermuda": null, "n-trouser": null, "n-wide": null });
+
+  // a pair of sleeves worn: the other pairs offer Swap, not Attach, and say which pair they replace
+  p.assemble({ do: "attach", piece: "n-sleeves" });
+  m = model();
+  const sleeves = m.groups.find((g) => g.id === "sleeves").items;
+  assert.deepEqual(sleeves.map((q) => [q.uid, q.action, q.swapWith]), [["n-elbow", "swap", "n-sleeves"], ["n-bell", "swap", "n-sleeves"]]);
+  assert.ok(!sleeves.some((q) => q.action === "attach"), "no Attach while a pair is worn");
+  // the same for a length on the mini
+  p.assemble({ do: "attach", piece: "n-midi" });
+  assert.deepEqual(model().groups.find((g) => g.id === "skirt").items.map((q) => [q.uid, q.action, q.swapWith]), [["n-knee", "swap", "n-midi"]]);
+  // the swap through the page: like for like, at the same zip
+  const r = p.assemble(assembleInput("swap", "n-midi", "n-knee"));
+  assert.equal(r.message, "Same mini, new length. Knee length in place of Midi length, at the same zip.");
+
+  // the waistcoat on: every sleeve pair folds under "Needs the crew top"
+  p.assemble({ do: "swap", piece: "n-tee", with: "n-waistcoat" });
+  m = model();
+  const sg = m.groups.find((g) => g.id === "sleeves");
+  assert.deepEqual([sg.items.length, sg.needs, sg.folded.map((q) => q.uid).sort()], [0, "Needs the crew top", ["n-bell", "n-elbow", "n-sleeves"]]);
+  // the shorts on: the lengths need the mini, the legs attach
+  p.assemble({ do: "swap", piece: "n-mini", with: "n-shorts" });
+  m = model();
+  assert.equal(m.groups.find((g) => g.id === "skirt").needs, "Needs the mini");
+  assert.deepEqual(m.groups.find((g) => g.id === "trousers").items.map((q) => [q.uid, q.action]), [["n-bermuda", "attach"], ["n-trouser", "attach"], ["n-wide", "attach"]]);
 });
 
 test("the footer: Undo when there is something to undo, Save look, Compare once two states exist", () => {
