@@ -25,7 +25,14 @@
 //                           Promise<{text, error}> for the assistant's reply to that turn.
 //   connect()               open Ask at its provider settings with CONNECT_LINE
 // and these events on window: "szugar:ask-ready" {engine, needsKey}, "szugar:ask-reply"
-// {text, error}. Presentation and plumbing only: no page state is changed here.
+// {text, error}.
+//
+// Without an AI key the chat still answers what the sample walkthrough knows (the same matcher
+// the brief box uses, sample-walkthrough.js): a sentence sent from the chat, or a TRY_LINES chip,
+// runs those steps on the figure through the site's own actions, the step lines appearing one by
+// one as the stage zips each piece off and on, then the walkthrough's reply and NOKEY_NOTE. Any
+// other sentence gets NOKEY_UNKNOWN and the provider settings open below the chat. Nothing is sent
+// anywhere and no key is read or stored here: the runtime never sees these sends.
 
 /** The line above the provider settings when someone sends without a provider (4B owns the words). */
 export const CONNECT_LINE = "Connect an AI provider to send this. The sample works without one.";
@@ -36,6 +43,19 @@ export const CONNECTED_SITES = "Connected sites";
  * sends), so a visitor sees what the assistant does with the puzzle before typing.
  */
 export const TRY_LINES = Object.freeze(["Add the long sleeves", "Make it a midi", "Make these wide-leg trousers"]);
+/** Under a change the walkthrough made with no AI key (the reply says what changed). */
+export const NOKEY_NOTE = "Done without an AI key, from the sample's own steps. For anything else,";
+/** The link that ends NOKEY_NOTE and opens the provider settings. */
+export const NOKEY_CONNECT = "connect an AI provider";
+/** The one line for a sentence the walkthrough does not know, with no AI key. */
+export const NOKEY_UNKNOWN = "That needs an AI provider: connect one below. Without one I can change this look's pieces, such as \u201cadd the long sleeves\u201d or \u201cmake it a midi\u201d.";
+/** The prefix the walkthrough puts before each reply (copy.js SAMPLE.replyLabel), dropped in the chat. */
+const REPLY_LABEL = /^Without an AI key:\s*/;
+/** The pause between two step lines, about the stage's slide out or in (preview3d.js playMoves). */
+export const STEP_MS = 450;
+/** The sheet's sticky top band (ask.css) and a little air: where showSettings() puts its anchor. */
+const TOP_BAND_PX = 92;
+
 /** sessionStorage items the runtime leaves while a provider sign-in is under way. */
 export const SIGN_IN_ITEMS = Object.freeze(["nsweb-openrouter-pending", "nsweb-otari-pending"]);
 
@@ -84,14 +104,48 @@ export class AskPanel {
    * :param opts.doc: the document.
    * :param opts.readSetup: async () -> {key} | null. Reads the provider setup without the chat
    *   (defaults to runtime/byok.js).
+   * :param opts.sample: async () -> {say(text) -> {handled, reply, steps}, readStep}. The sample
+   *   walkthrough the chat runs with no AI key (defaults to the page's, shared with the brief box).
    */
-  constructor({ start, win = globalThis.window, doc = globalThis.document, readSetup = null } = {}) {
+  constructor({ start, win = globalThis.window, doc = globalThis.document, readSetup = null, sample = null } = {}) {
     this.startRuntime = start;
     this.win = win;
     this.doc = doc;
     this.readSetup = readSetup || AskPanel.readSavedSetup;
+    this.loadSample = sample || AskPanel.pageSample;
     this.booting = null;
     this.engine = null;
+    this.walking = null;
+  }
+
+  /**
+   * The Studio page's sample walkthrough (the one the brief box uses) and the dock's step words.
+   * knows(text): its words match a sentence. ready(): when the figure is not wearing the capsule
+   * with its shelf (Home before Try the sample, a look of the visitor's own), the sample goes on
+   * first, as Try the sample puts it there, and Create is shown so the change is seen; resolves
+   * to the line for the step list, or "" when nothing had to change.
+   */
+  static async pageSample() {
+    const [{ App }, walk, dock] = await Promise.all([import("./app.js"), import("./sample-walkthrough.js"), import("./design-dock.js")]);
+    if (!App || !App.page) return null;
+    const page = App.page;
+    const s = walk.sampleFor ? walk.sampleFor(page) : walk.createSample(page, {});
+    const capsuleOn = () => {
+      if (page.sample && page.sample.active) return true;
+      const mods = page.modules || [];
+      return mods.length > 0 && mods.every((m) => m.origin === "capsule") && (page.available || []).some((m) => m.origin === "capsule");
+    };
+    const ready = async () => {
+      if (capsuleOn()) return "";
+      const view = App.view || (App.viewReady ? await App.viewReady.then(() => App.view, () => null) : null);
+      if (view && view.dock && typeof view.dock.createSample === "function") await view.dock.createSample();
+      else page.loadSample("capsule");
+      if (!capsuleOn()) return "";
+      if (!/^#create\b/.test(location.hash)) location.hash = "#create";
+      const name = typeof page.garmentLabel === "function" ? page.garmentLabel().label : "";
+      return `The sample look is on the figure${name ? `: ${name}` : ""}.`;
+    };
+    return { say: (text) => s.say(text), knows: (text) => (s.knows ? s.knows(text) : true), ready, readStep: dock.WORDS && dock.WORDS.readStep };
   }
 
   /** The provider setup this tab would use, read from runtime/byok.js (no chat, no ui.js). */
@@ -113,8 +167,11 @@ export class AskPanel {
     const { win, doc } = this;
     // ux.js loads after this module (both deferred, in document order)
     this.whenUX(() => { if (win.UX.ask) win.UX.ask.connectLine = CONNECT_LINE; });
-    // the first Ask loads the assistant
-    doc.addEventListener("ux:ask", (e) => { if (e.detail && e.detail.open) this.ready(); });
+    // the first Ask loads the assistant; a closed sheet opens again at its full height
+    doc.addEventListener("ux:ask", (e) => {
+      if (e.detail && e.detail.open) this.ready();
+      else this.peek(false);
+    });
     // a visitor about to send a live brief with a provider already set up: load it now
     doc.addEventListener("focusin", (e) => {
       const t = e.target;
@@ -123,6 +180,10 @@ export class AskPanel {
     });
     // a page without the sheet (the long page): load when the section comes within reach
     const section = doc.getElementById("assistant");
+    // the sheet scrolled: ask.css draws a band behind its sticky Close, so text passes under it
+    if (section && section.hasAttribute("data-ux-sheet") && typeof section.toggleAttribute === "function") {
+      section.addEventListener("scroll", () => section.toggleAttribute("data-scrolled", section.scrollTop > 2), { passive: true });
+    }
     if (section && !section.hasAttribute("data-ux-sheet") && typeof win.IntersectionObserver === "function") {
       const io = new win.IntersectionObserver((entries) => {
         if (entries.some((en) => en.isIntersecting)) { io.disconnect(); this.ready(); }
@@ -312,9 +373,204 @@ export class AskPanel {
     const old = app.querySelector(".agents-more");
     if (old && !old.querySelector("[data-ns-slot]")) old.hidden = true;
     this.addTryLines(app);
+    this.watchSends(app);
   }
 
-  /** TRY_LINES as chips above the message box (once); a chip fills the box and focuses it. */
+  /** True while the chat has no usable AI provider (the walkthrough answers then). */
+  keyless() {
+    return Boolean(this.engine) && needsKey(this.engine);
+  }
+
+  /**
+   * With no AI key, a send from the chat (Send, or Enter in the box) goes to the walkthrough, not
+   * to the runtime (which would only open its settings) nor to ux.js's connect line: the listeners
+   * sit on #agent-app in the capture phase, so they run before both. Once.
+   */
+  watchSends(app) {
+    if (app.dataset.askNokey === "on") return;
+    app.dataset.askNokey = "on";
+    const take = (e) => {
+      const input = this.doc.getElementById("ns-input");
+      const text = input ? String(input.value || "").trim() : "";
+      if (!text || !this.keyless()) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      e.stopPropagation();
+      // one sentence at a time: a send while the last one still plays keeps its words in the box
+      if (this.walking) return;
+      input.value = "";
+      this.answerWithoutKey(text);
+    };
+    app.addEventListener("click", (e) => {
+      const t = e.target;
+      if (t && t.closest && t.closest("#ns-send")) take(e);
+    }, true);
+    app.addEventListener("keydown", (e) => {
+      const t = e.target;
+      if (!t || t.id !== "ns-input" || e.key !== "Enter" || e.shiftKey || e.isComposing || e.keyCode === 229) return;
+      take(e);
+    }, true);
+  }
+
+  /** A chat bubble like the runtime's (.ns-msg user|bot), marked as answered here. */
+  bubble(cls, text = "") {
+    const msgs = this.doc.getElementById("ns-msgs");
+    if (!msgs) return null;
+    const el = this.doc.createElement("div");
+    el.className = `ns-msg ${cls} ask-nokey`;
+    if (text) el.textContent = text;
+    msgs.append(el);
+    this.scrollChat();
+    return el;
+  }
+
+  /** The chat at its newest line; a reply taller than the chat shows from its top (its steps first). */
+  scrollChat() {
+    const msgs = this.doc.getElementById("ns-msgs");
+    if (!msgs) return;
+    const last = msgs.lastElementChild;
+    let top = msgs.scrollHeight;
+    if (last && typeof last.getBoundingClientRect === "function" && last.offsetHeight > msgs.clientHeight - 16) {
+      top = last.getBoundingClientRect().top - msgs.getBoundingClientRect().top + msgs.scrollTop - 8;
+    }
+    msgs.scrollTop = top;
+  }
+
+  /**
+   * Open the provider settings below the chat and scroll the sheet so `anchor` (the chat line that
+   * says why, or else the settings' own heading) sits just under the sheet's top band. No extra
+   * line is added: the chat says why.
+   */
+  showSettings(anchor = null) {
+    const { doc, win } = this;
+    const settings = doc.querySelector("#agent-app details.ns-settings");
+    if (!settings) return;
+    settings.open = true;
+    this.peek(false);
+    const sheet = doc.getElementById("assistant");
+    const target = anchor || settings.querySelector("summary") || settings;
+    const go = () => {
+      // the chat just took its fixed height: its newest line back in view before measuring
+      this.scrollChat();
+      if (!sheet || !sheet.hasAttribute("data-open") || typeof target.getBoundingClientRect !== "function") {
+        if (typeof target.scrollIntoView === "function") target.scrollIntoView({ block: "nearest" });
+        return;
+      }
+      const top = target.getBoundingClientRect().top - sheet.getBoundingClientRect().top - TOP_BAND_PX;
+      if (typeof sheet.scrollBy === "function") sheet.scrollBy({ top, behavior: this.calm() ? "auto" : "smooth" });
+      else sheet.scrollTop += top;
+    };
+    if (typeof win.requestAnimationFrame === "function") win.requestAnimationFrame(() => win.requestAnimationFrame(go)); else go();
+  }
+
+  /**
+   * Phones: the bottom sheet covers most of the figure, so while the walkthrough changes the look
+   * it drops to half height (ask.css [data-peek]), its message box at the bottom and the chat
+   * above it, and the whole figure shows above the sheet. Off again when the settings open or the sheet closes.
+   */
+  peek(on) {
+    const { doc, win } = this;
+    const sheet = doc.getElementById("assistant");
+    if (!sheet || typeof sheet.toggleAttribute !== "function") return;
+    const phone = typeof win.matchMedia === "function" && win.matchMedia("(max-width: 1023px)").matches;
+    const want = Boolean(on && phone && sheet.hasAttribute("data-open"));
+    if (sheet.hasAttribute("data-peek") === want && !want) return;
+    sheet.toggleAttribute("data-peek", want);
+    if (!want) return;
+    // the message box at the bottom of the half sheet, the chat filling the room above it
+    const bar = doc.querySelector("#agent-app .ns-inputbar");
+    if (bar) sheet.scrollTop += bar.getBoundingClientRect().bottom - sheet.getBoundingClientRect().bottom + 12;
+    this.scrollChat();
+  }
+
+  /** True when the visitor asked for less movement. */
+  calm() {
+    try { return Boolean(this.win.matchMedia && this.win.matchMedia("(prefers-reduced-motion: reduce)").matches); } catch { return false; }
+  }
+
+  /**
+   * Answer a sentence with no AI key: the walkthrough's steps run on the figure, their lines
+   * appear one by one, then the reply and NOKEY_NOTE; an unknown sentence gets NOKEY_UNKNOWN with
+   * the provider settings open. One sentence at a time.
+   *
+   * :param text: The visitor's sentence.
+   * :return: Promise of {handled, reply, steps} (handled false when the walkthrough did not know it).
+   */
+  answerWithoutKey(text) {
+    if (this.walking) return this.walking;
+    this.walking = this.runWithoutKey(text).finally(() => { this.walking = null; });
+    return this.walking;
+  }
+
+  async runWithoutKey(text) {
+    const { doc } = this;
+    this.bubble("user", text);
+    let sample = null;
+    try { sample = await this.loadSample(); } catch (err) { console.error(err); sample = null; }
+    let r = null;
+    let first = "";
+    try {
+      if (sample && (!sample.knows || sample.knows(text))) {
+        if (sample.ready) first = await sample.ready();
+        r = sample.say(text);
+      }
+    } catch (err) { console.error(err); r = null; }
+    if (!r || !r.handled) {
+      const line = this.bubble("bot ask-nokey--unknown", NOKEY_UNKNOWN);
+      this.showSettings(line);
+      return { handled: false, reply: NOKEY_UNKNOWN, steps: [] };
+    }
+    const box = this.bubble("bot ask-nokey--ran");
+    if (!box) return r;
+    this.peek(true);
+    const steps = (Array.isArray(r.steps) ? r.steps : []).map((s) => ({
+      ok: s.ok !== false,
+      text: /get_studio_state$/.test(s.tool || "") && s.ok !== false && sample.readStep ? sample.readStep : s.message || s.do || "",
+    })).filter((s) => s.text);
+    // a refusal's own words come once, as the reply, not again as the last step
+    const said = String(r.reply || "").replace(REPLY_LABEL, "");
+    while (steps.length && said.startsWith(steps[steps.length - 1].text) && steps[steps.length - 1].ok === false) steps.pop();
+    if (first) steps.unshift({ ok: true, text: first });
+    const list = doc.createElement("ol");
+    list.className = "ask-steps";
+    list.setAttribute("aria-label", "What changed");
+    // one step says no more than the reply does: the list shows only for two steps or more
+    if (steps.length > 1) box.append(list);
+    const pause = (ms) => new Promise((res) => setTimeout(res, ms));
+    for (const [i, s] of steps.entries()) {
+      if (i && !this.calm()) await pause(STEP_MS);
+      const li = doc.createElement("li");
+      li.className = s.ok ? "ok" : "bad";
+      li.textContent = s.text;
+      list.append(li);
+      this.scrollChat();
+    }
+    if (steps.length > 1 && !this.calm()) await pause(STEP_MS);
+    const reply = doc.createElement("p");
+    reply.className = "ask-reply";
+    reply.textContent = said;
+    // the note once per conversation (New chat clears it with the rest)
+    const msgs = doc.getElementById("ns-msgs");
+    const noted = Boolean(msgs && msgs.querySelector(".ask-note"));
+    const note = doc.createElement("p");
+    note.className = "ask-note";
+    const link = doc.createElement("button");
+    link.type = "button";
+    link.className = "ask-link";
+    link.textContent = NOKEY_CONNECT;
+    link.addEventListener("click", () => this.showSettings());
+    note.append(`${NOKEY_NOTE} `, link, ".");
+    box.append(reply);
+    if (!noted) box.append(note);
+    this.scrollChat();
+    this.emit("szugar:ask-walkthrough", { text, handled: true, steps: r.steps || [], look: r.look || null });
+    return r;
+  }
+
+  /**
+   * TRY_LINES as chips above the message box (once). With an AI key a chip fills the box and
+   * focuses it (it never sends); with no key it runs that sentence through the walkthrough at once.
+   */
   addTryLines(app) {
     const { doc } = this;
     const bar = app.querySelector(".ns-inputbar");
@@ -329,6 +585,7 @@ export class AskPanel {
       b.className = "ask-try__chip";
       b.textContent = line;
       b.addEventListener("click", () => {
+        if (this.keyless()) { this.answerWithoutKey(line); return; }
         const input = doc.getElementById("ns-input");
         if (!input) return;
         input.value = line;

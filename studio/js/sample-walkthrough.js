@@ -36,6 +36,9 @@
 //     steps    [{do, tool, piece?, ok, message}] for the dock to list
 //     kind     "styling" or "design": which kind of change this was (PLAN §6.2)
 //     look     the garment's name after the turn (page.garmentLabel, BUILD-CAPSULE §1.5), when it has one
+//   sampleFor(page) -> the one walkthrough for that page (created once with the site's actions), so the
+//     brief box and the Ask chat (ask-panel.js, with no AI key) share its history: "undo" takes back the
+//     last request wherever it was typed
 import { SAMPLE } from "./copy.js";
 import { COLOUR_IDS } from "./design-spec.js";
 import { SiteActions } from "../site-actions.js";
@@ -145,6 +148,14 @@ export function guardsHold(page, intent) {
 }
 
 /** The prepared example's assistant for `page` (a StudioPage). */
+const SHARED = new WeakMap();
+/** The one walkthrough for this page, with the site's own actions (the brief box and Ask share it). */
+export function sampleFor(page) {
+  let s = SHARED.get(page);
+  if (!s) { s = createSample(page, {}); SHARED.set(page, s); }
+  return s;
+}
+
 export function createSample(page, actions = null, data = DATA) {
   const tools = actions && Object.keys(actions).length ? actions : SiteActions.tools(page);
   // the design changes made here, so "undo" can put the colour back (the assembly undo never undoes a
@@ -463,6 +474,13 @@ export function createSample(page, actions = null, data = DATA) {
   return {
     page,
     actions: tools,
+    /** True when some intent's words match the sentence, whatever is worn (its guards are not read). */
+    knows(text) {
+      const raw = String(text == null ? "" : text).trim();
+      if (!raw || !data || !Array.isArray(data.intents)) return false;
+      const t = raw.toLowerCase().replace(/[’‘]/g, "'").replace(/\s+/g, " ");
+      return data.intents.some((i) => (i.match || []).some((re) => new RegExp(re).test(t)));
+    },
     /** Answer one sentence typed in sample mode. */
     say(text) {
       const raw = String(text == null ? "" : text).trim();

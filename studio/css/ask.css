@@ -55,6 +55,52 @@
   #assistant.ux-sheet[data-open] #agent-app .ns-inputbar { flex-wrap: wrap; row-gap: 2px; }
   #assistant.ux-sheet[data-open] #agent-app #ns-newchat { order: -1; flex: 0 0 100%; display: flex; justify-content: flex-end; min-height: 32px; padding: 0 4px; border: 0 !important; background: none !important; color: var(--ink-2) !important; font-size: .85rem; font-weight: 500; text-decoration: underline; text-underline-offset: 3px; }
 }
+/* the sheet never draws text on text (polish SQ). Settings closed: the kit's #agent-app fills the
+   room under the heading and the chat scrolls inside it (never below its own controls: the message
+   list keeps a few lines). Settings open: #agent-app takes its own height, the chat a fixed,
+   readable one, the settings follow below it and the sheet scrolls. */
+#assistant.ux-sheet[data-open] #agent-app [data-ns-slot="chat"] > .ns-chat { min-height: 0; }
+#assistant.ux-sheet[data-open] #agent-app .ns-msgs { min-height: 96px; }
+#assistant.ux-sheet[data-open] #agent-app:has(details.ns-settings[open]) { flex: none; }
+#assistant.ux-sheet[data-open] #agent-app:has(details.ns-settings[open]) > .assistant-panels { flex: none; }
+#assistant.ux-sheet[data-open] #agent-app:has(details.ns-settings[open]) [data-ns-slot="chat"] { flex: none; height: clamp(300px, 46svh, 440px); min-height: 0; }
+/* scrolled: a plain band behind the sticky Close, so the content passes under it, not through it;
+   at rest it is see-through and takes no room (no words written by CSS: style-rules) */
+#assistant.ux-sheet[data-open]::before { content: ""; position: sticky; top: -14px; z-index: 1; display: block; flex: none; box-sizing: border-box; height: 72px; margin: -14px -16px -68px; padding: 14px 16px 0; background: transparent; pointer-events: none; transition: background-color .15s ease, box-shadow .15s ease; }
+#assistant.ux-sheet[data-open][data-scrolled]::before { background: var(--ux-surface); box-shadow: 0 1px 0 var(--ux-rule); }
+@media (min-width: 1024px) {
+  #assistant.ux-sheet[data-open]::before { top: -18px; height: 80px; margin: -18px -20px -72px; padding: 18px 20px 0; }
+}
+@media (prefers-reduced-motion: reduce) { #assistant.ux-sheet[data-open]::before { transition: none; } }
+
+/* phones: half height while the walkthrough changes the look, so the whole figure shows above */
+@media (max-width: 1023px) {
+  #assistant.ux-sheet[data-open][data-peek] { height: 50svh; }
+  /* the chat gets the half sheet: only the heading's word stays, beside Close, on the band */
+  #assistant.ux-sheet[data-open][data-peek] > .assistant-more,
+  #assistant.ux-sheet[data-open][data-peek] > .panel-head p { display: none; }
+  #assistant.ux-sheet[data-open][data-peek] > .panel-head { position: sticky; top: 0; z-index: 1; pointer-events: none; }
+  #assistant.ux-sheet[data-open][data-peek]::before { background: var(--ux-surface); box-shadow: 0 1px 0 var(--ux-rule); }
+  #assistant.ux-sheet[data-open][data-peek] #agent-app { min-height: 0; }
+  #assistant.ux-sheet[data-open][data-peek] #agent-app .ask-try { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+  #assistant.ux-sheet[data-open][data-peek] #agent-app .ask-try__chip { flex: none; }
+}
+
+/* a turn answered without an AI key (ask-panel.js): what changed, step by step, then the reply */
+#agent-app .ns-msg.ask-nokey { white-space: normal; }
+#agent-app .ns-msg.ask-nokey--ran { display: grid; gap: 8px; }
+#agent-app .ask-nokey .ask-steps { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; color: var(--ink-2); font-size: .88rem; line-height: 1.4; }
+#agent-app .ask-nokey .ask-steps li { position: relative; padding-left: 18px; animation: ask-step-in .3s ease both; }
+#agent-app .ask-nokey .ask-steps li::before { content: ""; position: absolute; left: 2px; top: .5em; width: 7px; height: 7px; border-radius: 50%; background: var(--ink); }
+#agent-app .ask-nokey .ask-steps li.bad::before { background: none; box-shadow: inset 0 0 0 1.5px var(--ink-2); }
+#agent-app .ask-nokey :is(.ask-reply, .ask-note) { margin: 0; }
+#agent-app .ask-nokey .ask-note { padding-top: 8px; border-top: 1px solid var(--line); color: var(--ink-2); font-size: .85rem; line-height: 1.45; }
+#agent-app .ask-nokey .ask-link { display: inline; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; color: var(--ink); font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+#agent-app .ask-nokey .ask-link:hover { background: none; color: var(--ink); text-decoration-thickness: 2px; }
+#agent-app .ask-nokey .ask-link:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; border-radius: 2px; }
+@keyframes ask-step-in { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { #agent-app .ask-nokey .ask-steps li { animation: none; } }
+
 /* three things to try, above the message box */
 #agent-app .ask-try { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 10px 0; }
 #agent-app .ask-try__chip { min-height: 36px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--surface-2); color: var(--ink); font: 500 .85rem/1 var(--font); cursor: pointer; }

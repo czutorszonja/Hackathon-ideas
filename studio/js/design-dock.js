@@ -302,7 +302,7 @@ export class DesignDock {
     if (!this.walk) {
       try {
         const mod = await import("./sample-walkthrough.js");
-        this.walk = mod.createSample(this.page, {});
+        this.walk = mod.sampleFor ? mod.sampleFor(this.page) : mod.createSample(this.page, {});
       } catch { this.walk = { say: () => ({ handled: false, reply: WORDS.edited, steps: [] }) }; }
     }
     let r;

@@ -94,7 +94,7 @@ test("ux.js opens a [data-ux-sheet] assistant as a sheet and falls back to the s
 });
 
 // --- js/ask-panel.js with stand-ins for the window and the document ---
-const { AskPanel, needsKey, signInWaiting, setupHasKey, CONNECT_LINE, SIGN_IN_ITEMS } = await import("../js/ask-panel.js");
+const { AskPanel, needsKey, signInWaiting, setupHasKey, CONNECT_LINE, SIGN_IN_ITEMS, NOKEY_NOTE, NOKEY_CONNECT, NOKEY_UNKNOWN, TRY_LINES } = await import("../js/ask-panel.js");
 
 class Events {
   constructor() { this.handlers = {}; }
@@ -262,6 +262,40 @@ async function sheetStyleFaults(page) {
   });
 }
 
+/**
+ * Text and controls in the open sheet drawn over one another (what the sheet scrolls out of view, or
+ * under its top band, does not count). Returns "a X b" lines.
+ */
+async function sheetOverlaps(page) {
+  return page.evaluate(() => {
+    const sheet = document.getElementById("assistant");
+    const sr = sheet.getBoundingClientRect();
+    const band = sheet.hasAttribute("data-scrolled") || sheet.hasAttribute("data-peek") ? sr.top + parseFloat(getComputedStyle(sheet, "::before").height) - parseFloat(getComputedStyle(sheet).paddingTop) : -Infinity;
+    const shown = [...sheet.querySelectorAll("h2, p, li, summary, button, label, select, input, a, .ns-msg, small")].map((el) => {
+      const r = el.getBoundingClientRect();
+      if (r.width < 2 || r.height < 2 || el.closest("[hidden]") || el.closest("details:not([open]) > :not(summary)")) return null;
+      const box = { top: r.top, bottom: r.bottom, left: r.left, right: r.right };
+      for (let a = el.parentElement; a && a !== document.body; a = a.parentElement) {
+        const cs = getComputedStyle(a);
+        if (!/(auto|hidden|scroll|clip)/.test(cs.overflow + cs.overflowY)) continue;
+        const ar = a.getBoundingClientRect();
+        box.top = Math.max(box.top, ar.top); box.bottom = Math.min(box.bottom, ar.bottom); box.left = Math.max(box.left, ar.left); box.right = Math.min(box.right, ar.right);
+      }
+      if (!el.classList.contains("ux-sheet-close")) box.top = Math.max(box.top, band);
+      return box.bottom - box.top > 2 && box.right - box.left > 2 ? { el, box } : null;
+    }).filter(Boolean);
+    const out = [];
+    for (let i = 0; i < shown.length; i++) for (let j = i + 1; j < shown.length; j++) {
+      const a = shown[i]; const b = shown[j];
+      if (a.el.contains(b.el) || b.el.contains(a.el)) continue;
+      const w = Math.min(a.box.right, b.box.right) - Math.max(a.box.left, b.box.left);
+      const h = Math.min(a.box.bottom, b.box.bottom) - Math.max(a.box.top, b.box.top);
+      if (w > 3 && h > 3) out.push(`${a.el.tagName} "${(a.el.textContent || "").trim().slice(0, 24)}" X ${b.el.tagName} "${(b.el.textContent || "").trim().slice(0, 24)}"`);
+    }
+    return out;
+  });
+}
+
 for (const [label, opts] of [["desktop 1440", { viewport: { width: 1440, height: 900 } }], ["phone 390", { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }]]) {
   test(`Ask (${label}): one sheet, the chat first, the runtime only once asked, Esc puts focus back`, { skip: noBrowser, timeout: 90000 }, async () => {
     const { context, requests } = await askContext(opts);
@@ -304,13 +338,33 @@ for (const [label, opts] of [["desktop 1440", { viewport: { width: 1440, height:
     assert.deepEqual(arranged, { summary: "Connected sites", open: false, cards: true, dev: true, actions: true });
     assert.deepEqual(await sheetStyleFaults(page), []);
 
-    // connect at send: a send without a provider opens the settings with one plain line
-    await page.fill("#ns-input", "Reverse just the wrap.");
+    // no provider (polish SQ): a sentence the sample walkthrough knows runs on the figure from the chat,
+    // its steps and reply in the chat, never sent anywhere; the settings stay closed
+    await page.fill("#ns-input", "Add the long sleeves");
     await page.press("#ns-input", "Enter");
-    await page.waitForSelector("#agent-app .ux-connect");
-    assert.equal(await page.textContent("#agent-app .ux-connect"), "Connect an AI provider to send this. The sample works without one.");
+    await page.waitForSelector("#agent-app .ns-msg.bot.ask-nokey--ran .ask-reply", { timeout: 15000 });
+    assert.equal(await page.textContent("#agent-app .ns-msg.user.ask-nokey"), "Add the long sleeves");
+    // from Home the figure wore no capsule yet: the sample went on first, and Create shows it
+    assert.deepEqual(await page.$$eval("#agent-app .ask-nokey--ran .ask-steps li", (lis) => lis.map((li) => li.textContent)), ["The sample look is on the figure: Tee + mini.", "Long sleeves zipped on."]);
+    assert.equal(await page.evaluate(() => location.hash), "#create");
+    assert.equal(await page.textContent("#agent-app .ask-nokey--ran .ask-note"), `${NOKEY_NOTE} ${NOKEY_CONNECT}.`);
+    assert.equal(await page.evaluate(() => document.querySelector("#agent-app details.ns-settings").open), false);
+    assert.equal(await page.evaluate(() => [...document.querySelectorAll("#ns-msgs .ns-msg.bot:not(.ask-nokey)")].length), 1, "the runtime added no bubble of its own");
+    // any other sentence: one plain line in the chat and the provider settings open below it
+    await page.fill("#ns-input", "Is it machine washable? Tell me about the fabric.");
+    await page.click("#ns-send");
+    await page.waitForSelector("#agent-app .ns-msg.bot.ask-nokey--unknown");
+    assert.equal(await page.textContent("#agent-app .ask-nokey--unknown"), NOKEY_UNKNOWN);
     assert.equal(await page.evaluate(() => document.querySelector("#agent-app details.ns-settings").open), true);
+    assert.equal(await page.inputValue("#ns-input"), "", "the sentence moved into the chat");
     assert.deepEqual(await sheetStyleFaults(page), []);
+    assert.deepEqual(await sheetOverlaps(page), [], "nothing in the sheet is drawn over anything else");
+    // a sample chip with no provider runs at once (it does not just fill the box): the wide legs go on
+    await page.click(`#agent-app .ask-try__chip:text-is("${TRY_LINES[2]}")`);
+    await page.waitForFunction(() => document.querySelectorAll("#agent-app .ask-nokey--ran .ask-reply").length === 2, null, { timeout: 15000 });
+    assert.equal(await page.evaluate(async () => (await import("./js/app.js")).App.page.modules.some((m) => m.uid === "n-wide")), true, "the wide legs are on the figure");
+    assert.equal(await page.evaluate(() => document.querySelectorAll("#agent-app .ask-note").length), 1, "the no-key note once per conversation");
+    assert.deepEqual(await sheetOverlaps(page), []);
 
     // Esc closes it and focus goes back to the opener
     await page.keyboard.press("Escape");

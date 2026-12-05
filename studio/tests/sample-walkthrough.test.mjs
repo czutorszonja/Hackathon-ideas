@@ -12,7 +12,7 @@ import test from "node:test";
 import { StudioPage } from "../js/app.js";
 import { ReferenceStore } from "../js/references.js";
 import { SiteActions } from "../site-actions.js";
-import { createSample, fill, guardsHold, nameWords, pieceNamed, WALKTHROUGH } from "../js/sample-walkthrough.js";
+import { createSample, fill, guardsHold, nameWords, pieceNamed, sampleFor, WALKTHROUGH } from "../js/sample-walkthrough.js";
 import { REFUSE, SAMPLE, SAMPLE_NOTES } from "../js/copy.js";
 import { signature } from "../js/design-spec.js";
 
@@ -500,4 +500,21 @@ test("a colour change that leaves every face Ink names the one-piece garment (ju
   assert.match(r.reply, /now Ink outside/);
   assert.equal(page.garmentLabel().label, "Long-sleeve wide-leg jumpsuit", "every out face Ink: the jumpsuit");
   assert.equal(page.getState().look.name, "Long-sleeve wide-leg jumpsuit");
+});
+
+test("sampleFor: one walkthrough per page, shared by the brief box and the Ask chat; knows() reads only the words", () => {
+  const page = sample();
+  const a = sampleFor(page);
+  assert.equal(sampleFor(page), a, "the same walkthrough for the same page");
+  assert.notEqual(sampleFor(sample()), a, "another page gets its own");
+  assert.equal(a.knows("Make these wide-leg trousers"), true);
+  assert.equal(a.knows("add the long sleeves"), true);
+  assert.equal(a.knows("Is it machine washable? Tell me about the fabric."), false);
+  assert.equal(a.knows(""), false);
+  // "undo" after a turn typed in either place takes back that whole turn (two calls for a new shape)
+  assert.equal(a.say("swap the skirt for trousers").handled, true);
+  assert.equal(sampleFor(page).say("make these wide-leg trousers").handled, true);
+  assert.ok(worn(page).includes("n-wide"));
+  assert.equal(a.say("undo").handled, true);
+  assert.ok(worn(page).includes("n-trouser") && !worn(page).includes("n-wide"), worn(page).join());
 });

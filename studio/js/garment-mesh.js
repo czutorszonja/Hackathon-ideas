@@ -2753,6 +2753,7 @@ function buildSleeve(draft, fit, ctx) {
     return clamp((circAt(d) - ellipsePerim(kk.a, kk.b) - 0.05) / TAU, CUFF_GAP, LIMB_GAP);
   };
   const tMax = fit.armPath ? fit.armPath.tEnd - 4 : tJ + L;
+  const SWS = PROOF_CUT && ctx.luxe && !!ctx.capShrinkWrapped && !detachedLux;
   const rows = []; const vs = []; const wts = []; const ringRows = []; const frames = [];
   let maxOpen = 0;
   for (let i = 0; i < ds.length; i++) {
@@ -2791,7 +2792,21 @@ function buildSleeve(draft, fit, ctx) {
       }
     }
     // the join row is pushed exactly like the cap's join row so the two coincide
-    rows.push(pushArmRow(armRowWorld(k, R.sol.xy, cols, sag), fit, i === 0 ? null : ctx.bodiceRadius, k.T));
+    // (SHA) on a shrink-wrapped crew top the sleeve keeps its own round line beside the bodice: with
+    // the arm hanging close (the still pose) the arm lies 2-3 cm into the trunk for some 7 cm below
+    // the zip, and the push (slid down the arm, then out from the body's axis onto the bodice's side)
+    // stood the underarm columns out beside the arm as a flap, ragged where it met the bodice. The
+    // sleeve's inner side now passes cleanly under the bodice there (the bodice runs on over the side,
+    // uncut); the push is kept only below the bodice, where a hanging forearm passes the hip
+    const raw = armRowWorld(k, R.sol.xy, cols, sag);
+    if (SWS) {
+      const pushed = pushArmRow(raw.slice(), fit, i === 0 ? null : ctx.bodiceRadius, k.T);
+      for (let j = 0; j < cols; j++) {
+        const w = 1 - smooth01((raw[3 * j + 1] - (fit.waistY - 6)) / 4);
+        for (let o = 0; o < 3; o++) raw[3 * j + o] += (pushed[3 * j + o] - raw[3 * j + o]) * w;
+      }
+      rows.push(raw);
+    } else rows.push(pushArmRow(raw, fit, i === 0 ? null : ctx.bodiceRadius, k.T));
     vs.push(-d);
     wts.push(Math.pow(d / L, 1.6));
     frames.push(k);
@@ -2827,7 +2842,14 @@ function buildSleeve(draft, fit, ctx) {
         const r = Math.hypot(dx, dy, dz); let lim = rJ[j] + 0.2;
         if (SF && r > 1e-6) {
           const dir = [dx / r, dy / r, dz / r];
-          const rF = SF.along(c, dir, SLEEVE_FIELD_CM, r + 2);
+          let rF = SF.along(c, dir, SLEEVE_FIELD_CM, r + 2);
+          // (SHA) only the field round the arm itself: the crease out beside a hanging arm stood the
+          // sleeve's front and back columns out as a flap below the zip
+          if (SWS && rF !== null) {
+            const fk = frames[i];
+            const ang = Math.atan2(dx * fk.v[0] + dy * fk.v[1] + dz * fk.v[2], dx * fk.u[0] + dy * fk.u[1] + dz * fk.u[2]);
+            if (rF > (fk.a * fk.b) / Math.hypot(fk.b * Math.cos(ang), fk.a * Math.sin(ang)) + 1.5) rF = null;
+          }
           if (rF !== null && rF > lim) lim = rF;
           if (rF !== null && r < rF) { row[3 * j] = c[0] + dir[0] * rF; row[3 * j + 1] = c[1] + dir[1] * rF; row[3 * j + 2] = c[2] + dir[2] * rF; }
           else if (r > lim) { const k = lim / r; row[3 * j] = c[0] + dx * k; row[3 * j + 1] = c[1] + dy * k; row[3 * j + 2] = c[2] + dz * k; }
@@ -2851,7 +2873,7 @@ function buildSleeve(draft, fit, ctx) {
         }
         R.push(dl);
       }
-      if (any) {
+      if (any && !SWS) {
         const SPR = 4; const SPC = 5;
         for (let i = 0; i < R.length; i++) {
           const row = rows[i + 1];
@@ -3276,6 +3298,9 @@ const SW_JOIN_MIN_CM = 0.7; const SW_JOIN_MAX_CM = 1.25; // the ease at the zip 
 const SW_TURN_CM = 7.5; // the rings turn from the root's plane to the arm's over these cm from the root
 const SW_ARMHOLE_UNDER_CM = 0.2; // down the armhole the bodice runs this far past the arm/trunk crease, under the cap
 const SW_CAP_LAP_CM = 0.55; // the cap runs this far onto the bodice's side of the seam, over the bodice
+const SW_HEM_CLEAN_CM = 3.5; // (SHA) over its last cm before the zip the cap closes onto a clean ring round the arm
+const SW_EDGE_CM = SW_BODICE_CM + 0.06; // (SHA) over its allowance the cap lies just over the bodice (no step in the silhouette; laid on it exactly, the two shaded in shards where they crossed)
+const SW_EASE_BAND_CM = 3; // (SHA) the cap's ease rises from the seam over this band (cm of seam side)
 /** The cap ring frame at arm parameter t: a smooth turn through the shoulder joint. */
 function swFrame(fit, t, tRoot) {
   const ap = fit.armPath;
@@ -3294,12 +3319,58 @@ function swFrame(fit, t, tRoot) {
   const v = [u[1] * T[2] - u[2] * T[1], u[2] * T[0] - u[0] * T[2], u[0] * T[1] - u[1] * T[0]];
   return { c, T, u, v };
 }
-/** The seam parameter of a point (capRadiusAt's t: along the arm, or back along the root above the joint). */
-function swSeamT(fit, p) {
+/**
+ * The seam parameter of a point: the t of the cap ring plane through it (swFrame: the rings turn
+ * smoothly from the root's plane to the arm's through the joint).
+ * (SHA) Measured along the arm below the joint and back along the root above it, the parameter
+ * jumped where the two met (with the arm hanging, as in the still pose, the two directions some 80
+ * degrees apart): over the outer deltoid it ran 3.4, 0.8, 2.0 down one column of the cap, and the
+ * ease and the seam rippled with it (the dotted ticks, the stepped crescent and the squared walls).
+ * The ring planes are one smooth family in any pose, so the parameter is smooth and monotone down
+ * every column over the deltoid. Where planes cross (deep in the underarm, beyond the turn's
+ * radius) the root nearest the old measure is taken; no plane through the point, the old measure.
+ */
+const SW_PLANE_REACH_CM = 8.5;
+const swPlaneMemo = new WeakMap();
+function swPlanes(fit) {
+  let m = swPlaneMemo.get(fit);
+  if (m) return m;
+  const ap = fit.armPath; const tRoot = ap.tStart;
+  const t0 = tRoot - 8; const t1 = Math.max(tRoot + 30, (ap.L1 || 30) + 6); const dt = 0.25;
+  const ts = []; const C = []; const T = [];
+  for (let t = t0; t <= t1 + 1e-9; t += dt) { const f = swFrame(fit, t, tRoot); ts.push(t); C.push(f.c); T.push(f.T); }
+  m = { ts, C, T };
+  swPlaneMemo.set(fit, m);
+  return m;
+}
+function swSeamTOld(fit, p) {
   const ap = fit.armPath;
   const rel = [Math.abs(p[0]) - ap.shoulder[0], p[1] - ap.shoulder[1], p[2] - ap.shoulder[2]];
   const t = rel[0] * ap.d1[0] + rel[1] * ap.d1[1] + rel[2] * ap.d1[2];
   return t >= 0 ? t : -(rel[0] * ap.d0[0] + rel[1] * ap.d0[1] + rel[2] * ap.d0[2]);
+}
+function swSeamT(fit, p) {
+  const P = swPlanes(fit); const q = [Math.abs(p[0]), p[1], p[2]];
+  const g = (k) => (q[0] - P.C[k][0]) * P.T[k][0] + (q[1] - P.C[k][1]) * P.T[k][1] + (q[2] - P.C[k][2]) * P.T[k][2];
+  const old = swSeamTOld(fit, p);
+  let best = null; let gPrev = g(0);
+  for (let k = 1; k < P.ts.length; k++) {
+    const gk = g(k);
+    if ((gPrev > 0) !== (gk > 0)) {
+      const u = gPrev / (gPrev - gk);
+      const t = P.ts[k - 1] + (P.ts[k] - P.ts[k - 1]) * u;
+      // only a plane that passes through the point near the arm (the cap's own reach round it): a
+      // point out on the chest or the back meets some far plane at any t
+      const c = [0, 1, 2].map((o) => P.C[k - 1][o] + (P.C[k][o] - P.C[k - 1][o]) * u);
+      if (Math.hypot(q[0] - c[0], q[1] - c[1], q[2] - c[2]) > SW_PLANE_REACH_CM * fit.s) { gPrev = gk; continue; }
+      // a crossing from in front of the plane to behind it (the regular, outer side) is preferred
+      const regular = gPrev > 0;
+      const score = Math.abs(t - old) + (regular ? 0 : 6);
+      if (!best || score < best.score) best = { t, score };
+    }
+    gPrev = gk;
+  }
+  return best ? best.t : old;
 }
 /**
  * (SH2) Which side of the crew top's armhole seam a point is on (cm-like, > 0 on the cap's side):
@@ -3309,16 +3380,20 @@ function swSeamT(fit, p) {
  * it to over it follow one clean curve.
  */
 function swSeamSide(fit, F, tSeam, p, tJ, under = 0) {
-  const ap = fit.armPath;
   const ts = swSeamT(fit, p);
   // (below the sleeve join nothing is the cap's: the arm hangs against the side seam there)
   const b1 = Math.min(ts - tSeam, tJ + 0.5 - ts);
-  const c = ts >= 0 ? ap.shoulder.map((v, i) => v + ap.d1[i] * ts) : ap.shoulder.map((v, i) => v - ap.d0[i] * ts);
-  const dy = p[1] - c[1];
-  const wTop = smooth01((dy + 1.5) / 3);
-  if (wTop >= 1) return b1;
+  // (SHA) over the top of the shoulder the seam is the plane across the root; round the front and
+  // back it runs down the crease. Which of the two holds is read from the surface itself (its
+  // normal turning from up to sideways), not from the height over the arm's axis: with the arm
+  // hanging every point round the cap was at about the axis' height, the two were mixed half and
+  // half all round, and the seam wandered (the stepped crescent and the notch at its foot)
+  // (only near the arm: the top of the bust faces up too)
+  const n = F.grad(p);
   const pr = F.parts(p);
   const b2 = 0.5 * (pr.trunk - pr.arm) - under;
+  const wTop = smooth01((n[1] - 0.2) / 0.45) * smooth01((b2 + 4) / 2);
+  if (wTop >= 1) return b1;
   return wTop * b1 + (1 - wTop) * Math.min(b1, b2);
 }
 /** The first r along c + dir r where the field reaches e; else the r of its closest approach (hit false). */
@@ -3675,10 +3750,15 @@ function buildBodice(draft, fit, ctx) {
     // there: it never crosses the bodice's surface (they met in a toothed, mesh-sized line) and its own
     // cut edge is the seam line a set-in sleeve shows. Over the allowance it stays close to the bodice
     // whatever the row (at the join's ease its corner stood off the chest as a flap)
-    const easeAt = (q, last) => {
+    const easeAt = (q) => {
       const ts = swSeamT(fit, q);
-      const far = last ? eJ : lerp(SW_OVER_CM, eJ, smooth01((ts - tS1) / Math.max(1, tJ - tS1)));
-      return lerp(SW_OVER_CM, far, smooth01(swSeamSide(fit, SWF, tSeam, q, tJ) / 1.5));
+      const far = lerp(SW_OVER_CM, eJ, smooth01((ts - tS1) / Math.max(1, tJ - tS1)));
+      const sd = swSeamSide(fit, SWF, tSeam, q, Infinity);
+      // (SHA) over its allowance the cap lies just under the bodice (SW_EDGE_CM) and rises out from
+      // under the bodice's cut edge past the seam: at SW_OVER_CM all the way to its own edge it
+      // stood a step proud of the bodice in the silhouette at the shoulder seam
+      const base = lerp(SW_EDGE_CM, SW_OVER_CM, smooth01((sd - 0.15) / 1.2));
+      return lerp(base, far, smooth01(sd / SW_EASE_BAND_CM));
     };
     for (let i = DOME; i < capRows.length; i++) {
       const t = capT[i]; const row = capRows[i];
@@ -3697,10 +3777,20 @@ function buildBodice(draft, fit, ctx) {
         let h = swAlong(SWF, fr.c, dir, e, rMax);
         if (h.hit) {
           const q0 = [0, 1, 2].map((o) => fr.c[o] + dir[o] * h.r);
-          e = easeAt(q0, last);
+          e = easeAt(q0);
           h = swAlong(SWF, fr.c, dir, e, rMax);
         }
         let q = [0, 1, 2].map((o) => fr.c[o] + dir[o] * h.r);
+        // (SHA) towards the zip the cap closes onto one clean ring round the arm (the arm's own
+        // section plus the ease): with the arm hanging into the trunk, a ray at the front or back of
+        // the arm met the crease between the two well out from the arm, and the ring's two ends stood
+        // out there as stubs (carried down the sleeve as a flap below the zip). Pulled in, those
+        // columns pass under the bodice
+        if (h.hit) {
+          const rC = (k.a * k.b) / Math.hypot(k.b * Math.cos(ang), k.a * Math.sin(ang)) + e;
+          const wH = smooth01((t - (tJ - SW_HEM_CLEAN_CM)) / SW_HEM_CLEAN_CM);
+          if (h.r > rC && wH > 0) { const r = lerp(h.r, rC, wH); q = [0, 1, 2].map((o) => fr.c[o] + dir[o] * r); }
+        }
         if (!h.hit) {
           // a ray that never reaches the surface (it runs into the chest, the back or the underarm's
           // crease) keeps its vertex on the arm's own section plus the ease, inside the torso, and the

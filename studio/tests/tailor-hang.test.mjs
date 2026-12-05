@@ -31,6 +31,7 @@ const drawnVerts = (m) => {
   if (m.mesh.hidden) for (let v = 0; v < n; v++) if (m.mesh.hidden[v]) used[v] = 0;
   return used;
 };
+const lerpN = (a, b, t) => a + (b - a) * t;
 const mainGrids = (m) => (m.mesh.grids || []).filter((g) => g.rows > 3 && g.name !== "hem-roll");
 
 test("no vertex of a tailored lower piece lies inside the body (every check outfit)", () => {
@@ -106,13 +107,21 @@ test("(MI2) the mini worn alone hangs soft: a side line that eases into a rounde
     const hem = side[g.rows - 1];
     const iHip = side.findIndex((s) => s.y <= o.fit.hipY);
     assert.ok(iHip > 0 && iHip < g.rows - 4, `${id}: the hip row (${iHip})`);
-    // an A-line below the hip that never narrows ...
-    for (let i = iHip + 1; i < g.rows; i++) assert.ok(side[i].x >= side[i - 1].x - 0.02, `${id}: the side line narrows at row ${i}`);
+    // an A-line below the hip that never narrows (MP: above the turned hem, its last 3 cm) ...
+    for (let i = iHip + 1; i < g.rows; i++) if (side[i].y - hem.y > 3) assert.ok(side[i].x >= side[i - 1].x - 0.02, `${id}: the side line narrows at row ${i}`);
     assert.ok(hem.x - side[iHip].x >= 1.5, `${id}: an A-line (${(hem.x - side[iHip].x).toFixed(2)} cm wider at the hem than the hip)`);
+    // (MP) ... whose hem turns under softly at the side seam over its last 3 cm (a rounded corner in every view), never pegged
+    const widest = Math.max(...side.slice(iHip).map((s) => s.x));
+    assert.ok(widest - hem.x <= 0.4, `${id}: the hem turns in ${(widest - hem.x).toFixed(2)} cm at the side (a soft turn, not a pegged hem)`);
+    assert.ok(widest - hem.x >= 0.05, `${id}: the hem turns under at the side (${(widest - hem.x).toFixed(2)} cm)`);
     // ... easing into the hem: over its last ~3 cm the side line spreads at under half its mean rate (a rounded corner, not a cone's square one)
     let iLow = g.rows - 1; while (iLow > iHip && side[iLow].y - hem.y < 3) iLow--;
     const mean = (hem.x - side[iHip].x) / Math.max(1e-6, side[iHip].y - hem.y);
     const last = (hem.x - side[iLow].x) / Math.max(1e-6, side[iLow].y - hem.y);
+    // (MP) the side line from the hip to 3 cm above the hem is gently curved (bowed out from its chord), not a straight cone's
+    let bow = 0;
+    for (let i = iHip; i <= iLow; i++) { const t = (side[iHip].y - side[i].y) / Math.max(1e-6, side[iHip].y - side[iLow].y); bow = Math.max(bow, side[i].x - lerpN(side[iHip].x, side[iLow].x, t)); }
+    assert.ok(bow >= 0.2 && bow <= 0.8, `${id}: the side line bows ${bow.toFixed(2)} cm off its chord (gently curved, not straight)`);
     assert.ok(last < mean * 0.5, `${id}: the side line spreads ${last.toFixed(3)} cm/cm over the last 3 cm (mean ${mean.toFixed(3)})`);
     // the hem: higher at the side seams than at the centre front (elliptical, no square corner), a soft wave, never flouncy
     let cf = null; let lo = Infinity; let hi = -Infinity;

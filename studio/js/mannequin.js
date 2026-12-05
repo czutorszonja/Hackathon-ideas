@@ -646,9 +646,11 @@ function buildStations(params) {
     // the old width it read from behind as a black balloon wider than the ankle, not a slim pump
     // (PN) the heel sits under the ankle, close behind the Achilles line (it stood 2.5 cm behind the
     // leg and as tall as the ankle, and the closed counter over it read from behind as a balloon)
-    P(-4.3, 3.0, 1.95, 2.1),
-    P(-2.4, 4.1, 2.5, 3.25),
-    P(1, 4.7, 3.2, 4.2),
+    // (MP) the heel tucked in under the leg (its back 1.4 cm behind the Achilles line, not 3.7) and
+    // taller, the counter's walls rising from it
+    P(-3.0, 3.4, 2.1, 2.4),
+    P(-1.4, 4.0, 3.0, 3.1),
+    P(1, 4.7, 3.4, 4.2),
     P(5.5, 3.2, 3.4, 2.7),
     P(10, 1.9, 3.5, 1.6),
     P(14, 1.25, 2.7, 1.05),
@@ -801,105 +803,175 @@ function weldNormals(geo, ranges, names, y) {
 }
 
 /**
- * (round 3) A pump over the foot, in the foot's local space (heel -> toe along +Z): the foot's
- * own sections a little enlarged, kept only from the sole up to a top line that runs low along
- * the sides (the arch), dips to a soft V throat at the toe box and closes over the toes; a heel
- * counter wraps the back. Double-sided shell; returns { positions, indices }.
+ * (MP) A closed pointed pump over the foot, in the foot's local space (heel -> toe along +Z). Each
+ * section across the foot (a slab of the skin a little either side of z: the foot's own loft and the
+ * leg's bottom, so the ankle is always inside it) is wrapped in its convex hull, grown by PUMP_PAD,
+ * and kept from one top edge, under the sole, to the other: the top line is a clean curve at
+ * pumpRimAt(z) cm above the sole (the heel counter high enough to hide the leg's end, the sides
+ * low at the arch, a rounded throat, closed over the toes), never cut by the skin under it. Behind
+ * the leg the counter is not hulled: its rows are the section at the leg's back, swept round in a
+ * quarter-ellipse plan to the heel's own back line (backAt), so it follows the heel and Achilles and
+ * from behind is a slim cup, not the round-3 black bulb with stacked ridges.
+ * skin: [[x, y, z, isFoot], ...] in the same local space (isFoot 1 for the foot loft, 0 for the leg).
+ * Double-sided shell; returns { positions, indices }.
+ * (The round-3 shell was the foot's own sections grown and cut at an angle: it ballooned round the
+ * heel, its sheared rings folded into ridges, and the leg cut through its top edge as a torn line.)
  */
-const PUMP_BACK_CM = 1.6; // (CFA) was 1.5, then 2.2; (FU2A) 1.6: the deeper back cap bulged as a hump behind the heel
-const PUMP_HEEL_GROW = 0.04; const PUMP_HEEL_PAD = 0.14; // (FU2A) the counter's clearance round the heel (was 0.1 / 0.35): it stood off the heel as a black balloon from behind
-function pumpShell(st) {
-  const it = makeInterpolator(st.foot);
-  const z0 = it.t0; const z1 = it.t1;
+const PUMP_PAD = 0.24;     // the shell's clearance over the skin (cm, scaled)
+const PUMP_THROAT_K = 0.07; // the top line's rise to the sides toward the throat (cm per cm^2 off the centre line)
+const PUMP_SLAB = 0.55;    // skin within this of a section's z shapes it
+// the top line's height above the sole along the foot (z in cm, scaled), heel to toe
+const PUMP_RIM = [[-9, 5.6], [-1.6, 5.6], [1.5, 4.5], [4.5, 3.7], [7.5, 3.25], [9.6, 3.1], [11.0, 4.2], [12.2, 9]];
+function pumpRimAt(z, s) {
+  const R = PUMP_RIM; const zz = z / s;
+  if (zz <= R[0][0]) return R[0][1] * s;
+  for (let i = 1; i < R.length; i++) {
+    if (zz <= R[i][0]) { const u = (zz - R[i - 1][0]) / (R[i][0] - R[i - 1][0]); return (R[i - 1][1] + (R[i][1] - R[i - 1][1]) * smooth01(u)) * s; }
+  }
+  return R[R.length - 1][1] * s;
+}
+function pumpShell(st, skin) {
   const s = st.s;
-  const N = 28; // points across the shell (from one top edge, under the sole, to the other)
-  // half-angle of the shell measured from straight down, along the foot
-  const zt = z0 + (z1 - z0) * 0.52; // the throat (the vamp's front edge)
-  const alphaAt = (z) => {
-    // (capsule proofs, round 3) a higher heel counter (0.6 -> 0.82 PI): from behind, the clay heel
-    // stood above a low counter as a round blob
-    // (FU1A 0.82 -> 1 PI) the counter closes over the back of the heel: at 0.82 its top edge dipped
-    // to a V at the back and the pale heel showed in it from behind as a pink oval
-    const back = Math.PI;                  // the heel counter: up and over the back of the heel
-    const side = Math.PI * 0.47;           // the low sides at the arch
-    const u1 = smooth01((z - (z0 + 2.6 * s)) / (5 * s));
-    let a = back + (side - back) * u1;
-    const u2 = smooth01((z - zt) / (4.2 * s)); // the toe box closes over the toes
-    a = a + (Math.PI - a) * u2;
-    return a;
+  const pad = PUMP_PAD * s; const slab = PUMP_SLAB * s;
+  const it = makeInterpolator(st.foot);
+  let zMin = Infinity; let zMax = -Infinity;
+  for (const p of skin) if (p[3]) { zMin = Math.min(zMin, p[2]); zMax = Math.max(zMax, p[2]); }
+  const N = 40; // points across a section, from one top edge, under the sole, to the other
+  const NZ = 64;
+  // section stations: denser at both ends (the heel's back and the toe's point)
+  const zs = [];
+  for (let k = 0; k <= NZ; k++) { const u = k / NZ; zs.push(zMin + 0.03 * s + (zMax - zMin - 0.06 * s) * (0.5 - 0.5 * Math.cos(Math.PI * u))); }
+  // a slab narrows toward the heel's back and the toe's point (a wide one there took in skin ahead of
+  // the end and the shell ballooned round it)
+  const slabAt = (z) => clamp(0.12 * s + 0.5 * Math.min(z - zMin, zMax - z), 0.15 * s, slab);
+  // the sole under each station (the foot's keyed bottom, cy - b, held level past its ends), smoothed
+  // along the foot (taken from the skin in each slab it stepped from slab to slab and the top line read
+  // torn, and the heel's rounded back lifted the counter into a fin)
+  const bot = zs.map((z) => { const k = it.at(clamp(z, it.t0, it.t1)); return k.c[1] - k.b; });
+  const botS = bot.map((b, k) => {
+    let acc = 0; let w = 0;
+    for (let j = 0; j < zs.length; j++) { const d = (zs[j] - zs[k]) / (1.2 * s); const ww = Math.exp(-d * d / 2); acc += ww * bot[j]; w += ww; }
+    return acc / w;
+  });
+  // each station's convex section (from its own centre), then one profile per station on a fixed
+  // grid of angles (from straight down), so it can be smoothed along the foot and across consistently
+  const K = 96; const angK = (j) => -Math.PI + (2 * Math.PI * j) / K;
+  const raw = [];
+  zs.forEach((z, k) => {
+    const pts = []; const w = slabAt(z);
+    for (const p of skin) if (Math.abs(p[2] - z) <= w) pts.push([p[0], p[1]]);
+    if (pts.length < 3 || !Number.isFinite(bot[k])) return;
+    const rim = botS[k] + pumpRimAt(z, s);
+    const hull = convexHull2D(pts);
+    let cx = 0; let cy = 0; for (const p of hull) { cx += p[0]; cy += p[1]; } cx /= hull.length; cy /= hull.length;
+    raw.push({ z, rim, hull, cx, cy: Math.min(cy, rim - 0.5 * s) });
+  });
+  const M = raw.length;
+  const gz = (k, d, sig) => Math.exp(-(d * d) / (2 * sig * sig));
+  // the centres, smoothed along the foot
+  const cen = raw.map((sc, k) => { let x = 0; let y = 0; let w = 0; for (let d = -3; d <= 3; d++) { const j = k + d; if (j < 0 || j >= M) continue; const ww = gz(k, d, 1.5); x += ww * raw[j].cx; y += ww * raw[j].cy; w += ww; } return [x / w, Math.min(y / w, sc.rim - 0.5 * s)]; });
+  const R0 = raw.map((sc, k) => { const rel = sc.hull.map((p) => [p[0] - cen[k][0], p[1] - cen[k][1]]); return Array.from({ length: K }, (_, j) => rayToPolygon(rel, -Math.PI / 2 + angK(j))); });
+  // smoothed: the largest of +-1 stations, then a gaussian along (+-4) and across (+-2), never inside the raw section
+  const D = R0.map((row, k) => row.map((r, j) => Math.max(r, k > 0 ? R0[k - 1][j] : 0, k < M - 1 ? R0[k + 1][j] : 0)));
+  const R1 = R0.map((row, k) => row.map((r, j) => {
+    let acc = 0; let w = 0;
+    for (let d = -4; d <= 4; d++) { const q = k + d; if (q < 0 || q >= M) continue; for (let e = -2; e <= 2; e++) { const ww = gz(0, d, 2) * gz(0, e, 1); acc += ww * D[q][(j + e + K) % K]; w += ww; } }
+    return Math.max(r, acc / w) + pad;
+  }));
+  const rAt = (k, ph) => { const f = ((ph + Math.PI) / (2 * Math.PI)) * K; const j = Math.floor(f); const u = f - j; return R1[k][((j % K) + K) % K] * (1 - u) + R1[k][(((j + 1) % K) + K) % K] * u; };
+  const yAt = (k, ph) => cen[k][1] + rAt(k, ph) * Math.sin(-Math.PI / 2 + ph);
+  const xAt = (k, ph) => cen[k][0] + rAt(k, ph) * Math.cos(-Math.PI / 2 + ph);
+  // toward the throat the top line rises to the sides (PUMP_THROAT_K x^2), so the vamp's opening ends
+  // in a rounded U across the instep (a level cut there closed in one step: a straight edge with square
+  // corners, and the skin pushed through at them)
+  const rimAt = (k, x) => raw[k].rim + PUMP_THROAT_K * smooth01((raw[k].z / s - 5) / 4) * (x - cen[k][0]) ** 2 / s;
+  const reach = (k, sg) => {
+    const under = (ph) => yAt(k, ph) < rimAt(k, xAt(k, ph));
+    if (under(sg * Math.PI)) return Math.PI;
+    let lo = 0; let hi = Math.PI;
+    for (let q = 0; q < 30; q++) { const m = (lo + hi) / 2; if (under(sg * m)) lo = m; else hi = m; }
+    return (lo + hi) / 2;
   };
-  const slopeAt = (z) => {
-    const za = Math.max(z0, Math.min(z1, z));
-    const e = 0.25;
-    const lo = Math.max(z0, za - e); const hi = Math.min(z1, za + e);
-    return hi > lo ? (it.at(hi).c[1] - it.at(lo).c[1]) / (hi - lo) : 0;
-  };
-  const rows = [];
-  const steps = 34;
-  const cap = 6;
-  const ring = (k, z, scale, a) => {
-    const pts = [];
-    for (let i = 0; i <= N; i++) {
-      const ph = -a + (2 * a * i) / N; // 0 = straight down
-      // shapeXY angle: theta measured from +x; straight down is -PI/2 in the (x, y) plane
-      const th = -Math.PI / 2 + ph;
-      const c = Math.cos(th); const sn = Math.sin(th);
-      const e = 2 / k.n;
-      const x = Math.sign(c) * Math.pow(Math.abs(c), e);
-      const y = Math.sign(sn) * Math.pow(Math.abs(sn), e);
-      // (round 3) more clearance round the heel (the clay heel showed through the counter from behind)
-      const backK = 1 - smooth01((z - z0) / (5 * s));
-      const grow = 1.06 + PUMP_HEEL_GROW * backK; const pad = (0.2 + PUMP_HEEL_PAD * backK) * s;
-      // (CFA) the pad no longer shrinks with the back cap's rings (scale), and the cap runs deeper
-      // (PUMP_BACK_CM): the foot's own rounded heel, tilted down and back, showed through the
-      // counter from behind as pale blotches
-      const padS = pad * (0.6 + 0.4 * scale);
-      const dy = y * (k.b * grow * scale + padS);
-      // (CFA) each section tilts with the foot's own centre line, as the foot's loft does (its rings
-      // stand square to the tangent): square to +Z, the shell let the foot's tilted heel through at the
-      // back of the counter and above the heel pin (the pale blotches from behind)
-      pts.push([x * (k.a * grow * scale + padS), k.c[1] + dy - (y < 0 ? 0.05 * s : 0), z - slopeAt(z) * dy]);
-    }
-    return pts;
-  };
-  // back cap (the heel counter rounds over the back of the heel)
-  for (let q = cap - 1; q >= 1; q--) {
-    const phi = (q / cap) * (Math.PI / 2);
-    const k = it.at(z0);
-    // (CFA) the back cap closes over the top of the heel (the counter's notch ran on down the cap,
-    // and from behind the clay heel showed through it as a round pale blotch)
-    const aCap = alphaAt(z0) + (Math.PI - alphaAt(z0)) * smooth01((q / cap - 0.15) / 0.5);
-    rows.push(ring(k, z0 - PUMP_BACK_CM * s * Math.sin(phi), Math.cos(phi), aCap));
+  let zLeg = Infinity; for (const p of skin) if (!p[3] && p[1] < 9 * s) zLeg = Math.min(zLeg, p[2]);
+  const rows = raw.map((sc, k) => {
+    const aL = reach(k, -1); const aR = reach(k, 1);
+    return Array.from({ length: N + 1 }, (_, i) => {
+      const u = -1 + (2 * i) / N; const ph = u < 0 ? u * aL : u * aR; const a = -Math.PI / 2 + ph; const r = rAt(k, ph);
+      const x = cen[k][0] + r * Math.cos(a); return [x, Math.min(cen[k][1] + r * Math.sin(a), rimAt(k, x)), sc.z];
+    });
+  });
+  const secs = raw.map((sc, k) => ({ z: sc.z, cx: cen[k][0], cy: cen[k][1] }));
+  // the counter's back: behind the Achilles line every row is the section there, narrowed on an
+  // elliptical plan to the back of the skin at each height (the heel's back, and up at the top line the
+  // Achilles), so it hugs the leg at the top, rounds over the heel and under it (the cap's own slabs
+  // narrowed in steps: a ridged inset panel with a slit down it, standing off the leg as a block)
+  const kA = Math.max(0, raw.findIndex((sc) => sc.z >= zLeg));
+  const zA = raw[kA].z; const tA = rows[kA]; const cA = cen[kA][0];
+  const backAt = (y) => { let z = zA; for (const p of skin) if (Math.abs(p[1] - y) <= 0.35 * s && Math.abs(p[0] - cA) < 2.5 * s) z = Math.min(z, p[2]); return z - pad; };
+  const zE0 = tA.map((p) => backAt(p[1]));
+  const zE = zE0.map((z, i) => { let a = 0; let w = 0; for (let d = -5; d <= 5; d++) { const j = i + d; if (j < 0 || j > N) continue; const ww = Math.exp(-(d * d) / 8); a += ww * zE0[j]; w += ww; } return Math.min(z, a / w); });
+  // (every height narrows at the same pace, a quarter ellipse in plan from the section to its back
+  // point, so the rows never fold over one another where the back steps from the heel to the Achilles)
+  const nB = Math.max(6, kA);
+  const back = [];
+  for (let q = nB; q >= 1; q--) {
+    const ph = (q / nB) * (Math.PI / 2); const c = Math.cos(ph); const sn = Math.sin(ph);
+    back.push(tA.map((p, i) => [cA + (p[0] - cA) * c, p[1], zA - (zA - zE[i]) * sn]));
   }
-  for (let q = 0; q <= steps; q++) {
-    const z = z0 + ((z1 - z0) * q) / steps;
-    rows.push(ring(it.at(z), z, 1, alphaAt(z)));
-  }
-  for (let q = 1; q < cap; q++) {
-    const phi = (q / cap) * (Math.PI / 2);
-    const k = it.at(z1);
-    rows.push(ring(k, z1 + 1.0 * s * Math.sin(phi), Math.cos(phi), Math.PI));
-  }
+  rows.splice(0, kA);
+  const tipC = secs[M - 1]; const last = rows[rows.length - 1].map(() => [tipC.cx, tipC.cy, zMax + pad]);
+  const all = [...back, ...rows, last];
   const positions = []; const indices = [];
-  for (const r of rows) for (const p of r) positions.push(p[0], p[1], p[2]);
+  for (const r of all) for (const p of r) positions.push(p[0], p[1], p[2]);
   const W = N + 1;
-  for (let r = 0; r < rows.length - 1; r++) {
-    for (let i = 0; i < N; i++) {
-      const a = r * W + i; const b = a + 1; const c = a + W; const d = c + 1;
-      indices.push(a, c, b, b, c, d);
+  for (let r = 0; r < all.length - 1; r++) for (let i = 0; i < N; i++) {
+    const a = r * W + i; const b = a + 1; const c = a + W; const d = c + 1;
+    indices.push(a, c, b, b, c, d);
+  }
+  return { positions, indices };
+}
+
+/**
+ * (MP) In the pump, the bare instep meets the leg's end as two lofts crossing: the foot's top faces
+ * up and caught the key light, the leg's side faces out, and their crossing read as a torn pale
+ * edge at the ankle. Near the leg (within FOOT_LEG_BLEND cm of its section) the foot's normals turn
+ * towards the leg's own outward normal, so the two shade as one surface where they meet.
+ */
+/** (MP) the leg's keys in heels: it runs on 3.5 cm down into the foot, narrowing into the heel. */
+function heelLegKeys(st) {
+  const k = st.leg[0]; const t = k.t - 3.5 * st.s;
+  return [{ ...k, t, cy: t, a: k.a * 0.8, b: k.b * 0.86 }, ...st.leg];
+}
+const FOOT_LEG_BLEND = 3.0;
+const FOOT_UP_K = 0.55;
+function footLegNormals(geo, ranges, st) {
+  const P = geo.attributes.position.array; const N = geo.attributes.normal.array;
+  const legIt = makeInterpolator(heelLegKeys(st));
+  const W = FOOT_LEG_BLEND * st.s;
+  for (const r of ranges) {
+    if (r.name !== 'footR' && r.name !== 'footL') continue;
+    const sg = r.name === 'footR' ? 1 : -1;
+    for (let i = r.start; i < r.start + r.count; i++) {
+      const x = P[3 * i] * sg; const y = P[3 * i + 1]; const z = P[3 * i + 2];
+      const k = legIt.at(clamp(y, legIt.t0, legIt.t1));
+      const dx = x - k.c[0]; const dz = z - k.c[2];
+      const e = Math.hypot(dx / k.a, dz / k.b);
+      const d = (e - 1) * Math.min(k.a, k.b) + Math.max(0, legIt.t0 - y) * 0.6; // outside the leg's section (cm), and below its end
+      const w = 1 - smooth01(d / W);
+      // the bare instep faces up and caught the key light a tone paler than the leg: its normals lean
+      // to the horizontal a little everywhere (FOOT_UP_K), and fully to the leg's near it
+      { const ny = N[3 * i + 1] * FOOT_UP_K; const L0 = Math.hypot(N[3 * i], ny, N[3 * i + 2]) || 1; N[3 * i] /= L0; N[3 * i + 1] = ny / L0; N[3 * i + 2] /= L0; }
+      if (w <= 0) continue;
+      // the leg's own normal there: outward, tipped by its taper (it narrows into the foot)
+      let nx = dx / (k.a * k.a); let nz = dz / (k.b * k.b); const l = Math.hypot(nx, nz) || 1; nx = (nx / l) * sg; nz /= l;
+      const yc = clamp(y, legIt.t0 + 0.5, legIt.t1 - 0.5); const k0 = legIt.at(yc - 0.5); const k1 = legIt.at(yc + 0.5);
+      const ny = -((k1.a + k1.b) - (k0.a + k0.b)) / 2;
+      const a = w;
+      const X = N[3 * i] * (1 - a) + nx * a; const Y = N[3 * i + 1] * (1 - a) + ny * a; const Z = N[3 * i + 2] * (1 - a) + nz * a;
+      const L = Math.hypot(X, Y, Z) || 1; N[3 * i] = X / L; N[3 * i + 1] = Y / L; N[3 * i + 2] = Z / L;
     }
   }
-  const tip = positions.length / 3;
-  positions.push(0, it.at(z1).c[1], z1 + 1.0 * s);
-  const last = (rows.length - 1) * W;
-  for (let i = 0; i < N; i++) indices.push(last + i, tip, last + i + 1);
-  // (CFA) the back pole: the cap's last ring was left open, a hole at the very back of the counter
-  // with the clay heel showing through (the pale blotch on the heels from behind)
-  const back = positions.length / 3;
-  const kb = it.at(z0);
-  positions.push(0, kb.c[1], z0 - PUMP_BACK_CM * s);
-  for (let i = 0; i < N; i++) indices.push(i + 1, back, i);
-  return { positions, indices };
+  geo.attributes.normal.needsUpdate = true;
 }
 
 /**
@@ -1473,7 +1545,10 @@ export function makeMannequin(params = {}) {
   }));
   // legs on the trunk's angle map (so their top rings are the trunk's bottom ring); the left
   // leg is the mirror image of the right one, point for point
-  const legKeys = st.params.figure === 'gallery' ? st.leg.filter((k) => k.t >= 0.058 * st.H - 1e-6) : st.leg;
+  // (MP) in heels the leg runs on down into the foot, narrowing into the heel (its rounded end showed
+  // at the front of the ankle, over the instep, as a pale torn edge, and overhung the foot at the sides)
+  const legKeys = st.params.figure === 'gallery' ? st.leg.filter((k) => k.t >= 0.058 * st.H - 1e-6)
+    : st.heelCm > 0 ? heelLegKeys(st) : st.leg;
   const legIt = makeInterpolator(legKeys);
   const legR = loftPart(legKeys, {
     // (gallery: a flat, bevelled cut at the ankle; in heels a rounded end inside the shoe, so the leg is never an open tube)
@@ -1516,10 +1591,21 @@ export function makeMannequin(params = {}) {
   // (round 3) the pump: a shell over the foot in its own material (patent leather), cut low at
   // the instep (a pointed toe box, low sides, a heel counter), so the shoe reads as a pump with
   // a heel and a bare instep, never a bootie; the foot under it stays the form's own surface
-  const pump = st.heelCm > 0 && !gallery ? pumpShell(st) : null;
+  // (MP) the shell wraps the foot's own loft and the leg's end (in the right foot's local space)
+  const heels = st.heelCm > 0 && !gallery;
+  const footLoft = () => loftPart(st.foot, heels ? { segments: 48, step: 0.6, startCap: 0.9 * st.s, endCap: 0.9 } : { segments: LIMB_SEGMENTS, step: 1.5, startCap: 1.4, endCap: 0.9 });
+  let pump = null;
+  if (heels) {
+    const toR = (X, Z) => { const x = X - st.footX; const z = Z + 1.5 * st.s; const c = Math.cos(st.footToeOut); const sn = Math.sin(st.footToeOut); return [x * c - z * sn, x * sn + z * c]; };
+    const skin = [];
+    const fl = footLoft(); for (let i = 0; i < fl.positions.length; i += 3) skin.push([fl.positions[i], fl.positions[i + 1], fl.positions[i + 2], 1]);
+    for (let i = 0; i < legR.positions.length; i += 3) { if (legR.positions[i + 1] > 16 * st.s) continue; const [x, z] = toR(legR.positions[i], legR.positions[i + 2]); skin.push([x, legR.positions[i + 1], z, 0]); }
+    for (let y = legKeys[0].t; y < 16 * st.s; y += 0.5) { const k = legIt.at(y); for (let j = 0; j < 96; j++) { const ph = (j / 96) * TAU; const [x, z] = toR(k.c[0] + k.a * Math.cos(ph), k.c[2] + k.b * Math.sin(ph)); skin.push([x, y, z, 0]); } }
+    pump = pumpShell(st, skin);
+  }
   // Feet: loft in local space, then rotate (toe-out) and place under each ankle.
   for (const side of gallery ? [] : [1, -1]) {
-    const f = loftPart(st.foot, { segments: LIMB_SEGMENTS, step: 1.5, startCap: 1.4, endCap: 0.9 });
+    const f = footLoft();
     const ang = side * st.footToeOut;
     const ca = Math.cos(ang);
     const sa = Math.sin(ang);
@@ -1533,19 +1619,20 @@ export function makeMannequin(params = {}) {
     if (pump) {
       const sp = pump.positions.slice();
       for (let i = 0; i < sp.length; i += 3) {
-        const x = sp[i]; const z = sp[i + 2];
+        const x = side * sp[i]; const z = sp[i + 2]; // (MP) the left shell is the right one mirrored (the legs are)
         sp[i] = x * ca + z * sa + side * st.footX;
         sp[i + 2] = -x * sa + z * ca - 1.5 * st.s;
       }
       const ix = pump.indices.slice();
-      if (side < 0) { /* the mirrored foot keeps the same winding: the shell is placed, not mirrored */ }
+      if (side < 0) for (let i = 0; i < ix.length; i += 3) { const t = ix[i + 1]; ix[i + 1] = ix[i + 2]; ix[i + 2] = t; }
       extras.push({ name: side > 0 ? 'pumpR' : 'pumpL', material: 'shoe', positions: sp, indices: ix });
     }
     if (st.heelCm > 0) {
       // a slim heel pin under the heel of the pump, to the floor (drawn in brass, as an extra)
-      const hz = -3.2 * st.s; const hx = 0; // (PN -3.6 -> -3.2: under the slimmer heel)
+      // (MP) under the tucked-in heel, slimmer (a stiletto, 0.38 / 0.95 -> 0.28 / 0.78 cm)
+      const hz = -2.5 * st.s; const hx = 0; // (PN -3.6 -> -3.2: under the slimmer heel; MP -2.5)
       const X = hx * ca + hz * sa + side * st.footX; const Z = -hx * sa + hz * ca - 1.5 * st.s;
-      extras.push({ name: side > 0 ? 'heelR' : 'heelL', material: 'shoe', ...postPart([X, -st.heelCm, Z + 0.3], [X, 0.9 * st.s, Z], 0.38, 0.95, 16) });
+      extras.push({ name: side > 0 ? 'heelR' : 'heelL', material: 'shoe', ...postPart([X, -st.heelCm, Z + 0.25], [X, 1.1 * st.s, Z], 0.28, 0.78, 20) });
     }
   }
   if (st.heelCm > 0) liftCm = st.heelCm;
@@ -1608,6 +1695,7 @@ export function makeMannequin(params = {}) {
   }
   weldNormals(geo, ranges, ['torso', 'legR', 'legL'], st.crotchY);
   softHandTips(geo, ranges, st.s);
+  if (st.heelCm > 0 && !gallery) footLegNormals(geo, ranges, st);
   figureCavityAO(geo, ranges, st);
   figureHeadLift(geo, ranges, st);
   geo.computeBoundingBox();

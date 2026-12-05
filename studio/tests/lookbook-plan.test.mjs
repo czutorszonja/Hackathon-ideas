@@ -137,6 +137,8 @@ test('a capsule look (no Lode lookbook any more): the five shots, one signature,
   // the editorial pose by default; a shot that names its own pose (the stage's) keeps it
   assert.notDeepEqual(shotPose({ id: 'front', yawDeg: 0 }), { armAngleDeg: ARM_ANGLE_DEG, armFwdDeg: 0 });
   assert.deepEqual(shotPose({ id: 'front', yawDeg: 0, pose: { armAngleDeg: ARM_ANGLE_DEG, armFwdDeg: 0 } }), { armAngleDeg: ARM_ANGLE_DEG, armFwdDeg: 0 });
+  // (PS, from SHB) any pose a shot names is kept as given, also on a side view
+  assert.deepEqual(shotPose({ id: 'side', yawDeg: 90, pose: { armAngleDeg: 22, armFwdDeg: 0 } }), { armAngleDeg: 22, armFwdDeg: 0 });
 });
 
 test('the six capsule looks (config.js PRESETS): front, back, three-quarter, Pieces apart and a walk or turn, on the stage field and the clay figure', async () => {

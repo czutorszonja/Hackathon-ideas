@@ -256,6 +256,43 @@ The garment judge's fixes on the stage, re-rendered into every still. No test de
 - **Not changed in CE:** no site file, no test, no `standard.js`, `ux.js` or `base.css` copy, no
   `runtime/` file; `deploy/active-origins.json` still `"profile": "local"`.
 
+## Polish PS: Ask without a key, still-pose shoulder, mini and pump (5 Dec 2026)
+
+Three judged attempts squashed onto PN (SQ, SHA, MP); SHB (one arm pose for stage and stills) was
+not taken, because it would undo SHA's still-pose fix and change every shipped still's stance.
+
+- **Ask without an AI key (SQ):** a sentence sent from the Ask chat or a sample chip ("Make these
+  wide-leg trousers", typed "add the long sleeves") now runs the same sample walkthrough as the brief
+  box (`sampleFor(page)`, one shared instance per page, so undo takes back a whole request). The step
+  lines appear one at a time while the stage zips each piece off and on, then the reply, and once per
+  conversation a note with a link to the provider settings. A sentence the walkthrough does not know
+  gets one plain line and the settings open below it. From Home the sample goes on first and Create is
+  shown. On phones the sheet drops to half height during the change so the figure shows. With the
+  settings open the chat keeps a fixed height and the sheet scrolls; a band behind the sticky Close
+  keeps scrolled text from running through it. A refusal is said once. No key is read or stored.
+  At the close the band no longer writes the word "Ask" from CSS (style-rules: no words written by
+  CSS); while the phone sheet is at half height the real heading stays on the band beside Close.
+- **Shoulder in the still pose (SHA):** the crew top's cap seam parameter is the cap ring plane's own
+  t (one smooth family in any arm pose), the ease rises monotonically from the seam to the join, and
+  the cap's allowance lies 0.06 cm over the bodice (`SW_EDGE_CM`). In the 9 degree editorial pose the
+  stepped crescent, puff and peaked cap corner, the bright gash and the torn underarm flap with long
+  sleeves are gone; the stage pose is unchanged.
+- **Mini (MP):** worn alone the mini spreads from the hip by `miniSpread` (t^0.7 (1-t)^2.2: tangent at
+  the hip, a soft convex A-line, side line bowing 0.30 cm off its chord where MI2's was straight),
+  with shallower flutes (0.6 cm), a 3 cm blend into the hip and the hem turned under all round, more at
+  the sides (rounded corners in every view, no step at the side seam). Lengths on the mini unchanged.
+- **Pump (MP):** a sleek closed pump: the shell is wrapped round the foot and leg skin on a fixed angle
+  grid 0.24 cm off it, cut along a smooth top line (`PUMP_RIM` / `pumpRimAt`, soft U throat); the
+  counter behind the leg follows the heel's own back line (no balloon, no stacked ridges); slimmer
+  stiletto.
+- **Tests:** new `pump.test.mjs` (counter width and setback, top-line smoothness, stiletto tip);
+  `tailor-hang` MI2 test: "never narrows" now stops 3 cm above the hem (the deliberate turn-under)
+  with new bounds on the turn-under (0.05-0.4 cm) and the side-line bow (0.2-0.8 cm); `ux-kit` and
+  `sample-walkthrough` cover the no-key chat; `lookbook-plan` gains SHB's assertion that a shot naming
+  its own pose keeps it. No test deleted or weakened.
+- **Images:** hero stills, How it works, the 47 grid, flats, the six looks and the Pipacs / Kavics
+  piece cards re-rendered under the same names; `stills.json` byte counts and `IMAGES.md` refreshed.
+
 ## Panel fixes PN: shoulder and mini (5 Dec 2026)
 
 Two judged winners from a panel of attempts (SH1-SH3 shoulder, MI1-MI2 mini), squashed onto FU2.
