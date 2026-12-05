@@ -59,7 +59,7 @@ test('the headline and its sub-line (BUILD-CAPSULE §1.1)', () => {
   assert.match(HOME, /<p class="loop-end" aria-hidden="true">12 pieces\.<br>47 garments\.<\/p>/);
 });
 
-test('the 47: corner "12 pieces", 5 tops down, 7 lowers across, 35 inner cells, each named by the §1.5 rule with its pieces', async () => {
+test('the 47: corner "Top ↓ · Lower →", 5 tops down, 7 lowers across, 35 inner cells, each named by the §1.5 rule with its pieces', async () => {
   assert.equal(C.GRID_TOPS.length, 5);
   assert.equal(C.GRID_LOWERS.length, 7);
   assert.equal(C.garmentCount(), 47);
@@ -68,7 +68,7 @@ test('the 47: corner "12 pieces", 5 tops down, 7 lowers across, 35 inner cells, 
   assert.equal(await buildHome({ root: ROOT }), HTML, 'index.html capsule blocks are out of date: run node scripts/build-collection.mjs');
   const grid = section(/<section class="home-grid wrap" id="garments"[\s\S]*?<\/section>/);
   const table = /<table class="g47">[\s\S]*?<\/table>/.exec(grid)[0];
-  assert.match(table, /<thead><tr><th scope="col" class="g47-corner"><span>12 pieces<\/span><\/th>/);
+  assert.match(table, /<thead><tr><th scope="col" class="g47-corner"><span>Top ↓ · Lower →<\/span><\/th>/);
   const thead = /<thead>[\s\S]*?<\/thead>/.exec(table)[0];
   const tbody = /<tbody>[\s\S]*?<\/tbody>/.exec(table)[0];
   const rows = [...tbody.matchAll(/<tr>([\s\S]*?)<\/tr>/g)].map((m) => m[1]);

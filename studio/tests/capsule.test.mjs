@@ -370,7 +370,7 @@ test("the shelf rows: every piece has a row; Swap names the worn piece of its ki
   assert.equal(bad.ok, false);
   assert.match(bad.reason, /can't be swapped/);
   const ok = pg.assemble({ do: "swap", piece: "n-wide", with: "n-trouser" });
-  assert.equal(ok.message, "Same shorts, new legs. Slim ankle legs in place of Wide legs, at the same zip.");
+  assert.equal(ok.message, "Same shorts, new legs. Slim ankle legs in place of the wide legs, at the same zip.");
 });
 
 test("removing a base takes its extensions to the shelf, said in one line; an attach and a remove tell the stage what slid", () => {
@@ -379,7 +379,7 @@ test("removing a base takes its extensions to the shelf, said in one line; an at
   pg.assemble({ do: "attach", piece: "n-midi" });
   assert.deepEqual(pg.assemblyMotion && [pg.assemblyMotion.attach, pg.assemblyMotion.remove, pg.assemblyMotion.version], [["n-midi"], [], pg.version]);
   const r = pg.assemble({ do: "remove", piece: "n-mini" });
-  assert.equal(r.message, "Mini is off, and the midi length with it. They wait under Can attach.");
+  assert.equal(r.message, "Mini is off, and the midi length with it. Find them under Can attach.");
   assert.deepEqual(r.changed.sort(), ["n-midi", "n-mini"]);
   assert.ok(["n-mini", "n-midi"].every((u) => pg.available.some((m) => m.uid === u)));
   assert.deepEqual([pg.assemblyMotion.attach, pg.assemblyMotion.remove.sort()], [[], ["n-midi", "n-mini"]]);
@@ -392,5 +392,5 @@ test("removing a base takes its extensions to the shelf, said in one line; an at
   // a plural base: "Shorts are off, and the … with them"
   const q = page();
   q.usePreset("bermudas");
-  assert.match(q.assemble({ do: "remove", piece: "n-shorts" }).message, /^Shorts are off, and the .+ legs with them\. They wait under Can attach\.$/);
+  assert.match(q.assemble({ do: "remove", piece: "n-shorts" }).message, /^Shorts are off, and the .+ legs with them\. Find them under Can attach\.$/);
 });

@@ -104,7 +104,20 @@ def cutout(uid, face):
         d.paste(0, (im.width // 2, 0, im.width, im.height))
     mask = d.point(lambda v: 0 if v < 10 else min(255, (v - 10) * 10)).filter(ImageFilter.MinFilter(3)).filter(ImageFilter.GaussianBlur(0.7))
     box = mask.point(lambda v: 255 if v > 40 else 0).getbbox()
-    rgba = im.copy()
+    rgba = im.convert('RGB')
+    # (CFA) despill the soft edge (the teal stage's cyan excess over red, past 8, out of g and b)
+    edge = mask.point(lambda t: 255 if t < 250 else 0).filter(ImageFilter.MaxFilter(7))
+    r, g, b = rgba.split()
+    R, G, B, E = list(r.getdata()), list(g.getdata()), list(b.getdata()), list(edge.getdata())
+    for i, e in enumerate(E):
+        if e:
+            x = min(G[i], B[i]) - R[i] - 8
+            if x > 0:
+                G[i] -= x
+                B[i] -= x
+    g.putdata(G)
+    b.putdata(B)
+    rgba = Image.merge('RGB', (r, g, b))
     rgba.putalpha(mask)
     return rgba.crop(box) if box else rgba, box
 

@@ -44,6 +44,7 @@
 .ed-card-name { margin: var(--space-1) 0 0; font-size: var(--fs-sub); }
 .ed-card-name a { color: var(--ink); text-decoration: none; }
 .ed-card-name a:hover { text-decoration: underline; }
+.ed-card-meta { margin: 2px 0 0; color: var(--ink-2); font-size: var(--fs-small, .875rem); }
 .ed-try { display: inline-flex; align-items: center; min-height: 44px; width: fit-content; font-weight: 500; }
 @media (min-width: 700px) { .ed-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-7) var(--space-5); } }
 

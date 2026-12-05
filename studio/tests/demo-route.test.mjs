@@ -4,7 +4,7 @@
 // the top and sleeves reversed to Ink (the dress), pieces apart, the skirt swapped for trousers, the
 // slim legs swapped for wide legs, saved as "Weekend", changed, and Weekend reopened with the same
 // pieces and faces. At each step the garment's name (page.garmentLabel, copy.js lookName, §1.5) is
-// the one §1.8 lists, every reply is labelled "Prepared example", and each turn stays within 8 calls.
+// the one §1.8 lists, every reply begins "Without an AI key", and each turn stays within 8 calls.
 // Run from the repository root: node --test "studio/tests/demo-route.test.mjs"
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -70,7 +70,7 @@ test("the no-key demo route, Tee + mini to Long-sleeve wide-leg jumpsuit, saved 
     const r = s.say(sentence);
     assert.equal(r.handled, true, sentence);
     assert.equal(r.label, "Prepared example", sentence);
-    assert.ok(r.reply.startsWith("Prepared example: "), `${sentence}: ${r.reply}`);
+    assert.ok(r.reply.startsWith("Without an AI key: "), `${sentence}: ${r.reply}`);
     assert.ok(r.steps.length && r.steps.every((x) => x.ok), `${sentence}: ${JSON.stringify(r.steps)}`);
     assert.deepEqual(calls.slice(n), made, sentence);
     assert.ok(made.length <= 8, sentence);
@@ -83,7 +83,7 @@ test("the no-key demo route, Tee + mini to Long-sleeve wide-leg jumpsuit, saved 
       assert.equal(APART.label(page.counter().worn), "4 pieces");
     }
   }
-  assert.equal(s.say("make these wide-leg trousers").reply, "Prepared example: The Wide legs are already on.");
+  assert.equal(s.say("make these wide-leg trousers").reply, "Without an AI key: The Wide legs are already on.");
   // the slim legs, the mini and its length wait under Can attach, ready to go back on
   for (const uid of ["n-trouser", "n-mini", "n-midi"]) assert.ok(page.availableRows().some((q) => q.uid === uid), uid);
   // the §1.8 reply for the assistant's new-shape beat
@@ -91,18 +91,18 @@ test("the no-key demo route, Tee + mini to Long-sleeve wide-leg jumpsuit, saved 
   assert.equal(wide.steps.length, 2, "undo takes back both calls of the new shape");
   assert.equal(label(page), "Long-sleeve jumpsuit");
   const again = s.say("make these wide-leg trousers");
-  assert.equal(again.reply, "Prepared example: Same shorts, new legs: I unzipped the slim ankle legs and zipped on the wide legs.");
+  assert.equal(again.reply, "Without an AI key: Same shorts, new legs: I unzipped the slim ankle legs and zipped on the wide legs.");
   assert.equal(label(page), "Long-sleeve wide-leg jumpsuit");
   const final = worn(page);
 
   // save as Weekend, wear something else, reopen Weekend: the same pieces and faces return
   let r = s.say("save it as Weekend");
-  assert.equal(r.reply, "Prepared example: Saved as Weekend. Reopen it from Your looks, or say \"open Weekend\".");
+  assert.equal(r.reply, "Without an AI key: Saved as Weekend. Reopen it from Your looks, or say \"open Weekend\".");
   assert.deepEqual(page.savedLooks().map((x) => x.name), ["Weekend"]);
   r = s.say("make it a midi");
   assert.equal(label(page), "Long-sleeve midi dress", "the shorts and legs off, the mini and midi length on");
   r = s.say("open Weekend");
-  assert.equal(r.reply, "Prepared example: Opened Weekend: its pieces, faces and what is zipped on, as saved.");
+  assert.equal(r.reply, "Without an AI key: Opened Weekend: its pieces, faces and what is zipped on, as saved.");
   assert.deepEqual(worn(page), final);
   assert.equal(label(page), "Long-sleeve wide-leg jumpsuit");
   assert.equal(r.look, "Long-sleeve wide-leg jumpsuit");
@@ -119,6 +119,6 @@ test("the walkthrough lists the route's sentences, and each one is answered with
   for (const t of WALKTHROUGH.sentences) {
     const r = s.say(t);
     assert.equal(r.handled, true, t);
-    assert.ok(r.reply.startsWith("Prepared example: "), t);
+    assert.ok(r.reply.startsWith("Without an AI key: "), t);
   }
 });

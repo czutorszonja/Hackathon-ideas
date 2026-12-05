@@ -119,7 +119,7 @@ const OPTIONAL_KEYS = ["upperArm", "thigh", "backLength", "armLength"];
 // the studio cloth the page offers (BUILD-CAPSULE §1.2): the capsule palette, plain matte crepe
 const CLOTH_COLOURS = ["black", "pearl", "caramel", "oxblood"];
 const CLOTH_PRINTS = ["plain"];
-const MATTE_REVERSE = "Finished view: Matte shows every piece in one grey, so the second face would not show.";
+const MATTE_REVERSE = "Colour view: Clay shows every piece in one grey, so the second face would not show.";
 // pieces shown per designer before "More from …"
 const COLLECTIVE_FIRST = 3;
 // the ready-made outfits' button words (config.js keeps the full labels the assistant reads)
@@ -225,6 +225,7 @@ export class PageView {
     const rebuild = (c, k, b) => this.rebuild(c, k, b);
     this.dock = new DesignDock(this.page, {
       setMsg: (n, t, k) => this.setMsg(n, t, k),
+      outfitMsg: (n, t, k) => this.outfitMsg(n, t, k),
       rebuild,
       onCreated: (how) => this.onCreated(how),
       onSample: () => this.render(),
@@ -256,9 +257,14 @@ export class PageView {
     this.bindEngine();
     this.bindFabric();
     this.renderStatic();
-    this.restoreWork();
+    const restored = this.restoreWork();
     const asked = this.lookFromUrl();
-    this.sampleFromUrl();
+    const sampled = this.sampleFromUrl();
+    // the nav's Create link on a first visit (nothing kept in this tab, nothing asked for in the
+    // address, nothing done yet) opens the capsule sample, so the puzzle (pieces, Can attach, the
+    // counter, Pieces apart) is there at once. A bare #create address keeps the brief-first creator.
+    this.fresh = !restored && !asked && !sampled;
+    this.bindNavSample();
     this.page.onChange(() => { this.render(); this.saveSoon(); });
     this.render();
     this.lazyPreview();
@@ -309,14 +315,49 @@ export class PageView {
     return r.ok;
   }
 
+  /**
+   * The nav's Create link (views.js marks its press with html[data-open-sample]) opens the capsule
+   * sample while the visitor has done nothing yet: at boot (the press that started the Studio) or
+   * on a later press. Any press or key inside the page first ends that.
+   */
+  bindNavSample() {
+    const html = document.documentElement;
+    const take = () => {
+      if (html.dataset.openSample !== "1") return;
+      delete html.dataset.openSample;
+      if (!this.fresh) return;
+      this.fresh = false;
+      this.openSample();
+    };
+    take();
+    const main = document.querySelector("main");
+    if (main) for (const type of ["pointerdown", "keydown"]) main.addEventListener(type, () => { this.fresh = false; }, { capture: true, passive: true });
+    document.addEventListener("click", (e) => {
+      const a = e.target && e.target.closest ? e.target.closest('a[data-nav="create"]') : null;
+      if (a) take();
+    });
+  }
+
+  /** The capsule sample on the figure, in sample mode (as Try the sample), unless it already is. */
+  openSample() {
+    if (this.page.sample && this.page.sample.active) return false;
+    if (typeof this.page.loadSample !== "function") return false;
+    if (this.dock && typeof this.dock.createSample === "function") { this.dock.createSample(); return true; }
+    const r = this.page.loadSample("capsule");
+    if (r && r.ok) this.onCreated("sample");
+    return !!(r && r.ok);
+  }
+
   // ----- the visitor's work, kept in this tab (Back or a reload finds it as it was) -----
+  /** Put back what this tab kept; true when there was work to put back. */
   restoreWork() {
     const snap = keep.loadState();
     keep.tidyUp();
-    if (!snap) return;
+    if (!snap) return false;
     const r = this.page.restore(snap);
-    if (!r.ok) return;
+    if (!r.ok) return false;
     if (r.wantsScanBody) this.restoreScan();
+    return true;
   }
 
   /** Measure the kept scan file again (it stays on the device) and show it in the preview, as before. */
@@ -923,6 +964,70 @@ export class PageView {
       if (!on) this.pieces.restage();
     });
     $("#pieces-apart").addEventListener("click", () => this.setApart($("#pieces-apart").getAttribute("aria-pressed") !== "true"));
+    $("#grows").addEventListener("click", () => this.setGrows($("#grows").getAttribute("aria-pressed") !== "true"));
+    $("#grows-panel").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-grows]");
+      if (b) this.setGrowsSetting(b.dataset.grows);
+    });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && this.grows) { this.setGrows(false); $("#grows").focus(); } });
+  }
+
+  /**
+   * Grows with you (BUILD-CAPSULE §1.6 4-5): the camera goes close on the adjusters (the waist tabs,
+   * the side of the top), the figure is shown taken in or let out by 5 cm a side, and a close-up of
+   * the side lacing (drawn only here; the full shots conceal it) sits in the panel. Tap again, or
+   * Esc, to go back to the angle and the figure as they were.
+   */
+  setGrows(on) {
+    const ctl = this.page.previewController;
+    const can = !!ctl && typeof ctl.setView === "function";
+    const open = !!on && can;
+    const was = !!this.grows;
+    this.grows = open;
+    $("#grows").setAttribute("aria-pressed", String(open));
+    $("#grows-panel").hidden = !open;
+    if (open && !was) {
+      if (this.apart) this.setApart(false, { quiet: true });
+      this.caption("");
+      this.growsBefore = { shot: this.shot || "front", change: this.page.preview.bodyChangeCm || 0 };
+      try { ctl.setView("adjusters"); } catch (err) { console.error(err); }
+      this.setGrowsSetting("in");
+    } else if (!open && was) {
+      clearTimeout(this.growsTimer);
+      const before = this.growsBefore || { shot: "front", change: 0 };
+      this.growsBefore = null;
+      try { this.page.setPreview({ bodyChangeCm: before.change }); } catch { /* the figure stays as it is */ }
+      this.setShot(before.shot);
+    }
+    this.renderTools();
+    this.renderHotspot(this.page.getState());
+  }
+
+  /** Taken in ("in") or let out ("out"): the figure 5 cm smaller or larger a side, the adjusters following. */
+  setGrowsSetting(which) {
+    if (!this.grows) return;
+    const out = which === "out";
+    for (const b of $$("#grows-panel [data-grows]")) b.setAttribute("aria-pressed", String((b.dataset.grows === "out") === out));
+    this.growsSetting = out ? "out" : "in";
+    try { this.page.setPreview({ bodyChangeCm: out ? 5 : -5 }); } catch (err) { console.error(err); }
+    // the close-up of the lacing, drawn after the figure has its new size (only with a top on)
+    clearTimeout(this.growsTimer);
+    const fig = $("#grows-closeup");
+    const ctl = this.page.previewController;
+    const top = this.page.modules.some((m) => m.kind === "bodice");
+    if (!top || !ctl || typeof ctl.renderShot !== "function" || ctl.isWebGLAvailable === false) { fig.hidden = true; return; }
+    const token = (this.growsToken = (this.growsToken || 0) + 1);
+    this.growsTimer = setTimeout(() => {
+      if (token !== this.growsToken || !this.grows) return;
+      let url = null;
+      try { ctl.flush?.(); // from a little in front of the side, the arm lifted clear, so the cord and eyelets read
+        url = ctl.renderShot({ yawDeg: 65 }, { lacing: true, closeup: "side-lacing", pose: { armAngleDeg: 45 }, w: 480, h: 480, type: "image/jpeg", quality: 0.8 }); } catch (err) { console.error(err); url = null; }
+      if (!url || typeof url !== "string") { fig.hidden = true; return; }
+      $("#grows-img").src = url;
+      $("#grows-img").alt = `The side lacing, ${out ? "let out" : "taken in"}`;
+      $("#grows-cap").textContent = `Side lacing, ${out ? "let out" : "taken in"}`;
+      fig.hidden = false;
+    }, 120);
   }
 
   /**
@@ -938,12 +1043,14 @@ export class PageView {
     const open = !!on && can;
     const was = !!this.apart;
     this.apart = open;
+    if (open && this.grows) this.setGrows(false);
     btn.setAttribute("aria-pressed", String(open));
     clearTimeout(this.apartTimer);
     if (!open) $("#stage-labels").replaceChildren();
     // the label above the figure says "4 pieces"; the caption line is cleared (it would cover a tag)
     if (!quiet) this.caption("");
     this.renderStageLabel(this.page.getState());
+    this.renderHotspot(this.page.getState());
     if (!can || (!open && !was)) return Promise.resolve([]);
     const token = (this.apartToken = (this.apartToken || 0) + 1);
     let p;
@@ -1022,6 +1129,15 @@ export class PageView {
   /** The visitor's angle: the page keeps it when it can (the assistant reads it); the stage frames it. */
   setShot(shot) {
     const ctl = this.page.previewController;
+    if (this.grows && this.growsBefore) {
+      // a new angle closes Grows with you; the figure goes back to its size
+      const before = this.growsBefore;
+      this.growsBefore = null;
+      this.grows = false;
+      $("#grows").setAttribute("aria-pressed", "false");
+      $("#grows-panel").hidden = true;
+      try { this.page.setPreview({ bodyChangeCm: before.change }); } catch { /* as it is */ }
+    }
     this.shot = shot;
     this.closeup = shot === "closeup";
     let r = null;
@@ -1031,6 +1147,7 @@ export class PageView {
     else if (ctl && typeof ctl.setView === "function" && shot !== "closeup") ctl.setView(shot);
     void r;
     this.renderTools();
+    this.renderHotspot(this.page.getState());
   }
 
   /** Matte or Finished (the stage's material); view state, kept until the visitor clicks the other. */
@@ -1063,7 +1180,8 @@ export class PageView {
 
   /** The toolbar's pressed states and the chips that come and go (Show joins, Matte or Finished). */
   renderTools() {
-    const shot = this.shot || "front";
+    // while Grows with you is open the camera is on the adjusters, not on one of the three angles
+    const shot = this.grows ? null : this.shot || "front";
     for (const b of $$("#stage-tools [data-shot]")) b.setAttribute("aria-pressed", String(b.dataset.shot === shot));
     for (const b of $$("#stage-tools [data-material]")) b.setAttribute("aria-pressed", String(b.dataset.material === this.material));
     const ctl = this.page.previewController;
@@ -1078,6 +1196,13 @@ export class PageView {
     const pa = $("#pieces-apart");
     pa.hidden = !apartOk;
     if (!apartOk && this.apart) this.setApart(false, { quiet: true });
+    // Grows with you: a capsule outfit with an adjuster (a top's side lacing, a base's waist tabs)
+    const mods = this.page.modules;
+    const growsOk = !!ctl && typeof ctl.setView === "function" && !!this.resultNow && !this.page.preview.outline
+      && typeof this.page.isCapsuleOutfit === "function" && this.page.isCapsuleOutfit()
+      && mods.some((m) => ["bodice", "skirt-base", "shorts-base"].includes(m.kind));
+    $("#grows").hidden = !growsOk;
+    if (!growsOk && this.grows) this.setGrows(false);
   }
 
   /** Load the 3D preview now (it says so in the stage while it loads). */
@@ -1220,13 +1345,20 @@ export class PageView {
     const BASE = { "skirt-length": "skirt-base", "trouser-leg": "shorts-base", sleeve: "bodice" };
     const q = asm.available.find((x) => x.ok !== false && BASE[x.kind] && asm.pieces.some((p) => p.kind === BASE[x.kind] && p.shownIn3D !== false));
     const base = q ? asm.pieces.find((p) => p.kind === BASE[q.kind] && p.shownIn3D !== false) : null;
-    const uid = q && base && this.resultNow && !st.preview.outline ? q.uid : null;
+    // shown in the Front view only (from the side or back it would float off the figure), and not
+    // while the pieces are apart or the adjusters are close up
+    const front = (this.shot || "front") === "front";
+    const uid = q && base && this.resultNow && !st.preview.outline && front && !this.apart && !this.grows ? q.uid : null;
     const key = uid ? `${uid}|${base.uid}|${q.kind}` : null;
     if (key !== this.hotspotKey) {
       this.hotspotKey = key;
       this.hotspotUid = uid;
       this.hotspotAt = uid ? { uid: base.uid, id: `join:${q.kind}` } : null;
-      $("#stage-hotspots").replaceChildren(uid ? el("button", { type: "button", class: "hotspot", dataset: { hotspot: uid }, hidden: true, text: `${q.name} attaches here` }) : "");
+      // a pair takes the plural ("Long sleeves attach here"); the phone shows the short label
+      const many = /s$/i.test(q ? q.name : "") && !/ss$/i.test(q ? q.name : "");
+      const words = uid ? `${q.name} ${many ? "attach" : "attaches"} here` : "";
+      $("#stage-hotspots").replaceChildren(uid ? el("button", { type: "button", class: "hotspot", dataset: { hotspot: uid }, hidden: true, "aria-label": words },
+        el("span", { class: "hs-long", text: words }), el("span", { class: "hs-short", "aria-hidden": "true", text: "Zips on here" })) : "");
     }
     if (uid) this.placeHotspot();
   }
@@ -1240,14 +1372,41 @@ export class PageView {
     const a = all.find((x) => x.uid === at.uid && x.id === at.id && x.visible);
     if (!a) { b.hidden = true; return; }
     b.hidden = false;
-    // the pill's dot sits on the zip (the dot's centre is 16 px in from the pill's left edge); the
-    // pill stays inside the stage, sliding left only when the zip is near its right edge
+    // the pill's dot sits on the zip (the dot's centre is 16 px in from the pill's near edge). A zip
+    // left of the stage's middle runs the label leftwards, a zip right of it rightwards, so the label
+    // lies outside the arm, not across the shoulder; the pill stays inside the stage
     const box = b.parentElement ? b.parentElement.clientWidth : 0;
-    const w = b.offsetWidth || 0;
-    const left = box && w ? Math.max(8, Math.min(a.x - 16, box - w - 8)) : a.x - 16;
-    b.style.transform = "translate(0, -50%)";
-    b.style.left = `${left}px`;
-    b.style.top = `${a.y}px`;
+    const put = (flip) => {
+      b.classList.toggle("is-flip", flip);
+      const w = b.offsetWidth || 0;
+      const want = flip ? a.x + 16 - w : a.x - 16;
+      const left = box && w ? Math.max(8, Math.min(want, box - w - 8)) : want;
+      b.style.transform = "translate(0, -50%)";
+      b.style.left = `${left}px`;
+      b.style.top = `${a.y}px`;
+    };
+    // a label that would run under the stage's own buttons (Show joins, Grows with you: on a phone
+    // they sit over the shoulder) runs the other way; if both ways are covered, only the dot shows
+    b.classList.toggle("is-dot", false);
+    const flip = !!box && a.x < box / 2;
+    put(flip);
+    if (this.hotspotCovered(b)) {
+      put(!flip);
+      if (this.hotspotCovered(b)) { b.classList.toggle("is-dot", true); put(flip); }
+    }
+  }
+
+  /** True when the hotspot pill overlaps a visible stage button. */
+  hotspotCovered(b) {
+    if (typeof b.getBoundingClientRect !== "function") return false;
+    const r = b.getBoundingClientRect();
+    if (!r.width) return false;
+    const doc = b.ownerDocument;
+    return [...doc.querySelectorAll(".stage-chips button, .stage-chips a")].some((el) => {
+      if (el.hidden || el.closest("[hidden]")) return false;
+      const o = el.getBoundingClientRect();
+      return o.width > 0 && r.left < o.right && r.right > o.left && r.top < o.bottom && r.bottom > o.top;
+    });
   }
 
   /**

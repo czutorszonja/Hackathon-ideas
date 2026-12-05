@@ -81,7 +81,8 @@ test("Ask is one word everywhere: the Studio's panel heading, its one line and t
   assert.doesNotMatch(await read("studio/css/ask.css"), /:is\(\.panel-head p,/);
   const site = await read("studio/site.js");
   const greeting = /static GREETING = "([^"]*)";/.exec(site)[1];
-  assert.match(greeting, /^Hello\. I can change this look/);
+  assert.match(greeting, /^Hello\. I can zip pieces on and off this look, change a length or the legs, or turn a piece inside out to its second colour/);
+  assert.ok(!greeting.includes("make it black"), "the greeting leads with the puzzle, not a recolour (UX item 10)");
   assert.ok(!greeting.includes("Ask for a change to this look"), "the greeting does not repeat the panel's line");
   assert.doesNotMatch(greeting, /SZUGAR × |basket/);
   for (const rel of ["studio/agent-manifest.json", "fabric-shop/agent-manifest.json", "designers/pipacs/agent-manifest.json", "designers/kavics/agent-manifest.json"]) {
@@ -116,7 +117,7 @@ test("the pattern line reads as what is ready (copy.js patternLine), in the Stud
 
 test("empty states and the sample's edit placeholder say what to do next", async () => {
   const dock = await read("studio/js/design-dock.js");
-  assert.match(dock, /placeholderEdit: "For example: make it black"/, "an edit the prepared example can make");
+  assert.match(dock, /placeholderEdit: "For example: add the long sleeves"/, "an edit the sample look can make with no AI key");
   assert.match(dock, /labelEdit: "Describe a change"/);
   const pieces = await read("studio/js/pieces-panel.js");
   assert.match(pieces, /empty: "No pieces yet\. Describe a look or try a sample brief\."/);

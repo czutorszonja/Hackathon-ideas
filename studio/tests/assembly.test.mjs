@@ -36,7 +36,7 @@ test("the prepared example: Tee + mini on the sample figure, the other ten piece
   assert.deepEqual(p.available.map((m) => m.uid), CAPSULE_PIECES.map((x) => x.uid).filter((u) => u !== "n-tee" && u !== "n-mini"));
   assert.deepEqual(p.available.map((m) => p.nameOf(m)), ["Waistcoat", "Long sleeves", "Elbow sleeves", "Bell sleeves", "Knee length", "Midi length", "Shorts", "Knee legs", "Slim ankle legs", "Wide legs"]);
   assert.equal(p.getState().look.name, SAMPLE.lookName);
-  assert.deepEqual(p.status(), { mode: STATUS.sample, body: STATUS.sampleFigure, text: "Prepared example · Sample figure", sample: true });
+  assert.deepEqual(p.status(), { mode: STATUS.sample, body: STATUS.sampleFigure, text: "Sample look · no AI key needed", sample: true });
   assert.equal(p.sample.active, true);
   // every capsule piece has two faces in matte crepe: the crew top Pearl out, the mini Ink out
   assert.ok([...p.modules, ...p.available].every((m) => m.reversible === true));
@@ -92,7 +92,7 @@ test("attach long sleeves, reverse, swap a length, remove and undo all go throug
   assert.equal(r.ok, true);
   assert.deepEqual(r.changed, ["n-midi", "n-knee"]);
   assert.equal(r.message, ASSEMBLY.swap("Midi length", "Knee length", "skirt-length"));
-  assert.equal(r.message, "Same mini, new length. Knee length in place of Midi length, at the same zip.");
+  assert.equal(r.message, "Same mini, new length. Knee length in place of the midi length, at the same zip.");
   assert.deepEqual(uids(p), ["n-tee", "n-mini", "n-sleeves", "n-knee"], "swapped at the same place");
   assert.ok(p.available.some((m) => m.uid === "n-midi" && m.faceOut === "side2"), "the swapped-out length keeps its face");
 
@@ -142,7 +142,7 @@ test("swapping the crew top for the waistcoat takes the sleeves off: the waistco
   assert.deepEqual(uids(p), ["n-waistcoat", "n-mini"], "no sleeves left on a top without a sleeve zip");
   assert.ok(p.available.some((m) => m.uid === "n-sleeves") && p.available.some((m) => m.uid === "n-tee"), "the sleeves and the crew top wait under Can attach");
   assert.deepEqual(r.changed, ["n-tee", "n-waistcoat", "n-sleeves"]);
-  assert.equal(r.message, `${ASSEMBLY.swap("Crew top", "Waistcoat")} ${ASSEMBLY.swapOff("Waistcoat", ["Long sleeves"])}`);
+  assert.equal(r.message, `${ASSEMBLY.swap("Crew top", "Waistcoat", "bodice")} ${ASSEMBLY.swapOff("Waistcoat", ["Long sleeves"], "sleeve")}`);
   assert.match(r.message, /Long sleeves came off/);
   // a swap back keeps what the new top can carry, and undo puts the sleeves back on the crew top
   assert.equal(p.assemble({ do: "undo" }).ok, true);
@@ -287,7 +287,7 @@ test("piecesInLook: rows with faces, joins, Can attach with reasons and only the
   assert.equal(st.assembly.pieces.length, 3);
   assert.deepEqual(st.assembly.available.map((a) => a.name), ["Waistcoat", "Elbow sleeves", "Bell sleeves", "Knee length", "Midi length", "Shorts", "Knee legs", "Slim ankle legs", "Wide legs"]);
   assert.equal(st.assembly.canUndo, true);
-  assert.equal(st.assembly.status.text, "Prepared example · Sample figure");
+  assert.equal(st.assembly.status.text, "Sample look · no AI key needed");
   assert.equal(st.outfit.modules[2].faceOut, "side2");
   // the waistcoat provides no sleeve join, so it lists none
   p.assemble({ do: "remove", piece: "Crew top" });

@@ -21,7 +21,7 @@ export class AssistantMount {
   /**
    * The first chat message: what the assistant can do here.
    */
-  static GREETING = "Hello. I can change this look, such as “make it black”, or design a new one from your words or photos. If you allow it, I can ask Pipacs or Kavics for pieces in your band and The Remnant Room for cloth; anything added to a bag there is confirmed by you in that site's own window.";
+  static GREETING = "Hello. I can zip pieces on and off this look, change a length or the legs, or turn a piece inside out to its second colour, such as “make these wide-leg trousers”; I can also design a new one from your words or photos. If you allow it, I can ask Pipacs or Kavics for pieces in your band and The Remnant Room for cloth; anything added to a bag there is confirmed by you in that site's own window.";
 
   /**
    * The confirmation dialog's words for each irreversible action. Name each button after

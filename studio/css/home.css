@@ -52,6 +52,15 @@
 }
 
 /* ---- section heads ---- */
+/* the four ideas under the sub-line, as one quiet strip */
+.home-ideas { display: flex; flex-wrap: wrap; gap: 6px 8px; margin: 0; padding: 0; list-style: none; }
+.home-ideas li { display: inline-flex; align-items: center; min-height: 32px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: var(--r-pill); color: var(--ink); font-size: var(--fs-small); font-weight: 500; }
+@media (max-width: 819px) {
+  /* a phone: one quiet dotted line, so Try the sample and See all 47 stay in the first view */
+  .home-ideas { gap: 0; margin-top: calc(-1 * var(--space-2)); }
+  .home-ideas li { min-height: 0; padding: 0; border: 0; border-radius: 0; color: var(--ink-2); font-size: .8125rem; font-weight: 500; line-height: 1.5; }
+  .home-ideas li:not(:last-child)::after { content: "\00b7"; margin: 0 6px; }
+}
 .home-head { display: grid; gap: var(--space-2); margin-bottom: var(--space-5); }
 .home-head h2 { margin: 0; }
 .home-head p { margin: 0; max-width: 52ch; color: var(--ink-2); }
@@ -59,7 +68,7 @@
 
 /* ---- the 47: a 6 x 8 table, tops down the side, lowers across the top ---- */
 .home-grid { padding-block: var(--space-7) var(--space-6); scroll-margin-top: calc(var(--head-h) + 8px); }
-.g47-wrap { overflow-x: auto; }
+.g47-wrap { position: relative; overflow-x: auto; }
 .g47 { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 3px; margin-inline: -3px; }
 .g47 th, .g47 td { padding: 0; vertical-align: top; font-weight: inherit; text-align: start; }
 .g47-corner { vertical-align: middle !important; }
@@ -87,6 +96,13 @@
   .g47-cell img { border-radius: 4px; }
   .g47-corner span { font-size: .6875rem; }
   .g47-panel { position: sticky; bottom: var(--space-3); margin-top: var(--space-3); box-shadow: 0 6px 24px rgba(23, 22, 26, .14); }
+  /* the row and column names stay in view: the table scrolls sideways inside its box (never the
+     page), the tops' column pinned at the left */
+  .g47 { min-width: 480px; }
+  /* the row and column names sit on their pictures' feet, so they add no height to the grid */
+  .g47 th .g47-cell { position: relative; }
+  .g47 th .g47-name { top: auto; right: 0; bottom: 0; left: 0; width: auto; height: auto; overflow: visible; clip: auto; padding: 2px 3px; border-radius: 0 0 4px 4px; background: color-mix(in srgb, var(--ground) 88%, transparent); white-space: normal; font-size: .625rem; line-height: 1.2; }
+  .g47 tbody th, .g47 .g47-corner { position: sticky; left: 0; z-index: 1; background: var(--ground); }
 }
 @media (min-width: 820px) {
   .home-grid { display: grid; grid-template-columns: minmax(220px, 1fr) minmax(0, 3.4fr); grid-template-rows: auto 1fr; column-gap: var(--space-7); padding-block: var(--space-8) var(--space-7); }

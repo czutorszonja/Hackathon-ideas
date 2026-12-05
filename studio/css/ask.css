@@ -50,6 +50,16 @@
 #assistant.ux-sheet[data-open] #agent-app .ns-inputbar { flex-wrap: nowrap; gap: 6px; }
 #assistant.ux-sheet[data-open] #agent-app .ns-inputbar input { flex: 1 1 auto; min-width: 0; }
 #assistant.ux-sheet[data-open] #agent-app .ns-inputbar button { flex: none; white-space: nowrap; }
+/* phone: the message box gets the whole row beside Send; New chat sits on its own line above */
+@media (max-width: 599px) {
+  #assistant.ux-sheet[data-open] #agent-app .ns-inputbar { flex-wrap: wrap; row-gap: 2px; }
+  #assistant.ux-sheet[data-open] #agent-app #ns-newchat { order: -1; flex: 0 0 100%; display: flex; justify-content: flex-end; min-height: 32px; padding: 0 4px; border: 0 !important; background: none !important; color: var(--ink-2) !important; font-size: .85rem; font-weight: 500; text-decoration: underline; text-underline-offset: 3px; }
+}
+/* three things to try, above the message box */
+#agent-app .ask-try { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 10px 0; }
+#agent-app .ask-try__chip { min-height: 36px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--surface-2); color: var(--ink); font: 500 .85rem/1 var(--font); cursor: pointer; }
+#agent-app .ask-try__chip:hover { border-color: var(--ink); }
+#agent-app .ask-try__chip:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 
 /* the provider settings: closed until needed, with "Connected sites" at their end */
 #agent-app .ns-settings > summary { min-height: 44px; display: flex; align-items: center; color: var(--ink-2); font-size: .9rem; }

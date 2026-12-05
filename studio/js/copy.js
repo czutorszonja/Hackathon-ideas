@@ -14,7 +14,7 @@ export const SAMPLE_NOTES = Object.freeze({
   afterCreate: "Tee + mini: a Pearl crew top over an Ink mini. Sleeves zip onto the top's cap; a length zips onto the mini's hem.",
   firstReverse: "Same piece, second face.",
   oneFace: "This piece has one face.",
-  remove: "It waits under Can attach.",
+  remove: "Find it under Can attach.",
   save: "Saved. Reopen it from Your looks.",
   joins: "Every join is a zip: sleeves at the cap, lengths at the mini's hem, legs at the shorts.",
   waistTabs: "Grows with you: each side takes in or lets out 5 cm.",
@@ -106,14 +106,30 @@ export const ASSEMBLY = Object.freeze({
   attach: (name, opts = {}) => { void opts; return `${name} zipped on.`; },
   remove: (name, kind, withNames = []) => {
     void kind;
-    if (!withNames.length) return pluralName(name) ? `${name} are off. They wait under Can attach.` : `${name} is off. ${SAMPLE_NOTES.remove}`;
-    return `${name} ${pluralName(name) ? "are" : "is"} off, and the ${listAnd(withNames.map(inLine))} with ${pluralName(name) ? "them" : "it"}. They wait under Can attach.`;
+    if (!withNames.length) return pluralName(name) ? `${name} are off. Find them under Can attach.` : `${name} is off. ${SAMPLE_NOTES.remove}`;
+    return `${name} ${pluralName(name) ? "are" : "is"} off, and the ${listAnd(withNames.map(inLine))} with ${pluralName(name) ? "them" : "it"}. Find them under Can attach.`;
   },
-  swap: (outName, inName, kind) => `${NEW_SHAPE[kind] ? `${NEW_SHAPE[kind]} ` : ""}${inName} in place of ${outName}, at the same zip.`,
+  /**
+   * A like-for-like swap. Sleeves, lengths and legs go on at the same zip ("Same mini, new length.
+   * Knee length in place of the midi length, at the same zip."); a top or a lower is simply worn in
+   * place of the other ("Waistcoat on in place of the crew top.").
+   */
+  swap: (outName, inName, kind) => (NEW_SHAPE[kind]
+    ? `${NEW_SHAPE[kind]} ${inName} in place of the ${inLine(outName)}, at the same zip.`
+    : `${inName} on in place of the ${inLine(outName)}.`),
   /** An extension zipped on where one of its kind just came off (the assistant's remove + attach). */
   attachNew: (name, kind) => `${NEW_SHAPE[kind] ? `${NEW_SHAPE[kind]} ` : ""}${name} zipped on.`,
   newShape: (kind) => NEW_SHAPE[kind] || "",
-  swapOff: (inName, offNames) => `${listAnd(offNames)} came off and ${offNames.length > 1 ? "wait" : "waits"} under Can attach: ${inName} has no zip for ${offNames.length > 1 ? "them" : "it"}.`,
+  /**
+   * Pieces that came off in a swap because the new base has no zip for them: "Bell sleeves came off
+   * and wait under Can attach: the waistcoat has no sleeve zip." kind: the kind of what came off.
+   */
+  swapOff: (inName, offNames, kind) => {
+    const many = offNames.length > 1 || pluralName(offNames[0]);
+    const has = pluralName(inName) ? "have" : "has";
+    const why = kind === "sleeve" ? `${has} no sleeve zip` : `${has} no zip for ${many ? "them" : "it"}`;
+    return `${listAnd(offNames)} came off and ${many ? "wait" : "waits"} under Can attach: the ${inLine(inName)} ${why}.`;
+  },
   firstReverse: (kind) => { void kind; return SAMPLE_NOTES.firstReverse; },
   reverse: (faceName) => `${faceName} out.`,
   undo: (what) => (what ? `Undone: ${what}.` : "Undone."),
@@ -211,7 +227,7 @@ export function patternLine(text) {
 // ---------- status line and the prepared example (BUILD §4, §1 #8, C7) ----------
 
 export const STATUS = Object.freeze({
-  sample: "Prepared example",
+  sample: "Sample look",
   design: "Your design",
   readyMade: "Ready-made look",
   /** a collection look (one of the six, BUILD-CAPSULE §1.7) opened on the sample figure */
@@ -219,14 +235,18 @@ export const STATUS = Object.freeze({
   needsProvider: "Live design needs a provider",
   sampleFigure: "Sample figure",
   yourFigure: "Fitted to your measurements",
+  /** what the status line says after the sample or a collection look on the sample figure */
+  noKey: "no AI key needed",
   join: (mode, body) => `${mode} · ${body}`,
 });
 
 export const SAMPLE = Object.freeze({
   brief: SAMPLE_BRIEF,
-  loading: "Loading the prepared example…",
-  edited: "The prepared example uses the sample brief. To design from your words, connect a provider.",
-  help: "In the prepared example I can: zip on sleeves, a skirt length or trouser legs, take a piece off, swap the skirt for trousers, reverse a piece to its second face, save and open your looks. To design freely, connect a provider.",
+  loading: "Loading the sample look…",
+  edited: "The sample look uses the sample brief. To design from your words, connect a provider.",
+  help: "Without an AI key I can: zip on sleeves, a skirt length or trouser legs, take a piece off, swap the skirt for trousers, reverse a piece to its second face, save and open your looks. For example: \"add the long sleeves\". To design freely, connect a provider.",
+  /** How the sample's replies under the brief begin ("Without an AI key: Long sleeves zipped on."). */
+  replyLabel: "Without an AI key",
   unknown: (id) => `There is no prepared example "${id}". The prepared example is the capsule.`,
   lookName: "Tee + mini",
 });

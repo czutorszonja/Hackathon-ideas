@@ -196,6 +196,8 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
     const a = e.target && e.target.closest ? e.target.closest("a[href]") : null;
     if (!a) return;
     if (a.hasAttribute("data-to-brief")) state.toBrief = true;
+    // the nav's Create link: view.js opens the capsule sample if the visitor has done nothing yet
+    if (a.dataset.nav === "create") document.documentElement.dataset.openSample = "1";
     // a link to the view already shown (such as Create while in Create) still lands on its heading
     const href = a.getAttribute("href");
     if (href && href.startsWith("#") && href === location.hash && !a.hasAttribute("data-ux-ask")) {

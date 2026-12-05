@@ -174,7 +174,7 @@ export function maxSobelSlope(height, S) {
 }
 
 /**
- * Wool crepe micro relief at true scale: the pebble of a hard-twist yarn, 256 px over 1.5 cm
+ * Wool crepe micro relief at true scale: the pebble of a hard-twist yarn, 256 px over 0.9 cm (CFA: 1.5 read as stucco at close-up)
  * (about 170 texels per cm: it mipmaps down to a soft tone and a wider highlight at full figure).
  */
 export function crepeMicroHeights(S = 256) {
@@ -214,7 +214,7 @@ const HAND_SIZE = 128;
 /** The hand tile's steepest slope, in degrees (shading.md: at most 3). */
 export const HAND_MAX_SLOPE_DEG = 2.5;
 const NORMAL_TILES = {
-  crepe: { heights: crepeMicroHeights, size: 256, periodCm: 1.5, rms: 0.55 },
+  crepe: { heights: crepeMicroHeights, size: 256, periodCm: 0.9, rms: 0.55 },
 };
 /** Fabric finishes that carry a normal tile (the others keep their bump relief). */
 export const NORMAL_FABRICS = Object.freeze(Object.keys(NORMAL_TILES));

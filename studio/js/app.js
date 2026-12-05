@@ -735,6 +735,9 @@ export class StudioPage {
     this.listeners = new Set();
     const first = this.compute({});
     if (first.ok) this.derived = first.derived;
+    // what is on the figure when the page opens counts as found ("1 of 47" beside Tee + mini, after
+    // a reload or in a new tab, never "0 of 47")
+    if (this.isCapsuleOutfit()) this.noteFound();
   }
 
   /**
@@ -2416,7 +2419,7 @@ export class StudioPage {
     }
     const r = this.commitAssembly("swap", { modules, available }, { uid: q.uid });
     if (!r.ok) return r;
-    const message = C.ASSEMBLY.swap(this.nameOf(m), this.nameOf(q), q.kind) + (off.length ? ` ${C.ASSEMBLY.swapOff(this.nameOf(q), off.map((x) => this.nameOf(x)))}` : "");
+    const message = C.ASSEMBLY.swap(this.nameOf(m), this.nameOf(q), q.kind) + (off.length ? ` ${C.ASSEMBLY.swapOff(this.nameOf(q), off.map((x) => this.nameOf(x)), off[0].kind)}` : "");
     return { ok: true, changed: [m.uid, q.uid, ...off.map((x) => x.uid)], message, kind: "styling" };
   }
 
@@ -2630,7 +2633,7 @@ export class StudioPage {
   }
 
   /**
-   * The status line (BUILD §4): {mode, body, text}, such as "Prepared example · Sample figure" or
+   * The status line (BUILD §4): {mode, body, text}, such as "Sample look · no AI key needed" or
    * "Your design · Fitted to your measurements". opts.provider false: no live design is possible,
    * so outside the prepared example the line says "Live design needs a provider".
    */
@@ -2638,7 +2641,9 @@ export class StudioPage {
     const body = this.measurementSource === "starter" ? C.STATUS.sampleFigure : C.STATUS.yourFigure;
     if (this.sample.active) {
       const mode = this.collectionLookWorn() ? C.STATUS.collection : C.STATUS.sample;
-      return { mode, body, text: C.STATUS.join(mode, body), sample: true };
+      // on the sample figure the line says what matters to a visitor: it works without a key
+      const shown = body === C.STATUS.sampleFigure ? C.STATUS.noKey : body;
+      return { mode, body, text: C.STATUS.join(mode, shown), sample: true };
     }
     if (opts.provider === false) return { mode: C.STATUS.needsProvider, body, text: C.STATUS.needsProvider, sample: false };
     return { mode: C.STATUS.design, body, text: C.STATUS.join(C.STATUS.design, body), sample: false };

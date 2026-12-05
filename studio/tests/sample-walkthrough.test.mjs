@@ -1,7 +1,7 @@
 // The prepared example's conversation with no AI provider (BUILD C7, BUILD-CAPSULE §1.8): a typed
 // sentence is matched to prepared steps (studio/samples/capsule-walkthrough.json) that run through
 // the site's own actions (SiteActions), exactly as the model calls them: change_outfit for wearing
-// changes and a make_design edit for a colour change. Every reply is labelled "Prepared example";
+// changes and a make_design edit for a colour change. Every reply begins "Without an AI key";
 // anything else gets the help text. The capsule starts as Tee + mini: long sleeves zip onto the
 // crew top, a length onto the mini, legs onto the shorts; taking a base off takes what is zipped on.
 // Each §1.8 sentence makes exactly the calls §1.8 lists; a new shape is remove, then attach.
@@ -39,7 +39,7 @@ const shelf = (page) => page.availableRows().map((q) => q.uid);
 const rows = (page) => page.piecesInLook().map((p) => `${p.name}: ${p.faceOutName}`);
 const cuts = (page) => page.modules.map((m) => ({ kind: m.kind, cut: m.cut }));
 const comparable = (page) => { const st = page.getState(); delete st.version; st.assembly.saved = st.assembly.saved.map((x) => x.name); return st; };
-const P = (s) => `Prepared example: ${s}`;
+const P = (s) => `Without an AI key: ${s}`;
 // The retired hero look's words, split so the retired-name grep of BUILD-CAPSULE §5 does not match this guard itself.
 const RETIRED = new RegExp(["lo" + "de", "wrap", "gather", "fold", "hip", "cl" + "asp", "drape"].join("|"), "i");
 
@@ -141,7 +141,7 @@ test("guardsHold reads the figure: worn:<uid>, face:<uid>=side1|side2, ! negates
   const s = createSample(fresh, null, data);
   let r = s.say("flip the mini");
   assert.equal(r.intent, "second");
-  assert.match(r.reply, /^Prepared example: second Mini\./);
+  assert.match(r.reply, /^Without an AI key: second Mini\./);
   assert.equal(fresh.assemble({ do: "attach", piece: "n-sleeves" }).ok, true);
   r = s.say("flip the mini");
   assert.equal(r.intent, "first");
@@ -197,13 +197,13 @@ test("the demo route by typing: long sleeves on, a length on and swapped, revers
   r = s.say("Reverse the top");
   assert.deepEqual(calls.slice(n), [["change_outfit", { do: "reverse", piece: "n-tee" }], ["change_outfit", { do: "reverse", piece: "n-sleeves" }]]);
   assert.deepEqual(r.steps.map((x) => x.message), [`Crew top: ${SAMPLE_NOTES.firstReverse.toLowerCase()}`, `Long sleeves: ${SAMPLE_NOTES.firstReverse.toLowerCase()}`]);
-  assert.equal(r.reply, P("Crew top and long sleeves reversed: ink face out. That's styling: the cut stays."));
+  assert.equal(r.reply, P("Crew top and long sleeves reversed: Ink face out. That's styling: the cut stays."));
   assert.equal(wornOne(page, "n-tee").faceOut, "side2");
   assert.equal(wornOne(page, "n-sleeves").faceOut, "side2", "the sleeves turned with the top");
 
   r = s.say("reverse the sleeves");
   assert.deepEqual(calls.at(-1), ["change_outfit", { do: "reverse", piece: "Long sleeves" }]);
-  assert.match(r.reply, /^Prepared example: Long sleeves reversed: pearl face out\. The other pieces are unchanged \(.+\)\. That's styling: the cut stays\.$/);
+  assert.match(r.reply, /^Without an AI key: Long sleeves reversed: Pearl face out\. The other pieces are unchanged \(.+\)\. That's styling: the cut stays\.$/);
   assert.equal(wornOne(page, "n-sleeves").faceOut, "side1");
   assert.equal(page.lookId, look, "styling makes no new version");
 
@@ -234,9 +234,9 @@ test("the demo route by typing: long sleeves on, a length on and swapped, revers
 
   // the crew top takes its sleeves with it
   r = s.say("take off the crew top");
-  assert.match(r.reply, /^Prepared example: Crew top is off and waits under Can attach\. The long sleeves came off with it\./);
+  assert.match(r.reply, /^Without an AI key: Crew top is off and waits under Can attach\. The long sleeves came off with it\./);
   assert.deepEqual(worn(page), ["n-shorts", "n-wide"]);
-  for (const x of [r]) assert.ok(x.reply.startsWith("Prepared example"));
+  for (const x of [r]) assert.ok(x.reply.startsWith("Without an AI key"));
   assert.equal(page.lookId, look, "still no new version");
 });
 
@@ -247,7 +247,7 @@ test("questions and refusals: nothing named, already on, two of a kind, no sleev
   assert.equal(r.reply, P("The Crew top is already on."));
   assert.equal(calls.length, 0);
   r = s.say("add something");
-  assert.match(r.reply, /^Prepared example: Which piece\? Under Can attach: /);
+  assert.match(r.reply, /^Without an AI key: Which piece\? Under Can attach: /);
   assert.match(r.reply, /Long sleeves/);
   r = s.say("reverse it");
   assert.equal(r.reply, P("Which piece: Crew top or Mini?"));
@@ -270,7 +270,7 @@ test("questions and refusals: nothing named, already on, two of a kind, no sleev
   // trouser legs need the shorts: the page says so
   r = s.say("add the wide legs");
   assert.equal(r.steps[0].ok, false);
-  assert.match(r.reply, /^Prepared example: .*shorts/);
+  assert.match(r.reply, /^Without an AI key: .*shorts/);
 
   for (const t of ["remove the waistcoat", "remove the mini"]) assert.equal(s.say(t).steps[0].ok, true, t);
   assert.deepEqual(worn(page), []);
@@ -309,7 +309,7 @@ test("Make it camel is a colour change: one make_design edit, the cut and signat
   const look = page.lookId;
   let r = s.say("Make it camel");
   assert.equal(r.kind, "design");
-  assert.equal(r.reply, P("Crew top, mini and long sleeves are now camel outside. That's a colour change: the cut is unchanged."));
+  assert.equal(r.reply, P("Crew top, mini and long sleeves are now Camel outside. That's a colour change: the cut is unchanged."));
   const [tool, args] = calls.at(-1);
   assert.equal(tool, "make_design");
   assert.equal(args.mode, "edit");
@@ -332,12 +332,12 @@ test("Make it camel is a colour change: one make_design edit, the cut and signat
 
   // one named piece: only it changes
   r = s.say("Make the mini camel.");
-  assert.equal(r.reply, P("Mini is now camel outside. That's a colour change: the cut is unchanged."));
+  assert.equal(r.reply, P("Mini is now Camel outside. That's a colour change: the cut is unchanged."));
   assert.equal(wornOne(page, "n-mini").faces.side1.colour, "caramel");
   assert.notEqual(wornOne(page, "n-tee").faces.side1.colour, "caramel");
   assert.equal(signature(page.currentLook().look), sig);
   r = s.say("make the mini camel");
-  assert.equal(r.reply, P("The mini is already camel outside."));
+  assert.equal(r.reply, P("The mini is already Camel outside."));
   assert.deepEqual(r.steps, []);
 
   // a reversed piece: what is out takes the colour, its first face stays
@@ -347,7 +347,7 @@ test("Make it camel is a colour change: one make_design edit, the cut and signat
   r = s.say("make the sleeves camel");
   assert.equal(wornOne(page, "n-sleeves").faces.side2.colour, "caramel");
   assert.equal(wornOne(page, "n-sleeves").faces.side1.colour, side1);
-  assert.match(r.reply, /^Prepared example: Long sleeves is now camel outside\./);
+  assert.match(r.reply, /^Without an AI key: Long sleeves is now Camel outside\./);
   assert.match(page.piecesInLook().find((p) => p.uid === "n-sleeves").faceOutName, /^Ca(mel|ramel) face$/);
 });
 
@@ -368,7 +368,7 @@ test("save this as Weekend, then open Weekend, by typing", () => {
   assert.deepEqual(worn(page), ["n-tee", "n-mini", "n-sleeves"]);
   r = s.say("open Day");
   assert.equal(r.steps[0].ok, false);
-  assert.match(r.reply, /^Prepared example: There is no saved look "Day"/);
+  assert.match(r.reply, /^Without an AI key: There is no saved look "Day"/);
   r = s.say("undo");
   assert.equal(r.reply, P("Undone: opening the look."));
   assert.deepEqual(worn(page), ["n-mini"]);
@@ -393,7 +393,7 @@ test("each §1.8 sentence hits its intent and makes exactly the calls §1.8 list
     assert.equal(r.handled, true, sentence);
     assert.equal(r.intent, intent, sentence);
     assert.equal(r.kind, "styling", sentence);
-    assert.ok(r.reply.startsWith("Prepared example: "), sentence);
+    assert.ok(r.reply.startsWith("Without an AI key: "), sentence);
     assert.deepEqual(calls.slice(n), made, sentence);
     assert.ok(made.length <= 8, `${sentence}: at most 8 tool calls`);
     assert.ok(r.steps.every((x) => x.ok), `${sentence}: ${JSON.stringify(r.steps)}`);
@@ -478,14 +478,14 @@ test("new shapes by typing: sleeves longer or shorter, lengths on and off, short
   assert.deepEqual(worn(page), ["n-waistcoat", "n-mini", "n-midi"], "the sleeves came off with the crew top");
   ({ r, made } = turn("match the colours"));
   assert.deepEqual(made.map(([, a]) => `${a.do} ${a.piece}`), ["reverse n-mini", "reverse n-midi"]);
-  assert.equal(r.reply, P("Mini and midi length reversed: every piece is camel outside now. That's styling: the cut stays."));
+  assert.equal(r.reply, P("Mini and midi length reversed: every piece is Camel outside now. That's styling: the cut stays."));
   assert.equal(r.look, "Waistcoat midi dress");
   ({ r, made } = turn("match the colours"));
-  assert.equal(r.reply, P("Every piece is already camel outside."));
+  assert.equal(r.reply, P("Every piece is already Camel outside."));
   assert.deepEqual(made, []);
   // legs need the shorts; with the mini on, "add the wide legs" is the page's refusal, not a lower swap
   ({ r } = turn("add the wide legs"));
   assert.equal(r.steps[0].ok, false);
-  assert.match(r.reply, /^Prepared example: .*shorts/);
-  for (const x of [r]) assert.ok(x.reply.startsWith("Prepared example"));
+  assert.match(r.reply, /^Without an AI key: .*shorts/);
+  for (const x of [r]) assert.ok(x.reply.startsWith("Without an AI key"));
 });

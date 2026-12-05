@@ -58,7 +58,7 @@ async function capsuleData(root) {
 const pieceWords = (C, wear) => wear.map((w) => { const p = C.pieceByUid(w.uid); return { uid: w.uid, name: p.name, colour: COLOUR_WORDS[p.faces[w.face === 'side2' ? 'side2' : 'side1'].colour] }; });
 
 /**
- * The 6 x 8 garment grid (BUILD-CAPSULE §1.4, §1.5): corner "12 pieces", the five top states down the
+ * The 6 x 8 garment grid (BUILD-CAPSULE §1.4, §1.5): corner "Top ↓ · Lower →" (UX item 18), the five top states down the
  * side, the seven lower states across the top, the 35 garments that are a top with a lower inside,
  * each cell its garment's name (one colour: a dress, playsuit or jumpsuit) and its picture. prefix is
  * the path back to studio/ ('' on Home, '../' in the collection). Each cell is a button carrying its
@@ -79,7 +79,7 @@ export function gridMarkup(C, { prefix = '', interactive = true } = {}) {
   return `<div class="g47-wrap">
     <table class="g47">
       <caption class="sr-only">The 47 garments: tops down the side, lowers across the top; each inside cell is the top worn with the lower in one colour.</caption>
-      <thead><tr><th scope="col" class="g47-corner"><span>12 pieces</span></th>${head}</tr></thead>
+      <thead><tr><th scope="col" class="g47-corner"><span>Top ↓ · Lower →</span></th>${head}</tr></thead>
       <tbody>
 ${rows}
       </tbody>
@@ -148,9 +148,13 @@ export async function buildCollection({ root = ROOT } = {}) {
   // ---- the index: six cards, then the grid of the 47 ----
   const cards = looks.map((p, i) => {
     const name = p.look.name;
+    const words = pieceWords(C, p.look.wear);
+    const colours = [...new Set(words.map((x) => x.colour))];
+    const meta = `${words.length} pieces · ${colours.length === 1 ? `all ${colours[0]}` : colours.join(' and ')}`;
     return `      <li class="ed-card">
         <a class="ed-card-img" href="${p.id}.html">${img(p.id, 'front', CARD_SIZES, { eager: i < 2 })}</a>
         <h2 class="ed-card-name"><a href="${p.id}.html">${esc(name)}</a></h2>
+        <p class="ed-card-meta">${esc(meta)}</p>
         <a class="ed-try" href="../?look=${p.id}#create" aria-label="Try ${esc(name)} on the figure">Try this look</a>
       </li>`;
   }).join('\n');

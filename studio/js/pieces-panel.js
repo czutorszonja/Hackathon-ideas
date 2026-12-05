@@ -18,7 +18,7 @@
 // wires the clicks. Presentation only: it never moves the camera (the stage keeps its view on
 // every assembly action) and never moves focus except to keep it on the control that had it.
 
-import { SHELF_GROUPS } from "./capsule.js";
+import { SHELF_GROUPS, CAPSULE_PIECES } from "./capsule.js";
 import { shownColour } from "./copy.js";
 
 /** A piece row's words: "Long sleeves · Ink face" (the page's colour names); a one-faced piece is its name alone. */
@@ -153,8 +153,11 @@ export function panelModel(asm, { sel = null, chooser = null, compareCount = 0 }
       needs: folded ? q.needs || (SHELF_ROWS.find((g) => g.id === group) || {}).needs || "" : "",
     };
   });
+  // each row keeps one fixed order (the capsule's: long, elbow, bell; knee, midi; ...), however the
+  // pieces came off, so a piece never jumps to the end of its row after a remove
+  const rank = (q) => { const i = CAPSULE_PIECES.findIndex((p) => p.uid === q.uid); return i < 0 ? CAPSULE_PIECES.length : i; };
   const groups = SHELF_ROWS.map((g) => {
-    const mine = shelf.filter((q) => q.group === g.id);
+    const mine = shelf.filter((q) => q.group === g.id).map((q, i) => [q, i]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map(([q]) => q);
     const folded = mine.filter((q) => q.folded);
     return { id: g.id, label: g.label, items: mine.filter((q) => !q.folded), folded, needs: folded.length ? folded[0].needs || g.needs : "" };
   }).filter((g) => g.items.length || g.folded.length);

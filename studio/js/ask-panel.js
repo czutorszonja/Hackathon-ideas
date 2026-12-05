@@ -31,6 +31,11 @@
 export const CONNECT_LINE = "Connect an AI provider to send this. The sample works without one.";
 /** The disclosure that holds the agent cards and the developer items. */
 export const CONNECTED_SITES = "Connected sites";
+/**
+ * Three things to try, shown above the message box: each puts its sentence in the box (it never
+ * sends), so a visitor sees what the assistant does with the puzzle before typing.
+ */
+export const TRY_LINES = Object.freeze(["Add the long sleeves", "Make it a midi", "Make these wide-leg trousers"]);
 /** sessionStorage items the runtime leaves while a provider sign-in is under way. */
 export const SIGN_IN_ITEMS = Object.freeze(["nsweb-openrouter-pending", "nsweb-otari-pending"]);
 
@@ -306,6 +311,33 @@ export class AskPanel {
     // the page's own "Who it can ask" disclosure is empty now
     const old = app.querySelector(".agents-more");
     if (old && !old.querySelector("[data-ns-slot]")) old.hidden = true;
+    this.addTryLines(app);
+  }
+
+  /** TRY_LINES as chips above the message box (once); a chip fills the box and focuses it. */
+  addTryLines(app) {
+    const { doc } = this;
+    const bar = app.querySelector(".ns-inputbar");
+    if (!bar || !bar.parentNode || app.querySelector(".ask-try")) return;
+    const box = doc.createElement("div");
+    box.className = "ask-try";
+    box.setAttribute("role", "group");
+    box.setAttribute("aria-label", "Try");
+    for (const line of TRY_LINES) {
+      const b = doc.createElement("button");
+      b.type = "button";
+      b.className = "ask-try__chip";
+      b.textContent = line;
+      b.addEventListener("click", () => {
+        const input = doc.getElementById("ns-input");
+        if (!input) return;
+        input.value = line;
+        input.dispatchEvent(new this.win.Event("input", { bubbles: true }));
+        input.focus();
+      });
+      box.append(b);
+    }
+    bar.parentNode.insertBefore(box, bar);
   }
 
   emit(name, detail) {

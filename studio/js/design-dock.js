@@ -4,7 +4,7 @@
 // look" once there is a result. No intent switch, no empty slots, no bottom bar.
 //
 // What "Create look" does:
-//   prepared example (the sample brief, no AI key): "Loading the prepared example…" for as long as
+//   prepared example (the sample brief, no AI key): "Loading the sample look…" for as long as
 //     page.loadSample("capsule") really takes, then Tee + mini on the figure (the capsule, capsule.js);
 //     sentences typed afterwards go to the sample
 //     walkthrough (sample-walkthrough.js say()), whose steps and reply show under the brief. A sample
@@ -31,18 +31,23 @@ export const WORDS = Object.freeze({
   create: "Create look",
   edit: "Edit this look",
   placeholder: "For example: a black linen day dress with a square neck",
-  placeholderEdit: "For example: make it black",
+  placeholderEdit: "For example: add the long sleeves",
   label: "Describe your look",
   labelEdit: "Describe a change",
-  sampleLabel: "Prepared example · no AI key needed",
-  loading: "Loading the prepared example…",
-  edited: "The prepared example uses the sample brief. To design from your words, connect a provider.",
+  sampleLabel: "Sample look · no AI key needed",
+  loading: "Loading the sample look…",
+  edited: "The sample look uses the sample brief. To design from your words, connect a provider.",
   noProvider: "Live design needs an AI provider. Your brief and photos are kept. Try the sample, or connect a provider.",
   failed: "The provider didn't answer. Your brief is still here. Try again.",
   sending: "Sent to your AI provider. The look appears on the figure when it is ready.",
   empty: "Describe your look first, or try the sample brief.",
   started: "Your look is saved under Your looks. Describe your own, or add photos.",
+  /** A step that only read the page (get_studio_state) as the visitor reads it in the step list. */
+  readStep: "Checked what you are wearing.",
 });
+
+/** Tools that only read the page: their step reads WORDS.readStep in the list. */
+const READ_STEP_TOOLS = new Set(["website_get_studio_state", "get_studio_state"]);
 
 /** A DOM element: el("p", {class, text, dataset, onclick, ...attrs}, ...children). */
 export function el(tag, attrs = {}, ...children) {
@@ -119,9 +124,11 @@ export class DesignDock {
    * opts.transport: {available() -> Promise<boolean>, send(text) -> Promise}, the live path
    * (default: the assistant runtime's message box).
    */
-  constructor(page, { setMsg, rebuild, onCreated, onSample, transport } = {}) {
+  constructor(page, { setMsg, outfitMsg, rebuild, onCreated, onSample, transport } = {}) {
     this.page = page;
     this.setMsg = setMsg || ((node, text, kind = "") => { node.textContent = text || ""; node.className = `form-msg${kind ? ` ${kind}` : ""}`; });
+    // a line about what is on the figure ("Tee + mini: …"): it clears itself once the outfit changes
+    this.outfitMsg = outfitMsg || this.setMsg;
     this.rebuild = rebuild;
     this.onCreated = onCreated || (() => {});
     this.onSample = onSample || (() => {});
@@ -275,7 +282,7 @@ export class DesignDock {
     if (!r || !r.ok) { this.say((r && r.reason) || WORDS.failed, "bad"); return; }
     this.sampleMode = true;
     this.brief.value = "";
-    this.say(r.message || "", "ok");
+    this.outfitMsg(this.msg, r.message || "", "ok");
     this.steps([]);
     this.reply("");
     this.renderMode();
@@ -322,7 +329,8 @@ export class DesignDock {
 
   steps(list) {
     const box = document.getElementById("brief-steps");
-    box.replaceChildren(...list.map((s) => el("li", { class: s.ok === false ? "bad" : "ok", text: s.message || s.do || "" })));
+    const words = (s) => (READ_STEP_TOOLS.has(s.tool) && s.ok !== false ? WORDS.readStep : s.message || s.do || "");
+    box.replaceChildren(...list.map((s) => el("li", { class: s.ok === false ? "bad" : "ok", text: words(s) })));
     box.hidden = !list.length;
   }
 
@@ -343,7 +351,7 @@ export class DesignDock {
     if (!this.brief) return;
     const active = !!(this.page.sample && this.page.sample.active);
     const result = this.hasResult();
-    // before Create the label says no key is needed; after it the status line says "Prepared example"
+    // before Create the label says no key is needed; after it the status line says "Sample look"
     this.mode.hidden = !this.sampleMode || active;
     document.getElementById("brief-sample").hidden = active;
     this.mode.textContent = WORDS.sampleLabel;

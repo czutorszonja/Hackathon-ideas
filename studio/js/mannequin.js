@@ -573,7 +573,11 @@ function buildStations(params) {
   // height), so a cuff or band drafted on them sits as planned on any height. The draft's
   // elbow is taken round the bent elbow; straight, as here, the arm there is about 8% less.
   const Ag = (t, a, b, girth) => { const c = armC(t * s); const sc = girth / ellPerim(a, b); return { t: t * s, cx: c[0], cy: c[1], cz: c[2], a: a * sc, b: b * sc, n: 2, f: 0 }; };
-  const HK = 1.18;
+  // (CFA) the capsule hand eased back: 1.18 fuller and 1.5 cm longer read as paddles in side views;
+  // now 6% fuller and 0.5 cm longer than round 3 (HL scales the hand's keys past the wrist end)
+  const HK = 1.06;
+  const HL = 14.5 / 15.5;
+  const hk = (d) => k2 + 2.0 + (d - 2.0) * HL;
   const arm = [
     A(-3.5, 3.1, 3.6),
     A(0, 4.4, 4.6),
@@ -594,13 +598,13 @@ function buildStations(params) {
     // (round 3) an abstract display hand: one slim, smooth tapering form with the thumb folded
     // into the palm (a gentle swell on its front edge), fingers together, a soft rounded tip
     // (capsule proofs) a fuller, longer hand (about 18% fuller, 1.5 cm longer): the round-3 hand read
-    // as a stub at the end of the arm
+    // as a stub at the end of the arm; (CFA) eased to 6% and 0.5 cm (HK, HL above)
     A(k2 + 2.0, 1.62, 3.15, 0), // (the wrist end as before: a sleeve to the wrist keeps its clearance)
-    { ...A(k2 + 5.4, 1.5 * HK, 3.6 * HK, 0), f: 0 },
-    A(k2 + 9.0, 1.4 * HK, 3.6 * HK, 0),
-    A(k2 + 12.6, 1.22 * HK, 3.2 * HK, 0),
-    A(k2 + 15.6, 1.0 * HK, 2.5 * HK, 0),
-    A(k2 + 17.5, 0.8 * HK, 1.7 * HK, 0),
+    { ...A(hk(5.4), 1.5 * HK, 3.6 * HK, 0), f: 0 },
+    A(hk(9.0), 1.4 * HK, 3.6 * HK, 0),
+    A(hk(12.6), 1.22 * HK, 3.2 * HK, 0),
+    A(hk(15.6), 1.0 * HK, 2.5 * HK, 0),
+    A(hk(17.5), 0.8 * HK, 1.7 * HK, 0),
   ];
   // the folded thumb: the front edge of the palm sits a little forward over the thumb's root
   for (const k of arm) {
@@ -798,6 +802,7 @@ function weldNormals(geo, ranges, names, y) {
  * the sides (the arch), dips to a soft V throat at the toe box and closes over the toes; a heel
  * counter wraps the back. Double-sided shell; returns { positions, indices }.
  */
+const PUMP_BACK_CM = 2.2; // (CFA) was 1.5
 function pumpShell(st) {
   const it = makeInterpolator(st.foot);
   const z0 = it.t0; const z1 = it.t1;
@@ -816,6 +821,12 @@ function pumpShell(st) {
     a = a + (Math.PI - a) * u2;
     return a;
   };
+  const slopeAt = (z) => {
+    const za = Math.max(z0, Math.min(z1, z));
+    const e = 0.25;
+    const lo = Math.max(z0, za - e); const hi = Math.min(z1, za + e);
+    return hi > lo ? (it.at(hi).c[1] - it.at(lo).c[1]) / (hi - lo) : 0;
+  };
   const rows = [];
   const steps = 34;
   const cap = 6;
@@ -832,7 +843,15 @@ function pumpShell(st) {
       // (round 3) more clearance round the heel (the clay heel showed through the counter from behind)
       const backK = 1 - smooth01((z - z0) / (5 * s));
       const grow = 1.06 + 0.1 * backK; const pad = (0.2 + 0.35 * backK) * s;
-      pts.push([x * (k.a * grow + pad) * scale, k.c[1] + y * (k.b * grow + pad) * scale - (y < 0 ? 0.05 * s : 0), z]);
+      // (CFA) the pad no longer shrinks with the back cap's rings (scale), and the cap runs deeper
+      // (PUMP_BACK_CM): the foot's own rounded heel, tilted down and back, showed through the
+      // counter from behind as pale blotches
+      const padS = pad * (0.6 + 0.4 * scale);
+      const dy = y * (k.b * grow * scale + padS);
+      // (CFA) each section tilts with the foot's own centre line, as the foot's loft does (its rings
+      // stand square to the tangent): square to +Z, the shell let the foot's tilted heel through at the
+      // back of the counter and above the heel pin (the pale blotches from behind)
+      pts.push([x * (k.a * grow * scale + padS), k.c[1] + dy - (y < 0 ? 0.05 * s : 0), z - slopeAt(z) * dy]);
     }
     return pts;
   };
@@ -840,7 +859,10 @@ function pumpShell(st) {
   for (let q = cap - 1; q >= 1; q--) {
     const phi = (q / cap) * (Math.PI / 2);
     const k = it.at(z0);
-    rows.push(ring(k, z0 - 1.5 * s * Math.sin(phi), Math.cos(phi), alphaAt(z0)));
+    // (CFA) the back cap closes over the top of the heel (the counter's notch ran on down the cap,
+    // and from behind the clay heel showed through it as a round pale blotch)
+    const aCap = alphaAt(z0) + (Math.PI - alphaAt(z0)) * smooth01((q / cap - 0.15) / 0.5);
+    rows.push(ring(k, z0 - PUMP_BACK_CM * s * Math.sin(phi), Math.cos(phi), aCap));
   }
   for (let q = 0; q <= steps; q++) {
     const z = z0 + ((z1 - z0) * q) / steps;
@@ -864,6 +886,12 @@ function pumpShell(st) {
   positions.push(0, it.at(z1).c[1], z1 + 1.0 * s);
   const last = (rows.length - 1) * W;
   for (let i = 0; i < N; i++) indices.push(last + i, tip, last + i + 1);
+  // (CFA) the back pole: the cap's last ring was left open, a hole at the very back of the counter
+  // with the clay heel showing through (the pale blotch on the heels from behind)
+  const back = positions.length / 3;
+  const kb = it.at(z0);
+  positions.push(0, kb.c[1], z0 - PUMP_BACK_CM * s);
+  for (let i = 0; i < N; i++) indices.push(i + 1, back, i);
   return { positions, indices };
 }
 
@@ -1217,7 +1245,10 @@ function figureCavityAO(geo, ranges, st) {
   }
   for (const r of part('head')) for (let i = r.start; i < r.start + r.count; i++) {
     const ny = N[3 * i + 1];
-    if (P[3 * i + 1] < st.H - 15 * st.s) mul(i, 1 - 0.28 * sstep(-ny, 0.15, 0.7));
+    // (CFA) under the jaw only (facing forward): the back of the skull's underside took the same
+    // shade and read as a dark hood from behind
+    const nz = N[3 * i + 2];
+    if (P[3 * i + 1] < st.H - 15 * st.s) mul(i, 1 - 0.28 * sstep(-ny, 0.15, 0.7) * sstep(nz, -0.1, 0.35));
   }
   for (let i = 0; i < n; i++) ao[i] = Math.max(0.6, Math.min(1, ao[i]));
   geo.setAttribute('aoShade', new THREE.BufferAttribute(ao, 1));

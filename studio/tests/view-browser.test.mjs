@@ -576,7 +576,7 @@ test("Matte shows one grey, so reversing a piece turns the stage to Finished and
   assert.equal(r.ok, true);
   assert.equal(r.after, "finished", "the second face is visible");
   assert.equal(r.finished, "true", "the Finish control says so");
-  assert.match(r.caption, /^Finished view: Matte shows every piece in one grey/);
+  assert.match(r.caption, /^Colour view: Clay shows every piece in one grey/);
   // a reverse with Finished already on changes nothing about the view
   const again = await page.evaluate(async () => {
     const { App } = await import("./js/app.js");
@@ -600,7 +600,7 @@ test("an opened collection look says so until it is changed (C4B)", { skip }, as
   });
   assert.equal(r.ok, true);
   assert.equal(r.opened, "Collection look");
-  assert.equal(r.edited, "Prepared example", "a changed look is no longer the collection's");
+  assert.equal(r.edited, "Sample look", "a changed look is no longer the collection's");
   assert.deepEqual(errors, []);
   await context.close();
 });

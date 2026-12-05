@@ -32,7 +32,7 @@
 //     actions  the actions to call, {name: {execute(args)}}; default SiteActions.tools(page)
 //     data     the walkthrough data; default the JSON file (WALKTHROUGH)
 //     handled  true when a sentence was recognised and its steps ran (a refusal is still handled)
-//     reply    the assistant's line under the brief box, starting "Prepared example: "
+//     reply    the assistant's line under the brief box, starting "Without an AI key: " (copy.js SAMPLE.replyLabel)
 //     steps    [{do, tool, piece?, ok, message}] for the dock to list
 //     kind     "styling" or "design": which kind of change this was (PLAN §6.2)
 //     look     the garment's name after the turn (page.garmentLabel, BUILD-CAPSULE §1.5), when it has one
@@ -62,10 +62,11 @@ export const WALKTHROUGH = DATA;
 
 /** Colour words a visitor may use for a palette id (the site names black "Ink" and caramel "Camel"). */
 const COLOUR_WORDS = { ink: "black", camel: "caramel", red: "signal" };
-/** How a palette id is said in a reply. */
-const COLOUR_SAID = { black: "ink", caramel: "camel", signal: "signal red" };
-/** A face as a reply says it: "Black face" -> "ink face" (the site names black Ink and caramel Camel). */
-const sayFace = (name) => String(name || "").toLowerCase().replace(/^(\w+)/, (w) => COLOUR_SAID[w] || w);
+/** How a palette id is said in a reply: a colour is a name, capitalised as on every card ("Ink", "Camel"). */
+const COLOUR_SAID = { black: "Ink", caramel: "Camel", signal: "Signal red" };
+const sayColour = (id) => COLOUR_SAID[id] || (id ? String(id).charAt(0).toUpperCase() + String(id).slice(1) : id);
+/** A face as a reply says it: "Black face" -> "Ink face", "oxblood face" -> "Oxblood face". */
+const sayFace = (name) => String(name || "").toLowerCase().replace(/^(\w+)/, (w) => sayColour(w));
 /** The capsule's sleeves, lengths and legs, short to long, and the words that pick each. */
 const SLEEVES = ["n-elbow", "n-bell", "n-sleeves"];
 const LENGTHS = [null, "n-knee", "n-midi"];
@@ -172,7 +173,8 @@ export function createSample(page, actions = null, data = DATA) {
 
   const words = (data && data.words) || {};
   const label = (data && data.label) || "Prepared example";
-  const labelled = (text) => `${label}: ${text}`;
+  // what a visitor reads before each reply: the sample works without an AI key (copy.js)
+  const labelled = (text) => `${SAMPLE.replyLabel || label}: ${text}`;
   const help = () => ({ handled: false, reply: SAMPLE.help, steps: [] });
   const done = (intent, steps, reply) => ({ handled: true, intent: intent.id, kind: intent.kind, reply: labelled(reply), steps, label });
   // one line per tool call for the dock: the page's own message, a design edit's note, or the refusal
@@ -278,7 +280,13 @@ export function createSample(page, actions = null, data = DATA) {
       const occupant = target.code === "occupied" ? worn.find((p) => p.kind === target.kind) : null;
       if (occupant && occupant.actions && occupant.actions.includes("swap")) {
         const res = runOne({ do: "swap", piece: occupant.name, with: target.name });
-        return res.ok ? done(intent, res.steps, fill(words.swapped, { target: target.name, worn: occupant.name })) : refusal(intent, res);
+        if (!res.ok) return refusal(intent, res);
+        // a top or a lower is worn in place of the other (no zip); sleeves, lengths and legs go on at
+        // the same zip. The page's own line says what came off with a top that has no sleeve zip.
+        const zipped = ["sleeve", "skirt-length", "trouser-leg"].includes(target.kind);
+        const said = zipped ? fill(words.swapped, { target: target.name, worn: `the ${occupant.name.toLowerCase()}` })
+          : `${(res.last && res.last.message) || `${target.name} on in place of the ${occupant.name.toLowerCase()}.`} That's styling: nothing was recut.`;
+        return done(intent, res.steps, said);
       }
       const res = run(intent, { target: target.name });
       return res.ok ? done(intent, res.steps, fill(intent.reply, { target: target.name })) : refusal(intent, res);
@@ -415,7 +423,7 @@ export function createSample(page, actions = null, data = DATA) {
         const want = order.find((c) => c && mods.every((m) => faceOf(m) === c || faceOf(m, true) === c));
         if (!want) return done(intent, [], fill(words.facesCannotMatch, { names: listAnd(mods.map((m, i) => { const n = m.name || uidName(m.uid); return i ? n.toLowerCase() : n; })) }));
         turn = mods.filter((m) => faceOf(m) !== want);
-        if (!turn.length) return done(intent, [], fill(words.facesMatch, { colourOut: COLOUR_SAID[want] || want }));
+        if (!turn.length) return done(intent, [], fill(words.facesMatch, { colourOut: sayColour(want) }));
       }
       const res = run(intent, { pieces: turn.map((m) => m.uid) });
       if (!res.ok) return refusal(intent, res);
@@ -440,7 +448,7 @@ export function createSample(page, actions = null, data = DATA) {
         const faces = cur.look.pieces[lookIndex(p.uid)].faces || {};
         return { index: lookIndex(p.uid), side, colour: faces[side] && faces[side].colour };
       });
-      const colourName = COLOUR_SAID[colour] || colour;
+      const colourName = sayColour(colour);
       const names = listAnd(chosen.map((p) => p.name.toLowerCase()));
       const targets = `${capital(names)} ${chosen.length > 1 ? "are" : "is"}`;
       if (before.every((b) => b.colour === colour)) return done(intent, [], fill(chosen.length > 1 ? words.sameColour : words.sameColourOne, { targets: names, colourName }));

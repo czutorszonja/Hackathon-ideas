@@ -139,7 +139,7 @@ test("Can attach in rows: Tops, Sleeves, Skirt lengths, Shorts and legs, each pi
   assert.deepEqual(model().groups.find((g) => g.id === "skirt").items.map((q) => [q.uid, q.action, q.swapWith]), [["n-knee", "swap", "n-midi"]]);
   // the swap through the page: like for like, at the same zip
   const r = p.assemble(assembleInput("swap", "n-midi", "n-knee"));
-  assert.equal(r.message, "Same mini, new length. Knee length in place of Midi length, at the same zip.");
+  assert.equal(r.message, "Same mini, new length. Knee length in place of the midi length, at the same zip.");
 
   // the waistcoat on: every sleeve pair folds under "Needs the crew top"
   p.assemble({ do: "swap", piece: "n-tee", with: "n-waistcoat" });
@@ -206,7 +206,7 @@ test("the brief block's routes: sample, edited sample, a sentence for the prepar
   assert.equal(briefRoute({ text: "   " }), "empty");
   assert.equal(WORDS.noProvider, "Live design needs an AI provider. Your brief and photos are kept. Try the sample, or connect a provider.");
   assert.equal(WORDS.failed, "The provider didn't answer. Your brief is still here. Try again.");
-  assert.equal(WORDS.edited, "The prepared example uses the sample brief. To design from your words, connect a provider.");
+  assert.equal(WORDS.edited, "The sample look uses the sample brief. To design from your words, connect a provider.");
 });
 
 test("partner links carry from, band, kind and the way back (C8)", () => {

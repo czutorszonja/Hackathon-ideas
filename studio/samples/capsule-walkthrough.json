@@ -369,6 +369,6 @@
     "noShorter": "The {name} are the shortest sleeves.",
     "noSkirt": "There is no skirt on to swap: the lower is the {name}.",
     "whichLegs": "Which legs: {names}?",
-    "readState": "Read the pieces on the figure and under Can attach."
+    "readState": "Checked what you are wearing."
   }
 }

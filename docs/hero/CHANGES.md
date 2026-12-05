@@ -178,3 +178,56 @@ matte wool crepe; partner colourways are never counted in the 47.
   in `docs/hero/baseline/` are kept and listed in `IMAGES.md`).
 - **Not changed in C5:** no site file, no test, no copy, no `standard.js`, `ux.js` or `base.css` copy,
   no `runtime/` file, `deploy/active-origins.json` still `"profile": "local"`.
+
+## Capsule fixes CFB: UX and copy (5 Dec 2026)
+
+The UX judge's copy and page fixes (the stage, garment and still fixes are CFA's). No test deleted.
+
+- **Renamed copy:** status "Prepared example · Sample figure" → "Sample look · no AI key needed";
+  the walkthrough's reply prefix "Prepared example: " → "Without an AI key: " (the intent file's
+  `label` stays "Prepared example"); Matte / Finished → **Clay / Colour** (the `data-material`
+  values are unchanged); "They wait under Can attach" → "Find them under Can attach"; the edit
+  placeholder "make it black" → "add the long sleeves"; the step "Read the pieces on the figure…" →
+  "Checked what you are wearing."; hotspot "attaches" → "attach" for pairs; colours in replies
+  capitalised (Ink, Pearl, Camel, Oxblood); swap lines keep "at the same zip" for lengths and legs
+  only, and a top swapped over sleeves says "the waistcoat has no sleeve zip".
+- **Page:** Pieces in this look comes before the brief at every width; the shelf keeps the capsule's
+  order after a remove; the counter counts the worn set on load; the green note under the brief
+  clears on every outfit change; the nav's Create link on a first visit opens the capsule sample
+  (a bare `#create` address keeps the brief-first creator); a **Grows with you** stage button shows
+  the adjusters close up, taken in and let out, with a side-lacing close-up; the hotspot shows in
+  the front view only, runs its label away from the arm and from the stage buttons, and is a dot
+  with "Zips on here" on a phone; Home has a four-idea strip under its sub-line; the phone grid
+  names its rows and columns and scrolls inside its box; Ask has three suggestion chips and, on a
+  phone, New chat on its own row above a full-width input; The Remnant Room names the capsule under
+  its h1 and links its crepe cuts to the Studio.
+- **Tests changed (copy or behaviour changed, nothing weakened):** `assembly`, `capsule`,
+  `copy-sweep`, `creator-browser` (the brief now follows the pieces at 1440; a new test for the nav's
+  Create link), `demo-route`, `pieces-panel`, `sample-walkthrough`, `view-browser`.
+- **Applied at the CF close** (files outside CFB): the Ask greeting in `studio/site.js` now leads
+  with the puzzle ("zip pieces on and off… such as “make these wide-leg trousers”"), the grid corner
+  reads "Top ↓ · Lower →" and each collection card carries a "4 pieces · all Ink" line
+  (`scripts/build-collection.mjs`, pages rebuilt), the `readState` line in
+  `studio/samples/capsule-walkthrough.json`; tests `collection`, `copy-sweep`, `home-capsule`
+  follow the new copy. Still open: the Studio knowledge base's chrome colour stories
+  (`studio/skills/knowledge/`).
+
+## Capsule fixes CFA: garments and stage (5 Dec 2026)
+
+The garment judge's fixes on the stage, re-rendered into every still. No test deleted.
+
+- **Colour and cloth:** stage albedo Ink #1D1F23, Camel #A47E5A, Pearl #E8EAEA; finer crepe relief
+  (normalScale 0.22, micro pattern every 0.9 cm); the zip tape tone lighter on light faces; the
+  waist tabs and lacing cord toned like the tape; stitch ticks removed on the capsule.
+- **Shape:** shoulder notch closed and a clean sleeve-cap join ring; elbow and long sleeves fitted
+  and tapered to the arm; bell hem roll; a rounder, fuller mini (hip ×1.12), a midi with 7 soft
+  flutes, a pencil tapered from the hip, longer bermudas (hem at knee + 13 cm), slimmer ankle legs,
+  a smoother seat; shading in hem rolls, at the back fork and on the inside face.
+- **Figure and stage:** hands a little larger, under-jaw shading on the front only, closed pump heel
+  (the pale heel blotch), skin mottle halved, the neckline contact shade kept off the head; the
+  hover highlight capped at +8 L* on dark faces (the grey "ghost leg" after a swap was this
+  highlight).
+- **Images:** 258 Home, How it works, grid, flat-lay and look stills re-rendered (same names; the
+  flat cut-outs lose their teal edge); Pipacs and Kavics piece cards re-rendered at the close.
+- **Test changed:** `capsule-shading` (the new colour table, the 0.9 cm micro pattern, the skirt
+  base's toned tabs).

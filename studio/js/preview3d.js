@@ -27,10 +27,10 @@ const SCAN_COLOR = '#D6D1CA';      // neutral matte for body scans
 // browner and a touch more saturated (never mustard), Ink deep with readable folds, Pearl clean
 // (neither cream nor chalk), Oxblood a deep burgundy-brown.
 export const STAGE_ALBEDO = Object.freeze({
-  '#16181C': '#212328', // Ink
+  '#16181C': '#1D1F23', // Ink (CFA: a touch deeper, black wool with a soft rim, not charcoal felt)
   '#581213': '#432628', // Oxblood (C4A: off red-brown toward burgundy-brown, hue just under red)
-  '#A47B52': '#A28467', // Camel (C4A: lighter and warmer, clearly apart from the clay figure #7E6A5E)
-  '#E6E3DE': '#E9EAE8', // Pearl
+  '#A47B52': '#A47E5A', // Camel (CFA: browner and richer, toward method A: about L 55 / C 30 on screen; still 9 L* apart from the clay figure #7E6A5E)
+  '#E6E3DE': '#E8EAEA', // Pearl (CFA: clean, not cream)
 });
 /**
  * (C2B, shading.md §3.2) the stage's calibration of a finish, over chrome-prints FINISHES: wool
@@ -39,7 +39,7 @@ export const STAGE_ALBEDO = Object.freeze({
  * and the normal path (micro + hand normal, Toksvig, mottle) at normalScale.
  */
 export const CLOTH_CALIBRATION = Object.freeze({
-  crepe: Object.freeze({ rough: 0.86, spec: 0.9, sheen: 0.7, sheenRough: 0.55, normalScale: 0.35, hand: 1, mottle: 1, roughTile: 1 }),
+  crepe: Object.freeze({ rough: 0.86, spec: 0.9, sheen: 0.7, sheenRough: 0.55, normalScale: 0.22, hand: 1, mottle: 1, roughTile: 1 }),
 });
 const DEFAULT_FABRIC = { color: '#adb1b6', sheen: 0.35, pattern: null };
 const MOTIONS = ['still', 'sway', 'walk'];
@@ -192,6 +192,7 @@ export function finishLight(print) {
 }
 /** How much of the vertex AO also reaches the key's direct diffuse (the rest: indirect light only). */
 const AO_DIRECT = 0.35;
+const INNER_AO = 0.7; // (CFA) the inner face's soft occlusion (a lighter inside showed through the waistcoat V)
 
 /**
  * Laplacian smoothing of a cloth mesh's normals over its triangles (in place): each pass sets a
@@ -299,7 +300,10 @@ export function meshGroups(mesh) {
  * tape reads as a fine seam on every face and never as a stripe. Hex in, factor out.
  */
 export const ZIP_TONE_L = 6;
-export function zipToneK(hex, dL = ZIP_TONE_L) {
+// (CFA) on a light or mid face (Pearl, Camel) the tape sits only this far off: at 6 it sliced the
+// Camel pencil into two boxes at full-figure size (Ink and Oxblood keep ZIP_TONE_L lighter)
+export const ZIP_TONE_L_LIGHT = 4.3;
+export function zipToneK(hex, dL = null) {
   const h = String(hex || '').replace('#', '');
   if (!/^[0-9a-f]{6}$/i.test(h)) return 1;
   const lin = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
@@ -307,9 +311,27 @@ export function zipToneK(hex, dL = ZIP_TONE_L) {
   const Y = 0.2126 * r + 0.7152 * g + 0.0722 * b;
   if (Y <= 1e-6) return 1;
   const L = Y > 216 / 24389 ? 116 * Math.cbrt(Y) - 16 : (24389 / 27) * Y;
-  const Lt = L < 35 ? L + dL : L - dL;
+  const Lt = L < 35 ? L + (dL ?? ZIP_TONE_L) : L - (dL ?? ZIP_TONE_L_LIGHT);
   const Yt = Lt > 8 ? ((Lt + 16) / 116) ** 3 : Lt * (27 / 24389);
   return Yt / Y;
+}
+
+/**
+ * (CFA) The highlight's strength on one face: the warm lift (emissive, linear) is capped so the face
+ * rises at most HIGHLIGHT_MAX_DL L* (shaded about STAGE_LIGHT_K of its albedo on the stage). On a
+ * light face the full lift reads as a faint glow; on Ink the same lift turned a swapped-in leg mid
+ * grey (the judge's "grey ghost leg"). Linear face albedo luminance and the full lift in; the factor
+ * (0..1) on the lift out.
+ */
+export const HIGHLIGHT_MAX_DL = 8;
+const STAGE_LIGHT_K = 0.5;
+export function highlightScale(albedoY, liftY) {
+  if (!(liftY > 0)) return 0;
+  const y0 = Math.max(0, albedoY) * STAGE_LIGHT_K;
+  const L0 = y0 > 216 / 24389 ? 116 * Math.cbrt(y0) - 16 : (24389 / 27) * y0;
+  const Lt = L0 + HIGHLIGHT_MAX_DL;
+  const yt = Lt > 8 ? ((Lt + 16) / 116) ** 3 : Lt * (27 / 24389);
+  return Math.min(1, Math.max(0, (yt - y0) / liftY));
 }
 
 export function aoShadeOf(mesh) {
@@ -720,7 +742,7 @@ function clampDelta(d) { return THREE.MathUtils.clamp(Number(d) || 0, -30, 30); 
  * (aoShade: armpits, under the bust, between the legs) times the ring shade the stage writes after
  * every outfit build (ringShade: the skin just outside a neckline, armhole or hem darkens, a contact
  * shadow), both in the indirect light and a share of the direct; and a faint gesso normal (0.3 cm,
- * scale 0.25) that fades out before it can shimmer. Both attributes always exist on the stage
+ * amplitude 0.02 since CFA, was 0.04) that fades out before it can shimmer. Both attributes always exist on the stage
  * figure (ensureFigureAttributes); a geometry without them falls back to 1 (SZ_FIG_AO undefined).
  */
 function figureShader(mat) {
@@ -745,7 +767,7 @@ function figureShader(mat) {
         '  {',
         '    vec3 szQ = vSzObj / 0.3;',
         '    float szFw = length( fwidth( szQ ) );',
-        '    float szAmp = 0.04 * ( 1.0 - smoothstep( 0.1, 0.3, szFw ) );',
+        '    float szAmp = 0.02 * ( 1.0 - smoothstep( 0.1, 0.3, szFw ) );', // (CFA) halved: blotchy in close-ups
         '    if ( szAmp > 0.0 ) {',
         '      vec3 szG = vec3( szN3( szQ ), szN3( szQ + vec3( 17.3, 5.1, 0.0 ) ), szN3( szQ + vec3( 0.0, 31.7, 9.2 ) ) ) - 0.5;',
         '      vec3 szV = normalize( ( viewMatrix * vec4( szG, 0.0 ) ).xyz );',
@@ -774,6 +796,10 @@ function figureShader(mat) {
   return mat;
 }
 
+// (CFA) the contact ring shade: within 2 cm above an open edge, and never above the jaw line
+const RING_ABOVE_CM = 2;
+const RING_MAX_Y_K = 0.86;
+
 /** The figure's AO attributes: a geometry without aoShade (cavity) or ringShade (contact) gets ones. */
 function ensureFigureAttributes(geo) {
   const n = geo && geo.attributes && geo.attributes.position ? geo.attributes.position.count : 0;
@@ -787,11 +813,12 @@ function ensureFigureAttributes(geo) {
 /**
  * (C2B) The skin next to a garment's open edge darkens (a neckline, an armhole, a hem): for every
  * figure vertex, the distance to the nearest open-edge vertex of the cloth (a spatial hash of
- * cells), shade = mix(0.7, 1, smoothstep(0.2, 2.6 cm, d)). Writes into `out` (Float32Array, one per
+ * cells), shade = mix(0.7, 1, smoothstep(0.2, 2.6 cm, d)). (CFA) `above`: only skin up to that many cm
+ * over an edge point; `maxY`: none above that height (the stage passes 2 cm and the jaw line: never on the head). Writes into `out` (Float32Array, one per
  * figure vertex). edges: [{positions (Float32Array xyz), verts (Uint32Array of open-edge vertex
  * ids)}]. Pure (exported for the tests).
  */
-export function ringShadeInto(out, figurePos, edges, { reach = 2.6, inner = 0.2, floor = 0.7 } = {}) {
+export function ringShadeInto(out, figurePos, edges, { reach = 2.6, inner = 0.2, floor = 0.7, above = Infinity, maxY = Infinity } = {}) {
   out.fill(1);
   const cell = reach;
   const grid = new Map();
@@ -813,6 +840,7 @@ export function ringShadeInto(out, figurePos, edges, { reach = 2.6, inner = 0.2,
   const r2 = reach * reach;
   for (let i = 0; i < out.length; i++) {
     const x = figurePos[3 * i]; const y = figurePos[3 * i + 1]; const z = figurePos[3 * i + 2];
+    if (y > maxY) continue;
     const cx = Math.floor(x / cell); const cy = Math.floor(y / cell); const cz = Math.floor(z / cell);
     let best = r2;
     for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let c = -1; c <= 1; c++) {
@@ -820,6 +848,7 @@ export function ringShadeInto(out, figurePos, edges, { reach = 2.6, inner = 0.2,
       if (!arr) continue;
       for (let j = 0; j < arr.length; j += 3) {
         const dx = arr[j] - x; const dy = arr[j + 1] - y; const dz = arr[j + 2] - z;
+        if (-dy > above) continue; // the skin more than `above` cm over this edge point
         const d2 = dx * dx + dy * dy + dz * dz;
         if (d2 < best) best = d2;
       }
@@ -1396,7 +1425,9 @@ export function createPreview(container, opts = {}) {
           '#include <aomap_fragment>',
           '#ifdef SZ_AO',
           '  {',
-          '    float szAo = clamp( vAoShade, 0.0, 1.0 );',
+          // (CFA) the inside of a piece sits in its own shade: a lighter inside showed through the
+          // waistcoat's V and the bell's mouth (SZ_INNER_AO on the inner face)
+          '    float szAo = clamp( vAoShade, 0.0, 1.0 ) * ( szFront() ? 1.0 : SZ_INNER_AO );',
           '    reflectedLight.indirectDiffuse *= szAo;',
           '    float szDotNV = saturate( dot( geometryNormal, geometryViewDir ) );',
           '    reflectedLight.indirectSpecular *= computeSpecularOcclusion( szDotNV, szAo, material.roughness );',
@@ -1456,7 +1487,9 @@ export function createPreview(container, opts = {}) {
       const col = new THREE.Color(faceTint(spec, f));
       if (f.calibrated) {
         const l = lumOf(col);
-        target.copy(col).lerp(WHITE, 0.35).multiplyScalar(f.sheen * (l < 0.1 ? 1.15 : 1 - 0.4 * THREE.MathUtils.smoothstep(l, 0.35, 0.85)));
+        // (CFA) a near-black face (L* under about 20) lifts its sheen toward white by 0.2 only, so Ink
+        // reads black wool with a soft rim, not charcoal
+        target.copy(col).lerp(WHITE, l < 0.03 ? 0.2 : 0.35).multiplyScalar(f.sheen * (l < 0.1 ? 1.15 : 1 - 0.4 * THREE.MathUtils.smoothstep(l, 0.35, 0.85)));
         return;
       }
       target.copy(col).lerp(WHITE, 0.5).multiplyScalar(f.sheen * (1 - 0.55 * Math.min(1, lumOf(col) * 1.6)));
@@ -1484,9 +1517,9 @@ export function createPreview(container, opts = {}) {
     const flags = `${irid ? 'i' : ''}${coat ? 'c' : ''}${sheen ? 's' : ''}${fx ? 'f' : ''}${aniso ? 'a' : ''}${sheer ? 't' : ''}${nrm ? 'n' : ''}${ao ? 'o' : ''}${zip ? 'z' : ''}${split ? 'x' : ''}`;
     if (flags !== mat.userData.flags) {
       mat.userData.flags = flags;
-      for (const d of ['SZ_FABRIC', 'SZ_TOKSVIG', 'SZ_AO', 'SZ_AO_DIRECT', 'SZ_ZIP', 'SZ_SPLIT']) delete mat.defines[d];
+      for (const d of ['SZ_FABRIC', 'SZ_TOKSVIG', 'SZ_AO', 'SZ_AO_DIRECT', 'SZ_INNER_AO', 'SZ_ZIP', 'SZ_SPLIT']) delete mat.defines[d];
       if (nrm) { mat.defines.SZ_FABRIC = ''; mat.defines.SZ_TOKSVIG = ''; }
-      if (ao) { mat.defines.SZ_AO = ''; mat.defines.SZ_AO_DIRECT = AO_DIRECT.toFixed(2); }
+      if (ao) { mat.defines.SZ_AO = ''; mat.defines.SZ_AO_DIRECT = AO_DIRECT.toFixed(2); mat.defines.SZ_INNER_AO = INNER_AO.toFixed(2); }
       if (zip) mat.defines.SZ_ZIP = '';
       if (split) mat.defines.SZ_SPLIT = '';
       mat.needsUpdate = true;
@@ -1751,7 +1784,8 @@ export function createPreview(container, opts = {}) {
       if (!om.openEdges) om.openEdges = openEdgeVertices(om.geo.index.array);
       edges.push({ positions: om.prep && om.prep.rest ? om.prep.rest : om.geo.attributes.position.array, verts: om.openEdges });
     }
-    ringShadeInto(attr.array, geo.attributes.position.array, edges);
+    const prof = geo.userData && geo.userData.profile;
+    ringShadeInto(attr.array, geo.attributes.position.array, edges, { above: RING_ABOVE_CM, maxY: prof && prof.heightCm ? prof.heightCm * RING_MAX_Y_K : Infinity });
     attr.needsUpdate = true;
     dirty = true;
   }
@@ -1806,7 +1840,12 @@ export function createPreview(container, opts = {}) {
     updateLabel();
     let report;
     try { report = rebuildOutfit({ keep: true }); } finally { holdCamera = false; }
-    if (anim) playMoves(ghosts, attachUids);
+    if (anim) {
+      playMoves(ghosts, attachUids);
+      // (CFA) the pieces attached by a move take their faces again: built beside the ghosts they
+      // drew with stale face light until the next re-face (a grey Ink leg through the whole swap)
+      refreshFaces(outfitMeshes.filter((om) => attachUids.includes(om.uid)));
+    }
     return report;
   }
 
@@ -1895,10 +1934,18 @@ export function createPreview(container, opts = {}) {
       for (const mat of [om.front.userData.faceMat, om.front.userData.edgeMat]) {
         if (!mat) continue;
         mat.emissive.set(on ? HIGHLIGHT_HEX : '#000000');
-        mat.emissiveIntensity = on ? HIGHLIGHT_K : 1;
+        mat.emissiveIntensity = on ? HIGHLIGHT_K * highlightOn(mat) : 1;
       }
     }
     dirty = true;
+  }
+  // (CFA) the lift capped on the darker of the piece's two faces (HIGHLIGHT_MAX_DL)
+  const lumY = (c) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b; // linear
+  const HIGHLIGHT_Y = lumY(new THREE.Color(HIGHLIGHT_HEX));
+  function highlightOn(mat) {
+    const fu = mat.userData && mat.userData.faceUniforms;
+    const ys = fu ? [fu.tint1, fu.tint2].filter((u) => u && u.value && u.value.isColor).map((u) => lumY(u.value)) : [];
+    return ys.length ? highlightScale(Math.min(...ys), HIGHLIGHT_Y * HIGHLIGHT_K) : 1;
   }
   /** Highlight one piece by uid (null: none). Returns the uid highlighted, or null. */
   function highlight(uid) {

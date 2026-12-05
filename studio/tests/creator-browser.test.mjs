@@ -75,17 +75,34 @@ test("the home's call to action, Try the sample, opens the capsule in Create in 
     const st = await box(page, ".ws-stage");
     assert.ok(st.top >= 0 && st.top < vh && st.h > 0, `the figure is in view (${JSON.stringify(st)})`);
     // the next step of the demo is on the pieces: the worn pieces sit in the first view at both sizes;
-    // at 1440 the brief is in view too, at 390 it is one scroll below the pieces
+    // at 1440 the first Attach under Can attach is in view too (the pieces come before the brief:
+    // UX item 6), and the brief follows them, one scroll down
     const worn = await box(page, "#outfit-list");
     assert.ok(worn.top >= 0 && worn.bottom <= vh && worn.h > 0, `the worn pieces are in view (${JSON.stringify(worn)})`);
+    if (viewport === DESK) {
+      const attach = await box(page, "#pieces-shelf [data-attach]");
+      assert.ok(attach.top >= 0 && attach.bottom <= vh, `the first Attach is in view (${JSON.stringify(attach)})`);
+    }
     const b = await box(page, "#brief");
-    if (viewport === DESK) assert.ok(b.top >= 0 && b.bottom <= vh, `the brief is in view (${JSON.stringify(b)})`);
-    else assert.ok(b.h > 0, "the brief is on the page");
+    assert.ok(b.h > 0 && b.top > worn.bottom, "the brief is on the page, after the pieces");
     // the sample opens on the figure: the brief is not focused, so no phone keyboard covers it
     assert.notEqual(await page.evaluate(() => document.activeElement && document.activeElement.id), "brief");
     assert.deepEqual(errors, []);
     await context.close();
   }
+});
+
+test("the nav's Create link on a first visit opens the capsule sample, with the counter on Tee + mini (UX items 5, 19)", { skip }, async () => {
+  const context = await newContext({ viewport: DESK });
+  const { page, errors } = await open(context, "");
+  await page.click('a[data-nav="create"]');
+  await page.waitForFunction(async () => { try { const { App } = await import("./js/app.js"); return !!(App.page && App.page.sample && App.page.sample.active); } catch { return false; } }, null, { timeout: 30000 });
+  const st = await page.evaluate(async () => { const { App } = await import("./js/app.js"); return { name: App.page.getState().look.name, found: App.page.counter().found }; });
+  assert.equal(st.name, "Tee + mini");
+  assert.ok(st.found >= 1, `the worn set is counted (${st.found})`);
+  assert.equal((await page.textContent("#brief-mode")).trim(), "Sample look · no AI key needed");
+  assert.deepEqual(errors, []);
+  await context.close();
 });
 
 test("at 390 px the figure, the brief and Create look are in the first view", { skip }, async () => {
@@ -138,10 +155,12 @@ test("before a result the workspace holds at most 6 controls besides the figure'
     const order = ["brief"];
     for (let i = 0; i < 2; i++) { await page.keyboard.press("Tab"); order.push(await page.evaluate(() => document.activeElement.id)); }
     assert.deepEqual(order, ["brief", "refs-add", "brief-go"]);
-    // then the figure's controls come before Pieces in this look
+    // Pieces in this look come before the brief (UX items 6 and 35: Attach in a few Tabs), and the
+    // figure's controls follow the brief
     const ids = await page.evaluate(() => [...document.querySelectorAll("#brief-go, #stage-tools [data-shot], #outfit-list")].map((n) => n.id || n.dataset.shot));
-    assert.equal(ids[0], "brief-go");
-    assert.equal(ids[ids.length - 1], "outfit-list");
+    assert.equal(ids[0], "outfit-list");
+    assert.equal(ids[1], "brief-go");
+    assert.ok(ids.length > 2, "the figure's view buttons come after the brief");
     assert.deepEqual(errors, []);
     await context.close();
   }
@@ -344,7 +363,7 @@ test("a failed request keeps the brief and the photos: no provider, and a provid
   await page.waitForFunction(() => document.querySelector("#brief").value.length > 40);
   await page.fill("#brief", "A black wool coat");
   await page.click("#brief-go");
-  await page.waitForFunction(() => /prepared example uses the sample brief/.test(document.querySelector("#refs-msg").textContent));
+  await page.waitForFunction(() => /sample look uses the sample brief/.test(document.querySelector("#refs-msg").textContent));
   assert.equal(await page.inputValue("#brief"), "A black wool coat");
   assert.deepEqual(errors.filter((e) => !/502|not called/.test(e)), []);
   await context.close();

@@ -1233,7 +1233,8 @@ export class ShopView {
         facts.length ? el("p", { class: "facts-line", text: facts.join(" · ") }) : null,
         f.cuts.length ? el("div", { class: "cuts", id: `${cid}-cuts` },
           el("p", { class: "cuts-h", text: "What it cuts, one face" }),
-          el("ul", {}, f.cuts.map((c) => el("li", {}, el("strong", { text: fmtMetres(c.metres) }), `: ${c.what}`)))) : null,
+          el("ul", {}, f.cuts.map((c) => el("li", {}, el("strong", { text: fmtMetres(c.metres) }), `: ${c.what}`))),
+          el("a", { class: "cuts-link", href: `${SHOP.collective.url}?sample=capsule#create` }, "See these pieces in the SZUGAR Studio")) : null,
         form, more));
     // Keep references to the parts updateStock changes, so it never searches the page.
     this.cardRefs.set(f.id, { stock, msg, add, addBoth, pairLine, options });

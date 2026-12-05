@@ -30,10 +30,10 @@ const smooth01 = (t) => { const x = clamp(t, 0, 1); return x * x * (3 - 2 * x); 
 const WALL_X = 0.06;      // the two trouser halves meet at |x| = this (garment-mesh WALL_X)
 const CROTCH_DROP = 2.75; // cloth crotch point below the body crotch (cm)
 const CURVE_F = 3;        // the front seam turns under over this height above the crotch point ...
-const CURVE_B = 4.5;      // ... the back seam over this (the back rise is the longer curve)
+const CURVE_B = 5.5;      // ... the back seam over this (the back rise is the longer curve; CFA 4.5 -> 5.5)
 const DIP_F = 2.2;        // how far the seam point draws back from the front / back plane there
-const DIP_B = 3.0;
-const LEG_BLEND = 5;      // below the crotch point the legs part: the fork rounds into two tubes
+const DIP_B = 2.0;        // (CFA 3.0 -> 2.0: a cleft showed at the back crotch)
+const LEG_BLEND = 7;      // below the crotch point the legs part: the fork rounds into two tubes (CFA 5 -> 7)
 const K = 48;             // samples across a half section (front and back profiles)
 const HEM_EASE = 0.9;     // the leg tube clears the leg by at least this at the knee and calf
 const THIGH_EASE = 1.4;   // ... and this at the thigh
@@ -43,8 +43,11 @@ const WAIST_EASE = 0.5;
 const PART_CM = 3.2;       // the wide legs: the gap between the two hems (a fork of light from the crotch)
 const PART_SHORT_CM = 2.8; // the bermudas: the gap between the two hems at the knee
 const WIDE_ASPECT = 0.62;  // a pressed wide leg hangs deeper (crease to crease) than it is wide
-const SHORT_ASPECT = 0.74; // ... the bermudas a little rounder
-const OUT_IN_CM = 1.4;     // the outer hem at least this inside the hip: the leg falls from the thigh
+const SHORT_ASPECT = 0.88; // ... the bermudas rounder (CFA 0.74 -> 0.88: a deep box in side view)
+const OUT_IN_CM = 2.0;     // the outer hem at least this inside the hip: the leg falls from the thigh (CFA 1.4 -> 2.0)
+const SHORT_HEM_EASE = 13; // (CFA) the bermudas' hem at most the knee's girth + this (the draft's stood far off the knee; the judge's +9 read as a slim short)
+const HIP_ROUND = 0.3;     // (CFA) the shorts' hip section: this far toward an ellipse (no square hip corners)
+const SLIM_TAPER_FROM = 6; // (CFA) slim legs: trued to the drafted rings (the pressed taper) from this far above the knee down
 const BREAK_CM = 0.55;     // the wide legs' break on the shoe (a soft forward fold over the instep)
 
 // ---- 2D helpers (sections in the XZ plane, [x, z]) ---------------------------------------
@@ -247,12 +250,18 @@ function monotone1(xs, ys) {
 }
 
 // (C2A) the capsule's A-line skirts (BUILD-CAPSULE §4 C2A 1-2)
-const MINI_WAVE_CM = 0.28;   // the mini's soft hem: a low radial wave (0.56 cm peak to peak, <= 0.6)
+const MINI_WAVE_CM = 0.45;   // the mini's soft hem: a low radial wave (CFA 0.28 -> 0.45: still under the 0.6 cap)
 const MINI_WAVE_LOBES = 7;
-const FLUTES = 6;            // the A-line midi: soft flutes (5-7) ...
-const FLUTE_CM = 1.4;        // ... at most this deep (<= 1.5 cm) at the hem
+const MINI_HEM_K = 1.12;     // (CFA) the mini alone: its hem at least this x the hip (about +2 cm a side): a slight A-line, not a box
+const FLUTES = 7;            // the A-line midi: soft flutes (5-7) ... (CFA 6 -> 7)
+// ... this deep at the hem (CFA 1.4 -> 2.4, over C2A's 1.5 cap: at full figure 1.5 read as a stiff
+// cone, "the skirt has more flow" was not delivered; logged for BUILD-CAPSULE)
+const FLUTE_CM = 2.4;
+const HEM_WAVE_CM = 0.5;     // (CFA) the midi's hem rises and falls +-this with the flutes (a dead level ring read stiff)
 const ROUND_MIX = 0.9;       // how far the section rounds from the hip's hull to an ellipse by the join
-const ROUNDER = 0.22;        // ... an ellipse a little rounder than the hip (never boxy at three-quarter)
+const ROUNDER = 0.35;        // ... an ellipse rounder than the hip (CFA 0.22 -> 0.35: an ellipse, not a rounded box)
+const PENCIL_HEM_MAX = 0.90; // (CFA) the pencil's hem at most this x the hip girth (0.96 read straight)
+const PENCIL_ROUND = 0.5;    // (CFA) the pencil's section mixes this far to the rounder ellipse (no box corners at the hem)
 
 /**
  * The mini alone and the A-line midi (BUILD-CAPSULE §4 C2A 1-2): below the fullest hip the skirt
@@ -272,7 +281,7 @@ function aLineTable({ base, len, fit, hipPoly, hipG, cz0, yFull, yHem, sil, NA, 
   let Cj = bRings.length ? Number(bRings[bRings.length - 1].circ) : NaN;
   if (!Number.isFinite(Cj)) Cj = hipG * 1.07;
   Cj = Math.max(Cj, hipG + 2);
-  const xs = [0, yFull - yJ]; const ys = [hipG, Cj];
+  const xs = [0, yFull - yJ]; const ys = [hipG, len ? Cj : Math.max(Cj, hipG * MINI_HEM_K)];
   const flare = !!(len && (sil === 'a-line' || sil === 'flared'));
   if (flare) {
     const rings = len.shape3d && Array.isArray(len.shape3d.rings) ? len.shape3d.rings : [];
@@ -344,7 +353,7 @@ function tailorSkirt(built, fit, h) {
   const hipG = (() => { let p = 0; for (let i = 0; i < hipPoly.length; i++) { const a = hipPoly[i]; const b = hipPoly[(i + 1) % hipPoly.length]; p += Math.hypot(b[0] - a[0], b[1] - a[1]); } return p; })();
   // pencil: the hem girth the draft asks for (never less than the legs need); straight: the hip's
   const pencil = len && (sil === 'pencil' || (Number.isFinite(hemDraft) && hemDraft < hipG * 0.96));
-  const sHem = pencil && Number.isFinite(hemDraft) ? clamp(hemDraft / hipG, 0.78, 1) : 1;
+  const sHem = pencil && Number.isFinite(hemDraft) ? Math.min(clamp(hemDraft / hipG, 0.78, 1), PENCIL_HEM_MAX) : 1;
   // A-line (the capsule midi): straight from the hip to the join, then the drafted rings' own
   // widening below it (circ / hip girth at each ring, never narrower than straight, at most 1.5)
   const flare = len && rings && rings.length > 1 && (sil === 'a-line' || sil === 'flared') && hemDraft > hipG;
@@ -371,9 +380,8 @@ function tailorSkirt(built, fit, h) {
   const scaledAt = (s) => hipPoly.map(([x, z]) => [x * s, cz0 + (z - cz0) * lerp(1, s, 0.6)]);
   const taperAt = (y) => {
     const t = clamp((yFull - y) / Math.max(4, yFull - yHem), 0, 1);
-    // a gentle start under the hip, then a straight taper to the hem
-    const tau = t < 0.15 ? (t * t) / 0.3 : t - 0.075;
-    return Math.max(lerp(1, sHem, clamp(tau / 0.925, 0, 1)), flareAt(y));
+    // (CFA) the taper starts at the fullest hip (the 0.15 lead-in kept it straight too long)
+    return Math.max(lerp(1, sHem, t), flareAt(y));
   };
   const NA = 144; const YB = 0.5;
   const q0 = Math.floor(yHem * 2) / 2 - 1; const NQ = Math.max(2, Math.ceil((yFull - q0) / YB) + 1);
@@ -393,6 +401,20 @@ function tailorSkirt(built, fit, h) {
         const t = angA(a); const dx = Math.cos(t); const dz = Math.sin(t);
         raw[i * NA + a] = Math.max(0, rayHit(poly, 0, cz0, dx, dz));
         floorR[i * NA + a] = legPts.length >= 3 ? Math.max(0, rayHit(legPts, 0, cz0, dx, dz)) : 0;
+      }
+      // (CFA) the pencil's section rounds toward an ellipse of the same girth (rounder than the hip),
+      // more so toward the hem: no box corners at the side seams; never inside the legs' floor
+      if (pencil) {
+        const m = PENCIL_ROUND * smooth01((yFull - q) / Math.max(4, yFull - yHem));
+        if (m > 0) {
+          const rr = raw.subarray(i * NA, (i + 1) * NA);
+          const per = (R) => { let p = 0; for (let a = 0; a < NA; a++) { const b = (a + 1) % NA; const t0 = angA(a); const t1 = angA(b); p += Math.hypot(R[b] * Math.cos(t1) - R[a] * Math.cos(t0), R[b] * Math.sin(t1) - R[a] * Math.sin(t0)); } return p; };
+          let xm = 0; let zm = 0; for (let a = 0; a < NA; a++) { const t = angA(a); xm = Math.max(xm, Math.abs(rr[a] * Math.cos(t))); zm = Math.max(zm, Math.abs(rr[a] * Math.sin(t))); }
+          const asp = lerp(xm / Math.max(1, zm), 1, ROUNDER);
+          const el = new Float64Array(NA); for (let a = 0; a < NA; a++) { const t = angA(a); el[a] = asp / Math.hypot(Math.cos(t), asp * Math.sin(t)); }
+          const k = per(rr) / Math.max(1e-6, per(el));
+          for (let a = 0; a < NA; a++) rr[a] = Math.max(floorR[i * NA + a], lerp(rr[a], el[a] * k, m));
+        }
       }
     }
   }
@@ -458,6 +480,13 @@ function tailorSkirt(built, fit, h) {
     for (const r of ranges) if (!main.includes(r)) followNearest(srcP, sx, sz, P, r.start, r.start + r.n);
     for (const t of Object.values(m.trims || {})) followNearest(srcP, sx, sz, t.positions, 0, t.positions.length / 3);
     for (let v = 0; v < P.length / 3; v++) if (surf[v]) { P[3 * v] += dX[v]; P[3 * v + 2] += dZ[v]; }
+    // (CFA) the A-line midi's hem rises and falls with its flutes (+-HEM_WAVE_CM, the outward folds
+    // hanging a little lower), over its last 12 cm: every vertex of the piece, rolls and trims too
+    if (aLine && flare && len && m === len) {
+      const wave = (Q) => { for (let v = 0; v < Q.length / 3; v++) { const y = Q[3 * v + 1]; const w = smooth01((yHem + 12 - y) / 12); if (w <= 0) continue; const th = Math.atan2(Q[3 * v + 2] - cz0, Q[3 * v]) - Math.PI / 2; Q[3 * v + 1] = y - HEM_WAVE_CM * w * Math.cos(FLUTES * th); } };
+      wave(P);
+      for (const t of Object.values(m.trims || {})) if (t && t.positions) wave(t.positions);
+    }
     m.luxeMoved = true;
     h.recomputeNormals(m.mesh, Infinity);
   }
@@ -481,6 +510,12 @@ function tailorTrousers(built, fit, h) {
   const rings = tl && tl.shape3d && Array.isArray(tl.shape3d.rings) ? tl.shape3d.rings : null;
   let hemC = rings && rings.length ? Number(rings[rings.length - 1].circ) : NaN;
   if (!Number.isFinite(hemC)) { const jr = sb.joinRings && sb.joinRings['trouser-leg']; hemC = jr && Number.isFinite(jr.circ) ? jr.circ : 60; }
+  // (CFA) the bermudas: the hem at most the knee's girth + SHORT_HEM_EASE (the draft's 55 cm stood far
+  // off the knee as a deep box); the rings above ease into it (girthAt below)
+  const kneeK = fit.legAt(fit.kneeY);
+  const kneeG = Math.PI * (3 * (kneeK.a + kneeK.b) - Math.sqrt((3 * kneeK.a + kneeK.b) * (kneeK.a + 3 * kneeK.b)));
+  const hemDraftC = hemC;
+  if (tl && yHem > fit.kneeY - 8) hemC = Math.min(hemC, kneeG + SHORT_HEM_EASE);
   const kH = fit.legAt(yHem + 2);
   const rH = hemC / TAU;
   // (C4A) legs wide enough to meet on the centre line (the wide legs, the bermudas). C2A closed
@@ -493,9 +528,33 @@ function tailorTrousers(built, fit, h) {
   const parted = !!tl && clamp((WALL_X + 2 - (kH.cx - rH * 1.03)) / 2, 0, 1) > 0.5;
   // the half above the crotch: the hang hull of the torso, eased, x >= 0
   const Dcache = new Map();
+  // (CFA) above the fork the section rounds HIP_ROUND of the way from the hull toward an ellipse of
+  // the same girth (from the high hip down): the shorts' front read as a flat plane with square hip corners
+  const roundHip = (poly, y) => {
+    // (full from the high hip to the hip line, then easing out by the fork: the legs' crotch
+    // section stays the hull's, so the parted legs keep their open fork)
+    const m = HIP_ROUND * smooth01((fit.waistY - 6 - y) / 6) * (1 - smooth01((fit.hipY - y) / Math.max(2, fit.hipY - yCG)));
+    if (m <= 0 || poly.length < 3) return poly;
+    let xm = 0; let zlo = Infinity; let zhi = -Infinity;
+    for (const [x, z] of poly) { xm = Math.max(xm, Math.abs(x)); zlo = Math.min(zlo, z); zhi = Math.max(zhi, z); }
+    const cz = (zlo + zhi) / 2; const bz = (zhi - zlo) / 2;
+    const per = (P) => { let q = 0; for (let i = 0; i < P.length; i++) { const a = P[i]; const b = P[(i + 1) % P.length]; q += Math.hypot(b[0] - a[0], b[1] - a[1]); } return q; };
+    const NE = 96; const el = [];
+    for (let i = 0; i < NE; i++) { const t = (i / NE) * TAU; el.push([xm * Math.cos(t), cz + bz * Math.sin(t)]); }
+    const k = per(poly) / per(el);
+    const out = [];
+    for (let i = 0; i < NE; i++) {
+      const t = (i / NE) * TAU; const dx = Math.cos(t); const dz = Math.sin(t);
+      const rh = rayHit(poly, 0, cz, dx, dz); if (!(rh > 0)) continue;
+      const re = (xm * bz) / Math.hypot(bz * dx, xm * dz) * k;
+      const r = lerp(rh, re, m);
+      out.push([dx * r, cz + dz * r]);
+    }
+    return out.length >= 3 ? out : poly;
+  };
   const D = (y) => {
     const key = Math.round(y * 4);
-    if (!Dcache.has(key)) Dcache.set(key, halfProfile(grow(hang(y), easeAt(fit, y, SKIRT_HIP_EASE)), 0));
+    if (!Dcache.has(key)) Dcache.set(key, halfProfile(roundHip(grow(hang(y), easeAt(fit, y, SKIRT_HIP_EASE)), y), 0));
     return Dcache.get(key);
   };
   const Kb = (u) => (u < 1 ? (1 - u * u) ** 2 : 0);
@@ -558,7 +617,9 @@ function tailorTrousers(built, fit, h) {
   const girthAt = lr.length > 1 ? (y) => {
     const dl = lr[lr.length - 1][0]; const d = clamp(((yLegTop - y) / Math.max(1, yLegTop - yHem)) * dl, 0, dl);
     let i = 1; while (i < lr.length - 1 && lr[i][0] < d) i++;
-    return lerp(lr[i - 1][1], lr[i][1], clamp((d - lr[i - 1][0]) / Math.max(1e-6, lr[i][0] - lr[i - 1][0]), 0, 1));
+    const g = lerp(lr[i - 1][1], lr[i][1], clamp((d - lr[i - 1][0]) / Math.max(1e-6, lr[i][0] - lr[i - 1][0]), 0, 1));
+    // (CFA) a capped hem (the bermudas): the difference eased in along the leg
+    return g - Math.max(0, hemDraftC - hemC) * (d / Math.max(1e-6, dl));
   } : null;
   // parted legs are trued to the drafted girth from just under the fork
   const partAt = (y) => (parted ? smooth01((yCG - 1 - y) / 7) : 0);
@@ -587,6 +648,21 @@ function tailorTrousers(built, fit, h) {
       for (let it = 0; it < 4; it++) { const g = per(k); if (!(g > 0)) break; k = clamp(k * (1 + ((want - g) / g) * 1.6), 0.8, 1.6); }
       k = lerp(1, k, p);
       for (let i = 0; i <= K; i++) { tube.fr[i] = cz + (tube.fr[i] - cz) * k; tube.bk[i] = cz + (tube.bk[i] - cz) * k; }
+    }
+    // (CFA) slim legs (not parted) read straight: the hull's straight lines from the fork to the hem
+    // stood the calf and the hem off the leg (38.7 cm at a 34.5 cm draft). From SLIM_TAPER_FROM above
+    // the knee down, the section is scaled about its centre (width and depth) to the drafted ring's
+    // girth, never wider than the hull; layRow's clearance keeps it off the leg
+    const pS = !parted && girthAt ? smooth01((fit.kneeY + SLIM_TAPER_FROM - y) / 10) : 0;
+    if (pS > 0) {
+      const want = girthAt(y);
+      const cz = (e.zF + e.zB) / 2; const cx = (e.xIn + e.xOut) / 2;
+      const per = (k) => { let q = 0; const poly = profilePoly({ x: tube.x.map((v) => cx + (v - cx) * k), fr: tube.fr.map((v) => cz + (v - cz) * k), bk: tube.bk.map((v) => cz + (v - cz) * k) }); for (let i = 0; i < poly.length; i++) { const a = poly[i]; const b = poly[(i + 1) % poly.length]; q += Math.hypot(b[0] - a[0], b[1] - a[1]); } return q; };
+      const g = per(1);
+      if (g > want) {
+        const k = lerp(1, clamp(want / g, 0.6, 1), pS);
+        for (let i = 0; i <= K; i++) { tube.x[i] = Math.max(WALL_X, cx + (tube.x[i] - cx) * k); tube.fr[i] = cz + (tube.fr[i] - cz) * k; tube.bk[i] = cz + (tube.bk[i] - cz) * k; }
+      }
     }
     return tube;
   };

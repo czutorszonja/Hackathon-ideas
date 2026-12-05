@@ -20,6 +20,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..")
 const OUT = path.join(ROOT, "docs/hero/IMAGES.md");
 const IMG = /\.(png|jpe?g|webp|avif|gif|svg|ico)$/i;
 const C5A = "C5A `760cd22`";
+const CF = "Capsule CF (re-rendered after the judges' fixes)";
 const C5B = "C5B (this package)";
 
 // [pattern, group, generator or source, how it was made, commit, list each file?]
@@ -30,11 +31,11 @@ const RULES = [
   [/^studio\/brand\//, "Studio icons", "Studio favicon, touch icon and the puzzle-piece glyph", "Drawn for the site (SVG) and exported from the mark", "`2af3cb1`, `13befb8`", true],
   [/^designers\/(pipacs|kavics)\/brand\/favicon\.png$/, "Partner icons", "Partner shop favicons", "Drawn for the shops; copied by `designers/sync.mjs` with the site data", "`2af3cb1`, `8b2c80f`", true],
   [/^fabric-shop\/favicon\.svg$/, "Partner icons", "The Remnant Room favicon (a spool)", "Drawn as SVG", "C4B (`bc92af6`)", true],
-  [/^designers\/(pipacs|kavics)\/brand\/pieces\//, "Partner piece renders", "`scripts/render-pieces.cjs`", "`node scripts/render-pieces.cjs` (the Studio stage on the clay figure; shot list frozen)", C5A, true],
-  [/^studio\/media\/hero\/stills\/flat\//, "Home stills", "`scripts/render-hero-stills.cjs` (flat lay of the 12 pieces)", "`node scripts/render-hero-stills.cjs`", C5A, true],
-  [/^studio\/media\/hero\/stills\/grid\//, "Home stills", "`scripts/render-hero-stills.cjs` (the 47-garment grid)", "`node scripts/render-hero-stills.cjs`", C5A, true],
-  [/^studio\/media\/hero\/stills\//, "Home stills", "`scripts/render-hero-stills.cjs` (hero loop and How it works)", "`node scripts/render-hero-stills.cjs`", C5A, true],
-  [/^studio\/media\/looks\//, "Collection stills", "`scripts/render-stills.cjs` (the six capsule looks)", "`node scripts/render-stills.cjs`, then `node scripts/build-collection.mjs`", C5A, true],
+  [/^designers\/(pipacs|kavics)\/brand\/pieces\//, "Partner piece renders", "`scripts/render-pieces.cjs`", "`node scripts/render-pieces.cjs` (the Studio stage on the clay figure; shot list frozen)", CF, true],
+  [/^studio\/media\/hero\/stills\/flat\//, "Home stills", "`scripts/render-hero-stills.cjs` (flat lay of the 12 pieces)", "`node scripts/render-hero-stills.cjs`", CF, true],
+  [/^studio\/media\/hero\/stills\/grid\//, "Home stills", "`scripts/render-hero-stills.cjs` (the 47-garment grid)", "`node scripts/render-hero-stills.cjs`", CF, true],
+  [/^studio\/media\/hero\/stills\//, "Home stills", "`scripts/render-hero-stills.cjs` (hero loop and How it works)", "`node scripts/render-hero-stills.cjs`", CF, true],
+  [/^studio\/media\/looks\//, "Collection stills", "`scripts/render-stills.cjs` (the six capsule looks)", "`node scripts/render-stills.cjs`, then `node scripts/build-collection.mjs`", CF, true],
   [/^docs\/hero\/baseline\//, "Wave-0 baseline", "`scripts/evidence/render-baseline.cjs`", "Main's nearest look before the hero build, rendered at `31b6157` with `scripts/evidence/shots.json`", "wave 0 `9dda4b1`", true],
   [/^docs\/hero\/before\//, "Wave-0 before screenshots", "Playwright screenshots of the four local sites on main (`31b6157`) before the redesign", "Taken for the UX plan (session scratch `scratch/hero/ux/before/`), copied by 0A", "wave 0 `9dda4b1`", false],
   [/^docs\/hero\/demo\/[^/]+-strip-/, "Demo route", "`scripts/evidence/sheets.cjs` (contact strip of the route frames)", "`node scripts/evidence/sheets.cjs --only strips`", C5B, true],

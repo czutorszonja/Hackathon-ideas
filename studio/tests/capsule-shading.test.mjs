@@ -62,10 +62,10 @@ test('the hand tile: 128 px, slopes at most 3 degrees (HAND_MAX_SLOPE_DEG), cell
   assert.equal(h.length, 128 * 128);
 });
 
-test('the crepe micro tile: 256 px over 1.5 cm; rough + mottle tile in [0, 1]; only crepe takes the normal path', () => {
+test('the crepe micro tile: 256 px over 0.9 cm; rough + mottle tile in [0, 1]; only crepe takes the normal path', () => {
   assert.deepEqual([...NORMAL_FABRICS], ['crepe']);
   const t = fabricNormalBytes('crepe');
-  assert.equal(t.size, 256); assert.equal(t.periodCm, 1.5);
+  assert.equal(t.size, 256); assert.equal(t.periodCm, 0.9);
   assert.equal(t.bytes.length, 256 * 256 * 4);
   assert.equal(fabricNormalBytes('satin'), null);
   assert.equal(crepeMicroHeights(256).length, 256 * 256);
@@ -93,7 +93,7 @@ test('hemisphere fill at most 0.05 in every light; no shadow blurSamples set', a
 
 test('stage albedo: Ink, Oxblood, Camel and Pearl as calibrated; the figure stays #7E6A5E', () => {
   assert.deepEqual({ ...STAGE_ALBEDO }, {
-    '#16181C': '#212328', '#581213': '#432628', '#A47B52': '#A28467', '#E6E3DE': '#E9EAE8',
+    '#16181C': '#1D1F23', '#581213': '#432628', '#A47B52': '#A47E5A', '#E6E3DE': '#E8EAEA',
   });
   const hsl = (hex) => {
     const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
@@ -286,7 +286,7 @@ test('crepe draws through the normal-map path with Toksvig; satin keeps its bump
   } finally { await context.close(); }
 });
 
-test('(C4A) a piece with zip tapes compiles SZ_ZIP with its zipTone; a piece without tapes, or off the capsule path, does not', { skip, timeout: 180000 }, async () => {
+test('(C4A) a piece with zip tapes (CFA: or waist tabs) compiles SZ_ZIP with its zipTone; a piece without, or off the capsule path, does not', { skip, timeout: 180000 }, async () => {
   const { context, page, errors } = await openHarness();
   try {
     const r = await page.evaluate(async () => {
@@ -305,7 +305,10 @@ test('(C4A) a piece with zip tapes compiles SZ_ZIP with its zipTone; a piece wit
       // Pearl outside: the tape darker (zipToneK), never left at 1
       assert.ok(m.zipK[0] < 1 && m.zipK[0] > 0.7 && m.zipK[1] !== 1, `${m.name}: zipK ${m.zipK}`);
     }
-    for (const m of r.on.filter((x) => !/^(sleeve|skirt-length):/.test(x.name))) assert.ok(!m.zip && !m.defines.includes('SZ_ZIP'), `${m.name}: no tape, no SZ_ZIP`);
+    // (CFA) the waist tabs and their buttons on the mini are toned like the tape (zipTone, SZ_ZIP);
+    // the crew top (no tape, no tab, lacing hidden) has none
+    for (const m of r.on.filter((x) => /^skirt-base:/.test(x.name))) assert.ok(m.zip && m.defines.includes('SZ_ZIP'), `${m.name}: its waist tabs toned (${m.defines})`);
+    for (const m of r.on.filter((x) => !/^(sleeve|skirt-length|skirt-base):/.test(x.name))) assert.ok(!m.zip && !m.defines.includes('SZ_ZIP'), `${m.name}: no tape, no SZ_ZIP`);
     for (const m of r.off) assert.ok(!m.zip && !m.defines.includes('SZ_ZIP'), `${m.name} off the capsule path: no SZ_ZIP`);
     assert.deepEqual(errors, []);
   } finally { await context.close(); }

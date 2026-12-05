@@ -160,13 +160,15 @@ test('the collection: ivory and DM Sans, one card per look (picture, name, Try t
   });
   assert.equal(sentenceName('PLEAT STATIC'), 'Pleat static');
   assert.equal(sentenceName('Tee + mini'), 'Tee + mini', 'a name already in sentence case stays');
-  const visible = cards.join(' ').replace(/<[^>]+>/g, ' ');
+  // each card says how many pieces and their colours under the name (UX item 38), and nothing else
+  LOOKS.forEach((p, i) => assert.match(cards[i], /<p class="ed-card-meta">\d pieces · (all \w+|\w+ and \w+)<\/p>/, `${p.id}: the pieces line`));
+  const visible = cards.join(' ').replace(/<p class="ed-card-meta">[^<]*<\/p>/g, ' ').replace(/<[^>]+>/g, ' ');
   assert.doesNotMatch(visible, /\b0\d\b|of \d+ looks|Look \d|pieces\b/, 'no counters, numbering or kickers on the cards');
   assert.match(index, /<p class="ed-lede">Everyday pieces that zip and snap together\. Take off a length, zip on a new shape\. Every piece turns inside out to a second colour\.<\/p>/);
   // the 47 under the cards: the same grid as Home, without buttons (the collection has no script)
   const all = /<section class="ed-in ed-all47"[\s\S]*?<\/section>/.exec(index)[0];
   assert.match(all, /<h2 id="all-h">12 pieces\. 47 garments\.<\/h2>/);
-  assert.match(all, /<th scope="col" class="g47-corner"><span>12 pieces<\/span><\/th>/);
+  assert.match(all, /<th scope="col" class="g47-corner"><span>Top ↓ · Lower →<\/span><\/th>/);
   assert.equal((all.match(/class="g47-cell"/g) || []).length, 47, '5 + 7 + 35 cells');
   assert.equal((all.match(/<td>/g) || []).length, 35, '35 inner cells: a top with a lower');
   assert.doesNotMatch(all, /<button/, 'no buttons without a script');

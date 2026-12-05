@@ -1,5 +1,5 @@
 // The look's name and status (UX-PLAN §2.2 item 1, BUILD 2C): "Tee + mini" (the capsule names, BUILD-CAPSULE §1.5), sentence case, with one status
-// line ("Prepared example · Sample figure", "Your design · Fitted to your measurements") and, by the
+// line ("Sample look · no AI key needed", "Your design · Fitted to your measurements") and, by the
 // name, "Your looks": a small menu of the looks saved in this browser and the looks made in this tab,
 // for reopening one. "How it was designed" (closed) sits at the end of the column (#look-how): the
 // look note, what was borrowed from which photo, the Fashionpedia terms, the pattern line (a link to
@@ -31,7 +31,7 @@ export function lookName(name) {
 /** The status line when the page has no status(): "Your design · Sample figure" and the like. */
 export function statusText({ sample = false, designed = false, starter = true } = {}) {
   const body = starter ? "Sample figure" : "Fitted to your measurements";
-  return `${sample ? "Prepared example" : designed ? "Your design" : "Ready-made look"} · ${body}`;
+  return `${sample ? "Sample look" : designed ? "Your design" : "Ready-made look"} · ${sample && starter ? "no AI key needed" : body}`;
 }
 
 /** A borrowed feature as the card shows it: {n (photo number or null), text, label}. */

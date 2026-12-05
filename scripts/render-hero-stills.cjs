@@ -96,7 +96,7 @@ const HOW = [
 // Pillow: PNGs in, each written at its widths and formats within its budget; pairs and flats composed.
 const ENCODE = String.raw`
 import io, json, sys
-from PIL import Image, ImageChops
+from PIL import Image, ImageChops, ImageFilter
 job = json.loads(sys.argv[1])
 def fit(im, lim, fmt, q0, alpha=False):
     q = q0
@@ -124,7 +124,20 @@ def cutout(png, key):
     for band, kv in zip(im.split(), kc):
         band.putdata([v if t >= 250 or t == 0 else max(0, min(255, round((v - (1 - t / 255) * kv) * 255 / t))) for v, t in zip(band.getdata(), al)])
         ch.append(band)
-    out = Image.merge('RGB', ch); out.putalpha(a)
+    # (CFA) despill and a 1 px erode: the soft edge kept a faint teal fringe. In a band 3 px round
+    # the edge, the cyan excess (min(g, b) over r, past 8, which no capsule colour has) comes out of
+    # g and b; then the alpha gives up its outer pixel
+    edge = a.point(lambda t: 255 if t < 250 else 0).filter(ImageFilter.MaxFilter(7))
+    rr, gg, bb = ch
+    R = list(rr.getdata()); G = list(gg.getdata()); B = list(bb.getdata()); E = list(edge.getdata())
+    for i, e in enumerate(E):
+        if e:
+            x = min(G[i], B[i]) - R[i] - 8
+            if x > 0:
+                G[i] -= x; B[i] -= x
+    gg.putdata(G); bb.putdata(B)
+    a = a.filter(ImageFilter.MinFilter(3))
+    out = Image.merge('RGB', (rr, gg, bb)); out.putalpha(a)
     return out
 out = []
 for it in job['items']:
