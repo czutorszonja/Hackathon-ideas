@@ -232,6 +232,8 @@ export const STATUS = Object.freeze({
   readyMade: "Ready-made look",
   /** a collection look (one of the six, BUILD-CAPSULE §1.7) opened on the sample figure */
   collection: "Collection look",
+  /** a look the visitor saved, opened again from Your looks */
+  saved: "Saved look",
   needsProvider: "Live design needs a provider",
   sampleFigure: "Sample figure",
   yourFigure: "Fitted to your measurements",

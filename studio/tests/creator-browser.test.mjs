@@ -105,9 +105,38 @@ test("the nav's Create link on a first visit opens the capsule sample, with the 
   await context.close();
 });
 
+test("Create with no look in the tab opens the capsule sample: a bare #create address, and the nav's Create link after taps on Home (judge UX A5)", { skip }, async () => {
+  const sampleOn = (page) => page.waitForFunction(async () => { try { const { App } = await import("./js/app.js"); return !!(App.page && App.page.sample && App.page.sample.active); } catch { return false; } }, null, { timeout: 30000 });
+  for (const how of ["bare", "nav after Home"]) {
+    const context = await newContext({ viewport: DESK });
+    const { page, errors } = await open(context, how === "bare" ? "#create" : "");
+    if (how !== "bare") {
+      await page.click('.g47-cell[data-cell="1-2"]');
+      await page.click('a[data-nav="create"]');
+    }
+    await sampleOn(page);
+    await page.waitForFunction(() => !document.getElementById("pieces").hidden);
+    assert.equal(await page.evaluate(async () => (await import("./js/app.js")).App.page.getState().look.name), "Tee + mini", how);
+    assert.equal((await page.textContent("#look-card .lc-status")).trim(), "Sample look · no AI key needed", how);
+    assert.equal(await page.getAttribute("#brief", "placeholder"), "For example: zip on the long sleeves", how);
+    assert.deepEqual(errors, []);
+    await context.close();
+  }
+  // ?brief keeps the brief-first creator for a look of the visitor's own
+  const context = await newContext({ viewport: DESK });
+  const { page, errors } = await open(context, "?brief#create");
+  await page.waitForFunction(() => document.querySelector("#look-card") && document.querySelector("#look-card").childElementCount > 0, null, { timeout: 30000 });
+  await page.waitForTimeout(500);
+  assert.equal(await page.evaluate(async () => (await import("./js/app.js")).App.page.sample.active), false);
+  assert.equal((await page.textContent("#brief-go")).trim(), "Create look");
+  assert.equal(await page.evaluate(() => location.search), "", "the address loses ?brief");
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
 test("at 390 px the figure, the brief and Create look are in the first view", { skip }, async () => {
   const context = await newContext({ viewport: PHONE });
-  const { page, errors } = await open(context, "#create");
+  const { page, errors } = await open(context, "?brief#create");
   const head = await box(page, ".masthead");
   const stage = await box(page, ".ws-stage");
   const brief = await box(page, "#brief");
@@ -125,7 +154,7 @@ test("at 390 px the figure, the brief and Create look are in the first view", { 
 
 test("with a 500 px tall viewport and the brief focused, Create look stays visible", { skip }, async () => {
   const context = await newContext({ viewport: { width: 390, height: 500 } });
-  const { page, errors } = await open(context, "#create");
+  const { page, errors } = await open(context, "?brief#create");
   await page.focus("#brief");
   await page.keyboard.type("A black linen day dress");
   await page.waitForTimeout(400);
@@ -146,7 +175,7 @@ test("with a 500 px tall viewport and the brief focused, Create look stays visib
 test("before a result the workspace holds at most 6 controls besides the figure's toolbar; Tab goes brief, Add photos, Create look", { skip }, async () => {
   for (const viewport of [DESK, PHONE]) {
     const context = await newContext({ viewport });
-    const { page, errors } = await open(context, "#create");
+    const { page, errors } = await open(context, "?brief#create");
     const controls = await page.evaluate(() => [...document.querySelectorAll("#create a[href], #create button, #create input:not([type=hidden]), #create textarea, #create select, #create summary")]
       .filter((n) => !n.closest("#stage-tools") && !n.closest(".ws-panel") && n.offsetParent !== null && n.getClientRects().length && !n.closest("[hidden]") && n.tabIndex >= 0)
       .map((n) => n.id || n.textContent.trim().slice(0, 30)));
@@ -169,7 +198,7 @@ test("before a result the workspace holds at most 6 controls besides the figure'
 test("the §1.8 route by hand: Tee + mini, attach long sleeves and the midi length, reverse to the dress, Pieces apart, remove the mini with its length, shorts and slim legs, swap to wide legs, save and open; the label right at each step, the figure in view, the other faces and the camera as they were", { skip, timeout: 300000 }, async (t) => {
   for (const viewport of [DESK, PHONE]) {
     const context = await newContext({ viewport });
-    const { page, errors } = await open(context, "#create");
+    const { page, errors } = await open(context, "?brief#create");
     if (!(await has2B(page))) { t.skip("needs the page's assembly API and prepared example (BUILD C6, package 2B)"); await context.close(); return; }
     const at = `${viewport.width} px`;
     await waitStage(page);
@@ -340,7 +369,7 @@ test("Back from Fit to me returns to Create with the same look", { skip }, async
 
 test("a failed request keeps the brief and the photos: no provider, and a provider that does not answer", { skip }, async () => {
   const context = await newContext({ viewport: DESK });
-  const { page, errors } = await open(context, "#create");
+  const { page, errors } = await open(context, "?brief#create");
   await page.waitForFunction(async () => !!(await import("./js/app.js")).App.view);
   const brief = "A black linen day dress with a square neck";
   // no provider connected

@@ -707,6 +707,7 @@ export class StudioPage {
     // the capsule garments made this visit (garmentKey of the worn pieces), read from this tab's
     // sessionStorage where it can be (page.counter); a node page keeps them in memory only
     this.found = readFound();
+    this.savedOpen = null; // the saved look last opened from Your looks: {name, sig} (the status line names it)
     this.assemblyMotion = null; // the last attach / remove / swap, for the stage's slide (K8)
     this.renderingOf = null; // (uid, kind) -> "prepared" | "simplified" | ...: the stage tells the page how a piece is drawn
     this.sample = { active: false, id: null, brief: SAMPLE_BRIEF, isEdited: (text) => briefEdited(text, SAMPLE_BRIEF) };
@@ -899,11 +900,16 @@ export class StudioPage {
 
   /**
    * The garment's name as worn (copy.js lookName, BUILD-CAPSULE §1.5): {label, cell, matched}, or
-   * label null when something on the figure is not a capsule piece.
+   * label null when something on the figure is not a capsule piece. Each piece counts with the colour
+   * its out face has now, so a colour edit that makes every face Ink names the one-piece garment.
    */
   garmentLabel() {
     if (!this.isCapsuleOutfit()) return { label: this.modules.length ? null : "", cell: { top: null, lower: null }, matched: false };
-    return C.lookName(this.modules.map((m) => ({ uid: m.pieceId || m.uid, face: m.faceOut || "side1" })));
+    return C.lookName(this.modules.map((m) => {
+      const face = m.faceOut === "side2" ? "side2" : "side1";
+      const colour = m.faces && m.faces[face] && typeof m.faces[face].colour === "string" ? m.faces[face].colour : null;
+      return { uid: m.pieceId || m.uid, face, colour };
+    }));
   }
 
   try(change) {
@@ -1540,6 +1546,7 @@ export class StudioPage {
     const r = this.compute(change);
     if (!r.ok) return r;
     this.sample = { ...this.sample, active: false, id: null };
+    this.savedOpen = null;
     return this.commit(change, r.derived);
   }
 
@@ -2507,6 +2514,8 @@ export class StudioPage {
       assemblyUndo: pushUndo(this.assemblyUndo, { op: "open", uid: null, before }, MAX_UNDO),
     };
     if (SHOTS.includes(rec.shot)) this.preview = { ...this.preview, shot: rec.shot };
+    // named before the commit, so the status line the commit renders already says "Saved look"
+    this.savedOpen = { name: rec.name, sig: this.wornSignature(modules) };
     this._assembling = true;
     try { this.commit(change, r.derived); } finally { this._assembling = false; }
     const message = skipped.length ? `${C.ASSEMBLY.open(rec.name)} ${C.ASSEMBLY.openSkipped(skipped)}` : C.ASSEMBLY.open(rec.name);
@@ -2627,6 +2636,7 @@ export class StudioPage {
     const r = this.compute(change);
     if (!r.ok) return r;
     this.sample = { ...this.sample, active: true, id: "capsule", look: null };
+    this.savedOpen = null;
     this.reversedUids = new Set(modules.filter((m) => m.faceOut === "side2").map((m) => m.uid));
     this.commit(change, r.derived);
     return { ok: true, look: { id: look.id, name: look.name }, changed: modules.map((m) => m.uid), message: C.SAMPLE_NOTES.afterCreate, kind: "styling" };
@@ -2639,6 +2649,13 @@ export class StudioPage {
    */
   status(opts = {}) {
     const body = this.measurementSource === "starter" ? C.STATUS.sampleFigure : C.STATUS.yourFigure;
+    // a look the visitor saved and opened again from Your looks, still worn as opened (or zipped
+    // on and off since): "Saved look · no AI key needed", never builder words
+    if (this.savedOpen && (this.savedOpen.sig === this.wornSignature() || this.isCapsuleOutfit())) {
+      const shown = body === C.STATUS.sampleFigure ? C.STATUS.noKey : body;
+      return { mode: C.STATUS.saved, body, text: C.STATUS.join(C.STATUS.saved, shown), sample: !!this.sample.active, saved: this.savedOpen.name };
+    }
+    this.savedOpen = null;
     if (this.sample.active) {
       const mode = this.collectionLookWorn() ? C.STATUS.collection : C.STATUS.sample;
       // on the sample figure the line says what matters to a visitor: it works without a key
@@ -2647,6 +2664,11 @@ export class StudioPage {
     }
     if (opts.provider === false) return { mode: C.STATUS.needsProvider, body, text: C.STATUS.needsProvider, sample: false };
     return { mode: C.STATUS.design, body, text: C.STATUS.join(C.STATUS.design, body), sample: false };
+  }
+
+  /** What is worn, as one string (uid and face out of each piece), to tell whether the outfit changed. */
+  wornSignature(modules = this.modules) {
+    return modules.map((m) => `${m.uid}:${m.faceOut || "side1"}:${m.look || ""}`).join("|");
   }
 
   /**

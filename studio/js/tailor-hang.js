@@ -42,9 +42,11 @@ const WAIST_EASE = 0.5;
 // (C4A) legs wide enough to touch (the wide legs, the bermudas) are two pressed tubes from the fork
 const PART_CM = 3.2;       // the wide legs: the gap between the two hems (a fork of light from the crotch)
 const PART_SHORT_CM = 2.8; // the bermudas: the gap between the two hems at the knee
-const WIDE_ASPECT = 0.62;  // a pressed wide leg hangs deeper (crease to crease) than it is wide
+const WIDE_ASPECT = 0.85;  // a pressed wide leg hangs a little deeper (crease to crease) than it is wide (FU1A 0.62 -> 0.85: at 0.62 it was a deep box that read no wider than the slim leg from the front)
 const SHORT_ASPECT = 0.88; // ... the bermudas rounder (CFA 0.74 -> 0.88: a deep box in side view)
 const OUT_IN_CM = 2.0;     // the outer hem at least this inside the hip: the leg falls from the thigh (CFA 1.4 -> 2.0)
+const WIDE_OUT_IN_CM = 0.42; // (FU1A) the wide legs' outer hem: straight down from the hip, this far inside the body's hip line
+const SLIM_ROUND = 0.85;    // (FU1A) slim legs: the hem section's width over its depth (a pressed tube, crease to crease a little deeper than wide; it was a flat, wide tube)
 const SHORT_HEM_EASE = 13; // (CFA) the bermudas' hem at most the knee's girth + this (the draft's stood far off the knee; the judge's +9 read as a slim short)
 const HIP_ROUND = 0.3;     // (CFA) the shorts' hip section: this far toward an ellipse (no square hip corners)
 const SLIM_TAPER_FROM = 6; // (CFA) slim legs: trued to the drafted rings (the pressed taper) from this far above the knee down
@@ -253,7 +255,8 @@ function monotone1(xs, ys) {
 const MINI_WAVE_CM = 0.45;   // the mini's soft hem: a low radial wave (CFA 0.28 -> 0.45: still under the 0.6 cap)
 const MINI_WAVE_LOBES = 7;
 const MINI_HEM_K = 1.12;     // (CFA) the mini alone: its hem at least this x the hip (about +2 cm a side): a slight A-line, not a box
-const FLUTES = 7;            // the A-line midi: soft flutes (5-7) ... (CFA 6 -> 7)
+const FLUTES = 6;            // the A-line midi: soft flutes (5-7) ... (CFA 6 -> 7; FU1A 7 -> 6: with seven, a grey slit
+                             // opened at the front-right hem in every pose; six flutes at the same depth close it)
 // ... this deep at the hem (CFA 1.4 -> 2.4, over C2A's 1.5 cap: at full figure 1.5 read as a stiff
 // cone, "the skirt has more flow" was not delivered; logged for BUILD-CAPSULE)
 const FLUTE_CM = 2.4;
@@ -589,7 +592,10 @@ function tailorTrousers(built, fit, h) {
     const r = shortLegs ? SHORT_ASPECT : WIDE_ASPECT;
     const w = hemC / (Math.PI * Math.sqrt((1 + 1 / (r * r)) / 2));
     const xIn = WALL_X + (shortLegs ? PART_SHORT_CM : PART_CM) / 2;
-    const xOut = Math.min(xIn + w, ext0.xOut - OUT_IN_CM);
+    // (FU1A) the wide legs fall straight from the hip: the outer hem just inside the body's hip line
+    let hipX = Infinity;
+    if (!shortLegs && typeof fit.torsoPolyAt === 'function') { hipX = 0; for (const q of fit.torsoPolyAt(fit.hipY) || []) hipX = Math.max(hipX, Math.abs(q[0])); if (!(hipX > 0)) hipX = Infinity; }
+    const xOut = Math.min(xIn + w, ext0.xOut - (shortLegs ? OUT_IN_CM : WIDE_OUT_IN_CM), hipX - WIDE_OUT_IN_CM);
     const d = (hemC / Math.PI) ** 2 * 2 / 4; // (a^2 + b^2) of the ellipse
     const b = Math.sqrt(Math.max(1, d - ((xOut - xIn) / 2) ** 2));
     Object.assign(ext1, { xIn, xOut, zF: kH.cz + b, zB: kH.cz - b });
@@ -658,6 +664,13 @@ function tailorTrousers(built, fit, h) {
       const want = girthAt(y);
       const cz = (e.zF + e.zB) / 2; const cx = (e.xIn + e.xOut) / 2;
       const per = (k) => { let q = 0; const poly = profilePoly({ x: tube.x.map((v) => cx + (v - cx) * k), fr: tube.fr.map((v) => cz + (v - cz) * k), bk: tube.bk.map((v) => cz + (v - cz) * k) }); for (let i = 0; i < poly.length; i++) { const a = poly[i]; const b = poly[(i + 1) % poly.length]; q += Math.hypot(b[0] - a[0], b[1] - a[1]); } return q; };
+      // (FU1A) and rounded toward SLIM_ROUND (width over depth) as it tapers, so the slim hem reads
+      // narrow from the front (it kept the thigh's flat, wide section down to the ankle)
+      const w0 = Math.max(...tube.x) - Math.min(...tube.x); const d0 = Math.max(...tube.fr) - Math.min(...tube.bk);
+      if (w0 > 0 && d0 > 0 && w0 / d0 > SLIM_ROUND) {
+        const r = lerp(1, Math.sqrt(SLIM_ROUND / (w0 / d0)), pS);
+        for (let i = 0; i <= K; i++) { tube.x[i] = Math.max(WALL_X, cx + (tube.x[i] - cx) * r); tube.fr[i] = cz + (tube.fr[i] - cz) / r; tube.bk[i] = cz + (tube.bk[i] - cz) / r; }
+      }
       const g = per(1);
       if (g > want) {
         const k = lerp(1, clamp(want / g, 0.6, 1), pS);

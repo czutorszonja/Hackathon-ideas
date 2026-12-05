@@ -71,11 +71,11 @@ export function resolveHash(hash, findView = () => null) {
   return { view: "home", panel: null, alias: null, ask: false, target: null };
 }
 
-/** True when the address asks for a look or the sample, so the Studio starts on Create. */
+/** True when the address asks for a look, the sample or the brief-first creator, so the Studio starts on Create. */
 export function wantsCreate(search) {
   let q;
   try { q = new URLSearchParams(search || ""); } catch { return false; }
-  return q.has("look") || q.has("sample");
+  return q.has("look") || q.has("sample") || q.has("brief");
 }
 
 /** The hero loop's timing: each still, then the headline card (ms). */

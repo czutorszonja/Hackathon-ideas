@@ -154,9 +154,9 @@ const LOOK_WORDS = {
   },
   jumpsuit: {
     name: "Wide-leg jumpsuit",
-    note: "The waistcoat, the shorts and the wide legs, all on their Camel face. One colour from neck to ankle, so the three pieces read as a sleeveless jumpsuit.",
+    note: "The waistcoat, the shorts and the wide legs, all on their Camel face. One colour from neck to ankle, so the three pieces read as one garment: the Waistcoat wide-leg jumpsuit.",
     brief: {
-      concept: "A sleeveless jumpsuit that is a waistcoat, shorts and a pair of legs.",
+      concept: "A jumpsuit that is a waistcoat, shorts and a pair of legs.",
       silhouette: "Fitted V waistcoat over wide legs that fall almost straight from the hip.",
       front: "V neck and centre-front zip; pressed creases; the hem just breaks on the shoe.",
       back: "Clean back; the legs fall level.",

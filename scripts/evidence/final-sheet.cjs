@@ -175,7 +175,7 @@ function plan() {
   add(f('07a-waist-tab.jpg'), 'Grows with you', 'Waist tab on the Camel mini: two self-covered buttons', 3);
   add(f('07b-side-lacing.jpg'), 'Side lacing', 'On the crew top, let out (close-up only)', 3);
   add(f('06a-evening.jpg'), 'Waistcoat + pencil skirt', 'The one Oxblood face', 3);
-  add(f('06b-jumpsuit-camel.jpg'), 'Sleeveless wide-leg jumpsuit', 'All Camel', 3);
+  add(f('06b-jumpsuit-camel.jpg'), 'Waistcoat wide-leg jumpsuit', 'All Camel', 3);
   add(f('06c-bermudas.jpg'), 'Bell-sleeve top + bermudas', 'Pearl and Camel', 3);
   add(f('06d-trousers.jpg'), 'Elbow-sleeve top + slim trousers', 'Pearl and Ink', 3);
   add(f('08-grid-47.jpg'), 'See all 47', '5 tops x 7 lowers: every garment the 12 pieces make', 8, { rows: 3 });

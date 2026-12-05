@@ -63,7 +63,7 @@ export const FABRICS = [
     goodFor: ["reversible", "straight-skirt", "dresses", "tops"],
     care: "Machine wash 30°C on the wool cycle, dry flat, press on a cloth.",
     description: "The last 1.2 m of the same matte wool crepe in a deep burgundy-brown: enough for the reverse of one SZUGAR waistcoat, behind Camel.",
-    origin: "End of roll from a Derbyshire dyehouse: an oxblood dye lot of the Yorkshire crepe for a tailoring range that was dropped.",
+    origin: "End of roll from a Derbyshire dyehouse: an Oxblood dye lot of the Yorkshire crepe for a tailoring range that was dropped.",
     cuts: [
       { metres: 0.9, what: "the Oxblood face of one waistcoat", pieces: ["n-waistcoat"] },
     ],

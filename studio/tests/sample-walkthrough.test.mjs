@@ -489,3 +489,15 @@ test("new shapes by typing: sleeves longer or shorter, lengths on and off, short
   assert.match(r.reply, /^Without an AI key: .*shorts/);
   for (const x of [r]) assert.ok(x.reply.startsWith("Without an AI key"));
 });
+
+test("a colour change that leaves every face Ink names the one-piece garment (judge UX: make it black kept '+ wide-leg trousers')", () => {
+  const page = sample();
+  const { s } = spied(page);
+  for (const t of ["add the long sleeves", "reverse the top", "make it a midi", "swap the skirt for trousers", "make these wide-leg trousers", "reverse the shorts"]) assert.equal(s.say(t).handled, true, t);
+  assert.equal(page.garmentLabel().label, "Long-sleeve top + wide-leg trousers", "Camel shorts and legs under an Ink top: separates");
+  const r = s.say("make it black");
+  assert.equal(r.handled, true);
+  assert.match(r.reply, /now Ink outside/);
+  assert.equal(page.garmentLabel().label, "Long-sleeve wide-leg jumpsuit", "every out face Ink: the jumpsuit");
+  assert.equal(page.getState().look.name, "Long-sleeve wide-leg jumpsuit");
+});

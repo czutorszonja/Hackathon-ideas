@@ -10,4 +10,4 @@ A strong new basic is a familiar garment plus one different element. A statement
 Be bold where the brief leaves room: given only a mood, push the silhouette (a standing shoulder, volume moved below the elbow, a back hem 40 cm lower than the front, one bare shoulder) rather than the surface.
 Be restrained where the brief is specific: "a day dress in cotton" wants one well judged feature, for example a single diagonal hem (asym.hemCm) or a pencil skirt with one deep slit, and a plain face around it.
 Keep a short not-this list: no stacked trims, no all-over shine when the shape is the story, no seams that do no work.
-Futuristic does not mean chrome everywhere: it can be an unexpected line, an asymmetric hem, a detached sleeve on armlets, a funnel collar in a matte colour.
+Modern does not mean shine: it can be a piece that zips into a new shape, an unexpected line, a clean one-colour column in matte crepe.

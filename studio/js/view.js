@@ -260,12 +260,15 @@ export class PageView {
     const restored = this.restoreWork();
     const asked = this.lookFromUrl();
     const sampled = this.sampleFromUrl();
-    // the nav's Create link on a first visit (nothing kept in this tab, nothing asked for in the
-    // address, nothing done yet) opens the capsule sample, so the puzzle (pieces, Can attach, the
-    // counter, Pieces apart) is there at once. A bare #create address keeps the brief-first creator.
-    this.fresh = !restored && !asked && !sampled;
+    const ownBrief = this.briefFromUrl();
+    // Create with no look in this tab (nothing kept, nothing asked for in the address, nothing done
+    // in the workspace yet) opens the capsule sample, as Try the sample does, so the puzzle (pieces,
+    // Can attach, the counter, Pieces apart) is there at once: the nav's Create link, a bare #create
+    // address and the collection's Create link alike. ?brief asks for the brief-first creator instead
+    // (a look of the visitor's own, from words and photos).
+    this.fresh = !restored && !asked && !sampled && !ownBrief;
     this.bindNavSample();
-    this.page.onChange(() => { this.render(); this.saveSoon(); });
+    this.page.onChange(() => { this.render(); this.saveSoon(); this.settleTitleSoon(); });
     this.render();
     this.lazyPreview();
     this.bindCollectiveStart();
@@ -296,9 +299,28 @@ export class PageView {
   }
 
   /**
+   * ?brief: the brief-first creator ("Describe your look", Try a sample brief, Create look), for a
+   * look of the visitor's own; Create does not open the capsule sample. The address loses the
+   * parameter afterwards. Returns true when it was asked for.
+   */
+  briefFromUrl() {
+    let asked = false;
+    try { asked = new URL(location.href).searchParams.has("brief"); } catch { asked = false; }
+    if (!asked) return false;
+    try {
+      const u = new URL(location.href);
+      u.searchParams.delete("brief");
+      if (!u.hash || u.hash === "#") u.hash = "create";
+      history.replaceState(history.state, "", u.pathname + u.search + u.hash);
+    } catch { /* the address stays as it was */ }
+    return true;
+  }
+
+  /**
    * ?look=<id> (the collection pages link with it): that ready-made look goes on the figure and the
    * page goes to the workspace. The address loses the parameter afterwards, so a reload keeps the
-   * visitor's own work. Returns true when a look was asked for.
+   * visitor's own work. Returns true when a look was asked for (even one that does not exist: the
+   * message saying so stays, the sample does not cover it).
    */
   lookFromUrl() {
     let id = null;
@@ -312,30 +334,54 @@ export class PageView {
       if (r.ok && (!u.hash || u.hash === "#" || u.hash === "#preview")) u.hash = "create";
       history.replaceState(history.state, "", u.pathname + u.search + u.hash);
     } catch { /* the address stays as it was */ }
-    return r.ok;
+    return true;
   }
 
   /**
-   * The nav's Create link (views.js marks its press with html[data-open-sample]) opens the capsule
-   * sample while the visitor has done nothing yet: at boot (the press that started the Studio) or
-   * on a later press. Any press or key inside the page first ends that.
+   * Create opens the capsule sample while the visitor has no look of their own yet: at boot when the
+   * Studio starts on Create (a bare #create address, or the nav's Create link, which views.js marks
+   * with html[data-open-sample]) and whenever Create is shown later (szugar:view). A press or key
+   * inside the workspace, or any change to the look, ends that; presses on Home do not.
    */
   bindNavSample() {
     const html = document.documentElement;
     const take = () => {
-      if (html.dataset.openSample !== "1") return;
       delete html.dataset.openSample;
       if (!this.fresh) return;
       this.fresh = false;
       this.openSample();
     };
-    take();
-    const main = document.querySelector("main");
-    if (main) for (const type of ["pointerdown", "keydown"]) main.addEventListener(type, () => { this.fresh = false; }, { capture: true, passive: true });
+    // a panel opened by its address (#fit, #pattern…) is about the look already on the figure
+    if (html.dataset.openSample === "1" || (html.dataset.currentView === "create" && !html.dataset.currentPanel)) take();
+    const ws = document.getElementById("create");
+    if (ws) for (const type of ["pointerdown", "keydown"]) ws.addEventListener(type, () => { this.fresh = false; }, { capture: true, passive: true });
+    this.page.onChange(() => { this.fresh = false; });
+    window.addEventListener("szugar:view", (e) => { if (e.detail && e.detail.view === "create" && !e.detail.panel) take(); });
     document.addEventListener("click", (e) => {
       const a = e.target && e.target.closest ? e.target.closest('a[data-nav="create"]') : null;
       if (a) take();
     });
+  }
+
+  /**
+   * After a change (a piece picked, attached, reversed…) the look's title is either fully in view or
+   * fully scrolled away, never cut in half by the sticky masthead (judge UX: "Long-sleeve midi dress"
+   * cut through the middle at 1440): a title half under the masthead is brought down into view.
+   */
+  settleTitleSoon() {
+    if (this.settleQueued || typeof requestAnimationFrame !== "function") return;
+    this.settleQueued = true;
+    requestAnimationFrame(() => requestAnimationFrame(() => { this.settleQueued = false; this.settleTitle(); }));
+  }
+
+  settleTitle() {
+    const h = document.getElementById("look-card-h");
+    const head = document.querySelector(".masthead");
+    if (!h || !head || h.closest("[hidden]")) return;
+    const top = h.getBoundingClientRect().top;
+    const bottom = h.getBoundingClientRect().bottom;
+    const edge = head.getBoundingClientRect().bottom;
+    if (top < edge && bottom > edge) window.scrollBy({ top: top - edge - 8, behavior: "instant" });
   }
 
   /** The capsule sample on the figure, in sample mode (as Try the sample), unless it already is. */
@@ -1047,6 +1093,11 @@ export class PageView {
     btn.setAttribute("aria-pressed", String(open));
     clearTimeout(this.apartTimer);
     if (!open) $("#stage-labels").replaceChildren();
+    // the join cords belong to the worn outfit: while the pieces are apart they would float in the air
+    if (open && typeof ctl.showJoins === "function") {
+      ctl.showJoins(null);
+      if ($("#show-joins").getAttribute("aria-pressed") === "true") $("#show-joins").setAttribute("aria-pressed", "false");
+    }
     // the label above the figure says "4 pieces"; the caption line is cleared (it would cover a tag)
     if (!quiet) this.caption("");
     this.renderStageLabel(this.page.getState());

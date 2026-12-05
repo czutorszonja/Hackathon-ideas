@@ -76,6 +76,7 @@ test("the resolver: views, panels, old addresses and in-page targets", () => {
   assert.equal(wantsCreate("?look=jumpsuit"), true);
   assert.equal(wantsCreate("?sample=capsule"), true);
   assert.equal(wantsCreate("?sample=hero"), true);
+  assert.equal(wantsCreate("?brief"), true, "the brief-first creator");
   assert.equal(wantsCreate("?q=1"), false);
   assert.match(TITLES.create, /^Create a look · SZUGAR Studio$/);
 });
@@ -104,7 +105,7 @@ test("?look=jumpsuit#preview lands in Create with that look, and the address los
   const { page, errors } = await open(context, "?look=jumpsuit#preview");
   await waitApp(page);
   await page.waitForFunction(() => !location.search);
-  assert.equal(await page.evaluate(async () => { const { App } = await import("./js/app.js"); return App.page.getState().look.name; }), "Sleeveless wide-leg jumpsuit");
+  assert.equal(await page.evaluate(async () => { const { App } = await import("./js/app.js"); return App.page.getState().look.name; }), "Waistcoat wide-leg jumpsuit");
   const s = await shown(page);
   assert.equal(s.view, "create");
   assert.equal(s.hash, "#create");

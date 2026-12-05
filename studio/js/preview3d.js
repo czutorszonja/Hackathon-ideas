@@ -345,6 +345,57 @@ export function aoShadeOf(mesh) {
   return out;
 }
 
+/** (FU1A) how far a base piece's lit join ring stands off its hem (cm; at most 0.3) */
+const APART_RING_OFF_CM = 0.25;
+/**
+ * (FU1A) A closed join ring as a smooth lit tube: two Laplacian passes, each point pushed `off` cm
+ * out from the ring's centre within the ring's own plane (Newell normal), so it hugs that hem.
+ */
+export function glowLoopPoints(points, off, cloth = null) {
+  const n = points.length;
+  let pts = points.map((p) => [p[0], p[1], p[2]]);
+  for (let pass = 0; pass < 2; pass++) pts = pts.map((p, i) => { const a = pts[(i + n - 1) % n]; const b = pts[(i + 1) % n]; return [0, 1, 2].map((o) => 0.5 * p[o] + 0.25 * (a[o] + b[o])); });
+  const c = [0, 1, 2].map((o) => pts.reduce((s, p) => s + p[o], 0) / n);
+  const nn = [0, 0, 0];
+  for (let i = 0; i < n; i++) { const a = pts[i]; const b = pts[(i + 1) % n]; nn[0] += (a[1] - b[1]) * (a[2] + b[2]); nn[1] += (a[2] - b[2]) * (a[0] + b[0]); nn[2] += (a[0] - b[0]) * (a[1] + b[1]); }
+  const nl = Math.hypot(nn[0], nn[1], nn[2]) || 1; nn[0] /= nl; nn[1] /= nl; nn[2] /= nl;
+  // the ring plane's frame (u, w) about the centre
+  const u0 = Math.abs(nn[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0];
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const cr = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const U = cr(nn, u0); const ul = Math.hypot(...U) || 1; U[0] /= ul; U[1] /= ul; U[2] /= ul; const W = cr(nn, U);
+  // fitted to the cloth: per angle round the centre, the outermost cloth within 1.2 cm of the ring's
+  // plane (and near the ring: never the other leg), so the light hugs that hem (at most `off` over it)
+  const NB = 72; let fit = null;
+  if (cloth && cloth.length) {
+    const rMean = pts.reduce((q, p) => q + Math.hypot(p[0] - c[0], p[1] - c[1], p[2] - c[2]), 0) / n;
+    fit = new Float64Array(NB).fill(-1);
+    for (let v = 0; v < cloth.length; v += 3) {
+      const d = [cloth[v] - c[0], cloth[v + 1] - c[1], cloth[v + 2] - c[2]];
+      if (Math.abs(dot(d, nn)) > 1.2) continue;
+      const a = dot(d, U); const b = dot(d, W); const r = Math.hypot(a, b);
+      if (r > rMean * 1.25 || r < rMean * 0.6) continue;
+      const k = Math.floor(((Math.atan2(b, a) + Math.PI) / (2 * Math.PI)) * NB) % NB;
+      if (r > fit[k]) fit[k] = r;
+    }
+  }
+  return pts.map((p) => {
+    const d = [p[0] - c[0], p[1] - c[1], p[2] - c[2]]; const dn = dot(d, nn);
+    const r = [d[0] - dn * nn[0], d[1] - dn * nn[1], d[2] - dn * nn[2]]; const rl = Math.hypot(r[0], r[1], r[2]) || 1;
+    let R = rl + off;
+    if (fit) {
+      const k = Math.floor(((Math.atan2(dot(r, W), dot(r, U)) + Math.PI) / (2 * Math.PI)) * NB) % NB;
+      let best = -1; for (let j = -1; j <= 1; j++) best = Math.max(best, fit[(k + j + NB) % NB]);
+      if (best > 0) R = Math.min(rl + 1, Math.max(rl - 1.5, best)) + off; // (never off to other cloth across the plane)
+    }
+    return [c[0] + dn * nn[0] + (r[0] / rl) * R, c[1] + dn * nn[1] + (r[1] / rl) * R, c[2] + dn * nn[2] + (r[2] / rl) * R];
+  });
+}
+function glowLoop(points, off, cloth) {
+  const pts = glowLoopPoints(points, off, cloth).map(([x, y, z]) => new THREE.Vector3(x, y, z));
+  return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true, 'centripetal'), Math.min(400, Math.max(32, pts.length * 3)), 0.32, 6, true);
+}
+
 export function ringPolylines(ring) {
   if (!ring || typeof ring !== 'object') return [];
   const pts = (a) => {
@@ -745,8 +796,9 @@ function clampDelta(d) { return THREE.MathUtils.clamp(Number(d) || 0, -30, 30); 
  * amplitude 0.02 since CFA, was 0.04) that fades out before it can shimmer. Both attributes always exist on the stage
  * figure (ensureFigureAttributes); a geometry without them falls back to 1 (SZ_FIG_AO undefined).
  */
+const FIG_BOUNCE = 0.3; // (FU1A) the up-bounce on the figure's downward faces, as a share of its albedo
 function figureShader(mat) {
-  mat.defines = { ...(mat.defines || {}), SZ_FIG_AO: '', SZ_GESSO: '' };
+  mat.defines = { ...(mat.defines || {}), SZ_FIG_AO: '', SZ_GESSO: '', FIG_BOUNCE: FIG_BOUNCE.toFixed(3) };
   mat.onBeforeCompile = (shader) => {
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nattribute float aoShade;\nattribute float ringShade;\nvarying float vSzAo;\nvarying vec3 vSzObj;')
@@ -788,6 +840,10 @@ function figureShader(mat) {
         '    sheenSpecularIndirect *= szAo;',
         '#endif',
         '    reflectedLight.directDiffuse *= mix( 1.0, szAo, 0.5 );',
+        // (FU1A) the light bounced up from the floor and the cloth: a downward face (under the
+        // jaw, the skull's underside) is lit softly instead of falling to a dark band (a hood)
+        '    vec3 szWn = inverseTransformDirection( normal, viewMatrix );',
+        '    reflectedLight.indirectDiffuse += material.diffuseColor * FIG_BOUNCE * smoothstep( 0.05, 0.85, - szWn.y );',
         '  }',
         '#endif',
       ].join('\n'));
@@ -1117,7 +1173,9 @@ export function createPreview(container, opts = {}) {
     if (!bodyFit) return;
     if (view === 'adjusters' && frameAdjusters(force)) return;
     if (framed && userMoved && !force) return; // respect the visitor's own view
-    if (framed && holdCamera && !force) return; // a restyle (a piece kept on) never moves the camera
+    // a restyle (a piece kept on) never moves the camera, except on the capsule cut: there every
+    // look is framed head to feet, so a longer length or wider legs never run under the toolbar
+    if (framed && holdCamera && !force && !proofCut()) return;
     framed = true;
     if (force) userMoved = false;
     const fit = bodyFit;
@@ -1131,6 +1189,9 @@ export function createPreview(container, opts = {}) {
       const hasTop = outfit.modules.some((m) => m.type === 'bodice' || m.type === 'sleeve');
       top = hasTop ? fit.heightCm + 3 + figure.position.y : Math.max(top, outfit.bounds.maxY + 12);
       bottom = Math.max(-3, Math.min(bottom, outfit.bounds.minY - 8)); // the feet stay in frame
+      // (FU1B, judge UX A1) the capsule cut frames the whole figure, crown to shoes, the bottom padded
+      // by the toolbar's share of the stage (about 9 %), so a midi hem or wide legs show whole
+      if (proofCut()) { top = fit.heightCm + 3 + figure.position.y; bottom = -3 - 0.09 * (top + 3); }
       // the A-pose arms need width; on a narrow (portrait) screen let the hands
       // go a little past the edges so the outfit fills the height instead
       if (hasTop) halfW = camera.aspect < 0.62 ? 41 : camera.aspect < 0.85 ? 50 : 58;
@@ -1445,6 +1506,8 @@ export function createPreview(container, opts = {}) {
   }
 
   const lumOf = (hex) => { const c = new THREE.Color(hex); return 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b; };
+  // (FU1A) the micro-normal's share on a face of this luminance: 1 up to 0.45, 0.55 from 0.8
+  const lightReliefK = (lum) => 1 - 0.45 * THREE.MathUtils.smoothstep(lum, 0.45, 0.8);
   const WHITE = new THREE.Color('#ffffff');
   /** A face's flat colour: a metal's own colour, else the face colour. */
   function faceTint(spec, fin) {
@@ -1529,15 +1592,17 @@ export function createPreview(container, opts = {}) {
     if (nrm) {
       mat.bumpMap = null;
       mat.normalMap = p1.normal;
-      mat.normalScale.set(f1.normalScale, f1.normalScale);
+      // (FU1A) a light face takes less micro relief: on Pearl the weave read as grain (a speckle)
+      const nS = f1.normalScale * lightReliefK(lumOf(faceTint(outerSpec, f1)));
+      mat.normalScale.set(nS, nS);
       u.handMap.value = p1.hand || whiteTex;
       u.roughMap.value = p1.rough || whiteTex;
       const mp = p1.normalPeriodCm || 1.5;
       u.szUvK.value.set(mp / (p1.handPeriodCm || 30), mp / (p1.roughPeriodCm || 4), mp / 29);
-      u.nrm1.value.set(f1.normalScale, f1.hand || 0, f1.mottle || 0, f1.roughTile || 0);
+      u.nrm1.value.set(nS, f1.hand || 0, f1.mottle || 0, f1.roughTile || 0);
       // an inner face of the same cloth has the same relief; another cloth takes little of it
       const k2 = shiny2 ? 0 : sameKind ? 1 : 0.3;
-      u.nrm2.value.set(f1.normalScale * k2, (f2.hand || 0), sameKind ? (f2.mottle || 0) : 0, sameKind ? (f2.roughTile || 0) : 0);
+      u.nrm2.value.set(nS * k2, (f2.hand || 0), sameKind ? (f2.mottle || 0) : 0, sameKind ? (f2.roughTile || 0) : 0);
       u.normalK2.value = k2;
       return;
     }
@@ -2126,11 +2191,19 @@ export function createPreview(container, opts = {}) {
       } catch { /* a tape we cannot read is not lit */ }
     }
     if (out.length) return out;
+    // (FU1A) a base piece (the top's cap hems, the shorts' leg hems, the mini's hem) lights its join
+    // rings: one smooth closed loop per ring (open front/back polylines ran down the underarm and the
+    // side seam), each pushed off its own centre in its own plane (pushed off the body's axis, a leg's
+    // ring stood out as a flat disc), and a one-sided ring mirrored for the other arm or leg
+    let xMin = Infinity;
+    const MP = om.module && om.module.mesh && om.module.mesh.positions;
+    if (MP) for (let v = 0; v < MP.length; v += 3) xMin = Math.min(xMin, MP[v]);
     for (const ring of Object.values((om.module && om.module.joinRings) || {})) {
       for (const pl of ringPolylines(ring)) {
-        if (pl.points.length < 2) continue;
-        const pts = pl.points.map(([x, y, z]) => { const r = Math.hypot(x, z) || 1; const k = (r + 0.25) / r; return new THREE.Vector3(x * k, y, z * k); });
-        out.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, pl.closed, 'centripetal'), Math.min(400, Math.max(16, pts.length * 2)), 0.32, 6, pl.closed));
+        if (!pl.closed || pl.points.length < 6) continue;
+        const loops = [pl.points];
+        if (pl.points.every((p) => p[0] > -0.5) && xMin < -5) loops.push(pl.points.map(([x, y, z]) => [-x, y, z]));
+        for (const loop of loops) out.push(glowLoop(loop, APART_RING_OFF_CM, MP));
       }
     }
     return out;

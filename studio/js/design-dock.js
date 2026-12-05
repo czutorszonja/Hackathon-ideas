@@ -30,8 +30,8 @@ export const PREFILL = Object.freeze({
 export const WORDS = Object.freeze({
   create: "Create look",
   edit: "Edit this look",
-  placeholder: "For example: a black linen day dress with a square neck",
-  placeholderEdit: "For example: add the long sleeves",
+  placeholder: "For example: zip on the long sleeves",
+  placeholderEdit: "For example: zip on the long sleeves",
   label: "Describe your look",
   labelEdit: "Describe a change",
   sampleLabel: "Sample look · no AI key needed",

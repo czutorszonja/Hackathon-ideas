@@ -255,3 +255,47 @@ The garment judge's fixes on the stage, re-rendered into every still. No test de
   deviceScaleFactor 1.
 - **Not changed in CE:** no site file, no test, no `standard.js`, `ux.js` or `base.css` copy, no
   `runtime/` file; `deploy/active-origins.json` still `"profile": "local"`.
+
+## Fix-up FU1B: UX, copy and naming (5 Dec 2026)
+
+- **Waistcoat names every one-piece.** `capsule.js` `TOP_WORDS['n-waistcoat']` drops "Sleeveless":
+  the waistcoat's one-pieces are the Waistcoat mini / pencil / midi dress, Waistcoat playsuit,
+  Waistcoat bermuda playsuit, Waistcoat jumpsuit and Waistcoat wide-leg jumpsuit (the jumpsuit look's
+  name too). Still 47 garments. The Home grid, the collection, the grid and hero stills and their
+  `stills.json` alts, `config.js` notes, the knowledge topics and the tests follow. A worn piece's
+  shown colour (a restyled colour such as "make it black") now counts when names are matched.
+- **The 47 show the palette.** Lone tops on their first face (Pearl crew tops, Camel waistcoat),
+  lone lowers alternate Ink / Camel, every combined cell is one colour; a line under the grid heading
+  (`GRID_REVERSE_LINE`) says each piece's second colour. The changed grid stills were re-rendered.
+- **Create opens the capsule sample** when the tab has no look of its own (bare `#create`, the nav,
+  the collection's Create link); `?brief#create` is the plain brief-first creator. A reopened saved
+  look says "Saved look · no AI key needed". The look title is scrolled clear of the sticky nav.
+  Pieces: selecting a piece flashes its outline for 0.6 s and shows no join cord; Pieces apart hides
+  the join rings.
+- **Copy:** the brief placeholder "For example: zip on the long sleeves"; colour names capitalised
+  (Remnant Room's "Oxblood dye lot"); knowledge topic 15 states the capsule palette (chrome and holo
+  only as vocabulary).
+- **Handed to FU1A** (`FU1B-for-A.patch`): `preview3d.js` frames the whole figure on the capsule cut
+  even when a restyle holds the camera (midi hems and wide legs stay above the toolbar);
+  `build-collection.mjs` puts the reverse line under the collection's 47 (with its test); the hero
+  jumpsuit alt in `render-hero-stills.cjs`, the final sheet label and the README say "Waistcoat".
+- **Not changed:** no `runtime/` file, no `standard.js`, `ux.js` or `base.css` copy;
+  `deploy/active-origins.json` still `"profile": "local"`.
+
+## Fix-up FU1A: garments and stage (5 Dec 2026)
+
+- **Shoulders:** a round, flush cap with no peak, notch or block (lid crown, root tucked under the
+  bodice). `gridPart` no longer reads past the last panel at a soft break (that NaN drew the black
+  line over the left shoulder and the neck-point notch).
+- **Legs:** wide legs are visibly wider than slim (hem front width 16.0 vs 10.0 cm; wide outer hem
+  kept inside the hip), slim legs are a pressed tube.
+- **Stage:** no dark band at the jaw (head AO floor, soft upward bounce); Pieces apart draws one smooth
+  ring per cap and leg hem in its own plane; the pump's heel counter closes; no stitch ticks along the
+  top's hem; less micro relief on light faces; the A-line midi hangs in six flutes (seven opened a grey
+  slit at the front-right hem).
+- All derived images re-rendered under the same names (hero, How it works, the 47 grid, flats, the six
+  looks, Pipacs/Kavics cards).
+- **FU1 close:** FU1A and FU1B both added `GRID_REVERSE_LINE`; one copy is kept, in `capsule.js`
+  (FU1B's wording), shown under the grid heading on Home and as the collection's second lede;
+  `gridMarkup` no longer prints its own line. The FU1B handoff patch was applied, and
+  `docs/hero/IMAGES.md` regenerated for the new image sizes.

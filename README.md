@@ -135,7 +135,7 @@ chosen look gets a Lookbook: front, back, side, the detail that explains it, and
   first). Always make a toile.
 - **Collection looks.** Six capsule looks (`studio/js/capsule.js` `CAPSULE_LOOKS`, read by
   `studio/js/config.js` `PRESETS`): Tee + mini, Long-sleeve midi dress, Waistcoat + pencil skirt
-  (the one Oxblood face), Elbow-sleeve top + slim trousers, Sleeveless wide-leg jumpsuit and
+  (the one Oxblood face), Elbow-sleeve top + slim trousers, Waistcoat wide-leg jumpsuit and
   Bell-sleeve top + bermudas. Together they use all twelve pieces.
 - **Home and collection.** The homepage opens on a loop of nine stills of the capsule (Tee + mini,
   sleeves zipping on, the midi, the reverse, pieces apart, the swap to wide legs), the headline

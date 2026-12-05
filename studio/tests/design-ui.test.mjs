@@ -125,7 +125,7 @@ test("the home follows BUILD-CAPSULE §4 C3A: the hero loop, the H1, Try the sam
   const loop = /<figure class="home-figure hero-loop" id="hero-loop"[\s\S]*?<\/figure>/.exec(html);
   assert.ok(loop, "the hero loop <figure>");
   const frames = [...loop[0].matchAll(/<picture class="loop-frame[^"]*" data-label="([^"]+)"[^>]*>([\s\S]*?)<\/picture>/g)];
-  assert.deepEqual(frames.map((m) => m[1]), ["Tee + mini", "Long sleeves zip on", "The midi length zips on", "Long-sleeve midi dress", "Pieces apart", "Long-sleeve jumpsuit", "Wide legs zip on", "Sleeveless wide-leg jumpsuit", "Waistcoat + pencil skirt"]);
+  assert.deepEqual(frames.map((m) => m[1]), ["Tee + mini", "Long sleeves zip on", "The midi length zips on", "Long-sleeve midi dress", "Pieces apart", "Long-sleeve jumpsuit", "Wide legs zip on", "Waistcoat wide-leg jumpsuit", "Waistcoat + pencil skirt"]);
   assert.match(frames[0][2], /<source type="image\/avif" srcset="media\/hero\/stills\/tee-mini-400\.avif 400w, media\/hero\/stills\/tee-mini-780\.avif 780w, media\/hero\/stills\/tee-mini-1200\.avif 1200w"/);
   const img = /<img [^>]*>/.exec(frames[0][2])[0];
   for (const want of [/src="media\/hero\/stills\/tee-mini-780\.webp"/, /tee-mini-400\.webp 400w/, /width="1200"/, /height="1500"/, /fetchpriority="high"/, /alt="Tee \+ mini: the Pearl crew top over the Ink mini[^"]*"/]) assert.match(img, want);
@@ -160,7 +160,7 @@ test("the home follows BUILD-CAPSULE §4 C3A: the hero loop, the H1, Try the sam
   assert.match(how, /<a class="home-link" href="#how">All five steps<\/a>/);
   // one featured look, the jumpsuit, and View collection
   const feature = /<section class="home-feature[\s\S]*?<\/section>/.exec(html)[0];
-  assert.match(feature, /<h2 id="feature-h">Sleeveless wide-leg jumpsuit<\/h2>/);
+  assert.match(feature, /<h2 id="feature-h">Waistcoat wide-leg jumpsuit<\/h2>/);
   assert.match(feature, /<a class="btn ghost" href="collection\/jumpsuit\.html">Open the jumpsuit<\/a><a class="home-link" href="collection\/">View collection<\/a>/);
   // the #how view: one heading, the five frames (the last two close-ups side by side), one primary action
   const hv = /<div class="view view-how"[\s\S]*?<\/div>\s*\n\s*<!-- Ask/.exec(html)[0];
@@ -256,7 +256,7 @@ test("Add photos takes 3 and refuses a 4th; Use for…, Remove and Forget work f
 
 test("every control in the workspace has a name; Create look without a provider says so and sends nothing; a piece is picked from the list", { skip, timeout: 120000 }, async () => {
   const context = await newContext();
-  const { page, errors } = await open(context);
+  const { page, errors } = await open(context, "?brief#create");
   await stage(page);
   await addPhotos(page, 2);
   await page.waitForFunction(() => document.querySelectorAll("#tray-slots .ref-thumb").length === 2);

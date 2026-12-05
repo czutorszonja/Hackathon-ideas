@@ -813,7 +813,9 @@ function pumpShell(st) {
   const alphaAt = (z) => {
     // (capsule proofs, round 3) a higher heel counter (0.6 -> 0.82 PI): from behind, the clay heel
     // stood above a low counter as a round blob
-    const back = Math.PI * 0.82;           // the heel counter: most of the way up the heel
+    // (FU1A 0.82 -> 1 PI) the counter closes over the back of the heel: at 0.82 its top edge dipped
+    // to a V at the back and the pale heel showed in it from behind as a pink oval
+    const back = Math.PI;                  // the heel counter: up and over the back of the heel
     const side = Math.PI * 0.47;           // the low sides at the arch
     const u1 = smooth01((z - (z0 + 2.6 * s)) / (5 * s));
     let a = back + (side - back) * u1;
@@ -1011,6 +1013,7 @@ function roundShoulderPoints(pos, torso, st) {
  * has no arm.
  */
 const SHOULDER_ROUND_R = 7;
+const SHOULDER_RZ = 5.5; // (FU1A) the round line's half-depth front to back (depthDrop)
 export function shoulderRoundOf(clearance, st) {
   const ap = st && st.armPath;
   if (!ap || typeof clearance !== 'function') return null;
@@ -1072,7 +1075,12 @@ export function shoulderRoundOf(clearance, st) {
     }
     return [ax, y];
   };
-  return { k1, k2, C, R, T1, T2, x0, yLo, round };
+  // (FU1A) the line drops away front and back of the arm's depth like the deltoid under it (an
+  // ellipse of half-depth SHOULDER_RZ): laid onto one line at every depth, the form's shoulder top
+  // and the tops over it were a flat plate from front to back (the squared block in side views)
+  const z0 = ap.shoulder[2]; const Rz = SHOULDER_RZ * s;
+  const depthDrop = (z) => { const dz = Math.min(Math.abs(z - z0), Rz * 0.94); return Rz - Math.sqrt(Rz * Rz - dz * dz); };
+  return { k1, k2, C, R, T1, T2, x0, yLo, round, depthDrop };
 }
 
 /** (C4A) The drawn form's shoulders laid inside the round line (shoulderRoundOf), torso and arm roots. */
@@ -1082,7 +1090,7 @@ function roundShoulderLine(pos, ranges, sr) {
     if (r.name !== 'torso' && r.name !== 'armR' && r.name !== 'armL') continue;
     for (let i = r.start; i < r.start + r.count; i++) {
       const x = pos[3 * i]; const y = pos[3 * i + 1];
-      const [ax, ny] = sr.round(Math.abs(x), y, 0);
+      const [ax, ny] = sr.round(Math.abs(x), y, sr.depthDrop ? -sr.depthDrop(pos[3 * i + 2]) : 0);
       pos[3 * i] = Math.sign(x || 1) * ax; pos[3 * i + 1] = ny;
     }
   }
@@ -1215,6 +1223,7 @@ function nearestDistances(P, from, to, cell = 3, keep = null) {
  * other below the armpit line), the inner thighs towards the crotch, under the bust and under the
  * jaw (downward-facing surfaces there). The stage multiplies it into the figure's indirect light.
  */
+const HEAD_AO_MIN = 0.9;
 function figureCavityAO(geo, ranges, st) {
   const P = geo.attributes.position.array; const N = geo.attributes.normal.array;
   const n = P.length / 3;
@@ -1251,6 +1260,8 @@ function figureCavityAO(geo, ranges, st) {
     if (P[3 * i + 1] < st.H - 15 * st.s) mul(i, 1 - 0.28 * sstep(-ny, 0.15, 0.7) * sstep(nz, -0.1, 0.35));
   }
   for (let i = 0; i < n; i++) ao[i] = Math.max(0.6, Math.min(1, ao[i]));
+  // (FU1A) the head never darker than HEAD_AO_MIN: the fill lights the jaw (a dark band at the chin read as a hood)
+  for (const r of part('head')) for (let i = r.start; i < r.start + r.count; i++) ao[i] = Math.max(HEAD_AO_MIN, ao[i]);
   geo.setAttribute('aoShade', new THREE.BufferAttribute(ao, 1));
   return ao;
 }

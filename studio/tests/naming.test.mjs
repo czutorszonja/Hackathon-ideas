@@ -39,11 +39,11 @@ test("one reversed piece drops the dress back to separates, in the same garment 
   assert.equal(name(w("n-tee", "side2"), w("n-sleeves"), w("n-mini"), w("n-midi")), "Long-sleeve top + midi skirt");
 });
 
-test("the waistcoat: Sleeveless for playsuits and jumpsuits, Waistcoat for dresses; Camel matches", () => {
-  assert.equal(name(w("n-waistcoat"), w("n-shorts", "side2"), w("n-wide", "side2")), "Sleeveless wide-leg jumpsuit");
-  assert.equal(name(w("n-waistcoat"), w("n-shorts", "side2")), "Sleeveless playsuit");
-  assert.equal(name(w("n-waistcoat"), w("n-shorts", "side2"), w("n-bermuda", "side2")), "Sleeveless bermuda playsuit");
-  assert.equal(name(w("n-waistcoat"), w("n-shorts", "side2"), w("n-trouser", "side2")), "Sleeveless jumpsuit");
+test("the waistcoat: Waistcoat for every one-piece (dresses, playsuits, jumpsuits); Camel matches", () => {
+  assert.equal(name(w("n-waistcoat"), w("n-shorts", "side2"), w("n-wide", "side2")), "Waistcoat wide-leg jumpsuit");
+  assert.equal(name(w("n-waistcoat"), w("n-shorts", "side2")), "Waistcoat playsuit");
+  assert.equal(name(w("n-waistcoat"), w("n-shorts", "side2"), w("n-bermuda", "side2")), "Waistcoat bermuda playsuit");
+  assert.equal(name(w("n-waistcoat"), w("n-shorts", "side2"), w("n-trouser", "side2")), "Waistcoat jumpsuit");
   assert.equal(name(w("n-waistcoat"), w("n-mini", "side2"), w("n-knee", "side2")), "Waistcoat pencil dress");
   assert.equal(name(w("n-waistcoat"), w("n-mini", "side2")), "Waistcoat mini dress");
   // the Oxblood reverse never matches a lower: separates
@@ -139,4 +139,10 @@ test("the live page: the label follows each step of the demo, the counter counts
   // a ready-made look that is not the capsule: no garment label
   const id = p.presets.find((x) => !C.lookById(x.id));
   if (id) { p.usePreset(id.id); assert.equal(label(), null); }
+});
+
+test("a worn piece may carry the colour its out face has now (a recoloured face counts)", () => {
+  assert.equal(name(w("n-tee"), w("n-mini")), "Tee + mini");
+  assert.equal(name({ uid: "n-tee", face: "side1", colour: "black" }, w("n-mini")), "Tee mini dress");
+  assert.equal(name({ uid: "n-tee", face: "side1", colour: "black" }, { uid: "n-mini", face: "side1", colour: "caramel" }), "Tee + mini");
 });

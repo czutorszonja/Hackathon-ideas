@@ -289,7 +289,7 @@ test("the capsule cut draws what the cuts say: the midi flares (A-line), the wid
 test("CAPSULE_LOOKS: the six looks of §1.7 in order, each valid and named by the rule; together all twelve pieces, the Oxblood face exactly once", () => {
   assert.deepEqual(C.CAPSULE_LOOKS.map((l) => [l.id, l.name]), [
     ["tee-mini", "Tee + mini"], ["midi-dress", "Long-sleeve midi dress"], ["evening", "Waistcoat + pencil skirt"],
-    ["trousers", "Elbow-sleeve top + slim trousers"], ["jumpsuit", "Sleeveless wide-leg jumpsuit"], ["bermudas", "Bell-sleeve top + bermudas"],
+    ["trousers", "Elbow-sleeve top + slim trousers"], ["jumpsuit", "Waistcoat wide-leg jumpsuit"], ["bermudas", "Bell-sleeve top + bermudas"],
   ]);
   const mod = (uid) => { const p = C.pieceByUid(uid); return { uid, kind: p.kind, cut: p.cut }; };
   const pg = page();
@@ -334,7 +334,7 @@ test("K9: usePreset of a capsule look is loadSample('capsule', {wear}); the coun
   assert.deepEqual(c, { worn: 3, found: c.found, pieces: 12, garments: 47 });
   assert.ok(c.found >= 1);
   assert.deepEqual(pg.getState().assembly.counter, c);
-  assert.equal(pg.getState().assembly.garment.label, "Sleeveless wide-leg jumpsuit");
+  assert.equal(pg.getState().assembly.garment.label, "Waistcoat wide-leg jumpsuit");
   // an unknown id is still refused with the presets' words
   assert.equal(pg.usePreset("no-such-look").ok, false);
 });

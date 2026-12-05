@@ -81,7 +81,7 @@ const HERO = [
   { name: 'apart', wear: LOOK.midiDress, apart: true, alt: 'Pieces apart: the crew top, two sleeves, the mini and the midi length unzipped and lifted clear, a fine tonal zip at each join.' },
   { name: 'long-jumpsuit', wear: LOOK.longJumpsuit, alt: 'The same Ink top and sleeves over Ink shorts with the slim ankle legs zipped on: a long-sleeve jumpsuit.' },
   { name: 'swap-legs', wear: LOOK.longJumpsuit, swap: ['n-trouser', 'n-wide'], at: 850, alt: 'Mid-swap: the slim legs are off and the wide legs slide up to zip onto the same shorts.' },
-  { name: 'jumpsuit', wear: LOOK.jumpsuit, alt: 'The waistcoat, shorts and wide legs all on their Camel face: a sleeveless wide-leg jumpsuit.' },
+  { name: 'jumpsuit', wear: LOOK.jumpsuit, alt: 'The waistcoat, shorts and wide legs all on their Camel face: the Waistcoat wide-leg jumpsuit.' },
   { name: 'evening', wear: LOOK.evening, alt: 'The waistcoat turned to Oxblood over the Ink mini with the knee length zipped on: waistcoat and pencil skirt.' },
 ];
 const HOW = [

@@ -99,10 +99,25 @@ test('the 47: corner "Top ↓ · Lower →", 5 tops down, 7 lowers across, 35 in
     // a one-colour top and lower is a dress, playsuit or jumpsuit; otherwise the cell is the top or lower alone
     if (t != null && l != null) assert.match(c.name, /dress|playsuit|jumpsuit/, `${c.id}: ${c.name}`);
   }
-  assert.ok(all.some((c) => c.name === 'Long-sleeve midi dress') && all.some((c) => c.name === 'Sleeveless wide-leg jumpsuit'), '§1.5 examples');
+  assert.ok(all.some((c) => c.name === 'Long-sleeve midi dress') && all.some((c) => c.name === 'Waistcoat wide-leg jumpsuit'), '§1.5 examples');
   // tap to show: the panel js/views.js fills, hidden until a tap
   assert.match(grid, /<div class="g47-panel" id="g47-panel" aria-live="polite" hidden>\s*<p class="g47-panel-name" id="g47-panel-name"><\/p>\s*<ul class="g47-panel-pieces" id="g47-panel-pieces"><\/ul>/);
   assert.match(HOME, /<a class="btn ghost home-all" href="#garments">See all 47<\/a>/, 'See all 47 leads to the grid');
+});
+
+test('the 47 show the palette: lone tops Pearl (waistcoat Camel), lone lowers Ink/Camel by turn, inside cells one colour, a line on the second colour', () => {
+  const colour = (w) => COLOUR_WORDS[C.pieceByUid(w.uid).faces[w.face].colour];
+  C.GRID_TOPS.forEach((t, i) => assert.deepEqual([...new Set(C.gridWear(i, null).map(colour))], [t.pieces[0] === 'n-waistcoat' ? 'Camel' : 'Pearl'], `top ${i} alone`));
+  C.GRID_LOWERS.forEach((_, l) => assert.deepEqual([...new Set(C.gridWear(null, l).map(colour))], [l % 2 ? 'Camel' : 'Ink'], `lower ${l} alone`));
+  C.GRID_TOPS.forEach((t, i) => C.GRID_LOWERS.forEach((__, l) => assert.deepEqual([...new Set(C.gridWear(i, l).map(colour))], [t.pieces[0] === 'n-waistcoat' ? 'Camel' : 'Ink'], `cell ${i}-${l}`)));
+  // decision 1: the waistcoat names every one-piece "Waistcoat …"
+  const names = C.GRID_LOWERS.map((_, l) => C.gridName(4, l));
+  assert.deepEqual(names, ['Waistcoat mini dress', 'Waistcoat pencil dress', 'Waistcoat midi dress', 'Waistcoat playsuit', 'Waistcoat bermuda playsuit', 'Waistcoat jumpsuit', 'Waistcoat wide-leg jumpsuit']);
+  assert.ok(!/Sleeveless/.test(HTML), 'no "Sleeveless …" name on Home');
+  const head = section(/<section class="home-grid wrap" id="garments"[\s\S]*?<\/section>/);
+  assert.match(head, /<h2 id="garments-h">All 47 garments<\/h2>\s*<p>[^<]*<\/p>\s*<p class="g47-reverse">([^<]*)<\/p>/);
+  assert.equal(/<p class="g47-reverse">([^<]*)<\/p>/.exec(head)[1], C.GRID_REVERSE_LINE);
+  assert.equal(C.GRID_REVERSE_LINE, 'Every piece reverses, so each garment also comes in its second colour: Pearl/Ink tops, Ink/Camel lowers, Camel/Oxblood waistcoat.');
 });
 
 test('the flat lay: the twelve pieces at one scale, each with its name, faces and zip edge', () => {

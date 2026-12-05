@@ -110,7 +110,7 @@ agent.
   | + Long sleeves | Long-sleeve top | Long-sleeve |
   | + Elbow sleeves | Elbow-sleeve top | Elbow-sleeve |
   | + Bell sleeves | Bell-sleeve top | Bell-sleeve |
-  | Waistcoat | Waistcoat | Waistcoat (dresses), Sleeveless (playsuits, jumpsuits) |
+  | Waistcoat | Waistcoat | Waistcoat (every dress, playsuit and jumpsuit) |
 
   | Lower state | alone | in "Top + lower" | one piece (matched) |
   |---|---|---|---|
@@ -122,8 +122,8 @@ agent.
   | Shorts + slim ankle legs | Slim trousers | slim trousers | … jumpsuit |
   | Shorts + wide legs | Wide-leg trousers | wide-leg trousers | … wide-leg jumpsuit |
 
-  Examples: "Tee + mini" (the opening look), "Long-sleeve midi dress", "Sleeveless wide-leg
-  jumpsuit", "Long-sleeve top + wide-leg trousers".
+  Examples: "Tee + mini" (the opening look), "Long-sleeve midi dress", "Waistcoat wide-leg
+  jumpsuit", "Waistcoat playsuit", "Long-sleeve top + wide-leg trousers".
 - **Counting.** A garment is a distinct set of pieces; colourways and reversals are never counted.
   Five top states (the crew top alone or with one of three sleeve pairs, and the waistcoat) and
   seven lower states give 5 + 7 + 5 × 7 = **47** (`garmentCount()` in `js/capsule.js`). The
@@ -287,8 +287,10 @@ them, so the cloth carries the colour.
   **Try the sample** and **See all 47**. On a 390×844 phone the figure, the headline and "Try the
   sample" are visible together without scrolling. Then the 47 garments as a six by eight chart
   (`#garments`: the lowers across, the tops down, each inner cell a garment named by section 3,
-  tap a cell to see its pieces), the twelve pieces laid flat with their zip edges (`.flat`), five
-  How it works frames (`.home-how`) and one featured look (`.home-feature`, the Sleeveless
+  tap a cell to see its pieces; the lone tops in Pearl and Camel, the lone lowers Ink and Camel by
+  turn, the inside cells one colour, and one line saying every garment also comes in its second
+  colour), the twelve pieces laid flat with their zip edges (`.flat`), five
+  How it works frames (`.home-how`) and one featured look (`.home-feature`, the Waistcoat
   wide-leg jumpsuit) with "View collection".
 - How it works (`#how`): five frames, each a still with its zip tapes visible: Zip on · Snap
   together · New shape · Turn it inside out · Grows with you (the waist-tab close-up with the

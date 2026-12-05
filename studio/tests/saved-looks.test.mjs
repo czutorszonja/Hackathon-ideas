@@ -102,6 +102,25 @@ test("every capsule look saved and reopened comes back exactly: pieces, faces, z
   }
 });
 
+test("a reopened saved look says Saved look, already in the render the open makes (judge UX U11: it said Ready-made look)", () => {
+  const local = memoryStorage();
+  const a = page([local]);
+  assert.equal(a.usePreset(CAPSULE_LOOKS[1].id).ok, true);
+  assert.equal(a.assemble({ do: "save", name: "Mine" }).ok, true);
+  const b = page([local]);
+  b.loadSample("capsule");
+  assert.doesNotMatch(b.status().text, /^Saved look/);
+  const seen = [];
+  b.onChange(() => seen.push(b.status().text));
+  assert.equal(b.assemble({ do: "open", name: "Mine" }).ok, true);
+  assert.ok(seen.length > 0, "the open renders");
+  assert.equal(seen[seen.length - 1], "Saved look · no AI key needed");
+  assert.equal(b.status().saved, "Mine");
+  // opening a collection look ends it
+  assert.equal(b.usePreset(CAPSULE_LOOKS[0].id).ok, true);
+  assert.doesNotMatch(b.status().text, /^Saved look/);
+});
+
 test("the undo stack survives a reload", () => {
   const p = page([memoryStorage()]);
   p.loadSample("capsule");

@@ -76,6 +76,8 @@ export function gridMarkup(C, { prefix = '', interactive = true } = {}) {
   };
   const head = C.GRID_LOWERS.map((_, l) => `<th scope="col">${cell(null, l)}</th>`).join('');
   const rows = C.GRID_TOPS.map((_, t) => `      <tr><th scope="row">${cell(t, null)}</th>${C.GRID_LOWERS.map((__, l) => `<td>${cell(t, l)}</td>`).join('')}</tr>`).join('\n');
+  // (FU1A/FU1B) the grid shows each piece alone in its first or second colour; the line that says
+  // so (capsule.js GRID_REVERSE_LINE) sits under the heading: Home's home-head, the collection's lede
   return `<div class="g47-wrap">
     <table class="g47">
       <caption class="sr-only">The 47 garments: tops down the side, lowers across the top; each inside cell is the top worn with the lower in one colour.</caption>
@@ -171,6 +173,7 @@ ${cards}
     <section class="ed-in ed-all47" aria-labelledby="all-h">
       <h2 id="all-h">${esc(C.HEADLINE)}</h2>
       <p class="ed-lede">Tops down the side, lowers across the top. A top with a lower is a dress, playsuit or jumpsuit when every piece shows the same colour.</p>
+      <p class="ed-lede ed-reverse">${esc(C.GRID_REVERSE_LINE)}</p>
     ${gridMarkup(C, { prefix: '../', interactive: false })}
     </section>`,
     pre: preload(looks[0].id, CARD_SIZES), here: true,

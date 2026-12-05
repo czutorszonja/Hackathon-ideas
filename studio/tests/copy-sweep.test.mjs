@@ -117,7 +117,7 @@ test("the pattern line reads as what is ready (copy.js patternLine), in the Stud
 
 test("empty states and the sample's edit placeholder say what to do next", async () => {
   const dock = await read("studio/js/design-dock.js");
-  assert.match(dock, /placeholderEdit: "For example: add the long sleeves"/, "an edit the sample look can make with no AI key");
+  assert.match(dock, /placeholderEdit: "For example: zip on the long sleeves"/, "an edit the sample look can make with no AI key");
   assert.match(dock, /labelEdit: "Describe a change"/);
   const pieces = await read("studio/js/pieces-panel.js");
   assert.match(pieces, /empty: "No pieces yet\. Describe a look or try a sample brief\."/);

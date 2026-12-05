@@ -168,6 +168,8 @@ test('the collection: ivory and DM Sans, one card per look (picture, name, Try t
   // the 47 under the cards: the same grid as Home, without buttons (the collection has no script)
   const all = /<section class="ed-in ed-all47"[\s\S]*?<\/section>/.exec(index)[0];
   assert.match(all, /<h2 id="all-h">12 pieces\. 47 garments\.<\/h2>/);
+  // (FU1B, decision 2) the second colour of every piece is said under the heading, as on Home
+  assert.ok(all.includes(`<p class="ed-lede ed-reverse">${esc(C.GRID_REVERSE_LINE)}</p>`), 'the reverse line under the 47');
   assert.match(all, /<th scope="col" class="g47-corner"><span>Top ↓ · Lower →<\/span><\/th>/);
   assert.equal((all.match(/class="g47-cell"/g) || []).length, 47, '5 + 7 + 35 cells');
   assert.equal((all.match(/<td>/g) || []).length, 35, '35 inner cells: a top with a lower');
@@ -363,7 +365,7 @@ test('the home first view at 390 px: the hero loop\'s first frame, Try the sampl
   // below the first view: How it works (five frames) and one featured look, the jumpsuit
   assert.deepEqual(f.frames, ['Zip on', 'Snap together', 'New shape', 'Turn it inside out', 'Grows with you']);
   assert.deepEqual(f.frameSrcs, ['how-zip-on', 'how-snap', 'how-new-shape', 'how-reverse', 'how-tabs', 'how-lacing'].map((n) => `media/hero/stills/${n}-400.webp`));
-  assert.equal(f.feature, 'Sleeveless wide-leg jumpsuit');
+  assert.equal(f.feature, 'Waistcoat wide-leg jumpsuit');
   assert.deepEqual(f.viewCollection, ['collection/']);
   assert.deepEqual(errors, []);
   await ctx.close();

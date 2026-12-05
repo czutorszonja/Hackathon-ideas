@@ -198,6 +198,9 @@ function el(tag, attrs = {}, ...children) {
   return e;
 }
 
+/** How long a selected capsule piece stays lifted on the figure (ms): a cue, not a state. */
+export const HIGHLIGHT_CUE_MS = 600;
+
 export class PiecesPanel {
   /**
    * opts.rebuild(container, key, build): view.js's focus-keeping rebuild; opts.ctl(): the stage
@@ -429,7 +432,12 @@ export class PiecesPanel {
     this.applyHighlight();
   }
 
-  /** The selected piece is lifted on the figure and its joins drawn; the camera stays. */
+  /**
+   * The selected piece is lifted on the figure and its joins drawn; the camera stays. A capsule piece
+   * already shows its joins as tonal zip tapes, so selecting it draws no extra join cord (a dark cord
+   * read as a black ring on Pearl and floated off the cloth), and its lift is a short cue that fades
+   * after 0.6 s (a lift kept on read an Ink piece as grey beside the piece it zips onto).
+   */
   applyHighlight() {
     const ctl = this.ctl();
     if (!ctl) return;
@@ -437,8 +445,15 @@ export class PiecesPanel {
     const key = String(uid);
     if (key === this.lastHighlight) return;
     this.lastHighlight = key;
+    clearTimeout(this.highlightTimer);
+    const mods = Array.isArray(this.page.modules) ? this.page.modules : [];
+    const m = uid == null ? null : mods.find((x) => x.uid === uid);
+    const capsule = !!(m && m.origin === "capsule");
     if (typeof ctl.highlight === "function") ctl.highlight(uid);
-    if (typeof ctl.showJoins === "function") ctl.showJoins(uid);
+    if (typeof ctl.showJoins === "function") ctl.showJoins(capsule ? null : uid);
+    if (capsule && typeof ctl.highlight === "function" && typeof setTimeout === "function") {
+      this.highlightTimer = setTimeout(() => { if (this.lastHighlight === key) ctl.highlight(null); }, HIGHLIGHT_CUE_MS);
+    }
   }
 
   /** The stage was rebuilt (a new controller, new garments): draw the selection again. */

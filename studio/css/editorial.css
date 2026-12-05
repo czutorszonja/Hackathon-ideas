@@ -92,6 +92,7 @@
 .ed-all47 { padding-block: var(--space-6) var(--space-7); border-top: 1px solid var(--line); }
 .ed-all47 h2 { margin: 0 0 var(--space-2); }
 .ed-all47 .ed-lede { margin-bottom: var(--space-5); font-size: var(--fs-body); }
+.ed-all47 .ed-lede:has(+ .ed-reverse) { margin-bottom: var(--space-2); } /* FU1B: the reverse line (scripts/build-collection.mjs, handoff patch) sits with the lede */
 .g47-wrap { overflow-x: auto; }
 .g47 { width: 100%; max-width: 980px; table-layout: fixed; border-collapse: separate; border-spacing: 3px; margin-inline: -3px; }
 .g47 th, .g47 td { padding: 0; vertical-align: top; font-weight: inherit; text-align: start; }

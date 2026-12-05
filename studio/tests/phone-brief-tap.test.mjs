@@ -39,7 +39,7 @@ test("phone: with the brief focused, Try a sample brief fills it and the stage g
   const errors = [];
   page.on("pageerror", (e) => errors.push(String(e)));
   try {
-    await page.goto(`${ORIGIN}/#create`);
+    await page.goto(`${ORIGIN}/?brief#create`); // the brief-first creator (a bare #create opens the sample)
     await page.waitForFunction(() => document.querySelector("#look-card") && document.querySelector("#look-card").childElementCount > 0, null, { timeout: 30000 });
     await page.focus("#brief");
     await page.waitForFunction(() => document.documentElement.classList.contains("is-typing"));
