@@ -17,6 +17,7 @@ import {
 } from '../js/luxe-materials.js';
 import {
   STAGE_ALBEDO, CLOTH_CALIBRATION, LIGHT_PRESETS, finishLight, aoShadeOf, ringShadeInto, openEdgeVertices,
+  zipToneK, ZIP_TONE_L,
 } from '../js/preview3d.js';
 import { FINISHES } from '../js/chrome-prints.js';
 import { makeMannequin } from '../js/mannequin.js';
@@ -92,7 +93,7 @@ test('hemisphere fill at most 0.05 in every light; no shadow blurSamples set', a
 
 test('stage albedo: Ink, Oxblood, Camel and Pearl as calibrated; the figure stays #7E6A5E', () => {
   assert.deepEqual({ ...STAGE_ALBEDO }, {
-    '#16181C': '#212328', '#581213': '#432A27', '#A47B52': '#93775F', '#E6E3DE': '#E9EAE8',
+    '#16181C': '#212328', '#581213': '#432628', '#A47B52': '#A28467', '#E6E3DE': '#E9EAE8',
   });
   const hsl = (hex) => {
     const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
@@ -104,9 +105,42 @@ test('stage albedo: Ink, Oxblood, Camel and Pearl as calibrated; the figure stay
   const camel = hsl(STAGE_ALBEDO['#A47B52']);
   assert.ok(camel[0] > 20 && camel[0] < 36 && camel[1] < 0.3, `Camel brown, not mustard: ${camel.map((v) => v.toFixed(2))}`);
   const ox = hsl(STAGE_ALBEDO['#581213']);
-  assert.ok(ox[0] < 15 && ox[1] < 0.35 && ox[2] < 0.25, `Oxblood a deep burgundy-brown: ${ox.map((v) => v.toFixed(2))}`);
+  // (C4A) burgundy-brown sits just under red (the CAPSULE swatch #581213 is at 359 degrees): hue
+  // within 15 degrees of red either side, never orange-brown (C2 review: it read red-brown)
+  assert.ok((ox[0] < 15 || ox[0] > 345) && ox[1] < 0.35 && ox[2] < 0.25, `Oxblood a deep burgundy-brown: ${ox.map((v) => v.toFixed(2))}`);
+  assert.ok(ox[0] > 345 || ox[0] < 3, `Oxblood not toward orange: hue ${ox[0].toFixed(1)}`);
   assert.ok(hsl(STAGE_ALBEDO['#16181C'])[2] > hsl('#16181C')[2], 'Ink lifted so its folds read');
   assert.equal(FIGURE_SURFACES.standard.color.toUpperCase(), '#7E6A5E');
+  // (C4A) Camel clearly apart from the clay figure: at least 9 L* lighter and warmer (b*)
+  const fig = lab(FIGURE_SURFACES.standard.color); const cam = lab(STAGE_ALBEDO['#A47B52']);
+  assert.ok(cam[0] - fig[0] >= 9, `Camel L* ${cam[0].toFixed(1)} vs figure ${fig[0].toFixed(1)}`);
+  assert.ok(cam[2] - fig[2] >= 4, `Camel b* ${cam[2].toFixed(1)} vs figure ${fig[2].toFixed(1)}`);
+});
+
+// CIE L*a*b* (D65) of an sRGB hex
+function lab(hex) {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+  const X = (0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.9505; const Y = 0.2126 * r + 0.7152 * g + 0.0722 * b; const Z = (0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.089;
+  const f = (t) => (t > 216 / 24389 ? Math.cbrt(t) : ((24389 / 27) * t + 16) / 116);
+  return [116 * f(Y) - 16, 500 * (f(X) - f(Y)), 200 * (f(Y) - f(Z))];
+}
+
+test('(C4A) zip tape tone: 4-8 L* off every capsule face, darker on Pearl and Camel, lighter on Ink and Oxblood', () => {
+  assert.ok(ZIP_TONE_L >= 4 && ZIP_TONE_L <= 8);
+  const toHex = (rgbLin) => '#' + rgbLin.map((c) => Math.round(255 * Math.min(1, c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055)).toString(16).padStart(2, '0')).join('');
+  const lin = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+  const want = { '#16181C': +1, '#581213': +1, '#A47B52': -1, '#E6E3DE': -1 };
+  for (const [swatch, albedo] of Object.entries(STAGE_ALBEDO)) {
+    const k = zipToneK(albedo);
+    const tape = toHex(lin(albedo).map((c) => c * k));
+    const dL = lab(tape)[0] - lab(albedo)[0];
+    assert.ok(Math.abs(dL) >= 4 && Math.abs(dL) <= 8, `${swatch}: tape ${dL.toFixed(1)} L* off the face`);
+    assert.equal(Math.sign(dL), want[swatch], `${swatch}: darker on light faces, lighter on dark ones`);
+    // the same hue: a seam, not a stripe of another colour
+    const a = lab(albedo); const t = lab(tape);
+    assert.ok(Math.hypot(t[1] - a[1], t[2] - a[2]) < 4, `${swatch}: tape keeps the face's hue`);
+  }
+  assert.equal(zipToneK('not a colour'), 1);
 });
 
 test('aoShadeOf reads K7 aoShade (array or attribute), clamps to [0, 1]; missing or wrong length is null (counts as 1)', () => {
@@ -181,7 +215,7 @@ window.capsule = async (uids, fin, capsulePath = true) => {
 };
 window.mats = () => window.ctl._three.outfitGroup.children.filter((m) => m.isMesh && /:cloth$/.test(m.name)).map((m) => {
   const f = m.userData.faceMat;
-  return { uid: m.userData.uid, normalMap: !!f.normalMap, bumpMap: !!f.bumpMap, defines: Object.keys(f.defines || {}).sort(), ao: !!m.geometry.attributes.aoShade, key: f.customProgramCacheKey ? f.customProgramCacheKey() : '' };
+  return { uid: m.userData.uid, normalMap: !!f.normalMap, bumpMap: !!f.bumpMap, defines: Object.keys(f.defines || {}).sort(), ao: !!m.geometry.attributes.aoShade, zip: !!m.geometry.attributes.zipTone, zipK: f.userData.faceUniforms.zipK.value.toArray(), name: m.name, key: f.customProgramCacheKey ? f.customProgramCacheKey() : '' };
 });
 window.ready = true;
 </script>`;
@@ -248,6 +282,31 @@ test('crepe draws through the normal-map path with Toksvig; satin keeps its bump
     assert.match(r.url, /^data:image\/png;base64/);
     assert.ok(r.figAO && r.figRing, 'the figure carries its cavity AO and the contact ring shade');
     assert.ok(r.figDefines.includes('SZ_FIG_AO') && r.figDefines.includes('SZ_GESSO'), `figure defines ${r.figDefines}`);
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+test('(C4A) a piece with zip tapes compiles SZ_ZIP with its zipTone; a piece without tapes, or off the capsule path, does not', { skip, timeout: 180000 }, async () => {
+  const { context, page, errors } = await openHarness();
+  try {
+    const r = await page.evaluate(async () => {
+      const c = window.ctl;
+      c.setOutfit(await window.capsule(['n-tee', 'n-sleeves', 'n-mini', 'n-midi'], 'crepe'));
+      await c.whenReady(); c.snapshot();
+      const on = window.mats();
+      c.setOutfit(await window.capsule(['n-tee', 'n-sleeves', 'n-mini', 'n-midi'], 'crepe', false));
+      await c.whenReady(); c.snapshot();
+      return { on, off: window.mats() };
+    });
+    const joined = r.on.filter((m) => /^(sleeve|skirt-length):/.test(m.name));
+    assert.equal(joined.length, 2, `the sleeves and the midi length drew: ${r.on.map((m) => m.name)}`);
+    for (const m of joined) {
+      assert.ok(m.zip && m.defines.includes('SZ_ZIP'), `${m.name}: zipTone and SZ_ZIP (${m.defines})`);
+      // Pearl outside: the tape darker (zipToneK), never left at 1
+      assert.ok(m.zipK[0] < 1 && m.zipK[0] > 0.7 && m.zipK[1] !== 1, `${m.name}: zipK ${m.zipK}`);
+    }
+    for (const m of r.on.filter((x) => !/^(sleeve|skirt-length):/.test(x.name))) assert.ok(!m.zip && !m.defines.includes('SZ_ZIP'), `${m.name}: no tape, no SZ_ZIP`);
+    for (const m of r.off) assert.ok(!m.zip && !m.defines.includes('SZ_ZIP'), `${m.name} off the capsule path: no SZ_ZIP`);
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });

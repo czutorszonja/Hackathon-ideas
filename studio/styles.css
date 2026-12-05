@@ -4,10 +4,10 @@
    no external fonts, scripts or images. */
 
 /* ---------------------------------------------------------------------------
-   Tokens. The core palette (--ground, --ink, --line, --silver, --ok …) and the type roles
-   come from css/base.css. The Studio has no colour accent: ink and silver only. The older
-   token names below are kept for this release so every rule still renders; each now points
-   at the studio line (links and focus in ink, selected = pale stone, no LED or chrome).
+   Tokens. The core palette (--ground, --ink, --line, --ring, --ok …) and the type roles
+   come from css/base.css. The Studio has no colour accent: ink, with the capsule's Ink as the
+   selection ring. The older token names below are kept for this release so every rule still
+   renders; each now points at the studio line (links and focus in ink, selected = pale stone).
    --------------------------------------------------------------------------- */
 :root {
   /* older names, mapped to the studio line */
@@ -15,15 +15,12 @@
   --graphite-2: #34323A;           /* their hover: on-ink on it 11.3 */
   --on-dark: var(--on-ink);        /* text on ink: 16.13 */
   --on-dark-2: #C9C3B9;            /* secondary text on ink: 10.3 */
-  --ice: var(--silver);            /* decor and small labels on ink only (7.8 on ink) */
+  --ice: var(--on-ink);            /* labels and the chosen band on the ink fit card (16.1 on ink) */
   --ice-ink: var(--ink);           /* links, focus, accent text on light */
   --ice-soft: var(--ground-2);     /* selected and hover grounds */
   --signal: var(--error);
   --signal-soft: var(--error-soft);
   --site-led: transparent;         /* the LED line under filled buttons is retired */
-  --gold: var(--silver);           /* gold lives only inside the wordmark */
-  --chrome: linear-gradient(var(--silver), var(--silver));
-  --holo-line: linear-gradient(var(--line), var(--line));
   --accent-soft: var(--ground-2);
   --bad: var(--error);
 
@@ -78,8 +75,8 @@ img { max-width: 100%; height: auto; }
 
 a { color: var(--ice-ink); text-decoration-color: currentColor; text-decoration-thickness: 1.5px; text-underline-offset: 4px; }
 a:hover { color: var(--ink); }
-/* Focus: an ice-ink ring with a white halo, so it shows on the grid, on chrome and on white.
-   Dark bands switch to an ice ring with no halo. */
+/* Focus: an ink ring with a white halo, so it shows on the stage, on photos and on white.
+   Dark bands switch to an ivory ring with no halo. */
 :focus-visible { outline: 2px solid var(--ice-ink); outline-offset: 3px; box-shadow: 0 0 0 5px #FFFFFF; border-radius: 2px; }
 
 ::placeholder { color: var(--ink-3); opacity: 1; }
@@ -95,10 +92,10 @@ strong, b { font-weight: 600; }
 .masthead-inner { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 68px; padding-block: 6px; }
 .brand { display: inline-flex; align-items: flex-end; gap: 12px; text-decoration: none; color: var(--ink); min-height: 44px; }
 .wordmark { display: block; height: 60px; width: auto; aspect-ratio: 1400 / 509; }
-/* "STUDIO" stays lighter than the wordmark: spaced Source Code Pro after a fine gold rule (the wordmark's inline). */
-.brand-sub { font: 500 12px/1 var(--mono); letter-spacing: .32em; text-transform: uppercase; color: var(--ink-2); padding: 0 0 9px 12px; border-left: 2px solid var(--gold); }
+/* "Studio" beside the wordmark: sentence case DM Sans, lighter than the mark (css/create.css sets the size). */
+.brand-sub { font: 500 1rem/1 var(--font); color: var(--ink-2); padding: 0; border: 0; }
 /* ---------------------------------------------------------------------------
-   Buttons: primary = a graphite pill with an LED line; secondary = white with a steel edge
+   Buttons: primary = an ink pill; secondary = white with a warm grey edge
    --------------------------------------------------------------------------- */
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; font: 600 .95rem/1.15 var(--mono); padding: 11px 20px; border-radius: 999px; border: 1px solid var(--line-strong); cursor: pointer; background: var(--surface-2); color: var(--ink); min-height: 44px; text-decoration: none; text-align: center; transition: background-color .15s, color .15s, border-color .15s, transform .15s; }
 .btn:hover { border-color: var(--ice-ink); color: var(--ink); background: var(--ice-soft); }
@@ -112,10 +109,10 @@ strong, b { font-weight: 600; }
 .linklike:hover { color: var(--ink); }
 
 /* ---------------------------------------------------------------------------
-   Panels: clean studio cards with a holographic hairline on the top edge
+   Panels: clean studio cards on the ivory ground
    --------------------------------------------------------------------------- */
 .panel { position: relative; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); box-shadow: var(--shadow); padding: clamp(20px, 3.2vw, 36px); margin-block: 28px; }
-.panel::before { content: ""; position: absolute; left: 28px; right: 28px; top: -1px; height: 1px; background: var(--holo-line); pointer-events: none; }
+.panel::before { content: ""; position: absolute; left: 28px; right: 28px; top: -1px; height: 1px; background: var(--line); pointer-events: none; }
 .panel > * { position: relative; }
 .panel-head { display: flex; gap: 16px; align-items: center; margin-bottom: 22px; }
 .panel-head h2 { font-size: clamp(1.35rem, 2.8vw, 1.85rem); line-height: 1.12; margin: 0 0 4px; }
@@ -267,7 +264,7 @@ legend { font-weight: 600; font-size: .9rem; margin-bottom: 8px; padding: 0; }
 .btn.small { min-height: 44px; padding: 8px 14px; font-size: .84rem; }
 .note { margin: 8px 0 0; font-size: .84rem; color: var(--ink-2); }
 .note.warn, li.warn { color: var(--warn); }
-/* small headings (piece names) in Space Grotesk: narrower than Unbounded, so long names wrap less on phones */
+/* small headings (piece names): DM Sans 600, a touch smaller than h3 */
 h4 { font-family: var(--accent-font); font-weight: 600; color: var(--ink); margin: 0; font-size: 1.04rem; line-height: 1.3; letter-spacing: 0; }
 
 /* Measure */
@@ -281,13 +278,11 @@ h4 { font-family: var(--accent-font); font-weight: 600; color: var(--ink); margi
 .more-measures > summary .hint { font-weight: 400; margin-left: 6px; }
 .more-measures .grid-form { margin-top: 6px; }
 
-/* The fit card: a graphite instrument panel. Ratios on graphite: on-dark 15.11, on-dark-2 7.99, ice 10.12. */
+/* The fit card: an ink panel. Ratios on ink: on-dark 16.1, on-dark-2 10.3; the chosen band is ivory with ink text. */
 .fit-card { position: relative; padding: 22px 20px 18px; background: var(--graphite); color: var(--on-dark); border-radius: var(--radius-lg); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08), 0 18px 32px -22px rgba(20, 23, 28, .8); }
 /* (no overflow:hidden on the card: with larger text spacing its controls grow, never get cut off) */
-.fit-card::after { content: ""; position: absolute; left: 20px; right: 20px; bottom: 0; height: 2px; background: var(--holo-line); border-radius: 2px; }
 .fit-card :focus-visible { outline-color: var(--ice); box-shadow: none; }
-.fit-card h3 { display: flex; align-items: center; gap: 8px; color: var(--ice); font: 600 12px/1 var(--accent-font); letter-spacing: .12em; text-transform: uppercase; margin: 0 0 10px; }
-.fit-card h3::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--ice); box-shadow: 0 0 6px var(--ice); }
+.fit-card h3 { display: flex; align-items: center; gap: 8px; color: var(--ice); font: 600 12px/1 var(--accent-font); letter-spacing: 0; margin: 0 0 10px; }
 .fit-headline { margin: 0 0 14px; display: flex; flex-direction: column; gap: 4px; min-height: 3.2em; }
 .fit-big { font: 500 1.7rem/1.1 var(--display); letter-spacing: -.01em; color: var(--on-dark); }
 .fit-big b { font: 700 1.9rem/1 var(--display); color: var(--ice); letter-spacing: 0; }
@@ -296,7 +291,7 @@ h4 { font-family: var(--accent-font); font-weight: 600; color: var(--ink); margi
 .band-strip li { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 7px 2px 6px; border-radius: 8px; box-shadow: inset 0 0 0 1px rgba(174, 181, 191, .35); background: rgba(255, 255, 255, .04); }
 .band-strip b { font: 700 1rem/1 var(--display); color: var(--on-dark); }
 .band-strip span { font-size: 12px; line-height: 1.2; color: var(--on-dark-2); letter-spacing: -.02em; text-align: center; overflow-wrap: anywhere; }
-.band-strip li.on { background: var(--ice); box-shadow: 0 0 0 1px var(--ice), 0 0 14px -2px rgba(127, 216, 230, .7); }
+.band-strip li.on { background: var(--ice); box-shadow: 0 0 0 1px var(--ice); }
 .band-strip li.on b, .band-strip li.on span { color: var(--graphite); }
 .fit-form { display: grid; gap: 12px; margin-bottom: 6px; }
 .fit-form legend, .fit-form label { color: var(--on-dark); }
@@ -314,7 +309,7 @@ h4 { font-family: var(--accent-font); font-weight: 600; color: var(--ink); margi
 .fit-groups { display: grid; gap: 10px; }
 .fit-group { padding: 12px 14px; border-radius: var(--radius); background: var(--graphite-2); }
 .fit-group h4 { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; color: var(--on-dark); font-size: .95rem; margin-bottom: 6px; }
-.fit-group-band { font: 600 12px/1 var(--accent-font); letter-spacing: .1em; text-transform: uppercase; color: var(--ice); white-space: nowrap; }
+.fit-group-band { font: 600 12px/1 var(--accent-font); letter-spacing: 0; color: var(--ice); white-space: nowrap; }
 .girths { list-style: none; margin: 0; padding: 0; font-size: .8rem; line-height: 1.5; color: #D5DAE0; }
 .girths li { padding: 3px 0; }
 .girths li + li { border-top: 1px solid rgba(174, 181, 191, .22); }
@@ -324,7 +319,7 @@ h4 { font-family: var(--accent-font); font-weight: 600; color: var(--ink); margi
 
 /* Outfit builder */
 .presets { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin: -4px 0 24px; }
-.presets-label { font: 600 12px/1 var(--accent-font); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-2); margin-right: 4px; }
+.presets-label { font: 600 12px/1 var(--accent-font); letter-spacing: 0; color: var(--ink-2); margin-right: 4px; }
 .outfit-grid { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: clamp(20px, 3vw, 36px); align-items: start; }
 @media (max-width: 900px) { .outfit-grid { grid-template-columns: 1fr; } }
 .outfit-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
@@ -336,11 +331,11 @@ h4 { font-family: var(--accent-font); font-weight: 600; color: var(--ink); margi
 .module-card.extension::after { content: ""; position: absolute; left: -16px; top: -12px; width: 12px; height: 34px; border-left: 1.5px dashed var(--line-strong); border-bottom: 1.5px dashed var(--line-strong); border-bottom-left-radius: 6px; }
 /* Kept to swap in: a dashed edge and a tag, never lower opacity (the text keeps AA contrast). */
 .module-card.not-worn { border-style: dashed; border-color: var(--line-strong); background: color-mix(in srgb, var(--surface-2) 55%, var(--ground)); }
-.tag-kept { font: 600 12px/1.5 var(--accent-font); letter-spacing: .08em; text-transform: uppercase; color: var(--ink); border: 1px dashed var(--ink-2); border-radius: 999px; padding: 0 8px; }
+.tag-kept { font: 600 12px/1.5 var(--accent-font); letter-spacing: 0; color: var(--ink); border: 1px dashed var(--ink-2); border-radius: 999px; padding: 0 8px; }
 .module-head { display: flex; gap: 12px; align-items: flex-start; }
 .module-title { flex: 1; min-width: 0; }
 .module-meta { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 4px 0 0; font-size: .78rem; color: var(--ink-2); }
-.tag-band { font: 600 12px/1.5 var(--accent-font); letter-spacing: .08em; text-transform: uppercase; color: var(--on-dark); background: var(--graphite); border-radius: 999px; padding: 1px 8px 0; }
+.tag-band { font: 600 12px/1.5 var(--accent-font); letter-spacing: 0; color: var(--on-dark); background: var(--graphite); border-radius: 999px; padding: 1px 8px 0; }
 .icon-btn { flex: none; min-height: 44px; min-width: 44px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--surface-2); color: var(--ink-2); font: 600 .8rem var(--mono); cursor: pointer; }
 .icon-btn:hover { color: var(--ink); border-color: var(--ice-ink); background: var(--ice-soft); }
 .face-dots { flex: none; position: relative; display: inline-block; width: 44px; height: 44px; }
@@ -352,7 +347,7 @@ h4 { font-family: var(--accent-font); font-weight: 600; color: var(--ink); margi
 .module-opts select { min-height: 44px; padding: 6px 10px; font-size: .88rem; }
 .fit-line { margin: 10px 0 0; font-size: .84rem; color: var(--ink-2); }
 /* status chips: green 5.45, amber 5.93, red 5.62 on their grounds */
-.status { display: inline-block; font: 600 12px/1.6 var(--accent-font); letter-spacing: .06em; text-transform: uppercase; padding: 1px 8px 0; border-radius: 999px; vertical-align: 1px; }
+.status { display: inline-block; font: 600 12px/1.6 var(--accent-font); letter-spacing: 0; padding: 1px 8px 0; border-radius: 999px; vertical-align: 1px; }
 .status.fits { background: #DFF0E7; color: var(--ok); }
 .status.loose { background: #FBF1DC; color: var(--warn); }
 .status.tight, .status.wontfit { background: var(--signal-soft); color: var(--bad); }
@@ -441,7 +436,7 @@ select { max-width: 100%; }
 .fabric-faces { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 12px; margin: 22px 0 14px; }
 .face-card { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 14px; align-items: center; align-content: center; padding: 14px 16px; border-radius: var(--radius); background: var(--surface-2); border: 1px solid var(--line); }
 .face-card p { margin: 0; }
-.face-side { font: 600 12px/1.4 var(--accent-font); letter-spacing: .1em; text-transform: uppercase; color: var(--ink-2); }
+.face-side { font: 600 12px/1.4 var(--accent-font); letter-spacing: 0; color: var(--ink-2); }
 .face-name { font: 500 1rem/1.25 var(--display); letter-spacing: -.01em; color: var(--ink); }
 .face-card .big { font: 500 1.8rem/1 var(--display); color: var(--ink); white-space: nowrap; }
 .fabric-total, .fabric-faces > .hint { grid-column: 1 / -1; margin: 0; }
@@ -547,7 +542,7 @@ select { max-width: 100%; }
 /* Header and agent list: the brand name in the display face, never cut off. */
 #agent-app .ns-title { font: 500 1.2rem/1.25 var(--display); letter-spacing: -.01em; color: var(--ink); min-width: 0; overflow-wrap: anywhere; }
 #agent-app .ns-anode .ns-aname { white-space: normal; overflow: visible; font-size: .86rem; line-height: 1.3; }
-#agent-app .ns-agents h3 { font: 600 12px/1.2 var(--accent-font); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-2); }
+#agent-app .ns-agents h3 { font: 600 12px/1.2 var(--accent-font); letter-spacing: 0; color: var(--ink-2); }
 /* Settings: readable sizes (the runtime uses 10-12px). */
 #agent-app .ns-settings { font-size: .88rem; }
 #agent-app summary { padding-block: 12px; line-height: 20px; cursor: pointer; }
@@ -557,7 +552,7 @@ select { max-width: 100%; }
 #agent-app .ns-key-providers a { display: inline-block; min-height: 44px; padding: 7px 12px; border: 1px solid var(--line-strong); border-radius: var(--radius); background: var(--surface-2); color: var(--ice-ink); }
 #agent-app .ns-key-providers small { font-size: .78rem; color: var(--ink-2); }
 /* Status badge in the palette (the runtime's own is Tailwind red/green/blue). */
-#agent-app .ns-llmbadge { font: 600 12px/1.3 var(--mono); letter-spacing: .02em; padding: 5px 12px; border-radius: 999px; }
+#agent-app .ns-llmbadge { font: 600 12px/1.3 var(--mono); letter-spacing: 0; padding: 5px 12px; border-radius: 999px; }
 #agent-app .ns-llmbadge.error { background: var(--signal-soft); color: var(--signal); border: 1px solid var(--signal); }
 #agent-app .ns-llmbadge.pending { background: var(--surface-2); color: var(--ink-2); border: 1px solid var(--line-strong); }
 #agent-app .ns-llmbadge.real { background: #E3F1EA; color: var(--ok); border: 1px solid #5E9C80; }
@@ -640,7 +635,6 @@ body > dialog button { margin-right: 8px; }
 .more__hint { flex: none; display: inline-flex; align-items: center; gap: 7px; color: var(--ux-primary); font-size: .86rem; font-weight: 600; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
 .more__hint::after { content: ""; flex: none; width: 7px; height: 7px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: translateY(-2px) rotate(45deg); transition: transform .15s; }
 .more[open] > .more__sum > .more__hint { font-size: 0; }
-.more[open] > .more__sum > .more__hint::before { content: "Less"; font-size: .86rem; }
 .more[open] > .more__sum > .more__hint::after { transform: translateY(2px) rotate(-135deg); }
 @media (prefers-reduced-motion: reduce) { .more__hint::after { transition: none; } }
 /* inside product cards */
@@ -649,7 +643,6 @@ body > dialog button { margin-right: 8px; }
 /* a pill summary (short promises in a row) */
 .more--chip > .more__sum { display: inline-flex; padding: 0 16px; border: 1.5px solid var(--ux-rule); border-radius: 999px; background: var(--ux-surface); font-weight: 600; }
 .more--chip > .more__sum > .more__hint { font-size: 0; text-decoration: none; gap: 0; }
-.more--chip[open] > .more__sum > .more__hint::before { content: none; }
 /* a summary drawn as an outlined pill ("+ Add a piece", "Filters") */
 .more--button > .more__sum { display: inline-flex; justify-content: center; padding: 0 18px; border: 2px solid var(--ux-primary); border-radius: 999px; color: var(--ux-primary); font-weight: 600; background: transparent; }
 .more--button[open] > .more__sum { background: color-mix(in srgb, var(--ux-primary) 10%, var(--ux-surface)); }
@@ -803,8 +796,7 @@ body.has-ux-bar .footer { padding-bottom: calc(var(--bar-h) + env(safe-area-inse
 .preview-more-body .seg span { justify-content: center; text-align: center; padding: 4px 10px; line-height: 1.25; border-radius: 14px; }
 
 /* ---------------------------------------------------------------------------
-   Narrow phones (320-380 px) and the desktop side column: room for the wider
-   Unbounded and Space Grotesk faces
+   Narrow phones (320-380 px) and the desktop side column: room for long words
    --------------------------------------------------------------------------- */
 /* fit card: a fieldset keeps its content's width unless told otherwise; let the column shrink */
 .fit-form { grid-template-columns: minmax(0, 1fr); }
@@ -850,7 +842,7 @@ body.has-ux-bar .footer { padding-bottom: calc(var(--bar-h) + env(safe-area-inse
 
 /* the dock: what to design next, and the reference tray */
 .design-dock { display: grid; gap: 12px; min-width: 0; }
-.dock-h, .lc-label, .lc-kicker, .lb-kicker { margin: 0; font: 600 12px/1.3 var(--accent-font); letter-spacing: .14em; text-transform: uppercase; color: var(--ink-2); }
+.dock-h, .lc-label, .lc-kicker, .lb-kicker { margin: 0; font: 600 12px/1.3 var(--accent-font); letter-spacing: 0; color: var(--ink-2); }
 .intent { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 3px; gap: 3px; border-radius: 999px; background: var(--ground-2); border: 1px solid var(--line); }
 .intent-btn { min-height: 44px; padding: 0 8px; border: 0; border-radius: 999px; background: none; color: var(--ink-2); font: 600 .84rem/1.15 var(--mono); cursor: pointer; }
 .intent-btn:hover { color: var(--ink); background: var(--surface-2); }
@@ -885,11 +877,11 @@ body.has-ux-bar .footer { padding-bottom: calc(var(--bar-h) + env(safe-area-inse
 .look-card { display: grid; gap: 12px; min-width: 0; padding: 18px; border-radius: 18px; background: var(--surface-2); border: 1px solid var(--line); box-shadow: var(--shadow); scroll-margin: calc(var(--head-h) + 12px); }
 .look-card:empty { display: none; }
 .lc-head { display: grid; gap: 4px; }
-.lc-name { margin: 0; font: 700 clamp(1.35rem, 2.6vw, 1.7rem)/1.1 var(--display); letter-spacing: .01em; overflow-wrap: anywhere; }
+.lc-name { margin: 0; font: 700 clamp(1.35rem, 2.6vw, 1.7rem)/1.1 var(--display); letter-spacing: 0; overflow-wrap: anywhere; }
 .lc-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 0; }
-.lc-chip { display: inline-flex; align-items: center; min-height: 24px; padding: 2px 10px; border-radius: 999px; background: var(--ice-soft); color: var(--ink); font: 600 12px/1.2 var(--accent-font); letter-spacing: .06em; text-transform: uppercase; }
+.lc-chip { display: inline-flex; align-items: center; min-height: 24px; padding: 2px 10px; border-radius: 999px; background: var(--ice-soft); color: var(--ink); font: 600 12px/1.2 var(--accent-font); letter-spacing: 0; }
 .lc-shots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.lc-shot { display: grid; gap: 4px; padding: 0; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: linear-gradient(#F6F7F9, #DDE1E6); color: var(--ink); font: 600 12px/1 var(--accent-font); letter-spacing: .1em; text-transform: uppercase; cursor: pointer; }
+.lc-shot { display: grid; gap: 4px; padding: 0; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: linear-gradient(#F6F7F9, #DDE1E6); color: var(--ink); font: 600 12px/1 var(--accent-font); letter-spacing: 0; cursor: pointer; }
 .lc-shot img, .lc-shot-wait { display: block; width: 100%; height: auto; aspect-ratio: 2 / 3; object-fit: cover; }
 .lc-shot-wait { background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, .55) 50%, transparent 70%) 0 0 / 200% 100%, linear-gradient(#EEF0F2, #DDE1E6); animation: lc-wait 1.4s linear infinite; }
 @keyframes lc-wait { to { background-position: -200% 0, 0 0; } }
@@ -918,7 +910,7 @@ body.has-ux-bar .footer { padding-bottom: calc(var(--bar-h) + env(safe-area-inse
 .lc-brief { font-size: .86rem; }
 .lc-brief-list { display: grid; gap: 2px; margin: 8px 0 0; }
 .lc-brief-list dd + dt { margin-top: 8px; }
-.lc-brief-list dt { font: 600 12px/1.6 var(--accent-font); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-2); }
+.lc-brief-list dt { font: 600 12px/1.6 var(--accent-font); letter-spacing: 0; color: var(--ink-2); }
 .lc-brief-list dd { margin: 0; line-height: 1.55; }
 .lc-brief-borrowed { margin-top: 10px; }
 .lc-brief-borrowed li { display: inline-flex; align-items: center; gap: 6px; font-size: .8rem; }
@@ -1001,7 +993,7 @@ dialog.lookbook::backdrop { background: rgba(10, 11, 13, .92); }
 dialog.lookbook :focus-visible { outline-color: var(--ice); box-shadow: none; }
 .lb-head { position: sticky; top: 0; z-index: 2; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 16px; padding: 14px max(16px, calc((100vw - 1200px) / 2)); background: rgba(17, 18, 21, .92); border-bottom: 1px solid rgba(243, 245, 247, .12); }
 .lb-kicker { color: #AEB5BF; }
-.lb-head h2 { grid-column: 1; margin: 0; font: 700 clamp(1.6rem, 4vw, 2.6rem)/1.05 var(--display); color: #F3F5F7; letter-spacing: .01em; }
+.lb-head h2 { grid-column: 1; margin: 0; font: 700 clamp(1.6rem, 4vw, 2.6rem)/1.05 var(--display); color: #F3F5F7; letter-spacing: 0; }
 .lb-close { grid-column: 2; grid-row: 1 / span 2; }
 .lb-body { padding: 20px max(16px, calc((100vw - 1200px) / 2)) 40px; }
 /* whole, then the views round it and the movement, then the detail that explains it beside the note */
@@ -1017,9 +1009,9 @@ dialog.lookbook :focus-visible { outline-color: var(--ice); box-shadow: none; }
 .lb-frame img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .lb-wait { font-size: .8rem; color: #AEB5BF; }
 .lb-shot figcaption { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; font-size: .84rem; line-height: 1.45; color: #C9CED6; }
-.lb-label { font: 600 12px/1.3 var(--accent-font); letter-spacing: .16em; text-transform: uppercase; color: #F3F5F7; }
+.lb-label { font: 600 12px/1.3 var(--accent-font); letter-spacing: 0; color: #F3F5F7; }
 .lb-cap { flex: 1 1 100%; order: 2; font-size: .92rem; color: #E1E5EA; }
-.lb-sig { margin: 18px 0 0; font: 400 11px/1.3 var(--mono); letter-spacing: .04em; color: #8F97A2; }
+.lb-sig { margin: 18px 0 0; font: 400 11px/1.3 var(--mono); letter-spacing: 0; color: #8F97A2; }
 .lb-detail .lb-cap { font: 500 clamp(1rem, 1.6vw, 1.2rem)/1.4 var(--display); color: #F3F5F7; }
 .lb-play { order: 3; min-height: 40px; background: transparent; color: #F3F5F7; border-color: rgba(243, 245, 247, .5); }
 .lb-play:hover { background: rgba(243, 245, 247, .1); color: #FFFFFF; }
@@ -1054,7 +1046,7 @@ dialog.lookbook :focus-visible { outline-color: var(--ice); box-shadow: none; }
     color-scheme: dark;
     --ground: #141312; --ground-2: #1F1E1B; --surface: #1D1C1A; --surface-2: #262421;
     --ink: #F2EEE7; --ink-2: #C9C3B9; --ink-3: #A39D93; --on-ink: #141312;
-    --line: #3A3733; --line-strong: #7D776E; --silver-ink: #B3B7BC;
+    --line: #3A3733; --line-strong: #7D776E; --ring: #F2EEE7;
     --ok: #6FD9A2; --warn: #F0BF5C; --error: #FF8A98; --error-soft: #3A1A20;
     --graphite: #2E2C29; --graphite-2: #3A3834; --on-dark: #F2EEE7; --on-dark-2: #C9C3B9;
     --shadow: 0 12px 24px -18px rgba(0, 0, 0, .9); --shadow-sheet: 0 18px 40px -20px rgba(0, 0, 0, .9);
@@ -1064,14 +1056,14 @@ dialog.lookbook :focus-visible { outline-color: var(--ice); box-shadow: none; }
   color-scheme: dark;
   --ground: #141312; --ground-2: #1F1E1B; --surface: #1D1C1A; --surface-2: #262421;
   --ink: #F2EEE7; --ink-2: #C9C3B9; --ink-3: #A39D93; --on-ink: #141312;
-  --line: #3A3733; --line-strong: #7D776E; --silver-ink: #B3B7BC;
+  --line: #3A3733; --line-strong: #7D776E; --ring: #F2EEE7;
   --ok: #6FD9A2; --warn: #F0BF5C; --error: #FF8A98; --error-soft: #3A1A20;
   --graphite: #2E2C29; --graphite-2: #3A3834; --on-dark: #F2EEE7; --on-dark-2: #C9C3B9;
   --shadow: 0 12px 24px -18px rgba(0, 0, 0, .9); --shadow-sheet: 0 18px 40px -20px rgba(0, 0, 0, .9);
 }
 /* the few colours written into rules, for both ways of asking for dark */
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .masthead { background: rgba(20, 19, 18, .9); }
+  :root:not([data-theme="light"]) .masthead { background: #141312; }
   :root:not([data-theme="light"]) :focus-visible { box-shadow: 0 0 0 8px var(--ground); }
   :root:not([data-theme="light"]) :is(.designer, .collective-start) { background: var(--surface-2); }
   :root:not([data-theme="light"]) :is(.fit-card, .footer) { background: #24221F; }
@@ -1081,7 +1073,7 @@ dialog.lookbook :focus-visible { outline-color: var(--ice); box-shadow: none; }
   :root:not([data-theme="light"]) #agent-app { --ns-bg: #262421; --ns-fg: #F2EEE7; --ns-primary: #F2EEE7; --ns-accent: #C9C3B9; --ns-border: #3A3733; --ns-panelbg: #262421; --ns-msgbg: #2F2D2A; --ns-muted: #A39D93; }
   :root:not([data-theme="light"]) #agent-app :is(.ns-send, .ns-settings-body button:not(.ghost), .ns-consent-actions button:not(.ghost), .ns-w-btn:not(.ghost)) { color: #141312; background: #F2EEE7; border-color: #F2EEE7; }
 }
-:root[data-theme="dark"] .masthead { background: rgba(20, 19, 18, .9); }
+:root[data-theme="dark"] .masthead { background: #141312; }
 :root[data-theme="dark"] :focus-visible { box-shadow: 0 0 0 8px var(--ground); }
 :root[data-theme="dark"] :is(.designer, .collective-start) { background: var(--surface-2); }
 :root[data-theme="dark"] :is(.fit-card, .footer) { background: #24221F; }

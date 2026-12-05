@@ -13,8 +13,8 @@
 import { MODULES, KINDS } from "./garments/index.js";
 import * as S from "./standard.js";
 import { moduleName, optionsText, optionLabel, faceSpec, presetState, isDesignedPreset, _internals } from "./app.js";
-import { SAMPLE_NOTES, COUNTER, APART } from "./copy.js";
-import { pieceByUid, faceColour } from "./capsule.js";
+import { SAMPLE_NOTES, COUNTER, APART, shownColour } from "./copy.js";
+import { pieceByUid, faceColour, lookById } from "./capsule.js";
 import * as keep from "./keep.js";
 import { PiecesPanel, assemblyOf } from "./pieces-panel.js";
 import { DesignDock } from "./design-dock.js";
@@ -39,6 +39,20 @@ export function partnerLink(partnerUrl, { band, kind, back, bag = null } = {}) {
   if (back) u.searchParams.set("back", back);
   u.hash = bag ? `bag=${encodeURIComponent(bag.piece)}:${/^[A-F]$/.test(String(band)) ? band : "MTM"}:1` : "pieces";
   return u.href;
+}
+
+/**
+ * The ready-made look a partner link's way back names: presetInUse, but a capsule look only while
+ * every piece still shows the face the look shows (a reversed piece is the visitor's own work, kept
+ * in this tab, and coming back must not undo it). null when the outfit is not a look as it was.
+ */
+export function backLook(modules, presets) {
+  const id = presetInUse(modules, presets);
+  const look = id ? lookById(id) : null;
+  if (!look) return id;
+  const same = look.wear.length === modules.length
+    && look.wear.every((w, i) => (modules[i].pieceId || modules[i].uid || w.uid) === w.uid && (modules[i].faceOut || "side1") === (w.face || "side1"));
+  return same ? id : null;
 }
 
 /** The Studio's return address for partner links: origin + path + "#create" (plus ?look=<id>). */
@@ -102,10 +116,14 @@ function reveal(node, opts = {}) {
   return node;
 }
 const OPTIONAL_KEYS = ["upperArm", "thigh", "backLength", "armLength"];
+// the studio cloth the page offers (BUILD-CAPSULE §1.2): the capsule palette, plain matte crepe
+const CLOTH_COLOURS = ["black", "pearl", "caramel", "oxblood"];
+const CLOTH_PRINTS = ["plain"];
+const MATTE_REVERSE = "Finished view: Matte shows every piece in one grey, so the second face would not show.";
 // pieces shown per designer before "More from …"
 const COLLECTIVE_FIRST = 3;
 // the ready-made outfits' button words (config.js keeps the full labels the assistant reads)
-const PRESET_SHORT = { "cargo-set": "Cargo set", "column": "Chrome column", "wide-legs": "Wide legs" };
+const PRESET_SHORT = { "cargo-set": "Cargo set", "column": "Column maxi", "wide-legs": "Wide legs" };
 /**
  * The ready-made looks shown as chips: every preset not marked legacy (legacy ones stay accepted by
  * usePreset and the assistant, critique 14). With none marked yet, every preset is shown.
@@ -146,7 +164,7 @@ export function presetInUse(modules, presets) {
   });
   return p ? p.id : null;
 }
-/** A chip's words: a designed look's name in sentence case ("ORBIT" -> "Orbit"), or a legacy outfit's short label. */
+/** A chip's words: a designed look's name in sentence case ("EVENING" -> "Evening"), or a legacy outfit's short label. */
 function chipText(p) {
   const named = String(p.name || "");
   const short = named ? (named === named.toUpperCase() ? named.charAt(0) + named.slice(1).toLowerCase() : named) : PRESET_SHORT[p.id];
@@ -186,7 +204,7 @@ function faceDots(faces, label) {
             : thornDot(c0, c1, c3);
     return el("span", { class: "dot", style: `background:${bg}` });
   };
-  return el("span", { class: "face-dots", role: "img", "aria-label": label || `${faces.side1.name} and ${faces.side2.name}` }, dot(faces.side1), dot(faces.side2));
+  return el("span", { class: "face-dots", role: "img", "aria-label": shownColour(label || `${faces.side1.name} and ${faces.side2.name}`) }, dot(faces.side1), dot(faces.side2));
 }
 
 export class PageView {
@@ -726,14 +744,17 @@ export class PageView {
       this.outfitMsg($("#add-msg"), r.ok ? `Added: ${moduleName(kindSel.value, options).toLowerCase()}.` : r.reason, r.ok ? "ok" : "bad");
     });
 
-    // studio cloth
+    // studio cloth: the page offers the capsule's matte crepe colours (Ink, Pearl, Camel, Oxblood),
+    // plain on both sides; the assistant and saved looks may still name any palette id or print
     const clothForm = $("#cloth-form");
     const printSel = $("#cloth-print");
-    for (const p of SIDE1_PRINTS) printSel.append(el("option", { value: p, text: PRINT_NAMES[p] ?? "Plain" }));
+    for (const p of SIDE1_PRINTS.filter((x) => CLOTH_PRINTS.includes(x))) printSel.append(el("option", { value: p, text: PRINT_NAMES[p] ?? "Plain" }));
+    printSel.closest("label").hidden = printSel.options.length < 2;
     for (const side of ["side1", "side2"]) {
       const box = $(`#swatches-${side}`);
-      for (const c of FACE_COLOURS) {
-        box.append(el("button", { type: "button", class: "swatch", style: `background:${c.hex}`, title: c.name, "aria-label": `${side === "side1" ? "Side 1" : "Side 2"}: ${c.name}`, dataset: { colour: c.id, side } }));
+      for (const c of FACE_COLOURS.filter((x) => CLOTH_COLOURS.includes(x.id))) {
+        const name = shownColour(c.name);
+        box.append(el("button", { type: "button", class: "swatch", style: `background:${c.hex}`, title: name, "aria-label": `${side === "side1" ? "Side 1" : "Side 2"}: ${name}`, dataset: { colour: c.id, side } }));
       }
     }
     clothForm.addEventListener("click", (e) => {
@@ -1242,6 +1263,24 @@ export class PageView {
     this.render();
   }
 
+  /**
+   * Matte draws every piece in one grey, so a reversed piece would look unchanged: when a piece
+   * turns to its other face while Matte is on (from Pieces or from the assistant), the stage goes
+   * to Finished and says why, so the second colour shows.
+   */
+  matteShowsReverse() {
+    const faces = new Map(this.page.modules.map((m) => [m.uid, m.faceOut || "side1"]));
+    const before = this.lastFaces;
+    this.lastFaces = faces;
+    if (!before || this.material !== "matte") return;
+    const turned = [...faces].some(([uid, f]) => before.has(uid) && before.get(uid) !== f);
+    if (!turned) return;
+    this.setMaterial("finished");
+    this.caption(MATTE_REVERSE);
+    clearTimeout(this.matteNoteTimer);
+    this.matteNoteTimer = setTimeout(() => { if ($("#stage-caption").textContent === MATTE_REVERSE) this.caption(""); }, 5000);
+  }
+
   /** After each assembly action: Compare keeps the looks the visitor made (same shot). */
   afterAssembly(verb, r) {
     if (!r || !r.ok) return;
@@ -1497,6 +1536,7 @@ export class PageView {
   // ======================================================================
   render() {
     const st = this.page.getState();
+    this.matteShowsReverse();
     // Undo (after Start again) lasts until the visitor, or the assistant, changes something else
     if (this.undo && st.version !== this.undo.version) this.dropUndo();
     this.renderMeasure(st);
@@ -1708,7 +1748,7 @@ export class PageView {
     const ch = st.faces.studioCloth.choice;
     this.setValue($("#cloth-print"), ch.side1.print);
     for (const b of $$("#cloth-form .swatch")) b.setAttribute("aria-pressed", String(ch[b.dataset.side].colour === b.dataset.colour));
-    $("#cloth-names").textContent = `Side 1: ${st.faces.studioCloth.side1}. Side 2: ${st.faces.studioCloth.side2}.`;
+    $("#cloth-names").textContent = `Side 1: ${shownColour(st.faces.studioCloth.side1)}. Side 2: ${shownColour(st.faces.studioCloth.side2)}.`;
     $("#cloth-preview").replaceChildren(faceDots({ side1: faceSpec(ch.side1, "side1"), side2: faceSpec(ch.side2, "side2") }));
   }
 
@@ -1769,7 +1809,7 @@ export class PageView {
             ? `Band ${p.yourBand.band} · £${p.yourBand.priceGBP} · ${p.yourBand.stock} in stock`
             : `Made to measure · £${p.madeToMeasure.priceGBP}${p.madeToMeasure.weeks ? ` · about ${p.madeToMeasure.weeks} weeks` : ""}`;
           const size = p.yourBand && p.yourBand.stock > 0 ? p.yourBand.band : "MTM";
-          const back = studioBack(location, presetInUse(this.page.modules, this.page.presets));
+          const back = studioBack(location, backLook(this.page.modules, this.page.presets));
           return el("li", { class: "piece" },
             faceDots(full.faces),
             el("div", { class: "piece-text" },
@@ -1831,7 +1871,7 @@ export class PageView {
         : `${worn.length === 1 ? "The piece fits" : `All ${worn.length} pieces fit`}`;
     const names = worn.map((i) => st.outfit.modules[i].name.toLowerCase());
     $("#stage").setAttribute("aria-label", names.length
-      ? `3D preview: ${names.join(", ")}, ${p.face === "side1" ? "side 1 (statement) out" : "side 2 (matte) out"}, on ${p.bodySource}.${keptIdx.length ? ` Not shown: ${listAnd(keptIdx.map((i) => st.outfit.modules[i].name.toLowerCase()))}, kept to swap in.` : ""}${loneText ? ` ${loneText}` : ""}`
+      ? `3D preview: ${names.join(", ")}, ${p.face === "side1" ? "first face out" : "second face out"}, on ${p.bodySource}.${keptIdx.length ? ` Not shown: ${listAnd(keptIdx.map((i) => st.outfit.modules[i].name.toLowerCase()))}, kept to swap in.` : ""}${loneText ? ` ${loneText}` : ""}`
       : "3D preview: the outfit is empty.");
   }
 
@@ -1947,8 +1987,8 @@ export class PageView {
         ...fab.faces.map((x) => el("div", { class: `face-card ${x.side}` },
           faceDots({ side1: x, side2: x }, x.name),
           el("div", {},
-            el("p", { class: "face-side", text: x.side === "side1" ? "Side\u00a01\u00a0· statement" : "Side\u00a02\u00a0· matte plain" }),
-            el("p", { class: "face-name", text: x.name }),
+            el("p", { class: "face-side", text: x.side === "side1" ? "Side\u00a01" : "Side\u00a02" }),
+            el("p", { class: "face-name", text: shownColour(x.name) }),
             fab.faces.filter((y) => y.side === x.side).length > 1 ? el("p", { class: "hint", text: x.pieces.join(", ") }) : null),
           el("span", { class: "big", text: `${x.metres.toFixed(1)} m` }))),
         el("p", { class: "fabric-total" }, el("b", { text: `${f.totalMetres.toFixed(1)} m in all` }), ` of ${f.widthCm} cm wide cloth${f.directional ? ", side 1 laid one way" : ""}.`),
@@ -1966,7 +2006,7 @@ export class PageView {
     const lp = $("#layout-pick");
     lp.closest("label").hidden = layouts.length < 2;
     this.rebuild(lp, JSON.stringify(layouts.map((l) => [l.idx, l.sides])), () => layouts.map((l, i) => {
-      const names = fab.faces.filter((x) => x.layout === i).map((x) => x.name);
+      const names = fab.faces.filter((x) => x.layout === i).map((x) => shownColour(x.name));
       return el("option", { value: String(i), text: names.join(" and ") });
     }));
     this.setValue(lp, String(this.layoutIndex));
@@ -1980,7 +2020,7 @@ export class PageView {
     });
     const l = layouts[this.layoutIndex];
     $("#layout-caption").textContent = l
-      ? `Cutting layout for ${fab.faces.filter((x) => x.layout === this.layoutIndex).map((x) => x.name.toLowerCase()).join(" and ")}: ${l.est.folded ? "folded selvedge to selvedge" : "laid flat"}, ${Math.round(l.est.lengthCm)} cm long.`
+      ? `Cutting layout for ${fab.faces.filter((x) => x.layout === this.layoutIndex).map((x) => shownColour(x.name).toLowerCase()).join(" and ")}: ${l.est.folded ? "folded selvedge to selvedge" : "laid flat"}, ${Math.round(l.est.lengthCm)} cm long.`
       : "";
     const lo = $("#leftovers");
     this.rebuild(lo, JSON.stringify(f.leftovers), () => f.leftovers ? [
@@ -1990,7 +2030,7 @@ export class PageView {
     const shop = $("#shop-link");
     if (SITE.fabricShopUrl) {
       this.rebuild(shop, JSON.stringify([fab && fab.faces && fab.faces.map((x) => [x.name, x.metres]), f.widthCm, f.problem]), () => [
-        `Short of cloth? ${SITE.fabricShopName} sells deadstock ends, including reversible pairs. `,
+        `Short of cloth? ${SITE.fabricShopName} sells deadstock ends, including the capsule's wool crepe. `,
         fab && !fab.none && fab.ok !== false ? `Look for ${clothList(fab.faces)}, ${f.widthCm} cm wide.` : "",
         outLink(SITE.fabricShopUrl, `Find cloth at ${SITE.fabricShopName} ↗`, { class: "btn ghost small shop-btn" }),
       ]);
@@ -2000,17 +2040,14 @@ export class PageView {
 }
 
 /**
- * The cloths to look for: "2.1 m of a statement cloth and 2.1 m of a matte plain" when each side
- * is one cloth, else each cloth by name, so two different finishes are never added together.
+ * The cloths to look for, each by its colour: "0.8 m of Pearl (side 1) and 0.8 m of Ink (side 2)",
+ * so two different cloths are never added together.
  */
 function clothList(faces) {
   const side1 = faces.filter((x) => x.side === "side1");
   const side2 = faces.filter((x) => x.side === "side2");
   const m = (x) => `${x.metres.toFixed(1)} m`;
-  if (side1.length <= 1 && side2.length <= 1) {
-    return [side1[0] && `${m(side1[0])} of a statement cloth`, side2[0] && `${m(side2[0])} of a matte plain`].filter(Boolean).join(" and ");
-  }
-  const items = [...side1.map((x) => `${m(x)} of ${x.name} (side 1)`), ...side2.map((x) => `${m(x)} of ${x.name} (side 2)`)];
+  const items = [...side1.map((x) => `${m(x)} of ${shownColour(x.name)} (side 1)`), ...side2.map((x) => `${m(x)} of ${shownColour(x.name)} (side 2)`)];
   return items.length > 1 ? `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}` : items[0];
 }
 

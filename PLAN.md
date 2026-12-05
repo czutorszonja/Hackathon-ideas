@@ -5,22 +5,24 @@ Deadline: **11 January 2027, 16:00 UTC** (Devpost). Brand: **SZUGAR** — modula
 ## The idea in one line
 A collective of independent SZUGAR designer sites whose AI agents work together: the SZUGAR studio measures you (tape or 3D scan), finds your fit band or drafts made-to-measure patterns, and builds an outfit from modules offered by different designers — because every designer follows the **SZUGAR Fit Standard**, the pieces join and fit. Deadstock fabric comes from a partner supplier site.
 
+**The demo: the SZUGAR capsule, "12 pieces. 47 garments."** (since 4 Dec 2026). Twelve reversible everyday pieces in matte wool crepe (Ink, Pearl, Camel, and Oxblood only inside the waistcoat): crew top and waistcoat; long, elbow and bell sleeves that zip onto the crew top's cap; a mini base with knee (pencil) and midi (A-line) lengths; a shorts base with knee, slim ankle and wide ankle legs. A garment is a distinct set of pieces: 5 top states + 7 lower states + 5 × 7 combinations = 47 (colourways and reversals not counted). It is there to demonstrate the idea, not to be a full collection for sale. Every join shows as a thin tonal zip tape; the pieces come apart on the figure; the waist tabs and the side lacing show how a piece grows with you. Garments are drawn live in the browser from their patterns (the "tailor-hang" method); the Blender scripts are an offline comparison tool only (`scripts/drape-library/`), never loaded by a site, and there is no paid server. Pieces and the count: `studio/js/capsule.js`; brand: `docs/brand.md`; what changed: `docs/hero/CHANGES.md`.
+
 ## Sites
 | Folder | Site | Role |
 |---|---|---|
-| `studio/` | SZUGAR Studio | Design assistant (original garments from photos, words or both), editorial homepage and collection, measure (tape/scan), fit band or made to measure, outfit builder, 3D preview, patterns, fabric. Agent asks designers and the supplier. |
-| `designers/pipacs/` | SZUGAR × Pipacs (fictional) | Liquid thorn and liquid chrome, with signal-red plains; sells modules in bands A–F. Agent + bridge. |
-| `designers/kavics/` | SZUGAR × Kavics (fictional) | Mercury satin and pearl holo, with pearl, lilac and ice plains; sells modules. Agent + bridge. |
-| `fabric-shop/` | The Remnant Room | Deadstock fabric supplier. Agent + bridge. |
+| `studio/` | SZUGAR Studio | The capsule (Home, the 47 garments, How it works, six collection looks), the sample to try on the 3D figure (attach, swap, reverse, pieces apart, save looks), design assistant (outfit changes; original garments from photos, words or both), measure (tape/scan), fit band or made to measure, 3D preview, patterns, fabric. Agent asks designers and the supplier. |
+| `designers/pipacs/` | SZUGAR × Pipacs (fictional) | Extra sleeves for the capsule (long, elbow, bell; Pearl / Ink plus Camel / Ink colourways), in bands A–F. Agent + bridge. |
+| `designers/kavics/` | SZUGAR × Kavics (fictional) | Extra legs and skirt lengths for the capsule (Ink / Camel plus Camel / Pearl colourways). Agent + bridge. |
+| `fabric-shop/` | The Remnant Room | Deadstock fabric supplier: the capsule's wool crepe (Ink, Pearl, Camel) and an Oxblood remnant, each saying what it cuts. Agent + bridge. |
 | `standard/` | SZUGAR Fit Standard | Shared rules (bands, joins, adjusters). Copied into each site. |
 
-## SZUGAR Fit Standard v0.1 (`standard/szugar-fit-standard.js`)
+## SZUGAR Fit Standard v0.2 (`standard/szugar-fit-standard.js`)
 - **Fit bands A–F**, two UK sizes each (UK 4–26), 10 cm span on bust/waist/hip. Garments are drafted at the top of the band and take in up to 10 cm, so one garment fits the band and keeps fitting as the body changes.
 - **Made to measure**: drafted at your measurement + 5 cm, worn at the middle setting: ±5 cm room.
 - **Adjusters**: side button-tab adjusters on waists (3 positions, 2.5 cm apart, each side up to 5 cm); side lacing over an underlay on bodices.
-- **Joins**: reversible separating zips at fixed lines with a fixed circumference per band: skirt length (30 cm below waist), trouser leg (6 cm below crotch), sleeve (10 cm below shoulder point).
+- **Joins**: reversible separating zips at fixed lines with a fixed circumference per band: skirt length (36 cm below waist; the skirt base is a mini), trouser leg (6 cm below crotch), sleeve (10 cm below shoulder point). Three joins only (v0.1 had the skirt join at 30 cm; the wrap zip tried during the hero build was removed in v0.2). The **waist lap**: a bodice hem laps the base's waistband by 1 cm on four hidden snaps.
 - **Modules**: skirt base + skirt lengths (knee/midi/maxi × straight/A-line/flared); shorts base + trouser legs (knee/ankle × straight/wide/flared/balloon); bodice (square/boat/high/V neck, cap sleeve) + sleeves (elbow/wrist × straight/bell/bishop/puff).
-- **Reversible**: every module is two full layers (side 1 print, side 2 plain), seams enclosed.
+- **Reversible**: every module is two full layers (side 1 and side 2, two colours in the capsule), seams enclosed.
 
 ## Build phases
 Done (30 Nov 2026):
@@ -70,19 +72,16 @@ Studio
 - [minor] A reload right after "Use these measurements" once lost the scan in use (pre-existing).
 Phone layouts and banner (review, 2 Dec 2026)
 - [minor] On the 390 px first screen the hero's chip row peeks, half cut, under the bottom bar (left as a scroll cue).
-Chrome line (review and fix round, 2 Dec 2026)
-- [minor] 3D: bodice cap sleeves look puffed under straight sleeves. The cap volume comes from the Standard's sleeve join circumference, so it was left rather than drawn smaller than the pattern.
-- [minor] 3D: Mercury (flow) can show dented-foil reflections in the try-on; suggested bump about .12 and roughness at least .16 (not yet tried).
+Collective and 3D (review round, 2 Dec 2026; still open)
 - [minor] Local only: "Show pieces from the collective" fails on the local servers, because serve_site sends no Access-Control-Allow-Origin header for the designers' catalogue.json. The live sites work (their _headers file sets it).
-- [minor] The designer swatch images and The Remnant Room's thorn swatches are pre-rendered from studio/js/chrome-prints.js; if a finish changes, re-render them (scratch/futur/designers/render-swatches.cjs, then node designers/sync.mjs).
-- [minor] Studio instructions are 4,856 characters, one over the 4,855 they had before (budget 5,000).
-- [note] The Remnant Room's first card on a phone is ripstop in Pearl, which reads pale.
+- [minor] The Studio draws a partner's capsule piece from its options, not its exact cut in catalogue.json (the Pipacs bell draws as the drafter's bell, not the capsule's soft bell).
+- Closed by the capsule (4 Dec 2026): the earlier review items about puffed caps under straight sleeves, metallic reflections, pre-rendered partner swatches and the pale first Remnant Room card no longer apply; see the history in item 9 and docs/hero/CHANGES.md.
 Design agent (founder checks and reviews, 3 Dec 2026)
 - [major] Not yet run with a live hosted model: the founder checks used a Claude agent answering the site's real requests through the relay. Whether alibaba/qwen3.8-flash accepts images is unchecked (if not, the site says so and designs from words).
 - [minor] 3D: the shorts base shows as a separate hip yoke with a thigh seam and bulges under trousers.
 - [minor] 3D: fluid cloth falls in regular tube folds; loose tops look like stiff boxes.
 - [minor] 3D: notes can promise movement (a tail that swings open) that stills and the turning shot do not show.
-- [minor] 3D: standing shoulders render as flat tabs; a sharp one-shoulder top in chrome is uneven (both marked "do not use unless asked"); dark chrome can read as black vinyl; MERIDIAN's mini hem shows a small step over the skirt; a small raised peak remains at the outer shoulder line of the set shoulder.
+- [minor] 3D (visitor designs only): standing shoulders render as flat tabs; a sharp one-shoulder top is uneven (both marked "do not use unless asked"); a dark metallic finish can read as black vinyl; a small raised peak remains at the outer shoulder line of the set shoulder.
 - [minor] Patterns: designed sleeves are up to about 10° off square where the underarm seam meets the join (about 3° at a sculpted hem); shaped skirt-length hems (high-low, point) meet the side seam up to about 45° off. Needs drafter work.
 - [minor] Fashionpedia annotation licence (CC BY 4.0) not confirmed: the project page could not be reached from the build machine. Confirm and update studio/skills/ATTRIBUTION.md.
 - [minor] Homepage first load still pulls the studio's whole script graph (about 884 KB gzip; editorial critical path about 185 KB). Split garment-mesh and the drafters behind import() and add a JS-bytes test.
@@ -107,6 +106,7 @@ Remaining:
     - Demo story: describe it → mix a style house's piece → choose the ending → pick fabric → workroom confirms → turn the leftovers into a matching accessory.
 12. Live end-to-end test with a real visitor key (Otari, alibaba/qwen3.8-flash): studio -> designers search/check/add-to-bag -> supplier, every consent card; plus the five design checks of stage 14 (does the model accept images?).
 13. Devpost write-up and demo video before 11 Jan 2027.
+14. DONE (4-5 Dec 2026, integration branch feature/hero-puzzleware, waves C1-C4) **The SZUGAR capsule replaces the earlier hero look on all four sites** (founder's decision, 4 Dec 2026, after comparing a browser method and a Blender method: she chose the browser method for its colour and the skirt's flow). Twelve pieces, 47 garments; the browser "tailor-hang" draw path with matte crepe shading and a medium-toned clay figure (#7E6A5E); zip tapes at every join, Pieces apart, attach and swap moments, waist tabs and the lacing close-up; Home "12 pieces. 47 garments.", the 47-garment chart, How it works and six collection looks; the assistant and the no-key walkthrough on the capsule (instructions under 5,000 characters, first call under the 16,000 budget); Pipacs sells the extra sleeves, Kavics the extra legs and lengths, The Remnant Room the crepe; the Fit Standard 0.2 with three joins and the skirt join at 36 cm. The earlier hero look, its wrap zip, clasp and baked Blender drapes are gone; the Blender scripts stay offline in `scripts/drape-library/`. Plan: `scratch/hero/capsule/BUILD-CAPSULE.md` (git-ignored); changes and deleted tests: `docs/hero/CHANGES.md`. 90-second demo: Home → Try the sample (Tee + mini) → zip on long sleeves → lengthen the skirt → reverse a piece → Pieces apart → assistant "make these wide-leg trousers" → save look → Your looks.
 
 ## Source material
 The founder's 2022 business report, concept development report and 2023 CYP essay (not in the repo). Key points are summarised in the project memory and in this plan.

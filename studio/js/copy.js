@@ -123,6 +123,17 @@ export const ASSEMBLY = Object.freeze({
   openSkipped: (names) => `Opened, without ${listAnd(names)}: ${names.length > 1 ? "they" : "it"} no longer passed the rules.`,
 });
 
+/**
+ * Colour names as the page shows them. The palette id black is the capsule's Ink (BUILD-CAPSULE
+ * §1.2); config.js keeps the id's old name "Black" for the agent and the saved looks, and the page
+ * says Ink wherever it shows a colour ("Ink face", "0.8 m of Ink").
+ */
+export const SHOWN_COLOUR = Object.freeze({ Black: "Ink", black: "ink" });
+/** A colour or face name as the page shows it: "Black face" -> "Ink face"; other words unchanged. */
+export function shownColour(text) {
+  return String(text ?? "").replace(/\b(Black|black)\b/g, (w) => SHOWN_COLOUR[w]);
+}
+
 /** A face as the Pieces list names it: "Pearl face"; a print keeps its own name. */
 export function faceOutName(spec) {
   if (!spec || !spec.name) return "";
@@ -203,6 +214,8 @@ export const STATUS = Object.freeze({
   sample: "Prepared example",
   design: "Your design",
   readyMade: "Ready-made look",
+  /** a collection look (one of the six, BUILD-CAPSULE §1.7) opened on the sample figure */
+  collection: "Collection look",
   needsProvider: "Live design needs a provider",
   sampleFigure: "Sample figure",
   yourFigure: "Fitted to your measurements",
@@ -259,9 +272,9 @@ export const FACTS = Object.freeze({
   join: (name, where, fastening) => `${name}: ${where} Fastening: ${fastening}.`,
   adjuster: (name, how) => `${name}: ${how}`,
   // every capsule piece is reversible; a one-faced piece (a designer's) has a lining
-  reversible: "Pieces marked reversible are two full layers, side 1 (a statement finish or a plain) and side 2 (a matte plain), sewn with the seams inside, so they can be worn either way out. A one-faced piece has a lining and is worn one way.",
+  reversible: "Pieces marked reversible are two full layers, side 1 (a plain or a designer's print) and side 2 (a matte plain), sewn with the seams inside, so they can be worn either way out. Every capsule piece is reversible matte wool crepe. A one-faced piece has a lining and is worn one way.",
   printing: "Print at 100% (actual size) and check the 5 cm test square before taping pages together. Paper: A4 or US Letter.",
-  fabricShopSells: "deadstock fabric, including reversible pairs (a statement face and a matte plain of similar weight)",
+  fabricShopSells: "deadstock fabric, including the capsule's matte wool crepe in Ink, Pearl and Camel, an Oxblood remnant, and reversible pairs of similar weight",
 });
 
 /** The fit of a garment group (resolveBands). */

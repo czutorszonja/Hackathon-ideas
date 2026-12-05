@@ -429,7 +429,6 @@ body > dialog button { margin-right: 8px; min-height: 44px; }
 .more__hint { flex: none; display: inline-flex; align-items: center; gap: 7px; color: var(--ux-primary); font-size: .86rem; font-weight: 600; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
 .more__hint::after { content: ""; flex: none; width: 7px; height: 7px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: translateY(-2px) rotate(45deg); transition: transform .15s; }
 .more[open] > .more__sum > .more__hint { font-size: 0; }
-.more[open] > .more__sum > .more__hint::before { content: "Less"; font-size: .86rem; }
 .more[open] > .more__sum > .more__hint::after { transform: translateY(2px) rotate(-135deg); }
 @media (prefers-reduced-motion: reduce) { .more__hint::after { transition: none; } }
 /* inside product cards */
@@ -438,7 +437,6 @@ body > dialog button { margin-right: 8px; min-height: 44px; }
 /* a pill summary (short promises in a row) */
 .more--chip > .more__sum { display: inline-flex; padding: 0 16px; border: 1.5px solid var(--ux-rule); border-radius: 999px; background: var(--ux-surface); font-weight: 600; }
 .more--chip > .more__sum > .more__hint { font-size: 0; text-decoration: none; gap: 0; }
-.more--chip[open] > .more__sum > .more__hint::before { content: none; }
 /* a summary drawn as an outlined pill ("+ Add a piece", "Filters") */
 .more--button > .more__sum { display: inline-flex; justify-content: center; padding: 0 18px; border: 2px solid var(--ux-primary); border-radius: 999px; color: var(--ux-primary); font-weight: 600; background: transparent; }
 .more--button[open] > .more__sum { background: color-mix(in srgb, var(--ux-primary) 10%, var(--ux-surface)); }

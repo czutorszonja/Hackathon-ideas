@@ -19,12 +19,13 @@
 // every assembly action) and never moves focus except to keep it on the control that had it.
 
 import { SHELF_GROUPS } from "./capsule.js";
+import { shownColour } from "./copy.js";
 
-/** A piece row's words: "Long sleeves · Pearl face"; a one-faced piece is its name alone. */
+/** A piece row's words: "Long sleeves · Ink face" (the page's colour names); a one-faced piece is its name alone. */
 export function rowText(row) {
   const name = String((row && row.name) || "");
   if (!row || row.reversible === false || !row.faceOutName) return name;
-  return `${name} · ${row.faceOutName}`;
+  return `${name} · ${shownColour(row.faceOutName)}`;
 }
 
 /** A shelf row's words: its name ("Midi length"); the list's heading, "Can attach", says where it is. */
@@ -120,7 +121,7 @@ export function panelModel(asm, { sel = null, chooser = null, compareCount = 0 }
       index: p.index,
       text: rowText(p),
       name: p.name,
-      face: p.reversible === false ? "" : p.faceOutName || "",
+      face: p.reversible === false ? "" : shownColour(p.faceOutName || ""),
       selected,
       notWorn: p.shownIn3D === false,
       simplified: p.rendering === "simplified" || p.rendering === "concept",
@@ -278,7 +279,8 @@ export class PiecesPanel {
       const asm = assemblyOf(page.getState());
       // the last piece off: say what to do next, whichever way the piece was removed
       const EMPTY = "No pieces yet. Describe a look or try a sample brief.";
-      const msg = r.message || "";
+      // a reverse names the face it turned to: in the page's colour names ("Ink face out.")
+      const msg = verb === "reverse" ? shownColour(r.message || "") : r.message || "";
       this.say(verb === "remove" && !asm.pieces.length && !msg.includes(EMPTY) ? `${msg} ${EMPTY}`.trim() : msg, "ok");
       // a removed or swapped-out piece is no longer selectable; an attached one becomes the selection
       if (verb === "attach" && asm.pieces.some((p) => p.uid === uid)) this.sel = { where: "look", uid };

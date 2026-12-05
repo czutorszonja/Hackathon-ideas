@@ -1,12 +1,12 @@
 /* SZUGAR Studio: the header, the three views and the Create workspace (BUILD 2C, UX-PLAN §2.2-2.3).
    Loads after styles.css. DM Sans and the tokens of css/base.css; sentence case, weight and space
    carry the hierarchy (no capitals, no tracking). One idea per surface: the figure on its warm grey
-   field, one column beside it (desktop) or under it (phone). Silver marks the selected piece. */
+   field, one column beside it (desktop) or under it (phone). An Ink ring marks the selected piece. */
 
 /* ---------------------------------------------------------------------------
    Header: wordmark + Studio, Create · How it works · Collection, Ask
    --------------------------------------------------------------------------- */
-.masthead { background: color-mix(in srgb, var(--ground) 94%, transparent); -webkit-backdrop-filter: none; backdrop-filter: none; border-bottom: 1px solid var(--line); }
+.masthead { background: var(--ground); -webkit-backdrop-filter: none; backdrop-filter: none; border-bottom: 1px solid var(--line); }
 .masthead > .inline-rule { display: none; }
 .masthead-inner { min-height: 64px; height: 64px; padding-block: 0; gap: 24px; justify-content: flex-start; }
 .brand { align-items: center; gap: 12px; min-height: 44px; }
@@ -68,11 +68,11 @@ main:focus { outline: none; }
 .ws-stage .stage { aspect-ratio: auto; max-height: none; height: 100%; border: 0; border-radius: 0; background: var(--stage-field); }
 .stage-hotspots { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
 .hotspot { position: absolute; transform: translate(-50%, -50%); pointer-events: auto; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px 0 10px; border: 1px solid var(--ink); border-radius: var(--r-pill); background: color-mix(in srgb, var(--surface-2) 92%, transparent); color: var(--ink); font: 500 .875rem/1 var(--font); cursor: pointer; white-space: nowrap; }
-.hotspot::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--silver); box-shadow: 0 0 0 2px var(--ink); }
+.hotspot::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--surface-2); box-shadow: 0 0 0 2px var(--ring); }
 .hotspot:hover { background: var(--surface-2); }
 @media (prefers-reduced-motion: no-preference) {
   .hotspot::before { animation: hs-pulse 1.8s ease-out infinite; }
-  @keyframes hs-pulse { 0% { box-shadow: 0 0 0 2px var(--ink), 0 0 0 0 color-mix(in srgb, var(--silver) 80%, transparent); } 100% { box-shadow: 0 0 0 2px var(--ink), 0 0 0 12px transparent; } }
+  @keyframes hs-pulse { 0% { box-shadow: 0 0 0 2px var(--ring), 0 0 0 0 color-mix(in srgb, var(--ring) 45%, transparent); } 100% { box-shadow: 0 0 0 2px var(--ring), 0 0 0 12px transparent; } }
 }
 .stage-caption { position: absolute; left: 50%; bottom: 72px; transform: translateX(-50%); max-width: min(90%, 420px); margin: 0; padding: 8px 14px; border-radius: var(--r-control); background: color-mix(in srgb, var(--surface-2) 94%, transparent); color: var(--ink); font-size: var(--fs-small); text-align: center; }
 .stage-chips { position: absolute; top: 12px; right: 12px; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
@@ -170,8 +170,8 @@ main:focus { outline: none; }
 .pc-row { display: grid; gap: 8px; padding: 0; border: 0; background: none; }
 .pc-pick { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 0; width: 100%; min-height: 52px; padding: 8px 12px; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--surface); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
 .pc-pick:hover { border-color: var(--line-strong); }
-.pc-pick[aria-pressed="true"] { border-color: var(--ink); box-shadow: 0 0 0 1px var(--silver), 0 0 0 3px var(--surface-2), 0 0 0 4px var(--silver); }
-.pc-swatch { width: 22px; height: 22px; border-radius: 50%; border: 1px solid rgba(0, 0, 0, .18); background: var(--silver); }
+.pc-pick[aria-pressed="true"] { border-color: var(--ring); box-shadow: inset 0 0 0 1px var(--ring); }
+.pc-swatch { width: 22px; height: 22px; border-radius: 50%; border: 1px solid rgba(0, 0, 0, .18); background: var(--stage); }
 .pc-name { font-weight: 600; overflow-wrap: anywhere; }
 .pc-face { color: var(--ink-2); font-weight: 400; }
 .pc-tag { margin-left: auto; padding-left: 10px; font-size: .8rem; color: var(--ink-2); white-space: nowrap; }

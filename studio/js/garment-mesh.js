@@ -20,6 +20,8 @@ import { hemLength, designNeck, cutoutFn, slitFn, princessX, edgeStrip, drapeOf,
 const TAU = Math.PI * 2;
 // (capsule proofs) the flush cap (buildBodice): the shoulder point's height over the arm joint's
 // shoulder point, the deltoid's rounding radius and the clearance kept over the arm (cm)
+const CAP_OPEN_POW = 1.6; // (C4A) a flush cap's girth opens from the crown to the join as u^this
+const CROWN_RZ = 7.5; // (C4A) the crown's half-depth front to back (flushCrown)
 const SH_YS = 1.5; const SH_RC = 8; const SH_WALL = 6; const SH_CLEAR = 0.7; // (C2A: 2.0 / 6 in method A; SH_WALL keeps its wall)
 const ANKLE_DROP_CM = 3; // (capsule proofs) legLayout: an ankle hem this far below the instep's top
 // The capsule cut (BUILD-CAPSULE §1.9 #5; the function keeps its method-A name setProofCut): the
@@ -2543,18 +2545,25 @@ function flushCrown(rows, cols, fit, lift, weightOf = null) {
   const Rc = SH_RC * fit.s; const cx = xS + SH_WALL * fit.s - Rc;
   const xT = cx + Rc * Math.sin(al); const cy = slopeY(xT) + lift - Rc * Math.cos(al);
   const soft = (d, w = 1) => (d >= w ? -w : d > -w ? -((d + w) * (d + w)) / (4 * w) : 0) + 0; // added to d
+  // (C4A) the crown is round front to back as well: the line drops away from the arm's own depth
+  // like the shoulder under it (an ellipse of half-depth CROWN_RZ), so a cap's top is never laid
+  // flat into a box with a crease down its front and back edges (the square shoulder at three-quarter)
+  const z0 = ap.shoulder[2]; const Rz = CROWN_RZ * fit.s;
+  const zDrop = (z) => { const dz = Math.min(Math.abs(z - z0), Rz * 0.92); return Rz - Math.sqrt(Rz * Rz - dz * dz); };
   for (let i = 0; i < rows.length; i++) {
     const row = rows[i]; const w = weightOf ? weightOf(i) : 1;
     if (w <= 0) continue;
     for (let j = 0; j < cols; j++) {
       const x = row[3 * j]; const ax = Math.abs(x); const y = row[3 * j + 1];
+      const zd = zDrop(row[3 * j + 2]);
       if (ax <= xT) {
-        const d = y - (slopeY(Math.max(ax, xN)) + lift);
+        const d = y - (slopeY(Math.max(ax, xN)) + lift - zd);
         row[3 * j + 1] = y + w * (d >= 1 ? -d : soft(d));
       } else if (y > cy) {
         const dx = ax - cx; const dy = y - cy; const dist = Math.hypot(dx, dy);
-        const d = dist - Rc;
-        const nd = d >= 1 ? Rc : dist + soft(d);
+        const Rz2 = Math.max(Rc * 0.6, Rc - zd);
+        const d = dist - Rz2;
+        const nd = d >= 1 ? Rz2 : dist + soft(d);
         const k = nd / Math.max(1e-6, dist);
         row[3 * j] = lerp(x, Math.sign(x || 1) * (cx + dx * k), w); row[3 * j + 1] = lerp(y, cy + dy * k, w);
       } else {
@@ -3322,7 +3331,9 @@ function buildBodice(draft, fit, ctx) {
     const k = fit.armAt(Math.min(t, tJ));
     const armG = TAU * Math.sqrt((k.a * k.a + k.b * k.b) / 2);
     const u = smooth01((t - tRoot) / Math.max(1, tJ - tRoot));
-    let circ = Math.max(armG + TAU * 0.75, lerp(armG + TAU * 0.75, J, Math.pow(u, 0.7)));
+    // (C4A) the capsule's flush cap hugs the arm under the crown and opens to the join lower down
+    // (u^0.7 stood it off the deltoid at once: a puffed, padded crown)
+    let circ = Math.max(armG + TAU * 0.75, lerp(armG + TAU * 0.75, J, Math.pow(u, flushHead ? CAP_OPEN_POW : 0.7)));
     if (setLies) return armRing(fit, Math.min(t, tJ), armG + TAU * 0.35, { blend: 0.3 });
     if (head === 'set') circ = Math.max(armG + TAU * 0.4, lerp(armG + TAU * 0.4, J, Math.pow(clamp((t - tRoot) / Math.max(1, tJ - tRoot), 0, 1), 1.6)));
     if (head === 'flat') circ = Math.max(armG + TAU * 0.6, lerp(armG + TAU * 0.6, J, u));
@@ -3401,6 +3412,14 @@ function buildBodice(draft, fit, ctx) {
           row[3 * j] = q[0]; row[3 * j + 1] = q[1]; row[3 * j + 2] = q[2];
         }
       }
+    }
+  }
+  // (C4A) a flush cap's top seam stays closed: the crown and the clearance passes can part its two
+  // split columns by a few millimetres at the shoulder point, which showed the dark inside as a
+  // small black tick on the shoulder; the pair is laid onto its midpoint
+  if (flushHead) {
+    for (const row of capRows) for (const k of capGaps) {
+      for (let o = 0; o < 3; o++) { const m = (row[3 * k + o] + row[3 * (k + 1) + o]) / 2; row[3 * k + o] = m; row[3 * (k + 1) + o] = m; }
     }
   }
   const capPart = gridPart(capRows, capCols, { v: capT.map((t) => -(t - fit.shoulderPointT)), cRef: J, outward: capCentre, gaps: capGaps, uSinglePanel: true });
@@ -4878,7 +4897,7 @@ function dropHidden(mesh) {
   if (out.length !== I.length) mesh.indices = Uint32Array.from(out);
 }
 
-function recomputeNormals(mesh, yMax) {
+function recomputeNormals(mesh, yMax, only = null) {
   const P = mesh.positions; const N = mesh.normals; const I = mesh.indices;
   const acc = new Float64Array(P.length);
   for (let t = 0; t < I.length; t += 3) {
@@ -4893,7 +4912,7 @@ function recomputeNormals(mesh, yMax) {
     }
   }
   for (let v = 0; v < P.length / 3; v++) {
-    if (P[3 * v + 1] > yMax) continue;
+    if (P[3 * v + 1] > yMax || (only && !only[v])) continue;
     const l = Math.hypot(acc[3 * v], acc[3 * v + 1], acc[3 * v + 2]);
     if (l < 1e-9) continue;
     N[3 * v] = acc[3 * v] / l; N[3 * v + 1] = acc[3 * v + 1] / l; N[3 * v + 2] = acc[3 * v + 2] / l;
@@ -5198,15 +5217,47 @@ function inwardHemOn(m, g) {
 }
 
 /**
+ * (C4A) The round shoulder (BUILD-CAPSULE §4 C4A): a capsule top is laid inside the figure's round
+ * shoulder line (mannequin.js shoulderRoundOf, the line the drawn form is laid on too) grown by the
+ * cloth's clearance: the ledge over the arm root and the corner where it turned down the arm (the
+ * square, padded shoulder) go, the slope from the neck runs on and rounds down over the deltoid.
+ * Only the cloth above that line moves (the trims with it); its normals are taken again there.
+ */
+const SHOULDER_CLOTH_CM = 0.75;
+function roundShoulders(m, fit) {
+  const sr = fit.profile && fit.profile.shoulderRound;
+  if (!m || !sr) return;
+  const move = (P, mask) => {
+    let n = 0;
+    for (let v = 0; v < P.length / 3; v++) {
+      const x = P[3 * v]; const y = P[3 * v + 1];
+      const [ax, ny] = sr.round(Math.abs(x), y, SHOULDER_CLOTH_CM);
+      if (Math.abs(ax - Math.abs(x)) + Math.abs(ny - y) < 1e-4) continue;
+      P[3 * v] = Math.sign(x || 1) * ax; P[3 * v + 1] = ny; n++;
+      if (mask) mask[v] = 1;
+    }
+    return n;
+  };
+  const mask = new Uint8Array(m.mesh.positions.length / 3);
+  if (!move(m.mesh.positions, mask)) return;
+  for (const t of Object.values(m.trims || {})) if (t && t.positions) move(t.positions, null);
+  // the moved cloth and a ring of its neighbours take their normals again
+  const I = m.mesh.indices; const near = mask.slice();
+  for (let t = 0; t < I.length; t += 3) if (mask[I[t]] || mask[I[t + 1]] || mask[I[t + 2]]) { near[I[t]] = 1; near[I[t + 1]] = 1; near[I[t + 2]] = 1; }
+  recomputeNormals(m.mesh, Infinity, near);
+}
+
+/**
  * The capsule finish (K7). built: the outfit's modules (luxe passes done). ctx: buildOutfit's
  * context ({ luxe, lacing, tabs }).
  */
 function capsuleFinish(built, fit, ctx) {
   const mods = built.filter((m) => m && BUILT_KINDS.has(m.kind));
+  roundShoulders(mods.find((m) => m.kind === 'bodice'), fit);
   const by = (k) => mods.find((m) => m.kind === k) || null;
   const bodice = by('bodice'); const sleeve = by('sleeve');
   const skb = by('skirt-base'); const sl = by('skirt-length'); const sb = by('shorts-base'); const tl = by('trouser-leg');
-  for (const m of mods) { m.zipTapes = []; m.puzzle = { zipTapes: 0, pulls: 0, tabs: 0, buttons: 0, eyelets: 0, stitches: 0, rolls: 0 }; }
+  for (const m of mods) { m.zipTapes = []; m.zipRanges = []; m.puzzle = { zipTapes: 0, pulls: 0, tabs: 0, buttons: 0, eyelets: 0, stitches: 0, rolls: 0 }; }
   // the top's hem, per angle round the body (its lowest cloth in each of NB bins)
   const NB = 96;
   const hemY = new Float64Array(NB).fill(Infinity);
@@ -5242,7 +5293,8 @@ function capsuleFinish(built, fit, ctx) {
         for (let v = 0; v < sink.pos.length / 3; v++) { for (let o = 0; o < 3; o++) copy.pos.push(sink.pos[3 * v + o] + sink.nrm[3 * v + o] * 0.03); copy.nrm.push(sink.nrm[3 * v], sink.nrm[3 * v + 1], sink.nrm[3 * v + 2]); }
         for (const i of sink.idx) copy.idx.push(i + base);
       }
-      appendParts(ext.mesh, parts);
+      // (C4A) the tape's vertices carry zipTone 1: the stage sets the tape ZIP_TONE_L off the face
+      for (const [a, b] of appendParts(ext.mesh, parts)) (ext.zipRanges || (ext.zipRanges = [])).push([a, b]);
       ext.zipTapes.push({ join, mesh: { positions: Float32Array.from(copy.pos), normals: Float32Array.from(copy.nrm), indices: Uint32Array.from(copy.idx), userData: { zipTape: join, toneL: ZIP_TONE_L } } });
       ext.puzzle.zipTapes += rings.length;
     };
@@ -5291,7 +5343,9 @@ function capsuleFinish(built, fit, ctx) {
         const yC = Number.isFinite(hem) ? Math.min(fit.waistY - TAB_BELOW_WAIST_CM, hem - TAB_H_CM / 2 - TAB_UNDER_HEM_CM) : fit.waistY - TAB_BELOW_WAIST_CM;
         const R0 = rad(th0, yC) || 14;
         const thAt = (arc) => (side > 0 ? th0 + arc / R0 : th0 - arc / R0);
-        const btn = clamp(Math.round(num(side > 0 ? setting.rightButton : setting.leftButton, 1)), 1, 3);
+        // (C4A) +x is the wearer's left (the 'waist-left' close-up): its tab follows leftButton, so
+        // the drawing moves with the fit report's buttons 1-3 on the side the close-up shows
+        const btn = clamp(Math.round(num(side > 0 ? setting.leftButton : setting.rightButton, 1)), 1, 3);
         const a0 = -2.5; const a1 = TAB_BUTTONS_CM[btn - 1] + 0.75;
         const nA = 14; const nB = 4; const base0 = sink.pos.length / 3;
         for (let rI = 0; rI <= nB; rI++) {
@@ -5331,7 +5385,12 @@ function capsuleFinish(built, fit, ctx) {
       for (const side of [1, -1]) {
         const th0 = side > 0 ? 0 : Math.PI;
         const ys = []; for (let y = yBot; y <= yTop; y += step) ys.push(y);
-        const eye = (y, s) => { const R = rad(th0, y) || 12; const th = th0 + (s * LACE_ARC_CM) / R; return { th, p: onSurface(rad, th, y, 0.1) }; };
+        // (C4A) the laced edges stand apart by the fit report's gap (open on a larger body, closed on
+        // a smaller one): gapBustCm at the top, gapWaistCm at the waist, half to each column
+        const ls = (bodice.fit && bodice.fit.setting) || {};
+        const gB = clamp(num(ls.gapBustCm, 0), 0, 6); const gW = clamp(num(ls.gapWaistCm, gB), 0, 6);
+        const gapAt = (y) => lerp(gW, gB, clamp((y - yBot) / Math.max(1, yTop - yBot), 0, 1));
+        const eye = (y, s) => { const R = rad(th0, y) || 12; const th = th0 + (s * (LACE_ARC_CM + gapAt(y) / 2)) / R; return { th, p: onSurface(rad, th, y, 0.1) }; };
         for (const y of ys) for (const s of [-1, 1]) {
           const { th, p } = eye(y, s); const n = [Math.cos(th), 0, Math.sin(th)];
           // an eyelet: a flat self-covered ring
@@ -5345,9 +5404,10 @@ function capsuleFinish(built, fit, ctx) {
         // the cord, criss-cross between the two columns (tonal: the face cloth)
         for (let i = 0; i + 1 < ys.length; i++) {
           for (const s of [-1, 1]) {
-            const a = eye(ys[i], s).p; const b = eye(ys[i + 1], -s).p;
-            const lift = (p) => { const r = Math.hypot(p[0], p[2]) || 1; return [p[0] * (1 + 0.08 / r), p[1], p[2] * (1 + 0.08 / r)]; };
-            clothTube(sink, [lift(a), lift([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2]), lift(b)], 0.09, 5);
+            // (C4A) the cord laid over the cloth (a straight chord sinks into it once the edges open)
+            const A = eye(ys[i], s); const B = eye(ys[i + 1], -s);
+            const cord = []; for (let k = 0; k <= 4; k++) { const t = k / 4; cord.push(onSurface(rad, lerp(A.th, B.th, t), lerp(ys[i], ys[i + 1], t), 0.18)); }
+            clothTube(sink, cord, 0.09, 5);
           }
         }
       }
@@ -5384,6 +5444,23 @@ function capsuleFinish(built, fit, ctx) {
   }
   for (const m of mods) weldSplits(m.mesh, m.kind === 'sleeve' ? SEAM_CLOSE_CM : 0);
   aoShade(mods, fit, bodice ? hemAt : null);
+  for (const m of mods) zipToneOn(m);
+}
+
+/**
+ * (C4A) mesh.zipTone: one float per vertex, 1 on a zip tape (and its pull), 0 on the cloth. The
+ * stage multiplies the tape's albedo so it reads ZIP_TONE_L off the face (darker on Pearl and
+ * Camel, lighter on Ink and Oxblood): a fine seam on every face, never a stripe.
+ */
+function zipToneOn(m) {
+  const n = m.mesh.positions.length / 3;
+  const ranges = m.zipRanges || [];
+  delete m.zipRanges;
+  if (!ranges.length) { delete m.mesh.zipTone; return; }
+  const t = new Float32Array(n);
+  for (const [a, b] of ranges) t.fill(1, a, Math.min(b, n));
+  m.mesh.zipTone = t;
+  m.mesh.zipToneL = ZIP_TONE_L;
 }
 
 /**

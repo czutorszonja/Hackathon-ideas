@@ -39,11 +39,12 @@ const HEM_EASE = 0.9;     // the leg tube clears the leg by at least this at the
 const THIGH_EASE = 1.4;   // ... and this at the thigh
 const SKIRT_HIP_EASE = 1.0;  // radial ease at the hip (girth + ~6 cm)
 const WAIST_EASE = 0.5;
-// (C2A) legs that touch part toward the hem (tailorTrousers)
-const PART_CM = 2.4;       // the wide legs: the gap between the two hems
-const STANCE_CM = 0.6;     // ... and how far each hem stands out over the drafted ring's centre
-const WIDE_FLAT_CM = 31.5; // ... one flat front this far below the join, then the fork opens
-const PART_SHORT_CM = 2.6; // the bermudas: the gap between the two hems at the knee
+// (C4A) legs wide enough to touch (the wide legs, the bermudas) are two pressed tubes from the fork
+const PART_CM = 3.2;       // the wide legs: the gap between the two hems (a fork of light from the crotch)
+const PART_SHORT_CM = 2.8; // the bermudas: the gap between the two hems at the knee
+const WIDE_ASPECT = 0.62;  // a pressed wide leg hangs deeper (crease to crease) than it is wide
+const SHORT_ASPECT = 0.74; // ... the bermudas a little rounder
+const OUT_IN_CM = 1.4;     // the outer hem at least this inside the hip: the leg falls from the thigh
 const BREAK_CM = 0.55;     // the wide legs' break on the shoe (a soft forward fold over the instep)
 
 // ---- 2D helpers (sections in the XZ plane, [x, z]) ---------------------------------------
@@ -127,15 +128,12 @@ function halfProfile(poly, x0) {
   return { x, fr, bk };
 }
 /** A rounded (super-elliptic, exponent n) tube section from its four extents. */
-function tubeProfile(xIn, xOut, zB, zF, n = 2.25, flatIn = 0) {
+function tubeProfile(xIn, xOut, zB, zF, n = 2.25) {
   const x = new Float64Array(K + 1); const fr = new Float64Array(K + 1); const bk = new Float64Array(K + 1);
   const cz = (zF + zB) / 2; const b = (zF - zB) / 2;
   for (let k = 0; k <= K; k++) {
     const c = Math.cos((Math.PI * k) / K);
     let s = Math.pow(Math.max(0, 1 - Math.pow(Math.abs(c), n)), 1 / n);
-    // flatIn (legs that touch): the inner side is a flat wall onto the centre line, the front and
-    // back faces running square into it (a D, not an oval), so two legs meet as one pressed plane
-    if (flatIn > 0 && c > 0) s = lerp(s, 1, flatIn * smooth01((c - 0.2) / 0.6));
     x[k] = lerp(xIn, xOut, cosSpace(k)); fr[k] = cz + b * s; bk[k] = cz - b * s;
   }
   return { x, fr, bk };
@@ -485,9 +483,14 @@ function tailorTrousers(built, fit, h) {
   if (!Number.isFinite(hemC)) { const jr = sb.joinRings && sb.joinRings['trouser-leg']; hemC = jr && Number.isFinite(jr.circ) ? jr.circ : 60; }
   const kH = fit.legAt(yHem + 2);
   const rH = hemC / TAU;
-  // legs wide enough to meet on the centre line all the way down (the capsule's wide legs): their
-  // inner faces close square onto it like a pressed fold (see legAtY and layRow)
-  const touch = tl ? clamp((WALL_X + 2 - (kH.cx - rH * 1.03)) / 2, 0, 1) : 0;
+  // (C4A) legs wide enough to meet on the centre line (the wide legs, the bermudas). C2A closed
+  // their inner faces square onto it as one pressed plane, which read as a column skirt from the
+  // front; now each is its own pressed tube from the fork (method A's crotch, as the slim legs):
+  // its inner side parts from the centre line to half a hem gap (PART_CM, a fork of light opening
+  // from the crotch), its outer side falls from the thigh to a hem a little inside the hip, and the
+  // drafted girth goes into its depth (a pressed leg hangs deeper, crease to crease, than it is
+  // wide), so every ring keeps the draft's girth
+  const parted = !!tl && clamp((WALL_X + 2 - (kH.cx - rH * 1.03)) / 2, 0, 1) > 0.5;
   // the half above the crotch: the hang hull of the torso, eased, x >= 0
   const Dcache = new Map();
   const D = (y) => {
@@ -501,7 +504,7 @@ function tailorTrousers(built, fit, h) {
   const pinched = (y) => {
     const d = D(y);
     const uF = clamp((y - yCG) / CURVE_F, 0, 1); const uB = clamp((y - yCG) / CURVE_B, 0, 1);
-    const dipF = (1 - touch) * DIP_F * (1 - Math.sqrt(1 - (1 - uF) ** 2)); const dipB = (1 - touch) * DIP_B * (1 - Math.sqrt(1 - (1 - uB) ** 2));
+    const dipF = DIP_F * (1 - Math.sqrt(1 - (1 - uF) ** 2)); const dipB = DIP_B * (1 - Math.sqrt(1 - (1 - uB) ** 2));
     if (dipF < 1e-6 && dipB < 1e-6) return d;
     const wF = 3; const wB = 3.6;
     return { x: d.x, fr: d.fr.map((v, k) => v - dipF * Kb(d.x[k] / wF)), bk: d.bk.map((v, k) => v + dipB * Kb(d.x[k] / wB)) };
@@ -520,6 +523,18 @@ function tailorTrousers(built, fit, h) {
   let tFr = -Infinity; let tBk = Infinity; for (let k = 0; k <= K; k++) { tFr = Math.max(tFr, top.fr[k]); tBk = Math.min(tBk, top.bk[k]); }
   const ext0 = { xIn: WALL_X, xOut: top.x[K], zF: tFr, zB: tBk };
   const ext1 = { xIn: kH.cx - rH * 1.03, xOut: kH.cx + rH * 1.03, zF: kH.cz + rH / 1.03, zB: kH.cz - rH / 1.03 };
+  const shortLegs = yHem > fit.kneeY - 8;
+  if (parted) {
+    // the hem: width w and depth w / r round the drafted girth (an ellipse's perimeter, near enough;
+    // legAtY trues each ring to the draft below)
+    const r = shortLegs ? SHORT_ASPECT : WIDE_ASPECT;
+    const w = hemC / (Math.PI * Math.sqrt((1 + 1 / (r * r)) / 2));
+    const xIn = WALL_X + (shortLegs ? PART_SHORT_CM : PART_CM) / 2;
+    const xOut = Math.min(xIn + w, ext0.xOut - OUT_IN_CM);
+    const d = (hemC / Math.PI) ** 2 * 2 / 4; // (a^2 + b^2) of the ellipse
+    const b = Math.sqrt(Math.max(1, d - ((xOut - xIn) / 2) ** 2));
+    Object.assign(ext1, { xIn, xOut, zF: kH.cz + b, zB: kH.cz - b });
+  }
   // straight lines from the crotch to the hem that still clear the leg everywhere
   const span = Math.max(1, yCG - yHem);
   for (let y = yCG - 2; y >= yHem; y -= 1) {
@@ -536,16 +551,8 @@ function tailorTrousers(built, fit, h) {
   // turn into the inseam; rounder toward the hem) inside the crotch section scaled to the same
   // extents (the outer side falls from the hip's curve), the two joined by a smooth minimum
   const smin = (a, b, k = 2) => { const hh = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - hh * hh * k / 4; };
-  // (C2A) legs that touch (the wide legs, the bermudas) part toward the hem: a narrow fork of light
-  // between the two legs, so they read as trousers and never as a column skirt. Each leg's inner side
-  // moves off the centre line by up to PART_CM / 2 and its outer side out by STANCE_CM (the stance),
-  // the lost width going into its depth (a pressed leg hangs flatter side to side than front to
-  // back), so the hem keeps the drafted girth. The wide legs stay one flat front down to 31.5 cm
-  // below the join (the fork as method A, no groove), the bermudas part from the join.
   let yLegTop = -Infinity;
   if (tl) { const Q = tl.mesh.positions; for (let v = 1; v < Q.length; v += 3) yLegTop = Math.max(yLegTop, Q[v]); }
-  const shortLegs = yHem > fit.kneeY - 8;
-  const PART = touch > 0.5 && tl ? (shortLegs ? { top: yLegTop - 1, G: PART_SHORT_CM, st: 0.5 } : { top: yLegTop - WIDE_FLAT_CM, G: PART_CM, st: STANCE_CM }) : null;
   // the drafted leg girth at a height: the leg's rings laid evenly from the join to the hem
   const lr = tl && tl.shape3d && Array.isArray(tl.shape3d.rings) ? tl.shape3d.rings.map((r) => [Number(r.d), Number(r.circ)]).filter(([d, c]) => Number.isFinite(d) && Number.isFinite(c)) : [];
   const girthAt = lr.length > 1 ? (y) => {
@@ -553,22 +560,16 @@ function tailorTrousers(built, fit, h) {
     let i = 1; while (i < lr.length - 1 && lr[i][0] < d) i++;
     return lerp(lr[i - 1][1], lr[i][1], clamp((d - lr[i - 1][0]) / Math.max(1e-6, lr[i][0] - lr[i - 1][0]), 0, 1));
   } : null;
-  const partAt = (y) => (PART && y < PART.top ? smooth01((PART.top - y) / Math.max(1, PART.top - yHem)) : 0);
+  // parted legs are trued to the drafted girth from just under the fork
+  const partAt = (y) => (parted ? smooth01((yCG - 1 - y) / 7) : 0);
   // the wide legs' hem just breaks on the shoe: a soft forward fold over the instep
-  const BREAK = touch > 0.5 && tl && !shortLegs;
+  const BREAK = parted && !shortLegs;
   const breakAt = (y) => (BREAK ? BREAK_CM * Math.exp(-(((y - (yHem + 2.4)) / 1.7) ** 2)) : 0);
   const legAtY = (y) => {
     const t = clamp((yCG - y) / span, 0, 1);
     const e = { xIn: lerp(ext0.xIn, ext1.xIn, t), xOut: lerp(ext0.xOut, ext1.xOut, t), zB: lerp(ext0.zB, ext1.zB, t), zF: lerp(ext0.zF, ext1.zF, t) };
     const p = partAt(y);
-    if (p > 0) {
-      const w0 = e.xOut - Math.max(e.xIn, WALL_X);
-      e.xIn = Math.max(e.xIn * (1 - p), WALL_X) + (p * PART.G) / 2;
-      e.xOut += p * PART.st;
-      const loss = w0 - (e.xOut - e.xIn);
-      e.zF += loss * 0.5; e.zB -= loss * 0.5;
-    }
-    const tube = tubeProfile(e.xIn, e.xOut, e.zB, e.zF, lerp(lerp(6, 14, touch), 2.3, smooth01(t * lerp(1.4, 0.9, touch))), touch > 0.5 ? touch * (1 - p) : 0);
+    const tube = tubeProfile(e.xIn, e.xOut, e.zB, e.zF, lerp(6, 2.3, smooth01(t * 1.4)));
     const xm = topD.x[K]; const zs = (e.zF - e.zB) / Math.max(1e-6, ext0.zF - ext0.zB);
     for (let k = 0; k <= K; k++) {
       const xd = ((tube.x[k] - e.xIn) / Math.max(1e-6, e.xOut - e.xIn)) * xm;
@@ -576,8 +577,8 @@ function tailorTrousers(built, fit, h) {
       tube.fr[k] = smin(tube.fr[k], dF); tube.bk[k] = -smin(-tube.bk[k], -dB);
     }
     tube.fr[K] = tube.bk[K] = (tube.fr[K] + tube.bk[K]) / 2;
-    // (C2A) where the legs part, each leg keeps the drafted girth (its rings, laid from the join to
-    // the hem): the section deepens front to back about its centre until its girth is the ring's
+    // (C2A) parted legs keep the drafted girth (their rings, laid from the join to the hem): the
+    // section deepens (or flattens) front to back about its centre until its girth is the ring's
     if (p > 0 && girthAt) {
       const want = girthAt(y);
       const cz = (e.zF + e.zB) / 2;
@@ -634,42 +635,7 @@ function tailorTrousers(built, fit, h) {
     const r = smooth01((yCG - y) / 12);
     tCF = clamp(lerp(tCF, Math.PI - BETA_LEG, r), Math.PI / 2 + 0.3, 1.5 * Math.PI);
     tCB = clamp(lerp(tCB, -Math.PI + BETA_LEG, r), -1.5 * Math.PI, -Math.PI / 2 - 0.3);
-    // legs that touch (wide), below the crotch point: the CF and CB columns sit exactly on the
-    // section's square corners onto the centre line (the front and back faces at the wall), so
-    // the front stays one flat pressed plane across the centre; aimed at the profile's first
-    // point (its inner side's middle, where the tube closes) they fell back onto the wall and the
-    // fork read as a pulled-in dimple
-    if (touch > 0.5 && y < yCG) {
-      let zF = -Infinity; let zB = Infinity; let xF = pr.x[0]; let xB = pr.x[0];
-      for (let k = 0; k <= K && pr.x[k] - pr.x[0] < 0.6; k++) {
-        if (pr.fr[k] > zF) { zF = pr.fr[k]; xF = pr.x[k]; }
-        if (pr.bk[k] < zB) { zB = pr.bk[k]; xB = pr.x[k]; }
-      }
-      let aF = Math.atan2(zF - cz, Math.max(pr.x[0], xF - 0.05) - cx); if (aF < 0) aF += TAU;
-      let aB = Math.atan2(zB - cz, Math.max(pr.x[0], xB - 0.05) - cx); if (aB > 0) aB -= TAU;
-      tCF = aF; tCB = aB;
-    }
     const pin = (j, j0, j1, a0, a1) => a0 + ((j - j0) / (j1 - j0)) * (a1 - a0);
-    // legs that touch (wide): the inner columns are spaced by arc length round the section, not
-    // by angle, so the square corner onto the centre line gets its own columns and is not cut
-    // across by one long triangle (which read as a groove opening at the crotch)
-    let innerAt = null;
-    if (s.leg && touch > 0.5) {
-      const NS = 360; const a0 = tCF; const a1 = tCB + TAU; const L = [0]; const A = [a0];
-      let prev = null;
-      for (let i = 0; i <= NS; i++) {
-        const a = a0 + ((a1 - a0) * i) / NS; const R = rayHit(s.poly, cx, cz, Math.cos(a), Math.sin(a));
-        const q = [cx + Math.cos(a) * R, cz + Math.sin(a) * R];
-        if (prev) { L.push(L[L.length - 1] + Math.hypot(q[0] - prev[0], q[1] - prev[1])); A.push(a); }
-        prev = q;
-      }
-      const tot = L[L.length - 1];
-      innerAt = (w) => {
-        const target = (w / 32) * tot; let i = 1; while (i < L.length - 1 && L[i] < target) i++;
-        const f = (target - L[i - 1]) / Math.max(1e-9, L[i] - L[i - 1]);
-        return lerp(A[i - 1], A[i], clamp(f, 0, 1));
-      };
-    }
     const phi = pts.map((_, j0) => {
       const j = j0 % 65;
       if (j >= 16 && j <= 24) return pin(j, 16, 24, tCB, -Math.PI / 2);
@@ -678,7 +644,7 @@ function tailorTrousers(built, fit, h) {
       if (j > 33 && j <= 41) return pin(j, 33, 41, 0, Math.PI / 2);
       if (j > 41 && j <= 49) return pin(j, 41, 49, Math.PI / 2, tCF);
       const w = j >= 49 ? j - 49 : j + 16; // 1 .. 31 round the inner side
-      return innerAt ? innerAt(w) : pin(w, 0, 32, tCF, tCB + TAU);
+      return pin(w, 0, 32, tCF, tCB + TAU);
     });
     return phi.map((p, j) => {
       const dx = Math.cos(p); const dz = Math.sin(p);
@@ -691,9 +657,7 @@ function tailorTrousers(built, fit, h) {
       }
       let nx = cx + dx * R; let nz = cz + dz * R;
       if (nx > WALL_X + 0.3) [nx, nz] = clearOut(clearOf, nx, y, nz, dx, dz, 0.55);
-      // legs that touch meet on the centre line itself (no hairline gap between the halves, which
-      // showed the light behind as a pale line down the centre; their inner walls are dropped)
-      return [Math.max(nx, y < yCG && touch <= 0.5 ? WALL_X : 0), nz];
+      return [Math.max(nx, y < yCG ? WALL_X : 0), nz];
     });
   };
   for (const m of mods) {
@@ -744,15 +708,6 @@ function tailorTrousers(built, fit, h) {
     }
     for (let v = 0; v < P.length / 3; v++) if (done[v]) { P[3 * v] += dX[v]; P[3 * v + 2] += dZ[v]; }
     m.luxeMoved = true;
-    // legs that touch: the triangles lying wholly on the centre plane (the two halves' inner walls,
-    // 2 x WALL_X apart and facing each other) are never seen between the legs, and where the fork
-    // opens a little in front of them they z-fight; they are dropped
-    if (touch > 0.5) {
-      const I = m.mesh.indices; const keep = [];
-      const onWall = (v) => Math.abs(P[3 * v]) <= WALL_X + 0.03 && P[3 * v + 1] < yCG + 2;
-      for (let t = 0; t < I.length; t += 3) if (!(onWall(I[t]) && onWall(I[t + 1]) && onWall(I[t + 2]))) keep.push(I[t], I[t + 1], I[t + 2]);
-      if (keep.length !== I.length) m.mesh.indices = Uint32Array.from(keep);
-    }
     h.recomputeNormals(m.mesh, Infinity);
     weldCentre(m.mesh);
   }

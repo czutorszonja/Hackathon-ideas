@@ -44,9 +44,9 @@ export const STARTER_MEASUREMENTS = {
   height: 175,
 };
 
-// Cloth colours for the studio's own pieces: the SZUGAR Chrome palette (docs/brand.md), with
-// three warm plains (oxblood, ember, caramel) for the example looks. The ids are what the
-// assistant uses. `motifs` colour a finish on that ground, in the order the 3D preview's
+// Cloth colours for the studio's own pieces. The capsule uses four of them (BUILD-CAPSULE §1.2):
+// black (shown as Ink, copy.js shownColour), pearl, caramel (named Camel) and oxblood; the others
+// stay for designers' pieces and saved looks. The ids are what the assistant uses. `motifs` colour a finish on that ground, in the order the 3D preview's
 // finish textures read them: [line, accent, dark, light]. `family` is the colour family The
 // Remnant Room files the same colour under, so a fabric request can name it.
 export const FACE_COLOURS = [
@@ -63,11 +63,12 @@ export const FACE_COLOURS = [
   { id: "caramel", name: "Camel", hex: "#A47B52", family: "brown", motifs: ["#FBF0E2", "#7FD8E6", "#6B4A22", "#FFFFFF"] },
 ];
 
-// Side 1 is a statement finish (or a plain); side 2 is always a matte plain. The same
-// enum, in this order, is used by the designers' catalogues and the 3D preview.
+// Side 1 is a plain or a designer's print; side 2 is always a matte plain. The same enum, in this
+// order, is used by the designers' catalogues and the 3D preview. No capsule piece, partner piece or
+// Remnant Room fabric uses a print (BUILD-CAPSULE §1.9 #6); the page's cloth form offers plain only.
 export const SIDE1_PRINTS = ["thorn", "flow", "chrome", "holo", "plain"];
 
-// What each finish is called on the page and in face names ("Liquid thorn on silver").
+// What each print is called in face names, for a designer piece or a saved look that has one.
 export const PRINT_NAMES = { thorn: "Liquid thorn", flow: "Mercury", chrome: "Liquid chrome", holo: "Pearl holo" };
 
 // A face choice: side 1 is a finish (or "plain") on a colour, side 2 a matte plain colour.
@@ -133,7 +134,7 @@ const LOOK_WORDS = {
       back: "A 15 cm vent at centre back of the knee length.",
       construction: "Waistcoat (no sleeve zip), mini base and the knee pencil length.",
       fabric: "Matte crepe: the waistcoat's Oxblood reverse, Ink skirt.",
-      not: "No sleeves, no gathers.",
+      not: "No sleeves, nothing loose.",
     },
     lookbook: { detail: "waist", movement: "turn" },
   },

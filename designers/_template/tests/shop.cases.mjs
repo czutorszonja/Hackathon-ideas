@@ -107,7 +107,7 @@ test("a card's one compatibility line is short; check_piece keeps the long sente
 });
 
 test("the face caption names the second face, and prices drop trailing zeros", () => {
-  for (const p of PIECES) assert.equal(reversesText(p.faces), `Reverses to ${p.faces.side2.name.toLowerCase()}`);
+  for (const p of PIECES) assert.equal(reversesText(p.faces), `Reverses to ${p.faces.side2.name}`);
   assert.equal(formatPrice(16500), "£165");
   assert.equal(formatPrice(495), "£4.95");
   assert.equal(formatPrice(123450), "£1,234.50");

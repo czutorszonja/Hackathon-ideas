@@ -971,6 +971,96 @@ function roundShoulderPoints(pos, torso, st) {
 }
 
 /**
+ * (C4A) The round shoulder (BUILD-CAPSULE §4 C4A: "the shoulder must be round, not square"). The
+ * fitting profile's shoulder runs down the trapezius slope, then levels into a ledge over the arm
+ * root (the deltoid's top) and turns down the arm at a corner: the square, padded line the capsule
+ * tops showed. This is a convex replacement for that line in the front plane (x, y), the same at
+ * every depth: the slope line L1 (fitted to the profile's top between the neck and the shoulder)
+ * runs on over the ledge, then a circle of radius R, tangent to L1 and to the arm's outer line L2,
+ * turns it down the arm. round(x, y, off) returns the point moved inside the line grown by `off`
+ * (a point already inside is returned as it is): above L1 it drops onto it (eased in from the
+ * neck side), in the corner it is pulled toward the circle's centre. Pure; null when the profile
+ * has no arm.
+ */
+const SHOULDER_ROUND_R = 7;
+export function shoulderRoundOf(clearance, st) {
+  const ap = st && st.armPath;
+  if (!ap || typeof clearance !== 'function') return null;
+  const s = st.s || 1;
+  const inside = (x, y) => { for (let z = -4; z <= 4; z += 1) if (clearance([x, y, z], ['torso', 'arms']) < 0) return true; return false; };
+  const topAt = (x) => { let lo = st.armpitY; let hi = st.neckBaseY + 2; if (!inside(x, lo)) return NaN; for (let k = 0; k < 22; k++) { const m = (lo + hi) / 2; if (inside(x, m)) lo = m; else hi = m; } return lo; };
+  const outAt = (y) => { let lo = 4; let hi = 45 * s; if (!inside(lo, y)) return NaN; for (let k = 0; k < 22; k++) { const m = (lo + hi) / 2; if (inside(m, y)) lo = m; else hi = m; } return lo; };
+  const xs0 = Math.abs(ap.shoulder[0]);
+  // L1: least squares over the slope, from 2 cm past the neck to 2 cm inside the arm root
+  const pts = [];
+  for (let x = 8 * s; x <= xs0 - 2.5 * s; x += 1.5 * s) { const y = topAt(x); if (Number.isFinite(y)) pts.push([x, y]); }
+  if (pts.length < 3) return null;
+  let mx = 0; let my = 0; for (const [x, y] of pts) { mx += x; my += y; } mx /= pts.length; my /= pts.length;
+  let sxy = 0; let sxx = 0; for (const [x, y] of pts) { sxy += (x - mx) * (y - my); sxx += (x - mx) ** 2; }
+  const k1 = Math.min(-0.2, sxy / Math.max(1e-9, sxx)); // never flatter than about 11 degrees
+  const L1y = (x) => my + k1 * (x - mx);
+  // L2: the arm's outer line, through two heights between the armpit and the shoulder
+  const ya = st.armpitY + 2 * s; const yb = st.armpitY + 6 * s;
+  const xa = outAt(ya); const xb = outAt(yb);
+  if (!Number.isFinite(xa) || !Number.isFinite(xb)) return null;
+  const k2 = (xb - xa) / (yb - ya); // dx / dy (negative: the arm hangs outward)
+  // unit directions: along L1 outward (d1) and along L2 downward (d2); inward normals n1, n2
+  const d1 = (() => { const l = Math.hypot(1, k1); return [1 / l, k1 / l]; })();
+  const d2 = (() => { const l = Math.hypot(-k2, -1); return [-k2 / l, -1 / l]; })();
+  const n1 = [d1[1], -d1[0]]; // below L1
+  const n2 = [-d2[1], d2[0]]; // inside L2 (toward the body)
+  const fix = (n, p, q) => ((p[0] - q[0]) * n[0] + (p[1] - q[1]) * n[1] < 0 ? [-n[0], -n[1]] : n);
+  const P1 = [mx, my]; const P2 = [xa, ya];
+  const N1 = fix(n1, [mx, my - 5], P1); const N2 = fix(n2, [xa - 5, ya], P2);
+  const R = SHOULDER_ROUND_R * s;
+  // the circle's centre: R inside both lines
+  const a1 = [P1[0] + N1[0] * R, P1[1] + N1[1] * R]; const a2 = [P2[0] + N2[0] * R, P2[1] + N2[1] * R];
+  const den = d1[0] * d2[1] - d1[1] * d2[0];
+  if (Math.abs(den) < 1e-6) return null;
+  const t = ((a2[0] - a1[0]) * d2[1] - (a2[1] - a1[1]) * d2[0]) / den;
+  const C = [a1[0] + d1[0] * t, a1[1] + d1[1] * t];
+  const T1 = [C[0] - N1[0] * R, C[1] - N1[1] * R]; const T2 = [C[0] - N2[0] * R, C[1] - N2[1] * R];
+  const x0 = xs0 - 4 * s; // eased in from here (the slope inside it is the profile's own)
+  const yLo = st.armpitY + 1 * s;
+  const smooth = (v) => { const q = Math.min(1, Math.max(0, v)); return q * q * (3 - 2 * q); };
+  /** p = [|x|, y]: moved inside the round line grown by off (cm); w eases the move. */
+  const round = (ax, y, off = 0) => {
+    if (y < yLo || ax < x0) return [ax, y];
+    const w = smooth((ax - x0) / (2 * s)) * smooth((y - yLo) / (2 * s));
+    if (w <= 0) return [ax, y];
+    const beyond1 = (ax - T1[0]) * d1[0] + (y - T1[1]) * d1[1] > 0;
+    const before2 = (ax - T2[0]) * d2[0] + (y - T2[1]) * d2[1] < 0;
+    if (beyond1 && before2) {
+      // the corner: pull toward the centre onto the circle grown by off
+      const dx = ax - C[0]; const dy = y - C[1]; const r = Math.hypot(dx, dy); const Ro = R + off;
+      if (!(r > Ro)) return [ax, y];
+      const k = 1 + w * (Ro / r - 1);
+      return [C[0] + dx * k, C[1] + dy * k];
+    }
+    if (!beyond1) {
+      // over the slope: never above L1 grown by off
+      const lim = L1y(ax) + off * Math.hypot(1, k1);
+      return y > lim ? [ax, y - w * (y - lim)] : [ax, y];
+    }
+    return [ax, y];
+  };
+  return { k1, k2, C, R, T1, T2, x0, yLo, round };
+}
+
+/** (C4A) The drawn form's shoulders laid inside the round line (shoulderRoundOf), torso and arm roots. */
+function roundShoulderLine(pos, ranges, sr) {
+  if (!sr) return;
+  for (const r of ranges) {
+    if (r.name !== 'torso' && r.name !== 'armR' && r.name !== 'armL') continue;
+    for (let i = r.start; i < r.start + r.count; i++) {
+      const x = pos[3 * i]; const y = pos[3 * i + 1];
+      const [ax, ny] = sr.round(Math.abs(x), y, 0);
+      pos[3 * i] = Math.sign(x || 1) * ax; pos[3 * i + 1] = ny;
+    }
+  }
+}
+
+/**
  * (C2B) The normals of a lofted part (rings of R vertices, row after row, poles last) taken from
  * a copy of its positions smoothed along each column (x and z only, `passes` passes of a 1-2-1
  * filter). The silhouette is the real one; the shading follows the smoothed form, so the C1 kinks
@@ -1260,6 +1350,10 @@ export function makeMannequin(params = {}) {
     io += p.indices.length;
   }
   if (!gallery) roundShoulderPoints(pos, ranges[0], st);
+  // (C4A) the round shoulder line, the same one the capsule tops are laid on (garment-mesh): on the
+  // capsule's stage only (params.roundShoulder; the stage passes proofCut()), so every other
+  // garment's figure draws as before
+  if (!gallery && params.roundShoulder) roundShoulderLine(pos, ranges, mannequinProfile(params).shoulderRound);
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   geo.setIndex(new THREE.BufferAttribute(idx, 1));
@@ -1452,6 +1546,7 @@ export function mannequinProfile(params = {}) {
     return best;
   };
   const shoulderPointT = -3 * st.s;
+  let shoulderRoundMemo;
   // (1A) depth / width of this body's own convex sections at the waist and the hip (a tape's
   // view), averaged: the shape a plain skirt's rings start from. The constant BODY_ASPECT is
   // only the fallback: the waist is rounder than the hip, so a skirt waist drawn on 0.72 had
@@ -1493,6 +1588,8 @@ export function mannequinProfile(params = {}) {
     armAt,
     armParamOf,
     clearance,
+    /** (C4A) the round shoulder line (shoulderRoundOf), for the drawn form and the capsule tops */
+    get shoulderRound() { if (shoulderRoundMemo === undefined) shoulderRoundMemo = shoulderRoundOf(clearance, st); return shoulderRoundMemo; },
     /** Torso-only section (no legs) as a convex polygon [[x, z], ...]. */
     torsoSectionAt: (y) => {
       const key = Math.round(clamp(y, torso.t0, torso.t1) * 100);

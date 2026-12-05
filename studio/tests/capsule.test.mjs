@@ -257,7 +257,7 @@ test("the capsule draw path is on while every piece on the figure is a capsule p
   assert.equal(proofCut(), true);
 });
 
-test("the capsule cut draws what the cuts say: the midi flares (A-line), the wide legs meet flat at the centre, the waistcoat shows no sleeve zip", () => {
+test("the capsule cut draws what the cuts say: the midi flares (A-line), the wide legs part from the fork as two tubes, the waistcoat shows no sleeve zip", () => {
   const pg = page();
   const prof = mannequinProfile({ heightCm: 175, bust: 87, waist: 65, hip: 93, hipDepth: 20 });
   const drawn = (look) => { assert.equal(pg.loadSample("capsule", { look }).ok, true, look); return buildOutfit(pg.derived.drafts, prof, { display: "luxe" }); };
@@ -268,12 +268,17 @@ test("the capsule cut draws what the cuts say: the midi flares (A-line), the wid
   const wMidi = hemWidth(midi.modules.find((m) => m.kind === "skirt-length")); const wKnee = hemWidth(knee.modules.find((m) => m.kind === "skirt-length"));
   assert.ok(wMidi > hipWidth(midi) + 6, `the A-line midi's hem (${wMidi.toFixed(1)} cm across) is well wider than its hip (${hipWidth(midi).toFixed(1)})`);
   assert.ok(wMidi > wKnee + 8, `the midi flares past the knee pencil's hem (${wMidi.toFixed(1)} vs ${wKnee.toFixed(1)} cm)`);
-  // the wide legs: the front at the centre line is within 0.6 cm of the front 2 cm out, below the crotch
+  // the wide legs (C4A, after the C2 review): two pressed tubes parted from the fork, not one column.
+  // Below the crotch the cloth within 1.5 cm of the centre line is at most 16 cm deep at half the leg
+  // and 13.5 cm at three quarters (a column wall reads 18-22 cm), and the hem falls inside the hip.
   const wide = drawn("wide-trousers");
   const legs = wide.modules.find((m) => m.kind === "trouser-leg"); const P = legs.mesh.positions;
-  let yTop = -Infinity; for (let v = 1; v < P.length; v += 3) yTop = Math.max(yTop, P[v]);
-  const front = (x, y) => { let z = -Infinity; for (let v = 0; v < P.length; v += 3) if (Math.abs(P[v + 1] - y) < 0.6 && Math.abs(Math.abs(P[v]) - x) < 0.3) z = Math.max(z, P[v + 2]); return z; };
-  for (const y of [yTop - 4, yTop - 12, yTop - 30]) assert.ok(front(2, y) - front(0, y) < 0.6, `y ${y.toFixed(0)}: no groove between the legs (${front(0, y).toFixed(2)} vs ${front(2, y).toFixed(2)})`);
+  let yTop = -Infinity; let yBot = Infinity; for (let v = 1; v < P.length; v += 3) { yTop = Math.max(yTop, P[v]); yBot = Math.min(yBot, P[v]); }
+  const wall = (y) => { let lo = Infinity; let hi = -Infinity; for (let v = 0; v < P.length; v += 3) if (Math.abs(P[v + 1] - y) < 0.6 && Math.abs(P[v]) < 1.5) { lo = Math.min(lo, P[v + 2]); hi = Math.max(hi, P[v + 2]); } return hi > lo ? hi - lo : 0; };
+  for (const [f, cap] of [[0.5, 16], [0.75, 13.5]]) { const y = yTop - (yTop - yBot) * f; assert.ok(wall(y) <= cap, `y ${y.toFixed(0)}: cloth by the centre line ${wall(y).toFixed(1)} cm deep (a column wall if over ${cap})`); }
+  let hx = 0; for (const p of wide.fit.torsoPolyAt(wide.fit.hipY)) hx = Math.max(hx, Math.abs(p[0]));
+  let hemX = 0; for (let v = 0; v < P.length; v += 3) if (P[v + 1] < yBot + 1.5) hemX = Math.max(hemX, Math.abs(P[v]));
+  assert.ok(hemX < hx, `the wide hem's outer edge (${hemX.toFixed(1)} cm) falls inside the hip (${hx.toFixed(1)})`);
   const wc = drawn("jumpsuit").modules.find((m) => m.kind === "bodice");
   assert.deepEqual(Object.keys(wc.joinRings), [], "the waistcoat has no sleeve ring to show");
   assert.deepEqual(Object.keys(drawn("tee-mini").modules.find((m) => m.kind === "bodice").joinRings), ["sleeve"]);

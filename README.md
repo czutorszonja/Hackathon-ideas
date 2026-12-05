@@ -3,17 +3,30 @@
 A collective of open agentic websites, built for the
 [Open Agentic Web Challenge](https://cognizant-agenticweb.devpost.com/). **SZUGAR** makes
 modular, reversible **Puzzleware** that grows with your body: bases and zip-on pieces, each
-a print on one side and a plain on the other. Independent designers sell pieces that join
-because they all follow the **SZUGAR Fit Standard** (`standard/szugar-fit-standard.js`):
-fit bands A–F (or made to measure), adjusters that take a piece in by up to 10 cm, and
-fixed join circumferences per band.
+two full layers in two colours. Independent designers sell pieces that join because they all
+follow the **SZUGAR Fit Standard** (`standard/szugar-fit-standard.js`): fit bands A–F (or made
+to measure), adjusters that take a piece in by up to 10 cm, and fixed join circumferences per
+band.
+
+**The capsule: 12 pieces. 47 garments.** The demo shows the idea with twelve reversible
+everyday pieces in matte wool crepe (Ink, Pearl, Camel, and Oxblood inside the waistcoat):
+
+| Tops | Sleeves (zip onto the crew top's cap) | Skirt | Trousers |
+| --- | --- | --- | --- |
+| Crew top (Pearl / Ink), Waistcoat (Camel / Oxblood) | Long, Elbow, Bell (Pearl / Ink) | Mini base, Knee length, Midi length (Ink / Camel) | Shorts base, Knee legs, Slim ankle legs, Wide legs (Ink / Camel) |
+
+A garment is a distinct set of pieces: 5 top states and 7 lower states make 5 + 7 + 5 × 7 = 47
+(colourways and reversals are never counted). A top with a lower is a dress, playsuit or
+jumpsuit only when every worn face matches in colour; otherwise it is "Top + lower". Every join
+shows as a thin tonal zip tape, and the pieces can be pulled apart on the figure. The pieces and
+the count live in `studio/js/capsule.js`.
 
 | Folder | Site | Network | Local URL |
 | --- | --- | --- | --- |
-| `studio/` | **SZUGAR Studio**: an assistant that designs original garments from photos, words or both; six example looks and an editorial collection; measure (tape or 3D scan), fit band or made to measure, Puzzleware outfit builder with pieces from the collective, 3D preview inside out and as your body changes, print-at-home patterns, both cloths' metres and leftovers | `szugar_studio` | http://127.0.0.1:8080/ |
-| `designers/pipacs/` | **SZUGAR × Pipacs** (fictional): liquid thorn and liquid chrome, with signal-red plains | `pipacs` | http://[::1]:8082/ |
-| `designers/kavics/` | **SZUGAR × Kavics** (fictional): mercury satin and pearl holo, with pearl, lilac and ice plains | `kavics` | http://[::1]:8083/ |
-| `fabric-shop/` | **The Remnant Room** (demo): deadstock fabric, reversible pairs | `remnant_room` | http://localhost:8081/ |
+| `studio/` | **SZUGAR Studio**: the capsule (Home "12 pieces. 47 garments.", the 47 garments as a chart, How it works, six collection looks); try the sample on the 3D figure, zip pieces on and off, reverse them, pull them apart, save looks; an assistant that changes the outfit and designs original garments from photos, words or both; measure (tape or 3D scan), fit band or made to measure, pieces from the collective, print-at-home patterns, both cloths' metres and leftovers | `szugar_studio` | http://127.0.0.1:8080/ |
+| `designers/pipacs/` | **SZUGAR × Pipacs** (fictional): extra sleeves for the capsule (long, elbow, bell) | `pipacs` | http://[::1]:8082/ |
+| `designers/kavics/` | **SZUGAR × Kavics** (fictional): extra legs and skirt lengths for the capsule | `kavics` | http://[::1]:8083/ |
+| `fabric-shop/` | **The Remnant Room** (demo): deadstock fabric; the capsule's wool crepe and an Oxblood remnant, each saying what it cuts; reversible pairs | `remnant_room` | http://localhost:8081/ |
 
 The studio's assistant asks the designers for pieces in the visitor's band and the
 supplier for deadstock cloth for both faces, each only after the visitor allows it on a
@@ -80,6 +93,26 @@ the `local` profile in commits: the tests and the run commands above expect it.
 node --test "scripts/tests/*.test.mjs"   # set-origins on a temporary copy
 ```
 
+## The demo in 90 seconds
+
+Home → **Try the sample** (Tee + mini: a Pearl crew top over an Ink mini) → zip on the long
+sleeves → zip on the midi length → reverse the top and the sleeves to Ink (Long-sleeve midi
+dress) → **Pieces apart** → Ask: "Swap the skirt for trousers", then "Make these wide-leg
+trousers" (the assistant takes the slim ankle legs off and zips the wide legs on, in separate
+calls so the change shows) → **Save look** → **Your looks**. Without an AI key, the prepared
+example (`studio/samples/capsule-walkthrough.json`) answers the same sentences with the same
+calls.
+
+## How the garments are drawn
+
+Every garment on the sites is drawn live in the visitor's browser from its drafted pattern (the
+"tailor-hang" method: `studio/js/tailor-hang.js` and the capsule draw path in
+`studio/js/garment-mesh.js`), on a warm clay figure, in matte crepe with a fine normal and soft
+ambient occlusion (`studio/js/preview3d.js`). No site loads a Blender drape or a baked model,
+and there is no server. The Blender scripts used to compare methods are kept as an offline tool
+only, in `scripts/drape-library/` (see its `README.md`); nothing under `studio/`, `designers/`
+or `fabric-shop/` loads anything from it.
+
 ## Design
 
 The studio's assistant designs **original garments** within Puzzleware. Give it a description,
@@ -100,26 +133,32 @@ chosen look gets a Lookbook: front, back, side, the detail that explains it, and
   and labelled as a 3D concept with the nearest base pattern. With your measurements, the Pattern
   Making skill's drafting scripts run in the browser (a one-time download of about 6 MB, asked for
   first). Always make a toile.
-- **Example looks.** Orbit, Comet, Pleat static, Meridian, Half-moon and Fault line
-  (`studio/js/config.js` `PRESETS`): proportion contrast rather than volume, one sharp gesture per
-  piece, colour, and chrome or holo on one piece at most.
-- **Home and collection.** The homepage opens on the hero look, Lode, full length with "Create a
-  look" and "Try a sample brief", then three frames of the same outfit (How it works) and one
-  featured look. `studio/collection/` lists each look by image, name and "Try this look", with a
-  static page per look that shows the detail explaining it (no agent runtime, readable without
-  JavaScript). Every picture is a small still of the studio's own 3D looks. To re-render after a
-  look changes, start the local sites and run:
+- **Collection looks.** Six capsule looks (`studio/js/capsule.js` `CAPSULE_LOOKS`, read by
+  `studio/js/config.js` `PRESETS`): Tee + mini, Long-sleeve midi dress, Waistcoat + pencil skirt
+  (the one Oxblood face), Elbow-sleeve top + slim trousers, Sleeveless wide-leg jumpsuit and
+  Bell-sleeve top + bermudas. Together they use all twelve pieces.
+- **Home and collection.** The homepage opens on a loop of nine stills of the capsule (Tee + mini,
+  sleeves zipping on, the midi, the reverse, pieces apart, the swap to wide legs), the headline
+  "12 pieces. 47 garments.", "Try the sample" and "See all 47"; then the 47 garments as a chart,
+  the twelve pieces laid flat, How it works in five frames and one featured look.
+  `studio/collection/` lists the six looks and the 47 garments, with a static page per look
+  (front, back, three-quarter, the pieces apart, what else the pieces make; no agent runtime,
+  readable without JavaScript). Every picture is a small still of the studio's own 3D stage. To
+  re-render after a look changes, start the local sites and run:
 
   ```shell
-  node scripts/render-stills.cjs        # studio/media/looks/*.webp and stills.json (Playwright)
-  node scripts/render-hero-stills.cjs   # studio/media/hero/stills/ (Lode, AVIF and WebP)
-  node scripts/build-collection.mjs     # studio/collection/*.html (--check to compare)
+  node scripts/render-stills.cjs        # studio/media/looks/<id>/*.webp and stills.json (Playwright)
+  node scripts/render-hero-stills.cjs   # studio/media/hero/stills/ (hero loop, How it works, chart, flat lay; AVIF and WebP)
+  node scripts/render-pieces.cjs        # designers/*/brand/pieces/ (each partner piece on the clay figure)
+  node scripts/build-collection.mjs     # studio/collection/*.html and the Home chart (--check to compare)
   ```
 
 The tools, the budget and the privacy rules are in `studio/README.md` ("Designing"). The look of
-all four sites (the studio line: warm ivory, near-black ink, restrained silver, one accent per
-site, one family, DM Sans), the shared labels, the components and the logo rules are in
-`docs/brand.md`. Reference photos stay in the visitor's browser tab and go only to the AI
+all four sites (warm ivory, near-black ink, one accent per site, one family, DM Sans), the
+capsule palette, cloth and clay figure, the zip-tape and pieces-apart rules, photography, the
+shared labels, the components and the logo rules are in `docs/brand.md`. What changed when the
+capsule replaced the earlier hero look, and which tests went with it, is in
+`docs/hero/CHANGES.md`. Reference photos stay in the visitor's browser tab and go only to the AI
 provider they chose, when they ask for a design from them.
 
 ## Credits and licences
@@ -136,8 +175,7 @@ changes, of open sources. The authors of these sources do not endorse SZUGAR.
 | ChatGarment | Apache-2.0 | The two-step method: photo to text description to parameters; edits as text instructions |
 | Fashionpedia (API code; annotations) | BSD-2-Clause; CC BY 4.0 | The vocabulary for reading photos and naming designs |
 | Art Direct | MIT | The method for two or three alternatives that differ in cut |
-| Editorial Portfolio Chapters | MIT | The structure of the homepage and collection pages |
-| Award Website Builder | MIT | Techniques only (type scale, mask reveal) |
+| Editorial Portfolio Chapters | MIT | The order of a collection look page: the whole look, then the detail that explains it, then the next look |
 
 Lumina Studio's fashion-production guide has no licence, so it was read for ideas only; the
 Lookbook guide is SZUGAR's own text. Full credits, commits, changes and licence texts:

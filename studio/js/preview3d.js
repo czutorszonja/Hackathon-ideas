@@ -28,8 +28,8 @@ const SCAN_COLOR = '#D6D1CA';      // neutral matte for body scans
 // (neither cream nor chalk), Oxblood a deep burgundy-brown.
 export const STAGE_ALBEDO = Object.freeze({
   '#16181C': '#212328', // Ink
-  '#581213': '#432A27', // Oxblood
-  '#A47B52': '#93775F', // Camel
+  '#581213': '#432628', // Oxblood (C4A: off red-brown toward burgundy-brown, hue just under red)
+  '#A47B52': '#A28467', // Camel (C4A: lighter and warmer, clearly apart from the clay figure #7E6A5E)
   '#E6E3DE': '#E9EAE8', // Pearl
 });
 /**
@@ -293,6 +293,25 @@ export function meshGroups(mesh) {
  * Float32Array of one value per vertex, clamped to [0, 1]; null when missing or the wrong length
  * (the shader then compiles without it: no AO, never black).
  */
+/**
+ * (C4A) The zip tape's tone: the factor on a face's (linear) albedo that sets the tape `dL` L* off
+ * the face: darker on a light face (Pearl, Camel), lighter on a dark one (Ink, Oxblood), so the
+ * tape reads as a fine seam on every face and never as a stripe. Hex in, factor out.
+ */
+export const ZIP_TONE_L = 6;
+export function zipToneK(hex, dL = ZIP_TONE_L) {
+  const h = String(hex || '').replace('#', '');
+  if (!/^[0-9a-f]{6}$/i.test(h)) return 1;
+  const lin = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+  const [r, g, b] = [0, 2, 4].map((i) => lin(parseInt(h.slice(i, i + 2), 16) / 255));
+  const Y = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  if (Y <= 1e-6) return 1;
+  const L = Y > 216 / 24389 ? 116 * Math.cbrt(Y) - 16 : (24389 / 27) * Y;
+  const Lt = L < 35 ? L + dL : L - dL;
+  const Yt = Lt > 8 ? ((Lt + 16) / 116) ** 3 : Lt * (27 / 24389);
+  return Yt / Y;
+}
+
 export function aoShadeOf(mesh) {
   if (!mesh || !mesh.positions) return null;
   const a = mesh.aoShade || (mesh.attributes && mesh.attributes.aoShade);
@@ -927,6 +946,7 @@ export function createPreview(container, opts = {}) {
   figureShader(mannequinMat);
   const scanMat = new THREE.MeshStandardMaterial({ color: SCAN_COLOR, roughness: 0.88, metalness: 0, side: THREE.DoubleSide });
   const mannequin = new THREE.Mesh(new THREE.BufferGeometry(), mannequinMat);
+  let figRound = false; // (C4A) the figure drawn with the capsule's round shoulder line
   mannequin.castShadow = true;
   mannequin.receiveShadow = true;
   // the body and everything worn on it: 'walk' shifts its weight from foot to foot
@@ -1235,6 +1255,11 @@ export function createPreview(container, opts = {}) {
       szUvK: { value: new THREE.Vector3(0.05, 0.375, 0.052) },
       nrm1: { value: new THREE.Vector4(0, 0, 0, 0) }, nrm2: { value: new THREE.Vector4(0, 0, 0, 0) },
       normalK2: { value: 1 },
+      // (C4A) the zip tape's albedo factor per face (zipToneK); read only where SZ_ZIP is compiled
+      zipK: { value: new THREE.Vector2(1, 1) },
+      // (C4A) Pieces apart: a pair piece (both sleeves in one mesh) parts along each arm: the
+      // offset beyond the shared move, x mirrored for the x < 0 side (SZ_SPLIT only)
+      szSplit: { value: new THREE.Vector3(0, 0, 0) },
     };
     mat.userData.faceUniforms = u;
     mat.userData.flags = '';
@@ -1256,8 +1281,8 @@ export function createPreview(container, opts = {}) {
       // (C2B) aoShade (garment-mesh, K7): soft occlusion in [0.55, 1] per vertex; compiled in
       // only when the geometry has it (SZ_AO), so a missing attribute reads as 1, never as black
       shader.vertexShader = shader.vertexShader
-        .replace('#include <common>', '#include <common>\nattribute float faceSwap;\nvarying float vFaceSwap;\n#ifdef SZ_AO\nattribute float aoShade;\nvarying float vAoShade;\n#endif')
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\n  vFaceSwap = faceSwap;\n#ifdef SZ_AO\n  vAoShade = aoShade;\n#endif');
+        .replace('#include <common>', '#include <common>\nattribute float faceSwap;\nvarying float vFaceSwap;\n#ifdef SZ_SPLIT\nuniform vec3 szSplit;\n#endif\n#ifdef SZ_AO\nattribute float aoShade;\nvarying float vAoShade;\n#endif\n#ifdef SZ_ZIP\nattribute float zipTone;\nvarying float vZipTone;\n#endif')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\n  vFaceSwap = faceSwap;\n#ifdef SZ_AO\n  vAoShade = aoShade;\n#endif\n#ifdef SZ_ZIP\n  vZipTone = zipTone;\n#endif\n#ifdef SZ_SPLIT\n  transformed += vec3( ( position.x < 0.0 ? -1.0 : 1.0 ) * szSplit.x, szSplit.y, szSplit.z );\n#endif');
       shader.fragmentShader = shader.fragmentShader
         .replace('#include <common>', [
           '#include <common>',
@@ -1285,6 +1310,10 @@ export function createPreview(container, opts = {}) {
           '#ifdef SZ_AO',
           'varying float vAoShade;',
           '#endif',
+          '#ifdef SZ_ZIP',
+          'uniform vec2 zipK;',
+          'varying float vZipTone;',
+          '#endif',
           'varying float vFaceSwap;',
           'bool szFront() { return gl_FrontFacing != ( vFaceSwap > 0.5 ); }',
         ].join('\n'))
@@ -1297,6 +1326,9 @@ export function createPreview(container, opts = {}) {
           '  diffuseColor *= sampledDiffuseColor;',
           '#endif',
           '  diffuseColor.rgb *= szFront() ? tint1 : tint2;',
+          '#ifdef SZ_ZIP',
+          '  diffuseColor.rgb *= mix( 1.0, szFront() ? zipK.x : zipK.y, clamp( vZipTone, 0.0, 1.0 ) );',
+          '#endif',
           '  diffuseColor.a *= szFront() ? ext1.w : ext2.w;',
         ].join('\n'))
         .replace('#include <metalnessmap_fragment>', [
@@ -1408,6 +1440,8 @@ export function createPreview(container, opts = {}) {
     const f2 = finishLight(innerSpec.print);
     u.tint1.value.set(p1 && p1.map ? '#ffffff' : faceTint(outerSpec, f1));
     u.tint2.value.set(p2 && p2.map ? '#ffffff' : faceTint(innerSpec, f2));
+    // (C4A) the zip tape ZIP_TONE_L off each face (a drawn print: the tape keeps the print)
+    u.zipK.value.set(p1 && p1.map ? 1 : zipToneK(faceTint(outerSpec, f1)), p2 && p2.map ? 1 : zipToneK(faceTint(innerSpec, f2)));
     u.fin1.value.set(f1.metal, f1.rough, f1.irid, f1.coat);
     u.fin2.value.set(f2.metal, f2.rough, f2.irid, f2.coat);
     u.ext1.value.set(f1.aniso, f1.sheenRough, f1.spec, f1.alpha);
@@ -1445,12 +1479,16 @@ export function createPreview(container, opts = {}) {
     // (C2B) the normal path: the outer face has a normal tile (wool crepe); else the bump path
     const nrm = !!(p1 && p1.normal && f1.normalScale > 0);
     const ao = !!mat.userData.ao;
-    const flags = `${irid ? 'i' : ''}${coat ? 'c' : ''}${sheen ? 's' : ''}${fx ? 'f' : ''}${aniso ? 'a' : ''}${sheer ? 't' : ''}${nrm ? 'n' : ''}${ao ? 'o' : ''}`;
+    const zip = !!mat.userData.zip;
+    const split = !!mat.userData.split;
+    const flags = `${irid ? 'i' : ''}${coat ? 'c' : ''}${sheen ? 's' : ''}${fx ? 'f' : ''}${aniso ? 'a' : ''}${sheer ? 't' : ''}${nrm ? 'n' : ''}${ao ? 'o' : ''}${zip ? 'z' : ''}${split ? 'x' : ''}`;
     if (flags !== mat.userData.flags) {
       mat.userData.flags = flags;
-      for (const d of ['SZ_FABRIC', 'SZ_TOKSVIG', 'SZ_AO', 'SZ_AO_DIRECT']) delete mat.defines[d];
+      for (const d of ['SZ_FABRIC', 'SZ_TOKSVIG', 'SZ_AO', 'SZ_AO_DIRECT', 'SZ_ZIP', 'SZ_SPLIT']) delete mat.defines[d];
       if (nrm) { mat.defines.SZ_FABRIC = ''; mat.defines.SZ_TOKSVIG = ''; }
       if (ao) { mat.defines.SZ_AO = ''; mat.defines.SZ_AO_DIRECT = AO_DIRECT.toFixed(2); }
+      if (zip) mat.defines.SZ_ZIP = '';
+      if (split) mat.defines.SZ_SPLIT = '';
       mat.needsUpdate = true;
     }
     const shiny1 = SHINY.has(outerSpec.print); const shiny2 = SHINY.has(innerSpec.print);
@@ -1606,15 +1644,21 @@ export function createPreview(container, opts = {}) {
       // (C2B, K7) soft AO per vertex, when garment-mesh gives it (read in the cloth shader)
       const aoArr = aoShadeOf(mesh);
       if (aoArr) geo.setAttribute('aoShade', new THREE.BufferAttribute(aoArr, 1));
+      // (C4A) the zip tapes' tone (garment-mesh zipTone), when the module has tapes
+      const zipArr = mesh.zipTone && mesh.zipTone.length === mesh.positions.length / 3 ? mesh.zipTone : null;
+      if (zipArr) geo.setAttribute('zipTone', new THREE.BufferAttribute(zipArr, 1));
       geo.setIndex(new THREE.BufferAttribute(mesh.indices, 1));
       geo.computeBoundingSphere();
       // one mesh, both faces (outer on the front faces, inner on the back faces); the only extra
       // group is group 1, the edge band (BUILD C1), when the module mesh names one
       const faceMat = makeFaceMaterial();
       faceMat.userData.ao = !!aoArr;
+      faceMat.userData.zip = !!zipArr;
+      const splitOn = !!(mod.explode && mod.explode.mirrorX && Array.isArray(mod.explode.axisRight));
+      faceMat.userData.split = splitOn;
       const groups = meshGroups(mesh);
       let edgeMat = null;
-      if (groups) { for (const g of groups) geo.addGroup(g.start, g.count, g.materialIndex); edgeMat = makeFaceMaterial(); edgeMat.userData.ao = !!aoArr; }
+      if (groups) { for (const g of groups) geo.addGroup(g.start, g.count, g.materialIndex); edgeMat = makeFaceMaterial(); edgeMat.userData.ao = !!aoArr; edgeMat.userData.zip = !!zipArr; edgeMat.userData.split = splitOn; }
       const front = new THREE.Mesh(geo, edgeMat ? [faceMat, edgeMat] : faceMat);
       front.userData.faceMat = faceMat;
       front.userData.edgeMat = edgeMat;
@@ -1661,6 +1705,8 @@ export function createPreview(container, opts = {}) {
    * uid, same geometry): their meshes and buffers are kept, the rest are built new.
    */
   function rebuildOutfit({ keep = false } = {}) {
+    // (C4A) on to or off the capsule path: the figure's shoulder line follows (see applyMannequin)
+    if (proofCut() !== figRound && mannequin && !disposed) applyMannequin(false);
     const reuse = keep ? outfitMeshes : [];
     if (keep) { clearTrims(); clearJoinLines(); } else clearOutfitMeshes();
     outfitMeshes = [];
@@ -1953,22 +1999,50 @@ export function createPreview(container, opts = {}) {
     if (!om.home) om.home = om.front.position.clone(); // the transform it was built with (restored exactly)
     om.offset = (om.offset || new THREE.Vector3()).copy(v);
     om.front.position.copy(om.home).add(v);
+    const sp = setSplit(om, v);
     for (const tm of trimMeshes) {
       const rs = (tm.userData.ranges || []).filter((r) => r.uid === om.uid);
       if (!rs.length) continue;
       const rest = trimRest(tm); const P = tm.geometry.attributes.position.array;
       for (const r of rs) for (let i = r.start; i < r.start + r.count; i++) {
-        P[3 * i] = rest[3 * i] + v.x; P[3 * i + 1] = rest[3 * i + 1] + v.y; P[3 * i + 2] = rest[3 * i + 2] + v.z;
+        const sx = rest[3 * i] < 0 ? -sp.x : sp.x;
+        P[3 * i] = rest[3 * i] + v.x + sx; P[3 * i + 1] = rest[3 * i + 1] + v.y + sp.y; P[3 * i + 2] = rest[3 * i + 2] + v.z + sp.z;
       }
       tm.geometry.attributes.position.needsUpdate = true;
     }
     dirty = true;
+  }
+  /**
+   * (C4A) A pair piece (K7 explode {axisRight, mirrorX}: both sleeves in one mesh) parts along each
+   * arm: the mesh moves by v (the shared x = 0 axis) and each side by split = (axisRight - axis)
+   * times v's length along the axis, x mirrored on the x < 0 side (the cloth shader, its zip light
+   * and its trims). Returns the split (zero for any other piece).
+   */
+  const NO_SPLIT = new THREE.Vector3();
+  function splitOf(om, v) {
+    const e = om && om.module && om.module.explode;
+    if (!e || !e.mirrorX || !Array.isArray(e.axisRight) || !Array.isArray(e.axis)) return NO_SPLIT;
+    const a = new THREE.Vector3(...e.axis.map(Number)); const r = new THREE.Vector3(...e.axisRight.map(Number));
+    if (!(a.lengthSq() > 1e-8) || !(r.lengthSq() > 1e-8) || ![a.x, a.y, a.z, r.x, r.y, r.z].every(Number.isFinite)) return NO_SPLIT;
+    a.normalize(); r.normalize();
+    const d = v.dot(a);
+    return Math.abs(d) < 1e-9 || Math.abs(d) > 1e3 ? NO_SPLIT : r.sub(a).multiplyScalar(d);
+  }
+  function setSplit(om, v) {
+    const sp = splitOf(om, v);
+    om.split = (om.split || new THREE.Vector3()).copy(sp);
+    for (const m of [om.front && om.front.userData.faceMat, om.front && om.front.userData.edgeMat, om.glow && om.glow.mat]) {
+      const u = m && (m.userData.faceUniforms || m.userData.splitUniforms);
+      if (u && u.szSplit) u.szSplit.value.copy(sp);
+    }
+    return sp;
   }
   /** Every piece back where it was built: positions and trim buffers copied back bit for bit. */
   function restoreOffsets(list = outfitMeshes) {
     for (const om of list) {
       if (om.home) om.front.position.copy(om.home);
       if (om.offset) om.offset.set(0, 0, 0);
+      if (om.split) setSplit(om, ZERO);
     }
     for (const tm of trimMeshes) {
       if (!tm.userData.rest) continue;
@@ -2019,6 +2093,17 @@ export function createPreview(container, opts = {}) {
     if (!om || !om.front) return;
     if (level > 0 && !om.glow) {
       const mat = glowMat.clone();
+      if (om.front.userData.faceMat && om.front.userData.faceMat.userData.split) {
+        // (C4A) the zip light parts with the sleeves
+        const su = { szSplit: { value: (om.split || NO_SPLIT).clone() } };
+        mat.userData.splitUniforms = su;
+        mat.onBeforeCompile = (sh) => {
+          Object.assign(sh.uniforms, su);
+          sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform vec3 szSplit;')
+            .replace('#include <begin_vertex>', '#include <begin_vertex>\n  transformed += vec3( ( position.x < 0.0 ? -1.0 : 1.0 ) * szSplit.x, szSplit.y, szSplit.z );');
+        };
+        mat.customProgramCacheKey = () => 'szugar-zip-glow-split';
+      }
       const meshes = glowGeometries(om).map((g) => { const m = new THREE.Mesh(g, mat); m.name = 'zip-glow'; m.renderOrder = 5; om.front.add(m); return m; });
       om.glow = { mat, meshes };
     }
@@ -2098,6 +2183,8 @@ export function createPreview(container, opts = {}) {
       const la = om.module && om.module.labelAnchor;
       let p;
       if (Array.isArray(la) && la.length >= 3 && la.slice(0, 3).every((v) => Number.isFinite(Number(v)))) p = new THREE.Vector3(Number(la[0]), Number(la[1]), Number(la[2])).add(om.offset || ZERO);
+        // (C4A) a pair piece's anchor (on its x > 0 side) parts with that side
+        if (om.split) p.add(new THREE.Vector3(Number(la[0]) < 0 ? -om.split.x : om.split.x, om.split.y, om.split.z));
       else { if (!om.geo.boundingBox) om.geo.computeBoundingBox(); p = om.geo.boundingBox.getCenter(new THREE.Vector3()).add(om.front.position); }
       const w = figure.localToWorld(p.clone());
       const sc = toScreen(w);
@@ -2209,6 +2296,7 @@ export function createPreview(container, opts = {}) {
   function restoreModule(om) {
     if (om.home) om.front.position.copy(om.home);
     if (om.offset) om.offset.set(0, 0, 0);
+    if (om.split) setSplit(om, ZERO);
     for (const tm of trimMeshes) {
       const rs = (tm.userData.ranges || []).filter((r) => r.uid === om.uid);
       if (!rs.length || !tm.userData.rest) continue;
@@ -2420,7 +2508,9 @@ export function createPreview(container, opts = {}) {
 
   function applyMannequin(reframe) {
     const params = changedParams(bodyBase, bodyDelta);
-    const geo = makeMannequin(params);
+    // (C4A) the capsule's figure has the round shoulder line its tops are laid on
+    figRound = proofCut();
+    const geo = makeMannequin({ ...params, roundShoulder: figRound });
     const prof = mannequinProfile(params);
     const old = mannequin.geometry;
     ensureFigureAttributes(geo);

@@ -2,38 +2,66 @@
 
 The hub of the SZUGAR collective. SZUGAR makes modular, reversible **Puzzleware** that
 grows with your body: bases (bodice, skirt base, shorts base) and pieces that zip on
-(sleeves, skirt lengths, trouser legs), each two full layers, a print on side 1 and a plain
-on side 2. Every piece follows the **SZUGAR Fit Standard** (`js/standard.js`, a copy of
-`standard/szugar-fit-standard.js`), so pieces from the studio and from the collective's
-designers join and fit.
+(sleeves, skirt lengths, trouser legs), each two full layers in two colours. Every piece follows
+the **SZUGAR Fit Standard** (`js/standard.js`, a copy of `standard/szugar-fit-standard.js`), so
+pieces from the studio and from the collective's designers join and fit.
 
-One calm page, in six steps:
+## The capsule: 12 pieces, 47 garments
 
-1. **Measure**: five tape measurements (bust, waist, hip, waist to hip, height; optional
-   upper arm, thigh, back length, arm length; cm or inches), or a 3D scan from a phone
-   (GLB/OBJ/PLY/STL, measured in the browser, now with the limb figures). The fit card
-   shows the **fit band A–F** for each garment group (`bandFor` with the girths it
-   touches: bust and waist for the top, waist and hip for the bottom), with the take-in,
-   room to grow and room to shrink per girth; or **made to measure**.
-2. **Build your outfit**: ready-made outfits, studio pieces with their options, the
-   studio's own cloth (or a cloth per piece), and **From the collective**: the pieces in
-   your fit from each designer's public catalogue, which you can try on (drafted here in
-   the designer's own cloth) or put in that designer's bag on its own site. Join checks in
-   plain words ("Sleeves zip on at the cap: 37 cm, band B").
-3. **See it on you**: the outfit in 3D (`setOutfit`, per-piece faces), side 1 or side 2
-   out, a **your body changes** slider (−15…+15 cm) with each piece's fit and adjuster
-   setting, still/sway/walk, turning, and front/side/back/adjusters views. One base and
-   one length are worn at a time; pieces kept to swap are listed, not drawn.
-4. **Patterns**: per piece or every piece you make, full-size SVG download, print at home
-   (A4/Letter tiles), and a DIY make list (zips, buttons, eyelets) read from the pattern.
-5. **Fabric**: both faces' metres for the chosen width (pieces that share a cloth are laid
-   out together), the cutting layout, the leftovers and an honestly sized zero-waste
-   charity idea, and the link to The Remnant Room's deadstock.
-6. **Assistant**: built into the page. It runs in the visitor's browser, on the visitor's
-   own LLM key, answers from the studio's real data and calls the studio's own functions on
-   `App.page` (`js/app.js`). It designs original garments from the visitor's words,
-   reference photos added on the page, or both (see [Designing](#designing)), and it can ask
-   the collective's designers and the supplier.
+The Studio demonstrates the idea with the SZUGAR capsule (`js/capsule.js`): twelve reversible
+everyday pieces in matte wool crepe that zip and snap into 47 garments.
+
+| Group | Pieces (side 1 / side 2) | Joins |
+| --- | --- | --- |
+| Tops | Crew top (Pearl / Ink), Waistcoat (Camel / Oxblood) | sleeves zip onto the crew top's cap; the waistcoat has no sleeve zip |
+| Sleeves | Long, Elbow, Bell (Pearl / Ink) | 10 cm below the shoulder point |
+| Skirt | Mini base, Knee length (pencil), Midi length (A-line) (Ink / Camel) | a length zips on 36 cm below the waist |
+| Trousers | Shorts base, Knee legs, Slim ankle legs, Wide legs (Ink / Camel) | legs zip on 6 cm below the crotch |
+
+A garment is a distinct set of pieces: 5 top states (the crew top alone or with one sleeve
+pair, and the waistcoat) and 7 lower states give 5 + 7 + 5 × 7 = 47 (`garmentCount()`).
+Colourways and reversals are not counted. A top with a lower is named a dress, playsuit or
+jumpsuit only when every worn face matches in colour; otherwise it is "Top + lower"
+(`lookName` in `js/copy.js`).
+
+The views (one document, hash views):
+
+1. **Home** (`#home`): "12 pieces. 47 garments.", a loop of nine stills from Tee + mini to the
+   Oxblood waistcoat, **Try the sample** (`?sample=capsule#create`; `?sample=1` and
+   `?sample=hero` are aliases) and **See all 47** (the 47 garments as a chart, tap a cell for its
+   pieces), the twelve pieces laid flat, How it works in five frames, and one featured look.
+2. **Create** (`#create`): the figure on its stage with the garment's name and the counter ("N
+   of 12 pieces worn · M of 47 found"), then **Pieces in this look** and **Can attach** (shelf
+   rows Tops · Sleeves · Skirt lengths · Shorts and legs). **Attach**, **Swap**, **Reverse**,
+   **Remove**, **Undo**, **Save look** and **Your looks** all go through one rule path
+   (`page.assemble`, `js/assembly.js`): one sleeve pair, length or leg pair at a time, removing a
+   base takes its pieces with it, and the waistcoat takes no sleeves. On the stage: Front · Side
+   · Back, Matte · Finished, **Show joins** and **Pieces apart**. Panels open beside the figure:
+   **Fit to me** (five tape measurements or a 3D scan from a phone, GLB/OBJ/PLY/STL measured in
+   the browser; the fit band A–F per garment group, or made to measure, with the take-in and
+   room to grow), **Make this look** (full-size SVG patterns, print at home on A4/Letter tiles, a
+   DIY make list, both faces' metres, the cutting layout, leftovers and a link to The Remnant
+   Room's deadstock) and **Find compatible pieces** (the pieces in your fit from each designer's
+   public catalogue, to try on here or put in that designer's bag on its own site).
+3. **How it works** (`#how`): Zip on · Snap together · New shape · Turn it inside out · Grows
+   with you (the waist-tab and side-lacing close-ups).
+4. **Collection** (`collection/`): the six capsule looks and the 47 garments, as static pages.
+5. **Ask**: the assistant, built into the page as a sheet. It runs in the visitor's browser, on
+   the visitor's own LLM key, answers from the studio's real data and calls the studio's own
+   functions on `App.page` (`js/app.js`). It changes the outfit the way the buttons do (a new
+   shape is a remove then an attach, in separate calls, so the change shows), designs original
+   garments from the visitor's words, reference photos added on the page, or both (see
+   [Designing](#designing)), and it can ask the collective's designers and the supplier. Without
+   a key, the prepared example (`samples/capsule-walkthrough.json`, `js/sample-walkthrough.js`)
+   answers the demo's sentences with the same calls.
+
+**How the garments are drawn.** In the browser, live, from the drafted patterns: the
+"tailor-hang" method (`js/tailor-hang.js`) and the capsule draw path in `js/garment-mesh.js`
+(zip tapes, waist tabs, the lacing close-up, the pieces-apart data), on a warm clay figure
+(`#7E6A5E`) in matte crepe with a fine normal and soft ambient occlusion (`js/preview3d.js`).
+No Blender drape or baked model is loaded, and nothing runs on a server. The Blender scripts are
+an offline comparison tool only, kept with the repository's scripts and never loaded by this site
+(the root `README.md` says where; a test keeps every site file from referring to them).
 
 Collective pieces are made by their designer, so they are left out of the patterns and the
 fabric. Plain HTML, CSS and JavaScript modules, no build step.
@@ -95,6 +123,9 @@ there; nothing is bought here.
 One source of truth with a `version` counter. Operations return the new state, or
 `{ok: false, reason, field}` and change nothing; none moves focus.
 
+`loadSample('capsule', {wear?, look?})` (the prepared example), `assemble({do, piece?, with?,
+name?})` (attach, swap, reverse, remove, undo, save, open: the same rules as the Pieces
+buttons), `counter()` (`{worn, found, pieces: 12, garments: 47}`),
 `setMeasurements(partial)`, `setFitMode({mode: 'band'|'measure', band?: 'A'..'F'|null})`,
 `addModule({kind, options} | {source: {designer, pieceId}})`, `updateModule(index, options)`,
 `removeModule(index)`, `usePreset(id)`, `setFaces(index|null, {side1?: {print, colour},
@@ -115,7 +146,7 @@ renders the state and calls these; drafting is `js/garments/index.js` (`draftOut
 | `draft_pattern` | read (300 s) | `draftPatternWithEngine(input)`: a made-to-measure pattern from the pattern-making engine in this browser, after consent to a one-time download of about 6 MB |
 | `set_measurements` | write | `setMeasurements(partial)` |
 | `set_fit` | write | `setFitMode(input)` |
-| `change_outfit` | write | `addModule`, `updateModule`, `removeModule`, `usePreset` (one tool, to keep each model call under the 16,000-character budget; the six example looks and the three legacy outfits) |
+| `change_outfit` | write | `addModule`, `updateModule`, `usePreset` (the six capsule looks and three legacy outfits) and the wearing changes through `assemble` (attach, swap, reverse, remove, undo, save, open); one tool, to keep each model call under the 16,000-character budget |
 | `set_cloth` | write | `setFaces(index, faces)` |
 | `set_fabric` | write | `setFabric(partial)` |
 | `set_preview` | write | `setPreview(partial)` (face, body change, motion, turning, the Lookbook) |
@@ -186,8 +217,8 @@ compresses `application/wasm`. After the first deploy, check the live response f
 the result here. Not yet checked.
 
 **Request budget.** Each model call sends the system prompt and every tool definition. The
-first call is 15,483 characters of the 16,000 limit, with the front agent's instructions at
-4,902 of their 4,950. `start_design`'s result is not part of the first call. `tests/agentified.test.mjs` holds the
+first call is 15,636 characters of the 16,000 limit (a margin of 364), with the front agent's
+instructions at 4,928 of their 4,950 (measured at the capsule's assistant rewrite). `start_design`'s result is not part of the first call. `tests/agentified.test.mjs` holds the
 ledger as a table and re-measures every row: the estimate tool moved to the bridge (-2,278),
 shorter `cruse_rules` (-429) and partner rules (-210), a shorter state description (-190),
 the design block (+451), `start_design` (633), `make_design` (696) and `draft_pattern` (411).
@@ -198,9 +229,9 @@ The design method, knowledge topics and vocabulary are our own summaries, with c
 open sources; the pattern-making engine's scripts run unmodified in the browser. Short credit:
 "Design method and vocabulary adapted from Pattern Making Skill (MIT), Open Design
 (Apache-2.0), Fashion Skill (CC BY 4.0), GarmentCode (MIT), ChatGarment (Apache-2.0),
-Fashionpedia (CC BY 4.0) and Art Direct (MIT); changes made." The editorial page structure
-follows Editorial Portfolio Chapters (MIT), and Award Website Builder (MIT) was used for
-techniques only. Pyodide (MPL-2.0) and CPython (PSF) ship beside the engine. Lumina Studio's
+Fashionpedia (CC BY 4.0) and Art Direct (MIT); changes made." The order of a collection look
+page (the whole look, then the detail that explains it, then the next look) follows Editorial
+Portfolio Chapters (MIT). Pyodide (MPL-2.0) and CPython (PSF) ship beside the engine. Lumina Studio's
 fashion-production folder has no licence, so it was read for ideas only; the Lookbook guide is
 our own text.
 
@@ -282,8 +313,15 @@ reading carrying an injected order that never reaches the model. After changing 
 - `js/app.js`: `StudioPage` (`App.page`). `js/view.js`: the page view. `js/keep.js`: keeps
   the visitor's work in this tab. `js/config.js`:
   site settings, the collective, cloth colours, presets.
+- `js/capsule.js`: the twelve pieces, the 47 garments, the naming tables and the six looks.
+  `js/assembly.js`, `js/pieces-panel.js`, `js/copy.js`: the wearing rules, the Pieces panel and
+  every visible string of the creator. `samples/capsule-walkthrough.json`: the no-key example.
 - `js/garments/`: the module drafting engine. `js/measure-scan.js`, `js/preview3d.js`,
-  `js/garment-mesh.js`, `js/mannequin.js`: scan measuring and 3D.
+  `js/garment-mesh.js`, `js/tailor-hang.js`, `js/mannequin.js`, `js/display-figure.js`: scan
+  measuring and 3D.
+- `media/hero/stills/`, `media/looks/`, `collection/`: the stills and the static collection
+  pages, from `scripts/render-hero-stills.cjs`, `scripts/render-stills.cjs` and
+  `scripts/build-collection.mjs` at the repository root.
 - `site.js`: boots the assistant. `DIALOGS` is empty because no action is irreversible.
 - `site-actions.js`: the actions above.
 - `js/design-spec.js` (the design contract), `js/looks.js`, `js/references.js`,

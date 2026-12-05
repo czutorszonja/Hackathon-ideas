@@ -187,9 +187,9 @@ export function fitsLine(kind, band = null) {
   return BAND_IDS.includes(band) ? `${verb} any band ${band} ${noun}` : `${verb} any ${noun}`;
 }
 
-/** The caption beside a card's two face dots: "Reverses to ink". */
+/** The caption beside a card's two face dots: "Reverses to Ink" (the capsule colours are names). */
 export function reversesText(faces) {
-  return `Reverses to ${faces.side2.name.toLowerCase()}`;
+  return `Reverses to ${faces.side2.name}`;
 }
 
 /** The kind chips over the grid: one chip per group of kinds a visitor shops for. */
@@ -1237,7 +1237,7 @@ function faceStrip(faces) {
   return el("div", { class: "faces-strip", "aria-hidden": "true" }, swatch(faces.side1), swatch(faces.side2));
 }
 
-/** The two faces as two small dots, and one line: "Reverses to ink". */
+/** The two faces as two small dots, and one line: "Reverses to Ink". */
 function faceDots(faces) {
   const dot = (face) => el("span", { class: `face-dot swatch--${face.print}`, style: swatchStyle(face), "aria-hidden": "true" });
   return el("p", { class: "reverses" }, dot(faces.side1), dot(faces.side2), el("span", { text: reversesText(faces) }));
@@ -1591,6 +1591,8 @@ export class DesignerShopView {
     const size = refs.size.value;
     refs.mtm.hidden = false;
     refs.fits.textContent = fitsLine(p.kind, BAND_IDS.includes(size) ? size : null);
+    // A capsule piece's tag already says what it zips onto; the plain line returns with a band.
+    refs.fits.hidden = Boolean(p.capsuleFit) && !BAND_IDS.includes(size);
     refs.answer.textContent = this.arrival ? arrivalFit(p, this.arrival.band) : "";
     refs.answer.hidden = !refs.answer.textContent;
     if (!size) {

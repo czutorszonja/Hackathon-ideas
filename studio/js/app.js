@@ -737,10 +737,19 @@ export class StudioPage {
     if (first.ok) this.derived = first.derived;
   }
 
-  /** How the page opens: the first ready-made look (config.js PRESETS[0]), through the same path as usePreset. */
+  /**
+   * How the page opens: the first ready-made look (config.js PRESETS[0]), through the same path as
+   * usePreset. When that look is a capsule look worn first face out (Tee + mini), its pieces keep
+   * their capsule identity (uid, pieceId, origin), so a bare #create draws them on the capsule path
+   * and names them as the capsule does; the prepared example itself starts only when asked for.
+   */
   openingState() {
     const preset = this.presets[0];
     const r = presetState(preset);
+    const look = r.ok ? lookById(preset.id) : null;
+    if (look && look.wear.length === r.modules.length && look.wear.every((w) => (w.face || "side1") === "side1" && pieceByUid(w.uid))) {
+      r.modules = r.modules.map((m, i) => withIdentity({ ...m, uid: look.wear[i].uid, name: pieceByUid(look.wear[i].uid).name, pieceId: look.wear[i].uid, origin: "capsule", faceOut: "side1" }));
+    }
     if (r.ok) return r;
     // a first preset that fails the design rules must never leave the page empty: its kinds, plain
     console.error(r.reason);
@@ -1506,7 +1515,12 @@ export class StudioPage {
   usePreset(id) {
     // a capsule collection look (BUILD-CAPSULE §1.7, K9) is the capsule on the sample figure
     const capsuleLook = lookById(id);
-    if (capsuleLook) return this.loadSample("capsule", { wear: capsuleLook.wear.map((w) => ({ ...w })) });
+    if (capsuleLook) {
+      const r = this.loadSample("capsule", { wear: capsuleLook.wear.map((w) => ({ ...w })) });
+      // the status line says "Collection look" while the outfit is still that look exactly
+      if (r && r.ok) this.sample = { ...this.sample, look: capsuleLook.id };
+      return r;
+    }
     const preset = this.presets.find((p) => p.id === id);
     if (!preset) return refuse("preset", C.PAGE_REFUSE.presetOneOf(this.presets.map((p) => p.id)));
     // a designed preset goes through the design rules and becomes a look; a legacy one keeps its options
@@ -2609,7 +2623,7 @@ export class StudioPage {
     }
     const r = this.compute(change);
     if (!r.ok) return r;
-    this.sample = { ...this.sample, active: true, id: "capsule" };
+    this.sample = { ...this.sample, active: true, id: "capsule", look: null };
     this.reversedUids = new Set(modules.filter((m) => m.faceOut === "side2").map((m) => m.uid));
     this.commit(change, r.derived);
     return { ok: true, look: { id: look.id, name: look.name }, changed: modules.map((m) => m.uid), message: C.SAMPLE_NOTES.afterCreate, kind: "styling" };
@@ -2622,9 +2636,25 @@ export class StudioPage {
    */
   status(opts = {}) {
     const body = this.measurementSource === "starter" ? C.STATUS.sampleFigure : C.STATUS.yourFigure;
-    if (this.sample.active) return { mode: C.STATUS.sample, body, text: C.STATUS.join(C.STATUS.sample, body), sample: true };
+    if (this.sample.active) {
+      const mode = this.collectionLookWorn() ? C.STATUS.collection : C.STATUS.sample;
+      return { mode, body, text: C.STATUS.join(mode, body), sample: true };
+    }
     if (opts.provider === false) return { mode: C.STATUS.needsProvider, body, text: C.STATUS.needsProvider, sample: false };
     return { mode: C.STATUS.design, body, text: C.STATUS.join(C.STATUS.design, body), sample: false };
+  }
+
+  /**
+   * The collection look (BUILD-CAPSULE §1.7) the outfit still is exactly, once opened with usePreset:
+   * the same pieces in the same order, each with the face the look shows. null after any change.
+   */
+  collectionLookWorn() {
+    const look = this.sample && this.sample.active && this.sample.look ? lookById(this.sample.look) : null;
+    if (!look) return null;
+    const mods = this.modules;
+    const same = look.wear.length === mods.length
+      && look.wear.every((w, i) => (mods[i].pieceId || mods[i].uid) === w.uid && (mods[i].faceOut || "side1") === (w.face || "side1"));
+    return same ? look : null;
   }
 
   /**

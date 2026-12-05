@@ -286,3 +286,41 @@ test('explodeLook on the built K7 data: every piece moves by its own axis and di
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });
+
+// (C4A) C2 review: the sleeve module moved as one rigid piece straight down (x = 0). Now each
+// sleeve parts along its own arm: the mesh moves by the shared axis and the cloth shader adds
+// (axisRight - axis) x distance per side, x mirrored on the other arm; back to zero after.
+test('(C4A) Pieces apart: each sleeve parts along its own arm (axisRight, mirrored), and back to zero', { skip, timeout: 180000 }, async () => {
+  const { context, page, errors } = await openHarness();
+  try {
+    const r = await page.evaluate(async () => {
+      const c = window.ctl;
+      c.setOutfit(await window.capsule(['n-tee', 'n-sleeves', 'n-mini']));
+      await c.whenReady();
+      const i = window.ctl._three.outfit.modules.findIndex((m) => m.kind === 'sleeve');
+      const mod = window.ctl._three.outfit.modules[i];
+      const mesh = window.cloth().find((m) => m.userData.uid === 'n-sleeves');
+      const f = mesh.userData.faceMat;
+      const read = () => f.userData.faceUniforms.szSplit.value.toArray();
+      const before = read();
+      await c.explodeLook(true, { labels: false });
+      const apart = read();
+      await c.explodeLook(false);
+      return { e: mod.explode, defines: Object.keys(f.defines || {}), before, apart, after: read(), tee: Object.keys(window.cloth().find((m) => m.userData.uid === 'n-tee').userData.faceMat.defines || {}) };
+    });
+    assert.ok(Array.isArray(r.e.axisRight) && r.e.mirrorX, 'the sleeve carries axisRight and mirrorX');
+    assert.ok(r.defines.includes('SZ_SPLIT'), `the sleeve compiles SZ_SPLIT (${r.defines})`);
+    assert.ok(!r.tee.includes('SZ_SPLIT'), 'a single piece does not');
+    const n = (v) => { const l = Math.hypot(...v); return v.map((x) => x / l); };
+    const a = n(r.e.axis); const ar = n(r.e.axisRight);
+    const want = ar.map((v, k) => (v - a[k]) * r.e.distCm);
+    assert.ok(close(r.apart, want), `split ${r.apart} = (axisRight - axis) x ${r.e.distCm}: ${want}`);
+    assert.ok(r.apart[0] > 0.5, `the +x sleeve moves out sideways along its arm (${r.apart[0]})`);
+    // so each sleeve's total move is along its own arm: axis*d + split = axisRight*d
+    const tot = a.map((v, k) => v * r.e.distCm + r.apart[k]);
+    assert.ok(close(tot, ar.map((v) => v * r.e.distCm)), `the sleeve moves along its arm: ${tot}`);
+    assert.deepEqual(r.before, [0, 0, 0]);
+    assert.deepEqual(r.after, [0, 0, 0], 'back to zero after');
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});

@@ -1,4 +1,4 @@
-# SZUGAR brand: web design tokens and usage (the studio line)
+# SZUGAR brand: the capsule (web tokens, garments and usage)
 
 The SZUGAR Studio (`studio/`) is the reference implementation. The designer shops
 (`designers/_template`, synced to `designers/pipacs` and `designers/kavics`) and The Remnant Room
@@ -6,15 +6,21 @@ The SZUGAR Studio (`studio/`) is the reference implementation. The designer shop
 one accent each. Every token, class and label this guide names exists in the shipped code; the
 only exception is the list under "Retired in this release" at the end.
 
-## 1. SZUGAR web brand: the studio line
+## 1. SZUGAR web brand: the capsule
 
-In December 2026 the founder asked for an interface that feels like a contemporary fashion
-studio: composed, inviting and easy to use, with the visitor's eye going to the garment first and
-the next action second. The studio line replaces the Chrome line's interface look (a technical
-ground, chrome and pearl-film hairlines, glowing accent lines, tracked capitals, a monospace body
-and three display families) with a warm ivory page, near-black ink, restrained silver and one
-family, DM Sans. The garments keep their own direction: cool and expensive, sculpted or neat
-everyday shapes, luxe fabrics, one metallic or colour accent per look, never baggy.
+**12 pieces. 47 garments.** Twelve reversible everyday pieces in matte wool crepe zip and snap
+into 47 garments. The line under the headline is the brand in one breath: "Everyday pieces that
+zip and snap together. Take off a length, zip on a new shape. Every piece turns inside out to a
+second colour." (`HEADLINE` and `LOOK_LINE` in `js/capsule.js`.)
+
+The demo shows the idea, not a full collection to sell: two tops, three pairs of sleeves, a skirt
+base with two lengths, and a shorts base with three pairs of legs, in four colours. The garments
+are cool and expensive in a quiet way: neat, fitted, matte, never baggy, boxy or folk, on a
+medium figure.
+
+The interface is the studio line from December 2026, and it stays: a warm ivory page, near-black
+ink, one family (DM Sans), the one-workspace creator, the Ask sheet and the simpler partner
+shops. The visitor's eye goes to the garment first and the next action second.
 
 The concept did not change: Puzzleware modular pieces that zip on and off, reversible pieces,
 room to grow, the SZUGAR Fit Standard (bands A–F or made to measure), a collective of
@@ -23,27 +29,39 @@ independent designers on one standard, deadstock cloth, and agents that work for
 The idea comes from the university research behind Puzzleware. Its typography, colour and page
 composition are free to change; the wordmark is fixed (section 4).
 
+**How the garments are drawn.** Everything a visitor sees is drawn live in the browser from the
+drafted patterns (the "tailor-hang" method: `js/tailor-hang.js` and the capsule draw path in
+`js/garment-mesh.js`). No site loads a Blender drape or a baked model, and nothing runs on a paid
+server. The Blender scripts are an offline tool only, in `scripts/drape-library/`.
+
 ## 2. Principles
 
 1. The garment first, the next action second. One primary action per screen.
-2. Visitors pick an intention (create a look, see what Puzzleware does, browse the collection) and
-   go straight into it. Back behaves predictably and returns to the look.
+2. Visitors pick an intention (try the sample, see what Puzzleware does, browse the collection)
+   and go straight into it. Back behaves predictably and returns to the look.
 3. Group each object with its actions by proximity. Use spacing, not boxes, badges or frames.
 4. Show a capability when it becomes useful (Fit to me, Make this look, Find compatible pieces),
    not before.
 5. Every visible line must help someone choose, act, understand a result or recover. Say a
-   benefit where it applies ("Same wrap, second face" on the first reverse); never repeat an
+   benefit where it applies ("Same piece, second face." on a reverse); never repeat an
    explanation.
-6. Check the real screenshots at 390×844 and 1440×900 before calling a screen done.
+6. Show the puzzle. A join is never hidden: the zip tape is always drawn, pieces come apart on
+   request, and a change of shape is a piece coming off and another going on (section 10).
+7. Check the real screenshots at 390×844 and 1440×900 before calling a screen done.
 
 ## 3. Voice and labels
 
 ### Voice
 Invite and inform. Honest, plain and calm: no pop-ups, no countdowns, no "only 2 left", no
 exclamation marks, sentence case, plain British English. Agents serve the visitor and never push
-a sale. Recurring ideas: Puzzleware, grows with your body, reversible (a statement face on side 1
-and a matte plain on side 2), made to measure or fit bands A–F, a collective of independent
-designers on one Fit Standard, fewer clothes and more ways to wear them.
+a sale, an extra piece or urgency. Recurring ideas: Puzzleware, grows with your body (each side
+takes in or lets out 5 cm), reversible (every piece has a second colour inside), made to measure
+or fit bands A–F, a collective of independent designers on one Fit Standard, fewer clothes and
+more ways to wear them.
+
+Say what the visitor sees and what it does: "Same shorts, new legs: I unzipped the slim ankle
+legs and zipped on the wide legs." Never claim what is not drafted (easing darts and
+fold-and-fasten seams are not claimed).
 
 ### One label set
 The interface and the agents (`site-actions.js`, the hocon instructions, `agent-manifest.json`)
@@ -51,24 +69,67 @@ use the same words, in sentence case:
 
 | Where | Labels |
 |---|---|
-| Studio entry | Create a look · Try a sample brief · How it works · View collection · Try this look · Try it on the figure |
+| Studio entry | Try the sample · See all 47 · How it works · View collection · Create a look · Try a sample brief |
 | Creator | Describe your look (Describe a change once there is a look) · Add photos · Create look · Edit this look · See lookbook · Pause motion |
-| Pieces | Pieces in this look · Can attach · Attach · Swap · Reverse · Remove · Undo · Save look · Compare · Your looks · Fullness: Shallow · Deep |
-| Faces and sides | Silver face · Graphite face (named by what is seen) · wearer's left · wearer's right (never "your left") |
-| The stage | See the clasp · Show joins · Matte · Finished |
+| Pieces | Pieces in this look · Can attach · Attach · Swap · Reverse · Remove · Undo · Save look · Compare · Your looks |
+| Shelf rows | Tops · Sleeves · Skirt lengths · Shorts and legs (folded: Needs the crew top · Needs the mini · Needs the shorts) |
+| Faces and sides | Ink face · Pearl face · Camel face · Oxblood face (named by what is seen) · wearer's left · wearer's right (never "your left") |
+| The stage | Front · Side · Back · Matte · Finished · Show joins · Pieces apart |
+| After a move | Same piece, second face. · Same mini, new length. · Same shorts, new legs. · Same top, new sleeves. |
 | Context panels | Fit to me · Make this look · Find compatible pieces · Back to the look · Use these measurements |
-| Status (one line under the look name) | Prepared example · Your design · Sample figure · Fitted to your measurements · Live design needs a provider |
-| Partner shops | Browse pieces · Find my band · Add to bag · Check out · Back to my look · More filters · Reversible pairs |
+| Status (one line under the look name) | Prepared example · Collection look · Your design · Sample figure · Fitted to your measurements · Live design needs a provider |
+| Partner shops | Browse pieces · Find my band · Add to bag · Check out · Back to my look · More filters |
+| The Remnant Room | Reversible pairs · Crepe · Cotton · Denim · Silk · Velvet · Add both |
 | Everywhere | Ask · Skip to content |
 
 - **One way to ask.** A single header control labelled "Ask" on every site opens the assistant as
   a sheet; in the Studio's brief, "Open Ask" opens the same conversation. No competing entry
   labels.
 - **Links are named by their destination**: "See compatible pieces", "Fit to my measurements",
-  "How this wrap attaches". Never "Learn more" or "Read more".
+  "How the pieces join". Never "Learn more" or "Read more".
 - **Honesty about scope**: the hero carries an "In the studio" note (`#studio-scope`) that says what the tools draft right now; never let copy promise more than the tools do. Demo and fictional notices stay.
   (Today the note sits in the Studio's footer disclosure.) The demo-shop status sits in one place
   per site and at checkout (`.demo-tag`); concept and fitted results are labelled as such.
+
+### The naming rule
+Pieces, colours and garments each have one name, used the same way on every site and by every
+agent.
+
+- **Pieces** use their shelf name and chip (`CAPSULE_PIECES` in `js/capsule.js`): "Crew top",
+  "Crew · cap"; "Wide legs", "Ankle · wide". Colours are proper names with a capital: Ink, Pearl,
+  Camel, Oxblood ("Wide legs · Ink"). The colour ids the agents use stay `black`, `pearl`,
+  `caramel` and `oxblood`; the page shows them as Ink, Pearl, Camel and Oxblood.
+- **Garments** are named by one function (`lookName` in `js/copy.js`, from `garmentName` in
+  `js/capsule.js`). A top worn with a lower is a dress, playsuit or jumpsuit **only when every worn
+  piece shows the same face colour** (the crew rows match on Ink, the waistcoat row on Camel).
+  Otherwise the label is "Top + lower": the same garment worn as separates, not counted again.
+
+  | Top state | alone | one-piece word |
+  |---|---|---|
+  | Crew top | Tee | Tee |
+  | + Long sleeves | Long-sleeve top | Long-sleeve |
+  | + Elbow sleeves | Elbow-sleeve top | Elbow-sleeve |
+  | + Bell sleeves | Bell-sleeve top | Bell-sleeve |
+  | Waistcoat | Waistcoat | Waistcoat (dresses), Sleeveless (playsuits, jumpsuits) |
+
+  | Lower state | alone | in "Top + lower" | one piece (matched) |
+  |---|---|---|---|
+  | Mini | Mini skirt | mini | … mini dress |
+  | Mini + knee length | Pencil skirt | pencil skirt | … pencil dress |
+  | Mini + midi length | A-line midi skirt | midi skirt | … midi dress |
+  | Shorts | Shorts | shorts | … playsuit |
+  | Shorts + knee legs | Bermudas | bermudas | … bermuda playsuit |
+  | Shorts + slim ankle legs | Slim trousers | slim trousers | … jumpsuit |
+  | Shorts + wide legs | Wide-leg trousers | wide-leg trousers | … wide-leg jumpsuit |
+
+  Examples: "Tee + mini" (the opening look), "Long-sleeve midi dress", "Sleeveless wide-leg
+  jumpsuit", "Long-sleeve top + wide-leg trousers".
+- **Counting.** A garment is a distinct set of pieces; colourways and reversals are never counted.
+  Five top states (the crew top alone or with one of three sleeve pairs, and the waistcoat) and
+  seven lower states give 5 + 7 + 5 × 7 = **47** (`garmentCount()` in `js/capsule.js`). The
+  counter over the figure reads "N of 12 pieces worn · M of 47 found". Partner colourways are
+  never counted in the 47.
+- Look names are words in sentence case, never capitals.
 
 ## 4. Logo and marks (files unchanged)
 
@@ -117,10 +178,11 @@ and the shop's one accent (`--mark-fill` in its `theme.css`), with the gold inli
 
 The Illustrator master is kept outside the repository, for reference only.
 
-## 5. Colour
+## 5. Interface colour
 
 Core tokens, set once in `css/base.css` `:root`. Contrast is WCAG 2.1, on `--ground` /
-`--ground-2` / white.
+`--ground-2` / white. The garment colours are a separate set (section 9): the page never borrows
+them, so the cloth carries the colour.
 
 | Token | Hex | Role | Contrast |
 |---|---|---|---|
@@ -134,30 +196,28 @@ Core tokens, set once in `css/base.css` `:root`. Contrast is WCAG 2.1, on `--gro
 | `--on-ink` | `#F6F2EA` | Text on ink | 16.13 on ink |
 | `--line` | `#DCD5C9` | Hairline dividers, decor only | 1.31 |
 | `--line-strong` | `#8A8378` | Control borders | 3.36 / 3.02 / 3.75 |
-| `--silver` | `#A7ABB0` | Restrained silver: the selected piece's ring (`.pc-pick[aria-pressed="true"]`), the hotspot dot (`.hotspot`), text selection. **Never text, never behind text** | 2.07 (decor only) |
-| `--silver-ink` | `#5B6067` | Cool grey text where a silver tone must read | 5.68 / 5.11 |
+| `--ring` | `#16181C` | The selection ring, in Ink: the selected piece (`.pc-pick[aria-pressed="true"]`), the hotspot dot (`.hotspot`), text selection. `--ring-halo` is the white gap between a swatch and its ring. In dark mode the ring is `#F2EEE7` | 17.4 on ivory |
 | `--ok` | `#1E6B4A` | Success text | 5.77 |
 | `--warn` | `#805300` | Warning text | 5.96 |
 | `--error` | `#B3122B` | Errors (`--error-soft` `#F7E3E6` behind an invalid field) | 6.19 |
 
-- **One accent per site, and one accent per look.** `--accent` (with `--on-accent`) marks the
-  primary action and the active state of its site, nothing else.
+- **One accent per site.** `--accent` (with `--on-accent`) marks the primary action and the
+  active state of its site, nothing else.
 
   | Site | `--accent` | Contrast | `theme-color` | `agent-manifest.json` `theme.primary` |
   |---|---|---|---|---|
-  | Studio | none: `--accent` is `--ink` (ink and silver only) | ivory on it 16.13 | `#F6F2EA` light, `#141312` dark | `#17161A` |
+  | Studio | none: `--accent` is `--ink` | ivory on it 16.13 | `#F6F2EA` light, `#141312` dark | `#17161A` |
   | SZUGAR × Pipacs | poppy `#B3122B` (hover `#8E0E22`) | 6.19 on ivory; white on it 6.91 | `#B3122B` | `#B3122B` |
   | SZUGAR × Kavics | iris `#4A4270` (hover `#37315A`) | 8.16 on ivory; white on it 9.11 | `#4A4270` | `#4A4270` |
-  | The Remnant Room | slate `#2C3A45` (`--primary`, hover `#3A4955`) | 10.46 on ivory; ivory on it 10.46 | `#F6F2EA` | `#18222B` (the older, darker slate; ivory on it 14.44) |
+  | The Remnant Room | slate `#2C3A45` (`--primary`, hover `#3A4955`) | 10.46 on ivory; ivory on it 10.46 | `#F6F2EA` | `#2C3A45` |
 
 - **Focus**: a 2 px `--ink` ring, offset 2 px, with an 8 px `--ground` halo (`css/base.css`
   `:focus-visible`), so it shows on photos, swatches and the stage; the Studio's own stylesheet
   uses a 3 px offset and a 5 px white halo. On ink (`.on-ink`) the ring turns ivory.
   `--ux-focus` is `--ink` on every site.
-- **Garments need tonal separation.** Silver must not sit on ivory alone. The 3D stage, every
-  still and every piece render stand on a mid warm-grey field: `--stage` `#CFC9BF` to `--stage-2`
-  `#B9B2A7` (`--stage-field`, a top-to-bottom gradient). Ink on it reads 10.94 / 8.57. Show the
-  matte grey preview first, then the finished cloth.
+- **Garments need tonal separation.** Pearl must not sit on ivory alone. The 3D stage, every
+  still and every piece render stand on a mid warm-stone field: `--stage` `#CFC9BF` to `--stage-2`
+  `#B9B2A7` (`--stage-field`, a top-to-bottom gradient). Ink on it reads 10.94 / 8.57.
 - **Dark mode** (Studio only; `color-scheme: light dark`, `[data-theme="light"]` or `"dark"` on
   `<html>` forces one): `--ground` `#141312`, `--ground-2` `#1F1E1B`, `--surface` `#1D1C1A`,
   `--surface-2` `#262421`, `--ink` `#F2EEE7` (16.05), `--ink-2` `#C9C3B9` (10.60), `--ink-3`
@@ -178,21 +238,22 @@ Core tokens, set once in `css/base.css` `:root`. Contrast is WCAG 2.1, on `--gro
   `fabric-shop/fonts/`, declared in `css/base.css` with `font-display: swap`. Each page preloads
   400 only. A metric-matched local fallback, "DM Sans Fallback" (Arial or Helvetica with
   `size-adjust: 103.5%`), keeps text from moving when the file arrives. No font is fetched from
-  another host. No italic is shipped.
+  another host. No italic is shipped, and no other family is on disk.
 - One token: `--font: "DM Sans", "DM Sans Fallback", system-ui, -apple-system, "Segoe UI",
   Roboto, sans-serif`. The kit (`--ux-font`) and the assistant (`--ns-font`) read it too.
 - Five roles. Weight and space carry the hierarchy, not capitals:
 
 | Role | Tokens | Size (phone → desktop) | Weight | Line height | Tracking |
 |---|---|---|---|---|---|
-| Display (`h1`, `.t-display`: the home line, a look's own page) | `--fs-display`, `--fw-display` | clamp(1.75rem, 4.5vw, 3rem) | 500 | 1.1 | -0.02em |
+| Display (`h1`, `.t-display`: the home line "12 pieces. 47 garments.", a look's own page) | `--fs-display`, `--fw-display` | clamp(1.75rem, 4.5vw, 3rem) | 500 | 1.1 | -0.02em |
 | Heading (`h2`, `.t-heading`: a view or panel title, the look name) | `--fs-heading`, `--fw-heading` | clamp(1.375rem, 2.6vw, 1.75rem) | 600 | 1.2 | -0.01em |
 | Subheading (`h3`, `h4`, `.t-sub`: a piece name, a card title, "Pieces in this look") | `--fs-sub`, `--fw-sub` | 1.125rem | 600 | 1.3 | 0 |
 | Body, controls, form fields | `--fs-body`, `--fw-body`, `--fw-control` | 1rem (16 px) | 400 (controls 500) | 1.5–1.55 | 0 |
 | Small (`.t-small`: captions, hints, status, metadata) | `--fs-small`, `--fw-small` | 0.875rem (14 px) | 400 | 1.45 | 0 |
 
 - Sentence case everywhere, including buttons, nav and chips. No `text-transform: uppercase` and
-  no positive letter-spacing in the interface. Look names are written as words ("Orbit", "Lode"),
+  no positive letter-spacing in the interface (`scripts/tests/style-rules.test.mjs` checks every
+  site stylesheet). Look names are written as words ("Tee + mini", "Long-sleeve midi dress"),
   never in capitals.
 - A 14 px floor for interface text; 13 px only for legal fine print. Prose stays within 45–75ch.
   `text-wrap: balance` on headings, `pretty` on paragraphs (both in `css/base.css`). At 390 px a
@@ -220,16 +281,24 @@ Core tokens, set once in `css/base.css` `:root`. Contrast is WCAG 2.1, on `--gro
   then Ask (`.ask-btn`). The current view is marked with an ink underline (`aria-current`).
 - Studio views are one document with hash views (`#home`, `#create`, `#how`); the collection is
   its own pages.
-- Home (`.home-hero`): the hero look full length on the stage field (`.home-figure`), one line and
-  two actions. On a 390×844 phone the picture takes about 56svh, so the figure, "Create a look"
-  and "Try a sample brief" are visible together without scrolling. Then three frames of the same
-  outfit from one camera (`.frames`), then one featured look from the collection
-  (`.home-feature`) and "View collection".
+- Home (`.home-hero`): the hero loop of nine stills on the stage field (`.home-figure`, from Tee +
+  mini through long sleeves, the midi, the reverse, pieces apart and the swap to wide legs, to the
+  Oxblood waistcoat), the headline "12 pieces. 47 garments.", the line under it and two actions,
+  **Try the sample** and **See all 47**. On a 390×844 phone the figure, the headline and "Try the
+  sample" are visible together without scrolling. Then the 47 garments as a six by eight chart
+  (`#garments`: the lowers across, the tops down, each inner cell a garment named by section 3,
+  tap a cell to see its pieces), the twelve pieces laid flat with their zip edges (`.flat`), five
+  How it works frames (`.home-how`) and one featured look (`.home-feature`, the Sleeveless
+  wide-leg jumpsuit) with "View collection".
+- How it works (`#how`): five frames, each a still with its zip tapes visible: Zip on · Snap
+  together · New shape · Turn it inside out · Grows with you (the waist-tab close-up with the
+  side-lacing close-up beside it). It ends on "Try the sample".
 - Create (`.ws`): on desktop the figure sits left, sticky, at full height on its field
   (`.ws-stage`), with one 440 px column on the right; panels (Fit to me, Make this look, Find
-  compatible pieces; `.ws-panel`) open over the column, so the figure stays in view. On a phone
-  the stage takes 50svh (28svh while typing), the column follows it and panels open as bottom
-  sheets. The Studio has no bottom action bar: "Create look" sits directly under the brief.
+  compatible pieces; `.ws-panel`) open over the column, so the figure stays in view. The garment
+  label and the counter sit over the figure, top left (`#stage-label`). On a phone the stage
+  takes 50svh (28svh while typing), the column follows it and panels open as bottom sheets. The
+  Studio has no bottom action bar: "Create look" sits directly under the brief.
 - Respect `env(safe-area-inset-bottom)`. On the partner sites the kit's phone bar sets `--bar-h`;
   a sticky bar or the on-screen keyboard never covers the next action.
 - Cards only for repeatable items (a product, a fabric, a look in the collection). Workspace
@@ -245,10 +314,10 @@ Core tokens, set once in `css/base.css` `:root`. Contrast is WCAG 2.1, on `--gro
   `.linklike`).
 - **Links**: `--ink`, underlined at a 4 px offset; a thicker underline on hover. Visited is not
   styled. Destination links in the creator's context row are `.ctx-link` in `.ctx-row`.
-- **The stage toolbar** (`.stage-tools`): Front · Side · Back and View (`.view-menu`) before a
-  result; ¾ and Matte · Finished after one. Buttons are `.tool-btn`; the pressed one is ink.
-  "See the clasp" appears when a piece with hardware is worn. Hotspots on the figure (`.hotspot`)
-  are white pills with a silver dot.
+- **The stage toolbar** (`.stage-tools`): Front · Side · Back and View (`.view-menu`), Matte ·
+  Finished, Show joins and Pieces apart (`#pieces-apart`, beside Show joins; hidden if the stage
+  cannot do it). Buttons are `.tool-btn`; the pressed one is ink. Hotspots on the figure
+  (`.hotspot`) are white pills with an Ink ring dot.
 - **Look name and status** (`.look-card`): the look name at heading size, then one status line in
   small text (`.lc-status`, e.g. "Prepared example · Sample figure"), then "Your looks".
 - **The brief** (`.brief`): "Describe your look" over the composer (`.composer`: the text, then
@@ -256,12 +325,14 @@ Core tokens, set once in `css/base.css` `:root`. Contrast is WCAG 2.1, on `--gro
   sits beside "Add photos"; provider settings appear where the visitor connects an AI provider
   ("Connect a provider").
 - **Pieces in this look** (`.pieces`): a list of piece names (`.pc-pick`, subheading weight) with
-  the face in small text (`.pc-face`, e.g. "Silver face"). Selecting a piece shows only its
+  the face in small text (`.pc-face`, e.g. "Ink face"). Selecting a piece shows only its
   actions (`.pc-tools`, `.pc-actions`: Attach, Swap, Reverse, Remove) and its wear choices as a
-  segmented control (`.pc-seg`). The selection shows as a silver ring on the figure and an ink
-  outline with a silver ring in the list. Pieces that can attach are dashed rows under "Can
-  attach" (`.shelf-pick`). Compare (`.compare`) shows the look's states side by side from one
-  angle. On a phone the pieces become one row of chips with the chosen piece's actions under them.
+  segmented control (`.pc-seg`). The selection shows as a soft neutral highlight on the figure and
+  an Ink ring in the list. Under "Can attach" (`.shelf-pick`, dashed rows) the shelf is grouped
+  in rows (Tops · Sleeves · Skirt lengths · Shorts and legs), each piece with its chip and one
+  action: Attach, Swap when one of its kind is worn, or folded under "Needs the crew top" (the
+  mini, the shorts). Compare (`.compare`) shows the look's states side by side from one angle.
+  On a phone the pieces become one row of chips with the chosen piece's actions under them.
 - **Filter chips** (`.chip[aria-pressed]` in `css/base.css`; The Remnant Room's `.chip`,
   `.chip--cloth` in `.quick-chips`): sentence case, at least 44 px, a 1 px `--line-strong`
   outline; chosen means an ink fill with ivory text (the site accent in The Remnant Room).
@@ -284,92 +355,136 @@ Core tokens, set once in `css/base.css` `:root`. Contrast is WCAG 2.1, on `--gro
   capitals, tracking and monospace are overridden in the kit's Ask block (`studio/css/ask.css`,
   identical in the shops' stylesheets). The status reads as a plain sentence.
 
-## 9. Garment imagery, prints and the 3D stage (`js/config.js`, `js/chrome-prints.js`, `js/preview3d.js`)
+## 9. Garment imagery: the capsule palette, cloth and figure
 
-This section is about cloth, not the interface: `holo` and `ice` below are a print id and a colour
-id that exist in `js/config.js`, not page decoration.
+This section is about cloth and the figure, not the interface.
 
-One print enum on every site: `thorn`, `flow`, `chrome`, `holo`, `plain`.
+### Palette
+Four colours, each with a swatch hex (the cloth itself: `FACE_COLOURS` in `js/config.js`, the
+partner catalogues, The Remnant Room's swatches, the colour dots in the chart) and a stage hex
+(what the 3D stage draws, through `STAGE_ALBEDO` in `js/preview3d.js`, calibrated so the matte
+crepe under the studio light reads as the swatch: slightly richer than a flat render, never
+faded).
 
-| Id | Label | Look | Finish (outer face) |
+| Name on site | Colour id | Swatch hex | Stage hex | Where |
+|---|---|---|---|---|
+| Ink | `black` | `#16181C` | `#212328` | The dark face of every piece except the waistcoat. Deep, with readable folds. |
+| Pearl | `pearl` | `#E6E3DE` | `#E9EAE8` | The light face of the crew top and all three sleeves. Clean: not cream, not chalk. |
+| Camel | `caramel` | `#A47B52` | `#A28467` | The warm face of the skirt, the trousers and the waistcoat. Brown, never mustard. |
+| Oxblood | `oxblood` | `#581213` | `#432628` | **Only** inside the waistcoat. A deep burgundy-brown, never a bright red. |
+
+- One plain matte colour per piece face. No print and no shine on a capsule piece.
+- Colour stories: Pearl over Ink (the opening look), all Ink (the dresses and jumpsuits), Camel
+  with Ink, all Camel, and the waistcoat turned to Oxblood once in the collection.
+- The page never takes these colours for its own accents (section 5); they belong to the cloth.
+
+### The cloth: matte wool crepe
+Every face is `finish:'crepe'`, `edges:'clean'`, `drape:'medium'`, reversible: two full layers of
+the same 240 gsm wool crepe, seams enclosed, so each piece turns inside out to its second colour.
+On the stage the crepe reads as matte wool, not rubber or plastic (`CLOTH_CALIBRATION` in
+`js/preview3d.js`): a fine crepe micro normal and a soft hand / fold normal from
+`drawFabricNormal`, a broad sheen in the face's own colour that dark faces keep, a faint mottle,
+and soft ambient occlusion (`aoShade`) under hems, laps and in seam valleys. No high gloss, no
+iridescence, no clearcoat on a capsule piece. Each piece is self-lined on the stage, so a turned
+edge shows its own cloth, never a pale rim.
+
+### The figure
+A warm mid clay dress form, `#7E6A5E` (`MANNEQUIN_COLOR`; L* about 47, clear of Camel, Pearl and
+Ink), matte, with a soft satin bloom at grazing angles and clay fingertips (never black).
+Medium build: the display figure is 175 cm tall, bust 87, waist 65, hip 93 (`DISPLAY_FIGURE` in
+`js/display-figure.js`), with a 30 cm upper arm for the capsule (`CAPSULE_FIGURE`) and a rounded
+shoulder point. The sample is made to measure on this figure, so every join and the bodice waist
+follow the body. In an A-pose the arms clear the body so the sleeves read.
+
+### The twelve pieces
+Shelf names and chips as on every site; faces are side 1 / side 2. Cuts use only the six kinds of
+the Fit Standard and fields drafted as real patterns (exact cuts: `CAPSULE_PIECES` in
+`js/capsule.js`).
+
+| Piece | Chip | Faces | The look of it |
 |---|---|---|---|
-| `thorn` | Liquid thorn | Raised poured-chrome tendrils with hooked spikes and open oval cells on a lamé ground. The statement face. | metal and roughness from a texture map, clearcoat on the line work, strong bump |
-| `flow` | Mercury (designers: "Mercury satin") | Liquid-metal contour bands | metal .90, rough .10–.30, light clearcoat |
-| `chrome` | Liquid chrome | Clean mirror lamé with soft vertical folds | metal 1.0, rough .18 |
-| `holo` | Pearl holo | Pearl ground with a soft pastel iridescent film (no green, no orange) | metal .35, iridescence .5, clearcoat .6 |
-| `plain` | (named by its colour) | Matte plain, side 2 always | no metal, rough .60, sheen .5 |
+| Crew top | Crew · cap | Pearl / Ink | Fitted, waist length, a neat crew neck, a short cap the sleeves zip onto. Alone it reads as a tee. |
+| Waistcoat | V · sleeveless | Camel / Oxblood | Fitted V neck, armhole 2–3 cm below the armpit (never deep), front zip. No sleeve zip. |
+| Long sleeves | Wrist · straight | Pearl / Ink | Straight to the wrist, flush at the sleeve head. |
+| Elbow sleeves | Elbow · straight | Pearl / Ink | Straight to the elbow. |
+| Bell sleeves | Three-quarter · bell | Pearl / Ink | Close at the elbow, a soft bell spreading from it to a level hem. Never a frill or flounce. |
+| Mini | Mini · base | Ink / Camel | A slight A-line from the high hip, a soft hem, never a stiff box. Lengths zip on 36 cm below the waist. |
+| Knee length | Knee · pencil | Ink / Camel | A clean pencil to the knee with a 15 cm back slit. |
+| Midi length | Midi · A-line | Ink / Camel | A flowing A-line midi with a few soft flutes that swing clear of the legs. |
+| Shorts | Shorts · base | Ink / Camel | Waistband at the natural waist, slim through hip and thigh. Legs zip on 6 cm below the crotch. |
+| Knee legs | Knee · straight | Ink / Camel | Pressed, straight to the knee: bermudas. |
+| Slim ankle legs | Ankle · slim | Ink / Camel | Pressed, slim to the ankle, a clean front crease. |
+| Wide legs | Ankle · wide | Ink / Camel | Tamed wide legs, falling almost straight from the hip with a pressed crease; never a palazzo. |
 
-Face names: a side-1 print is "`<label>` on `<colour>`" ("Liquid chrome on silver"); a plain is
-its colour name ("Graphite"). Studio colours (ids are what the assistant uses; `js/config.js`
-`FACE_COLOURS`, each with the colour family The Remnant Room files it under):
+Never on a capsule piece: a centre pouch, seat cling, thigh prints, a boxy or square read,
+cargo pockets or baggy volume.
 
-| Id | Hex | Family | | Id | Hex | Family |
-|---|---|---|---|---|---|---|
-| silver | `#ADB1B6` | grey | | signal (red) | `#B3122B` | red |
-| pearl | `#E6E3DE` | neutral | | black | `#16181C` | black |
-| graphite | `#2E333B` | grey | | oxblood | `#581213` | red |
-| gunmetal | `#5A616B` | grey | | ember | `#E8962E` | orange |
-| ice | `#BFD6DF` | blue | | caramel | `#E4BF8E` | brown |
-| lilac | `#C7C0D8` | purple | | | | |
+### Visitor designs
+A visitor can still ask the design agent for an original garment from words or photos. Those
+designs use the Studio's design vocabulary (`js/design-spec.js`, adapted from GarmentCode, MIT)
+and draw on the standard draw path; anything the Studio cannot yet draft as a pattern is shown
+and labelled as a 3D concept, never passed off as sewable. The brand's pictures, the collection,
+the partner pieces and the fabrics are the capsule's.
 
-Oxblood, ember and caramel are the three warm plains brought back from the first, colourful build. Ember is an accent: no example look uses it on a whole piece.
-Each example look carries its own cloth on every piece; the studio's cloth for a piece added to a
-look follows that look (`STUDIO_FACES`, per look), and the fallback is plain black reversing to
-oxblood. Liquid chrome or pearl holo goes on at most one piece per look. Textures are procedural (canvas) and seamless; the thorn tile is 768 px on desktop and
-512 px on phones, built when the browser is idle, with a plain placeholder until it is ready.
-Iridescence, clearcoat and sheen are switched on per material only when a face needs them; there
-is no transmission. Zips and eyelets are chrome in a close detail shot; in a full view a zip or join is drawn as a line a little darker than its cloth, never a light line round the body. The lacing cord is ice. Mirror faces (chrome, holo, mercury) carry no weave relief, smoothed normals and a roughness of 0.12 to 0.18, so they read as polished, not crumpled.
+## 10. The puzzle on the cloth
 
-The joins and adjusters of the SZUGAR Fit Standard do not change. Inside each piece, the design
-spec (`js/design-spec.js`, its vocabulary adapted from GarmentCode, MIT) adds the cut: crop, point,
-high-low and diagonal hems; funnel, stand, plunge, halter and strapless necks; one-shoulder tops;
-armlets that carry detached sleeves; bell, gauntlet and one-sided sleeves; pleats, slits, godets,
-wrap and pencil skirts; column and floor legs. Sharp and standing shoulders, sculpted sleeves, tiered
-skirts and circle skirts in fluid cloth are kept for when a visitor asks for them: they read as volume. Anything the studio cannot yet draft as a pattern is
-shown and labelled as a 3D concept, never passed off as sewable. Cargo pockets and baggy volumes are
-not part of the look.
+The puzzle is the brand. Every picture and every screen lets the visitor see how the pieces join.
 
-Added in the studio line:
+1. **A thin tonal zip tape at every join, never hidden.** Sleeves zip on at the cap (10 cm below
+   the shoulder point), a length 36 cm below the waist on the mini, legs 6 cm below the crotch on
+   the shorts. The tape is 0.6 cm wide in the face colour, about 6 L* darker on Pearl and Camel
+   and lighter on Ink, with fine teeth by relief only (no metal shine), and a small flat
+   self-covered pull at the underarm, the left side seam and the inside leg. It reads as a fine
+   seam, never a stripe and never a light line round the body. The waist lap where a top meets a
+   lower shows as a faint stitch line (snaps, not a zip). "Show joins" lights the joins.
+2. **Pieces apart.** The exploded view (`#pieces-apart` beside Show joins on the stage; one hero
+   still; one still on every look page): sleeves move 6 cm out along the arm, lengths and legs
+   8 cm down, the top 4 cm up off the waistband, in 0.6 s, with the zip tapes lit and a label per
+   piece ("Wide legs · Ink"). Tap again to close; it restores exactly.
+3. **Attach and swap moments.** Attach slides a piece in 10 cm along its join with one highlight
+   round the zip (0.5 s); Remove is the reverse; Swap is remove then attach. A change of shape is
+   always shown as one piece off and another on: the assistant uses two calls (remove, then
+   attach), and says so ("Same shorts, new legs."). The camera never moves on an assembly action.
+   With `prefers-reduced-motion` there is no slide, only the highlight.
+4. **Visible waist tabs.** The mini and the shorts carry a tonal tab in the face cloth with two
+   self-covered buttons at each side (`ADJUSTERS` in the Fit Standard), low enough to read below a
+   top's waist lap. Copy: "Grows with you: each side takes in or lets out 5 cm."
+5. **The lacing close-up.** The tops' side lacing (tonal cord through tonal eyelets) is concealed
+   in full-length shots and shown only in its close-up, open and closed (How it works, "Grows with
+   you").
+6. Not claimed: easing darts or fold-and-fasten side seams (not drafted).
 
-- **Finishes** (`js/finishes.js`): `matte`, `lame`, `satin`, `duchess`, `crepe`, `leather`, set on a
-  face beside its colour. The hero look, Lode, is bodice and mini base in silver duchess (held,
-  crisp, one face only), the wrap in silver lamé reversing to graphite satin (the only reversible
-  piece), and the Vein clasp in mirror metal: the look's one metallic accent.
-- **The stage field** (section 5): the figure, the stills and the shop piece renders all stand on
-  `--stage-field`. Matte grey first (Matte · Finished on the stage), then the finished cloth;
-  in matte every garment reads about 20 L* away from the field and the figure at its edge.
-- **One metallic or colour accent per look**, never the whole outfit, on a medium figure, never
-  baggy: cool and expensive, sculpted or neat everyday shapes, luxe fabrics.
-- The camera never moves on an assembly action (Attach, Swap, Reverse, Remove); close-ups are
-  asked for ("See the clasp").
+## 11. Photography and stills
 
-## 10. Collection and stills
-
+- **One set-up for every picture**: Finished material mode (never Matte), the clay figure,
+  studio light, an A-pose, the warm-stone stage field (`--stage-field`, `#CFC9BF` to `#B9B2A7`)
+  set on the warm ivory page. Front, three-quarter, side, back, pieces apart and the close-ups.
+  No props, no background scene, no colour wash.
+- **Only our own pictures.** Every committed image is rendered from the Studio's own stage through
+  the same path a visitor's buttons take, or is a screenshot of our own sites. Reference images
+  from outside are never committed.
+- **Hero and How it works stills** (`media/hero/stills/`): AVIF and WebP at 400, 780 and 1200 px,
+  4:5, by `node scripts/render-hero-stills.cjs`; plus the chart thumbnails and the flat lay.
+  Budgets: a 1200 px still at most 150 KB, a 400 px still at most 30 KB, a phone's first view at
+  most 450 KB of images until `load` fires.
+- **Look stills** (`media/looks/`): WebP front, back, side and the pieces-apart detail at 400 and
+  800 px, by `node scripts/render-stills.cjs`, then `node scripts/build-collection.mjs`.
+- **Piece renders** for the partner shops (`brand/pieces/`, WebP 400 and 800 px): each piece on
+  the clay figure with a contrasting capsule base, by `node scripts/render-pieces.cjs`.
+- **Docs and evidence** images: JPEG at quality 70–80, Playwright screenshots at 1440×900 and
+  390×844.
+- To render again: start the local sites (`bash scratch/servers/start.sh`), then run the
+  generator. `studio/tests/collection.test.mjs` and `studio/tests/home-capsule.test.mjs` check
+  the budgets, the alt text and that the pages match the build.
 - **The collection** (`studio/collection/`, made by `node scripts/build-collection.mjs` from
   `js/config.js` `PRESETS`, `media/looks/stills.json` and `scripts/collection-template.html`): its
   own pages, on ivory, in DM Sans, no script and no motion, the same with JavaScript off. The
-  index shows each look's image, name and "Try this look". A look's page shows the whole look
-  front, back and side, then the one detail that explains it with its heading ("How this sleeve
-  attaches") and one sentence, then "How it was designed" (the brief, the Fashionpedia terms,
-  the pattern status), "Try this look" (`../?look=<id>#create`) and "All looks". No numbering,
-  no kicker lines. On the Studio's home, one featured look (Orbit) and "View collection".
-- **Look stills** (`media/looks/`): WebP stills rendered from the Studio's own 3D figure with the
-  shot planner the Lookbook uses (`js/lookbook-plan.js`): front, back, side, the detail and one
-  movement frame, each on its look's own colour field (`stills.json` `fields`). Shots are 800 px
-  wide (2:3, the detail 4:5) and 400 px, WebP quality 0.72. Budgets: the opening still at most
-  45 KB at 400 px and 110 KB at 800 px; every other still at most 16 KB at 400 px and 40 KB at
-  800 px; all together at most 1.6 MB. To render again: start the local sites
-  (`bash scratch/servers/start.sh`), then `node scripts/render-stills.cjs` (or `--only orbit`) and
-  `node scripts/build-collection.mjs`.
-- **Hero stills** (`media/hero/stills/`, the home and How it works): Lode on the stage field at
-  1200, 780 and 400 px wide, AVIF and WebP, 4:5, made by `node scripts/render-hero-stills.cjs`
-  through the same `page.assemble` path a visitor's buttons take. Budgets: the home's hero at most
-  45 / 120 / 220 KB (400 / 780 / 1200 px), the three frames at most 30 / 60 / 120 KB; a phone's
-  first view at most 450 KB until the hero still paints and `load` fires.
-- `studio/tests/collection.test.mjs` checks the budgets, the alt text and that the pages match
-  the build. Every committed image comes from a repo generator or is a screenshot of our own sites.
+  index shows the six capsule looks (Tee + mini first) and the 47 garments. A look's page shows the
+  look front, back and three-quarter, then "The pieces" with the pieces-apart still and their
+  chips, "Also makes" (the other garments those pieces make), "How it was designed", "Try this
+  look" (`../?look=<id>#create`) and "All looks". No numbering, no kicker lines.
 
-## 11. The collective sites
+## 12. The collective sites
 
 ### Designer shops (`designers/_template`, synced to `designers/pipacs` and `designers/kavics`)
 Edit the template and the four site-owned files only (`js/catalogue.js`, `theme.css`,
@@ -379,24 +494,22 @@ tokens and type through `css/base.css`; the template's shop names map onto them 
 `--ink`). A theme sets only `--accent`, `--accent-hover`, `--mark-fill`, `--mark-inline` and its
 imagery; headings and the brand name are DM Sans like everything else.
 
+Both shops are independent makers of capsule add-ons cut to the Fit Standard, in the capsule's
+matte wool crepe. Each card says what it fits ("Fits the SZUGAR capsule: zips onto your crew
+top's cap", "…onto your shorts", "…onto your mini"; `.capsule-tag`).
+
 - First screen: the shop's identity and "Browse pieces". Each piece card (`.piece-card`) shows a
-  render of the piece on the Studio's figure (`scripts/render-pieces.cjs`, on the stage field),
-  its name, price (`.price-line`) and, when the visitor arrives from a Studio look, a fit line
-  (`.fits`). The arrival bar (`.arrival`, from `?from=studio&band=&kind=&back=`) carries "Back to
-  my look". The full Fit Standard sits behind a descriptive link; measuring help appears at band
-  choice ("Find my band"); delivery and returns at the order step.
+  render of the piece on the Studio's clay figure on the stage field, its name, price
+  (`.price-line`) and, when the visitor arrives from a Studio look, a fit line (`.fits`). The
+  arrival bar (`.arrival`, from `?from=studio&band=&kind=&back=`) carries "Back to my look". The
+  full Fit Standard sits behind a descriptive link; measuring help appears at band choice ("Find
+  my band"); delivery and returns at the order step.
 
 | | SZUGAR × Pipacs | SZUGAR × Kavics |
 |---|---|---|
 | Accent | poppy `#B3122B`, hover `#8E0E22` | iris `#4A4270`, hover `#37315A` |
 | Monogram fill | ink with one lower band of poppy, gold inline at full opacity | ink with an iris lower bowl, gold inline at 0.9 |
-| Cloth | Liquid thorn and liquid chrome, with signal-red plains | Mercury satin and pearl holo, with pearl, lilac and ice plains |
-
-**Swatches** on piece cards are four pre-rendered images in `brand/` (`swatch-thorn.webp`,
-`swatch-chrome.webp`, `swatch-flow.webp`, `swatch-holo.webp`, 720 × 220, each under 12 KB), drawn from the
-studio's `chrome-prints.js` and flat-lit, with a CSS gradient under each as a fallback. Each print has
-one side-1 colourway across the collective, so one image per print is enough. No canvas renderer
-ships to the shops. If a finish changes, re-run `scratch/futur/designers/render-swatches.cjs` and sync.
+| Sells | The capsule's three sleeve pairs (long, elbow, bell) in Pearl / Ink, plus Camel / Ink elbow and bell sleeves | The three leg pairs and the two skirt lengths in Ink / Camel, plus Camel / Pearl wide legs and midi length |
 
 ### The Remnant Room (`fabric-shop/`)
 The same ivory page, ink type and DM Sans, with one accent, slate `#2C3A45`, for the primary
@@ -404,58 +517,72 @@ action and the chosen filter only; the swatches carry the colour. The header is 
 hairline under it: the bobbin glyph and "The Remnant Room", then Bag (`.basket-chip`) and Ask.
 `--head-h` is 64 px on phones and 72 px from 900 px.
 
-- The first view leads with search and swatches: frequent filters stay in view as quick chips
-  (Reversible pairs, Lamé, Satin, Crepe, Organza, Mesh), specialised ones open behind "More
-  filters" (`.filters-more`). The pairing explanation (`.chip-hint`) appears only while
-  "Reversible pairs" is chosen; cutting, postage and collection appear at those decisions.
+- The first view leads with search and swatches: the capsule's wool crepe in Ink, Pearl and Camel
+  and an Oxblood crepe remnant for the waistcoat's reverse come first, each card saying what one
+  face cuts ("0.9 m: one crew top"). Frequent filters stay in view as quick chips (Reversible
+  pairs, Crepe, Cotton, Denim, Silk, Velvet), specialised ones open behind "More filters"
+  (`.filters-more`). The pairing explanation (`.chip-hint`) appears only while "Reversible pairs"
+  is chosen; cutting, postage and collection appear at those decisions.
 - Facts on a fabric card are one line of text (`.facts-line`), not badges.
-- Fabric swatches are CSS (`.swatch--thorn`, `chrome`, `flow`, `holo`, `ripstop`, `mesh`,
-  `organza`, `tpu`, `reflect`, plus `plain`, `twill`, `crepe`, `sheen`); thorn uses two
-  pre-rendered images in `img/` (silver and graphite).
-- Reversible pairs are a statement face (side 1) and a matte plain (side 2) of similar weight.
+- Fabric swatches are CSS only (`.swatch`, with `.swatch--plain`, `.swatch--twill`,
+  `.swatch--crepe`, `.swatch--sheen`, `.swatch--ripstop`).
+- Reversible pairs are the capsule's face pairs: Pearl and Ink, Ink and Camel, Camel and Oxblood,
+  one crepe for each face of a two-layer piece.
 
 ### One cloth language on every site
-| Studio print or plain | The Remnant Room fabric |
-|---|---|
-| `thorn` | Liquid thorn foil satin (`thorn-foil`: silver, graphite) |
-| `chrome` | Liquid lamé (`liquid-lame`: silver, gunmetal) |
-| `holo` | Pearl holographic PU (`holo-pu`: opal, lilac, pearl, ice) |
-| `flow` | Mercury satin (`mercury-satin`: silver, lilac, ice) |
-| Plains | Matte crepe-back satin (`matte-satin`: graphite, pearl, black, lilac, signal) or satin-back twill (`satin-twill`: silver, ice, gunmetal) |
+| Studio colour id | Name | The Remnant Room fabric |
+|---|---|---|
+| `black` | Ink | Wool crepe (`wool-crepe`), Ink |
+| `pearl` | Pearl | Wool crepe (`wool-crepe`), Pearl |
+| `caramel` | Camel | Wool crepe (`wool-crepe`), Camel |
+| `oxblood` | Oxblood | Oxblood crepe (`oxblood-crepe`), a 1.2 m remnant of the same cloth |
 
-The six reversible pairs are thorn-graphite, thorn-pearl, chrome-black, chrome-silver, holo-lilac and
-flow-ice. Colour ids (silver, pearl, graphite, gunmetal, ice, lilac, signal, black) mean the same on
-every site, and the plain hexes match the studio's colours. A designer's thorn piece is drawn by the
-same studio texture as the studio's own thorn.
+The colour ids mean the same on every site, and the swatch hexes match the Studio's colours.
 
 The shared kit (`js/ux.js` and its CSS block) is byte-identical on every site.
 
-## 12. Accessibility
+## 13. Accessibility
 
 - Text contrast at least 4.5:1 (3:1 for 24 px and up, or 18.66 px bold), measured on the real
   background, images and the stage field included. Controls and their borders at least 3:1.
-- Silver never carries text and never sits behind text.
 - Focus is always visible (section 5). Every view is reachable by Tab; after a view or panel
   change focus moves to that view's heading, never to `<body>`.
 - Back returns to the previous view and restores the look; Esc closes every sheet, panel and menu.
 - Interactive targets are at least 44 px on phones (buttons, tabs, nav links, segmented controls,
-  swatches, check rows, assistant controls).
+  swatches, check rows, assistant controls, the cells of the garment chart).
 - A 14 px floor for interface text (13 px only for legal fine print).
 - `scroll-padding-top` is `--head-h` + 8 px: 72 px on desktop and 60 px on phones in the Studio.
 - No horizontal page scroll at 320, 390 and 768 px.
-- `prefers-reduced-motion` turns off smooth scrolling, every transition and the hotspot pulse,
-  and the Lookbook's movement shows one frame with a Play button. Nothing autoplays video. No
-  shimmer or sweep animations.
+- `prefers-reduced-motion` turns off smooth scrolling, every transition, the hotspot pulse and the
+  attach slide (the zip highlight stays); the hero loop starts paused with a Play button, and the
+  Lookbook's movement shows one frame with a Play button. Nothing autoplays video. No shimmer or
+  sweep animations.
+- Every still has alt text that names the garment, the pieces and the faces out ("Close up of the
+  side lacing on the Pearl crew top, let out: tonal cord through tonal eyelets.").
 - The Studio follows the system's light or dark setting (`color-scheme: light dark`;
   `data-theme` on `<html>` forces one). The stage, pattern sheets and stills stay light, since
   they are pictures.
 
-## 13. Retired in this release
+## 14. Retired in this release
 
 For future reviewers: none of these may come back without a change to this guide.
 
-- **Fonts**: Unbounded, Space Grotesk and Source Code Pro, and their OFL files (the font
-  clean-up deletes the files from the three `fonts/` folders once nothing references them).
+- **The hero look Lode and everything that served it** (retired 4 Dec 2026 for the capsule): the
+  silver one-shoulder bodice and mini, the chrome lamé wrap reversing to graphite satin, the Vein
+  clasp in mirror metal, the wrap zip (`JOINS['wrap-zip']` in the Fit Standard) and the
+  wrap-extension kind, the baked Blender drapes and clasp model, the Lode lookbook, the Lode stills
+  on Home and How it works, "See the clasp" and the Lode sample. The six earlier example looks
+  (Orbit, Comet, Pleat static, Meridian, Half-moon, Fault line) went with it.
+- **The chrome line's cloth** (2 Dec 2026, retired from the brand by the capsule): the print enum
+  on the brand's pictures and partner pieces (liquid thorn, mercury, liquid chrome, pearl holo),
+  "one metallic accent per look", the silver / graphite / gunmetal / ice / lilac colour stories,
+  the partner shops' thorn, chrome, mercury and holo pieces, gauntlets, parachute and bell-bottoms,
+  the Remnant Room's holo PU, chrome-foil satin, liquid lamé, mercury satin, organza, mesh and TPU,
+  and the four pre-rendered partner swatch images. The chrome and holo prints and the metallic
+  finishes stay in the design agent's vocabulary for a visitor's own design (removing them would
+  change the agent's enums); no capsule look, partner piece or fabric uses them.
+- **Fonts**: Unbounded, Space Grotesk and Source Code Pro, and their OFL files (deleted from every
+  `fonts/` folder).
 - **Grounds**: the 28 px (Remnant Room 32 px) technical grid ground, the radial studio light, the
   blurred pearl masthead, the slate masthead and footer bands, the dark fit and bands cards, the
   near-black editorial frame of the homepage chapters and collection pages, the hero ring light.
@@ -463,20 +590,22 @@ For future reviewers: none of these may come back without a change to this guide
   line under filled buttons and the glowing LED dots (`--site-led`, `--led`), the ice accent
   (`--ice`, `--ice-ink`, `--ice-soft`), the gold rule in the lockup and the logo plate's gold and
   steel rings, the hero stamp (`.art-stamp`), the footer logo plate (`.footer-stamp`), accent
-  bars on cards, dashed decorative boxes.
+  bars on cards, dashed decorative boxes, the restrained silver selection ring (`--silver`,
+  `--silver-ink`; now the Ink `--ring`).
 - **Labels and badges**: step badges (the puzzle-piece mask with a numeral, `.step-no`) and the
   six step links, the "Steps" sheet below 820 px, eyebrows and eyebrow tags, the "Puzzleware" LED
   chip, uppercase tracked tags (`.tag-band`, `.tag-kept`, `.lc-chip`), "Directional" badges
-  (now the words "One-way design"), "Look 01" numbering (`.ed-num`) and "01–04" move numerals.
+  (now the words "One-way design"), "Look 01" numbering (`.ed-num`) and "01–04" move numerals,
+  "Silver face" and "Graphite face", "Same wrap, second face", "Fullness: Shallow · Deep", "How
+  this sleeve attaches".
 - **Tokens**: `--graphite`, `--graphite-2`, `--on-dark`, `--on-dark-2`, `--ice`, `--ice-ink`,
   `--ice-soft`, `--gold` (gold lives only inside the logo), `--chrome`, `--holo-line`,
-  `--site-led`, `--led`, `--grid-line`, and `--signal` as an accent (it remains only as
-  `--error` and as Pipacs's poppy). Until the clean-up, `studio/styles.css` keeps the old names
-  as aliases of studio-line values so older rules still render, and `css/base.css` maps the old
-  family tokens (`--display`, `--accent-font`, `--mono`, `--sans`, `--serif`, `--body`,
-  `--ed-disp`, `--ed-name`, `--ed-label`) to `--font`. No new rule may use them.
+  `--site-led`, `--led`, `--grid-line`, `--silver`, `--silver-ink`, and `--signal` as an accent (it
+  remains only as `--error` and as Pipacs's poppy). `css/base.css` still maps the old family tokens
+  (`--display`, `--accent-font`, `--mono`, `--sans`, `--serif`, `--body`, `--ed-disp`, `--ed-name`,
+  `--ed-label`) to `--font`. No new rule may use them.
 - **Pages and motion**: the homepage's editorial chapters, "Puzzleware in four moves", the
   collection pages' mask reveal and rising text, the Remnant Room's roll-rack hero and its strip
-  of decorative cloth swatches.
+  of decorative cloth swatches, the banner film.
 - **Marks on pages**: `szugar-mark-print.webp`, and `puzzle-piece.svg` as a badge shape (it stays
   only as the partner icon mask in the assistant). The files stay on disk, unedited.

@@ -556,3 +556,51 @@ test("a phone screen stays calm: the collective shows a few pieces per designer,
   assert.deepEqual(errors, []);
   await context.close();
 });
+
+test("Matte shows one grey, so reversing a piece turns the stage to Finished and says why (C4B)", { skip }, async () => {
+  const context = await newContext();
+  const { page, errors } = await openStudio(context, "?sample=capsule#create");
+  const r = await page.evaluate(async () => {
+    const { App } = await import("./js/app.js");
+    App.view.setMaterial("matte");
+    const before = App.view.material;
+    const res = App.page.assemble({ do: "reverse", piece: App.page.modules[0].uid });
+    await new Promise((done) => setTimeout(done, 200));
+    return {
+      before, ok: res.ok, after: App.view.material,
+      caption: document.getElementById("stage-caption").textContent,
+      finished: document.querySelector("#finish-seg [data-material=finished]").getAttribute("aria-pressed"),
+    };
+  });
+  assert.equal(r.before, "matte");
+  assert.equal(r.ok, true);
+  assert.equal(r.after, "finished", "the second face is visible");
+  assert.equal(r.finished, "true", "the Finish control says so");
+  assert.match(r.caption, /^Finished view: Matte shows every piece in one grey/);
+  // a reverse with Finished already on changes nothing about the view
+  const again = await page.evaluate(async () => {
+    const { App } = await import("./js/app.js");
+    App.page.assemble({ do: "reverse", piece: App.page.modules[0].uid });
+    return App.view.material;
+  });
+  assert.equal(again, "finished");
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("an opened collection look says so until it is changed (C4B)", { skip }, async () => {
+  const context = await newContext();
+  const { page, errors } = await openStudio(context, "#create");
+  const r = await page.evaluate(async () => {
+    const { App } = await import("./js/app.js");
+    const ok = (await App.page.usePreset("evening")).ok;
+    const opened = App.page.status().mode;
+    App.page.assemble({ do: "reverse", piece: App.page.modules[0].uid });
+    return { ok, opened, edited: App.page.status().mode };
+  });
+  assert.equal(r.ok, true);
+  assert.equal(r.opened, "Collection look");
+  assert.equal(r.edited, "Prepared example", "a changed look is no longer the collection's");
+  assert.deepEqual(errors, []);
+  await context.close();
+});

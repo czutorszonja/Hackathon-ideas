@@ -51,7 +51,7 @@ test("base.css declares only DM Sans, from the site's own fonts folder, with swa
 
 test("base.css holds the studio-line tokens, flat ivory ground, and no capitals or tracking", () => {
   const tokens = { ground: "#F6F2EA", "ground-2": "#ECE6DC", surface: "#FBF9F5", "surface-2": "#FFFFFF", ink: "#17161A", "ink-2": "#47443F", "ink-3": "#635E57",
-    line: "#DCD5C9", "line-strong": "#8A8378", "on-ink": "#F6F2EA", silver: "#A7ABB0", "silver-ink": "#5B6067", ok: "#1E6B4A", warn: "#805300", error: "#B3122B", "error-soft": "#F7E3E6",
+    line: "#DCD5C9", "line-strong": "#8A8378", "on-ink": "#F6F2EA", ring: "#16181C", ok: "#1E6B4A", warn: "#805300", error: "#B3122B", "error-soft": "#F7E3E6",
     stage: "#CFC9BF", "stage-2": "#B9B2A7" };
   for (const [name, hex] of Object.entries(tokens)) assert.match(MASTER, new RegExp(`--${name}: ${hex};`), `--${name}`);
   assert.match(MASTER, /--accent: var\(--ink\);/, "the Studio's accent is ink");

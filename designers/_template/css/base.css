@@ -7,11 +7,11 @@
    own stylesheet wins over it whatever its specificity: the base fills gaps, it never fights.
 
    One family, DM Sans (SIL OFL 1.1, @fontsource/dm-sans 5.1.0, files and licence in ../fonts/).
-   Colour: ivory ground, near-black ink, restrained silver; one accent per site (Studio: none,
-   ink only). WCAG 2.1 ratios on --ground / --ground-2 / white: ink 16.13 / 14.51 / 18.01;
-   ink-2 8.68 / 7.81; ink-3 5.75 / 5.18; silver-ink 5.68 / 5.11; line-strong 3.36 / 3.02 / 3.75
-   (control borders); ok 5.77, warn 5.96, error 6.19 on ground. Silver is decor only (2.07),
-   never text and never behind text. */
+   Colour: ivory ground, near-black ink and the capsule's Ink for the selection ring; one accent
+   per site (Studio: none, ink only). WCAG 2.1 ratios on --ground / --ground-2 / white: ink
+   16.13 / 14.51 / 18.01; ink-2 8.68 / 7.81; ink-3 5.75 / 5.18; ring 16.3 / 14.7 / 18.2;
+   line-strong 3.36 / 3.02 / 3.75 (control borders); ok 5.77, warn 5.96, error 6.19 on ground.
+   No metallic tones: the palette is the capsule's matte crepe (Ink, Pearl, Camel, Oxblood). */
 
 @font-face { font-family: "DM Sans"; src: url("../fonts/dm-sans-latin-400-normal.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
 @font-face { font-family: "DM Sans"; src: url("../fonts/dm-sans-latin-500-normal.woff2") format("woff2"); font-weight: 500; font-style: normal; font-display: swap; }
@@ -40,9 +40,9 @@
     --line: #DCD5C9;         /* hairline dividers, decor only */
     --line-strong: #8A8378;  /* control borders (3:1 and up) */
 
-    /* silver: the selected-piece ring, a fine rule, the active swatch ring */
-    --silver: #A7ABB0;
-    --silver-ink: #5B6067;   /* cool grey text where a silver tone must read */
+    /* the selection ring: the capsule's Ink round the selected piece and the active swatch */
+    --ring: #16181C;
+    --ring-halo: var(--surface-2);  /* the gap between a swatch and its ring */
 
     /* status */
     --ok: #1E6B4A;
@@ -50,7 +50,7 @@
     --error: #B3122B;
     --error-soft: #F7E3E6;
 
-    /* the 3D stage and the stills: a mid warm-grey field, so silver never sits on ivory */
+    /* the 3D stage and the stills: a mid warm-grey field behind the clay figure */
     --stage: #CFC9BF;
     --stage-2: #B9B2A7;
     --stage-field: linear-gradient(180deg, var(--stage), var(--stage-2));
@@ -135,7 +135,7 @@
   img { height: auto; }
   button, input, select, textarea { font: inherit; letter-spacing: inherit; }
   ::placeholder { color: var(--ink-3); opacity: 1; }
-  ::selection { background: var(--silver); color: var(--ink); }
+  ::selection { background: var(--ring); color: var(--on-ink); }
   table, .t-num { font-variant-numeric: tabular-nums; }
   [hidden] { display: none !important; }
 

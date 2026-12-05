@@ -1,13 +1,38 @@
 # Hero build: changes and deleted tests
 
-Tests are deleted only with the feature they checked (BUILD-CAPSULE §2). Each wave close appends
-the list from the package handoff notes here.
+The record of what the hero build changed on the four sites, and of every test it deleted. Tests are
+deleted only with the feature they checked (BUILD-CAPSULE §2); each wave close appends the list from
+the package handoff notes here. This file is history: it names retired features so that a reviewer
+can see where they went.
 
-## Capsule C1: Method A in, Lode out (4 Dec 2026)
+## Summary: the capsule replaces Lode (4–5 Dec 2026)
 
-The capsule (12 pieces, 47 garments, method A "tailor-hang" stage) replaces Lode. The Lode wrap,
-its wrap zip, the clasp, the baked Blender drapes and the Lode sample are gone, so the tests that
-checked only them are deleted. Their still-valid checks moved into the new tests named below.
+On 4 Dec 2026 the founder replaced the hero look, Lode (a silver one-shoulder bodice and mini with a
+chrome wrap, a wrap zip and a clasp, draped in Blender), with the **SZUGAR capsule: "12 pieces. 47
+garments."** Twelve reversible everyday pieces in matte wool crepe (Ink, Pearl, Camel; Oxblood only
+inside the waistcoat) zip and snap into 47 garments (5 top states + 7 lower states + 35 pairs). She
+compared two ways of drawing them (method A, the browser "tailor-hang"; method B, a Blender cloth
+bake) and chose the browser method: no Blender on the sites and no paid server. The Blender scripts
+stay as an offline tool in `scripts/drape-library/`.
+
+| Wave | Packages | Tests after the wave |
+|---|---|---|
+| Wave 4 (`afe8661`, the last Lode wave) | 4A prepared drape, 4B copy sweep, 4C brand guide | 853 (852 pass, 1 skipped) |
+| Capsule C1 (`9b7e728`) | C1A method A merge, stage and page de-Lode · C1B Fit Standard and drafting de-Lode · C1C Blender offline library, assembly and walkthrough de-Lode | 839 (838 pass, 1 skipped); 41 deleted, see below |
+| Capsule C2 (`1e5eb8a`) | C2A capsule geometry and the puzzle on the cloth · C2B matte crepe shading, figure, Pieces apart · C2C the puzzle in the page | 882 (881 pass, 1 skipped) |
+| Capsule C3 (`94e9ffe`) | C3A Home, How it works, Collection, stills · C3B assistant, walkthrough, knowledge · C3C Pipacs, Kavics, The Remnant Room | 906 (905 pass, 1 skipped) |
+| Capsule C4 | C4A garment and stage tune · C4B copy and UX pass · C4C brand guide and docs | 925 (924 pass, 1 skipped) |
+
+The one skipped test needs a local Fashionpedia file (`FASHIONPEDIA_JSON`).
+
+## Deleted tests
+
+Only wave C1 deleted test files. The Lode wrap, its wrap zip, the clasp, the baked Blender drapes and
+the Lode sample were deleted in C1, so the tests that checked only them went with them; their
+still-valid checks moved into the new tests named below. Waves C2, C3 and C4 deleted no
+test (C2C deleted the script `scripts/render-method-a.cjs`, folded into the check-sheet renderer;
+it had no test). Every other Lode case in a kept file was rewritten on capsule fixtures, never
+dropped: for example the design-ui "Lode lookbook (4A)" case became "the capsule lookbook".
 
 | Package | Deleted test file | Tests | Reason |
 |---|---|---|---|
@@ -18,14 +43,115 @@ checked only them are deleted. Their still-valid checks moved into the new tests
 | C1C | `scripts/tests/drape-hash.test.mjs` | 2 | Re-export hashes of the Lode drapes: the drape outputs and their manifest are deleted. |
 | C1C | `scripts/tests/drape-manifest.test.mjs` | 4 | The Lode drape manifest, shipped GLBs and QA gates: deleted with the outputs. The offline library is checked by the new `scripts/tests/drape-library.test.mjs` (7 tests). |
 
-Deleted: 41 tests in 6 files. Added: `capsule.test.mjs`, `standard-capsule.test.mjs`,
-`drape-library.test.mjs`; the assembly, assemble-actions, sample-walkthrough, pieces-panel and
-creator-browser tests were rewritten on capsule fixtures with more assertions than before.
+Deleted: **41 tests in 6 files**, all in C1. Added in C1: `capsule.test.mjs`,
+`standard-capsule.test.mjs`, `drape-library.test.mjs`; the assembly, assemble-actions,
+sample-walkthrough, pieces-panel and creator-browser tests were rewritten on capsule fixtures with
+more assertions than before (assembly 119 → 157 asserts, assemble-actions 65 → 82,
+sample-walkthrough 99 → 150, pieces-panel 70 → 81, creator-browser 56 → 65). Added later:
+`capsule-geometry`, `tailor-hang`, `capsule-shading`, `explode`, `naming` (C2), `home-capsule`,
+`demo-route` (C3), `scripts/tests/style-rules.test.mjs` (C4B).
 
-Behaviour changes:
-- Fit Standard: three joins only (skirt length at 36 cm below the waist, trouser leg, sleeve); the
-  wrap zip, the wrap-extension kind and the skirt base's optional join are gone (all four copies).
-- The 3D skirt join reads the Standard (`JOINS['skirt-length'].distanceBelowWaistCm`).
-- Swapping a top for one without a sleeve zip (crew top to waistcoat) takes the sleeves off to
-  Can attach and says so; a restored or opened look keeps every shelf piece (up to 16).
-- `scripts/drape/` became the offline-only `scripts/drape-library/` (never loaded by a site).
+## Fit Standard 0.2: the wrap zip removed, the skirt join at 36 cm
+
+In one change to all four copies (`standard/szugar-fit-standard.js`, `studio/js/standard.js`,
+`designers/{pipacs,kavics}/js/standard.js`, still byte-identical), C1B:
+
+- removed `JOINS['wrap-zip']`, `WRAP_ZIP_FORMULA`, the `wrap-extension` module kind, the skirt
+  base's `optionalJoins` and the sided branch of `canJoin`. The Standard has **three joins**: skirt
+  length, trouser leg and sleeve. Wave 1 had added `wrap-zip` to the partner shops' join enum (it is
+  read from the Standard's `JOINS`); that enum has the three joins again, and the partner Fit
+  Standard pages show three rows.
+- moved the **skirt-length join to 36 cm** below the waistline (from 30), with the line "Horizontal,
+  36 cm below the waistline (the skirt base is a mini).", so the pattern matches the mini the
+  founder approved in method A. The join circumference (hip + 10 cm) does not depend on the
+  distance, so band rings are unchanged; the knee and midi lengths keep their hems at the same
+  height and size (`SKIRT_DEFAULTS.length.flareFromCm` 30). The 3D skirt join reads the Standard
+  (`JOINS['skirt-length'].distanceBelowWaistCm`); the duplicate constant in `garment-mesh.js` is gone.
+- kept `WAIST_LAP`, `ADJUSTERS` (waist tabs, side lacing), the fit bands, the six kinds and
+  `STANDARD_VERSION` **"0.2"**: 0.2 never shipped on `main` (which has 0.1), so 0.2 is simply defined
+  without the wrap zip. Partner catalogues say `standardVersion: "0.2"`.
+- deleted the wrap drafter (`studio/js/garments/wrap.js`) and the wrap-zip line of the skirt
+  drafter, keeping the gather fix and the optional lip hem; regenerated the design fixtures.
+
+## Renamed and removed copy
+
+**Wave 4 (4B, still in place):** the Ask heading and its one-line intro, the privacy line ("Photos
+stay in this tab. Saved looks stay in this browser."), the empty states, the pattern line ("Patterns
+ready for 3 of 4 pieces"), the "Ready-made look" status for a look built from a preset, the bag
+wording, the partner fit line and assistant names, and the renamed creator controls.
+
+**The capsule (C1–C4):**
+
+| Before | Now | Where |
+|---|---|---|
+| The Lode hero line, "Create a look" and "Try a sample brief" on Home | "12 pieces. 47 garments.", "Try the sample", "See all 47" | Studio Home (C3A); "Try a sample brief" stays in the creator's brief |
+| "Same wrap, second face" | "Same piece, second face."; and "Same mini, new length.", "Same shorts, new legs.", "Same top, new sleeves." | `studio/js/copy.js` (C2C) |
+| "See the clasp", the clasp row, "Fullness: Shallow · Deep", the wrap hotspot | removed; the hotspot is the generic join anchor of a shelf piece | Studio stage and Pieces (C1A) |
+| Compare labels naming Lode states | "Before" / "After" | Compare (C1A) |
+| The wrap and side refusals | "The waistcoat has no sleeve zip. The crew top does."; "The mini is already on. Swap it instead." (names the pieces) | `REFUSE` in `copy.js` (C2C) |
+| The look name fixed at the sample's name | the worn garment's name by the naming rule ("Tee + mini", "Long-sleeve midi dress", "Top + lower"), and the counter "N of 12 pieces worn · M of 47 found" | `lookName`, `COUNTER` (C2C) |
+| "Black face", "0.8 m of Black" | "Ink face", "0.8 m of Ink" (the agent's colour id stays `black`) | `shownColour` in `copy.js` (C4B) |
+| "Prepared example" kept after a collection look was opened | "Collection look" until the look is changed | look card status (C4B) |
+| "Chrome column" (a legacy preset) | "Column maxi" | `config.js` (C4B) |
+| "statement" face wording (side labels, the reversible fact, the Remnant Room's pairs) | plain faces; pairs read out / in | Studio (C4B), The Remnant Room (C3C) |
+| Orbit as the featured look; the six looks Orbit, Comet, Pleat static, Meridian, Half-moon, Fault line | the Sleeveless wide-leg jumpsuit; the six capsule looks Tee + mini, Long-sleeve midi dress, Waistcoat + pencil skirt, Elbow-sleeve top + slim trousers, Sleeveless wide-leg jumpsuit, Bell-sleeve top + bermudas | Home, `PRESETS`, `studio/collection/` (C3A) |
+| The assistant's "asymmetric wrap maxi with one bare shoulder" example | "Swap my skirt for trousers, then make them wide-leg." | `studio/szugar_studio.hocon` (C3B) |
+| The partner print filter, "Zips onto any …" shown beside the capsule tag | the Colour filter; the capsule tag ("Fits the SZUGAR capsule: zips onto your crew top's cap") until a band is chosen | partner template (C3C, C4B) |
+| "silver" selection ring, `--chrome`, `--gold`, `--holo-line` | the Ink `--ring` (`--ring-halo` for its gap); the others deleted | the five `base.css` copies and `studio/styles.css` (C4B) |
+
+## The partner catalogue re-cut (C3C)
+
+Both designer shops became independent makers of capsule add-ons, cut exactly as the capsule's
+pieces (`cut` in each `js/catalogue.js`, checked against `studio/js/capsule.js`), in the capsule's
+matte wool crepe; partner colourways are never counted in the 47.
+
+- **SZUGAR × Pipacs**: 5 pieces, the sleeves: long, elbow and bell in Pearl / Ink, plus Camel / Ink
+  elbow and bell sleeves.
+- **SZUGAR × Kavics**: 7 pieces, the legs and lengths: knee legs, slim ankle legs, wide legs, knee
+  length and midi length in Ink / Camel, plus Camel / Pearl wide legs and midi length.
+- Removed from both: the liquid thorn, liquid chrome, mercury and pearl holo pieces, the gauntlets,
+  the parachute pieces, the bell-bottoms, the signal / lilac / ice reverses, and the four
+  pre-rendered print swatch images. Each card now shows the piece on the Studio's clay figure
+  (`brand/pieces/`, 24 WebP files from the rewritten `scripts/render-pieces.cjs`).
+- Partner instructions shrank: Pipacs 4,965 → 4,896 characters, Kavics 4,963 → 4,913.
+- **The Remnant Room**: 25 fabrics → 15. First come `wool-crepe` (Ink, Pearl, Camel, 240 gsm) and
+  `oxblood-crepe` (a 1.2 m Oxblood remnant of the same cloth), each card saying what one face cuts,
+  from `CAPSULE_CUTS` (metres from the drafted patterns: crew top 0.9, waistcoat 0.9, long sleeves
+  0.7, elbow 0.5, bell 0.6, mini 1.0, knee length 0.5, midi 1.1, shorts 1.0, knee legs 0.7, slim
+  and wide legs 1.5). The reversible pairs are the capsule's face pairs (Pearl–Ink, Ink–Camel,
+  Camel–Oxblood). Removed: `holo-pu`, `reflect-twill`, `silver-mesh`, `mercury-satin`,
+  `iris-organza`, `clear-tpu`, `thorn-foil`, `liquid-lame`, `matte-satin` and `satin-twill`, with
+  their swatches and the two thorn swatch images. Instructions
+  3,927 → 3,916 characters.
+
+## Other behaviour changes
+
+- **C1.** Swapping a top for one without a sleeve zip (crew top to waistcoat) takes the sleeves off
+  to Can attach and says so; a restored or opened look keeps every shelf piece (up to 16).
+  `scripts/drape/` became the offline-only `scripts/drape-library/` (never loaded by a site; the Lode
+  drapes, the clasp model, `drapes.json` and `docs/hero/drape/` are deleted). `?sample=capsule` is
+  the sample; `?sample=hero` and `?sample=1` are aliases.
+- **C2.** The capsule draw path (method A's tailoring) is on whenever every worn piece is a capsule
+  piece. Every join carries a thin tonal zip tape and pull; the mini and the shorts show their waist
+  tabs; the side lacing shows only in its close-up. **Pieces apart** opens the look on the stage
+  (sleeves 6 cm out, lengths and legs 8 cm down, the top 4 cm up). Attach, remove and swap slide the
+  piece along its join with a zip highlight (highlight only under reduced motion). Matte crepe
+  shading (micro and fold normals, soft ambient occlusion), the warm clay figure (#7E6A5E) with a
+  rounder shoulder, and richer stage colours. Shelf rows: Tops, Sleeves, Skirt lengths, Shorts and
+  legs, with Attach, Swap or "Needs the …". Removing a base takes its extensions with it.
+- **C3.** Home, How it works and the collection are the capsule's (nine-still hero loop, the 47
+  garments as a chart, the flat lay of the twelve pieces); the old six look pages, their stills and
+  every Lode still are deleted. The assistant's preset enum is the six capsule ids (plus three
+  legacy outfits); a new shape is remove then attach, in separate calls; Studio instructions 4,928
+  characters, first call 15,636 (margin 364). The no-key walkthrough
+  (`studio/samples/capsule-walkthrough.json`) answers the demo's sentences, including the honest
+  refusal "put the sleeves on the waistcoat".
+- **C4A.** Wide and knee legs part from the fork as two pressed tubes (the wide hem falls inside the
+  hip, from the thigh); the capsule figure and bodice sit on a round shoulder line; zip tapes are
+  drawn 6 L* off their face (darker on Pearl and Camel, lighter on Ink and Oxblood); stage Camel
+  `#A28467`, Oxblood `#432628`; waist tabs follow buttons 1-3, the lacing opens with the fit gap;
+  in Pieces apart each sleeve parts along its own arm. The capsule test "the wide legs meet flat at
+  the centre" now asserts the parted legs instead (behaviour changed on purpose).
+- **C4B.** A bare `#create` opens Tee + mini on the capsule draw path; a Reverse while Matte is on
+  switches to Finished and says why; the partner back link drops `?look=` once a face differs; no
+  uppercase rules or positive tracking in any stylesheet; only DM Sans in the `fonts/` folders.

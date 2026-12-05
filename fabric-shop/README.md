@@ -4,8 +4,9 @@ The SZUGAR collective's deadstock fabric supplier, made up for the demo
 (catalogue, bag, demo checkout) with an assistant built into the page. Every
 fabric is rescued end-of-roll or mill surplus with a (fictional) origin note, and
 each colour's metres are all there is of that lot: never restocked. The grid opens on
-the SZUGAR capsule's cloth, matte wool crepe in Ink, Pearl and Camel, and an Oxblood
-crepe remnant for the waistcoat's reverse. Each of those cards says what it cuts ("0.9 m:
+the cloth of the SZUGAR capsule (12 reversible pieces that make 47 garments, in the Studio):
+matte wool crepe in Ink, Pearl and Camel, and an Oxblood crepe remnant for the waistcoat's
+reverse, in the same colours and hexes as the Studio's pieces. Each of those cards says what it cuts ("0.9 m:
 one crew top"), from `CAPSULE_CUTS` in `js/catalog.js`: the metres per face of every
 capsule piece, worked out once from the Studio's drafted patterns (`estimateFabric`, every
 band, the largest lay kept) and pasted in as data. Reversible pairs (one crepe for each
@@ -124,7 +125,7 @@ After changing the `.hocon` or the manifest, run the build without `--check`.
 
 ## Files
 
-- `index.html`, `styles.css` (assistant styles at the end), `favicon.svg`, with the shared `css/base.css` and `js/ux.js`. The page opens on the fabric: the search, "More filters" and six quick chips (Reversible pairs, Crepe, Cotton, Denim, Silk, Velvet), then the grid, where each card shows the swatch, name, price per metre, width and weight before anything else, then, on the capsule crepes, what one face cuts; origin and uses are under "Origin and uses". The bag (`#basket`) holds the "Check out" button, which opens the demo checkout; Ask in the header opens the assistant as a sheet. The look is cool and quiet: ivory ground, slate ink, one slate accent, and CSS-only swatches for each weave (plain, twill, crepe, sheen, ripstop).
+- `index.html`, `styles.css` (assistant styles at the end), `favicon.svg`, with the shared `css/base.css` and `js/ux.js`. The page opens on the fabric: the search, "More filters" and six quick chips (Reversible pairs, Crepe, Cotton, Denim, Silk, Velvet), then the grid, where each card shows the swatch, name, price per metre, width and weight before anything else, then, on the capsule crepes, what one face cuts; origin and uses are under "Origin and uses". The bag (`#basket`) holds the "Check out" button, which opens the demo checkout; Ask in the header opens the assistant as a sheet. The look is cool and quiet, as `docs/brand.md` sets it for every SZUGAR site: ivory ground, ink type in DM Sans, one slate accent (`#2C3A45`, also the manifest's `theme.primary`), and CSS-only swatches for each weave (plain, twill, crepe, sheen, ripstop), so the cloth carries the colour. The favicon is the shop's own spool glyph, not a SZUGAR mark.
 - `fonts/`: DM Sans for all text (self-hosted, SIL Open Font License, see `fonts/README.md`).
 - `js/catalog.js`: `FABRICS` (with `origin`, and `cuts` on the capsule crepes), `REVERSIBLE_PAIRS`, `CAPSULE_CUTS`, `GOOD_FOR_LABELS`, `SHOP` (with `deadstock`, `charityTrims`, `collective`). `js/shop.js`: `ShopPage` (`App.page`), the page view and bag links (`#basket=`).
 - `site.js`: boots the assistant and shows the order dialog. `site-actions.js`: the actions above.
