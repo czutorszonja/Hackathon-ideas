@@ -72,7 +72,7 @@
 .g47 { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 3px; margin-inline: -3px; }
 .g47 th, .g47 td { padding: 0; vertical-align: top; font-weight: inherit; text-align: start; }
 .g47-corner { vertical-align: middle !important; }
-.g47-corner span { display: block; font-size: var(--fs-small); font-weight: 600; line-height: 1.2; color: var(--ink); text-align: center; }
+.g47-corner span { display: block; font-size: var(--fs-small); font-weight: 600; line-height: 1.2; text-wrap: balance; color: var(--ink); text-align: center; }
 .g47-cell { display: grid; gap: var(--space-1); width: 100%; margin: 0; padding: 0; border: 0; border-radius: 6px; background: none; color: var(--ink); font: inherit; text-align: start; cursor: pointer; }
 .g47-cell img { display: block; width: 100%; height: auto; aspect-ratio: 2 / 3; border-radius: 6px; background: var(--stage-field); }
 .g47 th .g47-cell img { background: var(--ground-2); }
@@ -181,3 +181,5 @@
 .footer-more > .more__sum { color: var(--ink); font-weight: 500; }
 .footer-more > p { margin: 0 0 var(--space-3); }
 .footer-small { font-size: var(--fs-small); color: var(--ink-3); }
+/* the 47's names keep each hyphenated word whole where the cells are wide enough (views.js wraps them) */
+@media (min-width: 820px) { .g47-name .nw { white-space: nowrap; } }

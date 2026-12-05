@@ -30,6 +30,7 @@ const SH_YS = 1.5; const SH_RC = 8; const SH_WALL = 6; const SH_CLEAR = 0.7; // 
 const FLUSH_FADE_FROM = 1; const FLUSH_FADE_CM = 6; // (CFA) the crown flush fades out over these cm past the shoulder point
 const CAP_DOME_BARE = 1.3; // (CFA) the crew top worn alone: a lower dome over the shoulder (2.2 peaked like a small puff)
 const BODICE_UNDER_CAP_CM = 1.2; // (CFA) the bodice reaches this far in under a flush cap (no slot at the shoulder)
+const SEAM_TOP_DY_CM = 0; // (FU2A) above the arm's axis the bodice runs on to the cap seam (fBodice)
 const ANKLE_DROP_CM = 3; // (capsule proofs) legLayout: an ankle hem this far below the instep's top
 // The capsule cut (BUILD-CAPSULE §1.9 #5; the function keeps its method-A name setProofCut): the
 // capsule draw path, on while every piece on the figure is a capsule piece (app.js commit). Off,
@@ -2594,7 +2595,7 @@ function flushCrown(rows, cols, fit, lift, weightOf = null) {
  * (its neighbours are taken past the pair), so the seam stays closed.
  */
 const CROWN_SMOOTH_ITERS = 14;
-const ROOT_SETTLE_CM = 2; const ROOT_UNDER_CM = 0.35; // (FU1A) the cap's root runs under the bodice, rising over these cm past the seam
+const ROOT_SETTLE_CM = 0.8; const ROOT_UNDER_CM = 0.35; const ROOT_SMOOTH_ITERS = 4; // (FU1A) the cap's root runs under the bodice, rising over these cm past the seam
 const SEAM_PAST_SP_CM = 1.0; const SEAM_OVER_CM = 0.6; const CROWN_OVER_BODICE_CM = 0.08; // (FU1A) the crown at the bodice's own level: no step at the seam
 function smoothCapCrown(rows, cols, gaps, wOf, iters) {
   const n = rows.length; if (n < 3) return;
@@ -3563,6 +3564,10 @@ function buildBodice(draft, fit, ctx) {
           row[3 * j] = q[0] + d[0] * mv; row[3 * j + 1] = q[1] + d[1] * mv; row[3 * j + 2] = q[2] + d[2] * mv;
         }
       }
+      // (FU2A) the settle moves each root vertex in by its own amount, which creased the root ring
+      // over itself at the front of the armhole (a back face showing as a dark tick there): a light
+      // Taubin pass over the root rows takes the crease out
+      if (LID) smoothCapCrown(capRows, capCols, capGaps, (i) => (capT[i] >= tJ - 3 ? 0 : 1 - smooth01((capT[i] - tSeam) / (ROOT_SETTLE_CM + 1))), ROOT_SMOOTH_ITERS);
     }
   }
   // (C4A) a flush cap's top seam stays closed: the crown and the clearance passes can part its two
@@ -3674,7 +3679,11 @@ function buildBodice(draft, fit, ctx) {
     const c = capRadiusAt([x, y, z]);
     // (CFA) under a flush cap the bodice runs on BODICE_UNDER_CAP_CM beneath it, so where the laid-back
     // crown leaves the old cut edge uncovered the slot shows the bodice's own cloth, never the inside
-    if (c && c.R > 0) f = Math.max(f, c.R - c.r - (flushHead ? BODICE_UNDER_CAP_CM : 0.05));
+    // (FU2A) ... but over the top of the shoulder a flush cap's bodice runs on to the seam: cut back
+    // here it ended 2-3 cm short of the seam and the cap's root lid showed through as a dark slot
+    // at the shoulder (front, three-quarter and side views)
+    const toSeam = flushHead && fit.armPath && c && Number.isFinite(c.t) && c.t < tSeam && c.dy > SEAM_TOP_DY_CM;
+    if (c && c.R > 0 && !toSeam) f = Math.max(f, c.R - c.r - (flushHead ? BODICE_UNDER_CAP_CM : 0.05));
     // (FU1A) a flush cap and the bodice lay nearly on one surface over the shoulder, so neither was
     // reliably on top (shards, a peak and notches along the seam). The layers are now set: the
     // bodice ends at a clean armhole seam (a plane across the arm at tSeam) over the cap's root, and
@@ -3698,7 +3707,10 @@ function buildBodice(draft, fit, ctx) {
   };
   const bodicePart0 = clipPart(surface, fBodice);
   // (luxe display: slivers of cloth the cuts leave cut off from the bodice, under an arm, go)
-  const bodicePart = LUX ? smoothCutEdges(dropIslands(bodicePart0, 0.04)) : bodicePart0;
+  // (FU2A) a flush cap top: the closed shoulder seam split is welded first (each coincident pair
+  // above the armpit shares one vertex), so the neckline's cut edge runs on across the neck point:
+  // split there it was two edges that each stopped short, with a dark V notch between their ends
+  const bodicePart = LUX ? smoothCutEdges(flushHead ? weldCoincident(dropIslands(bodicePart0, 0.04), (x, y) => y > fit.armpitY && Math.abs(x) > 2) : dropIslands(bodicePart0, 0.04)) : bodicePart0;
   // the zip: centre front, or centre back for a back-zip design
   const cf = DZ && DZ.closure === 'back-zip' ? 0 : cols / 2;
   const seamPts = rowsW.map((r) => [r[3 * cf], r[3 * cf + 1], r[3 * cf + 2]]).filter((p) => fBodice(p[0], p[1], p[2]) < -0.3);
@@ -3713,8 +3725,13 @@ function buildBodice(draft, fit, ctx) {
   // rolled edge in both displays, drawn as the edge band (BUILD C1 group 1, always side 1), so no
   // reverse face shows along it from either side
   const cleanEdge = s3.edges === 'clean';
+  // (FU2A) the cut edge's vertices smoothed by smoothCutEdges can sit a little off fOpen = 0; at the
+  // neck point the shoulder seam's split made them do so by more than 0.15 (and neck.f is clamped
+  // there), so the rolled edge stopped 0.7 cm short of the seam on each side and left a dark V notch
+  // (a flush cap only: every cut edge near the neck point is the neckline's)
+  const OPEN_EDGE_TOL = flushHead ? 0.6 : 0.15;
   if (DZ) {
-    const st = edgeStrip(bodicePart, { keep: (x, y, z) => Math.abs(fOpen(x, y, z)) < 0.15 && !(seamless && y < fit.waistY + 0.6), ...(LUX || cleanEdge ? { roll: 0.24, outer: !cleanEdge } : {}) });
+    const st = edgeStrip(bodicePart, { keep: (x, y, z) => (Math.abs(fOpen(x, y, z)) < OPEN_EDGE_TOL || (flushHead && y > fit.neckBaseY - 3 && Math.abs(x) < 10)) && !(seamless && y < fit.waistY + 0.6), ...(LUX || cleanEdge ? { roll: 0.24, outer: !cleanEdge } : {}) });
     if (st) { if (cleanEdge) st.band = true; parts.push(st); }
   } // (round 3: luxe, a rolled edge)
   if (!bare[1]) parts.push(capR);
@@ -4299,6 +4316,37 @@ function symmetricCut(DZ, neck) {
  * part's boundary moves towards the mean of its two neighbours along the edge (Taubin lambda/mu, so
  * the edge does not shrink); corners (a turn over 35 degrees: a scoop starting, a V) stay put.
  */
+/**
+ * (FU2A) Weld a part's coincident vertex pairs (a closed split seam) where where(x, y, z): the
+ * triangles of the later copy use the earlier one, which takes the mean normal and the cut flag of
+ * either. The part is changed in place and returned; unused copies stay (they are not drawn).
+ */
+function weldCoincident(part, where) {
+  const P = part.positions; const N = part.normals; const I = part.indices; const cut = part.cut;
+  if (!I || !I.length) return part;
+  const nV = P.length / 3; const seen = new Map(); const to = new Int32Array(nV).fill(-1);
+  for (let v = 0; v < nV; v++) {
+    const x = P[3 * v]; const y = P[3 * v + 1]; const z = P[3 * v + 2];
+    if (!where(x, y, z)) continue;
+    const k = `${Math.round(x * 2000)},${Math.round(y * 2000)},${Math.round(z * 2000)}`;
+    const w = seen.get(k);
+    if (w === undefined) { seen.set(k, v); continue; }
+    to[v] = w;
+    const a = 3 * w; const b = 3 * v; const nx = N[a] + N[b]; const ny = N[a + 1] + N[b + 1]; const nz = N[a + 2] + N[b + 2]; const l = Math.hypot(nx, ny, nz);
+    if (l > 0.2) { N[a] = nx / l; N[a + 1] = ny / l; N[a + 2] = nz / l; }
+    if (cut && cut[v]) cut[w] = 1;
+  }
+  let n = 0;
+  for (let i = 0; i < I.length; i++) if (to[I[i]] >= 0) { I[i] = to[I[i]]; n++; }
+  if (n) {
+    // a triangle that collapsed onto a welded pair goes
+    const out = [];
+    for (let t = 0; t < I.length; t += 3) if (I[t] !== I[t + 1] && I[t + 1] !== I[t + 2] && I[t] !== I[t + 2]) out.push(I[t], I[t + 1], I[t + 2]);
+    part.indices = Array.isArray(I) ? out : (I.constructor === Uint32Array ? Uint32Array.from(out) : out);
+  }
+  return part;
+}
+
 function smoothCutEdges(part, iters = 6) {
   const P = part.positions; const I = part.indices; const cut = part.cut;
   if (!cut || !I || !I.length) return part;
@@ -5407,7 +5455,29 @@ function inwardHemOn(m, g) {
  */
 // (FU1A) cloth over the round line is eased onto [LINE, LINE + EASE) cm proud of it (order kept), so it
 // never sits more than 0.9 cm proud (was laid flat at 0.75)
-const SHOULDER_LINE_CM = 0.45; const SHOULDER_EASE_CM = 0.45;
+const SHOULDER_LINE_CM = 0.15; const SHOULDER_EASE_CM = 0.15;
+// (FU2A) the round line moves each vertex along the line's normal by its own amount, which folded a
+// row over its neighbour here and there near the seam (a back face showing as a dark tick at the cap's
+// front in the hanging pose): the moved cloth is relaxed (Taubin, interior vertices only, edges kept)
+const SHOULDER_RELAX_ITERS = 3;
+function relaxMoved(mesh, mask, iters) {
+  const P = mesh.positions; const I = mesh.indices; const nV = P.length / 3;
+  const use = new Map(); const key = (a, b) => (a < b ? a * 4194304 + b : b * 4194304 + a);
+  for (let t = 0; t < I.length; t += 3) for (let e = 0; e < 3; e++) { const k = key(I[t + e], I[t + ((e + 1) % 3)]); use.set(k, (use.get(k) || 0) + 1); }
+  const edge = new Uint8Array(nV); const nb = Array.from({ length: nV }, () => null);
+  for (const [k, c] of use) {
+    const a = Math.floor(k / 4194304); const b = k % 4194304;
+    if (c === 1) { edge[a] = 1; edge[b] = 1; }
+    if (mask[a] || mask[b]) { (nb[a] || (nb[a] = [])).push(b); (nb[b] || (nb[b] = [])).push(a); }
+  }
+  const vs = []; for (let v = 0; v < nV; v++) if (mask[v] && !edge[v] && nb[v] && nb[v].length >= 3) vs.push(v);
+  const tmp = new Float64Array(vs.length * 3);
+  const step = (lam) => {
+    vs.forEach((v, q) => { const n = nb[v]; let x = 0; let y = 0; let z = 0; for (const w of n) { x += P[3 * w]; y += P[3 * w + 1]; z += P[3 * w + 2]; } x /= n.length; y /= n.length; z /= n.length; tmp[3 * q] = P[3 * v] + lam * (x - P[3 * v]); tmp[3 * q + 1] = P[3 * v + 1] + lam * (y - P[3 * v + 1]); tmp[3 * q + 2] = P[3 * v + 2] + lam * (z - P[3 * v + 2]); });
+    vs.forEach((v, q) => { P[3 * v] = tmp[3 * q]; P[3 * v + 1] = tmp[3 * q + 1]; P[3 * v + 2] = tmp[3 * q + 2]; });
+  };
+  for (let it = 0; it < iters; it++) { step(0.5); step(-0.53); }
+}
 function roundShoulders(m, fit) {
   const sr = fit.profile && fit.profile.shoulderRound;
   if (!m || !sr) return;
@@ -5433,6 +5503,7 @@ function roundShoulders(m, fit) {
   const mask = new Uint8Array(m.mesh.positions.length / 3);
   if (!move(m.mesh.positions, mask)) return;
   for (const t of Object.values(m.trims || {})) if (t && t.positions) move(t.positions, null);
+  relaxMoved(m.mesh, mask, SHOULDER_RELAX_ITERS);
   // the moved cloth and a ring of its neighbours take their normals again
   // (CFA: two rings, so the crown's normals turn smoothly into the cloth round it: no flat lit plate)
   const I = m.mesh.indices; let near = mask.slice();

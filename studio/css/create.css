@@ -136,7 +136,7 @@ main:focus { outline: none; }
 .lc-status { margin: 0; color: var(--ink-2); font-size: var(--fs-small); }
 .lc-status b { font-weight: 600; color: var(--ink); }
 .lc-looks { position: relative; }
-.lc-looks > summary { list-style: none; display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px; color: var(--ink); font-weight: 500; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+.lc-looks > summary { list-style: none; display: inline-flex; white-space: nowrap; align-items: center; min-height: 44px; padding: 0 4px; color: var(--ink); font-weight: 500; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
 .lc-looks > summary::-webkit-details-marker { display: none; }
 .lc-looks-body { position: absolute; right: 0; top: 100%; z-index: 5; display: grid; gap: 2px; min-width: 240px; max-height: 60svh; overflow: auto; padding: 8px; background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--r-card); box-shadow: var(--shadow-sheet); }
 .lc-looks-body h4 { margin: 6px 6px 2px; font-size: var(--fs-small); font-weight: 600; color: var(--ink-2); }
@@ -238,6 +238,7 @@ main:focus { outline: none; }
 .shelf-row .pc-why { flex: 1 1 100%; padding-left: 12px; }
 .shelf-fold > summary { display: flex; align-items: center; min-height: 40px; padding: 0 4px; color: var(--ink-2); font-size: var(--fs-small); cursor: pointer; list-style: none; }
 .shelf-fold > summary::-webkit-details-marker { display: none; }
+.shelf-fold-n { white-space: pre; } /* keeps the space before " · 2" in the flex summary */
 .shelf-fold > summary::before { content: ""; width: 6px; height: 6px; margin-right: 10px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(-45deg); transition: transform .15s; }
 .shelf-fold[open] > summary::before { transform: rotate(45deg); }
 .shelf-fold .shelf-pick { border-style: dotted; color: var(--ink-2); }
@@ -349,3 +350,5 @@ main:focus { outline: none; }
   :root:not([data-theme="light"]) .composer, :root:not([data-theme="light"]) .pc-pick { background: var(--surface-2); }
 }
 .pc-sep { margin: 0 .4em; color: var(--ink-3); }
+/* garment names keep each hyphenated word whole ("Long-sleeve wide-leg jumpsuit", never "wide- / leg") */
+.lc-name .nw, #stage-garment .nw { white-space: nowrap; }

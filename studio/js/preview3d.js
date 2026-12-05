@@ -797,16 +797,20 @@ function clampDelta(d) { return THREE.MathUtils.clamp(Number(d) || 0, -30, 30); 
  * figure (ensureFigureAttributes); a geometry without them falls back to 1 (SZ_FIG_AO undefined).
  */
 const FIG_BOUNCE = 0.3; // (FU1A) the up-bounce on the figure's downward faces, as a share of its albedo
+// (FU2A) the head's lowest diffuse light, as a share of its albedo (the lit neck's level): under the
+// jaw and at the back of the head the light is raised to it, so the head reads one even clay tone
+const FIG_HEAD_MIN = 1.12;
 function figureShader(mat) {
-  mat.defines = { ...(mat.defines || {}), SZ_FIG_AO: '', SZ_GESSO: '', FIG_BOUNCE: FIG_BOUNCE.toFixed(3) };
+  mat.defines = { ...(mat.defines || {}), SZ_FIG_AO: '', SZ_GESSO: '', FIG_BOUNCE: FIG_BOUNCE.toFixed(3), FIG_HEAD_MIN: FIG_HEAD_MIN.toFixed(3) };
   mat.onBeforeCompile = (shader) => {
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute float aoShade;\nattribute float ringShade;\nvarying float vSzAo;\nvarying vec3 vSzObj;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\n  vSzAo = aoShade * ringShade;\n  vSzObj = position;');
+      .replace('#include <common>', '#include <common>\nattribute float aoShade;\nattribute float ringShade;\nattribute float headLift;\nvarying float vSzAo;\nvarying float vSzHead;\nvarying vec3 vSzObj;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\n  vSzAo = aoShade * ringShade;\n  vSzHead = headLift;\n  vSzObj = position;');
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', [
         '#include <common>',
         'varying float vSzAo;',
+        'varying float vSzHead;',
         'varying vec3 vSzObj;',
         'float szH3( vec3 p ) { p = fract( p * 0.3183099 + 0.1 ); p *= 17.0; return fract( p.x * p.y * p.z * ( p.x + p.y + p.z ) ); }',
         'float szN3( vec3 x ) { vec3 i = floor( x ); vec3 f = fract( x ); f = f * f * ( 3.0 - 2.0 * f );',
@@ -844,11 +848,14 @@ function figureShader(mat) {
         // jaw, the skull's underside) is lit softly instead of falling to a dark band (a hood)
         '    vec3 szWn = inverseTransformDirection( normal, viewMatrix );',
         '    reflectedLight.indirectDiffuse += material.diffuseColor * FIG_BOUNCE * smoothstep( 0.05, 0.85, - szWn.y );',
+        // (FU2A) the head never falls below the neck's light (no chin band, no hood, no step at the neck)
+        '    vec3 szTot = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse;',
+        '    reflectedLight.indirectDiffuse += clamp( vSzHead, 0.0, 1.0 ) * max( vec3( 0.0 ), material.diffuseColor * FIG_HEAD_MIN - szTot );',
         '  }',
         '#endif',
       ].join('\n'));
   };
-  mat.customProgramCacheKey = () => 'szugar-figure-ao-gesso';
+  mat.customProgramCacheKey = () => 'szugar-figure-ao-gesso-head';
   return mat;
 }
 
@@ -864,6 +871,9 @@ function ensureFigureAttributes(geo) {
     const a = geo.attributes[name];
     if (!a || a.count !== n) geo.setAttribute(name, new THREE.BufferAttribute(new Float32Array(n).fill(1), 1));
   }
+  // (FU2A) the head's even-light mask (mannequin.js figureHeadLift); none: no lift
+  const h = geo.attributes.headLift;
+  if (!h || h.count !== n) geo.setAttribute('headLift', new THREE.BufferAttribute(new Float32Array(n), 1));
 }
 
 /**

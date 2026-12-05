@@ -6,7 +6,7 @@
 // Make this look), "See lookbook" and the brief with the credits.
 // A compact copy (#look-mini) is kept in the Ask section; the open Ask sheet shows only the chat (ask.css).
 // Presentation only: it reads App.page and calls its operations. Browser only (view.js starts it).
-import { el, reducedMotion } from "./design-dock.js";
+import { el, keepWords, reducedMotion } from "./design-dock.js";
 import { DESIGN_CREDITS } from "./app.js";
 import { STATUS, patternLine } from "./copy.js";
 
@@ -26,6 +26,21 @@ export function lookName(name) {
   const t = String(name || "").trim();
   if (!t) return "";
   return t === t.toUpperCase() ? t.charAt(0) + t.slice(1).toLowerCase() : t.charAt(0).toUpperCase() + t.slice(1);
+}
+
+/**
+ * "Made in this tab" lists each look once: the same id or the same name (the prepared example made
+ * twice is two "Tee + mini" looks) shows one button, the current look's when it is one of them,
+ * otherwise the latest. The order of first appearance is kept.
+ */
+export function madeInTab(history, currentId = null) {
+  const keep = new Map();
+  for (const h of history) {
+    const k = h.name.toLowerCase();
+    const had = keep.get(k);
+    if (!had || (had.id !== currentId && (h.id === currentId || h.id !== had.id))) keep.set(k, { ...h, at: had ? had.at : keep.size });
+  }
+  return [...keep.values()].sort((a, b) => a.at - b.at).map(({ id, name }) => ({ id, name }));
 }
 
 /** The status line when the page has no status(): "Your design · Sample figure" and the like. */
@@ -140,14 +155,14 @@ export class LookCard {
     const cur = typeof this.page.currentLook === "function" ? this.page.currentLook() : null;
     const look = cur ? cur.look : null;
     const designed = !!(st.look && look && look.id && look.mode !== "preset");
-    const history = this.page.looks.map((l) => ({ id: l.id, name: lookName(l.name) }));
+    const history = madeInTab(this.page.looks.map((l) => ({ id: l.id, name: lookName(l.name) })), look && look.id);
     const saved = (st.assembly && st.assembly.saved) || [];
     const name = st.outfit.empty ? "No look yet" : look && look.name ? lookName(look.name) : "This outfit";
     const status = this.status(st, designed, !!(look && look.mode === "preset" && !st.outfit.empty));
     const key = JSON.stringify([name, status, look && look.id, history, saved]);
     const build = () => [
       el("div", { class: "lc-top" },
-        el("h2", { class: "lc-name", id: "look-card-h", text: name }),
+        el("h2", { class: "lc-name", id: "look-card-h" }, keepWords(name)),
         this.looksMenu(history, saved, look && look.id)),
       el("p", { class: "lc-status", id: "look-status", text: status }),
     ];

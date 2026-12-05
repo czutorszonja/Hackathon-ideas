@@ -338,6 +338,12 @@ test("the §1.8 route by hand: Tee + mini, attach long sleeves and the midi leng
     assert.deepEqual(await faces(), saved, "the same pieces and faces return");
     await label("Long-sleeve wide-leg jumpsuit");
     assert.equal(await material(), material0, "the finish stays through Open");
+    // the reopened look says so in both status lines (judge R3), and Your looks lists each look of
+    // this tab once (judge R2)
+    assert.equal((await page.textContent("#look-card .lc-status")).trim(), "Saved look · no AI key needed");
+    if (await page.isVisible("#brief-mode")) assert.equal((await page.textContent("#brief-mode")).trim(), "Saved look · no AI key needed", `brief mode at ${at}`);
+    const made = await page.evaluate(() => [...document.querySelectorAll("#look-card .lc-hist")].map((b) => b.textContent.trim()));
+    assert.equal(new Set(made).size, made.length, `Made in this tab lists each look once at ${at}: ${made.join(" | ")}`);
 
     // Undo puts the look back as it was before Open
     await page.click('#pieces-foot [data-foot="undo"]');

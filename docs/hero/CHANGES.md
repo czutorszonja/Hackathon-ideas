@@ -256,6 +256,46 @@ The garment judge's fixes on the stage, re-rendered into every still. No test de
 - **Not changed in CE:** no site file, no test, no `standard.js`, `ux.js` or `base.css` copy, no
   `runtime/` file; `deploy/active-origins.json` still `"profile": "local"`.
 
+## Fix-up FU2A: garments and stage (5 Dec 2026)
+
+- **Flush shoulder** (G1/G2): over the shoulder the bodice runs up to the cap seam
+  (`SEAM_TOP_DY_CM`, `toSeam`), the root settle is gentler (`ROOT_SETTLE_CM` 0.8 + Taubin ring
+  smoothing), the round shoulder line is lower (0.15/0.15 cm) and `relaxMoved()` smooths what it
+  moves. The puff, peak and step at the cap top are gone in the stage, the stills and the cards.
+- **Neck point and seam** (G10/G13): `weldCoincident()` welds the split shoulder seam of the flush
+  cap and the rolled neck edge runs up to it; no dark slot at the neck point, no ticks on Pearl.
+- **Even head light** (G3): new per-vertex `headLift` mask on the mannequin; the figure shader keeps
+  the head's diffuse at least the lit neck's (`FIG_HEAD_MIN` 1.12), so the jaw and the back of the
+  head no longer read as a dark hood.
+- **Slim pump** (R1): heel counter closer to the heel, shallower back cap, narrower heel.
+- **Skirts** (G11): the pencil now really tapers (a `flareAt` fallback of 1 had kept it a column;
+  about 99 → 90 cm girth at the hem); the mini hem opens a little more (`MINI_HEM_K` 1.17).
+- **Images:** hero stills, How it works, the 47 grid, flats, the six looks and the Pipacs / Kavics
+  piece cards re-rendered under the same names. No test changed.
+
+## Fix-up FU2B: UX, copy and naming (5 Dec 2026)
+
+- **Your looks lists each look once** (judge R2): "Made in this tab" folds looks with the same id or
+  name into one button (`look-card.js madeInTab`; the current look's when it is one of them), so the
+  prepared example made twice no longer shows "Tee + mini" twice.
+- **A reopened saved look says so under the brief too** (judge R3): `#brief-mode` takes the page's
+  saved-look status ("Saved look · no AI key needed"), as the look card already did.
+- **Names keep hyphenated words whole:** the look card title, the stage label and (from 820 px) the
+  47's cell names never break "wide- / leg" (`design-dock.js keepWords`, span.nw; the text is
+  unchanged). The grid's corner label wraps balanced ("Top ↓ · / Lower →"), "Your looks" stays on one
+  line, and a folded shelf row reads "Needs the mini · 2" (the space was lost in the flex summary).
+- **Copy:** Pipacs and Kavics prepared questions capitalise the colours ("the Camel elbow sleeves",
+  "the Pearl long sleeves", "in Camel", "the Ink slim ankle legs"); `node designers/sync.mjs`
+  regenerated their hocon, network and manifest files.
+- **Checked, already right on the FU1 tree:** the Waistcoat prefix on every waistcoat one-piece
+  (47 garments), the grid palette and its reverse line, the brief placeholder "For example: zip on
+  the long sleeves", "Long sleeves attach here", "Ink face out", "Reverses to Ink", one fit line per
+  partner card.
+- **Test changed:** `creator-browser` (the §1.8 route checks both status lines after Open and that
+  "Made in this tab" has no repeated name).
+- **Not changed:** no `runtime/` file, no `standard.js`, `ux.js` or `base.css` copy, no image;
+  `deploy/active-origins.json` still `"profile": "local"`.
+
 ## Fix-up FU1B: UX, copy and naming (5 Dec 2026)
 
 - **Waistcoat names every one-piece.** `capsule.js` `TOP_WORDS['n-waistcoat']` drops "Sleeveless":

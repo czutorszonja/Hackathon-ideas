@@ -17,7 +17,7 @@ import { SAMPLE_NOTES, COUNTER, APART, shownColour } from "./copy.js";
 import { pieceByUid, faceColour, lookById } from "./capsule.js";
 import * as keep from "./keep.js";
 import { PiecesPanel, assemblyOf } from "./pieces-panel.js";
-import { DesignDock } from "./design-dock.js";
+import { DesignDock, keepWords } from "./design-dock.js";
 import { LookCard } from "./look-card.js";
 import { OptionsStrip } from "./options-strip.js";
 import { LookbookView } from "./lookbook-view.js";
@@ -1172,7 +1172,7 @@ export class PageView {
     if (!show) return;
     const name = this.apart ? APART.label(this.page.modules.length) : g.label;
     const line = COUNTER.line(c);
-    if ($("#stage-garment").textContent !== name) $("#stage-garment").textContent = name;
+    if ($("#stage-garment").textContent !== name) $("#stage-garment").replaceChildren(...keepWords(name));
     if ($("#stage-counter").textContent !== line) $("#stage-counter").textContent = line;
     box.classList.toggle("is-matched", !!g.matched);
   }

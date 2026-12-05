@@ -50,6 +50,14 @@ export const WORDS = Object.freeze({
 const READ_STEP_TOOLS = new Set(["website_get_studio_state", "get_studio_state"]);
 
 /** A DOM element: el("p", {class, text, dataset, onclick, ...attrs}, ...children). */
+/**
+ * A garment name with each hyphenated word kept on one line ("Long-sleeve wide-leg jumpsuit" never
+ * breaks as "wide- / leg"): the hyphenated words in span.nw, the text itself unchanged.
+ */
+export function keepWords(text) {
+  return String(text ?? "").split(/(\S+-\S+)/).filter(Boolean).map((t) => (/-/.test(t) && !/\s/.test(t) ? el("span", { class: "nw", text: t }) : t));
+}
+
 export function el(tag, attrs = {}, ...children) {
   const e = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs)) {
@@ -354,7 +362,11 @@ export class DesignDock {
     // before Create the label says no key is needed; after it the status line says "Sample look"
     this.mode.hidden = !this.sampleMode || active;
     document.getElementById("brief-sample").hidden = active;
-    this.mode.textContent = WORDS.sampleLabel;
+    // a look reopened from Your looks says so here too, as the look card does (judge R3)
+    let saved = null;
+    if (typeof this.page.status === "function") { try { const s = this.page.status(); if (s && s.saved && s.text) saved = s.text; } catch { /* the sample words */ } }
+    const modeText = saved || WORDS.sampleLabel;
+    if (this.mode.textContent !== modeText) this.mode.textContent = modeText;
     const label = result ? WORDS.edit : WORDS.create;
     if (this.go.textContent !== label) this.go.textContent = label;
     const ph = result ? WORDS.placeholderEdit : WORDS.placeholder;

@@ -642,9 +642,11 @@ function buildStations(params) {
   const sole = (z) => -heel * smooth01((z + 3.5) / 14);
   const P = (z, cy, a, b) => { const k = F(z, cy, a, b); k.cy += sole(z); return k; };
   const foot = heel > 0 ? [
-    P(-5.6, 3.9, 2.7, 3.2),
-    P(-3, 4.9, 3.3, 4.4),
-    P(1, 4.7, 3.4, 4.2),
+    // (FU2A) a narrower heel (2.7 / 3.3 -> 2.25 / 2.85 wide): the pump's counter follows it, and at
+    // the old width it read from behind as a black balloon wider than the ankle, not a slim pump
+    P(-5.6, 3.9, 2.25, 3.0),
+    P(-3, 4.9, 2.85, 4.3),
+    P(1, 4.7, 3.2, 4.2),
     P(5.5, 3.2, 3.4, 2.7),
     P(10, 1.9, 3.5, 1.6),
     P(14, 1.25, 2.7, 1.05),
@@ -802,7 +804,8 @@ function weldNormals(geo, ranges, names, y) {
  * the sides (the arch), dips to a soft V throat at the toe box and closes over the toes; a heel
  * counter wraps the back. Double-sided shell; returns { positions, indices }.
  */
-const PUMP_BACK_CM = 2.2; // (CFA) was 1.5
+const PUMP_BACK_CM = 1.6; // (CFA) was 1.5, then 2.2; (FU2A) 1.6: the deeper back cap bulged as a hump behind the heel
+const PUMP_HEEL_GROW = 0.04; const PUMP_HEEL_PAD = 0.14; // (FU2A) the counter's clearance round the heel (was 0.1 / 0.35): it stood off the heel as a black balloon from behind
 function pumpShell(st) {
   const it = makeInterpolator(st.foot);
   const z0 = it.t0; const z1 = it.t1;
@@ -844,7 +847,7 @@ function pumpShell(st) {
       const y = Math.sign(sn) * Math.pow(Math.abs(sn), e);
       // (round 3) more clearance round the heel (the clay heel showed through the counter from behind)
       const backK = 1 - smooth01((z - z0) / (5 * s));
-      const grow = 1.06 + 0.1 * backK; const pad = (0.2 + 0.35 * backK) * s;
+      const grow = 1.06 + PUMP_HEEL_GROW * backK; const pad = (0.2 + PUMP_HEEL_PAD * backK) * s;
       // (CFA) the pad no longer shrinks with the back cap's rings (scale), and the cap runs deeper
       // (PUMP_BACK_CM): the foot's own rounded heel, tilted down and back, showed through the
       // counter from behind as pale blotches
@@ -1267,6 +1270,32 @@ function figureCavityAO(geo, ranges, st) {
 }
 
 /**
+ * (FU2A) The head's even light (the founder's audit: a dark band under the chin and jaw, a hood at
+ * the back of the head, a hard tone step where the head meets the neck): a per-vertex mask
+ * `headLift` in [0, 1], 1 on the head and easing in over the top HEAD_LIFT_RAMP_CM of the neck, so
+ * the stage can raise the head's lowest diffuse light to the neck's level (preview3d.js
+ * figureShader, FIG_HEAD_MIN) without a seam where the mask ends.
+ */
+const HEAD_LIFT_RAMP_CM = 5;
+function figureHeadLift(geo, ranges, st) {
+  const P = geo.attributes.position.array; const n = P.length / 3;
+  const lift = new Float32Array(n);
+  const heads = ranges.filter((r) => r.name === 'head');
+  let yMin = Infinity;
+  for (const r of heads) for (let i = r.start; i < r.start + r.count; i++) { lift[i] = 1; yMin = Math.min(yMin, P[3 * i + 1]); }
+  if (Number.isFinite(yMin)) {
+    const ramp = HEAD_LIFT_RAMP_CM * st.s;
+    const sstep = (x) => { const t = Math.min(1, Math.max(0, x)); return t * t * (3 - 2 * t); };
+    for (const r of ranges) {
+      if (r.name !== 'torso') continue;
+      for (let i = r.start; i < r.start + r.count; i++) { const y = P[3 * i + 1]; if (y > yMin - ramp) lift[i] = Math.max(lift[i], sstep((y - (yMin - ramp)) / ramp)); }
+    }
+  }
+  geo.setAttribute('headLift', new THREE.BufferAttribute(lift, 1));
+  return lift;
+}
+
+/**
  * Build the mannequin as one indexed BufferGeometry (with vertex normals).
  * The torso vertices come first; geometry.userData.parts lists every part's
  * vertex range, and userData.profile holds the mannequinProfile values.
@@ -1409,6 +1438,7 @@ export function makeMannequin(params = {}) {
   weldNormals(geo, ranges, ['torso', 'legR', 'legL'], st.crotchY);
   softHandTips(geo, ranges, st.s);
   figureCavityAO(geo, ranges, st);
+  figureHeadLift(geo, ranges, st);
   geo.computeBoundingBox();
   geo.computeBoundingSphere();
   geo.userData = {

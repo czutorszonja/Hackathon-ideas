@@ -254,7 +254,8 @@ function monotone1(xs, ys) {
 // (C2A) the capsule's A-line skirts (BUILD-CAPSULE §4 C2A 1-2)
 const MINI_WAVE_CM = 0.45;   // the mini's soft hem: a low radial wave (CFA 0.28 -> 0.45: still under the 0.6 cap)
 const MINI_WAVE_LOBES = 7;
-const MINI_HEM_K = 1.12;     // (CFA) the mini alone: its hem at least this x the hip (about +2 cm a side): a slight A-line, not a box
+const MINI_HEM_K = 1.17;     // (CFA) the mini alone: its hem at least this x the hip; (FU2A 1.12 -> 1.17: the hem rounds toward an
+                             // ellipse, so 1.12 of girth showed only +7% of width from the front; 1.17 gives the +12% A-line)
 const FLUTES = 6;            // the A-line midi: soft flutes (5-7) ... (CFA 6 -> 7; FU1A 7 -> 6: with seven, a grey slit
                              // opened at the front-right hem in every pose; six flutes at the same depth close it)
 // ... this deep at the hem (CFA 1.4 -> 2.4, over C2A's 1.5 cap: at full figure 1.5 read as a stiff
@@ -384,7 +385,8 @@ function tailorSkirt(built, fit, h) {
   const taperAt = (y) => {
     const t = clamp((yFull - y) / Math.max(4, yFull - yHem), 0, 1);
     // (CFA) the taper starts at the fullest hip (the 0.15 lead-in kept it straight too long)
-    return Math.max(lerp(1, sHem, t), flareAt(y));
+    // (FU2A) flareAt is 1 off an A-line, and max(.., 1) held the pencil straight: it never tapered
+    return flare ? Math.max(lerp(1, sHem, t), flareAt(y)) : lerp(1, sHem, t);
   };
   const NA = 144; const YB = 0.5;
   const q0 = Math.floor(yHem * 2) / 2 - 1; const NQ = Math.max(2, Math.ceil((yFull - q0) / YB) + 1);

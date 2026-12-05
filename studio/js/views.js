@@ -298,6 +298,15 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
     if (!panel || !grid) return;
     const name = document.getElementById("g47-panel-name");
     const list = document.getElementById("g47-panel-pieces");
+    // each hyphenated word on one line ("Bell-sleeve wide-leg jumpsuit", not "wide- / leg"); the
+    // nowrap applies from 820 px (home.css), where the cells are wide enough
+    for (const n of grid.querySelectorAll(".g47-name")) {
+      if (n.querySelector(".nw")) continue;
+      n.replaceChildren(...n.textContent.split(/(\S+-\S+)/).filter(Boolean).map((t) => {
+        if (!/-/.test(t) || /\s/.test(t)) return t;
+        const w = document.createElement("span"); w.className = "nw"; w.textContent = t; return w;
+      }));
+    }
     const close = document.getElementById("g47-panel-close");
     let current = null;
     const shut = () => {

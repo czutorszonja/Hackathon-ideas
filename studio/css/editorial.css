@@ -97,7 +97,7 @@
 .g47 { width: 100%; max-width: 980px; table-layout: fixed; border-collapse: separate; border-spacing: 3px; margin-inline: -3px; }
 .g47 th, .g47 td { padding: 0; vertical-align: top; font-weight: inherit; text-align: start; }
 .g47-corner { vertical-align: middle !important; }
-.g47-corner span { display: block; font-size: var(--fs-small); font-weight: 600; line-height: 1.2; text-align: center; }
+.g47-corner span { display: block; font-size: var(--fs-small); font-weight: 600; line-height: 1.2; text-wrap: balance; text-align: center; }
 /* the collection has no script: a cell is a picture and its name (a span), nothing opens */
 .g47-cell { display: grid; gap: var(--space-1); width: 100%; margin: 0; padding: 0; border: 0; background: none; color: var(--ink); font: inherit; text-align: start; cursor: default; }
 .ed-page .g47-cell img { width: 100%; aspect-ratio: 2 / 3; border-radius: 6px; background: linear-gradient(180deg, var(--stage), var(--stage-2)); }
