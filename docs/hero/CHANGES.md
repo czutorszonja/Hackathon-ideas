@@ -256,6 +256,40 @@ The garment judge's fixes on the stage, re-rendered into every still. No test de
 - **Not changed in CE:** no site file, no test, no `standard.js`, `ux.js` or `base.css` copy, no
   `runtime/` file; `deploy/active-origins.json` still `"profile": "local"`.
 
+## Panel fixes PN: shoulder and mini (5 Dec 2026)
+
+Two judged winners from a panel of attempts (SH1-SH3 shoulder, MI1-MI2 mini), squashed onto FU2.
+
+- **Shoulder (SH2):** the figure's shoulder is now one smooth surface, a signed distance field
+  (`mannequin.js shoulderFieldOf`: trunk and arm joined by a fillet, held inside the round shoulder
+  line); the drawn figure is laid onto it (`shoulderFieldPoints`) and the crew top is shrink-wrapped
+  onto the same field (`garment-mesh.js` `SW_*`: bodice 0.42 cm over it ending on the armhole seam,
+  cap 0.58 cm over it easing to the join, rings that turn smoothly through the joint). The squared
+  Ink cap block with the flat lit plate, the side-view step, the Pearl seam ticks and the vertical
+  shading line down cap and sleeve (`weldSplitNormals`, shared AO across closed seams) are gone; the
+  shoulders slope like a fitted tee. The waistcoat armhole and the bare figure were checked against
+  the new field (unchanged / smoother).
+- **Underarm below the zip (SH3 lead, integrator):** on a shrink-wrapped crew top the sleeve's first
+  rows keep at least `SLEEVE_FIELD_CM` 0.5 off the shoulder field (the clamp to the cap ring + 0.2 cm
+  left them 0.05-0.2 cm off the arm), stay `SLEEVE_BODICE_CM` 0.3 outside the bodice's side below the
+  armpit (moved in on their own column, spread over neighbours, never nearer than 0.1 cm to the arm)
+  and keep their order down the arm. The jagged sliver and the folded shard below the zip are gone
+  from the side views and smaller in three-quarter; no sleeve quad folds over any more (SH2 had up to 4 at the underarm of the elbow and bell sleeves).
+- **Mini (MI2):** worn alone the mini hangs soft: one cubic side line from the hip (no straight
+  cone), six shallow flutes (1.2 cm) growing from the hip, the hem turned under at the sides and lifted
+  0.7 cm there (rounded corners, an elliptical hem). With a length on nothing changes (all gated on no
+  length); the join ring stays exactly level.
+- **Pump (nit):** the foot's heel sits closer under the ankle and lower (`P(-4.3, 3.0, 1.95, 2.1)`,
+  `P(-2.4, 4.1, 2.5, 3.25)`), the heel pin moves under it; the closed counter no longer reads as a
+  black balloon from behind.
+- **Tests:** `tailor-hang` +2 (MI2: the mini alone hangs soft; with a length the hem meets the
+  length's top ring) with MI1's exact-join check grafted in (the hem ring under a knee or midi length
+  level to < 0.01 cm). No test weakened or deleted.
+- **Images:** hero stills, How it works, the 47 grid, flats, the six looks and the Pipacs / Kavics
+  piece cards re-rendered under the same names; `stills.json` byte counts and `IMAGES.md` refreshed.
+- **Not changed:** no `runtime/` file, no `standard.js`, `ux.js` or `base.css` copy;
+  `deploy/active-origins.json` still `"profile": "local"`.
+
 ## Fix-up FU2A: garments and stage (5 Dec 2026)
 
 - **Flush shoulder** (G1/G2): over the shoulder the bodice runs up to the cap seam

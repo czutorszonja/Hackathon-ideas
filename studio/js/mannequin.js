@@ -644,8 +644,10 @@ function buildStations(params) {
   const foot = heel > 0 ? [
     // (FU2A) a narrower heel (2.7 / 3.3 -> 2.25 / 2.85 wide): the pump's counter follows it, and at
     // the old width it read from behind as a black balloon wider than the ankle, not a slim pump
-    P(-5.6, 3.9, 2.25, 3.0),
-    P(-3, 4.9, 2.85, 4.3),
+    // (PN) the heel sits under the ankle, close behind the Achilles line (it stood 2.5 cm behind the
+    // leg and as tall as the ankle, and the closed counter over it read from behind as a balloon)
+    P(-4.3, 3.0, 1.95, 2.1),
+    P(-2.4, 4.1, 2.5, 3.25),
     P(1, 4.7, 3.2, 4.2),
     P(5.5, 3.2, 3.4, 2.7),
     P(10, 1.9, 3.5, 1.6),
@@ -1086,6 +1088,160 @@ export function shoulderRoundOf(clearance, st) {
   return { k1, k2, C, R, T1, T2, x0, yLo, round, depthDrop };
 }
 
+/**
+ * (SH2) The capsule's shoulder as ONE smooth surface: a signed distance field (cm, positive outside)
+ * for the figure's shoulder and the capsule tops shrink-wrapped onto it. The trunk and the arm are
+ * joined by a smooth union (a fillet, so the arm grows out of the shoulder with no crease front or
+ * back), and the result is held inside the round shoulder line (shoulderRoundOf: the slope from the
+ * neck rounding down over the deltoid, dropping away front and back) by a smooth intersection: a
+ * natural rounded female shoulder, no ledge, no corner, no flat plate on top.
+ * Built from the fitting profile's own trunk sections and arm; pure. null without an arm.
+ *   G(p) the field; grad(p) its unit gradient; project(p, e) the point moved onto G = e along the
+ *   gradient; along(c, dir, e, rMax) the first r >= 0 with G(c + dir r) = e (null if none);
+ *   parts(p) { trunk, arm } the two distances before they are joined.
+ */
+const SHOULDER_FILLET_CM = 2.6; // the fillet radius where the arm root meets the trunk (above the armpit)
+const SHOULDER_ROUND_SOFT_CM = 1.2; // the smooth intersection with the round line (no crease where it starts)
+function shoulderFieldOf(sr, st, torsoSectionAt, armAt, armParamOf) {
+  if (!sr || !st.armPath) return null;
+  const s = st.s || 1;
+  const ellipseR = (a, b, ang) => (a * b) / Math.hypot(b * Math.cos(ang), a * Math.sin(ang));
+  const smin = (a, b, k) => { if (!(k > 1e-6)) return Math.min(a, b); const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * 0.25; };
+  const smax = (a, b, k) => -smin(-a, -b, k);
+  const secR = (y, th) => { const h = torsoSectionAt(y); return h && h.length ? rayToPolygon(h, th) : 0; };
+  // the trunk: radial distance to its section, corrected for the slope of the surface (on the top
+  // of the shoulder a horizontal section's radius changes fast with height)
+  const trunk = (p) => {
+    const th = Math.atan2(p[2], p[0]); const R = secR(p[1], th);
+    if (!(R > 0)) return 50;
+    const Ry = (secR(p[1] + 0.35, th) - secR(p[1] - 0.35, th)) / 0.7;
+    return (Math.hypot(p[0], p[2]) - R) / Math.sqrt(1 + Ry * Ry);
+  };
+  const ap = st.armPath; const tRootEnd = st.arm[0].t;
+  const arm = (p) => {
+    const t = armParamOf(p);
+    const k = armAt(t, p[0] < 0 ? 'left' : 'right');
+    const d = [p[0] - k.c[0], p[1] - k.c[1], p[2] - k.c[2]];
+    const X = d[0] * k.u[0] + d[1] * k.u[1] + d[2] * k.u[2]; const Y = d[0] * k.v[0] + d[1] * k.v[1] + d[2] * k.v[2];
+    const rad = Math.hypot(X, Y) - ellipseR(k.a, k.b, Math.atan2(Y, X));
+    // the root is closed where its keys end (inside the trunk): an open-ended tube there ran on up
+    // towards the neck and counted the top of the shoulder as arm
+    const q = [Math.abs(p[0]) - ap.shoulder[0], p[1] - ap.shoulder[1], p[2] - ap.shoulder[2]];
+    const past = -(q[0] * ap.d0[0] + q[1] * ap.d0[1] + q[2] * ap.d0[2]) - tRootEnd;
+    if (!(past < 0)) return rad;
+    const over = -past;
+    return rad > 0 ? Math.hypot(rad, over) : Math.max(rad, over);
+  };
+  // the round line as an exact 2D distance (|x|, y), the circle's centre C with radius R between the
+  // slope L1 (through T1) and the arm's outer line L2 (through T2); dropping away front and back
+  const C = sr.C; const R = sr.R;
+  const nrm = (v) => { const l = Math.hypot(v[0], v[1]) || 1; return [v[0] / l, v[1] / l]; };
+  const n1 = nrm([sr.T1[0] - C[0], sr.T1[1] - C[1]]); // outward normal of L1
+  const n2 = nrm([sr.T2[0] - C[0], sr.T2[1] - C[1]]); // outward normal of L2
+  const e1 = [n1[1], -n1[0]]; const e1In = e1[0] < 0 ? e1 : [-e1[0], -e1[1]]; // along L1 towards the neck
+  const e2 = [n2[1], -n2[0]]; const e2Dn = e2[1] < 0 ? e2 : [-e2[0], -e2[1]]; // along L2 down the arm
+  const round2 = (ax, y) => {
+    const q = [ax - C[0], y - C[1]];
+    const a1 = q[0] * n1[0] + q[1] * n1[1]; const a2 = q[0] * n2[0] + q[1] * n2[1];
+    if (a1 <= 0 && a2 <= 0) return Math.max(a1, a2) - R;
+    const ray = (d) => { const t = Math.max(0, q[0] * d[0] + q[1] * d[1]); return Math.hypot(q[0] - d[0] * t, q[1] - d[1] * t); };
+    return Math.min(ray(e1In), ray(e2Dn)) - R;
+  };
+  // past the corner, down the arm, the arm is its own outer line (L2 is only the arm's line between
+  // the armpit and the shoulder, and held on below it notched the arm where the two parted)
+  const roundArm = (ax, y) => {
+    const below = (ax - C[0]) * e2Dn[0] + (y - C[1]) * e2Dn[1];
+    const d = round2(ax, y);
+    return below <= -1.5 * s ? d : d + (-8 - d) * smooth01((below + 1.5 * s) / (4.5 * s));
+  };
+  // the line drops away front and back of the arm like the deltoid under it (SHOULDER_RZ over the
+  // arm), the ellipse widening towards the neck so the top of the chest and back is never carved
+  const z0 = st.armPath.shoulder[2];
+  const drop = (z, ax) => {
+    const Rz = (SHOULDER_RZ + (14 - SHOULDER_RZ) * (1 - smooth01((ax - 9 * s) / Math.max(1, C[0] - 9 * s)))) * s;
+    // (an ellipse to 0.8 of its half-depth, then on along its tangent: no kink where it stops)
+    const dz = Math.abs(z - z0); const d0 = 0.8 * Rz; const e0 = Rz - Math.sqrt(Rz * Rz - Math.min(dz, d0) ** 2);
+    return dz <= d0 ? e0 : e0 + (4 / 3) * (dz - d0);
+  };
+  // the round line holds from just inside the arm root outward and from just above the armpit up
+  // (the slope line is fitted from 8 cm out, so it holds from there; it eases out over 4 cm inside
+  // that, and below the armpit, where the arm hangs free of the trunk)
+  const x0 = 4.5 * s; const yLo = st.armpitY - 3 * s;
+  const round = (p) => {
+    const ax = Math.abs(p[0]);
+    const w = smooth01((ax - x0) / (4 * s)) * smooth01((p[1] - yLo) / (3 * s));
+    return roundArm(ax, p[1]) + drop(p[2], ax) - 8 * (1 - w);
+  };
+  const filletAt = (y) => SHOULDER_FILLET_CM * s * smooth01((y - st.armpitY) / (3 * s));
+  const parts = (p) => ({ trunk: trunk(p), arm: arm(p) });
+  const G = (p) => { const a = trunk(p); const b = arm(p); return smax(smin(a, b, filletAt(p[1])), round(p), SHOULDER_ROUND_SOFT_CM * s); };
+  const H = 0.04;
+  const grad = (p, g0 = G(p)) => {
+    const gx = (G([p[0] + H, p[1], p[2]]) - g0) / H; const gy = (G([p[0], p[1] + H, p[2]]) - g0) / H; const gz = (G([p[0], p[1], p[2] + H]) - g0) / H;
+    const l = Math.hypot(gx, gy, gz) || 1;
+    return [gx / l, gy / l, gz / l, l];
+  };
+  const project = (p, e = 0, iters = 8) => {
+    let q = [p[0], p[1], p[2]];
+    for (let it = 0; it < iters; it++) {
+      const g0 = G(q) - e; if (Math.abs(g0) < 0.004) break;
+      const n = grad(q, g0 + e); const st2 = clamp(g0 / Math.max(0.3, n[3]), -2, 2);
+      q = [q[0] - n[0] * st2, q[1] - n[1] * st2, q[2] - n[2] * st2];
+    }
+    return q;
+  };
+  const along = (c, dir, e, rMax, step = 0.4) => {
+    let r0 = 0; let g0 = G(c) - e;
+    if (g0 >= 0) return 0;
+    for (let r = step; r <= rMax + 1e-9; r += step) {
+      const g = G([c[0] + dir[0] * r, c[1] + dir[1] * r, c[2] + dir[2] * r]) - e;
+      if (g >= 0) {
+        let lo = r0; let hi = r;
+        for (let k = 0; k < 14; k++) { const m = (lo + hi) / 2; if (G([c[0] + dir[0] * m, c[1] + dir[1] * m, c[2] + dir[2] * m]) - e >= 0) hi = m; else lo = m; }
+        return (lo + hi) / 2;
+      }
+      r0 = r; g0 = g;
+    }
+    return null;
+  };
+  return { G, grad, project, along, parts, yLo: st.armpitY - 4 * s };
+}
+
+/**
+ * (SH2) The drawn form's shoulder laid onto the shoulder field (shoulderFieldOf): every trunk and
+ * arm-root vertex near the surface goes onto G = 0 with the field's normal, so the drawn figure IS
+ * the surface the capsule tops are shrink-wrapped onto (the arm grows out of the shoulder: no
+ * crease where the two lofts met, no ledge, no flat plate on the deltoid in side views). Vertices
+ * deep inside the other part (the buried arm root, the trunk inside the arm) stay hidden where they
+ * are. Returns the moved vertices' indices and normals, set after the form's own normal passes.
+ */
+function shoulderFieldPoints(pos, ranges, st, F) {
+  if (!F) return null;
+  const s = st.s;
+  const out = [];
+  for (const r of ranges) {
+    const isTrunk = r.name === 'torso'; const isArm = r.name === 'armR' || r.name === 'armL';
+    if (!isTrunk && !isArm) continue;
+    for (let i = r.start; i < r.start + r.count; i++) {
+      const p = [pos[3 * i], pos[3 * i + 1], pos[3 * i + 2]];
+      if (p[1] < F.yLo || p[1] > st.neckBaseY + 1 || Math.abs(p[0]) < 7 * s) continue;
+      const w = smooth01((p[1] - F.yLo) / (2.5 * s)) * smooth01((Math.abs(p[0]) - 7 * s) / (2.5 * s)) * (1 - smooth01((p[1] - (st.neckBaseY - 1.5)) / 2));
+      if (!(w > 0)) continue;
+      // deep inside the joined form (the buried arm root, the trunk inside the arm): hidden, left where
+      // it is; eased by the depth, so neighbours never part with a step
+      const g = F.G(p);
+      if (g > 3.5) continue;
+      const wd = w * smooth01((g + 2.6) / 1.2);
+      if (!(wd > 0)) continue;
+      const q = F.project(p, 0);
+      const n = F.grad(q);
+      for (let o = 0; o < 3; o++) pos[3 * i + o] = p[o] + (q[o] - p[o]) * wd;
+      out.push([i, n, wd]);
+    }
+  }
+  return out;
+}
+
 /** (C4A) The drawn form's shoulders laid inside the round line (shoulderRoundOf), torso and arm roots. */
 function roundShoulderLine(pos, ranges, sr) {
   if (!sr) return;
@@ -1387,7 +1543,7 @@ export function makeMannequin(params = {}) {
     }
     if (st.heelCm > 0) {
       // a slim heel pin under the heel of the pump, to the floor (drawn in brass, as an extra)
-      const hz = -3.6 * st.s; const hx = 0;
+      const hz = -3.2 * st.s; const hx = 0; // (PN -3.6 -> -3.2: under the slimmer heel)
       const X = hx * ca + hz * sa + side * st.footX; const Z = -hx * sa + hz * ca - 1.5 * st.s;
       extras.push({ name: side > 0 ? 'heelR' : 'heelL', material: 'shoe', ...postPart([X, -st.heelCm, Z + 0.3], [X, 0.9 * st.s, Z], 0.38, 0.95, 16) });
     }
@@ -1424,7 +1580,13 @@ export function makeMannequin(params = {}) {
   // (C4A) the round shoulder line, the same one the capsule tops are laid on (garment-mesh): on the
   // capsule's stage only (params.roundShoulder; the stage passes proofCut()), so every other
   // garment's figure draws as before
-  if (!gallery && params.roundShoulder) roundShoulderLine(pos, ranges, mannequinProfile(params).shoulderRound);
+  // (SH2) ... and laid onto the shoulder field (one smooth surface: trunk and arm joined, round line)
+  let fieldMoved = null;
+  if (!gallery && params.roundShoulder) {
+    const prof = mannequinProfile(params);
+    roundShoulderLine(pos, ranges, prof.shoulderRound);
+    fieldMoved = shoulderFieldPoints(pos, ranges, st, prof.shoulderField);
+  }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   geo.setIndex(new THREE.BufferAttribute(idx, 1));
@@ -1435,6 +1597,15 @@ export function makeMannequin(params = {}) {
   }
   smoothPartNormals(geo, ranges, ['torso', 'legR', 'legL', 'armR', 'armL'], 2);
   if (!gallery) blendShoulderNormals(geo, ranges, st);
+  if (fieldMoved) {
+    // the moved vertices take the field's own normal (both lofts shade as one surface)
+    const N = geo.attributes.normal.array;
+    for (const [i, n, w] of fieldMoved) {
+      const x = N[3 * i] * (1 - w) + n[0] * w; const y = N[3 * i + 1] * (1 - w) + n[1] * w; const z = N[3 * i + 2] * (1 - w) + n[2] * w;
+      const l = Math.hypot(x, y, z) || 1; N[3 * i] = x / l; N[3 * i + 1] = y / l; N[3 * i + 2] = z / l;
+    }
+    geo.attributes.normal.needsUpdate = true;
+  }
   weldNormals(geo, ranges, ['torso', 'legR', 'legL'], st.crotchY);
   softHandTips(geo, ranges, st.s);
   figureCavityAO(geo, ranges, st);
@@ -1619,6 +1790,7 @@ export function mannequinProfile(params = {}) {
   };
   const shoulderPointT = -3 * st.s;
   let shoulderRoundMemo;
+  let shoulderFieldMemo;
   // (1A) depth / width of this body's own convex sections at the waist and the hip (a tape's
   // view), averaged: the shape a plain skirt's rings start from. The constant BODY_ASPECT is
   // only the fallback: the waist is rounder than the hip, so a skirt waist drawn on 0.72 had
@@ -1662,6 +1834,14 @@ export function mannequinProfile(params = {}) {
     clearance,
     /** (C4A) the round shoulder line (shoulderRoundOf), for the drawn form and the capsule tops */
     get shoulderRound() { if (shoulderRoundMemo === undefined) shoulderRoundMemo = shoulderRoundOf(clearance, st); return shoulderRoundMemo; },
+    /** (SH2) the capsule's shoulder field (shoulderFieldOf): the drawn form and the capsule tops share it */
+    get shoulderField() {
+      if (shoulderFieldMemo === undefined) {
+        const tsec = (y) => this.torsoSectionAt(y);
+        shoulderFieldMemo = shoulderFieldOf(this.shoulderRound, st, tsec, armAt, armParamOf);
+      }
+      return shoulderFieldMemo;
+    },
     /** Torso-only section (no legs) as a convex polygon [[x, z], ...]. */
     torsoSectionAt: (y) => {
       const key = Math.round(clamp(y, torso.t0, torso.t1) * 100);

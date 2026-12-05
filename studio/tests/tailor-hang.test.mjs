@@ -1,7 +1,8 @@
 // The tailored hang of the lower pieces on the capsule draw path (tailor-hang.js, BUILD-CAPSULE §4
 // C2A): no cloth vertex inside the body, the trousers' crotch fork as method A (the cloth crotch
 // point never deeper than CROTCH_DROP, 2.75 cm below the body's), and a waistband that never
-// crosses itself (each ring a simple loop, each ring outside the one above it in angle order).
+// crosses itself (each ring a simple loop, each ring outside the one above it in angle order); (MI2)
+// the mini worn alone hangs soft (rounded hem corners, an elliptical hem), and keeps the join with a length.
 // Run from the repository root: node --test studio/tests/tailor-hang.test.mjs
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -93,5 +94,54 @@ test("the waistband never crosses itself: each ring near the waist is a simple l
       }
       assert.ok(rings >= 3, `${id} ${m.kind}: ${rings} waistband rings checked`);
     }
+  }
+});
+
+test("(MI2) the mini worn alone hangs soft: a side line that eases into a rounded hem corner, an elliptical hem rising at the sides, nothing flouncy", () => {
+  for (const id of ["tee-mini", "bell", "elbow"]) {
+    const o = drawn(id); const sk = o.modules.find((m) => m.kind === "skirt-base");
+    const P = sk.mesh.positions; const g = mainGrids(sk)[0]; const C1 = g.cols + 1;
+    // per row: the side seam's reach (|x| max) and its height
+    const side = Array.from({ length: g.rows }, (_, i) => { let xm = 0; let y = 0; for (let j = 0; j <= g.cols; j++) { const v = g.start + i * C1 + j; if (Math.abs(P[3 * v]) > xm) { xm = Math.abs(P[3 * v]); y = P[3 * v + 1]; } } return { x: xm, y }; });
+    const hem = side[g.rows - 1];
+    const iHip = side.findIndex((s) => s.y <= o.fit.hipY);
+    assert.ok(iHip > 0 && iHip < g.rows - 4, `${id}: the hip row (${iHip})`);
+    // an A-line below the hip that never narrows ...
+    for (let i = iHip + 1; i < g.rows; i++) assert.ok(side[i].x >= side[i - 1].x - 0.02, `${id}: the side line narrows at row ${i}`);
+    assert.ok(hem.x - side[iHip].x >= 1.5, `${id}: an A-line (${(hem.x - side[iHip].x).toFixed(2)} cm wider at the hem than the hip)`);
+    // ... easing into the hem: over its last ~3 cm the side line spreads at under half its mean rate (a rounded corner, not a cone's square one)
+    let iLow = g.rows - 1; while (iLow > iHip && side[iLow].y - hem.y < 3) iLow--;
+    const mean = (hem.x - side[iHip].x) / Math.max(1e-6, side[iHip].y - hem.y);
+    const last = (hem.x - side[iLow].x) / Math.max(1e-6, side[iLow].y - hem.y);
+    assert.ok(last < mean * 0.5, `${id}: the side line spreads ${last.toFixed(3)} cm/cm over the last 3 cm (mean ${mean.toFixed(3)})`);
+    // the hem: higher at the side seams than at the centre front (elliptical, no square corner), a soft wave, never flouncy
+    let cf = null; let lo = Infinity; let hi = -Infinity;
+    for (let j = 0; j <= g.cols; j++) { const v = g.start + (g.rows - 1) * C1 + j; lo = Math.min(lo, P[3 * v + 1]); hi = Math.max(hi, P[3 * v + 1]); if (!cf || P[3 * v + 2] > cf[2]) cf = [P[3 * v], P[3 * v + 1], P[3 * v + 2]]; }
+    assert.ok(hem.y - cf[1] >= 0.3, `${id}: the hem at the side ${hem.y.toFixed(2)} vs the centre front ${cf[1].toFixed(2)}`);
+    assert.ok(hi - lo > 0.4 && hi - lo <= 1.5, `${id}: the hem rises and falls ${(hi - lo).toFixed(2)} cm (soft, not flouncy)`);
+  }
+});
+
+test("(MI2) with a length on, the mini keeps the join: its hem ring meets the length's top ring (no gap, no step)", () => {
+  for (const id of ["midi-dress", "evening", "dinner"]) {
+    const o = drawn(id);
+    const sk = o.modules.find((m) => m.kind === "skirt-base"); const ln = o.modules.find((m) => m.kind === "skirt-length");
+    assert.ok(sk && ln, `${id}: the mini and a length`);
+    const gs = mainGrids(sk)[0];
+    const a = []; for (let j = 0; j <= gs.cols; j++) { const v = gs.start + (gs.rows - 1) * (gs.cols + 1) + j; a.push([sk.mesh.positions[3 * v], sk.mesh.positions[3 * v + 1], sk.mesh.positions[3 * v + 2]]); }
+    // the length's top ring: its cloth within 1.5 cm of its highest vertex
+    const L = ln.mesh.positions; let yTop = -Infinity; for (let v = 1; v < L.length; v += 3) yTop = Math.max(yTop, L[v]);
+    const b = []; for (let v = 0; v < L.length; v += 3) if (L[v + 1] >= yTop - 1.5) b.push([L[v], L[v + 1], L[v + 2]]);
+    let worst = 0;
+    for (const p of a) { let d = Infinity; for (const q of b) d = Math.min(d, Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2])); worst = Math.max(worst, d); }
+    assert.ok(worst <= 1.0, `${id}: the mini's hem ring lies ${worst.toFixed(2)} cm from the length's top ring`);
+  }
+  // (MI1 graft) a length on (the knee, the midi): the mini's hem is the join ring, exactly level, as before
+  for (const id of ["dinner", "midi-dress"]) {
+    const sk = drawn(id).modules.find((m) => m.kind === "skirt-base");
+    const P = sk.mesh.positions; const g = mainGrids(sk)[0]; const C1 = g.cols + 1;
+    let lo = Infinity; let hi = -Infinity;
+    for (let j = 0; j <= g.cols; j++) { const y = P[3 * (g.start + (g.rows - 1) * C1 + j) + 1]; lo = Math.min(lo, y); hi = Math.max(hi, y); }
+    assert.ok(hi - lo < 0.01, `${id}: the mini's hem ring is level under a length (${(hi - lo).toFixed(3)} cm)`);
   }
 });

@@ -252,10 +252,19 @@ function monotone1(xs, ys) {
 }
 
 // (C2A) the capsule's A-line skirts (BUILD-CAPSULE §4 C2A 1-2)
-const MINI_WAVE_CM = 0.45;   // the mini's soft hem: a low radial wave (CFA 0.28 -> 0.45: still under the 0.6 cap)
-const MINI_WAVE_LOBES = 7;
 const MINI_HEM_K = 1.17;     // (CFA) the mini alone: its hem at least this x the hip; (FU2A 1.12 -> 1.17: the hem rounds toward an
                              // ellipse, so 1.12 of girth showed only +7% of width from the front; 1.17 gives the +12% A-line)
+// (MI2) the mini alone hangs soft, like the midi (it read as a crisp trapezoid with square hem corners):
+const MINI_SLOPE_HIP = 0.35; // the side line is one smooth curve from the hip to the hem (a cubic, no knot to shade as a
+const MINI_SLOPE_HEM = 0.7;  // band): its slope at the hip and at the hem, as shares of the straight cone's (no cylinder at the hem)
+const MINI_FLUTES = 6;       // very soft shallow flutes at the hem, crests at the side seams and either side of the centre
+                             // front (a trough at the side, as the midi's, pulled the short hem in: it read as a column)
+const MINI_FLUTE_CM = 1.2;   // ... this deep at the hem, growing from the hip (the midi: FLUTE_CM)
+const MINI_TURN_CM = 0.4;    // the hem turns under at the sides over its last MINI_TURN_H cm: a rounded corner from the front
+const MINI_TURN_H = 3.2;
+const MINI_SIDE_LIFT_CM = 0.7; // the hem rises this much at the side seams (an elliptical hem, no square corner) ...
+const MINI_HEM_WAVE_CM = 0.22; // ... and rises and falls +-this with the flutes (the outward folds a little lower)
+const MINI_HEM_H = 6;          // over its last this many cm
 const FLUTES = 6;            // the A-line midi: soft flutes (5-7) ... (CFA 6 -> 7; FU1A 7 -> 6: with seven, a grey slit
                              // opened at the front-right hem in every pose; six flutes at the same depth close it)
 // ... this deep at the hem (CFA 1.4 -> 2.4, over C2A's 1.5 cap: at full figure 1.5 read as a stiff
@@ -272,9 +281,10 @@ const PENCIL_ROUND = 0.5;    // (CFA) the pencil's section mixes this far to the
  * falls as an A-line, never a cylinder. The girth grows from the hip's (the hang hull, eased) to the
  * drafted base hem at the 36 cm join (the mini, a slight A-line) and on along the drafted rings of an
  * A-line length (the midi), one monotone curve; the section rounds from the hip's hull to an ellipse
- * a little rounder than the hip (no box corners at the side seams). The mini alone gets a soft hem
- * (a low wave of at most 0.6 cm); the midi soft flutes (FLUTES, at most FLUTE_CM deep, growing to
- * the hem, levels unchanged). Never inside the legs' hull (with ease): it swings clear, no knee print.
+ * a little rounder than the hip (no box corners at the side seams). (MI2) The mini alone hangs soft,
+ * like the midi: one cubic side line easing toward the hem, very shallow flutes (MINI_FLUTES), the hem
+ * turned under at the sides (and, in tailorSkirt, lifted there: rounded corners); the midi soft
+ * flutes (FLUTES, at most FLUTE_CM deep, growing to the hem, levels unchanged). Never inside the legs' hull (with ease): it swings clear, no knee print.
  * Returns the radius table round (0, cz0) per row and angle, and the legs' floor.
  */
 function aLineTable({ base, len, fit, hipPoly, hipG, cz0, yFull, yHem, sil, NA, angA, q0, NQ, YB }) {
@@ -295,7 +305,13 @@ function aLineTable({ base, len, fit, hipPoly, hipG, cz0, yFull, yHem, sil, NA, 
       xs.push(yFull - yJ + d); ys.push(Math.max(c, ys[ys.length - 1]));
     }
   } else if (len) return null;
-  const C = monotone1(xs, ys);
+  // (MI2) the mini alone: one cubic (Hermite) from the hip's girth to the hem's, leaving the hip almost
+  // straight and easing toward the hem: a gently curved side line, not a straight cone
+  const C = len ? monotone1(xs, ys) : (s) => {
+    const t = clamp(s / Math.max(1e-6, xs[1]), 0, 1);
+    const f = (t * t * t - 2 * t * t + t) * MINI_SLOPE_HIP + (-2 * t * t * t + 3 * t * t) + (t * t * t - t * t) * MINI_SLOPE_HEM;
+    return ys[0] + (ys[1] - ys[0]) * (s > xs[1] ? 1 + MINI_SLOPE_HEM * (s - xs[1]) / xs[1] : f);
+  };
   // shapes, per angle: the hip's hull and the rounder ellipse, each scaled to a unit girth
   let xm = 0; let zlo = Infinity; let zhi = -Infinity;
   for (const [x, z] of hipPoly) { xm = Math.max(xm, Math.abs(x)); zlo = Math.min(zlo, z); zhi = Math.max(zhi, z); }
@@ -321,17 +337,21 @@ function aLineTable({ base, len, fit, hipPoly, hipG, cz0, yFull, yHem, sil, NA, 
     const m = ROUND_MIX * smooth01(s / Math.max(4, yFull - yJ));
     const u = flare ? clamp((yJ - y) / Math.max(1, yJ - yHem), 0, 1) : 0;
     const flute = flare ? FLUTE_CM * Math.pow(u, 1.1) : 0;
-    const wave = !len ? MINI_WAVE_CM * smooth01((yHem + 9 - y) / 9) : 0;
+    // (MI2) the mini alone: soft flutes growing from the hip, and the hem turned under at the sides
+    const mu = !len ? clamp((yFull - y) / Math.max(1, yFull - yHem), 0, 1) : 0;
+    const mFlute = !len ? MINI_FLUTE_CM * Math.pow(mu, 1.6) : 0;
+    const turn = !len ? MINI_TURN_CM * Math.pow(smooth01((yHem + MINI_TURN_H - y) / MINI_TURN_H), 2) : 0;
     for (let a = 0; a < NA; a++) {
       const th = angA(a) - Math.PI / 2; // from the centre front (both are symmetric about x = 0)
-      row[a] = girth * lerp(rH[a], rE[a], m) + flute * Math.cos(FLUTES * th) + wave * Math.cos(MINI_WAVE_LOBES * th);
+      row[a] = girth * lerp(rH[a], rE[a], m) + flute * Math.cos(FLUTES * th) + mFlute * Math.cos(MINI_FLUTES * th + Math.PI);
     }
     const k = girth / perim(row);
     for (let a = 0; a < NA; a++) {
       const t = angA(a);
       const f = legPts.length >= 3 ? Math.max(0, rayHit(legPts, 0, cz0, Math.cos(t), Math.sin(t))) : 0;
       floor[i * NA + a] = f;
-      R[i * NA + a] = Math.max(f, row[a] * k);
+      const sd = Math.cos(t); // 1 at the side seams (x), 0 at centre front and back
+      R[i * NA + a] = Math.max(f, row[a] * k - turn * sd * sd);
     }
   }
   return { R, floor, yJoin: yJ };
@@ -491,6 +511,13 @@ function tailorSkirt(built, fit, h) {
       const wave = (Q) => { for (let v = 0; v < Q.length / 3; v++) { const y = Q[3 * v + 1]; const w = smooth01((yHem + 12 - y) / 12); if (w <= 0) continue; const th = Math.atan2(Q[3 * v + 2] - cz0, Q[3 * v]) - Math.PI / 2; Q[3 * v + 1] = y - HEM_WAVE_CM * w * Math.cos(FLUTES * th); } };
       wave(P);
       for (const t of Object.values(m.trims || {})) if (t && t.positions) wave(t.positions);
+    }
+    // (MI2) the mini alone: an elliptical hem, rising a little at the side seams (a rounded corner from
+    // the front, not a square one) and softly with its flutes, over its last MINI_HEM_H cm (rolls and trims too)
+    if (aLine && !len && m === base) {
+      const lift = (Q) => { for (let v = 0; v < Q.length / 3; v++) { const y = Q[3 * v + 1]; const w = smooth01((yHem + MINI_HEM_H - y) / MINI_HEM_H); if (w <= 0) continue; const x = Q[3 * v]; const dz = Q[3 * v + 2] - cz0; const r = Math.hypot(x, dz); if (r < 1e-6) continue; const sd = x / r; const th = Math.atan2(dz, x) - Math.PI / 2; Q[3 * v + 1] = y + w * (MINI_SIDE_LIFT_CM * sd * sd - MINI_HEM_WAVE_CM * Math.cos(MINI_FLUTES * th + Math.PI)); } };
+      lift(P);
+      for (const t of Object.values(m.trims || {})) if (t && t.positions) lift(t.positions);
     }
     m.luxeMoved = true;
     h.recomputeNormals(m.mesh, Infinity);
