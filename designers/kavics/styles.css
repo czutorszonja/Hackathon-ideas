@@ -204,6 +204,9 @@ legend { font-weight: 600; padding: 0 4px; }
 .price-line { font-size: 1rem; }
 .price-line strong { font-weight: 600; }
 .fits { font-size: .875rem; color: var(--ink-2); }
+/* The capsule tag: which SZUGAR capsule piece this one zips onto, with a short zip-tape mark. */
+.capsule-tag { display: flex; align-items: baseline; gap: 8px; font-size: .875rem; font-weight: 500; color: var(--ink); }
+.capsule-tag::before { content: ""; flex: none; width: 14px; height: 0; border-top: 2px dotted currentColor; transform: translateY(-3px); opacity: .7; }
 .arrival-fit { font-size: .875rem; font-weight: 600; color: var(--ink); }
 .reverses { display: flex; align-items: center; gap: 6px; font-size: .875rem; color: var(--ink-2); }
 .face-dot { flex: none; width: 14px; height: 14px; border-radius: 50%; background-color: var(--c1); background-size: cover; background-position: center; box-shadow: inset 0 0 0 1px rgba(23, 22, 26, .22); }
@@ -223,46 +226,16 @@ legend { font-weight: 600; padding: 0 4px; }
 .card-more { display: flex; flex-direction: column; gap: 8px; padding: 2px 0 12px; }
 .card-more .qty-label { max-width: 140px; }
 
-/* ---------- fabric faces as swatches (colours come from catalogue.js as --c1…--c5:
-   ground, line, accent, dark, light). Each finish is a small pre-rendered image of the
-   studio's own texture, with a CSS gradient underneath if the image is missing. ---------- */
-.swatch { height: 120px; background-color: var(--c1); background-size: cover; background-position: center; }
+/* ---------- fabric faces as swatches: every face is plain matte wool crepe, its colour from
+   catalogue.js as --c1, with a faint crepe grain over it. ---------- */
+.swatch { height: 120px; background-color: var(--c1); }
 .swatch--plain {
   background-image:
-    repeating-linear-gradient(0deg, rgba(255, 255, 255, .06) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, .05) 0 1px, transparent 1px 3px),
     repeating-linear-gradient(90deg, rgba(0, 0, 0, .05) 0 1px, transparent 1px 4px),
-    linear-gradient(160deg, rgba(255, 255, 255, .10), transparent 55%, rgba(0, 0, 0, .10));
-  background-size: auto;
-}
-.swatch--thorn {
-  background-image:
-    url("brand/swatch-thorn.webp"),
-    radial-gradient(ellipse 30% 70% at 30% 40%, color-mix(in srgb, var(--c2) 75%, transparent) 0 30%, transparent 32%),
-    radial-gradient(ellipse 22% 55% at 72% 62%, color-mix(in srgb, var(--c2) 70%, transparent) 0 30%, transparent 32%),
-    linear-gradient(160deg, var(--c1), color-mix(in srgb, var(--c1) 70%, #000));
-}
-.swatch--chrome {
-  background-image:
-    url("brand/swatch-chrome.webp"),
-    linear-gradient(160deg, #fff 0%, var(--c1) 30%, #6B727C 50%, #F1F3F5 62%, var(--c1) 100%);
-}
-.swatch--flow {
-  background-image:
-    url("brand/swatch-flow.webp"),
-    repeating-linear-gradient(115deg, var(--c1) 0 8px, var(--c2) 8px 12px, var(--c1) 12px 20px);
-}
-.swatch--holo {
-  background-image:
-    url("brand/swatch-holo.webp"),
-    linear-gradient(115deg, #CDBFEA, #BFD8F2, #B5E3DF, #F1CBD3);
+    linear-gradient(160deg, rgba(255, 255, 255, .08), transparent 55%, rgba(0, 0, 0, .10));
 }
 .face-dot.swatch--plain { background-image: none; }
-/* The finish images are wider than a card's swatch, so each card shows a different stretch
-   of the same cloth instead of one identical crop. */
-.piece-card:nth-child(5n+2) .swatch { background-position: 0% 50%; }
-.piece-card:nth-child(5n+3) .swatch { background-position: 80% 50%; }
-.piece-card:nth-child(5n+4) .swatch { background-position: 25% 50%; }
-.piece-card:nth-child(5n) .swatch { background-position: 100% 50%; }
 
 /* ---------- sections after the pieces ---------- */
 section[id] { scroll-margin-top: calc(var(--head-h) + 8px); }

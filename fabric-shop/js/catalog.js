@@ -7,14 +7,71 @@
 // assistant can all read the same facts.
 
 /**
- * swatch: how the card draws the cloth (CSS only, no images):
- *   plain | twill | crepe | sheen | thorn | chrome | flow | holo (one-way) | ripstop | mesh |
- *   organza (one-way) | tpu | reflect (one-way)
+ * swatch: how the card draws the cloth (CSS only, no images): plain | twill | crepe | sheen | ripstop
  * stockMetres is per colour: what is left of that lot, never restocked. pricePerMetre is GBP per metre.
  * origin: where the deadstock came from (fictional). goodFor "reversible": half of a
- * reversible pair (see REVERSIBLE_PAIRS).
+ * reversible pair (see REVERSIBLE_PAIRS). cuts (the capsule crepes only): what one face of a
+ * SZUGAR capsule piece takes: the most of the capsule pieces it names (CAPSULE_CUTS).
  */
 export const FABRICS = [
+  // ----- The SZUGAR capsule's cloth: matte wool crepe, the same weight and care in every
+  // colour, so any two make a reversible piece (REVERSIBLE_PAIRS). `cuts` says what one face
+  // of each capsule piece takes (CAPSULE_CUTS below).
+  {
+    id: "wool-crepe",
+    name: "Wool crepe",
+    fibre: "Wool",
+    composition: "100% wool",
+    weave: "Crepe weave",
+    weightGsm: 240,
+    widthCm: 150,
+    pricePerMetre: 28,
+    directional: false,
+    drape: "medium",
+    stretch: false,
+    swatch: "crepe",
+    goodFor: ["reversible", "straight-skirt", "a-line", "trousers", "tops"],
+    care: "Machine wash 30°C on the wool cycle, dry flat, press on a cloth.",
+    description: "A dry, pebbly, washable wool crepe with no shine, the cloth of the SZUGAR capsule. It tailors cleanly and hangs straight, and two colours bag out into one reversible piece.",
+    origin: "End of roll from a Yorkshire worsted mill's tailoring line: three colours of one washable crepe, left when a uniform order was cut short.",
+    cuts: [
+      { metres: 0.9, what: "one crew top", pieces: ["n-tee"] },
+      { metres: 0.7, what: "a pair of long sleeves", pieces: ["n-sleeves"] },
+      { metres: 1, what: "one mini, or one pair of shorts", pieces: ["n-mini", "n-shorts"] },
+      { metres: 1.1, what: "a midi length", pieces: ["n-midi"] },
+      { metres: 1.5, what: "a pair of slim or wide legs", pieces: ["n-trouser", "n-wide"] },
+    ],
+    colours: [
+      { id: "ink", name: "Ink", hex: "#16181c", family: "black", stockMetres: 18 },
+      { id: "pearl", name: "Pearl", hex: "#e6e3de", family: "neutral", stockMetres: 9.5 },
+      { id: "camel", name: "Camel", hex: "#a47b52", family: "brown", stockMetres: 14 },
+    ],
+  },
+  {
+    id: "oxblood-crepe",
+    name: "Oxblood crepe",
+    fibre: "Wool",
+    composition: "100% wool",
+    weave: "Crepe weave",
+    weightGsm: 240,
+    widthCm: 150,
+    pricePerMetre: 28,
+    directional: false,
+    drape: "medium",
+    stretch: false,
+    swatch: "crepe",
+    goodFor: ["reversible", "straight-skirt", "dresses", "tops"],
+    care: "Machine wash 30°C on the wool cycle, dry flat, press on a cloth.",
+    description: "The last 1.2 m of the same matte wool crepe in a deep burgundy-brown: enough for the reverse of one SZUGAR waistcoat, behind Camel.",
+    origin: "End of roll from a Derbyshire dyehouse: an oxblood dye lot of the Yorkshire crepe for a tailoring range that was dropped.",
+    cuts: [
+      { metres: 0.9, what: "the Oxblood face of one waistcoat", pieces: ["n-waistcoat"] },
+    ],
+    colours: [
+      { id: "oxblood", name: "Oxblood", hex: "#581213", family: "red", stockMetres: 1.2 },
+    ],
+  },
+  // ----- Everyday deadstock: cottons, denims, silks and linings, each colour one lot.
   {
     id: "nylon-ripstop",
     name: "Ripstop nylon",
@@ -30,248 +87,13 @@ export const FABRICS = [
     swatch: "ripstop",
     goodFor: ["straight-skirt", "trousers", "jackets"],
     care: "Machine wash 30°C, cool iron through a cloth.",
-    description: "A light, tough nylon with a woven reinforcing grid, for parachute legs and jackets.",
+    description: "A light, tough nylon with a woven reinforcing grid, for anoraks, bags and jackets.",
     origin: "Mill surplus from a Leicestershire outdoor-wear maker: a colour run for a jacket range that was cancelled.",
     colours: [
       { id: "pearl", name: "Pearl", hex: "#e6e3de", family: "neutral", stockMetres: 21 },
       { id: "signal", name: "Signal red", hex: "#b3122b", family: "red", stockMetres: 7.5 },
       { id: "graphite", name: "Graphite", hex: "#2e333b", family: "grey", stockMetres: 11 },
       { id: "ice", name: "Ice", hex: "#bfd6df", family: "blue", stockMetres: 3.2 },
-    ],
-  },
-  {
-    id: "holo-pu",
-    name: "Pearl holographic PU",
-    fibre: "Polyurethane",
-    composition: "Polyurethane film on a polyester knit back",
-    weave: "Coated knit",
-    weightGsm: 180,
-    widthCm: 140,
-    pricePerMetre: 13,
-    directional: true,
-    drape: "medium",
-    stretch: false,
-    swatch: "holo",
-    goodFor: ["reversible", "straight-skirt", "tops", "jackets"],
-    care: "Hand wash cool, inside out; never iron the film side.",
-    description: "A pearl film that throws soft pastel colour as it moves. Side 1 of a reversible pair.",
-    origin: "Mill surplus from a Midlands coating works: a stage-costume order that was never collected.",
-    colours: [
-      { id: "opal", name: "Opal", hex: "#d9d4e6", family: "purple", stockMetres: 9.4 },
-      { id: "lilac", name: "Lilac", hex: "#c7c0d8", family: "purple", stockMetres: 7 },
-      { id: "pearl", name: "Pearl", hex: "#e6e3de", family: "neutral", stockMetres: 11.5 },
-      { id: "ice", name: "Ice", hex: "#bfd6df", family: "blue", stockMetres: 2.1 },
-    ],
-  },
-  {
-    id: "reflect-twill",
-    name: "Reflective cargo twill",
-    fibre: "Polyester",
-    composition: "Polyester twill with a retro-reflective bead coating",
-    weave: "Twill, coated",
-    weightGsm: 280,
-    widthCm: 140,
-    pricePerMetre: 17.5,
-    directional: true,
-    drape: "crisp",
-    stretch: false,
-    swatch: "reflect",
-    goodFor: ["straight-skirt", "trousers", "jackets"],
-    care: "Wash at 30°C inside out; do not iron the coated side.",
-    description: "A sturdy cargo twill with a bead coating that flashes silver in headlights.",
-    origin: "Over-order from a West Midlands workwear supplier: a colour that failed a uniform tender.",
-    colours: [
-      { id: "silver", name: "Silver", hex: "#adb1b6", family: "grey", stockMetres: 8 },
-      { id: "graphite", name: "Graphite", hex: "#2e333b", family: "grey", stockMetres: 5.5 },
-      { id: "pearl", name: "Pearl", hex: "#e6e3de", family: "neutral", stockMetres: 3 },
-    ],
-  },
-  {
-    id: "silver-mesh",
-    name: "Metallic tulle mesh",
-    fibre: "Polyester",
-    composition: "Polyester with metallised yarn",
-    weave: "Tulle (net)",
-    weightGsm: 60,
-    widthCm: 112,
-    pricePerMetre: 8,
-    directional: false,
-    drape: "medium",
-    stretch: false,
-    swatch: "mesh",
-    goodFor: ["gathered", "tops", "dresses"],
-    care: "Hand wash cool, dry flat, do not iron.",
-    description: "A fine silver net for overlays, sleeves and layered skirts: it shows the colour beneath.",
-    origin: "End of roll from a Nottingham net maker's bridal-tulle run, metallised for a party range.",
-    colours: [
-      { id: "silver", name: "Silver", hex: "#c9ced6", family: "grey", stockMetres: 14 },
-      { id: "graphite", name: "Graphite", hex: "#2e333b", family: "grey", stockMetres: 11 },
-      { id: "black", name: "Black", hex: "#16181c", family: "black", stockMetres: 9.5 },
-      { id: "lilac", name: "Lilac", hex: "#c7c0d8", family: "purple", stockMetres: 4 },
-    ],
-  },
-  {
-    id: "mercury-satin",
-    name: "Mercury satin",
-    fibre: "Polyester",
-    composition: "Polyester satin with a liquid-metal finish",
-    weave: "Satin, foil-finished",
-    weightGsm: 150,
-    widthCm: 150,
-    pricePerMetre: 11.5,
-    directional: false,
-    drape: "fluid",
-    stretch: false,
-    swatch: "flow",
-    goodFor: ["reversible", "flared", "gathered", "tops"],
-    care: "Hand wash cool, inside out; iron low on the back.",
-    description: "A fluid satin with a liquid-metal ripple, like mercury. Side 1 of a reversible pair.",
-    origin: "Mill surplus from a Macclesfield satin finisher: a sampling run for an evening-wear brand.",
-    colours: [
-      { id: "silver", name: "Silver", hex: "#c9ced6", family: "grey", stockMetres: 12 },
-      { id: "lilac", name: "Lilac", hex: "#c7c0d8", family: "purple", stockMetres: 6 },
-      { id: "ice", name: "Ice", hex: "#bfd6df", family: "blue", stockMetres: 2.6 },
-    ],
-  },
-  {
-    id: "iris-organza",
-    name: "Iridescent organza",
-    fibre: "Polyester",
-    composition: "100% polyester",
-    weave: "Organza, shot weave",
-    weightGsm: 45,
-    widthCm: 112,
-    pricePerMetre: 12.5,
-    directional: true,
-    drape: "crisp",
-    stretch: false,
-    swatch: "organza",
-    goodFor: ["gathered", "tops", "dresses"],
-    care: "Hand wash cool, iron low through a cloth.",
-    description: "A crisp, sheer organza woven in two colours that shift as it moves.",
-    origin: "Bolt ends from a Macclesfield weaver's evening-wear run.",
-    colours: [
-      { id: "lilac-shot", name: "Lilac shot with silver", hex: "#c7c0d8", family: "purple", stockMetres: 8 },
-      { id: "ice-shot", name: "Ice shot with silver", hex: "#bfd6df", family: "blue", stockMetres: 6.2 },
-      { id: "pearl-shot", name: "Pearl shot with gold", hex: "#e6e3de", family: "neutral", stockMetres: 3.5 },
-    ],
-  },
-  {
-    id: "clear-tpu",
-    name: "Clear TPU film",
-    fibre: "Polyurethane",
-    composition: "100% thermoplastic polyurethane, firm grade",
-    weave: "Film (non-woven)",
-    weightGsm: 300,
-    widthCm: 140,
-    pricePerMetre: 11,
-    directional: false,
-    drape: "crisp",
-    stretch: false,
-    swatch: "tpu",
-    goodFor: ["jackets", "tops"],
-    care: "Wipe clean with a damp cloth; sew with a long stitch and clips, not pins.",
-    description: "A clear, firm film for capes, overlays and pocket windows. This grade does not stretch.",
-    origin: "Surplus from a Bristol rainwear maker's sample room: film bought for a capsule that was cut short.",
-    colours: [
-      { id: "clear", name: "Clear", hex: "#e9edf0", family: "neutral", stockMetres: 9 },
-      { id: "frost", name: "Frost", hex: "#d6dde2", family: "grey", stockMetres: 6.5 },
-      { id: "iris-clear", name: "Iridescent clear", hex: "#dcd6ea", family: "purple", stockMetres: 2.4 },
-    ],
-  },
-  // ----- Reversible pairs: a statement face (side 1) and a matte plain (side 2) of the
-  // same weight, for two-layer SZUGAR pieces. REVERSIBLE_PAIRS below says which colours
-  // go together.
-  {
-    id: "thorn-foil",
-    name: "Liquid thorn foil satin",
-    fibre: "Polyester",
-    composition: "Polyester satin with a raised chrome foil print",
-    weave: "Satin, foil-printed",
-    weightGsm: 160,
-    widthCm: 150,
-    pricePerMetre: 12,
-    directional: false,
-    drape: "medium",
-    stretch: false,
-    swatch: "thorn",
-    goodFor: ["reversible", "flared", "trousers", "tops"],
-    care: "Wash at 30°C inside out; iron cool on the back, never on the foil.",
-    description: "Satin with raised liquid-chrome tendrils running every way. Side 1 of a reversible pair.",
-    origin: "Mill surplus from a Lancashire foil printer: a stage-wear run that was over-ordered.",
-    colours: [
-      { id: "silver", name: "Chrome on silver", hex: "#adb1b6", family: "grey", stockMetres: 7.5 },
-      { id: "graphite", name: "Chrome on graphite", hex: "#2e333b", family: "grey", stockMetres: 4.2 },
-    ],
-  },
-  {
-    id: "liquid-lame",
-    name: "Liquid lamé",
-    fibre: "Polyester",
-    composition: "Polyester with metallised film yarn",
-    weave: "Lamé satin (liquid chrome)",
-    weightGsm: 165,
-    widthCm: 150,
-    pricePerMetre: 11,
-    directional: false,
-    drape: "fluid",
-    stretch: false,
-    swatch: "chrome",
-    goodFor: ["reversible", "straight-skirt", "trousers", "tops"],
-    care: "Hand wash cool, inside out; iron low on the back.",
-    description: "Liquid chrome: a mirror-bright lamé in soft vertical folds. Side 1 of a reversible pair.",
-    origin: "End of roll from a Lancashire knitter's party-wear run, light enough for two-layer pieces.",
-    colours: [
-      { id: "silver", name: "Silver", hex: "#c9ced6", family: "grey", stockMetres: 6 },
-      { id: "gunmetal", name: "Gunmetal", hex: "#5a616b", family: "grey", stockMetres: 3.4 },
-    ],
-  },
-  {
-    id: "matte-satin",
-    name: "Matte crepe-back satin",
-    fibre: "Polyester",
-    composition: "100% polyester",
-    weave: "Crepe-back satin, matte side out",
-    weightGsm: 160,
-    widthCm: 150,
-    pricePerMetre: 9,
-    directional: false,
-    drape: "medium",
-    stretch: false,
-    swatch: "plain",
-    goodFor: ["reversible", "straight-skirt", "flared", "trousers"],
-    care: "Machine wash 30°C, iron warm.",
-    description: "A calm, matte plain dyed to sit behind our statement faces. Side 2 of a reversible pair.",
-    origin: "Dyed-to-order surplus from a Yorkshire dyehouse: colours a brand ordered and never collected.",
-    colours: [
-      { id: "graphite", name: "Graphite", hex: "#2e333b", family: "grey", stockMetres: 8 },
-      { id: "pearl", name: "Pearl", hex: "#e6e3de", family: "neutral", stockMetres: 6.5 },
-      { id: "black", name: "Black", hex: "#16181c", family: "black", stockMetres: 5 },
-      { id: "lilac", name: "Lilac", hex: "#c7c0d8", family: "purple", stockMetres: 2.8 },
-      { id: "signal", name: "Signal red", hex: "#b3122b", family: "red", stockMetres: 4.4 },
-    ],
-  },
-  {
-    id: "satin-twill",
-    name: "Satin-back twill",
-    fibre: "Polyester",
-    composition: "100% polyester",
-    weave: "Satin-back twill",
-    weightGsm: 170,
-    widthCm: 150,
-    pricePerMetre: 14,
-    directional: false,
-    drape: "medium",
-    stretch: false,
-    swatch: "twill",
-    goodFor: ["reversible", "straight-skirt", "trousers", "dresses"],
-    care: "Machine wash 30°C, iron warm.",
-    description: "A soft satin-backed twill with a quiet sheen. Side 2 of a reversible pair.",
-    origin: "Mill surplus from a Yorkshire weaver's lining-twill sampling run.",
-    colours: [
-      { id: "silver", name: "Silver", hex: "#adb1b6", family: "grey", stockMetres: 5.5 },
-      { id: "ice", name: "Ice", hex: "#bfd6df", family: "blue", stockMetres: 3 },
-      { id: "gunmetal", name: "Gunmetal", hex: "#5a616b", family: "grey", stockMetres: 3.6 },
     ],
   },
   {
@@ -321,30 +143,6 @@ export const FABRICS = [
       { id: "rust", name: "Rust", hex: "#a2491f", family: "orange", stockMetres: 8.8 },
       { id: "teal", name: "Teal", hex: "#1f6f73", family: "green", stockMetres: 5 },
       { id: "blush", name: "Blush", hex: "#e7b8b0", family: "pink", stockMetres: 13.5 },
-    ],
-  },
-  {
-    id: "wool-crepe",
-    name: "Wool crepe",
-    fibre: "Wool",
-    composition: "100% wool",
-    weave: "Crepe weave",
-    weightGsm: 240,
-    widthCm: 150,
-    pricePerMetre: 28,
-    directional: false,
-    drape: "medium",
-    stretch: false,
-    swatch: "crepe",
-    goodFor: ["straight-skirt", "a-line", "pleated", "trousers", "jackets"],
-    care: "Dry clean, or hand wash cold. Press with a cloth.",
-    description: "A pebbly, springy wool that tailors cleanly for pencil and straight skirts.",
-    origin: "End of roll from a Yorkshire worsted mill's tailoring line.",
-    colours: [
-      { id: "charcoal", name: "Charcoal", hex: "#3b3d40", family: "grey", stockMetres: 10 },
-      { id: "camel", name: "Camel", hex: "#b88a5a", family: "brown", stockMetres: 6.5 },
-      { id: "bottle-green", name: "Bottle green", hex: "#1d4a37", family: "green", stockMetres: 4.2 },
-      { id: "burgundy", name: "Burgundy", hex: "#6a1f2b", family: "red", stockMetres: 1.2 },
     ],
   },
   {
@@ -534,29 +332,6 @@ export const FABRICS = [
       { id: "bottle-green", name: "Bottle green", hex: "#1f4a38", family: "green", stockMetres: 4 },
     ],
   },
-  // ----- Warm remnants: single lots in the three warm plains of the SZUGAR example looks
-  // (oxblood, ember, caramel). Each is one colour, and what is shown is all there is.
-  {
-    id: "oxblood-crepe",
-    name: "Oxblood crepe",
-    fibre: "Polyester",
-    composition: "100% polyester",
-    weave: "Moss crepe",
-    weightGsm: 210,
-    widthCm: 150,
-    pricePerMetre: 10.5,
-    directional: false,
-    drape: "medium",
-    stretch: false,
-    swatch: "crepe",
-    goodFor: ["straight-skirt", "dresses", "tops", "trousers"],
-    care: "Machine wash 30°C, iron low on the back.",
-    description: "A dense, matte crepe in a deep red-brown that holds a pencil line and hangs straight to the floor.",
-    origin: "End of roll from a Derbyshire dyehouse: an oxblood dye lot for a tailoring range that was dropped.",
-    colours: [
-      { id: "oxblood", name: "Oxblood", hex: "#581213", family: "red", stockMetres: 6.4 },
-    ],
-  },
   {
     id: "ember-twill",
     name: "Ember twill",
@@ -602,49 +377,60 @@ export const FABRICS = [
 ];
 
 /**
- * Reversible pairs: a statement face for side 1 and a matte plain for side 2, of similar
- * weight and the same care, that a SZUGAR piece can be cut from (two full layers, seams
- * enclosed). Each colour pair names one colour of each fabric. Every studio finish has a
- * pair: thorn (thorn-foil), chrome (liquid-lame), holo (holo-pu) and flow (mercury-satin).
+ * Reversible pairs: two crepes of the same weight and care, one for each face of a
+ * two-layer SZUGAR piece (seams enclosed). Each pair is the two faces of capsule pieces.
  */
 export const REVERSIBLE_PAIRS = [
   {
-    id: "thorn-graphite",
-    side1: { fabricId: "thorn-foil", colourId: "silver" },
-    side2: { fabricId: "matte-satin", colourId: "graphite" },
-    note: "Raised chrome on silver one way, matte graphite the other: both wash at 30°C.",
+    id: "pearl-ink",
+    side1: { fabricId: "wool-crepe", colourId: "pearl" },
+    side2: { fabricId: "wool-crepe", colourId: "ink" },
+    note: "Pearl out, Ink in: the crew top and its long, elbow and bell sleeves.",
   },
   {
-    id: "thorn-pearl",
-    side1: { fabricId: "thorn-foil", colourId: "graphite" },
-    side2: { fabricId: "matte-satin", colourId: "pearl" },
-    note: "Dark chrome tendrils with a pearl inside, for a day-to-evening switch.",
+    id: "ink-camel",
+    side1: { fabricId: "wool-crepe", colourId: "ink" },
+    side2: { fabricId: "wool-crepe", colourId: "camel" },
+    note: "Ink out, Camel in: the mini, its knee and midi lengths, the shorts and their legs.",
   },
   {
-    id: "chrome-black",
-    side1: { fabricId: "liquid-lame", colourId: "silver" },
-    side2: { fabricId: "matte-satin", colourId: "black" },
-    note: "Mirror lamé with a matte black plain.",
-  },
-  {
-    id: "chrome-silver",
-    side1: { fabricId: "liquid-lame", colourId: "gunmetal" },
-    side2: { fabricId: "satin-twill", colourId: "silver" },
-    note: "Gunmetal lamé backed with silver twill: hand wash both cool.",
-  },
-  {
-    id: "holo-lilac",
-    side1: { fabricId: "holo-pu", colourId: "pearl" },
-    side2: { fabricId: "matte-satin", colourId: "lilac" },
-    note: "Pearl holographic film with a lilac plain; cut the film one way up.",
-  },
-  {
-    id: "flow-ice",
-    side1: { fabricId: "mercury-satin", colourId: "ice" },
-    side2: { fabricId: "satin-twill", colourId: "ice" },
-    note: "Ice mercury satin with a matching ice twill plain.",
+    id: "camel-oxblood",
+    side1: { fabricId: "wool-crepe", colourId: "camel" },
+    side2: { fabricId: "oxblood-crepe", colourId: "oxblood" },
+    note: "Camel out, Oxblood in: the waistcoat.",
   },
 ];
+
+/**
+ * What the SZUGAR capsule takes of 150 cm wool crepe, worked out once from the Studio's
+ * drafted patterns (studio/js/garments estimateFabric, every band A–F, the largest lay kept)
+ * and pasted here as data. Metres are per face: a reversible piece takes the same again in
+ * its second colour. `colours` is one face of every piece in that colour, laid together.
+ */
+export const CAPSULE_CUTS = {
+  widthCm: 150,
+  note: "Per face, any band A–F: a reversible piece takes the same again in its second colour.",
+  pieces: [
+    { uid: "n-tee", name: "Crew top", metres: 0.9 },
+    { uid: "n-waistcoat", name: "Waistcoat", metres: 0.9 },
+    { uid: "n-sleeves", name: "Long sleeves", metres: 0.7 },
+    { uid: "n-elbow", name: "Elbow sleeves", metres: 0.5 },
+    { uid: "n-bell", name: "Bell sleeves", metres: 0.6 },
+    { uid: "n-mini", name: "Mini", metres: 1 },
+    { uid: "n-knee", name: "Knee length", metres: 0.5 },
+    { uid: "n-midi", name: "Midi length", metres: 1.1 },
+    { uid: "n-shorts", name: "Shorts", metres: 1 },
+    { uid: "n-bermuda", name: "Knee legs", metres: 0.7 },
+    { uid: "n-trouser", name: "Slim ankle legs", metres: 1.5 },
+    { uid: "n-wide", name: "Wide legs", metres: 1.5 },
+  ],
+  colours: [
+    { colourId: "ink", name: "Ink", metres: 6.8 },
+    { colourId: "camel", name: "Camel", metres: 5.5 },
+    { colourId: "pearl", name: "Pearl", metres: 1.9 },
+    { colourId: "oxblood", name: "Oxblood", metres: 0.9 },
+  ],
+};
 
 /** Labels for the "good for" tags the catalogue uses. */
 export const GOOD_FOR_LABELS = {
@@ -673,7 +459,7 @@ export const SHOP = {
     rules: [
       "Each fabric has an origin note saying where the lot came from.",
       "The metres shown are all there is of that lot.",
-      "Reversible pairs are a statement face (side 1) and a matte plain (side 2) of similar weight and care, for two-layer SZUGAR pieces. Buy the same length of each.",
+      "Reversible pairs are two crepes of the same weight and care, one for each face of a two-layer SZUGAR piece. Buy the same length of each.",
       "Wash both fabrics of a pair the same way before cutting.",
     ],
   },
@@ -707,7 +493,7 @@ export const SHOP = {
       "The smallest cut is 0.5 m.",
       "Each basket line is cut as one continuous length.",
       "Prices are per metre; a cut costs the price per metre times the metres, rounded to the nearest penny.",
-      "Napped, one-way and light-catching fabrics (velvet, holographic PU, shot organza, reflective twill) are marked directional: lay every pattern piece the same way up, which usually needs more fabric.",
+      "Napped fabrics such as velvet are marked directional: lay every pattern piece the same way up, which usually needs more fabric.",
     ],
   },
   fulfilment: {
@@ -726,6 +512,6 @@ export const SHOP = {
   returns: [
     "Because fabric is cut to your length, cut fabric can't be returned for change of mind.",
     "If a cut is faulty or not what you ordered, tell us within 14 days and we'll replace it or refund it.",
-    "Pre-wash washable fabrics, and test films and foils on an offcut, before cutting into a whole length.",
+    "Pre-wash washable fabrics, and press a test on an offcut, before cutting into a whole length.",
   ],
 };

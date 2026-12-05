@@ -1,5 +1,5 @@
 // The one-workspace creator in a real browser (BUILD 2C acceptance, UX-PLAN §2.2-2.3): the home's call
-// to action reaches the brief in one click; at 390 px the figure, the brief and "Create look" are in
+// to action, Try the sample, opens Tee + mini in Create in one click with the figure and its pieces in view; at 390 px the figure, the brief and "Create look" are in
 // the first view, and with a 500 px tall viewport and the brief focused "Create look" stays visible;
 // the first-view budget and the Tab order; the §1.8 demo route by hand at 1440 and 390 (attach long
 // sleeves and the midi length, reverse to the dress, Pieces apart, remove the mini with its length,
@@ -63,14 +63,26 @@ const box = (page, sel) => page.evaluate((s) => { const r = document.querySelect
 const viewportH = (page) => page.evaluate(() => (window.visualViewport ? visualViewport.height : innerHeight));
 const has2B = (page) => page.evaluate(async () => { const { App } = await import("./js/app.js"); return typeof App.page.assemble === "function" && typeof App.page.loadSample === "function"; });
 
-test("the home's call to action reaches the brief in one click", { skip }, async () => {
+test("the home's call to action, Try the sample, opens the capsule in Create in one click: Tee + mini, the figure and its pieces in view", { skip }, async () => {
   for (const viewport of [DESK, PHONE]) {
     const context = await newContext({ viewport });
     const { page, errors } = await open(context, "");
+    assert.equal((await page.textContent(".hero-actions .btn.primary")).trim(), "Try the sample");
     await page.click(".hero-actions .btn.primary");
-    await page.waitForFunction(() => document.activeElement && document.activeElement.id === "brief");
+    await page.waitForFunction(() => document.documentElement.dataset.currentView === "create" && document.querySelector("#look-card") && document.querySelector("#look-card").childElementCount > 0, null, { timeout: 30000 });
+    assert.equal(await page.evaluate(async () => { const { App } = await import("./js/app.js"); return App.page.getState().look.name; }), "Tee + mini", "the sample opens on Tee + mini");
+    const vh = await viewportH(page);
+    const st = await box(page, ".ws-stage");
+    assert.ok(st.top >= 0 && st.top < vh && st.h > 0, `the figure is in view (${JSON.stringify(st)})`);
+    // the next step of the demo is on the pieces: the worn pieces sit in the first view at both sizes;
+    // at 1440 the brief is in view too, at 390 it is one scroll below the pieces
+    const worn = await box(page, "#outfit-list");
+    assert.ok(worn.top >= 0 && worn.bottom <= vh && worn.h > 0, `the worn pieces are in view (${JSON.stringify(worn)})`);
     const b = await box(page, "#brief");
-    assert.ok(b.top >= 0 && b.bottom <= (await viewportH(page)), `the brief is in view (${JSON.stringify(b)})`);
+    if (viewport === DESK) assert.ok(b.top >= 0 && b.bottom <= vh, `the brief is in view (${JSON.stringify(b)})`);
+    else assert.ok(b.h > 0, "the brief is on the page");
+    // the sample opens on the figure: the brief is not focused, so no phone keyboard covers it
+    assert.notEqual(await page.evaluate(() => document.activeElement && document.activeElement.id), "brief");
     assert.deepEqual(errors, []);
     await context.close();
   }

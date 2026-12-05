@@ -2,8 +2,9 @@
 // website_change_outfit's attach, remove, swap, reverse, undo, save and open call page.assemble, the
 // one rule path the Pieces buttons use, so the agent path and the UI path leave identical page state;
 // each verb takes only its own fields; the schemas stay flat and strict; set_preview has no
-// whole-outfit face; "Make these wide-leg trousers" is styling (remove the slim ankle legs, attach the
-// wide legs: two calls, so the change shows) while a colour change is a design edit.
+// whole-outfit face; the demo's two assistant turns are styling ("Swap the skirt for trousers": remove the
+// mini, attach the shorts and the slim legs; "Make these wide-leg trousers": remove the slim ankle legs,
+// attach the wide legs: two calls, so the change shows) while a colour change is a design edit.
 // The real network, runtime and page code, driven by a scripted model. No LLM provider is called.
 // Run from the repository root: node --test "studio/tests/assemble-actions.test.mjs"
 import assert from "node:assert/strict";
@@ -261,12 +262,46 @@ test("through the live agent path: attach long sleeves, lengthen, reverse, remov
   assert.deepEqual(page.savedLooks().map((x) => x.name), ["Weekend"]);
 });
 
-test("Make these wide-leg trousers is styling: remove the slim ankle legs, attach the wide legs, as two calls", async () => {
+test("the demo's two assistant turns: swap the skirt for trousers (4 calls), then make them wide-leg (3 calls), all styling", async () => {
   const page = sample();
   App.page = page;
-  for (const op of [{do: "remove", piece: "Mini"}, {do: "attach", piece: "Shorts"}, {do: "attach", piece: "Slim ankle legs"}]) assert.equal(page.assemble(op).ok, true);
+  // the demo state before Ask (§1.8): long sleeves and the midi length on, top and sleeves reversed to Ink
+  for (const op of [{do: "attach", piece: "n-sleeves"}, {do: "attach", piece: "n-midi"}, {do: "reverse", piece: "n-tee"}, {do: "reverse", piece: "n-sleeves"}]) assert.equal(page.assemble(op).ok, true);
+  assert.equal(page.garmentLabel().label, "Long-sleeve midi dress");
   const look = page.lookId;
-  const {model, result} = await runFront([
+
+  // turn 1: "Swap the skirt for trousers." read, the mini off (its midi length goes with it), shorts and slim legs on
+  let run = await runFront([
+    {tool: "website_get_studio_state", arguments: {}},
+    (req) => {
+      const st = lastResult(req).result;
+      assert.ok(JSON.stringify(st).includes("Midi length"), "the state lists what is zipped on");
+      return {tool: "website_change_outfit", arguments: {do: "remove", piece: "n-mini"}};
+    },
+    (req) => {
+      const r = lastResult(req).result;
+      assert.equal(r.ok, true, r.reason);
+      assert.deepEqual(r.changed, ["n-mini", "n-midi"], "the midi length comes off with the mini");
+      return {tool: "website_change_outfit", arguments: {do: "attach", piece: "n-shorts"}};
+    },
+    (req) => {
+      assert.equal(lastResult(req).result.ok, true);
+      return {tool: "website_change_outfit", arguments: {do: "attach", piece: "n-trouser"}};
+    },
+    (req) => {
+      const r = lastResult(req).result;
+      assert.equal(r.ok, true, r.reason);
+      return {text: "Same top: I unzipped the mini and its midi length and zipped on the shorts and the slim ankle legs."};
+    },
+  ], "Swap the skirt for trousers.");
+  assert.equal(run.model.calls.length, 5, "four tool calls and the reply");
+  assert.match(run.prompt, /Wearing changes \(attach, remove, swap, reverse, undo, save\): change_outfit, never a redesign\./);
+  assert.match(run.prompt, /New sleeves, length or legs: remove the old piece, then attach the new, so it shows\. Trousers = shorts \+ legs\./);
+  assert.deepEqual(page.modules.map((m) => m.uid), ["n-tee", "n-sleeves", "n-shorts", "n-trouser"]);
+  assert.equal(page.garmentLabel().label, "Long-sleeve jumpsuit");
+
+  // turn 2: "Make these wide-leg trousers." read, the slim legs off, the wide legs on: two calls, so the change shows
+  run = await runFront([
     {tool: "website_get_studio_state", arguments: {}},
     (req) => {
       const st = lastResult(req).result;
@@ -285,11 +320,18 @@ test("Make these wide-leg trousers is styling: remove the slim ankle legs, attac
       return {text: "Same shorts, new legs: I unzipped the slim ankle legs and zipped on the wide legs."};
     },
   ], "Make these wide-leg trousers.");
-  assert.equal(model.calls.length, 4, "three tool calls and the reply");
-  assert.match(result.text, /Same shorts, new legs/);
-  assert.deepEqual(page.modules.map((m) => m.uid), ["n-tee", "n-shorts", "n-wide"]);
-  assert.ok(page.available.some((m) => m.uid === "n-trouser"), "the slim legs wait under Can attach");
+  assert.equal(run.model.calls.length, 4, "three tool calls and the reply");
+  assert.match(run.result.text, /Same shorts, new legs/);
+  assert.deepEqual(page.modules.map((m) => m.uid), ["n-tee", "n-sleeves", "n-shorts", "n-wide"]);
+  assert.equal(page.garmentLabel().label, "Long-sleeve wide-leg jumpsuit");
+  for (const uid of ["n-trouser", "n-mini", "n-midi"]) assert.ok(page.available.some((m) => m.uid === uid), `${uid} waits under Can attach`);
   assert.equal(page.lookId, look, "styling makes no design version");
+  // the agent path and the prepared example leave the same page (sample-walkthrough makes these calls)
+  const typed = sample();
+  const {createSample} = await import("../js/sample-walkthrough.js");
+  const ex = createSample(typed);
+  for (const t of ["add the long sleeves", "make it a midi", "reverse the top", "swap the skirt for trousers", "make these wide-leg trousers"]) assert.ok(ex.say(t).steps.every((x) => x.ok), t);
+  assert.deepEqual(typed.modules.map((m) => [m.uid, m.faceOut || "side1"]), page.modules.map((m) => [m.uid, m.faceOut || "side1"]));
 });
 
 test("a colour change is a design edit through make_design: a new version, the same pieces", async () => {

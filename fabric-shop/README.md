@@ -3,12 +3,16 @@
 The SZUGAR collective's deadstock fabric supplier, made up for the demo
 (catalogue, bag, demo checkout) with an assistant built into the page. Every
 fabric is rescued end-of-roll or mill surplus with a (fictional) origin note, and
-each colour's metres are all there is of that lot: never restocked. Reversible
-pairs (a statement face for side 1 and a matte plain for side 2 of a two-layer
-SZUGAR piece, such as liquid thorn foil satin with matte crepe-back satin) are
-flagged **Reversible pair** (`goodFor: "reversible"`, listed in
-`REVERSIBLE_PAIRS` in `js/catalog.js`), and offcuts go to charity sewing groups as
-"charity trims". The assistant runs in the visitor's browser, uses
+each colour's metres are all there is of that lot: never restocked. The grid opens on
+the SZUGAR capsule's cloth, matte wool crepe in Ink, Pearl and Camel, and an Oxblood
+crepe remnant for the waistcoat's reverse. Each of those cards says what it cuts ("0.9 m:
+one crew top"), from `CAPSULE_CUTS` in `js/catalog.js`: the metres per face of every
+capsule piece, worked out once from the Studio's drafted patterns (`estimateFabric`, every
+band, the largest lay kept) and pasted in as data. Reversible pairs (one crepe for each
+face of a two-layer SZUGAR piece: Pearl and Ink, Ink and Camel, Camel and Oxblood) are
+flagged **Reversible pair** (`goodFor: "reversible"`, listed in `REVERSIBLE_PAIRS`).
+Everyday deadstock (cottons, denims, silks, linings) follows, and offcuts go to charity
+sewing groups as "charity trims". The assistant runs in the visitor's browser, uses
 the visitor's own LLM key, answers from the shop's real data and calls the
 shop's own functions on `App.page` (`js/shop.js`). Other agent sites can call
 its network too. Plain HTML, CSS and JavaScript modules, no build step. It was
@@ -32,8 +36,7 @@ this one. Port 8081 and `localhost` keep it apart from the SZUGAR studio on
 
 Under **Ask The Remnant Room**, open **⚙ AI model settings**, add a key (the
 default is hosted Otari with `alibaba/qwen3.8-flash`) and try, for example,
-"Which reversible pairs do you have for a SZUGAR skirt, and where did the
-fabric come from?" On
+"How much Ink wool crepe do I need for a SZUGAR mini and its midi length?" On
 `localhost` the runtime also keeps the key in a cookie any local page can read,
 so use a key with a low spending limit. Afterwards, select **Delete setup**
 under **Advanced settings (optional)** and close the tab: the tab keeps using
@@ -121,9 +124,9 @@ After changing the `.hocon` or the manifest, run the build without `--check`.
 
 ## Files
 
-- `index.html`, `styles.css` (assistant styles at the end), `favicon.svg`, with the shared `css/base.css` and `js/ux.js`. The page opens on the fabric: the search, "More filters" and six quick chips (Reversible pairs, Lamé, Satin, Crepe, Organza, Mesh), then the grid, where each card shows the swatch, name, price per metre, width and weight before anything else; origin and uses are under "Origin and uses". The bag (`#basket`) holds the "Check out" button, which opens the demo checkout; Ask in the header opens the assistant as a sheet. The look is cool and quiet: ivory ground, slate ink, one slate accent, and CSS-only swatches for each finish (liquid thorn foil, liquid lamé, mercury satin, pearl holographic PU, ripstop, mesh, organza, clear TPU, reflective twill).
+- `index.html`, `styles.css` (assistant styles at the end), `favicon.svg`, with the shared `css/base.css` and `js/ux.js`. The page opens on the fabric: the search, "More filters" and six quick chips (Reversible pairs, Crepe, Cotton, Denim, Silk, Velvet), then the grid, where each card shows the swatch, name, price per metre, width and weight before anything else, then, on the capsule crepes, what one face cuts; origin and uses are under "Origin and uses". The bag (`#basket`) holds the "Check out" button, which opens the demo checkout; Ask in the header opens the assistant as a sheet. The look is cool and quiet: ivory ground, slate ink, one slate accent, and CSS-only swatches for each weave (plain, twill, crepe, sheen, ripstop).
 - `fonts/`: DM Sans for all text (self-hosted, SIL Open Font License, see `fonts/README.md`).
-- `js/catalog.js`: `FABRICS` (with `origin`), `REVERSIBLE_PAIRS`, `GOOD_FOR_LABELS`, `SHOP` (with `deadstock`, `charityTrims`, `collective`). `js/shop.js`: `ShopPage` (`App.page`), the page view and bag links (`#basket=`).
+- `js/catalog.js`: `FABRICS` (with `origin`, and `cuts` on the capsule crepes), `REVERSIBLE_PAIRS`, `CAPSULE_CUTS`, `GOOD_FOR_LABELS`, `SHOP` (with `deadstock`, `charityTrims`, `collective`). `js/shop.js`: `ShopPage` (`App.page`), the page view and bag links (`#basket=`).
 - `site.js`: boots the assistant and shows the order dialog. `site-actions.js`: the actions above.
 - `remnant_room.hocon`: the network's source. `remnant_room.network.json`, `agent-mcp.json`, `.well-known/`: generated.
 - `agent-manifest.json`, `links.json`: public network files. `_headers`: their CORS header and the sandbox worker policy, for Netlify-style hosts.

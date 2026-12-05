@@ -1030,10 +1030,12 @@ class AgentifiedSiteTest {
     const check = await AgentifiedSiteTest.tool(loaded, ctx, "check_piece");
     const page = document.snapshot();
     const state = await AgentifiedSiteTest.readState(registry);
-    const found = await dispatchToolCall(ctx, search, {kind: "sleeve", band: "C"}, null, []);
+    // a kind this shop sells (each designer makes one or two kinds of capsule add-on)
+    const kind = PIECES[0].kind;
+    const found = await dispatchToolCall(ctx, search, {kind, band: "C"}, null, []);
     assert.equal(found.status, "succeeded");
     assert.ok(found.result.count > 0);
-    assert.ok(found.result.pieces.every((p) => p.kind === "sleeve" && p.bands.length === 1 && p.bands[0].stock > 0));
+    assert.ok(found.result.pieces.every((p) => p.kind === kind && p.bands.length === 1 && p.bands[0].stock > 0));
     const args = AgentifiedSiteTest.addable();
     const answer = await dispatchToolCall(ctx, check, args, null, []);
     assert.equal(answer.result.canAddToBag, true);

@@ -2,257 +2,154 @@
   "designer": {
     "id": "kavics",
     "name": "SZUGAR × Kavics",
-    "tagline": "Mercury satin and pearl holo, reversible to soft plains.",
+    "tagline": "Extra legs and skirt lengths for the SZUGAR capsule. Take off a length, zip on a new shape.",
     "origin": "Pécs and Bristol",
     "network": "kavics"
   },
   "standardVersion": "0.2",
   "pieces": [
     {
-      "id": "kav-flow-skirt-base",
-      "name": "Mercury mini skirt base",
-      "kind": "skirt-base",
-      "options": {},
+      "id": "kav-slim-legs",
+      "name": "Ink slim ankle legs",
+      "kind": "trouser-leg",
+      "options": {
+        "length": "ankle",
+        "shape": "straight"
+      },
       "faces": {
         "side1": {
-          "name": "Mercury satin",
-          "print": "flow",
+          "name": "Ink",
+          "print": "plain",
           "colors": [
-            "#C9CED6",
-            "#EEF1F4",
-            "#4A4270",
-            "#5A616B",
-            "#FFFFFF"
+            "#16181C"
           ]
         },
         "side2": {
-          "name": "Lilac",
+          "name": "Camel",
           "print": "plain",
           "colors": [
-            "#C7C0D8"
+            "#A47B52"
           ]
         }
       },
       "bands": {
         "A": {
           "stock": 1,
-          "priceGBP": 150
+          "priceGBP": 96
         },
         "B": {
-          "stock": 3,
-          "priceGBP": 150
+          "stock": 2,
+          "priceGBP": 96
         },
         "C": {
           "stock": 4,
-          "priceGBP": 150
+          "priceGBP": 96
         },
         "D": {
           "stock": 3,
-          "priceGBP": 150
+          "priceGBP": 96
         },
         "E": {
           "stock": 2,
-          "priceGBP": 150
+          "priceGBP": 96
         },
         "F": {
-          "stock": 1,
-          "priceGBP": 150
-        }
-      },
-      "madeToMeasure": {
-        "priceGBP": 190,
-        "weeks": 2
-      },
-      "description": "A plain, well-cut mini in mercury satin with button tabs at both hips. The hem zip takes any SZUGAR skirt length.",
-      "image": "brand/pieces/kav-flow-skirt-base-400.webp",
-      "imageAlt": "Mercury mini skirt base on the SZUGAR standard figure, front view, in mercury satin."
-    },
-    {
-      "id": "kav-flow-knee-length",
-      "name": "Mercury straight knee length",
-      "kind": "skirt-length",
-      "options": {
-        "length": "knee",
-        "shape": "straight"
-      },
-      "faces": {
-        "side1": {
-          "name": "Mercury satin",
-          "print": "flow",
-          "colors": [
-            "#C9CED6",
-            "#EEF1F4",
-            "#4A4270",
-            "#5A616B",
-            "#FFFFFF"
-          ]
-        },
-        "side2": {
-          "name": "Pearl",
-          "print": "plain",
-          "colors": [
-            "#E6E3DE"
-          ]
-        }
-      },
-      "bands": {
-        "A": {
-          "stock": 2,
-          "priceGBP": 70
-        },
-        "B": {
-          "stock": 2,
-          "priceGBP": 70
-        },
-        "C": {
-          "stock": 3,
-          "priceGBP": 70
-        },
-        "D": {
-          "stock": 3,
-          "priceGBP": 70
-        },
-        "E": {
-          "stock": 1,
-          "priceGBP": 70
-        },
-        "F": {
-          "stock": 1,
-          "priceGBP": 70
-        }
-      },
-      "madeToMeasure": {
-        "priceGBP": 110,
-        "weeks": 2
-      },
-      "description": "Zips on to make a straight knee-length skirt with a small back vent. The simplest way to try the system.",
-      "image": "brand/pieces/kav-flow-knee-length-400.webp",
-      "imageAlt": "Mercury straight knee length on the SZUGAR standard figure, front view, in mercury satin, zipped onto a plain graphite skirt base."
-    },
-    {
-      "id": "kav-holo-maxi-length",
-      "name": "Pearl holo column maxi length",
-      "kind": "skirt-length",
-      "options": {
-        "length": "maxi",
-        "shape": "straight"
-      },
-      "faces": {
-        "side1": {
-          "name": "Pearl holo",
-          "print": "holo",
-          "colors": [
-            "#E6E3DE",
-            "#CDBFEA",
-            "#BFD8F2",
-            "#B5E3DF",
-            "#F1CBD3"
-          ]
-        },
-        "side2": {
-          "name": "Ice",
-          "print": "plain",
-          "colors": [
-            "#BFD6DF"
-          ]
-        }
-      },
-      "bands": {
-        "A": {
-          "stock": 1,
-          "priceGBP": 118
-        },
-        "B": {
-          "stock": 1,
-          "priceGBP": 118
-        },
-        "C": {
-          "stock": 2,
-          "priceGBP": 118
-        },
-        "D": {
-          "stock": 2,
-          "priceGBP": 118
-        },
-        "E": {
           "stock": 0,
-          "priceGBP": 118
-        },
-        "F": {
-          "stock": 1,
-          "priceGBP": 118
+          "priceGBP": 96
         }
       },
       "madeToMeasure": {
-        "priceGBP": 158,
+        "priceGBP": 136,
+        "weeks": 2
+      },
+      "description": "A pair of slim legs to the ankle, narrowing below the knee, with a pressed crease. Zip them onto your shorts for slim trousers.",
+      "cut": {
+        "leg": {
+          "length": "ankle",
+          "silhouette": "column",
+          "shape": {
+            "knee": 0.64,
+            "hem": 0.5
+          },
+          "crease": true
+        }
+      },
+      "capsule": "n-trouser",
+      "capsuleFit": "Fits the SZUGAR capsule: zips onto your shorts",
+      "colourway": false,
+      "image": "brand/pieces/kav-slim-legs-400.webp",
+      "imageAlt": "Ink slim ankle legs on the SZUGAR standard figure, zipped onto Camel shorts, with a Pearl crew top."
+    },
+    {
+      "id": "kav-midi-length",
+      "name": "Ink midi length",
+      "kind": "skirt-length",
+      "options": {
+        "length": "midi",
+        "shape": "a-line"
+      },
+      "faces": {
+        "side1": {
+          "name": "Ink",
+          "print": "plain",
+          "colors": [
+            "#16181C"
+          ]
+        },
+        "side2": {
+          "name": "Camel",
+          "print": "plain",
+          "colors": [
+            "#A47B52"
+          ]
+        }
+      },
+      "bands": {
+        "A": {
+          "stock": 1,
+          "priceGBP": 98
+        },
+        "B": {
+          "stock": 3,
+          "priceGBP": 98
+        },
+        "C": {
+          "stock": 2,
+          "priceGBP": 98
+        },
+        "D": {
+          "stock": 3,
+          "priceGBP": 98
+        },
+        "E": {
+          "stock": 2,
+          "priceGBP": 98
+        },
+        "F": {
+          "stock": 1,
+          "priceGBP": 98
+        }
+      },
+      "madeToMeasure": {
+        "priceGBP": 138,
         "weeks": 3
       },
-      "description": "A pearl film that turns lilac, ice and rose as you move, cut into a long straight column. Reverse it to a matte ice plain.",
-      "image": "brand/pieces/kav-holo-maxi-length-400.webp",
-      "imageAlt": "Pearl holo column maxi length on the SZUGAR standard figure, front view, zipped onto a plain graphite skirt base."
-    },
-    {
-      "id": "kav-holo-shorts-base",
-      "name": "Pearl holo shorts base",
-      "kind": "shorts-base",
-      "options": {},
-      "faces": {
-        "side1": {
-          "name": "Pearl holo",
-          "print": "holo",
-          "colors": [
-            "#E6E3DE",
-            "#CDBFEA",
-            "#BFD8F2",
-            "#B5E3DF",
-            "#F1CBD3"
-          ]
-        },
-        "side2": {
-          "name": "Graphite",
-          "print": "plain",
-          "colors": [
-            "#2E333B"
-          ]
+      "description": "Zips onto the hem of your mini to make an A-line midi that swings as you walk. No slit needed.",
+      "cut": {
+        "skirt": {
+          "length": "midi",
+          "silhouette": "a-line"
         }
       },
-      "bands": {
-        "A": {
-          "stock": 2,
-          "priceGBP": 140
-        },
-        "B": {
-          "stock": 2,
-          "priceGBP": 140
-        },
-        "C": {
-          "stock": 3,
-          "priceGBP": 140
-        },
-        "D": {
-          "stock": 2,
-          "priceGBP": 140
-        },
-        "E": {
-          "stock": 2,
-          "priceGBP": 140
-        },
-        "F": {
-          "stock": 1,
-          "priceGBP": 140
-        }
-      },
-      "madeToMeasure": {
-        "priceGBP": 180,
-        "weeks": 2
-      },
-      "description": "Pearl holo shorts with waist tabs and deep pockets inside. Zip on any SZUGAR trouser legs.",
-      "image": "brand/pieces/kav-holo-shorts-base-400.webp",
-      "imageAlt": "Pearl holo shorts base on the SZUGAR standard figure, front view."
+      "capsule": "n-midi",
+      "capsuleFit": "Fits the SZUGAR capsule: zips onto your mini",
+      "colourway": false,
+      "image": "brand/pieces/kav-midi-length-400.webp",
+      "imageAlt": "Ink midi length on the SZUGAR standard figure, zipped onto a Camel mini, with a Pearl crew top."
     },
     {
-      "id": "kav-holo-wide-leg",
-      "name": "Pearl holo wide legs",
+      "id": "kav-wide-legs",
+      "name": "Ink wide legs",
       "kind": "trouser-leg",
       "options": {
         "length": "ankle",
@@ -260,61 +157,145 @@
       },
       "faces": {
         "side1": {
-          "name": "Pearl holo",
-          "print": "holo",
+          "name": "Ink",
+          "print": "plain",
           "colors": [
-            "#E6E3DE",
-            "#CDBFEA",
-            "#BFD8F2",
-            "#B5E3DF",
-            "#F1CBD3"
+            "#16181C"
           ]
         },
         "side2": {
-          "name": "Lilac",
+          "name": "Camel",
           "print": "plain",
           "colors": [
-            "#C7C0D8"
+            "#A47B52"
           ]
         }
       },
       "bands": {
         "A": {
           "stock": 1,
-          "priceGBP": 110
+          "priceGBP": 104
         },
         "B": {
-          "stock": 2,
-          "priceGBP": 110
+          "stock": 3,
+          "priceGBP": 104
         },
         "C": {
-          "stock": 2,
-          "priceGBP": 110
+          "stock": 3,
+          "priceGBP": 104
         },
         "D": {
-          "stock": 3,
-          "priceGBP": 110
+          "stock": 2,
+          "priceGBP": 104
         },
         "E": {
           "stock": 1,
-          "priceGBP": 110
+          "priceGBP": 104
         },
         "F": {
-          "stock": 0,
-          "priceGBP": 110
+          "stock": 1,
+          "priceGBP": 104
         }
       },
       "madeToMeasure": {
-        "priceGBP": 150,
+        "priceGBP": 144,
         "weeks": 3
       },
-      "description": "A pair of wide, straight-falling legs to the ankle. Zip them onto the shorts base for full trousers.",
-      "image": "brand/pieces/kav-holo-wide-leg-400.webp",
-      "imageAlt": "Pearl holo wide legs on the SZUGAR standard figure, front view, zipped onto a plain graphite shorts base."
+      "description": "A pair of wide legs to the ankle that fall almost straight from the hip, with a pressed crease: wide, never a palazzo. Zip off the slim legs, zip these on.",
+      "cut": {
+        "leg": {
+          "length": "ankle",
+          "silhouette": "wide",
+          "shape": {
+            "knee": 0.9,
+            "hem": 0.95
+          },
+          "crease": true
+        }
+      },
+      "capsule": "n-wide",
+      "capsuleFit": "Fits the SZUGAR capsule: zips onto your shorts",
+      "colourway": false,
+      "image": "brand/pieces/kav-wide-legs-400.webp",
+      "imageAlt": "Ink wide legs on the SZUGAR standard figure, zipped onto Camel shorts, with a Pearl crew top."
     },
     {
-      "id": "kav-flow-knee-leg",
-      "name": "Mercury straight knee legs",
+      "id": "kav-knee-length",
+      "name": "Ink knee length",
+      "kind": "skirt-length",
+      "options": {
+        "length": "knee",
+        "shape": "straight"
+      },
+      "faces": {
+        "side1": {
+          "name": "Ink",
+          "print": "plain",
+          "colors": [
+            "#16181C"
+          ]
+        },
+        "side2": {
+          "name": "Camel",
+          "print": "plain",
+          "colors": [
+            "#A47B52"
+          ]
+        }
+      },
+      "bands": {
+        "A": {
+          "stock": 2,
+          "priceGBP": 84
+        },
+        "B": {
+          "stock": 2,
+          "priceGBP": 84
+        },
+        "C": {
+          "stock": 3,
+          "priceGBP": 84
+        },
+        "D": {
+          "stock": 1,
+          "priceGBP": 84
+        },
+        "E": {
+          "stock": 1,
+          "priceGBP": 84
+        },
+        "F": {
+          "stock": 0,
+          "priceGBP": 84
+        }
+      },
+      "madeToMeasure": {
+        "priceGBP": 124,
+        "weeks": 2
+      },
+      "description": "Zips onto the hem of your mini to make a pencil skirt to the knee, with a 15 cm back slit for walking.",
+      "cut": {
+        "skirt": {
+          "length": "knee",
+          "silhouette": "pencil",
+          "taper": 0.85
+        },
+        "slits": [
+          {
+            "at": "cb",
+            "heightCm": 15
+          }
+        ]
+      },
+      "capsule": "n-knee",
+      "capsuleFit": "Fits the SZUGAR capsule: zips onto your mini",
+      "colourway": false,
+      "image": "brand/pieces/kav-knee-length-400.webp",
+      "imageAlt": "Ink knee length on the SZUGAR standard figure, zipped onto a Camel mini, with a Pearl crew top."
+    },
+    {
+      "id": "kav-knee-legs",
+      "name": "Ink knee legs",
       "kind": "trouser-leg",
       "options": {
         "length": "knee",
@@ -322,75 +303,78 @@
       },
       "faces": {
         "side1": {
-          "name": "Mercury satin",
-          "print": "flow",
+          "name": "Ink",
+          "print": "plain",
           "colors": [
-            "#C9CED6",
-            "#EEF1F4",
-            "#4A4270",
-            "#5A616B",
-            "#FFFFFF"
+            "#16181C"
           ]
         },
         "side2": {
-          "name": "Ice",
+          "name": "Camel",
           "print": "plain",
           "colors": [
-            "#BFD6DF"
+            "#A47B52"
           ]
         }
       },
       "bands": {
         "A": {
-          "stock": 0,
-          "priceGBP": 78
+          "stock": 2,
+          "priceGBP": 72
         },
         "B": {
-          "stock": 1,
-          "priceGBP": 78
+          "stock": 3,
+          "priceGBP": 72
         },
         "C": {
-          "stock": 2,
-          "priceGBP": 78
+          "stock": 3,
+          "priceGBP": 72
         },
         "D": {
           "stock": 2,
-          "priceGBP": 78
+          "priceGBP": 72
         },
         "E": {
           "stock": 1,
-          "priceGBP": 78
+          "priceGBP": 72
         },
         "F": {
           "stock": 1,
-          "priceGBP": 78
+          "priceGBP": 72
         }
       },
       "madeToMeasure": {
-        "priceGBP": 118,
+        "priceGBP": 112,
         "weeks": 2
       },
-      "description": "A pair of straight legs that stop at the knee, for long walking shorts. Mercury one side, ice the other.",
-      "image": "brand/pieces/kav-flow-knee-leg-400.webp",
-      "imageAlt": "Mercury straight knee legs on the SZUGAR standard figure, front view, in mercury satin, zipped onto a plain graphite shorts base."
+      "description": "A pair of straight legs to the knee with a pressed crease. Zip them onto your shorts for bermudas; turn them inside out for Camel.",
+      "cut": {
+        "leg": {
+          "length": "knee",
+          "silhouette": "straight",
+          "crease": true
+        }
+      },
+      "capsule": "n-bermuda",
+      "capsuleFit": "Fits the SZUGAR capsule: zips onto your shorts",
+      "colourway": false,
+      "image": "brand/pieces/kav-knee-legs-400.webp",
+      "imageAlt": "Ink knee legs on the SZUGAR standard figure, zipped onto Camel shorts, with a Pearl crew top."
     },
     {
-      "id": "kav-flow-boat-bodice",
-      "name": "Mercury boat-neck bodice",
-      "kind": "bodice",
+      "id": "kav-midi-length-camel",
+      "name": "Camel midi length",
+      "kind": "skirt-length",
       "options": {
-        "neckline": "boat"
+        "length": "midi",
+        "shape": "a-line"
       },
       "faces": {
         "side1": {
-          "name": "Mercury satin",
-          "print": "flow",
+          "name": "Camel",
+          "print": "plain",
           "colors": [
-            "#C9CED6",
-            "#EEF1F4",
-            "#4A4270",
-            "#5A616B",
-            "#FFFFFF"
+            "#A47B52"
           ]
         },
         "side2": {
@@ -404,221 +388,117 @@
       "bands": {
         "A": {
           "stock": 1,
-          "priceGBP": 195
-        },
-        "B": {
-          "stock": 2,
-          "priceGBP": 195
-        },
-        "C": {
-          "stock": 2,
-          "priceGBP": 195
-        },
-        "D": {
-          "stock": 2,
-          "priceGBP": 195
-        },
-        "E": {
-          "stock": 2,
-          "priceGBP": 195
-        },
-        "F": {
-          "stock": 1,
-          "priceGBP": 195
-        }
-      },
-      "madeToMeasure": {
-        "priceGBP": 235,
-        "weeks": 3
-      },
-      "description": "A wide boat neck and cap sleeves, laced at both sides over an underlay so it closes edge to edge or opens 5 cm a side.",
-      "image": "brand/pieces/kav-flow-boat-bodice-400.webp",
-      "imageAlt": "Mercury boat-neck bodice on the SZUGAR standard figure, front view, in mercury satin."
-    },
-    {
-      "id": "kav-holo-high-bodice",
-      "name": "Pearl holo high-neck bodice",
-      "kind": "bodice",
-      "options": {
-        "neckline": "high"
-      },
-      "faces": {
-        "side1": {
-          "name": "Pearl holo",
-          "print": "holo",
-          "colors": [
-            "#E6E3DE",
-            "#CDBFEA",
-            "#BFD8F2",
-            "#B5E3DF",
-            "#F1CBD3"
-          ]
-        },
-        "side2": {
-          "name": "Lilac",
-          "print": "plain",
-          "colors": [
-            "#C7C0D8"
-          ]
-        }
-      },
-      "bands": {
-        "A": {
-          "stock": 0,
-          "priceGBP": 225
+          "priceGBP": 102
         },
         "B": {
           "stock": 1,
-          "priceGBP": 225
-        },
-        "C": {
-          "stock": 1,
-          "priceGBP": 225
-        },
-        "D": {
-          "stock": 2,
-          "priceGBP": 225
-        },
-        "E": {
-          "stock": 1,
-          "priceGBP": 225
-        },
-        "F": {
-          "stock": 1,
-          "priceGBP": 225
-        }
-      },
-      "madeToMeasure": {
-        "priceGBP": 265,
-        "weeks": 3
-      },
-      "description": "A high round neck in pearl holo, reversing to lilac. Side lacing makes room as your body changes.",
-      "image": "brand/pieces/kav-holo-high-bodice-400.webp",
-      "imageAlt": "Pearl holo high-neck bodice on the SZUGAR standard figure, front view."
-    },
-    {
-      "id": "kav-holo-bell-sleeve",
-      "name": "Pearl holo bell sleeves",
-      "kind": "sleeve",
-      "options": {
-        "length": "wrist",
-        "shape": "bell"
-      },
-      "faces": {
-        "side1": {
-          "name": "Pearl holo",
-          "print": "holo",
-          "colors": [
-            "#E6E3DE",
-            "#CDBFEA",
-            "#BFD8F2",
-            "#B5E3DF",
-            "#F1CBD3"
-          ]
-        },
-        "side2": {
-          "name": "Ice",
-          "print": "plain",
-          "colors": [
-            "#BFD6DF"
-          ]
-        }
-      },
-      "bands": {
-        "A": {
-          "stock": 1,
-          "priceGBP": 65
-        },
-        "B": {
-          "stock": 2,
-          "priceGBP": 65
+          "priceGBP": 102
         },
         "C": {
           "stock": 3,
-          "priceGBP": 65
+          "priceGBP": 102
         },
         "D": {
           "stock": 2,
-          "priceGBP": 65
+          "priceGBP": 102
         },
         "E": {
-          "stock": 1,
-          "priceGBP": 65
+          "stock": 0,
+          "priceGBP": 102
         },
         "F": {
           "stock": 1,
-          "priceGBP": 65
+          "priceGBP": 102
         }
       },
       "madeToMeasure": {
-        "priceGBP": 105,
-        "weeks": 2
+        "priceGBP": 142,
+        "weeks": 3
       },
-      "description": "A pair of sleeves that flare gently to a bell at the wrist. They zip onto any SZUGAR cap sleeve.",
-      "image": "brand/pieces/kav-holo-bell-sleeve-400.webp",
-      "imageAlt": "Pearl holo bell sleeves on the SZUGAR standard figure, front view, zipped onto a plain graphite bodice."
+      "description": "The A-line midi in Kavics Camel, reversing to Pearl. On the Camel side of your mini it reads as one skirt.",
+      "cut": {
+        "skirt": {
+          "length": "midi",
+          "silhouette": "a-line"
+        }
+      },
+      "capsule": "n-midi",
+      "capsuleFit": "Fits the SZUGAR capsule: zips onto your mini",
+      "colourway": true,
+      "image": "brand/pieces/kav-midi-length-camel-400.webp",
+      "imageAlt": "Camel midi length on the SZUGAR standard figure, zipped onto an Ink mini, with a Pearl crew top."
     },
     {
-      "id": "kav-flow-wrist-sleeve",
-      "name": "Mercury gauntlet sleeves",
-      "kind": "sleeve",
+      "id": "kav-wide-legs-camel",
+      "name": "Camel wide legs",
+      "kind": "trouser-leg",
       "options": {
-        "length": "wrist",
-        "shape": "straight"
+        "length": "ankle",
+        "shape": "wide"
       },
       "faces": {
         "side1": {
-          "name": "Mercury satin",
-          "print": "flow",
+          "name": "Camel",
+          "print": "plain",
           "colors": [
-            "#C9CED6",
-            "#EEF1F4",
-            "#4A4270",
-            "#5A616B",
-            "#FFFFFF"
+            "#A47B52"
           ]
         },
         "side2": {
-          "name": "Graphite",
+          "name": "Pearl",
           "print": "plain",
           "colors": [
-            "#2E333B"
+            "#E6E3DE"
           ]
         }
       },
       "bands": {
         "A": {
-          "stock": 2,
-          "priceGBP": 68
+          "stock": 0,
+          "priceGBP": 108
         },
         "B": {
           "stock": 2,
-          "priceGBP": 68
+          "priceGBP": 108
         },
         "C": {
           "stock": 2,
-          "priceGBP": 68
+          "priceGBP": 108
         },
         "D": {
-          "stock": 1,
-          "priceGBP": 68
+          "stock": 3,
+          "priceGBP": 108
         },
         "E": {
           "stock": 1,
-          "priceGBP": 68
+          "priceGBP": 108
         },
         "F": {
-          "stock": 0,
-          "priceGBP": 68
+          "stock": 1,
+          "priceGBP": 108
         }
       },
       "madeToMeasure": {
-        "priceGBP": 108,
-        "weeks": 2
+        "priceGBP": 148,
+        "weeks": 3
       },
-      "description": "A pair of close, straight sleeves to the wrist with a turned-back cuff. Zip them on for cool evenings.",
-      "image": "brand/pieces/kav-flow-wrist-sleeve-400.webp",
-      "imageAlt": "Mercury gauntlet sleeves on the SZUGAR standard figure, front view, in mercury satin, zipped onto a plain graphite bodice."
+      "description": "The wide legs in Kavics Camel, reversing to Pearl. Camel out on Camel shorts for one long line, or Pearl for summer.",
+      "cut": {
+        "leg": {
+          "length": "ankle",
+          "silhouette": "wide",
+          "shape": {
+            "knee": 0.9,
+            "hem": 0.95
+          },
+          "crease": true
+        }
+      },
+      "capsule": "n-wide",
+      "capsuleFit": "Fits the SZUGAR capsule: zips onto your shorts",
+      "colourway": true,
+      "image": "brand/pieces/kav-wide-legs-camel-400.webp",
+      "imageAlt": "Camel wide legs on the SZUGAR standard figure, zipped onto Ink shorts, with a Pearl crew top."
     }
   ]
 }

@@ -19,7 +19,8 @@ import {
 export const BAND_IDS = FIT_BANDS.map((b) => b.id);
 export const MTM = "MTM"; // the size code of a made-to-measure line
 export const SIZES = [...BAND_IDS, MTM];
-export const PRINTS = ["thorn", "flow", "chrome", "holo", "plain"];
+// Every face is plain matte wool crepe (the SZUGAR capsule); the Studio reads the same value.
+export const PRINTS = ["plain"];
 export const MAX_QUANTITY = 3;
 const MAX_TEXT = 200;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -27,7 +28,7 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 // none, inward code), such as "LS1 4AP", "sw1a1aa" or "HM1 1AA". A no-break space (which
 // some phones and pasted addresses use) counts as a space.
 export const UK_POSTCODE_RE = /(?:^|[^A-Za-z0-9])[A-Za-z]{1,2}[0-9][A-Za-z0-9]?[ \t\u00a0\u202f]*[0-9][ABD-HJLNP-UW-Zabd-hjlnp-uw-z]{2}(?![A-Za-z0-9])/;
-const SEARCH_KEYS = ["kind", "band", "join", "shape", "length", "neckline", "maxPriceGBP", "print"];
+const SEARCH_KEYS = ["kind", "band", "join", "shape", "length", "neckline", "maxPriceGBP", "colour"];
 const PIECE_KEYS = ["pieceId", "band", "madeToMeasure", "quantity"];
 const BAND_KEYS = ["bust", "waist", "hip"];
 /** The body girths find_band accepts, in cm. Outside this, it is a typo, not a body. */
@@ -105,9 +106,27 @@ function stockText(piece, band, stock) {
   return `${piece.name} has ${stock} in stock in band ${band}.`;
 }
 
-/** Readable names for print values; a site can rename them in SHOP.printLabels. */
-export function printLabel(print) {
-  return SHOP.printLabels?.[print] || print.charAt(0).toUpperCase() + print.slice(1);
+/** A face's colour as a search value: "Pearl" -> "pearl". */
+export function colourId(face) {
+  return String(face.name).toLowerCase();
+}
+
+/**
+ * The SZUGAR capsule piece each extension kind zips onto (scratch/hero/capsule/BUILD-CAPSULE.md
+ * K12). A piece that names a capsule piece (piece.capsule) carries the tag on its card and in
+ * its results.
+ */
+export const CAPSULE_TAGS = Object.freeze({
+  sleeve: "Fits the SZUGAR capsule: zips onto your crew top's cap",
+  "trouser-leg": "Fits the SZUGAR capsule: zips onto your shorts",
+  "skirt-length": "Fits the SZUGAR capsule: zips onto your mini",
+});
+/** The capsule base each extension kind zips onto in the SZUGAR Studio (its uid). */
+export const CAPSULE_BASES = Object.freeze({ sleeve: "n-tee", "trouser-leg": "n-shorts", "skirt-length": "n-mini" });
+
+/** The tag a piece's card shows, or null when it is not cut for the SZUGAR capsule. */
+export function capsuleTag(piece) {
+  return piece && piece.capsule ? CAPSULE_TAGS[piece.kind] || null : null;
 }
 
 /** The join a module kind provides (bases) or attaches at (extensions). */
@@ -124,6 +143,11 @@ export function optionsText(kind, options = {}) {
   if (kind === "bodice") return `${OPTION_LABELS[options.neckline]}, cap sleeve`;
   if (options.length) return `${OPTION_LABELS[options.length]}, ${OPTION_LABELS[options.shape]}`;
   return kind === "skirt-base" ? "Mini, with waist tabs" : "Short, with waist tabs";
+}
+
+/** A piece's options in words: its own shapeText (the cut, as the designer says it), else the standard options'. */
+export function pieceOptionsText(piece) {
+  return typeof piece.shapeText === "string" && piece.shapeText ? piece.shapeText : optionsText(piece.kind, piece.options);
 }
 
 /** The sentence a card and a result give about joining other SZUGAR pieces. */
@@ -163,7 +187,7 @@ export function fitsLine(kind, band = null) {
   return BAND_IDS.includes(band) ? `${verb} any band ${band} ${noun}` : `${verb} any ${noun}`;
 }
 
-/** The caption beside a card's two face dots: "Reverses to signal red". */
+/** The caption beside a card's two face dots: "Reverses to ink". */
 export function reversesText(faces) {
   return `Reverses to ${faces.side2.name.toLowerCase()}`;
 }
@@ -291,7 +315,7 @@ const LINK_QTY_RE = /^[1-9]$/;
 
 /**
  * Build the URL fragment that carries bag lines to the shop page, such as
- * "#bag=pip-thorn-skirt-base:C:1". The bag window (bridge/bag-window.js) links with it.
+ * "#bag=pip-bell-sleeves:C:1". The bag window (bridge/bag-window.js) links with it.
  */
 export function bagHash(lines) {
   const parts = lines.map((l) => [l.pieceId, l.size, String(l.quantity)].map(encodeURIComponent).join(":"));
@@ -451,6 +475,16 @@ export function catalogueProblems(pieces = PIECES) {
         || !face.colors.every((c) => /^#[0-9a-f]{6}$/i.test(c))) problems.push(`${where}: ${side} needs a name, a print and hex colours.`);
     }
     if (p.faces?.side2?.print !== "plain") problems.push(`${where}: side 2 is the plain face.`);
+    // Optional: the exact cut (the Studio's design JSON), the SZUGAR capsule piece it is cut like,
+    // whether it is this designer's own colourway of it, and the cut in words.
+    if (p.cut != null && !isPlainObject(p.cut)) problems.push(`${where}: cut must be an object.`);
+    if (p.capsule != null && (!/^n-[a-z]+$/.test(String(p.capsule)) || !CAPSULE_TAGS[p.kind] || !isPlainObject(p.cut))) {
+      problems.push(`${where}: capsule names a SZUGAR capsule piece (n-...) for a skirt length, trouser legs or sleeves, with its cut.`);
+    }
+    if (p.colourway != null && typeof p.colourway !== "boolean") problems.push(`${where}: colourway is true or false.`);
+    if (p.shapeText != null && (typeof p.shapeText !== "string" || p.shapeText.length < 3 || p.shapeText.length > 80)) {
+      problems.push(`${where}: shapeText says the cut in 3 to 80 characters.`);
+    }
     for (const band of BAND_IDS) {
       const b = p.bands?.[band];
       if (!b || !Number.isInteger(b.stock) || b.stock < 0 || !Number.isInteger(b.priceGBP) || b.priceGBP <= 0) {
@@ -492,6 +526,8 @@ export function publicCatalogue() {
     pieces: PIECES.map((p) => ({
       id: p.id, name: p.name, kind: p.kind, options: p.options, faces: p.faces, bands: p.bands,
       madeToMeasure: p.madeToMeasure, description: p.description,
+      ...(p.cut ? { cut: p.cut } : {}),
+      ...(p.capsule ? { capsule: p.capsule, capsuleFit: capsuleTag(p), colourway: p.colourway === true } : {}),
       ...(p.image ? { image: p.image, imageAlt: p.imageAlt } : {}),
     })),
   };
@@ -673,8 +709,9 @@ export class DesignerShopPage {
 
   /** The searchable values, for filters and schemas. */
   options() {
-    // Side 2 is always plain, so the print that tells pieces apart is side 1's.
-    const prints = PRINTS.filter((pr) => this.pieces.some((p) => p.faces.side1.print === pr));
+    // Every piece is reversible, so a colour is either face's: the colours in catalogue order.
+    const colours = [...new Set(this.pieces.flatMap((p) => [colourId(p.faces.side1), colourId(p.faces.side2)]))];
+    const names = Object.fromEntries(this.pieces.flatMap((p) => [p.faces.side1, p.faces.side2]).map((f) => [colourId(f), f.name]));
     return {
       kinds: Object.keys(KINDS),
       kindLabels: Object.fromEntries(Object.entries(KINDS).map(([k, v]) => [k, v.label])),
@@ -683,8 +720,8 @@ export class DesignerShopPage {
       shapes: SHAPES,
       lengths: LENGTHS,
       necklines: NECKLINES,
-      prints,
-      printLabels: Object.fromEntries(prints.map((pr) => [pr, printLabel(pr)])),
+      colours,
+      colourNames: Object.fromEntries(colours.map((c) => [c, names[c]])),
     };
   }
 
@@ -700,9 +737,10 @@ export class DesignerShopPage {
       kindLabel: KINDS[p.kind].label,
       role: MODULE_KINDS[p.kind].role,
       options: { ...p.options },
-      optionsText: optionsText(p.kind, p.options),
+      optionsText: pieceOptionsText(p),
       faces: clone(p.faces),
       reversible: true,
+      ...(p.capsule ? { capsuleFit: capsuleTag(p), colourway: p.colourway === true } : {}),
       join: {
         id: join.id,
         name: JOINS[join.id].name,
@@ -802,7 +840,7 @@ export class DesignerShopPage {
   /**
    * Read-only search. Every criterion is optional; all given criteria must match.
    * band keeps pieces in stock in that band and lists only that band; join keeps pieces
-   * that provide or attach at it; print matches side 1 (side 2 is always plain).
+   * that provide or attach at it; colour matches either face (every piece is reversible).
    */
   searchPieces(criteria = {}) {
     if (!isPlainObject(criteria)) return refuse("Search criteria must be an object.", "criteria");
@@ -811,7 +849,8 @@ export class DesignerShopPage {
     const c = {};
     for (const [key, value] of Object.entries(criteria)) if (value != null && value !== "") c[key] = value;
     const opts = this.options();
-    const lists = { kind: opts.kinds, band: opts.bands, join: opts.joins, shape: SHAPES, length: LENGTHS, neckline: NECKLINES, print: PRINTS };
+    if (typeof c.colour === "string") c.colour = c.colour.toLowerCase();
+    const lists = { kind: opts.kinds, band: opts.bands, join: opts.joins, shape: SHAPES, length: LENGTHS, neckline: NECKLINES, colour: opts.colours };
     for (const [key, allowed] of Object.entries(lists)) {
       if (c[key] != null && !allowed.includes(c[key])) {
         return refuse(`"${c[key]}" isn't a ${key} here. Use one of: ${allowed.join(", ")}.`, key);
@@ -827,7 +866,7 @@ export class DesignerShopPage {
       if (c.shape && p.options.shape !== c.shape) continue;
       if (c.length && p.options.length !== c.length) continue;
       if (c.neckline && p.options.neckline !== c.neckline) continue;
-      if (c.print && p.faces.side1.print !== c.print) continue;
+      if (c.colour && colourId(p.faces.side1) !== c.colour && colourId(p.faces.side2) !== c.colour) continue;
       if (c.band && p.bands[c.band].stock < 1) continue;
       if (c.maxPriceGBP != null) {
         const price = c.band ? p.bands[c.band].priceGBP : Math.min(...BAND_IDS.map((b) => p.bands[b].priceGBP));
@@ -838,7 +877,7 @@ export class DesignerShopPage {
     const result = { ok: true, count: pieces.length, pieces };
     const notes = [];
     if (c.band) notes.push(`Only pieces in stock in band ${c.band} are listed. Any piece can also be made to measure.`);
-    if (c.print === "plain") notes.push("print matches side 1. Every piece's side 2 is plain, so every piece can be worn plain.");
+    if (c.colour) notes.push(`colour matches either face: every piece turns inside out, so a piece with ${opts.colourNames[c.colour]} on its second face is listed too.`);
     if (notes.length) result.note = notes.join(" ");
     return clone(result);
   }
@@ -869,7 +908,7 @@ export class DesignerShopPage {
       pieceId: piece.id,
       name: piece.name,
       kindLabel: KINDS[piece.kind].label,
-      optionsText: optionsText(piece.kind, piece.options),
+      optionsText: pieceOptionsText(piece),
       size: size.size,
       sizeLabel: sizeLabel(size.size),
       quantity: qty.quantity,
@@ -1198,7 +1237,7 @@ function faceStrip(faces) {
   return el("div", { class: "faces-strip", "aria-hidden": "true" }, swatch(faces.side1), swatch(faces.side2));
 }
 
-/** The two faces as two small dots, and one line: "Reverses to signal red". */
+/** The two faces as two small dots, and one line: "Reverses to ink". */
 function faceDots(faces) {
   const dot = (face) => el("span", { class: `face-dot swatch--${face.print}`, style: swatchStyle(face), "aria-hidden": "true" });
   return el("p", { class: "reverses" }, dot(faces.side1), dot(faces.side2), el("span", { text: reversesText(faces) }));
@@ -1297,16 +1336,19 @@ export class DesignerShopView {
       select.replaceChildren(el("option", { value: "", text: any }), ...values.map((v) => el("option", { value: v, text: labels(v) })));
     };
     fill(this.$("f-band"), o.bands, (b) => `Band ${b} (UK ${FIT_BANDS.find((x) => x.id === b).uk})`, "Any band");
-    fill(this.$("f-print"), o.prints, (p) => o.printLabels[p], `Any ${(SHOP.printFilterLabel || "print").toLowerCase()}`);
-    for (const id of ["f-band", "f-print"]) this.$(id).addEventListener("change", () => this.renderGrid());
-    // A chip shows only when the shop sells one of its kinds.
+    fill(this.$("f-colour"), o.colours, (c) => o.colourNames[c], "Any colour");
+    for (const id of ["f-band", "f-colour"]) this.$(id).addEventListener("change", () => this.renderGrid());
+    // A chip shows only when the shop sells one of its kinds; a shop that sells one group shows none.
+    const sold = KIND_GROUPS.filter((g) => g.kinds && g.kinds.some((k) => this.page.pieces.some((p) => p.kind === k)));
     for (const g of KIND_GROUPS) {
       const chip = this.$(`f-kind-${g.id}`);
-      chip.hidden = Boolean(g.kinds) && !g.kinds.some((k) => this.page.pieces.some((p) => p.kind === k));
+      chip.hidden = Boolean(g.kinds) && !sold.includes(g);
       chip.addEventListener("click", () => this.setGroup(g.id));
     }
+    const chips = this.$("f-kind-all").parentElement;
+    if (chips) chips.hidden = sold.length < 2;
     this.$("f-clear").addEventListener("click", () => {
-      for (const id of ["f-band", "f-print"]) this.$(id).value = "";
+      for (const id of ["f-band", "f-colour"]) this.$(id).value = "";
       this.setGroup("all", { render: false });
       this.renderGrid();
       this.$("f-kind-all").focus?.();
@@ -1324,7 +1366,7 @@ export class DesignerShopView {
   criteria() {
     const c = {};
     if (this.$("f-band").value) c.band = this.$("f-band").value;
-    if (this.$("f-print").value) c.print = this.$("f-print").value;
+    if (this.$("f-colour").value) c.colour = this.$("f-colour").value;
     return c;
   }
 
@@ -1340,9 +1382,9 @@ export class DesignerShopView {
     const preset = criteria.band || (this.arrival && this.arrival.band === MTM ? MTM : "");
     grid.replaceChildren(...pieces.map((p) => this.card(p.id, preset)));
     this.$("f-count").textContent = `${pieces.length} piece${pieces.length === 1 ? "" : "s"}`;
-    // "More filters" says how many of its own filters (finish) are on.
-    this.$("f-active").textContent = criteria.print ? " (1 on)" : "";
-    const anyOn = Boolean(criteria.band || criteria.print || this.group !== "all");
+    // "More filters" says how many of its own filters (colour) are on.
+    this.$("f-active").textContent = criteria.colour ? " (1 on)" : "";
+    const anyOn = Boolean(criteria.band || criteria.colour || this.group !== "all");
     this.$("f-clear").hidden = !anyOn;
     // "Sold-out pieces are hidden" is true only while a band is chosen.
     this.$("f-band-hint").hidden = !criteria.band;
@@ -1511,6 +1553,7 @@ export class DesignerShopView {
       el("div", { class: "card-body" },
         el("h3", { id: `name-${p.id}`, text: p.name }),
         el("p", { class: "price-line" }, el("strong", { text: price })),
+        p.capsuleFit ? el("p", { class: "capsule-tag", text: p.capsuleFit }) : null,
         refs.fits,
         refs.answer,
         faceDots(p.faces),

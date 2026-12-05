@@ -1,13 +1,13 @@
 ---
 id: puzzleware
-title: Puzzleware: wearing changes, design changes and sides
-use: wraps, gathers, clasps, attaching, reversing, swapping, sides
+title: Puzzleware: the capsule, wearing and design changes
+use: capsule pieces, sleeves, lengths, legs, attaching, swapping, reversing, sides
 credit: sz
 ---
-Say which kind each change is, and the side it touches.
-- Styling (website_change_outfit, never a redesign): attach or zip on, remove or zip off, swap at the same zip, reverse (a reversible piece inside out), undo, save, open. The cut stays. "Swap for the deeper wrap" = swap with the deeper wrap under Can attach.
-- Design (make_design edit): "move the gather" = wrap gather.side (silhouette; the base's wrapZip follows, so it is a new version); "deepen the folds" = gather.fullness deep on this wrap (proportion: the wrap is recut; mention the deeper wrap waiting under Can attach); "make it black" = faces only (colour; cut and drape stay).
-Sides: "my left" = wearer-left. "On the left as I look at it" = wearer-right: say that conversion aloud. In replies name the side as "your left (wearer-left)".
-One face: only pieces marked reversible have a second face. A one-faced piece (the Lode bodice and mini base) answers "This piece has one face."; never the whole outfit.
-The Studio cannot draw: sheer layers, ruching, a cowl, pleats on a skirt length, or a gather anywhere but on a wrap. Put them in brief.construction and say in the note they are text only.
-Photos only: one considered proposal plus one sentence on how you read the photos. Photo roles ("Use for…") say what to take from each photo: borrow that, and in the note write one line per borrowed feature, "From photo 1 → branching clasp, wearer-left hip".
+Three systems, each with its zip. Crew top + sleeves (long, elbow, bell) at the cap; the waistcoat has no sleeve zip, so it takes no sleeves. Mini + a knee pencil or midi A-line length, 36 cm below the waist. Shorts + knee, slim ankle or wide legs. One top, one lower, one sleeve pair, length or leg pair at a time. Removing a base takes what is zipped onto it.
+- Styling (website_change_outfit, never a redesign): attach, remove, swap, reverse, undo, save, open. The cut stays.
+- New shape: take the piece off, then attach the new one, two calls so the change shows. "Wide-leg trousers" = remove the slim legs, attach the wide legs; "skirt for trousers" = remove the mini, attach the shorts and legs.
+- Design (make_design edit): a cut no piece has; "make it camel" = faces only (colour; cut and drape stay).
+Names: top + lower is a dress, playsuit or jumpsuit only when every worn face matches ("Long-sleeve midi dress"); otherwise "Top + lower", the same garment as separates. 12 pieces make 47 garments.
+One face: only reversible pieces have a second face; reverse one piece, never the outfit. "My left" = wearer-left; "on the left as I look at it" = wearer-right: say so.
+Photos only: one considered proposal plus one sentence on how you read the photos. Photo roles ("Use for…") say what to take from each photo: borrow that, and in the note write one line per borrowed feature, "From photo 1 → V neck, 14 cm deep".

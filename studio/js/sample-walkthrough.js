@@ -4,9 +4,20 @@
 //
 // A small intent matcher (studio/samples/capsule-walkthrough.json) maps a typed sentence to prepared
 // steps, and runs them through the site's own actions (site-actions.js, SiteActions.tools) exactly as
-// the model would call them: change_outfit for wearing changes (attach, remove, swap, reverse, undo,
-// save, open), a make_design edit for a colour change. The runtime's mock model is not used.
-// Anything else gets the help text (copy.js SAMPLE.help).
+// the model would call them: get_studio_state before a change of lower or legs, change_outfit for
+// wearing changes (attach, remove, swap, reverse, undo, save, open), a make_design edit for a colour
+// change. The runtime's mock model is not used. Anything else gets the help text (copy.js SAMPLE.help).
+//
+// The §1.8 sentences and their calls (the demo-route test runs them in order):
+//   "add the long sleeves"          change_outfit attach n-sleeves                         (sleeveStyle)
+//   "make it a midi"                change_outfit attach n-midi                            (lengthStyle)
+//   "reverse the top"               change_outfit reverse n-tee, reverse n-sleeves         (matchFaces)
+//   "swap the skirt for trousers"   get_studio_state, remove n-mini, attach n-shorts,
+//                                   attach n-trouser                                       (skirtToTrousers)
+//   "make these wide-leg trousers"  get_studio_state, remove n-trouser, attach n-wide      (legStyle)
+//   "save it as Weekend" / "open Weekend" / "undo"   change_outfit save / open / undo
+//   "put the sleeves on the waistcoat" (waistcoat on)  attach n-sleeves, refused: missing-join
+// A new shape is always remove, then attach (two calls, so the change shows on the stage).
 //
 // An intent is {id, kind, match:[regex], if?, handler?, calls?, reply?}: the first intent whose
 // `match` hits the lower-cased sentence and whose `if` guards all hold is run by handlers[handler ||
@@ -16,7 +27,7 @@
 // one of its kind is already on), removeNamed takes a worn piece off (a base takes what is zipped
 // onto it), reverseNamed turns a worn piece to its other face.
 //
-//   createSample(page, actions?, data?) -> { say(text) -> {handled, reply, steps, kind?, intent?, label} }
+//   createSample(page, actions?, data?) -> { say(text) -> {handled, reply, steps, kind?, intent?, label, look?} }
 //     page     the StudioPage on the stage (App.page in the browser)
 //     actions  the actions to call, {name: {execute(args)}}; default SiteActions.tools(page)
 //     data     the walkthrough data; default the JSON file (WALKTHROUGH)
@@ -24,9 +35,11 @@
 //     reply    the assistant's line under the brief box, starting "Prepared example: "
 //     steps    [{do, tool, piece?, ok, message}] for the dock to list
 //     kind     "styling" or "design": which kind of change this was (PLAN §6.2)
+//     look     the garment's name after the turn (page.garmentLabel, BUILD-CAPSULE §1.5), when it has one
 import { SAMPLE } from "./copy.js";
 import { COLOUR_IDS } from "./design-spec.js";
 import { SiteActions } from "../site-actions.js";
+import { pieceByUid } from "./capsule.js";
 
 export const DATA_URL = new URL("../samples/capsule-walkthrough.json", import.meta.url);
 
@@ -51,6 +64,18 @@ export const WALKTHROUGH = DATA;
 const COLOUR_WORDS = { ink: "black", camel: "caramel", red: "signal" };
 /** How a palette id is said in a reply. */
 const COLOUR_SAID = { black: "ink", caramel: "camel", signal: "signal red" };
+/** A face as a reply says it: "Black face" -> "ink face" (the site names black Ink and caramel Camel). */
+const sayFace = (name) => String(name || "").toLowerCase().replace(/^(\w+)/, (w) => COLOUR_SAID[w] || w);
+/** The capsule's sleeves, lengths and legs, short to long, and the words that pick each. */
+const SLEEVES = ["n-elbow", "n-bell", "n-sleeves"];
+const LENGTHS = [null, "n-knee", "n-midi"];
+const SLEEVE_WORDS = [["n-sleeves", /\b(long|wrist)\b/], ["n-elbow", /\belbow\b/], ["n-bell", /\b(bell|three[- ]quarter)\b/]];
+const LENGTH_WORDS = [["n-midi", /\b(midi|a-line)\b/], ["n-knee", /\b(knee[- ]length|pencil)\b/]];
+const LEG_WORDS = [["n-wide", /\bwide\b/], ["n-bermuda", /\b(bermudas?|knee)\b/], ["n-trouser", /\b(slim|ankle|straight|pressed)\b/]];
+/** Tools that only read: their answer is the page state, which has no ok field. */
+const READ_TOOLS = new Set(["get_studio_state"]);
+const picked = (table, t) => (table.find(([, re]) => re.test(t)) || [null])[0];
+const uidName = (uid) => (pieceByUid(uid) || {}).name || uid;
 /** Words that name a piece by its kind when its name is not said ("the top", "the skirt", "the legs"). */
 const KIND_HINTS = Object.freeze({
   bodice: ["top"], sleeve: ["sleeve"], "skirt-base": ["skirt", "mini"], "skirt-length": ["length"],
@@ -126,6 +151,10 @@ export function createSample(page, actions = null, data = DATA) {
   // after it (a design edit empties the assembly undo stack; any attach, remove, swap or reverse refills it).
   const history = [];
   const remember = (what, inverse) => history.push({ lookId: page.lookId, what, inverse });
+  // the wearing changes each typed turn made ({count, depth}: undo entries pushed, the stack's depth
+  // after), so "undo" takes back the whole last request (both calls of a new shape); stale once a
+  // button changes the stack
+  const turns = [];
   const fresh = (top) => !!top && top.lookId === page.lookId && page.assemblyUndo.length === 0;
 
   const call = (tool, args) => {
@@ -151,30 +180,51 @@ export function createSample(page, actions = null, data = DATA) {
     do: args.do || (c.tool === "make_design" ? `edit (${args.scope})` : c.tool), tool: c.tool,
     ...(args.piece != null ? { piece: String(args.piece) } : {}),
     ok: !!(r && r.ok),
-    message: (r && (r.ok ? r.message || note : r.reason)) || "",
+    message: named(args, (r && (r.ok ? r.message || note : r.reason)) || "", r),
   });
+  // a reverse's line names its piece when the page's words do not ("Long sleeves: same piece, second face."),
+  // so two reverses in one turn read as two different steps
+  const named = (args, text, r) => {
+    const p = args.do === "reverse" && r && r.ok && pieceByUid(String(args.piece));
+    return p && text && !text.includes(p.name) ? `${p.name}: ${text[0].toLowerCase()}${text.slice(1)}` : text;
+  };
 
-  /** Run an intent's prepared calls with these values; stops at the first refusal. */
+  /** The {names} a call's args need. */
+  const needs = (args) => [...JSON.stringify(args).matchAll(/\{(\w+)\}/g)].map((m) => m[1]);
+  /**
+   * Run an intent's prepared calls with these values; stops at the first refusal. A call marked
+   * optional is left out when a value it needs is empty; a call with `each` runs once per value of
+   * that list, as {piece}.
+   */
   const run = (intent, vars, pre = []) => {
     const steps = [...pre];
     let last = null;
     for (const c of intent.calls || []) {
-      const args = fill(c.args, vars);
-      let note = "";
-      if (c.tool === "make_design" && args.design && typeof args.design === "object") {
-        note = typeof args.design.note === "string" ? args.design.note : "";
-        args.design = JSON.stringify(args.design);
+      for (const item of c.each ? vars[c.each] || [] : [undefined]) {
+        const v = c.each ? { ...vars, piece: item } : vars;
+        if (c.optional && needs(c.args).some((k) => v[k] == null || v[k] === "")) continue;
+        const args = fill(c.args, v);
+        let note = READ_TOOLS.has(c.tool) ? words.readState || "" : "";
+        if (c.tool === "make_design" && args.design && typeof args.design === "object") {
+          note = typeof args.design.note === "string" ? args.design.note : "";
+          args.design = JSON.stringify(args.design);
+        }
+        if ("name" in args && (args.name == null || args.name === "{name}")) delete args.name;
+        const r = call(c.tool, args);
+        const ok = !!r && (r.ok === true || (READ_TOOLS.has(c.tool) && typeof r === "object" && r.ok !== false));
+        steps.push(step(c, args, ok && r.ok !== true ? { ok: true } : r, note));
+        if (!ok) return { steps, last: r, ok: false };
+        if (!READ_TOOLS.has(c.tool)) last = r;
       }
-      if ("name" in args && (args.name == null || args.name === "{name}")) delete args.name;
-      last = call(c.tool, args);
-      steps.push(step(c, args, last, note));
-      if (!last || !last.ok) return { steps, last, ok: false };
     }
     return { steps, last, ok: true };
   };
   /** One change_outfit call outside an intent's own calls (a swap in place of an attach). */
   const runOne = (args) => run({ calls: [{ tool: "change_outfit", args }] }, {});
 
+  /** The capsule uid of the worn piece of a kind, or null. */
+  const wornOf = (kind) => { const m = (page.modules || []).find((x) => x.kind === kind); return m ? m.pieceId || m.uid : null; };
+  const row = (uid) => ({ uid, name: uidName(uid) });
   const refusal = (intent, res) => done(intent, res.steps, (res.last && res.last.reason) || words.notWorn);
   const which = (rows) => fill(words.which, { names: listOr(rows.map((r) => r.name)) });
 
@@ -186,8 +236,12 @@ export function createSample(page, actions = null, data = DATA) {
         const res = run({ calls: [{ tool: "make_design", args: top.inverse }] }, {});
         return res.ok ? done({ ...intent, kind: "design" }, res.steps, fill(words.undoDesign, { what: top.what })) : refusal(intent, res);
       }
-      const res = runOne({ do: "undo" });
-      return res.ok ? done(intent, res.steps, fill(words.undoStyling, { message: res.last.message })) : refusal(intent, res);
+      const turn = turns[turns.length - 1];
+      const count = turn && turn.depth === page.assemblyUndo.length ? turn.count : 1;
+      if (turn && turn.depth === page.assemblyUndo.length) turns.pop(); else turns.length = 0;
+      const res = run({ calls: Array.from({ length: count }, () => ({ tool: "change_outfit", args: { do: "undo" } })) }, {});
+      if (!res.ok) return refusal(intent, res);
+      return done(intent, res.steps, count > 1 ? fill(words.undoTurn, { count }) : fill(words.undoStyling, { message: res.last.message }));
     },
     save(intent, t, raw) {
       const m = /\bsave\b(?:\s+(?:this|it|the look|this look))?(?:\s+(?:as|under|called|named))?\s*(.*)$/i.exec(raw);
@@ -256,9 +310,118 @@ export function createSample(page, actions = null, data = DATA) {
       const faceNames = [...new Set(rest.map((x) => x.faceOutName.replace(/ face$/, "").toLowerCase()))];
       return done(intent, res.steps, fill(intent.reply, {
         pieceName: p.name,
-        faceOut: (now ? now.faceOutName : "").toLowerCase(),
-        others: rest.length ? fill(words.othersKept, { othersFace: faceNames.join(", ") }) : "",
+        faceOut: sayFace(now ? now.faceOutName : ""),
+        others: rest.length ? fill(words.othersKept, { othersFace: faceNames.map(sayFace).join(", ") }) : "",
       }));
+    },
+    /**
+     * A sleeve style ("add the long sleeves", "make the sleeves elbow length", "longer sleeves"): the
+     * sleeves on come off, then the new pair zips on. On the waistcoat (no sleeve zip) the page refuses.
+     */
+    sleeveStyle(intent, t) {
+      const old = wornOf("sleeve");
+      let target = picked(SLEEVE_WORDS, t);
+      if (!target && /\b(longer|shorter)\b/.test(t)) {
+        if (!old) return done(intent, [], which(SLEEVES.map(row)));
+        const i = SLEEVES.indexOf(old) + (/\blonger\b/.test(t) ? 1 : -1);
+        if (i < 0 || i >= SLEEVES.length) return done(intent, [], fill(/\blonger\b/.test(t) ? words.noLonger : words.noShorter, { name: uidName(old).toLowerCase() }));
+        target = SLEEVES[i];
+      }
+      if (!target) target = intent.if ? "n-sleeves" : null; // the waistcoat refusal: "the sleeves"
+      if (!target) return done(intent, [], which(SLEEVES.map(row)));
+      if (old === target) return done(intent, [], fill(words.alreadyOnPlural, { name: uidName(old) }));
+      const vars = { old, target, oldName: old ? uidName(old).toLowerCase() : "", targetName: uidName(target) };
+      const res = run(intent, vars);
+      if (!res.ok) return refusal(intent, res);
+      return done(intent, res.steps, fill(old ? intent.reply : intent.replyFirst || intent.reply, { ...vars, targetName: old ? vars.targetName.toLowerCase() : vars.targetName }));
+    },
+    /** A skirt length ("make it a midi", "knee length", "longer", "back to the mini"): off, then on. */
+    lengthStyle(intent, t) {
+      const mini = wornOf("skirt-base");
+      const shorts = wornOf("shorts-base");
+      const old = wornOf("skirt-length");
+      const backToMini = /\b(make (it|this) a|back to the|just the) mini\b/.test(t) || /\b(shorter|shorten)\b/.test(t) && !old && !!mini;
+      let target = picked(LENGTH_WORDS, t);
+      const relative = !target && !backToMini && /\b(longer|lengthen|shorter|shorten)\b/.test(t);
+      if (relative) {
+        if (!mini) return done(intent, [], fill(words.whichToAttach, { names: listOr(LENGTHS.filter(Boolean).map(uidName)) }));
+        const i = LENGTHS.indexOf(old) + (/\b(longer|lengthen)\b/.test(t) ? 1 : -1);
+        if (i >= LENGTHS.length) return done(intent, [], fill(words.longest, { name: uidName(old).toLowerCase() }));
+        if (i < 0) return done(intent, [], words.alreadyMini);
+        target = LENGTHS[i];
+      }
+      if (!target && !backToMini && !relative) return help();
+      const legs = wornOf("trouser-leg");
+      const vars = {
+        lowerOff: !mini && shorts ? shorts : null, lowerOn: mini ? null : "n-mini",
+        old: mini && old !== target ? old : null, target,
+        oldName: old ? uidName(old).toLowerCase() : "", targetName: target ? uidName(target) : "",
+        legsOff: legs ? ` and the ${uidName(legs).toLowerCase()}` : "",
+        targetOn: target ? ` and the ${uidName(target).toLowerCase()}` : "",
+      };
+      if (mini && old === target) return done(intent, [], target ? fill(words.alreadyOn, { name: uidName(target) }) : words.alreadyMini);
+      const res = run(intent, vars);
+      if (!res.ok) return refusal(intent, res);
+      let reply;
+      if (!mini) reply = shorts ? intent.replyFromShorts : intent.replyNoLower;
+      else if (!target) reply = intent.replyMini;
+      else if (!old) reply = intent.replyFirst;
+      else reply = intent.reply;
+      return done(intent, res.steps, fill(reply, { ...vars, targetName: old ? vars.targetName.toLowerCase() : vars.targetName }));
+    },
+    /** "Swap the skirt for trousers": read the pieces, the mini off (its length goes with it), the shorts and legs on. */
+    skirtToTrousers(intent, t) {
+      const length = wornOf("skirt-length");
+      const onlyShorts = /\b(shorts|playsuit)\b/.test(t) && !/\b(trousers|pants|jumpsuit|legs?)\b/.test(t);
+      const legs = onlyShorts ? null : picked(LEG_WORDS, t) || "n-trouser";
+      const res = run(intent, { legs });
+      if (!res.ok) return refusal(intent, res);
+      return done(intent, res.steps, fill(intent.reply, {
+        lengthOff: length ? ` and its ${uidName(length).toLowerCase()}` : "",
+        legsOn: legs ? ` and the ${uidName(legs).toLowerCase()}` : "",
+      }));
+    },
+    /** "Make these wide-leg trousers": read the pieces, the legs on come off, the new pair zips on. */
+    legStyle(intent, t) {
+      const old = wornOf("trouser-leg");
+      const target = picked(LEG_WORDS, t) || (/\b(trousers|pants)\b/.test(t) ? old || "n-trouser" : null);
+      if (!target) return done(intent, [], fill(words.whichLegs, { names: listOr(["n-bermuda", "n-trouser", "n-wide"].map(uidName)) }));
+      if (old === target) return done(intent, [], fill(words.alreadyOnPlural, { name: uidName(old) }));
+      const vars = { old, target, oldName: old ? uidName(old).toLowerCase() : "", targetName: uidName(target).toLowerCase() };
+      const res = run(intent, vars);
+      if (!res.ok) return refusal(intent, res);
+      return done(intent, res.steps, fill(old ? intent.reply : intent.replyFirst || intent.reply, vars));
+    },
+    /**
+     * Turn pieces so their worn faces match. scope "top": the crew top and the sleeves that show its
+     * face ("reverse the top" turns both, so they stay one colour); scope "all": every piece that does
+     * not show the lower's face, when its other face does (the dress, playsuit or jumpsuit cell).
+     */
+    matchFaces(intent) {
+      const mods = (page.modules || []).filter((m) => m.faces);
+      const faceOf = (m, other = false) => { const side = (m.faceOut === "side2") !== other ? "side2" : "side1"; return m.faces[side] && m.faces[side].colour; };
+      let turn = [];
+      if (intent.scope === "top") {
+        const top = mods.find((m) => m.uid === "n-tee" || m.kind === "bodice");
+        if (!top) return done(intent, [], words.notWorn);
+        turn = [top, ...mods.filter((m) => m.kind === "sleeve" && faceOf(m) === faceOf(top))];
+      } else {
+        if (!mods.length) return done(intent, [], words.notWorn);
+        // the colour every worn piece has on one of its faces: the lower's face first, then the top's
+        // (crew rows match on Ink, the waistcoat row on Camel)
+        const lower = mods.find((m) => m.kind === "skirt-base" || m.kind === "shorts-base");
+        const top = mods.find((m) => m.kind === "bodice");
+        const order = [lower, top, ...mods].filter(Boolean).flatMap((m) => [faceOf(m), faceOf(m, true)]);
+        const want = order.find((c) => c && mods.every((m) => faceOf(m) === c || faceOf(m, true) === c));
+        if (!want) return done(intent, [], fill(words.facesCannotMatch, { names: listAnd(mods.map((m, i) => { const n = m.name || uidName(m.uid); return i ? n.toLowerCase() : n; })) }));
+        turn = mods.filter((m) => faceOf(m) !== want);
+        if (!turn.length) return done(intent, [], fill(words.facesMatch, { colourOut: COLOUR_SAID[want] || want }));
+      }
+      const res = run(intent, { pieces: turn.map((m) => m.uid) });
+      if (!res.ok) return refusal(intent, res);
+      const first = pieces().find((p) => p.uid === turn[0].uid);
+      const faceOut = sayFace(first ? first.faceOutName : "");
+      return done(intent, res.steps, fill(intent.reply, { names: capital(listAnd(turn.map((m, i) => { const n = m.name || uidName(m.uid); return i ? n.toLowerCase() : n; }))), faceOut, colourOut: faceOut.replace(/ face$/, "") }));
     },
     /** A colour change is a design edit: the cut stays, the face that is out takes the colour. */
     colour(intent, t) {
@@ -300,7 +463,12 @@ export function createSample(page, actions = null, data = DATA) {
       const intent = data.intents.find((i) => (i.match || []).some((re) => new RegExp(re).test(t)) && guardsHold(page, i));
       const handler = intent && handlers[intent.handler || intent.id];
       if (!handler) return help();
-      return handler(intent, t, raw);
+      const depth = page.assemblyUndo.length;
+      const out = handler(intent, t, raw);
+      const pushed = page.assemblyUndo.length - depth;
+      if (intent.id !== "undo" && pushed > 0) turns.push({ count: pushed, depth: page.assemblyUndo.length });
+      const look = typeof page.garmentLabel === "function" ? page.garmentLabel().label : null;
+      return out.handled && look ? { ...out, look } : out;
     },
   };
 }

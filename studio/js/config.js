@@ -1,5 +1,7 @@
 // Site settings the owner can change without touching the page logic.
 
+import { CAPSULE_LOOKS, outfitPieces } from "./capsule.js";
+
 export const SITE = {
   name: "SZUGAR Studio",
   // Your own shop for ready-printed patterns, e.g. an Etsy listing. Leave null to hide the line.
@@ -21,14 +23,14 @@ export const COLLECTIVE = [
     name: "SZUGAR × Pipacs",
     url: "http://[::1]:8082/",
     network: "http://[::1]:8082/pipacs",
-    look: "Liquid thorn and liquid chrome, with signal-red plains",
+    look: "Capsule sleeves: long, elbow and bell",
   },
   {
     id: "kavics",
     name: "SZUGAR × Kavics",
     url: "http://[::1]:8083/",
     network: "http://[::1]:8083/kavics",
-    look: "Mercury satin and pearl holo, with pearl, lilac and ice plains",
+    look: "Capsule legs and skirt lengths",
   },
 ];
 
@@ -74,156 +76,132 @@ const face = (print, colour, side2) => ({ side1: { print, colour }, side2: { col
 // The studio's own cloth for each ready-made look, until the visitor picks another: the cloth
 // a piece gets when it is added to that look, and what "reset the cloth" returns to. Each
 // example look's pieces carry their own faces as well. `fallback` is for any other outfit.
+// The capsule looks use the capsule palette (BUILD-CAPSULE §1.2): Ink (id black), Pearl, Camel
+// (id caramel) and Oxblood, all matte plains.
 export const STUDIO_FACES = {
-  orbit: face("plain", "black", "graphite"),
-  comet: face("plain", "graphite", "black"),
-  "pleat-static": face("plain", "ice", "graphite"),
-  meridian: face("plain", "oxblood", "black"),
-  "half-moon": face("plain", "signal", "black"),
-  "fault-line": face("plain", "black", "graphite"),
+  "tee-mini": face("plain", "pearl", "black"),
+  "midi-dress": face("plain", "black", "pearl"),
+  evening: face("plain", "oxblood", "caramel"),
+  trousers: face("plain", "pearl", "black"),
+  jumpsuit: face("plain", "caramel", "oxblood"),
+  bermudas: face("plain", "pearl", "black"),
   "cargo-set": face("thorn", "silver", "graphite"),
   column: face("thorn", "silver", "graphite"),
   "wide-legs": face("thorn", "silver", "graphite"),
   fallback: face("plain", "black", "oxblood"),
 };
 
-// Ready-made outfits. The first one is on the page when it opens.
-// The six example looks follow the design spec's preset shape (studio/js/design-spec.js
-// PRESET_SCHEMA): pieces with a cut, faces and drape, a name, a two-sentence designer's
-// note, the garment brief and a lookbook hint. Their rules (studio/tests/presets.test.mjs):
-// at most one feature per look that the studio does not draft as a pattern at band B, and
-// liquid chrome or pearl holo on at most one piece. The three legacy outfits keep the
-// Standard options only: still accepted by name, not shown as chips.
-export const PRESETS = [
-  {
-    id: "orbit",
-    label: "Chrome funnel crop on armlets, graphite gauntlets and a black floor pencil with a front slit",
-    name: "ORBIT",
-    note: "A chrome crop with a funnel collar floats over a black floor-length pencil skirt; the shoulders are bare, and graphite three-quarter gauntlets hang from armlets below them, so the gap is part of the design. The skirt splits 55 cm at centre front and falls 20 cm longer on the left, so the line breaks on a diagonal as she walks.",
+// The words of each collection look (BUILD-CAPSULE §1.7). The pieces and faces come from
+// capsule.js CAPSULE_LOOKS (one source); a look's name here is at most 24 characters (the design
+// spec's preset name), its full garment name (§1.5) is CAPSULE_LOOKS' own and the label's.
+const LOOK_WORDS = {
+  "tee-mini": {
+    name: "Tee + mini",
+    note: "The opening look: the Pearl crew top over the Ink mini, both in matte wool crepe. Every other garment in the capsule starts from these two pieces.",
     brief: {
-      concept: "A short armoured crop floating over one long dark column.",
-      silhouette: "Long and narrow: point-hem crop with a 6 cm funnel collar and bare shoulders, three-quarter gauntlets on armlets, a floor-length pencil skirt.",
-      front: "The crop ends in a 6 cm point at centre front; princess seams run over the bust; the skirt splits 55 cm at centre front.",
-      back: "Level crop hem; the skirt hem drops on a diagonal to the left.",
-      construction: "Shoulder none with 5 cm armlets carrying the sleeve zips; princess lines; skirt base plus a floor pencil length, cf slit 55 cm, asym left 20 cm.",
-      fabric: "Crisp chrome bodice; graphite gauntlets that flare a little below the elbow; a firm matte black for the skirt.",
-      not: "No puffed shoulder, no gathers, no warm accent.",
+      concept: "Two neat everyday pieces that every other garment zips onto.",
+      silhouette: "A fitted crew top with cap sleeves to the waist over a short, slightly A-line mini.",
+      front: "Crew neck; the top's waist lap sits over the mini's waistband.",
+      back: "A back zip on the top; the mini's waist tabs show at the sides.",
+      construction: "Crew top with a cap carrying the sleeve zip; mini base carrying the skirt-length zip 36 cm below the waist.",
+      fabric: "Matte wool crepe, Pearl reversing to Ink; Ink reversing to Camel.",
+      not: "No print, no shine, nothing loose.",
     },
-    modules: [
-      { kind: "bodice", cut: { body: { length: "crop", fit: "bodycon", lines: "princess" }, neck: { style: "funnel", heightCm: 6 }, hem: { shape: "point", dropCm: 6 }, shoulder: { style: "none", armlets: true } }, faces: face("chrome", "silver", "oxblood"), drape: "crisp" },
-      { kind: "sleeve", cut: { sleeve: { length: "three-quarter", profile: "gauntlet" } }, faces: face("plain", "graphite", "black"), drape: "medium" },
-      { kind: "skirt-base", cut: {}, faces: face("plain", "black", "graphite"), drape: "crisp" },
-      { kind: "skirt-length", cut: { skirt: { length: "floor", silhouette: "pencil" }, asym: { side: "left", hemCm: 20 }, slits: [{ at: "cf", heightCm: 55 }] }, faces: face("plain", "black", "graphite"), drape: "crisp" },
-    ],
-    lookbook: { detail: "sleeve", movement: "walk" },
+    lookbook: { detail: "waist", movement: "walk" },
   },
-  {
-    id: "comet",
-    label: "Black underbust top whose back falls behind the knee, on armlets, over graphite floor column trousers",
-    name: "COMET",
-    note: "From the front it is a short, body-close top with a funnel collar and bare shoulders; from the side its hem sweeps down in one crisp curve to a tail behind the knee, lined in the pearl reverse. Black gauntlets hang from armlets, and graphite column trousers run to the floor, so the tail is the only volume in the look.",
+  "midi-dress": {
+    name: "Long-sleeve midi dress",
+    note: "The crew top and the mini, turned to Ink, with the long sleeves and the A-line midi length zipped on. Four pieces, one colour, so it reads as one dress.",
     brief: {
-      concept: "A short top from the front, a long sculpted tail from the side and back.",
-      silhouette: "Underbust bodycon top whose high-low hem falls 60 cm at centre back, over floor-length column trousers; gauntlets on armlets.",
-      front: "Ends just below the bust; a 6 cm funnel collar; bare shoulders.",
-      back: "The hem curves down round the sides without a break to a tail behind the knee; the pearl reverse shows inside it.",
-      construction: "Bodycon underbust bodice, shoulder none with armlets, high-low hem back 60 cm; hand gauntlets; shorts base with floor column legs.",
-      fabric: "Crisp matte black that holds the curve of the tail, reversing to pearl; black gauntlets; graphite trousers.",
-      not: "No volume at the sleeves or the shoulders; no shorts; the back carries the design.",
+      concept: "Separates that become a dress once every piece shows the same colour.",
+      silhouette: "Fitted long-sleeve top over an A-line midi that swings clear of the legs.",
+      front: "Crew neck; a fine tonal zip line at the sleeve cap and 36 cm below the waist.",
+      back: "Back zip; the midi falls level all round.",
+      construction: "Crew top, long sleeves, mini base and the midi length, joined by three tonal zips and the waist lap.",
+      fabric: "Matte Ink wool crepe throughout; every piece turns to its second colour.",
+      not: "No slit, no flare beyond an A-line.",
     },
-    modules: [
-      { kind: "bodice", cut: { body: { length: "underbust", fit: "bodycon" }, neck: { style: "funnel", heightCm: 6 }, shoulder: { style: "none", armlets: true }, hem: { shape: "high-low", backCm: 60 } }, faces: face("plain", "black", "pearl"), drape: "crisp" },
-      { kind: "sleeve", cut: { sleeve: { length: "hand", profile: "gauntlet" } }, faces: face("plain", "black", "graphite"), drape: "medium" },
-      { kind: "shorts-base", cut: {}, faces: face("plain", "graphite", "black"), drape: "medium" },
-      { kind: "trouser-leg", cut: { leg: { length: "floor", silhouette: "column", shape: { knee: 0.8, hem: 0.78 }, crease: true } }, faces: face("plain", "graphite", "black"), drape: "medium" },
-    ],
-    lookbook: { detail: "back", movement: "turn" },
-  },
-  {
-    id: "pleat-static",
-    label: "Ice sleeveless hip-length top, graphite gauntlets on armlets and a box-pleated holo mini below it",
-    name: "PLEAT STATIC",
-    note: "A sleeveless ice top with a square neck runs past the waist to the hip, and below it the box pleats of a holo mini open out. Graphite gauntlets hang from armlets, and the lilac reverse flashes inside the pleats as she walks.",
-    brief: {
-      concept: "A dropped line: a long matte top, then a short band of pleats that flash when they move.",
-      silhouette: "Hip-length bodycon top with a square neck and bare shoulders, hand-length gauntlets on armlets, a pleated mini showing below the top.",
-      front: "Square neck; the top runs straight to the hip; the pleats start below it.",
-      back: "The same line; pleats all round.",
-      construction: "Hip-length bodycon bodice, shoulder none with armlets; gauntlets with thumb loops; skirt base with 16 box pleats 1.4 cm deep, stitched 6 cm.",
-      fabric: "Matte ice plain top reversing to graphite; graphite gauntlets; pearl holo pleats reversing to lilac.",
-      not: "No skirt length, no midriff, no second shiny piece.",
-    },
-    modules: [
-      { kind: "bodice", cut: { body: { length: "hip", fit: "bodycon" }, neck: { style: "square" }, shoulder: { style: "none", armlets: true } }, faces: face("plain", "ice", "graphite"), drape: "medium" },
-      { kind: "sleeve", cut: { sleeve: { length: "hand", profile: "gauntlet" } }, faces: face("plain", "graphite", "black"), drape: "medium" },
-      { kind: "skirt-base", cut: { pleats: { style: "box", count: 16, depthCm: 1.4, stitchedCm: 6 } }, faces: face("holo", "pearl", "lilac"), drape: "crisp" },
-    ],
-    lookbook: { detail: "pleats", movement: "walk" },
-  },
-  {
-    id: "meridian",
-    label: "Oxblood high-neck mini column with an open back, over a floor pencil skirt with a left-front slit",
-    name: "MERIDIAN",
-    note: "One colour and one long line: a sleeveless mini column with a high neck and an open back runs over a floor-length pencil skirt in the same oxblood, so nothing breaks at the waist. The only other break is a 40 cm slit at the left front, which shows the black reverse when she walks.",
-    brief: {
-      concept: "Restraint: a floor-length column in one colour, opened only at the back and at one slit.",
-      silhouette: "Long and narrow: a sleeveless, body-close mini column with a high neck over a floor pencil skirt.",
-      front: "High neck, cut-in armholes; the mini covers the skirt base; a 40 cm slit at the left front of the skirt.",
-      back: "The neckline drops 20 cm at the back; level at the floor, with the pencil's own vent.",
-      construction: "Mini-length bodycon bodice, shoulder none, back neck 20 cm deep; skirt base plus a floor pencil length.",
-      fabric: "Matte oxblood plain throughout, reversing to black.",
-      not: "No print, no chrome, no sleeves, no midriff; nothing competes with the line.",
-    },
-    modules: [
-      { kind: "bodice", cut: { body: { length: "mini", fit: "bodycon" }, neck: { style: "high", backDepthCm: 20 }, shoulder: { style: "none" } }, faces: face("plain", "oxblood", "black"), drape: "medium" },
-      { kind: "skirt-base", cut: {}, faces: face("plain", "oxblood", "black"), drape: "medium" },
-      { kind: "skirt-length", cut: { skirt: { length: "floor", silhouette: "pencil" }, slits: [{ at: "left-front", heightCm: 40 }] }, faces: face("plain", "oxblood", "black"), drape: "medium" },
-    ],
-    lookbook: { detail: "back", movement: "walk" },
-  },
-  {
-    id: "half-moon",
-    label: "One-shoulder black top with an underbust cut-out over a signal-red godet maxi",
-    name: "HALF-MOON",
-    note: "A black top cut on a diagonal from the left shoulder to under the right arm, with one slot cut out under the bust, sits over a signal-red maxi skirt. Six half-moon godets open below the knee, so the skirt is narrow at the hip and swings out only at the hem.",
-    brief: {
-      concept: "Narrow above, flared only at the hem: half-moon godets that open as she moves.",
-      silhouette: "One-shoulder bodycon top to the waist over a maxi skirt that stays close to the knee and flares in six godets below it.",
-      front: "The top edge runs from the left shoulder to under the right arm; an underbust slot cut-out; the godets open below the knee.",
-      back: "The same diagonal; godets all round.",
-      construction: "One-shoulder bodice, right side bare, underbust cut-out 6 cm; skirt base plus a maxi godet length with 6 godets 30 cm wide and 40 cm deep.",
-      fabric: "Crisp matte black top reversing to graphite; fluid signal-red skirt reversing to black, so the godets fall and swing.",
-      not: "No sleeves, no gathers, no fullness above the knee.",
-    },
-    modules: [
-      { kind: "bodice", cut: { body: { length: "waist", fit: "bodycon" }, asym: { side: "right", strapless: true }, cutouts: [{ at: "underbust", sizeCm: 6 }] }, faces: face("plain", "black", "graphite"), drape: "crisp" },
-      { kind: "skirt-base", cut: {}, faces: face("plain", "signal", "black"), drape: "medium" },
-      { kind: "skirt-length", cut: { skirt: { length: "maxi", silhouette: "godet", godets: { count: 6, widthCm: 30, depthCm: 40 } } }, faces: face("plain", "signal", "black"), drape: "fluid" },
-    ],
     lookbook: { detail: "hem", movement: "walk" },
   },
-  {
-    id: "fault-line",
-    label: "High-neck black top with a slash cut-out, chrome gauntlets and a diagonal signal-red wrap midi",
-    name: "FAULT LINE",
-    note: "A signal-red midi wraps right over left, and its hem runs on a diagonal from the right knee to the left ankle with a 55 cm slit at the left front; where the wrap opens, the pearl reverse shows. Above it sit a black high-neck top to the waist with one slash cut-out and chrome gauntlets to the hand.",
+  evening: {
+    name: "Waistcoat + pencil skirt",
+    note: "The waistcoat turned to its Oxblood face over the Ink mini with the knee length zipped on. The one Oxblood face in the capsule, kept for the evening.",
     brief: {
-      concept: "The reversible cloth used as design: where the wrap opens, the second face shows.",
-      silhouette: "Fitted high-neck top to the waist over a wrap midi with a diagonal hem; gauntlet sleeves to the hand.",
-      front: "The wrap laps right over left by 20 cm; the hem falls from the right knee to the left ankle; a 55 cm slit at the left front.",
-      back: "The diagonal continues round the back; the top's hem is level.",
-      construction: "Waist-length bodice, high neck, set-in shoulders, one 12 cm slash cut-out; gauntlets with thumb loops; skirt base plus a midi wrap length, asym left 26 cm.",
-      fabric: "Matte black top; chrome gauntlets; signal-red plain skirt reversing to pearl.",
-      not: "No volume anywhere; the diagonal and the reverse face do the work.",
+      concept: "A sharp V waistcoat over a narrow pencil skirt.",
+      silhouette: "Fitted sleeveless V waistcoat to the waist over a knee-length pencil.",
+      front: "A 14 cm V neck and a centre-front zip; the armhole sits close under the arm.",
+      back: "A 15 cm vent at centre back of the knee length.",
+      construction: "Waistcoat (no sleeve zip), mini base and the knee pencil length.",
+      fabric: "Matte crepe: the waistcoat's Oxblood reverse, Ink skirt.",
+      not: "No sleeves, no gathers.",
     },
-    modules: [
-      { kind: "bodice", cut: { body: { length: "waist", fit: "bodycon" }, neck: { style: "high" }, shoulder: { style: "set" }, cutouts: [{ at: "slash", sizeCm: 12 }] }, faces: face("plain", "black", "graphite"), drape: "medium" },
-      { kind: "sleeve", cut: { sleeve: { length: "hand", profile: "gauntlet" } }, faces: face("chrome", "silver", "black"), drape: "medium" },
-      { kind: "skirt-base", cut: {}, faces: face("plain", "signal", "pearl"), drape: "medium" },
-      { kind: "skirt-length", cut: { skirt: { length: "midi", silhouette: "straight" }, wrap: { overlapCm: 20, side: "right" }, asym: { side: "left", hemCm: 26 }, slits: [{ at: "left-front", heightCm: 55 }] }, faces: face("plain", "signal", "pearl"), drape: "fluid" },
-    ],
-    lookbook: { detail: "wrap", movement: "walk" },
+    lookbook: { detail: "waist", movement: "turn" },
   },
+  trousers: {
+    name: "Top + slim trousers",
+    note: "The Pearl crew top with elbow sleeves, over Ink shorts with the slim ankle legs zipped on. Unzip the legs and the same shorts are shorts again.",
+    brief: {
+      concept: "Everyday trousers made from shorts and a pair of legs.",
+      silhouette: "Fitted elbow-sleeve top over slim, pressed ankle trousers.",
+      front: "Crew neck; a pressed crease down each leg; the leg zip 6 cm below the crotch.",
+      back: "Back zip on the top; clean seat and legs.",
+      construction: "Crew top, elbow sleeves, shorts base and the slim ankle legs.",
+      fabric: "Matte crepe: Pearl top and sleeves, Ink trousers.",
+      not: "No volume at the hip or thigh.",
+    },
+    lookbook: { detail: "leg", movement: "walk" },
+  },
+  jumpsuit: {
+    name: "Wide-leg jumpsuit",
+    note: "The waistcoat, the shorts and the wide legs, all on their Camel face. One colour from neck to ankle, so the three pieces read as a sleeveless jumpsuit.",
+    brief: {
+      concept: "A sleeveless jumpsuit that is a waistcoat, shorts and a pair of legs.",
+      silhouette: "Fitted V waistcoat over wide legs that fall almost straight from the hip.",
+      front: "V neck and centre-front zip; pressed creases; the hem just breaks on the shoe.",
+      back: "Clean back; the legs fall level.",
+      construction: "Waistcoat, shorts base and the wide ankle legs.",
+      fabric: "Matte Camel wool crepe throughout.",
+      not: "No palazzo width, no sleeves.",
+    },
+    lookbook: { detail: "leg", movement: "walk" },
+  },
+  bermudas: {
+    name: "Top + bermudas",
+    note: "The Pearl crew top with the bell sleeves, over Camel shorts with the knee legs zipped on. The bell opens softly from the elbow; the bermudas are pressed.",
+    brief: {
+      concept: "A soft bell sleeve against neat pressed bermudas.",
+      silhouette: "Fitted top with three-quarter sleeves that spread from the elbow, over straight knee-length bermudas.",
+      front: "Crew neck; the sleeve zip at the cap; pressed creases.",
+      back: "Back zip; level hems.",
+      construction: "Crew top, bell sleeves, shorts base and the knee legs.",
+      fabric: "Matte crepe: Pearl top and sleeves, Camel bermudas.",
+      not: "No frill or flounce at the sleeve hem.",
+    },
+    lookbook: { detail: "sleeve", movement: "turn" },
+  },
+};
+
+/** A collection look as a preset: its pieces in the face each shows (side 1 = the face out). */
+function capsulePreset(look) {
+  const w = LOOK_WORDS[look.id];
+  return {
+    id: look.id,
+    label: `${look.name}: ${outfitPieces(look).map((p) => p.name.toLowerCase()).join(", ")}`,
+    name: w.name,
+    note: w.note,
+    brief: w.brief,
+    modules: outfitPieces(look).map((p) => ({ kind: p.kind, cut: p.cut, faces: p.faces, drape: p.drape })),
+    lookbook: w.lookbook,
+  };
+}
+
+// Ready-made outfits. The first one is on the page when it opens.
+// The six collection looks are the capsule's (BUILD-CAPSULE §1.7, contract K10: the same ids, in
+// this order, as site-actions.js DESIGNED_PRESETS); they follow the design spec's preset shape
+// (design-spec.js PRESET_SCHEMA), and page.usePreset puts one on through loadSample('capsule').
+// The three legacy outfits keep the Standard options only: still accepted by name, not shown.
+export const PRESETS = [
+  ...CAPSULE_LOOKS.map(capsulePreset),
   // ----- Legacy outfits (Standard options only): accepted by name, not shown as chips.
   {
     id: "cargo-set",

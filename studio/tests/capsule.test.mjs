@@ -243,10 +243,16 @@ test("the capsule draw path is on while every piece on the figure is a capsule p
   assert.equal(proofCut(), true);
   assert.equal(pg.assemble({ do: "attach", piece: "n-midi" }).ok, true);
   assert.equal(proofCut(), true, "still all capsule pieces");
-  const id = pg.presets[0] && pg.presets[0].id;
-  assert.ok(id, "a ready-made look to compare with");
+  // a capsule look from the collection (PRESETS opens on the six capsule looks) stays on the capsule draw path
+  const looks = new Set(C.CAPSULE_LOOKS.map((l) => l.id));
+  assert.ok(looks.has(pg.presets[0].id), "the ready-made looks open on a capsule look");
+  assert.equal(pg.usePreset(pg.presets[0].id).ok, true);
+  assert.equal(proofCut(), true, "a capsule look is all capsule pieces");
+  const legacy = pg.presets.find((p) => !looks.has(p.id));
+  const id = legacy && legacy.id;
+  assert.ok(id, "a ready-made look of other pieces to compare with");
   assert.equal(pg.usePreset(id).ok, true);
-  assert.equal(proofCut(), false, "a ready-made look keeps the standard draw path");
+  assert.equal(proofCut(), false, "a ready-made look of other pieces keeps the standard draw path");
   pg.loadSample("capsule");
   assert.equal(proofCut(), true);
 });

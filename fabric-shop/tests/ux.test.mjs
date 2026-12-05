@@ -19,19 +19,20 @@ const $ = (id) => document.getElementById(id);
 test("every id the page had before the phone layout is still in index.html", () => {
   // The fabric-first redesign removed the hero's demo pill (#demo-notice: the demo status is in
   // the footer and at checkout) and its hours line (#year-note: today's hours are on the
-  // Collect option and in "Find us"). Every other id stays, and the new controls have ids.
+  // Collect option and in "Find us"). Every other id stays, and the new controls have ids. The
+  // cloth chips follow the stock: the capsule's crepe, then the everyday cloths.
   for (const id of ["header-basket", "basket-count", "main", "hero-h", "fabrics", "fabrics-h", "results-count", "filters",
     "f-query", "f-fibre", "f-colour", "f-width", "f-goodfor", "fabric-grid", "basket", "basket-h", "basket-live", "basket-note", "basket-empty", "basket-lines",
     "basket-foot", "basket-subtotal", "checkout", "checkout-h", "checkout-error", "checkout-form", "c-name", "c-email", "c-pickup", "c-post", "address-row",
     "c-address", "review", "review-h", "review-lines", "review-subtotal", "review-delivery", "review-total", "review-who", "review-how", "review-back",
     "review-place", "confirmation", "confirm-h", "confirm-number", "confirm-lines", "confirm-total", "confirm-how", "confirm-dismiss", "policies",
     "policies-h", "policies-body", "assistant", "assistant-heading", "assistant-status", "agent-app",
-    "ask-open", "checkout-open", "pickup-hours", "chip-pairs-hint", "chip-lame", "chip-satin", "chip-crepe", "chip-organza", "chip-mesh"]) {
+    "ask-open", "checkout-open", "pickup-hours", "chip-pairs-hint", "chip-crepe", "chip-cotton", "chip-denim", "chip-silk", "chip-velvet"]) {
     assert.ok(HTML.includes(` id="${id}"`), `index.html lost #${id}`);
   }
   // the selects stay in the filter form, so its submit and reset work as before
   const form = /<form class="filters" id="filters"[\s\S]*?<\/form>/.exec(HTML)[0];
-  for (const id of ["f-query", "f-fibre", "f-colour", "f-width", "f-goodfor", "filters-toggle", "filters-more", "chip-pairs", "chip-lame", "chip-mesh"]) assert.ok(form.includes(`id="${id}"`), id);
+  for (const id of ["f-query", "f-fibre", "f-colour", "f-width", "f-goodfor", "filters-toggle", "filters-more", "chip-pairs", "chip-crepe", "chip-velvet"]) assert.ok(form.includes(`id="${id}"`), id);
   assert.match(form, /<button type="reset"/);
   for (const gone of ['id="demo-notice"', 'id="year-note"', 'class="hero-art"', 'class="eyebrow"', 'class="lede"', "Browse fabrics"]) assert.ok(!HTML.includes(gone), gone);
 });
@@ -94,7 +95,7 @@ test("More filters opens the selects in place, and the pairs chip sets the same 
   assert.equal(toggle.textContent, "More filters (1)");
   assert.equal($("results-count").textContent, `${s.visibleFabricIds.length} of ${s.catalogue.length} fabrics`);
   // the pairs line shows only while the chip is on
-  assert.match(HTML, /id="chip-pairs-hint" hidden>Each pair is a statement face and a matching plain, the same weight\. Add both in the same length\.</);
+  assert.match(HTML, /id="chip-pairs-hint" hidden>Each pair is the two faces of a SZUGAR capsule piece, in crepes of the same weight\. Add both in the same length\.</);
   assert.equal($("chip-pairs-hint").hidden, false);
   assert.ok(s.visibleFabricIds.every((id) => s.catalogue.find((f) => f.id === id).reversiblePair));
   // again: off
@@ -112,27 +113,27 @@ test("a cloth chip sets the search to its cloth, shows it pressed, and clears it
   assert.equal(chips.match(/<button type="button" class="chip[^"]*"[^>]*aria-pressed="false"/g).length, 6);
   assert.ok(!/<ul class="cloth-strip"/.test(HTML), "The decorative cloth strip is gone.");
   const all = App.page.getState().catalogue.length;
-  $("chip-lame").dispatch("click");
-  assert.equal($("f-query").value, "Lamé");
-  assert.equal(App.page.getState().filters.query, "Lamé");
-  assert.equal($("chip-lame").getAttribute("aria-pressed"), "true");
-  assert.equal($("chip-satin").getAttribute("aria-pressed"), "false");
-  const lame = App.page.getState().visibleFabricIds;
-  assert.ok(lame.length >= 1 && lame.includes("liquid-lame"), lame.join());
-  assert.equal($("results-count").textContent, `${lame.length} of ${all} fabrics`);
+  $("chip-crepe").dispatch("click");
+  assert.equal($("f-query").value, "Crepe");
+  assert.equal(App.page.getState().filters.query, "Crepe");
+  assert.equal($("chip-crepe").getAttribute("aria-pressed"), "true");
+  assert.equal($("chip-cotton").getAttribute("aria-pressed"), "false");
+  const crepe = App.page.getState().visibleFabricIds;
+  assert.deepEqual(crepe.slice(0, 2), ["wool-crepe", "oxblood-crepe"], crepe.join());
+  assert.equal($("results-count").textContent, `${crepe.length} of ${all} fabrics`);
   // another chip replaces it
-  $("chip-satin").dispatch("click");
-  assert.equal($("f-query").value, "Satin");
-  assert.equal($("chip-lame").getAttribute("aria-pressed"), "false");
-  assert.equal($("chip-satin").getAttribute("aria-pressed"), "true");
+  $("chip-cotton").dispatch("click");
+  assert.equal($("f-query").value, "Cotton");
+  assert.equal($("chip-crepe").getAttribute("aria-pressed"), "false");
+  assert.equal($("chip-cotton").getAttribute("aria-pressed"), "true");
   assert.ok(App.page.getState().visibleFabricIds.length > 1);
   // typing the same word by hand shows the chip pressed too; the chip again clears the search
-  $("f-query").value = "satin ";
+  $("f-query").value = "cotton ";
   $("filters").dispatch("input");
-  assert.equal($("chip-satin").getAttribute("aria-pressed"), "true");
-  $("chip-satin").dispatch("click");
+  assert.equal($("chip-cotton").getAttribute("aria-pressed"), "true");
+  $("chip-cotton").dispatch("click");
   assert.equal($("f-query").value, "");
-  assert.equal($("chip-satin").getAttribute("aria-pressed"), "false");
+  assert.equal($("chip-cotton").getAttribute("aria-pressed"), "false");
   assert.equal($("results-count").textContent, `${all} fabrics`);
 });
 
@@ -186,7 +187,7 @@ test("the demo status is said once on browsing screens (the footer) and again at
 test("\"Check out\" reveals the checkout form; an emptied bag closes it again", () => {
   assert.match(HTML, /<section class="checkout panel" id="checkout"[^>]*hidden>/);
   assert.match(HTML, /<p class="fine" id="basket-delivery">Collect free, or tracked post £3\.95 \(free over £60\)<\/p>/);
-  const r = App.page.addToBasket({ fabricId: "wool-crepe", colourId: "burgundy", metres: 0.5 });
+  const r = App.page.addToBasket({ fabricId: "oxblood-crepe", colourId: "oxblood", metres: 0.5 });
   assert.equal(r.ok, true, r.reason);
   assert.equal($("checkout").hidden, true, "The form waits for Check out.");
   assert.equal($("checkout-open").getAttribute("aria-expanded"), "false");

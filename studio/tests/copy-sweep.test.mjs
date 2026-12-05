@@ -107,9 +107,11 @@ test("the pattern line reads as what is ready (copy.js patternLine), in the Stud
   assert.equal(patternLine("Pattern: 3 of 3 pieces drafted."), "Patterns ready for all 3 pieces.");
   assert.equal(patternLine("Pattern: 2 of 3 pieces drafted; 3D concept for now, with the nearest base pattern drafted: the mini length."),
     "Patterns ready for 2 of 3 pieces. The mini length is a 3D concept for now; the nearest base pattern is ready.");
+  assert.equal(patternLine("Pattern: 2 of 2 pieces drafted."), "Patterns ready for both pieces.");
   assert.equal(patternLine("Something else."), "Something else.");
-  const orbit = await read("studio/collection/orbit.html");
-  assert.match(orbit, /<p>Patterns ready for 3 of 4 pieces\. The princess seams need your measurements\.<\/p>/);
+  // the look pages carry the same line: the capsule's Tee + mini is two drafted pieces
+  const teeMini = await read("studio/collection/tee-mini.html");
+  assert.match(teeMini, /<p>Patterns ready for both pieces\.<\/p>/);
 });
 
 test("empty states and the sample's edit placeholder say what to do next", async () => {

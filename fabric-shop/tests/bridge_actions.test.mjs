@@ -192,8 +192,8 @@ class BridgeActionsTest {
     const cut = await shared.get("check_stock").execute({fabricId: "cotton-poplin", colourId: "navy", metres: 2.2});
     // £9.50 x 2.2 = £20.90, from the 18.5 m in stock.
     assert.deepEqual([cut.ok, cut.available, cut.inStockMetres, cut.price, cut.pricePence], [true, true, 18.5, "£20.90", 2090]);
-    const short = await shared.get("check_stock").execute({fabricId: "wool-crepe", colourId: "burgundy", metres: 1.3});
-    assert.deepEqual([short.available, short.reason], [false, "Only 1.2 m of Wool crepe in Burgundy is in stock."]);
+    const short = await shared.get("check_stock").execute({fabricId: "oxblood-crepe", colourId: "oxblood", metres: 1.3});
+    assert.deepEqual([short.available, short.reason], [false, "Only 1.2 m of Oxblood crepe in Oxblood is in stock."]);
     const refused = await shared.get("check_stock").execute({fabricId: "cotton-poplin", colourId: "navy", metres: 0.25});
     assert.equal(refused.ok, false);
     for (const result of [found, cut, short]) {
@@ -208,7 +208,7 @@ class BridgeActionsTest {
   static testWriteRefusesBeforeTheWindow() {
     BridgeActionsTest.freshWindow();
     for (const args of [
-      {fabricId: "wool-crepe", colourId: "burgundy", metres: 1.3},
+      {fabricId: "oxblood-crepe", colourId: "oxblood", metres: 1.3},
       {fabricId: "cotton-poplin", colourId: "coral", metres: 0.5},
       {fabricId: "cotton-poplin", colourId: "navy", metres: 1.25},
       {fabricId: "cotton-poplin", colourId: "tartan", metres: 1},

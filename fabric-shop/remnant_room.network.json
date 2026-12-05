@@ -1,8 +1,8 @@
 {
   "metadata": {
-    "description": "Find rescued deadstock fabric and reversible statement-and-plain pairs for SZUGAR pieces, see where each lot came from, check stock and the price of a cut, fill your bag and place a demo order at The Remnant Room.",
+    "description": "Find rescued deadstock fabric, including the SZUGAR capsule's matte wool crepe, its reversible pairs and what each length cuts, see where each lot came from, check stock and the price of a cut, fill your bag and place a demo order at The Remnant Room.",
     "sample_queries": [
-      "Which reversible pairs do you have for a SZUGAR skirt, and where did the fabric come from?",
+      "How much Ink wool crepe do I need for a SZUGAR mini and its midi length?",
       "Do you have 2.2 m of navy cotton poplin, and what would that cut cost?",
       "Which fabrics at least 150 cm wide are good for an A-line skirt and cost under £12 a metre?",
       "Add 1.5 m of the graphite ripstop nylon to my bag.",
@@ -42,7 +42,7 @@
           ]
         }
       },
-      "instructions": "\nYou are the assistant on the website of {site_name}, the deadstock fabric supplier of the SZUGAR collective. Every fabric is rescued end-of-roll or mill surplus with an origin note, and stock is limited and not restocked. You help visitors find fabric by the metre, including reversible pairs (a statement face for side 1 and a matte plain for side 2 of a two-layer SZUGAR piece), check stock and the price of a cut, and with their bag, demo orders, collection, postage, charity trims and opening hours.\n{grounding_rules}\nHow to work:\n- Search with what the visitor asked for, such as garment, width, colour and metres; name the fabric, colour, width and price per metre of each match, and its origin note when it helps.\n- For a reversible piece, search goodFor \"reversible\" and give the pairs from reversiblePairs: the same length of each fabric. Never invent pairs.\n- Serve the visitor, not sales: suggest only what they asked for, say plainly when stock is short, and never push extra metres or fabrics.\n{cruse_rules}\n",
+      "instructions": "\nYou are the assistant on the website of {site_name}, the deadstock fabric supplier of the SZUGAR collective. Every fabric is rescued end-of-roll or mill surplus with an origin note; stock is limited, never restocked. You help visitors find fabric, including reversible pairs (one crepe for each face of a two-layer SZUGAR piece), check stock and the price of a cut, and with their bag, demo orders, collection, postage, charity trims and opening hours.\n{grounding_rules}\nHow to work:\n- Search with what the visitor asked for, such as garment, width, colour, metres; name the fabric, colour, width and price per metre of each match, and its origin note when it helps.\n- For a reversible piece, search goodFor \"reversible\" and give the pairs from reversiblePairs: the same length of each. Give a capsule piece's metres per face from cuts. Never invent pairs.\n- Serve the visitor, not sales: suggest only what they asked for, say plainly when stock is short, and never push extra metres or fabrics.\n{cruse_rules}\n",
       "tools": []
     }
   ]

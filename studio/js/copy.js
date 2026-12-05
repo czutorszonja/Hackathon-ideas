@@ -185,7 +185,7 @@ export function patternLine(text) {
   const m = /^Pattern: (\d+) of (\d+) pieces? drafted(?:; (.*?))?\.?$/.exec(t);
   if (!m) return t;
   const done = Number(m[1]); const of = Number(m[2]);
-  const out = [done === of ? (of === 1 ? "Pattern ready." : `Patterns ready for all ${of} pieces.`) : `Patterns ready for ${done} of ${of} pieces.`];
+  const out = [done === of ? (of === 1 ? "Pattern ready." : of === 2 ? "Patterns ready for both pieces." : `Patterns ready for all ${of} pieces.`) : `Patterns ready for ${done} of ${of} pieces.`];
   const many = (list) => / and /.test(list) || /[^s]s$/.test(list);
   for (const part of m[3] ? m[3].split("; ") : []) {
     let x;

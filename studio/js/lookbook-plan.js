@@ -16,6 +16,7 @@
 import { resolveCut, signature as lookSignature } from './design-spec.js';
 import { FACE_COLOURS } from './config.js';
 import { LUXE_COLOURS } from './luxe-materials.js';
+import { CAPSULE_PIECES } from './capsule.js';
 
 const REF = Object.freeze({
   heightCm: 166, waistY: 104.6, hipY: 84.6, crotchY: 78.4, bustY: 119.9, armpitY: 124.8,
@@ -158,9 +159,49 @@ function movementShot(F, choice) {
   return { id: 'movement', label, caption, yawDeg: motion === 'turn' ? 0 : 20, framing: framing('full'), light: 'studio', motion, phase: 0, frames: MOVEMENT_FRAMES };
 }
 
+// ---- the capsule lookbook (BUILD-CAPSULE §1.6, §1.7; package C3A) ----
+
+const canonCut = (v) => (Array.isArray(v) ? `[${v.map(canonCut).join(',')}]` : isObj(v) ? `{${Object.keys(v).sort().map((k) => `${JSON.stringify(k)}:${canonCut(v[k])}`).join(',')}}` : JSON.stringify(v));
+const CAPSULE_KEYS = new Map(CAPSULE_PIECES.map((p) => [`${p.kind}|${canonCut(p.cut)}`, p.uid]));
+
+/**
+ * The capsule pieces a look is made of (uids, in the look's order), or null when any piece is not
+ * one of the twelve (the kind and the exact cut of capsule.js CAPSULE_PIECES).
+ */
+export function capsuleUids(look) {
+  const pieces = piecesOf(look);
+  if (!pieces.length) return null;
+  const uids = pieces.map((p) => CAPSULE_KEYS.get(`${p.kind}|${canonCut(p.raw)}`) || null);
+  return uids.every(Boolean) ? uids : null;
+}
+
+/** The capsule's field behind every still: the stage's warm grey (base.css --stage, --stage-2). */
+export const CAPSULE_FIELD = Object.freeze(['#CFC9BF', '#B9B2A7']);
+
+/**
+ * The capsule lookbook: full length from the front, the back, a three-quarter view, Pieces apart
+ * (the shot carries apart: true, for renderShot's {apart}: every piece unzipped and lifted clear, the
+ * zip tapes lit) and a walk (skirts and trousers move) or a turn. Same five ids as any look, so the
+ * Lookbook view and the stills script read it the same way.
+ */
+function capsuleShots(uids) {
+  const has = (u) => uids.includes(u);
+  const n = uids.length;
+  const swings = has('n-midi') || has('n-knee') || has('n-trouser') || has('n-wide');
+  const motion = swings ? 'walk' : 'turn';
+  return [
+    { id: 'front', label: 'Front', caption: 'The whole garment from the front.', yawDeg: 0, framing: framing('full'), light: 'studio', motion: 'still', phase: 0 },
+    { id: 'back', label: 'Back', caption: 'The whole garment from behind.', yawDeg: 180, framing: framing('full'), light: 'studio', motion: 'still', phase: 0 },
+    { id: 'side', label: 'Three-quarter', caption: 'From the front, turned towards her left.', yawDeg: 35, framing: framing('full'), light: 'studio', motion: 'still', phase: 0 },
+    { id: 'detail', detail: 'apart', label: 'Pieces apart', caption: `The same ${n} pieces unzipped: a fine tonal zip at every join.`, yawDeg: 20, framing: framing('full'), light: 'studio', motion: 'still', phase: 0, apart: true },
+    { id: 'movement', label: motion === 'walk' ? 'Walking' : 'Turning', caption: motion === 'walk' ? 'Eight steps of a walk: how the crepe moves with the leg.' : 'A full turn: front, side, back and the other side.', yawDeg: motion === 'turn' ? 0 : 20, framing: framing('full'), light: 'studio', motion, phase: 0, frames: MOVEMENT_FRAMES },
+  ];
+}
+
 /**
  * The five shots of a look: front, back, side (towards the asymmetric or open side), the
- * detail that explains the design, and an 8-frame movement.
+ * detail that explains the design, and an 8-frame movement. A look made only of capsule pieces is
+ * shot as the capsule lookbook (capsuleShots: Pieces apart is its detail).
  * look: { pieces | modules: [{kind, cut, drape, faces}], lookbook?: {detail, movement}, signature? }.
  */
 export function planShots(look, opts = {}) {
@@ -171,6 +212,8 @@ export function planShots(look, opts = {}) {
   let sig = look && typeof look.signature === 'string' ? look.signature : null;
   if (!sig) { try { sig = lookSignature(pieces.map((p) => ({ kind: p.kind, cut: p.raw, drape: p.drape }))); } catch { sig = ''; } }
   const faces = pieces.map((p) => p.faces);
+  const capsule = capsuleUids(look);
+  if (capsule) return capsuleShots(capsule).map((s) => ({ ...s, signature: sig, faces, capsule }));
   const shots = [
     { id: 'front', label: 'Front', caption: 'The whole silhouette from the front.', yawDeg: 0, framing: framing('full'), light: 'studio', motion: 'still', phase: 0 },
     { id: 'back', label: 'Back', caption: 'The whole silhouette from behind.', yawDeg: 180, framing: framing('full'), light: 'studio', motion: 'still', phase: 0 },
@@ -234,9 +277,12 @@ export const FORM_TONES = Object.freeze({ plaster: '#7E6A5E', espresso: '#3A322D
  * How a look is shot editorially: on a calm seamless studio backdrop (pale warm stone; a deeper
  * greige when the look is pale, so ivory and champagne keep their edge; a cool fog when it is
  * mostly metal), on a plaster gallery form, or an espresso form when the top is pale and would
- * melt into plaster. Every field is light enough for the editorial pages' ink text.
+ * melt into plaster. Every field is light enough for the editorial pages' ink text. A capsule look
+ * is always on the clay form and the stage field (one family of pictures across the site).
  */
 export function editorialStyle(look) {
+  // the capsule: always the warm clay form (#7E6A5E, the founder's medium figure) on the stage field
+  if (capsuleUids(look)) return { field: CAPSULE_FIELD.slice(), mannequinTone: FORM_TONES.plaster };
   const dom = dominantColour(look);
   const pieces = piecesOf(look);
   const area = (pred) => pieces.filter(pred).reduce((t, p) => t + (AREA[p.kind] || 1), 0);

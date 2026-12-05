@@ -22,6 +22,8 @@ const NETWORK_NAME = "szugar_studio";
 // The most characters start_design may return with 3 photos (critique 19; 15,000 since the review, so the
 // mode note, combine and the method's digests survive photos).
 const START_DESIGN_MAX = 15000;
+// The retired hero look's words, split so the retired-name grep of BUILD-CAPSULE §5 does not match this guard itself.
+const RETIRED = new RegExp(["gather", "cl" + "asp", "deepen", "wrap" + "Zip"].join("|"), "i");
 
 globalThis.document = StubDocument.fromHtml(await readFile(new URL("../index.html", import.meta.url), "utf8"), `${BASE}/`);
 globalThis.Option = StubOption;
@@ -180,6 +182,35 @@ class DesignAgentTest {
     assert.notEqual(st.look.signature, before.signature);
     assert.deepEqual(page.modules.map((m) => m.kind), ["bodice", "shorts-base"]);
     assert.equal(page.modules[0].cut.hem.backCm, 50);
+  }
+
+  /**
+   * A design request on the capsule (BUILD-CAPSULE C3B): start_design's guide carries the capsule's
+   * Puzzleware rules, in guide.method (never dropped) and as the knowledge note: the three systems and
+   * their joins, the waistcoat with no sleeve zip, a new shape as remove then attach, the naming rule.
+   * The retired hero look's wrap and gather rules are gone.
+   */
+  static async testCapsuleRulesTravelWithTheGuide() {
+    const page = DesignAgentTest.freshPage();
+    assert.equal(page.loadSample("capsule").ok, true);
+    const request = "For my capsule: could the waistcoat take the bell sleeves, and should wide-leg trousers be a new design?";
+    await DesignAgentTest.run([
+      {tool: "website_start_design", arguments: {mode: "create", request}},
+      (req) => {
+        const r = DesignAgentTest.last(req).result;
+        assert.equal(r.ok, true, r.reason);
+        const method = r.guide.method;
+        for (const words of ["the waistcoat has no sleeve zip", "removing a base takes what is zipped onto it", "a new shape from the pieces is remove, then attach (two calls, so the change shows)", "only when every worn face matches"]) {
+          assert.ok(method.includes(words), `guide.method: ${words}`);
+        }
+        const note = r.guide.notes.find((n) => n.id === "puzzleware");
+        assert.ok(note, "the Puzzleware note travels with a capsule request");
+        assert.match(note.text, /waistcoat has no sleeve zip, so it takes no sleeves/);
+        assert.doesNotMatch(`${method}\n${note.text}`, RETIRED);
+        return {text: "The waistcoat has no sleeve zip, so it takes no sleeves; the wide legs are a piece, so that is a wearing change, not a design."};
+      },
+    ], request);
+    assert.deepEqual(page.modules.map((m) => m.uid), ["n-tee", "n-mini"], "reading the guide changes nothing");
   }
 
   /**
@@ -426,6 +457,7 @@ class DesignAgentTest {
 
 test("create from words: start_design, then make_design, then the name and note", DesignAgentTest.testCreateFromWords);
 test("a colour edit keeps the signature, by make_design colour and by set_cloth", DesignAgentTest.testColourEditKeepsSignature);
+test("a capsule request: the guide carries the capsule's Puzzleware rules, not the retired wrap rules", DesignAgentTest.testCapsuleRulesTravelWithTheGuide);
 test("a scope change at colour scope is refused, changes nothing, and works at silhouette scope", DesignAgentTest.testRefusedScopeChange);
 test("options that differ only in colour are refused; a valid set is stored without changing the stage", DesignAgentTest.testOptionsRefusedThenAccepted);
 test("the no-vision fallback asks the visitor to describe the photos", DesignAgentTest.testNoVisionFallback);

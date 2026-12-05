@@ -4,7 +4,7 @@
 // Every operation that can't be done returns {ok:false, reason, field} and changes
 // nothing. Methods only throw on genuine bugs.
 // Nothing here touches the DOM at import time, so tests can run in plain Node.
-import { FABRICS, SHOP, GOOD_FOR_LABELS, REVERSIBLE_PAIRS } from "./catalog.js";
+import { FABRICS, SHOP, GOOD_FOR_LABELS, REVERSIBLE_PAIRS, CAPSULE_CUTS } from "./catalog.js";
 
 const MIN_CUT = SHOP.cutting.minCutMetres; // 0.5
 const STEP = SHOP.cutting.stepMetres; // 0.1
@@ -17,8 +17,8 @@ const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Frida
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 // The page's quick cloth chips: each sets the search to its cloth (index.html has the buttons).
-const CLOTH_CHIPS = [["chip-lame", "Lamé"], ["chip-satin", "Satin"], ["chip-crepe", "Crepe"], ["chip-organza", "Organza"], ["chip-mesh", "Mesh"]];
-// Case- and accent-insensitive text for search, so "lame" finds "lamé".
+const CLOTH_CHIPS = [["chip-crepe", "Crepe"], ["chip-cotton", "Cotton"], ["chip-denim", "Denim"], ["chip-silk", "Silk"], ["chip-velvet", "Velvet"]];
+// Case- and accent-insensitive text for search, so "challis" finds "challís" and "creme" finds "crème".
 const foldText = (s) => String(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 // A UK postcode anywhere in the address, in the official format (outward code, spaces or
 // none, inward code), such as "LS1 4AP", "sw1a1aa" or "HM1 1AA". A no-break space (which
@@ -367,6 +367,8 @@ export class ShopPage {
       care: f.care,
       description: f.description,
       origin: f.origin,
+      // what one face of a SZUGAR capsule piece takes (the capsule crepes only), "0.9 m: one crew top"
+      cuts: (f.cuts || []).map((c) => ({ metres: c.metres, what: c.what, text: `${fmtMetres(c.metres)}: ${c.what}` })),
       deadstock: true,
       reversiblePair: this.reversiblePairs(f.id).length > 0,
       reversiblePairs: this.reversiblePairs(f.id),
@@ -522,6 +524,7 @@ export class ShopPage {
       if (c.directional != null && f.directional !== c.directional) continue;
       if (query) {
         const hay = foldText([f.name, f.fibre, f.composition, f.weave, f.description, f.drape, f.origin || "", "deadstock",
+          ...(f.cuts || []).map((cut) => cut.what), f.cuts ? "szugar capsule" : "",
           this.reversiblePairs(f.id).length ? "reversible pair" : "",
           ...f.goodFor, ...f.goodFor.map((t) => GOOD_FOR_LABELS[t] || ""),
           ...f.colours.flatMap((col) => [col.name, col.family])].join(" "));
@@ -1212,9 +1215,11 @@ export class ShopView {
             onclick: (e) => this.showPartner(e, rp.pairsWith),
           }, partner);
           return rp.side === "side1"
-            ? el("li", {}, `${mine} (statement face) with `, link, " (plain)")
-            : el("li", {}, `${mine} (plain) behind `, link, " (statement face)");
+            ? el("li", {}, `${mine} out, with `, link, " in")
+            : el("li", {}, `${mine} in, behind `, link);
         }))) : null,
+      f.cuts.length ? el("p", { class: "capsule-line" }, el("span", { class: "origin-label", text: "The whole capsule: " }),
+        `one face of every piece in ${CAPSULE_CUTS.colours.map((c) => `${c.name} ${fmtMetres(c.metres)}`).join(", ")}. ${CAPSULE_CUTS.note}`) : null,
       el("p", { class: "fibre-line", text: `${f.composition} · ${titleCase(f.drape)} drape` }),
       el("p", { class: "uses-line", text: `Good for: ${f.goodFor.filter((t) => t !== "reversible").map((t) => GOOD_FOR_LABELS[t] || t).join(", ")}` }));
 
@@ -1226,6 +1231,9 @@ export class ShopView {
           el("p", { class: "price" }, el("strong", { text: formatPence(f.pricePerMetrePence) }), el("span", { text: " / m" }))),
         el("p", { class: "spec-line", text: `${f.widthCm} cm wide · ${f.weightGsm} gsm` }),
         facts.length ? el("p", { class: "facts-line", text: facts.join(" · ") }) : null,
+        f.cuts.length ? el("div", { class: "cuts", id: `${cid}-cuts` },
+          el("p", { class: "cuts-h", text: "What it cuts, one face" }),
+          el("ul", {}, f.cuts.map((c) => el("li", {}, el("strong", { text: fmtMetres(c.metres) }), `: ${c.what}`)))) : null,
         form, more));
     // Keep references to the parts updateStock changes, so it never searches the page.
     this.cardRefs.set(f.id, { stock, msg, add, addBoth, pairLine, options });
@@ -1261,7 +1269,7 @@ export class ShopView {
     if (refs.pairLine) {
       const rp = this.pairFor(f, c.id);
       refs.pairLine.textContent = rp
-        ? `${rp.side === "side1" ? "Plain" : "Statement face"}: ${rp.pairsWith.fabricName}, ${rp.pairsWith.colourName}`
+        ? `${rp.side === "side1" ? "Inside" : "Outside"}: ${rp.pairsWith.fabricName}, ${rp.pairsWith.colourName}`
         : `Choose ${this.pairedColours(f)} for its pair.`;
       refs.addBoth.disabled = !rp;
     }

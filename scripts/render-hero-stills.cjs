@@ -1,28 +1,30 @@
 #!/usr/bin/env node
-// Stills of the hero look, Lode, for the Studio's home and How it works (BUILD §7 3C, §1 #11 and #20).
-// Run locally with the studio served (default http://127.0.0.1:8080/, scratch/servers/start.sh); not
+// The capsule's stills for the Studio's Home and How it works (BUILD-CAPSULE §1.6-§1.8, §4 C3A).
+// Run locally with the studio served (scratch/servers/start.sh, or a worktree on a spare port); not
 // part of npm test and not deployed. Our own 3D only: no reference photo is ever loaded.
 //
-//   node scripts/render-hero-stills.cjs [--url http://127.0.0.1:8080/] [--only wrap-front,mini]
+//   node scripts/render-hero-stills.cjs [--url http://127.0.0.1:8080/] [--only hero,how,grid,flats]
 //
-// It opens the Studio, puts the prepared example on the sample figure (page.loadSample("hero"): the
-// Lode bodice and mini base), then zips on the Lode wrap and reverses it through page.assemble, the
-// same path a visitor's buttons take, and shoots the stage itself after each step:
+// Everything is shot on the Studio stage as a visitor sees it (studio light, luxe display, Finished
+// material, the clay figure, made to measure on the sample figure, self-lined), through the page's
+// own paths: page.loadSample('capsule', {wear}) dresses the figure, page.assemble attaches and swaps
+// (the stage's slide and zip highlight are caught mid-move with the page clock held), renderShot
+// {apart} draws Pieces apart, {closeup, lacing} the close-ups. Files (frozen for C5A):
 //
-//   lode-wrap-front   the home's hero: the whole look with the wrap, from the front, crown to shoes
-//   lode-mini         How it works 1: the mini (bodice and base)
-//   lode-wrap         How it works 2: the wrap zipped on along the curved seam
-//   lode-reversed     How it works 3: the same wrap turned to its graphite face
+//   hero      the Home loop, nine stills, full length, one camera (4:5):
+//             tee-mini, sleeves-on, midi-on, midi-dress, apart, long-jumpsuit, swap-legs, jumpsuit, evening
+//             -> media/hero/stills/<name>-<1200|780|400>.<avif|webp>
+//   how       How it works, five frames (4:5): how-zip-on, how-snap, how-new-shape, how-reverse, and
+//             Grows with you as two close-ups side by side: how-tabs and how-lacing
+//             -> media/hero/stills/<name>-<1200|780|400>.<avif|webp>
+//   grid      the 47 garments of the 6 x 8 grid, one per cell (2:3): grid/<t>-<l>-<320|160>.webp, t the
+//             top state (0-4, x = none), l the lower state (0-6, x = none), as capsule.js GRID_TOPS / GRID_LOWERS
+//   flats     the flat lay: each of the twelve pieces on its own, side 1 out, cut out on a transparent
+//             ground at one scale (every file the same size): flat/<uid>-<480|240>.webp
 //
-// The three How it works frames share one camera, so only the outfit changes between them. Each
-// still is drawn at 1200 x 1500 (4:5, supersampled) on the stage's warm grey field (base.css
-// --stage, --stage-2), then written at 1200, 780 and 400 px wide as AVIF and WebP by Pillow
-// (python3), to studio/media/hero/stills/lode-<name>-<w>.<avif|webp>, with stills.json beside them
-// ({name, w, h, format, bytes, q, alt}). A file over its byte budget is encoded again at a lower
-// quality (recorded as q), never left over budget.
-//
-// Until the prepared drape lands (4A) the wrap is the procedural one ("Simplified preview"); the
-// manifest says which renderer drew it, and 6A renders these files again at the same paths.
+// and media/hero/stills/stills.json ({name, w, h, format, bytes, q, alt}). A file over its byte budget
+// (BUILD-CAPSULE §2: a 1200 px still at most 150 KB, a 400 px still at most 30 KB) is encoded again at a
+// lower quality (recorded as q), never left over budget.
 const { chromium } = require('playwright');
 const { spawnSync } = require('child_process');
 const fs = require('fs');
@@ -34,57 +36,124 @@ const OUT = path.join(ROOT, 'studio', 'media', 'hero', 'stills');
 const arg = (name, d) => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : d; };
 const BASE = arg('--url', 'http://127.0.0.1:8080/');
 const ONLY = (arg('--only', '') || '').split(',').filter(Boolean);
-const W = 1200; const H = 1500;
-const WIDTHS = [1200, 780, 400];
+const want = (k) => !ONLY.length || ONLY.includes(k);
 const FIELD = ['#CFC9BF', '#B9B2A7']; // base.css --stage, --stage-2
+const KEY = ['#2F7F86', '#2F7F86']; // the flats' cut-out key (no garment is this teal)
 const KB = 1024;
-// Byte budgets (BUILD §1 #20): the hero at 780 px (the phone file) at most 120 KB, a How it works
-// frame at 400 px (the size the home shows) at most 30 KB.
+// byte budgets per width (BUILD-CAPSULE §2), and the first qualities tried
 const BUDGET = {
-  hero: { 1200: 220 * KB, 780: 120 * KB, 400: 45 * KB },
-  frame: { 1200: 120 * KB, 780: 60 * KB, 400: 30 * KB },
+  still: { 1200: 150 * KB, 780: 80 * KB, 400: 30 * KB },
+  grid: { 320: 18 * KB, 160: 7 * KB },
+  flat: { 480: 30 * KB, 240: 12 * KB },
 };
-const Q = { webp: 80, avif: 62 };
+const Q = { webp: 86, avif: 66 };
 
-// The hero, front on: crown to shoes with about 4% headroom (yTopCm/yBottomCm are scaled to the
-// figure's height, 175 cm here). The frames: one camera a little towards the wearer's left, so the
-// gathered hip and the clasp turn into the light.
-const SHOTS = {
-  hero: { yawDeg: 0, framing: { preset: 'full', yTopCm: 183, yBottomCm: -9, halfWidthCm: 46 }, light: 'studio', motion: 'still', phase: 0 },
-  frame: { yawDeg: 18, framing: { preset: 'full', yTopCm: 183, yBottomCm: -9, halfWidthCm: 46 }, light: 'studio', motion: 'still', phase: 0 },
+// full length, crown to shoes (heights scaled to the 175 cm figure), and the crops
+const FULL = { preset: 'full', yTopCm: 186, yBottomCm: -8, halfWidthCm: 46 };
+const UPPER = { preset: 'crop', yTopCm: 160, yBottomCm: 84, halfWidthCm: 34 };
+const LOWER = { preset: 'crop', yTopCm: 112, yBottomCm: -6, halfWidthCm: 44 };
+const W = 1200; const H = 1500;
+
+const w = (uid, face = 'side1') => ({ uid, face });
+// faces: crew top and sleeves side1 Pearl / side2 Ink; waistcoat side1 Camel / side2 Oxblood; lowers side1 Ink / side2 Camel
+const LOOK = {
+  teeMini: [w('n-tee'), w('n-mini')],
+  sleevesMini: [w('n-tee'), w('n-sleeves'), w('n-mini')],
+  sleevesMidi: [w('n-tee'), w('n-sleeves'), w('n-mini'), w('n-midi')],
+  midiDress: [w('n-tee', 'side2'), w('n-sleeves', 'side2'), w('n-mini'), w('n-midi')],
+  longJumpsuit: [w('n-tee', 'side2'), w('n-sleeves', 'side2'), w('n-shorts'), w('n-trouser')],
+  jumpsuit: [w('n-waistcoat'), w('n-shorts', 'side2'), w('n-wide', 'side2')],
+  evening: [w('n-waistcoat', 'side2'), w('n-mini'), w('n-knee')],
+  inkTeeMini: [w('n-tee', 'side2'), w('n-mini')],
+  camelWaistcoat: [w('n-waistcoat'), w('n-mini'), w('n-knee')],
+  slimTrousers: [w('n-tee'), w('n-shorts'), w('n-trouser')],
 };
-const STILLS = [
-  { name: 'wrap-front', step: 'wrap', shot: 'hero', alt: "Lode, full length from the front: a silver one-shoulder mini, covered on the wearer's right shoulder, with a silver wrap zipped on along its curved seam and gathered to the wearer's left hip under a branching clasp." },
-  { name: 'mini', step: 'mini', shot: 'frame', alt: "Lode as a mini: the silver one-shoulder bodice over a short silver skirt whose curved seam runs down to the clasp at the wearer's left hip." },
-  { name: 'wrap', step: 'wrap', shot: 'frame', alt: "Lode with the wrap zipped on along the curved seam: the silver wrap falls longer and gathers to the clasp at the wearer's left hip." },
-  { name: 'reversed', step: 'reversed', shot: 'frame', alt: 'Lode with the same wrap turned to its graphite face; the bodice and the mini stay silver.' },
+
+// Each still: how the figure is dressed (wear), what happens before the shot (attach / swap caught at
+// `at` ms into the move), the camera, and its words. pair: two shots side by side in one frame.
+const HERO = [
+  { name: 'tee-mini', wear: LOOK.teeMini, alt: 'Tee + mini: the Pearl crew top over the Ink mini, full length on the clay figure.' },
+  { name: 'sleeves-on', wear: LOOK.teeMini, attach: 'n-sleeves', at: 150, alt: 'The Pearl long sleeves sliding up the arms to zip onto the crew top at the cap, the zip lit.' },
+  { name: 'midi-on', wear: LOOK.sleevesMini, attach: 'n-midi', at: 170, alt: 'The Ink midi length sliding up to zip onto the mini 36 cm below the waist.' },
+  { name: 'midi-dress', wear: LOOK.midiDress, alt: 'The crew top and sleeves turned to Ink over the Ink mini and midi: a long-sleeve midi dress.' },
+  { name: 'apart', wear: LOOK.midiDress, apart: true, alt: 'Pieces apart: the crew top, two sleeves, the mini and the midi length unzipped and lifted clear, a fine tonal zip at each join.' },
+  { name: 'long-jumpsuit', wear: LOOK.longJumpsuit, alt: 'The same Ink top and sleeves over Ink shorts with the slim ankle legs zipped on: a long-sleeve jumpsuit.' },
+  { name: 'swap-legs', wear: LOOK.longJumpsuit, swap: ['n-trouser', 'n-wide'], at: 850, alt: 'Mid-swap: the slim legs are off and the wide legs slide up to zip onto the same shorts.' },
+  { name: 'jumpsuit', wear: LOOK.jumpsuit, alt: 'The waistcoat, shorts and wide legs all on their Camel face: a sleeveless wide-leg jumpsuit.' },
+  { name: 'evening', wear: LOOK.evening, alt: 'The waistcoat turned to Oxblood over the Ink mini with the knee length zipped on: waistcoat and pencil skirt.' },
+];
+const HOW = [
+  { name: 'how-zip-on', wear: LOOK.teeMini, attach: 'n-sleeves', at: 150, framing: UPPER, yawDeg: 20, alt: 'Close up: a Pearl sleeve sliding up to the crew top cap, its tonal zip lit.' },
+  { name: 'how-snap', pair: [{ wear: LOOK.teeMini }, { wear: LOOK.inkTeeMini }], alt: 'Left, the Pearl crew top over the Ink mini: separates. Right, the same top turned to Ink: one colour, a mini dress.' },
+  { name: 'how-new-shape', wear: LOOK.slimTrousers, swap: ['n-trouser', 'n-wide'], at: 850, framing: LOWER, yawDeg: 15, alt: 'The slim ankle legs are off; the wide legs slide up to zip onto the same Ink shorts.' },
+  { name: 'how-reverse', pair: [{ wear: LOOK.camelWaistcoat }, { wear: LOOK.evening }], alt: 'The same waistcoat on its Camel face, then turned inside out to its Oxblood face, over the Ink pencil skirt.' },
+  { name: 'how-tabs', wear: [w('n-tee'), w('n-mini', 'side2')], closeup: 'waist-left', yawDeg: 40, alt: 'Close up of the waist tab at the side of the Camel mini: a tonal tab with two self-covered buttons, below the crew top.' },
+  { name: 'how-lacing', wear: [w('n-tee'), w('n-mini')], closeup: 'side-lacing', lacing: true, yawDeg: 60, preview: { bodyChangeCm: 4 }, alt: 'Close up of the side lacing on the Pearl crew top, let out: tonal cord through tonal eyelets.' },
 ];
 
-// Pillow: one 1200 px PNG in, three widths out in both formats, each within its budget.
-const ENCODE = `
+// Pillow: PNGs in, each written at its widths and formats within its budget; pairs and flats composed.
+const ENCODE = String.raw`
 import io, json, sys
-from PIL import Image
+from PIL import Image, ImageChops
 job = json.loads(sys.argv[1])
-src = Image.open(job['png']).convert('RGB')
+def fit(im, lim, fmt, q0, alpha=False):
+    q = q0
+    while True:
+        buf = io.BytesIO()
+        if fmt == 'webp':
+            im.save(buf, 'WEBP', quality=q, method=6, **({'exact': False} if alpha else {}))
+        else:
+            im.save(buf, 'AVIF', quality=q, speed=4)
+        if buf.tell() <= lim or q <= 30:
+            return buf, q
+        q -= 6
+def cutout(png, key):
+    im = Image.open(png).convert('RGB')
+    k = Image.new('RGB', im.size, key)
+    d = ImageChops.difference(im, k).convert('L')
+    a = d.point(lambda v: 0 if v < 18 else (255 if v > 60 else int((v - 18) * 255 / 42)))
+    out = im.copy(); out.putalpha(a)
+    return out
 out = []
-for w in job['widths']:
-    h = round(src.height * w / src.width)
-    im = src if w == src.width else src.resize((w, h), Image.LANCZOS)
-    for fmt, q0 in (('avif', job['q']['avif']), ('webp', job['q']['webp'])):
-        lim = job['budget'][str(w)]
-        q = q0
-        while True:
-            buf = io.BytesIO()
-            if fmt == 'webp':
-                im.save(buf, 'WEBP', quality=q, method=6)
-            else:
-                im.save(buf, 'AVIF', quality=q, speed=4)
-            if buf.tell() <= lim or q <= 30:
-                break
-            q -= 6
-        path = '%s/lode-%s-%d.%s' % (job['out'], job['name'], w, fmt)
-        open(path, 'wb').write(buf.getvalue())
-        out.append({'w': w, 'h': h, 'format': fmt, 'bytes': buf.tell(), 'q': q, 'over': buf.tell() > lim})
+for it in job['items']:
+    if it.get('pair'):
+        a = Image.open(it['pair'][0]).convert('RGB'); b = Image.open(it['pair'][1]).convert('RGB')
+        src = Image.new('RGB', (a.width, a.height))
+        hw = a.width // 2
+        src.paste(a.crop((a.width // 4, 0, a.width // 4 + hw, a.height)), (0, 0))
+        src.paste(b.crop((b.width // 4, 0, b.width // 4 + hw, b.height)), (hw, 0))
+    elif it.get('flats'):
+        continue
+    else:
+        src = Image.open(it['png']).convert('RGB')
+    for wd in it['widths']:
+        h = round(src.height * wd / src.width)
+        im = src if wd == src.width else src.resize((wd, h), Image.LANCZOS)
+        for fmt in it['formats']:
+            buf, q = fit(im, it['budget'][str(wd)], fmt, job['q'][fmt])
+            p = '%s/%s-%d.%s' % (job['out'], it['file'], wd, fmt)
+            open(p, 'wb').write(buf.getvalue())
+            out.append({'name': it['name'], 'file': it['file'], 'w': wd, 'h': h, 'format': fmt, 'bytes': buf.tell(), 'q': q, 'over': buf.tell() > it['budget'][str(wd)]})
+# the flat lay: every piece cut out, trimmed to its own box, then centred at one scale on a canvas
+# the size of the largest piece (+6 % margin), so all twelve files are the same size and one scale
+fl = [it for it in job['items'] if it.get('flats')]
+if fl:
+    it = fl[0]
+    cuts = {uid: cutout(png, job['key']) for uid, png in it['flats'].items()}
+    boxes = {uid: c.getchannel('A').point(lambda v: 255 if v > 40 else 0).getbbox() for uid, c in cuts.items()}
+    mw = max(b[2] - b[0] for b in boxes.values()); mh = max(b[3] - b[1] for b in boxes.values())
+    cw = int(mw * 1.06); ch = int(mh * 1.06)
+    for uid, c in cuts.items():
+        b = boxes[uid]; piece = c.crop(b)
+        canvas = Image.new('RGBA', (cw, ch), (0, 0, 0, 0))
+        canvas.paste(piece, ((cw - piece.width) // 2, (ch - piece.height) // 2))
+        for wd in it['widths']:
+            h = round(ch * wd / cw)
+            im = canvas.resize((wd, h), Image.LANCZOS)
+            buf, q = fit(im, it['budget'][str(wd)], 'webp', job['q']['webp'], alpha=True)
+            p = '%s/flat/%s-%d.webp' % (job['out'], uid, wd)
+            open(p, 'wb').write(buf.getvalue())
+            out.append({'name': 'flat-' + uid, 'file': 'flat/' + uid, 'w': wd, 'h': h, 'format': 'webp', 'bytes': buf.tell(), 'q': q, 'over': buf.tell() > it['budget'][str(wd)]})
 print(json.dumps(out))
 `;
 
@@ -94,88 +163,151 @@ print(json.dumps(out))
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: 1 });
   page.on('pageerror', (e) => errors.push(String(e)));
   page.on('console', (m) => { if (m.type() === 'error' && !/404|Failed to load resource/.test(m.text())) errors.push(m.text()); });
-  await page.goto(`${BASE}#create`);
+  await page.goto(`${BASE}?sample=capsule#create`);
   await page.evaluate(async () => {
     for (let i = 0; i < 600 && !(window.SZUGAR_VIEWS); i++) await new Promise((r) => setTimeout(r, 50));
     const { App } = await import('./js/app.js');
     for (let i = 0; i < 900 && !App.page.previewController; i++) await new Promise((r) => setTimeout(r, 100));
     if (!App.page.previewController) throw new Error('the 3D stage did not start');
     await App.page.previewController.whenReady();
+    App.page.setPreview({ motion: 'still', outline: false, display: 'luxe', material: 'finished', light: 'studio' });
   });
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'capsule-stills-'));
+  const settle = (ms = 500) => page.evaluate((ms) => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, ms)))), ms);
 
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'lode-stills-'));
-  fs.mkdirSync(OUT, { recursive: true });
-  const shots = {};
-  const steps = await page.evaluate(async () => {
-    const { App } = await import('./js/app.js');
-    const P = App.page;
-    P.setPreview({ motion: 'still', outline: false });
-    const r = P.loadSample('hero');
-    if (!r.ok) throw new Error(`loadSample: ${r.reason}`);
-    return { mini: r.message, rendering: null };
-  });
-  const settle = () => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 400)))));
-  const shoot = async (key) => page.evaluate(async ({ shot, w, h, field }) => {
-    const { App } = await import('./js/app.js');
-    const { shotPose } = await import('./js/lookbook-plan.js');
-    const ctl = App.page.previewController;
-    ctl.setPose(shotPose(shot));
-    try { return ctl.renderShot(shot, { w, h, type: 'image/png', field, supersample: 2 }); } finally { ctl.setPose(null); }
-  }, { shot: SHOTS[key], w: W, h: H, field: FIELD });
-  const run = async (step) => {
-    await settle();
-    for (const s of STILLS.filter((x) => x.step === step && (!ONLY.length || ONLY.includes(x.name)))) {
-      const url = await shoot(s.shot);
-      if (!url || !url.startsWith('data:image/png')) throw new Error(`${s.name}: the stage did not draw`);
-      const png = path.join(tmp, `${s.name}.png`);
-      fs.writeFileSync(png, Buffer.from(url.split(',')[1], 'base64'));
-      shots[s.name] = png;
-    }
+  /** Dress the figure (and set the body change first, so waist tabs and lacing follow it). */
+  const dress = async (s) => {
+    await page.evaluate(async (s) => {
+      const { App } = await import('./js/app.js');
+      const P = App.page;
+      P.setPreview({ bodyChangeCm: (s.preview && s.preview.bodyChangeCm) || 0 });
+      const r = P.loadSample('capsule', { wear: s.wear });
+      if (!r.ok) throw new Error(`${s.name}: ${r.reason}`);
+    }, s);
+    await settle(s.preview ? 1200 : 600);
   };
-  await run('mini');
-  const attach = await page.evaluate(async () => {
-    const { App } = await import('./js/app.js');
-    const P = App.page;
-    const wrap = P.available.find((m) => m.kind === 'wrap-extension' && /^Lode wrap$/.test(m.name || ''));
-    const r = P.assemble({ do: 'attach', piece: wrap ? wrap.uid : 'Lode wrap' });
-    if (!r.ok) throw new Error(`attach: ${r.reason}`);
-    const on = P.modules.find((m) => m.kind === 'wrap-extension');
-    return { message: r.message, uid: on.uid, rendering: P.renderingFor ? P.renderingFor(on) : null };
-  });
-  steps.rendering = attach.rendering || 'simplified';
-  await run('wrap');
-  await page.evaluate(async (uid) => {
-    const { App } = await import('./js/app.js');
-    const r = App.page.assemble({ do: 'reverse', piece: uid });
-    if (!r.ok) throw new Error(`reverse: ${r.reason}`);
-  }, attach.uid);
-  await run('reversed');
-  await browser.close();
+  /** Attach or swap with the page clock held, then move the clock to `at` ms into the stage's move. */
+  const move = async (s) => {
+    await page.evaluate(async (s) => {
+      const real = performance.now.bind(performance);
+      window.__clock = { real, held: real() }; window.__clock.t0 = window.__clock.held;
+      performance.now = () => (window.__clock.held == null ? real() : window.__clock.held);
+      const { App } = await import('./js/app.js');
+      const r = s.attach ? App.page.assemble({ do: 'attach', piece: s.attach }) : App.page.assemble({ do: 'swap', piece: s.swap[0], with: s.swap[1] });
+      if (!r.ok) throw new Error(`${s.name}: ${r.reason}`);
+    }, s);
+    await page.waitForTimeout(300);
+    await page.evaluate((at) => { window.__clock.held = window.__clock.t0 + at; }, s.at);
+    await page.waitForTimeout(450);
+  };
+  const release = () => page.evaluate(() => { if (window.__clock) { window.__clock.held = window.__clock.t0 + 5000; } return new Promise((r) => setTimeout(() => { if (window.__clock) performance.now = window.__clock.real; window.__clock = null; r(); }, 300)); });
+  /** renderShot of the stage as it is now (the stage's A-pose, as on Create), as a PNG file. */
+  const shoot = async (file, s, size = [W, H], extra = {}) => {
+    const url = await page.evaluate(async ({ s, size, field, full, extra }) => {
+      const { App } = await import('./js/app.js');
+      const ctl = App.page.previewController;
+      const shot = { yawDeg: s.yawDeg || 0, framing: s.framing || full, light: 'studio', motion: 'still', phase: 0 };
+      // the stage's own A-pose (method A's framing; arms clear of the body, so no sleeve meets the side seam)
+      try {
+        return ctl.renderShot(shot, { w: size[0], h: size[1], type: 'image/png', field, supersample: 2, selfLined: true,
+          ...(s.apart ? { apart: true } : {}), ...(s.closeup ? { closeup: s.closeup } : {}), ...(s.lacing ? { lacing: true } : {}), ...extra });
+      } finally { /* nothing to restore */ }
+    }, { s, size, field: FIELD, full: FULL, extra });
+    if (!url || !url.startsWith('data:image/png')) throw new Error(`${file}: the stage did not draw`);
+    const png = path.join(tmp, `${file.replace(/\//g, '_')}.png`);
+    fs.writeFileSync(png, Buffer.from(url.split(',')[1], 'base64'));
+    process.stdout.write(`${file} `);
+    return png;
+  };
+  /** One still: dress, move if asked, shoot. */
+  const still = async (s, file = s.name, size = [W, H]) => {
+    if (s.attach || s.swap) {
+      await dress(s);
+      await move(s);
+      const png = await shoot(file, s, size);
+      await release();
+      return png;
+    }
+    await dress(s);
+    return shoot(file, s, size);
+  };
 
-  const prev = fs.existsSync(path.join(OUT, 'stills.json')) ? JSON.parse(fs.readFileSync(path.join(OUT, 'stills.json'), 'utf8')) : { stills: [] };
-  const rows = [];
-  for (const s of STILLS) {
-    if (!shots[s.name]) continue;
-    const budget = BUDGET[s.shot === 'hero' ? 'hero' : 'frame'];
-    const job = { png: shots[s.name], widths: WIDTHS, out: OUT, name: s.name, q: Q, budget };
-    const py = spawnSync('python3', ['-I', '-c', ENCODE, JSON.stringify(job)], { encoding: 'utf8' });
-    if (py.status !== 0) throw new Error(`${s.name}: encoding failed\n${py.stderr}`);
-    for (const f of JSON.parse(py.stdout)) {
-      if (f.over) errors.push(`lode-${s.name}-${f.w}.${f.format}: ${f.bytes} B is over its budget`);
-      rows.push({ name: s.name, w: f.w, h: f.h, format: f.format, bytes: f.bytes, q: f.q, alt: s.alt });
-      console.log(`lode-${s.name}-${f.w}.${f.format}: ${f.bytes} B (q ${f.q})`);
+  const items = [];
+  const meta = {};
+  if (want('hero')) {
+    for (const s of HERO) {
+      items.push({ name: s.name, file: s.name, png: await still(s), widths: [1200, 780, 400], formats: ['avif', 'webp'], budget: BUDGET.still });
+      meta[s.name] = { alt: s.alt, set: 'hero' };
     }
   }
+  if (want('how')) {
+    for (const s of HOW) {
+      if (s.pair) {
+        const pngs = [];
+        for (let i = 0; i < s.pair.length; i++) pngs.push(await still({ ...s, ...s.pair[i], name: `${s.name}-${i}` }, `${s.name}-${i}`));
+        items.push({ name: s.name, file: s.name, pair: pngs, widths: [1200, 780, 400], formats: ['avif', 'webp'], budget: BUDGET.still });
+      } else {
+        items.push({ name: s.name, file: s.name, png: await still(s), widths: [1200, 780, 400], formats: ['avif', 'webp'], budget: BUDGET.still });
+      }
+      meta[s.name] = { alt: s.alt, set: 'how' };
+    }
+  }
+  if (want('grid')) {
+    fs.mkdirSync(path.join(OUT, 'grid'), { recursive: true });
+    const cells = await page.evaluate(async () => {
+      const C = await import('./js/capsule.js');
+      const all = [...C.GRID_TOPS.map((_, t) => [t, null]), ...C.GRID_LOWERS.map((_, l) => [null, l]), ...C.GRID_TOPS.flatMap((_, t) => C.GRID_LOWERS.map((__, l) => [t, l]))];
+      return all.map(([t, l]) => ({ t, l, wear: C.gridWear(t, l), name: C.gridName(t, l), tops: t == null ? [] : C.GRID_TOPS[t].pieces }));
+    });
+    for (const c of cells) {
+      const id = `${c.t == null ? 'x' : c.t}-${c.l == null ? 'x' : c.l}`;
+      // a top worn alone still drafts over a lower (its waist lap needs one): the mini, not drawn
+      const wear = c.l == null ? [...c.wear, w('n-mini')] : c.wear;
+      const png = await still({ name: `grid-${id}`, wear, framing: { preset: 'full', yTopCm: 184, yBottomCm: -6, halfWidthCm: 40 } }, `grid/${id}`, [640, 960]);
+      if (c.l == null) { // re-shoot with only the top's pieces drawn
+        const only = await shoot(`grid/${id}`, { name: id, framing: { preset: 'full', yTopCm: 184, yBottomCm: -6, halfWidthCm: 40 } }, [640, 960], { onlyUids: c.tops });
+        fs.renameSync(only, png);
+      }
+      items.push({ name: `grid-${id}`, file: `grid/${id}`, png, widths: [320, 160], formats: ['webp'], budget: BUDGET.grid });
+      meta[`grid-${id}`] = { alt: `${c.name}: ${c.wear.map((x) => x.uid).join(' + ')}`, set: 'grid', cell: id, label: c.name };
+    }
+  }
+  if (want('flats')) {
+    fs.mkdirSync(path.join(OUT, 'flat'), { recursive: true });
+    // each piece drafted where it is worn (a top over the mini for its waist lap, sleeves on the crew top)
+    const CTX = { 'n-tee': ['n-tee', 'n-mini'], 'n-waistcoat': ['n-waistcoat', 'n-mini'], 'n-sleeves': ['n-tee', 'n-sleeves', 'n-mini'],
+      'n-elbow': ['n-tee', 'n-elbow', 'n-mini'], 'n-bell': ['n-tee', 'n-bell', 'n-mini'], 'n-mini': ['n-mini'], 'n-knee': ['n-mini', 'n-knee'],
+      'n-midi': ['n-mini', 'n-midi'], 'n-shorts': ['n-shorts'], 'n-bermuda': ['n-shorts', 'n-bermuda'], 'n-trouser': ['n-shorts', 'n-trouser'], 'n-wide': ['n-shorts', 'n-wide'] };
+    const flats = {};
+    for (const [uid, ctx] of Object.entries(CTX)) {
+      await dress({ name: `flat-${uid}`, wear: ctx.map((u) => w(u)) });
+      flats[uid] = await shoot(`flat/${uid}`, { name: uid, framing: { preset: 'full', yTopCm: 186, yBottomCm: -8, halfWidthCm: 46 } }, [1000, 1250], { field: KEY, hideFigure: true, onlyUids: [uid] });
+      meta[`flat-${uid}`] = { alt: '', set: 'flat' };
+    }
+    items.push({ name: 'flats', flats, widths: [480, 240], budget: BUDGET.flat });
+  }
+  await browser.close();
+
+  const py = spawnSync('python3', ['-I', '-c', ENCODE, JSON.stringify({ items, out: OUT, q: Q, key: KEY[0] })], { encoding: 'utf8', maxBuffer: 1 << 26 });
+  if (py.status !== 0) throw new Error(`encoding failed\n${py.stderr}`);
+  const rows = JSON.parse(py.stdout);
+  for (const f of rows) if (f.over) errors.push(`${f.file}-${f.w}.${f.format}: ${f.bytes} B is over its budget`);
+  console.log(`\n${rows.length} files, ${rows.reduce((t, f) => t + f.bytes, 0)} B`);
   fs.rmSync(tmp, { recursive: true, force: true });
+
+  const prev = fs.existsSync(path.join(OUT, 'stills.json')) ? JSON.parse(fs.readFileSync(path.join(OUT, 'stills.json'), 'utf8')) : { stills: [] };
   const done = new Set(rows.map((r) => r.name));
-  const order = STILLS.map((s) => s.name);
-  const all = [...rows, ...prev.stills.filter((r) => !done.has(r.name))]
-    .sort((a, b) => order.indexOf(a.name) - order.indexOf(b.name) || b.w - a.w || a.format.localeCompare(b.format));
+  const now = rows.map((r) => ({ name: r.name, file: r.file, w: r.w, h: r.h, format: r.format, bytes: r.bytes, q: r.q, alt: (meta[r.name] || {}).alt || '', set: (meta[r.name] || {}).set || '', ...((meta[r.name] || {}).label ? { label: meta[r.name].label } : {}) }));
+  const order = [...HERO.map((s) => s.name), ...HOW.map((s) => s.name)];
+  const rank = (n) => (order.includes(n) ? order.indexOf(n) : order.length);
+  const all = [...now, ...(prev.stills || []).filter((r) => !done.has(r.name) && r.file)]
+    .sort((a, b) => rank(a.name) - rank(b.name) || a.name.localeCompare(b.name) || b.w - a.w || a.format.localeCompare(b.format));
   const doc = {
-    note: "Written by scripts/render-hero-stills.cjs from the Studio's own 3D stage. Do not edit by hand.",
-    look: 'lode',
-    wrap: steps.rendering === 'prepared' ? 'prepared drape' : 'procedural (simplified preview); 6A renders these again after the prepared drape lands',
+    note: "Written by scripts/render-hero-stills.cjs from the Studio's own 3D stage (the capsule). Do not edit by hand.",
+    look: 'capsule',
     field: FIELD,
+    hero: HERO.map((s) => s.name),
+    how: HOW.map((s) => s.name),
     stills: all,
   };
   fs.writeFileSync(path.join(OUT, 'stills.json'), `${JSON.stringify(doc, null, 1)}\n`);

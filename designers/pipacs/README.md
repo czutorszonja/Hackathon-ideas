@@ -1,11 +1,12 @@
 # SZUGAR × Pipacs (fictional SZUGAR designer, demo shop)
 
-Liquid thorn and liquid chrome with a signal-red quiet side: reversible pieces that grow with you. Pipacs (say PEE-pach) is Hungarian for poppy.
+Extra sleeves for the SZUGAR capsule: long, elbow and bell pairs that zip onto the crew top's cap, in reversible matte wool crepe. Pipacs (say PEE-pach) is Hungarian for poppy.
 
 A made-up member of the SZUGAR collective, built to show designers' sites working together
-on the open agentic web. 9 reversible pieces (skirt-base, skirt-length, shorts-base, trouser-leg, bodice, sleeve), each in fit bands A–F
-or made to measure, all following the SZUGAR Fit Standard v0.1 so they join any other
-SZUGAR piece of the same band. **Demo shop: no payment is taken and nothing is made or posted.**
+on the open agentic web. 5 reversible sleeve pairs (the capsule's long, elbow and bell sleeves in Pearl / Ink, cut exactly as the Studio's, plus Camel / Ink colourways of the elbow and bell pairs), each in fit bands A–F
+or made to measure, all following the SZUGAR Fit Standard so they zip onto the SZUGAR capsule's
+bases (and any SZUGAR base) of the same band. Colourways are new colours, not new garments: the
+capsule's "12 pieces. 47 garments." never counts them. **Demo shop: no payment is taken and nothing is made or posted.**
 
 This folder is generated from `designers/_template/` by `node designers/sync.mjs pipacs`
 (see `designers/README.md`). This site's own sources are `js/catalogue.js`, `theme.css`,
@@ -43,8 +44,9 @@ node $S/check_partner.mjs "http://[::1]:8082/pipacs" --origin http://127.0.0.1:8
 ## The page
 
 The Pipacs logo (the SZUGAR monogram, masked with CSS and filled with Pipacs's own
-finish, with the original gold inline on top), the designer's story, the catalogue with
-filters (kind, band, finish), both faces of each piece as swatches (small renders of the studio's finish textures), stock and price in
+accent, with the original gold inline on top), the designer's story, the catalogue with
+filters (band, kind, colour), each piece rendered on the Studio's clay figure zipped onto its capsule base
+(`scripts/render-pieces.cjs`), its capsule tag ("Fits the SZUGAR capsule: ..."), both faces, stock and price in
 each band, the made-to-measure price and weeks and the join each piece fits, a bag, a demo
 checkout, and a section on the SZUGAR Fit Standard (bands, joins, adjusters) read from
 `js/standard.js`.
@@ -120,7 +122,7 @@ from `deploy/origins.json`; see `deploy/DEPLOY.md`.
 | `bridge/` | Action bridge for other agent sites: `bridge-actions.js`, `bag-window.js` (+ two built files) |
 | `runtime/` | The agentify-website skill's browser runtime, unchanged |
 | `tests/` | Node tests: agent network and actions, shop rules, bridge |
-| `brand/`, `fonts/` | Monogram mask and gold inline, favicon, the four finish swatches; OFL fonts |
+| `brand/`, `fonts/` | Monogram mask and gold inline, favicon, the piece renders (`brand/pieces/`); OFL fonts |
 
 ## Limits
 

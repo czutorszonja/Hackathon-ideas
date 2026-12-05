@@ -11,6 +11,14 @@
 //
 // Presentation only: it never changes the page state. Each change is announced as a
 // `szugar:view` event on window, detail {view, panel, previous}; panels.js listens to it.
+//
+// Home's two moving parts live here too, so Home needs nothing else (BUILD-CAPSULE §4 C3A):
+//   the hero loop   nine stills, then the headline; the first frame is in the markup, each next one is
+//                   fetched (data-src -> src) only after the page has loaded, one frame ahead. It pauses
+//                   when the tab is hidden or the loop is out of view, starts paused under
+//                   prefers-reduced-motion, and has a Pause / Play button.
+//   the 47 grid     a tap on a garment shows its name and pieces (the cell's data-name and data-pieces,
+//                   written by scripts/build-collection.mjs) in the panel beside or under the grid.
 
 import "./panels.js";
 
@@ -31,7 +39,7 @@ export const ALIASES = Object.freeze({
 
 /** document.title per view or panel. */
 export const TITLES = Object.freeze({
-  home: "SZUGAR Studio · Design a look, change how it's worn",
+  home: "SZUGAR Studio · 12 pieces. 47 garments.",
   create: "Create a look · SZUGAR Studio",
   how: "How it works · SZUGAR Studio",
   fit: "Fit to me · SZUGAR Studio",
@@ -68,6 +76,23 @@ export function wantsCreate(search) {
   let q;
   try { q = new URLSearchParams(search || ""); } catch { return false; }
   return q.has("look") || q.has("sample");
+}
+
+/** The hero loop's timing: each still, then the headline card (ms). */
+export const LOOP = Object.freeze({ frameMs: 2400, endMs: 3000 });
+
+/** The step after `at` in a loop of `frames` stills and one end card (index `frames`), wrapping to 0. */
+export function nextStep(at, frames) {
+  const n = Math.max(1, frames | 0);
+  return at >= n ? 0 : at + 1;
+}
+
+/** A grid cell's data-pieces ("Crew top · Pearl|Mini · Ink") as [{name, colour}]. */
+export function parsePieces(text) {
+  return String(text || "").split("|").map((s) => s.trim()).filter(Boolean).map((s) => {
+    const i = s.lastIndexOf(" · ");
+    return i < 0 ? { name: s, colour: "" } : { name: s.slice(0, i), colour: s.slice(i + 3) };
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -200,8 +225,114 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
     document.addEventListener("pointerdown", (e) => { if (btn.getAttribute("aria-expanded") === "true" && !nav.contains(e.target) && !btn.contains(e.target)) set(false); });
   }
 
+  // ---- Home: the hero loop ----
+  function bindLoop() {
+    const fig = document.getElementById("hero-loop");
+    if (!fig) return;
+    const frames = [...fig.querySelectorAll(".loop-frame")];
+    const label = fig.querySelector(".loop-label");
+    const count = fig.querySelector(".loop-count");
+    const btn = fig.querySelector(".loop-toggle");
+    if (frames.length < 2 || !btn) return;
+    const hydrate = (pic) => {
+      if (!pic || pic.dataset.ready) return;
+      pic.dataset.ready = "1";
+      for (const el of pic.querySelectorAll("[data-srcset]")) { el.setAttribute("srcset", el.dataset.srcset); el.removeAttribute("data-srcset"); }
+      const img = pic.querySelector("img[data-src]");
+      if (img) { img.setAttribute("src", img.dataset.src); img.removeAttribute("data-src"); }
+    };
+    frames[0].dataset.ready = "1";
+    const st = { at: 0, timer: 0, user: reducedMotion() ? "paused" : "playing", visible: true, loaded: document.readyState === "complete" };
+    const paint = () => {
+      const end = st.at >= frames.length;
+      frames.forEach((f, i) => {
+        const on = i === Math.min(st.at, frames.length - 1);
+        f.classList.toggle("is-on", on);
+        if (on) f.removeAttribute("aria-hidden"); else f.setAttribute("aria-hidden", "true");
+      });
+      fig.classList.toggle("is-end", end);
+      if (label) label.textContent = end ? "12 pieces. 47 garments." : (frames[st.at].dataset.label || "");
+      if (count) count.textContent = end ? "" : `${st.at + 1} / ${frames.length}`;
+    };
+    const running = () => st.user === "playing" && st.visible && st.loaded && !document.hidden;
+    const schedule = () => {
+      clearTimeout(st.timer);
+      if (!running()) return;
+      hydrate(frames[st.at + 1]);
+      st.timer = setTimeout(() => {
+        const next = nextStep(st.at, frames.length);
+        const pic = frames[Math.min(next, frames.length - 1)];
+        const img = pic.querySelector("img");
+        const go = () => { st.at = next; paint(); schedule(); };
+        hydrate(pic);
+        // wait for the next still to arrive, so a slow connection never shows an empty field
+        if (img && !img.complete) {
+          img.addEventListener("load", go, { once: true });
+          img.addEventListener("error", go, { once: true });
+        } else go();
+      }, st.at >= frames.length ? LOOP.endMs : LOOP.frameMs);
+    };
+    const setUser = (mode) => {
+      st.user = mode;
+      btn.textContent = mode === "playing" ? "Pause" : "Play";
+      btn.setAttribute("aria-label", mode === "playing" ? "Pause the pictures" : "Play the pictures");
+      schedule();
+    };
+    btn.hidden = false;
+    btn.addEventListener("click", () => setUser(st.user === "playing" ? "paused" : "playing"));
+    setUser(st.user);
+    document.addEventListener("visibilitychange", schedule);
+    window.addEventListener("szugar:view", (e) => { st.visible = e.detail.view === "home"; schedule(); });
+    if (typeof IntersectionObserver === "function") {
+      new IntersectionObserver((es) => { for (const en of es) st.visible = en.isIntersecting && state.view === "home"; schedule(); }, { threshold: 0.25 }).observe(fig);
+    }
+    if (!st.loaded) window.addEventListener("load", () => { st.loaded = true; schedule(); }, { once: true });
+  }
+
+  // ---- Home: tap a garment of the 47 to see its pieces ----
+  function bindGrid() {
+    const panel = document.getElementById("g47-panel");
+    const grid = document.querySelector("#garments .g47");
+    if (!panel || !grid) return;
+    const name = document.getElementById("g47-panel-name");
+    const list = document.getElementById("g47-panel-pieces");
+    const close = document.getElementById("g47-panel-close");
+    let current = null;
+    const shut = () => {
+      if (current) current.setAttribute("aria-pressed", "false");
+      const was = current;
+      current = null;
+      panel.hidden = true;
+      if (was) was.focus();
+    };
+    for (const b of grid.querySelectorAll(".g47-cell")) b.setAttribute("aria-pressed", "false");
+    grid.addEventListener("click", (e) => {
+      const b = e.target.closest(".g47-cell");
+      if (!b) return;
+      if (current === b) { shut(); return; }
+      if (current) current.setAttribute("aria-pressed", "false");
+      current = b;
+      b.setAttribute("aria-pressed", "true");
+      const pieces = parsePieces(b.dataset.pieces);
+      name.textContent = b.dataset.name || "";
+      list.replaceChildren(...pieces.map((p) => {
+        const li = document.createElement("li");
+        const dot = document.createElement("span");
+        dot.className = `dot dot--${p.colour.toLowerCase()}`;
+        dot.setAttribute("aria-hidden", "true");
+        li.append(dot, `${p.name} · ${p.colour}`);
+        return li;
+      }));
+      panel.hidden = false;
+    });
+    if (close) close.addEventListener("click", shut);
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && current && panel.contains(document.activeElement)) shut(); });
+  }
+
   const start = () => {
     bindMenu();
+    bindLoop();
+    bindGrid();
     route();
     if (wantsCreate(location.search)) bootApp();
     // otherwise the Studio loads once the page has painted and loaded, when the browser is idle

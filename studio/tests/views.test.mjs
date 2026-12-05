@@ -2,7 +2,7 @@
 // views (#home, #create, #how) and three panels inside Create (#fit, #make, #compatible). Old
 // addresses redirect with replaceState (#preview -> #create, #measure -> #fit, #pattern -> #make),
 // ?look= lands in Create, Back from Create returns home and Back from a panel returns to the same
-// look, focus goes to the view's heading (the brief when entering by the home's call to action), the
+// look, Home's Try the sample opens the capsule sample in Create, focus goes to the view's heading, the
 // panel's heading on open and its opener on close, aria-current marks the view, document.title names it.
 // The resolver runs in node; the rest in Playwright's Chromium (skipped where it is not installed).
 // Run from the repository root: node --test studio/tests/views.test.mjs
@@ -73,7 +73,8 @@ test("the resolver: views, panels, old addresses and in-page targets", () => {
   assert.deepEqual(resolveHash("#fit-statuses", (id) => (id === "fit-statuses" ? { view: "create", panel: "fit" } : null)), { view: "create", panel: "fit", alias: null, ask: false, target: "fit-statuses" });
   assert.equal(resolveHash("#nowhere").view, "home");
   assert.equal(resolveHash("#%E0%A4%A").view, "home", "a broken escape is home, not an error");
-  assert.equal(wantsCreate("?look=orbit"), true);
+  assert.equal(wantsCreate("?look=jumpsuit"), true);
+  assert.equal(wantsCreate("?sample=capsule"), true);
   assert.equal(wantsCreate("?sample=hero"), true);
   assert.equal(wantsCreate("?q=1"), false);
   assert.match(TITLES.create, /^Create a look · SZUGAR Studio$/);
@@ -98,11 +99,12 @@ test("#preview opens Create (the address says #create), with aria-current and th
   await context.close();
 });
 
-test("?look=orbit#preview lands in Create with that look, and the address loses the parameter", { skip }, async () => {
+test("?look=jumpsuit#preview lands in Create with that look, and the address loses the parameter", { skip }, async () => {
   const context = await newContext();
-  const { page, errors } = await open(context, "?look=orbit#preview");
+  const { page, errors } = await open(context, "?look=jumpsuit#preview");
   await waitApp(page);
   await page.waitForFunction(() => !location.search);
+  assert.equal(await page.evaluate(async () => { const { App } = await import("./js/app.js"); return App.page.getState().look.name; }), "Sleeveless wide-leg jumpsuit");
   const s = await shown(page);
   assert.equal(s.view, "create");
   assert.equal(s.hash, "#create");
@@ -111,16 +113,18 @@ test("?look=orbit#preview lands in Create with that look, and the address loses 
   await context.close();
 });
 
-test("Back from Create returns home; the home's call to action focuses the brief in one click", { skip }, async () => {
+test("Back from Create returns home; the home's call to action, Try the sample, opens the capsule sample in one click", { skip }, async () => {
   const context = await newContext();
   const { page, errors } = await open(context);
   let s = await shown(page);
   assert.equal(s.view, "home");
   assert.deepEqual(s.visible, ["home"]);
-  assert.equal(s.title, "SZUGAR Studio · Design a look, change how it's worn");
+  assert.equal(s.title, "SZUGAR Studio · 12 pieces. 47 garments.");
+  assert.equal(await page.textContent(".hero-actions .btn.primary"), "Try the sample");
   await page.click(".hero-actions .btn.primary");
   await page.waitForFunction(() => document.documentElement.dataset.currentView === "create");
-  await page.waitForFunction(() => document.activeElement && document.activeElement.id === "brief");
+  await waitApp(page);
+  assert.equal(await page.evaluate(async () => { const { App } = await import("./js/app.js"); return App.page.getState().look.name; }), "Tee + mini", "the sample opens on Tee + mini");
   assert.equal((await shown(page)).hash, "#create");
   await page.goBack();
   await page.waitForFunction(() => document.documentElement.dataset.currentView === "home");

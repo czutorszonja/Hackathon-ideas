@@ -217,14 +217,14 @@ test("advice never names a band that doesn't exist, and the suggested band fits 
 test("a collective piece says what its designer offers in the band it is drafted at", () => {
   const page = new StudioPage();
   page.receiveCatalogue("pipacs", PIPACS);
-  page.usePreset("column");
-  const r = page.addModule({ source: { designer: "pipacs", pieceId: "pip-thorn-maxi-length" } });
+  page.usePreset("tee-mini");
+  const r = page.addModule({ source: { designer: "pipacs", pieceId: "pip-bell-sleeves" } });
   assert.equal(r.ok, true, r.reason);
   page.setFitMode({ mode: "band", band: "D" });
   const m = page.getState().outfit.modules.find((x) => typeof x.madeBy === "object");
   assert.equal(m.madeBy.offer.inStock, false);
   assert.match(m.madeBy.offer.says, /Pipacs has none in band D in stock right now; it can be made to measure at Pipacs for £\d+/);
-  // a skirt length has no waist or hip, so it carries none of the base's girth warnings
+  // a sleeve pair has no waist or hip, so it carries none of the base's girth warnings
   assert.deepEqual(m.warnings, []);
   page.setFitMode({ mode: "band", band: "B" });
   const b = page.getState().outfit.modules.find((x) => typeof x.madeBy === "object");
@@ -237,7 +237,7 @@ test("the visitor's work comes back from a snapshot, checked like new input", ()
   page.usePreset("cargo-set");
   page.receiveCatalogue("pipacs", PIPACS);
   page.setMeasurements({ bust: 104, waist: 86, hip: 110 });
-  page.addModule({ source: { designer: "pipacs", pieceId: "pip-thorn-gauntlet-sleeve" } });
+  page.addModule({ source: { designer: "pipacs", pieceId: "pip-long-sleeves" } });
   page.setFaces(null, { side1: { colour: "lilac", print: "flow" } });
   page.setFabric({ widthCm: 140, directional: true });
   const snap = JSON.parse(JSON.stringify(page.snapshot()));

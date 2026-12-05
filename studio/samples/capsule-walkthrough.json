@@ -1,67 +1,347 @@
 {
-  "version": 2,
-  "note": "The prepared example's conversation (BUILD-CAPSULE §1.8): what a visitor may type with no AI provider, and the exact tool calls the assistant would make for it, on the capsule (Tee + mini to start). js/sample-walkthrough.js matches a sentence (lower-cased) against each intent in order; the first whose match hits and whose `if` guards hold (worn:<uid>, face:<uid>=side1|side2, ! negates) runs through handlers[handler || id], calling the site's own actions (SiteActions.tools), the same ones the model calls. A value that is exactly \"{name}\" is replaced by that value with its type; other strings fill in their {names}. attachNamed, removeNamed and reverseNamed name the piece from the sentence. Every reply is labelled \"Prepared example\".",
+  "version": 3,
+  "note": "The prepared example's conversation (BUILD-CAPSULE §1.8): what a visitor may type with no AI provider, and the exact tool calls the assistant would make for it, on the capsule (Tee + mini to start). js/sample-walkthrough.js matches a sentence (lower-cased) against each intent in order; the first whose match hits and whose `if` guards hold (worn:<uid>, face:<uid>=side1|side2, ! negates) runs through handlers[handler || id], calling the site's own actions (SiteActions.tools), the same ones the model calls. A value that is exactly \"{name}\" is replaced by that value with its type; other strings fill in their {names}. A call marked optional is left out when a value it needs is empty; a call with each runs once per value of that list. A new shape is remove, then attach: two calls, so the change shows. sleeveStyle, lengthStyle, skirtToTrousers and legStyle pick the capsule piece from the sentence; matchFaces turns pieces so their worn faces match; attachNamed, removeNamed and reverseNamed name any piece. Every reply is labelled \"Prepared example\".",
   "label": "Prepared example",
+  "sentences": [
+    "add the long sleeves",
+    "make it a midi",
+    "reverse the top",
+    "swap the skirt for trousers",
+    "make these wide-leg trousers",
+    "save it as Weekend",
+    "open Weekend",
+    "undo",
+    "put the sleeves on the waistcoat"
+  ],
   "intents": [
     {
       "id": "undo",
       "kind": "styling",
-      "match": ["^(please )?(undo|undo (that|it|the last (change|step))|go back|take (that|it) back|change (it|that) back)\\b"]
+      "match": [
+        "^(please )?(undo|undo (that|it|the last (change|step))|go back|take (that|it) back|change (it|that) back)\\b"
+      ]
     },
     {
       "id": "save",
       "kind": "styling",
-      "match": ["\\bsave\\b"],
-      "calls": [{ "tool": "change_outfit", "args": { "do": "save", "name": "{name}" } }],
+      "match": [
+        "\\bsave\\b"
+      ],
+      "calls": [
+        {
+          "tool": "change_outfit",
+          "args": {
+            "do": "save",
+            "name": "{name}"
+          }
+        }
+      ],
       "reply": "Saved as {saved}. Reopen it from Your looks, or say \"open {saved}\"."
     },
     {
       "id": "open",
       "kind": "styling",
-      "match": ["^(please )?(re)?open\\b"],
-      "calls": [{ "tool": "change_outfit", "args": { "do": "open", "name": "{name}" } }],
+      "match": [
+        "^(please )?(re)?open\\b"
+      ],
+      "calls": [
+        {
+          "tool": "change_outfit",
+          "args": {
+            "do": "open",
+            "name": "{name}"
+          }
+        }
+      ],
       "reply": "Opened {opened}: its pieces, faces and what is zipped on, as saved."
+    },
+    {
+      "id": "waistcoatSleeves",
+      "kind": "styling",
+      "handler": "sleeveStyle",
+      "if": "worn:n-waistcoat",
+      "match": [
+        "\\bsleeves?\\b.*\\bwaistcoat\\b",
+        "\\b(add|attach|wear|zip on|put on|put)\\b.*\\bsleeves?\\b"
+      ],
+      "calls": [
+        {
+          "tool": "change_outfit",
+          "args": {
+            "do": "remove",
+            "piece": "{old}"
+          },
+          "optional": true
+        },
+        {
+          "tool": "change_outfit",
+          "args": {
+            "do": "attach",
+            "piece": "{target}"
+          }
+        }
+      ],
+      "reply": "{targetName} zipped on. That's styling: nothing was recut."
+    },
+    {
+      "id": "reverseTop",
+      "kind": "styling",
+      "handler": "matchFaces",
+      "scope": "top",
+      "if": "worn:n-tee",
+      "match": [
+        "\\b(reverse|flip|turn)\\b.*\\btop\\b",
+        "\\btop\\b.*\\b(inside out|other (face|side) out|reversed?)\\b"
+      ],
+      "calls": [
+        {
+          "tool": "change_outfit",
+          "args": {
+            "do": "reverse",
+            "piece": "{piece}"
+          },
+          "each": "pieces"
+        }
+      ],
+      "reply": "{names} reversed: {faceOut} out. That's styling: the cut stays."
+    },
+    {
+      "id": "matchColours",
+      "kind": "styling",
+      "handler": "matchFaces",
+      "scope": "all",
+      "match": [
+        "\\b(match (the )?(colou?rs|faces)|all (one|the same) colou?r|make (it|this) (a |one )?(dress|jumpsuit|playsuit|one colou?r))\\b"
+      ],
+      "calls": [
+        {
+          "tool": "change_outfit",
+          "args": {
+            "do": "reverse",
+            "piece": "{piece}"
+          },
+          "each": "pieces"
+        }
+      ],
+      "reply": "{names} reversed: every piece is {colourOut} outside now. That's styling: the cut stays."
     },
     {
       "id": "reverse",
       "kind": "styling",
       "handler": "reverseNamed",
-      "match": ["\\b(reverse|reversed|inside out|flip|other (face|side) out|second (face|colour|color)|turn (it|the [a-z -]+?) (over|round|around))\\b"],
-      "calls": [{ "tool": "change_outfit", "args": { "do": "reverse", "piece": "{piece}" } }],
+      "match": [
+        "\\b(reverse|reversed|inside out|flip|other (face|side) out|second (face|colour|color)|turn (it|the [a-z -]+?) (over|round|around))\\b"
+      ],
+      "calls": [
+        {
+          "tool": "change_outfit",
+          "args": {
+            "do": "reverse",
+            "piece": "{piece}"
+          }
+        }
+      ],
       "reply": "{pieceName} reversed: {faceOut} out.{others} That's styling: the cut stays."
     },
     {
       "id": "remove",
       "kind": "styling",
       "handler": "removeNamed",
-      "match": ["\\b(remove|take off|take (it|them|the [a-z -]+?) off|zip off|zip (it|them|the [a-z -]+?) off|unzip|detach|lose the)\\b"],
-      "calls": [{ "tool": "change_outfit", "args": { "do": "remove", "piece": "{piece}" } }],
+      "match": [
+        "\\b(remove|take off|take (it|them|the [a-z -]+?) off|zip off|zip (it|them|the [a-z -]+?) off|unzip|detach|lose the)\\b"
+      ],
+      "calls": [
+        {
+          "tool": "change_outfit",
+          "args": {
+            "do": "remove",
+            "piece": "{piece}"
+          }
+        }
+      ],
       "reply": "{pieceName} is off and waits under Can attach.{alsoOff} That's styling: nothing was recut."
+    },
+    {
+      "id": "colour",
+      "kind": "design",
+      "match": [
+        "\\b(make|turn|dye|change|try|do|in|go)\\b.*\\b(black|ink|pearl|camel|caramel|oxblood)\\b"
+      ],
+      "calls": [
+        {
+          "tool": "make_design",
+          "args": {
+            "mode": "edit",
+            "scope": "colour",
+            "design": {
+              "note": "Now {colourName} outside; the cut is unchanged.",
+              "patches": "{colourPatches}"
+            }
+          }
+        }
+      ],
+      "reply": "{targets} now {colourName} outside. That's a colour change: the cut is unchanged."
+    },
+    {
+      "id": "skirtToTrousers",
+      "kind": "styling",
+      "if": "worn:n-mini",
+      "match": [
+        "\\b(skirt|mini|dress)\\b.*\\b(trousers|pants|jumpsuit|shorts|bermudas|playsuit)\\b",
+        "\\b(trousers|pants|bermudas)\\b"
+      ],
+      "calls": [
+        {
+          "tool": "get_studio_state",
+          "args": {}
+        },
+        {
+          "tool": "change_outfit",
+          "args": {
+            "do": "remove",
+            "piece": "n-mini"
+          }
+        },
+        {
+          "tool": "change_outfit",
+          "args": {
+            "do": "attach",
+            "piece": "n-shorts"
+          }
+        },
+        {
+          "tool": "change_outfit",
+          "args": {
+            "do": "attach",
+            "piece": "{legs}"
+          },
+          "optional": true
+        }
+      ],
+      "reply": "Skirt off, trousers on: I unzipped the mini{lengthOff} and zipped on the shorts{legsOn}. That's styling: nothing was recut."
+    },
+    {
+      "id": "legStyle",
+      "kind": "styling",
+      "if": "worn:n-shorts",
+      "match": [
+        "\\b(wide[- ]?leg(ged|s)?|slim|ankle legs|straight legs|pressed|bermudas?|knee legs|trousers|pants)\\b"
+      ],
+      "calls": [
+        {
+          "tool": "get_studio_state",
+          "args": {}
+        },
+        {
+          "tool": "change_outfit",
+          "args": {
+            "do": "remove",
+            "piece": "{old}"
+          },
+          "optional": true
+        },
+        {
+          "tool": "change_outfit",
+          "args": {
+            "do": "attach",
+            "piece": "{target}"
+          }
+        }
+      ],
+      "reply": "Same shorts, new legs: I unzipped the {oldName} and zipped on the {targetName}.",
+      "replyFirst": "Same shorts, now with legs: I zipped on the {targetName}."
+    },
+    {
+      "id": "sleeveStyle",
+      "kind": "styling",
+      "match": [
+        "\\b(long|elbow|bell|three[- ]quarter|wrist|longer|shorter)(-length)? sleeves?\\b",
+        "\\bsleeves?\\b.*\\b(long|elbow|bell|three[- ]quarter|wrist|longer|shorter)\\b"
+      ],
+      "calls": [
+        {
+          "tool": "change_outfit",
+          "args": {
+            "do": "remove",
+            "piece": "{old}"
+          },
+          "optional": true
+        },
+        {
+          "tool": "change_outfit",
+          "args": {
+            "do": "attach",
+            "piece": "{target}"
+          }
+        }
+      ],
+      "reply": "Same top, new sleeves: I unzipped the {oldName} and zipped on the {targetName}.",
+      "replyFirst": "{targetName} zipped on. That's styling: nothing was recut."
+    },
+    {
+      "id": "lengthStyle",
+      "kind": "styling",
+      "match": [
+        "\\b(midi|knee[- ]length|pencil|a-line|lengthen|longer|shorter|shorten)\\b",
+        "\\b(make (it|this) a|back to the|just the) mini\\b"
+      ],
+      "calls": [
+        {
+          "tool": "change_outfit",
+          "args": {
+            "do": "remove",
+            "piece": "{lowerOff}"
+          },
+          "optional": true
+        },
+        {
+          "tool": "change_outfit",
+          "args": {
+            "do": "attach",
+            "piece": "{lowerOn}"
+          },
+          "optional": true
+        },
+        {
+          "tool": "change_outfit",
+          "args": {
+            "do": "remove",
+            "piece": "{old}"
+          },
+          "optional": true
+        },
+        {
+          "tool": "change_outfit",
+          "args": {
+            "do": "attach",
+            "piece": "{target}"
+          },
+          "optional": true
+        }
+      ],
+      "reply": "Same mini, new length: I unzipped the {oldName} and zipped on the {targetName}.",
+      "replyFirst": "{targetName} zipped onto the mini. That's styling: nothing was recut.",
+      "replyMini": "Back to the mini: I unzipped the {oldName}.",
+      "replyFromShorts": "Shorts off, skirt on: I unzipped the shorts{legsOff} and zipped on the mini{targetOn}. That's styling: nothing was recut.",
+      "replyNoLower": "I zipped on the mini{targetOn}. That's styling: nothing was recut."
     },
     {
       "id": "attach",
       "kind": "styling",
       "handler": "attachNamed",
-      "match": ["\\b(attach|add|wear|zip on|zip (it|them|the [a-z -]+?) (back )?on|put on|put (it|them|the [a-z -]+?) (back )?on)\\b"],
-      "calls": [{ "tool": "change_outfit", "args": { "do": "attach", "piece": "{target}" } }],
-      "reply": "{target} zipped on. That's styling: nothing was recut."
-    },
-    {
-      "id": "colour",
-      "kind": "design",
-      "match": ["\\b(make|turn|dye|change|try|do|in|go)\\b.*\\b(black|ink|pearl|camel|caramel|oxblood)\\b"],
-      "calls": [{
-        "tool": "make_design",
-        "args": {
-          "mode": "edit",
-          "scope": "colour",
-          "design": {
-            "note": "Now {colourName} outside; the cut is unchanged.",
-            "patches": "{colourPatches}"
+      "match": [
+        "\\b(attach|add|wear|zip on|zip (it|them|the [a-z -]+?) (back )?on|put on|put (it|them|the [a-z -]+?) (back )?on)\\b"
+      ],
+      "calls": [
+        {
+          "tool": "change_outfit",
+          "args": {
+            "do": "attach",
+            "piece": "{target}"
           }
         }
-      }],
-      "reply": "{targets} now {colourName} outside. That's a colour change: the cut is unchanged."
+      ],
+      "reply": "{target} zipped on. That's styling: nothing was recut."
     }
   ],
   "words": {
@@ -71,12 +351,24 @@
     "whichPiece": "Which piece: {names}?",
     "whichToAttach": "Which piece? Under Can attach: {names}.",
     "alreadyOn": "The {name} is already on.",
+    "alreadyOnPlural": "The {name} are already on.",
     "swapped": "{target} in place of {worn}, at the same zip. That's styling: nothing was recut.",
     "alsoOff": " The {names} came off with it.",
     "othersKept": " The other pieces are unchanged ({othersFace}).",
     "undoDesign": "Undone: the {what} change. The cut is back as it was before, as a new version.",
     "undoStyling": "{message}",
+    "undoTurn": "Undone: your last request, {count} changes, so the figure is back as it was.",
     "sameColour": "The {targets} are already {colourName} outside.",
-    "sameColourOne": "The {targets} is already {colourName} outside."
+    "sameColourOne": "The {targets} is already {colourName} outside.",
+    "facesMatch": "Every piece is already {colourOut} outside.",
+    "facesCannotMatch": "These pieces have no face in common, so they stay as separates: {names}.",
+    "noTop": "The sleeves zip onto the crew top. Say \"add the crew top\" first.",
+    "alreadyMini": "It is already just the mini: no length is zipped on.",
+    "longest": "The {name} is the longest length.",
+    "noLonger": "The {name} are the longest sleeves.",
+    "noShorter": "The {name} are the shortest sleeves.",
+    "noSkirt": "There is no skirt on to swap: the lower is the {name}.",
+    "whichLegs": "Which legs: {names}?",
+    "readState": "Read the pieces on the figure and under Can attach."
   }
 }

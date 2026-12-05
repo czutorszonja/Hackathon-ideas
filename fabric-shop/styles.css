@@ -22,7 +22,6 @@
   --accent-ink: #17161A;   /* links: ink */
   --focus: var(--ink);     /* focus ring */
   --tint: #E7E9EB;         /* a cool pale tint of slate: selected rows and notes (ink 14.6 on it) */
-  --ice-soft: var(--tint);
   --low: var(--warn);      /* low stock: 5.96 on ground */
   --bad: var(--error);
   --bad-soft: var(--error-soft);
@@ -250,6 +249,12 @@ fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 .price strong { color: var(--ink); font-weight: 600; font-size: 1.0625rem; font-variant-numeric: tabular-nums; }
 .spec-line { margin: 2px 0 0; font-size: var(--fs-small); color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .facts-line { margin: 0; font-size: var(--fs-small); color: var(--ink-3); }
+/* What the capsule crepe cuts: a short list under the spec, metres first, on every card that has one. */
+.cuts { margin: 8px 0 0; padding: 8px 0 0; border-top: 1px dotted var(--line-strong); }
+.cuts-h { margin: 0 0 2px; font-size: var(--fs-small); font-weight: 600; color: var(--ink); }
+.cuts ul { list-style: none; margin: 0; padding: 0; font-size: var(--fs-small); color: var(--ink-2); }
+.cuts li { line-height: 1.5; }
+.cuts strong { font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
 .card-buy { margin: 10px 0 4px; display: flex; flex-direction: column; gap: 8px; }
 .colour-picker legend { margin-bottom: 2px; }
 .colour-name { font-weight: 400; color: var(--ink-2); }
@@ -314,81 +319,24 @@ fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
     repeating-linear-gradient(-45deg, rgba(255, 255, 255, .13) 0 2px, transparent 2px 5px),
     repeating-linear-gradient(-45deg, rgba(0, 0, 0, .12) 0 1px, transparent 1px 5px);
 }
+/* Crepe: a fine, matte pebble (no sheen): two faint offset grains, so the colour stays true. */
 .swatch--crepe {
   background-image:
-    radial-gradient(rgba(255, 255, 255, .14) 1px, transparent 1.3px),
-    radial-gradient(rgba(0, 0, 0, .14) 1px, transparent 1.3px);
-  background-size: 4px 4px, 5px 5px;
-  background-position: 0 0, 2px 1px;
+    radial-gradient(rgba(255, 255, 255, .06) .8px, transparent 1.1px),
+    radial-gradient(rgba(0, 0, 0, .1) .8px, transparent 1.1px);
+  background-size: 3px 3px, 4px 4px;
+  background-position: 0 0, 1px 2px;
 }
 .swatch--sheen {
   background-image:
     radial-gradient(120% 90% at 25% 15%, rgba(255, 255, 255, .34), transparent 55%),
     linear-gradient(160deg, transparent 40%, rgba(0, 0, 0, .35));
 }
-/* Liquid thorn: the studio's own poured-chrome print, pre-rendered from
-   studio/js/chrome-prints.js (img/swatch-thorn-*.webp, one per colourway). The inline SVG
-   tendrils and the gradient are the fallback while the image loads or if it is missing. */
-.swatch--thorn {
-  background-image:
-    url("img/swatch-thorn-silver.webp"),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='80' viewBox='0 0 120 80'%3E%3Cg fill='none' stroke-linecap='round'%3E%3Cpath d='M0 40C20 10 40 10 60 40S100 70 120 40' stroke='%23000' stroke-opacity='.28' stroke-width='7'/%3E%3Cpath d='M0 40C20 10 40 10 60 40S100 70 120 40' stroke='%23fff' stroke-opacity='.8' stroke-width='3.6'/%3E%3Cellipse cx='94' cy='20' rx='9' ry='6' stroke='%23000' stroke-opacity='.25' stroke-width='5'/%3E%3Cellipse cx='94' cy='20' rx='9' ry='6' stroke='%23fff' stroke-opacity='.75' stroke-width='2.2'/%3E%3Cellipse cx='26' cy='64' rx='6' ry='8' stroke='%23000' stroke-opacity='.22' stroke-width='4.4'/%3E%3Cellipse cx='26' cy='64' rx='6' ry='8' stroke='%23fff' stroke-opacity='.7' stroke-width='1.8'/%3E%3C/g%3E%3Cg fill='%23fff' fill-opacity='.82' stroke='%23000' stroke-opacity='.22' stroke-width='1'%3E%3Cpath d='M24 20q-4-10-15-13q9 7 11 16z'/%3E%3Cpath d='M44 21q8-8 7-19q-2 10-11 16z'/%3E%3Cpath d='M80 58q4 10 15 13q-9-7-11-16z'/%3E%3Cpath d='M98 56q9-4 13-14q-6 8-16 10z'/%3E%3C/g%3E%3Ccircle cx='31' cy='18' r='1.2' fill='%23fff'/%3E%3Ccircle cx='88' cy='61' r='1.2' fill='%23fff'/%3E%3C/svg%3E"),
-    linear-gradient(160deg, rgba(255, 255, 255, .22), transparent 45%, rgba(0, 0, 0, .2));
-  background-size: cover, 144px 96px, 100% 100%;
-  background-position: center;
-}
-/* The graphite colourway (swatchEl writes --c as an inline style; both spellings). */
-.swatch--thorn[style*="2e333b" i] {
-  background-image:
-    url("img/swatch-thorn-graphite.webp"),
-    linear-gradient(160deg, rgba(255, 255, 255, .22), transparent 45%, rgba(0, 0, 0, .2));
-  background-size: cover, 100% 100%;
-}
-.swatch--dot.swatch--thorn, .swatch--line.swatch--thorn { background-size: cover; background-position: center; }
-/* Liquid chrome: one clean mirror sweep. */
-.swatch--chrome { background-image: linear-gradient(160deg, #FFFFFF 0%, var(--c) 30%, #6B727C 50%, #F1F3F5 62%, var(--c) 100%); }
-/* Mercury: liquid-metal contour bands that ripple out like poured metal. */
-.swatch--flow {
-  background-image:
-    radial-gradient(120% 90% at 80% 0%, rgba(255, 255, 255, .35), transparent 60%),
-    repeating-radial-gradient(ellipse 150% 100% at 0% 130%, var(--c) 0 7px, rgba(255, 255, 255, .6) 9px 10px, var(--c) 13px 18px);
-}
-.swatch--dot.swatch--flow, .swatch--line.swatch--flow { background-image: repeating-radial-gradient(ellipse 150% 100% at 0% 130%, var(--c) 0 3px, rgba(255, 255, 255, .6) 4px 5px, var(--c) 6px 8px); }
-/* Pearl holo: a soft pastel film over the cloth's colour (no green, no orange). */
-.swatch--holo {
-  background-image:
-    radial-gradient(120% 90% at 20% 10%, rgba(255, 255, 255, .45), transparent 55%),
-    linear-gradient(115deg, color-mix(in srgb, #CDBFEA 55%, var(--c)), color-mix(in srgb, #BFD8F2 55%, var(--c)), color-mix(in srgb, #B5E3DF 55%, var(--c)), color-mix(in srgb, #F1CBD3 55%, var(--c)));
-}
 /* Ripstop: the reinforcing grid, a light and a dark thread so it reads on pale and dark cloth. */
 .swatch--ripstop {
   background-image:
     repeating-linear-gradient(0deg, rgba(255, 255, 255, .2) 0 1px, rgba(0, 0, 0, .07) 1px 2px, transparent 2px 7px),
     repeating-linear-gradient(90deg, rgba(255, 255, 255, .2) 0 1px, rgba(0, 0, 0, .07) 1px 2px, transparent 2px 7px);
-}
-/* Mesh: a fine net. */
-.swatch--mesh {
-  background-color: color-mix(in srgb, var(--c, #ccc) 85%, #FFFFFF);
-  background-image: radial-gradient(circle, rgba(255, 255, 255, .5) 0 1px, transparent 1.5px);
-  background-size: 5px 5px;
-}
-/* Organza: sheer, with a faint shot of colour. */
-.swatch--organza {
-  background-image:
-    linear-gradient(90deg, rgba(255, 255, 255, .35), transparent 50%, rgba(255, 255, 255, .25)),
-    linear-gradient(115deg, rgba(205, 191, 234, .25), rgba(191, 216, 242, .25), rgba(241, 203, 211, .25));
-}
-/* Clear TPU: a film, ringed so it reads on white. */
-.swatch--tpu {
-  background-color: color-mix(in srgb, var(--c, #ccc) 60%, #FFFFFF);
-  background-image: repeating-linear-gradient(135deg, rgba(255, 255, 255, .7) 0 2px, transparent 2px 10px);
-  box-shadow: inset 0 0 0 1px #9CA3AD;
-}
-/* Reflective twill: bead coating flashes on a diagonal. */
-.swatch--reflect {
-  background-image:
-    repeating-linear-gradient(-45deg, rgba(0, 0, 0, .1) 0 1px, transparent 1px 5px),
-    repeating-linear-gradient(135deg, transparent 0 15px, rgba(255, 255, 255, .8) 15px 18px);
 }
 
 /* ---------- panels: bag, checkout, confirmation ---------- */

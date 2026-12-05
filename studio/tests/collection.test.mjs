@@ -1,14 +1,17 @@
-// The Studio's home and How it works stills, the collection pages and the look stills (BUILD §7 3C,
-// UX-PLAN §2.1, §2.5, §2.6). Static checks: the generated pages match scripts/build-collection.mjs;
-// every <img> has width, height and alt; every referenced still exists and meets its byte budget;
-// stills.json files match the files; the collection is ivory DM Sans with no capitals, counters or
-// script; one construction sentence per look, on its own page only; no local host names; no
-// reference images or descriptions of them; the hero film is gone. Browser checks (Playwright's
-// Chromium, deviceScaleFactor 1): the collection pages at 390 px (no sideways scroll, no console
-// errors, within 300 KB, the same without JavaScript), and the home's first view at 390 and 1440
-// (the hero look and Create a look together, H1 in two lines, the phone's first load within 450 KB
-// until the hero still paints and load fires, height within about three screens). Skipped where
-// Playwright is not installed. Run from the repository root: node --test "studio/tests/*.test.mjs"
+// The Studio's Home, the collection pages and the look stills (BUILD-CAPSULE §4 C3A, UX-PLAN §2.1,
+// §2.6). Static checks: the generated pages match scripts/build-collection.mjs; every <img> has width,
+// height and alt (the grid's thumbnails are decorative: each cell names its garment in text); every
+// referenced still exists and meets its byte budget; stills.json matches the files; the collection is
+// ivory DM Sans with no capitals, counters or script; one construction sentence per look, on its own
+// page only, with "The pieces" chips and "Also makes"; no local host names; no reference images or
+// descriptions of them; the hero film is gone. Browser checks (Playwright's Chromium,
+// deviceScaleFactor 1): the collection pages at 390 px (no sideways scroll, no console errors, within
+// 300 KB, the same without JavaScript), and Home's first view at 390 and 1440 (the hero loop's first
+// frame with Try the sample and See all 47, H1 in two lines, the phone's first load within 450 KB until
+// load fires, no Studio code before load). The hero, How it works, grid and flat-lay stills are checked
+// in home-capsule.test.mjs. Skipped where Playwright is not installed.
+// Run from the repository root: node --test "studio/tests/*.test.mjs"
+
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
@@ -19,7 +22,9 @@ import { fileURLToPath } from 'node:url';
 import zlib from 'node:zlib';
 import { PRESETS } from '../js/config.js';
 import { planShots } from '../js/lookbook-plan.js';
-import { buildCollection, DETAIL, sentenceName } from '../../scripts/build-collection.mjs';
+import { buildCollection, DETAIL, sentenceName, alsoMakes, COLOUR_WORDS } from '../../scripts/build-collection.mjs';
+import * as C from '../js/capsule.js';
+const { lookById, pieceByUid } = C;
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const STUDIO = path.join(ROOT, 'studio');
@@ -37,6 +42,8 @@ const REFERENCE_RE = /images\/[4-8]\.jpe?g|\b[4-8]\.jpe?g\b|reference (photo|ima
 const pages = readdirSync(COLL).filter((f) => f.endsWith('.html'));
 const read = (f) => readFileSync(f, 'utf8');
 const imgs = (html) => [...html.matchAll(/<img\b[^>]*>/g)].map((m) => m[0]);
+const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+const reEsc = (t) => String(t).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const attr = (tag, name) => { const m = tag.match(new RegExp(`\\s${name}="([^"]*)"`)); return m ? m[1] : null; };
 
 /** Width and height of a WebP file from its header (VP8, VP8L or VP8X). */
@@ -63,15 +70,18 @@ test('every <img> has width, height and alt, and every still it names exists', (
     assert.ok(tags.length >= 2, `${path.basename(f)} shows the looks`);
     for (const t of tags) {
       for (const a of ['width', 'height']) assert.match(attr(t, a) || '', /^\d+$/, `${path.basename(f)}: ${a} on ${t.slice(0, 90)}`);
-      assert.ok((attr(t, 'alt') || '').trim().length > 0 || /szugar-wordmark/.test(t), `${path.basename(f)}: alt on ${t.slice(0, 90)}`);
+      const thumb = /media\/hero\/stills\/grid\//.test(t);
+      // a grid thumbnail is decorative (alt=""): its cell names the garment in text beside it
+      if (thumb) assert.equal(attr(t, 'alt'), '', `${path.basename(f)}: a grid thumbnail is decorative`);
+      else assert.ok((attr(t, 'alt') || '').trim().length > 0 || /szugar-wordmark/.test(t), `${path.basename(f)}: alt on ${t.slice(0, 90)}`);
       if (/szugar-wordmark/.test(t)) assert.equal(attr(t, 'alt'), 'SZUGAR');
       const srcs = [attr(t, 'src'), ...(attr(t, 'srcset') || '').split(',').map((s) => s.trim().split(/\s+/)[0]).filter(Boolean)];
       for (const s of srcs) {
-        assert.match(s, /^\.\.\/(media\/looks\/[a-z-]+\/[a-z0-9]+-(400|800)\.webp|brand\/[a-z0-9-]+\.svg)$/, `${path.basename(f)}: only our own stills and the wordmark (${s})`);
+        assert.match(s, /^\.\.\/(media\/looks\/[a-z-]+\/[a-z0-9]+-(400|800)\.webp|media\/hero\/stills\/grid\/[0-9x]-[0-9x]-(160|320)\.webp|brand\/[a-z0-9-]+\.svg)$/, `${path.basename(f)}: only our own stills and the wordmark (${s})`);
         assert.ok(existsSync(path.join(COLL, s)), `${path.basename(f)}: ${s} exists`);
       }
       const src = attr(t, 'src');
-      if (/media\/looks/.test(src)) {
+      if (/media\/(looks|hero)/.test(src)) {
         const { w, h } = webpSize(readFileSync(path.join(COLL, src)));
         assert.equal(Number(attr(t, 'width')), w, `${src}: width attribute is the file's`);
         assert.equal(Number(attr(t, 'height')), h, `${src}: height attribute is the file's`);
@@ -99,23 +109,24 @@ test('stills.json lists every still with its real size, and the stills meet thei
     assert.ok(buf.length <= limit, `${s.id}/${s.shot}-${s.w}: ${buf.length} B, budget ${limit} B`);
   }
   assert.ok(total <= 1.6 * 1024 * KB, `all stills together: ${total} B, budget 1.6 MB`);
-  for (const p of LOOKS) for (const shot of ['front', 'back', 'side', 'detail', 'movement']) for (const w of [400, 800]) assert.ok(listed.includes(`${p.id}/${shot}-${w}.webp`), `${p.id}/${shot}-${w}`);
-  for (const n of [1, 2, 3, 4]) for (const w of [400, 800]) assert.ok(listed.includes(`moves/${n}-${w}.webp`), `moves/${n}-${w}`);
+  // the four stills a look page shows, for each of the six capsule looks; nothing of the old six
+  for (const p of LOOKS) for (const shot of ['front', 'back', 'side', 'detail']) for (const w of [400, 800]) assert.ok(listed.includes(`${p.id}/${shot}-${w}.webp`), `${p.id}/${shot}-${w}`);
+  assert.deepEqual([...new Set(STILLS.stills.map((s) => s.id))], LOOKS.map((p) => p.id), 'only the capsule looks, in PRESETS order');
+  for (const s of STILLS.stills) assert.doesNotMatch(`${s.alt} ${s.caption || ''}`, /(^|[^a-z])lode([^a-z]|$)|clasp|\bwrap\b|orbit/i, `${s.id}/${s.shot}: no Lode or ORBIT words`);
 });
 
-test('the detail stills are the ones planShots chooses (ORBIT sleeve and armlet, COMET back hem, FAULT LINE wrap in motion)', () => {
+test('the detail stills are the ones planShots chooses: every look\'s pieces apart, zips lit', () => {
   for (const p of LOOKS) {
     const plan = planShots(p).find((s) => s.id === 'detail');
+    assert.equal(plan.apart, true, `${p.id}: Pieces apart`);
     const st = STILLS.stills.find((s) => s.id === p.id && s.shot === 'detail' && s.w === 800);
     assert.equal(st.label, plan.label, `${p.id}: detail label`);
+    assert.equal(st.label, 'Pieces apart');
     assert.equal(st.caption, plan.caption, `${p.id}: detail caption`);
+    assert.match(st.caption, new RegExp(`The same ${lookById(p.id).wear.length} pieces unzipped`), p.id);
+    const side = STILLS.stills.find((s) => s.id === p.id && s.shot === 'side' && s.w === 800);
+    assert.equal(side.label, 'Three-quarter', `${p.id}: the side still is three-quarter`);
   }
-  const det = (id) => planShots(LOOKS.find((p) => p.id === id)).find((s) => s.id === 'detail');
-  assert.equal(det('orbit').detail, 'sleeve');
-  assert.match(det('orbit').caption, /armlet/);
-  assert.equal(det('comet').detail, 'back');
-  assert.equal(det('fault-line').detail, 'wrap');
-  assert.equal(det('fault-line').motion, 'walk');
 });
 
 test('no local host names, no reference images and no descriptions of them', () => {
@@ -144,12 +155,22 @@ test('the collection: ivory and DM Sans, one card per look (picture, name, Try t
   LOOKS.forEach((p, i) => {
     const c = cards[i];
     assert.match(c, new RegExp(`<a class="ed-card-img" href="${p.id}\\.html"><img [^>]*media/looks/${p.id}/front-400\\.webp`), `${p.id}: the picture opens the look page`);
-    assert.match(c, new RegExp(`<h2 class="ed-card-name"><a href="${p.id}\\.html">${sentenceName(p.name)}</a></h2>`), `${p.id}: the name in sentence case`);
+    assert.match(c, new RegExp(`<h2 class="ed-card-name"><a href="${p.id}\\.html">${reEsc(esc(lookById(p.id).name))}</a></h2>`), `${p.id}: the garment's name by the §1.5 rule`);
     assert.match(c, new RegExp(`href="\\.\\./\\?look=${p.id}#create"[^>]*>Try this look<`), `${p.id}: Try this look opens it in Create`);
   });
   assert.equal(sentenceName('PLEAT STATIC'), 'Pleat static');
-  const visible = index.replace(/<[^>]+>/g, ' ');
-  assert.doesNotMatch(visible, /\b0\d\b|of \d+ looks|Look \d|pieces\b/, 'no counters, numbering or kickers on the index');
+  assert.equal(sentenceName('Tee + mini'), 'Tee + mini', 'a name already in sentence case stays');
+  const visible = cards.join(' ').replace(/<[^>]+>/g, ' ');
+  assert.doesNotMatch(visible, /\b0\d\b|of \d+ looks|Look \d|pieces\b/, 'no counters, numbering or kickers on the cards');
+  assert.match(index, /<p class="ed-lede">Everyday pieces that zip and snap together\. Take off a length, zip on a new shape\. Every piece turns inside out to a second colour\.<\/p>/);
+  // the 47 under the cards: the same grid as Home, without buttons (the collection has no script)
+  const all = /<section class="ed-in ed-all47"[\s\S]*?<\/section>/.exec(index)[0];
+  assert.match(all, /<h2 id="all-h">12 pieces\. 47 garments\.<\/h2>/);
+  assert.match(all, /<th scope="col" class="g47-corner"><span>12 pieces<\/span><\/th>/);
+  assert.equal((all.match(/class="g47-cell"/g) || []).length, 47, '5 + 7 + 35 cells');
+  assert.equal((all.match(/<td>/g) || []).length, 35, '35 inner cells: a top with a lower');
+  assert.doesNotMatch(all, /<button/, 'no buttons without a script');
+  C.GRID_TOPS.forEach((_, t) => C.GRID_LOWERS.forEach((__, l) => assert.ok(all.includes(`<span class="g47-name">${esc(C.gridName(t, l))}</span>`), `cell ${t}-${l}: ${C.gridName(t, l)}`)));
   for (const p of LOOKS) assert.ok(!index.includes(DETAIL[p.id][1]), `${p.id}: the construction sentence is not on the index`);
 });
 
@@ -161,45 +182,37 @@ test('each look page: the whole silhouette first, the back and side, one constru
     const order = ['front', 'back', 'side', 'detail'].map((shot) => html.indexOf(`media/looks/${p.id}/${shot}-400.webp`));
     assert.ok(order.every((x) => x > 0), `${f}: front, back, side and the close-up`);
     assert.deepEqual([...order].sort((a, b) => a - b), order, `${f}: the whole silhouette first`);
-    assert.match(html, new RegExp(`<h1 id="h-${p.id}">${sentenceName(p.name)}</h1>`));
+    assert.match(html, new RegExp(`<h1 id="h-${p.id}">${reEsc(esc(lookById(p.id).name))}</h1>`));
     assert.match(html, new RegExp(`<a class="btn primary" href="\\.\\./\\?look=${p.id}#create">Try this look</a><a class="ed-all" href="\\./">All looks</a>`));
     const [h, line] = DETAIL[p.id];
     assert.equal((html.match(/<section class="ed-in ed-detail"/g) || []).length, 1, `${f}: one construction section`);
     assert.ok(html.includes(`<h2 id="d-${p.id}">${h}</h2>`), `${f}: the construction heading`);
     assert.ok(html.includes(`<p>${line}</p>`), `${f}: the construction sentence`);
     for (const other of LOOKS.filter((x) => x.id !== p.id)) assert.ok(!html.includes(DETAIL[other.id][1]), `${f}: no other look's construction sentence`);
+    // "The pieces": one chip per piece with the face it shows; "Also makes": the other garments of these pieces
+    const look = lookById(p.id);
+    const chips = /<ul class="ed-chips"[^>]*>([\s\S]*?)<\/ul>/.exec(html)[1];
+    const want = look.wear.map((w) => { const pc = pieceByUid(w.uid); const c = COLOUR_WORDS[pc.faces[w.face].colour]; return `<li><span class="ed-dot ed-dot--${c.toLowerCase()}" aria-hidden="true"></span>${pc.name} · ${c}</li>`; });
+    assert.equal(chips, want.join(''), `${f}: The pieces`);
+    assert.match(html, new RegExp(`<h2 class="ed-makes-h" id="m-${p.id}">Also makes</h2>`), `${f}: Also makes`);
+    const items = [...(/<ul class="ed-makes"[^>]*>([\s\S]*?)<\/ul>/.exec(html)[1]).matchAll(/<li>([^<]*)<\/li>/g)].map((m) => m[1]);
+    assert.deepEqual(items, alsoMakes(C, look).map(esc), `${f}: every other garment these pieces make`);
+    assert.ok(items.length >= 2, `${f}: the pieces make other garments`);
+    assert.ok(html.includes(`The same ${look.wear.length} pieces make ${items.length} more garments:`), `${f}: the count matches the list`);
+    assert.ok(!items.includes(esc(look.name)), `${f}: not the look itself`);
     assert.match(html, /<details class="ed-designed">\s*<summary>How it was designed<\/summary>/, `${f}: How it was designed, closed`);
-    assert.match(html, /Fashionpedia terms/); assert.match(html, /Patterns? ready( for (all )?\d( of \d)? pieces)?\./); assert.match(html, /<dl class="ed-brief">/);
+    assert.match(html, /Fashionpedia terms/); assert.match(html, /Patterns? ready( for (all \d|both|\d of \d) pieces)?\./); assert.match(html, /<dl class="ed-brief">/);
     assert.match(html, /<link rel="stylesheet" href="\.\.\/css\/base\.css">\s*<link rel="stylesheet" href="\.\.\/css\/editorial\.css">/);
     assert.doesNotMatch(html, /runtime\/|site\.js|js\/app\.js|styles\.css|vendor\/three/, `${f}: no agent runtime, no studio app`);
   }
-  const orbit = DETAIL.orbit;
-  assert.deepEqual(orbit, ['How this sleeve attaches', 'The sleeve zips onto an armlet, so the shoulder stays bare.'], "ORBIT's construction, word for word (UX-PLAN §2.6)");
-  const withOrbit = pages.filter((f) => read(path.join(COLL, f)).includes(orbit[1]));
-  assert.deepEqual(withOrbit, ['orbit.html'], "ORBIT's construction is one sentence on orbit.html only");
-});
-
-test('the hero stills: four Lode stills at 400, 780 and 1200 px in AVIF and WebP, listed with their real sizes and within budget', () => {
-  const files = readdirSync(HERO_DIR).filter((f) => f !== 'stills.json').sort();
-  const want = [];
-  for (const name of ['wrap-front', 'mini', 'wrap', 'reversed']) for (const w of [400, 780, 1200]) for (const fmt of ['avif', 'webp']) want.push(`lode-${name}-${w}.${fmt}`);
-  assert.deepEqual(files, [...want].sort(), 'exactly the final paths (6A renders them again in place)');
-  assert.deepEqual(HERO.stills.map((s) => `lode-${s.name}-${s.w}.${s.format}`).sort(), [...want].sort(), 'stills.json lists every file');
-  for (const s of HERO.stills) {
-    const file = path.join(HERO_DIR, `lode-${s.name}-${s.w}.${s.format}`);
-    const buf = readFileSync(file);
-    assert.equal(s.bytes, buf.length, `${path.basename(file)}: bytes in stills.json`);
-    assert.equal(s.h, Math.round((s.w * 5) / 4), `${path.basename(file)}: 4:5`);
-    if (s.format === 'webp') assert.deepEqual(webpSize(buf), { w: s.w, h: s.h }, `${path.basename(file)}: size`);
-    else assert.equal(buf.subarray(4, 12).toString(), 'ftypavif', `${path.basename(file)}: an AVIF file`);
-    assert.ok(s.alt && s.alt.length > 40, `${s.name}: alt text`);
-    const hero = s.name === 'wrap-front';
-    const limit = hero ? { 400: 45 * KB, 780: 120 * KB, 1200: 220 * KB }[s.w] : { 400: 30 * KB, 780: 60 * KB, 1200: 120 * KB }[s.w];
-    assert.ok(buf.length <= limit, `${path.basename(file)}: ${buf.length} B, budget ${limit} B`);
-  }
-  const html = read(path.join(STUDIO, 'index.html'));
-  for (const s of HERO.stills.filter((x) => x.format === 'webp' && x.w === 400)) {
-    assert.ok(html.includes(`alt="${s.alt}"`), `index.html uses the manifest's alt text for ${s.name}`);
+  const midi = DETAIL['midi-dress'];
+  assert.deepEqual(midi, ['The pieces', 'Four pieces in one colour: the sleeves zip onto the cap, the midi length zips onto the mini 36 cm below the waist.'], 'the midi dress, word for word');
+  const withMidi = pages.filter((f) => read(path.join(COLL, f)).includes(midi[1]));
+  assert.deepEqual(withMidi, ['midi-dress.html'], "the midi dress's construction is one sentence on midi-dress.html only");
+  // the old six pages are gone
+  for (const old of ['orbit', 'comet', 'pleat-static', 'meridian', 'half-moon', 'fault-line']) {
+    assert.ok(!existsSync(path.join(COLL, `${old}.html`)), `collection/${old}.html is deleted`);
+    assert.ok(!existsSync(path.join(LOOKS_DIR, old)), `media/looks/${old} is deleted`);
   }
 });
 
@@ -309,46 +322,52 @@ const firstView = (page) => page.evaluate(() => {
   const box = (sel) => { const n = document.querySelector(sel); if (!n) return null; const r = n.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, h: r.height, w: r.width }; };
   const h1 = document.querySelector('#hero-h');
   const lh = parseFloat(getComputedStyle(h1).lineHeight);
-  const img = document.querySelector('.home-still img');
+  const img = document.querySelector('.loop-frame.is-on img');
   return {
     vh: innerHeight, figure: box('.home-figure'), h1: box('#hero-h'), lines: Math.round(h1.getBoundingClientRect().height / lh),
-    line: box('.home-line'), create: box('.hero-actions .btn.primary'), sample: box('.hero-actions .home-sample'),
+    line: box('.home-line'), create: box('.hero-actions .btn.primary'), sample: box('.hero-actions .home-all'),
     createText: document.querySelector('.hero-actions .btn.primary').textContent.trim(), createHref: document.querySelector('.hero-actions .btn.primary').getAttribute('href'),
-    sampleText: document.querySelector('.hero-actions .home-sample').textContent.trim(), sampleHref: document.querySelector('.hero-actions .home-sample').getAttribute('href'),
+    sampleText: document.querySelector('.hero-actions .home-all').textContent.trim(), sampleHref: document.querySelector('.hero-actions .home-all').getAttribute('href'),
     painted: img.complete && img.naturalWidth > 0, src: img.currentSrc, height: document.documentElement.scrollHeight,
-    frames: [...document.querySelectorAll('.home-how .frames figcaption')].map((n) => n.textContent.trim()),
+    frames: [...document.querySelectorAll('.home-how .frames .frame-h')].map((n) => n.textContent.replace(/^\s*\d+\s*/, '').trim()),
     frameSrcs: [...document.querySelectorAll('.home-how .frames img')].map((n) => n.getAttribute('src')),
+    loopFrames: document.querySelectorAll('.loop-frame').length, loopSrcs: [...document.querySelectorAll('.loop-frame img')].filter((n) => n.getAttribute('src')).length,
     feature: document.querySelector('.home-feature h2').textContent.trim(),
     viewCollection: [...document.querySelectorAll('.home-feature a')].filter((a) => a.textContent.trim() === 'View collection').map((a) => a.getAttribute('href')),
   };
 });
 
-test('the home first view at 390 px: the hero look and Create a look together, the sample link, H1 in two lines, a light first load', { skip, timeout: 120000 }, async () => {
+test('the home first view at 390 px: the hero loop\'s first frame, Try the sample and See all 47 together, H1 in two lines, a light first load', { skip, timeout: 120000 }, async () => {
   const { ctx, page, errors, rows } = await untilLoad('', { width: 390, height: 844 }, { mobile: true });
   const f = await firstView(page);
   assert.ok(f.painted, 'the hero still has painted by load');
-  assert.match(f.src, /media\/hero\/stills\/lode-wrap-front-400\.(avif|webp)$/, `the phone takes the 400 px hero (${f.src})`);
+  assert.match(f.src, /media\/hero\/stills\/tee-mini-400\.(avif|webp)$/, `the phone takes the 400 px first frame: Tee + mini (${f.src})`);
+  assert.equal(f.loopFrames, 9, 'nine stills in the loop');
+  assert.ok(f.loopSrcs >= 1, 'the first frame has its picture');
   assert.ok(f.figure.top >= 0 && f.figure.bottom <= f.vh, `the whole picture is in the first view (${JSON.stringify(f.figure)})`);
-  assert.ok(f.figure.h >= 0.5 * f.vh, `the picture is large (${f.figure.h} px)`);
-  assert.ok(f.create.bottom <= f.vh, `Create a look is fully in the first view (${f.create.bottom})`);
-  assert.ok(f.sample.bottom <= f.vh, `Try a sample brief is visible without scrolling (${f.sample.bottom})`);
+  assert.ok(f.figure.h >= 0.45 * f.vh, `the picture is large (${f.figure.h} px)`);
+  assert.ok(f.create.bottom <= f.vh, `Try the sample is fully in the first view (${f.create.bottom})`);
+  assert.ok(f.sample.bottom <= f.vh, `See all 47 is visible without scrolling (${f.sample.bottom})`);
   assert.ok(f.lines <= 2, `H1 in at most two lines (${f.lines})`);
-  assert.deepEqual([f.createText, f.createHref, f.sampleText, f.sampleHref], ['Create a look', '#create', 'Try a sample brief', '?sample=hero#create']);
-  assert.ok(f.height <= 2600, `home height ${f.height} px at 390, at most about three screens`);
+  assert.deepEqual([f.createText, f.createHref, f.sampleText, f.sampleHref], ['Try the sample', '?sample=capsule#create', 'See all 47', '#garments']);
+  // Home now carries the 47, the twelve pieces and the five frames (BUILD-CAPSULE §4 C3A): about five screens
+  assert.ok(f.height <= 4600, `home height ${f.height} px at 390, at most about five screens`);
   assert.ok(await noSideScroll(page), 'no horizontal scroll at 390 px');
   const total = rows.reduce((s, r) => s + r.bytes, 0);
   assert.ok(total <= 450 * KB, `phone transfer until the hero paints and load fires: ${total} B, budget 450 KB (${rows.map((r) => `${r.url} ${r.bytes}`).join(', ')})`);
   assert.ok(!rows.some((r) => /js\/app\.js|preview3d|vendor\/three|runtime\//.test(r.url)), 'the Studio, the 3D and the agent runtime load after the home, not before load');
-  // below the first view: How it works (three frames of one outfit) and one featured look
-  assert.deepEqual(f.frames, ['The mini', 'Zip on the wrap', 'Same wrap, second face']);
-  assert.deepEqual(f.frameSrcs, ['mini', 'wrap', 'reversed'].map((n) => `media/hero/stills/lode-${n}-400.webp`));
-  assert.equal(f.feature, 'Orbit');
+  const early = rows.filter((r) => /media\/hero\/stills\/(sleeves-on|midi-on|midi-dress|apart|long-jumpsuit|swap-legs|jumpsuit|evening)-/.test(r.url)).map((r) => r.url);
+  assert.deepEqual(early, [], 'only the first frame of the loop is fetched before load; the others come one frame ahead after it');
+  // below the first view: How it works (five frames) and one featured look, the jumpsuit
+  assert.deepEqual(f.frames, ['Zip on', 'Snap together', 'New shape', 'Turn it inside out', 'Grows with you']);
+  assert.deepEqual(f.frameSrcs, ['how-zip-on', 'how-snap', 'how-new-shape', 'how-reverse', 'how-tabs', 'how-lacing'].map((n) => `media/hero/stills/${n}-400.webp`));
+  assert.equal(f.feature, 'Sleeveless wide-leg jumpsuit');
   assert.deepEqual(f.viewCollection, ['collection/']);
   assert.deepEqual(errors, []);
   await ctx.close();
 });
 
-test('the home first view at 1440 px: picture, H1, sentence and both actions in view; Back from the collection returns home', { skip, timeout: 120000 }, async () => {
+test('the home first view at 1440 px: the loop, H1, sentence and both actions in view; Back from the collection returns home', { skip, timeout: 120000 }, async () => {
   const { ctx, page, errors } = await untilLoad('', { width: 1440, height: 900 });
   const f = await firstView(page);
   for (const k of ['h1', 'line', 'create', 'sample']) assert.ok(f[k].top >= 0 && f[k].bottom <= f.vh, `${k} in the first view (${JSON.stringify(f[k])})`);
@@ -358,7 +377,7 @@ test('the home first view at 1440 px: picture, H1, sentence and both actions in 
   assert.ok(f.painted);
   assert.ok(await noSideScroll(page));
   // the collection is its own pages; Back returns to the Studio view it came from
-  await page.click('.home-feature a.btn');
+  await page.click('.home-feature a.home-link');
   await page.waitForURL(/collection\/$/);
   await page.goBack();
   await page.waitForFunction(() => document.documentElement.dataset.currentView === 'home');

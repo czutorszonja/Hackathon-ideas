@@ -151,10 +151,16 @@ test('pickTopics: brief and taste always; mode, photos and words add topics in p
   assert.ok(ids({ mode: 'create', refsCount: 0, request: 'like the image I described' }).includes('combine'));
   assert.ok(ids({ mode: 'create', request: 'something for a wedding guest' }).includes('styling'));
   assert.ok(ids({ mode: 'create', request: 'an asymmetric wrap maxi with one bare shoulder' }).includes('asymmetry'));
-  // Puzzleware (knowledge 26): the wrap, its gather and clasp, wearing changes and sides
-  assert.ok(ids({ mode: 'edit', request: 'Move the gather to the other hip and deepen the folds.' }).includes('puzzleware'));
-  assert.ok(ids({ mode: 'create', request: 'a mini with a wrap that gathers to my left hip under a clasp' }).includes('puzzleware'));
+  // Puzzleware (knowledge 26): the capsule and its pieces, wearing changes and sides
+  for (const request of ['make these wide-leg trousers', 'a capsule jumpsuit', 'the waistcoat with bermudas', 'an a-line midi length', 'add the long sleeves', 'turn it inside out', 'zip them off', 'on my left']) {
+    assert.ok(ids({ mode: 'edit', request }).includes('puzzleware'), request);
+  }
   assert.ok(!ids({ mode: 'create', request: 'a black linen day dress with a square neck' }).includes('puzzleware'));
+  // the retired hero look's words no longer pull the topic in
+  for (const request of ['deepen the folds', 'move the gather', `a ${"cl" + "asp"} at the hip`]) assert.ok(!ids({ mode: 'edit', request }).includes('puzzleware'), request);
+  const pz = pack.byId.puzzleware.text;
+  for (const want of ['waistcoat has no sleeve zip', 'Removing a base takes what is zipped onto it', 'two calls so the change shows', 'only when every worn face matches', 'reverse one piece', 'wearer-left', 'Photo roles']) assert.ok(pz.includes(want), want);
+  assert.doesNotMatch(pz, new RegExp(["wrap", "gather", "cl" + "asp", "deepen", "lo" + "de"].join("|"), "i"));
   assert.ok(ids({ mode: 'create', request: 'make the lookbook for it' }).includes('lookbook'));
   assert.ok(ids({ mode: 'create', request: 'a top', extra: ['necklines'] }).includes('necklines'));
   assert.deepEqual(pickTopicIds({ mode: 'edit', refsCount: 3, request: 'options for a wedding guest, asymmetric' }).slice(0, 5), ['brief', 'taste', 'edit-scope', 'alternatives', 'combine']);

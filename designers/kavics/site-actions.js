@@ -7,7 +7,7 @@
 // imports js/shop.js by the same URL index.html loads it from, so both use the same page
 // state. Operations return {ok: false, reason, field} when they refuse, and change nothing.
 import { App, BAND_IDS, GIRTH_LIMITS_CM, MAX_QUANTITY } from "./js/shop.js";
-import { PIECES, SHOP } from "./js/catalogue.js";
+import { PIECES } from "./js/catalogue.js";
 
 /**
  * Describes the shop's operations as actions the agents can call.
@@ -57,21 +57,21 @@ export class SiteActions {
         length: { type: "string", enum: options.lengths, description: "Length of a skirt length, trouser legs or sleeves." },
         neckline: { type: "string", enum: options.necklines, description: "Neckline of a bodice." },
         maxPriceGBP: { type: "number", minimum: 0, maximum: 10000, description: "Highest band price in GBP." },
-        print: { type: "string", enum: options.prints, description: SiteActions.printDescription(options) },
+        colour: { type: "string", enum: options.colours, description: SiteActions.colourDescription(options) },
       },
     };
   }
 
   /**
-   * Say what the print values mean on this site, so the model names fabrics rightly.
+   * Say what the colour values are on this site. Every piece is reversible, so a colour
+   * matches either face.
    *
    * :param options: The page's searchable values.
-   * :return: The description of the print criterion.
+   * :return: The description of the colour criterion.
    */
-  static printDescription(options) {
-    const labels = options.prints.map((print) => `${print} = ${options.printLabels[print]}`).join("; ");
-    const note = SHOP.printNote ? ` ${SHOP.printNote}` : "";
-    return `The finish of side 1, the statement face (side 2 is always plain): ${labels}.${note} Call a fabric by its face name from the results.`;
+  static colourDescription(options) {
+    const names = options.colours.map((c) => options.colourNames[c]).join(", ");
+    return `A face colour (${names}). Matches either face: every piece turns inside out.`;
   }
 
   /**

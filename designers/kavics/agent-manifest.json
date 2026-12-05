@@ -5,17 +5,17 @@
       "name": "kavics",
       "front_man": "kavics_assistant",
       "hocon": "./kavics.network.json",
-      "description": "Find Kavics's reversible mercury and pearl-holo pieces by kind, band, join or finish, check stock and prices in a fit band or made to measure, fill your bag and place a demo order.",
+      "description": "Find Kavics's reversible legs and skirt lengths for the SZUGAR capsule by length, shape, colour or band, check stock and prices in a fit band or made to measure, fill your bag and place a demo order.",
       "tags": [
         "agentified-website",
         "szugar-collective"
       ],
       "sample_queries": [
-        "Which Kavics bodices are in stock in band E, and what necklines do they have?",
-        "My waist is 92 cm and my hips 118. Which band am I in for shorts?",
-        "How much is the wide-leg trouser pair made to measure, and how long does it take?",
-        "Are the pearl holo bell sleeves in stock in band C, and what do they cost?",
-        "Add the pearl holo shorts base in band B to my bag.",
+        "Which trouser legs are in stock in band E, and what shapes are they?",
+        "My waist is 92 cm and my hips 118. Which band am I in for the legs?",
+        "How much are the wide legs made to measure, and how long do they take?",
+        "Is the midi length in stock in band C in camel, and what does it cost?",
+        "Add the ink slim ankle legs in band B to my bag.",
         "Can you post me fabric swatches first, or make a piece in a colour you don't list?"
       ]
     }

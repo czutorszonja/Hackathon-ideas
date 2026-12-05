@@ -514,7 +514,7 @@ test("a phone screen stays calm: the collective shows a few pieces per designer,
   const first = PRESETS[0];
   const def = `#presets [data-preset="${first.id}"]`;
   assert.equal(await page.getAttribute(def, "aria-pressed"), "true");
-  // a look's name in sentence case ("ORBIT" -> "Orbit"; 4B copy sweep, no all-caps label)
+  // a look's name in sentence case ("Tee + mini" stays; an all-caps name would not; 4B copy sweep)
   const sentence = (n) => (n === n.toUpperCase() ? n.charAt(0) + n.slice(1).toLowerCase() : n);
   assert.equal(await page.textContent(def), first.name ? sentence(first.name) : first.label);
   if (first.name && first.label && first.label.toLowerCase() !== first.name.toLowerCase()) assert.equal(await page.getAttribute(def, "aria-label"), `${sentence(first.name)}: ${first.label.toLowerCase()}`);

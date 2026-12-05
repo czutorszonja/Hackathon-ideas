@@ -1,39 +1,48 @@
-/* SZUGAR Studio: Home (#home), How it works (#how) and the footer (BUILD §7 3C, UX-PLAN §2.1, §2.5).
+/* SZUGAR Studio: Home (#home), How it works (#how) and the footer (BUILD-CAPSULE §4 C3A, UX-PLAN §2.1).
    Linked after styles.css. Base roles from css/base.css only: DM Sans, ivory ground, ink, the
-   stage's warm grey field behind every still so silver never sits on ivory. No shadows, frames,
+   stage's warm grey field behind every still (the field each was rendered on). No shadows, frames,
    badges or capitals on the pictures; the garment first, the next action second. */
 
-/* ---- the first view: the hero look full length, one sentence, two actions ---- */
+/* ---- the first view: the hero loop (nine stills, then the headline), the headline, two actions ---- */
 .home-hero { display: grid; grid-template-columns: minmax(0, 1fr); }
-.home-figure { margin: 0; background: var(--stage-field); overflow: hidden; }
-.home-still, .home-still img { display: block; width: 100%; height: 100%; }
-/* contain, on the same field the still was rendered on: crown to shoes always shows, whatever the
-   phone's proportions (a narrow band of field at the sides at most) */
-.home-still img { max-width: none; object-fit: contain; object-position: 50% 100%; color: var(--ink-2); font-size: var(--fs-small); }
+.home-figure { position: relative; margin: 0; background: var(--stage-field); overflow: hidden; }
+.loop-stage { position: relative; width: 100%; height: 100%; }
+/* every frame on the same field it was rendered on, contained: crown to shoes always shows */
+.loop-frame { position: absolute; inset: 0; display: block; opacity: 0; transition: opacity .45s ease; }
+.loop-frame.is-on { opacity: 1; }
+.loop-frame img { display: block; width: 100%; height: 100%; max-width: none; object-fit: contain; object-position: 50% 100%; color: var(--ink-2); font-size: var(--fs-small); }
+.loop-end { position: absolute; inset: 0; display: grid; place-content: center; margin: 0; padding: var(--space-5); background: var(--stage-field); color: var(--ink); font: var(--fw-display) clamp(2rem, 4.6vw, 3.75rem)/1.05 var(--font); letter-spacing: -.03em; text-align: center; opacity: 0; transition: opacity .45s ease; pointer-events: none; }
+.hero-loop.is-end .loop-end { opacity: 1; }
+.loop-bar { position: absolute; inset: 0 0 auto 0; display: flex; align-items: center; gap: var(--space-3); min-height: 44px; padding: var(--space-1) var(--space-2) 0 var(--space-4); font-size: var(--fs-small); color: var(--ink); }
+.loop-label { font-weight: 500; }
+.loop-count { color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.loop-toggle { margin-inline-start: auto; color: var(--ink); font-weight: 500; }
 .home-copy { display: grid; align-content: center; justify-items: start; min-width: 0; }
-.home-copy h1 { margin: 0; font: var(--fw-display) clamp(1.875rem, 3.75vw, 3.5rem)/1.06 var(--font); letter-spacing: -.025em; max-width: 22ch; text-wrap: balance; }
+.home-copy h1 { margin: 0; font: var(--fw-display) clamp(1.875rem, 3.9vw, 3.75rem)/1.04 var(--font); letter-spacing: -.03em; max-width: 14ch; text-wrap: balance; }
 .home-copy h1:focus { outline: none; }
-.home-line { margin: 0; font-size: var(--fs-sub); line-height: 1.45; color: var(--ink-2); max-width: 34ch; }
+.home-line { margin: 0; font-size: var(--fs-sub); line-height: 1.45; color: var(--ink-2); max-width: 36ch; }
 .hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
-.hero-actions .home-sample { background: none; }
+.hero-actions .home-all { background: none; }
+@media (prefers-reduced-motion: reduce) { .loop-frame, .loop-end { transition: none; } }
 
-/* phones: header 52 + picture 56svh + words + Create a look + the sample link, all in 844 */
+/* phones: header 52 + picture 50svh + headline + sub-line + Try the sample + See all 47, all in 844 */
 @media (max-width: 819px) {
-  .home-figure { height: 56svh; min-height: 300px; }
+  .home-figure { height: 50svh; min-height: 300px; }
   .home-copy { gap: var(--space-3); padding: var(--space-4) 16px var(--space-2); }
+  .home-copy h1 { font-size: 2rem; }
+  .home-line { font-size: var(--fs-body); }
   .hero-actions { width: 100%; flex-direction: column; align-items: stretch; gap: 0; margin-top: var(--space-1); }
   .hero-actions .btn.primary { width: 100%; }
   /* the second action is a plain text link on a phone, under the one filled button */
-  .hero-actions .home-sample { align-self: center; border-color: transparent; background: none; text-decoration: underline; text-underline-offset: 4px; }
-  .hero-actions .home-sample:hover { background: none; text-decoration-thickness: 2px; }
+  .hero-actions .home-all { align-self: center; border-color: transparent; background: none; text-decoration: underline; text-underline-offset: 4px; }
+  .hero-actions .home-all:hover { background: none; text-decoration-thickness: 2px; }
 }
-/* short phones (667 px): a little less picture, so both actions stay in the first view */
 @media (max-width: 819px) and (max-height: 720px) {
-  .home-figure { height: 50svh; }
+  .home-figure { height: 44svh; }
   .home-copy { gap: var(--space-2); padding-top: var(--space-3); }
 }
 
-/* desktop: the picture is the left column, full height under the header; the words beside it */
+/* desktop: the loop is the left column, full height under the header; the words beside it */
 @media (min-width: 820px) {
   .home-hero { grid-template-columns: auto minmax(0, 1fr); min-height: calc(100svh - var(--head-h)); }
   .home-figure { height: calc(100svh - var(--head-h)); min-height: 520px; max-height: 1100px; aspect-ratio: 4 / 5; }
@@ -42,47 +51,110 @@
   .hero-actions .btn { padding-inline: 26px; }
 }
 
-/* ---- How it works: three frames of the same outfit, one camera ---- */
-.home-how { padding-block: var(--space-7) var(--space-6); }
+/* ---- section heads ---- */
+.home-head { display: grid; gap: var(--space-2); margin-bottom: var(--space-5); }
+.home-head h2 { margin: 0; }
+.home-head p { margin: 0; max-width: 52ch; color: var(--ink-2); }
+.home-link { display: inline-flex; align-items: center; min-height: 44px; font-weight: 500; }
+
+/* ---- the 47: a 6 x 8 table, tops down the side, lowers across the top ---- */
+.home-grid { padding-block: var(--space-7) var(--space-6); scroll-margin-top: calc(var(--head-h) + 8px); }
+.g47-wrap { overflow-x: auto; }
+.g47 { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 3px; margin-inline: -3px; }
+.g47 th, .g47 td { padding: 0; vertical-align: top; font-weight: inherit; text-align: start; }
+.g47-corner { vertical-align: middle !important; }
+.g47-corner span { display: block; font-size: var(--fs-small); font-weight: 600; line-height: 1.2; color: var(--ink); text-align: center; }
+.g47-cell { display: grid; gap: var(--space-1); width: 100%; margin: 0; padding: 0; border: 0; border-radius: 6px; background: none; color: var(--ink); font: inherit; text-align: start; cursor: pointer; }
+.g47-cell img { display: block; width: 100%; height: auto; aspect-ratio: 2 / 3; border-radius: 6px; background: var(--stage-field); }
+.g47 th .g47-cell img { background: var(--ground-2); }
+.g47-name { font-size: .75rem; line-height: 1.25; color: var(--ink-2); }
+.g47 th .g47-name { font-weight: 600; color: var(--ink); }
+.g47-cell:hover img { outline: 1px solid var(--line-strong); outline-offset: 1px; }
+.g47-cell[aria-pressed="true"] img { outline: 2px solid var(--ink); outline-offset: 1px; }
+.g47-cell[aria-pressed="true"] .g47-name { color: var(--ink); font-weight: 600; }
+.g47-panel { display: grid; gap: var(--space-2); padding: var(--space-4); border: 1px solid var(--line); border-radius: var(--r-card); background: var(--surface); }
+.g47-panel[hidden] { display: none; }
+.g47-panel-name { margin: 0; font-size: var(--fs-sub); font-weight: 600; }
+.g47-panel-pieces { display: grid; gap: var(--space-1); margin: 0; padding: 0; list-style: none; }
+.g47-panel-pieces li { display: flex; align-items: center; gap: var(--space-2); }
+.g47-panel-close { justify-self: start; padding-inline: 0; color: var(--ink-2); }
+.dot { flex: none; width: 14px; height: 14px; border-radius: 50%; border: 1px solid rgba(23, 22, 26, .25); }
+.dot--pearl { background: #E6E3DE; } .dot--ink { background: #16181C; } .dot--camel { background: #A47B52; } .dot--oxblood { background: #581213; }
+@media (max-width: 819px) {
+  /* a phone: pictures only, the names stay for screen readers and in the panel a tap opens */
+  .g47-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .g47 { border-spacing: 2px; margin-inline: -2px; }
+  .g47-cell img { border-radius: 4px; }
+  .g47-corner span { font-size: .6875rem; }
+  .g47-panel { position: sticky; bottom: var(--space-3); margin-top: var(--space-3); box-shadow: 0 6px 24px rgba(23, 22, 26, .14); }
+}
+@media (min-width: 820px) {
+  .home-grid { display: grid; grid-template-columns: minmax(220px, 1fr) minmax(0, 3.4fr); grid-template-rows: auto 1fr; column-gap: var(--space-7); padding-block: var(--space-8) var(--space-7); }
+  .home-grid > .home-head { grid-column: 1; grid-row: 1; align-self: start; }
+  .home-grid > .g47-wrap { grid-column: 2; grid-row: 1 / span 2; }
+  .home-grid > .g47-panel { grid-column: 1; grid-row: 2; align-self: start; position: sticky; top: calc(var(--head-h) + var(--space-5)); }
+}
+
+/* ---- the twelve pieces, laid flat at one scale ---- */
+.home-pieces { padding-block: var(--space-6); border-top: 1px solid var(--line); }
+.flat { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4) var(--space-3); margin: 0; padding: 0; list-style: none; }
+.flat-piece { display: grid; align-content: start; gap: 2px; min-width: 0; }
+.flat-piece img { display: block; width: 100%; height: auto; margin-bottom: var(--space-2); border-radius: var(--r-control); background: var(--ground-2); }
+.flat-piece p { margin: 0; font-size: var(--fs-small); line-height: 1.3; }
+.flat-name { font-weight: 600; }
+.flat-meta, .flat-zip { color: var(--ink-2); }
+.flat-zip { font-size: .8125rem !important; }
+@media (min-width: 600px) { .flat { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (min-width: 1000px) { .flat { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--space-6) var(--space-4); } .home-pieces { padding-block: var(--space-8) var(--space-7); } }
+
+/* ---- How it works: five frames, each with its zip in sight ---- */
+.home-how { padding-block: var(--space-7) var(--space-6); border-top: 1px solid var(--line); }
 .home-how-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-2) var(--space-5); margin-bottom: var(--space-4); }
 .home-how-head h2 { margin: 0; }
-.home-link { display: inline-flex; align-items: center; min-height: 44px; font-weight: 500; }
-.frames { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); list-style: none; margin: 0; padding: 0; }
-.frames figure { margin: 0; display: grid; gap: var(--space-2); }
+.frames { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-5) var(--space-3); list-style: none; margin: 0; padding: 0; }
+.frames > li:last-child { grid-column: span 2; }
+.frames figure { margin: 0; display: grid; gap: var(--space-2); align-content: start; }
+.frame-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
 .frames picture, .frames img { display: block; width: 100%; }
 .frames img { aspect-ratio: 4 / 5; height: auto; object-fit: cover; border-radius: var(--r-control); background: var(--stage-field); color: var(--ink-2); font-size: var(--fs-small); }
-.frames figcaption { font-size: var(--fs-small); font-weight: 500; line-height: 1.3; color: var(--ink); }
+.frames figcaption { display: grid; gap: 2px; }
+.frame-h { margin: 0; font-size: var(--fs-body); font-weight: 600; line-height: 1.3; }
+.frame-n { display: inline-block; min-width: 1.4em; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.frames figcaption p { margin: 0; font-size: var(--fs-small); line-height: 1.4; color: var(--ink-2); }
 @media (min-width: 820px) {
   .home-how { padding-block: var(--space-8) var(--space-7); }
-  .frames { gap: var(--space-4); }
-  .frames figcaption { font-size: var(--fs-body); }
+  .frames { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--space-4); }
+  .frame-pair { gap: var(--space-4); }
 }
 
 /* ---- one featured look from the collection ---- */
 .home-feature { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: var(--space-4); align-items: center; padding-block: var(--space-5) var(--space-7); border-top: 1px solid var(--line); }
 .feature-img { display: block; }
-.feature-img img { display: block; width: 100%; height: auto; border-radius: var(--r-control); }
+.feature-img img { display: block; width: 100%; height: auto; border-radius: var(--r-control); background: var(--stage-field); }
 .feature-copy { display: grid; justify-items: start; gap: var(--space-3); min-width: 0; }
 .feature-copy h2 { margin: 0; }
 .feature-copy p { margin: 0; color: var(--ink-2); max-width: 40ch; }
+.feature-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-5); }
 @media (min-width: 820px) {
   .home-feature { grid-template-columns: 300px minmax(0, 1fr); gap: var(--space-7); padding-block: var(--space-7) var(--space-8); }
 }
 
-/* ---- How it works (#how): the same three frames, larger ---- */
+/* ---- How it works (#how): the same five frames, larger, each with its sentence ---- */
 .view-how .how { display: grid; gap: var(--space-5); padding-block: var(--space-6) var(--space-7); }
 .view-how .how h1 { margin: 0; font: var(--fw-display) var(--fs-display)/1.1 var(--font); letter-spacing: -.02em; }
 .view-how .how h1:focus { outline: none; }
+.how-lede { margin: 0; max-width: 58ch; font-size: var(--fs-sub); line-height: 1.45; color: var(--ink-2); }
 .how-go { margin: 0; }
+.frames-how .frame-h { font-size: var(--fs-sub); }
+.frames-how figcaption p { font-size: var(--fs-body); max-width: 44ch; }
 @media (max-width: 819px) {
-  /* a phone: one frame per row, the caption beside it, so each picture stays large enough to read */
-  .frames-how { grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
-  .frames-how figure { grid-template-columns: 52% minmax(0, 1fr); align-items: end; gap: var(--space-4); }
-  .frames-how figcaption { font-size: var(--fs-sub); padding-bottom: var(--space-2); }
+  .frames-how { grid-template-columns: minmax(0, 1fr); gap: var(--space-6); }
+  .frames-how > li:last-child { grid-column: auto; }
   .how-go .btn { width: 100%; }
 }
 @media (min-width: 820px) {
-  .frames-how figcaption { font-size: var(--fs-sub); }
+  .frames-how { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-7) var(--space-5); }
+  .frames-how > li:last-child { grid-column: span 2; }
 }
 
 /* ---- the footer: on pale stone, small type, every link a full target ---- */

@@ -13,10 +13,12 @@ import { MODULES, KINDS } from "./js/garments/index.js";
 import { COLLECTIVE, SIDE1_PRINTS, PRESETS } from "./js/config.js";
 import { COLOUR_IDS, MODES, SCOPES, DESIGN_MAX_CHARS } from "./js/design-spec.js";
 
-// The ready-made looks of this release (final plan section 11). change_outfit accepts these and
-// every preset config.js has, the legacy ones included; usePreset refuses an id config.js lacks.
-const DESIGNED_PRESETS = ["orbit", "comet", "pleat-static", "meridian", "half-moon", "fault-line"];
-export const PRESET_IDS = [...new Set([...PRESETS.map((p) => p.id), ...DESIGNED_PRESETS])];
+// The six capsule looks (BUILD-CAPSULE §1.7, K10), in capsule.js CAPSULE_LOOKS order; config.js
+// PRESETS opens with the same ids. change_outfit's preset enum is these, then config.js's legacy
+// outfits (marked legacy); page.usePreset dresses the sample figure in a capsule look and refuses an
+// id it does not know. The retired designed looks are not offered.
+export const DESIGNED_PRESETS = Object.freeze(["tee-mini", "midi-dress", "evening", "trousers", "jumpsuit", "bermudas"]);
+export const PRESET_IDS = [...new Set([...DESIGNED_PRESETS, ...PRESETS.filter((p) => p.legacy).map((p) => p.id)])];
 // The page the actions drive unless a builder is given another (SiteActions.tools).
 const APP_PAGE = () => App.page;
 // The stage's angles and materials (BUILD C1); display (luxe or workshop) stays a page control.

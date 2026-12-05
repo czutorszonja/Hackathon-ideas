@@ -3,8 +3,9 @@
 // options strip, Lookbook), in light and dark, with reduced motion respected; every control has a
 // name and works from the keyboard; the tray takes 3 photos and refuses a 4th; the look card after
 // a scripted makeDesign, and without WebGL; the options strip and Develop this; the Lookbook's five
-// shots, Escape and focus; the capsule lookbook; ?look=<id>; and the home contract (BUILD §7 3C: the Lode picture, the
-// H1, Create a look and Try a sample brief, How it works, one featured look, the credits). The photos here are plain colour squares made by the
+// shots, Escape and focus; the capsule lookbook; ?look=<id>; and the home contract (BUILD-CAPSULE §4 C3A: the hero loop,
+// the H1, Try the sample and See all 47, the 47, the twelve pieces, How it works in five frames, the jumpsuit, the
+// credits). The photos here are plain colour squares made by the
 // test: no reference photos are used.
 // Skipped where Playwright or its Chromium is not installed.
 // Run from the repository root: node --test "studio/tests/*.test.mjs"
@@ -116,38 +117,59 @@ const openHow = (page) => page.evaluate(() => { const d = document.querySelector
 
 // ---------------------------------------------------------------------------
 
-test("the home follows BUILD §7 3C: the Lode picture, the H1, Create a look and Try a sample brief, How it works, one featured look, no chapters", async () => {
+test("the home follows BUILD-CAPSULE §4 C3A: the hero loop, the H1, Try the sample and See all 47, the 47, the 12 pieces, five frames, the jumpsuit, no chapters", async () => {
   const html = await readFile(path.join(STUDIO_DIR, "index.html"), "utf8");
   assert.doesNotMatch(html, /hero-film|film-video|class="film"/, "no hero film, its script or its poster");
-  const pic = /<picture class="home-still">([\s\S]*?)<\/picture>/.exec(html);
-  assert.ok(pic, "the hero <picture class=\"home-still\">");
-  assert.match(pic[1], /<source type="image\/avif" srcset="media\/hero\/stills\/lode-wrap-front-400\.avif 400w, media\/hero\/stills\/lode-wrap-front-780\.avif 780w, media\/hero\/stills\/lode-wrap-front-1200\.avif 1200w"/);
-  const img = /<img [^>]*>/.exec(pic[1])[0];
-  for (const want of [/src="media\/hero\/stills\/lode-wrap-front-780\.webp"/, /lode-wrap-front-400\.webp 400w/, /width="1200"/, /height="1500"/, /fetchpriority="high"/, /alt="Lode, full length[^"]+"/]) assert.match(img, want);
-  assert.match(html, /<link rel="preload" as="image" type="image\/avif" imagesrcset="media\/hero\/stills\/lode-wrap-front-400\.avif 400w[^"]*"[^>]*fetchpriority="high"/);
+  assert.doesNotMatch(html, /media\/hero\/stills\/lode-|Lode/, "no Lode still, preload or words");
+  // the hero loop: nine pictures, the first in the markup with its AVIF and WebP, the rest fetched later
+  const loop = /<figure class="home-figure hero-loop" id="hero-loop"[\s\S]*?<\/figure>/.exec(html);
+  assert.ok(loop, "the hero loop <figure>");
+  const frames = [...loop[0].matchAll(/<picture class="loop-frame[^"]*" data-label="([^"]+)"[^>]*>([\s\S]*?)<\/picture>/g)];
+  assert.deepEqual(frames.map((m) => m[1]), ["Tee + mini", "Long sleeves zip on", "The midi length zips on", "Long-sleeve midi dress", "Pieces apart", "Long-sleeve jumpsuit", "Wide legs zip on", "Sleeveless wide-leg jumpsuit", "Waistcoat + pencil skirt"]);
+  assert.match(frames[0][2], /<source type="image\/avif" srcset="media\/hero\/stills\/tee-mini-400\.avif 400w, media\/hero\/stills\/tee-mini-780\.avif 780w, media\/hero\/stills\/tee-mini-1200\.avif 1200w"/);
+  const img = /<img [^>]*>/.exec(frames[0][2])[0];
+  for (const want of [/src="media\/hero\/stills\/tee-mini-780\.webp"/, /tee-mini-400\.webp 400w/, /width="1200"/, /height="1500"/, /fetchpriority="high"/, /alt="Tee \+ mini: the Pearl crew top over the Ink mini[^"]*"/]) assert.match(img, want);
+  for (const m of frames.slice(1)) {
+    assert.doesNotMatch(m[2], /\ssrc(set)?="/, `${m[1]}: fetched by js/views.js after load (data-src), not by the markup`);
+    assert.match(m[2], /data-src="media\/hero\/stills\/[a-z-]+-780\.webp"/, m[1]);
+  }
+  assert.match(loop[0], /<p class="loop-end" aria-hidden="true">12 pieces\.<br>47 garments\.<\/p>/, "the loop ends on the headline");
+  assert.match(loop[0], /<button type="button" class="loop-toggle linklike" hidden aria-controls="hero-loop">Pause<\/button>/, "a Pause button (shown by js/views.js)");
+  assert.match(html, /<link rel="preload" as="image" type="image\/avif" imagesrcset="media\/hero\/stills\/tee-mini-400\.avif 400w[^"]*"[^>]*fetchpriority="high"/);
   assert.match(html, /<link rel="stylesheet" href="styles\.css">\s*<link rel="stylesheet" href="css\/home\.css">/, "css/home.css right after styles.css");
   // the Studio itself (js/app.js) is no longer a script of the page: js/views.js imports it when it
   // is needed (BUILD 2C step 2, lazy boot); the chapters and their script are gone
   assert.doesNotMatch(html, /src="js\/app\.js"/, "js/app.js is imported by js/views.js, not loaded by the page");
   assert.doesNotMatch(html, /editorial\.(js|css)|id="chapters"|data-editorial/, "no editorial chapters");
   assert.match(html, /<script type="module" src="js\/views\.js"><\/script>/);
-  assert.match(html, /<h1 id="hero-h" data-view-heading>Design a look\. Change how it’s worn\.<\/h1>/);
-  assert.match(html, /<p class="home-line">Create it on the figure, then zip pieces on, off or inside out\.<\/p>/);
-  assert.match(html, /<div class="hero-actions">\s*<a class="btn primary" href="#create" data-to-brief>Create a look<\/a>\s*<a class="btn ghost home-sample" href="\?sample=hero#create">Try a sample brief<\/a>/);
-  // How it works on the home: three frames of the same outfit, one link
+  assert.match(html, /<h1 id="hero-h" data-view-heading>12 pieces\. 47 garments\.<\/h1>/);
+  assert.match(html, /<p class="home-line">Everyday pieces that zip and snap together\. Take off a length, zip on a new shape\. Every piece turns inside out to a second colour\.<\/p>/);
+  assert.match(html, /<div class="hero-actions">\s*<a class="btn primary home-sample" href="\?sample=capsule#create">Try the sample<\/a>\s*<a class="btn ghost home-all" href="#garments">See all 47<\/a>/);
+  // the 47 (built by scripts/build-collection.mjs between its markers) and the panel a tap fills
+  const grid = /<section class="home-grid wrap" id="garments"[\s\S]*?<\/section>/.exec(html)[0];
+  assert.match(grid, /<!-- capsule-grid:start -->[\s\S]*<table class="g47">[\s\S]*<!-- capsule-grid:end -->/);
+  assert.equal((grid.match(/<button type="button" class="g47-cell"/g) || []).length, 47);
+  assert.match(grid, /<div class="g47-panel" id="g47-panel" aria-live="polite" hidden>/);
+  // the twelve pieces laid flat
+  const flat = /<section class="home-pieces wrap"[\s\S]*?<\/section>/.exec(html)[0];
+  assert.match(flat, /<h2 id="pieces-flat-h">The 12 pieces<\/h2>/);
+  assert.equal((flat.match(/<li class="flat-piece"/g) || []).length, 12);
+  // How it works on the home: five frames, one link to all five
   const how = /<section class="home-how[\s\S]*?<\/section>/.exec(html)[0];
-  assert.deepEqual([...how.matchAll(/<figcaption>([^<]+)<\/figcaption>/g)].map((m) => m[1]), ["The mini", "Zip on the wrap", "Same wrap, second face"]);
-  assert.match(how, /<a class="home-link" href="\?sample=hero#create">Try it on the figure<\/a>/);
-  // one featured look and View collection
+  assert.deepEqual([...how.matchAll(/<h3 class="frame-h"><span class="frame-n">\d<\/span> ([^<]+)<\/h3>/g)].map((m) => m[1]), ["Zip on", "Snap together", "New shape", "Turn it inside out", "Grows with you"]);
+  assert.match(how, /<a class="home-link" href="#how">All five steps<\/a>/);
+  // one featured look, the jumpsuit, and View collection
   const feature = /<section class="home-feature[\s\S]*?<\/section>/.exec(html)[0];
-  assert.match(feature, /<h2 id="feature-h">Orbit<\/h2>/);
-  assert.match(feature, /<a class="btn ghost" href="collection\/">View collection<\/a>/);
-  // the #how view: one heading, the same three frames, one primary action
-  const hv = /<div class="view view-how"[\s\S]*?<\/div>/.exec(html)[0];
-  assert.match(hv, /<h1 id="how-h" data-view-heading>Same outfit, three ways<\/h1>/);
-  assert.equal((hv.match(/<figure>/g) || []).length, 3);
-  assert.match(hv, /<a class="btn primary" href="\?sample=hero#create">Try it on the figure<\/a>/);
-  assert.doesNotMatch(hv, /<p>(?!<a)[^<]{40,}/, "no paragraphs on How it works");
+  assert.match(feature, /<h2 id="feature-h">Sleeveless wide-leg jumpsuit<\/h2>/);
+  assert.match(feature, /<a class="btn ghost" href="collection\/jumpsuit\.html">Open the jumpsuit<\/a><a class="home-link" href="collection\/">View collection<\/a>/);
+  // the #how view: one heading, the five frames (the last two close-ups side by side), one primary action
+  const hv = /<div class="view view-how"[\s\S]*?<\/div>\s*\n\s*<!-- Ask/.exec(html)[0];
+  assert.match(hv, /<h1 id="how-h" data-view-heading>How it works<\/h1>/);
+  assert.equal((hv.match(/<figure>/g) || []).length, 5);
+  assert.deepEqual([...hv.matchAll(/<h2 class="frame-h"><span class="frame-n">\d<\/span> ([^<]+)<\/h2>/g)].map((m) => m[1]), ["Zip on", "Snap together", "New shape", "Turn it inside out", "Grows with you"]);
+  assert.match(hv, /<div class="frame-pair"><picture>[\s\S]*?how-tabs-400\.webp[\s\S]*?<\/picture><picture>[\s\S]*?how-lacing-400\.webp/, "the waist tab close-up with the lacing close-up beside it");
+  assert.match(hv, /Grows with you<\/h2><p>Each side takes in or lets out 5 cm/);
+  assert.match(hv, /<a class="btn primary" href="\?sample=capsule#create">Try the sample<\/a>/);
   // what the home no longer carries (UX-PLAN package B task 3)
   for (const gone of [/class="eyebrow/, /class="promises/, /class="bands"/, /class="signoff/, /footer-stamp/, /footer-motto/, /Puzzleware in four moves/, /hero-privacy/]) assert.doesNotMatch(html, gone);
   assert.match(html, /id="knowledge-credits">Design method and vocabulary adapted from Pattern Making Skill \(MIT\)[^<]*<a href="skills\/ATTRIBUTION\.md">/);

@@ -3,13 +3,15 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { planShots, movementFrames, MOVEMENT_FRAMES } from '../js/lookbook-plan.js';
 import { signature } from '../js/design-spec.js';
-import { PLAN_LOOKS, exampleLooks } from './helpers/silhouette.mjs';
-import { PRESETS } from '../js/config.js';
+import { PLAN_LOOKS, RULE_LOOKS, exampleLooks } from './helpers/silhouette.mjs';
 
-// the rules are checked on the six example looks as they are on the site (config.js PRESETS)
+// The planner's general rules are checked on the six pre-capsule example looks (helpers/silhouette.mjs
+// RULE_LOOKS: a high-low back, a godet flare, armlet sleeves, a wrap, a deep back), the cases the rules
+// were written for; the site's own looks are now the capsule's (BUILD-CAPSULE §1.7), planned by
+// capsuleShots and checked in the tests at the end.
 const look = (id, { keepLookbook = false } = {}) => {
-  const p = PRESETS.find((x) => x.id === id);
-  const l = { id, pieces: p.modules, lookbook: p.lookbook };
+  const p = RULE_LOOKS.find((x) => x.id === id);
+  const l = { id, pieces: p.pieces, lookbook: p.lookbook };
   return keepLookbook ? l : { pieces: l.pieces };
 };
 const detailOf = (shots) => shots.find((s) => s.id === 'detail');
@@ -135,4 +137,33 @@ test('a capsule look (no Lode lookbook any more): the five shots, one signature,
   // the editorial pose by default; a shot that names its own pose (the stage's) keeps it
   assert.notDeepEqual(shotPose({ id: 'front', yawDeg: 0 }), { armAngleDeg: ARM_ANGLE_DEG, armFwdDeg: 0 });
   assert.deepEqual(shotPose({ id: 'front', yawDeg: 0, pose: { armAngleDeg: ARM_ANGLE_DEG, armFwdDeg: 0 } }), { armAngleDeg: ARM_ANGLE_DEG, armFwdDeg: 0 });
+});
+
+test('the six capsule looks (config.js PRESETS): front, back, three-quarter, Pieces apart and a walk or turn, on the stage field and the clay figure', async () => {
+  const { PRESETS } = await import('../js/config.js');
+  const { capsuleUids, editorialStyle, CAPSULE_FIELD, FORM_TONES } = await import('../js/lookbook-plan.js');
+  const six = PRESETS.filter((p) => !p.legacy);
+  assert.equal(six.length, 6);
+  for (const p of six) {
+    const uids = capsuleUids(p);
+    assert.ok(uids && uids.length === p.modules.length, `${p.id}: every module is a capsule piece`);
+    const shots = planShots(p);
+    assert.deepEqual(shots.map((s) => s.id), ['front', 'back', 'side', 'detail', 'movement'], p.id);
+    assert.deepEqual(shots.map((s) => s.label).slice(0, 4), ['Front', 'Back', 'Three-quarter', 'Pieces apart'], p.id);
+    assert.equal(shots[2].yawDeg, 35, `${p.id}: three-quarter`);
+    const d = detailOf(shots);
+    assert.equal(d.apart, true, `${p.id}: the detail is the pieces unzipped`);
+    assert.match(d.caption, new RegExp(`The same ${uids.length} pieces unzipped`), p.id);
+    const legs = uids.some((u) => ['n-midi', 'n-knee', 'n-trouser', 'n-wide'].includes(u));
+    assert.equal(movementOf(shots).motion, legs ? 'walk' : 'turn', p.id);
+    assert.equal(new Set(shots.map((s) => s.signature)).size, 1, `${p.id}: one signature`);
+    for (const s of shots) assert.ok(!/clasp|wrap|lode|orbit/i.test(`${s.label} ${s.caption}`), `${p.id} ${s.id}: no Lode or ORBIT words`);
+    const style = editorialStyle(p);
+    assert.deepEqual(style.field, CAPSULE_FIELD, `${p.id}: the stage field`);
+    assert.equal(style.mannequinTone, FORM_TONES.plaster, `${p.id}: the clay figure`);
+  }
+  assert.deepEqual(CAPSULE_FIELD, ['#CFC9BF', '#B9B2A7'], 'base.css --stage and --stage-2');
+  assert.equal(FORM_TONES.plaster, '#7E6A5E', 'the medium clay mannequin (BUILD-CAPSULE §1.2)');
+  // a look with a piece outside the capsule is planned by the general rules
+  assert.equal(capsuleUids({ modules: [{ kind: 'bodice', cut: { body: { length: 'crop' } } }] }), null);
 });

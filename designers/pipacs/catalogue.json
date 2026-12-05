@@ -2,442 +2,15 @@
   "designer": {
     "id": "pipacs",
     "name": "SZUGAR × Pipacs",
-    "tagline": "Liquid chrome pieces that reverse to signal red.",
+    "tagline": "Extra sleeves for the SZUGAR capsule. Zip them onto your crew top.",
     "origin": "Budapest and London",
     "network": "pipacs"
   },
   "standardVersion": "0.2",
   "pieces": [
     {
-      "id": "pip-thorn-skirt-base",
-      "name": "Liquid thorn mini skirt base",
-      "kind": "skirt-base",
-      "options": {},
-      "faces": {
-        "side1": {
-          "name": "Liquid thorn",
-          "print": "thorn",
-          "colors": [
-            "#ADB1B6",
-            "#EEF1F4",
-            "#B3122B",
-            "#2A2F37",
-            "#FFFFFF"
-          ]
-        },
-        "side2": {
-          "name": "Signal red",
-          "print": "plain",
-          "colors": [
-            "#B3122B"
-          ]
-        }
-      },
-      "bands": {
-        "A": {
-          "stock": 2,
-          "priceGBP": 165
-        },
-        "B": {
-          "stock": 4,
-          "priceGBP": 165
-        },
-        "C": {
-          "stock": 3,
-          "priceGBP": 165
-        },
-        "D": {
-          "stock": 2,
-          "priceGBP": 165
-        },
-        "E": {
-          "stock": 1,
-          "priceGBP": 165
-        },
-        "F": {
-          "stock": 1,
-          "priceGBP": 165
-        }
-      },
-      "madeToMeasure": {
-        "priceGBP": 205,
-        "weeks": 2
-      },
-      "description": "A mini that is a whole skirt on its own. Button tabs at both hips take it in by up to 10 cm, and a zip at the hem takes any SZUGAR skirt length.",
-      "image": "brand/pieces/pip-thorn-skirt-base-400.webp",
-      "imageAlt": "Liquid thorn mini skirt base on the SZUGAR standard figure, front view."
-    },
-    {
-      "id": "pip-thorn-maxi-length",
-      "name": "Liquid thorn column maxi length",
-      "kind": "skirt-length",
-      "options": {
-        "length": "maxi",
-        "shape": "straight"
-      },
-      "faces": {
-        "side1": {
-          "name": "Liquid thorn",
-          "print": "thorn",
-          "colors": [
-            "#ADB1B6",
-            "#EEF1F4",
-            "#B3122B",
-            "#2A2F37",
-            "#FFFFFF"
-          ]
-        },
-        "side2": {
-          "name": "Graphite",
-          "print": "plain",
-          "colors": [
-            "#2E333B"
-          ]
-        }
-      },
-      "bands": {
-        "A": {
-          "stock": 1,
-          "priceGBP": 128
-        },
-        "B": {
-          "stock": 3,
-          "priceGBP": 128
-        },
-        "C": {
-          "stock": 2,
-          "priceGBP": 128
-        },
-        "D": {
-          "stock": 0,
-          "priceGBP": 128
-        },
-        "E": {
-          "stock": 1,
-          "priceGBP": 128
-        },
-        "F": {
-          "stock": 1,
-          "priceGBP": 128
-        }
-      },
-      "madeToMeasure": {
-        "priceGBP": 168,
-        "weeks": 3
-      },
-      "description": "Zips on to make a straight column to the floor, with chrome tendrils running the full length and a deep hem you can let down.",
-      "image": "brand/pieces/pip-thorn-maxi-length-400.webp",
-      "imageAlt": "Liquid thorn column maxi length on the SZUGAR standard figure, front view, zipped onto a plain graphite skirt base."
-    },
-    {
-      "id": "pip-chrome-midi-length",
-      "name": "Liquid chrome straight midi length",
-      "kind": "skirt-length",
-      "options": {
-        "length": "midi",
-        "shape": "straight"
-      },
-      "faces": {
-        "side1": {
-          "name": "Liquid chrome",
-          "print": "chrome",
-          "colors": [
-            "#C9CED6",
-            "#F4F6F8",
-            "#B3122B",
-            "#2A2F37",
-            "#FFFFFF"
-          ]
-        },
-        "side2": {
-          "name": "Black",
-          "print": "plain",
-          "colors": [
-            "#16181C"
-          ]
-        }
-      },
-      "bands": {
-        "A": {
-          "stock": 2,
-          "priceGBP": 98
-        },
-        "B": {
-          "stock": 2,
-          "priceGBP": 98
-        },
-        "C": {
-          "stock": 4,
-          "priceGBP": 98
-        },
-        "D": {
-          "stock": 3,
-          "priceGBP": 98
-        },
-        "E": {
-          "stock": 2,
-          "priceGBP": 98
-        },
-        "F": {
-          "stock": 0,
-          "priceGBP": 98
-        }
-      },
-      "madeToMeasure": {
-        "priceGBP": 138,
-        "weeks": 2
-      },
-      "description": "A straight midi in mirror lamé that hangs in soft vertical folds. Reverse it for a matte black skirt.",
-      "image": "brand/pieces/pip-chrome-midi-length-400.webp",
-      "imageAlt": "Liquid chrome straight midi length on the SZUGAR standard figure, front view, zipped onto a plain graphite skirt base."
-    },
-    {
-      "id": "pip-chrome-shorts-base",
-      "name": "Liquid chrome shorts base",
-      "kind": "shorts-base",
-      "options": {},
-      "faces": {
-        "side1": {
-          "name": "Liquid chrome",
-          "print": "chrome",
-          "colors": [
-            "#C9CED6",
-            "#F4F6F8",
-            "#B3122B",
-            "#2A2F37",
-            "#FFFFFF"
-          ]
-        },
-        "side2": {
-          "name": "Signal red",
-          "print": "plain",
-          "colors": [
-            "#B3122B"
-          ]
-        }
-      },
-      "bands": {
-        "A": {
-          "stock": 1,
-          "priceGBP": 150
-        },
-        "B": {
-          "stock": 3,
-          "priceGBP": 150
-        },
-        "C": {
-          "stock": 3,
-          "priceGBP": 150
-        },
-        "D": {
-          "stock": 2,
-          "priceGBP": 150
-        },
-        "E": {
-          "stock": 0,
-          "priceGBP": 150
-        },
-        "F": {
-          "stock": 1,
-          "priceGBP": 150
-        }
-      },
-      "madeToMeasure": {
-        "priceGBP": 190,
-        "weeks": 2
-      },
-      "description": "High-waisted shorts with button tabs at the waist. Zip on any SZUGAR trouser legs at the leg openings.",
-      "image": "brand/pieces/pip-chrome-shorts-base-400.webp",
-      "imageAlt": "Liquid chrome shorts base on the SZUGAR standard figure, front view."
-    },
-    {
-      "id": "pip-chrome-balloon-leg",
-      "name": "Liquid chrome parachute legs",
-      "kind": "trouser-leg",
-      "options": {
-        "length": "ankle",
-        "shape": "balloon"
-      },
-      "faces": {
-        "side1": {
-          "name": "Liquid chrome",
-          "print": "chrome",
-          "colors": [
-            "#C9CED6",
-            "#F4F6F8",
-            "#B3122B",
-            "#2A2F37",
-            "#FFFFFF"
-          ]
-        },
-        "side2": {
-          "name": "Graphite",
-          "print": "plain",
-          "colors": [
-            "#2E333B"
-          ]
-        }
-      },
-      "bands": {
-        "A": {
-          "stock": 0,
-          "priceGBP": 125
-        },
-        "B": {
-          "stock": 2,
-          "priceGBP": 125
-        },
-        "C": {
-          "stock": 3,
-          "priceGBP": 125
-        },
-        "D": {
-          "stock": 2,
-          "priceGBP": 125
-        },
-        "E": {
-          "stock": 2,
-          "priceGBP": 125
-        },
-        "F": {
-          "stock": 1,
-          "priceGBP": 125
-        }
-      },
-      "madeToMeasure": {
-        "priceGBP": 165,
-        "weeks": 3
-      },
-      "description": "A pair of ankle-length legs gathered into a cuff, parachute style. Zip them on for trousers, off for shorts.",
-      "image": "brand/pieces/pip-chrome-balloon-leg-400.webp",
-      "imageAlt": "Liquid chrome parachute legs on the SZUGAR standard figure, front view, zipped onto a plain graphite shorts base."
-    },
-    {
-      "id": "pip-thorn-knee-leg",
-      "name": "Liquid thorn straight knee legs",
-      "kind": "trouser-leg",
-      "options": {
-        "length": "knee",
-        "shape": "straight"
-      },
-      "faces": {
-        "side1": {
-          "name": "Liquid thorn",
-          "print": "thorn",
-          "colors": [
-            "#ADB1B6",
-            "#EEF1F4",
-            "#B3122B",
-            "#2A2F37",
-            "#FFFFFF"
-          ]
-        },
-        "side2": {
-          "name": "Black",
-          "print": "plain",
-          "colors": [
-            "#16181C"
-          ]
-        }
-      },
-      "bands": {
-        "A": {
-          "stock": 2,
-          "priceGBP": 95
-        },
-        "B": {
-          "stock": 2,
-          "priceGBP": 95
-        },
-        "C": {
-          "stock": 1,
-          "priceGBP": 95
-        },
-        "D": {
-          "stock": 1,
-          "priceGBP": 95
-        },
-        "E": {
-          "stock": 1,
-          "priceGBP": 95
-        },
-        "F": {
-          "stock": 0,
-          "priceGBP": 95
-        }
-      },
-      "madeToMeasure": {
-        "priceGBP": 135,
-        "weeks": 2
-      },
-      "description": "A pair of straight legs to the knee. Zip them on for knee-length trousers.",
-      "image": "brand/pieces/pip-thorn-knee-leg-400.webp",
-      "imageAlt": "Liquid thorn straight knee legs on the SZUGAR standard figure, front view, zipped onto a plain graphite shorts base."
-    },
-    {
-      "id": "pip-thorn-v-bodice",
-      "name": "Liquid thorn V-neck bodice",
-      "kind": "bodice",
-      "options": {
-        "neckline": "v"
-      },
-      "faces": {
-        "side1": {
-          "name": "Liquid thorn",
-          "print": "thorn",
-          "colors": [
-            "#ADB1B6",
-            "#EEF1F4",
-            "#B3122B",
-            "#2A2F37",
-            "#FFFFFF"
-          ]
-        },
-        "side2": {
-          "name": "Signal red",
-          "print": "plain",
-          "colors": [
-            "#B3122B"
-          ]
-        }
-      },
-      "bands": {
-        "A": {
-          "stock": 1,
-          "priceGBP": 210
-        },
-        "B": {
-          "stock": 2,
-          "priceGBP": 210
-        },
-        "C": {
-          "stock": 3,
-          "priceGBP": 210
-        },
-        "D": {
-          "stock": 2,
-          "priceGBP": 210
-        },
-        "E": {
-          "stock": 1,
-          "priceGBP": 210
-        },
-        "F": {
-          "stock": 1,
-          "priceGBP": 210
-        }
-      },
-      "madeToMeasure": {
-        "priceGBP": 250,
-        "weeks": 3
-      },
-      "description": "A V-neck bodice with cap sleeves and a chrome zip at the front. Side lacing over an underlay closes edge to edge or opens 5 cm a side.",
-      "image": "brand/pieces/pip-thorn-v-bodice-400.webp",
-      "imageAlt": "Liquid thorn V-neck bodice on the SZUGAR standard figure, front view."
-    },
-    {
-      "id": "pip-thorn-gauntlet-sleeve",
-      "name": "Liquid thorn gauntlet sleeves",
+      "id": "pip-long-sleeves",
+      "name": "Pearl long sleeves",
       "kind": "sleeve",
       "options": {
         "length": "wrist",
@@ -445,61 +18,139 @@
       },
       "faces": {
         "side1": {
-          "name": "Liquid thorn",
-          "print": "thorn",
+          "name": "Pearl",
+          "print": "plain",
           "colors": [
-            "#ADB1B6",
-            "#EEF1F4",
-            "#B3122B",
-            "#2A2F37",
-            "#FFFFFF"
+            "#E6E3DE"
           ]
         },
         "side2": {
-          "name": "Graphite",
+          "name": "Ink",
           "print": "plain",
           "colors": [
-            "#2E333B"
+            "#16181C"
           ]
         }
       },
       "bands": {
         "A": {
           "stock": 2,
-          "priceGBP": 85
+          "priceGBP": 78
         },
         "B": {
           "stock": 3,
-          "priceGBP": 85
+          "priceGBP": 78
         },
         "C": {
-          "stock": 2,
-          "priceGBP": 85
+          "stock": 4,
+          "priceGBP": 78
         },
         "D": {
-          "stock": 2,
-          "priceGBP": 85
+          "stock": 3,
+          "priceGBP": 78
         },
         "E": {
           "stock": 1,
-          "priceGBP": 85
+          "priceGBP": 78
         },
         "F": {
           "stock": 1,
-          "priceGBP": 85
+          "priceGBP": 78
         }
       },
       "madeToMeasure": {
-        "priceGBP": 125,
+        "priceGBP": 118,
         "weeks": 2
       },
-      "description": "A pair of close-fitting straight sleeves to the wrist, like a gauntlet. They zip onto any SZUGAR cap sleeve.",
-      "image": "brand/pieces/pip-thorn-gauntlet-sleeve-400.webp",
-      "imageAlt": "Liquid thorn gauntlet sleeves on the SZUGAR standard figure, front view, zipped onto a plain graphite bodice."
+      "description": "A pair of straight sleeves to the wrist, with a 10 cm snap split at the wrist. Zip them onto your crew top's cap for a long-sleeve top; turn them inside out for Ink.",
+      "cut": {
+        "sleeve": {
+          "length": "wrist",
+          "profile": "straight",
+          "cuff": {
+            "type": "none"
+          }
+        }
+      },
+      "capsule": "n-sleeves",
+      "capsuleFit": "Fits the SZUGAR capsule: zips onto your crew top's cap",
+      "colourway": false,
+      "image": "brand/pieces/pip-long-sleeves-400.webp",
+      "imageAlt": "Pearl long sleeves on the SZUGAR standard figure, zipped onto an Ink crew top, over an Ink mini."
     },
     {
-      "id": "pip-chrome-bell-sleeve",
-      "name": "Liquid chrome bell sleeves",
+      "id": "pip-elbow-sleeves",
+      "name": "Pearl elbow sleeves",
+      "kind": "sleeve",
+      "options": {
+        "length": "elbow",
+        "shape": "straight"
+      },
+      "faces": {
+        "side1": {
+          "name": "Pearl",
+          "print": "plain",
+          "colors": [
+            "#E6E3DE"
+          ]
+        },
+        "side2": {
+          "name": "Ink",
+          "print": "plain",
+          "colors": [
+            "#16181C"
+          ]
+        }
+      },
+      "bands": {
+        "A": {
+          "stock": 1,
+          "priceGBP": 64
+        },
+        "B": {
+          "stock": 2,
+          "priceGBP": 64
+        },
+        "C": {
+          "stock": 3,
+          "priceGBP": 64
+        },
+        "D": {
+          "stock": 2,
+          "priceGBP": 64
+        },
+        "E": {
+          "stock": 2,
+          "priceGBP": 64
+        },
+        "F": {
+          "stock": 0,
+          "priceGBP": 64
+        }
+      },
+      "madeToMeasure": {
+        "priceGBP": 104,
+        "weeks": 2
+      },
+      "description": "A pair of straight sleeves to the elbow. They zip onto your crew top's cap and off again when it gets warm.",
+      "cut": {
+        "sleeve": {
+          "length": "elbow",
+          "profile": "straight",
+          "cuff": {
+            "type": "none"
+          }
+        }
+      },
+      "capsule": "n-elbow",
+      "capsuleFit": "Fits the SZUGAR capsule: zips onto your crew top's cap",
+      "colourway": false,
+      "image": "brand/pieces/pip-elbow-sleeves-400.webp",
+      "imageAlt": "Pearl elbow sleeves on the SZUGAR standard figure, zipped onto an Ink crew top, over an Ink mini."
+    },
+    {
+      "id": "pip-bell-sleeves",
+      "name": "Pearl bell sleeves",
       "kind": "sleeve",
       "options": {
         "length": "elbow",
@@ -507,57 +158,217 @@
       },
       "faces": {
         "side1": {
-          "name": "Liquid chrome",
-          "print": "chrome",
+          "name": "Pearl",
+          "print": "plain",
           "colors": [
-            "#C9CED6",
-            "#F4F6F8",
-            "#B3122B",
-            "#2A2F37",
-            "#FFFFFF"
+            "#E6E3DE"
           ]
         },
         "side2": {
-          "name": "Signal red",
+          "name": "Ink",
           "print": "plain",
           "colors": [
-            "#B3122B"
+            "#16181C"
           ]
         }
       },
       "bands": {
         "A": {
           "stock": 1,
-          "priceGBP": 72
+          "priceGBP": 82
         },
         "B": {
-          "stock": 2,
-          "priceGBP": 72
+          "stock": 3,
+          "priceGBP": 82
         },
         "C": {
           "stock": 2,
-          "priceGBP": 72
+          "priceGBP": 82
         },
         "D": {
-          "stock": 1,
-          "priceGBP": 72
+          "stock": 0,
+          "priceGBP": 82
         },
         "E": {
-          "stock": 0,
-          "priceGBP": 72
+          "stock": 1,
+          "priceGBP": 82
         },
         "F": {
           "stock": 1,
-          "priceGBP": 72
+          "priceGBP": 82
         }
       },
       "madeToMeasure": {
-        "priceGBP": 112,
+        "priceGBP": 122,
+        "weeks": 3
+      },
+      "description": "Close to the elbow, then a soft bell to three-quarter length with a level hem. Zip them onto your crew top's cap for a bell-sleeve top.",
+      "cut": {
+        "sleeve": {
+          "length": "three-quarter",
+          "profile": "custom",
+          "shape": {
+            "elbow": 0.8,
+            "wrist": 0.95,
+            "hem": 1.2
+          },
+          "folds": "flared",
+          "cuff": {
+            "type": "none"
+          }
+        }
+      },
+      "capsule": "n-bell",
+      "capsuleFit": "Fits the SZUGAR capsule: zips onto your crew top's cap",
+      "colourway": false,
+      "image": "brand/pieces/pip-bell-sleeves-400.webp",
+      "imageAlt": "Pearl bell sleeves on the SZUGAR standard figure, zipped onto an Ink crew top, over an Ink mini."
+    },
+    {
+      "id": "pip-elbow-sleeves-camel",
+      "name": "Camel elbow sleeves",
+      "kind": "sleeve",
+      "options": {
+        "length": "elbow",
+        "shape": "straight"
+      },
+      "faces": {
+        "side1": {
+          "name": "Camel",
+          "print": "plain",
+          "colors": [
+            "#A47B52"
+          ]
+        },
+        "side2": {
+          "name": "Ink",
+          "print": "plain",
+          "colors": [
+            "#16181C"
+          ]
+        }
+      },
+      "bands": {
+        "A": {
+          "stock": 0,
+          "priceGBP": 68
+        },
+        "B": {
+          "stock": 2,
+          "priceGBP": 68
+        },
+        "C": {
+          "stock": 2,
+          "priceGBP": 68
+        },
+        "D": {
+          "stock": 3,
+          "priceGBP": 68
+        },
+        "E": {
+          "stock": 1,
+          "priceGBP": 68
+        },
+        "F": {
+          "stock": 1,
+          "priceGBP": 68
+        }
+      },
+      "madeToMeasure": {
+        "priceGBP": 108,
         "weeks": 2
       },
-      "description": "A pair of elbow sleeves that flare into a mirror bell. Zip them off when it gets hot.",
-      "image": "brand/pieces/pip-chrome-bell-sleeve-400.webp",
-      "imageAlt": "Liquid chrome bell sleeves on the SZUGAR standard figure, front view, zipped onto a plain graphite bodice."
+      "description": "The elbow sleeves in Pipacs Camel, a warm brown that reverses to Ink. Camel sleeves on a Pearl or Ink crew top, or Ink out to match it.",
+      "cut": {
+        "sleeve": {
+          "length": "elbow",
+          "profile": "straight",
+          "cuff": {
+            "type": "none"
+          }
+        }
+      },
+      "capsule": "n-elbow",
+      "capsuleFit": "Fits the SZUGAR capsule: zips onto your crew top's cap",
+      "colourway": true,
+      "image": "brand/pieces/pip-elbow-sleeves-camel-400.webp",
+      "imageAlt": "Camel elbow sleeves on the SZUGAR standard figure, zipped onto an Ink crew top, over an Ink mini."
+    },
+    {
+      "id": "pip-bell-sleeves-camel",
+      "name": "Camel bell sleeves",
+      "kind": "sleeve",
+      "options": {
+        "length": "elbow",
+        "shape": "bell"
+      },
+      "faces": {
+        "side1": {
+          "name": "Camel",
+          "print": "plain",
+          "colors": [
+            "#A47B52"
+          ]
+        },
+        "side2": {
+          "name": "Ink",
+          "print": "plain",
+          "colors": [
+            "#16181C"
+          ]
+        }
+      },
+      "bands": {
+        "A": {
+          "stock": 1,
+          "priceGBP": 86
+        },
+        "B": {
+          "stock": 1,
+          "priceGBP": 86
+        },
+        "C": {
+          "stock": 3,
+          "priceGBP": 86
+        },
+        "D": {
+          "stock": 2,
+          "priceGBP": 86
+        },
+        "E": {
+          "stock": 0,
+          "priceGBP": 86
+        },
+        "F": {
+          "stock": 1,
+          "priceGBP": 86
+        }
+      },
+      "madeToMeasure": {
+        "priceGBP": 126,
+        "weeks": 3
+      },
+      "description": "The bell sleeves in Pipacs Camel, reversing to Ink: close at the elbow, a soft bell below it, never a frill.",
+      "cut": {
+        "sleeve": {
+          "length": "three-quarter",
+          "profile": "custom",
+          "shape": {
+            "elbow": 0.8,
+            "wrist": 0.95,
+            "hem": 1.2
+          },
+          "folds": "flared",
+          "cuff": {
+            "type": "none"
+          }
+        }
+      },
+      "capsule": "n-bell",
+      "capsuleFit": "Fits the SZUGAR capsule: zips onto your crew top's cap",
+      "colourway": true,
+      "image": "brand/pieces/pip-bell-sleeves-camel-400.webp",
+      "imageAlt": "Camel bell sleeves on the SZUGAR standard figure, zipped onto an Ink crew top, over an Ink mini."
     }
   ]
 }

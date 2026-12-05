@@ -5,7 +5,9 @@
 // motion). Every picture comes from the same 3D garments (lookbook-plan.js planShots, then
 // preview3d renderShot), so the garment is identical in every shot; one small line says so (the
 // signature is on it as a data attribute). The shots are taken editorially: the look's own colour
-// field, a dark satin form, the arms lowered (and swung forwards for the side views). Escape or Close shuts it, and focus goes back where it was.
+// field, a dark satin form, the arms lowered (and swung forwards for the side views); a capsule look is
+// shot on the clay form and the stage field, with Pieces apart as its detail (lookbook-plan.js
+// capsuleShots). Escape or Close shuts it, and focus goes back where it was.
 // The shot-choosing guide is SZUGAR's own (Lumina Studio was read for ideas only).
 // Browser only (view.js starts it).
 import { el, reducedMotion } from "./design-dock.js";
@@ -125,7 +127,8 @@ export class LookbookView {
         const pose = shotPose(job.shot);
         const key = `${pose.armAngleDeg}/${pose.armFwdDeg}`;
         if (key !== posed && typeof ctl.setPose === "function") { ctl.setPose(pose); posed = key; this.posed = ctl; }
-        url = ctl.renderShot(job.shot, { w, h, type: "image/webp", quality: 0.84, field: style.field, mannequinTone: style.mannequinTone });
+        // a capsule look's detail is Pieces apart (lookbook-plan.js capsuleShots: apart, the zips lit)
+        url = ctl.renderShot(job.shot, { w, h, type: "image/webp", quality: 0.84, field: style.field, mannequinTone: style.mannequinTone, ...(job.shot.apart ? { apart: true } : {}) });
       } catch (err) { console.error(err); }
       if (job.id === "movement") {
         this.frames[job.frame] = url;

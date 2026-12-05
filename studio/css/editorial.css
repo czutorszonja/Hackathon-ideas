@@ -84,6 +84,38 @@
 .ed-next { padding-block: var(--space-5) var(--space-7); }
 .ed-next a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 500; }
 
+/* ---- the capsule: the index's line, the 47, a look's pieces and what else they make ---- */
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.ed-lede { margin: 0 0 var(--space-6); max-width: 52ch; font-size: var(--fs-sub); line-height: 1.45; color: var(--ink-2); }
+.ed-index h1 { margin-bottom: var(--space-3); }
+.ed-all47 { padding-block: var(--space-6) var(--space-7); border-top: 1px solid var(--line); }
+.ed-all47 h2 { margin: 0 0 var(--space-2); }
+.ed-all47 .ed-lede { margin-bottom: var(--space-5); font-size: var(--fs-body); }
+.g47-wrap { overflow-x: auto; }
+.g47 { width: 100%; max-width: 980px; table-layout: fixed; border-collapse: separate; border-spacing: 3px; margin-inline: -3px; }
+.g47 th, .g47 td { padding: 0; vertical-align: top; font-weight: inherit; text-align: start; }
+.g47-corner { vertical-align: middle !important; }
+.g47-corner span { display: block; font-size: var(--fs-small); font-weight: 600; line-height: 1.2; text-align: center; }
+/* the collection has no script: a cell is a picture and its name (a span), nothing opens */
+.g47-cell { display: grid; gap: var(--space-1); width: 100%; margin: 0; padding: 0; border: 0; background: none; color: var(--ink); font: inherit; text-align: start; cursor: default; }
+.ed-page .g47-cell img { width: 100%; aspect-ratio: 2 / 3; border-radius: 6px; background: linear-gradient(180deg, var(--stage), var(--stage-2)); }
+.ed-page .g47 th .g47-cell img { background: var(--ground-2); }
+.g47-name { font-size: .75rem; line-height: 1.25; color: var(--ink-2); }
+.g47 th .g47-name { font-weight: 600; color: var(--ink); }
+@media (max-width: 819px) {
+  .g47-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .g47 { border-spacing: 2px; margin-inline: -2px; }
+  .g47-corner span { font-size: .6875rem; }
+}
+.ed-chips, .ed-makes { display: flex; flex-wrap: wrap; gap: var(--space-2); list-style: none; margin: var(--space-4) 0 0; padding: 0; }
+.ed-chips li { display: inline-flex; align-items: center; gap: var(--space-2); min-height: 36px; padding: 4px 14px 4px 10px; border: 1px solid var(--line-strong); border-radius: var(--r-pill); font-size: var(--fs-small); font-weight: 500; }
+.ed-dot { flex: none; width: 14px; height: 14px; border-radius: 50%; border: 1px solid rgba(23, 22, 26, .25); }
+.ed-dot--pearl { background: #E6E3DE; } .ed-dot--ink { background: #16181C; } .ed-dot--camel { background: #A47B52; } .ed-dot--oxblood { background: #581213; }
+.ed-detail .ed-makes-h { margin-top: var(--space-6); }
+.ed-detail .ed-makes-line { font-size: var(--fs-body); }
+.ed-makes li { padding: 4px 12px; border-radius: var(--r-pill); background: var(--ground-2); font-size: var(--fs-small); }
+.ed-card-img img { background: linear-gradient(180deg, var(--stage), var(--stage-2)); }
+
 /* ---- footer ---- */
 .ed-foot { background: var(--ground-2); border-top: 1px solid var(--line); color: var(--ink-2); font-size: var(--fs-small); }
 .ed-foot .ed-in { display: grid; gap: var(--space-2); padding-block: var(--space-6) var(--space-7); }

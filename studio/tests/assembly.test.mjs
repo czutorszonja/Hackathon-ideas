@@ -11,7 +11,7 @@ import { ReferenceStore } from "../js/references.js";
 import { canAttach, attachedTo, baseOf, joinOf, slotOf, CODES, VERBS, briefEdited, VERB_FIELDS } from "../js/assembly.js";
 import * as S from "../js/standard.js";
 import { REFUSE, SAMPLE, STATUS, ASSEMBLY, SAMPLE_NOTES, JOIN_LABELS, joinWhere, EDITS } from "../js/copy.js";
-import { CAPSULE_PIECES, SAMPLE_BRIEF } from "../js/capsule.js";
+import { CAPSULE_PIECES, CAPSULE_LOOKS, SAMPLE_BRIEF } from "../js/capsule.js";
 import { createSample } from "../js/sample-walkthrough.js";
 
 function memoryStorage() {
@@ -45,8 +45,13 @@ test("the prepared example: Tee + mini on the sample figure, the other ten piece
   assert.equal(p.previewDrafts()[0].faces.side1.finish, "crepe", "the stage gets the finish");
   assert.equal(p.loadSample("nope").ok, false);
   for (const alias of ["hero", "1", ""]) assert.equal(fresh().loadSample(alias).ok, true, `"${alias}" is an alias of the capsule`);
-  // a design of the visitor's own ends the prepared example; so does a ready-made look
-  p.usePreset(p.presets[0].id);
+  // a capsule look keeps the prepared example (it is the same twelve pieces, K9)
+  const capsuleIds = new Set(CAPSULE_LOOKS.map((l) => l.id));
+  assert.equal(p.presets[0].id, "tee-mini");
+  assert.equal(p.usePreset("midi-dress").ok, true);
+  assert.equal(p.sample.active, true, "a capsule look stays in the prepared example");
+  // a design of the visitor's own ends the prepared example; so does a ready-made look of other pieces
+  p.usePreset(p.presets.find((x) => !capsuleIds.has(x.id)).id);
   assert.equal(p.sample.active, false);
   assert.equal(p.status().text, "Your design · Sample figure");
   assert.equal(p.status({ provider: false }).text, STATUS.needsProvider);

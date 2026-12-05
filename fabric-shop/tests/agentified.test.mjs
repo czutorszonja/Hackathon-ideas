@@ -778,9 +778,9 @@ class AgentifiedSiteTest {
     });
     assert.deepEqual(document.snapshot(), page);
     assert.deepEqual(await AgentifiedSiteTest.readState(registry), state);
-    // Exactly £60.00 of fabric (7.5 m at £8.00) still pays postage; £60.80 does not.
-    for (const [metres, postage, total] of [[7.5, "£3.95", "£63.95"], [7.6, "Free", "£60.80"]]) {
-      const mesh = await AgentifiedSiteTest.basketOf(registry, [{fabricId: "silver-mesh", colourId: "silver", metres: metres}]);
+    // Exactly £60.00 of fabric (5 m at £12.00) still pays postage; £61.20 does not.
+    for (const [metres, postage, total] of [[5, "£3.95", "£63.95"], [5.1, "Free", "£61.20"]]) {
+      const mesh = await AgentifiedSiteTest.basketOf(registry, [{fabricId: "ponte-roma", colourId: "black", metres: metres}]);
       const details = AssistantMount.dialogContent({
         action: IRREVERSIBLE_ACTION,
         origin: BASE,
@@ -798,7 +798,7 @@ class AgentifiedSiteTest {
       arguments: {name: "Ada Lovelace", email: "ada@example.com", fulfilment: "pickup", address: "1 Loom Street, Hollowmere HM1 1AA", expectedVersion: App.page.version},
     }).details;
     assert.equal(collect.Postage, "Free");
-    assert.equal(collect.Total, "£60.80");
+    assert.equal(collect.Total, "£61.20");
     assert.equal(collect["Collection or post"], "Collect from the shop");
     assert.equal(collect["Postal address"], undefined);
   }
@@ -1125,9 +1125,9 @@ class AgentifiedSiteTest {
     const ctx = AgentifiedSiteTest.context(loaded, registry, new ScriptedModel([]), AgentifiedSiteTest.approve);
     const entry = await AgentifiedSiteTest.tool(loaded, ctx, IRREVERSIBLE_ACTION);
     const cuts = [
-      {fabricId: "holo-pu", colourId: "pearl", metres: 1.4},
+      {fabricId: "cotton-chambray", colourId: "sky", metres: 1.4},
       {fabricId: "cotton-poplin", colourId: "sage", metres: 2.2},
-      {fabricId: "reflect-twill", colourId: "pearl", metres: 0.5},
+      {fabricId: "oxblood-crepe", colourId: "oxblood", metres: 0.5},
     ];
     const input = {
       name: "  Grace Hopper ",
@@ -1146,15 +1146,15 @@ class AgentifiedSiteTest {
     assert.deepEqual(AgentifiedSiteTest.focusedIds(), []);
     const fromAssistant = App.page.getState().latestOrder;
     assert.deepEqual(receipt.result.order, fromAssistant);
-    // £13.00 x 1.4 = £18.20, £9.50 x 2.2 = £20.90, £17.50 x 0.5 = £8.75: £47.85 + £3.95.
-    assert.equal(fromAssistant.subtotal, "£47.85");
+    // £10.50 x 1.4 = £14.70, £9.50 x 2.2 = £20.90, £28.00 x 0.5 = £14.00: £49.60 + £3.95.
+    assert.equal(fromAssistant.subtotal, "£49.60");
     assert.equal(fromAssistant.delivery, "£3.95");
-    assert.equal(fromAssistant.total, "£51.80");
+    assert.equal(fromAssistant.total, "£53.55");
     assert.equal(fromAssistant.name, "Grace Hopper");
     assert.equal(fromAssistant.address, "7 Bobbin Row, Hollowmere HM2 3AB");
     assert.equal(document.getElementById("confirm-number").textContent, fromAssistant.orderNumber);
     assert.equal(document.getElementById("confirmation").hidden, false);
-    assert.equal(document.getElementById("confirm-total").textContent, "£51.80 (including £3.95 postage)");
+    assert.equal(document.getElementById("confirm-total").textContent, "£53.55 (including £3.95 postage)");
     assert.equal(document.getElementById("basket-count").textContent, "0");
     assert.equal(document.getElementById("c-name").value, "Typed by the visitor");
     const middle = App.page.getState();
@@ -1170,7 +1170,7 @@ class AgentifiedSiteTest {
     document.getElementById("c-address").value = input.address;
     document.getElementById("checkout-form").dispatch("submit");
     assert.equal(document.getElementById("review").hidden, false, document.getElementById("checkout-error").textContent);
-    assert.equal(document.getElementById("review-total").textContent, "£51.80");
+    assert.equal(document.getElementById("review-total").textContent, "£53.55");
     document.getElementById("review-place").dispatch("click");
     const fromForm = App.page.getState().latestOrder;
     assert.notEqual(fromForm.orderNumber, fromAssistant.orderNumber);
@@ -1214,9 +1214,9 @@ class AgentifiedSiteTest {
     assert.deepEqual((await search({stretch: true})).fabrics.map((f) => f.id), ["stretch-denim", "ponte-roma"]);
     assert.ok((await search({directional: true})).fabrics.every((f) => f.directional));
     assert.deepEqual((await search({goodFor: "lining", directional: false})).fabrics.map((f) => f.id), ["silk-crepe-de-chine", "cupro-lining"]);
-    // Wool crepe in burgundy has 1.2 m, so asking for 1.3 m leaves it out.
+    // The Oxblood remnant has 1.2 m, so asking for 1.3 m leaves it out.
     const wool = await search({fibre: "Wool", minMetres: 1.3});
-    assert.ok(!wool.fabrics[0].colours.some((c) => c.id === "burgundy"));
+    assert.deepEqual(wool.fabrics.map((f) => f.id), ["wool-crepe"]);
     assert.equal((await search({colour: "tartan"})).count, 0);
     assert.deepEqual(App.page.getState(), before);
     assert.deepEqual(document.snapshot(), page);
@@ -1233,11 +1233,11 @@ class AgentifiedSiteTest {
     const ctx = AgentifiedSiteTest.context(loaded, registry, new ScriptedModel([]), AgentifiedSiteTest.approve);
     const check = await AgentifiedSiteTest.tool(loaded, ctx, "check_stock");
     const add = await AgentifiedSiteTest.tool(loaded, ctx, WRITE_ACTION);
-    const ask = async (entry, metres) => (await dispatchToolCall(ctx, entry, {fabricId: "wool-crepe", colourId: "burgundy", metres: metres}, null, [])).result;
+    const ask = async (entry, metres) => (await dispatchToolCall(ctx, entry, {fabricId: "oxblood-crepe", colourId: "oxblood", metres: metres}, null, [])).result;
     await AgentifiedSiteTest.basketOf(registry, []);
     const page = document.snapshot();
     const state = App.page.getState();
-    // Wool crepe is £28.00 a metre, and burgundy has 1.2 m.
+    // The Oxblood crepe remnant is £28.00 a metre, and 1.2 m is left.
     const whole = await ask(check, 1.2);
     assert.deepEqual([whole.available, whole.canAddToBasket, whole.price, whole.pricePence], [true, true, "£33.60", 3360]);
     const over = await ask(check, 1.3);
@@ -1273,12 +1273,12 @@ class AgentifiedSiteTest {
     const entry = await AgentifiedSiteTest.tool(loaded, ctx, "set_basket_metres");
     const before = await AgentifiedSiteTest.basketOf(registry, [
       {fabricId: "rigid-denim", colourId: "indigo", metres: 1},
-      {fabricId: "iris-organza", colourId: "lilac-shot", metres: 2},
+      {fabricId: "cotton-velvet", colourId: "emerald", metres: 2},
     ]);
     const page = document.snapshot();
     for (const lines of [
-      [{fabricId: "rigid-denim", colourId: "indigo", metres: 2}, {fabricId: "iris-organza", colourId: "lilac-shot", metres: 0.3}],
-      [{fabricId: "rigid-denim", colourId: "indigo", metres: 2}, {fabricId: "iris-organza", colourId: "lilac-shot", metres: 9}],
+      [{fabricId: "rigid-denim", colourId: "indigo", metres: 2}, {fabricId: "cotton-velvet", colourId: "emerald", metres: 0.3}],
+      [{fabricId: "rigid-denim", colourId: "indigo", metres: 2}, {fabricId: "cotton-velvet", colourId: "emerald", metres: 9}],
       [{fabricId: "rigid-denim", colourId: "indigo", metres: 2}, {fabricId: "rigid-denim", colourId: "indigo", metres: 3}],
       [{fabricId: "rigid-denim", colourId: "plum", metres: 2}],
     ]) {
@@ -1289,7 +1289,7 @@ class AgentifiedSiteTest {
     assert.deepEqual(document.snapshot(), page);
     AgentifiedSiteTest.clearFocus();
     const changed = await dispatchToolCall(ctx, entry, {lines: [
-      {fabricId: "iris-organza", colourId: "lilac-shot", metres: 0},
+      {fabricId: "cotton-velvet", colourId: "emerald", metres: 0},
       {fabricId: "rigid-denim", colourId: "indigo", metres: 2.5},
     ]}, null, []);
     assert.equal(changed.result.ok, true);
@@ -1312,7 +1312,7 @@ class AgentifiedSiteTest {
     assert.equal(App.view.applyBasketLink("#fabrics"), null);
     assert.equal(App.view.applyBasketLink(""), null);
     assert.deepEqual(await AgentifiedSiteTest.readState(registry), before);
-    const result = App.view.applyBasketLink("#basket=cotton-poplin:navy:2.2,nonsense,nylon-ripstop:graphite:1.25,cotton-poplin:tartan:1,wool-crepe:burgundy:5,cupro-lining:ivory:0.5");
+    const result = App.view.applyBasketLink("#basket=cotton-poplin:navy:2.2,nonsense,nylon-ripstop:graphite:1.25,cotton-poplin:tartan:1,oxblood-crepe:oxblood:5,cupro-lining:ivory:0.5");
     assert.deepEqual(result.added.map((l) => [l.fabricId, l.colourId, l.metres]), [["cotton-poplin", "navy", 2.2], ["cupro-lining", "ivory", 0.5]]);
     assert.equal(result.skipped.length, 4);
     const after = await AgentifiedSiteTest.readState(registry);
@@ -1323,7 +1323,7 @@ class AgentifiedSiteTest {
     assert.match(note.textContent, /^Added from your link: 2\.2 m of Cotton poplin in Navy; 0\.5 m of Cupro lining in Ivory\./);
     assert.match(note.textContent, /0\.1 m steps/);
     assert.match(note.textContent, /doesn't come in "tartan"/);
-    assert.match(note.textContent, /Only 1\.2 m of Wool crepe/);
+    assert.match(note.textContent, /Only 1\.2 m of Oxblood crepe/);
     // The next basket change clears the note.
     App.page.addToBasket({fabricId: "cupro-lining", colourId: "ivory", metres: 0.5});
     assert.equal(note.hidden, true);

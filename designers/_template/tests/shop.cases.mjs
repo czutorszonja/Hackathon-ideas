@@ -8,7 +8,7 @@ import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import {
-  BAND_IDS, BagStore, DesignerShopPage, KINDS, KIND_GROUPS, MAX_QUANTITY, MTM, arrivalFit, arrivalText, bagHash, bagLinkProblem, catalogueProblems, deliveryLine,
+  BAND_IDS, BagStore, CAPSULE_BASES, CAPSULE_TAGS, DesignerShopPage, KINDS, KIND_GROUPS, MAX_QUANTITY, MTM, arrivalFit, arrivalText, bagHash, bagLinkProblem, catalogueProblems, deliveryLine,
   fitsLine, formatPrice, groupOfKind, imageSrcset, joinOf, madeToMeasureJoinText, parseArrival, parseBagHash, publicCatalogue, reversesText, safeBack,
 } from "../js/shop.js";
 import { STUDIO } from "../js/collective.js";
@@ -32,8 +32,13 @@ function find(test) {
 
 test("the catalogue follows the SZUGAR Fit Standard and the price rules", () => {
   assert.deepEqual(catalogueProblems(), []);
-  assert.ok(PIECES.length >= 8 && PIECES.length <= 10, `${PIECES.length} pieces; the collective asks for 8 to 10.`);
-  assert.deepEqual([...new Set(PIECES.map((p) => p.kind))].sort(), Object.keys(KINDS).sort(), "Every kind the shop sells is offered."); // the shop's own KINDS
+  // A designer makes add-ons for the SZUGAR capsule (BUILD-CAPSULE §1.9 item 7): a small run of
+  // one or two kinds, each of which zips onto a capsule base.
+  assert.ok(PIECES.length >= 5 && PIECES.length <= 10, `${PIECES.length} pieces; the collective asks for 5 to 10.`);
+  for (const kind of new Set(PIECES.map((p) => p.kind))) {
+    assert.ok(KINDS[kind], `${kind} is a kind the shop knows`);
+    assert.ok(CAPSULE_TAGS[kind], `${kind} zips onto a SZUGAR capsule base`);
+  }
   for (const p of PIECES) {
     const base = MODULE_KINDS[p.kind].role === "base";
     for (const band of BAND_IDS) {
@@ -55,8 +60,11 @@ test("catalogue.json is the published catalogue, written from js/catalogue.js", 
   assert.deepEqual(Object.keys(published.designer), ["id", "name", "tagline", "origin", "network"]);
   const keys = ["id", "name", "kind", "options", "faces", "bands", "madeToMeasure", "description"];
   for (const piece of published.pieces) {
-    // A piece's picture is optional, but its two keys come together (image, then imageAlt).
-    assert.deepEqual(Object.keys(piece), "image" in piece || "imageAlt" in piece ? [...keys, "image", "imageAlt"] : keys, piece.id);
+    // Optional keys come in groups and in this order: the cut; the capsule piece it is cut like
+    // with its tag and whether it is a colourway; the picture (image, then imageAlt).
+    const want = [...keys, ...("cut" in piece ? ["cut"] : []), ...("capsule" in piece ? ["capsule", "capsuleFit", "colourway"] : []),
+      ...("image" in piece || "imageAlt" in piece ? ["image", "imageAlt"] : [])];
+    assert.deepEqual(Object.keys(piece), want, piece.id);
   }
 });
 
@@ -183,7 +191,8 @@ test("search_pieces applies each filter and refuses unknown values", () => {
   for (const join of ["skirt-length", "trouser-leg", "sleeve"]) {
     const r = page.searchPieces({ join });
     assert.deepEqual(r.pieces.map((p) => p.id), PIECES.filter((p) => joinOf(p.kind).id === join).map((p) => p.id));
-    assert.ok(r.pieces.some((p) => p.join.side === "provides") && r.pieces.some((p) => p.join.side === "attaches"));
+    // each result says which side of the join it is: a base provides it, an extension attaches at it
+    for (const p of r.pieces) assert.equal(p.join.side, MODULE_KINDS[p.kind].role === "base" ? "provides" : "attaches", p.id);
   }
   for (const key of ["shape", "length", "neckline"]) {
     for (const value of new Set(PIECES.map((p) => p.options[key]).filter(Boolean))) {
@@ -191,10 +200,12 @@ test("search_pieces applies each filter and refuses unknown values", () => {
       assert.deepEqual(r.pieces.map((p) => p.id), PIECES.filter((p) => p.options[key] === value).map((p) => p.id));
     }
   }
-  const prints = new Set(PIECES.map((p) => p.faces.side1.print));
-  for (const print of prints) {
-    const r = page.searchPieces({ print });
-    assert.deepEqual(r.pieces.map((p) => p.id), PIECES.filter((p) => p.faces.side1.print === print).map((p) => p.id));
+  // a colour matches either face (every piece turns inside out), in any case
+  const colours = new Set(PIECES.flatMap((p) => [p.faces.side1.name, p.faces.side2.name]));
+  for (const name of colours) {
+    const r = page.searchPieces({ colour: name.toLowerCase() });
+    assert.deepEqual(r.pieces.map((p) => p.id), PIECES.filter((p) => p.faces.side1.name === name || p.faces.side2.name === name).map((p) => p.id));
+    assert.deepEqual(page.searchPieces({ colour: name.toUpperCase() }).pieces.map((p) => p.id), r.pieces.map((p) => p.id));
   }
   // A price limit just under and at a piece's price.
   const cheapest = Math.min(...PIECES.map((p) => p.bands.C.priceGBP));
@@ -203,7 +214,7 @@ test("search_pieces applies each filter and refuses unknown values", () => {
   // Combined filters all apply.
   const r = page.searchPieces({ kind: "sleeve", band: "C", maxPriceGBP: 1000 });
   assert.ok(r.pieces.every((p) => p.kind === "sleeve" && p.bands[0].stock > 0));
-  for (const bad of [{ kind: "dress" }, { band: "G" }, { join: "neck" }, { print: "tartan" }, { maxPriceGBP: -1 }, { colour: "red" }]) {
+  for (const bad of [{ kind: "dress" }, { band: "G" }, { join: "neck" }, { print: "plain" }, { maxPriceGBP: -1 }, { colour: "red" }]) {
     const refused = page.searchPieces(bad);
     assert.equal(refused.ok, false, JSON.stringify(bad));
     assert.ok(refused.reason);
@@ -430,15 +441,16 @@ test("find_band gives the standard's own band and advises made to measure when i
   assert.equal(page.version, 0, "find_band changed the page.");
 });
 
-test("the print filter is side 1's print: side 2 is always plain", () => {
+test("the colour filter lists both faces' colours, and every face is plain wool crepe", () => {
   const page = fresh();
-  const { prints, printLabels } = page.options();
-  assert.deepEqual(prints.slice().sort(), [...new Set(PIECES.map((p) => p.faces.side1.print))].sort());
-  assert.ok(!prints.includes("plain") || PIECES.some((p) => p.faces.side1.print === "plain"));
-  for (const print of prints) assert.ok(printLabels[print]);
-  const plain = page.searchPieces({ print: "plain" });
-  assert.equal(plain.count, PIECES.filter((p) => p.faces.side1.print === "plain").length);
-  assert.match(plain.note, /side 2 is plain/);
+  const { colours, colourNames } = page.options();
+  const names = [...new Set(PIECES.flatMap((p) => [p.faces.side1.name, p.faces.side2.name]))];
+  assert.deepEqual(colours, names.map((n) => n.toLowerCase()));
+  for (const n of names) assert.equal(colourNames[n.toLowerCase()], n);
+  for (const p of PIECES) for (const side of ["side1", "side2"]) assert.equal(p.faces[side].print, "plain", `${p.id} ${side}`);
+  const one = page.searchPieces({ colour: colours[colours.length - 1] });
+  assert.match(one.note, /either face/);
+  assert.ok(one.count >= 1);
 });
 
 test("stock is told as a plain count, without scarcity words", () => {
@@ -664,4 +676,97 @@ test("each unreadable part of a bag link gets its own reason, worked out before 
     assert.match(bagLinkProblem(part), reason, part);
   }
   assert.deepEqual(parseBagHash(`#bag=${long}`).lines, [{ pieceId: id, size: MTM, quantity: 1 }]);
+});
+
+// ---------- the SZUGAR capsule (scratch/hero/capsule/BUILD-CAPSULE.md §1.3, §1.9 item 7, K12) ----------
+
+/** The Studio's own modules, when this site sits in the SZUGAR repository next to studio/. */
+async function studio(t) {
+  const root = new URL("../../../studio/js/", import.meta.url);
+  if (!existsSync(new URL("capsule.js", root))) {
+    t.skip("The SZUGAR Studio's source is not next to this published copy.");
+    return null;
+  }
+  const [capsule, assembly, spec, app] = await Promise.all(["capsule.js", "assembly.js", "design-spec.js", "app.js"].map((f) => import(new URL(f, root).href)));
+  return { capsule, assembly, spec, app };
+}
+
+test("every piece is a SZUGAR capsule add-on: its tag, its capsule piece's exact cut, plain crepe faces", async (t) => {
+  for (const p of PIECES) {
+    assert.ok(p.capsule, `${p.id} names the capsule piece it is cut like`);
+    assert.equal(publicCatalogue().pieces.find((x) => x.id === p.id).capsuleFit, CAPSULE_TAGS[p.kind]);
+    assert.equal(fresh().pieceSummary(p).capsuleFit, CAPSULE_TAGS[p.kind]);
+  }
+  assert.equal(CAPSULE_TAGS.sleeve, "Fits the SZUGAR capsule: zips onto your crew top's cap");
+  assert.equal(CAPSULE_TAGS["trouser-leg"], "Fits the SZUGAR capsule: zips onto your shorts");
+  assert.equal(CAPSULE_TAGS["skirt-length"], "Fits the SZUGAR capsule: zips onto your mini");
+  // a catalogue piece that names a capsule piece needs a cut, and only an extension kind can
+  assert.match(catalogueProblems([{ ...PIECES[0], cut: undefined }]).join(" "), /capsule names a SZUGAR capsule piece/);
+  assert.match(catalogueProblems([{ ...PIECES[0], kind: "bodice", options: { neckline: "high" } }]).join(" "), /capsule names a SZUGAR capsule piece/);
+  assert.match(catalogueProblems([{ ...PIECES[0], colourway: "yes" }]).join(" "), /colourway is true or false/);
+  const s = await studio(t);
+  if (!s) return;
+  for (const p of PIECES) {
+    const cap = s.capsule.pieceByUid(p.capsule);
+    assert.ok(cap, `${p.id}: ${p.capsule} is a capsule piece`);
+    assert.equal(cap.kind, p.kind, p.id);
+    assert.deepEqual(p.cut, JSON.parse(JSON.stringify(cap.cut)), `${p.id}: the cut is copied exactly from the capsule's ${cap.name}`);
+    // the Standard options are the ones the Studio derives from that cut
+    assert.deepEqual(p.options, s.spec.deriveOptions(p.kind, p.cut), p.id);
+  }
+  // colourways are new colours of a capsule piece, never new garments (the 47 does not count them)
+  const shapes = new Set(PIECES.map((p) => p.capsule));
+  for (const p of PIECES.filter((x) => x.colourway)) {
+    const capsuleColours = (({ side1, side2 }) => [side1.colour, side2.colour])(s.capsule.pieceByUid(p.capsule).faces);
+    assert.ok(PIECES.some((x) => !x.colourway && x.capsule === p.capsule), `${p.id}: the capsule colours of its shape are sold too`);
+    assert.notDeepEqual([p.faces.side1.name, p.faces.side2.name], capsuleColours, p.id);
+  }
+  assert.equal(s.capsule.garmentCount(), 47, "the capsule still makes 47 garments");
+  assert.ok([...shapes].every((uid) => s.capsule.CAPSULE_PIECES.some((c) => c.uid === uid)));
+});
+
+test("in the SZUGAR Studio a sleeve pair zips onto the crew top, legs onto the shorts and a length onto the mini (canAttach)", async (t) => {
+  const s = await studio(t);
+  if (!s) return;
+  const { canAttach } = s.assembly;
+  const worn = (...uids) => uids.map((uid) => { const c = s.capsule.pieceByUid(uid); return { uid, kind: c.kind, name: c.name }; });
+  // the Studio reads this site's catalogue.json and keeps every piece for its shelf
+  const shelf = s.app.normaliseCatalogue({ id: "partner", name: "Partner", url: "https://example.com/" }, publicCatalogue());
+  assert.equal(shelf.ok, true);
+  assert.deepEqual(shelf.pieces.map((p) => p.id), PIECES.map((p) => p.id));
+  for (const p of PIECES) {
+    const piece = { uid: p.id, kind: p.kind, name: p.name };
+    const base = CAPSULE_BASES[p.kind];
+    assert.deepEqual(canAttach(piece, worn(base, base === "n-tee" ? "n-mini" : "n-tee")), { ok: true }, `${p.id} zips onto the ${base}`);
+    // one pair or one length at a time: with the capsule's own piece of that kind on, it is a swap
+    assert.equal(canAttach(piece, worn(base, p.capsule)).code, "occupied", p.id);
+    // never onto the wrong base: legs on the mini, a length on the shorts
+    if (p.kind === "trouser-leg") assert.equal(canAttach(piece, worn("n-mini")).code, "place", p.id);
+    if (p.kind === "skirt-length") assert.equal(canAttach(piece, worn("n-shorts")).code, "place", p.id);
+  }
+  // one of each kind this site sells, named here so the proof reads plainly
+  const sleeve = PIECES.find((p) => p.kind === "sleeve");
+  if (sleeve) assert.deepEqual(canAttach({ uid: sleeve.id, kind: "sleeve" }, worn("n-tee", "n-mini")), { ok: true });
+  const legs = PIECES.find((p) => p.kind === "trouser-leg");
+  if (legs) assert.deepEqual(canAttach({ uid: legs.id, kind: "trouser-leg" }, worn("n-tee", "n-shorts")), { ok: true });
+});
+
+test("the site's sources carry none of the retired collection's words: metallic foils, films or the old hero (runtime excluded)", async () => {
+  const { readdir } = await import("node:fs/promises");
+  const site = new URL("../", import.meta.url);
+  const banned = new RegExp(["chr" + "ome", "ho" + "lo", "(^|[^a-z])lo" + "de([^a-z]|$)", "thor" + "n", "merc" + "ury", "gaunt" + "let", "parach" + "ute"].join("|"), "i");
+  const hits = [];
+  const walk = async (dir) => {
+    for (const e of await readdir(dir, { withFileTypes: true })) {
+      if (["runtime", "fonts", "node_modules"].includes(e.name)) continue;
+      const url = new URL(e.name + (e.isDirectory() ? "/" : ""), dir);
+      if (e.isDirectory()) await walk(url);
+      else if (/\.(js|mjs|json|html|css|hocon|md)$/.test(e.name)) {
+        const text = await readFile(url, "utf8");
+        text.split("\n").forEach((line, i) => { if (banned.test(line)) hits.push(`${url.pathname.split("/designers/")[1] || e.name}:${i + 1}`); });
+      }
+    }
+  };
+  await walk(site);
+  assert.deepEqual(hits, []);
 });

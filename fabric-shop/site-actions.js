@@ -50,7 +50,7 @@ export class SiteActions {
       type: "object",
       additionalProperties: false,
       properties: {
-        query: { type: "string", maxLength: 200, description: "Words to match, such as lamé or velvet." },
+        query: { type: "string", maxLength: 200, description: "Words to match, such as crepe, crew top or velvet." },
         fibre: { type: "string", enum: options.fibres, description: "One fibre. Leave out to search all." },
         colour: { type: "string", maxLength: 40, description: "A colour id, name or family, such as navy or green." },
         minWidthCm: { type: "number", minimum: 0, maximum: 400, description: "Narrowest width in cm." },
