@@ -114,13 +114,14 @@ The old list here was mostly fixed on 5 Dec; what is still open is in section 8.
 ## 8. Fix-up (5 Dec, after the judges)
 
 Two reviewers (art director 6.5/10, UX 7/10) looked at the build on 5 Dec morning. Two more rounds
-of fixes followed. The contact sheet was re-taken afterwards.
+of fixes followed, then a panel round on the shoulder, sleeve join, mini and shoes (build 5fe577c).
+The contact sheet was re-taken afterwards.
 
-**Fixed**
+**Fixed (morning rounds)**
 - The camera now steps back for long lowers. The midi and wide-leg hems show down to the shoes,
   on desktop and phone.
-- Shoulders: the cap is rounder and flush with the bodice. No puff and no neck notch, and the front
-  views look right.
+- Shoulders: the cap is rounder and closer to the bodice, with no neck notch and no black line at
+  the shoulder (more work on the shoulder below).
 - The head is evenly lit. The dark band at the chin and jaw is gone.
 - Wide legs now read clearly wider than slim legs (hem about 16 cm vs 10 cm across the front), and
   they are still not palazzo.
@@ -132,12 +133,41 @@ of fixes followed. The contact sheet was re-taken afterwards.
   suggests "zip on the long sleeves". Pipacs and Kavics write the colour names with capitals.
 - The assistant's background notes now talk about the capsule colours, not chrome.
 
-**Still open**
-- Shoulder from the side: a step and notches show where the cap meets the bodice in the side and
-  three-quarter views. The Ink side view still reads as a squared block. The front views are fine.
-- Pale and grey ticks and dashes along the Pearl shoulder seam and the cap edge.
-- The mini still looks like a crisp trapezoid with square hem corners. (The pencil is fixed.)
-- Small: the closed back of the pump heel looks like a round black balloon close up.
+**Fixed in the panel round (5 Dec, afternoon)**
+- Shoulder: the crew top now follows one smooth shoulder shape on the figure, so the cap sits closer
+  to the bodice and the seam is shaded as one surface. The bare figure's shoulder is smoother too
+  (the front crease is gone). The waistcoat armhole is unchanged.
+- Sleeve join: the top of each sleeve now starts just off the shoulder and stays outside the
+  bodice, so the elbow and bell sleeves no longer fold over themselves at the underarm.
+- Mini (worn on its own): softer side line, six small waves at the hem, the hem turned under and a
+  little lift at the sides. When a knee or midi length is zipped on, the join is still exactly flush.
+- Pump heel: slimmer and lower at the back.
+
+**Still open** (checked close up after the panel round)
+- Shoulder in the still pose: on the Pearl and Ink crew top a small curved ridge still shows where
+  the cap meets the bodice, from the front and three-quarter, with a dark notch at its base and a
+  kink in the outline. On the moving figure in Create (turned 30 degrees) it is much softer.
+- Ink top from the side: the cap still looks a bit like a square block, the hem kicks out at both
+  corners, and there is a thin light line at the back hem corner and a bright mark at the back of
+  the cap from behind.
+- Long sleeves on, front and three-quarter: just below the zip the underarm still looks a little
+  ragged (a lighter wedge on Ink, most visible with a Pearl elbow sleeve on an Ink top), and from
+  the side there are small stubs at both ends of the zip. Clean on the moving figure in Create.
+- Pearl cap, close up with extra contrast: a faint row of dotted ticks on the front of the cap and a
+  small dark tick at the bottom of the cap edge.
+- From the front the cap still reads as a rounded puff set on the bodice, with a slight peak at the
+  top and a square corner at the underarm.
+- Mini on its own: the hem is softer and gently waved, but the outline still reads as a
+  straight-sided trapezoid, with a small step on one side seam in three-quarter.
+- Pump from behind: the heel back is still a round bulb wider than the ankle, with small ridges;
+  from the side the top edge of the shoe looks jagged where it meets the skin.
+- Close-up pictures of each point: `scratch/hero/judge/panel-verify/`.
+
+**Checked and fine**
+- Mini to knee or midi length: all four joins (Camel and Ink, knee and midi) sit flat from every
+  side, and the waist tab is clear.
+- The demo route works on desktop (1440) and phone (390) on the current build: Home, Try the
+  sample, long sleeves, midi, reverse to the Long-sleeve midi dress, Pieces apart and the rest.
 
 **Decided while you were offline** (easy to change)
 - **Waistcoat naming.** The waistcoat row uses "Waistcoat ..." throughout: Waistcoat mini dress,
