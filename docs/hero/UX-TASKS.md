@@ -1,8 +1,9 @@
 # The redesign checked with real tasks (BRIEF-UX §7)
 
 Checked at 390 x 844 (phone: `isMobile`, touch) and 1440 x 900 in Chromium, from a fresh visit (a new
-browser context each time), on the C5 tree (C5A renders + C5B), with the four sites at their local
-origins. Scripts: `scripts/evidence/capsule-evidence.cjs` (tasks 3-5, keyboard, first screens),
+browser context each time), on the C5 tree (C5A renders + C5B) and again on the CF tree, with the four sites at their local
+origins. Re-captured by CEA on the Capsule CF tree (`b374bde`, the judges' fixes) with the same
+scripts; every image under `docs/hero/{demo,screens,puzzle,ux}` is from that run. Scripts: `scripts/evidence/capsule-evidence.cjs` (tasks 3-5, keyboard, first screens),
 `scripts/evidence/capsule-route.cjs` (tasks 1-2, the whole demo), `scripts/evidence/sheets.cjs`
 (before / after pairs). The same flows are asserted in the test suite (`studio/tests/creator-browser`,
 `demo-route`, `view-browser`, `ux-kit`, the partner and Remnant Room tests).
@@ -29,40 +30,27 @@ Back returns to Create with the same look (task 4).
 
 **Before and after, same sizes** (BRIEF-UX: Studio homepage, creator, one designer shop, The Remnant
 Room): `ux/pairs/{studio-home,studio-create,pipacs,remnant-room}-{1440,390}.jpg`. Before = the wave-0
-screenshots of main (`docs/hero/before/`, 3 Dec 2026); after = this package's screenshots.
+screenshots of main (`docs/hero/before/`, 3 Dec 2026); after = the CF-tree screenshots.
 
 **The short demo's exact clicks:** `docs/hero/DEMO.md`. **What was removed, moved or renamed:**
 `docs/hero/CHANGES.md`. **What could not be verified:** `docs/hero/VERIFY.md`.
 
-## Seen while capturing (for the next pass; not fixed here, C5B owns no site file)
+## Seen while capturing (status on the CF tree)
 
-Garment and page details seen in the frames above; C5B owns no site or garment file, so these are
-for the next pass.
+The C5 capture listed eleven garment and page details. The judges' fixes (Capsule CF) closed some;
+the CF-tree frames show where each stands. CEA owns no site or garment file, so the open ones are for
+the next pass.
 
-1. **Shoulder join on the long sleeves.** At the sleeve zip on both shoulders the drawn zip tape
-   forms a small zigzag that stands off the cloth (front view, 1440: `demo/nokey/03-long-sleeves`,
-   `10-ask-wide-two-steps`; worst in `puzzle/pieces-apart`, where the open zip loops read as wire).
-2. **"Long sleeves attaches here" / "Knee legs attaches here".** The stage hotspot uses "attaches"
-   with plural piece names (`demo/scripted/10-wide-step1-legs-off-1440.jpg`, `ux/task3-*`). "attach"
-   or "Zip long sleeves on here" would read right.
-3. **Phone framing of lengths and legs.** At 390 the Create stage frames the figure from head to
-   mid-thigh, so the midi length and the wide legs, the two "new shape" beats, barely show
-   (`demo/*/04-midi-390.jpg`, `11-wide-jumpsuit-390.jpg`). Pieces apart at 1440 also cuts off the
-   lower half of the midi length (`puzzle/pieces-apart-1440.jpg`).
-4. **A stale note.** The green note "Tee + mini: a Pearl crew top over an Ink mini…" stays under the
-   brief after the look has changed (still there on the dress, `demo/nokey/07-pieces-apart-1440.jpg`).
-5. **The found counter.** "N of 47 found" counts per tab, so a fresh tab wearing Tee + mini reads
-   "0 of 47 found" (`demo/nokey/13-your-looks-390.jpg`) and a reopened look "1 of 47 found".
-6. **The waistcoat reply.** "Waistcoat in place of Crew top" does not say that the sleeves came off
-   with the crew top (refusal run, `puzzle/refusal-*`; known from C4).
-7. **The Camel mini's hem.** On the Camel face a thin dark line shows at the hem: the Ink face's
-   edge (`puzzle/reverse-colour-only.jpg`, middle).
-8. **Pearl crepe up close.** The Pearl face's fine surface reads as rough plaster in close-ups
-   (`puzzle/waist-tabs.jpg`, `puzzle/side-lacing.jpg`); at full length it is fine.
-9. **The Oxblood swatch.** On The Remnant Room's first screen the Oxblood crepe card reads as a
-   saturated red rather than oxblood (`screens/remnant-room-first-1440.jpg`).
-10. **Reopened subtitle.** A reopened saved look is subtitled "Ready-made look · Sample figure"
-    (`demo/nokey/14-reopened-390.jpg`), not as a saved look.
-11. **Saving on a phone.** Typing "save it as Weekend" at 390 means scrolling down to Describe a
-    change, so the moment of saving shows no garment (`demo/nokey/12-saved-390.jpg`); the Save look
-    button keeps the figure in view (`demo/scripted/13-saved-390.jpg`).
+| # | Seen at C5 | On the CF tree | Frames |
+|---|---|---|---|
+| 1 | Zip tape zigzag at the long-sleeve shoulder joins; open zip loops read as wire in Pieces apart | **Partly.** The zigzag is gone (clean cap join ring), but with the sleeves selected the join reads as a dark line on Pearl rather than a fine tonal tape, and in Pieces apart the two open rings at each shoulder still read a little like wire | `demo/nokey/03-long-sleeves-1440.jpg`, `puzzle/pieces-apart-1440.jpg` |
+| 2 | "Long sleeves attaches here" | **Fixed.** Pairs say "attach" ("Long sleeves attach here", "Knee legs attach here"), single pieces "attaches" | `demo/nokey/02-tee-mini-1440.jpg`, `demo/scripted/10-wide-step1-legs-off-1440.jpg` |
+| 3 | At 390 the stage frames head to mid-thigh, so the midi and wide legs barely show; Pieces apart at 1440 cuts off the midi | **Open.** Same at 390; at 1440 the midi hem and the wide-leg hems also fall below the stage (cut at the shin). The camera does not step back for longer lowers | `demo/nokey/04-midi-390.jpg`, `11-wide-jumpsuit-{1440,390}.jpg`, `puzzle/pieces-apart-1440.jpg` |
+| 4 | The green note "Tee + mini: …" stays after the look changes | **Fixed.** The note clears on every outfit change | `demo/nokey/10-ask-wide-two-steps-1440.jpg` |
+| 5 | "N of 47 found" counts per tab ("0 of 47" on a fresh tab) | **Partly.** The worn set counts on load (a fresh tab with Tee + mini reads "1 of 47 found"), but the count still starts again in each tab ("2 of 47" on the reopened look) | `demo/nokey/13-your-looks-390.jpg`, `14-reopened-1440.jpg` |
+| 6 | "Waistcoat in place of Crew top" does not say the sleeves came off | **Fixed.** "Waistcoat on in place of the crew top. Long sleeves came off and wait under Can attach: the waistcoat has no sleeve zip." | `puzzle/refusal-sleeves-on-waistcoat-*.jpg`, `evidence/evidence.json` |
+| 7 | A thin dark line at the Camel mini's hem (the Ink face's edge) | **Open.** Still visible on the front view, with small square corners at the side seams | `puzzle/reverse-colour-only.jpg` (middle) |
+| 8 | Pearl crepe reads like plaster in close-ups | **Better.** The finer crepe relief reads as cloth in the waist-tab and lacing close-ups | `puzzle/waist-tabs.jpg`, `puzzle/side-lacing.jpg` |
+| 9 | The Oxblood crepe card reads saturated red | **Open.** The Remnant Room's Oxblood card is still a bright red beside the burgundy-brown on the figure | `screens/remnant-room-first-1440.jpg` |
+| 10 | A reopened saved look is subtitled "Ready-made look · Sample figure" | **Open.** Unchanged | `demo/nokey/14-reopened-{1440,390}.jpg` |
+| 11 | Saving by typing at 390 scrolls the figure away | **As designed.** The Save look button keeps the figure in view (the scripted run uses it) | `demo/nokey/12-saved-390.jpg`, `demo/scripted/13-saved-390.jpg` |

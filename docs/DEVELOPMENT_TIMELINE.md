@@ -996,7 +996,7 @@ side and back.*
   the shop and both designer sites: no console, page or request errors and no sideways scroll.
 - No reference photo is in the repository (a hash check against the founder's images found none).
 
-## 15. The hero build: from Lode to the capsule, "12 pieces. 47 garments." (3 December 2026, 23:39 – 5 December 2026, about 07:00)
+## 15. The hero build: from Lode to the capsule, "12 pieces. 47 garments." (3 December 2026, 23:39 – 5 December 2026, about 11:00)
 
 This round is on the branch `feature/hero-puzzleware`, not on `main`; the live sites are unchanged
 until it is merged. It was built in waves of parallel packages by Claude Code agents, each package in
@@ -1022,7 +1022,7 @@ browser, "tailor-hang") and method B (a Blender cloth bake), and chose method A,
 more colour" and that "the skirt has more flow". No Blender runs on the sites and no paid server is
 needed; the Blender scripts stay as an offline tool (`scripts/drape-library/`).
 
-**Capsule waves C1–C5 (4 December 22:46 – 5 December, about 07:00).**
+**Capsule waves C1–C5, CF and CE (4 December 22:46 – 5 December, about 11:00).**
 
 - **C1** merged method A, removed Lode from the stage, the pages, the Fit Standard (the wrap zip is
   gone from all four `standard.js` copies, the skirt join is at 36 cm) and the drafting code, and
@@ -1038,6 +1038,14 @@ needed; the Blender scripts stay as an offline tool (`scripts/drape-library/`).
 - **C5** made the final stills and piece renders (C5A) and this evidence (C5B): the 90-second demo
   route captured frame by frame twice at 1440 × 900 and 390 × 844, close-ups of the puzzle, the
   refusal and a colour-only reverse, first screens of the four sites, and before / after pairs.
+- **CF** answered two independent reviews of C5 (an art director and pattern cutter judging the
+  garments against method A and the founder's taste, and a UX reviewer walking all four sites):
+  richer Camel and Ink, a finer crepe surface, a closed shoulder notch, fitted and tapered long and
+  elbow sleeves, a rounder mini, a midi with seven soft flutes, a tapered pencil, longer bermudas and
+  slimmer ankle legs, every still re-rendered; plainer copy ("Sample look · no AI key needed",
+  Clay / Colour), the pieces before the text box, a Grows with you view on the stage.
+- **CE** re-captured all of this evidence on the CF tree, brought these documents up to date and
+  wrote the founder a one-page summary with a contact sheet (both in git-ignored scratch).
 
 | Wave | Commit | Date and time (UTC) | Files | Lines + / − | Tests after |
 |---|---|---|---|---|---|
@@ -1051,12 +1059,14 @@ needed; the Blender scripts stay as an offline tool (`scripts/drape-library/`).
 | C3 | `94e9ffe` | 5 Dec 2026, 04:08 | 527 | +7,524 / −3,949 | 906 (905 pass, 1 skipped) |
 | C4 | `bc92af6` | 5 Dec 2026, 05:50 | 98 | +1,654 / −1,821 | 925 (924 pass, 1 skipped) |
 | C5A | `760cd22` | 5 Dec 2026, 06:21 | 283 | +282 / −270 | 925 (924 pass, 1 skipped) |
-| C5B | see the wave C5 commit | 5 Dec 2026 | | | 925 (924 pass, 1 skipped) |
+| C5 | `1f618fa` | 5 Dec 2026, 07:13 | 425 | +4,823 / −277 | 925 (924 pass, 1 skipped) |
+| CF | `b374bde` | 5 Dec 2026, 10:04 | 324 | +1,436 / −751 | 926 (925 pass, 1 skipped) |
+| CE | see the wave CE commit | 5 Dec 2026 | | | 926 (925 pass, 1 skipped) |
 
 Wave 3 and C3 touch many files because they regenerate images and the network files of all four
-sites; C5A replaces renders (binary files, not counted in lines).
+sites; C5A, C5 and CF replace renders and evidence images (binary files, not counted in lines).
 
-**The demo, as captured (C5B).** The route follows the plan's 90-second script: Home, **Try the
+**The demo, as captured (C5B, re-captured by CE on the CF tree).** The route follows the plan's 90-second script: Home, **Try the
 sample** (Tee + mini), long sleeves zip on, a midi length zips on, the top and sleeves turn to their
 Ink face (Long-sleeve midi dress), **Pieces apart**, the assistant swaps the skirt for trousers and
 then makes them wide-leg, the look is saved and reopened in a new tab. It was run once with the
@@ -1064,7 +1074,8 @@ no-key prepared example and once through the Studio's real assistant runtime ans
 model (no real model and no key were used). Both runs passed at both sizes: every garment label as planned,
 the reopened look the same as the saved one, no console or page error, no sideways scroll. Without
 screenshots the route ends at about 91 s on a phone (390 × 844) and at 107–114 s at 1440 × 900, where
-software rendering of the larger stage slows each change. The script, timings and exact sentences are
+software rendering of the larger stage slows each change. Re-run by CE on the CF tree: about 91 s on
+a phone and 113–115 s at 1440 × 900, every label right, no error (`docs/hero/DEMO.md`). The script, timings and exact sentences are
 in `docs/hero/DEMO.md`; the six UX tasks in `docs/hero/UX-TASKS.md`; what this evidence cannot show
 (no real model, software rendering, Chromium only, no toile) in `docs/hero/VERIFY.md`.
 
@@ -1082,11 +1093,12 @@ their provenance in `docs/hero/IMAGES.md`:
 **Honest limits.** The garments are drawn pattern pieces on a clay figure, not a cloth simulation, and
 no toile was sewn, so the zip positions and reversible seams are unproven in cloth. The assistant
 turns were not run with a real model. All evidence was captured in Chromium with software WebGL, so
-each step shows later than it would on a real GPU. Seen while capturing and not yet fixed (the
-evidence package owns no site file): a zigzag pull at the long-sleeve shoulder joins; at 390 the
-creator frames the figure from bust to thigh, so the midi length and the wide legs barely show on a
-phone; the empty-tab grid counter reads "0 of 47 found" while the figure wears Tee + mini.
-`docs/hero/UX-TASKS.md` lists the rest.
+each step shows later than it would on a real GPU. Seen while capturing and still open after CF (the
+evidence packages own no site file): the Create camera does not step back for the longer lowers, so
+the midi hem and the wide-leg hems fall below the stage at both sizes; the sleeve join reads as a
+dark line on Pearl when the sleeves are selected; a reopened look is subtitled "Ready-made look";
+the Oxblood crepe card in The Remnant Room reads red. `docs/hero/UX-TASKS.md` gives the status of
+each item seen at C5.
 
 ---
 

@@ -1,13 +1,13 @@
 # Images: where every committed image comes from
 
-Written by `node scripts/evidence/images-index.mjs` (C5B); `--check` fails when this file is out of date,
+Written by `node scripts/evidence/images-index.mjs` (C5B, CEA); `--check` fails when this file is out of date,
 an image has no source below, an evidence image is over 150 KB, or an image matches one of the founder's
 reference images. Every image here is the project's own: a render of our 3D stage, a screenshot of our
 sites, a contact sheet of those, or a brand file. None is a founder reference photo, none shows one, and
 none carries personal details. The reference hashes live only in git-ignored scratch
 (`scratch/hero/ref-hashes.txt`) and are checked at every wave close.
 
-**609 images**, 27780.4 KB in all.
+**609 images**, 27832.1 KB in all.
 
 ## Sources
 
@@ -26,11 +26,11 @@ none carries personal details. The reference hashes live only in git-ignored scr
 | `studio/media/looks/` (6 folders) | 48 | 479.2 KB | `scripts/render-stills.cjs` (the six capsule looks) | `node scripts/render-stills.cjs`, then `node scripts/build-collection.mjs` | Capsule CF (re-rendered after the judges' fixes) |
 | `docs/hero/baseline/` | 4 | 75.3 KB | `scripts/evidence/render-baseline.cjs` | Main's nearest look before the hero build, rendered at `31b6157` with `scripts/evidence/shots.json` | wave 0 `9dda4b1` |
 | `docs/hero/before/` | 101 | 6762.8 KB | Playwright screenshots of the four local sites on main (`31b6157`) before the redesign | Taken for the UX plan (session scratch `scratch/hero/ux/before/`), copied by 0A | wave 0 `9dda4b1` |
-| `docs/hero/demo/` | 4 | 557.6 KB | `scripts/evidence/sheets.cjs` (contact strip of the route frames) | `node scripts/evidence/sheets.cjs --only strips` | C5B (this package) |
-| `docs/hero/demo/nokey/` | 28 | 1558.2 KB | `scripts/evidence/capsule-route.cjs --mode nokey` | Screenshots of the Studio served from the C5B worktree (= C5A tree + docs), the prepared example answering | C5B (this package) |
-| `docs/hero/demo/scripted/` | 30 | 1730.3 KB | `scripts/evidence/capsule-route.cjs --mode scripted` | Screenshots of the Studio, its assistant runtime answered by the scripted model | C5B (this package) |
-| `docs/hero/ux/pairs/` | 8 | 701.5 KB | `scripts/evidence/sheets.cjs` (before / after pairs) | `node scripts/evidence/sheets.cjs --only pairs` (before = `docs/hero/before/`, after = this package's screenshots) | C5B (this package) |
-| `docs/hero/puzzle/`, `docs/hero/screens/`, `docs/hero/ux/` | 48 | 2706.3 KB | `scripts/evidence/capsule-evidence.cjs` | Screenshots and stage stills (`renderShot`) of the four sites served from the C5B worktree | C5B (this package) |
+| `docs/hero/demo/` | 4 | 552.4 KB | `scripts/evidence/sheets.cjs` (contact strip of the route frames) | `node scripts/evidence/sheets.cjs --only strips` | C5B harness; re-captured by CEA on the Capsule CF tree (`b374bde`) |
+| `docs/hero/demo/nokey/` | 28 | 1628.5 KB | `scripts/evidence/capsule-route.cjs --mode nokey` | Screenshots of the Studio served from the CEA worktree (= the Capsule CF tree + docs), the prepared example answering | C5B harness; re-captured by CEA on the Capsule CF tree (`b374bde`) |
+| `docs/hero/demo/scripted/` | 30 | 1794.5 KB | `scripts/evidence/capsule-route.cjs --mode scripted` | Screenshots of the Studio, its assistant runtime answered by the scripted model | C5B harness; re-captured by CEA on the Capsule CF tree (`b374bde`) |
+| `docs/hero/ux/pairs/` | 8 | 719.4 KB | `scripts/evidence/sheets.cjs` (before / after pairs) | `node scripts/evidence/sheets.cjs --only pairs` (before = `docs/hero/before/`, after = this package's screenshots) | C5B harness; re-captured by CEA on the Capsule CF tree (`b374bde`) |
+| `docs/hero/puzzle/`, `docs/hero/screens/`, `docs/hero/ux/` | 48 | 2610.9 KB | `scripts/evidence/capsule-evidence.cjs` | Screenshots and stage stills (`renderShot`) of the four sites served from the CEA worktree (= the Capsule CF tree) | C5B harness; re-captured by CEA on the Capsule CF tree (`b374bde`) |
 | `docs/timeline/` | 87 | 9915.8 KB | Screenshots, stills and composites of the sites at each stage | Captioned in `docs/DEVELOPMENT_TIMELINE.md`; dated by their file names (file times on the build machine) | commits 15-28 on main (stage 15 adds none: its images are in docs/hero/) |
 
 ## Every file
@@ -405,141 +405,141 @@ and whose files are captioned where they are used (`docs/hero/UX-TASKS.md` pairs
 
 | File | Size | sha256 (first 12) |
 |---|---|---|
-| `docs/hero/demo/nokey-strip-1440.jpg` | 133.1 KB | `2ba14632afdb` |
-| `docs/hero/demo/nokey-strip-390.jpg` | 136.1 KB | `82fdaaa4498c` |
-| `docs/hero/demo/scripted-strip-1440.jpg` | 146.8 KB | `b43163a76792` |
-| `docs/hero/demo/scripted-strip-390.jpg` | 141.5 KB | `145dec35355d` |
+| `docs/hero/demo/nokey-strip-1440.jpg` | 135.3 KB | `3f799d241bb5` |
+| `docs/hero/demo/nokey-strip-390.jpg` | 137.0 KB | `9347b0ef683c` |
+| `docs/hero/demo/scripted-strip-1440.jpg` | 138.0 KB | `80f0a4aae911` |
+| `docs/hero/demo/scripted-strip-390.jpg` | 142.1 KB | `c0481d826dde` |
 
 ### Demo route: scripts/evidence/capsule-route.cjs --mode nokey
 
 | File | Size | sha256 (first 12) |
 |---|---|---|
-| `docs/hero/demo/nokey/01-home-1440.jpg` | 50.8 KB | `f33a37431f08` |
-| `docs/hero/demo/nokey/01-home-390.jpg` | 30.0 KB | `4d344c478fc6` |
-| `docs/hero/demo/nokey/02-tee-mini-1440.jpg` | 75.8 KB | `7a9091f9687a` |
-| `docs/hero/demo/nokey/02-tee-mini-390.jpg` | 36.9 KB | `3f4484f6f531` |
-| `docs/hero/demo/nokey/03-long-sleeves-1440.jpg` | 77.5 KB | `284e2024b9a9` |
-| `docs/hero/demo/nokey/03-long-sleeves-390.jpg` | 38.2 KB | `7c5fb80c4105` |
-| `docs/hero/demo/nokey/04-midi-1440.jpg` | 78.1 KB | `ee1edbe19230` |
-| `docs/hero/demo/nokey/04-midi-390.jpg` | 35.5 KB | `98ddd282f006` |
-| `docs/hero/demo/nokey/05-reverse-top-1440.jpg` | 75.4 KB | `7e018af3e672` |
-| `docs/hero/demo/nokey/05-reverse-top-390.jpg` | 35.9 KB | `028b99c1282e` |
-| `docs/hero/demo/nokey/06-dress-1440.jpg` | 73.4 KB | `930a730366c6` |
-| `docs/hero/demo/nokey/06-dress-390.jpg` | 36.1 KB | `7b7cfff353f3` |
-| `docs/hero/demo/nokey/07-pieces-apart-1440.jpg` | 79.3 KB | `7b39774920cf` |
-| `docs/hero/demo/nokey/07-pieces-apart-390.jpg` | 39.6 KB | `e69949e11284` |
-| `docs/hero/demo/nokey/08-ask-swap-reply-1440.jpg` | 80.5 KB | `9bd7d0c60e6c` |
-| `docs/hero/demo/nokey/08-ask-swap-reply-390.jpg` | 40.5 KB | `bae48e3f0b94` |
-| `docs/hero/demo/nokey/09-long-jumpsuit-1440.jpg` | 80.5 KB | `abb1c74895e6` |
-| `docs/hero/demo/nokey/09-long-jumpsuit-390.jpg` | 33.9 KB | `95fee366d23a` |
-| `docs/hero/demo/nokey/10-ask-wide-two-steps-1440.jpg` | 79.4 KB | `9e45416dc53c` |
-| `docs/hero/demo/nokey/10-ask-wide-two-steps-390.jpg` | 45.7 KB | `bd5f4d421baa` |
-| `docs/hero/demo/nokey/11-wide-jumpsuit-1440.jpg` | 79.3 KB | `4704ea90f07a` |
-| `docs/hero/demo/nokey/11-wide-jumpsuit-390.jpg` | 35.6 KB | `3d2101d2e7f3` |
-| `docs/hero/demo/nokey/12-saved-1440.jpg` | 75.1 KB | `c72d812d11d3` |
-| `docs/hero/demo/nokey/12-saved-390.jpg` | 31.2 KB | `9e2a47b0ef94` |
-| `docs/hero/demo/nokey/13-your-looks-1440.jpg` | 72.1 KB | `d85b31f8a9a0` |
-| `docs/hero/demo/nokey/13-your-looks-390.jpg` | 31.6 KB | `7978c5675d80` |
-| `docs/hero/demo/nokey/14-reopened-1440.jpg` | 75.4 KB | `fef520f19978` |
-| `docs/hero/demo/nokey/14-reopened-390.jpg` | 34.8 KB | `a959a588ac6c` |
+| `docs/hero/demo/nokey/01-home-1440.jpg` | 58.2 KB | `5dfd7483354a` |
+| `docs/hero/demo/nokey/01-home-390.jpg` | 32.3 KB | `901a9a098e09` |
+| `docs/hero/demo/nokey/02-tee-mini-1440.jpg` | 85.4 KB | `1fdbf3f1e878` |
+| `docs/hero/demo/nokey/02-tee-mini-390.jpg` | 36.5 KB | `786d814491bc` |
+| `docs/hero/demo/nokey/03-long-sleeves-1440.jpg` | 82.8 KB | `f63e1cbdd47b` |
+| `docs/hero/demo/nokey/03-long-sleeves-390.jpg` | 37.8 KB | `e30c7893cd3f` |
+| `docs/hero/demo/nokey/04-midi-1440.jpg` | 79.9 KB | `896851fbe488` |
+| `docs/hero/demo/nokey/04-midi-390.jpg` | 36.0 KB | `886955bce470` |
+| `docs/hero/demo/nokey/05-reverse-top-1440.jpg` | 81.6 KB | `280bd7f5a699` |
+| `docs/hero/demo/nokey/05-reverse-top-390.jpg` | 36.8 KB | `2fe003c40b07` |
+| `docs/hero/demo/nokey/06-dress-1440.jpg` | 80.8 KB | `743e28d10fc1` |
+| `docs/hero/demo/nokey/06-dress-390.jpg` | 36.9 KB | `d2dd7a840307` |
+| `docs/hero/demo/nokey/07-pieces-apart-1440.jpg` | 86.2 KB | `3bfeddf4df83` |
+| `docs/hero/demo/nokey/07-pieces-apart-390.jpg` | 40.8 KB | `6da9e2f7a643` |
+| `docs/hero/demo/nokey/08-ask-swap-reply-1440.jpg` | 83.4 KB | `762aebcce649` |
+| `docs/hero/demo/nokey/08-ask-swap-reply-390.jpg` | 38.7 KB | `727b6217522b` |
+| `docs/hero/demo/nokey/09-long-jumpsuit-1440.jpg` | 83.4 KB | `b7c586cef4e9` |
+| `docs/hero/demo/nokey/09-long-jumpsuit-390.jpg` | 34.8 KB | `5820bcbbf314` |
+| `docs/hero/demo/nokey/10-ask-wide-two-steps-1440.jpg` | 81.6 KB | `24ed8b78e6d5` |
+| `docs/hero/demo/nokey/10-ask-wide-two-steps-390.jpg` | 44.1 KB | `722f0fc5d4c6` |
+| `docs/hero/demo/nokey/11-wide-jumpsuit-1440.jpg` | 81.6 KB | `4101e2bc4d47` |
+| `docs/hero/demo/nokey/11-wide-jumpsuit-390.jpg` | 36.5 KB | `bdda81af132b` |
+| `docs/hero/demo/nokey/12-saved-1440.jpg` | 77.2 KB | `1236465ba7ae` |
+| `docs/hero/demo/nokey/12-saved-390.jpg` | 34.9 KB | `9b623840707a` |
+| `docs/hero/demo/nokey/13-your-looks-1440.jpg` | 72.9 KB | `fa8ba36f06bd` |
+| `docs/hero/demo/nokey/13-your-looks-390.jpg` | 31.6 KB | `f7159e3121fd` |
+| `docs/hero/demo/nokey/14-reopened-1440.jpg` | 79.9 KB | `9d3d052e765a` |
+| `docs/hero/demo/nokey/14-reopened-390.jpg` | 35.7 KB | `717225331330` |
 
 ### Demo route: scripts/evidence/capsule-route.cjs --mode scripted
 
 | File | Size | sha256 (first 12) |
 |---|---|---|
-| `docs/hero/demo/scripted/01-home-1440.jpg` | 50.8 KB | `f33a37431f08` |
-| `docs/hero/demo/scripted/01-home-390.jpg` | 30.0 KB | `7055914cee63` |
-| `docs/hero/demo/scripted/02-tee-mini-1440.jpg` | 75.8 KB | `631ca4bac4c7` |
-| `docs/hero/demo/scripted/02-tee-mini-390.jpg` | 36.9 KB | `c64a2ad816c5` |
-| `docs/hero/demo/scripted/03-long-sleeves-1440.jpg` | 77.5 KB | `3dc100063b27` |
-| `docs/hero/demo/scripted/03-long-sleeves-390.jpg` | 38.2 KB | `d7afd1b9b405` |
-| `docs/hero/demo/scripted/04-midi-1440.jpg` | 78.1 KB | `e474d34459e2` |
-| `docs/hero/demo/scripted/04-midi-390.jpg` | 35.5 KB | `db969753b74b` |
-| `docs/hero/demo/scripted/05-reverse-top-1440.jpg` | 75.4 KB | `aa4ecd4be0dc` |
-| `docs/hero/demo/scripted/05-reverse-top-390.jpg` | 35.9 KB | `f910697b1950` |
-| `docs/hero/demo/scripted/06-dress-1440.jpg` | 73.4 KB | `2a56690e8d7a` |
-| `docs/hero/demo/scripted/06-dress-390.jpg` | 36.1 KB | `4ac9966667f0` |
-| `docs/hero/demo/scripted/07-pieces-apart-1440.jpg` | 79.3 KB | `2ab0d24ceacc` |
-| `docs/hero/demo/scripted/07-pieces-apart-390.jpg` | 39.6 KB | `e04c4e98dae1` |
-| `docs/hero/demo/scripted/08-ask-swap-sheet-1440.jpg` | 90.1 KB | `3b89f2d0cae1` |
-| `docs/hero/demo/scripted/08-ask-swap-sheet-390.jpg` | 43.9 KB | `7060f339e934` |
-| `docs/hero/demo/scripted/09-long-jumpsuit-1440.jpg` | 76.5 KB | `7d54ddc91683` |
-| `docs/hero/demo/scripted/09-long-jumpsuit-390.jpg` | 34.6 KB | `203715b9748b` |
-| `docs/hero/demo/scripted/10-wide-step1-legs-off-1440.jpg` | 96.9 KB | `737a7f8c234a` |
-| `docs/hero/demo/scripted/10-wide-step1-legs-off-390.jpg` | 41.3 KB | `95a12b0b5583` |
-| `docs/hero/demo/scripted/11-ask-wide-sheet-1440.jpg` | 96.3 KB | `e2252cf779b9` |
-| `docs/hero/demo/scripted/11-ask-wide-sheet-390.jpg` | 42.0 KB | `900b1000956b` |
-| `docs/hero/demo/scripted/12-wide-jumpsuit-1440.jpg` | 77.6 KB | `14597f3f59a5` |
-| `docs/hero/demo/scripted/12-wide-jumpsuit-390.jpg` | 36.7 KB | `94815074ac47` |
-| `docs/hero/demo/scripted/13-saved-1440.jpg` | 78.9 KB | `bfbd69ad1cdc` |
-| `docs/hero/demo/scripted/13-saved-390.jpg` | 36.1 KB | `5e08063ffea1` |
-| `docs/hero/demo/scripted/14-your-looks-1440.jpg` | 72.7 KB | `0b10b5a001d9` |
-| `docs/hero/demo/scripted/14-your-looks-390.jpg` | 32.6 KB | `96a987931767` |
-| `docs/hero/demo/scripted/15-reopened-1440.jpg` | 76.5 KB | `899f96b887ca` |
-| `docs/hero/demo/scripted/15-reopened-390.jpg` | 34.8 KB | `bf1aa2664d34` |
+| `docs/hero/demo/scripted/01-home-1440.jpg` | 58.2 KB | `5dfd7483354a` |
+| `docs/hero/demo/scripted/01-home-390.jpg` | 32.3 KB | `901a9a098e09` |
+| `docs/hero/demo/scripted/02-tee-mini-1440.jpg` | 85.4 KB | `fbba9f1a7e1f` |
+| `docs/hero/demo/scripted/02-tee-mini-390.jpg` | 36.5 KB | `36e816182ada` |
+| `docs/hero/demo/scripted/03-long-sleeves-1440.jpg` | 82.8 KB | `6c3977394d73` |
+| `docs/hero/demo/scripted/03-long-sleeves-390.jpg` | 37.8 KB | `80abe6075561` |
+| `docs/hero/demo/scripted/04-midi-1440.jpg` | 79.9 KB | `1634e17d5f12` |
+| `docs/hero/demo/scripted/04-midi-390.jpg` | 36.0 KB | `bec6655fda1e` |
+| `docs/hero/demo/scripted/05-reverse-top-1440.jpg` | 81.6 KB | `a7d69194dc4e` |
+| `docs/hero/demo/scripted/05-reverse-top-390.jpg` | 36.9 KB | `e900c632b2a4` |
+| `docs/hero/demo/scripted/06-dress-1440.jpg` | 80.7 KB | `058f41a9462f` |
+| `docs/hero/demo/scripted/06-dress-390.jpg` | 37.0 KB | `84d15895bb26` |
+| `docs/hero/demo/scripted/07-pieces-apart-1440.jpg` | 86.2 KB | `780289accfe1` |
+| `docs/hero/demo/scripted/07-pieces-apart-390.jpg` | 40.8 KB | `62e482f78712` |
+| `docs/hero/demo/scripted/08-ask-swap-sheet-1440.jpg` | 97.8 KB | `52469392cbb1` |
+| `docs/hero/demo/scripted/08-ask-swap-sheet-390.jpg` | 41.5 KB | `ccef47e3d4f6` |
+| `docs/hero/demo/scripted/09-long-jumpsuit-1440.jpg` | 80.7 KB | `9525b91249f5` |
+| `docs/hero/demo/scripted/09-long-jumpsuit-390.jpg` | 35.6 KB | `9b978013d4ae` |
+| `docs/hero/demo/scripted/10-wide-step1-legs-off-1440.jpg` | 96.7 KB | `51150d02de90` |
+| `docs/hero/demo/scripted/10-wide-step1-legs-off-390.jpg` | 40.4 KB | `8e5de6a6132d` |
+| `docs/hero/demo/scripted/11-ask-wide-sheet-1440.jpg` | 94.7 KB | `595e49b705b7` |
+| `docs/hero/demo/scripted/11-ask-wide-sheet-390.jpg` | 39.0 KB | `a1b2efa279b2` |
+| `docs/hero/demo/scripted/12-wide-jumpsuit-1440.jpg` | 79.5 KB | `075d77114dae` |
+| `docs/hero/demo/scripted/12-wide-jumpsuit-390.jpg` | 37.6 KB | `426065603725` |
+| `docs/hero/demo/scripted/13-saved-1440.jpg` | 79.9 KB | `75a2ada2b6dd` |
+| `docs/hero/demo/scripted/13-saved-390.jpg` | 36.9 KB | `00ed0a864fbd` |
+| `docs/hero/demo/scripted/14-your-looks-1440.jpg` | 74.0 KB | `6632301eb184` |
+| `docs/hero/demo/scripted/14-your-looks-390.jpg` | 32.6 KB | `df6e6f03cbe9` |
+| `docs/hero/demo/scripted/15-reopened-1440.jpg` | 79.9 KB | `424de87beaaf` |
+| `docs/hero/demo/scripted/15-reopened-390.jpg` | 35.6 KB | `9df9f449d10b` |
 
 ### UX evidence: scripts/evidence/sheets.cjs (before / after pairs)
 
 | File | Size | sha256 (first 12) |
 |---|---|---|
-| `docs/hero/ux/pairs/pipacs-1440.jpg` | 96.9 KB | `62c41465c8b4` |
-| `docs/hero/ux/pairs/pipacs-390.jpg` | 83.5 KB | `9c887810dd34` |
-| `docs/hero/ux/pairs/remnant-room-1440.jpg` | 97.1 KB | `4acd6abcaf23` |
-| `docs/hero/ux/pairs/remnant-room-390.jpg` | 99.1 KB | `15a71d821fb9` |
-| `docs/hero/ux/pairs/studio-create-1440.jpg` | 80.0 KB | `d3694ac6c0ae` |
-| `docs/hero/ux/pairs/studio-create-390.jpg` | 88.4 KB | `6e3abfb4a010` |
-| `docs/hero/ux/pairs/studio-home-1440.jpg` | 81.6 KB | `8e817efd4b97` |
-| `docs/hero/ux/pairs/studio-home-390.jpg` | 74.8 KB | `a3ccea0c4616` |
+| `docs/hero/ux/pairs/pipacs-1440.jpg` | 97.7 KB | `c8a29a5c6bad` |
+| `docs/hero/ux/pairs/pipacs-390.jpg` | 84.3 KB | `4a25284374db` |
+| `docs/hero/ux/pairs/remnant-room-1440.jpg` | 99.4 KB | `f652efb45e8a` |
+| `docs/hero/ux/pairs/remnant-room-390.jpg` | 103.5 KB | `95b6d5fdfd45` |
+| `docs/hero/ux/pairs/studio-create-1440.jpg` | 83.9 KB | `ff4ff2d038aa` |
+| `docs/hero/ux/pairs/studio-create-390.jpg` | 88.6 KB | `94cc2a060275` |
+| `docs/hero/ux/pairs/studio-home-1440.jpg` | 84.6 KB | `b24082edd5bc` |
+| `docs/hero/ux/pairs/studio-home-390.jpg` | 77.4 KB | `d1d4ae59c607` |
 
 ### Evidence stills: scripts/evidence/capsule-evidence.cjs
 
 | File | Size | sha256 (first 12) |
 |---|---|---|
-| `docs/hero/puzzle/after-swap-1440.jpg` | 33.0 KB | `2df920584e52` |
-| `docs/hero/puzzle/after-swap-390.jpg` | 15.9 KB | `7e82f20f3ce5` |
-| `docs/hero/puzzle/mid-swap-1440.jpg` | 33.7 KB | `b13b243469bd` |
-| `docs/hero/puzzle/mid-swap-390.jpg` | 16.0 KB | `346449b08974` |
-| `docs/hero/puzzle/pieces-apart-1440.jpg` | 37.2 KB | `c8d94dd097bf` |
-| `docs/hero/puzzle/pieces-apart-390.jpg` | 19.0 KB | `3baaabd2f6d2` |
-| `docs/hero/puzzle/refusal-shelf-1440.jpg` | 79.2 KB | `187b6a7ef3e7` |
-| `docs/hero/puzzle/refusal-shelf-390.jpg` | 36.9 KB | `e9e04c1e10a3` |
-| `docs/hero/puzzle/refusal-sleeves-on-waistcoat-1440.jpg` | 73.3 KB | `d95a1247c36a` |
-| `docs/hero/puzzle/refusal-sleeves-on-waistcoat-390.jpg` | 37.5 KB | `52fad3f6ea80` |
-| `docs/hero/puzzle/reverse-colour-only.jpg` | 57.3 KB | `a2fa49a72c07` |
-| `docs/hero/puzzle/side-lacing-laced-in.jpg` | 47.1 KB | `faf79bf641c6` |
-| `docs/hero/puzzle/side-lacing-let-out.jpg` | 47.4 KB | `2e67d6bf2d0c` |
-| `docs/hero/puzzle/side-lacing.jpg` | 67.8 KB | `668116c111c8` |
-| `docs/hero/puzzle/waist-tab-mini.jpg` | 48.7 KB | `2d6006cc1b98` |
-| `docs/hero/puzzle/waist-tab-shorts.jpg` | 43.0 KB | `746f83570cd6` |
-| `docs/hero/puzzle/waist-tabs.jpg` | 66.5 KB | `e9a37951a64f` |
-| `docs/hero/screens/garment-grid-1440.jpg` | 143.2 KB | `8c8ec82e99a9` |
-| `docs/hero/screens/garment-grid-390.jpg` | 42.6 KB | `63f8583043b4` |
-| `docs/hero/screens/garment-grid-tap-1440.jpg` | 121.3 KB | `0c926bba4a3b` |
-| `docs/hero/screens/garment-grid-tap-390.jpg` | 49.8 KB | `c0b7d9d1215e` |
-| `docs/hero/screens/kavics-first-1440.jpg` | 89.2 KB | `30ffaf783681` |
-| `docs/hero/screens/kavics-first-390.jpg` | 29.2 KB | `699b381bde14` |
-| `docs/hero/screens/pipacs-first-1440.jpg` | 89.2 KB | `5bc099085c40` |
-| `docs/hero/screens/pipacs-first-390.jpg` | 28.6 KB | `47427135ad0c` |
-| `docs/hero/screens/remnant-room-first-1440.jpg` | 101.0 KB | `b1e926a7c0af` |
-| `docs/hero/screens/remnant-room-first-390.jpg` | 39.3 KB | `bf4f1b91f1ec` |
-| `docs/hero/screens/studio-home-first-1440.jpg` | 50.8 KB | `f33a37431f08` |
-| `docs/hero/screens/studio-home-first-390.jpg` | 30.0 KB | `7055914cee63` |
-| `docs/hero/ux/focus-try-the-sample-1440.jpg` | 51.5 KB | `3ba180769001` |
-| `docs/hero/ux/task3-1-attach-1440.jpg` | 85.9 KB | `71430580fc03` |
-| `docs/hero/ux/task3-1-attach-390.jpg` | 38.2 KB | `aa03b7404c3d` |
-| `docs/hero/ux/task3-2-reverse-only-sleeves-1440.jpg` | 86.3 KB | `b2558ac96857` |
-| `docs/hero/ux/task3-2-reverse-only-sleeves-390.jpg` | 38.2 KB | `03fef6c35f0c` |
-| `docs/hero/ux/task3-3-remove-1440.jpg` | 85.4 KB | `a088db4c300a` |
-| `docs/hero/ux/task3-3-remove-390.jpg` | 37.0 KB | `6e88100883ae` |
-| `docs/hero/ux/task4-back-1440.jpg` | 75.8 KB | `c198acebfa07` |
-| `docs/hero/ux/task4-back-390.jpg` | 36.9 KB | `085293ccbfa2` |
-| `docs/hero/ux/task4-fit-1440.jpg` | 70.3 KB | `a758295c1a18` |
-| `docs/hero/ux/task4-fit-390.jpg` | 36.3 KB | `a9e456bd6ac0` |
-| `docs/hero/ux/task4-make-1440.jpg` | 78.6 KB | `458be16d4935` |
-| `docs/hero/ux/task4-make-390.jpg` | 37.7 KB | `a36aa2cb7737` |
-| `docs/hero/ux/task5-back-1440.jpg` | 77.1 KB | `6b28b8a35c96` |
-| `docs/hero/ux/task5-back-390.jpg` | 37.1 KB | `c0255cceabb4` |
-| `docs/hero/ux/task5-pipacs-arrival-1440.jpg` | 102.1 KB | `6c0f49f07aad` |
-| `docs/hero/ux/task5-pipacs-arrival-390.jpg` | 29.9 KB | `a80a99c7bc20` |
-| `docs/hero/ux/task5-studio-1440.jpg` | 84.0 KB | `d592770b1dc8` |
-| `docs/hero/ux/task5-studio-390.jpg` | 44.2 KB | `d18afa735e20` |
+| `docs/hero/puzzle/after-swap-1440.jpg` | 33.7 KB | `bcc43648c85b` |
+| `docs/hero/puzzle/after-swap-390.jpg` | 16.8 KB | `2d16789245ec` |
+| `docs/hero/puzzle/mid-swap-1440.jpg` | 34.4 KB | `e953c11fdebf` |
+| `docs/hero/puzzle/mid-swap-390.jpg` | 16.9 KB | `462bfad273d3` |
+| `docs/hero/puzzle/pieces-apart-1440.jpg` | 38.0 KB | `81b6b2f39d02` |
+| `docs/hero/puzzle/pieces-apart-390.jpg` | 19.9 KB | `6d109fe409da` |
+| `docs/hero/puzzle/refusal-shelf-1440.jpg` | 75.5 KB | `c614ba7c0856` |
+| `docs/hero/puzzle/refusal-shelf-390.jpg` | 34.6 KB | `81b4693e2a85` |
+| `docs/hero/puzzle/refusal-sleeves-on-waistcoat-1440.jpg` | 69.9 KB | `113d91431bfc` |
+| `docs/hero/puzzle/refusal-sleeves-on-waistcoat-390.jpg` | 37.6 KB | `aae0b4c3611d` |
+| `docs/hero/puzzle/reverse-colour-only.jpg` | 57.3 KB | `c1df91aa037c` |
+| `docs/hero/puzzle/side-lacing-laced-in.jpg` | 25.7 KB | `68aa6db10927` |
+| `docs/hero/puzzle/side-lacing-let-out.jpg` | 26.2 KB | `047068ac902a` |
+| `docs/hero/puzzle/side-lacing.jpg` | 45.2 KB | `d1eb836ddb52` |
+| `docs/hero/puzzle/waist-tab-mini.jpg` | 24.2 KB | `e315d0a45c9a` |
+| `docs/hero/puzzle/waist-tab-shorts.jpg` | 22.5 KB | `9b465772a89a` |
+| `docs/hero/puzzle/waist-tabs.jpg` | 42.2 KB | `0d081d2d0c8e` |
+| `docs/hero/screens/garment-grid-1440.jpg` | 144.5 KB | `65f236cefb91` |
+| `docs/hero/screens/garment-grid-390.jpg` | 47.2 KB | `059ab66a5e5f` |
+| `docs/hero/screens/garment-grid-tap-1440.jpg` | 122.4 KB | `56f20df7796a` |
+| `docs/hero/screens/garment-grid-tap-390.jpg` | 47.9 KB | `eb0c0a38cfff` |
+| `docs/hero/screens/kavics-first-1440.jpg` | 89.4 KB | `88d431781e9f` |
+| `docs/hero/screens/kavics-first-390.jpg` | 29.3 KB | `b5bbca0cd981` |
+| `docs/hero/screens/pipacs-first-1440.jpg` | 89.6 KB | `473cad76596c` |
+| `docs/hero/screens/pipacs-first-390.jpg` | 28.8 KB | `3bd39ba79d4e` |
+| `docs/hero/screens/remnant-room-first-1440.jpg` | 106.0 KB | `061ad9a47e87` |
+| `docs/hero/screens/remnant-room-first-390.jpg` | 43.8 KB | `e69c68b00ef3` |
+| `docs/hero/screens/studio-home-first-1440.jpg` | 58.2 KB | `5dfd7483354a` |
+| `docs/hero/screens/studio-home-first-390.jpg` | 32.3 KB | `901a9a098e09` |
+| `docs/hero/ux/focus-try-the-sample-1440.jpg` | 58.9 KB | `dab0ed29ee62` |
+| `docs/hero/ux/task3-1-attach-1440.jpg` | 83.0 KB | `25051723e70f` |
+| `docs/hero/ux/task3-1-attach-390.jpg` | 37.9 KB | `b5821fb55b91` |
+| `docs/hero/ux/task3-2-reverse-only-sleeves-1440.jpg` | 83.6 KB | `58e2474e66ed` |
+| `docs/hero/ux/task3-2-reverse-only-sleeves-390.jpg` | 38.1 KB | `cc1b8f9fe010` |
+| `docs/hero/ux/task3-3-remove-1440.jpg` | 85.4 KB | `68f4f5c065cf` |
+| `docs/hero/ux/task3-3-remove-390.jpg` | 36.5 KB | `3845d0bf5426` |
+| `docs/hero/ux/task4-back-1440.jpg` | 85.4 KB | `b0eed96c1248` |
+| `docs/hero/ux/task4-back-390.jpg` | 36.5 KB | `7ef3586f9356` |
+| `docs/hero/ux/task4-fit-1440.jpg` | 71.0 KB | `1806a4fbc15f` |
+| `docs/hero/ux/task4-fit-390.jpg` | 36.3 KB | `58946eb25cb3` |
+| `docs/hero/ux/task4-make-1440.jpg` | 79.3 KB | `a1edff01568f` |
+| `docs/hero/ux/task4-make-390.jpg` | 37.6 KB | `ac17971e91b3` |
+| `docs/hero/ux/task5-back-1440.jpg` | 83.1 KB | `a3bb91ab8922` |
+| `docs/hero/ux/task5-back-390.jpg` | 36.7 KB | `485fb596b8c6` |
+| `docs/hero/ux/task5-pipacs-arrival-1440.jpg` | 102.4 KB | `c35348f2dd1a` |
+| `docs/hero/ux/task5-pipacs-arrival-390.jpg` | 30.1 KB | `1cc168bf459c` |
+| `docs/hero/ux/task5-studio-1440.jpg` | 84.8 KB | `77304210a04c` |
+| `docs/hero/ux/task5-studio-390.jpg` | 44.4 KB | `e00823440c08` |

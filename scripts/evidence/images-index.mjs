@@ -21,7 +21,7 @@ const OUT = path.join(ROOT, "docs/hero/IMAGES.md");
 const IMG = /\.(png|jpe?g|webp|avif|gif|svg|ico)$/i;
 const C5A = "C5A `760cd22`";
 const CF = "Capsule CF (re-rendered after the judges' fixes)";
-const C5B = "C5B (this package)";
+const C5B = "C5B harness; re-captured by CEA on the Capsule CF tree (`b374bde`)";
 
 // [pattern, group, generator or source, how it was made, commit, list each file?]
 const RULES = [
@@ -39,10 +39,10 @@ const RULES = [
   [/^docs\/hero\/baseline\//, "Wave-0 baseline", "`scripts/evidence/render-baseline.cjs`", "Main's nearest look before the hero build, rendered at `31b6157` with `scripts/evidence/shots.json`", "wave 0 `9dda4b1`", true],
   [/^docs\/hero\/before\//, "Wave-0 before screenshots", "Playwright screenshots of the four local sites on main (`31b6157`) before the redesign", "Taken for the UX plan (session scratch `scratch/hero/ux/before/`), copied by 0A", "wave 0 `9dda4b1`", false],
   [/^docs\/hero\/demo\/[^/]+-strip-/, "Demo route", "`scripts/evidence/sheets.cjs` (contact strip of the route frames)", "`node scripts/evidence/sheets.cjs --only strips`", C5B, true],
-  [/^docs\/hero\/demo\/nokey\//, "Demo route", "`scripts/evidence/capsule-route.cjs --mode nokey`", "Screenshots of the Studio served from the C5B worktree (= C5A tree + docs), the prepared example answering", C5B, true],
+  [/^docs\/hero\/demo\/nokey\//, "Demo route", "`scripts/evidence/capsule-route.cjs --mode nokey`", "Screenshots of the Studio served from the CEA worktree (= the Capsule CF tree + docs), the prepared example answering", C5B, true],
   [/^docs\/hero\/demo\/scripted\//, "Demo route", "`scripts/evidence/capsule-route.cjs --mode scripted`", "Screenshots of the Studio, its assistant runtime answered by the scripted model", C5B, true],
   [/^docs\/hero\/ux\/pairs\//, "UX evidence", "`scripts/evidence/sheets.cjs` (before / after pairs)", "`node scripts/evidence/sheets.cjs --only pairs` (before = `docs/hero/before/`, after = this package's screenshots)", C5B, true],
-  [/^docs\/hero\/(screens|puzzle|ux)\//, "Evidence stills", "`scripts/evidence/capsule-evidence.cjs`", "Screenshots and stage stills (`renderShot`) of the four sites served from the C5B worktree", C5B, true],
+  [/^docs\/hero\/(screens|puzzle|ux)\//, "Evidence stills", "`scripts/evidence/capsule-evidence.cjs`", "Screenshots and stage stills (`renderShot`) of the four sites served from the CEA worktree (= the Capsule CF tree)", C5B, true],
   [/^docs\/timeline\//, "Development timeline", "Screenshots, stills and composites of the sites at each stage", "Captioned in `docs/DEVELOPMENT_TIMELINE.md`; dated by their file names (file times on the build machine)", "commits 15-28 on main (stage 15 adds none: its images are in docs/hero/)", false],
 ];
 
@@ -76,7 +76,7 @@ function build() {
   const lines = [
     "# Images: where every committed image comes from",
     "",
-    "Written by `node scripts/evidence/images-index.mjs` (C5B); `--check` fails when this file is out of date,",
+    "Written by `node scripts/evidence/images-index.mjs` (C5B, CEA); `--check` fails when this file is out of date,",
     "an image has no source below, an evidence image is over 150 KB, or an image matches one of the founder's",
     "reference images. Every image here is the project's own: a render of our 3D stage, a screenshot of our",
     "sites, a contact sheet of those, or a brand file. None is a founder reference photo, none shows one, and",

@@ -1,5 +1,5 @@
 {
- "at": "2026-12-05T06:41:10.130Z",
+ "at": "2026-12-05T10:15:49.881Z",
  "items": {
   "screens": [
    {
@@ -85,7 +85,7 @@
    {
     "file": "docs/hero/puzzle/mid-swap-1440.jpg",
     "after": "docs/hero/puzzle/after-swap-1440.jpg",
-    "msg": "Same shorts, new legs. Wide legs in place of Slim ankle legs, at the same zip.",
+    "msg": "Same shorts, new legs. Wide legs in place of the slim ankle legs, at the same zip.",
     "label": "Long-sleeve wide-leg jumpsuit",
     "worn": [
      "n-tee:side2",
@@ -98,7 +98,7 @@
    {
     "file": "docs/hero/puzzle/mid-swap-390.jpg",
     "after": "docs/hero/puzzle/after-swap-390.jpg",
-    "msg": "Same shorts, new legs. Wide legs in place of Slim ankle legs, at the same zip.",
+    "msg": "Same shorts, new legs. Wide legs in place of the slim ankle legs, at the same zip.",
     "label": "Long-sleeve wide-leg jumpsuit",
     "worn": [
      "n-tee:side2",
@@ -130,9 +130,9 @@
     "file": "docs/hero/puzzle/refusal-sleeves-on-waistcoat-1440.jpg",
     "shelfFile": "docs/hero/puzzle/refusal-shelf-1440.jpg",
     "replies": [
-     "Prepared example: Long sleeves zipped on. That's styling: nothing was recut.",
-     "Prepared example: Waistcoat in place of Crew top, at the same zip. That's styling: nothing was recut.",
-     "Prepared example: The waistcoat has no sleeve zip. The crew top does."
+     "Without an AI key: Long sleeves zipped on. That's styling: nothing was recut.",
+     "Without an AI key: Waistcoat on in place of the crew top. Long sleeves came off and wait under Can attach: the waistcoat has no sleeve zip. That's styling: nothing was recut.",
+     "Without an AI key: The waistcoat has no sleeve zip. The crew top does."
     ],
     "label": "Waistcoat + mini",
     "worn": [
@@ -146,9 +146,9 @@
     "file": "docs/hero/puzzle/refusal-sleeves-on-waistcoat-390.jpg",
     "shelfFile": "docs/hero/puzzle/refusal-shelf-390.jpg",
     "replies": [
-     "Prepared example: Long sleeves zipped on. That's styling: nothing was recut.",
-     "Prepared example: Waistcoat in place of Crew top, at the same zip. That's styling: nothing was recut.",
-     "Prepared example: The waistcoat has no sleeve zip. The crew top does."
+     "Without an AI key: Long sleeves zipped on. That's styling: nothing was recut.",
+     "Without an AI key: Waistcoat on in place of the crew top. Long sleeves came off and wait under Can attach: the waistcoat has no sleeve zip. That's styling: nothing was recut.",
+     "Without an AI key: The waistcoat has no sleeve zip. The crew top does."
     ],
     "label": "Waistcoat + mini",
     "worn": [
@@ -162,14 +162,14 @@
   "reverse": {
    "sheet": "docs/hero/puzzle/reverse-colour-only.jpg",
    "before": {
-    "hash": "4c6ed55f",
+    "hash": "f5f42ed7",
     "worn": [
      "n-tee:side1",
      "n-mini:side1"
     ]
    },
    "after": {
-    "hash": "4c6ed55f",
+    "hash": "f5f42ed7",
     "worn": [
      "n-tee:side1",
      "n-mini:side2"
@@ -177,9 +177,9 @@
    },
    "sameMesh": true,
    "silhouette": {
-    "garmentPx": 45883,
-    "differPx": 25,
-    "share": 0.0005448641108907439
+    "garmentPx": 46418,
+    "differPx": 5,
+    "share": 0.00010771683398681546
    },
    "errors": []
   },
@@ -214,7 +214,7 @@
        "n-tee:side1",
        "n-mini:side1"
       ],
-      "msg": "Bell sleeves are off. They wait under Can attach."
+      "msg": "Bell sleeves are off. Find them under Can attach."
      }
     ],
     "sideways": false,
@@ -250,7 +250,7 @@
        "n-tee:side1",
        "n-mini:side1"
       ],
-      "msg": "Bell sleeves are off. They wait under Can attach."
+      "msg": "Bell sleeves are off. Find them under Can attach."
      }
     ],
     "sideways": false,

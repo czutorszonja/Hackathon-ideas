@@ -1,13 +1,13 @@
 {
  "mode": "nokey",
  "size": "390",
- "startedAt": "2026-12-05T06:24:40.625Z",
+ "startedAt": "2026-12-05T10:10:17.928Z",
  "steps": [
   {
    "id": "home",
    "what": "Home: the headline, the hero loop and the 6 x 8 garment grid",
    "scheduledS": 0,
-   "atS": 1.7,
+   "atS": 1.6,
    "label": null,
    "want": null,
    "ok": true
@@ -16,7 +16,7 @@
    "id": "try-sample",
    "what": "Tap Try the sample",
    "scheduledS": 6,
-   "atS": 9.4,
+   "atS": 9.8,
    "label": "Tee + mini",
    "want": "Tee + mini",
    "ok": true
@@ -25,7 +25,7 @@
    "id": "long-sleeves",
    "what": "Attach Long sleeves (shelf, Sleeves row)",
    "scheduledS": 14,
-   "atS": 19.8,
+   "atS": 21.9,
    "label": "Long-sleeve top + mini",
    "want": "Long-sleeve top + mini",
    "ok": true,
@@ -35,7 +35,7 @@
    "id": "midi",
    "what": "Attach Midi length (shelf, Skirt lengths row)",
    "scheduledS": 20,
-   "atS": 23.4,
+   "atS": 27.8,
    "label": "Long-sleeve top + midi skirt",
    "want": "Long-sleeve top + midi skirt",
    "ok": true,
@@ -45,7 +45,7 @@
    "id": "reverse-top",
    "what": "Reverse the crew top to Ink (Pieces in this look)",
    "scheduledS": 26,
-   "atS": 34.7,
+   "atS": 37.2,
    "label": "Long-sleeve top + midi skirt",
    "want": "Long-sleeve top + midi skirt",
    "ok": true,
@@ -55,7 +55,7 @@
    "id": "reverse-sleeves",
    "what": "Reverse the sleeves to Ink: the dress",
    "scheduledS": 29,
-   "atS": 44.3,
+   "atS": 46.8,
    "label": "Long-sleeve midi dress",
    "want": "Long-sleeve midi dress",
    "ok": true,
@@ -70,7 +70,7 @@
    "id": "apart",
    "what": "Pieces apart",
    "scheduledS": 33,
-   "atS": 51.1,
+   "atS": 54.5,
    "label": "4 pieces",
    "want": "4 pieces",
    "ok": true,
@@ -85,7 +85,7 @@
    "id": "apart-closed",
    "what": "Pieces apart again: closed",
    "scheduledS": 37,
-   "atS": 54.4,
+   "atS": 57.8,
    "label": "Long-sleeve midi dress",
    "want": "Long-sleeve midi dress",
    "ok": true
@@ -94,14 +94,14 @@
    "id": "ask-swap",
    "what": "Ask: \"Swap the skirt for trousers.\"",
    "scheduledS": 38,
-   "atS": 60.1,
+   "atS": 64.2,
    "label": "Long-sleeve jumpsuit",
    "want": "Long-sleeve jumpsuit",
    "ok": true,
-   "reply": "Prepared example: Skirt off, trousers on: I unzipped the mini and its midi length and zipped on the shorts and the slim ankle legs. That's styling: nothing was recut.",
+   "reply": "Without an AI key: Skirt off, trousers on: I unzipped the mini and its midi length and zipped on the shorts and the slim ankle legs. That's styling: nothing was recut.",
    "steps": [
-    "Read the pieces on the figure and under Can attach.",
-    "Mini is off, and the midi length with it. They wait under Can attach.",
+    "Checked what you are wearing.",
+    "Mini is off, and the midi length with it. Find them under Can attach.",
     "Shorts zipped on.",
     "Slim ankle legs zipped on."
    ]
@@ -110,15 +110,15 @@
    "id": "ask-wide",
    "what": "Ask: \"Make these wide-leg trousers.\"",
    "scheduledS": 55,
-   "atS": 65.3,
+   "atS": 70.5,
    "label": "Long-sleeve wide-leg jumpsuit",
    "want": "Long-sleeve wide-leg jumpsuit",
    "ok": true,
-   "reply": "Prepared example: Same shorts, new legs: I unzipped the slim ankle legs and zipped on the wide legs.",
+   "reply": "Without an AI key: Same shorts, new legs: I unzipped the slim ankle legs and zipped on the wide legs.",
    "between": null,
    "steps": [
-    "Read the pieces on the figure and under Can attach.",
-    "Slim ankle legs are off. They wait under Can attach.",
+    "Checked what you are wearing.",
+    "Slim ankle legs are off. Find them under Can attach.",
     "Same shorts, new legs. Wide legs zipped on."
    ]
   },
@@ -126,11 +126,11 @@
    "id": "save",
    "what": "Save it as \"Weekend\" (typed: save it as Weekend)",
    "scheduledS": 72,
-   "atS": 74.5,
+   "atS": 74.2,
    "label": "Long-sleeve wide-leg jumpsuit",
    "want": "Long-sleeve wide-leg jumpsuit",
    "ok": true,
-   "reply": "Prepared example: Saved as Weekend. Reopen it from Your looks, or say \"open Weekend\".",
+   "reply": "Without an AI key: Saved as Weekend. Reopen it from Your looks, or say \"open Weekend\".",
    "saved": [
     "Weekend"
    ]
@@ -139,7 +139,7 @@
    "id": "new-tab",
    "what": "Open the Studio in a new tab (a fresh Create: Tee + mini; saved looks stay in this browser)",
    "scheduledS": 78,
-   "atS": 81.5,
+   "atS": 80.9,
    "label": "Tee + mini",
    "want": "Tee + mini",
    "ok": true
@@ -160,7 +160,7 @@
    "id": "reopen",
    "what": "Reopen the saved look: the same pieces and faces return",
    "scheduledS": 86,
-   "atS": 92.5,
+   "atS": 94,
    "label": "Long-sleeve wide-leg jumpsuit",
    "want": "Long-sleeve wide-leg jumpsuit",
    "ok": true,
@@ -177,7 +177,8 @@
  "errors": [],
  "missing": [],
  "sideways": [],
- "totalS": 92.5,
+ "totalS": 94,
+ "ok": true,
  "frames": [
   "docs/hero/demo/nokey/01-home-390.jpg",
   "docs/hero/demo/nokey/02-tee-mini-390.jpg",
@@ -193,6 +194,5 @@
   "docs/hero/demo/nokey/12-saved-390.jpg",
   "docs/hero/demo/nokey/13-your-looks-390.jpg",
   "docs/hero/demo/nokey/14-reopened-390.jpg"
- ],
- "ok": true
+ ]
 }

@@ -22,13 +22,15 @@ stay as an offline tool in `scripts/drape-library/`.
 | Capsule C2 (`1e5eb8a`) | C2A capsule geometry and the puzzle on the cloth · C2B matte crepe shading, figure, Pieces apart · C2C the puzzle in the page | 882 (881 pass, 1 skipped) |
 | Capsule C3 (`94e9ffe`) | C3A Home, How it works, Collection, stills · C3B assistant, walkthrough, knowledge · C3C Pipacs, Kavics, The Remnant Room | 906 (905 pass, 1 skipped) |
 | Capsule C4 | C4A garment and stage tune · C4B copy and UX pass · C4C brand guide and docs | 925 (924 pass, 1 skipped) |
-| Capsule C5 | C5A final stills and piece renders (`760cd22`) · C5B screenshots, demo evidence and docs | 925 (924 pass, 1 skipped); no test added or deleted |
+| Capsule C5 (`1f618fa`) | C5A final stills and piece renders (`760cd22`) · C5B screenshots, demo evidence and docs | 925 (924 pass, 1 skipped); no test added or deleted |
+| Capsule CF (`b374bde`) | CFA garment and stage fixes · CFB UX and copy fixes (from the two judges' reviews) | 926 (925 pass, 1 skipped); no test deleted |
+| Capsule CE | CEA evidence, docs and the founder summary (re-captured on the CF tree) | no test added, changed or deleted |
 
 The one skipped test needs a local Fashionpedia file (`FASHIONPEDIA_JSON`).
 
 ## Deleted tests
 
-Only wave C1 deleted test files (C5 deleted and added none). The Lode wrap, its wrap zip, the clasp, the baked Blender drapes and
+Only wave C1 deleted test files (C5 and CE deleted and added none; CF deleted none). The Lode wrap, its wrap zip, the clasp, the baked Blender drapes and
 the Lode sample were deleted in C1, so the tests that checked only them went with them; their
 still-valid checks moved into the new tests named below. Waves C2, C3 and C4 deleted no
 test (C2C deleted the script `scripts/render-method-a.cjs`, folded into the check-sheet renderer;
@@ -231,3 +233,25 @@ The garment judge's fixes on the stage, re-rendered into every still. No test de
   flat cut-outs lose their teal edge); Pipacs and Kavics piece cards re-rendered at the close.
 - **Test changed:** `capsule-shading` (the new colour table, the 0.9 cm micro pattern, the skirt
   base's toned tabs).
+
+## Capsule CE: the evidence on the fixed sites (5 Dec 2026)
+
+- **CEA** re-ran the C5B evidence harness on the CF tree, so every frame and still in `docs/hero/demo/`,
+  `screens/`, `puzzle/` and `ux/` shows the judges' fixes (Ink #1D1F23, Camel #A47E5A, the rounder
+  mini, the fluted midi, "Sample look · no AI key needed", Clay / Colour, Grows with you); the timing
+  runs, contact strips, before / after pairs, `evidence/evidence.json` and `IMAGES.md` were rebuilt.
+  `DEMO.md`, `UX-TASKS.md` (the C5 "seen while capturing" list with its status on the CF tree) and
+  `VERIFY.md` follow the new numbers and copy.
+- **Fit Standard (unchanged since C1B, restated):** the wrap zip is removed from all four
+  `standard.js` copies (`JOINS['wrap-zip']`, `WRAP_ZIP_FORMULA`, the `wrap-extension` kind and the
+  sided `canJoin`), which stay byte-identical; three joins remain (sleeve, skirt length at 36 cm,
+  trouser leg); `STANDARD_VERSION` "0.2". The details are in the section above.
+- **Docs:** `docs/brand.md` names the CF labels (Clay · Colour, Grows with you, "Sample look · no AI
+  key needed") and the CF stage hexes (Ink #1D1F23, Pearl #E8EAEA, Camel #A47E5A); `studio/README.md`
+  names the same stage buttons; `docs/DEVELOPMENT_TIMELINE.md` stage 15 adds CF and CE.
+- **Scripts:** `scripts/evidence/lib.cjs` takes a `dsf` (deviceScaleFactor) option, default 1; the new
+  `scripts/evidence/final-sheet.cjs` makes the founder's contact sheet at deviceScaleFactor 2 into
+  git-ignored scratch (`scratch/hero/capsule/progress/`). Committed evidence stays at
+  deviceScaleFactor 1.
+- **Not changed in CE:** no site file, no test, no `standard.js`, `ux.js` or `base.css` copy, no
+  `runtime/` file; `deploy/active-origins.json` still `"profile": "local"`.

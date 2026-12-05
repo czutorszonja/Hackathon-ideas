@@ -74,10 +74,10 @@ use the same words, in sentence case:
 | Pieces | Pieces in this look · Can attach · Attach · Swap · Reverse · Remove · Undo · Save look · Compare · Your looks |
 | Shelf rows | Tops · Sleeves · Skirt lengths · Shorts and legs (folded: Needs the crew top · Needs the mini · Needs the shorts) |
 | Faces and sides | Ink face · Pearl face · Camel face · Oxblood face (named by what is seen) · wearer's left · wearer's right (never "your left") |
-| The stage | Front · Side · Back · Matte · Finished · Show joins · Pieces apart |
+| The stage | Front · Side · Back · Clay · Colour · Show joins · Pieces apart · Grows with you |
 | After a move | Same piece, second face. · Same mini, new length. · Same shorts, new legs. · Same top, new sleeves. |
 | Context panels | Fit to me · Make this look · Find compatible pieces · Back to the look · Use these measurements |
-| Status (one line under the look name) | Prepared example · Collection look · Your design · Sample figure · Fitted to your measurements · Live design needs a provider |
+| Status (one line under the look name) | Sample look · no AI key needed · Collection look · Your design · Sample figure · Fitted to your measurements · Live design needs a provider |
 | Partner shops | Browse pieces · Find my band · Add to bag · Check out · Back to my look · More filters |
 | The Remnant Room | Reversible pairs · Crepe · Cotton · Denim · Silk · Velvet · Add both |
 | Everywhere | Ask · Skip to content |
@@ -314,12 +314,13 @@ them, so the cloth carries the colour.
   `.linklike`).
 - **Links**: `--ink`, underlined at a 4 px offset; a thicker underline on hover. Visited is not
   styled. Destination links in the creator's context row are `.ctx-link` in `.ctx-row`.
-- **The stage toolbar** (`.stage-tools`): Front · Side · Back and View (`.view-menu`), Matte ·
-  Finished, Show joins and Pieces apart (`#pieces-apart`, beside Show joins; hidden if the stage
-  cannot do it). Buttons are `.tool-btn`; the pressed one is ink. Hotspots on the figure
+- **The stage toolbar** (`.stage-tools`): Front · Side · Back and View (`.view-menu`), Clay ·
+  Colour (the material toggle; its `data-material` values stay `matte` / `finished`), Show joins,
+  Pieces apart (`#pieces-apart`, beside Show joins; hidden if the stage cannot do it) and Grows with
+  you (`#grows`, the adjusters close up). Buttons are `.tool-btn`; the pressed one is ink. Hotspots on the figure
   (`.hotspot`) are white pills with an Ink ring dot.
 - **Look name and status** (`.look-card`): the look name at heading size, then one status line in
-  small text (`.lc-status`, e.g. "Prepared example · Sample figure"), then "Your looks".
+  small text (`.lc-status`, e.g. "Sample look · no AI key needed"), then "Your looks".
 - **The brief** (`.brief`): "Describe your look" over the composer (`.composer`: the text, then
   "Add photos" and the photos with their "Use for…" roles), then "Create look". Photo privacy
   sits beside "Add photos"; provider settings appear where the visitor connects an AI provider
@@ -368,9 +369,9 @@ faded).
 
 | Name on site | Colour id | Swatch hex | Stage hex | Where |
 |---|---|---|---|---|
-| Ink | `black` | `#16181C` | `#212328` | The dark face of every piece except the waistcoat. Deep, with readable folds. |
-| Pearl | `pearl` | `#E6E3DE` | `#E9EAE8` | The light face of the crew top and all three sleeves. Clean: not cream, not chalk. |
-| Camel | `caramel` | `#A47B52` | `#A28467` | The warm face of the skirt, the trousers and the waistcoat. Brown, never mustard. |
+| Ink | `black` | `#16181C` | `#1D1F23` | The dark face of every piece except the waistcoat. Deep, with readable folds. |
+| Pearl | `pearl` | `#E6E3DE` | `#E8EAEA` | The light face of the crew top and all three sleeves. Clean: not cream, not chalk. |
+| Camel | `caramel` | `#A47B52` | `#A47E5A` | The warm face of the skirt, the trousers and the waistcoat. Brown, never mustard. |
 | Oxblood | `oxblood` | `#581213` | `#432628` | **Only** inside the waistcoat. A deep burgundy-brown, never a bright red. |
 
 - One plain matte colour per piece face. No print and no shine on a capsule piece.
@@ -456,7 +457,7 @@ The puzzle is the brand. Every picture and every screen lets the visitor see how
 
 ## 11. Photography and stills
 
-- **One set-up for every picture**: Finished material mode (never Matte), the clay figure,
+- **One set-up for every picture**: Colour material mode (`finished`; never Clay), the clay figure,
   studio light, an A-pose, the warm-stone stage field (`--stage-field`, `#CFC9BF` to `#B9B2A7`)
   set on the warm ivory page. Front, three-quarter, side, back, pieces apart and the close-ups.
   No props, no background scene, no colour wash.

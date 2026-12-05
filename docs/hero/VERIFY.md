@@ -1,14 +1,15 @@
 # What the previews and this evidence cannot show
 
 The evidence in `docs/hero/` (DEMO.md, UX-TASKS.md) was captured in Chromium (Playwright) on a 4-CPU
-container with **software WebGL (SwiftShader)**, with the four sites served from the C5B worktree at their
+container with **software WebGL (SwiftShader)**, with the four sites served from the CEA worktree (the Capsule CF tree, `b374bde`) at their
 local origins (`127.0.0.1:8080`, `localhost:8081`, `[::1]:8082`, `[::1]:8083`). The branch previews
 (`https://feature-hero-puzzleware.<site>.pages.dev`, BUILD §10) deploy the same files, but this
 container's proxy blocks `*.pages.dev`, so they were not opened from here. What neither the previews nor
 these screenshots can prove:
 
 1. **A real model's judgement.** The no-key route is the prepared example (fixed sentences, fixed
-   calls, labelled "Prepared example"). The assistant turns were also run through the Studio's real
+   calls; its replies begin "Without an AI key:" and the look's status reads "Sample look · no AI key
+   needed"). The assistant turns were also run through the Studio's real
    assistant runtime (real instructions, real tool schemas, tools executed by the page), but the model
    answers came from a **scripted model** in `scripts/evidence/capsule-route.cjs`, not from a provider.
    That proves the site side (two separate calls, the stage between them, the replies shown), not that

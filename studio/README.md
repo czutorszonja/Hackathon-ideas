@@ -36,7 +36,8 @@ The views (one document, hash views):
    **Remove**, **Undo**, **Save look** and **Your looks** all go through one rule path
    (`page.assemble`, `js/assembly.js`): one sleeve pair, length or leg pair at a time, removing a
    base takes its pieces with it, and the waistcoat takes no sleeves. On the stage: Front · Side
-   · Back, Matte · Finished, **Show joins** and **Pieces apart**. Panels open beside the figure:
+   · Back, Clay · Colour, **Show joins**, **Pieces apart** and **Grows with you** (the waist tabs and
+   side lacing close up). Panels open beside the figure:
    **Fit to me** (five tape measurements or a 3D scan from a phone, GLB/OBJ/PLY/STL measured in
    the browser; the fit band A–F per garment group, or made to measure, with the take-in and
    room to grow), **Make this look** (full-size SVG patterns, print at home on A4/Letter tiles, a

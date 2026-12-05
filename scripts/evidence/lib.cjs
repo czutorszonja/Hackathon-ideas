@@ -11,7 +11,8 @@
 // the long-running servers instead (scratch/servers/start.sh, the main tree; [::1] through the
 // port proxy 127.0.0.1:8119).
 //
-// Screenshots: deviceScaleFactor 1, 1440 x 900 and 390 x 844 (isMobile, touch), JPEG q75.
+// Screenshots: deviceScaleFactor 1, 1440 x 900 and 390 x 844 (isMobile, touch), JPEG q75 (opt.dsf 2 for
+// the founder's contact sheet, final-sheet.cjs; committed evidence stays at 1).
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -68,13 +69,13 @@ function siteOf(url) {
 /**
  * A browser context at one of SIZES that serves the four sites from `tree` (route interception), or
  * from the live servers with opt.live. opt.extraRoute(route, url) may answer other hosts first
- * (return true when it did). opt.video: a folder for a Playwright recording.
+ * (return true when it did). opt.video: a folder for a Playwright recording. opt.dsf: deviceScaleFactor (1).
  */
 async function newContext(browser, size, opt = {}) {
   const s = SIZES[size];
   if (!s) throw new Error(`unknown size ${size}`);
   const context = await browser.newContext({
-    viewport: s.viewport, deviceScaleFactor: 1, isMobile: s.isMobile, hasTouch: s.hasTouch,
+    viewport: s.viewport, deviceScaleFactor: opt.dsf || 1, isMobile: s.isMobile, hasTouch: s.hasTouch,
     ...(opt.video ? { recordVideo: { dir: opt.video, size: s.viewport } } : {}),
   });
   const tree = path.resolve(opt.tree || ROOT);

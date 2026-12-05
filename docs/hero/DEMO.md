@@ -8,11 +8,13 @@ trousers and then gives them a new shape, and the look is saved and reopened.
 - **Where:** the Studio preview `https://feature-hero-puzzleware.szugar-studio.pages.dev/` (partners:
   the same alias on `szugar-pipacs`, `szugar-kavics`, `szugar-remnant-room`), or locally
   `http://127.0.0.1:8080/` after `bash scratch/servers/start.sh`.
-- **Branch / commit:** `feature/hero-puzzleware`, wave C5 (C5A renders `760cd22` + C5B evidence and
-  docs; the integrator's wave commit is the one to quote).
+- **Branch / commit:** `feature/hero-puzzleware`. The evidence below was captured by CEA on the
+  Capsule CF tree (`b374bde`: the judges' garment and copy fixes); the integrator's wave CE commit is
+  the one to quote.
 - **No AI key is needed.** Without a provider the two assistant beats are answered by the prepared
-  example (`studio/samples/capsule-walkthrough.json`), labelled "Prepared example", through the same
-  site actions the assistant uses. With a key, type the same sentences in **Ask**.
+  example (`studio/samples/capsule-walkthrough.json`) through the same site actions the assistant
+  uses; its replies begin "Without an AI key:" and the look's status reads "Sample look · no AI key
+  needed". With a key, type the same sentences in **Ask**.
 - **Plan:** `scratch/hero/capsule/BUILD-CAPSULE.md` §1.8 (this script follows it exactly).
 
 ## The script (§1.8): clicks, exact sentences, and what to say
@@ -63,19 +65,19 @@ every step, the saved look on reopening, console errors and sideways scroll.
 
 | Run | Size | End to end, with screenshots | End to end, timing run (no screenshots) | Every label as §1.8 | Reopened = saved | Console and page errors | Sideways scroll | Model requests |
 |---|---|---|---|---|---|---|---|---|
-| No key (prepared example) | 1440 | 119.6 s | 106.6 s | yes, 14 of 14 | yes | 0 | none | 0 (no provider) |
-| No key (prepared example) | 390 | 92.5 s | 91.5 s | yes, 14 of 14 | yes | 0 | none | 0 (no provider) |
-| Scripted model | 1440 | 134.7 s | 114 s | yes, 14 of 14 | yes | 0 | none | 9 |
-| Scripted model | 390 | 95.9 s | 91.3 s | yes, 14 of 14 | yes | 0 | none | 9 |
+| No key (prepared example) | 1440 | 124.1 s | 114.9 s | yes, 14 of 14 | yes | 0 | none | 0 (no provider) |
+| No key (prepared example) | 390 | 94.0 s | 90.7 s | yes, 14 of 14 | yes | 0 | none | 0 (no provider) |
+| Scripted model | 1440 | 137.2 s | 112.9 s | yes, 14 of 14 | yes | 0 | none | 9 |
+| Scripted model | 390 | 100.1 s | 90.9 s | yes, 14 of 14 | yes | 0 | none | 9 |
 
 **Against the 90-second clock.** At 390 x 844 the route keeps to the §1.8 clock: the timing runs end at
-91.5 s (no key) and 91.3 s (scripted), every step within about 6 s of its slot, the assistant turns
-within 13 s. At 1440 x 900 the same runs end at 106.6 s and 114 s: software WebGL (SwiftShader) draws a
-stage of about 980 x 835 pixels there against about 390 x 420 on the phone, so each change takes
-longer to settle (the two Reverse steps end 9 s and 17 s behind their slots, against 1 s at 390), and
-the delay adds up. On a real GPU the 1440 steps settle as fast as the 390 ones; that could not be
+90.7 s (no key) and 90.9 s (scripted), every hand step within about 5 s of its slot, the assistant
+turns within 7 s (no key) and 15 s (scripted). At 1440 x 900 the same runs end at 114.9 s and 112.9 s:
+software WebGL (SwiftShader) draws a stage of about 980 x 835 pixels there against about 390 x 420 on
+the phone, so each change takes longer to settle (the two Reverse steps end 13-15 s and 21-23 s behind
+their slots, against 1 s at 390), and the delay adds up. On a real GPU the 1440 steps settle as fast as the 390 ones; that could not be
 measured here (`docs/hero/VERIFY.md` item 2). The paced runs with screenshots take longer again
-(92.5-134.7 s) because a screenshot of the live stage costs seconds in software rendering.
+(94-137 s) because a screenshot of the live stage costs seconds in software rendering.
 
 **Console.** No console error and no page error in any run. The scripted runs also log three 404s,
 all to the stand-in provider, not to a site: `https://relay.invalid/v1/models` (twice) and
@@ -89,7 +91,7 @@ turn 2 made 4 (3 tool calls, then the reply), within the 8-call limit; every too
 the full requests grew to about 65,000 characters by the fifth request of turn 1, because each
 `website_get_studio_state` and `website_change_outfit` result is carried forward in the conversation.
 Between the two calls of turn 2 the figure shows **Long-sleeve playsuit** (slim legs off, shorts on),
-captured as frame 10.
+captured as frame 10 (both sizes).
 
 The reopen step opens the Studio **in a new tab** (a fresh Create, Tee + mini) before Your looks, so
 the reopened look comes from the browser's saved looks, not from the tab's own state.
@@ -115,7 +117,8 @@ Frames are `docs/hero/demo/<run>/<NN>-<step>-<size>.jpg`; the contact strips
 
 Every frame exists at `-1440.jpg` and `-390.jpg`. The labels, replies, pieces worn and timings of each run are in `route-<size>.json` beside the frames.
 
-At the C5 close two phone frames of the no-key run, `09-long-jumpsuit-390` and `11-wide-jumpsuit-390`, showed an empty stage. The stage stops drawing while it is off screen, and the script took the screenshot in the same instant it scrolled the stage back. Someone scrolling never sees this: the stage draws again on its next frame, about 100 ms later under software rendering. `capsule-route.cjs` now waits for that frame. The two frames were captured again from a no-key run at 390 (same steps, same labels; total 93.9 s; no errors) and the phone strip was rebuilt. The other frames and the timings in `route-390.json` are from the original run.
+Every frame, strip and timing here is from the CEA runs on the CF tree (5 Dec 2026); the stage is given
+one drawing frame after it scrolls back into view on a phone, so no frame shows an empty stage.
 
 ### Other evidence (BUILD-CAPSULE §4 C5B item 2)
 
@@ -133,10 +136,10 @@ At the C5 close two phone frames of the no-key run, `09-long-jumpsuit-390` and `
 
 | Number | Value |
 |---|---|
-| Colour-only reverse (the mini, Ink to Camel) | stage mesh hash `4c6ed55f` before and after (the same geometry); outline difference 25 of 45,883 garment pixels (0.05%, edge anti-aliasing) |
+| Colour-only reverse (the mini, Ink to Camel) | stage mesh hash `f5f42ed7` before and after (the same geometry); outline difference 5 of 46,418 garment pixels (0.01%, edge anti-aliasing) |
 | Pieces apart | label "4 pieces", tags Crew top · Ink, Long sleeves · Ink, Mini · Ink, Midi length · Ink (both sizes) |
-| Mid-swap | stage clock held 850 ms into the 1.2 s swap; after: "Same shorts, new legs. Wide legs in place of Slim ankle legs, at the same zip." |
-| Missing-join refusal | after "put on the waistcoat", "put the sleeves on the waistcoat" gives "The waistcoat has no sleeve zip. The crew top does."; the look stays Waistcoat + mini; the shelf's Sleeves row reads "Needs the crew top · 3" |
+| Mid-swap | stage clock held 850 ms into the 1.2 s swap; after: "Same shorts, new legs. Wide legs in place of the slim ankle legs, at the same zip." |
+| Missing-join refusal | "put on the waistcoat" answers "Waistcoat on in place of the crew top. Long sleeves came off and wait under Can attach: the waistcoat has no sleeve zip."; then "put the sleeves on the waistcoat" gives "The waistcoat has no sleeve zip. The crew top does."; the look stays Waistcoat + mini; the shelf's Sleeves row reads "Needs the crew top · 3" |
 | Grid of 47 | 5 tops down the side, 7 lowers across the top, 35 pairs; one tapped cell (Tee mini dress) lists Crew top · Ink and Mini · Ink |
 | First screens | no console or page error and no sideways scroll on any of the four sites at either size |
 

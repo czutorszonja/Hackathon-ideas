@@ -82,7 +82,7 @@ async function pairs(browser) {
     for (const size of ['1440', '390']) {
       const b = path.join(OUT, `${before}-${size}.jpg`); const a = path.join(OUT, `${after}-${size}.jpg`);
       if (!fs.existsSync(b) || !fs.existsSync(a)) { console.log(`skip ${name} ${size}: missing ${fs.existsSync(b) ? a : b}`); continue; }
-      const html = `<h1>${esc(name.replace(/-/g, ' '))} at ${size} px: before (wave 0, 3 Dec 2026) and after (the capsule, C5)</h1>
+      const html = `<h1>${esc(name.replace(/-/g, ' '))} at ${size} px: before (wave 0, 3 Dec 2026) and after (the capsule, Capsule CF)</h1>
 <div class="grid" style="grid-template-columns:1fr 1fr"><figure><img src="${img(b)}"><figcaption><b>Before</b> <span>docs/hero/${esc(before)}-${size}.jpg</span></figcaption></figure>
 <figure><img src="${img(a)}"><figcaption><b>After</b> <span>docs/hero/${esc(after)}-${size}.jpg</span></figcaption></figure></div>`;
       await sheet(browser, html, path.join(OUT, 'ux', 'pairs', `${name}-${size}.jpg`), size === '390' ? 840 : 1600);
