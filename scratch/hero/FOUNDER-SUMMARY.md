@@ -31,7 +31,7 @@ moves the assistant makes, and says "Without an AI key:".
 5. Under **Pieces in this look**, tap **Crew top → Reverse**, then **Long sleeves → Reverse**. All four
    pieces are Ink now, so the label says **Long-sleeve midi dress**.
 6. Tap **Pieces apart** above the figure (four labelled pieces, four zips), then tap it again.
-7. Type `swap the skirt for trousers` in **Describe a change**, press **Edit this look** (with a key:
+7. Type `swap the skirt for trousers` in **Describe a change**, press **Edit this look** (or
    open **Ask** and type it there). Skirt off, shorts and slim legs on: **Long-sleeve jumpsuit**.
 8. Type `make these wide-leg trousers`. The slim legs come off, then the wide legs zip on:
    **Long-sleeve wide-leg jumpsuit**. "Same shorts, new legs."
@@ -143,23 +143,23 @@ The contact sheet was re-taken afterwards.
   little lift at the sides. When a knee or midi length is zipped on, the join is still exactly flush.
 - Pump heel: slimmer and lower at the back.
 
-**Still open** (checked close up after the panel round)
-- Shoulder in the still pose: on the Pearl and Ink crew top a small curved ridge still shows where
+**Still open** (checked close up after the panel round; status after the polish round in brackets, see section 9)
+- [Smaller, still open] Shoulder in the still pose: on the Pearl and Ink crew top a small curved ridge still shows where
   the cap meets the bodice, from the front and three-quarter, with a dark notch at its base and a
   kink in the outline. On the moving figure in Create (turned 30 degrees) it is much softer.
-- Ink top from the side: the cap still looks a bit like a square block, the hem kicks out at both
+- [Still open] Ink top from the side: the cap still looks a bit like a square block, the hem kicks out at both
   corners, and there is a thin light line at the back hem corner and a bright mark at the back of
   the cap from behind.
-- Long sleeves on, front and three-quarter: just below the zip the underarm still looks a little
+- [Still open] Long sleeves on, front and three-quarter: just below the zip the underarm still looks a little
   ragged (a lighter wedge on Ink, most visible with a Pearl elbow sleeve on an Ink top), and from
   the side there are small stubs at both ends of the zip. Clean on the moving figure in Create.
-- Pearl cap, close up with extra contrast: a faint row of dotted ticks on the front of the cap and a
+- [Fixed] Pearl cap, close up with extra contrast: a faint row of dotted ticks on the front of the cap and a
   small dark tick at the bottom of the cap edge.
-- From the front the cap still reads as a rounded puff set on the bodice, with a slight peak at the
+- [Fixed] From the front the cap still reads as a rounded puff set on the bodice, with a slight peak at the
   top and a square corner at the underarm.
-- Mini on its own: the hem is softer and gently waved, but the outline still reads as a
+- [Fixed] Mini on its own: the hem is softer and gently waved, but the outline still reads as a
   straight-sided trapezoid, with a small step on one side seam in three-quarter.
-- Pump from behind: the heel back is still a round bulb wider than the ankle, with small ridges;
+- [Back fixed; side still open] Pump from behind: the heel back is still a round bulb wider than the ankle, with small ridges;
   from the side the top edge of the shoe looks jagged where it meets the skin.
 - Close-up pictures of each point: `scratch/hero/judge/panel-verify/`.
 
@@ -177,6 +177,45 @@ The contact sheet was re-taken afterwards.
   dresses, playsuits and jumpsuits. A note beside the grid says every piece also reverses.
 - **Wide legs.** Made clearly wider than the slim legs (see above) so the assistant's "make these
   wide-leg trousers" shows a real change. They are still tamed, not palazzo.
+
+## 9. Polish (5 Dec evening)
+
+One more round on the build (bb86c66), then the contact sheet was re-taken
+(`scratch/hero/capsule/progress/FINAL-contact-sheet.jpg`; nothing broken on it).
+
+**Fixed this round**
+- **Ask without a key.** The Ask chat and its example buttons now run the sample moves with no key
+  (for example "Make these wide-leg trousers": the slim legs come off, the wide legs zip on). Anything
+  it does not know gets one short line and opens the key settings. On a phone the sheet drops to half
+  height while the figure changes, so you can watch it.
+- **Shoulder in the photos.** In the slightly turned photo pose the cap now sits flatter on the
+  bodice: no puff or peak from the front, and the dotted ticks on the Pearl cap are gone. The moving
+  figure in Create is unchanged.
+- **Mini.** The side line now curves out gently (a soft A-line, not a trapezoid), with small waves
+  and the hem turned under all round. No step at the side seam. Joins to the knee and midi lengths
+  are still flush.
+- **Shoes.** From behind the pump is clean now: no balloon heel, the back follows the heel and the
+  top line is straight. The stiletto is slimmer.
+
+**Still open** (close-up check after this round)
+- **Shoulder, photo pose:** a small pale crescent still shows at the top of the front cap seam
+  (front and three-quarter). Smaller than before, not gone. Small notches at the front underarm on
+  the moving figure.
+- **Ink top from the side:** the cap still reads a bit like a square box with a flared hem corner;
+  on the moving figure the hem corners at the underarm are a little torn, with a light sliver and a
+  dark streak across the cap.
+- **Underarm with sleeves:** in the back three-quarter view of the moving figure a small stepped
+  flap sticks out at the back underarm (long and elbow sleeves), plus a small gash at the front.
+  In the photos only a small kink and a thin bright tick.
+- **Pump from the side:** a small curled tab sticks up at the top of the heel back and breaks the
+  shoe's top line.
+- None of these show at normal viewing size on the contact sheet; they are close-up details.
+  Pictures: `scratch/hero/judge/polish-verify/`.
+
+**Checked and fine**
+- No dotted ticks on the Pearl cap; no cap puff or peak from the front (Pearl and Ink, both poses);
+  the mini reads as a soft A-line from every side (Ink and Camel).
+- The demo route runs on desktop (1440) and phone (390) with no key and no errors.
 
 Where to read more: `docs/hero/DEMO.md` (script, timings), `docs/hero/UX-TASKS.md` (the six user tasks,
 all passing), `docs/hero/CHANGES.md` (everything removed or renamed), `docs/brand.md` (palette and photo
