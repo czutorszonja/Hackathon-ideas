@@ -3394,7 +3394,10 @@ function swSeamSide(fit, F, tSeam, p, tJ, under = 0) {
   const b2 = 0.5 * (pr.trunk - pr.arm) - under;
   const wTop = smooth01((n[1] - 0.2) / 0.45) * smooth01((b2 + 4) / 2);
   if (wTop >= 1) return b1;
-  return wTop * b1 + (1 - wTop) * Math.min(b1, b2);
+  // (UB) the plane over the top and the crease round the front and back meet in a rounded turn: their
+  // plain minimum met in a corner, and the blend between the two left a notch in it (the pale stepped
+  // crescent at the top of the front armhole seam)
+  return wTop * b1 + (1 - wTop) * smoothMin(b1, b2, UB_SEAM_ROUND_CM);
 }
 /** The first r along c + dir r where the field reaches e; else the r of its closest approach (hit false). */
 function swAlong(F, c, dir, e, rMax) {
@@ -3413,6 +3416,41 @@ function swAlong(F, c, dir, e, rMax) {
     prev = r; gPrev = g;
   }
   return { r: best, hit: false, g: gBest };
+}
+
+// (UB) the cap's ease round the arm (a factor on the join's ease): full over the top and under the arm,
+// closer at the front and back, so the side view's cap rounds onto the arm and its hem corners lie on it
+// (at one ease all round the cap read as a box with its hem corners stood off the arm)
+const ubEaseRound = (ang) => { const s2 = Math.sin(ang) ** 2; return 1 - UB_HEM_ROUND * (Math.abs(ang) <= Math.PI / 2 ? s2 : s2 ** 8); };
+// (UB) the floor under the cap's clean tube: the full UB_CREASE_CM under the arm, none at the front and back
+const ubFloor = (ang) => UB_CREASE_CM * smooth01((Math.abs(ang) - UB_FLOOR_ANG0) / UB_FLOOR_ANG_W);
+const UB_SEAM_ROUND_CM = 2; // (UB) the armhole seam's turn from the top of the shoulder into the crease (swSeamSide)
+// (UB) the cap's front, back and underside: a clean tube round the arm (see buildBodice's ubSide).
+// From UB_CREASE_ANG0 (rad off the top of the arm, over UB_CREASE_ANG_W) and below the armpit (fading
+// out from UB_CREASE_UP0 over UB_CREASE_UP_W cm above it); ubFloor lifts it to UB_CREASE_CM under the arm
+const UB_CREASE_ANG0 = 0.9; const UB_CREASE_ANG_W = 0.6; const UB_CREASE_CM = 0.95; const UB_CREASE_UP0 = 1.5; const UB_CREASE_UP_W = 3;
+const UB_FLOOR_ANG0 = 1.9; const UB_FLOOR_ANG_W = 0.6;
+// the cap is kept until UB_TUBE_DEEP_CM inside the trunk; the bodice is cut within UB_CREASE_CM - UB_TUBE_UNDER_CM
+// of the arm, short of the hem by UB_HEM_IN_CM, and only where the cap's tube over it stands UB_TUBE_KEEP_CM -
+// UB_TUBE_DEEP_CM clear of the trunk (it lands on cloth)
+const UB_TUBE_DEEP_CM = 0.4; const UB_TUBE_UNDER_CM = 0.04; const UB_HEM_IN_CM = 0.2; const UB_TUBE_KEEP_CM = 1.6;
+const UB_HEM_ROUND = 0.6; // (UB) how much closer than the join's ease the cap lies at the front and back (ubEaseRound)
+/**
+ * (UB) The cap's v (cm) measured down each column's own cloth from the zip (vJoin there), so the crepe
+ * keeps its scale where the rows fan out round the turn of the shoulder (spaced by the arm parameter,
+ * the grain stretched into a dark streak across the cap in side views).
+ */
+function arcLengthV(part, vJoin) {
+  const { rows, cols } = part.grid; const C1 = cols + 1;
+  const P = part.positions; const U = part.uvs;
+  for (let j = 0; j <= cols; j++) {
+    let v = vJoin;
+    for (let i = rows - 1; i >= 0; i--) {
+      const a = i * C1 + j;
+      if (i < rows - 1) { const b = (i + 1) * C1 + j; v += Math.hypot(P[3 * a] - P[3 * b], P[3 * a + 1] - P[3 * b + 1], P[3 * a + 2] - P[3 * b + 2]); }
+      U[2 * a + 1] = v;
+    }
+  }
 }
 
 /** bodice: waist -> shoulders with the neckline cut, cap sleeves to the sleeve join, side lacing. */
@@ -3750,9 +3788,9 @@ function buildBodice(draft, fit, ctx) {
     // there: it never crosses the bodice's surface (they met in a toothed, mesh-sized line) and its own
     // cut edge is the seam line a set-in sleeve shows. Over the allowance it stays close to the bodice
     // whatever the row (at the join's ease its corner stood off the chest as a flap)
-    const easeAt = (q) => {
+    const easeAt = (q, ang = 0) => {
       const ts = swSeamT(fit, q);
-      const far = lerp(SW_OVER_CM, eJ, smooth01((ts - tS1) / Math.max(1, tJ - tS1)));
+      const far = lerp(SW_OVER_CM, eJ * ubEaseRound(ang), smooth01((ts - tS1) / Math.max(1, tJ - tS1)));
       const sd = swSeamSide(fit, SWF, tSeam, q, Infinity);
       // (SHA) over its allowance the cap lies just under the bodice (SW_EDGE_CM) and rises out from
       // under the bodice's cut edge past the seam: at SW_OVER_CM all the way to its own edge it
@@ -3773,14 +3811,23 @@ function buildBodice(draft, fit, ctx) {
         const rMax = (k.a * k.b) / Math.hypot(k.b * Math.cos(ang), k.a * Math.sin(ang)) + 7;
         // the join ring is the arm's own section plus the join's ease (the sleeve meets it there)
         const last = i === capRows.length - 1;
-        let e = last ? eJ : SW_OVER_CM;
+        let e = last ? eJ * ubEaseRound(ang) : SW_OVER_CM;
         let h = swAlong(SWF, fr.c, dir, e, rMax);
         if (h.hit) {
           const q0 = [0, 1, 2].map((o) => fr.c[o] + dir[o] * h.r);
-          e = easeAt(q0);
+          e = easeAt(q0, ang);
           h = swAlong(SWF, fr.c, dir, e, rMax);
         }
         let q = [0, 1, 2].map((o) => fr.c[o] + dir[o] * h.r);
+        // (UB) round the front, back and underside of the arm the cap is a clean tube round the arm
+        // (its own section plus the ease, never under ubFloor): a ray there that runs on out to
+        // the hollow where the arm meets the trunk stood the cap out over the hollow, and its cut at
+        // the seam was a flap (the cloth passes under the bodice there, which runs on over it)
+        if (h.hit) {
+          const wCl = smooth01((Math.abs(ang) - UB_CREASE_ANG0) / UB_CREASE_ANG_W) * (1 - smooth01((q[1] - (fit.armpitY + UB_CREASE_UP0)) / UB_CREASE_UP_W));
+          const rCl = (k.a * k.b) / Math.hypot(k.b * Math.cos(ang), k.a * Math.sin(ang)) + Math.max(e, ubFloor(ang));
+          if (wCl > 0 && h.r > rCl) { const r = lerp(h.r, rCl, wCl); q = [0, 1, 2].map((o) => fr.c[o] + dir[o] * r); h = { ...h, r }; }
+        }
         // (SHA) towards the zip the cap closes onto one clean ring round the arm (the arm's own
         // section plus the ease): with the arm hanging into the trunk, a ray at the front or back of
         // the arm met the crease between the two well out from the arm, and the ring's two ends stood
@@ -3798,6 +3845,10 @@ function buildBodice(draft, fit, ctx) {
           // the crease: the crumpled shards at the seam's foot)
           const rE = (k.a * k.b) / Math.hypot(k.b * Math.cos(ang), k.a * Math.sin(ang)) + e;
           q = [0, 1, 2].map((o) => fr.c[o] + dir[o] * Math.min(h.r, rE));
+          // (UB) ... on the cap's clean tube round the underarm (see ubSide)
+          const rT = rE - e + Math.max(e, ubFloor(ang));
+          const wT = smooth01((Math.abs(ang) - UB_CREASE_ANG0) / UB_CREASE_ANG_W) * (1 - smooth01((q[1] - (fit.armpitY + UB_CREASE_UP0)) / UB_CREASE_UP_W));
+          if (wT > 0) q = [0, 1, 2].map((o) => fr.c[o] + dir[o] * lerp(Math.min(h.r, rE), rT, wT));
           swNoHit.add(swKey(q));
         }
         for (let o = 0; o < 3; o++) row[3 * j + o] = q[o];
@@ -3923,6 +3974,8 @@ function buildBodice(draft, fit, ctx) {
     }
   }
   const capPart = gridPart(capRows, capCols, { v: capT.map((t) => -(t - fit.shoulderPointT)), cRef: J, outward: capCentre, gaps: capGaps, uSinglePanel: true });
+  // (UB) the cap's v runs by its length down the arm (see arcLengthV)
+  if (SWC) arcLengthV(capPart, -(tJ - fit.shoulderPointT));
   // (SH2) the closed top seam shades as one cloth: the split pair shares its normal (each side took
   // its own, and the cap showed a pale or dark line straight down its outer side)
   if (SWC) weldSplitNormals(capPart, capCols, capGaps);
@@ -4020,6 +4073,45 @@ function buildBodice(draft, fit, ctx) {
     if (cutIn) f = Math.max(f, fArmBare(x, y, z));
     return f;
   };
+  // (UB) the underarm: round the front, back and underside of the arm, below the top of the armhole,
+  // the cap is a clean tube round the arm (UB_CREASE_*, see the cap's rings) that passes into the
+  // bodice where the arm meets the trunk, and the bodice is cut by that same tube: whatever of the
+  // bodice lies inside the cap goes, whatever of the cap lies deep in the trunk goes. The seam there is
+  // where the two cloths meet, one smooth line in any pose (cut along the crease between the arm and
+  // the trunk instead, the cap's rings stood out over the crease and their cut edge was a stepped
+  // flap at the back, a gash at the front and torn corners at the hem). Over the top of the shoulder
+  // the plane of the seam holds (swSeamSide), and the two blend between.
+  const ubTube = (p, ts) => {
+    const k = fit.armAt(clamp(ts, tRoot, tJ));
+    const d = [Math.abs(p[0]) - k.c[0], p[1] - k.c[1], p[2] - k.c[2]];
+    const X = d[0] * k.u[0] + d[1] * k.u[1] + d[2] * k.u[2]; const Y = d[0] * k.v[0] + d[1] * k.v[1] + d[2] * k.v[2];
+    const ang = Math.atan2(Y, X);
+    const w = smooth01((Math.abs(ang) - UB_CREASE_ANG0) / UB_CREASE_ANG_W) * (1 - smooth01((p[1] - (fit.armpitY + UB_CREASE_UP0)) / UB_CREASE_UP_W));
+    // the cap's tube point over p (out from the arm's axis on p's own angle)
+    const rT = (k.a * k.b) / Math.hypot(k.b * Math.cos(ang), k.a * Math.sin(ang)) + ubFloor(ang);
+    const dir = [0, 1, 2].map((o) => k.u[o] * Math.cos(ang) + k.v[o] * Math.sin(ang));
+    const along = d[0] * k.T[0] + d[1] * k.T[1] + d[2] * k.T[2];
+    const q = [0, 1, 2].map((o) => k.c[o] + k.T[o] * along + dir[o] * rT);
+    return { w, q };
+  };
+  // (UB) how clear of the trunk the arm's underside runs at the hem: the A-pose (~3 cm) gets the tube seam,
+  // an arm lying in at the side (the 9 deg still, ~0) keeps the plain seam (the tube's cut there has no cloth to land on)
+  const ubClear = SWC ? (() => { const k = fit.armAt(tJ); return SWF.parts([0, 1, 2].map((o) => k.c[o] - k.u[o] * k.a)).trunk; })() : 0;
+  const ubOn = smooth01((ubClear + 2) / 2);
+  const ubSide = (p0, under, cap) => {
+    const p = [Math.abs(p0[0]), p0[1], p0[2]];
+    const seam = swSeamSide(fit, SWF, tSeam, p, tJ, under);
+    const sd = cap ? -SW_CAP_LAP_CM - seam : seam;
+    const ts = swSeamT(fit, p);
+    const { w: w0, q } = ubTube(p, ts); const w = w0 * ubOn;
+    if (!(w > 0)) return cap && swNoHit.has(swKey(p0)) ? 1 : sd;
+    const pr = SWF.parts(p);
+    // (cap: kept unless deep in the trunk; bodice: cut inside the cap's tube, over the cap's own span,
+    // only where the cap's cloth over it is kept: where the arm lies into the trunk (the still pose)
+    // the bodice runs on over the buried tube)
+    const tube = cap ? -UB_TUBE_DEEP_CM - pr.trunk : Math.min(UB_CREASE_CM - UB_TUBE_UNDER_CM - pr.arm, tJ - UB_HEM_IN_CM - ts, ts - tSeam, SWF.parts(q).trunk + UB_TUBE_DEEP_CM - UB_TUBE_KEEP_CM);
+    return lerp(sd, tube, w);
+  };
   const fBodice = (x, y, z) => {
     let f = DZ ? fOpen(x, y, z) : neck.f(x, y, z);
     // (1B: the underarm scoop round the hanging arm is kept on a bare side in luxe too; the
@@ -4034,7 +4126,7 @@ function buildBodice(draft, fit, ctx) {
     if (SWC) {
       // (down the armhole the bodice runs on SW_ARMHOLE_UNDER_CM past the crease, under the cap: a
       // cap ray that reaches no surface there leaves no slot of skin between the two)
-      f = Math.max(f, swSeamSide(fit, SWF, tSeam, [x, y, z], tJ, SW_ARMHOLE_UNDER_CM));
+      f = Math.max(f, ubSide([x, y, z], SW_ARMHOLE_UNDER_CM, false));
       const gh0 = gapHalfAt(y);
       if (gh0 > 0.02) f = Math.max(f, gh0 - sideArc(x, y, z));
       return f;
@@ -4057,7 +4149,7 @@ function buildBodice(draft, fit, ctx) {
     let f = neck.f(x, y, z);
     // (capsule proofs) a flush cap is laid back over the shoulder, partly inside the bodice's rings:
     // it is kept whole there (the same cloth over the same cloth), never cut into a hole
-    if (SWC) return swNoHit.has(swKey([x, y, z])) ? 1 : Math.max(f, -SW_CAP_LAP_CM - swSeamSide(fit, SWF, tSeam, [x, y, z], tJ));
+    if (SWC) return Math.max(f, ubSide([x, y, z], 0, true));
     if (flushHead) return f;
     const rb2 = bodiceR(y, Math.atan2(z, x));
     if (rb2 > 0) f = Math.max(f, rb2 - Math.hypot(x, z) + 0.02);
