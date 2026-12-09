@@ -3457,6 +3457,7 @@ const SW_TRUNK_BAND_CM = 2.5; // (UA) ... easing in over this band above it
 // notch with a corner under it; with the arm hanging close (the 9-degree editorial pose) the
 // corner stood against the arm's inner edge as a bulge and a V where the sleeve met the bodice
 const SW_SIDE_FROM_CM = 7; const SW_SIDE_TO_CM = 0.5;
+const SW_PIT_CLEAR_CM = 0.2; const SW_PIT_EASE_CM = 1.5; // (RA) the bodice's least clearance over the joined field above the armpit (see buildBodice)
 /** (RA) The bodice's level at p in the field swProjectBodice wraps onto (the trunk alone below the armpit). */
 function swBodiceLevel(F, fit, p) {
   const yT = fit.armpitY + SW_TRUNK_FROM_CM * fit.s;
@@ -3765,6 +3766,26 @@ function buildBodice(draft, fit, ctx) {
       if (!(wd > 0)) continue;
       const q = swProjectBodice(SWF, fit, p, lerp(SW_BODICE_CM, SW_DIP_CM, wd));
       for (let o = 0; o < 3; o++) r[3 * j + o] = q[o];
+    }
+    // (RA) above the armpit, where the figure's arm root is joined to the trunk by the field's fillet,
+    // the bodice keeps at least SW_PIT_CLEAR_CM off that joined surface: wrapped onto the trunk alone
+    // up to 3.5 cm above the armpit (UA), its armhole edge ran under the fillet's skin at the front of
+    // the armpit, and with the arm hanging close (the 9-degree editorial pose) the skin showed between
+    // it and the cap's edge as a dark tick. Each such vertex steps out along the field's gradient,
+    // eased in from the armpit (where the fillet starts from nothing) over SW_PIT_EASE_CM
+    for (let i = 0; i < rowsW.length; i++) {
+      const wy = smooth01((ys[i] - fit.armpitY) / (SW_PIT_EASE_CM * fit.s));
+      if (!(wy > 0)) continue;
+      const r = rowsW[i];
+      for (let j = 0; j < cols; j++) {
+        const q = [r[3 * j], r[3 * j + 1], r[3 * j + 2]];
+        if (Math.abs(q[0]) < SWR.x0 - 4 * fit.s) continue;
+        const g0 = SWF.G(q);
+        if (!(g0 < SW_PIT_CLEAR_CM) || g0 < -2) continue;
+        const n = SWF.grad(q, g0);
+        const d = (SW_PIT_CLEAR_CM - g0) * wy;
+        for (let o = 0; o < 3; o++) r[3 * j + o] = q[o] + n[o] * d;
+      }
     }
   }
   // panels as drafted: the back cut on the fold (the print runs on round the
