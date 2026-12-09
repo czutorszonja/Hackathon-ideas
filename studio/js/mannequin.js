@@ -1334,6 +1334,56 @@ function shoulderFieldPoints(pos, ranges, st, F) {
   return out;
 }
 
+/**
+ * (RA) A spike in the field's normals on the drawn shoulder put right: the field joins the trunk,
+ * the arm and the round line with soft min / max, and a vertex that sits on the seam between two
+ * of them (the round line dropping away behind the shoulder top, sharper since SHOULDER_RZ 4.5)
+ * takes a gradient that points along neither side. That one normal stood up off its ring's and lit
+ * as a pale zig-zag shard on the top of the deltoid (bare figure, side and three-quarter views).
+ * A vertex laid fully onto the field whose normal is more than FIELD_SPIKE_COS off the mean of its
+ * ring (the neighbours laid on the field too: never the buried arm root) takes that mean; every
+ * other normal is left exactly as it was. Only the shading changes; the silhouette is the field's.
+ */
+const FIELD_SPIKE_COS = 0.97;
+const FIELD_SMOOTH_PASSES = 2;
+function fieldNormalSpikes(geo, moved) {
+  if (!moved || !moved.length) return 0;
+  const N = geo.attributes.normal.array; const I = geo.index.array;
+  const wOf = new Float32Array(N.length / 3);
+  for (const [i, , w] of moved) wOf[i] = w;
+  const on = (i) => wOf[i] > 0.95;
+  const ring = new Map();
+  const link = (a, b) => { if (!on(a) || !on(b)) return; let r = ring.get(a); if (!r) ring.set(a, (r = new Set())); r.add(b); };
+  for (let t = 0; t < I.length; t += 3) {
+    const a = I[t]; const b = I[t + 1]; const c = I[t + 2];
+    if (!(on(a) || on(b) || on(c))) continue;
+    link(a, b); link(a, c); link(b, a); link(b, c); link(c, a); link(c, b);
+  }
+  const fix = [];
+  for (const [i, r] of ring) {
+    if (r.size < 3) continue;
+    let x = 0; let y = 0; let z = 0;
+    for (const j of r) { x += N[3 * j]; y += N[3 * j + 1]; z += N[3 * j + 2]; }
+    const l = Math.hypot(x, y, z) || 1; x /= l; y /= l; z /= l;
+    if (x * N[3 * i] + y * N[3 * i + 1] + z * N[3 * i + 2] < FIELD_SPIKE_COS) fix.push([i, x, y, z]);
+  }
+  for (const [i, x, y, z] of fix) { N[3 * i] = x; N[3 * i + 1] = y; N[3 * i + 2] = z; }
+  // ... then a light smoothing among those vertices alone (the field's soft seams, faceted where the
+  // two lofts' rows cross them, read as calm cloth-free skin)
+  const ids = [...ring.keys()].filter((i) => ring.get(i).size >= 3);
+  const next = new Float32Array(ids.length * 3);
+  for (let pass = 0; pass < FIELD_SMOOTH_PASSES; pass++) {
+    ids.forEach((i, k) => {
+      let x = 0; let y = 0; let z = 0;
+      for (const j of ring.get(i)) { x += N[3 * j]; y += N[3 * j + 1]; z += N[3 * j + 2]; }
+      const l = Math.hypot(x, y, z) || 1;
+      next[3 * k] = 0.5 * N[3 * i] + 0.5 * x / l; next[3 * k + 1] = 0.5 * N[3 * i + 1] + 0.5 * y / l; next[3 * k + 2] = 0.5 * N[3 * i + 2] + 0.5 * z / l;
+    });
+    ids.forEach((i, k) => { const l = Math.hypot(next[3 * k], next[3 * k + 1], next[3 * k + 2]) || 1; N[3 * i] = next[3 * k] / l; N[3 * i + 1] = next[3 * k + 1] / l; N[3 * i + 2] = next[3 * k + 2] / l; });
+  }
+  return fix.length;
+}
+
 /** (C4A) The drawn form's shoulders laid inside the round line (shoulderRoundOf), torso and arm roots. */
 function roundShoulderLine(pos, ranges, sr) {
   if (!sr) return;
@@ -1713,6 +1763,7 @@ export function makeMannequin(params = {}) {
       const x = N[3 * i] * (1 - w) + n[0] * w; const y = N[3 * i + 1] * (1 - w) + n[1] * w; const z = N[3 * i + 2] * (1 - w) + n[2] * w;
       const l = Math.hypot(x, y, z) || 1; N[3 * i] = x / l; N[3 * i + 1] = y / l; N[3 * i + 2] = z / l;
     }
+    fieldNormalSpikes(geo, fieldMoved);
     geo.attributes.normal.needsUpdate = true;
   }
   weldNormals(geo, ranges, ['torso', 'legR', 'legL'], st.crotchY);
