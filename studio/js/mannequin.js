@@ -1307,6 +1307,7 @@ function shoulderFieldOf(sr, st, torsoSectionAt, armAt, armParamOf) {
  * deep inside the other part (the buried arm root, the trunk inside the arm) stay hidden where they
  * are. Returns the moved vertices' indices and normals, set after the form's own normal passes.
  */
+const SHOULDER_TRUNK_UNDER_CM = 0.06; // (RB) the trunk's skin this far under the shoulder field where the arm's lies on it
 function shoulderFieldPoints(pos, ranges, st, F) {
   if (!F) return null;
   const s = st.s;
@@ -1325,7 +1326,10 @@ function shoulderFieldPoints(pos, ranges, st, F) {
       if (g > 3.5) continue;
       const wd = w * smooth01((g + 2.6) / 1.2);
       if (!(wd > 0)) continue;
-      const q = F.project(p, 0);
+      // (RB) the trunk a hair under the surface, the arm on it: over the top of the deltoid both are
+      // laid onto the same field, and two coincident skins fought in the depth buffer (a light zig-zag
+      // shard on the deltoid and faceted shading at the front of the shoulder, worst with the arm hanging)
+      const q = F.project(p, isTrunk ? -SHOULDER_TRUNK_UNDER_CM * s : 0);
       const n = F.grad(q);
       for (let o = 0; o < 3; o++) pos[3 * i + o] = p[o] + (q[o] - p[o]) * wd;
       out.push([i, n, wd]);
