@@ -90,3 +90,19 @@ test("the stiletto is slim and stands under the heel", () => {
   assert.ok(w - lo <= 0.7, `the stiletto's tip is ${(w - lo).toFixed(2)} cm across`);
   assert.ok(y1 - y0 > 7, "it reaches the floor");
 });
+
+// (PW) The counter's top lies on the Achilles: at bb86c66 it stood 1.1-1.65 cm off the leg as a round
+// collar, and in a side view the other shoe's counter (behind, and a little higher seen from above)
+// stood up over it as a curled double tab.
+test("the counter's top lies on the Achilles: no collar standing off the leg at the back", () => {
+  for (const b of BODIES) {
+    const geo = makeMannequin(b);
+    const P = extra(geo, "pumpR").positions;
+    let yTop = -Infinity; for (let i = 1; i < P.length; i += 3) yTop = Math.max(yTop, P[i]);
+    const leg = legAt(geo, yTop);
+    let zTop = Infinity;
+    for (let i = 0; i < P.length; i += 3) if (P[i + 1] > yTop - 0.15 && Math.abs(P[i] - leg.cx) < 1) zTop = Math.min(zTop, P[i + 2]);
+    assert.ok(leg.zBack - zTop <= 0.6, `${b.heightCm}: the counter's top stands ${(leg.zBack - zTop).toFixed(2)} cm off the Achilles`);
+    assert.ok(leg.zBack - zTop >= 0, `${b.heightCm}: the counter's top is inside the leg`);
+  }
+});

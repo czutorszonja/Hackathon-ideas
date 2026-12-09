@@ -256,6 +256,43 @@ The garment judge's fixes on the stage, re-rendered into every still. No test de
 - **Not changed in CE:** no site file, no test, no `standard.js`, `ux.js` or `base.css` copy, no
   `runtime/` file; `deploy/active-origins.json` still `"profile": "local"`.
 
+## Close-up CU: underarm, cap, pump and wrist (9 Dec 2026)
+
+Three close-up attempts judged side by side (base | UA | UB, 74 shots each, stage and still pose);
+UA taken as the underarm and cap winner, PW (pump and wrist) merged, one graft from UB.
+
+- **Underarm (UA):** the crew top's bodice keeps to the trunk below the armpit (`swProjectBodice`:
+  the shoulder field blended into the trunk alone over 2.5 cm), relaxes in the armpit's hollow and
+  eases in under the cap's seam allowance; a cap ray that runs on past the seam is held just past the
+  cut line and relaxed over the surface; the cut drops triangles that face into the figure. In the
+  30 degree stage pose the stepped flap at the back underarm (long, elbow and mixed sleeves), the
+  front gash and the Pearl / Ink back hem-corner shard are gone, and the front cap seam reads as one
+  soft line.
+- **Cap (UA):** each cap column is smoothed down the arm from the seam to the zip (never nearer the
+  figure than 0.5 cm), the sleeve join ease is 0.5-0.62 cm, and the figure's round shoulder line is
+  shallower front to back (`SHOULDER_RZ` 4.5 cm, was 5.5): the Ink side cap reads rounder, less of a
+  squared box.
+- **Cap grain (UB graft):** the cap's v is its own length down each column (`arcLengthV`, measured on
+  the final positions after UA's smoothing), not the arm parameter, so the crepe keeps its scale over
+  the turn of the shoulder (the dark band across the Ink side cap). UB's column redraw, tube clamp and
+  rounded seam turn were not taken: they added a stepped notch down the front armhole seam and bright
+  slivers at the armpit.
+- **Pump (PW):** the counter's top closes onto the Achilles (`PUMP_TOP_PAD` 0.06 cm over its top
+  0.8 cm), its back profile is smoothed by height, and the heel section behind the ankle is slimmer:
+  no curled double tab or pale bump over the heel in a side view. At the close the stiletto moved in
+  with the heel (its centre 1.9 cm behind the ankle, was 2.5), so its top no longer stands out behind
+  the counter as a ledge.
+- **Wrist (PW):** the sleeve's turned hem facing and the inner half of its round shade as the inside
+  (faceSwap), and the round is finer (0.13 cm): no light ring inside the long sleeve's wrist.
+- **Build time:** the bodice's trunk-only projection now evaluates the trunk once per step (same
+  result, about 5 % faster); trimming UA's relaxation passes was measured and not taken (no real gain,
+  and it moved the cut edges).
+- **Tests:** `pump.test.mjs` gains the counter-top gap to the Achilles (0-0.6 cm, three bodies); new
+  `wrist-hem.test.mjs` (the hem facing's faceSwap and the turned edge's normal, three sleeve looks).
+  No test deleted or weakened.
+- **Images:** hero stills, How it works, the 47 grid, flats, the six looks and the Pipacs / Kavics
+  piece cards re-rendered under the same names; `stills.json` byte counts and `IMAGES.md` refreshed.
+
 ## Polish PS: Ask without a key, still-pose shoulder, mini and pump (5 Dec 2026)
 
 Three judged attempts squashed onto PN (SQ, SHA, MP); SHB (one arm pose for stage and stills) was

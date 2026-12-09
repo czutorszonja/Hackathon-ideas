@@ -2651,11 +2651,13 @@ function bellFromElbow(rings) {
  * rounded fold. radialOf(j): the outward direction at column j (any length; made square to T), T:
  * the tube's axis pointing past the hem. Normals are set analytically (the round).
  */
-const INROLL_R = 0.2; const INROLL_FACING = 1.2; const INROLL_FACING_FLARED = 0.8;
+const INROLL_R = 0.2; const INROLL_R_SLEEVE = 0.13; const INROLL_FACING = 1.2; const INROLL_FACING_FLARED = 0.8;
 function inwardRoll(edgeRow, cols, radialOf, T, v, cRef, gaps = [], extra0 = {}) {
   // (CFA) extra.facing: the facing's length (default INROLL_FACING); extra.push: the facing rows
   // stand this much further out (toward the edge) so they clear what is under the hem
-  const { facing = INROLL_FACING, push = 0, ...extra } = extra0;
+  // (PW) extra.innerFacing: the far half of the round and the facing shade as the piece's inside
+  // (faceSwap: the inner face's soft occlusion, as the tube's own inside beyond them)
+  const { facing = INROLL_FACING, push = 0, innerFacing = false, ...extra } = extra0;
   const PH = [0, Math.PI / 4, Math.PI / 2, (3 * Math.PI) / 4, Math.PI];
   const rows = []; const nrm = [];
   const dirs = [];
@@ -2664,14 +2666,25 @@ function inwardRoll(edgeRow, cols, radialOf, T, v, cRef, gaps = [], extra0 = {})
     dirs.push(norm3([r[0] - dd * T[0], r[1] - dd * T[1], r[2] - dd * T[2]]));
   }
   const at = (fn) => { const row = new Float64Array(cols * 3); const nr = new Float64Array(cols * 3); for (let j = 0; j < cols; j++) { const [p, q] = fn(j, [edgeRow[3 * j], edgeRow[3 * j + 1], edgeRow[3 * j + 2]], dirs[j]); row.set(p, 3 * j); nr.set(q, 3 * j); } rows.push(row); nrm.push(nr); };
-  for (const ph of PH) at((j, p, n) => [[0, 1, 2].map((o) => p[o] + INROLL_R * (Math.sin(ph) * T[o] - (1 - Math.cos(ph)) * n[o])), norm3([0, 1, 2].map((o) => Math.cos(ph) * n[o] + Math.sin(ph) * T[o]))]);
-  for (const h of [facing * 0.5, facing]) at((j, p, n) => [[0, 1, 2].map((o) => p[o] - Math.max(0.05, 2 * INROLL_R - push * (h / facing) * 0.5) * n[o] - h * T[o]), n.map((q) => -q)]);
+  // (PW innerFacing) the outer half of the round shades nearer the cloth above it (its normal turns
+  // 0.3 pi by the edge, not 0.5 pi): the full turn put the edge's underside out of the key light, a
+  // grey ring round a Pearl wrist and a black one round an Ink wrist; the inner half turns the rest
+  // (PW innerFacing) a finer round (0.13 cm, not 0.2): crepe turned on itself, not a bound edge; seen
+  // from below the cuff its underside was a broad grey ring
+  const R = innerFacing ? INROLL_R_SLEEVE : INROLL_R;
+  const shadeAt = (ph) => (!innerFacing ? ph : ph <= Math.PI / 2 ? 0.6 * ph : 0.3 * Math.PI + 1.4 * (ph - Math.PI / 2));
+  for (const ph of PH) at((j, p, n) => [[0, 1, 2].map((o) => p[o] + R * (Math.sin(ph) * T[o] - (1 - Math.cos(ph)) * n[o])), norm3([0, 1, 2].map((o) => Math.cos(shadeAt(ph)) * n[o] + Math.sin(shadeAt(ph)) * T[o]))]);
+  for (const h of [facing * 0.5, facing]) at((j, p, n) => [[0, 1, 2].map((o) => p[o] - Math.max(0.05, 2 * R - push * (h / facing) * 0.5) * n[o] - h * T[o]), n.map((q) => -q)]);
   const vs = [0, 0.15, 0.3, 0.45, 0.6, 1.2, 1.8].map((dv) => v - dv);
   // (oriented by the round's middle row, whose outer face looks along T)
   const part = gridPart(rows, cols, { v: vs, cRef, outwardDir: T, gaps, ...extra });
   // the analytic normals of the round (gridPart's are one-sided at the turn)
   const C1 = cols + 1;
   for (let i = 0; i < rows.length; i++) for (let j = 0; j <= cols; j++) { const q = 3 * (j % cols); const o = 3 * (i * C1 + j); part.normals[o] = nrm[i][q]; part.normals[o + 1] = nrm[i][q + 1]; part.normals[o + 2] = nrm[i][q + 2]; }
+  // (PW) the facing's front looks in at the arm, so it was lit as the outside, full room light and no
+  // inner shade: inside a long sleeve it read as a light ring round the wrist, paler than the tube's
+  // inside beyond it (dark Ink) and the round's underside (Pearl). It is turned to the inside's shade.
+  if (innerFacing) { part.faceSwap = new Float32Array(rows.length * C1); part.faceSwap.fill(1, (PH.length - 1) * C1); }
   part.grid.motion = false;
   part.name = 'hem-roll';
   return part;
@@ -2931,7 +2944,7 @@ function buildSleeve(draft, fit, ctx) {
   // (CFA) a flared hem (the bell) turns in a shorter facing, pushed out by the limb clearance: the
   // full facing crossed the hip at the far side as white shards
   const flaredHem = cEnd > J * 1.02;
-  const hem = PROOF_CUT && ctx.luxe ? inwardRoll(last, cols, (j) => [last[3 * j] - kE.c[0], last[3 * j + 1] - kE.c[1], last[3 * j + 2] - kE.c[2]], kE.T, -L, cRef, gaps, { uSinglePanel: true, ...(flaredHem ? { facing: INROLL_FACING_FLARED, push: LIMB_GAP } : {}) })
+  const hem = PROOF_CUT && ctx.luxe ? inwardRoll(last, cols, (j) => [last[3 * j] - kE.c[0], last[3 * j + 1] - kE.c[1], last[3 * j + 2] - kE.c[2]], kE.T, -L, cRef, gaps, { uSinglePanel: true, innerFacing: true, ...(flaredHem ? { facing: INROLL_FACING_FLARED, push: LIMB_GAP } : {}) })
     : rollStrip(last, cols, kE.c, kE.T, -L, cRef, undefined, gaps, { uSinglePanel: true });
   hem.weights.fill(1); hem.field = 'armR'; hem.grid.motion = true;
   hem.frames = Array.from({ length: hem.grid.rows }, () => frames[frames.length - 1]);
@@ -3294,13 +3307,26 @@ function weldSplitNormals(part, cols, gaps) {
  */
 const SW_BODICE_CM = 0.42; const SW_OVER_CM = 0.58;
 const SW_SEAM_RAMP_CM = 1.0; // past the seam (cm of seam t) the cap starts to open from SW_OVER_CM to the join's ease
-const SW_JOIN_MIN_CM = 0.7; const SW_JOIN_MAX_CM = 1.25; // the ease at the zip (from the drafted join girth)
+// the ease at the zip (from the drafted join girth)
+// (UA) 0.5-0.62, was 0.7-1.25: at the drafted 0.87 the cap's hem stood off the arm all round and,
+// with the walls above it, the side view read as a squared box; a fitted tee's sleeve hem lies close
+const SW_JOIN_MIN_CM = 0.5; const SW_JOIN_MAX_CM = 0.62;
 const SW_TURN_CM = 7.5; // the rings turn from the root's plane to the arm's over these cm from the root
 const SW_ARMHOLE_UNDER_CM = 0.2; // down the armhole the bodice runs this far past the arm/trunk crease, under the cap
 const SW_CAP_LAP_CM = 0.55; // the cap runs this far onto the bodice's side of the seam, over the bodice
 const SW_HEM_CLEAN_CM = 3.5; // (SHA) over its last cm before the zip the cap closes onto a clean ring round the arm
 const SW_EDGE_CM = SW_BODICE_CM + 0.06; // (SHA) over its allowance the cap lies just over the bodice (no step in the silhouette; laid on it exactly, the two shaded in shards where they crossed)
 const SW_EASE_BAND_CM = 3; // (SHA) the cap's ease rises from the seam over this band (cm of seam side)
+const SW_HOLD_PAST_CM = 0.5; // (UA) a ray that runs on past the seam is held on the surface this far past the cap's cut line
+const SW_HOLD_RELAX_ITERS = 24; // (UA) relaxation passes over the held vertices
+const SW_BODICE_RELAX_ITERS = 6; // (UA) relaxation passes over the bodice in the armpit's hollow
+const SW_RELAX_BAND_CM = 1.5; // (UA) the bodice relaxes where the trunk and arm fields are this close (cm), easing out over 2.5 cm more
+const SW_COL_MIN_CM = 0.5; // (UA) smoothed down its column the cap keeps at least this far off the figure
+const SW_COL_ITERS = 40; // (UA) smoothing passes down each column
+const SW_DIP_CM = 0.3; // (UA) the bodice's offset under the cap's seam allowance
+const SW_DIP_BAND_CM = 1.0; // (UA) ... reached over this band before the cap's cut edge
+const SW_RELAX_STEP = 0.5; // (UA) each relaxation pass moves a vertex this far towards its neighbours' mean
+const SW_CAP_IN_CM = 0.3; // (UA) under the bodice (nearer the figure than this) is never the cap's at the underarm
 /** The cap ring frame at arm parameter t: a smooth turn through the shoulder joint. */
 function swFrame(fit, t, tRoot) {
   const ap = fit.armPath;
@@ -3413,6 +3439,51 @@ function swAlong(F, c, dir, e, rMax) {
     prev = r; gPrev = g;
   }
   return { r: best, hit: false, g: gBest };
+}
+
+/**
+ * (UA) The crew top's bodice projected onto the shoulder field, but below the armpit onto the trunk
+ * alone: there the field joins the trunk and the hanging arm with no fillet (a sharp crease), and
+ * the bodice's rows, put one by one onto the nearer of the two, folded across it (a vertex on the
+ * arm, its neighbour on the trunk): cut along the armhole those folds stood as the shards and the
+ * stepped flap at the back underarm and the gash at the front. The arm is the cap's; the bodice
+ * keeps to the trunk there and its armhole cut (swSeamSide) runs where the arm meets it.
+ */
+const SW_TRUNK_FROM_CM = 1.0; // (UA) the bodice keeps to the trunk alone from this far above the armpit down
+const SW_TRUNK_BAND_CM = 2.5; // (UA) ... easing in over this band above it
+function swProjectBodice(F, fit, p, e) {
+  const yT = fit.armpitY + SW_TRUNK_FROM_CM * fit.s;
+  const wOf = (q) => 1 - smooth01((q[1] - yT) / (SW_TRUNK_BAND_CM * fit.s));
+  if (!(wOf(p) > 0) && p[1] > yT + SW_TRUNK_BAND_CM * fit.s + 2.5) return F.project(p, e);
+  // (CU) the same blend with one trunk evaluation per call (it ran the trunk twice and the arm when unused)
+  const Gb = (q) => { const w = wOf(q); if (w >= 1) return F.trunk(q); const r = F.gTrunk(q); return lerp(r.g, r.trunk, w); };
+  let q = [p[0], p[1], p[2]]; const H = 0.04;
+  for (let it = 0; it < 10; it++) {
+    const g0 = Gb(q); const d = g0 - e; if (Math.abs(d) < 0.004) break;
+    const gx = (Gb([q[0] + H, q[1], q[2]]) - g0) / H; const gy = (Gb([q[0], q[1] + H, q[2]]) - g0) / H; const gz = (Gb([q[0], q[1], q[2] + H]) - g0) / H;
+    const l = Math.hypot(gx, gy, gz) || 1; const st = clamp(d / Math.max(0.3, l), -2, 2);
+    q = [q[0] - (gx / l) * st, q[1] - (gy / l) * st, q[2] - (gz / l) * st];
+  }
+  return q;
+}
+
+/**
+ * (UB, grafted at CU) The cap's v (cm) measured down each column's own cloth from the zip (vJoin there),
+ * so the crepe keeps its scale where the rows fan out round the turn of the shoulder (spaced by the arm
+ * parameter, the grain stretched into a dark streak across the cap in side views). Run on the cap's
+ * final positions, after UA's column and hold smoothing.
+ */
+function arcLengthV(part, vJoin) {
+  const { rows, cols } = part.grid; const C1 = cols + 1;
+  const P = part.positions; const U = part.uvs;
+  for (let j = 0; j <= cols; j++) {
+    let v = vJoin;
+    for (let i = rows - 1; i >= 0; i--) {
+      const a = i * C1 + j;
+      if (i < rows - 1) { const b = (i + 1) * C1 + j; v += Math.hypot(P[3 * a] - P[3 * b], P[3 * a + 1] - P[3 * b + 1], P[3 * a + 2] - P[3 * b + 2]); }
+      U[2 * a + 1] = v;
+    }
+  }
 }
 
 /** bodice: waist -> shoulders with the neckline cut, cap sleeves to the sleeve join, side lacing. */
@@ -3621,6 +3692,7 @@ function buildBodice(draft, fit, ctx) {
   // onto the shoulder field (the cap, below, is wrapped onto the same field)
   const SWF = PROOF_CUT && DZ && shoulderStyle === 'cap' && fit.armPath && fit.profile && fit.profile.shoulderField ? fit.profile.shoulderField : null;
   const SWR = SWF ? fit.profile.shoulderRound : null;
+  const swRelax = []; const swDip = [];
   if (SWF && SWR) {
     for (let i = 0; i < rowsW.length; i++) {
       const y = ys[i];
@@ -3635,9 +3707,45 @@ function buildBodice(draft, fit, ctx) {
         // (inside the arm too: left there, the cut edge down the armhole ran in and out of the arm in steps)
         const w = wy * wx * (1 - smooth01((dA - 3) / 3));
         if (!(w > 0)) continue;
-        const q = SWF.project(p, SW_BODICE_CM);
+        const q = swProjectBodice(SWF, fit, p, SW_BODICE_CM);
         for (let o = 0; o < 3; o++) row[3 * j + o] = p[o] + (q[o] - p[o]) * w;
+        // (UA) near the crease between the arm and the trunk the projected cloth relaxes (below)
+        const pr = SWF.parts(q);
+        const wc = w * (1 - smooth01((Math.abs(pr.trunk - pr.arm) - SW_RELAX_BAND_CM) / 2.5));
+        if (wc > 0.02) swRelax.push([i, j, wc]);
+        if (w > 0.98) swDip.push([i, j]);
       }
+    }
+    // (UA) projected one by one onto the surface, the bodice's vertices in the hollow of the armpit
+    // crossed over each other (a fold, cut open as a gash at the front and back underarm): a few
+    // umbrella steps over the surface, each put back onto it, lay them out evenly
+    for (let it = 0; it < SW_BODICE_RELAX_ITERS && swRelax.length; it++) {
+      const moves = [];
+      for (const [i, j, wc] of swRelax) {
+        if (i === 0 || i >= rowsW.length - 1) continue;
+        const nb = [rowsW[i - 1], rowsW[i + 1]].map((r) => [r[3 * j], r[3 * j + 1], r[3 * j + 2]]);
+        for (const jj of [(j + 1) % cols, (j - 1 + cols) % cols]) nb.push([rowsW[i][3 * jj], rowsW[i][3 * jj + 1], rowsW[i][3 * jj + 2]]);
+        const r = rowsW[i]; const p = [r[3 * j], r[3 * j + 1], r[3 * j + 2]];
+        const m = [0, 1, 2].map((o) => (nb[0][o] + nb[1][o] + nb[2][o] + nb[3][o]) / 4);
+        const q = swProjectBodice(SWF, fit, p.map((v, o) => v + (m[o] - v) * SW_RELAX_STEP * wc), SW_BODICE_CM);
+        moves.push([i, j, p.map((v, o) => v + (q[o] - v) * wc)]);
+      }
+      for (const [i, j, q] of moves) for (let o = 0; o < 3; o++) rowsW[i][3 * j + o] = q[o];
+    }
+    // (UA) under the cap's seam allowance the bodice eases in towards the figure (to SW_DIP_CM, over
+    // SW_DIP_BAND_CM before the cap's cut edge), so the cap's edge lies clear over it: 0.06 cm apart,
+    // the two meshes' chords crossed and the bodice showed through the cap's edge in ragged pockets
+    // (the pale stepped crescent at the top of the front seam). Not in the armpit's hollow (there a
+    // steep dip stood as a lit wall along the crease)
+    for (const [i, j] of swDip) {
+      const r = rowsW[i]; const p = [r[3 * j], r[3 * j + 1], r[3 * j + 2]];
+      const wy = smooth01((p[1] - (fit.armpitY + SW_TRUNK_FROM_CM * fit.s)) / (2 * fit.s));
+      if (!(wy > 0)) continue;
+      const sd = swSeamSide(fit, SWF, fit.shoulderPointT + SEAM_PAST_SP_CM, p, tJ);
+      const wd = wy * smooth01((sd + SW_CAP_LAP_CM + SW_DIP_BAND_CM) / (SW_DIP_BAND_CM + 0.2));
+      if (!(wd > 0)) continue;
+      const q = swProjectBodice(SWF, fit, p, lerp(SW_BODICE_CM, SW_DIP_CM, wd));
+      for (let o = 0; o < 3; o++) r[3 * j + o] = q[o];
     }
   }
   // panels as drafted: the back cut on the fold (the print runs on round the
@@ -3739,7 +3847,7 @@ function buildBodice(draft, fit, ctx) {
   const SWC = SWF && flushHead && LID;
   // (swNoHit: the vertices whose rays reach no surface, keyed by their stored (float32) position, so
   // the cap's cut takes them off whatever side of the seam they fall on)
-  const swFrames = []; const swNoHit = new Set();
+  const swFrames = []; const swNoHit = new Set(); const swHeld = [];
   const swKey = (q) => q.map((v) => Math.round(Math.fround(v) * 200)).join(',');
   if (SWC) {
     const kJ0 = fit.armAt(tJ);
@@ -3760,6 +3868,7 @@ function buildBodice(draft, fit, ctx) {
       const base = lerp(SW_EDGE_CM, SW_OVER_CM, smooth01((sd - 0.15) / 1.2));
       return lerp(base, far, smooth01(sd / SW_EASE_BAND_CM));
     };
+    const swCol = new Array(capRows.length * capCols).fill(null);
     for (let i = DOME; i < capRows.length; i++) {
       const t = capT[i]; const row = capRows[i];
       const k = fit.armAt(t); const fr = swFrame(fit, t, tRoot);
@@ -3781,27 +3890,126 @@ function buildBodice(draft, fit, ctx) {
           h = swAlong(SWF, fr.c, dir, e, rMax);
         }
         let q = [0, 1, 2].map((o) => fr.c[o] + dir[o] * h.r);
+        const rA = (k.a * k.b) / Math.hypot(k.b * Math.cos(ang), k.a * Math.sin(ang));
+        const rC = rA + e;
+        const wH = smooth01((t - (tJ - SW_HEM_CLEAN_CM)) / SW_HEM_CLEAN_CM);
+        // (UA) a ray that runs on past the seam (at a grazing angle across the crease between the arm
+        // and the trunk, or into it) is held where it crosses the cap's cut line: its vertex goes onto
+        // the surface just past the seam (SW_HOLD_PAST_CM), so the cap's cut runs between near
+        // neighbours. Left where the ray met the surface (6 cm out on the back or the chest) or inside
+        // the torso, the cut ran along chords across the crease: the stepped flap at the back
+        // underarm, the gash at the front, the tick and the kink in the still pose
+        let held = false;
+        if (!last && (!h.hit || h.r > rC + 0.25)) {
+          const at = (r) => [0, 1, 2].map((o) => fr.c[o] + dir[o] * r);
+          const side = (r) => swSeamSide(fit, SWF, tSeam, at(r), tJ);
+          const LIM = -SW_CAP_LAP_CM - SW_HOLD_PAST_CM;
+          if (side(rC) > LIM) {
+            const rEnd = h.hit ? h.r : rMax;
+            let lo = rC; let rs = null;
+            for (let r = rC + 0.35; r <= rEnd + 0.35; r += 0.35) {
+              const rr = Math.min(r, rEnd);
+              if (side(rr) <= LIM) {
+                let a = lo; let b = rr;
+                for (let it = 0; it < 8; it++) { const m = (a + b) / 2; if (side(m) <= LIM) b = m; else a = m; }
+                rs = b; break;
+              }
+              lo = rr;
+            }
+            if (rs !== null) {
+              const pS = SWF.project(at(rs), e); const pC = at(rC);
+              // (towards the zip onto the clean ring, only where that ring lies out on the surface: one in
+              // the crease mixed the two into crumpled corners at the hem)
+              const wC = SWF.G(pC) >= e - 0.05 ? wH : 0;
+              q = pS.map((v, o) => lerp(v, pC[o], wC));
+              held = true; swHeld.push([i, j, e, 1 - wC]);
+            }
+          } else if (h.hit) {
+            // already past the cut at the arm (above the seam, or where the arm meets the trunk):
+            // the vertex is cut whatever, so it stays near the arm, where the chord to its kept
+            // neighbour is short (6 cm out it pulled the cut edge into a flap over the crease)
+            q = SWF.project(at(rC), e);
+            held = true; swHeld.push([i, j, e, 1]);
+          }
+        }
         // (SHA) towards the zip the cap closes onto one clean ring round the arm (the arm's own
         // section plus the ease): with the arm hanging into the trunk, a ray at the front or back of
         // the arm met the crease between the two well out from the arm, and the ring's two ends stood
         // out there as stubs (carried down the sleeve as a flap below the zip). Pulled in, those
         // columns pass under the bodice
-        if (h.hit) {
-          const rC = (k.a * k.b) / Math.hypot(k.b * Math.cos(ang), k.a * Math.sin(ang)) + e;
-          const wH = smooth01((t - (tJ - SW_HEM_CLEAN_CM)) / SW_HEM_CLEAN_CM);
-          if (h.r > rC && wH > 0) { const r = lerp(h.r, rC, wH); q = [0, 1, 2].map((o) => fr.c[o] + dir[o] * r); }
-        }
-        if (!h.hit) {
+        if (!held && h.hit && h.r > rC && wH > 0) { const r = lerp(h.r, rC, wH); q = [0, 1, 2].map((o) => fr.c[o] + dir[o] * r); }
+        if (!held && !h.hit) {
           // a ray that never reaches the surface (it runs into the chest, the back or the underarm's
           // crease) keeps its vertex on the arm's own section plus the ease, inside the torso, and the
           // cap's cut takes it off (put onto the nearest surface, these vertices all ran together into
           // the crease: the crumpled shards at the seam's foot)
-          const rE = (k.a * k.b) / Math.hypot(k.b * Math.cos(ang), k.a * Math.sin(ang)) + e;
-          q = [0, 1, 2].map((o) => fr.c[o] + dir[o] * Math.min(h.r, rE));
+          q = [0, 1, 2].map((o) => fr.c[o] + dir[o] * Math.min(h.r, rC));
           swNoHit.add(swKey(q));
         }
         for (let o = 0; o < 3; o++) row[3 * j + o] = q[o];
+        swCol[i * capCols + j] = held || !h.hit ? null : { dir, rA, e, r: Math.hypot(q[0] - fr.c[0], q[1] - fr.c[1], q[2] - fr.c[2]) };
       }
+    }
+    // (UA) down each column the cap is one smooth line from the deltoid to the zip: the figure's round
+    // shoulder line holds the deltoid inside the arm's own section and lets go some 3 cm above the
+    // zip, and the cap, laid at its ease over each row in turn, stepped out there by 0.4 cm in one
+    // row (with the walls below standing straight and the hem off the arm: the squared box of the
+    // side view). The excess over the arm's section is smoothed down each column between the first
+    // rows past the seam and the zip ring (never nearer the figure than SW_COL_MIN_CM over the field),
+    // so the cap bridges that step as cloth does and runs on down the arm in one soft line
+    for (let j = 0; j < capCols; j++) {
+      const iA = capT.findIndex((t, i) => i >= DOME && t >= tSeam + SW_SEAM_RAMP_CM);
+      const iZ = capRows.length - 1;
+      if (iA < 0 || iZ - iA < 3) continue;
+      let ok = true;
+      for (let i = iA; i <= iZ && ok; i++) ok = !!swCol[i * capCols + j];
+      if (!ok) continue;
+      const x = []; const lo = [];
+      for (let i = iA; i <= iZ; i++) {
+        const c = swCol[i * capCols + j];
+        x.push(c.r - c.rA); lo.push(c.r - c.rA - Math.max(0, c.e - SW_COL_MIN_CM));
+      }
+      const x0 = x.slice();
+      for (let it = 0; it < SW_COL_ITERS; it++) {
+        const nx = x.slice();
+        for (let k = 1; k < x.length - 1; k++) {
+          // (by the rows' spacing down the arm: the last two rows lie 0.1 cm apart at the zip)
+          const h0 = Math.max(1e-3, capT[iA + k] - capT[iA + k - 1]); const h1 = Math.max(1e-3, capT[iA + k + 1] - capT[iA + k]);
+          nx[k] = Math.max(lo[k], 0.5 * x[k] + 0.5 * (h1 * x[k - 1] + h0 * x[k + 1]) / (h0 + h1));
+        }
+        for (let k = 1; k < x.length - 1; k++) x[k] = nx[k];
+      }
+      for (let k = 1; k < x.length - 1; k++) {
+        const i = iA + k; const c = swCol[i * capCols + j];
+        if (Math.abs(x[k] - x0[k]) < 1e-4) continue;
+        const r = c.rA + x[k]; const fr = swFrames[i]; const row = capRows[i];
+        for (let o = 0; o < 3; o++) row[3 * j + o] = fr.c[o] + c.dir[o] * r;
+      }
+    }
+    // (UA) the held vertices relax over the surface between their neighbours (an umbrella step, then
+    // back onto the surface at their ease): projected one by one they bunched in the crease, crossed
+    // and crumpled into shards along the cut
+    if (swHeld.length) {
+      const isNoHit = (i, j) => { const r = capRows[i]; return swNoHit.has(swKey([r[3 * j], r[3 * j + 1], r[3 * j + 2]])); };
+      for (let it = 0; it < SW_HOLD_RELAX_ITERS; it++) {
+        const moves = [];
+        for (const [i, j, e, w] of swHeld) {
+          const row = capRows[i]; const p = [row[3 * j], row[3 * j + 1], row[3 * j + 2]];
+          const nb = [];
+          for (const [a, b] of [[i - 1, j], [i + 1, j], [i, (j + 1) % capCols], [i, (j - 1 + capCols) % capCols]]) {
+            if (a < DOME || a >= capRows.length || isNoHit(a, b)) continue;
+            nb.push([capRows[a][3 * b], capRows[a][3 * b + 1], capRows[a][3 * b + 2]]);
+          }
+          if (nb.length < 2) continue;
+          const m = [0, 1, 2].map((o) => nb.reduce((sum, v) => sum + v[o], 0) / nb.length);
+          const q = SWF.project(p.map((v, o) => v + (m[o] - v) * 0.6 * w), e);
+          moves.push([i, j, q]);
+        }
+        for (const [i, j, q] of moves) for (let o = 0; o < 3; o++) capRows[i][3 * j + o] = q[o];
+      }
+      // each held vertex lies past the cut line: the cut takes it off (relaxed towards a kept
+      // neighbour, some crept back over the line and stood as a folded fin along the cap's edge)
+      for (const [i, j] of swHeld) { const r = capRows[i]; swNoHit.add(swKey([r[3 * j], r[3 * j + 1], r[3 * j + 2]])); }
     }
     // the lid closes the root ring in its own plane (inside the figure, under the bodice)
     const root = capRows[DOME]; const cen = [0, 0, 0];
@@ -3923,6 +4131,8 @@ function buildBodice(draft, fit, ctx) {
     }
   }
   const capPart = gridPart(capRows, capCols, { v: capT.map((t) => -(t - fit.shoulderPointT)), cRef: J, outward: capCentre, gaps: capGaps, uSinglePanel: true });
+  // (UB graft) the cap's v runs by its length down the arm (see arcLengthV)
+  if (SWC) arcLengthV(capPart, -(tJ - fit.shoulderPointT));
   // (SH2) the closed top seam shades as one cloth: the split pair shares its normal (each side took
   // its own, and the cap showed a pale or dark line straight down its outer side)
   if (SWC) weldSplitNormals(capPart, capCols, capGaps);
@@ -4053,11 +4263,21 @@ function buildBodice(draft, fit, ctx) {
     if (gh > 0.02) f = Math.max(f, gh - sideArc(x, y, z));
     return f;
   };
+  // (UA) the armpit's hollow, where the bodice and cap cuts cross the crease
+  const swUnderarm = (x, y) => y > fit.armpitY - 5 && y < fit.armpitY + 4 && x > 4;
   const fCap = (x, y, z) => {
     let f = neck.f(x, y, z);
     // (capsule proofs) a flush cap is laid back over the shoulder, partly inside the bodice's rings:
     // it is kept whole there (the same cloth over the same cloth), never cut into a hole
-    if (SWC) return swNoHit.has(swKey([x, y, z])) ? 1 : Math.max(f, -SW_CAP_LAP_CM - swSeamSide(fit, SWF, tSeam, [x, y, z], tJ));
+    if (SWC) {
+      if (swNoHit.has(swKey([x, y, z]))) return 1;
+      // (UA) at the underarm, nothing under the bodice is the cap's: an edge from a kept vertex to one
+      // left inside the torso (swNoHit) was cut where the seam side crossed along it, under the bodice,
+      // and the cap's cut edge dived in there and lit as a pale sliver along the front underarm (still
+      // pose); cut where the edge passes under the bodice's layer, the cap's edge stays over it
+      const inw = swUnderarm(Math.abs(x), y) ? 4 * (SW_CAP_IN_CM - SWF.G([x, y, z])) : -1;
+      return Math.max(f, -SW_CAP_LAP_CM - swSeamSide(fit, SWF, tSeam, [x, y, z], tJ), inw);
+    }
     if (flushHead) return f;
     const rb2 = bodiceR(y, Math.atan2(z, x));
     if (rb2 > 0) f = Math.max(f, rb2 - Math.hypot(x, z) + 0.02);
@@ -4068,11 +4288,13 @@ function buildBodice(draft, fit, ctx) {
   // (FU2A) a flush cap top: the closed shoulder seam split is welded first (each coincident pair
   // above the armpit shares one vertex), so the neckline's cut edge runs on across the neck point:
   // split there it was two edges that each stopped short, with a dark V notch between their ends
-  const bodicePart = LUX ? smoothCutEdges(flushHead ? weldCoincident(dropIslands(bodicePart0, 0.04), (x, y) => y > fit.armpitY && Math.abs(x) > 2) : dropIslands(bodicePart0, 0.04)) : bodicePart0;
+  const bodicePart1 = LUX ? smoothCutEdges(flushHead ? weldCoincident(dropIslands(bodicePart0, 0.04), (x, y) => y > fit.armpitY && Math.abs(x) > 2) : dropIslands(bodicePart0, 0.04)) : bodicePart0;
+  // (UA) ... with its normals in the armpit's fold put right (see faceNormalsFix)
+  const bodicePart = SWC && LUX ? faceNormalsFix(bodicePart1, SWF, (x, y) => swUnderarm(Math.abs(x), y)) : bodicePart1;
   // the zip: centre front, or centre back for a back-zip design
   const cf = DZ && DZ.closure === 'back-zip' ? 0 : cols / 2;
   const seamPts = rowsW.map((r) => [r[3 * cf], r[3 * cf + 1], r[3 * cf + 2]]).filter((p) => fBodice(p[0], p[1], p[2]) < -0.3);
-  const capR = SWC && LUX ? smoothCutEdges(dropIslands(clipPart(capPart, fCap), 0.04)) : clipPart(capPart, fCap);
+  const capR = SWC && LUX ? faceNormalsFix(smoothCutEdges(dropIslands(dropFlipped(clipPart(capPart, fCap), SWF, swUnderarm), 0.04)), SWF, swUnderarm) : clipPart(capPart, fCap);
   const capL = mirrorPart(capR);
   const parts = [bodicePart];
   // the reverse face along every open edge (neckline, hem, cut-outs, cut-in armholes)
@@ -4736,6 +4958,71 @@ function smoothCutEdges(part, iters = 6) {
     vs.forEach(([v], i) => { for (let o = 0; o < 3; o++) P[3 * v + o] = next[i][o]; });
   };
   for (let it = 0; it < iters; it++) { step(0.5); step(-0.53); }
+  return part;
+}
+
+/**
+ * (UA) A shrink-wrapped part without the triangles that face into the figure: where a cut runs
+ * through the fold of the armpit's crease, a few triangles at the cut edge are turned over (their
+ * face against the shoulder field's gradient) and read as pale flecks and ticks. `near(x, y, z)`
+ * limits the cull to that region; the part's own winding is read from the majority of its faces.
+ */
+function dropFlipped(part, F, near, cosMax = -0.2) {
+  const P = part.positions; const I = part.indices;
+  if (!I || !I.length) return part;
+  const nT = I.length / 3;
+  const dots = new Float32Array(nT); const inR = new Uint8Array(nT);
+  let pos = 0; let neg = 0;
+  for (let t = 0; t < nT; t++) {
+    const a = 3 * I[3 * t]; const b = 3 * I[3 * t + 1]; const c = 3 * I[3 * t + 2];
+    const u = [P[b] - P[a], P[b + 1] - P[a + 1], P[b + 2] - P[a + 2]];
+    const w = [P[c] - P[a], P[c + 1] - P[a + 1], P[c + 2] - P[a + 2]];
+    const n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]];
+    const ln = Math.hypot(...n); if (ln < 1e-12) continue;
+    const m = [(P[a] + P[b] + P[c]) / 3, (P[a + 1] + P[b + 1] + P[c + 1]) / 3, (P[a + 2] + P[b + 2] + P[c + 2]) / 3];
+    const g = F.grad(m);
+    const d = (n[0] * g[0] + n[1] * g[1] + n[2] * g[2]) / ln;
+    dots[t] = d; if (d > 0) pos++; else neg++;
+    inR[t] = near(m[0], m[1], m[2]) ? 1 : 0;
+  }
+  const sg = pos >= neg ? 1 : -1;
+  const out = [];
+  for (let t = 0; t < nT; t++) if (!(inR[t] && sg * dots[t] < cosMax)) out.push(I[3 * t], I[3 * t + 1], I[3 * t + 2]);
+  if (out.length === I.length) return part;
+  return { ...part, indices: Array.isArray(I) ? out : Uint32Array.from(out) };
+}
+
+/**
+ * (UA) A part's vertex normals checked against its faces: a grid normal is taken from the grid's
+ * neighbours, and where those were rays that ran on past the seam (cut off later) it could point
+ * into the figure; luxeFinish's smoothing keeps a normal its neighbours oppose, so the cap's cut
+ * edge at the back of the armpit kept two inward normals and lit as pale flecks. A normal more than
+ * ~70 degrees off its faces' area-weighted normal takes that one; within `near` a normal still
+ * facing into the shoulder field `F` takes the field's gradient (the bodice's fold in the crease).
+ */
+function faceNormalsFix(part, F = null, near = null, cosMin = 0.35) {
+  const P = part.positions; const N = part.normals; const I = part.indices;
+  if (!N || !I || !I.length) return part;
+  const acc = new Float64Array(N.length);
+  for (let t = 0; t < I.length; t += 3) {
+    const a = 3 * I[t]; const b = 3 * I[t + 1]; const c = 3 * I[t + 2];
+    const u = [P[b] - P[a], P[b + 1] - P[a + 1], P[b + 2] - P[a + 2]];
+    const w = [P[c] - P[a], P[c + 1] - P[a + 1], P[c + 2] - P[a + 2]];
+    const n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]];
+    for (const v of [a, b, c]) for (let o = 0; o < 3; o++) acc[v + o] += n[o];
+  }
+  for (let v = 0; v < N.length; v += 3) {
+    const l = Math.hypot(acc[v], acc[v + 1], acc[v + 2]); if (l < 1e-12) continue;
+    let f = [acc[v] / l, acc[v + 1] / l, acc[v + 2] / l];
+    const off = f[0] * N[v] + f[1] * N[v + 1] + f[2] * N[v + 2] < cosMin;
+    if (!off) f = [N[v], N[v + 1], N[v + 2]];
+    // ... and in the armpit's fold, where the faces themselves turn over, the field's own normal
+    if (F && near && near(P[v], P[v + 1], P[v + 2])) {
+      const g = F.grad([P[v], P[v + 1], P[v + 2]]);
+      if (f[0] * g[0] + f[1] * g[1] + f[2] * g[2] < cosMin) f = [g[0], g[1], g[2]];
+    }
+    N[v] = f[0]; N[v + 1] = f[1]; N[v + 2] = f[2];
+  }
   return part;
 }
 

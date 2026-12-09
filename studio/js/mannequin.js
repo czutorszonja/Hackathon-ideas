@@ -648,8 +648,11 @@ function buildStations(params) {
     // leg and as tall as the ankle, and the closed counter over it read from behind as a balloon)
     // (MP) the heel tucked in under the leg (its back 1.4 cm behind the Achilles line, not 3.7) and
     // taller, the counter's walls rising from it
-    P(-3.0, 3.4, 2.1, 2.4),
-    P(-1.4, 4.0, 3.0, 3.1),
+    // (PW) the heel 0.6 cm further in (-3.0 -> -2.4) and the section behind the ankle slimmer and lower
+    // (3.0 / 3.1 -> 2.5 / 2.7, its top 7.1 -> 6.5): it stood out behind the leg above the counter as a
+    // pale bump, and held the counter's top 1.1-1.65 cm off the Achilles as a collar
+    P(-2.4, 3.4, 2.1, 2.4),
+    P(-1.4, 3.8, 2.5, 2.7),
     P(1, 4.7, 3.4, 4.2),
     P(5.5, 3.2, 3.4, 2.7),
     P(10, 1.9, 3.5, 1.6),
@@ -820,6 +823,7 @@ function weldNormals(geo, ranges, names, y) {
 const PUMP_PAD = 0.24;     // the shell's clearance over the skin (cm, scaled)
 const PUMP_THROAT_K = 0.07; // the top line's rise to the sides toward the throat (cm per cm^2 off the centre line)
 const PUMP_SLAB = 0.55;    // skin within this of a section's z shapes it
+const PUMP_TOP_PAD = 0.06; // (PW) ... closing to this at the top of the counter's back (it lies on the Achilles)
 // the top line's height above the sole along the foot (z in cm, scaled), heel to toe
 const PUMP_RIM = [[-9, 5.6], [-1.6, 5.6], [1.5, 4.5], [4.5, 3.7], [7.5, 3.25], [9.6, 3.1], [11.0, 4.2], [12.2, 9]];
 function pumpRimAt(z, s) {
@@ -907,9 +911,19 @@ function pumpShell(st, skin) {
   // narrowed in steps: a ridged inset panel with a slit down it, standing off the leg as a block)
   const kA = Math.max(0, raw.findIndex((sc) => sc.z >= zLeg));
   const zA = raw[kA].z; const tA = rows[kA]; const cA = cen[kA][0];
-  const backAt = (y) => { let z = zA; for (const p of skin) if (Math.abs(p[1] - y) <= 0.35 * s && Math.abs(p[0] - cA) < 2.5 * s) z = Math.min(z, p[2]); return z - pad; };
+  // (PW) the back of the skin at each height is read in a narrow band (0.2 cm) and smoothed by HEIGHT
+  // (a 0.3 cm gaussian), not along the row: the row's top points are 0.4 cm apart in height, and an
+  // 11-point window along it reached down to the heel's bulge, so the top of the counter stood 1 cm
+  // off the Achilles as a round collar, with a step under it where it met the side walls (from the
+  // side a curled double tab above the top line)
+  // Up the last 0.8 cm the clearance closes to PUMP_TOP_PAD and the back follows the skin unsmoothed: the
+  // top line lies on the Achilles as leather does, so the other shoe's counter (behind, and a little
+  // higher in a side view from above) hides behind the leg instead of standing up over this one
+  const yTop = Math.max(...tA.map((p) => p[1]));
+  const topK = (y) => smooth01((y - (yTop - 0.8 * s)) / (0.8 * s));
+  const backAt = (y) => { let z = zA; for (const p of skin) if (Math.abs(p[1] - y) <= 0.2 * s && Math.abs(p[0] - cA) < 2.5 * s) z = Math.min(z, p[2]); return z - (pad + (PUMP_TOP_PAD * s - pad) * topK(y)); };
   const zE0 = tA.map((p) => backAt(p[1]));
-  const zE = zE0.map((z, i) => { let a = 0; let w = 0; for (let d = -5; d <= 5; d++) { const j = i + d; if (j < 0 || j > N) continue; const ww = Math.exp(-(d * d) / 8); a += ww * zE0[j]; w += ww; } return Math.min(z, a / w); });
+  const zE = zE0.map((z, i) => { let a = 0; let w = 0; for (let j = 0; j <= N; j++) { const d = (tA[j][1] - tA[i][1]) / (0.3 * s); const ww = Math.exp(-(d * d) / 2); a += ww * zE0[j]; w += ww; } const m = Math.min(z, a / w); return m + (z - m) * topK(tA[i][1]); });
   // (every height narrows at the same pace, a quarter ellipse in plan from the section to its back
   // point, so the rows never fold over one another where the back steps from the heel to the Achilles)
   const nB = Math.max(6, kA);
@@ -1090,7 +1104,10 @@ function roundShoulderPoints(pos, torso, st) {
  * has no arm.
  */
 const SHOULDER_ROUND_R = 7;
-const SHOULDER_RZ = 5.5; // (FU1A) the round line's half-depth front to back (depthDrop)
+// (FU1A) the round line's half-depth front to back (depthDrop)
+// (UA) 4.5, was 5.5: at 5.5 the line held the deltoid's top flat across the arm's depth and let go
+// at its front and back in a tight corner, and the cap over it read as a squared box in side views
+const SHOULDER_RZ = 4.5;
 export function shoulderRoundOf(clearance, st) {
   const ap = st && st.armPath;
   if (!ap || typeof clearance !== 'function') return null;
@@ -1247,6 +1264,9 @@ function shoulderFieldOf(sr, st, torsoSectionAt, armAt, armParamOf) {
   const filletAt = (y) => SHOULDER_FILLET_CM * s * smooth01((y - st.armpitY) / (3 * s));
   const parts = (p) => ({ trunk: trunk(p), arm: arm(p) });
   const G = (p) => { const a = trunk(p); const b = arm(p); return smax(smin(a, b, filletAt(p[1])), round(p), SHOULDER_ROUND_SOFT_CM * s); };
+  // (CU) the joined distance and the trunk's alone from one trunk evaluation (the bodice's projection
+  // under the arm blends the two; asking G and parts separately ran the trunk twice)
+  const gTrunk = (p) => { const a = trunk(p); const b = arm(p); return { g: smax(smin(a, b, filletAt(p[1])), round(p), SHOULDER_ROUND_SOFT_CM * s), trunk: a }; };
   const H = 0.04;
   const grad = (p, g0 = G(p)) => {
     const gx = (G([p[0] + H, p[1], p[2]]) - g0) / H; const gy = (G([p[0], p[1] + H, p[2]]) - g0) / H; const gz = (G([p[0], p[1], p[2] + H]) - g0) / H;
@@ -1276,7 +1296,7 @@ function shoulderFieldOf(sr, st, torsoSectionAt, armAt, armParamOf) {
     }
     return null;
   };
-  return { G, grad, project, along, parts, yLo: st.armpitY - 4 * s };
+  return { G, grad, project, along, parts, trunk, gTrunk, yLo: st.armpitY - 4 * s };
 }
 
 /**
@@ -1630,7 +1650,9 @@ export function makeMannequin(params = {}) {
     if (st.heelCm > 0) {
       // a slim heel pin under the heel of the pump, to the floor (drawn in brass, as an extra)
       // (MP) under the tucked-in heel, slimmer (a stiletto, 0.38 / 0.95 -> 0.28 / 0.78 cm)
-      const hz = -2.5 * st.s; const hx = 0; // (PN -3.6 -> -3.2: under the slimmer heel; MP -2.5)
+      // (CU) -2.5 -> -1.9: PW moved the heel's back 0.6 cm in, and the stiletto's top stood out behind the
+      // counter as a ledge in a side view; it moves in with it
+      const hz = -1.9 * st.s; const hx = 0; // (PN -3.6 -> -3.2: under the slimmer heel; MP -2.5)
       const X = hx * ca + hz * sa + side * st.footX; const Z = -hx * sa + hz * ca - 1.5 * st.s;
       extras.push({ name: side > 0 ? 'heelR' : 'heelL', material: 'shoe', ...postPart([X, -st.heelCm, Z + 0.25], [X, 1.1 * st.s, Z], 0.28, 0.78, 20) });
     }
