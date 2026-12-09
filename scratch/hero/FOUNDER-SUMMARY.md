@@ -2,7 +2,8 @@
 
 Short version: Lode is gone from all four sites. The **SZUGAR capsule, "12 pieces. 47 garments."** is
 in its place, drawn with the browser method you chose (method A, "tailor-hang"). Everything is on the
-branch `feature/hero-puzzleware`; the live sites on `main` are unchanged until you say merge.
+branch `feature/hero-puzzleware`. With your go-ahead it went live on `main` on 6 Dec (build
+bb86c66); the close-up round since then (section 10) is on the branch only.
 
 One-page picture of it all: `scratch/hero/capsule/progress/FINAL-contact-sheet.jpg`.
 
@@ -108,8 +109,8 @@ The full script with what to say at each step: `docs/hero/DEMO.md`.
 
 ## 7. Open points
 
-The old list here was mostly fixed on 5 Dec; what is still open is in section 8. Plus:
-**merge to main** when you are happy, which makes the capsule live on the four real sites.
+The old list here was mostly fixed on 5 Dec. The capsule is now live on main (6 Dec, with your
+go-ahead). What is still open is in section 10.
 
 ## 8. Fix-up (5 Dec, after the judges)
 
@@ -144,13 +145,13 @@ The contact sheet was re-taken afterwards.
 - Pump heel: slimmer and lower at the back.
 
 **Still open** (checked close up after the panel round; status after the polish round in brackets, see section 9)
-- [Smaller, still open] Shoulder in the still pose: on the Pearl and Ink crew top a small curved ridge still shows where
+- [Smaller, still open; see section 10] Shoulder in the still pose: on the Pearl and Ink crew top a small curved ridge still shows where
   the cap meets the bodice, from the front and three-quarter, with a dark notch at its base and a
   kink in the outline. On the moving figure in Create (turned 30 degrees) it is much softer.
-- [Still open] Ink top from the side: the cap still looks a bit like a square block, the hem kicks out at both
+- [Hem corners fixed in the close-up round; box shape still open] Ink top from the side: the cap still looks a bit like a square block, the hem kicks out at both
   corners, and there is a thin light line at the back hem corner and a bright mark at the back of
   the cap from behind.
-- [Still open] Long sleeves on, front and three-quarter: just below the zip the underarm still looks a little
+- [Moving figure fixed in the close-up round; photo pose still open, see section 10] Long sleeves on, front and three-quarter: just below the zip the underarm still looks a little
   ragged (a lighter wedge on Ink, most visible with a Pearl elbow sleeve on an Ink top), and from
   the side there are small stubs at both ends of the zip. Clean on the moving figure in Create.
 - [Fixed] Pearl cap, close up with extra contrast: a faint row of dotted ticks on the front of the cap and a
@@ -159,7 +160,7 @@ The contact sheet was re-taken afterwards.
   top and a square corner at the underarm.
 - [Fixed] Mini on its own: the hem is softer and gently waved, but the outline still reads as a
   straight-sided trapezoid, with a small step on one side seam in three-quarter.
-- [Back fixed; side still open] Pump from behind: the heel back is still a round bulb wider than the ankle, with small ridges;
+- [Back fixed; heel tab fixed in the close-up round; far shoe still peeks over from the side] Pump from behind: the heel back is still a round bulb wider than the ankle, with small ridges;
   from the side the top edge of the shoe looks jagged where it meets the skin.
 - Close-up pictures of each point: `scratch/hero/judge/panel-verify/`.
 
@@ -197,17 +198,17 @@ One more round on the build (bb86c66), then the contact sheet was re-taken
 - **Shoes.** From behind the pump is clean now: no balloon heel, the back follows the heel and the
   top line is straight. The stiletto is slimmer.
 
-**Still open** (close-up check after this round)
-- **Shoulder, photo pose:** a small pale crescent still shows at the top of the front cap seam
+**Still open** (close-up check after this round; status after the close-up round in brackets, see section 10)
+- [Crescent still open; moving-figure notches fixed] **Shoulder, photo pose:** a small pale crescent still shows at the top of the front cap seam
   (front and three-quarter). Smaller than before, not gone. Small notches at the front underarm on
   the moving figure.
-- **Ink top from the side:** the cap still reads a bit like a square box with a flared hem corner;
+- [Torn corners and streak fixed; box shape still open] **Ink top from the side:** the cap still reads a bit like a square box with a flared hem corner;
   on the moving figure the hem corners at the underarm are a little torn, with a light sliver and a
   dark streak across the cap.
-- **Underarm with sleeves:** in the back three-quarter view of the moving figure a small stepped
+- [Back flap and front gash fixed; photo-pose kink still open, changed form] **Underarm with sleeves:** in the back three-quarter view of the moving figure a small stepped
   flap sticks out at the back underarm (long and elbow sleeves), plus a small gash at the front.
   In the photos only a small kink and a thin bright tick.
-- **Pump from the side:** a small curled tab sticks up at the top of the heel back and breaks the
+- [Fixed] **Pump from the side:** a small curled tab sticks up at the top of the heel back and breaks the
   shoe's top line.
 - None of these show at normal viewing size on the contact sheet; they are close-up details.
   Pictures: `scratch/hero/judge/polish-verify/`.
@@ -216,6 +217,40 @@ One more round on the build (bb86c66), then the contact sheet was re-taken
 - No dotted ticks on the Pearl cap; no cap puff or peak from the front (Pearl and Ink, both poses);
   the mini reads as a soft A-line from every side (Ink and Camel).
 - The demo route runs on desktop (1440) and phone (390) with no key and no errors.
+
+## 10. Close-up round (6 Dec)
+
+**Live.** With your go-ahead the capsule went live on main on 6 Dec (build bb86c66): the Studio at
+szugar-studio.pages.dev and the three partner sites (Pipacs, Kavics, The Remnant Room). This round
+(build fce2501) is on the working branch and has not gone to main yet.
+
+The contact sheet was re-taken on the new build
+(`scratch/hero/capsule/progress/FINAL-contact-sheet.jpg`; nothing broken on it).
+
+**Fixed this round**
+- **Back underarm with sleeves** (moving figure, back three-quarter): the flap with skin showing is
+  gone with long and elbow sleeves, Pearl and Ink, and a Pearl sleeve on an Ink top.
+- **Front underarm** (moving figure): the gash is gone. A soft fold shadow is left, which reads as
+  cloth.
+- **Ink cap hem corners** on the moving figure: no more torn corners, light sliver or dark streak.
+- **Long-sleeve wrist:** the light rim inside the cuff is gone on Ink. On Pearl the inside is the
+  sleeve's own colour, which is right.
+- **Pump:** the curled tab over the heel is gone.
+- Still fine: no dotted ticks and no puff or peak on the cap; soft A-line mini; mini joins flush.
+
+**Still open** (close-up check after this round)
+- **Ink top from the side:** the cap still reads as a box, with straight sides and square lower
+  corners (the top is a little rounder). A tiny light sliver at the back hem corner and a small step
+  in the back view.
+- **Shoulder, photo pose:** the pale crescent at the top of the front cap seam is the same size, with
+  a smoother edge.
+- **Underarm, photo pose:** not fixed, and a bit worse. The bodice side now bulges into the sleeve
+  with a sharp corner a few cm below the armpit (crew top alone and with sleeves). On Pearl, turned
+  away, a tiny dark tick shows at the armpit.
+- **Shoes from the side:** with both feet in view, a small grey shard of the far shoe shows above
+  the near heel. With one foot in view the top line is clean.
+- All are close-up details; none show at normal size on the contact sheet. Pictures:
+  `scratch/hero/judge/closeup-verify/`.
 
 Where to read more: `docs/hero/DEMO.md` (script, timings), `docs/hero/UX-TASKS.md` (the six user tasks,
 all passing), `docs/hero/CHANGES.md` (everything removed or renamed), `docs/brand.md` (palette and photo
