@@ -3323,8 +3323,6 @@ const SW_BODICE_RELAX_ITERS = 6; // (UA) relaxation passes over the bodice in th
 const SW_RELAX_BAND_CM = 1.5; // (UA) the bodice relaxes where the trunk and arm fields are this close (cm), easing out over 2.5 cm more
 const SW_COL_MIN_CM = 0.5; // (UA) smoothed down its column the cap keeps at least this far off the figure
 const SW_COL_ITERS = 40; // (UA) smoothing passes down each column
-const SW_DIP_CM = 0.3; // (UA) the bodice's offset under the cap's seam allowance
-const SW_DIP_BAND_CM = 1.0; // (UA) ... reached over this band before the cap's cut edge
 const SW_RELAX_STEP = 0.5; // (UA) each relaxation pass moves a vertex this far towards its neighbours' mean
 const SW_CAP_IN_CM = 0.3; // (UA) under the bodice (nearer the figure than this) is never the cap's at the underarm
 // (PO) the cap's cut edge (the armhole seam line a set-in sleeve shows) is smoothed harder than other
@@ -3720,7 +3718,7 @@ function buildBodice(draft, fit, ctx) {
   // onto the shoulder field (the cap, below, is wrapped onto the same field)
   const SWF = PROOF_CUT && DZ && shoulderStyle === 'cap' && fit.armPath && fit.profile && fit.profile.shoulderField ? fit.profile.shoulderField : null;
   const SWR = SWF ? fit.profile.shoulderRound : null;
-  const swRelax = []; const swDip = [];
+  const swRelax = [];
   const swGate = SWF ? swStageGate(fit) : 1;
   if (SWF && SWR) {
     for (let i = 0; i < rowsW.length; i++) {
@@ -3746,7 +3744,6 @@ function buildBodice(draft, fit, ctx) {
           const wc = swGate * w * (1 - smooth01((Math.abs(pr.trunk - pr.arm) - SW_RELAX_BAND_CM) / 2.5));
           if (wc > 0.02) swRelax.push([i, j, wc]);
         }
-        if (w > 0.98) swDip.push([i, j]);
       }
     }
     // (UA) projected one by one onto the surface, the bodice's vertices in the hollow of the armpit
@@ -3765,21 +3762,13 @@ function buildBodice(draft, fit, ctx) {
       }
       for (const [i, j, q] of moves) for (let o = 0; o < 3; o++) rowsW[i][3 * j + o] = q[o];
     }
-    // (UA) under the cap's seam allowance the bodice eases in towards the figure (to SW_DIP_CM, over
-    // SW_DIP_BAND_CM before the cap's cut edge), so the cap's edge lies clear over it: 0.06 cm apart,
-    // the two meshes' chords crossed and the bodice showed through the cap's edge in ragged pockets
-    // (the pale stepped crescent at the top of the front seam). Not in the armpit's hollow (there a
-    // steep dip stood as a lit wall along the crease)
-    for (const [i, j] of swDip) {
-      const r = rowsW[i]; const p = [r[3 * j], r[3 * j + 1], r[3 * j + 2]];
-      const wy = smooth01((p[1] - (fit.armpitY + SW_TRUNK_FROM_CM * fit.s)) / (2 * fit.s));
-      if (!(wy > 0)) continue;
-      const sd = swSeamSide(fit, SWF, fit.shoulderPointT + SEAM_PAST_SP_CM, p, tJ);
-      const wd = wy * smooth01((sd + SW_CAP_LAP_CM + SW_DIP_BAND_CM) / (SW_DIP_BAND_CM + 0.2));
-      if (!(wd > 0)) continue;
-      const q = swProjectBodice(SWF, fit, p, lerp(SW_BODICE_CM, SW_DIP_CM, wd), swGate);
-      for (let o = 0; o < 3; o++) r[3 * j + o] = q[o];
-    }
+    // (CU2 repair) No dip under the cap's seam allowance. Round 1 (UA) eased the bodice in to 0.3 cm
+    // there so the cap's edge lay clear over it (against the ragged pockets at the top of the front
+    // seam), but the 0.18 cm step it left under the cap's cut edge read as a dark notch where the seam
+    // crosses the top of the shoulder (3-4x the live site's, in both poses), and with the arm hanging
+    // (no relax passes, swGate 0) a dipped vertex beside an undipped one opened a thin dark slash on
+    // the back armhole seam. The bodice lies at SW_BODICE_CM round the whole armhole again, as on the
+    // live site (bb86c66), with the cap's edge SW_EDGE_CM over it
   }
   // panels as drafted: the back cut on the fold (the print runs on round the
   // centre back), a pair of fronts matched at the centre-front seam, side seams
@@ -4328,8 +4317,12 @@ function buildBodice(draft, fit, ctx) {
   // above the armpit shares one vertex), so the neckline's cut edge runs on across the neck point:
   // split there it was two edges that each stopped short, with a dark V notch between their ends
   const bodicePart1 = LUX ? smoothCutEdges(flushHead ? weldCoincident(dropIslands(bodicePart0, 0.04), (x, y) => y > fit.armpitY && Math.abs(x) > 2) : dropIslands(bodicePart0, 0.04)) : bodicePart0;
-  // (UA) ... with its normals in the armpit's fold put right (see faceNormalsFix)
-  const bodicePart = SWC && LUX ? faceNormalsFix(bodicePart1, SWF, (x, y) => swUnderarm(Math.abs(x), y)) : bodicePart1;
+  // (UA) ... with its normals checked against its faces (see faceNormalsFix)
+  // (CU2 repair) but never turned to the shoulder field's gradient: below the armpit the bodice keeps
+  // to the trunk alone (swProjectBodice, stage pose), where the joined field's gradient points across
+  // the crease towards the arm, and the cloth beside the arm shaded as a dark grey smudge with a dark
+  // tick (front three-quarter, the How it works 'Zip on' still). Its own faces give its normals there
+  const bodicePart = SWC && LUX ? faceNormalsFix(bodicePart1) : bodicePart1;
   // the zip: centre front, or centre back for a back-zip design
   const cf = DZ && DZ.closure === 'back-zip' ? 0 : cols / 2;
   const seamPts = rowsW.map((r) => [r[3 * cf], r[3 * cf + 1], r[3 * cf + 2]]).filter((p) => fBodice(p[0], p[1], p[2]) < -0.3);

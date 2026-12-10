@@ -256,6 +256,34 @@ The garment judge's fixes on the stage, re-rendered into every still. No test de
 - **Not changed in CE:** no site file, no test, no `standard.js`, `ux.js` or `base.css` copy, no
   `runtime/` file; `deploy/active-origins.json` still `"profile": "local"`.
 
+## Close-up 2, repair 1: back slash, shoulder-top notch and armpit smudge (10 Dec 2026)
+
+The verifier found three things on CU2 (`93c2c5f`) worse than the live site (`bb86c66`). Each was
+bisected on like-for-like renders (rows bb86c66 | 93c2c5f | repair, both poses) and fixed at its root;
+nothing else changes.
+
+- **Back armhole slash (9 degrees) and shoulder-top notch (both poses):** both came from round 1's
+  dip under the cap's seam allowance (the crew bodice eased in to 0.3 cm under the cap's cut edge),
+  not from PO's seam smoothing (switching that off left the slash in place). The 0.18 cm step under
+  the cap's edge read as a dark notch where the seam crosses the top of the shoulder (3-4x the live
+  site's), and with the arm hanging (no relax passes) it opened a thin dark slash on the back armhole
+  seam. The dip is removed: the bodice lies at its 0.42 cm ease round the whole armhole, as on the live
+  site. The notch is back to the live site's size, the slash is gone, and PO's smoother seam curve stays.
+- **Pearl armpit smudge (30 degrees):** the crew bodice's normals in the armpit were turned to the
+  shoulder field's gradient wherever they faced into it; below the armpit the stage-pose bodice keeps
+  to the trunk alone, where that gradient points across the crease, so the cloth beside the arm
+  shaded as a dark grey smudge with a dark tick (front three-quarter, the How it works "Zip on" still,
+  the Tee + mini side and detail looks). The bodice's normals now follow its own faces
+  (`faceNormalsFix` without the field); the cap keeps its fix. No bright gash and no back flap
+  return: the trunk-only bodice and the held cap rays are unchanged.
+- **Kept:** the 9 degree side line (gate), the bare shoulder, the 30 degree flap and gash fixes, the
+  Ink cap hem, the wrist and the pump are unchanged.
+- **Tests:** new `closeup2-repair.test.mjs` (no vertices at the dip's 0.3 cm round the upper armhole;
+  the crew top's armpit normals within ~70 degrees of their faces, both poses; all four fail on
+  `93c2c5f`). npm test: 955 tests, 954 pass, 0 fail, 1 skipped. No test deleted or weakened.
+- **Images:** hero stills, How it works, the 47 grid, flats, the six looks and the Pipacs / Kavics
+  piece cards re-rendered under the same names; `stills.json` byte counts and `IMAGES.md` refreshed.
+
 ## Close-up CU2: underarm side line, shoulder and pump (10 Dec 2026)
 
 Round 1 (CU) fixed the 30 degree stage underarm but put a bulge and V-kink in the 9 degree side line
