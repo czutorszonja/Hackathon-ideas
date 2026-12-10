@@ -966,8 +966,12 @@ function addZip(sink, ringPts, centreOf, lift = 0.14, gaps = []) {
 // Implicit clipping of a grid (smooth necklines, armholes, lacing openings)
 // ---------------------------------------------------------------------------
 
-/** Remove the parts of a grid part where f(x, y, z) > 0; cut edges follow f = 0. */
-function clipPart(part, f) {
+/**
+ * Remove the parts of a grid part where f(x, y, z) > 0; cut edges follow f = 0.
+ * opts.noPinholes: a few vertices (at most PINHOLE_MAX_VERTS, joined) over the cut but surrounded
+ * by kept cloth, away from the part's own edges, are kept (see keepPinholes).
+ */
+function clipPart(part, f, opts = {}) {
   const { rows, cols } = part.grid;
   const C1 = cols + 1;
   const P = part.positions; const N = part.normals; const U = part.uvs;
@@ -975,6 +979,7 @@ function clipPart(part, f) {
   const nV = P.length / 3; // grid vertices plus any soft-break copies
   const fv = new Float64Array(nV);
   for (let i = 0; i < nV; i++) fv[i] = f(P[3 * i], P[3 * i + 1], P[3 * i + 2]);
+  if (opts.noPinholes) keepPinholes(part.indices, fv);
   const pos = []; const nrm = []; const uv = []; const idx = []; const wt = []; const cut = []; const fs = [];
   const W = part.weights || null; const FS = part.faceSwap || null; const CUT = part.cut || null;
   const vmap = new Map();
@@ -1038,6 +1043,39 @@ function clipPart(part, f) {
     motionTri: !!((part.grid && part.grid.motion) || part.motionTri),
     faceSwap: FS ? Float32Array.from(fs) : null,
   };
+}
+
+/**
+ * (CU2 repair 2) A cut function that rises just over zero at a lone vertex inside the cloth (the
+ * crew top's armhole seam side, where its terms meet near the back of the shoulder) cut a pinhole
+ * there: a hexagon of 0.2-0.3 cm round that one vertex. It was under the cap's lap until the cap's
+ * cut edge was smoothed (CU2, PO), and then showed the skin through it as a dark speck on Pearl (a
+ * light one on Ink) behind the shoulder in the editorial pose. Such a patch (at most
+ * PINHOLE_MAX_VERTS vertices joined, none of them on the part's own edge or a panel break, where a
+ * small cut is a notch in an edge) is kept. fv: the cut function per vertex, changed in place.
+ */
+const PINHOLE_MAX_VERTS = 4;
+function keepPinholes(indices, fv) {
+  const nV = fv.length; const nb = Array.from({ length: nV }, () => []); const edgeN = new Map();
+  for (let q = 0; q < indices.length; q += 3) for (let e = 0; e < 3; e++) {
+    const a = indices[q + e]; const b = indices[q + ((e + 1) % 3)]; nb[a].push(b); nb[b].push(a);
+    const k = a < b ? a * nV + b : b * nV + a; edgeN.set(k, (edgeN.get(k) || 0) + 1);
+  }
+  const rim = new Uint8Array(nV);
+  for (const [k, c] of edgeN) if (c === 1) { rim[Math.floor(k / nV)] = 1; rim[k % nV] = 1; }
+  const seen = new Uint8Array(nV); let kept = 0;
+  for (let i = 0; i < nV; i++) {
+    if (!(fv[i] > 0) || seen[i] || !nb[i].length) continue;
+    const comp = [i]; seen[i] = 1; let open = false;
+    for (let k = 0; k < comp.length; k++) {
+      if (rim[comp[k]]) open = true;
+      for (const b of nb[comp[k]]) if (fv[b] > 0 && !seen[b]) { seen[b] = 1; comp.push(b); }
+    }
+    if (open || comp.length > PINHOLE_MAX_VERTS) continue;
+    for (const v of comp) fv[v] = -1e-6;
+    kept += comp.length;
+  }
+  return kept;
 }
 
 // ---------------------------------------------------------------------------
@@ -3462,6 +3500,9 @@ const SW_TRUNK_BAND_CM = 2.5; // (UA) ... easing in over this band above it
 // stage's A-pose come in: none at or below the first (the editorial pose, 9 degrees), in full from
 // the second (the stage's 30, the side-lacing close-up's 26 and 45), on a smooth ramp between
 const SW_STAGE_GATE_DEG = [12, 22];
+// (CU2 repair 2) in the A-pose the wrap below the armpit eases back into the drafted bodice over
+// this much more (cm), 6 cm in all (2.5 cm with the arm hanging close, as before)
+const SW_STAGE_BAND_CM = 3.5;
 /**
  * (RB) How far the arm hangs out from the body, as the weight (0-1) of the A-pose underarm repairs.
  * With the arm 30 degrees out the bodice under it keeps to the trunk (swProjectBodice); with the
@@ -3721,9 +3762,17 @@ function buildBodice(draft, fit, ctx) {
   const swRelax = [];
   const swGate = SWF ? swStageGate(fit) : 1;
   if (SWF && SWR) {
+    // (CU2 repair 2) Below the armpit the wrap eases back into the drafted bodice (its ease off the
+    // trunk 1.2 cm where the wrap leaves it 0.42). With the arm 30 degrees out the bodice there keeps to
+    // the trunk alone (swProjectBodice), and eased back over 2.5 cm (and the relax passes below pulling
+    // the eased rows on to the trunk all the same) its side line ran in under the armhole and turned
+    // back out at a corner 3 cm below it: a V-kink in Pieces apart, where the figure steps out. In the
+    // A-pose the band is 6 cm (the drafted side narrowing to the waist meets it in one smooth line),
+    // and the relax passes keep each row's own ease (below)
+    const band = (2.5 + SW_STAGE_BAND_CM * swGate) * fit.s;
     for (let i = 0; i < rowsW.length; i++) {
       const y = ys[i];
-      const wy = smooth01((y - (fit.armpitY - 3.5 * fit.s)) / (2.5 * fit.s));
+      const wy = smooth01((y - (fit.armpitY - 1 * fit.s - band)) / band);
       if (!(wy > 0)) continue;
       const row = rowsW[i];
       for (let j = 0; j < cols; j++) {
@@ -3742,22 +3791,29 @@ function buildBodice(draft, fit, ctx) {
         if (swGate > 0) {
           const pr = SWF.parts(q);
           const wc = swGate * w * (1 - smooth01((Math.abs(pr.trunk - pr.arm) - SW_RELAX_BAND_CM) / 2.5));
-          if (wc > 0.02) swRelax.push([i, j, wc]);
+          // (CU2 repair 2) the eased rows below the armpit keep to the wrap's own blend (w); from just
+          // under the armpit up the passes put the cloth back onto the surface itself, as before
+          const wD = w + (1 - w) * smooth01((y - (fit.armpitY - 1.5 * fit.s)) / fit.s);
+          if (wc > 0.02) swRelax.push([i, j, wc, p, wD]);
         }
       }
     }
     // (UA) projected one by one onto the surface, the bodice's vertices in the hollow of the armpit
     // crossed over each other (a fold, cut open as a gash at the front and back underarm): a few
     // umbrella steps over the surface, each put back onto it, lay them out evenly
+    // (CU2 repair 2) ... put back where the wrap set it: onto the surface eased back toward its drafted
+    // place pD by its wrap weight wD (1 in the armpit's hollow, so the same there); put back onto the
+    // surface itself, six passes drew the eased rows below the armpit right in to the trunk
     for (let it = 0; it < SW_BODICE_RELAX_ITERS && swRelax.length; it++) {
       const moves = [];
-      for (const [i, j, wc] of swRelax) {
+      for (const [i, j, wc, pD, wD] of swRelax) {
         if (i === 0 || i >= rowsW.length - 1) continue;
         const nb = [rowsW[i - 1], rowsW[i + 1]].map((r) => [r[3 * j], r[3 * j + 1], r[3 * j + 2]]);
         for (const jj of [(j + 1) % cols, (j - 1 + cols) % cols]) nb.push([rowsW[i][3 * jj], rowsW[i][3 * jj + 1], rowsW[i][3 * jj + 2]]);
         const r = rowsW[i]; const p = [r[3 * j], r[3 * j + 1], r[3 * j + 2]];
         const m = [0, 1, 2].map((o) => (nb[0][o] + nb[1][o] + nb[2][o] + nb[3][o]) / 4);
-        const q = swProjectBodice(SWF, fit, p.map((v, o) => v + (m[o] - v) * SW_RELAX_STEP * wc), SW_BODICE_CM, swGate);
+        const qs = swProjectBodice(SWF, fit, p.map((v, o) => v + (m[o] - v) * SW_RELAX_STEP * wc), SW_BODICE_CM, swGate);
+        const q = qs.map((v, o) => pD[o] + (v - pD[o]) * wD);
         moves.push([i, j, p.map((v, o) => v + (q[o] - v) * wc)]);
       }
       for (const [i, j, q] of moves) for (let o = 0; o < 3; o++) rowsW[i][3 * j + o] = q[o];
@@ -4311,7 +4367,8 @@ function buildBodice(draft, fit, ctx) {
     if (rb2 > 0) f = Math.max(f, rb2 - Math.hypot(x, z) + 0.02);
     return f;
   };
-  const bodicePart0 = clipPart(surface, fBodice);
+  // (CU2 repair 2) no pinholes in the crew top's bodice (keepPinholes)
+  const bodicePart0 = clipPart(surface, fBodice, { noPinholes: !!SWC });
   // (luxe display: slivers of cloth the cuts leave cut off from the bodice, under an arm, go)
   // (FU2A) a flush cap top: the closed shoulder seam split is welded first (each coincident pair
   // above the armpit shares one vertex), so the neckline's cut edge runs on across the neck point:

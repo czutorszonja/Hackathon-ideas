@@ -256,6 +256,35 @@ The garment judge's fixes on the stage, re-rendered into every still. No test de
 - **Not changed in CE:** no site file, no test, no `standard.js`, `ux.js` or `base.css` copy, no
   `runtime/` file; `deploy/active-origins.json` still `"profile": "local"`.
 
+## Close-up 2, repair 2: Pieces-apart side line and shoulder pinhole (10 Dec 2026)
+
+The second verifier pass found two things on repair 1 (`cf18368`) worse than the live site
+(`bb86c66`). Both are fixed at the root, checked on like-for-like renders (rows bb86c66 | cf18368 |
+repair, stage and editorial poses); nothing else changes.
+
+- **V-kink in the side line (30 degrees, Pieces apart):** with the arm 30 degrees out the crew
+  bodice under the arm keeps to the trunk alone (round 1), and below the armpit it eased back into
+  the drafted bodice over only 2.5 cm while the relax passes pulled the eased rows on to the trunk
+  all the same. The side line ran in under the armhole and turned back out at a corner about 3 cm
+  lower, which shows when the figure steps out of the pieces. In the A-pose the ease-back band is
+  now 6 cm, and below the armpit the relax passes keep each row's own blend between the trunk and
+  the drafted bodice. From the armpit up the passes are unchanged, so the cloth under the cap's
+  edge is where it was. With the arm hanging close (the editorial pose, 9 degrees) nothing changes.
+- **Speck behind the shoulder (editorial pose):** the armhole seam's cut function rose over zero at
+  a single vertex inside the cloth behind the shoulder, which cut a pinhole of 0.2-0.3 cm in the
+  crew bodice. On the live site the cap's lap covered it; once the cap's cut edge was smoothed (CU2)
+  the skin showed through as a dark speck on Pearl (a light one on Ink). The crew bodice's clip now
+  keeps such pinholes closed (`keepPinholes`: at most 4 joined vertices over the cut, none on the
+  part's own edge). At 9 degrees these two vertices are the only change to the mesh.
+- **Kept:** every repair-1 and round-1 win (the 9 degree side line, the 30 degree flap and gash
+  fixes, the shoulder-top seam, the Ink cap hem, the wrist, the pump, the bare shoulder).
+- **Tests:** new `closeup2-repair2.test.mjs`. It checks for one smooth side line under the armhole at
+  30 degrees with no pinch, checks that the 9 degree side line is as before, and checks for no
+  pinholes in the crew bodice (three figures, 9, 15 and 30 degrees). The V-kink and pinhole tests
+  fail on `cf18368`. No test deleted or weakened.
+- **Images:** hero stills, How it works, the 47 grid, flats, the six looks and the Pipacs / Kavics
+  piece cards re-rendered under the same names; `stills.json` byte counts and `IMAGES.md` refreshed.
+
 ## Close-up 2, repair 1: back slash, shoulder-top notch and armpit smudge (10 Dec 2026)
 
 The verifier found three things on CU2 (`93c2c5f`) worse than the live site (`bb86c66`). Each was
