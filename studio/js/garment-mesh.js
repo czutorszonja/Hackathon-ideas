@@ -3327,6 +3327,15 @@ const SW_DIP_CM = 0.3; // (UA) the bodice's offset under the cap's seam allowanc
 const SW_DIP_BAND_CM = 1.0; // (UA) ... reached over this band before the cap's cut edge
 const SW_RELAX_STEP = 0.5; // (UA) each relaxation pass moves a vertex this far towards its neighbours' mean
 const SW_CAP_IN_CM = 0.3; // (UA) under the bodice (nearer the figure than this) is never the cap's at the underarm
+// (PO) the cap's cut edge (the armhole seam line a set-in sleeve shows) is smoothed harder than other
+// cut edges: its rows lie 0.8 cm apart down the arm, and where the seam crossed them at a slant the
+// edge kept a step of a row's height wherever its turn passed the default 35-degree corner (the
+// stepped notch at the top of the front seam in the editorial pose, the angular step along the back
+// of the armhole at the stage's back three-quarter). Only the cut edge itself moves (never the hem
+// ring or the vertices where the cut meets it) and Taubin steps keep it from shrinking. Within
+// SW_CAP_EDGE_HEM_KEEP_CM of the zip ring it keeps the default smoothing: there the cut edge runs into
+// the hem's corner over the sleeve's zip roll, and moved it bit a dark nick out of that corner
+const SW_CAP_EDGE_ITERS = 20; const SW_CAP_EDGE_CORNER_DEG = 80; const SW_CAP_EDGE_HEM_KEEP_CM = 1.5;
 /** The cap ring frame at arm parameter t: a smooth turn through the shoulder joint. */
 function swFrame(fit, t, tRoot) {
   const ap = fit.armPath;
@@ -4289,6 +4298,12 @@ function buildBodice(draft, fit, ctx) {
   };
   // (UA) the armpit's hollow, where the bodice and cap cuts cross the crease
   const swUnderarm = (x, y) => y > fit.armpitY - 5 && y < fit.armpitY + 4 && x > 4;
+  // (PO) a cap cut-edge vertex smoothed through the turns past the default corner: not near the zip ring
+  const swCapEdgeFree = (x, y, z) => {
+    const ap = fit.armPath; if (!ap) return true;
+    const t = (Math.abs(x) - ap.shoulder[0]) * ap.d1[0] + (y - ap.shoulder[1]) * ap.d1[1] + (z - ap.shoulder[2]) * ap.d1[2];
+    return t < tJ - SW_CAP_EDGE_HEM_KEEP_CM * fit.s;
+  };
   const fCap = (x, y, z) => {
     let f = neck.f(x, y, z);
     // (capsule proofs) a flush cap is laid back over the shoulder, partly inside the bodice's rings:
@@ -4318,7 +4333,7 @@ function buildBodice(draft, fit, ctx) {
   // the zip: centre front, or centre back for a back-zip design
   const cf = DZ && DZ.closure === 'back-zip' ? 0 : cols / 2;
   const seamPts = rowsW.map((r) => [r[3 * cf], r[3 * cf + 1], r[3 * cf + 2]]).filter((p) => fBodice(p[0], p[1], p[2]) < -0.3);
-  const capR = SWC && LUX ? faceNormalsFix(smoothCutEdges(dropIslands(dropFlipped(clipPart(capPart, fCap), SWF, swUnderarm), 0.04)), SWF, swUnderarm) : clipPart(capPart, fCap);
+  const capR = SWC && LUX ? faceNormalsFix(smoothCutEdges(dropIslands(dropFlipped(clipPart(capPart, fCap), SWF, swUnderarm), 0.04), SW_CAP_EDGE_ITERS, SW_CAP_EDGE_CORNER_DEG, swCapEdgeFree), SWF, swUnderarm) : clipPart(capPart, fCap);
   const capL = mirrorPart(capR);
   const parts = [bodicePart];
   // the reverse face along every open edge (neckline, hem, cut-outs, cut-in armholes)
@@ -4951,7 +4966,7 @@ function weldCoincident(part, where) {
   return part;
 }
 
-function smoothCutEdges(part, iters = 6) {
+function smoothCutEdges(part, iters = 6, cornerDeg = 35, free = null) {
   const P = part.positions; const I = part.indices; const cut = part.cut;
   if (!cut || !I || !I.length) return part;
   const key = (a, b) => (a < b ? a * 4194304 + b : b * 4194304 + a);
@@ -4974,7 +4989,9 @@ function smoothCutEdges(part, iters = 6) {
     const lu = Math.hypot(...u); const lw = Math.hypot(...w);
     if (lu < 1e-6 || lw < 1e-6) continue;
     const cos = (u[0] * w[0] + u[1] * w[1] + u[2] * w[2]) / (lu * lw);
-    if (cos < Math.cos((35 * Math.PI) / 180)) continue; // a corner
+    // (a corner; past the default 35 degrees only where `free` allows the harder smoothing)
+    const lim = cornerDeg > 35 && free && !free(P[3 * v], P[3 * v + 1], P[3 * v + 2]) ? 35 : cornerDeg;
+    if (cos < Math.cos((lim * Math.PI) / 180)) continue;
     vs.push([v, a, b]);
   }
   const step = (f) => {
