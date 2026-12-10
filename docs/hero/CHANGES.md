@@ -256,6 +256,52 @@ The garment judge's fixes on the stage, re-rendered into every still. No test de
 - **Not changed in CE:** no site file, no test, no `standard.js`, `ux.js` or `base.css` copy, no
   `runtime/` file; `deploy/active-origins.json` still `"profile": "local"`.
 
+## Close-up CU3: underarm lap and zip tape (10 Dec 2026)
+
+The third verifier pass found two things on repair 2 (`fdd567b`) worse than the live site
+(`bb86c66`). Both date from close-up round 1 (`fce2501`) and are fixed at the root, checked on
+like-for-like renders (rows bb86c66 | fdd567b | this, 186 stage and 82 editorial shots).
+
+- **Skin between the cap and the bodice (30 degrees, front three-quarter):** since round 1 the crew
+  bodice under the arm keeps to the trunk alone in the A-pose, so its armhole edge ends in the
+  crease where the arm meets the body, on the arm's skin. The crew cap (and the zipped sleeve's
+  cap) still followed the joined shoulder surface, whose crease corner stands off the arm, so its
+  edge did not come down to the bodice's: the arm showed between them from the front three-quarter
+  views. The cap now follows the same surface as the bodice under the arm: in the band where the
+  bodice keeps to the trunk, each cap ray (one per column round the armhole) blends from the joined
+  surface to the arm alone, with one weight for the whole ray so the seam above does not move. Its
+  underarm cut is measured against the bodice's own surface. The cap laps the bodice with no skin
+  at any yaw and no tab. With the arm hanging close (9 degrees) the blend is off and nothing
+  changes.
+- **Step in the zip tape's top edge (9 degrees, mixed colours):** the cap's column smoothing (round
+  1) moved the free columns but not the held ones, so the cap's last rows over the zip stood
+  unevenly off the sleeve's top (0.035 cm against 0.010 cm in neighbouring columns) and the two
+  surfaces fought for depth: a 1-2 px notch in the tape where the cap hem meets it. The smoothing
+  now fades out over the cap's last 1 cm, so the hem rows keep their drafted standoff and the tape
+  edge is straight as on the live site.
+- **Zip teeth (every tape):** the teeth were a ripple sin(2 pi s / 0.28 cm) of the tape's normal,
+  sampled every 0.14 cm, i.e. at almost exactly two samples a tooth. What showed was an alias beat
+  whose phase hung on the ring's length, so the underarm lap (the 30 degree sleeve ring 236 samples
+  at 0.14329 cm instead of 237 at 0.14311 cm) made the teeth fade out over most of the sleeve tape:
+  a plain ridge in the 30 degree junction and back-145 close-ups. Now the tilt alternates sample by
+  sample at one even strength (0.75 of the old peak; an even sample count closes it round the ring),
+  so every tape shows the same fine teeth at any length and arm angle. Same vertex count, no
+  build-time cost. Nothing but the tapes changes (138 of 186 stage and 65 of 82 editorial close-ups
+  pixel-identical to the merged underarm fix alone; the rest differ on the tape only).
+- **Kept:** the 30 degree back-underarm flap and front-55 gash fixes, the Ink cap hem, the wrist
+  rim, the pump, the 30 degree Pieces-apart side line (no V-kink, no dark tab), the 9 degree side
+  line, no 9 degree pinhole, the bare shoulder.
+- **Tests:** new `closeup3-underarm-lap.test.mjs`: ray-cast arm skin under the cap at 30 degrees
+  from yaws 0, +-15 and +-20 must be hidden (crew, crew and long sleeves, Ink crew and Pearl
+  elbow sleeves), and at 9 degrees the cap's hem row must stand evenly off the sleeve's top. All
+  four fail on `fdd567b`. New `closeup3-zip-teeth.test.mjs` (2): every zip tape (sleeve, skirt
+  length, trouser legs) at 30 and 9 degrees has teeth along its whole length, alternating sample by
+  sample, no harsher than the old peak; both fail on `fdd567b` and `bb86c66`. No test deleted or
+  weakened.
+- **Images:** hero stills, How it works, the 47 grid, flats, the six looks and the Pipacs / Kavics
+  piece cards re-rendered under the same names; `stills.json` byte counts and `IMAGES.md`
+  refreshed.
+
 ## Close-up 2, repair 2: Pieces-apart side line and shoulder pinhole (10 Dec 2026)
 
 The second verifier pass found two things on repair 1 (`cf18368`) worse than the live site
