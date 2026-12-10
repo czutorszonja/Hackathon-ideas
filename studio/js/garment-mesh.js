@@ -3503,6 +3503,8 @@ const SW_STAGE_GATE_DEG = [12, 22];
 // (CU2 repair 2) in the A-pose the wrap below the armpit eases back into the drafted bodice over
 // this much more (cm), 6 cm in all (2.5 cm with the arm hanging close, as before)
 const SW_STAGE_BAND_CM = 3.5;
+// (CU3) the cap's column smoothing fades out over this many cm above the zip tape's top edge
+const SW_COL_ZIP_FADE_CM = 1.2;
 /**
  * (RB) How far the arm hangs out from the body, as the weight (0-1) of the A-pose underarm repairs.
  * With the arm 30 degrees out the bodice under it keeps to the trunk (swProjectBodice); with the
@@ -4059,6 +4061,12 @@ function buildBodice(draft, fit, ctx) {
       }
       for (let k = 1; k < x.length - 1; k++) {
         const i = iA + k; const c = swCol[i * capCols + j];
+        // (CU3) not over the zip tape: the row just above it lies 0.9 cm up, and smoothed out by up
+        // to 0.25 cm beside a column left unsmoothed (held or unhit rays) the cap's cloth stood over
+        // the tape's top edge there, a 1-2 px notch where the cap meets a sleeve of the other colour
+        // (editorial pose, mixed wears). Over the tape and SW_COL_ZIP_FADE_CM above it the cap
+        // keeps its unsmoothed line, the same in every column
+        x[k] = x0[k] + (x[k] - x0[k]) * smooth01((tJ - capT[i] - ZIP_TAPE_CM / 2) / SW_COL_ZIP_FADE_CM);
         if (Math.abs(x[k] - x0[k]) < 1e-4) continue;
         const r = c.rA + x[k]; const fr = swFrames[i]; const row = capRows[i];
         for (let o = 0; o < 3; o++) row[3 * j + o] = fr.c[o] + c.dir[o] * r;
