@@ -3503,6 +3503,15 @@ const SW_STAGE_GATE_DEG = [12, 22];
 // (CU2 repair 2) in the A-pose the wrap below the armpit eases back into the drafted bodice over
 // this much more (cm), 6 cm in all (2.5 cm with the arm hanging close, as before)
 const SW_STAGE_BAND_CM = 3.5;
+// (CU3) in the A-pose the trunk-only bodice keeps at least this far off the joined shoulder field
+// where it runs beside the arm above the armpit, on the front (see the clearance pass in buildBodice)
+const SW_STAGE_CLEAR_CM = 0.6;
+// (CU3) ... from this high above the armpit (cm) ...
+const SW_STAGE_CLEAR_FROM_CM = 0.5;
+// (CU3) ... coming in in full over this many cm above that ...
+const SW_STAGE_CLEAR_RAMP_CM = 0.75;
+// (CU3) ... and in full this far in front of the side (cm; none behind it)
+const SW_STAGE_CLEAR_FRONT_CM = 1.0;
 // (CU3) the cap's column smoothing fades out over this many cm above the zip tape's top edge
 const SW_COL_ZIP_FADE_CM = 1.2;
 /**
@@ -3819,6 +3828,36 @@ function buildBodice(draft, fit, ctx) {
         moves.push([i, j, p.map((v, o) => v + (q[o] - v) * wc)]);
       }
       for (const [i, j, q] of moves) for (let o = 0; o < 3; o++) rowsW[i][3 * j + o] = q[o];
+    }
+    // (CU3) In the A-pose the bodice beside the arm keeps to the trunk alone (swProjectBodice), at
+    // SW_BODICE_CM off the trunk. Just above the armpit the arm grows out of the trunk through the
+    // field's fillet, so there the trunk-only cloth lay at or under the joined surface the figure is
+    // drawn on: the skin covered it, and in the front three-quarter (the stage's default view) a
+    // skin-coloured wedge showed between the cap's edge and the bodice (a dark brown gash on Pearl).
+    // Where the trunk-only weight holds and the arm is near, the bodice is lifted onto the joined
+    // field at up to SW_STAGE_CLEAR_CM. Only on the front and only from SW_STAGE_CLEAR_FROM_CM above
+    // the armpit up: lifted there, the cloth stood out past the cap's edge behind the arm (round 1's
+    // back-underarm flap, back again in small) and in the armpit's hollow (shards by the front gash),
+    // and below the armpit the A-pose side line keeps its drafted ease (CU2 repair 2's smooth side
+    // line, round 1's trunk-only wrap under the arm). Off the arm there is nothing to lift, so the
+    // silhouette is as before; with the arm hanging close (swGate 0) nothing changes
+    if (swGate > 0) {
+      const yT = fit.armpitY + SW_TRUNK_FROM_CM * fit.s; const yLo = fit.armpitY + SW_STAGE_CLEAR_FROM_CM * fit.s;
+      for (let i = 0; i < rowsW.length; i++) for (let j = 0; j < cols; j++) {
+        const r = rowsW[i]; const q = [r[3 * j], r[3 * j + 1], r[3 * j + 2]];
+        if (Math.abs(q[0]) < 5 * fit.s || q[2] <= 0 || q[1] < yLo || q[1] > yT + SW_TRUNK_BAND_CM * fit.s) continue;
+        const wT = swGate * smooth01((q[1] - yLo) / (SW_STAGE_CLEAR_RAMP_CM * fit.s)) * smooth01(q[2] / (SW_STAGE_CLEAR_FRONT_CM * fit.s))
+          * (1 - smooth01((q[1] - yT) / (SW_TRUNK_BAND_CM * fit.s)));
+        if (!(wT > 0)) continue;
+        const near = 1 - smooth01((SWF.parts(q).arm - 0.6) / 1.5);
+        const e = SW_BODICE_CM + (SW_STAGE_CLEAR_CM - SW_BODICE_CM) * wT * near;
+        if (!(SWF.G(q) < e)) continue;
+        // onto the field along its gradient, but never down past yLo: by the armpit's fillet the
+        // gradient points down, and cloth carried down there would bunch in the armpit's hollow
+        const q2 = SWF.project(q, e, 16);
+        const t = q2[1] < yLo ? clamp((q[1] - yLo) / Math.max(1e-6, q[1] - q2[1]), 0, 1) : 1;
+        for (let o = 0; o < 3; o++) r[3 * j + o] = q[o] + (q2[o] - q[o]) * t;
+      }
     }
     // (CU2 repair) No dip under the cap's seam allowance. Round 1 (UA) eased the bodice in to 0.3 cm
     // there so the cap's edge lay clear over it (against the ragged pockets at the top of the front

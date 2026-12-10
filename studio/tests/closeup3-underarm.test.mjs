@@ -31,6 +31,37 @@ const build = (body, deg, sample) => {
   return { prof, modules: buildOutfit(pg.derived.drafts, prof, { display: "luxe" }).modules };
 };
 
+/**
+ * The crew top's bodice cloth beside the arm on the front, from 0.75 cm above the armpit up (where the
+ * wedge showed in the front three-quarter): how much of it lies within 0.3 cm of the figure's joined
+ * surface (or under it). Right by the armpit and behind the side the cloth is left as it was: lifted
+ * there it stood out past the cap's edge (round 1's back flap and front gash, back again in small).
+ */
+const bodiceBesideArm = (body, deg) => {
+  const { prof, modules } = build(body, deg, { look: "tee-mini" });
+  const part = modules.find((m) => m.kind === "bodice").parts[0];
+  const P = part.positions; const F = prof.shoulderField;
+  let n = 0; let under = 0;
+  for (const v of new Set(part.indices)) {
+    const q = [P[3 * v], P[3 * v + 1], P[3 * v + 2]];
+    if (Math.abs(q[0]) < 8 || q[2] <= 0 || q[1] < prof.armpitY + 0.75 || q[1] > prof.armpitY + 3.5) continue;
+    if (F.parts(q).arm > 1.5) continue;
+    n++;
+    if (F.G(q) < 0.3) under++;
+  }
+  return { n, under };
+};
+
+test("stage A-pose (30 degrees): the bodice beside the arm lies clear of the figure's surface (three figures)", () => {
+  for (const body of BODIES) {
+    const { n, under } = bodiceBesideArm(body, 30);
+    assert.ok(n > 40, `bodice vertices beside the arm (${n})`);
+    // fdd567b: 70-83 % of them within 0.3 cm of the surface or under it (the skin showed over them);
+    // now 1-6 % on the 175 and 162 cm figures and 24 % on the 182 cm one (the live site 0-2 %)
+    assert.ok(under / n < 0.3, `${under} of ${n} bodice vertices beside the arm within 0.3 cm of the figure (${body.heightCm} cm)`);
+  }
+});
+
 /** Cap cloth standing over the top edge of the sleeve's zip tape, on the front of the arm (cm, per tape sample). */
 const capOverTapeFront = (wear, deg) => {
   const { prof, modules } = build(BODIES[0], deg, { wear });
