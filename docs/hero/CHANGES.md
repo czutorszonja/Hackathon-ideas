@@ -256,6 +256,36 @@ The garment judge's fixes on the stage, re-rendered into every still. No test de
 - **Not changed in CE:** no site file, no test, no `standard.js`, `ux.js` or `base.css` copy, no
   `runtime/` file; `deploy/active-origins.json` still `"profile": "local"`.
 
+## Close-up 2, repair 2: Pieces-apart side line and shoulder pinhole (10 Dec 2026)
+
+The second verifier pass found two things on repair 1 (`cf18368`) worse than the live site
+(`bb86c66`). Both are fixed at the root, checked on like-for-like renders (rows bb86c66 | cf18368 |
+repair, stage and editorial poses); nothing else changes.
+
+- **V-kink in the side line (30 degrees, Pieces apart):** with the arm 30 degrees out the crew
+  bodice under the arm keeps to the trunk alone (round 1), and below the armpit it eased back into
+  the drafted bodice over only 2.5 cm while the relax passes pulled the eased rows on to the trunk
+  all the same. The side line ran in under the armhole and turned back out at a corner about 3 cm
+  lower, which shows when the figure steps out of the pieces. In the A-pose the ease-back band is
+  now 6 cm, and below the armpit the relax passes keep each row's own blend between the trunk and
+  the drafted bodice. From the armpit up the passes are unchanged, so the cloth under the cap's
+  edge is where it was. With the arm hanging close (the editorial pose, 9 degrees) nothing changes.
+- **Speck behind the shoulder (editorial pose):** the armhole seam's cut function rose over zero at
+  a single vertex inside the cloth behind the shoulder, which cut a pinhole of 0.2-0.3 cm in the
+  crew bodice. On the live site the cap's lap covered it; once the cap's cut edge was smoothed (CU2)
+  the skin showed through as a dark speck on Pearl (a light one on Ink). The crew bodice's clip now
+  keeps such pinholes closed (`keepPinholes`: at most 4 joined vertices over the cut, none on the
+  part's own edge). At 9 degrees these two vertices are the only change to the mesh.
+- **Kept:** every repair-1 and round-1 win (the 9 degree side line, the 30 degree flap and gash
+  fixes, the shoulder-top seam, the Ink cap hem, the wrist, the pump, the bare shoulder).
+- **Tests:** new `closeup2-repair2.test.mjs`. It checks for one smooth side line under the armhole at
+  30 degrees with no pinch, checks that the 9 degree side line is as before, and checks for no
+  pinholes in the crew bodice (three figures, 9, 15 and 30 degrees). The V-kink and pinhole tests
+  fail on `cf18368`. No test deleted or weakened.
+- **Images:** hero stills, How it works, the 47 grid, flats and the six looks re-rendered under the
+  same names; `stills.json` byte counts and `IMAGES.md` refreshed. The Pipacs / Kavics piece cards
+  were re-rendered too and came out byte-identical (front views, where neither change shows).
+
 ## Close-up 2, repair 1: back slash, shoulder-top notch and armpit smudge (10 Dec 2026)
 
 The verifier found three things on CU2 (`93c2c5f`) worse than the live site (`bb86c66`). Each was
@@ -281,8 +311,9 @@ nothing else changes.
 - **Tests:** new `closeup2-repair.test.mjs` (no vertices at the dip's 0.3 cm round the upper armhole;
   the crew top's armpit normals within ~70 degrees of their faces, both poses; all four fail on
   `93c2c5f`). npm test: 955 tests, 954 pass, 0 fail, 1 skipped. No test deleted or weakened.
-- **Images:** hero stills, How it works, the 47 grid, flats, the six looks and the Pipacs / Kavics
-  piece cards re-rendered under the same names; `stills.json` byte counts and `IMAGES.md` refreshed.
+- **Images:** hero stills, How it works, the 47 grid, flats and the six looks re-rendered under the
+  same names; `stills.json` byte counts and `IMAGES.md` refreshed. The Pipacs / Kavics piece cards
+  were re-rendered too and came out byte-identical (front views, where neither change shows).
 
 ## Close-up CU2: underarm side line, shoulder and pump (10 Dec 2026)
 
@@ -317,8 +348,9 @@ RB won, PO (cap seam polish, built on RB) and PF (pump) were merged on top.
   armhole in both poses); `pump.test.mjs` gains 4 (left/right mirror, top line turn steps, side-view
   standoff, stiletto top inside the shoe). No test deleted or weakened; `npm test` 951 tests, 950
   pass, 1 skipped (was 941).
-- **Images:** hero stills, How it works, the 47 grid, flats, the six looks and the Pipacs / Kavics
-  piece cards re-rendered under the same names; `stills.json` byte counts and `IMAGES.md` refreshed.
+- **Images:** hero stills, How it works, the 47 grid, flats and the six looks re-rendered under the
+  same names; `stills.json` byte counts and `IMAGES.md` refreshed. The Pipacs / Kavics piece cards
+  were re-rendered too and came out byte-identical (front views, where neither change shows).
 - **Evidence:** `scripts/evidence/final-sheet.cjs` takes its header date from `SHEET_DATE` (or
   `--date`), else the build date.
 
@@ -356,8 +388,9 @@ UA taken as the underarm and cap winner, PW (pump and wrist) merged, one graft f
 - **Tests:** `pump.test.mjs` gains the counter-top gap to the Achilles (0-0.6 cm, three bodies); new
   `wrist-hem.test.mjs` (the hem facing's faceSwap and the turned edge's normal, three sleeve looks).
   No test deleted or weakened.
-- **Images:** hero stills, How it works, the 47 grid, flats, the six looks and the Pipacs / Kavics
-  piece cards re-rendered under the same names; `stills.json` byte counts and `IMAGES.md` refreshed.
+- **Images:** hero stills, How it works, the 47 grid, flats and the six looks re-rendered under the
+  same names; `stills.json` byte counts and `IMAGES.md` refreshed. The Pipacs / Kavics piece cards
+  were re-rendered too and came out byte-identical (front views, where neither change shows).
 
 ## Polish PS: Ask without a key, still-pose shoulder, mini and pump (5 Dec 2026)
 
@@ -393,8 +426,9 @@ not taken, because it would undo SHA's still-pose fix and change every shipped s
   with new bounds on the turn-under (0.05-0.4 cm) and the side-line bow (0.2-0.8 cm); `ux-kit` and
   `sample-walkthrough` cover the no-key chat; `lookbook-plan` gains SHB's assertion that a shot naming
   its own pose keeps it. No test deleted or weakened.
-- **Images:** hero stills, How it works, the 47 grid, flats, the six looks and the Pipacs / Kavics
-  piece cards re-rendered under the same names; `stills.json` byte counts and `IMAGES.md` refreshed.
+- **Images:** hero stills, How it works, the 47 grid, flats and the six looks re-rendered under the
+  same names; `stills.json` byte counts and `IMAGES.md` refreshed. The Pipacs / Kavics piece cards
+  were re-rendered too and came out byte-identical (front views, where neither change shows).
 
 ## Panel fixes PN: shoulder and mini (5 Dec 2026)
 
@@ -425,8 +459,9 @@ Two judged winners from a panel of attempts (SH1-SH3 shoulder, MI1-MI2 mini), sq
 - **Tests:** `tailor-hang` +2 (MI2: the mini alone hangs soft; with a length the hem meets the
   length's top ring) with MI1's exact-join check grafted in (the hem ring under a knee or midi length
   level to < 0.01 cm). No test weakened or deleted.
-- **Images:** hero stills, How it works, the 47 grid, flats, the six looks and the Pipacs / Kavics
-  piece cards re-rendered under the same names; `stills.json` byte counts and `IMAGES.md` refreshed.
+- **Images:** hero stills, How it works, the 47 grid, flats and the six looks re-rendered under the
+  same names; `stills.json` byte counts and `IMAGES.md` refreshed. The Pipacs / Kavics piece cards
+  were re-rendered too and came out byte-identical (front views, where neither change shows).
 - **Not changed:** no `runtime/` file, no `standard.js`, `ux.js` or `base.css` copy;
   `deploy/active-origins.json` still `"profile": "local"`.
 

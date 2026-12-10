@@ -7,7 +7,7 @@ sites, a contact sheet of those, or a brand file. None is a founder reference ph
 none carries personal details. The reference hashes live only in git-ignored scratch
 (`scratch/hero/ref-hashes.txt`) and are checked at every wave close.
 
-**609 images**, 27498.5 KB in all.
+**609 images**, 27497.5 KB in all.
 
 ## Sources
 
@@ -20,10 +20,10 @@ none carries personal details. The reference hashes live only in git-ignored scr
 | `designers/kavics/brand/`, `designers/pipacs/brand/` | 2 | 39.4 KB | Partner shop favicons | Drawn for the shops; copied by `designers/sync.mjs` with the site data | `2af3cb1`, `8b2c80f` |
 | `fabric-shop/` | 1 | 0.4 KB | The Remnant Room favicon (a spool) | Drawn as SVG | C4B (`bc92af6`) |
 | `designers/kavics/brand/pieces/`, `designers/pipacs/brand/pieces/` | 24 | 206.5 KB | `scripts/render-pieces.cjs` | `node scripts/render-pieces.cjs` (the Studio stage on the clay figure; shot list frozen) | Capsule CF (re-rendered after the judges' fixes) |
-| `studio/media/hero/stills/flat/` | 24 | 91.8 KB | `scripts/render-hero-stills.cjs` (flat lay of the 12 pieces) | `node scripts/render-hero-stills.cjs` | Capsule CF (re-rendered after the judges' fixes) |
-| `studio/media/hero/stills/grid/` | 94 | 352.5 KB | `scripts/render-hero-stills.cjs` (the 47-garment grid) | `node scripts/render-hero-stills.cjs` | Capsule CF (re-rendered after the judges' fixes) |
-| `studio/media/hero/stills/` | 90 | 1299.0 KB | `scripts/render-hero-stills.cjs` (hero loop and How it works) | `node scripts/render-hero-stills.cjs` | Capsule CF (re-rendered after the judges' fixes) |
-| `studio/media/looks/` (6 folders) | 48 | 465.9 KB | `scripts/render-stills.cjs` (the six capsule looks) | `node scripts/render-stills.cjs`, then `node scripts/build-collection.mjs` | Capsule CF (re-rendered after the judges' fixes) |
+| `studio/media/hero/stills/flat/` | 24 | 91.6 KB | `scripts/render-hero-stills.cjs` (flat lay of the 12 pieces) | `node scripts/render-hero-stills.cjs` | Capsule CF (re-rendered after the judges' fixes) |
+| `studio/media/hero/stills/grid/` | 94 | 352.2 KB | `scripts/render-hero-stills.cjs` (the 47-garment grid) | `node scripts/render-hero-stills.cjs` | Capsule CF (re-rendered after the judges' fixes) |
+| `studio/media/hero/stills/` | 90 | 1298.5 KB | `scripts/render-hero-stills.cjs` (hero loop and How it works) | `node scripts/render-hero-stills.cjs` | Capsule CF (re-rendered after the judges' fixes) |
+| `studio/media/looks/` (6 folders) | 48 | 465.8 KB | `scripts/render-stills.cjs` (the six capsule looks) | `node scripts/render-stills.cjs`, then `node scripts/build-collection.mjs` | Capsule CF (re-rendered after the judges' fixes) |
 | `docs/hero/baseline/` | 4 | 75.3 KB | `scripts/evidence/render-baseline.cjs` | Main's nearest look before the hero build, rendered at `31b6157` with `scripts/evidence/shots.json` | wave 0 `9dda4b1` |
 | `docs/hero/before/` | 101 | 6762.8 KB | Playwright screenshots of the four local sites on main (`31b6157`) before the redesign | Taken for the UX plan (session scratch `scratch/hero/ux/before/`), copied by 0A | wave 0 `9dda4b1` |
 | `docs/hero/demo/` | 4 | 552.4 KB | `scripts/evidence/sheets.cjs` (contact strip of the route frames) | `node scripts/evidence/sheets.cjs --only strips` | C5B harness; re-captured by CEA on the Capsule CF tree (`b374bde`) |
@@ -136,8 +136,8 @@ and whose files are captioned where they are used (`docs/hero/UX-TASKS.md` pairs
 | `studio/media/hero/stills/flat/n-shorts-480.webp` | 3.9 KB | `6b0558b00680` |
 | `studio/media/hero/stills/flat/n-sleeves-240.webp` | 4.2 KB | `cedc01a24e49` |
 | `studio/media/hero/stills/flat/n-sleeves-480.webp` | 9.5 KB | `3da12ca9f0ab` |
-| `studio/media/hero/stills/flat/n-tee-240.webp` | 2.8 KB | `43f0a5c71869` |
-| `studio/media/hero/stills/flat/n-tee-480.webp` | 5.8 KB | `5c406d0402bf` |
+| `studio/media/hero/stills/flat/n-tee-240.webp` | 2.8 KB | `4f6bae119057` |
+| `studio/media/hero/stills/flat/n-tee-480.webp` | 5.7 KB | `b39c9282b101` |
 | `studio/media/hero/stills/flat/n-trouser-240.webp` | 3.2 KB | `2738433c1846` |
 | `studio/media/hero/stills/flat/n-trouser-480.webp` | 6.0 KB | `76b6e46a7c9a` |
 | `studio/media/hero/stills/flat/n-waistcoat-240.webp` | 2.9 KB | `3ba953b655b9` |
@@ -149,70 +149,70 @@ and whose files are captioned where they are used (`docs/hero/UX-TASKS.md` pairs
 
 | File | Size | sha256 (first 12) |
 |---|---|---|
-| `studio/media/hero/stills/grid/0-0-160.webp` | 2.4 KB | `72f5031b0122` |
-| `studio/media/hero/stills/grid/0-0-320.webp` | 5.2 KB | `0555175c43a1` |
-| `studio/media/hero/stills/grid/0-1-160.webp` | 2.3 KB | `bafb3605034f` |
-| `studio/media/hero/stills/grid/0-1-320.webp` | 5.0 KB | `bc2e7e59f0aa` |
-| `studio/media/hero/stills/grid/0-2-160.webp` | 2.3 KB | `90d949e6db48` |
-| `studio/media/hero/stills/grid/0-2-320.webp` | 5.0 KB | `fc9ddef6b507` |
-| `studio/media/hero/stills/grid/0-3-160.webp` | 2.3 KB | `255459f2da4b` |
-| `studio/media/hero/stills/grid/0-3-320.webp` | 5.1 KB | `c8d53eaf09d8` |
-| `studio/media/hero/stills/grid/0-4-160.webp` | 2.3 KB | `2b4d6e729a84` |
-| `studio/media/hero/stills/grid/0-4-320.webp` | 5.1 KB | `0c0df1ad380c` |
-| `studio/media/hero/stills/grid/0-5-160.webp` | 2.3 KB | `db50133decc5` |
-| `studio/media/hero/stills/grid/0-5-320.webp` | 5.1 KB | `2a81ddd28f84` |
-| `studio/media/hero/stills/grid/0-6-160.webp` | 2.2 KB | `db4f28750895` |
-| `studio/media/hero/stills/grid/0-6-320.webp` | 4.9 KB | `bb6202e1737a` |
-| `studio/media/hero/stills/grid/0-x-160.webp` | 2.3 KB | `83f0e96c8868` |
-| `studio/media/hero/stills/grid/0-x-320.webp` | 5.0 KB | `06f8470b2302` |
-| `studio/media/hero/stills/grid/1-0-160.webp` | 2.6 KB | `46aa1999e0c9` |
-| `studio/media/hero/stills/grid/1-0-320.webp` | 5.5 KB | `5587ebb306c0` |
-| `studio/media/hero/stills/grid/1-1-160.webp` | 2.5 KB | `a110f4ad31d1` |
-| `studio/media/hero/stills/grid/1-1-320.webp` | 5.3 KB | `77fd2a831aeb` |
-| `studio/media/hero/stills/grid/1-2-160.webp` | 2.5 KB | `f67fe771f84b` |
-| `studio/media/hero/stills/grid/1-2-320.webp` | 5.3 KB | `5a031fee7e96` |
-| `studio/media/hero/stills/grid/1-3-160.webp` | 2.6 KB | `f2dce5b91b02` |
-| `studio/media/hero/stills/grid/1-3-320.webp` | 5.3 KB | `34a0856ddebc` |
-| `studio/media/hero/stills/grid/1-4-160.webp` | 2.6 KB | `7d4b5dfe541e` |
-| `studio/media/hero/stills/grid/1-4-320.webp` | 5.3 KB | `e87140cb9ab4` |
-| `studio/media/hero/stills/grid/1-5-160.webp` | 2.5 KB | `bb06a243c091` |
-| `studio/media/hero/stills/grid/1-5-320.webp` | 5.4 KB | `a1c7acfe637e` |
-| `studio/media/hero/stills/grid/1-6-160.webp` | 2.4 KB | `ebdbb268250e` |
-| `studio/media/hero/stills/grid/1-6-320.webp` | 5.0 KB | `9fae40e6cfb8` |
-| `studio/media/hero/stills/grid/1-x-160.webp` | 2.1 KB | `17b4574bb198` |
-| `studio/media/hero/stills/grid/1-x-320.webp` | 4.8 KB | `839d8620868c` |
-| `studio/media/hero/stills/grid/2-0-160.webp` | 2.4 KB | `f587e2143367` |
-| `studio/media/hero/stills/grid/2-0-320.webp` | 5.3 KB | `96f2925225ad` |
-| `studio/media/hero/stills/grid/2-1-160.webp` | 2.3 KB | `5a8c4ecc6d08` |
-| `studio/media/hero/stills/grid/2-1-320.webp` | 5.1 KB | `afa9e25dc102` |
-| `studio/media/hero/stills/grid/2-2-160.webp` | 2.3 KB | `df8a9d105c02` |
-| `studio/media/hero/stills/grid/2-2-320.webp` | 5.1 KB | `266392dc66ae` |
-| `studio/media/hero/stills/grid/2-3-160.webp` | 2.4 KB | `ef5059639cfd` |
-| `studio/media/hero/stills/grid/2-3-320.webp` | 5.2 KB | `e46bcf2f6a1a` |
-| `studio/media/hero/stills/grid/2-4-160.webp` | 2.4 KB | `517ffb8d862d` |
-| `studio/media/hero/stills/grid/2-4-320.webp` | 5.2 KB | `6284ba8388a1` |
-| `studio/media/hero/stills/grid/2-5-160.webp` | 2.5 KB | `94e70a0fe516` |
-| `studio/media/hero/stills/grid/2-5-320.webp` | 5.2 KB | `b11468feaf0e` |
-| `studio/media/hero/stills/grid/2-6-160.webp` | 2.3 KB | `7b28654c10fb` |
-| `studio/media/hero/stills/grid/2-6-320.webp` | 5.0 KB | `fb75b532c981` |
-| `studio/media/hero/stills/grid/2-x-160.webp` | 2.1 KB | `22ff0d110525` |
-| `studio/media/hero/stills/grid/2-x-320.webp` | 4.9 KB | `038cd4f2cc79` |
-| `studio/media/hero/stills/grid/3-0-160.webp` | 2.5 KB | `cdc83292f182` |
-| `studio/media/hero/stills/grid/3-0-320.webp` | 5.5 KB | `bd4fc6a38e59` |
-| `studio/media/hero/stills/grid/3-1-160.webp` | 2.5 KB | `407d9ba0653f` |
-| `studio/media/hero/stills/grid/3-1-320.webp` | 5.3 KB | `d31594c94491` |
-| `studio/media/hero/stills/grid/3-2-160.webp` | 2.4 KB | `2fc0aa26b1ef` |
-| `studio/media/hero/stills/grid/3-2-320.webp` | 5.3 KB | `fe6ff3208e0b` |
-| `studio/media/hero/stills/grid/3-3-160.webp` | 2.5 KB | `e9782a9d7734` |
-| `studio/media/hero/stills/grid/3-3-320.webp` | 5.3 KB | `49be9d6d4cfa` |
-| `studio/media/hero/stills/grid/3-4-160.webp` | 2.5 KB | `ada00a1a10f1` |
-| `studio/media/hero/stills/grid/3-4-320.webp` | 5.4 KB | `cfb025ba78c8` |
-| `studio/media/hero/stills/grid/3-5-160.webp` | 2.5 KB | `d145b2b61139` |
-| `studio/media/hero/stills/grid/3-5-320.webp` | 5.4 KB | `36cba944f58a` |
-| `studio/media/hero/stills/grid/3-6-160.webp` | 2.4 KB | `ff61c8521bc6` |
-| `studio/media/hero/stills/grid/3-6-320.webp` | 5.2 KB | `5366e1807c57` |
-| `studio/media/hero/stills/grid/3-x-160.webp` | 2.2 KB | `d0e5961bffe2` |
-| `studio/media/hero/stills/grid/3-x-320.webp` | 4.9 KB | `59abdaf35953` |
+| `studio/media/hero/stills/grid/0-0-160.webp` | 2.4 KB | `58e439583b8e` |
+| `studio/media/hero/stills/grid/0-0-320.webp` | 5.2 KB | `d5b6007c99f8` |
+| `studio/media/hero/stills/grid/0-1-160.webp` | 2.3 KB | `1f5c4a6760d4` |
+| `studio/media/hero/stills/grid/0-1-320.webp` | 5.0 KB | `73a36461ec7b` |
+| `studio/media/hero/stills/grid/0-2-160.webp` | 2.3 KB | `c79d94dd74c7` |
+| `studio/media/hero/stills/grid/0-2-320.webp` | 5.0 KB | `a21911a6d69b` |
+| `studio/media/hero/stills/grid/0-3-160.webp` | 2.3 KB | `ce9060680d03` |
+| `studio/media/hero/stills/grid/0-3-320.webp` | 5.1 KB | `3eef6d64d703` |
+| `studio/media/hero/stills/grid/0-4-160.webp` | 2.3 KB | `c6f26117a861` |
+| `studio/media/hero/stills/grid/0-4-320.webp` | 5.1 KB | `36890df46597` |
+| `studio/media/hero/stills/grid/0-5-160.webp` | 2.3 KB | `c43d5a1d951d` |
+| `studio/media/hero/stills/grid/0-5-320.webp` | 5.1 KB | `e328890274ce` |
+| `studio/media/hero/stills/grid/0-6-160.webp` | 2.2 KB | `b5f16c0cbba7` |
+| `studio/media/hero/stills/grid/0-6-320.webp` | 4.9 KB | `452a957536c5` |
+| `studio/media/hero/stills/grid/0-x-160.webp` | 2.3 KB | `171983b71a7a` |
+| `studio/media/hero/stills/grid/0-x-320.webp` | 5.0 KB | `0b1f0edd4e80` |
+| `studio/media/hero/stills/grid/1-0-160.webp` | 2.6 KB | `3e6fa62c8320` |
+| `studio/media/hero/stills/grid/1-0-320.webp` | 5.5 KB | `31e20df5050e` |
+| `studio/media/hero/stills/grid/1-1-160.webp` | 2.5 KB | `a0389876758a` |
+| `studio/media/hero/stills/grid/1-1-320.webp` | 5.3 KB | `8bb0f91a9ba3` |
+| `studio/media/hero/stills/grid/1-2-160.webp` | 2.5 KB | `0d42d338bc6f` |
+| `studio/media/hero/stills/grid/1-2-320.webp` | 5.3 KB | `ffdf6683f366` |
+| `studio/media/hero/stills/grid/1-3-160.webp` | 2.6 KB | `f20de8a1adff` |
+| `studio/media/hero/stills/grid/1-3-320.webp` | 5.3 KB | `7b8357659f87` |
+| `studio/media/hero/stills/grid/1-4-160.webp` | 2.6 KB | `a8d84f658551` |
+| `studio/media/hero/stills/grid/1-4-320.webp` | 5.3 KB | `18a76a305983` |
+| `studio/media/hero/stills/grid/1-5-160.webp` | 2.5 KB | `bfe0be680f21` |
+| `studio/media/hero/stills/grid/1-5-320.webp` | 5.4 KB | `f156b2171c35` |
+| `studio/media/hero/stills/grid/1-6-160.webp` | 2.4 KB | `5d6ddb352597` |
+| `studio/media/hero/stills/grid/1-6-320.webp` | 5.0 KB | `c29553560b27` |
+| `studio/media/hero/stills/grid/1-x-160.webp` | 2.1 KB | `83bac6cb50a8` |
+| `studio/media/hero/stills/grid/1-x-320.webp` | 4.8 KB | `ee71822e1b78` |
+| `studio/media/hero/stills/grid/2-0-160.webp` | 2.4 KB | `860467a99f48` |
+| `studio/media/hero/stills/grid/2-0-320.webp` | 5.3 KB | `03282f9b9505` |
+| `studio/media/hero/stills/grid/2-1-160.webp` | 2.4 KB | `b2c7e6afeaab` |
+| `studio/media/hero/stills/grid/2-1-320.webp` | 5.1 KB | `efdf63cdf8dd` |
+| `studio/media/hero/stills/grid/2-2-160.webp` | 2.4 KB | `9a33f6d96edc` |
+| `studio/media/hero/stills/grid/2-2-320.webp` | 5.1 KB | `900767ed126b` |
+| `studio/media/hero/stills/grid/2-3-160.webp` | 2.4 KB | `f5dd72ba3e3c` |
+| `studio/media/hero/stills/grid/2-3-320.webp` | 5.2 KB | `fde26c57ce99` |
+| `studio/media/hero/stills/grid/2-4-160.webp` | 2.4 KB | `3ea74de7994f` |
+| `studio/media/hero/stills/grid/2-4-320.webp` | 5.1 KB | `8b8a9858329c` |
+| `studio/media/hero/stills/grid/2-5-160.webp` | 2.5 KB | `198930262a89` |
+| `studio/media/hero/stills/grid/2-5-320.webp` | 5.2 KB | `fc877a05d979` |
+| `studio/media/hero/stills/grid/2-6-160.webp` | 2.3 KB | `d2fc9f5229c1` |
+| `studio/media/hero/stills/grid/2-6-320.webp` | 5.0 KB | `499e2b11fb37` |
+| `studio/media/hero/stills/grid/2-x-160.webp` | 2.2 KB | `017673ab85b6` |
+| `studio/media/hero/stills/grid/2-x-320.webp` | 4.9 KB | `330f7506a232` |
+| `studio/media/hero/stills/grid/3-0-160.webp` | 2.5 KB | `fbe986918293` |
+| `studio/media/hero/stills/grid/3-0-320.webp` | 5.5 KB | `4f9dd666462b` |
+| `studio/media/hero/stills/grid/3-1-160.webp` | 2.5 KB | `f2cfecf2e2ed` |
+| `studio/media/hero/stills/grid/3-1-320.webp` | 5.3 KB | `9e0fcb08671d` |
+| `studio/media/hero/stills/grid/3-2-160.webp` | 2.4 KB | `0db14efd400e` |
+| `studio/media/hero/stills/grid/3-2-320.webp` | 5.3 KB | `8c9f75fcbb72` |
+| `studio/media/hero/stills/grid/3-3-160.webp` | 2.5 KB | `64528ca4b376` |
+| `studio/media/hero/stills/grid/3-3-320.webp` | 5.4 KB | `714ae847b5ce` |
+| `studio/media/hero/stills/grid/3-4-160.webp` | 2.5 KB | `332e15a06b3b` |
+| `studio/media/hero/stills/grid/3-4-320.webp` | 5.4 KB | `fdf0a51fab1d` |
+| `studio/media/hero/stills/grid/3-5-160.webp` | 2.5 KB | `3443dbde3e83` |
+| `studio/media/hero/stills/grid/3-5-320.webp` | 5.4 KB | `fcc392ff73d4` |
+| `studio/media/hero/stills/grid/3-6-160.webp` | 2.3 KB | `072b48fefec0` |
+| `studio/media/hero/stills/grid/3-6-320.webp` | 5.2 KB | `efc540db8e8f` |
+| `studio/media/hero/stills/grid/3-x-160.webp` | 2.2 KB | `fb550be89422` |
+| `studio/media/hero/stills/grid/3-x-320.webp` | 4.9 KB | `02561bc50a2c` |
 | `studio/media/hero/stills/grid/4-0-160.webp` | 2.4 KB | `cc3a907648f2` |
 | `studio/media/hero/stills/grid/4-0-320.webp` | 5.3 KB | `11088d38ad47` |
 | `studio/media/hero/stills/grid/4-1-160.webp` | 2.3 KB | `48ddf922ec9e` |
@@ -248,24 +248,24 @@ and whose files are captioned where they are used (`docs/hero/UX-TASKS.md` pairs
 
 | File | Size | sha256 (first 12) |
 |---|---|---|
-| `studio/media/hero/stills/apart-1200.avif` | 13.8 KB | `6fc8834d4a42` |
-| `studio/media/hero/stills/apart-1200.webp` | 24.1 KB | `c7855fb4415b` |
-| `studio/media/hero/stills/apart-400.avif` | 3.9 KB | `19a76a44fa41` |
-| `studio/media/hero/stills/apart-400.webp` | 5.6 KB | `1923eba7031e` |
-| `studio/media/hero/stills/apart-780.avif` | 8.1 KB | `dd274cb315d0` |
-| `studio/media/hero/stills/apart-780.webp` | 13.0 KB | `34726e65ecd4` |
+| `studio/media/hero/stills/apart-1200.avif` | 13.8 KB | `d4dc588d9d58` |
+| `studio/media/hero/stills/apart-1200.webp` | 24.0 KB | `02b9ed5ef456` |
+| `studio/media/hero/stills/apart-400.avif` | 3.9 KB | `e6c2c4bd6718` |
+| `studio/media/hero/stills/apart-400.webp` | 5.6 KB | `6ab3c6fe6adb` |
+| `studio/media/hero/stills/apart-780.avif` | 8.1 KB | `d44ec30045b9` |
+| `studio/media/hero/stills/apart-780.webp` | 12.9 KB | `8c724f270924` |
 | `studio/media/hero/stills/evening-1200.avif` | 13.1 KB | `fa607a181978` |
 | `studio/media/hero/stills/evening-1200.webp` | 22.4 KB | `ba845a71da8c` |
 | `studio/media/hero/stills/evening-400.avif` | 3.9 KB | `775b7d27452f` |
 | `studio/media/hero/stills/evening-400.webp` | 5.6 KB | `b6f6037283e8` |
 | `studio/media/hero/stills/evening-780.avif` | 8.0 KB | `64a6a6677365` |
 | `studio/media/hero/stills/evening-780.webp` | 12.8 KB | `4b124e92f545` |
-| `studio/media/hero/stills/how-lacing-1200.avif` | 34.4 KB | `cdc94962bb2a` |
-| `studio/media/hero/stills/how-lacing-1200.webp` | 67.5 KB | `9e9a3fe54080` |
-| `studio/media/hero/stills/how-lacing-400.avif` | 4.7 KB | `671261111e87` |
-| `studio/media/hero/stills/how-lacing-400.webp` | 6.4 KB | `5417da10cfba` |
-| `studio/media/hero/stills/how-lacing-780.avif` | 12.7 KB | `cabb6e701d95` |
-| `studio/media/hero/stills/how-lacing-780.webp` | 23.4 KB | `744109b5248b` |
+| `studio/media/hero/stills/how-lacing-1200.avif` | 34.5 KB | `66ade0155e41` |
+| `studio/media/hero/stills/how-lacing-1200.webp` | 67.6 KB | `04f4da8a9907` |
+| `studio/media/hero/stills/how-lacing-400.avif` | 4.7 KB | `bd5078778d1b` |
+| `studio/media/hero/stills/how-lacing-400.webp` | 6.5 KB | `5bbbfb6ea746` |
+| `studio/media/hero/stills/how-lacing-780.avif` | 12.8 KB | `070d66b6191b` |
+| `studio/media/hero/stills/how-lacing-780.webp` | 23.5 KB | `832dc01429cf` |
 | `studio/media/hero/stills/how-new-shape-1200.avif` | 14.0 KB | `dbbcbafd1f25` |
 | `studio/media/hero/stills/how-new-shape-1200.webp` | 23.6 KB | `bd6c3fc8e0b5` |
 | `studio/media/hero/stills/how-new-shape-400.avif` | 4.0 KB | `65fe7569cd02` |
@@ -278,79 +278,79 @@ and whose files are captioned where they are used (`docs/hero/UX-TASKS.md` pairs
 | `studio/media/hero/stills/how-reverse-400.webp` | 8.5 KB | `43e5e3f955d3` |
 | `studio/media/hero/stills/how-reverse-780.avif` | 12.3 KB | `fea13e1daa70` |
 | `studio/media/hero/stills/how-reverse-780.webp` | 18.5 KB | `0853684d3bde` |
-| `studio/media/hero/stills/how-snap-1200.avif` | 20.7 KB | `d5496cb0910b` |
-| `studio/media/hero/stills/how-snap-1200.webp` | 32.9 KB | `d613b4c214ee` |
-| `studio/media/hero/stills/how-snap-400.avif` | 6.3 KB | `46be8acde2fb` |
-| `studio/media/hero/stills/how-snap-400.webp` | 9.0 KB | `2165e03c29db` |
-| `studio/media/hero/stills/how-snap-780.avif` | 12.7 KB | `238949519d77` |
-| `studio/media/hero/stills/how-snap-780.webp` | 19.2 KB | `e2bbc210dcbf` |
-| `studio/media/hero/stills/how-tabs-1200.avif` | 39.2 KB | `57ed30903c95` |
-| `studio/media/hero/stills/how-tabs-1200.webp` | 91.9 KB | `7f5e4ec63e00` |
+| `studio/media/hero/stills/how-snap-1200.avif` | 20.7 KB | `7cdaa92aa842` |
+| `studio/media/hero/stills/how-snap-1200.webp` | 33.0 KB | `f12ef456c971` |
+| `studio/media/hero/stills/how-snap-400.avif` | 6.3 KB | `fb86aa4d254b` |
+| `studio/media/hero/stills/how-snap-400.webp` | 9.0 KB | `81c3e48459d8` |
+| `studio/media/hero/stills/how-snap-780.avif` | 12.7 KB | `016a583ee3df` |
+| `studio/media/hero/stills/how-snap-780.webp` | 19.1 KB | `cf6a47f8ec42` |
+| `studio/media/hero/stills/how-tabs-1200.avif` | 39.2 KB | `4e7ae620216f` |
+| `studio/media/hero/stills/how-tabs-1200.webp` | 91.9 KB | `04f52653c718` |
 | `studio/media/hero/stills/how-tabs-400.avif` | 2.6 KB | `1ada9ac4fe27` |
 | `studio/media/hero/stills/how-tabs-400.webp` | 3.7 KB | `18147ada39e9` |
-| `studio/media/hero/stills/how-tabs-780.avif` | 12.8 KB | `9a5574b6de53` |
-| `studio/media/hero/stills/how-tabs-780.webp` | 32.4 KB | `95a02f2e00d2` |
-| `studio/media/hero/stills/how-zip-on-1200.avif` | 17.0 KB | `8722fc621fdf` |
-| `studio/media/hero/stills/how-zip-on-1200.webp` | 25.6 KB | `d158bf350a54` |
-| `studio/media/hero/stills/how-zip-on-400.avif` | 4.5 KB | `a27f95d287be` |
-| `studio/media/hero/stills/how-zip-on-400.webp` | 5.9 KB | `876c5e802c27` |
-| `studio/media/hero/stills/how-zip-on-780.avif` | 9.5 KB | `9f29f807a669` |
-| `studio/media/hero/stills/how-zip-on-780.webp` | 13.8 KB | `7b2fbda238ad` |
+| `studio/media/hero/stills/how-tabs-780.avif` | 12.8 KB | `d77f51f8a351` |
+| `studio/media/hero/stills/how-tabs-780.webp` | 32.4 KB | `18bdf34b51e2` |
+| `studio/media/hero/stills/how-zip-on-1200.avif` | 16.9 KB | `2cb486b59dab` |
+| `studio/media/hero/stills/how-zip-on-1200.webp` | 25.6 KB | `d0f18368fd04` |
+| `studio/media/hero/stills/how-zip-on-400.avif` | 4.4 KB | `740656eab0d4` |
+| `studio/media/hero/stills/how-zip-on-400.webp` | 5.9 KB | `5d2220b17917` |
+| `studio/media/hero/stills/how-zip-on-780.avif` | 9.6 KB | `cf01c7f3f4d1` |
+| `studio/media/hero/stills/how-zip-on-780.webp` | 13.7 KB | `339817ff9d46` |
 | `studio/media/hero/stills/jumpsuit-1200.avif` | 14.2 KB | `ddcf7f13df72` |
 | `studio/media/hero/stills/jumpsuit-1200.webp` | 23.6 KB | `2676a1a60206` |
 | `studio/media/hero/stills/jumpsuit-400.avif` | 4.0 KB | `0360a03a905f` |
 | `studio/media/hero/stills/jumpsuit-400.webp` | 5.7 KB | `b1d1aadbd4f3` |
 | `studio/media/hero/stills/jumpsuit-780.avif` | 8.5 KB | `3feb00494690` |
 | `studio/media/hero/stills/jumpsuit-780.webp` | 13.4 KB | `ec5b160c8861` |
-| `studio/media/hero/stills/long-jumpsuit-1200.avif` | 14.8 KB | `2e8244c74a18` |
-| `studio/media/hero/stills/long-jumpsuit-1200.webp` | 24.0 KB | `fb4cda50f15f` |
-| `studio/media/hero/stills/long-jumpsuit-400.avif` | 4.2 KB | `7b4c083da88b` |
-| `studio/media/hero/stills/long-jumpsuit-400.webp` | 6.0 KB | `26d7a321d22c` |
-| `studio/media/hero/stills/long-jumpsuit-780.avif` | 9.0 KB | `f8402531be71` |
-| `studio/media/hero/stills/long-jumpsuit-780.webp` | 13.8 KB | `232e314a41b2` |
-| `studio/media/hero/stills/midi-dress-1200.avif` | 14.5 KB | `be0801c4b844` |
-| `studio/media/hero/stills/midi-dress-1200.webp` | 23.7 KB | `8eb17772f45e` |
-| `studio/media/hero/stills/midi-dress-400.avif` | 4.3 KB | `4ee3e8fad01e` |
-| `studio/media/hero/stills/midi-dress-400.webp` | 5.9 KB | `7ff357ddd804` |
-| `studio/media/hero/stills/midi-dress-780.avif` | 8.7 KB | `e30ed4908ea1` |
-| `studio/media/hero/stills/midi-dress-780.webp` | 13.7 KB | `b3736017e8ec` |
-| `studio/media/hero/stills/midi-on-1200.avif` | 14.3 KB | `e478768cf0f9` |
-| `studio/media/hero/stills/midi-on-1200.webp` | 22.9 KB | `85cdc301ae6e` |
-| `studio/media/hero/stills/midi-on-400.avif` | 4.2 KB | `ad55c42c6d70` |
-| `studio/media/hero/stills/midi-on-400.webp` | 5.6 KB | `b8c41aea8581` |
-| `studio/media/hero/stills/midi-on-780.avif` | 8.6 KB | `58cfd0cb0972` |
-| `studio/media/hero/stills/midi-on-780.webp` | 13.0 KB | `235e034bfb5b` |
-| `studio/media/hero/stills/sleeves-on-1200.avif` | 14.5 KB | `a62b222c37ce` |
-| `studio/media/hero/stills/sleeves-on-1200.webp` | 23.6 KB | `8da98707e9a3` |
-| `studio/media/hero/stills/sleeves-on-400.avif` | 4.3 KB | `ab390057f5a1` |
-| `studio/media/hero/stills/sleeves-on-400.webp` | 5.7 KB | `62a1b74d9ae7` |
-| `studio/media/hero/stills/sleeves-on-780.avif` | 8.8 KB | `25bf043dc8fc` |
-| `studio/media/hero/stills/sleeves-on-780.webp` | 13.4 KB | `dab0636813dd` |
-| `studio/media/hero/stills/swap-legs-1200.avif` | 14.4 KB | `a8a7c291273d` |
-| `studio/media/hero/stills/swap-legs-1200.webp` | 23.4 KB | `c44baaf5ff88` |
-| `studio/media/hero/stills/swap-legs-400.avif` | 4.2 KB | `2949a52ae9f2` |
-| `studio/media/hero/stills/swap-legs-400.webp` | 5.8 KB | `acaacda88fa4` |
-| `studio/media/hero/stills/swap-legs-780.avif` | 8.7 KB | `52cf22731fa2` |
-| `studio/media/hero/stills/swap-legs-780.webp` | 13.3 KB | `9b3375ed278e` |
-| `studio/media/hero/stills/tee-mini-1200.avif` | 13.7 KB | `25c839096426` |
-| `studio/media/hero/stills/tee-mini-1200.webp` | 23.2 KB | `f37425e2235e` |
-| `studio/media/hero/stills/tee-mini-400.avif` | 4.1 KB | `13d7794f0542` |
-| `studio/media/hero/stills/tee-mini-400.webp` | 5.7 KB | `19004333aa2b` |
-| `studio/media/hero/stills/tee-mini-780.avif` | 8.3 KB | `8675c75f6133` |
-| `studio/media/hero/stills/tee-mini-780.webp` | 13.3 KB | `36961ea5f940` |
+| `studio/media/hero/stills/long-jumpsuit-1200.avif` | 14.7 KB | `4fa3a560312c` |
+| `studio/media/hero/stills/long-jumpsuit-1200.webp` | 24.0 KB | `25a82962d86a` |
+| `studio/media/hero/stills/long-jumpsuit-400.avif` | 4.3 KB | `11a6b6fe23a2` |
+| `studio/media/hero/stills/long-jumpsuit-400.webp` | 6.0 KB | `4ef60b585b92` |
+| `studio/media/hero/stills/long-jumpsuit-780.avif` | 8.9 KB | `ddbfa0ba1965` |
+| `studio/media/hero/stills/long-jumpsuit-780.webp` | 13.8 KB | `4ff1224b1979` |
+| `studio/media/hero/stills/midi-dress-1200.avif` | 14.4 KB | `824c4c9fa3ec` |
+| `studio/media/hero/stills/midi-dress-1200.webp` | 23.7 KB | `1f5288799837` |
+| `studio/media/hero/stills/midi-dress-400.avif` | 4.3 KB | `b55409ab8ed2` |
+| `studio/media/hero/stills/midi-dress-400.webp` | 5.9 KB | `85bec58d612c` |
+| `studio/media/hero/stills/midi-dress-780.avif` | 8.8 KB | `59c58276fb52` |
+| `studio/media/hero/stills/midi-dress-780.webp` | 13.6 KB | `64b74571f760` |
+| `studio/media/hero/stills/midi-on-1200.avif` | 14.4 KB | `e6493bc97d8e` |
+| `studio/media/hero/stills/midi-on-1200.webp` | 22.9 KB | `5ae5381ea79c` |
+| `studio/media/hero/stills/midi-on-400.avif` | 4.2 KB | `77813e45d5c5` |
+| `studio/media/hero/stills/midi-on-400.webp` | 5.6 KB | `941991c227b7` |
+| `studio/media/hero/stills/midi-on-780.avif` | 8.6 KB | `6d10904e006e` |
+| `studio/media/hero/stills/midi-on-780.webp` | 13.0 KB | `37d10a531829` |
+| `studio/media/hero/stills/sleeves-on-1200.avif` | 14.5 KB | `7d9865067013` |
+| `studio/media/hero/stills/sleeves-on-1200.webp` | 23.6 KB | `cf8980b41300` |
+| `studio/media/hero/stills/sleeves-on-400.avif` | 4.3 KB | `ca43ca6cf2cb` |
+| `studio/media/hero/stills/sleeves-on-400.webp` | 5.7 KB | `ada5d51a6047` |
+| `studio/media/hero/stills/sleeves-on-780.avif` | 8.8 KB | `1916fb915934` |
+| `studio/media/hero/stills/sleeves-on-780.webp` | 13.4 KB | `93eb865d6462` |
+| `studio/media/hero/stills/swap-legs-1200.avif` | 14.4 KB | `7b1d43911752` |
+| `studio/media/hero/stills/swap-legs-1200.webp` | 23.4 KB | `172a3f73f6c5` |
+| `studio/media/hero/stills/swap-legs-400.avif` | 4.2 KB | `682aab953d9d` |
+| `studio/media/hero/stills/swap-legs-400.webp` | 5.8 KB | `e29d8a2042ac` |
+| `studio/media/hero/stills/swap-legs-780.avif` | 8.7 KB | `1b8b5187c28a` |
+| `studio/media/hero/stills/swap-legs-780.webp` | 13.3 KB | `c5a953512af3` |
+| `studio/media/hero/stills/tee-mini-1200.avif` | 13.7 KB | `85d74a690127` |
+| `studio/media/hero/stills/tee-mini-1200.webp` | 23.2 KB | `3d389f66d64f` |
+| `studio/media/hero/stills/tee-mini-400.avif` | 4.1 KB | `721cf6011f99` |
+| `studio/media/hero/stills/tee-mini-400.webp` | 5.7 KB | `1e74e332003a` |
+| `studio/media/hero/stills/tee-mini-780.avif` | 8.3 KB | `356836099261` |
+| `studio/media/hero/stills/tee-mini-780.webp` | 13.2 KB | `f5b2d4a7bcc6` |
 
 ### Collection stills: scripts/render-stills.cjs (the six capsule looks)
 
 | File | Size | sha256 (first 12) |
 |---|---|---|
-| `studio/media/looks/bermudas/back-400.webp` | 5.6 KB | `0ba5a612d84c` |
-| `studio/media/looks/bermudas/back-800.webp` | 13.9 KB | `690ed0bfe45b` |
-| `studio/media/looks/bermudas/detail-400.webp` | 4.9 KB | `98f2241db3ec` |
-| `studio/media/looks/bermudas/detail-800.webp` | 12.5 KB | `a3e6b7679516` |
-| `studio/media/looks/bermudas/front-400.webp` | 6.2 KB | `f5b12915979f` |
-| `studio/media/looks/bermudas/front-800.webp` | 14.8 KB | `1fe332428d9e` |
-| `studio/media/looks/bermudas/side-400.webp` | 6.2 KB | `c62c52f14383` |
-| `studio/media/looks/bermudas/side-800.webp` | 15.2 KB | `96dc6e9ba99d` |
+| `studio/media/looks/bermudas/back-400.webp` | 5.6 KB | `5c5b3fbab579` |
+| `studio/media/looks/bermudas/back-800.webp` | 13.9 KB | `7fdd80e84f31` |
+| `studio/media/looks/bermudas/detail-400.webp` | 4.9 KB | `52f619ef7d87` |
+| `studio/media/looks/bermudas/detail-800.webp` | 12.5 KB | `144a92366d6a` |
+| `studio/media/looks/bermudas/front-400.webp` | 6.2 KB | `163a531be948` |
+| `studio/media/looks/bermudas/front-800.webp` | 14.8 KB | `972ef8396dd6` |
+| `studio/media/looks/bermudas/side-400.webp` | 6.2 KB | `17ceea2af0bc` |
+| `studio/media/looks/bermudas/side-800.webp` | 15.2 KB | `8e14b0b586e7` |
 | `studio/media/looks/evening/back-400.webp` | 5.6 KB | `38da6ab251c6` |
 | `studio/media/looks/evening/back-800.webp` | 13.4 KB | `f568d187efb2` |
 | `studio/media/looks/evening/detail-400.webp` | 3.7 KB | `ca7a77422e80` |
@@ -367,30 +367,30 @@ and whose files are captioned where they are used (`docs/hero/UX-TASKS.md` pairs
 | `studio/media/looks/jumpsuit/front-800.webp` | 14.8 KB | `73246d3e2d61` |
 | `studio/media/looks/jumpsuit/side-400.webp` | 6.0 KB | `0893fb878eb5` |
 | `studio/media/looks/jumpsuit/side-800.webp` | 14.9 KB | `fc01e554a537` |
-| `studio/media/looks/midi-dress/back-400.webp` | 5.9 KB | `fa59642982bd` |
-| `studio/media/looks/midi-dress/back-800.webp` | 14.1 KB | `45b371f4f30d` |
-| `studio/media/looks/midi-dress/detail-400.webp` | 6.3 KB | `d3309e54b844` |
-| `studio/media/looks/midi-dress/detail-800.webp` | 15.1 KB | `59bb934f061c` |
-| `studio/media/looks/midi-dress/front-400.webp` | 6.4 KB | `439552309a08` |
-| `studio/media/looks/midi-dress/front-800.webp` | 15.1 KB | `3b1573a229ff` |
-| `studio/media/looks/midi-dress/side-400.webp` | 6.5 KB | `f51406921240` |
-| `studio/media/looks/midi-dress/side-800.webp` | 15.5 KB | `9e7f3cd3f394` |
-| `studio/media/looks/tee-mini/back-400.webp` | 5.9 KB | `4794ec07eba9` |
-| `studio/media/looks/tee-mini/back-800.webp` | 14.1 KB | `604a8dfbe98c` |
-| `studio/media/looks/tee-mini/detail-400.webp` | 3.4 KB | `9072a55cd300` |
-| `studio/media/looks/tee-mini/detail-800.webp` | 9.1 KB | `5ec7c186a4c3` |
-| `studio/media/looks/tee-mini/front-400.webp` | 6.2 KB | `699eecacd8a9` |
-| `studio/media/looks/tee-mini/front-800.webp` | 14.7 KB | `56c5c1bcbd19` |
-| `studio/media/looks/tee-mini/side-400.webp` | 6.2 KB | `7c2e7d9a0306` |
-| `studio/media/looks/tee-mini/side-800.webp` | 14.8 KB | `07115dae5906` |
-| `studio/media/looks/trousers/back-400.webp` | 5.5 KB | `33fe32d5aeca` |
-| `studio/media/looks/trousers/back-800.webp` | 13.8 KB | `e0ece074c558` |
-| `studio/media/looks/trousers/detail-400.webp` | 5.1 KB | `b3d56c94ad9c` |
-| `studio/media/looks/trousers/detail-800.webp` | 12.8 KB | `ee538c5204d7` |
-| `studio/media/looks/trousers/front-400.webp` | 5.9 KB | `2e4bb8bd43d5` |
-| `studio/media/looks/trousers/front-800.webp` | 14.4 KB | `579236df3e73` |
-| `studio/media/looks/trousers/side-400.webp` | 5.8 KB | `eb117cdc9a8b` |
-| `studio/media/looks/trousers/side-800.webp` | 14.4 KB | `3acb66d7595a` |
+| `studio/media/looks/midi-dress/back-400.webp` | 6.0 KB | `0bf5e0389718` |
+| `studio/media/looks/midi-dress/back-800.webp` | 14.1 KB | `682284d9c139` |
+| `studio/media/looks/midi-dress/detail-400.webp` | 6.3 KB | `d90c04de0f4c` |
+| `studio/media/looks/midi-dress/detail-800.webp` | 15.1 KB | `488377c080d1` |
+| `studio/media/looks/midi-dress/front-400.webp` | 6.4 KB | `458d759f9626` |
+| `studio/media/looks/midi-dress/front-800.webp` | 15.0 KB | `c4c61a569036` |
+| `studio/media/looks/midi-dress/side-400.webp` | 6.5 KB | `1080e70dff66` |
+| `studio/media/looks/midi-dress/side-800.webp` | 15.5 KB | `6c0c0156c801` |
+| `studio/media/looks/tee-mini/back-400.webp` | 5.9 KB | `f9c409c31e5c` |
+| `studio/media/looks/tee-mini/back-800.webp` | 14.1 KB | `32f2f0e646b6` |
+| `studio/media/looks/tee-mini/detail-400.webp` | 3.3 KB | `0cf226953044` |
+| `studio/media/looks/tee-mini/detail-800.webp` | 9.1 KB | `5d7aac23192b` |
+| `studio/media/looks/tee-mini/front-400.webp` | 6.2 KB | `8151df972e00` |
+| `studio/media/looks/tee-mini/front-800.webp` | 14.7 KB | `179c0ed1575d` |
+| `studio/media/looks/tee-mini/side-400.webp` | 6.2 KB | `b84efc019b60` |
+| `studio/media/looks/tee-mini/side-800.webp` | 14.9 KB | `053e6605a1c8` |
+| `studio/media/looks/trousers/back-400.webp` | 5.5 KB | `ae7ba0fe9e0d` |
+| `studio/media/looks/trousers/back-800.webp` | 13.8 KB | `da2b434a25b1` |
+| `studio/media/looks/trousers/detail-400.webp` | 5.1 KB | `66295c3a702c` |
+| `studio/media/looks/trousers/detail-800.webp` | 12.8 KB | `77329833fef7` |
+| `studio/media/looks/trousers/front-400.webp` | 5.9 KB | `707cc4f5cfac` |
+| `studio/media/looks/trousers/front-800.webp` | 14.3 KB | `88f842a8194a` |
+| `studio/media/looks/trousers/side-400.webp` | 5.9 KB | `3889a162fc23` |
+| `studio/media/looks/trousers/side-800.webp` | 14.5 KB | `e671b2935e1f` |
 
 ### Wave-0 baseline: scripts/evidence/render-baseline.cjs
 
