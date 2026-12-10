@@ -834,6 +834,55 @@ function pumpRimAt(z, s) {
   }
   return R[R.length - 1][1] * s;
 }
+// (PF) Up at the top line the back is shallow (it lies on the Achilles), so its quarter ellipse closed to
+// a straight edge behind the ankle that met the side walls in a square corner standing 0.5-1 cm off the
+// leg: in a side view (the toe-out turns the outer corner to the back) the top line ended in a ledge
+// behind the Achilles. Round the top's plan through that corner: each column of the shell (one height)
+// is relaxed across the rows from the back seam to PUMP_CORNER_ROWS rows along the sides, more toward the
+// top, never closer to the skin than PUMP_TOP_PAD.
+const PUMP_CORNER_H = 1.4;   // cm under the top over which the rounding fades out
+const PUMP_CORNER_ROWS = 10;
+function pumpRoundTopCorners(back, rows, skin, yTop, s) {
+  const pad = PUMP_TOP_PAD * s; const H = PUMP_CORNER_H * s;
+  const W = back[0].length; const J = back.length + Math.min(PUMP_CORNER_ROWS, rows.length - 1);
+  const at = (j) => (j < back.length ? back[j] : rows[j - back.length]);
+  // the skin's plan section at a height (its convex hull), for keeping the shell off it
+  const cache = new Map();
+  const bandAt = (y) => {
+    const key = Math.round(y / (0.05 * s));
+    if (!cache.has(key)) {
+      const pts = []; for (const p of skin) if (Math.abs(p[1] - key * 0.05 * s) <= 0.2 * s) pts.push([p[0], p[2]]);
+      let band = null;
+      if (pts.length >= 3) { const hull = convexHull2D(pts); let cx = 0; let cz = 0; for (const p of hull) { cx += p[0]; cz += p[1]; } cx /= hull.length; cz /= hull.length; band = { cx, cz, rel: hull.map((p) => [p[0] - cx, p[1] - cz]) }; }
+      cache.set(key, band);
+    }
+    return cache.get(key);
+  };
+  for (let i = 0; i < W; i++) {
+    const col = []; for (let j = 0; j < J; j++) col.push(at(j)[i]);
+    const w = col.map((p) => smooth01((p[1] - (yTop - H)) / H));
+    if (w.every((v) => v <= 0)) continue;
+    for (let it = 0; it < 40; it++) {
+      const nx = col.map((p) => p[0]); const nz = col.map((p) => p[2]);
+      for (let j = 1; j < J - 1; j++) {
+        const k = 0.5 * w[j] * (j < J - 3 ? 1 : (J - 1 - j) / 3);
+        nx[j] = col[j][0] + k * ((col[j - 1][0] + col[j + 1][0]) / 2 - col[j][0]);
+        nz[j] = col[j][2] + k * ((col[j - 1][2] + col[j + 1][2]) / 2 - col[j][2]);
+      }
+      // the seam point (j 0) stays where it is: it is shared by the two halves, so the back stays closed
+      for (let j = 1; j < J - 1; j++) {
+        let x = nx[j]; let z = nz[j];
+        const b = bandAt(col[j][1]);
+        if (b) {
+          const dx = x - b.cx; const dz = z - b.cz; const d = Math.hypot(dx, dz);
+          const r = d > 1e-6 ? rayToPolygon(b.rel, Math.atan2(dz, dx)) + pad : 0;
+          if (d > 1e-6 && d < r) { x = b.cx + (dx / d) * r; z = b.cz + (dz / d) * r; }
+        }
+        col[j][0] = x; col[j][2] = z;
+      }
+    }
+  }
+}
 function pumpShell(st, skin) {
   const s = st.s;
   const pad = PUMP_PAD * s; const slab = PUMP_SLAB * s;
@@ -926,7 +975,9 @@ function pumpShell(st, skin) {
   const zE = zE0.map((z, i) => { let a = 0; let w = 0; for (let j = 0; j <= N; j++) { const d = (tA[j][1] - tA[i][1]) / (0.3 * s); const ww = Math.exp(-(d * d) / 2); a += ww * zE0[j]; w += ww; } const m = Math.min(z, a / w); return m + (z - m) * topK(tA[i][1]); });
   // (every height narrows at the same pace, a quarter ellipse in plan from the section to its back
   // point, so the rows never fold over one another where the back steps from the heel to the Achilles)
-  const nB = Math.max(6, kA);
+  // (PF) at least 14 rows round the back (6): the top line's quarter turn behind the ankle was 8 straight
+  // facets, and its outline read as faceted where it shows against the leg
+  const nB = Math.max(14, kA);
   const back = [];
   for (let q = nB; q >= 1; q--) {
     const ph = (q / nB) * (Math.PI / 2); const c = Math.cos(ph); const sn = Math.sin(ph);
@@ -935,6 +986,7 @@ function pumpShell(st, skin) {
   rows.splice(0, kA);
   const tipC = secs[M - 1]; const last = rows[rows.length - 1].map(() => [tipC.cx, tipC.cy, zMax + pad]);
   const all = [...back, ...rows, last];
+  pumpRoundTopCorners(back, rows, skin, yTop, s);
   const positions = []; const indices = [];
   for (const r of all) for (const p of r) positions.push(p[0], p[1], p[2]);
   const W = N + 1;
@@ -1307,6 +1359,7 @@ function shoulderFieldOf(sr, st, torsoSectionAt, armAt, armParamOf) {
  * deep inside the other part (the buried arm root, the trunk inside the arm) stay hidden where they
  * are. Returns the moved vertices' indices and normals, set after the form's own normal passes.
  */
+const SHOULDER_TRUNK_UNDER_CM = 0.06; // (RB) the trunk's skin this far under the shoulder field where the arm's lies on it
 function shoulderFieldPoints(pos, ranges, st, F) {
   if (!F) return null;
   const s = st.s;
@@ -1325,7 +1378,10 @@ function shoulderFieldPoints(pos, ranges, st, F) {
       if (g > 3.5) continue;
       const wd = w * smooth01((g + 2.6) / 1.2);
       if (!(wd > 0)) continue;
-      const q = F.project(p, 0);
+      // (RB) the trunk a hair under the surface, the arm on it: over the top of the deltoid both are
+      // laid onto the same field, and two coincident skins fought in the depth buffer (a light zig-zag
+      // shard on the deltoid and faceted shading at the front of the shoulder, worst with the arm hanging)
+      const q = F.project(p, isTrunk ? -SHOULDER_TRUNK_UNDER_CM * s : 0);
       const n = F.grad(q);
       for (let o = 0; o < 3; o++) pos[3 * i + o] = p[o] + (q[o] - p[o]) * wd;
       out.push([i, n, wd]);
@@ -1654,7 +1710,11 @@ export function makeMannequin(params = {}) {
       // counter as a ledge in a side view; it moves in with it
       const hz = -1.9 * st.s; const hx = 0; // (PN -3.6 -> -3.2: under the slimmer heel; MP -2.5)
       const X = hx * ca + hz * sa + side * st.footX; const Z = -hx * sa + hz * ca - 1.5 * st.s;
-      extras.push({ name: side > 0 ? 'heelR' : 'heelL', material: 'shoe', ...postPart([X, -st.heelCm, Z + 0.25], [X, 1.1 * st.s, Z], 0.28, 0.78, 20) });
+      // (PF) its top runs on 1.3 cm up into the heel (1.1 -> 2.4 cm), its taper kept (0.78 cm where it met
+      // the sole before): the pin ended just at the sole, and its bevelled top rim showed at a 5 cm crop
+      // as a small step where the counter met the stiletto; now the pin simply goes into the shoe
+      const yTopPin = 2.4 * st.s; const rTopPin = 0.28 + (0.78 - 0.28) * (st.heelCm + yTopPin) / (st.heelCm + 1.1 * st.s);
+      extras.push({ name: side > 0 ? 'heelR' : 'heelL', material: 'shoe', ...postPart([X, -st.heelCm, Z + 0.25], [X, yTopPin, Z - 0.25 * (yTopPin - 1.1 * st.s) / (st.heelCm + 1.1 * st.s)], 0.28, rTopPin, 20) });
     }
   }
   if (st.heelCm > 0) liftCm = st.heelCm;

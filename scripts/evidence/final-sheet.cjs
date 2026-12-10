@@ -21,6 +21,8 @@ const want = (k) => !ONLY || ONLY.includes(k);
 const STUDIO = L.SITES.studio.origin;
 const FIELD = ['#D3CDC3', '#BDB6AB'];
 const DSF = 2;
+// the date in the sheet's header: SHEET_DATE (or --date) if given, else today's build date
+const SHEET_DATE = opt.date || process.env.SHEET_DATE || new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 const w = (uid, face = 'side1') => ({ uid, face });
 const errors = [];
 
@@ -200,7 +202,7 @@ header{display:flex;align-items:baseline;gap:24px;margin:0 0 26px}h1{font:500 40
 .img{background:#E9E3D8;border:1px solid #DDD6CA;display:flex;justify-content:center;align-items:center;overflow:hidden;height:var(--h)}
 .img img{display:block;max-width:100%;max-height:100%;object-fit:contain}
 figcaption{padding:8px 2px 0}figcaption b{font-weight:500}figcaption span{color:#5E5953}
-</style></head><body><header><h1>SZUGAR capsule · 12 pieces, 47 garments</h1><p>The 90-second demo and the four sites, as built on feature/hero-puzzleware (5 Dec 2026). Browser method (tailor-hang), clay figure, matte wool crepe.</p></header>
+</style></head><body><header><h1>SZUGAR capsule · 12 pieces, 47 garments</h1><p>The 90-second demo and the four sites, as built on feature/hero-puzzleware (${SHEET_DATE}). Browser method (tailor-hang), clay figure, matte wool crepe.</p></header>
 <div class="grid">${cells}</div></body></html>`;
   const page = await browser.newPage({ viewport: { width: W, height: 1000 }, deviceScaleFactor: 1 });
   await page.setContent(html);

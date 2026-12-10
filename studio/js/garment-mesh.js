@@ -3327,6 +3327,15 @@ const SW_DIP_CM = 0.3; // (UA) the bodice's offset under the cap's seam allowanc
 const SW_DIP_BAND_CM = 1.0; // (UA) ... reached over this band before the cap's cut edge
 const SW_RELAX_STEP = 0.5; // (UA) each relaxation pass moves a vertex this far towards its neighbours' mean
 const SW_CAP_IN_CM = 0.3; // (UA) under the bodice (nearer the figure than this) is never the cap's at the underarm
+// (PO) the cap's cut edge (the armhole seam line a set-in sleeve shows) is smoothed harder than other
+// cut edges: its rows lie 0.8 cm apart down the arm, and where the seam crossed them at a slant the
+// edge kept a step of a row's height wherever its turn passed the default 35-degree corner (the
+// stepped notch at the top of the front seam in the editorial pose, the angular step along the back
+// of the armhole at the stage's back three-quarter). Only the cut edge itself moves (never the hem
+// ring or the vertices where the cut meets it) and Taubin steps keep it from shrinking. Within
+// SW_CAP_EDGE_HEM_KEEP_CM of the zip ring it keeps the default smoothing: there the cut edge runs into
+// the hem's corner over the sleeve's zip roll, and moved it bit a dark nick out of that corner
+const SW_CAP_EDGE_ITERS = 20; const SW_CAP_EDGE_CORNER_DEG = 80; const SW_CAP_EDGE_HEM_KEEP_CM = 1.5;
 /** The cap ring frame at arm parameter t: a smooth turn through the shoulder joint. */
 function swFrame(fit, t, tRoot) {
   const ap = fit.armPath;
@@ -3451,9 +3460,28 @@ function swAlong(F, c, dir, e, rMax) {
  */
 const SW_TRUNK_FROM_CM = 1.0; // (UA) the bodice keeps to the trunk alone from this far above the armpit down
 const SW_TRUNK_BAND_CM = 2.5; // (UA) ... easing in over this band above it
-function swProjectBodice(F, fit, p, e) {
+// (RB) the arm's posed angle from the body (degrees) over which the underarm repairs made for the
+// stage's A-pose come in: none at or below the first (the editorial pose, 9 degrees), in full from
+// the second (the stage's 30, the side-lacing close-up's 26 and 45), on a smooth ramp between
+const SW_STAGE_GATE_DEG = [12, 22];
+/**
+ * (RB) How far the arm hangs out from the body, as the weight (0-1) of the A-pose underarm repairs.
+ * With the arm 30 degrees out the bodice under it keeps to the trunk (swProjectBodice); with the
+ * arm hanging close (the editorial 9 degrees) the trunk-only bodice stood out past the arm, and its
+ * side line bulged into the sleeve's inner edge with a corner a few cm below the armpit (a V-kink
+ * on the Pipacs cards, a dark tick on Pearl): there the shoulder field's own surface (the arm and
+ * the trunk joined) gives the straight side line into the sleeve, as before the close-up round.
+ */
+export function swStageGate(fit) {
+  const d1 = fit && fit.armPath && fit.armPath.d1;
+  if (!d1) return 1;
+  const deg = (Math.asin(clamp(Math.abs(d1[0]), 0, 1)) * 180) / Math.PI;
+  return smooth01((deg - SW_STAGE_GATE_DEG[0]) / (SW_STAGE_GATE_DEG[1] - SW_STAGE_GATE_DEG[0]));
+}
+function swProjectBodice(F, fit, p, e, gate = 1) {
+  if (!(gate > 0)) return F.project(p, e);
   const yT = fit.armpitY + SW_TRUNK_FROM_CM * fit.s;
-  const wOf = (q) => 1 - smooth01((q[1] - yT) / (SW_TRUNK_BAND_CM * fit.s));
+  const wOf = (q) => gate * (1 - smooth01((q[1] - yT) / (SW_TRUNK_BAND_CM * fit.s)));
   if (!(wOf(p) > 0) && p[1] > yT + SW_TRUNK_BAND_CM * fit.s + 2.5) return F.project(p, e);
   // (CU) the same blend with one trunk evaluation per call (it ran the trunk twice and the arm when unused)
   const Gb = (q) => { const w = wOf(q); if (w >= 1) return F.trunk(q); const r = F.gTrunk(q); return lerp(r.g, r.trunk, w); };
@@ -3693,6 +3721,7 @@ function buildBodice(draft, fit, ctx) {
   const SWF = PROOF_CUT && DZ && shoulderStyle === 'cap' && fit.armPath && fit.profile && fit.profile.shoulderField ? fit.profile.shoulderField : null;
   const SWR = SWF ? fit.profile.shoulderRound : null;
   const swRelax = []; const swDip = [];
+  const swGate = SWF ? swStageGate(fit) : 1;
   if (SWF && SWR) {
     for (let i = 0; i < rowsW.length; i++) {
       const y = ys[i];
@@ -3707,12 +3736,16 @@ function buildBodice(draft, fit, ctx) {
         // (inside the arm too: left there, the cut edge down the armhole ran in and out of the arm in steps)
         const w = wy * wx * (1 - smooth01((dA - 3) / 3));
         if (!(w > 0)) continue;
-        const q = swProjectBodice(SWF, fit, p, SW_BODICE_CM);
+        const q = swProjectBodice(SWF, fit, p, SW_BODICE_CM, swGate);
         for (let o = 0; o < 3; o++) row[3 * j + o] = p[o] + (q[o] - p[o]) * w;
         // (UA) near the crease between the arm and the trunk the projected cloth relaxes (below)
-        const pr = SWF.parts(q);
-        const wc = w * (1 - smooth01((Math.abs(pr.trunk - pr.arm) - SW_RELAX_BAND_CM) / 2.5));
-        if (wc > 0.02) swRelax.push([i, j, wc]);
+        // (RB) in the A-pose only (swGate): with the arm hanging close the cloth there lies on the
+        // joined surface, unfolded, and the passes were a tenth of the build for nothing
+        if (swGate > 0) {
+          const pr = SWF.parts(q);
+          const wc = swGate * w * (1 - smooth01((Math.abs(pr.trunk - pr.arm) - SW_RELAX_BAND_CM) / 2.5));
+          if (wc > 0.02) swRelax.push([i, j, wc]);
+        }
         if (w > 0.98) swDip.push([i, j]);
       }
     }
@@ -3727,7 +3760,7 @@ function buildBodice(draft, fit, ctx) {
         for (const jj of [(j + 1) % cols, (j - 1 + cols) % cols]) nb.push([rowsW[i][3 * jj], rowsW[i][3 * jj + 1], rowsW[i][3 * jj + 2]]);
         const r = rowsW[i]; const p = [r[3 * j], r[3 * j + 1], r[3 * j + 2]];
         const m = [0, 1, 2].map((o) => (nb[0][o] + nb[1][o] + nb[2][o] + nb[3][o]) / 4);
-        const q = swProjectBodice(SWF, fit, p.map((v, o) => v + (m[o] - v) * SW_RELAX_STEP * wc), SW_BODICE_CM);
+        const q = swProjectBodice(SWF, fit, p.map((v, o) => v + (m[o] - v) * SW_RELAX_STEP * wc), SW_BODICE_CM, swGate);
         moves.push([i, j, p.map((v, o) => v + (q[o] - v) * wc)]);
       }
       for (const [i, j, q] of moves) for (let o = 0; o < 3; o++) rowsW[i][3 * j + o] = q[o];
@@ -3744,7 +3777,7 @@ function buildBodice(draft, fit, ctx) {
       const sd = swSeamSide(fit, SWF, fit.shoulderPointT + SEAM_PAST_SP_CM, p, tJ);
       const wd = wy * smooth01((sd + SW_CAP_LAP_CM + SW_DIP_BAND_CM) / (SW_DIP_BAND_CM + 0.2));
       if (!(wd > 0)) continue;
-      const q = swProjectBodice(SWF, fit, p, lerp(SW_BODICE_CM, SW_DIP_CM, wd));
+      const q = swProjectBodice(SWF, fit, p, lerp(SW_BODICE_CM, SW_DIP_CM, wd), swGate);
       for (let o = 0; o < 3; o++) r[3 * j + o] = q[o];
     }
   }
@@ -4265,6 +4298,12 @@ function buildBodice(draft, fit, ctx) {
   };
   // (UA) the armpit's hollow, where the bodice and cap cuts cross the crease
   const swUnderarm = (x, y) => y > fit.armpitY - 5 && y < fit.armpitY + 4 && x > 4;
+  // (PO) a cap cut-edge vertex smoothed through the turns past the default corner: not near the zip ring
+  const swCapEdgeFree = (x, y, z) => {
+    const ap = fit.armPath; if (!ap) return true;
+    const t = (Math.abs(x) - ap.shoulder[0]) * ap.d1[0] + (y - ap.shoulder[1]) * ap.d1[1] + (z - ap.shoulder[2]) * ap.d1[2];
+    return t < tJ - SW_CAP_EDGE_HEM_KEEP_CM * fit.s;
+  };
   const fCap = (x, y, z) => {
     let f = neck.f(x, y, z);
     // (capsule proofs) a flush cap is laid back over the shoulder, partly inside the bodice's rings:
@@ -4294,7 +4333,7 @@ function buildBodice(draft, fit, ctx) {
   // the zip: centre front, or centre back for a back-zip design
   const cf = DZ && DZ.closure === 'back-zip' ? 0 : cols / 2;
   const seamPts = rowsW.map((r) => [r[3 * cf], r[3 * cf + 1], r[3 * cf + 2]]).filter((p) => fBodice(p[0], p[1], p[2]) < -0.3);
-  const capR = SWC && LUX ? faceNormalsFix(smoothCutEdges(dropIslands(dropFlipped(clipPart(capPart, fCap), SWF, swUnderarm), 0.04)), SWF, swUnderarm) : clipPart(capPart, fCap);
+  const capR = SWC && LUX ? faceNormalsFix(smoothCutEdges(dropIslands(dropFlipped(clipPart(capPart, fCap), SWF, swUnderarm), 0.04), SW_CAP_EDGE_ITERS, SW_CAP_EDGE_CORNER_DEG, swCapEdgeFree), SWF, swUnderarm) : clipPart(capPart, fCap);
   const capL = mirrorPart(capR);
   const parts = [bodicePart];
   // the reverse face along every open edge (neckline, hem, cut-outs, cut-in armholes)
@@ -4927,7 +4966,7 @@ function weldCoincident(part, where) {
   return part;
 }
 
-function smoothCutEdges(part, iters = 6) {
+function smoothCutEdges(part, iters = 6, cornerDeg = 35, free = null) {
   const P = part.positions; const I = part.indices; const cut = part.cut;
   if (!cut || !I || !I.length) return part;
   const key = (a, b) => (a < b ? a * 4194304 + b : b * 4194304 + a);
@@ -4950,7 +4989,9 @@ function smoothCutEdges(part, iters = 6) {
     const lu = Math.hypot(...u); const lw = Math.hypot(...w);
     if (lu < 1e-6 || lw < 1e-6) continue;
     const cos = (u[0] * w[0] + u[1] * w[1] + u[2] * w[2]) / (lu * lw);
-    if (cos < Math.cos((35 * Math.PI) / 180)) continue; // a corner
+    // (a corner; past the default 35 degrees only where `free` allows the harder smoothing)
+    const lim = cornerDeg > 35 && free && !free(P[3 * v], P[3 * v + 1], P[3 * v + 2]) ? 35 : cornerDeg;
+    if (cos < Math.cos((lim * Math.PI) / 180)) continue;
     vs.push([v, a, b]);
   }
   const step = (f) => {

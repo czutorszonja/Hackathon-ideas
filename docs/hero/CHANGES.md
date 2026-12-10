@@ -256,6 +256,44 @@ The garment judge's fixes on the stage, re-rendered into every still. No test de
 - **Not changed in CE:** no site file, no test, no `standard.js`, `ux.js` or `base.css` copy, no
   `runtime/` file; `deploy/active-origins.json` still `"profile": "local"`.
 
+## Close-up CU2: underarm side line, shoulder and pump (10 Dec 2026)
+
+Round 1 (CU) fixed the 30 degree stage underarm but put a bulge and V-kink in the 9 degree side line
+(the photo pose and the Pipacs sleeve cards). Two regression fixes were judged side by side on a fresh
+like-for-like set (108 views, both poses, plus the Pipacs cards) against the live site and round 1;
+RB won, PO (cap seam polish, built on RB) and PF (pump) were merged on top.
+
+- **Underarm side line (RB):** the bisect found round 1's trunk-only bodice projection alone caused
+  the 9 degree kink: with the arm hanging close the bodice kept to the trunk and stood out past the
+  arm. It now comes in by the posed arm angle (`swStageGate`: none at 12 degrees or less, full from
+  22): at 9 degrees the bodice lies on the joined shoulder field as on the live site, so the side
+  line follows the bust curve again and the Pipacs long, elbow and Camel elbow cards show the
+  straight bodice-to-sleeve edge; at 30 degrees round 1's fixes (no back flap, no front gash) stay.
+- **Bare shoulder (RB):** the zig-zag shard on the deltoid was the trunk and arm skins lying on the
+  same surface and z-fighting; the trunk now lies 0.06 cm under the shoulder field
+  (`SHOULDER_TRUNK_UNDER_CM`), the arm on it. `SHOULDER_RZ` and the garment field are unchanged.
+- **Cap seam line (PO):** the crew cap's cut edge over the bodice is smoothed through turns up to
+  80 degrees (20 passes) except within 1.5 cm of the zip ring: the row-high step at the top of the
+  front seam (photo pose) and the angular step at the back of the armhole (stage, back
+  three-quarter) read as one curve. RA's armpit-clearance pass was tried gated to the stage pose and
+  not kept (no visible change to the Pearl armpit shadow).
+- **Pump (PF):** the counter's top corners are rounded onto the ankle and the back has 14 rows (was
+  8), so the near top line ends without a ledge and the far shoe's counter, seen over the near heel
+  in a two-foot side view (camera parallax), shows as a thin crescent about half the old size; the
+  stiletto runs 1.3 cm up into the heel, so no step shows where the counter meets it.
+- **Still open:** the Ink side cap still reads boxy with square lower corners (lower hem ease was
+  tried and pokes the arm through); the slight tonal step between cap and bodice at the front seam is
+  lighting; a sliver of the far counter remains in the two-foot side close-up.
+- **Tests:** new `underarm-gate.test.mjs` (gate values, 9 vs 30 degree bodice under the arm, trunk
+  under the arm skin over the deltoid) and `cap-seam-edge.test.mjs` (summed seam turns round the
+  armhole in both poses); `pump.test.mjs` gains 4 (left/right mirror, top line turn steps, side-view
+  standoff, stiletto top inside the shoe). No test deleted or weakened; `npm test` 951 tests, 950
+  pass, 1 skipped (was 941).
+- **Images:** hero stills, How it works, the 47 grid, flats, the six looks and the Pipacs / Kavics
+  piece cards re-rendered under the same names; `stills.json` byte counts and `IMAGES.md` refreshed.
+- **Evidence:** `scripts/evidence/final-sheet.cjs` takes its header date from `SHEET_DATE` (or
+  `--date`), else the build date.
+
 ## Close-up CU: underarm, cap, pump and wrist (9 Dec 2026)
 
 Three close-up attempts judged side by side (base | UA | UB, 74 shots each, stage and still pose);

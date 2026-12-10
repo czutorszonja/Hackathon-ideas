@@ -106,3 +106,83 @@ test("the counter's top lies on the Achilles: no collar standing off the leg at 
     assert.ok(leg.zBack - zTop >= 0, `${b.heightCm}: the counter's top is inside the leg`);
   }
 });
+
+// (PF) In a side view with both feet in frame the far shoe's counter showed above the near one's top line
+// as a grey shard. The shoes are exact mirror images (this test), so the shard is the far counter seen
+// from the close-up camera's 3.4 degree rise (16.4 cm between the feet: 1 cm higher); it is gone at eye
+// level. What the pump owns is kept here: no left/right asymmetry, a back turned in enough rows that
+// its outline reads as a curve, and a stiletto that runs up into the heel instead of ending on its sole.
+test("the left pump and stiletto are the right ones mirrored exactly", () => {
+  for (const b of BODIES) {
+    const geo = makeMannequin(b);
+    for (const [r, l] of [["pumpR", "pumpL"], ["heelR", "heelL"]]) {
+      const R = extra(geo, r).positions; const L = extra(geo, l).positions;
+      assert.equal(R.length, L.length, `${b.heightCm}: ${r} and ${l} have as many points`);
+      // as point sets (the stiletto's rings start at another angle on each side)
+      const key = (x, y, z) => `${x.toFixed(6)},${y.toFixed(6)},${z.toFixed(6)}`;
+      const set = new Set(); for (let i = 0; i < R.length; i += 3) set.add(key(-R[i], R[i + 1], R[i + 2]));
+      let missing = 0; for (let i = 0; i < L.length; i += 3) if (!set.has(key(L[i], L[i + 1], L[i + 2]))) missing++;
+      assert.equal(missing, 0, `${b.heightCm}: ${missing} points of ${l} are not ${r}'s mirrored`);
+      let worst = 0;
+      if (r === "pumpR") for (let i = 0; i < R.length; i += 3) worst = Math.max(worst, Math.abs(R[i] + L[i]), Math.abs(R[i + 1] - L[i + 1]), Math.abs(R[i + 2] - L[i + 2]));
+      assert.ok(worst < 1e-9, `${b.heightCm}: ${l} differs from ${r} mirrored by ${worst} cm`);
+    }
+  }
+});
+
+test("the counter's top line turns round the back in small steps (no facets)", () => {
+  for (const b of BODIES) {
+    const geo = makeMannequin(b);
+    const P = extra(geo, "pumpR").positions;
+    let yTop = -Infinity; for (let i = 1; i < P.length; i += 3) yTop = Math.max(yTop, P[i]);
+    const leg = legAt(geo, yTop);
+    // the top line behind the leg's centre, in plan, ordered by its angle round the leg's centre line
+    const pts = topEdge(extra(geo, "pumpR")).filter((p) => p[1] > yTop - 0.05 && p[2] < leg.zBack + 1.5);
+    const cz = leg.zBack + 2.5;
+    const uniq = [];
+    for (const p of pts.map((q) => [Math.atan2(q[2] - cz, q[0] - leg.cx), q[0], q[2]]).sort((a, c) => a[0] - c[0])) {
+      if (!uniq.length || Math.hypot(p[1] - uniq[uniq.length - 1][1], p[2] - uniq[uniq.length - 1][2]) > 1e-4) uniq.push(p);
+    }
+    assert.ok(uniq.length >= 20, `${b.heightCm}: ${uniq.length} points round the back of the top line`);
+    let worst = 0;
+    for (let i = 1; i < uniq.length - 1; i++) {
+      const a = Math.atan2(uniq[i][2] - uniq[i - 1][2], uniq[i][1] - uniq[i - 1][1]);
+      const c = Math.atan2(uniq[i + 1][2] - uniq[i][2], uniq[i + 1][1] - uniq[i][1]);
+      let d = Math.abs(c - a); if (d > Math.PI) d = 2 * Math.PI - d;
+      worst = Math.max(worst, (d * 180) / Math.PI);
+    }
+    assert.ok(worst <= 9, `${b.heightCm}: the top line turns ${worst.toFixed(1)} degrees at one point round the back`);
+  }
+});
+
+test("the stiletto runs up into the heel: its top is hidden in the shoe, not a rim on the sole", () => {
+  for (const b of BODIES) {
+    const geo = makeMannequin(b);
+    const H = extra(geo, "heelR").positions; const S = extra(geo, "pumpR").positions;
+    let yTop = -Infinity; for (let i = 1; i < H.length; i += 3) yTop = Math.max(yTop, H[i]);
+    // every point of the pin's top rings stands well above the shell's underside there (the lowest
+    // shell point within 0.3 cm of it); at fce2501 the bevelled top rim's back stood 0.5 cm above it
+    let worst = Infinity;
+    for (let i = 0; i < H.length; i += 3) {
+      if (H[i + 1] < yTop - 0.15) continue;
+      let sole = Infinity;
+      for (let j = 0; j < S.length; j += 3) if (Math.hypot(S[j] - H[i], S[j + 2] - H[i + 2]) < 0.3) sole = Math.min(sole, S[j + 1]);
+      assert.ok(Number.isFinite(sole), `${b.heightCm}: the shell lies over the pin's top`);
+      worst = Math.min(worst, H[i + 1] - sole);
+    }
+    assert.ok(worst >= 1.0, `${b.heightCm}: the pin's top rim stands only ${worst.toFixed(2)} cm above the sole over it`);
+  }
+});
+
+// (PF) the top line's back corners are rounded onto the ankle: in a side view (the toe-out turns the
+// outer corner to the back) the top line ended 0.44-0.51 cm behind the Achilles line in a ledge
+test("in a side view the counter's top line ends close on the Achilles line (no ledge behind it)", () => {
+  for (const b of BODIES) {
+    const geo = makeMannequin(b);
+    const P = extra(geo, "pumpR").positions;
+    let yTop = -Infinity; for (let i = 1; i < P.length; i += 3) yTop = Math.max(yTop, P[i]);
+    const leg = legAt(geo, yTop);
+    let zTop = Infinity; for (let i = 0; i < P.length; i += 3) if (P[i + 1] > yTop - 0.15) zTop = Math.min(zTop, P[i + 2]);
+    assert.ok(leg.zBack - zTop <= 0.42, `${b.heightCm}: the top line ends ${(leg.zBack - zTop).toFixed(2)} cm behind the Achilles line`);
+  }
+});
