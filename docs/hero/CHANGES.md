@@ -256,6 +256,61 @@ The garment judge's fixes on the stage, re-rendered into every still. No test de
 - **Not changed in CE:** no site file, no test, no `standard.js`, `ux.js` or `base.css` copy, no
   `runtime/` file; `deploy/active-origins.json` still `"profile": "local"`.
 
+## Close-up 3, repair 1: underarm slot, front cap seam and back sliver (10 Dec 2026)
+
+The first verifier pass on close-up 3 (`9eb124b`) found three things worse than the live site
+(`bb86c66`). Each is fixed at the root and checked on like-for-like renders (rows bb86c66 | 9eb124b |
+this, 402 stage and 402 editorial shots).
+
+- **Slot and dark wedge under the sleeve's zip (30 degrees, every sleeved wear, front and -15):**
+  two things. The sleeve join's pull (1.5 cm, hung at the underarm seam) hung into the gap between
+  the arm and the trunk below the tape, and from the front showed as a dark wedge (its back face)
+  with a light rim. And the bodice's side under the arm, kept to the trunk since round 1 (against
+  the folds and tabs at the armhole) and eased into the drafted bodice over 6 cm (against the
+  Pieces-apart V-kink), stood in from the sleeve, so a slot of background opened from right under
+  the tape where the live site's bodice met the sleeve. The sleeve join's pull is now 0.9 cm (it ends
+  on the tape's own underarm), and with a sleeve zipped on, in the A-pose, the bodice's side reaches
+  out to the sleeve over 6 cm below the armpit: each vertex near the arm moves across towards it by
+  0.9 of its distance past 0.6 cm off the arm, fading out smoothly down the band and away from the
+  arm. Still on the trunk's side of the crease: no fold, no tab at the armhole, no corner in the side
+  line in Pieces apart. Crew alone and the photo pose are unchanged.
+- **Grey hairline down the front cap seam (9 degrees, Pearl, front three-quarter; a tick on the
+  Tee + mini hero still):** round 1 rounded the shoulder more sharply over the front and back of the
+  arm (4.5 cm instead of 5.5) for the drawn figure and for the shoulder field the crew top is wrapped
+  onto. On the sharper field the cap's edge (0.06 cm over the bodice) and the bodice under it crossed
+  between their chords and the bodice's cut edge showed through for 2 cm down the seam. The field
+  keeps the live site's 5.5 cm (`SHOULDER_FIELD_RZ`); the drawn figure keeps 4.5. That alone left a
+  shorter grey tick at the top of both front cap seams (and a grey streak in the 5 cm shoulder-top
+  close-ups): the held cap vertices relax towards their neighbours (round 1, against the shards in
+  the crease), the root ring's among them, and the lid that closes the root ring is built from it
+  after that. Relaxed 0.5-1.8 cm down the shoulder, the root ring took the lid's rim out of the region
+  the cut takes off; 28 lid vertices 1-2.5 cm inside the shoulder were kept on each cap and the cap's
+  cut edge ran down to them under the bodice. The root ring is no longer relaxed (the rings below it
+  still are). The A-pose cap is unchanged (its triangles are identical).
+- **Dark sliver past a Pearl sleeve's back edge (9 degrees, back, Ink crew and Pearl elbow):** round
+  1's close join (0.5 to 0.62 cm of ease where the sleeve zips onto the cap, against 1.21 on the live
+  site) slimmed the sleeve's first 10 cm, which blend to the cap's join row, and the Ink bodice showed
+  past the sleeve's back edge. With a sleeve zipped on, in the photo pose, the join has the live site's
+  ease again, easing to the close join by the A-pose; crew alone keeps the close join in both poses.
+  The zip tape's top edge in the mixed wears stays as straight as on the live site or straighter.
+- **Kept:** the 30 degree underarm with crew alone (no skin, gash or flap at any yaw), the curled
+  pump tab, the Pieces-apart side line (no V-kink, no dark tab), the 9 degree underarm and side line,
+  the waistcoat armhole, the bare shoulder, the back pinhole.
+- **Tests:** new `closeup3-repair1.test.mjs` (9): the sleeve join's pull ends within 1.25 cm of the
+  tape (sleeved, 9 and 30 degrees), the join's ease (the live site's with a sleeve on in the photo
+  pose, the close join otherwise), the shoulder field's rounding against the drawn figure's, the
+  bodice's side reaching out to the sleeve in the A-pose (crew alone and the photo pose unchanged),
+  and no kept cap vertex under the bodice over the shoulder (9 and 30 degrees); the first seven and
+  the 30 degree one fail on `9eb124b`, the 9 degree one on this repair without the root-ring change.
+  `closeup3-underarm-lap.test.mjs`: the 9 degree mixed-wear check now looks at the regular columns
+  short of 100 degrees (the wider photo-pose join moves the corner where the armhole cut meets the
+  zip in from 120), and allows the row to rise smoothly to 0.07 cm off the sleeve's top there: the
+  row is now the live site's to 0.002 cm, so this check no longer tells `fdd567b` apart; two new
+  checks keep the CU3 no-step guard on the close join at 20 and 30 degrees (both fail on `fdd567b`).
+  No test deleted.
+- **Images:** hero stills, How it works, the 47 grid, flats, the six looks and the Pipacs / Kavics
+  piece cards re-rendered under the same names; `stills.json` byte counts and `IMAGES.md` refreshed.
+
 ## Close-up CU3: underarm lap and zip tape (10 Dec 2026)
 
 The third verifier pass found two things on repair 2 (`fdd567b`) worse than the live site

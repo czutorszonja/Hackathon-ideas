@@ -3349,6 +3349,13 @@ const SW_SEAM_RAMP_CM = 1.0; // past the seam (cm of seam t) the cap starts to o
 // (UA) 0.5-0.62, was 0.7-1.25: at the drafted 0.87 the cap's hem stood off the arm all round and,
 // with the walls above it, the side view read as a squared box; a fitted tee's sleeve hem lies close
 const SW_JOIN_MIN_CM = 0.5; const SW_JOIN_MAX_CM = 0.62;
+// (CU3 repair 1) ... but with a sleeve zipped on, in the photo pose (the arm hanging close, swStageGate
+// 0), the join keeps the live site's 0.7-1.25 (bb86c66), easing to the close hem by the stage pose.
+// At the close hem the sleeve's first 10 cm (held to the cap's join ring + 0.2 cm) were 0.4-0.6 cm
+// slimmer than the drafted sleeve, and from behind (back three-quarter) the bodice's side showed past
+// the sleeve's back edge: a dark sliver of Ink beside a Pearl sleeve. The sleeve covers the cap's hem
+// there, so the close hem's gain (the crew alone's side view) does not apply
+const SW_JOIN_SLEEVED_MIN_CM = 0.7; const SW_JOIN_SLEEVED_MAX_CM = 1.25;
 const SW_TURN_CM = 7.5; // the rings turn from the root's plane to the arm's over these cm from the root
 const SW_ARMHOLE_UNDER_CM = 0.2; // down the armhole the bodice runs this far past the arm/trunk crease, under the cap
 const SW_CAP_LAP_CM = 0.55; // the cap runs this far onto the bodice's side of the seam, over the bodice
@@ -3509,6 +3516,10 @@ const SW_STAGE_GATE_DEG = [12, 22];
 // (CU2 repair 2) in the A-pose the wrap below the armpit eases back into the drafted bodice over
 // this much more (cm), 6 cm in all (2.5 cm with the arm hanging close, as before)
 const SW_STAGE_BAND_CM = 3.5;
+// (CU3 repair 1) with a sleeve zipped on, in the A-pose, the bodice's side under the arm reaches out
+// to the sleeve (buildBodice): over this band below the armpit (cm), starting this far under it, by
+// this share of its distance past this much off the arm's skin
+const SW_REACH_CM = 6; const SW_REACH_TOP_CM = 0.3; const SW_REACH_K = 0.9; const SW_REACH_OFF_CM = 0.6;
 /**
  * (RB) How far the arm hangs out from the body, as the weight (0-1) of the A-pose underarm repairs.
  * With the arm 30 degrees out the bodice under it keeps to the trunk (swProjectBodice); with the
@@ -3882,6 +3893,35 @@ function buildBodice(draft, fit, ctx) {
       }
       for (const [i, j, q] of moves) for (let o = 0; o < 3; o++) rowsW[i][3 * j + o] = q[o];
     }
+    // (CU3 repair 1) With a sleeve zipped on, in the A-pose, the bodice's side reaches out to the
+    // sleeve under the arm. Kept to the trunk there (round 1, against the folds and tabs at the
+    // armhole), and its side line eased into the drafted bodice over 6 cm (CU2 repair 2, against the
+    // V-kink), the bodice's side under the armpit stood in from the arm, and from the front a slot
+    // of background opened between the sleeve and the bodice from right below the zip tape, where
+    // the live site's bodice (bb86c66) bridged the crease onto the arm and met the sleeve. Each bodice
+    // vertex near the arm, from just under the armpit down SW_REACH_CM, now moves across towards
+    // the arm (horizontally, along the arm's own distance) by SW_REACH_K of its distance past
+    // SW_REACH_OFF_CM off the arm's skin, fading out smoothly down the band and with distance from the
+    // arm: a smooth fullness under the arm, no fold (the cloth still lies on the trunk's side of the
+    // crease) and no corner in the side line. Crew alone (no sleeve, the arm's skin there) is unchanged.
+    if (ctx.hasSleeves && swGate > 0) {
+      const L = SW_REACH_CM * fit.s; const yR = fit.armpitY - SW_REACH_TOP_CM * fit.s; const off = SW_REACH_OFF_CM * fit.s; const Hh = 0.05;
+      for (let i = 0; i < rowsW.length; i++) {
+        const y = ys[i];
+        const fy = swGate * (1 - smooth01((yR - y) / L)) * (1 - smooth01((y - yR) / (0.75 * fit.s)));
+        if (!(fy > 0)) continue;
+        const row = rowsW[i];
+        for (let j = 0; j < cols; j++) {
+          const p = [row[3 * j], row[3 * j + 1], row[3 * j + 2]];
+          const dA = SWF.parts(p).arm;
+          const wa = 1 - smooth01((dA - 2.5 * fit.s) / (2.5 * fit.s));
+          if (!(wa > 0) || !(dA > off)) continue;
+          const gx = (SWF.parts([p[0] + Hh, p[1], p[2]]).arm - dA) / Hh; const gz = (SWF.parts([p[0], p[1], p[2] + Hh]).arm - dA) / Hh;
+          const l = Math.hypot(gx, gz) || 1; const m = (dA - off) * SW_REACH_K * fy * wa;
+          row[3 * j] = p[0] - (gx / l) * m; row[3 * j + 2] = p[2] - (gz / l) * m;
+        }
+      }
+    }
     // (CU2 repair) No dip under the cap's seam allowance. Round 1 (UA) eased the bodice in to 0.3 cm
     // there so the cap's edge lay clear over it (against the ragged pockets at the top of the front
     // seam), but the 0.18 cm step it left under the cap's cut edge read as a dark notch where the seam
@@ -3995,7 +4035,8 @@ function buildBodice(draft, fit, ctx) {
   const SWFC = SWC ? swCapField(SWF, fit, swGate) : null;
   if (SWC) {
     const kJ0 = fit.armAt(tJ);
-    const eJ = clamp((J - ellipsePerim(kJ0.a, kJ0.b)) / TAU, SW_JOIN_MIN_CM, SW_JOIN_MAX_CM);
+    const eJ0 = (J - ellipsePerim(kJ0.a, kJ0.b)) / TAU;
+    const eJ = ctx.hasSleeves ? lerp(clamp(eJ0, SW_JOIN_SLEEVED_MIN_CM, SW_JOIN_SLEEVED_MAX_CM), clamp(eJ0, SW_JOIN_MIN_CM, SW_JOIN_MAX_CM), swGate) : clamp(eJ0, SW_JOIN_MIN_CM, SW_JOIN_MAX_CM);
     const tS1 = tSeam + SW_SEAM_RAMP_CM;
     // just over the bodice at the seam, opening down the arm to the join's ease. The cap is cut at
     // its seam allowance (SW_CAP_LAP_CM onto the bodice's side of the seam) and lies over the bodice
@@ -4143,6 +4184,13 @@ function buildBodice(draft, fit, ctx) {
       for (let it = 0; it < SW_HOLD_RELAX_ITERS; it++) {
         const moves = [];
         for (const [i, j, e, w, FR] of swHeld) {
+          // (CU3 repair 1) never the root ring's: the lid below is built from it after these passes,
+          // and the held root vertices relaxed 0.5-1.8 cm down the front and back of the shoulder towards
+          // the next ring took the lid's rim with them out of the region the cut takes off. The lid's
+          // vertices, 1-2.5 cm inside the shoulder, were kept, and the cap's cut edge ran down to them
+          // under the bodice: the bodice's edge showed through as a grey tick at the top of the front
+          // cap seam (photo pose, front three-quarter; bb86c66 has none)
+          if (i === DOME) continue;
           const row = capRows[i]; const p = [row[3 * j], row[3 * j + 1], row[3 * j + 2]];
           const nb = [];
           for (const [a, b] of [[i - 1, j], [i + 1, j], [i, (j + 1) % capCols], [i, (j - 1 + capCols) % capCols]]) {
@@ -5989,6 +6037,12 @@ const ZIP_TOOTH_EVEN = 0.75; // (CU3) the teeth's even strength (the old beat's 
 const ZIP_TONE_L = 6;        // the tape is this many L* off the face (darker on Pearl / Camel, lighter on Ink)
 const ZIP_STEP_CM = 0.14;    // tape samples along the ring
 const PULL_W_CM = 0.85; const PULL_H_CM = 1.5; const PULL_LIFT_CM = 0.16;
+// (CU3 repair 1) the sleeve join's pull, at the underarm, is shorter (0.9 cm): it hangs on the
+// sleeve's inside face, toward the body, and with the arm out (the stage's 30 degrees) the 1.5 cm
+// pull reached down past the bodice's side into the gap that opens between the arm and the trunk,
+// seen edge-on from the front as a dark wedge with a light rim beside the sleeve (the live site's
+// fuller underarm hid it). At 0.9 cm it stays up in the underarm, behind the bodice's side
+const PULL_H_SLEEVE_CM = 0.9;
 const LACE_CORD_R = 0.07; // (CFA, was 0.09) the lacing cord's radius
 const TAB_FROM_SEAM_CM = -1.5; // (CFA, was -2.5) the tab starts nearer the side seam: past it the nub stood out of the silhouette
 const TAB_H_CM = 2.0; const TAB_LIFT_CM = 0.22; const TAB_BELOW_WAIST_CM = 2.45; const TAB_UNDER_HEM_CM = 0.3; // (CFA TAB_H 1.6 -> 2.0)
@@ -6131,17 +6185,17 @@ function zipTape(ring, skip = null) {
 }
 
 /** A small flat self-covered pull hanging from the tape at sample q (a rounded plate with a rim). */
-function zipPull(q, sink) {
+function zipPull(q, sink, hCm = PULL_H_CM) {
   const N = q.n;
   const dn = q.down[0] * N[0] + q.down[1] * N[1] + q.down[2] * N[2];
   const A = norm3([q.down[0] - dn * N[0], q.down[1] - dn * N[1], q.down[2] - dn * N[2]]);
   const T = norm3(cross(N, A));
-  const c = [0, 1, 2].map((o) => q.p[o] + A[o] * (ZIP_TAPE_CM * 0.25 + PULL_H_CM * 0.5));
+  const c = [0, 1, 2].map((o) => q.p[o] + A[o] * (ZIP_TAPE_CM * 0.25 + hCm * 0.5));
   const base = sink.pos.length / 3; const K = 18;
   const ringAt = (lift, k, s) => {
     const a = (k / K) * TAU; const cs = Math.cos(a); const sn = Math.sin(a);
     const e = 4; // a rounded rectangle (superellipse)
-    const rx = (PULL_W_CM / 2) * s * Math.sign(cs) * Math.pow(Math.abs(cs), 2 / e); const ry = (PULL_H_CM / 2) * s * Math.sign(sn) * Math.pow(Math.abs(sn), 2 / e);
+    const rx = (PULL_W_CM / 2) * s * Math.sign(cs) * Math.pow(Math.abs(cs), 2 / e); const ry = (hCm / 2) * s * Math.sign(sn) * Math.pow(Math.abs(sn), 2 / e);
     return [0, 1, 2].map((o) => c[o] + T[o] * rx + A[o] * ry + N[o] * lift);
   };
   sink.pos.push(...c.map((v, o) => v + N[o] * (PULL_LIFT_CM + 0.03))); sink.nrm.push(...N); sink.uv.push(0, 0);
@@ -6372,13 +6426,13 @@ function capsuleFinish(built, fit, ctx) {
     }
     if (sleeve) sleeve.puzzle.rolls = (sleeve.mesh.grids || []).filter((g) => g.name === 'hem-roll').length;
     // ---- zip tapes and pulls at every worn join (never hidden) ----
-    const tapeOn = (ext, join, rings, pullPick, skip = null) => {
+    const tapeOn = (ext, join, rings, pullPick, skip = null, pullCm = PULL_H_CM) => {
       const parts = []; const copy = newSink();
       for (const ring of rings) {
         const t = zipTape(ring, skip);
         const sink = { pos: t.pos.slice(), nrm: t.nrm.slice(), uv: t.uv.slice(), idx: t.idx.slice() };
         const q = pullPick(t.samples);
-        if (q) { zipPull(q, sink); ext.puzzle.pulls++; }
+        if (q) { zipPull(q, sink, pullCm); ext.puzzle.pulls++; }
         parts.push(sinkPart(sink));
         // the K7 copy: the same tape, 0.03 cm proud, for a highlight or a tinted overlay
         const base = copy.pos.length / 3;
@@ -6394,7 +6448,7 @@ function capsuleFinish(built, fit, ctx) {
     // at the underarm (the ring's seam column)
     if (sleeve && bodice) {
       const rings = (sleeve.mesh.grids || []).filter((g) => g.name === 'sleeve-right').map((g) => gridRing(sleeve.mesh, g, 0, 1));
-      tapeOn(sleeve, 'sleeve', rings, (S) => S.find((q) => q.j === 0) || S[0]);
+      tapeOn(sleeve, 'sleeve', rings, (S) => S.find((q) => q.j === 0) || S[0], null, PULL_H_SLEEVE_CM);
     }
     // the skirt-length join (36 cm): the mini's last row; the pull at the left side seam (+x)
     if (sl && skb) {
