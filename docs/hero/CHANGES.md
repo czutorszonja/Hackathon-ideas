@@ -256,6 +256,43 @@ The garment judge's fixes on the stage, re-rendered into every still. No test de
 - **Not changed in CE:** no site file, no test, no `standard.js`, `ux.js` or `base.css` copy, no
   `runtime/` file; `deploy/active-origins.json` still `"profile": "local"`.
 
+## Close-up 3, repair 2: the hairline on the sleeve cards (11 Dec 2026)
+
+The second verifier pass on repair 1 (`742365b`) found one thing worse than the live site
+(`bb86c66`): on the Pipacs sleeve cards (the crew top in the photo pose, yaw 0), a light vertical
+hairline 20-25 px long at 800 px on the wearer-right front of the cap, just below the shoulder line,
+on Ink and on Pearl (skin-tinted), where the live site has a 2 px dot. Fixed at the root and checked
+on like-for-like renders (rows bb86c66 | 742365b | this; 402 stage and 402 editorial shots against
+`742365b`).
+
+- **Cause:** not a crack. The cloth there is whole (no open edge within 40 px, every sample covered
+  when drawn alone) and lies 0.4-0.9 cm over the skin. Every still and card is drawn by Chromium's
+  software rasteriser (SwiftShader) with 4x multisampling, which takes each sample's depth from the
+  pixel's centre. On the steep top of the shoulder, a skin triangle's plane, carried to the centre,
+  came out nearer than the cloth for one sample in four down one pixel column, so the skin showed
+  through as a hairline (on the GPU's own per-sample depth, and drawn without multisampling or at
+  twice the size, nothing shows). The live site's dot and the faint dotted line down the front cap
+  seam in the 9 degree close-ups were the same thing. It does not depend on the depth range (the
+  camera's near plane from 5 to 100 cm changes nothing) or on draw order.
+- **Fix:** the figure's depth is pushed back by one pixel of its own depth slope
+  (`polygonOffsetFactor` 1, no constant units; `FIG_DEPTH_SLOPE` in `preview3d.js`, set with the
+  figure's shader so the gallery figure keeps it). Measured: the hairline goes from 0.5 (the samples
+  lie 0.375 px off the centre); 1 leaves a margin. Cloth over cloth is untouched; only where the cloth
+  and the skin lie within a pixel's depth of each other can the order change, to the cloth. On the
+  cards the live site's dot and the small dark nub at the shoulder line go too.
+- **Kept:** the 30 degree underarm (crew alone and sleeved, f0, m15, f20, f35, front55, back120,
+  back145) and the Pieces-apart side line are the same as `742365b` (Pieces apart pixel-identical;
+  the junction close-ups differ in at most 18 pixels, the torso shots in at most 39, all along the
+  arm's outline); the 9 degree underarm, side line and
+  zip-tape edge, the back sliver, the pump, the waistcoat armhole and the bare shoulder differ only
+  along the arm's and shoulder's outline over cloth, by one pixel.
+- **Tests:** new `closeup3-repair2.test.mjs` (4): the figure's material carries the depth slope, and
+  in the card pose (Ink crew + mini, Pearl crew + mini, Ink crew + Pearl long sleeves) no vertical
+  hairline over 3 px in the box round the wearer-right front cap. All four fail on `742365b` (runs of
+  7-8 px). No test deleted or weakened.
+- **Images:** hero stills, How it works, the 47 grid, flats, the six looks and the Pipacs / Kavics
+  piece cards re-rendered under the same names; `stills.json` byte counts and `IMAGES.md` refreshed.
+
 ## Close-up 3, repair 1: underarm slot, front cap seam and back sliver (10 Dec 2026)
 
 The first verifier pass on close-up 3 (`9eb124b`) found three things worse than the live site

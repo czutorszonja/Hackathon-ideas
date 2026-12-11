@@ -800,7 +800,18 @@ const FIG_BOUNCE = 0.3; // (FU1A) the up-bounce on the figure's downward faces, 
 // (FU2A) the head's lowest diffuse light, as a share of its albedo (the lit neck's level): under the
 // jaw and at the back of the head the light is raised to it, so the head reads one even clay tone
 const FIG_HEAD_MIN = 1.12;
+// (CU3 repair 2) the figure's depth is pushed back by this share of its own depth slope (one pixel's
+// worth: glPolygonOffset factor, no constant units). A multisampled software rasteriser (SwiftShader,
+// which draws every still and card here, and Chrome's own fallback where the GPU is blocked) takes
+// each sample's depth from the pixel's centre, so on the steep top of the shoulder the skin, 0.4-0.9
+// cm under the cloth, won one of the four samples in a pixel column wherever a skin triangle's plane
+// ran nearer at the centre than at the sample: a 1-2 px light (skin-tinted) tick down the cap of the
+// crew top in the card pose (Pipacs cards, wearer-right front cap). Measured: gone from 0.5 (the
+// samples lie 0.375 px off centre); 1 leaves a margin. Cloth over cloth is untouched; only where the
+// cloth and the skin lie within a pixel's depth of each other can the order change, to the cloth
+const FIG_DEPTH_SLOPE = 1;
 function figureShader(mat) {
+  mat.polygonOffset = true; mat.polygonOffsetFactor = FIG_DEPTH_SLOPE; mat.polygonOffsetUnits = 0;
   mat.defines = { ...(mat.defines || {}), SZ_FIG_AO: '', SZ_GESSO: '', FIG_BOUNCE: FIG_BOUNCE.toFixed(3), FIG_HEAD_MIN: FIG_HEAD_MIN.toFixed(3) };
   mat.onBeforeCompile = (shader) => {
     shader.vertexShader = shader.vertexShader
