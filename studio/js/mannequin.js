@@ -1160,6 +1160,12 @@ const SHOULDER_ROUND_R = 7;
 // (UA) 4.5, was 5.5: at 5.5 the line held the deltoid's top flat across the arm's depth and let go
 // at its front and back in a tight corner, and the cap over it read as a squared box in side views
 const SHOULDER_RZ = 4.5;
+// (CU3 repair 1) ... but the shoulder field the crew top is wrapped onto keeps the live site's 5.5
+// (bb86c66): at 4.5 the field curved more sharply over the front of the shoulder, the cap's edge
+// (0.06 cm over the bodice) and the bodice under it crossed between their chords, and the bodice's
+// cut edge under the cap showed through as a grey hairline 2 cm down the front cap seam (photo pose,
+// front three-quarter; a grey tick on the Tee + mini hero still). The drawn form keeps 4.5.
+const SHOULDER_FIELD_RZ = 5.5;
 export function shoulderRoundOf(clearance, st) {
   const ap = st && st.armPath;
   if (!ap || typeof clearance !== 'function') return null;
@@ -1295,11 +1301,11 @@ function shoulderFieldOf(sr, st, torsoSectionAt, armAt, armParamOf) {
     const d = round2(ax, y);
     return below <= -1.5 * s ? d : d + (-8 - d) * smooth01((below + 1.5 * s) / (4.5 * s));
   };
-  // the line drops away front and back of the arm like the deltoid under it (SHOULDER_RZ over the
+  // the line drops away front and back of the arm like the deltoid under it (SHOULDER_FIELD_RZ over the
   // arm), the ellipse widening towards the neck so the top of the chest and back is never carved
   const z0 = st.armPath.shoulder[2];
   const drop = (z, ax) => {
-    const Rz = (SHOULDER_RZ + (14 - SHOULDER_RZ) * (1 - smooth01((ax - 9 * s) / Math.max(1, C[0] - 9 * s)))) * s;
+    const Rz = (SHOULDER_FIELD_RZ + (14 - SHOULDER_FIELD_RZ) * (1 - smooth01((ax - 9 * s) / Math.max(1, C[0] - 9 * s)))) * s;
     // (an ellipse to 0.8 of its half-depth, then on along its tangent: no kink where it stops)
     const dz = Math.abs(z - z0); const d0 = 0.8 * Rz; const e0 = Rz - Math.sqrt(Rz * Rz - Math.min(dz, d0) ** 2);
     return dz <= d0 ? e0 : e0 + (4 / 3) * (dz - d0);

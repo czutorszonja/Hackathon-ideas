@@ -117,7 +117,14 @@ test("editorial pose (9 degrees), mixed colours: the cap's row over the zip stan
   // a step: a column out of line with its two neighbours (second difference down the ring of regular
   // columns, 6-9 degrees apart, short of the corners where the armhole cut meets the zip)
   // fdd567b: 0.041 between 0.021 and 0.010 cm at the inner underarm (0.051), the pixel step on the tape
-  const R = rows.filter(([a]) => Math.abs(a) < (2 * Math.PI) / 3);
+  // (CU3 repair 1) with a sleeve zipped on, the photo-pose join has the live site's ease again (bb86c66,
+  // to close the dark sliver past a Pearl sleeve's back edge): the cap's row now rises smoothly towards
+  // the two corners, from -0.02 cm over the top of the arm to about 0.06 cm 95 degrees round, as on
+  // bb86c66, and the corner region where the armhole cut meets the zip starts at about 100 degrees
+  // (it was 120 with the close join). The rendered tape edge in the mixed wear is straighter than on
+  // bb86c66 (0.5-0.6 px off a straight line against 1.9-3.0 px). So: no step across the regular
+  // columns short of 100 degrees, and the row stays within 0.07 cm of the sleeve's top there.
+  const R = rows.filter(([a]) => Math.abs(a) < (100 * Math.PI) / 180);
   let worst = 0;
   for (let i = 1; i < R.length - 1; i++) {
     const g0 = R[i][0] - R[i - 1][0]; const g1 = R[i + 1][0] - R[i][0];
@@ -126,5 +133,23 @@ test("editorial pose (9 degrees), mixed colours: the cap's row over the zip stan
     worst = Math.max(worst, Math.abs(R[i - 1][1] - 2 * R[i][1] + R[i + 1][1]));
   }
   assert.ok(worst < 0.02, `largest step between neighbouring columns ${worst.toFixed(3)} cm`);
-  for (const [, d] of R) assert.ok(d > -0.03 && d < 0.03, `stands ${d.toFixed(3)} cm off the sleeve's top`);
+  for (const [, d] of R) assert.ok(d > -0.03 && d < 0.07, `stands ${d.toFixed(3)} cm off the sleeve's top`);
 });
+
+// (CU3 repair 1) the close join, where it is still used with a sleeve on (towards and at the stage
+// pose): the CU3 smoothing guard, across the regular columns short of the corners at 120 degrees
+// fdd567b: 0.030 cm at 20 degrees and 0.025 at 30 degrees, at the inner underarm; now 0.002 or less
+for (const deg of [20, 30]) {
+  test(`${deg} degrees, mixed colours (the close join): the cap's row over the zip has no step over the tape`, () => {
+    const R = hemProud(outfit(WEARS["Ink crew + Pearl elbow"], deg)).filter(([a]) => Math.abs(a) < (2 * Math.PI) / 3);
+    assert.ok(R.length > 20, `cap vertices just over the zip (${R.length})`);
+    let worst = 0;
+    for (let i = 1; i < R.length - 1; i++) {
+      const g0 = R[i][0] - R[i - 1][0]; const g1 = R[i + 1][0] - R[i][0];
+      const reg = (g) => g > (5 * Math.PI) / 180 && g < (9 * Math.PI) / 180;
+      if (!reg(g0) || !reg(g1)) continue;
+      worst = Math.max(worst, Math.abs(R[i - 1][1] - 2 * R[i][1] + R[i + 1][1]));
+    }
+    assert.ok(worst < 0.02, `largest step between neighbouring columns ${worst.toFixed(3)} cm`);
+  });
+}
