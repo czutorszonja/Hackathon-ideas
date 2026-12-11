@@ -1,9 +1,10 @@
-# SZUGAR capsule: where things stand (for the founder, 9 Dec 2026)
+# SZUGAR capsule: where things stand (for the founder, 10 Dec 2026)
 
 Short version: Lode is gone from all four sites. The **SZUGAR capsule, "12 pieces. 47 garments."** is
 in its place, drawn with the browser method you chose (method A, "tailor-hang"). Everything is on the
 branch `feature/hero-puzzleware`. With your go-ahead it went live on `main` on 6 Dec (build
-bb86c66); the two close-up rounds since then (sections 10 and 11) are on the branch only.
+bb86c66). Three close-up rounds followed (sections 10 to 12). Round 3 (build 763370b) passed
+the checker as safe for main and goes live next; until then the live sites show bb86c66.
 
 One-page picture of it all: `scratch/hero/capsule/progress/FINAL-contact-sheet.jpg`.
 
@@ -110,7 +111,7 @@ The full script with what to say at each step: `docs/hero/DEMO.md`.
 ## 7. Open points
 
 The old list here was mostly fixed on 5 Dec. The capsule is now live on main (6 Dec, with your
-go-ahead). What is still open is in section 11.
+go-ahead). What is still open is in section 12.
 
 ## 8. Fix-up (5 Dec, after the judges)
 
@@ -145,7 +146,7 @@ The contact sheet was re-taken afterwards.
 - Pump heel: slimmer and lower at the back.
 
 **Still open** (checked close up after the panel round; status after the polish round in brackets, see section 9)
-- [Smaller, still open; see section 11] Shoulder in the still pose: on the Pearl and Ink crew top a small curved ridge still shows where
+- [Smaller, still open; round 3: very faint, see section 12] Shoulder in the still pose: on the Pearl and Ink crew top a small curved ridge still shows where
   the cap meets the bodice, from the front and three-quarter, with a dark notch at its base and a
   kink in the outline. On the moving figure in Create (turned 30 degrees) it is much softer.
 - [Hem corners fixed in the close-up round; box shape still open] Ink top from the side: the cap still looks a bit like a square block, the hem kicks out at both
@@ -160,7 +161,7 @@ The contact sheet was re-taken afterwards.
   top and a square corner at the underarm.
 - [Fixed] Mini on its own: the hem is softer and gently waved, but the outline still reads as a
   straight-sided trapezoid, with a small step on one side seam in three-quarter.
-- [Back fixed; heel tab fixed in the close-up round; far shoe peek not seen in round 2, not confirmed gone] Pump from behind: the heel back is still a round bulb wider than the ankle, with small ridges;
+- [Back fixed; heel tab fixed; far-shoe peek still there but much smaller in round 3] Pump from behind: the heel back is still a round bulb wider than the ankle, with small ridges;
   from the side the top edge of the shoe looks jagged where it meets the skin.
 - Close-up pictures of each point: `scratch/hero/judge/panel-verify/`.
 
@@ -198,8 +199,8 @@ One more round on the build (bb86c66), then the contact sheet was re-taken
 - **Shoes.** From behind the pump is clean now: no balloon heel, the back follows the heel and the
   top line is straight. The stiletto is slimmer.
 
-**Still open** (close-up check after this round; status after the close-up rounds in brackets, see sections 10 and 11)
-- [Crescent still open; moving-figure notches fixed] **Shoulder, photo pose:** a small pale crescent still shows at the top of the front cap seam
+**Still open** (close-up check after this round; status after the close-up rounds in brackets, see sections 10 to 12)
+- [Crescent still open but very faint (round 3); moving-figure notches fixed] **Shoulder, photo pose:** a small pale crescent still shows at the top of the front cap seam
   (front and three-quarter). Smaller than before, not gone. Small notches at the front underarm on
   the moving figure.
 - [Torn corners and streak fixed; box shape still open] **Ink top from the side:** the cap still reads a bit like a square box with a flared hem corner;
@@ -222,7 +223,8 @@ One more round on the build (bb86c66), then the contact sheet was re-taken
 
 **Live.** With your go-ahead the capsule went live on main on 6 Dec (build bb86c66): the Studio at
 szugar-studio.pages.dev and the three partner sites (Pipacs, Kavics, The Remnant Room). This round
-(build fce2501) is on the working branch and has not gone to main yet.
+(build fce2501) is on the working branch and has not gone to main yet (round 3 is going;
+see section 12).
 
 The contact sheet was re-taken on the new build
 (`scratch/hero/capsule/progress/FINAL-contact-sheet.jpg`; nothing broken on it).
@@ -244,10 +246,10 @@ The contact sheet was re-taken on the new build
   in the back view.
 - [Still open] **Shoulder, photo pose:** the pale crescent at the top of the front cap seam is the same size, with
   a smoother edge.
-- [Fixed in round 2] **Underarm, photo pose:** not fixed, and a bit worse. The bodice side now bulges into the sleeve
+- [Fixed in round 2; still clean in round 3] **Underarm, photo pose:** not fixed, and a bit worse. The bodice side now bulges into the sleeve
   with a sharp corner a few cm below the armpit (crew top alone and with sleeves). On Pearl, turned
   away, a tiny dark tick shows at the armpit.
-- [Not seen in round 2; not confirmed gone] **Shoes from the side:** with both feet in view, a small grey shard of the far shoe shows above
+- [Still there in round 3 but much smaller] **Shoes from the side:** with both feet in view, a small grey shard of the far shoe shows above
   the near heel. With one foot in view the top line is clean.
 - All are close-up details; none show at normal size on the contact sheet. Pictures:
   `scratch/hero/judge/closeup-verify/`.
@@ -255,7 +257,8 @@ The contact sheet was re-taken on the new build
 ## 11. Close-up round 2 (9 Dec)
 
 **Not on main.** The checker says this build (fdd567b) is **not safe for main** yet: one new small
-gap at the underarm (below). Main and the live sites stay at bb86c66, as you approved on 6 Dec.
+gap at the underarm (below). Main and the live sites stay at bb86c66, as you approved on 6 Dec. (Round 3 fixed
+that gap; see section 12.)
 
 The contact sheet was re-taken on this build
 (`scratch/hero/capsule/progress/FINAL-contact-sheet.jpg`; nothing broken on it).
@@ -273,18 +276,56 @@ The contact sheet was re-taken on this build
 - Also smaller: waistcoat armhole notch, the side line above the cap with mixed colours.
 
 **New problem (why it is not on main)**
-- **Moving figure, front underarm (Pearl):** turned 30 degrees, a thin wedge of skin shows between
+- [Fixed in round 3] **Moving figure, front underarm (Pearl):** turned 30 degrees, a thin wedge of skin shows between
   the sleeve cap and the bodice from the front and three-quarter. Not there on main. Close-up only.
   Picture: `scratch/hero/judge/closeup2-verify/pass3/REG-30deg-underarm-gash-3way.jpg`.
 
-**Still open** (as on main, no worse)
-- **Ink top from the side:** the cap still reads as a box.
-- **Shoulder, photo pose:** the pale crescent at the top of the front cap seam (Pearl).
-- **Back three-quarter:** a small step in the bodice.
-- **Shoes:** the far-shoe shard was not seen, but not proven gone. In the photos a faint seam shade
+**Still open** (as on main, no worse; status after round 3 in brackets)
+- [Still open] **Ink top from the side:** the cap still reads as a box.
+- [Still open, very faint] **Shoulder, photo pose:** the pale crescent at the top of the front cap seam (Pearl).
+- [Still open] **Back three-quarter:** a small step in the bodice.
+- [Shard smaller; tab gone] **Shoes:** the far-shoe shard was not seen, but not proven gone. In the photos a faint seam shade
   at the heel back and a much smaller tab at the heel top.
 - All close-up details. Pictures: `scratch/hero/judge/closeup2-verify/pass3/`; summary shots
   `scratch/hero/capsule/progress/CU2/`.
+
+## 12. Close-up round 3 (10 Dec)
+
+**Safe for main.** The checker went over this build (763370b) against the live sites (bb86c66) and
+the previous try (742365b), and says it is **safe for main**: nothing is worse than live, and
+several things are cleaner. It goes live on main next.
+
+The contact sheet was re-taken on this build
+(`scratch/hero/capsule/progress/FINAL-contact-sheet.jpg`; nothing broken on it).
+
+**Fixed this round**
+- **Underarm, moving figure (turned 30 degrees):** the thin wedge of skin from round 2 is gone. The
+  sleeve cap now laps over the bodice cleanly, with or without sleeves, Pearl and Ink, from every
+  side. The white slot and small flaps that live has are gone too.
+- **Zip tape with mixed colours** (photo pose): the top edge of the tape is straight again, as
+  straight as live or better. The zip teeth now show evenly round every tape.
+- **Pipacs sleeve cards:** the thin light line on the right front of the cap is gone, and so are
+  live's small dot and dark nub at the shoulder. All 24 card pictures are as clean as live or
+  cleaner.
+- **Kavics cards:** as clean as live (top, waist tabs, shoes).
+- **Shoes:** the curled tab at the top of the heel is gone from the side, in both poses.
+- Also gone: a faint dotted line on the front cap seam, a small sliver at the back underarm and a
+  light speck at the waistcoat shoulder.
+- The bare figure's shoulder looks the same as live.
+
+**Still open** (all close-up details, none worse than live)
+- **Ink top from the side:** the cap still reads as a box (straight sides, flat corners). Same as
+  live.
+- **Shoulder, photo pose:** a faint crescent on the front of the cap. Seen only with extra
+  contrast; not visible at normal size.
+- **Back three-quarter:** the bodice side still pinches in under the armpit, then bulges out
+  (Pearl and Ink). Same as live.
+- **Shoes from the side:** a small step at the top of the heel, where the far shoe peeks over the
+  near one. Much smaller than live.
+
+Pictures: `scratch/hero/judge/closeup3-verify/pass3/` (open points: `ev/CAP-ink-4way.jpg`,
+`ev/CAP-front-crescent-9deg-stretch.jpg`, `ev/O-back34-torso-4way.jpg`, `ev/PU-feet-4way.jpg`;
+cards: `cards/G3-pipacs-cards-3way.jpg`); summary shots `scratch/hero/capsule/progress/CU3/`.
 
 Where to read more: `docs/hero/DEMO.md` (script, timings), `docs/hero/UX-TASKS.md` (the six user tasks,
 all passing), `docs/hero/CHANGES.md` (everything removed or renamed), `docs/brand.md` (palette and photo
