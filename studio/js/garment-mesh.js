@@ -3534,6 +3534,49 @@ export function swStageGate(fit) {
   const deg = (Math.asin(clamp(Math.abs(d1[0]), 0, 1)) * 180) / Math.PI;
   return smooth01((deg - SW_STAGE_GATE_DEG[0]) / (SW_STAGE_GATE_DEG[1] - SW_STAGE_GATE_DEG[0]));
 }
+/**
+ * (CU4 BK) The crew top's back between the armpit and the bust, with the arm hanging close (the
+ * editorial 9 degree pose). Drafted ring by ring at the trunk's girth plus the ease, the back took
+ * the trunk's own profile: nearly straight down from under the arm, then out over the bust row (the
+ * trunk's girth and the bust ease both peak there) and sharply in towards the waist. From a back
+ * three-quarter view (yaw 145 / 215) that read as a pinch under the arm and a bump a hand lower: a
+ * step in the side line next to the arm. Each back column's radius is faired down its height (a few
+ * passes towards the chord of its neighbours, the end rows held), so the line runs from the armpit
+ * over the bust row to the waist as one curve, like a fitted top's: the bump eases in by up to
+ * 0.25 cm (the cloth stays a centimetre off the trunk), the shallow part under the arm eases out.
+ * Front columns (and the side under the arm) are untouched, so front views do not move; in the
+ * stage's A-pose (swStageGate) nothing changes either.
+ */
+const SW_FAIR_TOP_CM = 0.5; const SW_FAIR_BELOW_BUST_CM = 4; const SW_FAIR_ITERS = 10; const SW_FAIR_STEP = 0.5;
+const SW_FAIR_BACK = [0.05, 0.35]; // the back share of a column's direction (-z / r) over which the fairing comes in
+function swFairBack(ys, radii, rowsW, cols, fit) {
+  const g = 1 - swStageGate(fit);
+  if (!(g > 0)) return;
+  const yTop = fit.armpitY + SW_FAIR_TOP_CM * fit.s; const yBot = fit.bustY - SW_FAIR_BELOW_BUST_CM * fit.s;
+  const I = [];
+  for (let i = 0; i < ys.length; i++) if (ys[i] <= yTop + 1e-6 && ys[i] >= yBot - 1e-6) I.push(i);
+  if (I.length < 3) return;
+  const yy = I.map((i) => ys[i]); const n = I.length;
+  for (let j = 0; j < cols; j++) {
+    const r0 = rowsW[I[0]]; const back = -r0[3 * j + 2] / (Math.hypot(r0[3 * j], r0[3 * j + 2]) || 1);
+    const w = g * smooth01((back - SW_FAIR_BACK[0]) / (SW_FAIR_BACK[1] - SW_FAIR_BACK[0]));
+    if (!(w > 0)) continue;
+    const rIn = I.map((i) => radii[i][j]); const r = rIn.slice();
+    for (let it = 0; it < SW_FAIR_ITERS; it++) {
+      const nr = r.slice();
+      for (let k = 1; k < n - 1; k++) {
+        const t = (yy[k] - yy[k - 1]) / (yy[k + 1] - yy[k - 1]);
+        nr[k] = r[k] + (r[k - 1] + (r[k + 1] - r[k - 1]) * t - r[k]) * SW_FAIR_STEP;
+      }
+      for (let k = 1; k < n - 1; k++) r[k] = nr[k];
+    }
+    for (let k = 1; k < n - 1; k++) {
+      if (!(rIn[k] > 0)) continue;
+      const rn = rIn[k] + (r[k] - rIn[k]) * w; const sc = rn / rIn[k]; const row = rowsW[I[k]];
+      row[3 * j] *= sc; row[3 * j + 2] *= sc; radii[I[k]][j] = rn;
+    }
+  }
+}
 /** (CU3) The distance the bodice is laid on at p (swProjectBodice's blend of the joined field and the trunk). */
 function swBodiceG(F, fit, p, gate = 1) {
   if (!(gate > 0)) return F.G(p);
@@ -3770,6 +3813,8 @@ function buildBodice(draft, fit, ctx) {
     radii.push(rad);
     rowsW.push(ringToWorldVertical(xy, cols, y));
   }
+  // (CU4 BK) the capsule crew top, arm hanging close: one smooth side line down the back
+  if (PROOF_CUT && DZ && shoulderStyle === 'cap' && fit.armPath && fit.profile && fit.profile.shoulderField) swFairBack(ys, radii, rowsW, cols, fit);
   const iWaist = ys.findIndex((y) => y >= fit.waistY - 1e-6);
   for (let i = 0; i < extra.length; i++) if (extra[i] < 0) extra[i] = iWaist >= 0 ? extra[iWaist] : 0;
   const bodiceR = ringStack(ys, radii, cols, SEAM_BACK);
