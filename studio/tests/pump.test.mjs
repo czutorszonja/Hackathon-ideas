@@ -186,3 +186,35 @@ test("in a side view the counter's top line ends close on the Achilles line (no 
     assert.ok(leg.zBack - zTop <= 0.42, `${b.heightCm}: the top line ends ${(leg.zBack - zTop).toFixed(2)} cm behind the Achilles line`);
   }
 });
+
+// (PU) In a side view from the close-up camera (it looks down 0.06: 3.4 degrees) the far shoe's counter
+// shows 0.8 cm higher than the near one and 18% smaller, behind it. The loft's heel ended in a shelf
+// 0.3-0.5 cm behind the Achilles 0.6 cm under the counter's top, and the counter turned out over it at
+// once (its side-view outline receded 0.56-1.01 cm over the top 1.2 cm), so the far counter's turn-out
+// stood behind the near ankle above this one's top line as a stepped edge. The heel under the counter now
+// rises to the Achilles in one gentle line: the outline is near upright just under the top.
+/** The furthest-back point of a mesh's slice at height y (side view along x: min z). */
+function backAtY(pos, idx, y) {
+  let z = Infinity;
+  for (let t = 0; t < idx.length; t += 3) for (let e = 0; e < 3; e++) {
+    const a = idx[t + e]; const b = idx[t + ((e + 1) % 3)];
+    const ya = pos[3 * a + 1]; const yb = pos[3 * b + 1];
+    if ((ya - y) * (yb - y) > 0 || ya === yb) continue;
+    const u = (y - ya) / (yb - ya); z = Math.min(z, pos[3 * a + 2] + u * (pos[3 * b + 2] - pos[3 * a + 2]));
+  }
+  return z;
+}
+test("in a side view the counter's back rises to its top line without turning out just under it", () => {
+  for (const b of BODIES) {
+    const geo = makeMannequin(b);
+    const e = extra(geo, "pumpR");
+    let yTop = -Infinity; for (let i = 1; i < e.positions.length; i += 3) yTop = Math.max(yTop, e.positions[i]);
+    const z = [0.02, 0.3, 0.6, 0.9, 1.2].map((d) => backAtY(e.positions, e.indices, yTop - d));
+    const recede = z[0] - z[4];
+    assert.ok(recede <= 0.4, `${b.heightCm}: the counter's outline recedes ${recede.toFixed(2)} cm over the top 1.2 cm`);
+    for (let i = 1; i < z.length; i++) assert.ok(z[i - 1] - z[i] <= 0.15, `${b.heightCm}: the outline turns out ${(z[i - 1] - z[i]).toFixed(2)} cm in 0.3 cm at ${(0.3 * i).toFixed(1)} cm under the top`);
+    // the heel itself is kept: its back stands as far behind the Achilles as before (no slimmer heel cup)
+    let zHeel = Infinity; for (let i = 2; i < e.positions.length; i += 3) zHeel = Math.min(zHeel, e.positions[i]);
+    assert.ok(z[0] - zHeel >= 0.7, `${b.heightCm}: the heel stands only ${(z[0] - zHeel).toFixed(2)} cm behind the counter's top`);
+  }
+});

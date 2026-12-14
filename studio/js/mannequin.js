@@ -883,6 +883,52 @@ function pumpRoundTopCorners(back, rows, skin, yTop, s) {
     }
   }
 }
+// (PU) Under the pump, the top of the foot's heel is drawn in under the Achilles. Above the heel's
+// backmost point the loft's back (behind the leg's centre line) is narrowed, height by height, to a
+// line that rises from that point in an S (smooth01) to the leg's back line PUMP_TUCK_TOP cm above the
+// heel's underside, and above that it stays inside the leg; the heel's own back and everything under
+// it are untouched. The loft's heel ended in a shelf 0.3-0.5 cm behind the Achilles 0.6 cm under the
+// counter's top, and the counter turned out over it there: in a side view from the close-up camera's
+// 3.4 degree rise the far shoe's counter (0.8 cm higher, behind) stood above this one's top line as a
+// small step. Hidden by the pump; the line is the counter's.
+const PUMP_TUCK_TOP = 4.2;
+const PUMP_TUCK_IN = 0.15;
+function pumpTuckHeel(st, P, legIt) {
+  const s = st.s; const c = Math.cos(st.footToeOut); const sn = Math.sin(st.footToeOut);
+  const toR = (X, Z) => { const x = X - st.footX; const z = Z + 1.5 * s; return [x * c - z * sn, x * sn + z * c]; };
+  // the heel's backmost point and its underside
+  let zm = Infinity; let ym = 0;
+  for (let i = 0; i < P.length; i += 3) if (P[i + 2] < zm) { zm = P[i + 2]; ym = P[i + 1]; }
+  let yMin = Infinity; for (let i = 0; i < P.length; i += 3) if (P[i + 2] < zm + 1.5 * s) yMin = Math.min(yMin, P[i + 1]);
+  const yS = yMin + PUMP_TUCK_TOP * s;
+  if (!(yS > ym + 0.5 * s)) return;
+  const leg = (y) => {
+    const k = legIt.at(Math.max(legIt.t0, y)); const [cx, cz] = toR(k.c[0], k.c[2]); let zb = Infinity;
+    for (let j = 0; j < 96; j++) { const ph = (j / 96) * TAU; zb = Math.min(zb, toR(k.c[0] + k.a * Math.cos(ph), k.c[2] + k.b * Math.sin(ph))[1]); }
+    return { cz, zb };
+  };
+  // (up the leg the loft goes a little inside it, PUMP_TUCK_IN, never on it: the two skins coincided)
+  const zTop = leg(yS).zb + PUMP_TUCK_IN * s;
+  const floorAt = (y) => (y >= yS ? leg(y).zb + PUMP_TUCK_IN * s : zm + (zTop - zm) * smooth01(clamp((y - ym) / (yS - ym), 0, 1)));
+  // the loft's reach behind the leg's centre, by height (0.1 cm bins, gaps filled), then the scale
+  // that brings it to the line, smoothed by height
+  const h = 0.1 * s; const n = Math.ceil((yS + 2 * s - ym) / h) + 1;
+  const reach = new Float64Array(n).fill(-Infinity); const czs = Array.from({ length: n }, (_, j) => leg(ym + j * h).cz);
+  for (let i = 0; i < P.length; i += 3) {
+    const j = Math.round((P[i + 1] - ym) / h); if (j < 0 || j >= n) continue;
+    reach[j] = Math.max(reach[j], czs[j] - P[i + 2]);
+  }
+  for (let j = 0; j < n; j++) if (!Number.isFinite(reach[j])) { let a = j; while (a >= 0 && !Number.isFinite(reach[a])) a--; let b = j; while (b < n && !Number.isFinite(reach[b])) b++; reach[j] = a >= 0 && b < n ? reach[a] + (reach[b] - reach[a]) * (j - a) / (b - a) : (a >= 0 ? reach[a] : reach[b]); }
+  const f0 = Array.from({ length: n }, (_, j) => (j === 0 ? 1 : Math.min(1, (czs[j] - floorAt(ym + j * h)) / Math.max(1e-6, reach[j]))));
+  const f = f0.map((v, j) => { let acc = 0; let w = 0; for (let d = -3; d <= 3; d++) { const q = j + d; if (q < 0 || q >= n) continue; const ww = Math.exp(-(d * d) / 4); acc += ww * f0[q]; w += ww; } return Math.min(1, acc / w); });
+  for (let i = 0; i < P.length; i += 3) {
+    const u = (P[i + 1] - ym) / h; if (u <= 0) continue;
+    const j = Math.min(n - 2, Math.floor(u)); const t = Math.min(1, u - j);
+    const k = 1 - (1 - (f[j] * (1 - t) + f[j + 1] * t)) * smooth01(u / 3);
+    const cz = czs[j] * (1 - t) + czs[j + 1] * t; const e = cz - P[i + 2];
+    if (e > 0 && k < 1) P[i + 2] = cz - e * k;
+  }
+}
 function pumpShell(st, skin) {
   const s = st.s;
   const pad = PUMP_PAD * s; const slab = PUMP_SLAB * s;
@@ -1675,7 +1721,7 @@ export function makeMannequin(params = {}) {
   // a heel and a bare instep, never a bootie; the foot under it stays the form's own surface
   // (MP) the shell wraps the foot's own loft and the leg's end (in the right foot's local space)
   const heels = st.heelCm > 0 && !gallery;
-  const footLoft = () => loftPart(st.foot, heels ? { segments: 48, step: 0.6, startCap: 0.9 * st.s, endCap: 0.9 } : { segments: LIMB_SEGMENTS, step: 1.5, startCap: 1.4, endCap: 0.9 });
+  const footLoft = () => { const f = loftPart(st.foot, heels ? { segments: 48, step: 0.6, startCap: 0.9 * st.s, endCap: 0.9 } : { segments: LIMB_SEGMENTS, step: 1.5, startCap: 1.4, endCap: 0.9 }); if (heels) pumpTuckHeel(st, f.positions, legIt); return f; };
   let pump = null;
   if (heels) {
     const toR = (X, Z) => { const x = X - st.footX; const z = Z + 1.5 * st.s; const c = Math.cos(st.footToeOut); const sn = Math.sin(st.footToeOut); return [x * c - z * sn, x * sn + z * c]; };
