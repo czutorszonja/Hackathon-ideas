@@ -72,7 +72,12 @@ test("the sleeve join's ease: the live site's with a sleeve on in the photo pose
     const s30 = joinPerim(outfit(WEARS[name], 30));
     // bb86c66 / now: 35.86 cm sleeved at 9 degrees; 9eb124b: 32.16 (the sleeve slimmed under the cap)
     assert.ok(s9 - crew9 > 2.5 && s9 - crew9 < 5, `${name}, 9 degrees: join ${s9.toFixed(2)} cm vs crew alone ${crew9.toFixed(2)}`);
-    assert.ok(Math.abs(s30 - crew30) < 0.05, `${name}, 30 degrees: join ${s30.toFixed(2)} cm, crew alone ${crew30.toFixed(2)} (the close join)`);
+    // (CA, close-up round 4) the crew alone's hem now draws in round the outer arm and turns under
+    // (closeup4-cap-hem): its ring is about 1 cm shorter than the close join (bb86c66 / 763370b: equal,
+    // 33.00 cm at 30 degrees). The sleeved wears keep the close join there, not the photo pose's ease
+    // (which would stand some 3-4 cm over the crew alone's ring)
+    assert.ok(Math.abs(s30 - 33.0) < 0.05, `${name}, 30 degrees: join ${s30.toFixed(2)} cm (the close join, 33.00 cm on 763370b)`);
+    assert.ok(s30 - crew30 > 0.6 && s30 - crew30 < 1.6, `${name}, 30 degrees: join ${s30.toFixed(2)} cm, crew alone ${crew30.toFixed(2)} (the close join, less the crew alone's draw-in)`);
   }
 });
 

@@ -2703,7 +2703,7 @@ function capHemRoll(prevRow, edgeRow, cols, centre, v, cRef, gaps = [], wOf = nu
   }
   const rows = []; const nrm = [];
   const at = (fn) => { const row = new Float64Array(cols * 3); const nq = new Float64Array(cols * 3); for (let j = 0; j < cols; j++) { const [p, q] = fn([edgeRow[3 * j], edgeRow[3 * j + 1], edgeRow[3 * j + 2]], nr[j], tg[j], Rj(j)); row.set(p, 3 * j); nq.set(q, 3 * j); } rows.push(row); nrm.push(nq); };
-  const shadeAt = (ph) => (ph <= Math.PI / 2 ? SW_HEM_SHADE_OUT * ph : SW_HEM_SHADE_OUT * Math.PI / 2 + (2 - SW_HEM_SHADE_OUT) * (ph - Math.PI / 2));
+  const shadeAt = (ph) => (ph <= Math.PI / 2 ? SW_HEM_SHADE_OUT * ph : SW_HEM_SHADE_OUT * Math.PI / 2 + SW_HEM_SHADE_IN * (ph - Math.PI / 2));
   for (const ph of PH) at((p, n, T, R) => [[0, 1, 2].map((o) => p[o] + R * (SW_HEM_ROLL_DROP * Math.sin(ph) * T[o] - (1 - Math.cos(ph)) * n[o])), norm3([0, 1, 2].map((o) => Math.cos(shadeAt(ph)) * n[o] + Math.sin(shadeAt(ph)) * T[o]))]);
   for (const h of [SW_HEM_FACING_CM * 0.5, SW_HEM_FACING_CM]) at((p, n, T, R) => [[0, 1, 2].map((o) => p[o] - Math.max(SW_HEM_FACE_MIN_CM, 2 * R) * n[o] - h * T[o]), n.map((q) => -q)]);
   const vs = [0, 0.1, 0.2, 0.3, 0.4, 0.8, 1.2].map((dv) => v - dv);
@@ -3424,21 +3424,22 @@ const SW_CAP_EDGE_ITERS = 20; const SW_CAP_EDGE_CORNER_DEG = 80; const SW_CAP_ED
 // ease (0.6 cm over the arm) straight down to the zip ring and stopped there in a bare cut edge, so in
 // side view (yaw 90 / 270, both poses) its walls stood straight and the hem's corners were square: the
 // box. Over its last SW_HEM_TAPER_CM the cap now draws in towards the arm (by SW_HEM_DRAW_CM at the
-// hem, eased in as u^2 so the wall above is untouched) on finer rows (SW_HEM_ROW_CM), and the edge
-// turns under in a soft roll (SW_HEM_ROLL_R round, a short self facing inside), so the side silhouette
+// hem, eased in as u^2 so the wall above is untouched), and the edge turns under in a soft roll (SW_HEM_ROLL_R round, a short self facing inside), so the side silhouette
 // rounds off onto the arm. Crew alone only: with a sleeve zipped on the sleeve covers the hem, and the
 // join ring (the zip tape's line) stays exactly as it was.
-const SW_HEM_TAPER_CM = 3.2; const SW_HEM_DRAW_CM = 0.26; const SW_HEM_ROW_CM = 0.3;
+const SW_HEM_TAPER_CM = 3.2; const SW_HEM_DRAW_CM = 0.26;
 const SW_HEM_ROLL_R = 0.14; const SW_HEM_FACING_CM = 0.8; const SW_HEM_MIN_CM = 0.3;
 // the draw-in and the roll are full round the outer arm and fade out towards the underarm between these
 // cosines of a column's angle to the trunk (front and back of the arm: 0)
-const SW_HEM_FADE_COS = [0.0, 0.95];
+const SW_HEM_FADE_COS = [0.0, 0.6];
 // the round's outer half shades this share of its turn (its underside stays near the cloth above in the
-// key light: a full turn read as a grey ring under a Pearl hem); the facing sits at least this far in
-const SW_HEM_SHADE_OUT = 0.2; const SW_HEM_FACE_MIN_CM = 0.12;
+// key light: a full turn read as a grey ring under a Pearl hem) and its inner half turns on at this rate
+// (at 1.7 its underside read as a hard black line under an Ink hem in the 9-degree side view; any
+// gentler and its normals stood off its faces in the armpit); the facing sits at least this far in
+const SW_HEM_SHADE_OUT = 0.4; const SW_HEM_SHADE_IN = 1.3; const SW_HEM_ROLL_MIN_W = 0.2; const SW_HEM_FACE_MIN_CM = 0.12;
 // the round is a flattened half-oval: it reaches this share of its radius on past the hem (less of
 // its underside in shadow: a full half-round read as a dark line under an Ink hem)
-const SW_HEM_ROLL_DROP = 0.65;
+const SW_HEM_ROLL_DROP = 0.5;
 /** The cap ring frame at arm parameter t: a smooth turn through the shoulder joint. */
 function swFrame(fit, t, tRoot) {
   const ap = fit.armPath;
@@ -4022,13 +4023,10 @@ function buildBodice(draft, fit, ctx) {
   const capRows = []; const capT = []; const capRad = [];
   const tsCap = [];
   for (let t = tRoot; t < tJ; t += 0.8) tsCap.push(t);
-  // (CA) crew alone: finer rows over the hem's draw-in (the rows above keep their places)
+  // (CA) crew alone: the cap's hem draws in and turns under (on the cap's own rows: finer rows over
+  // the draw-in looked the same and cost some 8% more field evaluations)
   const HEMR = !!(LUX && SWF && flushHead && fit.armPath && !ctx.hasSleeves);
   const hemW = new Float64Array(capCols + 1);
-  if (HEMR) {
-    for (let t = tJ - SW_HEM_ROW_CM; t > tJ - SW_HEM_TAPER_CM; t -= SW_HEM_ROW_CM) if (!tsCap.some((q) => Math.abs(q - t) < SW_HEM_ROW_CM * 0.5)) tsCap.push(t);
-    tsCap.sort((a, b) => a - b);
-  }
   tsCap.push(tJ);
   // the cap hugs the shoulder at the top and opens to the join circumference
   // designed shoulders (the cap keeps today's dome): set is a low crown that follows the
@@ -4597,13 +4595,14 @@ function buildBodice(draft, fit, ctx) {
   // (CA) the turned hem is kept or cut column by column with the cap's hem ring above it (its own
   // points, turned in close to the arm and past the zip line, read as under the bodice or below the
   // join to the cap's cut and were taken off round the front and back of the arm): the cap's cut
-  // value at the ring, interpolated round the arm by angle
+  // value at the ring, interpolated round the arm by angle; where the roll has closed onto the edge
+  // (towards the underarm, SW_HEM_ROLL_MIN_W) it ends
   let rollR = null;
   if (capRollPart) {
     const frE = swFrames[capRows.length - 1]; const edge = capRows[capRows.length - 1];
     const angOf = (x, y, z) => { const d = [x - frE.c[0], y - frE.c[1], z - frE.c[2]]; return Math.atan2(d[0] * frE.v[0] + d[1] * frE.v[1] + d[2] * frE.v[2], d[0] * frE.u[0] + d[1] * frE.u[1] + d[2] * frE.u[2]); };
     const ring = [];
-    for (let j = 0; j < capCols; j++) { const q = [edge[3 * j], edge[3 * j + 1], edge[3 * j + 2]]; ring.push([angOf(...q), fCap(...q)]); }
+    for (let j = 0; j < capCols; j++) { const q = [edge[3 * j], edge[3 * j + 1], edge[3 * j + 2]]; ring.push([angOf(...q), hemW[j] > SW_HEM_ROLL_MIN_W ? fCap(...q) : 1]); }
     ring.sort((a, b) => a[0] - b[0]);
     const fRoll = (x, y, z) => {
       const a = angOf(x, y, z); const n = ring.length;

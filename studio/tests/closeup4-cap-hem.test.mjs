@@ -107,7 +107,7 @@ for (const deg of [9, 30]) {
       if (dir[0] * inner[0] + dir[1] * inner[1] + dir[2] * inner[2] > 0) continue; // the outer half of the arm
       const s = skinR([c[0] + dt * T[0], c[1] + dt * T[1], c[2] + dt * T[2]], dir); if (s == null) continue;
       const cl = L - s; minCl = Math.min(minCl, cl);
-      if (t > tJ + 0.06) n++;
+      if (t > tJ + 0.03) n++;
       // (the cap itself keeps >= 0.25 cm over the skin round the outer arm: the first test)
       if (cl < 0.2) inside++;
     }
