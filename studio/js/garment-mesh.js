@@ -2690,9 +2690,9 @@ function bellFromElbow(rings) {
  * soft fold, never a cut edge with the tube's inside showing past it.
  */
 function capHemRoll(prevRow, edgeRow, cols, centre, v, cRef, gaps = [], wOf = null) {
-  // (wOf: per column, the roll's share of its full round; towards the underarm it closes onto the edge,
-  // the facing kept SW_HEM_FACE_MIN_CM inside the cloth)
-  const Rj = (j) => SW_HEM_ROLL_R * (wOf ? wOf[j] : 1);
+  // (wOf: per column, the roll's share of its full round and of its facing; towards the underarm it
+  // closes onto the edge)
+  const Wj = (j) => (wOf ? wOf[j] : 1);
   const PH = [0, Math.PI / 4, Math.PI / 2, (3 * Math.PI) / 4, Math.PI];
   const tg = []; const nr = [];
   for (let j = 0; j < cols; j++) {
@@ -2702,10 +2702,10 @@ function capHemRoll(prevRow, edgeRow, cols, centre, v, cRef, gaps = [], wOf = nu
     tg.push(t); nr.push(norm3([0, 1, 2].map((o) => d[o] - dd * t[o])));
   }
   const rows = []; const nrm = [];
-  const at = (fn) => { const row = new Float64Array(cols * 3); const nq = new Float64Array(cols * 3); for (let j = 0; j < cols; j++) { const [p, q] = fn([edgeRow[3 * j], edgeRow[3 * j + 1], edgeRow[3 * j + 2]], nr[j], tg[j], Rj(j)); row.set(p, 3 * j); nq.set(q, 3 * j); } rows.push(row); nrm.push(nq); };
+  const at = (fn) => { const row = new Float64Array(cols * 3); const nq = new Float64Array(cols * 3); for (let j = 0; j < cols; j++) { const [p, q] = fn([edgeRow[3 * j], edgeRow[3 * j + 1], edgeRow[3 * j + 2]], nr[j], tg[j], SW_HEM_ROLL_R * Wj(j), Wj(j)); row.set(p, 3 * j); nq.set(q, 3 * j); } rows.push(row); nrm.push(nq); };
   const shadeAt = (ph) => (ph <= Math.PI / 2 ? SW_HEM_SHADE_OUT * ph : SW_HEM_SHADE_OUT * Math.PI / 2 + SW_HEM_SHADE_IN * (ph - Math.PI / 2));
   for (const ph of PH) at((p, n, T, R) => [[0, 1, 2].map((o) => p[o] + R * (SW_HEM_ROLL_DROP * Math.sin(ph) * T[o] - (1 - Math.cos(ph)) * n[o])), norm3([0, 1, 2].map((o) => Math.cos(shadeAt(ph)) * n[o] + Math.sin(shadeAt(ph)) * T[o]))]);
-  for (const h of [SW_HEM_FACING_CM * 0.5, SW_HEM_FACING_CM]) at((p, n, T, R) => [[0, 1, 2].map((o) => p[o] - Math.max(SW_HEM_FACE_MIN_CM, 2 * R) * n[o] - h * T[o]), n.map((q) => -q)]);
+  for (const h of [SW_HEM_FACING_CM * 0.5, SW_HEM_FACING_CM]) at((p, n, T, R, w) => [[0, 1, 2].map((o) => p[o] - Math.max(SW_HEM_FACE_MIN_CM * w, 2 * R) * n[o] - h * w * T[o]), n.map((q) => -q)]);
   const vs = [0, 0.1, 0.2, 0.3, 0.4, 0.8, 1.2].map((dv) => v - dv);
   // (oriented by the round's middle rows, whose outer face looks on down the arm)
   const Tm = norm3([0, 1, 2].map((o) => tg.reduce((a, t) => a + t[o], 0)));
@@ -4027,6 +4027,9 @@ function buildBodice(draft, fit, ctx) {
   // the draw-in looked the same and cost some 8% more field evaluations)
   const HEMR = !!(LUX && SWF && flushHead && fit.armPath && !ctx.hasSleeves);
   const hemW = new Float64Array(capCols + 1);
+  // (each drawn vertex's move, by row: the bodice is still cut by the cap's undrawn tube, so its
+  // armhole and the underarm notch stay exactly as they were)
+  const hemDisp = new Map();
   tsCap.push(tJ);
   // the cap hugs the shoulder at the top and opens to the join circumference
   // designed shoulders (the cap keeps today's dome): set is a low crown that follows the
@@ -4257,7 +4260,10 @@ function buildBodice(draft, fit, ctx) {
           if (!c) continue;
           const r = (row[3 * j] - fr.c[0]) * c.dir[0] + (row[3 * j + 1] - fr.c[1]) * c.dir[1] + (row[3 * j + 2] - fr.c[2]) * c.dir[2];
           const mv = Math.min(dIn * hemW[j], Math.max(0, r - (c.rA + SW_HEM_MIN_CM)));
-          for (let o = 0; o < 3; o++) row[3 * j + o] -= c.dir[o] * mv;
+          if (!(mv > 0)) continue;
+          if (!hemDisp.has(i)) hemDisp.set(i, new Float64Array(capCols * 3));
+          const dsp = hemDisp.get(i);
+          for (let o = 0; o < 3; o++) { row[3 * j + o] -= c.dir[o] * mv; dsp[3 * j + o] += c.dir[o] * mv; }
         }
       }
     }
@@ -4418,8 +4424,6 @@ function buildBodice(draft, fit, ctx) {
   // (SH2) the closed top seam shades as one cloth: the split pair shares its normal (each side took
   // its own, and the cap showed a pale or dark line straight down its outer side)
   if (SWC) weldSplitNormals(capPart, capCols, capGaps);
-  // (CA) crew alone: the cap's hem turns under (capHemRoll)
-  const capRollPart = HEMR && SWC ? capHemRoll(capRows[capRows.length - 2], capRows[capRows.length - 1], capCols, swFrames[capRows.length - 1].c, -(tJ - fit.shoulderPointT), J, capGaps, hemW) : null;
   // standing: a single-layer fin on the shoulder seam (built from the cap's top line)
   const finR = head === 'standing' ? shoulderFin(capRows, capT, { tPeak: fit.shoulderPointT + 1, standCm, cRef: J, fit }) : null;
   // radius of the cap tube around the arm axis (dome included), for clipping the bodice
@@ -4430,9 +4434,10 @@ function buildBodice(draft, fit, ctx) {
     for (let q = 0; q < tsCap.length; q++) {
       const i = capRows.length - tsCap.length + q; const row = capRows[i];
       const k = fit.armAt(clamp(capT[i], tRoot, tJ)); const c = capCentre(i); const rad = capRad[q];
+      const dsp = hemDisp.get(i);
       for (let j = 0, n = 0; j < capCols; j++) {
         if (skipK.includes(j)) continue;
-        const dd = [row[3 * j] - c[0], row[3 * j + 1] - c[1], row[3 * j + 2] - c[2]];
+        const dd = [0, 1, 2].map((o) => row[3 * j + o] + (dsp ? dsp[3 * j + o] : 0) - c[o]);
         const X = dd[0] * k.u[0] + dd[1] * k.u[1] + dd[2] * k.u[2]; const Y = dd[0] * k.v[0] + dd[1] * k.v[1] + dd[2] * k.v[2];
         // (SH2) a hidden vertex (under the chest or the back) cuts no bodice away over it
         rad[n] = SWC ? Math.hypot(X, Y) : Math.min(rad[n], Math.hypot(X, Y)); n++;
@@ -4598,8 +4603,10 @@ function buildBodice(draft, fit, ctx) {
   // value at the ring, interpolated round the arm by angle; where the roll has closed onto the edge
   // (towards the underarm, SW_HEM_ROLL_MIN_W) it ends
   let rollR = null;
-  if (capRollPart) {
+  if (HEMR && SWC) {
     const frE = swFrames[capRows.length - 1]; const edge = capRows[capRows.length - 1];
+    // (CA) crew alone: the cap's hem turns under (capHemRoll)
+    const capRollPart = capHemRoll(capRows[capRows.length - 2], edge, capCols, frE.c, -(tJ - fit.shoulderPointT), J, capGaps, hemW);
     const angOf = (x, y, z) => { const d = [x - frE.c[0], y - frE.c[1], z - frE.c[2]]; return Math.atan2(d[0] * frE.v[0] + d[1] * frE.v[1] + d[2] * frE.v[2], d[0] * frE.u[0] + d[1] * frE.u[1] + d[2] * frE.u[2]); };
     const ring = [];
     for (let j = 0; j < capCols; j++) { const q = [edge[3 * j], edge[3 * j + 1], edge[3 * j + 2]]; ring.push([angOf(...q), hemW[j] > SW_HEM_ROLL_MIN_W ? fCap(...q) : 1]); }
@@ -4880,7 +4887,9 @@ function buildBodice(draft, fit, ctx) {
     ...(DZ ? { design: { hem: HEM, hemYAt, bare, armlet, neck: { kind: neck.kind, topEdge: neck.topEdge, collar: neck.collar }, drape: DR.name } } : {}),
     ...(DZ && tailSpan > 8 ? { motion: { field: 'skirt', topY: fit.waistY, hemY: fit.waistY - HEM.max } } : {}),
     ...(DZ ? { motionScale: DR.motion } : {}),
-    joinRings: { sleeve: { row: capJoinRow, t: tJ, circ: J } },
+    // (CA) the join ring stays where the cap's undrawn hem was (crew alone: the sleeve meets it there,
+    // and Pieces apart lights it there; drawn in, the lit ring showed through the armhole's foot)
+    joinRings: { sleeve: { row: hemDisp.has(capRows.length - 1) ? capJoinRow.map((v, q) => v + hemDisp.get(capRows.length - 1)[q]) : capJoinRow, t: tJ, circ: J } },
     lacing: { gapBustCm: lacingGap(fit.bustY), gapWaistCm: lacingGap(fit.waistY), maxGapCm: maxGap, eyelets: eyelets.length, topY: lacingTop, underlayHalfCm: underHalf },
     neckline: { kind: neck.kind, depthCm: neck.D, widthCm: neck.half * 2, yN: neck.yN },
     capRows, bodiceRadius: bodiceR, ...(SWF ? { shrinkWrapped: true } : {}), ...(rollR ? { capHemRolled: tJ } : {}), openCm: Math.max(capOpen, Math.max(lacingGap(fit.bustY), lacingGap(fit.waistY)) - maxGap),
