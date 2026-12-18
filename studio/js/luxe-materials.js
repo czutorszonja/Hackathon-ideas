@@ -215,6 +215,9 @@ const HAND_SIZE = 128;
 export const HAND_MAX_SLOPE_DEG = 2.5;
 const NORMAL_TILES = {
   crepe: { heights: crepeMicroHeights, size: 256, periodCm: 0.9, rms: 0.55 },
+  // soft lustre (viscose, silk crepe de chine, cupro, sateen): the same fine pebble, gentler, so
+  // its low sheen breaks up softly like the crepe's instead of running as one smooth streak
+  lustre: { heights: crepeMicroHeights, size: 256, periodCm: 0.9, rms: 0.3 },
 };
 /** Fabric finishes that carry a normal tile (the others keep their bump relief). */
 export const NORMAL_FABRICS = Object.freeze(Object.keys(NORMAL_TILES));
@@ -279,6 +282,7 @@ const FABRIC_TILES = {
   duchess: [duchessFloat, 3],
   leather: [leatherGrain, 9],
   crepe: [crepeMicro, 4],
+  lustre: [crepeMicro, 4],
   organza: [organzaWeave, 0.8],
   lame: [satinFloat, 3],
 };

@@ -328,6 +328,8 @@ export const FABRIC = Object.freeze({
   onRequest: (names, shop) => `${names.join(" and ")} ${names.length > 1 ? "are" : "is"} out of stock at ${shop}: on request, so ask the shop before you cut.`,
   cutTwice: "Every piece you make is cut twice: once in the side 1 cloth and once in the side 2 plain, then the two layers are sewn together with the seams inside.",
   oneWay: "Side 1 is a one-way print, so its pieces all point the same way; the plain side may be turned to save cloth.",
+  // a piece wider than the Remnant Room fabric chosen for it (that fabric comes in one width only)
+  tooNarrowShop: (problem, name, w) => String(problem).replace(/wider than your [\d.]+ cm fabric\. Choose a wider fabric/, `wider than ${name}, which comes ${w} cm wide. Choose another fabric`),
 });
 export const KIT = Object.freeze({
   zip: (count, cm) => `${count > 1 ? `${count} × ` : ""}reversible separating zip, ${cm} cm, custom cut`,

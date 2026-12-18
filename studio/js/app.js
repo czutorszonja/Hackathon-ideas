@@ -34,7 +34,7 @@ import {
   checkSavedLook, checkSavedOptions, makeOptionsSet, lookFromPreset, newLookId,
 } from "./looks.js";
 import { FINISH_IDS, SIDE2_FINISHES } from "./finishes.js";
-import { FABRIC_OPTIONS } from "./fabric-options.js";
+import { FABRIC_OPTIONS, SHOP_CUTTING } from "./fabric-options.js";
 import {
   canAttach, canSwap, swapPartner, attachedTo, baseOf, joinOf, slotOf, pushUndo, savedModule, readSaved, writeSaved, savedStores, briefEdited,
   VERBS, VERB_FIELDS, MAX_SAVED, MAX_UNDO,
@@ -135,13 +135,28 @@ export function moduleName(kind, options) {
 /** The capsule's palette colours as the shop stocks them: the matte wool crepes (BUILD-CAPSULE §1.2). */
 const CAPSULE_CLOTH = Object.freeze({ black: ["wool-crepe", "ink"], pearl: ["wool-crepe", "pearl"], caramel: ["wool-crepe", "camel"], oxblood: ["oxblood-crepe", "oxblood"] });
 /**
- * The stage finish (finishes.js) each fabric finish is drawn with: matte crepe by default, a soft
- * satin sheen for silk, viscose and sateen, velvet as the plain face (its broad sheen rim) on a
- * slightly darker colour, denim and drill as the crepe's matte micro relief.
+ * The stage finish each fabric finish is drawn with: matte crepe by default; silk, viscose, cupro
+ * and sateen as the stage's soft lustre (chrome-prints.js `lustre`: the crepe's matte cloth with a
+ * faint soft highlight; the evening satin preset made them glossy and plastic); velvet as the plain
+ * face (its broad sheen rim) on a slightly darker colour; denim and drill as the crepe's matte
+ * micro relief.
  */
-export const FABRIC_FINISH_STAGE = Object.freeze({ matte: "crepe", sheen: "satin", velvet: "matte", denim: "crepe" });
+export const FABRIC_FINISH_STAGE = Object.freeze({ matte: "crepe", sheen: "lustre", velvet: "matte", denim: "crepe" });
 /** Velvet's pile reads a little darker than its swatch. */
 const VELVET_SHADE = 0.86;
+
+/**
+ * Metres of a face as The Remnant Room cuts them (SHOP_CUTTING, the shop's own rule): never under
+ * its smallest cut (0.5 m), and rounded up to its cut step (0.1 m), so a hand-off never asks for a
+ * cut the shop refuses (a bell sleeve's face lays in about 0.4 m: it is bought as 0.5 m).
+ */
+export function shopCutMetres(metres) {
+  const min = SHOP_CUTTING.minCutMetres || 0;
+  const step = SHOP_CUTTING.stepMetres || 0;
+  let m = Math.max(min, Number(metres) || 0);
+  if (step > 0) m = Math.ceil(m / step - 1e-9) * step;
+  return round1(m);
+}
 
 /** A Remnant Room fabric by id, or null. */
 export function fabricById(id) {
@@ -435,9 +450,15 @@ function leftoversFor(drafts, est) {
 
 /**
  * Fabric for the pieces the visitor makes, per face: pieces that share a cloth are laid out
- * together. Returns {ok, faces:[{side, name, print, colors, metres, lengthCm, pieces, fabric, priceGBP}], ...}:
+ * together. Returns {ok, faces:[{side, name, print, colors, metres, lengthCm, widthCm, pieces, fabric, priceGBP}], ...}:
  * fabric is the face's cloth as The Remnant Room sells it (clothOfFace(i, side), or null), priceGBP
  * its price for those metres.
+ * - A face in a Remnant Room fabric the visitor chose (the fabric form, {fabric, colour}) is laid at
+ *   that fabric's own width (fabric-options.js widthCm: velvet and silk 112 cm, viscose 140 cm); any
+ *   other face (the capsule's crepe colours, a studio colour or print) at the page's width (150 cm
+ *   unless the visitor changes it, the capsule crepe's own width).
+ * - A face The Remnant Room sells is bought in the shop's cuts (shopCutMetres): at least its
+ *   smallest cut, in its cut step.
  */
 function fabricFor(drafts, faceOf, makeIdx, widthCm, directional, clothOfFace = () => null) {
   if (!makeIdx.length) {
@@ -461,12 +482,15 @@ function fabricFor(drafts, faceOf, makeIdx, widthCm, directional, clothOfFace = 
   const leftovers = [];
   for (const g of groups) {
     const dir = g.side === "side1" && directional;
-    const key = `${g.idx.join(",")}|${dir}`;
+    // a chosen Remnant Room fabric comes off the roll at its own width
+    const shopFabric = g.face && typeof g.face.fabric === "string" ? fabricById(g.face.fabric) : null;
+    const w = shopFabric ? shopFabric.widthCm : widthCm;
+    const key = `${g.idx.join(",")}|${dir}|${w}`;
     let est = cache.get(key);
     let lo;
     if (!est) {
-      est = estimateFabric({ drafts: g.idx.map((i) => drafts[i]) }, { fabricWidthCm: widthCm, directional: dir });
-      if (!est.ok) return est;
+      est = estimateFabric({ drafts: g.idx.map((i) => drafts[i]) }, { fabricWidthCm: w, directional: dir });
+      if (!est.ok) return shopFabric ? { ...est, reason: C.FABRIC.tooNarrowShop(est.reason, shopFabric.name, w) } : est;
       lo = leftoversFor(g.idx.map((i) => drafts[i]), est);
       cache.set(key, est);
       cache.set(`${key}|leftovers`, lo);
@@ -480,14 +504,17 @@ function fabricFor(drafts, faceOf, makeIdx, widthCm, directional, clothOfFace = 
     const layout = layouts.find((l) => l.key === key);
     layout.sides.push(g.side);
     const cloth = clothOfFace(g.idx[0], g.side);
+    // a cloth The Remnant Room sells is bought in its cuts (never under its smallest cut)
+    const metres = cloth ? shopCutMetres(est.recommendedMetres) : est.recommendedMetres;
     faces.push({
       side: g.side,
       name: g.face.name,
       print: g.face.print,
       colors: g.face.colors,
       fabric: cloth,
-      priceGBP: cloth ? round2(est.recommendedMetres * cloth.pricePerMetre) : null,
-      metres: est.recommendedMetres,
+      priceGBP: cloth ? round2(metres * cloth.pricePerMetre) : null,
+      metres,
+      widthCm: w,
       lengthCm: Math.round(est.lengthCm),
       pieces: g.idx.map((i) => drafts[i].label),
       layout: layouts.indexOf(layout),
@@ -1234,7 +1261,7 @@ export class StudioPage {
       // each face's cloth: the metres of the page's own lay; for a fabric The Remnant Room stocks,
       // its fabric and colour ids, price per metre and the price of those metres (onRequest: none left)
       perFace: fab.faces.map((f) => ({
-        side: f.side, cloth: f.name, metres: f.metres, pieces: f.pieces,
+        side: f.side, cloth: f.name, metres: f.metres, widthCm: f.widthCm, pieces: f.pieces,
         ...(f.fabric ? { fabric: f.fabric.fabric, colour: f.fabric.colour, pricePerMetre: f.fabric.pricePerMetre, priceGBP: f.priceGBP, ...(f.fabric.onRequest ? { onRequest: true } : {}) } : {}),
       })),
       side1Metres: fab.side1Metres,

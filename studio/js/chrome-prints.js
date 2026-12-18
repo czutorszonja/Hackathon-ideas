@@ -59,6 +59,10 @@ export const FINISHES = Object.freeze({
   leather: F({ rough: 0.6, coat: 0.2, coatRough: 0.4, spec: 0.7, bump: 0.2, smooth: true }),
   // fine wool crepe: matte, the micro pebble of the yarn, a whisper of rim light
   crepe: F({ rough: 0.88, sheen: 0.25, sheenRough: 0.75, spec: 0.35, bump: 0.32 }),
+  // soft lustre: an everyday fluid cloth with a low sheen (viscose challis, silk crepe de chine,
+  // cupro, cotton sateen): mostly matte like the crepe, a faint soft highlight, never a streak
+  // (no anisotropy, no smoothed normals; the stage calibrates it beside the crepe)
+  lustre: F({ rough: 0.72, sheen: 0.3, sheenRough: 0.6, spec: 0.55, bump: 0.16 }),
   // silk organza: a crisp sheer with a little lustre
   organza: F({ rough: 0.4, sheen: 0.6, sheenRough: 0.35, spec: 0.8, alpha: 0.46, bump: 0.03 }),
   // polished silver and soft gold: accents (a bodice, a collar, a cuff), their own colour
@@ -74,10 +78,10 @@ export const FINISHES = Object.freeze({
 /** Finishes with a drawn colour tile (the face's colour is in the texture). */
 export const FINISH_PRINTS = Object.freeze(['thorn', 'flow', 'chrome', 'holo', 'relief']);
 /** Every finish id the preview draws, in the order the page should offer them. */
-export const ALL_FINISHES = Object.freeze(['plain', 'satin', 'duchess', 'leather', 'crepe', 'organza', 'silver', 'gold', 'lame', 'relief', 'thorn', 'flow', 'chrome', 'holo']);
+export const ALL_FINISHES = Object.freeze(['plain', 'satin', 'duchess', 'leather', 'crepe', 'lustre', 'organza', 'silver', 'gold', 'lame', 'relief', 'thorn', 'flow', 'chrome', 'holo']);
 /** Names for the page ("Silk satin in ivory"). */
 export const FINISH_NAMES = Object.freeze({
-  plain: 'Matte', satin: 'Silk satin', duchess: 'Duchess satin', leather: 'Leather', crepe: 'Wool crepe',
+  plain: 'Matte', satin: 'Silk satin', duchess: 'Duchess satin', leather: 'Leather', crepe: 'Wool crepe', lustre: 'Soft lustre',
   organza: 'Silk organza', silver: 'Polished silver', gold: 'Soft gold', lame: 'Liquid silver lame', relief: 'Liquid-silver relief',
   thorn: 'Liquid thorn', flow: 'Mercury', chrome: 'Liquid chrome', holo: 'Pearl holo',
 });

@@ -360,3 +360,95 @@ test("a saved piece from a retired partner site opens as its capsule piece; an u
   assert.equal(again.restore(snap).ok, true);
   assert.deepEqual(again.modules.map((x) => x.pieceId), ["n-bell"]);
 });
+
+// (polish, 18 Dec 2026) A face in a Remnant Room fabric is laid at that fabric's own width (the shop
+// sells one width per roll), not at the page's 150 cm; the capsule's crepe colours are 150 cm wide and
+// keep the page's width, so their metres are as they were.
+import { shopCutMetres } from "../js/app.js";
+import { SHOP_CUTTING } from "../js/fabric-options.js";
+import { ShopPage } from "../../fabric-shop/js/shop.js";
+import { SHOP } from "../../fabric-shop/js/catalog.js";
+
+test("a Remnant Room fabric face is laid at that fabric's own width: metres, price and width per face; the capsule crepe unchanged", () => {
+  const page = new StudioPage();
+  page.usePreset("bermudas");
+  const before = page.getState().fabric;
+  assert.ok(before.perFace.every((f) => f.widthCm === 150), "the capsule crepe at the page's 150 cm");
+  const bell = page.modules.findIndex((m) => m.uid === "n-bell");
+  const legs = page.modules.findIndex((m) => m.uid === "n-bermuda");
+  assert.equal(page.setCloth(bell, { side1: { fabric: "viscose-challis", colour: "rust" }, side2: { fabric: "silk-crepe-de-chine", colour: "champagne" } }).ok, true);
+  assert.equal(page.setCloth(legs, { side1: { fabric: "cotton-velvet", colour: "emerald" } }).ok, true);
+  const f = page.getState().fabric;
+  const face = (side, fabric) => f.perFace.find((x) => x.side === side && x.fabric === fabric);
+  const width = (id) => FABRIC_OPTIONS.find((x) => x.id === id).widthCm;
+  for (const [side, id] of [["side1", "viscose-challis"], ["side2", "silk-crepe-de-chine"], ["side1", "cotton-velvet"]]) {
+    const x = face(side, id);
+    assert.ok(x, `${side} ${id}`);
+    assert.equal(x.widthCm, width(id), `${id} is laid at the shop's ${width(id)} cm`);
+    assert.equal(x.priceGBP, Math.round(x.metres * x.pricePerMetre * 100) / 100, `${id}: the price is for those metres`);
+  }
+  assert.deepEqual([width("viscose-challis"), width("silk-crepe-de-chine"), width("cotton-velvet")], [140, 112, 112]);
+  // a narrower roll takes more cloth: the opening look's side 1 at 112 cm (velvet) against 150 cm (poplin)
+  const side1In = (fabric, colour) => {
+    const p = new StudioPage();
+    p.setCloth(null, { side1: { fabric, colour } });
+    return p.getState().fabric.perFace.find((x) => x.side === "side1" && x.fabric === fabric);
+  };
+  const v = side1In("cotton-velvet", "emerald");
+  const poplin = side1In("cotton-poplin", "navy");
+  assert.deepEqual([v.widthCm, poplin.widthCm], [112, 150]);
+  assert.ok(v.metres > poplin.metres, `velvet at 112 cm ${v.metres} m, poplin at 150 cm ${poplin.metres} m`);
+  // the capsule crepe faces the change left alone keep their metres and 150 cm (the top: Pearl and Ink)
+  const top = (fs) => fs.filter((x) => x.fabric === "wool-crepe" && x.pieces.length === 1 && /bodice/.test(x.pieces[0])).map((x) => [x.side, x.colour, x.metres, x.widthCm, x.priceGBP]);
+  assert.equal(top(f.perFace).length, 2);
+  assert.deepEqual(top(f.perFace), [["side1", "pearl", 0.8, 150, 22.4], ["side2", "ink", 0.8, 150, 22.4]]);
+  // the page's own width still sets the capsule crepe faces (the visitor's cloth), never a chosen fabric's
+  assert.equal(page.setFabric({ widthCm: 112 }).ok, true);
+  const g = page.getState().fabric;
+  assert.equal(g.perFace.find((x) => x.side === "side1" && x.fabric === "viscose-challis").widthCm, 140);
+  assert.ok(g.perFace.filter((x) => x.fabric === "wool-crepe").every((x) => x.widthCm === 112));
+});
+
+test("the opening look's capsule crepe metres and prices are unchanged at 150 cm", () => {
+  const f = new StudioPage().getState().fabric;
+  assert.deepEqual(f.perFace.map((x) => [x.side, x.colour, x.metres, x.widthCm, x.priceGBP]), [
+    ["side1", "pearl", 0.8, 150, 22.4], ["side1", "ink", 0.6, 150, 16.8], ["side2", "ink", 0.8, 150, 22.4], ["side2", "camel", 0.6, 150, 16.8],
+  ]);
+  assert.equal(f.totalMetres, 2.8);
+  assert.equal(f.totalPriceGBP, 78.4);
+});
+
+test("a face never comes out under The Remnant Room's smallest cut: rounded up to 0.5 m, in its 0.1 m steps", () => {
+  // the Studio's copy of the shop's cutting rule is the shop's own
+  assert.deepEqual({ ...SHOP_CUTTING }, { minCutMetres: SHOP.cutting.minCutMetres, stepMetres: SHOP.cutting.stepMetres });
+  assert.deepEqual({ ...SHOP_CUTTING }, { minCutMetres: 0.5, stepMetres: 0.1 });
+  assert.equal(shopCutMetres(0.2), 0.5);
+  assert.equal(shopCutMetres(0.4), 0.5);
+  assert.equal(shopCutMetres(0.5), 0.5);
+  assert.equal(shopCutMetres(0.51), 0.6, "up to the next 10 cm step");
+  assert.equal(shopCutMetres(0.6), 0.6, "a whole step stays (no float creep: 0.6 / 0.1 is 5.999...)");
+  assert.equal(shopCutMetres(1.2), 1.2);
+  assert.equal(shopCutMetres(1.23), 1.3);
+  // a small body's elbow sleeve lays in 0.4 m: the shop's smallest cut is 0.5 m, so it asks for 0.5 m
+  const page = new StudioPage();
+  page.usePreset("trousers");
+  assert.equal(page.setMeasurements({ height: 150, bust: 76, waist: 58, hip: 82 }).ok, true);
+  const sleeve = page.modules.findIndex((m) => m.kind === "sleeve");
+  assert.equal(page.setCloth(sleeve, { side1: { fabric: "cotton-poplin", colour: "navy" }, side2: { fabric: "cotton-velvet", colour: "garnet" } }).ok, true);
+  const f = page.getState().fabric;
+  const faces = f.perFace.filter((x) => x.pieces.length === 1 && /sleeve/i.test(x.pieces[0]));
+  assert.equal(faces.length, 2);
+  for (const x of faces) {
+    assert.equal(x.metres, 0.5, `${x.fabric} ${x.colour}: the smallest cut, not ${x.metres}`);
+    assert.equal(x.priceGBP, Math.round(0.5 * x.pricePerMetre * 100) / 100);
+  }
+  // the hand-off: every face The Remnant Room sells passes its own checkStock as it stands, no rounding by the caller
+  const shop = new ShopPage();
+  for (const x of f.perFace.filter((y) => y.fabric)) {
+    const check = shop.checkStock({ fabricId: x.fabric, colourId: x.colour, metres: x.metres });
+    assert.equal(check.ok, true, `${x.fabric} ${x.colour} ${x.metres} m: ${check.reason}`);
+    assert.equal(check.metres, x.metres);
+    assert.equal(check.pricePence, Math.round(x.priceGBP * 100), `${x.fabric}: the Studio's price is the shop's`);
+  }
+  assert.ok(f.side1Metres >= faces.find((x) => x.side === "side1").metres);
+});

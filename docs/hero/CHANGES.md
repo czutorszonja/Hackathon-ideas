@@ -257,6 +257,31 @@ The garment judge's fixes on the stage, re-rendered into every still. No test de
 - **Not changed in CE:** no site file, no test, no `standard.js`, `ux.js` or `base.css` copy, no
   `runtime/` file; `deploy/active-origins.json` still `"profile": "local"`.
 
+## Polish: soft lustre, shop widths and cuts, focus rings (18 Dec 2026)
+
+- **Sheen fabrics draw as soft lustre:** viscose challis and silk drew on the stage's `sheen` finish
+  (anisotropic, low roughness), so they looked glossy and plastic. They now use a new `lustre` finish
+  (roughness 0.72, a soft sheen, no anisotropy) on the crepe micro-normal path. Velvet stays matte
+  and dark with a soft rim, and denim and drill stay matte; crepe and velvet pixels did not change.
+  Tested in `capsule-shading.test.mjs`.
+- **Each fabric's own width:** a face in a shop fabric is laid at that fabric's width (for example
+  silk and velvet at 112 cm, viscose at 140 cm). The metres, the price, the shop line ("side 1,
+  140 cm wide; the others 150 cm wide") and `setCloth`'s `perFace.widthCm` follow that width.
+  Capsule crepe still uses 150 cm, and the opening look's figures (2.8 m, £78.40) are unchanged.
+- **Shop cuts:** each fabric face is rounded up to The Remnant Room's minimum cut (0.5 m), then to
+  its cut step (0.1 m), so every line passes the shop's `checkStock` unchanged. The rule is generated
+  into `studio/js/fabric-options.js` as `SHOP_CUTTING` by `scripts/build-fabric-options.mjs`.
+- **Focus rings:** headings and `main` that script focuses (`tabindex="-1"`) show no ring on either
+  site, including the basket window's heading (`fabric-shop/bridge/basket-window.js`, not under
+  `runtime/`). Keyboard focus on controls keeps its ring. Tested in `focus-ring.test.mjs` at 1440 and
+  390.
+- **Test made deterministic:** in `explode.test.mjs`, "no zip light left once the moves end" now
+  holds the preview clock and steps it past the move, rather than waiting a fixed 900 ms. Under CPU
+  load the old version failed. The test now also checks that the attached piece is lit while it
+  lands.
+- **Evidence:** `docs/hero/demo/nokey` and `docs/hero/demo/scripted` were re-run at 1440 and 390;
+  the crepe answers are unchanged. `docs/hero/IMAGES.md` was regenerated.
+
 ## Retirement of Pipacs and Kavics (13 Dec 2026)
 
 On 13 Dec 2026 the founder retired the two partner shops, SZUGAR × Pipacs (`designers/pipacs/`) and

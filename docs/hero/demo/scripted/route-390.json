@@ -1,13 +1,13 @@
 {
  "mode": "scripted",
  "size": "390",
- "startedAt": "2026-12-18T12:31:14.420Z",
+ "startedAt": "2026-12-18T15:02:32.970Z",
  "steps": [
   {
    "id": "home",
    "what": "Home: the headline, the hero loop and the 6 x 8 garment grid",
    "scheduledS": 0,
-   "atS": 1.7,
+   "atS": 1.6,
    "label": null,
    "want": null,
    "ok": true
@@ -16,7 +16,7 @@
    "id": "try-sample",
    "what": "Tap Try the sample",
    "scheduledS": 6,
-   "atS": 11.5,
+   "atS": 12.2,
    "label": "Tee + mini",
    "want": "Tee + mini",
    "ok": true
@@ -25,7 +25,7 @@
    "id": "long-sleeves",
    "what": "Attach Long sleeves (shelf, Sleeves row)",
    "scheduledS": 14,
-   "atS": 21.9,
+   "atS": 23.4,
    "label": "Long-sleeve top + mini",
    "want": "Long-sleeve top + mini",
    "ok": true,
@@ -35,7 +35,7 @@
    "id": "midi",
    "what": "Attach Midi length (shelf, Skirt lengths row)",
    "scheduledS": 20,
-   "atS": 27.2,
+   "atS": 31.1,
    "label": "Long-sleeve top + midi skirt",
    "want": "Long-sleeve top + midi skirt",
    "ok": true,
@@ -45,7 +45,7 @@
    "id": "reverse-top",
    "what": "Reverse the crew top to Ink (Pieces in this look)",
    "scheduledS": 26,
-   "atS": 36.8,
+   "atS": 43.3,
    "label": "Long-sleeve top + midi skirt",
    "want": "Long-sleeve top + midi skirt",
    "ok": true,
@@ -55,7 +55,7 @@
    "id": "reverse-sleeves",
    "what": "Reverse the sleeves to Ink: the dress",
    "scheduledS": 29,
-   "atS": 46.9,
+   "atS": 55.1,
    "label": "Long-sleeve midi dress",
    "want": "Long-sleeve midi dress",
    "ok": true,
@@ -70,7 +70,7 @@
    "id": "apart",
    "what": "Pieces apart",
    "scheduledS": 33,
-   "atS": 55,
+   "atS": 64.6,
    "label": "4 pieces",
    "want": "4 pieces",
    "ok": true,
@@ -85,7 +85,7 @@
    "id": "apart-closed",
    "what": "Pieces apart again: closed",
    "scheduledS": 37,
-   "atS": 58.5,
+   "atS": 68.9,
    "label": "Long-sleeve midi dress",
    "want": "Long-sleeve midi dress",
    "ok": true
@@ -94,7 +94,7 @@
    "id": "ask-swap",
    "what": "Ask: \"Swap the skirt for trousers.\"",
    "scheduledS": 38,
-   "atS": 76.8,
+   "atS": 90.2,
    "label": "Long-sleeve jumpsuit",
    "want": "Long-sleeve jumpsuit",
    "ok": true,
@@ -105,7 +105,7 @@
    "id": "ask-wide",
    "what": "Ask: \"Make these wide-leg trousers.\"",
    "scheduledS": 55,
-   "atS": 94.6,
+   "atS": 112.3,
    "label": "Long-sleeve wide-leg jumpsuit",
    "want": "Long-sleeve wide-leg jumpsuit",
    "ok": true,
@@ -124,7 +124,7 @@
    "id": "save",
    "what": "Save look (by hand; saved under the garment name)",
    "scheduledS": 72,
-   "atS": 98.4,
+   "atS": 117.3,
    "label": "Long-sleeve wide-leg jumpsuit",
    "want": "Long-sleeve wide-leg jumpsuit",
    "ok": true,
@@ -137,7 +137,7 @@
    "id": "new-tab",
    "what": "Open the Studio in a new tab (a fresh Create: Tee + mini; saved looks stay in this browser)",
    "scheduledS": 78,
-   "atS": 103.8,
+   "atS": 123.6,
    "label": "Tee + mini",
    "want": "Tee + mini",
    "ok": true
@@ -146,7 +146,7 @@
    "id": "your-looks",
    "what": "Open Your looks",
    "scheduledS": 82,
-   "atS": 104.4,
+   "atS": 124.2,
    "label": "Tee + mini",
    "want": "Tee + mini",
    "ok": true,
@@ -158,7 +158,7 @@
    "id": "reopen",
    "what": "Reopen the saved look: the same pieces and faces return",
    "scheduledS": 86,
-   "atS": 114,
+   "atS": 134.8,
    "label": "Long-sleeve wide-leg jumpsuit",
    "want": "Long-sleeve wide-leg jumpsuit",
    "ok": true,
@@ -174,7 +174,7 @@
    "id": "ask-cloth",
    "what": "Ask: \"How much Ink and Pearl crepe do I need, and could The Remnant Room supply it?\" (consent card, then The Remnant Room)",
    "scheduledS": 92,
-   "atS": 142.9,
+   "atS": 167.4,
    "label": "Long-sleeve wide-leg jumpsuit",
    "want": "Long-sleeve wide-leg jumpsuit",
    "ok": true,
@@ -182,7 +182,7 @@
    "shown": "For this look you need 1.2 m of Pearl and 2.8 m of Ink and 1.6 m of Camel (150 cm wide). The Remnant Room says: Wool crepe in Pearl: 1.2 m in stock (9.5 m on the roll), £33.60 at £28.00 a metre. Wool crepe in Ink: 2.8 m in stock (18 m on the roll), £78.40 at £28.00 a metre. Wool crepe in Camel: 1.6 m in stock (14 m on the roll), £44.80 at £28.00 a metre. You can add it to your bag there: http://localhost:8081/",
    "consent": {
     "text": "🔗 Contact The Remnant Room on your behalf? localhost:8081 · est. ~194 tokens “1.2 m Pearl + 2.8 m Ink + 1.6 m Camel wool crepe, 150 cm wide: in stock, and the price?” Allow Always allow Decline",
-    "at": 121.9
+    "at": 142.6
    },
    "partnerCalls": 4
   }
@@ -190,7 +190,7 @@
  "modelCalls": [
   {
    "n": 1,
-   "t": 61.8,
+   "t": 72.7,
    "said": "Swap the skirt for trousers.",
    "tools": 12,
    "system": 6971,
@@ -200,47 +200,47 @@
   },
   {
    "n": 2,
-   "t": 62.2,
+   "t": 72.9,
    "said": "Swap the skirt for trousers.",
    "tools": 12,
    "system": 6971,
-   "chars": 31746,
+   "chars": 31810,
    "lastResult": "get_studio_state succeeded: look: Long-sleeve midi dress",
    "answer": "website_change_outfit {\"do\":\"remove\",\"piece\":\"n-mini\"}"
   },
   {
    "n": 3,
-   "t": 63.5,
+   "t": 74.6,
    "said": "Swap the skirt for trousers.",
    "tools": 12,
    "system": 6971,
-   "chars": 41061,
+   "chars": 41125,
    "lastResult": "change_outfit succeeded: Mini is off, and the midi length with it. Find them under Can attach.",
    "answer": "website_change_outfit {\"do\":\"attach\",\"piece\":\"n-shorts\"}"
   },
   {
    "n": 4,
-   "t": 65.6,
+   "t": 77.2,
    "said": "Swap the skirt for trousers.",
    "tools": 12,
    "system": 6971,
-   "chars": 52457,
+   "chars": 52521,
    "lastResult": "change_outfit succeeded: Shorts zipped on.",
    "answer": "website_change_outfit {\"do\":\"attach\",\"piece\":\"n-trouser\"}"
   },
   {
    "n": 5,
-   "t": 68,
+   "t": 79.9,
    "said": "Swap the skirt for trousers.",
    "tools": 12,
    "system": 6971,
-   "chars": 66559,
+   "chars": 66623,
    "lastResult": "change_outfit succeeded: Slim ankle legs zipped on.",
    "answer": "Done: I unzipped the mini (its midi length came off with it), zipped on the Ink shorts and then the slim ankle legs. With the Ink top and sleeves it reads as a long-sleeve jumpsuit."
   },
   {
    "n": 6,
-   "t": 79.9,
+   "t": 95.3,
    "said": "Make these wide-leg trousers.",
    "tools": 12,
    "system": 6971,
@@ -250,37 +250,37 @@
   },
   {
    "n": 7,
-   "t": 80.3,
+   "t": 95.5,
    "said": "Make these wide-leg trousers.",
    "tools": 12,
    "system": 6971,
-   "chars": 32862,
+   "chars": 32926,
    "lastResult": "get_studio_state succeeded: look: Long-sleeve jumpsuit",
    "answer": "website_change_outfit {\"do\":\"remove\",\"piece\":\"n-trouser\"}"
   },
   {
    "n": 8,
-   "t": 82,
+   "t": 97.3,
    "said": "Make these wide-leg trousers.",
    "tools": 12,
    "system": 6971,
-   "chars": 44295,
+   "chars": 44359,
    "lastResult": "change_outfit succeeded: Slim ankle legs are off. Find them under Can attach.",
    "answer": "website_change_outfit {\"do\":\"attach\",\"piece\":\"n-wide\"}"
   },
   {
    "n": 9,
-   "t": 85.7,
+   "t": 101.8,
    "said": "Make these wide-leg trousers.",
    "tools": 12,
    "system": 6971,
-   "chars": 58368,
+   "chars": 58432,
    "lastResult": "change_outfit succeeded: Same shorts, new legs. Wide legs zipped on.",
    "answer": "Same shorts, new legs: I unzipped the slim ankle legs and zipped on the wide legs."
   },
   {
    "n": 10,
-   "t": 120.2,
+   "t": 140.8,
    "said": "How much Ink and Pearl crepe do I need, and could The Remnant Room supply it?",
    "tools": 12,
    "system": 6971,
@@ -290,17 +290,17 @@
   },
   {
    "n": 11,
-   "t": 120.4,
+   "t": 141.1,
    "said": "How much Ink and Pearl crepe do I need, and could The Remnant Room supply it?",
    "tools": 12,
    "system": 6971,
-   "chars": 32730,
+   "chars": 32794,
    "lastResult": "get_studio_state succeeded: look: Long-sleeve wide-leg jumpsuit",
    "answer": "remnant_room {\"request\":\"1.2 m Pearl + 2.8 m Ink + 1.6 m Camel wool crepe, 150 cm wide: in stock, and the price?\"}"
   },
   {
    "n": 12,
-   "t": 128.6,
+   "t": 151.2,
    "said": "1.2 m Pearl + 2.8 m Ink + 1.6 m Camel wool crepe, 150 cm wide: in stock, and the price?",
    "tools": 4,
    "system": 6030,
@@ -311,7 +311,7 @@
   },
   {
    "n": 13,
-   "t": 132.2,
+   "t": 155.1,
    "said": "1.2 m Pearl + 2.8 m Ink + 1.6 m Camel wool crepe, 150 cm wide: in stock, and the price?",
    "tools": 4,
    "system": 6030,
@@ -322,7 +322,7 @@
   },
   {
    "n": 14,
-   "t": 135.4,
+   "t": 159.6,
    "said": "1.2 m Pearl + 2.8 m Ink + 1.6 m Camel wool crepe, 150 cm wide: in stock, and the price?",
    "tools": 4,
    "system": 6030,
@@ -333,7 +333,7 @@
   },
   {
    "n": 15,
-   "t": 138.9,
+   "t": 163.5,
    "said": "1.2 m Pearl + 2.8 m Ink + 1.6 m Camel wool crepe, 150 cm wide: in stock, and the price?",
    "tools": 4,
    "system": 6030,
@@ -344,11 +344,11 @@
   },
   {
    "n": 16,
-   "t": 139.2,
+   "t": 163.7,
    "said": "How much Ink and Pearl crepe do I need, and could The Remnant Room supply it?",
    "tools": 12,
    "system": 6971,
-   "chars": 33492,
+   "chars": 33556,
    "lastResult": ": cruse, text, presentation, source",
    "answer": "For this look you need 1.2 m of Pearl and 2.8 m of Ink and 1.6 m of Camel (150 cm wide). The Remnant Room says: Wool crepe in Pearl: 1.2 m in stock (9.5 m on the roll), £33.60 at £28.00 a metre. Wool crepe in Ink: 2.8 m in stock (18 m on the roll), £78.40 at £28.00 a metre. Wool crepe in Camel: 1.6 m in stock (14 m on the roll), £44.80 at £28.00 a metre. You can add it to your bag there: http://localhost:8081/"
   }
@@ -369,7 +369,7 @@
   "Failed to load resource: the server responded with a status of 404 (Not Found)"
  ],
  "sideways": [],
- "totalS": 142.9,
+ "totalS": 167.4,
  "ok": true,
  "frames": [
   "docs/hero/demo/scripted/01-home-390.jpg",

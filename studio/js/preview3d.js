@@ -40,6 +40,11 @@ export const STAGE_ALBEDO = Object.freeze({
  */
 export const CLOTH_CALIBRATION = Object.freeze({
   crepe: Object.freeze({ rough: 0.86, spec: 0.9, sheen: 0.7, sheenRough: 0.55, normalScale: 0.22, hand: 1, mottle: 1, roughTile: 1 }),
+  // (polish) soft lustre, the Remnant Room's sheen fabrics (viscose challis, silk crepe de chine,
+  // cupro, cotton sateen): the crepe's normal path with a gentler pebble, a little smoother and a
+  // touch more specular, so a faint soft highlight shows on the folds; no anisotropy, so never a
+  // hard streak (the satin preset read as plastic: rust viscose came out bright, glossy orange)
+  lustre: Object.freeze({ rough: 0.72, spec: 1, sheen: 0.75, sheenRough: 0.5, normalScale: 0.16, hand: 1, mottle: 0.8, roughTile: 1 }),
 });
 const DEFAULT_FABRIC = { color: '#adb1b6', sheen: 0.35, pattern: null };
 const MOTIONS = ['still', 'sway', 'walk'];

@@ -131,7 +131,11 @@ buttons), `counter()` (`{worn, found, pieces: 12, garments: 47}`),
 `addModule({kind, options})`, `updateModule(index, options)`,
 `removeModule(index)`, `usePreset(id)`, `setCloth(index|null, {side1?, side2?} | null)` (each
 face a capsule colour `{colour}` or a Remnant Room fabric `{fabric, colour}`; an unknown pair is
-refused, an out-of-stock colour is accepted and named "on request"), `setFabric({widthCm, directional})`,
+refused, an out-of-stock colour is accepted and named "on request"; a face in a Remnant Room fabric
+is laid at that fabric's own width, and every face the shop sells is bought in its cuts, at least
+0.5 m in 0.1 m steps, so `getState().fabric.perFace` gives each face's `metres`, `widthCm` and
+`priceGBP` as the shop would cut them), `setFabric({widthCm, directional})` (the width of your own
+cloth: the capsule colours and studio prints),
 `setPreview({motion, face, bodyChangeCm, autoRotate, outline, lookbook})`, `getState()`, the
 read `estimateOutfit({measurements, modules, fit?, fabricWidthCm?})`, and the design calls
 `startDesign({mode, request, focus})`, `makeDesign({mode, scope, design})` and

@@ -17,8 +17,10 @@ import {
 } from '../js/luxe-materials.js';
 import {
   STAGE_ALBEDO, CLOTH_CALIBRATION, LIGHT_PRESETS, finishLight, aoShadeOf, ringShadeInto, openEdgeVertices,
-  zipToneK, ZIP_TONE_L,
+  zipToneK, ZIP_TONE_L, stageFinish,
 } from '../js/preview3d.js';
+import { FABRIC_FINISH_STAGE } from '../js/app.js';
+import { FABRIC_OPTIONS } from '../js/fabric-options.js';
 import { FINISHES } from '../js/chrome-prints.js';
 import { makeMannequin } from '../js/mannequin.js';
 import { FIGURE_SURFACES } from '../js/display-figure.js';
@@ -62,8 +64,8 @@ test('the hand tile: 128 px, slopes at most 3 degrees (HAND_MAX_SLOPE_DEG), cell
   assert.equal(h.length, 128 * 128);
 });
 
-test('the crepe micro tile: 256 px over 0.9 cm; rough + mottle tile in [0, 1]; only crepe takes the normal path', () => {
-  assert.deepEqual([...NORMAL_FABRICS], ['crepe']);
+test('the crepe micro tile: 256 px over 0.9 cm; rough + mottle tile in [0, 1]; only crepe and soft lustre take the normal path', () => {
+  assert.deepEqual([...NORMAL_FABRICS], ['crepe', 'lustre']);
   const t = fabricNormalBytes('crepe');
   assert.equal(t.size, 256); assert.equal(t.periodCm, 0.9);
   assert.equal(t.bytes.length, 256 * 256 * 4);
@@ -82,6 +84,40 @@ test('crepe calibration: specular 0.9 on the stage, FINISHES table untouched; th
   assert.ok(c.normalScale > 0 && c.normalScale <= 1);
   assert.equal(finishLight('satin'), FINISHES.satin, 'satin is not recalibrated');
   assert.equal(finishLight('nonsense'), FINISHES.plain);
+});
+
+// (polish, 18 Dec 2026) The Remnant Room's sheen fabrics (viscose challis, silk crepe de chine, cupro,
+// cotton sateen) were drawn with the evening satin preset (roughness 0.24, anisotropy 0.82, full
+// specular, smoothed normals): rust viscose came out glossy and plastic, with hard streaks. They are
+// the stage's soft lustre now: the crepe's cloth, a little smoother, a faint soft highlight.
+test('sheen fabrics draw as soft lustre: mostly matte, a faint soft highlight, never a streak; velvet, denim and the crepes as they were', () => {
+  assert.equal(FABRIC_FINISH_STAGE.sheen, 'lustre');
+  assert.deepEqual({ ...FABRIC_FINISH_STAGE }, { matte: 'crepe', sheen: 'lustre', velvet: 'matte', denim: 'crepe' });
+  const crepe = finishLight('crepe');
+  const lustre = finishLight('lustre');
+  assert.equal(lustre.calibrated, true, 'calibrated beside the crepe (the normal path, Toksvig, mottle)');
+  assert.equal(lustre.aniso, 0, 'no anisotropic streak');
+  assert.equal(lustre.smooth, false, 'no smoothed, mirror-clean normals');
+  assert.equal(lustre.metal, 0); assert.equal(lustre.coat, 0); assert.equal(lustre.irid, 0);
+  // close to the matte crepe: a little smoother (a faint highlight), never near the satin's 0.24
+  assert.ok(lustre.rough >= 0.65 && lustre.rough < crepe.rough, `lustre roughness ${lustre.rough}`);
+  assert.ok(crepe.rough - lustre.rough <= 0.2, 'within 0.2 of the crepe');
+  assert.ok(lustre.spec <= 1);
+  assert.ok(lustre.sheenRough >= 0.45, 'a soft, broad sheen, not a tight rim');
+  assert.ok(lustre.normalScale > 0 && lustre.normalScale < crepe.normalScale, 'a gentler pebble than the crepe');
+  // every fabric The Remnant Room stocks draws with a finish that has no streak and no mirror
+  for (const f of FABRIC_OPTIONS) {
+    const id = FABRIC_FINISH_STAGE[f.finish];
+    const L = finishLight(stageFinish(id));
+    assert.ok(id && stageFinish(id) === (id === 'matte' ? 'plain' : id), `${f.id}: ${id} is a stage finish`);
+    assert.equal(L.aniso, 0, `${f.id}: no anisotropic streak`);
+    assert.ok(L.rough >= 0.65, `${f.id}: roughness ${L.rough}`);
+    assert.equal(L.smooth, false, `${f.id}: cloth normals`);
+    assert.equal(L.metal, 0, f.id);
+  }
+  // the evening satin a design names keeps its own light
+  assert.equal(finishLight('satin'), FINISHES.satin);
+  assert.equal(FINISHES.lustre.aniso, 0);
 });
 
 test('hemisphere fill at most 0.05 in every light; no shadow blurSamples set', async () => {
@@ -215,7 +251,7 @@ window.capsule = async (uids, fin, capsulePath = true) => {
 };
 window.mats = () => window.ctl._three.outfitGroup.children.filter((m) => m.isMesh && /:cloth$/.test(m.name)).map((m) => {
   const f = m.userData.faceMat;
-  return { uid: m.userData.uid, normalMap: !!f.normalMap, bumpMap: !!f.bumpMap, defines: Object.keys(f.defines || {}).sort(), ao: !!m.geometry.attributes.aoShade, zip: !!m.geometry.attributes.zipTone, zipK: f.userData.faceUniforms.zipK.value.toArray(), name: m.name, key: f.customProgramCacheKey ? f.customProgramCacheKey() : '' };
+  return { uid: m.userData.uid, normalMap: !!f.normalMap, bumpMap: !!f.bumpMap, defines: Object.keys(f.defines || {}).sort(), ao: !!m.geometry.attributes.aoShade, zip: !!m.geometry.attributes.zipTone, zipK: f.userData.faceUniforms.zipK.value.toArray(), aniso: f.anisotropy, sheen: f.sheen, name: m.name, key: f.customProgramCacheKey ? f.customProgramCacheKey() : '' };
 });
 window.ready = true;
 </script>`;
@@ -241,7 +277,7 @@ async function openHarness() {
   return { context, page, errors };
 }
 
-test('crepe draws through the normal-map path with Toksvig; satin keeps its bump; aoShade turns SZ_AO on, its absence off', { skip, timeout: 180000 }, async () => {
+test('crepe and soft lustre draw through the normal-map path with Toksvig; satin keeps its bump; aoShade turns SZ_AO on, its absence off', { skip, timeout: 180000 }, async () => {
   const { context, page, errors } = await openHarness();
   try {
     const r = await page.evaluate(async () => {
@@ -252,6 +288,9 @@ test('crepe draws through the normal-map path with Toksvig; satin keeps its bump
       c.setOutfit(await window.capsule(['n-tee', 'n-mini'], 'satin'));
       await c.whenReady(); c.snapshot();
       const satin = window.mats();
+      c.setOutfit(await window.capsule(['n-tee', 'n-mini'], 'lustre'));
+      await c.whenReady(); c.snapshot();
+      const lustre = window.mats();
       c.setOutfit(await window.capsule(['n-tee', 'n-knee'], 'crepe', false));
       await c.whenReady(); c.snapshot();
       const noAO = window.mats();
@@ -260,7 +299,7 @@ test('crepe draws through the normal-map path with Toksvig; satin keeps its bump
       const url = c.snapshot();
       const fig = window.ctl._three.mannequin;
       const figMat = fig.material;
-      return { crepe, satin, noAO, url: url.slice(0, 22), figAO: !!fig.geometry.attributes.aoShade, figRing: !!fig.geometry.attributes.ringShade, figDefines: Object.keys(figMat.defines || {}).sort(), figColor: figMat.color.getHexString() };
+      return { crepe, satin, lustre, noAO, url: url.slice(0, 22), figAO: !!fig.geometry.attributes.aoShade, figRing: !!fig.geometry.attributes.ringShade, figDefines: Object.keys(figMat.defines || {}).sort(), figColor: figMat.color.getHexString() };
     });
     for (const m of r.crepe) {
       assert.equal(m.normalMap, true, `${m.uid} crepe has the normal map`);
@@ -272,6 +311,13 @@ test('crepe draws through the normal-map path with Toksvig; satin keeps its bump
     for (const m of r.satin) {
       assert.equal(m.normalMap, false, `${m.uid} satin keeps the bump path`);
       assert.ok(!m.defines.includes('SZ_TOKSVIG'));
+    }
+    assert.ok(r.lustre.length >= 2, 'the soft lustre outfit drew');
+    for (const m of r.lustre) {
+      assert.equal(m.normalMap, true, `${m.uid} soft lustre takes the crepe's normal path`);
+      assert.ok(m.defines.includes('SZ_TOKSVIG') && m.defines.includes('SZ_FABRIC'), `${m.uid} defines ${m.defines}`);
+      assert.equal(m.aniso, 0, `${m.uid}: no anisotropic streak`);
+      assert.equal(m.sheen, 1, `${m.uid}: a soft sheen`);
     }
     assert.ok(r.noAO.length >= 2, 'the off-path outfit drew');
     for (const m of r.noAO) {

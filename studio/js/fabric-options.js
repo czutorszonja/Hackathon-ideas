@@ -4,7 +4,8 @@
 //
 // The fabrics The Remnant Room stocks, for the Studio's cloth: any capsule piece can be made in any
 // of them, on either face. finish is how the stage shades it (matte | sheen | velvet | denim);
-// pricePerMetre is GBP; a colour with inStock false can still be asked for (on request).
+// pricePerMetre is GBP; widthCm is the roll's width (a face in that fabric is laid at it); a colour
+// with inStock false can still be asked for (on request).
 export const FABRIC_OPTIONS = Object.freeze([
   {"id":"wool-crepe","name":"Wool crepe","finish":"matte","pricePerMetre":28,"widthCm":150,"colours":[{"id":"ink","name":"Ink","hex":"#16181c","stockMetres":18,"inStock":true},{"id":"pearl","name":"Pearl","hex":"#e6e3de","stockMetres":9.5,"inStock":true},{"id":"camel","name":"Camel","hex":"#a47b52","stockMetres":14,"inStock":true}]},
   {"id":"oxblood-crepe","name":"Oxblood crepe","finish":"matte","pricePerMetre":28,"widthCm":150,"colours":[{"id":"oxblood","name":"Oxblood","hex":"#581213","stockMetres":1.2,"inStock":true}]},
@@ -22,3 +23,6 @@ export const FABRIC_OPTIONS = Object.freeze([
   {"id":"ember-twill","name":"Ember twill","finish":"denim","pricePerMetre":12,"widthCm":150,"colours":[{"id":"ember","name":"Ember","hex":"#e8962e","stockMetres":4.8,"inStock":true}]},
   {"id":"caramel-cotton","name":"Caramel cotton sateen","finish":"sheen","pricePerMetre":9,"widthCm":140,"colours":[{"id":"caramel","name":"Caramel","hex":"#e4bf8e","stockMetres":3.6,"inStock":true}]},
 ]);
+
+// The shop's cutting rule (SHOP.cutting): no cut under minCutMetres, and cuts in steps of stepMetres.
+export const SHOP_CUTTING = Object.freeze({"minCutMetres":0.5,"stepMetres":0.1});

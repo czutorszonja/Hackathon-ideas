@@ -195,11 +195,24 @@ test('setOutfit({animate:{remove}}) slides the piece out along its axis and lets
       await new Promise((res) => setTimeout(res, 800));
       const gone = !ghost();
       const tee1 = window.cloth().find((m) => m.userData.uid === 'n-tee').position.toArray();
-      // attach back: it lands exactly where it is built (no explode data on the new module: a zip light only)
-      c.setOutfit(all, { animate: { attach: ['n-knee'] } });
-      await new Promise((res) => setTimeout(res, 900));
-      const back = window.cloth().find((m) => m.userData.uid === 'n-knee');
-      return { knee0, tee0, mid, gone, tee1, backPos: back && back.position.toArray(), glows: window.state().glows };
+      // attach back: it lands exactly where it is built (no explode data on the new module: a zip
+      // light only). The moves run on the stage's clock, which starts on the first frame drawn after
+      // the rebuild; under load (a full npm test run, software GL) that frame alone can take longer
+      // than a fixed wait, so the light was still on when a 900 ms timer read it. The clock is held
+      // here as above: the first frame starts the move, then time jumps past the end of every move
+      // (the 0.5 s light, then any tail), a frame at a time, before the light is counted.
+      let lit = 0;
+      let back = null;
+      fake = realNow();
+      performance.now = () => fake;
+      try {
+        c.setOutfit(all, { animate: { attach: ['n-knee'] } });
+        await frame(); await frame(); // the move's clock starts on the first frame drawn
+        lit = window.state().glows; // the attached piece lights up as it lands
+        for (let k = 0; k < 6; k++) { fake += 2000; await frame(); }
+        back = window.cloth().find((m) => m.userData.uid === 'n-knee');
+      } finally { performance.now = realNow; }
+      return { knee0, tee0, mid, gone, tee1, backPos: back && back.position.toArray(), lit, glows: window.state().glows };
     });
     assert.ok(r.mid, 'the removed piece is still drawn while it leaves');
     // a quarter of the way through the eased 0.5 s: 10 cm x ease(0.25) = 0.625 cm down the axis
@@ -207,6 +220,7 @@ test('setOutfit({animate:{remove}}) slides the piece out along its axis and lets
     assert.ok(r.gone, 'then it goes');
     assert.deepEqual(r.tee1, r.tee0, 'the other pieces do not move');
     assert.ok(r.backPos && close(r.backPos, r.knee0, 1e-9), 'an attached piece lands at its built place');
+    assert.ok(r.lit > 0, 'the attached piece is lit while it lands');
     assert.equal(r.glows, 0, 'no zip light left once the moves end');
     assert.deepEqual(errors, []);
   } finally { await context.close(); }

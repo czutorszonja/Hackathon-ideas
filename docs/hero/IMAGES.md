@@ -23,8 +23,8 @@ none carries personal details. The reference hashes live only in git-ignored scr
 | `docs/hero/baseline/` | 4 | 75.3 KB | `scripts/evidence/render-baseline.cjs` | Main's nearest look before the hero build, rendered at `31b6157` with `scripts/evidence/shots.json` | wave 0 `9dda4b1` |
 | `docs/hero/before/` | 101 | 6762.8 KB | Playwright screenshots of the four local sites on main (`31b6157`) before the redesign | Taken for the UX plan (session scratch `scratch/hero/ux/before/`), copied by 0A | wave 0 `9dda4b1` |
 | `docs/hero/demo/` | 4 | 569.1 KB | `scripts/evidence/sheets.cjs` (contact strip of the route frames) | `node scripts/evidence/sheets.cjs --only strips` | C5B harness; re-captured by CEA on the Capsule CF tree (`b374bde`) |
-| `docs/hero/demo/nokey/` | 28 | 1604.5 KB | `scripts/evidence/capsule-route.cjs --mode nokey` | Screenshots of the Studio served from the CEA worktree (= the Capsule CF tree + docs), the prepared example answering | C5B harness; re-captured by CEA on the Capsule CF tree (`b374bde`) |
-| `docs/hero/demo/scripted/` | 34 | 2084.6 KB | `scripts/evidence/capsule-route.cjs --mode scripted` | Screenshots of the Studio, its assistant runtime answered by the scripted model | C5B harness; re-captured by CEA on the Capsule CF tree (`b374bde`) |
+| `docs/hero/demo/nokey/` | 28 | 1604.3 KB | `scripts/evidence/capsule-route.cjs --mode nokey` | Screenshots of the Studio served from the CEA worktree (= the Capsule CF tree + docs), the prepared example answering | C5B harness; re-captured by CEA on the Capsule CF tree (`b374bde`) |
+| `docs/hero/demo/scripted/` | 34 | 2084.9 KB | `scripts/evidence/capsule-route.cjs --mode scripted` | Screenshots of the Studio, its assistant runtime answered by the scripted model | C5B harness; re-captured by CEA on the Capsule CF tree (`b374bde`) |
 | `docs/hero/ux/pairs/` | 6 | 531.0 KB | `scripts/evidence/sheets.cjs` (before / after pairs) | `node scripts/evidence/sheets.cjs --only pairs` (before = `docs/hero/before/`, after = this package's screenshots) | C5B harness; re-captured by CEA on the Capsule CF tree (`b374bde`) |
 | `docs/hero/puzzle/`, `docs/hero/screens/`, `docs/hero/ux/` | 44 | 2366.7 KB | `scripts/evidence/capsule-evidence.cjs` | Screenshots and stage stills (`renderShot`) of the sites served from the capture worktree (CEA: the Capsule CF tree) | C5B harness; re-captured by CEA on the Capsule CF tree (`b374bde`) |
 | `docs/timeline/` | 87 | 9915.8 KB | Screenshots, stills and composites of the sites at each stage | Captioned in `docs/DEVELOPMENT_TIMELINE.md`; dated by their file names (file times on the build machine) | commits 15-28 on main (stage 15 adds none: its images are in docs/hero/) |
@@ -360,32 +360,32 @@ and whose files are captioned where they are used (`docs/hero/UX-TASKS.md` pairs
 |---|---|---|
 | `docs/hero/demo/nokey/01-home-1440.jpg` | 57.9 KB | `ca885d294395` |
 | `docs/hero/demo/nokey/01-home-390.jpg` | 32.2 KB | `4c17ad4df9c3` |
-| `docs/hero/demo/nokey/02-tee-mini-1440.jpg` | 83.6 KB | `88c65e5ce0a9` |
-| `docs/hero/demo/nokey/02-tee-mini-390.jpg` | 36.2 KB | `9b8b09313dd5` |
-| `docs/hero/demo/nokey/03-long-sleeves-1440.jpg` | 82.7 KB | `0de47ff809b9` |
-| `docs/hero/demo/nokey/03-long-sleeves-390.jpg` | 37.0 KB | `ca493a850151` |
-| `docs/hero/demo/nokey/04-midi-1440.jpg` | 80.9 KB | `5ff93178a5e3` |
-| `docs/hero/demo/nokey/04-midi-390.jpg` | 36.7 KB | `4a5cb7c8bbb0` |
-| `docs/hero/demo/nokey/05-reverse-top-1440.jpg` | 82.0 KB | `f6af72db8b81` |
-| `docs/hero/demo/nokey/05-reverse-top-390.jpg` | 36.8 KB | `ecbd9a97ebd4` |
-| `docs/hero/demo/nokey/06-dress-1440.jpg` | 82.1 KB | `8328756efa34` |
-| `docs/hero/demo/nokey/06-dress-390.jpg` | 36.7 KB | `73216c35816c` |
-| `docs/hero/demo/nokey/07-pieces-apart-1440.jpg` | 84.4 KB | `b5893656e6ac` |
-| `docs/hero/demo/nokey/07-pieces-apart-390.jpg` | 38.6 KB | `c391595741d7` |
-| `docs/hero/demo/nokey/08-ask-swap-reply-1440.jpg` | 76.1 KB | `b48ddc73c2c6` |
+| `docs/hero/demo/nokey/02-tee-mini-1440.jpg` | 83.6 KB | `7a035302dd9b` |
+| `docs/hero/demo/nokey/02-tee-mini-390.jpg` | 36.2 KB | `756d760544f0` |
+| `docs/hero/demo/nokey/03-long-sleeves-1440.jpg` | 82.7 KB | `00614e1df211` |
+| `docs/hero/demo/nokey/03-long-sleeves-390.jpg` | 37.0 KB | `6d84b599d627` |
+| `docs/hero/demo/nokey/04-midi-1440.jpg` | 80.9 KB | `94d98b2789b1` |
+| `docs/hero/demo/nokey/04-midi-390.jpg` | 36.7 KB | `537a7206366c` |
+| `docs/hero/demo/nokey/05-reverse-top-1440.jpg` | 81.9 KB | `2d5848a5ea17` |
+| `docs/hero/demo/nokey/05-reverse-top-390.jpg` | 36.8 KB | `5a6683b2b6e1` |
+| `docs/hero/demo/nokey/06-dress-1440.jpg` | 82.1 KB | `f31333c548fc` |
+| `docs/hero/demo/nokey/06-dress-390.jpg` | 36.6 KB | `a1c7a8e23e65` |
+| `docs/hero/demo/nokey/07-pieces-apart-1440.jpg` | 84.3 KB | `eaa328d3ad7c` |
+| `docs/hero/demo/nokey/07-pieces-apart-390.jpg` | 38.5 KB | `93ab0e1623ed` |
+| `docs/hero/demo/nokey/08-ask-swap-reply-1440.jpg` | 76.0 KB | `5faeaea6d015` |
 | `docs/hero/demo/nokey/08-ask-swap-reply-390.jpg` | 37.9 KB | `5b8827b420f6` |
-| `docs/hero/demo/nokey/09-long-jumpsuit-1440.jpg` | 76.1 KB | `392ff312959d` |
-| `docs/hero/demo/nokey/09-long-jumpsuit-390.jpg` | 33.6 KB | `61589ab7fd87` |
-| `docs/hero/demo/nokey/10-ask-wide-two-steps-1440.jpg` | 75.4 KB | `304ee9b08f12` |
+| `docs/hero/demo/nokey/09-long-jumpsuit-1440.jpg` | 76.1 KB | `430a3e0d6f13` |
+| `docs/hero/demo/nokey/09-long-jumpsuit-390.jpg` | 33.6 KB | `feec06887cfd` |
+| `docs/hero/demo/nokey/10-ask-wide-two-steps-1440.jpg` | 75.5 KB | `de7aee8565ee` |
 | `docs/hero/demo/nokey/10-ask-wide-two-steps-390.jpg` | 40.8 KB | `b019e732b74b` |
-| `docs/hero/demo/nokey/11-wide-jumpsuit-1440.jpg` | 75.6 KB | `6c7675347ef6` |
-| `docs/hero/demo/nokey/11-wide-jumpsuit-390.jpg` | 37.0 KB | `b6b40adee9b4` |
-| `docs/hero/demo/nokey/12-saved-1440.jpg` | 72.3 KB | `ca9de2ee915f` |
-| `docs/hero/demo/nokey/12-saved-390.jpg` | 35.9 KB | `a41ee32d37d6` |
-| `docs/hero/demo/nokey/13-your-looks-1440.jpg` | 86.8 KB | `7f07a96c0c5e` |
-| `docs/hero/demo/nokey/13-your-looks-390.jpg` | 35.2 KB | `de3c847fa13a` |
-| `docs/hero/demo/nokey/14-reopened-1440.jpg` | 78.5 KB | `655cb3b2e61a` |
-| `docs/hero/demo/nokey/14-reopened-390.jpg` | 35.5 KB | `4f175a3124ac` |
+| `docs/hero/demo/nokey/11-wide-jumpsuit-1440.jpg` | 75.5 KB | `2473ab8bc94d` |
+| `docs/hero/demo/nokey/11-wide-jumpsuit-390.jpg` | 37.0 KB | `0dde476040a8` |
+| `docs/hero/demo/nokey/12-saved-1440.jpg` | 72.4 KB | `2c8132475d2a` |
+| `docs/hero/demo/nokey/12-saved-390.jpg` | 35.9 KB | `546b960ea58e` |
+| `docs/hero/demo/nokey/13-your-looks-1440.jpg` | 86.8 KB | `17a0acdf6eb4` |
+| `docs/hero/demo/nokey/13-your-looks-390.jpg` | 35.2 KB | `df0d570f06c0` |
+| `docs/hero/demo/nokey/14-reopened-1440.jpg` | 78.5 KB | `87bc82e8efd6` |
+| `docs/hero/demo/nokey/14-reopened-390.jpg` | 35.5 KB | `886561c0a9cc` |
 
 ### Demo route: scripts/evidence/capsule-route.cjs --mode scripted
 
@@ -393,38 +393,38 @@ and whose files are captioned where they are used (`docs/hero/UX-TASKS.md` pairs
 |---|---|---|
 | `docs/hero/demo/scripted/01-home-1440.jpg` | 57.9 KB | `ca885d294395` |
 | `docs/hero/demo/scripted/01-home-390.jpg` | 32.2 KB | `4c17ad4df9c3` |
-| `docs/hero/demo/scripted/02-tee-mini-1440.jpg` | 83.6 KB | `4d4347504af5` |
-| `docs/hero/demo/scripted/02-tee-mini-390.jpg` | 36.2 KB | `5c279094cfa4` |
-| `docs/hero/demo/scripted/03-long-sleeves-1440.jpg` | 82.7 KB | `24793ff42046` |
-| `docs/hero/demo/scripted/03-long-sleeves-390.jpg` | 37.1 KB | `8cf1efcf3244` |
-| `docs/hero/demo/scripted/04-midi-1440.jpg` | 80.9 KB | `525720861774` |
-| `docs/hero/demo/scripted/04-midi-390.jpg` | 36.7 KB | `ceb71e3c1b1a` |
-| `docs/hero/demo/scripted/05-reverse-top-1440.jpg` | 81.9 KB | `8032f6f677e9` |
-| `docs/hero/demo/scripted/05-reverse-top-390.jpg` | 36.8 KB | `7588c8bd027f` |
-| `docs/hero/demo/scripted/06-dress-1440.jpg` | 82.1 KB | `5543b41d6e49` |
-| `docs/hero/demo/scripted/06-dress-390.jpg` | 36.6 KB | `454ac1d2ee72` |
-| `docs/hero/demo/scripted/07-pieces-apart-1440.jpg` | 84.4 KB | `61e4a6dcea3e` |
-| `docs/hero/demo/scripted/07-pieces-apart-390.jpg` | 38.6 KB | `b9a77e875985` |
-| `docs/hero/demo/scripted/08-ask-swap-sheet-1440.jpg` | 97.7 KB | `980ca0059c85` |
-| `docs/hero/demo/scripted/08-ask-swap-sheet-390.jpg` | 41.9 KB | `07e9f12f338b` |
-| `docs/hero/demo/scripted/09-long-jumpsuit-1440.jpg` | 79.0 KB | `a8d0d6b61a4d` |
-| `docs/hero/demo/scripted/09-long-jumpsuit-390.jpg` | 34.0 KB | `8e07fcec63cc` |
-| `docs/hero/demo/scripted/10-wide-step1-legs-off-1440.jpg` | 97.8 KB | `eeee44f9a6e8` |
-| `docs/hero/demo/scripted/10-wide-step1-legs-off-390.jpg` | 41.6 KB | `98f9bc6f6f32` |
-| `docs/hero/demo/scripted/11-ask-wide-sheet-1440.jpg` | 94.7 KB | `51ddc6b44527` |
-| `docs/hero/demo/scripted/11-ask-wide-sheet-390.jpg` | 39.3 KB | `c90893f1316a` |
-| `docs/hero/demo/scripted/12-wide-jumpsuit-1440.jpg` | 79.8 KB | `bb4a01d3a185` |
-| `docs/hero/demo/scripted/12-wide-jumpsuit-390.jpg` | 37.7 KB | `05fcfcc9566a` |
-| `docs/hero/demo/scripted/13-saved-1440.jpg` | 79.9 KB | `8ed068803958` |
-| `docs/hero/demo/scripted/13-saved-390.jpg` | 36.1 KB | `e9343efd4f19` |
-| `docs/hero/demo/scripted/14-your-looks-1440.jpg` | 87.9 KB | `a8549d96d324` |
-| `docs/hero/demo/scripted/14-your-looks-390.jpg` | 36.3 KB | `ecd4ae1dd62b` |
+| `docs/hero/demo/scripted/02-tee-mini-1440.jpg` | 83.6 KB | `3b5b0992ed9b` |
+| `docs/hero/demo/scripted/02-tee-mini-390.jpg` | 36.2 KB | `a5d9941169e7` |
+| `docs/hero/demo/scripted/03-long-sleeves-1440.jpg` | 82.7 KB | `d15b71f5ae96` |
+| `docs/hero/demo/scripted/03-long-sleeves-390.jpg` | 37.0 KB | `5f0ab63f59e5` |
+| `docs/hero/demo/scripted/04-midi-1440.jpg` | 80.9 KB | `208733b3fc43` |
+| `docs/hero/demo/scripted/04-midi-390.jpg` | 36.8 KB | `700e4e62074e` |
+| `docs/hero/demo/scripted/05-reverse-top-1440.jpg` | 81.9 KB | `ec58b9e452e9` |
+| `docs/hero/demo/scripted/05-reverse-top-390.jpg` | 36.8 KB | `90a51e786d10` |
+| `docs/hero/demo/scripted/06-dress-1440.jpg` | 82.2 KB | `b4fa881903da` |
+| `docs/hero/demo/scripted/06-dress-390.jpg` | 36.6 KB | `729a51f590a0` |
+| `docs/hero/demo/scripted/07-pieces-apart-1440.jpg` | 84.3 KB | `9813e7ba315d` |
+| `docs/hero/demo/scripted/07-pieces-apart-390.jpg` | 38.6 KB | `14bfcc738b1f` |
+| `docs/hero/demo/scripted/08-ask-swap-sheet-1440.jpg` | 97.7 KB | `3ca9f2988fdb` |
+| `docs/hero/demo/scripted/08-ask-swap-sheet-390.jpg` | 41.9 KB | `4bc97b3c8734` |
+| `docs/hero/demo/scripted/09-long-jumpsuit-1440.jpg` | 78.9 KB | `797c2356001b` |
+| `docs/hero/demo/scripted/09-long-jumpsuit-390.jpg` | 34.0 KB | `629c7783aac6` |
+| `docs/hero/demo/scripted/10-wide-step1-legs-off-1440.jpg` | 97.8 KB | `9aa5a8ff9fe7` |
+| `docs/hero/demo/scripted/10-wide-step1-legs-off-390.jpg` | 41.6 KB | `31005bc8ca77` |
+| `docs/hero/demo/scripted/11-ask-wide-sheet-1440.jpg` | 94.8 KB | `72122864c844` |
+| `docs/hero/demo/scripted/11-ask-wide-sheet-390.jpg` | 39.3 KB | `1682a12017b9` |
+| `docs/hero/demo/scripted/12-wide-jumpsuit-1440.jpg` | 79.8 KB | `df520e01e180` |
+| `docs/hero/demo/scripted/12-wide-jumpsuit-390.jpg` | 37.7 KB | `310f956ed685` |
+| `docs/hero/demo/scripted/13-saved-1440.jpg` | 79.9 KB | `d3f7229962ed` |
+| `docs/hero/demo/scripted/13-saved-390.jpg` | 36.1 KB | `8695309fa837` |
+| `docs/hero/demo/scripted/14-your-looks-1440.jpg` | 87.9 KB | `1ae158b34ad8` |
+| `docs/hero/demo/scripted/14-your-looks-390.jpg` | 36.3 KB | `63de94db3668` |
 | `docs/hero/demo/scripted/15-reopened-1440.jpg` | 78.6 KB | `c6fa70ba9aff` |
-| `docs/hero/demo/scripted/15-reopened-390.jpg` | 35.5 KB | `7ebc2c882279` |
-| `docs/hero/demo/scripted/16-ask-cloth-consent-1440.jpg` | 92.7 KB | `bacf74728db3` |
-| `docs/hero/demo/scripted/16-ask-cloth-consent-390.jpg` | 43.7 KB | `2694354c69ec` |
-| `docs/hero/demo/scripted/17-ask-cloth-reply-1440.jpg` | 98.0 KB | `3f46b3e399ff` |
-| `docs/hero/demo/scripted/17-ask-cloth-reply-390.jpg` | 45.1 KB | `32115556644f` |
+| `docs/hero/demo/scripted/15-reopened-390.jpg` | 35.5 KB | `283d9bf88bf1` |
+| `docs/hero/demo/scripted/16-ask-cloth-consent-1440.jpg` | 92.7 KB | `b3c8fd53125c` |
+| `docs/hero/demo/scripted/16-ask-cloth-consent-390.jpg` | 43.7 KB | `dab34875c489` |
+| `docs/hero/demo/scripted/17-ask-cloth-reply-1440.jpg` | 97.9 KB | `9bd98cc82464` |
+| `docs/hero/demo/scripted/17-ask-cloth-reply-390.jpg` | 45.1 KB | `e4482b1f9322` |
 
 ### UX evidence: scripts/evidence/sheets.cjs (before / after pairs)
 

@@ -1640,7 +1640,7 @@ export class PageView {
       if (e.target.id === "layout-pick") { this.layoutIndex = Number(e.target.value); this.keys["layout-view"] = null; this.render(); return; }
       const r = this.page.setFabric({ widthCm: Number($("#f-width").value), directional: $("#f-directional").checked });
       const f = r.ok && r.fabric;
-      this.setMsg($("#fabric-msg"), !r.ok ? r.reason : f.perFace && f.perFace.length ? `${f.side1Metres.toFixed(1)} m of side 1 and ${f.side2Metres.toFixed(1)} m of side 2, ${f.widthCm} cm wide.` : "", r.ok ? "" : "bad");
+      this.setMsg($("#fabric-msg"), !r.ok ? r.reason : f.perFace && f.perFace.length ? `${f.side1Metres.toFixed(1)} m of side 1 and ${f.side2Metres.toFixed(1)} m of side 2, ${widthsText(f.perFace, f.widthCm)} wide.` : "", r.ok ? "" : "bad");
     });
     $("#fabric-form").addEventListener("submit", (e) => e.preventDefault());
   }
@@ -2018,11 +2018,11 @@ export class PageView {
     const tiles = has ? this.tilesFor($("#paper").value, dk) : { pages: [] };
     $("#tile-count").textContent = has ? `${tiles.pages.length} ${$("#paper").value === "Letter" ? "US Letter" : "A4"} pages` : "";
     const kit = $("#kit-list");
-    this.rebuild(kit, JSON.stringify([st.diyKit, st.fabric.side1Metres, st.fabric.side2Metres, tiles.pages.length, st.outfit.empty]), () => has ? [
+    this.rebuild(kit, JSON.stringify([st.diyKit, st.fabric.side1Metres, st.fabric.side2Metres, widthsText(st.fabric.perFace, st.fabric.widthCm), tiles.pages.length, st.outfit.empty]), () => has ? [
       el("li", {}, el("b", { text: "The pattern" }), ` — this download, or ${tiles.pages.length} pages to print at home and tape together`),
       st.fabric.problem
         ? el("li", { class: "warn" }, el("b", { text: "Cloth" }), ` — ${st.fabric.problem}`)
-        : el("li", {}, el("b", { text: `${st.fabric.side1Metres} m side 1 + ${st.fabric.side2Metres} m side 2` }), ` — ${st.fabric.widthCm} cm wide (see Fabric)`),
+        : el("li", {}, el("b", { text: `${st.fabric.side1Metres} m side 1 + ${st.fabric.side2Metres} m side 2` }), ` — ${widthsText(st.fabric.perFace, st.fabric.widthCm)} wide (see Fabric)`),
       ...st.diyKit.map((k) => el("li", {}, el("b", { text: k.item }), ` — ${k.why}`)),
     ] : el("li", { text: "Nothing to make yet: your outfit is empty." }));
   }
@@ -2047,7 +2047,7 @@ export class PageView {
             el("p", { class: "face-name", text: `${shownColour(x.name)}${x.fabric && x.fabric.onRequest ? " (on request)" : ""}` }),
             fab.faces.filter((y) => y.side === x.side).length > 1 ? el("p", { class: "hint", text: x.pieces.join(", ") }) : null),
           el("span", { class: "big", text: `${x.metres.toFixed(1)} m` }))),
-        el("p", { class: "fabric-total" }, el("b", { text: `${f.totalMetres.toFixed(1)} m in all` }), ` of ${f.widthCm} cm wide cloth${f.directional ? ", side 1 laid one way" : ""}.`),
+        el("p", { class: "fabric-total" }, el("b", { text: `${f.totalMetres.toFixed(1)} m in all` }), ` of ${widthsText(f.perFace, f.widthCm)} wide cloth${f.directional ? ", side 1 laid one way" : ""}.`),
         f.totalPriceGBP != null ? el("p", { class: "hint fabric-price", text: `About £${f.totalPriceGBP.toFixed(2)} at ${SITE.fabricShopName}'s prices${f.perFace.some((x) => x.onRequest) ? "; a colour marked on request is out of stock there, so ask first" : ""}.` }) : null,
       ];
     });
@@ -2085,9 +2085,9 @@ export class PageView {
     ] : null);
     const shop = $("#shop-link");
     if (SITE.fabricShopUrl) {
-      this.rebuild(shop, JSON.stringify([fab && fab.faces && fab.faces.map((x) => [x.name, x.metres]), f.widthCm, f.problem]), () => [
+      this.rebuild(shop, JSON.stringify([fab && fab.faces && fab.faces.map((x) => [x.name, x.metres, x.widthCm]), f.widthCm, f.problem]), () => [
         `Short of cloth? ${SITE.fabricShopName} sells deadstock ends, including the capsule's wool crepe. `,
-        fab && !fab.none && fab.ok !== false ? `Look for ${clothList(fab.faces)}, ${f.widthCm} cm wide.` : "",
+        fab && !fab.none && fab.ok !== false ? `Look for ${clothList(fab.faces, f.widthCm)}.` : "",
         outLink(SITE.fabricShopUrl, `Find cloth at ${SITE.fabricShopName} ↗`, { class: "btn ghost small shop-btn" }),
       ]);
     }
@@ -2096,16 +2096,36 @@ export class PageView {
 }
 
 /**
- * The cloths to look for, each by its colour: "0.8 m of Pearl (side 1) and 0.8 m of Ink (side 2)",
- * so two different cloths are never added together.
+ * The widths the faces are laid at, for a line of text: "150 cm", or "140 and 150 cm" when a chosen
+ * Remnant Room fabric comes in another width (each face is laid at its own cloth's width).
  */
-function clothList(faces) {
+function widthsText(perFace, pageWidth) {
+  const ws = [...new Set((perFace || []).map((x) => x.widthCm).filter((w) => Number.isFinite(w)))].sort((a, b) => a - b);
+  if (!ws.length) ws.push(pageWidth);
+  return `${ws.length > 1 ? `${ws.slice(0, -1).join(", ")} and ${ws[ws.length - 1]}` : ws[0]} cm`;
+}
+
+/**
+ * The cloths to look for, each by its colour, and their width: "0.8 m of Pearl (side 1) and 0.8 m of
+ * Ink (side 2), 150 cm wide", so two different cloths are never added together. A chosen Remnant
+ * Room fabric is laid at its own width, so a face in another width says its own: "0.6 m of Rust
+ * viscose challis (side 1, 140 cm wide) and 0.8 m of Ink (side 2); the others 150 cm wide".
+ */
+function clothList(faces, pageWidth) {
   const side1 = faces.filter((x) => x.side === "side1");
   const side2 = faces.filter((x) => x.side === "side2");
+  const widthOf = (x) => (Number.isFinite(x.widthCm) ? x.widthCm : pageWidth);
+  const widths = new Set(faces.map(widthOf));
+  const one = widths.size <= 1;
+  const rest = faces.some((x) => widthOf(x) === pageWidth);
   const m = (x) => `${x.metres.toFixed(1)} m`;
-  const of = (x, side) => `${m(x)} of ${shownColour(x.name)} (side ${side}${x.fabric && x.fabric.onRequest ? ", on request" : ""})`;
+  const own = (x) => !one && (widthOf(x) !== pageWidth || !rest);
+  const of = (x, side) => `${m(x)} of ${shownColour(x.name)} (side ${side}${x.fabric && x.fabric.onRequest ? ", on request" : ""}${own(x) ? `, ${widthOf(x)} cm wide` : ""})`;
   const items = [...side1.map((x) => of(x, 1)), ...side2.map((x) => of(x, 2))];
-  return items.length > 1 ? `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}` : items[0];
+  const list = items.length > 1 ? `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}` : items[0];
+  if (!faces.length) return list;
+  if (one) return `${list}, ${widthOf(faces[0])} cm wide`;
+  return rest ? `${list}; the others ${pageWidth} cm wide` : list;
 }
 
 /** A piece's name for a list: "midi length (studio pattern)". */

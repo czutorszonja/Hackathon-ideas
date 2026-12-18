@@ -603,6 +603,16 @@ test("the Cloth control lists every Remnant Room fabric and colour and puts one 
     const m = st.outfit.modules.find((x) => x.uid === uid);
     assert.deepEqual(m.cloth.side1, { fabric: "viscose-challis", colour: "rust" });
     assert.equal(await page.inputValue("#cloth-fabric-side1"), "viscose-challis:rust");
+    // the shop line names the viscose at The Remnant Room's own 140 cm width, the crepe at 150 cm,
+    // and the fabric panel says both widths
+    const rust = st.fabric.perFace.find((x) => x.fabric === "viscose-challis");
+    assert.equal(rust.widthCm, 140);
+    await page.waitForFunction(() => /140 cm wide/.test(document.querySelector("#shop-link").textContent));
+    const shopLine = (await page.textContent("#shop-link")).replace(/\s+/g, " ");
+    assert.match(shopLine, new RegExp(`${rust.metres.toFixed(1)} m of Rust viscose challis \\(side 1, 140 cm wide\\)`));
+    assert.match(shopLine, /; the others 150 cm wide\./);
+    assert.doesNotMatch(shopLine, /Pearl \(side 1, 150/, "a 150 cm face does not repeat the width");
+    assert.match(await page.textContent("#fabric-faces"), /of 140 and 150 cm wide cloth/);
     // out of stock: allowed, and said
     await page.selectOption("#cloth-fabric-side2", "cotton-poplin:coral");
     await page.waitForFunction(() => /on request/.test(document.querySelector("#cloth-msg").textContent));

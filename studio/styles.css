@@ -78,6 +78,10 @@ a:hover { color: var(--ink); }
 /* Focus: an ink ring with a white halo, so it shows on the stage, on photos and on white.
    Dark bands switch to an ivory ring with no halo. */
 :focus-visible { outline: 2px solid var(--ice-ink); outline-offset: 3px; box-shadow: 0 0 0 5px #FFFFFF; border-radius: 2px; }
+/* A heading (or main) the page focuses by script (tabindex="-1": a panel, view or dialog opening)
+   is where reading starts, not a control: no ring and no halo, in either theme (:root lifts it over
+   the dark-theme halo rules). Every control keeps the ring above for keyboard focus. */
+:root :is(h1, h2, h3, h4, h5, h6, main)[tabindex="-1"]:focus-visible { outline: none; box-shadow: none; }
 
 ::placeholder { color: var(--ink-3); opacity: 1; }
 

@@ -1194,12 +1194,15 @@ class AgentifiedSiteTest {
       [{index: mini, side1: {fabric: "cotton-poplin"}}, "faces.side1.colour", /Give a colour with the fabric: Cotton poplin comes in white, navy, mustard, sage, coral\./],
     ]);
     // the cross-site order: each face the visitor chose reaches The Remnant Room as the ids and the
-    // metres its add_to_basket takes (rounded up to its 10 cm steps and 0.5 m smallest cut)
+    // metres its add_to_basket takes, as the Studio states them (already in the shop's 10 cm steps,
+    // never under its 0.5 m smallest cut, and laid at the fabric's own width)
     const shop = new ShopPage();
     const faces = App.page.getState().fabric.perFace.filter((f) => f.fabric);
     assert.ok(faces.some((f) => f.fabric === "rigid-denim" && f.colour === "indigo"));
     for (const face of faces) {
-      const metres = Math.max(0.5, Math.ceil(face.metres * 10 - 1e-9) / 10);
+      const metres = face.metres;
+      assert.ok(metres >= 0.5 && Math.abs(metres * 10 - Math.round(metres * 10)) < 1e-9, `${face.fabric} ${face.colour}: ${metres} m is a cut the shop makes`);
+      if (face.fabric !== "wool-crepe" && face.fabric !== "oxblood-crepe") assert.equal(face.widthCm, FABRIC_OPTIONS.find((f) => f.id === face.fabric).widthCm, `${face.fabric} at its own width`);
       const check = shop.checkStock({fabricId: face.fabric, colourId: face.colour, metres});
       assert.equal(check.ok, true, `${face.fabric} ${face.colour}: ${check.reason}`);
       assert.deepEqual([check.fabricId, check.colourId], [face.fabric, face.colour]);

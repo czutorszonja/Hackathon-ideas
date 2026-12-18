@@ -70,10 +70,13 @@ p { margin: 0 0 .75em; }
 a { color: var(--accent-ink); text-underline-offset: 4px; text-decoration-thickness: 1px; }
 @media (hover: hover) { a:not(.btn):hover { color: var(--ink); text-decoration-thickness: 2px; } }
 
-/* Focus: a 2px ink ring, offset, on every control. */
+/* Focus: a 2px ink ring, offset, on every control. A heading (or main) the page focuses by script
+   (tabindex="-1": a section opening, the basket window's question) is where reading starts, not a
+   control: no ring there. */
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
 [tabindex="-1"]:focus { outline: none; }
 [tabindex="-1"]:focus-visible { outline: 2px solid var(--focus); }
+:root :is(h1, h2, h3, h4, h5, h6, main)[tabindex="-1"]:focus-visible { outline: none; box-shadow: none; }
 [hidden] { display: none !important; }
 
 .sr-only {
