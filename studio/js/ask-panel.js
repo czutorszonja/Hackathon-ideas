@@ -4,9 +4,12 @@
 // moves focus in and back, and closes it on Esc. This file decides when the assistant itself
 // loads and how its panel is arranged:
 //
-//   - The runtime (runtime/index.js, which brings runtime/ui.js) is imported only when the
-//     visitor first opens Ask, sends a live brief, comes back from a provider sign-in, or (on a
-//     page without the sheet) scrolls the assistant section into reach. Home never loads it.
+//   - The runtime (runtime/index.js, which brings runtime/ui.js) mounts once the page has
+//     loaded, into the closed sheet, so nothing shows until the visitor opens Ask. It loads
+//     sooner when the visitor opens Ask, sends a live brief or comes back from a provider
+//     sign-in before that. With the chat already in the page, the first Ask, and the chat again
+//     after "Save and start" reloads the page, are there at once (a visitor, or the Stage 1
+//     check, never finds a sheet still loading).
 //   - The provider settings stay closed until someone sends without a provider (ux.js shows
 //     CONNECT_LINE above them then); the first Ask shows the chat.
 //   - The agent cards, the "website actions connected" line, the runtime's header (its badge,
@@ -27,12 +30,17 @@
 // and these events on window: "szugar:ask-ready" {engine, needsKey}, "szugar:ask-reply"
 // {text, error}.
 //
+// The Stage 1 check (the hackathon's conformance/check_site.mjs) finds the chat by its
+// data-agent-check marks: arrange() puts key, key-save, input and send on the runtime's API key
+// field, its Save and start, the message box and Send (MARKS).
+//
 // Without an AI key the chat still answers what the sample walkthrough knows (the same matcher
 // the brief box uses, sample-walkthrough.js): a sentence sent from the chat, or a TRY_LINES chip,
 // runs those steps on the figure through the site's own actions, the step lines appearing one by
 // one as the stage zips each piece off and on, then the walkthrough's reply and NOKEY_NOTE. Any
 // other sentence gets NOKEY_UNKNOWN and the provider settings open below the chat. Nothing is sent
-// anywhere and no key is read or stored here: the runtime never sees these sends.
+// anywhere and no key is stored here: the runtime never sees these sends. Whether there is a key is
+// decided at each send, from the setup saved in this tab, so a saved key always reaches the model.
 
 /** The line above the provider settings when someone sends without a provider (4B owns the words). */
 export const CONNECT_LINE = "Connect an AI provider to send this. The sample works without one.";
@@ -55,6 +63,12 @@ const REPLY_LABEL = /^Without an AI key:\s*/;
 export const STEP_MS = 450;
 /** The sheet's sticky top band (ask.css) and a little air: where showSettings() puts its anchor. */
 const TOP_BAND_PX = 92;
+
+/**
+ * The Stage 1 check's data-agent-check marks, by the runtime element they go on: its one API
+ * key field (any provider's key, Otari's first), Save and start, the message box and Send.
+ */
+export const MARKS = Object.freeze({ "ns-key": "key", "ns-apply": "key-save", "ns-input": "input", "ns-send": "send" });
 
 /** sessionStorage items the runtime leaves while a provider sign-in is under way. */
 export const SIGN_IN_ITEMS = Object.freeze(["nsweb-openrouter-pending", "nsweb-otari-pending"]);
@@ -106,12 +120,15 @@ export class AskPanel {
    *   (defaults to runtime/byok.js).
    * :param opts.sample: async () -> {say(text) -> {handled, reply, steps}, readStep}. The sample
    *   walkthrough the chat runs with no AI key (defaults to the page's, shared with the brief box).
+   * :param opts.setupNow: () -> {key} | null. Reads the setup saved in this tab at once, at each
+   *   send (defaults to runtime/byok.js once the runtime has loaded).
    */
-  constructor({ start, win = globalThis.window, doc = globalThis.document, readSetup = null, sample = null } = {}) {
+  constructor({ start, win = globalThis.window, doc = globalThis.document, readSetup = null, sample = null, setupNow = null } = {}) {
     this.startRuntime = start;
     this.win = win;
     this.doc = doc;
     this.readSetup = readSetup || AskPanel.readSavedSetup;
+    this.setupNow = setupNow;
     this.loadSample = sample || AskPanel.pageSample;
     this.booting = null;
     this.engine = null;
@@ -159,12 +176,20 @@ export class AskPanel {
   }
 
   /**
-   * Wire the triggers. Loads nothing yet unless a provider sign-in is waiting.
+   * Wire the triggers. Mounts the assistant once the page has loaded (at once when a provider
+   * sign-in is waiting); opens nothing.
    *
    * :return: this.
    */
   install() {
     const { win, doc } = this;
+    // the chat mounts in the closed sheet once the page has loaded, after the page's own load work
+    const mount = () => {
+      if (typeof win.setTimeout === "function") win.setTimeout(() => this.ready(), 0);
+      else this.ready();
+    };
+    if (doc.readyState === "complete") mount();
+    else win.addEventListener("load", mount, { once: true });
     // ux.js loads after this module (both deferred, in document order)
     this.whenUX(() => { if (win.UX.ask) win.UX.ask.connectLine = CONNECT_LINE; });
     // the first Ask loads the assistant; a closed sheet opens again at its full height
@@ -224,9 +249,10 @@ export class AskPanel {
     if (!this.booting) {
       this.booting = Promise.resolve()
         .then(() => this.startRuntime())
-        .then((engine) => {
+        .then(async (engine) => {
           this.engine = engine || null;
           if (engine) {
+            await this.loadSetupReader();
             this.arrange();
             this.emit("szugar:ask-ready", { engine, needsKey: needsKey(engine) });
           }
@@ -237,6 +263,17 @@ export class AskPanel {
         });
     }
     return this.booting;
+  }
+
+  /** The default setupNow: runtime/byok.js's reading of this tab's setup (the one boot uses). */
+  async loadSetupReader() {
+    if (this.setupNow) return;
+    try {
+      const byok = await import("../runtime/byok.js");
+      this.setupNow = () => byok.loadTabByokSetup(byok.getSelectedByokProfile());
+    } catch {
+      this.setupNow = () => null;
+    }
   }
 
   /** Open the Ask sheet (through ux.js, which owns focus and Esc). */
@@ -373,12 +410,28 @@ export class AskPanel {
     const old = app.querySelector(".agents-more");
     if (old && !old.querySelector("[data-ns-slot]")) old.hidden = true;
     this.addTryLines(app);
+    this.markForCheck();
     this.watchSends(app);
   }
 
-  /** True while the chat has no usable AI provider (the walkthrough answers then). */
+  /** Put MARKS on the runtime's key field, Save and start, message box and Send. Idempotent. */
+  markForCheck() {
+    for (const [id, mark] of Object.entries(MARKS)) {
+      const el = this.doc.getElementById(id);
+      if (el && el.getAttribute("data-agent-check") !== mark) el.setAttribute("data-agent-check", mark);
+    }
+  }
+
+  /**
+   * True while the chat has no usable AI provider (the walkthrough answers then). Decided when
+   * asked, at each send: the engine's key, else a key saved in this tab now (setupNow), never a
+   * copy kept from when the chat loaded.
+   */
   keyless() {
-    return Boolean(this.engine) && needsKey(this.engine);
+    if (!this.engine || !needsKey(this.engine)) return false;
+    let setup = null;
+    try { setup = this.setupNow ? this.setupNow() : null; } catch { setup = null; }
+    return !setupHasKey(setup);
   }
 
   /**

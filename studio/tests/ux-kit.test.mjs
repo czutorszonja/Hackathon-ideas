@@ -46,7 +46,7 @@ test("the studio loads the kit, and every interactive id the page had is still i
 });
 
 // ---------------------------------------------------------------------------
-// Ask (BUILD 2D, contract C10): one sheet, opened by ux.js, the runtime loaded only when asked
+// Ask (BUILD 2D, contract C10): one sheet, opened by ux.js, the runtime mounted closed once the page has loaded
 // ---------------------------------------------------------------------------
 const KIT_FILES = ["studio/styles.css", "designers/_template/styles.css", "fabric-shop/styles.css"];
 const SHEET_START = "/* ux-kit Ask sheet";
@@ -123,11 +123,11 @@ function stage({ setup = null, signIn = false, engine = { mockLLM: false, byokKe
   return { win, doc, panel, opened, sent, input, starts: () => starts };
 }
 
-test("ask-panel: the runtime loads on the first Ask, once, and not before", async () => {
+test("ask-panel: the runtime loads on the first Ask (or once the page has loaded), once", async () => {
   const s = stage();
   s.panel.install();
   await new Promise((r) => setTimeout(r, 5));
-  assert.equal(s.starts(), 0, "installing loads nothing");
+  assert.equal(s.starts(), 0, "installing loads nothing before the page has loaded");
   assert.equal(s.win.UX.ask.connectLine, CONNECT_LINE);
   s.doc.dispatchEvent(new FakeEvent("ux:ask", { detail: { open: true } }));
   s.doc.dispatchEvent(new FakeEvent("ux:ask", { detail: { open: true } }));
@@ -297,15 +297,17 @@ async function sheetOverlaps(page) {
 }
 
 for (const [label, opts] of [["desktop 1440", { viewport: { width: 1440, height: 900 } }], ["phone 390", { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }]]) {
-  test(`Ask (${label}): one sheet, the chat first, the runtime only once asked, Esc puts focus back`, { skip: noBrowser, timeout: 90000 }, async () => {
+  test(`Ask (${label}): one sheet, the chat first, mounted closed once the page has loaded, Esc puts focus back`, { skip: noBrowser, timeout: 90000 }, async () => {
     const { context, requests } = await askContext(opts);
     const page = await context.newPage();
     const errors = [];
     page.on("pageerror", (e) => errors.push(String(e)));
     await page.goto("http://127.0.0.1:8297/", { waitUntil: "load" });
-    await page.waitForTimeout(1200);
-    assert.ok(!requests.some((p) => /\/runtime\/(ui|index)\.js$/.test(p)), "no runtime UI before Ask");
+    // the runtime mounts once the page has loaded, into the closed sheet (stage1-key.test.mjs):
+    // nothing shows and focus stays where it was
+    await page.waitForSelector("#ns-input", { state: "attached", timeout: 30000 });
     assert.equal(await page.locator("#assistant").isVisible(), false, "Ask starts closed");
+    assert.equal(await page.evaluate(() => document.activeElement === document.body), true, "mounting moved no focus");
 
     // the header's Ask (or, before the creator markup, the first Ask on screen)
     const opener = page.locator("[data-ux-ask][aria-controls='assistant']:visible, [data-ux-ask]:visible").first();
@@ -319,10 +321,10 @@ for (const [label, opts] of [["desktop 1440", { viewport: { width: 1440, height:
     } else {
       assert.ok(Math.abs(box.height - vp.height * 0.7) <= 2 && Math.abs(box.y + box.height - vp.height) <= 1, `bottom sheet ${JSON.stringify(box)}`);
     }
-    // the runtime loads now; focus goes into the chat input once it is drawn
+    // the chat is there at once; focus goes into the chat input
     await page.waitForSelector("#ns-input", { timeout: 30000 });
     await page.waitForFunction(() => document.activeElement && document.activeElement.id === "ns-input", null, { timeout: 10000 });
-    assert.ok(requests.some((p) => p.endsWith("/runtime/ui.js")), "the runtime UI loaded on Ask");
+    assert.ok(requests.some((p) => p.endsWith("/runtime/ui.js")), "the runtime UI loaded");
     // the chat first: provider settings closed, the agent cards and developer items in "Connected sites" inside them
     assert.equal(await page.evaluate(() => document.querySelector("#agent-app details.ns-settings").open), false);
     const arranged = await page.evaluate(() => {

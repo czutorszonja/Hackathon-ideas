@@ -5,9 +5,10 @@
 // file imports none. Its actions (site-actions.js) import js/app.js by the URL index.html
 // loads it from, so there is one page state.
 //
-// The runtime loads only when it is needed (js/ask-panel.js): on the first Ask, a live send, or
-// a return from a provider sign-in. Until then the page carries no runtime code, so the home
-// view stays light. window.SZUGAR_ASK is how the rest of the Studio opens Ask or sends to it.
+// The runtime mounts once the page has loaded, into the closed Ask sheet (js/ask-panel.js), or
+// sooner on the first Ask, a live send, or a return from a provider sign-in. The page's own
+// first paint and load never wait for it. window.SZUGAR_ASK is how the rest of the Studio opens
+// Ask or sends to it.
 import { AskPanel } from "./js/ask-panel.js";
 
 /**
@@ -394,7 +395,7 @@ export class AssistantMount {
   }
 }
 
-// Boot only in a browser, and only when the assistant is first needed. Node tests import this
+// Boot only in a browser, once the page has loaded (AskPanel.install). Node tests import this
 // file to check the dialog's words.
 if (typeof window !== "undefined" && typeof document !== "undefined") {
   const panel = new AskPanel({ start: () => AssistantMount.start() });
