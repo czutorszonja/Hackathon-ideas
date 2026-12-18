@@ -621,3 +621,30 @@ test("the Cloth control lists every Remnant Room fabric and colour and puts one 
     await context.close();
   }
 });
+
+// round 4, FAB: a design edit used to drop a chosen fabric back to the palette crepe
+test("a fabric chosen in the Cloth control stays through the assistant's design edit and a reload", { skip, timeout: 60000 }, async () => {
+  const context = await newContext({ viewport: { width: 1440, height: 900 } });
+  const { page, errors } = await openStudio(context, "#make");
+  await page.evaluate(() => { document.querySelector("#cloth-more").open = true; });
+  const uid = await page.evaluate(() => document.querySelector("#cloth-piece option:nth-child(2)").value);
+  await page.selectOption("#cloth-piece", uid);
+  await page.selectOption("#cloth-fabric-side1", "viscose-challis:rust");
+  await page.waitForFunction(() => /140 cm wide/.test(document.querySelector("#shop-link").textContent));
+  const edit = await page.evaluate(async () => {
+    const { SiteActions } = await import("./site-actions.js");
+    const { App } = await import("./js/app.js");
+    return SiteActions.tools(App.page).make_design.execute({ mode: "edit", scope: "silhouette", design: JSON.stringify({ note: "Box pleats.", patches: [{ index: 1, cut: { pleats: { style: "box" } } }] }) });
+  });
+  assert.equal(edit.ok, true, edit.reason);
+  const after = await appState(page);
+  assert.deepEqual(after.outfit.modules.find((x) => x.uid === uid).cloth.side1, { fabric: "viscose-challis", colour: "rust" });
+  await page.waitForFunction(() => /Rust viscose challis \(side 1, 140 cm wide\)/.test(document.querySelector("#shop-link").textContent));
+  await page.reload();
+  await page.waitForFunction(() => document.querySelector("#outfit-list li"));
+  const back = await appState(page);
+  assert.deepEqual(back.outfit.modules.find((x) => x.uid === uid).cloth.side1, { fabric: "viscose-challis", colour: "rust" });
+  assert.deepEqual(back.fabric.perFace.find((x) => x.fabric === "viscose-challis"), after.fabric.perFace.find((x) => x.fabric === "viscose-challis"));
+  assert.deepEqual(errors, []);
+  await context.close();
+});

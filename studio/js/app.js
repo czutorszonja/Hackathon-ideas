@@ -31,7 +31,7 @@ import { planShots } from "./lookbook-plan.js";
 import { ReferenceStore, analyse, downscale, sanitisePhotoData, plain } from "./references.js";
 import {
   INTENTS, makeLook, pushLook, mergeBrief, lookSummary, selectedSpec, lookPattern, drapeText,
-  checkSavedLook, checkSavedOptions, makeOptionsSet, lookFromPreset, newLookId,
+  checkSavedLook, checkSavedOptions, makeOptionsSet, lookFromPreset, newLookId, cleanCloth,
 } from "./looks.js";
 import { FINISH_IDS, SIDE2_FINISHES } from "./finishes.js";
 import { FABRIC_OPTIONS, SHOP_CUTTING } from "./fabric-options.js";
@@ -228,6 +228,47 @@ function designFaces(faces) {
     const { fabric, ...rest } = f;
     out[side] = { ...rest, colour: nearestPalette(fc ? fc.c.hex : FACE_COLOURS[0].hex) };
     if (side === "side1") out[side].print = "plain";
+  }
+  return out;
+}
+
+/**
+ * The Remnant Room fabric faces of a piece's faces, as a look keeps them beside its palette faces
+ * (looks.js cleanCloth): {side1?, side2?} with each face that is a shop fabric, or null when none is.
+ */
+function shopCloth(faces) {
+  if (!isPlainObject(faces)) return null;
+  const out = {};
+  for (const side of FACE_SIDES) if (isPlainObject(faces[side]) && typeof faces[side].fabric === "string") out[side] = clone(faces[side]);
+  return Object.keys(out).length ? out : null;
+}
+
+/** A look's cloth (looks.js cleanCloth) from the faces of its pieces' modules, in the look's order; null when none is a shop fabric. */
+function lookClothOf(mods, baseFaces) {
+  return cleanCloth(mods.map((m) => shopCloth(m.faces || baseFaces)), mods.length);
+}
+
+/**
+ * faces with a piece's Remnant Room cloth put back (round 4, FAB): the design spec keeps palette
+ * colours only, so a piece rebuilt from a design (an edit, a look from the history) comes back in
+ * the palette colour its fabric stands for (designFaces). Each side of cloth whose palette form is
+ * still exactly that face (colour, print and finish: the design left it alone) is the shop fabric
+ * again. A face the design changed keeps the design's: a deliberate change of cloth always wins.
+ * Never mutates faces; returns it as it was when nothing comes back.
+ */
+function withShopCloth(faces, cloth) {
+  if (!isPlainObject(faces) || !isPlainObject(cloth)) return faces;
+  let out = faces;
+  for (const side of FACE_SIDES) {
+    const c = cloth[side];
+    const f = faces[side];
+    if (!isPlainObject(c) || !isPlainObject(f) || typeof c.fabric !== "string" || !fabricColour(c.fabric, c.colour)) continue;
+    const approx = designFaces({ [side]: c })[side];
+    const same = approx.colour === f.colour && (side !== "side1" || (approx.print || "plain") === (f.print || "plain"))
+      && (approx.finish || null) === (f.finish || null);
+    if (!same) continue;
+    if (out === faces) out = clone(faces);
+    out[side] = { ...clone(c), ...(side === "side1" ? { print: "plain" } : {}) };
   }
   return out;
 }
@@ -710,8 +751,11 @@ export function isDesignedPreset(preset) {
   return !!preset && !preset.legacy && Array.isArray(preset.modules) && preset.modules.some((m) => isPlainObject(m.cut) || isPlainObject(m.faces) || typeof m.drape === "string");
 }
 
-/** A module made from a design piece: the cut, the drape, the Standard options it drafts on, its own faces. */
-function moduleFromPiece(p, i, lookId, baseFaces) {
+/**
+ * A module made from a design piece: the cut, the drape, the Standard options it drafts on, its own
+ * faces (with the piece's Remnant Room cloth, when the look keeps one for it: withShopCloth).
+ */
+function moduleFromPiece(p, i, lookId, baseFaces, cloth = null) {
   const kind = p.kind;
   const cut = isPlainObject(p.cut) ? clone(p.cut) : {};
   return withIdentity({
@@ -719,7 +763,7 @@ function moduleFromPiece(p, i, lookId, baseFaces) {
     options: { ...MODULES[kind].defaults, ...deriveOptions(kind, cut) },
     cut,
     drape: DRAPES.includes(p.drape) ? p.drape : "medium",
-    faces: facesOver(p.faces, baseFaces),
+    faces: withShopCloth(facesOver(p.faces, baseFaces), cloth),
     look: lookId,
     piece: i,
     ...(p.reversible === false ? { reversible: false } : {}),
@@ -739,9 +783,10 @@ function withIdentity(m) {
   return { ...m, uid: typeof m.uid === "string" && /^[\w-]{1,48}$/.test(m.uid) ? m.uid : newLookId("pc"), faceOut, reversible };
 }
 
-/** Modules for a look's pieces. */
+/** Modules for a look's pieces, each in the Remnant Room cloth the look keeps for it (look.cloth). */
 function modulesForLook(look, baseFaces) {
-  return look.pieces.map((p, i) => moduleFromPiece(p, i, look.id, baseFaces));
+  const cloth = Array.isArray(look.cloth) && look.cloth.length === look.pieces.length ? look.cloth : [];
+  return look.pieces.map((p, i) => moduleFromPiece(p, i, look.id, baseFaces, cloth[i] || null));
 }
 
 /** A legacy module (Standard options only). */
@@ -1146,7 +1191,8 @@ export class StudioPage {
       ...(m.cut ? { drape: m.drape || "medium" } : {}),
     }));
     const meta = stored || { id: null, name: C.PAGE.thisOutfit, mode: "preset", scope: "new", parent: null, brief: { concept: "", silhouette: "" }, note: "", lookbook: { detail: "auto", movement: "auto" } };
-    const look = makeLook({ ...meta, pieces });
+    // the pieces' Remnant Room fabrics as they are now, beside the palette faces the design spec reads
+    const look = makeLook({ ...meta, pieces, cloth: lookClothOf(pick.map(({ m }) => m), this.faces) });
     if (!stored) look.id = null;
     // a capsule outfit is named by what is worn ("Long-sleeve midi dress", BUILD-CAPSULE §1.5),
     // whatever it opened as (set after makeLook, which shortens a stored name to 24 characters)
@@ -1592,10 +1638,15 @@ export class StudioPage {
     if (!prev) return this.commit({ ...extra, modules }, r.derived);
     // read the look back from the new modules, then record it as a new look in the history
     const faces = extra.faces || this.faces;
-    const pieces = modules.filter((m) => m.look === prev.id).map((m) => ({ kind: m.kind, cut: clone(m.cut || cutFromOptions(m.kind, m.options)), faces: designFaces(m.faces || faces), drape: m.drape || "medium" }));
-    const level = before ? cutLevel(before.look.pieces, pieces) : "silhouette";
+    const inLook = modules.filter((m) => m.look === prev.id);
+    const pieces = inLook.map((m) => ({ kind: m.kind, cut: clone(m.cut || cutFromOptions(m.kind, m.options)), faces: designFaces(m.faces || faces), drape: m.drape || "medium" }));
+    // the look keeps each piece's Remnant Room fabric beside its palette faces (looks.js cleanCloth);
+    // a fabric changed for another whose palette colour is the same is still a change of colour
+    const cloth = lookClothOf(inLook, faces);
+    let level = before ? cutLevel(before.look.pieces, pieces) : "silhouette";
+    if (level === "none" && JSON.stringify(cloth) !== JSON.stringify(prev.cloth || null)) level = "colour";
     if (level === "none") return this.commit({ ...extra, modules }, r.derived);
-    const look = makeLook({ ...prev, id: undefined, mode: "edit", scope: scope || (level === "colour" ? "colour" : level), parent: prev.id, presetId: null, option: null, pieces, at: undefined });
+    const look = makeLook({ ...prev, id: undefined, mode: "edit", scope: scope || (level === "colour" ? "colour" : level), parent: prev.id, presetId: null, option: null, pieces, cloth, at: undefined });
     const relabelled = modules.map((m) => (m.look === prev.id ? { ...m, look: look.id } : m));
     const looks = pushLook(this.looks, look);
     const sel = this.selection && this.selection.lookId === prev.id ? { ...this.selection, lookId: look.id } : this.selection;
@@ -2249,6 +2300,8 @@ export class StudioPage {
         }
         if (!placed) modules.push(...fresh);
       }
+      // the edit keeps each piece's Remnant Room fabric where it left the face alone (keepShopCloth)
+      modules = this.keepShopCloth(modules, look.id);
       change = {};
       // under a piece selection, a narrow edit to other pieces is applied, and said
       const selPiece = this.selectionState() && this.selectionState().piece;
@@ -2261,6 +2314,9 @@ export class StudioPage {
     if (modules.length > MAX_MODULES) return refuse("design.pieces", C.PAGE_REFUSE.designTooMany(MAX_MODULES, modules.length));
     const r = this.compute({ modules });
     if (!r.ok) return refuse(r.field && r.field !== "modules" ? r.field : "design", r.reason);
+    // the history keeps the look's fabrics beside its palette faces, so it comes back in them (selectLook)
+    const cloth = lookClothOf(modules.filter((m) => m.look === look.id), this.faces);
+    if (cloth) look.cloth = cloth;
     const looks = pushLook(this.looks, look);
     const sel = this.selection ? { lookId: look.id, pieceIndex: null } : null;
     this.commit({ ...change, modules, looks, lookId: look.id, selection: sel }, r.derived);
@@ -2283,6 +2339,25 @@ export class StudioPage {
       ...(v.sameOutline ? { sameOutline: true } : {}),
       shown: "stage",
     };
+  }
+
+  /**
+   * A design edit's modules with each piece's Remnant Room fabric kept (round 4, FAB). The design spec
+   * reads and writes palette colours only (designFaces), so a piece of the look rebuilt by the edit
+   * comes back in the palette colour its fabric stands for; every face the edit left as it was (the
+   * same palette colour, print and finish) is the piece's fabric again (withShopCloth), with its width,
+   * metres and price. A face the design changed is the design's: a deliberate change of cloth always
+   * wins. Pieces are matched by uid (an edit keeps each recut piece's uid); a new piece has no fabric.
+   */
+  keepShopCloth(modules, lookId) {
+    const before = new Map(this.modules.map((m) => [m.uid, m]));
+    return modules.map((m) => {
+      const was = m.look === lookId ? before.get(m.uid) : null;
+      const cloth = was ? shopCloth(was.faces || this.faces) : null;
+      if (!cloth) return m;
+      const faces = withShopCloth(m.faces, cloth);
+      return faces === m.faces ? m : { ...m, faces };
+    });
   }
 
   /** The New look / Edit this look / Options control. */
@@ -2352,9 +2427,10 @@ export class StudioPage {
       if (!L) return [];
       pieces = L.pieces;
     } else if (Array.isArray(which)) pieces = which;
-    else { const cur = this.currentLook(); pieces = cur ? cur.look.pieces : []; }
+    let cloth = [];
+    if (!Number.isInteger(which) && !Array.isArray(which)) { const cur = this.currentLook(); pieces = cur ? cur.look.pieces : []; cloth = (cur && cur.look.cloth) || []; }
     if (!pieces.length) return [];
-    const mods = pieces.map((p, i) => moduleFromPiece(p, i, null, this.faces));
+    const mods = pieces.map((p, i) => moduleFromPiece(p, i, null, this.faces, cloth[i] || null));
     const r = this.compute({ modules: mods });
     if (!r.ok) return [];
     const faces = neutral ? NEUTRAL_FACES : null;

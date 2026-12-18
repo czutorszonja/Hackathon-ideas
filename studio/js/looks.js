@@ -2,8 +2,10 @@
 // and the small texts the assistant and the page read about a look. Pure ES module, no DOM.
 //
 // A look is {id, name, mode, scope, parent, option, presetId, brief, borrowed, note, signature,
-// pieces, lookbook, terms, describe, at}. Its pieces are design-spec pieces {kind, cut, faces?,
-// drape?}. The look on the stage is always read back from the outfit's modules (app.js), so
+// pieces, lookbook, terms, describe, at, cloth?}. Its pieces are design-spec pieces {kind, cut, faces?,
+// drape?}, whose faces keep the design spec's palette colours only; cloth, beside them, keeps each
+// piece's Remnant Room fabric faces (cleanCloth), so a fabric the visitor chose survives the look
+// being put back on the stage, saved and restored (app.js withShopCloth). The look on the stage is always read back from the outfit's modules (app.js), so
 // a look and the 3D can never disagree; the history keeps each look as it was made.
 //
 // Saved looks (keep.js, this tab only) are checked again on restore through the design spec's
@@ -41,6 +43,28 @@ export function cleanPiece(p) {
   return out;
 }
 
+/**
+ * A look's Remnant Room cloth: one entry per piece (n), each null or {side1?, side2?} with the shop
+ * fabric face {fabric, colour, print?, finish?} (ids only, checked again by the page when it is put
+ * on a piece). null when no piece has one, so a palette-only look carries no cloth at all.
+ */
+export function cleanCloth(x, n) {
+  if (!Array.isArray(x) || x.length !== n) return null;
+  const id = (v) => typeof v === "string" && /^[a-z0-9-]{1,40}$/.test(v);
+  const out = x.map((c) => {
+    if (!isObj(c)) return null;
+    const piece = {};
+    for (const side of ["side1", "side2"]) {
+      const f = c[side];
+      if (!isObj(f) || !id(f.fabric) || !id(f.colour)) continue;
+      piece[side] = { fabric: f.fabric, colour: f.colour };
+      for (const k of ["print", "finish"]) if (id(f[k])) piece[side][k] = f[k];
+    }
+    return Object.keys(piece).length ? piece : null;
+  });
+  return out.some(Boolean) ? out : null;
+}
+
 /** A brief with every text clipped to its schema length and only the known fields. */
 export function cleanBrief(b) {
   if (!isObj(b)) return { concept: "", silhouette: "" };
@@ -73,6 +97,7 @@ export function mergeBrief(before, next) {
 export function makeLook(input) {
   const pieces = (Array.isArray(input.pieces) ? input.pieces : []).map(cleanPiece).filter(Boolean);
   const brief = cleanBrief(input.brief);
+  const cloth = cleanCloth(input.cloth, pieces.length);
   return {
     id: input.id || newLookId(),
     name: str(input.name, 24) || "Untitled",
@@ -90,6 +115,7 @@ export function makeLook(input) {
     terms: fashionpediaTerms(pieces),
     describe: pieces.map((p) => describeCut(p.kind, p.cut)),
     at: Number.isFinite(input.at) ? input.at : Date.now(),
+    ...(cloth ? { cloth } : {}),
   };
 }
 
@@ -181,7 +207,7 @@ export function checkSavedLook(x) {
   return makeLook({
     id: typeof x.id === "string" && /^[\w-]{1,40}$/.test(x.id) ? x.id : undefined,
     name: v.look.name, mode: x.mode, scope: x.scope, parent: x.parent, option: x.option, presetId: x.presetId,
-    brief: v.look.brief, note: v.look.note, pieces: v.look.pieces, lookbook: v.look.lookbook, at: x.at,
+    brief: v.look.brief, note: v.look.note, pieces: v.look.pieces, lookbook: v.look.lookbook, at: x.at, cloth: x.cloth,
   });
 }
 
