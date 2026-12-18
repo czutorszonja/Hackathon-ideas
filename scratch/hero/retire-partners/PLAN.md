@@ -693,3 +693,16 @@ Defaults are what the plan does if she does not answer; none blocks the work.
 - **Q3. Wording.** The pitch changes from "a collective of independent designer sites" to "the Studio
   plus one supplier" (§8). Approve the one-line idea, and the panel name "Sleeves, lengths and legs".
 
+## 11. Founder answer to Q2: every colour and fabric on request (13 Dec 2026)
+
+Her words: "all colours and fabrics should be available for request, but we don't need to build it so much in detail, but whatever is possible and reasonable."
+
+So, replacing the Q2 default (scope: simple and reasonable, no per-fabric simulation):
+- Any capsule piece can be made in any fabric and colour The Remnant Room stocks (`fabric-shop/js/catalog.js` `FABRICS`: wool crepe Ink/Pearl/Camel, Oxblood crepe, cotton poplin, viscose challis, cotton drill, denims, velvet, silk crepe de chine, ripstop, ... with their colourways), on both faces, per piece.
+- Studio keeps the four capsule colours as the quick swatches (CLOTH_COLOURS) and adds one compact "Other fabrics" choice in the per-piece Cloth control (a grouped select or small list: fabric, then colour; out-of-stock colours shown as "on request" rather than hidden). No new page section.
+- The assistant accepts it in words: "make the bell sleeves in rust viscose", "Camel wide legs", "the skirt in indigo denim" via the existing set_cloth / App.page.setCloth(index, faces) path, extended to take a fabric id + colour id. Unknown combinations get an honest "not stocked, can be requested" reply, never a fake order.
+- 3D look: the piece takes the colourway's hex; fabric changes only a few material presets (roughness/sheen: matte crepe default; a soft sheen for silk/viscose/satin-like; velvet a little darker with a sheen rim; denim/drill matte with the existing micro-normal). No new textures, no drape change, no new renders of stills or grid.
+- Metres and price come from The Remnant Room's catalogue (as CAPSULE_CUTS does for crepe now), so the cross-site order through the consent card carries the chosen fabric and colour. The fabric list reaches the Studio the same way the crepe prices do now (a small generated copy checked by a test, or a read from the shop's agent; pick the simpler one that keeps the two sites decoupled).
+- Saved looks store fabric+colour ids; old saved looks with only a colour keep working.
+- Tests: one for the assistant path (fabric + colour accepted, unknown combination refused politely), one for the Cloth control listing every stocked fabric, one for saved-look round trip.
+- Ownership: Studio page parts in P1, assistant/tool schema in P2, the shared fabric list in P5 (shop side) with P1 reading it; integrator checks the order flow end to end.
