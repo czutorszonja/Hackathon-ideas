@@ -7,7 +7,7 @@ sites, a contact sheet of those, or a brand file. None is a founder reference ph
 none carries personal details. The reference hashes live only in git-ignored scratch
 (`scratch/hero/ref-hashes.txt`) and are checked at every wave close.
 
-**575 images**, 26899.1 KB in all.
+**575 images**, 26899.0 KB in all.
 
 ## Sources
 
@@ -23,7 +23,7 @@ none carries personal details. The reference hashes live only in git-ignored scr
 | `docs/hero/baseline/` | 4 | 75.3 KB | `scripts/evidence/render-baseline.cjs` | Main's nearest look before the hero build, rendered at `31b6157` with `scripts/evidence/shots.json` | wave 0 `9dda4b1` |
 | `docs/hero/before/` | 101 | 6762.8 KB | Playwright screenshots of the four local sites on main (`31b6157`) before the redesign | Taken for the UX plan (session scratch `scratch/hero/ux/before/`), copied by 0A | wave 0 `9dda4b1` |
 | `docs/hero/demo/` | 4 | 569.1 KB | `scripts/evidence/sheets.cjs` (contact strip of the route frames) | `node scripts/evidence/sheets.cjs --only strips` | C5B harness; re-captured by CEA on the Capsule CF tree (`b374bde`) |
-| `docs/hero/demo/nokey/` | 28 | 1604.3 KB | `scripts/evidence/capsule-route.cjs --mode nokey` | Screenshots of the Studio served from the CEA worktree (= the Capsule CF tree + docs), the prepared example answering | C5B harness; re-captured by CEA on the Capsule CF tree (`b374bde`) |
+| `docs/hero/demo/nokey/` | 28 | 1604.2 KB | `scripts/evidence/capsule-route.cjs --mode nokey` | Screenshots of the Studio served from the CEA worktree (= the Capsule CF tree + docs), the prepared example answering | C5B harness; re-captured by CEA on the Capsule CF tree (`b374bde`) |
 | `docs/hero/demo/scripted/` | 34 | 2084.9 KB | `scripts/evidence/capsule-route.cjs --mode scripted` | Screenshots of the Studio, its assistant runtime answered by the scripted model | C5B harness; re-captured by CEA on the Capsule CF tree (`b374bde`) |
 | `docs/hero/ux/pairs/` | 6 | 531.0 KB | `scripts/evidence/sheets.cjs` (before / after pairs) | `node scripts/evidence/sheets.cjs --only pairs` (before = `docs/hero/before/`, after = this package's screenshots) | C5B harness; re-captured by CEA on the Capsule CF tree (`b374bde`) |
 | `docs/hero/puzzle/`, `docs/hero/screens/`, `docs/hero/ux/` | 44 | 2366.7 KB | `scripts/evidence/capsule-evidence.cjs` | Screenshots and stage stills (`renderShot`) of the sites served from the capture worktree (CEA: the Capsule CF tree) | C5B harness; re-captured by CEA on the Capsule CF tree (`b374bde`) |
@@ -360,32 +360,32 @@ and whose files are captioned where they are used (`docs/hero/UX-TASKS.md` pairs
 |---|---|---|
 | `docs/hero/demo/nokey/01-home-1440.jpg` | 57.9 KB | `ca885d294395` |
 | `docs/hero/demo/nokey/01-home-390.jpg` | 32.2 KB | `4c17ad4df9c3` |
-| `docs/hero/demo/nokey/02-tee-mini-1440.jpg` | 83.6 KB | `7a035302dd9b` |
+| `docs/hero/demo/nokey/02-tee-mini-1440.jpg` | 83.6 KB | `34481bec5a20` |
 | `docs/hero/demo/nokey/02-tee-mini-390.jpg` | 36.2 KB | `756d760544f0` |
-| `docs/hero/demo/nokey/03-long-sleeves-1440.jpg` | 82.7 KB | `00614e1df211` |
-| `docs/hero/demo/nokey/03-long-sleeves-390.jpg` | 37.0 KB | `6d84b599d627` |
-| `docs/hero/demo/nokey/04-midi-1440.jpg` | 80.9 KB | `94d98b2789b1` |
-| `docs/hero/demo/nokey/04-midi-390.jpg` | 36.7 KB | `537a7206366c` |
-| `docs/hero/demo/nokey/05-reverse-top-1440.jpg` | 81.9 KB | `2d5848a5ea17` |
-| `docs/hero/demo/nokey/05-reverse-top-390.jpg` | 36.8 KB | `5a6683b2b6e1` |
-| `docs/hero/demo/nokey/06-dress-1440.jpg` | 82.1 KB | `f31333c548fc` |
-| `docs/hero/demo/nokey/06-dress-390.jpg` | 36.6 KB | `a1c7a8e23e65` |
-| `docs/hero/demo/nokey/07-pieces-apart-1440.jpg` | 84.3 KB | `eaa328d3ad7c` |
-| `docs/hero/demo/nokey/07-pieces-apart-390.jpg` | 38.5 KB | `93ab0e1623ed` |
-| `docs/hero/demo/nokey/08-ask-swap-reply-1440.jpg` | 76.0 KB | `5faeaea6d015` |
+| `docs/hero/demo/nokey/03-long-sleeves-1440.jpg` | 82.6 KB | `9ac069d5b1b7` |
+| `docs/hero/demo/nokey/03-long-sleeves-390.jpg` | 37.1 KB | `e267b115d9cf` |
+| `docs/hero/demo/nokey/04-midi-1440.jpg` | 81.0 KB | `3f5e6feb0b33` |
+| `docs/hero/demo/nokey/04-midi-390.jpg` | 36.7 KB | `c1803208eb6c` |
+| `docs/hero/demo/nokey/05-reverse-top-1440.jpg` | 81.9 KB | `3537de4eb880` |
+| `docs/hero/demo/nokey/05-reverse-top-390.jpg` | 36.8 KB | `eace6377a3b8` |
+| `docs/hero/demo/nokey/06-dress-1440.jpg` | 82.1 KB | `5f055b59bde5` |
+| `docs/hero/demo/nokey/06-dress-390.jpg` | 36.6 KB | `d513c8281d4d` |
+| `docs/hero/demo/nokey/07-pieces-apart-1440.jpg` | 84.4 KB | `6be8efa69e3d` |
+| `docs/hero/demo/nokey/07-pieces-apart-390.jpg` | 38.6 KB | `0755fec64d47` |
+| `docs/hero/demo/nokey/08-ask-swap-reply-1440.jpg` | 76.1 KB | `79c5a4d44ef1` |
 | `docs/hero/demo/nokey/08-ask-swap-reply-390.jpg` | 37.9 KB | `5b8827b420f6` |
-| `docs/hero/demo/nokey/09-long-jumpsuit-1440.jpg` | 76.1 KB | `430a3e0d6f13` |
-| `docs/hero/demo/nokey/09-long-jumpsuit-390.jpg` | 33.6 KB | `feec06887cfd` |
-| `docs/hero/demo/nokey/10-ask-wide-two-steps-1440.jpg` | 75.5 KB | `de7aee8565ee` |
+| `docs/hero/demo/nokey/09-long-jumpsuit-1440.jpg` | 76.1 KB | `7f3779f6cf8b` |
+| `docs/hero/demo/nokey/09-long-jumpsuit-390.jpg` | 33.6 KB | `c19d8d49476a` |
+| `docs/hero/demo/nokey/10-ask-wide-two-steps-1440.jpg` | 75.5 KB | `30982658319a` |
 | `docs/hero/demo/nokey/10-ask-wide-two-steps-390.jpg` | 40.8 KB | `b019e732b74b` |
-| `docs/hero/demo/nokey/11-wide-jumpsuit-1440.jpg` | 75.5 KB | `2473ab8bc94d` |
-| `docs/hero/demo/nokey/11-wide-jumpsuit-390.jpg` | 37.0 KB | `0dde476040a8` |
-| `docs/hero/demo/nokey/12-saved-1440.jpg` | 72.4 KB | `2c8132475d2a` |
-| `docs/hero/demo/nokey/12-saved-390.jpg` | 35.9 KB | `546b960ea58e` |
-| `docs/hero/demo/nokey/13-your-looks-1440.jpg` | 86.8 KB | `17a0acdf6eb4` |
-| `docs/hero/demo/nokey/13-your-looks-390.jpg` | 35.2 KB | `df0d570f06c0` |
-| `docs/hero/demo/nokey/14-reopened-1440.jpg` | 78.5 KB | `87bc82e8efd6` |
-| `docs/hero/demo/nokey/14-reopened-390.jpg` | 35.5 KB | `886561c0a9cc` |
+| `docs/hero/demo/nokey/11-wide-jumpsuit-1440.jpg` | 75.7 KB | `ee9a3ffdb7a3` |
+| `docs/hero/demo/nokey/11-wide-jumpsuit-390.jpg` | 37.0 KB | `ecd0eb73bb79` |
+| `docs/hero/demo/nokey/12-saved-1440.jpg` | 72.3 KB | `8570338d6f23` |
+| `docs/hero/demo/nokey/12-saved-390.jpg` | 35.6 KB | `2f908385cb36` |
+| `docs/hero/demo/nokey/13-your-looks-1440.jpg` | 86.8 KB | `d04656999599` |
+| `docs/hero/demo/nokey/13-your-looks-390.jpg` | 35.2 KB | `3990c2226a6a` |
+| `docs/hero/demo/nokey/14-reopened-1440.jpg` | 78.5 KB | `70fb8360721a` |
+| `docs/hero/demo/nokey/14-reopened-390.jpg` | 35.5 KB | `0e95ca00377d` |
 
 ### Demo route: scripts/evidence/capsule-route.cjs --mode scripted
 

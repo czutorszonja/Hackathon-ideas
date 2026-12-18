@@ -257,6 +257,43 @@ The garment judge's fixes on the stage, re-rendered into every still. No test de
 - **Not changed in CE:** no site file, no test, no `standard.js`, `ux.js` or `base.css` copy, no
   `runtime/` file; `deploy/active-origins.json` still `"profile": "local"`.
 
+## Close-up 4 and fabric keep: the back side line, a chosen fabric that stays (18 Dec 2026)
+
+Two attempts from round 4 were merged (BK, FAB). A third, CA (the Ink cap's box shape), was turned
+down by its reviewer: the cap still read as a cylinder from the side, and in Pieces apart the cloth
+drew away from the join ring, leaving a second edge and a grey flap. CA is not in this change.
+
+- **The crew top's back side line (BK):** in the editorial pose (arm 9 degrees), the back of the crew
+  top was drafted ring by ring at the trunk's girth plus the ease, so it took the trunk's own profile.
+  From the back three-quarters (yaw 145 / 215) the line next to the arm pinched in under the armpit and
+  then turned out at a corner a hand lower. Each back column's radius is now faired down its height
+  between the armpit and 4 cm below the bust (`swFairBack` in `garment-mesh.js`), so the line runs from
+  the armpit to the waist as one curve, and the centre-back seam and the side view's back profile are
+  smoother. The cloth does not cling: the closest point to the trunk moved from 0.525 to 0.523 cm.
+  Front columns are untouched. The fairing is gated off in the stage's A-pose (30 degrees), so the
+  stage did not change.
+- **A shop fabric chosen for a piece now stays (FAB):** a look's pieces held only palette colours, so
+  any edit that rebuilt the pieces from the design quietly swapped a Remnant Room fabric for the nearest
+  palette crepe. Rust viscose challis became "Signal red", for example, and its width, metres, price and
+  shop line went with it. The affected edits were a length or sleeve change, the assistant's
+  `make_design`, a look put back from the history, and a saved look reopened. A look now keeps a `cloth`
+  list next to its pieces (`looks.js`), and `app.js` puts each fabric back on any face the design left
+  as it was. A deliberate change still replaces the fabric: another fabric, a palette swatch, reset, or
+  a design that recolours that face. Palette-only looks are unchanged, and so are the assistant's
+  payloads.
+- **Checked on renders:** the merged build was rendered like-for-like against the live site
+  (`c45817d`): 444 guard views and 166 item views in each pose. Every render is byte-identical to BK's
+  reviewed branch, so the two changes do not interact. The 30 degree stage is pixel-identical to live.
+  In the 9 degree pose, 236 guard views and every item view change, along the bodice's back and far
+  edge (88 of the guard views by at most 8 levels in 255).
+- **Tests:** new `closeup4-back-side-line.test.mjs` (3) and `fabric-keeps.test.mjs` (7), and one
+  browser case in `view-browser.test.mjs` (a fabric chosen in the Cloth control survives an assistant
+  design edit and a reload). No test deleted or weakened. `npm test`: 868 tests, 867 pass, 0 fail, 1
+  skipped.
+- **Images:** the hero stills, How it works, the 47 grid, flats and the six looks were re-rendered.
+  They are byte-identical, because they are shot in the stage pose. `docs/hero/demo/nokey` was re-run
+  at 1440 and 390, and `docs/hero/IMAGES.md` was regenerated.
+
 ## Polish: soft lustre, shop widths and cuts, focus rings (18 Dec 2026)
 
 - **Sheen fabrics draw as soft lustre:** viscose challis and silk drew on the stage's `sheen` finish
