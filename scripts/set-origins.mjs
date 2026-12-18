@@ -1,25 +1,25 @@
 #!/usr/bin/env node
-// Points the four SZUGAR sites at each other's addresses (origins).
+// Points the two SZUGAR sites (the Studio and The Remnant Room) at each other's addresses (origins).
 //
 //   node scripts/set-origins.mjs cloudflare                 # rewrite this repository
 //   node scripts/set-origins.mjs local                      # and back (the committed default)
 //   node scripts/set-origins.mjs cloudflare --out deploy/dist   # write ready-to-upload copies only
-//   node scripts/set-origins.mjs path/to/my-origins.json    # your own four origins
+//   node scripts/set-origins.mjs path/to/my-origins.json    # your own two origins
 //
-// Profiles live in deploy/origins.json. A profile names four origins (https://host, no path):
-// studio, pipacs, kavics and remnant_room. Every site file that names another site's
-// address or network URL is rewritten from the origins in deploy/active-origins.json to the
-// new ones: studio/js/config.js, the studio network's tools and link_labels, the studio's
-// allowed_peers and bridge callers, the shops' bag and basket windows, the shop's and the
-// designers' studio links, the generated designer pages and network files, and the blocks
-// between <!-- set-origins:start --> and <!-- set-origins:end --> in the READMEs.
+// Profiles live in deploy/origins.json. A profile names two origins (https://host, no path):
+// studio and remnant_room. Every site file that names the other site's address or network
+// URL is rewritten from the origins in deploy/active-origins.json to the new ones:
+// studio/js/config.js, the studio network's tools and link_labels, the studio's
+// allowed_peers and bridge callers, the shop's basket window and studio links, the
+// generated network files, and the blocks between <!-- set-origins:start --> and
+// <!-- set-origins:end --> in the READMEs.
 //
-// In place (no --out): rewrites the files, runs designers/sync.mjs, rebuilds the four
-// networks with the skill's build_network.mjs and runs it again with --check. Needs the
-// starter kit (see scripts/skill-dir.mjs); --skip-build rewrites only.
+// In place (no --out): rewrites the files, rebuilds the two networks with the skill's
+// build_network.mjs and runs it again with --check. Needs the starter kit (see
+// scripts/skill-dir.mjs); --skip-build rewrites only.
 //
-// With --out <folder>: leaves this repository unchanged and writes <folder>/studio,
-// <folder>/pipacs, <folder>/kavics and <folder>/remnant_room, each a site ready to upload:
+// With --out <folder>: leaves this repository unchanged and writes <folder>/studio and
+// <folder>/remnant_room, each a site ready to upload:
 // without tests/, README.md and the .hocon source, with the new origins, and checked for
 // local addresses and file paths. Needs no starter kit, so a host's build step can run it.
 import { execFileSync } from "node:child_process";
@@ -29,18 +29,16 @@ import { REPO, skillDir } from "./skill-dir.mjs";
 
 export const SITES = {
   studio: { folder: "studio", network: "szugar_studio", name: "SZUGAR Studio", extraCors: [] },
-  pipacs: { folder: "designers/pipacs", network: "pipacs", name: "SZUGAR × Pipacs", extraCors: ["catalogue.json"] },
-  kavics: { folder: "designers/kavics", network: "kavics", name: "SZUGAR × Kavics", extraCors: ["catalogue.json"] },
   remnant_room: { folder: "fabric-shop", network: "remnant_room", name: "The Remnant Room", extraCors: [] },
 };
 const KEYS = Object.keys(SITES);
 const PROFILES_FILE = "deploy/origins.json";
 const ACTIVE_FILE = "deploy/active-origins.json";
 // Folders searched for addresses, and what is never rewritten in them.
-const SCAN_ROOTS = ["studio", "fabric-shop", "designers"];
+const SCAN_ROOTS = ["studio", "fabric-shop"];
 const SKIP_DIRS = new Set(["tests", "runtime", "vendor", "node_modules", ".git"]);
 const TEXT_EXT = new Set([".js", ".mjs", ".cjs", ".json", ".html", ".hocon", ".css", ".txt", ".svg", ".webmanifest", ".xml"]);
-const READMES = ["README.md", "studio/README.md", "fabric-shop/README.md", "designers/README.md", "designers/pipacs/README.md", "designers/kavics/README.md"];
+const READMES = ["README.md", "studio/README.md", "fabric-shop/README.md"];
 const MARK_START = "<!-- set-origins:start -->";
 const MARK_END = "<!-- set-origins:end -->";
 const LOOPBACK = new Set(["localhost", "127.0.0.1", "[::1]"]);
@@ -54,7 +52,7 @@ function fail(message) {
   throw error;
 }
 
-/** Checks a map of the four origins. Returns true when all are local (loopback) ones. */
+/** Checks a map of the two origins. Returns true when all are local (loopback) ones. */
 export function validateOrigins(origins, label) {
   if (!origins || typeof origins !== "object") fail(`${label}: expected an object with ${KEYS.join(", ")}.`);
   const extra = Object.keys(origins).filter((k) => !KEYS.includes(k) && !k.startsWith("_"));
@@ -214,8 +212,6 @@ function run(args, env) {
 function rebuild(repo, skill) {
   const build = path.join(skill, "scripts", "build_network.mjs");
   const env = { AGENTIFY_SKILL_DIR: skill };
-  console.log("Syncing the designer sites (designers/sync.mjs)...");
-  run([path.join(repo, "designers", "sync.mjs")], env);
   for (const key of KEYS) {
     const site = SITES[key];
     const hocon = path.join(repo, site.folder, `${site.network}.hocon`);
@@ -295,7 +291,7 @@ export function setInPlace(repo, target, { build = true, skill = skillDir() } = 
   return changed;
 }
 
-/** Writes upload-ready copies of the four sites under outDir. Leaves the repository unchanged. */
+/** Writes upload-ready copies of the two sites under outDir. Leaves the repository unchanged. */
 export function writeOut(repo, target, outDir) {
   const active = readActive(repo);
   validateOrigins(active.origins, ACTIVE_FILE);
@@ -365,7 +361,7 @@ async function main(argv) {
   const target = loadTarget(rest[0]);
   if (outDir) {
     const dirs = writeOut(REPO, target, outDir);
-    console.log(`Wrote the four sites for "${target.profile}":`);
+    console.log(`Wrote the two sites for "${target.profile}":`);
     for (const key of KEYS) console.log(`  ${path.relative(process.cwd(), dirs[KEYS.indexOf(key)]) || "."}  ->  ${target.origins[key]}`);
     return;
   }

@@ -3,7 +3,7 @@
 Tools for draping and rendering SZUGAR capsule pieces with Blender, **on a workstation, by hand**.
 They are a reference and QA bench, not part of any site.
 
-- **Never loaded by a site.** Nothing under `studio/`, `designers/` or `fabric-shop/` imports, fetches
+- **Never loaded by a site.** Nothing under `studio/` or `fabric-shop/` imports, fetches
   or links anything in this folder, and no GLB, OBJ or image it writes is committed for a site to load.
   `scripts/tests/drape-library.test.mjs` fails if that changes.
 - **Why it is offline.** The founder chose the browser method ("method A", the tailor-hang in

@@ -1,9 +1,11 @@
 # The Remnant Room, agentified
 
-The SZUGAR collective's deadstock fabric supplier, made up for the demo
+SZUGAR Studio's deadstock fabric supplier, made up for the demo
 (catalogue, bag, demo checkout) with an assistant built into the page. Every
 fabric is rescued end-of-roll or mill surplus with a (fictional) origin note, and
-each colour's metres are all there is of that lot: never restocked. The grid opens on
+each colour's metres are all there is of that lot. A colour with less than the smallest cut
+left is **on request**: its card, `check_stock` and the bag say so and point to the shop, and
+it never goes in a bag. The grid opens on
 the cloth of the SZUGAR capsule (12 reversible pieces that make 47 garments, in the Studio):
 matte wool crepe in Ink, Pearl and Camel, and an Oxblood crepe remnant for the waistcoat's
 reverse, in the same colours and hexes as the Studio's pieces. Each of those cards says what it cuts ("0.9 m:

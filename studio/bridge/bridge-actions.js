@@ -15,16 +15,14 @@ import { SiteActions } from "../site-actions.js";
  */
 class BridgeActions {
   /**
-   * The sites that may ask for an estimate: the studio's partner sites (the collective's
-   * designers and The Remnant Room), as exact origins with the port, the same list as
+   * The sites that may ask for an estimate: the studio's partner site, The Remnant Room,
+   * as an exact origin with the port, the same list as
    * allowed_peers in agent-manifest.json. The estimate reads nothing from any visitor's page,
    * but the calling visitor's body measurements go into it, so it is not shared with every
    * site ("*") unless the site owner confirms that. scripts/set-origins.mjs sets these
    * origins from deploy/origins.json.
    */
   static PARTNER_SITES = [
-    "http://[::1]:8082",
-    "http://[::1]:8083",
     "http://localhost:8081",
   ];
 

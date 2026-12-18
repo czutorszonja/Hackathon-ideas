@@ -1,0 +1,5 @@
+# SZUGAR × Pipacs and SZUGAR × Kavics are retired. Every path on szugar-pipacs and
+# szugar-kavics (pages, /bridge/*, /.well-known/*, catalogue.json, the network files)
+# goes to SZUGAR Studio's "Sleeves, lengths and legs" panel.
+# 302, not 301: browsers keep a 301 for good, so a later change would not reach them.
+/*  https://szugar-studio.pages.dev/#compatible  302

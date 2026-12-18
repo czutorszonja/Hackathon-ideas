@@ -15,34 +15,24 @@ import { REPO, skillDir } from "../skill-dir.mjs";
 const SKILL = skillDir();
 const PROD = {
   studio: "https://szugar-studio.example.org",
-  pipacs: "https://szugar-pipacs.example.org",
-  kavics: "https://szugar-kavics.example.org",
   remnant_room: "https://szugar-remnant-room.example.org",
 };
 const LOCAL = loadTarget("local").origins;
 // Where each site's address must appear once hosted (the places PLAN.md lists).
 const EXPECTED = {
-  "studio/js/config.js": ["remnant_room", "pipacs", "kavics"],
-  "studio/szugar_studio.hocon": ["pipacs", "kavics", "remnant_room"],
-  "studio/szugar_studio.network.json": ["pipacs", "kavics", "remnant_room"],
-  "studio/bridge/bridge-actions.js": ["pipacs", "kavics", "remnant_room"],
-  "studio/agent-manifest.json": ["pipacs", "kavics", "remnant_room"],
+  "studio/js/config.js": ["remnant_room"],
+  "studio/szugar_studio.hocon": ["remnant_room"],
+  "studio/szugar_studio.network.json": ["remnant_room"],
+  "studio/bridge/bridge-actions.js": ["remnant_room"],
+  "studio/agent-manifest.json": ["remnant_room"],
   "fabric-shop/bridge/basket-window.js": ["studio"],
   "fabric-shop/js/catalog.js": ["studio"],
-  "designers/_template/bridge/bag-window.js": ["studio"],
-  "designers/_template/js/collective.js": ["studio"],
-  "designers/pipacs/bridge/bag-window.js": ["studio"],
-  "designers/pipacs/js/collective.js": ["studio"],
-  "designers/pipacs/index.html": ["studio"],
-  "designers/kavics/bridge/bag-window.js": ["studio"],
-  "designers/kavics/js/collective.js": ["studio"],
-  "designers/kavics/index.html": ["studio"],
 };
 
 /** A copy of what set-origins touches, without .git, scratch/ or deploy/dist. */
 function copyRepo() {
   const dir = mkdtempSync(path.join(os.tmpdir(), "szugar-origins-"));
-  for (const item of ["studio", "fabric-shop", "designers", "standard", "deploy", "scripts", "README.md", "package.json"]) {
+  for (const item of ["studio", "fabric-shop", "standard", "deploy", "scripts", "README.md", "package.json"]) {
     cpSync(path.join(REPO, item), path.join(dir, item), {
       recursive: true,
       filter: (src) => !/[\\/](node_modules|dist)([\\/]|$)/.test(path.relative(REPO, src)),
@@ -87,34 +77,39 @@ test("origins are checked: hosted ones need https, one each, no path, not mixed 
   assert.equal(validateOrigins(loadTarget("netlify").origins, "netlify"), false);
   const bad = [
     [{ ...PROD, studio: "http://szugar-studio.example.org" }, /need https: studio/],
-    [{ ...PROD, kavics: PROD.pipacs }, /its own origin/],
-    [{ ...PROD, pipacs: "https://szugar.example.org/pipacs" }, /origin only/],
-    [{ ...PROD, pipacs: "https://szugar.example.org/" }, /origin only/],
+    [{ ...PROD, remnant_room: PROD.studio }, /its own origin/],
+    [{ ...PROD, remnant_room: "https://szugar.example.org/remnant_room" }, /origin only/],
+    [{ ...PROD, remnant_room: "https://szugar.example.org/" }, /origin only/],
     [{ ...PROD, remnant_room: LOCAL.remnant_room }, /mixes local and hosted/],
     [{ ...PROD, shop: "https://x.example.org" }, /unknown site shop/],
-    [{ studio: PROD.studio }, /pipacs is missing/],
+    [{ studio: PROD.studio }, /remnant_room is missing/],
+    // The retired partner sites are refused, so an old origins file cannot bring them back.
+    [{ ...PROD, pipacs: "https://szugar-pipacs.example.org" }, /unknown site pipacs/],
+    [{ ...PROD, kavics: "https://szugar-kavics.example.org" }, /unknown site kavics/],
   ];
   for (const [origins, re] of bad) assert.throws(() => validateOrigins(origins, "test"), re);
   assert.throws(() => loadTarget("nowhere"), /No profile "nowhere"/);
 });
 
-test("the Cloudflare profile is the four proposed Pages projects", () => {
+test("the Cloudflare profile is the two Pages projects", () => {
   assert.deepEqual(loadTarget("cloudflare").origins, {
     studio: "https://szugar-studio.pages.dev",
-    pipacs: "https://szugar-pipacs.pages.dev",
-    kavics: "https://szugar-kavics.pages.dev",
     remnant_room: "https://szugar-remnant-room.pages.dev",
   });
+  assert.deepEqual(Object.keys(SITES), ["studio", "remnant_room"], "two sites only");
+  for (const name of ["local", "cloudflare", "netlify"]) {
+    assert.deepEqual(Object.keys(loadTarget(name).origins), ["studio", "remnant_room"], `${name} names the two sites`);
+  }
   assert.equal(JSON.parse(readFileSync(path.join(REPO, "deploy", "active-origins.json"), "utf8")).profile, "local",
     "the committed tree uses the local profile");
 });
 
 test("addresses are swapped in one pass, never inside a longer host or port", () => {
   const swap = makeReplacer(LOCAL, PROD);
-  assert.equal(swap('"http://[::1]:8082/pipacs"'), '"https://szugar-pipacs.example.org/pipacs"');
+  assert.equal(swap('"http://localhost:8081/remnant_room"'), '"https://szugar-remnant-room.example.org/remnant_room"');
   assert.equal(swap("http://localhost:80810/ http://localhost:8081.x http://127.0.0.1:8080"), "http://localhost:80810/ http://localhost:8081.x https://szugar-studio.example.org");
-  const crossed = makeReplacer(LOCAL, { ...LOCAL, pipacs: LOCAL.kavics, kavics: LOCAL.pipacs });
-  assert.equal(crossed("http://[::1]:8082 http://[::1]:8083"), "http://[::1]:8083 http://[::1]:8082");
+  const crossed = makeReplacer(LOCAL, { studio: LOCAL.remnant_room, remnant_room: LOCAL.studio });
+  assert.equal(crossed("http://127.0.0.1:8080 http://localhost:8081"), "http://localhost:8081 http://127.0.0.1:8080");
 });
 
 test("every site's _headers gives CORS on its public agent files and the sandbox worker's CSP", () => {
@@ -154,7 +149,7 @@ test("hosted and back to local gives a byte-identical tree; upload copies match 
   writeFileSync(prodFile, JSON.stringify(PROD));
   setOrigins(dir, [prodFile, "--out", out]);
 
-  // In place, with designers/sync.mjs and the network builds when the kit is here.
+  // In place, with the network builds when the kit is here.
   setOrigins(dir, [prodFile, ...build]);
   for (const [file, keys] of Object.entries(EXPECTED)) {
     const text = readFileSync(path.join(dir, file), "utf8");
@@ -167,7 +162,7 @@ test("hosted and back to local gives a byte-identical tree; upload copies match 
       for (const origin of Object.values(LOCAL)) assert.ok(!text.includes(origin), `${path.relative(dir, file)} still names ${origin}`);
     }
   }
-  for (const rel of ["studio/README.md", "fabric-shop/README.md", "designers/README.md", "designers/pipacs/README.md"]) {
+  for (const rel of ["studio/README.md", "fabric-shop/README.md"]) {
     const text = readFileSync(path.join(dir, rel), "utf8");
     const block = text.slice(text.indexOf("<!-- set-origins:start -->"), text.indexOf("<!-- set-origins:end -->"));
     assert.match(block, /check_partner\.mjs/, rel);
@@ -207,4 +202,30 @@ test("set-origins refuses to start when the tree does not match deploy/active-or
   writeFileSync(config, readFileSync(path.join(REPO, "studio", "js", "config.js")));
   assert.match(refusal(dir, ["cloudflare", "--out", path.join(dir, "studio")]), /must be a folder of its own/);
   assert.deepEqual(snapshot(dir), before, "nothing was changed");
+});
+
+test("the retired partner projects get a 302 to the Studio, deployed by hand only", () => {
+  const site = path.join(REPO, "deploy", "retired", "site");
+  const rules = readFileSync(path.join(site, "_redirects"), "utf8").split("\n").filter((l) => l.trim() && !l.startsWith("#"));
+  assert.deepEqual(rules.map((l) => l.trim().split(/\s+/)), [["/*", "https://szugar-studio.pages.dev/#compatible", "302"]],
+    "one rule: every path, a temporary redirect to the Studio");
+  assert.match(readFileSync(path.join(site, "_headers"), "utf8"), /^\/\*\n {2}X-Robots-Tag: noindex\n {2}Cache-Control: no-store$/m);
+  const page = readFileSync(path.join(site, "index.html"), "utf8");
+  assert.match(page, /<meta name="robots" content="noindex">/, "redirects carry no headers, so the page says noindex itself");
+  assert.match(page, /href="https:\/\/szugar-studio\.pages\.dev\/#compatible"/);
+  assert.match(readFileSync(path.join(site, "robots.txt"), "utf8"), /^User-agent: \*\nDisallow: \/$/m);
+  assert.deepEqual(leaks(site), [], "no local address or file path in the retired site");
+
+  const flow = readFileSync(path.join(REPO, ".github", "workflows", "retire-partners.yml"), "utf8");
+  const on = flow.slice(flow.indexOf("\non:"), flow.indexOf("\nconcurrency:"));
+  assert.equal(on.trim(), "on:\n  workflow_dispatch:", "run by hand only, never on push");
+  assert.match(flow, /\npermissions:\n {2}contents: read\n/);
+  assert.match(flow, /\nconcurrency:\n {2}group: \S+/);
+  assert.match(flow, /for project in szugar-pipacs szugar-kavics; do/);
+  assert.match(flow, /pages deploy deploy\/retired\/site --project-name "\$project" --branch main/);
+  const deploy = readFileSync(path.join(REPO, ".github", "workflows", "deploy.yml"), "utf8");
+  const check = (text) => text.slice(text.indexOf("- name: Check the secrets are set"), text.indexOf("\n\n", text.indexOf("- name: Check the secrets are set")));
+  assert.equal(check(flow), check(deploy), "the same secrets check as deploy.yml");
+  assert.doesNotMatch(deploy, /designers\/|szugar-pipacs\.pages|szugar-kavics\.pages|"pipacs"|"kavics"/, "deploy.yml builds and uploads the two sites only");
+  assert.doesNotMatch(deploy, /deploy\/retired/, "no push deploys the retired site");
 });

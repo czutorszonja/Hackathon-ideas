@@ -806,7 +806,7 @@ const FIG_HEAD_MIN = 1.12;
 // each sample's depth from the pixel's centre, so on the steep top of the shoulder the skin, 0.4-0.9
 // cm under the cloth, won one of the four samples in a pixel column wherever a skin triangle's plane
 // ran nearer at the centre than at the sample: a 1-2 px light (skin-tinted) tick down the cap of the
-// crew top in the card pose (Pipacs cards, wearer-right front cap). Measured: gone from 0.5 (the
+// crew top in the card pose (9°, wearer-right front cap). Measured: gone from 0.5 (the
 // samples lie 0.375 px off centre); 1 leaves a margin. Cloth over cloth is untouched; only where the
 // cloth and the skin lie within a pixel's depth of each other can the order change, to the cloth
 const FIG_DEPTH_SLOPE = 1;
@@ -1970,7 +1970,7 @@ export function createPreview(container, opts = {}) {
     refreshFaces();
   }
 
-  /** Faces for one module (pieces from different designers have different cloth). */
+  /** Faces for one module (pieces with their own cloth). */
   function setModuleFaces(index, f) {
     if (disposed || !Number.isInteger(index) || index < 0) return;
     moduleFaces[index] = f ? { side1: f.side1 ? { ...f.side1 } : undefined, side2: f.side2 ? { ...f.side2 } : undefined } : undefined;

@@ -1,5 +1,5 @@
 // panels.js — the three context panels of Create (UX-PLAN §2.2, BUILD 2C step 7): Fit to me
-// (#fit), Make this look (#make) and Find compatible pieces (#compatible). views.js shows and hides
+// (#fit), Make this look (#make) and Sleeves, lengths and legs (#compatible). views.js shows and hides
 // them from the address (each has its own hash, so Back closes it); this file does what a panel
 // does around that: focus moves to the panel's heading when it opens and back to the control that
 // opened it when it closes, "Back to the look" goes back in history (or to #create when the panel

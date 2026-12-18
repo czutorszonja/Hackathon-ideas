@@ -1,8 +1,8 @@
-// The copy sweep (BUILD 4B, UX-PLAN §5 F): the words the four sites show after the sweep.
+// The copy sweep (BUILD 4B, UX-PLAN §5 F): the words the two sites show after the sweep.
 // No line from the copy deck's "Before" column is left in the visible text of a page or in the
 // sentences the Studio's scripts put on screen; no bare "More" or "Learn more" link or hint; the
 // Ask panel's heading and line, the photo privacy line (BUILD §1 #25), the pattern line ("Patterns
-// ready for 3 of 4 pieces"), the empty states and the designer card's compatibility line.
+// ready for 3 of 4 pieces") and the empty states.
 // The browser inventory of every screen at 390 and 1440 is an evidence script (6A); this file
 // guards the sources it read.
 // Run from the repository root: node --test studio/tests/copy-sweep.test.mjs
@@ -32,7 +32,7 @@ const BEFORE = [
   "ON THE FIGURE", "READY-MADE", "Choose a piece to edit", "Make the lookbook", "drafted by the pattern engine once you enter",
   "Nothing on the figure", "Ask the assistant to design a garment", "Your outfit is empty", "More views and movement",
   "Your body changes", "back to today", "Showing a mannequin built from your measurements", "Find my fit", "Download SVG",
-  "From the collective", "Pieces by designers who build on the SZUGAR standard", "Put in my", "Ask the SZUGAR studio",
+  "Put in my", "Ask the SZUGAR studio",
   "SZUGAR Studio Assistant", "API key required", "THE COLLECTION", "Six looks in Puzzleware", "See the look",
   "Open in the studio", "Sleeve, shoulder to hand", "the gap is the construction", "From her left side",
   "Puzzleware in four moves", "One outfit, four outfits", "A SZUGAR BRAND EXTENSION", "See the pieces", "Choose band…",
@@ -47,7 +47,7 @@ const STUDIO_SCRIPTS = ["copy", "capsule", "view", "views", "design-dock", "look
 
 async function pages() {
   const collection = (await readdir(path.join(ROOT, "studio/collection"))).filter((f) => f.endsWith(".html")).map((f) => `studio/collection/${f}`);
-  return ["studio/index.html", ...collection, "designers/pipacs/index.html", "designers/kavics/index.html", "fabric-shop/index.html"];
+  return ["studio/index.html", ...collection, "fabric-shop/index.html"];
 }
 
 test("no line of the copy deck's Before column is left on a page or in the Studio's on-screen sentences", async () => {
@@ -85,7 +85,7 @@ test("Ask is one word everywhere: the Studio's panel heading, its one line and t
   assert.ok(!greeting.includes("make it black"), "the greeting leads with the puzzle, not a recolour (UX item 10)");
   assert.ok(!greeting.includes("Ask for a change to this look"), "the greeting does not repeat the panel's line");
   assert.doesNotMatch(greeting, /SZUGAR × |basket/);
-  for (const rel of ["studio/agent-manifest.json", "fabric-shop/agent-manifest.json", "designers/pipacs/agent-manifest.json", "designers/kavics/agent-manifest.json"]) {
+  for (const rel of ["studio/agent-manifest.json", "fabric-shop/agent-manifest.json"]) {
     const brand = JSON.parse(await read(rel)).brand;
     assert.doesNotMatch(brand, /SZUGAR × | Assistant$/, `${rel}: brand "${brand}" in sentence case, without the network's "SZUGAR ×"`);
   }
@@ -125,10 +125,4 @@ test("empty states and the sample's edit placeholder say what to do next", async
   assert.equal(shelfText({ name: "Wide legs" }), "Wide legs", "the heading Can attach says where it is");
   const { STATUS } = await import("../js/copy.js");
   assert.equal(STATUS.readyMade, "Ready-made look");
-});
-
-test("a designer card's compatibility line names the join, not the brand again", async () => {
-  const { fitsLine } = await import("../../designers/pipacs/js/shop.js");
-  assert.equal(fitsLine("skirt-base"), "Joins any skirt length");
-  assert.equal(fitsLine("skirt-length", "C"), "Zips onto any band C skirt base");
 });

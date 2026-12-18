@@ -44,7 +44,7 @@ export const TITLES = Object.freeze({
   how: "How it works · SZUGAR Studio",
   fit: "Fit to me · SZUGAR Studio",
   make: "Make this look · SZUGAR Studio",
-  compatible: "Find compatible pieces · SZUGAR Studio",
+  compatible: "Sleeves, lengths and legs · SZUGAR Studio",
 });
 
 /**

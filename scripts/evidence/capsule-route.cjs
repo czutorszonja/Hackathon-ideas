@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // The 90-second capsule demo (BUILD-CAPSULE §1.8), run in a real browser frame by frame at 1440 x 900
 // and 390 x 844, with a timed schedule, the garment label checked at every step, console errors and
-// sideways scroll recorded. Two ways to answer the two assistant turns:
+// sideways scroll recorded. Two ways to answer the assistant turns:
 //
 //   --mode nokey     the prepared example (studio/samples/capsule-walkthrough.json): the sentences are
 //                    typed into the brief ("Describe a change") with no AI provider; the look is saved
@@ -13,7 +13,13 @@
 //                    call of the plan below; the tools run in the page as they would for a real model.
 //                    The model's answers are canned, not generated: this proves the site side (tools,
 //                    two separate calls, the stage between them), not a model's judgement. Saved by
-//                    hand with Save look (BUILD-CAPSULE §1.9 #10).
+//                    hand with Save look (BUILD-CAPSULE §1.9 #10). A third turn, after the saved look is
+//                    reopened, crosses to the second site: "How much Ink and Pearl crepe do I need, and
+//                    could The Remnant Room supply it?" -> website_get_studio_state -> the remnant_room
+//                    partner tool (its consent card is allowed here; The Remnant Room's own network then
+//                    runs in this browser, its model calls answered by the same scripted model, and its
+//                    check_stock runs through the shop's bridge) -> a reply with the metres and the
+//                    shop link.
 //
 //   node scripts/evidence/capsule-route.cjs --mode nokey|scripted [--sizes 1440,390] [--out docs/hero/demo]
 //        [--tree <checkout>] [--live] [--video <dir>] [--no-pace] [--no-frames]
@@ -42,6 +48,7 @@ const STUDIO = L.SITES.studio.origin;
 // The two assistant sentences of §1.8 (K11) and what the scripted model answers to each, call by call.
 const ASK_SWAP = 'Swap the skirt for trousers.';
 const ASK_WIDE = 'Make these wide-leg trousers.';
+const ASK_CLOTH = 'How much Ink and Pearl crepe do I need, and could The Remnant Room supply it?';
 const PLAN = {
   [ASK_SWAP]: {
     calls: [['get_studio_state', {}], ['change_outfit', { do: 'remove', piece: 'n-mini' }], ['change_outfit', { do: 'attach', piece: 'n-shorts' }], ['change_outfit', { do: 'attach', piece: 'n-trouser' }]],
@@ -51,7 +58,54 @@ const PLAN = {
     calls: [['get_studio_state', {}], ['change_outfit', { do: 'remove', piece: 'n-trouser' }], ['change_outfit', { do: 'attach', piece: 'n-wide' }]],
     reply: 'Same shorts, new legs: I unzipped the slim ankle legs and zipped on the wide legs.',
   },
+  // the cross-site turn: the partner request and the reply are written from the tool results (cloth* below)
+  [ASK_CLOTH]: {
+    calls: [['get_studio_state', {}], ['remnant_room', (results) => ({ request: clothRequest(clothNeed(results[0])) })]],
+    reply: (results) => clothReply(clothNeed(results[0]), results[1]),
+  },
 };
+
+// ---------- the cross-site turn: what the scripted models say, from the real tool results ----------
+const jsonOf = (text) => { try { const r = JSON.parse(text); return r && Object.prototype.hasOwnProperty.call(r, 'result') ? r.result : r; } catch { return null; } };
+// The shop's name for each capsule colour. The Studio's state names a face by its colour's own name,
+// and its Ink face is the colour id black, named "Black" there (the page shows it as Ink).
+const SHOP_COLOUR = { black: 'Ink', ink: 'Ink', pearl: 'Pearl', caramel: 'Camel', camel: 'Camel', oxblood: 'Oxblood' };
+/** Metres of each capsule colour in the look (get_studio_state fabric.perFace) and the shop link (pageFacts). */
+function clothNeed(stateText) {
+  const st = jsonOf(stateText) || {};
+  const faces = (st.fabric && st.fabric.perFace) || [];
+  const by = {};
+  for (const f of faces) {
+    const raw = String(f.colour || f.cloth || '').replace(/^wool crepe,?\s*/i, '').replace(/\s*crepe$/i, '').trim();
+    const name = SHOP_COLOUR[raw.toLowerCase()] || raw;
+    if (name && typeof f.metres === 'number') by[name] = +((by[name] || 0) + f.metres).toFixed(1);
+  }
+  const shop = (st.pageFacts && st.pageFacts.fabricShop) || {};
+  return { by, width: (st.fabric && st.fabric.widthCm) || 150, shopName: shop.name || 'The Remnant Room', shopUrl: shop.url || '' };
+}
+const clothList = (by) => Object.entries(by).map(([c, m]) => `${m} m ${c}`).join(' + ');
+const clothRequest = (need) => `${clothList(need.by)} wool crepe, ${need.width} cm wide: in stock, and the price?`;
+function clothReply(need, partnerText) {
+  const r = jsonOf(partnerText);
+  const said = typeof r === 'string' ? r : (r && (r.text || r.answer || r.response)) || String(partnerText || '');
+  const parts = Object.entries(need.by).map(([c, m]) => `${m} m of ${c}`);
+  return `For this look you need ${parts.join(' and ')} (${need.width} cm wide). ${need.shopName} says: ${said.replace(/\s+/g, ' ').trim().slice(0, 260)} You can add it to your bag there: ${need.shopUrl}`;
+}
+/** The Remnant Room's own front agent (called as a partner): check each colour, then answer from the checks. */
+function partnerAnswer(msgs, tools, info) {
+  let u = msgs.length - 1;
+  while (u >= 0 && msgs[u].role !== 'user') u--;
+  const asked = u >= 0 ? textOf(msgs[u]) : '';
+  const want = [...asked.matchAll(/(\d+(?:\.\d+)?) m (Ink|Pearl|Camel|Oxblood)/gi)].map((m) => ({ metres: +m[1], colourId: m[2].toLowerCase() }));
+  const results = msgs.slice(u + 1).filter((m) => m.role === 'tool').map(textOf);
+  const tool = tools.find((t) => t.endsWith('check_stock'));
+  if (tool && results.length < want.length) {
+    const w = want[results.length];
+    return { info, content: '', calls: [{ id: `call_${Date.now().toString(36)}_p${results.length}`, name: tool, args: { fabricId: w.colourId === 'oxblood' ? 'oxblood-crepe' : 'wool-crepe', colourId: w.colourId, metres: w.metres } }] };
+  }
+  const lines = results.map(jsonOf).filter((x) => x && x.ok).map((x) => `${x.fabricName} in ${x.colourName}: ${x.metres} m ${x.available ? 'in stock' : 'not in stock'} (${x.inStockMetres} m on the roll), ${x.price} at ${x.pricePerMetre} a metre.`);
+  return { info, content: lines.length ? lines.join(' ') : 'I could not check the stock.', calls: [] };
+}
 
 // §1.8: [start second, step id, what the step does, the garment label after it]
 const STEPS = [
@@ -69,6 +123,8 @@ const STEPS = [
   [78, 'new-tab', 'Open the Studio in a new tab (a fresh Create: Tee + mini; saved looks stay in this browser)', 'Tee + mini'],
   [82, 'your-looks', 'Open Your looks', 'Tee + mini'],
   [86, 'reopen', 'Reopen the saved look: the same pieces and faces return', 'Long-sleeve wide-leg jumpsuit'],
+  // scripted mode only: the cross-site beat, after the 90-second route
+  ...(MODE === 'scripted' ? [[92, 'ask-cloth', `Ask: "${ASK_CLOTH}" (consent card, then The Remnant Room)`, 'Long-sleeve wide-leg jumpsuit']] : []),
 ];
 const SAVED_NAME = MODE === 'nokey' ? 'Weekend' : 'Long-sleeve wide-leg jumpsuit';
 
@@ -114,13 +170,17 @@ function scriptedAnswer(body) {
   const results = msgs.slice(u + 1).filter((m) => m.role === 'tool');
   const last = results.length ? textOf(results[results.length - 1]) : '';
   const info = { said, tools: tools.length, system: textOf(msgs[0] || {}).length, chars: JSON.stringify(msgs).length, lastResult: resultLine(last) };
+  // The Remnant Room's agent, run in this browser as the Studio's partner: it offers the shop's tools, not the Studio's
+  if (!tools.some((t) => t.endsWith('get_studio_state')) && tools.some((t) => t.endsWith('check_stock'))) return partnerAnswer(msgs, tools, { ...info, agent: 'remnant_room' });
   if (!key) return { info, content: 'The scripted model has no plan for this message.', calls: [] };
   // a refused call ends the turn with the site's own words (a real model would say what went wrong)
   if (last && refused(last)) return { info, content: `That did not work: ${last.slice(0, 300)}`, calls: [] };
   const step = results.length;
   const plan = PLAN[key];
-  if (step >= plan.calls.length) return { info, content: plan.reply, calls: [] };
-  const [name, a] = plan.calls[step];
+  const texts = results.map(textOf);
+  if (step >= plan.calls.length) return { info, content: typeof plan.reply === 'function' ? plan.reply(texts) : plan.reply, calls: [] };
+  const [name, argsOf] = plan.calls[step];
+  const a = typeof argsOf === 'function' ? argsOf(texts) : argsOf;
   const tool = tools.find((t) => t === `website_${name}`) || tools.find((t) => t.endsWith(name));
   if (!tool) return { info, content: `The scripted model found no ${name} tool in the request.`, calls: [] };
   return { info, content: '', calls: [{ id: `call_${Date.now().toString(36)}_${step}`, name: tool, args: a }] };
@@ -208,6 +268,16 @@ async function run(browser, size) {
     await page.waitForFunction((n) => (window.__runs || []).length > n, before, { timeout: 120000 });
     return page.evaluate(() => { const r = window.__runs[window.__runs.length - 1]; return `${r.status}: ${r.answer}`; });
   };
+  // the assistant runtime loads as the Ask button would load it; its trace bus says when a turn ends
+  const armAsk = async () => {
+    await page.waitForFunction(() => !!window.SZUGAR_ASK, null, { timeout: 30000 });
+    await page.evaluate(() => window.SZUGAR_ASK.ready());
+    await page.waitForFunction(() => !!(window.__nsweb && window.__nsweb.trace), null, { timeout: 60000 });
+    await page.evaluate(() => {
+      window.__runs = [];
+      window.__nsweb.trace.addEventListener('event', (e) => { const ev = e.detail; if (ev.kind === 'run' && ev.phase === 'end') window.__runs.push({ status: ev.status || 'ok', error: ev.error || null, answer: ev.answerPreview || '' }); });
+    });
+  };
   const closeAsk = async () => {
     if (MODE !== 'scripted') return;
     await page.keyboard.press('Escape').catch(() => {});
@@ -236,16 +306,7 @@ async function run(browser, size) {
   await page.click('.hero-actions .btn.primary');
   await page.waitForFunction(() => document.documentElement.dataset.currentView === 'create' && document.querySelector('#look-card') && document.querySelector('#look-card').childElementCount > 0, null, { timeout: 60000 });
   await L.waitStage(page);
-  if (MODE === 'scripted') {
-    // the assistant runtime loads as the Ask button would load it; its trace bus says when a turn ends
-    await page.waitForFunction(() => !!window.SZUGAR_ASK, null, { timeout: 30000 });
-    await page.evaluate(() => window.SZUGAR_ASK.ready());
-    await page.waitForFunction(() => !!(window.__nsweb && window.__nsweb.trace), null, { timeout: 60000 });
-    await page.evaluate(() => {
-      window.__runs = [];
-      window.__nsweb.trace.addEventListener('event', (e) => { const ev = e.detail; if (ev.kind === 'run' && ev.phase === 'end') window.__runs.push({ status: ev.status || 'ok', error: ev.error || null, answer: ev.answerPreview || '' }); });
-    });
-  }
+  if (MODE === 'scripted') await armAsk();
   await label('Tee + mini', 60000);
   await L.settle(page, 800);
   await frame('tee-mini');
@@ -373,10 +434,36 @@ async function run(browser, size) {
   await frame('reopened');
   await record(13, { worn: reopened, sameAsSaved: JSON.stringify(reopened) === JSON.stringify(savedState) });
 
+  // 14 (scripted only) Ask across the two sites: the Studio's state, the consent card, The Remnant Room
+  if (MODE === 'scripted') {
+    await wait(14);
+    await armAsk();
+    let consent = null;
+    const allow = page.waitForSelector('.ns-consent button[data-d="allow"]', { timeout: 90000 }).then(async (btn) => {
+      const card = page.locator('.ns-consent').last();
+      consent = { text: (await card.innerText()).replace(/\s+/g, ' ').trim().slice(0, 300), at: +at().toFixed(1) };
+      await frame('ask-cloth-consent', { stageInView: false });
+      await btn.click();
+    }).catch((e) => { consent = consent || { error: String(e).slice(0, 200) }; });
+    reply = await say(ASK_CLOTH);
+    await allow;
+    await page.waitForTimeout(600);
+    await frame('ask-cloth-reply', { stageInView: false });
+    const partnerCalls = log.modelCalls.filter((c) => c.agent === 'remnant_room').length;
+    const shopUrl = await page.evaluate(async () => { const s = (await import('./js/app.js')).App.page.getState(); return (s.pageFacts && s.pageFacts.fabricShop && s.pageFacts.fabricShop.url) || ''; });
+    // the reply as the chat shows it (the trace keeps only its start)
+    const shown = await page.evaluate(() => { const b = [...document.querySelectorAll('.ns-msg.bot:not(.ns-consent)')].pop(); return b ? b.innerText.replace(/\s+/g, ' ').trim() : ''; });
+    await closeAsk();
+    const entry = await record(14, { reply, shown, consent, partnerCalls });
+    // the step passes only when the card was shown and allowed, the partner answered and the reply gives the shop link
+    entry.ok = entry.ok && !!(consent && consent.text) && partnerCalls >= 2 && !!shopUrl && shown.includes(shopUrl);
+    if (!entry.ok) console.log(`[${tag} ${MODE}] ask-cloth NOT OK: consent ${JSON.stringify(consent)}, partner calls ${partnerCalls}, shop ${shopUrl}, shown "${shown.slice(0, 200)}"`);
+  }
+
   log.totalS = +at().toFixed(1);
   log.errors = [...first.errors, ...p2.errors];
   log.missing = [...first.missing, ...p2.missing];
-  log.ok = log.steps.every((s) => s.ok) && !log.errors.length && !log.sideways.length && log.steps[log.steps.length - 1].sameAsSaved === true;
+  log.ok = log.steps.every((s) => s.ok) && !log.errors.length && !log.sideways.length && log.steps.find((s) => s.id === 'reopen').sameAsSaved === true;
   log.frames = FRAMES ? frames : 'timing run: no frames';
   fs.writeFileSync(path.join(OUT, `route-${tag}${FRAMES ? '' : '-timing'}.json`), JSON.stringify(log, null, 1));
   if (MODE === 'scripted' && FRAMES) fs.writeFileSync(path.join(OUT, `model-calls-${tag}.md`), modelCallsMd(log));
@@ -386,13 +473,15 @@ async function run(browser, size) {
 }
 
 function modelCallsMd(log) {
-  const rows = log.modelCalls.map((c) => `| ${c.n} | ${c.t} | ${c.said.replace(/\|/g, '/')} | ${c.tools} | ${c.system} | ${c.chars} | ${c.answer.replace(/\|/g, '/')} | ${c.lastResult ? c.lastResult.replace(/\s+/g, ' ').replace(/\|/g, '/').slice(0, 160) : ''} |`);
+  const rows = log.modelCalls.map((c) => `| ${c.n} | ${c.t} | ${c.agent ? `(${c.agent}) ` : ''}${c.said.replace(/\|/g, '/')} | ${c.tools} | ${c.system} | ${c.chars} | ${c.answer.replace(/\|/g, '/')} | ${c.lastResult ? c.lastResult.replace(/\s+/g, ' ').replace(/\|/g, '/').slice(0, 160) : ''} |`);
   return [
-    `# Scripted-model run at ${log.size}: every model request of the two assistant turns`,
+    `# Scripted-model run at ${log.size}: every model request of the three assistant turns`,
     '',
     'Written by `scripts/evidence/capsule-route.cjs --mode scripted`. The Studio\'s real assistant runtime',
     'sent each request to a provider at `https://relay.invalid/v1`; the script answered it with the next call',
-    'of a fixed plan (a scripted model, not a generated answer) and the page ran each tool itself.',
+    'of a fixed plan (a scripted model, not a generated answer) and the page ran each tool itself. Rows marked',
+    '(remnant_room) are The Remnant Room\'s own agent, run in this browser as the Studio\'s partner after the',
+    'consent card was allowed; its stock checks ran through the shop\'s bridge.',
     '',
     '| # | at s | visitor message | tools offered | system chars | request chars | scripted answer | last tool result (start) |',
     '|---|---|---|---|---|---|---|---|',

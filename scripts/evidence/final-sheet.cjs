@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// The founder's one-page contact sheet of the capsule build (package CEA): the best moments of the four
+// The founder's one-page contact sheet of the capsule build (package CEA): the best moments of the two
 // sites, captured at deviceScaleFactor 2 from the real pages and composed into one JPEG (<= 2400 px wide).
 //
 //   node scripts/evidence/final-sheet.cjs [--out scratch/hero/capsule/progress] [--tree <checkout>] [--live]
@@ -153,13 +153,27 @@ async function captureAll(browser) {
     errors.push(...p.errors);
     await ctx.close();
   }
-  // 10-12 the partner sites, first view
-  for (const [file, site] of [['10-pipacs-1440.jpg', 'pipacs'], ['11-kavics-1440.jpg', 'kavics'], ['12-remnant-room-1440.jpg', 'remnant']]) {
+  // 10 the way to the cloth: Make this look, the metres per face and "Find cloth at The Remnant Room"
+  {
+    const ctx = await L.newContext(browser, '1440', { tree: opt.tree, live: opt.live, dsf: DSF });
+    const p = await openCreate(ctx, '?sample=capsule#create');
+    const page = p.page;
+    await page.click('a.ctx-link[href="#make"]');
+    await page.waitForFunction(() => document.documentElement.dataset.currentPanel === 'make', null, { timeout: 15000 });
+    await page.locator('#shop-link a').first().waitFor({ timeout: 30000 });
+    await page.locator('#shop-link').scrollIntoViewIfNeeded();
+    await pointerAway(page); await L.settle(page, 900);
+    await capture('10-make-cloth-1440.jpg', (f) => jpg(page, f));
+    errors.push(...p.errors);
+    await ctx.close();
+  }
+  // 12 The Remnant Room, first view
+  {
     const ctx = await L.newContext(browser, '1440', { tree: opt.tree, live: opt.live, dsf: DSF });
     const p = await L.newPage(ctx);
-    await p.page.goto(`${L.SITES[site].origin}/`, { waitUntil: 'load' });
+    await p.page.goto(`${L.SITES.remnant.origin}/`, { waitUntil: 'load' });
     await p.page.waitForTimeout(2000);
-    await capture(file, (f) => jpg(p.page, f));
+    await capture('12-remnant-room-1440.jpg', (f) => jpg(p.page, f));
     errors.push(...p.errors);
     await ctx.close();
   }
@@ -180,10 +194,9 @@ function plan() {
   add(f('06b-jumpsuit-camel.jpg'), 'Waistcoat wide-leg jumpsuit', 'All Camel', 3);
   add(f('06c-bermudas.jpg'), 'Bell-sleeve top + bermudas', 'Pearl and Camel', 3);
   add(f('06d-trousers.jpg'), 'Elbow-sleeve top + slim trousers', 'Pearl and Ink', 3);
-  add(f('08-grid-47.jpg'), 'See all 47', '5 tops x 7 lowers: every garment the 12 pieces make', 8, { rows: 3 });
-  add(f('10-pipacs-1440.jpg'), 'Pipacs', 'Sells the extra sleeves', 4);
-  add(f('11-kavics-1440.jpg'), 'Kavics', 'Sells the extra legs and skirt lengths', 4);
-  add(f('12-remnant-room-1440.jpg'), 'The Remnant Room', 'Wool crepe in the capsule colours', 4);
+  add(f('08-grid-47.jpg'), 'See all 47', '5 tops x 7 lowers: every garment the 12 pieces make', 8, { rows: 2 });
+  add(f('10-make-cloth-1440.jpg'), 'Make this look', 'Metres per face, and the way to the cloth', 4);
+  add(f('12-remnant-room-1440.jpg'), 'The Remnant Room', "Supplies the capsule's crepe", 4);
 }
 
 async function compose(browser) {
@@ -202,7 +215,7 @@ header{display:flex;align-items:baseline;gap:24px;margin:0 0 26px}h1{font:500 40
 .img{background:#E9E3D8;border:1px solid #DDD6CA;display:flex;justify-content:center;align-items:center;overflow:hidden;height:var(--h)}
 .img img{display:block;max-width:100%;max-height:100%;object-fit:contain}
 figcaption{padding:8px 2px 0}figcaption b{font-weight:500}figcaption span{color:#5E5953}
-</style></head><body><header><h1>SZUGAR capsule · 12 pieces, 47 garments</h1><p>The 90-second demo and the four sites, as built on feature/hero-puzzleware (${SHEET_DATE}). Browser method (tailor-hang), clay figure, matte wool crepe.</p></header>
+</style></head><body><header><h1>SZUGAR capsule · 12 pieces, 47 garments</h1><p>The 90-second demo and the two sites, as built on feature/hero-puzzleware (${SHEET_DATE}). Browser method (tailor-hang), clay figure, matte wool crepe.</p></header>
 <div class="grid">${cells}</div></body></html>`;
   const page = await browser.newPage({ viewport: { width: W, height: 1000 }, deviceScaleFactor: 1 });
   await page.setContent(html);

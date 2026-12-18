@@ -44,6 +44,10 @@ export function formatPence(pence) {
 const toTenths = (m) => Math.round(m * 10);
 const fromTenths = (t) => t / 10;
 const fmtMetres = (m) => `${Number(m.toFixed(1))} m`;
+// A colour with less than the smallest cut left is on request: the shop can be asked to find more,
+// but it never goes in a bag (nothing is promised that the shop does not have).
+const isOnRequest = (colour) => colour.stockMetres < MIN_CUT;
+const onRequestReason = (fabric, colour) => `${fabric.name} in ${colour.name} is out of stock: on request, so ask the shop for it (${SHOP.email}). It cannot go in a bag.`;
 const pencePerMetre = (fabric) => Math.round(fabric.pricePerMetre * 100);
 /** Price of a cut: pence per metre x tenths / 10, rounded to the nearest penny (half up). */
 const cutPence = (fabric, metres) => Math.round((pencePerMetre(fabric) * toTenths(metres)) / 10);
@@ -378,6 +382,7 @@ export class ShopPage {
         hex: c.hex,
         family: c.family,
         stockMetres: c.stockMetres,
+        ...(isOnRequest(c) ? { onRequest: true } : {}),
         inBasketMetres: fromTenths(this.basketTenths(f.id, c.id)),
       })),
     };
@@ -555,7 +560,7 @@ export class ShopPage {
     const canAdd = toTenths(m.metres) + inBasketTenths <= stockTenths;
     const pence = cutPence(fabric, m.metres);
     let reason;
-    if (!available) reason = `Only ${fmtMetres(colour.stockMetres)} of ${fabric.name} in ${colour.name} is in stock.`;
+    if (!available) reason = isOnRequest(colour) ? onRequestReason(fabric, colour) : `Only ${fmtMetres(colour.stockMetres)} of ${fabric.name} in ${colour.name} is in stock.`;
     else if (!canAdd) reason = `${fmtMetres(m.metres)} is in stock, but you already have ${fmtMetres(fromTenths(inBasketTenths))} in your bag, so only ${fmtMetres(fromTenths(stockTenths - inBasketTenths))} more can be added.`;
     return {
       ok: true,
@@ -571,6 +576,7 @@ export class ShopPage {
       pricePerMetre: formatPence(pencePerMetre(fabric)),
       price: formatPence(pence),
       pricePence: pence,
+      ...(isOnRequest(colour) ? { onRequest: true } : {}),
       ...(reason ? { reason } : {}),
     };
   }
@@ -617,8 +623,8 @@ export class ShopPage {
     if (want > stock) {
       const left = fromTenths(Math.max(0, stock - have));
       const already = have ? ` You already have ${fmtMetres(fromTenths(have))} in your bag.` : "";
-      const reason = stock === 0
-        ? `${fabric.name} in ${colour.name} is out of stock.`
+      const reason = isOnRequest(colour)
+        ? onRequestReason(fabric, colour)
         : `Only ${fmtMetres(colour.stockMetres)} of ${fabric.name} in ${colour.name} is in stock.${already} You can add up to ${fmtMetres(left)} more.`;
       return refuse(reason, "metres", { inStockMetres: colour.stockMetres, inBasketMetres: fromTenths(have) });
     }
@@ -1142,7 +1148,7 @@ export class ShopView {
         const label = el("label", { class: "colour-option", for: `${cid}-${c.id}`, title: c.name },
           input,
           swatchEl(f.swatch, c.hex, "swatch--dot"),
-          el("span", { class: "sr-only", text: `${c.name}${c.stockMetres < 0.5 ? " (out of stock)" : ""}` }));
+          el("span", { class: "sr-only", text: `${c.name}${isOnRequest(c) ? " (out of stock, on request)" : ""}` }));
         options.push({ label, colourId: c.id });
         return label;
       })));
@@ -1261,12 +1267,12 @@ export class ShopView {
     const st = this.cardState(f);
     const c = f.colours.find((x) => x.id === st.colourId);
     const out = c.stockMetres - c.inBasketMetres < 0.5;
-    let text = c.stockMetres < 0.5 ? "Out of stock in this colour" : `${c.stockMetres} m in stock`;
+    let text = isOnRequest(c) ? "Out of stock in this colour: on request, ask the shop" : `${c.stockMetres} m in stock`;
     if (c.inBasketMetres) text += ` · ${c.inBasketMetres} m in your bag`;
     refs.stock.textContent = text;
     refs.stock.className = c.stockMetres < 3 ? "stock low" : "stock";
     refs.add.disabled = out;
-    refs.add.textContent = out ? (c.stockMetres < 0.5 ? "Out of stock" : "All in bag") : "Add to bag";
+    refs.add.textContent = out ? (isOnRequest(c) ? "On request" : "All in bag") : "Add to bag";
     if (refs.pairLine) {
       const rp = this.pairFor(f, c.id);
       refs.pairLine.textContent = rp
@@ -1276,7 +1282,7 @@ export class ShopView {
     }
     for (const option of refs.options) {
       const col = f.colours.find((x) => x.id === option.colourId);
-      option.label.className = col.stockMetres < 0.5 ? "colour-option is-out" : "colour-option";
+      option.label.className = isOnRequest(col) ? "colour-option is-out" : "colour-option";
     }
   }
 

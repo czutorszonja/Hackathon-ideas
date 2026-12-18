@@ -12,28 +12,6 @@ export const SITE = {
   fabricShopName: "The Remnant Room",
 };
 
-// The collective: independent designers whose pieces follow the SZUGAR Fit Standard.
-// Each publishes catalogue.json at its root and an agent network ("network" is the
-// network URL). Both designers are fictional members made up for this demo.
-// The addresses are set by scripts/set-origins.mjs from deploy/origins.json (local ones
-// in the repository).
-export const COLLECTIVE = [
-  {
-    id: "pipacs",
-    name: "SZUGAR × Pipacs",
-    url: "http://[::1]:8082/",
-    network: "http://[::1]:8082/pipacs",
-    look: "Capsule sleeves: long, elbow and bell",
-  },
-  {
-    id: "kavics",
-    name: "SZUGAR × Kavics",
-    url: "http://[::1]:8083/",
-    network: "http://[::1]:8083/kavics",
-    look: "Capsule legs and skirt lengths",
-  },
-];
-
 // Starting measurements, so the page shows an outfit straight away: the medium display figure
 // (js/display-figure.js DISPLAY_FIGURE): 175 cm, toned, neither heavy nor skinny (about UK 8-10).
 export const STARTER_MEASUREMENTS = {
@@ -46,7 +24,8 @@ export const STARTER_MEASUREMENTS = {
 
 // Cloth colours for the studio's own pieces. The capsule uses four of them (BUILD-CAPSULE §1.2):
 // black (shown as Ink, copy.js shownColour), pearl, caramel (named Camel) and oxblood; the others
-// stay for designers' pieces and saved looks. The ids are what the assistant uses. `motifs` colour a finish on that ground, in the order the 3D preview's
+// stay for saved looks and visitor designs. Every Remnant Room fabric and colour is offered as well
+// (fabric-options.js). The ids are what the assistant uses. `motifs` colour a finish on that ground, in the order the 3D preview's
 // finish textures read them: [line, accent, dark, light]. `family` is the colour family The
 // Remnant Room files the same colour under, so a fabric request can name it.
 export const FACE_COLOURS = [
@@ -63,12 +42,11 @@ export const FACE_COLOURS = [
   { id: "caramel", name: "Camel", hex: "#A47B52", family: "brown", motifs: ["#FBF0E2", "#7FD8E6", "#6B4A22", "#FFFFFF"] },
 ];
 
-// Side 1 is a plain or a designer's print; side 2 is always a matte plain. The same enum, in this
-// order, is used by the designers' catalogues and the 3D preview. No capsule piece, partner piece or
-// Remnant Room fabric uses a print (BUILD-CAPSULE §1.9 #6); the page's cloth form offers plain only.
+// Side 1 is a plain or a print; side 2 is always a matte plain. The same enum, in this order, is
+// used by the 3D preview. No capsule piece or Remnant Room fabric uses a print (BUILD-CAPSULE §1.9 #6); the page's cloth form offers plain only.
 export const SIDE1_PRINTS = ["thorn", "flow", "chrome", "holo", "plain"];
 
-// What each print is called in face names, for a designer piece or a saved look that has one.
+// What each print is called in face names, for a saved look that has one.
 export const PRINT_NAMES = { thorn: "Liquid thorn", flow: "Mercury", chrome: "Liquid chrome", holo: "Pearl holo" };
 
 // A face choice: side 1 is a finish (or "plain") on a colour, side 2 a matte plain colour.

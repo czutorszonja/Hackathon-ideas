@@ -171,7 +171,7 @@ test('made to measure picks its join band from the hip alone, so bases stay skir
 });
 
 test('made-to-measure join band follows the contract: the band your hip falls in, a band top included', () => {
-  // the rule the designers' sites state and standard.js bandFor applies (top of band inclusive)
+  // the rule standard.js bandFor applies (top of band inclusive)
   for (let hip = 70; hip <= 144; hip += 0.5) {
     assert.equal(madeToMeasureJoinBand(hip + ADJUST_RANGE_CM / 2).band, bandFor({ hip }).ok ? bandFor({ hip }).band : 'A', `hip ${hip}`);
   }
@@ -192,7 +192,7 @@ test('made-to-measure join band follows the contract: the band your hip falls in
   const std = readFileSync(new URL('../../standard/szugar-fit-standard.js', import.meta.url), 'utf8');
   assert.doesNotMatch(std, /\[min, max\)/);
   assert.match(std, /top included/);
-  for (const copy of ['../js/standard.js', '../../designers/pipacs/js/standard.js', '../../designers/kavics/js/standard.js']) {
+  for (const copy of ['../js/standard.js', '../../standard/szugar-fit-standard.js']) {
     assert.equal(readFileSync(new URL(copy, import.meta.url), 'utf8'), std, `${copy} is a byte-identical copy`);
   }
 });

@@ -8,6 +8,7 @@
 // the capsule (capsule.js): Tee + mini on the sample figure.
 
 import { SAMPLE_BRIEF, CAPSULE_PIECES, garmentName, HEADLINE } from "./capsule.js";
+import { FABRIC_OPTIONS } from "./fabric-options.js";
 
 /** Status lines of the prepared example (the capsule sample; K2: they live here, not in a data file). */
 export const SAMPLE_NOTES = Object.freeze({
@@ -52,7 +53,7 @@ export const REFUSE = Object.freeze({
     sleeve: "Sleeves zip onto a bodice. Add a bodice first.",
   }[kind] || "This piece has nothing to zip onto here."),
   "missing-join": "The waistcoat has no sleeve zip. The crew top does.",
-  /** missing-join for a top that is not the waistcoat (a designer's sleeveless bodice). */
+  /** missing-join for a top that is not the waistcoat (a visitor's sleeveless design). */
   noSleeveZip: (name) => `${name ? `The ${inLine(name)}` : "This top"} has no sleeve zip. The crew top does.`,
   band: ({ joinName = "zip", pieceKind = "piece", pieceBand, pieceCm, baseBand, baseCm, baseName = "base" }) =>
     `This ${KIND_WORDS[pieceKind] || "piece"} fits a different ${joinName}: cut for band ${pieceBand} (${pieceCm} cm); your ${baseName}'s is band ${baseBand} (${baseCm} cm).`,
@@ -145,9 +146,12 @@ export const ASSEMBLY = Object.freeze({
  * says Ink wherever it shows a colour ("Ink face", "0.8 m of Ink").
  */
 export const SHOWN_COLOUR = Object.freeze({ Black: "Ink", black: "ink" });
+// A Remnant Room fabric's own black keeps its name ("Black viscose challis" is not the capsule's Ink).
+const FABRIC_NAMES = FABRIC_OPTIONS.map((f) => `${f.name.charAt(0).toLowerCase()}${f.name.slice(1)}`.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+const PALETTE_BLACK = new RegExp(`\\b(Black|black)\\b(?! (?:${FABRIC_NAMES.join("|")}))`, "g");
 /** A colour or face name as the page shows it: "Black face" -> "Ink face"; other words unchanged. */
 export function shownColour(text) {
-  return String(text ?? "").replace(/\b(Black|black)\b/g, (w) => SHOWN_COLOUR[w]);
+  return String(text ?? "").replace(PALETTE_BLACK, (w) => SHOWN_COLOUR[w]);
 }
 
 /** A face as the Pieces list names it: "Pearl face"; a print keeps its own name. */
@@ -254,7 +258,7 @@ export const SAMPLE = Object.freeze({
 });
 
 // ---------- the rest of the page (app.js) ----------
-// Names, notes, facts and refusals of the measurement, fit, outfit, cloth, preview, collective, scan,
+// Names, notes, facts and refusals of the measurement, fit, outfit, cloth, preview, scan,
 // design, photo and pattern-engine operations. A refusal names the field to fix; ids in lists
 // (colours, prints, kinds) come from config.js and are filled in, never written here.
 
@@ -289,12 +293,12 @@ export const PAGE = Object.freeze({
 /** The page facts the assistant reads (getState().pageFacts). */
 export const FACTS = Object.freeze({
   units: "All figures are centimetres.",
-  privacy: (photos) => `The studio uploads nothing: scan files are measured in the visitor's browser. The assistant sends the chat, and the page figures it reads, to the AI provider the visitor chose. The visitor's figures and outfit are kept in this browser tab only (sessionStorage), until the tab is closed or they press Start again. A scan file they use stays on this device (IndexedDB, never uploaded) so a reload can show it: Forget my scan or Start again deletes it, and so does the next visit after the tab is closed. The page contacts the collective designers' sites only when the visitor presses 'Show pieces from the collective' (it reads their public catalogues; nothing about the visitor is sent). A question to a designer or to The Remnant Room goes to that site's assistant only after the visitor allows it on a card. ${photos} They stay in this browser tab (sessionStorage) until the tab is closed or the visitor presses Forget photos or Start again, and they are never sent to SZUGAR, the designers or the shop.`,
+  privacy: (photos) => `The studio uploads nothing: scan files are measured in the visitor's browser. The assistant sends the chat, and the page figures it reads, to the AI provider the visitor chose. The visitor's figures and outfit are kept in this browser tab only (sessionStorage), until the tab is closed or they press Start again. A scan file they use stays on this device (IndexedDB, never uploaded) so a reload can show it: Forget my scan or Start again deletes it, and so does the next visit after the tab is closed. A question to The Remnant Room goes to its assistant only after the visitor allows it on a card. ${photos} They stay in this browser tab (sessionStorage) until the tab is closed or the visitor presses Forget photos or Start again, and they are never sent to SZUGAR or The Remnant Room.`,
   standard: (version, range) => `SZUGAR Fit Standard ${version}: bands A-F, each two UK sizes and 10 cm of bust, waist and hip. A band piece is drafted at the top of its band and its adjusters take it in by up to ${range} cm. Made to measure is drafted at your measurement + ${range / 2} cm and worn at the middle setting, so it lets out or takes in ${range / 2} cm.`,
   join: (name, where, fastening) => `${name}: ${where} Fastening: ${fastening}.`,
   adjuster: (name, how) => `${name}: ${how}`,
-  // every capsule piece is reversible; a one-faced piece (a designer's) has a lining
-  reversible: "Pieces marked reversible are two full layers, side 1 (a plain or a designer's print) and side 2 (a matte plain), sewn with the seams inside, so they can be worn either way out. Every capsule piece is reversible matte wool crepe. A one-faced piece has a lining and is worn one way.",
+  // every capsule piece is reversible; a one-faced piece (a visitor's design that says so) has a lining
+  reversible: "Pieces marked reversible are two full layers, side 1 and side 2, sewn with the seams inside, so they can be worn either way out. Every capsule piece is reversible matte wool crepe, and either face can be made in any fabric and colour The Remnant Room stocks. A one-faced piece has a lining and is worn one way.",
   printing: "Print at 100% (actual size) and check the 5 cm test square before taping pages together. Paper: A4 or US Letter.",
   fabricShopSells: "deadstock fabric, including the capsule's matte wool crepe in Ink, Pearl and Camel, an Oxblood remnant, and reversible pairs of similar weight",
 });
@@ -319,7 +323,9 @@ export const FIT = Object.freeze({
 
 /** Fabric and the DIY kit (the pieces the visitor makes). */
 export const FABRIC = Object.freeze({
-  none: "Every piece in this outfit comes from a designer in the collective, made in their own cloth, so there is no fabric to buy.",
+  none: "No pieces yet, so there is no fabric to buy.",
+  // a Remnant Room colour with none left: it can still be chosen and asked for
+  onRequest: (names, shop) => `${names.join(" and ")} ${names.length > 1 ? "are" : "is"} out of stock at ${shop}: on request, so ask the shop before you cut.`,
   cutTwice: "Every piece you make is cut twice: once in the side 1 cloth and once in the side 2 plain, then the two layers are sewn together with the seams inside.",
   oneWay: "Side 1 is a one-way print, so its pieces all point the same way; the plain side may be turned to save cloth.",
 });
@@ -327,7 +333,7 @@ export const KIT = Object.freeze({
   zip: (count, cm) => `${count > 1 ? `${count} × ` : ""}reversible separating zip, ${cm} cm, custom cut`,
   zipWhy: (label, joinName, count, join) => `${label}: the ${joinName}${count > 1 ? ` (one at each ${join === "sleeve" ? "arm" : "leg"})` : ""}; the other half goes on the piece that zips on`,
   halfZip: (count, cm) => `${count > 1 ? `${count} × ` : ""}reversible separating zip, ${cm} cm (one half of each used)`,
-  halfZipWhy: (label, count) => `${label}: zips onto a base from the collective${count > 1 ? ", one zip for each of the pair" : ""}`,
+  halfZipWhy: (label, count) => `${label}: zips onto its base${count > 1 ? ", one zip for each of the pair" : ""}`,
   buttons: "2 buttons, about 18 mm",
   buttonsWhy: (label) => `${label}: one link button each side for the waist tabs (the tabs are in the pattern)`,
   eyelets: (n) => `${n} eyelets and 2 laces`,
@@ -365,18 +371,6 @@ export const OUTFIT_NOTES = Object.freeze({
   leftOut: (words, n) => `Left out of your scan: ${words.join(" and ")}. ${n > 1 ? "Typical proportions are" : "A typical proportion is"} used instead; measure with a tape and type ${n > 1 ? "them" : "it"} in if you can.`,
 });
 
-/** A collective piece: what its designer offers, and the catalogue notes. */
-export const COLLECTIVE_TEXT = Object.freeze({
-  mtm: (short, price, weeks) => `made to measure at ${short} for £${price}${weeks ? `, about ${weeks} weeks` : ""}`,
-  mtmForYou: (mtm) => `Made to measure for you: ${mtm}.`,
-  noMtmPrice: (short) => `${short} does not list a made-to-measure price for this piece; ask at its shop.`,
-  inStock: (band, short, price, stock) => `Band ${band} at ${short}: £${price}, ${stock} in stock.`,
-  noneInStock: (short, band) => `${short} has none in band ${band} in stock right now`,
-  notMade: (short, band) => `${short} does not make this piece in band ${band}`,
-  offerTail: (none, mtm) => `${none}${mtm ? `; it can be ${mtm}` : ""}.`,
-  notLoaded: (name) => `Not loaded: the page reads ${name}'s catalogue only when the visitor presses "Show pieces from the collective". You can also ask ${name} through its assistant.`,
-});
-
 /** Refusals of the page's operations (each names the field to fix). */
 export const PAGE_REFUSE = Object.freeze({
   facesShape: "Faces must name side1 and/or side2.",
@@ -388,8 +382,11 @@ export const PAGE_REFUSE = Object.freeze({
   printOneOf: (ids) => `Side 1 print must be one of: ${ids.join(", ")}.`,
   side2Plain: "Side 2 is always a plain: give it a colour only.",
   finishOneOf: (key, ids) => `${key} finish must be one of: ${ids.join(", ")}.`,
+  fabricOneOf: (ids) => `fabric must be one of The Remnant Room's fabrics: ${ids.join(", ")}.`,
+  fabricColourOneOf: (name, ids, palette) => `${name} comes in: ${ids.join(", ")}.${palette ? ` Or give a studio colour (${palette.join(", ")}) without a fabric.` : ""}`,
+  fabricNeedsColour: (name, ids) => `Give a colour with the fabric: ${name} comes in ${ids.join(", ")}.`,
+  fabricPlain: (name) => `${name} is a plain cloth: side 1 takes print plain with a fabric.`,
   notFaceField: (k, key) => `"${k}" is not something a face has. Give a colour${key === "side1" ? " and a print" : ""}.`,
-  catalogueShape: "The catalogue is not in the expected form.",
   estimateInput: "Give measurements and modules.",
   estimateField: (key) => `"${key}" is not something this estimate uses.`,
   estimateModules: "Give at least one module, such as {kind: \"skirt-base\"}.",
@@ -412,13 +409,9 @@ export const PAGE_REFUSE = Object.freeze({
   noOption: (label, k, has) => `A ${label.toLowerCase()} has no "${k}" option${has.length ? `; it has ${has.join(" and ")}` : ""}.`,
   optionOneOf: (label, k, values) => `${label}: ${k} must be one of ${values.join(", ")}.`,
   noIndex: (index, n) => (n ? `There is no piece ${index}. The outfit has pieces 0 to ${n - 1}.` : "The outfit is empty."),
-  module: "A piece needs a kind, or a designer and pieceId from the collective.",
+  module: "A piece needs a kind.",
   outfitFull: (n) => `An outfit holds at most ${n} pieces here. Remove one first.`,
-  notKind: (name, label, kind) => `${name} is a ${label.toLowerCase()}, not a ${kind}.`,
-  designerOptions: (name, text) => `${name} comes as ${text || "it is"}; its designer sets the options.`,
-  fixedOptions: (piece, designer) => `${piece} is ${designer}'s design, so its options are fixed. Add a studio piece of that kind to choose your own.`,
   presetOneOf: (ids) => `Preset must be one of: ${ids.join(", ")}.`,
-  ownCloth: (piece, designer, s1, s2) => `${piece} is made by ${designer} in its own cloth (${s1} / ${s2}).`,
   fabricShape: "Give widthCm and/or directional.",
   fabricField: (k) => `"${k}" is not a fabric setting. Use widthCm or directional.`,
   directional: "directional must be true or false.",
@@ -430,12 +423,6 @@ export const PAGE_REFUSE = Object.freeze({
   motion: "Movement must be still, sway or walk.",
   face: "Face must be side1 (print out) or side2 (plain out).",
   bodyChange: (lo, hi) => `Body change must be between ${lo} and ${hi} cm.`,
-  source: "Name the designer and the pieceId.",
-  designerOneOf: (ids) => `Designer must be one of: ${ids.join(", ")}.`,
-  catalogueIdle: (name) => `${name}'s catalogue is not loaded on this page yet: the visitor can press "Show pieces from the collective" (the page contacts the designers only when asked), then try it on.`,
-  catalogueNotReady: (name, reason) => `${name}'s catalogue has not loaded on this page${reason ? ` (${reason})` : ""}, so its pieces cannot be added here yet.`,
-  noDesignerPiece: (name, id, ids) => `${name} has no piece "${id}". Its pieces: ${ids.join(", ")}.`,
-  unknownDesigner: "Unknown designer.",
   scanUnread: "The scan could not be read.",
   noScan: "There is no measured scan to use yet.",
   nothingToRestore: "Nothing to restore.",
@@ -456,7 +443,6 @@ export const PAGE_REFUSE = Object.freeze({
   engineInput: "Give format, and optionally index.",
   engineField: (k) => `"${k}" is not part of a pattern request.`,
   formatOneOf: (ids) => `format must be one of: ${ids.join(", ")}.`,
-  theirPattern: (piece, designer) => `${piece} is made by ${designer}; its pattern is theirs.`,
-  noStudioPattern: "Every piece in this outfit comes from a designer in the collective; there is no studio pattern to draft.",
+  nothingToDraft: "The outfit is empty, so there is no pattern to draft.",
   engineFailed: "The pattern engine could not draft these pieces.",
 });

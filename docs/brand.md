@@ -1,8 +1,7 @@
 # SZUGAR brand: the capsule (web tokens, garments and usage)
 
-The SZUGAR Studio (`studio/`) is the reference implementation. The designer shops
-(`designers/_template`, synced to `designers/pipacs` and `designers/kavics`) and The Remnant Room
-(`fabric-shop/`) link the same shared base, `css/base.css`, byte-identical on every site, and add
+The SZUGAR Studio (`studio/`) is the reference implementation. It and The Remnant Room
+(`fabric-shop/`) link the same shared base, `css/base.css`, byte-identical on both sites, and add
 one accent each. Every token, class and label this guide names exists in the shipped code; the
 only exception is the list under "Retired in this release" at the end.
 
@@ -19,12 +18,14 @@ are cool and expensive in a quiet way: neat, fitted, matte, never baggy, boxy or
 medium figure.
 
 The interface is the studio line from December 2026, and it stays: a warm ivory page, near-black
-ink, one family (DM Sans), the one-workspace creator, the Ask sheet and the simpler partner
-shops. The visitor's eye goes to the garment first and the next action second.
+ink, one family (DM Sans), the one-workspace creator, the Ask sheet and the simpler shop
+pages. The visitor's eye goes to the garment first and the next action second.
 
 The concept did not change: Puzzleware modular pieces that zip on and off, reversible pieces,
-room to grow, the SZUGAR Fit Standard (bands A–F or made to measure), a collective of
-independent designers on one standard, deadstock cloth, and agents that work for the visitor.
+room to grow, the SZUGAR Fit Standard (bands A–F or made to measure; public, so any maker can
+cut to it), deadstock cloth, and agents that work for the visitor. The demo shows one maker (the
+Studio) and one supplier (The Remnant Room); every capsule piece can be made in any fabric and
+colour the supplier stocks, on request.
 
 The idea comes from the university research behind Puzzleware. Its typography, colour and page
 composition are free to change; the wordmark is fixed (section 4).
@@ -56,8 +57,8 @@ Invite and inform. Honest, plain and calm: no pop-ups, no countdowns, no "only 2
 exclamation marks, sentence case, plain British English. Agents serve the visitor and never push
 a sale, an extra piece or urgency. Recurring ideas: Puzzleware, grows with your body (each side
 takes in or lets out 5 cm), reversible (every piece has a second colour inside), made to measure
-or fit bands A–F, a collective of independent designers on one Fit Standard, fewer clothes and
-more ways to wear them.
+or fit bands A–F, one open Fit Standard any maker can cut to, fewer clothes and more ways to
+wear them.
 
 Say what the visitor sees and what it does: "Same shorts, new legs: I unzipped the slim ankle
 legs and zipped on the wide legs." Never claim what is not drafted (easing darts and
@@ -76,9 +77,9 @@ use the same words, in sentence case:
 | Faces and sides | Ink face · Pearl face · Camel face · Oxblood face (named by what is seen) · wearer's left · wearer's right (never "your left") |
 | The stage | Front · Side · Back · Clay · Colour · Show joins · Pieces apart · Grows with you |
 | After a move | Same piece, second face. · Same mini, new length. · Same shorts, new legs. · Same top, new sleeves. |
-| Context panels | Fit to me · Make this look · Find compatible pieces · Back to the look · Use these measurements |
+| Context panels | Fit to me · Make this look · Sleeves, lengths and legs · Back to the look · Use these measurements |
+| Cloth | Change cloth · For (one piece or all) · Side 1 · Side 2 · Other fabrics · on request |
 | Status (one line under the look name) | Sample look · no AI key needed · Collection look · Your design · Sample figure · Fitted to your measurements · Live design needs a provider |
-| Partner shops | Browse pieces · Find my band · Add to bag · Check out · Back to my look · More filters |
 | The Remnant Room | Reversible pairs · Crepe · Cotton · Denim · Silk · Velvet · Add both |
 | Everywhere | Ask · Skip to content |
 
@@ -127,8 +128,8 @@ agent.
 - **Counting.** A garment is a distinct set of pieces; colourways and reversals are never counted.
   Five top states (the crew top alone or with one of three sleeve pairs, and the waistcoat) and
   seven lower states give 5 + 7 + 5 × 7 = **47** (`garmentCount()` in `js/capsule.js`). The
-  counter over the figure reads "N of 12 pieces worn · M of 47 found". Partner colourways are
-  never counted in the 47.
+  counter over the figure reads "N of 12 pieces worn · M of 47 found". Other fabrics and
+  colours (any piece in any fabric The Remnant Room stocks) are never counted in the 47.
 - Look names are words in sentence case, never capitals.
 
 ## 4. Logo and marks (files unchanged)
@@ -143,23 +144,18 @@ height of the S's heart around the wordmark.
 | `studio/brand/szugar-wordmark-700.webp` (+ `.png`), `studio/brand/szugar-wordmark.webp` | The original raster with photo texture: for print or social images, not the page. |
 | `studio/brand/szugar-mark.svg` | Monogram (heart-shaped S): the Studio's icon in the assistant's list of connected sites. |
 | `studio/brand/szugar-mark-gold.webp` | The raster original of `szugar-mark.svg`. |
-| `designers/_template/brand/szugar-mark.webp` (same bytes as `szugar-mark-gold.webp`), `szugar-mark-inline.webp` | The partner monogram: a CSS mask (`.mark`, `.mark--small`) filled with the shop's `--mark-fill`, with the original gold inline laid over it at `--mark-inline` opacity. Synced to both shops by `designers/sync.mjs`. |
-| `studio/brand/favicon-64.png`, `apple-touch-icon.png`; `designers/{pipacs,kavics}/brand/favicon.png` | Favicons. A shop favicon is rendered from its monogram and must still read as the S at 32 px. The Remnant Room's `fabric-shop/favicon.svg` is its own bobbin glyph (`.brand-mark`), not a SZUGAR mark. |
+| `studio/brand/favicon-64.png`, `apple-touch-icon.png` | Favicons. The Remnant Room's `fabric-shop/favicon.svg` is its own bobbin glyph (`.brand-mark`), not a SZUGAR mark. |
 | `studio/brand/szugar-mark-print.webp` | The monogram filled with the old print. Retired from every page; the file stays on disk and is not edited. |
 | `studio/brand/puzzle-piece.svg` | The mask for the partner icons in the assistant's list of connected sites. The file stays on disk unchanged. |
 
-**Lockup.** The wordmark, then "Studio" (or a partner's name) in DM Sans 500 at 16 px (15 px on
+**Lockup.** The wordmark, then "Studio" in DM Sans 500 at 16 px (15 px on
 phones), sentence case, `--ink-2`, with no rule before it and no tracking (`.brand-sub` in
-`studio/css/create.css`; on the collection pages the `span` inside `.ed-brand`). The partner
-lockups "SZUGAR × Pipacs" and "SZUGAR × Kavics" (`.brand-name`, DM Sans 600) and "The Remnant
-Room" are typeset text beside the monogram or glyph, not the logo.
+`studio/css/create.css`; on the collection pages the `span` inside `.ed-brand`). "The Remnant
+Room" is typeset text beside its glyph, not the logo.
 
 **Dark mode.** The Studio follows the system setting. In dark mode the wordmark sits on a small
 ivory plate (`#F6F2EA`, radius 8 px, padding 4 px 10 px; `studio/styles.css`) instead of being
 filtered: the file is drawn for light grounds and is never inverted or recoloured.
-
-**Partner monograms.** Each shop keeps the per-extension variant idea: a flat two-tone fill of ink
-and the shop's one accent (`--mark-fill` in its `theme.css`), with the gold inline kept over it.
 
 **Hashes.** These files must stay byte for byte as they are. The table is
 `docs/hero/brand-hashes.txt`; check it with `sha256sum -c docs/hero/brand-hashes.txt`.
@@ -173,8 +169,6 @@ and the shop's one accent (`--mark-fill` in its `theme.css`), with the gold inli
 | `studio/brand/szugar-mark-gold.webp` | `36038a263f2b80bc5ac4ceaf01064b648d805fcf154ea1ec8a5d487980434ed3` |
 | `studio/brand/szugar-mark-print.webp` | `d1e41128030b3c7876082c0178751e4b764930b76cfc8644dd079f94062a9d1d` |
 | `studio/brand/szugar-mark.svg` | `dd4c3731c7da8292f3a914916b7e76624326affb732a8aa6aa23b9dd672b1387` |
-| `designers/_template/brand/szugar-mark-inline.webp` | `783794ef5bfd500cb4ae2cdbeb63d05595d71f13db8220fe243e773300c8f00c` |
-| `designers/_template/brand/szugar-mark.webp` | `36038a263f2b80bc5ac4ceaf01064b648d805fcf154ea1ec8a5d487980434ed3` |
 
 The Illustrator master is kept outside the repository, for reference only.
 
@@ -207,8 +201,6 @@ them, so the cloth carries the colour.
   | Site | `--accent` | Contrast | `theme-color` | `agent-manifest.json` `theme.primary` |
   |---|---|---|---|---|
   | Studio | none: `--accent` is `--ink` | ivory on it 16.13 | `#F6F2EA` light, `#141312` dark | `#17161A` |
-  | SZUGAR × Pipacs | poppy `#B3122B` (hover `#8E0E22`) | 6.19 on ivory; white on it 6.91 | `#B3122B` | `#B3122B` |
-  | SZUGAR × Kavics | iris `#4A4270` (hover `#37315A`) | 8.16 on ivory; white on it 9.11 | `#4A4270` | `#4A4270` |
   | The Remnant Room | slate `#2C3A45` (`--primary`, hover `#3A4955`) | 10.46 on ivory; ivory on it 10.46 | `#F6F2EA` | `#2C3A45` |
 
 - **Focus**: a 2 px `--ink` ring, offset 2 px, with an 8 px `--ground` halo (`css/base.css`
@@ -223,7 +215,7 @@ them, so the cloth carries the colour.
   `--surface-2` `#262421`, `--ink` `#F2EEE7` (16.05), `--ink-2` `#C9C3B9` (10.60), `--ink-3`
   `#A39D93` (6.89), `--line` `#3A3733`, `--line-strong` `#7D776E` (4.19), `--ok` `#6FD9A2`,
   `--warn` `#F0BF5C`, `--error` `#FF8A98`. The stage, the pattern sheets and the stills stay as
-  pictures, on their own light field. The partner shops and the collection pages are light only.
+  pictures, on their own light field. The Remnant Room and the collection pages are light only.
 - **Assistant runtime**: the page sets `--ns-font: var(--font)` and `--ns-primary: var(--accent)`
   (ink in the Studio), `--ns-accent: var(--ink-2)`; inside `#agent-app`, `--ns-bg` `#FFFFFF` and
   `--ns-msgbg` `#ECE6DC` (it must differ from `--ns-bg`, or replies lose their bubble), `--ns-muted`
@@ -234,8 +226,7 @@ them, so the cloth carries the colour.
 
 - Files, self-hosted, copied byte for byte from `@fontsource/dm-sans@5.1.0` `files/`:
   `dm-sans-latin-{400,500,600}-normal.woff2` and `OFL-DMSans.txt` (SIL OFL 1.1, no Reserved Font
-  Name), in `studio/fonts/`, `designers/_template/fonts/` (synced to both shops) and
-  `fabric-shop/fonts/`, declared in `css/base.css` with `font-display: swap`. Each page preloads
+  Name), in `studio/fonts/` and `fabric-shop/fonts/`, declared in `css/base.css` with `font-display: swap`. Each page preloads
   400 only. A metric-matched local fallback, "DM Sans Fallback" (Arial or Helvetica with
   `size-adjust: 103.5%`), keeps text from moving when the file arrives. No font is fetched from
   another host. No italic is shipped, and no other family is on disk.
@@ -301,15 +292,14 @@ them, so the cloth carries the colour.
   label and the counter sit over the figure, top left (`#stage-label`). On a phone the stage
   takes 50svh (28svh while typing), the column follows it and panels open as bottom sheets. The
   Studio has no bottom action bar: "Create look" sits directly under the brief.
-- Respect `env(safe-area-inset-bottom)`. On the partner sites the kit's phone bar sets `--bar-h`;
+- Respect `env(safe-area-inset-bottom)`. In The Remnant Room the kit's phone bar sets `--bar-h`;
   a sticky bar or the on-screen keyboard never covers the next action.
 - Cards only for repeatable items (a product, a fabric, a look in the collection). Workspace
   sections have no frame: a heading, space and at most a hairline divider.
 
 ## 8. Components
 
-- **Primary button** (`.btn.primary`; `.btn-accent` on the designer shops, `.btn-primary` in The
-  Remnant Room): an `--accent` pill (ink in the Studio), `--on-accent` text, DM Sans 500 16 px, at
+- **Primary button** (`.btn.primary`; `.btn-primary` in The Remnant Room): an `--accent` pill (ink in the Studio), `--on-accent` text, DM Sans 500 16 px, at
   least 48 px tall, no highlight line. One per screen.
 - **Secondary**: a 1 px ink outline pill (`.btn.ghost`, `.btn.secondary`, `.btn-quiet`), at least
   44 px; or a text button with an underline at a 4 px offset (`.btn.text`, `.btn-text`,
@@ -363,8 +353,8 @@ them, so the cloth carries the colour.
 This section is about cloth and the figure, not the interface.
 
 ### Palette
-Four colours, each with a swatch hex (the cloth itself: `FACE_COLOURS` in `js/config.js`, the
-partner catalogues, The Remnant Room's swatches, the colour dots in the chart) and a stage hex
+Four colours, each with a swatch hex (the cloth itself: `FACE_COLOURS` in `js/config.js`, The
+Remnant Room's swatches, the colour dots in the chart) and a stage hex
 (what the 3D stage draws, through `STAGE_ALBEDO` in `js/preview3d.js`, calibrated so the matte
 crepe under the studio light reads as the swatch: slightly richer than a flat render, never
 faded).
@@ -427,7 +417,7 @@ A visitor can still ask the design agent for an original garment from words or p
 designs use the Studio's design vocabulary (`js/design-spec.js`, adapted from GarmentCode, MIT)
 and draw on the standard draw path; anything the Studio cannot yet draft as a pattern is shown
 and labelled as a 3D concept, never passed off as sewable. The brand's pictures, the collection,
-the partner pieces and the fabrics are the capsule's.
+the pieces and the quick swatches are the capsule's.
 
 ## 10. The puzzle on the cloth
 
@@ -472,8 +462,6 @@ The puzzle is the brand. Every picture and every screen lets the visitor see how
   most 450 KB of images until `load` fires.
 - **Look stills** (`media/looks/`): WebP front, back, side and the pieces-apart detail at 400 and
   800 px, by `node scripts/render-stills.cjs`, then `node scripts/build-collection.mjs`.
-- **Piece renders** for the partner shops (`brand/pieces/`, WebP 400 and 800 px): each piece on
-  the clay figure with a contrasting capsule base, by `node scripts/render-pieces.cjs`.
 - **Docs and evidence** images: JPEG at quality 70–80, Playwright screenshots at 1440×900 and
   390×844.
 - To render again: start the local sites (`bash scratch/servers/start.sh`), then run the
@@ -487,32 +475,11 @@ The puzzle is the brand. Every picture and every screen lets the visitor see how
   chips, "Also makes" (the other garments those pieces make), "How it was designed", "Try this
   look" (`../?look=<id>#create`) and "All looks". No numbering, no kicker lines.
 
-## 12. The collective sites
+## 12. The two sites
 
-### Designer shops (`designers/_template`, synced to `designers/pipacs` and `designers/kavics`)
-Edit the template and the four site-owned files only (`js/catalogue.js`, `theme.css`,
-`brand/favicon.png`, `README.md`), then run `node designers/sync.mjs`. The shops use the Studio's
-tokens and type through `css/base.css`; the template's shop names map onto them (`--bg` is
-`--ground`, `--bg-2` `--ground-2`, `--panel` `--surface`, `--field` `--surface-2`, `--primary`
-`--ink`). A theme sets only `--accent`, `--accent-hover`, `--mark-fill`, `--mark-inline` and its
-imagery; headings and the brand name are DM Sans like everything else.
-
-Both shops are independent makers of capsule add-ons cut to the Fit Standard, in the capsule's
-matte wool crepe. Each card says what it fits ("Fits the SZUGAR capsule: zips onto your crew
-top's cap", "…onto your shorts", "…onto your mini"; `.capsule-tag`).
-
-- First screen: the shop's identity and "Browse pieces". Each piece card (`.piece-card`) shows a
-  render of the piece on the Studio's clay figure on the stage field, its name, price
-  (`.price-line`) and, when the visitor arrives from a Studio look, a fit line (`.fits`). The
-  arrival bar (`.arrival`, from `?from=studio&band=&kind=&back=`) carries "Back to my look". The
-  full Fit Standard sits behind a descriptive link; measuring help appears at band choice ("Find
-  my band"); delivery and returns at the order step.
-
-| | SZUGAR × Pipacs | SZUGAR × Kavics |
-|---|---|---|
-| Accent | poppy `#B3122B`, hover `#8E0E22` | iris `#4A4270`, hover `#37315A` |
-| Monogram fill | ink with one lower band of poppy, gold inline at full opacity | ink with an iris lower bowl, gold inline at 0.9 |
-| Sells | The capsule's three sleeve pairs (long, elbow, bell) in Pearl / Ink, plus Camel / Ink elbow and bell sleeves | The three leg pairs and the two skirt lengths in Ink / Camel, plus Camel / Pearl wide legs and midi length |
+SZUGAR Studio (`studio/`, above) and The Remnant Room (`fabric-shop/`). The partner shops SZUGAR
+× Pipacs and SZUGAR × Kavics were retired on 13 Dec 2026 (section 14); their sleeves, lengths and
+legs are part of the Studio's capsule.
 
 ### The Remnant Room (`fabric-shop/`)
 The same ivory page, ink type and DM Sans, with one accent, slate `#2C3A45`, for the primary
@@ -532,7 +499,7 @@ hairline under it: the bobbin glyph and "The Remnant Room", then Bag (`.basket-c
 - Reversible pairs are the capsule's face pairs: Pearl and Ink, Ink and Camel, Camel and Oxblood,
   one crepe for each face of a two-layer piece.
 
-### One cloth language on every site
+### One cloth language on both sites
 | Studio colour id | Name | The Remnant Room fabric |
 |---|---|---|
 | `black` | Ink | Wool crepe (`wool-crepe`), Ink |
@@ -540,9 +507,16 @@ hairline under it: the bobbin glyph and "The Remnant Room", then Bag (`.basket-c
 | `caramel` | Camel | Wool crepe (`wool-crepe`), Camel |
 | `oxblood` | Oxblood | Oxblood crepe (`oxblood-crepe`), a 1.2 m remnant of the same cloth |
 
-The colour ids mean the same on every site, and the swatch hexes match the Studio's colours.
+The colour ids mean the same on both sites, and the swatch hexes match the Studio's colours.
 
-The shared kit (`js/ux.js` and its CSS block) is byte-identical on every site.
+Beyond these four, any capsule piece can be made in any other fabric and colour The Remnant Room
+stocks, on either face: **Other fabrics** under **Change cloth** in the Studio, or in words to
+the assistant. The Studio reads the shop's list from `studio/js/fabric-options.js` (generated
+from the shop's catalogue). On the stage such a piece takes the colour's hex and one of four
+finishes (matte, a soft sheen, velvet, denim); no new textures. A colour the shop has run out of
+is shown as "on request", never hidden and never ordered by itself.
+
+The shared kit (`js/ux.js` and its CSS block) is byte-identical on both sites.
 
 ## 13. Accessibility
 
@@ -570,6 +544,12 @@ The shared kit (`js/ux.js` and its CSS block) is byte-identical on every site.
 
 For future reviewers: none of these may come back without a change to this guide.
 
+- **The partner shops SZUGAR × Pipacs and SZUGAR × Kavics** (retired 13 Dec 2026, founder's
+  decision): the designer shop template and its sync, the poppy and iris accents, the partner
+  monograms and favicons, the piece renders on the clay figure, the "Partner shops" label set,
+  "Find compatible pieces" (now "Sleeves, lengths and legs") and the partner colourways (any piece
+  can now be made in any fabric and colour The Remnant Room stocks). Their old addresses
+  redirect to the Studio.
 - **The hero look Lode and everything that served it** (retired 4 Dec 2026 for the capsule): the
   silver one-shoulder bodice and mini, the chrome lamé wrap reversing to graphite satin, the Vein
   clasp in mirror metal, the wrap zip (`JOINS['wrap-zip']` in the Fit Standard) and the
@@ -604,7 +584,7 @@ For future reviewers: none of these may come back without a change to this guide
 - **Tokens**: `--graphite`, `--graphite-2`, `--on-dark`, `--on-dark-2`, `--ice`, `--ice-ink`,
   `--ice-soft`, `--gold` (gold lives only inside the logo), `--chrome`, `--holo-line`,
   `--site-led`, `--led`, `--grid-line`, `--silver`, `--silver-ink`, and `--signal` as an accent (it
-  remains only as `--error` and as Pipacs's poppy). `css/base.css` still maps the old family tokens
+  remains only as `--error`; Pipacs's poppy was retired with its shop). `css/base.css` still maps the old family tokens
   (`--display`, `--accent-font`, `--mono`, `--sans`, `--serif`, `--body`, `--ed-disp`, `--ed-name`,
   `--ed-label`) to `--font`. No new rule may use them.
 - **Pages and motion**: the homepage's editorial chapters, "Puzzleware in four moves", the

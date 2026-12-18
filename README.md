@@ -1,12 +1,17 @@
 # SZUGAR — Open Agentic Web Challenge entry
 
-A collective of open agentic websites, built for the
-[Open Agentic Web Challenge](https://cognizant-agenticweb.devpost.com/). **SZUGAR** makes
-modular, reversible **Puzzleware** that grows with your body: bases and zip-on pieces, each
-two full layers in two colours. Independent designers sell pieces that join because they all
-follow the **SZUGAR Fit Standard** (`standard/szugar-fit-standard.js`): fit bands A–F (or made
-to measure), adjusters that take a piece in by up to 10 cm, and fixed join circumferences per
-band.
+Two open agentic websites, built for the
+[Open Agentic Web Challenge](https://cognizant-agenticweb.devpost.com/). SZUGAR Studio measures
+you, finds your fit band or drafts made-to-measure patterns, and builds an outfit from a 12-piece
+reversible capsule whose sleeves, lengths and legs zip on; its assistant works with a second
+agentic site, The Remnant Room, which supplies deadstock crepe cut to the Studio's patterns,
+through consent-gated calls and the shop's own basket window.
+
+**SZUGAR** makes modular, reversible **Puzzleware** that grows with your body: bases and zip-on
+pieces, each two full layers in two colours. The pieces join because they follow the **SZUGAR
+Fit Standard** (`standard/szugar-fit-standard.js`): fit bands A–F (or made to measure), adjusters
+that take a piece in by up to 10 cm, and fixed join circumferences per band. The standard is
+public, so any maker can cut to it; the demo shows one maker (the Studio) and one supplier.
 
 **The capsule: 12 pieces. 47 garments.** The demo shows the idea with twelve reversible
 everyday pieces in matte wool crepe (Ink, Pearl, Camel, and Oxblood inside the waistcoat):
@@ -19,21 +24,24 @@ A garment is a distinct set of pieces: 5 top states and 7 lower states make 5 + 
 (colourways and reversals are never counted). A top with a lower is a dress, playsuit or
 jumpsuit only when every worn face matches in colour; otherwise it is "Top + lower". Every join
 shows as a thin tonal zip tape, and the pieces can be pulled apart on the figure. The pieces and
-the count live in `studio/js/capsule.js`.
+the count live in `studio/js/capsule.js`. Any piece can also be made in any other fabric and
+colour The Remnant Room stocks, on request: pick it under **Cloth** (**Other fabrics**) or ask
+the assistant ("make the bell sleeves in rust viscose").
 
 | Folder | Site | Network | Local URL |
 | --- | --- | --- | --- |
-| `studio/` | **SZUGAR Studio**: the capsule (Home "12 pieces. 47 garments.", the 47 garments as a chart, How it works, six collection looks); try the sample on the 3D figure, zip pieces on and off, reverse them, pull them apart, save looks; an assistant that changes the outfit and designs original garments from photos, words or both; measure (tape or 3D scan), fit band or made to measure, pieces from the collective, print-at-home patterns, both cloths' metres and leftovers | `szugar_studio` | http://127.0.0.1:8080/ |
-| `designers/pipacs/` | **SZUGAR × Pipacs** (fictional): extra sleeves for the capsule (long, elbow, bell) | `pipacs` | http://[::1]:8082/ |
-| `designers/kavics/` | **SZUGAR × Kavics** (fictional): extra legs and skirt lengths for the capsule | `kavics` | http://[::1]:8083/ |
-| `fabric-shop/` | **The Remnant Room** (demo): deadstock fabric; the capsule's wool crepe and an Oxblood remnant, each saying what it cuts; reversible pairs | `remnant_room` | http://localhost:8081/ |
+| `studio/` | **SZUGAR Studio**: the capsule (Home "12 pieces. 47 garments.", the 47 garments as a chart, How it works, six collection looks); try the sample on the 3D figure, zip pieces on and off, reverse them, pull them apart, save looks; an assistant that changes the outfit and designs original garments from photos, words or both; measure (tape or 3D scan), fit band or made to measure, the sleeves, lengths and legs, any piece in any fabric the shop stocks, print-at-home patterns, both cloths' metres and leftovers | `szugar_studio` | http://127.0.0.1:8080/ |
+| `fabric-shop/` | **The Remnant Room** (demo): deadstock fabric; the capsule's wool crepe and an Oxblood remnant, each saying what it cuts, and the other fabrics a piece can be made in; reversible pairs | `remnant_room` | http://localhost:8081/ |
 
-The studio's assistant asks the designers for pieces in the visitor's band and the
-supplier for deadstock cloth for both faces, each only after the visitor allows it on a
-consent card; adding to a designer's bag or the shop's basket happens in that site's own
+The studio's assistant asks the supplier for deadstock cloth for both faces, only after the
+visitor allows it on a consent card; adding to the shop's basket happens in the shop's own
 window. Everything runs in the browser: no server code. Visitors bring their own AI key
-(default router: hosted Otari, model `alibaba/qwen3.8-flash`). The designers and the shop
-are fictional demos: no payment, nothing made or posted.
+(default router: hosted Otari, model `alibaba/qwen3.8-flash`). The shop is a fictional demo:
+no payment, nothing made or posted.
+
+The partner sites SZUGAR × Pipacs and SZUGAR × Kavics were retired on 13 Dec 2026: their
+sleeves, lengths and legs are part of the Studio's capsule, and their old addresses redirect
+to the Studio (`deploy/retired/README.md`).
 
 ## Run locally
 
@@ -44,31 +52,19 @@ git clone https://github.com/cognizant-ai-labs/agentic-web ../agentic-web
 S=../agentic-web/skills/agentify-website/scripts
 node $S/serve_site.mjs studio --port 8080 --open-as 127.0.0.1
 node $S/serve_site.mjs fabric-shop --port 8081 --open-as localhost
-node $S/serve_site.mjs designers/pipacs --host ::1 --port 8082 --open-as '[::1]'
-node $S/serve_site.mjs designers/kavics --host ::1 --port 8083 --open-as '[::1]'
 ```
 
 The host names matter: the runtime keeps its key cookie per host name, and it treats only
-`localhost`, `127.0.0.1` and `[::1]` as local. So there are three host names here: the studio
-(`127.0.0.1`), the supplier (`localhost`) and the two designers, which share `[::1]` (and its
-key cookie) on ports 8082 and 8083.
-
-On a machine without IPv6 `--host ::1` cannot start. Serve the designers with
-`--host 127.0.0.1 --open-as 127.0.0.1` instead: the shops work, but the studio (which asks
-`http://[::1]:8082` and `:8083`) shows both designers offline, and the studio→designer
-partner checks below cannot run. Run those on a machine with IPv6 (they were not run in
-the IPv6-less container this was built in; the same checks pass against
-`http://127.0.0.1:8082/pipacs` and `http://127.0.0.1:8083/kavics`).
+`localhost`, `127.0.0.1` and `[::1]` as local. So the two sites use two host names: the studio
+(`127.0.0.1`) and the supplier (`localhost`), each with its own key cookie.
 
 ## Test
 
 ```shell
-npm test                                     # every site's unit tests (studio, supplier, both designers)
-npm run test:studio                          # or one site: test:studio, test:shop, test:designers
+npm test                                     # every unit test (studio, supplier, hosting scripts)
+npm run test:studio                          # or one part: test:studio, test:shop, test:hosting
 node $S/build_network.mjs studio/szugar_studio.hocon --manifest studio/agent-manifest.json --check
 node $S/build_network.mjs fabric-shop/remnant_room.hocon --manifest fabric-shop/agent-manifest.json --check
-node $S/build_network.mjs designers/pipacs/pipacs.hocon --manifest designers/pipacs/agent-manifest.json --check
-node $S/build_network.mjs designers/kavics/kavics.hocon --manifest designers/kavics/agent-manifest.json --check
 ```
 
 ## Hosting
@@ -82,10 +78,10 @@ origin. Going live is one command, which a Cloudflare build runs for you:
 node scripts/set-origins.mjs cloudflare --out deploy/dist
 ```
 
-It writes the four sites, pointed at each other's hosted addresses (`deploy/origins.json`),
-into `deploy/dist/studio`, `pipacs`, `kavics` and `remnant_room`, ready to upload, and
-checks that no local address is left. Without `--out` it rewrites the repository in place,
-syncs the designers and rebuilds and checks all four networks;
+It writes the two sites, pointed at each other's hosted addresses (`deploy/origins.json`),
+into `deploy/dist/studio` and `remnant_room`, ready to upload, and checks that no local
+address is left. Without `--out` it rewrites the repository in place and rebuilds and checks
+both networks;
 `node scripts/set-origins.mjs local` brings back the committed files byte for byte. Keep
 the `local` profile in commits: the tests and the run commands above expect it.
 
@@ -110,8 +106,8 @@ Every garment on the sites is drawn live in the visitor's browser from its draft
 `studio/js/garment-mesh.js`), on a warm clay figure, in matte crepe with a fine normal and soft
 ambient occlusion (`studio/js/preview3d.js`). No site loads a Blender drape or a baked model,
 and there is no server. The Blender scripts used to compare methods are kept as an offline tool
-only, in `scripts/drape-library/` (see its `README.md`); nothing under `studio/`, `designers/`
-or `fabric-shop/` loads anything from it.
+only, in `scripts/drape-library/` (see its `README.md`); nothing under `studio/` or
+`fabric-shop/` loads anything from it.
 
 ## Design
 
@@ -149,12 +145,11 @@ chosen look gets a Lookbook: front, back, side, the detail that explains it, and
   ```shell
   node scripts/render-stills.cjs        # studio/media/looks/<id>/*.webp and stills.json (Playwright)
   node scripts/render-hero-stills.cjs   # studio/media/hero/stills/ (hero loop, How it works, chart, flat lay; AVIF and WebP)
-  node scripts/render-pieces.cjs        # designers/*/brand/pieces/ (each partner piece on the clay figure)
-  node scripts/build-collection.mjs     # studio/collection/*.html and the Home chart (--check to compare)
+    node scripts/build-collection.mjs     # studio/collection/*.html and the Home chart (--check to compare)
   ```
 
 The tools, the budget and the privacy rules are in `studio/README.md` ("Designing"). The look of
-all four sites (warm ivory, near-black ink, one accent per site, one family, DM Sans), the
+both sites (warm ivory, near-black ink, one accent per site, one family, DM Sans), the
 capsule palette, cloth and clay figure, the zip-tape and pieces-apart rules, photography, the
 shared labels, the components and the logo rules are in `docs/brand.md`. What changed when the
 capsule replaced the earlier hero look, and which tests went with it, is in

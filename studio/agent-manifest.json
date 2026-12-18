@@ -5,7 +5,7 @@
       "name": "szugar_studio",
       "front_man": "szugar_studio_assistant",
       "hocon": "./szugar_studio.network.json",
-      "description": "Ask me to design a garment from your words or reference photos, about your fit band, to build or change your SZUGAR outfit, how it joins and grows with you, the patterns and how much of each cloth to buy, or to ask the collective's designers and The Remnant Room.",
+      "description": "Ask me to design a garment from your words or reference photos, about your fit band, to build or change your SZUGAR outfit, how it joins and grows with you, the patterns and how much of each cloth to buy, or to ask The Remnant Room for deadstock cloth.",
       "tags": [
         "agentified-website"
       ],
@@ -14,7 +14,7 @@
         "Swap my skirt for trousers, then make them wide-leg.",
         "Show me three different directions for an evening top with sculptural sleeves.",
         "If I gained 6 cm, would this outfit still fit? Which adjusters would change?",
-        "Does SZUGAR × Pipacs have bell sleeves in my band for my crew top?",
+        "Zip bell sleeves onto my crew top, then make them in rust viscose.",
         "How many metres of each cloth do I need at 140 cm wide, and could The Remnant Room supply a deadstock pair?",
         "Can you sew this outfit and post it to me?"
       ]
@@ -26,14 +26,12 @@
     "byok_router": "https://api.otari.ai/api/v1"
   },
   "allowed_peers": [
-    "http://[::1]:8082",
-    "http://[::1]:8083",
     "http://localhost:8081"
   ],
   "peer_policy": {
     "mode": "closed",
     "deny_origins": [],
-    "note": "Calls the partner sites in allowed_peers (SZUGAR × Pipacs, SZUGAR × Kavics and The Remnant Room) only after the visitor agrees on a card. Other agent sites may call this network; bridge/bridge-actions.js lists what they get."
+    "note": "Calls The Remnant Room (in allowed_peers) only after the visitor agrees on a card. Other agent sites may call this network; bridge/bridge-actions.js lists what they get."
   },
   "agent_mcp": {
     "protocol": "nsdeploy-agent-mcp/v1",

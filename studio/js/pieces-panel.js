@@ -46,7 +46,7 @@ export const LABELS = Object.freeze({
   undo: "Undo",
   save: "Save look",
   compare: "Compare",
-  compatible: "Find compatible pieces",
+  compatible: "Sleeves, lengths and legs",
   empty: "No pieces yet. Describe a look or try a sample brief.",
   choose: { attach: "Attach which piece?", swap: "Swap in which piece?" },
   none: "No piece is selected.",

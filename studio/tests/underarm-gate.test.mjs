@@ -2,7 +2,7 @@
 // figure's shoulder no longer has two coincident skins.
 // - Round 1 (UA) laid the crew top's bodice under the arm onto the trunk alone (swProjectBodice), which
 //   cleared the stage's back-underarm flap and front gash with the arm 30 degrees out. In the editorial
-//   pose (9 degrees, the lookbook and the Pipacs / Kavics cards) the trunk-only bodice stood out past the
+//   pose (9 degrees, the lookbook and the card pose) the trunk-only bodice stood out past the
 //   hanging arm: its side line bulged into the sleeve's inner edge with a V-kink below the armpit. The
 //   repair now comes in with the arm angle (swStageGate: none at 9, in full by 22, smooth between).
 // - The figure's trunk and arm were both laid onto the shoulder field over the deltoid; two coincident

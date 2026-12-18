@@ -1,8 +1,8 @@
 /* Ask: the Studio's one way to ask the assistant (BRIEF-UX §3; BUILD 2D, contract C10).
    #assistant (data-ux-sheet) opens as a side panel on desktop and a bottom sheet on phones;
    js/ux.js opens and closes it and js/ask-panel.js loads and arranges the runtime inside.
-   The first block is the ux-kit's Ask sheet, byte-identical to the one in the designer and
-   Remnant Room stylesheets (studio/tests/ux-kit.test.mjs checks it); the Studio's own touches
+   The first block is the ux-kit's Ask sheet, byte-identical to the one in the
+   Remnant Room stylesheet (studio/tests/ux-kit.test.mjs checks it); the Studio's own touches
    follow it. */
 
 /* ux-kit Ask sheet (identical in studio/css/ask.css, which is how the Studio loads it).

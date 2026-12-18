@@ -1,5 +1,5 @@
-// ux-kit: the small presentation helpers shared by the SZUGAR sites (studio, designers and
-// The Remnant Room). Keep this file byte-identical on every site. It changes no agent action,
+// ux-kit: the small presentation helpers shared by the SZUGAR sites (the Studio and The
+// Remnant Room). Keep this file byte-identical on every site. It changes no agent action,
 // no page state and no runtime code: it only opens disclosures and the Ask sheet, scrolls,
 // moves focus and shows or hides the bottom action bar. Load it as a classic script:
 // <script src="js/ux.js" defer>. It sets window.UX. Page scripts call it with optional

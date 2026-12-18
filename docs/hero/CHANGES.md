@@ -25,6 +25,7 @@ stay as an offline tool in `scripts/drape-library/`.
 | Capsule C5 (`1f618fa`) | C5A final stills and piece renders (`760cd22`) · C5B screenshots, demo evidence and docs | 925 (924 pass, 1 skipped); no test added or deleted |
 | Capsule CF (`b374bde`) | CFA garment and stage fixes · CFB UX and copy fixes (from the two judges' reviews) | 926 (925 pass, 1 skipped); no test deleted |
 | Capsule CE | CEA evidence, docs and the founder summary (re-captured on the CF tree) | no test added, changed or deleted |
+| Retirement (13-18 Dec 2026) | Pipacs and Kavics retired: Studio page and state, Studio assistant and network, hosting, shared copies, The Remnant Room, docs, evidence (see below) | 851 (850 pass, 1 skipped), from 986: 138 designer tests and 9 collective tests deleted, 12 added; see below |
 
 The one skipped test needs a local Fashionpedia file (`FASHIONPEDIA_JSON`).
 
@@ -255,6 +256,71 @@ The garment judge's fixes on the stage, re-rendered into every still. No test de
   deviceScaleFactor 1.
 - **Not changed in CE:** no site file, no test, no `standard.js`, `ux.js` or `base.css` copy, no
   `runtime/` file; `deploy/active-origins.json` still `"profile": "local"`.
+
+## Retirement of Pipacs and Kavics (13 Dec 2026)
+
+On 13 Dec 2026 the founder retired the two partner shops, SZUGAR × Pipacs (`designers/pipacs/`) and
+SZUGAR × Kavics (`designers/kavics/`). Two sites stay: SZUGAR Studio and The Remnant Room. The work was
+done from 18 Dec 2026 in seven packages and merged in one integration commit.
+
+- **The idea in one line, now:** SZUGAR Studio measures you, finds your fit band or drafts
+  made-to-measure patterns, and builds an outfit from a 12-piece reversible capsule whose sleeves,
+  lengths and legs zip on; its assistant works with a second agentic site, The Remnant Room, which
+  supplies deadstock crepe cut to the Studio's patterns, through consent-gated calls and the shop's
+  own basket window. The Fit Standard stays public, so any maker can cut to it.
+- **Nothing new to make:** every piece the partners sold was already one of the capsule's twelve
+  (long, elbow and bell sleeves; knee and midi lengths; knee, slim and wide legs). The panel at
+  `#compatible`, "Find compatible pieces", is now **Sleeves, lengths and legs** (the hash is kept);
+  the collective section and the footer's partner links are gone.
+- **Every fabric and colour on request** (the founder's answer, 13 Dec 2026): any capsule piece can
+  be made in any fabric and colour The Remnant Room stocks, on either face, from **Change cloth** →
+  **Other fabrics** or in words to the assistant. Kept simple: the colour's hex and one of four
+  finishes in 3D, metres and price from the shop's list (`studio/js/fabric-options.js`, generated
+  from the shop's catalogue), an out-of-stock colour shown "on request". The partner colourways
+  (Camel / Ink sleeves, Camel / Pearl legs and midi) are covered by this.
+- **Saved looks:** a saved look holding a Pipacs or Kavics piece opens with the matching capsule
+  piece (keeping its colours where they are capsule colours); a piece with no match is left out
+  and named.
+- **The assistant:** one partner, `remnant_room`; the Studio's bridge shares `estimate_outfit` with
+  The Remnant Room's origin only.
+- **Hosting:** two Pages projects deploy on push. The old addresses `szugar-pipacs.pages.dev` and
+  `szugar-kavics.pages.dev` get a 302 to the Studio's "Sleeves, lengths and legs" panel from
+  `deploy/retired/site/`, deployed by hand with `.github/workflows/retire-partners.yml`
+  (`deploy/retired/README.md`). Deleting the two projects is a separate decision.
+- **Evidence:** task 5 of the UX tasks is now "find the cloth for the look at The Remnant Room and
+  come back" (`ux/task5-{studio,shop-arrival,back}-*`); the scripted demo run adds a third assistant
+  turn that asks The Remnant Room for the look's crepe through the consent card; the first screens,
+  the before/after pairs and the founder's contact sheet show two sites. Removed stills:
+  `screens/{pipacs,kavics}-first-{1440,390}.jpg`, `ux/task5-pipacs-arrival-{1440,390}.jpg`,
+  `ux/pairs/pipacs-{1440,390}.jpg`. `scripts/render-pieces.cjs` (it drew only the partner piece
+  cards) is deleted.
+- **Pinned drafts:** the made-to-measure note now says "so the capsule's other pieces still zip on",
+  so 2 of the 245 hashes in `studio/tests/fixtures/design/no-cut-snapshot.json` (skirt-base and
+  shorts-base, made to measure) were regenerated on purpose with `no-cut-cases.mjs`; the others are
+  unchanged.
+- **History kept:** `docs/DEVELOPMENT_TIMELINE.md`, `docs/timeline/`, `docs/hero/before/` and the
+  entries below keep their wording and their pictures of four sites.
+
+Deleted tests (each with the feature it checked; counts from the package handoff notes):
+
+| File | Tests | Why |
+|---|---|---|
+| `designers/pipacs/tests/*.test.mjs` | 69 | the site is retired (deleted with `designers/`) |
+| `designers/kavics/tests/*.test.mjs` | 69 | the site is retired (deleted with `designers/`) |
+| `designers/_template/tests/*` | not in `npm test` | the template goes with `designers/` |
+| `studio/tests/page-rules.test.mjs` | 2 | catalogue normalising; the collective offer per band |
+| `studio/tests/view-browser.test.mjs` | 2 | the collective's focus and message; retrying one designer |
+| `studio/tests/pieces-panel.test.mjs` | 2 | `partnerLink`; the way back from a designer shop with `?look=` |
+| `studio/tests/copy-sweep.test.mjs` | 1 | the designer card's `fitsLine` |
+| `studio/tests/base-css.test.mjs` | 1 | `designers/sync.mjs` copies `css/` into each designer site |
+| `studio/tests/agentified.test.mjs` | 1 | `testCollectivePiece` (with it the catalogue fixture and the collective `change_outfit` refusal row) |
+
+Added tests (12, from the same notes): the saved-look migration and `setCloth` with a Remnant Room
+fabric (`page-rules`, 4), the renamed panel, one footer cloth link and the Cloth control listing every
+stocked fabric (`view-browser`, 2), the fabric list kept in step with the shop (`fabric-options`, new,
+3), `set_cloth` with any Remnant Room fabric and colour (`agentified`, 1), every stocked colour can go
+in the bag and an out-of-stock one is on request (`fabric-shop/tests/shop`, 1), and the retired
+projects' redirect and a `pipacs` key refused (`set-origins`, 1).
 
 ## Close-up 3, repair 2: the hairline on the sleeve cards (11 Dec 2026)
 

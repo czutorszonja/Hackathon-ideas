@@ -58,7 +58,7 @@ test('no library script imports hero.js, wrap.js or drapes.json, or names the re
 
 test('no site file references the drape library', () => {
   const hits = [];
-  for (const dir of ['studio', 'designers', 'fabric-shop']) {
+  for (const dir of ['studio', 'fabric-shop']) {
     for (const f of walk(path.join(ROOT, dir)).filter((x) => TEXT.test(x))) {
       if (read(f).includes('drape-library')) hits.push(f);
     }

@@ -3,14 +3,13 @@
 // a one-faced piece is its name alone), only the selected
 // piece's actions and edits (absent, not disabled), the choosers with their refusal reasons, the
 // shelf, the footer, the assemble inputs by uid, and a page without the assembly API. Also the brief
-// block's routes (sample, edited sample, walkthrough, live, no provider) and the partner links (C8).
+// block's routes (sample, edited sample, walkthrough, live, no provider) and the first-view budget.
 // Run from the repository root: node --test studio/tests/pieces-panel.test.mjs
 import assert from "node:assert/strict";
 import test from "node:test";
 import { rowText, shelfText, panelModel, assemblyOf, assembleInput, fallbackRows, LABELS } from "../js/pieces-panel.js";
 import { briefRoute, WORDS } from "../js/design-dock.js";
-import { partnerLink, studioBack, backLook, hasResult } from "../js/view.js";
-import { lookById, pieceByUid } from "../js/capsule.js";
+import { hasResult } from "../js/view.js";
 import { MODULES } from "../js/garments/index.js";
 import { SAMPLE_BRIEF } from "../js/capsule.js";
 import { StudioPage } from "../js/app.js";
@@ -207,30 +206,6 @@ test("the brief block's routes: sample, edited sample, a sentence for the prepar
   assert.equal(WORDS.noProvider, "Live design needs an AI provider. Your brief and photos are kept. Try the sample, or connect a provider.");
   assert.equal(WORDS.failed, "The provider didn't answer. Your brief is still here. Try again.");
   assert.equal(WORDS.edited, "The sample look uses the sample brief. To design from your words, connect a provider.");
-});
-
-test("partner links carry from, band, kind and the way back (C8)", () => {
-  const back = studioBack({ origin: "https://studio.example", pathname: "/" }, "orbit");
-  assert.equal(back, "https://studio.example/?look=orbit#create");
-  assert.equal(studioBack({ origin: "https://studio.example", pathname: "/s/" }), "https://studio.example/s/#create");
-  const u = new URL(partnerLink("https://pipacs.example/", { band: "C", kind: "sleeve", back }));
-  assert.equal(u.hash, "#pieces");
-  assert.deepEqual([...u.searchParams], [["from", "studio"], ["band", "C"], ["kind", "sleeve"], ["back", back]]);
-  const bag = new URL(partnerLink("https://pipacs.example/", { band: "Z", kind: "bodice", back, bag: { piece: "pp-1" } }));
-  assert.equal(bag.searchParams.get("band"), "MTM");
-  assert.equal(bag.hash, "#bag=pp-1:MTM:1");
-});
-
-test("the way back names a capsule look only while every piece still shows that look's face (C4B)", () => {
-  const look = lookById("evening");
-  const kinds = look.wear.map((w) => pieceByUid(w.uid).kind);
-  const presets = [{ id: "evening", modules: kinds.map((kind) => ({ kind, options: {} })) }];
-  const worn = look.wear.map((w, i) => ({ kind: kinds[i], options: { ...MODULES[kinds[i]].defaults }, pieceId: w.uid, faceOut: w.face }));
-  assert.equal(backLook(worn, presets), "evening", "the look as prepared");
-  const reversed = worn.map((m, i) => (i === 0 ? { ...m, faceOut: m.faceOut === "side2" ? "side1" : "side2" } : m));
-  assert.equal(backLook(reversed, presets), null, "a reversed waistcoat is no longer the evening look, so ?look= is dropped");
-  assert.equal(studioBack({ origin: "https://studio.example", pathname: "/" }, backLook(reversed, presets)), "https://studio.example/#create");
-  assert.equal(backLook(worn.slice(0, 2), presets), null, "a piece taken off");
 });
 
 test("the first-view budget waits for a result: the prepared example, a design, or a changed outfit", () => {

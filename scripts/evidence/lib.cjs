@@ -1,15 +1,12 @@
 // Shared helpers for the capsule evidence scripts (BUILD-CAPSULE §2, §4 C5B).
 //
-// The four sites are served to the browser from a working tree by Playwright route interception, at
+// The two sites are served to the browser from a working tree by Playwright route interception, at
 // the origins the local profile uses (deploy/active-origins.json "local"):
 //   http://127.0.0.1:8080  studio/          The Studio
 //   http://localhost:8081  fabric-shop/     The Remnant Room
-//   http://[::1]:8082      designers/pipacs Pipacs
-//   http://[::1]:8083      designers/kavics Kavics
 // so links between the sites work and nothing listens on a port. Any other host is refused, except
 // the scripted model's https://relay.invalid (capsule-route.cjs). With --live the browser talks to
-// the long-running servers instead (scratch/servers/start.sh, the main tree; [::1] through the
-// port proxy 127.0.0.1:8119).
+// the long-running servers instead (scratch/servers/start.sh, the main tree).
 //
 // Screenshots: deviceScaleFactor 1, 1440 x 900 and 390 x 844 (isMobile, touch), JPEG q75 (opt.dsf 2 for
 // the founder's contact sheet, final-sheet.cjs; committed evidence stays at 1).
@@ -22,8 +19,6 @@ const ROOT = path.resolve(__dirname, '..', '..');
 const SITES = Object.freeze({
   studio: { origin: 'http://127.0.0.1:8080', dir: 'studio' },
   remnant: { origin: 'http://localhost:8081', dir: 'fabric-shop' },
-  pipacs: { origin: 'http://[::1]:8082', dir: 'designers/pipacs' },
-  kavics: { origin: 'http://[::1]:8083', dir: 'designers/kavics' },
 });
 const SIZES = Object.freeze({
   1440: { tag: '1440', viewport: { width: 1440, height: 900 }, isMobile: false, hasTouch: false },
@@ -52,13 +47,13 @@ function args(argv = process.argv.slice(2)) {
   return o;
 }
 
-async function launch(opt = {}) {
+// Both sites are on IPv4 loopback, so --live needs no proxy (callers may still pass {live}).
+async function launch() {
   const a = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
-  if (opt.live) a.push('--proxy-server=http://127.0.0.1:8119', '--proxy-bypass-list=<-loopback>');
   return chromium.launch({ args: a });
 }
 
-/** The site an URL belongs to, by origin ([::1] normalised), or null. */
+/** The site an URL belongs to, by origin, or null. */
 function siteOf(url) {
   let u;
   try { u = new URL(url); } catch { return null; }
@@ -67,7 +62,7 @@ function siteOf(url) {
 }
 
 /**
- * A browser context at one of SIZES that serves the four sites from `tree` (route interception), or
+ * A browser context at one of SIZES that serves the two sites from `tree` (route interception), or
  * from the live servers with opt.live. opt.extraRoute(route, url) may answer other hosts first
  * (return true when it did). opt.video: a folder for a Playwright recording. opt.dsf: deviceScaleFactor (1).
  */

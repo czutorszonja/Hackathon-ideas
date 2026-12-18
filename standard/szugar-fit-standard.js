@@ -1,7 +1,7 @@
-// SZUGAR Fit Standard v0.2 — the shared rules that let modules from different
-// SZUGAR designers join and fit. Every SZUGAR site ships an identical copy of this
-// file (studio/js/standard.js, designer sites' js/standard.js). Change it here, then
-// copy it to each site. Pure data + small helpers; no DOM; runs in browsers and Node.
+// SZUGAR Fit Standard v0.2 — the shared rules that let modules from any maker who
+// cuts to the standard join and fit. SZUGAR Studio ships an identical copy of this
+// file (studio/js/standard.js). Change it here, then copy it there.
+// Pure data + small helpers; no DOM; runs in browsers and Node.
 //
 // Principles (from the SZUGAR concept: "sizable", "grows with your body"):
 // 1. FIT BANDS, NOT SIZES. A band spans two UK sizes (10 cm of bust/waist/hip).

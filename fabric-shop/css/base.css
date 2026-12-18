@@ -1,6 +1,5 @@
 /* SZUGAR shared base: the studio line (December 2026).
-   One file, byte-identical on every SZUGAR site: studio/css/base.css is the master, copied to
-   designers/_template/css/base.css (synced to each designer site by designers/sync.mjs) and
+   One file, byte-identical on both SZUGAR sites: studio/css/base.css is the master, copied to
    fabric-shop/css/base.css. Each page links it before its own styles.css.
 
    Everything below the font faces sits in the cascade layer "base", so any rule in a site's

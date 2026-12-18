@@ -3,8 +3,6 @@
   "profile": "local",
   "origins": {
     "studio": "http://127.0.0.1:8080",
-    "pipacs": "http://[::1]:8082",
-    "kavics": "http://[::1]:8083",
     "remnant_room": "http://localhost:8081"
   }
 }

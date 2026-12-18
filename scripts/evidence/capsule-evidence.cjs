@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Capsule evidence stills (BUILD-CAPSULE §4 C5B, item 2), from the real pages:
-//   screens   the first screen of each site (Studio Home, Pipacs, Kavics, The Remnant Room) at 1440 and 390
+//   screens   the first screen of each site (Studio Home, The Remnant Room) at 1440 and 390
 //   grid      the 6 x 8 grid of 47 garments on Studio Home, and one cell tapped (its pieces)
 //   apart     Pieces apart on the Create stage (the Long-sleeve midi dress, four pieces labelled)
 //   swap      the mid-swap: the slim ankle legs off, the wide legs sliding up to the same shorts
@@ -87,7 +87,7 @@ const render = (page, shot, o) => page.evaluate(async ({ shot, o, field }) => {
 async function screens(browser) {
   const out = [];
   for (const size of ['1440', '390']) {
-    for (const [name, site, where] of [['studio-home', 'studio', '/'], ['pipacs', 'pipacs', '/'], ['kavics', 'kavics', '/'], ['remnant-room', 'remnant', '/']]) {
+    for (const [name, site, where] of [['studio-home', 'studio', '/'], ['remnant-room', 'remnant', '/']]) {
       const context = await L.newContext(browser, size, { tree: opt.tree, live: opt.live });
       const p = await L.newPage(context);
       await p.page.goto(`${L.SITES[site].origin}${where}`, { waitUntil: 'load' });
@@ -416,7 +416,11 @@ async function task4(browser) {
   report.items.task4 = out;
 }
 
-/** Task 5: a compatible designer piece (Pipacs), and back to the Studio with the outfit intact. */
+/**
+ * Task 5: find cloth for the look at The Remnant Room, and back to the Studio with the outfit intact.
+ * Make this look -> "Find cloth at The Remnant Room" (the shop opens in a new tab) -> the capsule's
+ * wool crepe card there -> close the shop tab -> Back to the look.
+ */
 async function task5(browser) {
   const out = [];
   for (const size of ['1440', '390']) {
@@ -426,36 +430,40 @@ async function task5(browser) {
     await page.waitForFunction(() => { const el = document.querySelector('#stage-garment'); return el && el.textContent.trim() === 'Tee + mini'; }, null, { timeout: 60000 });
     const look = () => page.evaluate(async () => { const { App } = await import('./js/app.js'); return App.page.modules.map((m) => `${m.uid}:${m.faceOut || 'side1'}`).join(' '); });
     const before = await look();
-    if (size === '390') await page.locator('#outfit-list').scrollIntoViewIfNeeded();
-    await page.click('#outfit-list [data-pick][data-uid="n-tee"]');
-    await page.click('#outfit-list a[href="#compatible"]');
-    await page.waitForFunction(() => document.documentElement.dataset.currentPanel === 'compatible', null, { timeout: 15000 });
-    await page.click('[data-load-collective]');
-    await page.waitForSelector('#collective-grid li.piece', { timeout: 30000 });
-    await page.waitForTimeout(800);
-    await page.locator('#collective-grid').scrollIntoViewIfNeeded();
+    await page.locator('a.ctx-link[href="#make"]').scrollIntoViewIfNeeded();
+    await page.click('a.ctx-link[href="#make"]');
+    await page.waitForFunction(() => document.documentElement.dataset.currentPanel === 'make', null, { timeout: 15000 });
+    const link = page.locator('#shop-link a').first();
+    await link.waitFor({ timeout: 30000 });
+    await link.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(600);
     const files = {};
     let f = path.join(OUT, 'ux', `task5-studio-${size}.jpg`);
     await L.shot(page, f); files.studio = rel(f);
-    const link = page.locator('#collective-grid a', { hasText: /^See at Pipacs/ }).first();
+    const linkText = ((await link.textContent()) || '').replace(/\s+/g, ' ').trim();
     const [shop] = await Promise.all([context.waitForEvent('page'), link.click()]);
     const shopErrors = [];
     shop.on('pageerror', (e) => shopErrors.push(String(e)));
     await shop.waitForLoadState('load');
-    await shop.waitForTimeout(1800);
-    f = path.join(OUT, 'ux', `task5-pipacs-arrival-${size}.jpg`);
+    // the capsule's wool crepe: the card that says what one face of each capsule piece takes
+    const card = shop.locator('article.fabric-card', { has: shop.locator('.cuts') }).first();
+    await card.waitFor({ timeout: 30000 });
+    await card.scrollIntoViewIfNeeded();
+    await shop.waitForTimeout(1200);
+    f = path.join(OUT, 'ux', `task5-shop-arrival-${size}.jpg`);
     await L.shot(shop, f); files.arrival = rel(f);
-    const arrival = await shop.evaluate(() => { const b = document.getElementById('arrival'); return b && !b.hidden ? b.innerText.replace(/\s+/g, ' ').trim() : ''; });
-    await shop.click('#arrival-back').catch(() => {});
-    await page.waitForTimeout(1500);
+    const crepe = await card.evaluate((a) => { const h = a.querySelector('h3'); const c = a.querySelector('.cuts'); return { name: h ? h.textContent.trim() : '', cuts: c ? c.innerText.replace(/\s+/g, ' ').trim().slice(0, 200) : '' }; });
+    const shopSideways = await L.sideways(shop);
+    await shop.close();
     const shopClosed = shop.isClosed();
     await page.bringToFront();
-    await page.click('#compatible [data-panel-back]').catch(() => {});
+    await page.click('#make [data-panel-back]').catch(() => {});
+    await page.waitForFunction(() => !document.documentElement.dataset.currentPanel, null, { timeout: 15000 }).catch(() => {});
     await page.waitForTimeout(900);
     await page.evaluate(() => window.scrollTo(0, 0));
     f = path.join(OUT, 'ux', `task5-back-${size}.jpg`);
     await L.shot(page, f); files.back = rel(f);
-    out.push({ size, files, arrival, shopClosed, sameLook: (await look()) === before, label: (await L.stageLabel(page)).name, errors: [...p.errors, ...shopErrors] });
+    out.push({ size, files, linkText, crepe, shopClosed, sideways: (await L.sideways(page)) || shopSideways, sameLook: (await look()) === before, label: (await L.stageLabel(page)).name, errors: [...p.errors, ...shopErrors] });
     if (p.errors.length || shopErrors.length) report.errors[`task5:${size}`] = [...p.errors, ...shopErrors];
     await context.close();
   }

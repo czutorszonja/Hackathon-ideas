@@ -1,6 +1,6 @@
-// The shared style base (css/base.css): one file, byte-identical on every SZUGAR site, with the
+// The shared style base (css/base.css): one file, byte-identical on both SZUGAR sites, with the
 // one family (DM Sans, self-hosted under the SIL OFL) and the studio-line tokens. Each page links
-// it before its own styles.css. The designer sites get their copy from designers/sync.mjs.
+// it before its own styles.css. studio/css/base.css is the master; fabric-shop has a copy.
 // Run from the repository root: node --test studio/tests/base-css.test.mjs
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
@@ -9,17 +9,13 @@ import test from "node:test";
 const ROOT = new URL("../../", import.meta.url);
 const read = (path) => readFileSync(new URL(path, ROOT), "utf8");
 const bytes = (path) => readFileSync(new URL(path, ROOT));
-// The three sources; the two designer sites are generated from designers/_template.
-const SITES = ["studio", "designers/_template", "fabric-shop"];
-const GENERATED = ["designers/pipacs", "designers/kavics"];
+// The two sites: SZUGAR Studio and The Remnant Room.
+const SITES = ["studio", "fabric-shop"];
 const WOFF2 = ["dm-sans-latin-400-normal.woff2", "dm-sans-latin-500-normal.woff2", "dm-sans-latin-600-normal.woff2"];
 const MASTER = read("studio/css/base.css");
 
-test("the three base.css copies are byte-identical (and the synced designer copies too)", () => {
+test("the two base.css copies are byte-identical", () => {
   for (const site of SITES.slice(1)) assert.equal(read(`${site}/css/base.css`), MASTER, `${site}/css/base.css differs from studio/css/base.css`);
-  for (const site of GENERATED) {
-    if (existsSync(new URL(`${site}/css/base.css`, ROOT))) assert.equal(read(`${site}/css/base.css`), MASTER, `${site}/css/base.css is stale: run node designers/sync.mjs`);
-  }
 });
 
 test("base.css declares only DM Sans, from the site's own fonts folder, with swap", () => {
@@ -106,10 +102,4 @@ test("each site's stylesheet reads the base: flat body, the runtime in DM Sans, 
     // the kit's card summary: sentence case, no tracking, the kit's own font token
     assert.match(css, /\.more--card > \.more__sum \{ font: 600 1rem\/1\.3 var\(--ux-font, sans-serif\); \}/);
   }
-});
-
-test("designers/sync.mjs copies css/ into each designer site", () => {
-  const src = read("designers/sync.mjs");
-  const shared = /const SHARED = \[([\s\S]*?)\];/.exec(src)[1];
-  assert.match(shared, /"css"/);
 });

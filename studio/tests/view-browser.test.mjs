@@ -1,6 +1,6 @@
 // The page view in a real browser (Playwright's Chromium): a refused fit puts the controls
 // back, focus goes somewhere sensible when the control the visitor pressed goes away, the
-// collective's result is said once, typed figures survive a units switch and other changes,
+// Cloth control offers every Remnant Room fabric, typed figures survive a units switch and other changes,
 // the pattern picker follows its piece, empty states say the outfit is empty, Start again
 // can be undone, and a used scan file is kept per tab until forgotten. Nothing here pins a ready-made
 // look: the default is read from config.js PRESETS[0], the chips are the presets not marked legacy,
@@ -14,14 +14,13 @@ import { createRequire } from "node:module";
 import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
-import { PRESETS } from "../js/config.js";
+import { PRESETS, SITE } from "../js/config.js";
+import { FABRIC_OPTIONS } from "../js/fabric-options.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
-// Every site is served from the test's own route handler, so no port is needed and none can clash.
+// The Studio is served from the test's own route handler, so no port is needed and none can clash.
 const SITES = {
   "http://127.0.0.1:8299": path.join(ROOT, "studio"),
-  "http://[::1]:8082": path.join(ROOT, "designers/pipacs"),
-  "http://[::1]:8083": path.join(ROOT, "designers/kavics"),
 };
 const STUDIO = "http://127.0.0.1:8299/";
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".webp": "image/webp", ".avif": "image/avif", ".woff2": "font/woff2", ".obj": "text/plain" };
@@ -36,11 +35,11 @@ test.after(async () => { if (browser) await browser.close(); });
 // offline: origins whose requests are refused, as from a site that is down (the test may change it)
 async function newContext({ viewport = { width: 1280, height: 900 }, offline = new Set() } = {}) {
   const context = await browser.newContext({ viewport });
-  await context.route(/^http:\/\/(127\.0\.0\.1:8299|\[::1\]:808[23])\//, async (route) => {
+  await context.route(/^http:\/\/127\.0\.0\.1:8299\//, async (route) => {
     const url = new URL(route.request().url());
     if (offline.has(url.origin)) { await route.abort("connectionrefused"); return; }
     const root = SITES[url.origin];
-    // the designers' action bridge is not needed here: their catalogue.json answers at once
+    // the action bridge to other sites is not needed here
     if (url.origin === "http://127.0.0.1:8299" && url.pathname === "/runtime/action-transport.js") {
       await route.fulfill({ contentType: "text/javascript", body: "export class ActionBridgeClient { constructor() { throw new Error('no bridge in this test'); } }" });
       return;
@@ -149,27 +148,6 @@ test("every form message is readable on its own background, neutral, ok or bad (
   await context.close();
 });
 
-test("the collective: focus goes to its heading and the result is said once", { skip }, async () => {
-  const context = await newContext();
-  const { page, errors } = await openStudio(context, "#compatible");
-  const said = [];
-  await page.exposeFunction("noteSaid", (t) => said.push(t));
-  await page.evaluate(() => new MutationObserver(() => { const t = document.querySelector("#collective-msg").textContent; if (t) window.noteSaid(t); })
-    .observe(document.querySelector("#collective-msg"), { childList: true, characterData: true, subtree: true }));
-  await page.focus("[data-load-collective]");
-  await page.keyboard.press("Enter");
-  assert.equal(await active(page), "collective-h");
-  await page.waitForFunction(() => document.querySelector("#collective-msg").textContent, null, { timeout: 15000 });
-  await page.waitForTimeout(300);
-  assert.equal(await page.getAttribute("#collective-msg", "aria-live"), "polite");
-  assert.equal(said.length, 1, said.join(" | "));
-  assert.match(said[0], /^Pipacs: (\d+ pieces?|nothing) in your fit\. Kavics: (\d+ pieces?|nothing) in your fit\.$/);
-  assert.equal(await active(page), "collective-h");
-  assert.ok(await page.locator("#collective-grid .piece").count() > 0);
-  assert.deepEqual(errors, []);
-  await context.close();
-});
-
 test("removing pieces keeps focus: the next piece in the list, then the brief", { skip }, async () => {
   const context = await newContext();
   const { page } = await openStudio(context);
@@ -188,7 +166,7 @@ test("removing pieces keeps focus: the next piece in the list, then the brief", 
   // nothing left to pick: the brief, where the next look starts
   assert.equal(await active(page), "brief");
   assert.match(await page.textContent("#outfit-msg"), /No pieces yet\. Describe a look or try a sample brief\.$/);
-  // empty states say the outfit is empty, not that it all comes from the collective
+  // empty states say the outfit is empty
   assert.equal(await page.textContent("#pattern-empty"), "No pieces yet, so there is no pattern. Describe a look or try a sample brief.");
   assert.equal(await page.textContent("#kit-list"), "Nothing to make yet: your outfit is empty.");
   await context.close();
@@ -425,20 +403,6 @@ test("typed figures in boxes the visitor has left survive a change to other meas
   await context.close();
 });
 
-test("trying one designer again keeps the whole collective in the message", { skip }, async () => {
-  const offline = new Set(["http://[::1]:8083"]);
-  const context = await newContext({ offline });
-  const { page } = await openStudio(context, "#compatible");
-  await page.click("[data-load-collective]");
-  await page.waitForFunction(() => document.querySelector("#collective-msg").textContent, null, { timeout: 20000 });
-  assert.match(await page.textContent("#collective-msg"), /^Pipacs: \d+ pieces? in your fit\. Kavics didn't answer just now\.$/);
-  offline.clear();
-  await page.click('[data-retry="kavics"]');
-  await page.waitForFunction(() => /Kavics: /.test(document.querySelector("#collective-msg").textContent), null, { timeout: 20000 });
-  assert.match(await page.textContent("#collective-msg"), /^Pipacs: \d+ pieces? in your fit\. Kavics: \d+ pieces? in your fit\.$/);
-  await context.close();
-});
-
 test("beyond band F: the fit card never says set-aside pieces are drafted, and auto after band F sets them aside", { skip }, async () => {
   for (const viewport of [undefined, PHONE]) {
     const context = await newContext({ viewport });
@@ -506,7 +470,7 @@ test("on a phone, nothing the assistant changes stays out of sight, and Ask is o
   await context.close();
 });
 
-test("a phone screen stays calm: the collective shows a few pieces per designer, presets say which is in use, Edit follows its piece", { skip, timeout: 60000 }, async () => {
+test("a phone screen stays calm: presets say which is in use, Edit follows its piece", { skip, timeout: 60000 }, async () => {
   const context = await newContext({ viewport: PHONE });
   const { page, errors } = await openStudio(context, "#compatible");
   // the ready-made look in use is marked: the default is PRESETS[0], read from config; short
@@ -527,20 +491,6 @@ test("a phone screen stays calm: the collective shows a few pieces per designer,
   assert.match(await page.textContent("#outfit-msg"), /^Outfit changed to: .+\.$/);
   // a legacy outfit put on by the assistant presses no chip
   if (LEGACY.length) { await usePreset(page, LEGACY[0].id); assert.equal(await page.locator("#presets [aria-pressed=true]").count(), 0); }
-  // the collective: outlined Try it on, three per designer, the rest behind "More from …"
-  await page.click(def);
-  await page.click("[data-load-collective]");
-  await page.waitForFunction(() => document.querySelector("#collective-msg").textContent, null, { timeout: 15000 });
-  const grid = await page.evaluate(() => [...document.querySelectorAll("#collective-grid .designer")].map((d) => ({
-    first: d.querySelectorAll(":scope > div > .piece-list > .piece").length,
-    more: d.querySelector("details.piece-more") ? [d.querySelector("details.piece-more").open, d.querySelectorAll("details.piece-more .piece").length, d.querySelector("details.piece-more .more__line").textContent] : null,
-    filled: d.querySelectorAll(".btn.primary").length,
-  })));
-  for (const d of grid) {
-    assert.ok(d.first <= 3, JSON.stringify(d));
-    assert.equal(d.filled, 0);
-    if (d.more) { assert.equal(d.more[0], false); assert.match(d.more[2], new RegExp(`^More from (Pipacs|Kavics) \\(${d.more[1]}\\)$`)); }
-  }
   // the picked piece (its tools open) stays picked when the assistant takes out a row above it
   assert.equal(await usePreset(page, "cargo-set"), true); // four pieces; a look other than the opening one shows Pieces in this look
   await go(page, "#create");
@@ -603,4 +553,61 @@ test("an opened collection look says so until it is changed (C4B)", { skip }, as
   assert.equal(r.edited, "Sample look", "a changed look is no longer the collection's");
   assert.deepEqual(errors, []);
   await context.close();
+});
+
+// ---------- retirement of the partner sites (P1, §11) ----------
+const noSideScroll = (page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
+
+test("the Sleeves, lengths and legs panel: its heading, no collective section, one cloth link", { skip }, async () => {
+  for (const viewport of [{ width: 1440, height: 900 }, PHONE]) {
+    const context = await newContext({ viewport });
+    const { page, errors } = await openStudio(context, "#compatible");
+    assert.equal((await page.textContent("#compatible-panel-h")).trim(), "Sleeves, lengths and legs");
+    assert.equal(await page.title(), "Sleeves, lengths and legs · SZUGAR Studio");
+    assert.equal(await page.locator("#collective").count(), 0);
+    assert.equal(await page.locator("[data-load-collective]").count(), 0);
+    assert.equal(await page.locator("#cloth-links a").count(), 1);
+    assert.equal(await page.getAttribute("#cloth-links a", "href"), SITE.fabricShopUrl);
+    assert.equal(await noSideScroll(page), true, `no sideways scroll at ${viewport.width}`);
+    assert.deepEqual(errors, []);
+    await context.close();
+  }
+});
+
+test("the Cloth control lists every Remnant Room fabric and colour and puts one on a piece", { skip, timeout: 60000 }, async () => {
+  for (const viewport of [{ width: 1440, height: 900 }, PHONE]) {
+    const context = await newContext({ viewport });
+    const { page, errors } = await openStudio(context, "#make");
+    await page.evaluate(() => { document.querySelector("#cloth-more").open = true; });
+    // the four capsule swatches stay, per side
+    assert.equal(await page.locator("#swatches-side1 [data-colour]").count(), 4);
+    assert.equal(await page.locator("#swatches-side2 [data-colour]").count(), 4);
+    for (const side of ["side1", "side2"]) {
+      const groups = await page.evaluate((id) => [...document.querySelectorAll(`#${id} optgroup`)].map((g) => ({ label: g.label, values: [...g.querySelectorAll("option")].map((o) => [o.value, o.textContent]) })), `cloth-fabric-${side}`);
+      assert.equal(groups.length, FABRIC_OPTIONS.length, "every stocked fabric");
+      for (const f of FABRIC_OPTIONS) {
+        const g = groups.find((x) => x.label.startsWith(f.name));
+        assert.ok(g, f.name);
+        const price = Number.isInteger(f.pricePerMetre) ? String(f.pricePerMetre) : f.pricePerMetre.toFixed(2);
+        assert.equal(g.label, `${f.name} · £${price}/m`);
+        assert.deepEqual(g.values.map((v) => v[0]), f.colours.map((c) => `${f.id}:${c.id}`));
+        for (const [i, c] of f.colours.entries()) assert.equal(g.values[i][1].endsWith(" (on request)"), !c.inStock, `${f.id} ${c.id}`);
+      }
+    }
+    // a fabric on one piece: the first piece, chosen in the For list
+    const uid = await page.evaluate(() => document.querySelector("#cloth-piece option:nth-child(2)").value);
+    await page.selectOption("#cloth-piece", uid);
+    await page.selectOption("#cloth-fabric-side1", "viscose-challis:rust");
+    await page.waitForFunction(() => /Rust viscose challis/.test(document.querySelector("#cloth-names").textContent));
+    const st = await appState(page);
+    const m = st.outfit.modules.find((x) => x.uid === uid);
+    assert.deepEqual(m.cloth.side1, { fabric: "viscose-challis", colour: "rust" });
+    assert.equal(await page.inputValue("#cloth-fabric-side1"), "viscose-challis:rust");
+    // out of stock: allowed, and said
+    await page.selectOption("#cloth-fabric-side2", "cotton-poplin:coral");
+    await page.waitForFunction(() => /on request/.test(document.querySelector("#cloth-msg").textContent));
+    assert.equal(await noSideScroll(page), true, `no sideways scroll at ${viewport.width}`);
+    assert.deepEqual(errors, []);
+    await context.close();
+  }
 });

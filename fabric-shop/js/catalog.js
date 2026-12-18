@@ -1,5 +1,5 @@
 // The Remnant Room — catalogue data and shop facts.
-// The SZUGAR collective's deadstock fabric supplier: every fabric is rescued end-of-roll or
+// SZUGAR's deadstock fabric supplier: every fabric is rescued end-of-roll or
 // mill surplus, so quantities are limited and each fabric carries an origin note.
 // This is a made-up demo shop: everything here, origins included, is example data, not
 // real stock, prices or mills.
@@ -452,7 +452,7 @@ export const GOOD_FOR_LABELS = {
 /** Facts about the shop. The policies section of the page is rendered from this. */
 export const SHOP = {
   name: "The Remnant Room",
-  tagline: "Rescued deadstock fabric for the SZUGAR collective, cut to order",
+  tagline: "Rescued deadstock fabric for SZUGAR Studio's patterns, cut to order",
   demoNotice: "The Remnant Room is a made-up demo shop. Orders are not real: no payment is taken and nothing is posted. Mills and origins are fictional.",
   deadstock: {
     summary: "Every fabric here is deadstock: ends of rolls, mill surplus and over-orders that would otherwise be thrown away. We buy what is left, so each colour is limited and is not restocked: when it is gone, it is gone.",
@@ -466,7 +466,7 @@ export const SHOP = {
   charityTrims: "Offcuts too small to sell go to local charity sewing groups for costume, bag and repair projects, so nothing from the cutting table goes in the bin.",
   collective: {
     name: "SZUGAR",
-    note: "The Remnant Room supplies the SZUGAR collective: independent designers whose modular, reversible pieces follow the SZUGAR Fit Standard. Their studio can check our stock for a pattern's fabric.",
+    note: "The Remnant Room cuts the cloth for SZUGAR's 12-piece capsule. Draft the pieces in SZUGAR Studio, sleeves, lengths and legs included; its assistant can check our stock and, with your OK, add a cut to your bag here.",
     url: "http://127.0.0.1:8080/",
   },
   currency: "GBP",

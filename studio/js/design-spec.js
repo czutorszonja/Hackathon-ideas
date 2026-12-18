@@ -1,6 +1,6 @@
 // design-spec.js — the SZUGAR design spec contract, v2 (final plan section 3).
 //
-// One vocabulary for every garment the studio's designer makes: what the agent may
+// One vocabulary for every garment the studio's design tools make: what the agent may
 // write, how each value is drafted (or shown as a 3D concept), how hems are shaped,
 // how edits keep their scope, and how alternatives must differ. Pure ES module, no DOM.
 // Everyone else imports it read-only; field names are frozen from 4 December 2026 and
@@ -30,7 +30,7 @@ import { FINISH_IDS, SIDE2_FINISHES } from './finishes.js';
 
 export const SPEC_VERSION = 2;
 
-// The six Standard kinds (the presets, the collective pieces and the agent's outfit tools use these).
+// The six Standard kinds (the presets, the capsule pieces and the agent's outfit tools use these).
 // DESIGN_KINDS, the kinds a design may carry, is the same six.
 export const KINDS = Object.freeze(['bodice', 'sleeve', 'skirt-base', 'skirt-length', 'shorts-base', 'trouser-leg']);
 export const DESIGN_KINDS = KINDS;
@@ -50,7 +50,7 @@ const CUT_KEYS = ['body', 'neck', 'shoulder', 'sleeve', 'skirt', 'leg', 'hem', '
 
 // The default shoulder is `set`: WP-1 drafts it as a real lowered crown and emits
 // capRootCirc and capHeightCm, so the 3D draws the drafted numbers (critique 11).
-// Collective bodices have no cut and keep today's cap.
+// Bodices with no cut keep today's cap.
 export const DEFAULT_SHOULDER = 'set';
 
 // Colours. Side 2 is always a plain colour (finish matte, satin or crepe). The ids are config.js FACE_COLOURS.
@@ -556,7 +556,7 @@ export function deriveOptions(kind, cut) {
   }
 }
 
-/** The cut that a module chosen with Standard options only (legacy presets, collective pieces) stands for. */
+/** The cut that a module chosen with Standard options only (legacy presets, old saved pieces) stands for. */
 export function cutFromOptions(kind, options) {
   const o = isObj(options) ? options : {};
   switch (kind) {

@@ -10,7 +10,8 @@
 // bridge (bridge/bridge-actions.js) registers it for the partner sites with estimateSchema().
 import { App, presetFaces } from "./js/app.js";
 import { MODULES, KINDS } from "./js/garments/index.js";
-import { COLLECTIVE, SIDE1_PRINTS, PRESETS } from "./js/config.js";
+import { SIDE1_PRINTS, PRESETS, FACE_COLOURS, SITE } from "./js/config.js";
+import { FABRIC_OPTIONS } from "./js/fabric-options.js";
 import { COLOUR_IDS, MODES, SCOPES, DESIGN_MAX_CHARS } from "./js/design-spec.js";
 
 // The six capsule looks (BUILD-CAPSULE §1.7, K10), in capsule.js CAPSULE_LOOKS order; config.js
@@ -83,7 +84,7 @@ export class SiteActions {
   static readStateAction(pg = APP_PAGE) {
     return {
       name: "get_studio_state",
-      description: "Read the page: measurements (cm), fit bands, pieces by index with joins and fitNow, fabric, the look and brief, options, photos, collective pieces, page facts and links. Changes nothing.",
+      description: "Read the page: measurements (cm), fit bands, pieces by index with joins and fitNow, fabric, the look and brief, options, photos, page facts and links. Changes nothing.",
       effect: "read",
       inputSchema: { type: "object", properties: {}, additionalProperties: false },
       execute: () => pg().getState(),
@@ -208,7 +209,7 @@ export class SiteActions {
   static changeOutfitAction(pg = APP_PAGE) {
     return {
       name: "change_outfit",
-      description: "Wearing changes, only when the visitor asks; cut or colour: make_design. add {kind, options} or {designer, pieceId}; update {index, options}; preset; attach, reverse, remove {piece}; swap {piece, with}; undo; save, open {name}. Names from the state.",
+      description: "Wearing changes, only when the visitor asks; cut or colour: make_design. add {kind, options}; update {index, options}; preset; attach, reverse, remove {piece}; swap {piece, with}; undo; save, open {name}. Names from the state.",
       effect: "write",
       inputSchema: {
         type: "object", additionalProperties: false, required: ["do"],
@@ -216,8 +217,6 @@ export class SiteActions {
           do: { type: "string", enum: OUTFIT_VERBS },
           kind: KIND,
           options: OPTIONS,
-          designer: { type: "string", enum: COLLECTIVE.map((d) => d.id) },
-          pieceId: { type: "string" },
           index: { type: "integer", minimum: 0, maximum: 7 },
           preset: { type: "string", enum: PRESET_IDS },
           piece: { type: "string" },
@@ -237,18 +236,13 @@ export class SiteActions {
    * the outfit and the assembly (pieces, Can attach) when it succeeded.
    */
   static changeOutfit(args, page = App.page) {
-    const { do: what, kind, options, designer, pieceId, index, preset, piece, name } = args;
+    const { do: what, kind, options, index, preset, piece, name } = args;
     const { with: other } = args;
     const extra = (allowed) => Object.keys(args).find((k) => k !== "do" && !allowed.includes(k));
     let bad = null;
     if (what === "add") {
-      if (designer != null || pieceId != null) {
-        bad = extra(["designer", "pieceId"]);
-        if (!bad) return page.addModule({ source: { designer, pieceId } });
-      } else {
-        bad = extra(["kind", "options"]);
-        if (!bad) return page.addModule({ kind, options: options || {} });
-      }
+      bad = extra(["kind", "options"]);
+      if (!bad) return page.addModule({ kind, options: options || {} });
     } else if (what === "update") {
       bad = extra(["index", "options"]);
       if (!bad) return page.updateModule(index, options || {});
@@ -273,26 +267,110 @@ export class SiteActions {
   }
 
   static setClothAction(pg = APP_PAGE) {
-    // the design spec's palette (final plan 4.1 item 7); the page refuses a colour config.js lacks
-    const colour = { type: "string", enum: [...COLOUR_IDS] };
+    // a face is a studio colour (the design spec's palette) or a Remnant Room fabric and one of its
+    // colours (fabric-options.js, ids as pageFacts.fabrics lists them); clothFaces reads loose words
+    const word = { type: "string", maxLength: 40 };
+    const face = (extra) => ({ type: "object", additionalProperties: false, properties: { ...extra, fabric: word, colour: word } });
     return {
       name: "set_cloth",
-      description: "Change the cloth of studio pieces, only when the visitor asks: no index for all of them, index for one; reset true undoes. Collective pieces keep their designer's cloth.",
+      description: `Change the cloth, only when the visitor asks: no index for every piece, index for one; reset true undoes. A face: a studio colour (${COLOUR_IDS.join(", ")}) or a fabric and its colour from pageFacts.fabrics. onRequest: none in stock. Orders nothing.`,
       effect: "write",
       inputSchema: {
         type: "object", additionalProperties: false,
         properties: {
           index: { type: "integer", minimum: 0, maximum: 7 },
-          side1: { type: "object", additionalProperties: false, properties: { print: { type: "string", enum: SIDE1_PRINTS }, colour } },
-          side2: { type: "object", additionalProperties: false, properties: { colour } },
+          side1: face({ print: { type: "string", enum: SIDE1_PRINTS } }),
+          side2: face({}),
           reset: { type: "boolean" },
         },
       },
       execute: ({ index, reset, ...faces }) => {
         const page = pg();
-        return reset ? page.setFaces(index ?? null, index == null ? presetFaces(page.presets[0]) : null) : page.setFaces(index ?? null, faces);
+        if (reset) return page.setFaces(index ?? null, index == null ? presetFaces(page.presets[0]) : null);
+        const c = SiteActions.clothFaces(faces, page, index);
+        if (!c.ok) return c;
+        return page.setCloth(index ?? null, c.faces);
       },
     };
+  }
+
+  /**
+   * set_cloth's faces as the page takes them (App.page.setCloth): ids as written, or the visitor's
+   * words ("Camel", "rust viscose", "light wash") read as one studio colour or one Remnant Room
+   * fabric and colour. A fabric or colour the shop does not stock is refused here, honestly: it can
+   * be asked for at the shop (on request), and nothing is changed or ordered. A colour that several
+   * fabrics have asks which fabric. Anything else goes to the page, which has the last word.
+   *
+   * :param faces: {side1?, side2?} from the tool call.
+   * :param page: The page, for the face the change starts from.
+   * :param index: The piece's index, or undefined for every piece.
+   * :return: {ok: true, faces} or {ok: false, reason, field}.
+   */
+  static clothFaces(faces, page, index) {
+    const key = (x) => String(x).trim().toLowerCase().replace(/[\s_]+/g, "-");
+    const palette = (c) => FACE_COLOURS.find((x) => x.id === c || key(x.name) === c);
+    // a fabric's colour by id or name, or the studio colour of the same dye (wool crepe's Ink is "black")
+    const colourIn = (f, c) => f.colours.find((x) => x.id === c || key(x.name) === c || (palette(c) && palette(c).hex.toLowerCase() === x.hex.toLowerCase()));
+    const words = (x) => key(x).split("-").filter((w) => w.length > 3);
+    const shop = SITE.fabricShopName;
+    const out = {};
+    for (const [side, given] of Object.entries(faces)) {
+      if (given == null || typeof given !== "object" || (side !== "side1" && side !== "side2")) {
+        out[side] = given;
+        continue;
+      }
+      const f = { ...given };
+      const colour = f.colour == null ? undefined : key(f.colour);
+      const notStocked = (what, field) => ({ ok: false, field: `faces.${side}.${field}`, reason: `${what} is not stocked at ${shop}. It can be asked for there, on request; nothing was changed or ordered.` });
+      if (f.fabric != null) {
+        const want = key(f.fabric);
+        let found = FABRIC_OPTIONS.filter((x) => x.id === want);
+        if (!found.length) found = FABRIC_OPTIONS.filter((x) => x.id.includes(want) || key(x.name).includes(want) || want.includes(x.id));
+        if (!found.length) found = FABRIC_OPTIONS.filter((x) => words(want).some((w) => words(`${x.id}-${x.name}`).includes(w)));
+        // "denim" with "indigo": the one denim that comes in indigo
+        const withColour = colour === undefined ? [] : found.filter((x) => colourIn(x, colour));
+        if (found.length > 1 && withColour.length) found = withColour;
+        if (!found.length) {
+          const r = notStocked(`"${f.fabric}"`, "fabric");
+          return { ...r, reason: `${r.reason} Its fabrics: ${FABRIC_OPTIONS.map((x) => x.id).join(", ")}.` };
+        }
+        if (found.length > 1) return { ok: false, field: `faces.${side}.fabric`, reason: `Which fabric: ${found.slice(0, -1).map((x) => x.id).join(", ")} or ${found.at(-1).id}?` };
+        const fab = found[0];
+        f.fabric = fab.id;
+        if (colour !== undefined) {
+          const c = colourIn(fab, colour);
+          if (!c) {
+            const r = notStocked(`${fab.name} in ${f.colour}`, "colour");
+            return { ...r, reason: `${r.reason} ${fab.name} comes in ${fab.colours.map((x) => x.id).join(", ")}.` };
+          }
+          f.colour = c.id;
+        }
+      } else if (colour !== undefined) {
+        let cur = null;
+        try {
+          const m = index == null ? null : page.modules[index];
+          cur = ((m && m.faces) || page.faces || {})[side] || null;
+        } catch {
+          cur = null;
+        }
+        const own = cur && typeof cur.fabric === "string" ? FABRIC_OPTIONS.find((x) => x.id === cur.fabric) : null;
+        if (own && colourIn(own, colour)) {
+          // "make them black" on a viscose piece: black viscose
+          f.fabric = own.id;
+          f.colour = colourIn(own, colour).id;
+        } else if (palette(colour)) {
+          f.colour = palette(colour).id;
+        } else {
+          const have = FABRIC_OPTIONS.filter((x) => colourIn(x, colour));
+          if (!have.length) return notStocked(`The colour "${f.colour}"`, "colour");
+          if (have.length > 1) return { ok: false, field: `faces.${side}.fabric`, reason: `${colourIn(have[0], colour).name} comes in ${have.map((x) => x.id).join(", ")}: which fabric?` };
+          f.fabric = have[0].id;
+          f.colour = colourIn(have[0], colour).id;
+        }
+      }
+      out[side] = f;
+    }
+    return { ok: true, faces: out };
   }
 
   static setFabricAction(pg = APP_PAGE) {

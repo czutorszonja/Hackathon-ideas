@@ -1100,6 +1100,38 @@ dark line on Pearl when the sleeves are selected; a reopened look is subtitled "
 the Oxblood crepe card in The Remnant Room reads red. `docs/hero/UX-TASKS.md` gives the status of
 each item seen at C5.
 
+
+## 16. Two sites: Pipacs and Kavics retired (18 December 2026)
+
+**Decision (13 December 2026).** The founder retired the two fictional partner shops, SZUGAR × Pipacs and
+SZUGAR × Kavics, and kept two sites: SZUGAR Studio and The Remnant Room. Everything the partners sold
+was already one of the capsule's twelve pieces (long, elbow and bell sleeves; knee and midi lengths;
+knee, slim and wide legs), so no new piece was needed. The idea in one line became: SZUGAR Studio
+measures you, finds your fit band or drafts made-to-measure patterns, and builds an outfit from a
+12-piece reversible capsule whose sleeves, lengths and legs zip on; its assistant works with a second
+agentic site, The Remnant Room, which supplies deadstock crepe cut to the Studio's patterns, through
+consent-gated calls and the shop's own basket window.
+
+**Every fabric on request.** Asked whether the partners' colourways should come back, the founder
+answered that all colours and fabrics should be available on request, without building it in great
+detail. So any capsule piece can now be made in any fabric and colour The Remnant Room stocks, on
+either face (Change cloth → Other fabrics, or in words to the assistant); the 3D figure takes the
+colour and one of four simple finishes, and an out-of-stock colour is marked "on request".
+
+**The work (18 December 2026).** Seven packages in parallel worktrees from `5564f6f`, then one
+integration commit: the Studio page and its state (the "Find compatible pieces" panel became
+"Sleeves, lengths and legs"; saved looks with a partner piece open as the matching capsule piece),
+the Studio assistant and its network (one partner, The Remnant Room), hosting (two Cloudflare Pages
+projects deploy on push; the two old addresses get a temporary redirect to the Studio, run by hand),
+the shared files, The Remnant Room's copy, the docs and the evidence scripts. The partner sites'
+folder, `designers/`, was deleted at integration. The evidence gained a cross-site step: the scripted
+demo run asks The Remnant Room for the look's crepe after the consent card is allowed.
+
+**What stays as history.** The earlier stages of this timeline, `docs/timeline/`, `docs/hero/before/`
+and the older entries in `docs/hero/CHANGES.md` keep their wording and their pictures of four sites.
+What changed and which tests were deleted: `docs/hero/CHANGES.md` ("Retirement of Pipacs and
+Kavics"). Retired projects: `deploy/retired/README.md`.
+
 ---
 
 ## Commits

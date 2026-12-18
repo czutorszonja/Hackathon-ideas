@@ -132,7 +132,7 @@ test('cap-sleeve hem == sleeve top == standard join circumference, for every ban
   assert.equal(jl.riseCm, SLEEVE_DEFAULTS.join.riseCm);
 });
 
-test('made to measure uses its band\'s join so collective sleeves still fit', () => {
+test('made to measure uses its band\'s join so the capsule sleeves still fit', () => {
   const m = { bust: 92, waist: 70, hip: 98, height: 160, hipDepth: 20 };
   const d = bodice('mtm', 'v', m), s = sleeve('mtm', 'puff', 'elbow', m);
   assert.equal(d.band, s.band);

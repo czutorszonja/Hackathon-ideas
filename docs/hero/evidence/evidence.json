@@ -1,19 +1,9 @@
 {
- "at": "2026-12-05T10:15:49.881Z",
+ "at": "2026-12-18T12:27:19.543Z",
  "items": {
   "screens": [
    {
     "file": "docs/hero/screens/studio-home-first-1440.jpg",
-    "sideways": false,
-    "errors": []
-   },
-   {
-    "file": "docs/hero/screens/pipacs-first-1440.jpg",
-    "sideways": false,
-    "errors": []
-   },
-   {
-    "file": "docs/hero/screens/kavics-first-1440.jpg",
     "sideways": false,
     "errors": []
    },
@@ -24,16 +14,6 @@
    },
    {
     "file": "docs/hero/screens/studio-home-first-390.jpg",
-    "sideways": false,
-    "errors": []
-   },
-   {
-    "file": "docs/hero/screens/pipacs-first-390.jpg",
-    "sideways": false,
-    "errors": []
-   },
-   {
-    "file": "docs/hero/screens/kavics-first-390.jpg",
     "sideways": false,
     "errors": []
    },
@@ -286,11 +266,16 @@
     "size": "1440",
     "files": {
      "studio": "docs/hero/ux/task5-studio-1440.jpg",
-     "arrival": "docs/hero/ux/task5-pipacs-arrival-1440.jpg",
+     "arrival": "docs/hero/ux/task5-shop-arrival-1440.jpg",
      "back": "docs/hero/ux/task5-back-1440.jpg"
     },
-    "arrival": "From your Studio look · made to measure Back to my look",
+    "linkText": "Find cloth at The Remnant Room ↗ (opens in a new tab)",
+    "crepe": {
+     "name": "Wool crepe",
+     "cuts": "What it cuts, one face 0.9 m: one crew top 0.7 m: a pair of long sleeves 1 m: one mini, or one pair of shorts 1.1 m: a midi length 1.5 m: a pair of slim or wide legs See these pieces in the SZUGAR Stu"
+    },
     "shopClosed": true,
+    "sideways": false,
     "sameLook": true,
     "label": "Tee + mini",
     "errors": []
@@ -299,11 +284,16 @@
     "size": "390",
     "files": {
      "studio": "docs/hero/ux/task5-studio-390.jpg",
-     "arrival": "docs/hero/ux/task5-pipacs-arrival-390.jpg",
+     "arrival": "docs/hero/ux/task5-shop-arrival-390.jpg",
      "back": "docs/hero/ux/task5-back-390.jpg"
     },
-    "arrival": "From your Studio look · made to measure Back to my look",
+    "linkText": "Find cloth at The Remnant Room ↗ (opens in a new tab)",
+    "crepe": {
+     "name": "Wool crepe",
+     "cuts": "What it cuts, one face 0.9 m: one crew top 0.7 m: a pair of long sleeves 1 m: one mini, or one pair of shorts 1.1 m: a midi length 1.5 m: a pair of slim or wide legs See these pieces in the SZUGAR Stu"
+    },
     "shopClosed": true,
+    "sideways": false,
     "sameLook": true,
     "label": "Tee + mini",
     "errors": []

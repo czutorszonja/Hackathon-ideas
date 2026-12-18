@@ -26,12 +26,8 @@ const C5B = "C5B harness; re-captured by CEA on the Capsule CF tree (`b374bde`)"
 // [pattern, group, generator or source, how it was made, commit, list each file?]
 const RULES = [
   [/^studio\/brand\/szugar-(wordmark|mark)/, "Brand marks", "The founder's SZUGAR logo, web versions (wordmark, mark, gold and print marks)", "Exported once from the founder's logo file (not in the repository); sha256 in `docs/hero/brand-hashes.txt`, checked at every wave close; never regenerated", "`117e15f`, `2af3cb1` (29 Nov 2026)", true],
-  [/^designers\/_template\/brand\/szugar-mark/, "Brand marks", "The same mark, copied into the partner template", "Copied from `studio/brand/` (hash in `docs/hero/brand-hashes.txt`)", "`2af3cb1`, `8b2c80f`", true],
-  [/^designers\/(pipacs|kavics)\/brand\/szugar-mark/, "Brand marks", "The mark in the partner shops", "Written by `node designers/sync.mjs` from `designers/_template/brand/`", "sync output", true],
   [/^studio\/brand\//, "Studio icons", "Studio favicon, touch icon and the puzzle-piece glyph", "Drawn for the site (SVG) and exported from the mark", "`2af3cb1`, `13befb8`", true],
-  [/^designers\/(pipacs|kavics)\/brand\/favicon\.png$/, "Partner icons", "Partner shop favicons", "Drawn for the shops; copied by `designers/sync.mjs` with the site data", "`2af3cb1`, `8b2c80f`", true],
-  [/^fabric-shop\/favicon\.svg$/, "Partner icons", "The Remnant Room favicon (a spool)", "Drawn as SVG", "C4B (`bc92af6`)", true],
-  [/^designers\/(pipacs|kavics)\/brand\/pieces\//, "Partner piece renders", "`scripts/render-pieces.cjs`", "`node scripts/render-pieces.cjs` (the Studio stage on the clay figure; shot list frozen)", CF, true],
+  [/^fabric-shop\/favicon\.svg$/, "Shop icon", "The Remnant Room favicon (a spool)", "Drawn as SVG", "C4B (`bc92af6`)", true],
   [/^studio\/media\/hero\/stills\/flat\//, "Home stills", "`scripts/render-hero-stills.cjs` (flat lay of the 12 pieces)", "`node scripts/render-hero-stills.cjs`", CF, true],
   [/^studio\/media\/hero\/stills\/grid\//, "Home stills", "`scripts/render-hero-stills.cjs` (the 47-garment grid)", "`node scripts/render-hero-stills.cjs`", CF, true],
   [/^studio\/media\/hero\/stills\//, "Home stills", "`scripts/render-hero-stills.cjs` (hero loop and How it works)", "`node scripts/render-hero-stills.cjs`", CF, true],
@@ -42,7 +38,7 @@ const RULES = [
   [/^docs\/hero\/demo\/nokey\//, "Demo route", "`scripts/evidence/capsule-route.cjs --mode nokey`", "Screenshots of the Studio served from the CEA worktree (= the Capsule CF tree + docs), the prepared example answering", C5B, true],
   [/^docs\/hero\/demo\/scripted\//, "Demo route", "`scripts/evidence/capsule-route.cjs --mode scripted`", "Screenshots of the Studio, its assistant runtime answered by the scripted model", C5B, true],
   [/^docs\/hero\/ux\/pairs\//, "UX evidence", "`scripts/evidence/sheets.cjs` (before / after pairs)", "`node scripts/evidence/sheets.cjs --only pairs` (before = `docs/hero/before/`, after = this package's screenshots)", C5B, true],
-  [/^docs\/hero\/(screens|puzzle|ux)\//, "Evidence stills", "`scripts/evidence/capsule-evidence.cjs`", "Screenshots and stage stills (`renderShot`) of the four sites served from the CEA worktree (= the Capsule CF tree)", C5B, true],
+  [/^docs\/hero\/(screens|puzzle|ux)\//, "Evidence stills", "`scripts/evidence/capsule-evidence.cjs`", "Screenshots and stage stills (`renderShot`) of the sites served from the capture worktree (CEA: the Capsule CF tree)", C5B, true],
   [/^docs\/timeline\//, "Development timeline", "Screenshots, stills and composites of the sites at each stage", "Captioned in `docs/DEVELOPMENT_TIMELINE.md`; dated by their file names (file times on the build machine)", "commits 15-28 on main (stage 15 adds none: its images are in docs/hero/)", false],
 ];
 

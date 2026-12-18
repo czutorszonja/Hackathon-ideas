@@ -22,7 +22,7 @@ export class AssistantMount {
   /**
    * The first chat message: what the assistant can do here.
    */
-  static GREETING = "Hello. I can zip pieces on and off this look, change a length or the legs, or turn a piece inside out to its second colour, such as “make these wide-leg trousers”; I can also design a new one from your words or photos. If you allow it, I can ask Pipacs or Kavics for pieces in your band and The Remnant Room for cloth; anything added to a bag there is confirmed by you in that site's own window.";
+  static GREETING = "Hello. I can zip pieces on and off this look, change a length or the legs, or turn a piece inside out to its second colour, such as “make these wide-leg trousers”; I can also design a new one from your words or photos, or make a piece in another of The Remnant Room's fabrics. If you allow it, I can ask The Remnant Room for deadstock cloth for the pieces you make; anything added to a bag there is confirmed by you in that site's own window.";
 
   /**
    * The confirmation dialog's words for each irreversible action. Name each button after
@@ -206,8 +206,8 @@ export class AssistantMount {
    */
   static reviewDetails(action, args) {
     // Every studio action can be undone on the page, so none is irreversible and none
-    // gets this dialog. A partner's write, such as adding a piece to a designer's bag or a
-    // cut to The Remnant Room's basket, opens in the partner's own window instead.
+    // gets this dialog. A partner's write, such as adding a cut to The Remnant Room's bag,
+    // opens in the partner's own window instead.
     return {};
   }
 

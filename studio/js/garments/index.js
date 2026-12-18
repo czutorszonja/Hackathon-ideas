@@ -19,7 +19,7 @@
 // has not read the design, so every feature of the cut counts as concept.
 // With no cut, the draft is byte for byte what it was before the design spec.
 //
-// Made-to-measure join band. The contract (designers' sites, standard.js bandFor): "its
+// Made-to-measure join band. The contract (the Fit Standard, standard.js bandFor): "its
 // joins keep the standard circumference of the band your measurements fall in", a band
 // top counting as inside the band. Which measurement counts depends on where the join is:
 //   skirt base and skirt lengths: the band your hip falls in (common.js madeToMeasureJoinBand),

@@ -1,5 +1,5 @@
-// (CU3 repair 2) The Pipacs sleeve cards (render-pieces.cjs: the crew top in the photo pose, yaw 0,
-// 156-76 cm, 800 x 1000, supersample 2) showed a light, skin-tinted vertical hairline 1-2 px wide and
+// (CU3 repair 2) The sleeve cards, in the card pose (9°): the crew top in the photo pose, yaw 0,
+// crop 156-76 cm, 800 x 1000, supersample 2, showed a light, skin-tinted vertical hairline 1-2 px wide and
 // 7-8 px long on the wearer-right front of the crew top's cap, just below the shoulder line, on Ink
 // and on Pearl (742365b; the live site, bb86c66, a 2-3 px dot in the same place). It was not a crack:
 // the cloth there is whole and 0.4-0.9 cm over the skin. The stills are drawn multisampled by a
@@ -61,7 +61,7 @@ async function studio() {
 }
 
 /**
- * The card picture of a wear (render-pieces.cjs's sleeve card: photo pose, yaw 0, 156-76 cm, 800 x
+ * The card picture of a wear (a sleeve card: photo pose, yaw 0, crop 156-76 cm, 800 x
  * 1000, supersample 2, self-lined, no teeth) and, in the box round the wearer-right front cap below
  * the shoulder line, the longest vertical run of pixels set apart from their row (9 px median) by more
  * than 4 levels of grey, in the direction the hairline went (lighter on Ink, darker on Pearl).
@@ -114,7 +114,7 @@ test("the figure's depth yields to the cloth by one pixel of its own slope (poly
 for (const [name, wear, sign] of [
   ["Ink crew + mini", [{ uid: "n-tee", face: "side2" }, { uid: "n-mini", face: "side1" }], 1],
   ["Pearl crew + mini", [{ uid: "n-tee", face: "side1" }, { uid: "n-mini", face: "side1" }], -1],
-  ["Ink crew + Pearl long sleeves + mini (the Pipacs long-sleeve card)", [{ uid: "n-tee", face: "side2" }, { uid: "n-sleeves", face: "side1" }, { uid: "n-mini", face: "side1" }], 1],
+  ["Ink crew + Pearl long sleeves + mini (the card pose (9°) long sleeve)", [{ uid: "n-tee", face: "side2" }, { uid: "n-sleeves", face: "side1" }, { uid: "n-mini", face: "side1" }], 1],
 ]) {
   test(`card pose, ${name}: no hairline down the wearer-right front cap (vertical run <= 3 px; 742365b 7-8, bb86c66 2-3)`, { skip, timeout: 240000 }, async () => {
     const { page, errors } = await studio();

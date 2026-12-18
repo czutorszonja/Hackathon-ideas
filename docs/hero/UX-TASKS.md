@@ -1,12 +1,19 @@
 # The redesign checked with real tasks (BRIEF-UX §7)
 
 Checked at 390 x 844 (phone: `isMobile`, touch) and 1440 x 900 in Chromium, from a fresh visit (a new
-browser context each time), on the C5 tree (C5A renders + C5B) and again on the CF tree, with the four sites at their local
-origins. Re-captured by CEA on the Capsule CF tree (`b374bde`, the judges' fixes) with the same
+browser context each time), on the C5 tree (C5A renders + C5B) and again on the CF tree, with the four sites (as they
+were then) at their local origins. Re-captured by CEA on the Capsule CF tree (`b374bde`, the judges' fixes) with the same
 scripts; every image under `docs/hero/{demo,screens,puzzle,ux}` is from that run. Scripts: `scripts/evidence/capsule-evidence.cjs` (tasks 3-5, keyboard, first screens),
 `scripts/evidence/capsule-route.cjs` (tasks 1-2, the whole demo), `scripts/evidence/sheets.cjs`
 (before / after pairs). The same flows are asserted in the test suite (`studio/tests/creator-browser`,
-`demo-route`, `view-browser`, `ux-kit`, the partner and Remnant Room tests).
+`demo-route`, `view-browser`, `ux-kit` and the Remnant Room tests).
+
+**Retirement (13 Dec 2026).** The partner shops SZUGAR × Pipacs and SZUGAR × Kavics were retired, so task 5
+(which reached a piece in a shop now retired; its arrival stills were removed) is now a Remnant Room
+task, and the before/after pairs no longer include a partner shop. The new task 5, the first
+screens and the pairs are re-captured on the two-site tree at the retirement's integration; until then
+the results below for task 5 are from a run of `capsule-evidence.cjs --only task5` on the retirement
+branch before integration (same checks, not committed as images).
 
 Results: **all six tasks pass at both sizes**, with no console or page error and no
 sideways scroll (`docs/hero/evidence/evidence.json`: task 3 `worn` after each step, task 4 and task 5
@@ -18,7 +25,7 @@ sideways scroll (`docs/hero/evidence/evidence.json`: task 3 `worn` after each st
 | 2 | Start the sample demo and change the outfit without a help section or measurements | Try the sample → shelf **Long sleeves → Attach** | The label changes to "Long-sleeve top + mini"; no measurement or help step on the way | `demo/nokey/03-long-sleeves-*.jpg` |
 | 3 | Attach a piece, reverse only that piece, remove it, the garment in view (was "the wrap"; the capsule has no wrap) | Shelf **Bell sleeves → Attach** → Pieces in this look **Bell sleeves → Reverse** → **Remove** | Bell-sleeve top + mini; only the sleeves turn Pearl → Ink (top and mini unchanged); Tee + mini again, the sleeves waiting under Can attach; the figure stays in view at both sizes | `ux/task3-{1-attach,2-reverse-only-sleeves,3-remove}-*.jpg` |
 | 4 | Find measurements and patterns from the creator, then return to the same look | **Fit to me** → **Back to the look** → **Make this look** → **Back to the look** | The measurement form and the pattern panel open as panels of Create; Back returns to the same pieces and faces | `ux/task4-{fit,make,back}-*.jpg` |
-| 5 | Reach a compatible designer piece and return to the Studio with the outfit intact | Select the crew top → **Find compatible pieces** → **Show pieces from the collective** → **See at Pipacs** (new tab) → **Back to my look** → **Back to the look** | Pipacs opens with "From your Studio look · made to measure" and Back to my look; Back closes the shop tab and the Studio still shows the same look | `ux/task5-{studio,pipacs-arrival,back}-*.jpg` |
+| 5 | Find the cloth for the look at The Remnant Room and return to the Studio with the outfit intact | **Make this look** → **Find cloth at The Remnant Room** (new tab) → the capsule's wool crepe card → close the shop tab → **Back to the look** | The shop opens on its fabrics; the Wool crepe card says what one face of each piece cuts (0.9 m: one crew top, …) and links back to the Studio; after the tab closes the Studio still shows Tee + mini (`sameLook: true`, `shopClosed: true`), no console error, no sideways scroll | `ux/task5-{studio,shop-arrival,back}-*.jpg` |
 | 6 | Find a fabric and its price in The Remnant Room without going through policy content | Open The Remnant Room | The first screen lists fabrics with prices (Wool crepe £28.00 / m, what each length cuts); no policy page on the way | `screens/remnant-room-first-*.jpg` |
 
 **Keyboard, focus and Back.** From the top of Studio Home, Tab reaches Skip to content, Studio, Create,
@@ -28,8 +35,8 @@ figure's controls, Pieces in this look) and Back from Fit to me are asserted in
 `studio/tests/creator-browser.test.mjs`; every panel has a **Back to the look** button and the browser
 Back returns to Create with the same look (task 4).
 
-**Before and after, same sizes** (BRIEF-UX: Studio homepage, creator, one designer shop, The Remnant
-Room): `ux/pairs/{studio-home,studio-create,pipacs,remnant-room}-{1440,390}.jpg`. Before = the wave-0
+**Before and after, same sizes** (BRIEF-UX: Studio homepage, creator and the shop, The Remnant Room;
+the designer shop pair went with the retired Pipacs site): `ux/pairs/{studio-home,studio-create,remnant-room}-{1440,390}.jpg`. Before = the wave-0
 screenshots of main (`docs/hero/before/`, 3 Dec 2026); after = the CF-tree screenshots.
 
 **The short demo's exact clicks:** `docs/hero/DEMO.md`. **What was removed, moved or renamed:**

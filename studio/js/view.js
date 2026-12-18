@@ -8,13 +8,14 @@
 // Compare) and the live garment name and counter above the figure (BUILD-CAPSULE §1.5).
 // The camera never moves on an assembly action: only the visitor's own shot buttons move it. Never moves focus on its own; a refused form puts focus on
 // the field to fix, a list it rebuilds keeps focus on the control that had it, and a
-// control the visitor pressed that goes away (a removed card, the collective's button)
+// control the visitor pressed that goes away (a removed card)
 // hands focus to the nearest sensible place.
 import { MODULES, KINDS } from "./garments/index.js";
 import * as S from "./standard.js";
-import { moduleName, optionsText, optionLabel, faceSpec, presetState, isDesignedPreset, _internals } from "./app.js";
+import { moduleName, optionsText, optionLabel, faceSpec, clothOf, presetState, isDesignedPreset, _internals } from "./app.js";
 import { SAMPLE_NOTES, COUNTER, APART, shownColour } from "./copy.js";
-import { pieceByUid, faceColour, lookById } from "./capsule.js";
+import { pieceByUid, faceColour } from "./capsule.js";
+import { FABRIC_OPTIONS } from "./fabric-options.js";
 import * as keep from "./keep.js";
 import { PiecesPanel, assemblyOf } from "./pieces-panel.js";
 import { DesignDock, keepWords } from "./design-dock.js";
@@ -22,44 +23,8 @@ import { LookCard } from "./look-card.js";
 import { OptionsStrip } from "./options-strip.js";
 import { LookbookView } from "./lookbook-view.js";
 import {
-  SITE, COLLECTIVE, FACE_COLOURS, SIDE1_PRINTS, PRINT_NAMES, STARTER_MEASUREMENTS, PRESETS,
+  SITE, FACE_COLOURS, SIDE1_PRINTS, PRINT_NAMES, STARTER_MEASUREMENTS, PRESETS,
 } from "./config.js";
-
-/**
- * A partner link (UX-PLAN §4.3, BUILD C8): `<partner>/?from=studio&band=<A-F|MTM>&kind=<kind>&back=<studio
- * URL>#pieces`, or `#bag=<piece>:<band>:1` for "Add to … bag". back is the Studio's own origin and path
- * plus "#create" (with ?look=<id> for a ready-made look).
- */
-export function partnerLink(partnerUrl, { band, kind, back, bag = null } = {}) {
-  const u = new URL(partnerUrl);
-  u.search = "";
-  u.searchParams.set("from", "studio");
-  u.searchParams.set("band", /^[A-F]$/.test(String(band)) ? String(band) : "MTM");
-  if (kind) u.searchParams.set("kind", kind);
-  if (back) u.searchParams.set("back", back);
-  u.hash = bag ? `bag=${encodeURIComponent(bag.piece)}:${/^[A-F]$/.test(String(band)) ? band : "MTM"}:1` : "pieces";
-  return u.href;
-}
-
-/**
- * The ready-made look a partner link's way back names: presetInUse, but a capsule look only while
- * every piece still shows the face the look shows (a reversed piece is the visitor's own work, kept
- * in this tab, and coming back must not undo it). null when the outfit is not a look as it was.
- */
-export function backLook(modules, presets) {
-  const id = presetInUse(modules, presets);
-  const look = id ? lookById(id) : null;
-  if (!look) return id;
-  const same = look.wear.length === modules.length
-    && look.wear.every((w, i) => (modules[i].pieceId || modules[i].uid || w.uid) === w.uid && (modules[i].faceOut || "side1") === (w.face || "side1"));
-  return same ? id : null;
-}
-
-/** The Studio's return address for partner links: origin + path + "#create" (plus ?look=<id>). */
-export function studioBack(loc, lookId = null) {
-  const q = lookId ? `?look=${encodeURIComponent(lookId)}` : "";
-  return `${loc.origin}${loc.pathname}${q}#create`;
-}
 
 /**
  * True once the workspace has a result (BUILD 2C step 10): the prepared example, a designed look, or
@@ -77,12 +42,12 @@ const FORM_KEYS = ["bust", "waist", "hip", "hipDepth", "height", "upperArm", "th
 const SCAN_FIGURES = ["height", "bust", "waist", "hip", "hipDepth", "upperArm", "thigh", "shoulder", "backLength", "armLength", "bodyRise"];
 const IN = 2.54;
 const round1 = (n) => Math.round(n * 10) / 10;
+/** Pound amounts: whole pounds as they are, else two decimals ("28", "8.50"). */
+const money = (n) => (Number.isInteger(n) ? String(n) : n.toFixed(2));
 const fmt = (n) => `${round1(n)} cm`;
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 const STATUS_WORDS = { fits: "Fits", loose: "Loose", tight: "Tight", wontfit: "Won’t fit" };
-/** A designer as the page names it: "Pipacs", not the network's "SZUGAR × Pipacs". */
-const brandless = (name) => String(name || "").replace(/^SZUGAR × /, "");
 /** The fit summary's words for a piece that doesn't fit: "Crew top may be loose." */
 const MAY_BE = { loose: "may be loose", tight: "may be tight", wontfit: "won’t fit" };
 const NEW_TAB = "(opens in a new tab)";
@@ -120,8 +85,6 @@ const OPTIONAL_KEYS = ["upperArm", "thigh", "backLength", "armLength"];
 const CLOTH_COLOURS = ["black", "pearl", "caramel", "oxblood"];
 const CLOTH_PRINTS = ["plain"];
 const MATTE_REVERSE = "Colour view: Clay shows every piece in one grey, so the second face would not show.";
-// pieces shown per designer before "More from …"
-const COLLECTIVE_FIRST = 3;
 // the ready-made outfits' button words (config.js keeps the full labels the assistant reads)
 const PRESET_SHORT = { "cargo-set": "Cargo set", "column": "Column maxi", "wide-legs": "Wide legs" };
 /**
@@ -154,12 +117,12 @@ export function presetInUse(modules, presets) {
       const exp = presetModules(x);
       return !!exp && exp.length === modules.length && exp.every((e, i) => {
         const mod = modules[i];
-        return !mod.source && mod.kind === e.kind && JSON.stringify(mod.cut || null) === JSON.stringify(e.cut || null) && (mod.drape || "medium") === (e.drape || "medium");
+        return mod.kind === e.kind && JSON.stringify(mod.cut || null) === JSON.stringify(e.cut || null) && (mod.drape || "medium") === (e.drape || "medium");
       });
     }
     return x.modules.length === modules.length && x.modules.every((m, i) => {
       const mod = modules[i];
-      return !mod.source && !mod.cut && mod.kind === m.kind && same(mod.options || {}, { ...MODULES[m.kind].defaults, ...m.options });
+      return !mod.cut && mod.kind === m.kind && same(mod.options || {}, { ...MODULES[m.kind].defaults, ...m.options });
     });
   });
   return p ? p.id : null;
@@ -215,8 +178,8 @@ export class PageView {
     this.scanModule = null;
     this.patternIndex = null;
     this.layoutIndex = 0;
-    this.collectiveKind = "all";
-    this.collectiveOpen = new Set(); // designers whose "More from …" the visitor opened
+    this.clothTarget = "all"; // the Cloth control's piece: "all", or a piece's uid
+    this.clothSelSeen = undefined; // the page's selected piece as the Cloth control last followed it
     this.keys = {};
     this.marked = new Map();
   }
@@ -271,7 +234,6 @@ export class PageView {
     this.page.onChange(() => { this.render(); this.saveSoon(); this.settleTitleSoon(); });
     this.render();
     this.lazyPreview();
-    this.bindCollectiveStart();
     void asked;
   }
 
@@ -831,8 +793,11 @@ export class PageView {
       this.outfitMsg($("#add-msg"), r.ok ? `Added: ${moduleName(kindSel.value, options).toLowerCase()}.` : r.reason, r.ok ? "ok" : "bad");
     });
 
-    // studio cloth: the page offers the capsule's matte crepe colours (Ink, Pearl, Camel, Oxblood),
-    // plain on both sides; the assistant and saved looks may still name any palette id or print
+    // Cloth, for every piece or the one chosen under For (it follows the piece selected in Pieces):
+    // the capsule's matte crepe colours as swatches (Ink, Pearl, Camel, Oxblood), and Other fabrics,
+    // any fabric The Remnant Room stocks, fabric then colour (one grouped list per side; a colour
+    // with none left says "on request" and can still be chosen). The assistant and saved looks may
+    // still name any palette id or print.
     const clothForm = $("#cloth-form");
     const printSel = $("#cloth-print");
     for (const p of SIDE1_PRINTS.filter((x) => CLOTH_PRINTS.includes(x))) printSel.append(el("option", { value: p, text: PRINT_NAMES[p] ?? "Plain" }));
@@ -844,123 +809,74 @@ export class PageView {
         box.append(el("button", { type: "button", class: "swatch", style: `background:${c.hex}`, title: name, "aria-label": `${side === "side1" ? "Side 1" : "Side 2"}: ${name}`, dataset: { colour: c.id, side } }));
       }
     }
+    for (const side of ["side1", "side2"]) {
+      const sel = $(`#cloth-fabric-${side}`);
+      sel.append(el("option", { value: "", text: "Choose a fabric" }));
+      for (const f of FABRIC_OPTIONS) {
+        sel.append(el("optgroup", { label: `${f.name} · £${money(f.pricePerMetre)}/m` },
+          f.colours.map((c) => el("option", { value: `${f.id}:${c.id}`, text: c.inStock ? `${c.name} ${f.name.toLowerCase()}` : `${c.name} ${f.name.toLowerCase()} (on request)` }))));
+      }
+    }
     clothForm.addEventListener("click", (e) => {
       const b = e.target.closest(".swatch");
       if (!b) return;
-      this.page.setFaces(null, { [b.dataset.side]: { colour: b.dataset.colour } });
+      this.setCloth({ [b.dataset.side]: { colour: b.dataset.colour } });
     });
-    printSel.addEventListener("change", () => this.page.setFaces(null, { side1: { print: printSel.value } }));
+    clothForm.addEventListener("change", (e) => {
+      const t = e.target;
+      if (t.id === "cloth-piece") { this.clothTarget = t.value; this.setMsg($("#cloth-msg"), ""); this.render(); return; }
+      if (!t.dataset || !t.dataset.side || !t.value) return;
+      const [fabric, colour] = t.value.split(":");
+      this.setCloth({ [t.dataset.side]: { fabric, colour } });
+    });
+    printSel.addEventListener("change", () => this.setCloth({ side1: { print: printSel.value } }));
     clothForm.addEventListener("submit", (e) => e.preventDefault());
 
     // Pieces in this look: pieces-panel.js (select, Attach, Swap, Reverse, Remove, edits, Undo, Save look)
-
-    // collective
-    const filter = $("#collective-kind");
-    filter.append(el("option", { value: "all", text: "Every kind" }), ...KINDS.map((k) => el("option", { value: k, text: MODULES[k].label })));
-    filter.addEventListener("change", () => { this.collectiveKind = filter.value; this.keys["collective-grid"] = null; this.render(); });
-    $("#collective-grid").addEventListener("click", (e) => {
-      const add = e.target.closest("[data-add-piece]");
-      if (add) {
-        const r = this.page.addModule({ source: { designer: add.dataset.designer, pieceId: add.dataset.addPiece } });
-        this.outfitMsg($("#collective-msg"), r.ok ? `Added ${add.dataset.name} to your outfit. It is drafted with the designer's cloth; see it on you below.` : r.reason, r.ok ? "ok" : "bad");
-        return;
-      }
-      const retry = e.target.closest("[data-retry]");
-      if (retry) this.loadCollective([COLLECTIVE.find((d) => d.id === retry.dataset.retry)]);
-    });
-    // "More from …" stays open across redraws (a new fit, a filter change)
-    $("#collective-grid").addEventListener("toggle", (e) => {
-      const d = e.target;
-      if (!d.matches || !d.matches("details.piece-more")) return;
-      if (d.open) this.collectiveOpen.add(d.dataset.designer); else this.collectiveOpen.delete(d.dataset.designer);
-    }, true);
   }
 
-  // ----- the collective's catalogues -----
-  /**
-   * The page contacts the designers' sites only when the visitor asks to see their pieces
-   * (no request reaches a partner site on page load, so nothing happens behind the
-   * visitor's back and the agent consent cards stay the only other way in).
-   */
-  bindCollectiveStart() {
-    $("#collective-grid").addEventListener("click", (e) => {
-      if (!e.target.closest("[data-load-collective]")) return;
-      this.loadCollective();
-    });
+  // ----- cloth -----
+  /** The outfit index the Cloth control is for, or null for every piece. */
+  clothIndex() {
+    if (this.clothTarget === "all") return null;
+    const i = this.page.modules.findIndex((m) => m.uid === this.clothTarget);
+    return i >= 0 ? i : null;
   }
 
-  /**
-   * Ask designers for their catalogues. The button the visitor pressed gives way to the
-   * designers' panels, so focus goes to the section's heading; once every designer has
-   * answered (or not), one polite message says what came back.
-   */
-  async loadCollective(designers = COLLECTIVE) {
-    this.setMsg($("#collective-msg"), "");
-    const asked = designers.map((d) => this.loadDesigner(d));
-    const heading = $("#collective-h");
-    heading.tabIndex = -1;
-    heading.focus();
-    await Promise.allSettled(asked);
-    const st = this.page.getState();
-    // the message is the collective's: after trying one designer again it still names every
-    // designer, so one designer's answer never hides the others'
-    const said = COLLECTIVE.map((d) => {
-      const c = st.collective.find((x) => x.id === d.id);
-      if (c && c.status === "loading") return `${brandless(d.name)} is still being asked.`;
-      if (!c || c.status !== "ready") return `${brandless(d.name)} didn't answer just now.`;
-      const n = c.piecesInYourFit.length;
-      return `${brandless(d.name)}: ${n ? `${n} piece${n > 1 ? "s" : ""}` : "nothing"} in your fit.`;
-    });
-    this.setMsg($("#collective-msg"), said.join(" "));
-    this.collectiveSaidFor = this.keys["collective-grid"];
+  /** Change the cloth of the Cloth control's piece (or every piece); the status line says a refusal or an "on request". */
+  setCloth(faces) {
+    const page = this.page;
+    const r = typeof page.setCloth === "function" ? page.setCloth(this.clothIndex(), faces) : page.setFaces(this.clothIndex(), faces);
+    this.setMsg($("#cloth-msg"), !r || !r.ok ? (r && r.reason) || "That didn't work." : r.onRequest || "", r && r.ok ? "ok" : "bad");
+    if (!r || !r.ok) this.render();
+    return r;
   }
 
-  /**
-   * Read a designer's public catalogue: through its action bridge (search_pieces, shared
-   * with every site), the way agents read it, or else its catalogue.json. Offline is fine:
-   * the panel says so and the rest of the studio works.
-   */
-  async loadDesigner(d) {
-    this.page.collectiveLoading(d.id);
-    // One quiet request first: the designer's icon loads only from a site that is up. A
-    // refused connection or an error page (from a proxy or host) fails it at once, so
-    // the panel says "offline" without waiting 10 s for the bridge's handshake.
-    const reachable = await new Promise((resolve) => {
-      const img = new Image();
-      const done = (ok) => { clearTimeout(timer); img.onload = img.onerror = null; resolve(ok); };
-      const timer = setTimeout(() => done(false), 6000);
-      img.onload = () => done(true);
-      img.onerror = () => done(false);
-      img.src = new URL(`brand/favicon.png?probe=${Date.now()}`, d.url).href;
-    });
-    if (!reachable) { this.page.collectiveFailed(d.id, "it may be offline"); return; }
-    const first = await this.viaBridge(d).then((data) => ({ data }), () => ({ failed: true }));
-    if (first.data) { this.page.receiveCatalogue(d.id, first.data, "bridge"); return; }
-    try {
-      const ctl = new AbortController();
-      const timer = setTimeout(() => ctl.abort(), 8000);
-      const res = await fetch(new URL("catalogue.json", d.url), { signal: ctl.signal, cache: "no-store" });
-      clearTimeout(timer);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      this.page.receiveCatalogue(d.id, await res.json(), "catalogue.json");
-    } catch {
-      this.page.collectiveFailed(d.id, "it may be offline");
+  renderCloth(st) {
+    // the control follows the piece selected in Pieces; a piece that left the outfit leaves it on every piece
+    const mods = st.outfit.modules;
+    const selIdx = st.selection && Number.isInteger(st.selection.pieceIndex) ? st.selection.pieceIndex : null;
+    const selUid = selIdx != null && mods[selIdx] ? mods[selIdx].uid : null;
+    if (selUid !== this.clothSelSeen) { this.clothSelSeen = selUid; if (selUid) this.clothTarget = selUid; }
+    if (this.clothTarget !== "all" && !mods.some((m) => m.uid === this.clothTarget)) this.clothTarget = "all";
+    const pieceSel = $("#cloth-piece");
+    this.rebuild(pieceSel, JSON.stringify(mods.map((m) => [m.uid, m.name])), () => [
+      el("option", { value: "all", text: "Every piece" }),
+      ...mods.map((m) => el("option", { value: m.uid, text: m.name })),
+    ]);
+    this.setValue(pieceSel, this.clothTarget);
+    const i = this.clothIndex();
+    const ch = i == null ? st.faces.studioCloth.choice : (this.page.modules[i].faces || st.faces.studioCloth.choice);
+    this.setValue($("#cloth-print"), ch.side1.print || "plain");
+    for (const b of $$("#cloth-form .swatch")) b.setAttribute("aria-pressed", String(typeof ch[b.dataset.side].fabric !== "string" && ch[b.dataset.side].colour === b.dataset.colour));
+    const spec = { side1: faceSpec(ch.side1, "side1"), side2: faceSpec(ch.side2, "side2") };
+    for (const side of ["side1", "side2"]) {
+      const c = clothOf(ch[side], side);
+      this.setValue($(`#cloth-fabric-${side}`), c ? `${c.fabric}:${c.colour}` : "");
     }
-  }
-
-  async viaBridge(d) {
-    const { ActionBridgeClient } = await import("../runtime/action-transport.js");
-    const client = new ActionBridgeClient(new URL("bridge/action-bridge.html", d.url).href, d.name);
-    try {
-      await client.connect(false);
-      const catalog = await client.request("catalog");
-      if (!Array.isArray(catalog) || !catalog.some((a) => a.name === "search_pieces")) throw new Error("no search_pieces");
-      const result = await client.request("execute", { name: "search_pieces", args: {}, requestId: `szugar-studio-${d.id}-${Date.now()}` });
-      if (!result || !Array.isArray(result.pieces)) throw new Error("bad result");
-      return result;
-    } finally {
-      client.dispose();
-    }
+    const named = (side) => `${shownColour(spec[side].name)}${spec[side].onRequest ? " (on request)" : ""}`;
+    $("#cloth-names").textContent = `${i == null ? "Every piece" : mods[i].name}. Side 1: ${named("side1")}. Side 2: ${named("side2")}.`;
+    $("#cloth-preview").replaceChildren(faceDots(spec));
   }
 
   // ----- preview -----
@@ -1732,9 +1648,8 @@ export class PageView {
   renderStatic() {
     const etsy = $("#etsy-line");
     if (SITE.patternShopUrl) etsy.append("Prefer a ready-printed pattern? ", outLink(SITE.patternShopUrl, SITE.patternShopLabel));
-    const links = $("#collective-links");
-    links.append(...COLLECTIVE.flatMap((d, i) => [i ? ", " : "", outLink(d.url, brandless(d.name))]), " and ",
-      outLink(SITE.fabricShopUrl, SITE.fabricShopName));
+    // the cloth for the pieces you make: The Remnant Room, the Studio's one partner site
+    if (SITE.fabricShopUrl) $("#cloth-links").append(outLink(SITE.fabricShopUrl, SITE.fabricShopName));
     // band strip in the fit card
     $("#band-strip").append(...S.FIT_BANDS.map((b) => el("li", { dataset: { band: b.id } }, el("b", { text: b.id }), el("span", { text: b.uk }))));
     const bandSel = $("#fit-band");
@@ -1753,7 +1668,6 @@ export class PageView {
     this.renderFit(st);
     this.renderScan(st);
     this.renderOutfit(st);
-    this.renderCollective(st);
     this.renderPreviewPanel(st);
     this.renderPreview();
     this.renderPatterns(st);
@@ -1954,12 +1868,7 @@ export class PageView {
     this.renderHotspot(st);
     this.renderTools();
     this.renderStageLabel(st);
-    // studio cloth
-    const ch = st.faces.studioCloth.choice;
-    this.setValue($("#cloth-print"), ch.side1.print);
-    for (const b of $$("#cloth-form .swatch")) b.setAttribute("aria-pressed", String(ch[b.dataset.side].colour === b.dataset.colour));
-    $("#cloth-names").textContent = `Side 1: ${shownColour(st.faces.studioCloth.side1)}. Side 2: ${shownColour(st.faces.studioCloth.side2)}.`;
-    $("#cloth-preview").replaceChildren(faceDots({ side1: faceSpec(ch.side1, "side1"), side2: faceSpec(ch.side2, "side2") }));
+    this.renderCloth(st);
   }
 
   /** True once the workspace has something to show for the visitor's work (see hasResult). */
@@ -1984,67 +1893,6 @@ export class PageView {
     const c = ext && ext.joins.find((x) => x.join === j.join);
     if (!j.ok) return j.says;
     return `${words}: ${c ? Math.round(c.circumferenceCm) : "?"} cm, band ${ext ? ext.band : "?"} ✓`.replace(" ✓", "");
-  }
-
-  renderCollective(st) {
-    const grid = $("#collective-grid");
-    const groups = st.fit.groups;
-    const key = JSON.stringify([st.collective, st.fit.mode, Object.values(groups).map((g) => g.band), this.collectiveKind]);
-    // the count said once the catalogues came back goes stale when the fit changes
-    if (this.collectiveSaidFor && this.collectiveSaidFor !== key) { this.collectiveSaidFor = null; if (!this.msgOutfit || !this.msgOutfit["collective-msg"]) this.setMsg($("#collective-msg"), ""); }
-    $("#collective-kind").closest("label").hidden = st.collective.every((d) => d.status === "idle");
-    if (st.collective.every((d) => d.status === "idle")) {
-      this.rebuild(grid, key, () => el("div", { class: "collective-start" },
-        el("button", { type: "button", class: "btn ghost", dataset: { loadCollective: "1", fk: "load-collective" }, text: "Show pieces from the collective" }),
-        el("p", { class: "hint" }, "Reads the public catalogues of ", ...COLLECTIVE.flatMap((d, i) => [i ? " and " : "", brandless(d.name)]), ". Nothing about you is sent.")));
-      return;
-    }
-    this.rebuild(grid, key, () => st.collective.map((d) => {
-      const c = this.page.collective[d.id];
-      const head = el("header", { class: "designer-head" },
-        el("h3", {}, outLink(d.url, brandless(d.name))),
-        el("p", { class: "hint", text: `${d.look}. A fictional designer for this demo.` }));
-      let body;
-      if (d.status === "loading" || d.status === "idle") body = el("p", { class: "form-msg", text: `Asking ${brandless(d.name)} for its catalogue…` });
-      else if (d.status === "failed") {
-        body = el("div", { class: "offline" }, el("p", { text: `${brandless(d.name)} didn't answer just now (${d.reason}). The rest of the studio works without it.` }),
-          el("button", { type: "button", class: "btn ghost small", dataset: { retry: d.id, fk: `retry-${d.id}` }, text: "Try again" }));
-      } else {
-        const pieces = d.piecesInYourFit.filter((p) => this.collectiveKind === "all" || p.kind === this.collectiveKind);
-        const hidden = c.pieces.filter((p) => this.collectiveKind === "all" || p.kind === this.collectiveKind).length - pieces.length;
-        const short = brandless(d.name);
-        const card = (p) => {
-          const full = c.pieces.find((x) => x.id === p.pieceId);
-          const offer = p.yourBand && p.yourBand.stock > 0
-            ? `Band ${p.yourBand.band} · £${p.yourBand.priceGBP} · ${p.yourBand.stock} in stock`
-            : `Made to measure · £${p.madeToMeasure.priceGBP}${p.madeToMeasure.weeks ? ` · about ${p.madeToMeasure.weeks} weeks` : ""}`;
-          const size = p.yourBand && p.yourBand.stock > 0 ? p.yourBand.band : "MTM";
-          const back = studioBack(location, backLook(this.page.modules, this.page.presets));
-          return el("li", { class: "piece" },
-            faceDots(full.faces),
-            el("div", { class: "piece-text" },
-              el("h4", { text: p.name }),
-              el("p", { class: "piece-kind", text: `${MODULES[p.kind].label}${optionsText(p.kind, p.options) ? ` · ${optionsText(p.kind, p.options)}` : ""}` }),
-              el("p", { class: "piece-faces", text: `${p.faces.side1} / ${p.faces.side2}` }),
-              el("p", { class: "piece-offer", text: offer })),
-            el("div", { class: "piece-actions" },
-              el("button", { type: "button", class: "btn small ghost", dataset: { addPiece: p.pieceId, designer: d.id, name: p.name, fk: `add-${p.pieceId}` }, text: "Try it on" }),
-              outLink(partnerLink(d.url, { band: size, kind: p.kind, back }), `See at ${short}`, { class: "small-link" }),
-              outLink(partnerLink(d.url, { band: size, kind: p.kind, back, bag: { piece: p.pieceId } }), `Add to ${short} bag`, { class: "small-link" })));
-        };
-        // the first few in view; the rest one tap away, so a phone screen is not all buttons
-        const first = pieces.slice(0, COLLECTIVE_FIRST);
-        const rest = pieces.slice(COLLECTIVE_FIRST);
-        const more = rest.length ? el("details", { class: "more piece-more", open: this.collectiveOpen.has(d.id), dataset: { designer: d.id } },
-          el("summary", { class: "more__sum" }, el("span", { class: "more__line", text: `More from ${short} (${rest.length})` }), el("span", { class: "more__hint", "aria-hidden": "true" })),
-          el("ul", { class: "piece-list" }, rest.map(card))) : null;
-        body = el("div", {},
-          pieces.length ? el("ul", { class: "piece-list" }, first.map(card)) : el("p", { text: `Nothing of this kind from ${brandless(d.name)} in your fit right now.` }),
-          more,
-          hidden > 0 ? el("p", { class: "hint", text: `${hidden} other piece${hidden > 1 ? "s are" : " is"} not in stock in your band; every piece can also be made to measure at ${brandless(d.name)}.` }) : null);
-      }
-      return el("section", { class: "designer", "aria-label": brandless(d.name) }, head, body);
-    }));
   }
 
   renderPreviewPanel(st) {
@@ -2148,9 +1996,7 @@ export class PageView {
     const has = make.length > 0;
     for (const b of [$("#dl-svg"), $("#print-tiles")]) b.disabled = !has;
     $("#pattern-empty").hidden = has;
-    $("#pattern-empty").textContent = st.outfit.empty
-      ? "No pieces yet, so there is no pattern. Describe a look or try a sample brief."
-      : "Every piece in this outfit comes from the collective, so there is no pattern to print. Add a studio piece to make your own.";
+    $("#pattern-empty").textContent = "No pieces yet, so there is no pattern. Describe a look or try a sample brief.";
     const view = $("#pattern-view");
     const dk = this.draftsKey();
     this.rebuild(view, `${dk}:${this.patternIndex}`, () => {
@@ -2178,7 +2024,7 @@ export class PageView {
         ? el("li", { class: "warn" }, el("b", { text: "Cloth" }), ` — ${st.fabric.problem}`)
         : el("li", {}, el("b", { text: `${st.fabric.side1Metres} m side 1 + ${st.fabric.side2Metres} m side 2` }), ` — ${st.fabric.widthCm} cm wide (see Fabric)`),
       ...st.diyKit.map((k) => el("li", {}, el("b", { text: k.item }), ` — ${k.why}`)),
-    ] : el("li", { text: st.outfit.empty ? "Nothing to make yet: your outfit is empty." : "Nothing to make: every piece in this outfit comes from the collective." }));
+    ] : el("li", { text: "Nothing to make yet: your outfit is empty." }));
   }
 
   renderFabric(st) {
@@ -2189,7 +2035,7 @@ export class PageView {
     $("#f-directional").checked = f.directional;
     const fab = this.page.derived && this.page.derived.fabric;
     const faces = $("#fabric-faces");
-    this.rebuild(faces, JSON.stringify([f.perFace, f.side1Metres, f.fromTheCollective, f.problem]), () => {
+    this.rebuild(faces, JSON.stringify([f.perFace, f.side1Metres, f.problem]), () => {
       if (!fab) return el("p", { text: "Add a piece to see how much cloth it needs." });
       if (fab.ok === false) return el("p", { class: "note warn", text: `${fab.problem} The metres and the cutting layout show once every piece fits the cloth.` });
       if (fab.none) return el("p", { text: fab.notes[0] });
@@ -2198,11 +2044,11 @@ export class PageView {
           faceDots({ side1: x, side2: x }, x.name),
           el("div", {},
             el("p", { class: "face-side", text: x.side === "side1" ? "Side\u00a01" : "Side\u00a02" }),
-            el("p", { class: "face-name", text: shownColour(x.name) }),
+            el("p", { class: "face-name", text: `${shownColour(x.name)}${x.fabric && x.fabric.onRequest ? " (on request)" : ""}` }),
             fab.faces.filter((y) => y.side === x.side).length > 1 ? el("p", { class: "hint", text: x.pieces.join(", ") }) : null),
           el("span", { class: "big", text: `${x.metres.toFixed(1)} m` }))),
         el("p", { class: "fabric-total" }, el("b", { text: `${f.totalMetres.toFixed(1)} m in all` }), ` of ${f.widthCm} cm wide cloth${f.directional ? ", side 1 laid one way" : ""}.`),
-        f.fromTheCollective.length ? el("p", { class: "hint", text: `Not counted: ${f.fromTheCollective.join("; ")} — made by the designer in their own cloth.` }) : null,
+        f.totalPriceGBP != null ? el("p", { class: "hint fabric-price", text: `About £${f.totalPriceGBP.toFixed(2)} at ${SITE.fabricShopName}'s prices${f.perFace.some((x) => x.onRequest) ? "; a colour marked on request is out of stock there, so ask first" : ""}.` }) : null,
       ];
     });
     // the totals are said once, in the fabric form's message, when the visitor changes the
@@ -2257,14 +2103,14 @@ function clothList(faces) {
   const side1 = faces.filter((x) => x.side === "side1");
   const side2 = faces.filter((x) => x.side === "side2");
   const m = (x) => `${x.metres.toFixed(1)} m`;
-  const items = [...side1.map((x) => `${m(x)} of ${shownColour(x.name)} (side 1)`), ...side2.map((x) => `${m(x)} of ${shownColour(x.name)} (side 2)`)];
+  const of = (x, side) => `${m(x)} of ${shownColour(x.name)} (side ${side}${x.fabric && x.fabric.onRequest ? ", on request" : ""})`;
+  const items = [...side1.map((x) => of(x, 1)), ...side2.map((x) => of(x, 2))];
   return items.length > 1 ? `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}` : items[0];
 }
 
-/** A piece's name for a list, with who makes it, so two pieces of one kind can be told apart. */
+/** A piece's name for a list: "midi length (studio pattern)". */
 function keptName(m) {
-  const by = m.madeBy && typeof m.madeBy === "object" ? `${m.madeBy.pieceName || m.name} by ${brandless(m.madeBy.designerName)}` : `${m.name.toLowerCase()} (studio pattern)`;
-  return by;
+  return `${m.name.toLowerCase()} (studio pattern)`;
 }
 
 /** A fit message without its "Piece name:" prefix, as a sentence. */

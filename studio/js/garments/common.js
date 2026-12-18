@@ -238,7 +238,7 @@ export function prepareBody(measurements, required) {
  * The band whose joins a made-to-measure LOWER-body module uses: the band your
  * hip falls in, by the Fit Standard's own rule (bandFor: the smallest band whose
  * top covers it, so a hip exactly at a band top is in that band). This is the
- * contract the designers' sites state: "its joins keep the standard circumference
+ * contract the Fit Standard states: "its joins keep the standard circumference
  * of the band your measurements fall in". Only the hip counts, since the
  * skirt-length and trouser-leg joins hang from it; a band picked by the waist
  * would make the base flare or the legs balloon. The join is sized for the top
@@ -255,7 +255,7 @@ export function madeToMeasureJoinBand(hipGirth, opts = {}) {
   const hip = hipGirth - S.ADJUST_RANGE_CM / 2;
   const F = S.FIT_BANDS[S.FIT_BANDS.length - 1];
   if (hip > F.hip[1] + 1e-9) {
-    return refuse('hip', `Your hip (${fmt(hip)} cm) is beyond band F (hip up to ${F.hip[1]} cm), the largest band whose join sizes the SZUGAR Fit Standard defines so far. A made-to-measure base this size would not zip onto the collective's skirt lengths or trouser legs yet, so it is not offered; it would need a one-off piece, which the studio can't draft yet.`);
+    return refuse('hip', `Your hip (${fmt(hip)} cm) is beyond band F (hip up to ${F.hip[1]} cm), the largest band whose join sizes the SZUGAR Fit Standard defines so far. A made-to-measure base this size would not zip onto the capsule's skirt lengths or trouser legs yet, so it is not offered; it would need a one-off piece, which the studio can't draft yet.`);
   }
   let i = Math.max(0, S.FIT_BANDS.findIndex((b) => hip <= b.hip[1] + 1e-9));
   const thighBand = { moved: false };
@@ -316,13 +316,13 @@ export function resolveFit(fit, m, keys, opts = {}) {
     if (opts.joinBand) bf = opts.joinBand(girths, m);
     else {
       bf = S.bandFor(girths);
-      if (!bf.ok) bf = refuse('fit', `Your made-to-measure girths are larger than band F, the largest band whose join sizes the SZUGAR Fit Standard defines so far, so a made-to-measure piece would not join the collective's modules yet.`);
+      if (!bf.ok) bf = refuse('fit', `Your made-to-measure girths are larger than band F, the largest band whose join sizes the SZUGAR Fit Standard defines so far, so a made-to-measure piece would not join the capsule's other pieces yet.`);
     }
     if (!bf.ok) return bf;
     let n = `Made to measure: drafted at your ${keys.join(' and ')} + ${S.ADJUST_RANGE_CM / 2} cm (${keys.map((k) => `${k} ${fmt(girths[k])}`).join(', ')} cm).`;
     if (adjustable.length) n += ` Worn at the middle adjuster setting, the ${adjustable.join(' and ')} ${adjustable.length === 1 ? 'lets' : 'let'} out or ${adjustable.length === 1 ? 'takes' : 'take'} in ${S.ADJUST_RANGE_CM / 2} cm.`;
     if (fixed.length) n += ` The ${fixed.join(' and ')} ${fixed.length === 1 ? 'is' : 'are'} not adjustable; the extra ${S.ADJUST_RANGE_CM / 2} cm there is room to grow.`;
-    n += ` Its joins use band ${bf.band} sizes${opts.joinBasis ? ` (${bf.movedForThigh && opts.joinBasisThigh ? opts.joinBasisThigh : opts.joinBasis})` : ''}, so collective pieces still zip on.`;
+    n += ` Its joins use band ${bf.band} sizes${opts.joinBasis ? ` (${bf.movedForThigh && opts.joinBasisThigh ? opts.joinBasisThigh : opts.joinBasis})` : ''}, so the capsule's other pieces still zip on.`;
     notes.push(n);
     return { ok: true, mode: 'measure', band: bf.band, girths, notes, warnings, joinMovedForThigh: !!bf.movedForThigh };
   }

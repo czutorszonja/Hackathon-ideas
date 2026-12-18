@@ -3,14 +3,16 @@
 **What it shows.** Twelve reversible everyday pieces in matte wool crepe zip and snap into 47 garments.
 The judges see one figure change garment by garment: sleeves zip on, a length zips on, two pieces turn
 inside out into a dress, the pieces come apart to show the zips, the assistant swaps the skirt for
-trousers and then gives them a new shape, and the look is saved and reopened.
+trousers and then gives them a new shape, and the look is saved and reopened. Then, with a key, one
+question crosses to the second site: the assistant asks The Remnant Room for the look's crepe after
+the visitor allows it on a card.
 
-- **Where:** the Studio preview `https://feature-hero-puzzleware.szugar-studio.pages.dev/` (partners:
-  the same alias on `szugar-pipacs`, `szugar-kavics`, `szugar-remnant-room`), or locally
-  `http://127.0.0.1:8080/` after `bash scratch/servers/start.sh`.
-- **Branch / commit:** `feature/hero-puzzleware`. The evidence below was captured by CEA on the
-  Capsule CF tree (`b374bde`: the judges' garment and copy fixes); the integrator's wave CE commit is
-  the one to quote.
+- **Where:** the Studio preview `https://feature-hero-puzzleware.szugar-studio.pages.dev/` (its
+  partner: the same alias on `szugar-remnant-room`), or locally `http://127.0.0.1:8080/` after
+  `bash scratch/servers/start.sh`.
+- **Branch / commit:** `feature/hero-puzzleware`. The evidence below was captured on the merged
+  two-site tree of the retirement of Pipacs and Kavics (18 Dec 2026); the integration commit "Retire
+  Pipacs and Kavics: two sites (Studio + The Remnant Room)" is the one to quote.
 - **No AI key is needed.** Without a provider the two assistant beats are answered by the prepared
   example (`studio/samples/capsule-walkthrough.json`) through the same site actions the assistant
   uses; its replies begin "Without an AI key:" and the look's status reads "Sample look · no AI key
@@ -34,12 +36,15 @@ phone (on a phone the shelf and the pieces sit under the figure: scroll down to 
 | 0:55-1:12 | Ask | Type **Make these wide-leg trousers.** (no key: `make these wide-leg trousers`). | First the slim legs come off (**Long-sleeve playsuit**), then the wide legs zip on: **Long-sleeve wide-leg jumpsuit**. Reply: "Same shorts, new legs: I unzipped the slim ankle legs and zipped on the wide legs." | "Take off a length, zip on a new shape." |
 | 1:12-1:22 | Create | **Save look** (under Pieces in this look). To give it the name Weekend, type `save it as Weekend` in Describe a change instead. | The look is saved in this browser | "Save it." |
 | 1:22-1:30 | Your looks | **Your looks** (beside the look name), then the saved look. | The same four pieces and faces return: **Long-sleeve wide-leg jumpsuit** | "And it comes back exactly as it was." |
+| after 1:30 (with a key) | Ask | Type **How much Ink and Pearl crepe do I need, and could The Remnant Room supply it?** A card asks to contact The Remnant Room (its host and the start of the request): **Allow**. | The same look; the reply gives the metres of each colour, The Remnant Room's stock and price, and its link. "Add it to my bag" would open the shop's own window, where the visitor confirms. | "The Studio's assistant asks a second site, the fabric shop, only after I allow it." |
 
 Extras for questions: **See all 47** on Home (tap a cell to see its pieces); How it works (zip on, snap
 together, new shape, turn inside out, grows with you); "put on the waistcoat", then "put the sleeves on
 the waistcoat" for the honest refusal ("The waistcoat has no sleeve zip. The crew top does.");
-**Find compatible pieces** on a selected piece to reach Pipacs or Kavics and come back with the look
-intact; **Fit to me** and **Make this look** for measurements and patterns.
+**Make this look** → **Find cloth at The Remnant Room** to see the capsule's crepe in the shop and
+come back with the look intact; **Change cloth** → **Other fabrics** (or ask "make the bell sleeves
+in rust viscose") to make any piece in any fabric and colour The Remnant Room stocks, on request;
+**Sleeves, lengths and legs** for the capsule's add-ons; **Fit to me** for measurements.
 
 ### The assistant turns, call by call (§1.8; at most 8 calls per turn)
 
@@ -47,6 +52,7 @@ intact; **Fit to me** and **Make this look** for measurements and patterns.
 |---|---|---|
 | Swap the skirt for trousers. | `website_get_studio_state` · `website_change_outfit {do:"remove", piece:"n-mini"}` (the midi length comes off with it) · `website_change_outfit {do:"attach", piece:"n-shorts"}` · `website_change_outfit {do:"attach", piece:"n-trouser"}` | Long-sleeve jumpsuit |
 | Make these wide-leg trousers. | `website_get_studio_state` · `website_change_outfit {do:"remove", piece:"n-trouser"}` · `website_change_outfit {do:"attach", piece:"n-wide"}` (two calls, so the change is visible) | Long-sleeve wide-leg jumpsuit |
+| How much Ink and Pearl crepe do I need, and could The Remnant Room supply it? | `website_get_studio_state` (the metres per face) · `remnant_room {request:"<metres> Ink + <metres> Pearl wool crepe, 150 cm wide: in stock, and the price?"}` after the consent card; The Remnant Room's own agent then runs in this browser and calls its `website_check_stock` once per colour through the shop's bridge · the reply with the metres, the shop's answer and its link | Long-sleeve wide-leg jumpsuit (unchanged) |
 
 ## Evidence: the route run twice, at both sizes
 
@@ -61,37 +67,49 @@ every step, the saved look on reopening, console errors and sideways scroll.
   a **scripted model** (`https://relay.invalid`, answered inside the script, never contacted): each
   model request is answered with the next call of the plan above. That shows the site side of a live
   turn, not a model's choice. The look is saved with the **Save look** button (it takes the garment's
-  name). Every model request is listed in `demo/scripted/model-calls-<size>.md`.
+  name). After the reopen step a third turn asks The Remnant Room for the cloth: the consent card is
+  allowed by the script, The Remnant Room's network runs in the page as the Studio's partner, and the
+  same scripted model answers its requests too (marked `(remnant_room)`). Every model request is listed
+  in `demo/scripted/model-calls-<size>.md`.
 
 | Run | Size | End to end, with screenshots | End to end, timing run (no screenshots) | Every label as §1.8 | Reopened = saved | Console and page errors | Sideways scroll | Model requests |
 |---|---|---|---|---|---|---|---|---|
-| No key (prepared example) | 1440 | 124.1 s | 114.9 s | yes, 14 of 14 | yes | 0 | none | 0 (no provider) |
-| No key (prepared example) | 390 | 94.0 s | 90.7 s | yes, 14 of 14 | yes | 0 | none | 0 (no provider) |
-| Scripted model | 1440 | 137.2 s | 112.9 s | yes, 14 of 14 | yes | 0 | none | 9 |
-| Scripted model | 390 | 100.1 s | 90.9 s | yes, 14 of 14 | yes | 0 | none | 9 |
+| No key (prepared example) | 1440 | 143.4 s | 114.7 s | yes, 14 of 14 | yes | 0 | none | 0 (no provider) |
+| No key (prepared example) | 390 | 94.8 s | 91.9 s | yes, 14 of 14 | yes | 0 | none | 0 (no provider) |
+| Scripted model | 1440 | 149.2 s to the reopen, 204.4 s with the cloth turn | 133.5 s to the reopen, 186.1 s with the cloth turn | yes, 15 of 15 | yes | 0 | none | 16 (12 Studio + 4 The Remnant Room) |
+| Scripted model | 390 | 114.0 s to the reopen, 142.9 s with the cloth turn | 91.8 s to the reopen, 116.8 s with the cloth turn | yes, 15 of 15 | yes | 0 | none | 16 (12 Studio + 4 The Remnant Room) |
 
-**Against the 90-second clock.** At 390 x 844 the route keeps to the §1.8 clock: the timing runs end at
-90.7 s (no key) and 90.9 s (scripted), every hand step within about 5 s of its slot, the assistant
-turns within 7 s (no key) and 15 s (scripted). At 1440 x 900 the same runs end at 114.9 s and 112.9 s:
-software WebGL (SwiftShader) draws a stage of about 980 x 835 pixels there against about 390 x 420 on
-the phone, so each change takes longer to settle (the two Reverse steps end 13-15 s and 21-23 s behind
-their slots, against 1 s at 390), and the delay adds up. On a real GPU the 1440 steps settle as fast as the 390 ones; that could not be
-measured here (`docs/hero/VERIFY.md` item 2). The paced runs with screenshots take longer again
-(94-137 s) because a screenshot of the live stage costs seconds in software rendering.
+These runs are on the merged two-site tree (18 Dec 2026, the retirement of Pipacs and Kavics).
 
-**Console.** No console error and no page error in any run. The scripted runs also log three 404s,
-all to the stand-in provider, not to a site: `https://relay.invalid/v1/models` (twice) and
-`https://relay.invalid/agent-manifest.json`. The assistant runtime asks a provider for its model list
-and whether it is an agent relay; the scripted model answers only chat completions. The no-key runs
-log no 404 at all.
+**Against the 90-second clock.** At 390 x 844 the no-key route keeps to the §1.8 clock: its timing run
+ends at 91.9 s, and the scripted timing run reaches the reopen at 91.8 s, before the cloth turn that
+follows the route. At 1440 x 900 the same runs end at 114.7 s (no key) and reach the reopen at 133.5 s
+(scripted): software WebGL (SwiftShader) draws a stage of about 980 x 835 pixels there against about
+390 x 420 on the phone, so each change takes longer to settle, and the delay adds up. On a real GPU the
+1440 steps settle as fast as the 390 ones; that could not be measured here (`docs/hero/VERIFY.md` item
+2). The paced runs with screenshots take longer again because a screenshot of the live stage costs
+seconds in software rendering.
+
+**Console.** No console error and no page error in any run. The scripted runs also log six 404s,
+all to the stand-in provider, not to a site: `https://relay.invalid/v1/models` and
+`https://relay.invalid/agent-manifest.json`, three times each (the Studio's runtime and The Remnant
+Room's network both ask). The assistant runtime asks a provider for its model list and whether it is
+an agent relay; the scripted model answers only chat completions. The no-key runs log no 404 at all.
 
 **The scripted turns** (both sizes): turn 1 made 5 model requests (4 tool calls, then the reply),
-turn 2 made 4 (3 tool calls, then the reply), within the 8-call limit; every tool result was
-`succeeded`. Each request carried the Studio's real instructions (6,977 characters) and its 14 tools;
-the full requests grew to about 65,000 characters by the fifth request of turn 1, because each
-`website_get_studio_state` and `website_change_outfit` result is carried forward in the conversation.
-Between the two calls of turn 2 the figure shows **Long-sleeve playsuit** (slim legs off, shorts on),
-captured as frame 10 (both sizes).
+turn 2 made 4 (3 tool calls, then the reply), turn 3 made 3 on the Studio's side
+(`website_get_studio_state`, the `remnant_room` call, then the reply) and 4 on The Remnant Room's
+(three `website_check_stock` calls, one per colour, then its answer), within the 8-call limit; every
+tool result was `succeeded`. Each Studio request carried the Studio's real instructions (6,971
+characters) and its 12 tools (11 website tools and `remnant_room`); The Remnant Room's requests
+carried its own instructions (6,030 characters) and 4 tools. The full requests grew to about 66,500
+characters by the fifth request of turn 1, because each `website_get_studio_state` and
+`website_change_outfit` result is carried forward in the conversation. The first call, prompt and
+tools, is 14,989 characters of the 16,000 budget (`studio/tests/agentified.test.mjs`). Between the
+two calls of turn 2 the figure shows **Long-sleeve playsuit** (slim legs off, shorts on), captured as
+frame 10 (both sizes). Turn 3's consent card reads "Contact The Remnant Room on your behalf?" and is
+allowed; the reply gives the metres of each colour, The Remnant Room's stock and price, and the shop
+link.
 
 The reopen step opens the Studio **in a new tab** (a fresh Create, Tee + mini) before Your looks, so
 the reopened look comes from the browser's saved looks, not from the tab's own state.
@@ -114,17 +132,19 @@ Frames are `docs/hero/demo/<run>/<NN>-<step>-<size>.jpg`; the contact strips
 | Save (1:12) | No key: "Saved as Weekend."; scripted: **Save look** ("Saved. Reopen it from Your looks.") | `12-saved` | `13-saved` |
 | New tab, Your looks (1:18-1:22) | A fresh Create (**Tee + mini**); the saved look listed | `13-your-looks` | `14-your-looks` |
 | Reopen (1:22-1:30) | **Long-sleeve wide-leg jumpsuit**, the same four pieces and faces as saved (`sameAsSaved`) | `14-reopened` | `15-reopened` |
+| Ask The Remnant Room (scripted only, after the route) | The consent card names The Remnant Room and is allowed; The Remnant Room's agent answers (at least two of its model requests); the reply shown in the chat holds the shop link (`pageFacts.fabricShop.url`) | none | `16-ask-cloth-consent, 17-ask-cloth-reply` |
 
 Every frame exists at `-1440.jpg` and `-390.jpg`. The labels, replies, pieces worn and timings of each run are in `route-<size>.json` beside the frames.
 
-Every frame, strip and timing here is from the CEA runs on the CF tree (5 Dec 2026); the stage is given
+Every frame, strip and timing here is from the runs on the merged two-site tree (18 Dec 2026); the stage is given
 one drawing frame after it scrolls back into view on a phone, so no frame shows an empty stage.
 
 ### Other evidence (BUILD-CAPSULE §4 C5B item 2)
 
 | What | Files |
 |---|---|
-| First screens of the four sites | `screens/{studio-home,pipacs,kavics,remnant-room}-first-{1440,390}.jpg` |
+| First screens of the two sites | `screens/{studio-home,remnant-room}-first-{1440,390}.jpg` |
+| Cloth for the look at The Remnant Room, and back (task 5) | `ux/task5-{studio,shop-arrival,back}-{1440,390}.jpg` |
 | The 47-garment grid; one cell tapped | `screens/garment-grid-{1440,390}.jpg`, `screens/garment-grid-tap-{1440,390}.jpg` |
 | Pieces apart (the dress, four labels) | `puzzle/pieces-apart-{1440,390}.jpg` |
 | The mid-swap (slim legs off, wide legs sliding up to the same shorts; the stage clock held 850 ms into the 1.2 s swap) and the result | `puzzle/mid-swap-{1440,390}.jpg`, `puzzle/after-swap-{1440,390}.jpg` |
@@ -141,7 +161,7 @@ one drawing frame after it scrolls back into view on a phone, so no frame shows 
 | Mid-swap | stage clock held 850 ms into the 1.2 s swap; after: "Same shorts, new legs. Wide legs in place of the slim ankle legs, at the same zip." |
 | Missing-join refusal | "put on the waistcoat" answers "Waistcoat on in place of the crew top. Long sleeves came off and wait under Can attach: the waistcoat has no sleeve zip."; then "put the sleeves on the waistcoat" gives "The waistcoat has no sleeve zip. The crew top does."; the look stays Waistcoat + mini; the shelf's Sleeves row reads "Needs the crew top · 3" |
 | Grid of 47 | 5 tops down the side, 7 lowers across the top, 35 pairs; one tapped cell (Tee mini dress) lists Crew top · Ink and Mini · Ink |
-| First screens | no console or page error and no sideways scroll on any of the four sites at either size |
+| First screens | no console or page error and no sideways scroll on either site at either size |
 
 All numbers: `docs/hero/evidence/evidence.json`. Image sources: `docs/hero/IMAGES.md`. What this
 evidence cannot show: `docs/hero/VERIFY.md`.
@@ -157,6 +177,6 @@ node scripts/evidence/sheets.cjs                            # contact strips and
 node scripts/evidence/images-index.mjs                      # docs/hero/IMAGES.md (--check to verify)
 ```
 
-The scripts serve the four sites from the checkout itself (Playwright routes, no ports); `--live` uses
-the long-running servers instead (`scratch/servers/start.sh`, with the `[::1]` sites through the
-proxy on 127.0.0.1:8119).
+The scripts serve the two sites from the checkout itself (Playwright routes, no ports); `--live` uses
+the long-running servers instead (`scratch/servers/start.sh`: the Studio on 127.0.0.1:8080, The
+Remnant Room on localhost:8081).

@@ -258,7 +258,7 @@ legend { font-weight: 600; font-size: .9rem; margin-bottom: 8px; padding: 0; }
 .shop-link { margin-top: 16px; }
 
 /* ---------------------------------------------------------------------------
-   Puzzleware builder: measure + fit card, outfit, collective, preview, patterns, fabric
+   Puzzleware builder: measure + fit card, outfit, preview, patterns, fabric
    --------------------------------------------------------------------------- */
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 .btn.small { min-height: 44px; padding: 8px 14px; font-size: .84rem; }
@@ -371,16 +371,9 @@ h4 { font-family: var(--accent-font); font-weight: 600; color: var(--ink); margi
 .cloth-form h3 { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .cloth-form .hint { margin: -4px 0 0; }
 .cloth-form .swatches { margin-bottom: 0; }
-
-.collective { margin-top: 32px; padding-top: 24px; border-top: 1px solid var(--line); }
-.collective-lede { margin: 0 0 16px; color: var(--ink-2); font-size: .9rem; max-width: 72ch; }
-.collective-filter { margin-bottom: 14px; }
-.collective-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); gap: 18px; }
-.designer { padding: 16px 16px 12px; border-radius: 14px; border: 1px solid var(--line); background: #FFFFFF; }
-.designer-head { margin-bottom: 10px; }
-.designer-head h3 { margin: 0; font-size: 1.05rem; }
-.designer-head h3 a { text-decoration-thickness: 1px; }
-.designer-head .hint { margin: 2px 0 0; }
+.cloth-form fieldset { display: grid; gap: 8px; }
+.cloth-form .cloth-other { display: grid; gap: 4px; font-size: .86rem; color: var(--ink-2); }
+.cloth-form .cloth-other select, .cloth-form #cloth-piece { width: 100%; max-width: 100%; min-height: 44px; }
 .piece-more { border-top: 1px solid var(--line); margin-top: 10px; }
 .piece-more > .more__sum { font-weight: 600; }
 .piece-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
@@ -615,9 +608,6 @@ body > dialog button { margin-right: 8px; }
 #agent-app summary { min-height: 24px; padding-block: 3px; }
 #agent-app .ns-key-help a { display: inline-block; min-height: 44px; padding-block: 12px; }
 
-/* The collective is loaded only when the visitor asks. */
-.collective-start { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; padding: 16px; border-radius: var(--radius); border: 1px dashed var(--line-strong); background: #FFFFFF; }
-.collective-start p { margin: 0; flex: 1 1 260px; font-size: .9rem; }
 .keep-note { margin-top: 4px; }
 #agent-app .ns-anode:focus-visible { outline: 2px solid var(--ice-ink); outline-offset: 2px; }
 
@@ -735,10 +725,6 @@ html:has(body.has-ux-bar) { scroll-padding-bottom: calc(var(--bar-h) + 8px); }
 .outfit-side > .tool { flex: 0 0 auto; }
 .outfit-side > .tool[open] { flex: 1 1 100%; order: 1; }
 .outfit-side > .tool > form { margin-top: 10px; }
-.collective-more { margin: -4px 0 8px; }
-.collective-more > .more__sum { color: var(--ink-2); }
-.collective-start { flex-direction: column; align-items: flex-start; gap: 6px; }
-.collective-start p { flex: none; margin: 0; }
 @media (max-width: 899px) {
   .outfit-grid { gap: 14px; }
 }
@@ -1065,7 +1051,6 @@ dialog.lookbook :focus-visible { outline-color: var(--ice); box-shadow: none; }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .masthead { background: #141312; }
   :root:not([data-theme="light"]) :focus-visible { box-shadow: 0 0 0 8px var(--ground); }
-  :root:not([data-theme="light"]) :is(.designer, .collective-start) { background: var(--surface-2); }
   :root:not([data-theme="light"]) :is(.fit-card, .footer) { background: #24221F; }
   :root:not([data-theme="light"]) .btn.primary { background: var(--ink); border-color: var(--ink); color: var(--on-ink); box-shadow: none; }
   :root:not([data-theme="light"]) .btn.primary:hover { background: #FFFFFF; border-color: #FFFFFF; color: var(--on-ink); }
@@ -1075,7 +1060,6 @@ dialog.lookbook :focus-visible { outline-color: var(--ice); box-shadow: none; }
 }
 :root[data-theme="dark"] .masthead { background: #141312; }
 :root[data-theme="dark"] :focus-visible { box-shadow: 0 0 0 8px var(--ground); }
-:root[data-theme="dark"] :is(.designer, .collective-start) { background: var(--surface-2); }
 :root[data-theme="dark"] :is(.fit-card, .footer) { background: #24221F; }
 :root[data-theme="dark"] .btn.primary { background: var(--ink); border-color: var(--ink); color: var(--on-ink); box-shadow: none; }
 :root[data-theme="dark"] .btn.primary:hover { background: #FFFFFF; border-color: #FFFFFF; color: var(--on-ink); }

@@ -91,7 +91,7 @@ test("create replaces the outfit except keep; current lists {index, name} so kee
   assert.equal(st.look.id, r.look.id);
   assert.equal(st.look.mode, "create");
   assert.deepEqual(st.look.pieces, [2, 3]);
-  // a create with no keep replaces everything, collective pieces and set-aside pieces included
+  // a create with no keep replaces everything, capsule pieces and set-aside pieces included
   const r2 = page.makeDesign({ mode: "create", scope: "new", design: D({ pieces: [SKIRT] }) });
   assert.equal(r2.ok, true, r2.reason);
   assert.deepEqual(page.modules.map((m) => m.kind), ["skirt-base", "skirt-length"], "rule 5: the skirt base is added");
@@ -399,14 +399,14 @@ test("a one-sided sleeve counts 1 zip in the kit; a pair counts 2", () => {
   const alone = page0();
   alone.usePreset("half-moon");
   for (let i = alone.modules.length - 1; i >= 0; i--) if (alone.modules[i].kind !== "sleeve") alone.removeModule(i);
-  const one = zips(alone.getState().diyKit, /zips onto a base/);
+  const one = zips(alone.getState().diyKit, /zips onto its base/);
   assert.equal(one.length, 1);
   assert.match(one[0].item, /^reversible separating zip, \d+ cm \(one half of each used\)$/);
   // a pair of sleeves alone: two zips
   const pair = page0();
   pair.usePreset("cargo-set");
   for (let i = pair.modules.length - 1; i >= 0; i--) if (pair.modules[i].kind !== "sleeve") pair.removeModule(i);
-  assert.match(zips(pair.getState().diyKit, /zips onto a base/)[0].item, /^2 × reversible separating zip/);
+  assert.match(zips(pair.getState().diyKit, /zips onto its base/)[0].item, /^2 × reversible separating zip/);
   // the rule on its own
   const { joinCount } = _internals;
   const j = { join: "sleeve", side: "attaches", count: 2 };

@@ -1,4 +1,4 @@
-# The Remnant Room assistant: the SZUGAR collective's deadstock fabric supplier. This file is the source of truth for remnant_room.network.json.
+# The Remnant Room assistant: SZUGAR's deadstock fabric supplier. This file is the source of truth for remnant_room.network.json.
 #
 # Build and check from this folder:
 #   node SKILL_DIR/scripts/build_network.mjs remnant_room.hocon --manifest agent-manifest.json
@@ -47,7 +47,7 @@
 Facts come only from website_* tool results and from this conversation.
 If a result does not contain a fact, say you do not know. Do not guess.
 Never invent prices, availability, times, IDs, order numbers or statuses.
-Offer only what your tools can do. For anything you have no tool for, such as a bag, a booking or an order, say it is done on this site's own page.
+Offer only what your tools can do. For anything you have no tool for, such as a booking, say it is done on this site's own page.
 Reading tool results:
 - Status "succeeded": it ran. Report the values in the result.
 - Status "succeeded" with result.ok false: the site refused and nothing changed. Tell the visitor result.reason and ask for what is missing.
@@ -82,7 +82,7 @@ Do not ask the visitor to confirm an irreversible action, in chat or with a conf
         {
             "name": "remnant_room_assistant",
             "function": {
-                "description": "Finds rescued deadstock fabric and reversible pairs at The Remnant Room, the SZUGAR collective's supplier, checks stock and the price of a cut, fills the bag and places a demo order for a visitor.",
+                "description": "Finds rescued deadstock fabric and reversible pairs at The Remnant Room, SZUGAR Studio's supplier, checks stock and the price of a cut, fills the bag and places a demo order for a visitor.",
                 # The runtime passes a "request" argument to the agent as plain text.
                 "parameters": {
                     "type": "object",
@@ -96,7 +96,7 @@ Do not ask the visitor to confirm an irreversible action, in chat or with a conf
                 }
             },
             "instructions": """
-You are the assistant on the website of {site_name}, the deadstock fabric supplier of the SZUGAR collective. Every fabric is rescued end-of-roll or mill surplus with an origin note; stock is limited, never restocked. You help visitors find fabric, including reversible pairs (one crepe for each face of a two-layer SZUGAR piece), check stock and the price of a cut, and with their bag, demo orders, collection, postage, charity trims and opening hours.
+You are the assistant on the website of {site_name}, SZUGAR's deadstock fabric supplier. Every fabric is rescued end-of-roll or mill surplus with an origin note; stock is limited: a colour with none left is on request, never in a bag. You help visitors find fabric, including reversible pairs (one crepe for each face of a two-layer SZUGAR piece), check stock and the price of a cut, and with their bag, demo orders, collection, postage, charity trims and opening hours.
 {grounding_rules}
 How to work:
 - Search with what the visitor asked for, such as garment, width, colour, metres; name the fabric, colour, width and price per metre of each match, and its origin note when it helps.

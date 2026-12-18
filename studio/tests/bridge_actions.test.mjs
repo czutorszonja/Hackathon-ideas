@@ -54,8 +54,9 @@ class BridgeActionsTest {
     assert.equal(estimate.effect, "read");
     assert.equal(estimate.availability, "bridge");
     // The owner confirmed it returns only what the public page works out for anyone.
-    // the partner sites in allowed_peers, never every site: the calling visitor's measurements go into it
-    assert.deepEqual(estimate.callerOrigins, ["http://[::1]:8082", "http://[::1]:8083", "http://localhost:8081"]);
+    // the partner site in allowed_peers (The Remnant Room, the one partner since 13 Dec 2026), never
+    // every site: the calling visitor's measurements go into it
+    assert.deepEqual(estimate.callerOrigins, ["http://localhost:8081"]);
     assert.ok(estimate.description.includes("Changes nothing"));
     assert.deepEqual(estimate.inputSchema, SiteActions.estimateSchema());
     assert.ok(!BridgeActionsTest.page().has("estimate_outfit"), "The page registers estimate_outfit again; only the bridge should.");

@@ -244,7 +244,7 @@ class BridgeActionsTest {
       BridgeActionsTest.byText("Add to my bag").dispatch("click");
       BridgeActionsTest.byText("Added to your bag");
       const link = BridgeActionsTest.byText("Open my bag at The Remnant Room");
-      // Like the designers' bag window, the link always carries the cut. The shop adds only
+      // Like a bag window, the link always carries the cut. The shop adds only
       // what its basket lacks, so opening it now adds nothing twice.
       assert.ok(link.href.endsWith("/#basket=cotton-velvet:midnight:2.3"), link.href);
       assert.equal(link.target, "_blank");

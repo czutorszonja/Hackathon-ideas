@@ -16,15 +16,14 @@ import { StubOption } from "./stub_option.mjs";
 import { ScriptedModel } from "./scripted_model.mjs";
 import { COLOUR_IDS } from "../js/design-spec.js";
 import { CAPSULE_LOOKS } from "../js/capsule.js";
+import { FABRIC_OPTIONS } from "../js/fabric-options.js";
 
 const NETWORK_NAME = "szugar_studio";
 const READ_ACTION = "get_studio_state";
 const WRITE_ACTION = "change_outfit";
-// The studio's partners: the collective's two designers and the deadstock supplier, each
-// served locally on its own host name.
+// The studio's one partner since Pipacs and Kavics were retired (13 Dec 2026): the deadstock
+// supplier, served locally on its own host name.
 const PARTNERS = {
-  "http://[::1]:8082/pipacs": "SZUGAR × Pipacs",
-  "http://[::1]:8083/kavics": "SZUGAR × Kavics",
   "http://localhost:8081/remnant_room": "The Remnant Room",
 };
 const PARTNER_URL = "http://localhost:8081/remnant_room";
@@ -51,6 +50,8 @@ const BASELINE = {
   prompt: 6905, tools: 9045, instructions: 4856,
   grounding_rules: 1676, partner_rules: 872, cruse_rules: 1270,
   get_studio_state: 535, estimate_outfit: 2278, change_outfit: 1389, set_cloth: 824, set_preview: 537,
+  // the pipacs and kavics partner tools in the first call, measured at 79ac668 before the retirement (277 + 277)
+  retired_partner_tools: 554,
 };
 /**
  * The budget ledger (final plan 4.3, critique 2), as a checked table: each row is a change in
@@ -81,22 +82,34 @@ const BASELINE = {
  * the wearing line gains "New sleeves, length or legs: remove the old piece, then attach the new, so
  * it shows. Trousers = shorts + legs." (+103; other instruction words +189 -> +218). Call 15,636,
  * margin 364; instructions 4,928.
+ *
+ * Retirement (13 Dec 2026): Pipacs and Kavics leave, so the first call loses their two partner tools
+ * (277 + 277 = 554, BASELINE.retired_partner_tools, measured before the change) and the two commas
+ * between them (separators +2 -> 0: the page's 10 tools, remnant_room and render_cruse make 12). get_studio_state drops "collective pieces" (-190 -> -209); change_outfit
+ * drops add {designer, pieceId} and its schema (+141 -> +34). The grounding rules say "The shop is
+ * a fictional demo." and "such as The Remnant Room's link" (+103 -> +77). The "How to work" lines
+ * lose the Pipacs/Kavics line and gain the §11 line (any piece, either face, in any Remnant Room
+ * fabric and colour; not stocked or none left: on request, never ordered) and the fabric and colour
+ * ids in the request to remnant_room (other instruction words +218 -> +238). set_cloth (§11) takes a
+ * fabric and a colour per face as plain strings in place of two colour enums, and lists the studio
+ * colours once in its description (+56 -> +97). Call 14,989, margin 1,011; instructions 4,922.
  */
 const LEDGER = [
   ["cruse_rules compressed", -450],
   ["partner_rules: restaurant-style lines cut", -210],
-  ["grounding: photos are added on the page", 103],
+  ["grounding: photos are added on the page", 77],
   ["design block", 390],
-  ["other instruction words", 218],
+  ["other instruction words", 238],
   ["estimate_outfit no longer page-registered", -2278],
-  ["get_studio_state description", -200],
-  ["change_outfit description and new preset ids", 141],
-  ["set_cloth: three more colours in two enums", 56],
+  ["get_studio_state description", -209],
+  ["change_outfit description and new preset ids", 34],
+  ["set_cloth: fabric and colour per face", 97],
   ["set_preview lookbook", 143],
   ["start_design", 650],
   ["make_design (one JSON string)", 700],
   ["draft_pattern", 420],
-  ["two more tools in the list (separators)", 2],
+  ["Pipacs and Kavics retired (two partner tools)", -554],
+  ["tools in the list beyond twelve (separators)", 0],
 ];
 
 // Page scripts touch the DOM when they load, so give them a stand-in first.
@@ -123,6 +136,12 @@ const { App, StudioPage } = await import("../js/app.js");
 // site.js boots the runtime only in a browser. Here it gives the greeting and dialog code.
 delete globalThis.window;
 const { AssistantMount } = await import("../site.js");
+// The Remnant Room's own stock check, for the cross-site order (§11). js/shop.js builds its view
+// only on a page with its fabric grid, so it is imported with no page at all.
+const pageDocument = globalThis.document;
+delete globalThis.document;
+const { ShopPage } = await import("../../fabric-shop/js/shop.js");
+globalThis.document = pageDocument;
 // All tests in this file share this one page and run in order, as in one browser tab.
 // Give each test its own data, and compare with the state it read at the start.
 
@@ -417,7 +436,7 @@ class AgentifiedSiteTest {
       }
     }
     assert.equal(instructions.includes("Partner tools ask another site's assistant"), callsPartner, "Keep {partner_rules} exactly when the front agent calls a partner site.");
-    assert.ok(callsPartner, "The studio calls the designers and The Remnant Room.");
+    assert.ok(callsPartner, "The studio calls The Remnant Room.");
     assert.ok(instructions.includes("the first 140 characters of your request, so keep it shorter"));
     assert.ok(instructions.includes("It may read its own site's data with the tools that site shares"));
     assert.ok(instructions.includes("Never put names, emails or phone numbers in a request."));
@@ -436,19 +455,23 @@ class AgentifiedSiteTest {
     }
     assert.deepEqual(loaded.manifest.allowed_peers, Object.keys(PARTNERS).map((url) => new URL(url).origin));
     assert.equal(loaded.manifest.linking.imports.length, 0);
-    // The "How to work" lines: what to ask each partner, and when it may add to a bag.
-    assert.ok(instructions.includes("Ask pipacs or kavics for pieces of one kind in the visitor's band"));
+    // The "How to work" lines: what to ask the partner, and when it may add to a bag.
+    assert.ok(!/pipacs|kavics|collective|designer/i.test(instructions), "The retired partners are gone from the instructions.");
     // a bag is filled in the partner's own window, with the visitor's consent, and the assistant
     // never collects the visitor's details for it ("bag" on every site, BRIEF-UX §4; 4B)
-    assert.ok(instructions.includes("A partner's bag is filled in its own window: ask for it only once the visitor agrees, and never ask for their details."));
+    assert.ok(instructions.includes("The Remnant Room's bag is filled in its own window: ask for it only once the visitor agrees, and never ask for their details."));
     assert.ok(!/website_(set_preview|change_outfit)/.test(instructions), "How to work names no website_* tools: another site's agent may not have them.");
-    assert.ok(instructions.includes("Ask remnant_room for deadstock cloth with the state's metres"));
+    // the request carries the cloth the visitor chose: metres, fabric and colour ids, as the shop's add_to_basket takes them (§11)
+    assert.ok(instructions.includes("Ask remnant_room for deadstock cloth with the state's metres, fabric and colour ids (perFace)"));
+    // every fabric and colour, on request when not stocked or none left, never a fake order (§11)
+    assert.ok(instructions.includes("Any piece, either face, can be in any Remnant Room fabric and colour (pageFacts.fabrics); one not stocked or with none left is on request: say so, never order it."));
     assert.ok(instructions.includes("never push a sale, urgency or extra pieces"));
     // What the studio cannot do.
     assert.ok(instructions.includes("This site cannot sew, cut, post or take payment, or draft anything outside the SZUGAR modules."));
     assert.ok(instructions.includes("It cannot measure from photos. Reference photos and 3D scans are added on the page, not in the chat; website_start_design reads the photos."));
     assert.ok(instructions.includes("It cannot guarantee fit: recommend a toile."));
-    assert.ok(instructions.includes("The designers and the shop are fictional demos."));
+    assert.ok(instructions.includes("The shop is a fictional demo."));
+    assert.ok(instructions.includes("such as The Remnant Room's link, from website_get_studio_state."));
     // The first sentence names what the studio offers: a caller learns little more.
     assert.ok(instructions.includes("You are the assistant on the SZUGAR Studio website: SZUGAR modular, reversible Puzzleware that grows with the body"));
     // The sample queries are the same in both files: one asks for design options, one is the capsule
@@ -456,6 +479,8 @@ class AgentifiedSiteTest {
     assert.deepEqual(loaded.manifest.networks[0].sample_queries, loaded.config.metadata.sample_queries);
     assert.equal(loaded.config.metadata.sample_queries.filter((q) => /^(Design|Show me three)/.test(q)).length, 1);
     assert.ok(loaded.config.metadata.sample_queries.includes("Swap my skirt for trousers, then make them wide-leg."));
+    assert.ok(loaded.config.metadata.sample_queries.includes("Zip bell sleeves onto my crew top, then make them in rust viscose."));
+    assert.ok(!loaded.config.metadata.sample_queries.some((q) => /pipacs|kavics/i.test(q)));
     assert.ok(!loaded.config.metadata.sample_queries.some((q) => RETIRED_QUERY.test(q)));
     // A new shape is two wearing calls, remove then attach, so the change shows (BUILD-CAPSULE §1.6 item 3).
     assert.ok(instructions.includes("New sleeves, length or legs: remove the old piece, then attach the new, so it shows. Trousers = shorts + legs."));
@@ -564,7 +589,8 @@ class AgentifiedSiteTest {
     assert.deepEqual(shared.get("estimate_outfit").inputSchema, SiteActions.estimateSchema());
     assert.equal(shared.get("estimate_outfit").effect, "read");
     // shared with the partner sites only (the visitor's body measurements go into it), never "*"
-    assert.deepEqual(shared.get("estimate_outfit").callerOrigins, ["http://[::1]:8082", "http://[::1]:8083", "http://localhost:8081"]);
+    assert.deepEqual(shared.get("estimate_outfit").callerOrigins, ["http://localhost:8081"]);
+    assert.deepEqual(shared.get("estimate_outfit").callerOrigins, loaded.manifest.allowed_peers);
   }
 
   /**
@@ -608,10 +634,20 @@ class AgentifiedSiteTest {
     assert.deepEqual(presetEnum.slice(0, 6), ["tee-mini", "midi-dress", "evening", "trousers", "jumpsuit", "bermudas"]);
     assert.deepEqual(presetEnum.slice(6), App.page.presets.filter((p) => p.legacy).map((p) => p.id));
     for (const id of ["orbit", "comet", "pleat-static", "meridian", "half-moon", "fault-line"]) assert.ok(!presetEnum.includes(id), `change_outfit still offers ${id}`);
+    // set_cloth: each face a studio colour or a Remnant Room fabric and colour (§11); the words go to
+    // the site, which reads them and refuses what the shop does not stock, so they are plain strings
     const cloth = byName.get("set_cloth").inputSchema.properties;
-    assert.deepEqual(cloth.side1.properties.colour.enum, [...COLOUR_IDS]);
-    assert.deepEqual(cloth.side2.properties.colour.enum, [...COLOUR_IDS]);
+    for (const side of ["side1", "side2"]) {
+      assert.deepEqual(cloth[side].properties.colour, {type: "string", maxLength: 40});
+      assert.deepEqual(cloth[side].properties.fabric, {type: "string", maxLength: 40});
+    }
+    assert.deepEqual(Object.keys(cloth.side1.properties), ["print", "fabric", "colour"]);
+    assert.ok(byName.get("set_cloth").description.includes(`a studio colour (${COLOUR_IDS.join(", ")}) or a fabric and its colour from pageFacts.fabrics`));
+    assert.match(byName.get("set_cloth").description, /Orders nothing\.$/);
     assert.equal(COLOUR_IDS.length, 11);
+    // change_outfit adds only the studio's own pieces: the designer fields went with the partners
+    assert.ok(!("designer" in change.inputSchema.properties) && !("pieceId" in change.inputSchema.properties));
+    assert.ok(!/designer|collective/i.test(JSON.stringify([...byName.values()].map((e) => [e.description, e.inputSchema]))));
     for (const id of ["oxblood", "ember", "caramel"]) {
       assert.ok(COLOUR_IDS.includes(id));
     }
@@ -668,9 +704,12 @@ class AgentifiedSiteTest {
     const ctx = AgentifiedSiteTest.context(loaded, registry, model, AgentifiedSiteTest.approve);
     const result = await runAgent(ctx, ctx.frontMan, "Which fit band am I?", null, []);
     assert.ok(model.toolNames(0).includes(`website_${READ_ACTION}`));
-    // Each partner is offered as a tool named after its URL's path.
-    for (const name of ["pipacs", "kavics", "remnant_room"]) {
+    // The partner is offered as a tool named after its URL's path; the retired ones are not.
+    for (const name of ["remnant_room"]) {
       assert.ok(model.toolNames(0).includes(name), `The front agent is not offered ${name}.`);
+    }
+    for (const name of ["pipacs", "kavics"]) {
+      assert.ok(!model.toolNames(0).includes(name), `The front agent is still offered ${name}.`);
     }
     assert.equal(model.toolResults(1)[0].status, "succeeded");
     assert.match(result.text, /found/);
@@ -711,12 +750,13 @@ class AgentifiedSiteTest {
       "estimate_outfit no longer page-registered": tool("estimate_outfit"),
       "get_studio_state description": tool("get_studio_state"),
       "change_outfit description and new preset ids": tool("change_outfit"),
-      "set_cloth: three more colours in two enums": tool("set_cloth"),
+      "set_cloth: fabric and colour per face": tool("set_cloth"),
       "set_preview lookbook": tool("set_preview"),
       "start_design": tool("start_design"),
       "make_design (one JSON string)": tool("make_design"),
       "draft_pattern": tool("draft_pattern"),
-      "two more tools in the list (separators)": sent.tools.length - 12,
+      "Pipacs and Kavics retired (two partner tools)": (size.get("pipacs") || 0) + (size.get("kavics") || 0) - BASELINE.retired_partner_tools,
+      "tools in the list beyond twelve (separators)": sent.tools.length - 12,
     };
     const instructionRows = ["cruse_rules compressed", "partner_rules: restaurant-style lines cut", "grounding: photos are added on the page", "design block"];
     measured["other instruction words"] = instructions.length - BASELINE.instructions - instructionRows.reduce((sum, row) => sum + measured[row], 0);
@@ -749,10 +789,6 @@ class AgentifiedSiteTest {
    */
   static async testPartnerTestsDoNotPinStudioColours() {
     const files = [
-      "../../designers/_template/tests/agentified.cases.mjs",
-      "../../designers/_template/tests/bridge_actions.cases.mjs",
-      "../../designers/pipacs/tests/agentified.test.mjs",
-      "../../designers/kavics/tests/agentified.test.mjs",
       "../../fabric-shop/tests/agentified.test.mjs",
       "../../fabric-shop/tests/bridge_actions.test.mjs",
     ];
@@ -771,7 +807,7 @@ class AgentifiedSiteTest {
         assert.ok(named.length < 3, `${file} pins a list of studio colours: ${line.trim()}`);
       }
     }
-    assert.ok(read >= 4, "The partner sites' scripted tests were not found.");
+    assert.ok(read >= 2, "The partner site's scripted tests were not found.");
   }
 
   /**
@@ -783,9 +819,12 @@ class AgentifiedSiteTest {
     const state = await AgentifiedSiteTest.readState(registry);
     assert.equal(state.pageFacts.fabricShop.name, PARTNER_LABEL);
     assert.equal(state.pageFacts.fabricShop.url, `${new URL(PARTNER_URL).origin}/`);
-    // Each designer's page link, which the partner rules send the visitor to.
-    assert.deepEqual(state.pageFacts.collective.map((d) => d.url), ["http://[::1]:8082/", "http://[::1]:8083/"]);
-    assert.ok(state.pageFacts.collective.every((d) => d.fictional));
+    // The retired designers' links are gone; the shop's is the one partner link.
+    assert.ok(!("collective" in state.pageFacts));
+    assert.ok(!("collective" in state));
+    // the fabrics any piece can be made in, by id, as set_cloth and the shop's add_to_basket take them
+    assert.equal(state.pageFacts.fabrics.length, FABRIC_OPTIONS.length);
+    assert.ok(state.pageFacts.fabrics.includes("cotton-poplin: white, navy, mustard, sage, coral (on request)"));
     // The pattern shop link is not set, so the agent has none to give.
     assert.equal(state.pageFacts.patternShop, null);
     assert.match(state.pageFacts.privacy, /AI provider/);
@@ -793,7 +832,8 @@ class AgentifiedSiteTest {
     assert.match(state.pageFacts.standard, /top of its band/);
     // The page shows the same links (view.js fills these elements).
     const page = await readFile(new URL("../index.html", import.meta.url), "utf8");
-    assert.ok(page.includes('id="shop-link"') && page.includes('id="collective-links"'));
+    assert.ok(page.includes('id="shop-link"') && page.includes('id="cloth-links"'));
+    assert.ok(!page.includes('id="collective'));
     // The scan is the visitor's own upload; the assistant can only report it.
     assert.equal(state.scan.status, "none");
   }
@@ -803,7 +843,7 @@ class AgentifiedSiteTest {
    */
   static reset() {
     const fresh = new StudioPage();
-    for (const key of ["measurements", "measurementSource", "fit", "modules", "faces", "fabric", "preview", "collective", "derived", "looks", "lookId", "optionsSet", "designIntent", "selection", "setAside", "enginePattern"]) {
+    for (const key of ["measurements", "measurementSource", "fit", "modules", "faces", "fabric", "preview", "derived", "looks", "lookId", "optionsSet", "designIntent", "selection", "setAside", "enginePattern"]) {
       App.page[key] = fresh[key];
     }
     App.page.version += 1;
@@ -869,28 +909,6 @@ class AgentifiedSiteTest {
     const shared = await AgentifiedSiteTest.bridgeActions();
     const action = shared.get("estimate_outfit");
     return async (args) => ({status: "succeeded", result: await action.execute(args)});
-  }
-
-  /**
-   * A small designer catalogue in the catalogue.json shape, for the collective tests.
-   *
-   * :return: The catalogue.
-   */
-  static catalogue() {
-    const bands = Object.fromEntries(["A", "B", "C", "D", "E", "F"].map((b) => [b, {stock: b === "C" ? 0 : 2, priceGBP: 85}]));
-    return {
-      designer: {id: "pipacs", name: "SZUGAR × Pipacs", network: "pipacs"},
-      standardVersion: "0.1",
-      pieces: [
-        {
-          id: "pip-thorn-gauntlet-sleeve", name: "Liquid thorn gauntlet sleeves", kind: "sleeve",
-          options: {length: "wrist", shape: "straight"},
-          faces: {side1: {name: "Liquid thorn", print: "thorn", colors: ["#ADB1B6", "#EEF1F4"]}, side2: {name: "Graphite", print: "plain", colors: ["#2E333B"]}},
-          bands, madeToMeasure: {priceGBP: 125, weeks: 2}, description: "Wrist-length gauntlet sleeves.",
-        },
-        {id: "broken", name: "Not a module", kind: "hat", options: {}, faces: {}, bands},
-      ],
-    };
   }
 
   /**
@@ -1038,7 +1056,6 @@ class AgentifiedSiteTest {
       [{do: "remove", piece: "Shorts base", index: 0}, "index", /piece or index, not both/],
       [{do: "undo", piece: "Shorts base"}, "piece", /does not go with do: undo/],
       [{do: "remove", piece: "Nothing like it"}, "piece", /no piece "Nothing like it"/],
-      [{do: "add", designer: "pipacs", pieceId: "pip-thorn-gauntlet-sleeve"}, "source.designer", /not loaded on this page yet: the visitor can press "Show pieces from the collective"/],
     ]);
     // the shorts base comes off with the trouser legs zipped onto it, then the skirt base
     r = (await change({do: "remove", index: 0})).result;
@@ -1048,49 +1065,6 @@ class AgentifiedSiteTest {
     assert.equal(App.page.getState().fabric.estimate, null);
     r = (await change({do: "undo"})).result;
     assert.deepEqual(r.outfit.modules.map((m) => m.kind), ["skirt-base"]);
-  }
-
-  /**
-   * A collective piece, once its designer's catalogue has loaded, joins the outfit in its
-   * designer's cloth with fixed options; it is left out of the patterns and the fabric.
-   */
-  static async testCollectivePiece() {
-    AgentifiedSiteTest.resetToCargoSet();
-    const change = await AgentifiedSiteTest.caller("change_outfit");
-    const cloth = await AgentifiedSiteTest.caller("set_cloth");
-    assert.equal(App.page.receiveCatalogue("pipacs", AgentifiedSiteTest.catalogue(), "catalogue.json").ok, true);
-    let state = App.page.getState();
-    const pipacs = state.collective.find((d) => d.id === "pipacs");
-    assert.equal(pipacs.status, "ready");
-    // Only real modules, in stock in the visitor's band, are listed.
-    assert.deepEqual(pipacs.piecesInYourFit.map((p) => p.pieceId), ["pip-thorn-gauntlet-sleeve"]);
-    assert.deepEqual(pipacs.piecesInYourFit[0].yourBand, {band: "B", stock: 2, priceGBP: 85});
-    const before = state.fabric.side1Metres;
-    let r = (await change({do: "remove", index: 1})).result;
-    r = (await change({do: "add", designer: "pipacs", pieceId: "pip-thorn-gauntlet-sleeve"})).result;
-    assert.equal(r.ok, true);
-    const piece = r.outfit.modules[3];
-    assert.equal(piece.madeBy.designerName, "SZUGAR × Pipacs");
-    assert.deepEqual(piece.faces, {side1: "Liquid thorn", side2: "Graphite", ownCloth: false});
-    assert.ok(r.outfit.joinChecks.find((j) => j.join === "sleeve").ok);
-    assert.deepEqual(r.fabric.fromTheCollective, ["Sleeves (wrist, straight) by SZUGAR × Pipacs"]);
-    // the collective sleeve is left out of the cloth the visitor cuts (the bodice keeps its cap sleeves)
-    assert.ok(!r.fabric.madeByYou.some((name) => /straight sleeve/i.test(name)));
-    assert.equal(r.fabric.madeByYou.length, 3);
-    assert.ok(r.fabric.side1Metres <= before);
-    assert.equal(App.page.makeDrafts().length, 3);
-    // Its designer sets the options and the cloth.
-    await AgentifiedSiteTest.expectRefusals(change, [
-      [{do: "update", index: 3, options: {shape: "bell"}}, "index", /options are fixed/],
-      [{do: "add", designer: "pipacs", pieceId: "nope"}, "source.pieceId", /has no piece "nope"/],
-    ]);
-    await AgentifiedSiteTest.expectRefusals(cloth, [
-      [{index: 3, side1: {print: "flow"}}, "index", /in its own cloth/],
-    ]);
-    // In band C the sleeves are sold out, so they are not listed.
-    App.page.setFitMode({mode: "band", band: "C"});
-    state = App.page.getState();
-    assert.deepEqual(state.collective.find((d) => d.id === "pipacs").piecesInYourFit, []);
   }
 
   /**
@@ -1143,6 +1117,100 @@ class AgentifiedSiteTest {
     await AgentifiedSiteTest.expectRefusals(cloth, [
       [{index: 7, side2: {colour: "gunmetal"}}, "index", /no piece 7/],
     ]);
+  }
+
+  /**
+   * The assistant path of §11 (every fabric and colour on request): set_cloth takes a Remnant Room
+   * fabric and colour per face, in ids or in the visitor's words ("make the bell sleeves in rust
+   * viscose", "Camel wide legs", "the skirt in indigo denim"), through App.page.setCloth. A colour
+   * with none left is set and named on request. A fabric or colour the shop does not stock is refused
+   * honestly (it can be asked for, nothing is ordered) and changes nothing. The state then carries
+   * each face's fabric, colour and metres, which The Remnant Room's own stock check takes as they are,
+   * so the cross-site order (consent card, the shop's add_to_basket in its own window) carries them.
+   */
+  static async testClothFabricAndColour() {
+    AgentifiedSiteTest.reset();
+    const change = await AgentifiedSiteTest.caller("change_outfit");
+    const cloth = await AgentifiedSiteTest.caller("set_cloth");
+    const index = (uid) => App.page.modules.findIndex((m) => m.uid === uid);
+    // "make the bell sleeves in rust viscose": ids as pageFacts.fabrics lists them
+    assert.equal((await change({do: "preset", preset: "bermudas"})).result.ok, true);
+    const bell = index("n-bell");
+    let receipt = await cloth({index: bell, side1: {fabric: "viscose-challis", colour: "rust"}});
+    assert.equal(receipt.status, "succeeded");
+    let r = receipt.result;
+    assert.equal(r.ok, true, r.reason);
+    assert.deepEqual(r.outfit.modules[bell].cloth.side1, {fabric: "viscose-challis", colour: "rust"});
+    assert.equal(r.outfit.modules[bell].faces.side1, "Rust viscose challis");
+    assert.ok(!("onRequest" in r), "rust viscose is in stock");
+    // only that piece changed: the crew top keeps the capsule crepe
+    assert.notDeepEqual(r.outfit.modules[index("n-tee")].cloth.side1, {fabric: "viscose-challis", colour: "rust"});
+    const rust = r.fabric.perFace.find((f) => f.fabric === "viscose-challis");
+    assert.equal(rust.colour, "rust");
+    assert.ok(rust.metres > 0 && rust.priceGBP > 0);
+    // the same in the visitor's words, after a reset of that piece
+    await cloth({index: bell, reset: true});
+    assert.notDeepEqual(App.page.getState().outfit.modules[bell].cloth.side1, {fabric: "viscose-challis", colour: "rust"});
+    r = (await cloth({index: bell, side1: {fabric: "Viscose", colour: "Rust"}})).result;
+    assert.deepEqual(r.outfit.modules[bell].cloth.side1, {fabric: "viscose-challis", colour: "rust"});
+    // "make them black" on a viscose face keeps the viscose
+    r = (await cloth({index: bell, side1: {colour: "black"}})).result;
+    assert.deepEqual(r.outfit.modules[bell].cloth.side1, {fabric: "viscose-challis", colour: "black"});
+    // "Camel wide legs": the studio's Camel is the capsule's wool crepe in camel
+    assert.equal((await change({do: "preset", preset: "jumpsuit"})).result.ok, true);
+    const wide = index("n-wide");
+    r = (await cloth({index: wide, side1: {colour: "Camel"}, side2: {fabric: "wool-crepe", colour: "camel"}})).result;
+    assert.equal(r.ok, true, r.reason);
+    assert.deepEqual(r.outfit.modules[wide].cloth, {side1: {fabric: "wool-crepe", colour: "camel"}, side2: {fabric: "wool-crepe", colour: "camel"}});
+    // "the skirt in indigo denim": of the two denims, only the rigid one comes in indigo
+    assert.equal((await change({do: "preset", preset: "tee-mini"})).result.ok, true);
+    const mini = index("n-mini");
+    r = (await cloth({index: mini, side1: {fabric: "denim", colour: "indigo"}})).result;
+    assert.equal(r.ok, true, r.reason);
+    assert.deepEqual(r.outfit.modules[mini].cloth.side1, {fabric: "rigid-denim", colour: "indigo"});
+    // every stocked fabric and colour can be had on a face; none left is set, and said, on request
+    for (const f of FABRIC_OPTIONS) {
+      for (const c of f.colours) {
+        r = (await cloth({index: mini, side2: {fabric: f.id, colour: c.id}})).result;
+        assert.equal(r.ok, true, `${f.id} ${c.id}: ${r.reason}`);
+        if (c.inStock) assert.ok(!("onRequest" in r), `${f.id} ${c.id}`);
+      }
+    }
+    r = (await cloth({index: mini, side2: {fabric: "cotton-poplin", colour: "coral"}})).result;
+    assert.equal(r.ok, true);
+    assert.deepEqual(r.outfit.modules[mini].cloth.side2, {fabric: "cotton-poplin", colour: "coral", onRequest: true});
+    assert.match(r.onRequest, /^Coral cotton poplin is out of stock at The Remnant Room: on request/);
+    // a combination the shop does not stock: refused honestly, nothing changed or ordered
+    const honest = /is not stocked at The Remnant Room\. It can be asked for there, on request; nothing was changed or ordered\./;
+    await AgentifiedSiteTest.expectRefusals(cloth, [
+      [{index: mini, side1: {fabric: "cotton-velvet", colour: "rust"}}, "faces.side1.colour", honest],
+      [{index: mini, side1: {fabric: "velvet", colour: "pink"}}, "faces.side1.colour", /Cotton velvet in pink is not stocked[^]*comes in emerald, garnet, midnight\./],
+      [{index: mini, side2: {fabric: "linen", colour: "white"}}, "faces.side2.fabric", honest],
+      [{index: mini, side1: {colour: "lime"}}, "faces.side1.colour", honest],
+      [{side1: {colour: "lime"}}, "faces.side1.colour", honest],
+      [{index: mini, side1: {colour: "navy"}}, "faces.side1.fabric", /^Navy comes in cotton-poplin, cotton-drill, ponte-roma, cupro-lining: which fabric\?$/],
+      [{index: mini, side1: {fabric: "denim"}}, "faces.side1.fabric", /^Which fabric: rigid-denim or stretch-denim\?$/],
+      [{index: mini, side1: {fabric: "cotton", colour: "navy"}}, "faces.side1.fabric", /^Which fabric: cotton-poplin or cotton-drill\?$/],
+      [{index: mini, side1: {fabric: "cotton-poplin"}}, "faces.side1.colour", /Give a colour with the fabric: Cotton poplin comes in white, navy, mustard, sage, coral\./],
+    ]);
+    // the cross-site order: each face the visitor chose reaches The Remnant Room as the ids and the
+    // metres its add_to_basket takes (rounded up to its 10 cm steps and 0.5 m smallest cut)
+    const shop = new ShopPage();
+    const faces = App.page.getState().fabric.perFace.filter((f) => f.fabric);
+    assert.ok(faces.some((f) => f.fabric === "rigid-denim" && f.colour === "indigo"));
+    for (const face of faces) {
+      const metres = Math.max(0.5, Math.ceil(face.metres * 10 - 1e-9) / 10);
+      const check = shop.checkStock({fabricId: face.fabric, colourId: face.colour, metres});
+      assert.equal(check.ok, true, `${face.fabric} ${face.colour}: ${check.reason}`);
+      assert.deepEqual([check.fabricId, check.colourId], [face.fabric, face.colour]);
+      assert.equal(check.pricePerMetre, `£${face.pricePerMetre.toFixed(2)}`);
+      if (face.onRequest) {
+        assert.equal(check.onRequest, true);
+        assert.equal(check.available, false, "an on-request colour never goes in a bag");
+        assert.match(check.reason, /on request/);
+      }
+    }
+    assert.ok(faces.some((f) => f.onRequest), "the coral face is on request");
   }
 
   /**
@@ -1317,8 +1385,8 @@ test("the state read has the shop's link and an honest privacy fact", Agentified
 test("reads leave the page as it was and estimate_outfit matches the page", AgentifiedSiteTest.testReadsLeaveThePageAsItWas);
 test("set_measurements and set_fit change the bands and refuse each rule", AgentifiedSiteTest.testMeasurementsAndFit);
 test("change_outfit adds, updates, removes and swaps pieces, and refuses each rule", AgentifiedSiteTest.testChangeOutfit);
-test("a collective piece joins in its designer's cloth and is left out of the fabric", AgentifiedSiteTest.testCollectivePiece);
 test("set_cloth, set_fabric and set_preview change cloth, metres, shot and body change", AgentifiedSiteTest.testClothFabricPreview);
+test("set_cloth takes any Remnant Room fabric and colour, refuses what is not stocked, and the order carries them", AgentifiedSiteTest.testClothFabricAndColour);
 test("no irreversible action, no dialog words, and an honest greeting", AgentifiedSiteTest.testNoDialogsAndAnHonestGreeting);
 test("the page has no template text left and says where the chat goes", AgentifiedSiteTest.testAssistantSectionIsFilledIn);
 test("a partner's action and the page's own actions get the runtime's dialog", AgentifiedSiteTest.testPartnerActionGetsRuntimeDialog);

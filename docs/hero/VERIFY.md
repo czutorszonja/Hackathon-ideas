@@ -1,8 +1,9 @@
 # What the previews and this evidence cannot show
 
 The evidence in `docs/hero/` (DEMO.md, UX-TASKS.md) was captured in Chromium (Playwright) on a 4-CPU
-container with **software WebGL (SwiftShader)**, with the four sites served from the CEA worktree (the Capsule CF tree, `b374bde`) at their
-local origins (`127.0.0.1:8080`, `localhost:8081`, `[::1]:8082`, `[::1]:8083`). The branch previews
+container with **software WebGL (SwiftShader)**, with the sites served from the CEA worktree (the Capsule CF tree, `b374bde`) at their
+local origins (`127.0.0.1:8080` the Studio, `localhost:8081` The Remnant Room; then also the two partner
+shops, since retired). The screens, task 5 and pairs are re-captured on the two-site tree. The branch previews
 (`https://feature-hero-puzzleware.<site>.pages.dev`, BUILD §10) deploy the same files, but this
 container's proxy blocks `*.pages.dev`, so they were not opened from here. What neither the previews nor
 these screenshots can prove:
@@ -21,8 +22,8 @@ these screenshots can prove:
    at 1440, where the software renderer draws a larger stage. Frame rate on a phone GPU,
    battery and heat are not measured (C4A recorded triangle counts: about 119k in the scene, up to
    232k per frame with the shadow pass for the wide-leg jumpsuit).
-3. **Other browsers.** Chromium only: no Safari or iOS WebKit, no Firefox. The partner "Back to my look"
-   closes the shop tab only where the browser lets a page close a tab it was opened into.
+3. **Other browsers.** Chromium only: no Safari or iOS WebKit, no Firefox. The shop opens in a new tab
+   from **Find cloth at The Remnant Room**; going back to the Studio is closing that tab.
 4. **A phone's on-screen keyboard and real touch.** The 390 x 844 runs use `isMobile` and touch events;
    the keyboard stand-in is the 390 x 500 viewport test in `studio/tests/creator-browser.test.mjs`.
 5. **Screen-reader output.** Labels, roles, live regions and focus order are checked in code and tests;
@@ -39,7 +40,7 @@ these screenshots can prove:
 8. **Persistence beyond one browser.** Saved looks live in that browser's localStorage (the outfit of a
    tab in its sessionStorage); nothing syncs across devices, and the evidence reopens a look in a new
    tab of the same browser, not on another device.
-9. **Shops and payment.** Pipacs, Kavics and The Remnant Room are fictional demo shops; bags and
-   checkouts are demonstrations and nothing is sold.
+9. **Shops and payment.** The Remnant Room is a fictional demo shop; its bag and checkout are
+   demonstrations and nothing is sold. A fabric or colour "on request" is a note, not an order.
 10. **Video.** No recording is committed (size); the route is shown as numbered frames and contact
     strips. The Playwright recordings stayed in session scratch.

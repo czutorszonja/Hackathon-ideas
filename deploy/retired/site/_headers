@@ -1,0 +1,4 @@
+# Only reaches the fallback page: Pages does not add headers to redirect responses.
+/*
+  X-Robots-Tag: noindex
+  Cache-Control: no-store

@@ -1,6 +1,6 @@
 // Fit Standard 0.2 for the capsule (BUILD-CAPSULE §1.3, §1.9 item 4, contract K5): three joins only,
 // the skirt-length join 36 cm below the waist (the mini base the founder approved), knee and midi hems
-// where they were, and every capsule cut drafts at bands A-F. The four copies of the standard stay
+// where they were, and every capsule cut drafts at bands A-F. The two copies of the standard stay
 // byte-identical. Replaces standard-wrap.test.mjs (the one-sided join and its extension are gone).
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -11,7 +11,7 @@ import { draftModule, draftOutfit, DESIGN_KINDS, KINDS } from '../js/garments/in
 import * as D from '../js/design-spec.js';
 
 const md5 = (rel) => createHash('md5').update(readFileSync(new URL(`../../${rel}`, import.meta.url))).digest('hex');
-const COPIES = ['standard/szugar-fit-standard.js', 'studio/js/standard.js', 'designers/pipacs/js/standard.js', 'designers/kavics/js/standard.js'];
+const COPIES = ['standard/szugar-fit-standard.js', 'studio/js/standard.js'];
 const topOf = (b) => ({ bust: b.bust[1], waist: b.waist[1], hip: b.hip[1], hipDepth: 20.5, height: 168 });
 const DISPLAY = { bust: 87, waist: 65, hip: 93, hipDepth: 20.5, height: 175 }; // the capsule's display figure (§1.2)
 
@@ -35,7 +35,7 @@ const CAPSULE = [
 const byUid = (uid) => CAPSULE.find((p) => p.uid === uid);
 const draft = (p, m, fit) => draftModule(p.kind, { measurements: m, fit, cut: p.cut, faces: p.faces, drape: 'medium' });
 
-test('the four copies of the standard are identical and say 0.2', () => {
+test('the two copies of the standard are identical and say 0.2', () => {
   assert.equal(new Set(COPIES.map(md5)).size, 1);
   assert.equal(S.STANDARD_VERSION, '0.2');
 });

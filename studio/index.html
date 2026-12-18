@@ -216,7 +216,7 @@
             </div>
             <details class="refs-where">
               <summary>Photos stay in this tab. Saved looks stay in this browser.</summary>
-              <p class="privacy-photos" id="refs-privacy">Photos stay in this browser tab. Each time you ask the assistant to design from them, they are shrunk and sent to the AI provider you chose in Settings, to be described in words. They are never sent to SZUGAR, the designers or the shop, and they are forgotten when you close the tab or press Forget. Only add photos you are allowed to use.</p>
+              <p class="privacy-photos" id="refs-privacy">Photos stay in this browser tab. Each time you ask the assistant to design from them, they are shrunk and sent to the AI provider you chose in Settings, to be described in words. They are never sent to SZUGAR or The Remnant Room, and they are forgotten when you close the tab or press Forget. Only add photos you are allowed to use.</p>
             </details>
             <p class="form-msg" id="refs-msg" role="status" aria-live="polite"></p>
             <p class="brief-connect" id="brief-connect-row" hidden><button type="button" class="btn ghost small" id="brief-connect">Connect a provider</button></p>
@@ -297,7 +297,7 @@
         <nav class="ctx-row" id="ctx-row" aria-label="This look" hidden>
           <a class="ctx-link" href="#fit">Fit to me</a>
           <a class="ctx-link" href="#make">Make this look</a>
-          <a class="ctx-link" href="#compatible">Find compatible pieces</a>
+          <a class="ctx-link" href="#compatible">Sleeves, lengths and legs</a>
         </nav>
 
         <section class="look-how" id="look-how" aria-label="How it was designed"></section>
@@ -464,7 +464,7 @@
               <select id="pattern-pick" name="pattern"></select>
             </label>
           </div>
-          <p class="note" id="pattern-empty" hidden>Every piece in this outfit comes from the collective, so there is no pattern to print. Add a studio piece to make your own.</p>
+          <p class="note" id="pattern-empty" hidden>No pieces yet, so there is no pattern. Describe a look or try a sample brief.</p>
           <div class="pattern-summary" id="pattern-summary"></div>
           <div class="pattern-view" id="pattern-view" role="img" aria-label="Pattern pieces for your outfit"></div>
           <div class="form-actions pattern-actions">
@@ -537,41 +537,40 @@
         <details class="more more--button tool" id="cloth-more" >
           <summary class="more__sum"><span class="more__line">Change cloth</span></summary>
         <form id="cloth-form" class="cloth-form" novalidate>
-          <h3>Studio cloth <span id="cloth-preview"></span></h3>
-          <p class="hint">For the pieces you make from studio patterns. Side 1 is a plain or a print; side 2 is always a matte plain, like every capsule piece in wool crepe.</p>
+          <h3>Cloth <span id="cloth-preview"></span></h3>
+          <p class="hint">The capsule's matte wool crepe in four colours, or any fabric The Remnant Room stocks, for one piece or all of them. A colour marked on request is out of stock there: ask the shop first.</p>
+          <label>For
+            <select id="cloth-piece" name="piece"></select>
+          </label>
           <label>Side 1 finish
             <select id="cloth-print" name="print"></select>
           </label>
           <fieldset>
-            <legend>Side 1 colour</legend>
+            <legend>Side 1</legend>
             <div class="swatches" id="swatches-side1"></div>
+            <label class="cloth-other">Other fabrics
+              <select id="cloth-fabric-side1" name="fabric-side1" data-side="side1"></select>
+            </label>
           </fieldset>
           <fieldset>
-            <legend>Side 2 matte plain</legend>
+            <legend>Side 2</legend>
             <div class="swatches" id="swatches-side2"></div>
+            <label class="cloth-other">Other fabrics
+              <select id="cloth-fabric-side2" name="fabric-side2" data-side="side2"></select>
+            </label>
           </fieldset>
           <p class="hint" id="cloth-names"></p>
+          <p class="form-msg" id="cloth-msg" role="status" aria-live="polite"></p>
         </form>
         </details>
       </section>
 
       <section class="ws-panel" id="compatible" aria-labelledby="compatible-panel-h" hidden>
         <header class="ws-panel-head">
-          <h2 id="compatible-panel-h" data-panel-heading>Find compatible pieces</h2>
+          <h2 id="compatible-panel-h" data-panel-heading>Sleeves, lengths and legs</h2>
           <button type="button" class="btn ghost small" data-panel-back>Back to the look</button>
         </header>
-        <section class="collective" id="collective" aria-labelledby="collective-h">
-          <h3 id="collective-h">Pieces from other designers that zip onto this one</h3>
-          <details class="more collective-more">
-            <summary class="more__sum"><span class="more__line">How these pieces fit your look</span><span class="more__hint" aria-hidden="true"></span></summary>
-            <p class="collective-lede">Independent designers who cut to the same standard. These pieces are in your fit; try one on and it is drafted here in the designer's own cloth. Buying happens on the designer's site.</p>
-          </details>
-          <label class="inline collective-filter">Show
-            <select id="collective-kind" name="collectiveKind"></select>
-          </label>
-          <div class="collective-grid" id="collective-grid"></div>
-          <p class="form-msg" id="collective-msg" role="status" aria-live="polite"></p>
-        </section>
+        <p class="hint">The capsule's long, elbow and bell sleeves, knee and midi lengths, and knee, slim and wide legs attach from the Pieces shelf and are drafted here as patterns. Any piece can take another colour: ask the assistant, or use Cloth.</p>
         <section class="studio-pieces" aria-labelledby="studio-pieces-h">
           <h3 id="studio-pieces-h">Studio pieces</h3>
           <div class="presets" id="presets" role="group" aria-label="Ready-made outfits"><span class="presets-label">Ready-made looks</span></div>
@@ -620,8 +619,8 @@
       </header>
       <details class="more assistant-more">
         <summary class="more__sum"><span class="more__line">What it can do and what it sends</span><span class="more__hint" aria-hidden="true"></span></summary>
-        <p class="assistant-intro">Ask in plain words, like “reverse just the top”, “swap my skirt for trousers” or “what happens if I gain 6 cm?”. It can ask the collective’s designers for pieces in your band, and The Remnant Room for deadstock cloth for both sides.</p>
-        <p class="assistant-note">Your messages and this page's data, your measurements included, go to the AI provider you choose in the settings below. Changes the assistant makes to your outfit happen at once, and you can change them back here. It asks a designer or The Remnant Room only after you allow it on a card, and anything added to a bag there is confirmed by you in that site's own window.</p>
+        <p class="assistant-intro">Ask in plain words, like “reverse just the top”, “swap my skirt for trousers” or “what happens if I gain 6 cm?”. It can ask The Remnant Room for deadstock cloth for the pieces you make.</p>
+        <p class="assistant-note">Your messages and this page's data, your measurements included, go to the AI provider you choose in the settings below. Changes the assistant makes to your outfit happen at once, and you can change them back here. It asks The Remnant Room only after you allow it on a card; a bag there is confirmed in the shop's own window.</p>
       </details>
       <p id="assistant-status" class="form-msg" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still use the page directly.</p>
       <aside class="look-mini" id="look-mini" aria-label="The look on the figure" hidden></aside>
@@ -630,7 +629,7 @@
         <div class="assistant-panels">
           <div data-ns-slot="chat"></div>
           <details class="more agents-more" data-open-desktop="820">
-            <summary class="more__sum"><span class="more__line">Connected sites: this studio and 3 partners</span><span class="more__hint" aria-hidden="true"></span></summary>
+            <summary class="more__sum"><span class="more__line">Connected sites: this studio and The Remnant Room</span><span class="more__hint" aria-hidden="true"></span></summary>
             <div data-ns-slot="agents"></div>
           </details>
         </div>
@@ -646,9 +645,9 @@
       <p class="footer-credits" id="knowledge-credits">Design method and vocabulary adapted from Pattern Making Skill (MIT), Open Design (Apache-2.0), Fashion Skill (CC BY 4.0), GarmentCode (MIT), ChatGarment (Apache-2.0), Fashionpedia (CC BY 4.0) and Art Direct (MIT); changes made. <a href="skills/ATTRIBUTION.md">Credits and licences</a></p>
       <details class="more footer-more">
         <summary class="more__sum"><span class="more__line">Fit Standard, privacy and this demo</span><span class="more__hint" aria-hidden="true"></span></summary>
-        <p class="scope-note" id="studio-scope"><b>In the studio:</b> measure yourself, build an outfit from bases and zip-on pieces (yours, or the collective's), see it on a 3D body inside out and as your body changes, then print the patterns at home and work out both cloths.</p>
-        <p class="privacy-note" id="privacy-note">Your scan is measured in this browser and the studio uploads nothing. Your figures and outfit are kept in this browser tab only, until you close it. A scan file you use stays on this device until you press Forget my scan or Start again, or open the studio again after closing the tab. If you use the assistant, your chat and the page figures it reads go to the AI provider you choose. The collective designers' sites are contacted only when you ask to see their pieces (their public catalogues; nothing about you is sent), and a question to a designer or to The Remnant Room goes to that site only after you allow it. Buying from the collective is a demo: the designers are fictional and nothing is charged or made. Reference photos you add for a design stay in this browser tab and go only to your AI provider, when you ask for a design from them. Looks you save stay in this browser and never hold photos.</p>
-        <p>SZUGAR Studio drafts patterns to the SZUGAR Fit Standard: six fit bands, A to F, or made to measure, with the same joins for every designer in the collective: <span id="collective-links"></span>. The designers and the shop in this demo are fictional, no payment is taken and nothing is made. Always make a toile (a test version) first.</p>
+        <p class="scope-note" id="studio-scope"><b>In the studio:</b> measure yourself, build an outfit from bases and zip-on pieces, see it on a 3D body inside out and as your body changes, then print the patterns at home and work out both cloths.</p>
+        <p class="privacy-note" id="privacy-note">Your scan is measured in this browser and the studio uploads nothing. Your figures and outfit are kept in this browser tab only, until you close it. A scan file you use stays on this device until you press Forget my scan or Start again, or open the studio again after closing the tab. If you use the assistant, your chat and the page figures it reads go to the AI provider you choose. A question to The Remnant Room goes to that site only after you allow it. Reference photos you add for a design stay in this browser tab and go only to your AI provider, when you ask for a design from them. Looks you save stay in this browser and never hold photos.</p>
+        <p>SZUGAR Studio drafts patterns to the SZUGAR Fit Standard: six fit bands, A to F, or made to measure. Cloth: <span id="cloth-links"></span>. The shop in this demo is fictional, no payment is taken and nothing is made. Always make a toile (a test version) first.</p>
         <p id="etsy-line"></p>
         <p class="footer-small">An open agentic website: its agents and what they may do are public in <a href="agent-manifest.json">agent-manifest.json</a>. No ads, no nagging pop-ups (a window opens only to confirm something you asked for), no tracking, and the assistant works for you, not for a sales target.</p>
       </details>

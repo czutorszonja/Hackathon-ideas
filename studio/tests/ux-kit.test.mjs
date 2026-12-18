@@ -7,7 +7,7 @@ import { existsSync, readFileSync } from "node:fs";
 import test from "node:test";
 
 const ROOT = new URL("../../", import.meta.url);
-const COPIES = ["studio/js/ux.js", "designers/_template/js/ux.js", "designers/pipacs/js/ux.js", "designers/kavics/js/ux.js", "fabric-shop/js/ux.js"];
+const COPIES = ["studio/js/ux.js", "fabric-shop/js/ux.js"];
 
 test("every site's ux.js is byte-identical to the studio's", () => {
   const ref = readFileSync(new URL(COPIES[0], ROOT), "utf8");
@@ -29,9 +29,9 @@ test("the studio loads the kit, and every interactive id the page had is still i
   const html = readFileSync(new URL("studio/index.html", ROOT), "utf8");
   assert.ok(html.includes('<script src="js/ux.js" defer></script>'));
   for (const id of ["measure-form", "m-bust", "m-upperArm", "forget-work", "undo-forget", "fit-form", "fit-band", "fit-groups", "outfit-list", "presets",
-    "add-form", "add-kind", "cloth-form", "cloth-print", "join-list", "collective-kind", "collective-grid", "stage", "preview-form", "p-change", "p-change-reset",
+    "add-form", "add-kind", "cloth-form", "cloth-print", "cloth-piece", "cloth-fabric-side1", "cloth-fabric-side2", "cloth-msg", "join-list", "stage", "preview-form", "p-change", "p-change-reset",
     "p-rotate", "fit-statuses", "fit-summary-live", "pattern-pick", "dl-svg", "print-tiles", "paper", "kit-list", "f-width", "f-directional", "layout-pick",
-    "fabric-faces", "layout-view", "leftovers", "fabric-notes", "shop-link", "assistant", "assistant-status", "agent-app", "collective-links", "privacy-note", "studio-scope"]) {
+    "fabric-faces", "layout-view", "leftovers", "fabric-notes", "shop-link", "assistant", "assistant-status", "agent-app", "cloth-links", "privacy-note", "studio-scope"]) {
     assert.ok(html.includes(`id="${id}"`), `index.html lost #${id}`);
   }
   // the Studio has no bottom action bar (BUILD §1 #18); where a page keeps one, it comes after
@@ -48,7 +48,7 @@ test("the studio loads the kit, and every interactive id the page had is still i
 // ---------------------------------------------------------------------------
 // Ask (BUILD 2D, contract C10): one sheet, opened by ux.js, the runtime mounted closed once the page has loaded
 // ---------------------------------------------------------------------------
-const KIT_FILES = ["studio/styles.css", "designers/_template/styles.css", "fabric-shop/styles.css"];
+const KIT_FILES = ["studio/styles.css", "fabric-shop/styles.css"];
 const SHEET_START = "/* ux-kit Ask sheet";
 const SHEET_END = "/* ux-kit Ask sheet end */\n";
 const kitBlock = (css) => css.slice(css.indexOf("ux-kit (shared"), css.indexOf("/* ux-kit end */"));

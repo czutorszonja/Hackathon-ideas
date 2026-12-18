@@ -19,8 +19,7 @@ the family in the font and in the CSS, so that it does not use a Reserved Font N
 
 To update: `npm pack @fontsource/<name>@<version>`, extract it, copy the same file names
 from `package/files/`, and update the versions above. `css/base.css` is byte-identical on
-every SZUGAR site, so the same three DM Sans files sit in `designers/_template/fonts/` and
-`fabric-shop/fonts/`.
+every SZUGAR site, so the same three DM Sans files sit in `fabric-shop/fonts/`.
 
 The older display, label and body faces (Unbounded, Space Grotesk, Source Code Pro) were
 removed in the font clean-up (capsule wave C4): nothing on any SZUGAR site named them any more.

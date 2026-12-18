@@ -1,11 +1,11 @@
-// House style rules across the four sites (BUILD-CAPSULE package C4B): the Studio, the partner
-// template with its two generated shops (Pipacs, Kavics) and the Remnant Room.
+// House style rules across the two sites (BUILD-CAPSULE package C4B): SZUGAR Studio and The
+// Remnant Room, plus the "has closed" page the retired partner addresses fall back to.
 //  - Body copy is never set in capitals or tracked out by CSS: no text-transform: uppercase and no
 //    positive letter-spacing in any site stylesheet or the collection page template.
 //  - No metallic tokens: the --silver, --chrome, --holo and --gold custom properties are gone; the
 //    selection ring is the capsule's Ink (--ring).
 //  - No CSS-generated words such as the old "Less" hint on an open disclosure.
-//  - The shared copies stay identical: five css/base.css, five js/ux.js and four standard.js.
+//  - The shared copies stay identical: two css/base.css, two js/ux.js and two standard.js.
 //  - One type family: DM Sans with its OFL licence in every site's fonts/, no other font files, and
 //    every url() a stylesheet loads exists.
 // Run from the repository root: node --test scripts/tests/style-rules.test.mjs
@@ -17,7 +17,7 @@ import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
-const SITES = ['studio', 'designers/_template', 'designers/pipacs', 'designers/kavics', 'fabric-shop'];
+const SITES = ['studio', 'fabric-shop'];
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
 const exists = (rel) => fs.existsSync(path.join(ROOT, rel));
 
@@ -41,10 +41,10 @@ function cssOf(rel) {
 }
 
 const SHEETS = styleSheets();
-const PAGES = ['studio/index.html', 'designers/_template/index.html', 'designers/pipacs/index.html', 'designers/kavics/index.html', 'fabric-shop/index.html'];
+const PAGES = ['studio/index.html', 'fabric-shop/index.html', 'deploy/retired/site/index.html'];
 
 test('the rule set covers every site stylesheet', () => {
-  for (const must of ['studio/styles.css', 'studio/css/base.css', 'studio/css/create.css', 'designers/_template/styles.css', 'designers/pipacs/styles.css', 'designers/kavics/styles.css', 'fabric-shop/styles.css', 'fabric-shop/css/base.css']) {
+  for (const must of ['studio/styles.css', 'studio/css/base.css', 'studio/css/create.css', 'fabric-shop/styles.css', 'fabric-shop/css/base.css']) {
     assert.ok(SHEETS.includes(must), must);
   }
 });
@@ -97,9 +97,9 @@ function sameCopies(files) {
   assert.equal(sums.size, 1, files.map((f) => `${md5(f)}  ${f}`).join('\n'));
 }
 
-test('the five base.css copies are identical', () => sameCopies(SITES.map((s) => `${s}/css/base.css`)));
-test('the five ux.js copies are identical', () => sameCopies(SITES.map((s) => `${s}/js/ux.js`)));
-test('the four standard.js copies are identical', () => sameCopies(['standard/szugar-fit-standard.js', 'studio/js/standard.js', 'designers/pipacs/js/standard.js', 'designers/kavics/js/standard.js']));
+test('the two base.css copies are identical', () => sameCopies(SITES.map((s) => `${s}/css/base.css`)));
+test('the two ux.js copies are identical', () => sameCopies(SITES.map((s) => `${s}/js/ux.js`)));
+test('the two standard.js copies are identical', () => sameCopies(['standard/szugar-fit-standard.js', 'studio/js/standard.js']));
 
 test('one family: DM Sans and its OFL in every site, no other font files', () => {
   for (const site of SITES) {

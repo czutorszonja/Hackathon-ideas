@@ -4,7 +4,7 @@
 // {ok:false, reason, field} without changing anything; they never move focus or reset forms.
 //
 // Flow: measurements -> fit (band A-F per garment group, or made to measure) -> outfit of
-// Puzzleware modules (studio pieces and pieces from the collective) -> drafts, joins,
+// Puzzleware modules (the capsule's pieces and the visitor's designs) -> drafts, joins,
 // fit statuses -> 3D preview, patterns and fabric for both faces.
 //
 // Designing (final plan sections 4, 6 and 7): startDesign gathers this site's design guidance
@@ -19,7 +19,7 @@ import * as S from "./standard.js";
 import { outfitFitReport, bodyGirths, changedGirths, setProofCut } from "./garment-mesh.js";
 import { mannequinProfile } from "./mannequin.js";
 import {
-  SITE, COLLECTIVE, STARTER_MEASUREMENTS, FACE_COLOURS, SIDE1_PRINTS, PRINT_NAMES, STUDIO_FACES, PRESETS,
+  SITE, STARTER_MEASUREMENTS, FACE_COLOURS, SIDE1_PRINTS, PRINT_NAMES, STUDIO_FACES, PRESETS,
   FABRIC_WIDTHS, MOTIONS, BODY_CHANGE_CM,
 } from "./config.js";
 import {
@@ -34,6 +34,7 @@ import {
   checkSavedLook, checkSavedOptions, makeOptionsSet, lookFromPreset, newLookId,
 } from "./looks.js";
 import { FINISH_IDS, SIDE2_FINISHES } from "./finishes.js";
+import { FABRIC_OPTIONS } from "./fabric-options.js";
 import {
   canAttach, canSwap, swapPartner, attachedTo, baseOf, joinOf, slotOf, pushUndo, savedModule, readSaved, writeSaved, savedStores, briefEdited,
   VERBS, VERB_FIELDS, MAX_SAVED, MAX_UNDO,
@@ -75,10 +76,20 @@ const PRIVACY_PHOTOS = C.PAGE.privacyPhotos;
 const ENGINE_FORMATS = ["svg", "dxf", "both"];
 // the stage shots (BUILD C1), kept with the page so a saved look reopens at its shot
 const SHOTS = ["front", "three", "side", "back", "closeup"];
+// Pieces the retired partner sites sold (13 Dec 2026), by their catalogue ids, and the capsule piece
+// each was cut from (the `capsule` field of both catalogue.json files): a saved look holding one
+// restores it as that capsule piece (checkSavedModule).
+export const RETIRED_PIECES = Object.freeze({
+  "pip-long-sleeves": "n-sleeves", "pip-elbow-sleeves": "n-elbow", "pip-bell-sleeves": "n-bell",
+  "pip-elbow-sleeves-camel": "n-elbow", "pip-bell-sleeves-camel": "n-bell",
+  "kav-slim-legs": "n-trouser", "kav-midi-length": "n-midi", "kav-wide-legs": "n-wide", "kav-knee-length": "n-knee",
+  "kav-knee-legs": "n-bermuda", "kav-midi-length-camel": "n-midi", "kav-wide-legs-camel": "n-wide",
+});
 // The studio cloth when a preset names none: plain black, reversing to oxblood (final plan 11).
 const FALLBACK_FACES = { side1: { print: "plain", colour: "black" }, side2: { colour: "oxblood" } };
 
 const round1 = (n) => Math.round(n * 10) / 10;
+const round2 = (n) => Math.round(n * 100) / 100;
 const fmt = (n) => `${round1(n)} cm`;
 const isNum = (v) => typeof v === "number" && Number.isFinite(v);
 const cap = (s) => String(s).charAt(0).toUpperCase() + String(s).slice(1);
@@ -112,14 +123,151 @@ export function moduleName(kind, options) {
   return text ? `${spec.label} (${text})` : spec.label;
 }
 
-/** A face choice {print, colour} -> what the preview and the page show {name, print, colors}. */
+// ---------- The Remnant Room's fabrics (fabric-options.js, generated from the shop's catalogue) ----------
+//
+// Any piece can be made in any fabric and colour The Remnant Room stocks, on either face (founder,
+// 13 Dec 2026: "all colours and fabrics should be available for request", kept simple). A face then
+// names {fabric, colour}: the shop's fabric id and one of its colour ids. The stage takes the colour's
+// hex and shades the fabric with a finish it already draws (no textures, no drape change); the
+// metres are the page's own lay, the price is the shop's price per metre. A colour the shop has run
+// out of can still be chosen: it is marked "on request".
+
+/** The capsule's palette colours as the shop stocks them: the matte wool crepes (BUILD-CAPSULE §1.2). */
+const CAPSULE_CLOTH = Object.freeze({ black: ["wool-crepe", "ink"], pearl: ["wool-crepe", "pearl"], caramel: ["wool-crepe", "camel"], oxblood: ["oxblood-crepe", "oxblood"] });
+/**
+ * The stage finish (finishes.js) each fabric finish is drawn with: matte crepe by default, a soft
+ * satin sheen for silk, viscose and sateen, velvet as the plain face (its broad sheen rim) on a
+ * slightly darker colour, denim and drill as the crepe's matte micro relief.
+ */
+export const FABRIC_FINISH_STAGE = Object.freeze({ matte: "crepe", sheen: "satin", velvet: "matte", denim: "crepe" });
+/** Velvet's pile reads a little darker than its swatch. */
+const VELVET_SHADE = 0.86;
+
+/** A Remnant Room fabric by id, or null. */
+export function fabricById(id) {
+  return FABRIC_OPTIONS.find((f) => f.id === id) || null;
+}
+
+/** {f, c}: a fabric and one of its colours, or null. */
+function fabricColour(fabricId, colourId) {
+  const f = fabricById(fabricId);
+  const c = f && f.colours.find((x) => x.id === colourId);
+  return c ? { f, c } : null;
+}
+
+/** A fabric face's name: "Rust viscose challis". */
+function fabricFaceName(f, c) {
+  return `${c.name} ${f.name.charAt(0).toLowerCase()}${f.name.slice(1)}`;
+}
+
+function shade(hex, k) {
+  const n = parseInt(hex.slice(1), 16);
+  const ch = (v) => Math.round(v * k).toString(16).padStart(2, "0");
+  return `#${ch((n >> 16) & 255)}${ch((n >> 8) & 255)}${ch(n & 255)}`;
+}
+
+/** The palette colour nearest a hex (the design spec's looks keep palette colours only). */
+function nearestPalette(hex) {
+  const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const [r, g, b] = rgb(hex);
+  let best = FACE_COLOURS[0];
+  let bestD = Infinity;
+  for (const c of FACE_COLOURS) {
+    const [r2, g2, b2] = rgb(c.hex);
+    const d = (r - r2) ** 2 + (g - g2) ** 2 + (b - b2) ** 2;
+    if (d < bestD) { bestD = d; best = c; }
+  }
+  return best.id;
+}
+
+/**
+ * A face choice's cloth as The Remnant Room sells it: {fabric, fabricName, colour, colourName, hex,
+ * finish, pricePerMetre, widthCm, inStock, onRequest?} for a shop fabric face or a capsule crepe
+ * colour (Ink, Pearl, Camel, Oxblood); null for a studio colour or print the shop does not stock.
+ */
+export function clothOf(choice, side = "side1") {
+  if (!isPlainObject(choice)) return null;
+  let ids = null;
+  if (typeof choice.fabric === "string") ids = [choice.fabric, choice.colour];
+  else if ((side === "side2" || !choice.print || choice.print === "plain") && CAPSULE_CLOTH[choice.colour]) ids = CAPSULE_CLOTH[choice.colour];
+  const fc = ids && fabricColour(ids[0], ids[1]);
+  if (!fc) return null;
+  return {
+    fabric: fc.f.id, fabricName: fc.f.name, colour: fc.c.id, colourName: fc.c.name, hex: fc.c.hex, finish: fc.f.finish,
+    pricePerMetre: fc.f.pricePerMetre, widthCm: fc.f.widthCm, inStock: fc.c.inStock, ...(fc.c.inStock ? {} : { onRequest: true }),
+  };
+}
+
+/**
+ * Faces as the design spec knows them (a look's pieces keep palette colours only): a Remnant Room
+ * fabric face is kept in the look as the nearest palette colour, plain. The outfit's pieces keep
+ * their fabric; only the look history (and a saved design) is approximate.
+ */
+function designFaces(faces) {
+  if (!isPlainObject(faces)) return faces;
+  const out = clone(faces);
+  for (const side of ["side1", "side2"]) {
+    const f = out[side];
+    if (!isPlainObject(f) || typeof f.fabric !== "string") continue;
+    const fc = fabricColour(f.fabric, f.colour);
+    const { fabric, ...rest } = f;
+    out[side] = { ...rest, colour: nearestPalette(fc ? fc.c.hex : FACE_COLOURS[0].hex) };
+    if (side === "side1") out[side].print = "plain";
+  }
+  return out;
+}
+
+/** A face choice {print, colour} or {fabric, colour} -> what the preview and the page show {name, print, colors}. */
 export function faceSpec(choice, side) {
+  if (choice && typeof choice.fabric === "string") {
+    const fc = fabricColour(choice.fabric, choice.colour);
+    if (fc) {
+      const hex = fc.f.finish === "velvet" ? shade(fc.c.hex, VELVET_SHADE) : fc.c.hex;
+      return { name: fabricFaceName(fc.f, fc.c), print: "plain", colors: [hex], finish: FABRIC_FINISH_STAGE[fc.f.finish], fabric: fc.f.id, colour: fc.c.id, ...(fc.c.inStock ? {} : { onRequest: true }) };
+    }
+  }
   const colour = FACE_COLOURS.find((c) => c.id === (choice && choice.colour)) || FACE_COLOURS[0];
   const print = side === "side2" ? "plain" : ((choice && choice.print) || "plain");
   // a design finish (finishes.js: duchess, lame, satin...) is how the cloth is made, never a colour
   const finish = choice && typeof choice.finish === "string" && FINISH_IDS.includes(choice.finish) ? { finish: choice.finish } : {};
   if (print === "plain") return { name: colour.name, print: "plain", colors: [colour.hex], ...finish };
   return { name: `${PRINT_NAMES[print] || cap(print)} on ${colour.name.toLowerCase()}`, print, colors: [colour.hex, ...colour.motifs], ...finish };
+}
+
+/**
+ * The fabric part of one face's choice f, over the face it changes (cur):
+ * - {fabric, colour}: a Remnant Room fabric and one of its colour ids (colour may be left out when
+ *   the face already has that fabric). A capsule crepe colour (wool-crepe ink, pearl or camel,
+ *   oxblood-crepe oxblood) is kept as its palette colour, so the capsule's cloth has one name.
+ * - {colour} alone: a studio palette colour (any fabric goes), or else, when the face is a shop
+ *   fabric that has this colour, that colour of the same fabric.
+ * Returns {ok, face} (face: the new face, or undefined when the palette rules apply) or a refusal.
+ */
+function fabricChoice(f, cur, key) {
+  const has = isPlainObject(cur) && typeof cur.fabric === "string";
+  if (f.fabric === undefined) {
+    if (f.colour === undefined || !has) return { ok: true };
+    if (FACE_COLOURS.some((c) => c.id === f.colour)) {
+      // back to the studio palette: the fabric goes, the face is plain crepe cloth again
+      const { fabric, ...rest } = cur;
+      return { ok: true, face: { ...rest, colour: f.colour } };
+    }
+    if (!fabricColour(cur.fabric, f.colour)) {
+      const ff = fabricById(cur.fabric);
+      return refuse(`faces.${key}.colour`, C.PAGE_REFUSE.fabricColourOneOf(ff ? ff.name : cur.fabric, ff ? ff.colours.map((c) => c.id) : [], FACE_COLOURS.map((c) => c.id)));
+    }
+    return { ok: true, face: { ...cur, colour: f.colour } };
+  }
+  if (typeof f.fabric !== "string" || !fabricById(f.fabric)) return refuse(`faces.${key}.fabric`, C.PAGE_REFUSE.fabricOneOf(FABRIC_OPTIONS.map((x) => x.id)));
+  const ff = fabricById(f.fabric);
+  const colour = f.colour !== undefined ? f.colour : has && cur.fabric === f.fabric ? cur.colour : undefined;
+  if (colour === undefined) return refuse(`faces.${key}.colour`, C.PAGE_REFUSE.fabricNeedsColour(ff.name, ff.colours.map((c) => c.id)));
+  if (!fabricColour(f.fabric, colour)) return refuse(`faces.${key}.colour`, C.PAGE_REFUSE.fabricColourOneOf(ff.name, ff.colours.map((c) => c.id)));
+  if (key === "side1" && f.print !== undefined && f.print !== "plain") return refuse("faces.side1.print", C.PAGE_REFUSE.fabricPlain(ff.name));
+  const { fabric: _old, ...rest } = isPlainObject(cur) ? cur : {};
+  const palette = Object.entries(CAPSULE_CLOTH).find(([, ids]) => ids[0] === f.fabric && ids[1] === colour);
+  if (palette) return { ok: true, face: { ...rest, colour: palette[0], ...(key === "side1" ? { print: "plain" } : {}) } };
+  return { ok: true, face: { ...rest, ...(key === "side1" ? { print: "plain" } : {}), fabric: f.fabric, colour } };
 }
 
 /**
@@ -145,12 +293,19 @@ function checkFaceChoice(faces, current, { design = false } = {}) {
     if (key !== "side1" && key !== "side2") return refuse(`faces.${key}`, C.PAGE_REFUSE.notAFace(key));
     const f = faces[key];
     if (!isPlainObject(f)) return refuse(`faces.${key}`, C.PAGE_REFUSE.faceObject(key));
+    // a Remnant Room fabric {fabric, colour}, or a colour of the face's own fabric (fabricChoice)
+    const fab = fabricChoice(f, next[key], key);
+    if (!fab.ok) return fab;
+    if (fab.face) next[key] = fab.face;
     for (const k of Object.keys(f)) {
+      if (fab.face && (k === "fabric" || k === "colour")) continue;
+      if (k === "fabric") continue;
       if (k === "colour") {
         if (!FACE_COLOURS.some((c) => c.id === f.colour)) return refuse(`faces.${key}.colour`, C.PAGE_REFUSE.colourOneOf(FACE_COLOURS.map((c) => c.id)));
         next[key].colour = f.colour;
       } else if (k === "print" && key === "side1") {
         if (!SIDE1_PRINTS.includes(f.print)) return refuse("faces.side1.print", C.PAGE_REFUSE.printOneOf(SIDE1_PRINTS));
+        if (typeof next.side1.fabric === "string" && f.print !== "plain") return refuse("faces.side1.print", C.PAGE_REFUSE.fabricPlain(fabricById(next.side1.fabric).name));
         next.side1.print = f.print;
       } else if (k === "print") {
         if (f.print !== "plain") return refuse("faces.side2.print", C.PAGE_REFUSE.side2Plain);
@@ -164,59 +319,6 @@ function checkFaceChoice(faces, current, { design = false } = {}) {
     }
   }
   return { ok: true, faces: next };
-}
-
-/** A whole number, zero or more (stock, weeks). */
-const isCount = (v) => Number.isInteger(v) && v >= 0 && v <= 100000;
-/** A price in whole pounds: more than zero, as the designer shops require. */
-const isPrice = (v) => isCount(v) && v > 0;
-/** "#abc" -> "#aabbcc"; anything but a 3- or 6-digit hex colour -> null. */
-function hexColour(c) {
-  if (typeof c !== "string") return null;
-  const m3 = /^#([0-9a-f])([0-9a-f])([0-9a-f])$/i.exec(c);
-  if (m3) return `#${m3[1]}${m3[1]}${m3[2]}${m3[2]}${m3[3]}${m3[3]}`;
-  return /^#[0-9a-f]{6}$/i.test(c) ? c : null;
-}
-
-/** Normalise one designer catalogue (catalogue.json, or the bridge's search_pieces result). */
-export function normaliseCatalogue(designer, data) {
-  if (!isPlainObject(data) || !Array.isArray(data.pieces)) return refuse("catalogue", C.PAGE_REFUSE.catalogueShape);
-  const pieces = [];
-  for (const p of data.pieces.slice(0, 60)) {
-    if (!isPlainObject(p) || typeof p.id !== "string" || !Object.hasOwn(MODULES, p.kind)) continue;
-    const spec = MODULES[p.kind];
-    const options = {};
-    let valid = true;
-    for (const [k, allowed] of Object.entries(spec.options)) {
-      const v = p.options ? p.options[k] : undefined;
-      if (!allowed.includes(v)) valid = false;
-      options[k] = v;
-    }
-    if (!valid || !p.faces || !p.faces.side1 || !p.faces.side2) continue;
-    const bands = {};
-    const list = Array.isArray(p.bands) ? p.bands : Object.entries(p.bands || {}).map(([band, b]) => ({ band, ...b }));
-    for (const b of list) {
-      // as the designer shops enforce: whole pounds and whole pieces, never negative
-      if (b && BAND_IDS.includes(b.band) && isCount(b.stock) && isPrice(b.priceGBP)) bands[b.band] = { stock: b.stock, priceGBP: b.priceGBP };
-    }
-    const face = (f, side) => ({
-      name: String(f.name || (side === "side1" ? "Print" : "Plain")).slice(0, 60),
-      print: SIDE1_PRINTS.includes(f.print) ? f.print : "plain",
-      colors: (Array.isArray(f.colors) ? f.colors : []).map(hexColour).filter(Boolean).slice(0, 6),
-    });
-    const mtm = p.madeToMeasure || {};
-    pieces.push({
-      id: p.id.slice(0, 80),
-      name: String(p.name || p.id).slice(0, 80),
-      kind: p.kind,
-      options,
-      faces: { side1: face(p.faces.side1, "side1"), side2: face(p.faces.side2, "side2") },
-      bands,
-      madeToMeasure: isPrice(mtm.priceGBP) ? { priceGBP: mtm.priceGBP, weeks: isCount(mtm.weeks) ? mtm.weeks : null } : null,
-      description: String(p.description || "").slice(0, 400),
-    });
-  }
-  return { ok: true, designer: { id: designer.id, name: designer.name, url: designer.url }, pieces };
 }
 
 /**
@@ -333,9 +435,11 @@ function leftoversFor(drafts, est) {
 
 /**
  * Fabric for the pieces the visitor makes, per face: pieces that share a cloth are laid out
- * together. Returns {ok, faces:[{side, name, print, colors, metres, lengthCm, pieces}], ...}.
+ * together. Returns {ok, faces:[{side, name, print, colors, metres, lengthCm, pieces, fabric, priceGBP}], ...}:
+ * fabric is the face's cloth as The Remnant Room sells it (clothOfFace(i, side), or null), priceGBP
+ * its price for those metres.
  */
-function fabricFor(drafts, faceOf, makeIdx, widthCm, directional) {
+function fabricFor(drafts, faceOf, makeIdx, widthCm, directional, clothOfFace = () => null) {
   if (!makeIdx.length) {
     return { ok: true, none: true, widthCm, directional, faces: [], side1Metres: 0, side2Metres: 0, totalMetres: 0, layouts: [], leftovers: null,
       notes: [C.FABRIC.none] };
@@ -375,11 +479,14 @@ function fabricFor(drafts, faceOf, makeIdx, widthCm, directional) {
     if (lo) leftovers.push(lo);
     const layout = layouts.find((l) => l.key === key);
     layout.sides.push(g.side);
+    const cloth = clothOfFace(g.idx[0], g.side);
     faces.push({
       side: g.side,
       name: g.face.name,
       print: g.face.print,
       colors: g.face.colors,
+      fabric: cloth,
+      priceGBP: cloth ? round2(est.recommendedMetres * cloth.pricePerMetre) : null,
       metres: est.recommendedMetres,
       lengthCm: Math.round(est.lengthCm),
       pieces: g.idx.map((i) => drafts[i].label),
@@ -586,7 +693,6 @@ function moduleFromPiece(p, i, lookId, baseFaces) {
     cut,
     drape: DRAPES.includes(p.drape) ? p.drape : "medium",
     faces: facesOver(p.faces, baseFaces),
-    source: null,
     look: lookId,
     piece: i,
     ...(p.reversible === false ? { reversible: false } : {}),
@@ -613,7 +719,7 @@ function modulesForLook(look, baseFaces) {
 
 /** A legacy module (Standard options only). */
 function legacyModule(m) {
-  return withIdentity({ kind: m.kind, options: { ...MODULES[m.kind].defaults, ...(m.options || {}) }, source: null, faces: null });
+  return withIdentity({ kind: m.kind, options: { ...MODULES[m.kind].defaults, ...(m.options || {}) }, faces: null });
 }
 
 /**
@@ -727,7 +833,6 @@ export class StudioPage {
     this.scanBody = null; // the scan the visitor chose to use: {id, mesh, waistY, hipY, measured}
     this.scanBodyCount = 0;
     this.useScanBody = false;
-    this.collective = Object.fromEntries(COLLECTIVE.map((d) => [d.id, { status: "idle", via: null, reason: null, pieces: [] }]));
     // pieces a measurement change took out of the outfit (they could not be drafted for that
     // body): each is tried again, and put back, when the measurements change again
     this.setAside = [];
@@ -763,7 +868,7 @@ export class StudioPage {
   /** "Bodice (crop (top), funnel (neck), …)" for a designed module; moduleName for the others. */
   nameOf(m) {
     if (typeof m.name === "string" && m.name) return m.name;
-    if (!m.cut || m.source) return m.source ? m.source.pieceName : moduleName(m.kind, m.options);
+    if (!m.cut) return moduleName(m.kind, m.options);
     const label = MODULES[m.kind].label;
     const d = describeCut(m.kind, m.cut);
     return d && d.toLowerCase() !== label.toLowerCase() && d.toLowerCase() !== m.kind.replace("-", " ") ? `${label} (${d})` : label;
@@ -771,10 +876,9 @@ export class StudioPage {
 
   // ---------- computing ----------
 
-  /** Faces of module i as {side1, side2} specs: a designer's own cloth, or the studio's. */
+  /** Faces of module i as {side1, side2} specs: the piece's own cloth, or the studio's. */
   facesOf(modules, faces, i) {
     const m = modules[i];
-    if (m.source) return clone(m.source.faces);
     const choice = m.faces || faces;
     return { side1: faceSpec(choice.side1, "side1"), side2: faceSpec(choice.side2, "side2") };
   }
@@ -804,11 +908,12 @@ export class StudioPage {
       derived.outfit = outfit;
       derived.drafts = outfit.drafts;
       derived.worn = wornModules(modules);
-      const makeIdx = modules.map((m, i) => (m.source ? -1 : i)).filter((i) => i >= 0);
+      const makeIdx = modules.map((m, i) => i);
       const faceOf = (i) => this.facesOf(modules, faces, i);
+      const clothOfFace = (i, side) => clothOf((modules[i].faces || faces)[side], side);
       // Cloth too narrow for a piece is a problem with the cloth, not with the body or the
       // outfit: it is reported in the fabric state (setFabric refuses such a width outright).
-      const fab = fabricFor(outfit.drafts, faceOf, makeIdx, fabric.widthCm, fabric.directional);
+      const fab = fabricFor(outfit.drafts, faceOf, makeIdx, fabric.widthCm, fabric.directional, clothOfFace);
       derived.fabric = fab.ok ? fab : {
         ok: false, problem: fab.reason, field: fab.field || "fabricWidthCm", none: false, widthCm: fabric.widthCm, directional: fabric.directional,
         faces: [], side1Metres: null, side2Metres: null, totalMetres: null, layouts: [], leftovers: null, notes: [],
@@ -973,7 +1078,6 @@ export class StudioPage {
         ...(this.scan.lastFailed ? { lastScanFailed: this.scan.lastFailed } : {}),
         previewUsesScan: this.useScanBody && !!this.scanBody,
       },
-      collective: this.collectiveState(),
       options: {
         modules: Object.fromEntries(KINDS.map((k) => [k, { label: MODULES[k].label, role: MODULES[k].role, options: MODULES[k].options }])),
         bands: S.FIT_BANDS.map((b) => ({ band: b.id, uk: b.uk, bust: b.bust, waist: b.waist, hip: b.hip })),
@@ -1005,13 +1109,13 @@ export class StudioPage {
   currentLook() {
     // a stored look none of whose pieces is on the figure any more (all removed) no longer stands for the outfit
     const found = this.lookId ? this.looks.find((l) => l.id === this.lookId) : null;
-    const stored = found && this.modules.some((m) => m.look === found.id && !m.source) ? found : null;
-    const pick = this.modules.map((m, i) => ({ m, i })).filter(({ m }) => (stored ? m.look === stored.id && !m.source : !m.source));
+    const stored = found && this.modules.some((m) => m.look === found.id) ? found : null;
+    const pick = this.modules.map((m, i) => ({ m, i })).filter(({ m }) => (stored ? m.look === stored.id : true));
     if (!pick.length) return null;
     const pieces = pick.map(({ m }) => ({
       kind: m.kind,
       cut: m.cut ? clone(m.cut) : cutFromOptions(m.kind, m.options),
-      faces: clone(m.faces || this.faces),
+      faces: designFaces(m.faces || this.faces),
       ...(m.cut ? { drape: m.drape || "medium" } : {}),
     }));
     const meta = stored || { id: null, name: C.PAGE.thisOutfit, mode: "preset", scope: "new", parent: null, brief: { concept: "", silhouette: "" }, note: "", lookbook: { detail: "auto", movement: "auto" } };
@@ -1083,7 +1187,7 @@ export class StudioPage {
       options: m.options,
       faceOut: m.faceOut || "side1",
       reversible: m.reversible !== false,
-      design: m.cut && !m.source ? {
+      design: m.cut ? {
         look: m.look || null,
         describe: describeCut(m.kind, m.cut),
         drape: m.drape || "medium",
@@ -1091,8 +1195,11 @@ export class StudioPage {
         pattern: d ? d.patternStatus || "drafted" : null,
         concept: d && Array.isArray(d.conceptFeatures) ? d.conceptFeatures.filter((f) => f.status === "C").map((f) => f.label) : [],
       } : null,
-      madeBy: m.source ? { designer: m.source.designer, designerName: m.source.designerName, pieceId: m.source.pieceId, pieceName: m.source.pieceName, url: m.source.url, offer: this.offerFor(m, d) } : C.PAGE.madeByYou,
+      madeBy: C.PAGE.madeByYou,
       faces: { side1: faces.side1.name, side2: faces.side2.name, ownCloth: !!m.faces },
+      // the cloth of each face as The Remnant Room sells it (fabric and colour ids, price per metre;
+      // null for a studio colour or print the shop does not stock), and the choice itself
+      cloth: this.clothState(m),
       band: d ? d.band : null,
       fitMode: d ? d.fitMode : null,
       finished: d ? d.summary : null,
@@ -1105,35 +1212,12 @@ export class StudioPage {
     };
   }
 
-  /**
-   * What the designer offers this collective piece as, in the fit the page drafts it at:
-   * {band, stock, priceGBP, inStock, says} for a band, or {madeToMeasure, priceGBP, weeks, says}.
-   * From the catalogue as it was when the piece was added (the designer's shop has the
-   * final word on stock and price).
-   */
-  offerFor(m, d) {
-    const src = m.source;
-    const short = src.designerName.replace(/^SZUGAR × /, "");
-    const mtm = src.madeToMeasure;
-    const mtmText = mtm ? C.COLLECTIVE_TEXT.mtm(short, mtm.priceGBP, mtm.weeks) : null;
-    if (!d) return null;
-    if (d.fitMode === "measure") {
-      return mtm ? { madeToMeasure: true, priceGBP: mtm.priceGBP, weeks: mtm.weeks, says: C.COLLECTIVE_TEXT.mtmForYou(mtmText) }
-        : { madeToMeasure: true, priceGBP: null, weeks: null, says: C.COLLECTIVE_TEXT.noMtmPrice(short) };
-    }
-    const b = src.bands && src.bands[d.band];
-    if (b && b.stock > 0) return { band: d.band, stock: b.stock, priceGBP: b.priceGBP, inStock: true, says: C.COLLECTIVE_TEXT.inStock(d.band, short, b.priceGBP, b.stock) };
-    const none = b ? C.COLLECTIVE_TEXT.noneInStock(short, d.band) : C.COLLECTIVE_TEXT.notMade(short, d.band);
-    return { band: d.band, stock: b ? b.stock : 0, priceGBP: b ? b.priceGBP : null, inStock: false, says: C.COLLECTIVE_TEXT.offerTail(none, mtmText) };
-  }
-
   fabricState(fab) {
     if (!fab) return { widthCm: this.fabric.widthCm, directional: this.fabric.directional, estimate: null };
     if (fab.ok === false) {
       return {
         widthCm: this.fabric.widthCm, directional: this.fabric.directional, estimate: null, problem: fab.problem,
         madeByYou: (this.derived.makeIdx || []).map((i) => this.derived.drafts[i].label),
-        fromTheCollective: this.modules.filter((m) => m.source).map((m) => `${moduleName(m.kind, m.options)} by ${m.source.designerName}`),
         side1Metres: null, side2Metres: null, totalMetres: null, leftovers: null, notes: [],
       };
     }
@@ -1147,36 +1231,20 @@ export class StudioPage {
       side1: { drape },
       side2: { drape },
       madeByYou: (this.derived.makeIdx || []).map((i) => this.derived.drafts[i].label),
-      fromTheCollective: this.modules.filter((m) => m.source).map((m) => `${moduleName(m.kind, m.options)} by ${m.source.designerName}`),
-      perFace: fab.faces.map((f) => ({ side: f.side, cloth: f.name, metres: f.metres, pieces: f.pieces })),
+      // each face's cloth: the metres of the page's own lay; for a fabric The Remnant Room stocks,
+      // its fabric and colour ids, price per metre and the price of those metres (onRequest: none left)
+      perFace: fab.faces.map((f) => ({
+        side: f.side, cloth: f.name, metres: f.metres, pieces: f.pieces,
+        ...(f.fabric ? { fabric: f.fabric.fabric, colour: f.fabric.colour, pricePerMetre: f.fabric.pricePerMetre, priceGBP: f.priceGBP, ...(f.fabric.onRequest ? { onRequest: true } : {}) } : {}),
+      })),
       side1Metres: fab.side1Metres,
       side2Metres: fab.side2Metres,
       totalMetres: fab.totalMetres,
+      // the cloth's price at The Remnant Room, when every face is a fabric it stocks
+      totalPriceGBP: fab.faces.length && fab.faces.every((f) => f.fabric) ? round2(fab.faces.reduce((t, f) => t + f.priceGBP, 0)) : null,
       leftovers: fab.leftovers,
       notes: fab.notes,
     };
-  }
-
-  collectiveState() {
-    const groups = this.derived ? this.derived.groups : {};
-    return COLLECTIVE.map((d) => {
-      const c = this.collective[d.id];
-      const pieces = c.pieces.map((p) => {
-        const g = groups[GROUP_OF[p.kind]] || {};
-        const band = g.mode === "band" ? g.band : null;
-        const offer = band && p.bands[band] ? { band, stock: p.bands[band].stock, priceGBP: p.bands[band].priceGBP } : null;
-        return {
-          designer: d.id, pieceId: p.id, name: p.name, kind: p.kind, options: p.options,
-          faces: { side1: p.faces.side1.name, side2: p.faces.side2.name },
-          yourBand: offer, madeToMeasure: p.madeToMeasure,
-          inYourFit: band ? !!(offer && offer.stock > 0) : !!p.madeToMeasure,
-        };
-      }).filter((p) => p.inYourFit);
-      return {
-        id: d.id, name: d.name, url: d.url, look: d.look, status: c.status, reason: c.reason, piecesInYourFit: pieces,
-        ...(c.status === "idle" ? { note: C.COLLECTIVE_TEXT.notLoaded(d.name) } : {}),
-      };
-    });
   }
 
   pageFacts() {
@@ -1189,10 +1257,25 @@ export class StudioPage {
       reversible: C.FACTS.reversible,
       printing: C.FACTS.printing,
       advice: TOILE_ADVICE,
-      collective: COLLECTIVE.map((d) => ({ name: d.name, url: d.url, look: d.look, fictional: true })),
       fabricShop: SITE.fabricShopUrl ? { name: SITE.fabricShopName, url: SITE.fabricShopUrl, sells: C.FACTS.fabricShopSells } : null,
       patternShop: SITE.patternShopUrl ? { label: SITE.patternShopLabel, url: SITE.patternShopUrl } : null,
+      // the fabrics any piece can be made in (set_cloth {fabric, colour}); "(on request)": none in stock
+      fabrics: FABRIC_OPTIONS.map((f) => `${f.id}: ${f.colours.map((c) => (c.inStock ? c.id : `${c.id} (on request)`)).join(", ")}`),
     };
+  }
+
+  /**
+   * A piece's cloth for getState: per face {fabric, colour} (fabric-options.js ids, as The Remnant
+   * Room sells it; onRequest: none in stock), or null for a studio colour the shop does not stock.
+   * The face names are in faces; the metres and prices in fabric.perFace.
+   */
+  clothState(m) {
+    const choice = m.faces || this.faces;
+    const face = (side) => {
+      const c = clothOf(choice[side], side);
+      return c ? { fabric: c.fabric, colour: c.colour, ...(c.onRequest ? { onRequest: true } : {}) } : null;
+    };
+    return { side1: face("side1"), side2: face("side2") };
   }
 
   /**
@@ -1213,7 +1296,7 @@ export class StudioPage {
     for (let i = 0; i < p.modules.length; i++) {
       const r = this.checkModule(p.modules[i], `modules[${i}]`);
       if (!r.ok) return r;
-      modules.push({ kind: r.kind, options: r.options, source: null, faces: null });
+      modules.push({ kind: r.kind, options: r.options, faces: null });
     }
     const fit = p.fit == null ? { mode: "band", band: null } : this.checkFit(p.fit);
     if (fit.ok === false) return fit;
@@ -1421,40 +1504,20 @@ export class StudioPage {
     return result;
   }
 
-  /** Add a piece. source = {designer, pieceId} adds a collective piece in its designer's cloth. */
+  /** Add a piece: {kind, options}. */
   addModule(input) {
     if (!isPlainObject(input)) return refuse("module", C.PAGE_REFUSE.module);
     if (this.modules.length >= MAX_MODULES) return refuse("module", C.PAGE_REFUSE.outfitFull(MAX_MODULES));
-    const { source, ...rest } = input;
-    let mod;
-    if (source != null) {
-      const s = this.findCollectivePiece(source);
-      if (!s.ok) return s;
-      if (rest.kind != null && rest.kind !== s.piece.kind) return refuse("kind", C.PAGE_REFUSE.notKind(s.piece.name, MODULES[s.piece.kind].label, rest.kind));
-      if (rest.options != null && JSON.stringify({ ...s.piece.options }) !== JSON.stringify({ ...s.piece.options, ...rest.options })) {
-        return refuse("options", C.PAGE_REFUSE.designerOptions(s.piece.name, optionsText(s.piece.kind, s.piece.options)));
-      }
-      mod = {
-        kind: s.piece.kind, options: { ...s.piece.options }, faces: null,
-        source: {
-          designer: s.designer.id, designerName: s.designer.name, url: s.designer.url, pieceId: s.piece.id, pieceName: s.piece.name, faces: clone(s.piece.faces),
-          bands: clone(s.piece.bands), madeToMeasure: clone(s.piece.madeToMeasure),
-        },
-      };
-    } else {
-      const c = this.checkModule(rest);
-      if (!c.ok) return c;
-      mod = { kind: c.kind, options: c.options, source: null, faces: null };
-    }
-    return this.try({ modules: [...this.modules, mod] });
+    const c = this.checkModule(input);
+    if (!c.ok) return c;
+    return this.try({ modules: [...this.modules, { kind: c.kind, options: c.options, faces: null }] });
   }
 
-  /** Change a studio piece's options (designer pieces come as their designer made them). */
+  /** Change a piece's options. */
   updateModule(index, options) {
     const i = this.checkIndex(index);
     if (!i.ok) return i;
     const m = this.modules[index];
-    if (m.source) return refuse("index", C.PAGE_REFUSE.fixedOptions(m.source.pieceName, m.source.designerName));
     if (!isPlainObject(options)) return refuse("options", C.PAGE_REFUSE.optionsByName);
     const c = this.checkModule({ kind: m.kind, options: { ...m.options, ...options } });
     if (!c.ok) return c;
@@ -1502,7 +1565,7 @@ export class StudioPage {
     if (!prev) return this.commit({ ...extra, modules }, r.derived);
     // read the look back from the new modules, then record it as a new look in the history
     const faces = extra.faces || this.faces;
-    const pieces = modules.filter((m) => m.look === prev.id && !m.source).map((m) => ({ kind: m.kind, cut: clone(m.cut || cutFromOptions(m.kind, m.options)), faces: clone(m.faces || faces), drape: m.drape || "medium" }));
+    const pieces = modules.filter((m) => m.look === prev.id).map((m) => ({ kind: m.kind, cut: clone(m.cut || cutFromOptions(m.kind, m.options)), faces: designFaces(m.faces || faces), drape: m.drape || "medium" }));
     const level = before ? cutLevel(before.look.pieces, pieces) : "silhouette";
     if (level === "none") return this.commit({ ...extra, modules }, r.derived);
     const look = makeLook({ ...prev, id: undefined, mode: "edit", scope: scope || (level === "colour" ? "colour" : level), parent: prev.id, presetId: null, option: null, pieces, at: undefined });
@@ -1550,7 +1613,32 @@ export class StudioPage {
     return this.commit(change, r.derived);
   }
 
-  /** Cloth for the studio's pieces (index null) or for one studio piece (faces null resets it). */
+  /**
+   * The cloth of one piece (index) or of every piece (index null); faces null resets one piece to the
+   * outfit's cloth. Each face is the existing colour form {colour, print?} (the studio palette) or a
+   * Remnant Room fabric {fabric, colour} (fabric-options.js ids; checkFaceChoice, fabricChoice). An
+   * out-of-stock colour is allowed: the result's onRequest names it. Refusals never throw.
+   */
+  setCloth(index, faces) {
+    let r;
+    try { r = this.setFaces(index, faces); } catch (e) { console.error(e); return refuse("faces", C.PAGE_REFUSE.facesShape); }
+    if (r && r.ok && isPlainObject(faces)) {
+      // the faces this call named, as they now are: a colour with none left is said, not refused
+      const pieces = index == null ? [this.faces, ...this.modules.map((m) => m.faces)] : [this.modules[index] && this.modules[index].faces];
+      const names = new Set();
+      for (const side of FACE_SIDES) {
+        if (!isPlainObject(faces[side])) continue;
+        for (const ch of pieces) {
+          const c = ch && clothOf(ch[side], side);
+          if (c && c.onRequest) names.add(faceSpec(ch[side], side).name);
+        }
+      }
+      if (names.size) r.onRequest = C.FABRIC.onRequest([...names], SITE.fabricShopName);
+    }
+    return r;
+  }
+
+  /** Cloth for the studio's pieces (index null) or for one piece (faces null resets it); setCloth says more. */
   setFaces(index, faces) {
     if (index === null || index === undefined) {
       const c = checkFaceChoice(faces, this.faces);
@@ -1567,7 +1655,6 @@ export class StudioPage {
     const i = this.checkIndex(index);
     if (!i.ok) return i;
     const m = this.modules[index];
-    if (m.source) return refuse("index", C.PAGE_REFUSE.ownCloth(m.source.pieceName, m.source.designerName, m.source.faces.side1.name, m.source.faces.side2.name));
     let own = null;
     if (faces !== null) {
       const c = checkFaceChoice(faces, m.faces || this.faces);
@@ -1649,47 +1736,6 @@ export class StudioPage {
       return { ok: true, preview: { ...this.preview }, look: cur ? { id: cur.look.id, name: cur.look.name } : null, lookbook: shots };
     }
     return { ok: true, ...this.getState() };
-  }
-
-  // ---------- the collective ----------
-
-  findCollectivePiece(source) {
-    if (!isPlainObject(source)) return refuse("source", C.PAGE_REFUSE.source);
-    const designer = COLLECTIVE.find((d) => d.id === source.designer);
-    if (!designer) return refuse("source.designer", C.PAGE_REFUSE.designerOneOf(COLLECTIVE.map((d) => d.id)));
-    const c = this.collective[designer.id];
-    if (c.status === "idle") return refuse("source.designer", C.PAGE_REFUSE.catalogueIdle(designer.name));
-    if (c.status !== "ready") return refuse("source.designer", C.PAGE_REFUSE.catalogueNotReady(designer.name, c.reason));
-    const piece = c.pieces.find((p) => p.id === source.pieceId);
-    if (!piece) return refuse("source.pieceId", C.PAGE_REFUSE.noDesignerPiece(designer.name, source.pieceId, c.pieces.map((p) => p.id)));
-    return { ok: true, designer, piece };
-  }
-
-  /** Keep a designer's catalogue (fetched by the view). */
-  receiveCatalogue(designerId, data, via = "catalogue.json") {
-    const designer = COLLECTIVE.find((d) => d.id === designerId);
-    if (!designer) return refuse("designer", C.PAGE_REFUSE.unknownDesigner);
-    const n = normaliseCatalogue(designer, data);
-    this.collective[designerId] = n.ok
-      ? { status: "ready", via, reason: null, pieces: n.pieces }
-      : { status: "failed", via, reason: n.reason, pieces: [] };
-    this.version += 1;
-    this.emit();
-    return { ok: n.ok, reason: n.reason };
-  }
-
-  collectiveLoading(designerId) {
-    if (!this.collective[designerId]) return;
-    this.collective[designerId] = { ...this.collective[designerId], status: "loading" };
-    this.version += 1;
-    this.emit();
-  }
-
-  collectiveFailed(designerId, reason) {
-    if (!this.collective[designerId]) return;
-    this.collective[designerId] = { status: "failed", via: null, reason, pieces: [] };
-    this.version += 1;
-    this.emit();
   }
 
   // ---------- scan ----------
@@ -1895,37 +1941,63 @@ export class StudioPage {
     return { ok: true, wantsScanBody: snap.useScanBody === true && this.measurementSource === "scan" && this.scan.status === "measured" };
   }
 
-  /** A saved outfit piece, checked like a new one: a studio piece's options and cloth, or a collective piece's catalogue entry. */
+  /**
+   * A saved outfit piece, checked like a new one: its options or cut, and its cloth (the colour form
+   * or a Remnant Room fabric {fabric, colour}; an old save with colours only loads as it was). A piece
+   * saved from one of the two retired partner sites comes back as the capsule piece it was cut
+   * from (RETIRED_PIECES); any other partner piece is left out quietly.
+   */
   checkSavedModule(x) {
-    const m = this.checkSavedPiece(x);
+    const migrated = this.migrateRetired(x);
+    const m = migrated ? migrated.module : this.checkSavedPiece(x);
     if (!m) return null;
     // the piece's identity: its uid, which face is out, one face or two, its name and where it came from
     const id = {};
     if (typeof x.uid === "string" && /^[\w-]{1,48}$/.test(x.uid)) id.uid = x.uid;
-    if (x.reversible === false) id.reversible = false;
+    if (x.reversible === false && !migrated) id.reversible = false;
     if (x.faceOut === "side2" && x.reversible !== false) id.faceOut = "side2";
     if (typeof x.name === "string" && x.name.trim()) id.name = plain(x.name, 60);
     if (typeof x.pieceId === "string" && /^[\w-]{1,40}$/.test(x.pieceId)) id.pieceId = x.pieceId;
-    if (["designed", "capsule", "collective", "studio"].includes(x.origin)) id.origin = x.origin;
+    if (["designed", "capsule", "studio"].includes(x.origin)) id.origin = x.origin;
+    if (migrated) Object.assign(id, { name: migrated.name, pieceId: migrated.uid, origin: "capsule" });
     if (BAND_IDS.includes(x.band)) id.band = x.band;
     return withIdentity({ ...m, ...id });
+  }
+
+  /**
+   * A saved piece from a retired partner site, as its capsule piece: {uid, name, module} or null.
+   * Its saved colours are kept when both faces are capsule palette colours (a Camel bell sleeve
+   * comes back Camel); otherwise it takes the capsule piece's own crepe.
+   */
+  migrateRetired(x) {
+    if (!isPlainObject(x) || !isPlainObject(x.source)) return null;
+    const uid = Object.hasOwn(RETIRED_PIECES, x.source.pieceId) ? RETIRED_PIECES[x.source.pieceId] : null;
+    const p = uid && pieceByUid(uid);
+    if (!p) return null;
+    const v = validateCut(p.kind, clone(p.cut));
+    if (!v.ok) return null;
+    let faces = clone(p.faces);
+    const src = x.source.faces;
+    const hexId = (f) => {
+      const hex = isPlainObject(f) && Array.isArray(f.colors) && typeof f.colors[0] === "string" ? f.colors[0].toUpperCase() : null;
+      const c = hex && FACE_COLOURS.find((y) => y.hex.toUpperCase() === hex);
+      return c ? c.id : null;
+    };
+    if (isPlainObject(src) && hexId(src.side1) && hexId(src.side2)) {
+      const kept = checkFaceChoice({ side1: { colour: hexId(src.side1) }, side2: { colour: hexId(src.side2) } }, faces, { design: true });
+      if (kept.ok) faces = kept.faces;
+    }
+    return {
+      uid, name: p.name,
+      module: { kind: p.kind, options: { ...MODULES[p.kind].defaults, ...deriveOptions(p.kind, v.cut) }, cut: v.cut, drape: DRAPES.includes(p.drape) ? p.drape : "medium", faces, look: null, piece: null },
+    };
   }
 
   /** The piece part of a saved module (checkSavedModule adds its identity). */
   checkSavedPiece(x) {
     if (!isPlainObject(x)) return null;
-    if (x.source != null) {
-      const src = x.source;
-      const designer = isPlainObject(src) && COLLECTIVE.find((d) => d.id === src.designer);
-      if (!designer || typeof src.pieceId !== "string") return null;
-      const n = normaliseCatalogue(designer, { pieces: [{ id: src.pieceId, name: src.pieceName, kind: x.kind, options: x.options, faces: src.faces, bands: src.bands, madeToMeasure: src.madeToMeasure }] });
-      const piece = n.ok && n.pieces[0];
-      if (!piece) return null;
-      return {
-        kind: piece.kind, options: { ...piece.options }, faces: null,
-        source: { designer: designer.id, designerName: designer.name, url: designer.url, pieceId: piece.id, pieceName: piece.name, faces: piece.faces, bands: piece.bands, madeToMeasure: piece.madeToMeasure },
-      };
-    }
+    // a piece from a retired partner site that is not a capsule piece: left out
+    if (x.source != null) return null;
     if (x.cut != null) {
       // a designed piece: its cut is checked again by the design spec, its options derived again
       if (!Object.hasOwn(MODULES, x.kind)) return null;
@@ -1935,7 +2007,7 @@ export class StudioPage {
       if (x.faces != null) { const f = checkFaceChoice(x.faces, this.faces, { design: true }); if (f.ok) faces = f.faces; }
       return {
         kind: x.kind, options: { ...MODULES[x.kind].defaults, ...deriveOptions(x.kind, v.cut) }, cut: v.cut,
-        drape: DRAPES.includes(x.drape) ? x.drape : "medium", faces, source: null,
+        drape: DRAPES.includes(x.drape) ? x.drape : "medium", faces,
         look: typeof x.look === "string" && /^[\w-]{1,40}$/.test(x.look) ? x.look : null,
         piece: Number.isInteger(x.piece) ? x.piece : null,
       };
@@ -1944,7 +2016,7 @@ export class StudioPage {
     if (!c.ok) return null;
     let faces = null;
     if (x.faces != null) { const f = checkFaceChoice(x.faces, this.faces); if (f.ok) faces = f.faces; }
-    return { kind: c.kind, options: c.options, source: null, faces };
+    return { kind: c.kind, options: c.options, faces };
   }
 
   /**
@@ -2113,7 +2185,7 @@ export class StudioPage {
       const base = v.option !== undefined ? this.optionsSet.looks[v.option - 1] : cur ? cur.look : null;
       const brief = mergeBrief(base && base.brief, v.design.brief);
       look = makeLook({ ...v.look, name: v.look.name || (base && base.name) || undefined, brief, mode: "edit", scope: v.scope, parent: cur && cur.look.id ? cur.look.id : null, option: v.option !== undefined ? v.option : null });
-      const inLook = (m) => (cur && cur.look.id ? m.look === cur.look.id : !m.source) && !m.source;
+      const inLook = (m) => (cur && cur.look.id ? m.look === cur.look.id : true);
       modules = [];
       if (v.option === undefined && cur && (v.level === "colour" || v.level === "none")) {
         // a colour-only edit keeps the cut: the outfit's own modules stay exactly as they were (a legacy
@@ -2225,7 +2297,7 @@ export class StudioPage {
     if (!look) return refuse("lookId", C.PAGE_REFUSE.noLook(lookId, this.looks.map((l) => l.id)));
     if (look.id === this.lookId && this.modules.some((m) => m.look === look.id)) return { ok: true, look: { id: look.id, name: look.name } };
     const cur = this.currentLook();
-    const inLook = (m) => !m.source && (cur && cur.look.id ? m.look === cur.look.id : true);
+    const inLook = (m) => (cur && cur.look.id ? m.look === cur.look.id : true);
     const fresh = modulesForLook(look, this.faces);
     const modules = [];
     let placed = false;
@@ -2577,8 +2649,8 @@ export class StudioPage {
   availableRows() {
     return this.available.map((q) => {
       const c = this.canAttachHere(q);
-      const choice = q.source ? null : q.faces || this.faces;
-      const spec = q.source ? q.source.faces[q.faceOut || "side1"] : faceSpec(choice[q.faceOut || "side1"], q.faceOut || "side1");
+      const choice = q.faces || this.faces;
+      const spec = faceSpec(choice[q.faceOut || "side1"], q.faceOut || "side1");
       const cap = q.origin === "capsule" ? pieceByUid(q.pieceId || q.uid) : null;
       const group = shelfGroupOf(q.kind);
       const row = { uid: q.uid, name: this.nameOf(q), kind: q.kind, group, ...(cap ? { chip: cap.chip } : {}), faceOutName: C.faceOutName(spec), reversible: q.reversible !== false, ok: c.ok, ...(c.ok ? {} : { code: c.code, reason: c.reason }) };
@@ -2770,11 +2842,9 @@ export class StudioPage {
     if (input.index != null) {
       const i = this.checkIndex(input.index);
       if (!i.ok) return i;
-      const m = this.modules[input.index];
-      if (m.source) return refuse("index", C.PAGE_REFUSE.theirPattern(m.source.pieceName, m.source.designerName));
     }
-    const studio = this.modules.map((m, i) => ({ m, i })).filter(({ m }) => !m.source);
-    if (!studio.length) return refuse("index", C.PAGE_REFUSE.noStudioPattern);
+    const studio = this.modules.map((m, i) => ({ m, i }));
+    if (!studio.length) return refuse("index", C.PAGE_REFUSE.nothingToDraft);
     const pieces = studio.map(({ m }) => ({ kind: m.kind, cut: m.cut || cutFromOptions(m.kind, m.options) }));
     const local = input.index != null ? studio.findIndex(({ i }) => i === input.index) : undefined;
     if (!this.patternEngine) {

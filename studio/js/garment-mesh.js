@@ -3525,7 +3525,7 @@ const SW_REACH_CM = 6; const SW_REACH_TOP_CM = 0.3; const SW_REACH_K = 0.9; cons
  * With the arm 30 degrees out the bodice under it keeps to the trunk (swProjectBodice); with the
  * arm hanging close (the editorial 9 degrees) the trunk-only bodice stood out past the arm, and its
  * side line bulged into the sleeve's inner edge with a corner a few cm below the armpit (a V-kink
- * on the Pipacs cards, a dark tick on Pearl): there the shoulder field's own surface (the arm and
+ * in the card pose (9°), a dark tick on Pearl): there the shoulder field's own surface (the arm and
  * the trunk joined) gives the straight side line into the sleeve, as before the close-up round.
  */
 export function swStageGate(fit) {

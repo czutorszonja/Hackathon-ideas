@@ -357,6 +357,41 @@ test("stock limit refusal, including what is already in the basket", () => {
   assert.equal(p.getState().basket.lines[0].metres, 1.2);
 });
 
+// SZUGAR Studio offers every fabric and colour here for any capsule piece (founder, 13 Dec 2026), and
+// its assistant asks for them by these ids: every stocked colour can go in a bag, and a colour with
+// none left is said to be on request, never added.
+test("every stocked fabric and colour can go in the bag; out of stock is on request", () => {
+  let stocked = 0;
+  for (const f of FABRICS) {
+    for (const c of f.colours) {
+      const p = newPage();
+      const args = { fabricId: f.id, colourId: c.id, metres: 0.5 };
+      const check = p.checkStock(args);
+      assert.equal(check.ok, true, `${f.id} ${c.id}`);
+      if (c.stockMetres >= SHOP.cutting.minCutMetres) {
+        stocked += 1;
+        assert.equal(check.available, true, `${f.id} ${c.id}`);
+        assert.ok(!("onRequest" in check));
+        const added = p.addToBasket(args);
+        assert.equal(added.ok, true, `${f.id} ${c.id}: ${added.reason}`);
+        assert.deepEqual([added.line.fabricId, added.line.colourId, added.line.metres], [f.id, c.id, 0.5]);
+      } else {
+        const before = snapshot(p);
+        assert.deepEqual([check.available, check.onRequest], [false, true]);
+        assert.match(check.reason, /out of stock: on request, so ask the shop for it \(hello@remnantroom\.example\)\. It cannot go in a bag\./);
+        const out = p.addToBasket(args);
+        assert.equal(out.ok, false);
+        assert.equal(out.reason, check.reason);
+        assert.equal(snapshot(p), before, "an on-request colour changed the bag");
+      }
+    }
+  }
+  assert.equal(stocked, 45); // 46 colours, only Coral cotton poplin is out
+  // the catalogue a search returns marks it too, so an assistant can say so before asking
+  const poplin = newPage().searchFabrics({ query: "poplin" }).fabrics[0];
+  assert.deepEqual(poplin.colours.filter((c) => c.onRequest).map((c) => c.id), ["coral"]);
+});
+
 test("a basket link says what the basket should hold: it never adds a cut twice", () => {
   const p = newPage();
   const link = "#basket=cotton-poplin:navy:2.2";

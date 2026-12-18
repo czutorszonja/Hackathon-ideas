@@ -495,7 +495,7 @@ export function resolveUpperInput(input) {
     // refused, rather than draft a cap and sleeves that are tight round the arm.
     const up = FIT_BANDS.slice(FIT_BANDS.indexOf(band) + 1).find((b) => joinCircumference('sleeve', b.id) >= armNeeds);
     if (!up) {
-      return refuse(armMeasured ? 'measurements.upperArm' : 'measurements.bust', `Y${armWithCm().slice(1)} needs a sleeve join of at least ${fmt(armNeeds)} cm to move freely, more than band ${largest.id}'s ${joinCircumference('sleeve', largest.id)} cm, the largest join the SZUGAR Fit Standard defines so far. A made-to-measure top with a bigger cap sleeve would not zip onto the collective's sleeves yet, so it is not offered; it would need a one-off piece, which the studio can't draft yet.`);
+      return refuse(armMeasured ? 'measurements.upperArm' : 'measurements.bust', `Y${armWithCm().slice(1)} needs a sleeve join of at least ${fmt(armNeeds)} cm to move freely, more than band ${largest.id}'s ${joinCircumference('sleeve', largest.id)} cm, the largest join the SZUGAR Fit Standard defines so far. A made-to-measure top with a bigger cap sleeve would not zip onto the capsule's sleeves yet, so it is not offered; it would need a one-off piece, which the studio can't draft yet.`);
     }
     joinNotes.push(`Sleeve join: your bust is in band ${band.id}, but ${armWithCm()} needs at least ${fmt(armNeeds)} cm, so this made-to-measure top uses the band ${up.id} join (${joinCircumference('sleeve', up.id)} cm): band-${up.id} SZUGAR sleeves zip on.`);
     band = up;
