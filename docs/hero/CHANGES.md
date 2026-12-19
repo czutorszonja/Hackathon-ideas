@@ -5,6 +5,17 @@ deleted only with the feature they checked (BUILD-CAPSULE §2); each wave close 
 the package handoff notes here. This file is history: it names retired features so that a reviewer
 can see where they went.
 
+
+## Two agents and private-context rules (19 Dec 2026)
+
+To meet the spec's §6 interoperability checks (a two-agent network that calls an internal agent),
+the Studio network gains an internal agent, `szugar_cutting_room`, for patterns and cloth. The front
+agent hands those questions to it with one new "How to work" line; the intro and the body-change
+line lost a few words to keep the instructions under their cap (4,942 of 4,950). The first model
+call grows by the new tool (+450 characters, 15,460 of 16,000). Both networks now carry explicit
+`allow` rules for private context (`sly_data`) that name no field, so nothing private passes to
+or from a partner. No test was deleted; `agentified.test.mjs` gains two tests and its ledger a row.
+
 ## Summary: the capsule replaces Lode (4–5 Dec 2026)
 
 On 4 Dec 2026 the founder replaced the hero look, Lode (a silver one-shoulder bodice and mini with a

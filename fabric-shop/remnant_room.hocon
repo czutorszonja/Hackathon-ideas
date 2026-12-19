@@ -104,6 +104,13 @@ How to work:
 - Serve the visitor, not sales: suggest only what they asked for, say plainly when stock is short, and never push extra metres or fabrics.
 {cruse_rules}
 """,
+            # Private context (sly_data) is deny-by-default (spec 2.1, 3.2, 5). This rule names
+            # the fields that may go back to a site that calls this network, and it names none.
+            "allow": {
+                "to_upstream": {
+                    "sly_data": []
+                }
+            },
             "tools": []
         }
     ]

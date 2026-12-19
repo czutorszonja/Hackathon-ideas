@@ -93,13 +93,19 @@ const BASELINE = {
  * ids in the request to remnant_room (other instruction words +218 -> +238). set_cloth (§11) takes a
  * fabric and a colour per face as plain strings in place of two colour enums, and lists the studio
  * colours once in its description (+56 -> +97). Call 14,989, margin 1,011; instructions 4,922.
+ *
+ * Two-agent network (19 Dec 2026, spec section 6): the front agent calls the internal agent
+ * szugar_cutting_room for patterns and cloth, so the first call gains its tool (+450) and one
+ * separator (0 -> +1). The "How to work" lines gain the hand-off line and lose a few words from the
+ * intro and the body-change line (other instruction words +238 -> +258). Call 15,460, margin 540;
+ * instructions 4,942.
  */
 const LEDGER = [
   ["cruse_rules compressed", -450],
   ["partner_rules: restaurant-style lines cut", -210],
   ["grounding: photos are added on the page", 77],
   ["design block", 390],
-  ["other instruction words", 238],
+  ["other instruction words", 258],
   ["estimate_outfit no longer page-registered", -2278],
   ["get_studio_state description", -209],
   ["change_outfit description and new preset ids", 34],
@@ -109,7 +115,8 @@ const LEDGER = [
   ["make_design (one JSON string)", 700],
   ["draft_pattern", 420],
   ["Pipacs and Kavics retired (two partner tools)", -554],
-  ["tools in the list beyond twelve (separators)", 0],
+  ["tools in the list beyond twelve (separators)", 1],
+  ["szugar_cutting_room: the internal agent's tool", 450],
 ];
 
 // Page scripts touch the DOM when they load, so give them a stand-in first.
@@ -449,7 +456,8 @@ class AgentifiedSiteTest {
     assert.ok(instructions.includes("always give its link from website_get_studio_state."));
     assert.ok(instructions.includes("is empty or starts with \"The user declined\", \"Skipped\" or \"Error from\", it did not answer: say so."));
     // The partners are declared everywhere the runtime and the consent card need them.
-    assert.deepEqual(front.tools, Object.keys(PARTNERS));
+    // The internal cutting-room agent first, then the partners (spec section 6: a two-agent network).
+    assert.deepEqual(front.tools, ["szugar_cutting_room", ...Object.keys(PARTNERS)]);
     for (const [url, label] of Object.entries(PARTNERS)) {
       assert.equal(loaded.config.link_labels[url], label);
     }
@@ -757,6 +765,7 @@ class AgentifiedSiteTest {
       "draft_pattern": tool("draft_pattern"),
       "Pipacs and Kavics retired (two partner tools)": (size.get("pipacs") || 0) + (size.get("kavics") || 0) - BASELINE.retired_partner_tools,
       "tools in the list beyond twelve (separators)": sent.tools.length - 12,
+      "szugar_cutting_room: the internal agent's tool": size.get("szugar_cutting_room") || 0,
     };
     const instructionRows = ["cruse_rules compressed", "partner_rules: restaurant-style lines cut", "grounding: photos are added on the page", "design block"];
     measured["other instruction words"] = instructions.length - BASELINE.instructions - instructionRows.reduce((sum, row) => sum + measured[row], 0);
@@ -1375,9 +1384,84 @@ class AgentifiedSiteTest {
       document.activeElement = null;
     }
   }
+
+  /**
+   * Spec section 6: a two-agent network. The front agent hands patterns and cloth to the
+   * internal agent szugar_cutting_room, which runs in the same browser on the same model,
+   * reads the page with a website tool and answers the front agent. The cutting room calls
+   * no partner site.
+   */
+  static async testCuttingRoomIsAnInternalAgent() {
+    const loaded = await AgentifiedSiteTest.load();
+    assert.deepEqual(validateNetwork(loaded.network).errors, []);
+    const room = loaded.network.getAgentSpec("szugar_cutting_room");
+    assert.ok(room, "The network has the internal agent szugar_cutting_room.");
+    assert.equal(loaded.network.classifyTool("szugar_cutting_room").kind, "agent");
+    assert.ok(!(room.tools || []).some((ref) => loaded.network.classifyTool(ref).kind === "remote"), "The cutting room calls no partner site.");
+    assert.ok(room.instructions.trim().startsWith("You are the cutting room of the SZUGAR Studio website."));
+    assert.ok(room.instructions.includes("You cannot see the chat or ask the visitor."));
+    assert.ok(room.instructions.includes("Never invent prices, availability, times, IDs, order numbers or statuses."));
+    const front = loaded.network.getAgentSpec(loaded.network.findFrontMan());
+    assert.ok(front.instructions.includes("- Patterns and cloth: ask szugar_cutting_room; it cannot see this chat."));
+    const registry = await AgentifiedSiteTest.registry();
+    const model = new ScriptedModel([
+      {tool: "szugar_cutting_room", arguments: {request: "How much of each cloth does the outfit on the page need?"}},
+      {tool: `website_${READ_ACTION}`, arguments: {}},
+      {text: "The cutting room's answer."},
+      {text: "Done."},
+    ]);
+    const ctx = AgentifiedSiteTest.context(loaded, registry, model, AgentifiedSiteTest.approve);
+    const answer = await runAgent(ctx, ctx.frontMan, "How much cloth do I need?", null, []);
+    assert.equal(model.calls.length, 4);
+    const names = (call) => call.tools.map((tool) => tool.function.name);
+    assert.ok(names(model.calls[0]).includes("szugar_cutting_room"), "The front agent is offered the cutting room.");
+    const roomPrompt = model.calls[1].messages[0].content;
+    assert.ok(roomPrompt.includes("You are the cutting room of the SZUGAR Studio website."), "The second call runs the cutting room.");
+    assert.ok(names(model.calls[1]).includes(`website_${READ_ACTION}`), "The cutting room reads the page.");
+    assert.ok(!names(model.calls[1]).includes("remnant_room"), "The cutting room is not offered the partner site.");
+    // It sees only the request text, not the chat.
+    assert.ok(!JSON.stringify(model.calls[1].messages).includes("How much cloth do I need?"));
+    assert.ok(JSON.stringify(model.calls[3].messages).includes("The cutting room's answer."), "Its answer comes back to the front agent.");
+    assert.ok(String(answer?.text ?? answer).includes("Done."));
+  }
+
+  /**
+   * Spec sections 2.1, 3.2 and 5: private context (sly_data) is deny-by-default. The front
+   * agent's allow rules name the fields that may pass, and they name none, so a call to The
+   * Remnant Room carries the request text and no private value.
+   */
+  static async testNoPrivateContextReachesThePartner() {
+    const loaded = await AgentifiedSiteTest.load();
+    const front = loaded.network.getAgentSpec(loaded.network.findFrontMan());
+    assert.deepEqual(front.allow, {to_downstream: {sly_data: []}, to_upstream: {sly_data: []}});
+    const shop = JSON.parse(await readFile(new URL("../../fabric-shop/remnant_room.network.json", import.meta.url), "utf8"));
+    assert.deepEqual(shop.tools[0].allow, {to_upstream: {sly_data: []}}, "The Remnant Room names no private field to send back.");
+    const registry = await AgentifiedSiteTest.registry();
+    const model = new ScriptedModel([
+      {tool: "remnant_room", arguments: {request: "1.2 m wool-crepe ink?"}},
+      {text: "Done."},
+    ]);
+    const ctx = AgentifiedSiteTest.context(loaded, registry, model, AgentifiedSiteTest.approve);
+    ctx.slyData = {bust_cm: 92, private_note: "private to the visitor"};
+    ctx.requestConsent = async () => "allow";
+    const sent = [];
+    ctx.resolveRemote = async () => ({
+      invoke: async (request) => {
+        sent.push(request);
+        return "The Remnant Room has 1.4 m.";
+      },
+    });
+    await runAgent(ctx, ctx.frontMan, "Can The Remnant Room supply the crepe?", null, []);
+    assert.equal(sent.length, 1, "The partner was called once.");
+    assert.equal(sent[0].user_message.text, "1.2 m wool-crepe ink?");
+    assert.deepEqual(sent[0].sly_data, {}, "No private value reached the partner.");
+    assert.ok(!JSON.stringify(sent[0]).includes("private to the visitor"));
+  }
 }
 
 test("network is valid, has no demo mode and keeps its grounding and partner rules", AgentifiedSiteTest.testNetworkIsValid);
+test("spec section 6: the front agent hands patterns and cloth to the internal cutting-room agent", AgentifiedSiteTest.testCuttingRoomIsAnInternalAgent);
+test("private context is deny-by-default: nothing private reaches The Remnant Room", AgentifiedSiteTest.testNoPrivateContextReachesThePartner);
 test("agentTools are local-only page actions or shared bridge actions, with no TODO left", AgentifiedSiteTest.testActionsMatchManifest);
 test("a shared write lists exact callers, never \"*\"", AgentifiedSiteTest.testSharedWritesListExactCallers);
 test("the design tools have their timeouts, caps, schemas and enums", AgentifiedSiteTest.testDesignTools);

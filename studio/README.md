@@ -144,6 +144,20 @@ renders the state and calls these; drafting is `js/garments/index.js` (`draftOut
 
 ## What the assistant can do
 
+**Two agents.** The network (`szugar_studio.hocon`) has a front agent, `szugar_studio_assistant`,
+which talks to the visitor, and an internal agent, `szugar_cutting_room`, which the front agent
+asks about patterns and cloth (spec §6: a two-agent network that calls an internal agent and a
+grounded capability). The cutting room runs in the same browser on the same model, cannot see the
+chat (it gets only the request text), reads the page with `get_studio_state`, may draft a pattern
+when asked, changes nothing else and calls no partner site. Each hand-off costs one more model
+call, so only pattern and cloth questions go there.
+
+**Private context.** Private context (`sly_data`) is deny-by-default (spec §2.1, §3.2, §5). The
+front agent's `allow` rules name the fields that may go to The Remnant Room (`to_downstream`) and
+back to a site that calls this network (`to_upstream`), and both lists are empty: a partner gets
+only the request text. The Remnant Room's network names no field to send back either.
+`tests/agentified.test.mjs` checks both agents and that a partner call carries no private value.
+
 | Action (`website_*`) | Effect | Wraps |
 | --- | --- | --- |
 | `get_studio_state` | read | `getState()`: measurements, fit bands with take-in and room to grow, pieces with sizes, joins, adjusters, fit now and maker, join checks, missing pieces, fabric per face (with drape), leftovers, DIY kit, preview, the look on the stage and its brief, options, reference-photo count, selection, page facts with links |
@@ -223,9 +237,9 @@ compresses `application/wasm`. After the first deploy, check the live response f
 the result here. Not yet checked.
 
 **Request budget.** Each model call sends the system prompt and every tool definition. The
-first call is 14,989 characters of the 16,000 limit (a margin of 1,011), with the front agent's
-instructions at 4,922 of their 4,950 (measured once Pipacs and Kavics were retired, 18 Dec 2026;
-it was 15,636 and 4,928 before). `start_design`'s result is not part of the first call. `tests/agentified.test.mjs` holds the
+first call is 15,460 characters of the 16,000 limit (a margin of 540), with the front agent's
+instructions at 4,942 of their 4,950 (measured with the cutting-room agent, 19 Dec 2026; the
+cutting room's tool adds 450. It was 14,989 and 4,922 after Pipacs and Kavics were retired). `start_design`'s result is not part of the first call. `tests/agentified.test.mjs` holds the
 ledger as a table and re-measures every row: the estimate tool moved to the bridge (-2,278),
 shorter `cruse_rules` (-429) and partner rules (-210), the two retired partner tools (-554), a
 shorter state description (-209), the design block (+390), `set_cloth` with a fabric and colour per

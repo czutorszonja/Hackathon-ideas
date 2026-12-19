@@ -29,13 +29,18 @@ Live sites:
 
 | §6 check | Status |
 |---|---|
-| Publish a **two-agent** network and a manifest over HTTPS | **Gap**: Studio and The Remnant Room each have one agent. Fix: add one internal agent to Studio (for example a pattern and fabric agent that the assistant delegates to) |
+| Publish a **two-agent** network and a manifest over HTTPS | Done (19 Dec): Studio's assistant plus the internal agent `szugar_cutting_room` (patterns and cloth) |
 | Run in the browser on the default router; BYOK path too | Done |
-| Call an internal agent, and a grounded capability (MCP or site action) | Site actions are done. Calling an internal agent comes with the fix above |
+| Call an internal agent, and a grounded capability (MCP or site action) | Done: the assistant asks the cutting room, which reads the page with a site action (tested) |
 | After approval, load a named network from a second origin and run it locally | Done: remnant_room, behind a consent card |
 | The second site never receives the user's key and cannot change the router | Done: Stage 1 checks this |
-| Private context is absent at the peer unless a named field is allowed | Nothing private is sent today; to show it, add an explicit allow rule (small) |
+| Private context is absent at the peer unless a named field is allowed | Done (19 Dec): explicit `allow` rules that name no field, on both sites; a test shows a partner call carries no private value |
 | Invalid network, cycle, over-budget request and denied origin all stop with visible errors | Handled by the runtime; could show one in the video (optional) |
+
+Note (19 Dec): the challenge kit's newer build tool (from 5 Dec) wants each agent to list its own page
+actions, and its newer runtime supports that. Our sites still run the older runtime they were built
+with; the judges' Stage 1 script passes on them. Moving to the new kit is optional and a separate
+decision.
 
 ## 3. Site clarity (keep it small)
 
@@ -57,7 +62,7 @@ SZUGAR Studio is an open agentic website for modular, reversible clothes. Its as
 
 ## 6. Order of work
 
-1. Two-agent network (the §6 gap) and an explicit private-context rule; re-run Stage 1.
+1. ~~Two-agent network (the §6 gap) and an explicit private-context rule; re-run Stage 1.~~ Done 19 Dec.
 2. Homepage clarity and trimming.
 3. Screenshots, the final description, the video script.
 4. The founder records the video and fills in the form.
