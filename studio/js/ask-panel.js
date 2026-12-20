@@ -44,6 +44,12 @@
 
 /** The line above the provider settings when someone sends without a provider (4B owns the words). */
 export const CONNECT_LINE = "Connect an AI provider to send this. The sample works without one.";
+/**
+ * The "In use" line while no key is set: the runtime's own words ("paid for by this site") fit a
+ * site that pays for a real model, but with no key this site answers with a small script
+ * (fallback/script-model.mjs) that runs the same agents and tools.
+ */
+export const NOKEY_IN_USE = "In use: this site's no-key script (not an AI model) \u00b7 add your own key for a real model";
 /** The disclosure that holds the agent cards and the developer items. */
 export const CONNECTED_SITES = "Connected sites";
 /**
@@ -268,6 +274,26 @@ export class AskPanel {
     return this.booting;
   }
 
+  /**
+   * Keep the "In use" line honest while no key is set (NOKEY_IN_USE): the runtime rewrites the
+   * line whenever the setup changes, so this rewrites it back after each change.
+   *
+   * :param app: The #agent-app element.
+   */
+  watchInUse(app) {
+    if (this.inUseWatched) return;
+    const line = app.querySelector("#ns-in-use");
+    if (!line || typeof this.win.MutationObserver !== "function") return;
+    this.inUseWatched = true;
+    const fix = () => {
+      if (/paid for by this site/.test(line.textContent || "") && line.textContent !== NOKEY_IN_USE) {
+        line.textContent = NOKEY_IN_USE;
+      }
+    };
+    fix();
+    new this.win.MutationObserver(fix).observe(line, { childList: true, characterData: true, subtree: true });
+  }
+
   /** The default setupNow: runtime/byok.js's reading of this tab's setup (the one boot uses). */
   async loadSetupReader() {
     if (this.setupNow) return;
@@ -295,6 +321,8 @@ export class AskPanel {
 
   /** True when an AI provider is set up. */
   async hasProvider() {
+    // the no-key script (publisher_funded) is no AI provider: live design needs a real model
+    if (this.engine && this.engine.publisherFundedLLM) return false;
     if (this.engine) return !needsKey(this.engine);
     return setupHasKey(await this.readSetup());
   }
@@ -390,6 +418,7 @@ export class AskPanel {
     const { doc } = this;
     const app = doc.getElementById("agent-app");
     if (!app) return;
+    this.watchInUse(app);
     const settings = app.querySelector("details.ns-settings");
     if (!settings) return;
     const body = settings.querySelector(".ns-settings-body") || settings;
@@ -696,6 +725,8 @@ export class AskPanel {
         input.value = line;
         input.dispatchEvent(new this.win.Event("input", { bubbles: true }));
         input.focus();
+        // with no key the site's no-key script answers (fallback/), so a chip sends at once
+        if (this.engine && this.engine.publisherFundedLLM) doc.getElementById("ns-send")?.click();
       });
       box.append(b);
     }

@@ -65,8 +65,16 @@ The views (one document, hash views):
    shape is a remove then an attach, in separate calls, so the change shows), designs original
    garments from the visitor's words, reference photos added on the page, or both (see
    [Designing](#designing)), and it can ask The Remnant Room for deadstock cloth. Without
-   a key, the prepared example (`samples/capsule-walkthrough.json`, `js/sample-walkthrough.js`)
-   answers the demo's sentences with the same calls.
+   a key, the same agent network still runs: the manifest's default router
+   (`llm_router.base_url` `/fallback/v1`, `publisher_funded`) is a small script on this site
+   (`fallback/script-model.mjs`, served by `fallback/worker.mjs` as the Pages `_worker.js`) that
+   answers each agent's request as a model would, one step at a time. The tools run for real in
+   the browser, the cutting room answers, and The Remnant Room is asked after the visitor allows
+   it. The script takes no key (a request with one is refused) and keeps nothing; a visitor's own
+   key goes straight from the browser to `llm_router.byok_router` (Otari by default) or the
+   provider set up on Your AI setups (`ai.html`). Locally, `node scripts/dev-fallback.mjs 8082`
+   serves the Studio with the script. The brief box's sample still plays
+   `samples/capsule-walkthrough.json` (`js/sample-walkthrough.js`).
 
 **How the garments are drawn.** In the browser, live, from the drafted patterns: the
 "tailor-hang" method (`js/tailor-hang.js`) and the capsule draw path in `js/garment-mesh.js`

@@ -75,6 +75,11 @@ jobs:
         # addresses written above. --out leaves the repository (and active-origins.json) as it is.
         run: node scripts/set-origins.mjs "$ORIGINS" --out deploy/dist
 
+      - name: Bundle the Studio's no-key worker
+        # studio/fallback/worker.mjs answers /fallback/v1 (the manifest's no-key router) with the
+        # scripted model; studio/_routes.json keeps every other path a static file.
+        run: npx -y esbuild@0.24.2 deploy/dist/studio/fallback/worker.mjs --bundle --format=esm --platform=neutral --outfile=deploy/dist/studio/_worker.js
+
       - name: Upload to Cloudflare Pages
         run: |
           set -e

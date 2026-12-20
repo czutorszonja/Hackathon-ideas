@@ -1,0 +1,125 @@
+// The no-key script behind llm_router.base_url (/fallback/v1): it answers the real agent
+// network one step at a time, never calls a tool the agent was not given, takes no key and
+// speaks the OpenAI event stream the runtime reads.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { turnOf, agentOf, pieceNamed, stepToward, scriptedStep, asEventStream, NOTE } from "../fallback/script-model.mjs";
+import { handleFallback } from "../fallback/handler.mjs";
+
+const tool = (name) => ({ type: "function", function: { name, parameters: { type: "object" } } });
+const FRONT = ["szugar_cutting_room", "remnant_room", "website_get_studio_state", "website_change_outfit"].map(tool);
+const SHOP = ["website_search_fabrics", "website_suggest_offcut_makes"].map(tool);
+const receipt = (action, result) => JSON.stringify({ action, requestId: "r1", status: "succeeded", result });
+
+const ASSEMBLY = {
+  pieces: [
+    { uid: "n-tee", name: "Tee", kind: "top" },
+    { uid: "n-mini", name: "Mini", kind: "skirt-base" },
+  ],
+  available: [
+    { uid: "n-sleeves", name: "Long sleeves", kind: "sleeve", ok: true },
+    { uid: "n-shorts", name: "Shorts", kind: "shorts-base", ok: false, code: "occupied", swap: { uid: "n-mini", name: "Mini" } },
+    { uid: "n-wide", name: "Wide legs", kind: "trouser-leg", ok: false, code: "place", reason: "Legs zip onto shorts." },
+  ],
+};
+
+const STATE = { outfit: {}, fabric: { perFace: [] }, assembly: ASSEMBLY };
+
+test("a site action's receipt is unwrapped to its result", () => {
+  const { text, results } = turnOf([
+    { role: "system", content: "x" },
+    { role: "user", content: "Add the long sleeves" },
+    { role: "assistant", tool_calls: [{ id: "c1", function: { name: "website_get_studio_state" } }] },
+    { role: "tool", tool_call_id: "c1", content: receipt("get_studio_state", STATE) },
+  ]);
+  assert.equal(text, "Add the long sleeves");
+  assert.equal(results[0].name, "website_get_studio_state");
+  assert.equal(results[0].status, "succeeded");
+  assert.deepEqual(results[0].data, STATE);
+});
+
+test("the agent is told apart by its tools", () => {
+  assert.equal(agentOf(FRONT, ""), "front");
+  assert.equal(agentOf(SHOP, ""), "shop");
+  assert.equal(agentOf([tool("website_get_studio_state")], "You are the cutting room."), "cutter");
+});
+
+test("pieces are found by name, and trouser legs go on by way of the shorts", () => {
+  assert.equal(pieceNamed("make these wide-leg trousers", ASSEMBLY.available).uid, "n-wide");
+  assert.equal(pieceNamed("add the long sleeves", ASSEMBLY.available).uid, "n-sleeves");
+  const wide = ASSEMBLY.available[2];
+  assert.deepEqual(stepToward(wide, ASSEMBLY), { do: "swap", piece: "n-mini", with: "n-shorts" });
+  assert.deepEqual(stepToward(ASSEMBLY.available[0], ASSEMBLY), { do: "attach", piece: "n-sleeves" });
+});
+
+test("the front agent reads the outfit first, then zips the piece on, then replies", () => {
+  const user = [{ role: "user", content: "Add the long sleeves" }];
+  const first = scriptedStep({ messages: user, tools: FRONT });
+  assert.equal(first.toolCalls[0].function.name, "website_get_studio_state");
+  const second = scriptedStep({
+    tools: FRONT,
+    messages: [...user,
+      { role: "assistant", tool_calls: [{ id: "c1", function: { name: "website_get_studio_state" } }] },
+      { role: "tool", tool_call_id: "c1", content: receipt("get_studio_state", STATE) }],
+  });
+  assert.equal(second.toolCalls[0].function.name, "website_change_outfit");
+  assert.deepEqual(JSON.parse(second.toolCalls[0].function.arguments), { do: "attach", piece: "n-sleeves" });
+  const third = scriptedStep({
+    tools: FRONT,
+    messages: [...user,
+      { role: "assistant", tool_calls: [{ id: "c1", function: { name: "website_get_studio_state" } }] },
+      { role: "tool", tool_call_id: "c1", content: receipt("get_studio_state", STATE) },
+      { role: "assistant", tool_calls: [{ id: "c2", function: { name: "website_change_outfit" } }] },
+      { role: "tool", tool_call_id: "c2", content: receipt("change_outfit", { ok: true, message: "Long sleeves zipped on.", assembly: { ...ASSEMBLY, pieces: [...ASSEMBLY.pieces, ASSEMBLY.available[0]] } }) }],
+  });
+  assert.ok(typeof third.content === "string" && third.content.includes("Long sleeves"), third.content);
+  assert.ok(third.content.includes(NOTE));
+});
+
+test("the script never calls a tool the agent was not given", () => {
+  const step = scriptedStep({ messages: [{ role: "user", content: "Add the long sleeves" }], tools: [tool("render_cruse")] });
+  assert.ok(!step.toolCalls, "no tool call");
+  assert.match(step.content, /Without an AI key/);
+});
+
+test("the shop searches its deadstock for the cloth the studio names", () => {
+  const step = scriptedStep({ messages: [{ role: "user", content: "Do you have this deadstock cloth: 0.8 m wool-crepe pearl" }], tools: SHOP });
+  const c = step.toolCalls[0].function;
+  assert.equal(c.name, "website_search_fabrics");
+  const args = JSON.parse(c.arguments);
+  assert.equal(args.colour, "pearl");
+  assert.equal(args.minMetres, 0.8);
+});
+
+test("the step is an OpenAI event stream ending in [DONE]", () => {
+  const s = asEventStream({ content: "Hello" });
+  const chunks = s.trim().split("\n\n").map((l) => l.replace(/^data: /, ""));
+  assert.equal(chunks.at(-1), "[DONE]");
+  const parsed = chunks.slice(0, -1).map((c) => JSON.parse(c));
+  assert.equal(parsed[1].choices[0].delta.content, "Hello");
+  assert.equal(parsed.at(-1).choices[0].finish_reason, "stop");
+});
+
+test("the endpoint takes no key, answers CORS and streams", async () => {
+  const url = "https://example.test/fallback/v1/chat/completions";
+  const withKey = await handleFallback(new Request(url, { method: "POST", headers: { Authorization: "Bearer sk-x", "Content-Type": "application/json" }, body: "{}" }));
+  assert.equal(withKey.status, 400);
+  const pre = await handleFallback(new Request(url, { method: "OPTIONS" }));
+  assert.equal(pre.status, 204);
+  assert.equal(pre.headers.get("Access-Control-Allow-Origin"), "*");
+  const ok = await handleFallback(new Request(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ messages: [{ role: "user", content: "hi" }], tools: FRONT }) }));
+  assert.equal(ok.status, 200);
+  assert.match(ok.headers.get("Content-Type"), /text\/event-stream/);
+  assert.match(await ok.text(), /data: \[DONE\]/);
+});
+
+test("the manifest points no-key visitors at the script and keys at the provider", () => {
+  const m = JSON.parse(readFileSync(new URL("../agent-manifest.json", import.meta.url), "utf8"));
+  assert.equal(m.llm_router.base_url, "/fallback/v1");
+  assert.equal(m.llm_router.publisher_funded, true);
+  assert.equal(m.llm_router.mock, false);
+  assert.match(m.llm_router.byok_router, /^https:\/\/api\.otari\.ai\//);
+  const routes = JSON.parse(readFileSync(new URL("../_routes.json", import.meta.url), "utf8"));
+  assert.deepEqual(routes.include, ["/fallback/v1/*"]);
+});

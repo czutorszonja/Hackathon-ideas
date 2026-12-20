@@ -128,6 +128,7 @@ test("a send right after a key is saved goes to the runtime, decided at the send
 
 // --- in a real browser (Playwright's Chromium; skipped where it is not installed) ---
 import { createRequire } from "node:module";
+import { handleFallback } from "../fallback/handler.mjs";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -148,9 +149,17 @@ test.after(async () => { if (browser) await browser.close(); });
 async function context(opts) {
   const ctx = await browser.newContext(opts);
   const model = [];
+  const script = [];
   await ctx.route(/^https?:\/\//, async (route) => {
     const req = route.request();
     const url = new URL(req.url());
+    // the Studio's no-key script (llm_router.base_url /fallback/v1), as Cloudflare serves it
+    if (url.pathname.startsWith("/fallback/v1/") && ORIGINS[url.origin]) {
+      if (req.method() === "POST") script.push({ path: url.pathname, auth: req.headers().authorization || "" });
+      const res = await handleFallback(new Request(url, { method: req.method(), headers: req.headers(), body: ["GET", "HEAD"].includes(req.method()) ? undefined : req.postData() }));
+      await route.fulfill({ status: res.status, headers: Object.fromEntries(res.headers), body: await res.text() });
+      return;
+    }
     if (url.origin === OTARI) {
       const cors = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "GET, POST, OPTIONS" };
       if (req.method() === "OPTIONS") { await route.fulfill({ status: 204, headers: cors, body: "" }); return; }
@@ -172,7 +181,7 @@ async function context(opts) {
       await route.fulfill({ body: await readFile(file), contentType: TYPES[path.extname(file)] || "application/octet-stream" });
     } catch { await route.fulfill({ status: 404, body: "" }); }
   });
-  return { ctx, model };
+  return { ctx, model, script };
 }
 
 /** The marked elements: [mark, id, shown]. */
@@ -186,8 +195,8 @@ async function openAsk(page) {
 }
 
 for (const [label, opts] of [["desktop 1440", { viewport: { width: 1440, height: 900 } }], ["phone 390", { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }]]) {
-  test(`Studio (${label}): the chat is in the page once it has loaded, marked; no key walks the sample, a saved Otari key reaches the model`, { skip: noBrowser, timeout: 120000 }, async () => {
-    const { ctx, model } = await context(opts);
+  test(`Studio (${label}): the chat is in the page once it has loaded, marked; no key runs the agents on the site's script, a saved Otari key reaches the model`, { skip: noBrowser, timeout: 120000 }, async () => {
+    const { ctx, model, script } = await context(opts);
     const page = await ctx.newPage();
     const errors = [];
     page.on("pageerror", (e) => errors.push(String(e)));
@@ -207,12 +216,14 @@ for (const [label, opts] of [["desktop 1440", { viewport: { width: 1440, height:
     assert.equal(open.send, true);
     assert.equal(await page.evaluate(() => document.querySelector("#agent-app details.ns-settings").open), false, "the chat first, the settings closed");
 
-    // no key: the walkthrough answers from the sample, nothing goes to a model
+    // no key: the agents run on this site's no-key script, which gets no key; nothing goes to Otari
     await page.fill("#ns-input", "Add the long sleeves");
     await page.press("#ns-input", "Enter");
-    await page.waitForSelector("#agent-app .ns-msg.bot.ask-nokey--ran .ask-reply", { timeout: 20000 });
-    assert.equal(await page.textContent("#agent-app .ask-nokey--ran .ask-note"), `${NOKEY_NOTE} ${NOKEY_CONNECT}.`);
+    await page.waitForFunction(() => /Long sleeves zipped on/.test(document.querySelector("#ns-msgs .ns-msg.bot:last-child")?.textContent || ""), null, { timeout: 20000 });
+    assert.ok(script.length >= 2, "the network ran step by step on the script");
+    assert.ok(script.every((r) => r.auth === "" && r.path === "/fallback/v1/chat/completions"), "no key went to the script");
     assert.deepEqual(model, []);
+    const scriptCalls = script.length;
 
     // a stand-in Otari key in the marked key field, saved with the marked Save and start
     await page.evaluate(() => { document.querySelector("#agent-app details.ns-settings").open = true; });
@@ -228,10 +239,13 @@ for (const [label, opts] of [["desktop 1440", { viewport: { width: 1440, height:
     await page.press("[data-agent-check='input']", "Enter");
     await page.waitForFunction(() => document.querySelectorAll("#ns-msgs .ns-msg.user").length >= 1);
     await page.waitForTimeout(1500);
-    assert.ok(model.length >= 1, "a model request went to Otari");
-    assert.equal(model[0].method, "POST");
-    assert.match(model[0].path, /\/chat\/completions$/);
-    assert.equal(model[0].auth, `Bearer ${STAND_IN}`);
+    // (the runtime may also read the router's public agent-manifest.json, with no key)
+    const posts = model.filter((r) => r.method === "POST");
+    assert.ok(posts.length >= 1, "a model request went to Otari");
+    assert.match(posts[0].path, /\/chat\/completions$/);
+    assert.equal(posts[0].auth, `Bearer ${STAND_IN}`);
+    assert.ok(model.every((r) => r.method === "POST" || r.auth === ""), "the key went only with the model request");
+    assert.equal(script.length, scriptCalls, "with a key, nothing more went to the no-key script");
     assert.equal(await page.locator("#agent-app .ask-nokey").count(), 0, "the walkthrough answered nothing");
     assert.deepEqual(errors, []);
     await ctx.close();

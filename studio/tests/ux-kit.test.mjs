@@ -5,6 +5,7 @@
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import test from "node:test";
+import { handleFallback } from "../fallback/handler.mjs";
 
 const ROOT = new URL("../../", import.meta.url);
 const COPIES = ["studio/js/ux.js", "fabric-shop/js/ux.js"];
@@ -235,6 +236,13 @@ async function askContext(opts) {
     const root = ORIGINS[url.origin];
     if (!root) { await route.abort("connectionrefused"); return; }
     requests.push(url.pathname);
+    // the Studio's no-key script (llm_router.base_url /fallback/v1), as Cloudflare serves it
+    if (url.pathname.startsWith("/fallback/v1/")) {
+      const req = route.request();
+      const res = await handleFallback(new Request(url, { method: req.method(), headers: req.headers(), body: ["GET", "HEAD"].includes(req.method()) ? undefined : req.postData() }));
+      await route.fulfill({ status: res.status, headers: Object.fromEntries(res.headers), body: await res.text() });
+      return;
+    }
     const rel = decodeURIComponent(url.pathname).replace(/^\/+/, "") || "index.html";
     const file = path.join(root, rel.endsWith("/") ? `${rel}index.html` : rel);
     if (!file.startsWith(root)) { await route.fulfill({ status: 404, body: "" }); return; }
@@ -343,32 +351,26 @@ for (const [label, opts] of [["desktop 1440", { viewport: { width: 1440, height:
     assert.deepEqual(arranged, { summary: "Connected sites", open: false, cards: true, dev: true, actions: true });
     assert.deepEqual(await sheetStyleFaults(page), []);
 
-    // no provider (polish SQ): a sentence the sample walkthrough knows runs on the figure from the chat,
-    // its steps and reply in the chat, never sent anywhere; the settings stay closed
+    // no provider: the real agents run, with this site's no-key script choosing each step
+    // (fallback/script-model.mjs): from Home the sample look goes on first, then the sleeves
+    assert.match(await page.textContent("#ns-in-use"), /no-key script/);
     await page.fill("#ns-input", "Add the long sleeves");
     await page.press("#ns-input", "Enter");
-    await page.waitForSelector("#agent-app .ns-msg.bot.ask-nokey--ran .ask-reply", { timeout: 15000 });
-    assert.equal(await page.textContent("#agent-app .ns-msg.user.ask-nokey"), "Add the long sleeves");
-    // from Home the figure wore no capsule yet: the sample went on first, and Create shows it
-    assert.deepEqual(await page.$$eval("#agent-app .ask-nokey--ran .ask-steps li", (lis) => lis.map((li) => li.textContent)), ["The sample look is on the figure: Tee + mini.", "Long sleeves zipped on."]);
-    assert.equal(await page.evaluate(() => location.hash), "#create");
-    assert.equal(await page.textContent("#agent-app .ask-nokey--ran .ask-note"), `${NOKEY_NOTE} ${NOKEY_CONNECT}.`);
+    await page.waitForFunction(() => /Long sleeves zipped on/.test(document.querySelector("#ns-msgs .ns-msg.bot:last-child")?.textContent || ""), null, { timeout: 20000 });
+    assert.match(await page.textContent("#ns-msgs .ns-msg.bot:last-child"), /No AI key, so a small script on this site chose these steps/);
+    assert.ok(requests.some((p) => p === "/fallback/v1/chat/completions"), "the runtime called the no-key script");
     assert.equal(await page.evaluate(() => document.querySelector("#agent-app details.ns-settings").open), false);
-    assert.equal(await page.evaluate(() => [...document.querySelectorAll("#ns-msgs .ns-msg.bot:not(.ask-nokey)")].length), 1, "the runtime added no bubble of its own");
-    // any other sentence: one plain line in the chat and the provider settings open below it
+    assert.equal(await page.evaluate(async () => (await import("./js/app.js")).App.page.modules.some((m) => m.uid === "n-sleeves")), true, "the sleeves are on the figure");
+    // any other sentence: the script says what it can do
     await page.fill("#ns-input", "Is it machine washable? Tell me about the fabric.");
     await page.click("#ns-send");
-    await page.waitForSelector("#agent-app .ns-msg.bot.ask-nokey--unknown");
-    assert.equal(await page.textContent("#agent-app .ask-nokey--unknown"), NOKEY_UNKNOWN);
-    assert.equal(await page.evaluate(() => document.querySelector("#agent-app details.ns-settings").open), true);
+    await page.waitForFunction(() => /Without an AI key I can follow/.test(document.querySelector("#ns-msgs .ns-msg.bot:last-child")?.textContent || ""), null, { timeout: 20000 });
     assert.equal(await page.inputValue("#ns-input"), "", "the sentence moved into the chat");
     assert.deepEqual(await sheetStyleFaults(page), []);
     assert.deepEqual(await sheetOverlaps(page), [], "nothing in the sheet is drawn over anything else");
-    // a sample chip with no provider runs at once (it does not just fill the box): the wide legs go on
+    // a sample chip with no key sends at once: the wide legs go on
     await page.click(`#agent-app .ask-try__chip:text-is("${TRY_LINES[2]}")`);
-    await page.waitForFunction(() => document.querySelectorAll("#agent-app .ask-nokey--ran .ask-reply").length === 2, null, { timeout: 15000 });
-    assert.equal(await page.evaluate(async () => (await import("./js/app.js")).App.page.modules.some((m) => m.uid === "n-wide")), true, "the wide legs are on the figure");
-    assert.equal(await page.evaluate(() => document.querySelectorAll("#agent-app .ask-note").length), 1, "the no-key note once per conversation");
+    await page.waitForFunction(async () => (await import("./js/app.js")).App.page.modules.some((m) => m.uid === "n-wide"), null, { timeout: 20000 });
     assert.deepEqual(await sheetOverlaps(page), []);
 
     // Esc closes it and focus goes back to the opener

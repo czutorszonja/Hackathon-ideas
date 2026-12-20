@@ -7,6 +7,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createServer } from "node:http";
+import { handleFallback } from "../fallback/handler.mjs";
 import { createRequire } from "node:module";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
@@ -167,8 +168,17 @@ const skip = browser ? false : "Playwright's Chromium is not installed";
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".webp": "image/webp", ".avif": "image/avif", ".woff2": "font/woff2", ".md": "text/markdown", ".wasm": "application/wasm" };
 let server = null; let BASE = "";
 if (browser) {
-  server = createServer((req, res) => {
+  server = createServer(async (req, res) => {
     let p = decodeURIComponent(new URL(req.url, "http://x").pathname);
+    // the Studio's no-key script (llm_router.base_url /fallback/v1), as Cloudflare serves it
+    if (p.startsWith("/fallback/v1/")) {
+      const chunks = [];
+      for await (const c of req) chunks.push(c);
+      const out = await handleFallback(new Request(new URL(req.url, "http://127.0.0.1"), { method: req.method, headers: req.headers, body: chunks.length ? Buffer.concat(chunks) : undefined }));
+      res.writeHead(out.status, Object.fromEntries(out.headers));
+      res.end(await out.text());
+      return;
+    }
     if (p.endsWith("/")) p += "index.html";
     const file = path.join(STUDIO, path.normalize(p));
     if (!file.startsWith(STUDIO) || !existsSync(file) || statSync(file).isDirectory()) { res.writeHead(404); res.end(); return; }
@@ -232,7 +242,7 @@ test("browser: the workshop sits beside the chat, follows the trace, and the AI 
   }
 });
 
-test("browser: on a phone the no-key sample plays in the workshop", { skip, timeout: 120000 }, async () => {
+test("browser: on a phone a no-key turn runs the real agents and plays in the workshop", { skip, timeout: 120000 }, async () => {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   try {
     await page.goto(BASE + "#create", { waitUntil: "load" });
@@ -241,10 +251,11 @@ test("browser: on a phone the no-key sample plays in the workshop", { skip, time
     assert.equal(await page.isVisible("#workshop .workshop__wide"), false, "no side by side on a phone");
     const box = await page.locator("#workshop canvas").boundingBox();
     assert.ok(box.width <= 160, "a small picture beside its line");
-    const seen = page.evaluate(() => new Promise((res) => window.addEventListener("szugar:ask-walk-start", (e) => res(e.detail.steps.length), { once: true })));
     await page.fill("#ns-input", "Make it a midi");
     await page.click("#ns-send");
-    assert.ok(await seen >= 1, "the walkthrough tells the workshop its steps");
+    await page.waitForFunction(() => /Midi.*zipped on|zipped on.*Midi/i.test(document.querySelector("#ns-msgs .ns-msg.bot:last-child")?.textContent || ""), null, { timeout: 30000 });
+    const tools = await page.evaluate(() => window.__nsweb.trace.events.filter((e) => e.phase === "start" && e.kind === "tool").map((e) => e.tool));
+    assert.ok(tools.includes("website_change_outfit"), `the real tools ran: ${tools}`);
     await page.waitForFunction(() => /^(Assistant|Done)/.test(document.querySelector("#workshop .workshop__line").textContent), null, { timeout: 10000 });
   } finally {
     await page.close();
