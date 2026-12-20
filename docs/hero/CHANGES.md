@@ -6,6 +6,17 @@ the package handoff notes here. This file is history: it names retired features 
 can see where they went.
 
 
+## Offcuts to accessories, across the two sites (20 Dec 2026)
+
+The Studio's cutting layout now lists its separate offcuts (up to five per lay, largest first,
+`fabric.leftovers.offcutsCm` in the studio state). The Remnant Room gains a read,
+`suggest_offcut_makes` (`fabric-shop/js/offcuts.js`), on its page and shared with every site
+through its bridge: it checks nine small makes (tote, fruit bag, tie belt, scarf, pocket square,
+headband, zip purse, hair bow, scrunchie) against the offcuts and returns those that fit, with a cut
+list, notions and how to sew, plus its charity trims for scraps. The Studio's assistant sends the
+offcuts to The Remnant Room (after the consent card), whose assistant calls the read. No test was
+deleted.
+
 ## The Remnant Room and the offcuts in view; real cloth pictures (20 Dec 2026)
 
 The Studio home gains a fifth step, "Nothing goes to waste", and links to The Remnant Room in

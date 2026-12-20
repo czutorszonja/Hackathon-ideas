@@ -76,7 +76,8 @@
       "check_stock",
       "add_to_basket",
       "set_basket_metres",
-      "place_demo_order"
+      "place_demo_order",
+      "suggest_offcut_makes"
     ]
   }
 }

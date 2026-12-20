@@ -37,6 +37,7 @@ class BridgeActions {
   static registerActions(actions) {
     actions.register(BridgeActions.searchFabricsAction());
     actions.register(BridgeActions.checkStockAction());
+    actions.register(BridgeActions.offcutMakesAction());
     actions.register(BasketWindow.definition());
   }
 
@@ -72,6 +73,16 @@ class BridgeActions {
       inputSchema: SiteActions.cutSchema(),
       execute: BridgeActions.checkStock,
     };
+  }
+
+  /**
+   * Describe the shared offcut read: the page's own action, open to every site, as it reads
+   * no page and no basket (js/offcuts.js is pure).
+   *
+   * :return: The action definition.
+   */
+  static offcutMakesAction() {
+    return { ...SiteActions.offcutMakesAction(), availability: "bridge", callerOrigins: BridgeActions.EVERY_SITE };
   }
 
   /**

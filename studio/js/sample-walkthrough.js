@@ -276,7 +276,8 @@ export function createSample(page, actions = null, data = DATA) {
       if (typeof r === "string") { try { r = JSON.parse(r); } catch { r = null; } }
       const ok = !!r && typeof r === "object" && r.ok !== false;
       const steps = [step(c, {}, ok ? { ok: true } : r, words.readState || "")];
-      const idea = ok && r.fabric && r.fabric.leftovers;
+      const lo = ok && r.fabric ? r.fabric.leftovers : null;
+      const idea = lo && (typeof lo === "string" ? lo : lo.charityIdea);
       if (!idea) return done(intent, steps, (r && (r.reason || (r.fabric && r.fabric.problem))) || words.noLeftovers);
       return done(intent, steps, fill(intent.reply, { idea }));
     },

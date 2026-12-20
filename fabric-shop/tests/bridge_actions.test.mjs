@@ -136,8 +136,8 @@ class BridgeActionsTest {
     const manifest = JSON.parse(await readFile(new URL("../agent-manifest.json", import.meta.url), "utf8"));
     const shared = await BridgeActionsTest.shared();
     const page = BridgeActionsTest.page();
-    assert.deepEqual([...shared.keys()], ["search_fabrics", "check_stock", "add_to_basket"]);
-    for (const name of ["search_fabrics", "check_stock"]) {
+    assert.deepEqual([...shared.keys()], ["search_fabrics", "check_stock", "suggest_offcut_makes", "add_to_basket"]);
+    for (const name of ["search_fabrics", "check_stock", "suggest_offcut_makes"]) {
       const read = shared.get(name);
       assert.equal(read.effect, "read");
       assert.equal(read.availability, "bridge");

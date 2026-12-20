@@ -470,7 +470,7 @@ class AgentifiedSiteTest {
     assert.ok(instructions.includes("The Remnant Room's bag is filled in its own window: ask for it only once the visitor agrees, and never ask for their details."));
     assert.ok(!/website_(set_preview|change_outfit)/.test(instructions), "How to work names no website_* tools: another site's agent may not have them.");
     // the request carries the cloth the visitor chose: metres, fabric and colour ids, as the shop's add_to_basket takes them (§11)
-    assert.ok(instructions.includes("Ask remnant_room for deadstock cloth with the state's metres, fabric and colour ids (perFace)"));
+    assert.ok(instructions.includes("Ask remnant_room for deadstock cloth with the state's metres and ids (perFace)"));
     // every fabric and colour, on request when not stocked or none left, never a fake order (§11)
     assert.ok(instructions.includes("Any piece, either face, can be in any Remnant Room fabric and colour (pageFacts.fabrics); one not stocked or with none left is on request: say so, never order it."));
     assert.ok(instructions.includes("never push a sale, urgency or extra pieces"));

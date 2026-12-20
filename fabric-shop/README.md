@@ -58,6 +58,7 @@ dialog with the lines, postage, total, name, email and collection or post.
 | `get_shop_state` | read | `getState()` without the catalogue: today, bag (`basket`) and version, latest order, shop rules |
 | `search_fabrics` | read | `searchFabrics(criteria)`; each fabric has `origin`, `deadstock`, `reversiblePair` and `reversiblePairs: [{pairId, side, colourId, pairsWith: {fabricId, fabricName, colourId, colourName}, note}]` |
 | `check_stock` | read | `checkStock({fabricId, colourId, metres})` |
+| `suggest_offcut_makes` | read | `suggestOffcutMakes({offcuts: [{widthCm, lengthCm}], fabric?, limit?})` in `js/offcuts.js`: the small makes (tote, fruit bag, tie belt, scarf, pocket square, headband, zip purse, hair bow, scrunchie) whose cut pieces fit the offcuts, largest first, with cut list, notions and how to sew, plus the charity trims |
 | `add_to_basket` | write | `addToBasket(...)` |
 | `set_basket_metres` | write | `setBasketMetres(lines)` |
 | `place_demo_order` | irreversible | `placeDemoOrder(...)`, after `checkOrder` in the dialog; refuses a stale `expectedVersion` |
@@ -71,7 +72,7 @@ Network URL: `<site root>/remnant_room`, locally `http://localhost:8081/remnant_
 A calling site runs this network in its own visitor's browser on that visitor's
 key, with no page tools. It gets only what `bridge/bridge-actions.js` shares:
 
-- `search_fabrics` and `check_stock`, for every site (`"*"`): public catalogue
+- `search_fabrics`, `check_stock` and `suggest_offcut_makes`, for every site (`"*"`): public catalogue
   and stock facts, with no bag fields;
 - `add_to_basket`, only for the origins in `BasketWindow.CALLERS` in
   `bridge/basket-window.js` (the studio's origin, locally `http://127.0.0.1:8080`;

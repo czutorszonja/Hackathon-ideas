@@ -576,6 +576,7 @@ function fabricFor(drafts, faceOf, makeIdx, widthCm, directional, clothOfFace = 
     leftovers: {
       areaCm2: leftovers.reduce((s, l) => s + l.areaCm2, 0),
       largestRectCm: best,
+      offcutsCm: leftovers.flatMap((l) => l.offcutsCm || []).sort((x, y) => y[0] * y[1] - x[0] * x[1]).slice(0, 8),
       charityItem: idea.id,
       charityIdea: idea.text,
     },
@@ -1394,7 +1395,8 @@ export class StudioPage {
       missing: d.outfit.missing,
       fabric: d.fabric.ok === false
         ? { widthCm, problem: d.fabric.problem }
-        : { widthCm, side1Metres: d.fabric.side1Metres, side2Metres: d.fabric.side2Metres, totalMetres: d.fabric.totalMetres, leftovers: d.fabric.leftovers ? d.fabric.leftovers.charityIdea : null },
+        : { widthCm, side1Metres: d.fabric.side1Metres, side2Metres: d.fabric.side2Metres, totalMetres: d.fabric.totalMetres, leftovers: d.fabric.leftovers ? d.fabric.leftovers.charityIdea : null,
+          offcuts: d.fabric.leftovers ? (d.fabric.leftovers.offcutsCm || []).map(([w, l]) => ({ widthCm: w, lengthCm: l })) : [] },
       advice: TOILE_ADVICE,
     });
   }

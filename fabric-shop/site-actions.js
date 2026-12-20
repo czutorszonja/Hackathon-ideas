@@ -8,6 +8,7 @@
 // state. Operations return {ok: false, reason, field} when they refuse, and change nothing.
 import { App } from "./js/shop.js";
 import { FABRICS } from "./js/catalog.js";
+import { offcutSchema, suggestOffcutMakes } from "./js/offcuts.js";
 
 /**
  * Describes the shop's operations as actions the agents can call.
@@ -28,6 +29,22 @@ export class SiteActions {
     actions.register(SiteActions.addToBasketAction());
     actions.register(SiteActions.setBasketMetresAction());
     actions.register(SiteActions.placeDemoOrderAction());
+    actions.register(SiteActions.offcutMakesAction());
+  }
+
+  /**
+   * Describe the read that turns offcut sizes into small makes (js/offcuts.js).
+   *
+   * :return: The action definition.
+   */
+  static offcutMakesAction() {
+    return {
+      name: "suggest_offcut_makes",
+      description: "Suggest small makes (bag, belt, scarf, pocket square, headband, purse, bow, scrunchie) that fit the offcuts left from a cutting layout, each with its cut list, notions and how to sew it, plus the shop's charity trims for scraps. Changes nothing.",
+      effect: "read",
+      inputSchema: offcutSchema(),
+      execute: (args) => suggestOffcutMakes(args),
+    };
   }
 
   /**

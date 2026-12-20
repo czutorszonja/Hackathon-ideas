@@ -1488,6 +1488,34 @@ export function layoutLeftovers(x, fabricResult) {
   }
   const layers = fabricResult.folded ? 2 : 1;
   const areaCm2 = Math.max(0, layers * (U * L - used));
+  // the separate offcuts, largest first: take the largest empty rectangle, mark it used, repeat
+  // (at most five, none under 6 x 6 cm); on a folded lay each is two layers, so it counts twice
+  const offcutsCm = [];
+  {
+    const g = grid.map((row) => Uint8Array.from(row));
+    const hh = new Array(nx);
+    for (let k = 0; k < 5; k++) {
+      hh.fill(0);
+      let top = { area: 0 };
+      for (let j = 0; j < ny; j++) {
+        for (let i = 0; i < nx; i++) hh[i] = g[j][i] ? 0 : hh[i] + 1;
+        const st = [];
+        for (let i = 0; i <= nx; i++) {
+          const hi = i === nx ? 0 : hh[i];
+          let start = i;
+          while (st.length && st[st.length - 1][1] >= hi) {
+            const [s, ht] = st.pop();
+            if (ht * (i - s) > top.area) top = { area: ht * (i - s), x: s, w: i - s, y: j - ht + 1, h: ht };
+            start = s;
+          }
+          st.push([start, hi]);
+        }
+      }
+      if (!top.area || Math.min(top.w, top.h) * cell < 6) break;
+      for (let j = top.y; j < top.y + top.h; j++) for (let i = top.x; i < top.x + top.w; i++) g[j][i] = 1;
+      for (let c = 0; c < layers; c++) offcutsCm.push([top.w * cell, top.h * cell]);
+    }
+  }
   // 2D prefix sums of occupied cells: is there an empty w x h window anywhere?
   const ps = Array.from({ length: ny + 1 }, () => new Float64Array(nx + 1));
   for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) ps[j + 1][i + 1] = grid[j][i] + ps[j][i + 1] + ps[j + 1][i] - ps[j][i];
@@ -1511,7 +1539,7 @@ export function layoutLeftovers(x, fabricResult) {
   const usePct = U * L > 0 ? Math.round((100 * used) / (U * L)) : 0;
   const boughtCm = isNum(fabricResult.recommendedMetres) ? 100 * fabricResult.recommendedMetres : L;
   const usePctOfBought = U * boughtCm > 0 ? Math.round((100 * used) / (U * boughtCm)) : 0;
-  return { areaCm2: Math.round(areaCm2), largestRectCm: [best.w * cell, best.hgt * cell], copies: layers, items, usePct, usePctOfBought, boughtMetres: r1(boughtCm / 100), packedBy: fabricResult.packedBy || 'box' };
+  return { areaCm2: Math.round(areaCm2), largestRectCm: [best.w * cell, best.hgt * cell], offcutsCm, copies: layers, items, usePct, usePctOfBought, boughtMetres: r1(boughtCm / 100), packedBy: fabricResult.packedBy || 'box' };
 }
 
 /** An honest zero-waste charity make from leftovers (results of layoutLeftovers, any face). */

@@ -528,7 +528,9 @@ test("\"What can I make from the leftovers?\" reads the cloth estimate and names
   assert.equal(r.intent, "leftovers");
   assert.equal(r.kind, "cloth");
   assert.deepEqual(calls, [["get_studio_state", {}]]);
-  assert.match(r.reply, /offcut/i);
+  const state = SiteActions.tools(page).get_studio_state.execute({});
+  assert.ok(r.reply.includes(state.fabric.leftovers.charityIdea), "the reply is the cloth estimate's own offcut idea");
+  assert.doesNotMatch(r.reply, /\[object Object\]/);
   assert.match(r.reply, /The Remnant Room/);
   assert.deepEqual(worn(page), before, "nothing changed");
 });

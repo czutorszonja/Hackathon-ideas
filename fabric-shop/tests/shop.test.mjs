@@ -794,3 +794,30 @@ test("every fabric has a photographed texture, one small picture per stocked col
     }
   }
 });
+
+test("suggest_offcut_makes: real offcuts from the Studio's sample give makes that fit, with cut lists; scraps get the charity trims", async () => {
+  const { suggestOffcutMakes, piecesFit, OFFCUT_MAKES } = await import("../js/offcuts.js");
+  const { StudioPage } = await import("../../studio/js/app.js");
+  const { ReferenceStore } = await import("../../studio/js/references.js");
+  const { SiteActions: StudioActions } = await import("../../studio/site-actions.js");
+  const studio = new StudioPage({ references: new ReferenceStore({ storage: null }), savedStores: [] });
+  assert.equal(studio.loadSample("capsule").ok, true);
+  const state = StudioActions.tools(studio).get_studio_state.execute({});
+  const offcuts = state.fabric.leftovers.offcutsCm.map(([widthCm, lengthCm]) => ({ widthCm, lengthCm }));
+  assert.ok(offcuts.length >= 2, "the Studio lists its separate offcuts");
+  const r = suggestOffcutMakes({ offcuts, fabric: "wool crepe, Ink" });
+  assert.equal(r.ok, true);
+  assert.ok(r.makes.length >= 1, "something fits the sample's offcuts");
+  assert.ok(r.makes.some((m) => m.id === state.fabric.leftovers.charityItem), "the Studio's own idea is among them");
+  for (const m of r.makes) {
+    const way = OFFCUT_MAKES.find((x) => x.id === m.id).ways.find((w) => w.length === m.cut.length && w.every(([, a, b, n], i) => m.cut[i].widthCm === a && m.cut[i].lengthCm === b && m.cut[i].count === n));
+    assert.ok(way && piecesFit(offcuts.map((o) => [o.widthCm, o.lengthCm]), way), `${m.id} really fits`);
+  }
+  assert.equal(r.charityTrims, SHOP.charityTrims);
+  const scraps = suggestOffcutMakes({ offcuts: [{ widthCm: 5, lengthCm: 5 }] });
+  assert.deepEqual(scraps.makes, []);
+  assert.match(scraps.note, /charity sewing groups/);
+  assert.equal(suggestOffcutMakes({ offcuts: [] }).ok, false);
+  assert.equal(piecesFit([[40, 90]], [["a", 40, 90, 1], ["b", 8, 60, 2]]), false, "no room left for the straps");
+  assert.equal(piecesFit([[56, 90]], [["a", 40, 90, 1], ["b", 8, 60, 2]]), true);
+});
