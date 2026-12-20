@@ -111,7 +111,7 @@ test("Create with no look in the tab opens the capsule sample: a bare #create ad
     const context = await newContext({ viewport: DESK });
     const { page, errors } = await open(context, how === "bare" ? "#create" : "");
     if (how !== "bare") {
-      await page.click('.g47-cell[data-cell="1-2"]');
+      await page.click('.hero-actions .home-all');
       await page.click('a[data-nav="create"]');
     }
     await sampleOn(page);
