@@ -336,12 +336,12 @@ const firstView = (page) => page.evaluate(() => {
     frames: [...document.querySelectorAll('.home-how .frames .frame-h')].map((n) => n.textContent.replace(/^\s*\d+\s*/, '').trim()),
     frameSrcs: [...document.querySelectorAll('.home-how .frames img')].map((n) => n.getAttribute('src')),
     loopFrames: document.querySelectorAll('.loop-frame').length, loopSrcs: [...document.querySelectorAll('.loop-frame img')].filter((n) => n.getAttribute('src')).length,
-    feature: document.querySelector('.home-feature h2').textContent.trim(),
-    viewCollection: [...document.querySelectorAll('.home-feature a')].filter((a) => a.textContent.trim() === 'View collection').map((a) => a.getAttribute('href')),
+    agents: [...document.querySelectorAll('#agents .agent-step-h')].map((n) => n.textContent.replace(/^\s*\d+\s*/, '').trim()),
+    feature: !!document.querySelector('.home-feature'), grid: !!document.querySelector('.home-grid'),
   };
 });
 
-test('the home first view at 390 px: the hero loop\'s first frame, Try the sample and See all 47 together, H1 in two lines, a light first load', { skip, timeout: 120000 }, async () => {
+test('the home first view at 390 px: the hero loop\'s first frame, Try the sample and What the agents do together, H1 in two lines, a light first load', { skip, timeout: 120000 }, async () => {
   const { ctx, page, errors, rows } = await untilLoad('', { width: 390, height: 844 }, { mobile: true });
   const f = await firstView(page);
   assert.ok(f.painted, 'the hero still has painted by load');
@@ -351,10 +351,10 @@ test('the home first view at 390 px: the hero loop\'s first frame, Try the sampl
   assert.ok(f.figure.top >= 0 && f.figure.bottom <= f.vh, `the whole picture is in the first view (${JSON.stringify(f.figure)})`);
   assert.ok(f.figure.h >= 0.45 * f.vh, `the picture is large (${f.figure.h} px)`);
   assert.ok(f.create.bottom <= f.vh, `Try the sample is fully in the first view (${f.create.bottom})`);
-  assert.ok(f.sample.bottom <= f.vh, `See all 47 is visible without scrolling (${f.sample.bottom})`);
+  assert.ok(f.sample.bottom <= f.vh, `What the agents do is visible without scrolling (${f.sample.bottom})`);
   assert.ok(f.lines <= 2, `H1 in at most two lines (${f.lines})`);
-  assert.deepEqual([f.createText, f.createHref, f.sampleText, f.sampleHref], ['Try the sample', '?sample=capsule#create', 'See all 47', '#garments']);
-  // Home now carries the 47, the twelve pieces and the five frames (BUILD-CAPSULE §4 C3A): about five screens
+  assert.deepEqual([f.createText, f.createHref, f.sampleText, f.sampleHref], ['Try the sample', '?sample=capsule#create', 'What the agents do', '#agents']);
+  // Home carries what the agents do, the twelve pieces and the five frames; the 47 live on the collection page
   assert.ok(f.height <= 4600, `home height ${f.height} px at 390, at most about five screens`);
   assert.ok(await noSideScroll(page), 'no horizontal scroll at 390 px');
   const total = rows.reduce((s, r) => s + r.bytes, 0);
@@ -362,11 +362,12 @@ test('the home first view at 390 px: the hero loop\'s first frame, Try the sampl
   assert.ok(!rows.some((r) => /js\/app\.js|preview3d|vendor\/three|runtime\//.test(r.url)), 'the Studio, the 3D and the agent runtime load after the home, not before load');
   const early = rows.filter((r) => /media\/hero\/stills\/(sleeves-on|midi-on|midi-dress|apart|long-jumpsuit|swap-legs|jumpsuit|evening)-/.test(r.url)).map((r) => r.url);
   assert.deepEqual(early, [], 'only the first frame of the loop is fetched before load; the others come one frame ahead after it');
-  // below the first view: How it works (five frames) and one featured look, the jumpsuit
+  // below the first view: what the agents do (four steps) and How it works (five frames)
   assert.deepEqual(f.frames, ['Zip on', 'Snap together', 'New shape', 'Turn it inside out', 'Grows with you']);
   assert.deepEqual(f.frameSrcs, ['how-zip-on', 'how-snap', 'how-new-shape', 'how-reverse', 'how-tabs', 'how-lacing'].map((n) => `media/hero/stills/${n}-400.webp`));
-  assert.equal(f.feature, 'Waistcoat wide-leg jumpsuit');
-  assert.deepEqual(f.viewCollection, ['collection/']);
+  assert.deepEqual(f.agents, ['You ask in plain words', 'A second agent does the cutting', 'It asks another site, with your OK', 'Nothing happens behind your back']);
+  assert.equal(f.feature, false, 'no featured look on the home');
+  assert.equal(f.grid, false, 'the 47 grid is on the collection page, not the home');
   assert.deepEqual(errors, []);
   await ctx.close();
 });
@@ -381,7 +382,7 @@ test('the home first view at 1440 px: the loop, H1, sentence and both actions in
   assert.ok(f.painted);
   assert.ok(await noSideScroll(page));
   // the collection is its own pages; Back returns to the Studio view it came from
-  await page.click('.home-feature a.home-link');
+  await page.goto(new URL('collection/', page.url()).href);
   await page.waitForURL(/collection\/$/);
   await page.goBack();
   await page.waitForFunction(() => document.documentElement.dataset.currentView === 'home');

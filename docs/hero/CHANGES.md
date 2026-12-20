@@ -6,6 +6,16 @@ the package handoff notes here. This file is history: it names retired features 
 can see where they went.
 
 
+## The home says what the agents do (20 Dec 2026)
+
+For the submission, the home leads with the agentic web brief. The hero gains an eyebrow ("An open
+agentic website"), a line on what the assistant does and four chips; its second action is now
+**What the agents do** (`#agents`), a new four-step section with an **Ask the assistant** button and
+links to `agent-manifest.json` and the network JSON. Removed from the home: the 47-garment grid
+(it stays on `collection/index.html`), the featured jumpsuit and the Collection nav link.
+`build-collection.mjs` now writes only the pieces block into the home. No test was deleted; the home
+tests in `design-ui`, `home-capsule` and `collection` were rewritten for the new layout.
+
 ## Two agents and private-context rules (19 Dec 2026)
 
 To meet the spec's §6 interoperability checks (a two-agent network that calls an internal agent),

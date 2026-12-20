@@ -32,10 +32,12 @@ jumpsuit only when every worn face matches in colour; otherwise it is "Top + low
 
 The views (one document, hash views):
 
-1. **Home** (`#home`): "12 pieces. 47 garments.", a loop of nine stills from Tee + mini to the
-   Oxblood waistcoat, **Try the sample** (`?sample=capsule#create`; `?sample=1` and
-   `?sample=hero` are aliases) and **See all 47** (the 47 garments as a chart, tap a cell for its
-   pieces), the twelve pieces laid flat, How it works in five frames, and one featured look.
+1. **Home** (`#home`): "An open agentic website", "12 pieces. 47 garments.", a loop of nine
+   stills from Tee + mini to the Oxblood waistcoat, **Try the sample** (`?sample=capsule#create`;
+   `?sample=1` and `?sample=hero` are aliases) and **What the agents do** (`#agents`: four steps,
+   an **Ask the assistant** button and links to the agent manifest and network JSON), the twelve
+   pieces laid flat and How it works in five frames. The 47 garments as a chart live on
+   `collection/` (not linked from the nav).
 2. **Create** (`#create`): the figure on its stage with the garment's name and the counter ("N
    of 12 pieces worn · M of 47 found"), then **Pieces in this look** and **Can attach** (shelf
    rows Tops · Sleeves · Skirt lengths · Shorts and legs). **Attach**, **Swap**, **Reverse**,

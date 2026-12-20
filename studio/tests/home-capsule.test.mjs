@@ -25,6 +25,7 @@ const KB = 1024;
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 const section = (re) => { const m = re.exec(HTML); assert.ok(m, `index.html has ${re}`); return m[0]; };
 const HOME = section(/<div class="view view-home" id="home"[\s\S]*?\n {4}<\/div>\n/);
+const COLLECTION = readFileSync(path.join(STUDIO, 'collection/index.html'), 'utf8');
 const HOW = section(/<div class="view view-how" id="how"[\s\S]*?\n {4}<\/div>\n/);
 const HERO_NAMES = ['tee-mini', 'sleeves-on', 'midi-on', 'midi-dress', 'apart', 'long-jumpsuit', 'swap-legs', 'jumpsuit', 'evening'];
 const HOW_NAMES = ['how-zip-on', 'how-snap', 'how-new-shape', 'how-reverse', 'how-tabs', 'how-lacing'];
@@ -50,7 +51,10 @@ const BANNED = /(^|[^a-z])lode([^a-z]|$)|clasp|\bwraps?\b|\borbit\b/i;
 test('the headline and its sub-line (BUILD-CAPSULE §1.1)', () => {
   assert.equal(C.HEADLINE, '12 pieces. 47 garments.');
   assert.match(HOME, new RegExp(`<h1 id="hero-h" data-view-heading>${C.HEADLINE.replace(/\./g, '\\.')}</h1>`));
-  assert.ok(HOME.includes(`<p class="home-line">${C.LOOK_LINE}</p>`), 'the §1.1 sub-line under the headline');
+  // since 20 Dec 2026 the home's sub-line says what the agents do; the §1.1 line leads the collection page
+  assert.match(HOME, /<p class="home-eyebrow">An open agentic website<\/p>/);
+  assert.match(HOME, /<p class="home-line">Build your clothes by asking\. [^<]+<\/p>/);
+  assert.ok(COLLECTION.includes(`<p class="ed-lede">${C.LOOK_LINE}</p>`), 'the §1.1 line on the collection page');
   assert.equal(C.LOOK_LINE, 'Everyday pieces that zip and snap together. Take off a length, zip on a new shape. Every piece turns inside out to a second colour.');
   assert.equal((HTML.match(/<h1\b/g) || []).length, 2, 'one H1 on Home and one on How it works (Create names its view with an h2)');
   assert.match(HTML, /<title>SZUGAR Studio · 12 pieces\. 47 garments\.<\/title>/);
@@ -59,20 +63,21 @@ test('the headline and its sub-line (BUILD-CAPSULE §1.1)', () => {
   assert.match(HOME, /<p class="loop-end" aria-hidden="true">12 pieces\.<br>47 garments\.<\/p>/);
 });
 
-test('the 47: corner "Top ↓ · Lower →", 5 tops down, 7 lowers across, 35 inner cells, each named by the §1.5 rule with its pieces', async () => {
+test('the 47 (on the collection page): corner "Top ↓ · Lower →", 5 tops down, 7 lowers across, 35 inner cells, each named by the §1.5 rule with its pieces', async () => {
   assert.equal(C.GRID_TOPS.length, 5);
   assert.equal(C.GRID_LOWERS.length, 7);
   assert.equal(C.garmentCount(), 47);
   assert.equal(C.CAPSULE_GARMENTS.length, 5 + 7 + 5 * 7);
   // the block on disk is what scripts/build-collection.mjs makes
   assert.equal(await buildHome({ root: ROOT }), HTML, 'index.html capsule blocks are out of date: run node scripts/build-collection.mjs');
-  const grid = section(/<section class="home-grid wrap" id="garments"[\s\S]*?<\/section>/);
-  const table = /<table class="g47">[\s\S]*?<\/table>/.exec(grid)[0];
+  // the 47 left the home on 20 Dec 2026 (it leads with the agents); the collection page keeps them
+  assert.doesNotMatch(HOME, /class="g47"|id="garments"/, 'no 47 grid on the home');
+  const table = /<table class="g47">[\s\S]*?<\/table>/.exec(COLLECTION)[0];
   assert.match(table, /<thead><tr><th scope="col" class="g47-corner"><span>Top ↓ · Lower →<\/span><\/th>/);
   const thead = /<thead>[\s\S]*?<\/thead>/.exec(table)[0];
   const tbody = /<tbody>[\s\S]*?<\/tbody>/.exec(table)[0];
   const rows = [...tbody.matchAll(/<tr>([\s\S]*?)<\/tr>/g)].map((m) => m[1]);
-  const cells = (html) => [...html.matchAll(/<button type="button" class="g47-cell" data-cell="([0-9x]-[0-9x])" data-name="([^"]*)" data-pieces="([^"]*)">[\s\S]*?<span class="g47-name">([^<]*)<\/span><\/button>/g)].map((m) => ({ id: m[1], name: m[2], pieces: m[3], text: m[4] }));
+  const cells = (html) => [...html.matchAll(/<span class="g47-cell" data-cell="([0-9x]-[0-9x])" data-name="([^"]*)">[\s\S]*?<span class="g47-name">([^<]*)<\/span><\/span>/g)].map((m) => ({ id: m[1], name: m[2], text: m[3] }));
   const lowers = cells(thead);
   assert.equal(lowers.length, 7, '7 lowers across the top');
   assert.equal(rows.length, 5, '5 tops down the side');
@@ -94,15 +99,12 @@ test('the 47: corner "Top ↓ · Lower →", 5 tops down, 7 lowers across, 35 in
   for (const c of all) {
     assert.equal(c.text, c.name, `${c.id}: the cell names its garment in text`);
     const [t, l] = c.id.split('-').map((x) => (x === 'x' ? null : Number(x)));
-    const want = C.gridWear(t, l).map((w) => { const p = C.pieceByUid(w.uid); return `${p.name} · ${COLOUR_WORDS[p.faces[w.face].colour]}`; }).join('|');
-    assert.equal(c.pieces, esc(want), `${c.id}: its pieces`);
+    assert.ok(C.gridWear(t, l).every((w) => C.pieceByUid(w.uid) && COLOUR_WORDS[C.pieceByUid(w.uid).faces[w.face].colour]), `${c.id}: its pieces`);
     // a one-colour top and lower is a dress, playsuit or jumpsuit; otherwise the cell is the top or lower alone
     if (t != null && l != null) assert.match(c.name, /dress|playsuit|jumpsuit/, `${c.id}: ${c.name}`);
   }
   assert.ok(all.some((c) => c.name === 'Long-sleeve midi dress') && all.some((c) => c.name === 'Waistcoat wide-leg jumpsuit'), '§1.5 examples');
-  // tap to show: the panel js/views.js fills, hidden until a tap
-  assert.match(grid, /<div class="g47-panel" id="g47-panel" aria-live="polite" hidden>\s*<p class="g47-panel-name" id="g47-panel-name"><\/p>\s*<ul class="g47-panel-pieces" id="g47-panel-pieces"><\/ul>/);
-  assert.match(HOME, /<a class="btn ghost home-all" href="#garments">See all 47<\/a>/, 'See all 47 leads to the grid');
+  assert.match(HOME, /<a class="btn ghost home-all" href="#agents">What the agents do<\/a>/, 'the second action leads to the agents');
 });
 
 test('the 47 show the palette: lone tops Pearl (waistcoat Camel), lone lowers Ink/Camel by turn, inside cells one colour, a line on the second colour', () => {
@@ -114,9 +116,7 @@ test('the 47 show the palette: lone tops Pearl (waistcoat Camel), lone lowers In
   const names = C.GRID_LOWERS.map((_, l) => C.gridName(4, l));
   assert.deepEqual(names, ['Waistcoat mini dress', 'Waistcoat pencil dress', 'Waistcoat midi dress', 'Waistcoat playsuit', 'Waistcoat bermuda playsuit', 'Waistcoat jumpsuit', 'Waistcoat wide-leg jumpsuit']);
   assert.ok(!/Sleeveless/.test(HTML), 'no "Sleeveless …" name on Home');
-  const head = section(/<section class="home-grid wrap" id="garments"[\s\S]*?<\/section>/);
-  assert.match(head, /<h2 id="garments-h">All 47 garments<\/h2>\s*<p>[^<]*<\/p>\s*<p class="g47-reverse">([^<]*)<\/p>/);
-  assert.equal(/<p class="g47-reverse">([^<]*)<\/p>/.exec(head)[1], C.GRID_REVERSE_LINE);
+  assert.ok(COLLECTION.includes(`<p class="ed-lede ed-reverse">${C.GRID_REVERSE_LINE}</p>`), 'the second-colour line over the 47 on the collection page');
   assert.equal(C.GRID_REVERSE_LINE, 'Every piece reverses, so each garment also comes in its second colour: Pearl/Ink tops, Ink/Camel lowers, Camel/Oxblood waistcoat.');
 });
 

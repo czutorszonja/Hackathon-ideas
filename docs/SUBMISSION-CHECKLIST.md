@@ -40,13 +40,20 @@ Live sites:
 Note (19 Dec): the challenge kit's newer build tool (from 5 Dec) wants each agent to list its own page
 actions, and its newer runtime supports that. Our sites still run the older runtime they were built
 with; the judges' Stage 1 script passes on them. Moving to the new kit is optional and a separate
-decision.
+decision. Planned: look at the upgrade after Thursday 24 Dec, and take it only if it is tidier and
+Stage 1 still passes.
 
 ## 3. Site clarity (keep it small)
 
 - The homepage says in one screen what the agents do and how that matches the brief.
 - One demo path: a sample outfit → ask the assistant to change it → it asks The Remnant Room for cloth (consent card) → it asks before ordering.
 - Hide or trim pages that don't serve that story (the 47-garment grid, extra Collection pages).
+
+Done 20 Dec: the hero opens with "An open agentic website", one line on what the assistant does,
+four chips (in your browser, your key, a second site, asks first) and **What the agents do**,
+a four-step section with an **Ask the assistant** button and links to the manifest and network
+JSON. The 47 grid, the featured jumpsuit and the Collection nav link left the home; the
+collection pages still exist at `collection/`. The home is 2,931 px tall at 1440 (was 4,265).
 
 ## 4. Text description (draft)
 
@@ -63,6 +70,6 @@ SZUGAR Studio is an open agentic website for modular, reversible clothes. Its as
 ## 6. Order of work
 
 1. ~~Two-agent network (the §6 gap) and an explicit private-context rule; re-run Stage 1.~~ Done 19 Dec.
-2. Homepage clarity and trimming.
+2. ~~Homepage clarity and trimming.~~ Done 20 Dec.
 3. Screenshots, the final description, the video script.
 4. The founder records the video and fills in the form.

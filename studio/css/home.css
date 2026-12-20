@@ -183,3 +183,19 @@
 .footer-small { font-size: var(--fs-small); color: var(--ink-3); }
 /* the 47's names keep each hyphenated word whole where the cells are wide enough (views.js wraps them) */
 @media (min-width: 820px) { .g47-name .nw { white-space: nowrap; } }
+
+/* ---- the agentic idea: a label over the headline, and "What the agents do" (20 Dec 2026) ---- */
+.home-eyebrow { margin: 0; font-size: var(--fs-small); font-weight: 500; letter-spacing: .02em; color: var(--ink-2); }
+.home-agents { padding-block: var(--space-7) var(--space-6); border-top: 1px solid var(--line); scroll-margin-top: calc(var(--head-h) + 8px); }
+.agent-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-5); }
+.agent-steps li { display: grid; gap: var(--space-2); align-content: start; }
+.agent-step-h { margin: 0; font-size: var(--fs-body); font-weight: 600; }
+.agent-steps p { margin: 0; color: var(--ink-2); max-width: 46ch; }
+.agents-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-5); margin-top: var(--space-6); }
+@media (min-width: 820px) {
+  .agent-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-6) var(--space-7); }
+  .home-agents { padding-block: var(--space-8) var(--space-7); }
+}
+@media (min-width: 1200px) { .agent-steps { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+/* phones: the four labels repeat the sentence above them; hidden so both actions fit the first screen */
+@media (max-width: 819px) { .home-ideas { display: none; } }

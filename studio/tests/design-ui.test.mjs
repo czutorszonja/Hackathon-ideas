@@ -117,7 +117,7 @@ const openHow = (page) => page.evaluate(() => { const d = document.querySelector
 
 // ---------------------------------------------------------------------------
 
-test("the home follows BUILD-CAPSULE §4 C3A: the hero loop, the H1, Try the sample and See all 47, the 47, the 12 pieces, five frames, the jumpsuit, no chapters", async () => {
+test("the home follows BUILD-CAPSULE §4 C3A, led by the agents (20 Dec 2026): the hero loop, the label and H1, Try the sample and What the agents do, the four agent steps, the 12 pieces, five frames, no grid, no feature, no chapters", async () => {
   const html = await readFile(path.join(STUDIO_DIR, "index.html"), "utf8");
   assert.doesNotMatch(html, /hero-film|film-video|class="film"/, "no hero film, its script or its poster");
   assert.doesNotMatch(html, /media\/hero\/stills\/lode-|Lode/, "no Lode still, preload or words");
@@ -143,13 +143,22 @@ test("the home follows BUILD-CAPSULE §4 C3A: the hero loop, the H1, Try the sam
   assert.doesNotMatch(html, /editorial\.(js|css)|id="chapters"|data-editorial/, "no editorial chapters");
   assert.match(html, /<script type="module" src="js\/views\.js"><\/script>/);
   assert.match(html, /<h1 id="hero-h" data-view-heading>12 pieces\. 47 garments\.<\/h1>/);
-  assert.match(html, /<p class="home-line">Everyday pieces that zip and snap together\. Take off a length, zip on a new shape\. Every piece turns inside out to a second colour\.<\/p>/);
-  assert.match(html, /<div class="hero-actions">\s*<a class="btn primary home-sample" href="\?sample=capsule#create">Try the sample<\/a>\s*<a class="btn ghost home-all" href="#garments">See all 47<\/a>/);
-  // the 47 (built by scripts/build-collection.mjs between its markers) and the panel a tap fills
-  const grid = /<section class="home-grid wrap" id="garments"[\s\S]*?<\/section>/.exec(html)[0];
-  assert.match(grid, /<!-- capsule-grid:start -->[\s\S]*<table class="g47">[\s\S]*<!-- capsule-grid:end -->/);
-  assert.equal((grid.match(/<button type="button" class="g47-cell"/g) || []).length, 47);
-  assert.match(grid, /<div class="g47-panel" id="g47-panel" aria-live="polite" hidden>/);
+  // the home leads with the agentic idea: a label over the H1, a sentence on what the assistant does
+  assert.match(html, /<p class="home-eyebrow">An open agentic website<\/p>\s*<h1 id="hero-h"/);
+  assert.match(html, /<p class="home-line">Build your clothes by asking\. The assistant runs in your browser on the AI model and key you choose\. [^<]*asks a second agentic site for fabric\.<\/p>/);
+  assert.match(html, /<ul class="home-ideas" aria-label="What makes it agentic">\s*<li>Runs in your browser<\/li><li>Your model, your key<\/li><li>Talks to a second site<\/li><li>Asks before it acts<\/li>/);
+  assert.match(html, /<div class="hero-actions">\s*<a class="btn primary home-sample" href="\?sample=capsule#create">Try the sample<\/a>\s*<a class="btn ghost home-all" href="#agents">What the agents do<\/a>/);
+  // What the agents do: four steps (the assistant on the page, the internal cutting room, the second
+  // site with consent, confirmation), Ask, and the public agent files
+  const agents = /<section class="home-agents wrap" id="agents"[\s\S]*?<\/section>/.exec(html)[0];
+  assert.match(agents, /<h2 id="agents-h">What the agents do<\/h2>/);
+  assert.match(agents, /Open Agentic Web specification/);
+  assert.deepEqual([...agents.matchAll(/<h3 class="agent-step-h"><span class="frame-n">\d<\/span> ([^<]+)<\/h3>/g)].map((m) => m[1]), ["You ask in plain words", "A second agent does the cutting", "It asks another site, with your OK", "Nothing happens behind your back"]);
+  assert.match(agents, /<button type="button" class="btn primary agents-ask" data-ux-ask aria-controls="assistant">Ask the assistant<\/button>/);
+  assert.match(agents, /<a class="home-link" href="agent-manifest\.json">Agent manifest<\/a>/);
+  assert.match(agents, /<a class="home-link" href="szugar_studio\.network\.json">Agent network \(JSON\)<\/a>/);
+  // the 47 grid and the featured look left the home (the 47 stay on collection/index.html)
+  assert.doesNotMatch(html, /class="home-grid|id="garments"|capsule-grid:start|class="g47"|g47-panel/);
   // the twelve pieces laid flat
   const flat = /<section class="home-pieces wrap"[\s\S]*?<\/section>/.exec(html)[0];
   assert.match(flat, /<h2 id="pieces-flat-h">The 12 pieces<\/h2>/);
@@ -158,10 +167,9 @@ test("the home follows BUILD-CAPSULE §4 C3A: the hero loop, the H1, Try the sam
   const how = /<section class="home-how[\s\S]*?<\/section>/.exec(html)[0];
   assert.deepEqual([...how.matchAll(/<h3 class="frame-h"><span class="frame-n">\d<\/span> ([^<]+)<\/h3>/g)].map((m) => m[1]), ["Zip on", "Snap together", "New shape", "Turn it inside out", "Grows with you"]);
   assert.match(how, /<a class="home-link" href="#how">All five steps<\/a>/);
-  // one featured look, the jumpsuit, and View collection
-  const feature = /<section class="home-feature[\s\S]*?<\/section>/.exec(html)[0];
-  assert.match(feature, /<h2 id="feature-h">Waistcoat wide-leg jumpsuit<\/h2>/);
-  assert.match(feature, /<a class="btn ghost" href="collection\/jumpsuit\.html">Open the jumpsuit<\/a><a class="home-link" href="collection\/">View collection<\/a>/);
+  // no featured look, and no Collection link in the header
+  assert.doesNotMatch(html, /class="home-feature|id="feature-h"/);
+  assert.doesNotMatch(/<nav class="site-nav"[\s\S]*?<\/nav>/.exec(html)[0], /collection\//);
   // the #how view: one heading, the five frames (the last two close-ups side by side), one primary action
   const hv = /<div class="view view-how"[\s\S]*?<\/div>\s*\n\s*<!-- Ask/.exec(html)[0];
   assert.match(hv, /<h1 id="how-h" data-view-heading>How it works<\/h1>/);

@@ -11,9 +11,9 @@
 //                                  with the face it shows), "Also makes" (every other garment these
 //                                  pieces make), "Try this look", "All looks" and a closed "How it was
 //                                  designed" (note, brief, Fashionpedia terms, pattern line)
-//   studio/index.html              the blocks between <!-- capsule-grid:start/end --> (the grid, with
-//                                  tap to show the pieces: js/views.js) and <!-- capsule-pieces:start/end -->
-//                                  (the flat lay of the twelve pieces)
+//   studio/index.html              the block between <!-- capsule-pieces:start/end --> (the flat lay of the
+//                                  twelve pieces). The home's 47 grid was removed on 20 Dec 2026 so the home
+//                                  leads with the agents; the 47 stay on collection/index.html.
 // Ivory, DM Sans (css/base.css) and the Studio's header; the collection pages have no script at all.
 //
 //   node scripts/build-collection.mjs           write the pages and the Home blocks
@@ -233,14 +233,14 @@ ${cards}
   return pages;
 }
 
-/** studio/index.html with its capsule blocks rebuilt (the grid and the flat lay). */
+/** studio/index.html with its capsule block rebuilt (the flat lay). */
 export async function buildHome({ root = ROOT } = {}) {
   const { C } = await capsuleData(root);
   const html = readFileSync(join(root, 'studio/index.html'), 'utf8');
   const H = JSON.parse(readFileSync(join(root, 'studio/media/hero/stills/stills.json'), 'utf8'));
   const flat = H.stills.find((x) => x.file === 'flat/n-tee' && x.w === 240);
   if (!flat) throw new Error('media/hero/stills/stills.json has no flat lay: run node scripts/render-hero-stills.cjs --only flats');
-  return putBlock(putBlock(html, 'capsule-grid', gridMarkup(C)), 'capsule-pieces', flatMarkup(C, { h: flat.h }));
+  return putBlock(html, 'capsule-pieces', flatMarkup(C, { h: flat.h }));
 }
 
 async function main() {
