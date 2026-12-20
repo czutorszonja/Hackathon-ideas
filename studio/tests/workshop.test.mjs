@@ -153,7 +153,7 @@ test("pages: Ask loads the workshop, the AI page keeps its words honest", () => 
   assert.doesNotMatch(ai, /localhost|pages\.dev/, "no site address written into the page");
   const home = readFileSync(path.join(STUDIO, "index.html"), "utf8");
   assert.match(home, /<a href="ai\.html">Your AI setups<\/a>/);
-  assert.match(home, /tin-can line joins two agents/);
+  assert.match(home, /watch them at work in the workshop/);
   const js = readFileSync(path.join(STUDIO, "js/workshop.js"), "utf8");
   assert.doesNotMatch(js, /nintendo|game ?boy/i, "an original pixel style, no one else's name");
 });

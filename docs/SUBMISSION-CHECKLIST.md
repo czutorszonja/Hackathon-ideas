@@ -55,9 +55,26 @@ a four-step section with an **Ask the assistant** button and links to the manife
 JSON. The 47 grid, the featured jumpsuit and the Collection nav link left the home; the
 collection pages still exist at `collection/`. The home is 2,931 px tall at 1440 (was 4,265).
 
+## 3b. Office hour answers (17 Dec) and what they mean for SZUGAR
+
+The founder shared the FAQ from the 17 Dec office hour. Where it and the Devpost rules differ, the rules apply.
+
+- Run the conformance script before submitting, on the exact URL submitted. We run it after every deploy (Stage 1 PASS on both sites).
+- The submitted URL must serve agent-manifest.json. Submit https://szugar-studio.pages.dev/ (it does).
+- Keep both sites live from 11 Jan to at least 18 Jan. Cloudflare Pages; don't change the project names.
+- Partner sites: only the submitted URL is checked. List The Remnant Room in the manifest (allowed_peers: done) and say in the form what it does. Ask before contacting it (the consent card: done).
+- Keys: accept any OpenAI-compatible endpoint (Otari, OpenAI, Anthropic and others). Your AI setups (ai.html) offers the runtime's providers plus "Another OpenAI-compatible API". A visitor's key goes straight from the browser to the provider; SZUGAR has no server. Say this in the form: breaking it disqualifies.
+- No-key mode is allowed, but it "must still run the agent network instructions", with the fallback behind the manifest's base URL. Ours is a scripted walkthrough in the page, not a run of the network. Entering a key works, so the entry stands; an optional upgrade is a scripted model the runtime calls with the real network, so the no-key turn makes real tool calls (and the workshop shows them).
+- Judging: technological implementation, design, potential impact (community contribution counts here: the charity offcuts, the open skills pack, the callable bridge), quality of the idea. Useful, unique ideas score; generic shop demos less.
+- Security and injection resistance count a lot: highlight it in the form (consent card before the other site, private-context rule so no personal data goes to partners, confirmation for anything irreversible, keys never leave the browser except to the provider, partner actions limited by caller origin).
+- Judges read the form first, then the video, then try the site. Put keywords in the form: agentic web, agent manifest, two agent networks, cross-site, consent, BYOK, Otari, offcuts, zero waste, reversible, modular clothing.
+- A labelled persona switch is welcome when a flow has two roles. Optional for us: The Remnant Room's own window could show the shop's side.
+- Synthetic data is fine if labelled (the footer says it is a fictional demo; keep that).
+- Video: the real site, under 2 minutes; say when a part is sped up.
+
 ## 4. Text description (draft)
 
-SZUGAR Studio is an open agentic website for modular, reversible clothes. Its assistant runs in your browser on the model and key you choose. It acts on the page through registered site actions: it designs a piece, zips sleeves on or off, changes lengths, sets the fabric and works out how many metres to buy. When you need cloth, it asks a second agentic site, The Remnant Room (a deadstock fabric shop), after you agree on a consent card. That site's network runs in your browser, and your key never reaches it. Anything irreversible, such as placing an order, waits for your confirmation. Other agentic sites can call SZUGAR too: its bridge shares the fabric estimate.
+SZUGAR Studio is an open agentic website for modular, reversible clothes. Its assistant runs in your browser on the model and key you choose. It acts on the page through registered site actions: it designs a piece, zips sleeves on or off, changes lengths, sets the fabric and works out how many metres to buy. When you need cloth, it asks a second agentic site, The Remnant Room (a deadstock fabric shop), after you agree on a consent card. That site's network runs in your browser, and your key never reaches it. Anything irreversible, such as placing an order, waits for your confirmation. Other agentic sites can call SZUGAR too: its bridge shares the fabric estimate. A workshop beside the chat shows the agents at work as little pixel robots: the assistant at the mannequin, the cutting room at the pattern table and The Remnant Room's shopkeeper behind the wall, with a tin-can line between two agents while one asks the other. Visitors keep several AI setups (for example Claude and a free model) on Your AI setups and switch between them from the chat.
 
 ## 5. Video script (under 2 minutes, founder narrates)
 
@@ -65,6 +82,7 @@ SZUGAR Studio is an open agentic website for modular, reversible clothes. Its as
 2. 0:15–0:45. Open Studio, add a key, ask "zip bell sleeves onto my crew top and make them rust viscose". The page changes.
 3. 0:45–1:20. Ask how much cloth is needed and whether The Remnant Room has it. The consent card appears; the peer network runs locally and answers.
 4. 1:20–1:45. Ask it to order. It asks before placing the order. Show the basket.
+   Throughout: the workshop beside the chat shows which agent is working and the tin-can line when one asks another.
 5. 1:45–2:00. Wrap up: the JSON network, runtime, BYOK, two sites, callable by others.
 
 ## 6. Order of work

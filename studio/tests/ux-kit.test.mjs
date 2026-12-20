@@ -317,7 +317,10 @@ for (const [label, opts] of [["desktop 1440", { viewport: { width: 1440, height:
     const box = await page.locator("#assistant").boundingBox();
     const vp = page.viewportSize();
     if (vp.width >= 1024) {
-      assert.ok(Math.abs(box.width - 400) <= 1 && Math.abs(box.x + box.width - vp.width) <= 1, `side panel ${JSON.stringify(box)}`);
+      // 400 px wide, or wider with the workshop side by side (js/workshop.js), the chat on the right
+      const wide = await page.getAttribute("#assistant", "data-workshop") === "wide";
+      const chatBox = await page.locator("#agent-app").boundingBox();
+      assert.ok((wide ? box.width <= 880 + 1 && chatBox.width <= 361 : Math.abs(box.width - 400) <= 1) && Math.abs(box.x + box.width - vp.width) <= 1, `side panel ${JSON.stringify(box)}`);
     } else {
       assert.ok(Math.abs(box.height - vp.height * 0.7) <= 2 && Math.abs(box.y + box.height - vp.height) <= 1, `bottom sheet ${JSON.stringify(box)}`);
     }
