@@ -365,7 +365,7 @@ test('the home first view at 390 px: the hero loop\'s first frame, Try the sampl
   // below the first view: what the agents do (four steps) and How it works (five frames)
   assert.deepEqual(f.frames, ['Zip on', 'Snap together', 'New shape', 'Turn it inside out', 'Grows with you']);
   assert.deepEqual(f.frameSrcs, ['how-zip-on', 'how-snap', 'how-new-shape', 'how-reverse', 'how-tabs', 'how-lacing'].map((n) => `media/hero/stills/${n}-400.webp`));
-  assert.deepEqual(f.agents, ['You ask in plain words', 'A second agent does the cutting', 'It asks another site, with your OK', 'Nothing happens behind your back']);
+  assert.deepEqual(f.agents, ['You ask in plain words', 'A second agent does the cutting', 'It asks another site, with your OK', 'Nothing happens behind your back', 'Nothing goes to waste']);
   assert.equal(f.feature, false, 'no featured look on the home');
   assert.equal(f.grid, false, 'the 47 grid is on the collection page, not the home');
   assert.deepEqual(errors, []);
@@ -387,5 +387,12 @@ test('the home first view at 1440 px: the loop, H1, sentence and both actions in
   await page.goBack();
   await page.waitForFunction(() => document.documentElement.dataset.currentView === 'home');
   assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('the home\'s Remnant Room links take the address from config.js after load', { skip, timeout: 60000 }, async () => {
+  const { ctx, page } = await untilLoad('', { width: 1440, height: 900 });
+  await page.waitForFunction(() => [...document.querySelectorAll('a[data-shop-link]')].every((a) => a.href.startsWith('http://localhost:8081/')), null, { timeout: 10000 });
+  assert.equal(await page.locator('a[data-shop-link]').count(), 3);
   await ctx.close();
 });

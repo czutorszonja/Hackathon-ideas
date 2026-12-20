@@ -353,3 +353,17 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start, { once: true });
   else start();
 }
+
+// The Remnant Room links on the home and in the footer (a[data-shop-link]) take the shop's address
+// from config.js, which scripts/set-origins.mjs rewrites; it loads after the page, so the first view
+// stays light. The live address in the markup is the fallback with no script.
+function fillShopLinks() {
+  const links = document.querySelectorAll("a[data-shop-link]");
+  if (!links.length) return;
+  import("./config.js").then(({ SITE }) => {
+    for (const a of links) { if (SITE.fabricShopUrl) a.href = SITE.fabricShopUrl; else a.hidden = true; }
+  }).catch(() => { /* the fallback address stays */ });
+}
+if (typeof window !== "undefined" && typeof document !== "undefined" && typeof window.addEventListener === "function") {
+  if (document.readyState === "complete") fillShopLinks(); else window.addEventListener("load", fillShopLinks, { once: true });
+}

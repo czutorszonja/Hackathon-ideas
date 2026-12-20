@@ -148,12 +148,14 @@ test("the home follows BUILD-CAPSULE §4 C3A, led by the agents (20 Dec 2026): t
   assert.match(html, /<p class="home-line">Build your clothes by asking\. The assistant runs in your browser on the AI model and key you choose\. [^<]*asks a second agentic site for fabric\.<\/p>/);
   assert.match(html, /<ul class="home-ideas" aria-label="What makes it agentic">\s*<li>Runs in your browser<\/li><li>Your model, your key<\/li><li>Talks to a second site<\/li><li>Asks before it acts<\/li>/);
   assert.match(html, /<div class="hero-actions">\s*<a class="btn primary home-sample" href="\?sample=capsule#create">Try the sample<\/a>\s*<a class="btn ghost home-all" href="#agents">What the agents do<\/a>/);
-  // What the agents do: four steps (the assistant on the page, the internal cutting room, the second
-  // site with consent, confirmation), Ask, and the public agent files
+  // What the agents do: five steps (the assistant on the page, the internal cutting room, the second
+  // site with consent, confirmation, the offcuts), Ask, the public agent files and The Remnant Room
   const agents = /<section class="home-agents wrap" id="agents"[\s\S]*?<\/section>/.exec(html)[0];
   assert.match(agents, /<h2 id="agents-h">What the agents do<\/h2>/);
   assert.match(agents, /Open Agentic Web specification/);
-  assert.deepEqual([...agents.matchAll(/<h3 class="agent-step-h"><span class="frame-n">\d<\/span> ([^<]+)<\/h3>/g)].map((m) => m[1]), ["You ask in plain words", "A second agent does the cutting", "It asks another site, with your OK", "Nothing happens behind your back"]);
+  assert.deepEqual([...agents.matchAll(/<h3 class="agent-step-h"><span class="frame-n">\d<\/span> ([^<]+)<\/h3>/g)].map((m) => m[1]), ["You ask in plain words", "A second agent does the cutting", "It asks another site, with your OK", "Nothing happens behind your back", "Nothing goes to waste"]);
+  assert.match(agents, /What can I make from the leftovers\?/);
+  assert.match(agents, /<a class="home-link" href="https:\/\/szugar-remnant-room\.pages\.dev\/" target="_blank" rel="noopener" data-shop-link>Visit The Remnant Room ↗<\/a>/);
   assert.match(agents, /<button type="button" class="btn primary agents-ask" data-ux-ask aria-controls="assistant">Ask the assistant<\/button>/);
   assert.match(agents, /<a class="home-link" href="agent-manifest\.json">Agent manifest<\/a>/);
   assert.match(agents, /<a class="home-link" href="szugar_studio\.network\.json">Agent network \(JSON\)<\/a>/);

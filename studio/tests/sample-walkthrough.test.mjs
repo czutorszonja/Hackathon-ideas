@@ -54,7 +54,7 @@ test("the walkthrough data: every prepared call is change_outfit, get_studio_sta
   assert.equal(src.label, "Prepared example");
   const verbs = SiteActions.tools(newPage()).change_outfit.inputSchema.properties.do.enum;
   for (const intent of src.intents) {
-    assert.ok(["styling", "design"].includes(intent.kind), intent.id);
+    assert.ok(["styling", "design", "cloth"].includes(intent.kind), intent.id);
     assert.ok(intent.match.length && intent.match.every((re) => new RegExp(re)), intent.id);
     for (const c of intent.calls || []) {
       assert.ok(["change_outfit", "make_design", "get_studio_state"].includes(c.tool), `${intent.id}: ${c.tool}`);
@@ -65,7 +65,7 @@ test("the walkthrough data: every prepared call is change_outfit, get_studio_sta
   }
   // the colour change is the one design intent; every wearing change is styling, in this order
   const kinds = Object.fromEntries(src.intents.map((i) => [i.id, i.kind]));
-  assert.deepEqual(Object.keys(kinds), ["undo", "save", "open", "waistcoatSleeves", "reverseTop", "matchColours", "reverse", "remove", "colour", "skirtToTrousers", "legStyle", "sleeveStyle", "lengthStyle", "attach"]);
+  assert.deepEqual(Object.keys(kinds), ["undo", "save", "open", "leftovers", "waistcoatSleeves", "reverseTop", "matchColours", "reverse", "remove", "colour", "skirtToTrousers", "legStyle", "sleeveStyle", "lengthStyle", "attach"]);
   assert.deepEqual(Object.entries(kinds).filter(([, k]) => k === "design").map(([id]) => id), ["colour"]);
   // the capsule handlers and the generic named-piece ones; nothing names a side, a gather or a fold
   assert.deepEqual(src.intents.map((i) => [i.id, i.handler || i.id]).filter(([id, h]) => id !== h || ["skirtToTrousers", "legStyle", "sleeveStyle", "lengthStyle"].includes(id)), [
@@ -517,4 +517,18 @@ test("sampleFor: one walkthrough per page, shared by the brief box and the Ask c
   assert.ok(worn(page).includes("n-wide"));
   assert.equal(a.say("undo").handled, true);
   assert.ok(worn(page).includes("n-trouser") && !worn(page).includes("n-wide"), worn(page).join());
+});
+
+test("\"What can I make from the leftovers?\" reads the cloth estimate and names an offcut idea, changing nothing", () => {
+  const page = sample();
+  const { s, calls } = spied(page);
+  const before = worn(page);
+  const r = s.say("What can I make from the leftovers?");
+  assert.equal(r.handled, true);
+  assert.equal(r.intent, "leftovers");
+  assert.equal(r.kind, "cloth");
+  assert.deepEqual(calls, [["get_studio_state", {}]]);
+  assert.match(r.reply, /offcut/i);
+  assert.match(r.reply, /The Remnant Room/);
+  assert.deepEqual(worn(page), before, "nothing changed");
 });

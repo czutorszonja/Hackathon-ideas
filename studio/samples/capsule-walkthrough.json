@@ -56,6 +56,21 @@
       "reply": "Opened {opened}: its pieces, faces and what is zipped on, as saved."
     },
     {
+      "id": "leftovers",
+      "kind": "cloth",
+      "handler": "leftovers",
+      "match": [
+        "\\b(left ?overs?|off ?cuts?|scraps?|waste)\\b"
+      ],
+      "calls": [
+        {
+          "tool": "get_studio_state",
+          "args": {}
+        }
+      ],
+      "reply": "{idea} With an AI key, I can ask The Remnant Room for a small pattern for it, or whether its charity sewing groups can take the offcuts."
+    },
+    {
       "id": "waistcoatSleeves",
       "kind": "styling",
       "handler": "sleeveStyle",
@@ -369,6 +384,7 @@
     "noShorter": "The {name} are the shortest sleeves.",
     "noSkirt": "There is no skirt on to swap: the lower is the {name}.",
     "whichLegs": "Which legs: {names}?",
-    "readState": "Checked what you are wearing."
+    "readState": "Checked what you are wearing.",
+    "noLeftovers": "Nothing is on the figure, so nothing is cut yet. Say \"add the crew top\" first."
   }
 }

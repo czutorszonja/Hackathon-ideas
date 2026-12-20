@@ -50,7 +50,7 @@ export const CONNECTED_SITES = "Connected sites";
  * Three things to try, shown above the message box: each puts its sentence in the box (it never
  * sends), so a visitor sees what the assistant does with the puzzle before typing.
  */
-export const TRY_LINES = Object.freeze(["Add the long sleeves", "Make it a midi", "Make these wide-leg trousers"]);
+export const TRY_LINES = Object.freeze(["Add the long sleeves", "Make it a midi", "Make these wide-leg trousers", "What can I make from the leftovers?"]);
 /** Under a change the walkthrough made with no AI key (the reply says what changed). */
 export const NOKEY_NOTE = "Done without an AI key, from the sample's own steps. For anything else,";
 /** The link that ends NOKEY_NOTE and opens the provider settings. */

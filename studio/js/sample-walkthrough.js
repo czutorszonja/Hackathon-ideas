@@ -268,6 +268,18 @@ export function createSample(page, actions = null, data = DATA) {
       const res = run(intent, { name: name || null });
       return res.ok ? done(intent, res.steps, fill(intent.reply, { opened: res.last.opened ? res.last.opened.name : name })) : refusal(intent, res);
     },
+    /** What the offcuts of this look could become: read from the studio state's cloth estimate. */
+    leftovers(intent) {
+      if (!pieces().length) return done(intent, [], words.noLeftovers || words.notWorn);
+      const c = intent.calls[0];
+      let r = call(c.tool, {});
+      if (typeof r === "string") { try { r = JSON.parse(r); } catch { r = null; } }
+      const ok = !!r && typeof r === "object" && r.ok !== false;
+      const steps = [step(c, {}, ok ? { ok: true } : r, words.readState || "")];
+      const idea = ok && r.fabric && r.fabric.leftovers;
+      if (!idea) return done(intent, steps, (r && (r.reason || (r.fabric && r.fabric.problem))) || words.noLeftovers);
+      return done(intent, steps, fill(intent.reply, { idea }));
+    },
     /** Zip a piece from Can attach on; a swap when one of its kind is already zipped on. */
     attachNamed(intent, t) {
       const rows = shelf();

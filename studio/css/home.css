@@ -196,6 +196,6 @@
   .agent-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-6) var(--space-7); }
   .home-agents { padding-block: var(--space-8) var(--space-7); }
 }
-@media (min-width: 1200px) { .agent-steps { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (min-width: 1200px) { .agent-steps { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 /* phones: the four labels repeat the sentence above them; hidden so both actions fit the first screen */
 @media (max-width: 819px) { .home-ideas { display: none; } }
