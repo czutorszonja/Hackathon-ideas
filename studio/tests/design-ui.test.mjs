@@ -155,7 +155,7 @@ test("the home follows BUILD-CAPSULE §4 C3A, led by the agents (20 Dec 2026): t
   assert.match(agents, /Open Agentic Web specification/);
   assert.deepEqual([...agents.matchAll(/<h3 class="agent-step-h"><span class="frame-n">\d<\/span> ([^<]+)<\/h3>/g)].map((m) => m[1]), ["You ask in plain words", "A second agent does the cutting", "It asks another site, with your OK", "Nothing happens behind your back", "Nothing goes to waste"]);
   assert.match(agents, /What can I make from the leftovers\?/);
-  assert.match(agents, /<a class="home-link" href="https:\/\/szugar-remnant-room\.pages\.dev\/" target="_blank" rel="noopener" data-shop-link>Visit The Remnant Room ↗<\/a>/);
+  assert.match(agents, /<a class="home-link" target="_blank" rel="noopener" data-shop-link>Visit The Remnant Room ↗<\/a>/);
   assert.match(agents, /<button type="button" class="btn primary agents-ask" data-ux-ask aria-controls="assistant">Ask the assistant<\/button>/);
   assert.match(agents, /<a class="home-link" href="agent-manifest\.json">Agent manifest<\/a>/);
   assert.match(agents, /<a class="home-link" href="szugar_studio\.network\.json">Agent network \(JSON\)<\/a>/);

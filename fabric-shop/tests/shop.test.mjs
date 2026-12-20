@@ -779,3 +779,18 @@ test("the shop's sources carry none of the retired collection's words: metallic 
   await walk(root, "");
   assert.deepEqual(found, []);
 });
+
+test("every fabric has a photographed texture, one small picture per stocked colour, and a credit", async () => {
+  const { readFileSync, existsSync, statSync } = await import("node:fs");
+  const dir = new URL("../media/cloth/", import.meta.url);
+  const credits = readFileSync(new URL("CREDITS.md", dir), "utf8");
+  for (const f of FABRICS) {
+    assert.match(String(f.texture), /^[a-z0-9-]+$/, `${f.id}: texture`);
+    assert.ok(credits.includes(`| ${f.texture.replace(/-/g, "_")} |`), `${f.id}: ${f.texture} is credited`);
+    for (const c of f.colours) {
+      const file = new URL(`${f.id}--${c.id}.webp`, dir);
+      assert.ok(existsSync(file), `${f.id}--${c.id}.webp`);
+      assert.ok(statSync(file).size <= 40 * 1024, `${f.id}--${c.id}.webp is small`);
+    }
+  }
+});

@@ -6,6 +6,16 @@ the package handoff notes here. This file is history: it names retired features 
 can see where they went.
 
 
+## The Remnant Room and the offcuts in view; real cloth pictures (20 Dec 2026)
+
+The Studio home gains a fifth step, "Nothing goes to waste", and links to The Remnant Room in
+step 3, beside the agent files and in the footer (their address comes from `config.js`). The
+"Cutting layout and leftovers" panel opens by default, and the Ask panel has a fourth chip, "What
+can I make from the leftovers?", which the no-key walkthrough answers from the cloth estimate. The
+Remnant Room's cards now show photographed cloth: Poly Haven fabric scans (CC0) relit and baked in
+each stocked colour by `scripts/bake-cloth.py` (46 pictures, about 24 KB each); the CSS swatches
+stay as the fallback. No test was deleted.
+
 ## The home says what the agents do (20 Dec 2026)
 
 For the submission, the home leads with the agentic web brief. The hero gains an eyebrow ("An open

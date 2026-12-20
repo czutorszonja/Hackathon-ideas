@@ -7,7 +7,9 @@
 // assistant can all read the same facts.
 
 /**
- * swatch: how the card draws the cloth (CSS only, no images): plain | twill | crepe | sheen | ripstop
+ * swatch: how the card draws the cloth with no image: plain | twill | crepe | sheen | ripstop
+ * texture: the Poly Haven scan (CC0) the card's picture is baked from, one image per colour in
+ *   media/cloth/<id>--<colour>.webp (scripts/bake-cloth.py); the swatch pattern shows until it loads
  * stockMetres is per colour: what is left of that lot, never restocked. pricePerMetre is GBP per metre.
  * origin: where the deadstock came from (fictional). goodFor "reversible": half of a
  * reversible pair (see REVERSIBLE_PAIRS). cuts (the capsule crepes only): what one face of a
@@ -30,6 +32,7 @@ export const FABRICS = [
     drape: "medium",
     stretch: false,
     swatch: "crepe",
+    texture: "terlenka",
     goodFor: ["reversible", "straight-skirt", "a-line", "trousers", "tops"],
     care: "Machine wash 30°C on the wool cycle, dry flat, press on a cloth.",
     description: "A dry, pebbly, washable wool crepe with no shine, the cloth of the SZUGAR capsule. It tailors cleanly and hangs straight, and two colours bag out into one reversible piece.",
@@ -60,6 +63,7 @@ export const FABRICS = [
     drape: "medium",
     stretch: false,
     swatch: "crepe",
+    texture: "terlenka",
     goodFor: ["reversible", "straight-skirt", "dresses", "tops"],
     care: "Machine wash 30°C on the wool cycle, dry flat, press on a cloth.",
     description: "The last 1.2 m of the same matte wool crepe in a deep burgundy-brown: enough for the reverse of one SZUGAR waistcoat, behind Camel.",
@@ -85,6 +89,7 @@ export const FABRICS = [
     drape: "crisp",
     stretch: false,
     swatch: "ripstop",
+    texture: "bi-stretch",
     goodFor: ["straight-skirt", "trousers", "jackets"],
     care: "Machine wash 30°C, cool iron through a cloth.",
     description: "A light, tough nylon with a woven reinforcing grid, for anoraks, bags and jackets.",
@@ -109,6 +114,7 @@ export const FABRICS = [
     drape: "crisp",
     stretch: false,
     swatch: "plain",
+    texture: "stretch-poplin",
     goodFor: ["a-line", "gathered", "dresses", "tops"],
     care: "Machine wash 40°C, iron hot.",
     description: "A smooth, closely woven cotton that holds a crisp A-line or a full gathered skirt.",
@@ -134,6 +140,7 @@ export const FABRICS = [
     drape: "fluid",
     stretch: false,
     swatch: "plain",
+    texture: "crepe-georgette",
     goodFor: ["flared", "gathered", "bias-cut", "dresses", "tops"],
     care: "Hand wash cool or delicate cycle 30°C, do not tumble dry.",
     description: "A light, fluid viscose that swings well in flared, gathered and bias-cut skirts.",
@@ -158,6 +165,7 @@ export const FABRICS = [
     drape: "crisp",
     stretch: false,
     swatch: "twill",
+    texture: "denim-fabric-05",
     goodFor: ["straight-skirt", "a-line", "trousers", "jackets"],
     care: "Machine wash 40°C, iron hot.",
     description: "A sturdy twill for structured skirts, workwear and button-front A-lines.",
@@ -181,6 +189,7 @@ export const FABRICS = [
     drape: "crisp",
     stretch: false,
     swatch: "twill",
+    texture: "denim-fabric-06",
     goodFor: ["straight-skirt", "a-line", "jackets"],
     care: "Wash inside out at 30°C before cutting; colour may run.",
     description: "A classic non-stretch denim for jean skirts and structured A-lines.",
@@ -204,6 +213,7 @@ export const FABRICS = [
     drape: "medium",
     stretch: true,
     swatch: "twill",
+    texture: "denim-fabric-04",
     goodFor: ["straight-skirt", "trousers"],
     care: "Machine wash 30°C inside out, low tumble.",
     description: "A denim with a little give across the width for close-fitting straight skirts.",
@@ -226,6 +236,7 @@ export const FABRICS = [
     drape: "medium",
     stretch: false,
     swatch: "sheen",
+    texture: "velour-velvet",
     goodFor: ["a-line", "straight-skirt", "dresses"],
     care: "Dry clean. Steam rather than press.",
     description: "A dense pile velvet with a nap and a deep sheen; cut every piece the same way up.",
@@ -249,6 +260,7 @@ export const FABRICS = [
     drape: "fluid",
     stretch: false,
     swatch: "crepe",
+    texture: "crepe-satin",
     goodFor: ["bias-cut", "flared", "lining", "tops"],
     care: "Hand wash cool or dry clean. Press on silk setting.",
     description: "A light, matte silk for bias-cut slip skirts, soft flares and luxury linings.",
@@ -273,6 +285,7 @@ export const FABRICS = [
     drape: "medium",
     stretch: false,
     swatch: "plain",
+    texture: "rough-linen",
     goodFor: ["a-line", "gathered", "dresses", "tops"],
     care: "Machine wash 40°C, iron hot.",
     description: "A soft, heathered cotton with the look of light denim and the weight of a shirting.",
@@ -296,6 +309,7 @@ export const FABRICS = [
     drape: "medium",
     stretch: true,
     swatch: "plain",
+    texture: "cotton-jersey",
     goodFor: ["straight-skirt", "pull-on", "dresses", "trousers"],
     care: "Machine wash 30°C, dry flat.",
     description: "A firm, stable double knit for pull-on pencil skirts that need no zip.",
@@ -320,6 +334,7 @@ export const FABRICS = [
     drape: "fluid",
     stretch: false,
     swatch: "sheen",
+    texture: "crepe-satin",
     goodFor: ["lining", "bias-cut"],
     care: "Hand wash cool, iron on a low setting.",
     description: "A smooth, breathable lining that lets a skirt hang and slide over tights.",
@@ -345,6 +360,7 @@ export const FABRICS = [
     drape: "crisp",
     stretch: false,
     swatch: "twill",
+    texture: "denim-fabric-03",
     goodFor: ["straight-skirt", "pleated", "tops", "jackets"],
     care: "Machine wash 40°C, iron hot.",
     description: "A firm, soft-faced cotton twill in a warm orange that keeps a sharp pleat and a pointed hem.",
@@ -366,6 +382,7 @@ export const FABRICS = [
     drape: "medium",
     stretch: false,
     swatch: "sheen",
+    texture: "crepe-satin",
     goodFor: ["a-line", "gathered", "dresses", "tops"],
     care: "Machine wash 30°C, iron warm on the back.",
     description: "A smooth cotton sateen in a light toffee brown with a low sheen, for day tops and soft skirts.",

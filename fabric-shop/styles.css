@@ -339,6 +339,8 @@ fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
     radial-gradient(120% 90% at 25% 15%, rgba(255, 255, 255, .34), transparent 55%),
     linear-gradient(160deg, transparent 40%, rgba(0, 0, 0, .35));
 }
+/* The photographed cloth (media/cloth: Poly Haven scans, CC0, baked in each stocked colour). */
+.swatch.has-tex { background-image: var(--tex); background-size: cover; background-position: center; }
 /* Ripstop: the reinforcing grid, a light and a dark thread so it reads on pale and dark cloth. */
 .swatch--ripstop {
   background-image:

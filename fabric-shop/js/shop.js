@@ -930,8 +930,34 @@ function el(tag, attrs = {}, ...children) {
   return node;
 }
 
-function swatchEl(swatch, hex, extraClass = "") {
-  return el("span", { class: `swatch swatch--${swatch} ${extraClass}`.trim(), style: `--c:${hex}`, "aria-hidden": "true" });
+const TEXTURED = new Set(FABRICS.filter((f) => f.texture).map((f) => f.id));
+// The photographed cloth (media/cloth/<fabric>--<colour>.webp, baked from a Poly Haven scan in
+// that colour) loads when its swatch comes near the screen (at once with no IntersectionObserver);
+// until then, and with no image, the swatch's CSS pattern shows in the colour.
+const showTexture = (node) => {
+  if (!node.style || typeof node.style.setProperty !== "function" || !node.dataset) return; // a bare DOM: the CSS pattern stays
+  node.style.setProperty("--tex", `url("media/cloth/${node.dataset.tex}.webp")`);
+  if (node.classList) node.classList.add("has-tex");
+};
+/** Show another colour of the same fabric on a swatch: its colour now, its picture when in view. */
+function recolour(node, fabricId, colour) {
+  node.style.setProperty("--c", colour.hex);
+  if (!TEXTURED.has(fabricId) || !node.dataset) return;
+  node.dataset.tex = `${fabricId}--${colour.id}`;
+  if (node.classList && node.classList.contains("has-tex")) showTexture(node);
+}
+const textureWatch = typeof IntersectionObserver === "function"
+  ? new IntersectionObserver((entries, obs) => { for (const e of entries) if (e.isIntersecting) { obs.unobserve(e.target); showTexture(e.target); } }, { rootMargin: "300px" })
+  : null;
+
+/** A swatch in the colour hex; with a fabric and colour id, the photographed cloth in that colour. */
+function swatchEl(swatch, hex, extraClass = "", fabricId = null, colourId = null) {
+  const node = el("span", { class: `swatch swatch--${swatch} ${extraClass}`.trim(), style: `--c:${hex}`, "aria-hidden": "true" });
+  if (fabricId && colourId && TEXTURED.has(fabricId) && node.dataset) {
+    node.dataset.tex = `${fabricId}--${colourId}`;
+    if (textureWatch) textureWatch.observe(node); else showTexture(node);
+  }
+  return node;
 }
 
 const titleCase = (s) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -1122,7 +1148,7 @@ export class ShopView {
     const st = this.cardState(f);
     const colour = () => f.colours.find((c) => c.id === st.colourId) || f.colours[0];
     const cid = `card-${f.id}`;
-    const swatch = swatchEl(f.swatch, colour().hex, "swatch--hero");
+    const swatch = swatchEl(f.swatch, colour().hex, "swatch--hero", f.id, colour().id);
     const colourName = el("span", { class: "colour-name", text: colour().name });
     const stock = el("p", { class: "stock", id: `${cid}-stock` });
     const msg = el("p", { class: "card-msg", id: `${cid}-msg`, role: "status" });
@@ -1139,7 +1165,7 @@ export class ShopView {
           checked: c.id === st.colourId,
           onchange: () => {
             st.colourId = c.id;
-            swatch.style.setProperty("--c", c.hex);
+            recolour(swatch, f.id, c);
             colourName.textContent = c.name;
             msg.textContent = "";
             this.updateStock(f.id);
@@ -1416,7 +1442,7 @@ export class ShopView {
     input.addEventListener("change", commit);
     input.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); commit(); } });
     return el("li", { class: "basket-line" },
-      swatchEl(l.swatch, l.hex, "swatch--line"),
+      swatchEl(l.swatch, l.hex, "swatch--line", l.fabricId, l.colourId),
       el("div", { class: "line-main" },
         el("div", { class: "line-head" },
           el("p", { class: "line-name" }, el("strong", { text: l.fabricName }), el("span", { text: ` · ${l.colourName}` })),

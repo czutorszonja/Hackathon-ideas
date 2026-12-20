@@ -356,7 +356,7 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
 
 // The Remnant Room links on the home and in the footer (a[data-shop-link]) take the shop's address
 // from config.js, which scripts/set-origins.mjs rewrites; it loads after the page, so the first view
-// stays light. The live address in the markup is the fallback with no script.
+// stays light. The markup names no address, so set-origins stays reversible.
 function fillShopLinks() {
   const links = document.querySelectorAll("a[data-shop-link]");
   if (!links.length) return;
