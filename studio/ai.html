@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Your AI setups | SZUGAR Studio</title>
+  <meta name="description" content="Set up the AI models the SZUGAR Studio assistant uses: add your own keys, keep several setups, and choose one. Keys stay in this browser.">
+  <meta name="theme-color" content="#F6F2EA">
+  <meta name="color-scheme" content="light">
+  <link rel="icon" href="brand/favicon-64.png" type="image/png" sizes="64x64">
+  <link rel="apple-touch-icon" href="brand/apple-touch-icon.png">
+  <link rel="preload" href="fonts/dm-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="css/ai.css">
+  <script type="module" src="js/ai-setup.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="ai-bar">
+    <div class="wrap ai-bar-in">
+      <a class="ai-brand" href="./"><img src="brand/szugar-wordmark.svg" alt="SZUGAR" width="1400" height="509"><span>Studio</span></a>
+      <a class="btn ghost small" href="./#create">Back to the studio</a>
+    </div>
+  </header>
+
+  <main id="main" class="wrap ai-page">
+    <h1>Your AI setups</h1>
+    <p class="ai-lead">The studio's assistant runs in your browser on an AI model you choose, with your own key. Keep one setup or several (say Claude for design talk and a free model for quick changes), then pick one here or from the AI menu in the chat.</p>
+    <p class="ai-privacy">Keys are kept in this browser only, on this device. They go from your browser straight to the provider you choose, never to SZUGAR or The Remnant Room. Delete a setup here to forget its key.</p>
+
+    <section class="ai-block" aria-labelledby="ai-saved-h">
+      <h2 id="ai-saved-h">Saved setups</h2>
+      <p class="ai-empty" id="ai-empty">None yet. Add one below, or <a href="./?connect=ai#create">connect with Otari or OpenRouter</a> in the studio without copying a key.</p>
+      <ul class="ai-list" id="ai-list"></ul>
+    </section>
+
+    <section class="ai-block" aria-labelledby="ai-form-h">
+      <h2 id="ai-form-h">Add a setup</h2>
+      <form class="ai-form" id="ai-form" autocomplete="off">
+        <input type="hidden" id="ai-id">
+        <label class="ai-field">Provider
+          <select id="ai-provider"></select>
+        </label>
+        <label class="ai-field" id="ai-router-field" hidden>Address of its OpenAI-compatible API
+          <input id="ai-router" type="url" inputmode="url" placeholder="https://example.com/v1">
+        </label>
+        <label class="ai-field">Model
+          <input id="ai-model" spellcheck="false" placeholder="claude-sonnet-4-6">
+        </label>
+        <div class="ai-field">
+          <label for="ai-key">API key</label>
+          <span class="ai-keyrow"><input id="ai-key" type="password" spellcheck="false" autocomplete="off" placeholder="Paste your key"><button type="button" class="btn ghost small" id="ai-show" aria-pressed="false">Show</button></span>
+          <span class="ai-hint" id="ai-key-help"></span>
+        </div>
+        <label class="ai-field">Name (optional)
+          <input id="ai-name" placeholder="Claude for design">
+        </label>
+        <p class="ai-actions">
+          <button type="submit" class="btn primary" id="ai-save">Save and use it</button>
+          <button type="button" class="btn ghost" id="ai-cancel" hidden>Cancel</button>
+        </p>
+        <p class="ai-status" id="ai-status" role="status" aria-live="polite"></p>
+      </form>
+    </section>
+
+    <p class="ai-back"><a href="./#create">Back to the studio</a> · <a href="agent-manifest.json">What the agents may do (agent manifest)</a></p>
+  </main>
+</body>
+</html>

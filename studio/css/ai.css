@@ -1,0 +1,32 @@
+/* Your AI setups (ai.html, js/ai-setup.js): saved AI providers, keys and models. */
+.ai-page { max-width: 720px; padding-block: 28px 56px; }
+.ai-page h1 { margin: 0 0 10px; font-size: clamp(1.6rem, 4vw, 2.1rem); line-height: 1.15; }
+.ai-page h2 { margin: 0 0 12px; font-size: 1.15rem; }
+.ai-lead { margin: 0 0 8px; font-size: 1.05rem; line-height: 1.5; }
+.ai-privacy { margin: 0 0 24px; color: var(--ink-2); font-size: .92rem; line-height: 1.5; }
+.ai-block { margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--line); }
+.ai-empty { margin: 0; color: var(--ink-2); }
+.ai-list { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.ai-card { padding: 14px 16px; border: 1px solid var(--line-strong); border-radius: 12px; background: var(--surface-2); }
+.ai-card[data-in-use] { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.ai-card h3 { margin: 0; font-size: 1rem; }
+.ai-badge { display: inline-block; margin-left: 6px; padding: 2px 8px; border-radius: 999px; background: var(--ink); color: var(--ground); font-size: .75rem; font-weight: 600; vertical-align: 2px; }
+.ai-line { margin: 4px 0 10px; color: var(--ink-2); font-size: .9rem; overflow-wrap: anywhere; }
+.ai-card-acts { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
+.ai-form { display: grid; gap: 14px; }
+.ai-field { display: grid; gap: 6px; font-weight: 600; font-size: .92rem; }
+.ai-field[hidden] { display: none; }
+.ai-field :is(input, select) { min-height: 44px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--surface-2); color: var(--ink); font: 400 1rem/1.2 var(--font); }
+.ai-field :is(input, select):focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+.ai-keyrow { display: flex; gap: 8px; }
+.ai-keyrow input { flex: 1 1 auto; min-width: 0; }
+.ai-hint { font-weight: 400; font-size: .88rem; }
+.ai-hint a, .ai-empty a, .ai-back a { color: var(--ink); font-weight: 600; text-underline-offset: 3px; }
+.ai-actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 0; }
+.ai-status { min-height: 1.4em; margin: 0; font-weight: 600; }
+.ai-back { margin-top: 32px; color: var(--ink-2); }
+.ai-bar { border-bottom: 1px solid var(--line); background: var(--ground); }
+.ai-bar-in { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 64px; }
+.ai-brand { display: inline-flex; align-items: center; gap: 10px; color: var(--ink); text-decoration: none; }
+.ai-brand img { display: block; width: auto; height: 34px; }
+.ai-brand span { color: var(--ink-2); font-size: 1rem; }

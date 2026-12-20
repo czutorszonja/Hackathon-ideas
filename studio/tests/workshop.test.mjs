@@ -1,0 +1,252 @@
+// The workshop (js/workshop.js): the agents at work as pixel robots beside the chat, and Your AI
+// setups (ai.html, js/ai-setup.js) with the chat's AI menu (ask-panel.js addModelPicker).
+// The picture follows the runtime's trace: an agent span for the cutting room or The Remnant
+// Room joins the assistant and that agent with a tin-can line; site actions put the robot that
+// runs them to its job; the no-key walkthrough's steps play the same jobs. Run from the
+// repository root: node --test "studio/tests/*.test.mjs"
+import assert from "node:assert/strict";
+import test from "node:test";
+import { createServer } from "node:http";
+import { createRequire } from "node:module";
+import { existsSync, readFileSync, statSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const STUDIO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const W = await import("../js/workshop.js");
+const { Director, beatForTool, robotForAgent, drawScene } = W;
+
+function clock() {
+  let t = 1000;
+  return { now: () => t, add: (ms) => { t += ms; } };
+}
+
+test("site actions put the right robot to the right job", () => {
+  assert.deepEqual(beatForTool("website_change_outfit"), { who: "stylist", act: "drape" });
+  assert.deepEqual(beatForTool("website_set_cloth"), { who: "stylist", act: "swatch" });
+  assert.deepEqual(beatForTool("website_draft_pattern"), { who: "cutter", act: "cut" });
+  assert.deepEqual(beatForTool("website_estimate_outfit"), { who: "cutter", act: "measure" });
+  assert.deepEqual(beatForTool("website_search_fabrics"), { who: "shop", act: "browse" });
+  assert.deepEqual(beatForTool("website_suggest_offcut_makes"), { who: "shop", act: "sew" });
+  assert.deepEqual(beatForTool("website_add_to_basket"), { who: "shop", act: "wrap" });
+  // the cutting room reading the outfit reads it; it does not dress the figure
+  assert.deepEqual(beatForTool("website_get_studio_state", "cutter"), { who: "cutter", act: "read" });
+  assert.equal(beatForTool("szugar_cutting_room"), null, "an agent asked as a tool shows as a call");
+  assert.equal(robotForAgent({ agent: "szugar_studio_assistant", network: "szugar_studio" }), "stylist");
+  assert.equal(robotForAgent({ agent: "szugar_cutting_room", network: "szugar_studio" }), "cutter");
+  assert.equal(robotForAgent({ agent: "remnant_room_assistant", network: "remnant_room" }), "shop");
+});
+
+test("every action the two sites' agents may call has a job in the picture", () => {
+  const names = new Set();
+  for (const f of ["site-actions.js", "../fabric-shop/site-actions.js", "../fabric-shop/bridge/bridge-actions.js"]) {
+    for (const m of readFileSync(path.join(STUDIO, f), "utf8").matchAll(/name: *"([a-z_]+)"/g)) names.add(m[1]);
+  }
+  assert.ok(names.size >= 15, `found ${names.size} actions`);
+  for (const n of names) assert.ok(beatForTool(`website_${n}`), `${n} has no job in the workshop`);
+});
+
+test("a live turn: the tin-can line rings, the robots work, then hang up", () => {
+  const c = clock();
+  const d = new Director({ now: c.now });
+  d.onTrace({ phase: "start", kind: "run", id: "r" });
+  assert.equal(d.thinking, "stylist");
+  d.onTrace({ phase: "start", kind: "agent", id: "a1", agent: "szugar_studio_assistant", network: "szugar_studio" });
+  d.onTrace({ phase: "start", kind: "tool", id: "t1", parent: "a1", tool: "website_change_outfit" });
+  assert.equal(d.robots.stylist.act, "drape");
+  assert.match(d.line, /Assistant: dressing the figure/);
+  d.onTrace({ phase: "start", kind: "agent", id: "a2", agent: "szugar_cutting_room", network: "szugar_studio" });
+  assert.ok(d.calls.has("cutter+stylist"), "the assistant rings the cutting room");
+  assert.match(d.line, /rings the cutting room/);
+  d.onTrace({ phase: "start", kind: "model_call", id: "m1", parent: "a2" });
+  assert.equal(d.thinking, "cutter", "the agent whose model is called thinks");
+  d.onTrace({ phase: "start", kind: "tool", id: "t2", parent: "a2", tool: "website_draft_pattern" });
+  assert.equal(d.robots.cutter.act, "cut");
+  d.onTrace({ phase: "end", kind: "agent", id: "a2", agent: "szugar_cutting_room", network: "szugar_studio", status: "ok" });
+  assert.ok(!d.calls.has("cutter+stylist"), "it hangs up when the cutting room is done");
+  d.onTrace({ phase: "start", kind: "remote_call", id: "rc", peerOrigin: "szugar-remnant-room.pages.dev" });
+  assert.ok(d.calls.has("shop+stylist"), "the line runs to the other website");
+  d.onTrace({ phase: "start", kind: "agent", id: "a3", agent: "remnant_room_assistant", network: "remnant_room" });
+  d.onTrace({ phase: "start", kind: "tool", id: "t3", parent: "a3", tool: "website_suggest_offcut_makes" });
+  assert.equal(d.robots.shop.act, "sew");
+  assert.deepEqual(d.labels().map((l) => l.name), ["Assistant", "Cutting room", "The Remnant Room"]);
+  d.onTrace({ phase: "end", kind: "remote_call", id: "rc", status: "ok" });
+  d.onTrace({ phase: "end", kind: "run", id: "r", status: "ok" });
+  assert.equal(d.calls.size, 0);
+  assert.equal(d.thinking, null);
+  assert.match(d.line, /^Done/);
+  assert.ok(d.log.length >= 4 && d.log.length <= 6, "a short log of what happened");
+  // jobs end after their time, and the robots walk back
+  c.add(5000);
+  for (let i = 0; i < 30; i++) d.tick(160);
+  for (const r of Object.values(d.robots)) { assert.equal(r.act, "idle"); assert.equal(r.x, r.tx); }
+});
+
+test("a declined Remnant Room call stays quiet and says so", () => {
+  const d = new Director({ now: clock().now });
+  d.onTrace({ phase: "start", kind: "remote_call", id: "rc" });
+  d.onTrace({ phase: "note", kind: "consent", decision: "declined" });
+  assert.equal(d.calls.size, 0);
+  assert.match(d.line, /You said no/);
+});
+
+test("the no-key walkthrough's steps play as jobs, one after another", () => {
+  const plan = Director.plan([{ tool: "change_outfit", ok: true }, { tool: "get_studio_state", ok: true }, { tool: "nothing_known" }], 900);
+  assert.deepEqual(plan.map((p) => [p.at, p.beat.who, p.beat.act]), [[0, "stylist", "drape"], [900, "stylist", "read"]]);
+});
+
+test("the picture is drawn inside its 192 x 88 canvas in four shades", () => {
+  const d = new Director({ now: clock().now });
+  d.ring("stylist", "shop");
+  d.ring("stylist", "cutter");
+  d.thinking = "shop";
+  d.beat({ who: "cutter", act: "cut" });
+  d.beat({ who: "shop", act: "wrap" });
+  let rects = 0;
+  const colours = new Set();
+  const ctx = {
+    set fillStyle(v) { colours.add(v); },
+    fillRect(x, y, w, h) {
+      rects++;
+      assert.ok(Number.isInteger(x) && Number.isInteger(y), "whole pixels");
+      assert.ok(x >= -1 && y >= -1 && x + w <= W.W + 8 && y + h <= W.H + 1, `inside the canvas: ${x},${y},${w},${h}`);
+    },
+  };
+  for (let f = 0; f < 24; f++) drawScene(ctx, d, f);
+  assert.ok(rects > 500);
+  assert.deepEqual([...colours].sort(), [...W.SHADES].sort());
+});
+
+test("Your AI setups: a setup is checked, named after its provider, and described", async () => {
+  const store = new Map();
+  globalThis.localStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k) };
+  globalThis.sessionStorage = { getItem: (k) => store.get(`s:${k}`) ?? null, setItem: (k, v) => store.set(`s:${k}`, String(v)), removeItem: (k) => store.delete(`s:${k}`) };
+  try {
+    const A = await import("../js/ai-setup.js");
+    const byok = await import("../runtime/byok.js");
+    const list = A.providers();
+    assert.equal(list[0].name, "Otari", "Otari stays the first and default provider");
+    assert.match(A.draftFrom({ provider: "Otari", model: "", key: "" }, list).error, /key/);
+    assert.match(A.draftFrom({ provider: "other", router: "ftp://x", model: "m", key: "k" }, list).error, /https/);
+    const d = A.draftFrom({ provider: "Anthropic", model: "claude-sonnet-4-6", key: " k1 " }, list);
+    assert.equal(d.key, "k1");
+    assert.equal(d.name, "Anthropic");
+    assert.equal(A.describe(d, list), "Anthropic · claude-sonnet-4-6");
+    const { profile } = byok.upsertByokProfile(d, { select: false });
+    A.useSetup(profile);
+    assert.equal(byok.loadByokStore().selectedId, profile.id);
+    assert.deepEqual(byok.loadTabByokSetup(), { key: "k1", router: d.router, model: "claude-sonnet-4-6" }, "this tab uses it at once");
+    const other = A.draftFrom({ provider: "other", router: "https://llm.example.com/v1", model: "m1", key: "k2" }, list);
+    assert.equal(A.describe(other, list), "llm.example.com · m1");
+  } finally {
+    delete globalThis.localStorage;
+    delete globalThis.sessionStorage;
+  }
+});
+
+test("pages: Ask loads the workshop, the AI page keeps its words honest", () => {
+  const site = readFileSync(path.join(STUDIO, "site.js"), "utf8");
+  assert.match(site, /installWorkshop\(\{ win: window, doc: document \}\);\n\s*panel\.install\(\);/, "the workshop listens before Ask installs");
+  const ai = readFileSync(path.join(STUDIO, "ai.html"), "utf8");
+  assert.match(ai, /Keys are kept in this browser only/);
+  assert.match(ai, /never to SZUGAR or The Remnant Room/);
+  assert.doesNotMatch(ai, /localhost|pages\.dev/, "no site address written into the page");
+  const home = readFileSync(path.join(STUDIO, "index.html"), "utf8");
+  assert.match(home, /<a href="ai\.html">Your AI setups<\/a>/);
+  assert.match(home, /tin-can line joins two agents/);
+  const js = readFileSync(path.join(STUDIO, "js/workshop.js"), "utf8");
+  assert.doesNotMatch(js, /nintendo|game ?boy/i, "an original pixel style, no one else's name");
+});
+
+// --- in a browser ---
+let chromium = null;
+try { chromium = createRequire(import.meta.url)("playwright").chromium; } catch { /* not installed */ }
+let browser = null;
+if (chromium) { try { browser = await chromium.launch(); } catch { browser = null; } }
+const skip = browser ? false : "Playwright's Chromium is not installed";
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".webp": "image/webp", ".avif": "image/avif", ".woff2": "font/woff2", ".md": "text/markdown", ".wasm": "application/wasm" };
+let server = null; let BASE = "";
+if (browser) {
+  server = createServer((req, res) => {
+    let p = decodeURIComponent(new URL(req.url, "http://x").pathname);
+    if (p.endsWith("/")) p += "index.html";
+    const file = path.join(STUDIO, path.normalize(p));
+    if (!file.startsWith(STUDIO) || !existsSync(file) || statSync(file).isDirectory()) { res.writeHead(404); res.end(); return; }
+    res.writeHead(200, { "content-type": TYPES[path.extname(file)] || "application/octet-stream" });
+    res.end(readFileSync(file));
+  });
+  await new Promise((r) => server.listen(0, "127.0.0.1", r));
+  BASE = `http://127.0.0.1:${server.address().port}/`;
+}
+test.after(async () => { if (browser) await browser.close(); if (server) server.close(); });
+
+test("browser: the workshop sits beside the chat, follows the trace, and the AI menu lists saved setups", { skip, timeout: 120000 }, async () => {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  try {
+    // two saved setups, made on Your AI setups
+    await page.goto(BASE + "ai.html", { waitUntil: "load" });
+    await page.selectOption("#ai-provider", "Anthropic");
+    await page.fill("#ai-key", "stand-in-key-one");
+    await page.fill("#ai-name", "Claude for design");
+    await page.click("#ai-save");
+    await page.selectOption("#ai-provider", { index: 0 });
+    await page.fill("#ai-key", "stand-in-key-two");
+    await page.click("#ai-save");
+    assert.deepEqual(await page.$$eval(".ai-card h3", (hs) => hs.map((h) => h.textContent.trim())), ["Otari In use", "Claude for design"]);
+
+    await page.goto(BASE + "#create", { waitUntil: "load" });
+    await page.click("#ask-open");
+    await page.waitForSelector("#workshop canvas", { timeout: 30000 });
+    assert.equal(await page.getAttribute("#assistant", "data-workshop"), "wide", "side by side first on a wide screen");
+    const [pic, chat] = await Promise.all([page.locator("#workshop").boundingBox(), page.locator("#agent-app").boundingBox()]);
+    assert.ok(pic.x + pic.width <= chat.x, "the picture is left of the chat");
+    const input = await page.locator("#ns-input").boundingBox();
+    assert.ok(input && input.y + input.height <= 900, "the message box stays in view");
+    // the AI menu: the saved setups, the one in use chosen
+    await page.waitForSelector("#ask-ai-pick option", { state: "attached" });
+    assert.equal(await page.$eval("#ask-ai-pick", (s) => s.selectedIndex), 0, "the setup in use is chosen")
+    const names = await page.$$eval("#ask-ai-pick option", (os) => os.map((o) => o.textContent));
+    assert.equal(names.length, 2);
+    assert.match(names[0], /^Otari \(/);
+    assert.match(names[1], /^Claude for design \(claude-sonnet-4-6\)$/);
+    // a turn on the runtime's own trace
+    await page.evaluate(() => {
+      const t = window.__nsweb.trace;
+      const a = t.start("agent", { agent: "szugar_studio_assistant", network: "szugar_studio" });
+      t.start("agent", { parent: a, agent: "szugar_cutting_room", network: "szugar_studio" });
+    });
+    await page.waitForFunction(() => /rings the cutting room/.test(document.querySelector("#workshop .workshop__line").textContent));
+    assert.match(await page.textContent("#workshop .workshop__who"), /Cutting room/);
+    // chat only: the picture goes small above the chat, and the choice is kept
+    await page.click("#workshop .workshop__wide");
+    assert.equal(await page.getAttribute("#assistant", "data-workshop"), null);
+    await page.reload({ waitUntil: "load" });
+    await page.click("#ask-open");
+    await page.waitForSelector("#workshop canvas", { timeout: 30000 });
+    assert.equal(await page.getAttribute("#assistant", "data-workshop"), null);
+    assert.deepEqual(errors, []);
+  } finally {
+    await page.close();
+  }
+});
+
+test("browser: on a phone the no-key sample plays in the workshop", { skip, timeout: 120000 }, async () => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  try {
+    await page.goto(BASE + "#create", { waitUntil: "load" });
+    await page.click("#ask-open");
+    await page.waitForSelector("#workshop canvas", { timeout: 30000 });
+    assert.equal(await page.isVisible("#workshop .workshop__wide"), false, "no side by side on a phone");
+    const box = await page.locator("#workshop canvas").boundingBox();
+    assert.ok(box.width <= 160, "a small picture beside its line");
+    const seen = page.evaluate(() => new Promise((res) => window.addEventListener("szugar:ask-walk-start", (e) => res(e.detail.steps.length), { once: true })));
+    await page.fill("#ns-input", "Make it a midi");
+    await page.click("#ns-send");
+    assert.ok(await seen >= 1, "the walkthrough tells the workshop its steps");
+    await page.waitForFunction(() => /^(Assistant|Done)/.test(document.querySelector("#workshop .workshop__line").textContent), null, { timeout: 10000 });
+  } finally {
+    await page.close();
+  }
+});

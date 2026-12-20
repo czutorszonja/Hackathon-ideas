@@ -10,6 +10,7 @@
 // first paint and load never wait for it. window.SZUGAR_ASK is how the rest of the Studio opens
 // Ask or sends to it.
 import { AskPanel } from "./js/ask-panel.js";
+import { installWorkshop } from "./js/workshop.js";
 
 /**
  * Boots the browser runtime in the page's assistant section.
@@ -400,5 +401,7 @@ export class AssistantMount {
 if (typeof window !== "undefined" && typeof document !== "undefined") {
   const panel = new AskPanel({ start: () => AssistantMount.start() });
   window.SZUGAR_ASK = panel.api();
+  // the pixel workshop beside the chat: it listens for the panel's events, so it goes first
+  installWorkshop({ win: window, doc: document });
   panel.install();
 }

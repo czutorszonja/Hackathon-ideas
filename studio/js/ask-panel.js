@@ -221,6 +221,9 @@ export class AskPanel {
     if (signInWaiting(storage)) {
       this.ready();
       this.whenUX(() => this.open());
+    } else if (/[?&]connect=ai(&|$)/.test(String((win.location && win.location.search) || ""))) {
+      // from Your AI setups (ai.html): open Ask at its provider settings (Connect with Otari)
+      this.whenUX(() => this.connect());
     }
     return this;
   }
@@ -410,8 +413,55 @@ export class AskPanel {
     const old = app.querySelector(".agents-more");
     if (old && !old.querySelector("[data-ns-slot]")) old.hidden = true;
     this.addTryLines(app);
+    this.addModelPicker(app);
     this.markForCheck();
     this.watchSends(app);
+  }
+
+  /**
+   * The AI picker above the chat's input: the saved AI setups (ai.html keeps them), the one in
+   * use chosen. Choosing another applies it as the runtime's own Saved setup and Save and start
+   * do (the page reloads with it; the outfit stays in this tab). With none saved, a link to set
+   * one up. Idempotent; refreshed at each arrange.
+   */
+  addModelPicker(app) {
+    const { doc } = this;
+    const bar = app.querySelector(".ns-inputbar");
+    if (!bar || !bar.parentNode) return;
+    let row = app.querySelector(".ask-ai");
+    if (!row) {
+      row = doc.createElement("div");
+      row.className = "ask-ai";
+      row.innerHTML = `<label class="ask-ai__l" for="ask-ai-pick">AI</label><select id="ask-ai-pick" class="ask-ai__pick"></select><a class="ask-ai__set" href="ai.html">Your AI setups</a>`;
+      bar.parentNode.insertBefore(row, bar);
+      row.querySelector("select").addEventListener("change", (e) => this.useProfile(e.target.value));
+    }
+    const pick = row.querySelector("select");
+    const rt = doc.getElementById("ns-profile");
+    const opts = rt ? [...rt.options].filter((o) => o.value) : [];
+    pick.innerHTML = "";
+    for (const o of opts) {
+      const opt = doc.createElement("option");
+      opt.value = o.value;
+      opt.textContent = o.textContent;
+      pick.append(opt);
+    }
+    const none = !opts.length;
+    pick.hidden = none;
+    row.querySelector(".ask-ai__l").hidden = none;
+    row.querySelector(".ask-ai__set").textContent = none ? "Set up your AI" : "Your AI setups";
+    if (!none) pick.value = rt.value && opts.some((o) => o.value === rt.value) ? rt.value : opts[0].value;
+  }
+
+  /** Use a saved AI setup: the runtime's Saved setup takes it, then its Save and start. */
+  useProfile(id) {
+    const rt = this.doc.getElementById("ns-profile");
+    const apply = this.doc.getElementById("ns-apply");
+    if (!rt || !apply || !id) return false;
+    rt.value = id;
+    rt.dispatchEvent(new this.win.Event("change", { bubbles: true }));
+    apply.click();
+    return true;
   }
 
   /** Put MARKS on the runtime's key field, Save and start, message box and Send. Idempotent. */
@@ -584,6 +634,8 @@ export class AskPanel {
     const said = String(r.reply || "").replace(REPLY_LABEL, "");
     while (steps.length && said.startsWith(steps[steps.length - 1].text) && steps[steps.length - 1].ok === false) steps.pop();
     if (first) steps.unshift({ ok: true, text: first });
+    // the workshop (js/workshop.js) acts the steps out while they are listed
+    this.emit("szugar:ask-walk-start", { text, steps: r.steps || [] });
     const list = doc.createElement("ol");
     list.className = "ask-steps";
     list.setAttribute("aria-label", "What changed");
