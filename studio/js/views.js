@@ -1,5 +1,5 @@
-// views.js — the Studio's one document, three views (UX-PLAN §1 decisions 1-2, BUILD §4 and 2C).
-// A small hash router: #home (or no hash), #create (the workspace) and #how (How it works); inside
+// views.js — the Studio's one document, four views (UX-PLAN §1 decisions 1-2, BUILD §4 and 2C).
+// A small hash router: #home (or no hash), #create (the workspace) #how (How it works) and #chat (full-page Ask); inside
 // Create three context panels with their own hash, so Back closes them: #fit, #make, #compatible.
 // Old addresses redirect with replaceState: #studio, #preview, #outfit -> #create; #measure -> #fit;
 // #pattern, #fabric -> #make; #assistant -> the current view with Ask open.
@@ -21,9 +21,10 @@
 //                   written by scripts/build-collection.mjs) in the panel beside or under the grid.
 
 import "./panels.js";
+import { installFitting } from "./fitting.js";
 
 /** The views and the panels each belongs to. */
-export const VIEWS = Object.freeze(["home", "create", "how"]);
+export const VIEWS = Object.freeze(["home", "create", "how", "chat"]);
 export const PANELS = Object.freeze({ fit: "create", make: "create", compatible: "create" });
 
 /** Old section ids and names: where each goes now. */
@@ -42,6 +43,7 @@ export const TITLES = Object.freeze({
   home: "SZUGAR Studio · 12 pieces. 47 garments.",
   create: "Create a look · SZUGAR Studio",
   how: "How it works · SZUGAR Studio",
+  chat: "Ask the studio · SZUGAR Studio",
   fit: "Fit to me · SZUGAR Studio",
   make: "Make this look · SZUGAR Studio",
   compatible: "Sleeves, lengths and legs · SZUGAR Studio",
@@ -134,7 +136,12 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
     }
     let view = route.view;
     let panel = route.panel;
-    if (route.ask) { view = state.view || (wantsCreate(location.search) ? "create" : "home"); panel = state.panel; }
+    if (route.ask) {
+      const current = state.view === "chat" ? state.beforeChat : previous;
+      view = current?.view || (wantsCreate(location.search) ? "create" : "home");
+      panel = current?.panel || null;
+    }
+    if (view === "chat" && previous.view !== "chat") state.beforeChat = previous;
     if (!view) view = "home";
     state.view = view;
     state.panel = panel;
@@ -245,6 +252,7 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
     };
     frames[0].dataset.ready = "1";
     const st = { at: 0, timer: 0, user: reducedMotion() ? "paused" : "playing", visible: true, loaded: document.readyState === "complete" };
+    let showLook;
     const paint = () => {
       const end = st.at >= frames.length;
       frames.forEach((f, i) => {
@@ -253,10 +261,11 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
         if (on) f.removeAttribute("aria-hidden"); else f.setAttribute("aria-hidden", "true");
       });
       fig.classList.toggle("is-end", end);
+      showLook?.(st.at);
       if (label) label.textContent = end ? "12 pieces. 47 garments." : (frames[st.at].dataset.label || "");
       if (count) count.textContent = end ? "" : `${st.at + 1} / ${frames.length}`;
     };
-    const running = () => st.user === "playing" && st.visible && st.loaded && !document.hidden;
+    const running = () => st.user === "playing" && st.visible && st.loaded && !document.hidden && !document.documentElement.hasAttribute("data-fitting");
     const schedule = () => {
       clearTimeout(st.timer);
       if (!running()) return;
@@ -265,7 +274,7 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
         const next = nextStep(st.at, frames.length);
         const pic = frames[Math.min(next, frames.length - 1)];
         const img = pic.querySelector("img");
-        const go = () => { st.at = next; paint(); schedule(); };
+        const go = () => { if (!running()) return; st.at = next; paint(); schedule(); };
         hydrate(pic);
         // wait for the next still to arrive, so a slow connection never shows an empty field
         if (img && !img.complete) {
@@ -276,14 +285,20 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
     };
     const setUser = (mode) => {
       st.user = mode;
-      btn.textContent = mode === "playing" ? "Pause" : "Play";
-      btn.setAttribute("aria-label", mode === "playing" ? "Pause the pictures" : "Play the pictures");
+      btn.textContent = mode === "playing" ? "Pause film" : "Play film";
+      btn.setAttribute("aria-label", btn.textContent);
       schedule();
     };
     btn.hidden = false;
     btn.addEventListener("click", () => setUser(st.user === "playing" ? "paused" : "playing"));
     setUser(st.user);
+    // Keep one source of truth for the film, including pause, lazy loading and motion preferences.
+    if (fig.querySelector("#doll")) import("./paper-doll.js").then(({ bindPaperDoll }) => {
+      showLook = bindPaperDoll(fig, () => setUser("paused"));
+      showLook(st.at);
+    });
     document.addEventListener("visibilitychange", schedule);
+    document.addEventListener("ux:ask", schedule);
     window.addEventListener("szugar:view", (e) => { st.visible = e.detail.view === "home"; schedule(); });
     if (typeof IntersectionObserver === "function") {
       new IntersectionObserver((es) => { for (const en of es) st.visible = en.isIntersecting && state.view === "home"; schedule(); }, { threshold: 0.25 }).observe(fig);
@@ -341,6 +356,7 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
   }
 
   const start = () => {
+    installFitting(bootApp);
     bindMenu();
     bindLoop();
     bindGrid();

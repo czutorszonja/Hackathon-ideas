@@ -10,13 +10,20 @@
 // It only watches. A live chat drives it from the runtime's trace (window.__nsweb.trace, the
 // same events the runtime's own log shows); the no-key walkthrough drives it from its steps
 // (the "szugar:ask-walk-start" event from ask-panel.js). Nothing here calls a tool or the model.
-// Drawn on a 192 x 88 canvas in four shades, an original 90s handheld pixel style.
+// Drawn on a 192 x 88 canvas with colours drawn from the paper patterns and fabric swatches.
 
 export const W = 192;
 export const H = 88;
 const FLOOR = 66;
-// lightest, light, dark, darkest
-export const SHADES = Object.freeze(["#e4e9d2", "#a9ba8c", "#56704d", "#1e2a21"]);
+// First four colours shade the existing sprites.
+const P = Object.freeze({
+  ivory:'#fff3da', honey:'#e7b961', oak:'#98502f', ink:'#2e202a',
+  paper:'#f5dfbd', sand:'#e7c999', peach:'#e3ae80', pine:'#bd784c', walnut:'#65372e',
+  wine:'#792235', cherry:'#b93846', rose:'#d75b55', coral:'#f09278',
+  indigo:'#334465', blue:'#456695', sky:'#8ca6c0', glass:'#bcd4d7', cloud:'#fff8e9',
+  golden:'#e59226', light:'#ffdc80', ochre:'#b56823', pink:'#efb7aa',
+});
+export const SHADES = Object.freeze(Object.values(P));
 
 export const NAMES = Object.freeze({ stylist: "Assistant", cutter: "Cutting room", shop: "The Remnant Room" });
 
@@ -261,62 +268,123 @@ export class Director {
 
 // ---------- drawing ----------
 
-function px(ctx, x, y, w, h, c) {
-  ctx.fillStyle = SHADES[c];
-  ctx.fillRect(Math.round(x), Math.round(y), w, h);
+/* Painted on the original 192 × 88 stage. The first four colours also
+   serve the little monochrome details in the existing animation. */
+const fabric = [P.wine,P.rose,P.light,P.coral,P.indigo,P.honey,P.blue,P.peach,P.cherry];
+function px(ctx,x,y,w,h,c) {
+  ctx.fillStyle = typeof c==='number' ? SHADES[c] : c;
+  ctx.fillRect(Math.round(x),Math.round(y),w,h);
 }
-
 function room(ctx) {
-  px(ctx, 0, 0, W, FLOOR, 0); // the studio wall
-  for (let y = 6; y < FLOOR - 4; y += 10) for (let x = (y / 2) % 8; x < 122; x += 8) px(ctx, x, y, 1, 1, 1);
-  px(ctx, 126, 0, W - 126, FLOOR, 1); // the shop next door has its own wall
-  for (let x = 126; x < W; x += 6) px(ctx, x, 0, 3, 7, (x / 6) % 2 ? 2 : 0); // its awning
-  px(ctx, 126, 7, W - 126, 1, 3);
-  px(ctx, 122, 0, 4, FLOOR, 3); // the wall between two websites
-  px(ctx, 123, 16, 2, 2, 1); // a hole the string goes through
-  px(ctx, 0, FLOOR, W, H - FLOOR, 1); // floor
-  px(ctx, 0, FLOOR, W, 1, 3);
-  for (let y = FLOOR + 6; y < H; y += 7) for (let x = (y * 3) % 23; x < W; x += 23) px(ctx, x, y, 9, 1, 2);
-}
-
-function mannequin(ctx, f, busy) {
-  const cx = 14;
-  px(ctx, cx - 1, 27, 3, 3, 3); // neck knob
-  for (let i = 0; i <= 16; i++) {
-    const w = 12 - Math.round(4 * Math.sin((Math.PI * i) / 16));
-    px(ctx, cx - (w >> 1) - 1, 30 + i, w + 2, 1, 3);
-    px(ctx, cx - (w >> 1), 30 + i, w, 1, busy && (f >> 1) % 2 ? 0 : 2);
+  const box=(x,y,w,h,c)=>px(ctx,x,y,w,h,c);
+  box(0,0,W,H,P.paper);
+  // Dotted pattern paper and a wooden picture rail.
+  for(let y=5; y<57; y+=6)for(let x=y%4;x<122;x+=6)box(x,y,1,1,P.sand);
+  box(0,0,124,2,P.walnut);box(0,2,124,1,P.pine);box(0,3,124,1,P.honey);
+  // A sash window with a view over the roofs.
+  box(65,7,23,32,P.walnut);box(66,8,21,30,P.ivory);box(67,9,19,28,P.glass);
+  box(67,22,19,15,P.peach);box(67,17,19,6,P.sand);
+  box(69,14,7,1,P.ivory);box(71,13,3,1,P.ivory);box(80,16,6,1,P.ivory);
+  for (let i=0;i<3;i++){
+    const x=67+7*i, y=[23,27,21][i];box(x,y,5,37-y,P.pine);
+    box(x+1,y-1,3,1,P.wine);box(x,y,5,1,P.wine);box(x+3,y-3,1,3,P.walnut);
+    for(let j=y+2;j<36;j+=4){box(x+1,j,1,2,P.light);box(x+3,j,1,2,P.walnut);}
   }
-  px(ctx, cx, 47, 1, 15, 3);
-  px(ctx, cx - 5, 62, 11, 1, 3);
-  px(ctx, cx - 6, 63, 2, 3, 3);
-  px(ctx, cx + 5, 63, 2, 3, 3);
-  if (busy) for (let i = 0; i < 3; i++) if ((f + i) % 3 === 0) px(ctx, cx - 9 + i * 8, 26 + ((f + i * 2) % 6), 1, 1, 3); // sparkle
-}
-
-function swatchBoard(ctx, f, busy) {
-  px(ctx, 40, 13, 20, 20, 3);
-  px(ctx, 41, 14, 18, 18, 0);
-  for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) {
-    const lit = busy && (f >> 1) % 9 === r * 3 + c;
-    px(ctx, 42 + c * 6, 15 + r * 6, 4, 4, lit ? 0 : 1 + ((r + c) % 3 === 0 ? 2 : (r + c) % 2));
-    if (lit) { px(ctx, 41 + c * 6, 14 + r * 6, 6, 1, 3); px(ctx, 41 + c * 6, 19 + r * 6, 6, 1, 3); }
+  box(76,8,1,29,P.ivory);box(66,19,20,1,P.ivory);box(64,38,25,2,P.oak);box(64,38,25,1,P.pine);
+  // Veneered panelling.
+  box(0,50,123,17,P.pine);box(0,50,123,1,P.walnut);box(0,51,123,1,P.peach);
+  for(let i=0;i<123;i+=8){box(i,52,1,12,P.oak);box(i+1,52,1,12,P.peach)}
+  box(0,64,126,2,P.walnut);
+  // Cone spools, pins and thread above the dress form.
+  box(4,17,30,1,P.walnut);box(5,18,28,1,P.pine);box(7,19,2,2,P.oak);box(29,19,2,2,P.oak);
+  for(let i=0;i<5;i++){
+    const x=5+i*6,ht=4+(i%3);
+    box(x,16-ht,5,1,P.walnut);box(x+1,17-ht,3,ht-1,fabric[(i+2)%9]);box(x,16,5,1,P.walnut);box(x+1,17-ht,1,ht-1,P.ivory);
   }
+  // The pattern hanging over the cutting table.
+  box(103,14,12,17,P.sand);box(102,13,12,17,P.ivory);box(107,12,2,2,P.cherry);
+  box(105,17,6,1,P.oak);box(106,18,4,4,P.peach);box(105,22,6,2,P.coral);box(104,24,8,3,P.rose);
+  for(let i=0;i<3;i++)box(107,19+i*2,1,1,P.wine);
+  // The Remnant Room sits on the other side of a wall.
+  box(124,0,68,FLOOR,P.sky);box(126,0,66,FLOOR,P.glass);
+  box(126,42,66,24,P.blue);box(126,42,66,1,P.indigo);box(126,43,66,1,P.sky);
+  for(let x=127;x<192;x+=6)box(x,44,1,21,P.indigo);
+  box(126,64,66,2,P.indigo);
+  for(let x=126;x<192;x+=6){
+    const c=(x/6)%2?P.wine:P.ivory;
+    box(x,0,6,7,c);box(x+1,7,4,1,c);box(x,6,6,1,c===P.wine?P.cherry:P.sand);box(x+1,8,4,1,P.walnut);
+  }
+  box(122,0,4,FLOOR,P.walnut);box(122,0,1,FLOOR,P.ink);box(125,0,1,FLOOR,P.pine);
+  box(123,16,2,2,P.honey);
+  // Floorboards, with offset ends and wax highlights.
+  box(0,FLOOR,W,H-FLOOR,P.ink);
+  for(let j=0;j<3;j++){
+    const y=FLOOR+1+7*j;
+    box(0,y,W,6,j%2?P.pine:P.peach);box(0,y+6,W,1,P.oak);
+    for(let x=(j*17+2)%31;x<W;x+=31){
+      box(x,y,1,6,P.oak);box(x+1,y,Math.min(W-x-1,8),1,P.sand);
+      if(x+21<W)box(x+14,y+3,7,1,P.pine);
+    }
+  }
+  // Vintage runner under the fitting area.
+  box(5,72,48,9,P.wine);box(7,73,44,7,P.rose);box(8,74,42,5,P.cherry);
+  for(let x=10;x<50;x+=5){box(x,76,3,1,P.honey);box(x+1,75,1,3,P.honey);}
+  for(const x of [3,53])for(let y=72;y<81;y+=2)box(x,y,2,1,P.ivory);
 }
-
-function lamp(ctx) {
-  px(ctx, 94, 0, 1, 12, 3);
-  px(ctx, 90, 12, 9, 2, 3);
-  px(ctx, 88, 14, 13, 2, 2);
+function mannequin(ctx,f,busy){
+ const b=(...a)=>px(ctx,...a), x=14;
+ b(13,25,3,3,P.ink);b(14,25,1,2,P.honey);b(12,28,5,3,P.walnut);
+ for(let i=0;i<20;i++){
+   const k=i<2?5+i:i<6?7:i<10?6: i<13?5:6+Math.floor((i-13)/2);
+   const fabric=busy&&i>=9?P.indigo:P.wine;
+   b(x-k,30+i,k*2+1,1,P.ink);b(x-k+1,30+i,k*2-1,1,fabric);
+   b(x-k+2,30+i,Math.max(1,Math.floor(k/3)),1,fabric===P.wine?P.cherry:P.blue);
+   if(i<5)b(x-3+Math.floor(i*.5),30+i,7-2*Math.floor(i*.5),1,P.peach);
+ }
+ b(9,40,11,1,P.honey);b(14,40,2,2,P.light);b(14,50,1,13,P.ink);
+ b(9,62,11,1,P.ink);b(8,63,2,3,P.ink);b(19,63,2,3,P.ink);
+ if(busy)for(let i=0;i<3;i++){
+   const a=4+i*10, v=27+((f+i*2)%5);
+   if((f+i)%4<2){b(a,v,1,3,P.golden);b(a-1,v+1,3,1,P.golden)}
+ }
 }
-
+function swatchBoard(ctx,f,busy){
+ const b=(...a)=>px(ctx,...a);
+ b(39,12,22,22,P.walnut);b(40,13,20,20,P.pine);b(41,14,18,18,P.ivory);
+ for(let i=0;i<9;i++){
+   const lit=busy&&((f>>1)%9===i),x=42+(i%3)*6,y=15+Math.floor(i/3)*6;
+   if(lit)b(x-1,y-1,6,6,P.ink);
+   b(x,y,4,4,lit?P.light:fabric[i]);b(x+1,y,2,1,P.peach);
+ }
+}
+function lamp(ctx){
+ const b=(...a)=>px(ctx,...a);
+ b(94,0,1,10,P.ink);b(93,9,3,2,P.ink);b(91,11,7,2,P.wine);
+ b(90,12,9,2,P.cherry);b(89,14,11,1,P.wine);b(88,15,13,1,P.ink);
+ b(90,16,9,1,P.honey);b(93,16,3,2,P.light);b(94,17,1,1,P.ivory);
+}
+function shelves(ctx,f,busy){
+ const b=(...a)=>px(ctx,...a);
+ for(const y of [22,35]){
+   b(133,y,55,2,P.walnut);b(133,y,55,1,P.pine);
+   for(let i=0;i<7;i++){
+     const x=135+i*7,t=y-9-((busy&&((f>>1)%7===i)&&y===35)?2:0);
+     b(x,t,6,9,P.indigo);b(x+1,t,4,8,fabric[(i+(y===35?4:0))%9]);
+     b(x+1,t,1,7,P.sand);b(x+2,t+3,3,2,P.ivory);b(x+3,t+4,2,1,P.pine);
+   }
+ }
+}
 function table(ctx, f, act) {
   const top = 56;
   px(ctx, 66, top - 1, 54, 1, 0); // pattern paper
   px(ctx, 68, top - 2, 48, 1, 0);
   for (let x = 70; x < 114; x += 3) px(ctx, x, top - 2, 1, 1, 2);
   px(ctx, 64, top, 58, 3, 3);
-  px(ctx, 64, top + 3, 58, 2, 2);
+  px(ctx,64,top+3,58,1,P.pine);px(ctx,64,top+4,58,1,P.walnut);
+  px(ctx,65,top,56,1,P.honey);
+  // A pair of folded fabric stacks and the pin cushion.
+  for(let i=0;i<3;i++){px(ctx,68+i%2,52-i*2,8,2,[P.indigo,P.cherry,P.ivory][i]);}
+  px(ctx,110,51,7,3,P.wine);px(ctx,111,50,5,2,P.rose);px(ctx,112,48,1,3,P.ink);px(ctx,115,49,1,2,P.ink);px(ctx,112,47,1,1,P.golden);
   px(ctx, 67, top + 5, 2, FLOOR - top - 5, 3);
   px(ctx, 117, top + 5, 2, FLOOR - top - 5, 3);
   if (act === "cut") {
@@ -332,24 +400,10 @@ function table(ctx, f, act) {
   }
 }
 
-function shelves(ctx, f, busy) {
-  for (const y of [21, 33]) {
-    px(ctx, 136, y, 52, 2, 3);
-    for (let i = 0; i < 6; i++) {
-      const x = 138 + i * 8;
-      const shade = (i + y) % 3 === 0 ? 0 : (i + y) % 3 === 1 ? 2 : 0;
-      const lift = busy && (f >> 1) % 6 === i && y === 33 ? 1 : 0;
-      px(ctx, x, y - 9 - lift, 7, 9, 3);
-      px(ctx, x + 1, y - 8 - lift, 5, 7, shade);
-      px(ctx, x + 3, y - 5 - lift, 1, 1, 3);
-    }
-  }
-}
-
 function counter(ctx, f, act) {
   px(ctx, 150, 54, 40, 2, 3);
-  px(ctx, 151, 56, 38, 10, 2);
-  for (let x = 155; x < 189; x += 8) px(ctx, x, 58, 4, 6, 1);
+  px(ctx, 151, 56, 38, 10, P.indigo);px(ctx,150,54,40,1,P.pine);
+  for (let x = 155; x < 189; x += 8) {px(ctx,x-1,57,6,8,P.blue);px(ctx,x+1,58,2,1,P.honey);}
   if (act === "wrap") {
     const h = (f >> 1) % 2;
     px(ctx, 158, 46 + h, 10, 8 - h, 3);
@@ -369,20 +423,26 @@ function robot(ctx, who, r, f, calls, thinking) {
   const x = Math.round(r.x);
   const busy = r.act !== "idle";
   const y = FLOOR - (busy && f % 2 ? 1 : 0);
+  const paint = who === 'stylist' ? P.cherry : who === 'cutter' ? P.blue : P.golden;
+  const shade = who === 'stylist' ? P.wine : who === 'cutter' ? P.indigo : P.ochre;
+  const light = who === 'stylist' ? P.pink : who === 'cutter' ? P.sky : P.light;
+  px(ctx,x-6,FLOOR,13,1,P.walnut);
   // wheels
   px(ctx, x - 5, y - 4, 4, 4, 3); px(ctx, x + 1, y - 4, 4, 4, 3);
   px(ctx, x - 4 + (f % 2), y - 3, 1, 1, 1); px(ctx, x + 2 + (f % 2), y - 3, 1, 1, 1);
   // body
   px(ctx, x - 5, y - 13, 10, 9, 3);
-  px(ctx, x - 4, y - 12, 8, 7, 2);
-  px(ctx, x - 2, y - 11, 4, 3, 1);
+  px(ctx,x-4,y-12,8,7,paint);px(ctx,x-4,y-6,8,1,shade);px(ctx,x-4,y-12,1,6,light);
+  px(ctx,x-2,y-11,4,3,shade);
   px(ctx, x - 1, y - 10, 1, 1, f % 4 < 2 ? 0 : 3);
   if (who === "shop") { px(ctx, x - 4, y - 9, 8, 4, 0); px(ctx, x - 1, y - 8, 2, 2, 1); }
   if (who === "cutter") { px(ctx, x - 4, y - 13, 1, 6, 0); px(ctx, x + 3, y - 13, 1, 6, 0); for (let i = 0; i < 6; i += 2) px(ctx, x + 3, y - 13 + i, 1, 1, 3); }
   // neck and head
   px(ctx, x - 1, y - 14, 2, 1, 3);
   px(ctx, x - 5, y - 22, 10, 8, 3);
-  px(ctx, x - 4, y - 21, 8, 6, 0);
+  px(ctx,x-6,y-21,12,6,P.ink);px(ctx,x-5,y-21,10,6,paint);
+  px(ctx,x-4,y-21,8,6,P.cloud);px(ctx,x-4,y-21,8,1,light);
+  px(ctx,x-4,y-23,8,1,P.ink);px(ctx,x-3,y-22,6,1,paint);
   const look = r.face === 0 ? 0 : r.face;
   const blink = (f % 23) === 0;
   if (r.face !== 0) {
@@ -390,12 +450,12 @@ function robot(ctx, who, r, f, calls, thinking) {
     px(ctx, x + 1 + look, y - 19, 2, blink ? 1 : 2, 3);
     px(ctx, x - 1 + look, y - 16, 2, 1, busy ? 3 : 2);
   } else {
-    px(ctx, x - 4, y - 21, 8, 6, 1); // the back of its head: it faces the wall
+    px(ctx,x-4,y-21,8,6,paint);px(ctx,x-2,y-19,4,2,shade); // the back of its head: it faces the wall
   }
   // antenna
   px(ctx, x, y - 25, 1, 3, 3);
-  px(ctx, x - 1, y - 27, 3, 2, thinking && f % 2 ? 0 : 3);
-  if (who === "stylist") { px(ctx, x - 5, y - 24, 9, 2, 3); px(ctx, x - 6, y - 23, 2, 1, 3); }
+  px(ctx,x-1,y-27,3,2,thinking&&f%2?P.ink:paint);px(ctx,x-1,y-27,1,1,P.ivory);
+  if (who === "stylist") { px(ctx,x-6,y-24,10,2,P.wine);px(ctx,x-4,y-25,7,2,P.cherry);px(ctx,x-1,y-26,1,1,P.ink); }
   // arms
   const call = [...calls.values()].find((c) => c.a === who || c.b === who);
   const side = r.face === 0 ? 1 : r.face;
@@ -450,7 +510,7 @@ function strings(ctx, robots, calls, f) {
     const k = (f % 16) / 16;
     const [qx, qy] = pt((f >> 4) % 2 ? 1 - k : k);
     px(ctx, qx - 1, qy - 1, 3, 3, 3);
-    px(ctx, qx, qy, 1, 1, 0);
+    px(ctx,qx,qy,1,1,P.light);
   }
 }
 
@@ -569,7 +629,7 @@ export class Workshop {
     else section.removeAttribute("data-workshop");
     const btn = this.root.querySelector(".workshop__wide");
     btn.setAttribute("aria-pressed", String(wide));
-    btn.textContent = wide ? "Back to the chat only" : "Side by side";
+    btn.textContent = wide ? "Compact view" : "Side by side";
     if (remember) { try { store(this.win)?.setItem(WIDE_ITEM, wide ? "1" : "0"); } catch { /* no storage */ } }
   }
 

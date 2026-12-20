@@ -1,0 +1,15 @@
+/* The credentials form remains native to ai.html. */
+:root:root { color-scheme:light; --ink:#351e14; --ink-2:#513b34; --ground:#fffaef; --surface-2:#fffdf6; --line:#d5bfa2; --line-strong:#906e51; --wine:#682232; }
+.ai-bar { background:#f7e9d2; }
+.ai-bar-in { max-width: 760px; min-height: 76px; }
+.ai-page { max-width: 760px; padding-top: 36px; }
+.ai-page h1, .ai-page h2 { font:400 clamp(2.5rem,5vw,4.2rem)/1.08 pattern, Georgia, serif; letter-spacing:-.04em; color:var(--wine); }
+.ai-page h2 { font-size:1.9rem; }
+.ai-routes { display:flex; flex-wrap:wrap; align-items:center; gap:1.4rem; margin-block:22px; }
+.ai-routes a { color:var(--ink); font-weight:600; text-underline-offset:.25em; }
+.ai-page .btn.primary { color:#fff9eb; background:var(--wine); border-color:var(--wine); border-radius:0; padding:14px 23px; }
+.ai-page .btn.primary:hover { background:#481921; color:#fff9eb; }
+.ai-routes .btn.primary { outline:1px dashed #fdd39b; outline-offset:-5px; }
+.ai-card,.ai-field :is(input, select) { border-radius:2px; }
+.ai-block { border-top:1px dashed #ae835b; }
+@media (max-width: 420px) { .ai-brand span { display:none; } .ai-routes { gap:16px; } .ai-routes a { font-size:.92rem; } .ai-routes .btn.primary { padding-inline:16px; } }

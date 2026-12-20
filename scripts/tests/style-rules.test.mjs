@@ -6,7 +6,7 @@
 //    selection ring is the capsule's Ink (--ring).
 //  - No CSS-generated words such as the old "Less" hint on an open disclosure.
 //  - The shared copies stay identical: two css/base.css, two js/ux.js and two standard.js.
-//  - One type family: DM Sans with its OFL licence in every site's fonts/, no other font files, and
+//  - Shared DM Sans and two licensed display faces on Studio Home only. Check that
 //    every url() a stylesheet loads exists.
 // Run from the repository root: node --test scripts/tests/style-rules.test.mjs
 import test from 'node:test';
@@ -101,14 +101,22 @@ test('the two base.css copies are identical', () => sameCopies(SITES.map((s) => 
 test('the two ux.js copies are identical', () => sameCopies(SITES.map((s) => `${s}/js/ux.js`)));
 test('the two standard.js copies are identical', () => sameCopies(['standard/szugar-fit-standard.js', 'studio/js/standard.js']));
 
-test('one family: DM Sans and its OFL in every site, no other font files', () => {
+test('shared DM Sans and licensed Studio home display fonts only', () => {
   for (const site of SITES) {
     const dir = path.join(ROOT, site, 'fonts');
     const files = fs.readdirSync(dir).sort();
     for (const w of ['400', '500', '600']) assert.ok(files.includes(`dm-sans-latin-${w}-normal.woff2`), `${site}: DM Sans ${w}`);
     assert.ok(files.includes('OFL-DMSans.txt'), `${site}: the DM Sans licence`);
     const others = files.filter((f) => !/^dm-sans-|^OFL-DMSans\.txt$|^README\.md$/.test(f));
-    assert.deepEqual(others, [], `${site}/fonts holds DM Sans only`);
+    const display = site === 'studio' ? [
+      'OFL-caveat.txt', 'OFL-dm-serif-display.txt',
+      'caveat-latin-600-normal.woff2', 'dm-serif-display-latin-400-normal.woff2',
+    ] : [];
+    assert.deepEqual(others, display, `${site}/fonts has exactly the intended faces and licences`);
+    for (const name of display.filter((f) => f.endsWith('.woff2'))) {
+      const owners = SHEETS.filter((rel) => cssOf(rel).includes(name));
+      assert.deepEqual(owners, ['studio/css/paper-doll.css'], name);
+    }
   }
 });
 

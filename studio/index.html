@@ -17,6 +17,8 @@
   <link rel="stylesheet" href="css/home.css">
   <link rel="stylesheet" href="css/create.css">
   <link rel="stylesheet" href="css/ask.css">
+  <link rel="stylesheet" href="css/paper-doll.css">
+  <link rel="stylesheet" href="css/fitting.css">
   <!-- the home view paints from the markup and the router alone; js/views.js imports js/app.js (the Studio) when it is needed -->
   <script type="module" src="js/views.js"></script>
   <script type="module" src="site.js"></script>
@@ -47,65 +49,158 @@
   <main id="main" tabindex="-1">
     <!-- Home (js/views.js shows one view at a time: #home, #create, #how) -->
     <div class="view view-home" id="home" data-view="home">
-      <section class="home-hero" aria-labelledby="hero-h">
-        <figure class="home-figure hero-loop" id="hero-loop" aria-labelledby="loop-label">
-          <div class="loop-stage">
-            <picture class="loop-frame is-on" data-label="Tee + mini">
-              <source type="image/avif" srcset="media/hero/stills/tee-mini-400.avif 400w, media/hero/stills/tee-mini-780.avif 780w, media/hero/stills/tee-mini-1200.avif 1200w" sizes="(min-width: 820px) min(46vw, 640px), 100vw">
-              <img src="media/hero/stills/tee-mini-780.webp" srcset="media/hero/stills/tee-mini-400.webp 400w, media/hero/stills/tee-mini-780.webp 780w, media/hero/stills/tee-mini-1200.webp 1200w" sizes="(min-width: 820px) min(46vw, 640px), 100vw" width="1200" height="1500" fetchpriority="high" decoding="async" alt="Tee + mini: the Pearl crew top over the Ink mini, full length on the clay figure.">
-            </picture>
-            <picture class="loop-frame" data-label="Long sleeves zip on" aria-hidden="true">
-              <source type="image/avif" data-srcset="media/hero/stills/sleeves-on-400.avif 400w, media/hero/stills/sleeves-on-780.avif 780w, media/hero/stills/sleeves-on-1200.avif 1200w" sizes="(min-width: 820px) min(46vw, 640px), 100vw">
-              <img data-src="media/hero/stills/sleeves-on-780.webp" data-srcset="media/hero/stills/sleeves-on-400.webp 400w, media/hero/stills/sleeves-on-780.webp 780w, media/hero/stills/sleeves-on-1200.webp 1200w" sizes="(min-width: 820px) min(46vw, 640px), 100vw" width="1200" height="1500" decoding="async" alt="The Pearl long sleeves sliding up the arms to zip onto the crew top at the cap, the zip lit.">
-            </picture>
-            <picture class="loop-frame" data-label="The midi length zips on" aria-hidden="true">
-              <source type="image/avif" data-srcset="media/hero/stills/midi-on-400.avif 400w, media/hero/stills/midi-on-780.avif 780w, media/hero/stills/midi-on-1200.avif 1200w" sizes="(min-width: 820px) min(46vw, 640px), 100vw">
-              <img data-src="media/hero/stills/midi-on-780.webp" data-srcset="media/hero/stills/midi-on-400.webp 400w, media/hero/stills/midi-on-780.webp 780w, media/hero/stills/midi-on-1200.webp 1200w" sizes="(min-width: 820px) min(46vw, 640px), 100vw" width="1200" height="1500" decoding="async" alt="The Ink midi length sliding up to zip onto the mini 36 cm below the waist.">
-            </picture>
-            <picture class="loop-frame" data-label="Long-sleeve midi dress" aria-hidden="true">
-              <source type="image/avif" data-srcset="media/hero/stills/midi-dress-400.avif 400w, media/hero/stills/midi-dress-780.avif 780w, media/hero/stills/midi-dress-1200.avif 1200w" sizes="(min-width: 820px) min(46vw, 640px), 100vw">
-              <img data-src="media/hero/stills/midi-dress-780.webp" data-srcset="media/hero/stills/midi-dress-400.webp 400w, media/hero/stills/midi-dress-780.webp 780w, media/hero/stills/midi-dress-1200.webp 1200w" sizes="(min-width: 820px) min(46vw, 640px), 100vw" width="1200" height="1500" decoding="async" alt="The crew top and sleeves turned to Ink over the Ink mini and midi: a long-sleeve midi dress.">
-            </picture>
-            <picture class="loop-frame" data-label="Pieces apart" aria-hidden="true">
-              <source type="image/avif" data-srcset="media/hero/stills/apart-400.avif 400w, media/hero/stills/apart-780.avif 780w, media/hero/stills/apart-1200.avif 1200w" sizes="(min-width: 820px) min(46vw, 640px), 100vw">
-              <img data-src="media/hero/stills/apart-780.webp" data-srcset="media/hero/stills/apart-400.webp 400w, media/hero/stills/apart-780.webp 780w, media/hero/stills/apart-1200.webp 1200w" sizes="(min-width: 820px) min(46vw, 640px), 100vw" width="1200" height="1500" decoding="async" alt="Pieces apart: the crew top, two sleeves, the mini and the midi length unzipped and lifted clear, a fine tonal zip at each join.">
-            </picture>
-            <picture class="loop-frame" data-label="Long-sleeve jumpsuit" aria-hidden="true">
-              <source type="image/avif" data-srcset="media/hero/stills/long-jumpsuit-400.avif 400w, media/hero/stills/long-jumpsuit-780.avif 780w, media/hero/stills/long-jumpsuit-1200.avif 1200w" sizes="(min-width: 820px) min(46vw, 640px), 100vw">
-              <img data-src="media/hero/stills/long-jumpsuit-780.webp" data-srcset="media/hero/stills/long-jumpsuit-400.webp 400w, media/hero/stills/long-jumpsuit-780.webp 780w, media/hero/stills/long-jumpsuit-1200.webp 1200w" sizes="(min-width: 820px) min(46vw, 640px), 100vw" width="1200" height="1500" decoding="async" alt="The same Ink top and sleeves over Ink shorts with the slim ankle legs zipped on: a long-sleeve jumpsuit.">
-            </picture>
-            <picture class="loop-frame" data-label="Wide legs zip on" aria-hidden="true">
-              <source type="image/avif" data-srcset="media/hero/stills/swap-legs-400.avif 400w, media/hero/stills/swap-legs-780.avif 780w, media/hero/stills/swap-legs-1200.avif 1200w" sizes="(min-width: 820px) min(46vw, 640px), 100vw">
-              <img data-src="media/hero/stills/swap-legs-780.webp" data-srcset="media/hero/stills/swap-legs-400.webp 400w, media/hero/stills/swap-legs-780.webp 780w, media/hero/stills/swap-legs-1200.webp 1200w" sizes="(min-width: 820px) min(46vw, 640px), 100vw" width="1200" height="1500" decoding="async" alt="Mid-swap: the slim legs are off and the wide legs slide up to zip onto the same shorts.">
-            </picture>
-            <picture class="loop-frame" data-label="Waistcoat wide-leg jumpsuit" aria-hidden="true">
-              <source type="image/avif" data-srcset="media/hero/stills/jumpsuit-400.avif 400w, media/hero/stills/jumpsuit-780.avif 780w, media/hero/stills/jumpsuit-1200.avif 1200w" sizes="(min-width: 820px) min(46vw, 640px), 100vw">
-              <img data-src="media/hero/stills/jumpsuit-780.webp" data-srcset="media/hero/stills/jumpsuit-400.webp 400w, media/hero/stills/jumpsuit-780.webp 780w, media/hero/stills/jumpsuit-1200.webp 1200w" sizes="(min-width: 820px) min(46vw, 640px), 100vw" width="1200" height="1500" decoding="async" alt="The waistcoat, shorts and wide legs all on their Camel face: the Waistcoat wide-leg jumpsuit.">
-            </picture>
-            <picture class="loop-frame" data-label="Waistcoat + pencil skirt" aria-hidden="true">
-              <source type="image/avif" data-srcset="media/hero/stills/evening-400.avif 400w, media/hero/stills/evening-780.avif 780w, media/hero/stills/evening-1200.avif 1200w" sizes="(min-width: 820px) min(46vw, 640px), 100vw">
-              <img data-src="media/hero/stills/evening-780.webp" data-srcset="media/hero/stills/evening-400.webp 400w, media/hero/stills/evening-780.webp 780w, media/hero/stills/evening-1200.webp 1200w" sizes="(min-width: 820px) min(46vw, 640px), 100vw" width="1200" height="1500" decoding="async" alt="The waistcoat turned to Oxblood over the Ink mini with the knee length zipped on: waistcoat and pencil skirt.">
-            </picture>
-            <p class="loop-end" aria-hidden="true">12 pieces.<br>47 garments.</p>
+      <svg aria-hidden="true" style="position:absolute" width="0" height="0"><defs>
+      <filter id="die" x="-.18" y="-.18" width="1.36" height="1.36" color-interpolation-filters="sRGB">
+       <feMorphology in="SourceAlpha" operator="dilate" radius="6" result="edge"/><feGaussianBlur in="edge" stdDeviation=".52" result="round"/>
+       <feFlood flood-color="#fffcf2"/><feComposite in2="round" operator="in"/>
+       <feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge>
+      </filter>
+      <filter id="sticker" x="-.24" y="-.24" width="1.48" height="1.48" color-interpolation-filters="sRGB">
+       <feMorphology in="SourceAlpha" operator="dilate" radius="5" result="edge"/><feGaussianBlur in="edge" stdDeviation=".38" result="round"/>
+       <feFlood flood-color="#fffcf2"/><feComposite in2="round" operator="in"/>
+       <feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge>
+      </filter>
+      </defs></svg>
+      <section class="paper-hero" aria-labelledby="hero-h">
+        <div class="tissue" aria-hidden="true"></div>
+        <div class="paper-table">
+          <figure class="home-figure hero-loop" id="hero-loop" aria-labelledby="loop-label">
+            <div class="figure">
+              <div class="cutout">
+                <div id="frames">
+                  <picture class="loop-frame is-on" data-label="Tee + mini">
+                    <source type="image/avif" srcset="media/hero/stills/tee-mini-400.avif 400w, media/hero/stills/tee-mini-780.avif 780w, media/hero/stills/tee-mini-1200.avif 1200w" sizes="(min-width: 820px) min(46vw, 640px), 100vw">
+                    <img src="media/hero/stills/tee-mini-780.webp" srcset="media/hero/stills/tee-mini-400.webp 400w, media/hero/stills/tee-mini-780.webp 780w, media/hero/stills/tee-mini-1200.webp 1200w" sizes="(min-width: 820px) min(46vw, 640px), 100vw" width="1200" height="1500" fetchpriority="high" decoding="async" alt="Tee + mini: the Pearl crew top over the Ink mini, full length on the clay figure.">
+                  </picture>
+                  <picture class="loop-frame" data-label="Long sleeves zip on" aria-hidden="true">
+                    <source type="image/avif" data-srcset="media/hero/stills/sleeves-on-400.avif 400w, media/hero/stills/sleeves-on-780.avif 780w, media/hero/stills/sleeves-on-1200.avif 1200w" sizes="(min-width: 820px) min(46vw, 640px), 100vw">
+                    <img data-src="media/hero/stills/sleeves-on-780.webp" data-srcset="media/hero/stills/sleeves-on-400.webp 400w, media/hero/stills/sleeves-on-780.webp 780w, media/hero/stills/sleeves-on-1200.webp 1200w" sizes="(min-width: 820px) min(46vw, 640px), 100vw" width="1200" height="1500" decoding="async" alt="The Pearl long sleeves sliding up the arms to zip onto the crew top at the cap, the zip lit.">
+                  </picture>
+                  <picture class="loop-frame" data-label="The midi length zips on" aria-hidden="true">
+                    <source type="image/avif" data-srcset="media/hero/stills/midi-on-400.avif 400w, media/hero/stills/midi-on-780.avif 780w, media/hero/stills/midi-on-1200.avif 1200w" sizes="(min-width: 820px) min(46vw, 640px), 100vw">
+                    <img data-src="media/hero/stills/midi-on-780.webp" data-srcset="media/hero/stills/midi-on-400.webp 400w, media/hero/stills/midi-on-780.webp 780w, media/hero/stills/midi-on-1200.webp 1200w" sizes="(min-width: 820px) min(46vw, 640px), 100vw" width="1200" height="1500" decoding="async" alt="The Ink midi length sliding up to zip onto the mini 36 cm below the waist.">
+                  </picture>
+                  <picture class="loop-frame" data-label="Long-sleeve midi dress" aria-hidden="true">
+                    <source type="image/avif" data-srcset="media/hero/stills/midi-dress-400.avif 400w, media/hero/stills/midi-dress-780.avif 780w, media/hero/stills/midi-dress-1200.avif 1200w" sizes="(min-width: 820px) min(46vw, 640px), 100vw">
+                    <img data-src="media/hero/stills/midi-dress-780.webp" data-srcset="media/hero/stills/midi-dress-400.webp 400w, media/hero/stills/midi-dress-780.webp 780w, media/hero/stills/midi-dress-1200.webp 1200w" sizes="(min-width: 820px) min(46vw, 640px), 100vw" width="1200" height="1500" decoding="async" alt="The crew top and sleeves turned to Ink over the Ink mini and midi: a long-sleeve midi dress.">
+                  </picture>
+                  <picture class="loop-frame" data-label="Pieces apart" aria-hidden="true">
+                    <source type="image/avif" data-srcset="media/hero/stills/apart-400.avif 400w, media/hero/stills/apart-780.avif 780w, media/hero/stills/apart-1200.avif 1200w" sizes="(min-width: 820px) min(46vw, 640px), 100vw">
+                    <img data-src="media/hero/stills/apart-780.webp" data-srcset="media/hero/stills/apart-400.webp 400w, media/hero/stills/apart-780.webp 780w, media/hero/stills/apart-1200.webp 1200w" sizes="(min-width: 820px) min(46vw, 640px), 100vw" width="1200" height="1500" decoding="async" alt="Pieces apart: the crew top, two sleeves, the mini and the midi length unzipped and lifted clear, a fine tonal zip at each join.">
+                  </picture>
+                  <picture class="loop-frame" data-label="Long-sleeve jumpsuit" aria-hidden="true">
+                    <source type="image/avif" data-srcset="media/hero/stills/long-jumpsuit-400.avif 400w, media/hero/stills/long-jumpsuit-780.avif 780w, media/hero/stills/long-jumpsuit-1200.avif 1200w" sizes="(min-width: 820px) min(46vw, 640px), 100vw">
+                    <img data-src="media/hero/stills/long-jumpsuit-780.webp" data-srcset="media/hero/stills/long-jumpsuit-400.webp 400w, media/hero/stills/long-jumpsuit-780.webp 780w, media/hero/stills/long-jumpsuit-1200.webp 1200w" sizes="(min-width: 820px) min(46vw, 640px), 100vw" width="1200" height="1500" decoding="async" alt="The same Ink top and sleeves over Ink shorts with the slim ankle legs zipped on: a long-sleeve jumpsuit.">
+                  </picture>
+                  <picture class="loop-frame" data-label="Wide legs zip on" aria-hidden="true">
+                    <source type="image/avif" data-srcset="media/hero/stills/swap-legs-400.avif 400w, media/hero/stills/swap-legs-780.avif 780w, media/hero/stills/swap-legs-1200.avif 1200w" sizes="(min-width: 820px) min(46vw, 640px), 100vw">
+                    <img data-src="media/hero/stills/swap-legs-780.webp" data-srcset="media/hero/stills/swap-legs-400.webp 400w, media/hero/stills/swap-legs-780.webp 780w, media/hero/stills/swap-legs-1200.webp 1200w" sizes="(min-width: 820px) min(46vw, 640px), 100vw" width="1200" height="1500" decoding="async" alt="Mid-swap: the slim legs are off and the wide legs slide up to zip onto the same shorts.">
+                  </picture>
+                  <picture class="loop-frame" data-label="Waistcoat wide-leg jumpsuit" aria-hidden="true">
+                    <source type="image/avif" data-srcset="media/hero/stills/jumpsuit-400.avif 400w, media/hero/stills/jumpsuit-780.avif 780w, media/hero/stills/jumpsuit-1200.avif 1200w" sizes="(min-width: 820px) min(46vw, 640px), 100vw">
+                    <img data-src="media/hero/stills/jumpsuit-780.webp" data-srcset="media/hero/stills/jumpsuit-400.webp 400w, media/hero/stills/jumpsuit-780.webp 780w, media/hero/stills/jumpsuit-1200.webp 1200w" sizes="(min-width: 820px) min(46vw, 640px), 100vw" width="1200" height="1500" decoding="async" alt="The waistcoat, shorts and wide legs all on their Camel face: the Waistcoat wide-leg jumpsuit.">
+                  </picture>
+                  <picture class="loop-frame" data-label="Waistcoat + pencil skirt" aria-hidden="true">
+                    <source type="image/avif" data-srcset="media/hero/stills/evening-400.avif 400w, media/hero/stills/evening-780.avif 780w, media/hero/stills/evening-1200.avif 1200w" sizes="(min-width: 820px) min(46vw, 640px), 100vw">
+                    <img data-src="media/hero/stills/evening-780.webp" data-srcset="media/hero/stills/evening-400.webp 400w, media/hero/stills/evening-780.webp 780w, media/hero/stills/evening-1200.webp 1200w" sizes="(min-width: 820px) min(46vw, 640px), 100vw" width="1200" height="1500" decoding="async" alt="The waistcoat turned to Oxblood over the Ink mini with the knee length zipped on: waistcoat and pencil skirt.">
+                  </picture>
+                </div>
+                <div id="manual"></div>
+                <div id="tabs" aria-hidden="true"><i class="hinge h1"></i><i class="hinge h2"></i><i class="hinge h3"></i><i class="hinge h4"></i></div>
+              </div>
+              <div class="endcard" aria-hidden="true">
+                <small>Puzzleware</small>
+                <p class="loop-end" aria-hidden="true">12 pieces.<br>47 garments.</p>
+              </div>
+              <button type="button" class="doll" id="doll" aria-label="Dress the mannequin" aria-describedby="hint"></button>
+            </div>
+            <div class="sketch-lines" aria-hidden="true">
+              <svg viewBox="0 0 440 550" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                <path class="waist-link" d="M92 159 C90 230 114 229 166 232 M156 226l11 6-12 5"/>
+                <path class="sleeve-link" d="M347 139 Q338 170 288 151 M299 149l-12 2 7 9"/>
+                <path class="midi-link" d="M335 385 Q299 375 278 326 M276 340l1-15 12 10"/>
+              </svg>
+            </div>
+            <div class="tools" hidden><button class="reverse">Reverse top</button><button class="undo" aria-label="Undo the last change">Undo</button><button class="reset">Reset</button></div>
+            <span class="visually-hidden" role="status" id="paper-status"></span>
+            <figcaption class="control">
+              <span class="loop-label visually-hidden" id="loop-label">Tee + mini</span>
+              <button type="button" class="loop-toggle" hidden aria-controls="hero-loop">Pause</button>
+              <span class="loop-count scene" aria-hidden="true">1 / 9</span>
+            </figcaption>
+          </figure>
+          <div class="rail" role="group" aria-label="Paper clothes">
+            <button type="button" class="piece waist" data-part="waist" aria-pressed="false">
+              <span class="actual" aria-hidden="true">
+                <img draggable="false" alt="" width="480" height="322" src="media/hero/stills/flat/n-waistcoat-480.webp">
+                <i class="hinge h1"></i><i class="hinge h2"></i><i class="hinge h3"></i><i class="hinge h4"></i>
+              </span>
+              <span class="name">Waistcoat</span>
+            </button>
+            <button type="button" class="piece sleeve" data-part="sleeve" aria-pressed="false">
+              <span class="actual" aria-hidden="true">
+                <img draggable="false" alt="" width="480" height="322" src="media/hero/stills/flat/n-sleeves-480.webp">
+                <i class="hinge h1"></i><i class="hinge h2"></i><i class="hinge h3"></i><i class="hinge h4"></i>
+              </span>
+              <span class="name">Sleeves</span>
+            </button>
+            <button type="button" class="piece midi" data-part="midi" aria-pressed="false">
+              <span class="actual" aria-hidden="true">
+                <img draggable="false" alt="" width="480" height="322" src="media/hero/stills/flat/n-midi-480.webp">
+                <i class="hinge h1"></i><i class="hinge h2"></i><i class="hinge h3"></i><i class="hinge h4"></i>
+              </span>
+              <span class="name">Midi length</span>
+            </button>
+            <button type="button" class="piece legs" data-part="legs" aria-pressed="false">
+              <span class="actual" aria-hidden="true">
+                <img draggable="false" alt="" width="480" height="322" src="media/hero/stills/flat/n-wide-480.webp">
+                <i class="hinge h1"></i><i class="hinge h2"></i><i class="hinge h3"></i><i class="hinge h4"></i>
+              </span>
+              <span class="name">Wide legs</span>
+            </button>
           </div>
-          <figcaption class="loop-bar"><span class="loop-label" id="loop-label">Tee + mini</span><span class="loop-count" aria-hidden="true">1 / 9</span><button type="button" class="loop-toggle linklike" hidden aria-controls="hero-loop">Pause</button></figcaption>
-        </figure>
-        <div class="home-copy">
-          <p class="home-eyebrow">An open agentic website</p>
+        </div>
+        <div class="print">
+          <div class="sketch">Puzzleware<svg viewBox="0 0 220 21" preserveAspectRatio="none" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" d="M3 16Q70 2 216 12Q118 7 39 17"/></svg></div>
           <h1 id="hero-h" data-view-heading>12 pieces. 47 garments.</h1>
-          <p class="home-line">Build your clothes by asking. The assistant runs in your browser on the AI model and key you choose. It changes the outfit on this page, works out the cloth and, with your OK, asks a second agentic site for fabric.</p>
-          <ul class="home-ideas" aria-label="What makes it agentic">
-            <li>Runs in your browser</li><li>Your model, your key</li><li>Talks to a second site</li><li>Asks before it acts</li>
-          </ul>
+          <p class="home-line">Build your clothes by asking. The agents can change a look, plan the cut and find fabric.</p>
           <div class="hero-actions">
+            <button type="button" class="ticket" data-ux-ask aria-controls="assistant"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" class="bot" shape-rendering="crispEdges"><path fill-rule="evenodd" d="M10 1h5v2h-1v3h6v2h2v3h2v6h-2v3h-2v2H4v-2H2v-3H0v-6h2V8h2V6h8V3h-2ZM5 9v10h14V9ZM8 12h2v3H8zm6 0h2v3h-2z"/><path d="M10 16h4v1h-4z"/></svg> Ask the studio <svg class="arr" viewBox="0 0 40 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M0 12h38m-11-11 11 11-11 11"/></svg></button>
             <a class="btn primary home-sample" href="?sample=capsule#create">Try the sample</a>
-            <a class="btn ghost home-all" href="#agents">What the agents do</a>
           </div>
+          <p id="hint">Tap or drag a cut-out to dress the mannequin.</p>
         </div>
       </section>
 
-      <section class="home-agents wrap" id="agents" aria-labelledby="agents-h">
+      <section class="paper-story" id="story" aria-labelledby="storytitle">
+        <div class="photo" role="img" aria-label="A hand lifts the hem of an oxblood top to show how its brass snap fastens to the skirt."></div>
+        <div class="chapter">
+          <h2 id="storytitle">From paper tabs<br>to press studs.</h2>
+          <p>In kindergarten in the ’90s, I used to dress paper dolls by folding little tabs over their shoulders.</p>
+          <p>In 2020, I wondered what it would be like to get dressed that way myself.</p>
+          <p>That’s how Puzzleware started. A top snaps onto a skirt at the waist. Sleeves and extra lengths zip on and off.</p>
+          <a href="#how">See how the pieces fit <svg class="arr" viewBox="0 0 40 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M0 12h38m-11-11 11 11-11 11"/></svg></a>
+          <a class="btn ghost home-all" href="#agents">What the agents do</a>
+        </div>
+      </section>
+      <section class="paper-makers" id="agents" aria-labelledby="makers">
+        <div class="makers-copy">
+          <h2 id="makers">Meet the makers.</h2>
+          <p>Watch a sample here, then ask for a change. You’ll see the agents at work beside your own 3D mannequin.</p>
+          <button type="button" class="ticket" data-ux-ask aria-controls="assistant"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" class="bot" shape-rendering="crispEdges"><path fill-rule="evenodd" d="M10 1h5v2h-1v3h6v2h2v3h2v6h-2v3h-2v2H4v-2H2v-3H0v-6h2V8h2V6h8V3h-2ZM5 9v10h14V9ZM8 12h2v3H8zm6 0h2v3h-2z"/><path d="M10 16h4v1h-4z"/></svg> Ask the studio <svg class="arr" viewBox="0 0 40 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M0 12h38m-11-11 11 11-11 11"/></svg></button>
+        </div>
+        <div class="animated" role="group" aria-label="Sample request animation">
+          <div class="page">
+           <canvas width="192" height="88" id="room" aria-label="Pixel workshop with a stylist, pattern cutter and fabric shopkeeper"></canvas>
+           <div class="legends"><button data-agent="stylist">The stylist</button><button data-agent="cutter">The cutter</button><button data-agent="shop">The shopkeeper</button></div>
+          </div>
+          <div class="show"><button class="toggle" id="playroom"><i></i><span>Pause demo</span></button><span class="task">The stylist is dressing the mannequin.</span></div>
+        </div>
+      </section>
+
+      <section class="home-agents wrap" aria-labelledby="agents-h">
         <div class="home-head">
+          <p class="home-eyebrow">An open agentic website</p>
           <h2 id="agents-h">What the agents do</h2>
           <p>SZUGAR Studio follows the Open Agentic Web specification. Its agents are described in a public JSON file and run in your browser, so the site pays for no AI and never holds your key. Open Ask to watch them at work in the workshop.</p>
         </div>
@@ -117,7 +212,8 @@
           <li><h3 class="agent-step-h"><span class="frame-n">5</span> Nothing goes to waste</h3><p>The cutting room lays out every piece and measures what is left. Ask &ldquo;What can I make from the leftovers?&rdquo; and it suggests a purse, a scrunchie or a bag that fits the offcuts; smaller scraps go to The Remnant Room&rsquo;s charity sewing groups.</p></li>
         </ol>
         <div class="agents-actions">
-          <button type="button" class="btn primary agents-ask" data-ux-ask aria-controls="assistant">Ask the assistant</button>
+          <button type="button" class="btn primary agents-ask" data-ux-ask aria-controls="assistant">Ask the studio</button>
+          <a class="home-link" href="#chat">Full-page chat</a>
           <a class="home-link" href="ai.html">Your AI setups</a>
           <a class="home-link" href="agent-manifest.json">Agent manifest</a>
           <a class="home-link" href="szugar_studio.network.json">Agent network (JSON)</a>
@@ -593,13 +689,32 @@
       </section>
     </div>
 
+    <!-- Ask borrows the existing 3D stage so the chat and Create always share one outfit. -->
+    <aside id="live-fitting" aria-labelledby="fitting-h" hidden>
+      <div class="fitting-title">
+        <h2 id="fitting-h">On the mannequin</h2>
+        <p id="fitting-look" aria-live="polite"></p>
+      </div>
+      <div id="fitting-stage"></div>
+      <a id="fitting-edit" href="#create">Edit in Create <span aria-hidden="true">↗</span></a>
+    </aside>
+
     <!-- Ask (mounted by site.js; the page works without it) -->
     <section id="assistant" class="panel wrap ask-panel" aria-labelledby="assistant-heading" data-ux-sheet>
       <button type="button" class="linklike ux-back" hidden>Back to where you were</button>
       <header class="panel-head">
+        <a href="#chat" id="focus-chat">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M1 6V1h5m4 0h5v5M1 10v5h5m4 0h5v-5"/></svg>
+          Full-page chat
+        </a>
+        <div class="chat-return">
+          <button type="button" class="linklike" id="return-fitting"><span aria-hidden="true">←</span> Back to fitting</button>
+          <a href="ai.html">AI setups</a>
+        </div>
         <div>
           <h2 id="assistant-heading">Ask</h2>
           <p>Ask for a change to this look, or about fit and fabric.</p>
+          <p class="chat-garment" aria-live="polite"></p>
         </div>
       </header>
       <details class="more assistant-more">

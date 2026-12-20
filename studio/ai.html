@@ -13,6 +13,8 @@
   <link rel="stylesheet" href="css/base.css">
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="css/ai.css">
+  <link rel="stylesheet" href="css/paper-doll.css">
+  <link rel="stylesheet" href="css/ai-paper.css">
   <script type="module" src="js/ai-setup.js"></script>
 </head>
 <body>
@@ -26,8 +28,12 @@
 
   <main id="main" class="wrap ai-page">
     <h1>Your AI setups</h1>
-    <p class="ai-lead">The studio's assistant runs in your browser on an AI model you choose, with your own key. Keep one setup or several (say Claude for design talk and a free model for quick changes), then pick one here or from the AI menu in the chat.</p>
-    <p class="ai-privacy">Keys are kept in this browser only, on this device. They go from your browser straight to the provider you choose, never to SZUGAR or The Remnant Room. Delete a setup here to forget its key. With no setup, the chat still runs the same agents with a small script on this site that chooses from a few set steps and keeps nothing.</p>
+    <p class="ai-lead">Choose a model to use in the fitting room or in full-page chat. You can switch between saved setups from the chat.</p>
+    <div class="ai-routes">
+      <a class="btn primary" href="./#assistant">Open live fitting</a>
+      <a class="ai-focus" href="./#chat">Full-page chat <span aria-hidden="true">↗</span></a>
+    </div>
+    <p class="ai-privacy">Keys are kept in this browser only, on this device. They go from your browser straight to the provider you choose, never to SZUGAR or The Remnant Room. Delete a saved setup here to remove it from the list. You can also try the sample requests without a key.</p>
 
     <section class="ai-block" aria-labelledby="ai-saved-h">
       <h2 id="ai-saved-h">Saved setups</h2>

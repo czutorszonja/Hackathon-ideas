@@ -96,7 +96,7 @@ test("the no-key walkthrough's steps play as jobs, one after another", () => {
   assert.deepEqual(plan.map((p) => [p.at, p.beat.who, p.beat.act]), [[0, "stylist", "drape"], [900, "stylist", "read"]]);
 });
 
-test("the picture is drawn inside its 192 x 88 canvas in four shades", () => {
+test("the picture is drawn inside its 192 x 88 canvas using the workshop palette", () => {
   const d = new Director({ now: clock().now });
   d.ring("stylist", "shop");
   d.ring("stylist", "cutter");
@@ -257,6 +257,121 @@ test("browser: on a phone a no-key turn runs the real agents and plays in the wo
     const tools = await page.evaluate(() => window.__nsweb.trace.events.filter((e) => e.phase === "start" && e.kind === "tool").map((e) => e.tool));
     assert.ok(tools.includes("website_change_outfit"), `the real tools ran: ${tools}`);
     await page.waitForFunction(() => /^(Assistant|Done)/.test(document.querySelector("#workshop .workshop__line").textContent), null, { timeout: 10000 });
+  } finally {
+    await page.close();
+  }
+});
+
+test("Home: fitting the paper doll stops the film and Ask opens the real workshop", { skip, timeout: 90000 }, async () => {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  try {
+    await page.goto(BASE + "#home");
+    await page.waitForSelector("#doll[aria-label^='Dress this look']");
+    await page.waitForSelector("#frames .loop-frame:nth-child(2).is-on");
+    await page.click(".rail .midi");
+    assert.equal(await page.textContent("#hero-loop .loop-toggle"), "Play film");
+    await page.waitForSelector("#hero-loop.fitting #manual img");
+    assert.equal(await page.getAttribute(".rail .midi", "aria-pressed"), "true");
+    assert.equal(await page.isVisible("#frames"), false);
+    await page.click(".paper-table .undo");
+    assert.equal(await page.getAttribute(".rail .midi", "aria-pressed"), "false");
+    await page.click("#hero-loop .loop-toggle");
+    assert.equal(await page.isVisible("#frames"), true);
+    await page.click(".hero-actions [data-ux-ask]");
+    await page.waitForSelector("#assistant[data-open] #workshop canvas");
+    await page.fill("#ns-input", "Make it a midi");
+    await page.click("#ns-send");
+    await page.waitForFunction(() => window.__nsweb.trace.events.some((e) => e.phase === "start" && e.tool === "website_change_outfit"));
+    assert.deepEqual(errors, []);
+  } finally {
+    await page.close();
+  }
+});
+
+test("Home: motion is optional and a phone can reach Ask without scrolling", { skip, timeout: 60000 }, async () => {
+  const page = await browser.newPage({ viewport: { width: 360, height: 740 }, isMobile: true, hasTouch: true, reducedMotion: "reduce" });
+  try {
+    await page.goto(BASE + "#home");
+    await page.waitForSelector("#doll[aria-label^='Dress this look']");
+    assert.equal(await page.textContent("#hero-loop .loop-toggle"), "Play film");
+    assert.equal(await page.textContent("#playroom span"), "Play demo");
+    const box = await page.locator("#ask-open").boundingBox();
+    assert.ok(box && box.x >= 0 && box.x + box.width <= 360 && box.y + box.height <= 64);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+    await page.tap(".rail .waist");
+    assert.equal(await page.getAttribute("#manual img", "src"), "media/paper/camel-mini.webp");
+    await page.tap(".paper-table .reverse");
+    assert.equal(await page.getAttribute("#manual img", "src"), "media/paper/wine-mini.webp");
+    await page.tap("#ask-open");
+    await page.waitForSelector("#assistant[data-open] #workshop canvas");
+    for (const selector of ["#ns-input", "#ns-send"]) {
+      const field = await page.locator(selector).boundingBox();
+      assert.ok(field && field.y >= 0 && field.y + field.height <= 740, selector + " is in view");
+    }
+  } finally {
+    await page.close();
+  }
+});
+
+test("Ask: keep the live outfit, conversation and draft in full-page chat and back in Create", { skip, timeout: 120000 }, async () => {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" });
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  try {
+    await page.goto(BASE + "#home");
+    await page.waitForSelector("#doll[aria-label^='Dress this look']");
+    await page.click(".rail .sleeve");
+    await page.click("#ask-open");
+    await page.waitForSelector("#live-fitting #stage");
+    await page.waitForFunction(() => /Long-sleeve top \+ mini/.test(document.querySelector("#fitting-look").textContent));
+    const stage = await page.locator("#stage").elementHandle();
+    const chat = await page.locator("#ns-input").elementHandle();
+    await page.fill("#ns-input", "Make it a midi");
+    await page.click("#ns-send");
+    await page.waitForFunction(() => /midi skirt/i.test(document.querySelector("#fitting-look").textContent));
+    await page.waitForFunction(() => /zipped on/i.test(document.querySelector("#ns-msgs .ns-msg.bot:last-child")?.textContent || ""));
+    const draft = "Which fabric would work best?";
+    await page.fill("#ns-input", draft);
+    await page.click("#focus-chat");
+    await page.waitForSelector("html[data-current-view='chat'] #return-fitting");
+    assert.equal(await page.isVisible("#live-fitting"), false);
+    assert.equal(await page.isVisible("#workshop"), false);
+    assert.match(await page.textContent(".chat-garment"), /midi skirt/i);
+    assert.equal(await page.inputValue("#ns-input"), draft);
+    await page.click("#return-fitting");
+    await page.waitForSelector("#live-fitting #stage");
+    assert.ok(await chat.evaluate((el) => el === document.getElementById("ns-input")));
+    assert.match(await page.textContent("#ns-msgs"), /Make it a midi/);
+    assert.equal(await page.inputValue("#ns-input"), draft);
+    await page.click("#fitting-edit");
+    await page.waitForSelector("#create #stage");
+    assert.ok(await stage.evaluate((el) => el === document.querySelector("#create #stage")));
+    assert.ok(await page.evaluate(async () => (await import("./js/app.js")).App.page.modules.some((m) => m.uid === "n-midi")));
+    assert.deepEqual(errors, []);
+  } finally {
+    await page.close();
+  }
+});
+
+test("AI setups link straight to full-page chat or the live fitting", { skip, timeout: 90000 }, async () => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, reducedMotion: "reduce" });
+  try {
+    await page.goto(BASE + "ai.html");
+    await page.click('.ai-routes a[href="./#chat"]');
+    await page.waitForSelector("#assistant[data-open] #ns-input");
+    assert.equal(await page.isVisible("#live-fitting"), false);
+    await page.click("#return-fitting");
+    await page.waitForSelector("#live-fitting #stage");
+    await page.goto(BASE + "ai.html");
+    await page.click('.ai-routes a[href="./#assistant"]');
+    await page.waitForSelector("#live-fitting #stage");
+    await page.click("#focus-chat");
+    await page.waitForSelector("#return-fitting");
+    await page.goBack();
+    await page.waitForSelector("#live-fitting #stage");
+    assert.equal(await page.locator("#agent-app").count(), 1);
   } finally {
     await page.close();
   }
