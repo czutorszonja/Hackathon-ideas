@@ -33,6 +33,12 @@ The ten panels and ten pairs of legs are the detachable parts of existing design
 coloured diagrams show what changes. **Panel only** and **Legs only** keep the current
 base and use the same demo licence as the full set. Studio checks the join before fitting.
 
+Panels and legs start in the outward fabric of the mini or shorts when it is a Remnant
+Room cloth. Choose **Original** for the maker’s sample, or pick another swatch. On the
+mannequin, open **Change colour** and choose the piece to recolour. Try “Make just the
+panel purple” and “Match the panel to my mini” in Ask. The reverse keeps its own colour.
+The diagrams and mannequin show the fitting. The catalogue photos keep the original styling.
+
 1. Open **Ask** and type “Browse the collective for purple Gothic pieces with a modern metallic edge”.
    Alternatively, open **Marketplace**, choose a style example, click **Ask the studio** and send.
 2. Say “Try the first one” and then “Try the second one”. The Vesper bishop sleeves stay on

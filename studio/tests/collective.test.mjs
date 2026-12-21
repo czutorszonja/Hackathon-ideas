@@ -7,11 +7,27 @@ import { resolveCut } from "../js/design-spec.js";
 import { StudioPage } from "../js/app.js";
 import { SiteActions } from "../site-actions.js";
 import { matchBrief, pieces, choices, tryPiece, forgetMatches } from "../js/collective.js";
+import { recolour, wornCloth } from "../js/swatches.js";
+import { scriptedStep } from "../fallback/script-model.mjs";
 
 function sample(wear) {
   const page = new StudioPage();
   assert.equal(page.loadSample("capsule", {wear}).ok, true);
   return page;
+}
+
+function ask(page,content) {
+  const api=SiteActions.tools(page);
+  const tools=["get_studio_state","set_cloth","change_outfit"].map(name=>({type:"function",function:{name:"website_"+name}}));
+  const messages=[{role:"user",content}];
+  for (let i=0;i<8;i++) {
+    const step=scriptedStep({messages,tools});
+    if (!step.toolCalls) return step.content;
+    const {name,arguments:args}=step.toolCalls[0].function;
+    const result=api[name.slice("website_".length)].execute(JSON.parse(args));
+    messages.push({role:"tool",name,content:JSON.stringify(result)});
+  }
+  assert.fail("Unfinished fitting");
 }
 
 test("a style brief can cross labels, match a single garment type and flag unavailable trims", () => {
@@ -132,6 +148,66 @@ test("Ask fits and swaps the panel or both legs without substituting a new base"
     assert.ok(tools.change_outfit.execute({do:"undo"}).ok);
     assert.deepEqual(page.modules,after);
   }
+});
+
+test("Opera and Ledger default to the exact cloth on the mini and allow a deliberate contrast", () => {
+  const page=sample();
+  const base=structuredClone(page.modules);
+  const shade=()=>wornCloth(page,page.modules.at(-1)).key;
+  for (const id of ["opera-zip","ledger-zip"]) {
+    assert.ok(tryPiece(page,id).ok);
+    assert.equal(shade(),"wool-crepe/ink");
+    const before=structuredClone(page.modules);
+    assert.match(ask(page,"Make just the panel purple"),/Plum/);
+    assert.equal(shade(),"ponte-roma/plum");
+    assert.deepEqual(page.modules.slice(0,2),base);
+    assert.deepEqual(page.modules.at(-1).cut,before.at(-1).cut);
+    assert.deepEqual(page.modules.at(-1).faces.side2,before.at(-1).faces.side2);
+    assert.match(ask(page,"Match the panel to my mini"),/Ink/);
+    assert.equal(shade(),"wool-crepe/ink");
+    assert.ok(page.assemble({do:"undo"}).ok);
+    assert.equal(shade(),"ponte-roma/plum");
+    assert.ok(page.assemble({do:"undo"}).ok);
+    assert.deepEqual(page.modules,before);
+  }
+});
+
+test("swatches use the outward face on a reversed mini or shorts, preserving the other face", () => {
+  for (const [uid,id] of [["n-mini","opera-zip"],["n-shorts","halo-zip"]]) {
+    const page=sample([{uid:"n-tee"},{uid,face:"side2"}]);
+    const original=structuredClone(page.modules);
+    assert.ok(tryPiece(page,id).ok);
+    assert.equal(wornCloth(page,page.modules[2]).key,"wool-crepe/camel");
+    assert.ok(recolour(page,uid,"cotton-velvet/emerald").ok);
+    assert.equal(wornCloth(page,page.modules[1]).key,"cotton-velvet/emerald");
+    assert.deepEqual(page.modules[1].faces.side1,original[1].faces.side1);
+    assert.equal(wornCloth(page,page.modules[2]).key,"wool-crepe/camel");
+    const version=page.version;
+    assert.equal(recolour(page,uid,"unknown/emerald").ok,false);
+    assert.equal(page.version,version);
+    assert.ok(page.assemble({do:"undo"}).ok);
+    assert.deepEqual(page.modules.slice(0,2),original);
+  }
+});
+
+test("a requested swatch wins over the base at search time or when trying a result", () => {
+  const page=sample();
+  const api=SiteActions.tools(page);
+  const brief="Keep my mini and show me a purple flared skirt panel";
+  const {matches}=api.get_studio_state.execute({browse:brief});
+  assert.equal(matches[0].swatch,"ponte-roma/plum");
+  assert.match(ask(page,"Try the first one in emerald"),/Emerald/);
+  assert.equal(wornCloth(page,page.modules.at(-1)).key,"cotton-velvet/emerald");
+  assert.equal(wornCloth(page,page.modules[1]).key,"wool-crepe/ink");
+});
+
+test("a panel matches the mini at fitting time even if it changed after the search", () => {
+  const page=sample();
+  assert.match(ask(page,"Show me a knee-length pencil panel"),/Ink wool crepe/);
+  assert.match(ask(page,"Make the mini plum"),/Plum/);
+  assert.match(ask(page,"Try the first one"),/Ledger pencil panel.*Plum/);
+  assert.deepEqual(page.modules.map(m=>wornCloth(page,m).key),
+    ["wool-crepe/pearl","ponte-roma/plum","ponte-roma/plum"]);
 });
 
 test("there is one listing per pattern, also when a set is tried one part at a time", () => {

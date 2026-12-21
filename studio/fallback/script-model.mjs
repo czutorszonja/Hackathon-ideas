@@ -9,6 +9,8 @@
 // It reads only the request it is given and keeps nothing. With a visitor's own key the runtime
 // never calls it (the key goes to the provider at llm_router.byok_router).
 
+import { asFace, cloth, findColour, requestedColour } from "../js/swatches.js";
+
 export const MODEL = "szugar-no-key-script";
 
 export const NOTE = "(No AI key, so a small script on this site chose these steps. Add your own key in Your AI setups and ask anything in your own words.)";
@@ -124,6 +126,47 @@ function clothLines(fabric) {
   return `${lines.join("; ")}. In all ${fabric.totalMetres} m at ${fabric.widthCm} cm wide, about £${fabric.totalPriceGBP}.`;
 }
 
+// A colour request concerns a piece already on the figure. Read its current index
+// and outward face each turn. The studio, not the script, owns the outfit.
+function colourTurn(t,results,state) {
+  const match=/\b(match|same colou?r as)\b/.test(t);
+  const colour=requestedColour(t);
+  if (match && !/\b(panel|legs?|sleeves?|base|top|mini|shorts|colou?r|it|them|this)\b/.test(t)) return null;
+  if ((!match && !colour) || !/^(?:please |can you |could you )*(make|change|match|recolou?r|turn|set|dye|colou?r)\b/.test(t) ||
+      /\b(not|don.t|instead of|find|browse|recommend|show me|undo|reverse|unzip)\b/.test(t)) return null;
+  const edits=results.filter(r=>r.name==="website_set_cloth");
+  if (!state) return results.length ? reply("I couldn't read the outfit.") : call("website_get_studio_state");
+  const pieces=state.outfit.modules || [];
+  const target=t.split(/\b(?:to match|match my|same colou?r as|to (?:the|my) )\b/)[0];
+  const kinds = /\b(panel|extension|length)\b/.test(target) ? ["skirt-length"] :
+    /\blegs?\b/.test(target) ? ["trouser-leg"] :
+    /\bsleeves?\b/.test(target) ? ["sleeve"] :
+    /\b(top|bodice|shirt|blouse)\b/.test(target) ? ["bodice"] :
+    /\b(mini|shorts|base)\b/.test(target) ? ["skirt-base","shorts-base"] :
+    /\bskirt\b/.test(target) ? ["skirt-base","skirt-length"] :
+    /\b(trousers|pants|jeans)\b/.test(target) ? ["shorts-base","trouser-leg"] : null;
+  const named=pieces.find(m=>m.name && t.includes(m.name.toLowerCase()));
+  const recent=pieces.filter(m=>m.uid?.startsWith("mk-")).at(-1);
+  const chosen=/\b(entire outfit|whole outfit|everything)\b/.test(t) ? pieces :
+    kinds ? pieces.filter(m=>kinds.includes(m.kind)) : [named || recent || pieces.at(-1)].filter(Boolean);
+  if (!chosen.length) return reply("I can't see that piece on the mannequin. Try it on first.");
+  if (edits.some(failed)) return reply(said(edits.at(-1)));
+  const visible=m=>m?.cloth?.[m.faceOut || "side1"];
+  const key=m=>visible(m)?.fabric+"/"+visible(m)?.colour;
+  if (edits.length>=chosen.length) {
+    const list=chosen.map(m=>m.name).join(" and ");
+    const first=chosen[0], shade=cloth(key(first))?.name || first.faces?.[first.faceOut || "side1"];
+    return reply(list+" · "+(shade || "Colour updated")+". "+(edits.at(-1).data?.onRequest || "The cut stays the same.")+" (Demo fitting.)");
+  }
+  const piece=chosen[edits.length];
+  const base=pieces.find(m=>m.kind===(piece.kind==="sleeve" ? "bodice" : piece.kind==="trouser-leg" ? "shorts-base" : "skirt-base"));
+  const ref = match && /\b(?:to|as|match) (my |the )?(?:top|blouse)\b/.test(t) ? pieces.find(m=>m.kind==="bodice") : base;
+  const f=findColour(colour,[key(base),key(piece)]);
+  const source=match ? visible(ref) : f;
+  if (!source || (match && ref===piece)) return reply("Choose a piece and a colour beside the mannequin.");
+  return call("website_set_cloth",{index:piece.index,[piece.faceOut || "side1"]:asFace(source)});
+}
+
 function front(text, results) {
   const t = text.toLowerCase();
   const { state, assembly } = latest(results);
@@ -137,17 +180,23 @@ function front(text, results) {
       matches.length && !blocked ? "Pick a piece or say “try the first one”. Cloth from The Remnant Room." : "",
       "Demo search · no AI key used."].filter(Boolean).join("\n\n"));
   }
-  const which = /^(?:please )?(?:try(?: on)?|wear|put on|fit) (?:the |number |option |match )*(first|second|third|one|two|three|[123])(?: one| on| please| piece| match| option)*[.!?]*$/i.exec(t.trim());
-  const named = /^(?:please )?(?:try(?: on)?|fit) (?:the )?(.{2,60}?)(?: please)?[.!?]*$/i.exec(t.trim());
+  const tint = /^(.*) in ([a-z -]+?)(?: please)?[.!?]*$/.exec(t.trim());
+  const swatch = tint && findColour(requestedColour(tint[2]));
+  const request = swatch ? tint[1] : t.trim();
+  const fit = piece=>call("website_change_outfit", {do:"try",piece,...(swatch ? {with:swatch.key} : {})});
+  const which = /^(?:please )?(?:try(?: on)?|wear|put on|fit) (?:the |number |option |match )*(first|second|third|one|two|three|[123])(?: one| on| please| piece| match| option)*[.!?]*$/i.exec(request);
+  const named = /^(?:please )?(?:try(?: on)?|fit) (?:the )?(.{2,60}?)(?: please)?[.!?]*$/i.exec(request);
   if (named && !which && !/^(the )?(sample|look|long sleeves|shorts|mini|trousers|wide legs)$/.test(named[1])) {
     if (last) return reply(said(last)+" (Demo fitting.)");
-    return call("website_change_outfit", {do:"try",piece:named[1]});
+    return fit(named[1]);
   }
   if (which) {
     if (last) return reply(said(last)+" (Demo fitting.)");
     const number = {first:1,second:2,third:3,one:1,two:2,three:3}[which[1]] || which[1];
-    return call("website_change_outfit", {do:"try",piece:String(number)});
+    return fit(String(number));
   }
+  const edit = colourTurn(t,results,state);
+  if (edit) return edit;
   const exploring = /\b(browse|marketplace|collective|cosplay|gothic|goth|baroque|victorian|metallic|rococo|1800s|pipacs|kavics|streetwear|cottagecore|motorsport|racing|folk|poppy|poppies|bridal|balletcore|techwear|tartan|sporty|punk|gingham|disco|boho)\b/.test(t)
     || /\b(show|find|suggest|search|recommend|keep|what|looking for)\b/.test(t) && /\b(panels?|legs?|skirt lengths?|extensions?|zips? (to|onto)|mini|shorts|base)\b/.test(t)
     || /\b(find|looking for|recommend|show me|suggest|search|match)\b/.test(t) && /\b(designs?|styles?|sleeves?|tops?|blouses?|pieces?|skirts?|trousers|jeans|pants|shorts|makers?|labels?|designers?|collection|looks?|necklines?|clothes|outfits?|dresses?)\b/.test(t);

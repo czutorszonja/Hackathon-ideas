@@ -1,6 +1,7 @@
 // Fictional makers, real SZUGAR pattern specifications. A listing contains a cut and
 // cloth, never the seller's measurements, photo references, scan, prompt or credentials.
-import { FABRIC_OPTIONS } from "./fabric-options.js";
+import { asFace, cloth, fabrics, findColour, requestedColour, wornCloth } from "./swatches.js";
+export { fabrics } from "./swatches.js";
 import { baseOf, slotOf } from "./assembly.js";
 import { editions } from "./editions.js";
 
@@ -81,10 +82,10 @@ export function lookup(id, items = catalogue()) {
 }
 export const moduleId = (item,index=0) => item.set ? "mk-"+item.set.id+"-1" : "mk-"+item.id+"-"+index;
 
-export const fabrics = FABRIC_OPTIONS.flatMap(f => f.colours.map(c => ({ key:f.id+"/"+c.id, fabric:f.id, colour:c.id,
-  name:f.name.startsWith(c.name+" ") ? f.name : c.name+" "+f.name.toLowerCase(),
-  hex:c.hex, stock:c.stockMetres, price:f.pricePerMetre, width:f.widthCm })));
-const cloth = key => fabrics.find(f => f.key === key);
+export function matchingCloth(page,kind) {
+  const base=baseOf(kind);
+  return base && page ? wornCloth(page,page.modules.find(m=>m.kind===base)) : null;
+}
 export function choices(item) {
   const kind = item.parts[0].kind;
   const fav = kind === "sleeve" ? ["silk-crepe-de-chine/ivory","ponte-roma/plum","viscose-challis/black"] :
@@ -180,16 +181,26 @@ export function matchBrief(text, items = catalogue()) {
 
 // A colour or material named in the brief can be made up on another designer’s cut.
 // With a mixed palette keep the individual looks, so complementary pieces stay distinct.
-export function suggestedCloth(item, brief) {
-  const palette = terms(brief).filter(w=>["purple","metallic","black","pink","ivory","indigo","sage","silk","denim","velvet","cotton","ripstop","linen","wool","viscose"].includes(w));
-  if (!palette.length || (palette.includes("purple") && palette.includes("metallic"))) return item.fabric;
+export function suggestedCloth(item, brief="", page=null) {
+  const kind=item.parts[0].kind;
+  const base=matchingCloth(page,kind);
+  const request=brief.replace(/\bkeep(?:ing)? (?:my |the )?(?:\w+ )?(?:mini|shorts|base)\b/gi,"");
+  const name=requestedColour(request);
+  const palette = terms(request).filter(w=>["purple","metallic","silk","denim","velvet","cotton","ripstop","linen","wool","viscose"].includes(w));
+  if (palette.includes("purple") && palette.includes("metallic")) return item.fabric;
+  if (base && /\b(match (?:my |the )?(mini|top|base|shorts)|same colou?r)\b/i.test(request)) return base.key;
+  if (!palette.length && !name && base && kind!=="sleeve" && !/\b(contrast|original|maker.s)\b/i.test(request)) return base.key;
+  if (!palette.length && !name) return item.fabric;
   const order = [...new Set([...choices(item), ...fabrics])];
-  const candidate = order.find(f=>{
+  const candidates = order.filter(f=>{
     if (!f.stock) return false;
     const available = terms(f.name);
-    return palette.every(w => available.includes(w) || (w==="metallic" && f.key==="nylon-ripstop/ice") || (w==="pink" && f.colour==="blush"));
+    return palette.every(w => available.includes(w) || (w==="metallic" && f.key==="nylon-ripstop/ice"));
   });
-  return candidate?.key || item.fabric;
+  if (!name) return candidates[0]?.key || item.fabric;
+  const preferred = [base?.key,item.fabric,...(palette.length ? candidates.map(f=>f.key) : [])]
+    .filter(key=>candidates.some(f=>f.key===key));
+  return findColour(name,preferred)?.key || item.fabric;
 }
 const recent = new WeakMap();
 export function forgetMatches(page) { recent.delete(page); }
@@ -210,14 +221,14 @@ export function browse(page, query) {
     "I can keep your "+baseName(page,base)+" and change just the "+(zip==="skirt-length"?"skirt panel.":"trouser legs.") :
     zip==="skirt-length" ? "These panels need a skirt base. Fit a mini first." : "These legs need a shorts base. Fit shorts first.") : "";
   const matches = ranked.slice(0,3).map(({item,hits}) => {
-    const swatch = suggestedCloth(item,query);
+    const swatch = suggestedCloth(item,query,page);
     const f = cloth(swatch);
     const check = compatibility(page,item);
     return {id:item.id, name:item.name, maker:item.maker, group:item.group, matched:hits, join:joinText(item), swatch,
       setName:item.set?.name, partOnly:zip || undefined,
       finishingExtra:item.finishing || undefined, fits:check.ok, reason:check.reason, patternGBP:item.price, cloth:f ? f.name+" (£"+f.price+"/m)" : "Custom cloth"};
   });
-  recent.set(page,matches);
+  recent.set(page,{matches,query});
   const answer = {matches, note, plan, source:"Demo pattern licences. Cloth from The Remnant Room catalogue. Check available metres before ordering."};
   if (typeof window !== "undefined" && window.dispatchEvent && typeof CustomEvent !== "undefined") window.dispatchEvent(new CustomEvent("szugar:matches",{detail:{...answer,query}}));
   return answer;
@@ -235,7 +246,7 @@ export function compatibility(page,item) {
   return page.canAttachHere(first,{replacing:page.modules.find(m=>m.kind===first.kind)?.uid});
 }
 export function tryPiece(page,ref,key) {
-  const hits = recent.get(page) || [];
+  const {matches:hits=[],query} = recent.get(page) || {};
   const hit = /^[123]$/.test(ref) ? hits[Number(ref)-1] :
     hits.find(h=>h.id===ref || h.name.toLowerCase()===String(ref).toLowerCase() ||
       (key===undefined && h.setName && (h.id===ref+"-zip" || h.setName.toLowerCase()===String(ref).toLowerCase())));
@@ -245,13 +256,14 @@ export function tryPiece(page,ref,key) {
   if (!item) return fail("Find a piece in the collective first.");
   const compatible = compatibility(page,item);
   if (!compatible.ok) return fail(compatible.reason);
-  const fabric = cloth(key ?? hit?.swatch ?? item.fabric);
+  // The wearer may have reversed or recoloured the base since the search.
+  const fabric = cloth(key ?? suggestedCloth(item,hit ? query : "",page));
   if (key && !fabric) return fail("Choose a listed fabric and colour.");
   const next = item.parts.map((p,index) => {
     const uid = moduleId(item,index);
     const outward = p.faceOut === "side2" ? "side2" : "side1";
     const faces = {...(p.faces || {side2:{colour:"black"}})};
-    if (fabric) faces[outward] = {fabric:fabric.fabric, colour:fabric.colour};
+    if (fabric) faces[outward] = asFace(fabric);
     return page.checkSavedModule({kind:p.kind, cut:p.cut || {}, drape:p.drape, faces, faceOut:outward,
       name:item.name + (item.parts.length > 1 ? index ? " · extension" : " · base" : ""),
       uid, pieceId:uid, look:page.lookId, origin:"studio", reversible:p.reversible});

@@ -9,6 +9,7 @@
 // estimate_outfit is not registered by the page (it is too big for the request budget); the
 // bridge (bridge/bridge-actions.js) registers it for the partner sites with estimateSchema().
 import { browse, tryPiece } from "./js/collective.js";
+import { recolour } from "./js/swatches.js";
 import { App, presetFaces } from "./js/app.js";
 import { MODULES, KINDS } from "./js/garments/index.js";
 import { SIDE1_PRINTS, PRESETS, FACE_COLOURS, SITE } from "./js/config.js";
@@ -242,8 +243,8 @@ export class SiteActions {
     const extra = (allowed) => Object.keys(args).find((k) => k !== "do" && !allowed.includes(k));
     let bad = null;
     if (what === "try") {
-      bad = extra(["piece"]);
-      if (!bad) return tryPiece(page, piece);
+      bad = extra(["piece", "with"]);
+      if (!bad) return tryPiece(page, piece, other);
     } else if (what === "add") {
       bad = extra(["kind", "options"]);
       if (!bad) return page.addModule({ kind, options: options || {} });
@@ -293,6 +294,13 @@ export class SiteActions {
         if (reset) return page.setFaces(index ?? null, index == null ? presetFaces(page.presets[0]) : null);
         const c = SiteActions.clothFaces(faces, page, index);
         if (!c.ok) return c;
+        const m = Number.isInteger(index) && page.modules[index];
+        const side = m && c.faces[m.faceOut || "side1"];
+        if (m && (m.uid?.startsWith("mk-") || m.origin==="capsule") && Object.keys(c.faces).length===1 &&
+            side?.fabric && side.colour && !("print" in side)) {
+          const change=recolour(page,m.uid,side.fabric+"/"+side.colour);
+          return change.ok ? {...page.getState(),...change} : change;
+        }
         return page.setCloth(index ?? null, c.faces);
       },
     };

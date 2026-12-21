@@ -388,6 +388,11 @@ test("Collective: Ask finds actual designs, fits one and exports that piece as a
     await page.locator(".mk-card").first().click();
     await page.waitForSelector("#mk-wear:enabled");
     assert.equal(await page.innerText("#mk-wear"),"Zip onto my mini");
+    assert.equal(await page.inputValue("#mk-fabric"),"wool-crepe/ink");
+    await page.click('#mk-swatches [aria-label^="Original"]');
+    assert.equal(await page.inputValue("#mk-fabric"),"cotton-velvet/garnet");
+    await page.click('#mk-swatches [aria-label^="Match mini"]');
+    assert.equal(await page.inputValue("#mk-fabric"),"wool-crepe/ink");
     await page.selectOption("#mk-fabric","ponte-roma/plum");
     await page.click("#mk-whole");
     assert.equal(await page.inputValue("#mk-fabric"),"ponte-roma/plum");
@@ -418,6 +423,14 @@ test("Collective: Ask finds actual designs, fits one and exports that piece as a
     await page.fill("#ns-input","Try the first one");
     await page.click("#ns-send");
     await page.waitForFunction(() => document.querySelector("#fitting-look").textContent.includes("Vesper"));
+    await page.click("#fit-colour-open");
+    assert.equal(await page.inputValue("#fit-piece"),"mk-vesper-0");
+    assert.equal(await page.inputValue("#fit-cloth"),"ponte-roma/plum");
+    await page.click('#fit-swatches [data-key="wool-crepe/ink"]');
+    assert.equal(await page.inputValue("#fit-cloth"),"wool-crepe/ink");
+    await page.click("#fit-colour-undo");
+    assert.equal(await page.inputValue("#fit-cloth"),"ponte-roma/plum");
+    await page.click("#fit-colour .fit-colour-head button");
     await page.click('#fitting-links a[href="#make"]');
     await page.waitForSelector("#dl-pdf:enabled");
     const option = page.locator("#pattern-pick option").filter({hasText:"Vesper"}).first();

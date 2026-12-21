@@ -1,8 +1,10 @@
 // One marketplace inside Studio. The same cuts are used by the catalogue, Ask and the stage.
 import { catalogue, choices, compatibility, fabrics, familyOf, forgetMatches, inStyle, joinText,
-  kindNames, listingKey, listings, lookup, makerGroups, matchBrief, moduleId, royalty, styles,
+  kindNames, listingKey, listings, lookup, makerGroups, matchBrief, matchingCloth, moduleId, royalty, styles,
   suggestedCloth, tryPiece, zipOn } from "./collective.js";
 import { zipSketch } from "./zip-sketch.js";
+import { drawSamples, linkFittingColours } from "./colour-picker.js";
+import { wornCloth } from "./swatches.js";
 
 const $ = id => document.getElementById(id);
 const node = (tag, cls, text) => {
@@ -14,12 +16,13 @@ const node = (tag, cls, text) => {
 const money = pennies => "£"+(pennies/100).toFixed(2);
 const saleKey = "szugar.licences.v1";
 const partOf = item => item.parts[0].kind;
-let slot = "all", selected, stage, featured = [];
+let slot = "all", selected, stage, featured = [], featuredBrief = "";
 let model = null;
 async function studio() {
   if (!model) model = import("./app.js").then(async ({App}) => {
     const view = await App.viewReady;
     if (view.fresh && document.documentElement.dataset.currentView === "market") App.page.loadSample("capsule");
+    linkFittingColours(App.page);
     App.page.onChange(() => markWorn(App.page));
     return App.page;
   });
@@ -38,7 +41,7 @@ function persist(key, rows) {
 function picture(item,choice=item.fabric) {
   const box = node("span","mk-image");
   if (item.set) {
-    box.append(zipSketch(item.parts[0],fabrics.find(f=>f.key===choice)?.hex));
+    box.append(zipSketch(item.parts[0],fabrics.find(f=>f.key===choice)?.hex,matchingCloth(stage,partOf(item))?.hex));
   } else if (item.photo) {
     const img = node("img");
     img.alt = "";
@@ -80,6 +83,7 @@ function refresh() {
     .filter(i=>inStyle(i,$("mk-style").value))
     .filter(i=>slot==="all" || slot===familyOf(i));
   const {ranked,note,zip} = matchBrief($("mk-query").value, items);
+  if (zip && !stage) studio().then(page=>{stage=page;refresh();});
   // Keep the visitor’s own uploads first and open with the new edition.
   if (!$("mk-query").value.trim()) {
     const order = item=>item.photo ? 0 : item.sheet ? 1 : 2;
@@ -87,8 +91,8 @@ function refresh() {
   }
   $("mk-total").textContent = ranked.length+" "+(ranked.length===1?"design":"designs");
   const tip = !zip || !ranked.length ? "" : zip==="skirt-length" ?
-    "Keep your mini. The coloured panel zips onto its hem." :
-    "Keep your shorts. The coloured legs zip onto each hem.";
+    "Keep your mini. Match its colour or pick a new shade for the panel." :
+    "Keep your shorts. Match their colour or pick a new shade for the legs.";
   $("mk-note").textContent = [tip,note].filter(Boolean).join(" ");
   $("mk-note").hidden = !note && !tip;
   $("mk-empty").hidden = ranked.length>0;
@@ -96,7 +100,7 @@ function refresh() {
     const card=node("button","mk-card");
     card.type="button";
     const head=node("span","mk-photo");
-    const choice=suggestedCloth(item,$("mk-query").value);
+    const choice=suggestedCloth(item,$("mk-query").value,stage);
     head.append(picture(item,choice),node("span","mk-ticket",item.maker));
     const name=node("span","mk-name");
     name.append(node("strong",null,item.name),node("span",null,"£"+item.price));
@@ -105,7 +109,7 @@ function refresh() {
     const detail=node("span","mk-desc",item.set ? joinText(item) : item.description);
     card.append(head,name,node("span","mk-attr",item.group+" · "+(cloth ? (choice===item.fabric?"":"Try ")+cloth.name : kindNames[partOf(item)])),
       detail,node("span","mk-tags",item.set ? "From "+item.set.name : item.parts.length>1 ? joinText(item) : (hits.length ? hits.slice(0,4) : tags).join("  /  ")));
-    card.addEventListener("click",()=>openPiece(item,choice));
+    card.addEventListener("click",()=>openPiece(item));
     return card;
   });
   $("mk-grid").replaceChildren(...cards);
@@ -123,10 +127,16 @@ function propose(brief) {
   setSlot("all");
 }
 
+let picked=false;
 function swatch() {
   const f=fabrics.find(f=>f.key===$("mk-fabric").value);
   if (selected.set) $("mk-picture").replaceChildren(picture(selected,f?.key));
   $("mk-swatch").style.background=f?.hex || "transparent";
+  drawSamples($("mk-swatches"),partOf(selected),f?.key,selected.fabric,stage,key=>{
+    $("mk-fabric").value=key;
+    picked=true;
+    swatch();
+  });
   $("mk-stock").textContent=f ? "£"+f.price+"/m · "+f.width+" cm wide · "+(f.stock>0?f.stock+" m listed":"On request")+". Check the fitted pattern for the amount needed." : "Use the maker’s original colours.";
 }
 function price() {
@@ -138,8 +148,12 @@ function price() {
   $("mk-buy").disabled=!!sold;
   $("mk-confirm").hidden=true;
 }
-async function openPiece(item,choice=item.fabric) {
+async function openPiece(item,choice,manual=false) {
   selected=item;
+  picked=manual;
+  stage=await studio();
+  if (selected!==item) return;
+  choice ??= suggestedCloth(item,$("mk-query").value,stage);
   const set=item.set || item;
   const skirt=partOf(set)==="skirt-base";
   $("mk-scope").hidden=set.parts.length<2;
@@ -176,8 +190,6 @@ async function openPiece(item,choice=item.fabric) {
   const modal=$("mk-piece");
   if (!modal.open) { modal.showModal(); modal.scrollTop=0; }
   $("mk-wear").disabled=true;
-  stage=await studio();
-  if (selected!==item) return;
   const check=compatibility(stage,item);
   if (item.set && check.ok) {
     const base=stage.modules.find(m=>m.kind===partOf(set));
@@ -188,12 +200,12 @@ async function openPiece(item,choice=item.fabric) {
 }
 
 $("mk-only").addEventListener("click",()=>{
-  if (!selected.set) openPiece(zipOn(selected),$("mk-fabric").value);
+  if (!selected.set) openPiece(zipOn(selected),picked ? $("mk-fabric").value : undefined,picked);
 });
 $("mk-whole").addEventListener("click",()=>{
-  if (selected.set) openPiece(selected.set,$("mk-fabric").value);
+  if (selected.set) openPiece(selected.set,picked ? $("mk-fabric").value : undefined,picked);
 });
-$("mk-fabric").addEventListener("change",swatch);
+$("mk-fabric").addEventListener("change",()=>{picked=true;swatch();});
 $("mk-wear").addEventListener("click",()=>{
   const result=tryPiece(stage,selected.id,$("mk-fabric").value);
   if (!result.ok) { $("mk-msg").textContent=result.reason; return; }
@@ -323,12 +335,18 @@ function markWorn(page) {
   const items=catalogue();
   for (const b of document.querySelectorAll("[data-match]")) {
     const item=lookup(b.dataset.match,items);
-    b.classList.toggle("is-worn",!!item && item.parts.every((_,i)=>worn.has(moduleId(item,i))));
+    const on=!!item && item.parts.every((_,i)=>worn.has(moduleId(item,i)));
+    b.classList.toggle("is-worn",on);
+    if (item?.set) {
+      const current=on && wornCloth(page,page.modules.find(m=>m.uid===moduleId(item)));
+      b.querySelector(".mk-image").replaceWith(picture(item,current?.key || suggestedCloth(item,featuredBrief,page)));
+    }
   }
 }
 function clearMatches(reset=true) {
   if (reset && stage) forgetMatches(stage);
   featured=[];
+  featuredBrief="";
   $("mk-tray")?.remove();
   $("mk-strip")?.remove();
 }
@@ -347,7 +365,10 @@ function renderMatches() {
       b.type="button"; b.dataset.match=item.id;
       b.setAttribute("aria-label","View "+item.name+" by "+item.maker);
       b.append(picture(item,hit.swatch),node("span",null,item.name));
-      b.addEventListener("click",()=>openPiece(item,hit.swatch));
+      b.addEventListener("click",()=>{
+        const current=stage && wornCloth(stage,stage.modules.find(m=>m.uid===moduleId(item)));
+        openPiece(item,current?.key || suggestedCloth(item,featuredBrief,stage));
+      });
       row.append(b);
     }
     const clear=node("button","mk-clear","×");
@@ -360,6 +381,7 @@ function renderMatches() {
 window.addEventListener("szugar:matches",async e=>{
   clearMatches(false);
   featured=e.detail.matches;
+  featuredBrief=e.detail.query;
   propose(e.detail.query.replace(/^browse the collective for /i,""));
   renderMatches();
   markWorn(await studio());

@@ -1,6 +1,6 @@
-// Explanatory flats, not cutting lines. The unfilled part stays on the mannequin.
+// Explanatory flats, not cutting lines. The piece above the zip stays in place.
 // Use the silhouette, length and cloth of the *extension* in both views of Ask.
-export function zipSketch(part, colour="#732038") {
+export function zipSketch(part, colour="#732038", base="#fffaf0") {
   const ns="http://www.w3.org/2000/svg";
   const svg=document.createElementNS(ns,"svg");
   svg.setAttribute("viewBox","0 0 240 240");
@@ -22,7 +22,7 @@ export function zipSketch(part, colour="#732038") {
   const skirt=part.kind==="skirt-length";
   const cut=(skirt ? part.cut.skirt : part.cut.leg) || {};
   const hem=({knee:132,midi:179,cropped:177,ankle:207,maxi:215,floor:220})[cut.length] || 191;
-  const paper="#fffaf0";
+  const paper=base;
   const stitch={"stroke-dasharray":"2 2.5","stroke-opacity":.7};
   if (skirt) {
     path("M78 14 Q120 20 162 14 Q174 41 173 70 H67 Q66 41 78 14Z",paper);

@@ -760,10 +760,24 @@
       </div>
       <div id="fitting-stage"></div>
       <div id="fitting-links">
+        <button type="button" id="fit-colour-open" popovertarget="fit-colour" hidden>
+          <span class="fit-dots" aria-hidden="true"><i></i><i></i><i></i></span>Change colour
+        </button>
         <a id="fitting-edit" href="#create">Edit in Create</a>
         <a href="#market" data-fit-exit>Marketplace</a>
         <a href="#make" data-fit-exit>Pattern PDF</a>
       </div>
+      <section id="fit-colour" popover="auto" aria-labelledby="fit-colour-h">
+        <div class="fit-colour-head">
+          <h3 id="fit-colour-h">Change colour</h3>
+          <button type="button" popovertarget="fit-colour" popovertargetaction="hide" aria-label="Close colours">×</button>
+        </div>
+        <label>Piece on the mannequin<select id="fit-piece"></select></label>
+        <div id="fit-swatches" class="cloth-samples" role="group" aria-label="Colour swatches"></div>
+        <label>Colour and fabric<select id="fit-cloth"></select></label>
+        <p id="fit-colour-status" role="status"></p>
+        <button type="button" id="fit-colour-undo">Undo colour change</button>
+      </section>
     </aside>
 
     <!-- Ask (mounted by site.js; the page works without it) -->
@@ -820,7 +834,8 @@
         <p id="mk-copy"></p>
         <p id="mk-join"></p>
         <p class="mk-caption" id="mk-styling"></p>
-        <label for="mk-fabric">Cloth from The Remnant Room</label>
+        <label for="mk-fabric">Colour and fabric</label>
+        <div id="mk-swatches" class="cloth-samples" role="group" aria-label="Colour swatches"></div>
         <div class="mk-choose"><span id="mk-swatch"></span><select id="mk-fabric"></select></div>
         <p id="mk-stock"></p>
         <div class="mk-ctas">
