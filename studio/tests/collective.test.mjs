@@ -102,6 +102,58 @@ test("a missing sleeve zip or unavailable colour never discards the current look
   assert.equal(page.modules.find(m=>m.kind==="sleeve").faces.side1.colour, "ivory");
 });
 
+test("Ask fits and swaps the panel or both legs without substituting a new base", () => {
+  for (const [base,query,first,second,wrong] of [
+    ["n-mini","Keep my mini and show me a flared skirt panel","opera","ledger","Show me wide trouser legs"],
+    ["n-shorts","Keep my shorts and show me wide trouser legs","halo","jukebox","Show me a velvet skirt length"]
+  ]) {
+    const page=sample([{uid:"n-tee"},{uid:base,face:"side2"}]);
+    const tools=SiteActions.tools(page);
+    const search=browse=>tools.get_studio_state.execute({browse});
+    const fit=piece=>tools.change_outfit.execute({do:"try",piece});
+    const original=structuredClone(page.modules);
+    assert.equal(search("What can I zip onto my base?").matches[0].partOnly,base==="n-mini"?"skirt-length":"trouser-leg");
+    const found=search(query);
+    assert.equal(found.matches[0].id,first+"-zip");
+    assert.equal(found.matches[0].fits,true);
+    assert.deepEqual(page.modules,original);
+    assert.deepEqual(fit("1").changed,["mk-"+first+"-1"]);
+    assert.deepEqual(page.modules.slice(0,2),original);
+    const after=structuredClone(page.modules);
+    const other=search(base==="n-mini" ? "Find a knee-length pencil panel" : "Find denim flared legs");
+    assert.equal(other.matches[0].id,second+"-zip");
+    assert.deepEqual(fit(other.matches[0].id).changed,["mk-"+second+"-1"]);
+    assert.deepEqual(page.modules.slice(0,2),original);
+    assert.ok(page.derived.drafts.every(d=>d.patternStatus==="drafted"));
+    const version=page.version;
+    assert.equal(search(wrong).matches[0].fits,false);
+    assert.equal(fit("1").ok,false);
+    assert.equal(page.version,version);
+    assert.ok(tools.change_outfit.execute({do:"undo"}).ok);
+    assert.deepEqual(page.modules,after);
+  }
+});
+
+test("there is one listing per pattern, also when a set is tried one part at a time", () => {
+  const page=sample();
+  for (const brief of ["Skirt panels","Zip-on legs"]) {
+    const {ranked}=matchBrief(brief);
+    assert.equal(ranked.length,10);
+    for (const {item} of ranked) {
+      assert.deepEqual(item.parts,[item.set.parts[1]]);
+      assert.equal(item.price,item.set.price);
+    }
+  }
+  assert.ok(tryPiece(page,"opera").ok);
+  assert.ok(tryPiece(page,"ledger-zip").ok);
+  assert.deepEqual(page.modules.map(m=>m.uid),["n-tee","mk-opera-0","mk-ledger-1"]);
+  assert.ok(tryPiece(page,"opera-zip").ok);
+  assert.ok(tryPiece(page,"ledger").ok);
+  const ids=[...page.modules,...page.available].map(m=>m.uid);
+  assert.equal(new Set(ids).size,ids.length);
+  assert.deepEqual(page.modules.map(m=>m.uid),["n-tee","mk-ledger-0","mk-ledger-1"]);
+});
+
 test("each plate has a supplier swatch and drafts into a pattern on the buyer’s Studio page", () => {
   const page = sample();
   assert.equal(pieces.length,59);

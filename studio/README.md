@@ -25,6 +25,14 @@ Try a mix of two makers. Filter **Sleeves → Folk & western → Independent mak
 Poppy field sleeves. Ask “Find me a red motorsport top” and choose Gridline’s Apex racing top.
 The sleeves stay attached when you swap the top.
 
+To keep a base you already wear, start with the capsule mini. Ask “Keep my mini and show me
+a flared skirt panel”, then “Try the first one”. Ask “Show me a knee-length pencil panel”
+and try the first match again. The same mini stays on. Use **Undo** to go back one panel or
+**Pattern PDF** to download just the panel. With shorts on, try “Show me wide trouser legs”.
+The ten panels and ten pairs of legs are the detachable parts of existing designs. The
+coloured diagrams show what changes. **Panel only** and **Legs only** keep the current
+base and use the same demo licence as the full set. Studio checks the join before fitting.
+
 1. Open **Ask** and type “Browse the collective for purple Gothic pieces with a modern metallic edge”.
    Alternatively, open **Marketplace**, choose a style example, click **Ask the studio** and send.
 2. Say “Try the first one” and then “Try the second one”. The Vesper bishop sleeves stay on

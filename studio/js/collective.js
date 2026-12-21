@@ -63,6 +63,24 @@ export function listings() {
   } catch { return []; }
 }
 export const catalogue = () => [...listings(), ...pieces];
+// A two-piece pattern has two ways to try it. Keep the same listing, price and
+// module IDs whether the extension is worn by itself or with its original base.
+export function zipOn(item) {
+  const [base, part] = item.parts;
+  if (!part || baseOf(part.kind)!==base.kind) return null;
+  const skirt = part.kind==="skirt-length";
+  const name = skirt ? item.name.replace(/ skirt$/, "")+" panel" :
+    item.name.replace(/ (trousers|culottes|cargos|jeans|palazzos|Bermudas|flares|legs)$/, "")+" legs";
+  return {...item, id:item.id+"-zip", name, parts:[part], set:item};
+}
+export function lookup(id, items = catalogue()) {
+  const full = items.find(i=>i.id===id);
+  if (full || typeof id!=="string" || !id.endsWith("-zip")) return full;
+  const set = items.find(i=>i.id===id.slice(0,-4));
+  return set && zipOn(set);
+}
+export const moduleId = (item,index=0) => item.set ? "mk-"+item.set.id+"-1" : "mk-"+item.id+"-"+index;
+
 export const fabrics = FABRIC_OPTIONS.flatMap(f => f.colours.map(c => ({ key:f.id+"/"+c.id, fabric:f.id, colour:c.id,
   name:f.name.startsWith(c.name+" ") ? f.name : c.name+" "+f.name.toLowerCase(),
   hex:c.hex, stock:c.stockMetres, price:f.pricePerMetre, width:f.widthCm })));
@@ -102,6 +120,16 @@ const groupPhrases = [
   ["Partner designer",/\bpartner (labels?|designers?)\b/i],
   ["In-house",/\bin.house\b/i]
 ];
+function requestedZip(s) {
+  if (/\b(legs|trouser leg|trouser extensions?|pants extensions?)\b/.test(s)) return "trouser-leg";
+  if (/\b(skirt (panels?|lengths?|extensions?|forms?)|panels?|hems?)\b/.test(s)) return "skirt-length";
+  const keep = /\b(keep|keeping|zips? (on|onto|to)|attach|attachments?|extensions?|fits? (my|the)|for my|add to)\b/.test(s);
+  if (keep && !/\b(sleeves?|tops?|blouses?)\b/.test(s)) {
+    if (/\bshorts\b/.test(s)) return "trouser-leg";
+    if (/\b(mini|skirt)\b/.test(s)) return "skirt-length";
+  }
+  return null;
+}
 export function matchBrief(text, items = catalogue()) {
   // Apply maker and style constraints before taking the three results for Ask.
   // The filters can be combined with a description, e.g. "lace sleeves by Marée Haute".
@@ -113,9 +141,15 @@ export function matchBrief(text, items = catalogue()) {
   if (maker) brief = brief.replace(phrase("by "+maker)," ");
   if (style) brief = brief.replace(phrase(style+" style")," ");
   if (group) brief = brief.replace(groupPattern," ");
+  const zip = requestedZip(brief);
+  // The buyer's base is a constraint, never a keyword for a replacement.
+  if (zip) {
+    items = items.filter(i=>i.parts.some(p=>p.kind===zip)).map(i=>zipOn(i) || i);
+    brief = brief.replace(/\b(keep|keeping|mini|shorts|panels?|lengths?|zip|zips|attach|onto|only|extensions?|base)\b/g," ");
+  }
   const query = terms(brief);
-  const types = query.filter(w => typeTokens.has(w));
-  const shorts = query.includes("shorts");
+  const types = zip ? [families[zip]] : query.filter(w => typeTokens.has(w));
+  const shorts = !zip && query.includes("shorts");
   const hasDetail = query.some(w=>!typeTokens.has(w) && w!=="shorts");
   const eligible = items.filter(item=>(!group || item.group===group) && (!maker || item.maker===maker) &&
     (!shorts || (item.parts[0].kind==="shorts-base" && (item.parts.length===1 || item.parts[1]?.cut?.leg?.length==="knee"))) &&
@@ -123,12 +157,15 @@ export function matchBrief(text, items = catalogue()) {
   let ranked = eligible.map(item => {
     const family = kindNames[item.parts[0].kind];
     // Prioritise a requested silhouette over a sample colour the buyer can change.
-    const title = terms(item.name+" "+item.maker);
-    const strong = terms([item.name, item.maker, item.tags, family, item.style, cloth(item.fabric)?.name].join(" "));
+    const part = item.parts[0];
+    const shape = zip && (part.cut?.skirt || part.cut?.leg);
+    const cut = shape ? terms(shape.length+" "+shape.silhouette) : [];
+    const title = terms([item.name,item.set?.name,item.maker].join(" "));
+    const strong = terms([...title, ...cut, item.tags, family, item.style, cloth(item.fabric)?.name].join(" "));
     const related = terms(item.description);
     const hits = query.filter(word => strong.includes(word) || related.includes(word));
     const score = hits.filter(w=>!typeTokens.has(w) && w!=="shorts")
-      .reduce((sum,w) => sum + (title.includes(w) ? 6 : strong.includes(w) ? 3 : 1),0);
+      .reduce((sum,w) => sum + (cut.includes(w) ? 9 : title.includes(w) ? 6 : strong.includes(w) ? 3 : 1),0);
     return {item, hits, score};
   });
   // Keep the requested cut available in another colour even if no sample uses that colour.
@@ -138,7 +175,7 @@ export function matchBrief(text, items = catalogue()) {
   if (query.includes("metallic")) notes.push("Ice ripstop gives a cool silver look. The supplier lists no metallic cloth.");
   if (query.includes("fringe")) notes.push("Fringe is a separate trim. It isn’t in the draft or the supplier catalogue.");
   if (query.includes("purple")) notes.push("Plum ponte is the closest purple in the supplier catalogue.");
-  return { ranked, note:notes.join(" ") };
+  return { ranked, note:notes.join(" "), zip };
 }
 
 // A colour or material named in the brief can be made up on another designer’s cut.
@@ -156,17 +193,32 @@ export function suggestedCloth(item, brief) {
 }
 const recent = new WeakMap();
 export function forgetMatches(page) { recent.delete(page); }
+const baseName = (page,base) => {
+  const name=page.nameOf(base);
+  return ["Mini","Shorts"].includes(name) ? name.toLowerCase() : name;
+};
 export function browse(page, query) {
-  const {ranked,note} = matchBrief(query);
+  const request = phrase(query);
+  if (!requestedZip(request) && /\b(keep|keeping|zips? onto|attach to) (my |this |the |current )*base\b/.test(request) &&
+      !/\b(sleeves?|tops?|blouses?)\b/.test(request)) {
+    const lower = page.modules.find(m=>slotOf(m.kind)==="lower");
+    if (lower) query += lower.kind==="skirt-base" ? " · skirt panels" : " · trouser legs";
+  }
+  const {ranked,note,zip} = matchBrief(query);
+  const base = zip && page.modules.find(m=>m.kind===baseOf(zip));
+  const plan = zip && ranked.length ? (base ?
+    "I can keep your "+baseName(page,base)+" and change just the "+(zip==="skirt-length"?"skirt panel.":"trouser legs.") :
+    zip==="skirt-length" ? "These panels need a skirt base. Fit a mini first." : "These legs need a shorts base. Fit shorts first.") : "";
   const matches = ranked.slice(0,3).map(({item,hits}) => {
     const swatch = suggestedCloth(item,query);
     const f = cloth(swatch);
     const check = compatibility(page,item);
     return {id:item.id, name:item.name, maker:item.maker, group:item.group, matched:hits, join:joinText(item), swatch,
+      setName:item.set?.name, partOnly:zip || undefined,
       finishingExtra:item.finishing || undefined, fits:check.ok, reason:check.reason, patternGBP:item.price, cloth:f ? f.name+" (£"+f.price+"/m)" : "Custom cloth"};
   });
   recent.set(page,matches);
-  const answer = {matches, note, source:"Demo pattern licences. Cloth from The Remnant Room catalogue. Check available metres before ordering."};
+  const answer = {matches, note, plan, source:"Demo pattern licences. Cloth from The Remnant Room catalogue. Check available metres before ordering."};
   if (typeof window !== "undefined" && window.dispatchEvent && typeof CustomEvent !== "undefined") window.dispatchEvent(new CustomEvent("szugar:matches",{detail:{...answer,query}}));
   return answer;
 }
@@ -185,9 +237,10 @@ export function compatibility(page,item) {
 export function tryPiece(page,ref,key) {
   const hits = recent.get(page) || [];
   const hit = /^[123]$/.test(ref) ? hits[Number(ref)-1] :
-    hits.find(h=>h.id===ref || h.name.toLowerCase()===String(ref).toLowerCase());
+    hits.find(h=>h.id===ref || h.name.toLowerCase()===String(ref).toLowerCase() ||
+      (key===undefined && h.setName && (h.id===ref+"-zip" || h.setName.toLowerCase()===String(ref).toLowerCase())));
   const id = hit?.id || ref;
-  const item = catalogue().find(i=>i.id === id);
+  const item = lookup(id);
   const fail = reason => ({ok:false, reason, field:"piece"});
   if (!item) return fail("Find a piece in the collective first.");
   const compatible = compatibility(page,item);
@@ -195,7 +248,7 @@ export function tryPiece(page,ref,key) {
   const fabric = cloth(key ?? hit?.swatch ?? item.fabric);
   if (key && !fabric) return fail("Choose a listed fabric and colour.");
   const next = item.parts.map((p,index) => {
-    const uid = "mk-"+item.id+"-"+index;
+    const uid = moduleId(item,index);
     const outward = p.faceOut === "side2" ? "side2" : "side1";
     const faces = {...(p.faces || {side2:{colour:"black"}})};
     if (fabric) faces[outward] = {fabric:fabric.fabric, colour:fabric.colour};
@@ -214,6 +267,8 @@ export function tryPiece(page,ref,key) {
   const available = [...page.available,...off].filter(m=>!next.some(n=>n.uid===m.uid));
   const result = page.commitAssembly(off.length?"swap":"attach",{modules,available},{uid:next[0].uid});
   if (!result.ok) return fail(result.reason);
-  return {ok:true, message:"I fitted "+item.name+" by "+item.maker+(fabric?" in "+fabric.name:"")+".",
+  const base = page.modules.find(m=>m.kind===baseOf(kind));
+  const keptBase = base && kind!=="sleeve" ? " I kept your "+baseName(page,base)+" in place." : "";
+  return {ok:true, message:"I fitted "+item.name+" by "+item.maker+(fabric?" in "+fabric.name:"")+"."+keptBase,
     changed:next.map(m=>m.uid), kind:"styling"};
 }

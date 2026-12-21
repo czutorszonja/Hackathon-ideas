@@ -1,6 +1,8 @@
 // One marketplace inside Studio. The same cuts are used by the catalogue, Ask and the stage.
 import { catalogue, choices, compatibility, fabrics, familyOf, forgetMatches, inStyle, joinText,
-  kindNames, listingKey, listings, makerGroups, matchBrief, royalty, styles, suggestedCloth, tryPiece } from "./collective.js";
+  kindNames, listingKey, listings, lookup, makerGroups, matchBrief, moduleId, royalty, styles,
+  suggestedCloth, tryPiece, zipOn } from "./collective.js";
+import { zipSketch } from "./zip-sketch.js";
 
 const $ = id => document.getElementById(id);
 const node = (tag, cls, text) => {
@@ -33,9 +35,11 @@ function persist(key, rows) {
   try { localStorage.setItem(key,JSON.stringify(rows)); return true; }
   catch { return false; }
 }
-function picture(item) {
+function picture(item,choice=item.fabric) {
   const box = node("span","mk-image");
-  if (item.photo) {
+  if (item.set) {
+    box.append(zipSketch(item.parts[0],fabrics.find(f=>f.key===choice)?.hex));
+  } else if (item.photo) {
     const img = node("img");
     img.alt = "";
     img.src = item.photo;
@@ -75,29 +79,32 @@ function refresh() {
     .filter(i=>!maker || maker==="name:"+i.maker || maker==="group:"+i.group)
     .filter(i=>inStyle(i,$("mk-style").value))
     .filter(i=>slot==="all" || slot===familyOf(i));
-  const {ranked,note} = matchBrief($("mk-query").value, items);
+  const {ranked,note,zip} = matchBrief($("mk-query").value, items);
   // Keep the visitor’s own uploads first and open with the new edition.
   if (!$("mk-query").value.trim()) {
     const order = item=>item.photo ? 0 : item.sheet ? 1 : 2;
     ranked.sort((a,b)=>order(a.item)-order(b.item));
   }
   $("mk-total").textContent = ranked.length+" "+(ranked.length===1?"design":"designs");
-  $("mk-note").textContent = note;
-  $("mk-note").hidden = !note;
+  const tip = !zip || !ranked.length ? "" : zip==="skirt-length" ?
+    "Keep your mini. The coloured panel zips onto its hem." :
+    "Keep your shorts. The coloured legs zip onto each hem.";
+  $("mk-note").textContent = [tip,note].filter(Boolean).join(" ");
+  $("mk-note").hidden = !note && !tip;
   $("mk-empty").hidden = ranked.length>0;
   const cards = ranked.map(({item,hits})=>{
     const card=node("button","mk-card");
     card.type="button";
     const head=node("span","mk-photo");
-    head.append(picture(item),node("span","mk-ticket",item.maker));
+    const choice=suggestedCloth(item,$("mk-query").value);
+    head.append(picture(item,choice),node("span","mk-ticket",item.maker));
     const name=node("span","mk-name");
     name.append(node("strong",null,item.name),node("span",null,"£"+item.price));
     const tags=item.tags.split(/[ ,]+/).filter(Boolean).slice(0,3);
-    const choice=suggestedCloth(item,$("mk-query").value);
     const cloth=fabrics.find(f=>f.key===choice);
-    const detail=node("span","mk-desc",item.description);
+    const detail=node("span","mk-desc",item.set ? joinText(item) : item.description);
     card.append(head,name,node("span","mk-attr",item.group+" · "+(cloth ? (choice===item.fabric?"":"Try ")+cloth.name : kindNames[partOf(item)])),
-      detail,node("span","mk-tags",(hits.length ? hits.slice(0,4) : tags).join("  /  ")));
+      detail,node("span","mk-tags",item.set ? "From "+item.set.name : item.parts.length>1 ? joinText(item) : (hits.length ? hits.slice(0,4) : tags).join("  /  ")));
     card.addEventListener("click",()=>openPiece(item,choice));
     return card;
   });
@@ -118,27 +125,38 @@ function propose(brief) {
 
 function swatch() {
   const f=fabrics.find(f=>f.key===$("mk-fabric").value);
+  if (selected.set) $("mk-picture").replaceChildren(picture(selected,f?.key));
   $("mk-swatch").style.background=f?.hex || "transparent";
   $("mk-stock").textContent=f ? "£"+f.price+"/m · "+f.width+" cm wide · "+(f.stock>0?f.stock+" m listed":"On request")+". Check the fitted pattern for the amount needed." : "Use the maker’s original colours.";
 }
 function price() {
-  const sold=sales().find(s=>s.id===selected.id);
+  const sold=sales().find(s=>s.id===(selected.set || selected).id);
   const pay=Math.round(selected.price*100*royalty);
-  $("mk-share").textContent=(sold?"Demo licence recorded. ":"Demo only. ")+selected.maker+" receives "+money(pay)+" of the £"+selected.price+" pattern fee. Fabric is separate.";
+  $("mk-share").textContent=(sold?"Demo licence recorded. ":"Demo only. ")+selected.maker+" receives "+money(pay)+" of the £"+selected.price+" pattern fee. "+
+    (selected.set ? "The fee covers both pieces. " : "")+"Fabric is separate.";
   $("mk-buy").textContent=sold?"Licensed":"Demo licence · £"+selected.price;
   $("mk-buy").disabled=!!sold;
   $("mk-confirm").hidden=true;
 }
 async function openPiece(item,choice=item.fabric) {
   selected=item;
-  $("mk-picture").replaceChildren(picture(item));
+  const set=item.set || item;
+  const skirt=partOf(set)==="skirt-base";
+  $("mk-scope").hidden=set.parts.length<2;
+  $("mk-whole").textContent=skirt?"Whole skirt":"Whole trousers";
+  $("mk-only").textContent=skirt?"Panel only":"Legs only";
+  $("mk-whole").setAttribute("aria-pressed",String(!item.set));
+  $("mk-only").setAttribute("aria-pressed",String(!!item.set));
+  $("mk-wear").textContent=item.set ? (skirt ? "Zip onto my mini" : "Zip onto my shorts") : "Try on";
+  if (!item.set) $("mk-picture").replaceChildren(picture(item));
   $("mk-by").textContent=item.maker+" · "+item.group;
   $("mk-title").textContent=item.name;
-  $("mk-copy").textContent=item.description;
+  $("mk-copy").textContent=item.set ? (skirt ? "Keep your mini and swap just the panel below it." :
+    "Keep your shorts and swap just the legs.") : item.description;
   $("mk-styling").textContent=item.finishing ?
     "The pattern supplies the cut. Add the "+item.finishing+" separately to recreate the photo." :
     "The fitting and pattern show the cut without prints or decorative trims.";
-  $("mk-join").textContent=joinText(item);
+  $("mk-join").textContent=item.set ? "From "+set.name+" by "+set.maker : joinText(item);
   $("mk-msg").textContent="";
   $("mk-remove").hidden=!item.photo;
   $("mk-remove").textContent="Remove my listing";
@@ -156,16 +174,25 @@ async function openPiece(item,choice=item.fabric) {
   swatch();
   price();
   const modal=$("mk-piece");
-  if (!modal.open) modal.showModal();
-  modal.scrollTop=0;
+  if (!modal.open) { modal.showModal(); modal.scrollTop=0; }
   $("mk-wear").disabled=true;
   stage=await studio();
   if (selected!==item) return;
   const check=compatibility(stage,item);
+  if (item.set && check.ok) {
+    const base=stage.modules.find(m=>m.kind===partOf(set));
+    $("mk-join").textContent=stage.nameOf(base)+" + "+item.name;
+  }
   $("mk-wear").disabled=!check.ok;
-  if (!check.ok) $("mk-msg").textContent=check.reason;
+  if (!check.ok) $(item.set ? "mk-join" : "mk-msg").textContent=check.reason;
 }
 
+$("mk-only").addEventListener("click",()=>{
+  if (!selected.set) openPiece(zipOn(selected),$("mk-fabric").value);
+});
+$("mk-whole").addEventListener("click",()=>{
+  if (selected.set) openPiece(selected.set,$("mk-fabric").value);
+});
 $("mk-fabric").addEventListener("change",swatch);
 $("mk-wear").addEventListener("click",()=>{
   const result=tryPiece(stage,selected.id,$("mk-fabric").value);
@@ -182,9 +209,10 @@ $("mk-buy").addEventListener("click",()=>{
 $("mk-cancel").addEventListener("click",()=>{ $("mk-confirm").hidden=true; $("mk-buy").focus(); });
 $("mk-pay").addEventListener("click",()=>{
   const previous=sales();
-  if (previous.some(s=>s.id===selected.id)) return price();
+  const pattern=selected.set || selected;
+  if (previous.some(s=>s.id===pattern.id)) return price();
   const cents=Math.round(selected.price*100*royalty);
-  if (!persist(saleKey,[...previous,{id:selected.id,name:selected.name,maker:selected.maker,cents,fee:selected.price*100-cents}])) {
+  if (!persist(saleKey,[...previous,{id:pattern.id,name:pattern.name,maker:pattern.maker,cents,fee:pattern.price*100-cents}])) {
     $("mk-msg").textContent="This browser could not save the demo licence."; return;
   }
   price();
@@ -282,7 +310,9 @@ $("mk-ask").addEventListener("click",async()=>{
     const kind={bodice:"tops",sleeves:"sleeves",skirt:"skirts",trousers:"trousers"}[slot];
     const by=maker.startsWith("group:") ? "from "+makerGroups[maker.slice(6)] : maker ? "by "+maker.slice(5) : "";
     const brief=[style && style+" style",kind,by,$("mk-query").value.trim()].filter(Boolean).join(" · ");
-    input.value=("Browse the collective for "+(brief || "purple Gothic pieces with a modern metallic edge")).slice(0,500);
+    const request = /^(keep|browse|show|find|suggest|what|recommend)\b/i.test(brief) ? brief :
+      "Browse the collective for "+(brief || "purple Gothic pieces with a modern metallic edge");
+    input.value=request.slice(0,500);
     input.dispatchEvent(new Event("input",{bubbles:true}));
   }
   input?.focus({preventScroll:true});
@@ -290,7 +320,11 @@ $("mk-ask").addEventListener("click",async()=>{
 
 function markWorn(page) {
   const worn=new Set(page.modules.map(m=>m.uid));
-  for (const b of document.querySelectorAll("[data-match]")) b.classList.toggle("is-worn",worn.has("mk-"+b.dataset.match+"-0"));
+  const items=catalogue();
+  for (const b of document.querySelectorAll("[data-match]")) {
+    const item=lookup(b.dataset.match,items);
+    b.classList.toggle("is-worn",!!item && item.parts.every((_,i)=>worn.has(moduleId(item,i))));
+  }
 }
 function clearMatches(reset=true) {
   if (reset && stage) forgetMatches(stage);
@@ -307,12 +341,12 @@ function renderMatches() {
     const row=node("div","mk-hits");
     row.id=id;
     for (const hit of featured) {
-      const item=originals.find(x=>x.id===hit.id);
+      const item=lookup(hit.id,originals);
       if (!item) continue;
       const b=node("button","mk-hit");
       b.type="button"; b.dataset.match=item.id;
       b.setAttribute("aria-label","View "+item.name+" by "+item.maker);
-      b.append(picture(item),node("span",null,item.name));
+      b.append(picture(item,hit.swatch),node("span",null,item.name));
       b.addEventListener("click",()=>openPiece(item,hit.swatch));
       row.append(b);
     }

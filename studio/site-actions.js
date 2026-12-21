@@ -85,7 +85,7 @@ export class SiteActions {
   static readStateAction(pg = APP_PAGE) {
     return {
       name: "get_studio_state",
-      description: "Read fit, outfit, cloth, photos, facts and links. For existing designs pass browse: style brief to search marketplace instead. Changes nothing.",
+      description: "Read fit, outfit, cloth, photos, facts and links. Search with browse. 'Skirt panels' and 'trouser legs' keep the base. Changes nothing.",
       effect: "read",
       inputSchema: { type: "object", properties: { browse: {type:"string", maxLength:500} }, additionalProperties: false },
       execute: (args) => typeof args?.browse === "string" ? browse(pg(), args.browse) : pg().getState(),
