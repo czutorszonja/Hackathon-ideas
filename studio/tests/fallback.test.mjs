@@ -77,6 +77,55 @@ test("the front agent reads the outfit first, then zips the piece on, then repli
   assert.ok(third.content.includes(NOTE));
 });
 
+test("try and fit use catalogue IDs only for named designs and keep the numbered route", () => {
+  const ask = content => scriptedStep({tools: FRONT, messages: [{role:"user", content}]});
+  for (const [request, expected] of [
+    ["Try the Vesper sleeves", {do:"try", piece:"vesper"}],
+    ["Fit the Opera maxi panel in emerald", {do:"try", piece:"opera-zip", with:"cotton-velvet/emerald"}],
+    ["Try the first one", {do:"try", piece:"1"}],
+  ]) {
+    const call=ask(request).toolCalls[0].function;
+    assert.equal(call.name,"website_change_outfit");
+    assert.deepEqual(JSON.parse(call.arguments),expected);
+  }
+  for (const request of ["try the midi", "fit the long sleeves", "try the unknown design", "try the gothic blouse", "try the Vesper sleeves tomorrow"]) {
+    const call=ask(request).toolCalls[0].function;
+    assert.equal(call.name,"website_get_studio_state");
+    assert.deepEqual(JSON.parse(call.arguments),{});
+  }
+  const fit=ask("fit the waistcoat looser");
+  assert.ok(!fit.toolCalls);
+  assert.match(fit.content,/change to the cut/);
+});
+
+test("capsule and cloth requests keep their no-key network routes", () => {
+  const state={
+    ...STATE,
+    assembly:{...ASSEMBLY,available:[...ASSEMBLY.available,{uid:"n-midi",name:"Midi length",kind:"skirt-length",ok:true}]},
+    fabric:{perFace:[{metres:1.2,fabric:"wool-crepe",colour:"ink"}],leftovers:{offcutsCm:[[28,32]]}}
+  };
+  for (const [content, expected] of [
+    ["try the midi", {do:"attach",piece:"n-midi"}],
+    ["make it a midi", {do:"attach",piece:"n-midi"}],
+    ["add the long sleeves", {do:"attach",piece:"n-sleeves"}],
+    ["make these wide-leg trousers", {do:"swap",piece:"n-mini",with:"n-shorts"}],
+    ["reverse the top", {do:"reverse",piece:"n-tee"}],
+    ["undo", {do:"undo"}],
+    ["how much cloth do I need?", "szugar_cutting_room"],
+    ["does The Remnant Room have the cloth?", "remnant_room"],
+    ["what can I make from the leftovers?", "remnant_room"],
+  ]) {
+    const messages=[{role:"user",content}];
+    const first=scriptedStep({messages,tools:FRONT}).toolCalls[0];
+    assert.equal(first.function.name,"website_get_studio_state",content);
+    messages.push({role:"assistant",tool_calls:[first]},
+      {role:"tool",tool_call_id:first.id,content:receipt("get_studio_state",state)});
+    const next=scriptedStep({messages,tools:FRONT}).toolCalls[0].function;
+    assert.equal(next.name,typeof expected==="string" ? expected : "website_change_outfit",content);
+    if (typeof expected!=="string") assert.deepEqual(JSON.parse(next.arguments),expected,content);
+  }
+});
+
 test("the script never calls a tool the agent was not given", () => {
   const step = scriptedStep({ messages: [{ role: "user", content: "Add the long sleeves" }], tools: [tool("render_cruse")] });
   assert.ok(!step.toolCalls, "no tool call");

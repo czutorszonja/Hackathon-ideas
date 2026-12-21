@@ -10,6 +10,7 @@
 // never calls it (the key goes to the provider at llm_router.byok_router).
 
 import { requestedPalette } from "../js/fitting-set.js";
+import { namedDesign } from "../js/collective-data.js";
 import { asFace, cloth, findColour, requestedColour } from "../js/swatches.js";
 
 export const MODEL = "szugar-no-key-script";
@@ -196,9 +197,13 @@ function front(text, results) {
   const fit = piece=>call("website_change_outfit", {do:"try",piece,...(swatch ? {with:swatch.key} : {})});
   const which = /^(?:please )?(?:try(?: on)?|wear|put on|fit) (?:the |number |option |match )*(first|second|third|one|two|three|[123])(?: one| on| please| piece| match| option)*[.!?]*$/i.exec(request);
   const named = /^(?:please )?(?:try(?: on)?|fit) (?:the )?(.{2,60}?)(?: please)?[.!?]*$/i.exec(request);
-  if (named && !which && !/^(the )?(sample|look|long sleeves|(mini|cap|short) sleeves?|shorts|mini|trousers|wide legs)$/.test(named[1])) {
+  const design = named && !which && namedDesign(named[1]);
+  if (design) {
     if (last) return reply(said(last)+" (Demo fitting.)");
-    return fit(named[1]);
+    return fit(design);
+  }
+  if (named && /\b(looser|tighter|more fitted|more relaxed|larger|smaller)\b/.test(named[1])) {
+    return reply("That needs a change to the cut. The no-key fitting can swap pieces, so I’ve left the outfit as it was. "+NOTE);
   }
   if (which) {
     if (last) return reply(said(last)+" (Demo fitting.)");
@@ -210,7 +215,7 @@ function front(text, results) {
   const exploring = /\b(browse|marketplace|collective|cosplay|gothic|goth|baroque|victorian|metallic|rococo|1800s|pipacs|kavics|streetwear|cottagecore|motorsport|racing|folk|poppy|poppies|bridal|balletcore|techwear|tartan|sporty|punk|gingham|disco|boho)\b/.test(t)
     || /\b(show|find|suggest|search|recommend|keep|what|looking for)\b/.test(t) && /\b(panels?|legs?|skirt lengths?|extensions?|zips? (to|onto)|mini|shorts|base)\b/.test(t)
     || /\b(find|looking for|recommend|show me|suggest|search|match)\b/.test(t) && /\b(designs?|styles?|sleeves?|tops?|blouses?|pieces?|skirts?|trousers|jeans|pants|shorts|makers?|labels?|designers?|collection|looks?|necklines?|clothes|outfits?|dresses?)\b/.test(t);
-  if (!last && exploring && !/\b(stock|deadstock|metres|offcuts?|leftovers?|undo|reverse|remove|unzip|reversible)\b/.test(t)) return call("website_get_studio_state",{browse:text.slice(0,500)});
+  if (!last && !named && exploring && !/\b(stock|deadstock|metres|offcuts?|leftovers?|undo|reverse|remove|unzip|reversible)\b/.test(t)) return call("website_get_studio_state",{browse:text.slice(0,500)});
   // answers from the other agents end the turn
   if (last && last.name === "szugar_cutting_room") return reply(`The cutting room says: ${said(last)}`);
   if (last && /remnant_room/.test(last.name)) {

@@ -28,7 +28,7 @@ be cut on its own. The detachable armhole fastening is a prototype and needs a t
 The original film, its frame selections and previously saved outfits keep their cuts and colours.
 
 **Marketplace** (`#market`) brings the original design collective into the Studio.
-There are 59 sample designs across 12 styles. The original nine are in `js/collective.js`.
+There are 59 sample designs across 12 styles. The original nine are in `js/collective-data.js`.
 The 50 in `js/editions.js` include 24 designs by ten fictional partner labels and 26 by
 sixteen fictional independent makers. Each has a Studio cut and a suggested supplier swatch.
 The images in `media/collective/` show styling ideas. Each listing explains which prints,
