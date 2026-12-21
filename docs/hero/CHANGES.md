@@ -6,6 +6,33 @@ the package handoff notes here. This file is history: it names retired features 
 can see where they went.
 
 
+## Paper-doll Studio review (21 Dec 2026)
+
+- “Try the midi” zips the length onto the mini. “Fit the waistcoat looser” explains the
+  limitation and leaves the outfit alone. Named fittings now require an exact catalogue
+  name or ID. Numbered results still work. Only public catalogue data is shared with the
+  worker. Uploads and Demo sales stay in the browser.
+- Home puts Ask, Try the sample and What the agents do together. Phone visitors can
+  swipe through the pieces and five steps. All four requested WebPs are under 150 KB.
+  Pattern labels reuse measurements while moving. All 72 comparison drafts were identical.
+- Shared files under `studio/` are `index.html`, `ai.html` (restored the no-setup explanation),
+  `fallback/script-model.mjs`, `fallback/handler.mjs` (reject credential fields on chat
+  and model discovery), `js/garments/labels.js`, `szugar_studio.hocon` and its built network.
+  Added coverage in `tests/{agentified,fallback,workshop}.test.mjs`. No new tools or
+  options. The instructions now describe the existing `get_studio_state.browse`,
+  `change_outfit` with `do="try"` and `set_cloth.palette`. No runtime or deployment changes.
+- Claude, check the starter-kit version before merging. Both bundled runtimes match
+  `cognizant-ai-labs/agentic-web@eb7a0986`. Its `build_network.mjs --check` passes with the
+  existing partner_rules warning. The newer checker at `59efd729` rejects the original
+  branch too. It expects website tools listed on individual agents.
+- `npm test` passed (830 passed, 86 browser skips, one optional Fashionpedia skip).
+  Separate Chromium runs passed both home sizes, style and overflow checks, the workshop
+  beside Ask, real no-key routing and fitting a design through PDF export. The Ask sheet,
+  paper-doll click and workspace controls passed without WebGL after timing issues.
+  Claude, please rerun the browser suite with hardware acceleration before merging.
+  The §1.8 walkthrough timed out clicking Midi length on software WebGL. Assembly, undo
+  and all 47 save/reopen checks passed separately. No test limits were changed.
+
 ## Offcuts to accessories, across the two sites (20 Dec 2026)
 
 The Studio's cutting layout now lists its separate offcuts (up to five per lay, largest first,
