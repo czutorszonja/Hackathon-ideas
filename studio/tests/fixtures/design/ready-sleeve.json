@@ -1,5 +1,94 @@
 [
  {
+  "id": "sleeve|sleeve.length=mini",
+  "kind": "sleeve",
+  "field": "sleeve.length",
+  "value": "mini",
+  "status": "C",
+  "phase": "A",
+  "design": {
+   "name": "Fixture sleeve",
+   "brief": {
+    "concept": "Fixture for sleeve sleeve.length mini.",
+    "silhouette": "A test outline for the design spec contract."
+   },
+   "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "pieces": [
+    {
+     "kind": "bodice",
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    },
+    {
+     "kind": "sleeve",
+     "cut": {
+      "sleeve": {
+       "length": "mini"
+      }
+     },
+     "faces": {
+      "side1": {
+       "print": "plain",
+       "colour": "graphite"
+      },
+      "side2": {
+       "colour": "black"
+      }
+     }
+    }
+   ]
+  },
+  "expect": {
+   "pieceIndex": 1,
+   "cut": {
+    "sleeve": {
+     "length": "mini"
+    }
+   },
+   "resolved": {
+    "sleeve": {
+     "length": "mini",
+     "profile": "straight",
+     "shape": {
+      "elbow": 0.8,
+      "wrist": 0.62,
+      "hem": 0.62
+     },
+     "folds": "smooth",
+     "cuff": {
+      "type": "none",
+      "lenCm": 6,
+      "flare": 1.4
+     },
+     "sides": "both"
+    }
+   },
+   "shape3dDesign": {
+    "v": 2,
+    "kind": "sleeve",
+    "drape": "medium",
+    "length": "mini",
+    "profile": "straight",
+    "side": "both",
+    "joinCount": 2,
+    "rings": [
+     {
+      "at": "hem",
+      "ratio": 1,
+      "circ": 37
+     }
+    ]
+   }
+  }
+ },
+ {
   "id": "sleeve|sleeve.length=elbow",
   "kind": "sleeve",
   "field": "sleeve.length",

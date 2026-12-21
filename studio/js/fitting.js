@@ -66,7 +66,7 @@ export function installFitting(bootApp) {
     // A returning visitor's saved work or an agent edit takes precedence over a paper sample.
     const wear = paperWear(document.getElementById("hero-loop")?.dataset.paperLook);
     if (view.fresh) {
-      page.loadSample("capsule", wear && html.dataset.currentView === "home" ? { wear } : {});
+      page.loadSample("capsule", wear && html.dataset.currentView === "home" ? { wear } : {fitting:true});
     }
     describe(page);
     subscription = page.onChange(() => describe(page));

@@ -8,7 +8,7 @@ const labels = new Set([
 
 // Actual drafting inputs. Keep the optional details in the photograph separate
 // from what the pattern supplies. Clothes inherit the wearer's current fit.
-function top(style, { fit="fitted", shoulder="cap", neck={}, body={}, drape="medium", ...cut }={}) {
+function top(style, { fit="fitted", shoulder="set", neck={}, body={}, drape="medium", ...cut }={}) {
   return [{kind:"bodice", drape, cut:{
     neck:{style,...neck}, shoulder:{style:shoulder}, body:{length:"waist",waistLap:true,fit,...body}, ...cut
   }}];
@@ -82,7 +82,7 @@ const salon = plate("salon", 3, [
 const transit = plate("transit", 3, [
   ["apex", "Apex racing top", "Gridline", 18, "Sport",
     top("stand",{fit:"bodycon",neck:{heightCm:5},drape:"crisp"}), "nylon-ripstop/signal",
-    "A stand collar, snug cap sleeves and a zip to the waist. The sample borrows its lines from a racing suit.",
+    "A stand collar, open armholes and a zip to the waist. The sample borrows its lines from a racing suit.",
     "racing red sporty motorsport moto track bike y2k streetwear statement stripes zip fitted",
     "black and white racing stripes"],
   ["glacier", "Glacier sleeves", "Kit Lo", 12, "Streetwear",
@@ -257,7 +257,7 @@ const daylight = plate("daylight", 4, [
     "flower embroidery and waist pleats"],
   ["icebreak", "Icebreak top", "Ari Lim", 21, "Sculptural",
     top("boat",{neck:{widthCm:10},asym:{side:"right",neckDropCm:7},drape:"crisp",body:{closure:"back-zip"}}), "wool-crepe/pearl",
-    "I sloped a boat neck down on one side and kept both shoulder caps. Add a pair of black lantern sleeves for contrast.",
+    "I sloped a boat neck down on one side and left both arms bare. Add a pair of black lantern sleeves for contrast.",
     "asymmetric origami architectural white angular folded pearl structural modern neutral minimalist bridal",
     "folded collar overlay"],
   ["citron", "Citron sleeves", "Lola Petit", 12, "Resort",

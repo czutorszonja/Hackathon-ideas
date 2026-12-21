@@ -13,6 +13,13 @@ any maker can cut to it.
 
 ## The collective
 
+New fittings in **Ask the studio** and **Create** open with a sleeveless Plum ponte
+bodice and a light-wash denim mini. Choose **Add mini sleeves** or ask “Add the mini
+sleeves”, “Swap to long sleeves” or “Make it sleeveless”. The sleeves have their own
+colour and reverse face. Their pattern includes the sleeve head, so the bodice can
+be cut on its own. The detachable armhole fastening is a prototype and needs a toile.
+The original film, its frame selections and previously saved outfits keep their cuts and colours.
+
 **Marketplace** (`#market`) brings the original design collective into the Studio.
 There are 59 sample designs across 12 styles. The original nine are in `js/collective.js`.
 The 50 in `js/editions.js` include 24 designs by ten fictional partner labels and 26 by

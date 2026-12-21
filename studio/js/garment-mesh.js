@@ -1277,7 +1277,7 @@ export function moduleFit(draft, girths, ctx = {}) {
     const needW = num(g.waist, O_w - eW - range / 2) + eW;
     const gB = (needB - C_b) / 2; const gW = (needW - C_w) / 2;
     const J = num(s3.sleeveJoinCirc, 37);
-    const armCap = num(c.armAtCap, NaN);
+    const armCap = s3.detachable ? NaN : num(c.armAtCap, NaN);
     // compared as the message shows them (to 0.1 cm), so 'needs more' is never 0.0 cm
     const capShort = Number.isFinite(armCap) ? r1(ARM_JOIN_EASE) - r1(J - armCap) : -1;
     let status = 'fits';
@@ -1307,6 +1307,15 @@ export function moduleFit(draft, girths, ctx = {}) {
       setting: { adjuster: 'side-lacing', gapBustCm: r1(gapB), gapWaistCm: r1(gapW), eyeletSpacingCm: ADJUSTERS['side-lacing'].eyeletSpacingCm },
       render: { bust: C_b + 2 * gapB, waist: C_w + 2 * gapW, gapBust: gapB, gapWaist: gapW, closedBust: C_b, closedWaist: C_w, maxGap },
     };
+  }
+  // A mini ends at the upper arm. Its hem is the only ring that needs to
+  // clear the arm, so there is no extension length or cuff to fit.
+  if (kind === 'sleeve' && s3.mini) {
+    const spare = r1(s3.hemCm - num(c.armAtCap, g.upperArm));
+    const status = spare <= 0 ? 'wontfit' : spare < ARM_JOIN_EASE ? 'tight' : 'fits';
+    const message = status === 'fits' ? 'Mini sleeves attach at the armholes. Check the fastening on a toile.'
+      : 'The mini sleeve hem needs more room at the upper arm.';
+    return { kind, status, message, setting: {adjuster:null,joinCm:s3.hemCm}, render:{} };
   }
   // extensions: every ring is fixed by the draft (the join by the standard)
   const rings = cleanRings(s3.rings, [{ d: 0, circ: 40 }, { d: 1, circ: 40 }]);
@@ -1358,7 +1367,7 @@ export function moduleFit(draft, girths, ctx = {}) {
     return d < 6 ? 'the hips and thighs at the zip' : 'the legs';
   };
   const onto = {
-    sleeve: hasBase ? 'zips onto the cap sleeve' : 'zips onto a bodice’s cap sleeve',
+    sleeve: s3.detachable ? 'joins its sleeve head' : hasBase ? 'zips onto the cap sleeve' : 'zips onto a bodice’s cap sleeve',
     'trouser-leg': hasBase ? 'zips onto the shorts' : 'zips onto a shorts base',
     'skirt-length': hasBase ? 'zips onto the skirt base' : 'zips onto a skirt base',
   }[kind];
@@ -3701,7 +3710,7 @@ function buildBodice(draft, fit, ctx) {
   // which shoulders carry no cap: x > 0 is the wearer's left (mesh-cuts.js)
   const bare = { 1: false, '-1': false };
   // a set shoulder with no sleeve zipped on is a clean sleeveless armhole: cap height 0, never a dome
-  const setBare = !!DZ && shoulderStyle === 'set' && !ctx.hasSleeves && !DZ.armlets;
+  const setBare = !!DZ && (shoulderStyle === 'set' || s3.detachable) && !ctx.hasSleeves && !DZ.armlets;
   if (DZ && (shoulderStyle === 'none' || setBare || neck.topEdge === 'halter' || neck.topEdge === 'strapless')) { bare[1] = true; bare[-1] = true; }
   if (DZ && neck.topEdge === 'one-shoulder') bare[sideSign(neck.bareSide)] = true;
   const armlet = { 1: !!(DZ && DZ.armlets) && bare[1], '-1': !!(DZ && DZ.armlets) && bare[-1] };
@@ -4568,8 +4577,11 @@ function buildBodice(draft, fit, ctx) {
     const st = edgeStrip(bodicePart, { keep: (x, y, z) => (Math.abs(fOpen(x, y, z)) < OPEN_EDGE_TOL || (flushHead && y > fit.neckBaseY - 3 && Math.abs(x) < 10)) && !(seamless && y < fit.waistY + 0.6), ...(LUX || cleanEdge ? { roll: 0.24, outer: !cleanEdge } : {}) });
     if (st) { if (cleanEdge) st.band = true; parts.push(st); }
   } // (round 3: luxe, a rolled edge)
-  if (!bare[1]) parts.push(capR);
-  if (!bare[-1]) parts.push(capL);
+  // An optional sleeve head belongs to the sleeve mesh. Its cloth, reverse
+  // face and movement then follow that piece all the way up to the shoulder.
+  const heads = s3.detachable ? [] : parts;
+  if (!bare[1]) heads.push(capR);
+  if (!bare[-1]) heads.push(capL);
   if (finR) { if (!bare[1]) parts.push(finR); if (!bare[-1]) parts.push(mirrorPart(finR)); }
   // a halter's neck band: a strap of the cloth round the neck, just above its base
   if (DZ && neck.ring && neck.ring.bandY) {
@@ -4807,7 +4819,7 @@ function buildBodice(draft, fit, ctx) {
     accents.accent = pipe;
   }
   return {
-    parts, trims: { metal, ribbon, zip, stitch, seam, ...accents, ...(zipCB.positions.length ? { zipCB } : {}) }, ringRows, cRef: bustC,
+    parts, sleeveHeads:s3.detachable ? heads : null, trims: { metal, ribbon, zip, stitch, seam, ...accents, ...(zipCB.positions.length ? { zipCB } : {}) }, ringRows, cRef: bustC,
     surfaceRows: rowsW, surfaceCols: cols,
     topY: fit.torsoTopY, bottomY: HEM ? fit.waistY - HEM.max : yBot,
     ...(DZ ? { design: { hem: HEM, hemYAt, bare, armlet, neck: { kind: neck.kind, topEdge: neck.topEdge, collar: neck.collar }, drape: DR.name } } : {}),
@@ -5047,6 +5059,7 @@ function fitContexts(list, fit, shortsShape, capCm, extraDeltaCm = 0) {
       c.bodyAlong = (dd) => { const y = lay.yAt(dd); if (y < 4) return NaN; const b = legG(y); return b + THIGH_PER_HIP * dx * (g0 > 0 ? b / g0 : 1); };
     } else if (d.kind === 'sleeve') {
       c.hasBase = kinds.has('bodice');
+      if (d.shape3d?.mini) { c.armAtCap=armG(tJ); return c; }
       // the arm under each ring, where the builder puts that ring (sleeveLayout)
       const lay = sleeveLayout(cleanRings(d.shape3d && d.shape3d.rings, [{ d: 0, circ: 37 }, { d: 45, circ: 24 }]), foldsOf(d));
       const tMax = fit.armPath ? fit.armPath.tEnd - 4 : Infinity;
@@ -6791,6 +6804,7 @@ export function buildOutfit(drafts, profile, opts = {}) {
   // only what is worn is drawn: two bases (or two pieces at one join) never overlap
   const order = worn.slice().sort((a, b) => (PRI[typeOf(list[a])] - PRI[typeOf(list[b])]) || (a - b));
   ctx.hasSleeves = worn.some((i) => typeOf(list[i]) === 'sleeve');
+  let sleeveHeads = null;
   ctx.wornKinds = new Set(worn.map((i) => list[i].kind));
   // a worn bodice laps over the lower waistband: the waist tabs under it are hidden
   if (worn.some((i) => typeOf(list[i]) === 'bodice')) ctx.coverY = fit.waistY - BODICE_LAP_CM;
@@ -6875,7 +6889,19 @@ export function buildOutfit(drafts, profile, opts = {}) {
         unrendered.push({ draftIndex: draftIndex[i], kind: d.kind, label: d.label || d.kind, rendering: 'none' });
         continue;
       }
-    } else res = BUILDERS[type](d, fit, mctx);
+    } else if (type === 'sleeve' && d.shape3d?.mini) {
+      if (!sleeveHeads?.length) {
+        unrendered.push({draftIndex:draftIndex[i],kind:d.kind,label:d.label,rendering:'none'});
+        continue;
+      }
+      const top = built.find(m=>m?.kind==='bodice');
+      res = {parts:sleeveHeads,ringRows:[],cRef:d.summary.hemCm,topY:top.topY,
+        bottomY:top.capJoinRow[1],joinRings:top.joinRings};
+    } else {
+      res = BUILDERS[type](d, fit, mctx);
+      if (type === 'bodice') sleeveHeads = res.sleeveHeads;
+      if (type === 'sleeve' && sleeveHeads?.length) res.parts.push(...sleeveHeads);
+    }
     const mesh = mergeParts(res.parts.map((p) => ({ ...p, field: p.field || null })));
     // a builder that made its own smooth normals: no smoothing over them
     if (res.normalsReady) mesh.normalsSmoothed = true;

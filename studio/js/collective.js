@@ -10,14 +10,14 @@ const designer = {
   "Mira Varga": "Independent", "Juno Lin": "Independent",
 };
 const sleeve = (profile, length = "wrist") => [{ kind: "sleeve", cut: { sleeve: { length, profile } } }];
-const bodice = (style) => [{ kind: "bodice", cut: { neck: { style }, shoulder: { style: "cap" }, body: { fit: "fitted", length: "waist", waistLap: true } } }];
+const bodice = (style) => [{ kind: "bodice", cut: { neck: { style }, shoulder: { style: "set" }, body: { fit: "fitted", length: "waist", waistLap: true } } }];
 const skirt = (length, silhouette) => [{kind:"skirt-base", cut:{}}, {kind:"skirt-length", cut:{skirt:{ length, silhouette }}}];
 const trousers = [{kind:"shorts-base", cut:{}}, {kind:"trouser-leg", cut:{leg:{ length:"ankle", silhouette:"wide" }}}];
 const entries = [
   ["vesper", "Vesper sleeves", "Pipacs", 12, sleeve("bishop"), "ponte-roma/plum",
     "Full bishop sleeves gather at the wrist. Try them on a sharp, high-neck top.", "baroque gothic purple bishop gathered romantic historical cosplay dramatic victorian 1800s"],
   ["axis", "Axis high neck", "Kavics", 18, bodice("stand"), "nylon-ripstop/graphite",
-    "A stand collar and short cap sleeves frame a more dramatic sleeve.", "modern graphite metallic look high neck minimal technical futuristic structured"],
+    "Wear the stand collar with bare arms or add a dramatic sleeve.", "modern graphite metallic look high neck minimal technical futuristic structured"],
   ["opera", "Opera maxi", "Mira Varga", 24, skirt("maxi","flared"), "cotton-velvet/garnet",
     "A sweeping flared skirt. The lower panel unzips to leave a mini.", "baroque gothic victorian historical 1800s velvet romantic red flared maxi evening cosplay"],
   ["noir", "Noir square neck", "SZUGAR", 16, bodice("square"), "silk-crepe-de-chine/black",
@@ -239,7 +239,7 @@ export function compatibility(page,item) {
   if (first.kind==="bodice" && page.modules.some(m=>m.kind==="sleeve")) {
     const {neck,shoulder}=first.cut || {};
     if (!shoulder?.armlets && (shoulder?.style==="none" || ["halter","strapless"].includes(neck?.style))) {
-      return {ok:false, reason:"This top has no sleeve zip. Take the sleeves off first, or pick a top with a cap."};
+      return {ok:false, reason:"This top has no sleeve zip. Take the sleeves off first, or pick a top with sleeve attachments."};
     }
   }
   if (!baseOf(first.kind)) return {ok:true};

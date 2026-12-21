@@ -21,7 +21,7 @@ let model = null;
 async function studio() {
   if (!model) model = import("./app.js").then(async ({App}) => {
     const view = await App.viewReady;
-    if (view.fresh && document.documentElement.dataset.currentView === "market") App.page.loadSample("capsule");
+    if (view.fresh && document.documentElement.dataset.currentView === "market") App.page.loadSample("capsule",{fitting:true});
     linkFittingColours(App.page);
     App.page.onChange(() => markWorn(App.page));
     return App.page;

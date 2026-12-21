@@ -110,7 +110,7 @@ export const VOCAB = Object.freeze({
     armlets: boolF(false, { level: 'silhouette', words: { true: 'armlets' } }),
   },
   sleeve: {
-    length: enumF(['elbow', 'three-quarter', 'wrist', 'hand'], 'wrist', { gc: 'sleeve.length', level: 'proportion', fp: { elbow: 'elbow-length', 'three-quarter': 'three quarter (length)', wrist: 'wrist-length' }, words: { elbow: 'elbow length', 'three-quarter': 'three-quarter length', wrist: 'wrist length', hand: 'hand length with thumb loop' } }),
+    length: enumF(['mini', 'elbow', 'three-quarter', 'wrist', 'hand'], 'wrist', { gc: 'sleeve.length', level: 'proportion', fp: { elbow: 'elbow-length', 'three-quarter': 'three quarter (length)', wrist: 'wrist-length' }, words: { mini: 'detachable mini sleeves', elbow: 'elbow length', 'three-quarter': 'three-quarter length', wrist: 'wrist length', hand: 'hand length with thumb loop' } }),
     profile: enumF(SLEEVE_PROFILES, 'bishop', { gc: 'sleeve.end_width, connecting_width', level: 'silhouette',
       fp: { bell: 'bell (sleeve)', bishop: 'bishop (sleeve)', puff: 'puff (sleeve)', lantern: 'balloon', trumpet: 'trumpet' },
       words: { straight: 'straight sleeve', bell: 'bell sleeve', bishop: 'bishop sleeve', puff: 'puff sleeve', lantern: 'lantern sleeve', gauntlet: 'gauntlet sleeve', trumpet: 'trumpet sleeve', sculpted: 'sculpted sleeve', custom: 'sculpted sleeve' } }),
@@ -257,7 +257,7 @@ export const READY = freezeReady({
     'cutouts.at': all(VOCAB.cutouts.fields.at.values, 'C/A'), 'cutouts.sizeCm': { '*': R('C/A') },
   },
   sleeve: {
-    'sleeve.length': all(vals('sleeve', 'length'), 'D/A'),
+    'sleeve.length': { ...all(vals('sleeve', 'length'), 'D/A'), mini: R('C/A') },
     'sleeve.profile': all(['straight', 'bell', 'bishop', 'puff', 'gauntlet', 'lantern', 'trumpet', 'sculpted', 'custom'], 'D/A'),
     'sleeve.shape': { '*': R('D/A') },
     'sleeve.folds': all(FOLDS, 'D/A'),
@@ -493,6 +493,7 @@ export function resolveCut(kind, cut) {
     if (out.hem.dropCm == null) out.hem.dropCm = hd.dropCm;
   }
   if (out.sleeve) {
+    if (out.sleeve.length === 'mini' && !c.sleeve?.profile) out.sleeve.profile='straight';
     const p = out.sleeve.profile;
     if (p !== 'custom') out.sleeve.shape = { ...SLEEVE_SHAPES[p] };
     if (out.sleeve.folds == null) out.sleeve.folds = p === 'custom' ? (out.sleeve.shape.hem > 1.3 ? 'flared' : 'smooth') : SLEEVE_FOLDS[p];
@@ -517,7 +518,7 @@ export function resolveCut(kind, cut) {
 // ---------------------------------------------------------------------------
 
 const NECK_TO_OPTION = { crew: 'high', square: 'square', boat: 'boat', high: 'high', v: 'v', sweetheart: 'square', plunge: 'v', keyhole: 'v', funnel: 'high', stand: 'high', halter: 'high', strapless: 'square' };
-const SLEEVE_LENGTH_TO_OPTION = { elbow: 'elbow', 'three-quarter': 'elbow', wrist: 'wrist', hand: 'wrist' };
+const SLEEVE_LENGTH_TO_OPTION = { mini: 'elbow', elbow: 'elbow', 'three-quarter': 'elbow', wrist: 'wrist', hand: 'wrist' };
 const PROFILE_TO_OPTION = { straight: 'straight', bell: 'bell', bishop: 'bishop', puff: 'puff', lantern: 'bishop', gauntlet: 'bell', trumpet: 'bell' };
 const SKIRT_TO_OPTION = { pencil: 'straight', straight: 'straight', 'a-line': 'a-line', flared: 'flared', circle: 'flared', godet: 'flared', tiered: 'flared', trumpet: 'flared' };
 const LEG_LENGTH_TO_OPTION = { knee: 'knee', cropped: 'ankle', ankle: 'ankle', floor: 'ankle' };
@@ -655,6 +656,11 @@ export function design3d(kind, resolvedCut, sizes = {}, drape = 'medium') {
       };
     }
     case 'sleeve': {
+      // The short pair uses the fitted crowns from the bodice, with no cuff or wrist.
+      if (c.sleeve.length === 'mini') return {
+        v: SPEC_VERSION, kind, drape: dr, length: 'mini', profile: 'straight',
+        side: 'both', joinCount: 2, rings: ringsFrom(J, [['hem', 1]]),
+      };
       const sh = c.sleeve.shape;
       const rings = ringsFrom(J, [['join', 1], ['elbow', sh.elbow], ['wrist', sh.wrist], ['hem', sh.hem]]);
       const hemCirc = sh.hem * J;
@@ -1353,7 +1359,7 @@ export function validateLook(pieces, ctx = {}) {
 // are not compared (they are read through design3d, which draws).
 // ---------------------------------------------------------------------------
 
-const LENGTH_ORDER = { body: ['crop', 'underbust', 'waist', 'hip', 'tunic', 'mini'], sleeve: ['elbow', 'three-quarter', 'wrist', 'hand'], skirt: ['knee', 'midi', 'maxi', 'floor'], leg: ['knee', 'cropped', 'ankle', 'floor'] };
+const LENGTH_ORDER = { body: ['crop', 'underbust', 'waist', 'hip', 'tunic', 'mini'], sleeve: ['mini', 'elbow', 'three-quarter', 'wrist', 'hand'], skirt: ['knee', 'midi', 'maxi', 'floor'], leg: ['knee', 'cropped', 'ankle', 'floor'] };
 const OUTLINE_NECKS = new Set(['funnel', 'stand', 'halter', 'strapless']);
 const QUIET_SHOULDERS = new Set(['set', 'cap', 'flat']);
 const HEM_ANGLES = [0, 45, 90, 135, 180, 225, 270, 315];

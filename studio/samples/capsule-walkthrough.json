@@ -163,7 +163,7 @@
       "kind": "styling",
       "handler": "removeNamed",
       "match": [
-        "\\b(remove|take off|take (it|them|the [a-z -]+?) off|zip off|zip (it|them|the [a-z -]+?) off|unzip|detach|lose the)\\b"
+        "\\b(remove|take off|take (it|them|the [a-z -]+?) off|zip off|zip (it|them|the [a-z -]+?) off|unzip|detach|lose the|sleeveless|without (the |my )?sleeves?)\\b"
       ],
       "calls": [
         {
@@ -270,7 +270,7 @@
       "id": "sleeveStyle",
       "kind": "styling",
       "match": [
-        "\\b(long|elbow|bell|three[- ]quarter|wrist|longer|shorter)(-length)? sleeves?\\b",
+        "\\b(mini|short|cap|long|elbow|bell|three[- ]quarter|wrist|longer|shorter)(-length)? sleeves?\\b",
         "\\bsleeves?\\b.*\\b(long|elbow|bell|three[- ]quarter|wrist|longer|shorter)\\b"
       ],
       "calls": [

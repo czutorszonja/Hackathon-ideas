@@ -161,8 +161,8 @@ export class AskPanel {
     const ready = async () => {
       if (capsuleOn()) return "";
       const view = App.view || (App.viewReady ? await App.viewReady.then(() => App.view, () => null) : null);
-      if (view && view.dock && typeof view.dock.createSample === "function") await view.dock.createSample();
-      else page.loadSample("capsule");
+      if (view && view.dock && typeof view.dock.createSample === "function") await view.dock.createSample({fitting:true});
+      else page.loadSample("capsule",{fitting:true});
       if (!capsuleOn()) return "";
       if (!/^#create\b/.test(location.hash)) location.hash = "#create";
       const name = typeof page.garmentLabel === "function" ? page.garmentLabel().label : "";

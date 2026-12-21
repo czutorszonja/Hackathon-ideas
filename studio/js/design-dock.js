@@ -271,7 +271,7 @@ export class DesignDock {
   }
 
   /** The prepared example: the message stays only as long as the build really takes. */
-  async createSample() {
+  async createSample({fitting=false}={}) {
     if (typeof this.page.loadSample !== "function") {
       // a page without the prepared example (older app.js): the ready-made look stands in
       this.say(WORDS.noProvider, "bad");
@@ -281,10 +281,11 @@ export class DesignDock {
     this.working = true;
     this.go.setAttribute("aria-busy", "true");
     this.say(WORDS.loading);
-    // one frame so the line is painted before the build blocks the main thread
-    await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
+    // On first entry draw the fitting immediately, before the film preset can
+    // flash on the mannequin. An explicitly requested rebuild shows progress.
+    if (!fitting) await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
     let r;
-    try { r = this.page.loadSample("capsule"); } catch (err) { console.error(err); r = { ok: false, reason: WORDS.failed }; }
+    try { r = this.page.loadSample("capsule",{fitting}); } catch (err) { console.error(err); r = { ok: false, reason: WORDS.failed }; }
     this.working = false;
     this.go.removeAttribute("aria-busy");
     if (!r || !r.ok) { this.say((r && r.reason) || WORDS.failed, "bad"); return; }

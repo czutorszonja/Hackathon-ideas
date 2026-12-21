@@ -14,6 +14,7 @@
 // Standard options derived from the cut. Looks, the last options set, the design intent and the
 // selection live here (looks.js) and are kept with the rest of the visitor's work (keep.js).
 import { MODULES, KINDS, draftOutfit, patternToSVG, patternToPrintTiles, estimateFabric, layoutToSVG } from "./garments/index.js";
+import { fittingPiece, miniSleeves, isFittingTop, isMini } from "./fitting-set.js";
 import { BODY_LIMITS, layoutLeftovers, charityIdea } from "./garments/common.js";
 import * as S from "./standard.js";
 import { outfitFitReport, bodyGirths, changedGirths, setProofCut } from "./garment-mesh.js";
@@ -970,7 +971,7 @@ export class StudioPage {
     const { groups, moduleFit } = resolveBands(measurements, fit);
     const derived = { groups, outfit: null, drafts: [], fitReport: [], fabric: null, kit: [], worn: [] };
     if (modules.length) {
-      const outfit = draftOutfit(modules.map((m) => ({ kind: m.kind, options: m.options, fit: moduleFit(m.kind), ...(m.cut ? { cut: m.cut, drape: m.drape } : {}) })),
+      const outfit = draftOutfit(modules.map((m) => ({ kind: m.kind, options: m.options, fit: moduleFit(m.kind), detachable:isFittingTop(m), ...(m.cut ? { cut: m.cut, drape: m.drape } : {}) })),
         // fabric: false: the page works out each face's cloth itself (fabricFor), for the pieces
         // the visitor makes, so draftOutfit's own whole-outfit lay is not worked out as well
         { measurements, fit: moduleFit(modules[0].kind), fabricWidthCm: fabric.widthCm, fabric: false });
@@ -1046,7 +1047,9 @@ export class StudioPage {
     // piece on the figure is a capsule piece; a visitor's own design keeps the standard draw path
     if (Array.isArray(change.modules)) {
       const capsule = this.isCapsuleOutfit();
-      setProofCut(capsule);
+      // Keep the bodice and skirt on the same cut when only the sleeve head
+      // changes. The extra pair does not count towards the original 47 looks.
+      setProofCut(capsule || (this.modules.some(isMini) && this.isCapsuleOutfit(this.modules.filter(m=>!isMini(m)))));
       if (capsule) this.noteFound();
     }
     this.version += 1;
@@ -1082,12 +1085,19 @@ export class StudioPage {
    * its out face has now, so a colour edit that makes every face Ink names the one-piece garment.
    */
   garmentLabel() {
+    if (this.modules.some(isMini)) {
+      const lower = this.modules.filter(m=>GROUP_OF[m.kind]!==GROUP_OF.bodice);
+      const name = garmentName(lower).label;
+      return { label: "Mini sleeves" + (name ? " + "+name.toLowerCase() : ""), cell:{top:null,lower:null}, matched:false };
+    }
     if (!this.isCapsuleOutfit()) return { label: this.modules.length ? null : "", cell: { top: null, lower: null }, matched: false };
-    return C.lookName(this.modules.map((m) => {
+    const result = C.lookName(this.modules.map((m) => {
       const face = m.faceOut === "side2" ? "side2" : "side1";
       const colour = m.faces && m.faces[face] && typeof m.faces[face].colour === "string" ? m.faces[face].colour : null;
       return { uid: m.pieceId || m.uid, face, colour };
     }));
+    return this.modules.some(isFittingTop) && !this.modules.some(m=>m.kind==="sleeve") ?
+      {...result,label:result.label?.replace(/^Tee/,"Sleeveless top")} : result;
   }
 
   try(change) {
@@ -1197,7 +1207,7 @@ export class StudioPage {
     if (!stored) look.id = null;
     // a capsule outfit is named by what is worn ("Long-sleeve midi dress", BUILD-CAPSULE §1.5),
     // whatever it opened as (set after makeLook, which shortens a stored name to 24 characters)
-    const live = this.isCapsuleOutfit() ? this.garmentLabel().label : null;
+    const live = this.garmentLabel().label;
     if (live) look.name = live;
     return { look, outfitIndex: pick.map(({ i }) => i) };
   }
@@ -1258,7 +1268,7 @@ export class StudioPage {
       uid: m.uid,
       kind: m.kind,
       name: this.nameOf(m),
-      options: m.options,
+      options: isMini(m) ? {length:"mini",shape:"straight"} : m.options,
       faceOut: m.faceOut || "side1",
       reversible: m.reversible !== false,
       design: m.cut ? {
@@ -2715,12 +2725,12 @@ export class StudioPage {
       const provides = draft ? draft.joins.filter((j) => j.side === "provides" && joinCount(draft, j) > 0).map((j) => j.join) : [];
       const joins = [...new Set(provides)].map((id) => {
         const on = this.modules.find((x) => joinOf(x.kind) === id && baseOf(x.kind) === m.kind);
-        return { id, label: C.JOIN_LABELS[id] || (S.JOINS[id] ? S.JOINS[id].name : id), where: C.joinWhere(id), attachedTo: on ? on.uid : null };
+        return { id, label: C.JOIN_LABELS[id] || (S.JOINS[id] ? S.JOINS[id].name : id), where: id==="sleeve" && draft.shape3d.detachable ? "At the armhole" : C.joinWhere(id), attachedTo: on ? on.uid : null };
       });
       if (baseOf(m.kind)) {
         const base = this.modules.findLast((x) => x.kind === baseOf(m.kind));
         const id = joinOf(m.kind);
-        joins.push({ id, label: C.JOIN_LABELS[id] || id, where: C.joinWhere(id), attachedTo: base ? base.uid : null });
+        joins.push({ id, label: C.JOIN_LABELS[id] || id, where: id==="sleeve" && (isMini(m) || isFittingTop(base)) ? "At the armhole" : C.joinWhere(id), attachedTo: base ? base.uid : null });
       }
       const check = (q, ctx = {}) => {
         const c = this.canAttachHere(q, ctx);
@@ -2737,7 +2747,7 @@ export class StudioPage {
       return {
         uid: m.uid, index: i, name: this.nameOf(m), kind: m.kind,
         faceOut: m.faceOut || "side1", faceOutName: C.faceOutName(faces[m.faceOut || "side1"]), reversible,
-        ...(cap ? { detail: cap.chip, group: shelfGroupOf(m.kind) } : {}),
+        ...(cap ? { detail: isFittingTop(m) ? "Crew · sleeveless" : cap.chip, group: shelfGroupOf(m.kind) } : {}),
         ...(hardware.length ? { hardware: hardware.map((h) => ({ ...h })) } : {}),
         joins, canAttachHere, canSwapWith, actions, edits, rendering: this.renderingFor(m), shownIn3D: worn.includes(i),
       };
@@ -2791,21 +2801,29 @@ export class StudioPage {
     const outfit = outfitId ? CHECK_OUTFITS.find((o) => o.id === outfitId) : null;
     if (outfitId && !outfit) return refuse("sample", C.SAMPLE.unknown(outfitId));
     const wear = (outfit && outfit.wear) || (Array.isArray(opts.wear) ? opts.wear : CAPSULE_START.map((uid) => ({ uid, face: "side1" })));
-    const worn = wear.map((w) => ({ ...w, piece: pieceByUid(w && w.uid) }));
+    // The automatic fitting is a new colourway. Explicit capsule requests and saved work
+    // still load the exact pieces, faces and cut in the original film.
+    const fitting = opts.fitting && !opts.wear && !outfit;
+    const collection = fitting ? CAPSULE_PIECES.map(fittingPiece) : CAPSULE_PIECES;
+    const worn = wear.map((w) => ({ ...w, piece: collection.find(p=>p.uid===w?.uid) }));
     if (!worn.length) return refuse("sample", C.SAMPLE.unknown(""));
     if (worn.some((w) => !w.piece)) return refuse("sample", C.SAMPLE.unknown(String(worn.find((w) => !w.piece).uid)));
     const strip = (p) => ({ kind: p.kind, cut: clone(p.cut), faces: clone(p.faces), drape: p.drape, reversible: true });
-    const name = outfit ? outfit.name : (!opts.wear ? C.SAMPLE.lookName : garmentName(wear).label || "Capsule look");
+    const name = fitting ? "Sleeveless top + mini" : outfit ? outfit.name : (!opts.wear ? C.SAMPLE.lookName : garmentName(wear).label || "Capsule look");
     const design = { name: name.slice(0, 24), note: "The SZUGAR capsule.", brief: { concept: "Twelve reversible everyday pieces that zip and snap together.", silhouette: "Fitted, clean lines." }, pieces: worn.map((w) => strip(w.piece)) };
+    if (fitting) design.pieces.forEach(p=>{p.faces=designFaces(p.faces);});
     const v = validateDesign("create", "new", JSON.stringify(design), {});
     if (!v.ok) return refuse("sample", v.reason);
-    const look = makeLook({ ...v.look, name: design.name, mode: "preset", scope: "new", presetId: null, parent: null });
+    const look = makeLook({ ...v.look, name: design.name, mode: "preset", scope: "new", presetId: null, parent: null,
+      ...(fitting ? {cloth:worn.map(w=>shopCloth(w.piece.faces))} : {}) });
     const all = modulesForLook(look, this.faces);
     if (all.length !== worn.length) return refuse("sample", "The capsule outfit needs a lower piece.");
     const modules = all.map((m, i) => withIdentity({ ...m, uid: worn[i].uid, name: worn[i].piece.name, pieceId: worn[i].uid, origin: "capsule", faceOut: worn[i].face === "side2" ? "side2" : "side1" }));
-    const shelf = CAPSULE_PIECES.filter((p) => !wear.some((w) => w.uid === p.uid)).map((p, i) => withIdentity({
+    const shelf = collection.filter((p) => !wear.some((w) => w.uid === p.uid)).map((p, i) => withIdentity({
       ...moduleFromPiece(strip(p), modules.length + i, look.id, this.faces), uid: p.uid, name: p.name, pieceId: p.uid, origin: "capsule",
+      ...(fitting ? {faces:clone(p.faces)} : {}),
     }));
+    if (fitting) shelf.unshift(this.checkSavedModule({...fittingPiece(miniSleeves),origin:"studio",look:look.id}));
     const change = { modules, available: shelf, looks: pushLook(this.looks, look), lookId: look.id, selection: null, setAside: [], assemblyUndo: [], fit: { mode: "measure", band: null } };
     if (this.measurementSource === "starter") {
       change.measurements = { ...this.measurements, bust: SAMPLE_FIGURE.bust, waist: SAMPLE_FIGURE.waist, hip: SAMPLE_FIGURE.hip, hipDepth: SAMPLE_FIGURE.hipDepth, height: SAMPLE_FIGURE.heightCm, ...CAPSULE_FIGURE };
@@ -2816,7 +2834,8 @@ export class StudioPage {
     this.savedOpen = null;
     this.reversedUids = new Set(modules.filter((m) => m.faceOut === "side2").map((m) => m.uid));
     this.commit(change, r.derived);
-    return { ok: true, look: { id: look.id, name: look.name }, changed: modules.map((m) => m.uid), message: C.SAMPLE_NOTES.afterCreate, kind: "styling" };
+    const message = fitting ? "Start with a sleeveless bodice and denim mini. Try the mini sleeves or zip a panel onto the skirt." : C.SAMPLE_NOTES.afterCreate;
+    return { ok: true, look: { id: look.id, name: look.name }, changed: modules.map((m) => m.uid), message, kind: "styling" };
   }
 
   /**

@@ -36,6 +36,7 @@ import { draftSkirtBase, draftSkirtLength, SKIRT_LENGTH_DEFAULT_OPTIONS } from '
 import { draftShortsBase, draftTrouserLeg, TROUSER_LEG_DEFAULT_OPTIONS } from './shorts.js';
 import { draftBodice } from './bodice.js';
 import { draftSleeve } from './sleeve.js';
+import { miniDraft, separateCrown } from './mini.js';
 import { validateCut, resolveCut, deriveOptions, design3d, pieceStatus, DRAPES } from '../design-spec.js';
 
 export { patternToSVG, patternToPrintTiles, estimateFabric, layoutToSVG, piecesOf, draftsOf };
@@ -113,9 +114,20 @@ function draftDesigned(kind, spec, inp) {
   if (!al.ok) return al;
   const noFit = inp.fit == null;
   const fit = noFit ? { mode: 'measure' } : inp.fit;
-  // faces (Fit Standard 0.2): only the face options a drafter shapes the pattern by (edges); reversible false = one face
-  const faces = inp.faces && typeof inp.faces === 'object' ? inp.faces : null;
-  const r = DRAFTERS[kind]({ measurements: inp.measurements, fit, options, allowances: { seamAllowanceCm: al.seamAllowanceCm, hemAllowanceCm: al.hemAllowanceCm }, design, drape, ...(faces ? { faces } : {}), ...(inp.reversible === false ? { reversible: false } : {}) });
+  let r;
+  if (kind === 'sleeve' && design.sleeve.length === 'mini') {
+    // A standalone pattern uses the same block as the starting bodice. In an
+    // outfit the actual bodice below supplies the crown, including its ease.
+    const block = inp.bodice || draftModule('bodice', {
+      measurements:inp.measurements, fit, allowances:inp.allowances,
+      cut:{shoulder:{style:'set'}, neck:{style:'crew'}, body:{fit:'fitted',length:'waist',closure:'back-zip',waistLap:true}}
+    }).draft;
+    r = block ? miniDraft(block) : refuse('sleeve','This bodice cannot take mini sleeves.');
+  } else {
+    // faces (Fit Standard 0.2): only the face options a drafter shapes the pattern by (edges); reversible false = one face
+    const faces = inp.faces && typeof inp.faces === 'object' ? inp.faces : null;
+    r = DRAFTERS[kind]({ measurements: inp.measurements, fit, options, allowances: { seamAllowanceCm: al.seamAllowanceCm, hemAllowanceCm: al.hemAllowanceCm }, design, drape, ...(faces ? { faces } : {}), ...(inp.reversible === false ? { reversible: false } : {}) });
+  }
   if (!r || typeof r !== 'object') return refuse(null, `The ${spec.label.toLowerCase()} could not be drafted.`);
   if (!r.ok || !r.draft) return r;
   const d = r.draft;
@@ -159,7 +171,8 @@ export function draftOutfit(modules, ctx = {}) {
       if (!mod || typeof mod !== 'object' || typeof mod.kind !== 'string' || !Object.hasOwn(MODULES, mod.kind)) return { ...refuse(`modules[${i}].kind`, `Unknown piece "${mod && typeof mod === 'object' ? String(mod.kind) : String(mod)}". Choose one of: ${DESIGN_KINDS.join(', ')}.`), module: i };
       const r = mod.cut == null
         ? draftModule(mod.kind, { measurements: c.measurements, fit: mod.fit || c.fit, options: mod.options, allowances: c.allowances })
-        : draftModule(mod.kind, { measurements: c.measurements, fit: mod.fit || c.fit, cut: mod.cut, drape: mod.drape, allowances: c.allowances, ...(mod.faces ? { faces: mod.faces } : {}), ...(mod.reversible === false ? { reversible: false } : {}) });
+        : draftModule(mod.kind, { measurements: c.measurements, fit: mod.fit || c.fit, cut: mod.cut, drape: mod.drape, allowances: c.allowances, ...(mod.faces ? { faces: mod.faces } : {}), ...(mod.reversible === false ? { reversible: false } : {}),
+            ...(mod.kind==='sleeve' && mod.cut.sleeve?.length==='mini' ? {bodice:drafts.findLast(d=>d.kind==='bodice')} : {}) });
       if (!r.ok) {
         const label = MODULES[mod.kind].label;
         // module refusals often name the piece already ("Skirt length: length must be…")
@@ -168,6 +181,9 @@ export function draftOutfit(modules, ctx = {}) {
       }
       drafts.push(r.draft);
     }
+    const top = drafts.findLastIndex(d=>d.kind==='bodice');
+    const sleeves = drafts.filter(d=>d.kind==='sleeve');
+    if (top>=0 && (modules[top].detachable || sleeves.some(d=>d.shape3d.mini))) separateCrown(drafts[top],sleeves);
     const joinChecks = [], missing = [], missingCodes = [], warnings = [], notes = [];
     if (c.fit == null && modules.some((m) => m.fit == null)) notes.push('No fit was chosen, so the outfit is drafted made to measure from your measurements. Choose a band (A–F) to draft it at the top of a band instead.');
     for (const d of drafts) {

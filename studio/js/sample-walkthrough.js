@@ -39,6 +39,7 @@
 //   sampleFor(page) -> the one walkthrough for that page (created once with the site's actions), so the
 //     brief box and the Ask chat (ask-panel.js, with no AI key) share its history: "undo" takes back the
 //     last request wherever it was typed
+import { MINI_SLEEVE_ID, miniSleeves } from "./fitting-set.js";
 import { SAMPLE } from "./copy.js";
 import { COLOUR_IDS } from "./design-spec.js";
 import { SiteActions } from "../site-actions.js";
@@ -79,7 +80,7 @@ const LEG_WORDS = [["n-wide", /\bwide\b/], ["n-bermuda", /\b(bermudas?|knee)\b/]
 /** Tools that only read: their answer is the page state, which has no ok field. */
 const READ_TOOLS = new Set(["get_studio_state"]);
 const picked = (table, t) => (table.find(([, re]) => re.test(t)) || [null])[0];
-const uidName = (uid) => (pieceByUid(uid) || {}).name || uid;
+const uidName = (uid) => uid === MINI_SLEEVE_ID ? miniSleeves.name : (pieceByUid(uid) || {}).name || uid;
 /** Words that name a piece by its kind when its name is not said ("the top", "the skirt", "the legs"). */
 const KIND_HINTS = Object.freeze({
   bodice: ["top"], sleeve: ["sleeve"], "skirt-base": ["skirt", "mini"], "skirt-length": ["length"],
@@ -115,11 +116,15 @@ export function nameWords(text) {
  */
 export function pieceNamed(text, rows) {
   const said = new Set(nameWords(text));
+  if (said.has("sleeve") && ["mini","short","cap"].some(w=>said.has(w))) {
+    return {row:rows.find(r=>r.uid===MINI_SLEEVE_ID)};
+  }
   const raw = String(text || "").toLowerCase();
   const byUid = rows.find((r) => r.uid && raw.includes(String(r.uid).toLowerCase()));
   if (byUid) return { row: byUid };
   let best = 0; let top = [];
   for (const r of rows) {
+    if (r.uid===MINI_SLEEVE_ID && !said.has("sleeve")) continue;
     const own = new Set(nameWords(r.name));
     let score = 0;
     for (const w of own) if (said.has(w)) score += 2;
@@ -318,7 +323,9 @@ export function createSample(page, actions = null, data = DATA) {
     /** Take a worn piece off; a base takes what is zipped onto it to Can attach too. */
     removeNamed(intent, t) {
       const rows = pieces();
-      const named = pieceNamed(t, rows);
+      const bare = /\bsleeveless\b|\bwithout (?:the |my )?sleeves?\b/.test(t);
+      const named = bare ? {row:rows.find(p=>p.kind==="sleeve")} : pieceNamed(t, rows);
+      if (bare && !named.row) return done(intent, [], "There are no detachable sleeves on the bodice.");
       if (named.tied) return done(intent, [], which(named.tied));
       const p = named.row;
       if (!p) return done(intent, [], rows.length ? fill(words.whichPiece, { names: listOr(rows.map((r) => r.name)) }) : words.notWorn);
@@ -352,15 +359,19 @@ export function createSample(page, actions = null, data = DATA) {
      */
     sleeveStyle(intent, t) {
       const old = wornOf("sleeve");
-      let target = picked(SLEEVE_WORDS, t);
+      const hasMini = old===MINI_SLEEVE_ID || page.available.some(p=>p.uid===MINI_SLEEVE_ID);
+      const sleeves = hasMini ? [MINI_SLEEVE_ID,...SLEEVES] : SLEEVES;
+      const mini = /\b(mini|short|cap) sleeves?\b/.test(t);
+      if (mini && !hasMini) return done(intent, [], which(sleeves.map(row)));
+      let target = mini ? MINI_SLEEVE_ID : picked(SLEEVE_WORDS, t);
       if (!target && /\b(longer|shorter)\b/.test(t)) {
-        if (!old) return done(intent, [], which(SLEEVES.map(row)));
-        const i = SLEEVES.indexOf(old) + (/\blonger\b/.test(t) ? 1 : -1);
-        if (i < 0 || i >= SLEEVES.length) return done(intent, [], fill(/\blonger\b/.test(t) ? words.noLonger : words.noShorter, { name: uidName(old).toLowerCase() }));
-        target = SLEEVES[i];
+        if (!old) return done(intent, [], which(sleeves.map(row)));
+        const i = sleeves.indexOf(old) + (/\blonger\b/.test(t) ? 1 : -1);
+        if (i < 0 || i >= sleeves.length) return done(intent, [], fill(/\blonger\b/.test(t) ? words.noLonger : words.noShorter, { name: uidName(old).toLowerCase() }));
+        target = sleeves[i];
       }
       if (!target) target = intent.if ? "n-sleeves" : null; // the waistcoat refusal: "the sleeves"
-      if (!target) return done(intent, [], which(SLEEVES.map(row)));
+      if (!target) return done(intent, [], which(sleeves.map(row)));
       if (old === target) return done(intent, [], fill(words.alreadyOnPlural, { name: uidName(old) }));
       const vars = { old, target, oldName: old ? uidName(old).toLowerCase() : "", targetName: uidName(target) };
       const res = run(intent, vars);

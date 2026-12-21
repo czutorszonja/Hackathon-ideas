@@ -11,6 +11,7 @@
 // control the visitor pressed that goes away (a removed card)
 // hands focus to the nearest sensible place.
 import { MODULES, KINDS } from "./garments/index.js";
+import { isFittingTop } from "./fitting-set.js";
 import * as S from "./standard.js";
 import { moduleName, optionsText, optionLabel, faceSpec, clothOf, presetState, isDesignedPreset, _internals } from "./app.js";
 import { SAMPLE_NOTES, COUNTER, APART, shownColour } from "./copy.js";
@@ -239,7 +240,7 @@ export class PageView {
 
   /**
    * ?sample=capsule (?sample=hero, ?sample=1 and ?sample= are aliases; Home's "Try the sample" and
-   * How it works link with it): the capsule's prepared example goes on the figure, Tee + mini, in
+   * How it works link with it): the live sample goes on the figure, sleeveless top + mini, in
    * prepared-example mode (sentences typed next go to the walkthrough). The address loses the
    * parameter afterwards, so a reload keeps the visitor's own work.
    */
@@ -254,8 +255,8 @@ export class PageView {
       history.replaceState(history.state, "", u.pathname + u.search + u.hash);
     } catch { /* the address stays as it was */ }
     if (!["capsule", "hero", "1", ""].includes(id)) return false;
-    if (this.dock && typeof this.dock.createSample === "function") { this.dock.createSample(); return true; }
-    const r = this.page.loadSample("capsule");
+    if (this.dock && typeof this.dock.createSample === "function") { this.dock.createSample({fitting:true}); return true; }
+    const r = this.page.loadSample("capsule",{fitting:true});
     if (r && r.ok) this.onCreated("sample");
     return !!(r && r.ok);
   }
@@ -350,8 +351,8 @@ export class PageView {
   openSample() {
     if (this.page.sample && this.page.sample.active) return false;
     if (typeof this.page.loadSample !== "function") return false;
-    if (this.dock && typeof this.dock.createSample === "function") { this.dock.createSample(); return true; }
-    const r = this.page.loadSample("capsule");
+    if (this.dock && typeof this.dock.createSample === "function") { this.dock.createSample({fitting:true}); return true; }
+    const r = this.page.loadSample("capsule",{fitting:true});
     if (r && r.ok) this.onCreated("sample");
     return !!(r && r.ok);
   }
@@ -922,7 +923,10 @@ export class PageView {
       const row = this.joinsRow();
       if (ctl && typeof ctl.showJoins === "function") ctl.showJoins(on && row ? row.uid : null);
       $("#show-joins").setAttribute("aria-pressed", String(on && !!row));
-      this.caption(on && row ? SAMPLE_NOTES.joins : "");
+      const joins = this.page.modules.some(isFittingTop)
+        ? "Sleeves attach at the armholes, skirt panels at the mini’s hem and legs at the shorts."
+        : SAMPLE_NOTES.joins;
+      this.caption(on && row ? joins : "");
       if (!on) this.pieces.restage();
     });
     $("#pieces-apart").addEventListener("click", () => this.setApart($("#pieces-apart").getAttribute("aria-pressed") !== "true"));
@@ -1906,6 +1910,9 @@ export class PageView {
   }
 
   joinSentence(j, st) {
+    if (j.ok && j.join==="sleeve" && this.page.modules.some(isFittingTop)) {
+      return "The sleeves attach at the armholes. Test the fastening on a toile.";
+    }
     const words = { sleeve: "Sleeves zip on at the cap", "skirt-length": "The skirt length zips on 36 cm below the waist", "trouser-leg": "The trouser legs zip on 6 cm below the crotch" }[j.join] || j.join;
     const mods = st.outfit.modules;
     const ext = mods.find((m) => m.kind === j.pieces[1]);

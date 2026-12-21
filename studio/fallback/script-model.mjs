@@ -83,9 +83,13 @@ const words = (s) => String(s || "").toLowerCase().replace(/[^a-z\s-]/g, " ").sp
 /** The piece the words name: the one whose own words all appear (best match first). */
 export function pieceNamed(text, pieces) {
   const t = new Set(words(text).map((w) => w.replace(/s$/, "")));
+  if (t.has("sleeve") && (t.has("mini") || t.has("cap") || t.has("short"))) {
+    return pieces?.find(p=>p.uid==="fit-mini-sleeves") || null;
+  }
   let best = null;
   let bestScore = 0;
   for (const p of pieces || []) {
+    if (p.uid==="fit-mini-sleeves") continue;
     const own = words(p.name).filter((w) => !STOP.has(w)).map((w) => w.replace(/s$/, ""));
     const kind = words(p.name).filter((w) => STOP.has(w) && w !== "the" && w !== "a").map((w) => w.replace(/s$/, ""));
     if (!own.length || !own.every((w) => t.has(w) || (w === "ankle" && t.has("trouser")))) continue;
@@ -186,7 +190,7 @@ function front(text, results) {
   const fit = piece=>call("website_change_outfit", {do:"try",piece,...(swatch ? {with:swatch.key} : {})});
   const which = /^(?:please )?(?:try(?: on)?|wear|put on|fit) (?:the |number |option |match )*(first|second|third|one|two|three|[123])(?: one| on| please| piece| match| option)*[.!?]*$/i.exec(request);
   const named = /^(?:please )?(?:try(?: on)?|fit) (?:the )?(.{2,60}?)(?: please)?[.!?]*$/i.exec(request);
-  if (named && !which && !/^(the )?(sample|look|long sleeves|shorts|mini|trousers|wide legs)$/.test(named[1])) {
+  if (named && !which && !/^(the )?(sample|look|long sleeves|(mini|cap|short) sleeves?|shorts|mini|trousers|wide legs)$/.test(named[1])) {
     if (last) return reply(said(last)+" (Demo fitting.)");
     return fit(named[1]);
   }
@@ -238,10 +242,12 @@ function front(text, results) {
     if (!piece) return reply(`Nothing is on the figure to reverse. ${HELP}`);
     return call("website_change_outfit", { do: "reverse", piece: piece.uid });
   }
-  if (/take off|remove|unzip|without/.test(t)) {
+  if (/take off|remove|unzip|detach|without|\bsleeveless\b/.test(t)) {
     const done = results.filter((r) => r.name === "website_change_outfit");
     if (done.length) return reply(`${done.map(said).join(" ")} That's styling: nothing was recut. ${NOTE}`);
-    const piece = pieceNamed(t, worn);
+    const piece = /\bsleeveless\b/.test(t) || /\bsleeves?\b/.test(t) && !/\b(mini|cap|short|long|elbow|bell)\b/.test(t)
+      ? worn.find(p=>p.kind==="sleeve") : pieceNamed(t, worn);
+    if (!piece && /\bsleeveless\b/.test(t)) return reply("The bodice is already sleeveless.");
     if (!piece) return reply(`Which piece should come off? On the figure: ${worn.map((p) => p.name).join(", ")}.`);
     return call("website_change_outfit", { do: "remove", piece: piece.uid });
   }

@@ -9,6 +9,7 @@
 // estimate_outfit is not registered by the page (it is too big for the request budget); the
 // bridge (bridge/bridge-actions.js) registers it for the partner sites with estimateSchema().
 import { browse, tryPiece } from "./js/collective.js";
+import { isMini } from "./js/fitting-set.js";
 import { recolour } from "./js/swatches.js";
 import { App, presetFaces } from "./js/app.js";
 import { MODULES, KINDS } from "./js/garments/index.js";
@@ -296,7 +297,7 @@ export class SiteActions {
         if (!c.ok) return c;
         const m = Number.isInteger(index) && page.modules[index];
         const side = m && c.faces[m.faceOut || "side1"];
-        if (m && (m.uid?.startsWith("mk-") || m.origin==="capsule") && Object.keys(c.faces).length===1 &&
+        if (m && (m.uid?.startsWith("mk-") || m.origin==="capsule" || isMini(m)) && Object.keys(c.faces).length===1 &&
             side?.fabric && side.colour && !("print" in side)) {
           const change=recolour(page,m.uid,side.fabric+"/"+side.colour);
           return change.ok ? {...page.getState(),...change} : change;

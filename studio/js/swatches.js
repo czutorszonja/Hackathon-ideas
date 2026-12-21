@@ -1,5 +1,6 @@
 // Shared by the marketplace and the no-key model. Use supplier IDs throughout so
 // the fitting, the cutting room and the shop all describe the same cloth.
+import { isMini } from "./fitting-set.js";
 import { FABRIC_OPTIONS } from "./fabric-options.js";
 
 export const fabrics = FABRIC_OPTIONS.flatMap(f => f.colours.map(c => ({
@@ -44,7 +45,7 @@ export function recolour(page,uid,key) {
   if (!m || !f) return {ok:false,reason:"Choose a piece on the mannequin and a listed colour."};
   const side=m.faceOut || "side1";
   if (wornCloth(page,m)?.key===key) return {ok:true,changed:[],message:page.nameOf(m)+" already uses "+f.name+"."};
-  if (m.origin!=="capsule" && !m.uid.startsWith("mk-")) return page.setCloth(index,{[side]:asFace(f)});
+  if (m.origin!=="capsule" && !isMini(m) && !m.uid.startsWith("mk-")) return page.setCloth(index,{[side]:asFace(f)});
   const faces={...(m.faces || page.faces),[side]:asFace(f)};
   const checked=page.checkSavedModule({...m,faces});
   if (!checked?.faces) return {ok:false,reason:"This fabric could not be fitted."};

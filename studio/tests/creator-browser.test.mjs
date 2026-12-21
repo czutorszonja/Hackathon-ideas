@@ -1,5 +1,5 @@
 // The one-workspace creator in a real browser (BUILD 2C acceptance, UX-PLAN §2.2-2.3): the home's call
-// to action, Try the sample, opens Tee + mini in Create in one click with the figure and its pieces in view; at 390 px the figure, the brief and "Create look" are in
+// to action, Try the sample, opens Sleeveless top + mini in Create in one click with the figure and its pieces in view; at 390 px the figure, the brief and "Create look" are in
 // the first view, and with a 500 px tall viewport and the brief focused "Create look" stays visible;
 // the first-view budget and the Tab order; the §1.8 demo route by hand at 1440 and 390 (attach long
 // sleeves and the midi length, reverse to the dress, Pieces apart, remove the mini with its length,
@@ -63,14 +63,26 @@ const box = (page, sel) => page.evaluate((s) => { const r = document.querySelect
 const viewportH = (page) => page.evaluate(() => (window.visualViewport ? visualViewport.height : innerHeight));
 const has2B = (page) => page.evaluate(async () => { const { App } = await import("./js/app.js"); return typeof App.page.assemble === "function" && typeof App.page.loadSample === "function"; });
 
-test("the home's call to action, Try the sample, opens the capsule in Create in one click: Tee + mini, the figure and its pieces in view", { skip }, async () => {
+// A dynamic import can finish before the view is bound. Wait for the view
+// itself, then check the sample state rather than polling an async predicate.
+async function waitForFitting(page) {
+  await page.waitForFunction(() => document.documentElement.dataset.currentView === "create");
+  const active = await page.evaluate(async () => {
+    const { App } = await import("./js/app.js");
+    await App.viewReady;
+    return App.page.sample.active;
+  });
+  assert.equal(active, true);
+}
+
+test("the home's call to action, Try the sample, opens the capsule in Create in one click: Sleeveless top + mini, the figure and its pieces in view", { skip }, async () => {
   for (const viewport of [DESK, PHONE]) {
     const context = await newContext({ viewport });
     const { page, errors } = await open(context, "");
     assert.equal((await page.textContent(".hero-actions .btn.primary")).trim(), "Try the sample");
     await page.click(".hero-actions .btn.primary");
     await page.waitForFunction(() => document.documentElement.dataset.currentView === "create" && document.querySelector("#look-card") && document.querySelector("#look-card").childElementCount > 0, null, { timeout: 30000 });
-    assert.equal(await page.evaluate(async () => { const { App } = await import("./js/app.js"); return App.page.getState().look.name; }), "Tee + mini", "the sample opens on Tee + mini");
+    assert.equal(await page.evaluate(async () => { const { App } = await import("./js/app.js"); return App.page.getState().look.name; }), "Sleeveless top + mini", "the sample opens on Sleeveless top + mini");
     const vh = await viewportH(page);
     const st = await box(page, ".ws-stage");
     assert.ok(st.top >= 0 && st.top < vh && st.h > 0, `the figure is in view (${JSON.stringify(st)})`);
@@ -92,13 +104,13 @@ test("the home's call to action, Try the sample, opens the capsule in Create in 
   }
 });
 
-test("the nav's Create link on a first visit opens the capsule sample, with the counter on Tee + mini (UX items 5, 19)", { skip }, async () => {
+test("the nav's Create link on a first visit opens the capsule sample, with the counter on Sleeveless top + mini (UX items 5, 19)", { skip }, async () => {
   const context = await newContext({ viewport: DESK });
   const { page, errors } = await open(context, "");
   await page.click('a[data-nav="create"]');
-  await page.waitForFunction(async () => { try { const { App } = await import("./js/app.js"); return !!(App.page && App.page.sample && App.page.sample.active); } catch { return false; } }, null, { timeout: 30000 });
+  await waitForFitting(page);
   const st = await page.evaluate(async () => { const { App } = await import("./js/app.js"); return { name: App.page.getState().look.name, found: App.page.counter().found }; });
-  assert.equal(st.name, "Tee + mini");
+  assert.equal(st.name, "Sleeveless top + mini");
   assert.ok(st.found >= 1, `the worn set is counted (${st.found})`);
   assert.equal((await page.textContent("#brief-mode")).trim(), "Sample look · no AI key needed");
   assert.deepEqual(errors, []);
@@ -106,17 +118,16 @@ test("the nav's Create link on a first visit opens the capsule sample, with the 
 });
 
 test("Create with no look in the tab opens the capsule sample: a bare #create address, and the nav's Create link after taps on Home (judge UX A5)", { skip }, async () => {
-  const sampleOn = (page) => page.waitForFunction(async () => { try { const { App } = await import("./js/app.js"); return !!(App.page && App.page.sample && App.page.sample.active); } catch { return false; } }, null, { timeout: 30000 });
   for (const how of ["bare", "nav after Home"]) {
     const context = await newContext({ viewport: DESK });
     const { page, errors } = await open(context, how === "bare" ? "#create" : "");
     if (how !== "bare") {
-      await page.click('.hero-actions .home-all');
+      await page.click('.paper-story .home-all');
       await page.click('a[data-nav="create"]');
     }
-    await sampleOn(page);
+    await waitForFitting(page);
     await page.waitForFunction(() => !document.getElementById("pieces").hidden);
-    assert.equal(await page.evaluate(async () => (await import("./js/app.js")).App.page.getState().look.name), "Tee + mini", how);
+    assert.equal(await page.evaluate(async () => (await import("./js/app.js")).App.page.getState().look.name), "Sleeveless top + mini", how);
     assert.equal((await page.textContent("#look-card .lc-status")).trim(), "Sample look · no AI key needed", how);
     assert.equal(await page.getAttribute("#brief", "placeholder"), "For example: zip on the long sleeves", how);
     assert.deepEqual(errors, []);

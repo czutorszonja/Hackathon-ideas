@@ -388,11 +388,11 @@ test("Collective: Ask finds actual designs, fits one and exports that piece as a
     await page.locator(".mk-card").first().click();
     await page.waitForSelector("#mk-wear:enabled");
     assert.equal(await page.innerText("#mk-wear"),"Zip onto my mini");
-    assert.equal(await page.inputValue("#mk-fabric"),"wool-crepe/ink");
+    assert.equal(await page.inputValue("#mk-fabric"),"rigid-denim/light-wash");
     await page.click('#mk-swatches [aria-label^="Original"]');
     assert.equal(await page.inputValue("#mk-fabric"),"cotton-velvet/garnet");
     await page.click('#mk-swatches [aria-label^="Match mini"]');
-    assert.equal(await page.inputValue("#mk-fabric"),"wool-crepe/ink");
+    assert.equal(await page.inputValue("#mk-fabric"),"rigid-denim/light-wash");
     await page.selectOption("#mk-fabric","ponte-roma/plum");
     await page.click("#mk-whole");
     assert.equal(await page.inputValue("#mk-fabric"),"ponte-roma/plum");
@@ -420,6 +420,12 @@ test("Collective: Ask finds actual designs, fits one and exports that piece as a
     await page.waitForFunction(() => document.querySelector("#ns-msgs")?.innerText.includes("Pipacs"));
     assert.ok(await page.locator('button[data-match="axis"]:visible').count());
     assert.doesNotMatch(await page.innerText("#fitting-look"),/Vesper/);
+    assert.equal(await page.innerText("#fit-sleeves"),"Add mini sleeves");
+    await page.click("#fit-sleeves");
+    assert.equal(await page.inputValue("#fit-piece"),"fit-mini-sleeves");
+    assert.equal(await page.innerText("#fit-sleeves"),"Remove mini sleeves");
+    await page.click("#fit-sleeves");
+    assert.equal(await page.locator("#fit-piece option").count(),2);
     await page.fill("#ns-input","Try the first one");
     await page.click("#ns-send");
     await page.waitForFunction(() => document.querySelector("#fitting-look").textContent.includes("Vesper"));
