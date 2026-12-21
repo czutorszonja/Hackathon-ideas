@@ -15,14 +15,18 @@
 #home .paper-hero #hero-h { max-width: 5.95em; text-wrap: balance; color: inherit; }
 #home .paper-hero .print { width: 41em; }
 #home .paper-hero .home-line { max-width: 22em; color: inherit; text-wrap: pretty; margin: 1.45em 0 1.15em 0.16em; }
-#home .paper-hero #hint { font-size: 1.16em; margin: 1.25em 0.2em 0; color: #452c1b; }
-#home .paper-hero .hero-actions { display: flex; flex-flow: row nowrap; gap: 1.75em; align-items: center; margin: 0; }
-#home .paper-hero .home-sample {
+#home .paper-hero #hint { font-size: 1.16em; margin: 0.88em 0.2em 0; color: #452c1b; }
+#home .paper-hero .hero-actions {
+  display: grid; width: max-content; grid-template-columns: auto auto; justify-items: start; align-items: center;
+  gap: 0.3em 2em; margin: 0; transform: rotate(3deg); transform-origin: left center;
+}
+#home .paper-hero .hero-actions .ticket { grid-area: 1 / 1 / 2 / 3; transform: rotate(-2deg); }
+#home .paper-hero .hero-actions a {
   color: inherit; background: none; border: 0; text-decoration: underline; text-underline-offset: 0.25em;
-  font-size: 1.2em; line-height: 1.3; letter-spacing: 0; font-weight: 600; min-height: 2.9em; width: max-content;
+  font-size: 1.16em; line-height: 1.3; letter-spacing: 0; font-weight: 600; min-height: 2.7em; width: max-content;
   padding: 0; white-space: nowrap; box-shadow: none;
 }
-#home .paper-hero .home-sample:hover { text-decoration-thickness: 2px; }
+#home .paper-hero .hero-actions a:hover { text-decoration-thickness: 2px; }
 #home .paper-story .home-all {
   background: transparent; border: 0; box-shadow: none; padding: 0; min-height: 0; line-height: 1.4; font-weight: 400;
   margin-top: 0.85em; border-radius: 0; color: inherit;
@@ -76,9 +80,11 @@
 #home .bot { width: 1.48em; height: 1.48em; }
 #home .arr { width: 1.7em; height: 1.04em; transition: transform 0.23s; }
 #home .print { position: absolute; left: 54.35em; top: 13.6em; transform: rotate(-3deg); transform-origin: 50% 50%; color: #271c15; }
-#home .sketch, #home .name { font-family: hand, cursive; font-weight: 600; color: var(--red); }
-#home .sketch { font-size: 3.4em; display: block; width: max-content; transform: rotate(-5deg); line-height: 1; margin: 0 0 0.5em 0.64em; }
-#home .sketch svg { width: 109%; height: 0.35em; position: absolute; left: -0.02em; top: 0.94em; }
+#home .name { font-family: hand, cursive; font-weight: 600; color: var(--red); }
+#home .paper-hero .home-eyebrow {
+  font: 600 2.6em/1 hand, cursive; color: var(--red); margin: 0 0 0.84em 0.95em; width: max-content;
+  transform: rotate(-2deg); text-decoration: underline; text-decoration-thickness: 0.055em; text-underline-offset: 0.22em;
+}
 #home :is(.paper-hero, .paper-makers, .paper-story) h1 { font-size: 6.93em; line-height: 0.96; letter-spacing: -0.046em; }
 #home .print p { font-size: 1.39em; line-height: 1.43; letter-spacing: -0.017em; margin: 1.42em 0 1.82em 0.18em; }
 #home .ticket {
@@ -262,9 +268,9 @@
   #home .control, #home .tools { top: 53.1em; }
 }
 @media (max-width: 760px) {
-  #home .paper-hero { height: 220em; }
+  #home { --kraft: url("../media/paper/cuttingtable-small.webp"); }
   #home .tissue { bottom: 39%; background-size: 250% 100%; background-position: left center; }
-  #home .paper-table { font-size: 1.995em; left: 3.06em; top: 7.13em; }
+  #home .paper-table { font-size: 1.82em; left: 5.47em; top: 7.84em; }
   #home .piece .name { font-size: 2.18em; }
   #home .piece.waist { top: 2.8em; left: 0.42em; }
   #home .piece.sleeve { top: 1.4em; right: 1.07em; }
@@ -283,18 +289,17 @@
     content: ""; position: absolute; z-index: -1; top: -4.6em; left: -14em; width: 128em; height: 1em;
     border-top: 1px dashed #7f5135; transform: rotate(0.4deg);
   }
-  #home .sketch { font-size: 7.68em; margin: 0 0 0.45em 0.2em; }
   #home :is(.paper-hero, .paper-makers, .paper-story) h1 { font-size: 14.25em; letter-spacing: -0.05em; }
   #home .print p { font-size: 3.77em; margin: 1.32em 0 1.66em 0; max-width: 21.5em; }
   #home .ticket { font-size: 3.88em; gap: 0.83em; }
   #home .paper-story { flex-direction: column; justify-content: flex-start; align-items: stretch; }
-  #home .photo { position: relative; width: 100%; height: 67em; background-position: center 25%; }
+  #home .photo { position: relative; width: 100%; height: 60em; background-image: url("../media/paper/snaps-small.webp"); background-position: center 25%; }
   #home .photo:before { display: none; }
-  #home .chapter { width: auto; padding: 10em 8em 13em; }
+  #home .chapter { width: auto; padding: 8em 8em 9em; }
   #home .chapter h2, #home .makers-copy h2 { font-size: 10.6em; }
   #home .chapter p, #home .makers-copy p { font-size: 4.18em; }
   #home .chapter a { font-size: 3.92em; }
-  #home .paper-makers { flex-direction: column; padding: 11em 6.7em 10em; gap: 11em; }
+  #home .paper-makers { flex-direction: column; padding: 8em 6.7em; gap: 7em; }
   #home .makers-copy { width: 100%; padding: 0 1.3em; }
   #home .makers-copy p { margin: 1em 0 1.4em; }
   #home .animated { font-size: 1.86em; }
@@ -357,7 +362,6 @@
 }
 #home .paper-hero .ticket { font-size: 1.42em; }
 #home .paper-hero .print { top: 12.5em; }
-#home .paper-hero .sketch { margin-left: 0.82em; }
 #home .paper-hero .loop-toggle[hidden] { display: none; }
 #home .paper-story h2 { color: inherit; }
 #home :is(.paper-story, .paper-makers) p { color: inherit; }
@@ -369,7 +373,11 @@
 
 /* Agent notes, flat lay and assembly guide */
 #home .home-head h2, #home .home-how-head h2 { font: 400 clamp(2.4rem, 4.4vw, 5rem)/1.07 pattern, Georgia, serif; letter-spacing: -0.04em; color: #542128; }
-#home .home-eyebrow { font: 600 1.8rem/1.1 hand, cursive; letter-spacing: 0; text-transform: none; color: var(--red); }
+#home .home-agents { scroll-margin-top: clamp(60px, 7.5vw, 116px); }
+#home .agent-note { margin: 1.25rem 0 0; color: var(--ink-3); font-size: var(--fs-small); }
+#home .home-ideas { margin: 0.5rem 0 0; }
+#home .home-ideas li { color: var(--ink-3); }
+#home .home-ideas li:not(:last-child)::after { margin-inline: 0.56em; }
 #home .frame-n { color: var(--red); font: 600 1.6rem/1 hand, cursive; }
 #home .agent-steps li { border-top: 1px dashed #aa8869; padding-top: 1rem; }
 #home .agent-step-h { font-size: 1.15rem; }
@@ -382,7 +390,7 @@
 #home .flat-piece { text-align: center; }
 @media (min-width: 761px) and (max-width: 1050px) {
   #home .paper-hero .ticket { font-size: 1.6em; }
-  #home .paper-hero .home-sample, #home .paper-hero #hint, #home .paper-hero .loop-toggle { font-size: 1.46em; }
+  #home .paper-hero .hero-actions a, #home .paper-hero #hint, #home .paper-hero .loop-toggle { font-size: 1.46em; }
 }
 @media (max-width: 819px) {
   :root[data-current-view="home"] .masthead { height: 52px; margin-bottom: -52px; }
@@ -393,18 +401,34 @@
   :root[data-current-view="home"] .masthead .nav-menu { color: var(--ink); background: transparent; border: 0; }
 }
 @media (max-width: 760px) {
-  #home .paper-hero { height: 229em; }
-  #home .paper-hero .print { top: 136em; left: 8.7em; width: 88em; }
+  #home .paper-hero { height: 218em; }
+  #home .paper-hero .print { top: 125em; left: 8.7em; width: 88em; }
   #home .paper-hero .print:before { height: 118em; }
-  #home .paper-hero .sketch { margin-left: 0.25em; }
-  #home .paper-hero h1 { font-size: 14.25em; letter-spacing: -0.05em; }
-  #home .paper-hero .home-line { font-size: 3.87em; margin: 1.3em 0 1.2em 0.18em; max-width: 20.8em; }
+  #home .paper-hero .home-eyebrow { font-size: 5.9em; margin: 0 0 0.58em 0.2em; }
+  #home .paper-hero h1 { font-size: 12.35em; letter-spacing: -0.05em; }
+  #home .paper-hero .home-line { font-size: 3.87em; margin: 0.7em 0 0.25em 0.18em; max-width: 20.8em; }
   #home .paper-hero .ticket { font-size: 4.05em; gap: 0.64em; padding: 0.95em 1.16em; }
-  #home .paper-hero .home-sample { font-size: 3.42em; }
-  #home .paper-hero .hero-actions { gap: 3.5em; }
-  #home .paper-hero #hint { font-size: 3.4em; margin-top: 1.3em; }
+  #home .paper-hero .hero-actions a { font-size: 3.42em; }
+  #home .paper-hero .hero-actions { gap: 1.45em 5.2em; }
+  #home .paper-hero .hero-actions .ticket { grid-row: 2; }
+  #home .paper-hero .hero-actions a { min-height: 42px; }
+  #home .paper-hero #hint { font-size: 3.4em; margin-top: 1.48em; }
   #home .paper-hero .loop-toggle { font-size: 1.08em; }
   #home .paper-story h2, #home .paper-makers h2 { font-size: 10.6em; }
+  #home .agent-steps { gap: 0.9rem; }
+  #home .agent-steps li { gap: 0.2rem; padding-top: 0.8rem; }
+  #home .agent-step-h { font-size: 1.04rem; }
+  #home :is(.home-agents, .home-how, .home-pieces) { padding-block: 1.8rem; }
+  /* Leave the next garment or step in view to show that the row scrolls. */
+  #home :is(.flat, .home-how .frames) {
+    content-visibility: auto; contain-intrinsic-block-size: auto 15rem;
+    display: flex; overflow-x: auto; gap: 1.1rem; padding-bottom: 0.8rem; scroll-snap-type: x proximity;
+    scrollbar-width: thin; scrollbar-color: var(--wine) var(--ground-2);
+  }
+  #home .flat-piece, #home .home-how .frame { flex: 0 0 36%; scroll-snap-align: start; }
+  #home .home-how .frames { contain-intrinsic-block-size: auto 22rem; }
+  #home .home-how .frame { flex-basis: 44%; }
+  #home .home-how .frame:last-child { flex-basis: 92%; }
 }
 #home .paper-makers .ticket { font-size: 1.32em; }
 #home .paper-makers .toggle { font-weight: 600; }
@@ -414,7 +438,7 @@
 @media (max-width: 760px) {
   #home .paper-makers .ticket { font-size: 4.05em; }
   #home .paper-hero .print:before { height: 123em; }
-  #home .paper-hero #hint { max-width: 20em; }
+  #home .paper-hero #hint { max-width: 19em; }
 }
 @media (min-width: 761px) and (max-width: 1050px) {
   #home .paper-makers .ticket { font-size: 1.6em; }
@@ -475,7 +499,7 @@
   #home .paper-hero #hint { font-size: 3.55em; }
 }
 @media (min-width: 761px) and (max-width: 930px) {
-  #home .paper-hero .home-sample { font-size: 1.38em; }
+  #home .paper-hero .hero-actions a { font-size: 1.38em; }
   #home .paper-hero .hero-actions { gap: 1.17em; }
   #home .paper-hero .home-line { font-size: 1.69em; }
   #home .paper-hero #hint { font-size: 1.42em; }
