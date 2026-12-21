@@ -13,10 +13,17 @@ any maker can cut to it.
 
 ## The collective
 
-**Marketplace** (`#market`) brings the original design collective into the Studio. The nine
-sample designs come from SZUGAR, two fictional partner labels (Pipacs and Kavics) and two
-independent makers. Each entry has a Studio cut. The concept photography shows styling,
-including details such as surface texture, that the mannequin and patterns simplify.
+**Marketplace** (`#market`) brings the original design collective into the Studio.
+There are 59 sample designs across 12 styles. The original nine are in `js/collective.js`.
+The 50 in `js/editions.js` include 24 designs by ten fictional partner labels and 26 by
+sixteen fictional independent makers. Each has a Studio cut and a suggested supplier swatch.
+The images in `media/collective/` show styling ideas. Each listing explains which prints,
+embroidery or trims to add separately after drafting.
+
+Try a mix of two makers. Filter **Sleeves → Folk & western → Independent makers**, open
+**Ask the studio** and send the suggested brief. Say “Try the first one” to fit Flóra Beke’s
+Poppy field sleeves. Ask “Find me a red motorsport top” and choose Gridline’s Apex racing top.
+The sleeves stay attached when you swap the top.
 
 1. Open **Ask** and type “Browse the collective for purple Gothic pieces with a modern metallic edge”.
    Alternatively, open **Marketplace**, choose a style example, click **Ask the studio** and send.

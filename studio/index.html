@@ -287,17 +287,22 @@
             <span>Try</span>
             <button type="button">Purple Gothic, modern metallic</button>
             <button type="button">Baroque silk sleeves</button>
-            <button type="button">Minimal denim</button>
+            <button type="button">Poppy sleeves</button>
+            <button type="button">Racing top</button>
           </div>
         </form>
         <div class="mk-tools">
           <div id="mk-tabs" role="group" aria-label="Type of piece">
             <button data-slot="all" aria-pressed="true">All pieces</button>
             <button data-slot="bodice" aria-pressed="false">Tops</button>
-            <button data-slot="sleeve" aria-pressed="false">Sleeves</button>
-            <button data-slot="lower" aria-pressed="false">Skirts &amp; trousers</button>
+            <button data-slot="sleeves" aria-pressed="false">Sleeves</button>
+            <button data-slot="skirt" aria-pressed="false">Skirts</button>
+            <button data-slot="trousers" aria-pressed="false">Trousers</button>
           </div>
-          <select id="mk-filter" aria-label="Maker"></select>
+          <div class="mk-filters">
+            <select id="mk-style" aria-label="Style"></select>
+            <select id="mk-filter" aria-label="Maker or maker type"></select>
+          </div>
         </div>
         <div class="mk-meta">
           <span id="mk-total" role="status"></span>
@@ -307,7 +312,7 @@
         <div id="mk-grid"></div>
         <p id="mk-empty" hidden>Nothing matches all your filters yet. <button type="button">See all pieces</button></p>
         <div class="mk-foot">
-          <p>Concept photos show the maker’s styling. The live fitting and PDF use the Studio cut, without decorative trims. Choose your own cloth before making.</p>
+          <p>These fictional labels and independent makers share one fit standard. Photos show styling ideas. The live fitting and PDF use the Studio cut, without prints or decorative trims.</p>
           <a href="#make">Your outfit’s PDF patterns ↗</a>
         </div>
         <aside id="mk-sales" hidden></aside>
@@ -808,7 +813,7 @@
         <h2 id="mk-title"></h2>
         <p id="mk-copy"></p>
         <p id="mk-join"></p>
-        <p class="mk-caption">Concept photo. The fitting shows the cut and colour without decorative trims.</p>
+        <p class="mk-caption" id="mk-styling"></p>
         <label for="mk-fabric">Cloth from The Remnant Room</label>
         <div class="mk-choose"><span id="mk-swatch"></span><select id="mk-fabric"></select></div>
         <p id="mk-stock"></p>

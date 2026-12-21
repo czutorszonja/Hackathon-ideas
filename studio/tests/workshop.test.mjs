@@ -382,6 +382,15 @@ test("Collective: Ask finds actual designs, fits one and exports that piece as a
   try {
     await page.goto(BASE+"#market");
     await page.waitForSelector("#mk-grid .mk-card");
+    assert.equal(await page.locator("#mk-grid .mk-card").count(),59);
+    await page.selectOption("#mk-style","Folk & western");
+    await page.selectOption("#mk-filter","group:Independent");
+    await page.click('[data-slot="sleeves"]');
+    assert.deepEqual(await page.locator(".mk-name strong").allTextContents(),["Poppy field sleeves","Rodeo sleeves"]);
+    await page.click(".mk-card");
+    await page.waitForSelector("#mk-wear:enabled");
+    assert.match(await page.innerText("#mk-styling"),/embroidery/);
+    await page.click("#mk-piece .mk-close");
     await page.click(".mk-examples button");
     await page.click("#mk-ask");
     await page.waitForFunction(() => document.querySelector("#ns-input")?.value.includes("Gothic"));

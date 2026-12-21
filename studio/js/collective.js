@@ -2,6 +2,7 @@
 // cloth, never the seller's measurements, photo references, scan, prompt or credentials.
 import { FABRIC_OPTIONS } from "./fabric-options.js";
 import { baseOf, slotOf } from "./assembly.js";
+import { editions } from "./editions.js";
 
 const designer = {
   Pipacs: "Partner designer", Kavics: "Partner designer", "SZUGAR": "In-house",
@@ -32,8 +33,24 @@ const entries = [
     "A wide boat neck in sage poplin. A simple base for a second maker’s sleeves.", "sage green modern cotton minimal boat neck blouse fitted everyday"]
 ];
 
-export const pieces = entries.map(([id, name, maker, price, parts, fabric, description, tags], image) =>
-  ({ id, name, maker, group: designer[maker], price, parts, fabric, description, tags, image }));
+const originalStyles = {
+  vesper:"Historical", axis:"Streetwear", opera:"Evening", noir:"Evening", aria:"Bridal",
+  halo:"Streetwear", "ink-line":"Tailoring", rose:"Romantic", leaf:"Tailoring"
+};
+const originals = entries.map(([id, name, maker, price, parts, fabric, description, tags], image) =>
+  ({ id, name, maker, group: designer[maker], price, parts, fabric, description, tags, image, style:originalStyles[id] }));
+export const pieces = [...originals, ...editions];
+export const styles = [...new Set(pieces.map(p=>p.style))].sort();
+export const makerGroups = { "Partner designer":"Partner labels", Independent:"Independent makers", "In-house":"In-house" };
+export function inStyle(item, style) {
+  if (!style || item.style === style) return true;
+  return !item.style && terms(style).some(t=>terms(item.tags).includes(t));
+}
+const families = {
+  bodice:"bodice", sleeve:"sleeves", "skirt-base":"skirt", "skirt-length":"skirt",
+  "shorts-base":"trousers", "trouser-leg":"trousers"
+};
+export const familyOf = item => families[item.parts[0].kind];
 export const kindNames = { bodice:"Top", sleeve:"Sleeves", "skirt-base":"Skirt", "skirt-length":"Skirt panel", "shorts-base":"Shorts", "trouser-leg":"Legs" };
 export const listingKey = "szugar.collective.v1";
 export const royalty = 0.8;
@@ -47,7 +64,8 @@ export function listings() {
 }
 export const catalogue = () => [...listings(), ...pieces];
 export const fabrics = FABRIC_OPTIONS.flatMap(f => f.colours.map(c => ({ key:f.id+"/"+c.id, fabric:f.id, colour:c.id,
-  name:c.name+" "+f.name.toLowerCase(), hex:c.hex, stock:c.stockMetres, price:f.pricePerMetre, width:f.widthCm })));
+  name:f.name.startsWith(c.name+" ") ? f.name : c.name+" "+f.name.toLowerCase(),
+  hex:c.hex, stock:c.stockMetres, price:f.pricePerMetre, width:f.widthCm })));
 const cloth = key => fabrics.find(f => f.key === key);
 export function choices(item) {
   const kind = item.parts[0].kind;
@@ -58,6 +76,7 @@ export function choices(item) {
 }
 export function joinText(item) {
   const kind = item.parts[0].kind;
+  if (kind === "bodice" && item.parts[0].cut?.body?.length === "crop") return "Cropped top · sleeve zips";
   if (item.parts.length > 1) return kind === "skirt-base" ? "Mini base + zip-on length" : "Shorts + zip-on legs";
   return {bodice:"Top · waist snaps", sleeve:"Fits a top with sleeve zips", "skirt-base":"Mini · waist snaps",
     "skirt-length":"Zips onto a skirt base", "trouser-leg":"Zips onto shorts", "shorts-base":"Shorts · waist snaps"}[kind];
@@ -66,28 +85,55 @@ const words = s => String(s).toLowerCase().normalize("NFKD").replace(/[\u0300-\u
 const groups = ["gothic goth dark vampire vampy", "purple violet aubergine plum lilac", "metallic chrome silver futuristic metal",
   "sleek minimal minimalist clean", "modern contemporary techwear technical", "victorian 1800s 19th historical period vintage",
   "baroque rococo ornate dramatic theatrical", "cosplay costume fantasy", "silk silky satin", "soft romantic romance",
-  "sleeves sleeve", "bodice bodices top tops blouse blouses", "skirt skirts dress dresses", "trousers trouser pants legs shorts",
-  "bell flared trumpet", "bishop billowing voluminous", "fringe fringes fringed tassels"].map(words);
+  "sleeves sleeve", "bodice bodices top tops blouse blouses shirt shirts", "skirt skirts dress dresses",
+  "trousers trouser pants legs", "shorts bermuda bermudas", "puff puffs puffy",
+  "embroidered embroidery embroideries", "poppy poppies", "wedding bridal bride", "racing racer motorsport moto",
+  "retro sixties 60s 1960s mod", "seventies 70s 1970s", "pleats pleated pleating", "cargo cargos",
+  "tartan plaid", "sport sports sporty sportswear", "folk folklore traditional", "flower floral flowers",
+  "stripe stripes striped", "balloon barrel curved",
+  "flared flare flares", "bishop billowing voluminous", "fringe fringes fringed tassels"].map(words);
 const normal = w => groups.find(g => g.includes(w))?.[0] || w;
-const common = new Set(words("the my and from match looking something you where style look looks me what with your designer designs want would please also like really have like piece pieces made for any find search show can browse collection collective marketplace"));
+const common = new Set(words("the my and from match looking something you where style styles options clothing clothes creations look looks me what with your designer designs want would please also like really have like piece pieces made for any find search show can browse collection collective marketplace"));
 const terms = s => [...new Set(words(s).filter(w => w.length > 2 && !common.has(w)).map(normal))];
-const typeTokens = new Set(["sleeves","bodice","skirt","trousers"]);
+const typeTokens = new Set(Object.values(families));
+const phrase = text => " "+words(text).join(" ")+" ";
+const groupPhrases = [
+  ["Independent",/\b(independent (makers?|designers?)|individuals?|community uploads?)\b/i],
+  ["Partner designer",/\bpartner (labels?|designers?)\b/i],
+  ["In-house",/\bin.house\b/i]
+];
 export function matchBrief(text, items = catalogue()) {
-  const query = terms(text);
+  // Apply maker and style constraints before taking the three results for Ask.
+  // The filters can be combined with a description, e.g. "lace sleeves by Marée Haute".
+  const input = phrase(text);
+  const [group, groupPattern] = groupPhrases.find(([,re])=>re.test(input)) || [];
+  const maker = items.find(i=>input.includes(phrase("by "+i.maker)))?.maker;
+  const style = styles.find(s=>input.includes(phrase(s+" style")));
+  let brief = input;
+  if (maker) brief = brief.replace(phrase("by "+maker)," ");
+  if (style) brief = brief.replace(phrase(style+" style")," ");
+  if (group) brief = brief.replace(groupPattern," ");
+  const query = terms(brief);
   const types = query.filter(w => typeTokens.has(w));
-  const ranked = items.map(item => {
+  const shorts = query.includes("shorts");
+  const hasDetail = query.some(w=>!typeTokens.has(w) && w!=="shorts");
+  const eligible = items.filter(item=>(!group || item.group===group) && (!maker || item.maker===maker) &&
+    (!shorts || (item.parts[0].kind==="shorts-base" && (item.parts.length===1 || item.parts[1]?.cut?.leg?.length==="knee"))) &&
+    inStyle(item,style) && (!types.length || types.includes(familyOf(item))));
+  let ranked = eligible.map(item => {
     const family = kindNames[item.parts[0].kind];
     // Prioritise a requested silhouette over a sample colour the buyer can change.
     const title = terms(item.name+" "+item.maker);
-    const strong = terms([item.name, item.maker, item.tags, family, cloth(item.fabric)?.name].join(" "));
+    const strong = terms([item.name, item.maker, item.tags, family, item.style, cloth(item.fabric)?.name].join(" "));
     const related = terms(item.description);
     const hits = query.filter(word => strong.includes(word) || related.includes(word));
-    const familyType = { bodice:"bodice", sleeve:"sleeves", "skirt-base":"skirt", "skirt-length":"skirt",
-      "shorts-base":"trousers", "trouser-leg":"trousers" }[item.parts[0].kind];
-    const sameType = types.includes(familyType);
-    const score = hits.reduce((sum,w) => sum + (title.includes(w) && !typeTokens.has(w) ? 6 : strong.includes(w) ? 3 : 1),0) + (sameType ? 14 : 0);
-    return {item, hits, score, sameType};
-  }).filter(r => (!query.length || r.score > 0) && (!types.length || r.sameType)).sort((a,b)=>b.score-a.score);
+    const score = hits.filter(w=>!typeTokens.has(w) && w!=="shorts")
+      .reduce((sum,w) => sum + (title.includes(w) ? 6 : strong.includes(w) ? 3 : 1),0);
+    return {item, hits, score};
+  });
+  // Keep the requested cut available in another colour even if no sample uses that colour.
+  if (hasDetail && ((!types.length && !shorts) || ranked.some(r=>r.score))) ranked = ranked.filter(r=>r.score>0);
+  ranked.sort((a,b)=>b.score-a.score);
   const notes = [];
   if (query.includes("metallic")) notes.push("Ice ripstop gives a cool silver look. The supplier lists no metallic cloth.");
   if (query.includes("fringe")) notes.push("Fringe is a separate trim. It isn’t in the draft or the supplier catalogue.");
@@ -116,8 +162,8 @@ export function browse(page, query) {
     const swatch = suggestedCloth(item,query);
     const f = cloth(swatch);
     const check = compatibility(page,item);
-    return {id:item.id, name:item.name, maker:item.maker, matched:hits, join:joinText(item), swatch,
-      fits:check.ok, reason:check.reason, patternGBP:item.price, cloth:f ? f.name+" (£"+f.price+"/m)" : "Custom cloth"};
+    return {id:item.id, name:item.name, maker:item.maker, group:item.group, matched:hits, join:joinText(item), swatch,
+      finishingExtra:item.finishing || undefined, fits:check.ok, reason:check.reason, patternGBP:item.price, cloth:f ? f.name+" (£"+f.price+"/m)" : "Custom cloth"};
   });
   recent.set(page,matches);
   const answer = {matches, note, source:"Demo pattern licences. Cloth from The Remnant Room catalogue. Check available metres before ordering."};

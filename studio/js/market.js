@@ -1,5 +1,6 @@
 // One marketplace inside Studio. The same cuts are used by the catalogue, Ask and the stage.
-import { catalogue, choices, compatibility, fabrics, forgetMatches, joinText, kindNames, listingKey, listings, matchBrief, royalty, suggestedCloth, tryPiece } from "./collective.js";
+import { catalogue, choices, compatibility, fabrics, familyOf, forgetMatches, inStyle, joinText,
+  kindNames, listingKey, listings, makerGroups, matchBrief, royalty, styles, suggestedCloth, tryPiece } from "./collective.js";
 
 const $ = id => document.getElementById(id);
 const node = (tag, cls, text) => {
@@ -40,16 +41,27 @@ function picture(item) {
     img.src = item.photo;
     box.append(img);
   } else {
-    box.style.backgroundPosition = (item.image%3)*50+"% "+Math.floor(item.image/3)*50+"%";
+    const cols = item.grid || 3;
+    const step = 100/(cols-1);
+    box.dataset.sheet = item.sheet || "editions";
+    box.style.backgroundSize = cols*100+"% "+cols*100+"%";
+    box.style.backgroundPosition = (item.image%cols)*step+"% "+Math.floor(item.image/cols)*step+"%";
   }
   box.setAttribute("aria-hidden","true");
   return box;
 }
 function filterOptions() {
   const picker = $("mk-filter"), old = picker.value;
-  const makers = [...new Set(catalogue().map(i=>i.maker))];
-  picker.replaceChildren(new Option("All makers",""),...makers.map(m=>new Option(m,m)));
-  if (makers.includes(old)) picker.value=old;
+  const items = catalogue();
+  const makers = [...new Set(items.map(i=>i.maker))].sort((a,b)=>a.localeCompare(b));
+  const types = Object.entries(makerGroups).map(([id,name])=>new Option(name, "group:"+id));
+  const names = node("optgroup");
+  names.label="By name";
+  names.append(...makers.map(m=>new Option(m,"name:"+m)));
+  picker.replaceChildren(new Option("All makers",""), ...types, names);
+  if ([...picker.options].some(o=>o.value===old)) picker.value=old;
+  const style = $("mk-style");
+  if (!style.options.length) style.replaceChildren(new Option("All styles",""),...styles.map(s=>new Option(s,s)));
 }
 function showSales() {
   const records = sales(), box = $("mk-sales");
@@ -58,9 +70,17 @@ function showSales() {
   for (const s of records) box.append(node("p",null,s.name+" · "+s.maker+" earns "+money(s.cents)+" · Studio "+money(s.fee)));
 }
 function refresh() {
-  const items = catalogue().filter(i=>!$("mk-filter").value || i.maker===$("mk-filter").value)
-    .filter(i=>slot==="all" || (slot==="lower" ? !["sleeve","bodice"].includes(partOf(i)) : slot===partOf(i)));
+  const maker = $("mk-filter").value;
+  const items = catalogue()
+    .filter(i=>!maker || maker==="name:"+i.maker || maker==="group:"+i.group)
+    .filter(i=>inStyle(i,$("mk-style").value))
+    .filter(i=>slot==="all" || slot===familyOf(i));
   const {ranked,note} = matchBrief($("mk-query").value, items);
+  // Keep the visitor’s own uploads first and open with the new edition.
+  if (!$("mk-query").value.trim()) {
+    const order = item=>item.photo ? 0 : item.sheet ? 1 : 2;
+    ranked.sort((a,b)=>order(a.item)-order(b.item));
+  }
   $("mk-total").textContent = ranked.length+" "+(ranked.length===1?"design":"designs");
   $("mk-note").textContent = note;
   $("mk-note").hidden = !note;
@@ -91,6 +111,7 @@ function setSlot(s) {
 }
 function propose(brief) {
   $("mk-filter").value="";
+  $("mk-style").value="";
   $("mk-query").value=brief;
   setSlot("all");
 }
@@ -114,6 +135,9 @@ async function openPiece(item,choice=item.fabric) {
   $("mk-by").textContent=item.maker+" · "+item.group;
   $("mk-title").textContent=item.name;
   $("mk-copy").textContent=item.description;
+  $("mk-styling").textContent=item.finishing ?
+    "The pattern supplies the cut. Add the "+item.finishing+" separately to recreate the photo." :
+    "The fitting and pattern show the cut without prints or decorative trims.";
   $("mk-join").textContent=joinText(item);
   $("mk-msg").textContent="";
   $("mk-remove").hidden=!item.photo;
@@ -244,6 +268,7 @@ for (const btn of document.querySelectorAll(".mk-close")) btn.addEventListener("
 $("mk-search").addEventListener("submit",e=>{e.preventDefault();refresh();$("mk-total").scrollIntoView({block:"nearest"});});
 $("mk-query").addEventListener("input",refresh);
 $("mk-filter").addEventListener("change",refresh);
+$("mk-style").addEventListener("change",refresh);
 $("mk-tabs").addEventListener("click",e=>{if(e.target.dataset.slot)setSlot(e.target.dataset.slot);});
 for (const b of document.querySelectorAll(".mk-examples button")) b.addEventListener("click",()=>propose(b.textContent));
 $("mk-empty").querySelector("button").addEventListener("click",()=>propose(""));
@@ -252,7 +277,12 @@ $("mk-ask").addEventListener("click",async()=>{
   await window.SZUGAR_ASK.ready();
   const input=$("ns-input");
   if (input && !input.value) {
-    input.value=("Browse the collective for "+($("mk-query").value.trim() || "purple Gothic pieces with a modern metallic edge")).slice(0,500);
+    const maker=$("mk-filter").value;
+    const style=$("mk-style").value;
+    const kind={bodice:"tops",sleeves:"sleeves",skirt:"skirts",trousers:"trousers"}[slot];
+    const by=maker.startsWith("group:") ? "from "+makerGroups[maker.slice(6)] : maker ? "by "+maker.slice(5) : "";
+    const brief=[style && style+" style",kind,by,$("mk-query").value.trim()].filter(Boolean).join(" · ");
+    input.value=("Browse the collective for "+(brief || "purple Gothic pieces with a modern metallic edge")).slice(0,500);
     input.dispatchEvent(new Event("input",{bubbles:true}));
   }
   input?.focus({preventScroll:true});
