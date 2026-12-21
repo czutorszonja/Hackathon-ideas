@@ -474,6 +474,9 @@ class AgentifiedSiteTest {
     // every fabric and colour, on request when not stocked or none left, never a fake order (§11)
     assert.ok(instructions.includes("Any piece, either face, can be in any Remnant Room fabric and colour (pageFacts.fabrics); one not stocked or with none left is on request: say so, never order it."));
     assert.ok(instructions.includes("never push a sale, urgency or extra pieces"));
+    for (const option of ["get_studio_state.browse", "change_outfit try", "set_cloth.palette"]) {
+      assert.ok(instructions.includes(option), `Missing fitting option in the studio instructions: ${option}`);
+    }
     // What the studio cannot do.
     assert.ok(instructions.includes("This site cannot sew, cut, post or take payment, or draft anything outside the SZUGAR modules."));
     assert.ok(instructions.includes("It cannot measure from photos. Reference photos and 3D scans are added on the page, not in the chat; website_start_design reads the photos."));
