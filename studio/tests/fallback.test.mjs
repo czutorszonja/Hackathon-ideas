@@ -163,6 +163,24 @@ test("the endpoint takes no key, answers CORS and streams", async () => {
   assert.match(await ok.text(), /data: \[DONE\]/);
 });
 
+test("the no-key router refuses credential fields on both routes without echoing the value", async () => {
+  const base="https://example.test/fallback/v1/";
+  const secret="test-value-only";
+  for (const [path,opts] of [
+    ["models",{headers:{Authorization:"Bearer "+secret}}],
+    ["models?key="+secret,{}],
+    ["chat/completions",{method:"POST",headers:{"X-API-Key":secret},body:"{}"}],
+    ["chat/completions",{method:"POST",headers:{"x-goog-api-key":secret},body:"{}"}],
+    ["chat/completions",{method:"POST",body:JSON.stringify({api_key:secret})}],
+    ["chat/completions",{method:"POST",body:JSON.stringify({apiKey:secret})}],
+  ]) {
+    const r=await handleFallback(new Request(base+path,opts));
+    assert.equal(r.status,400);
+    assert.ok(!(await r.text()).includes(secret));
+  }
+  assert.equal((await handleFallback(new Request(base+"models"))).status,200);
+});
+
 test("the manifest points no-key visitors at the script and keys at the provider", () => {
   const m = JSON.parse(readFileSync(new URL("../agent-manifest.json", import.meta.url), "utf8"));
   assert.equal(m.llm_router.base_url, "/fallback/v1");
