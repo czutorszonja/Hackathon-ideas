@@ -4,8 +4,8 @@
 // moved along the piece first, so a title block stays together; then any label still in the way is
 // nudged to the nearest clear place). Pure ES module, no DOM, no imports. Units: cm.
 
-/** Rough width of a line of text in the pattern's sans-serif face (cm at font size fs). */
-export function textWidthCm(text, fs, bold = false) {
+/** Measure the text once in ems. The same label may be tried at many positions and sizes. */
+function widthEm(text) {
   let w = 0;
   for (const ch of String(text)) {
     if (ch === ' ') w += 0.28;
@@ -13,7 +13,13 @@ export function textWidthCm(text, fs, bold = false) {
     else if (/[a-z]/.test(ch)) w += /[mw]/.test(ch) ? 0.8 : /[iljtf]/.test(ch) ? 0.3 : 0.55;
     else w += 0.38;
   }
-  return w * fs * (bold ? 1.06 : 1);
+  return w;
+}
+const scaledWidth = (em, fs, bold) => em * fs * (bold ? 1.06 : 1);
+
+/** Rough width of a line of text in the pattern's sans-serif face (cm at font size fs). */
+export function textWidthCm(text, fs, bold = false) {
+  return scaledWidth(widthEm(text), fs, bold);
 }
 
 /** The span [left, right] of a polygon along the horizontal line y that holds x (else the widest span). */
@@ -38,6 +44,9 @@ function spanAt(poly, y, x) {
  * fits; else moved left as far as needed; else set smaller (never below 0.3 cm).
  */
 export function fitLabel(text, at, fs, outline, bold = false) {
+  return fitMeasured(widthEm(text), at, fs, outline, bold);
+}
+function fitMeasured(em, at, fs, outline, bold) {
   const margin = 0.4;
   const [x, y] = at;
   const top = spanAt(outline, y - 0.75 * fs, x), base = spanAt(outline, y + 0.1, x);
@@ -45,9 +54,9 @@ export function fitLabel(text, at, fs, outline, bold = false) {
   const left = Math.max(top[0], base[0]) + margin, right = Math.min(top[1], base[1]) - margin;
   if (right <= left) return { x, fs };
   let size = fs;
-  let w = textWidthCm(text, size, bold);
+  let w = scaledWidth(em, size, bold);
   if (x >= left - 1e-9 && x + w <= right + 1e-9) return { x, fs };
-  if (w > right - left) { size = Math.max(0.3, fs * ((right - left) / w)); w = textWidthCm(text, size, bold); }
+  if (w > right - left) { size = Math.max(0.3, fs * ((right - left) / w)); w = scaledWidth(em, size, bold); }
   return { x: Math.max(left, Math.min(x, right - w)), fs: size };
 }
 
@@ -62,6 +71,7 @@ function inPoly(p, poly) {
   return c;
 }
 function segX(a, b, c, d) {
+  if (Math.max(a[1], b[1]) < Math.min(c[1], d[1]) || Math.max(c[1], d[1]) < Math.min(a[1], b[1])) return false;
   const r = [b[0] - a[0], b[1] - a[1]], q = [d[0] - c[0], d[1] - c[1]], den = r[0] * q[1] - r[1] * q[0];
   if (Math.abs(den) < 1e-12) return false;
   const t = ((c[0] - a[0]) * q[1] - (c[1] - a[1]) * q[0]) / den, u = ((c[0] - a[0]) * r[1] - (c[1] - a[1]) * r[0]) / den;
@@ -70,13 +80,23 @@ function segX(a, b, c, d) {
 const edgesOf = (b) => b.map((q, i) => [q, b[(i + 1) % b.length]]);
 /** Do two convex boxes (corner lists) overlap? */
 function boxesMeet(a, b) {
+  // Most positions tried while moving a label are far from the other labels.
+  // Skip edge intersections only when the two extents are strictly disjoint.
+  for (let axis = 0; axis < 2; axis++) {
+    let lo = Infinity, hi = -Infinity;
+    for (const p of a) { lo = Math.min(lo, p[axis]); hi = Math.max(hi, p[axis]); }
+    if (b.every((p) => p[axis] < lo) || b.every((p) => p[axis] > hi)) return false;
+  }
   return a.some((q) => inPoly(q, b)) || b.some((q) => inPoly(q, a)) || edgesOf(a).some(([u, v]) => edgesOf(b).some(([s, t]) => segX(u, v, s, t)));
 }
 /** The box a label is printed in (as pieceSVG prints it), as four corners. */
 export function labelBox(l, outline) {
+  return measuredBox(l, outline, widthEm(l.text));
+}
+function measuredBox(l, outline, em) {
   const fs0 = FONT(l), bold = l.size === 'title';
-  const { x, fs } = l.rotate ? { x: l.at[0], fs: fs0 } : fitLabel(l.text, l.at, fs0, outline, bold);
-  const w = textWidthCm(l.text, fs, bold);
+  const { x, fs } = l.rotate ? { x: l.at[0], fs: fs0 } : fitMeasured(em, l.at, fs0, outline, bold);
+  const w = scaledWidth(em, fs, bold);
   const a = ((l.rotate || 0) * Math.PI) / 180, cs = Math.cos(a), sn = Math.sin(a), y = l.at[1];
   return [[0, -0.74 * fs], [w, -0.74 * fs], [w, 0.14 * fs], [0, 0.14 * fs]].map(([u, v]) => [x + u * cs - v * sn, y + u * sn + v * cs]);
 }
@@ -131,12 +151,12 @@ export function labelProblems(piece) {
   return out;
 }
 /** Is label i clear of the stitching line, the grainline, the guides' words and every other label? */
-function labelClear(piece, i, gw) {
-  const b = labelBox(piece.labels[i], piece.outline);
+function labelClear(piece, i, gw, boxes) {
+  const b = boxes[i];
   const g = piece.grainline;
   if (g && Math.abs(g.from[0] - g.to[0]) < 1e-6 && boxesMeet(b, grainBox(g))) return false;
   if (gw.some((q) => boxesMeet(b, q))) return false;
-  for (let j = 0; j < piece.labels.length; j++) if (j !== i && boxesMeet(b, labelBox(piece.labels[j], piece.outline))) return false;
+  for (let j = 0; j < boxes.length; j++) if (j !== i && boxesMeet(b, boxes[j])) return false;
   return insideAll(b, piece.outline, piece.holes);
 }
 /** Does a vertical grainline box cross a dart (its two legs and the line to its point)? */
@@ -180,12 +200,18 @@ export function tidyLabels(piece) {
   };
   const tryMove = (ids) => {
     const orig = ids.map((k) => piece.labels[k]);
+    const widths = orig.map((l) => widthEm(l.text));
     const gw = guideBoxes(piece);
-    const clear = () => ids.every((id) => labelClear(piece, id, gw));
+    // Only the moving group changes during this search. Reuse the other text metrics.
+    const bs = boxes();
+    const clear = () => ids.every((id) => labelClear(piece, id, gw, bs));
     for (let r = 0.2; r <= 8; r += 0.2) {
       for (let k = 0; k < 16; k++) {
         const a = (k / 16) * 2 * Math.PI, dx = r * Math.cos(a), dy = r * Math.sin(a);
-        ids.forEach((id, n) => { piece.labels[id] = { ...orig[n], at: [orig[n].at[0] + dx, orig[n].at[1] + dy] }; });
+        ids.forEach((id, n) => {
+          piece.labels[id] = { ...orig[n], at: [orig[n].at[0] + dx, orig[n].at[1] + dy] };
+          bs[id] = measuredBox(piece.labels[id], outline, widths[n]);
+        });
         if (clear()) return true;
       }
     }
