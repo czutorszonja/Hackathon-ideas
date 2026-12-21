@@ -8,6 +8,7 @@
 // (js/sample-walkthrough.js) and its tests use, so they run exactly what the model runs.
 // estimate_outfit is not registered by the page (it is too big for the request budget); the
 // bridge (bridge/bridge-actions.js) registers it for the partner sites with estimateSchema().
+import { browse, tryPiece } from "./js/collective.js";
 import { App, presetFaces } from "./js/app.js";
 import { MODULES, KINDS } from "./js/garments/index.js";
 import { SIDE1_PRINTS, PRESETS, FACE_COLOURS, SITE } from "./js/config.js";
@@ -27,7 +28,7 @@ const SHOTS = ["front", "three", "side", "back", "closeup"];
 const MATERIALS = ["finished", "matte"];
 // change_outfit's verbs: add, update and preset change the pieces themselves; the rest are wearing
 // changes, which all go through page.assemble (the one rule path the Pieces buttons use).
-const OUTFIT_VERBS = ["add", "update", "preset", "attach", "remove", "swap", "reverse", "undo", "save", "open"];
+const OUTFIT_VERBS = ["add", "update", "preset", "attach", "remove", "swap", "reverse", "undo", "save", "open", "try"];
 const WEARING_FIELDS = { attach: ["piece"], swap: ["piece", "with"], reverse: ["piece", "index"], remove: ["piece", "index"], undo: [], save: ["name"], open: ["name"] };
 
 const num = (description, minimum, maximum) => (description ? { type: "number", minimum, maximum, description } : { type: "number", minimum, maximum });
@@ -84,10 +85,10 @@ export class SiteActions {
   static readStateAction(pg = APP_PAGE) {
     return {
       name: "get_studio_state",
-      description: "Read the page: measurements (cm), fit bands, pieces by index with joins and fitNow, fabric, the look and brief, options, photos, page facts and links. Changes nothing.",
+      description: "Read fit, outfit, cloth, photos, facts and links. For existing designs pass browse: style brief to search marketplace instead. Changes nothing.",
       effect: "read",
-      inputSchema: { type: "object", properties: {}, additionalProperties: false },
-      execute: () => pg().getState(),
+      inputSchema: { type: "object", properties: { browse: {type:"string", maxLength:500} }, additionalProperties: false },
+      execute: (args) => typeof args?.browse === "string" ? browse(pg(), args.browse) : pg().getState(),
     };
   }
 
@@ -209,7 +210,7 @@ export class SiteActions {
   static changeOutfitAction(pg = APP_PAGE) {
     return {
       name: "change_outfit",
-      description: "Wearing changes, only when the visitor asks; cut or colour: make_design. add {kind, options}; update {index, options}; preset; attach, reverse, remove {piece}; swap {piece, with}; undo; save, open {name}. Names from the state.",
+      description: "Style only when the visitor asks; cut or colour: make_design. try {piece: marketplace id}; add {kind, options}; update {index, options}; preset; attach, reverse, remove {piece}; swap {piece, with}; undo; save, open {name}.",
       effect: "write",
       inputSchema: {
         type: "object", additionalProperties: false, required: ["do"],
@@ -240,7 +241,10 @@ export class SiteActions {
     const { with: other } = args;
     const extra = (allowed) => Object.keys(args).find((k) => k !== "do" && !allowed.includes(k));
     let bad = null;
-    if (what === "add") {
+    if (what === "try") {
+      bad = extra(["piece"]);
+      if (!bad) return tryPiece(page, piece);
+    } else if (what === "add") {
       bad = extra(["kind", "options"]);
       if (!bad) return page.addModule({ kind, options: options || {} });
     } else if (what === "update") {

@@ -1,5 +1,5 @@
-// views.js — the Studio's one document, four views (UX-PLAN §1 decisions 1-2, BUILD §4 and 2C).
-// A small hash router: #home (or no hash), #create (the workspace) #how (How it works) and #chat (full-page Ask); inside
+// views.js — the Studio's one document, five views (UX-PLAN §1 decisions 1-2, BUILD §4 and 2C).
+// A small hash router: #home (or no hash), #create (the workspace) #market (the collective), #how (How it works) and #chat (full-page Ask); inside
 // Create three context panels with their own hash, so Back closes them: #fit, #make, #compatible.
 // Old addresses redirect with replaceState: #studio, #preview, #outfit -> #create; #measure -> #fit;
 // #pattern, #fabric -> #make; #assistant -> the current view with Ask open.
@@ -24,7 +24,7 @@ import "./panels.js";
 import { installFitting } from "./fitting.js";
 
 /** The views and the panels each belongs to. */
-export const VIEWS = Object.freeze(["home", "create", "how", "chat"]);
+export const VIEWS = Object.freeze(["home", "create", "how", "chat", "market"]);
 export const PANELS = Object.freeze({ fit: "create", make: "create", compatible: "create" });
 
 /** Old section ids and names: where each goes now. */
@@ -44,6 +44,7 @@ export const TITLES = Object.freeze({
   create: "Create a look · SZUGAR Studio",
   how: "How it works · SZUGAR Studio",
   chat: "Ask the studio · SZUGAR Studio",
+  market: "The collective · SZUGAR Studio",
   fit: "Fit to me · SZUGAR Studio",
   make: "Make this look · SZUGAR Studio",
   compatible: "Sleeves, lengths and legs · SZUGAR Studio",
@@ -357,6 +358,7 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
 
   const start = () => {
     installFitting(bootApp);
+    if (document.getElementById("mk-grid")) import("./market.js");
     bindMenu();
     bindLoop();
     bindGrid();

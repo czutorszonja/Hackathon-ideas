@@ -177,7 +177,8 @@ test("each verb takes only its own fields (with is read without shadowing the re
     [{do: "reverse", piece: "Mini", index: 1}, "index", /piece or index, not both/],
     [{do: "attach", kind: "sleeve"}, "kind", /"kind" does not go with do: attach/],
     [{do: "update", piece: "Mini"}, "piece", /"piece" does not go with do: update/],
-    [{do: "dance"}, "do", /do must be one of: add, update, preset, attach, remove, swap, reverse, undo, save, open/],
+    [{do: "try", piece: "vesper", name: "x"}, "name", /"name" does not go with do: try/],
+    [{do: "dance"}, "do", /do must be one of: add, update, preset, attach, remove, swap, reverse, undo, save, open, try/],
   ]) {
     const r = change.execute(args);
     assert.equal(r.ok, false, JSON.stringify(args));
@@ -202,7 +203,7 @@ test("the schemas are flat and strict: no oneOf, anyOf or null; set_preview has 
   };
   for (const name of ["change_outfit", "set_preview"]) walk(tools[name].inputSchema, name);
   const co = tools.change_outfit.inputSchema.properties;
-  assert.deepEqual(co.do.enum, ["add", "update", "preset", "attach", "remove", "swap", "reverse", "undo", "save", "open"]);
+  assert.deepEqual(co.do.enum, ["add", "update", "preset", "attach", "remove", "swap", "reverse", "undo", "save", "open", "try"]);
   for (const k of ["piece", "with", "name"]) assert.deepEqual(co[k], {type: "string"});
   assert.ok(!("id" in co), "open takes name only");
   const sp = tools.set_preview.inputSchema.properties;

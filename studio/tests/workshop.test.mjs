@@ -376,3 +376,37 @@ test("AI setups link straight to full-page chat or the live fitting", { skip, ti
     await page.close();
   }
 });
+
+test("Collective: Ask finds actual designs, fits one and exports that piece as a tiled PDF", { skip, timeout: 150000 }, async () => {
+  const page = await browser.newPage({viewport:{width:1280,height:900}, reducedMotion:"reduce"});
+  try {
+    await page.goto(BASE+"#market");
+    await page.waitForSelector("#mk-grid .mk-card");
+    await page.click(".mk-examples button");
+    await page.click("#mk-ask");
+    await page.waitForFunction(() => document.querySelector("#ns-input")?.value.includes("Gothic"));
+    await page.click("#ns-send");
+    await page.waitForFunction(() => document.querySelector("#ns-msgs")?.innerText.includes("Pipacs"));
+    assert.ok(await page.locator('button[data-match="axis"]:visible').count());
+    assert.doesNotMatch(await page.innerText("#fitting-look"),/Vesper/);
+    await page.fill("#ns-input","Try the first one");
+    await page.click("#ns-send");
+    await page.waitForFunction(() => document.querySelector("#fitting-look").textContent.includes("Vesper"));
+    await page.click('#fitting-links a[href="#make"]');
+    await page.waitForSelector("#dl-pdf:enabled");
+    const option = page.locator("#pattern-pick option").filter({hasText:"Vesper"}).first();
+    await page.selectOption("#pattern-pick",await option.getAttribute("value"));
+    for (const [size,box] of [["A4","595.275"],["Letter","612"]]) {
+      await page.selectOption("#paper",size);
+      const [download] = await Promise.all([page.waitForEvent("download"),page.click("#dl-pdf")]);
+      assert.match(download.suggestedFilename(),/^szugar-sleeve-/);
+      assert.ok(download.suggestedFilename().endsWith(size+".pdf"));
+      const pdf = readFileSync(await download.path(),"ascii");
+      assert.ok(pdf.startsWith("%PDF-1.4"));
+      assert.ok(pdf.includes("/MediaBox [0 0 "+box));
+      assert.ok((pdf.match(/\/Plan Do/g)||[]).length>1);
+      assert.ok(pdf.includes("5 5 re"));
+      assert.ok(pdf.trim().endsWith("%%EOF"));
+    }
+  } finally { await page.close(); }
+});

@@ -45,7 +45,8 @@ export function installFitting(bootApp) {
   let generation = 0;
 
   function describe(page) {
-    const outfit = page.garmentLabel().label || page.getState().look?.name || "Your look";
+    const editions = [...new Set(page.modules.filter(m=>m.uid?.startsWith("mk-")).map(m=>m.name.split(" · ")[0]))];
+    const outfit = editions.length ? editions.join(" + ") : page.garmentLabel().label || page.getState().look?.name || "Your look";
     if (outfit !== label.textContent) {
       label.textContent = outfit;
       summary.textContent = "On the mannequin · " + outfit;
@@ -107,7 +108,7 @@ export function installFitting(bootApp) {
     if (isChat()) goingHome = true;
     else window.UX.ask.back();
   });
-  document.getElementById("fitting-edit").addEventListener("click", (e) => {
+  for (const link of document.querySelectorAll("#fitting-edit, [data-fit-exit]")) link.addEventListener("click", (e) => {
     if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) window.UX.ask.back();
   });
   document.addEventListener("ux:ask", (e) => {

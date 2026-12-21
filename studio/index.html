@@ -19,6 +19,7 @@
   <link rel="stylesheet" href="css/ask.css">
   <link rel="stylesheet" href="css/paper-doll.css">
   <link rel="stylesheet" href="css/fitting.css">
+  <link rel="stylesheet" href="css/market.css">
   <!-- the home view paints from the markup and the router alone; js/views.js imports js/app.js (the Studio) when it is needed -->
   <script type="module" src="js/views.js"></script>
   <script type="module" src="site.js"></script>
@@ -36,6 +37,7 @@
       <nav class="site-nav" id="site-nav" aria-label="Studio">
         <ul class="nav-links">
           <li><a href="#create" data-nav="create">Create</a></li>
+          <li><a href="#market" data-nav="market">Marketplace</a></li>
           <li><a href="#how" data-nav="how">How it works</a></li>
         </ul>
       </nav>
@@ -163,7 +165,7 @@
         <div class="print">
           <div class="sketch">Puzzleware<svg viewBox="0 0 220 21" preserveAspectRatio="none" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" d="M3 16Q70 2 216 12Q118 7 39 17"/></svg></div>
           <h1 id="hero-h" data-view-heading>12 pieces. 47 garments.</h1>
-          <p class="home-line">Build your clothes by asking. The agents can change a look, plan the cut and find fabric.</p>
+          <p class="home-line">Ask the studio to design a look or <a href="#market" class="mk-home">browse the collective</a>. Mix pieces from different makers and choose your fabric.</p>
           <div class="hero-actions">
             <button type="button" class="ticket" data-ux-ask aria-controls="assistant"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" class="bot" shape-rendering="crispEdges"><path fill-rule="evenodd" d="M10 1h5v2h-1v3h6v2h2v3h2v6h-2v3h-2v2H4v-2H2v-3H0v-6h2V8h2V6h8V3h-2ZM5 9v10h14V9ZM8 12h2v3H8zm6 0h2v3h-2z"/><path d="M10 16h4v1h-4z"/></svg> Ask the studio <svg class="arr" viewBox="0 0 40 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M0 12h38m-11-11 11 11-11 11"/></svg></button>
             <a class="btn primary home-sample" href="?sample=capsule#create">Try the sample</a>
@@ -258,6 +260,58 @@
         </ol>
       </section>
 
+    </div>
+
+    <!-- Made-to-order pieces, shared by the marketplace and Ask -->
+    <div class="view" id="market" data-view="market" hidden>
+      <div class="mk-shell">
+        <header class="mk-lead">
+          <div>
+            <p class="mk-pen">Made to mix</p>
+            <h1 data-view-heading>The collective.</h1>
+            <p>Pick a top from one maker and sleeves from another. Try them together on your mannequin.</p>
+          </div>
+          <div class="mk-seller">
+            <a href="#create" data-to-brief>Design your own</a>
+            <button type="button" id="mk-publish">List a piece <span aria-hidden="true">＋</span></button>
+          </div>
+        </header>
+        <form id="mk-search" role="search">
+          <label for="mk-query">Your style brief</label>
+          <div class="mk-field">
+            <input type="search" id="mk-query" maxlength="440" placeholder="Purple Gothic sleeves with a modern edge…" autocomplete="off">
+            <button type="submit" class="mk-fill">Find pieces</button>
+            <button type="button" id="mk-ask">Ask the studio <span aria-hidden="true">↗</span></button>
+          </div>
+          <div class="mk-examples">
+            <span>Try</span>
+            <button type="button">Purple Gothic, modern metallic</button>
+            <button type="button">Baroque silk sleeves</button>
+            <button type="button">Minimal denim</button>
+          </div>
+        </form>
+        <div class="mk-tools">
+          <div id="mk-tabs" role="group" aria-label="Type of piece">
+            <button data-slot="all" aria-pressed="true">All pieces</button>
+            <button data-slot="bodice" aria-pressed="false">Tops</button>
+            <button data-slot="sleeve" aria-pressed="false">Sleeves</button>
+            <button data-slot="lower" aria-pressed="false">Skirts &amp; trousers</button>
+          </div>
+          <select id="mk-filter" aria-label="Maker"></select>
+        </div>
+        <div class="mk-meta">
+          <span id="mk-total" role="status"></span>
+          <span>Demo pattern licences · 80% to makers · No real payments</span>
+        </div>
+        <p id="mk-note" hidden></p>
+        <div id="mk-grid"></div>
+        <p id="mk-empty" hidden>Nothing matches all your filters yet. <button type="button">See all pieces</button></p>
+        <div class="mk-foot">
+          <p>Concept photos show the maker’s styling. The live fitting and PDF use the Studio cut, without decorative trims. Choose your own cloth before making.</p>
+          <a href="#make">Your outfit’s PDF patterns ↗</a>
+        </div>
+        <aside id="mk-sales" hidden></aside>
+      </div>
     </div>
 
     <!-- Create: the figure and one column (brief, pieces, context); panels open over the column -->
@@ -377,7 +431,8 @@
 
         <nav class="ctx-row" id="ctx-row" aria-label="This look" hidden>
           <a class="ctx-link" href="#fit">Fit to me</a>
-          <a class="ctx-link" href="#make">Make this look</a>
+          <a class="ctx-link" href="#make">Make this look · PDF patterns</a>
+          <a class="ctx-link" href="#market">Marketplace</a>
           <a class="ctx-link" href="#compatible">Sleeves, lengths and legs</a>
         </nav>
 
@@ -549,7 +604,8 @@
           <div class="pattern-summary" id="pattern-summary"></div>
           <div class="pattern-view" id="pattern-view" role="img" aria-label="Pattern pieces for your outfit"></div>
           <div class="form-actions pattern-actions">
-            <button type="button" class="btn primary" id="dl-svg">Download pattern</button>
+            <button type="button" class="btn primary" id="dl-pdf">Download PDF</button>
+            <button type="button" class="btn ghost" id="dl-svg">Save as SVG</button>
             <button type="button" class="btn ghost" id="print-tiles">Print at home</button>
           </div>
           <div class="print-opts">
@@ -696,7 +752,11 @@
         <p id="fitting-look" aria-live="polite"></p>
       </div>
       <div id="fitting-stage"></div>
-      <a id="fitting-edit" href="#create">Edit in Create <span aria-hidden="true">↗</span></a>
+      <div id="fitting-links">
+        <a id="fitting-edit" href="#create">Edit in Create</a>
+        <a href="#market" data-fit-exit>Marketplace</a>
+        <a href="#make" data-fit-exit>Pattern PDF</a>
+      </div>
     </aside>
 
     <!-- Ask (mounted by site.js; the page works without it) -->
@@ -714,6 +774,7 @@
         <div>
           <h2 id="assistant-heading">Ask</h2>
           <p>Ask for a change to this look, or about fit and fabric.</p>
+          <p class="mk-modes"><a href="#create" data-to-brief data-fit-exit>Design your own</a> &nbsp;·&nbsp; <a href="#market" data-fit-exit>Browse the collective</a></p>
           <p class="chat-garment" aria-live="polite"></p>
         </div>
       </header>
@@ -738,6 +799,57 @@
     </section>
   </main>
 
+  <dialog class="mk-dialog" id="mk-piece" aria-labelledby="mk-title">
+    <button type="button" class="mk-close" aria-label="Close piece">×</button>
+    <div class="mk-body">
+      <div id="mk-picture"></div>
+      <section class="mk-right">
+        <p id="mk-by"></p>
+        <h2 id="mk-title"></h2>
+        <p id="mk-copy"></p>
+        <p id="mk-join"></p>
+        <p class="mk-caption">Concept photo. The fitting shows the cut and colour without decorative trims.</p>
+        <label for="mk-fabric">Cloth from The Remnant Room</label>
+        <div class="mk-choose"><span id="mk-swatch"></span><select id="mk-fabric"></select></div>
+        <p id="mk-stock"></p>
+        <div class="mk-ctas">
+          <button type="button" id="mk-wear" class="mk-fill">Try on</button>
+          <button type="button" id="mk-buy"></button>
+        </div>
+        <p id="mk-share"></p>
+        <p id="mk-msg" role="status"></p>
+        <div id="mk-confirm" hidden>
+          <p>This records a demo pattern sale on this device. No money changes hands.</p>
+          <button type="button" id="mk-pay" class="mk-fill">Confirm demo licence</button>
+          <button type="button" id="mk-cancel">Cancel</button>
+        </div>
+        <button id="mk-remove" type="button" hidden>Remove my listing</button>
+      </section>
+    </div>
+  </dialog>
+  <dialog class="mk-dialog" id="mk-create" aria-labelledby="mk-create-title">
+    <button type="button" class="mk-close" aria-label="Close listing form">×</button>
+    <form id="mk-upload">
+      <p class="mk-pen">From your studio</p>
+      <h2 id="mk-create-title">List a piece.</h2>
+      <p>Choose a pattern from your current look, including one you made with Ask. The buyer’s measurements determine their cut.</p>
+      <label>Piece on your mannequin<select name="part" required></select></label>
+      <div class="mk-pair">
+        <label>Your maker name<input name="maker" maxlength="38" required></label>
+        <label>Design name<input name="title" maxlength="44" required></label>
+      </div>
+      <label>Describe the design<textarea rows="2" name="description" maxlength="210" required></textarea></label>
+      <label>Style tags<input name="tags" placeholder="Baroque, bishop, plum" maxlength="90" required></label>
+      <label>Picture of your piece<input name="photo" type="file" accept="image/jpeg,image/png,image/webp" required></label>
+      <div class="mk-pair">
+        <label>Pattern price (£)<input name="price" type="number" min="1" max="250" step="1" value="12" required></label>
+        <output id="mk-cut"></output>
+      </div>
+      <p class="mk-caption">This demo saves your listing and picture in this browser. Buyers here can find it in Ask. Only the listing details needed for matches go to your chosen AI. Measurements, scans and reference photos stay out of the listing.</p>
+      <p id="mk-form-msg" role="status"></p>
+      <button type="submit" class="mk-fill">Publish to demo marketplace</button>
+    </form>
+  </dialog>
   <footer class="footer">
     <div class="wrap footer-inner">
       <p class="footer-lead">A fictional demo for the Open Agentic Web Challenge: nothing is sold or made.</p>

@@ -1507,6 +1507,25 @@ export class PageView {
       this.keys["pattern-view"] = null;
       this.render();
     });
+    $("#dl-pdf").addEventListener("click", async () => {
+      const button = $("#dl-pdf");
+      const msg = $("#pattern-msg");
+      button.disabled = true;
+      try {
+        const tiles = this.page.printTiles($("#paper").value, this.patternIndex);
+        if (!tiles.pages.length) return;
+        const filename = this.patternFileStem() + "-" + tiles.paper + ".pdf";
+        this.setMsg(msg, "Preparing your pattern…");
+        const { patternPDF } = await import("./pattern-pdf.js");
+        this.download(patternPDF(tiles), filename, "application/pdf");
+        this.setMsg(msg, tiles.pages.length + " pages ready. Print at 100% and check the 5 cm square.", "ok");
+      } catch (err) {
+        console.error(err);
+        this.setMsg(msg, "The PDF could not be created. Use Print at home or download the SVG.", "bad");
+      } finally {
+        button.disabled = !this.page.makeDrafts(this.patternIndex).length;
+      }
+    });
     $("#dl-svg").addEventListener("click", () => {
       const svg = this.page.patternSVG(this.patternIndex);
       if (!svg) return;
@@ -1994,7 +2013,7 @@ export class PageView {
     ]);
     this.setValue(pick, this.patternIndex == null ? "all" : String(this.patternIndex));
     const has = make.length > 0;
-    for (const b of [$("#dl-svg"), $("#print-tiles")]) b.disabled = !has;
+    for (const b of [$("#dl-pdf"), $("#dl-svg"), $("#print-tiles")]) b.disabled = !has;
     $("#pattern-empty").hidden = has;
     $("#pattern-empty").textContent = "No pieces yet, so there is no pattern. Describe a look or try a sample brief.";
     const view = $("#pattern-view");

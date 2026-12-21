@@ -53,10 +53,10 @@ test('the headline and its sub-line (BUILD-CAPSULE §1.1)', () => {
   assert.match(HOME, new RegExp(`<h1 id="hero-h" data-view-heading>${C.HEADLINE.replace(/\./g, '\\.')}</h1>`));
   // since 20 Dec 2026 the home's sub-line says what the agents do; the §1.1 line leads the collection page
   assert.match(HOME, /<p class="home-eyebrow">An open agentic website<\/p>/);
-  assert.match(HOME, /<p class="home-line">Build your clothes by asking\. [^<]+<\/p>/);
+  assert.ok(HOME.includes('<p class="home-line">Ask the studio to design a look or <a href="#market" class="mk-home">browse the collective</a>'));
   assert.ok(COLLECTION.includes(`<p class="ed-lede">${C.LOOK_LINE}</p>`), 'the §1.1 line on the collection page');
   assert.equal(C.LOOK_LINE, 'Everyday pieces that zip and snap together. Take off a length, zip on a new shape. Every piece turns inside out to a second colour.');
-  assert.equal((HTML.match(/<h1\b/g) || []).length, 2, 'one H1 on Home and one on How it works (Create names its view with an h2)');
+  assert.equal((HTML.match(/<h1\b/g) || []).length, 3, 'one H1 each on Home, Marketplace and How it works (Create names its view with an h2)');
   assert.match(HTML, /<title>SZUGAR Studio · 12 pieces\. 47 garments\.<\/title>/);
   assert.equal(TITLES.home, 'SZUGAR Studio · 12 pieces. 47 garments.', 'the router names Home the same way');
   // the hero loop ends on the headline

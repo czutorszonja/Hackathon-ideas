@@ -128,6 +128,28 @@ function front(text, results) {
   const t = text.toLowerCase();
   const { state, assembly } = latest(results);
   const last = results[results.length - 1];
+  // Browse is a read of the local marketplace. A separate request is required to wear a match.
+  if (last?.data?.matches && last.name === "website_get_studio_state") {
+    const { matches, note } = last.data;
+    const options = matches.map((m,i) => (i+1)+" · "+m.name+" by "+m.maker+". "+m.cloth+"."+(m.fits ? "" : " "+m.reason));
+    return reply([options.length ? "From the collective" : "I found no matching pattern. Try a different cut or style.", ...options, note,
+      matches.length ? "Pick a photo or say “try the first one”. Cloth from The Remnant Room." : "",
+      "Demo search · no AI key used."].filter(Boolean).join("\n\n"));
+  }
+  const which = /^(?:please )?(?:try(?: on)?|wear|put on|fit) (?:the |number |option |match )*(first|second|third|one|two|three|[123])(?: one| on| please| piece| match| option)*[.!?]*$/i.exec(t.trim());
+  const named = /^(?:please )?(?:try(?: on)?|fit) (?:the )?(.{2,60}?)(?: please)?[.!?]*$/i.exec(t.trim());
+  if (named && !which && !/^(the )?(sample|look|long sleeves|shorts|mini|trousers|wide legs)$/.test(named[1])) {
+    if (last) return reply(said(last)+" (Demo fitting.)");
+    return call("website_change_outfit", {do:"try",piece:named[1]});
+  }
+  if (which) {
+    if (last) return reply(said(last)+" (Demo fitting.)");
+    const number = {first:1,second:2,third:3,one:1,two:2,three:3}[which[1]] || which[1];
+    return call("website_change_outfit", {do:"try",piece:String(number)});
+  }
+  const exploring = /\b(browse|marketplace|collective|cosplay|gothic|goth|baroque|victorian|metallic|rococo|1800s|pipacs|kavics|streetwear|cottagecore)\b/.test(t)
+    || /\b(find|looking for|recommend|show me|suggest|search|match)\b/.test(t) && /\b(designs?|styles?|sleeves?|tops?|blouses?|pieces?|skirts?|trousers|designers?|collection|looks?|necklines?|clothes|outfits?|dresses?)\b/.test(t);
+  if (!last && exploring && !/\b(stock|deadstock|metres|offcuts?|leftovers?|undo|reverse|remove|unzip|reversible)\b/.test(t)) return call("website_get_studio_state",{browse:text.slice(0,500)});
   // answers from the other agents end the turn
   if (last && last.name === "szugar_cutting_room") return reply(`The cutting room says: ${said(last)}`);
   if (last && /remnant_room/.test(last.name)) {

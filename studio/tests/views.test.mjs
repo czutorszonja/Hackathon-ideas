@@ -64,6 +64,7 @@ const waitApp = (page) => page.waitForFunction(() => document.querySelector("#ou
 test("the resolver: views, panels, old addresses and in-page targets", () => {
   assert.deepEqual(resolveHash(""), { view: "home", panel: null, alias: null, ask: false, target: null });
   assert.deepEqual(resolveHash("#create"), { view: "create", panel: null, alias: null, ask: false, target: null });
+  assert.deepEqual(resolveHash("#market"), { view: "market", panel: null, alias: null, ask: false, target: null });
   assert.deepEqual(resolveHash("#how"), { view: "how", panel: null, alias: null, ask: false, target: null });
   for (const [from, to] of [["#studio", "#create"], ["#preview", "#create"], ["#outfit", "#create"]]) assert.deepEqual(resolveHash(from), { view: "create", panel: null, alias: to, ask: false, target: null });
   assert.deepEqual(resolveHash("#measure"), { view: "create", panel: "fit", alias: "#fit", ask: false, target: null });

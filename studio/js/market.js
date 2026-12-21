@@ -1,0 +1,312 @@
+// One marketplace inside Studio. The same cuts are used by the catalogue, Ask and the stage.
+import { catalogue, choices, compatibility, fabrics, forgetMatches, joinText, kindNames, listingKey, listings, matchBrief, royalty, suggestedCloth, tryPiece } from "./collective.js";
+
+const $ = id => document.getElementById(id);
+const node = (tag, cls, text) => {
+  const el = document.createElement(tag);
+  if (cls) el.className = cls;
+  if (text != null) el.textContent = text;
+  return el;
+};
+const money = pennies => "£"+(pennies/100).toFixed(2);
+const saleKey = "szugar.licences.v1";
+const partOf = item => item.parts[0].kind;
+let slot = "all", selected, stage, featured = [];
+let model = null;
+async function studio() {
+  if (!model) model = import("./app.js").then(async ({App}) => {
+    const view = await App.viewReady;
+    if (view.fresh && document.documentElement.dataset.currentView === "market") App.page.loadSample("capsule");
+    App.page.onChange(() => markWorn(App.page));
+    return App.page;
+  });
+  return model;
+}
+function sales() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(saleKey) || "[]");
+    return saved.filter(s=>typeof s?.id === "string" && typeof s.name === "string" && Number.isSafeInteger(s.cents));
+  } catch { return []; }
+}
+function persist(key, rows) {
+  try { localStorage.setItem(key,JSON.stringify(rows)); return true; }
+  catch { return false; }
+}
+function picture(item) {
+  const box = node("span","mk-image");
+  if (item.photo) {
+    const img = node("img");
+    img.alt = "";
+    img.src = item.photo;
+    box.append(img);
+  } else {
+    box.style.backgroundPosition = (item.image%3)*50+"% "+Math.floor(item.image/3)*50+"%";
+  }
+  box.setAttribute("aria-hidden","true");
+  return box;
+}
+function filterOptions() {
+  const picker = $("mk-filter"), old = picker.value;
+  const makers = [...new Set(catalogue().map(i=>i.maker))];
+  picker.replaceChildren(new Option("All makers",""),...makers.map(m=>new Option(m,m)));
+  if (makers.includes(old)) picker.value=old;
+}
+function showSales() {
+  const records = sales(), box = $("mk-sales");
+  box.hidden = records.length===0;
+  box.replaceChildren(node("h2",null,"Demo licences"));
+  for (const s of records) box.append(node("p",null,s.name+" · "+s.maker+" earns "+money(s.cents)+" · Studio "+money(s.fee)));
+}
+function refresh() {
+  const items = catalogue().filter(i=>!$("mk-filter").value || i.maker===$("mk-filter").value)
+    .filter(i=>slot==="all" || (slot==="lower" ? !["sleeve","bodice"].includes(partOf(i)) : slot===partOf(i)));
+  const {ranked,note} = matchBrief($("mk-query").value, items);
+  $("mk-total").textContent = ranked.length+" "+(ranked.length===1?"design":"designs");
+  $("mk-note").textContent = note;
+  $("mk-note").hidden = !note;
+  $("mk-empty").hidden = ranked.length>0;
+  const cards = ranked.map(({item,hits})=>{
+    const card=node("button","mk-card");
+    card.type="button";
+    const head=node("span","mk-photo");
+    head.append(picture(item),node("span","mk-ticket",item.maker));
+    const name=node("span","mk-name");
+    name.append(node("strong",null,item.name),node("span",null,"£"+item.price));
+    const tags=item.tags.split(/[ ,]+/).filter(Boolean).slice(0,3);
+    const choice=suggestedCloth(item,$("mk-query").value);
+    const cloth=fabrics.find(f=>f.key===choice);
+    const detail=node("span","mk-desc",item.description);
+    card.append(head,name,node("span","mk-attr",item.group+" · "+(cloth ? (choice===item.fabric?"":"Try ")+cloth.name : kindNames[partOf(item)])),
+      detail,node("span","mk-tags",(hits.length ? hits.slice(0,4) : tags).join("  /  ")));
+    card.addEventListener("click",()=>openPiece(item,choice));
+    return card;
+  });
+  $("mk-grid").replaceChildren(...cards);
+  showSales();
+}
+function setSlot(s) {
+  slot=s;
+  for (const btn of $("mk-tabs").children) btn.setAttribute("aria-pressed",String(btn.dataset.slot===slot));
+  refresh();
+}
+function propose(brief) {
+  $("mk-filter").value="";
+  $("mk-query").value=brief;
+  setSlot("all");
+}
+
+function swatch() {
+  const f=fabrics.find(f=>f.key===$("mk-fabric").value);
+  $("mk-swatch").style.background=f?.hex || "transparent";
+  $("mk-stock").textContent=f ? "£"+f.price+"/m · "+f.width+" cm wide · "+(f.stock>0?f.stock+" m listed":"On request")+". Check the fitted pattern for the amount needed." : "Use the maker’s original colours.";
+}
+function price() {
+  const sold=sales().find(s=>s.id===selected.id);
+  const pay=Math.round(selected.price*100*royalty);
+  $("mk-share").textContent=(sold?"Demo licence recorded. ":"Demo only. ")+selected.maker+" receives "+money(pay)+" of the £"+selected.price+" pattern fee. Fabric is separate.";
+  $("mk-buy").textContent=sold?"Licensed":"Demo licence · £"+selected.price;
+  $("mk-buy").disabled=!!sold;
+  $("mk-confirm").hidden=true;
+}
+async function openPiece(item,choice=item.fabric) {
+  selected=item;
+  $("mk-picture").replaceChildren(picture(item));
+  $("mk-by").textContent=item.maker+" · "+item.group;
+  $("mk-title").textContent=item.name;
+  $("mk-copy").textContent=item.description;
+  $("mk-join").textContent=joinText(item);
+  $("mk-msg").textContent="";
+  $("mk-remove").hidden=!item.photo;
+  $("mk-remove").textContent="Remove my listing";
+  const select=$("mk-fabric"), first=choices(item);
+  const preferred=fabrics.find(f=>f.key===choice);
+  if (preferred && !first.includes(preferred)) first.unshift(preferred);
+  const favourites=node("optgroup"); favourites.label="Suggested for this cut";
+  const rest=node("optgroup"); rest.label="All other cloth";
+  for (const f of [...first,...fabrics.filter(x=>!first.includes(x))]) {
+    (first.includes(f)?favourites:rest).append(new Option(f.name+(f.stock?"":" · on request"),f.key));
+  }
+  select.replaceChildren(favourites,rest);
+  if (!item.fabric) select.prepend(new Option("Original colours",""));
+  select.value=choice;
+  swatch();
+  price();
+  const modal=$("mk-piece");
+  if (!modal.open) modal.showModal();
+  modal.scrollTop=0;
+  $("mk-wear").disabled=true;
+  stage=await studio();
+  if (selected!==item) return;
+  const check=compatibility(stage,item);
+  $("mk-wear").disabled=!check.ok;
+  if (!check.ok) $("mk-msg").textContent=check.reason;
+}
+
+$("mk-fabric").addEventListener("change",swatch);
+$("mk-wear").addEventListener("click",()=>{
+  const result=tryPiece(stage,selected.id,$("mk-fabric").value);
+  if (!result.ok) { $("mk-msg").textContent=result.reason; return; }
+  $("mk-piece").close();
+  if (document.documentElement.dataset.currentView==="chat") $("return-fitting").click();
+  else if (!window.UX.ask.isOpen()) window.UX.ask.go();
+  markWorn(stage);
+});
+$("mk-buy").addEventListener("click",()=>{
+  $("mk-confirm").hidden=false;
+  $("mk-pay").focus();
+});
+$("mk-cancel").addEventListener("click",()=>{ $("mk-confirm").hidden=true; $("mk-buy").focus(); });
+$("mk-pay").addEventListener("click",()=>{
+  const previous=sales();
+  if (previous.some(s=>s.id===selected.id)) return price();
+  const cents=Math.round(selected.price*100*royalty);
+  if (!persist(saleKey,[...previous,{id:selected.id,name:selected.name,maker:selected.maker,cents,fee:selected.price*100-cents}])) {
+    $("mk-msg").textContent="This browser could not save the demo licence."; return;
+  }
+  price();
+  showSales();
+  $("mk-msg").textContent="No charge. Try the piece on, then choose Pattern PDF for your own fit.";
+});
+$("mk-remove").addEventListener("click",()=>{
+  const button=$("mk-remove");
+  if (button.textContent!=="Confirm removal") { button.textContent="Confirm removal"; return; }
+  if (!persist(listingKey,listings().filter(i=>i.id!==selected.id))) {
+    $("mk-msg").textContent="Could not remove this listing."; return;
+  }
+  $("mk-piece").close();
+  clearMatches();
+  filterOptions();
+  refresh();
+});
+
+// Save a small re-encoded image. The browser discards file names and camera metadata.
+// No body scan or reference image is ever picked from the workspace automatically.
+async function uploadImage(file) {
+  if (!["image/png","image/jpeg","image/webp"].includes(file.type) || file.size>8000000) throw Error("Choose a JPEG, PNG or WebP under 8 MB.");
+  const bitmap=await createImageBitmap(file);
+  try {
+    const canvas=node("canvas");
+    const ratio=Math.min(1,720/Math.max(bitmap.width,bitmap.height));
+    canvas.width=Math.max(1,Math.round(bitmap.width*ratio));
+    canvas.height=Math.max(1,Math.round(bitmap.height*ratio));
+    const ctx=canvas.getContext("2d");
+    ctx.fillStyle="#f5e9d9";
+    ctx.fillRect(0,0,canvas.width,canvas.height);
+    ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);
+    return canvas.toDataURL("image/jpeg",.86);
+  } finally { bitmap.close(); }
+}
+const form=$("mk-upload"), fields=form.elements;
+function payout() { $("mk-cut").textContent="Your 80% share · "+money(Math.round((fields.price.valueAsNumber || 0)*100*royalty)); }
+fields.price.addEventListener("input",payout);
+$("mk-publish").addEventListener("click",async()=>{
+  stage=await studio();
+  form.reset();
+  fields.part.replaceChildren(...stage.modules.map(m=>new Option(stage.nameOf(m),m.uid)));
+  $("mk-form-msg").textContent=stage.modules.length?"":"Create a look first, then list a piece.";
+  form.querySelector("[type=submit]").disabled=!stage.modules.length;
+  payout();
+  $("mk-create").showModal();
+});
+form.addEventListener("submit",async e=>{
+  e.preventDefault();
+  const submit=form.querySelector("[type=submit]");
+  submit.disabled=true;
+  const formMsg=$("mk-form-msg");
+  formMsg.textContent="";
+  try {
+    const m=stage.modules.find(m=>m.uid===fields.part.value);
+    if (!m) throw Error("Pick a piece on your current mannequin.");
+    const strings=["maker","title","tags","description"].map(key=>fields.namedItem(key).value.trim());
+    if (strings.some(s=>!s)) throw Error("Fill in the name, title, description and tags.");
+    const [maker,name,tags,description]=strings;
+    const price=fields.price.valueAsNumber;
+    const {cutFromOptions}=await import("./design-spec.js");
+    const part={kind:m.kind,cut:m.cut || cutFromOptions(m.kind,m.options),faces:m.faces || stage.faces,
+      faceOut:m.faceOut,drape:m.drape,reversible:m.reversible};
+    const photo=await uploadImage(fields.photo.files[0]);
+    if (!$("mk-create").open) return;
+    const id="own-"+crypto.randomUUID().slice(0,20);
+    const face=part.faces[part.faceOut || "side1"];
+    const fabric=fabrics.find(f=>f.fabric===face?.fabric && f.colour===face?.colour)?.key || "";
+    const entry={id,name,maker,price,group:"Independent",description,tags,photo,parts:[part],fabric};
+    if (!persist(listingKey,[entry,...listings()])) throw Error("Browser storage is full or unavailable. Remove a listing or try a smaller photo.");
+    $("mk-create").close();
+    form.reset();
+    filterOptions(); propose("");
+    $("mk-total").textContent="Published in this browser · "+name;
+    $("mk-grid").firstElementChild?.focus();
+  } catch (err) { formMsg.textContent=err.name==="Error"?err.message:"The picture couldn’t be read. Try another file."; }
+  finally { submit.disabled=false; }
+});
+
+for (const btn of document.querySelectorAll(".mk-close")) btn.addEventListener("click",()=>btn.closest("dialog").close());
+$("mk-search").addEventListener("submit",e=>{e.preventDefault();refresh();$("mk-total").scrollIntoView({block:"nearest"});});
+$("mk-query").addEventListener("input",refresh);
+$("mk-filter").addEventListener("change",refresh);
+$("mk-tabs").addEventListener("click",e=>{if(e.target.dataset.slot)setSlot(e.target.dataset.slot);});
+for (const b of document.querySelectorAll(".mk-examples button")) b.addEventListener("click",()=>propose(b.textContent));
+$("mk-empty").querySelector("button").addEventListener("click",()=>propose(""));
+$("mk-ask").addEventListener("click",async()=>{
+  window.UX.ask.go();
+  await window.SZUGAR_ASK.ready();
+  const input=$("ns-input");
+  if (input && !input.value) {
+    input.value=("Browse the collective for "+($("mk-query").value.trim() || "purple Gothic pieces with a modern metallic edge")).slice(0,500);
+    input.dispatchEvent(new Event("input",{bubbles:true}));
+  }
+  input?.focus({preventScroll:true});
+});
+
+function markWorn(page) {
+  const worn=new Set(page.modules.map(m=>m.uid));
+  for (const b of document.querySelectorAll("[data-match]")) b.classList.toggle("is-worn",worn.has("mk-"+b.dataset.match+"-0"));
+}
+function clearMatches(reset=true) {
+  if (reset && stage) forgetMatches(stage);
+  featured=[];
+  $("mk-tray")?.remove();
+  $("mk-strip")?.remove();
+}
+function renderMatches() {
+  if (!featured.length) return;
+  const originals=catalogue();
+  for (const [id,anchor] of [["mk-tray",$("workshop")?.querySelector(".workshop__line")],["mk-strip",document.querySelector("#agent-app .ask-try")]]) {
+    if (!anchor) continue;
+    $(id)?.remove();
+    const row=node("div","mk-hits");
+    row.id=id;
+    for (const hit of featured) {
+      const item=originals.find(x=>x.id===hit.id);
+      if (!item) continue;
+      const b=node("button","mk-hit");
+      b.type="button"; b.dataset.match=item.id;
+      b.setAttribute("aria-label","View "+item.name+" by "+item.maker);
+      b.append(picture(item),node("span",null,item.name));
+      b.addEventListener("click",()=>openPiece(item,hit.swatch));
+      row.append(b);
+    }
+    const clear=node("button","mk-clear","×");
+    clear.setAttribute("aria-label","Dismiss matches");
+    clear.addEventListener("click",clearMatches);
+    row.append(clear);
+    anchor.after(row);
+  }
+}
+window.addEventListener("szugar:matches",async e=>{
+  clearMatches(false);
+  featured=e.detail.matches;
+  propose(e.detail.query.replace(/^browse the collective for /i,""));
+  renderMatches();
+  markWorn(await studio());
+});
+document.addEventListener("click",e=>{if(e.target.closest("#ns-newchat")) clearMatches();});
+window.addEventListener("szugar:view",({detail})=>{
+  if (detail.view==="market") { filterOptions(); refresh(); }
+});
+document.addEventListener("ux:ask",async e=>{
+  if (!e.detail.open || stage) return;
+  stage=await studio();
+  markWorn(stage);
+});
+if (location.hash==="#market") { filterOptions(); refresh(); }

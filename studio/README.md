@@ -11,6 +11,35 @@ layers in two colours. Every piece follows the **SZUGAR Fit Standard** (`js/stan
 of `standard/szugar-fit-standard.js`), so the pieces join and fit. The standard is public, so
 any maker can cut to it.
 
+## The collective
+
+**Marketplace** (`#market`) brings the original design collective into the Studio. The nine
+sample designs come from SZUGAR, two fictional partner labels (Pipacs and Kavics) and two
+independent makers. Each entry has a Studio cut. The concept photography shows styling,
+including details such as surface texture, that the mannequin and patterns simplify.
+
+1. Open **Ask** and type “Browse the collective for purple Gothic pieces with a modern metallic edge”.
+   Alternatively, open **Marketplace**, choose a style example, click **Ask the studio** and send.
+2. Say “Try the first one” and then “Try the second one”. The Vesper bishop sleeves stay on
+   when the Axis top replaces the crew top. The existing waistcoat has no sleeve zip, so the
+   same sleeves cannot be fitted to it. Open any photo to change cloth and try the piece.
+3. Ask “How much fabric do I need?” for the cutting room’s estimate. The cloth picker reads the
+   supplier catalogue. Stock enquiries still go through the existing consent flow.
+4. Open **Pattern PDF** or **Create → Make this look**. Select a piece or the outfit and A4 or
+   US Letter, then **Download PDF**. Print at actual size. Check the 5 cm square before taping
+   with the 1 cm overlap. The vector export uses the same geometry as **Print at home**.
+5. To show the maker side, choose **Marketplace → List a piece**. Use a piece you designed,
+   add your own image, tags, price and description, then publish. A demo licence records 80%
+   for the maker and 20% for Studio. Fabric is separate. This is a local simulation with no
+   payment or access control. Listings and licence receipts are kept in the current browser
+   and origin (`szugar.collective.v1` and `szugar.licences.v1`). A listing stores a cut and
+   cloth, excluding the maker’s measurement profile, scans, reference photos and chat.
+
+Without a provider key, the scripted agent uses the same page tools for discovery and fitting
+as a connected model. Matching uses style synonyms, tags, designer names, garment types and the
+supplier’s cloth list. Browsing doesn’t change the outfit. Fitting a match is a separate action
+and can be undone. Neither action publishes a listing or records a licence.
+
 ## The capsule: 12 pieces, 47 garments
 
 The Studio demonstrates the idea with the SZUGAR capsule (`js/capsule.js`): twelve reversible
@@ -48,7 +77,7 @@ The views (one document, hash views):
    side lacing close up). Panels open beside the figure:
    **Fit to me** (five tape measurements or a 3D scan from a phone, GLB/OBJ/PLY/STL measured in
    the browser; the fit band A–F per garment group, or made to measure, with the take-in and
-   room to grow), **Make this look** (full-size SVG patterns, print at home on A4/Letter tiles, a
+   room to grow), **Make this look** (full-size SVG and tiled PDF patterns, print at home on A4/Letter tiles, a
    DIY make list, both faces' metres, the cutting layout, leftovers and a link to The Remnant
    Room's deadstock, and **Change cloth**: the four capsule colours as quick swatches, or **Other
    fabrics**, any fabric and colour The Remnant Room stocks, for one piece or all of them, per
@@ -170,13 +199,13 @@ only the request text. The Remnant Room's network names no field to send back ei
 
 | Action (`website_*`) | Effect | Wraps |
 | --- | --- | --- |
-| `get_studio_state` | read | `getState()`: measurements, fit bands with take-in and room to grow, pieces with sizes, joins, adjusters, fit now and maker, join checks, missing pieces, fabric per face (with drape), leftovers, DIY kit, preview, the look on the stage and its brief, options, reference-photo count, selection, page facts with links |
+| `get_studio_state` | read | Pass `browse` to get marketplace matches for a brief. Otherwise `getState()`: measurements, fit bands with take-in and room to grow, pieces with sizes, joins, adjusters, fit now and maker, join checks, missing pieces, fabric per face (with drape), leftovers, DIY kit, preview, the look on the stage and its brief, options, reference-photo count, selection, page facts with links |
 | `start_design` | read (240 s) | `startDesign(input)`: the site's design guidance and the photo reading, before a design |
 | `make_design` | write | `makeDesign(input)`: create, edit or options, from one JSON design string |
 | `draft_pattern` | read (300 s) | `draftPatternWithEngine(input)`: a made-to-measure pattern from the pattern-making engine in this browser, after consent to a one-time download of about 6 MB |
 | `set_measurements` | write | `setMeasurements(partial)` |
 | `set_fit` | write | `setFitMode(input)` |
-| `change_outfit` | write | `addModule`, `updateModule`, `usePreset` (the six capsule looks and three legacy outfits) and the wearing changes through `assemble` (attach, swap, reverse, remove, undo, save, open); one tool, to keep each model call under the 16,000-character budget |
+| `change_outfit` | write | `try` fits a marketplace piece by id or result number. Also `addModule`, `updateModule`, `usePreset` (the six capsule looks and three legacy outfits) and the wearing changes through `assemble` (attach, swap, reverse, remove, undo, save, open); one tool, to keep each model call under the 16,000-character budget |
 | `set_cloth` | write | `setCloth(index, faces)`: a capsule colour or any fabric and colour The Remnant Room stocks, per piece and face ("make the bell sleeves in rust viscose") |
 | `set_fabric` | write | `setFabric(partial)` |
 | `set_preview` | write | `setPreview(partial)` (face, body change, motion, turning, the Lookbook) |

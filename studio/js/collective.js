@@ -1,0 +1,173 @@
+// Fictional makers, real SZUGAR pattern specifications. A listing contains a cut and
+// cloth, never the seller's measurements, photo references, scan, prompt or credentials.
+import { FABRIC_OPTIONS } from "./fabric-options.js";
+import { baseOf, slotOf } from "./assembly.js";
+
+const designer = {
+  Pipacs: "Partner designer", Kavics: "Partner designer", "SZUGAR": "In-house",
+  "Mira Varga": "Independent", "Juno Lin": "Independent",
+};
+const sleeve = (profile, length = "wrist") => [{ kind: "sleeve", cut: { sleeve: { length, profile } } }];
+const bodice = (style) => [{ kind: "bodice", cut: { neck: { style }, shoulder: { style: "cap" }, body: { fit: "fitted", length: "waist", waistLap: true } } }];
+const skirt = (length, silhouette) => [{kind:"skirt-base", cut:{}}, {kind:"skirt-length", cut:{skirt:{ length, silhouette }}}];
+const trousers = [{kind:"shorts-base", cut:{}}, {kind:"trouser-leg", cut:{leg:{ length:"ankle", silhouette:"wide" }}}];
+const entries = [
+  ["vesper", "Vesper sleeves", "Pipacs", 12, sleeve("bishop"), "ponte-roma/plum",
+    "Full bishop sleeves gather at the wrist. Try them on a sharp, high-neck top.", "baroque gothic purple bishop gathered romantic historical cosplay dramatic victorian 1800s"],
+  ["axis", "Axis high neck", "Kavics", 18, bodice("stand"), "nylon-ripstop/graphite",
+    "A stand collar and short cap sleeves frame a more dramatic sleeve.", "modern graphite metallic look high neck minimal technical futuristic structured"],
+  ["opera", "Opera maxi", "Mira Varga", 24, skirt("maxi","flared"), "cotton-velvet/garnet",
+    "A sweeping flared skirt. The lower panel unzips to leave a mini.", "baroque gothic victorian historical 1800s velvet romantic red flared maxi evening cosplay"],
+  ["noir", "Noir square neck", "SZUGAR", 16, bodice("square"), "silk-crepe-de-chine/black",
+    "The open square neckline leaves space for a choker. Wear it alone or add sleeves.", "gothic romantic modern square neck evening black silk blouse fitted vintage"],
+  ["aria", "Aria bell sleeves", "Pipacs", 14, sleeve("bell"), "silk-crepe-de-chine/ivory",
+    "Cut narrow at the upper arm, then flared towards the wrist. A fluid finish in ivory silk.", "baroque dramatic vintage ivory wedding bridal silk flared bell medieval historical cosplay 1800s"],
+  ["halo", "Halo wide legs", "Kavics", 22, trousers, "nylon-ripstop/ice",
+    "Cool blue wide trousers in two parts. Unzip the legs to wear the shorts on their own.", "modern silver metallic look ice blue wide futuristic streetwear technical trousers"],
+  ["ink-line", "Inkwell pencil skirt", "Juno Lin", 15, skirt("knee","straight"), "rigid-denim/indigo",
+    "Two indigo panels make a knee-length column with a horizontal join above the knee.", "denim indigo modern minimal blue pencil streetwear tailored knee straight"],
+  ["rose", "Rose puff sleeves", "Mira Varga", 9, sleeve("puff","elbow"), "viscose-challis/blush",
+    "Rounded volume and a gathered edge. Add a little theatre to an everyday crew neck.", "pink puff romantic blush regency historical victorian 1800s cosplay gathered vintage cottagecore"],
+  ["leaf", "Leaf boat neck", "SZUGAR", 13, bodice("boat"), "cotton-poplin/sage",
+    "A wide boat neck in sage poplin. A simple base for a second maker’s sleeves.", "sage green modern cotton minimal boat neck blouse fitted everyday"]
+];
+
+export const pieces = entries.map(([id, name, maker, price, parts, fabric, description, tags], image) =>
+  ({ id, name, maker, group: designer[maker], price, parts, fabric, description, tags, image }));
+export const kindNames = { bodice:"Top", sleeve:"Sleeves", "skirt-base":"Skirt", "skirt-length":"Skirt panel", "shorts-base":"Shorts", "trouser-leg":"Legs" };
+export const listingKey = "szugar.collective.v1";
+export const royalty = 0.8;
+export function listings() {
+  try {
+    const stored = JSON.parse(localStorage.getItem(listingKey) || "[]");
+    return stored.filter(x => /^own-[a-f0-9-]{12,36}$/.test(x?.id) && Array.isArray(x.parts) && x.parts.length === 1 &&
+      Object.hasOwn(kindNames,x.parts[0]?.kind) && [x.name,x.maker,x.tags,x.description,x.fabric].every(v=>typeof v==="string") &&
+      Number.isInteger(x.price) && x.price>0 && x.price<=250 && /^data:image\/(?:webp|jpeg|png);base64,/.test(x.photo));
+  } catch { return []; }
+}
+export const catalogue = () => [...listings(), ...pieces];
+export const fabrics = FABRIC_OPTIONS.flatMap(f => f.colours.map(c => ({ key:f.id+"/"+c.id, fabric:f.id, colour:c.id,
+  name:c.name+" "+f.name.toLowerCase(), hex:c.hex, stock:c.stockMetres, price:f.pricePerMetre, width:f.widthCm })));
+const cloth = key => fabrics.find(f => f.key === key);
+export function choices(item) {
+  const kind = item.parts[0].kind;
+  const fav = kind === "sleeve" ? ["silk-crepe-de-chine/ivory","ponte-roma/plum","viscose-challis/black"] :
+    kind === "bodice" ? ["nylon-ripstop/graphite","silk-crepe-de-chine/black","cotton-poplin/sage"] :
+    ["cotton-velvet/garnet","nylon-ripstop/ice","rigid-denim/indigo"];
+  return [...new Set([item.fabric, ...fav])].map(cloth).filter(Boolean);
+}
+export function joinText(item) {
+  const kind = item.parts[0].kind;
+  if (item.parts.length > 1) return kind === "skirt-base" ? "Mini base + zip-on length" : "Shorts + zip-on legs";
+  return {bodice:"Top · waist snaps", sleeve:"Fits a top with sleeve zips", "skirt-base":"Mini · waist snaps",
+    "skirt-length":"Zips onto a skirt base", "trouser-leg":"Zips onto shorts", "shorts-base":"Shorts · waist snaps"}[kind];
+}
+const words = s => String(s).toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g,"").match(/[a-z0-9]+/g) || [];
+const groups = ["gothic goth dark vampire vampy", "purple violet aubergine plum lilac", "metallic chrome silver futuristic metal",
+  "sleek minimal minimalist clean", "modern contemporary techwear technical", "victorian 1800s 19th historical period vintage",
+  "baroque rococo ornate dramatic theatrical", "cosplay costume fantasy", "silk silky satin", "soft romantic romance",
+  "sleeves sleeve", "bodice bodices top tops blouse blouses", "skirt skirts dress dresses", "trousers trouser pants legs shorts",
+  "bell flared trumpet", "bishop billowing voluminous", "fringe fringes fringed tassels"].map(words);
+const normal = w => groups.find(g => g.includes(w))?.[0] || w;
+const common = new Set(words("the my and from match looking something you where style look looks me what with your designer designs want would please also like really have like piece pieces made for any find search show can browse collection collective marketplace"));
+const terms = s => [...new Set(words(s).filter(w => w.length > 2 && !common.has(w)).map(normal))];
+const typeTokens = new Set(["sleeves","bodice","skirt","trousers"]);
+export function matchBrief(text, items = catalogue()) {
+  const query = terms(text);
+  const types = query.filter(w => typeTokens.has(w));
+  const ranked = items.map(item => {
+    const family = kindNames[item.parts[0].kind];
+    // Prioritise a requested silhouette over a sample colour the buyer can change.
+    const title = terms(item.name+" "+item.maker);
+    const strong = terms([item.name, item.maker, item.tags, family, cloth(item.fabric)?.name].join(" "));
+    const related = terms(item.description);
+    const hits = query.filter(word => strong.includes(word) || related.includes(word));
+    const familyType = { bodice:"bodice", sleeve:"sleeves", "skirt-base":"skirt", "skirt-length":"skirt",
+      "shorts-base":"trousers", "trouser-leg":"trousers" }[item.parts[0].kind];
+    const sameType = types.includes(familyType);
+    const score = hits.reduce((sum,w) => sum + (title.includes(w) && !typeTokens.has(w) ? 6 : strong.includes(w) ? 3 : 1),0) + (sameType ? 14 : 0);
+    return {item, hits, score, sameType};
+  }).filter(r => (!query.length || r.score > 0) && (!types.length || r.sameType)).sort((a,b)=>b.score-a.score);
+  const notes = [];
+  if (query.includes("metallic")) notes.push("Ice ripstop gives a cool silver look. The supplier lists no metallic cloth.");
+  if (query.includes("fringe")) notes.push("Fringe is a separate trim. It isn’t in the draft or the supplier catalogue.");
+  if (query.includes("purple")) notes.push("Plum ponte is the closest purple in the supplier catalogue.");
+  return { ranked, note:notes.join(" ") };
+}
+
+// A colour or material named in the brief can be made up on another designer’s cut.
+// With a mixed palette keep the individual looks, so complementary pieces stay distinct.
+export function suggestedCloth(item, brief) {
+  const palette = terms(brief).filter(w=>["purple","metallic","black","pink","ivory","indigo","sage","silk","denim","velvet","cotton","ripstop","linen","wool","viscose"].includes(w));
+  if (!palette.length || (palette.includes("purple") && palette.includes("metallic"))) return item.fabric;
+  const order = [...new Set([...choices(item), ...fabrics])];
+  const candidate = order.find(f=>{
+    if (!f.stock) return false;
+    const available = terms(f.name);
+    return palette.every(w => available.includes(w) || (w==="metallic" && f.key==="nylon-ripstop/ice") || (w==="pink" && f.colour==="blush"));
+  });
+  return candidate?.key || item.fabric;
+}
+const recent = new WeakMap();
+export function forgetMatches(page) { recent.delete(page); }
+export function browse(page, query) {
+  const {ranked,note} = matchBrief(query);
+  const matches = ranked.slice(0,3).map(({item,hits}) => {
+    const swatch = suggestedCloth(item,query);
+    const f = cloth(swatch);
+    const check = compatibility(page,item);
+    return {id:item.id, name:item.name, maker:item.maker, matched:hits, join:joinText(item), swatch,
+      fits:check.ok, reason:check.reason, patternGBP:item.price, cloth:f ? f.name+" (£"+f.price+"/m)" : "Custom cloth"};
+  });
+  recent.set(page,matches);
+  const answer = {matches, note, source:"Demo pattern licences. Cloth from The Remnant Room catalogue. Check available metres before ordering."};
+  if (typeof window !== "undefined" && window.dispatchEvent && typeof CustomEvent !== "undefined") window.dispatchEvent(new CustomEvent("szugar:matches",{detail:{...answer,query}}));
+  return answer;
+}
+
+export function compatibility(page,item) {
+  const first = item.parts[0];
+  if (first.kind==="bodice" && page.modules.some(m=>m.kind==="sleeve")) {
+    const {neck,shoulder}=first.cut || {};
+    if (!shoulder?.armlets && (shoulder?.style==="none" || ["halter","strapless"].includes(neck?.style))) {
+      return {ok:false, reason:"This top has no sleeve zip. Take the sleeves off first, or pick a top with a cap."};
+    }
+  }
+  if (!baseOf(first.kind)) return {ok:true};
+  return page.canAttachHere(first,{replacing:page.modules.find(m=>m.kind===first.kind)?.uid});
+}
+export function tryPiece(page,ref,key) {
+  const hits = recent.get(page) || [];
+  const hit = /^[123]$/.test(ref) ? hits[Number(ref)-1] :
+    hits.find(h=>h.id===ref || h.name.toLowerCase()===String(ref).toLowerCase());
+  const id = hit?.id || ref;
+  const item = catalogue().find(i=>i.id === id);
+  const fail = reason => ({ok:false, reason, field:"piece"});
+  if (!item) return fail("Find a piece in the collective first.");
+  const compatible = compatibility(page,item);
+  if (!compatible.ok) return fail(compatible.reason);
+  const fabric = cloth(key ?? hit?.swatch ?? item.fabric);
+  if (key && !fabric) return fail("Choose a listed fabric and colour.");
+  const next = item.parts.map((p,index) => {
+    const uid = "mk-"+item.id+"-"+index;
+    const outward = p.faceOut === "side2" ? "side2" : "side1";
+    const faces = {...(p.faces || {side2:{colour:"black"}})};
+    if (fabric) faces[outward] = {fabric:fabric.fabric, colour:fabric.colour};
+    return page.checkSavedModule({kind:p.kind, cut:p.cut || {}, drape:p.drape, faces, faceOut:outward,
+      name:item.name + (item.parts.length > 1 ? index ? " · extension" : " · base" : ""),
+      uid, pieceId:uid, look:page.lookId, origin:"studio", reversible:p.reversible});
+  });
+  if (next.some(m=>!m || !m.faces)) return fail("This cut or cloth cannot be fitted here.");
+  // A complete lower replaces both lower parts. Swapping tops leaves compatible sleeves on.
+  const kind = next[0].kind;
+  const takeOff = m => item.parts.length>1 ? slotOf(baseOf(m.kind)||m.kind)==="lower" :
+    kind===m.kind || (slotOf(kind)==="lower" && (slotOf(m.kind)==="lower" || (baseOf(m.kind) && baseOf(m.kind)!==kind && m.kind!=="sleeve")));
+  const kept=page.modules.filter(m=>!takeOff(m));
+  const modules=[...kept,...next].sort((a,b)=>Number(!!baseOf(a.kind))-Number(!!baseOf(b.kind)));
+  const off = page.modules.filter(takeOff);
+  const available = [...page.available,...off].filter(m=>!next.some(n=>n.uid===m.uid));
+  const result = page.commitAssembly(off.length?"swap":"attach",{modules,available},{uid:next[0].uid});
+  if (!result.ok) return fail(result.reason);
+  return {ok:true, message:"I fitted "+item.name+" by "+item.maker+(fabric?" in "+fabric.name:"")+".",
+    changed:next.map(m=>m.uid), kind:"styling"};
+}
