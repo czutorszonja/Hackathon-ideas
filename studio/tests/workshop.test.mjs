@@ -151,6 +151,7 @@ test("pages: Ask loads the workshop, the AI page keeps its words honest", () => 
   const ai = readFileSync(path.join(STUDIO, "ai.html"), "utf8");
   assert.match(ai, /Keys are kept in this browser only/);
   assert.match(ai, /never to SZUGAR or The Remnant Room/);
+  assert.ok(ai.includes("With no setup, the chat still runs the same agents with a small script on this site that chooses from a few set steps and keeps nothing."));
   assert.doesNotMatch(ai, /localhost|pages\.dev/, "no site address written into the page");
   const home = readFileSync(path.join(STUDIO, "index.html"), "utf8");
   assert.match(home, /<a href="ai\.html">Your AI setups<\/a>/);
