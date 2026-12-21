@@ -44,6 +44,13 @@ export function zipSketch(part, colour="#732038", base="#fffaf0") {
     } else path(`M120 86 V${hem}`,"none","#34241c",.9,{opacity:.5});
     path(hemline,"none","#fff4da",1,{...stitch,transform:"translate(0,-4)"});
     if (cut.folds==="gathered") path("M69 90 H171","none","#341d14",7,{"stroke-dasharray":"1.3 2.6",opacity:.34});
+    const slit=part.cut.slits?.find(s=>s.at==="left-front" || s.at==="right-front");
+    if (slit) {
+      const x=slit.at==="left-front" ? 145 : 95;
+      const apex=Math.max(94,hem-2*slit.heightCm);
+      path(`M${x-8} ${hem} L${x} ${apex} L${x+8} ${hem-1}`,"#fff8e4");
+      path(`M${x-11} ${hem-4} L${x} ${apex-4} L${x+11} ${hem-5}`,"none","#fff4da",1,stitch);
+    }
     zip(67,173);
   } else {
     path("M77 14 Q120 19 163 14 Q176 33 181 70 H123 L120 54 117 70 H59 Q64 33 77 14Z",paper);

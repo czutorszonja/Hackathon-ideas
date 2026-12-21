@@ -3822,8 +3822,11 @@ function buildBodice(draft, fit, ctx) {
     radii.push(rad);
     rowsW.push(ringToWorldVertical(xy, cols, y));
   }
-  // (CU4 BK) the capsule crew top, arm hanging close: one smooth side line down the back
-  if (PROOF_CUT && DZ && shoulderStyle === 'cap' && fit.armPath && fit.profile && fit.profile.shoulderField) swFairBack(ys, radii, rowsW, cols, fit);
+  // A zip-on crown in a contrasting colour needs the same continuous shoulder
+  // surface as the crew cap. Keep the bare armhole when the sleeve comes off.
+  const wrapCrown = shoulderStyle === 'cap' || (s3.detachable && ctx.hasSleeves && shoulderStyle === 'set');
+  const SWF = PROOF_CUT && DZ && wrapCrown && fit.armPath && fit.profile && fit.profile.shoulderField;
+  if (SWF) swFairBack(ys, radii, rowsW, cols, fit);
   const iWaist = ys.findIndex((y) => y >= fit.waistY - 1e-6);
   for (let i = 0; i < extra.length; i++) if (extra[i] < 0) extra[i] = iWaist >= 0 ? extra[iWaist] : 0;
   const bodiceR = ringStack(ys, radii, cols, SEAM_BACK);
@@ -3886,7 +3889,6 @@ function buildBodice(draft, fit, ctx) {
   const vRows = ys.map((y) => y - fit.waistY);
   // (SH2) the capsule crew top: the bodice over the shoulder and round the armhole shrink-wrapped
   // onto the shoulder field (the cap, below, is wrapped onto the same field)
-  const SWF = PROOF_CUT && DZ && shoulderStyle === 'cap' && fit.armPath && fit.profile && fit.profile.shoulderField ? fit.profile.shoulderField : null;
   const SWR = SWF ? fit.profile.shoulderRound : null;
   const swRelax = [];
   const swGate = SWF ? swStageGate(fit) : 1;

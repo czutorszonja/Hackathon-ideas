@@ -319,6 +319,12 @@ export const FABRICS = [
       { id: "navy", name: "Navy", hex: "#1e2a45", family: "blue", stockMetres: 13 },
       { id: "plum", name: "Plum", hex: "#5a2a4a", family: "purple", stockMetres: 5.4 },
       { id: "grey-marl", name: "Grey marl", hex: "#8a8b8f", family: "grey", stockMetres: 7 },
+      { id: "hot-pink", name: "Hot pink", hex: "#ef227d", family: "pink", stockMetres: 12 },
+      { id: "tangerine", name: "Tangerine", hex: "#fa540f", family: "orange", stockMetres: 11 },
+      { id: "lemon", name: "Lemon", hex: "#ffe065", family: "yellow", stockMetres: 8.5 },
+      { id: "vanilla", name: "Vanilla", hex: "#fff5db", family: "neutral", stockMetres: 15 },
+      { id: "espresso", name: "Espresso", hex: "#492418", family: "brown", stockMetres: 11.6 },
+      { id: "cherry", name: "Cherry", hex: "#bd0c36", family: "red", stockMetres: 13.5 },
     ],
   },
   {

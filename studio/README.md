@@ -13,8 +13,15 @@ any maker can cut to it.
 
 ## The collective
 
-New fittings in **Ask the studio** and **Create** open with a sleeveless Plum ponte
-bodice and a light-wash denim mini. Choose **Add mini sleeves** or ask “Add the mini
+New fittings in **Ask the studio** and **Create** open with the sleeveless Tilt bodice
+and a mini. The slanted neckline echoes the waist. Under **Change colour**, choose a
+whole outfit or edit individual pieces. “Try Sunset” pairs hot pink with tangerine and
+lemon mini sleeves. “Try Espresso” pairs vanilla with deep brown and champagne caps.
+“Try Cherry” uses one red throughout. Palettes affect the outward faces and matching
+sample attachments in one undo. The mini and zip-on panel take the same shade.
+The new colours are demo lots in the fabric shop.
+
+Choose **Add mini sleeves** or ask “Add the mini
 sleeves”, “Swap to long sleeves” or “Make it sleeveless”. The sleeves have their own
 colour and reverse face. Their pattern includes the sleeve head, so the bodice can
 be cut on its own. The detachable armhole fastening is a prototype and needs a toile.

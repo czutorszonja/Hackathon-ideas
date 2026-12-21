@@ -1,6 +1,6 @@
 // Shared by the marketplace and the no-key model. Use supplier IDs throughout so
 // the fitting, the cutting room and the shop all describe the same cloth.
-import { isMini } from "./fitting-set.js";
+import { isMini, colourways, shadeFor, MINI_SLEEVE_ID } from "./fitting-set.js";
 import { FABRIC_OPTIONS } from "./fabric-options.js";
 
 export const fabrics = FABRIC_OPTIONS.flatMap(f => f.colours.map(c => ({
@@ -12,9 +12,9 @@ export const cloth = key => fabrics.find(f => f.key===key);
 
 const aliases = {
   black:["ink","black"], purple:["plum"], violet:["plum"], burgundy:["garnet","oxblood"],
-  red:["signal","garnet","oxblood"], green:["emerald","sage","bottle-green"], pink:["blush","dusty-rose"],
-  yellow:["mustard"], orange:["ember","rust"], cream:["ivory","ecru","pearl"],
-  gray:["grey","grey-marl"], grey:["grey","grey-marl"], blue:["sky","indigo","navy"], brown:["camel","caramel"]
+  red:["signal","garnet","oxblood"], green:["emerald","sage","bottle-green"], pink:["hot-pink","blush","dusty-rose"],
+  yellow:["lemon","mustard"], orange:["tangerine","ember","rust"], cream:["ivory","ecru","pearl"],
+  gray:["grey","grey-marl"], grey:["grey","grey-marl"], blue:["sky","indigo","navy"], brown:["espresso","camel","caramel"]
 };
 const normal = text => " "+text.toLowerCase().replace(/[^a-z]+/g," ").trim()+" ";
 const labels = [...new Set([...fabrics.flatMap(f=>[f.label.toLowerCase(),f.colour.replaceAll("-"," ")]), ...Object.keys(aliases)])]
@@ -28,7 +28,7 @@ export function findColour(name, preferred=[]) {
   const ids = aliases[name] || [name.replaceAll(" ","-")];
   const matches = f=>f && (ids.includes(f.colour) || f.label.toLowerCase()===name);
   return preferred.map(cloth).find(f=>matches(f) && f.stock) ||
-    fabrics.find(f=>matches(f) && f.stock) || fabrics.find(matches);
+    ids.map(id=>fabrics.find(f=>f.stock && f.colour===id)).find(Boolean) || fabrics.find(matches);
 }
 export function wornCloth(page,m) {
   if (!m) return null;
@@ -54,4 +54,29 @@ export function recolour(page,uid,key) {
   if (!result.ok) return result;
   return {ok:true,changed:[uid],message:page.nameOf(m)+" now uses "+f.name+".",
     ...(!f.stock ? {onRequest:"This cloth is available on request."} : {})};
+}
+
+// A palette is a single fitting. Colour only the outward faces, and keep the
+// matching sample attachments ready for the next swap. Never edit a listing.
+export function styleOutfit(page,id) {
+  const way=colourways.find(w=>w.id===id);
+  if (!way || !page.modules.length) return {ok:false,field:"palette",reason:"Choose a palette and an outfit first."};
+  const changed=[];
+  const apply=m=>{
+    const f=cloth(shadeFor(m,way));
+    if (wornCloth(page,m)?.key===f.key) return m;
+    const side=m.faceOut || "side1";
+    const face={...asFace(f),...(side==="side1" ? {print:"plain"} : {})};
+    changed.push(m.uid);
+    return {...m,faces:{...(m.faces || page.faces),[side]:face}};
+  };
+  const modules=page.modules.map(apply);
+  const fitting=[...page.modules,...page.available].some(m=>m.uid===MINI_SLEEVE_ID);
+  const available=page.available.map(m=>fitting && (m.origin==="capsule" || m.uid===MINI_SLEEVE_ID) ? apply(m) : m);
+  if (changed.length) {
+    const result=page.commitAssembly("swap",{modules,available});
+    if (!result.ok) return result;
+  }
+  const colours=[...new Set(modules.map(m=>cloth(shadeFor(m,way)).label.toLowerCase()))];
+  return {ok:true,changed,kind:"styling",message:"You’re wearing "+way.name+" in "+colours.join(", ")+"."};
 }

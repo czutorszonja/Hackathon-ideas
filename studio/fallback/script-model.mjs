@@ -9,6 +9,7 @@
 // It reads only the request it is given and keeps nothing. With a visitor's own key the runtime
 // never calls it (the key goes to the provider at llm_router.byok_router).
 
+import { requestedPalette } from "../js/fitting-set.js";
 import { asFace, cloth, findColour, requestedColour } from "../js/swatches.js";
 
 export const MODEL = "szugar-no-key-script";
@@ -183,6 +184,11 @@ function front(text, results) {
     return reply([plan || (options.length ? "From the collective" : "I found no matching pattern. Try a different cut or style."), ...options, note,
       matches.length && !blocked ? "Pick a piece or say “try the first one”. Cloth from The Remnant Room." : "",
       "Demo search · no AI key used."].filter(Boolean).join("\n\n"));
+  }
+  const palette=requestedPalette(t);
+  if (palette) {
+    if (last) return reply(said(last)+" (Demo fitting.)");
+    return call("website_set_cloth",{palette});
   }
   const tint = /^(.*) in ([a-z -]+?)(?: please)?[.!?]*$/.exec(t.trim());
   const swatch = tint && findColour(requestedColour(tint[2]));

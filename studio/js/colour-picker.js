@@ -1,11 +1,12 @@
 // The same colour choices are available before and after a fitting.
-import { fabrics, cloth, recolour, wornCloth } from "./swatches.js";
+import { fabrics, cloth, recolour, wornCloth, styleOutfit } from "./swatches.js";
 import { catalogue, matchingCloth, moduleId } from "./collective.js";
-import { isMini } from "./fitting-set.js";
+import { isMini, colourways, shadeFor } from "./fitting-set.js";
 
 const $ = id=>document.getElementById(id);
-const staples=["wool-crepe/ink","wool-crepe/pearl","ponte-roma/plum","cotton-velvet/garnet",
-  "cotton-velvet/emerald","cotton-poplin/navy","wool-crepe/camel","viscose-challis/blush"];
+const staples=["ponte-roma/hot-pink","ponte-roma/tangerine","ponte-roma/lemon","ponte-roma/cherry",
+  "ponte-roma/vanilla","ponte-roma/espresso","viscose-challis/blush","ponte-roma/plum",
+  "cotton-velvet/emerald","cotton-poplin/navy","wool-crepe/ink","wool-crepe/pearl"];
 const baseLabels={"skirt-length":"mini","trouser-leg":"shorts",sleeve:"top"};
 
 export function drawSamples(box,kind,selected,original,page,choose) {
@@ -52,6 +53,24 @@ export function linkFittingColours(page) {
   placeholder.disabled=true;
   colours.replaceChildren(placeholder,...fabrics.map(f=>new Option(f.name+(f.stock?"":" · on request"),f.key)));
   let previous=[], lastEdit=null;
+  const presets=colourways.map(way=>{
+    const button=document.createElement("button");
+    button.type="button";
+    button.dataset.palette=way.id;
+    const chips=[...new Set([way.top,way.bottom,way.accent])].map(cloth);
+    button.title=way.name+" · "+chips.map(f=>f.label).join(", ");
+    button.setAttribute("aria-label",button.title);
+    const strip=document.createElement("span");
+    for (const f of chips) {
+      const chip=document.createElement("i");
+      chip.style.backgroundColor=f.hex;
+      strip.append(chip);
+    }
+    button.append(strip,way.name);
+    button.addEventListener("click",()=>edit(()=>styleOutfit(page,way.id)));
+    return {way,button};
+  });
+  $("fit-palettes").replaceChildren(...presets.map(p=>p.button));
   function paint() {
     const m=page.modules.find(m=>m.uid===pieces.value);
     open.hidden=!m;
@@ -60,15 +79,21 @@ export function linkFittingColours(page) {
     const original=catalogue().find(item=>item.parts.some((_,i)=>moduleId(item,i)===m.uid));
     const key=current?.key || "";
     open.style.setProperty("--current",current?.hex || page.facesOf(page.modules,page.faces,page.modules.indexOf(m))[m.faceOut || "side1"].colors[0]);
+    const visible=[...new Set(page.modules.map(x=>wornCloth(page,x)?.hex).filter(Boolean))];
+    open.querySelectorAll("i").forEach((dot,i)=>{dot.style.backgroundColor=visible[i] || visible[0] || "";});
+    for (const {way,button} of presets) {
+      button.setAttribute("aria-pressed",String(page.modules.every(x=>wornCloth(page,x)?.key===shadeFor(x,way))));
+    }
     colours.value=key;
     undo.hidden=!lastEdit || lastEdit!==page.assemblyUndo.at(-1);
     status.textContent=current ? (current.stock ? "£"+current.price+"/m · "+current.stock+" m listed" : "Available on request")+
       " · The Remnant Room" : "Choose a colour for the side facing out.";
     drawSamples($("fit-swatches"),m.kind,key,original?.fabric,page,apply);
   }
-  function apply(key) {
+  function apply(key) { edit(()=>recolour(page,pieces.value,key)); }
+  function edit(change) {
     const before=page.assemblyUndo.at(-1);
-    const result=recolour(page,pieces.value,key);
+    const result=change();
     if (result.ok && before!==page.assemblyUndo.at(-1)) lastEdit=page.assemblyUndo.at(-1);
     paint();
     if (!result.ok) status.textContent=result.reason;

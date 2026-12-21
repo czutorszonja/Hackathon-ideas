@@ -2747,7 +2747,8 @@ export class StudioPage {
       return {
         uid: m.uid, index: i, name: this.nameOf(m), kind: m.kind,
         faceOut: m.faceOut || "side1", faceOutName: C.faceOutName(faces[m.faceOut || "side1"]), reversible,
-        ...(cap ? { detail: isFittingTop(m) ? "Crew · sleeveless" : cap.chip, group: shelfGroupOf(m.kind) } : {}),
+        ...(cap ? { detail: isFittingTop(m) ? (m.cut.asym ? "Asymmetric · sleeveless" : "Crew · sleeveless") :
+          m.uid==="n-wide" && m.cut.leg?.length==="floor" ? "Floor · wide" : cap.chip, group: shelfGroupOf(m.kind) } : {}),
         ...(hardware.length ? { hardware: hardware.map((h) => ({ ...h })) } : {}),
         joins, canAttachHere, canSwapWith, actions, edits, rendering: this.renderingFor(m), shownIn3D: worn.includes(i),
       };
@@ -2834,7 +2835,7 @@ export class StudioPage {
     this.savedOpen = null;
     this.reversedUids = new Set(modules.filter((m) => m.faceOut === "side2").map((m) => m.uid));
     this.commit(change, r.derived);
-    const message = fitting ? "Start with a sleeveless bodice and denim mini. Try the mini sleeves or zip a panel onto the skirt." : C.SAMPLE_NOTES.afterCreate;
+    const message = fitting ? "Start with the sleeveless Tilt bodice and a mini. Try the mini sleeves or zip a panel onto the skirt." : C.SAMPLE_NOTES.afterCreate;
     return { ok: true, look: { id: look.id, name: look.name }, changed: modules.map((m) => m.uid), message, kind: "styling" };
   }
 

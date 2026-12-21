@@ -388,11 +388,11 @@ test("Collective: Ask finds actual designs, fits one and exports that piece as a
     await page.locator(".mk-card").first().click();
     await page.waitForSelector("#mk-wear:enabled");
     assert.equal(await page.innerText("#mk-wear"),"Zip onto my mini");
-    assert.equal(await page.inputValue("#mk-fabric"),"rigid-denim/light-wash");
+    assert.equal(await page.inputValue("#mk-fabric"),"ponte-roma/tangerine");
     await page.click('#mk-swatches [aria-label^="Original"]');
     assert.equal(await page.inputValue("#mk-fabric"),"cotton-velvet/garnet");
     await page.click('#mk-swatches [aria-label^="Match mini"]');
-    assert.equal(await page.inputValue("#mk-fabric"),"rigid-denim/light-wash");
+    assert.equal(await page.inputValue("#mk-fabric"),"ponte-roma/tangerine");
     await page.selectOption("#mk-fabric","ponte-roma/plum");
     await page.click("#mk-whole");
     assert.equal(await page.inputValue("#mk-fabric"),"ponte-roma/plum");
@@ -423,6 +423,14 @@ test("Collective: Ask finds actual designs, fits one and exports that piece as a
     assert.equal(await page.innerText("#fit-sleeves"),"Add mini sleeves");
     await page.click("#fit-sleeves");
     assert.equal(await page.inputValue("#fit-piece"),"fit-mini-sleeves");
+    await page.click("#fit-colour-open");
+    assert.equal(await page.inputValue("#fit-cloth"),"ponte-roma/lemon");
+    await page.click('#fit-palettes [data-palette="espresso"]');
+    assert.equal(await page.inputValue("#fit-cloth"),"silk-crepe-de-chine/champagne");
+    assert.equal(await page.getAttribute('#fit-palettes [data-palette="espresso"]',"aria-pressed"),"true");
+    await page.click("#fit-colour-undo");
+    assert.equal(await page.inputValue("#fit-cloth"),"ponte-roma/lemon");
+    await page.click("#fit-colour .fit-colour-head button");
     assert.equal(await page.innerText("#fit-sleeves"),"Remove mini sleeves");
     await page.click("#fit-sleeves");
     assert.equal(await page.locator("#fit-piece option").count(),2);

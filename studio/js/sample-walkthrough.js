@@ -39,7 +39,7 @@
 //   sampleFor(page) -> the one walkthrough for that page (created once with the site's actions), so the
 //     brief box and the Ask chat (ask-panel.js, with no AI key) share its history: "undo" takes back the
 //     last request wherever it was typed
-import { MINI_SLEEVE_ID, miniSleeves } from "./fitting-set.js";
+import { MINI_SLEEVE_ID, miniSleeves, requestedPalette } from "./fitting-set.js";
 import { SAMPLE } from "./copy.js";
 import { COLOUR_IDS } from "./design-spec.js";
 import { SiteActions } from "../site-actions.js";
@@ -503,13 +503,19 @@ export function createSample(page, actions = null, data = DATA) {
       const raw = String(text == null ? "" : text).trim();
       if (!raw || !data || !Array.isArray(data.intents)) return false;
       const t = raw.toLowerCase().replace(/[’‘]/g, "'").replace(/\s+/g, " ");
-      return data.intents.some((i) => (i.match || []).some((re) => new RegExp(re).test(t)));
+      return !!requestedPalette(t) || data.intents.some((i) => (i.match || []).some((re) => new RegExp(re).test(t)));
     },
     /** Answer one sentence typed in sample mode. */
     say(text) {
       const raw = String(text == null ? "" : text).trim();
       if (!raw || !data || !Array.isArray(data.intents)) return help();
       const t = raw.toLowerCase().replace(/[’‘]/g, "'").replace(/\s+/g, " ");
+      const palette=requestedPalette(t);
+      if (palette) {
+        const intent={id:"palette", kind:"styling", calls:[{tool:"set_cloth",args:{palette}}]};
+        const res=run(intent,{});
+        return res.ok ? done(intent,res.steps,res.last.message) : refusal(intent,res);
+      }
       const intent = data.intents.find((i) => (i.match || []).some((re) => new RegExp(re).test(t)) && guardsHold(page, i));
       const handler = intent && handlers[intent.handler || intent.id];
       if (!handler) return help();

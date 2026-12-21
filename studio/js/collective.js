@@ -11,15 +11,19 @@ const designer = {
 };
 const sleeve = (profile, length = "wrist") => [{ kind: "sleeve", cut: { sleeve: { length, profile } } }];
 const bodice = (style) => [{ kind: "bodice", cut: { neck: { style }, shoulder: { style: "set" }, body: { fit: "fitted", length: "waist", waistLap: true } } }];
-const skirt = (length, silhouette) => [{kind:"skirt-base", cut:{}}, {kind:"skirt-length", cut:{skirt:{ length, silhouette }}}];
+const skirt = (length, silhouette, {shape={},drape,...detail}={}) => [
+  {kind:"skirt-base", cut:{}}, {kind:"skirt-length", drape, cut:{skirt:{length,silhouette,...shape},...detail}}
+];
 const trousers = [{kind:"shorts-base", cut:{}}, {kind:"trouser-leg", cut:{leg:{ length:"ankle", silhouette:"wide" }}}];
 const entries = [
   ["vesper", "Vesper sleeves", "Pipacs", 12, sleeve("bishop"), "ponte-roma/plum",
     "Full bishop sleeves gather at the wrist. Try them on a sharp, high-neck top.", "baroque gothic purple bishop gathered romantic historical cosplay dramatic victorian 1800s"],
   ["axis", "Axis high neck", "Kavics", 18, bodice("stand"), "nylon-ripstop/graphite",
     "Wear the stand collar with bare arms or add a dramatic sleeve.", "modern graphite metallic look high neck minimal technical futuristic structured"],
-  ["opera", "Opera maxi", "Mira Varga", 24, skirt("maxi","flared"), "cotton-velvet/garnet",
-    "A sweeping flared skirt. The lower panel unzips to leave a mini.", "baroque gothic victorian historical 1800s velvet romantic red flared maxi evening cosplay"],
+  ["opera", "Opera maxi", "Mira Varga", 24, skirt("maxi","a-line",{
+    drape:"fluid",shape:{folds:"smooth",extraCm:6},asym:{side:"right",hemCm:7},slits:[{at:"left-front",heightCm:50}]
+  }), "cotton-velvet/garnet",
+    "A slanted hem and a slit over the left leg. Unzip the ankle-skimming flare to reveal a mini.", "baroque gothic victorian historical 1800s velvet romantic red flared maxi evening cosplay slit asymmetric"],
   ["noir", "Noir square neck", "SZUGAR", 16, bodice("square"), "silk-crepe-de-chine/black",
     "The open square neckline leaves space for a choker. Wear it alone or add sleeves.", "gothic romantic modern square neck evening black silk blouse fitted vintage"],
   ["aria", "Aria bell sleeves", "Pipacs", 14, sleeve("bell"), "silk-crepe-de-chine/ivory",
@@ -161,6 +165,9 @@ export function matchBrief(text, items = catalogue()) {
     const part = item.parts[0];
     const shape = zip && (part.cut?.skirt || part.cut?.leg);
     const cut = shape ? terms(shape.length+" "+shape.silhouette) : [];
+    // Both an A-line and a full flare spread below the same zip. Keep the
+    // narrower option discoverable when a wearer asks for a flared panel.
+    if (part.cut?.skirt?.silhouette==="a-line" && zip) cut.push("flared");
     const title = terms([item.name,item.set?.name,item.maker].join(" "));
     const strong = terms([...title, ...cut, item.tags, family, item.style, cloth(item.fabric)?.name].join(" "));
     const related = terms(item.description);

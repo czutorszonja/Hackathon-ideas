@@ -386,7 +386,7 @@ test("every stocked fabric and colour can go in the bag; out of stock is on requ
       }
     }
   }
-  assert.equal(stocked, 45); // 46 colours, only Coral cotton poplin is out
+  assert.equal(stocked, 51); // 52 colours, only Coral cotton poplin is out
   // the catalogue a search returns marks it too, so an assistant can say so before asking
   const poplin = newPage().searchFabrics({ query: "poplin" }).fabrics[0];
   assert.deepEqual(poplin.colours.filter((c) => c.onRequest).map((c) => c.id), ["coral"]);

@@ -109,7 +109,7 @@ const LEDGER = [
   ["estimate_outfit no longer page-registered", -2278],
   ["get_studio_state description", -209],
   ["change_outfit description and new preset ids", 34],
-  ["set_cloth: fabric and colour per face", 97],
+  ["set_cloth: fabric and colour per face, or whole outfit palette", 216],
   ["set_preview lookbook", 143],
   ["start_design", 650],
   ["make_design (one JSON string)", 700],
@@ -645,6 +645,7 @@ class AgentifiedSiteTest {
     // set_cloth: each face a studio colour or a Remnant Room fabric and colour (§11); the words go to
     // the site, which reads them and refuses what the shop does not stock, so they are plain strings
     const cloth = byName.get("set_cloth").inputSchema.properties;
+    assert.deepEqual(cloth.palette.enum, ["sunset","espresso","cherry"]);
     for (const side of ["side1", "side2"]) {
       assert.deepEqual(cloth[side].properties.colour, {type: "string", maxLength: 40});
       assert.deepEqual(cloth[side].properties.fabric, {type: "string", maxLength: 40});
@@ -758,7 +759,7 @@ class AgentifiedSiteTest {
       "estimate_outfit no longer page-registered": tool("estimate_outfit"),
       "get_studio_state description": tool("get_studio_state"),
       "change_outfit description and new preset ids": tool("change_outfit"),
-      "set_cloth: fabric and colour per face": tool("set_cloth"),
+      "set_cloth: fabric and colour per face, or whole outfit palette": tool("set_cloth"),
       "set_preview lookbook": tool("set_preview"),
       "start_design": tool("start_design"),
       "make_design (one JSON string)": tool("make_design"),
