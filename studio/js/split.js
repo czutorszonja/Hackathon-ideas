@@ -40,7 +40,6 @@ export function installSplit(doc = document, win = window) {
     if (e.button) return;
     e.preventDefault();
     bar.setPointerCapture(e.pointerId);
-    bar.focus({ preventScroll: true });
     from = { at: wide.matches ? e.clientX : e.clientY, share: drawn() };
     html.toggleAttribute("data-splitting", true);
   });

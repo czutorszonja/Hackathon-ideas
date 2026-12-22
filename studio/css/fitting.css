@@ -55,7 +55,7 @@
   border: 1px solid var(--line-strong);
 }
 .studio-split:is(:hover, :focus-visible)::before, :root[data-splitting] .studio-split::before { background: var(--wine); }
-.studio-split:focus-visible { outline: none; }
+.studio-split:is(:focus, :focus-visible) { outline: none; box-shadow: none; }
 .studio-split:focus-visible > span { outline: 2px solid var(--wine); outline-offset: 2px; }
 :root[data-splitting] { user-select: none; -webkit-user-select: none; }
 @media (min-width: 1024px) {
@@ -247,3 +247,13 @@
 .assistant-more .ask-connected__body { display: grid; gap: 10px; padding: 4px 0 8px; }
 .assistant-more .ask-connected :is(h3, h5) { text-transform: none; letter-spacing: normal; font: 600 .9rem/1.3 var(--font); }
 .assistant-more .ask-connected :is(.ns-breadcrumb, .ns-node, .ns-tbox, .ns-tbox *, .ns-row, .ns-row *, .ns-log *, pre, code, kbd, samp) { font-family: var(--font); letter-spacing: normal; text-transform: none; }
+
+/* a narrow mannequin side: the buttons stand in a column at the right, clear of the title and the figure */
+@media (min-width: 900px) {
+  .stage-wrap { container: stage / inline-size; }
+  @container stage (max-width: 720px) {
+    .stage-chips { flex-direction: column; align-items: flex-end; }
+    .stage-label { max-width: calc(100% - 180px); }
+  }
+  @container stage (max-width: 480px) { .stage-label { max-width: calc(50% - 60px); } }
+}
