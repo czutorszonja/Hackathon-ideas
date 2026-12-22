@@ -63,16 +63,18 @@ test("editorial pose (9 degrees): the faired back keeps its ease (never clings) 
     mn = Math.min(mn, F.parts([P[3 * v], y, z]).trunk);
   }
   assert.ok(mn > 0.45, `the back between armpit and bust lies ${mn.toFixed(2)} cm off the trunk at its closest`);
-  // the front view's side line (front columns only, never faired) is as before: 0.203 cm on 763370b;
+  // the front view's side line (front columns only, never faired): 0.203 cm on 763370b, 0.194 on the body
+  // whose back no longer swells at the bust (body-back.test.mjs);
   // the far edge from the other three-quarters (back columns) no worse than its 0.084 / 0.077 there
   const st = sideSteps(part, prof, [0, 35, 325]);
-  assert.ok(Math.abs(st[0] - 0.203) < 0.002, `front view side line ${st[0].toFixed(3)} cm (expected as before)`);
+  assert.ok(Math.abs(st[0] - 0.194) < 0.002, `front view side line ${st[0].toFixed(3)} cm (expected as before)`);
   assert.ok(st[1] < 0.085 && st[2] < 0.085, `far edge ${st[1].toFixed(3)} / ${st[2].toFixed(3)} cm`);
 });
 
 test("stage A-pose (30 degrees): the fairing is gated off (the side line is as it was)", () => {
   const { prof, part } = bodice([w("n-tee"), w("n-mini")], 30);
   const st = sideSteps(part, prof, [130, 145, 215, 230]);
-  // 763370b at 30 degrees: 0.095 / 0.091 / 0.091 / 0.097 cm, unchanged
-  for (const s of st) assert.ok(s > 0.085 && s < 0.1, `30 degrees: ${s.toFixed(3)} cm (expected as before)`);
+  // 763370b at 30 degrees: 0.095 / 0.091 / 0.091 / 0.097 cm; the steps were the back's own swell at the
+  // bust, so on the body without it (body-back.test.mjs) they are smaller: 0.049 / 0.071 / 0.071 / 0.048
+  for (const [i, want] of [0.049, 0.071, 0.071, 0.048].entries()) assert.ok(Math.abs(st[i] - want) < 0.005, `30 degrees: ${st[i].toFixed(3)} cm (expected ${want})`);
 });
