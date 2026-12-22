@@ -41,7 +41,7 @@ Clothes are usually made for one size and one look, and the cloth left on the cu
 
 ## What it does
 
-SZUGAR Studio is an open agentic website. Ask for something in plain words and its agents do it on the page, on a 3D figure:
+SZUGAR Studio is an open agentic website. The chat answers a visitor's first questions and opens the page they need: the marketplace to browse, or the studio to design. In the studio an empty 3D mannequin waits. Ask for something in plain words and the agents do it there:
 
 - **They change the clothes.** "Zip bell sleeves onto my crew top and make them rust viscose." The assistant has 11 actions on the page: it zips pieces on and off, changes cloth and colour, sets your measurements, designs a new garment from your words or photos, and drafts the sewing pattern.
 - **A second agent does the cutting.** The cutting room works out how many metres each side needs, what it costs and which offcuts are left.
@@ -54,10 +54,11 @@ You can watch the agents work: a small pixel workshop beside the chat shows who 
 ## Try it in a minute, with no key
 
 1. Open the Studio and choose **Ask the studio**.
-2. Type: Zip bell sleeves onto my crew top and make them rust viscose
-3. Type: How much cloth do I need, and does The Remnant Room have it? Then choose **Allow**.
-4. Type: Add 0.6 m of rust viscose to my bag. Choose **Allow**, then confirm in the shop's window.
-5. Type: What can I make from the leftovers?
+2. Type: A white top and a black mini. The chat takes you to the studio and dresses the mannequin.
+3. Type: Zip bell sleeves onto my crew top and make them rust viscose
+4. Type: How much cloth do I need, and does The Remnant Room have it? Then choose **Allow**.
+5. Type: Add 0.6 m of rust viscose to my bag. Choose **Allow**, then confirm in the shop's window.
+6. Type: What can I make from the leftovers?
 
 With your own key you can ask in your own words and design new garments.
 

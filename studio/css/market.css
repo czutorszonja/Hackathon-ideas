@@ -162,7 +162,7 @@
   .mk-pair { grid-template-columns:minmax(0,1fr); gap:.7rem; }
 }
 
-/* Cloth samples in the listing and the live fitting share one palette. */
+/* Cloth samples in the listing and the studio share one palette. */
 #fit-colour-open:not([hidden]) { gap:9px; }
 .fit-dots { display:flex; padding-left:6px; }
 .fit-dots i { background:var(--current,#221e1c); height:19px; width:19px; margin-left:-6px; border:1.5px solid #fffaf0; border-radius:50%; }

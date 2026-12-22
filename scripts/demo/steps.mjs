@@ -2,18 +2,24 @@
 // a text to read out. `seconds` is the least time a step takes, so there is time to say it.
 export const STEPS = [
   {
-    name: "The site", seconds: 16,
+    name: "The site", seconds: 12,
     say: "This is SZUGAR: clothes made of pieces that zip together. The website has its own AI agents, and they work on the page with you.",
-    async run(k) { await k.wait(4); await k.scrollTo("#agents-h, #agents, [id*=agents]"); await k.wait(5); await k.page.evaluate(() => window.scrollTo({ top: 0, behavior: "smooth" })); await k.wait(1.5); await k.click(k.page.locator("#ask-open")); },
+    async run(k) { await k.wait(3); await k.scrollTo("#agents-h, #agents, [id*=agents]"); await k.wait(3.5); await k.page.evaluate(() => window.scrollTo({ top: 0, behavior: "smooth" })); await k.wait(1.5); await k.click(k.page.locator("#ask-open")); },
   },
   {
-    name: "Change the clothes", seconds: 21,
-    say: "I ask in plain words. The assistant zips the sleeves on and changes the fabric. It is really using the page.",
+    name: "Dress the mannequin", seconds: 14,
+    say: "I ask for a top and a mini. The chat takes me to the studio and dresses the empty mannequin. In the workshop you can see which agent is working.",
+    async run(k) { await k.ask("A white top and a black mini"); return k.answered(); },
+    check: /mini/i,
+  },
+  {
+    name: "Change the clothes", seconds: 15,
+    say: "Then I change it in plain words. The assistant zips the sleeves on and changes the fabric. It is really using the page.",
     async run(k) { await k.ask("Zip bell sleeves onto my crew top and make them rust viscose"); return k.answered(); },
     check: /now in rust|rust/i,
   },
   {
-    name: "Ask another website", seconds: 26,
+    name: "Ask another website", seconds: 24,
     say: "Now I need the cloth. A second website, The Remnant Room, sells leftover fabric and has its own agent. Mine must ask me before it contacts it. I allow it, and the two agents talk.",
     async run(k) { await k.ask("How much cloth do I need, and does The Remnant Room have it?"); await k.wait(2.5); await k.allow(); return k.answered(); },
     check: /in stock/i,

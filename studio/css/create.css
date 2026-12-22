@@ -344,10 +344,6 @@ main:focus { outline: none; }
   .compare-tiles { gap: 6px; }
 }
 
-/* dark mode: the workspace keeps its tokens (base.css redefines them); the stage keeps its field */
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .composer, :root:not([data-theme="light"]) .pc-pick { background: var(--surface-2); }
-}
 .pc-sep { margin: 0 .4em; color: var(--ink-3); }
 /* garment names keep each hyphenated word whole ("Long-sleeve wide-leg jumpsuit", never "wide- / leg") */
 .lc-name .nw, #stage-garment .nw { white-space: nowrap; }

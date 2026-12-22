@@ -1,4 +1,4 @@
-// The live fitting starts with an open armhole. Keep the photographed capsule,
+// The fitted sample starts with an open armhole. Keep the photographed capsule,
 // explicitly selected film frames and the visitor's saved pieces as they were.
 export const MINI_SLEEVE_ID = "fit-mini-sleeves";
 export const miniSleeves = {

@@ -13,6 +13,22 @@
 :root[data-studio] { --side: 460px; --tabs: 48px; --ask-width: var(--side); }
 @media (min-width: 1200px) { :root[data-studio="chat"]:has(#assistant[data-workshop="wide"]) { --side: clamp(690px, calc(46vw + 90px), max(920px, 40vw)); } }
 :root[data-studio="chat"] :is(.ws-top, .ws-rest, .footer) { display: none; }
+/* two or three directions to choose from lie over the mannequin until one is picked or hidden */
+:root[data-studio="chat"] .ws-rest:has(> .options-strip:not([hidden])):not(:has(.os-card.is-current)) { display: contents; }
+:root[data-studio="chat"] .ws-rest > :not(.options-strip) { display: none; }
+:root[data-studio="chat"] .options-strip {
+  position: fixed; z-index: 5; left: 20px; right: calc(var(--side) + 20px); bottom: 20px; max-width: 760px; margin: 0 auto; box-sizing: border-box;
+  max-height: calc(100svh - var(--bar) - 40px); overflow: auto; border-radius: 0; box-shadow: 0 14px 40px -14px #34190466;
+}
+:root[data-studio="chat"] .os-shots { grid-template-columns: 1fr; }
+:root[data-studio="chat"] .os-shots > :nth-child(2) { display: none; }
+:root[data-studio="chat"] .os-shots > :nth-child(1) { height: min(38svh, 330px); object-fit: contain; }
+@media (max-width: 1023px) {
+  :root[data-studio="chat"] .options-strip { left: 8px; right: 8px; bottom: calc(var(--sheet-height) + 8px); max-height: calc(100svh - var(--bar) - 60px - var(--sheet-height)); padding: 8px; }
+  :root[data-studio="chat"] .os-row { grid-auto-columns: minmax(150px, 1fr); margin-top: 4px; }
+  :root[data-studio="chat"] :is(.os-sub, .os-dir, .os-side) { display: none; }
+  :root[data-studio="chat"] .os-shots > :nth-child(1) { height: 18svh; }
+}
 /* while talking, only the clothes, a name and the angle: the finish, joins and hotspots are By hand */
 :root[data-studio="chat"] :is(#show-joins, #pieces-apart, #grows, #finish-seg, #sc-motion, .stage-hotspots, .sl-count) { display: none; }
 .ws-stage .stage { background: #c6c0b6; }
@@ -95,7 +111,7 @@
   :root[data-fitting="studio"] #assistant.ux-sheet[data-open] #agent-app { min-height: 0; }
   :root[data-fitting] #assistant #agent-app .ask-try { mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent); padding-right: 28px; }
 }
-@media (max-width: 899px) { .studio-tabs { order: 0; } .studio-tabs a { min-height: 44px; } .dock-more { padding-inline: 16px; } }
+@media (max-width: 899px) { .studio-tabs { order: 0; } .studio-tabs a { min-height: 44px; } .dock-more { order: 2; padding-inline: 16px; } }
 /* once the visitor has written the workshop is one line, and the chat has the room */
 @media (max-width: 1023px) {
   :root[data-fitting="studio"] #assistant.ux-sheet[data-open] #workshop .workshop__bar { display: none; }
