@@ -6,9 +6,11 @@
 // Run from the repository root: node --test studio/tests/tailor-hang.test.mjs
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CHECK_OUTFITS } from "../js/capsule.js";
+import { CAPSULE_PIECES, CHECK_OUTFITS } from "../js/capsule.js";
+import { pieces as MARKET } from "../js/collective-data.js";
+import { fittingPiece } from "../js/fitting-set.js";
 import { StudioPage } from "../js/app.js";
-import { buildOutfit } from "../js/garment-mesh.js";
+import { buildOutfit, setProofCut } from "../js/garment-mesh.js";
 import { _test as TH } from "../js/tailor-hang.js";
 import { mannequinProfile } from "../js/mannequin.js";
 import { ReferenceStore } from "../js/references.js";
@@ -153,4 +155,62 @@ test("(MI2) with a length on, the mini keeps the join: its hem ring meets the le
     for (let j = 0; j <= g.cols; j++) { const y = P[3 * (g.start + (g.rows - 1) * C1 + j) + 1]; lo = Math.min(lo, y); hi = Math.max(hi, y); }
     assert.ok(hi - lo < 0.01, `${id}: the mini's hem ring is level under a length (${(hi - lo).toFixed(3)} cm)`);
   }
+});
+
+/** The drawn cloth of a piece cut at height y, right side only: segments [[x, z], [x, z]] (the zip tape left out). */
+const sectionAt = (m, y) => {
+  const P = m.mesh.positions; const I = m.mesh.indices; const Z = m.mesh.zipTone; const H = m.mesh.hidden; const out = [];
+  for (let q = 0; q < I.length; q += 3) {
+    const t = [I[q], I[q + 1], I[q + 2]];
+    if (t.some((v) => (Z && Z[v]) || (H && H[v]))) continue;
+    const pts = [];
+    for (let e = 0; e < 3; e++) {
+      const a = t[e]; const b = t[(e + 1) % 3]; const ya = P[3 * a + 1] - y; const yb = P[3 * b + 1] - y;
+      if ((ya > 0) !== (yb > 0)) { const s = ya / (ya - yb); pts.push([lerpN(P[3 * a], P[3 * b], s), lerpN(P[3 * a + 2], P[3 * b + 2], s)]); }
+    }
+    if (pts.length === 2 && pts[0][0] > 0) out.push(pts);
+  }
+  return out;
+};
+/** How far the points of section A lie from section B at most (cm). */
+const apart = (A, B) => {
+  let worst = 0;
+  for (const s of A) for (const p of s) {
+    let d = Infinity;
+    for (const [a, b] of B) {
+      const ex = b[0] - a[0]; const ez = b[1] - a[1];
+      const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * ex + (p[1] - a[1]) * ez) / (ex * ex + ez * ez || 1e-9)));
+      d = Math.min(d, Math.hypot(p[0] - a[0] - t * ex, p[1] - a[1] - t * ez));
+    }
+    worst = Math.max(worst, d);
+  }
+  return worst;
+};
+
+test("every trouser leg leaves the shorts at the shorts' own width: no rim or gap at the zip, any shape, drape or maker", () => {
+  const wide = CAPSULE_PIECES.find((p) => p.uid === "n-wide");
+  const legs = [
+    ...CAPSULE_PIECES.filter((p) => p.kind === "trouser-leg").map((p) => [p.uid, p]),
+    ["the fitting's floor-length wide legs", fittingPiece(wide)],
+    ["a floor-length leg with a hem split", { cut: { leg: { length: "floor", silhouette: "flared", crease: true, hemSplit: 11 } } }],
+    ...MARKET.flatMap((it) => it.parts.filter((p) => p.kind === "trouser-leg").map((p) => [it.id, p])),
+  ];
+  assert.ok(legs.length >= 15, `${legs.length} legs`);
+  try {
+    for (const [name, leg] of legs) for (const drape of ["crisp", "medium", "fluid"]) for (const capsule of [true, false]) {
+      const r = pg.compute({ modules: [{ kind: "shorts-base", options: {}, cut: {}, drape: "medium" }, { kind: "trouser-leg", options: {}, cut: leg.cut, drape }] });
+      assert.notEqual(r.ok, false, `${name}: ${r.reason}`);
+      setProofCut(capsule);
+      const o = buildOutfit(r.derived.drafts, prof, { display: "luxe" });
+      const sb = o.modules.find((m) => m.kind === "shorts-base"); const tl = o.modules.find((m) => m.kind === "trouser-leg");
+      const yJ = tl.topY; const say = `${name}, ${drape}, ${capsule ? "capsule" : "standard"} path`;
+      const hem = sectionAt(sb, yJ + 0.2); const top = sectionAt(tl, yJ - 0.2);
+      assert.ok(hem.length > 40 && top.length > 40, `${say}: both rings found`);
+      const step = Math.max(apart(top, hem), apart(hem, top));
+      assert.ok(step <= 0.25, `${say}: the leg's first ring ${step.toFixed(2)} cm off the shorts' last`);
+      // ... and the fullness and folds start from nothing below it
+      const below = apart(sectionAt(tl, yJ - 3), hem);
+      assert.ok(below <= 1.2, `${say}: 3 cm below the zip the leg is already ${below.toFixed(2)} cm off the join`);
+    }
+  } finally { setProofCut(true); }
 });

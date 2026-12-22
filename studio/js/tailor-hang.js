@@ -50,6 +50,15 @@ const SLIM_ROUND = 0.85;    // (FU1A) slim legs: the hem section's width over it
 const SHORT_HEM_EASE = 13; // (CFA) the bermudas' hem at most the knee's girth + this (the draft's stood far off the knee; the judge's +9 read as a slim short)
 const HIP_ROUND = 0.3;     // (CFA) the shorts' hip section: this far toward an ellipse (no square hip corners)
 const SLIM_TAPER_FROM = 6; // (CFA) slim legs: trued to the drafted rings (the pressed taper) from this far above the knee down
+// legs cut fuller at the hem than at the zip (the floor-length wide legs, a flare): what the hem adds to a
+// straight fall from the hip goes a little outwards and to the front and back, the rest into soft folds
+const FULL_LEG = 1.03;       // a leg this much fuller somewhere than at its join falls this way
+const FULL_OUT = 0.2;        // cm outwards per cm of extra girth (a crisp cloth stands out more: x 1.4)
+const PUFF = [0.3, 0.13];    // a balloon rounds out both ways instead
+const FULL_DEEP = 0.06;      // ... and to the front, and to the back
+const LEG_FOLDS = 7;
+const LEG_FOLD_MAX = 1.9;    // a fold at the hem at most this deep (cm either side of the ring)
+const LEG_FOLD_FROM = 34;    // the folds grow from nothing at the zip to full over this many cm
 const BREAK_CM = 0.55;     // the wide legs' break on the shoe (a soft forward fold over the instep)
 
 // ---- 2D helpers (sections in the XZ plane, [x, z]) ---------------------------------------
@@ -143,6 +152,8 @@ function tubeProfile(xIn, xOut, zB, zF, n = 2.25) {
   }
   return { x, fr, bk };
 }
+/** The length round a closed polygon. */
+function polyLength(poly) { let q = 0; for (let i = 0; i < poly.length; i++) { const a = poly[i]; const b = poly[(i + 1) % poly.length]; q += Math.hypot(b[0] - a[0], b[1] - a[1]); } return q; }
 const mixProfile = (A, B, t) => ({
   x: A.x.map((v, k) => lerp(v, B.x[k], t)), fr: A.fr.map((v, k) => lerp(v, B.fr[k], t)), bk: A.bk.map((v, k) => lerp(v, B.bk[k], t)),
 });
@@ -548,11 +559,12 @@ function tailorSkirt(built, fit, h) {
 
 // ---- trousers / shorts -------------------------------------------------------------------------
 
-function tailorTrousers(built, fit, h) {
+function tailorTrousers(built, fit, h, yFrom = Infinity) {
   const sb = built.find((m) => m && m.kind === 'shorts-base');
   if (!sb) return false;
   const tl = built.find((m) => m && m.kind === 'trouser-leg');
   const mods = [sb, tl].filter(Boolean);
+  const crisp = !!(tl && tl.shape3d && tl.shape3d.design && tl.shape3d.design.drape === 'crisp');
   const clearOf = typeof (fit.profile && fit.profile.clearance) === 'function' ? (q) => fit.profile.clearance(q) : null;
   const hang = hangHull(fit);
   const yCG = fit.crotchY - CROTCH_DROP;
@@ -566,9 +578,15 @@ function tailorTrousers(built, fit, h) {
   // (CFA) the bermudas: the hem at most the knee's girth + SHORT_HEM_EASE (the draft's 55 cm stood far
   // off the knee as a deep box); the rings above ease into it (girthAt below)
   const kneeK = fit.legAt(fit.kneeY);
+  // the join girth, and whether the leg is cut fuller than that below it (a balloon: fuller only above its hem)
+  const joinC = rings && rings.length > 1 ? Number(rings[0].circ) : NaN;
+  const mostC = rings ? Math.max(...rings.map((r) => Number(r.circ) || 0)) : 0;
+  const full = !!tl && mostC > joinC * FULL_LEG;
+  const puff = full && hemC < mostC * 0.85;
   const kneeG = Math.PI * (3 * (kneeK.a + kneeK.b) - Math.sqrt((3 * kneeK.a + kneeK.b) * (kneeK.a + 3 * kneeK.b)));
   const hemDraftC = hemC;
-  if (tl && yHem > fit.kneeY - 8) hemC = Math.min(hemC, kneeG + SHORT_HEM_EASE);
+  if (tl && !full && yHem > fit.kneeY - 8) hemC = Math.min(hemC, kneeG + SHORT_HEM_EASE);
+  if (full) hemC = joinC; // (the straight fall first; legAtY lets the fullness out below the zip)
   const kH = fit.legAt(yHem + 2);
   const rH = hemC / TAU;
   // (C4A) legs wide enough to meet on the centre line (the wide legs, the bermudas). C2A closed
@@ -635,7 +653,7 @@ function tailorTrousers(built, fit, h) {
   let tFr = -Infinity; let tBk = Infinity; for (let k = 0; k <= K; k++) { tFr = Math.max(tFr, top.fr[k]); tBk = Math.min(tBk, top.bk[k]); }
   const ext0 = { xIn: WALL_X, xOut: top.x[K], zF: tFr, zB: tBk };
   const ext1 = { xIn: kH.cx - rH * 1.03, xOut: kH.cx + rH * 1.03, zF: kH.cz + rH / 1.03, zB: kH.cz - rH / 1.03 };
-  const shortLegs = yHem > fit.kneeY - 8;
+  const shortLegs = yHem > fit.kneeY - 8 && !full;
   if (parted) {
     // the hem: width w and depth w / r round the drafted girth (an ellipse's perimeter, near enough;
     // legAtY trues each ring to the draft below)
@@ -670,8 +688,10 @@ function tailorTrousers(built, fit, h) {
   if (tl) { const Q = tl.mesh.positions; for (let v = 1; v < Q.length; v += 3) yLegTop = Math.max(yLegTop, Q[v]); }
   // the drafted leg girth at a height: the leg's rings laid evenly from the join to the hem
   const lr = tl && tl.shape3d && Array.isArray(tl.shape3d.rings) ? tl.shape3d.rings.map((r) => [Number(r.d), Number(r.circ)]).filter(([d, c]) => Number.isFinite(d) && Number.isFinite(c)) : [];
+  const fullG = full ? monotone1(lr.map((r) => r[0]), lr.map((r) => r[1])) : null;
   const girthAt = lr.length > 1 ? (y) => {
     const dl = lr[lr.length - 1][0]; const d = clamp(((yLegTop - y) / Math.max(1, yLegTop - yHem)) * dl, 0, dl);
+    if (fullG) return fullG(d); // (one smooth line: no kink at the knee where the flare starts)
     let i = 1; while (i < lr.length - 1 && lr[i][0] < d) i++;
     const g = lerp(lr[i - 1][1], lr[i][1], clamp((d - lr[i - 1][0]) / Math.max(1e-6, lr[i][0] - lr[i - 1][0]), 0, 1));
     // (CFA) a capped hem (the bermudas): the difference eased in along the leg
@@ -696,7 +716,21 @@ function tailorTrousers(built, fit, h) {
     tube.fr[K] = tube.bk[K] = (tube.fr[K] + tube.bk[K]) / 2;
     // (C2A) parted legs keep the drafted girth (their rings, laid from the join to the hem): the
     // section deepens (or flattens) front to back about its centre until its girth is the ring's
-    if (p > 0 && girthAt) {
+    if (p > 0 && full) {
+      // a full leg: below the zip narrower than the straight fall it draws in all round (a flare's
+      // knee), fuller it opens a little outwards and to the front and back (folds take the rest)
+      const more = (girthAt(y) - polyLength(profilePoly(tube))) * p;
+      const cz = (e.zF + e.zB) / 2; const cx = (e.xIn + e.xOut) / 2;
+      const w = e.xOut - e.xIn; const b = (e.zF - e.zB) / 2;
+      const [fo, fd] = puff ? PUFF : crisp ? [FULL_OUT * 1.4, FULL_DEEP * 1.4] : [FULL_OUT, FULL_DEEP];
+      const q = more < 0 ? clamp(1 + more / polyLength(profilePoly(tube)), 0.45, 1) : 1;
+      const kx = more > 0 ? 1 + (fo * more) / Math.max(1, w) : q;
+      const kz = more > 0 ? 1 + (fd * more) / Math.max(1, b) : q;
+      const x0 = more > 0 ? e.xIn : cx;
+      // (a hem drawn in close sits round the leg, not out where the straight fall was)
+      const dx = more > 0 ? 0 : (fit.legAt(y).cx - cx) * smooth01((1 - q) / 0.35);
+      for (let i = 0; i <= K; i++) { tube.x[i] = Math.max(WALL_X, x0 + dx + (tube.x[i] - x0) * kx); tube.fr[i] = cz + (tube.fr[i] - cz) * kz; tube.bk[i] = cz + (tube.bk[i] - cz) * kz; }
+    } else if (p > 0 && girthAt) {
       const want = girthAt(y);
       const cz = (e.zF + e.zB) / 2;
       const per = (k) => { let q = 0; const poly = profilePoly({ x: tube.x, fr: tube.fr.map((v) => cz + (v - cz) * k), bk: tube.bk.map((v) => cz + (v - cz) * k) }); for (let i = 0; i < poly.length; i++) { const a = poly[i]; const b = poly[(i + 1) % poly.length]; q += Math.hypot(b[0] - a[0], b[1] - a[1]); } return q; };
@@ -729,6 +763,24 @@ function tailorTrousers(built, fit, h) {
     }
     return tube;
   };
+  // the folds of a full leg: rounded crests of uneven width, one on the front crease; softer on the
+  // inside, so the legs stay parted. foldAt: how deep at a height, for the ring to keep its drafted girth
+  const foldOf = (p) => {
+    const a = p - Math.PI / 2;
+    const x = LEG_FOLDS * a + 0.5 * Math.sin(2 * a) + 0.35 * Math.sin(3 * a);
+    return (Math.cos(x) - 0.16 * Math.cos(2 * x)) * (1 + 0.2 * Math.sin(2 * a + 0.9)) * (0.78 + 0.22 * Math.cos(p));
+  };
+  const foldAt = (y, poly, [cx, cz]) => {
+    const grow01 = full ? smooth01((yLegTop - 1.5 - y) / Math.min(LEG_FOLD_FROM, (yLegTop - yHem) * 0.8)) : 0;
+    if (!(grow01 > 0)) return 0;
+    const N = 128; const R = []; const W = [];
+    for (let i = 0; i < N; i++) { const a = (i / N) * TAU; R.push(Math.max(0, rayHit(poly, cx, cz, Math.cos(a), Math.sin(a)))); W.push(foldOf(a)); }
+    const len = (A) => polyLength(R.map((r, i) => { const a = (i / N) * TAU; return [(r + A * W[i]) * Math.cos(a), (r + A * W[i]) * Math.sin(a)]; }));
+    const want = girthAt(y); let lo = 0; let hi = LEG_FOLD_MAX;
+    if (len(0) >= want) return 0;
+    if (len(hi) > want) for (let it = 0; it < 14; it++) { const mid = (lo + hi) / 2; if (len(mid) < want) lo = mid; else hi = mid; }
+    return hi * grow01;
+  };
   const shapes = new Map();
   const shapeAt = (y) => {
     const key = Math.round(y * 8);
@@ -742,6 +794,7 @@ function tailorTrousers(built, fit, h) {
     }
     const s = { pr, poly: profilePoly(pr), c: profileCentre(pr), leg: y < yCG - 1 };
     s.brk = breakAt(y);
+    s.fold = foldAt(y, s.poly, s.c);
     s.creaseF = 0.32 * smooth01((yCG - 3 - y) / 8) * (1 - 0.7 * s.brk / BREAK_CM);
     s.creaseB = 0.16 * smooth01((yCG - 20 - y) / 10);
     shapes.set(key, s);
@@ -751,7 +804,8 @@ function tailorTrousers(built, fit, h) {
   const SHQ = { q1: 16, q3: 49 };
   if ((sb.mesh.grids || []).some((g) => g.rows > 3 && g.cols !== 65)) return false; // not the layout this pass knows
   const yWallLo = Number.isFinite(sb.extra && sb.extra.yc) ? sb.extra.yc - 0.01 : fit.crotchY - 6;
-  const yBlendTop = fit.waistY - 4; const yBlendBot = fit.waistY - 10;
+  // (under a long top the trousers stay as the top was hung over them, and fall from its hem)
+  const yBlendTop = Math.min(fit.waistY - 4, yFrom); const yBlendBot = yBlendTop - 6;
   // natural half-width of the inner arc on a leg (the 31 inner columns of 65, evenly round)
   const BETA_LEG = (Math.PI * 31) / 65;
   /**
@@ -789,6 +843,7 @@ function tailorTrousers(built, fit, h) {
       const dx = Math.cos(p); const dz = Math.sin(p);
       let R = rayHit(s.poly, cx, cz, dx, dz);
       if (!(R > 0)) return pts[j];
+      if (s.fold > 0) R += s.fold * foldOf(p);
       if (s.leg) {
         const jj = j % 65;
         R += jj === 41 ? s.creaseF : jj === 24 ? s.creaseB : jj === 40 || jj === 42 ? 0.2 * s.creaseF : jj === 23 || jj === 25 ? 0.2 * s.creaseB : 0;
@@ -823,6 +878,33 @@ function tailorTrousers(built, fit, h) {
           dX[v] = lerp(pts[j][0], out[j][0], w) * sgn - P[3 * v]; dZ[v] = lerp(pts[j][1], out[j][1], w) - P[3 * v + 2];
           done[v] = 1;
         }
+      }
+    }
+    // a leg cut open at the hem (a hem split) is no longer a grid: its vertices are laid by the whole
+    // leg it was cut from (ringParts), each by the point of that leg's rings it lies on
+    const whole = !mains.length && m.ringParts && m.ringParts[0] && m.ringParts[0].grid && m.ringParts[0].grid.cols === 65 ? m.ringParts[0] : null;
+    if (whole) {
+      const Q = whole.positions; const C1 = 66;
+      const lay = [];
+      for (let i = 0; i < whole.grid.rows; i++) {
+        const y = Q[3 * i * C1 + 1]; const from = [];
+        for (let j = 0; j < C1; j++) { const o = 3 * (i * C1 + j); from.push([Q[o], Q[o + 2]]); }
+        const to = layRow(from, y);
+        lay.push({ y, from, by: to.map((q, j) => [q[0] - from[j][0], q[1] - from[j][1]]) });
+      }
+      for (let v = 0; v < P.length / 3; v++) {
+        const sgn = P[3 * v] < 0 ? -1 : 1; const x = sgn * P[3 * v]; const y = P[3 * v + 1]; const z = P[3 * v + 2];
+        let i = 0; while (i < lay.length - 2 && lay[i + 1].y > y) i++;
+        const A = lay[i]; const B = lay[i + 1]; const t = clamp((A.y - y) / Math.max(1e-6, A.y - B.y), 0, 1);
+        let bd = Infinity; let bx = 0; let bz = 0;
+        for (let j = 0; j < C1 - 1; j++) {
+          const ax = lerp(A.from[j][0], B.from[j][0], t); const az = lerp(A.from[j][1], B.from[j][1], t);
+          const ex = lerp(A.from[j + 1][0], B.from[j + 1][0], t) - ax; const ez = lerp(A.from[j + 1][1], B.from[j + 1][1], t) - az;
+          const u = clamp(((x - ax) * ex + (z - az) * ez) / Math.max(1e-9, ex * ex + ez * ez), 0, 1);
+          const d = (x - ax - u * ex) ** 2 + (z - az - u * ez) ** 2;
+          if (d < bd) { bd = d; bx = lerp(lerp(A.by[j][0], B.by[j][0], t), lerp(A.by[j + 1][0], B.by[j + 1][0], t), u); bz = lerp(lerp(A.by[j][1], B.by[j][1], t), lerp(A.by[j + 1][1], B.by[j + 1][1], t), u); }
+        }
+        dX[v] = bx * sgn; dZ[v] = bz; done[v] = 1;
       }
     }
     // hem rolls (two-row grids under a main grid): each column moves with the main grid's last row
@@ -871,10 +953,11 @@ function weldCentre(mesh) {
 
 /**
  * (method A) Re-lay the worn lower pieces so they hang. Returns the kinds it tailored
- * ({ skirt, trousers }); garment-mesh skips its older shrink-wrap passes for those.
+ * ({ skirt, trousers }); garment-mesh skips its older shrink-wrap passes for those. skirt false: the
+ * trousers only; yFrom: the trousers only from this height down.
  */
-export function tailorLower(built, fit, helpers) {
-  return { skirt: tailorSkirt(built, fit, helpers), trousers: tailorTrousers(built, fit, helpers) };
+export function tailorLower(built, fit, helpers, { skirt = true, yFrom } = {}) {
+  return { skirt: skirt && tailorSkirt(built, fit, helpers), trousers: tailorTrousers(built, fit, helpers, yFrom) };
 }
 
 export const _test = { hull2, grow, zRange, rayHit, halfProfile, tubeProfile, profilePoly, hangHull, fullestY, CROTCH_DROP };

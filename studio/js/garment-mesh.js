@@ -2328,7 +2328,9 @@ function buildTrouserLeg(draft, fit, ctx) {
   hem.weights.fill(1); hem.field = 'legR'; hem.grid.motion = true;
   hem.frames = [frames[frames.length - 1], frames[frames.length - 1]];
   let legDesign = null;
-  if (DZ && (floorLen || num(DZ.hemSplit, 0) > 0.5)) {
+  // (luxe display: a floor hem is level, so without a split nothing is cut and the leg stays a whole
+  // grid, which the passes that hang the shorts and the legs as one cloth can follow)
+  if (DZ && ((floorLen && !ctx.luxe) || num(DZ.hemSplit, 0) > 0.5)) {
     // a floor hem rises over the instep at the front; a hem split opens at the crease
     // (or at the outer side seam without one), showing the reverse face
     const kA = fit.legAt(last[1] + 2);
@@ -6946,7 +6948,12 @@ export function buildOutfit(drafts, profile, opts = {}) {
   if (ctx.luxe) {
     // (method A, capsule/hang) the proof cut's lower pieces hang from the fullest points as cut
     // cloth (tailor-hang.js): the older shrink-wrap passes below are skipped for what it tailored
-    const tailored = PROOF_CUT ? tailorLower(built, fit, { recomputeNormals }) : { skirt: false, trousers: false };
+    // ... and so do shorts with legs on, from any maker: the older passes met at the zip but left the
+    // seat's bulge above it and the thighs' below, so the two pieces never read as one pair of trousers
+    const legsOn = built.some((m) => m && m.kind === 'trouser-leg') && built.some((m) => m && m.kind === 'shorts-base');
+    const topHem = built.find((m) => m && m.kind === 'bodice' && m.design && typeof m.design.hemYAt === 'function');
+    const yFrom = topHem && !PROOF_CUT ? Math.max(...Array.from({ length: 24 }, (_, k) => topHem.design.hemYAt((k / 24) * TAU - Math.PI))) + 1 : Infinity;
+    const tailored = PROOF_CUT || legsOn ? tailorLower(built, fit, { recomputeNormals }, { skirt: PROOF_CUT, yFrom }) : { skirt: false, trousers: false };
     if (!tailored.trousers) luxeHang(built, fit);
     const tl = built.find((m) => m && m.kind === 'trouser-leg');
     const sb = built.find((m) => m && m.kind === 'shorts-base');
