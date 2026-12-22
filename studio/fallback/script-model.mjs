@@ -938,6 +938,9 @@ function* front(steps, talk, text, buttons = false) {
     },
     * recut() { return "That needs a change to the cut. Without a key I can swap pieces and redraft for your size, but not redraw a shape. Give me your figures, such as “bust 96, waist 78, hips 104”, or say “show me relaxed tops”."; },
 
+    // one of the website's own pages, with the chat still open over it
+    * page(s) { const r = take(yield ["website_set_preview", { page: s.page }]); return failed(r) ? said(r) : ANSWERS[`page-${s.page}`]; },
+
     * view(s) { const r = take(yield ["website_set_preview", s.args]); return failed(r) ? said(r) : s.say; },
 
     * cloth(s) {
@@ -955,6 +958,7 @@ function* front(steps, talk, text, buttons = false) {
       yield* read(true);
       const lo = w.state.fabric && w.state.fabric.leftovers;
       const cuts = lo && Array.isArray(lo.offcutsCm) ? lo.offcutsCm : [];
+      if (!cuts.length && !worn().length) return "Nothing is on the mannequin yet, so there are no leftovers. Try “a white top and a black mini”, then ask again.";
       if (!cuts.length) return lo && lo.charityIdea ? lo.charityIdea : "This outfit leaves no offcuts big enough to use.";
       const r = yield ["remnant_room", { request: `Offcut sizes from my cutting layout (cm): ${cm(cuts)}. Which small makes fit them, with their cut lists, and can your charity groups take the scraps?` }];
       return `${remnant(r)}${lo.charityIdea ? ` From the studio's side: ${lo.charityIdea}` : ""}`;

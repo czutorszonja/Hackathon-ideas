@@ -153,14 +153,14 @@
 #assistant:not([data-workshop="wide"]) :is(.workshop__who, .workshop__key, .workshop__log) { display: none; }
 #assistant:not([data-workshop="wide"]) .workshop__body { grid-template-columns: 160px minmax(0, 1fr); align-items: center; gap: 10px; }
 #assistant:not([data-workshop="wide"]) .workshop__line { min-height: 0; font-size: .82rem; }
+@media (max-width: 1199px) { #assistant .workshop__wide { display: none; } }
 @media (max-width: 1023px) {
-  #assistant .workshop__wide { display: none; }
   #assistant .workshop__body { grid-template-columns: 140px minmax(0, 1fr); }
   /* while the walkthrough changes the look, the figure above is the picture */
   #assistant.ux-sheet[data-open][data-peek] :is(.workshop, #agent-app .ask-ai) { display: none; }
 }
-/* side by side, from 1024 px: the workshop large on the left, the chat on the right */
-@media (min-width: 1024px) {
+/* side by side, from 1200 px: the workshop large on the left, the chat on the right */
+@media (min-width: 1200px) {
   #assistant.ux-sheet[data-open][data-workshop="wide"] { display: grid; grid-template-columns: minmax(0, 1fr) 360px; grid-template-rows: auto auto auto auto 1fr; column-gap: 20px; row-gap: 10px; align-content: stretch; width: min(880px, calc(100vw - 32px)); }
   #assistant.ux-sheet[data-open][data-workshop="wide"] > .ux-sheet-close { justify-self: end; }
   #assistant.ux-sheet[data-open][data-workshop="wide"] > * { grid-column: 2; }

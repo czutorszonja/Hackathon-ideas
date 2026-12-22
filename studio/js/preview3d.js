@@ -1223,6 +1223,8 @@ export function createPreview(container, opts = {}) {
     adjusters: [0.95, 0.12, 0.85],
   };
   let view = 'front';
+  let shownTop = 0; // the heights the camera was last framed to, in cm
+  let shownBottom = 0;
 
   function frameCamera(force = false) {
     if (!bodyFit) return;
@@ -1230,8 +1232,9 @@ export function createPreview(container, opts = {}) {
     if (framed && userMoved && !force) return; // respect the visitor's own view
     // a restyle (a piece kept on) never moves the camera, except on the capsule cut: there every
     // look is framed head to feet, so a longer length or wider legs never run under the toolbar
-    if (framed && holdCamera && !force && !proofCut()) return;
-    framed = true;
+    // (and except when a piece just put on reaches past what the camera shows, such as a top over a skirt)
+    const hold = framed && holdCamera && !force && !proofCut();
+    if (!hold) framed = true;
     if (force) userMoved = false;
     const fit = bodyFit;
     // waist-to-knee, extended to show the whole hem of longer skirts; an
@@ -1255,6 +1258,9 @@ export function createPreview(container, opts = {}) {
       // go a little past the edges so the outfit fills the height instead
       if (hasTop) halfW = camera.aspect < 0.62 ? 41 : camera.aspect < 0.85 ? 50 : 58;
     }
+    if (hold && shownTop >= top - 2 && shownBottom <= bottom + 2) return;
+    shownTop = top;
+    shownBottom = bottom;
     const ty = (top + bottom) / 2;
     const half = (top - bottom) / 2;
     const vfov = THREE.MathUtils.degToRad(camera.fov / 2);

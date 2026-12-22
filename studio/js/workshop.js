@@ -616,7 +616,9 @@ export class Workshop {
     btn.textContent = hidden ? "Show" : "Hide";
     btn.setAttribute("aria-expanded", String(!hidden));
     box.querySelector(".workshop__body").hidden = hidden;
-    if (hidden) this.setWide(false, remember);
+    // Show brings back the size it had: beside the chat, or the small one over it
+    if (hidden) { this.wasWide = this.root.parentNode?.getAttribute?.("data-workshop") === "wide"; this.setWide(false, false); }
+    else if (this.wasWide) { this.wasWide = false; this.setWide(true, remember); }
     if (remember) { try { store(this.win)?.setItem(HIDE_ITEM, hidden ? "1" : "0"); } catch { /* no storage */ } }
     if (!hidden) this.loop();
   }
@@ -655,9 +657,9 @@ export class Workshop {
     this.timers.push(setTimeout(() => this.director.say("Done. Add an AI key to see the agents call each other for real."), plan.length * gap + 400));
   }
 
-  /** True on a screen wide enough for the picture beside the chat (ask.css's 1024 px). */
+  /** True on a screen wide enough for the picture beside the chat (ask.css's 1200 px). */
   roomy() {
-    try { return Boolean(this.win.matchMedia && this.win.matchMedia("(min-width: 1024px)").matches); } catch { return false; }
+    try { return Boolean(this.win.matchMedia && this.win.matchMedia("(min-width: 1200px)").matches); } catch { return false; }
   }
 
   calm() {

@@ -1339,6 +1339,7 @@ export class StudioPage {
 
   pageFacts() {
     return {
+      site: C.FACTS.site,
       units: C.FACTS.units,
       privacy: C.FACTS.privacy(PRIVACY_PHOTOS),
       standard: C.FACTS.standard(S.STANDARD_VERSION, S.ADJUST_RANGE_CM),
@@ -2796,7 +2797,8 @@ export class StudioPage {
    */
   availableRows() {
     return this.available.map((q) => {
-      const c = this.canAttachHere(q);
+      // with nothing on where its base goes, the base comes along (attachPiece)
+      const c = this.baseFor(q.kind) ? { ok: true } : this.canAttachHere(q);
       const choice = q.faces || this.faces;
       const spec = faceSpec(choice[q.faceOut || "side1"], q.faceOut || "side1");
       const cap = q.origin === "capsule" ? pieceByUid(q.pieceId || q.uid) : null;

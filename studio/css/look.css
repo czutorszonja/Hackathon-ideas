@@ -53,10 +53,10 @@ body { background: var(--ground); color: var(--ink); }
 .skip:focus-visible { color: var(--on-ink); background: var(--ink); }
 
 /* headings and buttons */
-.how h1, .look-card .lc-name, .ws-panel-head h2, .ed-index h1, .ed-look h1, .ed-in h2 {
+:root .view-how .how h1, .look-card .lc-name, .ws-panel-head h2, .ed-index h1, .ed-look h1, .ed-in h2 {
   font-family: pattern, Georgia, serif; font-weight: 400; letter-spacing: -0.03em; color: #542128;
 }
-.how h1 { font-size: clamp(2.4rem, min(4.4vw, 7.4svh), 5rem); line-height: 1.05; letter-spacing: -0.04em; }
+:root .view-how .how h1 { font-size: clamp(2.4rem, min(4.4vw, 7.4svh), 5rem); line-height: 1.05; letter-spacing: -0.04em; }
 .how .how-lede { color: var(--ink-2); max-width: 74ch; }
 .how .frame-n { color: #952316; font: 600 1.6rem/1 hand, cursive; }
 .how .frame-h { font-weight: 600; }

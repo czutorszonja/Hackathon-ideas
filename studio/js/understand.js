@@ -874,6 +874,7 @@ const ABOUT = [
   ["szugar", /\b(what is|what's|who (?:is|are|made|built|runs|founded)|explain|tell me about|about)\b.*\b(szugar|puzzleware|(?:this|the) (?:site|website|brand|company|place|page|shop|project|demo)|you)\b(?!.*\b(?:can|do)\b)|^about(?: us| you)?$|\bpuzzleware\b|^what(?:'s| is) this(?: all)?(?: about)?$|^what makes (?:this|it|you)\b|^what problem\b|^who built (?:this|it)$/],
   ["count", /\bhow many (?:pieces|garments|designs|outfits|looks|combinations)\b|\b(?:12|twelve) pieces\b|\b(?:all|the) 47\b/],
   ["saving", /^how (?:do|can) i save\b/],
+  ["start", /\b(?:get|getting|got) (?:me |us )?started\b|\bwhere (?:do|should|can) (?:i|we) (?:start|begin)\b|\bhow (?:do|can|should) (?:i|we) (?:start|begin|use (?:this|it|the (?:site|website|studio|page)))\b|^(?:i'm|i am) new(?: here)?$|^what (?:do|should|can) i do (?:here|first|now|next)?$/],
   ["how", /\bhow (?:does|do|to|can)\b(?!.*\b(?:turn|rotate|zoom)\b).*\b(?:this|it|you|i|site|website|work|use|start|begin)\b|\b(?:what (?:do i do|now|next)|now what)\b|\bget started\b|\bwhere do i start\b|^does (?:this|it|the site) work$/],
   ["help", /\bhelp\b|\bwhat (?:can|could|do) (?:you|i) (?:do|ask|say|type)\b|\bcommands?\b|\bexamples?\b|\bwhat else (?:can|do) (?:you|i) do\b|\boptions\b$/],
 ];
@@ -886,6 +887,20 @@ function answerFor(t, { kinds, colours, design }) {
   // "how do I make the skirt longer" is a request, not a question about sewing
   if (["how", "help", "sew", "make"].includes(hit[0]) && kinds.length && /\b(longer|shorter|wider|add|attach|reverse|remove|change|black|midi|mini)\b/.test(t)) return null;
   return hit[0] === "care" ? { do: "care", fabric: fabricIn(t) } : { do: "answer", about: hit[0] };
+}
+
+// "take me to the studio", "open the marketplace", "I want to design something": a page of this website
+const PLACES = [
+  ["marketplace", "(?:market ?place|market|collective|shop floor)"],
+  ["how", "(?:how it works(?: page)?)"],
+  ["studio", "(?:studio|create(?: page)?|design (?:page|studio|room)|fitting room|mannequin)"],
+  ["home", "(?:home|home ?page|main page|first page|landing page|start page)"],
+].map(([page, name]) => [page, new RegExp(`^(?:(?:can|could|would|will) you (?:please )?)?(?:please )?(?:(?:i (?:want|would like|'d like)|i'd like|let me|let's|can i|how (?:do|can) i) (?:to )?)?(?:take|bring|send|go|get|move|open|show|see|visit|browse|switch|jump|direct|point|where(?:'s| is))(?: me| us)?(?: back)?(?: to| up| at| over to| into| in)?(?: the| your| a)? ${name}(?: page)?(?: please| now)?$|^(?:the )?${name}$`)]);
+const DESIGN_OWN = /^(?:(?:can|could|how (?:do|can)) i |i (?:want|would like|'d like|need) to |i'd like to |i wanna |help me |let me |let's )?(?:to )?(?:design|create|make|build) (?:something|clothes|an outfit|a look|a garment|my own(?: (?:clothes|outfit|look|garment|piece|design|thing))?|(?:my|some) clothes)(?: (?:here|please|myself|from scratch))?$|^(?:i want to |start )?design(?:ing)?$/;
+const LOOK_ROUND = /^(?:(?:can|could) i |i (?:want|would like|'d like) to |i'd like to |i wanna |let me )?(?:just )?(?:browse|shop|look around|have a look(?: around)?|go shopping|see what (?:you have|there is))(?: (?:here|please|the (?:site|designs)|designs|clothes))?$/;
+function pageIn(t) {
+  const hit = PLACES.find(([, re]) => re.test(t));
+  return hit ? hit[0] : DESIGN_OWN.test(t) ? "studio" : LOOK_ROUND.test(t) ? "marketplace" : null;
 }
 
 const SMALL = [
@@ -1101,6 +1116,8 @@ export function understand(text, talk = talkSoFar(), again = false) {
     return [{ do: "bag", cloths: own || spoke || null, ...(metres ? { metres: Number(metres[1]) } : {}) }];
   }
   for (const [about, re] of SMALL) if (re.test(t)) return [{ do: "answer", about }];
+  const place = pageIn(t);
+  if (place) return [{ do: "page", page: place }];
   if ((t === "really" && talk.step) || /^(?:is|are) (?:it|they|that|this|these|everything) all (?:in )?(?:one|the same) (?:colou?r|cloth|fabric)$/.test(t)) return [{ do: "wearing" }];
   if (/^(?:lol|haha+|hehe+|hmm+|hm+|um+|er+m*|oh|ah|really|why|why not|what|huh|omg|meh|whatever|so|and|test+|asdf\w*|ok then|i see|interesting|i don't know|not sure)$/.test(t)) return [{ do: "answer", about: "nudge" }];
   if (YES.test(t)) return talk.offer && !again ? understand(talk.offer, { ...talk, offer: null }, true) : [{ do: "answer", about: "yes" }];

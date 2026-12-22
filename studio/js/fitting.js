@@ -36,10 +36,14 @@ export function installFitting(bootApp) {
   let enteredFromSheet = false;
   let goingHome = false;
   let leaving = false;
+  let leading = false;
   let lastScroll = 0;
   let generation = 0;
+  let onStage = null; // what the mannequin wore when the pop-up last looked
+  let found = false; // designs were found in this turn: they are on the marketplace page
 
   function describe(page) {
+    html.toggleAttribute("data-bare", !page.modules.length);
     const text = page.outfitName() ? "On the mannequin: " + page.outfitName() + "." : "The mannequin is empty.";
     if (text !== look.textContent) look.textContent = text;
   }
@@ -54,8 +58,29 @@ export function installFitting(bootApp) {
     view.openFirst();
     describe(app.page);
     subscription?.();
-    subscription = app.page.onChange(() => describe(app.page));
+    onStage = worn(app.page);
+    subscription = app.page.onChange(() => {
+      describe(app.page);
+      const now = worn(app.page);
+      if (now === onStage) return;
+      onStage = now;
+      // a pop-up that starts dressing the mannequin moves to the studio, where the visitor sees it done
+      if (html.dataset.fitting === "pop") go("#create");
+    });
   }
+  const worn = (page) => JSON.stringify(page.modules.map((m) => [m.uid, m.faceOut, m.faces]));
+
+  /** Another page of the site around the same open chat (set_preview's page, and the two rules above). */
+  function go(hash) {
+    found = false;
+    if (location.hash === hash) return;
+    leading = true;
+    location.hash = hash;
+  }
+  window.addEventListener("szugar:go", (e) => go(e.detail.hash));
+  // a search from the pop-up on another page: once the answer is there, the marketplace shows the same designs
+  window.addEventListener("szugar:matches", () => { found = html.dataset.fitting === "pop" && html.dataset.currentView !== "market"; });
+  document.addEventListener("ask:turn", (e) => { if (!e.detail.active && found) go("#market"); });
 
   function lay(open) {
     if (open) html.dataset.fitting = isChat() ? "page" : isStudio() ? "studio" : "pop";
@@ -126,9 +151,12 @@ export function installFitting(bootApp) {
           else (isChat() ? goBack : focus).focus({ preventScroll: true });
         });
       });
-    } else if (isOpen() && (detail.hand || (detail.previous.view && detail.view !== detail.previous.view))) {
-      close();
+    } else if (isOpen() && detail.hand) close();
+    else if (isOpen() && detail.previous.view && detail.view !== detail.previous.view) {
+      // the pop-up stays over the next page, unless a phone's visitor chose that page from the menu
+      if (phone() && !leading) close(); else lay(true);
     }
+    leading = false;
   });
   if (isOpen()) show(true);
 }
