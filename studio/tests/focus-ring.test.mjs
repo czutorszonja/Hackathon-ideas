@@ -77,7 +77,7 @@ test("the Studio: the panel heading focused by script shows no ring; Tab to a co
     const page = await context.newPage();
     const errors = [];
     page.on("pageerror", (e) => errors.push(String(e)));
-    await page.goto(`${STUDIO}#create`);
+    await page.goto(`${STUDIO}#by-hand`);
     await page.waitForFunction(() => document.querySelector("#outfit-list li"));
     // open the panel from the keyboard: the case where a script-focused heading matches :focus-visible
     const link = page.locator('a.ctx-link[href="#compatible"]').first();
