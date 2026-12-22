@@ -126,7 +126,7 @@ test("Back from Create returns home; the home's call to action, Try the sample, 
   await page.click(".hero-actions .btn.primary");
   await page.waitForFunction(() => document.documentElement.dataset.currentView === "create");
   await waitApp(page);
-  assert.equal(await page.evaluate(async () => { const { App } = await import("./js/app.js"); return App.page.getState().look.name; }), "Tee + mini", "the sample opens on Tee + mini");
+  assert.equal(await page.evaluate(async () => { const { App } = await import("./js/app.js"); return App.page.getState().look.name; }), "Sleeveless top + mini", "the sample opens on Sleeveless top + mini");
   assert.equal((await shown(page)).hash, "#create");
   await page.goBack();
   await page.waitForFunction(() => document.documentElement.dataset.currentView === "home");
