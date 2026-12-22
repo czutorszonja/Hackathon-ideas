@@ -3829,6 +3829,52 @@ function buildBodice(draft, fit, ctx) {
   const wrapCrown = shoulderStyle === 'cap' || (s3.detachable && ctx.hasSleeves && shoulderStyle === 'set');
   const SWF = PROOF_CUT && DZ && wrapCrown && fit.armPath && fit.profile && fit.profile.shoulderField;
   if (SWF) swFairBack(ys, radii, rowsW, cols, fit);
+  // a bare armhole: the figure's skin is drawn with a fillet where the arm grows out of the trunk, and
+  // cloth taken from the trunk alone lay under it at the front and back of the shoulder. It goes out to
+  // BARE_CLEAR_CM over that same surface (level with where it was, so the rows stay rows)
+  const SKIN = PROOF_CUT && cutIn && !SWF && fit.armPath && fit.profile && fit.profile.shoulderField;
+  if (SKIN) {
+   const moves = ys.map(() => new Float64Array(cols));
+   for (let i = 0; i < ys.length; i++) {
+    const w = smooth01((ys[i] - fit.armpitY + 3 * fit.s) / (3 * fit.s)); if (!(w > 0)) continue;
+    const wIn = smooth01((ys[i] - fit.armpitY - 1 * fit.s) / (3 * fit.s)); // (and in to it over the shoulder, above the ease)
+    const row = rowsW[i]; const out = moves[i];
+    for (let j = 0; j < cols; j++) {
+      const x = row[3 * j]; const y = row[3 * j + 1]; const z = row[3 * j + 2];
+      const wx = smooth01((Math.abs(x) - 5 * fit.s) / (4 * fit.s)); if (!(wx > 0) || !bare[x >= 0 ? 1 : -1]) continue;
+      const r = Math.hypot(x, z); const at = (dr) => { const k = 1 + dr / r; return SKIN.G([x * k, y, z * k]) - BARE_CLEAR_CM; };
+      const g0 = at(0); let dr = 0;
+      if (g0 < -0.02) {
+        let lo = 0; let hi = 0; while (hi < BARE_PUSH_CM && at(hi) < 0) { lo = hi; hi = Math.min(BARE_PUSH_CM, hi + 0.25); }
+        for (let it = 0; it < 8; it++) { const q = (lo + hi) / 2; if (at(q) < 0) lo = q; else hi = q; }
+        dr = hi < BARE_PUSH_CM - 0.01 ? hi * w : NaN; // (NaN: level with the arm, no way out: inside the hole)
+      } else if (g0 > 0.02 && wIn > 0) {
+        let lo = 0; let hi = 0; while (hi > -BARE_PUSH_CM && at(hi) > 0) { lo = hi; hi = Math.max(-BARE_PUSH_CM, hi - 0.25); }
+        for (let it = 0; it < 8; it++) { const q = (lo + hi) / 2; if (at(q) > 0) lo = q; else hi = q; }
+        dr = lo * wIn;
+      }
+      out[j] = wx * dr;
+    }
+    // a point level with the arm goes out as far as its nearest neighbours do, so the hole is cut in an even cloth
+    const raw = out.slice(); const has = raw.some((v) => Number.isFinite(v));
+    for (let j = 0; j < cols; j++) if (Number.isNaN(raw[j])) {
+      let a = 1; let b = 1; while (has && Number.isNaN(raw[(j - a + cols * 2) % cols])) a++; while (has && Number.isNaN(raw[(j + b) % cols])) b++;
+      out[j] = has ? lerp(raw[(j - a + cols * 2) % cols], raw[(j + b) % cols], a / (a + b)) : 0;
+    }
+   }
+   // (evened out along the rows and across them: no stray point stands out of the edge)
+   for (let it = 0; it < 3; it++) {
+    const m0 = moves.map((m) => m.slice());
+    for (let i = 0; i < ys.length; i++) for (let j = 0; j < cols; j++) {
+      const u = m0[Math.min(ys.length - 1, i + 1)][j]; const d = m0[Math.max(0, i - 1)][j];
+      moves[i][j] = (4 * m0[i][j] + m0[i][(j + 1) % cols] + m0[i][(j - 1 + cols) % cols] + u + d) / 8;
+    }
+   }
+   for (let i = 0; i < ys.length; i++) for (let j = 0; j < cols; j++) {
+    if (!moves[i][j]) continue;
+    const row = rowsW[i]; const k = 1 + moves[i][j] / Math.hypot(row[3 * j], row[3 * j + 2]); row[3 * j] *= k; row[3 * j + 2] *= k; radii[i][j] *= k;
+   }
+  }
   const iWaist = ys.findIndex((y) => y >= fit.waistY - 1e-6);
   for (let i = 0; i < extra.length; i++) if (extra[i] < 0) extra[i] = iWaist >= 0 ? extra[iWaist] : 0;
   const bodiceR = ringStack(ys, radii, cols, SEAM_BACK);
@@ -4446,36 +4492,18 @@ function buildBodice(draft, fit, ctx) {
 
   // designed open edges: the neckline (or top edge), the hem, cut-outs and cut-in armholes
   const CUTS = DZ && (DZ.cutouts || []).length ? cutoutFn(DZ.cutouts, fit) : null;
-  // (capsule proofs) the cut-in armhole follows the arm's own smooth ellipse, not the cap stack:
-  // the stack's per-angle radii and its branch changes (dome, cap, below the join) scalloped the
-  // armhole edge. One smooth surface round the arm gives one smooth curve.
-  const armSmoothAt = (p) => {
-    const ap = fit.armPath;
-    if (!ap) return null;
-    const q = [Math.abs(p[0]), p[1], p[2]];
-    const rel = [q[0] - ap.shoulder[0], q[1] - ap.shoulder[1], q[2] - ap.shoulder[2]];
-    const d0 = ap.d0 || ap.d1.map((v) => -v);
-    let t = rel[0] * ap.d1[0] + rel[1] * ap.d1[1] + rel[2] * ap.d1[2];
-    if (t < 0) t = -(rel[0] * d0[0] + rel[1] * d0[1] + rel[2] * d0[2]);
-    const tFar = Math.max(tJ + 10, (ap.L1 || 30) + 4);
-    if (t > tFar + 6) return null;
-    const tc = clamp(t, tRoot, tFar);
-    const k = fit.armAt(tc);
-    const c = t < 0 ? ap.shoulder.map((v, i) => v - d0[i] * t) : ap.shoulder.map((v, i) => v + ap.d1[i] * t);
-    const dd = [q[0] - c[0], q[1] - c[1], q[2] - c[2]];
-    const X = dd[0] * k.u[0] + dd[1] * k.u[1] + dd[2] * k.u[2];
-    const Y = dd[0] * k.v[0] + dd[1] * k.v[1] + dd[2] * k.v[2];
-    // a round tube (mean radius) so the edge has no lobes; over the shoulder it closes as a dome
-    let R = Math.sqrt((k.a * k.a + k.b * k.b) / 2) + GAP + 0.6;
-    if (t < tRoot) { const u = clamp((tRoot - t) / Math.max(0.5, domeR + 1.5), 0, 1); R *= Math.sqrt(Math.max(0, 1 - u * u)); }
-    return { R, r: Math.hypot(X, Y) };
-  };
+  // (capsule proofs) the cut-in armhole as it is drafted: one smooth oval seen from the side, from the
+  // top of the shoulder to a little under the armpit, clear of the arm in front and behind (a hole cut
+  // to the arm's mean radius ran inside the arm, and the cloth met the skin in a ragged line)
+  const HOLE = cutIn && PROOF_CUT && fit.armPath ? (() => {
+    const [, sy, sz] = fit.armPath.shoulder; const k = fit.armAt(0);
+    const top = sy + k.a * 1.1; const bot = fit.armpitY - 2.3 * fit.s;
+    return { xIn: fit.armPath.shoulder[0] * 0.45, cy: (top + bot) / 2, cz: sz, ay: (top - bot) / 2, az: Math.max(k.a, k.b) + 1.3 * fit.s };
+  })() : null;
   const fArmBare = (x, y, z) => {
     if (!cutIn || !bare[x >= 0 ? 1 : -1]) return -1;
-    const c = PROOF_CUT ? armSmoothAt([x, y, z]) : capRadiusAt([x, y, z]);
-    // (capsule proofs, round 3) an everyday waistcoat armhole: cut closer round the arm (about 2-3 cm
-    // below the armpit), not dropped towards the waist as an evening or racer top
-    if (PROOF_CUT) return c && c.R > 0 ? c.R * 0.9 + 0.3 - c.r : -1;
+    if (HOLE) return Math.abs(x) < HOLE.xIn ? -1 : (1 - Math.hypot((y - HOLE.cy) / HOLE.ay, (z - HOLE.cz) / HOLE.az)) * HOLE.az;
+    const c = capRadiusAt([x, y, z]);
     return c && c.R > 0 ? c.R * 1.22 + 1.8 - c.r : -1;
   };
   const fOpen = (x, y, z) => {
@@ -4490,6 +4518,8 @@ function buildBodice(draft, fit, ctx) {
     // (1B: the underarm scoop round the hanging arm is kept on a bare side in luxe too; the
     // slivers it can leave go with dropIslands below)
     const c = capRadiusAt([x, y, z]);
+    // (a bare armhole ends on its own oval: it has no sleeve, so not on the sleeve's seam nor under a cap)
+    const bareHole = HOLE && bare[x >= 0 ? 1 : -1];
     // (CFA) under a flush cap the bodice runs on BODICE_UNDER_CAP_CM beneath it, so where the laid-back
     // crown leaves the old cut edge uncovered the slot shows the bodice's own cloth, never the inside
     // (FU2A) ... but over the top of the shoulder a flush cap's bodice runs on to the seam: cut back
@@ -4499,18 +4529,18 @@ function buildBodice(draft, fit, ctx) {
     if (SWC) {
       // (down the armhole the bodice runs on SW_ARMHOLE_UNDER_CM past the crease, under the cap: a
       // cap ray that reaches no surface there leaves no slot of skin between the two)
-      f = Math.max(f, swSeamSide(fit, SWF, tSeam, [x, y, z], tJ, SW_ARMHOLE_UNDER_CM));
+      if (!bareHole) f = Math.max(f, swSeamSide(fit, SWF, tSeam, [x, y, z], tJ, SW_ARMHOLE_UNDER_CM));
       const gh0 = gapHalfAt(y);
       if (gh0 > 0.02) f = Math.max(f, gh0 - sideArc(x, y, z));
       return f;
     }
     const toSeam = flushHead && fit.armPath && c && Number.isFinite(c.t) && c.t < tSeam && c.dy > SEAM_TOP_DY_CM;
-    if (c && c.R > 0 && !toSeam) f = Math.max(f, c.R - c.r - (flushHead ? BODICE_UNDER_CAP_CM : 0.05));
+    if (c && c.R > 0 && !toSeam && !bareHole) f = Math.max(f, c.R - c.r - (flushHead ? BODICE_UNDER_CAP_CM : 0.05));
     // (FU1A) a flush cap and the bodice lay nearly on one surface over the shoulder, so neither was
     // reliably on top (shards, a peak and notches along the seam). The layers are now set: the
     // bodice ends at a clean armhole seam (a plane across the arm at tSeam) over the cap's root, and
     // past it the cap is on top (the bodice is cut away up to SEAM_OVER_CM outside the cap)
-    if (flushHead && fit.armPath && c && c.R > 0 && Number.isFinite(c.t)) {
+    if (flushHead && !bareHole && fit.armPath && c && c.R > 0 && Number.isFinite(c.t)) {
       const over = lerp(-BODICE_UNDER_CAP_CM, SEAM_OVER_CM, smooth01((c.dy + 4) / 4));
       f = Math.max(f, Math.min(c.t - tSeam, c.R + over - c.r));
     }
@@ -4832,7 +4862,7 @@ function buildBodice(draft, fit, ctx) {
     joinRings: { sleeve: { row: capJoinRow, t: tJ, circ: J } },
     lacing: { gapBustCm: lacingGap(fit.bustY), gapWaistCm: lacingGap(fit.waistY), maxGapCm: maxGap, eyelets: eyelets.length, topY: lacingTop, underlayHalfCm: underHalf },
     neckline: { kind: neck.kind, depthCm: neck.D, widthCm: neck.half * 2, yN: neck.yN },
-    capRows, bodiceRadius: bodiceR, ...(SWF ? { shrinkWrapped: true } : {}), openCm: Math.max(capOpen, Math.max(lacingGap(fit.bustY), lacingGap(fit.waistY)) - maxGap),
+    capRows, bodiceRadius: bodiceR, ...(SWF ? { shrinkWrapped: true } : {}), ...(SKIN && bare[1] && bare[-1] ? { onSkin: true } : {}), openCm: Math.max(capOpen, Math.max(lacingGap(fit.bustY), lacingGap(fit.waistY)) - maxGap),
   };
 }
 
@@ -6389,6 +6419,8 @@ function inwardHemOn(m, g) {
  */
 // (FU1A) cloth over the round line is eased onto [LINE, LINE + EASE) cm proud of it (order kept), so it
 // never sits more than 0.9 cm proud (was laid flat at 0.75)
+const BARE_CLEAR_CM = 0.5; const BARE_PUSH_CM = 2.5; // a bare armhole's cloth over the drawn shoulder (cm), and the most it is moved out
+const SKIN_OVER_CM = 0.25; const SKIN_KEEP_CM = 0.35; // the least a top laid on the line keeps over the drawn skin, and how layers keep their order there
 const SHOULDER_LINE_CM = 0.15; const SHOULDER_EASE_CM = 0.15;
 // (FU2A) the round line moves each vertex along the line's normal by its own amount, which folded a
 // row over its neighbour here and there near the seam (a back face showing as a dark tick at the cap's
@@ -6421,6 +6453,7 @@ function roundShoulders(m, fit) {
   // it: a point e cm over keeps D (1 - exp(-e / D)) of it, so cloth over cloth (the cap over the
   // bodice) stays in its order instead of meeting on one surface (shards and pin holes at the seam)
   const drop = typeof sr.depthDrop === 'function' ? sr.depthDrop : () => 0;
+  const SKIN = fit.profile.shoulderField || null;
   const move = (P, mask) => {
     let n = 0;
     for (let v = 0; v < P.length / 3; v++) {
@@ -6429,6 +6462,17 @@ function roundShoulders(m, fit) {
       if (Math.abs(ax - Math.abs(x)) + Math.abs(ny - y) < 1e-4) continue;
       const e = Math.hypot(Math.abs(x) - ax, y - ny); const keep = (SHOULDER_EASE_CM * (1 - Math.exp(-e / SHOULDER_EASE_CM))) / e;
       ax += (Math.abs(x) - ax) * keep; ny += (y - ny) * keep;
+      // never down through the skin: in front of the arm and behind it the line drops faster than the
+      // drawn shoulder does (its field joins the arm to the trunk), so the cloth stops just over that
+      const g0 = SKIN ? SKIN.G([Math.abs(x), y, z]) : 0;
+      if (g0 > SKIN_OVER_CM) {
+        const want = SKIN_OVER_CM + SKIN_KEEP_CM * (1 - Math.exp((SKIN_OVER_CM - g0) / SKIN_KEEP_CM));
+        if (SKIN.G([ax, ny, z]) < want) {
+          let lo = 0; let hi = 1; const x0 = Math.abs(x);
+          for (let it = 0; it < 12; it++) { const q = (lo + hi) / 2; if (SKIN.G([x0 + (ax - x0) * q, y + (ny - y) * q, z]) < want) hi = q; else lo = q; }
+          ax = x0 + (ax - x0) * lo; ny = y + (ny - y) * lo;
+        }
+      }
       P[3 * v] = Math.sign(x || 1) * ax; P[3 * v + 1] = ny; n++;
       if (mask) mask[v] = 1;
     }
@@ -6461,7 +6505,7 @@ function capsuleFinish(built, fit, ctx) {
   // Pearl (the waist lap's own stitch line is drawn in the cloth below)
   if (ctx.luxe) for (const m of mods) if (m.trims && m.trims.stitch) delete m.trims.stitch;
   // (SH2) a top shrink-wrapped onto the shoulder field is already inside the round line
-  { const bd = mods.find((m) => m.kind === 'bodice'); if (bd && !bd.shrinkWrapped) roundShoulders(bd, fit); }
+  { const bd = mods.find((m) => m.kind === 'bodice'); if (bd && !bd.shrinkWrapped && !bd.onSkin) roundShoulders(bd, fit); }
   const by = (k) => mods.find((m) => m.kind === k) || null;
   const bodice = by('bodice'); const sleeve = by('sleeve');
   const skb = by('skirt-base'); const sl = by('skirt-length'); const sb = by('shorts-base'); const tl = by('trouser-leg');
@@ -6934,7 +6978,7 @@ export function buildOutfit(drafts, profile, opts = {}) {
       waistRow, openCm,
       surfaceRows: res.surfaceRows || null,
       bodiceRadius: res.bodiceRadius || null,
-      ...(res.shrinkWrapped ? { shrinkWrapped: true } : {}),
+      ...(res.shrinkWrapped ? { shrinkWrapped: true } : {}), ...(res.onSkin ? { onSkin: true } : {}),
       // (2A, C5) named anchors and exploded parts (showJoins) a builder adds; whether the piece has two faces
       anchors: res.anchors || null, explode: res.explode || null,
       reversible: d.reversible !== false,
