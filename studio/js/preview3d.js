@@ -16,6 +16,7 @@ import { finishTextures, finishesReady, FINISHES, ALL_FINISHES, reliefMetal } fr
 import { softboxEnvironment, makeBackdrop } from './luxe-studio.js';
 import { applyFigureSurface, figureGeometryParam, normalizeFigure } from './display-figure.js';
 import { pieceByUid } from './capsule.js';
+import { recipeFor, shaped, dressing, printTexture, artTexture, trimMaterial, anchorsOf } from './decor.js';
 
 const MANNEQUIN_COLOR = '#7E6A5E'; // the capsule: a warm mid clay (L* 47), medium-toned, clear of camel (59), pearl (90) and ink (8)
 const SCAN_COLOR = '#D6D1CA';      // neutral matte for body scans
@@ -1376,6 +1377,9 @@ export function createPreview(container, opts = {}) {
       // (C4A) Pieces apart: a pair piece (both sleeves in one mesh) parts along each arm: the
       // offset beyond the shared move, x mirrored for the x < 0 side (SZ_SPLIT only)
       szSplit: { value: new THREE.Vector3(0, 0, 0) },
+      // placed artwork on a marketplace design (decor.js): the drawing, its box (half width, low edge,
+      // height, repeats round), and metal, relief, roughness, on; read only where SZ_DECOR is compiled
+      decorMap: { value: whiteTex }, decorBox: { value: new THREE.Vector4(34, 0, 1, 0) }, decorFx: { value: new THREE.Vector4(0, 0, -1, 0) }, decorArm: { value: 0 },
     };
     mat.userData.faceUniforms = u;
     mat.userData.flags = '';
@@ -1397,8 +1401,8 @@ export function createPreview(container, opts = {}) {
       // (C2B) aoShade (garment-mesh, K7): soft occlusion in [0.55, 1] per vertex; compiled in
       // only when the geometry has it (SZ_AO), so a missing attribute reads as 1, never as black
       shader.vertexShader = shader.vertexShader
-        .replace('#include <common>', '#include <common>\nattribute float faceSwap;\nvarying float vFaceSwap;\n#ifdef SZ_SPLIT\nuniform vec3 szSplit;\n#endif\n#ifdef SZ_AO\nattribute float aoShade;\nvarying float vAoShade;\n#endif\n#ifdef SZ_ZIP\nattribute float zipTone;\nvarying float vZipTone;\n#endif')
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\n  vFaceSwap = faceSwap;\n#ifdef SZ_AO\n  vAoShade = aoShade;\n#endif\n#ifdef SZ_ZIP\n  vZipTone = zipTone;\n#endif\n#ifdef SZ_SPLIT\n  transformed += vec3( ( position.x < 0.0 ? -1.0 : 1.0 ) * szSplit.x, szSplit.y, szSplit.z );\n#endif');
+        .replace('#include <common>', '#include <common>\nattribute float faceSwap;\nvarying float vFaceSwap;\n#ifdef SZ_SPLIT\nuniform vec3 szSplit;\n#endif\n#ifdef SZ_AO\nattribute float aoShade;\nvarying float vAoShade;\n#endif\n#ifdef SZ_ZIP\nattribute float zipTone;\nvarying float vZipTone;\n#endif\n#ifdef SZ_DECOR\nattribute vec3 decorP;\nvarying vec3 vDecorP;\n#endif')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\n  vFaceSwap = faceSwap;\n#ifdef SZ_AO\n  vAoShade = aoShade;\n#endif\n#ifdef SZ_ZIP\n  vZipTone = zipTone;\n#endif\n#ifdef SZ_DECOR\n  vDecorP = decorP;\n#endif\n#ifdef SZ_SPLIT\n  transformed += vec3( ( position.x < 0.0 ? -1.0 : 1.0 ) * szSplit.x, szSplit.y, szSplit.z );\n#endif');
       shader.fragmentShader = shader.fragmentShader
         .replace('#include <common>', [
           '#include <common>',
@@ -1432,6 +1436,25 @@ export function createPreview(container, opts = {}) {
           '#endif',
           'varying float vFaceSwap;',
           'bool szFront() { return gl_FrontFacing != ( vFaceSwap > 0.5 ); }',
+          '#ifdef SZ_DECOR',
+          'uniform sampler2D decorMap;',
+          'uniform vec4 decorBox;',
+          'uniform vec4 decorFx;',
+          'uniform float decorArm;',
+          'varying vec3 vDecorP;',
+          // the art at a cloth point (moved by whole pixels for the relief); its colour is stored multiplied by its cover
+          'vec4 szArt( vec2 px ) {',
+          '  vec3 q = vDecorP + dFdx( vDecorP ) * px.x + dFdy( vDecorP ) * px.y;',
+          '  float v = ( q.y - decorBox.y ) / decorBox.z; if ( decorArm > 0.5 ) v = 1.0 - v;',
+          '  if ( v < 0.0 || v > 1.0 ) return vec4( 0.0 );',
+          '  vec2 dv = vec2( dFdx( vDecorP.y ), dFdy( vDecorP.y ) ) / decorBox.z; float u; vec2 du;',
+          '  if ( decorBox.w > 0.5 ) { float a = atan( q.x, q.z ) / 6.2831853; u = a * decorBox.w; float w = decorBox.w / ( 6.2831853 * max( length( q.xz ), 1.0 ) ); du = vec2( length( dFdx( vDecorP.xz ) ), length( dFdy( vDecorP.xz ) ) ) * w; }',
+          '  else { u = ( clamp( q.x / decorBox.x, -0.995, 0.995 ) + ( q.z >= 0.0 ? 1.0 : 3.0 ) ) * 0.25; du = vec2( dFdx( vDecorP.x ), dFdy( vDecorP.x ) ) / decorBox.x * 0.25; }',
+          '  vec4 c = textureGrad( decorMap, vec2( u, v ), vec2( du.x, dv.x ), vec2( du.y, dv.y ) );',
+          '  return vec4( c.a > 0.003 ? min( c.rgb / pow( c.a, 2.2 ), vec3( 1.0 ) ) : vec3( 0.0 ), c.a );',
+          '}',
+          'vec4 szD = vec4( 0.0 );',
+          '#endif',
         ].join('\n'))
         // the inner face takes a softer share of the outer face's relief
         .replace('#include <bumpmap_pars_fragment>', THREE.ShaderChunk.bumpmap_pars_fragment
@@ -1446,6 +1469,9 @@ export function createPreview(container, opts = {}) {
           '  diffuseColor.rgb *= mix( 1.0, szFront() ? zipK.x : zipK.y, clamp( vZipTone, 0.0, 1.0 ) );',
           '#endif',
           '  diffuseColor.a *= szFront() ? ext1.w : ext2.w;',
+          '#ifdef SZ_DECOR',
+          '  if ( decorFx.w > 0.5 && gl_FrontFacing ) { szD = szArt( vec2( 0.0 ) ); diffuseColor.rgb = mix( diffuseColor.rgb, szD.rgb, szD.a ); }',
+          '#endif',
         ].join('\n'))
         .replace('#include <metalnessmap_fragment>', [
           '#include <metalnessmap_fragment>',
@@ -1457,6 +1483,10 @@ export function createPreview(container, opts = {}) {
           '  roughnessFactor = mix( finF.y, fxS.g, fxOn );',
           // mirror cloth is never a perfect mirror: a near-zero roughness shows every dent
           '  if ( metalnessFactor > 0.5 || finF.z > 0.0 ) roughnessFactor = clamp( roughnessFactor, 0.07, 0.24 );',
+          '#ifdef SZ_DECOR',
+          '  metalnessFactor = mix( metalnessFactor, decorFx.x, szD.a );',
+          '  if ( decorFx.z >= 0.0 ) roughnessFactor = mix( roughnessFactor, decorFx.z, szD.a );',
+          '#endif',
           // (C2B) the crepe's rough + mottle tile: the valleys of the micro relief rougher, a 2-4 %
           // tonal mottle (fine, plus a panel-scale drift from the same tile at about 29 cm)
           '#ifdef SZ_FABRIC',
@@ -1490,7 +1520,18 @@ export function createPreview(container, opts = {}) {
             '#ifdef SZ_FABRIC',
             '  mapN.xy += ( texture2D( handMap, vNormalMapUv * szUvK.x ).xy * 2.0 - 1.0 ) * ( szFront() ? nrm1.y : nrm2.y );',
             '#endif',
-          ].join('\n')))
+          ].join('\n')) + [
+          '',
+          // embroidery and appliqué stand a little proud of the cloth
+          '#ifdef SZ_DECOR',
+          '  if ( decorFx.y > 0.0 && decorFx.w > 0.5 && gl_FrontFacing ) {',
+          '    vec2 szH = ( vec2( szArt( vec2( 1.0, 0.0 ) ).a, szArt( vec2( 0.0, 1.0 ) ).a ) - szD.a ) * decorFx.y;',
+          '    vec3 szX = dFdx( vViewPosition ), szY = dFdy( vViewPosition ), szR1 = cross( szY, normal ), szR2 = cross( normal, szX );',
+          '    float szDet = dot( szX, szR1 );',
+          '    normal = normalize( abs( szDet ) * normal - sign( szDet ) * ( szH.x * szR1 + szH.y * szR2 ) );',
+          '  }',
+          '#endif',
+        ].join('\n'))
         .replace('#include <lights_physical_fragment>', [
           lightsChunk,
           // a matte wool reflects less than a silk fibre; metals keep their colour
@@ -1547,18 +1588,20 @@ export function createPreview(container, opts = {}) {
   }
 
   /** Point a module's material at its outer and inner faces. */
-  function applyFaces(mat, outerSpec, innerSpec) {
+  function applyFaces(mat, outerSpec, innerSpec, decor = null) {
     const u = mat.userData.faceUniforms;
     const p1 = printFor(outerSpec); const p2 = printFor(innerSpec);
     // a drawn print carries its colour in the texture; a luxe fabric or a plain is a tint
-    const t1 = p1 && p1.map ? p1.map : whiteTex; const t2 = p2 && p2.map ? p2.map : whiteTex;
+    const drawn = decor && decor.recipe.print ? printTexture(decor.recipe, faceTint(outerSpec, finishLight(outerSpec.print)), THREE, maxAniso()) : null;
+    const t1 = drawn || (p1 && p1.map ? p1.map : whiteTex); const t2 = p2 && p2.map ? p2.map : whiteTex;
     mat.map = t1;
     u.map2.value = t2;
     // the shader takes the outer texture's uv transform; rescale for the inner one
     u.uvScale2.value.set(t2.repeat.x / (t1.repeat.x || 1), t2.repeat.y / (t1.repeat.y || 1));
     const f1 = finishLight(outerSpec.print);
     const f2 = finishLight(innerSpec.print);
-    u.tint1.value.set(p1 && p1.map ? '#ffffff' : faceTint(outerSpec, f1));
+    u.tint1.value.set(drawn || (p1 && p1.map) ? '#ffffff' : faceTint(outerSpec, f1));
+    u.decorFx.value.w = decor && decor.art ? 1 : 0;
     u.tint2.value.set(p2 && p2.map ? '#ffffff' : faceTint(innerSpec, f2));
     // (C4A) the zip tape ZIP_TONE_L off each face (a drawn print: the tape keeps the print)
     u.zipK.value.set(p1 && p1.map ? 1 : zipToneK(faceTint(outerSpec, f1)), p2 && p2.map ? 1 : zipToneK(faceTint(innerSpec, f2)));
@@ -1603,14 +1646,15 @@ export function createPreview(container, opts = {}) {
     const ao = !!mat.userData.ao;
     const zip = !!mat.userData.zip;
     const split = !!mat.userData.split;
-    const flags = `${irid ? 'i' : ''}${coat ? 'c' : ''}${sheen ? 's' : ''}${fx ? 'f' : ''}${aniso ? 'a' : ''}${sheer ? 't' : ''}${nrm ? 'n' : ''}${ao ? 'o' : ''}${zip ? 'z' : ''}${split ? 'x' : ''}`;
+    const flags = `${irid ? 'i' : ''}${coat ? 'c' : ''}${sheen ? 's' : ''}${fx ? 'f' : ''}${aniso ? 'a' : ''}${sheer ? 't' : ''}${nrm ? 'n' : ''}${ao ? 'o' : ''}${zip ? 'z' : ''}${split ? 'x' : ''}${mat.userData.decor ? 'd' : ''}`;
     if (flags !== mat.userData.flags) {
       mat.userData.flags = flags;
-      for (const d of ['SZ_FABRIC', 'SZ_TOKSVIG', 'SZ_AO', 'SZ_AO_DIRECT', 'SZ_INNER_AO', 'SZ_ZIP', 'SZ_SPLIT']) delete mat.defines[d];
+      for (const d of ['SZ_FABRIC', 'SZ_TOKSVIG', 'SZ_AO', 'SZ_AO_DIRECT', 'SZ_INNER_AO', 'SZ_ZIP', 'SZ_SPLIT', 'SZ_DECOR']) delete mat.defines[d];
       if (nrm) { mat.defines.SZ_FABRIC = ''; mat.defines.SZ_TOKSVIG = ''; }
       if (ao) { mat.defines.SZ_AO = ''; mat.defines.SZ_AO_DIRECT = AO_DIRECT.toFixed(2); mat.defines.SZ_INNER_AO = INNER_AO.toFixed(2); }
       if (zip) mat.defines.SZ_ZIP = '';
       if (split) mat.defines.SZ_SPLIT = '';
+      if (mat.userData.decor) mat.defines.SZ_DECOR = '';
       mat.needsUpdate = true;
     }
     const shiny1 = SHINY.has(outerSpec.print); const shiny2 = SHINY.has(innerSpec.print);
@@ -1657,13 +1701,17 @@ export function createPreview(container, opts = {}) {
     // the reverse never peeps at a hem, cuff or armhole; it shows only when the piece is turned
     // (C2 close) a capsule piece (garment-mesh capsuleFinish: module.puzzle) is always self-lined on
     // the stage: its rolled hems are faced in the face that is out, so no light rim at a dark cuff
-    const lined = selfLined || !!(om.module && om.module.puzzle);
+    const lined = selfLined || !!(om.module && om.module.puzzle) || !!(om.decor && outer === 'side1');
     const si = matte ? MATTE_SPEC : lined ? so : specOf(inner, draftIdx(om.module));
-    applyFaces(om.front.userData.faceMat || om.front.material, so, si);
+    // a marketplace design shows its print, artwork and trims on its own side only: turned over, or in
+    // the matte view, it is the plain cut
+    const dec = om.decor && !matte && outer === 'side1' ? om.decor : null;
+    applyFaces(om.front.userData.faceMat || om.front.material, so, si, dec);
+    if (om.decor) { if (om.decor.clothMat) applyFaces(om.decor.clothMat, so, so, dec && { recipe: dec.recipe }); om.decor.on = !!dec; for (const m of om.decor.meshes) m.visible = !!dec && !outline; }
     // group 1, the edge band: always side 1 (a rolled edge shows a fine side-1 edge when side 2
     // is out); drawn with side 1 on both of its surfaces, so on the side-2 surface too
     // (selfLined: the face that is out, so a turned piece has no contrast rim at its cuffs)
-    if (om.front.userData.edgeMat) { const s1 = matte ? MATTE_SPEC : lined ? so : specOf('side1', draftIdx(om.module)); applyFaces(om.front.userData.edgeMat, s1, s1); }
+    if (om.front.userData.edgeMat) { const s1 = matte ? MATTE_SPEC : lined ? so : specOf('side1', draftIdx(om.module)); applyFaces(om.front.userData.edgeMat, s1, s1, dec); }
     return [so, si];
   }
 
@@ -1686,6 +1734,7 @@ export function createPreview(container, opts = {}) {
   function disposeModuleMesh(om, group = outfitGroup) {
     if (om.glow) setGlow(om, 0);
     group.remove(om.front);
+    if (om.decor) { for (const m of om.decor.meshes) { om.front.remove(m); m.geometry.dispose(); } if (om.decor.clothMat) om.decor.clothMat.dispose(); if (om.decor.tex) om.decor.tex.dispose(); om.decor = null; }
     if (om.hull) { om.front.remove(om.hull); om.hull = null; }
     om.geo.dispose();
     om.front.userData.faceMat.dispose(); // its textures are shared (chrome-prints.js cache)
@@ -1724,17 +1773,57 @@ export function createPreview(container, opts = {}) {
    * reuse: the modules on the stage now; one with the same uid and the same geometry key keeps
    * its mesh and buffers (BUILD C1: setOutfit diffs by uid + geometry key).
    */
+  /** A marketplace design's artwork and trims (decor.js), as children of its cloth. */
+  function dress(om, recipe) {
+    let d; try { d = dressing(om.module, recipe, THREE); } catch (e) { console.warn(`Decoration skipped on ${recipe.id}:`, e); return; }
+    const decor = om.decor = { recipe, art: d.art, meshes: [], clothMat: null, tex: null, on: true };
+    if (d.art) {
+      decor.tex = artTexture(d.art, THREE, maxAniso());
+      om.geo.setAttribute('decorP', new THREE.BufferAttribute(d.coords, 3));
+      for (const m of [om.front.userData.faceMat, om.front.userData.edgeMat]) if (m) {
+        const u = m.userData.faceUniforms; m.userData.decor = true; u.decorMap.value = decor.tex; u.decorArm.value = d.art.arm ? 1 : 0;
+        u.decorBox.value.set(d.art.half, d.art.y0, d.art.y1 - d.art.y0, d.art.round); u.decorFx.value.set(d.art.metal, d.art.relief, d.art.rough, 1);
+      }
+    }
+    for (const p of d.pieces) {
+      const n = p.pos.length / 3; const geo = new THREE.BufferGeometry(); const pos = Float32Array.from(p.pos);
+      geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(Float32Array.from(p.nrm), 3));
+      geo.setAttribute('uv', new THREE.BufferAttribute(Float32Array.from(p.uv), 2)); geo.setIndex(p.idx);
+      let mat;
+      if (p.mat === 'cloth') { geo.setAttribute('faceSwap', new THREE.BufferAttribute(new Float32Array(n), 1)); mat = decor.clothMat = decor.clothMat || makeFaceMaterial(); } else mat = trimMaterial(p.mat, THREE);
+      const m = new THREE.Mesh(geo, mat); m.castShadow = true; m.receiveShadow = true; m.name = 'decor'; m.userData.uid = om.uid;
+      m.userData.rest = Float32Array.from(pos); m.userData.side = Int8Array.from(p.side); m.userData.anchors = om.prep ? anchorsOf(pos, om.mesh.positions) : null;
+      om.front.add(m); decor.meshes.push(m);
+    }
+  }
+  /** Trims go where their cloth goes: with its swing, and apart with each arm (Pieces apart). */
+  function placeTrims(om) {
+    if (!om.decor) return;
+    const P = om.mesh.positions; const R = om.prep && om.prep.rest; const sp = om.split || NO_SPLIT;
+    for (const m of om.decor.meshes) {
+      const { rest, side, anchors } = m.userData; const Q = m.geometry.attributes.position.array;
+      for (let i = 0, v = 0; i < Q.length; i += 3, v++) {
+        const a = anchors && R ? 3 * anchors[v] : -1;
+        Q[i] = rest[i] + (a < 0 ? 0 : P[a] - R[a]) + (side[v] < 0 ? -sp.x : sp.x); Q[i + 1] = rest[i + 1] + (a < 0 ? 0 : P[a + 1] - R[a + 1]) + sp.y; Q[i + 2] = rest[i + 2] + (a < 0 ? 0 : P[a + 2] - R[a + 2]) + sp.z;
+      }
+      m.geometry.attributes.position.needsUpdate = true;
+    }
+  }
+
   function makeOutfitMeshes(res, group, { drafts = [], reuse = [] } = {}) {
     const meshes = []; const trims = [];
     const trimSinks = {};
     // ids over every draft (as setOutfit names them); a module carries its draft's index
     const all = drafts.length ? moduleIds(drafts.map((d) => ({ kind: d.kind })), drafts) : null;
     const own = moduleIds(res.modules);
-    const free = new Set(reuse);
-    for (const [mi, mod] of res.modules.entries()) {
+    const free = new Set(reuse); const tops = new Map();
+    for (let [mi, mod] of res.modules.entries()) {
       const { uid, explicit } = (all && all[draftIdx(mod)]) || own[mi];
       mod.uid = uid; // (4A) the page asks the stage how a piece is drawn, by uid
       const key = geometryKey(mod.mesh);
+      const recipe = recipeFor(uid);
+      // a marketplace design's fullness (decor.js); a zip-on length widens from the same line as its base
+      if (recipe) { mod = shaped(mod, recipe, THREE, tops.get(recipe.id)); if (mod.topAt) tops.set(recipe.id, mod.topAt); }
       for (const [k, t] of Object.entries(mod.trims || {})) { if (t && t.positions) (trimSinks[k] = trimSinks[k] || []).push({ t, uid }); }
       const old = [...free].find((om) => om.uid === uid && om.key === key);
       if (old) {
@@ -1791,7 +1880,9 @@ export function createPreview(container, opts = {}) {
       front.userData.uid = uid;
       group.add(front);
       const prep = prepareMotion(mesh);
-      meshes.push({ geo, front, prep, module: mod, mesh, uid, explicitUid: explicit, key });
+      const om = { geo, front, prep, module: mod, mesh, uid, explicitUid: explicit, key };
+      if (recipe) dress(om, recipe);
+      meshes.push(om);
     }
     for (const om of free) disposeModuleMesh(om, group);
     // one merged mesh per trim material (few draw calls on phones)
@@ -1888,6 +1979,7 @@ export function createPreview(container, opts = {}) {
       if (applyOutfitMotion(om.mesh, om.prep, t, { amplitude: a, mode })) {
         om.geo.attributes.position.needsUpdate = true;
         om.geo.attributes.normal.needsUpdate = true;
+        placeTrims(om);
         changed = true;
       }
     }
@@ -2173,6 +2265,7 @@ export function createPreview(container, opts = {}) {
       const u = m && (m.userData.faceUniforms || m.userData.splitUniforms);
       if (u && u.szSplit) u.szSplit.value.copy(sp);
     }
+    placeTrims(om);
     return sp;
   }
   /** Every piece back where it was built: positions and trim buffers copied back bit for bit. */
@@ -2916,7 +3009,7 @@ export function createPreview(container, opts = {}) {
   const whiteBg = new THREE.Color(0xffffff);
   let toneBefore = renderer.toneMapping;
   function applyOutline(on, lists = [outfitMeshes], trimsLists = [trimMeshes]) {
-    for (const list of lists) for (const om of list) om.front.material = on ? outlineMats.black : clothMats(om);
+    for (const list of lists) for (const om of list) { om.front.material = on ? outlineMats.black : clothMats(om); if (om.decor) for (const m of om.decor.meshes) m.visible = !on && om.decor.on; }
     for (const list of trimsLists) {
       if (on) for (const m of list) m.material = outlineMats.black;
       else applyTrimMaterials(list, list === trimMeshes && materialMode === 'matte');
