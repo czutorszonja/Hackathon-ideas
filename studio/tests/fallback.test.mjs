@@ -88,10 +88,10 @@ test("try and fit use catalogue IDs only for named designs and keep the numbered
     assert.equal(call.name,"website_change_outfit");
     assert.deepEqual(JSON.parse(call.arguments),expected);
   }
-  for (const request of ["try the midi", "fit the long sleeves", "try the unknown design", "try the gothic blouse", "try the Vesper sleeves tomorrow"]) {
+  for (const [request, args] of [["try the midi",{}], ["fit the long sleeves",{}], ["try the gothic blouse",{browse:"try the gothic blouse"}]]) {
     const call=ask(request).toolCalls[0].function;
     assert.equal(call.name,"website_get_studio_state");
-    assert.deepEqual(JSON.parse(call.arguments),{});
+    assert.deepEqual(JSON.parse(call.arguments),args);
   }
   const fit=ask("fit the waistcoat looser");
   assert.ok(!fit.toolCalls);

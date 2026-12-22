@@ -158,12 +158,12 @@ test("Opera and Ledger default to the exact cloth on the mini and allow a delibe
     assert.ok(tryPiece(page,id).ok);
     assert.equal(shade(),"wool-crepe/ink");
     const before=structuredClone(page.modules);
-    assert.match(ask(page,"Make just the panel purple"),/Plum/);
+    assert.match(ask(page,"Make just the panel purple"),/plum/);
     assert.equal(shade(),"ponte-roma/plum");
     assert.deepEqual(page.modules.slice(0,2),base);
     assert.deepEqual(page.modules.at(-1).cut,before.at(-1).cut);
     assert.deepEqual(page.modules.at(-1).faces.side2,before.at(-1).faces.side2);
-    assert.match(ask(page,"Match the panel to my mini"),/Ink/);
+    assert.match(ask(page,"Match the panel to my mini"),/ink/);
     assert.equal(shade(),"wool-crepe/ink");
     assert.ok(page.assemble({do:"undo"}).ok);
     assert.equal(shade(),"ponte-roma/plum");
@@ -204,7 +204,7 @@ test("a requested swatch wins over the base at search time or when trying a resu
 test("a panel matches the mini at fitting time even if it changed after the search", () => {
   const page=sample();
   assert.match(ask(page,"Show me a knee-length pencil panel"),/Ink wool crepe/);
-  assert.match(ask(page,"Make the mini plum"),/Plum/);
+  assert.match(ask(page,"Make the mini plum"),/plum/);
   assert.match(ask(page,"Try the first one"),/Ledger pencil panel.*Plum/);
   assert.deepEqual(page.modules.map(m=>wornCloth(page,m).key),
     ["wool-crepe/pearl","ponte-roma/plum","ponte-roma/plum"]);

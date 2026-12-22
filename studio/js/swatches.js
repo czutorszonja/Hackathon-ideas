@@ -2,6 +2,8 @@
 // the fitting, the cutting room and the shop all describe the same cloth.
 import { isMini, colourways, shadeFor, MINI_SLEEVE_ID } from "./fitting-set.js";
 import { FABRIC_OPTIONS } from "./fabric-options.js";
+import { FABRIC } from "./copy.js";
+import { SITE } from "./config.js";
 
 export const fabrics = FABRIC_OPTIONS.flatMap(f => f.colours.map(c => ({
   key:f.id+"/"+c.id, fabric:f.id, colour:c.id, label:c.name, hex:c.hex,
@@ -23,6 +25,12 @@ export function requestedColour(text) {
   const request = normal(text);
   return labels.find(name=>request.includes(" "+name+" "));
 }
+/** Every cloth in the named colour, in the order the alias lists them. */
+export function clothsIn(name) {
+  if (!name) return [];
+  const ids = aliases[name] || [name.replaceAll(" ","-")];
+  return [...ids.flatMap(id=>fabrics.filter(f=>f.colour===id)), ...fabrics.filter(f=>!ids.includes(f.colour) && f.label.toLowerCase()===name)];
+}
 export function findColour(name, preferred=[]) {
   if (!name) return null;
   const ids = aliases[name] || [name.replaceAll(" ","-")];
@@ -39,21 +47,21 @@ export const asFace = f => ({fabric:f.fabric,colour:f.colour});
 
 // A fitting is a styling change. Keep the pattern, the reverse and the existing
 // assembly history, so one Undo restores the previous colour, not a different cut.
-export function recolour(page,uid,key) {
+export function recolour(page,uid,key,face=null) {
   const index=page.modules.findIndex(m=>m.uid===uid);
   const m=page.modules[index], f=cloth(key);
   if (!m || !f) return {ok:false,reason:"Choose a piece on the mannequin and a listed colour."};
-  const side=m.faceOut || "side1";
-  if (wornCloth(page,m)?.key===key) return {ok:true,changed:[],message:page.nameOf(m)+" already uses "+f.name+"."};
+  const side=face || m.faceOut || "side1", now=page.clothState(m)[side];
+  if (now && now.fabric+"/"+now.colour===key) return {ok:true,changed:[],message:page.nameOf(m)+" already uses "+f.name+"."};
   if (m.origin!=="capsule" && !isMini(m) && !m.uid.startsWith("mk-")) return page.setCloth(index,{[side]:asFace(f)});
   const faces={...(m.faces || page.faces),[side]:asFace(f)};
   const checked=page.checkSavedModule({...m,faces});
   if (!checked?.faces) return {ok:false,reason:"This fabric could not be fitted."};
   const modules=page.modules.map(x=>x===m?{...x,faces:{...faces,[side]:checked.faces[side]}}:x);
-  const result=page.commitAssembly("swap",{modules,available:page.available},{uid});
+  const result=page.commitAssembly("colour",{modules,available:page.available},{uid});
   if (!result.ok) return result;
   return {ok:true,changed:[uid],message:page.nameOf(m)+" now uses "+f.name+".",
-    ...(!f.stock ? {onRequest:"This cloth is available on request."} : {})};
+    ...(!f.stock ? {onRequest:FABRIC.onRequest([f.name],SITE.fabricShopName)} : {})};
 }
 
 // A palette is a single fitting. Colour only the outward faces, and keep the
@@ -74,7 +82,7 @@ export function styleOutfit(page,id) {
   const fitting=[...page.modules,...page.available].some(m=>m.uid===MINI_SLEEVE_ID);
   const available=page.available.map(m=>fitting && (m.origin==="capsule" || m.uid===MINI_SLEEVE_ID) ? apply(m) : m);
   if (changed.length) {
-    const result=page.commitAssembly("swap",{modules,available});
+    const result=page.commitAssembly("colour",{modules,available});
     if (!result.ok) return result;
   }
   const colours=[...new Set(modules.map(m=>cloth(shadeFor(m,way)).label.toLowerCase()))];

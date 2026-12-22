@@ -263,7 +263,7 @@ export class SiteActions {
         if (WEARING_FIELDS[what].includes("piece") && (piece != null || index != null)) input.piece = piece != null ? piece : index;
         if (what === "swap" && other != null) input.with = other;
         if ((what === "save" || what === "open") && name != null) input.name = name;
-        const r = page.assemble(input);
+        const r = what === "undo" && typeof page.undoRequest === "function" ? page.undoRequest() : page.assemble(input);
         if (!r || !r.ok) return r;
         const st = page.getState();
         return { ...r, outfit: st.outfit, assembly: st.assembly };
@@ -301,10 +301,11 @@ export class SiteActions {
         const c = SiteActions.clothFaces(faces, page, index);
         if (!c.ok) return c;
         const m = Number.isInteger(index) && page.modules[index];
-        const side = m && c.faces[m.faceOut || "side1"];
-        if (m && (m.uid?.startsWith("mk-") || m.origin==="capsule" || isMini(m)) && Object.keys(c.faces).length===1 &&
-            side?.fabric && side.colour && !("print" in side)) {
-          const change=recolour(page,m.uid,side.fabric+"/"+side.colour);
+        const sides = m ? Object.entries(c.faces) : [];
+        if (m && (m.uid?.startsWith("mk-") || m.origin==="capsule" || isMini(m)) && sides.length===1 &&
+            sides.every(([,side])=>side?.fabric && side.colour && !("print" in side))) {
+          const [face,side]=sides[0];
+          const change=recolour(page,m.uid,side.fabric+"/"+side.colour,face);
           return change.ok ? {...page.getState(),...change} : change;
         }
         return page.setCloth(index ?? null, c.faces);

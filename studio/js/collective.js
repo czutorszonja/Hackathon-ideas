@@ -4,6 +4,7 @@ import { asFace, cloth, fabrics, findColour, requestedColour, wornCloth } from "
 export { fabrics } from "./swatches.js";
 import { baseOf, slotOf } from "./assembly.js";
 import { pieces, zipPart } from "./collective-data.js";
+import { MOODS, NEAR, NOISE, PHRASES, SYNONYMS } from "./themes.js";
 export { pieces } from "./collective-data.js";
 
 export const styles = [...new Set(pieces.map(p=>p.style))].sort();
@@ -63,20 +64,23 @@ export function joinText(item) {
     "skirt-length":"Zips onto a skirt base", "trouser-leg":"Zips onto shorts", "shorts-base":"Shorts · waist snaps"}[kind];
 }
 const words = s => String(s).toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g,"").match(/[a-z0-9]+/g) || [];
-const groups = ["gothic goth dark vampire vampy", "purple violet aubergine plum lilac", "metallic chrome silver futuristic metal",
-  "sleek minimal minimalist clean", "modern contemporary techwear technical", "victorian 1800s 19th historical period vintage",
-  "baroque rococo ornate dramatic theatrical", "cosplay costume fantasy", "silk silky satin", "soft romantic romance",
-  "sleeves sleeve", "bodice bodices top tops blouse blouses shirt shirts", "skirt skirts dress dresses",
-  "trousers trouser pants legs", "shorts bermuda bermudas", "puff puffs puffy",
-  "embroidered embroidery embroideries", "poppy poppies", "wedding bridal bride", "racing racer motorsport moto",
-  "retro sixties 60s 1960s mod", "seventies 70s 1970s", "pleats pleated pleating", "cargo cargos",
-  "tartan plaid", "sport sports sporty sportswear", "folk folklore traditional", "flower floral flowers",
-  "stripe stripes striped", "balloon barrel curved",
-  "flared flare flares", "bishop billowing voluminous", "fringe fringes fringed tassels"].map(words);
-const normal = w => groups.find(g => g.includes(w))?.[0] || w;
-const common = new Set(words("the my and from match looking something you where style styles options clothing clothes creations look looks me what with your designer designs want would please also like really have like piece pieces made for any find search show can browse collection collective marketplace"));
-const terms = s => [...new Set(words(s).filter(w => w.length > 2 && !common.has(w)).map(normal))];
+const normal = w => SYNONYMS.find(g => g.includes(w))?.[0] || w;
+const common = new Set(NOISE);
+const plain = s => PHRASES.reduce((t,[re,to])=>t.replace(re,to),String(s).toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g,"").replace(/[’‘]/g,"'"));
+const terms = s => [...new Set(words(plain(s)).filter(w => w.length > 2 && !common.has(w)).map(normal))];
 const typeTokens = new Set(Object.values(families));
+// The shape in words a buyer would use, read from the pattern itself, so an upload has them too.
+const shapes = {
+  stand:"highneck stand collar", funnel:"highneck funnel collar", v:"vneck", plunge:"vneck plunge low", crew:"crew round", boat:"boat wide",
+  crop:"crop cropped", cropped:"cropped", bodycon:"fitted", relaxed:"relaxed", maxi:"maxi", floor:"maxi", wrist:"long", hand:"long",
+  "three-quarter":"three quarter", "a-line":"aline", godet:"flared godet", circle:"circle flared swing", trumpet:"trumpet flared bell", gauntlet:"gauntlet"
+};
+export function shapeWords(item) {
+  const c=item.parts.at(-1).cut || {}, say=v=>v ? shapes[v] || v : "";
+  return [c.neck?.style,c.body?.length!=="waist" && c.body?.length,c.body?.fit,c.sleeve?.length,c.sleeve?.profile,c.skirt?.length,c.skirt?.silhouette,
+    c.leg?.length,c.leg?.silhouette,c.pleats && "pleats",c.slits && "slit",c.asym && "asymmetric",item.parts.length===1 && item.parts[0].kind==="skirt-base" && "mini short"]
+    .filter(Boolean).map(say).join(" ");
+}
 const phrase = text => " "+words(text).join(" ")+" ";
 const groupPhrases = [
   ["Independent",/\b(independent (makers?|designers?)|individuals?|community uploads?)\b/i],
@@ -93,7 +97,14 @@ function requestedZip(s) {
   }
   return null;
 }
+/** A price in the brief: a ceiling ("under £15") and whether the cheapest should come first. */
+export function priceIn(text) {
+  const t=String(text).toLowerCase();
+  const max=/\b(?:under|below|less than|no more than|max(?:imum)?|up to|within)\s*£?\s*(\d{1,3})\b(?!\s*(?:cm|years?))/.exec(t);
+  return {max:max ? Number(max[1]) : null, cheapest:/\b(cheap(?:er|est)?|budget|affordable|inexpensive|lowest price|least expensive)\b/.test(t)};
+}
 export function matchBrief(text, items = catalogue()) {
+  const all = items;
   // Apply maker and style constraints before taking the three results for Ask.
   // The filters can be combined with a description, e.g. "lace sleeves by Marée Haute".
   const input = phrase(text);
@@ -110,13 +121,16 @@ export function matchBrief(text, items = catalogue()) {
     items = items.filter(i=>i.parts.some(p=>p.kind===zip)).map(i=>zipOn(i) || i);
     brief = brief.replace(/\b(keep|keeping|mini|shorts|panels?|lengths?|zip|zips|attach|onto|only|extensions?|base)\b/g," ");
   }
-  const query = terms(brief);
+  const price = priceIn(text);
+  const query = terms(brief).filter(w=>price.max===null || w!==String(price.max));
   const types = zip ? [families[zip]] : query.filter(w => typeTokens.has(w));
   const shorts = !zip && query.includes("shorts");
   const hasDetail = query.some(w=>!typeTokens.has(w) && w!=="shorts");
-  const eligible = items.filter(item=>(!group || item.group===group) && (!maker || item.maker===maker) &&
+  const eligible = items.filter(item=>(price.max===null || item.price<=price.max) && (!group || item.group===group) && (!maker || item.maker===maker) &&
     (!shorts || (item.parts[0].kind==="shorts-base" && (item.parts.length===1 || item.parts[1]?.cut?.leg?.length==="knee"))) &&
     inStyle(item,style) && (!types.length || types.includes(familyOf(item))));
+  const details = query.filter(w=>!typeTokens.has(w) && w!=="shorts");
+  const seen = new Set();
   let ranked = eligible.map(item => {
     const family = kindNames[item.parts[0].kind];
     // Prioritise a requested silhouette over a sample colour the buyer can change.
@@ -127,21 +141,43 @@ export function matchBrief(text, items = catalogue()) {
     // narrower option discoverable when a wearer asks for a flared panel.
     if (part.cut?.skirt?.silhouette==="a-line" && zip) cut.push("flared");
     const title = terms([item.name,item.set?.name,item.maker].join(" "));
-    const strong = terms([...title, ...cut, item.tags, family, item.style, cloth(item.fabric)?.name].join(" "));
+    const strong = terms([...title, ...cut, item.tags, family, item.style, cloth(item.fabric)?.name, shapeWords(item)].join(" "));
+    const moods = terms(MOODS[item.set?.id || item.id] || "");
     const related = terms(item.description);
-    const hits = query.filter(word => strong.includes(word) || related.includes(word));
+    const hits = query.filter(word => strong.includes(word) || moods.includes(word) || related.includes(word));
+    hits.forEach(w=>seen.add(w));
     const score = hits.filter(w=>!typeTokens.has(w) && w!=="shorts")
-      .reduce((sum,w) => sum + (cut.includes(w) ? 9 : title.includes(w) ? 6 : strong.includes(w) ? 3 : 1),0);
-    return {item, hits, score};
+      .reduce((sum,w) => sum + (cut.includes(w) ? 9 : title.includes(w) ? 6 : strong.includes(w) ? 3 : moods.includes(w) ? 2 : 1),0);
+    return {item, hits, score, words:[...strong,...moods]};
   });
+  // A word no design carries still means something: look for its neighbours, and say so.
+  const near = details.filter(w=>!seen.has(w) && NEAR[w]);
+  for (const w of near) {
+    const close = terms(NEAR[w]);
+    for (const r of ranked) {
+      const found = close.filter(c=>r.words.includes(c));
+      if (found.length) { r.hits.push(...found); r.score += Math.min(found.length,3)*.5; }
+    }
+  }
+  // a word other designs carry is not missing, it only does not go with the price, maker or garment asked
+  const left = details.filter(w=>!seen.has(w) && !near.includes(w));
+  const listed = left.length && eligible.length<all.length ? terms(all.map(i=>[i.tags,i.style,shapeWords(i),MOODS[i.set?.id || i.id] || ""].join(" ")).join(" ")) : [];
+  const apart = left.filter(w=>listed.includes(w)), missed = left.filter(w=>!listed.includes(w));
   // Keep the requested cut available in another colour even if no sample uses that colour.
   if (hasDetail && ((!types.length && !shorts) || ranked.some(r=>r.score))) ranked = ranked.filter(r=>r.score>0);
-  ranked.sort((a,b)=>b.score-a.score);
+  // Equal matches take turns by garment, so an open brief shows a top, a skirt and sleeves.
+  if (!types.length) {
+    const turns = {};
+    for (const r of ranked) { const k=r.score+"/"+familyOf(r.item); r.turn = turns[k] = (turns[k] || 0)+1; }
+  }
+  ranked.sort((a,b)=>(price.cheapest ? a.item.price-b.item.price : 0) || b.score-a.score || (a.turn || 0)-(b.turn || 0));
   const notes = [];
+  if (near.length && ranked.length) notes.push("No design is tagged “"+near.join(" ")+"”, so these are the closest in style.");
+  if (apart.length && ranked.length) notes.push("Nothing “"+apart.join(" ")+"” fits the rest of that, so these are the closest.");
   if (query.includes("metallic")) notes.push("Ice ripstop gives a cool silver look. The supplier lists no metallic cloth.");
   if (query.includes("fringe")) notes.push("Fringe is a separate trim. It isn’t in the draft or the supplier catalogue.");
   if (query.includes("purple")) notes.push("Plum ponte is the closest purple in the supplier catalogue.");
-  return { ranked, note:notes.join(" "), zip };
+  return { ranked, note:notes.join(" "), zip, near, missed };
 }
 
 // A colour or material named in the brief can be made up on another designer’s cut.
@@ -173,19 +209,26 @@ const baseName = (page,base) => {
   const name=page.nameOf(base);
   return ["Mini","Shorts"].includes(name) ? name.toLowerCase() : name;
 };
-export function browse(page, query) {
+/** "gothic sleeves (page 2)" gives the next three matches of the same search. */
+const pageOf = query => {
+  const m=/\s*\(page (\d{1,2})\)\s*$/.exec(query);
+  return m ? {query:query.slice(0,m.index), from:(Math.max(1,Number(m[1]))-1)*3} : {query,from:0};
+};
+export function browse(page, asked) {
+  const paged=pageOf(asked), {from}=paged;
+  let {query}=paged;
   const request = phrase(query);
   if (!requestedZip(request) && /\b(keep|keeping|zips? onto|attach to) (my |this |the |current )*base\b/.test(request) &&
       !/\b(sleeves?|tops?|blouses?)\b/.test(request)) {
     const lower = page.modules.find(m=>slotOf(m.kind)==="lower");
     if (lower) query += lower.kind==="skirt-base" ? " · skirt panels" : " · trouser legs";
   }
-  const {ranked,note,zip} = matchBrief(query);
+  const {ranked,note,zip,near,missed} = matchBrief(query);
   const base = zip && page.modules.find(m=>m.kind===baseOf(zip));
   const plan = zip && ranked.length ? (base ?
     "I can keep your "+baseName(page,base)+" and change just the "+(zip==="skirt-length"?"skirt panel.":"trouser legs.") :
     zip==="skirt-length" ? "These panels need a skirt base. Fit a mini first." : "These legs need a shorts base. Fit shorts first.") : "";
-  const matches = ranked.slice(0,3).map(({item,hits}) => {
+  const matches = ranked.slice(from,from+3).map(({item,hits}) => {
     const swatch = suggestedCloth(item,query,page);
     const f = cloth(swatch);
     const check = compatibility(page,item);
@@ -194,7 +237,7 @@ export function browse(page, query) {
       finishingExtra:item.finishing || undefined, fits:check.ok, reason:check.reason, patternGBP:item.price, cloth:f ? f.name+" (£"+f.price+"/m)" : "Custom cloth"};
   });
   recent.set(page,{matches,query});
-  const answer = {matches, note, plan, source:"Demo pattern licences. Cloth from The Remnant Room catalogue. Check available metres before ordering."};
+  const answer = {matches, note, plan, total:ranked.length, ...(near.length ? {near} : {}), ...(missed.length ? {missed} : {}), source:"Demo pattern licences. Cloth from The Remnant Room catalogue. Check available metres before ordering."};
   if (typeof window !== "undefined" && window.dispatchEvent && typeof CustomEvent !== "undefined") window.dispatchEvent(new CustomEvent("szugar:matches",{detail:{...answer,query}}));
   return answer;
 }

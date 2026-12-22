@@ -361,8 +361,12 @@ for (const [label, opts] of [["desktop 1440", { viewport: { width: 1440, height:
     assert.ok(requests.some((p) => p === "/fallback/v1/chat/completions"), "the runtime called the no-key script");
     assert.equal(await page.evaluate(() => document.querySelector("#agent-app details.ns-settings").open), false);
     assert.equal(await page.evaluate(async () => (await import("./js/app.js")).App.page.modules.some((m) => m.uid === "n-sleeves")), true, "the sleeves are on the figure");
-    // any other sentence: the script says what it can do
+    // a question about the clothes gets its answer, from the cloth on the figure
     await page.fill("#ns-input", "Is it machine washable? Tell me about the fabric.");
+    await page.click("#ns-send");
+    await page.waitForFunction(() => /For the outfit on the figure:[^]*Machine wash/.test(document.querySelector("#ns-msgs .ns-msg.bot:last-child")?.textContent || ""), null, { timeout: 20000 });
+    // any other sentence: the script says what it can do
+    await page.fill("#ns-input", "Compose a sonnet about Saturn.");
     await page.click("#ns-send");
     await page.waitForFunction(() => /Without an AI key I can follow/.test(document.querySelector("#ns-msgs .ns-msg.bot:last-child")?.textContent || ""), null, { timeout: 20000 });
     assert.equal(await page.inputValue("#ns-input"), "", "the sentence moved into the chat");

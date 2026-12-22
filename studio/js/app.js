@@ -2002,7 +2002,7 @@ export class StudioPage {
     const checkList = (list, max = MAX_SHELF) => (Array.isArray(list) ? list.slice(0, max).map((x) => this.checkSavedModule(x)).filter(Boolean) : []);
     change.available = checkList(snap.available);
     change.assemblyUndo = Array.isArray(snap.assemblyUndo)
-      ? snap.assemblyUndo.slice(-MAX_UNDO).filter((e) => isPlainObject(e) && VERBS.includes(e.op) && isPlainObject(e.before))
+      ? snap.assemblyUndo.slice(-MAX_UNDO).filter((e) => isPlainObject(e) && (VERBS.includes(e.op) || e.op === "colour") && isPlainObject(e.before))
         .map((e) => ({ op: e.op, uid: typeof e.uid === "string" ? e.uid : null, before: { modules: checkList(e.before.modules, MAX_MODULES), available: checkList(e.before.available) } }))
       : [];
     if (isPlainObject(snap.sample) && snap.sample.active === true && snap.sample.id === "capsule") this.sample = { ...this.sample, active: true, id: "capsule" };
@@ -2536,7 +2536,7 @@ export class StudioPage {
     const r = this.compute({ modules: next.modules });
     if (!r.ok) return { ok: false, reason: r.reason, field: "piece", changed: [], kind: "styling" };
     const change = { modules: next.modules, available: next.available };
-    if (undo) change.assemblyUndo = pushUndo(this.assemblyUndo, { op, uid, before: { modules: this.modules, available: this.available } }, MAX_UNDO);
+    if (undo) change.assemblyUndo = pushUndo(this.assemblyUndo, { op, uid, ...(this.request ? { request: this.request } : {}), before: { modules: this.modules, available: this.available } }, MAX_UNDO);
     else if (next.assemblyUndo) change.assemblyUndo = next.assemblyUndo;
     // what slid on and off, for the stage (K8: attach / remove / swap pass animate to setOutfit)
     const was = new Set(this.modules.map((m) => m.uid)); const now = new Set(next.modules.map((m) => m.uid));
@@ -2641,6 +2641,15 @@ export class StudioPage {
     const r = this.commitAssembly("undo", { modules: before.modules, available: before.available, assemblyUndo: this.assemblyUndo.slice(0, -1) }, { undo: false });
     if (!r.ok) return r;
     return { ok: true, changed, message: C.ASSEMBLY.undo(C.ASSEMBLY.undoWhat[last.op]), kind: "styling" };
+  }
+
+  /** Undo from the chat: one request may have changed several pieces, so all of them go back together. */
+  undoRequest() {
+    const request = (this.assemblyUndo.at(-1) || {}).request;
+    let r = this.assemble({ do: "undo" });
+    let n = 1;
+    while (r.ok && request && (this.assemblyUndo.at(-1) || {}).request === request) { r = this.assemble({ do: "undo" }); n += 1; }
+    return r.ok && n > 1 ? { ...r, message: C.ASSEMBLY.undoRequest(n) } : r;
   }
 
   /** The saved looks in this browser (newest last). */
