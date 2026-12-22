@@ -168,6 +168,44 @@ test("what a visitor rules out stays out", async () => {
   }
 });
 
+test("a whole sentence of what someone needs is one request", async () => {
+  const one = (said) => understand(said, talkSoFar());
+  const does = (said) => one(said).map((s) => s.do);
+  // the occasion, the colour and the size of one dress
+  const chat = new NoKeyChat();
+  await chat.say("Hello! I have a wedding in June and I need a dress, not white obviously, maybe blue or green, size 16");
+  const on = chat.wearing();
+  assert.ok(!/white|ivory|pearl/.test(on), on);
+  assert.equal(new Set([...on.matchAll(/[a-z-]+\/[a-z-]+/g)].map((m) => m[0])).size, 1, `one cloth for the whole dress: ${on}`);
+  assert.deepEqual(does("i'm 5'4 and size 10, i want a midi skirt in burgundy").slice(0, 2), ["size", "measure"]);
+  assert.ok(one("i'm 5'4 and size 10, i want a midi skirt in burgundy").length > 2, "the skirt is not dropped");
+  assert.equal(does("i have wide hips, which skirt should i get").join(), "shape");
+  assert.equal(one("something that hides my tummy")[0].want, "middle");
+  // little words are not looked up as styles
+  for (const said of ["something elegant, preferably in velvet", "I usually wear black but I want something for a party"]) {
+    const { reply } = await new NoKeyChat().say(said);
+    assert.doesNotMatch(reply, /listed as “(?:usually|preferably|obviously)/, said);
+  }
+});
+
+test("questions about the shop, a design or a cloth change nothing on the figure", async () => {
+  for (const [said, answer] of [
+    ["i can't sew, can i buy it ready made", /doesn’t sew, sell or post/], ["how long does delivery take", /doesn’t sew, sell or post/],
+    ["can i return it", /nothing to send back/], ["send it to my email", /can’t send or share/], ["can i use my own fabric", /similar weight/],
+    ["where is the fabric from", /deadstock/], ["do they have silk", /^Yes: .*silk/], ["is velvet hot to wear", /280 g\/m²/],
+    ["is it waterproof", /isn’t made for rain/], ["is the eclipse skirt long", /Eclipse skirt by Orlaine/], ["can the opera maxi be shorter", /Opera maxi by/],
+    ["do you sell zips", /no zips here/], ["who designed this", /SZUGAR’s own set/], ["\u{1F60D}", /welcome/],
+  ]) {
+    const chat = new NoKeyChat();
+    const was = chat.wearing();
+    const { reply } = await chat.say(said);
+    assert.match(reply, answer, said);
+    assert.equal(chat.wearing(), was, said);
+  }
+  const { reply } = await new NoKeyChat().say("design me a jacket with big shoulders");
+  assert.match(reply, /needs your own AI key.*closest/);
+});
+
 test("the other side of a piece can be coloured on its own", async () => {
   const chat = new NoKeyChat();
   const was = chat.wearing();

@@ -372,7 +372,9 @@ function* front(steps, talk, text, buttons = false) {
     const r = yield ["website_get_studio_state", { browse: `${s.query}${s.page > 1 ? ` (page ${s.page})` : ""}`.slice(0, 500) }];
     const d = r && r.data;
     if (!d || !Array.isArray(d.matches)) return failed(r) ? said(r) : "I couldn’t search the marketplace just now.";
-    const { note, plan, missed = [] } = d;
+    const { note, plan } = d;
+    // "a hen do in Brighton": a place says nothing about a garment
+    const missed = (d.missed || []).filter((word) => !new RegExp(`\\b(?:in|at|to|near|from|visiting) (?:the )?(?:\\w+ )?${word}\\b`, "i").test(s.query) || !d.matches.length);
     // a design is shown in another cloth when its own is ruled out
     const matches = d.matches.map((m) => {
       if (!m.swatch || !ruledOut(m.swatch, ban)) return m;
@@ -393,7 +395,7 @@ function* front(steps, talk, text, buttons = false) {
     const own = s.piece && { "n-sleeves": "add the long sleeves", "n-elbow": "add the elbow sleeves", "n-bell": "add the bell sleeves", "fit-mini-sleeves": "add the mini sleeves", "n-midi": "make it a midi", "n-knee": "make it knee length", "n-mini": "make it a mini", "n-shorts": "give me shorts", "n-bermuda": "add the knee legs", "n-trouser": "I’d like trousers", "n-wide": "make these wide-leg trousers", "n-waistcoat": "wear the waistcoat", "n-tee": "wear the crew top" }[s.piece];
     const head = [
       s.lead || (own ? `Yes, your set has that: say “${own}”. The marketplace also has these.` : null),
-      missed.length && !/^\d+$/.test(missed[0]) ? `Nothing here is listed as “${missed.slice(0, 2).join(" ")}”. ${note || matches.length < d.total && !themed(s.query) ? "Here are some others." : "These are the closest."}` : null,
+      missed.length && !/^\d+$/.test(missed[0]) && !/closest/.test(s.lead || "") ? `Nothing here is listed as “${missed.slice(0, 2).join(" ")}”. ${note || matches.length < d.total && !themed(s.query) ? "Here are some others." : "These are the closest."}` : null,
       plan, note, d.total > 3 && !blocked && !s.lead && !missed.length ? `Here are ${s.page > 1 ? "three more" : "three"} of ${d.total}.` : null,
     ].filter(Boolean);
     if (!blocked && w.buttons) {
@@ -602,6 +604,7 @@ function* front(steps, talk, text, buttons = false) {
     },
     * shape(s) {
       const [query, lead] = {
+        middle: ["relaxed tops", "These tops hang loose over the middle."],
         tall: ["maxi trousers", "A long, unbroken line does that: full length, in one colour from top to hem."],
         skim: ["flared skirt", "These fall from the waist and skim over the hips."],
         bust: ["square neck top", "An open neckline sits well on any bust, and each top is drafted to your own."],
@@ -809,7 +812,7 @@ function* front(steps, talk, text, buttons = false) {
       const c = s.cloths && pickCloth(s.cloths.colours[0], s.cloths.fabric);
       const per = (w.state.fabric && w.state.fabric.perFace) || [];
       const want = c ? `${cloth(c.key).fabric} ${cloth(c.key).colour}` : per.map((f) => `${f.metres} m ${f.fabric} ${f.colour}`).join(", ");
-      const r = yield ["remnant_room", { request: want ? `Do you have this deadstock cloth: ${want}?` : text }];
+      const r = yield ["remnant_room", { request: want && !s.open ? `Do you have this deadstock cloth: ${want}?` : text }];
       return `${c && c.note ? `${c.note} ` : ""}The Remnant Room says: ${said(r)}`;
     },
     * shop() { return `The Remnant Room says: ${said(yield ["remnant_room", { request: "What are your opening hours, postage, collection and returns?" }])}`; },
@@ -837,10 +840,10 @@ function* front(steps, talk, text, buttons = false) {
     },
     * feel(s) {
       yield* read();
-      const ids = [...new Set(modules().map((m) => (keyOf(m) || "").split("/")[0]))].filter((id) => WEIGHT[id]);
+      const ids = (s.of || [...new Set(modules().map((m) => (keyOf(m) || "").split("/")[0]))]).filter((id) => WEIGHT[id]);
       if (!ids.length) return "That depends on the cloth. Put a piece on the figure and ask again.";
       const say = (id) => `${lower(fabrics.find((f) => f.fabric === id).name.replace(/^\S+ /, ""))} at ${WEIGHT[id]} g/m², ${WEIGHT[id] < 120 ? "a light cloth" : WEIGHT[id] < 200 ? "a light to medium cloth" : WEIGHT[id] < 270 ? "a medium cloth" : "a heavier cloth"}${/ponte|stretch/.test(id) ? " with stretch" : ""}`;
-      return `The outfit is in ${list(ids.map(say))}. ${s.stretch && !ids.some((id) => /ponte|stretch/.test(id)) ? "It has no stretch. Ask “which fabrics stretch?” for the ones that do." : "Every piece is two layers. For something else, ask “which fabrics are light?”."}`;
+      return `${s.of ? list(ids.map(say)).replace(/^./, (c) => c.toUpperCase()).replace(/ at (\d+)/, " is $1") : `The outfit is in ${list(ids.map(say))}`}. ${s.water ? (ids.every((id) => id === "nylon-ripstop") ? "Ripstop nylon is the one for rain, though no cloth here is listed as fully waterproof." : "It isn’t made for rain. Ripstop nylon is the best here for that: say “make it ripstop”.") : s.stretch && !ids.some((id) => /ponte|stretch/.test(id)) ? "It has no stretch. Ask “which fabrics stretch?” for the ones that do." : "Every piece is two layers. For something else, ask “which fabrics are light?”."}`;
     },
     * none(s) {
       const many = plural(s.word);
