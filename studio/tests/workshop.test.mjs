@@ -418,7 +418,7 @@ test("Collective: Ask finds actual designs, fits one and exports that piece as a
     await page.click("#mk-ask");
     await page.waitForFunction(() => document.querySelector("#ns-input")?.value.includes("Gothic"));
     await page.click("#ns-send");
-    await page.waitForFunction(() => document.querySelector("#ns-msgs")?.innerText.includes("Pipacs"));
+    await page.waitForFunction(() => document.querySelector("#ns-msgs")?.innerText.includes("Nocturne Lane"));
     assert.ok(await page.locator('button[data-match="axis"]:visible').count());
     assert.doesNotMatch(await page.innerText("#fitting-look"),/Vesper/);
     assert.equal(await page.innerText("#fit-sleeves"),"Add mini sleeves");

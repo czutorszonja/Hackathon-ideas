@@ -20,6 +20,13 @@ export const PHRASES = [
   [/\bv ?-?necks?(line)?\b/g, "vneck"], [/\bt ?-?shirts?\b|\btees?\b/g, "top"], [/\bhigh ?-?necks?\b|\bturtle ?necks?\b|\bpolo ?necks?\b/g, "highneck"],
   [/\boff ?-?the ?-?shoulders?\b/g, "boat"], [/\bfloor ?-?length\b|\bankle ?-?length\b|\bfull ?-?length\b/g, "maxi"],
   [/\bknee ?-?length\b/g, "knee"], [/\bpuff ?-?ball\b/g, "puff"], [/\bwide ?-?legs?\b/g, "wide legs"], [/\bbell ?-?bottoms?\b/g, "flares"],
+  [/\bold money\b|\bquiet luxury\b|\bstealth wealth\b|\blooks? expensive\b/g, "elegant tailored"], [/\b(little black dress|lbd)\b/g, "black party skirt"],
+  [/\b(one|cold|bare) ?-?shoulders?\b|\bstrapless\b|\bhalter ?-?(neck)?\b|\boff ?shoulder\b/g, "bareshoulder"], [/\bpolka ?-?dots?(ted)?\b/g, "polkadot"], [/\bart ?-?deco\b/g, "artdeco"],
+  [/\bharry potter\b|\bhogwarts\b/g, "wizard academia"], [/\bstar wars\b|\bstar trek\b|\bdune\b|\bmatrix\b|\bblade runner\b/g, "scifi"], [/\bwednesday addams\b|\btim burton\b|\bmorticia\b/g, "gothic"],
+  [/\bgame of thrones\b|\blord of the rings\b/g, "medieval elf"], [/\b(alice in )?wonderland\b/g, "fairytale"], [/\bhigh ?-?waist(ed)?\b|\b(low|mid|high) ?-?rise\b/g, ""], [/\bmother of the (bride|groom)\b/g, "weddingguest"],
+  [/\b(my |a |our )?(best )?(friend|cousin|sister|brother|daughter|son|colleague|boss|niece|nephew|mum|dad|aunt|uncle)('?s| s)? wedding\b|\bwedding (next|this|in|on|to attend|invitation)\b/g, "weddingguest"],
+  [/\b(movie|film|pop|rock) ?stars?\b|\bhollywood\b|\bcelebrity\b|\bsupermodel\b/g, "gala"], [/\b(my )?(grandma|granny|grandmother|nan|nana|great aunt)('?s| s)?\b/g, "vintage"],
+  [/\blongest\b/g, "maxi"], [/\bshortest\b/g, "mini"], [/\btightest\b/g, "fitted"], [/\bwidest\b|\bfullest\b/g, "wide"], [/\bcrease ?-?(free|proof|resistant)\b|\bnon ?-?iron\b/g, "crease"],
   [/\bout ?doors?\b/g, "outdoor"], [/\bup ?-?cycled?\b/g, "upcycled"], [/\bdr(essed)? up\b/g, "party"],
 ];
 
@@ -27,9 +34,9 @@ const row = (s) => s.split(" ");
 export const SYNONYMS = [
   // the words Codex's search began with
   "gothic goth dark vampire vampy", "purple violet aubergine plum lilac lavender mauve", "metallic chrome silver metal shiny",
-  "sleek minimal minimalist minimalistic clean plain", "modern contemporary techwear technical", "victorian 1800s 19th historical period vintage",
+  "sleek minimal minimalist minimalistic clean plain scandi scandinavian", "modern contemporary techwear technical", "victorian 1800s 19th historical period vintage",
   "baroque rococo ornate dramatic theatrical 1700s renaissance", "cosplay costume fantasy", "silk silky satin", "soft romantic romance dreamy",
-  "sleeves sleeve", "bodice bodices top tops blouse blouses shirt shirts corset corsets", "skirt skirts dress dresses gown gowns",
+  "sleeves sleeve", "bodice bodices top tops blouse blouses shirt shirts", "skirt skirts dress dresses gown gowns", "corset corsets corsetry bustier laced lacing",
   "trousers trouser pants legs slacks", "shorts bermuda bermudas", "puff puffs puffy",
   "embroidered embroidery embroideries", "poppy poppies", "wedding bridal bride", "racing racer motorsport moto motorbike",
   "retro sixties 60s 1960s mod", "seventies 70s 1970s", "pleats pleated pleating", "cargo cargos",
@@ -45,22 +52,26 @@ export const SYNONYMS = [
   "knight armour armor warrior viking dragon", "goddess greek roman grecian angel angelic", "steampunk clockwork",
   "ballet balletcore ballerina", "dance dancing dancer", "circus ringmaster masquerade carnival",
   // occasions
-  "office work job meeting meetings business corporate professional boardroom suiting smart",
-  "party parties clubbing club nightclub cocktail cocktails birthday", "gala ball ballroom prom formal ceremony",
+  "office work job interview interviews meeting meetings business corporate professional boardroom suiting smart",
+  "party parties clubbing club nightclub cocktail cocktails birthday", "gala ball ballroom prom formal ceremony opera theatre",
   "date valentine valentines anniversary dinner", "beach holiday holidays vacation tropical cruise seaside honeymoon resort sea",
-  "festival festivals gig gigs concert concerts rave", "casual everyday weekend basic basics simple daily comfy comfortable",
-  "garden picnic brunch", "travel travelling traveling trip outdoor hiking camping safari", "western cowgirl cowboy rodeo ranch country",
+  "festival festivals gig gigs concert concerts rave", "modest hijab covered conservative", "casual everyday weekend basic basics simple daily comfy comfortable",
+  "garden picnic brunch", "travel travelling traveling airport flight trip outdoor hiking camping safari", "western cowgirl cowboy rodeo ranch country",
   "preppy collegiate academia college university campus",
   // seasons and weather
   "winter winters snow snowy cold warm warmer cosy cozy christmas xmas", "summer summery hot heatwave sunny sunshine airy breezy lightweight",
   "autumn autumnal fall", "rain rainy waterproof showerproof",
   // moods
-  "cute sweet girly kawaii feminine coquette", "elegant elegance classy chic sophisticated glamorous glam glamour luxurious luxury posh fancy dressy evening",
+  "cute sweet girly kawaii feminine coquette barbie barbiecore", "elegant elegance classy chic sophisticated glamorous glam glamour luxurious luxury posh fancy dressy evening",
   "sexy sultry daring revealing", "loose baggy relaxed roomy oversized slouchy", "fitted tight bodycon close slim skinny",
   "sculptural architectural origami structural structured geometric angular", "hippie hippy boho bohemian", "edgy alternative grunge punk rock emo",
   "nautical sailor sailing breton marine coastal boat", "fifties 50s 1950s rockabilly pinup", "eighties 80s 1980s", "nineties 90s 1990s",
   "maxi long longer floor", "checked check checkerboard checkered gingham",
 ].map(row);
+
+/** How a filed word is said back to the visitor. */
+const SAID = { bareshoulder: "bare shoulder", polkadot: "polka dot", weddingguest: "wedding guest", fairytale: "fairy tale", scifi: "sci-fi", vneck: "v-neck", highneck: "high neck", artdeco: "art deco", cosplay: "costume" };
+export const saidAs = (word) => SAID[word] || word;
 
 export const MOODS = {
   vesper: "fairytale witch vampire halloween pirate autumn poet gala", axis: "scifi office winter spy biker rain",
@@ -88,6 +99,10 @@ export const MOODS = {
 
 // Looked up by the word as SYNONYMS files it (the first word of its row).
 export const NEAR = {
+  corset: "fitted square victorian", bareshoulder: "boat square plunge", polkadot: "retro fifties circle", tutu: "ballet circle pleats", tulle: "ballet circle", sequins: "disco party metallic", glitter: "disco party metallic", sparkly: "disco party metallic", sparkle: "disco party metallic", sequin: "disco party metallic",
+  feathers: "fringe party baroque", feather: "fringe party baroque", camouflage: "utility khaki cargo", camo: "utility khaki cargo", kimono: "sculptural wide silk", tank: "square crop sleek", cami: "square silk plunge", camisole: "square silk plunge", vesttop: "square crop",
+  polo: "stand striped", bodysuit: "bodycon fitted", bridesmaid: "weddingguest romantic silk", bridesmaids: "weddingguest romantic silk", christening: "weddingguest garden elegant", baptism: "weddingguest garden elegant", communion: "weddingguest garden elegant",
+  flapper: "gatsby fringe", artdeco: "gatsby sculptural gold", regency: "romantic rococo puff", classic: "tailored elegant sleek", timeless: "tailored elegant sleek", lolita: "puff rococo cute", vaporwave: "eighties scifi", clown: "circus checked", nun: "modest black highneck", vicar: "highneck black",
   fairytale: "romantic baroque princess puff ballet flared", princess: "fairytale baroque romantic puff gala", cosplay: "baroque victorian gothic fairytale",
   witch: "gothic victorian baroque black", elf: "fairytale green romantic folk", mermaid: "teal flared scifi silk", halloween: "gothic witch victorian",
   pirate: "baroque victorian bishop nautical", scifi: "metallic modern sculptural", superhero: "racing metallic red fitted",
@@ -106,5 +121,5 @@ export const NEAR = {
 };
 
 export const NOISE = row("add put change swap switch make replace attach keep the my and from match looking something you where style styles options clothing clothes creations look looks me what with your designer designs want would please also like really have like piece pieces made for any find search show can browse collection collective marketplace "
-  + "are there some anything someone thing things nice lovely beautiful pretty good great cool best amazing perfect kind sort type types bit little very much more most that this these those which who how when will should could need wanted wants looking gonna going get got give wear wearing worn sell sells selling buy buying available garment garments outfit outfits item items product products cheap cheaper cheapest budget affordable price prices under below less than pounds pound max maximum maybe perhaps just only one two three first second third few lot lots other others another else different new wedding's "
-  + "in on at to of is it its be do does did not don't but or so if then than as by an a i im i'm i'd id ive i've we our us they them he she her him his hers theirs myself yourself today tomorrow tonight next week month year years old time hello hey hi thanks thank ok okay yes please tale tales inspired inspiration vibe vibes vibey theme themed esque ish feel feeling feels aesthetic core mood sale stock hand idea ideas suggest suggestion recommend recommendation suitable suits event occasion occasions around over into onto out off up down");
+  + "are there some anything someone thing things nice lovely beautiful pretty boring isn aren wasn doesn didn hasn too also all every everything instead meant mean goes well proper properly brand brands label labels ones it's that's today's expensive dearest dear priciest costly smth sth good great cool best amazing perfect kind sort type types bit little very much more most that this these those which who how when will should could need wanted wants looking gonna going get got give wear wearing worn sell sells selling buy buying available garment garments outfit outfits item items product products cheap cheaper cheapest budget affordable price prices under below between less than pounds pound max maximum maybe perhaps just only one two three first second third few lot lots other others another else different new wedding's "
+  + "in on at to of is it its be do does did not don't but or so if then than as by an a i im i'm i'd id ive i've we our us they them he she her him his hers theirs myself yourself today tomorrow tonight next week month year years old time hello hey hi thanks thank ok okay yes please tale tales inspired inspiration vibe vibes vibey theme themed esque ish feel feeling feels aesthetic core mood sale stock hand idea ideas girl girls lady ladies woman women female friendly waisted waist rise capsule wardrobe suggest suggestion recommend recommendation suitable suits event occasion occasions around over into onto out off up down");

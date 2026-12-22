@@ -36,7 +36,7 @@ test("a style brief can cross labels, match a single garment type and flag unava
   assert.equal(find("1800s cosplay with silk bell sleeves")[0], "aria");
   assert.equal(find("Baroque dress")[0], "opera");
   assert.deepEqual(find("wide trousers"), ["halo","folio","gantry","ray","orchard"]);
-  assert.deepEqual(find("Pipacs"), ["vesper","aria"]);
+  assert.deepEqual(find("Nocturne Lane"), ["vesper","aria"]);
   assert.deepEqual(find("unobtainium"), []);
   assert.match(matchBrief("silver fringe").note, /no metallic cloth.*separate trim/);
 });
@@ -90,7 +90,7 @@ test("Ask returns matches without changing the outfit, then uses this page’s l
   const start = page.version;
   const result = tools.get_studio_state.execute({browse:"Gothic purple with a modern metallic edge"});
   assert.equal(page.version, start);
-  assert.deepEqual(result.matches.slice(0,2).map(m=>m.maker), ["Pipacs","Kavics"]);
+  assert.deepEqual(result.matches.slice(0,2).map(m=>m.maker), ["Nocturne Lane","Plain Meridian"]);
   assert.match(result.matches[0].cloth,/Plum/);
   assert.doesNotMatch(JSON.stringify(result),/measurements|data:image|apiKey/);
   const wear = piece => tools.change_outfit.execute({do:"try",piece});

@@ -4,7 +4,7 @@ import { asFace, cloth, fabrics, findColour, requestedColour, wornCloth } from "
 export { fabrics } from "./swatches.js";
 import { baseOf, slotOf } from "./assembly.js";
 import { pieces, zipPart } from "./collective-data.js";
-import { MOODS, NEAR, NOISE, PHRASES, SYNONYMS } from "./themes.js";
+import { MOODS, NEAR, NOISE, PHRASES, SYNONYMS, saidAs } from "./themes.js";
 export { pieces } from "./collective-data.js";
 
 export const styles = [...new Set(pieces.map(p=>p.style))].sort();
@@ -64,7 +64,9 @@ export function joinText(item) {
     "skirt-length":"Zips onto a skirt base", "trouser-leg":"Zips onto shorts", "shorts-base":"Shorts · waist snaps"}[kind];
 }
 const words = s => String(s).toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g,"").match(/[a-z0-9]+/g) || [];
-const normal = w => SYNONYMS.find(g => g.includes(w))?.[0] || w;
+const filed = w => SYNONYMS.find(g => g.includes(w))?.[0];
+// "dragons" is filed as "dragon"; a word no list has keeps to one form on both sides of the match
+const normal = w => filed(w) || (w.length>4 && /[^siu]s$/.test(w) ? filed(w.slice(0,-1)) || w.slice(0,-1) : w);
 const common = new Set(NOISE);
 const plain = s => PHRASES.reduce((t,[re,to])=>t.replace(re,to),String(s).toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g,"").replace(/[’‘]/g,"'"));
 const terms = s => [...new Set(words(plain(s)).filter(w => w.length > 2 && !common.has(w)).map(normal))];
@@ -83,8 +85,8 @@ export function shapeWords(item) {
 }
 const phrase = text => " "+words(text).join(" ")+" ";
 const groupPhrases = [
-  ["Independent",/\b(independent (makers?|designers?)|individuals?|community uploads?)\b/i],
-  ["Partner designer",/\bpartner (labels?|designers?)\b/i],
+  ["Independent",/\b((?:independent|indie|small) (makers?|designers?|labels?|brands?)|individuals?|community uploads?)\b/i],
+  ["Partner designer",/\bpartner (labels?|designers?|brands?|makers?)\b/i],
   ["In-house",/\bin.house\b/i]
 ];
 function requestedZip(s) {
@@ -100,8 +102,10 @@ function requestedZip(s) {
 /** A price in the brief: a ceiling ("under £15") and whether the cheapest should come first. */
 export function priceIn(text) {
   const t=String(text).toLowerCase();
-  const max=/\b(?:under|below|less than|no more than|max(?:imum)?|up to|within)\s*£?\s*(\d{1,3})\b(?!\s*(?:cm|years?))/.exec(t);
-  return {max:max ? Number(max[1]) : null, cheapest:/\b(cheap(?:er|est)?|budget|affordable|inexpensive|lowest price|least expensive)\b/.test(t)};
+  const span=/\b(?:between|from)\s*£?\s*(\d{1,3})\s*(?:and|to|-)\s*£?\s*(\d{1,3})\b/.exec(t);
+  const max=span ? [0,span[2]] : /\b(?:under|below|less than|no more than|max(?:imum)?|up to|within)\s*£?\s*(\d{1,3})\b(?!\s*(?:cm|years?))/.exec(t);
+  return {min:span ? Number(span[1]) : null, max:max ? Number(max[1]) : null, cheapest:/\b(cheap(?:er|est)?|budget|affordable|inexpensive|lowest price|least expensive)\b/.test(t),
+    dearest:/\b(most expensive|dearest|priciest|highest price)\b/.test(t)};
 }
 export function matchBrief(text, items = catalogue()) {
   const all = items;
@@ -122,11 +126,11 @@ export function matchBrief(text, items = catalogue()) {
     brief = brief.replace(/\b(keep|keeping|mini|shorts|panels?|lengths?|zip|zips|attach|onto|only|extensions?|base)\b/g," ");
   }
   const price = priceIn(text);
-  const query = terms(brief).filter(w=>price.max===null || w!==String(price.max));
+  const query = terms(brief).filter(w=>price.max===null || (w!==String(price.max) && w!==String(price.min)));
   const types = zip ? [families[zip]] : query.filter(w => typeTokens.has(w));
   const shorts = !zip && query.includes("shorts");
   const hasDetail = query.some(w=>!typeTokens.has(w) && w!=="shorts");
-  const eligible = items.filter(item=>(price.max===null || item.price<=price.max) && (!group || item.group===group) && (!maker || item.maker===maker) &&
+  const eligible = items.filter(item=>(price.max===null || (item.price<=price.max && item.price>=(price.min || 0))) && (!group || item.group===group) && (!maker || item.maker===maker) &&
     (!shorts || (item.parts[0].kind==="shorts-base" && (item.parts.length===1 || item.parts[1]?.cut?.leg?.length==="knee"))) &&
     inStyle(item,style) && (!types.length || types.includes(familyOf(item))));
   const details = query.filter(w=>!typeTokens.has(w) && w!=="shorts");
@@ -170,10 +174,10 @@ export function matchBrief(text, items = catalogue()) {
     const turns = {};
     for (const r of ranked) { const k=r.score+"/"+familyOf(r.item); r.turn = turns[k] = (turns[k] || 0)+1; }
   }
-  ranked.sort((a,b)=>(price.cheapest ? a.item.price-b.item.price : 0) || b.score-a.score || (a.turn || 0)-(b.turn || 0));
+  ranked.sort((a,b)=>(price.cheapest ? a.item.price-b.item.price : price.dearest ? b.item.price-a.item.price : 0) || b.score-a.score || (a.turn || 0)-(b.turn || 0));
   const notes = [];
-  if (near.length && ranked.length) notes.push("No design is tagged “"+near.join(" ")+"”, so these are the closest in style.");
-  if (apart.length && ranked.length) notes.push("Nothing “"+apart.join(" ")+"” fits the rest of that, so these are the closest.");
+  if (near.length && ranked.length) notes.push("No design is tagged “"+near.map(saidAs).join(" ")+"”, so these are the closest in style.");
+  if (apart.length && ranked.length) notes.push("Nothing “"+apart.map(saidAs).join(" ")+"” fits the rest of that, so these are the closest.");
   if (query.includes("metallic")) notes.push("Ice ripstop gives a cool silver look. The supplier lists no metallic cloth.");
   if (query.includes("fringe")) notes.push("Fringe is a separate trim. It isn’t in the draft or the supplier catalogue.");
   if (query.includes("purple")) notes.push("Plum ponte is the closest purple in the supplier catalogue.");

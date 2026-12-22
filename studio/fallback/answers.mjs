@@ -15,6 +15,21 @@ export const ANSWERS = {
   help: "I can:\n\n- dress the figure: “add the long sleeves”, “make the skirt longer”, “I’d like trousers”\n- change cloth: “make the top emerald”, “a denim skirt”\n- find designs: “something for a wedding”, “gothic sleeves under £15”\n- put an outfit together: “dress me for a party”\n- set your size: “I’m a size 14” or “bust 96, waist 78, hips 104”\n- work out cloth and leftovers: “how much cloth do I need?”\n- go back: “undo”",
   how: "Each outfit starts with a top and a mini or shorts. Sleeves zip on at the armhole, skirt panels zip onto the mini and trouser legs zip onto the shorts, so one set makes many garments. Tell me what to change, or say “dress me for a party” to see it happen.",
   ai: "Not a full AI at the moment. Without a key, this site’s agents follow a small script that matches the words you type. The agents, the outfit, the cloth sums and The Remnant Room’s answers are all real. Add your own key in Your AI setups and an AI model will read your sentences and design new garments. Your key goes from your browser straight to the provider, never to SZUGAR.",
+  keys: "There is no key or secret here to give. Without a key I follow a fixed script, and a key you add stays in your own browser and goes only to its provider.",
+  language: "Without an AI key I can only read English. With your own key in Your AI setups, an AI model can read and answer in other languages.",
+  contact: "I can’t send messages, and there is no customer service here: SZUGAR is a fictional demo for the Open Agentic Web Challenge. I can help with the outfit, the size and the cloth. Say “help” to see how.",
+  where: "Only online. SZUGAR is a fictional demo for the Open Agentic Web Challenge, so there is no shop to visit, and nothing is sold or made.",
+  nudge: "Tell me what you would like to see, such as “make the top emerald”, “something for a party” or “I’m a size 14”. Say “help” for more.",
+  chat: "I’m only a small script, so I’m no good at chatting. I am good with clothes: try “surprise me” or “show me fairy tale pieces”.",
+  grumble: "Sorry about that. Without an AI key I only match words, so I miss things. Say “undo” to go back, “help” for what I can do, or add a key in Your AI setups for a real conversation.",
+  broken: "Sorry about that. Say “undo” to take back the last change, or “start again” for a plain outfit. If the figure doesn’t appear, reload the page: your outfit is kept in this tab.",
+  audience: "For anyone who wants a few pieces to do the work of a full wardrobe, and for people who sew. Sizes are UK 4 to 26 or made to measure, on a woman’s figure.",
+  paper: "A4 or US Letter. Print at 100% (actual size) and check the 5 cm test square before you tape the pages together. The Print at home button is under Make this look on the Create page.",
+  sale: "There are no sales or discounts: the prices are demo ones, and no real payment is taken. For the lowest, ask for “the cheapest tops” or “sleeves under £12”.",
+  time: "I don’t have a sewing time, so I won’t guess: it depends on who sews and on the pieces. Each piece is small, with straight seams, zips and buttons, and you can sew one at a time. Start with a test version in cheap cloth.",
+  popular: "There are no sales figures or reviews here, because nothing is really sold. I can sort by style, occasion, garment, maker or price instead. Try “show me party tops” or “the cheapest skirts”.",
+  fibre: "Every cloth is listed with its fibre. Wool crepe, oxblood crepe and silk crepe de chine come from animals. The cottons, velvet, denim, viscose, ponte jersey and nylon don’t. Cotton, wool and silk are natural fibres; nylon is synthetic, and ponte is viscose with nylon and elastane. No cloth is listed as organic: it is leftover stock from other makers.",
+  everyjoin: "Yes. Every piece uses the same zips and snaps, so sleeves zip onto any top with a sleeve zip, any skirt panel onto any mini, and any trouser legs onto any shorts, whoever made them.",
   privacy: "Your measurements, outfit and photos stay in this browser tab. The Remnant Room is asked only after you allow it, and it sees only the question. A key you add goes straight from your browser to its provider.",
   make: "SZUGAR doesn’t sew, sell or post finished clothes. You get the sewing pattern for your size and the exact cloth to buy, so you or a maker can sew it. Say “how much cloth do I need?” to start.",
   sew: "Each piece is a small garment of its own: straight seams, reversible zips and buttons, sewn as two layers so both sides look finished. Make a test version in cheap cloth first. Say “how much cloth do I need?” for the amounts.",
@@ -49,6 +64,42 @@ export const CARE = {
   "stretch-denim": "Machine wash 30°C inside out, low tumble.",
   "viscose-challis": "Hand wash cool or delicate cycle 30°C, do not tumble dry.",
   "wool-crepe": "Machine wash 30°C on the wool cycle, dry flat, press on a cloth.",
+};
+
+/** Plain meanings, for "what is a midi?". */
+export const MEANS = {
+  mini: "A mini is a short skirt that ends above the knee. Here it is also the base that longer skirt panels zip onto.",
+  midi: "A midi is a skirt that ends around mid-calf. Say “make it a midi” to see one.",
+  maxi: "A maxi is a skirt that reaches the ankle or the floor. Say “show me maxi skirts”.",
+  bodice: "A bodice is the pattern maker’s word for the part of a garment that covers the upper body: here, the top.",
+  "a-line": "An A-line skirt is fitted at the waist and widens gently to the hem, like a letter A. The midi here has that shape.",
+  pencil: "A pencil skirt is narrow and straight, usually to the knee. Say “show me pencil skirts”.",
+  circle: "A circle skirt is cut from a full circle of cloth, so it swings and flares. Say “show me circle skirts”.",
+  culottes: "Culottes are wide, cropped trousers that look like a skirt. Say “show me culottes”.",
+  palazzo: "Palazzos are very wide, long trousers. Say “show me palazzos”.",
+  bishop: "A bishop sleeve is long and full, gathered into the wrist. Say “show me bishop sleeves”.",
+  bell: "A bell sleeve is narrow at the top and flares towards the hem. Say “add the bell sleeves”.",
+  puff: "A puff sleeve is gathered at the shoulder and the hem, so it is round and full. Say “show me puff sleeves”.",
+  boat: "A boat neck is wide and shallow, running from shoulder to shoulder. Say “show me boat neck tops”.",
+  square: "A square neck has straight edges and corners. Say “show me square neck tops”.",
+  "v-neck": "A V-neck comes to a point at the front. Say “show me v-neck tops”.",
+  stand: "A stand collar stands up around the neck without folding over. Say “show me high neck tops”.",
+  crepe: "Crepe is a cloth with a fine, pebbly surface and no shine. The set here is made in wool crepe.",
+  ponte: "Ponte roma is a firm, stretchy jersey that keeps its shape. Say “make the skirt ponte”.",
+  ripstop: "Ripstop is a light nylon woven with a small grid that stops tears from spreading.",
+  challis: "Challis is a light, soft cloth that flows. The Remnant Room has it in viscose.",
+  poplin: "Poplin is a smooth, crisp cotton, the usual shirt cloth. Say “make the top poplin”.",
+  chambray: "Chambray is a light cotton with the look of denim. Say “make the top chambray”.",
+  deadstock: "Deadstock is cloth left over at a mill or a workshop. The Remnant Room sells it, so nothing new has to be woven.",
+  toile: "A toile is a test version sewn in cheap cloth, to check the fit before you cut the real one.",
+  offcut: "Offcuts are the pieces of cloth left after cutting a pattern. Ask “what can I make from the leftovers?”.",
+  band: "A fit band covers two UK sizes and adjusts over about 10 cm, from A (UK 4 to 6) to F (UK 24 to 26). Say “I’m a size 14” to use yours.",
+};
+
+/** The weight of each cloth in g/m², from the same catalogue. */
+export const WEIGHT = {
+  "caramel-cotton": 150, "cotton-chambray": 140, "cotton-drill": 260, "cotton-poplin": 115, "cotton-velvet": 280, "cupro-lining": 75, "ember-twill": 230, "nylon-ripstop": 95,
+  "oxblood-crepe": 240, "ponte-roma": 300, "rigid-denim": 340, "silk-crepe-de-chine": 75, "stretch-denim": 300, "viscose-challis": 130, "wool-crepe": 240,
 };
 
 /** A plain "we don't make that", with what there is instead. `offer` runs if the visitor says yes. */

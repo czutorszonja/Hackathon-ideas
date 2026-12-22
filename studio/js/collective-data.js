@@ -3,7 +3,7 @@
 import { editions } from "./editions.js";
 
 const designer = {
-  Pipacs: "Partner designer", Kavics: "Partner designer", "SZUGAR": "In-house",
+  "Nocturne Lane": "Partner designer", "Plain Meridian": "Partner designer", "SZUGAR": "In-house",
   "Mira Varga": "Independent", "Juno Lin": "Independent",
 };
 const sleeve = (profile, length = "wrist") => [{ kind: "sleeve", cut: { sleeve: { length, profile } } }];
@@ -13,9 +13,9 @@ const skirt = (length, silhouette, {shape={},drape,...detail}={}) => [
 ];
 const trousers = [{kind:"shorts-base", cut:{}}, {kind:"trouser-leg", cut:{leg:{ length:"ankle", silhouette:"wide" }}}];
 const entries = [
-  ["vesper", "Vesper sleeves", "Pipacs", 12, sleeve("bishop"), "ponte-roma/plum",
+  ["vesper", "Vesper sleeves", "Nocturne Lane", 12, sleeve("bishop"), "ponte-roma/plum",
     "Full bishop sleeves gather at the wrist. Try them on a sharp, high-neck top.", "baroque gothic purple bishop gathered romantic historical cosplay dramatic victorian 1800s"],
-  ["axis", "Axis high neck", "Kavics", 18, bodice("stand"), "nylon-ripstop/graphite",
+  ["axis", "Axis high neck", "Plain Meridian", 18, bodice("stand"), "nylon-ripstop/graphite",
     "Wear the stand collar with bare arms or add a dramatic sleeve.", "modern graphite metallic look high neck minimal technical futuristic structured"],
   ["opera", "Opera maxi", "Mira Varga", 24, skirt("maxi","a-line",{
     drape:"fluid",shape:{folds:"smooth",extraCm:6},asym:{side:"right",hemCm:7},slits:[{at:"left-front",heightCm:50}]
@@ -23,9 +23,9 @@ const entries = [
     "A slanted hem and a slit over the left leg. Unzip the ankle-skimming flare to reveal a mini.", "baroque gothic victorian historical 1800s velvet romantic red flared maxi evening cosplay slit asymmetric"],
   ["noir", "Noir square neck", "SZUGAR", 16, bodice("square"), "silk-crepe-de-chine/black",
     "The open square neckline leaves space for a choker. Wear it alone or add sleeves.", "gothic romantic modern square neck evening black silk blouse fitted vintage"],
-  ["aria", "Aria bell sleeves", "Pipacs", 14, sleeve("bell"), "silk-crepe-de-chine/ivory",
+  ["aria", "Aria bell sleeves", "Nocturne Lane", 14, sleeve("bell"), "silk-crepe-de-chine/ivory",
     "Cut narrow at the upper arm, then flared towards the wrist. A fluid finish in ivory silk.", "baroque dramatic vintage ivory wedding bridal silk flared bell medieval historical cosplay 1800s"],
-  ["halo", "Halo wide legs", "Kavics", 22, trousers, "nylon-ripstop/ice",
+  ["halo", "Halo wide legs", "Plain Meridian", 22, trousers, "nylon-ripstop/ice",
     "Cool blue wide trousers in two parts. Unzip the legs to wear the shorts on their own.", "modern silver metallic look ice blue wide futuristic streetwear technical trousers"],
   ["ink-line", "Inkwell pencil skirt", "Juno Lin", 15, skirt("knee","straight"), "rigid-denim/indigo",
     "Two indigo panels make a knee-length column with a horizontal join above the knee.", "denim indigo modern minimal blue pencil streetwear tailored knee straight"],

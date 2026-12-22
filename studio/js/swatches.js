@@ -14,7 +14,7 @@ export const cloth = key => fabrics.find(f => f.key===key);
 
 const aliases = {
   black:["ink","black"], purple:["plum"], violet:["plum"], burgundy:["garnet","oxblood"],
-  red:["signal","garnet","oxblood"], green:["emerald","sage","bottle-green"], pink:["hot-pink","blush","dusty-rose"],
+  red:["signal","cherry","garnet","oxblood"], green:["emerald","sage","bottle-green"], pink:["hot-pink","blush","dusty-rose"],
   yellow:["lemon","mustard"], orange:["tangerine","ember","rust"], cream:["ivory","ecru","pearl"],
   gray:["grey","grey-marl"], grey:["grey","grey-marl"], blue:["sky","indigo","navy"], brown:["espresso","camel","caramel"]
 };
