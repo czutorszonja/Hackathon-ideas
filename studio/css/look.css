@@ -15,9 +15,21 @@
 }
 body { background: var(--ground); color: var(--ink); }
 
-/* the header */
-.masthead { height: var(--bar); background: var(--bar-ground); border-bottom: 1px solid var(--bar-line); }
-.masthead-inner { width: 100%; height: 100%; min-height: 0; max-width: max(var(--sheet), 960px); padding-block: 0; padding-inline: 3.1% 5.25%; }
+/* the header: the same on index.html, ai.html and the collection pages */
+.masthead { position: sticky; top: 0; z-index: 10; height: var(--bar); background: var(--bar-ground); border-bottom: 1px solid var(--bar-line); }
+.masthead-inner {
+  display: flex; align-items: center; justify-content: flex-start; gap: 24px; box-sizing: border-box; margin-inline: auto;
+  width: 100%; height: 100%; min-height: 0; max-width: max(var(--sheet), 960px); padding-block: 0; padding-inline: 3.1% 5.25%;
+}
+.masthead .brand { display: inline-flex; align-items: center; gap: 12px; min-height: 44px; color: var(--ink); text-decoration: none; }
+.masthead .site-nav { margin-inline-start: auto; }
+.masthead .nav-links { display: flex; gap: 4px; list-style: none; margin: 0; padding: 0; }
+.masthead .nav-links a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; text-decoration: none; white-space: nowrap; }
+.masthead .nav-links a[aria-current="page"] { box-shadow: inset 0 -2px 0 var(--ink); }
+.masthead-end { display: flex; align-items: center; gap: 8px; }
+.page-menu { display: none; position: relative; }
+.page-menu > summary { display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; font-weight: 500; cursor: pointer; list-style: none; }
+.page-menu > summary::-webkit-details-marker { display: none; }
 .masthead .wordmark { height: auto; width: clamp(100px, min(11.2vw, 17.5svh), 200px); padding: 0; background: transparent; }
 .masthead .brand-sub { color: var(--ink-2); }
 .masthead :is(.brand-sub, .nav-links a, .ask-btn) { font-size: clamp(0.94rem, 1.17vw, 1.31rem); font-weight: 600; }
@@ -44,6 +56,14 @@ body { background: var(--ground); color: var(--ink); }
   .masthead .wordmark { width: clamp(68px, 24vw, 105px); }
   .masthead .btn.small { font-size: clamp(0.8rem, 3.55vw, 1rem); padding: 0 0.72em; min-height: 44px; }
   .masthead .nav-menu { color: var(--ink); background: transparent; border: 0; }
+  .masthead-inner { gap: 10px; }
+  .masthead-end { margin-inline-start: auto; gap: 6px; }
+  .masthead .nav-links { flex-direction: column; gap: 2px; }
+  .masthead .nav-links a { min-height: 48px; color: var(--ink); }
+  .masthead .nav-links a[aria-current="page"] { box-shadow: inset 3px 0 0 var(--ink); }
+  .page-menu { display: block; }
+  body:has(.page-menu) .site-nav { display: none; }
+  .page-menu nav { position: absolute; right: 0; top: calc(100% + 4px); min-width: 220px; padding: 8px; background: var(--surface-2); border: 1px solid var(--bar-line); box-shadow: 0 14px 34px -14px #34190466; }
 }
 @media (max-width: 359px) {
   .masthead-inner { gap: 4px; padding-inline: 3.4%; }
@@ -61,8 +81,9 @@ body { background: var(--ground); color: var(--ink); }
 .how .frame-n { color: #952316; font: 600 1.6rem/1 hand, cursive; }
 .how .frame-h { font-weight: 600; }
 .how img, .how .frame-pair { border-radius: 0; }
-.btn, .how .btn.primary { border-radius: 0; }
+.btn, .how .btn.primary, #assistant .ux-sheet-close, #assistant .ux-sheet-close button { border-radius: 0; }
 .btn.primary { background: var(--ink); border-color: var(--ink); color: var(--on-ink); }
 .btn.primary:hover, .how .btn.primary:hover { background: #61242c; border-color: #61242c; color: var(--on-ink); }
 .look-card .lc-name { font-size: clamp(1.6rem, 2.2vw, 2.2rem); }
-.footer { background: var(--bar-ground); border-top: 1px solid var(--bar-line); }
+.ed-page img, .ed-card-img { border-radius: 0; }
+.ed-foot, .footer { background: var(--bar-ground); border-top: 1px solid var(--bar-line); }

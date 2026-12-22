@@ -285,11 +285,15 @@ export class PageView {
     try {
       const u = new URL(location.href);
       u.searchParams.delete("brief");
-      if (!u.hash || u.hash === "#") u.hash = "create";
+      if (!u.hash || ["#", "#create"].includes(u.hash)) u.hash = "by-hand";
       history.replaceState(history.state, "", u.pathname + u.search + u.hash);
     } catch { /* the address stays as it was */ }
+    this.openDock();
     return true;
   }
+
+  /** The creator (a description, photos) waits closed under By hand until it is asked for. */
+  openDock() { const more = $("#dock-more"); if (more) more.open = true; }
 
   /**
    * ?look=<id> (the collection pages link with it): that ready-made look goes on the figure and the
@@ -1477,6 +1481,7 @@ export class PageView {
     if (typeof this.page.assemble === "function") this.page.assemble({ do: "save" });
     if (typeof this.page.leaveSample === "function") this.page.leaveSample();
     else if (this.page.sample && this.page.sample.active) this.page.sample = { ...this.page.sample, active: false };
+    this.openDock();
     this.dock.startOwn();
     this.render();
   }

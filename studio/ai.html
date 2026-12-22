@@ -20,18 +20,42 @@
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
-  <header class="ai-bar">
-    <div class="wrap ai-bar-in">
-      <a class="ai-brand" href="./"><img src="brand/szugar-wordmark.svg" alt="SZUGAR" width="1400" height="509"><span>Studio</span></a>
-      <a class="btn ghost small" href="./#create">Back to the studio</a>
+  <header class="masthead">
+    <div class="masthead-inner">
+      <a class="brand" href="./">
+        <img class="wordmark" src="brand/szugar-wordmark.svg" alt="SZUGAR" width="1400" height="509">
+        <span class="brand-sub">Studio</span>
+      </a>
+      <nav class="site-nav" aria-label="Studio">
+        <ul class="nav-links">
+          <li><a href="./#create">Create</a></li>
+          <li><a href="./#market">Marketplace</a></li>
+          <li><a href="./#how">How it works</a></li>
+          <li><a href="./ai.html" aria-current="page">AI setup</a></li>
+        </ul>
+      </nav>
+      <div class="masthead-end">
+        <details class="page-menu">
+          <summary>Menu</summary>
+          <nav aria-label="Studio, menu">
+            <ul class="nav-links">
+              <li><a href="./#create">Create</a></li>
+              <li><a href="./#market">Marketplace</a></li>
+              <li><a href="./#how">How it works</a></li>
+              <li><a href="./ai.html" aria-current="page">AI setup</a></li>
+            </ul>
+          </nav>
+        </details>
+        <a class="btn small ask-btn" href="./#assistant"><span>Ask<span class="ask-more"> the studio</span></span></a>
+      </div>
     </div>
   </header>
 
   <main id="main" class="wrap ai-page">
     <h1>Your AI setups</h1>
-    <p class="ai-lead">Choose a model to use in the fitting room or in full-page chat. You can switch between saved setups from the chat.</p>
+    <p class="ai-lead">Choose the AI model that runs the agents. You can switch between saved setups from the chat.</p>
     <div class="ai-routes">
-      <a class="btn primary" href="./#assistant">Open live fitting</a>
+      <a class="btn primary" href="./#create">Open the studio</a>
       <a class="ai-focus" href="./#chat">Full-page chat <span aria-hidden="true">↗</span></a>
     </div>
     <p class="ai-privacy">Keys are kept in this browser only, on this device. They go from your browser straight to the provider you choose, never to SZUGAR or The Remnant Room. Delete a saved setup here to remove it from the list.</p>
