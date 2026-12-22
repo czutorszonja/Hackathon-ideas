@@ -122,6 +122,7 @@ export class Director {
     this.last = "stylist";
     this.changed = 0;
     this.log = []; // the latest lines, newest first
+    this.ending = ""; // the turn's last line, while a job is still being shown
   }
 
   /** Put a robot to a job: {who, act, line?, holdMs?}. */
@@ -216,13 +217,15 @@ export class Director {
     }
     if (kind === "run" && phase === "start") {
       this.thinking = "stylist";
+      this.ending = "";
       this.say("The assistant reads your message.");
       return;
     }
     if (kind === "run" && phase === "end") {
       this.thinking = null;
       for (const c of [...this.calls.values()]) this.hangUp(c.a, c.b);
-      this.say(ev.status === "error" ? "Something went wrong; the chat says what." : "Done. The agents wait for your next message.");
+      // said once the last job has been shown (tick), so the words and the robots agree
+      this.ending = ev.status === "error" ? "Something went wrong; the chat says what." : "Done. The agents wait for your next message.";
     }
   }
 
@@ -256,6 +259,7 @@ export class Director {
       else if (r.x > r.tx) r.x = Math.max(r.tx, r.x - step);
     }
     for (const [k, c] of this.calls) if (t > c.until) this.calls.delete(k);
+    if (this.ending && !this.busy()) { this.say(this.ending); this.ending = ""; }
   }
 
   /** The agents and what each does now: [{who, name, doing, busy}]. */

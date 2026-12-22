@@ -75,11 +75,11 @@ test("a live turn: the tin-can line rings, the robots work, then hang up", () =>
   d.onTrace({ phase: "end", kind: "run", id: "r", status: "ok" });
   assert.equal(d.calls.size, 0);
   assert.equal(d.thinking, null);
-  assert.match(d.line, /^Done/);
   assert.ok(d.log.length >= 4 && d.log.length <= 12, "a short log of what happened");
   // jobs end after their time, and the robots walk back
   c.add(5000);
   for (let i = 0; i < 30; i++) d.tick(160);
+  assert.match(d.line, /^Done/, "said once the last job has been shown");
   for (const r of Object.values(d.robots)) { assert.equal(r.act, "idle"); assert.equal(r.x, r.tx); }
 });
 
