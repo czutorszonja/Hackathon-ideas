@@ -463,7 +463,7 @@
 :root[data-fitting] #assistant .workshop__who li:nth-child(2) b { color: #324a6e; }
 :root[data-fitting] #assistant .workshop__who li:nth-child(3) b { color: #834419; }
 @media (min-width: 1024px) {
-  :root[data-fitting] #assistant.ux-sheet[data-open] { top: clamp(54px, 6.8vw, 108px); }
+  :root[data-fitting] #assistant.ux-sheet[data-open] { top: var(--fit-edge); }
   :root[data-fitting] #assistant.ux-sheet[data-open][data-workshop="wide"] { width: min(880px, 69vw); }
 }
 @media (max-width: 1023px), (max-height: 779px) {
@@ -523,4 +523,59 @@
   :root[data-fitting] #assistant.ux-sheet[data-open] #workshop .workshop__line { font-size: 0.77rem; }
   :root[data-fitting] #assistant.ux-sheet[data-open] #agent-app .ns-msgs { min-height: 60px; }
   :root[data-fitting] #assistant.ux-sheet[data-open] #agent-app .ns-inputbar { padding-block: 3px 6px; }
+}
+
+/* One screen for each section (22 Dec 2026). From tablets up, the artwork follows the height of the window as well as
+   its width, so the opening, the story, the makers and each list below are seen whole. --em is one grid unit of the
+   artwork: 62.5 of them are the opening's height. The sheet may be a little wider than the original artwork (118 units
+   to 100), which the paper takes without looking stretched. */
+@media (min-width: 761px) {
+  :root[data-current-view="home"] {
+    --em: min(1vw, 26px, max(1.6svh, 10.4px)); --sheet: calc(118 * var(--em));
+    --bar: clamp(54px, min(6.8vw, 10.5svh), 108px); --screen: calc(100svh - var(--bar));
+  }
+  #home :is(.paper-hero, .paper-story, .paper-makers) { font-size: var(--em); max-width: var(--sheet); }
+  #home .paper-table { left: calc(23.2% - 22em); }
+  #home .print { left: 54.35%; }
+  #home .paper-hero .print { width: 45em; }
+  #home .paper-hero #hero-h { max-width: 6.3em; }
+  #home .paper-hero .home-line { max-width: 21em; }
+  #home :is(.paper-story, .paper-makers) { min-height: min(var(--screen), 60em); }
+  #home :is(.paper-story, .paper-makers, .home-agents, .home-pieces, .home-how) { scroll-margin-top: calc(var(--bar) - 1px); }
+  #home .animated { width: clamp(47em, 52%, 58em); }
+}
+@media (min-width: 820px) {
+  :root[data-current-view="home"] { scroll-padding-top: 0; }
+  :root[data-current-view="home"] .masthead { height: var(--bar); margin-bottom: calc(-1 * var(--bar)); }
+  :root[data-current-view="home"] .masthead-inner { max-width: var(--sheet); }
+  :root[data-current-view="home"] .masthead .wordmark { width: clamp(100px, min(11.2vw, 17.5svh), 200px); }
+  #home { --z: 1; }
+  #home :is(.home-agents, .home-pieces, .home-how) {
+    display: grid; align-content: center; box-sizing: border-box; zoom: var(--z); min-height: calc(var(--screen) / var(--z));
+    padding-block: clamp(14px, 4svh, 56px);
+  }
+}
+/* Lists grow with a big monitor, so they fill the screen like the artwork does. */
+@media (min-width: 1700px) and (min-height: 1000px) { #home { --z: 1.15; } }
+@media (min-width: 2100px) and (min-height: 1150px) { #home { --z: 1.35; } }
+@media (min-width: 2700px) and (min-height: 1500px) { #home { --z: 1.7; } }
+/* A laptop's window: the lists close up a little so that each still fits. */
+@media (min-width: 1000px) and (max-height: 880px) {
+  #home .home-head h2, #home .home-how-head h2 { font-size: clamp(2.1rem, 7.4svh, 4rem); }
+  #home .home-head { margin-bottom: 0.6rem; }
+  #home .agent-steps { gap: 0.9rem 2rem; }
+  #home .agent-steps li { gap: 0.2rem; padding-top: 0.7rem; }
+  #home .agent-note { margin-top: 0.8rem; }
+  #home .agents-actions { margin-top: 0.9rem; }
+  #home .flat { gap: 0.9rem 1rem; }
+  #home .flat-piece img { width: auto; max-width: 100%; height: clamp(76px, 13.5svh, 122px); margin: 0 auto 0.2rem; }
+  #home .flat-piece .flat-name { font-size: 1.4rem; }
+}
+/* How it works: on a wide window its five steps stand in one row under the heading. */
+@media (min-width: 1280px) {
+  .view-how .how, :root[data-current-view="how"] :is(.masthead-inner, .footer-inner) { width: min(1760px, 100% - 64px, 190svh); max-width: none; }
+  .view-how .how { gap: clamp(14px, 3svh, 32px); padding-block: clamp(18px, 4svh, 56px); }
+  .view-how .frames-how { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--space-4); }
+  .view-how .frames-how .frame-h { font-size: var(--fs-body); }
+  .view-how .frames-how figcaption p { font-size: var(--fs-small); }
 }

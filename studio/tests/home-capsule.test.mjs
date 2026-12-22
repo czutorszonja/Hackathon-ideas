@@ -50,7 +50,7 @@ const BANNED = /(^|[^a-z])lode([^a-z]|$)|clasp|\bwraps?\b|\borbit\b/i;
 
 test('the headline and its sub-line (BUILD-CAPSULE §1.1)', () => {
   assert.equal(C.HEADLINE, '12 pieces. 47 garments.');
-  assert.match(HOME, new RegExp(`<h1 id="hero-h" data-view-heading>${C.HEADLINE.replace(/\./g, '\\.')}</h1>`));
+  assert.match(HOME, new RegExp(`<h1 id="hero-h" data-view-heading>${C.HEADLINE.replace(/\./g, '\\.').replace('47 ', '47&nbsp;')}</h1>`), 'the two halves each stay on one line');
   // since 20 Dec 2026 the home's sub-line says what the agents do; the §1.1 line leads the collection page
   assert.match(HOME, /<p class="home-eyebrow">An open agentic website<\/p>/);
   assert.ok(HOME.includes('<p class="home-line">Ask the studio to design a look or <a href="#market" class="mk-home">browse the collective</a>'));

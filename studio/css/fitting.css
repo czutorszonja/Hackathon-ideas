@@ -1,6 +1,6 @@
 /* One fitting, two ways of talking to the studio. The stage stays in the same document. */
 :root[data-fitting] {
-  --fit-edge: clamp(54px, 6.8vw, 108px);
+  --fit-edge: clamp(54px, min(6.8vw, 10.5svh), 108px);
   --ask-width: 400px;
   --fitting-ink: #351e14;
   --wine: #682232;

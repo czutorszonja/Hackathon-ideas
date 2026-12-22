@@ -142,7 +142,7 @@ test("the home follows BUILD-CAPSULE §4 C3A, led by the agents (20 Dec 2026): t
   assert.doesNotMatch(html, /src="js\/app\.js"/, "js/app.js is imported by js/views.js, not loaded by the page");
   assert.doesNotMatch(html, /editorial\.(js|css)|id="chapters"|data-editorial/, "no editorial chapters");
   assert.match(html, /<script type="module" src="js\/views\.js"><\/script>/);
-  assert.match(html, /<h1 id="hero-h" data-view-heading>12 pieces\. 47 garments\.<\/h1>/);
+  assert.match(html, /<h1 id="hero-h" data-view-heading>12 pieces\. 47&nbsp;garments\.<\/h1>/);
   // the home leads with the agentic idea: a label over the H1, a sentence on what the assistant does
   assert.match(html, /<p class="home-eyebrow">An open agentic website<\/p>\s*<h1 id="hero-h"/);
   assert.match(html, /<p class="home-line">Build your clothes by asking\. The assistant runs in your browser on the AI model and key you choose\. [^<]*asks a second agentic site for fabric\.<\/p>/);
