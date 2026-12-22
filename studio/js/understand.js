@@ -797,7 +797,7 @@ const SHAPES = { tall: "maxi trousers", middle: "relaxed tops", skim: "flared sk
 export const shapeQuery = (s) => (s.kind ? `${SHAPES[s.want].split(" ")[0]} ${{ sleeve: "sleeves", bodice: "tops", skirt: "skirts", legs: "trousers" }[s.kind]}` : SHAPES[s.want]);
 
 export function talkSoFar(messages = []) {
-  const talk = { kind: null, browse: null, page: 0, list: false, offer: null, noted: false, turns: 0, last: null, theme: null, step: null, avoid: { colours: [], fabrics: [], tones: [], kinds: [] }, whole: false };
+  const talk = { kind: null, browse: null, page: 0, list: false, offer: null, noted: false, turns: 0, last: null, theme: null, step: null, tried: null, avoid: { colours: [], fabrics: [], tones: [], kinds: [] }, whole: false };
   let said = null;
   for (const m of messages) {
     if (m.role === "user") { said = m.text; talk.turns += 1; continue; }
@@ -814,6 +814,8 @@ export function talkSoFar(messages = []) {
       const f = s.do !== "avoid" && (s.fabric || (s.cloths && s.cloths.fabric));
       if (f && f.ids) talk.avoid.fabrics = talk.avoid.fabrics.filter((id) => !f.ids.includes(id));
     }
+    const tried = /\bI fitted (.+?) by /.exec(m.text);
+    if (tried || /look for that|start again/i.test(m.text)) talk.tried = tried ? tried[1] : null;
     talk.list = /^From the collective|\n1 · |Pick (?:one|a piece)\b.*try/m.test(m.text) || Boolean(talk.list && end && end.do === "listed");
     if (end) {
       talk.last = end.do;
@@ -827,6 +829,8 @@ export function talkSoFar(messages = []) {
       if (shown) { talk.browse = shown; talk.page = 1; talk.last = "browse"; }
       if (end.do === "longer" && talk.list) { talk.browse = "maxi skirt panels"; talk.page = 1; }
       if (end.do === "outfit") talk.theme = end.theme || null;
+      const less = end.do === "cheaper" && /(tops|sleeves|skirts|trousers) (in the same style )?costs? less than .+? \(£(\d+)\)/i.exec(m.text);
+      if (less) { talk.browse = `${less[2] ? `${themeWords(talk.browse || "").join(" ")} ` : ""}${less[1].toLowerCase()} under £${less[3] - 1} cheapest`; talk.page = 1; talk.last = "browse"; }
       // after a whole look, "in lilac" is said of all of it
       if (["outfit", "dress", "match", "palette", "mood"].includes(end.do)) talk.whole = true;
       else if (["fit", "wear", "plain", "colour", "shade", "reverse", "restart", "open", "preset"].includes(end.do)) talk.whole = (end.kinds || []).includes("all") || (talk.whole && (end.kinds || []).includes("last"));
@@ -880,13 +884,16 @@ function followUp(t, talk) {
   // the way back
   if (/^(?:(?:can|could) (?:we|you|i) )?(?:go|change it|put it|take it|switch|turn it)? ?back to (?:the |my )?(?:first|original|old|previous|other|last|earlier|second|one|ones)(?: (?:colour|look|outfit|cloth|fabric|version|dress|sleeves|top|skirt|trousers|before))?(?: ones?)?(?: before)?$/.test(s)) return [{ do: "undo", back: true }];
   if (/^(?:go )?(?:back|(?:the )?previous(?: (?:ones?|three|page))?|last page)$/.test(s) && talk.last === "browse" && talk.page > 1) return [{ do: "browse", query: talk.browse, page: talk.page - 1 }];
+  // too expensive: of the piece just tried on, others of its kind that cost less; of a list, the same list by price
+  const dearer = (kind) => made && !talk.list ? [{ do: "cheaper", kind }] : /\bcheap/.test(talk.browse || "") ? [{ do: "answer", about: "sale" }] : [{ do: "browse", query: `${talk.browse || ""} cheaper`.trim(), page: 1, price: true }];
+  if (/^(?:(?:show me |do you have |have you got |is there |are there |got |i (?:want|need|'d like) |can i (?:see|have) )?(?:something |anything |any |some |one |a )?(?:a bit |a little |much )?cheaper(?: ones?| options?| alternatives?| version)?|(?:something |anything )?(?:less expensive|that costs less|for less))(?: than (?:that|this|it))?$/.test(s) && (made || /\bcheap/.test(talk.browse || "")) && !(made && talk.list)) return dearer(null);
   // "too dark", "the skirt is too long"
   if ((m = /^(?:(?:it|that|this|they|these|the \w+)(?:'s|'re| is| are| looks?)? |way |much |a bit |a little |far |still |just )*too (dark|light|pale|long|short|expensive|dear|pricey|fancy|much|formal|dressy|casual|revealing|sexy)(?: for me)?$/.exec(s))) {
     const kind = kindsIn(t).filter((k) => k !== "all")[0] || null;
     const seen = !made && talk.list && talk.browse;
     if (/dark|light|pale/.test(m[1])) return seen ? [{ do: "avoid", colours: [], fabrics: [], kind: null, tones: [m[1] === "dark" ? "dark" : "light"], words: [m[1] === "dark" ? "dark colours" : "pale colours"], again: talk.browse, page: talk.page }] : [{ do: "shade", dir: m[1] === "dark" ? "lighter" : "darker", kind: kind || (["colour", "fit", "wear", "shade"].includes(talk.last) && talk.kind) || "all", fitted: talk.last === "fit" }];
     if (/long|short/.test(m[1])) return kind || talk.kind ? understand(`make the ${KIND_WORD[kind || talk.kind]} ${m[1] === "long" ? "shorter" : "longer"}`, talk) : [{ do: m[1] === "long" ? "shorter" : "longer", kind: null }];
-    if (/expensive|dear|pricey/.test(m[1])) return [{ do: "browse", query: `${talk.browse || ""} cheaper`.trim(), page: 1, price: true }];
+    if (/expensive|dear|pricey/.test(m[1])) return made && !talk.list && talk.last === "colour" && !kind ? understand("which is the cheapest fabric", talk) : dearer(kind);
     const calmer = /casual/.test(m[1]) ? "elegant" : /revealing|sexy/.test(m[1]) ? "modest" : "casual";
     return talk.last === "outfit" ? [{ do: "outfit", theme: calmer }] : [{ do: "browse", query: `${calmer} ${kind || talk.kind ? KIND_WORD[kind || talk.kind] : ""}`.trim(), page: 1, garment: true }];
   }

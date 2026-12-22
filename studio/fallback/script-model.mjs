@@ -614,6 +614,26 @@ function* front(steps, talk, text, buttons = false) {
       const by = (id && (pieces.find((p) => p.id === id) || {}).maker) || makerIn((talk.step && talk.step.query) || "");
       return by ? yield* search({ query: `by ${by}`, page: 1, lead: `More by ${by}.` }) : "Whose? Try a design on first, or name a maker, such as “show me designs by Orlaine”.";
     },
+    /** "Too expensive": others of the same kind for less than the design just tried on. */
+    * cheaper(s) {
+      yield* read();
+      const WORD = { sleeve: "sleeves", bodice: "tops", skirt: "skirts", legs: "trousers" };
+      const familyOf = (p) => Object.keys(WORD).find((k) => KINDS[k].includes(((p.parts || [])[0] || {}).kind));
+      const ids = [...new Set(modules().map((m) => (/^mk-(.+)-\d+$/.exec(m.uid || "") || [])[1]).filter(Boolean))];
+      const on = ids.map((id) => pieces.find((p) => p.id === id)).filter((p) => p && (!s.kind || familyOf(p) === s.kind));
+      const piece = on.find((p) => p.name === talk.tried) || on.sort((a, b) => b.price - a.price)[0];
+      const base = modules().find((m) => isBase(m.kind));
+      if (!piece) return yield* search({ query: `${WORD[s.kind || talk.kind] || (base && base.kind === "shorts-base" ? "trousers" : "skirts")} cheapest`, page: 1 });
+      const word = WORD[familyOf(piece)];
+      const query = `${word} under £${piece.price - 1} cheapest`;
+      const less = matchBrief(query, pieces).ranked;
+      if (!less.length) return `${piece.name} is already the lowest-priced here among ${word}, at £${piece.price} for the pattern. The cloth costs more than the pattern: ask “which is the cheapest fabric?”.`;
+      const style = talkThemes(talk.browse || "").join(" ");
+      const same = style && matchBrief(`${style} ${query}`, pieces);
+      const kept = Boolean(same && same.ranked.length && !same.note && !(same.missed || []).length);
+      const one = (kept ? same.ranked : less).length === 1;
+      return yield* search({ query: kept ? `${style} ${query}` : query, page: 1, lead: `${one ? "One of the" : "These"} ${word} ${kept ? "in the same style " : ""}cost${one ? "s" : ""} less than ${piece.name} (£${piece.price}).` });
+    },
     * sizenow() {
       yield* read();
       const m = w.state.measurements || {};

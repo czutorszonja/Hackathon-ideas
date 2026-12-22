@@ -225,6 +225,21 @@ test("matching pieces come in the cloth that is on", async () => {
   assert.equal(new Set([...chat.wearing().matchAll(/[a-z-]+\/[a-z-]+/g)].map((m) => m[0])).size, 1, chat.wearing());
 });
 
+test("too expensive offers the same kind of piece for less", async () => {
+  const chat = new NoKeyChat();
+  await chat.say("show me gothic skirts");
+  await chat.say("the first one");
+  const { reply, options } = await chat.say("too expensive");
+  assert.match(reply, /^These skirts in the same style cost less than Opera maxi \(£24\)/);
+  assert.deepEqual(options, ["Riot mini", "Absinthe column skirt"]);
+  assert.match((await chat.say("the first one")).reply, /^I fitted Riot mini/);
+  assert.match((await chat.say("anything cheaper")).reply, /skirts? .*costs? less than Riot mini/);
+  const look = new NoKeyChat();
+  await look.say("a wedding dress");
+  assert.match((await look.say("the sleeves are too expensive")).reply, /^These sleeves .*cost less than Aria bell sleeves/);
+  assert.match((await look.say("show me more")).reply, /more of|list from the start/);
+});
+
 test("a conversation is followed from one message to the next", async () => {
   const talkThrough = async (...said) => { const chat = new NoKeyChat(); let last; for (const s of said) last = await chat.say(s); return { chat, ...last }; };
   const titles = (options) => options.map((o) => o.title || o);
