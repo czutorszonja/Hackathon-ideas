@@ -54,7 +54,7 @@ const shown = (page) => page.evaluate(() => ({
   search: location.search,
   visible: [...document.querySelectorAll("main [data-view]")].filter((v) => !v.hidden).map((v) => v.dataset.view),
   panels: [...document.querySelectorAll(".ws-panel")].filter((p) => !p.hidden).map((p) => p.id),
-  current: [...document.querySelectorAll("[aria-current=page]")].map((a) => a.getAttribute("href")),
+  current: [...document.querySelectorAll(".site-nav [aria-current=page]")].map((a) => a.getAttribute("href")),
   title: document.title,
 }));
 const activeId = (page) => page.evaluate(() => document.activeElement && (document.activeElement.id || document.activeElement.textContent.trim().slice(0, 40)));
@@ -140,17 +140,17 @@ test("Back from Create returns home; the home's call to action, Try the sample, 
   s = await shown(page);
   assert.deepEqual(s.current, ["#how"]);
   assert.equal(s.title, "How it works · SZUGAR Studio");
-  // Create from the header: its heading has focus
+  // Create from the header: the chat is ready to type in
   await page.click('.site-nav a[href="#create"]');
   await page.waitForFunction(() => document.documentElement.dataset.currentView === "create");
-  assert.equal(await activeId(page), "preview-h");
+  assert.equal(await activeId(page), "ns-input");
   assert.deepEqual(errors, []);
   await context.close();
 });
 
-test("a panel: focus to its heading, Back to the look returns to #create with the same look, Esc closes, focus returns", { skip }, async () => {
+test("a panel: focus to its heading, Back to the look returns to #by-hand with the same look, Esc closes, focus returns", { skip }, async () => {
   const context = await newContext();
-  const { page, errors } = await open(context, "#create");
+  const { page, errors } = await open(context, "#by-hand");
   await waitApp(page);
   const before = await lookId(page);
   // a link that opens the panel (the context row's own link, made visible for the test)
@@ -167,7 +167,7 @@ test("a panel: focus to its heading, Back to the look returns to #create with th
   await page.goBack();
   await page.waitForFunction(() => !document.documentElement.dataset.currentPanel);
   s = await shown(page);
-  assert.equal(s.hash, "#create");
+  assert.equal(s.hash, "#by-hand");
   assert.equal(s.view, "create");
   assert.equal(await lookId(page), before);
   await page.waitForFunction(() => document.activeElement && document.activeElement.getAttribute("href") === "#fit");
@@ -176,12 +176,12 @@ test("a panel: focus to its heading, Back to the look returns to #create with th
   await page.waitForFunction(() => document.documentElement.dataset.currentPanel === "make");
   await page.click("#make [data-panel-back]");
   await page.waitForFunction(() => !document.documentElement.dataset.currentPanel);
-  assert.equal((await shown(page)).hash, "#create");
+  assert.equal((await shown(page)).hash, "#by-hand");
   await page.click('#ctx-row a[href="#compatible"]');
   await page.waitForFunction(() => document.documentElement.dataset.currentPanel === "compatible");
   await page.keyboard.press("Escape");
   await page.waitForFunction(() => !document.documentElement.dataset.currentPanel);
-  assert.equal((await shown(page)).hash, "#create");
+  assert.equal((await shown(page)).hash, "#by-hand");
   assert.equal(await lookId(page), before);
   // a panel opened directly: Back to the look goes to #create
   const direct = await open(context, "#fit");
