@@ -206,6 +206,25 @@ test("questions about the shop, a design or a cloth change nothing on the figure
   assert.match(reply, /needs your own AI key.*closest/);
 });
 
+test("shorthand, trends and occasions find something, and age is never guessed about", async () => {
+  const says = async (said) => new NoKeyChat().say(said);
+  for (const said of ["wat colours u got", "hw much 4 the skirt", "smth cute n pink pls", "u got velvet?", "can u make it red", "a fit 4 brunch", "rock n roll outfit",
+    "mob wife", "coquette", "old money style", "kpop outfit", "something for the pub", "sunday lunch with the in laws", "teacher outfit", "ski trip", "baby shower", "stevie nicks", "like bridgerton"]) {
+    const { reply } = await says(said);
+    assert.doesNotMatch(reply, /didn’t understand|couldn’t find|Nothing here is listed|only read English/, `${said}: ${reply.slice(0, 120)}`);
+  }
+  for (const said of ["do you have clothes for older ladies", "is 40 too old for this"]) assert.match((await says(said)).reply, /^Nothing here is sorted by age/, said);
+  assert.match((await says("i want to buy a dress for a wedding")).reply, /^Here is a look for that/);
+});
+
+test("matching pieces come in the cloth that is on", async () => {
+  const chat = new NoKeyChat();
+  await chat.say("a wedding dress in blue");
+  await chat.say("matching sleeves");
+  await chat.say("the last one");
+  assert.equal(new Set([...chat.wearing().matchAll(/[a-z-]+\/[a-z-]+/g)].map((m) => m[0])).size, 1, chat.wearing());
+});
+
 test("a conversation is followed from one message to the next", async () => {
   const talkThrough = async (...said) => { const chat = new NoKeyChat(); let last; for (const s of said) last = await chat.say(s); return { chat, ...last }; };
   const titles = (options) => options.map((o) => o.title || o);

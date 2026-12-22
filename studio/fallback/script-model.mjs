@@ -380,6 +380,7 @@ function* front(steps, talk, text, buttons = false) {
     const missed = (d.missed || []).filter((word) => !new RegExp(`\\b(?:in|at|to|near|from|visiting) (?:the )?(?:\\w+ )?${word}\\b`, "i").test(s.query) || !d.matches.length);
     // a design is shown in another cloth when its own is ruled out
     const matches = d.matches.map((m) => {
+      if (s.key) return { ...m, swatch: s.key, cloth: cloth(s.key).name };
       if (!m.swatch || !ruledOut(m.swatch, ban)) return m;
       const swatch = inPlaceOf(m.swatch, ban, ((pieces.find((p) => p.id === m.id) || {}).parts || [{}])[0].kind);
       return { ...m, swatch, cloth: cloth(swatch).name };
@@ -440,7 +441,9 @@ function* front(steps, talk, text, buttons = false) {
     * fit(s) {
       const item = pieces.find((p) => p.id === String(s.ref).replace(/-zip$/, ""));
       const c = s.cloths ? pickCloth(s.cloths.colours[0], s.cloths.fabric, item && item.fabric) : !s.with && item && ruledOut(item.fabric, ban) ? { key: inPlaceOf(item.fabric, ban, item.parts[0].kind) } : null;
-      const r = yield* fit(s.ref, s.with || (c && c.key));
+      let like = null;
+      if (talk.list && talk.step && talk.step.same && !item && !s.with && !c) { yield* read(); const base = modules().find((m) => (KINDS[talk.step.ref] || []).includes(m.kind)) || modules().find((m) => isBase(m.kind)) || modules()[0]; like = base && keyOf(base); }
+      const r = yield* fit(s.ref, s.with || (c && c.key) || like);
       if (!r.ok && /^Find a piece in the collective/.test(r.said)) {
         // "the last one" of a list of two
         if (s.last && Number(s.ref) > 1) return yield* DO.fit({ ...s, ref: String(Number(s.ref) - 1) });
@@ -623,6 +626,8 @@ function* front(steps, talk, text, buttons = false) {
       yield* read();
       const on = modules().find((m) => (KINDS[s.ref] || []).includes(m.kind)) || modules().find((m) => isBase(m.kind)) || modules()[0];
       const key = s.cloths ? pickCloth(s.cloths.colours[0], s.cloths.fabric).key : on && keyOf(on);
+      // "matching sleeves": the same cloth as what is on
+      if (s.same && key && !s.cloths) return yield* search({ query: { sleeve: "sleeves", bodice: "tops", skirt: "skirts", legs: "trousers" }[s.kind] || "", page: 1, key, lead: `To match, each of these is in your ${lower(cloth(key).name)}.` });
       const goes = key ? [...new Map(outer.filter((f) => f.stock && f.key !== key && f.label !== cloth(key).label && harmony(f.key, key)).map((f) => [f.label, f])).values()] : [];
       const some = goes.filter((_, i) => i % Math.max(1, Math.floor(goes.length / 4)) === 0).slice(0, 4).map((f) => f.label.toLowerCase());
       const lead = `Every piece here uses the same zips and snaps.${some.length ? ` With ${cloth(key).label.toLowerCase()}, try ${list(some).replace(/ and ([^ ]+(?: [^ ]+)?)$/, " or $1")}.` : ""}`;
