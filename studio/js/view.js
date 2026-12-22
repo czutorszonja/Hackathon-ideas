@@ -549,12 +549,13 @@ export class PageView {
       this.heldScanFile = null;
       this.quietFitSummary();
       this.page.reset();
+      this.page.startBare(); // as the studio opens: nothing on the mannequin
       for (const key of FORM_KEYS) this.showBox(form.elements[key], this.page.measurements[key]);
       this.markField(form, null);
       this.undo = { ...undo, version: this.page.version };
       $("#undo-forget").hidden = false;
       this.setMsg($("#scan-msg"), "");
-      this.setMsg($("#measure-msg"), "Started again: starter measurements and the first ready-made outfit, and no scan. Undo brings your work back.", "ok");
+      this.setMsg($("#measure-msg"), "Started again: starter measurements, an empty mannequin and no scan. Undo brings your work back.", "ok");
     });
     $("#undo-forget").addEventListener("click", async () => {
       const u = this.undo;

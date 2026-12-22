@@ -383,6 +383,7 @@ test("Back from Fit to me returns to Create with the same look", { skip }, async
   const context = await newContext({ viewport: DESK });
   const { page, errors } = await open(context, "#by-hand");
   const look = () => page.evaluate(async () => { const { App } = await import("./js/app.js"); return JSON.stringify([App.page.version >= 0, App.page.modules.map((m) => [m.kind, m.uid || null])]); });
+  for (let i = 0; i < 100 && JSON.parse(await look())[1].length; i++) await page.waitForTimeout(100); // the studio opens empty
   const before = await look();
   await page.evaluate(() => { location.hash = "#fit"; });
   await page.waitForFunction(() => document.documentElement.dataset.currentPanel === "fit");

@@ -156,8 +156,9 @@ export function installFitting(bootApp) {
       });
     } else if (isOpen() && detail.hand) close();
     else if (isOpen() && detail.previous.view && detail.view !== detail.previous.view) {
-      // the pop-up stays over the next page, unless a phone's visitor chose that page from the menu
-      if (phone() && !leading) close(); else lay(true);
+      // The pop-up stays over the next page. The studio's chat belongs to the studio, so it closes
+      // when the visitor walks out; so does the pop-up on a phone. When the agent leads, it comes along.
+      if (!leading && (phone() || html.dataset.fitting === "studio")) close(); else lay(true);
     }
     leading = false;
   });

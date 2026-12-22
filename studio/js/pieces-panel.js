@@ -201,6 +201,14 @@ function el(tag, attrs = {}, ...children) {
 /** How long a selected capsule piece stays lifted on the figure (ms): a cue, not a state. */
 export const HIGHLIGHT_CUE_MS = 600;
 
+/** The brief, with its box opened: a field in a closed box takes no focus. */
+function briefField() {
+  const field = document.getElementById("brief");
+  const box = field?.closest("details");
+  if (box) box.open = true;
+  return field;
+}
+
 export class PiecesPanel {
   /**
    * opts.rebuild(container, key, build): view.js's focus-keeping rebuild; opts.ctl(): the stage
@@ -346,7 +354,7 @@ export class PiecesPanel {
       const r = this.run("remove", rm.dataset.uid);
       if (r && r.ok) {
         const picks = [...this.list.querySelectorAll("[data-pick]")];
-        const next = picks[Math.min(index, picks.length - 1)] || document.getElementById("brief");
+        const next = picks[Math.min(index, picks.length - 1)] || briefField();
         if (next) next.focus({ preventScroll: true });
       }
       return;
@@ -393,9 +401,7 @@ export class PiecesPanel {
     const at = document.activeElement;
     if (at && at !== document.body && document.contains(at)) return;
     const target = (uid && (this.list.querySelector(`[data-pick][data-uid="${CSS.escape(uid)}"]`) || this.shelfBox.querySelector(`[data-shelf="${CSS.escape(uid)}"]`)))
-      || this.list.querySelector("[data-pick]") || this.shelfBox.querySelector("[data-shelf]") || document.getElementById("brief");
-    const shut = target?.closest?.("details:not([open])"); // the brief's box may be closed
-    if (shut) shut.open = true;
+      || this.list.querySelector("[data-pick]") || this.shelfBox.querySelector("[data-shelf]") || briefField();
     if (target) target.focus({ preventScroll: true });
   }
 

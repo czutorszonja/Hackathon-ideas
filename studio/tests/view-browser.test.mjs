@@ -260,7 +260,7 @@ test("Start again clears the work and Undo brings it back, until something else 
   assert.equal(await page.textContent("#fit-summary-live"), summary);
   let st = await appState(page);
   assert.equal(st.measurements.bust, 87); // the starter body (the display figure)
-  assert.deepEqual(st.outfit.modules.map((x) => x.kind), opening, "back to the opening look (PRESETS[0])");
+  assert.deepEqual(st.outfit.modules.map((x) => x.kind), opening, "back to the empty mannequin");
   assert.equal(await page.inputValue("#m-bust"), "87");
   assert.match(await page.textContent("#measure-msg"), /^Started again/);
   await page.click("#undo-forget");
