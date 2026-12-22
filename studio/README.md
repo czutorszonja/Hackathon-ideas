@@ -224,7 +224,25 @@ asks about patterns and cloth (spec §6: a two-agent network that calls an inter
 grounded capability). The cutting room runs in the same browser on the same model, cannot see the
 chat (it gets only the request text), reads the page with `get_studio_state`, may draft a pattern
 when asked, changes nothing else and calls no partner site. Each hand-off costs one more model
-call, so only pattern and cloth questions go there.
+call, so only pattern and cloth questions go there. Each agent lists the website actions it may
+call in its `tools`, and gets no others: the cutting room has those two, and the front agent has
+every action except `draft_pattern`.
+
+**The chat without an AI key.** With no key, the browser runs the same network, and a script on
+this site stands in for the model at `/fallback/v1` (`fallback/`, the manifest's `base_url`).
+It takes no key: a request that carries one is refused. The site actions, the cutting room and,
+once the visitor allows it, The Remnant Room run for real.
+
+- `js/understand.js` reads the sentence: garments, colours, cloths, sizes and measurements by
+  their everyday names, typing slips, parts of the body ("cover my arms"), what was said before
+  ("same for the skirt", "the second one", "I meant the top") and questions.
+- `js/themes.js` and the tags in `js/collective-data.js` link an idea to designs: "fairy tale"
+  finds the romantic and Baroque ones, and a word no design carries gets the closest style, with
+  a sentence that says so.
+- `fallback/answers.mjs` holds the answers, among them what is not made here (baby clothes,
+  coats, shoes). A sentence the script cannot place is said back, not guessed at.
+- To teach it a wording, add the case to `tests/understand.test.mjs` first: it runs about 100
+  sentences through the real page.
 
 **Private context.** Private context (`sly_data`) is deny-by-default (spec §2.1, §3.2, §5). The
 front agent's `allow` rules name the fields that may go to The Remnant Room (`to_downstream`) and
@@ -311,13 +329,13 @@ compresses `application/wasm`. After the first deploy, check the live response f
 the result here. Not yet checked.
 
 **Request budget.** Each model call sends the system prompt and every tool definition. The
-first call is 15,460 characters of the 16,000 limit (a margin of 540), with the front agent's
-instructions at 4,942 of their 4,950 (measured with the cutting-room agent, 19 Dec 2026; the
-cutting room's tool adds 450. It was 14,989 and 4,922 after Pipacs and Kavics were retired). `start_design`'s result is not part of the first call. `tests/agentified.test.mjs` holds the
+first call is 15,157 characters of the 16,000 limit (a margin of 843), with the front agent's
+instructions at 4,920 of their 4,950 (measured 22 Dec 2026, when `draft_pattern` moved to the
+cutting room; the cutting room's own tool adds 450). `start_design`'s result is not part of the first call. `tests/agentified.test.mjs` holds the
 ledger as a table and re-measures every row: the estimate tool moved to the bridge (-2,278),
 shorter `cruse_rules` (-429) and partner rules (-210), the two retired partner tools (-554), a
 shorter state description (-209), the design block (+390), `set_cloth` with a fabric and colour per
-face (+97), `start_design` (633), `make_design` (696) and `draft_pattern` (411).
+face (+97), `start_design` (633) and `make_design` (696). `draft_pattern` (411) goes only to the cutting room.
 
 ## Credits and licences
 

@@ -95,9 +95,9 @@ Home → **Try the sample** (Tee + mini: a Pearl crew top over an Ink mini) → 
 sleeves → zip on the midi length → reverse the top and the sleeves to Ink (Long-sleeve midi
 dress) → **Pieces apart** → Ask: "Swap the skirt for trousers", then "Make these wide-leg
 trousers" (the assistant takes the slim ankle legs off and zips the wide legs on, in separate
-calls so the change shows) → **Save look** → **Your looks**. Without an AI key, the prepared
-example (`studio/samples/capsule-walkthrough.json`) answers the same sentences with the same
-calls.
+calls so the change shows) → **Save look** → **Your looks**. Without an AI key,
+the same agent network answers the same sentences: a script on this site stands in for the model
+(`studio/README.md`, "The chat without an AI key").
 
 ## How the garments are drawn
 
