@@ -1,11 +1,11 @@
 # SZUGAR: submission checklist
 
 Open Agentic Web Challenge (Devpost). Deadline 11 Jan 2027.
-Main focus: the agentic website. The clothes are the example, and the 3D is frozen.
+Main focus: the agentic website. The clothes are the example.
 
 Live sites:
-- Studio: https://szugar-studio.pages.dev/
-- The Remnant Room: https://szugar-remnant-room.pages.dev/
+- Studio: https://szugar-studio.pages.dev/ (the address to submit)
+- The Remnant Room: https://szugar-remnant-room.pages.dev/ (the partner site; say in the form what it does)
 
 ## 1. What to submit (Devpost requirements)
 
@@ -90,5 +90,6 @@ SZUGAR Studio is an open agentic website for modular, reversible clothes. Its as
 
 1. ~~Two-agent network (the §6 gap) and an explicit private-context rule; re-run Stage 1.~~ Done 19 Dec.
 2. ~~Homepage clarity and trimming.~~ Done 20 Dec.
-3. Screenshots, the final description, the video script.
-4. The founder records the video and fills in the form.
+3. The decorated marketplace garments (22 and 23 Dec), if the founder likes them.
+4. Then the screenshots and the video, so they show the finished site (founder, 22 Dec).
+5. The founder records the video and fills in the form.
