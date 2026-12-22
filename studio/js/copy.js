@@ -105,6 +105,8 @@ const NEW_SHAPE = Object.freeze({ "trouser-leg": "Same shorts, new legs.", "skir
 /** Status lines after each assembly action (BUILD §2.6). */
 export const ASSEMBLY = Object.freeze({
   attach: (name, opts = {}) => { void opts; return `${name} zipped on.`; },
+  /** Sleeves, a length or legs on an empty mannequin: the base they zip to goes on first. */
+  attachWithBase: (name, base, kind) => `${base} on first, so the ${{ sleeve: "sleeves have", "skirt-length": "length has", "trouser-leg": "legs have" }[kind] || "piece has"} something to zip to. ${name} zipped on.`,
   remove: (name, kind, withNames = []) => {
     void kind;
     if (!withNames.length) return pluralName(name) ? `${name} are off. Find them under Can attach.` : `${name} is off. ${SAMPLE_NOTES.remove}`;

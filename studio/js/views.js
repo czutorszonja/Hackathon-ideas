@@ -63,6 +63,7 @@ export function resolveHash(hash, findView = () => null) {
   try { id = decodeURIComponent(String(hash || "").replace(/^#/, "")); } catch { id = ""; }
   if (!id || id === "home" || id === "top") return { view: "home", panel: null, alias: id === "top" ? "#home" : null, ask: false, target: null };
   if (VIEWS.includes(id)) return { view: id, panel: null, alias: null, ask: false, target: null };
+  if (id === "by-hand") return { view: "create", panel: null, alias: null, ask: false, target: null, hand: true };
   if (PANELS[id]) return { view: PANELS[id], panel: id, alias: null, ask: false, target: null };
   const to = ALIASES[id];
   if (to === "ask") return { view: null, panel: null, alias: null, ask: true, target: null };
@@ -144,8 +145,17 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
     }
     if (view === "chat" && previous.view !== "chat") state.beforeChat = previous;
     if (!view) view = "home";
+    // Create is one room with two ways to work: the chat, or the pieces by hand. A panel and a link to
+    // something in the by-hand column open that side.
+    const hand = view === "create" && Boolean(route.hand || panel || route.target);
+    const handChanged = state.hand !== hand;
     state.view = view;
     state.panel = panel;
+    state.hand = hand;
+    if (view === "create") document.documentElement.dataset.studio = hand ? "hand" : "chat"; else delete document.documentElement.dataset.studio;
+    for (const a of document.querySelectorAll("[data-studio-tab]")) {
+      if ((a.dataset.studioTab === "hand") === hand) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+    }
     for (const v of document.querySelectorAll("main [data-view]")) {
       const on = v.dataset.view === view;
       if (v.hidden === on) v.hidden = !on;
@@ -181,10 +191,11 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
       const t = document.getElementById(route.target);
       if (t) requestAnimationFrame(() => t.scrollIntoView({ block: "start" }));
     }
+    if (!state.first && handChanged && !viewChanged) window.scrollTo({ top: 0, behavior: "instant" });
     state.toBrief = false;
     state.first = false;
     if (!replace) state.depth += viewChanged || panelChanged ? 1 : 0;
-    window.dispatchEvent(new CustomEvent("szugar:view", { detail: { view, panel, previous } }));
+    window.dispatchEvent(new CustomEvent("szugar:view", { detail: { view, panel, hand, previous } }));
     if (route.ask) {
       const open = () => { if (window.UX && window.UX.ask) window.UX.ask.go(); };
       if (window.UX) open(); else document.addEventListener("DOMContentLoaded", () => setTimeout(open, 0), { once: true });
@@ -196,6 +207,8 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
     let r = resolveHash(hash, findView);
     // ?look= and ?sample= open Create when the address names no view
     if ((!hash || hash === "#") && wantsCreate(location.search)) r = { view: "create", panel: null, alias: "#create", ask: false, target: null };
+    // ?brief is the by-hand side with the description and photo box open
+    if (r.view === "create" && !r.panel && new URLSearchParams(location.search).has("brief")) r = { ...r, alias: "#by-hand", hand: true };
     show(r);
   }
 
@@ -266,7 +279,7 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
       if (label) label.textContent = end ? "12 pieces. 47 garments." : (frames[st.at].dataset.label || "");
       if (count) count.textContent = end ? "" : `${st.at + 1} / ${frames.length}`;
     };
-    const running = () => st.user === "playing" && st.visible && st.loaded && !document.hidden && !document.documentElement.hasAttribute("data-fitting");
+    const running = () => st.user === "playing" && st.visible && st.loaded && !document.hidden;
     const schedule = () => {
       clearTimeout(st.timer);
       if (!running()) return;

@@ -1,150 +1,144 @@
-/* One fitting, two ways of talking to the studio. The stage stays in the same document. */
-:root[data-fitting] {
-  --fit-edge: clamp(54px, min(6.8vw, 10.5svh), 108px);
-  --ask-width: 400px;
-  --fitting-ink: #351e14;
-  --wine: #682232;
-  --tissue: #fff8ea;
-  overflow: hidden;
-}
-:root[data-fitting]:has(#assistant[data-workshop="wide"]) { --ask-width: min(880px, 69vw); }
-:root[data-fitting] .masthead {
-  --ink: #281e19; --ink-2: #3c2319; --surface-2: #fffdf6; --ground-2: #f0dfc7;
-  position: fixed; inset: 0 0 auto; z-index: 51; height: var(--fit-edge);
-  background: #faefdc; color: var(--ink); border-bottom: 1px solid #d5b999; margin: 0;
-}
-:root[data-fitting] .masthead-inner { min-height: 0; height: 100%; }
-:root[data-fitting] .masthead .btn { color: var(--ink); }
-:root[data-fitting] .masthead .ask-btn { background: var(--wine); border-radius: 0; color: var(--tissue); }
-:root[data-fitting] #assistant.ux-sheet[data-open] { box-shadow: none; }
-:root[data-fitting] #assistant .panel-head { position: relative; }
-#focus-chat {
-  float: right; display: inline-flex; align-items: center; gap: .48rem; min-height: 44px;
-  font-size: .91rem; font-weight: 600; color: #682232; text-decoration: underline; text-underline-offset: .23em;
-}
-#assistant .panel-head h2 { width: fit-content; }
-#assistant .panel-head p { clear: both; }
-#assistant .chat-return, #assistant .chat-garment { display: none; }
-#focus-chat:focus-visible, #return-fitting:focus-visible, #fitting-edit:focus-visible { outline: 2px solid #782621; outline-offset: 3px; }
+/* The studio (Create) and the assistant's three layouts: beside the mannequin in Create
+   (data-fitting="studio"), a pop-up chat on the other pages ("pop"), the whole page at #chat
+   ("page"). The studio is a plain room: the clothes are the only thing to look at. */
 
-/* Live mannequin. The drawer uses the original workshop, including its compact option. */
-#live-fitting {
-  position: fixed; z-index: 45; inset: var(--fit-edge) var(--ask-width) 0 0;
-  display: grid; grid-template-rows: auto minmax(0, 1fr) auto; align-items: stretch;
-  padding: clamp(16px, 2.3vw, 46px); gap: 18px; color: var(--fitting-ink); color-scheme: light;
-  background: #f2dfc2 url("../media/paper/cuttingtable.webp") left center / auto 110% no-repeat;
+/* ---------- the studio: mannequin left, one side right with two tabs ---------- */
+.studio-tabs { display: flex; background: var(--ground); }
+.studio-tabs a {
+  flex: 1 1 0; display: grid; place-items: center; min-height: 48px; color: var(--ink-2); font-weight: 600; text-decoration: none;
+  border-bottom: 1px solid var(--line);
 }
-.fitting-title { display: grid; justify-items: center; text-align: center; gap: 3px; }
-#fitting-h { font: 600 clamp(1.45rem, 2.05vw, 2.15rem)/1.1 hand, cursive; color: #8d291b; transform: rotate(-3deg); margin: 0; }
-#fitting-look { font: 400 clamp(1.45rem, 2.35vw, 2.8rem)/1.05 pattern, Georgia, serif; letter-spacing: -.035em; margin: 0; text-wrap: balance; }
-#fitting-stage {
-  min-height: 0; max-width: 100%; width: min(100%, 56vh); justify-self: center; position: relative;
-  background: #fff9ee; box-shadow: .14rem .26rem .65rem #50321535; padding: 9px;
+.studio-tabs a:hover { color: var(--wine); }
+.studio-tabs a[aria-current="page"] { color: var(--ink); box-shadow: inset 0 -3px 0 var(--ink); }
+:root[data-studio] { --side: 460px; --tabs: 48px; --ask-width: var(--side); }
+:root[data-studio="chat"]:has(#assistant[data-workshop="wide"]) { --side: clamp(690px, calc(46vw + 90px), max(920px, 40vw)); }
+:root[data-studio="chat"] :is(.ws-top, .ws-rest, .footer) { display: none; }
+/* while talking, only the clothes, a name and the angle: the finish, joins and hotspots are By hand */
+:root[data-studio="chat"] :is(#show-joins, #pieces-apart, #grows, #finish-seg, #sc-motion, .stage-hotspots, .sl-count) { display: none; }
+.ws-stage .stage { background: #c6c0b6; }
+.stage-tools { bottom: 18px; }
+
+@media (min-width: 900px) {
+  :root[data-studio] .ws { --col-w: var(--side); }
+  .studio-tabs { position: fixed; top: var(--bar); right: 0; z-index: 7; width: var(--side); border-left: 1px solid var(--line); box-sizing: border-box; }
+  :root[data-studio] .ws-top { padding-top: calc(var(--tabs) + 22px); }
+  :root[data-studio] .ws-panel { top: calc(var(--bar) + var(--tabs)); margin-top: var(--tabs); height: calc(100svh - var(--bar) - var(--tabs)); }
+  :root[data-studio="chat"] { overflow: hidden; }
 }
-#fitting-stage #preview { position: relative; top: auto; height: 100%; min-height: 0; transition: none; }
-#fitting-stage .stage-wrap > :not(.stage):not(.stage-caption) { display: none; }
-#fitting-stage .stage-caption { bottom: 10px; white-space: normal; color: #301f13; }
-#fitting-stage .stage-msg { color: var(--fitting-ink); font-size: .92rem; }
-#fitting-edit { justify-self: center; font-weight: 600; text-underline-offset: .26em; color: inherit; }
-#fitting-edit span { margin-left: .28rem; }
-:root[data-fitting] #assistant #workshop .workshop__wide { white-space: nowrap; }
+
+:root[data-fitting="studio"] #assistant.ux-sheet[data-open] { z-index: 6; box-shadow: none; border-left: 1px solid var(--line); background: var(--ground); }
+:root[data-fitting="studio"] #assistant :is(.ux-sheet-close, .chat-garment, .chat-return) { display: none !important; }
+:root[data-fitting="studio"] #assistant.ux-sheet[data-open]::before { content: none; }
+:root[data-fitting="studio"] #assistant.ux-sheet[data-open] .panel-head { padding-right: 0; }
+@media (min-width: 1024px) {
+  :root[data-fitting="studio"] #assistant.ux-sheet[data-open] { top: calc(var(--bar) + var(--tabs)); width: var(--side); padding: 16px 22px 18px; }
+}
+
+/* the workshop: small over the chat, or beside it in the middle of its half */
+:root[data-fitting] #assistant #workshop { border: 0; box-shadow: none; background: transparent; padding: 0; }
 :root[data-fitting] #assistant #workshop .workshop__bar { flex-wrap: wrap; }
 :root[data-fitting] #assistant #workshop .workshop__btns { margin-left: auto; }
+:root[data-fitting] #assistant #workshop .workshop__wide { white-space: nowrap; }
 @media (min-width: 1024px) {
-  :root[data-fitting] #assistant.ux-sheet[data-open] { top: var(--fit-edge); width: var(--ask-width); }
-  :root[data-fitting] #assistant.ux-sheet[data-open][data-workshop="wide"] { grid-template-rows: auto auto auto auto minmax(0, 1fr); }
-  :root[data-fitting] #assistant .panel-head h2 { margin-top: 6px; }
-  :root[data-fitting] #assistant .panel-head p { padding-top: 6px; margin-right: -88px; }
-}
-@media (max-width: 1023px) {
-  :root[data-fitting] { --sheet-height: 70svh; --fit-edge: 52px; }
-  :root[data-fitting] #assistant.ux-sheet[data-open]:not([data-peek]) { height: var(--sheet-height); }
-  #live-fitting {
-    inset: var(--fit-edge) 0 var(--sheet-height); padding: 10px 5%; grid-template-columns: 44% 1fr;
-    grid-template-rows: 1fr auto 1fr; gap: 8px 14px; background-size: 290% auto;
+  :root[data-fitting="studio"] #assistant.ux-sheet[data-open][data-workshop="wide"] {
+    width: var(--side); grid-template-columns: minmax(0, 1fr) minmax(330px, 372px); grid-template-rows: auto auto auto minmax(0, 1fr); column-gap: 26px;
   }
-  #fitting-stage { grid-column: 1; grid-row: 1 / -1; height: 100%; padding: 5px; width: min(100%, 24svh); }
-  .fitting-title { grid-row: 2; grid-column: 2; }
-  #fitting-h { font-size: 1.31rem; }
-  #fitting-look { font-size: clamp(1.1rem, 4.65vw, 1.7rem); overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
-  #fitting-edit { grid-column: 2; grid-row: 3; align-self: start; font-size: .88rem; padding-block: 4px; }
-  :root[data-fitting] #assistant.ux-sheet[data-open] .panel-head p:not(.chat-garment) { display: none; }
-  #focus-chat { min-height: 42px; font-size: .87rem; pointer-events: auto; }
-  :root[data-fitting] #assistant #agent-app .ask-try {
-    mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
-    padding-right: 28px;
-  }
-  :root[data-fitting]:has(#assistant[data-peek]) { --sheet-height: 50svh; }
+  :root[data-fitting="studio"] #assistant.ux-sheet[data-open][data-workshop="wide"] > .workshop { position: static; align-self: center; padding: 0; gap: 12px; }
+  :root[data-fitting="studio"] #assistant.ux-sheet[data-open][data-workshop="wide"] > #agent-app { grid-row: 4; }
+  :root[data-fitting="studio"] #assistant[data-workshop="wide"] .workshop__body { gap: 12px; }
+  :root[data-fitting="studio"] #assistant:not([data-workshop="wide"]) .workshop__body { grid-template-columns: minmax(0, 1fr); gap: 6px; }
 }
-@media (max-width: 1023px) and (max-height: 749px) {
-  :root[data-fitting] { --sheet-height: 70svh; }
-  #live-fitting { padding-block: 5px; }
-  :root[data-fitting] #assistant.ux-sheet[data-open] .workshop__body { grid-template-columns: 110px 1fr; }
-  :root[data-fitting] #assistant.ux-sheet[data-open] #workshop .workshop__line { font-size: .78rem; }
-}
-/* phones, once the visitor has written: the workshop is one line, and the chat has the room */
-@media (max-width: 1023px) {
-  :root[data-fitting] #assistant.ux-sheet[data-open][data-talking] #workshop { margin-top: 4px; padding: 3px; }
-  :root[data-fitting] #assistant.ux-sheet[data-open][data-talking] #workshop:not([data-hidden]) .workshop__bar { display: none; }
-  :root[data-fitting] #assistant.ux-sheet[data-open][data-talking] #workshop .workshop__body { grid-template-columns: 90px 1fr; }
-  :root[data-fitting] #assistant.ux-sheet[data-open][data-talking] .assistant-more { display: none; }
-  /* a permission card that waits gets the room, so what it asks shows with its buttons */
-  :root[data-fitting] #assistant.ux-sheet[data-open]:has(.ns-consent-actions button) :is(#workshop, .ask-try, .ask-ai, #ns-newchat) { display: none !important; }
-}
-@media (max-height: 650px) and (max-width: 1023px) {
-  #fitting-h { display: none; }
-  :root[data-fitting] #assistant.ux-sheet[data-open] #workshop .workshop__bar { display: none; }
-  :root[data-fitting] #assistant.ux-sheet[data-open] #workshop[data-hidden] .workshop__bar { display: flex; }
-  :root[data-fitting] #assistant.ux-sheet[data-open] #workshop .workshop__body { grid-template-columns: 90px 1fr; }
-  :root[data-fitting] #assistant.ux-sheet[data-open] #workshop { padding: 3px; }
-}
-@media (max-height: 450px) and (max-width: 1023px) {
-  :root[data-fitting] { --sheet-height: calc(100dvh - var(--fit-edge)); }
-  #live-fitting { display: none; }
-}
-@media (max-width: 350px) {
-  #focus-chat { font-size: .81rem; }
-  #focus-chat svg { display: none; }
+@media (min-width: 1024px) and (max-height: 700px) {
+  :root[data-fitting="studio"] #assistant:not([data-workshop="wide"]) .workshop__body { grid-template-columns: 190px minmax(0, 1fr); }
 }
 
-/* Focused chat lives at #chat. The original conversation, draft and selected AI remain mounted. */
-:root[data-current-view="chat"] { --fit-edge: 72px; }
-:root[data-current-view="chat"] .masthead { background: #fcf2df; }
-:root[data-current-view="chat"] :is(.masthead-end, .site-nav, .footer) { display: none; }
-:root[data-current-view="chat"] .masthead-inner { max-width: 880px; padding-inline: 24px; width: 100%; }
-:root[data-current-view="chat"] .masthead .wordmark { height: 39px; padding: 0; background: transparent; }
-:root[data-current-view="chat"][data-fitting] #assistant.ux-sheet[data-open] {
-  inset: var(--fit-edge) 0 0; margin: 0; width: 100%; height: auto; max-height: none;
-  padding: 22px max(calc((100vw - 832px) / 2), 24px) max(env(safe-area-inset-bottom), 18px);
-  border: 0; border-radius: 0; display: flex; gap: 12px;
+/* ---------- the chat's own furniture, in every layout ---------- */
+#focus-chat {
+  float: right; display: inline-flex; align-items: center; gap: .48rem; min-height: 44px;
+  font-size: .91rem; font-weight: 600; color: var(--wine); text-decoration: underline; text-underline-offset: .23em;
 }
-:root[data-current-view="chat"][data-fitting] #assistant.ux-sheet[data-open]::before { content: none; }
-:root[data-current-view="chat"][data-fitting] #assistant :is(.ux-sheet-close, #focus-chat, #workshop) { display: none; }
-:root[data-current-view="chat"][data-fitting] #assistant.ux-sheet[data-open] .panel-head { padding-right: 0; min-height: 0; }
-:root[data-current-view="chat"][data-fitting] #assistant .panel-head h2 { font-size: clamp(2.1rem, 4vw, 3.2rem); margin: 0; }
-:root[data-current-view="chat"][data-fitting] #assistant .panel-head p:not(.chat-garment) { display: none; }
-:root[data-current-view="chat"][data-fitting] #assistant .panel-head .chat-garment { display: block; margin: .44rem 0 0; font-size: 1rem; color: #6a402b; }
-:root[data-current-view="chat"][data-fitting] #assistant .chat-return {
-  position: fixed; top: 0; right: max(calc((100vw - 832px) / 2), 24px); height: var(--fit-edge);
+#assistant .panel-head { position: relative; }
+#assistant .panel-head h2 { width: fit-content; }
+#assistant .panel-head p { clear: both; }
+#assistant .chat-return { display: none; }
+#assistant .chat-garment { color: var(--ink-2); font-size: .92rem; }
+#focus-chat:focus-visible, #return-fitting:focus-visible, #see-create:focus-visible, .studio-tabs a:focus-visible { outline: 2px solid #782621; outline-offset: -3px; }
+/* the AI model settings have their own page (ai.html). They show here only when a key is asked for */
+#assistant #agent-app details.ns-settings:not([open]) { display: none; }
+
+/* ---------- the pop-up chat ---------- */
+@media (min-width: 600px) {
+  :root[data-fitting="pop"] #assistant.ux-sheet[data-open] {
+    inset: auto 22px 22px auto; width: 408px; height: min(640px, calc(100svh - var(--bar) - 44px)); max-height: none; padding: 16px 18px;
+    border: 1px solid #b69877; border-radius: 0; box-shadow: 0 18px 50px -14px #34190466; background: var(--ground);
+  }
+}
+:root[data-fitting="pop"] #assistant #workshop { display: none; }
+:root[data-fitting="pop"] #assistant.ux-sheet[data-open] .panel-head { padding-right: 84px; }
+:root[data-fitting="pop"] #assistant .chat-garment { margin-right: -84px; }
+:root[data-fitting="pop"] #focus-chat { display: none; }
+:root[data-fitting="pop"] #assistant.ux-sheet[data-open] .assistant-more { display: none; }
+
+/* ---------- phones and tablets: the mannequin over the chat ---------- */
+@media (max-width: 1023px) {
+  :root[data-studio="chat"] { --sheet-height: 52svh; overflow: hidden; }
+  :root[data-studio="chat"]:has(#assistant[data-peek]) { --sheet-height: 46svh; }
+  :root[data-studio="chat"] .ws { display: flex; flex-direction: column; min-height: 0; }
+  :root[data-studio="chat"] .studio-tabs { position: static; width: auto; border-left: 0; }
+  :root[data-studio="chat"] .ws-stage { order: 1; align-self: stretch; position: relative; top: auto; min-height: 0; height: calc(100svh - var(--bar) - 44px - var(--sheet-height)); }
+  :root[data-studio="chat"] .stage-tools { display: none; }
+  :root[data-studio="chat"] .stage-chips { top: 8px; right: 8px; }
+  :root[data-fitting="studio"] #assistant.ux-sheet[data-open] { height: var(--sheet-height); padding: 8px 14px 10px; border-left: 0; border-top: 1px solid var(--line); border-radius: 0; gap: 6px; }
+  :root[data-fitting="studio"] #assistant :is(.panel-head, .assistant-more) { display: none; }
+  :root[data-fitting="studio"] #assistant.ux-sheet[data-open] #agent-app { min-height: 0; }
+  :root[data-fitting] #assistant #agent-app .ask-try { mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent); padding-right: 28px; }
+}
+@media (max-width: 899px) { .studio-tabs { order: 0; } .studio-tabs a { min-height: 44px; } }
+/* once the visitor has written the workshop is one line, and the chat has the room */
+@media (max-width: 1023px) {
+  :root[data-fitting="studio"] #assistant.ux-sheet[data-open] #workshop .workshop__bar { display: none; }
+  :root[data-fitting="studio"] #assistant.ux-sheet[data-open] #workshop .workshop__body { grid-template-columns: 110px 1fr; }
+  :root[data-fitting="studio"] #assistant.ux-sheet[data-open]:has(.ns-consent-actions button) :is(#workshop, .ask-try, .ask-ai, #ns-newchat) { display: none !important; }
+}
+@media (max-width: 1023px) and (max-height: 700px) { :root[data-studio="chat"] { --sheet-height: 58svh; } :root[data-fitting="studio"] #assistant #workshop { display: none; } }
+@media (max-height: 450px) and (max-width: 1023px) {
+  :root[data-studio="chat"] { --sheet-height: calc(100dvh - var(--bar) - 44px); }
+  :root[data-studio="chat"] .ws-stage { display: none; }
+}
+
+/* ---------- the whole page: #chat ---------- */
+:root[data-current-view="chat"] :is(.masthead-end, .site-nav, .footer) { display: none; }
+:root[data-current-view="chat"] .masthead-inner { max-width: 880px; padding-inline: 24px; }
+:root[data-fitting="page"] { overflow: hidden; }
+:root[data-fitting="page"] #assistant.ux-sheet[data-open] {
+  inset: var(--bar) 0 0; margin: 0; width: 100%; height: auto; max-height: none;
+  padding: 22px max(calc((100vw - 832px) / 2), 24px) max(env(safe-area-inset-bottom), 18px);
+  border: 0; border-radius: 0; display: flex; gap: 12px; box-shadow: none; background: var(--ground);
+}
+:root[data-fitting="page"] #assistant.ux-sheet[data-open]::before { content: none; }
+:root[data-fitting="page"] #assistant :is(.ux-sheet-close, #focus-chat, #workshop) { display: none; }
+:root[data-fitting="page"] #assistant.ux-sheet[data-open] .panel-head { padding-right: 0; min-height: 0; }
+:root[data-fitting="page"] #assistant .panel-head h2 { font-size: clamp(2.1rem, 4vw, 3.2rem); margin: 0; }
+:root[data-fitting="page"] #assistant .chat-garment { margin: .44rem 0 0; font-size: 1rem; }
+:root[data-fitting="page"] #assistant #see-create { display: none; }
+:root[data-fitting="page"] #assistant .chat-return {
+  position: fixed; top: 0; z-index: 61; right: max(calc((100vw - 832px) / 2), 24px); height: var(--bar);
   display: flex; align-items: center; gap: 24px; font-weight: 600; font-size: .94rem;
 }
 #return-fitting, #assistant .chat-return a { font: inherit; color: var(--wine); text-underline-offset: .2em; }
 #return-fitting { background: none; padding: 0; border: 0; min-height: 44px; cursor: pointer; }
-:root[data-current-view="chat"][data-fitting] #assistant .assistant-more > summary { min-height: 32px; padding: 0; }
-:root[data-current-view="chat"][data-fitting] #assistant #agent-app .ns-msg { max-width: min(86%, 63ch); padding: 14px 18px; font-size: 1rem; line-height: 1.52; }
-:root[data-current-view="chat"] #agent-app .ns-msgs { padding: 20px; gap: 16px; }
-:root[data-current-view="chat"][data-fitting] #assistant .ns-inputbar { padding: 12px; }
-:root[data-current-view="chat"][data-fitting] #assistant #agent-app #ns-input { padding-inline: 14px; min-height: 48px; font-size: 1rem; }
+:root[data-fitting="page"] #assistant .assistant-more > summary { min-height: 32px; padding: 0; }
+:root[data-fitting="page"] #assistant #agent-app .ns-msg { max-width: min(86%, 63ch); padding: 14px 18px; font-size: 1rem; line-height: 1.52; }
+:root[data-fitting="page"] #agent-app .ns-msgs { padding: 20px; gap: 16px; }
+:root[data-fitting="page"] #assistant .ns-inputbar { padding: 12px; }
+:root[data-fitting="page"] #assistant #agent-app #ns-input { padding-inline: 14px; min-height: 48px; font-size: 1rem; }
 @media (max-width: 660px) {
-  :root[data-current-view="chat"] { --fit-edge: 56px; }
   :root[data-current-view="chat"] .masthead-inner { padding-inline: 16px; }
-  :root[data-current-view="chat"] .masthead :is(.brand-sub) { display: none; }
-  :root[data-current-view="chat"] .masthead .wordmark { height: 29px; }
-  :root[data-current-view="chat"][data-fitting] #assistant.ux-sheet[data-open] { padding: 12px 14px max(env(safe-area-inset-bottom), 8px); gap: 6px; }
-  :root[data-current-view="chat"][data-fitting] #assistant .chat-return { right: 16px; gap: 14px; font-size: .87rem; }
-  :root[data-current-view="chat"][data-fitting] #assistant .chat-return a { display: none; }
-  :root[data-current-view="chat"][data-fitting] #assistant #agent-app .ns-msgs { padding: 10px; }
-  :root[data-current-view="chat"][data-fitting] #assistant #agent-app .ns-msg { font-size: .95rem; padding: 10px 12px; max-width: 95%; }
+  :root[data-fitting="page"] #assistant.ux-sheet[data-open] { padding: 12px 14px max(env(safe-area-inset-bottom), 8px); gap: 6px; }
+  :root[data-fitting="page"] #assistant .chat-return { right: 16px; gap: 14px; font-size: .87rem; }
+  :root[data-fitting="page"] #assistant .chat-return a { display: none; }
+  :root[data-fitting="page"] #assistant #agent-app .ns-msgs { padding: 10px; }
+  :root[data-fitting="page"] #assistant #agent-app .ns-msg { font-size: .95rem; padding: 10px 12px; max-width: 95%; }
 }
 
 /* Fit both chat actions on the same row without covering a selected model. */

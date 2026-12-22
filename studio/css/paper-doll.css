@@ -1,5 +1,3 @@
-@font-face { font-family: hand; font-weight: 600; font-display: swap; src: url("../fonts/caveat-latin-600-normal.woff2") format("woff2"); }
-@font-face { font-family: pattern; font-weight: 400; font-display: swap; src: url("../fonts/dm-serif-display-latin-400-normal.woff2") format("woff2"); }
 
 /* A pattern sheet at the aspect ratio of the original artwork. The em grid scales every pin, pen mark and paper tab together. Home styles do not affect the Create workspace. */
 #home {
@@ -342,24 +340,8 @@
 #home .loop-frame:nth-child(9) img[src] { mask-image: url("../media/paper/evening.webp"); }
 
 /* Keep the familiar navigation in the pattern and legible above the fold as you scroll. */
-:root[data-current-view="home"] .masthead {
-  --ink: #281e19; --ink-2: #35201b; --ground-2: #fff5e0; --surface-2: #fffaf0; background: transparent;
-  border-bottom: 1px solid transparent; height: clamp(54px, 6.8vw, 108px);
-  margin-bottom: calc(-1 * clamp(54px, 6.8vw, 108px));
-}
-:root[data-current-view="home"] .masthead.on-paper { background: #faf0de; border-bottom-color: #b69877; }
-:root[data-current-view="home"] .masthead-inner { width: 100%; height: 100%; min-height: 0; padding-inline: 3.1% 5.25%; max-width: 1800px; }
-:root[data-current-view="home"] .masthead .wordmark { height: auto; width: clamp(100px, 11.2vw, 200px); padding: 0; background: transparent; }
-:root[data-current-view="home"] .masthead :is(.brand-sub, .nav-links a, .ask-btn) { font-size: clamp(0.94rem, 1.17vw, 1.31rem); font-weight: 600; }
-:root[data-current-view="home"] .masthead .ask-btn {
-  background: var(--ink); color: #fff6e3; border: 0; gap: 0.55em; border-radius: 0; padding: 0.7em 1em; line-height: 1.2;
-  white-space: nowrap;
-}
-:root[data-current-view="home"] .masthead .ask-btn:hover { background: #61242c; }
-:root[data-current-view="home"] .ask-btn::before {
-  content: ""; display: block; width: 1.35em; height: 1.35em; background: currentColor;
-  mask: url("../media/paper/robot.svg") center/contain no-repeat;
-}
+:root[data-current-view="home"] .masthead { background: transparent; border-bottom-color: transparent; margin-bottom: calc(-1 * var(--bar)); }
+:root[data-current-view="home"] .masthead.on-paper { background: var(--bar-ground); border-bottom-color: var(--bar-line); }
 #home .paper-hero .ticket { font-size: 1.42em; }
 #home .paper-hero .print { top: 12.5em; }
 #home .paper-hero .loop-toggle[hidden] { display: none; }
@@ -393,12 +375,6 @@
   #home .paper-hero .hero-actions a, #home .paper-hero #hint, #home .paper-hero .loop-toggle { font-size: 1.46em; }
 }
 @media (max-width: 819px) {
-  :root[data-current-view="home"] .masthead { height: 52px; margin-bottom: -52px; }
-  :root[data-current-view="home"] .masthead-inner { padding-inline: 4.7%; }
-  :root[data-current-view="home"] .masthead .brand-sub { display: none; }
-  :root[data-current-view="home"] .masthead .wordmark { width: clamp(68px, 24vw, 105px); }
-  :root[data-current-view="home"] .masthead .btn.small { font-size: clamp(0.8rem, 3.55vw, 1rem); padding: 0 0.72em; min-height: 39px; }
-  :root[data-current-view="home"] .masthead .nav-menu { color: var(--ink); background: transparent; border: 0; }
 }
 @media (max-width: 760px) {
   #home .paper-hero { height: 218em; }
@@ -463,8 +439,6 @@
 :root[data-fitting] #assistant .workshop__who li:nth-child(2) b { color: #324a6e; }
 :root[data-fitting] #assistant .workshop__who li:nth-child(3) b { color: #834419; }
 @media (min-width: 1024px) {
-  :root[data-fitting] #assistant.ux-sheet[data-open] { top: var(--fit-edge); }
-  :root[data-fitting] #assistant.ux-sheet[data-open][data-workshop="wide"] { width: min(880px, 69vw); }
 }
 @media (max-width: 1023px), (max-height: 779px) {
   :root[data-fitting] #assistant.ux-sheet[data-open] #agent-app .ask-try {
@@ -494,8 +468,6 @@
   :root[data-fitting] #assistant.ux-sheet[data-open] .panel-head h2 { margin-top: 0; }
 }
 @media (max-width: 359px) {
-  :root[data-current-view="home"] .masthead-inner { gap: 4px; padding-inline: 3.4%; }
-  :root[data-current-view="home"] .masthead .btn.small { padding-inline: 0.5em; }
   #home .paper-hero #hint { font-size: 3.55em; }
 }
 @media (min-width: 761px) and (max-width: 930px) {
@@ -531,8 +503,7 @@
    to 100), which the paper takes without looking stretched. */
 @media (min-width: 761px) {
   :root[data-current-view="home"] {
-    --em: min(1vw, 26px, max(1.6svh, 10.4px)); --sheet: calc(118 * var(--em));
-    --bar: clamp(54px, min(6.8vw, 10.5svh), 108px); --screen: calc(100svh - var(--bar));
+    --screen: calc(100svh - var(--bar));
   }
   #home :is(.paper-hero, .paper-story, .paper-makers) { font-size: var(--em); max-width: var(--sheet); }
   #home .paper-table { left: calc(23.2% - 22em); }
@@ -546,9 +517,6 @@
 }
 @media (min-width: 820px) {
   :root[data-current-view="home"] { scroll-padding-top: 0; }
-  :root[data-current-view="home"] .masthead { height: var(--bar); margin-bottom: calc(-1 * var(--bar)); }
-  :root[data-current-view="home"] .masthead-inner { max-width: var(--sheet); }
-  :root[data-current-view="home"] .masthead .wordmark { width: clamp(100px, min(11.2vw, 17.5svh), 200px); }
   #home { --z: 1; }
   #home :is(.home-agents, .home-pieces, .home-how) {
     display: grid; align-content: center; box-sizing: border-box; zoom: var(--z); min-height: calc(var(--screen) / var(--z));
@@ -573,7 +541,7 @@
 }
 /* How it works: on a wide window its five steps stand in one row under the heading. */
 @media (min-width: 1280px) {
-  .view-how .how, :root[data-current-view="how"] :is(.masthead-inner, .footer-inner) { width: min(1760px, 100% - 64px, 190svh); max-width: none; }
+  .view-how .how, :root[data-current-view="how"] .footer-inner { width: min(1760px, 100% - 64px, 190svh); max-width: none; }
   .view-how .how { gap: clamp(14px, 3svh, 32px); padding-block: clamp(18px, 4svh, 56px); }
   .view-how .frames-how { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--space-4); }
   .view-how .frames-how .frame-h { font-size: var(--fs-body); }

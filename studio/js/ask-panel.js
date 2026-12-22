@@ -159,7 +159,7 @@ export class AskPanel {
       return mods.length > 0 && mods.every((m) => m.origin === "capsule") && (page.available || []).some((m) => m.origin === "capsule");
     };
     const ready = async () => {
-      if (capsuleOn()) return "";
+      if (capsuleOn() && page.modules.length) return ""; // the walkthrough's sentences start from a dressed figure
       const view = App.view || (App.viewReady ? await App.viewReady.then(() => App.view, () => null) : null);
       if (view && view.dock && typeof view.dock.createSample === "function") await view.dock.createSample({fitting:true});
       else page.loadSample("capsule",{fitting:true});

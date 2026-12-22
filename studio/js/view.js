@@ -12,6 +12,7 @@
 // hands focus to the nearest sensible place.
 import { MODULES, KINDS } from "./garments/index.js";
 import { isFittingTop } from "./fitting-set.js";
+import { paperWear } from "./fitting.js";
 import * as S from "./standard.js";
 import { moduleName, optionsText, optionLabel, faceSpec, clothOf, presetState, isDesignedPreset, _internals } from "./app.js";
 import { SAMPLE_NOTES, COUNTER, APART, shownColour } from "./copy.js";
@@ -239,10 +240,8 @@ export class PageView {
     const sampled = this.sampleFromUrl();
     const ownBrief = this.briefFromUrl();
     // Create with no look in this tab (nothing kept, nothing asked for in the address, nothing done
-    // in the workspace yet) opens the capsule sample, as Try the sample does, so the puzzle (pieces,
-    // Can attach, the counter, Pieces apart) is there at once: the nav's Create link, a bare #create
-    // address and the collection's Create link alike. ?brief asks for the brief-first creator instead
-    // (a look of the visitor's own, from words and photos).
+    // in the workspace yet) opens on the mannequin with nothing on it: an empty canvas, with the
+    // capsule's pieces ready to attach. ?sample=capsule still opens a dressed one.
     this.fresh = !restored && !asked && !sampled && !ownBrief;
     this.bindNavSample();
     this.page.onChange(() => { this.render(); this.saveSoon(); this.settleTitleSoon(); });
@@ -314,7 +313,7 @@ export class PageView {
   }
 
   /**
-   * Create opens the capsule sample while the visitor has no look of their own yet: at boot when the
+   * Create opens on the bare mannequin while the visitor has no look of their own yet: at boot when the
    * Studio starts on Create (a bare #create address, or the nav's Create link, which views.js marks
    * with html[data-open-sample]) and whenever Create is shown later (szugar:view). A press or key
    * inside the workspace, or any change to the look, ends that; presses on Home do not.
@@ -323,9 +322,7 @@ export class PageView {
     const html = document.documentElement;
     const take = () => {
       delete html.dataset.openSample;
-      if (!this.fresh) return;
-      this.fresh = false;
-      this.openSample();
+      this.openFirst();
     };
     // a panel opened by its address (#fit, #pattern…) is about the look already on the figure
     if (html.dataset.openSample === "1" || (html.dataset.currentView === "create" && !html.dataset.currentPanel)) take();
@@ -360,14 +357,15 @@ export class PageView {
     if (top < edge && bottom > edge) window.scrollBy({ top: top - edge - 8, behavior: "instant" });
   }
 
-  /** The capsule sample on the figure, in sample mode (as Try the sample), unless it already is. */
-  openSample() {
-    if (this.page.sample && this.page.sample.active) return false;
-    if (typeof this.page.loadSample !== "function") return false;
-    if (this.dock && typeof this.dock.createSample === "function") { this.dock.createSample({fitting:true}); return true; }
-    const r = this.page.loadSample("capsule",{fitting:true});
-    if (r && r.ok) this.onCreated("sample");
-    return !!(r && r.ok);
+  /**
+   * A visitor's first look, once: nothing on the mannequin, or the outfit they put on the paper doll
+   * on Home. Create, the pop-up chat and the marketplace all start here.
+   */
+  openFirst() {
+    if (!this.fresh) return false;
+    this.fresh = false;
+    const wear = paperWear(document.getElementById("hero-loop")?.dataset.paperLook);
+    return (wear ? this.page.loadSample("capsule", { wear }) : this.page.startBare()).ok;
   }
 
   // ----- the visitor's work, kept in this tab (Back or a reload finds it as it was) -----

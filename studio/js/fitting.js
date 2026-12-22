@@ -1,6 +1,7 @@
-// The two Ask layouts share the same chat, agent runtime and Create mannequin.
-// #chat is a route in this document. Changing layouts never serialises a conversation
-// or credentials, starts a new model session, or replaces an existing design.
+// The assistant has three places, one conversation. In Create it stands beside the mannequin (the
+// studio). On every other page it is a small pop-up chat over the page. #chat gives it the whole page.
+// Moving between them never serialises a conversation or credentials, starts a new model session or
+// replaces a design: the same #assistant is only laid out again (html[data-fitting]).
 const tops = {
   tee: ["tee"], ink: ["tee"], long: ["tee", "sleeves"], black: ["tee", "sleeves"],
   camel: ["waistcoat"], wine: ["waistcoat"],
@@ -23,33 +24,24 @@ export function paperWear(name) {
 export function installFitting(bootApp) {
   const html = document.documentElement;
   const sheet = document.getElementById("assistant");
-  const fitting = document.getElementById("live-fitting");
-  const stage = document.getElementById("preview");
-  if (!sheet || !fitting || !stage || !sheet.hasAttribute("data-ux-sheet")) return;
-  const place = document.createComment("Create mannequin");
-  stage.before(place);
-  const slot = document.getElementById("fitting-stage");
-  const label = document.getElementById("fitting-look");
-  const summary = sheet.querySelector(".chat-garment");
-  const heading = document.getElementById("assistant-heading");
+  if (!sheet || !document.getElementById("preview") || !sheet.hasAttribute("data-ux-sheet")) return;
+  const look = document.getElementById("chat-look");
   const focus = document.getElementById("focus-chat");
   const goBack = document.getElementById("return-fitting");
   const isChat = () => html.dataset.currentView === "chat";
+  const isStudio = () => html.dataset.studio === "chat";
   const isOpen = () => sheet.hasAttribute("data-open");
-  const originals = [...document.querySelectorAll("main > [data-view], body > .footer")];
-  const inactive = new Set();
+  const phone = () => matchMedia("(max-width: 1023px)").matches;
   let subscription = null;
   let enteredFromSheet = false;
   let goingHome = false;
+  let leaving = false;
   let lastScroll = 0;
   let generation = 0;
 
   function describe(page) {
-    const outfit = page.outfitName() || "Your look";
-    if (outfit !== label.textContent) {
-      label.textContent = outfit;
-      summary.textContent = "On the mannequin · " + outfit;
-    }
+    const text = page.outfitName() ? "On the mannequin: " + page.outfitName() + "." : "The mannequin is empty.";
+    if (text !== look.textContent) look.textContent = text;
   }
 
   async function connect(token) {
@@ -57,40 +49,31 @@ export function installFitting(bootApp) {
     const app = module?.App;
     const view = await app?.viewReady;
     if (generation !== token || !isOpen()) return;
-    if (!app || !view) {
-      label.textContent = "The fitting could not load.";
-      return;
-    }
-    const page = app.page;
-    // A returning visitor's saved work or an agent edit takes precedence over a paper sample.
-    const wear = paperWear(document.getElementById("hero-loop")?.dataset.paperLook);
-    if (view.fresh) {
-      page.loadSample("capsule", wear && html.dataset.currentView === "home" ? { wear } : {fitting:true});
-    }
-    describe(page);
-    subscription = page.onChange(() => describe(page));
+    if (!app || !view) { look.textContent = "The studio could not load."; return; }
+    // A returning visitor's saved work or an agent edit takes precedence over the first look.
+    view.openFirst();
+    describe(app.page);
+    subscription?.();
+    subscription = app.page.onChange(() => describe(app.page));
   }
 
+  function lay(open) {
+    if (open) html.dataset.fitting = isChat() ? "page" : isStudio() ? "studio" : "pop";
+    else delete html.dataset.fitting;
+  }
   function show(open) {
     generation++;
-    html.toggleAttribute("data-fitting", open);
     subscription?.();
     subscription = null;
-    if (open) {
-      // Move the existing stage once. Its ResizeObserver, WebGL canvas and controls stay attached.
-      if (stage.parentNode !== slot) slot.append(stage);
-      fitting.hidden = isChat();
-      for (const el of originals) {
-        if (!el.inert) { inactive.add(el); el.inert = true; }
-      }
-      connect(generation).catch(() => { label.textContent = "The fitting could not load."; });
-    } else {
-      place.after(stage);
-      fitting.hidden = true;
-      for (const el of inactive) el.inert = false;
-      inactive.clear();
-    }
+    lay(open);
+    if (open) connect(generation).catch(() => { look.textContent = "The studio could not load."; });
   }
+  function close() {
+    leaving = true;
+    window.UX.ask.back();
+    leaving = false;
+  }
+  const whenUX = (go) => { if (window.UX) go(); else document.addEventListener("DOMContentLoaded", () => setTimeout(go, 0), { once: true }); };
 
   function returnToFitting() {
     if (enteredFromSheet) history.back();
@@ -103,29 +86,30 @@ export function installFitting(bootApp) {
   });
   goBack.addEventListener("click", returnToFitting);
   document.querySelector(".masthead .brand")?.addEventListener("click", (e) => {
-    if (!isOpen() || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-    if (isChat()) goingHome = true;
-    else window.UX.ask.back();
-  });
-  for (const link of document.querySelectorAll("#fitting-edit, [data-fit-exit]")) link.addEventListener("click", (e) => {
-    if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) window.UX.ask.back();
+    if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    if (isOpen() && isChat()) goingHome = true;
   });
   document.addEventListener("ux:ask", (e) => {
+    // Ask from the by-hand side is the chat side of the same room
+    if (e.detail.open && html.dataset.studio === "hand") { location.hash = "#create"; return; }
     show(e.detail.open);
-    if (!e.detail.open && isChat()) returnToFitting();
+    if (e.detail.open || leaving) return;
+    if (isChat()) returnToFitting();
+    // in the studio the chat is part of the room: Esc or the Ask button leaves it there
+    else if (isStudio()) window.UX.ask.go();
   });
   window.addEventListener("szugar:view", ({ detail }) => {
     const leavingChat = detail.previous.view === "chat";
-    heading.textContent = isChat() ? "Ask the studio" : "Ask";
     if (leavingChat && goingHome) {
       enteredFromSheet = goingHome = false;
-      window.UX.ask.back();
+      close();
       return;
     }
-    if (isChat() || leavingChat) {
-      const open = () => {
-        if (!isOpen()) window.UX.ask.go();
-        fitting.hidden = isChat();
+    if (isChat() || isStudio() || leavingChat) {
+      whenUX(() => {
+        if (!isChat() && !isStudio() && !leavingChat) return; // gone again before the page was ready
+        const was = html.dataset.fitting;
+        if (isOpen()) { if (was) lay(true); else show(true); } else window.UX.ask.go();
         sheet.scrollTop = 0;
         if (leavingChat) {
           if (enteredFromSheet) window.scrollTo({ top: lastScroll, behavior: "instant" });
@@ -135,15 +119,15 @@ export function installFitting(bootApp) {
         requestAnimationFrame(() => {
           if (!isOpen()) return;
           window.SZUGAR_ASK?._panel.scrollReply(); // the latest answer stays in view
+          // opened by its address: nothing takes the focus. On a phone: no keyboard over the mannequin
+          if (isStudio() && (phone() || !detail.previous.view)) return;
           const input = document.getElementById("ns-input");
           if (input && !input.disabled) input.focus({ preventScroll: true });
           else (isChat() ? goBack : focus).focus({ preventScroll: true });
         });
-      };
-      if (window.UX) open();
-      else document.addEventListener("DOMContentLoaded", open, { once: true });
-    } else if (isOpen() && detail.previous.view && detail.view !== detail.previous.view) {
-      window.UX.ask.back();
+      });
+    } else if (isOpen() && (detail.hand || (detail.previous.view && detail.view !== detail.previous.view))) {
+      close();
     }
   });
   if (isOpen()) show(true);

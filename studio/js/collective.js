@@ -256,7 +256,8 @@ export function browse(page, asked) {
   }
   const {ranked,note,zip,near,missed} = matchBrief(query);
   const base = zip && page.modules.find(m=>m.kind===baseOf(zip));
-  const plan = zip && ranked.length ? (base ?
+  const first = zip && page.baseFor?.(zip);
+  const plan = first && ranked.length ? "I can put the "+baseName(page,first)+" on first, then zip this onto it." : zip && ranked.length ? (base ?
     "I can keep your "+baseName(page,base)+" and change just the "+(zip==="skirt-length"?"skirt panel.":"trouser legs.") :
     zip==="skirt-length" ? "These panels need a skirt base. Fit a mini first." : "These legs need a shorts base. Fit shorts first.") : "";
   const matches = ranked.slice(from,from+3).map(({item,hits}) => {
@@ -281,7 +282,7 @@ export function compatibility(page,item) {
       return {ok:false, reason:"This top has no sleeve zip. Take the sleeves off first, or pick a top with sleeve attachments."};
     }
   }
-  if (!baseOf(first.kind)) return {ok:true};
+  if (!baseOf(first.kind) || page.baseFor?.(first.kind)) return {ok:true};
   return page.canAttachHere(first,{replacing:page.modules.find(m=>m.kind===first.kind)?.uid});
 }
 export function tryPiece(page,ref,key) {
@@ -313,13 +314,16 @@ export function tryPiece(page,ref,key) {
   const takeOff = m => item.parts.length>1 ? slotOf(baseOf(m.kind)||m.kind)==="lower" :
     kind===m.kind || (slotOf(kind)==="lower" && (slotOf(m.kind)==="lower" || (baseOf(m.kind) && baseOf(m.kind)!==kind && m.kind!=="sleeve")));
   const kept=page.modules.filter(m=>!takeOff(m));
+  const first = page.baseFor?.(kind); // nothing to zip to yet: the base goes on with it
+  if (first) kept.unshift(first);
   const modules=[...kept,...next].sort((a,b)=>Number(!!baseOf(a.kind))-Number(!!baseOf(b.kind)));
   const off = page.modules.filter(takeOff);
-  const available = [...page.available,...off].filter(m=>!next.some(n=>n.uid===m.uid));
+  const available = [...page.available,...off].filter(m=>m!==first && !next.some(n=>n.uid===m.uid));
   const result = page.commitAssembly(off.length?"swap":"attach",{modules,available},{uid:next[0].uid});
   if (!result.ok) return fail(result.reason);
   const base = page.modules.find(m=>m.kind===baseOf(kind));
-  const keptBase = base && kind!=="sleeve" ? " I kept your "+baseName(page,base)+" in place." : "";
+  const keptBase = first ? " I put the "+baseName(page,first)+" on first, so it has something to zip to." :
+    base && kind!=="sleeve" ? " I kept your "+baseName(page,base)+" in place." : "";
   return {ok:true, message:"I fitted "+item.name+" by "+item.maker+(fabric?" in "+fabric.name:"")+"."+keptBase,
     changed:next.map(m=>m.uid), kind:"styling"};
 }

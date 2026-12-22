@@ -21,7 +21,7 @@ let model = null;
 async function studio() {
   if (!model) model = import("./app.js").then(async ({App}) => {
     const view = await App.viewReady;
-    if (view.fresh && document.documentElement.dataset.currentView === "market") App.page.loadSample("capsule",{fitting:true});
+    view.openFirst();
     linkFittingColours(App.page);
     App.page.onChange(() => markWorn(App.page));
     return App.page;
@@ -217,8 +217,7 @@ $("mk-wear").addEventListener("click",()=>{
   const result=tryPiece(stage,selected.id,$("mk-fabric").value);
   if (!result.ok) { $("mk-msg").textContent=result.reason; return; }
   $("mk-piece").close();
-  if (document.documentElement.dataset.currentView==="chat") $("return-fitting").click();
-  else if (!window.UX.ask.isOpen()) window.UX.ask.go();
+  location.hash="#create"; // the fitting is on the studio's mannequin
   markWorn(stage);
 });
 $("mk-buy").addEventListener("click",()=>{
