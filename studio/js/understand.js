@@ -1090,6 +1090,16 @@ export function understand(text, talk = talkSoFar(), again = false) {
   if (!t) return [{ do: "shape", want: "any", kind: null }];
   // only thanks or praise, in any mix: "very good, thank you", "omg cute", "thank you for your help, goodbye"
   if (!YES.test(t) && !NO.test(t) && (!talk.list || !CUTE.test(t)) && PRAISE.test(t) && (talk.turns || !CUTE.test(t))) return [{ do: "answer", about: /\b(?:bye|goodbye|that's all|that is all)\b/.test(t) ? "bye" : "thanks" }];
+  // the cloth itself goes in the shop's bag: "add it to my bag", "2 m of rust viscose to my basket" and,
+  // once the shop or the metres have been talked about, "please order it"
+  const metres = /\b(\d+(?:\.\d+)?) ?(?:m|met(?:re|er)s?)\b/.exec(t);
+  const bagged = /\b(?:add|put|pop|place)\b.*\b(?:to|in|into) (?:my |the |your )?(?:shopping )?(?:bag|basket)\b/.test(t) && !/^(?:what|how|why|where|when|who)\b/.test(t);
+  const bought = ["stock", "bag", "cloth"].includes(talk.last) && /^(?:(?:ok(?:ay)?|yes|great|please|and|then|now|i(?:'d| would) like(?: you)? to|i want(?: you)? to|can you|can i|could you|let's|i'll|just)[ ,]+)*(?:order|buy|take|purchase|get) (?:it|them|that|this|those|these|all|the lot|the (?:cloths?|fabrics?|materials?))(?: (?:all|please|now|for me|then|from (?:them|there|the remnant room)))*$/.test(t);
+  if ((bagged || bought || (talk.last === "bag" && metres && metres[0] === t)) && !designIn(t)) {
+    const own = coloursIn(t).length || fabricIn(t) ? { colours: coloursIn(t), fabric: fabricIn(t) } : null;
+    const spoke = ["stock", "bag"].includes(talk.last) && talk.step && talk.step.cloths;
+    return [{ do: "bag", cloths: own || spoke || null, ...(metres ? { metres: Number(metres[1]) } : {}) }];
+  }
   for (const [about, re] of SMALL) if (re.test(t)) return [{ do: "answer", about }];
   if ((t === "really" && talk.step) || /^(?:is|are) (?:it|they|that|this|these|everything) all (?:in )?(?:one|the same) (?:colou?r|cloth|fabric)$/.test(t)) return [{ do: "wearing" }];
   if (/^(?:lol|haha+|hehe+|hmm+|hm+|um+|er+m*|oh|ah|really|why|why not|what|huh|omg|meh|whatever|so|and|test+|asdf\w*|ok then|i see|interesting|i don't know|not sure)$/.test(t)) return [{ do: "answer", about: "nudge" }];

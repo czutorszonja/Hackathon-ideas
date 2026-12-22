@@ -480,7 +480,7 @@ function* front(steps, talk, text, buttons = false) {
     return { ok: !failed(r), said: `${said(r)}${failed(r) ? "" : extra}` };
   };
 
-  const remnant = (r) => (/^the user declined\b/i.test(said(r)) ? "I did not contact The Remnant Room, as you asked. Ask again and choose Allow for its answer." : `The Remnant Room says: ${said(r)}`);
+  const remnant = (r) => (/^the user declined\b/i.test(said(r)) ? "I did not contact The Remnant Room, as you asked. Ask again and choose Allow for its answer." : `The Remnant Room says:${/^- /.test(said(r)) ? "\n\n" : " "}${said(r)}`);
   const DO = {
     /** "No pink": what is ruled out comes off the figure, and stays out of the looks put together here. */
     * avoid(s) {
@@ -965,7 +965,19 @@ function* front(steps, talk, text, buttons = false) {
       const per = (w.state.fabric && w.state.fabric.perFace) || [];
       const want = c ? `${cloth(c.key).fabric} ${cloth(c.key).colour}` : per.map((f) => `${f.metres} m ${f.fabric} ${f.colour}`).join(", ");
       const r = yield ["remnant_room", { request: want && !s.open ? `Do you have this deadstock cloth: ${want}?` : text }];
-      return `${c && c.note ? `${c.note} ` : ""}${remnant(r)}`;
+      return `${c && c.note ? `${c.note} ` : ""}${remnant(r).replace(/To buy it, open The Remnant Room and add it to your bag there\./, "To buy it, say “add it to my bag”: the shop opens its own window, and you confirm there.")}`;
+    },
+    /** The cloth goes in the shop's bag, in the shop's own window, where the visitor confirms each cut. */
+    * bag(s) {
+      yield* read(true);
+      const per = (w.state.fabric && w.state.fabric.perFace) || [];
+      const c = s.cloths && pickCloth(s.cloths.colours[0], s.cloths.fabric);
+      const its = c && cloth(c.key);
+      const metres = its && (s.metres || (per.find((f) => f.fabric === its.fabric && f.colour === its.colour) || {}).metres);
+      if (its && !metres) return `How many metres of ${lower(its.label)}? Say for example “add 2 m to my bag”.`;
+      const want = its ? `${metres} m ${its.fabric} ${its.colour}` : per.map((f) => `${f.metres} m ${f.fabric} ${f.colour}`).join(", ");
+      if (!want) return "There is no cloth to buy yet. Put a piece on the figure first.";
+      return `${c && c.note ? `${c.note} ` : ""}${remnant(yield ["remnant_room", { request: `Please add this deadstock cloth to my bag: ${want}` }])}`;
     },
     * shop() { return remnant(yield ["remnant_room", { request: "What are your opening hours, postage, collection and returns?" }]); },
 
@@ -1108,7 +1120,30 @@ function parseOffcuts(text) {
 function shop(text, results, tools) {
   const names = new Set(tools.map((t) => t.function && t.function.name));
   // the studio asks for "rigid-denim indigo", or for each cloth of an outfit: "0.8 m wool-crepe pearl, 1.4 m wool-crepe ink"
-  const asked = ((/deadstock cloth: ([^?]+)/i.exec(text) || [])[1] || "").split(",").map((x) => /^(?:(\d+(?:\.\d+)?) m )?([a-z-]+) ([a-z-]+)$/i.exec(x.trim())).filter(Boolean).slice(0, 5);
+  const cuts = (re) => ((re.exec(text) || [])[1] || "").split(",").map((x) => /^(?:(\d+(?:\.\d+)?) m )?([a-z-]+) ([a-z-]+)$/i.exec(x.trim())).filter(Boolean);
+  // "Please add this deadstock cloth to my bag: 0.7 m wool-crepe ink, ...": one cut at a time, until the visitor says no
+  const bag = cuts(/deadstock cloth to my bag: ([^?]+)/i).slice(0, 6);
+  if (bag.length && names.has("website_add_to_basket")) {
+    const refused = (r) => !r.data || typeof r.data !== "object" || r.data.ok === false;
+    const last = results[results.length - 1];
+    const no = last && refused(last) && /cancel|closed|declined|in time/i.test(`${(last.data && (last.data.reason || last.data.error)) || last.text}`);
+    if (results.length < bag.length && !no) {
+      const [, metres, fabric, colour] = bag[results.length];
+      return call("website_add_to_basket", { fabricId: fabric, colourId: colour, metres: Number(metres || 1) });
+    }
+    const words = (id) => id.replace(/-/g, " ");
+    const lines = results.slice(0, bag.length).map((r, i) => {
+      const a = !refused(r) && r.data.added;
+      const what = a ? `${a.metres} m of ${a.fabricName} in ${a.colourName}, ${a.price}` : `${bag[i][1] || 1} m of ${words(bag[i][2])} in ${words(bag[i][3])}`;
+      return `- ${what}: ${refused(r) ? (r.data && (r.data.reason || r.data.error)) || "not added" : r.data.addedToBasket === false ? "open the shop’s link to add it" : "in your bag"}`;
+    });
+    const good = results.filter((r) => !refused(r));
+    const total = good.length && good[good.length - 1].data.basket;
+    const left = bag.length - results.length;
+    const shopPage = good.length ? String(good[0].data.shopUrl || "").split("#")[0] : "";
+    return reply(`${lines.join("\n")}${left > 0 ? `\n\nI stopped there, so the other ${left === 1 ? "cloth was" : `${left} cloths were`} not added.` : ""}${good.length ? `\n\n${total && total.subtotal ? `Your bag comes to ${total.subtotal}. ` : ""}Nothing is ordered or paid: review it and check out ${shopPage ? `in [our shop](${shopPage})` : "in our shop"}.` : ""}`);
+  }
+  const asked = cuts(/deadstock cloth: ([^?]+)/i).slice(0, 5);
   if (asked.length > results.length && names.has("website_search_fabrics")) {
     const [, metres, fabric, colour] = asked[results.length];
     return call("website_search_fabrics", { query: fabric.replace(/-/g, " "), colour, ...(metres ? { minMetres: Number(metres) } : {}) });
