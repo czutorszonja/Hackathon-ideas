@@ -200,7 +200,7 @@ export function pickCloth(colour, fabric, now = null, base = null, kind = null) 
   const notes = [];
   if (fabric && fabric.missing) notes.push(`The Remnant Room has no ${fabric.missing}; ${pick.name.toLowerCase()} is the closest.`);
   else if (others && others.length > 1 && !(wornIn && pick.label === wornIn.label)) notes.push(`${fabric.word[0].toUpperCase()}${fabric.word.slice(1)} comes in ${sayList(others.map((f) => f.label.toLowerCase()))}.`);
-  else if (close && colour) notes.push(fabric && named.length ? `That cloth doesn’t come in ${colour.name}; ${pick.label.toLowerCase()} is the closest.` : `There is no ${colour.name} cloth here; ${pick.label.toLowerCase()} is the closest.`);
+  else if (close && colour && pick.label.toLowerCase() !== colour.name) notes.push(fabric && named.length ? `That cloth doesn’t come in ${colour.name}; ${pick.label.toLowerCase()} is the closest.` : `There is no ${colour.name} cloth here; ${pick.label.toLowerCase()} is the closest.`);
   return { key: pick.key, note: notes.join(" ") };
 }
 /** One step darker or lighter: the nearest listed cloth of the same hue. */
@@ -700,7 +700,7 @@ function clause(t, talk, before) {
   }
 
   // a question about a cloth or a piece is answered, never carried out
-  const asks = /^(?:is|are|was|were|does|do i|did|why(?! (?:don't|not))|should i|would|(?:what|which) (?:weight|colour|fabric|cloth)|how (?:wide|does)|tell me about)\b|\bgsm\b/.test(t) && !makerIn(t) && !/\b(?:come|available|possible|able|there|find|any)\b|^(?:is|are|do|does|would|why|how do) you\b/.test(t);
+  const asks = /^(?:is|are|was|were|does|do i|did|why(?! (?:don't|not))|should i|would|(?:what|which) (?:weight|colour|fabric|cloth)|how (?:wide|does)|tell me about)\b|^what(?:'s| is| are) .* like$|\bgsm\b/.test(t) && !makerIn(t) && !/\b(?:come|available|possible|able|there|find|any)\b|^(?:is|are|do|does|would|why|how do) you\b/.test(t);
   if (asks && (cloths || kinds.length)) {
     if (/\b(?:clean\w*|wash\w*|iron\w*|shrink\w*|prewashed|care)\b/.test(t)) return { do: "care", fabric };
     return fabric && fabric.ids && !fabric.missing ? { do: "feel", of: fabric.ids.slice(0, 2) } : { do: "wearing" };
@@ -980,7 +980,7 @@ function followUp(t, talk) {
 }
 
 // A reaction says nothing about the request beside it: "omg yes the first one", "last one lol", "ew go back".
-const calm = (t) => t.replace(/\bye+s+\b/g, "yes").replace(/^(?:(?:omg|o+h+|a+w+|wow+|yay+|lol|lmao|ha(?:ha)+|hmm+|ew+|ugh+|yuck|definitely|nvm|wait)[ ,.]+)+(?=[a-z])/, "").replace(/^(?:nah|nope)\b/, "no").replace(/^no,? (?=(?:go back|something else|another|show me|the other ones?)\b)/, "").replace(/(?:[ ,.]+(?:lol|lmao|omg|ha(?:ha)+|ty|thx))+$/, (m) => (/ty|thx/.test(m) ? " thanks" : "")).trim() || t;
+const calm = (t) => t.replace(/\bye+s+\b/g, "yes").replace(/^(?:(?:omg|o+h+|a+w+|wow+|yay+|lol|lmao|ha(?:ha)+|hmm+|ew+|ugh+|yuck|definitely|nvm|wait(?!,? no .))[ ,.]+)+(?=[a-z])/, "").replace(/^(?:nah|nope)\b/, "no").replace(/^no,? (?=(?:go back|something else|another|show me|the other ones?)\b)/, "").replace(/(?:[ ,.]+(?:lol|lmao|omg|ha(?:ha)+|ty|thx))+$/, (m) => (/ty|thx/.test(m) ? " thanks" : "")).trim() || t;
 const PRAISES = /\b(?:have a (?:good|nice|lovely) (?:day|evening)|for (?:your|the|all your) (?:help|time)|ok(?:ay)?|thank you|beautiful|excellent|wonderful|gorgeous|obsessed|that is|this is|thanks?|perfect|amazing|awesome|goodbye|really|that's|looks?|cheers|lovely|better|pretty|it is|adore|great|a lot|very|much|many|it's|that|this|like|love|dear|nice|good|cute|cool|fine|fire|lots|yes|and|but|thx|kk?|all|bye|no|so|it|ty|i)\b/g;
 const PRAISE = { test: (t) => !/[a-z0-9]/.test(t.replace(PRAISES, "")) && /[a-z]/.test(t) };
 const CUTE = /^(?:cute|cool|pretty|fire|like|this|that|it|all|very|really|much|so|good|nice|and|but|for|no|yes|i|a lot|lots|dear)(?: (?:cute|cool|pretty|like this|like that|like))?$/;

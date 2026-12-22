@@ -93,7 +93,7 @@ const said = (r) => {
 };
 const failed = (r) => Boolean(r && ((r.status && r.status !== "succeeded") || (r.data && typeof r.data === "object" && (r.data.ok === false || r.data.error))));
 const call = (name, args = {}) => ({ toolCalls: [{ id: `call_${name}_${Math.random().toString(36).slice(2, 8)}`, type: "function", function: { name, arguments: JSON.stringify(args) } }] });
-const reply = (content) => ({ content });
+const reply = (content) => ({ content: String(content).replace(/ · (?:base|extension)\b/g, "") }); // the page's own part names, not the visitor's
 
 /** The newest studio state or assembly the tools returned this turn. */
 function latest(results) {
@@ -539,6 +539,7 @@ function* front(steps, talk, text, buttons = false) {
       const name = s.colours[0] && s.colours[0].name;
       const all = s.colours[0] && !s.colours[0].hex ? clothsIn(name).filter((f) => outer.includes(f) && (!s.fabric || s.fabric.ids.includes(f.fabric))) : [];
       if (all.length) return `Yes: ${list(all.slice(0, 6).map((f) => `${lower(f.name)}${f.stock ? "" : " (on request)"}`))}. Say “make ${s.kind ? `the ${{ sleeve: "sleeves", bodice: "top", skirt: "skirt", legs: "trousers" }[s.kind]}` : "it"} ${name}”.`;
+      if (s.fabric && s.fabric.ids && s.fabric.ids[0] === "cupro-lining") return `Yes, for the inside of a piece: ${list(fabrics.filter((f) => f.fabric === "cupro-lining").slice(0, 8).map((f) => f.label.toLowerCase()))}. Say “make the inside of the top ${fabrics.find((f) => f.fabric === "cupro-lining").label.toLowerCase()} cupro”.`;
       if (!s.colours.length && s.fabric && !s.fabric.missing) return `Yes: ${list(outer.filter((f) => s.fabric.ids.includes(f.fabric)).slice(0, 8).map((f) => lower(f.name)))}. Say “make the skirt ${s.fabric.word}”.`;
       return pick ? `${pick.note} Say “make the top ${cloth(pick.key).label.toLowerCase()}” to see it.` : null;
     },
@@ -934,7 +935,7 @@ function* front(steps, talk, text, buttons = false) {
     },
     * feel(s) {
       yield* read();
-      const ids = (s.of || [...new Set(modules().map((m) => (keyOf(m) || "").split("/")[0]))]).filter((id) => WEIGHT[id]);
+      const ids = (s.of && s.of.filter((id) => id !== "oxblood-crepe" || s.of.length === 1) || [...new Set(modules().map((m) => (keyOf(m) || "").split("/")[0]))]).filter((id) => WEIGHT[id]);
       if (!ids.length) return "That depends on the cloth. Put a piece on the figure and ask again.";
       const say = (id) => `${lower(fabrics.find((f) => f.fabric === id).name.replace(/^\S+ /, ""))} at ${WEIGHT[id]} g/m², ${WEIGHT[id] < 120 ? "a light cloth" : WEIGHT[id] < 200 ? "a light to medium cloth" : WEIGHT[id] < 270 ? "a medium cloth" : "a heavier cloth"}${/ponte|stretch/.test(id) ? " with stretch" : ""}`;
       return `${s.of ? list(ids.map(say)).replace(/^./, (c) => c.toUpperCase()).replace(/ at (\d+)/, " is $1") : `The outfit is in ${list(ids.map(say))}`}. ${s.water ? (ids.every((id) => id === "nylon-ripstop") ? "Ripstop nylon is the one for rain, though no cloth here is listed as fully waterproof." : "It isn’t made for rain. Ripstop nylon is the best here for that: say “make it ripstop”.") : s.stretch && !ids.some((id) => /ponte|stretch/.test(id)) ? "It has no stretch. Ask “which fabrics stretch?” for the ones that do." : "Every piece is two layers. For something else, ask “which fabrics are light?”."}`;
