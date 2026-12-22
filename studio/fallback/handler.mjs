@@ -41,7 +41,12 @@ export async function handleFallback(request) {
   try { body = JSON.parse(raw); } catch { return text(400, "The request was not JSON."); }
   if (!body || typeof body !== "object" || Array.isArray(body)) return text(400, "Expected a chat request.");
   if (Object.keys(body).some(k => keyField.test(k))) return refuseKey();
-  const step = scriptedStep(body);
+  let step;
+  try { step = scriptedStep(body); } catch (err) {
+    // a sentence no test foresaw: the visitor still gets an answer, and the log the reason
+    console.error(err);
+    step = { content: "Sorry, the small script stumbled over that. Try it in other words, such as “make the skirt navy”." };
+  }
   return new Response(asEventStream(step), {
     headers: { ...CORS, "Content-Type": "text/event-stream; charset=utf-8", "Cache-Control": "no-store", "X-Nsdeploy-LLM-Route": "mock" },
   });

@@ -393,8 +393,8 @@ function* front(steps, talk, text, buttons = false) {
     for (const kind of kinds) {
       // "in white" after a whole outfit is all of it; after a two-part design, both parts
       const mine = (m) => { const id = m && /^(mk-.+)-\d$/.exec(m.uid || ""); return id && !/\b(panel|legs|base|length)\b/.test(words) ? modules().filter((x) => (x.uid || "").startsWith(`${id[1]}-`)) : [m]; };
-      let found = kind === "last" && !last && ["outfit", "dress", "palette"].includes(talk.last) ? modules() : kind === "last" ? mine([modules().find((m) => words.includes(String(m.name).toLowerCase())) || modules().filter((m) => m.uid && m.uid.startsWith("mk-")).at(-1) || modules().at(-1)][0]).filter(Boolean) : targets(modules(), kind, words);
-      if (!found.length && KINDS[kind]) {
+      let found = kind === "worn" ? modules().filter((m) => clothsIn(c.was.name).some((f) => f.key === keyOf(m))) : kind === "last" && !last && ["outfit", "dress", "palette"].includes(talk.last) ? modules() : kind === "last" ? mine([modules().find((m) => words.includes(String(m.name).toLowerCase())) || modules().filter((m) => m.uid && m.uid.startsWith("mk-")).at(-1) || modules().at(-1)][0]).filter(Boolean) : targets(modules(), kind, words);
+      if (!found.length && KINDS[kind] && !c.loose) {
         // "red sleeves" on bare arms: put a pair on, then colour it
         const r = yield* wear({ sleeve: "n-sleeves", skirt: /\b(panel|length)\b/.test(words) ? "n-midi" : "n-mini", legs: /\bshorts\b/.test(words) ? "n-shorts" : "n-trouser", bodice: "n-tee" }[kind], false);
         if (!r.ok) return r.said;
@@ -402,7 +402,7 @@ function* front(steps, talk, text, buttons = false) {
       }
       chosen = [...chosen, ...found.filter((m) => !chosen.some((x) => x.index === m.index))];
     }
-    if (!chosen.length) return "I can’t see that piece on the figure. Try it on first.";
+    if (!chosen.length) return c.was ? `Nothing on the figure is ${c.was.name}. Name a piece, such as “make the skirt ${c.colours[0].name}”.` : "I can’t see that piece on the figure. Try it on first.";
     last = kinds[0];
     return (yield* recolour(chosen, inCloth(c), secondOf(c, chosen[0]), askedOf(c))).said;
   };
@@ -632,7 +632,7 @@ function* front(steps, talk, text, buttons = false) {
       if (!on.length) return "Nothing is on the figure to reverse.";
       const kind = s.kind || talk.kind;
       const named = pieceNamed(s.words, on);
-      const chosen = s.all ? on : named ? [named] : kind ? on.filter((p) => (KINDS[kind] || []).includes(p.kind)) : [];
+      const chosen = s.all || (!kind && !named && talk.whole) ? on : named ? [named] : kind ? on.filter((p) => (KINDS[kind] || []).includes(p.kind)) : [];
       const lines = [];
       const turned = [];
       for (const p of chosen.length ? chosen : [on[0]]) {
@@ -643,7 +643,7 @@ function* front(steps, talk, text, buttons = false) {
       }
       yield* read();
       const now = modules().filter((m) => turned.includes(m.uid));
-      if (now.length > 1) lines.push(`Turned inside out: ${list(now.map((m) => `${lower(shortName(m))} in ${clothName(keyOf(m))}`))}.`);
+      if (now.length > 1) lines.push(`Turned inside out: ${list([...new Set(now.map((m) => `${lower(shortName(m))} in ${clothName(keyOf(m))}`))])}.`);
       return lines.join(" ");
     },
     /** The other face of a reversible piece: "make the inside red". */
@@ -703,7 +703,7 @@ function* front(steps, talk, text, buttons = false) {
       yield* read();
       const m = w.state.measurements || {};
       const own = w.state.measurementSource !== "starter";
-      const f = own && w.state.fit && w.state.fit.groups, band = f && f.top && f.bottom ? [...new Set([f.top.suggestedBand, f.bottom.suggestedBand])] : [];
+      const f = own && w.state.fit && w.state.fit.groups, band = f && f.top && f.bottom && f.top.suggestedBand && f.bottom.suggestedBand ? [...new Set([f.top.suggestedBand, f.bottom.suggestedBand])] : [];
       return `The outfit is drafted to ${own ? "your figures" : "example figures"}: bust ${Math.round(m.bust)}, waist ${Math.round(m.waist)}, hips ${Math.round(m.hip)} cm. ${band.length ? `That is about UK ${UK_OF[band[0]]}${band[1] ? ` on top and UK ${UK_OF[band[1]]} below` : ""}. ` : ""}${own ? "Say “I’m a size 14” or give new figures to change it." : "Tell me yours, such as “I’m a size 14” or “bust 96, waist 78, hips 104”."}`;
     },
     * wrong() { return "All right. Say “undo” to take back the last change, or name the piece and what you want, such as “make the skirt green”."; },
@@ -751,6 +751,8 @@ function* front(steps, talk, text, buttons = false) {
       const has = legs ? worn().some((p) => p.kind === (s.as === "playsuit" ? "shorts-base" : "trouser-leg")) && !s.piece : worn().some((p) => p.kind === "skirt-base") && !["n-midi", "n-knee"].includes(s.piece);
       if (!has) { const r = yield* wear(need); if (!r.ok) return r.said; lines.push(r.said); }
       if (s.arms) { const r = yield* wear(s.arms); if (r.ok) lines.push(r.said); }
+      const arms = s.bare && worn().find((p) => p.kind === "sleeve");
+      if (arms) lines.push(said(yield* change({ do: "remove", piece: arms.uid })));
       yield* read();
       const top = modules().find((m) => m.kind === "bodice");
       const c = s.cloths ? allowed(pickCloth(s.cloths.colours[0], s.cloths.fabric, keyOf(top)), s.cloths) : { key: keyOf(top), note: "" };
@@ -801,7 +803,9 @@ function* front(steps, talk, text, buttons = false) {
     * about(s) {
       const p = pieces.find((x) => x.id === s.design);
       if (w.buttons) yield* choices("matches", p.maker, [{ title: p.name, value: `fit:${p.id}:${p.fabric}`, subtitle: cloth(p.fabric).name, meta: `Pattern £${p.price} · demo` }], "Try");
-      return `${p.name} by ${p.maker}, £${p.price} for the pattern (demo). ${p.description} Say “try the ${p.name}” to see it on the figure.`;
+      const cut = /\b(?:long|length|reach|cover|knees?|below|above)\b/i.test(text) && p.parts.map((x) => x.cut && x.cut.skirt && x.cut.skirt.length).find(Boolean);
+      const length = cut ? ` It is ${{ mini: "a mini, above the knee", knee: "knee length", midi: "a midi, to mid-calf", maxi: "a maxi, to the ankle" }[cut]}.` : "";
+      return `${p.name} by ${p.maker}, £${p.price} for the pattern (demo). ${p.description}${length} Say “try the ${p.name}” to see it on the figure.`;
     },
     * who(s) {
       if (s.design) { const p = pieces.find((x) => x.id === s.design); return `${p.name} is by ${p.maker}, a fictional maker in this demo.`; }
@@ -875,12 +879,12 @@ function* front(steps, talk, text, buttons = false) {
     * sizes(s) {
       yield* read();
       const bands = (w.state.options && w.state.options.bands) || [];
-      const ok = s.asked ? (s.asked >= 4 && s.asked <= 26 ? `Yes, UK ${s.asked} is in the range: about EU ${s.asked + 28} or US ${s.asked - 4}. ` : `UK ${s.asked} is outside the ready bands, but made to measure covers a bust of 60 to 180 cm. `) : /plus|curvy/.test(s.group || "") ? "Yes. " : "";
+      const ok = s.asked ? (s.asked >= 4 && s.asked <= 26 ? `Yes, UK ${s.asked} is in the range: about EU ${s.asked + 28} or US ${s.asked - 4}. ` : `UK ${s.asked} is outside the ready bands, but made to measure drafts tops for a bust of 60 to 180 cm. Skirts, shorts and trousers stop at a 144 cm hip. `) : /plus|curvy/.test(s.group || "") ? "Yes. " : "";
       const tall = /petite|tall|short/.test(s.group || "") ? " Lengths follow your height, from 130 to 210 cm: say “I’m 160 cm tall”." : "";
       return `${ok}Six fit bands, UK 4 to 26, and each piece adjusts over about 10 cm:\n\n${bands.map((b) => `- UK ${b.uk}: bust ${b.bust.join("–")}, waist ${b.waist.join("–")}, hips ${b.hip.join("–")} cm`).join("\n")}\n\nOr made to measure for any figure in between.${tall} Say “I’m a size 14” or “bust 96, waist 78, hips 104”.`;
     },
     * size(s) {
-      if (s.uk < 4 || s.uk > 26) return `${s.said} is outside the ready bands (UK 4 to 26). Made to measure still works: tell me your own figures, such as “bust 140, waist 122, hips 148”.`;
+      if (s.uk < 4 || s.uk > 26) return `${s.said} is outside the ready bands (UK 4 to 26). ${s.uk < 4 ? "Made to measure may still work: tell me your bust, waist and hips in cm." : "Made to measure can still draft tops, from your own bust, waist and hips in cm, but skirts, shorts and trousers stop at a 144 cm hip."}`;
       const i = Math.min(5, Math.floor((s.uk - 4) / 4));
       const mid = { bust: 81 + 10 * i, waist: 63 + 10 * i, hip: 89 + 10 * i };
       const r = take(yield ["website_set_measurements", mid]);
@@ -907,14 +911,15 @@ function* front(steps, talk, text, buttons = false) {
         if (w.buttons) {
           const cm = (title, minimum, maximum) => ({ type: "number", title: `${title} (cm)`, minimum, maximum });
           yield ["render_cruse", { presentation: { version: 1, components: [{ id: "measures", kind: "form", title: "Your measurements", submitLabel: "Set my size", schema: { type: "object", required: ["bust", "waist", "hip"], properties: { bust: cm("Bust", 60, 180), waist: cm("Waist", 45, 165), hip: cm("Hips", 65, 180), height: cm("Height", 130, 210) } } }] } }];
-          return "Measure around the fullest part of your bust and hips, and your natural waist. The numbers stay in this browser.";
+          return "Measure around the fullest part of your bust and hips, and your natural waist. The numbers go to this site’s small script, which keeps nothing.";
         }
         return "Tell me your bust, waist and hips and I’ll work it out, such as “bust 96, waist 78, hips 104”. Or say “I’m a size 14”.";
       }
       const m = w.state.measurements;
+      if (!f.top.suggestedBand || !f.bottom.suggestedBand) return `With bust ${m.bust}, waist ${m.waist} and hips ${m.hip} cm you are outside the ready bands, UK 4 to 26. Made to measure drafts tops for a bust of 60 to 180 cm; skirts, shorts and trousers stop at a 144 cm hip.`;
       return `With bust ${m.bust}, waist ${m.waist} and hips ${m.hip} cm you are closest to band ${f.top.suggestedBand} (UK ${UK_OF[f.top.suggestedBand]}) on top and ${f.bottom.suggestedBand} (UK ${UK_OF[f.bottom.suggestedBand]}) below. Made to measure fits closest: say “make it made to measure”.`;
     },
-    * made() { const r = take(yield ["website_set_fit", { mode: "measure" }]); return failed(r) ? said(r) : "The outfit is now made to measure, drafted from your own figures. It lets out or takes in 5 cm."; },
+    * made() { const r = take(yield ["website_set_fit", { mode: "measure" }]); if (failed(r)) return said(r); yield* read(true); return `The outfit is now made to measure, ${w.state.measurementSource === "starter" ? "but still to example figures. Tell me yours, such as “bust 96, waist 78, hips 104”." : "drafted from your own figures."} It lets out or takes in 5 cm.`; },
     * band(s) { const r = take(yield ["website_set_fit", { mode: "band", band: s.band }]); return failed(r) ? said(r) : `The outfit is cut in band ${s.band}, UK ${UK_OF[s.band]}.`; },
     * gain(s) {
       if (!/^(cm|in)$/.test(s.unit)) return "I can’t turn weight or dress sizes into a fit. Tell me in cm, such as “what if I gain 5 cm?”.";
@@ -1024,7 +1029,7 @@ function* front(steps, talk, text, buttons = false) {
     if (kind === "sleeve" && way > 0 && !now) to = ladder.length - 1;
     if (way < 0 && !now) return { skirt: "The mini is the shortest skirt here.", legs: "These are already shorts.", sleeve: "The arms are already bare." }[kind];
     if (way > 0 && (to < 0 || to >= ladder.length)) {
-      if (kind === "skirt") return yield* search({ query: "maxi skirt panels", page: 1, lead: "Midi is the longest in your set. These go to the floor." });
+      if (kind === "skirt") return yield* search({ query: "maxi skirt panels", page: 1, lead: "Midi is the longest in your set. These go to the ankle." });
       return kind === "legs" ? "These are full length already. Say “show me maxi trousers” for ones that reach the floor." : "These are the longest sleeves in your set. Say “show me long sleeves” for other makers’.";
     }
     let out;

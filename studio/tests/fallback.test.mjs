@@ -190,3 +190,15 @@ test("the manifest points no-key visitors at the script and keys at the provider
   const routes = JSON.parse(readFileSync(new URL("../_routes.json", import.meta.url), "utf8"));
   assert.deepEqual(routes.include, ["/fallback/v1/*"]);
 });
+
+test("the no-key script answers even when a sentence makes it fail", async () => {
+  const log = console.error;
+  const seen = [];
+  console.error = (e) => seen.push(e);
+  try {
+    const r = await handleFallback(new Request("http://localhost/fallback/v1/chat/completions", { method: "POST", body: JSON.stringify({ messages: [null] }) }));
+    assert.equal(r.status, 200);
+    assert.match(await r.text(), /Try it in other words/);
+    assert.equal(seen.length, 1, "the reason is logged");
+  } finally { console.error = log; }
+});
