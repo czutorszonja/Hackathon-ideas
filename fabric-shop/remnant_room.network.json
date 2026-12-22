@@ -48,7 +48,43 @@
           "sly_data": []
         }
       },
-      "tools": []
+      "tools": [
+        "website_get_shop_state",
+        "website_search_fabrics",
+        "website_check_stock",
+        "website_add_to_basket",
+        "website_set_basket_metres",
+        "website_place_demo_order",
+        "website_suggest_offcut_makes"
+      ]
+    },
+    {
+      "name": "website_get_shop_state",
+      "toolbox": "website_get_shop_state"
+    },
+    {
+      "name": "website_search_fabrics",
+      "toolbox": "website_search_fabrics"
+    },
+    {
+      "name": "website_check_stock",
+      "toolbox": "website_check_stock"
+    },
+    {
+      "name": "website_add_to_basket",
+      "toolbox": "website_add_to_basket"
+    },
+    {
+      "name": "website_set_basket_metres",
+      "toolbox": "website_set_basket_metres"
+    },
+    {
+      "name": "website_place_demo_order",
+      "toolbox": "website_place_demo_order"
+    },
+    {
+      "name": "website_suggest_offcut_makes",
+      "toolbox": "website_suggest_offcut_makes"
     }
   ]
 }

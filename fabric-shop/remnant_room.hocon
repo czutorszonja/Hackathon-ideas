@@ -112,7 +112,17 @@ How to work:
                     "sly_data": []
                 }
             },
-            "tools": []
+            # The website actions this agent may call. A site that calls this network gets only
+            # the ones bridge/bridge-actions.js shares.
+            "tools": [
+                "website_get_shop_state",
+                "website_search_fabrics",
+                "website_check_stock",
+                "website_add_to_basket",
+                "website_set_basket_metres",
+                "website_place_demo_order",
+                "website_suggest_offcut_makes"
+            ]
         }
     ]
 }

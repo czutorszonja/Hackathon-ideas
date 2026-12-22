@@ -55,10 +55,7 @@ export class AssistantMount {
       AssistantMount.defaultConsent = booted.engine.onConsent;
       booted.engine.onConsent = AssistantMount.consent;
       AssistantMount.makeChatAccessible();
-      // Without a key the chat cannot answer yet. This is the same test as the
-      // runtime's "API key required" badge in runtime/ui.js.
-      const needsKey = !booted.engine.mockLLM
-        && (!booted.engine.byokKey || booted.engine.byokKey === "demo");
+      const needsKey = AssistantMount.needsKey(booted.engine);
       // The provider settings stay closed until a send without a provider (js/ux.js), so the
       // first Ask shows the chat with the greeting, key or not.
       status.textContent = needsKey
@@ -72,6 +69,19 @@ export class AssistantMount {
       console.error("Assistant startup failed", error);
       return null;
     }
+  }
+
+  /**
+   * Tell whether the chat needs the visitor's key before it can answer. This is the same
+   * test as the runtime's "API key required" badge in runtime/ui.js.
+   *
+   * :param engine: The runtime's engine.
+   * :return: True when the site uses a real model, does not pay for it, and has no key.
+   */
+  static needsKey(engine) {
+    return !engine.mockLLM
+      && !engine.publisherFundedLLM
+      && (!engine.byokKey || engine.byokKey === "demo");
   }
 
   /**
