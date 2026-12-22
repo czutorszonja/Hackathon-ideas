@@ -66,7 +66,7 @@
   #fitting-stage { grid-column: 1; grid-row: 1 / -1; height: 100%; padding: 5px; width: min(100%, 24svh); }
   .fitting-title { grid-row: 2; grid-column: 2; }
   #fitting-h { font-size: 1.31rem; }
-  #fitting-look { font-size: clamp(1.1rem, 4.65vw, 1.7rem); overflow-wrap: anywhere; }
+  #fitting-look { font-size: clamp(1.1rem, 4.65vw, 1.7rem); overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
   #fitting-edit { grid-column: 2; grid-row: 3; align-self: start; font-size: .88rem; padding-block: 4px; }
   :root[data-fitting] #assistant.ux-sheet[data-open] .panel-head p:not(.chat-garment) { display: none; }
   #focus-chat { min-height: 42px; font-size: .87rem; pointer-events: auto; }
@@ -88,6 +88,8 @@
   :root[data-fitting] #assistant.ux-sheet[data-open][data-talking] #workshop:not([data-hidden]) .workshop__bar { display: none; }
   :root[data-fitting] #assistant.ux-sheet[data-open][data-talking] #workshop .workshop__body { grid-template-columns: 90px 1fr; }
   :root[data-fitting] #assistant.ux-sheet[data-open][data-talking] .assistant-more { display: none; }
+  /* a permission card that waits gets the room, so what it asks shows with its buttons */
+  :root[data-fitting] #assistant.ux-sheet[data-open]:has(.ns-consent-actions button) :is(#workshop, .ask-try, .ask-ai, #ns-newchat) { display: none !important; }
 }
 @media (max-height: 650px) and (max-width: 1023px) {
   #fitting-h { display: none; }

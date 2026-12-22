@@ -466,7 +466,7 @@
   :root[data-fitting] #assistant.ux-sheet[data-open] { top: clamp(54px, 6.8vw, 108px); }
   :root[data-fitting] #assistant.ux-sheet[data-open][data-workshop="wide"] { width: min(880px, 69vw); }
 }
-@media (max-width: 1023px), (max-height: 710px) {
+@media (max-width: 1023px), (max-height: 779px) {
   :root[data-fitting] #assistant.ux-sheet[data-open] #agent-app .ask-try {
     flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; padding-block: 6px 2px;
   }

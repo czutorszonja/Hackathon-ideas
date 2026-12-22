@@ -11,14 +11,15 @@
 //   NOISE     words that say nothing about a garment.
 
 export const PHRASES = [
-  [/(?=.*\b(?:guest|invited|mother|mum|mom|son|daughter|granddaughter|grandson|niece|nephew|sister|brother|friend|cousin|colleague|attend(?:ing)?|going to an?)\b|.*\bnot the bride\b)(?=.*\b(?:wedding|marriage|married|marrying)\b)^.*\b(?:wedding|marriage|(?:getting |is |gets )?(?:married|marrying))\b/g, (m) => `${m.replace(/\b(?:wedding|marriage|married|marrying|bride|groom)\b/g, " ")} weddingguest`],
+  // a wedding dress is for the bride, whoever else is named
+  [/(?!.*\b(?:wedding dress(?! code)|bridal|bride's|i'? ?m getting married)\b)(?=.*\b(?:guest|invited|mother|mum|mom|son|daughter|granddaughter|grandson|niece|nephew|sister|brother|friend|cousin|colleague|attend(?:ing)?|going to an?)\b|.*\bnot the bride\b)(?=.*\b(?:wedding|marriage|married|marrying)\b)^.*\b(?:wedding|marriage|(?:getting |is |gets )?(?:married|marrying))\b/g, (m) => `${m.replace(/\b(?:wedding|marriage|married|marrying|bride|groom)\b/g, " ")} weddingguest`],
   [/\bfairy ?-?tales?\b/g, "fairytale"], [/\bsci ?-?fi\b|\bscience fiction\b/g, "scifi"],
   [/\b(guest (at|for) (a |my |the )?.{0,20}wedding|wedding guest)\b/g, "weddingguest"],
-  [/\b(red carpet|black tie|white tie)\b/g, "gala"], [/\bnight out\b|\bgoing[- ]out\b|\bgo out\b|\bnew year'?s?( eve)?\b|\bhen (do|party)\b/g, "party"],
+  [/\b(red carpet|black tie|white tie)\b/g, "gala"], [/\b(halloween|costume|masquerade) (?:party|ball)\b/g, "$1"], [/\bnight out\b|\bgoing[- ]out\b|\bgo out\b|\bnew year'?s?( eve)?\b|\bhen (do|party)\b/g, "party"],
   [/\bjob interviews?\b/g, "office"], [/\bdate night\b|\bfirst date\b/g, "date"], [/\bgarden party\b/g, "garden"],
   [/\bmarie antoinette\b|\bversailles\b|\bbridgerton\b/g, "rococo"], [/\bwild west\b/g, "western"],
   [/\bflower power\b/g, "hippie"], [/\brock ?(and|&|n|'n'?) ?roll\b/g, "rock"], [/\b(ice|snow) queen\b/g, "snow princess"],
-  [/\bv ?-?necks?(line)?\b/g, "vneck"], [/\bt ?-?shirts?\b|\btees?\b/g, "top"], [/\bhigh ?-?necks?\b|\bturtle ?necks?\b|\bpolo ?necks?\b|\broll ?necks?\b/g, "highneck"], [/\bcap sleeves?\b/g, "short sleeves"], [/\b(wide|flowy|flowing|flared) sleeves?\b/g, "bell sleeves"],
+  [/\bv ?-?necks?(line)?\b/g, "vneck"], [/\bt ?-?shirts?\b|\btees?\b/g, "top"], [/\bhigh ?-?necks?\b|\bturtle ?necks?\b|\bpolo ?necks?\b|\broll ?necks?\b/g, "highneck"], [/\bcap sleeves?\b/g, "short sleeves"], [/\b(wide|flowy|flowing|flared) sleeves?\b/g, "bell sleeves"], [/\bflowy\b/g, "flowing"],
   [/\boff ?-?the ?-?shoulders?\b/g, "boat"], [/\bfloor ?-?length\b|\bankle ?-?length\b|\bfull ?-?length\b/g, "maxi"],
   [/\bknee ?-?length\b/g, "knee"], [/\bpuff ?-?ball\b/g, "puff"], [/\bwide ?-?legs?\b/g, "wide legs"], [/\bbell ?-?bottoms?\b/g, "flares"],
   [/\bold money\b|\bquiet luxury\b|\bstealth wealth\b|\blooks? expensive\b/g, "elegant tailored"], [/\b(little black dress|lbd)\b/g, "black dress"],
@@ -92,14 +93,14 @@ export const MOODS = {
   rose: "fairytale princess garden spring cute date", leaf: "office casual spring garden elf", vow: "fairytale princess elf gala party winter elegant",
   souffle: "fairytale princess goddess gala weddingguest elegant", eclipse: "fairytale princess mermaid gala weddingguest elegant winter",
   fold: "office gallery art party elegant winter", sarabande: "witch vampire halloween pirate circus fairytale",
-  sirocco: "holiday pirate autumn elf boho", locket: "vampire witch halloween party date winter elegant", folio: "office casual",
+  sirocco: "holiday pirate autumn elf boho", locket: "vampire witch party halloween date winter elegant", folio: "office casual",
   curtain: "fairytale princess dance spring date cute", apex: "superhero biker festival", glacier: "scifi snow superhero festival mermaid rain",
   yard: "travel casual festival", remnant: "casual western festival", gantry: "festival casual", flarepath: "scifi superhero dragon festival",
   match: "garden nautical spring", beacon: "travel casual autumn rain", jukebox: "party dance festival casual western",
-  meadow: "fairytale garden spring boho elf", clover: "fairytale elf princess garden spring", amarena: "garden dance date holiday cute",
+  meadow: "fairytale garden spring boho elf", clover: "fairytale elf princess garden spring", amarena: "garden dance date holiday cute cottagecore",
   aisle: "goddess party elegant sexy", gilt: "fairytale princess circus gala", absinthe: "gala party date witch winter elegant sexy weddingguest",
   overture: "fairytale princess circus steampunk pirate winter", encore: "party dance festival elegant", ferry: "holiday casual spring",
-  heirloom: "fairytale princess goddess elf elegant modest", sunspoke: "fairytale garden boho spring casual", lagoon: "fairytale mermaid princess eighties weddingguest cute",
+  heirloom: "fairytale princess goddess elf elegant modest", sunspoke: "fairytale garden boho spring casual cottagecore", lagoon: "fairytale mermaid princess eighties weddingguest cute",
   wake: "fairytale princess goddess dance gala mermaid", "pas-de-deux": "fairytale princess dance date cute weddingguest",
   rodeo: "dance hippie autumn", riot: "scottish highland halloween nineties festival winter", daisy: "hippie garden festival party spring cute",
   checkmate: "festival party ska", buoy: "french parisian holiday casual spring", ray: "mermaid goddess party weddingguest travel elegant modest",
@@ -132,6 +133,6 @@ export const NEAR = {
   sustainable: "upcycled", eco: "upcycled", recycled: "upcycled", patchwork: "upcycled", hungarian: "folk embroidered", scottish: "tartan", parisian: "striped sleek",
 };
 
-export const NOISE = row("add put change swap switch make replace attach keep the my and from match looking something you where style styles options clothing clothes creations look looks me what with your designer designs want would please also like really have like piece pieces made for any find search show can browse collection collective marketplace "
+export const NOISE = row("list add put change swap switch make replace attach keep the my and from match looking something you where style styles options clothing clothes creations look looks me what with your designer designs want would please also like really have like piece pieces made for any find search show can browse collection collective marketplace "
   + "are there some anything someone thing things nice lovely beautiful pretty boring isn aren wasn doesn didn hasn too also all every everything instead meant mean goes well proper properly brand brands label labels ones it's that's today's expensive dearest dear priciest costly smth sth good great cool best amazing perfect kind sort type types bit little very much more most that this these those which who how when will should could need wanted wants looking gonna going get got give wear wearing worn sell sells selling buy buying available garment garments outfit outfits item items product products cheap cheaper cheapest budget affordable price prices under below between less than pounds pound max maximum maybe perhaps just only one two three first second third few lot lots other others another else different new wedding's "
   + "in on at to of is it its be do does did not don't but or so if then than as by an a i im i'm i'd id ive i've we our us they them he she her him his hers theirs myself yourself today tomorrow tonight next week month year years old time hello hey hi thanks thank ok okay yes please tale tales inspired inspiration vibe vibes vibey theme themed esque ish feel feeling feels aesthetic core mood sale stock hand idea ideas girl girls lady ladies woman women female friendly waisted waist rise capsule wardrobe suggest suggestion recommend recommendation suitable suits event occasion occasions around over into onto out off up down without usually normally often sometimes always preferably obviously ideally hopefully definitely literally honestly basically totally absolutely probably mostly back front design designed big day days mannequin figure model dummy about though called name night afternoon morning shows event events wear rather matching coordinating slay queen vibes likes divorce trip robe drag searching love loves loved mum mums mom moms mother mothers daughter daughter's daughters sister sisters aunt auntie cousin niece wife girlfriend boyfriend husband partner friend friends friend's mate boss family granddaughter paris london rome milan york city town");

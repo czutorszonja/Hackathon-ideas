@@ -25,17 +25,24 @@ export const ANSWERS = {
   grumble: "Sorry about that. Without an AI key I only match words, so I miss things. Say “undo” to go back, “help” for what I can do, or add a key in Your AI setups for a real conversation.",
   broken: "Sorry about that. Say “undo” to take back the last change, or “start again” for a plain outfit. If the figure doesn’t appear, reload the page: your outfit is kept in this tab.",
   audience: "For anyone who wants a few pieces to do the work of a full wardrobe, and for people who sew. Sizes are UK 4 to 26 or made to measure, on a woman’s figure.",
+  allowance: "Yes. Seam and hem allowances are drawn on the pattern; you can change them or leave them off on the Create page.",
   paper: "A4 or US Letter. Print at 100% (actual size) and check the 5 cm test square before you tape the pages together. The Print at home button is under Make this look on the Create page.",
   sale: "There are no sales or discounts: the prices are demo ones, and no real payment is taken. For the lowest, ask for “the cheapest tops” or “sleeves under £12”.",
   time: "I don’t have a sewing time, so I won’t guess: it depends on who sews and on the pieces. Each piece is small, with straight seams, zips and buttons, and you can sew one at a time. Start with a test version in cheap cloth.",
   popular: "There are no sales figures or reviews here, because nothing is really sold. I can sort by style, occasion, garment, maker or price instead. Try “show me party tops” or “the cheapest skirts”.",
   fibre: "Every cloth is listed with its fibre. Wool crepe, oxblood crepe and silk crepe de chine come from animals. The cottons, velvet, denim, viscose, ponte jersey and nylon don’t. Cotton, wool and silk are natural fibres; nylon is synthetic, and ponte is viscose with nylon and elastane. No cloth is listed as organic: it is leftover stock from other makers.",
   everyjoin: "Yes. Every piece uses the same zips and snaps, so sleeves zip onto any top with a sleeve zip, any skirt panel onto any mini, and any trouser legs onto any shorts, whoever made them.",
-  privacy: "Your measurements, outfit and photos stay in this browser tab. The Remnant Room is asked only after you allow it, and it sees only the question. A key you add goes straight from your browser to its provider.",
+  privacy: "Your measurements, outfit and photos are kept in this browser tab. This chat, and the page figures it reads, go to a small script on this site, which keeps nothing. The Remnant Room is asked only after you allow it, and it sees only the question. If you add a key, the chat goes to your AI provider instead, straight from your browser.",
   make: "SZUGAR doesn’t sew, sell or post finished clothes. You get the sewing pattern for your size and the exact cloth to buy, so you or a maker can sew it. Say “how much cloth do I need?” to start.",
   sew: "Each piece is a small garment of its own: straight seams, reversible zips and buttons, sewn as two layers so both sides look finished. Make a test version in cheap cloth first. Say “how much cloth do I need?” for the amounts.",
   reversible: "Every piece in the set is two full layers with the seams inside, so it can be worn either way out in two colours. Say “reverse the top” to see its other side.",
-  joins: "Sleeves zip on at the armhole. A skirt panel zips onto the mini about 36 cm below the waist. Trouser legs zip onto the shorts just below the crotch. The zips are reversible, so a piece can be turned inside out and zipped back on.",
+  crisis: "I’m only a small script on a clothes site, so I can’t help with that, but someone can. Please talk to a person you trust now, or call your local emergency number or a crisis line.",
+  measuring: "Use a soft tape, level all the way round and not tight: the fullest part of your bust, your natural waist, and the fullest part of your hips and seat. Then say “bust 96, waist 78, hips 104”.",
+  ownclothes: "Yes. Each piece is a garment of its own, so you can wear it with what you have. The top ends at the waist, and it only zips and snaps to pieces made with the same zips.",
+  apart: "The Pieces apart button by the figure lays them out one by one. Here I can take one off, such as “take off the sleeves”.",
+  phone: "Yes. The site runs in the browser of a phone or tablet, and there is no app to install.",
+  saving: "Say “save this look as Party”. It stays in this browser, and “open Party” brings it back.",
+  joins: "Sleeves zip on at the armhole. A skirt panel zips onto the mini about 36 cm below the waist. Trouser legs zip onto the shorts just below the crotch. The zips are reversible, so a piece can be turned inside out and zipped back on. They are fine and close to the cloth’s colour; nothing here lists what they are made of.",
   grows: "Yes. Side lacing on the top and button tabs at the waist let each piece out or take it in over about 10 cm. Ask “what if I gain 5 cm?” to see it on the figure.",
   green: "The cloth is deadstock, left over from other makers. One set of pieces makes many garments, pieces adjust as you change size, and offcuts can become small makes or go to charity groups. Ask “what can I make from the leftovers?”.",
   photos: "Add reference photos or a 3D scan on the Create page. They stay in this tab. Reading photos and turning them into a design needs your own AI key.",
@@ -49,7 +56,7 @@ export const ANSWERS = {
   marketplace: `The marketplace has ${pieces.length} designs by ${makers.length} makers: tops, sleeves, skirts and trousers that zip together, so you can mix one maker’s sleeves with another’s top. The makers are fictional, for this demo. Try “show me gothic sleeves” or “dress me for a party”.`,
   remnant: "The Remnant Room is a separate shop for deadstock cloth, with its own agent. This site can ask it for cloth or for ideas for your offcuts, once you allow it. Try “does The Remnant Room have the cloth?”.",
   szugar: "SZUGAR makes Puzzleware: clothes in reversible pieces that zip together, so 12 pieces make 47 garments. You choose the shape, cloth and size here, and get the pattern to sew it.",
-  count: `The set has 12 pieces that make 47 garments. The marketplace adds ${pieces.length} designs by ${makers.length} makers, and they fit the same zips.`,
+  count: `The set has 12 pieces that make 47 garments: a crew top and a waistcoat; long, elbow and bell sleeves; a mini with a knee-length and a midi panel; and shorts with knee, slim and wide legs. The marketplace adds ${pieces.length} designs by ${makers.length} makers, and they fit the same zips.`,
   agents: "Three agents work on a request. The studio’s assistant dresses the figure and searches the marketplace. The cutting room works out patterns and cloth. The Remnant Room’s own agent answers for its shop, after you allow it.",
 };
 
@@ -100,6 +107,7 @@ export const MEANS = {
   toile: "A toile is a test version sewn in cheap cloth, to check the fit before you cut the real one.",
   offcut: "Offcuts are the pieces of cloth left after cutting a pattern. Ask “what can I make from the leftovers?”.",
   band: "A fit band covers two UK sizes and adjusts over about 10 cm, from A (UK 4 to 6) to F (UK 24 to 26). Say “I’m a size 14” to use yours.",
+  measure: "Made to measure means the pattern is drafted from your own figures, not from a size band. Say “bust 96, waist 78, hips 104”, then “make it made to measure”.",
 };
 
 /** The weight of each cloth in g/m², from the same catalogue. */

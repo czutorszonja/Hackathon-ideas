@@ -134,6 +134,7 @@ export function installFitting(bootApp) {
         // Keep the draft and the same focused input when the layout changes.
         requestAnimationFrame(() => {
           if (!isOpen()) return;
+          window.SZUGAR_ASK?._panel.scrollReply(); // the latest answer stays in view
           const input = document.getElementById("ns-input");
           if (input && !input.disabled) input.focus({ preventScroll: true });
           else (isChat() ? goBack : focus).focus({ preventScroll: true });

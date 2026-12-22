@@ -107,7 +107,8 @@ export function priceIn(text) {
   const t=String(text).toLowerCase();
   const span=/\b(?:between|from)\s*£?\s*(\d{1,3})\s*(?:and|to|-)\s*£?\s*(\d{1,3})\b/.exec(t);
   const max=span ? [0,span[2]] : /\b(?:under|below|less than|no more than|max(?:imum)?|up to|within)\s*£?\s*(\d{1,3})\b(?!\s*(?:cm|years?))/.exec(t);
-  return {min:span ? Number(span[1]) : null, max:max ? Number(max[1]) : null, cheapest:/\b(cheap(?:er|est)?|budget|affordable|inexpensive|lowest price|least expensive)\b/.test(t),
+  const over=/\b(over|above|more than|at least)\s*£\s*(\d{1,3})\b/.exec(t);
+  return {min:span ? Number(span[1]) : over ? Number(over[2])+(over[1]==="at least" ? 0 : 1) : null, max:max ? Number(max[1]) : null, cheapest:/\b(cheap(?:er|est)?|budget|affordable|inexpensive|lowest price|least expensive)\b/.test(t),
     dearest:/\b(most expensive|dearest|priciest|highest price)\b/.test(t)};
 }
 export function matchBrief(text, items = catalogue()) {
@@ -138,12 +139,12 @@ export function matchBrief(text, items = catalogue()) {
   brief = brief.replace(/\b(?:no|not|without|less|isn t|aren t|anything but)(?: an?| any| too| so)? ([\w-]+)/g,(m,w)=>{const [x]=terms(w); if(!x || typeTokens.has(x) || tint(x) || !every.has(x)) return m; ruled.push(x); return " ";});
   if (ruled.length) items = items.filter(i=>!ruled.some(w=>tagged(i).includes(w)));
   const price = priceIn(text);
-  const query = terms(brief).filter(w=>price.max===null || (w!==String(price.max) && w!==String(price.min)));
+  const query = terms(brief).filter(w=>(price.max===null && price.min===null) || !/^\d{1,3}$/.test(w));
   const types = zip ? [families[zip]] : query.filter(w => typeTokens.has(w));
   if (!types.length && !query.includes("shorts")) types.push(...implied.filter(([re]) => re.test(plain(brief))).slice(0,1).map(([,type]) => type));
   const shorts = !zip && query.includes("shorts");
   const hasDetail = query.some(w=>!typeTokens.has(w) && w!=="shorts");
-  const eligible = items.filter(item=>(price.max===null || (item.price<=price.max && item.price>=(price.min || 0))) && (!group || item.group===group) && (!maker || item.maker===maker) &&
+  const eligible = items.filter(item=>(price.max===null || item.price<=price.max) && (price.min===null || item.price>=price.min) && (!group || item.group===group) && (!maker || item.maker===maker) &&
     (!shorts || (item.parts[0].kind==="shorts-base" && (item.parts.length===1 || item.parts[1]?.cut?.leg?.length==="knee"))) &&
     inStyle(item,style) && !without.includes(familyOf(item)) && (!types.length || types.includes(familyOf(item))));
   const details = query.filter(w=>!typeTokens.has(w) && w!=="shorts");

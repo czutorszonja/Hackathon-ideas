@@ -465,6 +465,8 @@ export class AskPanel {
     new win.MutationObserver((changes) => {
       talking();
       const card = changes.flatMap((c) => [...c.addedNodes]).find((n) => n.querySelector && n.querySelector(".ns-consent-actions"));
+      // a new chat opens at the greeting's first line
+      if (!msgs.querySelector(".ns-msg.user")) win.requestAnimationFrame(() => { msgs.scrollTop = 0; });
       if (card) win.requestAnimationFrame(() => { msgs.scrollTop += card.getBoundingClientRect().bottom - msgs.getBoundingClientRect().bottom + 8; });
     }).observe(msgs, { childList: true });
     let active = bar.dataset.turnActive;
@@ -599,7 +601,8 @@ export class AskPanel {
   /** A finished turn: its reply from the first line when it is taller than the chat, else the newest line. */
   scrollReply() {
     const msgs = this.doc.getElementById("ns-msgs");
-    const asked = msgs && [...msgs.querySelectorAll(".ns-msg.user")].at(-1);
+    // from the visitor's message, or from the last permission card once it is answered
+    const asked = msgs && [...msgs.querySelectorAll(".ns-msg.user, .ns-consent")].at(-1);
     let first = asked && asked.nextElementSibling;
     while (first && !first.offsetHeight) first = first.nextElementSibling;
     if (!first) return;
