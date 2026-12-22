@@ -431,7 +431,12 @@ function clause(t, talk, before) {
   // what the buyer would like the shape to do
   const shape = /\b(taller|longer legs|legs look long\w*|elongat\w*)\b/.test(t) ? "tall" : /\b(tummy|belly|stomach|hips?|bum|bottom|thighs|curves|pear)\b/.test(t) && /\b(hide|cover|flatter\w*|disguise|big|wide|skim|suit|for)\b/.test(t) ? "skim" : /\b(big|large|full|small|flat|fuller)\b.*\b(bust|chest|boobs)\b|\bbusty\b/.test(t) ? "bust" : /\b(slimmer|slimming|thinner|skinnier)\b/.test(t) && !kinds.some((k) => k !== "all") ? "slim" : /\b(flatter\w*|suits? (?:me|my (?:shape|body|figure))|my body (?:type|shape)|hourglass)\b/.test(t) && !kinds.some((k) => k !== "all") ? "any" : null;
   if (shape && !measures && !size) return { do: "shape", want: shape, kind: kinds.filter((k) => k !== "all")[0] || null };
-  if ((/\b(fabrics?|cloths?|materials?)\b/.test(t) && !(fabric && !/stretch/.test(fabric.word))) || (/\b(easy to (?:wash|care)|machine wash\w*|low maintenance)\b/.test(t) && !kinds.length)) {
+  // "is it machine washable?" is about the clothes on the figure, "which fabrics wash well?" about the shop's
+  const worn = /\b(?:it|this|(?:is|are|does|will|can i \w+) that|these|they|them|(?:the|my) (?:fabrics?|cloths?|materials?|outfit|look|clothes))\b/.test(t) && !/\b(?:which|any|some|every|all|what (?:fabrics?|cloths?|materials?|is the|are the)|\w+est|most|make|want|need|show|find|in an?)\b/.test(t);
+  if (/^(?:(?:can you |please )?tell me|info\w*|more|details|what|how)(?: more| else)? (?:about|on) (?:the|this|my) (?:fabrics?|cloths?|materials?)$/.test(t)) return { do: "worncloth" };
+  if (worn && !fabric && !design && !colours.length && !kinds.length && /\b(?:fabrics?|cloths?|materials?)\b/.test(t) && /\b(?:cheap|expensive|crease\w*|wrinkle\w*|shrink\w*|good|nice|quality|natural)\b/.test(t)) return { do: "worncloth" };
+  if (worn && /\b(?:wash\w*|care|iron\w*|tumble|dry[- ]?clean\w*)\b/.test(t) && !fabric && !design) return { do: "care" };
+  if (!worn && ((/\b(fabrics?|cloths?|materials?)\b/.test(t) && !(fabric && !/stretch/.test(fabric.word))) || (/\b(easy to (?:wash|care)|machine wash\w*|low maintenance)\b/.test(t) && !kinds.length))) {
     const want = /\bcheap|\bbudget|\bafford|least expensive|lowest/.test(t) ? "cheap" : /\blight(?:weight|est|er)?\b|\bthin|\bcool(?:est|er)?\b|\bsummer|\bairy|\bhot weather/.test(t) ? "light" : /\bwarm|\bwinter|\bthick|\bheav|\bcos[yi]|\bcold/.test(t) ? "warm" : /\bwash|\bcare\b|\bmaintenance/.test(t) ? "wash" : /\bstretch/.test(t) ? "stretch" : /\bflow|\bdrap|\bfluid|\bfloat|\bsoft/.test(t) ? "fluid" : /\bstiff|\bstructur|\bcrisp|\bfirm|\bsturdy|\btough/.test(t) ? "crisp" : null;
     if (want) return { do: "fabrics", want };
   }
@@ -440,7 +445,7 @@ function clause(t, talk, before) {
 
   // what is on, and what there is
   if (/^(?:what|which) (?:fabric|cloth|material|colour|colours|size)(?:'s| is| are)? (?:this|it|that|these|on|the (?:top|skirt|sleeves|outfit|trousers|figure))\b|\bwhat (?:is|'s) (?:it|this) made (?:of|from)\b|\bwhat (?:did you|have you|has|just) (?:just )?chang(?:e|ed)\b|^where (?:is|are|did) (?:the|my) (?:skirt|top|sleeves|trousers|legs|outfit)\b/.test(t)) return { do: "wearing" };
-  if (/\bhow (?:heavy|thick|warm|soft)\b|\b(?:is|are|will|would|does|do) (?:it|this|they|these|the (?:fabric|cloth|outfit|zips?|top|skirt))(?: be| feel| get)?(?: too| very| really| quite)? (?:warm|heavy|light|thick|thin|soft|comfortable|comfy|stretchy|scratchy|itchy|see[- ]through|transparent|hot|cool|rough|stiff)\b|\bwarm enough\b/.test(t)) return { do: "feel" };
+  if (/\bhow (?:heavy|thick|warm|soft)\b|\b(?:is|are|will|would|does|do) (?:it|this|they|these|the (?:fabric|cloth|material|outfit|zips?|top|skirt)|(?:this|that) (?:fabric|cloth|material))(?: be| feel| get)?(?: too| very| really| quite| a bit)? (?:warm|heavy|light|thick|thin|soft|comfortable|comfy|stretchy|scratchy|itchy|see[- ]through|transparent|hot|cool|rough|stiff)\b|\bwarm enough\b/.test(t)) return { do: "feel", stretch: /stretch/.test(t) };
   if (/\bwhat(?:'s| is| am| are)?\b.*\b(wearing|on (?:me|her|the (?:figure|mannequin|model))|on now|got on|current (?:look|outfit)|this outfit)\b|^(?:describe|tell me about) (?:it|this|the (?:outfit|look))/.test(t)) return { do: "wearing" };
   // about the list just shown: "who made the first one", "how much are they", "wear it"
   if (talk.list && talk.browse && !design && !kinds.length) {

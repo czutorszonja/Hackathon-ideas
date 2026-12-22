@@ -785,12 +785,24 @@ function* front(steps, talk, text, buttons = false) {
     },
     * answer(s) { return ANSWERS[s.about]; },
     * define(s) { return MEANS[s.word]; },
-    * feel() {
+    * worncloth() {
+      yield* read();
+      const on = modules().filter((m) => WEIGHT[(keyOf(m) || "").split("/")[0]]);
+      const ids = [...new Set(on.map((m) => keyOf(m).split("/")[0]))];
+      if (!ids.length) return "Nothing is on the figure yet. Say “which fabrics do you have?”.";
+      return `${ids.map((id) => {
+        const its = on.filter((m) => keyOf(m).startsWith(`${id}/`));
+        const names = its.map((m) => `${lower(shortName(m))} in ${lower(cloth(keyOf(m)).label)}`);
+        const f = fabrics.find((x) => x.fabric === id);
+        return `- ${f.name.replace(/^\S+ /, "").replace(/^./, (c) => c.toUpperCase())} (${list(names)}): £${f.price} a metre, ${WEIGHT[id]} g/m². ${CARE[id]}`;
+      }).join("\n")}\n\nSay “make it velvet” for another cloth, or “which fabrics do you have?”.`;
+    },
+    * feel(s) {
       yield* read();
       const ids = [...new Set(modules().map((m) => (keyOf(m) || "").split("/")[0]))].filter((id) => WEIGHT[id]);
       if (!ids.length) return "That depends on the cloth. Put a piece on the figure and ask again.";
       const say = (id) => `${lower(fabrics.find((f) => f.fabric === id).name.replace(/^\S+ /, ""))} at ${WEIGHT[id]} g/m², ${WEIGHT[id] < 120 ? "a light cloth" : WEIGHT[id] < 200 ? "a light to medium cloth" : WEIGHT[id] < 270 ? "a medium cloth" : "a heavier cloth"}${/ponte|stretch/.test(id) ? " with stretch" : ""}`;
-      return `The outfit is in ${list(ids.map(say))}. Every piece is two layers. For something else, ask “which fabrics are light?”.`;
+      return `The outfit is in ${list(ids.map(say))}. ${s.stretch && !ids.some((id) => /ponte|stretch/.test(id)) ? "It has no stretch. Ask “which fabrics stretch?” for the ones that do." : "Every piece is two layers. For something else, ask “which fabrics are light?”."}`;
     },
     * none(s) {
       const many = plural(s.word);
