@@ -144,6 +144,10 @@ const TALKS = {
     ["black skirt and the rest white >> longer", /^The tops here end at the waist/],
     ["party outfit >> make the black top red >> make it navy", /^Noir square neck is now in navy/],
     ["velvet isn't my thing", /^OK, no velvet/, PLAIN],
+    ["make the top hot pink >> make the pink navy", null, /^Crew top=[a-z-]+\/navy \+ Mini=wool-crepe\/ink$/],
+    ["make the top hot pink >> make the skirt orange >> make the pink navy and the orange white", null, /^Crew top=[a-z-]+\/navy \+ Mini=[a-z-]+\/white$/],
+    ["make the emerald green", null, /Mini=[a-z-]+\/emerald/],
+    ["a red dress >> darker >> black", null, /^Crew top=(\S+\/(?:ink|black)) \+ Mini=\1$/],
   ],
   "patterns, makers, data and keys": [
     ["do you sell patterns?", { offers: /\w/ }, PLAIN],

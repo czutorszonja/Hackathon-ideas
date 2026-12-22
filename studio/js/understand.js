@@ -955,7 +955,7 @@ export function talkSoFar(messages = []) {
       talk.dye = end.was ? end : ["cloth", "price", "pattern", "care", "feel", "wearing"].includes(end.do) ? talk.dye : null;
       if (["outfit", "dress", "match", "palette", "mood"].includes(end.do)) talk.whole = true;
       else if (end.do === "reverse") talk.whole = end.all || (talk.whole && !end.kind && /^Turned inside out: .+ and /m.test(m.text));
-      else if (["fit", "wear", "plain", "colour", "shade", "restart", "open", "preset"].includes(end.do)) talk.whole = (end.kinds || []).includes("all") || (talk.whole && ((end.kinds || []).includes("last") || dyed.length > 1));
+      else if (["fit", "wear", "plain", "colour", "shade", "restart", "open", "preset"].includes(end.do)) talk.whole = (end.kinds || []).includes("all") || (talk.whole && ((end.kinds || []).includes("last") || dyed.length > 1)) || (end.do === "shade" && end.kind === "all" && (talk.whole || colouredIn(m.text).length > 1));
     }
     // words no rule knew, answered with a list all the same
     else if (talk.list && steps.at(-1).do === "unknown") { talk.browse = tidy(said); talk.page = 1; talk.last = "browse"; }
@@ -1159,14 +1159,15 @@ export function understand(text, talk = talkSoFar(), again = false) {
   const ask = plainly(t.replace(/^(?:(?:and|then|also|but|next|now),? )+/, ""));
   // "change the pink to navy and the orange to white"
   const both = t.length < 200 && /^((?:change|swap|switch|replace|turn|make) .+?)(?:,? and(?: then)?|,? then) (?:(?:change|swap|switch|replace|turn|make) )?(?:the )?(.+)$/.exec(ask);
-  const pair = both && coloursIn(both[1]).length === 2 ? [understand(both[1], talk, again), understand(`change the ${both[2]}`, talk, again)] : [];
+  const pair = both && (coloursIn(both[1]).length === 2 || /^\w+ the \w+ \w+$/.test(both[1])) ? [understand(both[1], talk, again), understand(`change the ${both[2]}`, talk, again)] : [];
   if (pair.length && pair.every((x) => x.every((s) => s.was))) return pair.flat();
   if (pair.length && pair[0].every((s) => s.was) && stripCloth(both[2], coloursIn(both[2]), fabricIn(both[2]))) return [...pair[0], ...understand(both[2], { ...talk, kind: null }, again)];
   const dye = /^(?:change|swap|switch|replace|turn|make|can) (?:the |my |this |that )?(?<was>[\w ]+?) (?:(?<what>top|bodice|blouse|shirt|skirt|mini|sleeves|trousers|shorts|legs|dress|jumpsuit|playsuit|outfit|look|one|bits?|parts?|pieces?)(?: (?:to|for|with|into|be|in))?|to|for|with|into|be) (?:a |an )?(?<now>[\w ]+?)(?: one)?(?: (?:instead|too|as well))?$/.exec(ask);
   // "and the orange too": the same new colour
   const same = talk.dye && /^the (\w+)(?: (?:one|bits?|parts?|pieces?))? (?:too|as well)$/.exec(ask);
   if (same && coloursIn(same[1]).length === 1 && !stripCloth(same[1], coloursIn(same[1]), null)) return [{ ...talk.dye, kinds: ["worn"], was: coloursIn(same[1])[0], words: "" }];
-  const dyeing = dye || (talk.dye && /^(?:make )?the (?<was>\w+)(?: (?:to|into|be))? (?<now>\w+)(?<what>)$/.exec(ask)); // then "and the orange white"
+  // "make the pink navy", and after one of these "and the orange white"; "sky blue" and "emerald green" stay one colour
+  const dyeing = dye || ((talk.dye || /^(?:make|turn|change) /.test(ask)) && /^(?:(?:make|turn|change) )?the (?<was>(?:pink|orange|red|black|white|green|blue|yellow|purple|brown|gr[ea]y|beige|navy(?! blue))(?= )|\w+(?= (?:to|into|be) ))(?: (?:to|into|be))? (?<now>\w+)(?<what>)$/.exec(ask));
   const [was, now] = dyeing ? [coloursIn(dyeing.groups.was), coloursIn(dyeing.groups.now)] : [[], []];
   if (was.length === 1 && (now.length === 1 || (now.length === 2 && /^\w+ and \w+$/.test(dyeing.groups.now))) && (dye || coloursIn(`${was[0].name} ${now[0].name}`)[0].name === was[0].name) && !stripCloth(dyeing.groups.was, was, fabricIn(dyeing.groups.was)) && !stripCloth(dyeing.groups.now, now, fabricIn(dyeing.groups.now)).replace(/^and$/, "")) {
     const what = dyeing.groups.what || "";
