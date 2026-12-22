@@ -7,6 +7,8 @@ import { NoKeyChat } from "./helpers/no-key-chat.mjs";
 import { understand, talkSoFar, coloursIn, nearestCloth, shade, sizeIn, tidy, notHere } from "../js/understand.js";
 import { ANSWERS, CARE, MEANS, NOT_MADE, PRICES, WEIGHT } from "../fallback/answers.mjs";
 import { cloth } from "../js/swatches.js";
+import { pieces } from "../js/collective-data.js";
+import { matchBrief } from "../js/collective.js";
 import { FABRICS } from "../../fabric-shop/js/catalog.js";
 
 const LOST = /didn’t understand|couldn’t find/;
@@ -92,6 +94,65 @@ test("follow-ups use what was said before", async () => {
   const { chat, last } = await talk("make everything navy", "undo");
   assert.match(last.reply, /Undone/);
   assert.equal(chat.wearing(), new NoKeyChat().wearing());
+});
+
+test("every colour, size, shape and design here can be asked for in plain words", () => {
+  const read = (t) => understand(t, talkSoFar());
+  const colours = [...new Set([...FABRICS.flatMap((f) => f.colours.map((c) => c.name.toLowerCase())), ..."pink black red green blue white brown yellow orange purple grey cream turquoise teal lavender lilac burgundy maroon beige coral peach mint green,navy blue,sky blue,hot pink,off white,bottle green,rose gold".split(/ (?!green|blue|pink|white|gold)|,/)])];
+  assert.ok(colours.length > 40, `${colours.length}`);
+  for (const c of colours) {
+    const name = coloursIn(c)[0] && coloursIn(c)[0].name;
+    assert.ok(name, `${c} is a colour`);
+    for (const [t, kind] of [[`make the top ${c}`, "bodice"], [`i'd like the skirt in ${c} please`, "skirt"], [`${c} trousers`, "legs"], [`could I get sleeves in ${c}?`, "sleeve"]]) {
+      const [s, ...more] = read(t);
+      assert.equal(more.length, 0, t);
+      assert.ok(["colour", "wear"].includes(s.do) && (s.colours || s.cloths.colours)[0].name === name, `${t}: ${JSON.stringify(s)}`);
+      assert.ok((s.kinds || [s.kind]).includes(kind), `${t}: ${JSON.stringify(s)}`);
+    }
+  }
+  for (let uk = 4; uk <= 26; uk += 2) for (const t of [`i'm a size ${uk}`, `i am a ${uk}`, `make it a ${uk}`, `us ${uk - 4}`, `eu ${uk + 28}`]) assert.equal((read(t)[0] || {}).uk, uk, t);
+  assert.equal(read("i'm 14")[0].do === "size", false, "an age, perhaps");
+  for (const p of pieces) for (const t of [`try the ${p.name}`, `${p.name.toLowerCase()} in navy`, `tell me about the ${p.name}`]) {
+    const s = read(t)[0];
+    assert.equal(String(s.ref || s.design).replace(/-zip$/, ""), p.id, t);
+  }
+  const SHAPES = { "balloon sleeves": "souffle", "trumpet sleeves": "sarabande", "wide sleeves": "aria", "maxi skirt": "opera", "circle skirt": "amarena", "pleated skirt": "riot", "tiered skirt": "curtain", tutu: "curtain", "skater skirt": "amarena",
+    flares: "jukebox", culottes: "folio", "cropped trousers": "folio", "palazzo trousers": "ray", "cargo trousers": "yard", "boat neck top": "leaf", turtleneck: "axis", corset: "vow", "halter top": "noir", "crop top": "daisy", "loose top": "beacon" };
+  // the shape counts before the colour: every design can be made in every cloth
+  for (const [shape, id] of Object.entries(SHAPES)) {
+    const s = read(`show me ${shape}`)[0];
+    assert.equal(matchBrief(s.query, pieces).ranked[0].item.id, id, shape);
+    assert.ok(matchBrief(read(`do you have ${shape} in navy`)[0].query, pieces).ranked.slice(0, 3).some((r) => r.item.id === id), `${shape} in navy`);
+  }
+});
+
+test("what a visitor rules out stays out", async () => {
+  /** [what is typed, what the figure must wear after it, words the reply must hold] */
+  const OUT = [
+    ["anything but black", /Mini=ponte-roma\/navy/, /^OK, no black\./], ["I don't do black", /Mini=ponte-roma\/navy/, /no black/], ["i dont like wool", /Crew top=cotton-poplin\/white \+ Mini=ponte-roma\/black/, /no wool/],
+    ["no dark colours please", /Mini=wool-crepe\/camel/, /no dark colours/], ["not black, navy", /Mini=ponte-roma\/navy/, /navy/], ["everything navy except the sleeves", /Crew top=cotton-poplin\/navy \+ Mini=ponte-roma\/navy$/, /navy/],
+    ["I hate pink", /pearl \+ Mini=wool-crepe\/ink/, /no pink\. Nothing on the figure is/], ["no velvet please", /pearl \+ Mini=wool-crepe\/ink/, /no velvet/], ["don't make it red", /pearl \+ Mini=wool-crepe\/ink/, /no red/],
+    ["I don't wear skirts", /Slim ankle legs=/, /Trousers/], ["nothing too short", /Knee length=/, /./], ["nothing too revealing", /Long sleeves=.*Midi length=/, /./],
+  ];
+  for (const [said, want, words] of OUT) {
+    const chat = new NoKeyChat();
+    const { reply } = await chat.say(said);
+    assert.match(chat.wearing(), want, said);
+    assert.match(reply, words, said);
+    assert.doesNotMatch(reply, NONSENSE, said);
+  }
+  // for the rest of the chat, until it is asked for
+  const chat = new NoKeyChat();
+  await chat.say("no velvet, and I can't stand black");
+  await chat.say("surprise me");
+  assert.doesNotMatch(chat.wearing(), /velvet|\/(black|ink|garnet)/, "the first look is garnet velvet and black silk");
+  await chat.say("make it black");
+  assert.match(chat.wearing(), /\/(black|ink)/);
+  // "nothing tight" looks for the opposite
+  for (const [said, option] of [["nothing tight", /Beacon|Yard/], ["something that isn't boring", /Apex|Lagoon/], ["trousers that aren't baggy", /Encore/]]) {
+    const { options } = await new NoKeyChat().say(said);
+    assert.ok(options.some((o) => option.test(o)), `${said}: ${options.join(", ")}`);
+  }
 });
 
 test("the other side of a piece can be coloured on its own", async () => {

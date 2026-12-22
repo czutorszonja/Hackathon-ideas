@@ -71,6 +71,9 @@ const common = new Set(NOISE);
 const plain = s => PHRASES.reduce((t,[re,to])=>t.replace(re,to),String(s).toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g,"").replace(/[’‘]/g,"'"));
 const terms = s => [...new Set(words(plain(s)).filter(w => w.length > 2 && !common.has(w)).map(normal))];
 const typeTokens = new Set(Object.values(families));
+// A garment word of its own kind: "flares" are trousers, a "corset" is a top.
+const implied = [[/\b(flares|bootcuts?|jeans|chinos|leggings|culottes|palazzos?|cargos|capris?)\b/,"trousers"],[/\b(corsets?|camisoles?|camis?|bustiers?|highneck|bodysuits?)\b/,"bodice"],[/\b(tutus?|ballgowns?|kilts?)\b/,"skirt"]];
+const tint = w => Boolean(requestedColour(w));
 // The shape in words a buyer would use, read from the pattern itself, so an upload has them too.
 const shapes = {
   stand:"highneck stand collar", funnel:"highneck funnel collar", v:"vneck", plunge:"vneck plunge low", crew:"crew round", boat:"boat wide",
@@ -128,12 +131,18 @@ export function matchBrief(text, items = catalogue()) {
   const price = priceIn(text);
   const query = terms(brief).filter(w=>price.max===null || (w!==String(price.max) && w!==String(price.min)));
   const types = zip ? [families[zip]] : query.filter(w => typeTokens.has(w));
+  if (!types.length && !query.includes("shorts")) types.push(...implied.filter(([re]) => re.test(plain(brief))).slice(0,1).map(([,type]) => type));
   const shorts = !zip && query.includes("shorts");
   const hasDetail = query.some(w=>!typeTokens.has(w) && w!=="shorts");
   const eligible = items.filter(item=>(price.max===null || (item.price<=price.max && item.price>=(price.min || 0))) && (!group || item.group===group) && (!maker || item.maker===maker) &&
     (!shorts || (item.parts[0].kind==="shorts-base" && (item.parts.length===1 || item.parts[1]?.cut?.leg?.length==="knee"))) &&
     inStyle(item,style) && (!types.length || types.includes(familyOf(item))));
   const details = query.filter(w=>!typeTokens.has(w) && w!=="shorts");
+  // among equals, the design that carries the very word comes before one that carries a neighbour of it
+  const typed = [...new Set(words(plain(brief)))].filter(w=>w.length>2 && !common.has(w) && !/^(tops?|skirts?|sleeves?|trousers|shorts)$/.test(w));
+  // any design can be made in any cloth: where a garment and its shape are named, its colour counts for little
+  const others = details.filter(w=>!tint(w));
+  const faint = others.length > 0 && (types.length > 0 || others.some(w=>NEAR[w]));
   const seen = new Set();
   let ranked = eligible.map(item => {
     const family = kindNames[item.parts[0].kind];
@@ -148,11 +157,13 @@ export function matchBrief(text, items = catalogue()) {
     const strong = terms([...title, ...cut, item.tags, family, item.style, cloth(item.fabric)?.name, shapeWords(item)].join(" "));
     const moods = terms(MOODS[item.set?.id || item.id] || "");
     const related = terms(item.description);
+    const own = words([item.name,item.tags,item.style,shapeWords(item)].join(" "));
     const hits = query.filter(word => strong.includes(word) || moods.includes(word) || related.includes(word));
     hits.forEach(w=>seen.add(w));
     const score = hits.filter(w=>!typeTokens.has(w) && w!=="shorts")
-      .reduce((sum,w) => sum + (cut.includes(w) ? 9 : title.includes(w) ? 6 : strong.includes(w) ? 3 : moods.includes(w) ? 2 : 1),0);
-    return {item, hits, score, words:[...strong,...moods]};
+      .reduce((sum,w) => sum + (cut.includes(w) ? 9 : title.includes(w) ? 6 : strong.includes(w) ? (faint && tint(w) ? .5 : 3) : moods.includes(w) ? 2 : 1),0);
+    const exact = typed.filter(w=>own.includes(w)).length;
+    return {item, hits, score, exact, words:[...strong,...moods]};
   });
   // A word no design carries still means something: look for its neighbours, and say so.
   const near = details.filter(w=>!seen.has(w) && NEAR[w]);
@@ -168,13 +179,15 @@ export function matchBrief(text, items = catalogue()) {
   const listed = left.length && eligible.length<all.length ? terms(all.map(i=>[i.tags,i.style,shapeWords(i),MOODS[i.set?.id || i.id] || ""].join(" ")).join(" ")) : [];
   const apart = left.filter(w=>listed.includes(w)), missed = left.filter(w=>!listed.includes(w));
   // Keep the requested cut available in another colour even if no sample uses that colour.
-  if (hasDetail && ((!types.length && !shorts) || ranked.some(r=>r.score))) ranked = ranked.filter(r=>r.score>0);
+  // "a navy blouse": every top can be navy, so the ones shown in it come first and the rest follow
+  if (hasDetail && !(types.length && details.length && !others.length) && ((!types.length && !shorts) || ranked.some(r=>r.score))) ranked = ranked.filter(r=>r.score>0);
+  if (ranked.some(r=>r.hits.some(w=>!tint(w) && !typeTokens.has(w)))) ranked = ranked.filter(r=>r.hits.some(w=>!tint(w) && !typeTokens.has(w)));
   // Equal matches take turns by garment, so an open brief shows a top, a skirt and sleeves.
   if (!types.length) {
     const turns = {};
-    for (const r of ranked) { const k=r.score+"/"+familyOf(r.item); r.turn = turns[k] = (turns[k] || 0)+1; }
+    for (const r of ranked) { const k=r.score+"/"+r.exact+"/"+familyOf(r.item); r.turn = turns[k] = (turns[k] || 0)+1; }
   }
-  ranked.sort((a,b)=>(price.cheapest ? a.item.price-b.item.price : price.dearest ? b.item.price-a.item.price : 0) || b.score-a.score || (a.turn || 0)-(b.turn || 0));
+  ranked.sort((a,b)=>(price.cheapest ? a.item.price-b.item.price : price.dearest ? b.item.price-a.item.price : 0) || b.score-a.score || b.exact-a.exact || (a.turn || 0)-(b.turn || 0));
   const notes = [];
   if (near.length && ranked.length) notes.push("No design is tagged “"+near.map(saidAs).join(" ")+"”, so these are the closest in style.");
   if (apart.length && ranked.length) notes.push("Nothing “"+apart.map(saidAs).join(" ")+"” fits the rest of that, so these are the closest.");
