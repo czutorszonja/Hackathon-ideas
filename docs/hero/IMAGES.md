@@ -2,12 +2,13 @@
 
 Written by `node scripts/evidence/images-index.mjs` (C5B, CEA); `--check` fails when this file is out of date,
 an image has no source below, an evidence image is over 150 KB, or an image matches one of the founder's
-reference images. Every image here is the project's own: a render of our 3D stage, a screenshot of our
-sites, a contact sheet of those, or a brand file. None is a founder reference photo, none shows one, and
+reference images. Most images are renders of our 3D stage or screenshots of our
+sites; the rest are brand files, CC0 fabric photographs, and the illustrations and AI-generated style ideas
+listed below. None is a founder reference photo, none shows one, and
 none carries personal details. The reference hashes live only in git-ignored scratch
 (`scratch/hero/ref-hashes.txt`) and are checked at every wave close.
 
-**575 images**, 26899.0 KB in all.
+**682 images**, 30931.5 KB in all.
 
 ## Sources
 
@@ -19,6 +20,10 @@ none carries personal details. The reference hashes live only in git-ignored scr
 | `studio/media/hero/stills/flat/` | 24 | 91.6 KB | `scripts/render-hero-stills.cjs` (flat lay of the 12 pieces) | `node scripts/render-hero-stills.cjs` | Capsule CF (re-rendered after the judges' fixes) |
 | `studio/media/hero/stills/grid/` | 94 | 352.5 KB | `scripts/render-hero-stills.cjs` (the 47-garment grid) | `node scripts/render-hero-stills.cjs` | Capsule CF (re-rendered after the judges' fixes) |
 | `studio/media/hero/stills/` | 90 | 1298.0 KB | `scripts/render-hero-stills.cjs` (hero loop and How it works) | `node scripts/render-hero-stills.cjs` | Capsule CF (re-rendered after the judges' fixes) |
+| `studio/media/collective/` | 5 | 259.5 KB | `scripts/collective-photos/` (every marketplace pattern on the Studio's figure) | `node scripts/collective-photos/shoot.cjs <folder>`, then `python3 scripts/collective-photos/sheets.py <folder>` | the commit that adds them |
+| `studio/media/collective/` | 5 | 675.9 KB | AI-generated pictures, labelled as such on the site | Added with the marketplace designs; prints and trims in them are not part of the patterns | `b8dc13c`, `f0efbcf` |
+| `studio/media/paper/` | 45 | 2027.8 KB | Illustrations for the paper doll on Home | Added with the paper-doll Home page | Codex branch, merged in December |
+| `fabric-shop/media/cloth/` | 52 | 1069.3 KB | `scripts/bake-cloth.py` from CC0 scans on Poly Haven | Cropped, lit and recoloured; listed in `fabric-shop/media/cloth/CREDITS.md` | added in December |
 | `studio/media/looks/` (6 folders) | 48 | 465.1 KB | `scripts/render-stills.cjs` (the six capsule looks) | `node scripts/render-stills.cjs`, then `node scripts/build-collection.mjs` | Capsule CF (re-rendered after the judges' fixes) |
 | `docs/hero/baseline/` | 4 | 75.3 KB | `scripts/evidence/render-baseline.cjs` | Main's nearest look before the hero build, rendered at `31b6157` with `scripts/evidence/shots.json` | wave 0 `9dda4b1` |
 | `docs/hero/before/` | 101 | 6762.8 KB | Playwright screenshots of the four local sites on main (`31b6157`) before the redesign | Taken for the UX plan (session scratch `scratch/hero/ux/before/`), copied by 0A | wave 0 `9dda4b1` |
@@ -282,6 +287,76 @@ and whose files are captioned where they are used (`docs/hero/UX-TASKS.md` pairs
 | `studio/media/hero/stills/tee-mini-400.webp` | 5.8 KB | `1ec6cb7666ef` |
 | `studio/media/hero/stills/tee-mini-780.avif` | 8.4 KB | `6c5ac54c7290` |
 | `studio/media/hero/stills/tee-mini-780.webp` | 13.3 KB | `af5cea3a7e83` |
+
+### Marketplace garments: scripts/collective-photos/ (every marketplace pattern on the Studio's figure)
+
+| File | Size | sha256 (first 12) |
+|---|---|---|
+| `studio/media/collective/archive-fitted.webp` | 72.6 KB | `ad83b01ea9f3` |
+| `studio/media/collective/daylight-fitted.webp` | 68.2 KB | `e3abc27472eb` |
+| `studio/media/collective/editions-fitted.webp` | 37.7 KB | `244e813de496` |
+| `studio/media/collective/salon-fitted.webp` | 39.8 KB | `72f98a7d4b7a` |
+| `studio/media/collective/transit-fitted.webp` | 41.2 KB | `ba3728b663ba` |
+
+### Marketplace style ideas: AI-generated pictures, labelled as such on the site
+
+| File | Size | sha256 (first 12) |
+|---|---|---|
+| `studio/media/collective/archive.webp` | 144.3 KB | `772d3c0e35be` |
+| `studio/media/collective/daylight.webp` | 140.8 KB | `177ed9d422a6` |
+| `studio/media/collective/editions.webp` | 140.7 KB | `f54ab23be2af` |
+| `studio/media/collective/salon.webp` | 111.3 KB | `0b1e0d1a1303` |
+| `studio/media/collective/transit.webp` | 138.9 KB | `32931aafa21a` |
+
+### Paper-doll clothes: Illustrations for the paper doll on Home
+
+| File | Size | sha256 (first 12) |
+|---|---|---|
+| `studio/media/paper/apart.webp` | 38.5 KB | `de1461011357` |
+| `studio/media/paper/black-gold.webp` | 45.3 KB | `3afc290492b0` |
+| `studio/media/paper/black-mini.webp` | 44.0 KB | `34f657821112` |
+| `studio/media/paper/black-pencil.webp` | 42.3 KB | `17ee98673830` |
+| `studio/media/paper/black-wide.webp` | 41.0 KB | `bb3328326416` |
+| `studio/media/paper/camel-midi.webp` | 44.5 KB | `5ecf55abbc93` |
+| `studio/media/paper/camel-mini.webp` | 45.7 KB | `09134c49b082` |
+| `studio/media/paper/camel-pencil.webp` | 43.9 KB | `217cd4812b35` |
+| `studio/media/paper/camel-slim.webp` | 43.8 KB | `19dc5c189c45` |
+| `studio/media/paper/camel-wide.webp` | 42.3 KB | `ef85e985ed65` |
+| `studio/media/paper/cuttingtable-small.webp` | 19.6 KB | `e43939ea5429` |
+| `studio/media/paper/cuttingtable.webp` | 96.4 KB | `c54ce91f45ef` |
+| `studio/media/paper/evening.webp` | 42.9 KB | `689dc821a15b` |
+| `studio/media/paper/ink-gold.webp` | 45.3 KB | `cb554002d946` |
+| `studio/media/paper/ink-midi.webp` | 43.5 KB | `ce70982d6625` |
+| `studio/media/paper/ink-mini.webp` | 44.2 KB | `368f58a7966e` |
+| `studio/media/paper/ink-pencil.webp` | 42.4 KB | `e78fa4b27131` |
+| `studio/media/paper/ink-slim.webp` | 42.6 KB | `bc0c89e10458` |
+| `studio/media/paper/ink-wide.webp` | 41.1 KB | `f867070e7522` |
+| `studio/media/paper/jumpsuit.webp` | 47.2 KB | `1e7f87d02ab3` |
+| `studio/media/paper/long-gold.webp` | 47.2 KB | `53800560f52c` |
+| `studio/media/paper/long-jumpsuit.webp` | 42.5 KB | `e0281080fc51` |
+| `studio/media/paper/long-midi.webp` | 45.4 KB | `13fe4d9ff1a2` |
+| `studio/media/paper/long-mini.webp` | 45.9 KB | `ced230fa5611` |
+| `studio/media/paper/long-pencil.webp` | 44.2 KB | `1f062a93978a` |
+| `studio/media/paper/long-slim.webp` | 44.3 KB | `a877aa782607` |
+| `studio/media/paper/long-wide.webp` | 42.8 KB | `5f6dea62d839` |
+| `studio/media/paper/midi-dress.webp` | 43.5 KB | `9ab06a2bebda` |
+| `studio/media/paper/midi-on.webp` | 46.2 KB | `7a13c4808db8` |
+| `studio/media/paper/robot.svg` | 0.3 KB | `f499fe5468bf` |
+| `studio/media/paper/sleeves-on.webp` | 47.5 KB | `9514d733e39a` |
+| `studio/media/paper/snaps-small.webp` | 20.4 KB | `19751dcaca79` |
+| `studio/media/paper/snaps.webp` | 136.8 KB | `baf8a9ffec44` |
+| `studio/media/paper/swap-legs.webp` | 42.9 KB | `725fc39a7804` |
+| `studio/media/paper/tee-gold.webp` | 45.9 KB | `bccc47d21ad1` |
+| `studio/media/paper/tee-midi.webp` | 44.2 KB | `97ddb9129f92` |
+| `studio/media/paper/tee-mini.webp` | 44.9 KB | `137a5ab608ef` |
+| `studio/media/paper/tee-pencil.webp` | 43.2 KB | `b1b73e786423` |
+| `studio/media/paper/tee-slim.webp` | 43.3 KB | `0bac3276a812` |
+| `studio/media/paper/tee-wide.webp` | 41.7 KB | `60835e00cd39` |
+| `studio/media/paper/wine-gold.webp` | 45.5 KB | `7ce113e10e94` |
+| `studio/media/paper/wine-midi.webp` | 43.8 KB | `5d625df1229e` |
+| `studio/media/paper/wine-mini.webp` | 44.7 KB | `7f3fca84014b` |
+| `studio/media/paper/wine-slim.webp` | 42.9 KB | `54ddde059eb4` |
+| `studio/media/paper/wine-wide.webp` | 41.5 KB | `2573a712017a` |
 
 ### Collection stills: scripts/render-stills.cjs (the six capsule looks)
 

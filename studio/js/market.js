@@ -38,7 +38,10 @@ function persist(key, rows) {
   try { localStorage.setItem(key,JSON.stringify(rows)); return true; }
   catch { return false; }
 }
-function picture(item,choice=item.fabric) {
+// The main picture is the pattern itself, photographed on the Studio's figure. The style idea is
+// an AI-generated picture with prints and trims that the pattern does not include.
+const hasIdea = item => !item.set && !item.photo && Number.isInteger(item.image);
+function picture(item,choice=item.fabric,idea=false) {
   const box = node("span","mk-image");
   if (item.set) {
     box.append(zipSketch(item.parts[0],fabrics.find(f=>f.key===choice)?.hex,matchingCloth(stage,partOf(item))?.hex));
@@ -51,6 +54,7 @@ function picture(item,choice=item.fabric) {
     const cols = item.grid || 3;
     const step = 100/(cols-1);
     box.dataset.sheet = item.sheet || "editions";
+    if (idea) box.dataset.idea = "";
     box.style.backgroundSize = cols*100+"% "+cols*100+"%";
     box.style.backgroundPosition = (item.image%cols)*step+"% "+Math.floor(item.image/cols)*step+"%";
   }
@@ -102,6 +106,7 @@ function refresh() {
     const head=node("span","mk-photo");
     const choice=suggestedCloth(item,$("mk-query").value,stage);
     head.append(picture(item,choice),node("span","mk-ticket",item.maker));
+    if (hasIdea(item)) head.append(picture(item,choice,true));
     const name=node("span","mk-name");
     name.append(node("strong",null,item.name),node("span",null,"£"+item.price));
     const tags=item.tags.split(/[ ,]+/).filter(Boolean).slice(0,3);
@@ -162,13 +167,15 @@ async function openPiece(item,choice,manual=false) {
   $("mk-whole").setAttribute("aria-pressed",String(!item.set));
   $("mk-only").setAttribute("aria-pressed",String(!!item.set));
   $("mk-wear").textContent=item.set ? (skirt ? "Zip onto my mini" : "Zip onto my shorts") : "Try on";
-  if (!item.set) $("mk-picture").replaceChildren(picture(item));
+  if (!item.set) $("mk-picture").replaceChildren(...(hasIdea(item) ? [["The pattern on our figure",false],["Style idea, an AI-generated picture",true]].map(([says,idea])=>{
+    const shot=node("span","mk-shot"); shot.append(picture(item,choice,idea),node("span","mk-under",says)); return shot;
+  }) : [picture(item)]));
   $("mk-by").textContent=item.maker+" · "+item.group;
   $("mk-title").textContent=item.name;
   $("mk-copy").textContent=item.set ? (skirt ? "Keep your mini and swap just the panel below it." :
     "Keep your shorts and swap just the legs.") : item.description;
   $("mk-styling").textContent=item.finishing ?
-    "The pattern supplies the cut. Add the "+item.finishing+" separately to recreate the photo." :
+    "The pattern supplies the cut in plain cloth. Add the "+item.finishing+" yourself to get closer to the style idea." :
     "The fitting and pattern show the cut without prints or decorative trims.";
   $("mk-join").textContent=item.set ? "From "+set.name+" by "+set.maker : joinText(item);
   $("mk-msg").textContent="";

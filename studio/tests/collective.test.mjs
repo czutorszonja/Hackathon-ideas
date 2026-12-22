@@ -67,6 +67,12 @@ test("all 50 additions carry a unique cut and an individual photograph on a loca
     const bytes=readFileSync(new URL("../media/collective/"+sheet+".webp",import.meta.url));
     assert.equal(bytes.toString("ascii",8,12),"WEBP");
   }
+  // each AI-generated style idea has a photograph of the real pattern, which is the picture shown first
+  for (const sheet of new Set(pieces.map(p=>p.sheet || "editions"))) {
+    assert.ok(css.includes('.mk-image[data-sheet="'+sheet+'"] { background-image:url("../media/collective/'+sheet+'-fitted.webp")'));
+    assert.equal(readFileSync(new URL("../media/collective/"+sheet+"-fitted.webp",import.meta.url)).toString("ascii",8,12),"WEBP");
+  }
+  assert.match(readFileSync(new URL("../index.html",import.meta.url),"utf8"),/Small picture: an AI-generated style idea/);
 });
 
 test("style, creator, maker type and garment type survive the trip from Marketplace to Ask", () => {
