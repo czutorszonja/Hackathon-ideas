@@ -231,7 +231,8 @@ every action except `draft_pattern`.
 **The chat without an AI key.** With no key, the browser runs the same network, and a script on
 this site stands in for the model at `/fallback/v1` (`fallback/`, the manifest's `base_url`).
 It takes no key: a request that carries one is refused. The site actions, the cutting room and,
-once the visitor allows it, The Remnant Room run for real.
+once the visitor allows it, The Remnant Room run for real. "Add it to my bag" and "order it" use the
+shop's own `add_to_basket`: its window opens for each cut, and cancelling one stops the rest.
 
 - `js/understand.js` reads the sentence: garments, colours, cloths, sizes and measurements by
   their everyday names, typing slips, parts of the body ("cover my arms"), what was said before

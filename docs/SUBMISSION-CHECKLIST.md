@@ -19,7 +19,7 @@ Live sites:
 | Agents work with the website | Done: 11 site actions (design, change the outfit, set the cloth, estimate fabric, ...) |
 | Agents work with another agentic site | Done: Studio asks The Remnant Room, after the visitor agrees |
 | Can be called by other agentic sites | Done: the action bridge shares the fabric estimate |
-| Text description | **To do**: draft below in section 4 |
+| Text description | Done (22 Dec): [DEVPOST-FORM.md](DEVPOST-FORM.md), except two lines in the founder's own words |
 | Demo video, under 2 minutes, founder's own voice, on YouTube, no third-party music | **To do**: script below in section 5; the founder records it |
 | Screenshots | **To do**: 3 to 5 clean shots of the agent flow |
 | Otari account email and 1–2 sentences of Otari feedback | **To do**: the founder fills these in on the form |
@@ -73,18 +73,22 @@ The founder shared the FAQ from the 17 Dec office hour. Where it and the Devpost
 - Synthetic data is fine if labelled (the footer says it is a fictional demo; keep that).
 - Video: the real site, under 2 minutes; say when a part is sped up.
 
-## 4. Text description (draft)
+## 4. Text description
 
-SZUGAR Studio is an open agentic website for modular, reversible clothes. Its assistant runs in your browser on the model and key you choose. It acts on the page through registered site actions: it designs a piece, zips sleeves on or off, changes lengths, sets the fabric and works out how many metres to buy. When you need cloth, it asks a second agentic site, The Remnant Room (a deadstock fabric shop), after you agree on a consent card. That site's network runs in your browser, and your key never reaches it. Anything irreversible, such as placing an order, waits for your confirmation. Other agentic sites can call SZUGAR too: its bridge shares the fabric estimate. A workshop beside the chat shows the agents at work as little pixel robots: the assistant at the mannequin, the cutting room at the pattern table and The Remnant Room's shopkeeper behind the wall, with a tin-can line between two agents while one asks the other. Visitors keep several AI setups (for example Claude and a free model) on Your AI setups and switch between them from the chat.
+Ready to paste, field by field: [DEVPOST-FORM.md](DEVPOST-FORM.md).
 
 ## 5. Video script (under 2 minutes, founder narrates)
 
-1. 0:00–0:15. What SZUGAR is, and why it's an agentic website.
-2. 0:15–0:45. Open Studio, add a key, ask "zip bell sleeves onto my crew top and make them rust viscose". The page changes.
-3. 0:45–1:20. Ask how much cloth is needed and whether The Remnant Room has it. The consent card appears; the peer network runs locally and answers.
-4. 1:20–1:45. Ask it to order. It asks before placing the order. Show the basket.
+These sentences work without a key (run on 22 Dec). With a key the wording of the answers varies, so
+run it once before filming. Allow pop-up windows for the site, because the shop's window is one.
+
+1. 0:00-0:15. What SZUGAR is, and why it's an agentic website.
+2. 0:15-0:40. Open the Studio, choose **Ask the studio**, type "Zip bell sleeves onto my crew top and make them rust viscose". The figure changes.
+3. 0:40-1:10. Type "How much cloth do I need, and does The Remnant Room have it?" The card shows what it will ask; choose **Allow**. The second site's own agent answers.
+4. 1:10-1:35. Type "Add 0.6 m of rust viscose to my bag". Allow it; the shop's own window opens; confirm there. ("Add it to my bag" takes the whole outfit's cloth, with one window for each cloth: slower on camera.)
+5. 1:35-1:50. Type "What can I make from the leftovers?" Show the offcut ideas.
    Throughout: the workshop beside the chat shows which agent is working and the tin-can line when one asks another.
-5. 1:45–2:00. Wrap up: the JSON network, runtime, BYOK, two sites, callable by others.
+6. 1:50-2:00. Wrap up: your own key, two sites, nothing sent or added without your OK.
 
 ## 6. Order of work
 
