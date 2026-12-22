@@ -48,6 +48,9 @@ const TALKS = {
     ["The neck is too low for me", { offers: /high neck/i }],
   ],
   "occasions": [
+    ["dress me for the office >> another one", /^Another one for that: (?!Ledger)/],
+    ["sailor outfit >> another one", /only look I can put together/],
+    ["something for a wedding >> dress me in it", /First light skirt.*Chapel top.*Aria bell sleeves/],
     ["My daughter is getting married. What should I wear?", null, /^(?!.*ivory)/],
     ["something for a party", { offers: /^(?!.*(Sunspoke|Orchard))/ }],
     ["medieval gown in green", /Opera maxi/, /emerald/],

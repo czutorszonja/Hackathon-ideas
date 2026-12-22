@@ -585,7 +585,7 @@ function clause(t, talk, before) {
 
   // "does it cover my knees?", "how long is the skirt?": answered, never carried out
   if (/^(?:how long (?:is|are)|what(?:'s| is)? (?:the )?(?:length|inside leg)|(?:is|are|does|do|will|would) .*\b(?:cover|below|above|reach)\b)|^my inside leg\b/.test(t)) return { do: "wearing", length: true };
-  if (/^(?:what|which)\b.*\bother (?:side|face)\b/.test(t)) return { do: "wearing", inside: true };
+  if (/^(?:what|which)\b.*\bother (?:side|face)\b(?!.*\blooks?\b)/.test(t)) return { do: "wearing", inside: true };
   // what is on, and what there is
   if (talk.step && /^(?:(?:so )?did (?:you|that|it) (?:really |actually |just )?(?:do|work|change)\b.*|(?:are you |you )?sure|really|is (?:it|that) done|what did you (?:just )?do)$/.test(t)) return { do: "wearing" };
   if (/^what(?:'s| is| was) (?:the name of )?(?:it|this|that|these|the .+?|this .+?)(?: called)?$/.test(t) && /\bcalled\b|\bname of\b/.test(t) && !/\b(?:site|shop|brand|website|fabric|cloth|colour)\b/.test(t)) { const n = /\b(first|second|third|last)\b/.exec(t); return n && talk.list && talk.browse ? { do: "listed", ref: ORDINAL[n[1]] } : { do: "wearing" }; }

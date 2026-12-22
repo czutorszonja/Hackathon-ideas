@@ -232,15 +232,19 @@ function leftOut(text) {
 const isLong = (p) => p.parts.some((x) => x.cut && x.cut.skirt && !["mini", "knee"].includes(x.cut.skirt.length));
 /** How long the skirt of a look is asked to be: "short", "long" or null. */
 const lengthOf = (text) => { const t = tidy(text).replace(/\b(?:long|short) sleeves\b/g, " "); return /\bnot (?:too |very )?long\b|\b(?:short|mini)\b(?<!not (?:too |very )?short)/.test(t) ? "short" : /\bnot (?:too |very )?short\b|\blong\b/.test(t) ? "long" : null; };
-/** A top, a lower and sleeves from the marketplace for a theme, by their tags. `turn` varies ties; `next` gives another look for the same theme. */
-export function compose(theme, as, turn = 0, never = [], length = null, next = false) {
+/** A top, a lower and sleeves from the marketplace for a theme, by their tags. `turn` varies ties; `next`, the ids on the figure now, gives another look for the same theme. */
+export function compose(theme, as, turn = 0, never = [], length = null, next = null) {
   const best = (type) => {
     const found = matchBrief(`${theme} ${type}`, pieces), { near } = found;
     const fits = type === "skirt" && length ? found.ranked.filter((r) => isLong(r.item) === (length === "long")) : [];
     const ranked = fits.some((r) => !theme || r.score > 0) ? fits : found.ranked;
     const good = ranked.filter((r) => !theme || r.score > 0);
-    if (next && theme && good.length > 1) return { item: good[1 + (turn % Math.min(2, good.length - 1))].item, score: good[0].score, near };
     const top = good.filter((r) => !theme || r.score >= ranked[0].score - 0.01);
+    if (next && good.length > 1) {
+      const pool = top.length > 1 ? top : good.slice(0, 3);
+      const from = turn % pool.length;
+      return { item: ([...pool.slice(from), ...pool.slice(0, from)].find((r) => !next.has(r.item.id)) || pool[0]).item, score: good[0].score, near };
+    }
     return top.length ? { item: top[turn % top.length].item, score: top[0].score, near } : null;
   };
   const top = best("top");
@@ -761,9 +765,11 @@ function* front(steps, talk, text, buttons = false) {
     * outfit(s) {
       if (s.as === "suit" && !s.cloths) s = { ...s, cloths: { colours: [{ name: "black" }], fabric: { ids: ["wool-crepe"], word: "wool" } } };
       const idea = !s.theme && s.surprise ? ["evening", "office", "romantic", "summer", "party", "minimal"][talk.turns % 6] : null;
-      const look = compose(s.theme || idea || "", s.as, talk.browse && !s.again && !idea ? 0 : talk.turns, never, lengthOf(text), Boolean(s.again && s.theme));
-      if (!look) return yield* search({ query: s.theme, page: 1 });
       yield* read();
+      const on = new Set(modules().map((m) => (/^mk-(.+)-\d+$/.exec(m.uid || "") || [])[1]));
+      const look = compose(s.theme || idea || "", s.as, talk.browse && !s.again && !idea ? 0 : talk.turns, never, lengthOf(text), s.again && s.theme ? on : null);
+      if (!look) return yield* search({ query: s.theme, page: 1 });
+      if (s.again && s.theme && [look.lower, look.top, look.sleeves].every((x) => !x || on.has(x.id))) return "That is the only look I can put together for that. Change a part instead, such as “show me other sleeves”, or name another theme or occasion.";
       const low = s.cloths ? allowed(pickCloth(s.cloths.colours[0], s.cloths.fabric, look.lower.fabric), s.cloths).key : inPlaceOf(look.lower.fabric, ban);
       const own = inPlaceOf(look.top.fabric, ban, "bodice");
       const topKey = s.as === "dress" || s.as === "suit" || s.cloths || !harmony(own, low) ? low : own;
