@@ -425,6 +425,8 @@ function* front(steps, talk, text, buttons = false) {
       if (s.quiet) return null;
       yield* read();
       const no = list(s.words).replace(/ and ([^ ]+(?: colours)?)$/, " or $1");
+      // said about a list: the same designs, in other cloths
+      if (s.again) return yield* search({ query: s.again, page: s.page || 1, garment: true, lead: `OK, no ${no}.` });
       const wrong = (s.kind ? targets(modules(), s.kind) : modules()).filter((m) => ruledOut(keyOf(m), s));
       if (!wrong.length) return `OK, no ${no}. Nothing on the figure is, and I’ll leave ${s.words.length > 1 || /colours$/.test(no) ? "them" : "it"} out of the looks I put together.`;
       return `OK, no ${no}. ${(yield* recolour(wrong, (now, base, kind) => ({ key: inPlaceOf(now, ban, kind) }))).said}`;
@@ -434,6 +436,13 @@ function* front(steps, talk, text, buttons = false) {
       const c = s.cloths ? pickCloth(s.cloths.colours[0], s.cloths.fabric, item && item.fabric) : !s.with && item && ruledOut(item.fabric, ban) ? { key: inPlaceOf(item.fabric, ban, item.parts[0].kind) } : null;
       const r = yield* fit(s.ref, s.with || (c && c.key));
       last = s.kind || (item && { sleeve: "sleeve", bodice: "bodice", "skirt-base": "skirt", "shorts-base": "legs" }[item.parts[0].kind]);
+      // "the first one" is fitted in the cloth the search gave it, which may be one ruled out
+      if (r.ok && !item && !s.with && !c && Object.values(ban).some((x) => x.length)) {
+        const got = pieces.find((p) => r.said.includes(p.name));
+        yield* read();
+        const wrong = got ? modules().filter((m) => String(m.uid || "").startsWith(`mk-${got.id}-`) && ruledOut(keyOf(m), ban)) : [];
+        if (wrong.length) { const key = inPlaceOf(keyOf(wrong[0]), ban, wrong[0].kind); const re = yield* recolour(wrong, () => ({ key })); if (re.ok) return `I fitted ${got.name} by ${got.maker} in ${lower(cloth(key).name)}.`; }
+      }
       return `${s.chose && r.ok ? "I can’t judge which is prettiest, so I tried the first. " : ""}${c && c.note && r.ok ? `${c.note} ` : ""}${r.said}`;
     },
     * wear(s) {

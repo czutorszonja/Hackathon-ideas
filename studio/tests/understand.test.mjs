@@ -148,6 +148,19 @@ test("what a visitor rules out stays out", async () => {
   assert.doesNotMatch(chat.wearing(), /velvet|\/(black|ink|garnet)/, "the first look is garnet velvet and black silk");
   await chat.say("make it black");
   assert.match(chat.wearing(), /\/(black|ink)/);
+  // said about a list, it is the list that changes
+  const shop = new NoKeyChat();
+  await shop.say("show me fairy tale designs");
+  const shown = await shop.say("no velvet, and I can't stand black");
+  assert.match(shown.reply, /^OK, no velvet or black\./);
+  assert.ok(shown.options.length === 3 && shown.calls.every(([name]) => !["set_cloth", "change_outfit"].includes(name)), "a list, and no change to the figure");
+  assert.doesNotMatch(JSON.stringify(shown.calls.filter(([name]) => name === "render_cruse")), /velvet|Black|Ink/);
+  await shop.say("the second one");
+  assert.match(shop.wearing(), /Opera maxi/);
+  assert.doesNotMatch(shop.wearing().replace(/Mini=[^ ]+/, ""), /velvet|\/(black|ink)/);
+  // the list can be tried one after the other
+  await shop.say("the first one");
+  assert.match(shop.wearing(), /Vesper sleeves/);
   // "nothing tight" looks for the opposite
   for (const [said, option] of [["nothing tight", /Beacon|Yard/], ["something that isn't boring", /Apex|Lagoon/], ["trousers that aren't baggy", /Encore/]]) {
     const { options } = await new NoKeyChat().say(said);
