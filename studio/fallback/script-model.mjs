@@ -12,7 +12,7 @@
 import { pieces } from "../js/collective-data.js";
 import { matchBrief, zipOn } from "../js/collective.js";
 import { asFace, cloth, clothsIn, fabrics } from "../js/swatches.js";
-import { inPlaceOf, kindsIn, makerIn, pickCloth, ruledOut, shade, shapeQuery, talkSoFar, TONED, themeWords as talkThemes, tidy, understand } from "../js/understand.js";
+import { farFrom, inPlaceOf, kindsIn, makerIn, pickCloth, ruledOut, shade, shapeQuery, talkSoFar, TONED, themeWords as talkThemes, tidy, understand } from "../js/understand.js";
 import { ANSWERS, CARE, MEANS, NOT_MADE, PRICES, RANGE, WEIGHT } from "./answers.mjs";
 
 export const MODEL = "szugar-no-key-script";
@@ -248,13 +248,14 @@ export function compose(theme, as, turn = 0, never = [], length = null, next = n
     return top.length ? { item: top[turn % top.length].item, score: top[0].score, near } : null;
   };
   const top = best("top");
-  const skirt = as === "suit" || (as !== "dress" && never.includes("skirt")) ? null : best("skirt");
-  const legs = as === "dress" || (as !== "suit" && never.includes("legs")) ? null : as === "suit" ? { item: pieces.find((p) => p.id === "tram"), score: 1, near: [] } : best("trousers");
+  const one = ["suit", "jumpsuit", "playsuit"].includes(as); // legs, never a skirt
+  const skirt = one || (as !== "dress" && never.includes("skirt")) ? null : best("skirt");
+  const legs = as === "dress" || (!one && never.includes("legs")) ? null : as === "suit" ? { item: pieces.find((p) => p.id === "tram"), score: 1, near: [] } : best(as === "playsuit" ? "shorts" : "trousers");
   const low = !legs || (skirt && (theme ? skirt.score >= legs.score : turn % 3 !== 2)) ? skirt : legs;
   const arms = as === "suit" || never.includes("sleeve") ? null : best("sleeves");
   if (theme && !top && !low && !arms) return null;
   return {
-    top: top ? top.item : pieces.find((p) => p.id === "noir"), lower: low ? low.item : pieces.find((p) => p.id === (as === "suit" || never.includes("skirt") ? "tram" : "ledger")),
+    top: top ? top.item : pieces.find((p) => p.id === "noir"), lower: low ? low.item : pieces.find((p) => p.id === (one || never.includes("skirt") ? "tram" : "ledger")),
     sleeves: arms && (theme || turn % 2 === 0) ? arms.item : null, near: [top, low, arms].filter(Boolean).every((x) => x.near.length),
   };
 }
@@ -358,10 +359,12 @@ function* front(steps, talk, text, buttons = false) {
   const recolour = function* (list_, pick, second = null, asked = "") {
     const lines = [];
     const byCloth = new Map();
+    // pieces in one cloth, such as a dress, stay in one cloth
+    const one = new Set(list_.map(keyOf)).size === 1 && list_.find((m) => /^(?:skirt|shorts)-base$/.test(m.kind));
     for (const m of list_) {
-      const now = keyOf(m);
-      const base = modules().find((x) => x.kind === (m.kind === "sleeve" ? "bodice" : m.kind === "trouser-leg" ? "shorts-base" : "skirt-base"));
-      const got = pick(now, keyOf(base), m.kind);
+      const now = keyOf(m), kind = (one || m).kind;
+      const base = modules().find((x) => x.kind === (kind === "sleeve" ? "bodice" : kind === "trouser-leg" ? "shorts-base" : "skirt-base"));
+      const got = pick(now, keyOf(base), kind);
       if (!got || !cloth(got.key)) return { ok: false, said: "I couldn’t match that to a cloth here. Ask “what colours do you have?”." };
       if (got.note && !lines.includes(got.note)) lines.push(got.note);
       if (got.key !== now) {
@@ -386,6 +389,8 @@ function* front(steps, talk, text, buttons = false) {
     return got && ruledOut(got.key, no) ? { ...got, key: inPlaceOf(got.key, no, kind) } : got;
   };
   const inCloth = (c) => (now, base, kind) => allowed(pickCloth(c.colours[0], c.fabric, now, base, kind), c, kind);
+  // "the gold" is the mustard we offered as our gold, "the white" can be the ivory
+  const inColour = (was) => { const own = modules().filter((m) => clothsIn(was.name).some((f) => f.key === keyOf(m))); return own.length ? own : modules().filter((m) => (pickCloth(was, null, keyOf(m)) || {}).key === keyOf(m) || farFrom(was, keyOf(m)) < 0.09); };
   const secondOf = (c, m) => (c.colours[1] ? pickCloth(c.colours[1], c.fabric, keyOf(m)) : null);
   const colour = function* (kinds, c, words) {
     yield* read();
@@ -393,7 +398,7 @@ function* front(steps, talk, text, buttons = false) {
     for (const kind of kinds) {
       // "in white" after a whole outfit is all of it; after a two-part design, both parts
       const mine = (m) => { const id = m && /^(mk-.+)-\d$/.exec(m.uid || ""); return id && !/\b(panel|legs|base|length)\b/.test(words) ? modules().filter((x) => (x.uid || "").startsWith(`${id[1]}-`)) : [m]; };
-      let found = kind === "worn" ? modules().filter((m) => clothsIn(c.was.name).some((f) => f.key === keyOf(m))) : kind === "last" && !last && ["outfit", "dress", "palette"].includes(talk.last) ? modules() : kind === "last" ? mine([modules().find((m) => words.includes(String(m.name).toLowerCase())) || modules().filter((m) => m.uid && m.uid.startsWith("mk-")).at(-1) || modules().at(-1)][0]).filter(Boolean) : targets(modules(), kind, words);
+      let found = kind === "worn" ? inColour(c.was) : kind === "last" && !last && ["outfit", "dress", "palette"].includes(talk.last) ? modules() : kind === "last" ? mine([modules().find((m) => words.includes(String(m.name).toLowerCase())) || modules().filter((m) => m.uid && m.uid.startsWith("mk-")).at(-1) || modules().at(-1)][0]).filter(Boolean) : targets(modules(), kind, words);
       if (!found.length && KINDS[kind] && !c.loose) {
         // "red sleeves" on bare arms: put a pair on, then colour it
         const r = yield* wear({ sleeve: "n-sleeves", skirt: /\b(panel|length)\b/.test(words) ? "n-midi" : "n-mini", legs: /\bshorts\b/.test(words) ? "n-shorts" : "n-trouser", bodice: "n-tee" }[kind], false);
@@ -769,12 +774,12 @@ function* front(steps, talk, text, buttons = false) {
       const idea = !s.theme && s.surprise ? ["evening", "office", "romantic", "summer", "party", "minimal"][talk.turns % 6] : null;
       yield* read();
       const on = new Set(modules().map((m) => (/^mk-(.+)-\d+$/.exec(m.uid || "") || [])[1]));
-      const look = compose(s.theme || idea || "", s.as, talk.browse && !s.again && !idea ? 0 : talk.turns, never, lengthOf(text), s.again && s.theme ? on : null);
+      const look = compose(s.theme || idea || "", s.as, talk.browse && !s.again && !idea ? 0 : talk.turns, s.bare ? [...never, "sleeve"] : never, lengthOf(text), s.again && s.theme ? on : null);
       if (!look) return yield* search({ query: s.theme, page: 1 });
       if (s.again && s.theme && [look.lower, look.top, look.sleeves].every((x) => !x || on.has(x.id))) return "That is the only look I can put together for that. Change a part instead, such as “show me other sleeves”, or name another theme or occasion.";
       const low = s.cloths ? allowed(pickCloth(s.cloths.colours[0], s.cloths.fabric, look.lower.fabric), s.cloths).key : inPlaceOf(look.lower.fabric, ban);
       const own = inPlaceOf(look.top.fabric, ban, "bodice");
-      const topKey = s.as === "dress" || s.as === "suit" || s.cloths || !harmony(own, low) ? low : own;
+      const topKey = ["dress", "suit", "jumpsuit", "playsuit"].includes(s.as) || s.cloths || !harmony(own, low) ? low : own;
       const arms = worn().find((p) => p.kind === "sleeve");
       if (arms && !look.sleeves) yield* change({ do: "remove", piece: arms.uid });
       const fitted = [];
@@ -1015,7 +1020,7 @@ function* front(steps, talk, text, buttons = false) {
   function* step(s, way) {
     yield* read();
     const on = worn();
-    const kind = KINDS[s.kind] && s.kind !== "bodice" ? s.kind : s.kind === "bodice" ? "bodice" : on.some((p) => p.kind === "shorts-base") ? "legs" : "skirt";
+    const kind = LADDER[s.kind] ? s.kind : s.kind === "bodice" ? "bodice" : on.some((p) => p.kind === "shorts-base") ? "legs" : "skirt";
     last = kind;
     if (kind === "bodice") return way < 0 ? yield* search({ query: "cropped top", page: 1, lead: "Here are shorter tops." }) : "The tops here end at the waist, where they snap to the skirt or trousers. A longer top needs a new cut, which needs your own AI key.";
     if (kind === "legs" && on.some((p) => p.kind === "skirt-base")) return (yield* wear(way > 0 ? "n-trouser" : "n-shorts")).said;

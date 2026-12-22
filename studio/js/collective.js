@@ -106,10 +106,10 @@ function requestedZip(s) {
 export function priceIn(text) {
   const t=String(text).toLowerCase();
   const span=/\b(?:between|from)\s*£?\s*(\d{1,3})\s*(?:and|to|-)\s*£?\s*(\d{1,3})\b/.exec(t);
-  const max=span ? [0,span[2]] : /(?:\b(?:under|below|less than|max(?:imum)?|up to|within)|\b(?:no|not|nothing|don't|do not)\b[^£\d]{0,40}\b(?:over|above|more than))\s*£?\s*(\d{1,3})\b(?!\s*(?:cm|years?))/.exec(t);
+  const max=span ? [0,span[2]] : /(?:\b(?:under|below|less than|max(?:imum)?|up to|within)|\b(?:no|not|nothing|don't|do not)\b(?! mind)[^£\d,;.]{0,40}\b(?:over|above|more than))\s*£?\s*(\d{1,3})\b(?!\s*(?:cm|years?))/.exec(t);
   // "not over £20" is a ceiling only; "over £10, under £15" is both
   const least=/\b(over|above|more than|at least)\s*£\s*(\d{1,3})\b/.exec(t);
-  const over=least && !/\b(?:no|not|nothing|don't|do not)\b[^£\d]{0,40}$/.test(t.slice(Math.max(0,least.index-48),least.index)) ? least : null;
+  const over=least && !/\b(?:no|not|nothing|don't|do not)\b(?! mind)[^£\d,;.]{0,40}$/.test(t.slice(Math.max(0,least.index-48),least.index)) ? least : null;
   return {min:span ? Number(span[1]) : over ? Number(over[2])+(over[1]==="at least" ? 0 : 1) : null, max:max ? Number(max[1]) : null, cheapest:/\b(cheap(?:er|est)?|budget|affordable|inexpensive|lowest price|least expensive)\b/.test(t),
     dearest:/\b(most expensive|dearest|priciest|highest price)\b/.test(t)};
 }
