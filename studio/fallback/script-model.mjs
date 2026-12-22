@@ -71,6 +71,8 @@ export function turnOf(messages = []) {
 export function agentOf(tools = [], system = "") {
   const names = new Set(tools.map((t) => t.function && t.function.name));
   if (names.has("szugar_cutting_room")) return "front";
+  // before the shop: the cutting room's own instructions name The Remnant Room
+  if (names.has("website_draft_pattern") && !names.has("website_change_outfit") || /^\s*you are the cutting room/i.test(system)) return "cutter";
   if (names.has("website_search_fabrics") || names.has("website_suggest_offcut_makes") || /remnant room/i.test(system) && !names.has("website_change_outfit")) return "shop";
   if (/cutting room/i.test(system)) return "cutter";
   return "front";

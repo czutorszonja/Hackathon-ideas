@@ -17,6 +17,7 @@ import { ScriptedModel } from "./scripted_model.mjs";
 import { COLOUR_IDS } from "../js/design-spec.js";
 import { CAPSULE_LOOKS } from "../js/capsule.js";
 import { FABRIC_OPTIONS } from "../js/fabric-options.js";
+import { agentOf } from "../fallback/script-model.mjs";
 
 const NETWORK_NAME = "szugar_studio";
 const READ_ACTION = "get_studio_state";
@@ -1439,6 +1440,8 @@ class AgentifiedSiteTest {
     assert.ok(!names(model.calls[1]).includes("remnant_room"), "The cutting room is not offered the partner site.");
     assert.deepEqual(names(model.calls[1]).filter((name) => name.startsWith("website_")).sort(), ["website_draft_pattern", `website_${READ_ACTION}`], "The cutting room can change nothing on the page.");
     assert.ok(!names(model.calls[0]).includes("website_draft_pattern"), "Patterns are the cutting room's job alone.");
+    // The script that answers without an AI key tells the two agents apart in these same requests.
+    assert.deepEqual([0, 1].map((i) => agentOf(model.calls[i].tools, model.calls[i].messages[0].content)), ["front", "cutter"]);
     // It sees only the request text, not the chat.
     assert.ok(!JSON.stringify(model.calls[1].messages).includes("How much cloth do I need?"));
     assert.ok(JSON.stringify(model.calls[3].messages).includes("The cutting room's answer."), "Its answer comes back to the front agent.");

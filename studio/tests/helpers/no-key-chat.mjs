@@ -1,12 +1,18 @@
 // A visitor's chat without an AI key, in Node: the real page logic (StudioPage, SiteActions) and
 // the real script (fallback/script-model.mjs), with the runtime's tool loop between them.
+import { readFileSync } from "node:fs";
 import { StudioPage } from "../../js/app.js";
 import { SiteActions } from "../../site-actions.js";
 import { scriptedStep } from "../../fallback/script-model.mjs";
 
 const tool = (name) => ({ type: "function", function: { name } });
-const WEBSITE = ["get_studio_state", "start_design", "make_design", "draft_pattern", "set_measurements", "set_fit", "change_outfit", "set_cloth", "set_fabric", "set_preview"].map((n) => `website_${n}`);
-const FRONT = [...WEBSITE, "szugar_cutting_room", "http_localhost_8081_remnant_room", "render_cruse"].map(tool);
+// each agent gets the tools and the instructions the published network gives it
+const agents = JSON.parse(readFileSync(new URL("../../szugar_studio.network.json", import.meta.url), "utf8")).tools;
+const agent = (name) => {
+  const a = agents.find((x) => x.name === name);
+  return { system: a.instructions, tools: [...a.tools.filter((t) => !/^https?:/.test(t)), ...(a.tools.some((t) => /remnant_room/.test(t)) ? ["http_localhost_8081_remnant_room"] : []), "render_cruse"].map(tool) };
+};
+const FRONT = agent("szugar_studio_assistant"), CUTTER = agent("szugar_cutting_room");
 
 export class NoKeyChat {
   constructor() {
@@ -31,7 +37,7 @@ export class NoKeyChat {
           if (front) out.calls.push([name.replace("website_", ""), args]);
           let result = "Rendered.";
           if (name === "render_cruse") out.options.push(...(args.presentation.components[0].options || []).map((o) => o.title));
-          else if (name === "szugar_cutting_room") result = await run(WEBSITE.map(tool), [{ role: "system", content: "You are the cutting room of the site." }, { role: "user", content: args.request }], false);
+          else if (name === "szugar_cutting_room") result = await run(CUTTER.tools, [{ role: "system", content: CUTTER.system }, { role: "user", content: args.request }], false);
           else if (/remnant_room/.test(name)) result = "In stock: 1.2 m.";
           else {
             const action = name.slice("website_".length);
@@ -42,7 +48,7 @@ export class NoKeyChat {
       }
       throw new Error(`ran out of steps: ${content}`);
     };
-    out.reply = await run(FRONT, [{ role: "system", content: "You are the assistant." }, ...this.history, { role: "user", content }], true);
+    out.reply = await run(FRONT.tools, [{ role: "system", content: FRONT.system }, ...this.history, { role: "user", content }], true);
     this.history.push({ role: "user", content }, { role: "assistant", content: out.reply });
     return out;
   }
