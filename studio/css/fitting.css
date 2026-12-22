@@ -10,8 +10,13 @@
 }
 .studio-tabs a:hover { color: var(--wine); }
 .studio-tabs a[aria-current="page"] { color: var(--ink); box-shadow: inset 0 -3px 0 var(--ink); }
-:root[data-studio] { --side: 460px; --tabs: 48px; --ask-width: var(--side); }
-@media (min-width: 1200px) { :root[data-studio="chat"]:has(#assistant[data-workshop="wide"]) { --side: clamp(690px, calc(46vw + 90px), max(920px, 40vw)); } }
+/* The mannequin has the left, the chat the right, and the visitor sets where they meet (js/split.js:
+   --chat-set, and --sheet-set on a phone). The agents' panel, when open, stands right of the chat. */
+:root { --agents: 0px; }
+:root[data-studio] {
+  --tabs: 46px; --chat: clamp(360px, var(--chat-set, 40vw), calc(100vw - 400px - var(--agents))); --side: calc(var(--chat) + var(--agents)); --ask-width: var(--side);
+}
+@media (min-width: 1200px) { :root[data-agents]:is([data-fitting="studio"], [data-fitting="page"]) { --agents: clamp(310px, 25vw, 400px); } }
 :root[data-studio="chat"] :is(.ws-top, .ws-rest, .footer) { display: none; }
 /* two or three directions to choose from lie over the mannequin until one is picked or hidden */
 :root[data-studio="chat"] .ws-rest:has(> .options-strip:not([hidden])):not(:has(.os-card.is-current)) { display: contents; }
@@ -36,48 +41,97 @@
 
 @media (min-width: 900px) {
   :root[data-studio] .ws { --col-w: var(--side); }
-  .studio-tabs { position: fixed; top: var(--bar); right: 0; z-index: 7; width: var(--side); border-left: 1px solid var(--line); box-sizing: border-box; }
+  .studio-tabs { position: fixed; top: var(--bar); right: var(--agents); z-index: 7; width: var(--chat); border-left: 1px solid var(--line); box-sizing: border-box; }
   :root[data-studio] .ws-top { padding-top: calc(var(--tabs) + 22px); }
   :root[data-studio] .ws-panel { top: calc(var(--bar) + var(--tabs)); margin-top: var(--tabs); height: calc(100svh - var(--bar) - var(--tabs)); }
   :root[data-studio="chat"] { overflow: hidden; }
+}
+
+/* the divider between the two */
+.studio-split { display: none; }
+.studio-split::before { content: ""; position: absolute; background: transparent; }
+.studio-split > span {
+  position: relative; display: block; box-sizing: border-box; background: var(--ground) center/12px no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23281e19' stroke-width='1.5'%3E%3Cpath d='M4 2 1 6l3 4M8 2l3 4-3 4'/%3E%3C/svg%3E");
+  border: 1px solid var(--line-strong);
+}
+.studio-split:is(:hover, :focus-visible)::before, :root[data-splitting] .studio-split::before { background: var(--wine); }
+.studio-split:focus-visible { outline: none; }
+.studio-split:focus-visible > span { outline: 2px solid var(--wine); outline-offset: 2px; }
+:root[data-splitting] { user-select: none; -webkit-user-select: none; }
+@media (min-width: 1024px) {
+  :root[data-studio] .studio-split {
+    display: grid; place-items: center; position: fixed; z-index: 8; top: var(--bar); bottom: 0; right: calc(var(--side) - 10px); width: 20px; cursor: col-resize; touch-action: none;
+  }
+  .studio-split::before { inset: 0 auto 0 9px; width: 2px; }
+  .studio-split > span { width: 20px; height: 44px; }
 }
 
 :root[data-fitting="studio"] #assistant.ux-sheet[data-open] { z-index: 6; box-shadow: none; border-left: 1px solid var(--line); background: var(--ground); }
 :root[data-fitting="studio"] #assistant :is(.ux-sheet-close, .chat-garment, .chat-return) { display: none !important; }
 :root[data-fitting="studio"] #assistant.ux-sheet[data-open]::before { content: none; }
 :root[data-fitting="studio"] #assistant.ux-sheet[data-open] .panel-head { padding-right: 0; }
+/* the tab above it already says Chat, so the studio keeps the heading for screen readers only */
+:root[data-fitting="studio"] #assistant #assistant-heading, :root[data-fitting="studio"] #focus-chat span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+:root[data-fitting="studio"] #focus-chat { width: 40px; min-height: 40px; justify-content: center; }
+:root[data-fitting="studio"] #assistant .assistant-more { order: 5; }
+:root[data-fitting="studio"] #assistant .assistant-more > summary { min-height: 32px; font-size: .88rem; }
 @media (min-width: 1024px) {
-  :root[data-fitting="studio"] #assistant.ux-sheet[data-open] { top: calc(var(--bar) + var(--tabs)); width: var(--side); padding: 16px 22px 18px; }
+  :root[data-fitting="studio"] #assistant.ux-sheet[data-open] { top: var(--bar); width: var(--side); padding: calc(var(--tabs) + 12px) calc(var(--agents) + 24px) 14px 30px; gap: 10px; }
+  :root[data-fitting="studio"] #assistant #agent-app .ns-chat { border: 0; background: transparent; }
+  :root[data-fitting="studio"] #assistant #agent-app .ns-msg { max-width: min(88%, 60ch); font-size: 1rem; line-height: 1.52; }
 }
 
-/* the workshop: small over the chat, or beside it in the middle of its half */
-:root[data-fitting] #assistant #workshop { border: 0; box-shadow: none; background: transparent; padding: 0; }
-:root[data-fitting] #assistant #workshop .workshop__bar { flex-wrap: wrap; }
-:root[data-fitting] #assistant #workshop .workshop__btns { margin-left: auto; }
-:root[data-fitting] #assistant #workshop .workshop__wide { white-space: nowrap; }
+/* your agents at work: a panel to the right of the chat, or over the chat on a smaller screen */
+#agents-open {
+  display: inline-flex; align-items: center; gap: .55em; min-height: 40px; padding: 0 14px; border: 1px solid var(--ink); border-radius: 0; background: transparent; color: var(--ink);
+  font: 600 .92rem/1.2 var(--font); white-space: nowrap; cursor: pointer;
+}
+#agents-open:hover, #agents-open[aria-expanded="true"] { background: var(--ink); color: var(--on-ink); }
+#agents-open:focus-visible { outline: 2px solid var(--wine); outline-offset: 2px; }
+#agents-open > i { width: 8px; height: 8px; border-radius: 50%; background: #a99a8b; }
+#agents-open[data-busy] > i, .workshop__who li[data-busy]::before { background: #3d8b4f; animation: agents-beat 1s ease-in-out infinite alternate; }
+@keyframes agents-beat { to { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { #agents-open[data-busy] > i, .workshop__who li[data-busy]::before { animation: none; } }
+:root[data-fitting="pop"] #assistant :is(#agents-open, #workshop) { display: none; }
+
+#assistant .workshop {
+  position: absolute; inset: 0; z-index: 3; box-sizing: border-box; overflow: auto; overscroll-behavior: contain; padding: 14px 18px 22px;
+  display: flex; flex-direction: column; gap: 14px; background: #fffdf7; color: var(--ink); line-height: 1.45;
+}
+@media (min-width: 1024px) { :root[data-fitting="studio"] #assistant .workshop { top: var(--tabs); } }
 @media (min-width: 1200px) {
-  :root[data-fitting="studio"] #assistant.ux-sheet[data-open][data-workshop="wide"] {
-    width: var(--side); grid-template-columns: minmax(0, 1fr) minmax(330px, 372px); grid-template-rows: auto auto auto minmax(0, 1fr); column-gap: 26px;
-  }
-  :root[data-fitting="studio"] #assistant.ux-sheet[data-open][data-workshop="wide"] > .workshop { position: static; align-self: center; padding: 0; gap: 12px; }
-  :root[data-fitting="studio"] #assistant.ux-sheet[data-open][data-workshop="wide"] > #agent-app { grid-row: 4; }
-  :root[data-fitting="studio"] #assistant[data-workshop="wide"] .workshop__body { gap: 12px; }
+  :root[data-fitting] #assistant .workshop { top: 0; left: auto; width: var(--agents); border-left: 1px solid var(--line); padding: 16px 20px 24px; }
 }
-@media (min-width: 1024px) {
-  :root[data-fitting="studio"] #assistant:not([data-workshop="wide"]) .workshop__body { grid-template-columns: minmax(0, 1fr); gap: 6px; }
-}
-@media (min-width: 1024px) and (max-height: 860px) {
-  :root[data-fitting="studio"] #assistant:not([data-workshop="wide"]) .workshop__body { grid-template-columns: 200px minmax(0, 1fr); gap: 14px; align-items: center; }
-}
+.workshop > * { flex: none; margin: 0; }
+.workshop__bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 40px; }
+#assistant .workshop__h { margin: 0; font: 400 1.4rem/1.15 pattern, Georgia, serif; letter-spacing: -0.02em; color: #61242c; outline: none; }
+.workshop__close { min-height: 40px; padding: 0 4px; border: 0; background: none; color: var(--wine); font: 600 .92rem/1 var(--font); text-decoration: underline; text-underline-offset: .23em; cursor: pointer; }
+.workshop__close:focus-visible { outline: 2px solid var(--wine); outline-offset: 2px; }
+.workshop__pic { display: block; width: 100%; height: auto; aspect-ratio: 192 / 88; background: #f5dfbd; image-rendering: pixelated; image-rendering: crisp-edges; }
+.workshop :is(.workshop__now, h4) { margin: 0; font: 600 .85rem/1.2 var(--font); color: var(--ink-2); }
+.workshop .workshop__line { margin: -8px 0 0; min-height: 2.7em; font-size: 1.08rem; line-height: 1.35; font-weight: 600; }
+.workshop__who { display: grid; gap: 0; padding: 0; list-style: none; font-size: .95rem; border-top: 1px solid var(--line); }
+.workshop__who li { display: grid; grid-template-columns: 8px minmax(0, 1fr); column-gap: 12px; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--line); }
+.workshop__who li::before { content: ""; grid-row: 1 / span 2; width: 8px; height: 8px; border-radius: 50%; background: #cfc2b1; }
+.workshop__who b { font-weight: 600; color: #692b29; }
+.workshop__who li:nth-child(2) b { color: #324a6e; }
+.workshop__who li:nth-child(3) b { color: #834419; }
+.workshop__who span { grid-column: 2; color: var(--ink-2); }
+.workshop__who li[data-busy] span { color: var(--ink); }
+.workshop__log { display: grid; gap: 7px; margin: 8px 0 0; padding: 0; list-style: none; font-size: .92rem; color: var(--ink-2); }
+.workshop__log li { padding-left: 20px; background: 0 .3em/12px no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%238e735a' stroke-width='1.6'%3E%3Cpath d='m1.5 6.5 3 3 6-7'/%3E%3C/svg%3E"); }
+.workshop__key { font-size: .85rem; color: var(--ink-2); }
 
 /* ---------- the chat's own furniture, in every layout ---------- */
+#assistant.ux-sheet[data-open] .panel-head { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 14px; }
+#assistant .panel-head > div:last-child { flex: 1 1 auto; order: -1; }
+#agents-open { order: 0; margin-left: auto; }
 #focus-chat {
-  float: right; display: inline-flex; align-items: center; gap: .48rem; min-height: 44px;
+  order: 1; display: inline-flex; align-items: center; gap: .48rem; min-height: 44px;
   font-size: .91rem; font-weight: 600; color: var(--wine); text-decoration: underline; text-underline-offset: .23em;
 }
 #assistant .panel-head { position: relative; }
 #assistant .panel-head h2 { width: fit-content; }
-#assistant .panel-head p { clear: both; }
 #assistant .chat-return { display: none; }
 #assistant .chat-garment { color: var(--ink-2); font-size: .92rem; }
 #focus-chat:focus-visible, #return-fitting:focus-visible, #see-create:focus-visible, .studio-tabs a:focus-visible { outline: 2px solid #782621; outline-offset: -3px; }
@@ -99,26 +153,31 @@
 
 /* ---------- phones and tablets: the mannequin over the chat ---------- */
 @media (max-width: 1023px) {
-  :root[data-studio="chat"] { --sheet-height: 52svh; overflow: hidden; }
+  :root[data-studio="chat"] { --sheet-height: clamp(260px, var(--sheet-set, 52svh), calc(100svh - var(--bar) - 44px - 150px)); overflow: hidden; }
   :root[data-studio="chat"]:has(#assistant[data-peek]) { --sheet-height: 46svh; }
   :root[data-studio="chat"] .ws { display: flex; flex-direction: column; min-height: 0; }
   :root[data-studio="chat"] .studio-tabs { position: static; width: auto; border-left: 0; }
   :root[data-studio="chat"] .ws-stage { order: 1; align-self: stretch; position: relative; top: auto; min-height: 0; height: calc(100svh - var(--bar) - 44px - var(--sheet-height)); }
   :root[data-studio="chat"] .stage-tools { display: none; }
   :root[data-studio="chat"] .stage-chips { top: 8px; right: 8px; }
-  :root[data-fitting="studio"] #assistant.ux-sheet[data-open] { height: var(--sheet-height); padding: 8px 14px 10px; border-left: 0; border-top: 1px solid var(--line); border-radius: 0; gap: 6px; }
-  :root[data-fitting="studio"] #assistant :is(.panel-head, .assistant-more) { display: none; }
+  :root[data-studio="chat"] .studio-split {
+    display: grid; place-items: center; position: fixed; z-index: 7; left: calc(50% - 60px); width: 120px; bottom: calc(var(--sheet-height) - 14px); height: 28px; cursor: row-resize; touch-action: none;
+  }
+  .studio-split::before { inset: 13px -100vw auto; height: 2px; }
+  .studio-split > span { width: 44px; height: 20px; }
+  .studio-split > span { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23281e19' stroke-width='1.5'%3E%3Cpath d='M2 4l4-3 4 3M2 8l4 3 4-3'/%3E%3C/svg%3E"); }
+  :root[data-fitting="studio"] #assistant.ux-sheet[data-open] { height: var(--sheet-height); padding: 14px 14px 10px; border-left: 0; border-top: 1px solid var(--line); border-radius: 0; gap: 6px; }
+  :root[data-fitting="studio"] #assistant .assistant-more { display: none; }
+  :root[data-fitting="studio"] #assistant.ux-sheet[data-open] .panel-head { min-height: 0; flex-wrap: nowrap; }
+  #agents-open { min-height: 36px; padding: 0 10px; font-size: .88rem; }
   :root[data-fitting="studio"] #assistant.ux-sheet[data-open] #agent-app { min-height: 0; }
   :root[data-fitting] #assistant #agent-app .ask-try { mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent); padding-right: 28px; }
 }
 @media (max-width: 899px) { .studio-tabs { order: 0; } .studio-tabs a { min-height: 44px; } .dock-more { order: 2; padding-inline: 16px; } }
-/* once the visitor has written the workshop is one line, and the chat has the room */
 @media (max-width: 1023px) {
-  :root[data-fitting="studio"] #assistant.ux-sheet[data-open] #workshop .workshop__bar { display: none; }
-  :root[data-fitting="studio"] #assistant.ux-sheet[data-open] #workshop .workshop__body { grid-template-columns: 110px 1fr; }
-  :root[data-fitting="studio"] #assistant.ux-sheet[data-open]:has(.ns-consent-actions button) :is(#workshop, .ask-try, .ask-ai, #ns-newchat) { display: none !important; }
+  :root[data-fitting="studio"] #assistant.ux-sheet[data-open]:has(.ns-consent-actions button) :is(.ask-try, .ask-ai, #ns-newchat) { display: none !important; }
 }
-@media (max-width: 1023px) and (max-height: 700px) { :root[data-studio="chat"] { --sheet-height: 58svh; } :root[data-fitting="studio"] #assistant #workshop { display: none; } }
+@media (max-width: 1023px) and (max-height: 700px) { :root[data-studio="chat"] { --sheet-height: 58svh; } }
 @media (max-height: 450px) and (max-width: 1023px) {
   :root[data-studio="chat"] { --sheet-height: calc(100dvh - var(--bar) - 44px); }
   :root[data-studio="chat"] .ws-stage { display: none; }
@@ -129,12 +188,12 @@
 :root[data-current-view="chat"] .masthead-inner { max-width: 880px; padding-inline: 24px; }
 :root[data-fitting="page"] { overflow: hidden; }
 :root[data-fitting="page"] #assistant.ux-sheet[data-open] {
-  inset: var(--bar) 0 0; margin: 0; width: 100%; height: auto; max-height: none;
-  padding: 22px max(calc((100vw - 832px) / 2), 24px) max(env(safe-area-inset-bottom), 18px);
+  inset: var(--bar) 0 0; margin: 0; width: 100%; height: auto; max-height: none; box-sizing: border-box;
+  padding: 22px calc(max((100vw - 832px - var(--agents)) / 2, 24px) + var(--agents)) max(env(safe-area-inset-bottom), 18px) max((100vw - 832px - var(--agents)) / 2, 24px);
   border: 0; border-radius: 0; display: flex; gap: 12px; box-shadow: none; background: var(--ground);
 }
 :root[data-fitting="page"] #assistant.ux-sheet[data-open]::before { content: none; }
-:root[data-fitting="page"] #assistant :is(.ux-sheet-close, #focus-chat, #workshop) { display: none; }
+:root[data-fitting="page"] #assistant :is(.ux-sheet-close, #focus-chat) { display: none; }
 :root[data-fitting="page"] #assistant.ux-sheet[data-open] .panel-head { padding-right: 0; min-height: 0; }
 :root[data-fitting="page"] #assistant .panel-head h2 { font-size: clamp(2.1rem, 4vw, 3.2rem); margin: 0; }
 :root[data-fitting="page"] #assistant .chat-garment { margin: .44rem 0 0; font-size: 1rem; }
@@ -171,3 +230,20 @@
 /* the first questions in the pop-up; a whole look for an empty mannequin; changes once it is dressed */
 :root[data-fitting="pop"] #assistant .ask-try__chip:not(.is-help), :root:not([data-fitting="pop"]) #assistant .ask-try__chip.is-help { display: none; }
 :root[data-bare] #assistant .ask-try__chip:not(.is-start, .is-help), :root:not([data-bare]) #assistant .ask-try__chip.is-start { display: none; }
+
+/* designs found, as cards with their pictures */
+#agent-app .ns-w-choice[data-pictured] { display: grid; grid-template-columns: 64px minmax(0, 1fr); column-gap: 14px; align-content: center; text-align: left; padding: 8px 12px 8px 8px; }
+#agent-app .ns-w-choice[data-pictured] > .mk-image { grid-row: 1 / span 4; width: 64px; align-self: center; }
+#agent-app .ns-w-choice[data-pictured] > div { grid-column: 2; }
+#agent-app :is(.ns-widget, .ns-w-choice, .ns-consent) { border-radius: 0; }
+#agent-app .ns-widget { border: 0; padding: 0; background: transparent; box-shadow: none; }
+/* the permission card: the page's own colours, and square buttons like every other */
+#agent-app .ns-msg.ns-consent { background: #fffdf7; border: 1px solid var(--wine); max-width: 100%; }
+#agent-app .ns-consent-actions button { border-radius: 0 !important; }
+
+/* "Connected sites", moved from the chat to "What it can do and what it sends": the page's type */
+.assistant-more .ask-connected { margin-top: 12px; border-top: 1px solid var(--line); }
+.assistant-more .ask-connected > summary { display: flex; align-items: center; min-height: 44px; cursor: pointer; color: var(--ink-2); font-weight: 600; }
+.assistant-more .ask-connected__body { display: grid; gap: 10px; padding: 4px 0 8px; }
+.assistant-more .ask-connected :is(h3, h5) { text-transform: none; letter-spacing: normal; font: 600 .9rem/1.3 var(--font); }
+.assistant-more .ask-connected :is(.ns-breadcrumb, .ns-node, .ns-tbox, .ns-tbox *, .ns-row, .ns-row *, .ns-log *, pre, code, kbd, samp) { font-family: var(--font); letter-spacing: normal; text-transform: none; }

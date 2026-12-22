@@ -332,6 +332,7 @@
         <a href="#create" data-studio-tab="chat">Chat</a>
         <a href="#by-hand" data-studio-tab="hand">By hand</a>
       </nav>
+      <div class="studio-split" id="studio-split" role="separator" tabindex="0" aria-label="Drag to make the mannequin or the chat bigger" title="Drag to make the mannequin or the chat bigger" aria-orientation="vertical" aria-valuemin="20" aria-valuemax="80" aria-valuenow="40"><span aria-hidden="true"></span></div>
       <div class="ws-top">
         <section class="look-card" id="look-card" aria-labelledby="look-card-h" aria-live="off"></section>
 
@@ -785,10 +786,11 @@
     <section id="assistant" class="panel wrap ask-panel" aria-labelledby="assistant-heading" data-ux-sheet>
       <button type="button" class="linklike ux-back" hidden>Back to where you were</button>
       <header class="panel-head">
-        <a href="#chat" id="focus-chat">
+        <a href="#chat" id="focus-chat" title="Chat on the full page">
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M1 6V1h5m4 0h5v5M1 10v5h5m4 0h5v-5"/></svg>
-          Full page
+          <span>Full page</span>
         </a>
+        <button type="button" id="agents-open" aria-expanded="false" aria-controls="workshop" hidden><i aria-hidden="true"></i> See your agents at work</button>
         <div class="chat-return">
           <button type="button" class="linklike" id="return-fitting"><span aria-hidden="true">←</span> Back to the studio</button>
           <a href="ai.html">AI setups</a>

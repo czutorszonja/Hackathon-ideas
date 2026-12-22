@@ -1,3 +1,5 @@
+import { CAPSULE_PIECES } from "./capsule.js";
+
 // The fitted sample starts with an open armhole. Keep the photographed capsule,
 // explicitly selected film frames and the visitor's saved pieces as they were.
 export const MINI_SLEEVE_ID = "fit-mini-sleeves";
@@ -18,12 +20,14 @@ export const colourways = [
 ];
 export const shadeFor = (piece,way) => isMini(piece) ? way.accent :
   piece.kind==="bodice" || piece.kind==="sleeve" ? way.top : way.bottom;
-function face(piece,way) {
-  const [fabric,colour]=shadeFor(piece,way).split("/");
-  return {fabric,colour};
+// The studio opens in quiet colours: the capsule's own white and black, the waistcoat in ivory.
+// The colourways above are there to be chosen.
+function quietFaces(p) {
+  const {side1,side2}=(p.faces ? p : CAPSULE_PIECES.find(c=>c.uid==="n-tee")).faces;
+  return {side1:p.uid==="n-waistcoat" ? {fabric:"ponte-roma",colour:"vanilla"} : {...side1},side2:{...side2}};
 }
 export function fittingPiece(p) {
-  const faces={side1:face(p,colourways[0]),side2:face(p,colourways[1])};
+  const faces=quietFaces(p);
   if (p.uid==="n-tee") return {...p,faces,name:"Tilt bodice",cut:{
     body:{...p.cut.body,fit:"bodycon"}, shoulder:{style:"set"},
     neck:{style:"boat",depthCm:6,widthCm:11.5},asym:{side:"right",neckDropCm:10,hemCm:8}

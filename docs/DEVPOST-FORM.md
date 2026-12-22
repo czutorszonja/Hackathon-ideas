@@ -49,7 +49,7 @@ SZUGAR Studio is an open agentic website. The chat answers a visitor's first que
 - **They never buy behind your back.** Ask for the cloth to go in your bag, and the shop opens its own window, where you confirm each cut.
 - **Nothing goes to waste.** Ask what the leftovers can make, and The Remnant Room suggests small items with cut lists, and charity trims for the scraps.
 
-You can watch the agents work: a small pixel workshop beside the chat shows who is busy, with a tin-can telephone line when one asks another.
+You can watch the agents work: “See your agents at work” opens a panel beside the chat with a small pixel workshop, who is doing what now and what happened before, and a tin-can telephone line when one asks another.
 
 ## Try it in a minute, with no key
 

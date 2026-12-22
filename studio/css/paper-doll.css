@@ -427,19 +427,11 @@
   --ink-2: #513b34; --ink-3: #714b3e; color-scheme: light;
 }
 :root[data-fitting] #assistant .panel-head h2 { color: #61242c; font: 400 2rem/1 pattern, Georgia, serif; letter-spacing: -0.03em; }
-:root[data-fitting] #assistant #workshop { border-radius: 1px; box-shadow: 1px 3px 4px #542e1712; }
-:root[data-fitting] #assistant #workshop .workshop__pic { border-radius: 0; }
 :root[data-fitting] #assistant #agent-app #ns-send {
   border-radius: 2px !important; border-color: #60242c !important; background: #60242c !important;
   color: #fff8ea !important;
 }
 :root[data-fitting] #assistant #agent-app .ns-chat { border-radius: 1px; }
-:root[data-fitting] #assistant #workshop .workshop__h { color: #682432; font: 600 1.65rem/1 hand, cursive; }
-:root[data-fitting] #assistant .workshop__who b { color: #692b29; }
-:root[data-fitting] #assistant .workshop__who li:nth-child(2) b { color: #324a6e; }
-:root[data-fitting] #assistant .workshop__who li:nth-child(3) b { color: #834419; }
-@media (min-width: 1024px) {
-}
 @media (max-width: 1023px), (max-height: 779px) {
   :root[data-fitting] #assistant.ux-sheet[data-open] #agent-app .ask-try {
     flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; padding-block: 6px 2px;
@@ -451,20 +443,13 @@
   :root[data-fitting] #assistant.ux-sheet[data-open] .panel-head h2 { margin: 2px 0 0; font-size: 1.75rem; }
   :root[data-fitting] #assistant.ux-sheet[data-open] .panel-head p { font-size: 0.875rem; line-height: 1.25; }
   :root[data-fitting] #assistant.ux-sheet[data-open] .assistant-more summary { min-height: 34px; padding-block: 4px; }
-  :root[data-fitting] #assistant.ux-sheet[data-open] #workshop { padding: 3px 8px 7px; gap: 2px; }
-  :root[data-fitting] #assistant.ux-sheet[data-open] .workshop__body { grid-template-columns: min(38vw, 155px) minmax(0, 1fr); }
   :root[data-fitting] #assistant.ux-sheet[data-open]:not([data-peek]) #agent-app { min-height: 280px; }
   :root[data-fitting] #assistant.ux-sheet[data-open] #agent-app .ns-msgs { min-height: 64px; }
 }
 @media (max-width: 1023px) and (max-height: 749px) {
   :root[data-fitting] #assistant.ux-sheet[data-open]:not([data-peek]) { height: min(88svh, 575px); }
 }
-@media (min-width: 1024px) and (max-width: 1280px) {
-  :root[data-fitting] #assistant #workshop .workshop__bar { flex-wrap: wrap; }
-  :root[data-fitting] #assistant #workshop .workshop__btns { margin-left: auto; }
-}
 @media (min-width: 1024px) and (max-height: 779px) {
-  :root[data-fitting] #assistant.ux-sheet[data-open][data-workshop="wide"] { row-gap: 5px; }
   :root[data-fitting] #assistant.ux-sheet[data-open] .panel-head h2 { margin-top: 0; }
 }
 @media (max-width: 359px) {
@@ -492,7 +477,6 @@
 }
 @media (max-width: 374px) and (max-height: 680px) {
   :root[data-fitting] #assistant.ux-sheet[data-open]:not([data-peek]) { height: calc(100dvh - 52px); }
-  :root[data-fitting] #assistant.ux-sheet[data-open] #workshop .workshop__line { font-size: 0.77rem; }
   :root[data-fitting] #assistant.ux-sheet[data-open] #agent-app .ns-msgs { min-height: 60px; }
   :root[data-fitting] #assistant.ux-sheet[data-open] #agent-app .ns-inputbar { padding-block: 3px 6px; }
 }

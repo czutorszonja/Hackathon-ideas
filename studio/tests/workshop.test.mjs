@@ -76,7 +76,7 @@ test("a live turn: the tin-can line rings, the robots work, then hang up", () =>
   assert.equal(d.calls.size, 0);
   assert.equal(d.thinking, null);
   assert.match(d.line, /^Done/);
-  assert.ok(d.log.length >= 4 && d.log.length <= 6, "a short log of what happened");
+  assert.ok(d.log.length >= 4 && d.log.length <= 12, "a short log of what happened");
   // jobs end after their time, and the robots walk back
   c.add(5000);
   for (let i = 0; i < 30; i++) d.tick(160);
@@ -191,7 +191,7 @@ if (browser) {
 }
 test.after(async () => { if (browser) await browser.close(); if (server) server.close(); });
 
-test("browser: the workshop sits beside the chat, follows the trace, and the AI menu lists saved setups", { skip, timeout: 120000 }, async () => {
+test("browser: the agents' panel opens from the chat, follows the trace, and the AI menu lists saved setups; the divider moves", { skip, timeout: 120000 }, async () => {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
@@ -208,11 +208,30 @@ test("browser: the workshop sits beside the chat, follows the trace, and the AI 
     assert.deepEqual(await page.$$eval(".ai-card h3", (hs) => hs.map((h) => h.textContent.trim())), ["Otari In use", "Claude for design"]);
 
     await page.goto(BASE + "#create", { waitUntil: "load" });
-    await page.click("#ask-open");
-    await page.waitForSelector("#workshop canvas", { timeout: 30000 });
-    assert.equal(await page.getAttribute("#assistant", "data-workshop"), "wide", "side by side first on a wide screen");
-    const [pic, chat] = await Promise.all([page.locator("#workshop").boundingBox(), page.locator("#agent-app").boundingBox()]);
-    assert.ok(pic.x + pic.width <= chat.x, "the picture is left of the chat");
+    await page.waitForSelector("#agents-open:visible", { timeout: 30000 });
+    const box = (s) => page.locator(s).boundingBox();
+    assert.equal(await page.isVisible("#workshop"), false, "closed until it is asked for");
+    // the mannequin has the left, the chat the right, and the divider moves where they meet
+    let [stage, side] = await Promise.all([box(".ws-stage"), box("#assistant")]);
+    assert.ok(stage.x === 0 && Math.abs(stage.width - side.x) <= 1 && Math.abs(side.x + side.width - 1440) <= 1, "two sides fill the window");
+    const bar = await box("#studio-split");
+    await page.mouse.move(bar.x + bar.width / 2, 400);
+    await page.mouse.down();
+    await page.mouse.move(bar.x + bar.width / 2 - 200, 400, { steps: 4 });
+    await page.mouse.up();
+    const wider = await box("#assistant");
+    assert.ok(Math.abs(wider.width - side.width - 200) <= 3, `dragging left gives the chat the room: ${side.width} to ${wider.width}`);
+    await page.focus("#studio-split");
+    await page.keyboard.press("ArrowRight");
+    assert.ok((await box("#assistant")).width < wider.width, "the arrow keys move it too");
+    await page.dblclick("#studio-split");
+    assert.ok(Math.abs((await box("#assistant")).width - side.width) <= 1, "a double click puts it back");
+    // the agents' panel stands to the right of the chat, which keeps its width
+    await page.click("#agents-open");
+    await page.waitForSelector("#workshop canvas:visible");
+    const [pic, chat] = await Promise.all([box("#workshop"), box("#agent-app")]);
+    assert.ok(chat.x + chat.width <= pic.x && Math.abs(pic.x + pic.width - 1440) <= 1, "the panel is right of the chat");
+    assert.equal(await page.getAttribute("#agents-open", "aria-expanded"), "true");
     const input = await page.locator("#ns-input").boundingBox();
     assert.ok(input && input.y + input.height <= 900, "the message box stays in view");
     // the AI menu: the saved setups, the one in use chosen
@@ -230,13 +249,15 @@ test("browser: the workshop sits beside the chat, follows the trace, and the AI 
     });
     await page.waitForFunction(() => /rings the cutting room/.test(document.querySelector("#workshop .workshop__line").textContent));
     assert.match(await page.textContent("#workshop .workshop__who"), /Cutting room/);
-    // chat only: the picture goes small above the chat, and the choice is kept
-    await page.click("#workshop .workshop__wide");
-    assert.equal(await page.getAttribute("#assistant", "data-workshop"), null);
+    assert.match(await page.textContent("#workshop [data-who='stylist']"), /talking to the cutting room/, "who talks to whom");
+    // left open, it is open again after a reload; Esc closes it, not the chat, and goes back to its button
     await page.reload({ waitUntil: "load" });
-    await page.click("#ask-open");
-    await page.waitForSelector("#workshop canvas", { timeout: 30000 });
-    assert.equal(await page.getAttribute("#assistant", "data-workshop"), null);
+    await page.waitForSelector("#workshop canvas:visible", { timeout: 30000 });
+    await page.focus("#workshop .workshop__close");
+    await page.keyboard.press("Escape");
+    assert.equal(await page.isVisible("#workshop"), false);
+    assert.equal(await page.evaluate(() => document.activeElement.id), "agents-open");
+    assert.equal(await page.isVisible("#ns-input"), true);
     assert.deepEqual(errors, []);
   } finally {
     await page.close();
@@ -247,17 +268,19 @@ test("browser: on a phone a no-key turn runs the real agents and plays in the wo
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   try {
     await page.goto(BASE + "#create", { waitUntil: "load" });
-    await page.click("#ask-open");
-    await page.waitForSelector("#workshop canvas", { timeout: 30000 });
-    assert.equal(await page.isVisible("#workshop .workshop__wide"), false, "no side by side on a phone");
-    const box = await page.locator("#workshop canvas").boundingBox();
-    assert.ok(box.width <= 160, "a small picture beside its line");
+    await page.waitForSelector("#agents-open:visible", { timeout: 30000 });
     await page.fill("#ns-input", "Make it a midi");
     await page.click("#ns-send");
+    // the panel covers the chat, under the mannequin, and closes again
+    await page.click("#agents-open");
+    const [panel, side] = await Promise.all([page.locator("#workshop").boundingBox(), page.locator("#assistant").boundingBox()]);
+    assert.ok(Math.abs(panel.width - 390) <= 1 && panel.y >= side.y && await page.isVisible("#stage"), "over the chat, under the mannequin");
     await page.waitForFunction(() => /Midi.*zipped on|zipped on.*Midi/i.test(document.querySelector("#ns-msgs .ns-msg.bot:last-child")?.textContent || ""), null, { timeout: 30000 });
     const tools = await page.evaluate(() => window.__nsweb.trace.events.filter((e) => e.phase === "start" && e.kind === "tool").map((e) => e.tool));
     assert.ok(tools.includes("website_change_outfit"), `the real tools ran: ${tools}`);
     await page.waitForFunction(() => /^(Assistant|Done)/.test(document.querySelector("#workshop .workshop__line").textContent), null, { timeout: 10000 });
+    await page.click("#workshop .workshop__close");
+    assert.equal(await page.isVisible("#ns-input"), true);
   } finally {
     await page.close();
   }
@@ -281,7 +304,7 @@ test("Home: fitting the paper doll stops the film and Ask opens the real worksho
     await page.click("#hero-loop .loop-toggle");
     assert.equal(await page.isVisible("#frames"), true);
     await page.click(".hero-actions [data-ux-ask]");
-    await page.waitForSelector("#assistant[data-open] #workshop canvas");
+    await page.waitForSelector("#assistant[data-open] #ns-input");
     await page.fill("#ns-input", "Make it a midi");
     await page.click("#ns-send");
     await page.waitForFunction(() => window.__nsweb.trace.events.some((e) => e.phase === "start" && e.tool === "website_change_outfit"));
@@ -307,7 +330,7 @@ test("Home: motion is optional and a phone can reach Ask without scrolling", { s
     await page.tap(".paper-table .reverse");
     assert.equal(await page.getAttribute("#manual img", "src"), "media/paper/wine-mini.webp");
     await page.tap("#ask-open");
-    await page.waitForSelector("#assistant[data-open] #workshop canvas");
+    await page.waitForSelector("#assistant[data-open] #ns-input");
     for (const selector of ["#ns-input", "#ns-send"]) {
       const field = await page.locator(selector).boundingBox();
       assert.ok(field && field.y >= 0 && field.y + field.height <= 740, selector + " is in view");
@@ -335,7 +358,7 @@ test("Ask: one conversation as the home page's pop-up, beside the mannequin in C
     await page.fill("#ns-input", "Make it a midi");
     await page.click("#ns-send");
     // dressing the mannequin moves the chat to the studio, where it is seen
-    await page.waitForSelector("html[data-fitting='studio'][data-current-view='create'] #workshop");
+    await page.waitForSelector("html[data-fitting='studio'][data-current-view='create'] #agents-open");
     await page.waitForFunction(() => /midi skirt/i.test(document.querySelector("#stage-label, #chat-look").textContent) || /midi/i.test(document.querySelector("#chat-look").textContent));
     await page.waitForFunction(() => /zipped on/i.test(document.querySelector("#ns-msgs .ns-msg.bot:last-child")?.textContent || ""));
     const draft = "Which fabric would work best?";
@@ -396,11 +419,11 @@ test("Collective: Ask finds actual designs, fits one and exports that piece as a
     await page.locator(".mk-card").first().click();
     await page.waitForSelector("#mk-wear:enabled");
     assert.equal(await page.innerText("#mk-wear"),"Zip onto my mini");
-    assert.equal(await page.inputValue("#mk-fabric"),"ponte-roma/tangerine");
+    assert.equal(await page.inputValue("#mk-fabric"),"wool-crepe/ink");
     await page.click('#mk-swatches [aria-label^="Original"]');
     assert.equal(await page.inputValue("#mk-fabric"),"cotton-velvet/garnet");
     await page.click('#mk-swatches [aria-label^="Match mini"]');
-    assert.equal(await page.inputValue("#mk-fabric"),"ponte-roma/tangerine");
+    assert.equal(await page.inputValue("#mk-fabric"),"wool-crepe/ink");
     await page.selectOption("#mk-fabric","ponte-roma/plum");
     await page.click("#mk-whole");
     assert.equal(await page.inputValue("#mk-fabric"),"ponte-roma/plum");
@@ -426,7 +449,7 @@ test("Collective: Ask finds actual designs, fits one and exports that piece as a
     await page.waitForFunction(() => document.querySelector("#ns-input")?.value.includes("Gothic"));
     await page.click("#ns-send");
     await page.waitForFunction(() => document.querySelector("#ns-msgs")?.innerText.includes("Nocturne Lane"));
-    assert.ok(await page.locator('button[data-match="axis"]:visible').count());
+    assert.ok(await page.locator("#agent-app .ns-w-choice[data-pictured]:visible .mk-image").count(), "the found designs, with their pictures");
     assert.doesNotMatch(await page.innerText("#chat-look"),/Vesper/);
     // the studio keeps the chat and has the colours by the mannequin
     await page.click("#see-create");
@@ -434,12 +457,12 @@ test("Collective: Ask finds actual designs, fits one and exports that piece as a
     await page.click("#fit-colour-open");
     assert.equal(await page.locator("#fit-piece option").count(),2);
     await page.selectOption("#fit-piece","n-tee");
-    assert.equal(await page.inputValue("#fit-cloth"),"ponte-roma/hot-pink");
+    assert.equal(await page.inputValue("#fit-cloth"),"wool-crepe/pearl");
     await page.click('#fit-palettes [data-palette="espresso"]');
     assert.equal(await page.inputValue("#fit-cloth"),"ponte-roma/vanilla");
     assert.equal(await page.getAttribute('#fit-palettes [data-palette="espresso"]',"aria-pressed"),"true");
     await page.click("#fit-colour-undo");
-    assert.equal(await page.inputValue("#fit-cloth"),"ponte-roma/hot-pink");
+    assert.equal(await page.inputValue("#fit-cloth"),"wool-crepe/pearl");
     await page.click("#fit-colour .fit-colour-head button");
     await page.fill("#ns-input","Try the first one");
     await page.click("#ns-send");

@@ -455,8 +455,8 @@ export class AskPanel {
 
   /**
    * The chat keeps what matters in view: the buttons of a permission card as it appears, and a
-   * finished reply from its first line. From the first message on, #assistant carries data-talking
-   * (phones: css folds the workshop to one line, so the chat has the room). Once.
+   * finished reply from its first line. From the first message on, #assistant carries
+   * data-talking. Once.
    */
   watchChat(app) {
     const { doc, win } = this;

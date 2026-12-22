@@ -87,11 +87,11 @@ It plays these steps in a browser and records the screen (`scripts/demo/`, `.cla
 The voice is yours: the rules ask for "the Entrant explaining the Project (not AI generated)".
 
 1. 0:00-0:15. What SZUGAR is, and why it's an agentic website.
-2. 0:12-0:40. On the first page choose **Ask the studio** and type "A white top and a black mini". The chat moves to the studio and dresses the empty mannequin. Then type "Zip bell sleeves onto my crew top and make them rust viscose".
+2. 0:12-0:40. On the first page choose **Ask the studio** and type "A white top and a black mini". The chat moves to the studio and dresses the empty mannequin. Press **See your agents at work**. Then type "Zip bell sleeves onto my crew top and make them rust viscose".
 3. 0:40-1:10. Type "How much cloth do I need, and does The Remnant Room have it?" The card shows what it will ask; choose **Allow**. The second site's own agent answers.
 4. 1:10-1:35. Type "Add 0.6 m of rust viscose to my bag". Allow it; the shop's own window opens; confirm there. ("Add it to my bag" takes the whole outfit's cloth, with one window for each cloth: slower on camera.)
 5. 1:35-1:50. Type "What can I make from the leftovers?" Show the offcut ideas.
-   Throughout: the workshop beside the chat shows which agent is working and the tin-can line when one asks another.
+   Throughout: the panel beside the chat shows which agent is doing what, and the tin-can line when one asks another.
 6. 1:50-2:00. Wrap up: your own key, two sites, nothing sent or added without your OK.
 
 ## 6. Order of work

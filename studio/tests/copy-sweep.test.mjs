@@ -87,7 +87,7 @@ test("Ask the studio is one label everywhere: the header's button on every page,
   assert.doesNotMatch(await read("studio/css/ask.css"), /:is\(\.panel-head p,/);
   const site = await read("studio/site.js");
   const greeting = /static GREETING = "([^"]*)";/.exec(site)[1];
-  assert.match(greeting, /^Hello\. What would you like to do\?/);
+  assert.match(greeting, /^Hello\. What would you like to wear\?/);
   assert.match(greeting, /what this website is for and how to start/);
   assert.ok(!greeting.includes("make it black"), "the greeting leads with the puzzle, not a recolour (UX item 10)");
   assert.ok(!greeting.includes("Ask for a change to this look"), "the greeting does not repeat the panel's line");

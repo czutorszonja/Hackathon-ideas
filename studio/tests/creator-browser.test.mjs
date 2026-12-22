@@ -98,8 +98,9 @@ test("the home's call to action, Try the sample, opens the capsule in Create in 
       const attach = await box(page, "#pieces-shelf [data-attach]");
       assert.ok(attach.top >= 0 && attach.bottom <= vh, `the first Attach is in view (${JSON.stringify(attach)})`);
     }
-    const b = await box(page, "#brief");
-    assert.ok(b.h > 0 && b.top > worn.bottom, "the brief is on the page, after the pieces");
+    // the brief waits in the closed "Describe a design" box
+    const b = await box(page, "#dock-more");
+    assert.ok(b.h > 0, "the box with the brief is on the page");
     // the sample opens on the figure: the brief is not focused, so no phone keyboard covers it
     assert.notEqual(await page.evaluate(() => document.activeElement && document.activeElement.id), "brief");
     assert.deepEqual(errors, []);

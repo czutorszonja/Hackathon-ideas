@@ -8,8 +8,8 @@ export const STEPS = [
   },
   {
     name: "Dress the mannequin", seconds: 14,
-    say: "I ask for a top and a mini. The chat takes me to the studio and dresses the empty mannequin. In the workshop you can see which agent is working.",
-    async run(k) { await k.ask("A white top and a black mini"); return k.answered(); },
+    say: "I ask for a top and a mini. The chat takes me to the studio and dresses the empty mannequin. This side panel shows which agent is working, and on what.",
+    async run(k) { await k.ask("A white top and a black mini"); await k.click(k.page.locator("#agents-open")); return k.answered(); },
     check: /mini/i,
   },
   {

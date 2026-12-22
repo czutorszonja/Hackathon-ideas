@@ -353,14 +353,13 @@ function clearMatches(reset=true) {
   if (reset && stage) forgetMatches(stage);
   featured=[];
   featuredBrief="";
-  $("mk-tray")?.remove();
   $("mk-strip")?.remove();
 }
 function renderMatches() {
   if (!featured.length) return;
   const originals=catalogue();
-  for (const [id,anchor] of [["mk-tray",$("workshop")?.querySelector(".workshop__line")],["mk-strip",document.querySelector("#agent-app .ask-try")]]) {
-    if (!anchor) continue;
+  const id="mk-strip", anchor=document.querySelector("#agent-app .ask-try");
+  if (anchor) {
     $(id)?.remove();
     const row=node("div","mk-hits");
     row.id=id;
@@ -393,6 +392,22 @@ window.addEventListener("szugar:matches",async e=>{
   markWorn(await studio());
 });
 document.addEventListener("click",e=>{if(e.target.closest("#ns-newchat")) clearMatches();});
+// When the answer lists the designs as cards, each card gets its picture and the row of pictures
+// under the chat would only repeat them, so it goes. It stays when the answer is plain text.
+new MutationObserver(()=>{
+  let shown=false;
+  for (const b of document.querySelectorAll("#agent-app .ns-w-choice:not([data-pictured])")) {
+    const name=b.querySelector(".ns-w-ctitle")?.textContent.trim();
+    const item=name && catalogue().find(i=>i.name===name);
+    if (!item) continue;
+    b.dataset.pictured="";
+    const pic=picture(item,featured.find(f=>f.id===item.id)?.swatch);
+    pic.setAttribute("aria-hidden","true");
+    b.prepend(pic);
+    shown=true;
+  }
+  if (shown) $("mk-strip")?.remove();
+}).observe(document.getElementById("agent-app"),{childList:true,subtree:true});
 window.addEventListener("szugar:view",({detail})=>{
   if (detail.view==="market") { filterOptions(); refresh(); }
 });

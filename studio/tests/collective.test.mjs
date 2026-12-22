@@ -272,7 +272,7 @@ test("the fitting has bare arms until a separately drafted, colourable pair is a
   const draw=()=>buildOutfit(page.derived.drafts,profile,{display:"luxe"}).modules;
   const colours=()=>page.modules.map(m=>wornCloth(page,m)?.key);
   const pair="fit-mini-sleeves";
-  const start=["ponte-roma/hot-pink","ponte-roma/tangerine"];
+  const start=["wool-crepe/pearl","wool-crepe/ink"];
   assert.deepEqual(colours(),start);
   assert.deepEqual(Object.values(draw()[0].design.bare),[true,true]);
   const top=page.derived.drafts[0].pieces;
@@ -317,7 +317,7 @@ test("the Create walkthrough keeps mini sleeves separate from a mini skirt and i
   assert.ok(tryPiece(page,"opera-zip").ok);
   ask(page,"Add the short sleeves");
   assert.deepEqual(ids(),["n-tee","n-mini","mk-opera-1","fit-mini-sleeves"]);
-  assert.equal(wornCloth(page,page.modules[2]).key,"ponte-roma/tangerine");
+  assert.equal(wornCloth(page,page.modules[2]).key,"wool-crepe/ink");
   ask(page,"Remove the mini sleeves");
   assert.deepEqual(ids(),["n-tee","n-mini","mk-opera-1"]);
 });
@@ -329,7 +329,7 @@ test("the assistant styles a whole fitting, including the next caps and zip-on p
   const colours=()=>page.modules.map(m=>wornCloth(page,m).colour);
   const backs=()=>page.modules.map(m=>m.faces.side2);
   assert.equal(page.modules[0].cut.asym.hemCm,8);
-  assert.deepEqual(colours(),["hot-pink","tangerine"]);
+  assert.deepEqual(colours(),["pearl","ink"]);
   const reverse=backs();
   ask(page,"Try Espresso");
   assert.deepEqual(colours(),["vanilla","espresso"]);

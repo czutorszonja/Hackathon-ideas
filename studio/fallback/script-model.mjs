@@ -17,7 +17,7 @@ import { ANSWERS, CARE, MEANS, NOT_MADE, PRICES, RANGE, WEIGHT } from "./answers
 
 export const MODEL = "szugar-no-key-script";
 
-export const NOTE = "(No AI key, so a small script on this site chose these steps. Add your own key in Your AI setups and ask anything in your own words.)";
+export const NOTE = "(No AI key, so a small script on this site chose these steps.)";
 
 const HELP = "Without an AI key I can follow simple requests, such as “make the top emerald”, “I’d like trousers”, “something for a wedding”, “I’m a size 14” or “how much cloth do I need?”. Say “help” for more.";
 

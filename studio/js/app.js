@@ -2835,12 +2835,11 @@ export class StudioPage {
    * the fitting's colours, and measurements the visitor entered are kept. Returns {ok, changed}.
    */
   startBare() {
-    // the fitting's cuts in the capsule's own quiet colours: white, black and camel
-    const available = CAPSULE_PIECES.map((p) => ({ ...fittingPiece(p), faces: p.faces })).map((p, i) => withIdentity({
+    const available = CAPSULE_PIECES.map(fittingPiece).map((p, i) => withIdentity({
       ...moduleFromPiece({ kind: p.kind, cut: clone(p.cut), faces: clone(p.faces), drape: p.drape, reversible: true }, i, null, this.faces),
       uid: p.uid, name: p.name, pieceId: p.uid, origin: "capsule", faces: clone(p.faces),
     }));
-    available.unshift(this.checkSavedModule({ ...miniSleeves, faces: clone(CAPSULE_PIECES.find((p) => p.uid === "n-tee").faces), origin: "studio", look: null }));
+    available.unshift(this.checkSavedModule({ ...fittingPiece(miniSleeves), origin: "studio", look: null }));
     const change = { modules: [], available, lookId: null, selection: null, setAside: [], assemblyUndo: [], fit: { mode: "measure", band: null } };
     if (this.measurementSource === "starter") {
       change.measurements = { ...this.measurements, bust: SAMPLE_FIGURE.bust, waist: SAMPLE_FIGURE.waist, hip: SAMPLE_FIGURE.hip, hipDepth: SAMPLE_FIGURE.hipDepth, height: SAMPLE_FIGURE.heightCm, ...CAPSULE_FIGURE };
@@ -2860,7 +2859,7 @@ export class StudioPage {
     const outfit = outfitId ? CHECK_OUTFITS.find((o) => o.id === outfitId) : null;
     if (outfitId && !outfit) return refuse("sample", C.SAMPLE.unknown(outfitId));
     const wear = (outfit && outfit.wear) || (Array.isArray(opts.wear) ? opts.wear : CAPSULE_START.map((uid) => ({ uid, face: "side1" })));
-    // The automatic fitting is a new colourway. Explicit capsule requests and saved work
+    // The automatic fitting has its own cuts. Explicit capsule requests and saved work
     // still load the exact pieces, faces and cut in the original film.
     const fitting = opts.fitting && !opts.wear && !outfit;
     const collection = fitting ? CAPSULE_PIECES.map(fittingPiece) : CAPSULE_PIECES;

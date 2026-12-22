@@ -394,6 +394,8 @@ export class PiecesPanel {
     if (at && at !== document.body && document.contains(at)) return;
     const target = (uid && (this.list.querySelector(`[data-pick][data-uid="${CSS.escape(uid)}"]`) || this.shelfBox.querySelector(`[data-shelf="${CSS.escape(uid)}"]`)))
       || this.list.querySelector("[data-pick]") || this.shelfBox.querySelector("[data-shelf]") || document.getElementById("brief");
+    const shut = target?.closest?.("details:not([open])"); // the brief's box may be closed
+    if (shut) shut.open = true;
     if (target) target.focus({ preventScroll: true });
   }
 

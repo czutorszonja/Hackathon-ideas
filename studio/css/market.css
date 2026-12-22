@@ -113,16 +113,10 @@
 #assistant .mk-hit .mk-image { margin-bottom:6px; }
 #assistant .mk-hit.is-worn .mk-image { outline:2px solid #7f2638; outline-offset:1px; }
 #assistant :is(.mk-hit,.mk-clear):focus-visible { outline:3px solid var(--wine); outline-offset:2px; }
-#assistant #mk-tray { display:none; }
 #assistant #mk-strip { flex-shrink:0; padding:6px 10px; }
 #assistant #mk-strip .mk-hit .mk-image { max-width:60px; margin-inline:auto; }
 #assistant #mk-strip .mk-hit { text-align:center; }
 #assistant #agent-app .ask-try:has(+ #mk-strip) { display:none; }
-@media (min-width:1024px) {
-  :root[data-fitting="studio"] #assistant[data-workshop="wide"] #workshop:not([data-hidden]) #mk-tray { display:grid; }
-  :root[data-fitting="studio"] #assistant[data-workshop="wide"]:has(#workshop:not([data-hidden])) #mk-strip { display:none; }
-  :root[data-fitting="studio"] #assistant[data-workshop="wide"] #workshop:has(#mk-tray) .workshop__key { display:none; }
-}
 @media (max-width:1023px) {
   #assistant #mk-strip .mk-hit .mk-image { max-width:40px; }
   #assistant #mk-strip .mk-hit span:not(.mk-image) { display:none; }

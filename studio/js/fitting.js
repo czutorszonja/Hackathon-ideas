@@ -2,6 +2,8 @@
 // studio). On every other page it is a small pop-up chat over the page. #chat gives it the whole page.
 // Moving between them never serialises a conversation or credentials, starts a new model session or
 // replaces a design: the same #assistant is only laid out again (html[data-fitting]).
+import { installSplit } from "./split.js";
+
 const tops = {
   tee: ["tee"], ink: ["tee"], long: ["tee", "sleeves"], black: ["tee", "sleeves"],
   camel: ["waistcoat"], wine: ["waistcoat"],
@@ -22,6 +24,7 @@ export function paperWear(name) {
 }
 
 export function installFitting(bootApp) {
+  installSplit();
   const html = document.documentElement;
   const sheet = document.getElementById("assistant");
   if (!sheet || !document.getElementById("preview") || !sheet.hasAttribute("data-ux-sheet")) return;

@@ -14,7 +14,7 @@ export const ANSWERS = {
   yes: "Tell me what to change, such as “add the long sleeves” or “show me skirts”.",
   help: "I can:\n\n- dress the figure: “add the long sleeves”, “make the skirt longer”, “I’d like trousers”\n- change cloth: “make the top emerald”, “a denim skirt”\n- find designs: “something for a wedding”, “gothic sleeves under £15”\n- put an outfit together: “dress me for a party”\n- set your size: “I’m a size 14” or “bust 96, waist 78, hips 104”\n- work out cloth and leftovers: “how much cloth do I need?”\n- go back: “undo”",
   start: "Two ways to start:\n\n- **Design an outfit.** Say what it is for, such as “something for a summer wedding”, or name the pieces: “a white top and a black mini”. I open the studio and dress the mannequin, and you change it from there.\n- **Browse.** Say “show me the marketplace” for 59 ready designs, then try one on.\n\nWhich would you like?",
-  "page-studio": "This is the studio. Tell me what to put on the mannequin, such as “a white top and a black mini” or “something for a summer wedding”. The workshop shows which agent is working.",
+  "page-studio": "This is the studio. Tell me what to put on the mannequin, such as “a white top and a black mini” or “something for a summer wedding”. Press “See your agents at work” to watch who does what.",
   "page-marketplace": "This is the marketplace: 59 designs to zip onto what you wear. Search on the page, or tell me what you like, such as “gothic sleeves under £15”.",
   "page-how": "These pictures show how the pieces join: zip on, snap together, take a length off, turn inside out, take in or let out. Say “take me to the studio” to try it.",
   "page-home": "This is the first page. Say “take me to the studio” to design, or “show me the marketplace” to browse.",

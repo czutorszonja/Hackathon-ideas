@@ -1,4 +1,5 @@
-// The workshop: a small pixel picture of the agents at work, beside the chat in Ask.
+// The workshop: a small pixel picture of the agents at work. The chat's button "See your agents
+// at work" opens it beside the chat, with who is doing what now and what happened before.
 //
 // Three robots share one workplace. The assistant (the Studio's front agent) dresses the figure
 // at a mannequin and picks colours at a swatch board; the cutting room (the Studio's second
@@ -116,7 +117,7 @@ export class Director {
     }
     this.calls = new Map(); // key -> {a, b, since, until}
     this.thinking = null;
-    this.line = "The workshop is quiet. Ask for a change and watch the agents work.";
+    this.line = "All quiet. Ask for something and watch who does what.";
     this.spans = new Map(); // agent span id -> robot
     this.last = "stylist";
     this.changed = 0;
@@ -139,7 +140,7 @@ export class Director {
   say(line) {
     this.line = line;
     this.changed++;
-    if (this.log[0] !== line) this.log = [line, ...this.log].slice(0, 6);
+    if (this.log[0] !== line) this.log = [line, ...this.log].slice(0, 12);
   }
 
   /** Join two robots with the tin-can string. */
@@ -257,12 +258,19 @@ export class Director {
     for (const [k, c] of this.calls) if (t > c.until) this.calls.delete(k);
   }
 
-  /** The labels under the picture: [{who, name, doing}]. */
+  /** The agents and what each does now: [{who, name, doing, busy}]. */
   labels() {
     return Object.keys(SPOTS).map((who) => {
       const act = this.thinking === who && this.robots[who].act === "idle" ? "think" : this.robots[who].act;
-      return { who, name: NAMES[who], doing: DOING[who][act] || DOING[who].idle };
+      const call = act === "talk" && [...this.calls.values()].find((c) => c.a === who || c.b === who);
+      const doing = call ? `talking to ${NAMES[call.a === who ? call.b : call.a].replace(/^(Assistant|Cutting)/, (w) => `the ${w.toLowerCase()}`)}` : DOING[who][act] || DOING[who].idle;
+      return { who, name: NAMES[who], doing, busy: act !== "idle" };
     });
+  }
+
+  /** True while any agent has something to do. */
+  busy() {
+    return Boolean(this.thinking) || this.calls.size > 0 || Object.values(this.robots).some((r) => r.act !== "idle");
   }
 }
 
@@ -538,15 +546,16 @@ export function drawScene(ctx, d, f) {
 
 // ---------- the panel in Ask ----------
 
-const HIDE_ITEM = "szugar-workshop-hidden";
-const WIDE_ITEM = "szugar-workshop-wide";
+const OPEN_ITEM = "szugar-agents-open";
 
 function store(win) {
   try { return win.localStorage; } catch { return null; }
 }
 
 /**
- * The workshop panel: the picture, three labels and a line, with Side by side and Hide.
+ * The agents' panel: closed until the visitor presses "See your agents at work" on the chat. It
+ * opens at the right of the chat (over it on a small screen) with the picture, what is happening
+ * now, what each agent is doing and what happened before.
  *
  * :param opts.win, opts.doc: The page.
  */
@@ -556,6 +565,7 @@ export class Workshop {
     this.doc = doc;
     this.director = new Director();
     this.root = null;
+    this.open = false;
     this.frame = 0;
     this.raf = 0;
     this.lastT = 0;
@@ -571,16 +581,15 @@ export class Workshop {
     const box = doc.createElement("section");
     box.className = "workshop";
     box.id = "workshop";
-    box.setAttribute("aria-label", "The workshop: what the agents are doing");
-    box.innerHTML = `<div class="workshop__bar"><h3 class="workshop__h">The workshop</h3>
-<span class="workshop__btns"><button type="button" class="linklike workshop__wide" aria-pressed="false">Side by side</button>
-<button type="button" class="linklike workshop__hide" aria-expanded="true" aria-controls="workshop-body">Hide</button></span></div>
-<div class="workshop__body" id="workshop-body">
+    box.setAttribute("aria-label", "Your agents at work");
+    box.innerHTML = `<div class="workshop__bar"><h3 class="workshop__h" tabindex="-1">Your agents at work</h3>
+<button type="button" class="workshop__close" aria-label="Close your agents at work">Close</button></div>
 <canvas class="workshop__pic" width="${W}" height="${H}" role="img"></canvas>
-<ul class="workshop__who"></ul>
+<p class="workshop__now">Now</p>
 <p class="workshop__line" aria-live="polite"></p>
-<p class="workshop__key">Each robot is one agent. When one asks another, a string joins their tin cans. The Remnant Room is another website, behind the wall: it is asked only after you allow it.</p>
-<ol class="workshop__log" aria-label="What happened, newest first"></ol></div>`;
+<ul class="workshop__who"></ul>
+<div class="workshop__past"><h4>Before that</h4><ol class="workshop__log" aria-label="What happened, newest first"></ol></div>
+<p class="workshop__key">Each robot is one agent. When one asks another, a string joins their tin cans. The Remnant Room is another website: it is asked only after you allow it.</p>`;
     const app = doc.getElementById("agent-app");
     if (app && app.parentNode === section) section.insertBefore(box, app);
     else section.append(box);
@@ -590,49 +599,38 @@ export class Workshop {
     this.lineEl = box.querySelector(".workshop__line");
     this.whoEl = box.querySelector(".workshop__who");
     this.logEl = box.querySelector(".workshop__log");
-    const hideBtn = box.querySelector(".workshop__hide");
-    const wideBtn = box.querySelector(".workshop__wide");
-    hideBtn.addEventListener("click", () => this.setHidden(!box.hasAttribute("data-hidden")));
-    wideBtn.addEventListener("click", () => this.setWide(section.getAttribute("data-workshop") !== "wide"));
-    const s = store(this.win);
-    let hidden = false;
-    let wide = false;
-    // side by side is the first view on a wide screen, until the visitor picks chat only
-    let wideSaved = null;
-    try { hidden = s ? s.getItem(HIDE_ITEM) === "1" : false; wideSaved = s ? s.getItem(WIDE_ITEM) : null; } catch { /* no storage */ }
-    wide = wideSaved === null ? this.roomy() : wideSaved === "1";
-    this.setHidden(hidden, false);
-    this.setWide(wide, false);
+    this.pastEl = box.querySelector(".workshop__past");
+    this.btn = doc.getElementById("agents-open");
+    if (this.btn) {
+      this.btn.hidden = false;
+      this.btn.addEventListener("click", () => this.setOpen(!this.open, { focus: true }));
+    }
+    box.querySelector(".workshop__close").addEventListener("click", () => this.setOpen(false, { focus: true }));
+    // Esc in the panel closes the panel, before the chat's own Esc hears it
+    this.win.addEventListener?.("keydown", (e) => {
+      if (e.key !== "Escape" || !this.open || !box.contains(doc.activeElement)) return;
+      e.stopImmediatePropagation();
+      this.setOpen(false, { focus: true });
+    }, true);
+    // a visitor who left it open finds it open again, where it stands beside the chat
+    let open = false;
+    try { open = this.roomy() && store(this.win)?.getItem(OPEN_ITEM) === "1"; } catch { /* no storage */ }
+    this.setOpen(open, { remember: false });
     this.render();
     this.loop();
     return this;
   }
 
-  setHidden(hidden, remember = true) {
-    const box = this.root;
-    if (!box) return;
-    box.toggleAttribute("data-hidden", hidden);
-    const btn = box.querySelector(".workshop__hide");
-    btn.textContent = hidden ? "Show" : "Hide";
-    btn.setAttribute("aria-expanded", String(!hidden));
-    box.querySelector(".workshop__body").hidden = hidden;
-    // Show brings back the size it had: beside the chat, or the small one over it
-    if (hidden) { this.wasWide = this.root.parentNode?.getAttribute?.("data-workshop") === "wide"; this.setWide(false, false); }
-    else if (this.wasWide) { this.wasWide = false; this.setWide(true, remember); }
-    if (remember) { try { store(this.win)?.setItem(HIDE_ITEM, hidden ? "1" : "0"); } catch { /* no storage */ } }
-    if (!hidden) this.loop();
-  }
-
-  setWide(wide, remember = true) {
-    const section = this.root && this.root.parentNode;
-    if (!section || !section.setAttribute) return;
-    if (wide && this.root.hasAttribute("data-hidden")) this.setHidden(false, remember);
-    if (wide) section.setAttribute("data-workshop", "wide");
-    else section.removeAttribute("data-workshop");
-    const btn = this.root.querySelector(".workshop__wide");
-    btn.setAttribute("aria-pressed", String(wide));
-    btn.textContent = wide ? "Compact view" : "Side by side";
-    if (remember) { try { store(this.win)?.setItem(WIDE_ITEM, wide ? "1" : "0"); } catch { /* no storage */ } }
+  /** Open or close the panel. focus: move to its heading, or back to the button. */
+  setOpen(open, { focus = false, remember = true } = {}) {
+    if (!this.root) return;
+    this.open = open;
+    this.root.hidden = !open;
+    this.doc.documentElement?.toggleAttribute?.("data-agents", open);
+    this.btn?.setAttribute("aria-expanded", String(open));
+    if (remember) { try { store(this.win)?.setItem(OPEN_ITEM, open ? "1" : "0"); } catch { /* no storage */ } }
+    if (focus) (open ? this.root.querySelector(".workshop__h") : this.btn)?.focus?.({ preventScroll: true });
+    if (open) this.render();
   }
 
   /** Watch a runtime TraceBus. Once per bus. */
@@ -657,7 +655,7 @@ export class Workshop {
     this.timers.push(setTimeout(() => this.director.say("Done. Add an AI key to see the agents call each other for real."), plan.length * gap + 400));
   }
 
-  /** True on a screen wide enough for the picture beside the chat (ask.css's 1200 px). */
+  /** True on a screen wide enough for the panel beside the chat (fitting.css's 1200 px). */
   roomy() {
     try { return Boolean(this.win.matchMedia && this.win.matchMedia("(min-width: 1200px)").matches); } catch { return false; }
   }
@@ -670,7 +668,7 @@ export class Workshop {
     if (this.raf || typeof this.win.requestAnimationFrame !== "function") return;
     const step = (t) => {
       this.raf = 0;
-      if (!this.root || this.root.hasAttribute("data-hidden")) return;
+      if (!this.root) return;
       const section = this.root.parentNode;
       const shown = !this.doc.hidden && !(section && section.classList && section.classList.contains("ux-sheet") && !section.hasAttribute("data-open"));
       const dt = this.lastT ? Math.min(400, t - this.lastT) : 0;
@@ -687,19 +685,28 @@ export class Workshop {
 
   render() {
     const d = this.director;
+    const busy = d.busy();
+    this.btn?.toggleAttribute("data-busy", busy); // the button's dot beats while an agent works
+    if (!this.open) return;
     if (this.ctx) drawScene(this.ctx, d, this.frame);
+    this.root.toggleAttribute("data-busy", busy);
     const labels = d.labels();
-    const html = labels.map((l) => `<li data-who="${l.who}"><b>${l.name}</b> <span>${l.doing}</span></li>`).join("");
+    const html = labels.map((l) => `<li data-who="${l.who}"${l.busy ? " data-busy" : ""}><b>${l.name}</b> <span>${l.doing}</span></li>`).join("");
     if (this.whoEl && this.whoEl.innerHTML !== html) this.whoEl.innerHTML = html;
-    if (this.lineEl && this.lineEl.textContent !== d.line) this.lineEl.textContent = d.line;
+    // while the chat's permission card waits, nothing has been sent yet: say whose turn it is
+    const asks = this.doc.querySelector?.("#agent-app .ns-consent-actions button");
+    const line = asks ? "Waiting for you: the assistant wants to ask The Remnant Room. Allow or decline in the chat." : d.line;
+    if (this.lineEl && this.lineEl.textContent !== line) this.lineEl.textContent = line;
     if (this.logEl && this.logEl.dataset.n !== String(d.changed)) {
       this.logEl.dataset.n = String(d.changed);
       this.logEl.textContent = "";
-      for (const l of d.log.slice(1)) {
+      const past = d.log.filter((l, i) => i > 0 || l !== d.line);
+      for (const l of past) {
         const li = this.doc.createElement("li");
         li.textContent = l;
         this.logEl.append(li);
       }
+      if (this.pastEl) this.pastEl.hidden = !past.length;
     }
     if (this.canvas) this.canvas.setAttribute("aria-label", `${labels.map((l) => `${l.name} ${l.doing}`).join("; ")}. ${d.line}`);
   }
