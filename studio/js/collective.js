@@ -128,6 +128,9 @@ export function matchBrief(text, items = catalogue()) {
     items = items.filter(i=>i.parts.some(p=>p.kind===zip)).map(i=>zipOn(i) || i);
     brief = brief.replace(/\b(keep|keeping|mini|shorts|panels?|lengths?|zip|zips|attach|onto|only|extensions?|base)\b/g," ");
   }
+  // "no skirts": a kind of garment left out
+  const without = [...brief.matchAll(/\bno (tops|skirts|sleeves|trousers|shorts)\b/g)].map(([,kind])=>({tops:"bodice",skirts:"skirt",sleeves:"sleeve",trousers:"trousers",shorts:"trousers"})[kind]);
+  if (without.length) brief = brief.replace(/\bno (tops|skirts|sleeves|trousers|shorts)\b/g," ");
   const price = priceIn(text);
   const query = terms(brief).filter(w=>price.max===null || (w!==String(price.max) && w!==String(price.min)));
   const types = zip ? [families[zip]] : query.filter(w => typeTokens.has(w));
@@ -136,7 +139,7 @@ export function matchBrief(text, items = catalogue()) {
   const hasDetail = query.some(w=>!typeTokens.has(w) && w!=="shorts");
   const eligible = items.filter(item=>(price.max===null || (item.price<=price.max && item.price>=(price.min || 0))) && (!group || item.group===group) && (!maker || item.maker===maker) &&
     (!shorts || (item.parts[0].kind==="shorts-base" && (item.parts.length===1 || item.parts[1]?.cut?.leg?.length==="knee"))) &&
-    inStyle(item,style) && (!types.length || types.includes(familyOf(item))));
+    inStyle(item,style) && !without.includes(familyOf(item)) && (!types.length || types.includes(familyOf(item))));
   const details = query.filter(w=>!typeTokens.has(w) && w!=="shorts");
   // among equals, the design that carries the very word comes before one that carries a neighbour of it
   const typed = [...new Set(words(plain(brief)))].filter(w=>w.length>2 && !common.has(w) && !/^(tops?|skirts?|sleeves?|trousers|shorts)$/.test(w));

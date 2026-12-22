@@ -12,7 +12,7 @@
 import { pieces } from "../js/collective-data.js";
 import { matchBrief, zipOn } from "../js/collective.js";
 import { asFace, cloth, clothsIn, fabrics } from "../js/swatches.js";
-import { inPlaceOf, pickCloth, ruledOut, shade, talkSoFar, TONED, themeWords as talkThemes, understand } from "../js/understand.js";
+import { inPlaceOf, kindsIn, makerIn, pickCloth, ruledOut, shade, shapeQuery, talkSoFar, TONED, themeWords as talkThemes, understand } from "../js/understand.js";
 import { ANSWERS, CARE, MEANS, NOT_MADE, PRICES, RANGE, WEIGHT } from "./answers.mjs";
 
 export const MODEL = "szugar-no-key-script";
@@ -211,15 +211,15 @@ function harmony(a, b) {
 }
 
 /** A top, a lower and sleeves from the marketplace for a theme, by their tags. `turn` varies ties. */
-export function compose(theme, as, turn = 0) {
+export function compose(theme, as, turn = 0, never = []) {
   const best = (type) => {
     const { ranked, near } = matchBrief(`${theme} ${type}`, pieces);
     const top = ranked.filter((r) => theme ? r.score > 0 && r.score >= ranked[0].score - 0.01 : true);
     return top.length ? { item: top[turn % top.length].item, score: top[0].score, near } : null;
   };
   const top = best("top");
-  const skirt = as === "suit" ? null : best("skirt");
-  const legs = as === "dress" ? null : as === "suit" ? { item: pieces.find((p) => p.id === "tram"), score: 1, near: [] } : best("trousers");
+  const skirt = as === "suit" || (as !== "dress" && never.includes("skirt")) ? null : best("skirt");
+  const legs = as === "dress" || (as !== "suit" && never.includes("legs")) ? null : as === "suit" ? { item: pieces.find((p) => p.id === "tram"), score: 1, near: [] } : best("trousers");
   const low = !legs || (skirt && (theme ? skirt.score >= legs.score : turn % 3 !== 2)) ? skirt : legs;
   const arms = as === "suit" ? null : best("sleeves");
   if (theme && !top && !low && !arms) return null;
@@ -245,6 +245,7 @@ function* front(steps, talk, text, buttons = false) {
   const w = { state: null, assembly: null, buttons };
   // everything ruled out so far in this chat, this message included
   const ban = { colours: [], fabrics: [], tones: [] };
+  const never = [...new Set([...talk.avoid.kinds, ...steps.map((s) => s.never).filter(Boolean)])];
   for (const k of Object.keys(ban)) ban[k] = [...talk.avoid[k], ...steps.flatMap((s) => (s.do === "avoid" ? s[k] : []))];
   const take = (r) => {
     const d = r && r.data;
@@ -369,7 +370,9 @@ function* front(steps, talk, text, buttons = false) {
 
   const LADDER = { sleeve: ["fit-mini-sleeves", "n-elbow", "n-bell", "n-sleeves"], skirt: ["n-knee", "n-midi"], legs: ["n-bermuda", "n-trouser"] };
   const search = function* (s) {
-    const r = yield ["website_get_studio_state", { browse: `${s.query}${s.page > 1 ? ` (page ${s.page})` : ""}`.slice(0, 500) }];
+    // a garment ruled out earlier stays out of a search that names none
+    const out = kindsIn(s.query).some((k) => k !== "all") ? "" : never.map((k) => ` no ${k === "legs" ? "trousers" : "skirts"}`).join("");
+    const r = yield ["website_get_studio_state", { browse: `${s.query}${out}${s.page > 1 ? ` (page ${s.page})` : ""}`.slice(0, 500) }];
     const d = r && r.data;
     if (!d || !Array.isArray(d.matches)) return failed(r) ? said(r) : "I couldn’t search the marketplace just now.";
     const { note, plan } = d;
@@ -382,7 +385,8 @@ function* front(steps, talk, text, buttons = false) {
       return { ...m, swatch, cloth: cloth(swatch).name };
     });
     if (!matches.length) {
-      if (s.page > 1) return "That’s all of them. Try another style, such as “romantic sleeves” or “office trousers”.";
+      // past the end: the list starts again, so that a number still picks from what is shown
+      if (s.page > 1 && !s.round) return yield* search({ ...s, page: d.total ? ((s.page - 1) % Math.ceil(d.total / 3)) + 1 : 1, round: true, lead: "That’s all of them, so here is the list from the start." });
       const max = /\b(?:under|below|less than|up to|max(?:imum)?)\s*£?\s*(\d{1,3})\b/.exec(s.query);
       if (max) {
         const least = matchBrief(`${s.query.replace(max[0], " ")} cheapest`, pieces).ranked[0];
@@ -437,6 +441,11 @@ function* front(steps, talk, text, buttons = false) {
       const item = pieces.find((p) => p.id === String(s.ref).replace(/-zip$/, ""));
       const c = s.cloths ? pickCloth(s.cloths.colours[0], s.cloths.fabric, item && item.fabric) : !s.with && item && ruledOut(item.fabric, ban) ? { key: inPlaceOf(item.fabric, ban, item.parts[0].kind) } : null;
       const r = yield* fit(s.ref, s.with || (c && c.key));
+      if (!r.ok && /^Find a piece in the collective/.test(r.said)) {
+        // "the last one" of a list of two
+        if (s.last && Number(s.ref) > 1) return yield* DO.fit({ ...s, ref: String(Number(s.ref) - 1) });
+        return talk.list ? "That list is shorter. Say “the first one”, or “show me more”." : DO.nolist().next().value;
+      }
       last = s.kind || (item && { sleeve: "sleeve", bodice: "bodice", "skirt-base": "skirt", "shorts-base": "legs" }[item.parts[0].kind]);
       // "the first one" is fitted in the cloth the search gave it, which may be one ruled out
       if (r.ok && !item && !s.with && !c && Object.values(ban).some((x) => x.length)) {
@@ -488,7 +497,7 @@ function* front(steps, talk, text, buttons = false) {
       const pick = pickCloth(s.colours[0], s.fabric, null);
       const name = s.colours[0] && s.colours[0].name;
       const all = s.colours[0] && !s.colours[0].hex ? clothsIn(name).filter((f) => outer.includes(f) && (!s.fabric || s.fabric.ids.includes(f.fabric))) : [];
-      if (all.length) return `Yes: ${list(all.slice(0, 6).map((f) => `${lower(f.name)}${f.stock ? "" : " (on request)"}`))}. Say “make the top ${name}”.`;
+      if (all.length) return `Yes: ${list(all.slice(0, 6).map((f) => `${lower(f.name)}${f.stock ? "" : " (on request)"}`))}. Say “make ${s.kind ? `the ${{ sleeve: "sleeves", bodice: "top", skirt: "skirt", legs: "trousers" }[s.kind]}` : "it"} ${name}”.`;
       if (!s.colours.length && s.fabric && !s.fabric.missing) return `Yes: ${list(outer.filter((f) => s.fabric.ids.includes(f.fabric)).slice(0, 8).map((f) => lower(f.name)))}. Say “make the skirt ${s.fabric.word}”.`;
       return pick ? `${pick.note} Say “make the top ${cloth(pick.key).label.toLowerCase()}” to see it.` : null;
     },
@@ -522,7 +531,9 @@ function* front(steps, talk, text, buttons = false) {
     },
     * shade(s) {
       yield* read();
-      const chosen = targets(modules(), s.kind);
+      // "too dark", said of the design just tried on
+      const own = s.fitted && s.kind === "all" ? modules().filter((m) => String(m.uid || "").startsWith("mk-")) : [];
+      const chosen = own.length ? own : targets(modules(), s.kind);
       if (!chosen.length) return "That piece isn’t on the figure.";
       if (chosen.some((m) => !shade(keyOf(m), s.dir))) return `That is already the ${s.dir === "darker" ? "darkest" : "lightest"} cloth of its colour here.`;
       return (yield* recolour(chosen, (now) => ({ key: shade(now, s.dir) }))).said;
@@ -590,7 +601,22 @@ function* front(steps, talk, text, buttons = false) {
       }
       return `${lines.join(" ")} Say “reverse it” to wear that side out.`;
     },
-    * undo(s) { yield* read(); const r = yield* change({ do: "undo" }); return s.quiet ? "" : said(r); },
+    * undo(s) { yield* read(); const r = yield* change({ do: "undo" }); return s.quiet ? "" : `${said(r)}${s.back && !failed(r) ? " I go back one change at a time: say “undo” again to go further." : ""}`; },
+    * nolist() { return "Which one? Ask for something first, such as “show me party tops”, then say “try the first one”."; },
+    * ison() { return "It is on the figure now. Say “show me the back”, or change a part, such as “make the top emerald”."; },
+    /** "More by them": the maker of the design on the figure, or the one just asked for. */
+    * sameby() {
+      yield* read();
+      const id = (/^mk-(.+)-\d+$/.exec((modules().find((m) => String(m.uid || "").startsWith("mk-")) || {}).uid || "") || [])[1];
+      const by = (id && (pieces.find((p) => p.id === id) || {}).maker) || makerIn((talk.step && talk.step.query) || "");
+      return by ? yield* search({ query: `by ${by}`, page: 1, lead: `More by ${by}.` }) : "Whose? Try a design on first, or name a maker, such as “show me designs by Orlaine”.";
+    },
+    * sizenow() {
+      yield* read();
+      const m = w.state.measurements || {};
+      const own = w.state.measurementSource !== "starter";
+      return `The outfit is drafted to ${own ? "your figures" : "example figures"}: bust ${Math.round(m.bust)}, waist ${Math.round(m.waist)}, hips ${Math.round(m.hip)} cm. ${own ? "Say “I’m a size 14” or give new figures to change it." : "Tell me yours, such as “I’m a size 14” or “bust 96, waist 78, hips 104”."}`;
+    },
     * wrong() { return "All right. Say “undo” to take back the last change, or name the piece and what you want, such as “make the skirt green”."; },
     * number(s) { return s.n >= 4 && s.n <= 26 ? `Is ${s.n} your size? Say “I’m a size ${s.n}”.` : `What is ${s.n}? For your size, say “I’m a size 14” or “bust 96, waist 78, hips 104”.`; },
     * pair(s) {
@@ -603,15 +629,13 @@ function* front(steps, talk, text, buttons = false) {
       return yield* search({ query: { sleeve: "sleeves", bodice: "tops", skirt: "skirts", legs: "trousers" }[s.kind] || "", page: 1, lead });
     },
     * shape(s) {
-      const [query, lead] = {
-        middle: ["relaxed tops", "These tops hang loose over the middle."],
-        tall: ["maxi trousers", "A long, unbroken line does that: full length, in one colour from top to hem."],
-        skim: ["flared skirt", "These fall from the waist and skim over the hips."],
-        bust: ["square neck top", "An open neckline sits well on any bust, and each top is drafted to your own."],
-        slim: ["straight sleek", "These have clean, straight lines. Each piece is drafted to your own figures, so nothing pulls."],
-        any: ["elegant", "Each piece is drafted to your own figures, so it starts from your shape. Tell me yours, such as “bust 96, waist 78, hips 104”."],
+      const lead = {
+        middle: "These tops hang loose over the middle.", tall: "A long, unbroken line does that: full length, in one colour from top to hem.",
+        skim: "These fall from the waist and skim over the hips.", bust: "An open neckline sits well on any bust, and each top is drafted to your own.",
+        slim: "These have clean, straight lines. Each piece is drafted to your own figures, so nothing pulls.",
+        any: "Each piece is drafted to your own figures, so it starts from your shape. Tell me yours, such as “bust 96, waist 78, hips 104”.",
       }[s.want];
-      return yield* search({ query: s.kind ? `${query.split(" ")[0]} ${{ sleeve: "sleeves", bodice: "tops", skirt: "skirts", legs: "trousers" }[s.kind]}` : query, page: 1, lead });
+      return yield* search({ query: shapeQuery(s), page: 1, lead });
     },
     * restart() {
       const r = yield* change({ do: "preset", preset: "tee-mini" });
@@ -644,7 +668,7 @@ function* front(steps, talk, text, buttons = false) {
     * outfit(s) {
       if (s.as === "suit" && !s.cloths) s = { ...s, cloths: { colours: [{ name: "black" }], fabric: { ids: ["wool-crepe"], word: "wool" } } };
       const idea = !s.theme && s.surprise ? ["evening", "office", "romantic", "summer", "party", "minimal"][talk.turns % 6] : null;
-      const look = compose(s.theme || idea || "", s.as, talk.turns);
+      const look = compose(s.theme || idea || "", s.as, talk.turns, never);
       if (!look) return yield* search({ query: s.theme, page: 1 });
       yield* read();
       const low = s.cloths ? pickCloth(s.cloths.colours[0], s.cloths.fabric, look.lower.fabric).key : inPlaceOf(look.lower.fabric, ban);
@@ -872,7 +896,7 @@ function* front(steps, talk, text, buttons = false) {
     const ladder = LADDER[kind].filter((uid) => uid !== "n-bell" && [...on, ...(w.assembly.available || [])].some((p) => p.uid === uid));
     const ext = { skirt: "skirt-length", legs: "trouser-leg", sleeve: "sleeve" }[kind];
     const now = on.find((p) => p.kind === ext);
-    const at = !now ? -1 : ladder.includes(now.uid) ? ladder.indexOf(now.uid) : now.uid === "n-bell" ? 1.5 : ladder.length - (kind === "sleeve" ? 0 : 0.5);
+    const at = !now ? -1 : ladder.includes(now.uid) ? ladder.indexOf(now.uid) : now.uid === "n-bell" ? ladder.indexOf("n-elbow") + 0.5 : ladder.length - (kind === "sleeve" ? 0 : 0.5);
     let to = way > 0 ? ladder.findIndex((_, i) => i > at) : Math.ceil(at) - 1;
     if (kind === "sleeve" && way > 0 && !now) to = ladder.length - 1;
     if (way < 0 && !now) return { skirt: "The mini is the shortest skirt here.", legs: "These are already shorts.", sleeve: "The arms are already bare." }[kind];

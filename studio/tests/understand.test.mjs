@@ -206,6 +206,56 @@ test("questions about the shop, a design or a cloth change nothing on the figure
   assert.match(reply, /needs your own AI key.*closest/);
 });
 
+test("a conversation is followed from one message to the next", async () => {
+  const talkThrough = async (...said) => { const chat = new NoKeyChat(); let last; for (const s of said) last = await chat.say(s); return { chat, ...last }; };
+  const titles = (options) => options.map((o) => o.title || o);
+  const cloths = (chat) => [...new Set([...chat.wearing().matchAll(/[a-z-]+\/[a-z-]+/g)].map((m) => m[0]))];
+
+  // a colour after a whole look is for all of it, and the first colour can be had back
+  const dress = await talkThrough("i want a fairy tale dress");
+  const first = dress.chat.wearing();
+  await dress.chat.say("can it be longer");
+  await dress.chat.say("maybe in lilac");
+  assert.equal(cloths(dress.chat).length, 1, dress.chat.wearing());
+  assert.notEqual(dress.chat.wearing(), first);
+  await dress.chat.say("actually go back to the first colour");
+  assert.equal(dress.chat.wearing(), first);
+
+  // paging runs through the whole collection, back again, and round at the end
+  const pages = new NoKeyChat();
+  const one = titles((await pages.say("can i see the marketplace")).options);
+  const two = titles((await pages.say("next")).options);
+  assert.equal(new Set([...one, ...two]).size, 6, `${one} / ${two}`);
+  assert.deepEqual(titles((await pages.say("back")).options), one);
+  const orlaine = new NoKeyChat();
+  const hers = titles((await orlaine.say("designs by orlaine")).options);
+  const again = await orlaine.say("more");
+  assert.deepEqual(titles(again.options), hers);
+  assert.match(again.reply, /all of them/);
+  await orlaine.say("the last one");
+  assert.match(orlaine.wearing(), new RegExp(hers.at(-1).split(" ")[0]), "the last one of the list is the last one shown");
+
+  // a list keeps what was asked before
+  for (const [said, query] of [
+    [["show me skirts", "long", "in green"], /long skirts in green/], [["gothic sleeves", "sorry i meant skirts"], /gothic skirts/],
+    [["what have you got in velvet", "only skirts"], /velvet skirts/], [["designs by orlaine", "only tops"], /tops by Orlaine/i],
+  ]) {
+    const talk = talkSoFar(said.slice(0, -1).flatMap((text) => [{ role: "user", text }, { role: "assistant", text: /velvet/.test(text) ? "Yes: emerald cotton velvet." : "Pick one to try it on." }]));
+    assert.match(understand(said.at(-1), talk)[0].query, query, said.join(" >> "));
+  }
+
+  // "I hate skirts" still holds two messages later
+  const never = await talkThrough("i hate skirts", "something for work");
+  assert.ok(!titles(never.options).some((t) => /skirt|mini|maxi/i.test(t)), titles(never.options).join());
+  // what only makes sense after what came before
+  assert.match((await talkThrough("show me gothic things", "try the first", "too dark")).reply, /now in/);
+  assert.match((await talkThrough("trousers", "are they long")).reply, /On the figure:.*ankle legs/);
+  assert.match((await talkThrough("wear it")).reply, /^Which one\?/);
+  assert.match((await talkThrough("try the second one")).reply, /^Which one\?/);
+  assert.match((await talkThrough("designs by bias index", "try the first", "more by them")).reply, /More by Bias Index/);
+  assert.match((await talkThrough("sleeves", "bell", "shorter")).chat.wearing(), /Elbow sleeves/);
+});
+
 test("the other side of a piece can be coloured on its own", async () => {
   const chat = new NoKeyChat();
   const was = chat.wearing();

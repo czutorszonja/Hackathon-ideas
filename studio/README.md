@@ -241,6 +241,9 @@ once the visitor allows it, The Remnant Room run for real.
   a sentence that says so.
 - `fallback/answers.mjs` holds the answers, among them what is not made here (baby clothes,
   coats, shoes). A sentence the script cannot place is said back, not guessed at.
+- A conversation is followed: "too dark", "back to the first colour", "only skirts", "more by
+  them" and "the last one" are read from the messages before them, and what a visitor rules out
+  ("no velvet", "I hate skirts") stays out until they ask for it.
 - To teach it a wording, add the case to `tests/understand.test.mjs` first: it runs about 100
   sentences through the real page.
 
