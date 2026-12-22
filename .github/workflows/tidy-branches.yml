@@ -1,0 +1,69 @@
+# Tidies the old work branches listed below. For each one: makes the tag backup/<branch>, checks on
+# GitHub that the tag holds the same commit, and only then deletes the branch. A branch that has moved
+# since the list was written is left alone, and so is every branch that is not listed.
+# Run by hand only (Actions > Tidy old branches > Run workflow). Running it twice is safe.
+# To bring a branch back: git push origin refs/tags/backup/<branch>:refs/heads/<branch>
+name: Tidy old branches
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: tidy-branches
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  tidy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Back up, check, then delete
+        run: |
+          at() { git ls-remote origin "$1" | cut -f1; }
+          kept=0; gone=0
+          say() { echo "$1"; echo "- $1" >> "$GITHUB_STEP_SUMMARY"; }
+          while read -r sha branch <&3; do
+            tag="refs/tags/backup/$branch"; head="refs/heads/$branch"
+            now=$(at "$head")
+            if [ -z "$now" ]; then say "$branch: already gone"; continue; fi
+            if [ "$now" != "$sha" ]; then say "$branch: KEPT, it has changed since the list was written"; kept=$((kept+1)); continue; fi
+            if [ -z "$(at "$tag")" ]; then git push -q origin "$sha:$tag" || true; fi
+            if [ "$(at "$tag")" != "$sha" ]; then say "$branch: KEPT, the backup tag could not be made"; kept=$((kept+1)); continue; fi
+            if git push -q --force-with-lease="$head:$sha" origin ":$head"; then say "$branch: backed up and deleted"; gone=$((gone+1))
+            else say "$branch: KEPT, backed up but GitHub did not delete it"; kept=$((kept+1)); fi
+          done 3<<'LIST'
+          efc34d6219111db4cd18f8cb3f4474b4d74f4d81 cap/BK
+          6a0bc0aa2243c8ada5da3436715de9d8ee1534bf cap/CA
+          f48518bba8f872bae92a37768e24d8606f316478 cap/GA
+          32c66a9ba6284146566eb86060a106b85240836f cap/GB
+          d734d06375a97df6012d6db425b719793f7cfe13 cap/PF
+          351052b6fd15203a1ed27d5c43997fef127003b4 cap/PO
+          a8ef48481d83a300d36a8059d423a7d0bcec0421 cap/PU
+          c3e03b6929c67da344d6d39e066d67b446db0d05 cap/RA
+          4035b9f44fc52196318d3fc62264921b4b536929 cap/RB
+          d3454082ca0757d9db497f1fa5ce2f9ddf1b77c7 cap/UA
+          b10d4a1d3efbe02b45d625323e04ff14df50c462 cap/UB
+          024ecee4b47e3f25aa841d5187485d8be4614f38 capsule/blender
+          9ea6a795d0feb6097236d9f8c18b7bdcb79558d1 capsule/hang
+          bcf2fefb516cdb6af2793302d3fd7b9db22f2103 capsule/proofs
+          fbfd03f44c66c4fca851f9991afa37ff2259ded9 r4/BK
+          dbbdf958e0e076c9921bdfde084d96c0b48752c3 r4/CA
+          182e7e64c6b6d150f082eecba3e262189772dfb1 r4/FAB
+          1e7ecfea2c8dc80818a59c83c25bc33d2cf3f5f9 r4/PU
+          03e830a1c82d18e4f0bd7bd84c9bdad6b7d792b6 wip/cu2-paused
+          8a3faed0dd7d6959963798068a326506dcc83002 wip/cu2-repair2
+          a155860cbc665b6c4aa2ab44b2e301bf8e8d8090 wip/cu3-repair1
+          57c49f6c4e19f0c161318016ff3a390a33017c78 wip/design-agent
+          4e534caed2640800d5f32e8883019bbb3bf0f978 wip/hero-plans
+          1da6f0178b2294619542b18b0ce1147322ed184c wip/luxe-proof
+          702e62fccf128d9a58d6acf93600ad065c92b820 wip/kit-update
+          LIST
+          say "Deleted $gone, kept $kept."
+          [ "$kept" = 0 ]
