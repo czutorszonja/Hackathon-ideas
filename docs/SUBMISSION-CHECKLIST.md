@@ -82,6 +82,10 @@ Ready to paste, field by field: [DEVPOST-FORM.md](DEVPOST-FORM.md).
 These sentences work without a key (run on 22 Dec). With a key the wording of the answers varies, so
 run it once before filming. Allow pop-up windows for the site, because the shop's window is one.
 
+**To film it:** open this project in a Claude session on your own computer and say "I am demo-ready".
+It plays these steps in a browser and records the screen (`scripts/demo/`, `.claude/skills/demo-ready/`).
+The voice is yours: the rules ask for "the Entrant explaining the Project (not AI generated)".
+
 1. 0:00-0:15. What SZUGAR is, and why it's an agentic website.
 2. 0:15-0:40. Open the Studio, choose **Ask the studio**, type "Zip bell sleeves onto my crew top and make them rust viscose". The figure changes.
 3. 0:40-1:10. Type "How much cloth do I need, and does The Remnant Room have it?" The card shows what it will ask; choose **Allow**. The second site's own agent answers.
