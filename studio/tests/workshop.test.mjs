@@ -297,7 +297,8 @@ test("Home: motion is optional and a phone can reach Ask without scrolling", { s
     await page.goto(BASE + "#home");
     await page.waitForSelector("#doll[aria-label^='Dress this look']");
     assert.equal(await page.textContent("#hero-loop .loop-toggle"), "Play film");
-    assert.equal(await page.textContent("#playroom span"), "Play demo");
+    // (the little room draws its first frame before it sets this label)
+    await page.waitForFunction(() => document.querySelector("#playroom span").textContent === "Play demo", null, { timeout: 20000 });
     const box = await page.locator("#ask-open").boundingBox();
     assert.ok(box && box.x >= 0 && box.x + box.width <= 360 && box.y + box.height <= 64);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
