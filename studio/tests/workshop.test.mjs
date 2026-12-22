@@ -317,7 +317,7 @@ test("Home: motion is optional and a phone can reach Ask without scrolling", { s
   }
 });
 
-test("Ask: keep the live outfit, conversation and draft in full-page chat and back in Create", { skip, timeout: 120000 }, async () => {
+test("Ask: one conversation as the home page's pop-up, beside the mannequin in Create, and on a full page", { skip, timeout: 120000 }, async () => {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" });
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
@@ -326,29 +326,34 @@ test("Ask: keep the live outfit, conversation and draft in full-page chat and ba
     await page.waitForSelector("#doll[aria-label^='Dress this look']");
     await page.click(".rail .sleeve");
     await page.click("#ask-open");
-    await page.waitForSelector("#live-fitting #stage");
-    await page.waitForFunction(() => /Long-sleeve top \+ mini/.test(document.querySelector("#fitting-look").textContent));
+    // a pop-up over the page: no workshop in it, and the paper doll's look waits in the studio
+    await page.waitForSelector("html[data-fitting='pop'] #assistant[data-open] #ns-input");
+    assert.equal(await page.isVisible("#workshop"), false);
+    await page.waitForFunction(() => /Long-sleeve top \+ mini/.test(document.querySelector("#chat-look").textContent));
     const stage = await page.locator("#stage").elementHandle();
     const chat = await page.locator("#ns-input").elementHandle();
     await page.fill("#ns-input", "Make it a midi");
     await page.click("#ns-send");
-    await page.waitForFunction(() => /midi skirt/i.test(document.querySelector("#fitting-look").textContent));
+    // dressing the mannequin moves the chat to the studio, where it is seen
+    await page.waitForSelector("html[data-fitting='studio'][data-current-view='create'] #workshop");
+    await page.waitForFunction(() => /midi skirt/i.test(document.querySelector("#stage-label, #chat-look").textContent) || /midi/i.test(document.querySelector("#chat-look").textContent));
     await page.waitForFunction(() => /zipped on/i.test(document.querySelector("#ns-msgs .ns-msg.bot:last-child")?.textContent || ""));
     const draft = "Which fabric would work best?";
     await page.fill("#ns-input", draft);
     await page.click("#focus-chat");
     await page.waitForSelector("html[data-current-view='chat'] #return-fitting");
-    assert.equal(await page.isVisible("#live-fitting"), false);
+    assert.equal(await page.isVisible("#stage"), false);
     assert.equal(await page.isVisible("#workshop"), false);
     assert.match(await page.textContent(".chat-garment"), /midi skirt/i);
     assert.equal(await page.inputValue("#ns-input"), draft);
     await page.click("#return-fitting");
-    await page.waitForSelector("#live-fitting #stage");
+    await page.waitForSelector("html[data-fitting='studio'] #create #stage");
     assert.ok(await chat.evaluate((el) => el === document.getElementById("ns-input")));
     assert.match(await page.textContent("#ns-msgs"), /Make it a midi/);
     assert.equal(await page.inputValue("#ns-input"), draft);
-    await page.click("#fitting-edit");
-    await page.waitForSelector("#create #stage");
+    await page.click('.studio-tabs a[href="#by-hand"]');
+    await page.waitForSelector("html[data-studio='hand'] #pieces");
+    assert.equal(await page.isVisible("#assistant"), false);
     assert.ok(await stage.evaluate((el) => el === document.querySelector("#create #stage")));
     assert.ok(await page.evaluate(async () => (await import("./js/app.js")).App.page.modules.some((m) => m.uid === "n-midi")));
     assert.deepEqual(errors, []);
@@ -357,22 +362,23 @@ test("Ask: keep the live outfit, conversation and draft in full-page chat and ba
   }
 });
 
-test("AI setups link straight to full-page chat or the live fitting", { skip, timeout: 90000 }, async () => {
+test("AI setups link straight to full-page chat or the studio", { skip, timeout: 90000 }, async () => {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, reducedMotion: "reduce" });
   try {
     await page.goto(BASE + "ai.html");
     await page.click('.ai-routes a[href="./#chat"]');
     await page.waitForSelector("#assistant[data-open] #ns-input");
-    assert.equal(await page.isVisible("#live-fitting"), false);
+    assert.equal(await page.isVisible("#stage"), false);
     await page.click("#return-fitting");
-    await page.waitForSelector("#live-fitting #stage");
+    await page.waitForSelector("html[data-fitting='studio'] #create #stage");
     await page.goto(BASE + "ai.html");
-    await page.click('.ai-routes a[href="./#assistant"]');
-    await page.waitForSelector("#live-fitting #stage");
-    await page.click("#focus-chat");
+    await page.click('.ai-routes a[href="./#create"]');
+    await page.waitForSelector("html[data-fitting='studio'] #assistant[data-open] #ns-input");
+    assert.ok(await page.isVisible("#stage"));
+    await page.goto(BASE + "#chat");
     await page.waitForSelector("#return-fitting");
     await page.goBack();
-    await page.waitForSelector("#live-fitting #stage");
+    await page.waitForSelector("html[data-fitting='studio'] #create #stage");
     assert.equal(await page.locator("#agent-app").count(), 1);
   } finally {
     await page.close();
@@ -382,7 +388,7 @@ test("AI setups link straight to full-page chat or the live fitting", { skip, ti
 test("Collective: Ask finds actual designs, fits one and exports that piece as a tiled PDF", { skip, timeout: 150000 }, async () => {
   const page = await browser.newPage({viewport:{width:1280,height:900}, reducedMotion:"reduce"});
   try {
-    await page.goto(BASE+"#market");
+    await page.goto(BASE+"?sample=capsule#market"); // with the sample on: the mannequin starts empty without it
     await page.waitForSelector("#mk-grid .mk-card");
     assert.equal(await page.locator("#mk-grid .mk-card").count(),59);
     await page.getByRole("button",{name:"Skirt panels",exact:true}).click();
@@ -421,24 +427,23 @@ test("Collective: Ask finds actual designs, fits one and exports that piece as a
     await page.click("#ns-send");
     await page.waitForFunction(() => document.querySelector("#ns-msgs")?.innerText.includes("Nocturne Lane"));
     assert.ok(await page.locator('button[data-match="axis"]:visible').count());
-    assert.doesNotMatch(await page.innerText("#fitting-look"),/Vesper/);
-    assert.equal(await page.innerText("#fit-sleeves"),"Add mini sleeves");
-    await page.click("#fit-sleeves");
-    assert.equal(await page.inputValue("#fit-piece"),"fit-mini-sleeves");
+    assert.doesNotMatch(await page.innerText("#chat-look"),/Vesper/);
+    // the studio keeps the chat and has the colours by the mannequin
+    await page.click("#see-create");
+    await page.waitForSelector("html[data-fitting='studio'] #fit-colour-open:visible");
     await page.click("#fit-colour-open");
-    assert.equal(await page.inputValue("#fit-cloth"),"ponte-roma/lemon");
+    assert.equal(await page.locator("#fit-piece option").count(),2);
+    await page.selectOption("#fit-piece","n-tee");
+    assert.equal(await page.inputValue("#fit-cloth"),"ponte-roma/hot-pink");
     await page.click('#fit-palettes [data-palette="espresso"]');
-    assert.equal(await page.inputValue("#fit-cloth"),"silk-crepe-de-chine/champagne");
+    assert.equal(await page.inputValue("#fit-cloth"),"ponte-roma/vanilla");
     assert.equal(await page.getAttribute('#fit-palettes [data-palette="espresso"]',"aria-pressed"),"true");
     await page.click("#fit-colour-undo");
-    assert.equal(await page.inputValue("#fit-cloth"),"ponte-roma/lemon");
+    assert.equal(await page.inputValue("#fit-cloth"),"ponte-roma/hot-pink");
     await page.click("#fit-colour .fit-colour-head button");
-    assert.equal(await page.innerText("#fit-sleeves"),"Remove mini sleeves");
-    await page.click("#fit-sleeves");
-    assert.equal(await page.locator("#fit-piece option").count(),2);
     await page.fill("#ns-input","Try the first one");
     await page.click("#ns-send");
-    await page.waitForFunction(() => document.querySelector("#fitting-look").textContent.includes("Vesper"));
+    await page.waitForFunction(() => document.querySelector("#chat-look").textContent.includes("Vesper"));
     await page.click("#fit-colour-open");
     assert.equal(await page.inputValue("#fit-piece"),"mk-vesper-0");
     assert.equal(await page.inputValue("#fit-cloth"),"ponte-roma/plum");
@@ -447,7 +452,7 @@ test("Collective: Ask finds actual designs, fits one and exports that piece as a
     await page.click("#fit-colour-undo");
     assert.equal(await page.inputValue("#fit-cloth"),"ponte-roma/plum");
     await page.click("#fit-colour .fit-colour-head button");
-    await page.click('#fitting-links a[href="#make"]');
+    await page.evaluate(() => { location.hash = "#make"; });
     await page.waitForSelector("#dl-pdf:enabled");
     const option = page.locator("#pattern-pick option").filter({hasText:"Vesper"}).first();
     await page.selectOption("#pattern-pick",await option.getAttribute("value"));

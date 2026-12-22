@@ -152,11 +152,13 @@ test("refusals through change_outfit are page.assemble's own words and codes, an
   assert.equal(occ.reason, C.REFUSE.occupied("sleeve", {base: "Crew top", on: "Long sleeves"}));
   assert.equal(occ.reason, "The crew top already has the long sleeves zipped on. Swap them instead.");
   assert.ok(CODES.includes("occupied") && CODES.includes("missing-join"));
-  // sleeves with no top under them
+  // sleeves with no top under them bring the crew top along, so an empty mannequin takes any piece
   change.execute({do: "remove", piece: "Crew top"});
-  const slot = change.execute({do: "attach", piece: "Long sleeves"});
-  assert.equal(slot.code, "slot");
-  assert.equal(slot.reason, C.REFUSE.slot("sleeve"));
+  const both = change.execute({do: "attach", piece: "Long sleeves"});
+  assert.equal(both.ok, true);
+  assert.equal(both.message, C.ASSEMBLY.attachWithBase("Long sleeves", "Crew top", "sleeve"));
+  assert.deepEqual(both.changed, ["n-tee", "n-sleeves"]);
+  change.execute({do: "remove", piece: "Crew top"});
   // the waistcoat has no sleeve zip
   assert.equal(change.execute({do: "attach", piece: "Waistcoat"}).ok, true);
   const mj = change.execute({do: "attach", piece: "Elbow sleeves"});

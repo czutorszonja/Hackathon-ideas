@@ -122,10 +122,10 @@ test("removing the mini takes its length to Can attach; undo puts both back as t
   assert.deepEqual(uids(p), ["n-tee"]);
   assert.ok(["n-mini", "n-midi"].every((u) => p.available.some((m) => m.uid === u)), "both wait under Can attach");
   assert.equal(mod(p, "n-midi").faceOut, "side2", "the length keeps its face");
-  // the shorts now fit; a length has nothing to zip onto
+  // the shorts now fit; a length brings the mini along
   const rows = Object.fromEntries(p.availableRows().map((a) => [a.uid, a]));
   assert.equal(rows["n-shorts"].ok, true);
-  assert.deepEqual([rows["n-knee"].ok, rows["n-knee"].code], [false, "slot"]);
+  assert.deepEqual([rows["n-knee"].ok, rows["n-knee"].code], [true, undefined]);
   assert.equal(p.assemble({ do: "undo" }).ok, true);
   assert.deepEqual(p.modules, before);
   // the crew top takes its sleeves with it the same way

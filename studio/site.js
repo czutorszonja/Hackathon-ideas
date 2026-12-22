@@ -23,7 +23,7 @@ export class AssistantMount {
   /**
    * The first chat message: what the assistant can do here.
    */
-  static GREETING = "Hello. What would you like to do? Tell me what to put on the mannequin, such as a top and a mini, or something for a summer wedding. I can also find designs in the marketplace, or explain what this website is for and how to start. If you allow it, I ask another shop, The Remnant Room, for leftover cloth.";
+  static GREETING = "Hello. What would you like to do? Tell me what to put on the mannequin, such as a top and a mini, or something for a summer wedding. I can also find designs in the marketplace, or explain what this website is for and how to start. If you allow it, I ask another shop, The Remnant Room, for leftover cloth; anything for its bag is confirmed by you in that site's own window.";
 
   /**
    * The confirmation dialog's words for each irreversible action. Name each button after

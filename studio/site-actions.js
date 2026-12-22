@@ -420,7 +420,7 @@ export class SiteActions {
   static setPreviewAction(pg = APP_PAGE) {
     return {
       name: "set_preview",
-      description: "Change the 3D preview, only when the visitor asks: movement, shot, material, turning, body change in cm on bust, waist and hip (a what-if; then read each piece's fitNow), or lookbook true to open the look's Lookbook. page opens a page of this site and keeps the chat.",
+      description: "Change the 3D preview, only when the visitor asks: movement, shot, material, turning, body change in cm on bust, waist and hip (a what-if; then read each piece's fitNow), or lookbook true to open the look's Lookbook. page: open that page.",
       effect: "write",
       inputSchema: {
         type: "object", additionalProperties: false,

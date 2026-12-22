@@ -119,9 +119,9 @@
 #assistant #mk-strip .mk-hit { text-align:center; }
 #assistant #agent-app .ask-try:has(+ #mk-strip) { display:none; }
 @media (min-width:1024px) {
-  :root:not([data-current-view="chat"]) #assistant[data-workshop="wide"] #workshop:not([data-hidden]) #mk-tray { display:grid; }
-  :root:not([data-current-view="chat"]) #assistant[data-workshop="wide"]:has(#workshop:not([data-hidden])) #mk-strip { display:none; }
-  :root:not([data-current-view="chat"]) #assistant[data-workshop="wide"] #workshop:has(#mk-tray) .workshop__key { display:none; }
+  :root[data-fitting="studio"] #assistant[data-workshop="wide"] #workshop:not([data-hidden]) #mk-tray { display:grid; }
+  :root[data-fitting="studio"] #assistant[data-workshop="wide"]:has(#workshop:not([data-hidden])) #mk-strip { display:none; }
+  :root[data-fitting="studio"] #assistant[data-workshop="wide"] #workshop:has(#mk-tray) .workshop__key { display:none; }
 }
 @media (max-width:1023px) {
   #assistant #mk-strip .mk-hit .mk-image { max-width:40px; }

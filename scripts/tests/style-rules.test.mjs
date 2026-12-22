@@ -115,7 +115,7 @@ test('shared DM Sans and licensed Studio home display fonts only', () => {
     assert.deepEqual(others, display, `${site}/fonts has exactly the intended faces and licences`);
     for (const name of display.filter((f) => f.endsWith('.woff2'))) {
       const owners = SHEETS.filter((rel) => cssOf(rel).includes(name));
-      assert.deepEqual(owners, ['studio/css/paper-doll.css'], name);
+      assert.deepEqual(owners, ['studio/css/look.css'], name);
     }
   }
 });

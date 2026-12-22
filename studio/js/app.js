@@ -2835,11 +2835,12 @@ export class StudioPage {
    * the fitting's colours, and measurements the visitor entered are kept. Returns {ok, changed}.
    */
   startBare() {
-    const available = CAPSULE_PIECES.map(fittingPiece).map((p, i) => withIdentity({
+    // the fitting's cuts in the capsule's own quiet colours: white, black and camel
+    const available = CAPSULE_PIECES.map((p) => ({ ...fittingPiece(p), faces: p.faces })).map((p, i) => withIdentity({
       ...moduleFromPiece({ kind: p.kind, cut: clone(p.cut), faces: clone(p.faces), drape: p.drape, reversible: true }, i, null, this.faces),
       uid: p.uid, name: p.name, pieceId: p.uid, origin: "capsule", faces: clone(p.faces),
     }));
-    available.unshift(this.checkSavedModule({ ...fittingPiece(miniSleeves), origin: "studio", look: null }));
+    available.unshift(this.checkSavedModule({ ...miniSleeves, faces: clone(CAPSULE_PIECES.find((p) => p.uid === "n-tee").faces), origin: "studio", look: null }));
     const change = { modules: [], available, lookId: null, selection: null, setAside: [], assemblyUndo: [], fit: { mode: "measure", band: null } };
     if (this.measurementSource === "starter") {
       change.measurements = { ...this.measurements, bust: SAMPLE_FIGURE.bust, waist: SAMPLE_FIGURE.waist, hip: SAMPLE_FIGURE.hip, hipDepth: SAMPLE_FIGURE.hipDepth, height: SAMPLE_FIGURE.heightCm, ...CAPSULE_FIGURE };
