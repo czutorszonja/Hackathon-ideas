@@ -45,8 +45,7 @@ export function installFitting(bootApp) {
   let generation = 0;
 
   function describe(page) {
-    const editions = [...new Set(page.modules.filter(m=>m.uid?.startsWith("mk-")).map(m=>m.name.split(" · ")[0]))];
-    const outfit = editions.length ? editions.join(" + ") : page.garmentLabel().label || page.getState().look?.name || "Your look";
+    const outfit = page.outfitName() || "Your look";
     if (outfit !== label.textContent) {
       label.textContent = outfit;
       summary.textContent = "On the mannequin · " + outfit;

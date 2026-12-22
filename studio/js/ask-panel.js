@@ -445,6 +445,34 @@ export class AskPanel {
     this.addModelPicker(app);
     this.markForCheck();
     this.watchSends(app);
+    this.watchChat(app);
+  }
+
+  /**
+   * The chat keeps what matters in view: the buttons of a permission card as it appears, and a
+   * finished reply from its first line. From the first message on, #assistant carries data-talking
+   * (phones: css folds the workshop to one line, so the chat has the room). Once.
+   */
+  watchChat(app) {
+    const { doc, win } = this;
+    const msgs = doc.getElementById("ns-msgs");
+    const bar = app.querySelector(".ns-inputbar");
+    const sheet = doc.getElementById("assistant");
+    if (this.chatWatched || !msgs || !bar || typeof win.MutationObserver !== "function" || typeof win.requestAnimationFrame !== "function") return;
+    this.chatWatched = true;
+    const talking = () => sheet && sheet.toggleAttribute("data-talking", Boolean(msgs.querySelector(".ns-msg.user")));
+    talking();
+    new win.MutationObserver((changes) => {
+      talking();
+      const card = changes.flatMap((c) => [...c.addedNodes]).find((n) => n.querySelector && n.querySelector(".ns-consent-actions"));
+      if (card) win.requestAnimationFrame(() => { msgs.scrollTop += card.getBoundingClientRect().bottom - msgs.getBoundingClientRect().bottom + 8; });
+    }).observe(msgs, { childList: true });
+    let active = bar.dataset.turnActive;
+    new win.MutationObserver(() => {
+      const was = active;
+      active = bar.dataset.turnActive;
+      if (was === "true" && active !== "true") win.requestAnimationFrame(() => this.scrollReply());
+    }).observe(bar, { attributes: true, attributeFilter: ["data-turn-active"] });
   }
 
   /**
@@ -566,6 +594,17 @@ export class AskPanel {
       top = last.getBoundingClientRect().top - msgs.getBoundingClientRect().top + msgs.scrollTop - 8;
     }
     msgs.scrollTop = top;
+  }
+
+  /** A finished turn: its reply from the first line when it is taller than the chat, else the newest line. */
+  scrollReply() {
+    const msgs = this.doc.getElementById("ns-msgs");
+    const asked = msgs && [...msgs.querySelectorAll(".ns-msg.user")].at(-1);
+    let first = asked && asked.nextElementSibling;
+    while (first && !first.offsetHeight) first = first.nextElementSibling;
+    if (!first) return;
+    const top = first.getBoundingClientRect().top - msgs.getBoundingClientRect().top + msgs.scrollTop - 8;
+    msgs.scrollTop = Math.min(top, msgs.scrollHeight);
   }
 
   /**

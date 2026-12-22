@@ -16,7 +16,7 @@ const aliases = {
   black:["ink","black"], purple:["plum"], violet:["plum"], burgundy:["garnet","oxblood"],
   red:["signal","cherry","garnet","oxblood"], green:["emerald","sage","bottle-green"], pink:["hot-pink","blush","dusty-rose"],
   yellow:["lemon","mustard"], orange:["tangerine","ember","rust"], cream:["ivory","ecru","pearl"],
-  gray:["grey","grey-marl"], grey:["grey","grey-marl"], blue:["sky","indigo","navy"], brown:["espresso","camel","caramel"]
+  gray:["grey","grey-marl"], grey:["grey","grey-marl"], blue:["sky","indigo","navy","midnight"], brown:["espresso","camel","caramel"]
 };
 const normal = text => " "+text.toLowerCase().replace(/[^a-z]+/g," ").trim()+" ";
 const labels = [...new Set([...fabrics.flatMap(f=>[f.label.toLowerCase(),f.colour.replaceAll("-"," ")]), ...Object.keys(aliases)])]

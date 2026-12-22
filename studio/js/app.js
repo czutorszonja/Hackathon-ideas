@@ -1079,6 +1079,12 @@ export class StudioPage {
     return { worn, found: this.found.size, pieces: CAPSULE_PIECES.length, garments: CAPSULE_GARMENTS.length };
   }
 
+  /** What is on the figure, by name: the marketplace designs worn, else the capsule garment's name, else the look's. */
+  outfitName() {
+    const designs = [...new Set(this.modules.filter((m) => m.uid?.startsWith("mk-")).map((m) => m.name.split(" · ")[0]))];
+    return designs.length ? designs.join(" + ") : this.garmentLabel().label || this.getState().look?.name || "";
+  }
+
   /**
    * The garment's name as worn (copy.js lookName, BUILD-CAPSULE §1.5): {label, cell, matched}, or
    * label null when something on the figure is not a capsule piece. Each piece counts with the colour

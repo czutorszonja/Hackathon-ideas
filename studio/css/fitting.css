@@ -82,6 +82,13 @@
   :root[data-fitting] #assistant.ux-sheet[data-open] .workshop__body { grid-template-columns: 110px 1fr; }
   :root[data-fitting] #assistant.ux-sheet[data-open] #workshop .workshop__line { font-size: .78rem; }
 }
+/* phones, once the visitor has written: the workshop is one line, and the chat has the room */
+@media (max-width: 1023px) {
+  :root[data-fitting] #assistant.ux-sheet[data-open][data-talking] #workshop { margin-top: 4px; padding: 3px; }
+  :root[data-fitting] #assistant.ux-sheet[data-open][data-talking] #workshop:not([data-hidden]) .workshop__bar { display: none; }
+  :root[data-fitting] #assistant.ux-sheet[data-open][data-talking] #workshop .workshop__body { grid-template-columns: 90px 1fr; }
+  :root[data-fitting] #assistant.ux-sheet[data-open][data-talking] .assistant-more { display: none; }
+}
 @media (max-height: 650px) and (max-width: 1023px) {
   #fitting-h { display: none; }
   :root[data-fitting] #assistant.ux-sheet[data-open] #workshop .workshop__bar { display: none; }
@@ -143,6 +150,6 @@
   :root[data-fitting] #assistant #agent-app .ask-ai { padding-bottom: 6px; }
   :root[data-fitting] #assistant #agent-app .ns-chat:has(.ask-ai select[hidden]) .ns-inputbar { position: relative; }
   :root[data-fitting] #assistant #agent-app .ns-chat:has(.ask-ai select[hidden]) #ns-newchat {
-    position: absolute; top: -34px; right: 8px; width: auto;
+    position: absolute; top: -48px; right: 8px; width: auto;
   }
 }

@@ -189,14 +189,16 @@ export class PageView {
     // each request to the assistant is one "run" in the runtime's trace: what it changes on the
     // figure is marked with it, so one "undo" in the chat takes the whole request back
     const watched = new WeakSet();
-    window.addEventListener("szugar:ask-ready", (e) => {
-      const trace = (e.detail && e.detail.engine && e.detail.engine.trace) || (window.__nsweb && window.__nsweb.trace);
+    const follow = (e) => {
+      const trace = (e && e.detail && e.detail.engine && e.detail.engine.trace) || (window.__nsweb && window.__nsweb.trace);
       if (!trace || typeof trace.addEventListener !== "function" || watched.has(trace)) return;
       watched.add(trace);
       trace.addEventListener("event", ({ detail: ev }) => {
         if (ev && ev.kind === "run" && ev.phase !== "update") this.page.request = ev.phase === "start" ? ev.id : null;
       });
-    });
+    };
+    window.addEventListener("szugar:ask-ready", follow);
+    follow(); // opened from Home, the assistant is often ready before this page
     const rebuild = (c, k, b) => this.rebuild(c, k, b);
     this.dock = new DesignDock(this.page, {
       setMsg: (n, t, k) => this.setMsg(n, t, k),

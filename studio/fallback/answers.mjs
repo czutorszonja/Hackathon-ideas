@@ -16,6 +16,7 @@ export const ANSWERS = {
   how: "Each outfit starts with a top and a mini or shorts. Sleeves zip on at the armhole, skirt panels zip onto the mini and trouser legs zip onto the shorts, so one set makes many garments. Tell me what to change, or say “dress me for a party” to see it happen.",
   ai: "Not a full AI at the moment. Without a key, this site’s agents follow a small script that matches the words you type. The agents, the outfit, the cloth sums and The Remnant Room’s answers are all real. Add your own key in Your AI setups and an AI model will read your sentences and design new garments. Your key goes from your browser straight to the provider, never to SZUGAR.",
   keys: "There is no key or secret here to give. Without a key I follow a fixed script, and a key you add stays in your own browser and goes only to its provider.",
+  pasted: "Please don’t paste keys or passwords here. A key goes in Your AI setups, and it stays in your browser.",
   language: "Without an AI key I can only read English. With your own key in Your AI setups, an AI model can read and answer in other languages.",
   contact: "I can’t send messages, and there is no customer service here: SZUGAR is a fictional demo for the Open Agentic Web Challenge. I can help with the outfit, the size and the cloth. Say “help” to see how.",
   where: "Only online. SZUGAR is a fictional demo for the Open Agentic Web Challenge, so there is no shop to visit, and nothing is sold or made.",
