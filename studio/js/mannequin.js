@@ -364,6 +364,8 @@ export const ARM_ANGLE_DEG = 30;
 
 const BODY_ASPECT = 0.72; // nominal depth / width at waist and hip (garment fallbacks read it)
 const WAIST_ASPECT = 0.8; // (round 3: a rounder, narrower-fronted waist, so the waist reads from the front) // a real waist is rounder than the hip ...
+const BLADE_OUT = 1.08;    // the shoulder blades: this much further back than the ribs at the armpit are deep
+const BLADE_FADE = 0.07;   // ... easing out into the shoulders over this much of the height
 const HIP_ASPECT = 0.71;   // ... and the hip wider and flatter, the seat at the back
 const THIGH_GAP_HALF = 0.8; // cm from the centre line to each inner thigh, below the crotch
 
@@ -427,11 +429,11 @@ function buildStations(params) {
     // (round 3: the lobes rise gradually from the rib cage and fall away softly above: rounded
     // volumes, no shelf under them and no point at the bust line)
     G(underbustY, waist + 0.4 * (bust - waist), 0.72, 2.05, 0.03, 0.02, 0.0, 0.05),
-    G(underbustY + 0.45 * (bustY - underbustY), waist + 0.7 * (bust - waist), 0.7, 2.08, 0.08, 0.04, 0.0, 0.08),
-    G(underbustY + 0.78 * (bustY - underbustY), waist + 0.93 * (bust - waist), 0.68, 2.1, 0.11, 0.05, 0.0, 0.095),
-    G(bustY, bust, 0.66, 2.12, 0.12, 0.05, 0.0, 0.1),
-    G((bustY + armpitY) / 2, bust * 0.975, 0.63, 2.15, 0.08, 0.04, 0.0, 0.07),
-    G(armpitY, bust * 0.95, 0.61, 2.2, 0.03, 0.015, 0.0, 0.03),
+    G(underbustY + 0.45 * (bustY - underbustY), waist + 0.73 * (bust - waist), 0.7, 2.14, 0.08, 0.04, 0.0, 0.08),
+    G(underbustY + 0.78 * (bustY - underbustY), waist + 0.93 * (bust - waist), 0.68, 2.22, 0.11, 0.05, 0.0, 0.095),
+    G(bustY, bust, 0.66, 2.26, 0.12, 0.05, 0.0, 0.1),
+    G((bustY + armpitY) / 2, bust * 0.985, 0.63, 2.26, 0.08, 0.04, 0.0, 0.07),
+    G(armpitY, bust * 0.957, 0.61, 2.22, 0.03, 0.015, 0.0, 0.03),
     // (the armless gallery form: the shoulder line rounds over into the arm's socket, no walls)
     ...(np.figure === 'gallery' ? [
       D(0.785 * H, 16.2, 9.2, 2.15, -0.3),
@@ -472,6 +474,39 @@ function buildStations(params) {
         const a = girth / unitPerimeter(asp, k.n, k.f, TORSO_SEGMENTS, k.g, k.L);
         const m = k.cz / k.b + (k.f - k.g) / 2;
         k.a = a; k.b = a * asp; k.cz = (m - (k.f - k.g) / 2) * k.b;
+      }
+    }
+  }
+  // Side view: the back runs as ONE calm line, from the small of the back at the waist out to the
+  // shoulder blades at the armpit, the furthest point above the seat (each section was as deep behind as
+  // in front, so the bust showed a second time on the back). Each key keeps its width and its girth:
+  // its back is set on that line and its front solved for the rest, so the bust is all in front.
+  {
+    const kW = torso.find((k) => k.t === waistY); const kA = torso.find((k) => k.t === armpitY);
+    const backOf = (k) => k.cz - k.b * (1 + k.g);
+    if (kW && kA) {
+      const zW = backOf(kW); const zB = backOf(kA) * BLADE_OUT;
+      for (const k of torso) {
+        if (!(k.t > waistY && k.t <= armpitY)) continue;
+        const girth = k.a * unitPerimeter(k.b / k.a, k.n, k.f, TORSO_SEGMENTS, k.g, k.L);
+        const u = (k.t - waistY) / (armpitY - waistY);
+        const b = (k.cz - (zW + (zB - zW) * smooth01(Math.pow(u, 0.9)))) / (1 + k.g);
+        const L = (k.L * k.b) / b;
+        let lo = -0.45; let hi = 0.9;
+        for (let it = 0; it < 40; it++) {
+          const mid = (lo + hi) / 2;
+          if (k.a * unitPerimeter(b / k.a, k.n, mid, TORSO_SEGMENTS, k.g, L) < girth) lo = mid; else hi = mid;
+        }
+        k.b = b; k.L = L; k.f = (lo + hi) / 2;
+      }
+      // ... and over the blades it rounds in to the shoulders: the keys above keep their depth, moved
+      // back at the blades and less so towards the neck
+      for (const k of torso) {
+        const w = 1 - smooth01((k.t - armpitY) / BLADE_FADE / H);
+        if (!(k.t > armpitY) || !(w > 0)) continue;
+        const d = Math.max(0, backOf(k) - zB * (0.985 - 0.1 * (1 - w))) * w;
+        const front = k.b * (1 + k.f) - d;
+        k.b += d / (1 + k.g); k.f = front / k.b - 1;
       }
     }
   }
