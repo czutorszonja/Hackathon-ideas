@@ -652,8 +652,17 @@ function tailorTrousers(built, fit, h, yFrom = Infinity) {
   };
   let tFr = -Infinity; let tBk = Infinity; for (let k = 0; k <= K; k++) { tFr = Math.max(tFr, top.fr[k]); tBk = Math.min(tBk, top.bk[k]); }
   const ext0 = { xIn: WALL_X, xOut: top.x[K], zF: tFr, zB: tBk };
-  const ext1 = { xIn: kH.cx - rH * 1.03, xOut: kH.cx + rH * 1.03, zF: kH.cz + rH / 1.03, zB: kH.cz - rH / 1.03 };
+  // (a short leg hangs from the seat and the front of the hip, not round the thigh, which stands forward
+  // of the seat: near the fork its hem is centred under them, further down on the leg)
+  const zH = lerp((tFr + tBk) / 2, kH.cz, smooth01((yCG - yHem - 4) / 26));
+  const ext1 = { xIn: kH.cx - rH * 1.03, xOut: kH.cx + rH * 1.03, zF: zH + rH / 1.03, zB: zH - rH / 1.03 };
   const shortLegs = yHem > fit.kneeY - 8 && !full;
+  if (!tl) {
+    // the shorts alone: the opening as deep as the section above it lets its girth be, and narrower for
+    // it, so the back falls straight from the seat (a round opening cut in under it)
+    const b = Math.min((tFr - tBk) / 2 - 0.3, rH * 1.09); const a = Math.sqrt(Math.max(1, 2 * rH * rH - b * b));
+    if (b > rH) Object.assign(ext1, { xIn: Math.max(WALL_X, ext0.xOut - 0.2 - 2 * a), xOut: Math.max(ext0.xOut - 0.2, WALL_X + 2 * a), zF: zH + b, zB: zH - b });
+  }
   if (parted) {
     // the hem: width w and depth w / r round the drafted girth (an ellipse's perimeter, near enough;
     // legAtY trues each ring to the draft below)
@@ -666,7 +675,7 @@ function tailorTrousers(built, fit, h, yFrom = Infinity) {
     const xOut = Math.min(xIn + w, ext0.xOut - (shortLegs ? OUT_IN_CM : WIDE_OUT_IN_CM), hipX - WIDE_OUT_IN_CM);
     const d = (hemC / Math.PI) ** 2 * 2 / 4; // (a^2 + b^2) of the ellipse
     const b = Math.sqrt(Math.max(1, d - ((xOut - xIn) / 2) ** 2));
-    Object.assign(ext1, { xIn, xOut, zF: kH.cz + b, zB: kH.cz - b });
+    Object.assign(ext1, { xIn, xOut, zF: zH + b, zB: zH - b });
   }
   // straight lines from the crotch to the hem that still clear the leg everywhere
   const span = Math.max(1, yCG - yHem);
