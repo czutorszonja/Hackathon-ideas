@@ -4,7 +4,7 @@
 // soft wrinkles (the hand of the cloth) and gathers (fine folds running down from a seam).
 // uv units are cloth centimetres. Used only by preview3d.js and decor.js.
 
-const SCAN_CM = 26.8, SCAN_PX = 384, HAND_CM = 46, GATHER_CM = [21, 60];
+const SCAN_CM = 26.8, SCAN_PX = 384, HAND_CM = 42, GATHER_CM = [21, 60];
 
 /**
  * scan: the surface; relief: how deep it is (1 = as scanned); mottle: how strong its light and dark are;
@@ -16,11 +16,11 @@ export const CLOTHS = Object.freeze({
   denim: { scan: "denim", relief: 1.15, mottle: 1.5, wrinkle: 0.9, rough: 0.86, spec: 0.55, sheen: 0.3, sheenRough: 0.7 },
   wool: { scan: "wool", relief: 0.5, mottle: 0.4, wrinkle: 0.6, rough: 0.9, spec: 0.5, sheen: 0.7, sheenRough: 0.6 },
   jersey: { scan: "jersey", relief: 0.9, mottle: 0.8, wrinkle: 0.8, rough: 0.84, spec: 0.6, sheen: 0.5, sheenRough: 0.6 },
-  velvet: { scan: "velvet", relief: 1.1, mottle: 0.9, wrinkle: 0.7, rough: 0.95, spec: 0.2, sheen: 1.35, sheenRough: 0.36 },
+  velvet: { scan: "velvet", relief: 0.8, mottle: 0.9, wrinkle: 0.95, rough: 0.95, spec: 0.15, sheen: 1.5, sheenRough: 0.42, pile: 1 },
   brocade: { scan: "brocade", relief: 1, mottle: 0.75, wrinkle: 0.6, rough: 0.5, spec: 0.8, sheen: 0.5, sheenRough: 0.4 },
   silk: { scan: "jersey", relief: 0.25, mottle: 0.3, wrinkle: 1.1, rough: 0.5, spec: 0.8, sheen: 0.6, sheenRough: 0.4 },
-  satin: { scan: "jersey", relief: 0.12, mottle: 0.2, wrinkle: 1.25, rough: 0.33, spec: 0.95, sheen: 0.4, sheenRough: 0.35 },
-  nylon: { scan: "linen", relief: 0.2, mottle: 0.15, wrinkle: 1.1, rough: 0.45, spec: 0.8, sheen: 0.25, sheenRough: 0.5 },
+  satin: { scan: "jersey", relief: 0.12, mottle: 0.2, wrinkle: 1, rough: 0.37, spec: 0.9, sheen: 0.4, sheenRough: 0.35 },
+  nylon: { scan: "linen", relief: 0.3, mottle: 0.2, wrinkle: 0.75, rough: 0.62, spec: 0.55, sheen: 0.25, sheenRough: 0.5 },
 });
 
 /** The look of each fabric The Remnant Room stocks. */
@@ -28,10 +28,10 @@ const OF_FABRIC = {
   "cotton-velvet": "velvet", "rigid-denim": "denim", "stretch-denim": "denim", "cotton-drill": "drill", "ember-twill": "drill", "cotton-poplin": "cotton", "cotton-chambray": "cotton",
   "silk-crepe-de-chine": "silk", "viscose-challis": "silk", "cupro-lining": "satin", "caramel-cotton": "silk", "nylon-ripstop": "nylon", "ponte-roma": "jersey", "wool-crepe": "wool", "oxblood-crepe": "wool",
 };
-/** The cloth a face is made of: the recipe's own while the visitor keeps the design's fabric, else the fabric they chose. */
+/** The cloth a face is made of: the recipe's own while the visitor keeps the design's fabric (`finish` may tune it), else the fabric they chose. */
 export function clothFor(recipe, face, own = null) {
   const id = face && face.fabric, name = recipe && recipe.cloth && (!id || !own || id === own) ? recipe.cloth : OF_FABRIC[id] || (recipe && recipe.cloth) || "wool";
-  return { name, tone: LIGHT[CLOTHS[name].scan], ...CLOTHS[name] };
+  return { name, tone: LIGHT[CLOTHS[name].scan], pile: 0, ...CLOTHS[name], ...(recipe && recipe.finish && name === recipe.cloth ? recipe.finish : null) };
 }
 
 const noise = (cx, cy, seed) => {

@@ -1199,6 +1199,7 @@ export function createPreview(container, opts = {}) {
   let wantedMotion = motion;
   const motionLock = null;
   let amp = motion === 'still' ? 0 : 1;
+  const SLOW_FRAME_MS = 100; const SLOW_FOR_MS = 2500; let slowMs = 0; let tired = false;
   let simTime = 0;
   let skirtAtRest = true;
   let dirty = true;
@@ -1422,7 +1423,7 @@ export function createPreview(container, opts = {}) {
       // placed artwork on a marketplace design (decor.js): the drawing, its box (half width, low edge,
       // height, repeats round), and metal, relief, roughness, on; read only where SZ_DECOR is compiled
       // a decorated design's cloth (decor-cloth.js): the gathers' height map and scale, and how strong its light and dark is
-      gatherMap: { value: whiteTex }, gatherK: { value: new THREE.Vector3(1, 1, 0) }, clothTone: { value: 0 },
+      gatherMap: { value: whiteTex }, gatherK: { value: new THREE.Vector3(1, 1, 0) }, clothTone: { value: 0 }, clothPile: { value: 0 },
       decorMap: { value: whiteTex }, decorBox: { value: new THREE.Vector4(34, 0, 1, 0) }, decorFx: { value: new THREE.Vector4(0, 0, -1, 0) }, decorArm: { value: 0 },
     };
     mat.userData.faceUniforms = u;
@@ -1484,6 +1485,7 @@ export function createPreview(container, opts = {}) {
           'uniform sampler2D gatherMap;',
           'uniform vec3 gatherK;',
           'uniform float clothTone;',
+          'uniform float clothPile;',
           'varying vec3 vGather;',
           'float szGatherH( vec2 o ) { return texture2D( gatherMap, ( vGather.xy + o ) * gatherK.xy ).b; }',
           '#endif',
@@ -1574,7 +1576,12 @@ export function createPreview(container, opts = {}) {
           .replace('mapN.xy *= normalScale;', [
             'mapN.xy *= normalScale * ( szFront() ? 1.0 : normalK2 );',
             '#ifdef SZ_FABRIC',
+            '#ifdef SZ_CLOTH',
+            // (one sheet of creases over the whole garment, so they run on across a join; cloth pulled into gathers has few)
+            '  mapN.xy += ( texture2D( handMap, vec2( vGather.x, - vGather.y ) / 42.0 ).xy * 2.0 - 1.0 ) * ( szFront() ? nrm1.y : nrm2.y ) * ( 1.0 - 0.8 * clamp( 1.6 * vGather.z, 0.0, 1.0 ) );',
+            '#else',
             '  mapN.xy += ( texture2D( handMap, vNormalMapUv * szUvK.x ).xy * 2.0 - 1.0 ) * ( szFront() ? nrm1.y : nrm2.y );',
+            '#endif',
             '#endif',
           ].join('\n')) + [
           '',
@@ -1599,6 +1606,14 @@ export function createPreview(container, opts = {}) {
         ].join('\n'))
         .replace('#include <lights_physical_fragment>', [
           lightsChunk,
+          // velvet: deep where the pile faces you, bright where it turns away, and brushed unevenly
+          '#ifdef SZ_CLOTH',
+          '  if ( clothPile > 0.0 ) {',
+          '    float szNv = clamp( dot( normal, normalize( vViewPosition ) ), 0.0, 1.0 );',
+          '    float szNap = texture2D( handMap, vec2( vGather.x, - vGather.y ) / 42.0 + vec2( 0.21, 0.4 ) ).b;',
+          '    material.diffuseColor *= mix( 1.0, 0.36 + 0.5 * szNap * szNap + 1.7 * pow( 1.0 - szNv, 1.7 ), clothPile );',
+          '  }',
+          '#endif',
           // a matte wool reflects less than a silk fibre; metals keep their colour
           '  material.specularColor *= mix( extF.z, 1.0, metalnessFactor );',
           '#ifdef USE_CLEARCOAT',
@@ -1668,7 +1683,7 @@ export function createPreview(container, opts = {}) {
     const f0 = finishLight(outerSpec.print);
     const f1 = cloth ? { ...f0, metal: 0, irid: 0, coat: 0, aniso: 0, alpha: 1, ...cloth, normalScale: cloth.relief, hand: cloth.wrinkle, mottle: 0, roughTile: 0.5, calibrated: true } : f0;
     const f2 = cloth && innerSpec === outerSpec ? f1 : finishLight(innerSpec.print);
-    if (cloth) { u.gatherMap.value = p1.gather; u.gatherK.value.set(1 / p1.gatherCm[0], 1 / p1.gatherCm[1], CLOTH_LIGHT.gatherDepth); u.clothTone.value = cloth.tone * cloth.mottle; }
+    if (cloth) { u.gatherMap.value = p1.gather; u.gatherK.value.set(1 / p1.gatherCm[0], 1 / p1.gatherCm[1], CLOTH_LIGHT.gatherDepth); u.clothTone.value = cloth.tone * cloth.mottle; u.clothPile.value = cloth.pile || 0; }
     u.tint1.value.set(drawn || (p1 && p1.map) ? '#ffffff' : faceTint(outerSpec, f1));
     u.decorFx.value.w = decor && decor.art ? 1 : 0;
     u.tint2.value.set(p2 && p2.map ? '#ffffff' : faceTint(innerSpec, f2));
@@ -2977,6 +2992,7 @@ export function createPreview(container, opts = {}) {
     if (motionLock) { motion = 'still'; dirty = true; return; }
     motion = m;
     if (m !== 'still') swayMode = m;
+    tired = false; slowMs = 0;
     dirty = true;
   }
 
@@ -2989,11 +3005,18 @@ export function createPreview(container, opts = {}) {
   // ---- loop -------------------------------------------------------------------
   function tick(now) {
     if (!running) return;
-    const dt = Math.min(0.05, Math.max(0, (now - lastNow) / 1000));
+    const frameMs = Math.max(0, now - lastNow);
+    const dt = Math.min(0.05, frameMs / 1000);
     lastNow = now;
+    // a slow computer: when every frame of the gentle sway takes this long, the cloth comes to rest,
+    // so turning the figure and clicking stay quick (choosing a movement starts it again)
+    if (amp > 0 && !tired && frameMs < 1500) {
+      slowMs = frameMs > SLOW_FRAME_MS ? slowMs + frameMs : Math.max(0, slowMs - 3 * frameMs);
+      if (slowMs > SLOW_FOR_MS) tired = true;
+    }
     const moved = controls.update(dt);
     if (anims.length) runAnims();
-    const target = motion === 'still' ? 0 : 1;
+    const target = motion === 'still' || (tired && swayMode !== 'walk') ? 0 : 1;
     if (amp !== target) {
       amp += (target - amp) * Math.min(1, dt * 2.5);
       if (Math.abs(target - amp) < 0.003) amp = target;
