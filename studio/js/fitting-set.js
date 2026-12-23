@@ -28,9 +28,11 @@ function quietFaces(p) {
 }
 export function fittingPiece(p) {
   const faces=quietFaces(p);
-  if (p.uid==="n-tee") return {...p,faces,name:"Tilt bodice",cut:{
+  // (23 Dec 2026: the sample is symmetric: a level boat neck and an even hem, so a photograph of
+  // any other garment worn with it shows nothing slanted above or beside that garment)
+  if (p.uid==="n-tee") return {...p,faces,name:"Level bodice",cut:{
     body:{...p.cut.body,fit:"bodycon"}, shoulder:{style:"set"},
-    neck:{style:"boat",depthCm:6,widthCm:11.5},asym:{side:"right",neckDropCm:10,hemCm:8}
+    neck:{style:"boat",depthCm:6,widthCm:11.5}
   }};
   if (p.uid==="n-wide") return {...p,faces,drape:"fluid",cut:{
     leg:{...p.cut.leg,length:"floor",shape:{knee:1.04,hem:1.27}}

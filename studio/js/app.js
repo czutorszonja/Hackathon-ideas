@@ -2892,7 +2892,7 @@ export class StudioPage {
     this.savedOpen = null;
     this.reversedUids = new Set(modules.filter((m) => m.faceOut === "side2").map((m) => m.uid));
     this.commit(change, r.derived);
-    const message = fitting ? "Start with the sleeveless Tilt bodice and a mini. Try the mini sleeves or zip a panel onto the skirt." : C.SAMPLE_NOTES.afterCreate;
+    const message = fitting ? "Start with the sleeveless Level bodice and a mini. Try the mini sleeves or zip a panel onto the skirt." : C.SAMPLE_NOTES.afterCreate;
     return { ok: true, look: { id: look.id, name: look.name }, changed: modules.map((m) => m.uid), message, kind: "styling" };
   }
 

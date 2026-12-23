@@ -337,7 +337,7 @@ test("the assistant styles a whole fitting, including the next caps and zip-on p
   assert.ok(page.loadSample("capsule",{fitting:true}).ok);
   const colours=()=>page.modules.map(m=>wornCloth(page,m).colour);
   const backs=()=>page.modules.map(m=>m.faces.side2);
-  assert.equal(page.modules[0].cut.asym.hemCm,8);
+  assert.equal(page.modules[0].cut.asym,undefined); // the sample bodice is symmetric
   assert.deepEqual(colours(),["pearl","ink"]);
   const reverse=backs();
   ask(page,"Try Espresso");

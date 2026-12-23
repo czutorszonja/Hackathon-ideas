@@ -13,8 +13,8 @@ any maker can cut to it.
 
 ## The collective
 
-New fittings in **Ask the studio** and **Create** open with the sleeveless Tilt bodice
-and a mini. The slanted neckline echoes the waist. Under **Change colour**, choose a
+New fittings in **Ask the studio** and **Create** open with the sleeveless Level bodice
+and a mini: a level boat neck and an even hem. Under **Change colour**, choose a
 whole outfit or edit individual pieces. “Try Sunset” pairs hot pink with tangerine and
 lemon mini sleeves. “Try Espresso” pairs vanilla with deep brown and champagne caps.
 “Try Cherry” uses one red throughout. Palettes affect the outward faces and matching
