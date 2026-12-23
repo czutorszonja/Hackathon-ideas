@@ -60,7 +60,9 @@ export function shaped(mod, recipe, THREE, above = null) {
   if (under) for (const i of under) { const P = mesh.positions, N = mesh.normals; P[3 * i] -= 0.05 * N[3 * i]; P[3 * i + 1] += 0.45; P[3 * i + 2] -= 0.05 * N[3 * i + 2]; }
   if (recipe) { const turn = turned(mod.kind, src, kit); mesh.gather = gathered(mod.kind, src, recipe.gather || {}, kit, turn, recipe.id); if (recipe.grain) mesh.uvs = grained(mesh, recipe.grain, turn); else if (mod.kind === "sleeve") mesh.uvs = rolled(turn, recipe.round || 9); }
   if (moves.length && above && lower && above.rim) carryOn(mesh, above.rim);
-  if (kit.topAt && /-base$/.test(mod.kind) && moves.length) { const P = mesh.positions, N = mesh.normals, S = mesh.aoShade; kit.topAt.rim = edgeOf(src, -1).map((i) => [P[3 * i], P[3 * i + 1], P[3 * i + 2], N[3 * i], N[3 * i + 1], N[3 * i + 2], S ? S[i] : 1]); }
+  if (kit.topAt && /-base$/.test(mod.kind) && moves.length) { const P = mesh.positions, N = mesh.normals, S = mesh.aoShade; kit.topAt.rim = edgeOf(src, -1).map((i) => [P[3 * i], P[3 * i + 1], P[3 * i + 2], N[3 * i], N[3 * i + 1], N[3 * i + 2], S ? S[i] : 1]);
+    // (and the shorts turn towards their edge over a hand's width, not in the last row: no corner for the light to find)
+    if (mod.kind === "shorts-base") carryOn({ positions: P, normals: N }, kit.topAt.rim, 11, 3, -1); }
   // (again: the same cloth once more, for an outfit in which only another piece changed; a copy, since the stage moves its points and the finishing shades them)
   if (moves.length) faced(mesh); const made = ++shapes;
   const done = (m) => ({ ...m, made, mesh: Object.fromEntries(Object.entries(mesh).map(([k, v]) => [k, ArrayBuffer.isView(v) ? v.slice() : v])), trims: trimsOf(m), topAt: kit.topAt, above, again: done }); return done(mod);
@@ -95,12 +97,17 @@ function edgeOf({ positions: P, indices: I }, up) {
   return Array.from({ length: n }, (_, i) => i).filter((i) => edge.has(w[i]));
 }
 /** The light runs on over the join: just under it the cloth faces the way the piece above faces, and turns to its own way in 9 cm. */
-function carryOn({ positions: P, normals: N, aoShade: S }, rim, len = 9, near = 3) {
+function carryOn({ positions: P, normals: N, aoShade: S }, rim, len = 9, near = 3, up = 1) {
   for (let i = 0; i < P.length / 3; i++) {
-    const x = P[3 * i], y = P[3 * i + 1], z = P[3 * i + 2]; let best = null, d = near * near;
-    for (const q of rim) { const h = q[1] - y; if (h > len || h < -1) continue; const k = (q[0] - x) ** 2 + (q[2] - z) ** 2 - 0.02 * (N[3 * i] * q[3] + N[3 * i + 2] * q[5]); if (k < d) { d = k; best = q; } }
-    if (!best || N[3 * i] * best[3] + N[3 * i + 1] * best[4] + N[3 * i + 2] * best[5] < 0.2) continue;
-    const k = Math.max(0, Math.min(1, 1 - (best[1] - y) / len)) ** 2 * (1 - Math.sqrt(Math.max(0, d)) / near), n = vec.unit([0, 1, 2].map((c) => N[3 * i + c] * (1 - k) + best[3 + c] * k)); N.set(n, 3 * i); if (S) S[i] = S[i] * (1 - k) + best[6] * k;
+    const x = P[3 * i], y = P[3 * i + 1], z = P[3 * i + 2], a = N[3 * i], b = N[3 * i + 1], c = N[3 * i + 2]; let d = near * near, sum = 0, nx = 0, ny = 0, nz = 0, sh = 0, h0 = 0;
+    // (the edge's points close by, each counting less with distance: beside a sharp fold the direction changes smoothly)
+    for (const q of rim) {
+      const h = up * (q[1] - y); if (h > len || h < -1) continue;
+      const k = (q[0] - x) ** 2 + (q[2] - z) ** 2 - 0.02 * (a * q[3] + c * q[5]); if (k >= near * near || a * q[3] + b * q[4] + c * q[5] < 0.2) continue;
+      const w = Math.exp(-k / 0.35); if (k < d) d = k; sum += w; nx += w * q[3]; ny += w * q[4]; nz += w * q[5]; sh += w * q[6]; h0 += w * h;
+    }
+    if (!(sum > 0)) continue;
+    const k = Math.max(0, Math.min(1, 1 - h0 / sum / len)) ** 2 * (1 - Math.sqrt(Math.max(0, d)) / near), n = vec.unit([a * (1 - k) + (nx / sum) * k, b * (1 - k) + (ny / sum) * k, c * (1 - k) + (nz / sum) * k]); N.set(n, 3 * i); if (S) S[i] = S[i] * (1 - k) + (sh / sum) * k;
   }
 }
 
@@ -215,9 +222,12 @@ function gathered(kind, { positions: P }, { top = 0, end = 0, k = 1, all = 0 }, 
   // (each design has its own stretch of the crease sheet, so no two show the same crease in the same place)
   let seed = 7; for (const c of id) seed = (seed * 31 + c.charCodeAt(0)) % 9973; const goX = (seed % 42), goY = (seed * 7) % 42;
   const n = P.length / 3, out = new Float32Array(3 * n), arm = kind === "sleeve";
+  const lower = kind === "skirt-length" || kind === "trouser-leg"; // (a zip-on length: the folds run on from the waist, over the join)
+  // (measured from the waistband, which dips on one side, and by the join from one level line, so both pieces agree)
+  const fromWaist = (a, t) => { const h = lower ? 108 : kit.topAt ? kit.topAt(Math.atan2(Math.sin(a), Math.cos(a))) : kit.top; return 108 + t - (108 - h) * Math.max(0, 1 - (108 + t) / 34); };
   const near = (cm, len) => (len > 0 ? Math.max(0, 1 - Math.max(0, cm) / len) ** 1.25 : 0);
   for (let i = 0; i < n; i++) {
-    const a = A[i] * Math.PI * 2, d = arm ? D[i] - (kit.capAt ? kit.capAt(Math.atan2(Math.cos(a), Math.sin(a))) : kit.t0) : (kit.topAt ? kit.topAt(Math.atan2(Math.sin(a), Math.cos(a))) : kit.top) + D[i];
+    const a = A[i] * Math.PI * 2, d = arm ? D[i] - (kit.capAt ? kit.capAt(Math.atan2(Math.cos(a), Math.sin(a))) : kit.t0) : fromWaist(a, D[i]);
     out[3 * i] = A[i] * (arm ? 42 : 126) + goX; out[3 * i + 1] = D[i] + goY; out[3 * i + 2] = d < -0.5 ? 0 : k * Math.min(1, Math.max(all, near(d, top), near(U[i], end)));
   }
   return out;

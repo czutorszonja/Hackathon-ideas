@@ -18,9 +18,9 @@ export const CLOTHS = Object.freeze({
   jersey: { scan: "jersey", relief: 0.9, mottle: 0.8, wrinkle: 0.8, rough: 0.84, spec: 0.6, sheen: 0.5, sheenRough: 0.6 },
   velvet: { scan: "velvet", relief: 0.8, mottle: 0.9, wrinkle: 0.95, rough: 0.95, spec: 0.15, sheen: 1.5, sheenRough: 0.42, pile: 1 },
   brocade: { scan: "brocade", relief: 1, mottle: 0.75, wrinkle: 0.6, rough: 0.5, spec: 0.8, sheen: 0.5, sheenRough: 0.4 },
-  silk: { scan: "jersey", relief: 0.25, mottle: 0.3, wrinkle: 1.1, rough: 0.5, spec: 0.8, sheen: 0.6, sheenRough: 0.4 },
-  satin: { scan: "jersey", relief: 0.14, mottle: 0.25, wrinkle: 1, rough: 0.45, spec: 0.8, sheen: 0.4, sheenRough: 0.35 },
-  nylon: { scan: "linen", relief: 0.3, mottle: 0.2, wrinkle: 0.75, rough: 0.62, spec: 0.55, sheen: 0.25, sheenRough: 0.5 },
+  silk: { scan: "jersey", relief: 0.25, mottle: 0.3, wrinkle: 1.1, rough: 0.5, spec: 0.8, sheen: 0.6, sheenRough: 0.4, gloss: 0.55 },
+  satin: { scan: "jersey", relief: 0.14, mottle: 0.25, wrinkle: 1, rough: 0.45, spec: 0.8, sheen: 0.4, sheenRough: 0.35, gloss: 1 },
+  nylon: { scan: "linen", relief: 0.3, mottle: 0.2, wrinkle: 0.75, rough: 0.62, spec: 0.55, sheen: 0.25, sheenRough: 0.5, gloss: 0.45 },
 });
 
 /** The look of each fabric The Remnant Room stocks. */

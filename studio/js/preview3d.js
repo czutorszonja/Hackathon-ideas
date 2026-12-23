@@ -1617,6 +1617,15 @@ export function createPreview(container, opts = {}) {
           '    material.diffuseColor *= mix( 1.0, 0.27 + 0.48 * szNap * szNap + 1.6 * szPile * pow( 1.0 - szNv, 1.8 ), clothPile );',
           '  }',
           '#endif',
+          // satin: long floats of thread mirror the room, so each fold carries a broad bright band (a tall
+          // window on the left, a narrow one on the right, the ceiling) and goes deep between them
+          '#ifdef SZ_CLOTH',
+          '  if ( clothPile < 0.0 ) {',
+          '    vec3 szRf = reflect( - normalize( vViewPosition ), normal );',
+          '    float szBand = exp( - pow( ( szRf.x + 0.52 ) / 0.3, 2.0 ) ) * smoothstep( -0.75, 0.25, szRf.y ) + 0.62 * exp( - pow( ( szRf.x - 0.66 ) / 0.2, 2.0 ) ) + 0.55 * smoothstep( 0.35, 0.95, szRf.y );',
+          '    material.diffuseColor *= mix( 1.0, 0.7 + 0.52 * min( szBand, 1.25 ), - clothPile );',
+          '  }',
+          '#endif',
           // a matte wool reflects less than a silk fibre; metals keep their colour
           '  material.specularColor *= mix( extF.z, 1.0, metalnessFactor );',
           '#ifdef USE_CLEARCOAT',
@@ -1686,7 +1695,7 @@ export function createPreview(container, opts = {}) {
     const f0 = finishLight(outerSpec.print);
     const f1 = cloth ? { ...f0, metal: 0, irid: 0, coat: 0, aniso: 0, alpha: 1, ...cloth, normalScale: cloth.relief, hand: cloth.wrinkle, mottle: 0, roughTile: 0.5, calibrated: true } : f0;
     const f2 = cloth && innerSpec === outerSpec ? f1 : finishLight(innerSpec.print);
-    if (cloth) { u.gatherMap.value = p1.gather; u.gatherK.value.set(1 / p1.gatherCm[0], 1 / p1.gatherCm[1], CLOTH_LIGHT.gatherDepth); u.clothTone.value = cloth.tone * cloth.mottle; u.clothPile.value = cloth.pile || 0; }
+    if (cloth) { u.gatherMap.value = p1.gather; u.gatherK.value.set(1 / p1.gatherCm[0], 1 / p1.gatherCm[1], CLOTH_LIGHT.gatherDepth); u.clothTone.value = cloth.tone * cloth.mottle; u.clothPile.value = cloth.pile || -(cloth.gloss || 0); }
     u.tint1.value.set(drawn || (p1 && p1.map) ? '#ffffff' : faceTint(outerSpec, f1));
     u.decorFx.value.w = decor && decor.art ? 1 : 0;
     u.tint2.value.set(p2 && p2.map ? '#ffffff' : faceTint(innerSpec, f2));

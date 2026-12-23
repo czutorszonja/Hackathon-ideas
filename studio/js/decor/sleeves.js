@@ -26,7 +26,7 @@ export const sleeves = {
   // Sarabande: a close black sleeve that opens into a fan of knife pleats
   sarabande: { cloth: "silk", finish: { rough: 0.62, wrinkle: 0.8 }, shape: [tube({ to: 26.5, cut: true, wear: 0.45, seed: 4 })], build: (k) => k.eachArm(() => { felled(k); pleats(k, 25.8, 28, 38, 4.9, 15.6); collar(k, 26.1, 0.75); }) },
   // Glacier: panels that wind round the arm, zips up the cuffs
-  glacier: { cloth: "nylon", finish: { rough: 0.46, wrinkle: 1.05, spec: 0.7 }, shape: [GAUNTLET], build: (k) => k.eachArm(() => { felled(k); winding(k); }) },
+  glacier: { cloth: "nylon", finish: { rough: 0.4, wrinkle: 1.05, spec: 0.9, gloss: 1.1 }, shape: [GAUNTLET], build: (k) => k.eachArm(() => { felled(k); winding(k); }) },
   // Flarepath: workwear panels, a zip and a cuff that ends in a point
   flarepath: { cloth: "drill", shape: [POINTED], build: (k) => k.eachArm(() => { felled(k); workwear(k); }) },
   // Poppy field sleeves: a full bishop with a climbing branch of embroidered poppies
