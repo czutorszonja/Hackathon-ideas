@@ -3368,6 +3368,8 @@ const SW_JOIN_MIN_CM = 0.5; const SW_JOIN_MAX_CM = 0.62;
 // there, so the close hem's gain (the crew alone's side view) does not apply
 const SW_JOIN_SLEEVED_MIN_CM = 0.7; const SW_JOIN_SLEEVED_MAX_CM = 1.25;
 const SW_TURN_CM = 7.5; // the rings turn from the root's plane to the arm's over these cm from the root
+const HOLE_CREASE_CM = 0.7; // a bare armhole's edge keeps this far on the trunk's side of the arm's crease
+const SW_CREASE_UNDER_CM = 1.0; // ... and further above the armpit, where a real chest meets the arm in a deeper crease (a pinhole showed there)
 const SW_ARMHOLE_UNDER_CM = 0.2; // down the armhole the bodice runs this far past the arm/trunk crease, under the cap
 const SW_CAP_LAP_CM = 0.55; // the cap runs this far onto the bodice's side of the seam, over the bodice
 const SW_HEM_CLEAN_CM = 3.5; // (SHA) over its last cm before the zip the cap closes onto a clean ring round the arm
@@ -3834,9 +3836,12 @@ function buildBodice(draft, fit, ctx) {
   // BARE_CLEAR_CM over that same surface (level with where it was, so the rows stay rows)
   const SKIN = PROOF_CUT && cutIn && !SWF && fit.armPath && fit.profile && fit.profile.shoulderField;
   if (SKIN) {
+   const armDown = fit.armPath.d1[1] < -0.95;
    const moves = ys.map(() => new Float64Array(cols));
    for (let i = 0; i < ys.length; i++) {
-    const w = smooth01((ys[i] - fit.armpitY + 3 * fit.s) / (3 * fit.s)); if (!(w > 0)) continue;
+    // (with the arm hanging, not at the foot of the hole: there the arm lies over the cloth, never the cloth over the arm)
+    const down = armDown ? 3.2 * fit.s : 0;
+    const w = smooth01((ys[i] - fit.armpitY + 3 * fit.s - down) / (3 * fit.s)); if (!(w > 0)) continue;
     const wIn = smooth01((ys[i] - fit.armpitY - 1 * fit.s) / (3 * fit.s)); // (and in to it over the shoulder, above the ease)
     const row = rowsW[i]; const out = moves[i];
     for (let j = 0; j < cols; j++) {
@@ -4498,11 +4503,25 @@ function buildBodice(draft, fit, ctx) {
   const HOLE = cutIn && PROOF_CUT && fit.armPath ? (() => {
     const [, sy, sz] = fit.armPath.shoulder; const k = fit.armAt(0);
     const top = sy + k.a * 1.1; const bot = fit.armpitY - 2.3 * fit.s;
-    return { xIn: fit.armPath.shoulder[0] * 0.45, cy: (top + bot) / 2, cz: sz, ay: (top - bot) / 2, az: Math.max(k.a, k.b) + 1.3 * fit.s };
+    return { xIn: fit.armPath.shoulder[0] * 0.45, bot, cy: (top + bot) / 2, cz: sz, ay: (top - bot) / 2, az: Math.max(k.a, k.b) + 1.3 * fit.s, F: fit.profile && fit.profile.shoulderField };
   })() : null;
   const fArmBare = (x, y, z) => {
     if (!cutIn || !bare[x >= 0 ? 1 : -1]) return -1;
-    if (HOLE) return Math.abs(x) < HOLE.xIn ? -1 : (1 - Math.hypot((y - HOLE.cy) / HOLE.ay, (z - HOLE.cz) / HOLE.az)) * HOLE.az;
+    if (HOLE) {
+      if (Math.abs(x) < HOLE.xIn) return -1;
+      const oval = (1 - Math.hypot((y - HOLE.cy) / HOLE.ay, (z - HOLE.cz) / HOLE.az)) * HOLE.az;
+      if (!HOLE.F) return oval;
+      // with the arm hanging the front and back of the shoulder run on into the arm: the hole never
+      // passes the crease between the two (HOLE_CREASE_CM on the trunk's side of it), so no cloth
+      // lies out over the arm
+      const pr = HOLE.F.parts([x, y, z]);
+      // (its foot is a round scoop under the arm: it rises to the front and back, no square corner)
+      const u = Math.min(1, Math.abs(z - HOLE.cz) / (HOLE.az * 1.22)); const foot = HOLE.bot + HOLE.ay * (1 - Math.sqrt(1 - u * u));
+      const side = 0.5 * (pr.trunk - pr.arm) + HOLE_CREASE_CM; const low = (y - foot) * 0.8;
+      const hs = clamp(0.5 + (low - side) / 4, 0, 1); const crease = lerp(low, side, hs) - hs * (1 - hs);
+      const h = clamp(0.5 + (crease - oval) / 3, 0, 1);
+      return lerp(oval, crease, h) + 0.75 * h * (1 - h);
+    }
     const c = capRadiusAt([x, y, z]);
     return c && c.R > 0 ? c.R * 1.22 + 1.8 - c.r : -1;
   };
@@ -4529,7 +4548,7 @@ function buildBodice(draft, fit, ctx) {
     if (SWC) {
       // (down the armhole the bodice runs on SW_ARMHOLE_UNDER_CM past the crease, under the cap: a
       // cap ray that reaches no surface there leaves no slot of skin between the two)
-      if (!bareHole) f = Math.max(f, swSeamSide(fit, SWF, tSeam, [x, y, z], tJ, SW_ARMHOLE_UNDER_CM));
+      if (!bareHole) f = Math.max(f, swSeamSide(fit, SWF, tSeam, [x, y, z], tJ, SW_ARMHOLE_UNDER_CM + SW_CREASE_UNDER_CM * smooth01((y - fit.armpitY) / 3)));
       const gh0 = gapHalfAt(y);
       if (gh0 > 0.02) f = Math.max(f, gh0 - sideArc(x, y, z));
       return f;
@@ -6745,7 +6764,8 @@ function zipToneOn(m) {
  *    toward the other leg: each darkens as the gap closes (0.72 .. 1).
  * One pass over the vertices and the triangles; a few ms per rebuild.
  */
-const AO_BACK_FORK = 0.78; const AO_HEM_ROLL = 0.85; // (CFA)
+const AO_LEGS = 0.84; const AO_BACK_FORK = 0.88; // (were 0.72 and 0.78: between the legs the shade read as a hole)
+const AO_HEM_ROLL = 0.85; // (CFA)
 function aoShade(mods, fit, hemAt) {
   const joinYs = [];
   for (const m of mods) for (const z of m.zipTapes || []) {
@@ -6808,7 +6828,7 @@ function aoShade(mods, fit, hemAt) {
         // a leg's inner side, facing the other leg
         const facing = Math.max(0, -Math.sign(x) * N[3 * v]);
         // (CFA) never below AO_BACK_FORK on the back half: the seat's cleft was darkened into a hole
-        if (facing > 0) a *= Math.max(z < 0 ? AO_BACK_FORK : 0, lerp(1, lerp(0.72, 1, smooth01((Math.abs(x) - 0.3) / 5)), facing));
+        if (facing > 0) a *= Math.max(z < 0 ? AO_BACK_FORK : 0, lerp(1, lerp(AO_LEGS, 1, smooth01((Math.abs(x) - 0.3) / 5)), facing));
       }
       ao[v] = Math.max(AO_MIN, Math.min(1, a));
     }
