@@ -19,7 +19,7 @@ export const CLOTHS = Object.freeze({
   velvet: { scan: "velvet", relief: 0.8, mottle: 0.9, wrinkle: 0.95, rough: 0.95, spec: 0.15, sheen: 1.5, sheenRough: 0.42, pile: 1 },
   brocade: { scan: "brocade", relief: 1, mottle: 0.75, wrinkle: 0.6, rough: 0.5, spec: 0.8, sheen: 0.5, sheenRough: 0.4 },
   silk: { scan: "jersey", relief: 0.25, mottle: 0.3, wrinkle: 1.1, rough: 0.5, spec: 0.8, sheen: 0.6, sheenRough: 0.4 },
-  satin: { scan: "jersey", relief: 0.12, mottle: 0.2, wrinkle: 1, rough: 0.37, spec: 0.9, sheen: 0.4, sheenRough: 0.35 },
+  satin: { scan: "jersey", relief: 0.14, mottle: 0.25, wrinkle: 1, rough: 0.45, spec: 0.8, sheen: 0.4, sheenRough: 0.35 },
   nylon: { scan: "linen", relief: 0.3, mottle: 0.2, wrinkle: 0.75, rough: 0.62, spec: 0.55, sheen: 0.25, sheenRough: 0.5 },
 });
 
@@ -59,7 +59,7 @@ function wrinkles(S = 256) {
     const u = x / S, v = y / S, w = warp(u, v) - 0.5;
     // (stretched along the slant, so their lines stay open; the slant is a whole turn of the sheet, so it still repeats)
     const m = here(u, v), a = Math.max(0, Math.min(1, (m - 0.4) * 5)), b = Math.max(0, Math.min(1, (0.56 - m) * 5));
-    H[y * S + x] = 0.32 * big(u + 0.2 * w, v + 0.25 * w) + 0.3 * a * bump(one(u + v + 0.16 * w, v), 0.17) + 0.27 * b * bump(two(u - v + 0.16 * w, v + 0.3), 0.15);
+    H[y * S + x] = 0.32 * big(u + 0.2 * w, v + 0.25 * w) + 0.25 * a * bump(one(u + v + 0.16 * w, v), 0.17) + 0.23 * b * bump(two(u - v + 0.16 * w, v + 0.3), 0.15);
   }
   return toNormals(S, blurred(S, H, 3), HAND_CM, HAND_CM);
 }
