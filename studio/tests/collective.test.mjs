@@ -1,5 +1,8 @@
 // The catalogue, the assistant's actual tool handlers and the Studio drafting engine.
 // Run from the repository root with node --test studio/tests/collective.test.mjs.
+import { buildOutfit } from "../js/garment-mesh.js";
+import { mannequinProfile } from "../js/mannequin.js";
+import { draftModule } from "../js/garments/index.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
@@ -359,4 +362,17 @@ test("the assistant styles a whole fitting, including the next caps and zip-on p
   const tool=SiteActions.tools(page).set_cloth;
   assert.equal(tool.execute({palette:"sunset",index:1}).ok,false);
   assert.equal(tool.execute({palette:"missing"}).ok,false);
+});
+
+test("Pieces apart works on the marketplace's designs too: each piece knows its way out and where its label sits", () => {
+  const M = { height:175, bust:87, waist:65, hip:93, hipDepth:20, upperArm:30 }, body = mannequinProfile({ heightCm:175, bust:87, waist:65, hip:93, hipDepth:20 });
+  for (const id of ["overture","meadow","amarena","encore","daisy","glacier","riot"]) {
+    const item = pieces.find(p=>p.id===id);
+    const drafts = item.parts.map(p=>draftModule(p.kind,{fit:{mode:"measure"},measurements:M,cut:p.cut||{},drape:p.drape||"medium"}).draft);
+    for (const m of buildOutfit(drafts,body,{display:"luxe"}).modules) {
+      assert.ok(m.explode && Math.abs(Math.hypot(...m.explode.axis)-1)<1e-6 && Number.isFinite(m.explode.distCm), `${id} ${m.kind}: the way out`);
+      assert.equal(m.explode.distCm>0, !/-base$/.test(m.kind), `${id} ${m.kind}: the bases stay, the rest comes away`);
+      assert.ok(m.labelAnchor.every(Number.isFinite), `${id} ${m.kind}: the label`);
+    }
+  }
 });
