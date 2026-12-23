@@ -14,23 +14,32 @@ const GOLD = "#c98f3c", STEEL = { color: "#8d9096", metal: 1, rough: 0.32 }, COP
 const FIT = {
   folio: { length: [72, 0.71], wide: [[106, 13.1], [96, 17.8], [88, 20.3], [72, 23.8], [50, 28.6], [27, 32.5]], deep: [[90, 1], [72, 1.03], [27, 1.26]], inner: [[72, 0], [27, 0.7]], crease: [[104, 0], [92, 0.3], [72, 0.8], [27, 1.2]],
     folds: [{ n: 3, ph: 2.2, d: [[80, 0], [50, 0.2], [27, 0.4]] }], crumple: [[104, 0], [92, 0.12], [82, 0.2], [68, 0], [27, 0]], pleats: [{ x: [[108, 5.6], [98, 7.4], [84, 9.4]], d: 0.35, to: 84 }] },
+
   yard: { spread: 0.014, wide: [[106, 13.1], [96, 17.8], [88, 20.4], [72, 24.2], [52, 28.6], [38, 29.6], [28, 27.2], [20, 20.6], [15, 14], [9, 12.4]], deep: [[92, 1], [72, 1.05], [40, 1.28], [28, 1.18], [20, 0.82], [15, 0.56], [9, 0.5]], inner: [[72, 0], [40, 0.6], [28, 0.7], [20, 1.8], [15, 3.4], [9, 3.6]],
     folds: [{ n: 9, ph: 0.4, uneven: 1.5, d: [[50, 0], [34, 0.5], [23, 1.1], [17, 0.6], [14, 0]] }, { n: 4, ph: 2, lean: 1.8, d: [[96, 0], [80, 0.4], [50, 0.9], [30, 0.9], [18, 0]] }], crumple: [[105, 0], [96, 0.6], [82, 1.3], [60, 1.4], [30, 1.9], [18, 0.6], [14, 0]], pleats: [{ x: [[108, 5.2], [96, 7.6], [76, 10]], d: 1, to: 74 }, { x: [[108, 8.4], [96, 11.4], [82, 14]], d: 0.55, to: 84 }] },
+
   gantry: { spread: 0.014, wide: [[106, 13.1], [96, 17.8], [88, 20.6], [72, 24.8], [52, 29], [34, 30.4], [22, 28.2], [14, 23.8], [9, 21.8]], deep: [[92, 1], [72, 1.06], [40, 1.28], [22, 1.2], [9, 0.9]], inner: [[72, 0], [40, 0.8], [20, 0.9], [9, 1.6]],
     folds: [{ n: 8, ph: 0.4, uneven: 1.4, d: [[40, 0], [24, 0.8], [15, 1.3], [11.4, 0.5], [9, 0.3]] }, { n: 4, ph: 1.2, lean: -1.6, d: [[96, 0], [76, 0.5], [48, 1], [24, 0.8], [11, 0]] }], crumple: [[105, 0], [96, 0.6], [80, 1.2], [50, 1.5], [28, 1.8], [12, 0.2]], pleats: [{ x: [[108, 5], [96, 6.4], [76, 9]], d: 0.6, to: 78 }] },
+
   jukebox: { legs: [[70, 18.4, 9.1], [62, 16.6, 8.2], [54, 13.9, 6.65], [46, 13.3, 6.5], [38, 13.9, 6.95], [30, 14.9, 7.6], [22, 16.3, 8.4], [14, 17.3, 9], [6, 18.5, 9.6]],
     wide: [[106, 13.1], [88, 19.2], [72, 18.3], [54, 14.8], [46, 14.9], [30, 20], [14, 25.5], [5, 27.5]], deep: [[80, 1], [40, 1.04], [6, 1.28]],
     folds: [{ n: 5, ph: 0.6, d: [[46, 0], [30, 0.5], [6, 1.3]] }], crumple: [[106, 0], [98, 0.35], [84, 0.5], [64, 0.25], [50, 0.55], [38, 0.35], [20, 0.25], [6, 0]] },
+
   encore: { wide: [[106, 13.1], [88, 19.1], [72, 18.2], [58, 15.2], [47, 14], [36, 16.8], [26, 21.2], [16, 25.4], [9, 27.6]], deep: [[84, 1], [72, 0.98], [58, 0.86], [47, 0.77], [36, 0.86], [22, 1.06], [9, 1.22]], inner: [[72, 0], [50, 0.5], [36, 1], [9, 0.6]],
     folds: [{ n: 5, ph: 0.2, d: [[48, 0], [34, 0.6], [20, 1.4], [9, 2]] }], crumple: [[106, 0], [98, 0.35], [84, 0.6], [66, 0.3], [50, 0.5], [38, 0.35], [26, 0.15], [16, 0]] },
+
   ray: { spread: 0.008, wide: [[106, 13.1], [97, 18.4], [88, 21.4], [72, 25.6], [50, 30.8], [25, 35.6], [12, 39], [3, 42]], deep: [[102, 1], [72, 1.12], [40, 1.36], [3, 1.6]], inner: [[72, 0], [40, 0.4], [3, 0.6]],
     folds: [{ n: 8, ph: 0.3, uneven: 1.1, d: [[104, 0.1], [94, 0.5], [72, 1.1], [40, 1.8], [3, 2.8]] }], pleats: [{ x: [[108, 3.6], [98, 5], [60, 9]], d: 0.8, to: 58 }, { x: [[108, 7], [98, 9.4], [60, 16]], d: 0.8, to: 56 }, { x: [[108, 10], [98, 13.6], [66, 22]], d: 0.6, to: 62 }] },
+
   tram: { wide: [[106, 13.1], [96, 17.8], [88, 20], [72, 20.4], [50, 18.4], [30, 16], [9, 13.6]], deep: [[92, 1], [72, 0.98], [50, 0.86], [30, 0.74], [9, 0.64]], inner: [[72, 0], [50, 0.3], [9, 0.8]], crease: [[104, 0], [92, 0.3], [72, 0.8], [40, 0.9], [9, 0.9]],
     crumple: [[104, 0], [90, 0.1], [81, 0.2], [70, 0], [9, 0]], pleats: [{ x: [[108, 5.4], [98, 7.2], [84, 9.2]], d: 0.75, to: 80 }] },
+
   orchard: { spread: 0.006, wide: [[106, 13.1], [96, 18.2], [88, 20.8], [72, 23.6], [47.9, 27]], deep: [[92, 1], [72, 1.06], [48, 1.26]], inner: [[72, 0], [48, 0.7]], crease: [[100, 0], [84, 0.4], [48, 0.7]],
     crumple: [[104, 0], [92, 0.15], [80, 0.35], [60, 0.2], [48, 0]], pleats: [{ x: [[108, 5.2], [98, 7], [80, 9.6]], d: 0.95, to: 74 }, { x: [[108, 8.2], [98, 10.8], [84, 13.4]], d: 0.85, to: 80 }] },
+
   boro: { spread: 0.014, wide: [[106, 13.1], [96, 17.8], [88, 20.6], [72, 25.2], [56, 28.8], [42, 29.6], [28, 26.6], [16, 21.4], [9, 18.6]], deep: [[92, 1], [72, 1.05], [42, 1.26], [28, 1.14], [9, 0.78]], inner: [[72, 0], [40, 0.8], [20, 1], [9, 1.8]],
     folds: [{ n: 3, ph: 1.6, lean: 0.8, d: [[90, 0], [60, 0.4], [30, 0.6], [12, 0.2]] }], crumple: [[106, 0], [97, 0.3], [82, 0.6], [56, 0.5], [34, 0.8], [18, 0.5], [9, 0]] },
+
   halo: { wide: [[106, 13.1], [96, 17.8], [88, 20.2], [72, 22.8], [50, 27.4], [25, 32], [9, 34.5]], deep: [[92, 1], [72, 1.02], [9, 1.36]], inner: [[72, 0], [9, 0.8]],
     folds: [{ n: 4, ph: 1.4, lean: 0.6, d: [[84, 0], [66, 0.35], [40, 0.8], [9, 1.5]] }], crumple: [[104, 0], [94, 0.45], [82, 0.8], [66, 0.7], [44, 0.9], [24, 0.8], [9, 0.3]], pleats: [{ x: [[108, 6.6], [98, 7.8], [84, 9]], d: 0.35, to: 86 }] },
 };
@@ -102,7 +111,8 @@ export const trousers = {
   },
 };
 // (the shade in the folds comes from the folds' own curves, see `dim`)
-for (const r of Object.values(trousers)) r.deep = 0;
+// Every design is two garments: after its own build, the shorts get their hem band and the legs their top band.
+for (const [id, r] of Object.entries(trousers)) { const build = r.build; r.deep = 0; r.build = function (k) { if (build) build.call(this, k); joinBand(k, fit(id), r.band || {}); }; }
 const COTTON = { px: 4, pale: [214, 212, 200], deep: [0, 0, 0] }, LOOPS = [-32, 32, -90, 90, 150, -150], SPLIT = (s) => bend([[s * 6.8, 104], [s * 8.2, 92], [s * 8.5, 72], [s * 7.4, 52], [s * 7.7, 34], [s * 8.4, 16]]);
 
 // ---- the cut: widths, folds, creases ---------------------------------------------------
@@ -114,17 +124,21 @@ function curve(knots, q = 1) {
   let T = Float64Array.from({ length: 484 }, (_, i) => at(i / 4)); for (let k = 0; k < 3; k++) { const S = new Float64Array(485); T.forEach((v, i) => { S[i + 1] = S[i] + v; }); T = T.map((_, i) => { const r = min(8, i, 483 - i); return (S[i + r + 1] - S[i - r]) / (2 * r + 1); }); }
   return (y) => { const v = clamp(y, 0.3, 120) * 4, i = floor(v), t = v - i, a = T[i - 1], b = T[i], c = T[i + 1], d = T[i + 2]; return b + 0.5 * t * (c - a + t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a))); };
 }
-const zero = () => 0, fits = new Map();
+const zero = () => 0, fits = new Map(), JOIN = 72, BAND_UP = 3, BAND_DOWN = 2;
 /** The cut of a design: wide(y), mid(y) (where the crease lies), len(y) and the rest, as curves. */
 function fit(id) {
   if (fits.has(id)) return fits.get(id);
-  const F = FIT[id], tab = [...HIPS, ...(F.legs || [[0, 18.95, 9.2]])], was = curve(tab, 1), axis = curve(tab, 2), c = (k, d) => (F[k] ? curve(F[k]) : d), [y0, L] = F.length || [0, 1], wide = curve(F.wide), inner = c("inner", zero);
+  const F = FIT[id], tab = [...HIPS, ...(F.legs || [[0, 18.95, 9.2]])], was = curve(tab, 1), axis = curve(tab, 2), c = (k, d) => (F[k] ? curve(F[k]) : d), [y0, L] = F.length || [0, 1];
+  // Two garments meet at y = 72: the shorts end in their hem band (3 cm up from the join) and the legs begin with
+  // their top band (2 cm down from it). Through the band the cloth keeps the join's girth and lies flat: the
+  // widths, depth, folds, creases and crumple of a design all give way to it, whatever its knots say.
+  const band = (y) => min(ease((y - (JOIN - BAND_DOWN - 0.8)) / 0.8), ease((JOIN + BAND_UP + 0.8 - y) / 0.8)), flat = (fn) => (y) => lerp(fn(y), fn(JOIN), band(y)), still = (fn) => (y) => fn(y) * (1 - band(y));
+  const wide = flat(curve(F.wide)), inner = flat(c("inner", zero));
   const len = (y) => (y < y0 ? y0 - (y0 - y) * L : y), back = (y) => (y < y0 ? y0 - (y0 - y) / L : y), across = (x0, y) => inner(y) + (x0 * (wide(y) - inner(y))) / was(back(y));
-  const f = { ...F, len, was: (y) => was(y), across, wide, inner, mid: (y) => across(axis(back(y)), y), deep: c("deep", () => 1), crease: c("crease", zero), crumple: c("crumple", zero), folds: (F.folds || []).map((o) => ({ lean: 0, ph: 0, uneven: 1, ...o, d: curve(o.d) })), pleats: (F.pleats || []).map((o) => ({ ...o, x: curve(o.x) })) };
+  const f = { ...F, len, band, was: (y) => was(y), across, wide, inner, mid: (y) => across(axis(back(y)), y), deep: flat(c("deep", () => 1)), crease: still(c("crease", zero)), crumple: still(c("crumple", zero)), folds: (F.folds || []).map((o) => ({ lean: 0, ph: 0, uneven: 1, ...o, d: still(curve(o.d)) })), pleats: (F.pleats || []).map((o) => ({ ...o, x: curve(o.x) })) };
   f.fold = (a, y, s) => { let k = 0; for (const o of f.folds) { const d = o.d(y); if (!d) continue; const q = o.uneven * (0.45 * sin(2 * a + 0.4 + s * 0.3) + 0.3 * sin(3 * a + 1.9)) + o.lean * (y / 40); k += d * (1 + 0.3 * sin(3 * a + 0.8 + s)) * (0.75 + cos(o.n * a + o.ph + s * 0.35 + q) + 0.28 * cos((2 * o.n - 3) * a + 1.7 + q)); } return k; };
-  // The built shorts fall straight and the built legs start to widen at y = 72, a bend the light would find. The
-  // shorts widen early instead (spread: the legs' slope there, a share of the depth per cm), and the legs carry it on.
-  const g = F.spread || 0; f.over = (y, shorts) => (shorts ? 1 + (g * max(0, 90 - y) ** 2) / 36 : 1 + 9 * g * ease((y - 30) / 42));
+  // (the shorts and the legs no longer blend into each other across the join: the band is the design's own line there)
+  f.over = () => 1;
   fits.set(id, f); return f;
 }
 /** Moves the cloth of both parts to the design's cut. */
@@ -142,7 +156,7 @@ function cut(id) {
     const cr = f.crease(y); if (cr) k += cr * in0 * (exp(-abs(a) / 0.3) + exp(-(PI - abs(a)) / 0.3));
     const w = f.crumple(y); if (w) k += w * out * creased(p[0] + s * 40, y, z);
     // a waist pleat: cloth folded over towards the side, melting away as it falls
-    if (z > 0) for (const o of f.pleats) { const fall = clamp((y - o.to) / (100 - o.to)); if (fall <= 0) continue; const e = x - o.x(y); if (e < -4 || e > 5) continue; k += o.d * ease(fall) * ease(z / 4) * exp(-((e / (e < 0 ? lerp(1.5, 0.45, ease(fall * 1.3)) : 1.9)) ** 2)); }
+    if (z > 0) for (const o of f.pleats) { const fall = clamp((y - o.to) / (100 - o.to)); if (fall <= 0) continue; const e = x - o.x(y); if (e < -4 || e > 5) continue; k += o.d * (1 - f.band(y)) * ease(fall) * ease(z / 4) * exp(-((e / (e < 0 ? lerp(1.5, 0.45, ease(fall * 1.3)) : 1.9)) ** 2)); }
     k *= t; return [s * max(0.02, x + (dx / r) * k), y, z + (z / r) * k - 0.8];
   }];
 }
@@ -347,6 +361,22 @@ function round1(k, f, s, rows, n = 108, mat = "cloth") {
 function turnUps(k, f, deep, { stitch = null, thick = 0.6 } = {}) {
   const y0 = k.bottom, y1 = y0 + deep; for (const s of [1, -1]) { round1(k, f, s, [[y1 - 0.25, 0], [y1, thick * 0.7], [y1 - 0.12, thick], [y1 - deep * 0.4, thick * 1.03], [y0 + 0.5, thick], [y0 + 0.02, thick * 0.8], [y0 - 0.12, thick * 0.4], [y0 + 0.02, -0.05]]);
     if (stitch) { const ring = Array.from({ length: 97 }, (_, i) => onLeg(k, f, s, (i / 96) * 360, y1 - 0.7)).filter(Boolean); sew(k, lifted(ring, thick), stitch); } }
+}
+/**
+ * The band at the join of the two garments: the shorts' hem band, 3 cm up from y = 72, or the legs' top band,
+ * 2 cm down from it. A doubled strip standing a little off the cloth, folded crisp along the join (the zip is
+ * sewn inside that fold), and topstitched along both edges: in the design's thread, or self-coloured.
+ */
+function joinBand(k, f, { thick = 0.42, stitch = null, up = BAND_UP, down = BAND_DOWN } = {}) {
+  const base = k.part === "shorts-base", y0 = JOIN, o = base ? 1 : -1, y1 = y0 + o * (base ? up : down);
+  for (const s of [1, -1]) {
+    round1(k, f, s, [[y1 + o * 0.02, -0.05], [y1, thick * 0.78], [y1 - o * 0.12, thick], [(y0 + y1) / 2, thick * 1.03], [y0 + o * 0.5, thick], [y0 + o * 0.06, thick * 0.82], [y0 - o * 0.14, thick * 0.42], [y0 - o * 0.3, -0.02]]);
+    for (const d of [0.55, abs(y1 - y0) - 0.55]) {
+      const ring = Array.from({ length: 121 }, (_, i) => onLeg(k, f, s, (i / 120) * 360, clamp(y0 + o * d, k.bottom + 0.1, k.top - 0.1))).filter(Boolean); if (ring.length < 90) continue;
+      const path = lifted(ring.map((q) => ({ p: [q.p[0], y0 + o * d, q.p[2]], n: q.n })), thick);
+      if (stitch) sew(k, path, stitch); else k.cord([...path, path[0]], 0.06, "cloth", { lift: 0.01, closed: true, sides: 5 });
+    }
+  }
 }
 /** A ribbed elastic cuff from the end of the leg up to y1. */
 function elastic(k, f, y1) { const y0 = k.bottom; for (const s of [1, -1]) { const h = (d) => (a) => d + 0.16 * cos((a * PI * 34) / 180); round1(k, f, s, [[y1, -0.1], [y1 - 0.1, h(0.4)], [y1 - 0.9, h(0.5)], [(y0 + y1) / 2, h(0.42)], [y0 + 0.7, h(0.5)], [y0 + 0.1, h(0.4)], [y0 - 0.05, -0.1]], 204); } }

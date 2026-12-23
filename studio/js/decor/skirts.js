@@ -92,6 +92,8 @@ export const skirts = {
     build(k) { waistband(k, { w: 4, stitch: THREAD }); inkStitches(k); },
   },
 };
+// Every design is two garments: after its own build, the base gets its hem band and the length its top band.
+for (const r of Object.values(skirts)) { const build = r.build; r.build = function (k) { if (build) build.call(this, k); joinBand(k, r.band || {}); }; }
 
 
 // ---- this file's own tools --------------------------------------------------------
@@ -151,13 +153,18 @@ function fall({ from = 107, to = 46, add = 10, pow = 1.2, folds = 14, depth = 2.
     const hip = hipOf(kit), t = drop / (start - to), r = lerp(was, hip.r(a) + 0.02 * (was - hip.r(a)), ease((max(start - 1, hip.y(a) + 4) - Y) / max(5, start - 2.5 - hip.y(a))));
     const behind = 1 + (back - 1) * (0.5 - 0.5 * cos(a)), late = rise * clamp(0.5 + 0.32 * sin(4 * a + 1.1) + 0.24 * sin(7 * a + 2)), q = max(0, drop - late) / (start - to - late);
     const phase = folds * a + turn + 0.75 * sin(2 * a + 0.4) + 0.55 * sin(3 * a + 1.9) + 0.3 * sin(5 * a + 4), u = 0.5 + 0.5 * cos(phase), wave = 2 * u ** 0.86 - 1, deep = 0.74 + 0.3 * sin(3 * a + 0.8) + 0.22 * sin(5 * a + 2.6);
-    const small = cos((folds * 2 - 3) * a + 1.7 + 0.5 * sin(2 * a)), k = add * t ** pow * behind + depth * deep * min(1, q * quick * 0.77) ** 1.15 * wave + 0.2 * depth * q * q * small + (ripple ? ripple[0] * ease(drop / 2) * clamp(1 - drop / ripple[2]) * (0.7 + 0.3 * sin(5 * a + 1)) * cos(ripple[1] * a + 1.3 * sin(3 * a) + 0.8 * sin(7 * a + 2)) : 0);
-    const b = a + (hug * deep * sin(phase + 0.25) * min(1, q * quick)) / folds, R = r + k + tuck(p, kit) + over, low = min(1, t);
-    let y = Y - (dip * wave + sag * cos(a)) * low * low; if (lift !== 1) y = lerp(y, start - (start - y) * lift, (0.5 + 0.5 * cos(a)) ** 1.5);
+    const level = 1 - bandAt(Y), small = cos((folds * 2 - 3) * a + 1.7 + 0.5 * sin(2 * a)), k = add * t ** pow * behind + level * (depth * deep * min(1, q * quick * 0.77) ** 1.15 * wave + 0.2 * depth * q * q * small) + level * (ripple ? ripple[0] * ease(drop / 2) * clamp(1 - drop / ripple[2]) * (0.7 + 0.3 * sin(5 * a + 1)) * cos(ripple[1] * a + 1.3 * sin(3 * a) + 0.8 * sin(7 * a + 2)) : 0);
+    const b = a + (level * hug * deep * sin(phase + 0.25) * min(1, q * quick)) / folds, R = r + k + tuck(p, kit) + over, low = min(1, t);
+    let y = Y - level * (dip * wave + sag * cos(a)) * low * low; if (lift !== 1) y = lerp(y, start - (start - y) * lift, (0.5 + 0.5 * cos(a)) ** 1.5);
     if (points) for (const [deg, cm, w] of points) { let d = abs(a - deg * RAD); if (d > Math.PI) d = TAU - d; y -= cm * max(0, 1 - d / (w * RAD)) ** 1.1 * low ** 3; }
     return [sin(b) * R, y, cos(b) * R - 0.8];
   };
 }
+/**
+ * Two garments meet at y = 74.3: the base ends in its hem band (3 cm up from the join) and the length begins with
+ * its top band (2 cm down). Through the band the cloth lies flat and level: 1 inside it, 0 clear of it.
+ */
+const JOIN = 74.3, BAND_UP = 3, BAND_DOWN = 2, bandAt = (y) => min(ease((y - (JOIN - BAND_DOWN - 0.8)) / 0.8), ease((JOIN + BAND_UP + 0.8 - y) / 0.8));
 /** The last thread of a base laps a little over the length that zips on to it, so no light shows between them. */
 const tuck = (p, kit) => (kit.part === "skirt-base" && p[1] < kit.bottom + 0.25 && kit.bottom > 72 ? 0.04 : 0);
 
@@ -219,7 +226,7 @@ function drag(lines) {
     if (kit.part === "skirt-length") unhemmed(kit);
     const a = atan2(p[0], p[2] + 0.8) / RAD, r = hypot(p[0], p[2] + 0.8), X = a * 0.3; let k = 0; const free = clamp((rim(kit)(a * RAD) - 1 - p[1]) / 5);
     for (const [a0, y0, a1, y1, cm] of lines) { const dx = (a1 - a0) * 0.3, dy = y1 - y0, L = dx * dx + dy * dy, s = ((X - a0 * 0.3) * dx + (p[1] - y0) * dy) / L; if (s < -0.1 || s > 1.1) continue; const d = ((X - a0 * 0.3) * dy - (p[1] - y0) * dx) / Math.sqrt(L) - 2.2 * sin(Math.PI * clamp(s)), e = ease((s + 0.1) / 0.45) * ease((1.1 - s) / 0.45); k += cm * e * (Math.exp(-((d / 2.1) ** 2)) - 0.4 * Math.exp(-(((d - 3.6) / 2.6) ** 2))); }
-    k = max(-0.25, k) * free + tuck(p, kit); return [p[0] * (1 + k / r), p[1] - 6 * tuck(p, kit), (p[2] + 0.8) * (1 + k / r) - 0.8];
+    k = max(-0.25, k) * free * (1 - bandAt(p[1])) + tuck(p, kit); return [p[0] * (1 + k / r), p[1] - 6 * tuck(p, kit), (p[2] + 0.8) * (1 + k / r) - 0.8];
   };
 }
 
@@ -303,6 +310,20 @@ function waistband(k, { w = 3.6, lift = 0.32, mat = "cloth", n = 160, stitch = n
   const at = [0]; for (let i = 1; i <= n; i++) at.push(at[i - 1] + hypot(...vec.sub(rows[3][i], rows[3][i - 1])));
   k.net(rows, mat, { out: outs, uv: (i, j) => [straight ? (-Math.PI + (j / n) * TAU) * straight + shift : at[j] - at[n >> 1], rows[i][j][1]] });
   k.band3 = { rows, n }; if (stitch) for (const v of [0.6, w - 0.6]) sewnLine(k, onBand(k, v, w), stitch, true);
+}
+/**
+ * The band at the join of the two garments: the base's hem band, 3 cm up from y = 74.3, or the length's top band,
+ * 2 cm down from it. A doubled strip standing a little off the cloth, folded crisp along the join (the zip is sewn
+ * inside that fold), topstitched along both edges in the design's thread, or self-coloured.
+ */
+function joinBand(k, { thick = 0.4, stitch = null, up = BAND_UP, down = BAND_DOWN, n = 180 } = {}) {
+  const base = k.part === "skirt-base", y0 = JOIN, o = base ? 1 : -1, y1 = y0 + o * (base ? up : down);
+  if (base ? k.bottom > y0 + 1 : k.top < y0 - 1) return; // (not this piece's edge)
+  const prof = [[y1 + o * 0.02, -0.05], [y1, thick * 0.78], [y1 - o * 0.12, thick], [(y0 + y1) / 2, thick * 1.03], [y0 + o * 0.5, thick], [y0 + o * 0.06, thick * 0.82], [y0 - o * 0.14, thick * 0.42], [y0 - o * 0.3, -0.02]], rows = [], outs = [];
+  for (const [y, l] of prof) { const row = [], out = []; for (let i = 0; i <= n; i++) { const a = -Math.PI + (i / n) * TAU, q = k.around(a / RAD, clamp(y, k.bottom + 0.1, k.top - 0.1)) || (row.length ? { p: row[i - 1], n: out[i - 1] } : null); if (!q) return; const p = vec.add(q.p, q.n, l); p[1] = y; row.push(p); out.push(q.n); } rows.push(row); outs.push(out); }
+  const at = [0]; for (let i = 1; i <= n; i++) at.push(at[i - 1] + hypot(...vec.sub(rows[3][i], rows[3][i - 1])));
+  k.net(rows, "cloth", { out: outs, uv: (i, j) => [at[j] - at[n >> 1], rows[i][j][1]] });
+  for (const d of [0.55, abs(y1 - y0) - 0.55]) { const path = rows[3].slice(0, n).map((p, i) => ({ p: [p[0], y0 + o * d, p[2]], n: outs[3][i] })); if (stitch) sewnLine(k, path, stitch, true); else k.cord(path.map((q) => ({ p: vec.add(q.p, q.n, 0.03), n: q.n })), 0.06, "cloth", { lift: 0, closed: true, sides: 5 }); }
 }
 /** A path on the waistband, d cm under its upper edge. */
 function onBand(k, d, w) { const [a, b] = [k.band3.rows[2], k.band3.rows[4]], m = k.band3.rows[3], v = clamp((d - 0.5) / (w - 0.85)); return a.slice(0, -1).map((p, i) => { const t = 2 * v, q = v < 0.5 ? vec.mix(p, m[i], t) : vec.mix(m[i], b[i], t - 1); return { p: q, n: vec.unit([q[0], 0, q[2] + 0.8]) }; }); }

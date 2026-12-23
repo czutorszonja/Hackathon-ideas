@@ -2612,7 +2612,7 @@ export function createPreview(container, opts = {}) {
       else if (cloth && src.sheenColor) cloth.sheenColor.copy(src.sheenColor);
       if (cloth && src.normalScale) cloth.normalScale.copy(src.normalScale);
       const thread = new THREE.MeshBasicMaterial({ color: '#17100b', transparent: true, opacity: 0.3, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
-      if (cloth) om.bands = apartBandGeometries(om.module).map((g, i) => {
+      if (cloth && !om.decor) om.bands = apartBandGeometries(om.module).map((g, i) => { // decorated pieces build their own bands
         const m = new THREE.Mesh(g, i % 3 ? thread : cloth); // after each fold come its two topstitch rows
         m.name = 'zip-band'; m.castShadow = m.receiveShadow = true; om.front.add(m); return m;
       });
