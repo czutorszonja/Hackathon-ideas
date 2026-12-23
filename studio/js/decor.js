@@ -57,16 +57,19 @@ export function shaped(mod, recipe, THREE, above = null) {
   const trims = Object.fromEntries(Object.entries(mod.trims || {}).map(([k, t]) => [k, t && t.positions ? { ...t, ...move(t.positions, t.normals) } : t]));
   const mesh = { ...src, ...(moves.length ? move(src.positions, src.normals) : {}) };
   // (its upper edge runs a little way in under the piece it hangs from, so no light shows between the two)
-  if (under) for (const i of under) { const P = mesh.positions, N = mesh.normals; P[3 * i] -= 0.12 * N[3 * i]; P[3 * i + 1] += 0.45; P[3 * i + 2] -= 0.12 * N[3 * i + 2]; }
+  if (under) for (const i of under) { const P = mesh.positions, N = mesh.normals; P[3 * i] -= 0.05 * N[3 * i]; P[3 * i + 1] += 0.45; P[3 * i + 2] -= 0.05 * N[3 * i + 2]; }
   if (recipe) { const turn = turned(mod.kind, src, kit); mesh.gather = gathered(mod.kind, src, recipe.gather || {}, kit, turn); if (recipe.grain) mesh.uvs = grained(mesh, recipe.grain, turn); else if (mod.kind === "sleeve") mesh.uvs = rolled(turn, recipe.round || 9); }
   if (moves.length && above && lower && above.rim) carryOn(mesh, above.rim);
   if (kit.topAt && /-base$/.test(mod.kind) && moves.length) { const P = mesh.positions, N = mesh.normals, S = mesh.aoShade; kit.topAt.rim = edgeOf(src, -1).map((i) => [P[3 * i], P[3 * i + 1], P[3 * i + 2], N[3 * i], N[3 * i + 1], N[3 * i + 2], S ? S[i] : 1]); }
   return { ...mod, mesh, trims, topAt: kit.topAt };
 }
 
+/** One number for the small cube a point lies in (whole-number coordinates between -65536 and 65535). */
+const cube = (x, y, z) => ((x + 65536) * 131072 + y + 65536) * 131072 + z + 65536;
+
 /** The points along the upper (1) or lower (-1) edge of a piece. */
 function edgeOf({ positions: P, indices: I }, up) {
-  const n = P.length / 3, key = new Map(), w = Array.from({ length: n }, (_, i) => { const k = [0, 1, 2].map((c) => Math.round(P[3 * i + c] * 50)).join(); if (!key.has(k)) key.set(k, i); return key.get(k); }), seen = new Map();
+  const n = P.length / 3, key = new Map(), w = Array.from({ length: n }, (_, i) => { const k = cube(Math.round(P[3 * i] * 50), Math.round(P[3 * i + 1] * 50), Math.round(P[3 * i + 2] * 50)); if (!key.has(k)) key.set(k, i); return key.get(k); }), seen = new Map();
   for (let t = 0; t < I.length; t += 3) for (let e = 0; e < 3; e++) { const a = w[I[t + e]], b = w[I[t + ((e + 1) % 3)]]; if (a === b) continue; const k = a < b ? a * n + b : b * n + a; seen.set(k, (seen.get(k) || 0) + 1); }
   let far = -Infinity; for (let i = 0; i < n; i++) far = Math.max(far, up * P[3 * i + 1]);
   const edge = new Set(); for (const [k, c] of seen) if (c === 1) for (const i of [Math.floor(k / n), k % n]) if (up * P[3 * i + 1] > far - 6) edge.add(i);
@@ -85,10 +88,15 @@ function carryOn({ positions: P, normals: N, aoShade: S }, rim, len = 9, near = 
 /** The shade in the folds: where the cloth lies further in than the cloth a few centimetres round it. */
 function foldShade({ positions: P, normals: N, indices: I }, was, deep) {
   const n = P.length / 3, sum = new Float32Array(3 * n), count = new Uint16Array(n), out = new Float32Array(n); let Q = Float32Array.from(P);
-  const id = new Map(), w = new Int32Array(n); for (let i = 0; i < n; i++) { const k = Math.round(P[3 * i] * 50) + "," + Math.round(P[3 * i + 1] * 50) + "," + Math.round(P[3 * i + 2] * 50); if (!id.has(k)) id.set(k, i); w[i] = id.get(k); }
+  const id = new Map(), w = new Int32Array(n); for (let i = 0; i < n; i++) { const k = cube(Math.round(P[3 * i] * 50), Math.round(P[3 * i + 1] * 50), Math.round(P[3 * i + 2] * 50)); if (!id.has(k)) id.set(k, i); w[i] = id.get(k); }
+  // (every neighbour counts once; a point on an open edge is smoothed along that edge only, so the edge is never drawn inwards)
+  const use = new Map(), open = new Uint8Array(n), A = [], B = [];
+  for (let t = 0; t < I.length; t += 3) for (let e = 0; e < 3; e++) { const a = w[I[t + e]], b = w[I[t + ((e + 1) % 3)]]; if (a !== b) { const k = a < b ? a * n + b : b * n + a; use.set(k, (use.get(k) || 0) + 1); } }
+  for (const [k, c] of use) { const a = Math.floor(k / n), b = k % n; A.push(a); B.push(b); if (c === 1) open[a] = open[b] = 1; }
+  const only = Uint8Array.from(use.values(), (c) => (c === 1 ? 1 : 0));
   for (let pass = 0; pass < 14; pass++) {
     sum.fill(0); count.fill(0);
-    for (let t = 0; t < I.length; t += 3) for (let e = 0; e < 3; e++) { const a = w[I[t + e]], b = w[I[t + ((e + 1) % 3)]]; if (a === b) continue; for (let c = 0; c < 3; c++) { sum[3 * a + c] += Q[3 * b + c]; sum[3 * b + c] += Q[3 * a + c]; } count[a]++; count[b]++; }
+    for (let e = 0; e < A.length; e++) { const a = A[e], b = B[e]; if (only[e] || !open[a]) { sum[3 * a] += Q[3 * b]; sum[3 * a + 1] += Q[3 * b + 1]; sum[3 * a + 2] += Q[3 * b + 2]; count[a]++; } if (only[e] || !open[b]) { sum[3 * b] += Q[3 * a]; sum[3 * b + 1] += Q[3 * a + 1]; sum[3 * b + 2] += Q[3 * a + 2]; count[b]++; } }
     for (let i = 0; i < n; i++) if (count[i]) for (let c = 0; c < 3; c++) Q[3 * i + c] = 0.4 * Q[3 * i + c] + (0.6 * sum[3 * i + c]) / count[i];
   }
   for (let i = 0; i < n; i++) { const v = 3 * w[i], d = (Q[v] - P[v]) * N[3 * i] + (Q[v + 1] - P[v + 1]) * N[3 * i + 1] + (Q[v + 2] - P[v + 2]) * N[3 * i + 2]; out[i] = (was ? was[i] : 1) * (1 - 0.6 * deep * Math.max(0, Math.min(1, (d - 0.03) / 0.9)) ** 0.8); }
@@ -99,9 +107,10 @@ function foldShade({ positions: P, normals: N, indices: I }, was, deep) {
 function sewn(mesh) {
   const P = Float32Array.from(mesh.positions), N = Float32Array.from(mesh.normals), n = P.length / 3, S = 0.05, cells = new Map(), sets = [];
   for (let i = 0; i < n; i++) {
-    const c = [0, 1, 2].map((o) => Math.floor(P[3 * i + o] / S)); let hit = null;
-    for (let k = 0; k < 27 && !hit; k++) for (const g of cells.get(`${c[0] - 1 + (k % 3)},${c[1] - 1 + (Math.floor(k / 3) % 3)},${c[2] - 1 + Math.floor(k / 9)}`) || []) { const j = g[0]; if (Math.hypot(P[3 * i] - P[3 * j], P[3 * i + 1] - P[3 * j + 1], P[3 * i + 2] - P[3 * j + 2]) < S && N[3 * i] * N[3 * j] + N[3 * i + 1] * N[3 * j + 1] + N[3 * i + 2] * N[3 * j + 2] > 0.3) { hit = g; break; } }
-    if (hit) hit.push(i); else { const g = [i], k = c.join(","); sets.push(g); if (cells.has(k)) cells.get(k).push(g); else cells.set(k, [g]); }
+    // (cubes of twice the reach: the points near enough lie in at most two of them each way)
+    const x = P[3 * i] / S / 2, y = P[3 * i + 1] / S / 2, z = P[3 * i + 2] / S / 2, cx = Math.floor(x - 0.5), cy = Math.floor(y - 0.5), cz = Math.floor(z - 0.5); let hit = null;
+    for (let k = 0; k < 8 && !hit; k++) for (const g of cells.get(cube(cx + (k & 1), cy + ((k >> 1) & 1), cz + (k >> 2))) || []) { const j = g[0]; if (Math.hypot(P[3 * i] - P[3 * j], P[3 * i + 1] - P[3 * j + 1], P[3 * i + 2] - P[3 * j + 2]) < S && N[3 * i] * N[3 * j] + N[3 * i + 1] * N[3 * j + 1] + N[3 * i + 2] * N[3 * j + 2] > 0.3) { hit = g; break; } }
+    if (hit) hit.push(i); else { const g = [i], k = cube(Math.floor(x), Math.floor(y), Math.floor(z)); sets.push(g); if (cells.has(k)) cells.get(k).push(g); else cells.set(k, [g]); }
   }
   for (const g of sets) { if (g.length < 2) continue; const q = [0, 0, 0]; for (const i of g) for (let o = 0; o < 3; o++) q[o] += N[3 * i + o]; const u = vec.unit(q); for (const i of g) for (let o = 0; o < 3; o++) { N[3 * i + o] = u[o]; P[3 * i + o] = P[3 * g[0] + o]; } }
   // open edges that lie a few millimetres apart (the two halves of a sleeve) are closed: each point meets its nearest across the gap
@@ -226,7 +235,7 @@ export function trimMaterial(m, THREE) {
 
 /** The nearest cloth point to every point of a trim, so trims swing with the cloth they are sewn to. */
 export function anchorsOf(pos, cloth) {
-  const cell = 2.5, key = (x, y, z) => Math.floor(x / cell) + "," + Math.floor(y / cell) + "," + Math.floor(z / cell), grid = new Map();
+  const cell = 2.5, key = (x, y, z) => cube(Math.floor(x / cell), Math.floor(y / cell), Math.floor(z / cell)), grid = new Map();
   for (let i = 0; i < cloth.length; i += 3) { const k = key(cloth[i], cloth[i + 1], cloth[i + 2]); if (!grid.has(k)) grid.set(k, []); grid.get(k).push(i / 3); }
   const out = new Int32Array(pos.length / 3); let last = 0;
   for (let i = 0; i < pos.length; i += 3) {

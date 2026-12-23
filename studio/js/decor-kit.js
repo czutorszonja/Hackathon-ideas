@@ -49,10 +49,9 @@ class Surface {
     this.bins = this.frames.map((f) => {
       const bins = new Map(); let lo = Infinity, hi = -Infinity;
       for (let i = 0; i < this.I.length; i += 3) {
-        const c = [0, 1, 2].map((k) => this.at(this.I[i + k]));
-        if (f.side && c[0][0] * f.side < 0) continue;
-        const t = c.map((p) => dot(sub(p, f.o), f.down));
-        const a = min(...t), b = max(...t); if (a < lo) lo = a; if (b > hi) hi = b;
+        const P = positions, I = this.I, A = 3 * I[i], B = 3 * I[i + 1], C = 3 * I[i + 2]; if (f.side && P[A] * f.side < 0) continue;
+        const deep = (v) => (P[v] - f.o[0]) * f.down[0] + (P[v + 1] - f.o[1]) * f.down[1] + (P[v + 2] - f.o[2]) * f.down[2], t0 = deep(A), t1 = deep(B), t2 = deep(C);
+        const a = min(t0, t1, t2), b = max(t0, t1, t2); if (a < lo) lo = a; if (b > hi) hi = b;
         for (let k = floor(a); k <= floor(b); k++) { if (!bins.has(k)) bins.set(k, []); bins.get(k).push(i); }
       }
       return { bins, lo, hi };
@@ -63,14 +62,15 @@ class Surface {
   /** The outermost point met by a ray square to the axis at depth t; null where there is no cloth. */
   cast(fi, t, origin, dir) {
     const f = this.frames[fi], list = this.bins[fi].bins.get(floor(t)); if (!list) return null;
-    let best = null, far = -Infinity;
-    for (const i of list) {
-      const ia = this.I[i], ib = this.I[i + 1], ic = this.I[i + 2], a = this.at(ia), e1 = sub(this.at(ib), a), e2 = sub(this.at(ic), a);
-      const h = cross(dir, e2), d = dot(e1, h); if (abs(d) < 1e-9) continue;
-      const s = sub(origin, a), u = dot(s, h) / d; if (u < -0.001 || u > 1.001) continue;
-      const q = cross(s, e1), v = dot(dir, q) / d; if (v < -0.001 || u + v > 1.001) continue;
-      const w = dot(e2, q) / d; if (w <= far || w < 0) continue;
-      far = w; best = [ia, ib, ic, u, v];
+    let best = null, far = -Infinity; const { P, I } = this, [dx, dy, dz] = dir, [ox, oy, oz] = origin;
+    for (const i of list) { // (written out in plain numbers: this runs for every stitch, pocket and petal)
+      const a = 3 * I[i], b = 3 * I[i + 1], c = 3 * I[i + 2], ax = P[a], ay = P[a + 1], az = P[a + 2];
+      const px = P[b] - ax, py = P[b + 1] - ay, pz = P[b + 2] - az, rx = P[c] - ax, ry = P[c + 1] - ay, rz = P[c + 2] - az;
+      const hx = dy * rz - dz * ry, hy = dz * rx - dx * rz, hz = dx * ry - dy * rx, d = px * hx + py * hy + pz * hz; if (abs(d) < 1e-9) continue;
+      const sx = ox - ax, sy = oy - ay, sz = oz - az, u = (sx * hx + sy * hy + sz * hz) / d; if (u < -0.001 || u > 1.001) continue;
+      const qx = sy * pz - sz * py, qy = sz * px - sx * pz, qz = sx * py - sy * px, v = (dx * qx + dy * qy + dz * qz) / d; if (v < -0.001 || u + v > 1.001) continue;
+      const w = (rx * qx + ry * qy + rz * qz) / d; if (w <= far || w < 0) continue;
+      far = w; best = [I[i], I[i + 1], I[i + 2], u, v];
     }
     if (!best) return null;
     const [ia, ib, ic, u, v] = best;
@@ -83,11 +83,11 @@ class Surface {
 /** The open edges of a mesh as closed, ordered loops of vertex numbers. */
 function openLoops(P, I) {
   const id = new Map(), w = new Int32Array(P.length / 3);
-  for (let i = 0; i < w.length; i++) { const k = [0, 1, 2].map((c) => round(P[3 * i + c] * 60)).join(); if (!id.has(k)) id.set(k, i); w[i] = id.get(k); }
-  const count = new Map();
-  for (let t = 0; t < I.length; t += 3) for (let e = 0; e < 3; e++) { const a = w[I[t + e]], b = w[I[t + ((e + 1) % 3)]]; if (a !== b) { const k = a < b ? a + "_" + b : b + "_" + a; count.set(k, (count.get(k) || 0) + 1); } }
+  for (let i = 0; i < w.length; i++) { const k = ((round(P[3 * i] * 60) + 65536) * 131072 + round(P[3 * i + 1] * 60) + 65536) * 131072 + round(P[3 * i + 2] * 60) + 65536; if (!id.has(k)) id.set(k, i); w[i] = id.get(k); }
+  const count = new Map(), m = w.length;
+  for (let t = 0; t < I.length; t += 3) for (let e = 0; e < 3; e++) { const a = w[I[t + e]], b = w[I[t + ((e + 1) % 3)]]; if (a !== b) { const k = a < b ? a * m + b : b * m + a; count.set(k, (count.get(k) || 0) + 1); } }
   const next = new Map(); const link = (a, b) => { if (!next.has(a)) next.set(a, new Set()); next.get(a).add(b); };
-  for (const [k, n] of count) if (n === 1) { const [a, b] = k.split("_").map(Number); link(a, b); link(b, a); }
+  for (const [k, n] of count) if (n === 1) { const a = floor(k / m), b = k % m; link(a, b); link(b, a); }
   const loops = [];
   for (const s of next.keys()) while (next.get(s).size) {
     const loop = [s]; let v = s;
@@ -248,7 +248,7 @@ export class Kit {
     const fits = this.loops.filter((l) => {
       const x = l.c[0], y = l.c[1];
       if (this.part === "sleeve") return x * side > 0 && (name === "cuff" ? y < 112 && l.hi < 118 : y > 118);
-      if (this.part === "bodice") { if (name === "armRight") return x > 9; if (name === "armLeft") return x < -9; if (abs(x) > 5) return false; return name === "hem" ? y < 112 : name === "collar" ? l.lo > 147 : y > 114 && l.lo < 147; }
+      if (this.part === "bodice") { if (name === "armRight") return x > 9; if (name === "armLeft") return x < -9; if (abs(x) > 5) return false; return name === "hem" ? y < 112 : name === "collar" ? l.lo > 147 : y > 124 && l.lo < 147; }
       if (name === "top") return y > mid; if (y > mid) return false;
       return name === "hemRight" ? x > 3 : name === "hemLeft" ? x < -3 : true;
     });
