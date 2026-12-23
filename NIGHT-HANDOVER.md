@@ -1,27 +1,45 @@
-# Night handover (23 December)
+# Night handover (23 December, 04:15)
 
-For the session that starts at 4:55. The newest commits on `wip/decor`, `feat/one-studio` and `main` show how far the work has got. The session before you stops at 4:45, so start at once. If a commit that is not yours arrives on one of these branches while you work, stop and leave the rest to that session.
+For the session that starts at 4:55. The session before you stops at 4:45. If a commit that is not yours arrives on one of these branches while you work, stop and leave the rest to that session.
+
+## In one line
+The night's work is done. What is left is small (list below), then the morning report. Do not start new features.
 
 ## Rules
-- The decoration must not go on the live site (`main`) until the user has seen the pictures and said yes.
-- `main`: fast-forward only, never force-push, and only after the tests pass. The new mannequin and homepage (`feat/one-studio`) may go live once verified; the decoration may not.
-- Do not ask questions during the night. Aim to finish by about 9:45.
+- The decoration must not go on the live site (`main`) until the user has seen the pictures and said yes. No answer is not a yes.
+- `main`: fast-forward only, never force-push, and only after all tests pass on that exact commit.
+- Do not ask questions during the night.
 - The reference pictures the user sent are other people's: never commit them.
 - The mannequin stays a smooth display figure.
 
-## Where things stand (02:30)
-1. **Mannequin, fit and smooth joins**: DONE and live (`main` = ffd4a93, 961 tests pass, judges' check passes on both live sites).
-2. **Homepage**: DONE and live.
-3. **Decoration** (`wip/decor`): the cloth engine is good (velvet, satin, denim, embroidery, lace, braid). Five helpers each write one recipe file until 03:15, on branches `wip-tops-a` (`studio/js/decor/tops.js`), `wip-tops-b` (`tops2.js`), `wip-sleeves`, `wip-skirts`, `wip-trousers`. If those files are already on `wip/decor`, they are merged. Left after that: look at every design at card size and close up beside its AI picture, a second pass on the weak ones, keep a list of those that stay plain.
+## Branches
+| Branch | What it is | State |
+|---|---|---|
+| `main` = ca9260e | live | Mannequin, fit, smooth joins, homepage, Pieces apart for marketplace outfits. 963 tests, 0 failures. Judges' check passes on the live site. |
+| `feat/one-studio` = 412a3b1 | live + two small fixes, no decoration | Better first suggestion in the chat, and the Pieces apart tag uses the same name as the list. **All tests not yet run on it alone.** |
+| `wip/decor` | the decoration, with the night tools | Do not publish this one. |
+| `ready/decoration` | the decoration, ready to publish: no night tools, no AI pictures | Publish this one if the user says yes: `git push origin ready/decoration:main` (a fast-forward). Test result: see the end of this file. |
 
-## Checks for the decoration
-Turning a piece over, choosing another colour, Pieces apart, the chat without a key, a phone-size page, a slow computer (the sway comes to rest: `tired` in `preview3d.js`), `node --test studio/tests/decor.test.mjs`, then all tests.
+## What was done and checked
+1. All 59 marketplace designs have their finish: prints, embroidery, lace, braid, velvet, satin, denim. The marketplace photographs are of these garments.
+2. Checked by eye: every design front and back beside its AI picture; 28 mixed outfits front and back; recoloured; turned over; Pieces apart; phone page; the chat without a key from suggestion to partner shop.
+3. Comparison boards: `scripts/night/morning/` (compare-16, compare-all-1, compare-all-2). The user has been sent an earlier set, before the satin shine.
+
+## Still only fair
+Heirloom and Chapel lace is flatter than in the AI pictures. The slit of the Opera maxi has a plain front edge. Not checked: a slow computer, and how long a decorated piece takes to appear on a quiet machine.
+
+## Left to do, in this order
+1. If the end of this file has no test result for `ready/decoration`: run all tests on it.
+2. Run all tests on `feat/one-studio`. If they pass, fast-forward `main` to it (it has no decoration), wait for the live site to update, run the judges' check on it, then merge it into nothing else: `ready/decoration` already contains it.
+3. The morning report.
 
 ## The morning report
-Short: photos beside the AI pictures, what is done, what is not, and one question: put it on the website? If the user says yes: the marketplace shows the real photographs instead of the AI pictures, and the text about AI pictures changes with it (`studio/js/market.js`, `#mk-key` in `studio/index.html`, `docs/brand.md`, `scripts/evidence/images-index.mjs`, `studio/tests/collective.test.mjs`, credits for the CC0 Poly Haven scans in the README, `DEVPOST-FORM.md`).
+Short: the boards, what is done, what is only fair, and one question: put the decorated garments on the website? After a yes: publish `ready/decoration`, check the live site, then take the form pictures from the live site with `node scripts/night/form.cjs <folder> https://szugar-studio.pages.dev 2` (they must show the real address of The Remnant Room, not a local one).
 
 ## Tools
-- All tests: `bash scripts/night/full4.sh <repo folder>`. They need the starter kit: clone `cognizant-ai-labs/agentic-web` from GitHub into a folder outside this repository and set `AGENTIFY_SKILL_DIR` to its `skills/agentify-website` folder. After changing `site-actions.js` or the `.hocon` file: `node scripts/set-origins.mjs local`.
-- Pictures: serve `studio/` with `python3 scripts/night/cors.py studio 8084`, then `node scripts/night/snap.cjs <out folder> id,... ` options in the file (`--yaws 0,35,145 --scale 2 --url http://localhost:8084`), `zoom.py` crops, `pair.py` puts a photo beside the AI picture. `BRIEF.md` is what the helpers were told. The scripts hold paths of the old session: change them.
-- `facing.mjs <studio folder>` counts points of the cloth that face the wrong way (pale patches).
-- Remove `scripts/night/` and this file before anything from this branch goes to `main`. Use at most two browser pages at once.
+- All tests: `bash scripts/night/full4.sh <repo folder>`. They need the starter kit: clone `cognizant-ai-labs/agentic-web` from GitHub into a folder outside this repository and set `AGENTIFY_SKILL_DIR` to its `skills/agentify-website` folder. About 12 minutes.
+- Pictures: serve `studio/` with `python3 scripts/night/cors.py studio 8084`. Marketplace photographs: `STUDIO=http://localhost:8084/ node scripts/collective-photos/shoot.cjs <out> 0 1 [ids]`, `python3 scripts/collective-photos/sheets.py <out>`, `node scripts/build-collection.mjs`, `node scripts/evidence/images-index.mjs`. Boards: `python3 -I scripts/night/board.py . scripts/night/morning/names.json scripts/night/morning`.
+- The other scripts here hold paths of the old session: change them. Use at most two browser pages at once.
+
+## Test result for `ready/decoration`
+Running since 04:14 on 9a643d4.
