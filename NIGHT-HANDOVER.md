@@ -29,7 +29,7 @@ The night's work is done. What is left is small (list below), then the morning r
 Heirloom and Chapel lace is flatter than in the AI pictures. The slit of the Opera maxi has a plain front edge. Not checked: a slow computer, and how long a decorated piece takes to appear on a quiet machine.
 
 ## Left to do
-Only the morning report. Nothing needs testing or publishing before the user answers.
+Nothing until the user answers. The morning report went out on 23 December at about 05:00 with the three boards and the question. Checked just before: the boards match the current photographs exactly, the live site is `main` = 206df10 (only the shop addresses differ, as they should), and `main` can fast-forward to `ready/decoration` = dc8cf3f. The tests were not run again: no code has changed since they passed.
 
 ## The morning report
 Short: the boards, what is done, what is only fair, and one question: put the decorated garments on the website? After a yes: publish `ready/decoration`, check the live site, then take the form pictures from the live site with `node scripts/night/form.cjs <folder> https://szugar-studio.pages.dev 2` (they must show the real address of The Remnant Room, not a local one).
