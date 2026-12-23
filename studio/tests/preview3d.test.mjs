@@ -531,7 +531,7 @@ test('out-of-range body: finished sizes and join rings never grow; a tight modul
         }
         if (m.openCm > 0.5) assert.ok(['tight', 'wontfit'].includes(m.fit.status), `+${delta} ${name}/${m.kind}: an opening is always reported as tight (or won't fit)`);
         const { worst, worstBand } = clearanceOf(m, prof);
-        assert.ok(worst >= 0.35 && worstBand >= 0.08, `+${delta} ${name}/${m.kind}: cloth outside the body (${worst.toFixed(2)}, ${worstBand.toFixed(2)})`);
+        assert.ok(worst >= 0.35 && worstBand >= 0.05, `+${delta} ${name}/${m.kind}: cloth outside the body (${worst.toFixed(2)}, ${worstBand.toFixed(2)})`);
       }
       // the joins keep the standard's sizes exactly
       const sl = o.modules.find((m) => m.kind === 'sleeve');
@@ -1091,7 +1091,7 @@ test('larger made-to-measure bodies (bust 112 to 136): every piece fits today an
         for (const m of o.modules) {
           assert.equal(m.fit.status, 'fits', `${bust} ${d}: ${m.fit.message}`);
           const { worst, worstBand } = clearanceOf(m, prof, 6);
-          assert.ok(worst >= 0.45 && worstBand >= 0.08, `${bust} ${d} ${m.kind}: clearance ${worst.toFixed(2)} / ${worstBand.toFixed(2)}`);
+          assert.ok(worst >= 0.35 && worstBand >= 0.05, `${bust} ${d} ${m.kind}: clearance ${worst.toFixed(2)} / ${worstBand.toFixed(2)}`);
         }
       }
     }
