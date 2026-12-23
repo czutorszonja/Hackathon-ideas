@@ -17,6 +17,7 @@ import { softboxEnvironment, makeBackdrop } from './luxe-studio.js';
 import { applyFigureSurface, figureGeometryParam, normalizeFigure } from './display-figure.js';
 import { pieceByUid } from './capsule.js';
 import { recipeFor, shaped, dressing, printTexture, artTexture, trimMaterial, anchorsOf } from './decor.js';
+import { clothFor, clothTextures, onCloth, CLOTH_LIGHT } from './decor-cloth.js';
 
 const MANNEQUIN_COLOR = '#7E6A5E'; // the capsule: a warm mid clay (L* 47), medium-toned, clear of camel (59), pearl (90) and ink (8)
 const SCAN_COLOR = '#D6D1CA';      // neutral matte for body scans
@@ -1350,12 +1351,14 @@ export function createPreview(container, opts = {}) {
     const f = (per && per[side]) || faces[side] || DEFAULT_FACES[side];
     const print = finishId(f);
     const colors = Array.isArray(f.colors) && f.colors.length ? f.colors : [f.color || (side === 'side1' ? '#ADB1B6' : '#2E333B')];
-    return { print, colors, color: f.color || colors[0] };
+    return { print, colors, color: f.color || colors[0], fabric: f.fabric || null };
   }
 
   // (C2B) anisotropic filtering: at most 8 on a desktop, 4 on a phone (grazing views of a skirt)
   const maxAniso = () => Math.min(isSmall || coarse ? 4 : 8, renderer.capabilities.getMaxAnisotropy());
   /** A face's finish textures (shared, cached in chrome-prints.js), or null for a plain. */
+  const foldShadow = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 3, polygonOffsetUnits: 12 });
+  const stopCloth = onCloth(() => { if (!disposed) dirty = true; }); // (a cloth scan has arrived)
   function printFor(spec) {
     // u and v are cloth centimetres (garment-mesh.js): one shared texture per face, at its
     // true scale everywhere (no copies, no re-uploads)
@@ -1418,6 +1421,8 @@ export function createPreview(container, opts = {}) {
       szSplit: { value: new THREE.Vector3(0, 0, 0) },
       // placed artwork on a marketplace design (decor.js): the drawing, its box (half width, low edge,
       // height, repeats round), and metal, relief, roughness, on; read only where SZ_DECOR is compiled
+      // a decorated design's cloth (decor-cloth.js): the gathers' height map and scale, and how strong its light and dark is
+      gatherMap: { value: whiteTex }, gatherK: { value: new THREE.Vector3(1, 1, 0) }, clothTone: { value: 0 },
       decorMap: { value: whiteTex }, decorBox: { value: new THREE.Vector4(34, 0, 1, 0) }, decorFx: { value: new THREE.Vector4(0, 0, -1, 0) }, decorArm: { value: 0 },
     };
     mat.userData.faceUniforms = u;
@@ -1440,8 +1445,8 @@ export function createPreview(container, opts = {}) {
       // (C2B) aoShade (garment-mesh, K7): soft occlusion in [0.55, 1] per vertex; compiled in
       // only when the geometry has it (SZ_AO), so a missing attribute reads as 1, never as black
       shader.vertexShader = shader.vertexShader
-        .replace('#include <common>', '#include <common>\nattribute float faceSwap;\nvarying float vFaceSwap;\n#ifdef SZ_SPLIT\nuniform vec3 szSplit;\n#endif\n#ifdef SZ_AO\nattribute float aoShade;\nvarying float vAoShade;\n#endif\n#ifdef SZ_ZIP\nattribute float zipTone;\nvarying float vZipTone;\n#endif\n#ifdef SZ_DECOR\nattribute vec3 decorP;\nvarying vec3 vDecorP;\n#endif')
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\n  vFaceSwap = faceSwap;\n#ifdef SZ_AO\n  vAoShade = aoShade;\n#endif\n#ifdef SZ_ZIP\n  vZipTone = zipTone;\n#endif\n#ifdef SZ_DECOR\n  vDecorP = decorP;\n#endif\n#ifdef SZ_SPLIT\n  transformed += vec3( ( position.x < 0.0 ? -1.0 : 1.0 ) * szSplit.x, szSplit.y, szSplit.z );\n#endif');
+        .replace('#include <common>', '#include <common>\nattribute float faceSwap;\nvarying float vFaceSwap;\n#ifdef SZ_SPLIT\nuniform vec3 szSplit;\n#endif\n#ifdef SZ_AO\nattribute float aoShade;\nvarying float vAoShade;\n#endif\n#ifdef SZ_ZIP\nattribute float zipTone;\nvarying float vZipTone;\n#endif\n#ifdef SZ_CLOTH\nattribute vec3 gather;\nvarying vec3 vGather;\n#endif\n#ifdef SZ_DECOR\nattribute vec3 decorP;\nvarying vec3 vDecorP;\n#endif')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\n  vFaceSwap = faceSwap;\n#ifdef SZ_AO\n  vAoShade = aoShade;\n#endif\n#ifdef SZ_ZIP\n  vZipTone = zipTone;\n#endif\n#ifdef SZ_CLOTH\n  vGather = gather;\n#endif\n#ifdef SZ_DECOR\n  vDecorP = decorP;\n#endif\n#ifdef SZ_SPLIT\n  transformed += vec3( ( position.x < 0.0 ? -1.0 : 1.0 ) * szSplit.x, szSplit.y, szSplit.z );\n#endif');
       shader.fragmentShader = shader.fragmentShader
         .replace('#include <common>', [
           '#include <common>',
@@ -1475,6 +1480,13 @@ export function createPreview(container, opts = {}) {
           '#endif',
           'varying float vFaceSwap;',
           'bool szFront() { return gl_FrontFacing != ( vFaceSwap > 0.5 ); }',
+          '#ifdef SZ_CLOTH',
+          'uniform sampler2D gatherMap;',
+          'uniform vec3 gatherK;',
+          'uniform float clothTone;',
+          'varying vec3 vGather;',
+          'float szGatherH( vec2 o ) { return texture2D( gatherMap, ( vGather.xy + o ) * gatherK.xy ).b; }',
+          '#endif',
           '#ifdef SZ_DECOR',
           'uniform sampler2D decorMap;',
           'uniform vec4 decorBox;',
@@ -1535,6 +1547,11 @@ export function createPreview(container, opts = {}) {
           '    float szBig = texture2D( roughMap, vNormalMapUv * szUvK.z + vec2( 0.37, 0.61 ) ).r;',
           '    diffuseColor.rgb *= 1.0 + ( ( szR.r - 0.5 ) * 0.06 + ( szBig - 0.5 ) * 0.07 ) * szN.z;',
           '    roughnessFactor = clamp( roughnessFactor + ( szR.g - 0.5 ) * 0.14 * szN.w, 0.05, 1.0 );',
+          '#ifdef SZ_CLOTH',
+          '    diffuseColor.rgb *= 1.0 + ( szR.r - 0.5 ) * 2.0 * clothTone;',
+          // the valleys of the gathers lie in their own shade
+          '    diffuseColor.rgb *= 1.0 - 0.42 * clamp( vGather.z, 0.0, 1.0 ) * smoothstep( 0.62, 0.12, szGatherH( vec2( 0.0 ) ) );',
+          '#endif',
           '  }',
           '#endif',
           // (C2B) Toksvig specular anti-aliasing: where the micro normal minifies, its lost variance
@@ -1561,6 +1578,15 @@ export function createPreview(container, opts = {}) {
             '#endif',
           ].join('\n')) + [
           '',
+          '#ifdef SZ_CLOTH',
+          '  if ( vGather.z > 0.001 ) {',
+          '    float szG0 = szGatherH( vec2( 0.0 ) ), szGd = gatherK.z * vGather.z * ( szFront() ? 1.0 : -1.0 );',
+          '    vec2 szGh = ( vec2( szGatherH( dFdx( vGather.xy ) ), szGatherH( dFdy( vGather.xy ) ) ) - szG0 ) * szGd;',
+          '    vec3 szGx = dFdx( vViewPosition ), szGy = dFdy( vViewPosition ), szG1 = cross( szGy, normal ), szG2 = cross( normal, szGx );',
+          '    float szGt = dot( szGx, szG1 );',
+          '    normal = normalize( abs( szGt ) * normal - sign( szGt ) * ( szGh.x * szG1 + szGh.y * szG2 ) );',
+          '  }',
+          '#endif',
           // embroidery and appliqué stand a little proud of the cloth
           '#ifdef SZ_DECOR',
           '  if ( decorFx.y > 0.0 && decorFx.w > 0.5 && gl_FrontFacing ) {',
@@ -1629,7 +1655,9 @@ export function createPreview(container, opts = {}) {
   /** Point a module's material at its outer and inner faces. */
   function applyFaces(mat, outerSpec, innerSpec, decor = null) {
     const u = mat.userData.faceUniforms;
-    const p1 = printFor(outerSpec); const p2 = printFor(innerSpec);
+    // a decorated design is drawn as its real cloth (decor-cloth.js), whatever the plain finish is
+    const cloth = decor && decor.recipe ? clothFor(decor.recipe, outerSpec, decor.recipe.fabric) : null;
+    const p1 = cloth ? clothTextures(cloth.name, THREE, maxAniso()) : printFor(outerSpec); const p2 = printFor(innerSpec);
     // a drawn print carries its colour in the texture; a luxe fabric or a plain is a tint
     const drawn = decor && decor.recipe.print ? printTexture(decor.recipe, faceTint(outerSpec, finishLight(outerSpec.print)), THREE, maxAniso()) : null;
     const t1 = drawn || (p1 && p1.map ? p1.map : whiteTex); const t2 = p2 && p2.map ? p2.map : whiteTex;
@@ -1637,8 +1665,10 @@ export function createPreview(container, opts = {}) {
     u.map2.value = t2;
     // the shader takes the outer texture's uv transform; rescale for the inner one
     u.uvScale2.value.set(t2.repeat.x / (t1.repeat.x || 1), t2.repeat.y / (t1.repeat.y || 1));
-    const f1 = finishLight(outerSpec.print);
-    const f2 = finishLight(innerSpec.print);
+    const f0 = finishLight(outerSpec.print);
+    const f1 = cloth ? { ...f0, metal: 0, irid: 0, coat: 0, aniso: 0, alpha: 1, ...cloth, normalScale: cloth.relief, hand: cloth.wrinkle, mottle: 0, roughTile: 0.5, calibrated: true } : f0;
+    const f2 = cloth && innerSpec === outerSpec ? f1 : finishLight(innerSpec.print);
+    if (cloth) { u.gatherMap.value = p1.gather; u.gatherK.value.set(1 / p1.gatherCm[0], 1 / p1.gatherCm[1], CLOTH_LIGHT.gatherDepth); u.clothTone.value = cloth.tone * cloth.mottle; }
     u.tint1.value.set(drawn || (p1 && p1.map) ? '#ffffff' : faceTint(outerSpec, f1));
     u.decorFx.value.w = decor && decor.art ? 1 : 0;
     u.tint2.value.set(p2 && p2.map ? '#ffffff' : faceTint(innerSpec, f2));
@@ -1685,15 +1715,16 @@ export function createPreview(container, opts = {}) {
     const ao = !!mat.userData.ao;
     const zip = !!mat.userData.zip;
     const split = !!mat.userData.split;
-    const flags = `${irid ? 'i' : ''}${coat ? 'c' : ''}${sheen ? 's' : ''}${fx ? 'f' : ''}${aniso ? 'a' : ''}${sheer ? 't' : ''}${nrm ? 'n' : ''}${ao ? 'o' : ''}${zip ? 'z' : ''}${split ? 'x' : ''}${mat.userData.decor ? 'd' : ''}`;
+    const flags = `${irid ? 'i' : ''}${coat ? 'c' : ''}${sheen ? 's' : ''}${fx ? 'f' : ''}${aniso ? 'a' : ''}${sheer ? 't' : ''}${nrm ? 'n' : ''}${ao ? 'o' : ''}${zip ? 'z' : ''}${split ? 'x' : ''}${mat.userData.decor ? 'd' : ''}${cloth ? 'k' : ''}`;
     if (flags !== mat.userData.flags) {
       mat.userData.flags = flags;
-      for (const d of ['SZ_FABRIC', 'SZ_TOKSVIG', 'SZ_AO', 'SZ_AO_DIRECT', 'SZ_INNER_AO', 'SZ_ZIP', 'SZ_SPLIT', 'SZ_DECOR']) delete mat.defines[d];
+      for (const d of ['SZ_FABRIC', 'SZ_TOKSVIG', 'SZ_AO', 'SZ_AO_DIRECT', 'SZ_INNER_AO', 'SZ_ZIP', 'SZ_SPLIT', 'SZ_DECOR', 'SZ_CLOTH']) delete mat.defines[d];
       if (nrm) { mat.defines.SZ_FABRIC = ''; mat.defines.SZ_TOKSVIG = ''; }
       if (ao) { mat.defines.SZ_AO = ''; mat.defines.SZ_AO_DIRECT = AO_DIRECT.toFixed(2); mat.defines.SZ_INNER_AO = INNER_AO.toFixed(2); }
       if (zip) mat.defines.SZ_ZIP = '';
       if (split) mat.defines.SZ_SPLIT = '';
       if (mat.userData.decor) mat.defines.SZ_DECOR = '';
+      if (cloth) mat.defines.SZ_CLOTH = '';
       mat.needsUpdate = true;
     }
     const shiny1 = SHINY.has(outerSpec.print); const shiny2 = SHINY.has(innerSpec.print);
@@ -1829,7 +1860,7 @@ export function createPreview(container, opts = {}) {
       geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(Float32Array.from(p.nrm), 3));
       geo.setAttribute('uv', new THREE.BufferAttribute(Float32Array.from(p.uv), 2)); geo.setIndex(p.idx);
       let mat;
-      if (p.mat === 'cloth') { geo.setAttribute('faceSwap', new THREE.BufferAttribute(new Float32Array(n), 1)); mat = decor.clothMat = decor.clothMat || makeFaceMaterial(); } else mat = trimMaterial(p.mat, THREE);
+      if (p.mat === 'cloth') { geo.setAttribute('faceSwap', new THREE.BufferAttribute(new Float32Array(n), 1)); geo.setAttribute('gather', new THREE.BufferAttribute(Float32Array.from(p.gat), 3)); mat = decor.clothMat = decor.clothMat || makeFaceMaterial(); } else mat = trimMaterial(p.mat, THREE);
       const m = new THREE.Mesh(geo, mat); m.castShadow = true; m.receiveShadow = true; m.name = 'decor'; m.userData.uid = om.uid;
       m.userData.rest = Float32Array.from(pos); m.userData.side = Int8Array.from(p.side); m.userData.anchors = om.prep ? anchorsOf(pos, om.mesh.positions) : null;
       om.front.add(m); decor.meshes.push(m);
@@ -1881,12 +1912,13 @@ export function createPreview(container, opts = {}) {
       // uv is in cloth cm: each piece starts the print tile at its own place, so a large
       // motif does not line up at the same spot on both legs or on every panel
       const uvs = Float32Array.from(mesh.uvs);
-      const du = (mod.index * 17.3) % 44; const dv = (mod.index * 29.1) % 44;
+      // (a decorated design's print runs on from one of its pieces to the next)
+      const du = recipe ? 0 : (mod.index * 17.3) % 44; const dv = recipe ? 0 : (mod.index * 29.1) % 44;
       for (let i = 0; i < uvs.length; i += 2) { uvs[i] += du; uvs[i + 1] += dv; }
       // the left leg or sleeve of a pair is its own piece of cloth, cut from further along the roll
       const gs = (mesh.grids || []).slice().sort((a, b) => a.start - b.start);
       gs.forEach((g, k) => {
-        if (!/^(leg|arm)L$/.test(g.field || '')) return;
+        if (recipe || !/^(leg|arm)L$/.test(g.field || '')) return;
         const end = k + 1 < gs.length ? gs[k + 1].start : uvs.length / 2;
         for (let v = g.start; v < end; v++) uvs[2 * v + 1] += 21;
       });
@@ -1899,6 +1931,7 @@ export function createPreview(container, opts = {}) {
       // (C4A) the zip tapes' tone (garment-mesh zipTone), when the module has tapes
       const zipArr = mesh.zipTone && mesh.zipTone.length === mesh.positions.length / 3 ? mesh.zipTone : null;
       if (zipArr) geo.setAttribute('zipTone', new THREE.BufferAttribute(zipArr, 1));
+      if (mesh.gather) geo.setAttribute('gather', new THREE.BufferAttribute(mesh.gather, 3));
       geo.setIndex(new THREE.BufferAttribute(mesh.indices, 1));
       geo.computeBoundingSphere();
       // one mesh, both faces (outer on the front faces, inner on the back faces); the only extra
@@ -1916,6 +1949,8 @@ export function createPreview(container, opts = {}) {
       front.userData.edgeMat = edgeMat;
       front.castShadow = true; front.receiveShadow = true;
       front.name = `${mod.kind}:cloth`;
+      // (deep folds shade themselves in stripes unless their shadow is drawn a little further back)
+      if (recipe) front.customDepthMaterial = foldShadow;
       front.userData.uid = uid;
       group.add(front);
       const prep = prepareMotion(mesh);
@@ -3540,7 +3575,7 @@ export function createPreview(container, opts = {}) {
     if (bodyTimer) clearTimeout(bodyTimer);
     for (const a of anims) clearTimeout(a.timer);
     anims = [];
-    disposed = true;
+    disposed = true; stopCloth();
     running = false;
     cancelAnimationFrame(raf);
     if (ro) ro.disconnect(); else window.removeEventListener('resize', resize);

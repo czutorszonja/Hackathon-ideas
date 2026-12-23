@@ -5,6 +5,7 @@ import { tops } from "./decor/tops.js";
 import { sleeves } from "./decor/sleeves.js";
 import { skirts } from "./decor/skirts.js";
 import { trousers } from "./decor/trousers.js";
+import { pieces } from "./collective-data.js";
 
 const RECIPES = { ...tops, ...sleeves, ...skirts, ...trousers };
 export const decorated = Object.freeze(Object.keys(RECIPES));
@@ -12,8 +13,9 @@ export const decorated = Object.freeze(Object.keys(RECIPES));
 /** The recipe for a piece on the stage (its uid is "mk-<design>-<part>"), or null. */
 export function recipeFor(uid) {
   const m = /^mk-(.+)-(\d)$/.exec(String(uid || ""));
-  return m && Object.hasOwn(RECIPES, m[1]) ? { id: m[1], ...RECIPES[m[1]] } : null;
+  return m && Object.hasOwn(RECIPES, m[1]) ? { id: m[1], fabric: FABRIC.get(m[1]) || null, ...RECIPES[m[1]] } : null;
 }
+const FABRIC = new Map(pieces.map((p) => [p.id, String(p.fabric || "").split("/")[0]]));
 
 /** Where a sleeve's shoulder seam sits, by angle round the arm (so fullness starts at the seam). */
 function capOf(kit) {
@@ -35,8 +37,8 @@ function topOf(kit) {
 
 /** The piece's mesh with the recipe's fullness in it (a copy; the built mesh is never changed). */
 export function shaped(mod, recipe, THREE, above = null) {
-  const moves = recipe && (typeof recipe.shape === "function" ? recipe.shape(mod.kind) : recipe.shape); if (!moves || !moves.length) return mod;
-  const src = mod.mesh, kit = new Kit({ mod, positions: src.positions, normals: src.normals, THREE, cloth: null });
+  const moves = (recipe && (typeof recipe.shape === "function" ? recipe.shape(mod.kind) : recipe.shape)) || [];
+  const plain = moves.length ? sewn(mod.mesh) : mod.mesh; let src = plain; const kit = new Kit({ mod, positions: src.positions, normals: src.normals, THREE, cloth: null });
   if (mod.kind === "sleeve") kit.capAt = capOf(kit); else if (/-base$/.test(mod.kind)) kit.topAt = topOf(kit); else if (above) kit.topAt = above;
   const go = (p) => moves.reduce((q, f) => f(q, kit), p), e = 0.05;
   const move = (pos, nrm) => {
@@ -48,8 +50,111 @@ export function shaped(mod, recipe, THREE, above = null) {
     }
     return { positions: P, normals: nrm ? N : undefined };
   };
+  // (the shade is worked out on the cloth as built, then the cloth is made finer for the folds)
+  if (moves.length) { src = { ...plain, aoShade: foldShade({ ...plain, ...move(plain.positions, plain.normals) }, plain.aoShade, recipe.deep ?? 1) }; if (recipe.fine !== false) src = finer(src); }
   const trims = Object.fromEntries(Object.entries(mod.trims || {}).map(([k, t]) => [k, t && t.positions ? { ...t, ...move(t.positions, t.normals) } : t]));
-  return { ...mod, mesh: { ...src, ...move(src.positions, src.normals) }, trims, topAt: kit.topAt };
+  const mesh = { ...src, ...(moves.length ? move(src.positions, src.normals) : {}) };
+  if (recipe) { const turn = turned(mod.kind, src, kit); mesh.gather = gathered(mod.kind, src, recipe.gather || {}, kit, turn); if (recipe.grain) mesh.uvs = grained(mesh, recipe.grain, turn); else if (mod.kind === "sleeve") mesh.uvs = rolled(turn, recipe.round || 9); }
+  return { ...mod, mesh, trims, topAt: kit.topAt };
+}
+
+/** The shade in the folds: where the cloth lies further in than the cloth a few centimetres round it. */
+function foldShade({ positions: P, normals: N, indices: I }, was, deep) {
+  const n = P.length / 3, sum = new Float32Array(3 * n), count = new Uint16Array(n), out = new Float32Array(n); let Q = Float32Array.from(P);
+  const id = new Map(), w = new Int32Array(n); for (let i = 0; i < n; i++) { const k = Math.round(P[3 * i] * 50) + "," + Math.round(P[3 * i + 1] * 50) + "," + Math.round(P[3 * i + 2] * 50); if (!id.has(k)) id.set(k, i); w[i] = id.get(k); }
+  for (let pass = 0; pass < 14; pass++) {
+    sum.fill(0); count.fill(0);
+    for (let t = 0; t < I.length; t += 3) for (let e = 0; e < 3; e++) { const a = w[I[t + e]], b = w[I[t + ((e + 1) % 3)]]; if (a === b) continue; for (let c = 0; c < 3; c++) { sum[3 * a + c] += Q[3 * b + c]; sum[3 * b + c] += Q[3 * a + c]; } count[a]++; count[b]++; }
+    for (let i = 0; i < n; i++) if (count[i]) for (let c = 0; c < 3; c++) Q[3 * i + c] = 0.4 * Q[3 * i + c] + (0.6 * sum[3 * i + c]) / count[i];
+  }
+  for (let i = 0; i < n; i++) { const v = 3 * w[i], d = (Q[v] - P[v]) * N[3 * i] + (Q[v + 1] - P[v + 1]) * N[3 * i + 1] + (Q[v + 2] - P[v + 2]) * N[3 * i + 2]; out[i] = (was ? was[i] : 1) * (1 - 0.6 * deep * Math.max(0, Math.min(1, (d - 0.03) / 0.9)) ** 0.8); }
+  return out;
+}
+
+/** Panels that meet share their edge exactly: one place and one direction for every point within half a millimetre. */
+function sewn(mesh) {
+  const P = Float32Array.from(mesh.positions), N = Float32Array.from(mesh.normals), n = P.length / 3, S = 0.05, cells = new Map(), sets = [];
+  for (let i = 0; i < n; i++) {
+    const c = [0, 1, 2].map((o) => Math.floor(P[3 * i + o] / S)); let hit = null;
+    for (let k = 0; k < 27 && !hit; k++) for (const g of cells.get(`${c[0] - 1 + (k % 3)},${c[1] - 1 + (Math.floor(k / 3) % 3)},${c[2] - 1 + Math.floor(k / 9)}`) || []) { const j = g[0]; if (Math.hypot(P[3 * i] - P[3 * j], P[3 * i + 1] - P[3 * j + 1], P[3 * i + 2] - P[3 * j + 2]) < S && N[3 * i] * N[3 * j] + N[3 * i + 1] * N[3 * j + 1] + N[3 * i + 2] * N[3 * j + 2] > 0.3) { hit = g; break; } }
+    if (hit) hit.push(i); else { const g = [i], k = c.join(","); sets.push(g); if (cells.has(k)) cells.get(k).push(g); else cells.set(k, [g]); }
+  }
+  for (const g of sets) { if (g.length < 2) continue; const q = [0, 0, 0]; for (const i of g) for (let o = 0; o < 3; o++) q[o] += N[3 * i + o]; const u = vec.unit(q); for (const i of g) for (let o = 0; o < 3; o++) { N[3 * i + o] = u[o]; P[3 * i + o] = P[3 * g[0] + o]; } }
+  // open edges that lie a few millimetres apart (the two halves of a sleeve) are closed: each point meets its nearest across the gap
+  const I = mesh.indices, at = new Int32Array(n); sets.forEach((g, k) => { for (const i of g) at[i] = k; });
+  const use = new Map(); for (let t = 0; t < I.length; t += 3) for (let e = 0; e < 3; e++) { const a = at[I[t + e]], b = at[I[t + ((e + 1) % 3)]]; if (a !== b) { const k = a < b ? a * n + b : b * n + a; use.set(k, (use.get(k) || 0) + 1); } }
+  const near = new Map(), par = Int32Array.from({ length: sets.length }, (_, i) => i), root = (i) => { while (par[i] !== i) i = par[i] = par[par[i]]; return i; };
+  for (const [k, c] of use) { const a = Math.floor(k / n), b = k % n; if (c === 1) { near.set(a, (near.get(a) || new Set()).add(b)); near.set(b, (near.get(b) || new Set()).add(a)); } }
+  const rim = [...near.keys()], p = (k) => sets[k][0], gap = (a, b) => Math.hypot(P[3 * p(a)] - P[3 * p(b)], P[3 * p(a) + 1] - P[3 * p(b) + 1], P[3 * p(a) + 2] - P[3 * p(b) + 2]), facing = (a, b) => N[3 * p(a)] * N[3 * p(b)] + N[3 * p(a) + 1] * N[3 * p(b) + 1] + N[3 * p(a) + 2] * N[3 * p(b) + 2];
+  const apart = (a, b) => { const seen = new Set([a]); let q = [a]; for (let d = 0; d < 4; d++) { const m = []; for (const x of q) for (const y of near.get(x) || []) if (!seen.has(y)) { seen.add(y); m.push(y); } q = m; } return !seen.has(b); };
+  const best = new Map(); for (const a of rim) { let w = null, l = 0.7; for (const b of rim) { if (a === b || Math.abs(P[3 * p(a) + 1] - P[3 * p(b) + 1]) > l) continue; const d = gap(a, b); if (d < l && facing(a, b) > 0.5 && apart(a, b)) { l = d; w = b; } } if (w !== null) best.set(a, w); }
+  for (const [a, b] of best) if (root(a) !== root(b)) par[root(a)] = root(b);
+  const closed = new Map(); for (const a of best.keys()) { const k = root(a); if (!closed.has(k)) closed.set(k, new Set()); closed.get(k).add(a); closed.get(k).add(best.get(a)); }
+  for (const g of closed.values()) { const all = [...g], q = [0, 0, 0], u = [0, 0, 0]; if (all.length > 4) continue; for (const k of all) for (let o = 0; o < 3; o++) { q[o] += P[3 * p(k) + o] / all.length; u[o] += N[3 * p(k) + o]; } const w = vec.unit(u); for (const k of all) for (const i of sets[k]) for (let o = 0; o < 3; o++) { P[3 * i + o] = q[o]; N[3 * i + o] = w[o]; } }
+  return { ...mesh, positions: P, normals: N };
+}
+
+/** The same cloth in four times as many triangles, rounded between its points, so soft folds draw without corners. */
+function finer(mesh) {
+  const { positions: P, normals: N, indices: I } = mesh, n = P.length / 3, mid = new Map(), J = new Uint32Array(I.length * 4), pairs = [];
+  const half = (a, b) => { const k = a < b ? a * n + b : b * n + a; if (!mid.has(k)) { mid.set(k, n + pairs.length); pairs.push([a, b]); } return mid.get(k); };
+  for (let t = 0; t < I.length; t += 3) { const [a, b, c] = [I[t], I[t + 1], I[t + 2]], ab = half(a, b), bc = half(b, c), ca = half(c, a); J.set([a, ab, ca, ab, b, bc, ca, bc, c, ab, bc, ca], 4 * t); }
+  const m = n + pairs.length, out = { ...mesh, indices: J, vertexCount: m };
+  for (const [key, was] of Object.entries(mesh)) {
+    if (!ArrayBuffer.isView(was) || key === "indices" || was.length % n || !was.length) continue; const w = was.length / n, A = new was.constructor(w * m); A.set(was);
+    pairs.forEach(([a, b], i) => { for (let c = 0; c < w; c++) A[w * (n + i) + c] = was instanceof Float32Array ? (was[w * a + c] + was[w * b + c]) / 2 : Math.min(was[w * a + c], was[w * b + c]); }); out[key] = A;
+  }
+  pairs.forEach(([a, b], i) => {
+    const o = 3 * (n + i), q = vec.unit([out.normals[o], out.normals[o + 1], out.normals[o + 2]]); out.normals.set(q, o);
+    const d = [0, 1, 2].map((c) => P[3 * b + c] - P[3 * a + c]), da = d[0] * N[3 * a] + d[1] * N[3 * a + 1] + d[2] * N[3 * a + 2], db = d[0] * N[3 * b] + d[1] * N[3 * b + 1] + d[2] * N[3 * b + 2];
+    for (let c = 0; c < 3; c++) out.positions[o + c] += (db * N[3 * b + c] - da * N[3 * a + c]) / 8;
+  });
+  if (Array.isArray(mesh.groups)) out.groups = mesh.groups.map((g) => ({ ...g, start: g.start * 4, count: g.count * 4 }));
+  if (mesh.edgeBand) out.edgeBand = { ...mesh.edgeBand, start: mesh.edgeBand.start * 4, count: mesh.edgeBand.count * 4 };
+  return out;
+}
+
+/** Per point: how far round the piece it is (turns, running on over the seam), and how far down it from the upper seam (cm) and up from its end. */
+function turned(kind, { positions: P, indices: I }, kit) {
+  const n = P.length / 3, A = new Float32Array(n), D = new Float32Array(n), U = new Float32Array(n), arm = kind === "sleeve", T = Math.PI * 2;
+  for (let i = 0; i < n; i++) {
+    const x = P[3 * i], y = P[3 * i + 1], z = P[3 * i + 2];
+    if (arm) { const f = kit.frames[x < 0 && kit.frames[1] ? 1 : 0], t = vec.dot(vec.sub([x, y, z], f.o), f.down), c = vec.add(f.o, f.down, t); A[i] = Math.atan2(z - c[2], (x - c[0]) * f.out[0] + (y - c[1]) * f.out[1]) / T; D[i] = t; U[i] = kit.t1 - t; }
+    else { A[i] = Math.atan2(x, z + 0.8) / T; D[i] = -y; U[i] = y - kit.bottom; }
+  }
+  // walk over the cloth from point to point, so the count never jumps back inside a panel
+  const next = Array.from({ length: n }, () => []); for (let t = 0; t < I.length; t += 3) for (let e = 0; e < 3; e++) next[I[t + e]].push(I[t + ((e + 1) % 3)], I[t + ((e + 2) % 3)]);
+  const done = new Uint8Array(n), order = Array.from({ length: n }, (_, i) => i).sort((a, b) => Math.abs(A[a]) - Math.abs(A[b]));
+  for (const s of order) { if (done[s]) continue; done[s] = 1; let q = [s]; while (q.length) { const m = []; for (const a of q) for (const b of next[a]) if (!done[b]) { done[b] = 1; const d = A[b] - A[a]; A[b] -= Math.round(d); m.push(b); } q = m; } }
+  return { A, D, U };
+}
+/** A sleeve's cloth as one sheet: `round` cm of radius, so the surface never jumps between cap and tube. */
+const rolled = ({ A, D }, round) => { const out = new Float32Array(2 * A.length); for (let i = 0; i < A.length; i++) { out[2 * i] = A[i] * Math.PI * 2 * round; out[2 * i + 1] = -D[i]; } return out; };
+
+/**
+ * Where the cloth is gathered, for its fine folds: per point, how far it is round the piece, how far down
+ * from the seam (cm), and how strong the folds are there. recipe.gather: { top, end: cm the folds run from the
+ * upper seam and up from the lower one; k: how strong; all: how much of it lies over the whole piece }.
+ */
+function gathered(kind, { positions: P }, { top = 0, end = 0, k = 1, all = 0 }, kit, { A, D, U }) {
+  const n = P.length / 3, out = new Float32Array(3 * n), arm = kind === "sleeve"; if (!top && !end && !all) return out;
+  const near = (cm, len) => (len > 0 ? Math.max(0, 1 - Math.max(0, cm) / len) ** 1.25 : 0);
+  for (let i = 0; i < n; i++) {
+    const a = A[i] * Math.PI * 2, d = arm ? D[i] - (kit.capAt ? kit.capAt(Math.atan2(Math.cos(a), Math.sin(a))) : kit.t0) : (kit.topAt ? kit.topAt(Math.atan2(Math.sin(a), Math.cos(a))) : kit.top) + D[i];
+    out[3 * i] = A[i] * (arm ? 42 : 126); out[3 * i + 1] = D[i]; out[3 * i + 2] = d < -0.5 ? 0 : k * Math.min(1, Math.max(all, near(d, top), near(U[i], end)));
+  }
+  return out;
+}
+
+/** The print's own direction: { round: s } a circle skirt cut as s of a full circle, { straight: r } level round the body. */
+function grained({ positions: P }, { round = 0, waist = 107.5, r0 = 11.5, straight = 0 }, { A }) {
+  const n = P.length / 3, out = new Float32Array(2 * n);
+  for (let i = 0; i < n; i++) {
+    const x = P[3 * i], y = P[3 * i + 1], z = P[3 * i + 2] + 0.8, a = A[i] * Math.PI * 2;
+    if (!round) { out[2 * i] = a * straight; out[2 * i + 1] = y; continue; }
+    const rho = r0 / round + Math.hypot(Math.max(0, Math.hypot(x, z) - r0), waist - y); out[2 * i] = rho * Math.sin(a * round); out[2 * i + 1] = -rho * Math.cos(a * round);
+  }
+  return out;
 }
 
 /** Everything the recipe adds to a (shaped) piece: { art, pieces, coords }. */
@@ -86,7 +191,9 @@ export function trimMaterial(m, THREE) {
   if (m.sheen) { mat.sheen = m.sheen; mat.sheenRoughness = 0.4; mat.sheenColor.copy(color).lerp(new THREE.Color("#ffffff"), 0.4); }
   if (m.coat) { mat.clearcoat = m.coat; mat.clearcoatRoughness = 0.2; }
   if (m.alpha) { mat.transparent = true; mat.opacity = m.alpha; }
-  if (m.lace) { const t = new THREE.CanvasTexture(laceCanvas("#ffffff", m)); t.wrapS = THREE.RepeatWrapping; t.anisotropy = 4; mat.alphaMap = t; mat.alphaTest = 0.36; mat.roughness = 0.85; }
+  if (m.lace) { // soft-edged thread with its own relief: drawn after the cloth, back first
+    const c = laceCanvas("#ffffff", m), t = new THREE.CanvasTexture(c), b = new THREE.CanvasTexture(c); for (const q of [t, b]) { q.wrapS = THREE.RepeatWrapping; q.anisotropy = 8; } t.colorSpace = THREE.SRGBColorSpace;
+    mat.map = t; mat.bumpMap = b; mat.bumpScale = 1.6; mat.transparent = true; mat.alphaTest = 0.12; mat.roughness = 0.8; mat.sheen = 0.3; mat.sheenRoughness = 0.6; mat.color.multiplyScalar(1.3); mat.forceSinglePass = false; }
   mat.shadowSide = THREE.DoubleSide; mats.set(key, mat); return mat;
 }
 
