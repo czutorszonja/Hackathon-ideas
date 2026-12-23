@@ -25,11 +25,9 @@ test("the mannequin's back: furthest out at the shoulder blades, one calm line d
     for (let y = p.waistY; y <= p.shoulderY; y += 0.5) if (back(y) > far) { far = back(y); yFar = y; }
     assert.ok(yFar > p.bustY + 2 && yFar < p.shoulderY - 2, `${say(body)}: the back is furthest out at y ${yFar.toFixed(1)} (bust ${p.bustY.toFixed(1)}, shoulder ${p.shoulderY.toFixed(1)})`);
     assert.ok(far - back(p.waistY) > 0.6, `${say(body)}: the small of the back lies ${(far - back(p.waistY)).toFixed(2)} cm in from the blades`);
-    // (the body's shape is a real one's now, body-sections.js: its back is gently round over the blades,
-    // 0.48 cm over 10 cm; a bust behind stood out more than twice that)
     // it only ever falls in from the blades to the waist, and nothing swells out at the bust
     for (let y = p.waistY; y < yFar - 0.5; y += 0.5) assert.ok(back(y + 0.5) > back(y) - 0.02, `${say(body)}: the back comes in again at y ${(y + 0.5).toFixed(1)}`);
-    assert.ok(Math.abs(swell(back, p.bustY)) < 0.6, `${say(body)}: the back swells ${swell(back, p.bustY).toFixed(2)} cm at bust height`);
+    assert.ok(Math.abs(swell(back, p.bustY)) < 0.25, `${say(body)}: the back swells ${swell(back, p.bustY).toFixed(2)} cm at bust height`);
     // the bust is there, in front
     assert.ok(swell(front, p.bustY) > 0.7, // (0.86 on the real body)
       `${say(body)}: the bust stands out ${swell(front, p.bustY).toFixed(2)} cm in front`);

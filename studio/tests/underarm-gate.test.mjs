@@ -59,13 +59,13 @@ const underarm = (deg) => {
 test("editorial pose (9 degrees): the bodice under the hanging arm follows the joined surface, not the trunk alone (no side-line kink)", () => {
   const r = underarm(9);
   assert.ok(r.n > 40, `vertices under the arm (${r.n})`);
-  assert.ok(r.onField > 1.2 * r.onTrunk, `on the joined field ${r.onField} vs on the trunk alone ${r.onTrunk}`);
+  assert.ok(r.onField > 1.5 * r.onTrunk, `on the joined field ${r.onField} vs on the trunk alone ${r.onTrunk}`);
 });
 
 test("stage A-pose (30 degrees): the bodice under the arm still keeps to the trunk (round 1's flap and gash fix)", () => {
   const r = underarm(30);
   assert.ok(r.n > 40, `vertices under the arm (${r.n})`);
-  assert.ok(r.onTrunk > 1.2 * r.onField, `on the trunk alone ${r.onTrunk} vs on the joined field ${r.onField}`);
+  assert.ok(r.onTrunk > 1.3 * r.onField, `on the trunk alone ${r.onTrunk} vs on the joined field ${r.onField}`);
 });
 
 test("the bare figure's shoulder: the trunk lies just under the shoulder field where the arm lies on it (no coincident skins)", () => {

@@ -46,7 +46,7 @@ server. The Blender scripts are an offline tool only, in `scripts/drape-library/
 5. Every visible line must help someone choose, act, understand a result or recover. Say a
    benefit where it applies ("Same piece, second face." on a reverse); never repeat an
    explanation.
-6. Show the puzzle. A join is a concealed zip: smooth on the outside, always a fine seam; pieces come apart on
+6. Show the puzzle. A join is never hidden: the zip tape is always drawn, pieces come apart on
    request, and a change of shape is a piece coming off and another going on (section 10).
 7. Check the real screenshots at 390×844 and 1440×900 before calling a screen done.
 
@@ -421,17 +421,16 @@ the pieces and the quick swatches are the capsule's.
 
 The puzzle is the brand. Every picture and every screen lets the visitor see how the pieces join.
 
-1. **One fine, flush seam at every join.** Every zip is concealed: nothing stands off the cloth,
-   hangs from it or shines (the founder, 23 December 2026: smooth in all of the garments). Sleeves zip on at the cap (10 cm below
+1. **A thin tonal zip tape at every join, never hidden.** Sleeves zip on at the cap (10 cm below
    the shoulder point), a length 36 cm below the waist on the mini, legs 6 cm below the crotch on
-   the shorts. The seam is 0.3 cm wide in the face colour, about 2 L* darker on Pearl and Camel
-   and lighter on Ink, set slightly into the cloth, with no teeth and no pull on the outside. It
-   reads as a fine seam, never a stripe and never a light line round the body. Turned edges and
-   waist tabs lie flat too (`studio/tests/joins-flush.test.mjs`). The waist lap where a top meets a
+   the shorts. The tape is 0.6 cm wide in the face colour, about 6 L* darker on Pearl and Camel
+   and lighter on Ink, with fine teeth by relief only (no metal shine), and a small flat
+   self-covered pull at the underarm, the left side seam and the inside leg. It reads as a fine
+   seam, never a stripe and never a light line round the body. The waist lap where a top meets a
    lower shows as a faint stitch line (snaps, not a zip). "Show joins" lights the joins.
 2. **Pieces apart.** The exploded view (`#pieces-apart` beside Show joins on the stage; one hero
    still; one still on every look page): sleeves move 6 cm out along the arm, lengths and legs
-   8 cm down, the top 4 cm up off the waistband, in 0.6 s, with the seams lit and a label per
+   8 cm down, the top 4 cm up off the waistband, in 0.6 s, with the zip tapes lit and a label per
    piece ("Wide legs · Ink"). Tap again to close; it restores exactly.
 3. **Attach and swap moments.** Attach slides a piece in 10 cm along its join with one highlight
    round the zip (0.5 s); Remove is the reverse; Swap is remove then attach. A change of shape is

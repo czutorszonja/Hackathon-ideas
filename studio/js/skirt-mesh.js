@@ -290,20 +290,6 @@ export function makeSkirtGeometry(garmentShape = {}, bodyFit = {}) {
       for (let q = 0; q < xz.length; q++) xz[q] *= k;
     }
     for (let j = 0; j <= cols; j++) xz[2 * j + 1] += cz;
-    // At the waist the ring takes the body's own outline (a real waist is flatter behind than an
-    // ellipse), let out evenly to the ring's length, and eases into the skirt's shape by the hip.
-    if (radiusAt && i < rowsTop) {
-      const w = 1 - smooth01(i / rowsTop);
-      const on = new Float64Array(xz.length);
-      const lay = (off) => {
-        for (let j = 0; j <= cols; j++) { const th = Math.atan2(xz[2 * j + 1], xz[2 * j]); const q = radiusAt(r.y, th) + off; on[2 * j] = q * Math.cos(th); on[2 * j + 1] = q * Math.sin(th); }
-        return ringPerim(on);
-      };
-      let lo = -4; let hi = 12;
-      for (let it = 0; it < 24; it++) { const mid = (lo + hi) / 2; if (lay(mid) < r.circ) lo = mid; else hi = mid; }
-      lay((lo + hi) / 2);
-      for (let q = 0; q < xz.length; q++) xz[q] = lerp(xz[q], on[q], w);
-    }
     foldDepth[i] = d;
 
     // Keep the cloth outside the body.
