@@ -1864,6 +1864,8 @@ export function createPreview(container, opts = {}) {
   /** A marketplace design's artwork and trims (decor.js), as children of its cloth. */
   function dress(om, recipe) {
     let d; try { d = dressing(om.module, recipe, THREE); } catch (e) { console.warn(`Decoration skipped on ${recipe.id}:`, e); return; }
+    // (a design may finish its cloth by hand: the cloth swings from there)
+    if (om.prep) om.prep = prepareMotion(om.mesh);
     const decor = om.decor = { recipe, art: d.art, meshes: [], clothMat: null, tex: null, on: true };
     if (d.art) {
       decor.tex = artTexture(d.art, THREE, maxAniso());
@@ -1916,7 +1918,7 @@ export function createPreview(container, opts = {}) {
         const worn = reuse.find((om) => om.uid === uid && om.cut === key && om.module.again && om.module.above === (tops.get(recipe.id) || null));
         mod = worn ? worn.module.again(mod) : shaped(mod, recipe, THREE, tops.get(recipe.id) || null); if (mod.topAt) tops.set(recipe.id, mod.topAt);
       }
-      made.push({ mod, uid, explicit, key, cut: key, recipe });
+      made.push({ mod, uid, explicit, key: mod.made ? `${key}#${mod.made}` : key, cut: key, recipe });
     }
     // a decorated top goes over the skirt or trousers, and a decorated waist goes under the top
     const over = made.find((m) => m.mod.kind === 'bodice');

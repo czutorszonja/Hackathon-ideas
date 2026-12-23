@@ -270,13 +270,15 @@ export class Kit {
   net(rows, mat, { out = null, wrap = false, uv = null, gather = null } = {}) {
     const b = this.bucket(mat), start = b.pos.length / 3, R = rows.length, C = rows[0].length;
     const get = (i, j) => rows[clamp(i, 0, R - 1)][wrap ? (j + C) % C : clamp(j, 0, C - 1)];
-    const N = []; let flip = 0;
+    const N = [], tip = []; let flip = 0;
     for (let i = 0; i < R; i++) for (let j = 0; j < C; j++) {
       let n = cross(sub(get(i, j + 1), get(i, j - 1)), sub(get(i + 1, j), get(i - 1, j)));
-      n = hypot(...n) < 1e-9 ? (Array.isArray(out) && !Array.isArray(out[0]) ? out : [0, 0, 1]) : unit(n);
-      const o = !out ? null : Array.isArray(out[0]) ? (Array.isArray(out[0][0]) ? out[i][j] : out[j]) : out; if (o) flip += dot(n, o); N.push(n);
+      const o = !out ? null : Array.isArray(out[0]) ? (Array.isArray(out[0][0]) ? out[i][j] : out[j]) : out;
+      // (at the tip of a dome the points fall together: it faces outwards)
+      if (hypot(...n) < 1e-9) { N.push([0, 0, 0]); tip.push([i * C + j, unit(o && hypot(...o) > 1e-9 ? o : [0, 0, 1])]); continue; }
+      n = unit(n); if (o) flip += dot(n, o); N.push(n);
     }
-    const s = flip < 0 ? -1 : 1, W = wrap ? C + 1 : C;
+    const s = flip < 0 ? -1 : 1, W = wrap ? C + 1 : C; for (const [k, o] of tip) N[k] = o.map((v) => s * v);
     for (let i = 0; i < R; i++) for (let jj = 0; jj < W; jj++) { const j = jj % C, p = rows[i][j], n = N[i * C + j]; b.pos.push(...p); b.nrm.push(s * n[0], s * n[1], s * n[2]); b.uv.push(...(uv ? uv(i, jj) : [jj * 0.5, i * 0.5])); b.side.push(this.frames[this.arm].side); b.gat.push(...(gather ? gather(i, jj) : [0, 0, 0])); }
     for (let i = 0; i < R - 1; i++) for (let j = 0; j < W - 1; j++) { const a = start + i * W + j, c = a + 1, d = a + W, e = d + 1; if (s < 0) b.idx.push(a, d, c, c, d, e); else b.idx.push(a, c, d, c, e, d); }
     return this;

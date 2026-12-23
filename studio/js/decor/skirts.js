@@ -107,16 +107,10 @@ function worn(moves) {
   const run = (p, kit) => moves.reduce((q, f) => f(q, kit), p);
   return [(p, kit) => {
     if (kit.part !== "skirt-length") return run(p, kit);
-    const m = once(kit, "worn", () => ({ calls: 0, first: (4 * kit.surface.P.length) / 3, flare: looped(blur(Array.from({ length: 48 }, (_, i) => { const [u, l] = [0.3, 2.3].map((d) => kit.around(i * 7.5, kit.top - d)), r = (q) => hypot(q.p[0], q.p[2] + 0.8); return u && l ? (r(l) - r(u)) / 2 : 0.2; }), 2)) }));
-    if (++m.calls === m.first + 1) sways(kit); const q = run(p, kit); if (p[1] < kit.top - 0.04) return q;
+    const m = once(kit, "worn", () => ({ flare: looped(blur(Array.from({ length: 48 }, (_, i) => { const [u, l] = [0.3, 2.3].map((d) => kit.around(i * 7.5, kit.top - d)), r = (q) => hypot(q.p[0], q.p[2] + 0.8); return u && l ? (r(l) - r(u)) / 2 : 0.2; }), 2)) }));
+    const q = run(p, kit); if (p[1] < kit.top - 0.04) return q;
     const r = hypot(p[0], p[2] + 0.8) || 1, f = 1 + m.flare(atan2(p[0], p[2] + 0.8)) / r, up = vec.unit(vec.sub(q, run([p[0] * f, p[1] - 1, (p[2] + 0.8) * f - 0.8], kit))); return vec.add(vec.add(q, up, 0.45), [0, 1, 0], -0.45);
   }];
-}
-/** The points the kit adds between the cut's own points sway with them, and all keep the light they were given at rest. */
-function sways({ mod: { mesh } }) {
-  const { tris, indices: I, positions: P } = mesh, n = P.length / 3; if (!Array.isArray(tris) || !tris.length) return;
-  const pairs = new Set(); for (let t = 0; t < I.length; t += 3) for (let e = 0; e < 3; e++) { const a = I[t + e], b = I[t + ((e + 1) % 3)]; pairs.add(a < b ? a * n + b : b * n + a); }
-  tris.splice(0, tris.length, { ...tris[0], start: 0, count: n + pairs.size, i0: 0, i1: 0 });
 }
 /** Where the visible skirt begins, by angle: the hem line of the top worn over it, as one smooth curve. */
 function rim(k) {

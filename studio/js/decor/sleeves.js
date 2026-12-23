@@ -212,7 +212,7 @@ function mover(form, join) {
 }
 /** The seam down the outside of the sleeve, where its two halves meet: a fine felled ridge of the same cloth. */
 function felled(k) {
-  const { Q, P, N } = skin(k), at = new Map(), path = []; for (let i = 0; i < P.length / 3; i++) { if (Q[3 * i + 2] < 0 || abs(near(Q[3 * i + 1] - PI / 2)) > 0.8 || Q[3 * i] > space(k).L - 1) continue; const key = [0, 1, 2].map((c) => round(P[3 * i + c] * 40)).join(), j = at.get(key); if (j === undefined) at.set(key, i); else if (j >= 0) { at.set(key, -1); path.push({ s: Q[3 * i], r: Q[3 * i + 2], p: [P[3 * i], P[3 * i + 1], P[3 * i + 2]], n: vec.unit([0, 1, 2].map((c) => N[3 * i + c] + N[3 * j + c])) }); } }
+  const { Q, P, N } = skin(k), at = new Map(), path = []; for (let i = 0; i < P.length / 3; i++) { if (Q[3 * i + 2] < 0 || abs(near(Q[3 * i + 1] - PI / 2)) > 0.05 || Q[3 * i] > space(k).L - 1) continue; const key = [0, 1, 2].map((c) => round(P[3 * i + c] * 40)).join(), j = at.get(key); if (j === undefined) at.set(key, i); else if (j >= 0) { at.set(key, -1); path.push({ s: Q[3 * i], r: Q[3 * i + 2], p: [P[3 * i], P[3 * i + 1], P[3 * i + 2]], n: vec.unit([0, 1, 2].map((c) => N[3 * i + c] + N[3 * j + c])) }); } }
   path.sort((a, b) => a.s - b.s); const q = path.filter((v, i) => !i || v.s - path[i - 1].s > 0.02); if (q.length > 8) k.cord(q, 0.09, "cloth", { lift: 0.04, sides: 6 });
 }
 /** A pearl. */

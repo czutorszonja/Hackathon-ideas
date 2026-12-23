@@ -39,7 +39,7 @@ function topOf(kit) {
 /** The piece's mesh with the recipe's fullness in it (a copy; the built mesh is never changed). */
 export function shaped(mod, recipe, THREE, above = null) {
   const moves = (recipe && (typeof recipe.shape === "function" ? recipe.shape(mod.kind) : recipe.shape)) || [];
-  const plain = moves.length ? sewn(mod.mesh) : mod.mesh; let src = plain; const kit = new Kit({ mod, positions: src.positions, normals: src.normals, THREE, cloth: null });
+  const plain = moves.length ? sewn(mod.mesh, mod.kind === "sleeve") : mod.mesh; let src = plain; const kit = new Kit({ mod, positions: src.positions, normals: src.normals, THREE, cloth: null });
   if (mod.kind === "sleeve") kit.capAt = capOf(kit); else if (/-base$/.test(mod.kind)) kit.topAt = topOf(kit); else if (above) kit.topAt = above;
   const go = (p) => moves.reduce((q, f) => f(q, kit), p), e = 0.05;
   const move = (pos, nrm) => {
@@ -52,7 +52,7 @@ export function shaped(mod, recipe, THREE, above = null) {
     return { positions: P, normals: nrm ? N : undefined };
   };
   // (the shade is worked out on the cloth as built, then the cloth is made finer for the folds)
-  if (moves.length) { src = { ...plain, aoShade: foldShade({ ...plain, ...move(plain.positions, plain.normals) }, plain.aoShade, recipe.deep ?? 1) }; if (recipe.fine !== false) src = finer(src); }
+  if (moves.length) { src = { ...plain, field: fieldOf(plain), aoShade: foldShade({ ...plain, ...move(plain.positions, plain.normals) }, plain.aoShade, recipe.deep ?? 1, mod.kind === "sleeve") }; if (recipe.fine !== false) src = finer(src); }
   const lower = !/-base$|^bodice$|^sleeve$/.test(mod.kind), under = moves.length && above && lower ? edgeOf(src, 1) : null;
   const trimsOf = (m) => Object.fromEntries(Object.entries(m.trims || {}).map(([k, t]) => [k, t && t.positions ? { ...t, ...move(t.positions, t.normals) } : t]));
   const mesh = { ...src, ...(moves.length ? move(src.positions, src.normals) : {}) };
@@ -62,7 +62,8 @@ export function shaped(mod, recipe, THREE, above = null) {
   if (moves.length && above && lower && above.rim) carryOn(mesh, above.rim);
   if (kit.topAt && /-base$/.test(mod.kind) && moves.length) { const P = mesh.positions, N = mesh.normals, S = mesh.aoShade; kit.topAt.rim = edgeOf(src, -1).map((i) => [P[3 * i], P[3 * i + 1], P[3 * i + 2], N[3 * i], N[3 * i + 1], N[3 * i + 2], S ? S[i] : 1]); }
   // (again: the same cloth once more, for an outfit in which only another piece changed; a copy, since the stage moves its points)
-  const done = (m) => ({ ...m, mesh: { ...mesh, positions: Float32Array.from(mesh.positions), normals: Float32Array.from(mesh.normals) }, trims: trimsOf(m), topAt: kit.topAt, above, again: done }); return done(mod);
+  if (moves.length) faced(mesh); const made = ++shapes;
+  const done = (m) => ({ ...m, made, mesh: { ...mesh, positions: Float32Array.from(mesh.positions), normals: Float32Array.from(mesh.normals) }, trims: trimsOf(m), topAt: kit.topAt, above, again: done }); return done(mod);
 }
 
 /** A skirt's or trousers' upper edge as worn under a top: whatever stands out through the top's cloth is drawn in beneath it. */
@@ -99,8 +100,23 @@ function carryOn({ positions: P, normals: N, aoShade: S }, rim, len = 9, near = 
   }
 }
 
+let shapes = 0; // (each shaped cloth's own number: the stage keeps a piece only while it is the same cloth)
+/** Which part of the body every point swings with (as prepareMotion names them), so the points `finer` adds swing too. */
+function fieldOf(mesh) {
+  const field = new Uint8Array(mesh.positions.length / 3), code = { skirt: 1, legR: 2, legL: 3, armR: 4, armL: 5, flap: 6 };
+  for (const g of mesh.grids || []) field.fill(code[g.field] || 0, g.start, g.start + g.rows * (g.cols + 1)); for (const r of mesh.tris || []) field.fill(code[r.field] || 0, r.start, r.start + r.count);
+  return field;
+}
+/** Every triangle's outer side is the side its points face (a sliver turned over by the shaping would show the reverse). */
+function faced({ positions: P, normals: N, indices: I }) {
+  for (let t = 0; t < I.length; t += 3) {
+    const a = 3 * I[t], b = 3 * I[t + 1], c = 3 * I[t + 2], x = P[b] - P[a], y = P[b + 1] - P[a + 1], z = P[b + 2] - P[a + 2], u = P[c] - P[a], v = P[c + 1] - P[a + 1], w = P[c + 2] - P[a + 2];
+    if ((y * w - z * v) * (N[a] + N[b] + N[c]) + (z * u - x * w) * (N[a + 1] + N[b + 1] + N[c + 1]) + (x * v - y * u) * (N[a + 2] + N[b + 2] + N[c + 2]) < 0) { const q = I[t + 1]; I[t + 1] = I[t + 2]; I[t + 2] = q; }
+  }
+}
+
 /** The shade in the folds: where the cloth lies further in than the cloth a few centimetres round it. */
-function foldShade({ positions: P, normals: N, indices: I }, was, deep) {
+function foldShade({ positions: P, normals: N, indices: I }, was, deep, sleeve) {
   const n = P.length / 3, sum = new Float32Array(3 * n), count = new Uint16Array(n), out = new Float32Array(n); let Q = Float32Array.from(P);
   const id = new Map(), w = new Int32Array(n); for (let i = 0; i < n; i++) { const k = cube(Math.round(P[3 * i] * 50), Math.round(P[3 * i + 1] * 50), Math.round(P[3 * i + 2] * 50)); if (!id.has(k)) id.set(k, i); w[i] = id.get(k); }
   // (every neighbour counts once; a point on an open edge is smoothed along that edge only, so the edge is never drawn inwards)
@@ -113,12 +129,14 @@ function foldShade({ positions: P, normals: N, indices: I }, was, deep) {
     for (let e = 0; e < A.length; e++) { const a = A[e], b = B[e]; if (only[e] || !open[a]) { sum[3 * a] += Q[3 * b]; sum[3 * a + 1] += Q[3 * b + 1]; sum[3 * a + 2] += Q[3 * b + 2]; count[a]++; } if (only[e] || !open[b]) { sum[3 * b] += Q[3 * a]; sum[3 * b + 1] += Q[3 * a + 1]; sum[3 * b + 2] += Q[3 * a + 2]; count[b]++; } }
     for (let i = 0; i < n; i++) if (count[i]) for (let c = 0; c < 3; c++) Q[3 * i + c] = 0.4 * Q[3 * i + c] + (0.6 * sum[3 * i + c]) / count[i];
   }
-  for (let i = 0; i < n; i++) { const v = 3 * w[i], d = (Q[v] - P[v]) * N[3 * i] + (Q[v + 1] - P[v + 1]) * N[3 * i + 1] + (Q[v + 2] - P[v + 2]) * N[3 * i + 2]; out[i] = (was ? was[i] : 1) * (1 - 0.6 * deep * Math.max(0, Math.min(1, (d - 0.03) / 0.9)) ** 0.8); }
+  // (right at the armhole a sleeve lies flat: no fold is shaded there)
+  const hop = new Float32Array(n).fill(sleeve ? 5 : 9); if (sleeve) { for (let i = 0; i < n; i++) if (open[i] && P[3 * i + 1] > 120) hop[i] = 0; for (let k = 0; k < 5; k++) for (let e = 0; e < A.length; e++) { const a = A[e], b = B[e]; if (hop[a] > hop[b] + 1) hop[a] = hop[b] + 1; if (hop[b] > hop[a] + 1) hop[b] = hop[a] + 1; } }
+  for (let i = 0; i < n; i++) { const v = 3 * w[i], d = (Q[v] - P[v]) * N[3 * i] + (Q[v + 1] - P[v + 1]) * N[3 * i + 1] + (Q[v + 2] - P[v + 2]) * N[3 * i + 2]; out[i] = (was ? was[i] : 1) * (1 - 0.6 * deep * Math.min(1, hop[w[i]] / 5) * Math.max(0, Math.min(1, (d - 0.03) / 0.9)) ** 0.8); }
   return out;
 }
 
 /** Panels that meet share their edge exactly: one place and one direction for every point within half a millimetre. */
-function sewn(mesh) {
+function sewn(mesh, arm = false) {
   const P = Float32Array.from(mesh.positions), N = Float32Array.from(mesh.normals), n = P.length / 3, S = 0.05, cells = new Map(), sets = [];
   for (let i = 0; i < n; i++) {
     // (cubes of twice the reach: the points near enough lie in at most two of them each way)
@@ -133,11 +151,12 @@ function sewn(mesh) {
   const near = new Map(), par = Int32Array.from({ length: sets.length }, (_, i) => i), root = (i) => { while (par[i] !== i) i = par[i] = par[par[i]]; return i; };
   for (const [k, c] of use) { const a = Math.floor(k / n), b = k % n; if (c === 1) { near.set(a, (near.get(a) || new Set()).add(b)); near.set(b, (near.get(b) || new Set()).add(a)); } }
   const rim = [...near.keys()], p = (k) => sets[k][0], gap = (a, b) => Math.hypot(P[3 * p(a)] - P[3 * p(b)], P[3 * p(a) + 1] - P[3 * p(b) + 1], P[3 * p(a) + 2] - P[3 * p(b) + 2]), facing = (a, b) => N[3 * p(a)] * N[3 * p(b)] + N[3 * p(a) + 1] * N[3 * p(b) + 1] + N[3 * p(a) + 2] * N[3 * p(b) + 2];
-  const apart = (a, b) => { const seen = new Set([a]); let q = [a]; for (let d = 0; d < 4; d++) { const m = []; for (const x of q) for (const y of near.get(x) || []) if (!seen.has(y)) { seen.add(y); m.push(y); } q = m; } return !seen.has(b); };
-  const best = new Map(); for (const a of rim) { let w = null, l = 0.7; for (const b of rim) { if (a === b || Math.abs(P[3 * p(a) + 1] - P[3 * p(b) + 1]) > l) continue; const d = gap(a, b); if (d < l && facing(a, b) > 0.5 && apart(a, b)) { l = d; w = b; } } if (w !== null) best.set(a, w); }
+  // (points a few steps apart along one edge are neighbours, not two sides of a gap; on a sleeve they are two sides when the way round is far longer than the gap: the tip of the opening over the shoulder)
+  const apart = (a, b) => { const seen = new Map([[a, 0]]); let q = [a]; for (let d = 0; d < 4; d++) { const m = []; for (const x of q) for (const y of near.get(x) || []) if (!seen.has(y)) { seen.set(y, seen.get(x) + gap(x, y)); m.push(y); } q = m; } return !seen.has(b) || (arm && seen.get(b) > 3 * gap(a, b)); };
+  const wide = arm ? 0.9 : 0.7, best = new Map(); for (const a of rim) { let w = null, l = wide; for (const b of rim) { if (a === b || Math.abs(P[3 * p(a) + 1] - P[3 * p(b) + 1]) > l) continue; const d = gap(a, b); if (d < l && facing(a, b) > 0.5 && apart(a, b)) { l = d; w = b; } } if (w !== null) best.set(a, w); }
   // (nearest pairs first, and never a chain: a run of points along the edge must not fall into one)
   const kin = new Map(), group = (r) => kin.get(r) || [r];
-  for (const [a, b] of [...best].sort((u, v) => gap(...u) - gap(...v))) { const s = root(a), t = root(b); if (s === t || group(s).some((x) => group(t).some((y) => gap(x, y) > 0.7 || (near.get(x) && near.get(x).has(y))))) continue; par[s] = t; kin.set(t, [...group(s), ...group(t)]); }
+  for (const [a, b] of [...best].sort((u, v) => gap(...u) - gap(...v))) { const s = root(a), t = root(b); if (s === t || group(s).some((x) => group(t).some((y) => gap(x, y) > wide || (near.get(x) && near.get(x).has(y))))) continue; par[s] = t; kin.set(t, [...group(s), ...group(t)]); }
   const closed = new Map(); for (const a of best.keys()) { const k = root(a); if (!closed.has(k)) closed.set(k, new Set()); closed.get(k).add(a); closed.get(k).add(best.get(a)); }
   for (const g of closed.values()) { const all = [...g], q = [0, 0, 0], u = [0, 0, 0]; if (all.length > 4) continue; for (const k of all) for (let o = 0; o < 3; o++) { q[o] += P[3 * p(k) + o] / all.length; u[o] += N[3 * p(k) + o]; } const w = vec.unit(u); for (const k of all) for (const i of sets[k]) for (let o = 0; o < 3; o++) { P[3 * i + o] = q[o]; N[3 * i + o] = w[o]; } }
   return { ...mesh, positions: P, normals: N };
@@ -151,7 +170,7 @@ function finer(mesh) {
   const m = n + pairs.length, out = { ...mesh, indices: J, vertexCount: m };
   for (const [key, was] of Object.entries(mesh)) {
     if (!ArrayBuffer.isView(was) || key === "indices" || was.length % n || !was.length) continue; const w = was.length / n, A = new was.constructor(w * m); A.set(was);
-    pairs.forEach(([a, b], i) => { for (let c = 0; c < w; c++) A[w * (n + i) + c] = was instanceof Float32Array ? (was[w * a + c] + was[w * b + c]) / 2 : Math.min(was[w * a + c], was[w * b + c]); }); out[key] = A;
+    pairs.forEach(([a, b], i) => { for (let c = 0; c < w; c++) A[w * (n + i) + c] = was instanceof Float32Array ? (was[w * a + c] + was[w * b + c]) / 2 : key === "field" ? was[a] || was[b] : Math.min(was[w * a + c], was[w * b + c]); }); out[key] = A;
   }
   pairs.forEach(([a, b], i) => {
     const o = 3 * (n + i), q = vec.unit([out.normals[o], out.normals[o + 1], out.normals[o + 2]]); out.normals.set(q, o);

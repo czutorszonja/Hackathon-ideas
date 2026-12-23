@@ -7238,6 +7238,7 @@ export function prepareMotion(mesh) {
     const c = code[r.field] || 0;
     for (let i = 0; i < r.count; i++) field[r.start + i] = c;
   }
+  if (mesh.field) field.set(mesh.field); // (a decorated piece names every point's field itself)
   const rest = new Float32Array(mesh.positions);
   const restN = new Float32Array(mesh.normals);
   const r = new Float32Array(n); const th = new Float32Array(n);
@@ -7322,6 +7323,8 @@ export function applyOutfitMotion(mesh, prep, t, { amplitude = 1, mode = 'sway' 
     }
     pos[o] = x; pos[o + 1] = y; pos[o + 2] = z;
   }
+  // (a decorated piece keeps the light of its folds: they swing with it)
+  if (mesh.field) return true;
   for (const g of mesh.grids) if (g.motion) gridNormals(pos, mesh.normals, g.start, g.rows, g.cols, g.sign, g.gaps);
   // (C2A) closed seams stay welded while the piece moves
   if (mesh.weld) weldPairs(mesh.normals, mesh.weld);
