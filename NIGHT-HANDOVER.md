@@ -1,4 +1,4 @@
-# Night handover (23 December, 04:15)
+# Night handover (23 December, 04:30)
 
 For the session that starts at 4:55. The session before you stops at 4:45. If a commit that is not yours arrives on one of these branches while you work, stop and leave the rest to that session.
 
@@ -16,13 +16,13 @@ The night's work is done. What is left is small (list below), then the morning r
 | Branch | What it is | State |
 |---|---|---|
 | `main` = ca9260e | live | Mannequin, fit, smooth joins, homepage, Pieces apart for marketplace outfits. 963 tests, 0 failures. Judges' check passes on the live site. |
-| `feat/one-studio` = 412a3b1 | live + two small fixes, no decoration | Better first suggestion in the chat, and the Pieces apart tag uses the same name as the list. **All tests not yet run on it alone.** |
+| `feat/one-studio` = 206df10 | live + three small fixes, no decoration | Better first suggestion in the chat; the Pieces apart tag uses the same name as the list; a skirt's edge under a long top is smooth when the pieces come apart. **All tests not yet run on it alone.** |
 | `wip/decor` | the decoration, with the night tools | Do not publish this one. |
 | `ready/decoration` | the decoration, ready to publish: no night tools, no AI pictures | Publish this one if the user says yes: `git push origin ready/decoration:main` (a fast-forward). Test result: see the end of this file. |
 
 ## What was done and checked
 1. All 59 marketplace designs have their finish: prints, embroidery, lace, braid, velvet, satin, denim. The marketplace photographs are of these garments.
-2. Checked by eye: every design front and back beside its AI picture; 28 mixed outfits front and back; recoloured; turned over; Pieces apart; phone page; the chat without a key from suggestion to partner shop.
+2. Checked by eye: every design front and back beside its AI picture; 30 mixed outfits front and back; recoloured; turned over; Pieces apart; phone page; the chat without a key from suggestion to partner shop.
 3. Comparison boards: `scripts/night/morning/` (compare-16, compare-all-1, compare-all-2). The user has been sent an earlier set, before the satin shine.
 
 ## Still only fair
@@ -42,4 +42,5 @@ Short: the boards, what is done, what is only fair, and one question: put the de
 - The other scripts here hold paths of the old session: change them. Use at most two browser pages at once.
 
 ## Test result for `ready/decoration`
-Running since 04:14 on 9a643d4.
+- 9a643d4: 969 tests, 968 pass, 0 fail, 1 skipped (04:26).
+- dc8cf3f (the same plus the smooth edge): running since 04:27; the 260 garment tests pass.
