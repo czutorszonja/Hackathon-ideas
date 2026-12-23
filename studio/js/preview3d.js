@@ -2459,13 +2459,16 @@ export function createPreview(container, opts = {}) {
    * their explode axis and go; the pieces attached slide 10 cm in to their place, each with one
    * zip highlight (0.5 s). Both: remove, then attach (1.2 s in all). Reduced motion: highlight only.
    */
+  // (a marketplace piece lies closer to the figure than the capsule's: sliding, it would show skin
+  // through the cloth, so it appears in its place)
+  const slides = (om) => !!(om.module && om.module.puzzle);
   function playMoves(ghosts, attachUids) {
     const reducedNow = prefersReduced();
     const att = outfitMeshes.filter((om) => attachUids.includes(om.uid));
     const swapDelay = ghosts.length && att.length ? 0.6 : 0;
     const tmp = new THREE.Vector3();
     for (const g of ghosts) {
-      const v = explodeVec(g, SLIDE_CM);
+      const v = slides(g) ? explodeVec(g, SLIDE_CM) : null;
       const finish = () => { setGlow(g, 0); disposeModuleMesh(g); };
       if (reducedNow || !v) {
         // highlight the piece where it was, then it goes
@@ -2477,7 +2480,7 @@ export function createPreview(container, opts = {}) {
       a.kind = 'move';
     }
     for (const om of att) {
-      const v = explodeVec(om, SLIDE_CM);
+      const v = slides(om) ? explodeVec(om, SLIDE_CM) : null;
       const target = apart ? (explodeVec(om) || ZERO.clone()) : ZERO.clone();
       if (reducedNow || !v) { pulse(om, swapDelay); continue; }
       // held out of sight until its turn (a swap shows the old piece leave first)
