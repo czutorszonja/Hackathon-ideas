@@ -7,10 +7,10 @@ only exception is the list under "Retired in this release" at the end.
 
 ## 1. SZUGAR web brand: the capsule
 
-**12 pieces. 47 garments.** Twelve reversible everyday pieces in matte wool crepe zip and snap
-into 47 garments. The line under the headline is the brand in one breath: "Everyday pieces that
-zip and snap together. Take off a length, zip on a new shape. Every piece turns inside out to a
-second colour." (`HEADLINE` and `LOOK_LINE` in `js/capsule.js`.)
+**Clothes you can take apart.** The basics are twelve reversible everyday pieces in matte wool
+crepe that zip and snap into 47 garments, and the marketplace's makers cut to the same fit. The
+brand in one breath: "Everyday pieces that zip and snap together. Take off a length, zip on a new
+shape. Every piece turns inside out to a second colour." (`LOOK_LINE` in `js/capsule.js`.)
 
 The demo shows the idea, not a full collection to sell: two tops, three pairs of sleeves, a skirt
 base with two lengths, and a shorts base with three pairs of legs, in four colours. The garments
@@ -236,7 +236,7 @@ them, so the cloth carries the colour.
 
 | Role | Tokens | Size (phone → desktop) | Weight | Line height | Tracking |
 |---|---|---|---|---|---|
-| Display (`h1`, `.t-display`: the home line "12 pieces. 47 garments.", a look's own page) | `--fs-display`, `--fw-display` | clamp(1.75rem, 4.5vw, 3rem) | 500 | 1.1 | -0.02em |
+| Display (`h1`, `.t-display`: the home line "Clothes you can take apart.", a look's own page) | `--fs-display`, `--fw-display` | clamp(1.75rem, 4.5vw, 3rem) | 500 | 1.1 | -0.02em |
 | Heading (`h2`, `.t-heading`: a view or panel title, the look name) | `--fs-heading`, `--fw-heading` | clamp(1.375rem, 2.6vw, 1.75rem) | 600 | 1.2 | -0.01em |
 | Subheading (`h3`, `h4`, `.t-sub`: a piece name, a card title, "Pieces in this look") | `--fs-sub`, `--fw-sub` | 1.125rem | 600 | 1.3 | 0 |
 | Body, controls, form fields | `--fs-body`, `--fw-body`, `--fw-control` | 1rem (16 px) | 400 (controls 500) | 1.5–1.55 | 0 |
@@ -272,20 +272,18 @@ them, so the cloth carries the colour.
   then Ask (`.ask-btn`). The current view is marked with an ink underline (`aria-current`).
 - Studio views are one document with hash views (`#home`, `#create`, `#how`); the collection is
   its own pages.
-- Home (`.home-hero`): the hero loop of nine stills on the stage field (`.home-figure`, from Tee +
-  mini through long sleeves, the midi, the reverse, pieces apart and the swap to wide legs, to the
-  Oxblood waistcoat), the headline "12 pieces. 47 garments.", the line under it and two actions,
-  **Try the sample** and **See all 47**. On a 390×844 phone the figure, the headline and "Try the
-  sample" are visible together without scrolling. Then the 47 garments as a six by eight chart
-  (`#garments`: the lowers across, the tops down, each inner cell a garment named by section 3,
-  tap a cell to see its pieces; the lone tops in Pearl and Camel, the lone lowers Ink and Camel by
-  turn, the inside cells one colour, and one line saying every garment also comes in its second
-  colour), the twelve pieces laid flat with their zip edges (`.flat`), five
-  How it works frames (`.home-how`) and one featured look (`.home-feature`, the Waistcoat
-  wide-leg jumpsuit) with "View collection".
+- Home: the opening is a paper doll on kraft pattern paper (`.paper-hero`) with the hero loop of nine
+  stills, the headline "Clothes you can take apart.", one line and the actions. On a 390×844 phone the
+  figure, the headline and "Try the sample" are visible together without scrolling. Each section after
+  it is a full page (`.spread`, `css/home-pages.css`) that fills the window under the header from edge
+  to edge on its own surface: oxblood cloth and brown (the story), the pixel workshop (the makers),
+  white cutting-room paper with two real cutting layouts (**What the agents do**), the grey of the
+  photographer's wall (the marketplace and the basics) and ink (How it works). Sizes are in `--u`, the
+  page's own unit: about 56 to a page's height.
 - How it works (`#how`): five frames, each a still with its seams visible: Zip on · Snap
   together · New shape · Turn it inside out · Grows with you (the waist-tab close-up with the
-  side-lacing close-up beside it). It ends on "Try the sample".
+  side-lacing close-up beside it), "Try the sample", then the twelve basics laid flat with their zip
+  edges (`#basics`, `.flat`).
 - Create (`.ws`): on desktop the figure sits left, sticky, at full height on its field
   (`.ws-stage`), with one 440 px column on the right; panels (Fit to me, Make this look, Find
   compatible pieces; `.ws-panel`) open over the column, so the figure stays in view. The garment

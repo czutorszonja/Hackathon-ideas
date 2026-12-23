@@ -40,7 +40,7 @@ export const ALIASES = Object.freeze({
 
 /** document.title per view or panel. */
 export const TITLES = Object.freeze({
-  home: "SZUGAR Studio · 12 pieces. 47 garments.",
+  home: "SZUGAR Studio · Clothes you can take apart",
   create: "Create a look · SZUGAR Studio",
   how: "How it works · SZUGAR Studio",
   chat: "Ask the studio · SZUGAR Studio",
@@ -178,7 +178,8 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
       if (viewChanged) window.scrollTo({ top: 0, behavior: "instant" });
       if (route.target) {
         const t = document.getElementById(route.target);
-        if (t) requestAnimationFrame(() => { if (window.UX) window.UX.reveal(t, { block: "start" }); else t.scrollIntoView({ block: "start" }); });
+        // (a section whose first line only just shows at the foot of the new view still comes to the top)
+        if (t) requestAnimationFrame(() => { if (window.UX) window.UX.reveal(t, { block: "start", scroll: view === "create" }); if (!window.UX || view !== "create") t.scrollIntoView({ block: "start" }); });
       } else if (panel && panelChanged) {
         // panels.js moves focus to the panel's heading (and back to the opener when it closes)
       } else if (viewChanged) {
@@ -276,7 +277,7 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
       });
       fig.classList.toggle("is-end", end);
       showLook?.(st.at);
-      if (label) label.textContent = end ? "12 pieces. 47 garments." : (frames[st.at].dataset.label || "");
+      if (label) label.textContent = end ? "Clothes you can take apart." : (frames[st.at].dataset.label || "");
       if (count) count.textContent = end ? "" : `${st.at + 1} / ${frames.length}`;
     };
     const running = () => st.user === "playing" && st.visible && st.loaded && !document.hidden;

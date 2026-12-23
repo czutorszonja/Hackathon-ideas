@@ -1,8 +1,6 @@
 // (CU3 repair 1) Three things on 9eb124b worse than the live site (bb86c66), taken out at the root.
-// - Stage A-pose (30 degrees), every sleeved wear: the sleeve join's zip pull (1.5 cm, at the
-//   underarm seam) hung into the gap between the arm and the trunk below the tape, a dark wedge of
-//   "sleeve interior" with a light cut edge beside the bodice. The sleeve-join pull is now 0.9 cm:
-//   it ends on the tape's own underarm, clear of the gap.
+// - Every sleeved wear: the sleeve join's zip pull hung into the gap under the arm. The zips are
+//   concealed now (23 December): the seam stays on its own row and nothing hangs from it.
 //   Below the tape the bodice's side, kept to the trunk under the arm since round 1, stood in from
 //   the sleeve: a slot of background from right under the tape, where the live site's bodice met
 //   the sleeve. With a sleeve on, in the A-pose, the bodice's side now reaches out to the sleeve
@@ -46,7 +44,7 @@ const joinPerim = ({ o }) => {
 
 for (const [name, wear] of Object.entries(WEARS).filter(([n]) => n !== "crew alone")) {
   for (const deg of [9, 30]) {
-    test(`${deg} degrees, ${name}: the sleeve join's pull ends within 1.25 cm of the tape's row (no tab hanging into the underarm gap)`, () => {
+    test(`${deg} degrees, ${name}: nothing hangs from the sleeve's join into the underarm gap (all of the seam within 1 cm of its row)`, () => {
       const { o } = outfit(wear, deg);
       const sl = o.modules.find((m) => m.kind === "sleeve");
       const zt = sl.zipTapes.find((z) => z.join === "sleeve");
@@ -58,8 +56,8 @@ for (const [name, wear] of Object.entries(WEARS).filter(([n]) => n !== "crew alo
         for (let j = 0; j < C; j++) best = Math.min(best, Math.hypot(Math.abs(P[3 * v]) - Math.abs(S[3 * j]), P[3 * v + 1] - S[3 * j + 1], P[3 * v + 2] - S[3 * j + 2]));
         reach = Math.max(reach, best);
       }
-      // 9eb124b: 1.71 cm (the 1.5 cm pull); now 1.11
-      assert.ok(reach > 0.8 && reach < 1.25, `the pull reaches ${reach.toFixed(2)} cm from the sleeve's top row`);
+      // (it was 1.71 cm with a 1.5 cm pull, then 1.11)
+      assert.ok(reach < 1, `the seam reaches ${reach.toFixed(2)} cm from the sleeve's top row`);
     });
   }
 }

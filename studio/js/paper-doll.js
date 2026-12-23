@@ -1,6 +1,7 @@
 // Home only. These paper fittings are local illustrations, separate from a saved Create look.
 // The original film still owns frame timing, lazy loading, focus and visibility.
-import { Director, drawScene } from "./workshop.js";
+import { Director, STAND, W, drawAround, drawScene } from "./workshop.js";
+import { pageByPage } from "./page-by-page.js";
 const home = document.getElementById("home");
 const $ = (s, r = home) => r.querySelector(s),
   $$ = (s, r = home) => [...r.querySelectorAll(s)];
@@ -14,6 +15,7 @@ export function bindPaperDoll(desk, freeze) {
   scrollHeader();
   window.addEventListener("scroll", scrollHeader, { passive: true });
   setupMakers();
+  pageByPage(home);
   const setRadius = () => {
     const unit = parseFloat(getComputedStyle(desk).fontSize);
     $("#die feMorphology").setAttribute("radius", String(unit * 0.51));
@@ -291,6 +293,50 @@ function setupMakers() {
   const pane = $("#room");
   const ctx = pane.getContext("2d");
   if (!ctx) return;
+  const page = pane.closest("section"),
+    fullPage = matchMedia("(min-width: 1000px)"),
+    around = document.createElement("canvas");
+  // On a full page the picture is the page: one grid pixel is a whole number of screen pixels, and
+  // the workshop's surroundings grow to the edges. On a phone the picture follows whoever is at work.
+  let view = { left: 0, top: 0, wide: W, high: 88 },
+    scale = 1;
+  function layout() {
+    const full = fullPage.matches,
+      box = full ? page : pane.parentElement,
+      w = box.clientWidth,
+      h = full ? page.clientHeight : 0;
+    if (!w) return;
+    if (full) scale = Math.max(3, Math.floor(Math.min(h / 128, w / 236)));
+    else scale = w >= 800 ? Math.floor(w / 200) : Math.max(3, Math.round(w / 98));
+    const wide = full ? Math.ceil(w / scale) : Math.max(212, Math.ceil(w / scale)),
+      high = full ? Math.ceil(h / scale) : 98;
+    // the stylist's side has the clothes rail, the shop's side its rolls of cloth
+    view = { left: -Math.floor((wide - W) * 0.55), top: (full ? 93 : 88) - high, wide, high };
+    pane.width = around.width = wide;
+    pane.height = around.height = high;
+    pane.style.width = wide * scale + "px";
+    pane.style.height = high * scale + "px";
+    const back = around.getContext("2d");
+    back.translate(-view.left, -view.top);
+    drawAround(back, view);
+    page.style.setProperty("--px", scale + "px");
+    page.style.setProperty("--left", view.left);
+    page.style.setProperty("--top", view.top);
+    draw();
+  }
+  function draw() {
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.drawImage(around, 0, 0);
+    ctx.translate(-view.left, -view.top);
+    drawScene(ctx, game, frame);
+  }
+  /** On a phone, bring the maker at work into the picture. */
+  function follow(who) {
+    const seen = pane.parentElement.clientWidth / scale,
+      x = Math.min(Math.max(STAND[who] - view.left - seen / 2, 0), Math.max(0, view.wide - seen));
+    pane.style.transform = fullPage.matches ? "" : "translateX(" + -Math.round(x) * scale + "px)";
+    for (const b of $$("[data-agent]")) b.classList.toggle("at-work", b.dataset.agent === who);
+  }
   const toggle = $("#playroom"),
     game = new Director({ now: () => clock, hold: 3400 });
   let clock = 0,
@@ -318,6 +364,7 @@ function setupMakers() {
     if (game.robots[action]) game.ring(who, action, line);
     else game.beat({ who, act: action, line });
     $(".task").textContent = line;
+    follow(who);
   }
   function stepRoom() {
     clock += 160;
@@ -329,7 +376,7 @@ function setupMakers() {
       setJob(curr);
     }
     game.tick(160);
-    drawScene(ctx, game, frame);
+    draw();
   }
   function roomState() {
     clearInterval(interval);
@@ -340,7 +387,12 @@ function setupMakers() {
   let curr = 0;
   setJob(0);
   game.tick(480);
-  drawScene(ctx, game, frame);
+  const fit = () => {
+    layout();
+    follow(sample[curr][0]);
+  };
+  fit();
+  if (typeof ResizeObserver === "function") new ResizeObserver(fit).observe(page);
   toggle.addEventListener("click", () => {
     freeze = !freeze;
     roomState();
@@ -356,7 +408,7 @@ function setupMakers() {
       setJob(curr);
       step = 0;
       if (freeze) game.tick(600);
-      drawScene(ctx, game, frame);
+      draw();
       roomState();
     }),
   );
