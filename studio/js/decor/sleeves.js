@@ -21,7 +21,7 @@ export const sleeves = {
   vesper: { cloth: "brocade", finish: { rough: 0.6, sheen: 0.9, wrinkle: 0.5, relief: 0.8 }, deep: 1.7, shape: [billow({ to: 45.5, add: 9.6, peak: 0.55, low: 1.05, folds: 15, ends: 15, tucks: 17, deep: 3, tie: 1.7, over: 1.4, swags: 3, seed: 11 })], gather: { top: 9, end: 12, k: 1 },
     print: { size: [14.14, 19], px: 52, draw: (g, w, h, base) => arabesque(g, w, h, { figure: tone(base, "#14040f", 0.5), second: tone(base, "#f3b9e2", 0.2), line: tone(base, "#f3b9e2", 0.42), vein: tone(base, "#14040f", 0.35) }) }, build: (k) => k.eachArm(() => { felled(k); cuff(k, 45); }) },
   // Soufflé: champagne satin, blown up over a long cuff with pearl buttons
-  souffle: { cloth: "satin", finish: { rough: 0.42, wrinkle: 0.7 }, deep: 2, shape: [billow({ to: 36.4, add: 10.6, peak: 0.55, low: 0.95, folds: 14, ends: 14, tucks: 16, deep: 3.2, tie: 1.7, over: 1.3, swags: 0, seed: 5 })], gather: { top: 9, end: 19, k: 1 },
+  souffle: { cloth: "satin", finish: { rough: 0.27, wrinkle: 0.7, spec: 1 }, deep: 2, shape: [billow({ to: 36.4, add: 10.6, peak: 0.55, low: 0.95, folds: 14, ends: 14, tucks: 16, deep: 3.2, tie: 1.7, over: 1.3, swags: 0, seed: 5 })], gather: { top: 9, end: 19, k: 1 },
     build: (k) => k.eachArm(() => { felled(k); cuff(k, 36); const deg = 10, L = space(k).L; for (let i = 0; i < 5; i++) pearl(k, onCuff(k, lerp(37.7, L - 1.2, i / 4), deg), 0.7, PEARL); k.cord(Array.from({ length: 40 }, (_, i) => onCuff(k, lerp(36.3, L + 0.1, i / 39), deg + 18)), 0.05, SHADE, { lift: 0.02, sides: 5 }); }) },
   // Sarabande: a close black sleeve that opens into a fan of knife pleats
   sarabande: { cloth: "silk", finish: { rough: 0.62, wrinkle: 0.8 }, shape: [tube({ to: 26.5, cut: true, wear: 0.45, seed: 4 })], build: (k) => k.eachArm(() => { felled(k); pleats(k, 25.8, 28, 38, 4.9, 15.6); collar(k, 26.1, 0.75); }) },
@@ -43,7 +43,7 @@ export const sleeves = {
   heirloom: { cloth: "silk", shape: [tube({ wear: 0.25, seed: 2 })], art: { half: 11, relief: 0.09, rough: 0.55, both: true, front: lilies }, build: (k) => k.eachArm(() => { felled(k); garland(k); cuff(k, space(k).L - 1.5, undefined, { off: CUFF + 0.42 }); }) },
   // Lagoon and rose: short puffs with gathered bands
   lagoon: { cloth: "silk", deep: 1.7, shape: [billow({ to: 22.5, add: 8.8, peak: 0.6, low: 0.75, folds: 17, ends: 15, tucks: 17, deep: 3, tie: 1.5, over: 1.4, swags: 1, seed: 21 })], gather: { top: 12, end: 12, k: 1 }, build: (k) => k.eachArm(() => { felled(k); cuff(k, 22, undefined, { ribs: 34, amp: 0.13 }); }) },
-  rose: { cloth: "silk", deep: 1.7, shape: [billow({ to: 24, add: 10, peak: 0.52, pow: 0.7, low: 0.72, folds: 17, ends: 15, tucks: 17, deep: 3.1, tie: 1.5, over: 1.4, swags: 1, seed: 8 })], gather: { top: 10, end: 11, k: 1 }, build: (k) => k.eachArm(() => { felled(k); cuff(k, 23.4); }) },
+  rose: { cloth: "silk", finish: { rough: 0.32, wrinkle: 0.8, spec: 1 }, deep: 1.7, shape: [billow({ to: 24, add: 10, peak: 0.52, pow: 0.7, low: 0.72, folds: 17, ends: 15, tucks: 17, deep: 3.1, tie: 1.5, over: 1.4, swags: 1, seed: 8 })], gather: { top: 10, end: 11, k: 1 }, build: (k) => k.eachArm(() => { felled(k); cuff(k, 23.4); }) },
   // Maraschino puffs: blown-up satin with a black elastic cuff
   cherry: { cloth: "silk", deep: 1.3, shape: [billow({ to: 24.4, add: 9.4, peak: 0.62, folds: 13, ends: 15, deep: 3.1, over: 1.8, swags: 3, seed: 14 })], gather: { top: 12, end: 11, k: 0.9 }, build: (k) => k.eachArm(() => { felled(k); cuff(k, 24, undefined, { ribs: 44, amp: 0.14, mat: { color: "#1b191b", rough: 0.78, sheen: 0.3 } }); }) },
   // Rodeo: suede with fringe down the outside, western stitching and snaps
@@ -55,7 +55,7 @@ export const sleeves = {
   // Citron: eyelets and a gathered, scalloped frill
   citron: { cloth: "cotton", shape: [FRILL], gather: { end: 14, k: 0.7 }, art: { mode: "round", width: WRAP, repeats: 1, relief: 0.05, rough: 0.8, front: eyelets }, build: (k) => k.eachArm(() => { felled(k); collar(k, 25.2, 0.7); hem(k, FRILL, { deep: 0.5 }); }) },
   // Aria: a full satin bell
-  aria: { cloth: "satin", deep: 0.5, shape: [BELL], gather: { end: 26, k: 0.4 }, build: (k) => k.eachArm(() => { felled(k); collar(k, 21.8, 0.5); hem(k, BELL); }) },
+  aria: { cloth: "satin", finish: { rough: 0.27, wrinkle: 0.8, spec: 1 }, deep: 0.5, shape: [BELL], gather: { end: 26, k: 0.4 }, build: (k) => k.eachArm(() => { felled(k); collar(k, 21.8, 0.5); hem(k, BELL); }) },
 };
 
 // ---- sleeve space ------------------------------------------------------------------
