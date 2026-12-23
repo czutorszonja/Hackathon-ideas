@@ -399,11 +399,6 @@ function normalizeParams(p = {}) {
 export const ARM_ANGLE_DEG = 30;
 
 const BODY_ASPECT = 0.72; // nominal depth / width at waist and hip (garment fallbacks read it)
-const WAIST_ASPECT = 0.8; // (round 3: a rounder, narrower-fronted waist, so the waist reads from the front) // a real waist is rounder than the hip ...
-const BLADE_OUT = 1.08;    // the shoulder blades: this much further back than the ribs at the armpit are deep
-const BLADE_FADE = 0.07;   // ... easing out into the shoulders over this much of the height
-const HIP_ASPECT = 0.71;   // ... and the hip wider and flatter, the seat at the back
-const THIGH_GAP_HALF = 0.8; // cm from the centre line to each inner thigh, below the crotch
 
 /** Semi-axes {a, b} for a section with given girth, aspect, exponent, bias. */
 function axesForGirth(girth, aspect, n = 2, f = 0, g = 0, L = 0) {

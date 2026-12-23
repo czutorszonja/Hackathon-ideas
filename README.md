@@ -42,7 +42,7 @@ everyday pieces in matte wool crepe (Ink, Pearl, Camel, and Oxblood inside the w
 A garment is a distinct set of pieces: 5 top states and 7 lower states make 5 + 7 + 5 × 7 = 47
 (colourways and reversals are never counted). A top with a lower is a dress, playsuit or
 jumpsuit only when every worn face matches in colour; otherwise it is "Top + lower". Every join
-shows as a thin tonal zip tape, and the pieces can be pulled apart on the figure. The pieces and
+is a concealed zip that lies flush and reads as one fine seam, and the pieces can be pulled apart on the figure. The pieces and
 the count live in `studio/js/capsule.js`. Any piece can also be made in any other fabric and
 colour The Remnant Room stocks, on request: pick it under **Cloth** (**Other fabrics**) or ask
 the assistant ("make the bell sleeves in rust viscose").
@@ -188,6 +188,7 @@ changes, of open sources. The authors of these sources do not endorse SZUGAR.
 | GarmentCode | MIT | The design parameter space behind the design spec |
 | ChatGarment | Apache-2.0 | The two-step method: photo to text description to parameters; edits as text instructions |
 | Fashionpedia (API code; annotations) | BSD-2-Clause; CC BY 4.0 | The vocabulary for reading photos and naming designs |
+| MakeHuman base mesh | CC0 | The figure's body: 24 cross-sections of an average adult woman, scaled to the size table (`scripts/body/sections.py`) |
 | Art Direct | MIT | The method for two or three alternatives that differ in cut |
 | Editorial Portfolio Chapters | MIT | The order of a collection look page: the whole look, then the detail that explains it, then the next look |
 
