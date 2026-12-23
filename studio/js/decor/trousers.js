@@ -3,7 +3,7 @@
 // fold, wash and line here is a function of the height alone, so it runs on across that join.
 import { draw, lerp, clamp, ease, vec, resample, smooth, dice } from "../decor-kit.js";
 
-const { sin, cos, abs, min, max, hypot, floor, round, sqrt, exp, PI } = Math;
+const { sin, cos, abs, min, max, hypot, floor, ceil, round, sqrt, exp, PI } = Math;
 const GOLD = "#c98f3c", STEEL = { color: "#8d9096", metal: 1, rough: 0.32 }, COPPER = { color: "#b9834a", metal: 0.9, rough: 0.34 };
 
 // ---- the cut of each design ---------------------------------------------------------
@@ -38,7 +38,7 @@ const FIT = {
 export const trousers = {
   // Folio culottes: wide and cropped, pressed creases, turn-ups, contrast stitching
   folio: {
-    cloth: "drill", finish: { wrinkle: 0.35 }, shape: () => cut("folio"),
+    cloth: "drill", finish: { wrinkle: 0.1 }, shape: () => cut("folio"),
     art: { half: 36, front(g, k) { const f = fit("folio"); pleatShade(g, k, f); flyShade(g, k); pressed(g, f, 98, 27); }, back(g, k) { pressed(g, fit("folio"), 92, 27); draw.seam(g, [[0, 108], [0, 82]]); } },
     build(k) { const f = fit("folio"), T = "#b98046"; quick(k); dim(k, f); if (k.part === "shorts-base") { waistband(k, { w: 3.6, stitch: T, loops: LOOPS }); fly(k, T); slants(k, f, T); } else turnUps(k, f, 7, { stitch: T }); sideSeams(k, f, T, { y1: 34.6 }); },
   },
@@ -69,16 +69,16 @@ export const trousers = {
   encore: {
     cloth: "velvet", shape: () => cut("encore"),
     art: { parts: ["trouser-leg"], half: 31, metal: 0.55, rough: 0.46, relief: 0.08, both: true, front(g, k) { damask(g, fit("encore"), hemOf(k)); } },
-    build(k) { const f = fit("encore"); quick(k); dim(k, f); if (k.part === "shorts-base") waistband(k, { w: 3.2, thick: 0.26 }); ridges(k, f, 0, 21.5); sideSeams(k, f, null, { y1: 21 }); if (k.part !== "shorts-base") gilding(k, f); if (k.part === "shorts-base") k.cord(k.line([[0, waistline(k)(0) - 3.4], [0, 83]], { step: 0.6 }), 0.09, "cloth", { lift: 0.02, sides: 5 }); },
+    build(k) { const f = fit("encore"); quick(k); dim(k, f); if (k.part === "shorts-base") waistband(k, { w: 3.2, thick: 0.26 }); const fine = { mat: { color: "#2a0c22", rough: 0.95 }, r: 0.07, lift: 0.015 }; ridges(k, f, 0, 21.5, fine); sideSeams(k, f, null, { y1: 21, ...fine }); if (k.part !== "shorts-base") gilding(k, f); if (k.part === "shorts-base") k.cord(k.line([[0, waistline(k)(0) - 3.4], [0, 83]], { step: 0.6 }), 0.07, fine.mat, { lift: 0.015, sides: 5 }); },
   },
   // Manta palazzos: a very full fall of satin from waist pleats
   ray: {
-    cloth: "satin", shape: () => cut("ray"), finish: { wrinkle: 0.12, rough: 0.42 }, gather: { top: 24, k: 0.6 },
+    cloth: "satin", shape: () => cut("ray"), finish: { wrinkle: 0.12, rough: 0.39, sheen: 0.12 }, gather: { top: 24, k: 0.6 },
     build(k) { const f = fit("ray"); quick(k); dim(k, f); if (k.part === "shorts-base") waistband(k, { w: 3.8, thick: 0.28 }); },
   },
   // Tramline trousers: tailored wool, pressed creases, turn-ups, slant pockets
   tram: {
-    cloth: "wool", finish: { wrinkle: 0.2 }, shape: () => cut("tram"),
+    cloth: "wool", finish: { wrinkle: 0.1 }, shape: () => cut("tram"),
     art: { half: 24, front(g, k) { const f = fit("tram"); pleatShade(g, k, f); flyShade(g, k, true); pressed(g, f, 98, 9); }, back(g) { pressed(g, fit("tram"), 92, 9); draw.seam(g, [[0, 108], [0, 82]]); } },
     build(k) { const f = fit("tram"); quick(k); dim(k, f); if (k.part === "shorts-base") { waistband(k, { w: 3.8, loops: LOOPS }); slants(k, f, null); } else turnUps(k, f, 4.6); sideSeams(k, f, null, { y1: 13.8 }); },
   },
@@ -131,7 +131,8 @@ function cut(id) {
     if (!kit.straight) { straighten(kit); kit.even = evened(kit, f); }
     const s = p[0] < 0 ? -1 : 1, x0 = p[0] * s * kit.even(p[1]), body = Math.atan2(p[0], p[2] + 0.8), y = f.len(p[1]);
     // the waist stays as it is: the widening starts under the waistband
-    const t = kit.topAt ? ease((kit.topAt(body) - 3.4 - p[1]) / 6) : 1; if (!t) return p;
+    const t = kit.topAt ? ease((kit.topAt(body) - 3.4 - p[1]) / 6) : 1; const room = kit.topAt ? 0.24 * hip((body * 180) / PI) * ease((p[1] - 90) / 7) : 0; if (room) { const l = hypot(p[0], p[2] + 0.8) || 1; p = [p[0] + (p[0] / l) * room, p[1], p[2] + ((p[2] + 0.8) / l) * room]; }
+    if (!t) return p;
     const m = f.mid(y), z = (p[2] + 0.8) * lerp(1, f.deep(y), t); let x = lerp(x0, f.across(x0, y), t); const low = ease((81 - y) / 6);
     const dx = x - m, r = sqrt(dx * dx + z * z) || 1, a = Math.atan2(dx, z), in0 = lerp(ease(x / 5), 1, low), out = lerp(0.12, 1, ease((dx / r + 1) / 1.1)) * in0; let k = 0;
     k += f.fold(a, y, s) * out;
@@ -142,6 +143,8 @@ function cut(id) {
     k *= t; return [s * max(0.02, x + (dx / r) * k), y, z + (z / r) * k - 0.8];
   }];
 }
+/** Room on the low side of the waist (degrees round the body), where the hem of the top lies thick under the band. */
+const hip = (deg) => exp(-(((((((deg + 95) % 360) + 540) % 360) - 180) / 78) ** 4));
 /** The built cloth is not equally wide on every body: this gives, by height, what brings its outer edge to the width the tables here count from. */
 function evened(kit, f) {
   const { P, I } = kit.surface, y0 = floor(kit.bottom) - 1, W = new Float64Array(140), base = kit.part === "shorts-base", dir = base ? 1 : -1; let low = Infinity, edge = 0; for (const i of I) { const y = P[3 * i + 1], x = abs(P[3 * i]), b = round(y) - y0; if (b >= 0 && b < 140 && x > W[b]) W[b] = x; if (y * dir < low - 0.05) { low = y * dir; edge = 0; } if (y * dir < low + 0.05 && x > edge) edge = x; }
@@ -227,7 +230,7 @@ function waistline(k) {
 const angleOf = (k, x, back = false) => { const y = waistline(k)(0) - 2, q = back ? k.back(x, y) : k.front(x, y); return q ? (Math.atan2(q.p[0], q.p[2] + 0.8) * 180) / PI : x * 6; };
 /** A waistband that follows the edge you see; gives back its lower edge as a path maker. */
 function waistband(k, { w = 3.4, thick = 0.38, mat = "cloth", stitch = null, loops = [], loopMat = "cloth", loopW = 1, button = null } = {}) {
-  const Y = waistline(k), N = 144, clear = (deg, d) => 0.36 * exp(-((((((deg + 50) % 360) + 540) % 360 - 180) / 34) ** 2)) * clamp(1.7 - d / 1.5), prof = [[0.02, -0.15], [0.02, thick * 1.2], [0.14, thick * 1.45], [0.9, thick * 1.4], [w * 0.35, thick * 1.06], [w * 0.7, thick * 1.04], [w - 0.1, thick], [w, thick * 0.7], [w, -0.1]], rows = [], outs = [];
+  const Y = waistline(k), N = 144, clear = (deg, d) => 0.3 * hip(deg) * clamp(1.7 - d / 1.5), prof = [[0.02, -0.15], [0.02, thick * 1.2], [0.14, thick * 1.45], [0.9, thick * 1.4], [w * 0.35, thick * 1.06], [w * 0.7, thick * 1.04], [w - 0.1, thick], [w, thick * 0.7], [w, -0.1]], rows = [], outs = [];
   // (the cloth's own cut edge is ragged under the top, so the first centimetre is carried up from below it)
   const at = (deg, d, lift = 0) => {
     const y = Y(deg) - 0.12, q = k.around(deg, y - max(d, 1.1)); if (lift > 0.1) lift += clear(deg, d); if (!q) return null; if (d >= 1.1) return { p: vec.add(q.p, q.n, lift), n: q.n };
@@ -242,8 +245,8 @@ function waistband(k, { w = 3.4, thick = 0.38, mat = "cloth", stitch = null, loo
   return at;
 }
 /** Side seams (and inner seams) as fine ridges with topstitching beside them. */
-function sideSeams(k, f, thread, { deg = 90, y1 = 0 } = {}) {
-  const base = k.part === "shorts-base"; for (const s of [1, -1]) { const top = base ? waistline(k)(s * 90) - 4 : k.top - 0.25, end = max(y1, k.bottom + 0.3), path = []; for (let y = top; y > end; y -= 1.1) { const q = onLeg(k, f, s, deg, y); if (q) path.push(q); } const q = onLeg(k, f, s, deg, end); if (q) path.push(q); const P = smooth(path, 2); if (P.length < 3) continue; k.cord(P, 0.1, "cloth", { lift: 0.06, sides: 5 }); if (thread) sew(k, beside(P, s * -0.45), thread); }
+function sideSeams(k, f, thread, { deg = 90, y1 = 0, mat = "cloth", r = 0.1, lift = 0.06 } = {}) {
+  const base = k.part === "shorts-base"; for (const s of [1, -1]) { const top = base ? waistline(k)(s * 90) - 4 : k.top - 0.25, end = max(y1, k.bottom + 0.3), path = []; for (let y = top; y > end; y -= 1.1) { const q = onLeg(k, f, s, deg, y); if (q) path.push(q); } const q = onLeg(k, f, s, deg, end); if (q) path.push(q); const P = smooth(path, 2); if (P.length < 3) continue; k.cord(P, r, mat, { lift, sides: 5 }); if (thread) sew(k, beside(P, s * -0.45), thread); }
 }
 /** Topstitching round the hems, d cm above the edge. */
 function hemStitch(k, thread, d = 2.5) { if (k.part === "shorts-base") return; for (const e of ["hemRight", "hemLeft"]) { const ring = k.edge(e); if (ring.length < 8) continue; const up = ring.map((q) => { const s = q.p[0] < 0 ? -1 : 1; return { p: [q.p[0], q.p[1] + d, q.p[2]], n: q.n, s }; }); const path = up.map((q) => { const c = [q.s * (up.reduce((m, v) => m + abs(v.p[0]), 0) / up.length), -0.8], dx = q.p[0] - c[0], dz = q.p[2] - c[1], l = hypot(dx, dz) || 1; return quick(k)(c[0], q.p[1], c[1], dx / l, dz / l, q.s); }).filter(Boolean); let run = []; for (const q of [...path, path[0]]) { const l = run[run.length - 1]; if (l && hypot(...vec.sub(q.p, l.p)) > 1.6) { sew(k, run, thread); run = []; } run.push(q); } sew(k, run, thread); } }
@@ -307,9 +310,11 @@ function dim(k, f, much = 1) {
 
 // ---- shade drawn in the cloth ------------------------------------------------------------------------
 /** A soft line of light and shade that grows and fades: pts = [x, y, strength]. */
-function shade(g, pts, { w = 1.2, side = 1, dark = "20,14,8", k = 0.34, crisp = 0.4 } = {}) {
-  g.save(); g.lineCap = "butt"; for (let i = 1; i < pts.length; i++) { const [x0, y0, a] = pts[i - 1], [x1, y1] = pts[i]; for (let j = 0; j < 7; j++) { const o = (side * w * (j + 0.5)) / 7; g.strokeStyle = `rgba(${dark},${(k * a * (1 - (j + 0.5) / 7) ** 1.6).toFixed(3)})`; g.lineWidth = w / 7 + 0.03; g.beginPath(); g.moveTo(x0 + o, y0 + 0.02); g.lineTo(x1 + o, y1 - 0.02); g.stroke(); } if (crisp) { g.strokeStyle = `rgba(${dark},${(crisp * a).toFixed(3)})`; g.lineWidth = 0.1; g.beginPath(); g.moveTo(x0, y0 + 0.03); g.lineTo(x1, y1 - 0.03); g.stroke(); } }
-  g.restore();
+function shade(g, pts, { w = 1.2, side = 1, dark = [20, 14, 8], k = 0.34, crisp = 0.4 } = {}) {
+  if (pts.length < 2) return; const px = 10, ys = pts.map((p) => p[1]), xs = pts.map((p) => p[0]), y1 = max(...ys), y0 = min(...ys), x0 = min(...xs) - w - 0.5, x1 = max(...xs) + w + 0.5, W = ceil((x1 - x0) * px), H = max(2, ceil((y1 - y0) * px)), c = document.createElement("canvas"); c.width = W; c.height = H; const q = c.getContext("2d"), d = q.createImageData(W, H);
+  let i = 1; for (let j = 0; j < H; j++) { const y = y1 - ((j + 0.5) / H) * (y1 - y0); while (i < pts.length - 1 && pts[i][1] > y) i++; const t = clamp((pts[i - 1][1] - y) / (pts[i - 1][1] - pts[i][1] || 1)), x = lerp(pts[i - 1][0], pts[i][0], t), a = lerp(pts[i - 1][2], pts[i][2], t);
+    for (let u = 0; u < W; u++) { const o = side * (x0 + ((u + 0.5) / W) * (x1 - x0) - x), v = k * a * clamp(o * px + 0.5) * clamp(1 - o / w) ** 1.6 + crisp * a * clamp(1.4 - abs(o) * 14), n = 4 * (j * W + u); d.data[n] = dark[0]; d.data[n + 1] = dark[1]; d.data[n + 2] = dark[2]; d.data[n + 3] = 255 * clamp(v); } }
+  q.putImageData(d, 0, 0); g.save(); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high"; g.translate(x0, y1); g.scale(1, -1); g.drawImage(c, 0, 0, x1 - x0, y1 - y0); g.restore();
 }
 /** The shadow under each waist pleat. */
 function pleatShade(g, k, f, much = 1) { if (k.part !== "shorts-base") return; for (const s of [1, -1]) for (const o of f.pleats) { const pts = []; for (let y = 107; y >= o.to; y -= 0.7) pts.push([s * o.x(y) - s * 0.35, y, much * clamp((y - o.to) / (100 - o.to)) ** 0.8]); shade(g, pts, { side: -s, w: 1.3 }); } }
@@ -327,7 +332,7 @@ function slants(k, f, thread, { flap = false } = {}) {
   }
 }
 /** Seam ridges down the legs at a given angle (0 = the front line, 180 = the back). */
-function ridges(k, f, deg, y1 = 0) { sideSeams(k, f, null, { deg, y1 }); }
+function ridges(k, f, deg, y1 = 0, o = {}) { sideSeams(k, f, null, { deg, y1, ...o }); }
 
 // ---- made-up parts -------------------------------------------------------------------------------------
 /** A net of cloth round one leg: rows = [height, distance from the leg (or a function of the angle)]. */
