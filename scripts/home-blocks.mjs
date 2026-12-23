@@ -190,7 +190,7 @@ export async function wall({ root }) {
     const p = pieces.find((x) => x.id === id);
     if (!p) throw new Error(`home-blocks.mjs WALL has ${id}, which is not in the marketplace`);
     const cols = p.grid || 3; const col = p.image % cols; const row = Math.floor(p.image / cols);
-    const size = cols * 360;
+    const size = cols * 480;
     return `          <li><a href="#market" data-design="${p.id}"><span class="shot" style="--n:${cols};--x:${col};--y:${row}"><img src="media/collective/${p.sheet || 'editions'}-fitted.webp" width="${size}" height="${size}" loading="lazy" decoding="async" alt="${esc(p.name)}, ${esc(p.maker)}"></span><span class="shot-name" aria-hidden="true">${esc(p.name)}</span></a></li>`;
   }).join('\n');
   return `<p class="wall-line">${pieces.length} designs by ${makers} makers, all cut to one fit. Put one maker&rsquo;s sleeves on another&rsquo;s top.</p>

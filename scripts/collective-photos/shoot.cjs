@@ -4,7 +4,7 @@
 const { chromium } = require("playwright"); const fs = require("fs");
 const [, , out, part = "0", parts = "1", only = ""] = process.argv;
 (async () => { const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 1200, height: 900 } }); p.on("console", (m) => { if (/ok":false/.test(m.text())) console.log(m.text()); }); p.on("pageerror", (e) => console.log("ERR", e.message));
-  await p.goto("http://localhost:8084/"); await p.waitForFunction(() => window.SZUGAR_ASK, null, { timeout: 60000 });
+  await p.goto(process.env.STUDIO || "http://localhost:8084/"); await p.waitForFunction(() => window.SZUGAR_ASK, null, { timeout: 60000 });
   await p.evaluate(() => (window.SZUGAR_ASK.open || window.SZUGAR_ASK.show)()); await p.waitForFunction(async () => { const { App } = await import("./js/app.js"); return App.page && App.page.previewController && App.page.previewController.snapshot; }, null, { timeout: 60000 });
   const ids = await p.evaluate(async () => { const { App } = await import("./js/app.js"); await App.viewReady; const C = await import("./js/collective.js"); return C.pieces.filter((x) => x.image !== undefined).map((x) => ({ id: x.id, sheet: x.sheet || "editions", grid: x.grid || 3, image: x.image, kind: x.parts[0].kind, length: x.parts.length > 1 ? (x.parts[1].cut.skirt || x.parts[1].cut.leg || {}).length || "long" : "" })); });
   fs.mkdirSync(out, { recursive: true }); fs.writeFileSync(`${out}/list.json`, JSON.stringify(ids));
@@ -15,7 +15,7 @@ const [, , out, part = "0", parts = "1", only = ""] = process.argv;
       page.loadSample("capsule", { fitting: true });
       for (let i = 0; i < page.modules.length; i++) { const r = page.setCloth(i, grey); if (r && r.ok === false) console.log(JSON.stringify(r).slice(0, 200)); } // everything else on the figure is plain grey
       const out = C.tryPiece(page, id); if (!out.ok) return { id, no: out.reason };
-      await new Promise((r) => setTimeout(r, 1200)); const c = page.previewController; const url = c.snapshot({ yaws: [22], w: 720, h: 1200, preset: "full", type: "image/png" })[0];
+      await new Promise((r) => setTimeout(r, 1200)); const c = page.previewController; const url = c.snapshot({ yaws: [22], w: 1440, h: 2400, preset: "full", type: "image/png" })[0];
       return { id, k, url, worn: page.modules.map((m) => `${m.name}=${(m.faces[m.faceOut] || {}).colour}`).join(" + ") }; }, id);
     if (r.url) fs.writeFileSync(`${out}/${id}.png`, Buffer.from(r.url.split(",")[1], "base64")); console.log(id, r.k || "", r.no || r.worn, Date.now() - t, "ms"); }
   await b.close(); })();

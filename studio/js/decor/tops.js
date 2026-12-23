@@ -289,6 +289,7 @@ const ARM = [[-14, 0.3], [-13, 0.9], [-12, 2.6], [-11, 4.1], [-10, 5], [-9, 5.45
  * Gives back its net (rows down the arm, columns from front to back).
  */
 function cap(k, name, { len = 8, from = 0.3, gap = 0.55, puff = 1, flute = false, folds = 0, amp = 0, gather = 0, mat = "cloth", n = 48, rows = 12, tuck = 0.6, hem = 0.7, flat = 0, pow = 0.75, lines = true } = {}) {
+  if (k.sleeved) return null; // (sleeves are worn: they start at the armhole)
   const all = mend(k).edge(name); if (all.length < 8) return null;
   const c = [0, 1, 2].map((o) => all.reduce((s, q) => s + q.p[o], 0) / all.length), s = c[0] < 0 ? -1 : 1, hi = max(...all.map((q) => q.p[1])), lo = min(...all.map((q) => q.p[1])), o = [s * 20, 132, -1], out = [s * 0.866, 0.5, 0], dn = [s * 0.5, -0.866, 0], fwd = [0, 0, 1];
   const run = resample(smooth(all.map((q) => ({ q, a: Math.atan2(q.p[2] - c[2], q.p[1] - c[1]) })).filter(({ q }) => (q.p[1] - lo) / (hi - lo) > from).sort((a, b) => b.a - a.a).map(({ q }) => q), 2), n);
@@ -498,7 +499,8 @@ function daisies(g, s) {
 }
 /** Raised daisies and leaves on a cap sleeve. */
 function sprig(k, c) {
-  if (!c) return; const W = { color: "#f8f2e4", rough: 0.65, sheen: 0.3 }, H = { color: "#b8743a", rough: 0.6 }, G = { color: "#6d7434", rough: 0.75 }, L = { color: "#8f954a", rough: 0.75 }, line = Array.from({ length: 40 }, (_, i) => { const t = i / 39; return c.at(0.12 + 0.76 * t, 0.5 + 0.16 * sin(t * 11), 0.02); });
+  if (!c) return;
+  const W = { color: "#f8f2e4", rough: 0.65, sheen: 0.3 }, H = { color: "#b8743a", rough: 0.6 }, G = { color: "#6d7434", rough: 0.75 }, L = { color: "#8f954a", rough: 0.75 }, line = Array.from({ length: 40 }, (_, i) => { const t = i / 39; return c.at(0.12 + 0.76 * t, 0.5 + 0.16 * sin(t * 11), 0.02); });
   k.cord(line, 0.09, G, { sides: 5 }); line.forEach((q, i) => { if (i % 3 || !i) return; const T = unit(sub(line[min(39, i + 1)].p, line[i - 1].p)), side = cross(q.n, T), d = i % 2 ? 1 : -1, dir = unit(add(T, side, d * 0.9)), w = cross(q.n, dir), len = 1.25; k.net(Array.from({ length: 6 }, (_, a) => Array.from({ length: 3 }, (_, b) => add(add(add(q.p, dir, (a / 5) * len), w, (b - 1) * 0.3 * sin(PI * min(1, a / 5 + 0.04)) * 0.9), q.n, 0.06 + 0.12 * sin((a / 5) * PI) - (b === 1 ? 0.04 : 0)))), i % 4 ? G : L, { out: q.n }); });
   for (const [u, v, r] of [[0.16, 0.5, 0.75], [0.3, 0.62, 1], [0.42, 0.34, 1.15], [0.54, 0.66, 1.05], [0.66, 0.36, 1.1], [0.8, 0.56, 0.9]]) k.bloom(c.at(u, v), r, 8, W, { heart: H, cup: 0.16, wide: 0.24, turn: u * 9, lift: 0.1 });
 }

@@ -55,3 +55,13 @@ test("the scans of the cloth stay small", () => {
   for (const f of readdirSync(dir)) { const b = readFileSync(new URL(f, dir)).length; all += b; assert.ok(b < 200e3, `${f}: ${b} bytes`); }
   assert.ok(all < 1.2e6, `${all} bytes`);
 });
+
+test("a piece taken over into the next outfit is the same cloth again: finishing one copy leaves the next untouched", async () => {
+  const { buildOutfit } = await import("../js/garment-mesh.js"), { mannequinProfile } = await import("../js/mannequin.js"), { draftModule } = await import("../js/garments/index.js"), { pieces } = await import("../js/collective.js"), { recipeFor, shaped } = await import("../js/decor.js");
+  const item = pieces.find((p) => p.id === "yard"), M = { height: 175, bust: 87, waist: 65, hip: 93, hipDepth: 20, upperArm: 30 };
+  const drafts = item.parts.map((p) => draftModule(p.kind, { fit: { mode: "measure" }, measurements: M, cut: p.cut || {}, drape: p.drape || "medium" }).draft);
+  const base = buildOutfit(drafts, mannequinProfile({ heightCm: 175, bust: 87, waist: 65, hip: 93, hipDepth: 20 }), { display: "luxe" }).modules.find((m) => m.kind === "shorts-base");
+  const one = shaped(base, { id: "yard", shape: [(p) => p] }, null), before = Array.from(one.mesh.aoShade); assert.equal(typeof recipeFor, "function");
+  for (const k of ["positions", "normals", "aoShade"]) one.mesh[k].fill(0.123);
+  const two = one.again(base); assert.deepEqual(Array.from(two.mesh.aoShade), before); assert.equal(two.made, one.made); assert.notEqual(two.mesh.positions, one.mesh.positions); assert.ok(two.mesh.positions.some((v) => v > 50));
+});

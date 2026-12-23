@@ -1862,8 +1862,8 @@ export function createPreview(container, opts = {}) {
    * its mesh and buffers (BUILD C1: setOutfit diffs by uid + geometry key).
    */
   /** A marketplace design's artwork and trims (decor.js), as children of its cloth. */
-  function dress(om, recipe) {
-    let d; try { d = dressing(om.module, recipe, THREE); } catch (e) { console.warn(`Decoration skipped on ${recipe.id}:`, e); return; }
+  function dress(om, recipe, { under = null, sleeved = false } = {}) {
+    let d; try { d = dressing(om.module, recipe, THREE, { sleeved }); } catch (e) { console.warn(`Decoration skipped on ${recipe.id}:`, e); return; }
     // (a design may finish its cloth by hand: the cloth swings from there)
     if (om.prep) om.prep = prepareMotion(om.mesh);
     const decor = om.decor = { recipe, art: d.art, meshes: [], clothMat: null, tex: null, on: true };
@@ -1876,7 +1876,7 @@ export function createPreview(container, opts = {}) {
       }
     }
     for (const p of d.pieces) {
-      const n = p.pos.length / 3; const geo = new THREE.BufferGeometry(); const pos = Float32Array.from(p.pos);
+      const n = p.pos.length / 3; const geo = new THREE.BufferGeometry(); const flat = Float32Array.from(p.pos); const pos = (under && tucked(flat, under, 0.15, 0.3)) || flat; // (a waistband lies under the top worn over it)
       geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(Float32Array.from(p.nrm), 3));
       geo.setAttribute('uv', new THREE.BufferAttribute(Float32Array.from(p.uv), 2)); geo.setIndex(p.idx);
       let mat;
@@ -1920,10 +1920,12 @@ export function createPreview(container, opts = {}) {
       }
       made.push({ mod, uid, explicit, key: mod.made ? `${key}#${mod.made}` : key, cut: key, recipe });
     }
-    // a decorated top goes over the skirt or trousers, and a decorated waist goes under the top
+    // a decorated top goes over the skirt or trousers (a plain top's hem already lies on the waist)
     const over = made.find((m) => m.mod.kind === 'bodice');
-    if (over) for (const m of made) if (/-base$/.test(m.mod.kind) && (m.recipe || over.recipe)) { m.mod = tucked(m.mod, over.mod.mesh); m.key += `|${over.uid}|${over.key}`; }
-    for (const { mod, uid, explicit, key, cut, recipe } of made) {
+    if (over && over.recipe) for (const m of made) if (/-base$/.test(m.mod.kind)) { const P = tucked(m.mod.mesh.positions, over.mod.mesh.positions); m.under = over.mod.mesh.positions; if (P) m.mod = { ...m.mod, mesh: { ...m.mod.mesh, positions: P } }; m.key += `|${over.uid}|${over.key}`; }
+    // (a design's own cap sleeves come off when a pair of sleeves goes on)
+    if (over && over.recipe && made.some((m) => m.mod.kind === 'sleeve')) { over.sleeved = true; over.key += '|sleeves'; }
+    for (const { mod, uid, explicit, key, cut, recipe, under, sleeved } of made) {
       for (const [k, t] of Object.entries(mod.trims || {})) { if (t && t.positions) (trimSinks[k] = trimSinks[k] || []).push({ t, uid }); }
       const old = [...free].find((om) => om.uid === uid && om.key === key);
       if (old) {
@@ -1985,7 +1987,7 @@ export function createPreview(container, opts = {}) {
       group.add(front);
       const prep = prepareMotion(mesh);
       const om = { geo, front, prep, module: mod, mesh, uid, explicitUid: explicit, key, cut };
-      if (recipe) dress(om, recipe);
+      if (recipe) dress(om, recipe, { under, sleeved });
       meshes.push(om);
     }
     for (const om of free) disposeModuleMesh(om, group);

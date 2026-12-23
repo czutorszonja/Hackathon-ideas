@@ -263,6 +263,7 @@ const armPoint = (deg, t, r) => { const a = (deg * PI) / 180; return add(add(add
  * puff, folds, depth, gather: for a gathered one.
  */
 function caps(k, { t = -5, ease: off = 0.55, inset = (v) => lerp(1.9, 0.6, step(abs(v), 0.45, 0.9)), puff = 0, folds: count = 0, depth = 0, gather = 0, low = 0.2, grown = 0, shift = null, mat = "cloth", rows: n = 11, cols = 88 } = {}) {
+  if (k.sleeved) return; // (sleeves are worn: they start at the armhole)
   const P = k.surface.P, I = k.surface.I, IN = typeof inset === "function" ? inset : () => inset;
   for (const s of [1, -1]) {
     const loop = k.edge(s > 0 ? "armRight" : "armLeft", { smoothing: 3 }); if (loop.length < 12) continue;

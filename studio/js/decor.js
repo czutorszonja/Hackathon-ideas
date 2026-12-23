@@ -61,22 +61,26 @@ export function shaped(mod, recipe, THREE, above = null) {
   if (recipe) { const turn = turned(mod.kind, src, kit); mesh.gather = gathered(mod.kind, src, recipe.gather || {}, kit, turn, recipe.id); if (recipe.grain) mesh.uvs = grained(mesh, recipe.grain, turn); else if (mod.kind === "sleeve") mesh.uvs = rolled(turn, recipe.round || 9); }
   if (moves.length && above && lower && above.rim) carryOn(mesh, above.rim);
   if (kit.topAt && /-base$/.test(mod.kind) && moves.length) { const P = mesh.positions, N = mesh.normals, S = mesh.aoShade; kit.topAt.rim = edgeOf(src, -1).map((i) => [P[3 * i], P[3 * i + 1], P[3 * i + 2], N[3 * i], N[3 * i + 1], N[3 * i + 2], S ? S[i] : 1]); }
-  // (again: the same cloth once more, for an outfit in which only another piece changed; a copy, since the stage moves its points)
+  // (again: the same cloth once more, for an outfit in which only another piece changed; a copy, since the stage moves its points and the finishing shades them)
   if (moves.length) faced(mesh); const made = ++shapes;
-  const done = (m) => ({ ...m, made, mesh: { ...mesh, positions: Float32Array.from(mesh.positions), normals: Float32Array.from(mesh.normals) }, trims: trimsOf(m), topAt: kit.topAt, above, again: done }); return done(mod);
+  const done = (m) => ({ ...m, made, mesh: Object.fromEntries(Object.entries(mesh).map(([k, v]) => [k, ArrayBuffer.isView(v) ? v.slice() : v])), trims: trimsOf(m), topAt: kit.topAt, above, again: done }); return done(mod);
 }
 
-/** A skirt's or trousers' upper edge as worn under a top: whatever stands out through the top's cloth is drawn in beneath it. */
-export function tucked(mod, { positions: T }, cm = 0.4) {
-  const A = 90, Y0 = 85, H = 40, near = new Float32Array(A * H).fill(Infinity), hem = new Float32Array(A).fill(Infinity), src = mod.mesh.positions, turn = (x, z) => Math.floor(((Math.atan2(x, z) / (Math.PI * 2)) + 1) * A) % A;
-  for (let i = 0; i < T.length; i += 3) { const y = T[i + 1], z = T[i + 2] + 0.8, k = Math.floor(y - Y0), a = turn(T[i], z); if (k < 0 || k >= H) continue; const r = Math.hypot(T[i], z), o = a * H + k; if (r < near[o]) near[o] = r; if (y < hem[a]) hem[a] = y; }
-  let P = null;
+/** Points of a skirt or trousers as worn under a top: whatever stands out through the top's cloth is drawn in beneath it (null: nothing does). */
+const covers = new WeakMap();
+export function tucked(src, T, cm = 0.4, run = 1.2) {
+  const A = 90, Y0 = 85, H = 40, turn = (x, z) => Math.floor(((Math.atan2(x, z) / (Math.PI * 2)) + 1) * A) % A;
+  if (!covers.has(T)) {
+    const near = new Float32Array(A * H).fill(Infinity), hem = new Float32Array(A).fill(Infinity); covers.set(T, { near, hem });
+    for (let i = 0; i < T.length; i += 3) { const y = T[i + 1], z = T[i + 2] + 0.8, k = Math.floor(y - Y0), a = turn(T[i], z); if (k < 0 || k >= H) continue; const r = Math.hypot(T[i], z), o = a * H + k; if (r < near[o]) near[o] = r; if (y < hem[a]) hem[a] = y; }
+  }
+  const { near, hem } = covers.get(T); let P = null;
   for (let i = 0; i < src.length; i += 3) {
     const x = src[i], y = src[i + 1], z = src[i + 2] + 0.8, k = Math.floor(y - Y0), a = turn(x, z), up = y - Math.min(hem[(a + A - 1) % A], hem[a], hem[(a + 1) % A]); if (!(up > 0) || k < 0 || k >= H || up === Infinity) continue;
     let lim = Infinity; for (let da = -1; da <= 1; da++) for (let dk = -1; dk <= 1; dk++) if (k + dk >= 0 && k + dk < H) lim = Math.min(lim, near[((a + da + A) % A) * H + k + dk]);
-    const r = Math.hypot(x, z), to = lim - cm * Math.min(1, up / 1.2); if (!(r > to)) continue; if (!P) P = Float32Array.from(src); P[i] = (x * to) / r; P[i + 2] = (z * to) / r - 0.8;
+    const r = Math.hypot(x, z), to = lim - cm * Math.min(1, up / run); if (!(r > to)) continue; if (!P) P = Float32Array.from(src); P[i] = (x * to) / r; P[i + 2] = (z * to) / r - 0.8;
   }
-  return P ? { ...mod, mesh: { ...mod.mesh, positions: P } } : mod;
+  return P;
 }
 
 /** One number for the small cube a point lies in (whole-number coordinates between -65536 and 65535). */
@@ -132,6 +136,9 @@ function foldShade({ positions: P, normals: N, indices: I }, was, deep, sleeve) 
   // (right at the armhole a sleeve lies flat: no fold is shaded there)
   const hop = new Float32Array(n).fill(sleeve ? 5 : 9); if (sleeve) { for (let i = 0; i < n; i++) if (open[i] && P[3 * i + 1] > 120) hop[i] = 0; for (let k = 0; k < 5; k++) for (let e = 0; e < A.length; e++) { const a = A[e], b = B[e]; if (hop[a] > hop[b] + 1) hop[a] = hop[b] + 1; if (hop[b] > hop[a] + 1) hop[b] = hop[a] + 1; } }
   for (let i = 0; i < n; i++) { const v = 3 * w[i], d = (Q[v] - P[v]) * N[3 * i] + (Q[v + 1] - P[v + 1]) * N[3 * i + 1] + (Q[v + 2] - P[v + 2]) * N[3 * i + 2]; out[i] = (was ? was[i] : 1) * (1 - 0.6 * deep * Math.min(1, hop[w[i]] / 5) * Math.max(0, Math.min(1, (d - 0.03) / 0.9)) ** 0.8); }
+  // (an open edge is as light or dark as the cloth beside it, so no line shows where the next piece goes on)
+  const by = new Float32Array(n), k = new Uint16Array(n); for (let e = 0; e < A.length; e++) { const a = A[e], b = B[e]; if (open[a] && !open[b]) { by[a] += out[b]; k[a]++; } else if (open[b] && !open[a]) { by[b] += out[a]; k[b]++; } }
+  for (let i = 0; i < n; i++) if (k[w[i]]) out[i] = by[w[i]] / k[w[i]];
   return out;
 }
 
@@ -228,8 +235,8 @@ function grained({ positions: P }, { round = 0, waist = 107.5, r0 = 11.5, straig
 }
 
 /** Everything the recipe adds to a (shaped) piece: { art, pieces, coords }. */
-export function dressing(mod, recipe, THREE) {
-  const { positions, normals } = mod.mesh, kit = new Kit({ mod, positions, normals, THREE, seed: recipe.id.length * 7 + recipe.id.charCodeAt(0) });
+export function dressing(mod, recipe, THREE, { sleeved = false } = {}) {
+  const { positions, normals } = mod.mesh, kit = new Kit({ mod, positions, normals, THREE, seed: recipe.id.length * 7 + recipe.id.charCodeAt(0) }); kit.sleeved = sleeved;
   const own = (v) => (typeof v === "function" && v.length === 0 ? v() : v), art = own(recipe.art), out = { art: null, pieces: [], coords: null };
   if (art && (!art.parts || art.parts.includes(mod.kind))) {
     out.art = { ...artCanvas(art, kit), metal: art.metal || 0, relief: art.relief || 0, rough: art.rough ?? -1 };
