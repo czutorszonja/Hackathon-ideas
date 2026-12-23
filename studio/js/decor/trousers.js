@@ -120,7 +120,7 @@ function fit(id) {
   if (fits.has(id)) return fits.get(id);
   const F = FIT[id], tab = [...HIPS, ...(F.legs || [[0, 18.95, 9.2]])], was = curve(tab, 1), axis = curve(tab, 2), c = (k, d) => (F[k] ? curve(F[k]) : d), [y0, L] = F.length || [0, 1], wide = curve(F.wide), inner = c("inner", zero);
   const len = (y) => (y < y0 ? y0 - (y0 - y) * L : y), back = (y) => (y < y0 ? y0 - (y0 - y) / L : y), across = (x0, y) => inner(y) + (x0 * (wide(y) - inner(y))) / was(back(y));
-  const f = { ...F, len, across, wide, inner, mid: (y) => across(axis(back(y)), y), deep: c("deep", () => 1), crease: c("crease", zero), crumple: c("crumple", zero), folds: (F.folds || []).map((o) => ({ lean: 0, ph: 0, uneven: 1, ...o, d: curve(o.d) })), pleats: (F.pleats || []).map((o) => ({ ...o, x: curve(o.x) })) };
+  const f = { ...F, len, was: (y) => was(y), across, wide, inner, mid: (y) => across(axis(back(y)), y), deep: c("deep", () => 1), crease: c("crease", zero), crumple: c("crumple", zero), folds: (F.folds || []).map((o) => ({ lean: 0, ph: 0, uneven: 1, ...o, d: curve(o.d) })), pleats: (F.pleats || []).map((o) => ({ ...o, x: curve(o.x) })) };
   f.fold = (a, y, s) => { let k = 0; for (const o of f.folds) { const d = o.d(y); if (!d) continue; const q = o.uneven * (0.45 * sin(2 * a + 0.4 + s * 0.3) + 0.3 * sin(3 * a + 1.9)) + o.lean * (y / 40); k += d * (1 + 0.3 * sin(3 * a + 0.8 + s)) * (0.75 + cos(o.n * a + o.ph + s * 0.35 + q) + 0.28 * cos((2 * o.n - 3) * a + 1.7 + q)); } return k; };
   fits.set(id, f); return f;
 }
@@ -128,8 +128,8 @@ function fit(id) {
 function cut(id) {
   const f = fit(id);
   return [(p, kit) => {
-    if (!kit.straight) straighten(kit);
-    const s = p[0] < 0 ? -1 : 1, x0 = p[0] * s, body = Math.atan2(p[0], p[2] + 0.8), y = f.len(p[1]);
+    if (!kit.straight) { straighten(kit); kit.even = evened(kit, f); }
+    const s = p[0] < 0 ? -1 : 1, x0 = p[0] * s * kit.even(p[1]), body = Math.atan2(p[0], p[2] + 0.8), y = f.len(p[1]);
     // the waist stays as it is: the widening starts under the waistband
     const t = kit.topAt ? ease((kit.topAt(body) - 3.4 - p[1]) / 6) : 1; if (!t) return p;
     const m = f.mid(y), z = (p[2] + 0.8) * lerp(1, f.deep(y), t); let x = lerp(x0, f.across(x0, y), t); const low = ease((81 - y) / 6);
@@ -141,6 +141,14 @@ function cut(id) {
     if (z > 0) for (const o of f.pleats) { const fall = clamp((y - o.to) / (100 - o.to)); if (fall <= 0) continue; const e = x - o.x(y); if (e < -4 || e > 5) continue; k += o.d * ease(fall) * ease(z / 4) * exp(-((e / (e < 0 ? lerp(1.5, 0.45, ease(fall * 1.3)) : 1.9)) ** 2)); }
     k *= t; return [s * max(0.02, x + (dx / r) * k), y, z + (z / r) * k - 0.8];
   }];
+}
+/** The built cloth is not equally wide on every body: this gives, by height, what brings its outer edge to the width the tables here count from. */
+function evened(kit, f) {
+  const { P, I } = kit.surface, y0 = floor(kit.bottom) - 1, W = new Float64Array(140), base = kit.part === "shorts-base", dir = base ? 1 : -1; let low = Infinity, edge = 0; for (const i of I) { const y = P[3 * i + 1], x = abs(P[3 * i]), b = round(y) - y0; if (b >= 0 && b < 140 && x > W[b]) W[b] = x; if (y * dir < low - 0.05) { low = y * dir; edge = 0; } if (y * dir < low + 0.05 && x > edge) edge = x; }
+  const got = []; W.forEach((w, i) => { if (w > 5 && !(w < 0.97 * max(W[i - 1] || 0, W[i + 1] || 0))) got.push([i, w]); }); if (got.length < 2) return () => 1;
+  const raw = (v) => { if (v <= got[0][0]) return got[0][1]; for (let i = 1; i < got.length; i++) if (v <= got[i][0]) return lerp(got[i - 1][1], got[i][1], (v - got[i - 1][0]) / (got[i][0] - got[i - 1][0])); return got[got.length - 1][1]; };
+  const T = Float64Array.from({ length: 562 }, (_, i) => { const v = i / 4, y = y0 + v; let w = (raw(v - 1.5) + raw(v - 0.75) + raw(v) + raw(v + 0.75) + raw(v + 1.5)) / 5; w = lerp(edge, w, ease((y * dir - low) / 3)); return f.was(y) / w; });
+  return (y) => { const v = clamp((y - y0) * 4, 0, 560), i = floor(v); return lerp(T[i], T[i + 1], v - i); };
 }
 /** Even random heights in space, softly joined. */
 const GRID = (() => { const r = dice(91), v = Float32Array.from({ length: 32768 }, r); return (x, y, z) => { const i = floor(x), j = floor(y), k = floor(z), e = (t) => t * t * (3 - 2 * t), a = e(x - i), b = e(y - j), c = e(z - k), at = (p, q, w) => v[((p & 31) << 10) | ((q & 31) << 5) | (w & 31)], l = (q, w) => at(i, q, w) * (1 - a) + at(i + 1, q, w) * a; return (l(j, k) * (1 - b) + l(j + 1, k) * b) * (1 - c) + (l(j, k + 1) * (1 - b) + l(j + 1, k + 1) * b) * c; }; })();
@@ -292,7 +300,7 @@ function dim(k, f, much = 1) {
     const x = abs(P[3 * i]), y = P[3 * i + 1], z = P[3 * i + 2] + 0.8, s = P[3 * i] < 0 ? -1 : 1, dx = x - f.mid(y), r = hypot(dx, z) || 1, a = Math.atan2(dx, z), low = ease((81 - y) / 6), in0 = lerp(ease(x / 5), 1, low), out = lerp(0.12, 1, ease((dx / r + 1) / 1.1)) * in0; let v = 0, l = 0;
     if (f.folds.length) { for (const o of f.folds) l += o.d(y); if (l > 0.05) v += (out * max(0, 0.8 * l - f.fold(a, y, s))) / (0.6 + 0.5 * l); }
     // (between the legs, and in the hollow of the fork)
-    v += 0.55 * ease((-dx / r - 0.35) / 0.6) * ease((83 - y) / 5) + 0.5 * bell(x, 3.6) * bell(y - 80, y > 80 ? 4 : 8);
+    v += 0.55 * ease((-dx / r - 0.35) / 0.6) * ease((83 - y) / 5) + 0.34 * bell(x, 3.6) * bell(y - 80, y > 80 ? 4 : 8);
     A[i] *= 1 - 0.5 * much * clamp(v) ** 0.9 * (N[3 * i + 1] > 0.85 ? 0 : 1);
   }
 }
