@@ -10,11 +10,11 @@ export const tops2 = {
   // Pas de deux bodice: rose satin corset, ribbon lacing, gathered cap sleeves
   "pas-de-deux": {
     cloth: "satin", fine: false, shape: [hem({ drop: 5, out: 0.7, tip: 1.4 })],
-    art: { half: 17, front(g) { for (const s of [1, -1]) for (const l of [SEAM.corset, SEAM.corsetSide]) cut(g, l.map(([x, y]) => [s * x, y])); shade(g, 0, 128, 104, 2.1); }, back(g) { for (const s of [1, -1]) cut(g, SEAM.back.map(([x, y]) => [s * x, y])); } },
+    art: { half: 17, front(g) { for (const s of [1, -1]) for (const l of [SEAM.corset, SEAM.corsetSide]) cut(g, l.map(([x, y]) => [s * x, y])); shade(g, 0, 128.4, 107, 2.2); }, back(g) { for (const s of [1, -1]) cut(g, SEAM.back.map(([x, y]) => [s * x, y])); } },
     build(k) {
       caps(k, { t: -4.4, puff: 1, folds: 15, depth: 0.34, gather: 0.9 });
       k.both((s) => { for (const line of [SEAM.corset, SEAM.corsetSide]) for (const d of [-0.34, 0.34]) cordOn(k, spline(line.map(([x, y]) => [s * (x + d), y]), 60), 0.1, { lift: 0 }); });
-      binding(k, 0.95); ribbonLacing(k, 125.8, 109.4, 3, 6);
+      binding(k, 1.05, 0.1); ribbonLacing(k, 125.8, 109.4, 3, 6);
     },
   },
   // Daisy chain crop: orange petals and pink hearts, as large as a hand
@@ -22,8 +22,8 @@ export const tops2 = {
     fine: false, shape: [nip({ from: 126, to: 115.5, k: 0.7 })], grain: { straight: SPIN },
     print: { size: [PI * SPIN, 34], px: 30, draw(g, w, h, base) {
       const F = (x, y, R, turn, skip = []) => tiles(g, w, h, () => { const cx = (x * 12) / 13, cy = h - (((y % h) + h) % h);
-        for (let i = 0; i < 8; i++) if (!skip.includes(i)) petal(g, cx, cy, R, turn + (i / 8) * PI * 2, "#e4500a", base); g.beginPath(); g.arc(cx, cy, R * 0.29, 0, PI * 2); g.fillStyle = "#ee4aa8"; g.fill(); });
-      F(3, 134, 11.4, 0.14, []); F(-12.6, 121.5, 9.6, 0.35, [6]); F(9.5, 114.5, 9, 0.1, [6]); F(-13.5, 141.5, 9.4, 0.5, [1, 2]);
+        for (let i = 0; i < 8; i++) if (!skip.includes(i)) petal(g, cx, cy, R, turn + (i / 8) * PI * 2, "#ec5606", base); g.beginPath(); g.arc(cx, cy, R * 0.29, 0, PI * 2); g.fillStyle = "#ee4aa8"; g.fill(); });
+      F(-15.5, 140, 9.4, 0.42, [0, 7]); F(18, 128, 9.5, 0.3, [3, 4, 5]); F(-13, 120.4, 10, 0.3, [6, 7]); F(9.8, 114.6, 9.4, 0.12, [5, 6, 7]); F(3, 133.6, 12.2, 0.14);
     } },
     build(k) { caps(k, { t: -5 }); rim(k, 0.13, [-6.5, 127.4]); },
   },
@@ -36,7 +36,7 @@ export const tops2 = {
       caps(k, { t: -7.2, grown: 13.6 });
       cordOn(k, spline([[1.72, 126], [1.72, 101]], 60), 0.09, { lift: 0 });
       for (let i = 0; i < 5; i++) horn(k, k.front(0, 117.6 - i * 3.2), 1.02);
-      rim(k, 0.15, [0, 100]);
+      rim(k, 0.2, [0, 100]);
     },
   },
   // Icebreak top: one wide collar folded over the shoulder like a sheet of ice
@@ -48,17 +48,18 @@ export const tops2 = {
       caps(k, { t: -4.6 }); rim(k, 0.16);
       // the band across the chest
       loft(k, [
-        [[-14.6, 136.8, 0.1], [-9, 139.4, 0.9], [-1, 140.6, 1.3], [5, 143.2, 1.6], [9.4, 146.6, 1.4, 4.6]],
-        [[-15, 132.5, 0.9], [-9, 136.2, 1.5], [-1, 138.4, 1.7], [6, 141.4, 1.7], [11, 144.4, 1.2]],
-        [[-15.2, 128.6, 0.8], [-9, 132, 1.2], [-1, 135.6, 1.3], [7, 138.8, 1.2], [13, 140.6, 0.9]],
-        [[-15, 124.8, 0.1], [-9, 128.2, 0.7], [-1, 132.6, 0.8], [7, 136, 0.6], [14, 137.4, 0.1]],
-      ], { nu: 40, nv: 20, edge: 0.35 });
+        [[-14.4, 137.6, 0.1], [-9.4, 139.9, 0.5], [-3, 140.4, 0.9], [3, 142.4, 1.2], [8, 146, 1, 5.2]],
+        [[-14.7, 134, 0.6], [-9.2, 136.8, 1], [-2.6, 138.6, 1.3], [4, 141.2, 1.4], [10, 144, 1, 6.4]],
+        [[-14.9, 129.6, 0.6], [-9, 132.6, 0.9], [-1.6, 136, 1.1], [6, 138.6, 1], [12.6, 140, 0.8]],
+        [[-14.8, 125.4, 0.1], [-9, 128.6, 0.45], [-1, 132.8, 0.6], [7, 136, 0.45], [13.6, 137.6, 0.1]],
+      ], { nu: 44, nv: 20, edge: 0.35, body: true });
       // the part that is folded down, up to its point over the shoulder
       loft(k, [
-        [[12.2, 150.2, 0, 1.8], [8.6, 145.4, 1.9, 5.6], [2, 139.4, 2.3], [-6, 133.6, 1.7], [-14.8, 126, 0.5]],
-        [[12.8, 147, 0, 3.4], [10.6, 142.8, 2.4], [4, 137.6, 2.3], [-5, 131.9, 1.5], [-14.9, 125.2, 0.45]],
-        [[14, 139.4, 0.9], [12.6, 138.4, 1.3], [6, 135.6, 1.1], [-4, 130.4, 0.9], [-15, 124.4, 0.35]],
-      ], { nu: 44, nv: 16, edge: 0.3 });
+        [[12.8, 152.4, 0, 2.2], [8.8, 147, 1.5, 5.6], [3, 141.6, 1.9], [-4.6, 136, 1.4], [-14.8, 127, 0.4]],
+        [[13, 152, 0, 2.3], [11.4, 145.6, 2, 6.2], [5.6, 139.6, 2.1], [-3.6, 133.8, 1.4], [-14.9, 126, 0.4]],
+        [[13.2, 151.4, 0, 2.3], [14, 144.2, 1.6, 5], [9.4, 137.8, 1.5], [-1.6, 132.2, 1.1], [-15, 125, 0.3]],
+        [[13.3, 150.8, 0, 2.1], [14.8, 141.4, 0.8, 4.4], [12.6, 136.8, 0.7], [0, 131.8, 0.55], [-15, 124.5, 0.2]],
+      ], { nu: 52, nv: 18, edge: 0.32, body: true });
     },
   },
   // Hibiscus blouse: cream hibiscus and palm leaves, wrapped and tied at the waist
@@ -66,7 +67,7 @@ export const tops2 = {
     fine: false, shape: [nip({ from: 122, to: 106.2, k: 0.95 }), hem({ drop: 4, out: 0.8 })], grain: { straight: SPIN },
     print: { size: [(PI * 2 * SPIN) / 2, 32], px: 32, draw: hibiscusPrint },
     build(k) {
-      caps(k, { t: -6.2 }); rim(k, 0.16);
+      caps(k, { t: -6.2 }); rim(k, 0.15, [0, 121]);
       const onSheet = (p) => [atan2(p[0], p[2] + 0.8) * SPIN, p[1]];
       const row = (y0, y1, a) => [[-14, y0, 0.05], [-8, lerp(y0, y1, 0.22) + a * 0.6, 0.35], [-1, lerp(y0, y1, 0.5) + a, 0.6], [5, lerp(y0, y1, 0.82) + a * 0.4, 0.8], [8.6, y1, 1]];
       loft(k, [row(125.6, 114.8, 1.3), row(120, 114.2, 0.4), row(114.5, 113.6, -0.2), row(109, 113, -0.7), row(103.6, 112.4, -0.6)], { nu: 40, nv: 44, edge: 0.25, uv: onSheet, ripple: (u, v) => 0.42 * sin(v * PI * 13 + 1.5 * u) * ease(u * 1.1) });
@@ -96,17 +97,17 @@ export const tops2 = {
   // Axis high neck: technical nylon, raglan seams, a front zip
   axis: {
     cloth: "nylon", fine: false, shape: [highNeck(), crinkle(), hem({ drop: 4, out: 0.6 })],
-    art: { half: 17, front(g) { for (const s of [1, -1]) cut(g, SEAM.axis.map(([x, y]) => [s * x, y]), { light: 0.22 }); }, back(g) { for (const s of [1, -1]) cut(g, SEAM.back.map(([x, y]) => [s * x, y]), { light: 0.22 }); } },
+    art: { half: 17, front(g) { for (const s of [1, -1]) cut(g, SEAM.axis.map(([x, y]) => [s * x, y]), { light: 0.09, dark: 0.7 }); }, back(g) { for (const s of [1, -1]) cut(g, SEAM.back.map(([x, y]) => [s * x, y]), { light: 0.09, dark: 0.7 }); } },
     build(k) {
       caps(k, { t: -4.6, inset: (v) => 0.9 + 5.4 * ease(1 - abs(v) / 0.42) }); const neck = stand(k, { height: 5.8 });
-      zipper(k, neck);
+      k.both((s) => { for (const d of [-0.3, 0.3]) cordOn(k, spline(SEAM.axis.map(([x, y]) => [s * (x + d), y]), 60), 0.09, { lift: 0 }); }); zipper(k, neck);
     },
   },
   // Noir square neck: black satin, eight panels
   noir: {
     cloth: "satin", fine: false, shape: [hem({ drop: 5.5, out: 1.4 })],
-    art: { half: 17, front(g) { for (const s of [1, -1]) { cut(g, SEAM.noir.map(([x, y]) => [s * x, y]), { light: 0.2 }); cut(g, SEAM.noirSide.map(([x, y]) => [s * x, y]), { light: 0.2 }); } }, back(g) { for (const s of [1, -1]) cut(g, SEAM.back.map(([x, y]) => [s * x, y]), { light: 0.2 }); } },
-    build(k) { caps(k, { t: -3.6 }); rim(k, 0.17); },
+    art: { half: 17, front(g) { for (const s of [1, -1]) { cut(g, SEAM.noir.map(([x, y]) => [s * x, y]), { light: 0.1, dark: 0.7 }); cut(g, SEAM.noirSide.map(([x, y]) => [s * x, y]), { light: 0.1, dark: 0.7 }); } }, back(g) { for (const s of [1, -1]) cut(g, SEAM.back.map(([x, y]) => [s * x, y]), { light: 0.1, dark: 0.7 }); } },
+    build(k) { caps(k, { t: -3.6 }); k.both((s) => { for (const l of [SEAM.noir, SEAM.noirSide]) cordOn(k, spline(l.map(([x, y]) => [s * x + 0.1, y]), 70), 0.09, { lift: -0.01 }); }); rim(k, 0.14); },
   },
   // Leaf boat neck: sage poplin, princess seams
   leaf: {
@@ -124,8 +125,8 @@ const SEAM = {
   vest: [[13.4, 133], [10.4, 128], [8.4, 122], [6.8, 115], [6.4, 110], [7.2, 104]],
   dart: [[7.8, 124.4], [6.9, 118], [6.4, 111], [6.7, 102.6]],
   dash: [[7.4, 145], [9.6, 143.8], [12.4, 140.2], [14.4, 135], [14.9, 129.6], [14.5, 125], [13.6, 129.6], [11.6, 134], [8.6, 138.2], [5.4, 142.2]],
-  wing: [[14.4, 124], [12.4, 118], [10, 113.6], [6.2, 109.6], [5.4, 104], [4.6, 101.6], [5, 108], [7.6, 114.4], [12, 119]],
-  sport: [[10.6, 134.8], [9.2, 128], [7.6, 121], [6.6, 114.6]],
+  wing: [[14.8, 125], [12, 121.2], [7.4, 117.4], [6.1, 112], [5.4, 106], [4.8, 101.4], [7.2, 105.6], [10.8, 111.6], [13, 117.6]],
+  sport: [[10.8, 134.6], [9.4, 128], [8, 122], [7.3, 117.6]],
   sportSide: [[12.2, 117.4], [11, 112], [10.8, 107], [11.8, 101.8]],
   axis: [[14.6, 133.4], [13.4, 130.6], [11, 127.4], [8.6, 121], [7.2, 114], [7.2, 109], [8.4, 102]],
   noir: [[9, 131], [7.4, 126], [6, 119], [5.4, 112], [6, 106], [7.2, 100]],
@@ -135,7 +136,7 @@ const SEAM = {
 /** Ripple's black pieces, as closed outlines. */
 const WAVES = [
   [[17, 147], [8.4, 146], [4.2, 142.6], [2.6, 138.4], [4.6, 134.4], [7.6, 130.4], [6.6, 126.4], [1, 122.8], [-5, 119], [-8, 113], [-9.4, 106], [-10.4, 100.8], [-2.4, 100.8], [-3.4, 106], [-2.4, 112], [2, 117], [8, 119.6], [13, 123.4], [17, 128]],
-  [[-17, 143.6], [-10.6, 143.4], [-8.2, 140], [-7.9, 135.4], [-10.6, 131], [-12.4, 126], [-12, 119], [-17, 116]],
+  [[-17, 143.6], [-10.6, 143.4], [-8.2, 140], [-7.9, 135.4], [-10.6, 131], [-12.3, 126], [-12.2, 119], [-11.3, 112], [-11.8, 106], [-13.6, 100.8], [-17, 100.8]],
   [[17, 119], [12.4, 116.4], [7, 113.4], [3.4, 109.4], [3.2, 105], [5, 100.8], [17, 100.8]],
 ];
 
@@ -192,12 +193,17 @@ function necklineOf(kit) {
 }
 /** Where a high neck begins: the foot of the figure's own neck. */
 const foot = (a, front) => { const c = cos(a), s = abs(sin(a)); return lerp(c > 0 ? front : 145.2, 146.7, s ** (c > 0 ? 1.7 : 2)); };
+/** The points of the garment's inner layer round the neck (found once): they are kept well under the outer one. */
+function innerOf(kit) {
+  if (kit.inner) return kit.inner; const P = kit.surface.P, set = new Map(); for (let i = 0; i < P.length; i += 3) { const p = [P[i], P[i + 1], P[i + 2]]; if (p[1] < 124) continue; const q = p[2] > -0.8 ? kit.front(p[0], p[1]) : kit.back(p[0], p[1]); set.set(p.join(), !!q && hypot(...sub(q.p, p)) * abs(q.n[2]) > 0.05); }
+  let last = [0, 0, 0], was = false; return (kit.inner = (p) => { const v = set.get(p.join()); if (v !== undefined) { last = p; was = v; } else if (hypot(...sub(p, last)) > 0.06) return false; return was; });
+}
 /** Carries a round neckline up to the foot of the neck; a stand-up collar that was built on it is folded away under the new one. */
 function highNeck({ front = 142.8 } = {}) {
   return (p, kit) => {
-    if (p[1] < 126) return p; const [r, a] = polar(p); if (r > 13.5) return p; const at = necklineOf(kit)(a), to = foot(a, front);
-    if (p[1] > at + 0.35) { const q = figure(to, a) + 0.3; return [sin(a) * q, to + 0.1, cos(a) * q - 0.8]; }
-    const w = step(p[1], at - 8, at), y = p[1] + (to - at) * w, q = r + (figure(y, a) - figure(p[1], a)) * (1 - step(r, 11, 13.5) * (1 - w)); return [sin(a) * q, y, cos(a) * q - 0.8];
+    const under = p[1] > 124 && innerOf(kit)(p); if (p[1] < 126) return p; const [r, a] = polar(p); if (r > 13.5) return p; const at = necklineOf(kit)(a), to = foot(a, front);
+    if (p[1] > at + 0.35) { const q = figure(to, a) + 0.12; return [sin(a) * q, to - 0.1, cos(a) * q - 0.8]; }
+    const w = step(p[1], at - 8, at), y = p[1] + (to - at) * w, q = r + (figure(y, a) - figure(p[1], a)) * (1 - step(r, 11, 13.5) * (1 - w)) - (under ? 0.3 * w : 0); return [sin(a) * q, y, cos(a) * q - 0.8];
   };
 }
 /** The waistcoat's hem: two points with a gap between them, longer than the sides. */
@@ -209,14 +215,16 @@ function points() {
 // ---- placing cloth on the body -----------------------------------------------------------
 /** Any point on the front: on the garment, or on the figure where the garment ends. */
 const place = (k, x, y, off) => { const q = k.front(x, y), f = onFigure(x, y); return q && q.p[2] > f.p[2] - 1.5 ? q : { p: f.p, n: f.n, off }; };
+/** The front of the figure, a finger's thickness out, and never under the garment: for cloth that lies partly beyond its edge. */
+const over = (k, x, y) => { const f = onFigure(x, y, 1), q = k.front(x, y); if (q && q.p[2] + 0.12 > f.p[2]) f.p[2] = q.p[2] + 0.12; return f; };
 const spread = (g, u, m) => { const f = clamp(u) * (m - 1), i = min(m - 2, floor(f)); return [i, f - i]; };
 /** Cloth over the front, from a net of control points [x, y, lift, z?] (z: a free place, off the body). ripple(u, v): cm of folds. */
-function loft(k, ctrl, { nu = 24, nv = 12, mat = "cloth", edge = 0, uv = null, ripple = null } = {}) {
+function loft(k, ctrl, { nu = 24, nv = 12, mat = "cloth", edge = 0, uv = null, ripple = null, body = false } = {}) {
   const R = ctrl.length, C = ctrl[0].length, rows = [], outs = [], at = (i, j, c) => { const q = ctrl[clamp(i, 0, R - 1)][clamp(j, 0, C - 1)]; return c === 3 ? (q[3] === undefined ? 0 : 1) : c === 4 ? q[3] ?? 0 : q[c] ?? 0; };
   const S = Array.from({ length: R }, (_, i) => ctrl[i]);
   for (let i = 0; i <= nv; i++) { const [a, t] = spread(null, i / nv, R), row = [], out = []; for (let j = 0; j <= nu; j++) {
     const [b, s] = spread(null, j / nu, C), V = [0, 1, 2, 3, 4].map((c) => { const line = (r) => soft(at(r, b - 1, c), at(r, b, c), at(r, b + 1, c), at(r, b + 2, c), s); return soft(line(a - 1), line(a), line(a + 1), line(a + 2), t); });
-    const free = clamp(V[3]), d = min(i, nv - i) / nv, e = edge && min(i, nv - i) === 0 ? 0.2 : 1, h = max(0.05, V[2] * e + (ripple ? ripple(j / nu, i / nv) : 0)), q = place(k, V[0], V[1]); let p = add(q.p, q.n, h);
+    const free = clamp(V[3]), d = min(i, nv - i) / nv, e = edge && min(i, nv - i) === 0 ? 0.2 : 1, h = max(0.05, V[2] * e + (ripple ? ripple(j / nu, i / nv) : 0)), q = body ? over(k, V[0], V[1]) : place(k, V[0], V[1]); let p = add(q.p, q.n, h);
     if (free > 0.001) p = mix(p, [V[0], V[1], V[4] / free], free); row.push(p); out.push(q.n); } rows.push(row); outs.push(out); }
   // the edges are turned under, so the cloth has a thickness
   if (edge) for (const [i, j] of [[0, 1], [nv, nv - 1]]) { const from = rows[i], to = rows[j], under = from.map((p, c) => add(add(p, unit(sub(to[c], p)), 0.5), outs[i][c], -edge * 0.5)); if (i) { rows.push(under); outs.push(outs[nv]); } else { rows.unshift(under); outs.unshift(outs[0]); } if (!i) { /* the last row has moved down by one */ rows.first = 1; } if (i === 0) break; }
@@ -298,11 +306,11 @@ function caps(k, { t = -5, ease: off = 0.55, inset = (v) => lerp(1.9, 0.6, step(
 /** A stand-up collar round the foot of the neck, double cloth with a rolled top edge. Returns the line down its front. */
 function stand(k, { height = 5.4, front = 142.8, lean = 0.6, cols = 96 } = {}) {
   const rows = [], outs = [], m = 9, F = [];
-  const at = (a, h, inner) => { const y0 = foot(a, front) - 0.35, up = height * (1 - 0.1 * (1 - cos(a)) * 0.5 * 0) * lerp(1, 0.82, abs(sin(a)) * 0.5), y = y0 + up * h, base = figure(y0, a) + 0.75, top = max(figure(min(150.5, y0 + up), a), figure(min(150, y0 + up * 0.6), a)) + 0.95 + lean * 0.4, r = lerp(base, top, max(0, h) ** 0.75) - inner; return [sin(a) * r, y, cos(a) * r - 0.8]; };
+  const at = (a, h, inner) => { const y0 = foot(a, front) - 0.4, up = height * (1 - 0.1 * (1 - cos(a)) * 0.5 * 0) * lerp(1, 0.82, abs(sin(a)) * 0.5), y = y0 + up * h, base = figure(y0, a) + 0.98, top = max(figure(min(150.5, y0 + up), a), figure(min(150, y0 + up * 0.6), a)) + 0.95 + lean * 0.4, r = lerp(base, top, max(0, h) ** 0.75) - inner; return [sin(a) * r, y, cos(a) * r - 0.8]; };
   const list = [[-0.06, 0.32], [0, 0.02], ...Array.from({ length: m }, (_, i) => [(i + 1) / m, 0]), [1.03, 0.1], [1.03, 0.24], [0.99, 0.32], [0.7, 0.34], [0.35, 0.34], [0.1, 0.3]];
   for (const [h, d] of list) { const row = [], out = []; for (let j = 0; j < cols; j++) { const a = (j / cols) * PI * 2; row.push(at(a, h, d)); out.push([sin(a), 0.1, cos(a)]); } rows.push(row); outs.push(out); }
   k.net(rows, "cloth", { wrap: true, out: outs, uv: (i, j) => [(j / cols) * 46, rows[i][0][1]] });
-  k.cord(Array.from({ length: cols }, (_, j) => { const a = (j / cols) * PI * 2; return { p: at(a, 0.02, 0), n: unit([sin(a), 0.2, cos(a)]) }; }), 0.09, "cloth", { closed: true, lift: 0.02, sides: 6 });
+  k.cord(Array.from({ length: cols }, (_, j) => { const a = (j / cols) * PI * 2; return { p: at(a, 0.02, 0), n: unit([sin(a), 0.2, cos(a)]) }; }), 0.13, "cloth", { closed: true, lift: 0.03, sides: 8 });
   for (let i = m; i >= 0; i--) F.push({ p: at(0, i / m, 0), n: unit([0, 0.25, 1]) }); return F;
 }
 /** A metal zip from the top of the collar to the hem, between two topstitched edges. */
@@ -328,11 +336,11 @@ function ribbonLacing(k, y1, y0, half, rows) {
   const c = k.front(0, y0 - 0.4); if (!c) return; tieBow(k, add(c.p, c.n, 0.45), c.n);
 }
 /** A bow of flat ribbon with long tails that hang free over the skirt. */
-function tieBow(k, c, n, { size = 4.6, tail = 11, width = 0.52 } = {}) {
+function tieBow(k, c, n, { size = 5, tail = 11.5, width = 0.55 } = {}) {
   const P = (x, y, z) => [c[0] + x, c[1] + y, c[2] + z];
   for (const s of [1, -1]) {
     // a loop: out, round and back in front of itself, drooping a little
-    const loop = [], m = 26; for (let i = 0; i <= m; i++) { const u = i / m, a = u * PI * 2, o = sin(PI * u) ** 0.8, back = u < 0.5 ? 1 : -1, x = s * size * o, y = 0.55 * sin(PI * min(1, o * 0.9)) - 1.5 * o ** 2.2 + back * 0.42 * sin(a) ** 2, z = 0.12 - 0.62 * sin(a) * (0.35 + 0.65 * o), w = width * (0.62 + 0.38 * o); loop.push([-1, -0.5, 0, 0.5, 1].map((v) => P(x - s * v * w * 0.32, y + v * w, z + 0.08 * cos(v * 3)))); }
+    const loop = [], m = 26; for (let i = 0; i <= m; i++) { const u = i / m, a = u * PI * 2, o = sin(PI * u) ** 0.85, back = sin(a) * (1 - 0.25 * o), x = s * size * o, y = 0.7 * sin(PI * min(1, o * 0.8)) - 2.1 * o ** 1.7 + 0.8 * back, z = 0.2 - 0.6 * back + 0.5 * o, w = width * (0.6 + 0.45 * o); loop.push([-1, -0.5, 0, 0.5, 1].map((v) => P(x - s * v * w * 0.32, y + v * w, z + 0.08 * cos(v * 3)))); }
     k.net(loop, "cloth", { uv: (i, j) => [i * 0.4, j * 0.3] });
     const tails = [], q = 18; let far = 0; for (let i = 0; i <= q; i++) { const v = i / q, x = s * (0.12 + 1.25 * v ** 0.75 + 0.3 * sin(v * 5.5)), y = -tail * (s > 0 ? 1 : 0.93) * v; far = max(far, clear(k, c[0] + x, c[1] + y, 0.3) - c[2]); tails.push([-1, -0.33, 0.33, 1].map((e) => P(x + e * width * (0.6 + 0.4 * v), y - (i === q ? 0.5 * (0.5 + 0.5 * e * s) : 0), max(0.1, far) + 0.14 * sin(v * 9 + s) * v + e * 0.14 * sin(v * 6 + s)))); }
     k.net(tails, "cloth", { out: n, uv: (i, j) => [j * 0.5, i * 0.7] });
@@ -342,7 +350,7 @@ function tieBow(k, c, n, { size = 4.6, tail = 11, width = 0.52 } = {}) {
 /** The blouse's knot: a wrapped knot, a small loop and two leaf-shaped tails. */
 function knot(k, x, y) {
   const q = place(k, x, y), c = add(q.p, q.n, 1), n = unit([q.n[0], 0, q.n[2]]), X = unit(cross([0, 1, 0], n)), P = (a, b, z) => add(add(add(c, X, a), [0, 1, 0], b), n, z), uv = (p) => [atan2(p[0], p[2] + 0.8) * SPIN, p[1]];
-  const leaf = (a, len, wide, lean, ph) => { const rows = [], m = 20; for (let i = 0; i <= m; i++) { const v = i / m, w = wide * (0.2 + 0.8 * sin(PI * clamp(v * 0.86 + 0.09)) ** 0.9) * (v > 0.75 ? (1 - v) / 0.25 * 0.98 + 0.02 : 1) , cx = a * (0.3 + lean * v ** 0.8), z = 0.25 + 0.55 * sin(v * 3.4) + 0.9 * v; rows.push([-1, -0.66, -0.33, 0, 0.33, 0.66, 1].map((e) => P(cx + e * w, -0.4 - len * v, z - 0.55 * w * e * e + 0.22 * sin(e * 5 + ph) * (1 - v * 0.6)))); } k.net(rows, "cloth", { out: n, uv: (i, j) => { const p = rows[i][j]; return [uv(p)[0] + ph * 3, p[1]]; } }); };
+  const leaf = (a, len, wide, lean, ph) => { const rows = [], m = 22; let far = 0; for (let i = 0; i <= m; i++) { const v = i / m, w = wide * (0.2 + 0.8 * sin(PI * clamp(v * 0.86 + 0.09)) ** 0.9) * (v > 0.75 ? (1 - v) / 0.25 * 0.98 + 0.02 : 1) , cx = a * (0.3 + lean * v ** 0.8), at = P(cx, -0.4 - len * v, 0); far = max(far, (clear(k, at[0], at[1], 0.55) - at[2]) / max(0.5, n[2])); const z = max(0.25 + 0.55 * sin(v * 3.4), far) + 0.35 * v; rows.push([-1, -0.66, -0.33, 0, 0.33, 0.66, 1].map((e) => P(cx + e * w, -0.4 - len * v, z - 0.55 * w * e * e + 0.22 * sin(e * 5 + ph) * (1 - v * 0.6)))); } k.net(rows, "cloth", { out: n, uv: (i, j) => { const p = rows[i][j]; return [uv(p)[0] + ph * 3, p[1]]; } }); };
   leaf(-1, 15.5, 1.9, 2.4, 0.4); leaf(1, 14, 2.1, 2.8, 2);
   for (const [s, L, up] of [[1, 2.7, 0.9], [-1, 2.2, 1.3]]) { const loop = [], m = 16; for (let i = 0; i <= m; i++) { const a = (i / m) * PI * 2, o = 0.5 - 0.5 * cos(a); loop.push([-1, -0.5, 0, 0.5, 1].map((v) => P(s * L * o, up * o + v * (0.5 + 0.55 * o), 0.35 + 0.6 * sin(a) * (0.4 + o) + 0.1 * cos(v * 6)))); } k.net(loop, "cloth", { uv: (i, j) => uv(loop[i][j]) }); }
   k.net(Array.from({ length: 11 }, (_, i) => { const a = (i / 10) * PI; return Array.from({ length: 9 }, (_, j) => { const v = j / 4 - 1; return P(v * 0.95 * (1 - 0.1 * sin(a)) + 0.12 * cos(a), cos(a) * 1.15 + 0.25 * v, sin(a) * (1.25 - 0.35 * v * v + 0.09 * cos(v * 11))); }); }), "cloth", { out: n, uv: (i, j) => [i * 0.3, 100 + j * 0.3] });
@@ -354,7 +362,7 @@ function cut(g, pts, { light = 0.34, dark = 0.55 } = {}) {
   const P = spline(pts, 90), off = (d) => P.map(([x, y]) => [x + d, y]);
   draw.path(g, off(0.13), `rgba(255,255,255,${light})`, 0.1); draw.path(g, P, `rgba(0,0,0,${dark * 0.3})`, 0.26); draw.path(g, P, `rgba(0,0,0,${dark})`, 0.085);
 }
-const shade = (g, x, y1, y0, w) => { const q = g.createLinearGradient(x - w, 0, x + w, 0); q.addColorStop(0, "rgba(0,0,0,0)"); q.addColorStop(0.5, "rgba(0,0,0,.3)"); q.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = q; g.fillRect(x - w, y0, 2 * w, y1 - y0); };
+const shade = (g, x, y1, y0, w) => { for (let y = y0; y < y1; y += 0.25) { const u = (y - y0) / (y1 - y0), e = ease(u * 6) * ease((1 - u) * 6); const q = g.createLinearGradient(x - w, 0, x + w, 0); q.addColorStop(0, "rgba(0,0,0,0)"); q.addColorStop(0.3, `rgba(0,0,0,${0.3 * e})`); q.addColorStop(0.7, `rgba(0,0,0,${0.3 * e})`); q.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = q; g.fillRect(x - w, y, 2 * w, 0.25); } };
 /** Draws a motif so that it runs on over the edges of a repeat. */
 function tiles(g, w, h, fn) { for (const x of [-w, 0, w]) for (const y of [-h, 0, h]) { g.save(); g.translate(x, y); fn(); g.restore(); } }
 /** One long petal, narrow at the heart and round at its end, with a rim of the ground round it. */
