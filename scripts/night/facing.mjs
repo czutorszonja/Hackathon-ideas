@@ -1,7 +1,0 @@
-// skirts and capsule legs: share of points facing away from their cloth
-const S = process.argv[2]; const im = (p) => import("file://" + S + p);
-const { pieces } = await im("/js/collective-data.js"), { draftModule } = await im("/js/garments/index.js"), { buildOutfit } = await im("/js/garment-mesh.js"), { mannequinProfile } = await im("/js/mannequin.js");
-const M = { height: 175, bust: 87, waist: 65, hip: 93, hipDepth: 20, upperArm: 30 }, profile = mannequinProfile({ heightCm: 175, bust: 87, waist: 65, hip: 93, hipDepth: 20 });
-for (const item of pieces) { const o = buildOutfit(item.parts.map((p) => draftModule(p.kind, { fit: { mode: "measure" }, measurements: M, cut: p.cut || {}, drape: p.drape || "medium" }).draft), profile, { display: "luxe" }); const line = [];
-  for (const m0 of o.modules) { const m = m0.mesh; if (!m || !m.positions) continue; const P = m.positions, N = m.normals, I = m.indices; let bad = 0, n = 0; const at = {}; for (let t = 0; t < I.length; t += 3) { const [a, b, c] = [3*I[t], 3*I[t+1], 3*I[t+2]]; const u = [P[b]-P[a],P[b+1]-P[a+1],P[b+2]-P[a+2]], w = [P[c]-P[a],P[c+1]-P[a+1],P[c+2]-P[a+2]], g = [u[1]*w[2]-u[2]*w[1], u[2]*w[0]-u[0]*w[2], u[0]*w[1]-u[1]*w[0]], l = Math.hypot(...g); if (l < 2e-3) continue; n++; for (const v of [a, b, c]) if ((g[0]*N[v]+g[1]*N[v+1]+g[2]*N[v+2]) / l < -0.2) { bad++; const k = Math.round(P[v+1] / 10) * 10; at[k] = (at[k] || 0) + 1; break; } } if (bad) line.push(`${m0.kind} ${bad}/${n} ${JSON.stringify(at)}`); }
-  if (line.length) console.log(item.id, line.join(" | ")); }

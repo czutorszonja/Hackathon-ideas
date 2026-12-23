@@ -31,8 +31,9 @@ The original film, its frame selections and previously saved outfits keep their 
 There are 59 sample designs across 12 styles. The original nine are in `js/collective-data.js`.
 The 50 in `js/editions.js` include 24 designs by ten fictional partner labels and 26 by
 sixteen fictional independent makers. Each has a Studio cut and a suggested supplier swatch.
-The images in `media/collective/` show styling ideas. Each listing explains which prints,
-embroidery or trims to add separately after drafting.
+The images in `media/collective/` are photographs of the garments on the Studio's figure, with
+their maker's finish (`js/decor.js`). Each listing explains which prints, embroidery or trims to
+add separately after drafting.
 
 Try a mix of two makers. Filter **Sleeves → Folk & western → Independent makers**, open
 **Ask the studio** and send the suggested brief. Say “Try the first one” to fit Flóra Beke’s

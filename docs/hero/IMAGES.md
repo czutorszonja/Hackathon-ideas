@@ -3,12 +3,12 @@
 Written by `node scripts/evidence/images-index.mjs` (C5B, CEA); `--check` fails when this file is out of date,
 an image has no source below, an evidence image is over 150 KB, or an image matches one of the founder's
 reference images. Most images are renders of our 3D stage or screenshots of our
-sites; the rest are brand files, CC0 fabric photographs, and the illustrations and AI-generated style ideas
+sites; the rest are brand files, CC0 fabric photographs, and the illustrations
 listed below. None is a founder reference photo, none shows one, and
 none carries personal details. The reference hashes live only in git-ignored scratch
 (`scratch/hero/ref-hashes.txt`) and are checked at every wave close.
 
-**688 images**, 32057.5 KB in all.
+**683 images**, 31381.5 KB in all.
 
 ## Sources
 
@@ -21,7 +21,6 @@ none carries personal details. The reference hashes live only in git-ignored scr
 | `studio/media/hero/stills/grid/` | 94 | 348.0 KB | `scripts/render-hero-stills.cjs` (the 47-garment grid) | `node scripts/render-hero-stills.cjs` | Capsule CF, taken again in December on the measured figure |
 | `studio/media/hero/stills/` | 90 | 1292.7 KB | `scripts/render-hero-stills.cjs` (hero loop and How it works) | `node scripts/render-hero-stills.cjs` | Capsule CF, taken again in December on the measured figure |
 | `studio/media/collective/` | 5 | 573.8 KB | `scripts/collective-photos/` (every marketplace pattern on the Studio's figure) | `node scripts/collective-photos/shoot.cjs <folder>`, then `python3 scripts/collective-photos/sheets.py <folder>` | the commit that adds them |
-| `studio/media/collective/` | 5 | 675.9 KB | AI-generated pictures, labelled as such on the site | Added with the marketplace designs; prints and trims in them are not part of the patterns | `b8dc13c`, `f0efbcf` |
 | `studio/media/paper/` | 45 | 2027.8 KB | Illustrations for the paper doll on Home | Added with the paper-doll Home page | Codex branch, merged in December |
 | `studio/media/cloth/` | 6 | 824.1 KB | `scripts/bake-surfaces.py` from CC0 scans on Poly Haven | Only the relief and the light and dark of each cloth; listed in `studio/media/cloth/CREDITS.md` | added in December |
 | `fabric-shop/media/cloth/` | 52 | 1069.3 KB | `scripts/bake-cloth.py` from CC0 scans on Poly Haven | Cropped, lit and recoloured; listed in `fabric-shop/media/cloth/CREDITS.md` | added in December |
@@ -298,16 +297,6 @@ and whose files are captioned where they are used (`docs/hero/UX-TASKS.md` pairs
 | `studio/media/collective/editions-fitted.webp` | 70.9 KB | `c6fde9033c52` |
 | `studio/media/collective/salon-fitted.webp` | 67.8 KB | `b7383c87cd27` |
 | `studio/media/collective/transit-fitted.webp` | 80.2 KB | `d7d068885ea5` |
-
-### Marketplace style ideas: AI-generated pictures, labelled as such on the site
-
-| File | Size | sha256 (first 12) |
-|---|---|---|
-| `studio/media/collective/archive.webp` | 144.3 KB | `772d3c0e35be` |
-| `studio/media/collective/daylight.webp` | 140.8 KB | `177ed9d422a6` |
-| `studio/media/collective/editions.webp` | 140.7 KB | `f54ab23be2af` |
-| `studio/media/collective/salon.webp` | 111.3 KB | `0b1e0d1a1303` |
-| `studio/media/collective/transit.webp` | 138.9 KB | `32931aafa21a` |
 
 ### Paper-doll clothes: Illustrations for the paper doll on Home
 
