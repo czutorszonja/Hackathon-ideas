@@ -5183,9 +5183,33 @@ function hideCovered(built, fit) {
     for (let t = 0; t < I.length; t += 3) if (!(covered(P, I[t]) && covered(P, I[t + 1]) && covered(P, I[t + 2]))) out.push(I[t], I[t + 1], I[t + 2]);
     return out.length === I.length ? I : Uint32Array.from(out);
   };
+  // what is left ends in whole squares of the mesh: their covered corners slide down to the line, so
+  // the edge runs along the hem (Pieces apart shows it)
+  const trimmed = (P, I) => {
+    const to = new Map();
+    for (let t = 0; t < I.length; t += 3) {
+      const T = [I[t], I[t + 1], I[t + 2]];
+      for (const v of T) {
+        if (!covered(P, v)) continue;
+        for (const u of T) {
+          if (covered(P, u)) continue;
+          const d = Math.hypot(P[3 * u] - P[3 * v], P[3 * u + 2] - P[3 * v + 2]); const was = to.get(v);
+          if (!was || d < was.d) to.set(v, { u, d });
+        }
+      }
+    }
+    const moved = [...to].map(([v, { u }]) => {
+      const line = hemYAt(Math.atan2(P[3 * v + 2], P[3 * v])) + 1.2; const y = P[3 * v + 1];
+      const k = clamp((y - line) / Math.max(1e-6, y - P[3 * u + 1]), 0, 1);
+      return [v, lerp(P[3 * v], P[3 * u], k), lerp(y, P[3 * u + 1], k), lerp(P[3 * v + 2], P[3 * u + 2], k)];
+    });
+    for (const [v, x, y, z] of moved) { P[3 * v] = x; P[3 * v + 1] = y; P[3 * v + 2] = z; }
+  };
   for (const m of built) {
     if (!m || !['skirt-base', 'shorts-base', 'skirt-length', 'trouser-leg'].includes(m.kind)) continue;
-    m.mesh.indices = keep(m.mesh.positions, m.mesh.indices);
+    const P = m.mesh.positions; const all = m.mesh.indices;
+    m.mesh.indices = keep(P, all);
+    if (m.mesh.indices !== all) trimmed(P, m.mesh.indices);
     for (const [k, t] of Object.entries(m.trims)) {
       const I = keep(t.positions, t.indices);
       if (I !== t.indices) m.trims[k] = { ...t, indices: I };
