@@ -20,7 +20,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..")
 const OUT = path.join(ROOT, "docs/hero/IMAGES.md");
 const IMG = /\.(png|jpe?g|webp|avif|gif|svg|ico)$/i;
 const C5A = "C5A `760cd22`";
-const CF = "Capsule CF (re-rendered after the judges' fixes)";
+const CF = "Capsule CF, taken again in December on the measured figure";
 const C5B = "C5B harness; re-captured by CEA on the Capsule CF tree (`b374bde`)";
 
 // [pattern, group, generator or source, how it was made, commit, list each file?]

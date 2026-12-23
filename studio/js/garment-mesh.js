@@ -6125,8 +6125,23 @@ function dropHidden(mesh) {
   if (out.length !== I.length) mesh.indices = Uint32Array.from(out);
 }
 
+/** Per vertex of a mesh's legR/legL/skirt sheets (grids of many rows): 1 or -1, the side its triangles are wound to; 0 elsewhere. */
+function sheetSides(mesh) {
+  const G = (mesh.grids || []).filter((g) => g.rows > 6 && /^(leg[RL]|skirt)$/.test(g.field || '')); if (!G.length) return null;
+  const P = mesh.positions; const N = mesh.normals; const I = mesh.indices; const of = new Int32Array(P.length / 3); const votes = new Float64Array(G.length + 1); const all = new Float64Array(G.length + 1);
+  G.forEach((g, k) => of.fill(k + 1, g.start, g.start + g.rows * (g.cols + 1)));
+  for (let t = 0; t < I.length; t += 3) {
+    const [a, b, c] = [3 * I[t], 3 * I[t + 1], 3 * I[t + 2]]; const k = of[I[t]]; if (!k) continue;
+    const n = cross([P[b] - P[a], P[b + 1] - P[a + 1], P[b + 2] - P[a + 2]], [P[c] - P[a], P[c + 1] - P[a + 1], P[c + 2] - P[a + 2]]);
+    const w = n[0] * N[a] + n[1] * N[a + 1] + n[2] * N[a + 2]; votes[k] += Math.sign(w); all[k]++;
+  }
+  const side = [...votes].map((v, k) => (all[k] && Math.abs(v) > 0.7 * all[k] ? Math.sign(v) : 0));
+  return side.some(Boolean) ? Int8Array.from(of, (k) => side[k]) : null;
+}
+
 function recomputeNormals(mesh, yMax, only = null) {
   const P = mesh.positions; const N = mesh.normals; const I = mesh.indices;
+  const sheet = sheetSides(mesh);
   const acc = new Float64Array(P.length);
   for (let t = 0; t < I.length; t += 3) {
     const a = I[t]; const b = I[t + 1]; const c = I[t + 2];
@@ -6135,7 +6150,9 @@ function recomputeNormals(mesh, yMax, only = null) {
     const nx = uy * vz - uz * vy; const ny = uz * vx - ux * vz; const nz = ux * vy - uy * vx;
     for (const q of [a, b, c]) {
       // a triangle wound against this vertex's normal belongs to the other side of a roll
-      const s = nx * N[3 * q] + ny * N[3 * q + 1] + nz * N[3 * q + 2] >= 0 ? 1 : -1;
+      // (the main sheet of a leg or skirt is one cloth: its own winding says which side is out, however far a
+      // deep fold has turned the cloth since its old normal was taken)
+      const s = sheet && sheet[q] ? sheet[q] : nx * N[3 * q] + ny * N[3 * q + 1] + nz * N[3 * q + 2] >= 0 ? 1 : -1;
       acc[3 * q] += s * nx; acc[3 * q + 1] += s * ny; acc[3 * q + 2] += s * nz;
     }
   }
