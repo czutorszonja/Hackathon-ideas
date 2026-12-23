@@ -33,7 +33,7 @@ export const tops = {
     build(k) {
       for (const a of ["armRight", "armLeft"]) cap(k, a, { len: 8, puff: 0.5 });
       collar(k);
-      const S = skin(k), BLACK = { color: "#17151a", rough: 0.42, sheen: 0.3 };
+      const S = skin(k); strip(k, S.line([[0, 128.1], [0, k.bottom + 0.4]]).map((q) => ({ p: add(q.p, q.n, -0.12), n: q.n })), 1.2, "cloth"); const BLACK = { color: "#17151a", rough: 0.42, sheen: 0.3 };
       for (const y of [138.4, 126.4, 117.8, 109]) for (const s of [1, -1]) frog(k, S, 0, y, s, { reach: 0.5, loop: 3.1, r: 0.17, flat: 0.62, mat: BLACK, bar: false, knot: s > 0 ? 0.55 : 0 });
     },
   },
@@ -93,7 +93,7 @@ export const tops = {
     cloth: "denim", grain: { straight: 14 }, shape: [peplum({ len: 4.5 })],
     art: { half: 20, both: true, front(g) { patchwork(g); } },
     build(k) { for (const a of ["armRight", "armLeft"]) { const c = cap(k, a, { len: 8, puff: 0.4 }); if (!c) continue; const T = { color: "#c8863a", rough: 0.7 }, tint = (u0, u1, color, alpha) => { const g = Array.from({ length: 13 }, (_, i) => Array.from({ length: 13 }, (_, j) => c.at(lerp(u0, u1, j / 12), 0.01 + 0.98 * (i / 12), 0.1))); k.net(g.map((r) => r.map((q) => q.p)), { color, alpha, rough: 0.85 }, { out: g.map((r) => r.map((q) => q.n)) }); };
-      tint(0.03, 0.44, "#93a3aa", 0.42); tint(0.44, 0.97, "#141a26", 0.3); for (const d of [0.43, 0.45]) sew(k, Array.from({ length: 20 }, (_, i) => c.at(d, 0.05 + 0.92 * (i / 19), 0.1)), T);
+      tint(0.03, 0.44, "#a9b2b0", 0.24); tint(0.44, 0.97, "#10151f", 0.2); for (const d of [0.43, 0.45]) sew(k, Array.from({ length: 20 }, (_, i) => c.at(d, 0.05 + 0.92 * (i / 19), 0.1)), T);
       for (const v of [0.86, 0.95]) sew(k, Array.from({ length: 60 }, (_, i) => c.at(0.06 + 0.88 * (i / 59), v, 0.1)), T); } },
   },
   // Beacon funnel top: an offset placket from the collar to the hem, a flapped patch pocket
@@ -184,9 +184,21 @@ function skin(k) {
 
 // ---- movers: the cut of the neck, the hem and the collar ----------------------------------
 /** The neck edge as built (points in no order). */
-function neckEdge(k) { k.edge("neck"); return k.loops.filter((q) => abs(q.c[0]) <= 9 && q.c[1] > 114 && q.lo < 147).flatMap((q) => q.pts.map((o) => o.p)); }
+function neckEdge(k) { mend(k); return k.loops.filter((q) => abs(q.c[0]) <= 9 && q.c[1] > 114 && q.lo < 147).flatMap((q) => q.pts.map((o) => o.p)); }
+/** The kit's edge loops, with the pieces of a loop that came out in two halves put together again (else its second half is a straight chord). */
+function mend(k) {
+  if (k.szMended) return k; k.szMended = true; k.edge("neck"); const far = (a, b) => hypot(...sub(a.p, b.p)), open = [], done = [], ends = (l) => [l[0], l[l.length - 1]];
+  for (const l of k.loops) (far(...ends(l.pts)) < 1.2 ? done : open).push(l.pts);
+  while (open.length) {
+    let a = open.pop(), hit = true;
+    while (hit) { hit = false; for (let i = 0; i < open.length; i++) { const b = open[i], [a0, a1] = ends(a), [b0, b1] = ends(b), near = [far(a1, b0), far(a1, b1), far(a0, b1), far(a0, b0)], m = near.indexOf(min(...near)); if (near[m] > 1.2) continue; const r = () => b.slice().reverse(); a = m === 0 ? [...a, ...b.slice(1)] : m === 1 ? [...a, ...r().slice(1)] : m === 2 ? [...b, ...a.slice(1)] : [...r(), ...a.slice(1)]; open.splice(i, 1); hit = true; break; } }
+    done.push(a);
+  }
+  k.loops = done.map((pts) => { const ys = pts.map((q) => q.p[1]); return { pts, c: [0, 1, 2].map((o) => pts.reduce((s, q) => s + q.p[o], 0) / pts.length), lo: min(...ys), hi: max(...ys), len: pts.reduce((s, q, i) => s + (i ? far(q, pts[i - 1]) : 0), 0) }; });
+  return k;
+}
 /** One side of the neck edge, from the middle of the back over the shoulder to the middle of the front (side 1 = the viewer's right). */
-function neckSide(k, s, n = 70) { const a = (q) => abs(Math.atan2(q.p[0], -(q.p[2] + 0.8))); return resample(k.edge("neck", { n: 260 }).filter((q) => q.p[0] * s > 0).sort((x, y) => a(x) - a(y)), n); }
+function neckSide(k, s, n = 70) { const a = (q) => abs(Math.atan2(q.p[0], -(q.p[2] + 0.8))); return resample(mend(k).edge("neck", { n: 260 }).filter((q) => q.p[0] * s > 0).sort((x, y) => a(x) - a(y)), n); }
 /** A line through scattered [t, v] pairs, in steps; keep = min or max where there are several. */
 function table(pairs, lo, hi, step, keep) {
   const n = round((hi - lo) / step) + 1, T = new Float32Array(n).fill(NaN), s = pairs.slice().sort((a, b) => a[0] - b[0]);
@@ -232,8 +244,8 @@ const ARM = [[-14, 0.3], [-13, 0.9], [-12, 2.6], [-11, 4.1], [-10, 5], [-9, 5.45
  * at its two ends. puff: how high it stands at the seam; folds and amp: pleats; gap: how far it stands off the arm.
  * Gives back its net (rows down the arm, columns from front to back).
  */
-function cap(k, name, { len = 8, from = 0.3, gap = 0.55, puff = 1, flute = false, folds = 0, amp = 0, gather = 0, mat = "cloth", n = 48, rows = 12, tuck = 0.45, hem = 0.7, flat = 0, pow = 0.75, lines = true } = {}) {
-  const all = k.edge(name); if (all.length < 8) return null;
+function cap(k, name, { len = 8, from = 0.3, gap = 0.55, puff = 1, flute = false, folds = 0, amp = 0, gather = 0, mat = "cloth", n = 48, rows = 12, tuck = 0.6, hem = 0.7, flat = 0, pow = 0.75, lines = true } = {}) {
+  const all = mend(k).edge(name); if (all.length < 8) return null;
   const c = [0, 1, 2].map((o) => all.reduce((s, q) => s + q.p[o], 0) / all.length), s = c[0] < 0 ? -1 : 1, hi = max(...all.map((q) => q.p[1])), lo = min(...all.map((q) => q.p[1])), o = [s * 20, 132, -1], out = [s * 0.866, 0.5, 0], dn = [s * 0.5, -0.866, 0], fwd = [0, 0, 1];
   const run = resample(smooth(all.map((q) => ({ q, a: Math.atan2(q.p[2] - c[2], q.p[1] - c[1]) })).filter(({ q }) => (q.p[1] - lo) / (hi - lo) > from).sort((a, b) => b.a - a.a).map(({ q }) => q), 2), n);
   const arm = (p) => { const d = sub(p, o), t = dot(d, dn), r = sub(d, dn.map((v) => v * t)); return { t, r, R: hypot(...r), up: dot(r, out), f: r[2] }; };
@@ -247,7 +259,7 @@ function cap(k, name, { len = 8, from = 0.3, gap = 0.55, puff = 1, flute = false
   for (let i = 0; i < rows; i++) {
     const v = i / (rows - 1), v2 = v * v, v3 = v2 * v, h = [2 * v3 - 3 * v2 + 1, v3 - 2 * v2 + v, -2 * v3 + 3 * v2, v3 - v2];
     net.push(ends.map(({ q, w, d0, E, th }, j) => {
-      const u = j / (n - 1), m = hypot(...sub(E, q.p)), start = add(add(q.p, d0, -tuck), q.n, 0.16), t0 = add(d0.map((x) => x * m * (1 + 0.5 * flat)), [0, 1, 0], puff * 2.2 * w), t1 = unit(add(dn, d0, flat)).map((x) => x * m * 0.9);
+      const u = j / (n - 1), m = hypot(...sub(E, q.p)), start = add(add(q.p, d0, -tuck), q.n, 0.2), t0 = add(d0.map((x) => x * m * (1 + 0.5 * flat)), [0, 1, 0], puff * 2.2 * w), t1 = unit(add(dn, d0, flat)).map((x) => x * m * 0.9);
       let p = [0, 1, 2].map((a) => h[0] * start[a] + h[1] * t0[a] + h[2] * E[a] + h[3] * t1[a]); const A = arm(p), si = sin(th), co = cos(th), low = wide(A.t, A.up / (A.R || 1), A.f / (A.R || 1)) + gap * min(1, 0.3 + 3 * v);
       if (i && A.R < low) p = add(p, unit(add(A.r, unit(add(out.map((x) => x * si), fwd, co)), max(0, 2.4 - A.R))), (low - A.R) * min(1, 1.6 * w));
       if (amp) { const dir = unit(add(out.map((x) => x * max(0.2, si)), fwd, co)); p = add(p, dir, amp * w * (flute ? v ** 0.8 : sin(PI * min(1, v * 1.6 + 0.12)) ** 0.7) * (0.6 + 0.4 * sin(5 * u + 1)) * cos(folds * 2 * PI * (u + 0.03 * sin(9 * u)) + s)); }
@@ -262,7 +274,7 @@ function cap(k, name, { len = 8, from = 0.3, gap = 0.55, puff = 1, flute = false
 }
 const dirs0 = (ends, out, fwd) => ends.map(({ th }) => unit(add(out.map((x) => x * sin(th)), fwd, cos(th))));
 /** A mandarin collar in the garment's cloth, open in the middle of the front; notch: how far it opens at the top (degrees). */
-function collar(k, { notch = 9, n = 84, mat = "cloth" } = {}) {
+function collar(k, { notch = 9, n = 84, mat = "cloth" } = {}) { mend(k);
   const hs = [0, 0.1, 0.22, 0.36, 0.5, 0.64, 0.78, 0.9, 1], ring = (h, inside) => Array.from({ length: n }, (_, j) => {
     const g = 0.35 + 1.5 * h + notch * h ** 5, a = lerp(g, 360 - g, j / (n - 1)), A = a > 180 ? a - 360 : a, B = abs(A), soft = max(0, 1 - (B - g) / 13), hh = h * (1 - 0.1 * soft ** 2), t = (A * PI) / 180;
     const R = lerp(over(B, ROUND) + 0.2, over(B, [[0, 5.95], [90, 6.75], [180, 5.5]]), 0.35 * ease(hh) + 0.65 * hh) - inside, y = lerp(over(B, BASE) - 0.3, over(B, [[0, 148.3], [90, 149.7], [180, 150]]), hh); return [sin(t) * R, y, cos(t) * R - 0.8];
@@ -272,7 +284,7 @@ function collar(k, { notch = 9, n = 84, mat = "cloth" } = {}) {
   for (const e of [0, n - 1]) k.net([outer.map((r) => r[e]), hs.map((h) => ring(h, 0.28)[e])], mat, { out: [e ? -1 : 1, 0, 0.3] });
 }
 /** The upper edge of a collar that belongs to the cut. */
-function collarTop(k) { k.edge("hem"); const l = k.loops.filter((q) => abs(q.c[0]) < 5 && q.c[1] > 142).sort((a, b) => b.c[1] - a.c[1])[0]; if (!l) return []; return smooth(resample(l.pts, 90, true), 2, true).map((q) => ({ p: q.p, n: unit([q.p[0] * 0.6, 1.2, (q.p[2] + 0.8) * 0.6]) })); }
+function collarTop(k) { mend(k); const l = k.loops.filter((q) => abs(q.c[0]) < 5 && q.c[1] > 142).sort((a, b) => b.c[1] - a.c[1])[0]; if (!l) return []; return smooth(resample(l.pts, 90, true), 2, true).map((q) => ({ p: q.p, n: unit([q.p[0] * 0.6, 1.2, (q.p[2] + 0.8) * 0.6]) })); }
 
 // ---- braid ------------------------------------------------------------------------
 /** Half a frog: a double braid from the middle to a trefoil of loops. */
@@ -326,7 +338,7 @@ function hug(k) {
     let best = null, near = Infinity; const [a, b, c] = p.map(C);
     for (let x = -1; x < 2; x++) for (let y = -1; y < 2; y++) for (let z = -1; z < 2; z++) for (const i of grid.get(key(a + x, b + y, c + z)) || []) {
       const [A, B, D] = [0, 1, 2].map((e) => k.surface.at(I[i + e])), q = onTriangle(p, A, B, D), g = add(add(A.map((v) => v * (1 - q[0] - q[1])), B, q[0]), D, q[1]), d = hypot(...sub(g, p)); if (d >= near) continue;
-      const m = unit(add(add(k.surface.normal(I[i]).map((v) => v * (1 - q[0] - q[1])), k.surface.normal(I[i + 1]), q[0]), k.surface.normal(I[i + 2]), q[1])); const c = dot(m, n0); if (abs(c) < 0.25) continue; near = d; best = { p: g, n: c < 0 ? m.map((v) => -v) : m };
+      const m = unit(add(add(k.surface.normal(I[i]).map((v) => v * (1 - q[0] - q[1])), k.surface.normal(I[i + 1]), q[0]), k.surface.normal(I[i + 2]), q[1])); if (dot(m, n0) < 0.2) continue; near = d; best = { p: g, n: m };
     }
     return best;
   };
