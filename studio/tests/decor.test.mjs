@@ -65,3 +65,10 @@ test("a piece taken over into the next outfit is the same cloth again: finishing
   for (const k of ["positions", "normals", "aoShade"]) one.mesh[k].fill(0.123);
   const two = one.again(base); assert.deepEqual(Array.from(two.mesh.aoShade), before); assert.equal(two.made, one.made); assert.notEqual(two.mesh.positions, one.mesh.positions); assert.ok(two.mesh.positions.some((v) => v > 50));
 });
+
+test("a print keeps its maker's cloth when its own colour is asked for, so it stays visible", async () => {
+  const { pieces, suggestedCloth } = await import("../js/collective.js"), of = id => pieces.find(p => p.id === id);
+  assert.equal(suggestedCloth(of("amarena"), "a red checked skirt"), of("amarena").fabric);
+  assert.equal(suggestedCloth(of("meadow"), "red sleeves"), of("meadow").fabric);
+  assert.notEqual(suggestedCloth(of("amarena"), "a blue checked skirt"), of("amarena").fabric);
+});
