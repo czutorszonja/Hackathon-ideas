@@ -18,10 +18,10 @@ const WRAP = 60; // cm of artwork that go once round the arm
 
 export const sleeves = {
   // Vesper: a plum brocade bishop, full to the wrist
-  vesper: { cloth: "brocade", finish: { rough: 0.6, sheen: 0.9, wrinkle: 0.5, relief: 0.8 }, deep: 2.4, shape: [billow({ to: 45.5, add: 9.6, peak: 0.55, low: 1.05, folds: 15, ends: 15, tucks: 17, deep: 3, tie: 1.7, over: 1.4, swags: 3, seed: 11 })], gather: { top: 9, end: 12, k: 1 },
+  vesper: { cloth: "brocade", finish: { rough: 0.6, sheen: 0.9, wrinkle: 0.5, relief: 0.8 }, deep: 1.7, shape: [billow({ to: 45.5, add: 9.6, peak: 0.55, low: 1.05, folds: 15, ends: 15, tucks: 17, deep: 3, tie: 1.7, over: 1.4, swags: 3, seed: 11 })], gather: { top: 9, end: 12, k: 1 },
     print: { size: [14.14, 19], px: 52, draw: (g, w, h, base) => arabesque(g, w, h, { figure: tone(base, "#14040f", 0.5), second: tone(base, "#f3b9e2", 0.2), line: tone(base, "#f3b9e2", 0.42), vein: tone(base, "#14040f", 0.35) }) }, build: (k) => k.eachArm(() => { felled(k); cuff(k, 45); }) },
   // Soufflé: champagne satin, blown up over a long cuff with pearl buttons
-  souffle: { cloth: "satin", finish: { rough: 0.42, wrinkle: 0.7 }, deep: 2.3, shape: [billow({ to: 36.4, add: 10.6, peak: 0.55, low: 0.95, folds: 14, ends: 14, tucks: 16, deep: 3.2, tie: 1.7, over: 1.3, swags: 0, seed: 5 })], gather: { top: 9, end: 19, k: 1 },
+  souffle: { cloth: "satin", finish: { rough: 0.42, wrinkle: 0.7 }, deep: 1.5, shape: [billow({ to: 36.4, add: 10.6, peak: 0.55, low: 0.95, folds: 14, ends: 14, tucks: 16, deep: 3.2, tie: 1.7, over: 1.3, swags: 0, seed: 5 })], gather: { top: 9, end: 19, k: 1 },
     build: (k) => k.eachArm(() => { felled(k); cuff(k, 36); const deg = 10, L = space(k).L; for (let i = 0; i < 5; i++) pearl(k, onCuff(k, lerp(37.7, L - 1.2, i / 4), deg), 0.7, PEARL); k.cord(Array.from({ length: 40 }, (_, i) => onCuff(k, lerp(36.3, L + 0.1, i / 39), deg + 18)), 0.05, SHADE, { lift: 0.02, sides: 5 }); }) },
   // Sarabande: a close black sleeve that opens into a fan of knife pleats
   sarabande: { cloth: "silk", finish: { rough: 0.62, wrinkle: 0.8 }, shape: [tube({ to: 26.5, cut: true, wear: 0.45, seed: 4 })], build: (k) => k.eachArm(() => { felled(k); pleats(k, 25.8, 28, 38, 4.9, 15.6); collar(k, 26.1, 0.75); }) },
@@ -47,15 +47,15 @@ export const sleeves = {
   // Maraschino puffs: blown-up satin with a black elastic cuff
   cherry: { cloth: "silk", deep: 1.3, shape: [billow({ to: 24.4, add: 9.4, peak: 0.62, folds: 13, ends: 15, deep: 3.1, over: 1.8, swags: 3, seed: 14 })], gather: { top: 12, end: 11, k: 0.9 }, build: (k) => k.eachArm(() => { felled(k); cuff(k, 24, undefined, { ribs: 44, amp: 0.14, mat: { color: "#1b191b", rough: 0.78, sheen: 0.3 } }); }) },
   // Rodeo: suede with fringe down the outside, western stitching and snaps
-  rodeo: { cloth: "velvet", finish: { pile: 0.3, sheen: 0.6, relief: 0.9 }, shape: [tube({ wear: 0.6, seed: 12 })], art: { half: 11, rough: 0.6, relief: 0.03, both: true, front: western }, build: (k) => k.eachArm(() => { felled(k); fringes(k, -7, 45, 74); cuff(k, 46.4, undefined, { off: CUFF + 0.42 }); for (const s of [47.6, 50]) k.button(onCuff(k, s, 20, CUFF + 0.56), 0.55, { color: "#e8dcc4", rough: 0.25, coat: 0.5 }, { dome: 0.6, rim: true, lift: 0 }); }) },
+  rodeo: { cloth: "velvet", finish: { pile: 0.3, sheen: 0.6, relief: 0.9 }, shape: [tube({ wear: 0.6, seed: 12 })], art: { half: 11, rough: 0.6, relief: 0.03, both: true, front: western }, build: (k) => k.eachArm(() => { felled(k); fringes(k, 3.5, 46, 226); cuff(k, 46.4, undefined, { off: CUFF + 0.42 }); for (const s of [47.6, 50]) k.button(onCuff(k, s, 20, CUFF + 0.56), 0.55, { color: "#e8dcc4", rough: 0.25, coat: 0.5 }, { dome: 0.6, rim: true, lift: 0 }); }) },
   // Buoy: Breton stripes and a red cuff
-  buoy: { cloth: "jersey", shape: [tube({ wear: 0.4, seed: 3, ease: 0.3 })], print: { size: [8, 4.8], px: 60, draw(g, w, h) { g.fillStyle = "#efe7d6"; g.fillRect(0, 1.15, w, 2.5); } }, build: (k) => k.eachArm(() => { felled(k); cuff(k, space(k).L - 4.8, undefined, { off: CUFF + 0.36, mat: { color: "#c3202b", rough: 0.8, sheen: 0.3 }, ribs: 60, amp: 0.05 }); }) },
+  buoy: { cloth: "jersey", shape: [tube({ wear: 0.4, seed: 3, ease: 0.3 })], print: { size: [8, 4.8], px: 60, draw(g, w, h) { g.fillStyle = "#efe7d6"; g.fillRect(0, 1.15, w, 2.5); } }, build: (k) => k.eachArm(() => { cuff(k, space(k).L - 4.8, undefined, { off: CUFF + 0.36, mat: { color: "#c3202b", rough: 0.8, sheen: 0.3 }, ribs: 60, amp: 0.05 }); }) },
   // Carapace: folds laid over one another like a shell
   shell: { cloth: "wool", shape: [billow({ to: 32, add: 5, peak: 0.6, folds: 3, ends: 3, deep: 0.4, over: 0, swags: 0, seed: 2 })], build: (k) => k.eachArm(() => { felled(k); carapace(k); cuff(k, 31.6); }) },
   // Citron: eyelets and a gathered, scalloped frill
   citron: { cloth: "cotton", shape: [FRILL], gather: { end: 14, k: 0.7 }, art: { mode: "round", width: WRAP, repeats: 1, relief: 0.05, rough: 0.8, front: eyelets }, build: (k) => k.eachArm(() => { felled(k); collar(k, 25.2, 0.7); hem(k, FRILL, { deep: 0.5 }); }) },
   // Aria: a full satin bell
-  aria: { cloth: "satin", deep: 1.5, shape: [BELL], gather: { end: 26, k: 0.4 }, build: (k) => k.eachArm(() => { felled(k); collar(k, 21.8, 0.5); hem(k, BELL); }) },
+  aria: { cloth: "satin", deep: 0.5, shape: [BELL], gather: { end: 26, k: 0.4 }, build: (k) => k.eachArm(() => { felled(k); collar(k, 21.8, 0.5); hem(k, BELL); }) },
 };
 
 // ---- sleeve space ------------------------------------------------------------------
@@ -281,15 +281,15 @@ function workwear(k) {
   W([[3, -34], [14, -30], [26, -18], [35, 4]]); W([[2, 44], [12, 41], [24, 46], [34, 62]], false); W([[7, -74], [10, -34], [8, 8], [9, 43]]); W([[21, 84], [29, 42], [36, -6], [42.5, -44]]); W([[25, -74], [32, -30], [39, 4]]); W([[43.6, -84], [45, -40], [44, 2]]); W([[44, 14], [46, 50], [44.4, 100]]); W([[46, 52], [51, 60], [57, 70]]); W([[45.4, -40], [51, -52]], false);
   hem(k, POINTED, { deep: 1.2, stitch: T }); zipOn(k, [[45, 7], [28.5, 7]], { metal: "#c4c7cd", tape: "#17181b", width: 0.68, ring: 0.5 });
 }
-/** Rodeo's fringe: two rows of suede strips that swing out and fall. */
+/** Rodeo's fringe: thin suede strips sewn into the seam under the arm that hang straight down by their own weight, each a little different, cut blunt. */
 function fringes(k, s0, s1, deg) {
-  const S = space(k), side = k.frames[k.arm].side || 1, r = dice(29);
-  for (let row = 0; row < 2; row++) for (let s = s0 + row * 0.24; s < s1; s += 0.47) {
-    const q = place(k, s, deg + row * 7); if (!q) continue; const e = S.at(s), m = (v) => [v[0] * side, v[1], v[2]], T = m(e.T), O = m(e.O), F = m(e.F), len = lerp(17, 11, s / 50) * (0.84 + 0.28 * r()), out = 3 + 2.8 * r() - row * 0.7, fan = 0.9 * (r() - 0.5) - row * 0.8, ph = r() * 6, w = 0.46 + 0.1 * r(), rows = [];
-    for (let i = 0; i <= 9; i++) { const v = i / 9, c = vec.add(vec.add(vec.add(vec.add(q.p, q.n, 0.1), O, out * sin(min(1, v * 1.35) * PI * 0.5) - 1.8 * v ** 3 + 0.2 * sin(ph + v * 6)), T, len * v ** 1.05), F, fan * v ** 1.3 + 0.2 * sin(ph * 2 + v * 5)), a = 0.4 * sin(ph + v * 2.4), W = vec.unit(vec.add(vec.add(O.map((x) => x * cos(a)), F, sin(a)), T, -0.45 * (1 - v))), b = vec.unit(vec.cross(W, T)), n = b[2] < 0 ? b.map((x) => -x) : b; rows.push([-0.5, 0, 0.5].map((u) => vec.add(vec.add(c, W, u * w * (i === 9 ? 0.6 : 1)), n, u ? 0 : 0.09))); }
-    k.net(rows, "cloth", { out: vec.add(F, O, 0.2), uv: (a, b) => [s + b * 0.25, -a * 1.7] });
+  const side = k.frames[k.arm].side || 1, r = dice(29);
+  for (let s = s0; s < s1; s += 1.22 + 0.2 * r()) {
+    const q = place(k, s, deg + 6 * (r() - 0.5)); if (!q) continue; const long = ease((s - s0) / 16) * (1 - 0.6 * ease((s - 28) / 18)), len = lerp(8.5, 16.5, long) * (0.88 + 0.24 * r()), lean = 0.12 * (r() - 0.5), back = 0.1 * (r() - 0.5), turn = 0.5 * (r() - 0.5), more = 0.9 * (r() - 0.5), ph = r() * 6, w = 0.44 + 0.08 * r(), n = 11, rows = [];
+    for (let i = 0; i <= n; i++) { const d = (len * i) / n, v = i / n, off = 0.4 * (1 - exp(-1.6 * d)), a = turn + more * v, W = [cos(a), 0, sin(a)], N = [-sin(a), 0, cos(a)], p = [q.p[0] + q.n[0] * off + side * lean * d + 0.14 * sin(ph + d * 0.42) * v, q.p[1] - d, q.p[2] + q.n[2] * off + back * d + 0.2 * sin(ph * 2 + d * 0.3) * v]; rows.push([-0.5, 0, 0.5].map((u) => vec.add(vec.add(p, W, u * w), N, u ? 0 : 0.08))); }
+    k.net(rows, "cloth", { out: [0, 0, 1], uv: (i, j) => [s + j * 0.22, -(i * len) / n], gather: (i, j) => [s + j * 0.22, (i * len) / n, 0] });
   }
-  strip(k, [[s0 - 0.4, deg - 2], [s0 + 16, deg - 2], [s0 + 34, deg - 2], [s1 + 0.4, deg - 2]], 1.2, { lift: 0.24, stitch: "#e2a56c", inset: 0.3, edge: SHADE });
+  strip(k, [[s0 - 0.6, deg], [s0 + 13, deg], [s0 + 27, deg], [s1 + 0.4, deg]], 1.1, { lift: 0.14, stitch: "#e2a56c", inset: 0.28, edge: SHADE });
 }
 /** Carapace: three rings of cloth laid over one another, each with a turned lip, twisted against each other. */
 function carapace(k) {
@@ -318,8 +318,8 @@ function eyelets(g, k) {
 }
 /** Rodeo's stitching. */
 function western(g) {
-  const C = "#eebd86", two = (pts) => { for (const o of [0, 0.42]) { draw.path(g, pts.map(([x, y]) => [x + 0.02, y + o + 0.05]), "rgba(40,12,0,.35)", 0.1); draw.dashes(g, pts.map(([x, y]) => [x, y + o]), C, 0.1, 0.32, 0.16); } };
-  for (const d of [1, -1]) { two([[0.2, 13.5], [d * 1.2, 8.5], [d * 3.2, 3.6], [d * 5.2, 0.8]]); two([[0.2, 9.8], [d * 1.7, 5.6], [d * 1.1, 1.8], [0.2, -2]]); draw.dashes(g, [[0.2, 7.6], [d * 0.8, 5], [0.2, 1.6]], C, 0.1, 0.3, 0.16); two([[d * 5, 30], [d * 1.4, 36], [d * -2.6, 41.5], [d * -4.4, 44]]); }
+  const C = "#e6ab72", two = (pts) => { for (const o of [0, 0.42]) { draw.path(g, pts.map(([x, y]) => [x + 0.02, y + o + 0.05]), "rgba(40,12,0,.4)", 0.11); draw.dashes(g, pts.map(([x, y]) => [x, y + o]), C, 0.075, 0.3, 0.17); } };
+  for (const d of [1, -1]) { two([[0.2, 13.5], [d * 1.2, 8.5], [d * 3.2, 3.6], [d * 5.2, 0.8]]); two([[0.2, 9.8], [d * 1.7, 5.6], [d * 1.1, 1.8], [0.2, -2]]); draw.dashes(g, [[0.2, 7.6], [d * 0.8, 5], [0.2, 1.6]], C, 0.075, 0.28, 0.16); two([[d * 5, 30], [d * 1.4, 36], [d * -2.6, 41.5], [d * -4.4, 44]]); }
   
 }
 /** Heirloom's embroidery: a climbing vine, white on fine tulle. */
