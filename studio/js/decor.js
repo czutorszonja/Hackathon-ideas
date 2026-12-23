@@ -58,7 +58,7 @@ export function shaped(mod, recipe, THREE, above = null) {
   const mesh = { ...src, ...(moves.length ? move(src.positions, src.normals) : {}) };
   // (its upper edge runs a little way in under the piece it hangs from, so no light shows between the two)
   if (under) for (const i of under) { const P = mesh.positions, N = mesh.normals; P[3 * i] -= 0.05 * N[3 * i]; P[3 * i + 1] += 0.45; P[3 * i + 2] -= 0.05 * N[3 * i + 2]; }
-  if (recipe) { const turn = turned(mod.kind, src, kit); mesh.gather = gathered(mod.kind, src, recipe.gather || {}, kit, turn); if (recipe.grain) mesh.uvs = grained(mesh, recipe.grain, turn); else if (mod.kind === "sleeve") mesh.uvs = rolled(turn, recipe.round || 9); }
+  if (recipe) { const turn = turned(mod.kind, src, kit); mesh.gather = gathered(mod.kind, src, recipe.gather || {}, kit, turn, recipe.id); if (recipe.grain) mesh.uvs = grained(mesh, recipe.grain, turn); else if (mod.kind === "sleeve") mesh.uvs = rolled(turn, recipe.round || 9); }
   if (moves.length && above && lower && above.rim) carryOn(mesh, above.rim);
   if (kit.topAt && /-base$/.test(mod.kind) && moves.length) { const P = mesh.positions, N = mesh.normals, S = mesh.aoShade; kit.topAt.rim = edgeOf(src, -1).map((i) => [P[3 * i], P[3 * i + 1], P[3 * i + 2], N[3 * i], N[3 * i + 1], N[3 * i + 2], S ? S[i] : 1]); }
   return { ...mod, mesh, trims, topAt: kit.topAt };
@@ -171,12 +171,14 @@ const rolled = ({ A, D }, round) => { const out = new Float32Array(2 * A.length)
  * from the seam (cm), and how strong the folds are there. recipe.gather: { top, end: cm the folds run from the
  * upper seam and up from the lower one; k: how strong; all: how much of it lies over the whole piece }.
  */
-function gathered(kind, { positions: P }, { top = 0, end = 0, k = 1, all = 0 }, kit, { A, D, U }) {
+function gathered(kind, { positions: P }, { top = 0, end = 0, k = 1, all = 0 }, kit, { A, D, U }, id = "") {
+  // (each design has its own stretch of the crease sheet, so no two show the same crease in the same place)
+  let seed = 7; for (const c of id) seed = (seed * 31 + c.charCodeAt(0)) % 9973; const goX = (seed % 42), goY = (seed * 7) % 42;
   const n = P.length / 3, out = new Float32Array(3 * n), arm = kind === "sleeve";
   const near = (cm, len) => (len > 0 ? Math.max(0, 1 - Math.max(0, cm) / len) ** 1.25 : 0);
   for (let i = 0; i < n; i++) {
     const a = A[i] * Math.PI * 2, d = arm ? D[i] - (kit.capAt ? kit.capAt(Math.atan2(Math.cos(a), Math.sin(a))) : kit.t0) : (kit.topAt ? kit.topAt(Math.atan2(Math.sin(a), Math.cos(a))) : kit.top) + D[i];
-    out[3 * i] = A[i] * (arm ? 42 : 126); out[3 * i + 1] = D[i]; out[3 * i + 2] = d < -0.5 ? 0 : k * Math.min(1, Math.max(all, near(d, top), near(U[i], end)));
+    out[3 * i] = A[i] * (arm ? 42 : 126) + goX; out[3 * i + 1] = D[i] + goY; out[3 * i + 2] = d < -0.5 ? 0 : k * Math.min(1, Math.max(all, near(d, top), near(U[i], end)));
   }
   return out;
 }

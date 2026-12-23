@@ -1606,12 +1606,15 @@ export function createPreview(container, opts = {}) {
         ].join('\n'))
         .replace('#include <lights_physical_fragment>', [
           lightsChunk,
+          'float szPile = 1.0;',
           // velvet: deep where the pile faces you, bright where it turns away, and brushed unevenly
           '#ifdef SZ_CLOTH',
           '  if ( clothPile > 0.0 ) {',
           '    float szNv = clamp( dot( normal, normalize( vViewPosition ) ), 0.0, 1.0 );',
           '    float szNap = texture2D( handMap, vec2( vGather.x, - vGather.y ) / 42.0 + vec2( 0.21, 0.4 ) ).b;',
-          '    material.diffuseColor *= mix( 1.0, 0.36 + 0.5 * szNap * szNap + 1.7 * pow( 1.0 - szNv, 1.7 ), clothPile );',
+          // (a turned edge a pixel wide would flash at a flat angle: there the pile keeps its depth)
+          '    szPile = 1.0 - clothPile * smoothstep( 0.25, 0.9, length( fwidth( vNormal ) ) );',
+          '    material.diffuseColor *= mix( 1.0, 0.27 + 0.48 * szNap * szNap + 1.6 * szPile * pow( 1.0 - szNv, 1.8 ), clothPile );',
           '  }',
           '#endif',
           // a matte wool reflects less than a silk fibre; metals keep their colour
@@ -1623,7 +1626,7 @@ export function createPreview(container, opts = {}) {
           '  material.iridescence *= finF.z;',
           '#endif',
           '#ifdef USE_SHEEN',
-          '  material.sheenColor = szFront() ? sheenC1 : sheenC2;',
+          '  material.sheenColor = ( szFront() ? sheenC1 : sheenC2 ) * szPile;',
           '  material.sheenRoughness = clamp( extF.y, 0.07, 1.0 );',
           '#endif',
         ].join('\n'))

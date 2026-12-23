@@ -107,7 +107,7 @@ export const tops2 = {
   },
   // Noir square neck: black satin, eight panels
   noir: {
-    cloth: "satin", finish: { rough: 0.53, spec: 0.7, wrinkle: 0.4, sheen: 0.7, sheenRough: 0.5 }, fine: false, shape: [hem({ drop: 5.5, out: 1.4 })],
+    cloth: "silk", finish: { wrinkle: 0.8, rough: 0.58, sheen: 0.55 }, fine: false, shape: [hem({ drop: 5.5, out: 1.4 })],
     art: { half: 17, front(g) { for (const s of [1, -1]) { cut(g, SEAM.noir.map(([x, y]) => [s * x, y]), { light: 0.1, dark: 0.7 }); cut(g, SEAM.noirSide.map(([x, y]) => [s * x, y]), { light: 0.1, dark: 0.7 }); } }, back(g) { for (const s of [1, -1]) cut(g, SEAM.back.map(([x, y]) => [s * x, y]), { light: 0.1, dark: 0.7 }); } },
     build(k) { caps(k, { t: -3.6 }); k.both((s) => { for (const l of [SEAM.noir, SEAM.noirSide]) cordOn(k, spline(l.map(([x, y]) => [s * x + 0.1, y]), 70), 0.09, { lift: -0.01 }); }); rim(k, 0.1); },
   },

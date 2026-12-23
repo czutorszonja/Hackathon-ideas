@@ -52,12 +52,14 @@ const blurred = (S, H, rx, ry = rx) => {
   const pass = (A, r, dx, dy) => { const B = new Float32Array(S * S); for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { let t = 0; for (let k = -r; k <= r; k++) t += A[((y + k * dy + S * 4) % S) * S + ((x + k * dx + S * 4) % S)]; B[y * S + x] = t / (2 * r + 1); } return B; };
   let A = H; for (let i = 0; i < 2; i++) { if (rx) A = pass(A, rx, 1, 0); if (ry) A = pass(A, ry, 0, 1); } return A;
 };
-/** Soft creases of worn cloth: long, slanting, a few centimetres apart. */
+/** Soft creases of worn cloth: long, slanting both ways, a few centimetres apart, each fading out along its length (never a ring). */
 function wrinkles(S = 256) {
-  const big = noise(4, 5, 77), other = noise(5, 3, 131), warp = noise(5, 4, 31), H = new Float32Array(S * S), bump = (t, w) => Math.exp(-(((t - 0.5) / w) ** 2));
+  const big = noise(4, 5, 77), one = noise(7, 2, 131), two = noise(6, 2, 59), warp = noise(5, 4, 31), here = noise(3, 4, 17), H = new Float32Array(S * S), bump = (t, w) => Math.exp(-(((t - 0.5) / w) ** 2));
   for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
     const u = x / S, v = y / S, w = warp(u, v) - 0.5;
-    H[y * S + x] = 0.35 * big(u + 0.2 * w, v + 0.25 * w) + 0.3 * bump(big(u + 0.5 + 0.35 * w, v + 0.35), 0.16) + 0.24 * bump(other(u + 0.3 * w, v + 0.2 * w), 0.13);
+    // (stretched along the slant, so their lines stay open; the slant is a whole turn of the sheet, so it still repeats)
+    const m = here(u, v), a = Math.max(0, Math.min(1, (m - 0.4) * 5)), b = Math.max(0, Math.min(1, (0.56 - m) * 5));
+    H[y * S + x] = 0.32 * big(u + 0.2 * w, v + 0.25 * w) + 0.3 * a * bump(one(u + v + 0.16 * w, v), 0.17) + 0.27 * b * bump(two(u - v + 0.16 * w, v + 0.3), 0.15);
   }
   return toNormals(S, blurred(S, H, 3), HAND_CM, HAND_CM);
 }
