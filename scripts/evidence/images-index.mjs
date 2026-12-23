@@ -31,6 +31,7 @@ const RULES = [
   [/^studio\/media\/hero\/stills\/flat\//, "Home stills", "`scripts/render-hero-stills.cjs` (flat lay of the 12 pieces)", "`node scripts/render-hero-stills.cjs`", CF, true],
   [/^studio\/media\/hero\/stills\/grid\//, "Home stills", "`scripts/render-hero-stills.cjs` (the 47-garment grid)", "`node scripts/render-hero-stills.cjs`", CF, true],
   [/^studio\/media\/hero\/stills\//, "Home stills", "`scripts/render-hero-stills.cjs` (hero loop and How it works)", "`node scripts/render-hero-stills.cjs`", CF, true],
+  [/^studio\/media\/collective\/apart\.webp$/, "Marketplace pieces unzipped", "`scripts/collective-photos/` (every two-part design unzipped on the stage, 5 x 4)", "`node scripts/collective-photos/apart.cjs <folder>`, then `python3 -I scripts/collective-photos/apart-sheet.py <folder>`", CF, true],
   [/^studio\/media\/collective\/\w+-fitted\.webp$/, "Marketplace garments", "`scripts/collective-photos/` (every marketplace pattern on the Studio's figure)", "`node scripts/collective-photos/shoot.cjs <folder>`, then `python3 scripts/collective-photos/sheets.py <folder>`", "the commit that adds them", true],
   [/^studio\/media\/paper\//, "Paper-doll clothes", "Illustrations for the paper doll on Home", "Added with the paper-doll Home page", "Codex branch, merged in December", true],
   [/^studio\/media\/cloth\//, "Cloth surfaces", "`scripts/bake-surfaces.py` from CC0 scans on Poly Haven", "Only the relief and the light and dark of each cloth; listed in `studio/media/cloth/CREDITS.md`", "added in December", false],

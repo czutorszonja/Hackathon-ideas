@@ -1,6 +1,6 @@
 // One marketplace inside Studio. The same cuts are used by the catalogue, Ask and the stage.
 import { catalogue, choices, compatibility, fabrics, familyOf, forgetMatches, inStyle, joinText,
-  kindNames, listingKey, listings, lookup, makerGroups, matchBrief, matchingCloth, moduleId, royalty, styles,
+  kindNames, listingKey, listings, lookup, makerGroups, matchBrief, matchingCloth, moduleId, pieces, royalty, styles,
   suggestedCloth, tryPiece, zipOn } from "./collective.js";
 import { zipSketch } from "./zip-sketch.js";
 import { drawSamples, linkFittingColours } from "./colour-picker.js";
@@ -58,6 +58,18 @@ function picture(item,choice=item.fabric) {
   box.setAttribute("aria-hidden","true");
   return box;
 }
+// The catalogue's two-part designs, in the fixed order of studio/media/collective/apart.webp (5 x 4).
+const unzippedOrder = pieces.filter(p=>p.parts.length>1).map(p=>p.id);
+function unzippedPicture(item) {
+  const i = unzippedOrder.indexOf(item.id);
+  if (i<0) return null;
+  const box = node("span","mk-image");
+  box.dataset.sheet = "apart";
+  box.style.backgroundSize = "500% 400%";
+  box.style.backgroundPosition = (i%5)*25+"% "+Math.floor(i/5)*100/3+"%";
+  box.setAttribute("aria-hidden","true");
+  return box;
+}
 function filterOptions() {
   const picker = $("mk-filter"), old = picker.value;
   const items = catalogue();
@@ -103,6 +115,7 @@ function refresh() {
     const head=node("span","mk-photo");
     const choice=suggestedCloth(item,$("mk-query").value,stage);
     head.append(picture(item,choice),node("span","mk-ticket",item.maker));
+    if (!item.set && !item.photo) { const un=unzippedPicture(item); if (un) { un.classList.add("mk-unzip"); head.append(un); } }
     const name=node("span","mk-name");
     name.append(node("strong",null,item.name),node("span",null,"£"+item.price));
     const tags=item.tags.split(/[ ,]+/).filter(Boolean).slice(0,3);
@@ -169,7 +182,16 @@ async function openPiece(item,choice,manual=false) {
   $("mk-whole").setAttribute("aria-pressed",String(!item.set));
   $("mk-only").setAttribute("aria-pressed",String(!!item.set));
   $("mk-wear").textContent=item.set ? (skirt ? "Zip onto my mini" : "Zip onto my shorts") : "Try on";
-  if (!item.set) $("mk-picture").replaceChildren(picture(item,choice));
+  if (!item.set) {
+    const un = item.photo ? null : unzippedPicture(item);
+    $("mk-picture").classList.toggle("mk-two",!!un);
+    if (un) {
+      const worn=node("span","mk-shot"), apart=node("span","mk-shot");
+      worn.append(picture(item,choice),node("span","mk-under","Worn, zipped together"));
+      apart.append(un,node("span","mk-under","The pieces, unzipped"));
+      $("mk-picture").replaceChildren(worn,apart);
+    } else $("mk-picture").replaceChildren(picture(item,choice));
+  } else $("mk-picture").classList.remove("mk-two");
   $("mk-by").textContent=item.maker+" · "+item.group;
   $("mk-title").textContent=item.name;
   $("mk-copy").textContent=item.set ? (skirt ? "Keep your mini and swap just the panel below it." :

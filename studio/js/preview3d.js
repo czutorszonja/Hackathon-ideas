@@ -421,6 +421,142 @@ export function ringPolylines(ring) {
   return out;
 }
 
+  // Apart, each open zip edge is finished like the sewn garment: a rolled self-fabric rim on the
+  // join ring and a stitched band that follows the cloth, in the piece's own material. Zipped
+  // together they sit concealed under the join, so they are built only while the zips are lit.
+const APART_BAND_CM = 2.2;
+export function apartBandGeometries(mod) {
+    const out = [];
+    mod = mod || {};
+    if (!/^(skirt-base|shorts-base|skirt-length|trouser-leg)$/.test(mod.kind || "")) return out;
+    const MP = mod.mesh && mod.mesh.positions;
+    if (!MP || MP.length < 9) return out;
+    let xMin = Infinity, ySum = 0;
+    for (let v = 0; v < MP.length; v += 3) { xMin = Math.min(xMin, MP[v]); ySum += MP[v + 1]; }
+    const yMid = ySum / (MP.length / 3);
+    const base = /-base$/.test(mod.kind);
+    for (const ring of Object.values(mod.joinRings || {})) {
+      for (const pl of ringPolylines(ring)) {
+        if (!pl.closed || pl.points.length < 6) continue;
+        const sides = [pl.points];
+        if (pl.points.every((p) => p[0] > -0.5) && xMin < -5) sides.push(pl.points.slice().reverse().map(([x, y, z]) => [-x, y, z]));
+        // a stored ring can run around both legs in one polyline: cut it at the long jumps
+        // between the tubes, so each leg gets its own band around its own rim
+        const loops = [];
+        for (const L of sides) {
+          const cuts = [];
+          for (let i = 0; i < L.length; i++) { const q = L[i], w = L[(i + 1) % L.length]; if (Math.hypot(q[0] - w[0], q[2] - w[2]) > 6) cuts.push(i); }
+          if (!cuts.length) { loops.push(L); continue; }
+          let from = (cuts[cuts.length - 1] + 1) % L.length;
+          for (const c of cuts) { const seg = []; for (let k = from; ; k = (k + 1) % L.length) { seg.push(L[k]); if (k === c) break; } if (seg.length > 5) loops.push(seg); from = (c + 1) % L.length; }
+        }
+        for (let loop of loops) {
+          const ey = loop.reduce((t, p) => t + p[1], 0) / loop.length;
+          if (base ? ey > yMid : ey < yMid) continue; // only the piece's own zip edge
+          let cx = 0, cz = 0, area = 0;
+          for (const p of loop) { cx += p[0]; cz += p[2]; }
+          cx /= loop.length; cz /= loop.length;
+          for (let i = 0; i < loop.length; i++) {
+            const p = loop[i], q = loop[(i + 1) % loop.length];
+            area += (p[0] - cx) * (q[2] - cz) - (q[0] - cx) * (p[2] - cz);
+          }
+          if (area > 0) loop = loop.slice().reverse(); // every loop runs the same way round
+          out.push(...foldedEdge(loop, mod.mesh, base ? 1 : -1, ey, cx, cz, /^(shorts-base|trouser-leg)$/.test(mod.kind)));
+        }
+      }
+    }
+    return out;
+  }
+  // The sewn finish of an open zip edge: the cloth turns under at the edge (a rounded fold), a
+  // 2.2 cm self-fabric band runs up the outside hugging the cloth, and inside the tube a facing
+  // return climbs back up, so nothing ends in a knife edge. Returns [cloth geometry, stitching].
+function foldedEdge(loop, mesh, up, ey, cx, cz, tailored) {
+    const MP = mesh.positions, MU = mesh.uvs;
+    const BAND = tailored ? 3.3 : APART_BAND_CM;
+    const n = loop.length, y2 = ey + up * BAND;
+    let rMax = 0;
+    for (const p of loop) rMax = Math.max(rMax, Math.hypot(p[0] - cx, p[2] - cz));
+    // the cloth vertex nearest a loop point at a given height: position and its uv
+    const nearAt = ([x, , z], yT, win) => {
+      const a = Math.atan2(z - cz, x - cx);
+      let bx = x, bz = z, u = 0, w = 0, best = win;
+      for (let v = 0; v < MP.length; v += 3) {
+        if (Math.abs(MP[v + 1] - yT) > 0.9) continue;
+        if (Math.hypot(MP[v] - cx, MP[v + 2] - cz) > rMax * 1.7) continue; // this loop's own tube, not its neighbour
+        let d = Math.abs(Math.atan2(MP[v + 2] - cz, MP[v] - cx) - a);
+        if (d > Math.PI) d = 2 * Math.PI - d;
+        if (d < best) { best = d; bx = MP[v]; bz = MP[v + 2]; const k = (v / 3) * 2; u = MU ? MU[k] : 0; w = MU ? MU[k + 1] : 0; }
+      }
+      return [bx, bz, u, w, best < win];
+    };
+    const near = loop.map((p) => nearAt(p, ey - up * 0.6, 1.2)); // just inside the piece's own cloth
+    const far = loop.map((p, i) => { const f = nearAt(p, y2, 0.55); return f[4] ? f : [p[0], p[2], near[i][2], near[i][3], false]; });
+    const fm = far.reduce((t, f) => t + Math.hypot(f[0] - cx, f[1] - cz), 0) / n; // the cloth's girth where the band ends
+    // how much the edge itself undulates says how the cloth folds: a pressed trouser hem keeps a
+    // tight flat roll, a gathered skirt rolls round and full
+    const rs = loop.map((p) => Math.hypot(p[0] - cx, p[2] - cz));
+    const rMean = rs.reduce((t, r) => t + r, 0) / n;
+    let varSum = 0;
+    for (const r of rs) varSum += (r - rMean) * (r - rMean);
+    const roll = Math.min(1.5, 0.75 + 7 * Math.sqrt(varSum / n) / rMean);
+    // the fold's cross-section, from the inner facing return, under the fold, up the outer band:
+    // [radial offset in cm (outward +), height above the edge in cm (toward the cloth +)]
+    // A tailored piece hangs a real doubled band: it stands off the leg, turns right under,
+    // and dives back in at its top, so the join seam sits in its own shadow.
+    const PROF = tailored
+      ? [[-0.6, 1.8], [-0.52, 0.1], [-0.15, -0.6], [0.38, -0.5], [0.6, 0.2], [0.62, 1.4], [0.5, 2.6], [-0.2, 3.3]]
+      : [[-0.55 * roll, 1.5], [-0.5 * roll, 0.6], [-0.38 * roll, 0.0], [0.0, -0.4 * roll], [0.3 * roll, -0.28 * roll], [0.42 * roll, 0.1], [0.34 * roll, 0.7]];
+    // the inside of a garment sits in its own shadow: the facing rows darken toward the interior
+    const SHADE = tailored ? [0.42, 0.5, 0.75, 0.95, 1, 1, 1, 0.94, 0.9] : [0.45, 0.5, 0.62, 0.82, 0.96, 1, 0.96, 0.92];
+    const rows = PROF.length + 1, pos = [], uv = [], col = [], idx = [];
+    for (let i = 0; i < n; i++) {
+      const [x, , z] = loop[i], [dx, dz] = outDir(x, z, cx, cz);
+      const wob = 1 + (tailored ? 0.05 : 0.14) * Math.sin(i * 2.39 + n) + (tailored ? 0.03 : 0.08) * Math.sin(i * 5.77); // no two centimetres of a sewn fold are alike
+      const sag = tailored ? 0.12 * Math.sin(i * 0.5 + n * 0.7) + 0.05 * Math.sin(i * 1.7) : 0; // the whole band hangs in long soft waves
+      const [, , uE, vE] = near[i], [bx, bz, uF, vF] = far[i];
+      // the cloth's own texel direction and density across the band, from the two samples
+      const du = (uF - uE) / BAND, dv = (vF - vE) / BAND;
+      const rHere = Math.hypot(x - cx, z - cz);
+      const lean = Math.max(-0.28, Math.min(0.28, (fm - rHere) / BAND)); // the band follows the leg's taper, it never shelves out
+      PROF.forEach(([o, h], r) => {
+        const oL = o + (tailored && h > 0 ? lean * h * 0.55 : 0);
+        pos.push(x + dx * oL * wob, ey + up * (h < 0 ? h * wob : h) - up * sag, z + dz * oL * wob);
+        uv.push(uE + du * h, vE + dv * h);
+        col.push(SHADE[r], SHADE[r], SHADE[r]);
+      });
+      let [tx, tz] = [bx, bz];
+      if (tailored) {
+        // on a balloon or pegged leg the band's top never chases the cloth: it tucks under the
+        // overhang along its own line, at most a centimetre wider or narrower than the edge
+        const dr = Math.hypot(bx - cx, bz - cz) - rHere;
+        if (dr > 1.0) { tx = x + dx * 1.0; tz = z + dz * 1.0; }
+        else if (dr < -1.2) { tx = x - dx * 1.2; tz = z - dz * 1.2; }
+      }
+      const [fx, fz] = outDir(tx, tz, cx, cz);
+      pos.push(tx - fx * 0.12, y2, tz - fz * 0.12); // the band's top dives back in: the seam keeps its own shadow
+      uv.push(uF, vF);
+      col.push(SHADE[rows - 1], SHADE[rows - 1], SHADE[rows - 1]);
+      const j = (i + 1) % n;
+      for (let r = 0; r < rows - 1; r++) idx.push(rows * i + r, rows * i + r + 1, rows * j + r, rows * j + r, rows * i + r + 1, rows * j + r + 1);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(Float32Array.from(pos), 3));
+    g.setAttribute('uv', new THREE.BufferAttribute(Float32Array.from(uv), 2));
+    g.setAttribute('color', new THREE.BufferAttribute(Float32Array.from(col), 3));
+    g.setIndex(idx); g.computeVertexNormals();
+    const stitch = (h, r) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(loop.map(([x, , z], i) => {
+      const [dx, dz] = outDir(x, z, cx, cz);
+      const wob = 1 + 0.14 * Math.sin(i * 2.39 + n) + 0.08 * Math.sin(i * 5.77);
+      return new THREE.Vector3(x + dx * r * wob, ey + up * h, z + dz * r * wob);
+    }), true), Math.min(200, n * 2), tailored ? 0.08 : 0.055, 5, true);
+    return tailored ? [g, stitch(0.5, 0.63), stitch(2.5, 0.52)] : [g, stitch(0.62, 0.43), stitch(1.85, 0.34)];
+  }
+function outDir(x, z, cx, cz) {
+    const dx = x - cx, dz = z - cz, L = Math.hypot(dx, dz) || 1;
+    return [dx / L, dz / L];
+  }
+
+
 /** A module's anchors as [{id, point, normal|null}] (module.anchors or module.mesh.anchors; array or {id: {point, normal}}). */
 export function moduleAnchors(mod) {
   const src = (mod && (mod.anchors || (mod.mesh && mod.mesh.anchors))) || null;
@@ -2462,6 +2598,31 @@ export function createPreview(container, opts = {}) {
   /** Light a piece's zips at `level` (0..1); 0 removes the light. */
   function setGlow(om, level) {
     if (!om || !om.front) return;
+    if (level > 0 && !om.bands) {
+      const src = om.front.userData.faceMat;
+      // the cloth's own look without its stage shader: that one leans on per-mesh attributes the fold does not have
+      const fu = (src && src.userData && src.userData.faceUniforms) || {};
+      const cloth = src && new THREE.MeshPhysicalMaterial({
+        map: src.map || null, normalMap: src.normalMap || null, roughnessMap: src.roughnessMap || null,
+        roughness: src.roughness ?? 0.85, metalness: src.metalness ?? 0,
+        sheen: src.sheen ?? 0.2, sheenRoughness: src.sheenRoughness ?? 0.9, envMapIntensity: src.envMapIntensity ?? 1, side: THREE.DoubleSide, vertexColors: true,
+      });
+      if (cloth) cloth.color.copy((fu.tint1 && fu.tint1.value) || src.color); // the worn face's own tint
+      if (cloth && fu.sheenC1 && fu.sheenC1.value) cloth.sheenColor.copy(fu.sheenC1.value);
+      else if (cloth && src.sheenColor) cloth.sheenColor.copy(src.sheenColor);
+      if (cloth && src.normalScale) cloth.normalScale.copy(src.normalScale);
+      const thread = new THREE.MeshBasicMaterial({ color: '#17100b', transparent: true, opacity: 0.3, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+      if (cloth) om.bands = apartBandGeometries(om.module).map((g, i) => {
+        const m = new THREE.Mesh(g, i % 3 ? thread : cloth); // after each fold come its two topstitch rows
+        m.name = 'zip-band'; m.castShadow = m.receiveShadow = true; om.front.add(m); return m;
+      });
+      if (om.bands) { om.bands.mats = om.bands.length ? [cloth, thread] : (cloth.dispose(), thread.dispose(), null); }
+    }
+    if (level <= 0 && om.bands) {
+      for (const m of om.bands) { om.front.remove(m); m.geometry.dispose(); }
+      for (const m of om.bands.mats || []) m.dispose(); // the textures stay the cloth's
+      om.bands = null;
+    }
     if (level > 0 && !om.glow) {
       const mat = glowMat.clone();
       if (om.front.userData.faceMat && om.front.userData.faceMat.userData.split) {

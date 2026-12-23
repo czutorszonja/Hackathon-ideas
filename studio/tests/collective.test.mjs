@@ -382,3 +382,15 @@ test("Pieces apart works on the marketplace's designs too: each piece knows its 
     }
   }
 });
+
+test("the catalogue keeps to the one cut standard: tops take any sleeves, and the unzipped sheet order is fixed", () => {
+  // The 5 x 4 grid of studio/media/collective/apart.webp follows this order; market.js computes it the same way.
+  assert.deepEqual(pieces.filter(p=>p.parts.length>1).map(p=>p.id),
+    ["opera","halo","ink-line","eclipse","sirocco","folio","curtain","yard","gantry","jukebox",
+     "amarena","absinthe","encore","sunspoke","wake","ray","ledger","tram","orchard","boro"]);
+  for (const id of ["overture","clover","aisle","daisy"]) { // caps and crops: sleeves still zip on
+    const page = sample();
+    assert.equal(tryPiece(page,id).ok, true, id);
+    assert.equal(tryPiece(page,"vesper").ok, true, id+" takes sleeves");
+  }
+});
