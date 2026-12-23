@@ -118,9 +118,15 @@ export function smooth(pts, passes = 2, closed = false) {
 }
 
 // ---- fullness: moves the cloth itself -------------------------------------------
+// (each follows the cloth the piece is drawn in, kit.hand (cloth.js): as the maker designed it in
+// the maker's cloth; in a lighter or softer cloth more and deeper folds and less held width, in
+// a stiffer or heavier one fewer folds and more)
+const HAND_ONE = Object.freeze({ foldCount: 1, foldDepth: 1, flareHold: 1, puffHold: 1, creaseHold: 1, sag: 1, motion: 1 });
+const handOf = (kit) => (kit && kit.hand && kit.hand.k) || HAND_ONE;
 /** Gathers and width on a skirt: `add` cm wider all round at the hem, with `folds` soft folds. */
-export function flare({ from = 107, to = 46, add: wide = 10, pow = 1.15, folds = 12, depth = 2, back = 1, cz = -0.8, turn = 0.4 } = {}) {
+export function flare({ from = 107, to = 46, add: wide0 = 10, pow = 1.15, folds: folds0 = 12, depth: depth0 = 2, back = 1, cz = -0.8, turn = 0.4 } = {}) {
   return (p, kit) => {
+    const H = handOf(kit), wide = wide0 * H.flareHold, folds = max(3, round(folds0 * H.foldCount)), depth = depth0 * H.foldDepth;
     const x = p[0], z = p[2] - cz, r = hypot(x, z) || 1, a = atan2(x, z);
     // never above the edge of the top worn over it: the cloth under a top is not there to be widened
     const start = min(from, kit.topAt ? kit.topAt(a) - 1.2 : from), t = clamp((start - p[1]) / (start - to), 0, 1.4); if (!t) return p;
@@ -131,8 +137,9 @@ export function flare({ from = 107, to = 46, add: wide = 10, pow = 1.15, folds =
   };
 }
 /** A gathered, blown-up sleeve between t0 and t1 down the arm; the shoulder seam and the cuff stay put. */
-export function puff({ t0 = null, t1 = 40, add: wide = 6, peak = 0.5, pow = 0.8, folds = 11, depth = 0.7, inner = 0.4 } = {}) {
+export function puff({ t0 = null, t1 = 40, add: wide0 = 6, peak = 0.5, pow = 0.8, folds: folds0 = 11, depth: depth0 = 0.7, inner = 0.4 } = {}) {
   const fn = (p, k) => {
+    const H = handOf(k), wide = wide0 * H.puffHold, folds = max(3, round(folds0 * H.foldCount)), depth = depth0 * H.foldDepth;
     const f = k.frames[p[0] < 0 && k.frames[1] ? 1 : 0], d = sub(p, f.o), t = dot(d, f.down);
     const c = add(f.o, f.down, t), r = sub(p, c), a = dot(r, f.out), z = r[2], R = hypot(a, z); if (R < 0.01) return p;
     const ang = atan2(a, z), w = 0.5 + 0.5 * sin(ang), start = t0 === null ? k.capAt(ang) : max(t0, k.capAt(ang));
@@ -146,8 +153,9 @@ export function puff({ t0 = null, t1 = 40, add: wide = 6, peak = 0.5, pow = 0.8,
   return fn;
 }
 /** A wide, falling bell from t0 to the end of the sleeve (or of a trouser leg with `leg: true`). */
-export function bell({ t0 = 24, t1 = 54, add: wide = 7, pow = 1.4, folds = 9, depth = 1, inner = 0.5 } = {}) {
+export function bell({ t0 = 24, t1 = 54, add: wide0 = 7, pow = 1.4, folds: folds0 = 9, depth: depth0 = 1, inner = 0.5 } = {}) {
   return (p, k) => {
+    const H = handOf(k), wide = wide0 * H.flareHold, folds = max(3, round(folds0 * H.foldCount)), depth = depth0 * H.foldDepth;
     const f = k.frames[p[0] < 0 && k.frames[1] ? 1 : 0], t = dot(sub(p, f.o), f.down); if (t <= t0) return p;
     const c = add(f.o, f.down, t), r = sub(p, c), a = dot(r, f.out), R = hypot(a, r[2]); if (R < 0.01) return p;
     const ang = atan2(a, r[2]), q = clamp((t - t0) / (t1 - t0), 0, 1.2), w = 0.5 + 0.5 * sin(ang);
@@ -155,8 +163,9 @@ export function bell({ t0 = 24, t1 = 54, add: wide = 7, pow = 1.4, folds = 9, de
   };
 }
 /** Fuller trouser legs: `out` cm added outwards and to the front and back, `peak` of the way down. */
-export function legs({ from = 104, to = 8, add: wide = 5, peak = 0.6, end = 0.6, folds = 5, depth = 0.8, cx = 9 } = {}) {
-  return (p) => {
+export function legs({ from = 104, to = 8, add: wide0 = 5, peak = 0.6, end = 0.6, folds: folds0 = 5, depth: depth0 = 0.8, cx = 9 } = {}) {
+  return (p, kit) => {
+    const H = handOf(kit), wide = wide0 * H.flareHold, folds = max(3, round(folds0 * H.foldCount)), depth = depth0 * H.foldDepth;
     const t = clamp((from - p[1]) / (from - to)); if (!t) return p;
     const s = p[0] < 0 ? -1 : 1, leg = lerp(5, cx, clamp((from - p[1]) / 34)), x = p[0] * s - leg, z = p[2] + 0.8, r = hypot(x, z) || 1, a = atan2(x, z);
     const shape = t < peak ? sin((t / peak) * Math.PI / 2) : lerp(1, end, ((t - peak) / (1 - peak)) ** 1.6);
@@ -200,8 +209,8 @@ function drawLace(g, W, H, { scallop = 3, net = 1, dense = 1, edge = true, pale 
 
 // ---- the kit a recipe works with -------------------------------------------------
 export class Kit {
-  constructor({ mod, positions, normals, THREE, cloth, seed = 1 }) {
-    this.THREE = THREE; this.mod = mod; this.part = mod.kind; this.cloth = cloth; this.rand = dice(seed);
+  constructor({ mod, positions, normals, THREE, cloth, seed = 1, hand = null }) {
+    this.THREE = THREE; this.mod = mod; this.part = mod.kind; this.cloth = cloth; this.hand = hand || (mod && mod.cloth) || null; this.rand = dice(seed);
     this.surface = new Surface(mod, positions, normals); this.frames = this.surface.frames; this.parts = new Map(); this.arm = 0;
     const b = this.surface.bins[0]; this.t0 = b.lo; this.t1 = b.hi; this.top = -b.lo; this.bottom = -b.hi; // top/bottom: heights (y) of a body piece
   }

@@ -3090,7 +3090,8 @@ export class StudioPage {
     let d = this.derived;
     if (modules) { const r = this.compute({ modules }); d = r.ok ? r.derived : null; }
     if (!d) return [];
-    return d.worn.map((i) => ({ ...d.drafts[i], faces: faces || this.facesOf(mods, this.faces, i), index: i, uid: mods[i].uid, faceOut: mods[i].faceOut || "side1" }));
+    // (madeIn: a marketplace design's maker's cloth, so the cloth model draws it as designed in that cloth and moves it in another; cloth.js)
+    return d.worn.map((i) => { const mk = this.makerOf(mods[i]); return { ...d.drafts[i], faces: faces || this.facesOf(mods, this.faces, i), index: i, uid: mods[i].uid, faceOut: mods[i].faceOut || "side1", madeIn: mk && typeof mk.cloth === "string" ? mk.cloth.split("/")[0] : null }; });
   }
 
   onChange(fn) { this.listeners.add(fn); return () => this.listeners.delete(fn); }

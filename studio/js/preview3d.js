@@ -17,6 +17,7 @@ import { softboxEnvironment, makeBackdrop } from './luxe-studio.js';
 import { applyFigureSurface, figureGeometryParam, normalizeFigure } from './display-figure.js';
 import { pieceByUid } from './capsule.js';
 import { recipeFor, shaped, tucked, dressing, printTexture, artTexture, trimMaterial, anchorsOf } from './decor.js';
+import { CAPSULE_CLOTH } from './cloth.js';
 import { clothFor, clothTextures, onCloth, CLOTH_LIGHT } from './decor-cloth.js';
 
 const MANNEQUIN_COLOR = '#7E6A5E'; // the capsule: a warm mid clay (L* 47), medium-toned, clear of camel (59), pearl (90) and ink (8)
@@ -1682,8 +1683,11 @@ export function createPreview(container, opts = {}) {
   /** Point a module's material at its outer and inner faces. */
   function applyFaces(mat, outerSpec, innerSpec, decor = null) {
     const u = mat.userData.faceUniforms;
-    // a decorated design is drawn as its real cloth (decor-cloth.js), whatever the plain finish is
-    const cloth = decor && decor.recipe ? clothFor(decor.recipe, outerSpec, decor.recipe.fabric) : null;
+    // a decorated design is drawn as its real cloth (decor-cloth.js), whatever the plain finish is;
+    // so is any face in a Remnant Room cloth other than the capsule's crepe (a capsule piece in
+    // velvet shows the pile, in denim the twill: the same cloth looks the same on every piece)
+    const shop = outerSpec && typeof outerSpec.fabric === 'string' && !CAPSULE_CLOTH.includes(outerSpec.fabric);
+    const cloth = decor && decor.recipe ? clothFor(decor.recipe, outerSpec, decor.recipe.fabric) : shop ? clothFor(null, outerSpec) : null;
     const p1 = cloth ? clothTextures(cloth.name, THREE, maxAniso()) : printFor(outerSpec); const p2 = printFor(innerSpec);
     // a drawn print carries its colour in the texture; a luxe fabric or a plain is a tint
     const drawn = decor && decor.recipe.print ? printTexture(decor.recipe, faceTint(outerSpec, finishLight(outerSpec.print)), THREE, maxAniso()) : null;

@@ -23,6 +23,30 @@
 // Pure: no DOM, no THREE. Called from garment-mesh.js buildOutfit (proof cut, luxe display).
 
 const TAU = Math.PI * 2;
+/**
+ * The cloth a built piece is drawn in (garment-mesh clothOfDraft; cloth.js): its factors k (1 in
+ * the cloth it was designed in), the class it follows now and the class it was designed in. step(T)
+ * is the class move for a table T of per-class multipliers: T[now] / T[designed], 1 unless the
+ * cloth moved, so every piece in its own cloth is laid exactly as before.
+ */
+const HAND_ONE = Object.freeze({ foldCount: 1, foldDepth: 1, flareHold: 1, puffHold: 1, creaseHold: 1, sag: 1, motion: 1 });
+function clothOfBuilt(m) {
+  const design = (m && m.shape3d && m.shape3d.design && m.shape3d.design.drape) || 'medium';
+  const c = m && m.cloth; const drape = (c && c.drape) || design; const moved = !!(c && c.moved);
+  const step = (T) => (moved ? (T[drape] ?? 1) / (T[design] ?? 1) : 1);
+  return { k: (c && c.k) || HAND_ONE, drape, design, moved, step };
+}
+// per class: how deep and how many the folds, how pressed a tube, how much of a flare is held
+const FOLD_DEPTH = Object.freeze({ fluid: 1, medium: 1, crisp: 0.7 });
+const FOLD_COUNT = Object.freeze({ fluid: 1.33, medium: 1, crisp: 0.85 });
+const FLUTE_MAX_CM = 3.2;  // a skirt's flute at most this deep either side of its mean line
+/** A smooth max: b where it clears a by k, a where it is under, rounded between (no hard facet). */
+const smax = (a, b, k) => { if (b - a >= k) return b; if (a - b >= k) return a; const h = 0.5 + 0.5 * (b - a) / k; return lerp(a, b, h) + k * h * (1 - h); };
+const PRESS = Object.freeze({ fluid: 0.55, medium: 1, crisp: 1.1 });
+// (the crepe's flutes already take up about 7 % of its cone: a fluid cloth must fall well inside that
+// to read as one; it keeps half of the flare's slack at the hem)
+const HOLD = Object.freeze({ fluid: 0.5, medium: 1, crisp: 1.15 });
+const HEM_WAVE = Object.freeze({ fluid: 1.3, medium: 1, crisp: 0.7 });
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 const lerp = (a, b, t) => a + (b - a) * t;
 const smooth01 = (t) => { const x = clamp(t, 0, 1); return x * x * (3 - 2 * x); };
@@ -322,6 +346,15 @@ function miniSpread(sHem, g0, g1) {
 }
 
 function aLineTable({ base, len, fit, hipPoly, hipG, cz0, yFull, yHem, sil, NA, angA, q0, NQ, YB }) {
+  // the cloth (cloth.js): a fluid cloth lets the flare fall toward the legs and breaks the surplus
+  // into deeper flutes; a crisp one stands the drafted cone; the capsule's crepe as before
+  const CL = clothOfBuilt(len || base); const KH = CL.k;
+  const hold = clamp(CL.step(HOLD) * KH.flareHold, 0.45, 1);
+  // (128 columns round the skirt: a flute needs about ten to draw as a curve)
+  const nFlutes = clamp(Math.round(FLUTES * CL.step(FOLD_COUNT) * KH.foldCount), 4, 12);
+  // the flutes' least depth: the crepe's, at six; more flutes share the same crinkle (depth as
+  // 1 / count); fewer (a crisp cloth) are no deeper for it
+  const fluteCm = FLUTE_CM * Math.min(1, FLUTES / nFlutes) * CL.step(FOLD_DEPTH) * KH.foldDepth; const miniFluteCm = MINI_FLUTE_CM * CL.step(FOLD_DEPTH) * KH.foldDepth;
   const P = base.mesh.positions;
   let yJ = Infinity; for (let v = 1; v < P.length; v += 3) yJ = Math.min(yJ, P[v]);
   if (!(yJ < yFull - 2)) return null;
@@ -365,25 +398,45 @@ function aLineTable({ base, len, fit, hipPoly, hipG, cz0, yFull, yHem, sil, NA, 
     const girth = C(s);
     const m = ROUND_MIX * smooth01(s / Math.max(4, yFull - yJ));
     const u = flare ? clamp((yJ - y) / Math.max(1, yJ - yHem), 0, 1) : 0;
-    const flute = flare ? FLUTE_CM * Math.pow(u, 1.1) : 0;
+    const flute = flare ? fluteCm * Math.pow(u, 1.1) : 0;
     // (MI2) the mini alone: soft flutes growing from the hip, and the hem turned under at the sides
     const mu = !len ? clamp((yFull - y) / Math.max(1, yFull - yHem), 0, 1) : 0;
-    const mFlute = !len ? MINI_FLUTE_CM * Math.pow(mu, 2.5) : 0;
+    const mFlute = !len ? miniFluteCm * Math.pow(mu, 2.5) : 0;
     const turn = !len ? MINI_TURN_CM * Math.pow(smooth01((yHem + MINI_TURN_H - y) / MINI_TURN_H), 2) : 0;
-    for (let a = 0; a < NA; a++) {
-      const th = angA(a) - Math.PI / 2; // from the centre front (both are symmetric about x = 0)
-      row[a] = girth * lerp(rH[a], rE[a], m) + flute * Math.cos(FLUTES * th) + mFlute * Math.cos(MINI_FLUTES * th + Math.PI);
+    // the line the cloth holds: all of the drafted girth in a crisp cloth; in a softer one the flare
+    // falls part of the way back toward the hip's line, and the surplus goes into the flutes
+    const held = hold < 1 && flare ? hipG + (girth - hipG) * lerp(1, hold, u) : girth;
+    // the legs' floor at this height (with their ease): a flute's trough drapes over the leg, never
+    // into it, and rounds onto it (a hard clamp stood as a flat facet in the hem)
+    for (let a = 0; a < NA; a++) { const t = angA(a); floor[i * NA + a] = legPts.length >= 3 ? Math.max(0, rayHit(legPts, 0, cz0, Math.cos(t), Math.sin(t))) : 0; }
+    const onFloor = (a, r) => (floor[i * NA + a] > 0 ? smax(floor[i * NA + a], r, 1.2) : r);
+    // the ring: a mean line between the held line (t = 0) and the drafted cone (t = 1), flutes of
+    // depth A about it; it must measure the drafted girth. The cloth hangs no closer than its hold
+    // and no wider than its draft: when the least flutes alone take up more than the slack at the
+    // held line, the mean line opens toward the cone; when they take up less, they deepen (to a cap;
+    // past it the ring is scaled out). A crisp cloth (held = girth) keeps the cone, scaled as before.
+    const ringAt = (A, t) => { const g = held + (girth - held) * t; for (let a = 0; a < NA; a++) { const th = angA(a) - Math.PI / 2; row[a] = onFloor(a, g * lerp(rH[a], rE[a], m) + A * Math.cos(nFlutes * th) + mFlute * Math.cos(MINI_FLUTES * th + Math.PI)); } return perim(row); };
+    let A = flute; let t = 0;
+    if (held < girth - 1e-6) {
+      if (ringAt(flute, 0) > girth) {
+        if (ringAt(flute, 1) > girth) t = 1;
+        else { let lo = 0; let hi = 1; for (let it = 0; it < 16; it++) { const mid = (lo + hi) / 2; if (ringAt(flute, mid) < girth) lo = mid; else hi = mid; } t = hi; }
+      } else {
+        let lo = flute; let hi = Math.max(flute, FLUTE_MAX_CM);
+        if (ringAt(hi, 0) > girth) for (let it = 0; it < 16; it++) { const mid = (lo + hi) / 2; if (ringAt(mid, 0) < girth) lo = mid; else hi = mid; }
+        A = hi;
+      }
     }
+    ringAt(A, t);
+    // (what the flutes could not take up, or took up beyond the cone: the ring is scaled to the drafted girth)
     const k = girth / perim(row);
     for (let a = 0; a < NA; a++) {
       const t = angA(a);
-      const f = legPts.length >= 3 ? Math.max(0, rayHit(legPts, 0, cz0, Math.cos(t), Math.sin(t))) : 0;
-      floor[i * NA + a] = f;
       const sd = Math.cos(t); // 1 at the side seams (x), 0 at centre front and back
-      R[i * NA + a] = Math.max(f, row[a] * k - turn * (0.6 + 0.4 * sd * sd));
+      R[i * NA + a] = onFloor(a, row[a] * k - turn * (0.6 + 0.4 * sd * sd));
     }
   }
-  return { R, floor, yJoin: yJ };
+  return { R, floor, yJoin: yJ, nFlutes, waveCm: HEM_WAVE_CM * CL.step(HEM_WAVE) * KH.sag };
 }
 
 function tailorSkirt(built, fit, h) {
@@ -544,7 +597,7 @@ function tailorSkirt(built, fit, h) {
     // (CFA) the A-line midi's hem rises and falls with its flutes (+-HEM_WAVE_CM, the outward folds
     // hanging a little lower), over its last 12 cm: every vertex of the piece, rolls and trims too
     if (aLine && flare && len && m === len) {
-      const wave = (Q) => { for (let v = 0; v < Q.length / 3; v++) { const y = Q[3 * v + 1]; const w = smooth01((yHem + 12 - y) / 12); if (w <= 0) continue; const th = Math.atan2(Q[3 * v + 2] - cz0, Q[3 * v]) - Math.PI / 2; Q[3 * v + 1] = y - HEM_WAVE_CM * w * Math.cos(FLUTES * th); } };
+      const wave = (Q) => { for (let v = 0; v < Q.length / 3; v++) { const y = Q[3 * v + 1]; const w = smooth01((yHem + 12 - y) / 12); if (w <= 0) continue; const th = Math.atan2(Q[3 * v + 2] - cz0, Q[3 * v]) - Math.PI / 2; Q[3 * v + 1] = y - aLine.waveCm * w * Math.cos(aLine.nFlutes * th); } };
       wave(P);
       for (const t of Object.values(m.trims || {})) if (t && t.positions) wave(t.positions);
     }
@@ -568,7 +621,14 @@ function tailorTrousers(built, fit, h, yFrom = Infinity) {
   if (!sb) return false;
   const tl = built.find((m) => m && m.kind === 'trouser-leg');
   const mods = [sb, tl].filter(Boolean);
-  const crisp = !!(tl && tl.shape3d && tl.shape3d.design && tl.shape3d.design.drape === 'crisp');
+  const CL = clothOfBuilt(tl); const KH = CL.k;
+  const crisp = CL.drape === 'crisp';
+  // a fluid cloth's leg is a round soft tube, not a pressed one; a crisp cloth's a little sharper:
+  // the tube's exponent moves by the class change from the cloth the piece was designed in (1 there)
+  const press = clamp(CL.step(PRESS), 0.5, 1.3);
+  const nFolds = clamp(Math.round(LEG_FOLDS * CL.step(FOLD_COUNT) * KH.foldCount), 4, 8); // (64 columns: a fold needs 8 to draw as a curve)
+  const foldMax = LEG_FOLD_MAX * CL.step(FOLD_DEPTH) * KH.foldDepth;
+  const creaseK = Math.min(1.25, KH.creaseHold);
   const clearOf = typeof (fit.profile && fit.profile.clearance) === 'function' ? (q) => fit.profile.clearance(q) : null;
   const hang = hangHull(fit);
   const yCG = fit.crotchY - CROTCH_DROP;
@@ -759,7 +819,7 @@ function tailorTrousers(built, fit, h, yFrom = Infinity) {
     const p = partAt(y);
     // (a short leg keeps its flat front panel to the hem: rounding off within a hand's length it cast a
     // fold like a smile from the fork)
-    const tube = tubeProfile(e.xIn, e.xOut, e.zB, e.zF, lerp(6, lerp(3.6, 2.3, smooth01((span - 14) / 40)), smooth01(t * 1.4)));
+    const tube = tubeProfile(e.xIn, e.xOut, e.zB, e.zF, Math.max(2.05, press * lerp(6, lerp(3.6, 2.3, smooth01((span - 14) / 40)), smooth01(t * 1.4))));
     const xm = topD.x[K]; const zs = (e.zF - e.zB) / Math.max(1e-6, ext0.zF - ext0.zB);
     for (let k = 0; k <= K; k++) {
       const xd = ((tube.x[k] - e.xIn) / Math.max(1e-6, e.xOut - e.xIn)) * xm;
@@ -775,7 +835,7 @@ function tailorTrousers(built, fit, h, yFrom = Infinity) {
       const more = (girthAt(y) - polyLength(profilePoly(tube))) * p;
       const cz = (e.zF + e.zB) / 2; const cx = (e.xIn + e.xOut) / 2;
       const w = e.xOut - e.xIn; const b = (e.zF - e.zB) / 2;
-      const [fo, fd] = puff ? PUFF : crisp ? [FULL_OUT * 1.4, FULL_DEEP * 1.4] : [FULL_OUT, FULL_DEEP];
+      const [fo, fd] = (puff ? PUFF.map((v) => v * KH.puffHold) : crisp ? [FULL_OUT * 1.4, FULL_DEEP * 1.4] : [FULL_OUT, FULL_DEEP]).map((v, i) => (puff ? v : v * KH.flareHold));
       const q = more < 0 ? clamp(1 + more / polyLength(profilePoly(tube)), 0.45, 1) : 1;
       const kx = more > 0 ? 1 + (fo * more) / Math.max(1, w) : q;
       const kz = more > 0 ? 1 + (fd * more) / Math.max(1, b) : q;
@@ -798,7 +858,7 @@ function tailorTrousers(built, fit, h, yFrom = Infinity) {
   // inside, so the legs stay parted. foldAt: how deep at a height, for the ring to keep its drafted girth
   const foldOf = (p) => {
     const a = p - Math.PI / 2;
-    const x = LEG_FOLDS * a + 0.5 * Math.sin(2 * a) + 0.35 * Math.sin(3 * a);
+    const x = nFolds * a + 0.5 * Math.sin(2 * a) + 0.35 * Math.sin(3 * a);
     return (Math.cos(x) - 0.16 * Math.cos(2 * x)) * (1 + 0.2 * Math.sin(2 * a + 0.9)) * (0.78 + 0.22 * Math.cos(p));
   };
   const foldAt = (y, poly, [cx, cz]) => {
@@ -807,7 +867,7 @@ function tailorTrousers(built, fit, h, yFrom = Infinity) {
     const N = 128; const R = []; const W = [];
     for (let i = 0; i < N; i++) { const a = (i / N) * TAU; R.push(Math.max(0, rayHit(poly, cx, cz, Math.cos(a), Math.sin(a)))); W.push(foldOf(a)); }
     const len = (A) => polyLength(R.map((r, i) => { const a = (i / N) * TAU; return [(r + A * W[i]) * Math.cos(a), (r + A * W[i]) * Math.sin(a)]; }));
-    const want = girthAt(y); let lo = 0; let hi = LEG_FOLD_MAX;
+    const want = girthAt(y); let lo = 0; let hi = foldMax;
     if (len(0) >= want) return 0;
     if (len(hi) > want) for (let it = 0; it < 14; it++) { const mid = (lo + hi) / 2; if (len(mid) < want) lo = mid; else hi = mid; }
     return hi * grow01;
@@ -826,8 +886,8 @@ function tailorTrousers(built, fit, h, yFrom = Infinity) {
     const s = { pr, poly: profilePoly(pr), c: profileCentre(pr), leg: y < yCG - 1 };
     s.brk = breakAt(y);
     s.fold = foldAt(y, s.poly, s.c);
-    s.creaseF = 0.32 * smooth01((yCG - 3 - y) / 8) * (1 - 0.7 * s.brk / BREAK_CM);
-    s.creaseB = 0.16 * smooth01((yCG - 20 - y) / 10);
+    s.creaseF = 0.32 * creaseK * smooth01((yCG - 3 - y) / 8) * (1 - 0.7 * s.brk / BREAK_CM);
+    s.creaseB = 0.16 * creaseK * smooth01((yCG - 20 - y) / 10);
     shapes.set(key, s);
     return s;
   };

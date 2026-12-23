@@ -15,6 +15,7 @@
 import { ADJUST_RANGE_CM, ADJUSTERS, ARM_AT_SLEEVE_JOIN, DERIVED, FIT_BANDS, JOINS, joinCircumference } from './standard.js';
 import { SHORTS_DEFAULTS, bodyRiseOf } from './garments/shorts.js';
 import { tailorLower } from './tailor-hang.js';
+import { clothOf } from './cloth.js';
 import { hemLength, designNeck, cutoutFn, slitFn, princessX, edgeStrip, drapeOf, designFolds, angleOf, thetaOf, sideSign, angDiff } from './mesh-cuts.js';
 
 const TAU = Math.PI * 2;
@@ -1789,6 +1790,30 @@ function foldsOf(d) {
   return legacy;
 }
 
+/**
+ * The cloth a draft is drawn in (cloth.js): the Remnant Room cloth on its outer face when one is
+ * chosen, else the design's own drape word (a studio colour is the capsule's crepe). CL.drape is the
+ * class the builder follows; CL.k scales folds, flare, puff, crease, sag and motion against that
+ * class's reference cloth, so a piece in its own cloth is drawn as before.
+ */
+function clothCtx(draft, DZ) {
+  const face = draft && draft.faces && draft.faces[draft.faceOut || 'side1'];
+  return clothOf(face && typeof face.fabric === 'string' ? face.fabric : null, DZ && DZ.drape, (draft && draft.madeIn) || null);
+}
+/** The cloth a draft is drawn in (for the luxe passes and the marketplace fullness). */
+export function clothOfDraft(draft) {
+  const s3 = draft && draft.shape3d;
+  return clothCtx(draft, s3 && s3.design && typeof s3.design === 'object' ? s3.design : null);
+}
+/** Fold count and depth for the cloth: light and supple breaks into more, deeper folds; heavy and stiff into fewer, shallower. */
+function clothFolds(F, CL, cols) {
+  if (!F || !F.count || CL.k.foldCount === 1 && CL.k.foldDepth === 1) return F;
+  const count = clamp(Math.round(F.count * CL.k.foldCount), 3, Math.floor(cols / 6));
+  return { ...F, count, absorb: clamp(F.absorb * CL.k.foldDepth, 0, 0.8) };
+}
+/** How much of the cloth beyond the held ring stands out: gathers by the cloth's puff hold, flare by its flare hold. */
+function holdOf(F, CL) { return clamp(F && F.type === 'gather' ? CL.k.puffHold : CL.k.flareHold, 0.5, 1.5); }
+
 /** Vertical drop for rows at cloth distances ds, given a mean radius per row. */
 function meridianDrops(ds, meanR) {
   const out = [0];
@@ -1815,7 +1840,7 @@ function buildSkirtLength(draft, fit, ctx = {}) {
   const s3 = draft.shape3d || {};
   const shape = s3.shape || (draft.options && draft.options.shape) || 'straight';
   const DZ = s3.design && typeof s3.design === 'object' && s3.design.kind === 'skirt-length' ? s3.design : null;
-  const DR = drapeOf(DZ && DZ.drape);
+  const CL = clothCtx(draft, DZ); const DR = drapeOf(CL.drape); const SOFT = !!DZ || CL.shop;
   let rings = cleanRings(s3.rings, [{ d: 0, circ: 114 }, { d: 40, circ: 130 }]);
   const lengthsCm = s3.lengthsCm;
   const J = rings[0].circ;
@@ -1849,6 +1874,7 @@ function buildSkirtLength(draft, fit, ctx = {}) {
   let F = DZ ? foldsOf(draft) : shapeFolds(shape);
   if (godets) F = { count: godets.n, absorb: 0.7, style: 'skirt', type: 'flare' };
   if (tiers) F = { count: 15, absorb: 0.4, style: 'gather', type: 'gather' };
+  F = clothFolds(F, CL, SKIRT_COLS);
   const rctx = ringCtx(SKIRT_COLS, SEAM_BACK);
   const LUX = !!ctx.luxe;
   const waves = F.count ? foldWaves(rctx, F.count, F.style, 0, LUX) : null;
@@ -1860,7 +1886,7 @@ function buildSkirtLength(draft, fit, ctx = {}) {
   const cols = join.sol.cols; const gaps = join.sol.gaps;
   const cEnd = rings[rings.length - 1].circ;
   const Lg = godets ? Math.max(4, L0 - godets.depth) : 0;
-  const heavyCut = !!DZ && !tiers && !godets && cEnd > gravityMax * 1.15;
+  const heavyCut = SOFT && !tiers && !godets && cEnd > gravityMax * 1.15;
   const spec = (d) => {
     const c = circAt(d);
     const cRef = F.type === 'gather' ? Math.min(c, lerp(J, cEnd, d / L)) : Math.min(c, J);
@@ -1868,20 +1894,20 @@ function buildSkirtLength(draft, fit, ctx = {}) {
     if (godets) absorb = F.absorb * smooth01((d - Lg) / Math.max(4, godets.depth * 0.6));
     if (tiers) { const cb = Math.min(c, tierBase(d), gravityMax * 1.1); return { c, cBase: cb, foldMax: 2.4, blend: lerp(0.45, 1, smooth01(d / 20)), asp: lerp(0.8, 0.9, smooth01(d / L)) }; }
     let blend = lerp(0.45, 1, smooth01(d / 20));
-    if (DZ && DR.name === 'crisp') { absorb *= 0.4; blend = lerp(0.6, 1, smooth01(d / 10)); }
+    if (SOFT && DR.name === 'crisp') { absorb *= 0.4; blend = lerp(0.6, 1, smooth01(d / 10)); }
     // fluid falls closer to the legs: the cloth it does not need goes into soft folds
-    if (DZ && DR.name === 'fluid' && !tiers) absorb = Math.max(absorb, DR.absorb * smooth01(d / 18) * (c > J * 1.05 ? 1 : 0.35));
+    if (SOFT && DR.name === 'fluid' && !tiers) absorb = Math.max(absorb, DR.absorb * smooth01(d / 18) * (c > J * 1.05 ? 1 : 0.35));
     // luxe display: the cloth skims the hip and the top of the thigh and only breaks into folds
     // lower down (a bias fall), the folds deepening towards the hem
     if (LUX && !tiers && !godets) { const lo = smooth01((d - 4) / Math.max(12, L * 0.55)); absorb = Math.max(absorb * lo, DR.name === 'fluid' ? 0.7 * lo : absorb * lo); }
-    const cb = cRef + (1 - absorb) * (c - cRef);
+    const cb = Math.min(c, cRef + holdOf(F, CL) * (1 - absorb) * (c - cRef));
     // gravity: the held-in ring widens gradually from the join to the hem, never a shelf
     const gMax = lerp(J, Math.max(J, gravityMax), smooth01(d / Math.max(10, L * 0.85)));
-    return { c, cBase: heavyCut ? Math.min(cb, Math.max(Math.min(cRef, gMax), gMax)) : cb, foldMax: heavyCut ? FOLD_MAX : 0, blend, asp: lerp(0.8, DZ && DR.name === 'crisp' ? Math.max(hemAsp, 0.9) : hemAsp, smooth01(d / L)) };
+    return { c, cBase: heavyCut ? Math.min(cb, Math.max(Math.min(cRef, gMax), gMax)) : cb, foldMax: heavyCut ? FOLD_MAX : 0, blend, asp: lerp(0.8, SOFT && DR.name === 'crisp' ? Math.max(hemAsp, 0.9) : hemAsp, smooth01(d / L)) };
   };
   // a full hem held in by gravity needs folds to take the surplus: 8-12 vertical folds
   const heavy = heavyCut;
-  const wavesD = heavy ? foldWaves(rctx, 12, 'skirt', 0.4, LUX) : DZ && DR.name === 'fluid' && !waves ? foldWaves(rctx, DR.folds, 'skirt', 0.4, LUX) : waves;
+  const wavesD = heavy ? foldWaves(rctx, 12, 'skirt', 0.4, LUX) : SOFT && DR.name === 'fluid' && !waves ? foldWaves(rctx, DR.folds, 'skirt', 0.4, LUX) : waves;
   // pass 1: drops from approximate radii; pass 2: solve rings at those heights
   const meanR = ds.map((d) => spec(d).cBase / TAU);
   const drops = meridianDrops(ds, meanR);
@@ -1904,7 +1930,7 @@ function buildSkirtLength(draft, fit, ctx = {}) {
     const row = ringToWorldVertical(sol.xy, cols, y);
     if (F.type === 'flare' && wavesOut && i > 0) {
       // the hem of a flared skirt dips a little at the fold crests
-      const dip = 0.05 * Math.pow(d / L, 3) * F.absorb * 8 * (DZ ? DR.dip : 1);
+      const dip = 0.05 * Math.pow(d / L, 3) * F.absorb * 8 * (SOFT ? DR.dip : 1) * CL.k.sag;
       for (let j = 0; j < cols; j++) row[3 * j + 1] -= dip * wavesOut[j];
     }
     rowsW.push(row);
@@ -1993,7 +2019,7 @@ function buildSkirtLength(draft, fit, ctx = {}) {
     topY: join.y, bottomY,
     joinRings: { 'skirt-length': { row: rowsW[0], y: join.y, circ: J } },
     motion: { field: 'skirt', topY: join.y, hemY: join.y - span },
-    motionScale: DZ ? DR.motion : 1,
+    motionScale: (SOFT ? DR.motion : 1) * CL.k.motion,
     openCm: maxOpen,
     ...(designOut ? { design: designOut } : {}),
   };
@@ -2238,13 +2264,15 @@ function legLayout(draft, fit, yJoin) {
   const L = rings[rings.length - 1].d;
   const cEnd = rings[rings.length - 1].circ;
   const circAt = monotone(rings.map((r) => r.d), rings.map((r) => r.circ));
-  const F = foldsOf(draft);
+  const CL = clothCtx(draft, s3.design && typeof s3.design === 'object' ? s3.design : null);
+  const F = clothFolds(foldsOf(draft), CL, LEG_COLS);
+  const hold = holdOf(F, CL);
   const ds = rowDistances(rings.map((r) => r.d), L, 1.25);
   const spec = (d) => {
     const c = circAt(d);
     const cRef = F.type === 'gather' ? Math.min(c, lerp(J, cEnd, d / L)) : Math.min(c, J);
     const absorb = F.absorb * smooth01(d / 10);
-    return { c, cBase: cRef + (1 - absorb) * (c - cRef), blend: lerp(0.35, 1, smooth01(d / 22)) };
+    return { c, cBase: Math.min(c, cRef + hold * (1 - absorb) * (c - cRef)), blend: lerp(0.35, 1, smooth01(d / 22)) };
   };
   // a leg's rings are stations down the leg (garments/shorts.js): a balloon's gathered edge
   // puffs over its band rather than taking up height, so the stations are heights, not cloth
@@ -2276,7 +2304,7 @@ function buildTrouserLeg(draft, fit, ctx) {
   const yJoin = legJoinY(fit, ctx.shortsShape).yJoin - joinGapOf(ctx);
   const { shape, rings, J, L, cEnd, F, ds, spec, ys, floorLen } = legLayout(draft, fit, yJoin);
   const DZ = draft.shape3d && draft.shape3d.design && draft.shape3d.design.kind === 'trouser-leg' ? draft.shape3d.design : null;
-  const DR = drapeOf(DZ && DZ.drape);
+  const CL = clothCtx(draft, DZ); const DR = drapeOf(CL.drape); const SOFT = !!DZ || CL.shop;
   const cuffD = cuffStart(rings);
   const lctx = ringCtx(LEG_COLS, Math.PI);
   const waves = F.count ? foldWaves(lctx, F.count, F.style, 0.4, !!ctx.luxe) : null;
@@ -2311,7 +2339,8 @@ function buildTrouserLeg(draft, fit, ctx) {
   const cRef = Math.sqrt(J * Math.max(J * 0.5, cEnd));
   // a pressed crease: the front line of each leg stands out a little, as a sharp edge
   const creaseCols = [];
-  if (DZ && DZ.crease) {
+  const creaseK = Math.min(1.25, CL.k.creaseHold);
+  if (DZ && DZ.crease && creaseK >= 0.45) {
     for (const row of rows) {
       const k = fit.legAt(row[1]);
       let jb = 0; let best = -Infinity;
@@ -2319,7 +2348,7 @@ function buildTrouserLeg(draft, fit, ctx) {
       creaseCols.push(jb);
       // (luxe display: the crease is pressed in below the join, so the join ring stays one cloth)
       const fade = ctx.luxe ? smooth01((yJoin - row[1]) / 10) : 1;
-      for (const [j, a] of [[jb, 0.32], [(jb + 1) % cols, 0.12], [(jb - 1 + cols) % cols, 0.12]]) row[3 * j + 2] += a * fade;
+      for (const [j, a] of [[jb, 0.32], [(jb + 1) % cols, 0.12], [(jb - 1 + cols) % cols, 0.12]]) row[3 * j + 2] += a * fade * creaseK;
     }
   }
   let right = gridPart(rows, cols, { v: vs, cRef, gaps, outward: (i) => { const k = fit.legAt(rows[i][1]); return [k.cx, rows[i][1], k.cz]; }, weights: wts, field: 'legR' });
@@ -2374,7 +2403,7 @@ function buildTrouserLeg(draft, fit, ctx) {
   return {
     parts: [right, hem, left, hemL].filter(Boolean), trims, ringRows, cRef,
     ringParts: legDesign ? [gridPart(rows, cols, { v: vs, cRef, gaps, outward: (i) => { const k = fit.legAt(rows[i][1]); return [k.cx, rows[i][1], k.cz]; } })] : null,
-    motionScale: DZ ? DR.motion : 1, ...(legDesign ? { design: legDesign } : {}),
+    motionScale: (SOFT ? DR.motion : 1) * CL.k.motion, ...(legDesign ? { design: legDesign } : {}),
     topY: yJoin, bottomY: last[1],
     joinRings: { 'trouser-leg': { row: rows[0], y: yJoin, circ: J } },
     motion: { field: 'leg', topY: yJoin, hemY: last[1] },
@@ -2566,7 +2595,7 @@ function cuffStart(rings) {
  * row's ring spec, and ax: how far down the arm each row sits (a gathered puff takes up
  * cloth length, so its band sits higher than its cloth length). axisAt(d) interpolates.
  */
-function sleeveLayout(rings, F) {
+function sleeveLayout(rings, F, hold = 1) {
   const J = rings[0].circ;
   const L = rings[rings.length - 1].d;
   const cEnd = rings[rings.length - 1].circ;
@@ -2576,7 +2605,7 @@ function sleeveLayout(rings, F) {
     const c = circAt(d);
     const cRef = F.type === 'gather' ? Math.min(c, lerp(J, cEnd, d / L)) : Math.min(c, J);
     const absorb = F.absorb * smooth01(d / 6);
-    return { c, cBase: cRef + (1 - absorb) * (c - cRef), blend: lerp(0.3, 0.85, smooth01(d / 18)) };
+    return { c, cBase: Math.min(c, cRef + hold * (1 - absorb) * (c - cRef)), blend: lerp(0.3, 0.85, smooth01(d / 18)) };
   };
   // fullness never shortens the sleeve much: its rings are placed along the arm as drafted
   // (0.97: the cloth follows the arm's slight curve), so a cuff or band reaches the wrist
@@ -2787,12 +2816,12 @@ function buildSleeve(draft, fit, ctx) {
   const L = rings[rings.length - 1].d;
   const cEnd = rings[rings.length - 1].circ;
   const DZ = s3.design && typeof s3.design === 'object' && s3.design.kind === 'sleeve' ? s3.design : null;
-  const DR = drapeOf(DZ && DZ.drape);
+  const CL = clothCtx(draft, DZ); const DR = drapeOf(CL.drape); const SOFT = !!DZ || CL.shop;
   // a designed flared cuff (a 3D concept): the last lenCm of the sleeve opens into a cone
   const cuffF = DZ && DZ.cuff && DZ.cuff.type === 'flare' ? { len: clamp(num(DZ.cuff.lenCm, 6), 3, 20), k: clamp(num(DZ.cuff.flare, 1.4), 1, 2) } : null;
   const circAt0 = monotone(rings.map((r) => r.d), rings.map((r) => r.circ));
   const circAt = cuffF ? (d) => circAt0(d) * (1 + (cuffF.k - 1) * smooth01((d - (L - cuffF.len)) / cuffF.len)) : circAt0;
-  const F = foldsOf(draft);
+  const F = clothFolds(foldsOf(draft), CL, ARM_COLS);
   // (luxe display: a sleeve worn detached, on a bare shoulder, starts 5 cm further down the arm, a
   // clean ring round the upper arm, clear of the body beside the hanging arm)
   const detachedLux = !!(ctx.luxe && ctx.bodiceBare && (ctx.bodiceBare[1] || ctx.bodiceBare[-1]));
@@ -2801,9 +2830,9 @@ function buildSleeve(draft, fit, ctx) {
   const gaps = SPLITS.arm.cols.slice();
   const actx = ringCtx(ARM_COLS, Math.PI);
   const waves = F.count ? foldWaves(actx, F.count, F.style, 0.3, !!ctx.luxe) : null;
-  const lay0 = sleeveLayout(rings, F);
+  const lay0 = sleeveLayout(rings, F, holdOf(F, CL));
   const { ds, ax } = lay0;
-  const spec = !DZ ? lay0.spec : (d) => {
+  const spec = !SOFT ? lay0.spec : (d) => {
     // designed: crisp holds a smooth even tube off the arm; fluid hangs and folds
     const sp = lay0.spec(d);
     const c = circAt(d);
@@ -2839,7 +2868,7 @@ function buildSleeve(draft, fit, ctx) {
       const armR = (k.a + k.b) / 2;
       const sp = spec(d);
       const excess = Math.max(0, sp.cBase / TAU - armR - gapAt(d, t));
-      const m = Math.min(0.75 * Math.min(k.a, k.b), 0.5 * excess * (DZ ? DR.sag : 1)) * smooth01(d / 8) * (1 - 0.8 * cuffK);
+      const m = Math.min(0.75 * Math.min(k.a, k.b), 0.5 * excess * (SOFT ? DR.sag : 1) * CL.k.sag) * smooth01(d / 8) * (1 - 0.8 * cuffK);
       // gravity projected on the ring plane, in (u, v) components
       const g = [0, -1, 0];
       const gu = g[0] * k.u[0] + g[1] * k.u[1] + g[2] * k.u[2];
@@ -3071,7 +3100,7 @@ function buildSleeve(draft, fit, ctx) {
   }
   const sleeveParts = sides.length === 2 ? [right, hem, left, hemL] : sides[0] > 0 ? [right, hem] : [left, hemL];
   return {
-    parts: sleeveParts, trims, ringRows, cRef, openCm: maxOpen, ringParts: sides.length === 2 ? null : [right], motionScale: DZ ? DR.motion : 1, side: sides.length === 2 ? 'both' : DZ.side,
+    parts: sleeveParts, trims, ringRows, cRef, openCm: maxOpen, ringParts: sides.length === 2 ? null : [right], motionScale: (SOFT ? DR.motion : 1) * CL.k.motion, side: sides.length === 2 ? 'both' : DZ.side,
     topY: rows[0][1], bottomY: Math.min(...Array.from({ length: cols }, (_, j) => last[3 * j + 1])),
     joinRings: { sleeve: { row: rows[0], t: tJ, circ: J } },
     motion: { field: 'arm', tJ, L },
@@ -3734,7 +3763,7 @@ function buildBodice(draft, fit, ctx) {
   const bctx = ringCtx(cols, SEAM_BACK);
   const hasLower = !!ctx.lowerWaist;
   // ---- design (shape3d.design): hem, drape, bare shoulders, armlets ----
-  const DR = drapeOf(DZ && DZ.drape);
+  const CL = clothCtx(draft, DZ); const DR = drapeOf(CL.drape); const SOFT = !!DZ || CL.shop;
   const HEM = DZ ? hemLength({ base: num(DZ.lengthCm, 0), hem: DZ.hem, asym: DZ.asym, lengthsCm: s3.lengthsCm }) : null;
   const hemYAt = HEM ? (a) => fit.waistY - HEM.lenAt(a) : null;
   const shoulderStyle = DZ ? String((DZ.shoulder && DZ.shoulder.style) || 'cap') : 'cap';
@@ -3801,7 +3830,7 @@ function buildBodice(draft, fit, ctx) {
   // designed drape: crisp holds an even, smooth ring off the body below the bust; fluid
   // falls closer and takes up the cloth in soft folds below the waist
   const boxy = DZ && DZ.ease ? num(DZ.ease.boxiness, 0) : 0;
-  const tailWaves = DZ && DR.name === 'fluid' ? foldWaves(bctx, 12, 'skirt', 0.3) : null;
+  const tailWaves = SOFT && DR.name === 'fluid' ? foldWaves(bctx, 12, 'skirt', 0.3) : null;
   for (const y of ys) {
     const below = HEM && y < fit.waistY - 1e-6;
     // the torso to the crotch; below it both legs together (a long back hangs over them)
@@ -6151,9 +6180,15 @@ function dropHidden(mesh) {
 
 /** Per vertex of a mesh's legR/legL/skirt sheets (grids of many rows): 1 or -1, the side its triangles are wound to; 0 elsewhere. */
 function sheetSides(mesh) {
-  const G = (mesh.grids || []).filter((g) => g.rows > 6 && /^(leg[RL]|skirt)$/.test(g.field || '')); if (!G.length) return null;
+  const G = [];
+  for (const g of mesh.grids || []) if (g.rows > 6 && /^(leg[RL]|skirt)$/.test(g.field || '')) G.push({ start: g.start, count: g.rows * (g.cols + 1) });
+  // a cut sheet (a shaped hem, a slit) is no grid any more, but one cloth all the same: without it
+  // the vote fell back to each vertex's old normal, and a steep fold's sideways normal left a few
+  // vertices facing in after the re-lay (small bright plates on a pale silk skirt)
+  for (const t of mesh.tris || []) if (/^(leg[RL]|skirt)$/.test(t.field || '')) G.push({ start: t.start, count: t.count });
+  if (!G.length) return null;
   const P = mesh.positions; const N = mesh.normals; const I = mesh.indices; const of = new Int32Array(P.length / 3); const votes = new Float64Array(G.length + 1); const all = new Float64Array(G.length + 1);
-  G.forEach((g, k) => of.fill(k + 1, g.start, g.start + g.rows * (g.cols + 1)));
+  G.forEach((g, k) => of.fill(k + 1, g.start, g.start + g.count));
   for (let t = 0; t < I.length; t += 3) {
     const [a, b, c] = [3 * I[t], 3 * I[t + 1], 3 * I[t + 2]]; const k = of[I[t]]; if (!k) continue;
     const n = cross([P[b] - P[a], P[b + 1] - P[a + 1], P[b + 2] - P[a + 2]], [P[c] - P[a], P[c + 1] - P[a + 1], P[c + 2] - P[a + 2]]);
@@ -7093,6 +7128,8 @@ export function buildOutfit(drafts, profile, opts = {}) {
       reversible: d.reversible !== false,
       capRows: res.capRows || null,
       shape3d: d.shape3d,
+      // the cloth it is drawn in (cloth.js): the luxe passes and the marketplace fullness follow it too
+      cloth: clothOfDraft(d),
     };
     // the draft it was built from (not enumerable: module records stay plain data to look at)
     Object.defineProperty(built[i], 'draft', { value: d, enumerable: false });

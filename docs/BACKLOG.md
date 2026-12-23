@@ -62,6 +62,13 @@ seen the results.
 
 ## Known limitations
 
+- The cloth model (`studio/js/cloth.js`, engine round of 23 December, docs/PROGRESS.md D1) is a
+  hand model from the shop's catalogue facts, not a cloth simulation: it moves fold count and depth,
+  flare and puff hold, crease, sag and motion by bounded factors. It cannot show what it does not
+  model: cloth thickness at edges, inter-layer shadow, a bias cut, a lining's weight, or how a
+  specific bolt actually behaves. Nothing in the product claims a measured bending length.
+- The skirt mesh has 128 columns round the body, so the luxe A-line draws at most 12 flutes; a
+  very light cloth's finer ripples are summarised in fewer, slightly deeper ones.
 - Previews are rendered in the browser on the visitor's machine; the first marketplace page with
   a dressed figure draws them one at a time (about 30 ms each), so a cold page shows photographs
   first and previews a moment later.
