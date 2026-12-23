@@ -26,7 +26,7 @@ export const skirts = {
     build(k) {
       waistband(k, { w: 3.4 }); const pink = { color: "#dc98a1", rough: 0.32, sheen: 0.5 };
       if (k.part === "skirt-base") ribbon(k, k.front(0, 90.1), 5.4, pink, 0.3, 0.1);
-      for (const [y, d, w] of [[90, 25, 9], [70, 25, 11], [50, 25, 13]]) if (y < k.top - 1 && y > k.bottom) { const front = tier(k, y, { depth: d, wide: w, slow: y < 80 }); if (y > 60) ribbon(k, front, 5.4, pink, 0.05, front.lean); }
+      for (const [y, d, w] of [[90, 25, 9], [70, 25, 11], [50, 25, 13]]) if (y < k.top - 1 && y > k.bottom) { const front = tier(k, y, { depth: d, wide: w, slow: y < 80 }); if (y > 60) ribbon(k, front, 5.4, pink, 0.1, front.lean); }
     },
   },
   // Match point skirt: knife pleats with two ivory stripes at the hem
@@ -333,14 +333,14 @@ function tier(k, y, { depth = 24, wide = 8, folds = 21, deep = 2.1, n = 340, row
   k.net(grid, "cloth", { wrap: true, out: outs, uv: (i, j) => [(j / n) * 420, -(i / rows) * depth], gather: (i, j) => [(j / n) * 168, (i / rows) * depth, max(0.4, 0.95 * max(0, 1 - i / rows / 0.8) ** 0.9)] });
   k.cord(grid[rows].map((p, j) => ({ p, n: outs[rows][j] })), 0.12, "cloth", { closed: true, lift: 0, sides: 5 });
   // the gathering seam: a narrow turned heading; then the place of the next bow, on the front of the hem
-  const f = grid[rows - 1].reduce((m, p) => (abs(p[0]) < 2.2 && p[2] > m[2] ? p : m), [0, 0, -99]);
+  const f = grid[rows - 1].reduce((m, p) => (abs(p[0]) < 3.2 && p[2] > m[2] ? p : m), [0, 0, -99]);
   k.cord(ring.map((q) => ({ p: vec.add([q.p[0], y + 0.25, q.p[2]], q.n, 0.18), n: q.n })), 0.2, "cloth", { closed: true, lift: 0, sides: 5 });
-  const e = grid[rows - 5].reduce((m, p) => (abs(p[0]) < 2.2 && p[2] > m[2] ? p : m), [0, 0, -99]), lean = clamp((f[2] - e[2]) / (e[1] - f[1]), 0, 1); return { p: [0, f[1] + 1.2, f[2] - 1.2 * lean], n: [0, 0, 1], lean };
+  const e = grid[rows - 5].reduce((m, p) => (abs(p[0]) < 3.2 && p[2] > m[2] ? p : m), [0, 0, -99]), lean = clamp((f[2] - e[2]) / (e[1] - f[1]), 0, 1); return { p: [0, f[1] + 1.2, f[2] - 1.2 * lean], n: [0, 0, 1], lean };
 }
 
 /** A satin ribbon bow that lies on the skirt: two full loops, a knot and two tails with slanted ends. */
 function ribbon(k, q, size = 5, mat, slope = 0.2, lean = 0) {
-  if (!q) return; const n = vec.unit([q.n[0], 0, q.n[2]]), X = vec.unit(vec.cross([0, 1, 0], n)), c = vec.add(q.p, n, 0.3), P = (x, y, z) => { const l = z * size - lean * max(-0.2, y) * size - (x * size) ** 2 / 44; return [c[0] + X[0] * x * size + n[0] * l, c[1] + y * size, c[2] + X[2] * x * size + n[2] * l]; };
+  if (!q) return; const n = vec.unit([q.n[0], 0, q.n[2]]), X = vec.unit(vec.cross([0, 1, 0], n)), c = vec.add(q.p, n, 0.4), P = (x, y, z) => { const l = z * size - lean * max(-0.42, y) * size - (x * size) ** 2 / 44; return [c[0] + X[0] * x * size + n[0] * l, c[1] + y * size, c[2] + X[2] * x * size + n[2] * l]; };
   // (it leans back with the slope of the cloth and bends round the body with it)
   for (const s of [1, -1]) {
     const loop = []; for (let i = 0; i <= 22; i++) { const v = i / 22, a = v * TAU, o = 0.5 - 0.5 * cos(a), back = v > 0.5, wide = 0.085 + 0.26 * o ** 0.8 * (back ? 0.94 : 1), x = 0.08 + 0.98 * o ** 0.92, z = 0.06 + 0.2 * sin(a) * (0.4 + 0.6 * o), up = 0.1 * o - 0.05 * o * o; loop.push(Array.from({ length: 9 }, (_, j) => { const w = j / 4 - 1, pinch = (1 - o) ** 2; return P(s * (x - 0.24 * abs(w) ** 2.6 * o ** 3), up + w * wide * (1 - 0.12 * o ** 4), z + 0.045 * cos(w * 7) * pinch * 1.2 + 0.03 * (1 - w * w) * o); })); }
