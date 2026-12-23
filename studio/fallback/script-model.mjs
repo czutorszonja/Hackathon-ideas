@@ -12,6 +12,7 @@
 import { pieces } from "../js/collective-data.js";
 import { matchBrief, zipOn } from "../js/collective.js";
 import { asFace, cloth, clothsIn, fabrics } from "../js/swatches.js";
+import { harmonious, paletteById, roleOf as paletteRole } from "../js/stylist.js";
 import { farFrom, inPlaceOf, kindsIn, makerIn, pickCloth, ruledOut, shade, shapeQuery, talkSoFar, TONED, themeWords as talkThemes, tidy, understand } from "../js/understand.js";
 import { ANSWERS, CARE, MEANS, NOT_MADE, PRICES, RANGE, WEIGHT } from "./answers.mjs";
 
@@ -207,18 +208,8 @@ function targets(modules, kind, text = "") {
   return modules.filter((m) => kinds.includes(m.kind));
 }
 
-/** Two cloths a person would wear together: one is quiet, or they share a hue. */
-function harmony(a, b) {
-  const hue = (key) => {
-    const [r, g, bl] = [1, 3, 5].map((i) => parseInt(cloth(key).hex.slice(i, i + 2), 16));
-    const hi = Math.max(r, g, bl), lo = Math.min(r, g, bl);
-    if (hi - lo < 40) return null;
-    const h = hi === r ? ((g - bl) / (hi - lo) + 6) % 6 : hi === g ? (bl - r) / (hi - lo) + 2 : (r - g) / (hi - lo) + 4;
-    return h * 60;
-  };
-  const [x, y] = [hue(a), hue(b)];
-  return x === null || y === null || Math.min(Math.abs(x - y), 360 - Math.abs(x - y)) < 32;
-}
+/** Two cloths a person would wear together: one colour, one quiet, one curated palette or one hue (js/stylist.js). */
+const harmony = (a, b) => harmonious(a, b);
 
 /** Garments an outfit is asked to do without: "a party look, no sleeves", "a gothic look with trousers". */
 function leftOut(text) {
@@ -413,6 +404,14 @@ function* front(steps, talk, text, buttons = false) {
   };
 
   const LADDER = { sleeve: ["fit-mini-sleeves", "n-elbow", "n-bell", "n-sleeves"], skirt: ["n-knee", "n-midi"], legs: ["n-bermuda", "n-trouser"] };
+  // the cloth a match is shown in, and the maker's own when the stylist or the visitor's colours changed it
+  const shown = (m) => {
+    const now = m.swatch && cloth(m.swatch);
+    if (!now || !m.original || now.name === m.original) return m.cloth;
+    // a cloth the visitor ruled out is not brought up again, even as the maker's
+    const made = m.originalKey && !ruledOut(m.originalKey, ban) ? `; the maker made it in ${lower(m.original)}` : "";
+    return `${m.cloth}${m.by === "visitor" ? ", in your colours" : ", styled to your look"}${made}`;
+  };
   const search = function* (s) {
     // a garment ruled out earlier stays out of a search that names none
     const out = kindsIn(s.query).some((k) => k !== "all") ? "" : never.map((k) => ` no ${k === "legs" ? "trousers" : "skirts"}`).join("");
@@ -451,10 +450,10 @@ function* front(steps, talk, text, buttons = false) {
       plan, note, d.total > 3 && !blocked && !s.lead && !quoted && !(missed.length && themed(s.query)) ? `Here ${s.page > 1 && matches.length === 1 ? "is" : "are"} ${s.page > 1 ? `${["one", "two"][matches.length - 1] || "three"} more` : "three"} of ${d.total}.` : null,
     ].filter(Boolean);
     if (!blocked && w.buttons) {
-      yield* choices("matches", "From the marketplace", matches.map((m) => ({ title: m.name, value: `fit:${m.id}:${m.swatch || ""}`, subtitle: `By ${m.maker}. ${m.cloth}${m.fits ? "" : `. ${m.reason}`}`, meta: `Pattern £${m.patternGBP} · demo` })), "Try");
+      yield* choices("matches", "From the marketplace", matches.map((m) => ({ title: m.name, value: `fit:${m.id}:${m.swatch || ""}`, subtitle: `By ${m.maker}. ${shown(m)}${m.fits ? "" : `. ${m.reason}`}`, meta: `Pattern £${m.patternGBP} · demo` })), "Try");
       return [...head, `Pick one to try it on${d.total > s.page * 3 ? ", or say “show me more”" : matches.length === 1 ? `, or say “try the ${matches[0].name}”` : ""}.`].join(" ");
     }
-    return [head.join(" ") || null, "From the collective", ...matches.map((m, i) => `${i + 1} · ${m.name} by ${m.maker}. ${m.cloth}.${m.fits || blocked ? "" : ` ${m.reason}`}`),
+    return [head.join(" ") || null, "From the collective", ...matches.map((m, i) => `${i + 1} · ${m.name} by ${m.maker}. ${shown(m)}.${m.fits || blocked ? "" : ` ${m.reason}`}`),
       blocked ? "" : "Pick a piece or say “try the first one”. Cloth from The Remnant Room.", "Demo search · no AI key used."].filter(Boolean).join("\n\n");
   };
 
@@ -614,7 +613,38 @@ function* front(steps, talk, text, buttons = false) {
       if (!can.length) return `That is already the ${s.dir === "darker" ? "darkest" : "lightest"} cloth of its colour here.`;
       return (yield* recolour(can, (now) => ({ key: shade(now, s.dir) }))).said;
     },
-    * palette(s) { return said(take(yield ["website_set_cloth", { palette: s.id }])); },
+    * palette(s) {
+      if (s.id && s.id !== "custom") return said(take(yield ["website_set_cloth", { palette: s.id }]));
+      // "style me in peach, light pink and light blue" with no curated palette for it: the colours by role,
+      // the first on the top, the second on the lower garment, the third on the small sleeves
+      yield* read();
+      const colours = (s.colours || []).slice(0, 3);
+      if (!colours.length || !modules().length) return "Name two or three colours for the look, such as “style me in cream, caramel and chocolate”.";
+      const lines = [];
+      const roles = ["top", "bottom", "accent"];
+      for (const [i, c] of colours.entries()) {
+        const mine = modules().filter((m) => paletteRole({ kind: m.kind, cut: m.cut }) === roles[i] || (colours.length < 3 && roles[i] === "top" && paletteRole({ kind: m.kind, cut: m.cut }) === "accent"));
+        if (!mine.length) continue;
+        const r = yield* recolour(mine, (now, base, kind) => allowed(pickCloth(c, null, now, base, kind), { colours: [c], fabric: null }, kind), null, c.hex ? "" : c.name);
+        if (!r.ok) return r.said;
+        lines.push(r.said);
+      }
+      return `${lines.join(" ")} Say “show the original colours” for the makers’ own.`;
+    },
+    /** "Show the original designer version": the maker's own cloth back on the marketplace pieces (or one kind of them). */
+    * original(s) {
+      yield* read();
+      const mine = (s.kind ? targets(modules(), s.kind, text) : modules()).filter((m) => /^mk-/.test(m.uid || ""));
+      if (!mine.length) return "Nothing from the marketplace is on the figure, and the studio’s own sample has no maker’s version. Try a design first.";
+      const lines = [], designs = new Set();
+      for (const m of mine) {
+        const r = take(yield ["website_set_cloth", { index: m.index, original: true }]);
+        if (failed(r)) return said(r);
+        const design = String(m.uid).replace(/^mk-/, "").replace(/-\d+$/, ""); // a base and its extension are one design
+        if (!designs.has(design)) { designs.add(design); lines.push(said(r)); }
+      }
+      return lines.join(" ");
+    },
 
     * off(s) {
       yield* read();
@@ -785,8 +815,10 @@ function* front(steps, talk, text, buttons = false) {
       if (!look) return yield* search({ query: s.theme, page: 1 });
       if (s.again && s.theme && [look.lower, look.top, look.sleeves].every((x) => !x || on.has(x.id))) return "That is the only look I can put together for that. Change a part instead, such as “show me other sleeves”, or name another theme or occasion.";
       const low = s.cloths ? allowed(pickCloth(s.cloths.colours[0], s.cloths.fabric, look.lower.fabric), s.cloths).key : inPlaceOf(look.lower.fabric, ban);
-      const own = inPlaceOf(look.top.fabric, ban, "bodice");
-      const topKey = ["dress", "suit", "jumpsuit", "playsuit"].includes(s.as) || s.cloths || !harmony(own, low) ? low : own;
+      // one garment (a dress, a suit) or asked colours: the top in the lower's cloth; otherwise the stylist
+      // coordinates the top with the lower, and the sleeves with the top (change_outfit try, no cloth given)
+      const one = ["dress", "suit", "jumpsuit", "playsuit"].includes(s.as) || s.cloths;
+      const topKey = one ? low : null;
       const arms = worn().find((p) => p.kind === "sleeve");
       if (arms && !look.sleeves) yield* change({ do: "remove", piece: arms.uid });
       const fitted = [];
@@ -798,13 +830,18 @@ function* front(steps, talk, text, buttons = false) {
         if (short) without = r.said.replace(/^.*? (?=I left )|^.*$/, "");
         if (r.ok) fitted.push(`${item.name} by ${item.maker}`); else if (item !== look.sleeves) return r.said;
       }
+      // a piece the stylist coordinated may be in another cloth than the maker's: say what is on
+      yield* read();
+      const onNow = [...new Set(modules().filter((m) => /^mk-/.test(m.uid || "")).map((m) => keyOf(m)).filter(Boolean))];
+      const wornKeys = onNow.length ? onNow : [low];
+      const topNow = wornKeys.find((k) => k !== low) || low;
       last = "bodice";
       const lead = /\b(design|create|invent|draw|sketch)\b/.test(text) ? "Drawing a brand-new design needs your own AI key, so I put this together from the marketplace. " : "";
-      const who = `${list(fitted)}, in ${topKey === low ? lower(cloth(low).name) : `${lower(cloth(topKey).name)} and ${lower(cloth(low).name)}`}.`;
+      const who = `${list(fitted)}, in ${wornKeys.length === 1 ? lower(cloth(wornKeys[0]).name) : list(wornKeys.map((k) => lower(cloth(k).name)))}.`;
       const why = s.again && s.theme ? "Another one for that: " : idea ? { evening: "For an evening out: ", office: "For the office: ", romantic: "Something romantic: ", summer: "For summer: ", party: "For a party: ", minimal: "Something minimal: " }[idea] : look.near ? "No design here is tagged exactly that, so this is the closest I can put together: " : "Here is a look for that: ";
       const cost = [look.lower, look.top, look.sleeves].reduce((n, item) => n + (item ? item.price : 0), 0);
       const money = /\b(?:under|below|less than|max(?:imum)?|up to|budget)\b\D{0,12}\d/i.test(text) ? `I can’t hold a whole look to a budget: these patterns come to £${cost} (demo), and cloth is extra. ` : "";
-      return `${lead}${why}${who} ${without ? `${without} ` : ""}${money}Change any part, such as “make it ${(topKey === low && /^(Black|Ink)$/.test(cloth(low).label)) || ruledOut("wool-crepe/ink", ban) ? "emerald" : "black"}”, or say “start again”.`;
+      return `${lead}${why}${who} ${without ? `${without} ` : ""}${money}Change any part, such as “make it ${(topNow === low && /^(Black|Ink)$/.test(cloth(low).label)) || ruledOut("wool-crepe/ink", ban) ? "emerald" : "black"}”, or say “start again”.`;
     },
 
     * browse(s) {

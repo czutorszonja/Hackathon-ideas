@@ -14,6 +14,7 @@
 // Standard options derived from the cut. Looks, the last options set, the design intent and the
 // selection live here (looks.js) and are kept with the rest of the visitor's work (keep.js).
 import { MODULES, KINDS, draftOutfit, patternToSVG, patternToPrintTiles, estimateFabric, layoutToSVG } from "./garments/index.js";
+import { pieces as MARKET_PIECES } from "./collective-data.js";
 import { fittingPiece, miniSleeves, isFittingTop, isMini } from "./fitting-set.js";
 import { BODY_LIMITS, layoutLeftovers, charityIdea } from "./garments/common.js";
 import * as S from "./standard.js";
@@ -1287,6 +1288,11 @@ export class StudioPage {
       } : null,
       madeBy: C.PAGE.madeByYou,
       faces: { side1: faces.side1.name, side2: faces.side2.name, ownCloth: !!m.faces },
+      // who chose the cloth: "visitor", "palette:<id>", "stylist", "maker" or "sample" (js/stylist.js)
+      chosen: m.chosen || "sample",
+      // a marketplace design: its maker, the cloth they made it in, whether that is what is worn, and the
+      // pattern licence (the cloth and the making are separate; nothing here is an order)
+      maker: this.makerOf(m),
       // the cloth of each face as The Remnant Room sells it (fabric and colour ids, price per metre;
       // null for a studio colour or print the shop does not stock), and the choice itself
       cloth: this.clothState(m),
@@ -1360,6 +1366,16 @@ export class StudioPage {
    * Room sells it; onRequest: none in stock), or null for a studio colour the shop does not stock.
    * The face names are in faces; the metres and prices in fabric.perFace.
    */
+  /** The maker's facts for a marketplace piece (uid "mk-<design>-<part>"), or null for the studio's own. */
+  makerOf(m) {
+    const id = /^mk-/.test(m.uid || "") ? m.uid.replace(/^mk-/, "").replace(/-\d+$/, "") : null;
+    const item = id ? MARKET_PIECES.find((p) => p.id === id) : null;
+    if (!item) return null;
+    const c = this.clothState(m)[m.faceOut || "side1"];
+    const worn = c ? `${c.fabric}/${c.colour}` : null;
+    return { name: item.maker, design: item.name, cloth: item.fabric, original: worn === item.fabric, licence: item.price };
+  }
+
   clothState(m) {
     const choice = m.faces || this.faces;
     const face = (side) => {
@@ -2058,6 +2074,8 @@ export class StudioPage {
     if (["designed", "capsule", "studio"].includes(x.origin)) id.origin = x.origin;
     if (migrated) Object.assign(id, { name: migrated.name, pieceId: migrated.uid, origin: "capsule" });
     if (BAND_IDS.includes(x.band)) id.band = x.band;
+    // who chose its cloth (js/stylist.js): the visitor, a palette they asked for, the stylist or the maker
+    if (typeof x.chosen === "string" && /^(?:visitor|stylist|maker|sample|palette:[a-z-]{1,24})$/.test(x.chosen)) id.chosen = x.chosen;
     return withIdentity({ ...m, ...id });
   }
 
@@ -2450,15 +2468,8 @@ export class StudioPage {
     if (!Number.isInteger(which) && !Array.isArray(which)) { const cur = this.currentLook(); pieces = cur ? cur.look.pieces : []; cloth = (cur && cur.look.cloth) || []; }
     if (!pieces.length) return [];
     const mods = pieces.map((p, i) => moduleFromPiece(p, i, null, this.faces, cloth[i] || null));
-    const r = this.compute({ modules: mods });
-    if (!r.ok) return [];
-    const faces = neutral ? NEUTRAL_FACES : null;
-    return r.derived.worn.map((i) => ({
-      ...r.derived.drafts[i],
-      faces: faces ? { side1: faceSpec(faces.side1, "side1"), side2: faceSpec(faces.side2, "side2") } : this.facesOf(mods, this.faces, i),
-      index: i,
-      faceOut: "side1",
-    }));
+    const faces = neutral ? { side1: faceSpec(NEUTRAL_FACES.side1, "side1"), side2: faceSpec(NEUTRAL_FACES.side2, "side2") } : null;
+    return this.previewDrafts(mods, { faces });
   }
 
   // ---------- assembly: pieces on and off the figure (BUILD C6, PLAN §5.1) ----------
@@ -3067,12 +3078,19 @@ export class StudioPage {
     const l = fab && fab.layouts && fab.layouts[layoutIndex];
     return l ? layoutToSVG({ drafts: l.idx.map((i) => this.derived.drafts[i]) }, l.est) : "";
   }
-  /** Drafts as the 3D preview wants them: the worn ones, each with its faces. */
-  previewDrafts() {
-    const d = this.derived;
+  /**
+   * Drafts as the 3D preview wants them: the worn ones, each with its uid, its faces and which face
+   * is out. The stage diffs by uid (BUILD C1), and a marketplace design's decoration and fullness
+   * hang on it (decor.js recipeFor), so every renderer, on stage or off (look options, marketplace
+   * previews), gets its drafts from here. `modules`: another set of pieces, computed without
+   * touching the page; `faces`: one face spec for every piece (the options' neutral graphite).
+   */
+  previewDrafts(modules = null, { faces = null } = {}) {
+    const mods = modules || this.modules;
+    let d = this.derived;
+    if (modules) { const r = this.compute({ modules }); d = r.ok ? r.derived : null; }
     if (!d) return [];
-    // each piece's uid (the stage diffs by it) and which of its faces is out (BUILD C1)
-    return d.worn.map((i) => ({ ...d.drafts[i], faces: this.facesOf(this.modules, this.faces, i), index: i, uid: this.modules[i].uid, faceOut: this.modules[i].faceOut || "side1" }));
+    return d.worn.map((i) => ({ ...d.drafts[i], faces: faces || this.facesOf(mods, this.faces, i), index: i, uid: mods[i].uid, faceOut: mods[i].faceOut || "side1" }));
   }
 
   onChange(fn) { this.listeners.add(fn); return () => this.listeners.delete(fn); }

@@ -11,6 +11,8 @@ export const isMini = m=>m?.kind==="sleeve" && m.cut?.sleeve?.length==="mini";
 export const isFittingTop = m=>m?.kind==="bodice" && ["set","flat"].includes(m.cut?.shoulder?.style) &&
   (m.uid==="n-tee" || m.uid?.startsWith("mk-"));
 
+// The first three palettes, kept here for the fitting's older callers; the stylist (js/stylist.js
+// PALETTES) has every palette, and requestedPalette moved there with them.
 // The base and its zip-on extension always read as a single sweep of colour.
 // Use the third shade only on the small caps, keeping longer sleeves tonal.
 export const colourways = [
@@ -38,17 +40,4 @@ export function fittingPiece(p) {
     leg:{...p.cut.leg,length:"floor",shape:{knee:1.04,hem:1.27}}
   }};
   return {...p,faces};
-}
-
-// Shared by the guided fitting and the no-key assistant. Match whole requests
-// only, so “a cherry skirt” can still be a search or a single-piece edit.
-export function requestedPalette(text) {
-  const match=/^(?:(?:please|can you|could you) )*(?:try|wear|apply|use|switch to|give me|style me in|change (?:my |the )?(?:whole )?(?:look|outfit) to) (?:a |the )?(.+?)(?: look| palette| outfit)?(?: please)?[.!?]*$/.exec(text.trim().toLowerCase());
-  if (!match) return;
-  const name=match[1];
-  if (name==="neutral" || name==="neutrals") return "espresso";
-  const tones=name.split(/(?:,\s*(?:and )?| and | & )/).sort().join(" ");
-  if (tones==="orange pink yellow") return "sunset";
-  if (tones==="beige brown white") return "espresso";
-  return colourways.find(w=>w.id===name)?.id;
 }

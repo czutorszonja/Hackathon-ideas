@@ -1768,6 +1768,7 @@
     "silhouette": "A test outline for the design spec contract."
    },
    "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "asymmetric": true,
    "pieces": [
     {
      "kind": "bodice",
@@ -6268,6 +6269,7 @@
     "silhouette": "A test outline for the design spec contract."
    },
    "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "asymmetric": true,
    "pieces": [
     {
      "kind": "bodice",
@@ -6673,6 +6675,7 @@
     "silhouette": "A test outline for the design spec contract."
    },
    "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "asymmetric": true,
    "pieces": [
     {
      "kind": "bodice",
@@ -6812,6 +6815,7 @@
     "silhouette": "A test outline for the design spec contract."
    },
    "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "asymmetric": true,
    "pieces": [
     {
      "kind": "bodice",
@@ -7086,6 +7090,7 @@
     "silhouette": "A test outline for the design spec contract."
    },
    "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "asymmetric": true,
    "pieces": [
     {
      "kind": "bodice",
@@ -7495,6 +7500,7 @@
     "silhouette": "A test outline for the design spec contract."
    },
    "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "asymmetric": true,
    "pieces": [
     {
      "kind": "bodice",
@@ -7632,6 +7638,7 @@
     "silhouette": "A test outline for the design spec contract."
    },
    "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "asymmetric": true,
    "pieces": [
     {
      "kind": "bodice",
@@ -7769,6 +7776,7 @@
     "silhouette": "A test outline for the design spec contract."
    },
    "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "asymmetric": true,
    "pieces": [
     {
      "kind": "bodice",
@@ -7906,6 +7914,7 @@
     "silhouette": "A test outline for the design spec contract."
    },
    "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "asymmetric": true,
    "pieces": [
     {
      "kind": "bodice",
@@ -8057,6 +8066,7 @@
     "silhouette": "A test outline for the design spec contract."
    },
    "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "asymmetric": true,
    "pieces": [
     {
      "kind": "bodice",
@@ -8208,6 +8218,7 @@
     "silhouette": "A test outline for the design spec contract."
    },
    "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "asymmetric": true,
    "pieces": [
     {
      "kind": "bodice",
@@ -8359,6 +8370,7 @@
     "silhouette": "A test outline for the design spec contract."
    },
    "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "asymmetric": true,
    "pieces": [
     {
      "kind": "bodice",
@@ -8510,6 +8522,7 @@
     "silhouette": "A test outline for the design spec contract."
    },
    "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "asymmetric": true,
    "pieces": [
     {
      "kind": "bodice",
@@ -8661,6 +8674,7 @@
     "silhouette": "A test outline for the design spec contract."
    },
    "note": "Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.",
+   "asymmetric": true,
    "pieces": [
     {
      "kind": "bodice",

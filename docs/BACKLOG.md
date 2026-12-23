@@ -1,0 +1,69 @@
+# Backlog and handover (design/atelier, 23 December 2026)
+
+A concise record for the next session. Decisions first, then what is open, then what is deferred
+on purpose. Nothing here is deployed: main stays at the decoration round until the founder has
+seen the results.
+
+## Architectural decisions made on 23 December
+
+1. **One draft builder for every renderer.** `StudioPage.previewDrafts(modules?, {faces?})` in
+   `studio/js/app.js` is the only place drafts for the 3D stage are assembled: the live stage
+   (`view.js`), look options (`lookPreviewDrafts`) and marketplace previews (`market.js`) all go
+   through it. Root cause of the "Curtain call looks weird" report: the off-stage path built drafts
+   without the pieces' uids, and a design's decoration and fullness (`decor.js recipeFor(uid)`) hang
+   on the uid "mk-<design>-<part>", so every decorated design previewed as a plain shape and a
+   sleeve pair drew one sleeve. Verified on the Curtain call skirt and the Soufflé sleeves: preview
+   and worn garment now match.
+2. **The stylist (`studio/js/stylist.js`).** Seven curated palettes plus mono and tonal; a piece
+   fitted without a colour becomes one garment with what it joins (its base's very cloth), or takes
+   the look's palette or a quiet/accent partner; every module records who chose its cloth
+   (`chosen`: visitor, stylist, maker, palette:<id>, sample). The visitor's own choices are never
+   overwritten; `restoreOriginal` puts the maker's cloth back.
+3. **Honest discovery.** `collective.browse` separates design (cut, silhouette, occasion) from
+   appearance; colours are told apart (light pink/hot pink, light blue/navy, peach/orange), bound to
+   garments when named with one ("chocolate trousers with an ivory blouse"), and resolved against
+   The Remnant Room's real catalogue: exact within `SAME` (0.07 Lab), else "closest", unstocked
+   cloth "on request", never invented. Fabric reasoning (`fabricWhy`) judges the part that hangs and
+   measures a change against the maker's own cloth; gathers want a cloth that gathers.
+4. **Symmetry by default, asymmetry by request.** `validateDesign` levels one-sided cuts in new and
+   edited designs (`symmetricCut`), with a "levelled:" warning, unless `design.asymmetric: true`
+   (also per look in options mode). Saved looks keep their cuts (`level:false`). The collective's
+   one-sided records are shown levelled through `collective-data LEVELLED`; the makers' originals
+   are untouched. docs/brand.md §15, principle 1.
+5. **Agent facts, not instructions.** The front agent's prompt stays within its budget (4,942 of
+   4,950 characters); new knowledge travels in tool results instead: each marketplace piece carries
+   `maker {name, design, cloth, original, licence}` in the state, so the agent can tell the original
+   from a styled version and summarise a made-to-order request without inventing a price.
+
+## Open before main moves (must be true before a fast-forward)
+
+- Full suite green on the branch (studio + fabric-shop + scripts), the starter kit's Stage 1
+  conformance check against the local site, then the founder's visual yes.
+- The agent prompt lives in `studio/szugar_studio.hocon`; `szugar_studio.network.json` is built from
+  it (`node scripts/set-origins.mjs local` with the kit, which `set-origins.test` also checks).
+  Never hand-edit the JSON or anything under `runtime/`.
+- Re-shoot the stored marketplace photographs on the smooth figure with the Level bodice (all
+  stored sheets predate the waistline fix): `scripts/collective-photos/shoot.cjs` + `sheets.py` +
+  `build-collection`. Repetitive rendering, a cheaper session.
+- Demo sheets A–C from the brief (Atelier in three styling directions; the manual customisation
+  flow; the summer-wedding request end to end). Scripts to start from: the scratch review and
+  market-check drivers described in the session, or `scripts/collective-photos/shoot.cjs`.
+- Devpost screenshots and the demo video (founder's own voice, recorded on the founder's laptop).
+
+## Deferred on purpose (small, for a less expensive session)
+
+- Taste check: a lone "peach" resolves to caramel cotton sateen as the nearest Lab colour; a stylist
+  might prefer blush. Consider a hue-weighted distance in `stylist.nearest`.
+- Exhaustive no-key chat probes for the new rules (palette phrasing, "keep the skirt pink but
+  change the top", "put the top back"); the stylist test covers the representative flows.
+- `docs/DEVELOPMENT_TIMELINE.md` entry for the atelier round; README polish.
+- Clean up old worktrees and servers in the scratchpad.
+- Marketplace cards: a "Styled" tag colour and spacing pass (CSS only).
+
+## Known limitations
+
+- Previews are rendered in the browser on the visitor's machine; the first marketplace page with
+  a dressed figure draws them one at a time (about 30 ms each), so a cold page shows photographs
+  first and previews a moment later.
+- Approximate colours are said, never hidden; a cloth not in stock is "on request", and no order
+  is ever placed: the request summary is a demo handoff.

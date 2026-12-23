@@ -12,7 +12,7 @@
 import { MOODS, NEAR, NOISE, PHRASES, SYNONYMS } from "./themes.js";
 import { pieces, namedDesign } from "./collective-data.js";
 import { clothsIn, cloth, fabrics, requestedColour } from "./swatches.js";
-import { requestedPalette } from "./fitting-set.js";
+import { requestedPalette, paletteFor, NAMED_COLOURS, coloursOf } from "./stylist.js";
 
 // ---------------------------------------------------------------- words
 
@@ -108,15 +108,7 @@ export function tidy(text) {
 
 // ---------------------------------------------------------------- colours and fabrics
 
-const HEX = {
-  // each colour is the one most people mean by the word; the nearest listed cloth is worked out
-  "baby blue": "#a9c8e2", "sky blue": "#8fc1e3", "light blue": "#9dbfdc", "pale blue": "#b8d0e2", "ice blue": "#bfd6df", "royal blue": "#2a4b9b", "electric blue": "#2f5fd0", "cobalt": "#1f4aa0", "dark blue": "#1c2747", "denim blue": "#3d5a86", "powder blue": "#b4c9da",
-  "bottle green": "#145c43", "forest green": "#1f4d38", "dark green": "#145c43", "light green": "#a9bf9c", "mint green": "#a5c9b2", "olive green": "#7d7550", "lime green": "#b5cf3a", "army green": "#6d6a45", "hunter green": "#1f4a38", "racing green": "#134a36", "sea green": "#2b7f7a", "pea green": "#9aae5e",
-  "baby pink": "#edc4c4", "light pink": "#e7b8b0", "pale pink": "#ecc9c3", "bright pink": "#ef227d", "neon pink": "#ff2d8a", "dark pink": "#b8456f", "rose gold": "#cf9a88", "dusty pink": "#c48e8e",
-  "off white": "#f1ead8", "burnt orange": "#a2491f", "dark red": "#6e1a2a", "blood red": "#7a1420", "wine red": "#5f1a28", "cherry red": "#bd0c36", "brick red": "#9c3f2a", "bright red": "#b3122b", "dark grey": "#2e333b", "light grey": "#c0c2c4", "dark brown": "#492418", "light brown": "#a47b52", "dark purple": "#4a2340", "light purple": "#b9a4c9", "bright yellow": "#ffe065", "pale yellow": "#fff0b0",
-  lilac: "#c0aad0", lavender: "#b7a6d6", mauve: "#a37c9c", violet: "#6b3b86", aubergine: "#3f1d36", grape: "#5a2a5a", magenta: "#d01d78", fuchsia: "#e0257f", raspberry: "#b01648", salmon: "#e88a76", peach: "#f2b092", apricot: "#eeb079", terracotta: "#b0553a", copper: "#a9592f", bronze: "#8f6a3a", gold: "#c9952b", golden: "#c9952b", silver: "#bfc6cc", turquoise: "#2b9a9a", aqua: "#4fb0b5", aquamarine: "#6cc0b0", cyan: "#3bb0c9", petrol: "#1f4f5c", jade: "#2f8a68", mint: "#b2d3bf", lime: "#b5cf3a", olive: "#7d7550", moss: "#6d7046",
-  maroon: "#581213", wine: "#5f1a28", bordeaux: "#5a1524", claret: "#6a1526", crimson: "#a3122e", scarlet: "#c2182b", ruby: "#8f1230", brick: "#9c3f2a", beige: "#d3c3a5", tan: "#b48a60", sand: "#cdbd9c", taupe: "#978a7c", nude: "#d9b79c", chocolate: "#492418", coffee: "#5a3826", mocha: "#6b4a38", cognac: "#8f4f28", chestnut: "#6a3422", charcoal: "#2e333b", slate: "#59626c", anthracite: "#2b2e33", platinum: "#dcdcd8", snow: "#f7f5ef", eggshell: "#f1ead8", bone: "#e8dfcb", buttermilk: "#fff5db", banana: "#ffe065", canary: "#ffe065", amber: "#e8962e", honey: "#d49a3a", ochre: "#c9952b", saffron: "#e39a2a", pumpkin: "#d9661f", coral: "#e0705a", bubblegum: "#f08ab8", neon: "#fa540f",
-};
+const HEX = NAMED_COLOURS;
 const NAMED = Object.keys(HEX).sort((a, b) => b.length - a.length);
 const lab = (hex) => {
   const [r, g, b] = [1, 3, 5].map((i) => { const v = parseInt(hex.slice(i, i + 2), 16) / 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
@@ -204,7 +196,7 @@ export function pickCloth(colour, fabric, now = null, base = null, kind = null) 
   if (fabric && fabric.missing) notes.push(`The Remnant Room has no ${fabric.missing}; ${pick.name.toLowerCase()} is the closest.`);
   else if (others && others.length > 1 && !(wornIn && pick.label === wornIn.label)) notes.push(`${fabric.word[0].toUpperCase()}${fabric.word.slice(1)} comes in ${sayList(others.map((f) => f.label.toLowerCase()))}.`);
   else if (close && !fabric && alias.length && alias.every((f) => f.fabric === "cupro-lining")) notes.push(`${colour.name[0].toUpperCase()}${colour.name.slice(1)} comes only as a lining; ${pick.label.toLowerCase()} is the closest cloth.`);
-  else if (close && colour && pick.label.toLowerCase() !== colour.name) notes.push(fabric && named.length ? `That cloth doesn’t come in ${colour.name}; ${pick.label.toLowerCase()} is the closest.` : `There is no ${colour.name} cloth here; ${pick.label.toLowerCase()} is the closest.`);
+  else if (close && colour && pick.label.toLowerCase() !== colour.name && !(like && pick.hex && gap(lab(like), lab(pick.hex)) < 0.07)) notes.push(fabric && named.length ? `That cloth doesn’t come in ${colour.name}; ${pick.label.toLowerCase()} is the closest.` : `There is no ${colour.name} cloth here; ${pick.label.toLowerCase()} is the closest.`);
   return { key: pick.key, note: notes.join(" ") };
 }
 /** One step darker or lighter: the nearest listed cloth of the same hue. */
@@ -216,7 +208,8 @@ export function shade(key, dir) {
   // darker emerald is not black: a colour keeps its hue, and a neutral stays neutral
   const strong = Math.hypot(a, b) > 0.035;
   const kin = (x) => { const [, p, q] = lab(x.hex); const c = Math.hypot(p, q); return strong ? c > 0.02 && Math.abs(((Math.atan2(q, p) - Math.atan2(b, a)) * 180 / Math.PI + 540) % 360 - 180) < 35 : c < 0.06; };
-  const list = OUTER.filter((x) => x.stock && x.key !== key && kin(x) && (dir === "darker" ? lab(x.hex)[0] < l - 0.04 : lab(x.hex)[0] > l + 0.04));
+  // a garment cloth stays a garment cloth: the technical ripstop is a step only from ripstop
+  const list = OUTER.filter((x) => x.stock && x.key !== key && kin(x) && (x.fabric !== "nylon-ripstop" || f.fabric === "nylon-ripstop") && (dir === "darker" ? lab(x.hex)[0] < l - 0.04 : lab(x.hex)[0] > l + 0.04));
   return list.map((x) => [gap(want, lab(x.hex)) + (x.fabric === f.fabric ? 0 : 0.03), x]).sort((p, q) => p[0] - q[0])[0]?.[1]?.key || null;
 }
 
@@ -671,6 +664,14 @@ function clause(t, talk, before) {
   // "I don't want to spend more than £20 on a skirt": a skirt under £20
   const plain = cap && /^\S+(?: (?:not|want|wish|like|to|spend|spending|pay|paying|go|going|be|cost|costing))* (?:over|above|more than) /.test(cap[0]) ? t.replace(cap[0], `under £${cap[1]}`) : t;
   if (cheap) return { do: "browse", query: kinds.length || themes.length || !talk.browse ? plain : /\d/.test(cheap[0]) ? `${talk.browse.replace(/\b(?:under|less than|below|over|above|more than|at least) £? ?\d+/g, "").trim()} ${cap ? `under £${cap[1]}` : cheap[0]}` : `${talk.browse} cheaper`, page: 1, price: true };
+  // "style me in peach, light pink and light blue", "make it cream, caramel and chocolate": a curated
+  // palette, or the colours by role. "I want it in …" is the figure, not a search.
+  const namedColours = coloursOf(t).filter((c) => c.name !== "neon");
+  const figureWords = /\b(?:style|dress|colour|colours|palette|outfit|look|everything|whole|me|all|it|them|her)\b/.test(t) && !/\b(?:something|anything|designs?|pieces?|clothes|ones?)\b/.test(t);
+  if (namedColours.length >= 2 && !kinds.some((k) => k !== "all") && figureWords && !/\b(?:skirt|top|sleeves?|trousers|legs|shorts|panel|blouse)\b/.test(t)) {
+    const way = paletteFor(namedColours.map((c) => c.name));
+    return { do: "palette", id: way ? way.id : "custom", colours: namedColours };
+  }
   if (talk.browse && ["browse", "outfit"].includes(talk.last) && lacking.length && lacking.length === themes.length && !kinds.some((k) => k !== "all")) return talk.last === "outfit" ? { do: "outfit", theme: `${talk.theme || ""} ${theme}`.trim() } : { do: "browse", query: `${talk.browse} ${theme}`, page: 1, garment: true };
   // narrowing the list that was just shown: "only tops", "gothic ones", "something longer", "in ivory"
   if (talk.list && talk.browse && !design && !/\b(it|this|that|my|her|mannequin|figure)\b/.test(t)) {
@@ -702,6 +703,10 @@ function clause(t, talk, before) {
     const own = fabric && !fabric.ids.some((id) => id.includes(fabric.word)) ? { "ponte-roma": "ponte", "nylon-ripstop": "ripstop", "rigid-denim": "denim", "silk-crepe-de-chine": "silk", "wool-crepe": "wool" }[fabric.ids[0]] : null;
     return { do: "browse", query: own ? t.replace(fabric.word, own) : t, page: 1, garment: true };
   }
+  // "show the original designer version", "show me the original", "back to the maker's colours"
+  if (/\b(?:original|maker'?s|designer'?s)(?: (?:designer|maker))? (?:version|colou?rs?|cloth|fabric|look|design|presentation)\b|\bback to (?:the )?(?:original|maker'?s|designer'?s)\b|\bas (?:the )?(?:maker|designer) (?:made|meant|intended|designed|showed) (?:it|them)\b|\bundo the styling\b|^(?:(?:please |can you |could you )*(?:show (?:me |us )?|see |go back to |back to |restore |give me )?(?:the |its |their )?original(?: (?:ones?|version|colou?rs?|cloth|look))?(?: (?:again|please))?[.!?]*)$/.test(t) && !/\b(?:original(?:ly)? (?:made|created|designed|cut) in)\b/.test(t)) {
+    return { do: "original", kind: kinds.find((k) => k !== "all") || null };
+  }
   // colours in general terms
   const pal = requestedPalette(t);
   if (pal) return { do: "palette", id: pal };
@@ -712,6 +717,7 @@ function clause(t, talk, before) {
   }
   if (/\b(?:neutral|muted|natural|nude)s?\b(?: (?:colou?rs?|tones?|shades?|palette))\b/.test(t) && !kinds.some((k) => k !== "all") && !finding) return { do: "palette", id: "espresso" };
   if (!kinds.filter((k) => k !== "all").length && !colours.length && !themes.length) {
+    if (/\b(?:softer|lighter|paler|gentler|more delicate|more muted|pastel)(?: (?:palette|colours?|tones?|shades?|version))\b|\bin (?:a )?(?:softer|lighter|paler|pastel) (?:palette|colours?|tones?|shades?)\b/.test(t)) return { do: "shade", dir: "lighter", kind: "all" };
     if (/\b(less bright|neutral|neutrals|muted|toned? down|tone it down|calmer|softer colours?|less colourful|subtle|understated|quieter|too bright|earthy)\b/.test(t)) return { do: "palette", id: "espresso" };
     if (/\b(brighter|colourful|more colour|bold(?:er)?(?: colours?)?|vibrant|cheerful|fun colours?|brighten|livelier|less boring|pop|stand out|rainbow|multi ?-?colou?r(?:ed)?|eye ?-?catching|too (?:dark|dull|plain|boring))\b/.test(t) && !finding) return { do: "palette", id: "sunset" };
     if (/\b(tonal|(?:all )?one colour|same colour|single colour|monochrom\w*|matching (?:set|colours?)|all the same|match (?:them|it all|everything))\b/.test(t)) return { do: "match", kind: "all", to: "bodice" };
@@ -1327,7 +1333,7 @@ export function understand(text, talk = talkSoFar(), again = false) {
       if (own.length > 1 && own.every((p) => kindsIn(p).length === 1 && (coloursIn(p).length === 1 || fabricIn(p) || /^jeans$/.test(p))) && new Set(own.map((p) => kindsIn(p)[0])).size === own.length) parts = own;
     }
   }
-  if (parts.length > 1 && themeWords(body).length && !kindsIn(body).some((k) => k !== "all") && !/\b(?:make|change|turn|put|add|remove|take|swap|zip|colour|dye|attach)\b/.test(body) && /\b(?:something|anything|looking for|need|want|ideas?)\b/.test(body)) return [{ do: "browse", query: body, page: 1, garment: true }];
+  if (parts.length > 1 && themeWords(body).length && !kindsIn(body).some((k) => k !== "all") && !/\b(?:make|change|turn|put|add|remove|take|swap|zip|colour|dye|attach)\b/.test(body) && /\b(?:something|anything|looking for|need|want|ideas?)\b/.test(body) && !/\b(?:it|me|her|everything|the (?:look|outfit))\b/.test(body)) return [{ do: "browse", query: body, page: 1, garment: true }];
   if (parts.length < 2 || searching || ["none", "outfit", "answer", "palette", "gain", "measure", "sizes", "match"].includes(whole.do)) return [whole];
 
   // one colour said for several pieces: "the top and the skirt in black"

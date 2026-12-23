@@ -14,9 +14,9 @@ export const skirts = {
     art: shaded({ deep: 0.6, px: 24, more: godetSeams }),
     build(k) { hem(k); waistband(k, { w: 3.8 }); },
   },
-  // Sirocco skirt: flared, a handkerchief hem that falls in points
+  // Sirocco skirt: flared, a handkerchief hem that falls in points (the cut's four, and four more between them, mirrored)
   sirocco: {
-    cloth: "wool", deep: 0, grain: { straight: 22 }, shape: [fall({ from: 102, to: 34, add: 14, pow: 1.25, folds: 12, depth: 3.2, hug: 0.9, dip: 0.4, rise: 16, points: [[-32, 17, 26], [78, 11, 30], [-86, 11, 30], [135, 14, 30], [-140, 14, 30]] })],
+    cloth: "wool", deep: 0, grain: { straight: 22 }, shape: [fall({ from: 102, to: 34, add: 14, pow: 1.25, folds: 12, depth: 3.2, hug: 0.9, dip: 0.4, rise: 16, points: [[45, 12, 28], [-45, 12, 28], [135, 12, 28], [-135, 12, 28]] })],
     art: shaded(),
     build(k) { hem(k); waistband(k, { w: 3.4 }); },
   },
@@ -54,9 +54,9 @@ export const skirts = {
     art: shaded({ deep: 0.55, width: 156, px: 23, rough: 0.8, tint: "60,30,4", more(g, k, w) { if (k.part === "skirt-length") for (let i = 0; i < 6; i++) { g.save(); g.translate((i * w) / 6, 0); g.beginPath(); g.rect(0, k.bottom - 1, w / 6 + 0.02, 60); g.clip(); sunBorder(g, k); g.restore(); } } }),
     build(k) { hem(k); waistband(k, { w: 3.6 }); },
   },
-  // First light skirt: a full, falling high-low train
+  // First light skirt: a full, falling sweep, level all round and fuller behind
   wake: {
-    cloth: "satin", finish: { wrinkle: 0.4, rough: 0.34 }, deep: 0, gather: { top: 26, k: 0.85 }, grain: { straight: 26 }, shape: [fall({ from: 107, to: 16, add: 27, pow: 0.92, folds: 14, depth: 5, hug: 1.05, dip: 0.9, rise: 5, back: 1.25, lift: 0.76, quick: 1.7, ripple: [0.42, 36, 26] })],
+    cloth: "satin", finish: { wrinkle: 0.4, rough: 0.34 }, deep: 0, gather: { top: 26, k: 0.85 }, grain: { straight: 26 }, shape: [fall({ from: 107, to: 16, add: 27, pow: 0.92, folds: 14, depth: 5, hug: 1.05, dip: 0.9, rise: 5, back: 1.25, quick: 1.7, ripple: [0.42, 36, 26] })],
     art: shaded({ deep: 0.6, scale: 3, tint: "96,74,46" }),
     build(k) { hem(k); waistband(k, { w: 3.4 }); },
   },
@@ -73,13 +73,13 @@ export const skirts = {
     print: { size: [18, 18], px: 56, draw(g, w) { g.fillStyle = "#e6dbc4"; for (const [x, y] of [[0.25, 0], [-0.25, 0.5], [0.75, 0.5]]) g.fillRect(x * w, y * w, w / 2, w / 2); } },
     build(k) { waistband(k, { w: 3.6, straight: (6 * 18) / TAU, shift: 9 }); ringZip(k); },
   },
-  // Ledger pencil skirt: a wrap edge that runs across the front, five buttons
+  // Ledger pencil skirt: princess seams front and back, a row of horn buttons down the centre front, a lapped vent at centre back
   ledger: {
     cloth: "wool", print: { size: [10, 10], px: 72, draw: marl }, deep: 0, grain: { straight: 17 }, shape: [closed({ lap: 2 })],
-    art: { half: 26, front: wrapShade, back(g, k) { for (const s of [1, -1]) draw.seam(g, [[s * 8.6, k.top], [s * 9.4, k.bottom]], { dark: "rgba(0,0,0,.42)", light: "rgba(255,255,255,.12)", width: 0.16 }); } },
-    build(k) { tidy(k); backed(k, { wide: 6, down: 5 }); waistband(k, { w: 4, lift: 0.5 }); wrapEdge(k); },
+    art: { half: 26, front(g, k) { for (const s of [1, -1]) draw.seam(g, Array.from({ length: 16 }, (_, i) => { const y = lerp(k.top, k.bottom - 1, i / 15); return [s * INK(y), y]; }), SEAM_INK); }, back(g, k) { for (const s of [1, -1]) draw.seam(g, [[s * 8.6, k.top], [s * 9.4, k.bottom]], SEAM_INK); } },
+    build(k) { tidy(k); backed(k, { wide: 6, down: 5 }); waistband(k, { w: 4, lift: 0.5 }); buttons(k); },
   },
-  // Opera maxi: a full, long line in folds from the waist
+  // Opera maxi: a full, long line in folds from the waist, its centre-front slit lapped closed (the two halves meet and overlap)
   opera: {
     cloth: "velvet", finish: { wrinkle: 0.45 }, deep: 0, grain: { straight: 22 }, shape: [closed({ lap: 5, over: 0.35, level: true }), fall({ from: 106, to: 4, add: 25, pow: 1.02, folds: 15, depth: 3.9, hug: 0.85, dip: 0.8, sag: 1.6, rise: 12 })],
     art: shaded({ deep: 0.6, tint: "24,0,4" }),
@@ -130,7 +130,7 @@ function unhemmed(kit) {
     const { P, I } = kit.surface, n = P.length / 3, up = Int32Array.from({ length: n }, (_, i) => i), root = (i) => { while (up[i] !== i) i = up[i] = up[up[i]]; return i; };
     for (let t = 0; t < I.length; t += 3) { up[root(I[t])] = root(I[t + 1]); up[root(I[t + 1])] = root(I[t + 2]); }
     const hi = new Float32Array(n).fill(-1e9); for (const v of I) { const r = root(v); hi[r] = max(hi[r], P[3 * v + 1]); }
-    const slit = []; for (let t = 0; t < I.length; t += 3) if (hi[root(I[t])] < kit.top - 3) { for (let e = 0; e < 3; e++) { const v = 3 * I[t + e], d = atan2(P[v], P[v + 2]) / RAD - 45; if (abs(d) < 40) slit.push([P[v + 1], d, hypot(P[v], P[v + 2])]); } I[t + 1] = I[t + 2] = I[t]; }
+    const at = slitDeg(kit), slit = []; for (let t = 0; t < I.length; t += 3) if (hi[root(I[t])] < kit.top - 3) { for (let e = 0; e < 3; e++) { const v = 3 * I[t + e], d = turn(atan2(P[v], P[v + 2]) / RAD, at); if (abs(d) < 40) slit.push([P[v + 1], d, hypot(P[v], P[v + 2])]); } I[t + 1] = I[t + 2] = I[t]; }
     kit.slit = slit; return true;
   });
   return kit;
@@ -178,19 +178,29 @@ function slitOf(kit) {
     return { tip, sides: [side(-1), side(1)] };
   });
 }
-/** The edges of an open slit cut clean along that curve. */
-function combed({ at = 45, pad = 0.5 } = {}) {
+/** The shortest signed turn from `at` to `deg`, in degrees (-180..180). */
+const turn = (deg, at) => ((((deg - at) % 360) + 540) % 360) - 180;
+/**
+ * Where the cut's slit sits, in degrees round the body (0 = centre front, 90 = the wearer's left, 180 = centre back):
+ * read from the built design (garment-mesh records each slit's axis angle), 45 (a left-front slit) when it says nothing.
+ */
+function slitDeg(kit) {
+  const d = kit.mod && kit.mod.design, s = d && Array.isArray(d.slits) && d.slits.length ? d.slits[0] : null;
+  return s && typeof s.a === "number" ? ((90 - s.a / RAD) % 360 + 360) % 360 : 45;
+}
+/** The edges of an open slit cut clean along that curve (`at`: the slit's angle; by default the cut's own). */
+function combed({ at = null, pad = 0.5 } = {}) {
   return (p, kit) => {
-    if (kit.part !== "skirt-length") return p; const { tip, sides } = slitOf(kit), down = tip - p[1]; if (down <= 0) return p;
-    const r = hypot(p[0], p[2]), d = atan2(p[0], p[2]) / RAD - at, s = d < 0 ? -1 : 1, h = sides[s < 0 ? 0 : 1].wide(p[1]) + pad * min(1, down / 3); if (abs(d) >= h) return p;
-    const b = (at + s * h) * RAD; return [sin(b) * r, p[1], cos(b) * r];
+    if (kit.part !== "skirt-length") return p; const A = at ?? slitDeg(kit), { tip, sides } = slitOf(kit), down = tip - p[1]; if (down <= 0) return p;
+    const r = hypot(p[0], p[2]), d = turn(atan2(p[0], p[2]) / RAD, A), s = d < 0 ? -1 : 1, h = sides[s < 0 ? 0 : 1].wide(p[1]) + pad * min(1, down / 3); if (abs(d) >= h) return p;
+    const b = (A + s * h) * RAD; return [sin(b) * r, p[1], cos(b) * r];
   };
 }
 /** Closes the cut's slit: its two edges meet and lap by `lap` degrees, so it reads as the fall of a wrap. */
-function closed({ at = 45, lap = 3, reach = 46, over = 0.35, level = false } = {}) {
+function closed({ at: At = null, lap = 3, reach = 46, over = 0.35, level = false } = {}) {
   const hang = (kit) => once(kit, "hang", () => { const { P } = kit.surface, C = 180, v = new Array(C).fill(99); for (let i = 0; i < P.length; i += 3) { const j = ((floor((atan2(P[i], P[i + 2]) / TAU) * C) % C) + C) % C; v[j] = min(v[j], P[i + 1]); } for (let i = 0; i < C; i++) if (v[i] > kit.bottom + 12) { let l = 1; while (wrap(v, i - l) > kit.bottom + 12 && wrap(v, i + l) > kit.bottom + 12) l++; v[i] = min(wrap(v, i - l), wrap(v, i + l)); } return v; });
   return (p, kit) => {
-    if (kit.part !== "skirt-length") return p; const { tip, sides } = slitOf(kit), r = hypot(p[0], p[2]), D = atan2(p[0], p[2]) / RAD - at, s = D < 0 ? -1 : 1, down = max(0, tip - p[1]), [own, other] = s < 0 ? sides : [sides[1], sides[0]], h = own.wide(p[1]) + 0.35 * min(1, down / 2), d = down && abs(D) < h ? s * h : D; let y = p[1]; kit.over = 0;
+    if (kit.part !== "skirt-length") return p; const at = At ?? slitDeg(kit), { tip, sides } = slitOf(kit), r = hypot(p[0], p[2]), D = turn(atan2(p[0], p[2]) / RAD, at), s = D < 0 ? -1 : 1, down = max(0, tip - p[1]), [own, other] = s < 0 ? sides : [sides[1], sides[0]], h = own.wide(p[1]) + 0.35 * min(1, down / 2), d = down && abs(D) < h ? s * h : D; let y = p[1]; kit.over = 0;
     if (level) { const v = hang(kit), c = ((d + at) / 360) * v.length - 0.5, i = floor(c), q = c - i, A = wrap(v, i), B = wrap(v, i + 1), e = abs(A - B) > 1.2 ? (d < 0 ? min(A, B) : max(A, B)) : lerp(A, B, q); y = max(kit.bottom, kit.top - ((kit.top - y) * (kit.top - kit.bottom)) / (kit.top - e)); }
     if (abs(d) > h + reach || !down) return [p[0], y, p[2]];
     const w = ease(1 - (abs(d) - h) / reach), l = lap * ease(down / 12) + 2 * min(1, down / 1.2), b = (at + s * (abs(d) - (h + l) * w)) * RAD, edge = ease((abs(d) - h) / 3.4), o = ease(down / 9) * (((other.far(p[1]) - own.far(p[1])) / 2) * w + over * (s > 0 ? 0.5 * edge * w ** 4 - 2.3 * (1 - edge) : -0.3 * w ** 4)), R = r + o; if (down < 1) once(kit.topAt || kit, "tip", () => tip); kit.over = o;
@@ -199,8 +209,8 @@ function closed({ at = 45, lap = 3, reach = 46, over = 0.35, level = false } = {
 }
 
 /** A piece of the same cloth behind the top of a closed slit. */
-function backed(k, { at = 45, wide = 9, down = 9, bare = false } = {}) {
-  if (k.part !== "skirt-length") return; const { positions: P, normals: N, indices: I } = k.mod.mesh, out = (v) => { const i = 3 * v, x = P[i], z = P[i + 2] + 0.8; return abs(atan2(x, z) / RAD - at) > (bare ? 16 : 10) ? 2 : (N[i] * x + N[i + 2] * z) / hypot(x, z); };
+function backed(k, { at: At = null, wide = 9, down = 9, bare = false } = {}) {
+  if (k.part !== "skirt-length") return; const at = At ?? slitDeg(k), { positions: P, normals: N, indices: I } = k.mod.mesh, out = (v) => { const i = 3 * v, x = P[i], z = P[i + 2] + 0.8; return abs(turn(atan2(x, z) / RAD, at)) > (bare ? 16 : 10) ? 2 : (N[i] * x + N[i + 2] * z) / hypot(x, z); };
   const inner = Uint8Array.from({ length: P.length / 3 }, (_, v) => (out(v) < 0 ? 1 : 0)); let tip = 0; for (const v of I) if (inner[v]) tip = max(tip, P[3 * v + 1]); if (!tip) return;
   // (round the slit's top the facing's bits go: the piece behind shows there instead)
   for (let t = 0; t < I.length; t += 3) if (P[3 * I[t] + 1] > tip - 5 && [0, 1, 2].some((e) => out(I[t + e]) < 0.2)) I[t + 1] = I[t + 2] = I[t];
@@ -286,10 +296,10 @@ function onward(k, len = 11) {
 }
 /** A narrow rolled hem along the lower edge and a slit's edges (`slit: false`: not along the slit; a number: only so many cm up it). */
 function hem(k, { r = 0.13, slit = true } = {}) {
-  onward(k); if (k.part !== "skirt-length") return; tidy(k); k.edge("hem");
+  onward(k); if (k.part !== "skirt-length") return; tidy(k); k.edge("hem"); const at = slitDeg(k);
   for (const l of k.loops) {
     if (l.hi > k.top - 1) continue; const far = (p, q) => hypot(...vec.sub(p.p, q.p)), shut = far(l.pts[0], l.pts[l.pts.length - 1]) < 1.6, runs = [[]];
-    for (const q of l.pts) { const run = runs[runs.length - 1], last = run[run.length - 1]; if (slit !== true && abs(atan2(q.p[0], q.p[2]) / RAD - 45) < 24 && q.p[1] > k.bottom + (slit || 6)) { if (run.length) runs.push([]); continue; } if (last && far(last, q) > 4) runs.push([q]); else run.push(q); }
+    for (const q of l.pts) { const run = runs[runs.length - 1], last = run[run.length - 1]; if (slit !== true && abs(turn(atan2(q.p[0], q.p[2]) / RAD, at)) < 24 && q.p[1] > k.bottom + (slit || 6)) { if (run.length) runs.push([]); continue; } if (last && far(last, q) > 4) runs.push([q]); else run.push(q); }
     for (const run of runs) { if (run.length < 4) continue; const closed = shut && runs.length === 1, L = run.reduce((s, q, i) => s + (i ? far(q, run[i - 1]) : 0), 0); if (L < 3) continue; k.cord(smooth(resample(run, max(8, round(L / 0.55)), closed), 1, closed), r, "cloth", { closed, lift: 0, sides: 6 }); }
   }
 }
@@ -345,8 +355,8 @@ function ribbon(k, q, size = 5, mat, slope = 0.2, lean = 0) {
 }
 
 /** A lining in another colour, just inside the lower part: it shows where the slit parts. */
-function lining(k, mat, { from = 56, at = 45, m = 20, n = 84 } = {}) {
-  if (k.part !== "skirt-length") return; const rows = [], y1 = min(from, k.top - 1), y0 = k.bottom + 0.35;
+function lining(k, mat, { from = 56, at: At = null, m = 20, n = 84 } = {}) {
+  if (k.part !== "skirt-length") return; const at = At ?? slitDeg(k), rows = [], y1 = min(from, k.top - 1), y0 = k.bottom + 0.35;
   for (let i = 0; i <= m; i++) { const y = lerp(y1, y0, i / m), row = []; let l = at - 3, r = at + 3; while (r < at + 45 && !k.around(r, y)) r += 0.5; while (l > at - 45 && !k.around(l, y)) l -= 0.5; for (let j = 0; j <= n; j++) { const q = k.around(lerp(r + 0.7, l + 359.3, j / n), y); row.push(q ? vec.add(q.p, [q.n[0], 0, q.n[2]], -0.4) : row[j - 1] || [0, y, 0]); } rows.push(row); }
   k.net(rows, mat, { out: rows.map((r) => r.map((p) => [-p[0], 0, -p[2]])), uv: (i, j) => [j, i] });
 }
@@ -388,19 +398,12 @@ function creases(g, k, box = false) {
   }
 }
 
-const WRAP = (y) => lerp(-2.4, 10.8, (y - 43) / 61); // the slanting edge: x at height y
-/** The shade the wrap throws on the skirt under it, and the seams beside it. */
-function wrapShade(g, k) {
-  const y1 = k.top, y0 = k.bottom - 1; for (let i = 0; i < 14; i++) { g.fillStyle = "rgba(0,0,0,.075)"; const w = 0.12 + (i / 14) ** 1.6 * 2.6; g.beginPath(); g.moveTo(WRAP(y1), y1); g.lineTo(WRAP(y1) + w, y1); g.lineTo(WRAP(y0) + w, y0); g.lineTo(WRAP(y0), y0); g.fill(); }
-  draw.seam(g, Array.from({ length: 16 }, (_, i) => { const y = lerp(y1, y0, i / 15); return [-INK(y) - 0.6, y]; }), { dark: "rgba(0,0,0,.42)", light: "rgba(255,255,255,.12)", width: 0.16 });
-}
-/** The wrap edge of a pencil skirt: the upper layer ends on a slant, five horn buttons beside it. */
-function wrapEdge(k) {
-  const edge = WRAP, y1 = k.part === "skirt-base" ? rim(k)(0.7) - 3.6 : k.top - 0.02, y0 = k.bottom + 0.02, m = round((y1 - y0) / 1.1), rows = [], outs = [];
-  for (let i = 0; i <= m; i++) { const y = lerp(y1, y0, i / m), row = [], o = []; for (const [d, l] of [[0.06, -0.06], [0.05, 0.16], [-0.1, 0.3], [-0.45, 0.34], [-1.4, 0.33], [-3, 0.28], [-5, 0.18], [-7.5, 0.05], [-9, -0.08]]) { const q = k.front(edge(y) + d, y); if (!q) break; row.push(vec.add(q.p, q.n, l)); o.push(q.n); } if (row.length < 9) continue; rows.push(row); outs.push(o); }
-  if (rows.length < 3) return; k.cord(rows.map((r, i) => ({ p: vec.mix(r[0], r[1], 0.3), n: outs[i][0] })), 0.07, { color: "#262422", rough: 0.95 }, { lift: 0.02, sides: 5 }); k.net(rows, "cloth", { out: outs, uv: (i, j) => [rows[i][j][0], rows[i][j][1]] });
-  for (let i = 0; i < 5; i++) { const y = 98 - i * 11.4; if (y > y1 - 0.5 || y < y0) continue; const x = edge(y) - 2.9, q = k.front(x, y); if (!q) continue; const on = { p: vec.add(q.p, q.n, 0.34), n: q.n }; k.button(on, 1.65, { color: "#0c0b0b", rough: 0.28, coat: 0.5 }, { dome: 0.34, holes: 4 });
-    const slot = []; for (let j = 0; j <= 6; j++) { const e = k.front(x - 1.6 - j * 0.2, y); if (e) slot.push({ p: vec.add(e.p, e.n, 0.33), n: e.n }); } k.cord(slot, 0.11, { color: "#141312", rough: 0.9 }, { lift: 0.02, sides: 5 }); }
+const SEAM_INK = { dark: "rgba(0,0,0,.42)", light: "rgba(255,255,255,.12)", width: 0.16 };
+/** A row of horn buttons down the centre front (of the mini and of the length over it), each with its buttonhole bar. */
+function buttons(k, { from = 98, step = 11.4, n = 5 } = {}) {
+  const y1 = k.part === "skirt-base" ? rim(k)(0) - 3.6 : k.top - 0.02, y0 = k.bottom + 1.2;
+  for (let i = 0; i < n; i++) { const y = from - i * step; if (y > y1 - 0.5 || y < y0) continue; const q = k.front(0, y); if (!q) continue; k.button({ p: vec.add(q.p, q.n, 0.34), n: q.n }, 1.65, { color: "#0c0b0b", rough: 0.28, coat: 0.5 }, { dome: 0.34, holes: 4 });
+    const slot = []; for (let j = 0; j <= 8; j++) { const e = k.front(-0.8 + j * 0.2, y + 1.9); if (e) slot.push({ p: vec.add(e.p, e.n, 0.33), n: e.n }); } if (slot.length > 3) k.cord(slot, 0.11, { color: "#141312", rough: 0.9 }, { lift: 0.02, sides: 5 }); }
 }
 
 // ---- drawings ---------------------------------------------------------------------

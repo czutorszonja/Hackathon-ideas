@@ -68,14 +68,14 @@ export const tops = {
       }
     },
   },
-  // Paper crane top: a wide folded lapel crossing over to a knot at the waist, squared shoulders
+  // Paper crane top: a wide folded lapel from each shoulder, the pair meeting in a knot at the centre of the waist; squared shoulders
   fold: {
-    cloth: "wool", grain: { straight: 14 }, shape: [raised((x) => 129.2 + abs(x) * 1.66, { half: 7 }), creased(6.4, 111), peplum({ len: 4 })],
-    art: { half: 20, front(g) { corset(g, [[15.4, 129], [12, 123], [10.2, 113], [11, 99]], null, false, PALE); shadow(g, curve([[-15, 131.4], [-13, 127.2], [-8.4, 125.4], [-2.6, 119.6], [5.6, 109.8]]), 2.6, 0.3); shadow(g, curve([[1, 126.4], [3.6, 120], [7, 112]]), 1.6, 0.22); } },
+    cloth: "wool", grain: { straight: 14 }, shape: [raised((x) => 129.2 + abs(x) * 1.66, { half: 7 }), creased(0, 111), mirrored(creased(0, 111)), peplum({ len: 4 })],
+    art: { half: 20, front(g) { corset(g, [[15.4, 129], [12, 123], [10.2, 113], [11, 99]], null, false, PALE); for (const s of [1, -1]) { shadow(g, curve(flip(LAPEL.shade, s)), 2.6, 0.3); shadow(g, curve(flip(LAPEL.inner, s)), 1.6, 0.22); } } },
     build(k) {
       for (const a of ["armRight", "armLeft"]) cap(k, a, { len: 6.5, flat: 0.5, puff: 0.5, gap: 1.15, from: 0.3, pow: 0.7 });
-      const S = skin(k), A = [[-8.3, 145.3], [-6.9, 140.8], [-3.6, 135.9], [-0.1, 130.3], [2.6, 123.6], [5, 117], [6.6, 111.8]], B = [[-14.6, 142.9], [-15.4, 137.6], [-15, 131.8], [-13, 127.6], [-8.4, 126], [-2.6, 120.4], [5.4, 110.2]];
-      lapel(k, S, A, B); knotted(k, S, 6.7, 110.8, { mat: "cloth", len: 17.5, lean: 0.11, wide: 4.6, size: 2 });
+      const S = skin(k); for (const s of [1, -1]) lapel(k, S, flip(LAPEL.A, s), flip(LAPEL.B, s));
+      knotted(k, S, 0, 110.8, { mat: "cloth", len: 17.5, lean: 0.11, wide: 4.6, size: 2, two: true });
     },
   },
   // Apex racing top: racing stripes over the shoulders and down the sides, a front zip
@@ -356,6 +356,17 @@ function creased(x0, y0, { amp = 0.34, n = 11, far = 17 } = {}) {
 /** A path through a few points, evenly: at(t) for t from 0 to 1. */
 function through(pts) { const f = resampled(curve(pts), 0.4); return (t) => { const u = clamp(t) * (f.length - 1), i = min(f.length - 2, Math.floor(u)); return [lerp(f[i][0], f[i + 1][0], u - i), lerp(f[i][1], f[i + 1][1], u - i)]; }; }
 function curve(P, m = 8) { const o = []; for (let i = 0; i < P.length - 1; i++) { const a = P[i - 1] || P[i], b = P[i], c = P[i + 1], d = P[i + 2] || c; for (let j = 0; j < m; j++) { const t = j / m, q = (e) => 0.5 * (2 * b[e] + (c[e] - a[e]) * t + (2 * a[e] - 5 * b[e] + 4 * c[e] - d[e]) * t * t + (3 * b[e] - a[e] - 3 * c[e] + d[e]) * t ** 3); o.push([q(0), q(1)]); } } o.push(P[P.length - 1]); return o; }
+/** The same fullness, mirrored left for right. */
+function mirrored(fn) { return (p, k) => { const q = fn([-p[0], p[1], p[2]], k); return q === p ? p : [-q[0], q[1], q[2]]; }; }
+/** Points [x, y] mirrored to side s (1: as given, on the wearer's right; -1: her left). */
+const flip = (pts, s) => pts.map(([x, y]) => [s * x, y]);
+/** The crane top's lapel, from the wearer's right shoulder in to the knot at the centre: its upper edge A, its lower edge B, and where its shadows fall. */
+const LAPEL = {
+  A: [[-8.3, 145.3], [-7.2, 140.8], [-5.2, 135.9], [-3.2, 130.3], [-1.9, 123.6], [-1.1, 117], [-0.7, 111.8]],
+  B: [[-14.6, 142.9], [-15.4, 137.6], [-15, 131.8], [-13.2, 127.6], [-9.6, 126], [-5.2, 120.4], [-1.4, 110.2]],
+  shade: [[-15, 131.4], [-13.2, 127.2], [-9.6, 125.4], [-5.2, 119.8], [-1.4, 109.8]],
+  inner: [[-3.2, 130], [-1.6, 122], [-0.7, 112]],
+};
 /** The folded lapel of the crane top, from the shoulder (its upper edge A, its lower edge B) into the knot. */
 function lapel(k, S, A, B, mat = "cloth") {
   const a = through(A), b = through(B), nu = 60, nv = 20, grid = [], outs = [];

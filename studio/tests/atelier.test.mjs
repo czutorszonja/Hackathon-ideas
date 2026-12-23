@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { StudioPage } from "../js/app.js";
 import { pieces, tryPiece, suggestedCloth, lookup } from "../js/collective.js";
-import { wornCloth } from "../js/swatches.js";
+import { cloth, wornCloth } from "../js/swatches.js";
 import { ATELIER, RING, ringOf, trousers } from "../js/decor/trousers.js";
 import { recipeFor } from "../js/decor.js";
 import { draftModule } from "../js/garments/index.js";
@@ -59,16 +59,26 @@ test("the lap: the shorts' hem falls 1.2 cm below the ring; a leg's top stands i
   }
 });
 
-test("on the stage the shorts go on alone, and each leg zips on in its own cloth, the shorts kept", () => {
+test("on the stage the shorts go on alone, and each leg zips on as one garment with them, the shorts kept", () => {
   const page = new StudioPage(); assert.ok(page.loadSample("capsule", { fitting: true }).ok);
   const uids = () => page.modules.map((m) => m.uid);
   assert.ok(tryPiece(page, ATELIER.shorts).ok); assert.deepEqual(uids(), ["n-tee", "mk-atlas-0"]);
   assert.equal(wornCloth(page, page.modules[1]).key, "wool-crepe/ink");
+  // browsing with nothing of the design's garment on, each leg is shown as its maker made it
+  const bare = new StudioPage(); bare.loadSample("capsule", { fitting: true });
+  for (const id of ATELIER.legs) assert.equal(suggestedCloth(lookup(id), "", bare), by(id).fabric, id);
+  // zipped onto the ink shorts without a word about colour, a leg reads as one garment with them: each
+  // in the shorts' own ink crepe (the maker's silk or velvet is one tap away, under Original design).
+  // The shorts, the piece already worn, never change under a leg.
+  const expect = { meridian: ["wool-crepe/ink", "wool-crepe/ink"], tide: ["wool-crepe/ink", "wool-crepe/ink"], orb: ["wool-crepe/ink", "wool-crepe/ink"] };
   for (const id of ATELIER.legs) {
-    assert.equal(suggestedCloth(lookup(id), "", page), by(id).fabric, id);
     assert.ok(tryPiece(page, id).ok, id); assert.deepEqual(uids(), ["n-tee", "mk-atlas-0", `mk-${id}-0`]);
-    assert.equal(wornCloth(page, page.modules[2]).key, by(id).fabric, id);
+    assert.equal(wornCloth(page, page.modules[2]).key, expect[id][0], `${id} with the shorts`);
+    assert.equal(wornCloth(page, page.modules[1]).key, expect[id][1], `the shorts under the ${id}`);
+    assert.equal(page.modules[2].chosen, "stylist", `${id}: the stylist chose its cloth`);
   }
-  // asked for a cloth, a leg takes it
+  // the maker's own cloth is always there to be chosen, and a cloth asked for wins
+  assert.ok(tryPiece(page, "tide", by("tide").fabric).ok); assert.equal(wornCloth(page, page.modules[2]).key, by("tide").fabric);
+  assert.equal(page.modules[2].chosen, "visitor");
   assert.ok(tryPiece(page, "tide", "wool-crepe/pearl").ok); assert.equal(wornCloth(page, page.modules[2]).key, "wool-crepe/pearl");
 });

@@ -1,6 +1,7 @@
 // Fictional makers, real SZUGAR pattern specifications. A listing contains a cut and
 // cloth, never the seller's measurements, photo references, scan, prompt or credentials.
 import { asFace, cloth, clothsIn, fabrics, findColour, requestedColour, wornCloth } from "./swatches.js";
+import { clothFor, hangNote, coloursOf, recommend, gap, lab, SAME, paletteById, roleOf, asOneWith } from "./stylist.js";
 export { fabrics } from "./swatches.js";
 import { baseOf, slotOf } from "./assembly.js";
 import { pieces, zipPart } from "./collective-data.js";
@@ -121,7 +122,9 @@ export function matchBrief(text, items = catalogue()) {
   const [group, groupPattern] = groupPhrases.find(([,re])=>re.test(input)) || [];
   const maker = items.find(i=>input.includes(phrase("by "+i.maker)))?.maker;
   const style = styles.find(s=>input.includes(phrase(s+" style")));
-  let brief = input;
+  // "light pink", "sky blue", "cherry red": one colour, scored as its colour word (a design's shape and
+  // style decide the match; its colour can be changed), never as "light" or "sky" in a title
+  let brief = input.replace(/\b(?:light|pale|soft|baby|dusty|hot|bright|dark|deep|neon|powder|sky|ice|royal|electric|cobalt|denim|navy|bottle|forest|mint|olive|lime|army|hunter|racing|burnt|blood|wine|cherry|brick|off|rose|butter|lemon|cream|warm|milk|chocolate|caramel|soft|muted) (pinks?|blues?|greens?|yellows?|reds?|whites?|greys?|grays?|oranges?|purples?|browns?|golds?)\b/g,"$1");
   if (maker) brief = brief.replace(phrase("by "+maker)," ");
   if (style) brief = brief.replace(phrase(style+" style")," ");
   if (group) brief = brief.replace(groupPattern," ");
@@ -176,7 +179,7 @@ export function matchBrief(text, items = catalogue()) {
     const hits = query.filter(word => strong.includes(word) || moods.includes(word) || related.includes(word));
     hits.forEach(w=>seen.add(w));
     const score = hits.filter(w=>!typeTokens.has(w) && w!=="shorts")
-      .reduce((sum,w) => sum + (cut.includes(w) ? 9 : title.includes(w) ? 6 : strong.includes(w) ? (faint && tint(w) ? .5 : 3) + (having.includes(w) ? 3 : 0) : moods.includes(w) ? 2 : faint && tint(w) ? .25 : 1),0);
+      .reduce((sum,w) => sum + (cut.includes(w) ? 9 : title.includes(w) && !(faint && tint(w)) ? 6 : strong.includes(w) ? (faint && tint(w) ? .5 : 3) + (having.includes(w) ? 3 : 0) : moods.includes(w) ? 2 : faint && tint(w) ? .25 : 1),0);
     const exact = typed.filter(w=>own.includes(w)).length;
     return {item, hits, score, exact, tinted:inTint.has(item.fabric) ? 1 : 0, words:[...strong,...moods]};
   });
@@ -221,30 +224,99 @@ export function matchBrief(text, items = catalogue()) {
 // Prints and embroidery in these colours would vanish on cloth of the same colour: "a red checked skirt" is
 // red gingham on the maker's own white cotton, not on red.
 const PALE=["white","ivory","cream"], PRINTED={amarena:["red"],meadow:["red"],daisy:["orange","pink"],sunspoke:["blue","navy"],ripple:["black","ink"],orchard:PALE,hibiscus:PALE,clover:PALE,match:PALE,buoy:PALE};
-export function suggestedCloth(item, brief="", page=null) {
+/** The pieces on the figure a design would take the place of (tryPiece takes them off). */
+export function replacedBy(page, item) {
+  if (!page) return [];
+  const kind = item.parts[0].kind;
+  const takeOff = m => item.parts.length>1 ? slotOf(baseOf(m.kind)||m.kind)==="lower" :
+    kind===m.kind || (slotOf(kind)==="lower" && (slotOf(m.kind)==="lower" || (baseOf(m.kind) && baseOf(m.kind)!==kind && m.kind!=="sleeve")));
+  return page.modules.filter(takeOff).map(m=>m.uid);
+}
+/**
+ * The cloth a design is shown or fitted in, and why: {key, by, why, partner?} (js/stylist.js clothFor).
+ * A colour or fabric in the brief wins ("visitor"); "original" or "contrast" keeps the maker's cloth;
+ * otherwise the stylist coordinates it with what the figure wears, or, with nothing on, shows the
+ * maker's own presentation.
+ */
+export function suggestion(item, brief="", page=null) {
   const kind=item.parts[0].kind;
   const base=matchingCloth(page,kind);
   const request=brief.replace(/\bkeep(?:ing)? (?:my |the )?(?:\w+ )?(?:mini|shorts|base)\b/gi,"");
-  const name=requestedColour(request);
-  if (name && PRINTED[item.id]?.includes(name)) return item.fabric;
+  const colours=coloursOf(request).filter(c=>c.name!=="neon");
+  const name=colours[0]?.name;
+  const own = {key:item.fabric, by:"maker", why:item.maker+"’s own "+(cloth(item.fabric)?.name || "cloth").toLowerCase()};
+  if (name && PRINTED[item.id]?.includes(name)) return {...own, why:"the print is in that colour already"};
   const palette = terms(request).filter(w=>["purple","metallic","silk","denim","velvet","cotton","ripstop","linen","wool","viscose"].includes(w));
-  // (an atelier piece is a garment of its own: it comes in its own cloth unless a colour or a cloth is asked for)
-  if (item.own && !name && !palette.length) return item.fabric;
-  if (palette.includes("purple") && palette.includes("metallic")) return item.fabric;
-  if (base && /\b(match (?:my |the )?(mini|top|base|shorts)|same colou?r)\b/i.test(request)) return base.key;
-  if (!palette.length && !name && base && kind!=="sleeve" && !/\b(contrast|original|maker.s)\b/i.test(request)) return base.key;
-  if (!palette.length && !name) return item.fabric;
+  if (palette.includes("purple") && palette.includes("metallic")) return own;
+  if (base && /\b(match (?:my |the )?(mini|top|base|shorts)|same colou?r)\b/i.test(request)) return {key:base.key, by:"visitor", why:"to match, as you asked"};
+  if (!palette.length && !name) {
+    if (/\b(contrast|original|maker.s|designer.s)\b/i.test(request)) return own;
+    // a mood for the colours ("soft pastels", "warm earthy neutrals", "colourful but elegant", "shades of one colour")
+    const mood = moodOf(request);
+    if (mood && mood.palette) {
+      const way = paletteById(mood.palette), fake = {kind, cut:item.parts[0].cut};
+      return {key:asOneWith(item, way[roleOf(fake)]), by:"visitor", why:"the "+way.name+" palette’s "+roleOf(fake)+", for "+mood.said};
+    }
+    if (mood && mood.tone && page && page.modules.length) return clothFor(item, page, {replacing:replacedBy(page,item), tone:mood.tone});
+    return clothFor(item, page, {replacing:replacedBy(page,item)});
+  }
   const order = [...new Set([...choices(item), ...fabrics])];
   const candidates = order.filter(f=>{
     if (!f.stock) return false;
     const available = terms(f.name);
     return palette.every(w => available.includes(w) || (w==="metallic" && f.key==="nylon-ripstop/ice"));
   });
-  if (!name) return candidates[0]?.key || item.fabric;
-  const preferred = [base?.key,item.fabric,...(palette.length ? candidates.map(f=>f.key) : [])]
-    .filter(key=>candidates.some(f=>f.key===key));
-  return findColour(name,preferred)?.key || item.fabric;
+  if (!name) return candidates[0] ? {key:candidates[0].key, by:"visitor", why:"the "+palette.join(" ")+" you asked for"} : own;
+  // a fabric and a colour: that fabric in the nearest colour it comes in; colours alone: the stylist's honest pick.
+  // "chocolate trousers with an ivory blouse": a colour named with a garment goes on that garment
+  const fabric = palette.length && candidates[0] ? candidates[0].fabric : null;
+  const bound = boundColours(request, colours);
+  const mine = bound.get(familyOf(item));
+  const free = colours.filter(col=>![...bound.values()].includes(col));
+  const pick = mine ? recommend(item, [mine], {fabric}) : free.length ? recommend(item, free, {fabric, accent:accentIn(request, free)}) : null;
+  if (!pick) return own;
+  // the maker's own cloth when it is the colour asked for
+  const made = cloth(item.fabric), asked = colours.find(col=>col.name===pick.colour);
+  if (made && asked && gap(lab(made.hex), lab(asked.hex)) < SAME) return {...own, by:"visitor", why:"the "+asked.name+" you asked for, as the maker made it"};
+  return pick;
 }
+const COLOUR_MOODS = [
+  [/\b(?:soft |pale |light |delicate |gentle )?pastels?\b|\b(?:soft|pale|delicate|powdery|sugared|sorbet) (?:colou?rs?|tones?|shades?|palette)\b/, {palette:"sorbet"}],
+  [/\b(?:warm |soft |rich )?(?:earthy|earth tones?|neutrals?|natural tones?|nude tones?|browns? and creams?)\b/, {palette:"espresso"}],
+  [/\b(?:colou?rful|bold|bright|vibrant|vivid|playful|fun|joyful|punchy|colour ?-?blocked?)\b/, {palette:"sunset"}],
+  [/\b(?:shades of (?:one|a single|the same) colou?r|tonal|tone on tone|ombr[eé])\b/, {tone:"tonal"}],
+  [/\b(?:all )?(?:one|a single|the same) colou?r\b|\bmonochrom(?:e|atic)\b|\bhead to toe\b/, {tone:"mono"}],
+];
+/** The mood words of a request that stand for colours: {palette} or {tone}, with what was said. */
+export function moodOf(request) {
+  const t = String(request).toLowerCase();
+  for (const [re, what] of COLOUR_MOODS) { const m = re.exec(t); if (m) return {...what, said:m[0].trim()}; }
+  return null;
+}
+const KIND_WORDS = [[/\b(?:tops?|blouses?|shirts?|bodices?|tees?|camisoles?|vests?|jumpers?|bustiers?|corsets?)\b/, "bodice"], [/\b(?:sleeves?|cuffs?|arms?)\b/, "sleeves"],
+  [/\b(?:skirts?|panels?|minis?|midis?|maxis?)\b/, "skirt"], [/\b(?:trousers?|pants|legs?|jeans|culottes|shorts|flares|bermudas?|cargos?)\b/, "trousers"]];
+/** The colours a request ties to a garment ("chocolate trousers", "a blouse in ivory"): Map family → colour. */
+export function boundColours(request, colours) {
+  const t = " "+String(request).toLowerCase().replace(/[^a-z0-9#]+/g," ")+" ";
+  const out = new Map();
+  for (const col of colours) {
+    const at = t.indexOf(" "+col.name+" ");
+    if (at < 0) continue;
+    const after = t.slice(at+col.name.length+1).trim().split(" ").slice(0,3).join(" ");
+    const before = t.slice(0,at).trim().split(" ").slice(-4).join(" ");
+    const near = KIND_WORDS.find(([re])=>re.test(after)) || (/\b(?:in|of)$/.test(before) ? KIND_WORDS.find(([re])=>re.test(before)) : null);
+    if (near && !out.has(near[1])) out.set(near[1], col);
+  }
+  return out;
+}
+/** The colour a request keeps for small touches ("cream with pink accents", "a touch of pink"), or null. */
+export function accentIn(request, colours) {
+  const m = /\b(?:(?:accents?|touch(?:es)?|hints?|pops?|splash|dash|details?|trims?) of ([a-z ]+?)|([a-z]+(?: [a-z]+)?) (?:accents?|touches|details|trims?|highlights))\b/.exec(String(request).toLowerCase());
+  if (!m) return null;
+  const said = (m[1] || m[2]).trim();
+  return colours.find(c=>said.endsWith(c.name)) || null;
+}
+export function suggestedCloth(item, brief="", page=null) { return suggestion(item, brief, page).key; }
 const recent = new WeakMap();
 export function forgetMatches(page) { recent.delete(page); }
 const baseName = (page,base) => {
@@ -272,15 +344,22 @@ export function browse(page, asked) {
     "I can keep your "+baseName(page,base)+" and change just the "+(zip==="skirt-length"?"skirt panel.":"trouser legs.") :
     zip==="skirt-length" ? "These panels need a skirt base. Fit a mini first." : "These legs need a shorts base. Fit shorts first.") : "";
   const matches = ranked.slice(from,from+3).map(({item,hits}) => {
-    const swatch = suggestedCloth(item,query,page);
+    const pick = suggestion(item,query,page);
+    const swatch = pick.key;
     const f = cloth(swatch);
     const check = compatibility(page,item);
+    const original = cloth(item.fabric);
     return {id:item.id, name:item.name, maker:item.maker, group:item.group, matched:hits, join:joinText(item), swatch,
       setName:item.set?.name, partOnly:zip || undefined,
-      finishingExtra:item.finishing || undefined, fits:check.ok, reason:check.reason, patternGBP:item.price, cloth:f ? f.name+" (£"+f.price+"/m)" : "Custom cloth"};
+      finishingExtra:item.finishing || undefined, fits:check.ok, reason:check.reason, patternGBP:item.price, cloth:f ? f.name+" (£"+f.price+"/m)" : "Custom cloth",
+      // the stylist's reasons: who chose the cloth shown, why, the maker's own cloth, and how the hang would change
+      by:pick.by, why:pick.why, original:original ? original.name : undefined, originalKey:item.fabric,
+      ...(f && !f.stock ? {onRequest:true} : {}), ...(pick.note ? {approx:pick.note} : {}), ...(swatch!==item.fabric && hangNote(item.fabric,swatch) ? {hang:hangNote(item.fabric,swatch)} : {})};
   });
   if (matches.length) recent.set(page,{matches,query});
-  const answer = {matches, note, plan, total:ranked.length, ...(near.length ? {near} : {}), ...(missed.length ? {missed} : {}), source:"Demo pattern licences. Cloth from The Remnant Room catalogue. Check available metres before ordering."};
+  // what the shop has not got, said once, with the search's own note
+  const honest = [...new Set(matches.map(m=>m.approx).filter(Boolean))].join(" ");
+  const answer = {matches, note:[note,honest].filter(Boolean).join(" ") || note, plan, total:ranked.length, ...(near.length ? {near} : {}), ...(missed.length ? {missed} : {}), source:"Demo pattern licences. Cloth from The Remnant Room catalogue. Check available metres before ordering."};
   if (typeof window !== "undefined" && window.dispatchEvent && typeof CustomEvent !== "undefined") window.dispatchEvent(new CustomEvent("szugar:matches",{detail:{...answer,query}}));
   return answer;
 }
@@ -312,8 +391,10 @@ export function tryPiece(page,ref,key) {
   if (brought) { const r = tryPiece(page,brought.id); if (!r.ok) return r; }
   const compatible = compatibility(page,item);
   if (!compatible.ok) return fail(compatible.reason);
-  // The wearer may have reversed or recoloured the base since the search.
-  const fabric = cloth(key ?? suggestedCloth(item,hit ? query : "",page));
+  // The wearer may have reversed or recoloured the base since the search. A key names the visitor's
+  // choice; otherwise the stylist coordinates the piece with what stays on (js/stylist.js).
+  const pick = key ? {key, by:"visitor", why:""} : suggestion(item,hit ? query : "",page);
+  const fabric = cloth(pick.key);
   if (key && !fabric) return fail("Choose a listed fabric and colour.");
   const next = item.parts.map((p,index) => {
     const uid = moduleId(item,index);
@@ -322,7 +403,7 @@ export function tryPiece(page,ref,key) {
     if (fabric) faces[outward] = asFace(fabric);
     return page.checkSavedModule({kind:p.kind, cut:p.cut || {}, drape:p.drape, faces, faceOut:outward,
       name:item.name + (item.parts.length > 1 ? index ? " · extension" : " · base" : ""),
-      uid, pieceId:uid, look:page.lookId, origin:"studio", reversible:p.reversible});
+      uid, pieceId:uid, look:page.lookId, origin:"studio", reversible:p.reversible, chosen:pick.by});
   });
   if (next.some(m=>!m || !m.faces)) return fail("This cut or cloth cannot be fitted here.");
   // A complete lower replaces both lower parts. Swapping tops leaves compatible sleeves on.
@@ -341,6 +422,8 @@ export function tryPiece(page,ref,key) {
   const keptBase = brought ? " I put the "+brought.name+" on first, so it has something to zip to." :
     first ? " I put the "+baseName(page,first)+" on first, so it has something to zip to." :
     base && kind!=="sleeve" ? " I kept your "+baseName(page,base)+" in place." : "";
-  return {ok:true, message:"I fitted "+item.name+" by "+item.maker+(fabric?" in "+fabric.name:"")+"."+keptBase,
-    changed:next.map(m=>m.uid), kind:"styling"};
+  // the reason, when the stylist or the brief chose the cloth (not the maker's own, not a cloth the visitor named)
+  const styled = pick.why && pick.by!=="maker" && pick.key!==item.fabric ? ", "+pick.why : "";
+  return {ok:true, message:"I fitted "+item.name+" by "+item.maker+(fabric?" in "+fabric.name+styled:"")+"."+keptBase,
+    changed:next.map(m=>m.uid), kind:"styling", by:pick.by, why:pick.why || undefined};
 }

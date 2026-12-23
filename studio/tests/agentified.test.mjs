@@ -105,17 +105,22 @@ const BASELINE = {
  * lists. draft_pattern moves to the cutting room (+420 -> 0), so the separator goes too (+1 -> 0).
  * The grounding rules, which both agents share, say "the design guide" and "the design tool" and
  * name no action the cutting room lacks (+77 -> +60). Call 15,157, margin 843; instructions 4,920.
+ *
+ * The stylist (23 Dec 2026): set_cloth's palette enum names the seven palettes, mono and tonal, and
+ * `original` restores a maker's cloth (+216 -> +537). "How to work" says a fitted piece is styled to the
+ * look unless a colour is asked; the browse line, the offcuts, bands and fitNow lines lose a few words
+ * to pay for it (other instruction words +290 -> +275).
  */
 const LEDGER = [
   ["cruse_rules compressed", -450],
   ["partner_rules: restaurant-style lines cut", -210],
   ["grounding: photos are added on the page", 60],
   ["design block", 390],
-  ["other instruction words", 290],
+  ["other instruction words", 275],
   ["estimate_outfit no longer page-registered", -2278],
   ["get_studio_state description", -209],
   ["change_outfit description and new preset ids", 34],
-  ["set_cloth: fabric and colour per face, or whole outfit palette", 216],
+  ["set_cloth: fabric and colour per face, or whole outfit palette", 537],
   ["set_preview lookbook and page", 235],
   ["start_design", 650],
   ["make_design (one JSON string)", 700],
@@ -659,7 +664,8 @@ class AgentifiedSiteTest {
     // set_cloth: each face a studio colour or a Remnant Room fabric and colour (§11); the words go to
     // the site, which reads them and refuses what the shop does not stock, so they are plain strings
     const cloth = byName.get("set_cloth").inputSchema.properties;
-    assert.deepEqual(cloth.palette.enum, ["sunset","espresso","cherry"]);
+    assert.deepEqual(cloth.palette.enum, ["sunset","espresso","cherry","caramel","sorbet","butter","rosewood","mono","tonal"]);
+    assert.equal(cloth.original.type, "boolean");
     for (const side of ["side1", "side2"]) {
       assert.deepEqual(cloth[side].properties.colour, {type: "string", maxLength: 40});
       assert.deepEqual(cloth[side].properties.fabric, {type: "string", maxLength: 40});

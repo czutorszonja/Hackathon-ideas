@@ -905,6 +905,11 @@
         <p id="mk-copy"></p>
         <p id="mk-join"></p>
         <p class="mk-caption" id="mk-styling"></p>
+        <div id="mk-mode" role="group" aria-label="Version">
+          <button type="button" id="mk-original" aria-pressed="true">Original design</button>
+          <button type="button" id="mk-styled" aria-pressed="false">Styled for you</button>
+        </div>
+        <p id="mk-why"></p>
         <label for="mk-fabric">Colour and fabric</label>
         <div id="mk-swatches" class="cloth-samples" role="group" aria-label="Colour swatches"></div>
         <div class="mk-choose"><span id="mk-swatch"></span><select id="mk-fabric"></select></div>
@@ -912,7 +917,9 @@
         <div class="mk-ctas">
           <button type="button" id="mk-wear" class="mk-fill">Try on</button>
           <button type="button" id="mk-buy"></button>
+          <button type="button" id="mk-order">Request this version</button>
         </div>
+        <div id="mk-request" hidden></div>
         <p id="mk-share"></p>
         <p id="mk-msg" role="status"></p>
         <div id="mk-confirm" hidden>

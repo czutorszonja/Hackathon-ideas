@@ -15,11 +15,24 @@ any maker can cut to it.
 
 New fittings in **Ask the studio** and **Create** open with the sleeveless Level bodice
 and a mini: a level boat neck and an even hem. Under **Change colour**, choose a
-whole outfit or edit individual pieces. “Try Sunset” pairs hot pink with tangerine and
-lemon mini sleeves. “Try Espresso” pairs vanilla with deep brown and champagne caps.
-“Try Cherry” uses one red throughout. Palettes affect the outward faces and matching
-sample attachments in one undo. The mini and zip-on panel take the same shade.
-The new colours are demo lots in the fabric shop.
+whole outfit or edit individual pieces. Seven curated palettes (Sunset, Espresso, Cherry,
+Caramel, Sorbet, Butter and Rosewood), “one colour” and “tonal” style the whole figure in
+one undo, outward faces and matching sample attachments included; the mini and its zip-on
+panel take the same shade. The new colours are demo lots in the fabric shop.
+
+### The stylist (`js/stylist.js`)
+
+A piece fitted without a word about colour is coordinated with what stays on the figure: a
+zip-on panel, leg or sleeve takes the very cloth of the piece it joins (one garment), another
+garment goes with the look (one colour, two quiet cloths, one accent, a shared palette). The
+figure's own styling is kept: whatever the visitor chose stays until they change it, a swap
+keeps the palette they asked for, and “show the original designer version” (or **Original
+design** in the Marketplace) puts a maker's cloth back. Each piece records who chose its cloth
+(`chosen`: `maker`, `stylist`, `palette:<id>` or `visitor`). The Marketplace searches by
+style, cut and occasion with the colours asked for applied on top: it says when a colour is
+the closest the Remnant Room has rather than exact, when a cloth is on request, and what a
+change of cloth does to the hang. The catalogue is the only source of fabrics, colours, stock
+and prices. docs/brand.md §15 holds the principles.
 
 Choose **Add mini sleeves** or ask “Add the mini
 sleeves”, “Swap to long sleeves” or “Make it sleeveless”. The sleeves have their own

@@ -9,8 +9,9 @@
 // estimate_outfit is not registered by the page (it is too big for the request budget); the
 // bridge (bridge/bridge-actions.js) registers it for the partner sites with estimateSchema().
 import { browse, tryPiece } from "./js/collective.js";
-import { isMini, colourways } from "./js/fitting-set.js";
-import { recolour, styleOutfit } from "./js/swatches.js";
+import { isMini } from "./js/fitting-set.js";
+import { recolour } from "./js/swatches.js";
+import { PALETTES, styleOutfit, restoreOriginal } from "./js/stylist.js";
 import { App, presetFaces } from "./js/app.js";
 import { MODULES, KINDS } from "./js/garments/index.js";
 import { SIDE1_PRINTS, PRESETS, FACE_COLOURS, SITE } from "./js/config.js";
@@ -288,23 +289,31 @@ export class SiteActions {
     const face = (extra) => ({ type: "object", additionalProperties: false, properties: { ...extra, fabric: word, colour: word } });
     return {
       name: "set_cloth",
-      description: `Change cloth only when the visitor asks. Index for one, omit for all. Palette alone styles a look (sunset bright, espresso neutral, cherry tonal). Reset undoes. Face: a studio colour (${COLOUR_IDS.join(", ")}) or a fabric and its colour from pageFacts.fabrics. onRequest: none in stock. Orders nothing.`,
+      description: `Change cloth only when the visitor asks. Index for one, omit for all. Palette alone styles the whole look (${PALETTES.map((p) => `${p.id} ${p.kind}`).join(", ")}; mono one colour; tonal shades of one). original with index: the maker's own cloth back on that piece. Reset undoes. Face: a studio colour (${COLOUR_IDS.join(", ")}) or a fabric and its colour from pageFacts.fabrics. onRequest: none in stock. Orders nothing.`,
       effect: "write",
       inputSchema: {
         type: "object", additionalProperties: false,
         properties: {
           index: { type: "integer", minimum: 0, maximum: 7 },
-          palette: { type: "string", enum: colourways.map(w=>w.id) },
+          palette: { type: "string", enum: [...PALETTES.map(w=>w.id), "mono", "tonal"] },
+          original: { type: "boolean" },
           side1: face({ print: { type: "string", enum: SIDE1_PRINTS } }),
           side2: face({}),
           reset: { type: "boolean" },
         },
       },
-      execute: ({ index, reset, palette, ...faces }) => {
+      execute: ({ index, reset, palette, original, ...faces }) => {
         const page = pg();
         if (palette!==undefined) {
-          if (index!=null || reset || Object.keys(faces).length) return {ok:false,field:"palette",reason:"Use a palette on its own."};
+          if (index!=null || reset || original || Object.keys(faces).length) return {ok:false,field:"palette",reason:"Use a palette on its own."};
           return styleOutfit(page,palette);
+        }
+        if (original) {
+          if (reset || Object.keys(faces).length) return {ok:false,field:"original",reason:"Use original on its own, with the piece's index."};
+          const m = Number.isInteger(index) && page.modules[index];
+          if (!m) return {ok:false,field:"index",reason:"Say which piece: original needs the index of a marketplace piece on the figure."};
+          const change = restoreOriginal(page, m.uid);
+          return change.ok ? {...page.getState(),...change} : change;
         }
         if (reset) return page.setFaces(index ?? null, index == null ? presetFaces(page.presets[0]) : null);
         const c = SiteActions.clothFaces(faces, page, index);

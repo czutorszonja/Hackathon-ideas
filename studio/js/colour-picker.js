@@ -1,7 +1,8 @@
 // The same colour choices are available before and after a fitting.
-import { fabrics, cloth, recolour, wornCloth, styleOutfit } from "./swatches.js";
+import { fabrics, cloth, recolour, wornCloth } from "./swatches.js";
 import { catalogue, matchingCloth, moduleId } from "./collective.js";
-import { isMini, colourways, shadeFor } from "./fitting-set.js";
+import { isMini } from "./fitting-set.js";
+import { PALETTES as colourways, shadeFor, styleOutfit } from "./stylist.js";
 
 const $ = id=>document.getElementById(id);
 const staples=["ponte-roma/hot-pink","ponte-roma/tangerine","ponte-roma/lemon","ponte-roma/cherry",

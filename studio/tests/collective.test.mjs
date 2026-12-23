@@ -345,7 +345,7 @@ test("the assistant styles a whole fitting, including the next caps and zip-on p
   assert.deepEqual(colours(),["vanilla","espresso"]);
   assert.deepEqual(backs(),reverse);
   assert.ok(tryPiece(page,"opera-zip").ok);
-  assert.equal(page.modules.at(-1).cut.slits[0].at,"left-front");
+  assert.equal(page.modules.at(-1).cut.slits[0].at,"cf"); // levelled: the Opera's slit is centre front (collective-data LEVELLED)
   ask(page,"Add the mini sleeves");
   assert.deepEqual(colours(),["vanilla","espresso","espresso","champagne"]);
   const depth=page.assemblyUndo.length;

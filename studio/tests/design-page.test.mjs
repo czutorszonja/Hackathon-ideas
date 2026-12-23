@@ -121,7 +121,7 @@ test("edit merges patches within the scope; a scope violation names the field an
   assert.equal(bad.field, "design.patches[0].cut.neck.style");
   assert.match(bad.reason, /scope colour keeps the cut; these fields changed: bodice neck\.style; use a wider scope or create/);
   assert.equal(page.version, v, "a refusal changes nothing");
-  const r = page.makeDesign({ mode: "edit", scope: "proportion", design: D({ brief: { concept: "", silhouette: "", back: "The back falls 30 cm lower" }, patches: [{ index: 0, cut: { hem: { shape: "high-low", backCm: 18, frontCm: 0 } } }] }) });
+  const r = page.makeDesign({ mode: "edit", scope: "proportion", design: D({ asymmetric: true, brief: { concept: "", silhouette: "", back: "The back falls 30 cm lower" }, patches: [{ index: 0, cut: { hem: { shape: "high-low", backCm: 18, frontCm: 0 } } }] }) }); // asked for by name ("longer at the back"): kept, as the guide says; symmetric by default otherwise
   assert.equal(r.ok, true, r.reason);
   assert.equal(r.look.mode, "edit");
   assert.equal(r.level, "proportion");

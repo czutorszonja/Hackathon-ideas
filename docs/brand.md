@@ -592,3 +592,50 @@ For future reviewers: none of these may come back without a change to this guide
   of decorative cloth swatches, the banner film.
 - **Marks on pages**: `szugar-mark-print.webp`, and `puzzle-piece.svg` as a badge shape (it stays
   only as the partner icon mask in the assistant). The files stay on disk, unedited.
+
+## 15. Styling and discovery: permanent principles
+
+These hold for the collection, the designs the studio generates, the stylist, the Marketplace,
+the agents and the fitting. They are not a release note: a change that breaks one is wrong.
+
+1. **Symmetry by default.** Every SZUGAR design is bilaterally symmetric unless asked otherwise:
+   bodices, necklines, shoulders, sleeves, waistlines, shorts, legs, skirt bases and extensions,
+   hems and visible details. No one-shoulder, diagonal or high-low lines, no uneven waistbands or
+   sleeves, no one-sided cut-outs arrive on their own. Front and back may differ; left and right
+   balance. Volume, gathering, pleating, sculptural shapes, embroidery and prints are welcome, and
+   natural folds need not mirror. Deliberate asymmetry stays a creative option: when a visitor or
+   designer asks for one shoulder, a diagonal hem or a wrap by name, the design is kept as asked
+   (`design.asymmetric: true`) and its note says so. The collective's one-sided records are shown
+   levelled (collective-data `LEVELLED`), the makers' originals untouched.
+2. **Comfortable and believable.** A garment sits on the figure as cloth would, with ease where
+   a body moves; nothing pinches, floats or passes through.
+3. **Harmonious automatic outfits.** Whenever the system assembles, recommends or replaces a
+   piece on its own, the result is one designer look: monochrome, tonal, a curated palette, or a
+   deliberate colour block, never each piece in whatever colour it happened to come in. Pieces
+   that form one garment (shorts + legs, mini + extension, bodice + sleeves) read as one.
+4. **Explicit choices win.** A colour, fabric or piece the visitor chose stays until they
+   change it. Swapping a component keeps the palette they asked for; editing one piece leaves
+   the others as they were. Who chose each cloth is recorded (maker, stylist, palette, visitor).
+5. **Originals are preserved.** The Marketplace shows a design as its maker presented it, and
+   that presentation never changes. “Original design” is always one step away.
+6. **Design and appearance are separate.** Cut, silhouette, construction, length and occasion
+   are the design; colour and cloth are how it is made this time. A cream blouse is a match for
+   “light pink romantic blouse”; a black wide-leg for “beige wide-leg”.
+7. **Discovery supports made-to-order.** A search or try-on in other colours ends in a clear
+   request summary that names the design, the maker, the cloth and the costs, and says plainly
+   that nothing is bought.
+8. **Real catalogue fabrics only.** Colours, fabrics, stock, widths and prices come from The
+   Remnant Room's catalogue (`fabric-shop/js/catalog.js`, built into `studio/js/fabric-options.js`).
+   No fabric, lot or price is ever invented.
+9. **Honest about unavailable and approximate.** When a colour is not in the catalogue, say so
+   and name the closest; when a cloth is listed but not stocked, say it is on request; never
+   substitute silently.
+10. **Cohesive, interchangeable pieces.** Every piece of a kind shares the attachment geometry,
+    so any leg fits the shorts and any sleeve the bodice, from any designer.
+11. **Discreet attachments.** Joins lie flush and are concealed in a seam, a waistband or a
+    cuff; the puzzle is shown on request, not worn as decoration.
+12. **Previews are accurate.** A recommendation card, the detail view, the figure, the fitting
+    room and the request summary show the same cloth on the same pattern, rendered as cloth,
+    not as a colour filter over a photograph.
+13. **Styling preserves pattern integrity.** A change of colour or cloth never changes the
+    pattern, the designer attribution or the licence; when a cloth would change the hang, say so.

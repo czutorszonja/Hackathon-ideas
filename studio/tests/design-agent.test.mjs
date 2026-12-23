@@ -146,6 +146,7 @@ class DesignAgentTest {
       name: "COMET TAIL",
       brief: {concept: "Front at the waist, back to the knee", silhouette: "Fitted waist-length front; a deep curved back hem", back: "Falls 50 cm lower in a curve"},
       note: "The front stops at the waist; the back curves down behind the knee. Cotton keeps the curve crisp.",
+      asymmetric: true, // a deep tail is asked for by name: kept as designed (symmetric by default otherwise)
       pieces: [
         {kind: "bodice", cut: {body: {length: "waist", fit: "fitted"}, hem: {shape: "curve", backCm: 50}}, faces: F("ice", "graphite"), drape: "crisp"},
         {kind: "shorts-base", faces: F("graphite", "black")},

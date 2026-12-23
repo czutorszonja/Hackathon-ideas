@@ -379,9 +379,10 @@ export const DESIGN_SCHEMA = sObj({
   note: sStr(420),
   keep: sArr({ type: 'integer', minimum: 0, maximum: 15 }, 8),
   option: { type: 'integer', minimum: 1, maximum: 3 },
+  asymmetric: { type: 'boolean' }, // a one-sided cut the visitor asked for by name is kept (symmetric by default)
   pieces: sArr(PIECE_SCHEMA, 8),
   patches: sArr(sObj({ index: { type: 'integer', minimum: 0, maximum: 7 }, cut: CUT_SCHEMA, faces: FACES_SCHEMA, drape: sEnum(DRAPES), unset: sArr(sStr(40), 12) }, ['index']), 8),
-  looks: sArr(sObj({ name: sStr(24), direction: sStr(120), brief: BRIEF_SCHEMA, note: sStr(420), pieces: sArr(PIECE_SCHEMA, 8) }, ['name', 'pieces']), 3, 2),
+  looks: sArr(sObj({ name: sStr(24), direction: sStr(120), brief: BRIEF_SCHEMA, note: sStr(420), asymmetric: { type: 'boolean' }, pieces: sArr(PIECE_SCHEMA, 8) }, ['name', 'pieces']), 3, 2),
   lookbook: LOOKBOOK_SCHEMA,
 }, ['name', 'brief', 'note']);
 
@@ -1141,7 +1142,7 @@ function shoulderWarning(d, pieces, warnings, at = 'design') {
   if (!b) return;
   const r = resolveCut('bodice', b.cut);
   if ((r.asym.side !== 'none' && r.asym.strapless) || r.shoulder.style === 'none' || ['halter', 'strapless'].includes(r.neck.style)) return;
-  warnings.push(`${at}: the brief or note says one bare shoulder, but the bodice covers both shoulders; set the bodice's asym.side left or right and asym.strapless true.`);
+  warnings.push(`${at}: the brief or note says one bare shoulder, but the bodice covers both shoulders; SZUGAR designs are symmetric by default, so bare both shoulders (neck.style strapless), reword the note, or set design.asymmetric true if one shoulder was asked for.`);
 }
 
 // The brief or note names something the Studio cannot draw: it stays text only (one warning per thing).
@@ -1537,11 +1538,161 @@ function fillOptionsSummary(raw) {
   return out;
 }
 
+// ---------------------------------------------------------------------------
+// Symmetry (SZUGAR practice at this stage): a design mirrors left and right. validateDesign levels every
+// new or edited piece through symmetricCut and says so in a "levelled:" warning. validateLook does not,
+// so saved looks, presets and the designers' own records keep their cuts (ctx.level false skips it too).
+// ---------------------------------------------------------------------------
+
+export const SYMMETRY_RULE = 'SZUGAR designs are symmetric by default: left and right mirror each other (volume, gathers, pleats, prints and sculptural shapes are free). A one-sided cut the visitor asked for by name is kept with design.asymmetric true; say which in the note.';
+/** A curved hem may fall this much lower at the back than at the front (a shirt tail); deeper is a high-low hem. */
+export const CURVE_TAIL_CM = HEM_DEFAULTS.curve.backCm;
+/**
+ * The groups of cut fields that can be one-sided (symmetricCut's opts.keep names them): the asym block's
+ * side and its three effects (shoulder = asym.strapless, diagonal = asym.hemCm, neckdrop = asym.neckDropCm),
+ * the hem shape, sleeve.sides, wrap and the slits.
+ */
+export const SYMMETRY_GROUPS = Object.freeze(['side', 'shoulder', 'diagonal', 'neckdrop', 'hem', 'sleeve', 'wrap', 'slits']);
+const offCentre = (deg) => { const a = ((((Number(deg) || 0) % 360) + 360) % 360); return a !== 0 && a !== 180; };
+const num0 = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
+const curveTail = (h) => num0(h.backCm == null ? CURVE_TAIL_CM : h.backCm) - num0(h.frontCm);
+
+/** How each group of a cut reads for symmetry (the kind of one-sidedness, not its size), to compare an edit with its base. */
+function symmetryFacts(kind, cut) {
+  const c = isObj(cut) ? cut : {};
+  const a = isObj(c.asym) ? c.asym : {}, h = isObj(c.hem) ? c.hem : {}, s = isObj(c.sleeve) ? c.sleeve : {}, b = isObj(c.body) ? c.body : {};
+  const side = a.side === 'left' || a.side === 'right' ? a.side : '';
+  const hem = h.shape === 'high-low' ? 'high-low' : h.shape === 'point' && offCentre(h.pointDeg) ? 'off-centre point' : h.shape === 'curve' && curveTail(h) > CURVE_TAIL_CM ? 'deep curve' : '';
+  return {
+    side,
+    shoulder: side && kind === 'bodice' && a.strapless ? side : '',
+    diagonal: side && num0(a.hemCm) ? side : '',
+    neckdrop: side && kind === 'bodice' && num0(a.neckDropCm) ? side : '',
+    hem,
+    sleeve: kind === 'sleeve' && (s.sides === 'left' || s.sides === 'right') ? s.sides : '',
+    wrap: isObj(c.wrap) || b.closure === 'wrap' ? 'wrap' : '',
+    slits: Array.isArray(c.slits) ? c.slits.filter(isObj).map((x) => String(x.at)).filter((at) => /left|right/.test(at)).sort().join(',') : '',
+  };
+}
+
+/**
+ * The same cut, levelled: every one-sided field becomes its balanced alternative. One bare shoulder → a
+ * strapless neck (both shoulders bare); a diagonal or high-low hem → level, a deep curved tail → a shirt-tail
+ * curve, an off-centre point → centre front; one sleeve → both; a wrap or surplice → a centre closure; a slit
+ * on one side → a pair (left and right, the same height) or centre front. Fullness, folds, pleats, prints and
+ * sculptural shapes are not touched; an asym.side with no effect is left alone. opts.keep: groups
+ * (SYMMETRY_GROUPS) left as they are. Returns {cut, levelled: [one line per change], groups: [the groups that changed]}.
+ */
+export function symmetricCut(kind, cut, { keep = [] } = {}) {
+  const c = isObj(cut) ? clone(cut) : {};
+  const subs = CUT_FIELDS[kind] || [];
+  const skip = new Set(Array.isArray(keep) ? keep : []);
+  const levelled = [], groups = new Set();
+  const say = (group, text) => { levelled.push(text); groups.add(group); };
+  // the left-and-right block: one bare shoulder, a diagonal hem, a lower neck on one side, each its own group
+  if (subs.includes('asym') && isObj(c.asym) && (c.asym.side === 'left' || c.asym.side === 'right')) {
+    const a = c.asym;
+    if (kind === 'bodice' && a.strapless && !skip.has('shoulder')) {
+      const curve = isObj(c.neck) && typeof c.neck.curve === 'number' ? { curve: c.neck.curve } : {};
+      c.neck = { style: 'strapless', ...curve };
+      delete a.strapless;
+      say('shoulder', `one bare ${a.side} shoulder → neck.style strapless (both shoulders bare)`);
+    }
+    if (num0(a.hemCm) && !skip.has('diagonal')) { say('diagonal', `asym.hemCm ${a.hemCm} (a diagonal hem) → a level hem`); delete a.hemCm; }
+    if (kind === 'bodice' && num0(a.neckDropCm) && !skip.has('neckdrop')) { say('neckdrop', `asym.neckDropCm ${a.neckDropCm} → the same neck depth on both sides`); delete a.neckDropCm; }
+    // the block goes when it was levelled and nothing one-sided is left in it (an edit keeps its base's side)
+    const left = (kind === 'bodice' && (a.strapless || num0(a.neckDropCm))) || num0(a.hemCm);
+    if (groups.size && !skip.has('side') && !left) delete c.asym;
+  }
+  // the hem: high-low → level; a deep curved tail → a shirt-tail curve; an off-centre point → centre front
+  if (subs.includes('hem') && !skip.has('hem') && isObj(c.hem)) {
+    const h = c.hem;
+    if (h.shape === 'high-low') {
+      const was = [num0(h.frontCm) ? `front ${h.frontCm}` : '', h.backCm != null ? `back ${h.backCm}` : ''].filter(Boolean).join(', ');
+      c.hem = { shape: 'level' };
+      say('hem', `hem.shape high-low${was ? ` (${was} cm)` : ''} → level`);
+    } else if (h.shape === 'point' && offCentre(h.pointDeg)) {
+      say('hem', `hem.pointDeg ${h.pointDeg} (an off-centre point) → 0, centre front`);
+      h.pointDeg = 0;
+    } else if (h.shape === 'curve' && curveTail(h) > CURVE_TAIL_CM) {
+      const back = num0(h.frontCm) + CURVE_TAIL_CM;
+      say('hem', `hem.backCm ${h.backCm} on a curve (a tail) → ${back} (a shirt-tail curve; deeper is a high-low hem)`);
+      h.backCm = back;
+    }
+  }
+  // one sleeve → both
+  if (kind === 'sleeve' && !skip.has('sleeve') && isObj(c.sleeve) && (c.sleeve.sides === 'left' || c.sleeve.sides === 'right')) {
+    say('sleeve', `sleeve.sides ${c.sleeve.sides} (one sleeve) → both`);
+    c.sleeve.sides = 'both';
+  }
+  // a wrap or a surplice front → a centre closure
+  if (subs.includes('wrap') && !skip.has('wrap')) {
+    const surplice = kind === 'bodice' && isObj(c.body) && c.body.closure === 'wrap';
+    if (isObj(c.wrap) || surplice) {
+      delete c.wrap;
+      if (surplice) c.body.closure = 'cf-zip';
+      say('wrap', kind === 'bodice' ? 'wrap (a surplice front) → body.closure cf-zip' : 'wrap (a wrap length) → a closed length');
+    }
+  }
+  // slits on one side → a mirrored pair (left and right, the same height) or centre front
+  if (subs.includes('slits') && !skip.has('slits') && Array.isArray(c.slits) && c.slits.some(isObj)) {
+    const list = c.slits.filter(isObj), max = VOCAB.slits.max || 2;
+    const has = (at) => list.some((s) => s.at === at);
+    const mirror = { left: 'right', right: 'left', 'left-front': 'right-front', 'right-front': 'left-front' };
+    const out = [];
+    for (const s of list) {
+      const other = mirror[s.at];
+      if (!other || has(other)) { out.push(s); continue; } // centred, or one half of a mirrored pair
+      const at = String(s.at).replace('-', ' ');
+      if (/-front$/.test(s.at) || list.length >= max) {
+        if (has('cf') || out.some((o) => o.at === 'cf')) say('slits', `a ${at} slit → dropped (the centre-front slit stays)`);
+        else { out.push({ ...s, at: 'cf' }); say('slits', `a ${at} slit → centre front`); }
+      } else { out.push(s, { ...s, at: other }); say('slits', `a ${at} slit → a pair, left and right`); }
+    }
+    for (const [a, b] of [['left', 'right'], ['left-front', 'right-front']]) {
+      const A = out.find((s) => s.at === a), B = out.find((s) => s.at === b);
+      if (!A || !B) continue;
+      const hs = [A.heightCm, B.heightCm].filter((v) => typeof v === 'number');
+      if (hs.length && A.heightCm !== B.heightCm) { const h = Math.max(...hs); A.heightCm = h; B.heightCm = h; say('slits', `the ${a} and ${b} slits → the same height, ${h} cm`); }
+    }
+    if (groups.has('slits')) c.slits = out;
+  }
+  return { cut: c, levelled, groups: [...groups] };
+}
+
+/**
+ * Every piece of a look through symmetricCut, with one "levelled:" warning per changed piece. `before` (an
+ * edit's base) keeps the one-sided groups the edit did not introduce, and one warning says which stayed.
+ */
+function levelPieces(pieces, path, warnings, before = null) {
+  if (!Array.isArray(pieces)) return pieces;
+  const kept = [];
+  const out = pieces.map((p, i) => {
+    if (!isObj(p) || !KINDS.includes(p.kind)) return p;
+    let keep = [];
+    if (Array.isArray(before)) {
+      const b = before.find((q) => isObj(q) && q.kind === p.kind);
+      if (b) {
+        const fa = symmetryFacts(p.kind, p.cut), fb = symmetryFacts(b.kind, b.cut);
+        keep = SYMMETRY_GROUPS.filter((g) => fa[g] === fb[g]);
+        const still = symmetricCut(p.kind, p.cut).groups.filter((g) => keep.includes(g));
+        if (still.length) kept.push(`${KIND_LABEL[p.kind]} ${still.join(', ')}`);
+      }
+    }
+    const r = symmetricCut(p.kind, p.cut, { keep });
+    if (!r.levelled.length) return p;
+    warnings.push(`levelled: ${path}[${i}] (${KIND_LABEL[p.kind]}): ${r.levelled.join('; ')}. ${SYMMETRY_RULE}`);
+    return { ...p, cut: r.cut };
+  });
+  if (kept.length) warnings.push(`symmetry: the look keeps the one-sided ${joinWords(kept)} of the look it edits, because this edit did not introduce them; a new design (mode create) would level them.`);
+  return out;
+}
+
 /**
  * validateDesign(mode, scope, designString, ctx)
  * ctx: {current: {pieces, ...} (edit), currentModules: [{index, kind}] (create with keep),
  *       options: {looks} (last options set, for edit option n), refsCount, measurements, band,
- *       previousSignature, presetSignatures: [string]}
+ *       previousSignature, presetSignatures: [string], level: false (keep one-sided cuts: saved looks)}
  * Success: {ok:true, mode, scope, design, look | looks, keep, warnings, clamps, sameOutline}
  * Failure: {ok:false, field, reason}
  */
@@ -1580,8 +1731,9 @@ export function validateDesign(mode, scope, designString, ctx = {}) {
     if (d.patches) warnings.push('design.patches is not used in options mode.');
     if (!Array.isArray(d.looks)) return refuse('design.looks', 'Options mode needs design.looks with 2 or 3 looks.');
     d.looks.forEach((L, i) => checkBorrowed(L.brief, c.refsCount, `design.looks[${i}].brief`, warnings));
-    const v = validateOptions(d.looks, { ...lookCtx, addLower: true, path: 'design.looks' });
-    if (!v.ok) return v;
+    const looks0 = c.level === false || d.asymmetric === true ? d.looks : d.looks.map((L, i) => (isObj(L) && Array.isArray(L.pieces) && L.asymmetric !== true ? { ...L, pieces: levelPieces(L.pieces, `design.looks[${i}].pieces`, warnings) } : L));
+    const v = validateOptions(looks0, { ...lookCtx, addLower: true, path: 'design.looks' });
+    if (!v.ok) return warnings.some((w) => w.startsWith('levelled:')) ? { ...v, reason: `${v.reason} (The looks were levelled first. ${SYMMETRY_RULE})` } : v;
     v.looks.forEach((L, i) => { photoWarnings(L.brief, c, `design.looks[${i}].brief`, warnings); shoulderWarning(L, L.pieces, warnings, `design.looks[${i}]`); unsupportedWarning(L, L.pieces, warnings, `design.looks[${i}]`); });
     const looks = v.looks.map((L) => ({ ...L, signature: signature(L.pieces), terms: fashionpediaTerms(L), describe: L.pieces.map((p) => describeCut(p.kind, p.cut)) }));
     return { ok: true, mode, scope: sc, design: meta, looks, warnings: [...warnings, ...v.warnings], clamps: v.clamps };
@@ -1604,7 +1756,8 @@ export function validateDesign(mode, scope, designString, ctx = {}) {
       keep = [...new Set(keep)];
     }
     const keptKinds = Array.isArray(c.currentModules) ? keep.map((k) => (c.currentModules.find((x) => x.index === k) || {}).kind).filter(Boolean) : [];
-    const v = validateLook(d.pieces, { ...lookCtx, addLower: true, keptKinds, path: 'design.pieces' });
+    const pieces0 = c.level === false || d.asymmetric === true ? d.pieces : levelPieces(d.pieces, 'design.pieces', warnings);
+    const v = validateLook(pieces0, { ...lookCtx, addLower: true, keptKinds, path: 'design.pieces' });
     if (!v.ok) return v;
     const sig = signature(v.pieces);
     const prev = [c.previousSignature, c.current ? signature(c.current) : null, ...(Array.isArray(c.presetSignatures) ? c.presetSignatures : [])].filter(Boolean);
@@ -1660,7 +1813,9 @@ export function validateDesign(mode, scope, designString, ctx = {}) {
     afterPieces = beforePieces;
     violationPath = () => 'design';
   } else return refuse('design.patches', 'An edit needs design.patches (or design.pieces with scope silhouette).');
-  const v = validateLook(afterPieces, { ...lookCtx, path: Array.isArray(d.pieces) && d.pieces.length ? 'design.pieces' : 'design.patches' });
+  // one-sided fields the edit introduces are levelled; those the base look already had stay (and are said)
+  const levelled = c.level === false || d.asymmetric === true ? afterPieces : levelPieces(afterPieces, 'look.pieces', warnings, beforePieces);
+  const v = validateLook(levelled, { ...lookCtx, path: Array.isArray(d.pieces) && d.pieces.length ? 'design.pieces' : 'design.patches' });
   if (!v.ok) return v;
   const over = scopeViolations(beforePieces, v.pieces, sc);
   if (over.length) {
@@ -1748,7 +1903,7 @@ function sharedLine() {
   const h = VOCAB.hem, a = VOCAB.asym;
   return [
     `hem{shape ${enumText('bodice', 'hem.shape', h.shape)} frontCm -15..15 backCm -10..65(bodice past hip *C) dropCm<=50 pointDeg<=359}`,
-    `asym{side ${a.side.values.join('|')} strapless bool hemCm -20..40 neckDropCm<=20}(named side lower/bare)`,
+    `asym{side ${a.side.values.join('|')} strapless bool hemCm -20..40 neckDropCm<=20}(side lower/bare)`,
     'wrap{overlapCm 10..25 side left|right(on top) fasten snaps|tie showReverse bool}',
     'slits[{at cf|cb|left|right|left-front|right-front heightCm 8..60}]<=2',
   ].join(' ');
@@ -1761,7 +1916,7 @@ export function vocabText(kinds = DESIGN_KINDS) {
   const tail = [
     sharedLine(),
     `drape crisp|[medium]|fluid. faces{side1{print ${PRINTS.join('|')} colour finish} side2{colour finish(matte|satin|crepe)} edges clean|[contrast]} finish ${FINISH_IDS.join('|')} colour ${COLOUR_IDS.join('|')}; piece reversible bool`,
-    'Terms: one shoulder=asym.side+strapless true; straight across=neck strapless; peaked strapless=strapless curve .6..1; mandarin=neck stand; turtle=neck funnel; high low=hem high-low; surplice=body.closure wrap; peplum, cowl: brief.construction',
+    'Terms: straight across=neck strapless; peaked strapless=strapless curve .6..1; mandarin=neck stand; turtle=neck funnel; peplum, cowl: brief.construction. Symmetric by default: asym, sides left|right, wrap, hem high-low, an off-centre point, curve back >12 are levelled (one shoulder → strapless; high-low → level; one sleeve → both; wrap → cf closure; side slit → pair or cf); design.asymmetric true keeps a one-sided cut asked for by name',
     'Parameters adapted from GarmentCode (MIT)',
   ];
   return [head, ...lines, ...tail].join('\n');
@@ -1769,4 +1924,4 @@ export function vocabText(kinds = DESIGN_KINDS) {
 
 export const VOCAB_TEXT = vocabText();
 
-export const JOIN_RULES_TEXT = 'Join rules: one module per kind (one sleeve module; sides left|right for one sleeve). A skirt length needs a skirt base, trouser legs a shorts base (added if missing). Bare shoulders with sleeves get armlets; one shoulder keeps the sleeve on the covered side unless armlets. A pencil gets a CB slit. Front hem no higher than underbust+2. Hand openings under 23 cm get a split. wrap+asym: the long side is the open edge, opposite the wrap side. Side 2 is plain (matte, satin or crepe). A shorts base has no cut.';
+export const JOIN_RULES_TEXT = 'Join rules: one module per kind (one sleeve module, both sides: SZUGAR designs are symmetric at this stage, so one sleeve, one shoulder, wraps and high-low or diagonal hems are levelled unless design.asymmetric is true). A skirt length needs a skirt base, trouser legs a shorts base (added if missing). Bare shoulders with sleeves get armlets. A pencil gets a CB slit. Front hem no higher than underbust+2. Hand openings under 23 cm get a split. Side 2 is plain (matte, satin or crepe). A shorts base has no cut.';

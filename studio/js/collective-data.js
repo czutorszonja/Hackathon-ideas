@@ -12,7 +12,7 @@ const skirt = (length, silhouette, {shape={},drape,...detail}={}) => [
   {kind:"skirt-base", cut:{}}, {kind:"skirt-length", drape, cut:{skirt:{length,silhouette,...shape},...detail}}
 ];
 const trousers = [{kind:"shorts-base", cut:{}}, {kind:"trouser-leg", cut:{leg:{ length:"ankle", silhouette:"wide" }}}];
-const entries = [
+export const entries = [
   ["vesper", "Vesper sleeves", "Nocturne Lane", 12, sleeve("bishop"), "ponte-roma/plum",
     "Full bishop sleeves gather at the wrist. Try them on a sharp, high-neck top.", "baroque gothic purple bishop gathered romantic historical cosplay dramatic victorian 1800s"],
   ["axis", "Axis high neck", "Plain Meridian", 18, bodice("stand"), "nylon-ripstop/graphite",
@@ -61,7 +61,55 @@ const atelier = [
     "balloon sculptural velvet garnet red wine cropped band volume evening statement party"],
 ].map(([id, name, maker, price, style, parts, fabric, description, tags], image) =>
   ({ id, name, maker, group: designer[maker], price, style, parts, fabric, description, tags, image, sheet:"atelier", grid:2, own:true }));
-export const pieces = [...originals, ...atelier, ...editions];
+
+// SZUGAR designs are symmetric at this stage: left and right mirror each other. The makers' records stay as they
+// wrote them (the rows above, editions.js); LEVELLED gives each one-sided design its balanced cut and words when the
+// catalogue is built, so nothing is deleted or rewritten at its source. Each adapted item carries `levelled`, one
+// line on what changed. EXCLUDED names designs that could not be adapted and are left out of the catalogue (none so
+// far: every one-sided design had a balanced alternative that keeps its character).
+const recut = (parts, kind, fn) => parts.map((p) => (p.kind === kind ? { ...p, cut: fn(JSON.parse(JSON.stringify(p.cut || {}))) } : p));
+export const LEVELLED = Object.freeze({
+  opera: { was: "a slanted hem and a slit over the left leg", now: "a level hem and a lapped centre-front slit",
+    parts: (parts) => recut(parts, "skirt-length", (c) => { delete c.asym; c.slits = [{ at: "cf", heightCm: 50 }]; return c; }),
+    description: "A level hem and a lapped centre-front slit that parts as you walk. Unzip the ankle-skimming flare to reveal a mini.",
+    tags: "baroque gothic victorian historical 1800s velvet romantic red flared maxi evening cosplay slit" },
+  // the cut's point moves to centre front (a handkerchief hem drafts only as a concept; a point is a full pattern)
+  sirocco: { was: "a point off centre, one side dipping lower", now: "a handkerchief hem whose points fall evenly",
+    parts: (parts) => recut(parts, "skirt-length", (c) => { delete c.asym; c.hem = { shape: "point", dropCm: 17, pointDeg: 0 }; return c; }),
+    description: "A rust skirt whose handkerchief hem falls in even points. Each one dips low enough to catch the breeze.",
+    tags: "rust pointed terracotta burnt orange handkerchief midi flowing boho festival earthy" },
+  wake: { was: "a high-low hem, short in front and sweeping low behind", now: "a level hem with its fullness kept at the back",
+    parts: (parts) => recut(parts, "skirt-length", (c) => { c.hem = { shape: "level" }; return c; }),
+    description: "I cut it clear of the floor so I could see my shoes. The ivory silk sweeps full and even as you walk.",
+    tags: "bridal silk ivory wedding full sweep ceremony romantic bride", finishing: "extra fullness in the back" },
+  icebreak: { was: "a boat neck sloped down on one side and a collar folded over one shoulder", now: "a level boat neck and a collar folded over both shoulders",
+    parts: (parts) => recut(parts, "bodice", (c) => { delete c.asym; return c; }),
+    description: "A wide, level boat neck with both arms bare. Add a pair of black lantern sleeves for contrast.",
+    tags: "origami architectural white angular folded pearl structural modern neutral minimalist bridal",
+    finishing: "folded collar overlay over both shoulders" },
+  fold: { was: "a crossover overlay tied at one side", now: "two folded panels meeting in a tie at centre front",
+    tags: "origami ivory angular modern minimalist sculptural tailoring architectural v neck white",
+    finishing: "folded overlay from both shoulders, tied at centre front" },
+  hibiscus: { was: "a crossover overlay knotted at one side", now: "a folded overlay knotted at centre front",
+    description: "An airy V-neck blouse cut in rust challis. A tropical print and a front knot dress up the sample.",
+    tags: "tropical hibiscus floral rust orange holiday summer botanical crop resort beach flower",
+    finishing: "botanical print, folded overlay and a knotted sash at centre front" },
+  absinthe: { was: "a slit placed off centre over one leg", now: "a centre-back slit",
+    parts: (parts) => recut(parts, "skirt-length", (c) => { c.slits = [{ at: "cb", heightCm: 42 }]; return c; }),
+    description: "A single centre-back slit breaks the long green column, deep enough to show a boot on the step." },
+  ledger: { was: "an offset slit over the left leg and a slanting button edge", now: "a lapped centre-back vent and a row of buttons down the centre front",
+    parts: (parts) => recut(parts, "skirt-length", (c) => { c.slits = [{ at: "cb", heightCm: 21 }]; return c; }),
+    description: "A narrow pencil that skims the knee, horn buttons down the centre front. A lapped vent at the back opens as you walk.",
+    finishing: "horn buttons down the centre front, a lapped vent at centre back" },
+});
+export const EXCLUDED = Object.freeze([]);
+const levelled = (item) => {
+  const L = LEVELLED[item.id];
+  if (!L) return item;
+  const { was, now, parts, ...words } = L;
+  return { ...item, ...words, parts: parts ? parts(item.parts) : item.parts, levelled: `Levelled for SZUGAR's symmetric stage: the maker's ${was} became ${now}.` };
+};
+export const pieces = [...originals, ...atelier, ...editions].filter((p) => !EXCLUDED.includes(p.id)).map(levelled);
 
 // The two-piece designs use the same names in the local picker and in Ask.
 export function zipPart(item) {

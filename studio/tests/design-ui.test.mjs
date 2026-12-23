@@ -91,6 +91,7 @@ const DESIGN = {
   brief: { concept: "One bare shoulder answered by one sculpted sleeve", silhouette: "Asymmetric crop, one balloon sleeve, a diagonal wrap midi", fabric: "Crisp bodice, fluid sleeve",
     borrowed: [{ from: "photo1", take: "one bare shoulder", into: "bodice" }, { from: "photo2", take: "volume at the elbow", into: "sleeve" }, { from: "words", take: "a wrap that opens", into: "skirt" }] },
   note: "One shoulder is bare and the other carries a single sculpted sleeve. The wrap skirt follows the same diagonal.",
+  asymmetric: true, // asked for with the photos ("one bare shoulder"): kept as designed; SZUGAR is symmetric by default
   pieces: [
     { kind: "bodice", cut: { body: { length: "crop", fit: "bodycon" }, asym: { side: "right", strapless: true } }, faces: F("black", "graphite") },
     { kind: "sleeve", cut: { sleeve: { sides: "left", profile: "sculpted", length: "wrist" } }, faces: F("silver", "black", "chrome"), drape: "fluid" },

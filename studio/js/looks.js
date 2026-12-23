@@ -202,7 +202,8 @@ export function checkSavedLook(x) {
   const design = { name: str(x.name, 24) || "Untitled", brief: { ...brief, concept: brief.concept || "", silhouette: brief.silhouette || "" }, note: str(x.note, 420), pieces: x.pieces.map(cleanPiece).filter(Boolean) };
   if (isObj(x.lookbook)) design.lookbook = x.lookbook;
   let v;
-  try { v = validateDesign("create", "new", JSON.stringify(design), {}); } catch { return null; }
+  // level false: a saved look keeps its cut as it was made, one-sided or not (symmetry applies to new designs)
+  try { v = validateDesign("create", "new", JSON.stringify(design), { level: false }); } catch { return null; }
   if (!v.ok) return null;
   return makeLook({
     id: typeof x.id === "string" && /^[\w-]{1,40}$/.test(x.id) ? x.id : undefined,
@@ -221,7 +222,7 @@ export function checkSavedOptions(x) {
   }));
   for (const L of looks) { if (!L.brief.concept) delete L.brief; if (!L.direction) delete L.direction; if (!L.note) delete L.note; }
   let v;
-  try { v = validateDesign("options", "new", JSON.stringify({ name: "Options", brief: { concept: "", silhouette: "" }, note: "", looks }), {}); } catch { return null; }
+  try { v = validateDesign("options", "new", JSON.stringify({ name: "Options", brief: { concept: "", silhouette: "" }, note: "", looks }), { level: false }); } catch { return null; }
   if (!v.ok) return null;
   return makeOptionsSet(v.looks, typeof x.setId === "string" && /^[\w-]{1,40}$/.test(x.setId) ? x.setId : undefined);
 }

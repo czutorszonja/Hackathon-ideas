@@ -40,40 +40,37 @@ export const tops2 = {
       plainly(k, [0, 100], () => binding(k, 0.35, 0.16, 0.42));
     },
   },
-  // Icebreak top: one wide collar folded over the shoulder like a sheet of ice
+  // Icebreak top: a level band across the chest and a collar folded down over both shoulders like sheets of ice
   icebreak: {
     cloth: "satin", finish: { wrinkle: 0.4, rough: 0.36 }, fine: false,
-    shape: [folds([[[9, 131], [-8, 112], 0.55, 1.5], [[4, 126], [-9.5, 118], 0.35, 1.2]]), hem({ drop: 3, out: 0.5 })],
+    shape: [folds([[[0, 127], [-9, 112], 0.45, 1.4], [[0, 127], [9, 112], 0.45, 1.4]]), hem({ drop: 3, out: 0.5 })],
     art: { half: 17, front(g) { for (const s of [1, -1]) cut(g, SEAM.dart.map(([x, y]) => [s * x, y])); }, back(g) { for (const s of [1, -1]) cut(g, SEAM.back.map(([x, y]) => [s * x, y])); } },
     build(k) {
       caps(k, { t: -4.6 }); rim(k, 0.16);
-      // the band across the chest
-      loft(k, [
-        [[-14.4, 137.6, 0.1], [-9.4, 139.9, 0.5], [-3, 140.4, 0.9], [2.6, 142.2, 1], [7, 145, 0.2]],
-        [[-14.7, 134, 0.6], [-9.2, 136.8, 1], [-2.6, 138.6, 1.3], [3, 140.6, 0.9], [8.2, 142.6, 0.2]],
-        [[-14.9, 129.6, 0.6], [-9, 132.6, 0.9], [-1.6, 136, 1.1], [4.6, 138, 0.7], [10, 139.4, 0.2]],
-        [[-14.8, 125.4, 0.1], [-9, 128.6, 0.45], [-1, 132.8, 0.6], [6, 135.6, 0.3], [11.4, 136.8, 0.05]],
-      ], { nu: 44, nv: 20, edge: 0.35, body: true });
-      // the part that is folded down, up to its point over the shoulder
-      loft(k, [
-        [[12.8, 152.4, 0, 2.2], [8.8, 147, 1.5, 5.6], [3, 141.6, 1.9], [-4.6, 136, 1.4], [-14.8, 127, 0.4]],
-        [[13, 152, 0, 2.3], [11.4, 145.6, 2, 6.2], [5.6, 139.6, 2.1], [-3.6, 133.8, 1.4], [-14.9, 126, 0.4]],
-        [[13.2, 151.4, 0, 2.3], [13.6, 144.4, 1.6, 6.4], [9.4, 137.8, 1.5], [-1.6, 132.2, 1.1], [-15, 125, 0.3]],
-        [[13.3, 150.8, 0, 2.1], [14.3, 141.2, 0.8, 7.4], [12.2, 136.9, 1], [0, 131.8, 0.55], [-15, 124.5, 0.2]],
-      ], { nu: 52, nv: 18, edge: 0.32, body: true });
+      // the band across the chest: level, lifting a little at the centre
+      const band = (y, l) => [[-14.6, y, 0.1], [-9.2, y + 1.4, 0.6 * l], [-3, y + 2.2, l], [3, y + 2.2, l], [9.2, y + 1.4, 0.6 * l], [14.6, y, 0.1]];
+      loft(k, [band(137.6, 0.9), band(134, 1.3), band(129.6, 1.1), band(125.4, 0.6)], { nu: 44, nv: 20, edge: 0.35, body: true });
+      // the collar, folded down from its point over each shoulder to meet at the centre front
+      const fold = [
+        [[12.8, 152.4, 0, 2.2], [8.8, 147, 1.5, 5.6], [3, 141.6, 1.9], [0.4, 138.4, 1.4]],
+        [[13, 152, 0, 2.3], [11.4, 145.6, 2, 6.2], [5.6, 139.6, 2.1], [0.4, 136.2, 1.4]],
+        [[13.2, 151.4, 0, 2.3], [13.6, 144.4, 1.6, 6.4], [9.4, 137.8, 1.5], [0.4, 134, 1.1]],
+        [[13.3, 150.8, 0, 2.1], [14.3, 141.2, 0.8, 7.4], [12.2, 136.9, 1], [0.4, 132.4, 0.55]],
+      ];
+      for (const s of [1, -1]) loft(k, fold.map((r) => r.map(([x, y, l, z]) => (z === undefined ? [s * x, y, l] : [s * x, y, l, z]))), { nu: 52, nv: 18, edge: 0.32, body: true });
     },
   },
-  // Hibiscus blouse: cream hibiscus and palm leaves, wrapped and tied at the waist
+  // Hibiscus blouse: cream hibiscus and palm leaves, an overlay folded in from each side and tied in a knot at the centre of the waist
   hibiscus: {
     fine: false, shape: [nip({ from: 122, to: 106.2, k: 0.95 }), hem({ drop: 4, out: 0.8 })], grain: { straight: SPIN },
     print: { size: [(PI * 2 * SPIN) / 2, 32], px: 32, draw: hibiscusPrint },
     build(k) {
       caps(k, { t: -6.2, shift: (s) => (s < 0 ? [14.5, 9.5] : [0, 0]) }); rim(k, 0.15, [6.3, 123.6]);
       const onSheet = (p) => [atan2(p[0], p[2] + 0.8) * SPIN, p[1]];
-      const row = (y0, y1, a) => [[-0.93 * (figure(y0, PI / 2) + 0.5), y0, 0.05], [-8, lerp(y0, y1, 0.22) + a * 0.6, 0.35], [-1, lerp(y0, y1, 0.5) + a, 0.6], [5, lerp(y0, y1, 0.82) + a * 0.4, 0.8], [8.6, y1, 1]];
-      loft(k, [row(125.6, 114.8, 1.3), row(120, 114.2, 0.4), row(114.5, 113.6, -0.2), row(109, 113, -0.7), row(103.6, 112.4, -0.6)], { nu: 48, nv: 54, edge: 0.25, uv: onSheet, ripple: (u, v) => 0.36 * sin(v * PI * 10 + 1.5 * u + 0.8 * sin(v * 9)) * ease(u * 1.1) * (1 - 0.45 * ease((u - 0.75) * 4)) });
-      loft(k, [[[8.4, 114.6, 0.9], [11, 114.4, 0.5], [12.6, 113.6, 0.35]], [[8.4, 113.4, 1], [11, 112.8, 0.55], [12.4, 112, 0.4]], [[8.4, 112.4, 0.9], [11, 111, 0.5], [12.2, 110.2, 0.35]]], { nu: 10, nv: 18, edge: 0.2, uv: onSheet, ripple: (u, v) => 0.2 * sin(v * PI * 6) });
-      knot(k, 8.6, 113.6);
+      const row = (y0, y1, a) => [[-0.93 * (figure(y0, PI / 2) + 0.5), y0, 0.05], [-8, lerp(y0, y1, 0.22) + a * 0.6, 0.35], [-4.6, lerp(y0, y1, 0.5) + a, 0.6], [-2, lerp(y0, y1, 0.82) + a * 0.4, 0.8], [-0.4, y1, 1]];
+      const rows = [row(125.6, 114.8, 1.3), row(120, 114.2, 0.4), row(114.5, 113.6, -0.2), row(109, 113, -0.7), row(103.6, 112.4, -0.6)];
+      for (const s of [1, -1]) loft(k, rows.map((r) => r.map(([x, y, l]) => [s * x, y, l])), { nu: 48, nv: 54, edge: 0.25, uv: onSheet, ripple: (u, v) => 0.36 * sin(v * PI * 10 + 1.5 * u + 0.8 * sin(v * 9)) * ease(u * 1.1) * (1 - 0.45 * ease((u - 0.75) * 4)) });
+      knot(k, 0, 113.6);
     },
   },
   // Slipstream top: black jersey, red racing insets, a front zip

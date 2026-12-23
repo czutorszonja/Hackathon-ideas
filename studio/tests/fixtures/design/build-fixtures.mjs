@@ -9,7 +9,7 @@
 import { writeFileSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import path from 'node:path';
-import { READY, VOCAB, KINDS, resolveCut, design3d, validateDesign } from '../../../js/design-spec.js';
+import { READY, VOCAB, KINDS, resolveCut, design3d, validateDesign, symmetricCut } from '../../../js/design-spec.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 
@@ -105,10 +105,15 @@ export function buildFixtures() {
         const pieces = [];
         if (COMPANION[kind]) pieces.push({ kind: COMPANION[kind], faces: FACES });
         pieces.push({ kind, cut, faces: FACES });
+        // the fixtures cover every vocabulary value, the one-sided ones included (saved and third-party
+        // looks may carry them, and a visitor may ask for one by name): those are deliberate, so they
+        // carry design.asymmetric and the validator keeps them, as it would for the visitor
+        const oneSided = symmetricCut(kind, cut).levelled.length > 0;
         const design = {
           name: `Fixture ${kind}`.slice(0, 24),
           brief: { concept: `Fixture for ${kind} ${field} ${value}.`, silhouette: 'A test outline for the design spec contract.' },
           note: 'Fixture design. It sets one vocabulary value so the drafters and the renderer can be tested against it.',
+          ...(oneSided ? { asymmetric: true } : {}),
           pieces,
         };
         const v = validateDesign('create', 'new', JSON.stringify(design), {});

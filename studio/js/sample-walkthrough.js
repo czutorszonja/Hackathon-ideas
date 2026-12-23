@@ -39,7 +39,8 @@
 //   sampleFor(page) -> the one walkthrough for that page (created once with the site's actions), so the
 //     brief box and the Ask chat (ask-panel.js, with no AI key) share its history: "undo" takes back the
 //     last request wherever it was typed
-import { MINI_SLEEVE_ID, miniSleeves, requestedPalette } from "./fitting-set.js";
+import { MINI_SLEEVE_ID, miniSleeves } from "./fitting-set.js";
+import { requestedPalette } from "./stylist.js";
 import { SAMPLE } from "./copy.js";
 import { COLOUR_IDS } from "./design-spec.js";
 import { SiteActions } from "../site-actions.js";

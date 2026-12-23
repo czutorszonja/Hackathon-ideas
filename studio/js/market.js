@@ -1,10 +1,13 @@
 // One marketplace inside Studio. The same cuts are used by the catalogue, Ask and the stage.
 import { catalogue, choices, compatibility, fabrics, familyOf, forgetMatches, inStyle, joinText,
-  kindNames, listingKey, listings, lookup, makerGroups, matchBrief, matchingCloth, moduleId, royalty, styles,
-  suggestedCloth, tryPiece, zipOn } from "./collective.js";
+  kindNames, listingKey, listings, lookup, makerGroups, matchBrief, matchingCloth, moduleId, replacedBy, royalty, styles,
+  suggestion, suggestedCloth, tryPiece, zipOn } from "./collective.js";
 import { zipSketch } from "./zip-sketch.js";
 import { drawSamples, linkFittingColours } from "./colour-picker.js";
-import { wornCloth } from "./swatches.js";
+import { asFace, wornCloth } from "./swatches.js";
+import { fabricWhy } from "./stylist.js";
+import { baseOf } from "./assembly.js";
+import { StudioPage } from "./app.js";
 
 const $ = id => document.getElementById(id);
 const node = (tag, cls, text) => {
@@ -24,6 +27,13 @@ async function studio() {
     view.openFirst();
     linkFittingColours(App.page);
     App.page.onChange(() => markWorn(App.page));
+    // the 3D stage draws the personalised previews, so it starts here too (it would otherwise wait
+    // for the studio to scroll into view)
+    if (!App.page.previewController && typeof view.startPreview === "function") {
+      view.startPreview();
+      try { await view.previewLoading; await App.page.previewController?.whenReady?.(); } catch { /* the photographs stay */ }
+      if (location.hash==="#market") refresh();
+    }
     return App.page;
   });
   return model;
@@ -38,7 +48,130 @@ function persist(key, rows) {
   try { localStorage.setItem(key,JSON.stringify(rows)); return true; }
   catch { return false; }
 }
+// Personalised previews: a design in another cloth than its maker's is drawn in that cloth on the
+// Studio's own figure, off the stage (preview3d renderLookShots, the same garment rendering as the
+// photographs), one at a time, cached per design and cloth. Never a flat colour filter, never a change to
+// the listing's own photograph. Where the 3D stage cannot draw, the maker's photograph stays.
+const previews = new Map();
+const queue = [];
+let drawing = false;
+const SHOT = { yawDeg: 22, framing: { preset: "full" }, light: "studio", motion: "still", phase: 0 };
+function canPreview() {
+  const ctl = stage?.previewController;
+  return !!ctl && ctl.isWebGLAvailable !== false && typeof ctl.renderLookShots === "function";
+}
+// With nothing on the figure, a design is drawn as the photographs are: with the studio's sample pieces
+// around it in plain grey (scripts/collective-photos/shoot.cjs), never alone on a bare torso.
+const GREY = { side1: { fabric: "ponte-roma", colour: "grey-marl" }, side2: { fabric: "ponte-roma", colour: "grey-marl" } };
+let plainSample = null;
+function sampleAround(item) {
+  if (!plainSample) {
+    const ghost = new StudioPage();
+    if (!ghost.loadSample("capsule", { fitting: true }).ok) return [];
+    for (let i = 0; i < ghost.modules.length; i++) ghost.setCloth(i, GREY);
+    plainSample = ghost;
+  }
+  const replaced = replacedBy(plainSample, item);
+  return plainSample.modules.filter(x=>!replaced.includes(x.uid));
+}
+// the frame each kind of garment is photographed in (scripts/collective-photos/sheets.py box), on a 720 × 1200 shot
+function frameOf(item) {
+  const kind = item.parts[0].kind;
+  if (kind === "bodice") return [170, 205, 550, 585];
+  if (kind === "sleeve") return [30, 190, 690, 850];
+  const length = item.parts.map(p=>p.cut?.skirt?.length || p.cut?.leg?.length).find(Boolean) || "";
+  if (!length) return [150, 440, 570, 860];
+  return length === "knee" ? [110, 440, 610, 940] : [20, 440, 700, 1120];
+}
+const PREVIEW_W = 720, PREVIEW_H = 1200, TILE = 480;
+function cropped(url, item) {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const [x0, y0, x1, y1] = frameOf(item);
+        const canvas = node("canvas");
+        canvas.width = TILE; canvas.height = TILE;
+        canvas.getContext("2d").drawImage(img, x0, y0, x1 - x0, y1 - y0, 0, 0, TILE, TILE);
+        resolve(canvas.toDataURL("image/webp", 0.86));
+      } catch { resolve(url); }
+    };
+    img.onerror = () => resolve(url);
+    img.src = url;
+  });
+}
+// the design's pieces in the cloth, on what the figure keeps (try-on would give the same look)
+function previewDrafts(item, key) {
+  const f = fabrics.find(x=>x.key===key);
+  if (!f) return [];
+  const replaced = replacedBy(stage, item);
+  const kept = stage.modules.length ? stage.modules.filter(x=>!replaced.includes(x.uid)) : sampleAround(item);
+  const parts = [];
+  const kind = item.parts[0].kind;
+  // a lone part needs what it attaches to, as try-on would bring it: the shelf's base (the sample tee
+  // under sleeves, the mini under a panel), or the Atlas shorts under a leg
+  const need = item.parts.length===1 ? baseOf(kind) : null;
+  if (need && !kept.some(x=>x.kind===need)) {
+    const shelf = stage.modules.length && typeof stage.baseFor==="function" ? stage.baseFor(kind) : null;
+    const atlas = !shelf && kind==="trouser-leg" ? lookup("atlas") : null;
+    if (shelf) kept.push(shelf);
+    else if (atlas) parts.push(...atlas.parts.map((p,i)=>[atlas,p,i]));
+  }
+  parts.push(...item.parts.map((p,i)=>[item,p,i]));
+  const made = parts.map(([it,p,i]) => {
+    const outward = p.faceOut==="side2" ? "side2" : "side1";
+    const faces = {...(p.faces || {side2:{colour:"black"}})};
+    faces[outward] = asFace(f);
+    // the uid names the design, as try-on does ("mk-<design>-<part>"): the decoration (decor.js recipeFor)
+    // and the cloth rendering hang on it, so the preview is the garment the figure would wear
+    return stage.checkSavedModule({kind:p.kind, cut:p.cut || {}, drape:p.drape, faces, faceOut:outward, name:it.name,
+      uid:"mk-"+it.id+"-"+i, pieceId:"mk-"+it.id+"-"+i, look:stage.lookId, origin:"studio", reversible:p.reversible});
+  });
+  if (made.some(x=>!x || !x.faces)) return [];
+  // the page's own draft builder: uids, faces and face out as the stage gets them
+  return stage.previewDrafts([...kept, ...made]);
+}
+function showPreview(box, url) {
+  const img = node("img");
+  img.alt = "";
+  img.src = url;
+  const tag = node("span");
+  tag.className = "mk-tag";
+  tag.textContent = box.closest("#mk-picture") ? "Styled for you" : "Styled";
+  box.replaceChildren(img, tag);
+  box.classList.add("is-styled");
+}
+function drawPreview(box, item, key) {
+  const k = item.id+"|"+key;
+  if (previews.get(k)) { showPreview(box, previews.get(k)); return; }
+  if (previews.has(k)) return;
+  queue.push({box,item,key,k});
+  if (drawing) return;
+  drawing = true;
+  const step = () => {
+    const job = queue.shift();
+    if (!job) { drawing = false; return; }
+    const done = () => {
+      for (const j of [job, ...queue.filter(x=>x.k===job.k)]) if (previews.get(j.k) && j.box.isConnected) showPreview(j.box, previews.get(j.k));
+      for (let i=queue.length-1; i>=0; i--) if (queue[i].k===job.k) queue.splice(i,1);
+      setTimeout(step, 30);
+    };
+    if (previews.has(job.k)) { done(); return; }
+    let url = null;
+    try {
+      if (canPreview()) {
+        const drafts = previewDrafts(job.item, job.key);
+        const out = drafts.length ? stage.previewController.renderLookShots(drafts, [SHOT], {w:PREVIEW_W, h:PREVIEW_H, type:"image/webp", keepUids:true}) : [];
+        url = (Array.isArray(out) && out[0]) || null;
+      }
+    } catch (err) { console.error(err); }
+    if (!url) { previews.set(job.k, null); done(); return; }
+    cropped(url, job.item).then((tile) => { previews.set(job.k, tile); done(); });
+  };
+  setTimeout(step, 0);
+}
 // The picture is the garment itself, photographed on the Studio's figure with its maker's finish (js/decor.js).
+// In another cloth than the maker's, the same garment is drawn in that cloth (drawPreview).
 function picture(item,choice=item.fabric) {
   const box = node("span","mk-image");
   if (item.set) {
@@ -54,6 +187,7 @@ function picture(item,choice=item.fabric) {
     box.dataset.sheet = item.sheet || "editions";
     box.style.backgroundSize = cols*100+"% "+cols*100+"%";
     box.style.backgroundPosition = (item.image%cols)*step+"% "+Math.floor(item.image/cols)*step+"%";
+    if (choice && choice!==item.fabric && stage) drawPreview(box,item,choice);
   }
   box.setAttribute("aria-hidden","true");
   return box;
@@ -84,7 +218,9 @@ function refresh() {
     .filter(i=>inStyle(i,$("mk-style").value))
     .filter(i=>slot==="all" || slot===familyOf(i));
   const {ranked,note,zip} = matchBrief($("mk-query").value, items);
-  if (zip && !stage) studio().then(page=>{stage=page;refresh();});
+  const picks = new Map(ranked.map(({item})=>[item.id, suggestion(item,$("mk-query").value,stage)]));
+  // a zip-on part is sketched on the figure's base; a design shown in other colours is drawn on the figure
+  if ((zip || [...picks.values()].some(p=>p.by!=="maker")) && !stage) studio().then(page=>{stage=page;refresh();});
   // Keep the visitor’s own uploads first and open with the new edition.
   if (!$("mk-query").value.trim()) {
     const order = item=>item.photo ? 0 : item.sheet ? 1 : 2;
@@ -94,22 +230,27 @@ function refresh() {
   const tip = !zip || !ranked.length ? "" : zip==="skirt-length" ?
     "Keep your mini. Match its colour or pick a new shade for the panel." :
     "Keep your shorts. Match their colour or pick a new shade for the legs.";
-  $("mk-note").textContent = [tip,note].filter(Boolean).join(" ");
-  $("mk-note").hidden = !note && !tip;
+  // what The Remnant Room has not got, said once
+  const honest = [...new Set([...picks.values()].map(p=>p.note).filter(Boolean))].join(" ");
+  $("mk-note").textContent = [tip,note,honest].filter(Boolean).join(" ");
+  $("mk-note").hidden = !note && !tip && !honest;
   $("mk-empty").hidden = ranked.length>0;
   const cards = ranked.map(({item,hits})=>{
     const card=node("button","mk-card");
     card.type="button";
     const head=node("span","mk-photo");
-    const choice=suggestedCloth(item,$("mk-query").value,stage);
+    const pick=picks.get(item.id);
+    const choice=pick.key;
     head.append(picture(item,choice),node("span","mk-ticket",item.maker));
     const name=node("span","mk-name");
     name.append(node("strong",null,item.name),node("span",null,"£"+item.price));
     const tags=item.tags.split(/[ ,]+/).filter(Boolean).slice(0,3);
     const cloth=fabrics.find(f=>f.key===choice);
     const detail=node("span","mk-desc",item.set ? joinText(item) : item.description);
-    card.append(head,name,node("span","mk-attr",item.group+" · "+(cloth ? (choice===item.fabric?"":"Try ")+cloth.name : kindNames[partOf(item)])),
-      detail,node("span","mk-tags",item.set ? "From "+item.set.name : item.parts.length>1 ? joinText(item) : (hits.length ? hits.slice(0,4) : tags).join("  /  ")));
+    card.append(head,name,node("span","mk-attr",item.group+" · "+(cloth ? (choice===item.fabric?"":"Styled: ")+cloth.name : kindNames[partOf(item)])));
+    // why the stylist shows it so, and what the shop has not got
+    if (cloth && choice!==item.fabric) card.append(node("span","mk-why",[pick.why ? pick.why[0].toUpperCase()+pick.why.slice(1)+"." : "", pick.note || ""].filter(Boolean).join(" ")));
+    card.append(detail,node("span","mk-tags",item.set ? "From "+item.set.name : item.parts.length>1 ? joinText(item) : (hits.length ? hits.slice(0,4) : tags).join("  /  ")));
     card.addEventListener("click",()=>openPiece(item));
     return card;
   });
@@ -128,10 +269,26 @@ function propose(brief) {
   setSlot("all");
 }
 
-let picked=false;
+let picked=false, styled=null; // the stylist's pick for the open design, given the figure
+function setMode(which) {
+  $("mk-original").setAttribute("aria-pressed",String(which==="original"));
+  $("mk-styled").setAttribute("aria-pressed",String(which==="styled"));
+}
+// what the open design is shown in, and why: the maker's own, the stylist's reasons, or the visitor's choice
+function explain() {
+  const key=$("mk-fabric").value, f=fabrics.find(x=>x.key===key);
+  if (!f) { $("mk-why").textContent=""; return; }
+  const own=key===selected.fabric;
+  const mine=styled && styled.key===key && styled.by!=="maker";
+  const lead=own ? "As "+selected.maker+" made it: "+f.name+"." : mine ? f.name+": "+styled.why+"." : "Your choice: "+f.name+". The maker made it in "+(fabrics.find(x=>x.key===selected.fabric)?.name.toLowerCase() || "its own cloth")+".";
+  const honest=styled && styled.key===key && styled.note ? " "+styled.note : "";
+  const stock=!own && f.stock<=0 ? " On request at The Remnant Room (none listed)." : "";
+  $("mk-why").textContent=lead+honest+stock+" "+fabricWhy(selected,key);
+  setMode(own && !picked ? "original" : "styled");
+}
 function swatch() {
   const f=fabrics.find(f=>f.key===$("mk-fabric").value);
-  if (selected.set) $("mk-picture").replaceChildren(picture(selected,f?.key));
+  if (selected.set || !selected.photo) $("mk-picture").replaceChildren(picture(selected,f?.key));
   $("mk-swatch").style.background=f?.hex || "transparent";
   drawSamples($("mk-swatches"),partOf(selected),f?.key,selected.fabric,stage,key=>{
     $("mk-fabric").value=key;
@@ -139,6 +296,25 @@ function swatch() {
     swatch();
   });
   $("mk-stock").textContent=f ? "£"+f.price+"/m · "+f.width+" cm wide · "+(f.stock>0?f.stock+" m listed":"On request")+". Check the fitted pattern for the amount needed." : "Use the maker’s original colours.";
+  explain();
+  $("mk-request").hidden=true;
+}
+// The request summary: the design as the visitor has it, with the maker's pattern fee, the cloth and
+// its availability kept apart, and the demo said plainly. Nothing is ordered.
+function requestSummary() {
+  const f=fabrics.find(x=>x.key===$("mk-fabric").value);
+  const pattern=selected.set || selected;
+  const own=!f || f.key===selected.fabric;
+  const made=fabrics.find(x=>x.key===selected.fabric);
+  const box=$("mk-request");
+  box.replaceChildren(node("h3",null,"Request summary · made to order"));
+  box.append(node("p",null,selected.name+" by "+selected.maker+(selected.set ? ", from "+selected.set.name : "")+". "+(own ? "The original version"+(made ? " in "+made.name.toLowerCase() : "")+"." : "Your version in "+f.name.toLowerCase()+(made ? "; the maker made it in "+made.name.toLowerCase() : "")+".")));
+  if (f) box.append(node("p",null,"Cloth: "+f.name+", £"+f.price+"/m, "+f.width+" cm wide, "+(f.stock>0 ? f.stock+" m listed at The Remnant Room" : "on request at The Remnant Room, none listed")+". The fitted pattern says how many metres."));
+  if (styled && f && styled.key===f.key && styled.note) box.append(node("p",null,styled.note));
+  if (f && !own) box.append(node("p",null,fabricWhy(selected,f.key)));
+  box.append(node("p",null,"Pattern licence: £"+pattern.price+", of which "+selected.maker+" receives "+money(Math.round(pattern.price*100*royalty))+". The cloth and the making are separate. The maker’s listing and pattern stay as they are; this version is cut from the same pattern, to your fit."));
+  box.append(node("p","mk-demo","Demo: this is a summary to take to the studio, not an order. Nothing is bought and no payment is taken."));
+  box.hidden=false;
 }
 function price() {
   const sold=sales().find(s=>s.id===(selected.set || selected).id);
@@ -160,7 +336,8 @@ async function openPiece(item,choice,manual=false) {
   picked=manual;
   stage=await studio();
   if (selected!==item) return;
-  choice ??= suggestedCloth(item,$("mk-query").value,stage);
+  styled=suggestion(item,$("mk-query").value,stage);
+  choice ??= styled.key;
   const set=item.set || item;
   const skirt=partOf(set)==="skirt-base";
   $("mk-scope").hidden=set.parts.length<2;
@@ -213,6 +390,23 @@ $("mk-whole").addEventListener("click",()=>{
   if (selected.set) openPiece(selected.set,picked ? $("mk-fabric").value : undefined,picked);
 });
 $("mk-fabric").addEventListener("change",()=>{picked=true;swatch();});
+$("mk-original").addEventListener("click",()=>{
+  if (!selected.fabric) return;
+  $("mk-fabric").value=selected.fabric;
+  picked=false;
+  swatch();
+});
+$("mk-styled").addEventListener("click",()=>{
+  if (!styled) return;
+  $("mk-fabric").value=styled.key;
+  picked=false;
+  swatch();
+  if (styled.key===selected.fabric) $("mk-msg").textContent="The stylist keeps the maker’s cloth here: "+styled.why+".";
+});
+$("mk-order").addEventListener("click",()=>{
+  requestSummary();
+  $("mk-request").scrollIntoView({block:"nearest",behavior:"smooth"});
+});
 $("mk-wear").addEventListener("click",()=>{
   const result=tryPiece(stage,selected.id,$("mk-fabric").value);
   if (!result.ok) { $("mk-msg").textContent=result.reason; return; }

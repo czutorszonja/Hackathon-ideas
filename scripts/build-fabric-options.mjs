@@ -8,8 +8,9 @@
 //
 // Each fabric keeps only what the Studio uses: its id and name, a finish (how the 3D stage shades
 // it: matte, sheen, velvet or denim), its price per metre and width (for the metres and price of a
-// face), and its colourways (id, name, hex, metres in stock and whether any is in stock; a colour
-// with none left can still be asked for, "on request"). It also carries the shop's cutting rule
+// face), how it behaves (fibre, drape, weight, stretch, what the shop says it is good for: the
+// stylist's fabric advice), and its colourways (id, name, hex, the shop's colour family, metres in
+// stock and whether any is in stock; a colour with none left can still be asked for, "on request"). It also carries the shop's cutting rule
 // (SHOP.cutting: the smallest cut and the cut step), so the Studio never asks for a cut the shop
 // refuses.
 import { readFileSync, writeFileSync } from "node:fs";
@@ -42,7 +43,12 @@ export function fabricOptions(fabrics) {
     finish: finishOf(f),
     pricePerMetre: f.pricePerMetre,
     widthCm: f.widthCm,
-    colours: f.colours.map((c) => ({ id: c.id, name: c.name, hex: c.hex.toLowerCase(), stockMetres: c.stockMetres, inStock: c.stockMetres > 0 })),
+    fibre: f.fibre,
+    drape: f.drape,
+    weightGsm: f.weightGsm,
+    stretch: !!f.stretch,
+    goodFor: [...(f.goodFor || [])],
+    colours: f.colours.map((c) => ({ id: c.id, name: c.name, hex: c.hex.toLowerCase(), family: c.family, stockMetres: c.stockMetres, inStock: c.stockMetres > 0 })),
   }));
 }
 
@@ -63,7 +69,9 @@ export function render(options, cutting) {
     "// The fabrics The Remnant Room stocks, for the Studio's cloth: any capsule piece can be made in any",
     "// of them, on either face. finish is how the stage shades it (matte | sheen | velvet | denim);",
     "// pricePerMetre is GBP; widthCm is the roll's width (a face in that fabric is laid at it); a colour",
-    "// with inStock false can still be asked for (on request).",
+    "// with inStock false can still be asked for (on request). fibre, drape (crisp | medium | fluid),",
+    "// weightGsm, stretch and goodFor are the shop's own words on how the cloth behaves, for the",
+    "// stylist's fabric advice (js/stylist.js); family is the shop's colour family of each colour.",
     "export const FABRIC_OPTIONS = Object.freeze([",
     ...lines,
     "]);",
