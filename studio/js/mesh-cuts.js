@@ -336,6 +336,18 @@ export function princessX(fit, y, front = true) {
 // weights?, vfield? }. Returns a part (or null when there is no cut edge).
 // ---------------------------------------------------------------------------
 
+const SLIVER_CM = 0.3;
+/** Each edge vertex's way into the cloth, evened with its neighbours along the edge (no single one turns the fold over). */
+function evenInward(inward, edges, passes = 3) {
+  for (let i = 0; i < passes; i++) {
+    const sum = new Map(); for (const [v, d] of inward) sum.set(v, d.slice());
+    for (const [a, b] of edges) {
+      const A = inward.get(a); const B = inward.get(b); const p = sum.get(a); const q = sum.get(b);
+      for (let o = 0; o < 3; o++) { p[o] += 0.5 * B[o]; q[o] += 0.5 * A[o]; }
+    }
+    for (const [v, d] of sum) inward.set(v, d);
+  }
+}
 const ROLL_FLAT = 0.2; // a rolled edge's height over the cloth, as a share of its width
 export function edgeStrip(part, { width = 0.3, lift = 0.2, lip = 0.3, keep = null, outer = false, roll = 0, flush = null } = {}) {
   if (!part || !part.cut || !part.indices || !part.indices.length) return null;
@@ -366,13 +378,16 @@ export function edgeStrip(part, { width = 0.3, lift = 0.2, lip = 0.3, keep = nul
       ix /= il; iy /= il; iz /= il;
       for (const v of [a, b]) {
         const w = inward.get(v) || [0, 0, 0];
-        w[0] += ix * el; w[1] += iy * el; w[2] += iz * el;
+        // (by the triangle's size: a sliver at the edge, which smoothing the edge can turn over, hardly counts)
+        const k = el * Math.min(il, SLIVER_CM);
+        w[0] += ix * k; w[1] += iy * k; w[2] += iz * k;
         inward.set(v, w);
       }
       edges.push([a, b]);
     }
   }
   if (!edges.length) return null;
+  evenInward(inward, edges);
   const pos = []; const nrm = []; const uv = []; const wt = []; const idx = [];
   const map = new Map();
   const W = part.weights || null;
