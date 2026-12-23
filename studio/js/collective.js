@@ -204,7 +204,9 @@ export function matchBrief(text, items = catalogue()) {
     const turns = {};
     for (const r of ranked) { const k=r.score+"/"+r.exact+"/"+familyOf(r.item); r.turn = turns[k] = (turns[k] || 0)+1; }
   }
-  ranked.sort((a,b)=>(price.cheapest ? a.item.price-b.item.price : price.dearest ? b.item.price-a.item.price : 0) || b.score-a.score || b.exact-a.exact || b.tinted-a.tinted || (a.turn || 0)-(b.turn || 0));
+  // "trousers": a pair of shorts on its own comes after the pieces with legs, among equals
+  const legless = r => types.length && !shorts && r.item.parts.length===1 && r.item.parts[0].kind==="shorts-base" ? 1 : 0;
+  ranked.sort((a,b)=>(price.cheapest ? a.item.price-b.item.price : price.dearest ? b.item.price-a.item.price : 0) || b.score-a.score || b.exact-a.exact || legless(a)-legless(b) || b.tinted-a.tinted || (a.turn || 0)-(b.turn || 0));
   const notes = [];
   if (near.length>elsewhere.length && ranked.length) notes.push("No design is tagged “"+near.filter(w=>!known.has(w)).map(saidAs).join(" ")+"”, so these are the closest in style.");
   if (apart.length && ranked.length) notes.push("Nothing “"+apart.map(saidAs).join(" ")+"” fits the rest of that, so these are the closest.");
@@ -303,6 +305,11 @@ export function tryPiece(page,ref,key) {
   const item = lookup(id);
   const fail = reason => ({ok:false, reason, field:"piece"});
   if (!item) return fail("Find a piece in the collective first.");
+  // An atelier leg brings the atelier's shorts when no shorts are worn (a skirt comes off for them);
+  // every shorts base shares the ring, so shorts already worn keep their place.
+  const need = item.own && item.parts.length===1 ? baseOf(item.parts[0].kind) : null;
+  const brought = need && !page.modules.some(m=>m.kind===need) ? pieces.find(p=>p.own && p.parts.length===1 && p.parts[0].kind===need) : null;
+  if (brought) { const r = tryPiece(page,brought.id); if (!r.ok) return r; }
   const compatible = compatibility(page,item);
   if (!compatible.ok) return fail(compatible.reason);
   // The wearer may have reversed or recoloured the base since the search.
@@ -331,7 +338,8 @@ export function tryPiece(page,ref,key) {
   const result = page.commitAssembly(off.length?"swap":"attach",{modules,available},{uid:next[0].uid});
   if (!result.ok) return fail(result.reason);
   const base = page.modules.find(m=>m.kind===baseOf(kind));
-  const keptBase = first ? " I put the "+baseName(page,first)+" on first, so it has something to zip to." :
+  const keptBase = brought ? " I put the "+brought.name+" on first, so it has something to zip to." :
+    first ? " I put the "+baseName(page,first)+" on first, so it has something to zip to." :
     base && kind!=="sleeve" ? " I kept your "+baseName(page,base)+" in place." : "";
   return {ok:true, message:"I fitted "+item.name+" by "+item.maker+(fabric?" in "+fabric.name:"")+"."+keptBase,
     changed:next.map(m=>m.uid), kind:"styling"};

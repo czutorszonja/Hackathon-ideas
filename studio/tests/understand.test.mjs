@@ -117,7 +117,7 @@ test("every colour, size, shape and design here can be asked for in plain words"
     assert.equal(String(s.ref || s.design).replace(/-zip$/, ""), p.id, t);
   }
   const SHAPES = { "balloon sleeves": "souffle", "trumpet sleeves": "sarabande", "wide sleeves": "aria", "maxi skirt": "opera", "circle skirt": "amarena", "pleated skirt": "riot", "tiered skirt": "curtain", tutu: "curtain", "skater skirt": "amarena",
-    flares: "jukebox", culottes: "folio", "cropped trousers": "folio", "palazzo trousers": "ray", "cargo trousers": "yard", "boat neck top": "leaf", turtleneck: "axis", corset: "vow", "halter top": "noir", "crop top": "daisy", "loose top": "beacon" };
+    flares: "jukebox", culottes: "folio", "cropped trousers": "orb", "palazzo trousers": "ray", "cargo trousers": "yard", "boat neck top": "leaf", turtleneck: "axis", corset: "vow", "halter top": "noir", "crop top": "daisy", "loose top": "beacon" };
   // the shape counts before the colour: every design can be made in every cloth
   for (const [shape, id] of Object.entries(SHAPES)) {
     const s = read(`show me ${shape}`)[0];

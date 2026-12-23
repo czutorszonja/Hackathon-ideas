@@ -29,6 +29,9 @@ const TALKS = {
     ["black trousers with a white top and long sleeves", null, /Crew top=cotton-poplin\/white \+ Shorts=wool-crepe\/ink .*Long sleeves=cotton-poplin\/white/],
     ["make the top green but not velvet", null, /Crew top=(?!cotton-velvet)/],
     ["make the top red >> wait no black", null, /Crew top=[a-z-]+\/(ink|black)/],
+    // a marketplace piece in that place keeps its place and takes the colour; the atelier's legs bring the Atlas shorts
+    ["atlas shorts >> meridian legs >> make the shorts camel", /^Atlas shorts are now in camel wool crepe\./, /Atlas shorts=wool-crepe\/camel \+ Meridian legs=wool-crepe\/ink$/],
+    ["try the tide legs", /I put the Atlas shorts on first/, /Atlas shorts=wool-crepe\/ink \+ Tide legs=silk-crepe-de-chine\/ivory$/],
     ["coquette outfit >> less pink", /no pink/, /^(?!.*(rose|blush|pink))/],
     ["do you have cupro lining?", /^(?!Yes:\.)/],
     ["what weight is the wool crepe", /^Wool crepe is 240 g\/m², a medium cloth\./, PLAIN],

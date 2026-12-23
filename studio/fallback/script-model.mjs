@@ -522,6 +522,13 @@ function* front(steps, talk, text, buttons = false) {
       return `${s.chose && r.ok ? "I can’t judge which is prettiest, so I tried the first. " : ""}${c && c.note && r.ok ? `${c.note} ` : ""}${r.said}`;
     },
     * wear(s) {
+      // "make the shorts camel" over the Atlas shorts: a marketplace piece in that place keeps its place and takes the colour
+      const place = s.cloths && { "n-shorts": ["shorts-base"], "n-trouser": ["shorts-base", "trouser-leg"], "n-wide": ["shorts-base", "trouser-leg"], "n-mini": ["skirt-base"], "n-midi": ["skirt-base", "skirt-length"], "n-knee": ["skirt-base", "skirt-length"] }[s.piece];
+      if (place) {
+        yield* read();
+        const there = modules().filter((m) => place.includes(m.kind));
+        if (there.some((m) => m.kind === place[0] && /^mk-/.test(m.uid))) return (yield* recolour(there, inCloth(s.cloths), null, askedOf(s.cloths))).said;
+      }
       const r = yield* wear(s.piece, !s.cloths);
       if (r.ok && s.lead) return / already on\.$/.test(r.said) ? (s.none ? `The figure has no ${s.none} on.` : "The figure has trousers on already.") : `${s.lead} ${r.said}`;
       if (!r.ok || !s.cloths) return r.said;

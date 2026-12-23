@@ -38,19 +38,19 @@ test("a style brief can cross labels, match a single garment type and flag unava
   assert.deepEqual(find("Purple Gothic, modern metallic").slice(0,2), ["vesper","axis"]);
   assert.equal(find("1800s cosplay with silk bell sleeves")[0], "aria");
   assert.equal(find("Baroque dress")[0], "opera");
-  assert.deepEqual(find("wide trousers"), ["halo","folio","gantry","ray","orchard"]);
+  assert.deepEqual(find("wide trousers"), ["halo","tide","folio","gantry","ray","orchard"]);
   assert.deepEqual(find("Nocturne Lane"), ["vesper","aria"]);
   assert.deepEqual(find("unobtainium"), []);
   assert.match(matchBrief("silver fringe").note, /no metallic cloth.*separate trim/);
 });
 
-test("all 50 additions carry a unique cut and an individual photograph on a local plate", () => {
+test("all 54 additions carry a unique cut and an individual photograph on a local plate", () => {
   const tiles = new Set(), cuts = new Set();
   const added = pieces.filter(item=>item.sheet);
-  assert.equal(added.length,50);
+  assert.equal(added.length,54);
   assert.equal(new Set(pieces.map(p=>p.id)).size,pieces.length);
   assert.equal(new Set(pieces.map(p=>p.name)).size,pieces.length);
-  for (const [group, designs, makers] of [["Independent",26,16],["Partner designer",24,10]]) {
+  for (const [group, designs, makers] of [["Independent",26,16],["Partner designer",24,10],["In-house",4,1]]) {
     const all=added.filter(p=>p.group===group);
     assert.equal(all.length,designs);
     assert.equal(new Set(all.map(p=>p.maker)).size,makers);
@@ -83,10 +83,10 @@ test("style, creator, maker type and garment type survive the trip from Marketpl
   assert.deepEqual(find("shirts by Gridline"),["apex","slipstream"]);
   assert.deepEqual(find("by Flora Beke"),["meadow","clover"]);
   assert.deepEqual(find("Punk style · skirts"),["riot","checkmate"]);
-  assert.deepEqual(find("shorts"),["orchard"]);
+  assert.deepEqual(find("shorts"),["atlas","orchard"]);
   const upload = {id:"own-test",name:"Picnic",maker:"Jade",tags:"cotton",parts:[{kind:"shorts-base"}]};
-  assert.deepEqual(matchBrief("shorts",[upload,...pieces]).ranked.map(r=>r.item.id),["own-test","orchard"]);
-  assert.deepEqual(find("In-house"),["noir","leaf"]);
+  assert.deepEqual(matchBrief("shorts",[upload,...pieces]).ranked.map(r=>r.item.id),["own-test","atlas","orchard"]);
+  assert.deepEqual(find("In-house"),["noir","atlas","leaf","meridian","tide","orb"]);
   assert.equal(find("silver technical sleeves")[0],"glacier");
   assert.equal(find("red motorsport top")[0],"apex");
 });
@@ -227,10 +227,11 @@ test("a panel matches the mini at fitting time even if it changed after the sear
 
 test("there is one listing per pattern, also when a set is tried one part at a time", () => {
   const page=sample();
-  for (const brief of ["Skirt panels","Zip-on legs"]) {
+  for (const [brief,n] of [["Skirt panels",10],["Zip-on legs",13]]) {
     const {ranked}=matchBrief(brief);
-    assert.equal(ranked.length,10);
+    assert.equal(ranked.length,n);
     for (const {item} of ranked) {
+      if (item.own) { assert.equal(item.parts.length,1); continue; } // an atelier leg is a pattern of its own, not half of a set
       assert.deepEqual(item.parts,[item.set.parts[1]]);
       assert.equal(item.price,item.set.price);
     }
@@ -247,7 +248,7 @@ test("there is one listing per pattern, also when a set is tried one part at a t
 
 test("each plate has a supplier swatch and drafts into a pattern on the buyer’s Studio page", () => {
   const page = sample();
-  assert.equal(pieces.length,59);
+  assert.equal(pieces.length,63);
   for (const item of pieces) {
     assert.equal(choices(item)[0]?.key, item.fabric, item.name);
     assert.equal(tryPiece(page,item.id).ok,true,item.name);
