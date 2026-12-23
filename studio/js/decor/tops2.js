@@ -9,7 +9,7 @@ const STEEL = { color: "#cfd2d6", metal: 0.9, rough: 0.36 };
 export const tops2 = {
   // Pas de deux bodice: rose satin corset, ribbon lacing, gathered cap sleeves
   "pas-de-deux": {
-    cloth: "satin", fine: false, shape: [hem({ drop: 5, out: 0.7, tip: 1.4 })],
+    cloth: "satin", finish: { wrinkle: 0.7 }, fine: false, shape: [hem({ drop: 5, out: 0.7, tip: 1.4 })],
     art: { half: 17, front(g) { for (const s of [1, -1]) for (const l of [SEAM.corset, SEAM.corsetSide]) cut(g, l.map(([x, y]) => [s * x, y])); shade(g, 0, 128.4, 107, 2.2); }, back(g) { for (const s of [1, -1]) cut(g, SEAM.back.map(([x, y]) => [s * x, y])); } },
     build(k) {
       caps(k, { t: -4.4, puff: 1, folds: 15, depth: 0.34, gather: 0.9 });
@@ -41,7 +41,7 @@ export const tops2 = {
   },
   // Icebreak top: one wide collar folded over the shoulder like a sheet of ice
   icebreak: {
-    cloth: "satin", fine: false,
+    cloth: "satin", finish: { wrinkle: 0.4, rough: 0.42 }, fine: false,
     shape: [folds([[[9, 131], [-8, 112], 0.55, 1.5], [[4, 126], [-9.5, 118], 0.35, 1.2]]), hem({ drop: 3, out: 0.5 })],
     art: { half: 17, front(g) { for (const s of [1, -1]) cut(g, SEAM.dart.map(([x, y]) => [s * x, y])); }, back(g) { for (const s of [1, -1]) cut(g, SEAM.back.map(([x, y]) => [s * x, y])); } },
     build(k) {
@@ -67,7 +67,7 @@ export const tops2 = {
     fine: false, shape: [nip({ from: 122, to: 106.2, k: 0.95 }), hem({ drop: 4, out: 0.8 })], grain: { straight: SPIN },
     print: { size: [(PI * 2 * SPIN) / 2, 32], px: 32, draw: hibiscusPrint },
     build(k) {
-      caps(k, { t: -6.2, shift: (s) => (s < 0 ? [14.5, 9.5] : [0, 0]) }); rim(k, 0.15, [0, 121]);
+      caps(k, { t: -6.2, shift: (s) => (s < 0 ? [14.5, 9.5] : [0, 0]) }); rim(k, 0.15, [6.3, 123.6]);
       const onSheet = (p) => [atan2(p[0], p[2] + 0.8) * SPIN, p[1]];
       const row = (y0, y1, a) => [[-0.93 * (figure(y0, PI / 2) + 0.5), y0, 0.05], [-8, lerp(y0, y1, 0.22) + a * 0.6, 0.35], [-1, lerp(y0, y1, 0.5) + a, 0.6], [5, lerp(y0, y1, 0.82) + a * 0.4, 0.8], [8.6, y1, 1]];
       loft(k, [row(125.6, 114.8, 1.3), row(120, 114.2, 0.4), row(114.5, 113.6, -0.2), row(109, 113, -0.7), row(103.6, 112.4, -0.6)], { nu: 40, nv: 44, edge: 0.25, uv: onSheet, ripple: (u, v) => 0.42 * sin(v * PI * 13 + 1.5 * u) * ease(u * 1.1) });
@@ -77,7 +77,7 @@ export const tops2 = {
   },
   // Slipstream top: black jersey, red racing insets, a front zip
   slipstream: {
-    cloth: "jersey", finish: { wrinkle: 1 }, fine: false, shape: [highNeck(), hem({ drop: 4, out: 0.6 })],
+    cloth: "jersey", finish: { wrinkle: 0.45 }, fine: false, shape: [highNeck(), hem({ drop: 4, out: 0.6 })],
     art: { half: 17, relief: 0.03, rough: 0.7, front(g) { for (const s of [1, -1]) { for (const f of [SEAM.dash, SEAM.wing]) draw.path(g, f.map(([x, y]) => [s * x, y]), null, 0, { close: true, fill: "#d3101c" }); } }, back(g) { for (const s of [1, -1]) draw.path(g, SEAM.wing.map(([x, y]) => [s * x, y]), null, 0, { close: true, fill: "#d3101c" }); } },
     build(k) {
       caps(k, { t: -4.4 }); const neck = stand(k, { height: 5.2 });
@@ -87,7 +87,7 @@ export const tops2 = {
   },
   // Ripple top: black waves let into cream, a small turned collar
   ripple: {
-    fine: false, shape: [highNeck({ front: 143.2 }), hem({ drop: 4, out: 0.6 })],
+    cloth: "wool", finish: { wrinkle: 0.4 }, fine: false, shape: [highNeck({ front: 143.2 }), hem({ drop: 4, out: 0.6 })],
     art: { half: 17, relief: 0.04, rough: 0.75, front(g) { for (const f of WAVES) draw.path(g, f, null, 0, { close: true, fill: "#171614" }); }, back(g) { for (const f of WAVES) draw.path(g, f, null, 0, { close: true, fill: "#171614" }); } },
     build(k) {
       caps(k, { t: -5 }); stand(k, { height: 2.3, lean: 0.35 });
@@ -96,7 +96,7 @@ export const tops2 = {
   },
   // Axis high neck: technical nylon, raglan seams, a front zip
   axis: {
-    cloth: "nylon", finish: { wrinkle: 1.3, rough: 0.6 }, fine: false, shape: [highNeck(), crinkle(), hem({ drop: 4, out: 0.6 })],
+    cloth: "nylon", finish: { wrinkle: 0.55, rough: 0.6 }, fine: false, shape: [highNeck(), crinkle(), hem({ drop: 4, out: 0.6 })],
     print: { size: [2.4, 2.4], px: 100, draw(g, w, h) { g.fillStyle = "rgba(66,60,61,.55)"; g.fillRect(0, 0, w, h); for (let i = 0; i < 6; i++) { g.fillStyle = "rgba(255,255,255,.05)"; g.fillRect(i * 0.4, 0, 0.05, h); g.fillRect(0, i * 0.4, w, 0.05); g.fillStyle = "rgba(0,0,0,.12)"; g.fillRect(i * 0.4 + 0.05, 0, 0.04, h); g.fillRect(0, i * 0.4 + 0.05, w, 0.04); } } },
     art: { half: 17, front(g) { for (const s of [1, -1]) cut(g, SEAM.axis.map(([x, y]) => [s * x, y]), { light: 0.09, dark: 0.7 }); }, back(g) { for (const s of [1, -1]) cut(g, SEAM.back.map(([x, y]) => [s * x, y]), { light: 0.09, dark: 0.7 }); } },
     build(k) {
@@ -106,7 +106,7 @@ export const tops2 = {
   },
   // Noir square neck: black satin, eight panels
   noir: {
-    cloth: "satin", finish: { rough: 0.5, wrinkle: 1.25, sheen: 0.5 }, fine: false, shape: [hem({ drop: 5.5, out: 1.4 })],
+    cloth: "satin", finish: { rough: 0.48, wrinkle: 0.55, sheen: 0.5 }, fine: false, shape: [hem({ drop: 5.5, out: 1.4 })],
     art: { half: 17, front(g) { for (const s of [1, -1]) { cut(g, SEAM.noir.map(([x, y]) => [s * x, y]), { light: 0.1, dark: 0.7 }); cut(g, SEAM.noirSide.map(([x, y]) => [s * x, y]), { light: 0.1, dark: 0.7 }); } }, back(g) { for (const s of [1, -1]) cut(g, SEAM.back.map(([x, y]) => [s * x, y]), { light: 0.1, dark: 0.7 }); } },
     build(k) { caps(k, { t: -3.6 }); k.both((s) => { for (const l of [SEAM.noir, SEAM.noirSide]) cordOn(k, spline(l.map(([x, y]) => [s * x + 0.1, y]), 70), 0.09, { lift: -0.01 }); }); rim(k, 0.1); },
   },
