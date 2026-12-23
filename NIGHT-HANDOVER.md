@@ -15,8 +15,8 @@ The night's work is done. What is left is small (list below), then the morning r
 ## Branches
 | Branch | What it is | State |
 |---|---|---|
-| `main` = ca9260e | live | Mannequin, fit, smooth joins, homepage, Pieces apart for marketplace outfits. 963 tests, 0 failures. Judges' check passes on the live site. |
-| `feat/one-studio` = 206df10 | live + three small fixes, no decoration | Better first suggestion in the chat; the Pieces apart tag uses the same name as the list; a skirt's edge under a long top is smooth when the pieces come apart. **All tests not yet run on it alone.** |
+| `main` = 206df10 | live | Mannequin, fit, smooth joins, homepage, Pieces apart for marketplace outfits. 964 tests, 0 failures. Contains everything from `feat/one-studio`. |
+| `feat/one-studio` = 206df10 | live + three small fixes, no decoration | Better first suggestion in the chat; the Pieces apart tag uses the same name as the list; a skirt's edge under a long top is smooth when the pieces come apart. Published at 04:44 after all tests passed. |
 | `wip/decor` | the decoration, with the night tools | Do not publish this one. |
 | `ready/decoration` | the decoration, ready to publish: no night tools, no AI pictures | Publish this one if the user says yes: `git push origin ready/decoration:main` (a fast-forward). Test result: see the end of this file. |
 
@@ -28,10 +28,8 @@ The night's work is done. What is left is small (list below), then the morning r
 ## Still only fair
 Heirloom and Chapel lace is flatter than in the AI pictures. The slit of the Opera maxi has a plain front edge. Not checked: a slow computer, and how long a decorated piece takes to appear on a quiet machine.
 
-## Left to do, in this order
-1. If the end of this file has no test result for `ready/decoration`: run all tests on it.
-2. Run all tests on `feat/one-studio`. If they pass, fast-forward `main` to it (it has no decoration), wait for the live site to update, run the judges' check on it, then merge it into nothing else: `ready/decoration` already contains it.
-3. The morning report.
+## Left to do
+Only the morning report. Nothing needs testing or publishing before the user answers.
 
 ## The morning report
 Short: the boards, what is done, what is only fair, and one question: put the decorated garments on the website? After a yes: publish `ready/decoration`, check the live site, then take the form pictures from the live site with `node scripts/night/form.cjs <folder> https://szugar-studio.pages.dev 2` (they must show the real address of The Remnant Room, not a local one).
