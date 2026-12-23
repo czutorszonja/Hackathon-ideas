@@ -17,6 +17,11 @@
 // 4. PROVEN HARDWARE. Joins use reversible separating (open-end) zips, as on
 //    zip-off travel trousers. Waists adjust with side button-tab adjusters (as on
 //    tailored trousers); bodices adjust with side lacing over an underlay.
+// 5. ONE JOIN INTERFACE. Both sides of every join are cut and finished to the same
+//    contract (JOIN_INTERFACE): zip halves of one length, a tolerance, notches at
+//    the zip start and the quarter points, the tape between the layers, the base
+//    lapping the zip with a lip, the extension plain below the join. A piece says of
+//    its join only what its pattern has earned (JOIN_CLAIMS); nothing says "sewn".
 
 export const STANDARD_VERSION = "0.2";
 
@@ -84,6 +89,40 @@ export const JOINS = {
     fastening: "reversible separating zip, no. 3, starting at the underarm seam",
   },
 };
+
+// The join interface (v0.2, engine round): what both sides of a join are cut and finished to, so
+// that a piece from one maker zips onto a base from another. Pure data. The drafters in
+// studio/js/garments cut their join edges to it and measure them back; the studio then says of
+// each piece only the claim it has earned (JOIN_CLAIMS).
+export const JOIN_INTERFACE = {
+  common: {
+    // both halves of the separating zip are one length: the join circumference for the band
+    zipLength: "circumferenceForBand(band)",
+    toleranceCm: 0.5,     // a join edge may be eased to the zip by at most this much in all, measured on the stitching line
+    seamAllowanceCm: 1,   // at the join edge, both sides
+    // the zip start (at the fastening's seam) and the other three quarter points are notched on
+    // both sides, so that pieces cut by different makers line up round the body
+    notches: ["zip start", "quarter points"],
+    // the zip tape is caught between the two layers of a reversible piece, never in a visible band
+    tape: "between the layers, both sides",
+    plainCm: 2.5,         // the extension's first centimetres below the join stay plain: pleats, gathers, trims and pockets start below the base's lap
+  },
+  "skirt-length": { start: "left side seam", lapCm: 2.5,
+    lap: "the skirt base's lip hem (hemLipCm) runs on past the hem zip and laps the length; the zip lies under the lip" },
+  "trouser-leg":  { start: "inside leg seam", lapCm: 2,
+    lap: "each leg hem of the shorts is finished as a lip over the zip; the leg zips on inside it" },
+  "sleeve":       { start: "underarm seam", lapCm: 2,
+    lap: "the bodice's cap sleeve hem is finished as a lip over the zip; the sleeve zips on inside it" },
+};
+
+// What the studio may say of a piece's join, from the strongest claim down; each is earned, never assumed.
+//   measured:  the pattern is drafted here and its join edge, measured back on the stitching line, is the
+//              standard's length for the band within JOIN_INTERFACE.common.toleranceCm
+//   drafted:   the pattern is drafted here to the standard's length, without a measure back
+//   simulated: the preview shows the piece joined; its pattern is not drafted here (a 3D concept), so
+//              nothing about its join is validated
+// No claim says a join has been sewn and worn: that stays with the maker's toile.
+export const JOIN_CLAIMS = ["measured", "drafted", "simulated"];
 
 // v0.2: the waist join of a bodice that laps a skirt or shorts base (optional; a look may use it).
 // The bodice hem runs past the base's waistband by 1 cm and is held by four hidden snaps.

@@ -1058,7 +1058,7 @@ function draftDesignedLength(P, input) {
     ...(sk.length === 'floor' || total > wtf - 6 ? { floorClearCm: r2(wtf - total - Math.max(0, maxOff)) } : {}),
     ...(godets ? { godets: { count: godets.count, widthCm: godets.widthCm, depthCm: godets.depthCm } } : {}),
     ...(wrap ? { wrap: { overlapCm: ov, side: wrap.side, freeEdgeDeg: r1(thFree), fasten: wrap.fasten, turnBackCm: wrap.showReverse ? D.wrapTurnBackCm : 0 } } : {}),
-    ...(g > 1 ? { gatherRatio: g } : {}),
+    ...(g > 1 ? { gatherRatio: g, gatheredEdge: 'join' } : {}),
   };
   const draft = {
     kind: 'skirt-length', label: `Skirt length (${sk.length}, ${sk.silhouette}${wrap ? ' wrap' : ''})`, band, fitMode: fit.mode, draftGirths: { waist: fit.girths.waist, hip: fit.girths.hip },

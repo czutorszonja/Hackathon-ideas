@@ -1239,10 +1239,12 @@ export function validateLook(pieces, ctx = {}) {
     }
     p.cut = cut;
   }
-  // rule 5: an extension without its base gets the base, in the same faces
+  // rule 5: an extension without its base gets the base, in the same faces (unless the visitor keeps
+  // one on: "keep my shorts, design the legs" designs the legs for the shorts that are worn)
+  const keptKinds = Array.isArray(ctx.keptKinds) ? ctx.keptKinds : [];
   for (const [ext, baseKind] of [['skirt-length', 'skirt-base'], ['trouser-leg', 'shorts-base']]) {
     const i = list.findIndex((p) => p.kind === ext);
-    if (i >= 0 && !list.some((p) => p.kind === baseKind)) {
+    if (i >= 0 && !list.some((p) => p.kind === baseKind) && !keptKinds.includes(baseKind)) {
       const added = { kind: baseKind, cut: {}, ...(list[i].faces ? { faces: clone(list[i].faces) } : {}), ...(list[i].drape ? { drape: list[i].drape } : {}) };
       list.splice(i, 0, added);
       warnings.push(`A ${KIND_LABEL[baseKind]} was added, because ${A_KIND[ext]} zips onto it.`);
@@ -1251,7 +1253,6 @@ export function validateLook(pieces, ctx = {}) {
   // a create or options look with a bodice and nothing below it is designed over a shorts
   // base, so the figure never shows a top over bare legs (unless a lower piece is kept)
   const LOWER = LOWER_KINDS;
-  const keptKinds = Array.isArray(ctx.keptKinds) ? ctx.keptKinds : [];
   // a sleeve zips onto a bodice: a create or options look with a sleeve and no bodice (and none kept)
   // gets a plain bodice in the sleeve's faces, the way rule 5 adds a base
   if (ctx.addLower && list.some((p) => p.kind === 'sleeve') && !list.some((p) => p.kind === 'bodice') && !keptKinds.includes('bodice')) {

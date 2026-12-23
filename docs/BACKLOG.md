@@ -67,6 +67,12 @@ seen the results.
   flare and puff hold, crease, sag and motion by bounded factors. It cannot show what it does not
   model: cloth thickness at edges, inter-layer shadow, a bias cut, a lining's weight, or how a
   specific bolt actually behaves. Nothing in the product claims a measured bending length.
+- Join claims (`studio/js/join-facts.js`, docs/PROGRESS.md D4) are earned from the flat pattern:
+  "pattern measured" means the join edge of the drafted pieces, measured on the stitching line, is
+  the standard length within 0.5 cm. It does not mean the pieces have been sewn, zipped and worn
+  together; no toile has been made of any pair, and the words say so. A listing whose pattern is a
+  3D concept carries only "3D concept". The 3D preview's own join check (0.25 cm on the rings) is
+  separate from the pattern claim.
 - The skirt mesh has 128 columns round the body, so the luxe A-line draws at most 12 flutes; a
   very light cloth's finer ripples are summarised in fewer, slightly deeper ones.
 - Previews are rendered in the browser on the visitor's machine; the first marketplace page with

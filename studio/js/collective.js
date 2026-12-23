@@ -4,6 +4,8 @@ import { asFace, cloth, clothsIn, fabrics, findColour, requestedColour, wornClot
 import { clothFor, hangNote, coloursOf, recommend, gap, lab, SAME, paletteById, roleOf, asOneWith } from "./stylist.js";
 export { fabrics } from "./swatches.js";
 import { baseOf, slotOf } from "./assembly.js";
+import { draftModule } from "./garments/index.js";
+import { joinSideFacts, claimLine } from "./join-facts.js";
 import { pieces, zipPart } from "./collective-data.js";
 import { MOODS, NEAR, NOISE, PHRASES, SYNONYMS, saidAs } from "./themes.js";
 export { pieces } from "./collective-data.js";
@@ -56,6 +58,27 @@ export function choices(item) {
     kind === "bodice" ? ["nylon-ripstop/graphite","silk-crepe-de-chine/black","cotton-poplin/sage"] :
     ["cotton-velvet/garnet","nylon-ripstop/ice","rigid-denim/indigo"];
   return [...new Set([item.fabric, ...fav])].map(cloth).filter(Boolean);
+}
+/**
+ * What the pattern earns about a listing's join, for the wearer's fit (js/join-facts.js): "pattern
+ * measured · zips onto a band-B trouser leg join, 75 cm". The zip-on part of a set; the sleeve joins of a
+ * top; "" for a piece with no join (a sleeveless top). Drafted at the band of the base worn, else the
+ * wearer's fit; a draft the drafter refuses earns nothing.
+ */
+export function constructionOf(item, page) {
+  const parts = (item.set || item).parts.filter(p => p.cut);
+  const part = parts.find(p => ["skirt-length","trouser-leg","sleeve"].includes(p.kind)) || parts[0];
+  if (!part) return "";
+  const fit = page.fit || {mode:"band", band:"B"};
+  const bi = Array.isArray(page.modules) ? page.modules.findIndex(m => m.kind===baseOf(part.kind)) : -1;
+  const baseDraft = bi>=0 && page.derived?.drafts ? page.derived.drafts[bi] : null;
+  const band = baseDraft?.band || fit.band || "B";
+  try {
+    const r = draftModule(part.kind, {cut:part.cut, drape:(item.set || item).drape, measurements:page.measurements,
+      fit: fit.mode==="measure" && !baseDraft ? {mode:"measure"} : {mode:"band", band}});
+    const j = r.ok && r.draft.joins[0];
+    return j ? claimLine(joinSideFacts(r.draft, j.join)) : "";
+  } catch { return ""; }
 }
 export function joinText(item) {
   const kind = item.parts[0].kind;
@@ -349,7 +372,7 @@ export function browse(page, asked) {
     const f = cloth(swatch);
     const check = compatibility(page,item);
     const original = cloth(item.fabric);
-    return {id:item.id, name:item.name, maker:item.maker, group:item.group, matched:hits, join:joinText(item), swatch,
+    return {id:item.id, name:item.name, maker:item.maker, group:item.group, matched:hits, join:joinText(item), construction:constructionOf(item,page), swatch,
       setName:item.set?.name, partOnly:zip || undefined,
       finishingExtra:item.finishing || undefined, fits:check.ok, reason:check.reason, patternGBP:item.price, cloth:f ? f.name+" (£"+f.price+"/m)" : "Custom cloth",
       // the stylist's reasons: who chose the cloth shown, why, the maker's own cloth, and how the hang would change

@@ -42,6 +42,7 @@ import {
   VERBS, VERB_FIELDS, MAX_SAVED, MAX_UNDO,
 } from "./assembly.js";
 import * as C from "./copy.js";
+import { joinSideFacts, pairFacts } from "./join-facts.js";
 import {
   CAPSULE_PIECES, CAPSULE_START, CHECK_OUTFITS, CAPSULE_FIGURE, SAMPLE_FIGURE, SAMPLE_BRIEF, CAPSULE_GARMENTS, pieceByUid, lookById,
   garmentKey, garmentName, shelfGroupOf, SHELF_GROUPS,
@@ -604,6 +605,11 @@ function writeFound(found) {
   try { if (globalThis.sessionStorage) globalThis.sessionStorage.setItem(FOUND_KEY, JSON.stringify([...found])); } catch { /* blocked: memory only */ }
 }
 
+/** The claim a drafted piece earns for one of its joins (js/join-facts.js), or null. */
+function claimOf(d, join) {
+  const f = d && d.joins ? joinSideFacts(d, join) : null;
+  return f ? f.claim : null;
+}
 function joinCount(d, j) {
   const c = d.cut;
   if (c && d.kind === "sleeve" && j.join === "sleeve" && c.sleeve && (c.sleeve.sides === "left" || c.sleeve.sides === "right")) return 1;
@@ -1299,7 +1305,7 @@ export class StudioPage {
       band: d ? d.band : null,
       fitMode: d ? d.fitMode : null,
       finished: d ? d.summary : null,
-      joins: d ? d.joins.map((j) => ({ join: j.join, side: j.side, circumferenceCm: j.circumferenceCm, zipLengthCm: j.zipLengthCm })) : [],
+      joins: d ? d.joins.map((j) => ({ join: j.join, side: j.side, circumferenceCm: j.circumferenceCm, zipLengthCm: j.zipLengthCm, claim: claimOf(d, j.join) })) : [],
       adjusters: d ? d.adjusters.map((a) => ({ id: a.id, takesInCm: a.takesInCm, how: S.ADJUSTERS[a.id] ? S.ADJUSTERS[a.id].how : "" })) : [],
       fitNow: fit ? { status: fit.status, says: fit.message } : null,
       warnings: d ? (this.derived.noMeasure || []).includes(i) ? d.warnings.map(withoutMadeToMeasure) : d.warnings : [],
@@ -1350,6 +1356,8 @@ export class StudioPage {
       privacy: C.FACTS.privacy(PRIVACY_PHOTOS),
       standard: C.FACTS.standard(S.STANDARD_VERSION, S.ADJUST_RANGE_CM),
       joins: Object.values(S.JOINS).map((j) => C.FACTS.join(j.name, j.where, j.fastening)),
+      joinInterface: C.FACTS.joinInterface(S.JOIN_INTERFACE),
+      joinClaims: C.FACTS.joinClaims,
       adjusters: Object.values(S.ADJUSTERS).map((a) => C.FACTS.adjuster(a.name, a.how)),
       reversible: C.FACTS.reversible,
       printing: C.FACTS.printing,
@@ -2776,6 +2784,18 @@ export class StudioPage {
         const id = joinOf(m.kind);
         joins.push({ id, label: C.JOIN_LABELS[id] || id, where: id==="sleeve" && (isMini(m) || isFittingTop(base)) ? "At the armhole" : C.joinWhere(id), attachedTo: base ? base.uid : null });
       }
+      // what the pattern earns about each join (js/join-facts.js): the claim, the zip, the lap; and
+      // for an extension on its base, whether the two join edges meet
+      const construction = draft ? draft.joins.filter((j) => j.side === "attaches" || joinCount(draft, j) > 0).map((j) => {
+        const f = joinSideFacts(draft, j.join);
+        return f ? { join: f.join, side: f.side, claim: f.claim, claimWords: f.claimWords, zipLengthCm: f.zipLengthCm, start: f.start, lapCm: f.lapCm, measuredCm: f.measuredCm, says: f.statement } : null;
+      }).filter(Boolean) : [];
+      let pairing = null;
+      if (draft && baseOf(m.kind)) {
+        const bi = this.modules.findIndex((x) => x.kind === baseOf(m.kind));
+        const bd = bi >= 0 && d ? d.drafts[bi] : null;
+        if (bd) { const pf = pairFacts(bd, draft); pairing = { ok: pf.ok, with: this.modules[bi].uid, claim: pf.claim || null, gapCm: pf.gapCm ?? null, says: pf.statement || pf.reason }; }
+      }
       const check = (q, ctx = {}) => {
         const c = this.canAttachHere(q, ctx);
         return { uid: q.uid, name: this.nameOf(q), ok: c.ok, ...(c.ok ? {} : { code: c.code, reason: c.reason }) };
@@ -2794,7 +2814,7 @@ export class StudioPage {
         ...(cap ? { detail: isFittingTop(m) ? (m.cut.asym ? "Asymmetric · sleeveless" : "Crew · sleeveless") :
           m.uid==="n-wide" && m.cut.leg?.length==="floor" ? "Floor · wide" : cap.chip, group: shelfGroupOf(m.kind) } : {}),
         ...(hardware.length ? { hardware: hardware.map((h) => ({ ...h })) } : {}),
-        joins, canAttachHere, canSwapWith, actions, edits, rendering: this.renderingFor(m), shownIn3D: worn.includes(i),
+        joins, construction, ...(pairing ? { pairing } : {}), canAttachHere, canSwapWith, actions, edits, rendering: this.renderingFor(m), shownIn3D: worn.includes(i),
       };
     });
   }

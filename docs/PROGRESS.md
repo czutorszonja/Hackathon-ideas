@@ -11,10 +11,10 @@ Nothing merges into main; nothing deploys.
 | # | Objective | State |
 |---|---|---|
 | 1 | Garment construction engine | the cloth model done (milestone 1); hem-ring solve and normal vote fixed on the way |
-| 2 | Modular pattern-cutting system and compatibility | next: the join interface standard and compatibility facts |
+| 2 | Modular pattern-cutting system and compatibility | the join interface in the standard and the earned claims on every row (milestone 2, D4) |
 | 3 | Fashion design of the capsule | after 2 |
 | 4 | Visual realism | shop cloth materials on every piece (milestone 1); cloth-specific hang (milestone 1) |
-| 5 | Agent fashion intelligence | queued: keptKinds fix, facts on rows, era topic, no-key intents, suitability in the stylist |
+| 5 | Agent fashion intelligence | join claims and the interface in the agents' facts (milestone 2); keptKinds fix done; next: cloth facts on rows, era topic, no-key intents, suitability in the stylist |
 | 6 | Visual evaluation and the final selection | before/after sheets for milestone 1 made; final selection at the end |
 
 ## Working rules for this round
@@ -92,6 +92,49 @@ Nothing merges into main; nothing deploys.
   leg field). Silk midi: 84 vertices off the face normal by more than 25 degrees (up to 180) before,
   0 after; the crepe unchanged.
 
+### D4. The join interface is data in the standard; a piece claims of its join only what its pattern has earned
+
+- Before: the standard fixed the join line and its circumference per band, and every drafter cut its
+  join edge to that number and said so in a note. What the two sides are finished to (the lap, the
+  zip start, the notches, the tolerance, the allowance, where pleats may begin) lived in each drafter's
+  prose, and the studio spoke of "compatible" pieces without saying what had been checked. A
+  marketplace design whose pattern is a 3D concept read like a drafted one.
+- Now: `JOIN_INTERFACE` in both copies of the Fit Standard (`standard/szugar-fit-standard.js`,
+  `studio/js/standard.js`, byte-identical): zip halves of one length (the band's join
+  circumference), a 0.5 cm tolerance measured on the stitching line, 1 cm seam allowance, notches
+  at the zip start and the quarter points, the tape between the two layers, the base's lip over the
+  zip (skirt 2.5 cm, shorts and bodice 2 cm), the extension plain for 2.5 cm below the join. Three
+  claims (`JOIN_CLAIMS`): *measured* (the pattern is drafted here and its join edge, measured back
+  on the stitching line by `js/join-facts.js`, is the standard within tolerance), *drafted* (drafted
+  to the standard, not measured back, or measured off: then the words say by how much) and
+  *simulated* (a 3D concept: shown joined in the preview only). No claim says a join has been sewn
+  and worn; every pair statement ends "Not sewn and tested: the maker's toile does that."
+- `js/join-facts.js` reads both drafters' conventions (tagged outline segments; named index ranges),
+  counts a piece cut on the fold twice and divides by the join's count (two sleeves, two legs), takes
+  closed darts and pleats off the edge, and draws a gathered top up to the zip only where the drafter
+  says the gathered edge is the join (`summary.gatheredEdge`, new on skirt lengths; the balloon leg
+  gathers its hem, not its join).
+- Measured: all 11 capsule pieces with a join in bands A–F and made to measure on three bodies are
+  exactly the standard (0.00 cm off); all 83 join sides of the 63 marketplace designs at band B are
+  within tolerance (81 exact; the two gathered lengths exact after gathering). The atelier legs
+  (meridian, tide, orb) meet the atlas shorts at 75 cm; a band-B base with a band-C leg is refused
+  with the 6 cm gap said.
+- Surfaced: `piecesInLook()` rows carry `construction[]` (claim, zip length, zip start, lip,
+  measured edge, statement) and, on an extension, `pairing` (ok, with, claim, gap, statement); the
+  state's `outfit.modules[].joins[].claim`; `pageFacts.joinInterface` and `pageFacts.joinClaims`
+  for the agents; marketplace rows carry `construction` ("pattern measured · zips onto a band-B
+  trouser leg join, 75 cm", drafted at the band of the base worn) and the market panel shows it.
+  The `joins` rows of `piecesInLook()` keep their shape (assembly tests pin it).
+- The atelier's fitting top is detachable (`garments/mini.js separateCrown`): its own sleeve head
+  travels with each sleeve and zips at the armhole. The claims read that case: the head's join edge is
+  measured before it leaves the top (`summary.capJoinMeasuredCm`), the carried head is skipped on the
+  sleeve's side (`piece.carried`), and the pair checks a second edge, crown against armhole plus the
+  designed ease (40 + 1.5 cm). The words call it what the drafter calls it, a fitting prototype for a
+  toile.
+- Not claimed: that any two pieces have been sewn and worn together, or that a 3D concept's join
+  works. The 3D fit check (`garment-mesh.js`, 0.25 cm) stays separate: it checks the preview's
+  rings, the claims check the pattern.
+
 ## Done
 
 - Milestone 1, committed on design/atelier as "The cloth model: a Remnant Room cloth hangs as itself":
@@ -99,6 +142,12 @@ Nothing merges into main; nothing deploys.
   `preview3d.js`, `app.js`; `studio/tests/cloth.test.mjs` (6 tests: reference and moved cloth,
   bounds, the catalogue's order, suitability words, the midi in three cloths with clean hems, a
   marketplace leg in and out of its maker's cloth).
+- Milestone 2, committed on design/atelier as "The join interface: a piece claims of its join only what its pattern has earned":
+  `JOIN_INTERFACE` and `JOIN_CLAIMS` in both standard copies, `studio/js/join-facts.js` (new),
+  `app.js` (construction and pairing rows, claims in the state, the agents' facts), `collective.js`
+  (`constructionOf`, rows), `market.js`, `copy.js`, `garments/skirt.js` (`gatheredEdge`),
+  `design-spec.js` (rule 5 respects `keptKinds`: "keep my shorts, design the legs" adds no second
+  shorts base), `studio/tests/join-standard.test.mjs` (7 tests).
 - Before/after sheets (session scratchpad, `atelier/sheet-*.png`): the capsule midi in six cloths at
   front, quarter and side; the wide legs in five; the bell sleeve in four and the souffle in three;
   curtain, opera and meridian in their own and other cloths.

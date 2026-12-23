@@ -1,5 +1,5 @@
 // One marketplace inside Studio. The same cuts are used by the catalogue, Ask and the stage.
-import { catalogue, choices, compatibility, fabrics, familyOf, forgetMatches, inStyle, joinText,
+import { catalogue, choices, compatibility, fabrics, familyOf, forgetMatches, inStyle, joinText, constructionOf,
   kindNames, listingKey, listings, lookup, makerGroups, matchBrief, matchingCloth, moduleId, replacedBy, royalty, styles,
   suggestion, suggestedCloth, tryPiece, zipOn } from "./collective.js";
 import { zipSketch } from "./zip-sketch.js";
@@ -354,7 +354,9 @@ async function openPiece(item,choice,manual=false) {
   $("mk-styling").textContent=item.finishing ?
     "Shown on our figure with "+item.finishing+". The pattern gives you the cut; you add the finish after sewing." :
     "Shown on our figure. The pattern gives you the cut.";
-  $("mk-join").textContent=item.set ? "From "+set.name+" by "+set.maker : joinText(item);
+  // what the pattern earns about the join (js/join-facts.js), for the wearer's own fit once the studio is up
+  const built = stage ? constructionOf(item,stage) : "";
+  $("mk-join").textContent=(item.set ? "From "+set.name+" by "+set.maker : joinText(item))+(built ? " · "+built : "");
   $("mk-msg").textContent="";
   $("mk-remove").hidden=!item.photo;
   $("mk-remove").textContent="Remove my listing";
