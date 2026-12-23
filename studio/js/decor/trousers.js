@@ -22,9 +22,9 @@ const FIT = {
     wide: [[106, 13.1], [88, 19.2], [72, 18.3], [54, 14.8], [46, 14.9], [30, 20], [14, 25.5], [5, 27.5]], deep: [[80, 1], [40, 1.04], [6, 1.28]],
     folds: [{ n: 5, ph: 0.6, d: [[46, 0], [30, 0.5], [6, 1.3]] }], crumple: [[106, 0], [98, 0.35], [84, 0.5], [64, 0.25], [50, 0.55], [38, 0.35], [20, 0.25], [6, 0]] },
   encore: { wide: [[106, 13.1], [88, 19.1], [72, 18.2], [58, 15.2], [47, 14], [36, 16.8], [26, 21.2], [16, 25.4], [9, 27.6]], deep: [[84, 1], [72, 0.98], [58, 0.86], [47, 0.77], [36, 0.86], [22, 1.06], [9, 1.22]], inner: [[72, 0], [50, 0.5], [36, 1], [9, 0.6]],
-    folds: [{ n: 5, ph: 0.2, d: [[46, 0], [32, 0.4], [20, 0.9], [9, 1.3]] }], crumple: [[106, 0], [98, 0.35], [84, 0.6], [66, 0.3], [50, 0.5], [38, 0.35], [26, 0.15], [16, 0]] },
-  ray: { wide: [[106, 13.1], [97, 18.4], [88, 21.4], [72, 25.6], [50, 30.8], [25, 36], [3, 40]], deep: [[102, 1], [72, 1.12], [40, 1.36], [3, 1.6]], inner: [[72, 0], [40, 0.4], [3, 0.6]],
-    folds: [{ n: 8, ph: 0.3, uneven: 1.1, d: [[104, 0.1], [94, 0.4], [72, 0.9], [40, 1.5], [3, 2.3]] }] },
+    folds: [{ n: 5, ph: 0.2, d: [[48, 0], [34, 0.6], [20, 1.4], [9, 2]] }], crumple: [[106, 0], [98, 0.35], [84, 0.6], [66, 0.3], [50, 0.5], [38, 0.35], [26, 0.15], [16, 0]] },
+  ray: { wide: [[106, 13.1], [97, 18.4], [88, 21.4], [72, 25.6], [50, 30.8], [25, 35.6], [12, 39], [3, 42]], deep: [[102, 1], [72, 1.12], [40, 1.36], [3, 1.6]], inner: [[72, 0], [40, 0.4], [3, 0.6]],
+    folds: [{ n: 8, ph: 0.3, uneven: 1.1, d: [[104, 0.1], [94, 0.5], [72, 1.1], [40, 1.8], [3, 2.8]] }], pleats: [{ x: [[108, 3.6], [98, 5], [60, 9]], d: 0.8, to: 58 }, { x: [[108, 7], [98, 9.4], [60, 16]], d: 0.8, to: 56 }, { x: [[108, 10], [98, 13.6], [66, 22]], d: 0.6, to: 62 }] },
   tram: { wide: [[106, 13.1], [96, 17.8], [88, 20], [72, 20.4], [50, 18.4], [30, 16], [9, 13.6]], deep: [[92, 1], [72, 0.98], [50, 0.86], [30, 0.74], [9, 0.64]], inner: [[72, 0], [50, 0.3], [9, 0.8]], crease: [[104, 0], [92, 0.3], [72, 0.8], [40, 0.9], [9, 0.9]],
     crumple: [[104, 0], [90, 0.1], [81, 0.2], [70, 0], [9, 0]], pleats: [{ x: [[108, 5.4], [98, 7.2], [84, 9.2]], d: 0.75, to: 80 }] },
   orchard: { wide: [[106, 13.1], [96, 18.2], [88, 20.8], [72, 23.6], [47.9, 27]], deep: [[92, 1], [72, 1.06], [48, 1.26]], inner: [[72, 0], [48, 0.7]], crease: [[100, 0], [84, 0.4], [48, 0.7]],
@@ -38,22 +38,22 @@ const FIT = {
 export const trousers = {
   // Folio culottes: wide and cropped, pressed creases, turn-ups, contrast stitching
   folio: {
-    cloth: "drill", shape: () => cut("folio"),
+    cloth: "drill", finish: { wrinkle: 0.35 }, shape: () => cut("folio"),
     art: { half: 36, front(g, k) { const f = fit("folio"); pleatShade(g, k, f); flyShade(g, k); pressed(g, f, 98, 27); }, back(g, k) { pressed(g, fit("folio"), 92, 27); draw.seam(g, [[0, 108], [0, 82]]); } },
-    build(k) { const f = fit("folio"), T = "#b98046"; quick(k); if (k.part === "shorts-base") { waistband(k, { w: 3.6, stitch: T, loops: LOOPS }); fly(k, T); slants(k, f, T); } else turnUps(k, f, 7, { stitch: T }); sideSeams(k, f, T, { y1: 34.6 }); },
+    build(k) { const f = fit("folio"), T = "#b98046"; quick(k); dim(k, f); if (k.part === "shorts-base") { waistband(k, { w: 3.6, stitch: T, loops: LOOPS }); fly(k, T); slants(k, f, T); } else turnUps(k, f, 7, { stitch: T }); sideSeams(k, f, T, { y1: 34.6 }); },
   },
   // Yard cargos: ballooning drill gathered into elastic, cargo pockets with flaps
   yard: {
-    cloth: "drill", deep: 0, shape(kind) { this.gather = kind === "trouser-leg" ? { end: 20, k: 0.9 } : null; return cut("yard"); },
-    art: { half: 32, front(g, k) { const f = fit("yard"); wash(g, k, 32, (x, y) => worn(f, x, y, 0.7) + foldTone(f, x, y, false, 1.1), COTTON); pleatShade(g, k, f); flyShade(g, k); for (const s of [1, -1]) draw.seam(g, bend([[s * 2.6, 47], [s * 8, 44.6], [s * 15, 45.6], [s * 21, 50]])); }, back(g, k) { wash(g, k, 32, (x, y) => worn(fit("yard"), x, y, 0.7) + foldTone(fit("yard"), x, y, true, 1.1), COTTON); draw.seam(g, [[0, 108], [0, 82]]); } },
-    build(k) { const f = fit("yard"), T = "#8d8256"; quick(k); if (k.part === "shorts-base") { waistband(k, { w: 3.4, stitch: T, loops: LOOPS, button: { r: 0.85, mat: { color: "#3a3423", rough: 0.45 }, holes: 4 } }); fly(k, T); slants(k, f, T, { flap: true }); } else { for (const s of [1, -1]) cargo(k, f, s, T); elastic(k, f, 14.6); for (const s of [1, -1]) sew(k, k.line(bend([[s * 2.6, 47.5], [s * 8, 45.1], [s * 15, 46.1], [s * 21, 50.5]]), { step: 0.4 }), T); } sideSeams(k, f, T, { deg: 97, y1: 16 }); },
+    cloth: "drill", shape(kind) { this.gather = kind === "trouser-leg" ? { end: 20, k: 0.9 } : null; return cut("yard"); },
+    art: { half: 32, front(g, k) { const f = fit("yard"); wash(g, k, 32, (x, y) => worn(f, x, y, 0.5), COTTON); pleatShade(g, k, f); flyShade(g, k); for (const s of [1, -1]) draw.seam(g, bend([[s * 2.6, 47], [s * 8, 44.6], [s * 15, 45.6], [s * 21, 50]])); }, back(g, k) { wash(g, k, 32, (x, y) => worn(fit("yard"), x, y, 0.5), COTTON); draw.seam(g, [[0, 108], [0, 82]]); } },
+    build(k) { const f = fit("yard"), T = "#8d8256"; quick(k); dim(k, f); if (k.part === "shorts-base") { waistband(k, { w: 3.4, stitch: T, loops: LOOPS, button: { r: 0.85, mat: { color: "#3a3423", rough: 0.45 }, holes: 4 } }); fly(k, T); slants(k, f, T, { flap: true }); } else { for (const s of [1, -1]) cargo(k, f, s, T); elastic(k, f, 14.6); for (const s of [1, -1]) sew(k, k.line(bend([[s * 2.6, 47.5], [s * 8, 45.1], [s * 15, 46.1], [s * 21, 50.5]]), { step: 0.4 }), T); } sideSeams(k, f, T, { deg: 97, y1: 16 }); },
   },
   // Gantry trousers: black denim, webbing straps through D-rings and slides
   gantry: {
-    cloth: "denim", deep: 0, shape(kind) { this.gather = kind === "trouser-leg" ? { end: 16, k: 0.9 } : null; return cut("gantry"); },
-    art: { half: 33, front(g, k) { const f = fit("gantry"); wash(g, k, 33, (x, y) => 0.06 + foldTone(f, x, y, false, 1.2), SOOT); pleatShade(g, k, f); flyShade(g, k, false, 0.07); for (const s of [1, -1]) { draw.seam(g, bend([[s * 2.4, 52], [s * 9, 50.4], [s * 18, 51.4], [s * 28.4, 55.4]]), { light: "rgba(255,255,255,.09)" }); draw.seam(g, bend([[s * 2, 30], [s * 12, 31.6], [s * 21, 35], [s * 29.6, 40]]), { light: "rgba(255,255,255,.09)" }); } }, back(g, k) { wash(g, k, 33, (x, y) => 0.06 + foldTone(fit("gantry"), x, y, true, 1.2), SOOT); draw.seam(g, [[0, 108], [0, 82]], { light: "rgba(255,255,255,.07)" }); } },
+    cloth: "denim", shape(kind) { this.gather = kind === "trouser-leg" ? { end: 16, k: 0.9 } : null; return cut("gantry"); },
+    art: { half: 33, front(g, k) { flyShade(g, k, false, 0.07); for (const s of [1, -1]) { draw.seam(g, bend([[s * 2.4, 52], [s * 9, 50.4], [s * 18, 51.4], [s * 28.4, 55.4]]), { light: "rgba(255,255,255,.09)" }); draw.seam(g, bend([[s * 2, 30], [s * 12, 31.6], [s * 21, 35], [s * 29.6, 40]]), { light: "rgba(255,255,255,.09)" }); } }, back(g, k) { draw.seam(g, [[0, 108], [0, 82]], { light: "rgba(255,255,255,.07)" }); } },
     build(k) {
-      const f = fit("gantry"), T = "#57575e"; quick(k);
+      const f = fit("gantry"), T = "#57575e"; quick(k); dim(k, f);
       if (k.part === "shorts-base") { waistband(k, { w: 3.6, stitch: T, loops: [-33, 33, -88, 88, 150, -150], loopW: 1.5, button: { r: 0.8, mat: { color: "#2a2a2d", metal: 0.6, rough: 0.45 } } }); fly(k, T); slants(k, f, T); } else { turnUps(k, f, 2.6, { thick: 0.5 }); for (const s of [1, -1]) for (const L of [[[s * 2.4, 52.5], [s * 9, 50.9], [s * 18, 51.9], [s * 27.6, 55.4]], [[s * 2, 30.5], [s * 12, 32.1], [s * 21, 35.5], [s * 28.6, 39.8]]]) sew(k, k.line(bend(L), { step: 0.4 }), T); }
       straps(k); sideSeams(k, f, T, { deg: 96, y1: 10 });
     },
@@ -62,47 +62,48 @@ export const trousers = {
   jukebox: {
     cloth: "denim", shape: () => cut("jukebox"),
     art: { half: 31, front(g, k) { const f = fit("jukebox"); wash(g, k, 31, (x, y) => denimWash(f, x, y)); draw.seam(g, [[0, 108], [0, 82]], { width: 0.16 }); for (const s of [1, -1]) draw.seam(g, SPLIT(s), { width: 0.16 }); }, back(g, k) { const f = fit("jukebox"); wash(g, k, 31, (x, y) => denimWash(f, x, y, true)); draw.seam(g, [[0, 108], [0, 82]]); } },
-    build(k) { const f = fit("jukebox"); quick(k); if (k.part === "shorts-base") jeans(k, GOLD); sideSeams(k, f, GOLD); hemStitch(k, GOLD, 1.2);
+    build(k) { const f = fit("jukebox"); quick(k); dim(k, f); if (k.part === "shorts-base") jeans(k, GOLD); sideSeams(k, f, GOLD); hemStitch(k, GOLD, 1.2);
       for (const s of [1, -1]) { const P = k.line(SPLIT(s).filter(([, y]) => y < k.top - 4 || k.part !== "shorts-base"), { step: 0.4 }); if (k.part === "shorts-base") while (P.length && P[0].p[1] > waistline(k)(angleOf(k, P[0].p[0])) - 3.4) P.shift(); sew(k, beside(P, 0.4), GOLD); sew(k, beside(P, -0.4), GOLD); if (k.part !== "shorts-base") for (const e of [[[s * 8.95, 16.6], [s * 9.6, 11], [s * 10.7, 5.6]], [[s * 7.9, 16.6], [s * 7.3, 11], [s * 6.2, 5.6]]]) sew(k, k.line(e, { step: 0.4 }), GOLD); } },
   },
   // Encore trousers: velvet flares, gold scrollwork sewn round the hem
   encore: {
     cloth: "velvet", shape: () => cut("encore"),
     art: { parts: ["trouser-leg"], half: 31, metal: 0.55, rough: 0.46, relief: 0.08, both: true, front(g) { damask(g, fit("encore")); } },
-    build(k) { const f = fit("encore"); quick(k); if (k.part === "shorts-base") waistband(k, { w: 3.2, thick: 0.26 }); ridges(k, f, 0, 21.5); sideSeams(k, f, null, { y1: 12 }); if (k.part === "shorts-base") k.cord(k.line([[0, waistline(k)(0) - 3.4], [0, 83]], { step: 0.6 }), 0.09, "cloth", { lift: 0.02, sides: 5 }); },
+    build(k) { const f = fit("encore"); quick(k); dim(k, f); if (k.part === "shorts-base") waistband(k, { w: 3.2, thick: 0.26 }); ridges(k, f, 0, 21.5); sideSeams(k, f, null, { y1: 21 }); if (k.part !== "shorts-base") gilding(k, f); if (k.part === "shorts-base") k.cord(k.line([[0, waistline(k)(0) - 3.4], [0, 83]], { step: 0.6 }), 0.09, "cloth", { lift: 0.02, sides: 5 }); },
   },
   // Manta palazzos: a very full fall of satin from waist pleats
   ray: {
-    cloth: "satin", deep: 0, shape: () => cut("ray"), gather: { top: 30, k: 0.7 },
-    art: { half: 43, front(g, k) { toned(g, k, fit("ray"), 43); }, back(g, k) { toned(g, k, fit("ray"), 43, true); } },
-    build(k) { quick(k); if (k.part === "shorts-base") waistband(k, { w: 3.8, thick: 0.28 }); },
+    cloth: "satin", shape: () => cut("ray"), finish: { wrinkle: 0.12, rough: 0.42 }, gather: { top: 24, k: 0.6 },
+    build(k) { const f = fit("ray"); quick(k); dim(k, f); if (k.part === "shorts-base") waistband(k, { w: 3.8, thick: 0.28 }); },
   },
   // Tramline trousers: tailored wool, pressed creases, turn-ups, slant pockets
   tram: {
-    cloth: "wool", shape: () => cut("tram"),
+    cloth: "wool", finish: { wrinkle: 0.2 }, shape: () => cut("tram"),
     art: { half: 24, front(g, k) { const f = fit("tram"); pleatShade(g, k, f); flyShade(g, k, true); pressed(g, f, 98, 9); }, back(g) { pressed(g, fit("tram"), 92, 9); draw.seam(g, [[0, 108], [0, 82]]); } },
-    build(k) { const f = fit("tram"); quick(k); if (k.part === "shorts-base") { waistband(k, { w: 3.8, loops: LOOPS }); slants(k, f, null); } else turnUps(k, f, 4.6); sideSeams(k, f, null, { y1: 13.8 }); },
+    build(k) { const f = fit("tram"); quick(k); dim(k, f); if (k.part === "shorts-base") { waistband(k, { w: 3.8, loops: LOOPS }); slants(k, f, null); } else turnUps(k, f, 4.6); sideSeams(k, f, null, { y1: 13.8 }); },
   },
   // Orchard Bermudas: a blossom branch sewn up one leg, double pleats
   orchard: {
-    cloth: "drill", shape: () => cut("orchard"),
+    cloth: "drill", finish: { wrinkle: 0.5 }, shape: () => cut("orchard"),
     art: { half: 30, relief: 0.045, rough: 0.7, front(g, k) { const f = fit("orchard"); pleatShade(g, k, f); flyShade(g, k, true); blossom(g); }, back(g) { draw.seam(g, [[0, 108], [0, 82]]); } },
-    build(k) { const f = fit("orchard"), T = "#8d8256"; quick(k); if (k.part === "shorts-base") { waistband(k, { w: 3.6, loops: LOOPS }); slants(k, f, null); } else hemStitch(k, T, 3.2); sideSeams(k, f, null); },
+    build(k) { const f = fit("orchard"), T = "#8d8256"; quick(k); dim(k, f); if (k.part === "shorts-base") { waistband(k, { w: 3.6, loops: LOOPS }); slants(k, f, null); } else hemStitch(k, T, 3.2); sideSeams(k, f, null); },
   },
   // Blue hour jeans: light wash, mended with indigo patches and sashiko
   boro: {
-    cloth: "denim", deep: 0, shape: () => cut("boro"),
-    art: { half: 32, front(g, k) { const f = fit("boro"); wash(g, k, 32, (x, y) => denimWash(f, x, y, false, 0.8, 0.1) + foldTone(f, x, y, false, 0.8)); draw.seam(g, [[0, 108], [0, 82]], { width: 0.16 }); for (const q of PATCHES) patch(g, q); }, back(g, k) { const f = fit("boro"); wash(g, k, 32, (x, y) => denimWash(f, x, y, true, 0.8, 0.1) + foldTone(f, x, y, true, 0.8)); draw.seam(g, [[0, 108], [0, 82]]); } },
-    build(k) { const f = fit("boro"); quick(k); if (k.part === "shorts-base") jeans(k, "#d9b98a"); sideSeams(k, f, "#d9b98a"); hemStitch(k, "#d9b98a", 1.4); for (const q of PATCHES) mend(k, q); },
+    cloth: "denim", shape: () => cut("boro"),
+    art: { half: 32, front(g, k) { const f = fit("boro"); wash(g, k, 32, (x, y) => denimWash(f, x, y, false, 0.8, 0.1)); draw.seam(g, [[0, 108], [0, 82]], { width: 0.16 }); for (const q of PATCHES) patch(g, q); }, back(g, k) { const f = fit("boro"); wash(g, k, 32, (x, y) => denimWash(f, x, y, true, 0.8, 0.1)); draw.seam(g, [[0, 108], [0, 82]]); } },
+    build(k) { const f = fit("boro"); quick(k); dim(k, f); if (k.part === "shorts-base") jeans(k, "#d9b98a"); sideSeams(k, f, "#d9b98a"); hemStitch(k, "#d9b98a", 1.4); for (const q of PATCHES) mend(k, q); },
   },
   // Halo wide legs: crisp nylon, a metal zip round each thigh
   halo: {
-    cloth: "nylon", deep: 0, shape: () => cut("halo"),
-    art: { half: 37, front(g, k) { const f = fit("halo"); toned(g, k, f, 37, false, 0.8); pleatShade(g, k, f, 0.7); flyShade(g, k, true); }, back(g, k) { toned(g, k, fit("halo"), 37, true, 0.8); draw.seam(g, [[0, 108], [0, 82]]); } },
-    build(k) { const f = fit("halo"); quick(k); if (k.part === "shorts-base") { waistband(k, { w: 3.6, loops: LOOPS }); slants(k, f, null); } ridges(k, f, 0); ridges(k, f, 180); sideSeams(k, f, null); if (k.part === "shorts-base") thighZip(k, f); },
+    cloth: "nylon", finish: { rough: 0.31, spec: 1, wrinkle: 0.9 }, shape: () => cut("halo"),
+    art: { half: 37, front(g, k) { const f = fit("halo"); pleatShade(g, k, f, 0.7); flyShade(g, k, true); }, back(g, k) { draw.seam(g, [[0, 108], [0, 82]]); } },
+    build(k) { const f = fit("halo"); quick(k); dim(k, f); if (k.part === "shorts-base") { waistband(k, { w: 3.6, loops: LOOPS }); slants(k, f, null); } ridges(k, f, 0); ridges(k, f, 180); sideSeams(k, f, null); if (k.part === "shorts-base") thighZip(k, f); },
   },
 };
-const SOOT = { pale: [150, 150, 156], deep: [0, 0, 0], px: 4 }, COTTON = { px: 4, pale: [214, 212, 200], deep: [0, 0, 0] }, LOOPS = [-32, 32, -90, 90, 150, -150], SPLIT = (s) => bend([[s * 6.8, 104], [s * 8.2, 92], [s * 8.5, 72], [s * 7.4, 52], [s * 7.7, 34], [s * 8.4, 16]]);
+// (the shade in the folds comes from the folds' own curves, see `dim`)
+for (const r of Object.values(trousers)) r.deep = 0;
+const COTTON = { px: 4, pale: [214, 212, 200], deep: [0, 0, 0] }, LOOPS = [-32, 32, -90, 90, 150, -150], SPLIT = (s) => bend([[s * 6.8, 104], [s * 8.2, 92], [s * 8.5, 72], [s * 7.4, 52], [s * 7.7, 34], [s * 8.4, 16]]);
 
 // ---- the cut: widths, folds, creases ---------------------------------------------------
 const HIPS = [[112, 11, 5], [106, 13.1, 6], [100, 16.2, 7.5], [94, 18.3, 8.5], [88, 19.1, 9.1], [82, 19.1, 9.25], [76, 19, 9.2], [72, 18.95, 9.2]];
@@ -110,7 +111,8 @@ const HIPS = [[112, 11, 5], [106, 13.1, 6], [100, 16.2, 7.5], [94, 18.3, 8.5], [
 function curve(knots, q = 1) {
   const K = knots.map((r) => [r[0], r[q]]).sort((a, b) => a[0] - b[0]), n = K.length, d = K.slice(1).map((b, i) => (b[1] - K[i][1]) / (b[0] - K[i][0])), m = K.map((_, i) => (i === 0 ? d[0] || 0 : i === n - 1 ? d[n - 2] || 0 : d[i - 1] * d[i] <= 0 ? 0 : (2 * d[i - 1] * d[i]) / (d[i - 1] + d[i])));
   const at = (y) => { if (y <= K[0][0]) return K[0][1]; if (y >= K[n - 1][0]) return K[n - 1][1]; let i = 0; while (y > K[i + 1][0]) i++; const h = K[i + 1][0] - K[i][0], t = (y - K[i][0]) / h, a = t * t * (3 - 2 * t); return K[i][1] * (1 - a) + K[i + 1][1] * a + h * (t * (1 - t) ** 2 * m[i] - t * t * (1 - t) * m[i + 1]); };
-  const T = Float64Array.from({ length: 482 }, (_, i) => at(i / 4)); return (y) => { const v = clamp(y, 0, 119.9) * 4, i = floor(v); return T[i] + (T[i + 1] - T[i]) * (v - i); };
+  let T = Float64Array.from({ length: 484 }, (_, i) => at(i / 4)); for (let k = 0; k < 3; k++) { const S = new Float64Array(485); T.forEach((v, i) => { S[i + 1] = S[i] + v; }); T = T.map((_, i) => { const r = min(8, i, 483 - i); return (S[i + r + 1] - S[i - r]) / (2 * r + 1); }); }
+  return (y) => { const v = clamp(y, 0.3, 120) * 4, i = floor(v), t = v - i, a = T[i - 1], b = T[i], c = T[i + 1], d = T[i + 2]; return b + 0.5 * t * (c - a + t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a))); };
 }
 const zero = () => 0, fits = new Map();
 /** The cut of a design: wide(y), mid(y) (where the crease lies), len(y) and the rest, as curves. */
@@ -136,7 +138,7 @@ function cut(id) {
     const cr = f.crease(y); if (cr) k += cr * in0 * (exp(-abs(a) / 0.3) + exp(-(PI - abs(a)) / 0.3));
     const w = f.crumple(y); if (w) k += w * out * creased(p[0] + s * 40, y, z);
     // a waist pleat: cloth folded over towards the side, melting away as it falls
-    if (z > 0) for (const o of f.pleats) { const fall = clamp((y - o.to) / (100 - o.to)); if (fall <= 0) continue; const e = x - o.x(y); k += o.d * ease(fall) * ease(z / 4) * exp(-((e / (e < 0 ? 0.45 : 1.9)) ** 2)); }
+    if (z > 0) for (const o of f.pleats) { const fall = clamp((y - o.to) / (100 - o.to)); if (fall <= 0) continue; const e = x - o.x(y); k += o.d * ease(fall) * ease(z / 4) * exp(-((e / (e < 0 ? lerp(1.5, 0.45, ease(fall * 1.3)) : 1.9)) ** 2)); }
     k *= t; return [s * max(0.02, x + (dx / r) * k), y, z + (z / r) * k - 0.8];
   }];
 }
@@ -218,14 +220,14 @@ function waistline(k) {
 const angleOf = (k, x, back = false) => { const y = waistline(k)(0) - 2, q = back ? k.back(x, y) : k.front(x, y); return q ? (Math.atan2(q.p[0], q.p[2] + 0.8) * 180) / PI : x * 6; };
 /** A waistband that follows the edge you see; gives back its lower edge as a path maker. */
 function waistband(k, { w = 3.4, thick = 0.38, mat = "cloth", stitch = null, loops = [], loopMat = "cloth", loopW = 1, button = null } = {}) {
-  const Y = waistline(k), N = 144, prof = [[0.02, -0.15], [0.02, thick * 1.2], [0.14, thick * 1.45], [0.9, thick * 1.4], [w * 0.35, thick * 1.06], [w * 0.7, thick * 1.04], [w - 0.1, thick], [w, thick * 0.7], [w, -0.1]], rows = [], outs = [];
+  const Y = waistline(k), N = 144, clear = (deg, d) => 0.36 * exp(-((((((deg + 50) % 360) + 540) % 360 - 180) / 34) ** 2)) * clamp(1.7 - d / 1.5), prof = [[0.02, -0.15], [0.02, thick * 1.2], [0.14, thick * 1.45], [0.9, thick * 1.4], [w * 0.35, thick * 1.06], [w * 0.7, thick * 1.04], [w - 0.1, thick], [w, thick * 0.7], [w, -0.1]], rows = [], outs = [];
   // (the cloth's own cut edge is ragged under the top, so the first centimetre is carried up from below it)
   const at = (deg, d, lift = 0) => {
-    const y = Y(deg) - 0.12, q = k.around(deg, y - max(d, 1.1)); if (!q) return null; if (d >= 1.1) return { p: vec.add(q.p, q.n, lift), n: q.n };
+    const y = Y(deg) - 0.12, q = k.around(deg, y - max(d, 1.1)); if (lift > 0.1) lift += clear(deg, d); if (!q) return null; if (d >= 1.1) return { p: vec.add(q.p, q.n, lift), n: q.n };
     const r = k.around(deg, y - 2.1); if (!r) return null; const g = 1.1 - d; return { p: vec.add([q.p[0] + (q.p[0] - r.p[0]) * g, y - d, q.p[2] + (q.p[2] - r.p[2]) * g], q.n, lift), n: q.n };
   };
   let ring = 0; const cols = Array.from({ length: N }, (_, i) => at((i / N) * 360, w * 0.5)); if (cols.some((q) => !q)) return at; const arc = [0]; for (let i = 1; i <= N; i++) arc.push(ring += hypot(...vec.sub(cols[i % N].p, cols[i - 1].p)));
-  for (const [d, h] of prof) { rows.push(cols.map((c, i) => { const q = at((i / N) * 360, d) || c; return vec.add(q.p, q.n, h); })); outs.push(cols.map((c) => c.n)); }
+  for (const [d, h] of prof) { rows.push(cols.map((c, i) => { const q = at((i / N) * 360, d, h) || c; return q.p; })); outs.push(cols.map((c) => c.n)); }
   k.net(rows, mat, { wrap: true, out: outs, uv: (i, j) => [arc[j], -prof[i][0]] });
   const line = (d, lift) => Array.from({ length: N + 1 }, (_, i) => at((i / N) * 360, d, lift)).filter(Boolean); if (stitch) { sew(k, line(w - 0.35, thick), stitch); sew(k, line(0.4, thick * 1.42), stitch); }
   for (const a of loops) { const path = Array.from({ length: 12 }, (_, i) => at(a, lerp(0.05, w + 0.75, i / 11), lerp(thick * 1.45, thick, clamp((i - 1) / 4)) + 0.06 - (i < 9 ? 0 : ((i - 8) / 3) * thick))).filter(Boolean); strip(k, path, loopW, loopMat, { lift: 0.02, thick: 0.16 }); if (stitch) for (const d of [-0.3, 0.3]) sew(k, lifted(beside(path, d * loopW), 0.18), stitch, { lift: 0.03, r: 0.04 }); }
@@ -234,7 +236,7 @@ function waistband(k, { w = 3.4, thick = 0.38, mat = "cloth", stitch = null, loo
 }
 /** Side seams (and inner seams) as fine ridges with topstitching beside them. */
 function sideSeams(k, f, thread, { deg = 90, y1 = 0 } = {}) {
-  const base = k.part === "shorts-base"; for (const s of [1, -1]) { const top = base ? waistline(k)(s * 90) - 4 : k.top - 0.25, end = max(y1, k.bottom + 0.3), path = []; for (let y = top; y > end; y -= 1.1) { const q = onLeg(k, f, s, deg, y); if (q) path.push(q); } const q = onLeg(k, f, s, deg, end); if (q) path.push(q); const P = smooth(path, 2); if (P.length < 3) continue; k.cord(P, 0.1, "cloth", { lift: 0.03, sides: 5 }); if (thread) sew(k, beside(P, s * -0.45), thread); }
+  const base = k.part === "shorts-base"; for (const s of [1, -1]) { const top = base ? waistline(k)(s * 90) - 4 : k.top - 0.25, end = max(y1, k.bottom + 0.3), path = []; for (let y = top; y > end; y -= 1.1) { const q = onLeg(k, f, s, deg, y); if (q) path.push(q); } const q = onLeg(k, f, s, deg, end); if (q) path.push(q); const P = smooth(path, 2); if (P.length < 3) continue; k.cord(P, 0.1, "cloth", { lift: 0.06, sides: 5 }); if (thread) sew(k, beside(P, s * -0.45), thread); }
 }
 /** Topstitching round the hems, d cm above the edge. */
 function hemStitch(k, thread, d = 2.5) { if (k.part === "shorts-base") return; for (const e of ["hemRight", "hemLeft"]) { const ring = k.edge(e); if (ring.length < 8) continue; const up = ring.map((q) => { const s = q.p[0] < 0 ? -1 : 1; return { p: [q.p[0], q.p[1] + d, q.p[2]], n: q.n, s }; }); const path = up.map((q) => { const c = [q.s * (up.reduce((m, v) => m + abs(v.p[0]), 0) / up.length), -0.8], dx = q.p[0] - c[0], dz = q.p[2] - c[1], l = hypot(dx, dz) || 1; return quick(k)(c[0], q.p[1], c[1], dx / l, dz / l, q.s); }).filter(Boolean); let run = []; for (const q of [...path, path[0]]) { const l = run[run.length - 1]; if (l && hypot(...vec.sub(q.p, l.p)) > 1.6) { sew(k, run, thread); run = []; } run.push(q); } sew(k, run, thread); } }
@@ -282,16 +284,19 @@ function denimWash(f, x, y, back = false, k = 1, rinse = -0.16) {
 function worn(f, x, y, k = 1) { const u = abs(x), X = f.wide(y), n = GRID(x / 6 + 5, y / 8, 3.5) - 0.5, m = GRID(x / 2.2, y / 3, 8.5) - 0.5; return k * (0.24 * n + 0.14 * m + 0.12 * bell(u - f.mid(y), 6) - 0.2 * bell(u - X, 3) - 0.12 * bell(u, 2)); }
 
 /**
- * The shade of the folds, drawn from the same curves as the folds themselves, so it runs on over the join
- * (the kit's own shade is worked out piece by piece and jumps there): light on the ridges, dark in between.
+ * The shade between the folds, laid on the cloth's own points from the same curves as the folds, all round and
+ * right over the join (the kit's shade is worked out piece by piece and leaves a dark rim at each open edge).
  */
-function foldTone(f, x, y, back, k = 1) {
-  const s = x < 0 ? -1 : 1, u = abs(x), m = f.mid(y), X = f.wide(y), e = clamp((u - m) / (u > m ? X - m + 0.4 : m - f.inner(y) + 0.4), -1, 1), a0 = Math.asin(e), a = back ? PI - a0 : a0, zz = (back ? -1 : 1) * 11 * f.deep(y) * cos(a0), low = ease((81 - y) / 6), in0 = lerp(ease(u / 5), 1, low), out = lerp(0.12, 1, ease((e + 1) / 1.1)) * in0; let v = 0;
-  if (f.folds.length) { const h = f.fold(a, y, s), l = f.folds.reduce((q, o) => q + o.d(y), 0); v += out * (0.3 * (h - 0.75 * l)) * (h < 0.75 * l ? 1 : 0.42); }
-  const w = f.crumple(y); if (w) { const c = creased(x + s * 40, y, zz) - 0.34; v += w * in0 * c * (c < 0 ? 0.42 : 0.3); }
-  v -= 0.26 * bell(u, 3.4) * bell(y - 80.5, y > 80.5 ? 5 : 9) + 0.12 * bell(u - X, 2.6); return clamp(v * k, -0.6, 0.5);
+function dim(k, f, much = 1) {
+  const { P, N } = k.surface, A = k.mod.mesh.aoShade; if (!A) return;
+  for (let i = 0; i < A.length; i++) {
+    const x = abs(P[3 * i]), y = P[3 * i + 1], z = P[3 * i + 2] + 0.8, s = P[3 * i] < 0 ? -1 : 1, dx = x - f.mid(y), r = hypot(dx, z) || 1, a = Math.atan2(dx, z), low = ease((81 - y) / 6), in0 = lerp(ease(x / 5), 1, low), out = lerp(0.12, 1, ease((dx / r + 1) / 1.1)) * in0; let v = 0, l = 0;
+    if (f.folds.length) { for (const o of f.folds) l += o.d(y); if (l > 0.05) v += (out * max(0, 0.8 * l - f.fold(a, y, s))) / (0.6 + 0.5 * l); }
+    // (between the legs, and in the hollow of the fork)
+    v += 0.55 * ease((-dx / r - 0.35) / 0.6) * ease((83 - y) / 5) + 0.5 * bell(x, 3.6) * bell(y - 80, y > 80 ? 4 : 8);
+    A[i] *= 1 - 0.5 * much * clamp(v) ** 0.9 * (N[3 * i + 1] > 0.85 ? 0 : 1);
+  }
 }
-const toned = (g, k, f, half, back = false, much = 1) => wash(g, k, half, (x, y) => foldTone(f, x, y, back, much), { pale: [255, 255, 250], deep: [0, 0, 0], px: 3 });
 
 // ---- shade drawn in the cloth ------------------------------------------------------------------------
 /** A soft line of light and shade that grows and fades: pts = [x, y, strength]. */
@@ -347,10 +352,10 @@ function cargo(k, f, s, thread) {
 }
 /** Webbing straps: from the waist through a D-ring and a slide, with a long loose end. */
 function straps(k) {
-  const web = { color: "#2c2c30", rough: 0.55, sheen: 0.3 }, rib = "#4a4a52", Y = waistline.call(null, k), base = k.part === "shorts-base"; const lay = (pts, w, lift, on = 0) => { let P = smooth(k.line(bend(pts), { step: 0.35 }), 2); if (P.length < 4) return; const ext = (a, b) => ({ p: vec.add(a.p, vec.unit(vec.sub(a.p, b.p)), 0.8), n: a.n }); if (on > 0) P = [...P, ext(P[P.length - 1], P[P.length - 3])]; if (on < 0) P = [ext(P[0], P[2]), ...P]; strip(k, P, w, web, { lift: lift + (on < 0 ? 0.03 : 0), thick: 0.16, ends: !on }); for (const d of [-0.36, 0.36]) sew(k, beside(P, d * w), rib, { lift: lift + 0.17, long: 0.5, gap: 0.12, r: 0.04 }); };
+  const web = { color: "#2c2c30", rough: 0.58, sheen: 0.3 }, rib = "#4c4c54", Y = waistline.call(null, k), base = k.part === "shorts-base"; const lay = (pts, w, lift, on = 0) => { let P = smooth(k.line(bend(pts), { step: 0.35 }), 2); if (P.length < 4) return; const ext = (a, b) => ({ p: vec.add(a.p, vec.unit(vec.sub(a.p, b.p)), 0.8), n: a.n }); if (on > 0) P = [...P, ext(P[P.length - 1], P[P.length - 3])]; if (on < 0) P = [ext(P[0], P[2]), ...P]; strip(k, P, w, web, { lift: lift + (on < 0 ? 0.03 : 0), thick: 0.16, ends: !on }); for (const d of [-0.36, 0.36]) sew(k, beside(P, d * w), rib, { lift: lift + 0.17, long: 0.5, gap: 0.12, r: 0.04 }); };
   for (const s of [1, -1]) {
-    if (base) { const y = Y(angleOf(k, s * 6.6)) - 2.2, r = y - 9.5; lay([[s * 6.4, y], [s * 7.2, (y + r) / 2], [s * 8.2, r]], 3.2, 0.4); dRing(k, k.front(s * 8.3, r - 0.6), 2, s * 0.15); lay([[s * 8.5, r - 0.9], [s * 11.4, 84], [s * 14.6, 76], [s * 16.2, 71.6]], 3.2, 0.35, 1); }
-    else { lay([[s * 16.05, 72], [s * 17.6, 66]], 3.2, 0.35, -1); slide(k, k.front(s * 17.8, 65.2), 3.9, 2.3, s * 0.24); lay([[s * 18, 65.4], [s * 21.4, 56], [s * 24.6, 46], [s * 26, 40.6]], 3.2, 0.5); lay([[s * 17, 64.6], [s * 16.8, 54], [s * 16.2, 42], [s * 15.6, 34]], 3.2, 0.3); }
+    if (base) { const y = Y(angleOf(k, s * 6.6)) - 2.2, r = y - 9.5; lay([[s * 6.4, y], [s * 7.2, (y + r) / 2], [s * 8.2, r]], 3.9, 0.4); dRing(k, k.front(s * 8.3, r - 0.8), 2.45, s * 0.15); lay([[s * 8.5, r - 0.9], [s * 11.4, 84], [s * 14.6, 76], [s * 16.2, 71.6]], 3.9, 0.35, 1); }
+    else { lay([[s * 16.05, 72], [s * 17.6, 66]], 3.9, 0.35, -1); slide(k, k.front(s * 17.8, 65.2), 4.7, 2.8, s * 0.24); lay([[s * 18, 65.4], [s * 21.4, 56], [s * 24.6, 46], [s * 26, 40.6]], 3.9, 0.5); lay([[s * 17, 64.6], [s * 16.8, 54], [s * 16.2, 42], [s * 15.6, 34]], 3.9, 0.3); }
   }
 }
 const frameAt = (q, turn = 0) => { const U0 = vec.unit(vec.add([0, 1, 0], q.n, -q.n[1])), X0 = vec.cross(U0, q.n), c = cos(turn), d = sin(turn), X = vec.add(X0.map((v) => v * c), U0, d), U = vec.add(U0.map((v) => v * c), X0, -d); return (x, y, z = 0) => ({ p: vec.add(vec.add(vec.add(q.p, X, x), U, y), q.n, z), n: q.n }); };
@@ -370,23 +375,34 @@ function thighZip(k, f) {
 
 // ---- embroidery and mending ------------------------------------------------------------------------------
 /** Gold scrollwork round a flared hem, drawn as seen on the leg: narrower towards its sides, so it wraps. */
+const GILT = ["#c8ab76", "#745a30", "#f0e2c0"], HEM = 9.2, ROUND = 13.4;
+function sprig({ line, leaf, dot }, c, big) {
+  const h = big ? 1 : 0.7, q = (u, v) => [c + u * h, 1.9 + v * h], W = 0.24 * (big ? 1 : 0.86);
+  line([q(0, 0), q(0, 3.4), q(0, 7)], W); leaf(...q(0, 7), 3.2 * h, PI / 2, 0.2, 0); dot(...q(0, 10.7), 0.26 * h + 0.06);
+  for (const d of [1, -1]) {
+    leaf(...q(0, 6.4), 2.3 * h, PI / 2 - d * 0.7, 0.2, -d * 0.2); leaf(...q(0, 4.9), 2.2 * h, PI / 2 - d * 1.0, 0.2, -d * 0.24); leaf(...q(0, 0.4), 1.7 * h, PI / 2 - d * 1.2, 0.22, d * 0.2);
+    // a long scroll that rolls in on itself, with a leaf where it leaves the stem
+    line([q(0, 0.6), q(d * 1, 1.5), q(d * 1.5, 2.9), q(d * 1.2, 4.1), q(d * 0.5, 4), q(d * 0.45, 3.2), q(d * 0.9, 3)], W * 0.85); leaf(...q(d * 1.45, 2.6), 1.5 * h, PI / 2 - d * 0.75, 0.22, -d * 0.2);
+    if (big) { line([q(d * 0.3, 0.2), q(d * 1.9, 0.5), q(d * 3.1, 1.5), q(d * 3.1, 2.8), q(d * 2.2, 3), q(d * 1.95, 2.2), q(d * 2.5, 1.9)], W * 0.85); leaf(...q(d * 3.2, 2.3), 1.5, PI / 2 - d * 0.3, 0.22, -d * 0.2); dot(...q(d * 2.5, 5), 0.2); line([q(d * 0.1, 4.4), q(d * 1.3, 5.6), q(d * 2.4, 5.1)], 0.13); }
+  }
+}
 function damask(g, f) {
-  const G = ["#b8965a", "#6a4c24", "#e8d5a6"], y0 = 9.2, R = 13.4; for (const s of [1, -1]) {
-    const M = (u, v) => { const y = y0 + v, a = clamp(u / R, -1.5, 1.5), m = f.mid(y); return [s * (m + (f.wide(y) - m) * sin(a) * 0.985), y]; }, line = (pts, w) => { const q = bend(pts, 6).map(([u, v]) => M(u, v)); draw.path(g, q, G[1], w * 1.35); draw.path(g, q, G[0], w); g.save(); g.setLineDash([0.16, 0.12]); draw.path(g, q, G[2], w * 0.4); g.restore(); };
+  const G = GILT; for (const s of [1, -1]) {
+    const M = (u, v) => { const y = HEM + v, a = clamp(u / ROUND, -1.2, 1.2), m = f.mid(y); return [s * (m + (f.wide(y) - m) * sin(a) * 0.985), y]; }, line = (pts, w) => { const q = bend(pts, 6).map(([u, v]) => M(u, v)); draw.path(g, q, G[1], w * 1.35); draw.path(g, q, G[0], w); g.save(); g.setLineDash([0.16, 0.12]); draw.path(g, q, G[2], w * 0.4); g.restore(); };
     const leaf = (u, v, len, a, wide = 0.32, b = 0.1) => { const P = (t, w) => { const e = w + b * sin(t * PI); return M(u + (cos(a) * t - sin(a) * e) * len, v + (sin(a) * t + cos(a) * e) * len); }, side = (d) => Array.from({ length: 11 }, (_, i) => P(i / 10, d * wide * sin(PI * (i / 10) ** 0.8) ** 0.9)), vein = Array.from({ length: 11 }, (_, i) => P(i / 10, 0)); draw.sewn(g, [...vein, ...side(1).reverse()], G, { angle: a + 0.7, gap: 0.08 }); draw.sewn(g, [...vein, ...side(-1).reverse()], [G[0], G[1], G[0]], { angle: a - 0.7, gap: 0.08 }); };
     const dot = (u, v, r) => { const [x, y] = M(u, v); draw.sewn(g, Array.from({ length: 12 }, (_, i) => [x + cos((i / 12) * 2 * PI) * r, y + sin((i / 12) * 2 * PI) * r]), G, { angle: 0.5, gap: 0.07 }); };
-    // the border: two cords with small beads between them
-    for (const v of [0.35, 1.75]) line(Array.from({ length: 30 }, (_, i) => [lerp(-R * 1.45, R * 1.45, i / 29), v]), 0.26); for (let u = -19; u <= 19; u += 0.95) dot(u, 1.05, 0.24);
-    const step = 11; for (let i = -2; i <= 2; i++) {
-      const c = i * step * 0.5, big = i % 2 === 0, h = big ? 1 : 0.7, q = (u, v) => [c + u * h, 1.9 + v * h], W = 0.24 * (big ? 1 : 0.86);
-      line([q(0, 0), q(0, 3.4), q(0, 7)], W); leaf(...q(0, 7), 3.2 * h, PI / 2, 0.2, 0); dot(...q(0, 10.7), 0.26 * h + 0.06);
-      for (const d of [1, -1]) {
-        leaf(...q(0, 6.4), 2.3 * h, PI / 2 - d * 0.7, 0.2, -d * 0.2); leaf(...q(0, 4.9), 2.2 * h, PI / 2 - d * 1.0, 0.2, -d * 0.24); leaf(...q(0, 0.4), 1.7 * h, PI / 2 - d * 1.2, 0.22, d * 0.2);
-        // a long scroll that rolls in on itself, with a leaf where it leaves the stem
-        line([q(0, 0.6), q(d * 1, 1.5), q(d * 1.5, 2.9), q(d * 1.2, 4.1), q(d * 0.5, 4), q(d * 0.45, 3.2), q(d * 0.9, 3)], W * 0.85); leaf(...q(d * 1.45, 2.6), 1.5 * h, PI / 2 - d * 0.75, 0.22, -d * 0.2);
-        if (big) { line([q(d * 0.3, 0.2), q(d * 1.9, 0.5), q(d * 3.1, 1.5), q(d * 3.1, 2.8), q(d * 2.2, 3), q(d * 1.95, 2.2), q(d * 2.5, 1.9)], W * 0.85); leaf(...q(d * 3.2, 2.3), 1.5, PI / 2 - d * 0.3, 0.22, -d * 0.2); dot(...q(d * 2.5, 5), 0.2); line([q(d * 0.1, 4.4), q(d * 1.3, 5.6), q(d * 2.4, 5.1)], 0.13); }
-      }
-    }
+    for (let i = -2; i <= 2; i++) sprig({ line, leaf, dot }, i * 5.5, i % 2 === 0);
+  }
+}
+/** The gold cords of the border all round each hem, and the sprigs round the outer seam, where a painted one would stretch. */
+function gilding(k, f) {
+  const gold = { color: "#c2a368", metal: 0.6, rough: 0.42 }; for (const s of [1, -1]) {
+    for (const [v, r] of [[0.35, 0.13], [1.75, 0.13]]) k.cord(Array.from({ length: 120 }, (_, i) => onLeg(k, f, s, i * 3, HEM + v)).filter(Boolean), r, gold, { lift: 0.05, closed: true, sides: 5 });
+    const ring = resample(Array.from({ length: 121 }, (_, i) => onLeg(k, f, s, i * 3, HEM + 1.05)).filter(Boolean), 92, true); for (const q of ring) { const P = frameAt(q); k.cord([P(-0.24, 0, 0.02), P(-0.12, 0, 0.12), P(0.12, 0, 0.12), P(0.24, 0, 0.02)], (t) => (t > 0.1 && t < 0.9 ? 0.23 : 0.08), gold, { lift: 0, sides: 6 }); }
+    const at = (u, v, d = 0) => { const q = onLeg(k, f, s, (u / ROUND) * 57.3, HEM + v); return q && { p: vec.add(q.p, q.n, d), n: q.n }; };
+    const line = (pts, w) => { const P = bend(pts, 3).map(([u, v]) => at(u, v)).filter(Boolean); if (P.length > 2) k.cord(P, w * 0.52, gold, { lift: 0.05, sides: 4 }); }, dot = (u, v, r) => { const q = at(u, v); if (!q) return; const P = frameAt(q); k.cord([P(-r, 0, 0), P(-r * 0.5, 0, 0.1), P(r * 0.5, 0, 0.1), P(r, 0, 0)], (t) => (t > 0.1 && t < 0.9 ? r : r * 0.3), gold, { lift: 0, sides: 6 }); };
+    const leaf = (u, v, len, a, wide = 0.32, b = 0.1) => { const rows = []; for (let i = 0; i <= 7; i++) { const t = i / 7, w = wide * sin(PI * clamp(t, 0.02, 0.98) ** 0.8) ** 0.9, row = [-w, 0, w].map((q) => { const e = q + b * sin(t * PI); return at(u + (cos(a) * t - sin(a) * e) * len, v + (sin(a) * t + cos(a) * e) * len, q ? 0.03 : 0.17); }); if (row.every(Boolean)) rows.push(row); } if (rows.length > 3) k.net(rows.map((r) => r.map((q) => q.p)), gold, { out: rows.map((r) => r.map((q) => q.n)) }); };
+    for (const [deg, big] of [[69, false], [90, true], [111, false]]) sprig({ line, leaf, dot }, (deg / 57.3) * ROUND, big);
   }
 }
 /** A branch of white blossom climbing one leg. */
