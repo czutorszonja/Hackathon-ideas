@@ -12,7 +12,7 @@ const THREAD = ["#bd9348", "#6a4818", "#ead09a"], SHADE = { color: "#000000", ro
 export const tops = {
   // Vow bodice: a sweetheart corset in velvet with a gold vine, small gathered cap sleeves
   vow: {
-    cloth: "velvet", grain: { straight: 14 }, shape: [raised(heart), peplum({ len: 5.5 })],
+    cloth: "velvet", grain: { straight: 14 }, shape: [raised(heart), peplum({ len: 4.4 })],
     art: { half: 20, relief: 0.05, metal: 0.5, rough: 0.45, front(g) {
       pile(g); corset(g, [[8.8, 131.5], [8.6, 119], [6.4, 110], [7.6, 100]], [[11.6, 121], [10, 112], [11.4, 100]]);
       const line = (x) => heart(x) - 0.22, edge = Array.from({ length: 73 }, (_, i) => [-16.2 + i * 0.45, line(-16.2 + i * 0.45)]);
@@ -29,7 +29,7 @@ export const tops = {
   },
   // Locket bodice: velvet, a mandarin collar over a diamond opening, four black frogs
   locket: {
-    cloth: "velvet", grain: { straight: 14 }, shape: [closed(diamond), peplum({ len: 5.5 })],
+    cloth: "velvet", grain: { straight: 14 }, shape: [closed(diamond), peplum({ len: 4.4 })],
     art: { half: 20, front(g) { pile(g); corset(g, [[15.6, 132], [11.4, 128.4], [8.6, 119], [6.6, 110], [7.8, 100]], [[12, 120], [10.2, 112], [11.6, 100]], false); draw.seam(g, [[0, 128], [0, 98]], { ...CUT, dark: "rgba(0,0,0,.72)", width: 0.16 }); draw.path(g, [[0, 137], [0, 136.4]], "rgba(0,0,0,.6)", 0.14); } },
     build(k) {
       for (const a of ["armRight", "armLeft"]) cap(k, a, { len: 8, puff: 0.5 });
@@ -40,7 +40,7 @@ export const tops = {
   },
   // Chapel top: scalloped lace down the plunge, lace flutter sleeves
   aisle: {
-    cloth: "satin", grain: { straight: 14 }, shape: [peplum({ len: 5 })],
+    cloth: "satin", grain: { straight: 14 }, shape: [peplum({ len: 4.4 })],
     art: { half: 20, front(g) { corset(g, [[9.4, 129], [8.9, 119], [6.9, 110], [8.1, 98]], [[15.4, 129], [12.4, 122], [10.4, 112], [11.8, 98]], true, PALE); } },
     build(k) {
       const H = hug(k), S = skin(k), foot = 108.6;
@@ -54,7 +54,7 @@ export const tops = {
   },
   // Overture jacket: eight rows of gold braid with trefoil loops, piping and buttons
   overture: {
-    shape: [peplum({ len: 5.5 })], grain: { straight: 14 },
+    shape: [peplum({ len: 4.4 })], grain: { straight: 14 },
     art: { half: 20, front(g) { corset(g, [[15.4, 131], [11.4, 125], [9.6, 117], [8.4, 110], [9.4, 100]], null, false, { ...CUT, light: "rgba(255,255,255,.045)" }); } },
     build(k) {
       for (const a of ["armRight", "armLeft"]) cap(k, a, { len: 7, puff: 0.6 });
@@ -75,7 +75,7 @@ export const tops = {
     build(k) {
       for (const a of ["armRight", "armLeft"]) cap(k, a, { len: 6.5, flat: 0.5, puff: 0.5, gap: 1.15, from: 0.3, pow: 0.7 });
       const S = skin(k), A = [[-8.3, 145.3], [-6.9, 140.8], [-3.6, 135.9], [-0.1, 130.3], [2.6, 123.6], [5, 117], [6.6, 111.8]], B = [[-14.6, 142.9], [-15.4, 137.6], [-15, 131.8], [-13, 127.6], [-8.4, 126], [-2.6, 120.4], [5.4, 110.2]];
-      lapel(k, S, A, B); knotted(k, S, 6.7, 110.8, { mat: "cloth", len: 17.5, lean: 0.24, wide: 4.6, size: 2 });
+      lapel(k, S, A, B); knotted(k, S, 6.7, 110.8, { mat: "cloth", len: 17.5, lean: 0.11, wide: 4.6, size: 2 });
     },
   },
   // Apex racing top: racing stripes over the shoulders and down the sides, a front zip
@@ -114,7 +114,7 @@ export const tops = {
   },
   // Clover bodice: a laced sage corset, lace at the neck, daisies climbing on vines
   clover: {
-    cloth: "cotton", grain: { straight: 14 }, shape: [peplum({ len: 5.5 })],
+    cloth: "cotton", grain: { straight: 14 }, shape: [peplum({ len: 4.4 })],
     art: { half: 20, relief: 0.035, rough: 0.75, front(g) {
       g.fillStyle = "rgba(20,26,12,.34)"; g.fillRect(-1.9, 98, 3.8, 33); corset(g, [[2.1, 130], [2.1, 98]], [[3.5, 130], [3.1, 116], [3.4, 98]], true); corset(g, [[12.4, 124], [10.4, 116], [9, 109], [10.4, 98]], null, false);
       for (const s of [1, -1]) daisies(g, s);
@@ -130,7 +130,7 @@ export const tops = {
   },
   // Ferry blouse: a white sailor collar with two navy stripes, a knotted navy scarf
   ferry: {
-    cloth: "cotton", grain: { straight: 14 }, shape: [peplum({ len: 4 })],
+    cloth: "cotton", grain: { straight: 14 }, shape: [peplum({ len: 4, hip: 0.7 })],
     art: { half: 20, both: true, front(g) { corset(g, [[9, 128], [8.6, 118], [7.6, 111], [8.8, 98]], [[15.4, 129], [12.8, 122], [11.4, 112], [12.4, 98]], true, SOFT); } },
     build(k) {
       for (const a of ["armRight", "armLeft"]) cap(k, a, { len: 8.5, puff: 0.7, gather: 0.5 });
@@ -270,12 +270,12 @@ function closed(to, { low = 100 } = {}) {
   };
 }
 /** The body's own widening below the waist (cm at 6 cm below it), by angle from the front. */
-const HIP = [[0, 0.5], [45, 0.9], [90, 2.9], [135, 4], [180, 3]];
+const HIP = [[0, 0.8], [45, 1.9], [90, 4], [135, 4.8], [180, 3.6]];
 /** A short skirt below the waist: the last few centimetres of the top let down over the hips. */
-function peplum({ len = 5.5, from = 112, out = 1.35, dip = 1.6 } = {}) {
+function peplum({ len = 5.5, from = 112, out = 1.8, dip = 1.5, hip = 1 } = {}) {
   return (p, k) => {
     if (p[1] >= from) return p; const low = min(k.bottom, 107), t = clamp((from - p[1]) / (from - low), 0, 1.05), x = p[0], z = p[2] + 0.8, r = hypot(x, z) || 1, a = abs((Math.atan2(x, z) * 180) / PI);
-    const down = (len + dip * (1 - ease(a / 85))) * t ** 1.7, q = down / 6, w = over(a, HIP) * q ** 1.15 + out * q ** 1.5; return [x + (x / r) * w, p[1] - down, p[2] + (z / r) * w];
+    const down = (len + dip * (1 - ease(a / 85))) * t ** 1.7, q = down / 6, w = over(a, HIP) * hip * q ** 1.15 + out * q ** 1.5; return [x + (x / r) * w, p[1] - down, p[2] + (z / r) * w];
   };
 }
 /** The line where a standing collar begins (height, and distance from the neck's middle), by angle from the front. */
@@ -369,7 +369,7 @@ function lapel(k, S, A, B, mat = "cloth") {
 const exp = (t) => Math.exp(-(t * t));
 /** A knot with two pointed ends hanging from it. */
 function knotted(k, S, x, y, { mat = "cloth", len = 14, lean = 0.2, wide = 3, size = 1.5, two = false } = {}) {
-  const hem = k.bottom + 2.4, on = (X, Y, l) => { const q = S(X, max(Y, hem)), n = q.n; return add([q.p[0], Y, q.p[2]], [n[0], 0, n[2]], l + 0.12 * max(0, hem - Y)); };
+  const hem = k.bottom + 2.4, on = (X, Y, l) => { const lim = 9.6, over9 = max(0, abs(X) - lim), q = S(clamp(X, -lim, lim), max(Y, hem)), n = q.n; if (over9) { q.p = [X, q.p[1], q.p[2] - 0.7 * over9]; } return add([q.p[0], Y, q.p[2]], [n[0], 0, n[2]], l + 0.12 * max(0, hem - Y)); };
   const ends = two ? [[-lean, 1, 0], [lean, 1, 1]] : [[-0.08, 0.86, 0], [lean + 0.1, 1, 1]];
   for (const [d, l, m] of ends) {
     const L = len * l, rows = 26, cols = 14, grid = []; for (let i = 0; i <= rows; i++) { const v = i / rows, w = wide * (v < 0.58 ? 0.3 + 0.7 * sin((v / 0.58) * PI / 2) ** 1.1 : 0.05 + 0.95 * max(0, cos(((v - 0.58) / 0.42) * PI / 2)) ** 0.85), mid = x + d * len * v ** 0.9 + (m ? 1 : -1) * 0.5; grid.push(Array.from({ length: cols + 1 }, (_, j) => { const t = j / cols * 2 - 1, slant = t * (m ? -1 : 1) * 0.9 * ease((v - 0.4) / 0.5), fold = (1 - v) ** 0.6 * 0.42 * cos(t * PI * 2.2 + 0.5 + m) + 0.2 * (1 - t * t) + 0.16 * cos(t * 3 + v * 4); return on(mid + (t * w) / 2 * (1 + 0.1 * sin(v * 5 + m)), y - 0.5 - L * v + slant * (1 - ease((v - 0.6) / 0.4)), 0.42 + m * 0.3 + fold * ease(v * 4 + 0.3) + 0.35 * sin(v * PI)); })); }
