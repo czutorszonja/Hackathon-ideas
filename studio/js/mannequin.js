@@ -480,6 +480,17 @@ function buildStations(params) {
   // calf, knee and ankle girths follow the hip far more than the height: a tall body with
   // the same hip has slimmer legs, not fuller ones (only the bones grow a little)
   const sg = Math.pow(s, 0.35);
+  // the thigh: a measured one is drawn as measured (5 cm below the crotch); one only estimated from the
+  // hip (the size table's 0.6 hip + 0.5) keeps the real body's own proportion to that hip, a little
+  // slimmer than the table's, which has room for a tape round the very top of the leg
+  const kThigh = (() => {
+    const f = CROTCH_LEG_ROW - (5 / Math.max(1, crotchY - kneeY)) * (CROTCH_LEG_ROW - KNEE_ROW);
+    let i = 1; while (i < LEG_ROWS.length - 1 && LEG_ROWS[i][0] < f) i++;
+    const [f0, a0, b0] = LEG_ROWS[i - 1]; const [f1, a1, b1] = LEG_ROWS[i]; const t = clamp((f - f0) / (f1 - f0), 0, 1);
+    const own = TAU * Math.sqrt(((a0 + (a1 - a0) * t) ** 2 + (b0 + (b1 - b0) * t) ** 2) / 2);
+    const est = 0.6 * hip + 0.5; const measured = smooth01((Math.abs(thigh - est) - 0.3) / 1.2);
+    return (kHip * (1 - measured)) + (thigh / own) * measured;
+  })();
   const leg = [
     L(0.032 * H, 7.6 * s, 23 * sg * Math.pow(hf, 0.4), 0.85, -0.6 * s),
     L(0.058 * H, 7.6 * s, 20.5 * sg * Math.pow(hf, 0.4), 0.85, -0.4 * s),
@@ -491,7 +502,7 @@ function buildStations(params) {
     ...LEG_ROWS.map(([f, a, b, c, gap]) => {
       const u = clamp((f - KNEE_ROW) / (CROTCH_LEG_ROW - KNEE_ROW), 0, 1);
       const t = kneeY + u * (crotchY - kneeY);
-      const k = (1 - smooth01(u * 1.6)) * 0.93 * sg * hf + smooth01(u * 1.6) * kHip * Math.sqrt(thigh / (0.6 * hip + 0.5));
+      const k = (1 - smooth01(u * 1.6)) * 0.93 * sg * hf + smooth01(u * 1.6) * kThigh;
       return { t, cx: a * k + gap, cy: t, cz: SWAY * c * k, a: a * k, b: b * k, n: 2, f: 0 };
     }),
   ].sort((p, q) => p.t - q.t);
