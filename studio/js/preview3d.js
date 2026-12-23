@@ -2427,7 +2427,7 @@ export function createPreview(container, opts = {}) {
     }
     if (out.length) return out;
     // (a marketplace top or pair of sleeves is cut in its own shape and has no zip to light)
-    if (om.module && !om.module.puzzle && /^(sleeve|bodice)$/.test(om.module.kind)) return out;
+    if (om.decor || (om.module && !om.module.puzzle && /^(sleeve|bodice)$/.test(om.module.kind))) return out;
     // (FU1A) a base piece (the top's cap hems, the shorts' leg hems, the mini's hem) lights its join
     // rings: one smooth closed loop per ring (open front/back polylines ran down the underarm and the
     // side seam), each pushed off its own centre in its own plane (pushed off the body's axis, a leg's
