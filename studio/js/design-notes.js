@@ -9,7 +9,7 @@
 export const TOPIC_IDS = Object.freeze([
   'method', 'brief', 'read-refs', 'combine', 'restraint', 'volume', 'shapes', 'seams', 'openings', 'sleeves',
   'necklines', 'hems', 'fabric', 'fit', 'styling', 'colour', 'edit-scope', 'designer-note', 'pattern-request',
-  'sculptural', 'credits', 'taste', 'vocabulary', 'alternatives', 'lookbook', 'asymmetry', 'puzzleware',
+  'sculptural', 'credits', 'taste', 'vocabulary', 'alternatives', 'lookbook', 'asymmetry', 'puzzleware', 'transform',
 ]);
 
 export const MAX_TOPICS = 5;
@@ -96,6 +96,7 @@ const PUZZLEWARE = words(/\b(capsule|puzzleware|waistcoats?|bermudas?|jumpsuits?
 const LOOKBOOK = words(/\b(look ?book|lookbook|photo ?shoot|shoot|campaign|editorial|back view|present (it|the design))\b/);
 const SCULPTURAL = words(/\b(sculpt(ural|ed)?|futuristic|future|architectural|armou?r|avant[- ]garde|structured|cool|edgy|space|cyber|techy?|not baggy)\b/);
 const KEYWORD_TOPICS = [
+  ['transform', /\b(turn (?:it|them|this|these|that|my [\w-]+|the [\w-]+) into|transform\w*|convert\w*|without (?:changing|touching|altering)|keep (?:my|the|this) [\w-]+ (?:but|and)|renaissance|victorian|edwardian|regency|baroque|rococo|medieval|georgian|tudor|1920s|1930s|1940s|1950s|1960s|1970s|1980s|retro|vintage|era|period|inspired|modern (?:way|take|version|twist)|reinterpret\w*)\b/],
   ['volume', /\b(volume|voluminous|puff(ed|y)?|full(ness|er)?|cocoon|balloon|bubble|big)\b/],
   ['necklines', /\b(neck(line)?s?|collars?|halter|strapless|v-?neck|funnel|turtle|mandarin|sweetheart|plunge|plunging|keyhole|boat neck)\b/],
   ['sleeves', /\b(sleeves?|sleeveless|shoulders?|armlets?|cuffs?|bell sleeve|bishop)\b/],

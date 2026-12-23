@@ -66,7 +66,7 @@ test("the hand model orders the catalogue the way the shop would (light fluid si
   assert.ok(drill.k.creaseHold > 1 && denim.k.creaseHold > 1, "dry crisp cottons take a sharp crease");
   assert.ok(stiffnessOf("crisp", 400) > stiffnessOf("crisp", 120) && stiffnessOf("fluid", 400) < stiffnessOf("crisp", 120), "weight stiffens within a class, never across the class gap");
   assert.match(silk.hand, /fluid/); assert.match(denim.hand, /crisp/);
-  for (const h of allHands()) if (h.shop) assert.match(h.hand, /^(light|medium weight|heavy) and (fluid|medium|crisp): /, h.id);
+  for (const h of allHands()) if (h.shop) assert.match(h.hand, /^(light|medium weight|heavy) and (fluid|soft but stable|crisp): /, h.id);
 });
 
 test("suitability speaks the shop's words: suits, works or fights, with a reason", () => {

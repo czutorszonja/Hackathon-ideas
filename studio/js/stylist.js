@@ -18,6 +18,7 @@ import { fabrics, cloth, wornCloth, asFace, recolour, aliases, clothsIn } from "
 import { isMini, MINI_SLEEVE_ID } from "./fitting-set.js";
 import { pieces, zipPart } from "./collective-data.js";
 import { baseOf } from "./assembly.js";
+import { clothOf as hangOf, weightBand } from "./cloth.js";
 
 // ---------------------------------------------------------------- colour maths (CIE Lab, scaled to 0..1)
 const srgb = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
@@ -287,13 +288,20 @@ export function character(key) {
   return [weight, drape, (f.fibre || "").toLowerCase(), finish].filter(Boolean).join(" ").replace(/\s+/g, " ") +
     (f.stretch ? ", with stretch" : "");
 }
-/** How a change of fabric would change the hang of a design made in `from`. */
-export function hangNote(from, to) {
+/**
+ * How a change of fabric would change the hang of a design made in `from`: the cloth model's own
+ * words (js/cloth.js: weight, drape class, folds, gathers, movement, crease), or "" when the two
+ * cloths hang alike. designDrape is the design's drape word in the maker's cloth.
+ */
+export function hangNote(from, to, designDrape = null) {
   const a = cloth(from), b = cloth(to);
   if (!a || !b || a.fabric === b.fabric) return "";
-  if (a.drape === b.drape) return "";
-  const says = { fluid: "fall in softer folds", crisp: "hold more shape", medium: "hang more evenly" };
-  return `Made in ${lower(b.name)} rather than the maker’s ${lower(a.name)}, it would ${says[b.drape]}.`;
+  const design = designDrape || a.drape || "medium";
+  const h = hangOf(b.fabric, design, a.fabric);
+  const k = h.k || {};
+  const changed = h.drape !== design || Object.values(k).some((v) => Math.abs(v - 1) >= 0.2) || weightBand(h.gsm) !== weightBand(Number(a.weightGsm) || h.gsm);
+  if (!changed || !h.hand) return "";
+  return `Made in ${lower(b.name)} rather than the maker’s ${lower(a.name)}, it would be ${h.hand}.`;
 }
 const lower = (s) => (s ? s[0].toLowerCase() + s.slice(1) : s);
 /** A piece's name as the stylist says it: the design's, without " · base" or " · extension". */

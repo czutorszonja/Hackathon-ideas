@@ -277,7 +277,7 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
       });
       fig.classList.toggle("is-end", end);
       showLook?.(st.at);
-      if (label) label.textContent = end ? "Clothes you can take apart." : (frames[st.at].dataset.label || "");
+      if (label) label.textContent = end ? "12 pieces. 47 garments." : (frames[st.at].dataset.label || "");
       if (count) count.textContent = end ? "" : `${st.at + 1} / ${frames.length}`;
     };
     const running = () => st.user === "playing" && st.visible && st.loaded && !document.hidden;

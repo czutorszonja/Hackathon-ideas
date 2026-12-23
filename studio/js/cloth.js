@@ -152,7 +152,8 @@ function handWords(f, drape, k) {
   const crease = creaseHoldOf(f);
   if (crease < 0.45) bits.push('will not hold a pressed crease');
   else if (crease > 1.05) bits.push('takes a sharp crease');
-  return `${band} and ${drape}: ${falls}${bits.length ? `, ${bits.join(', ')}` : ''}`;
+  const feel = drape === 'medium' ? 'soft but stable' : drape;
+  return `${band} and ${feel}: ${falls}${bits.length ? `, ${bits.join(', ')}` : ''}`;
 }
 
 /** The cloth on a face spec ({fabric}) with the design's drape and the maker's cloth. */

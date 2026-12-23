@@ -2,6 +2,7 @@
 // cloth, never the seller's measurements, photo references, scan, prompt or credentials.
 import { asFace, cloth, clothsIn, fabrics, findColour, requestedColour, wornCloth } from "./swatches.js";
 import { clothFor, hangNote, coloursOf, recommend, gap, lab, SAME, paletteById, roleOf, asOneWith } from "./stylist.js";
+import { suitability as clothSuits } from "./cloth.js";
 export { fabrics } from "./swatches.js";
 import { baseOf, slotOf } from "./assembly.js";
 import { draftModule } from "./garments/index.js";
@@ -119,6 +120,8 @@ const groupPhrases = [
 function requestedZip(s) {
   if (/\b(legs|trouser leg|trouser extensions?|pants extensions?)\b/.test(s)) return "trouser-leg";
   if (/\b(skirt (panels?|lengths?|extensions?|forms?)|panels?|hems?)\b/.test(s)) return "skirt-length";
+  // "keep my fitted bodice, give it sleeves", "sleeves for my top": the top stays and the sleeves change
+  if (/\bsleeves?\b/.test(s) && /\b(?:keep(?:ing)? (?:my |the |this )?(?:[\w-]+ )?(?:bodice|top|blouse|shirt)|sleeves? (?:for|onto|on|to) (?:my |the |this )?(?:[\w-]+ )?(?:bodice|top|blouse|shirt)|(?:bodice|top|blouse|shirt) (?:as it is|stays|unchanged|the same))\b/.test(s)) return "sleeve";
   const keep = /\b(keep|keeping|zips? (on|onto|to)|attach|attachments?|extensions?|fits? (my|the)|for my|add to)\b/.test(s);
   if (keep && !/\b(sleeves?|tops?|blouses?)\b/.test(s)) {
     if (/\bshorts\b/.test(s)) return "trouser-leg";
@@ -156,6 +159,7 @@ export function matchBrief(text, items = catalogue()) {
   if (zip) {
     items = items.filter(i=>i.parts.some(p=>p.kind===zip)).map(i=>zipOn(i) || i);
     brief = brief.replace(/\b(keep|keeping|mini|shorts|panels?|lengths?|zip|zips|attach|onto|only|extensions?|base)\b/g," ");
+    if (zip==="sleeve") brief = brief.replace(/\b(?:for|on|to) (?:my |the |this )?(?:[\w-]+ )?(?:bodice|top|blouse|shirt)\b|\b(?:bodice|top|blouse|shirt) (?:as it is|stays|unchanged|the same)\b|\b(?:bodice|tops?|blouses?|shirts?|but|give|it|my)\b/g," ");
   }
   // "no skirts": a kind of garment left out
   const without = [...brief.matchAll(/\bno (tops|skirts|sleeves|trousers|shorts)\b/g)].map(([,kind])=>({tops:"bodice",skirts:"skirt",sleeves:"sleeve",trousers:"trousers",shorts:"trousers"})[kind]);
@@ -364,20 +368,24 @@ export function browse(page, asked) {
   const base = zip && page.modules.find(m=>m.kind===baseOf(zip));
   const first = zip && page.baseFor?.(zip);
   const plan = first && ranked.length ? "I can put the "+baseName(page,first)+" on first, then zip this onto it." : zip && ranked.length ? (base ?
-    "I can keep your "+baseName(page,base)+" and change just the "+(zip==="skirt-length"?"skirt panel.":"trouser legs.") :
-    zip==="skirt-length" ? "These panels need a skirt base. Fit a mini first." : "These legs need a shorts base. Fit shorts first.") : "";
+    "I can keep your "+baseName(page,base)+" and change just the "+(zip==="skirt-length"?"skirt panel.":zip==="sleeve"?"sleeves.":"trouser legs.") :
+    zip==="skirt-length" ? "These panels need a skirt base. Fit a mini first." : zip==="sleeve" ? "These sleeves need a top with a sleeve zip. Fit the crew top first." : "These legs need a shorts base. Fit shorts first.") : "";
   const matches = ranked.slice(from,from+3).map(({item,hits}) => {
     const pick = suggestion(item,query,page);
     const swatch = pick.key;
     const f = cloth(swatch);
     const check = compatibility(page,item);
     const original = cloth(item.fabric);
+    // the cloth model (js/cloth.js): how the shown cloth hangs on this design, against the maker's cloth
+    const part = item.parts.at(-1), how = part.cut?.folds==="gathered" || /gather|puff|bishop/.test(part.cut?.sleeve?.profile || "") ? "gathered" : part.drape || "medium";
+    const hang = swatch!==item.fabric ? hangNote(item.fabric, swatch, part.drape || null) : "";
+    const suits = f ? clothSuits(f.fabric, how) : null;
     return {id:item.id, name:item.name, maker:item.maker, group:item.group, matched:hits, join:joinText(item), construction:constructionOf(item,page), swatch,
       setName:item.set?.name, partOnly:zip || undefined,
       finishingExtra:item.finishing || undefined, fits:check.ok, reason:check.reason, patternGBP:item.price, cloth:f ? f.name+" (£"+f.price+"/m)" : "Custom cloth",
       // the stylist's reasons: who chose the cloth shown, why, the maker's own cloth, and how the hang would change
       by:pick.by, why:pick.why, original:original ? original.name : undefined, originalKey:item.fabric,
-      ...(f && !f.stock ? {onRequest:true} : {}), ...(pick.note ? {approx:pick.note} : {}), ...(swatch!==item.fabric && hangNote(item.fabric,swatch) ? {hang:hangNote(item.fabric,swatch)} : {})};
+      ...(f && !f.stock ? {onRequest:true} : {}), ...(pick.note ? {approx:pick.note} : {}), ...(hang ? {hang} : {}), ...(suits ? {suits} : {})};
   });
   if (matches.length) recent.set(page,{matches,query});
   // what the shop has not got, said once, with the search's own note

@@ -14,7 +14,7 @@ Nothing merges into main; nothing deploys.
 | 2 | Modular pattern-cutting system and compatibility | the join interface in the standard and the earned claims on every row (milestone 2, D4) |
 | 3 | Fashion design of the capsule | after 2 |
 | 4 | Visual realism | shop cloth materials on every piece (milestone 1); cloth-specific hang (milestone 1) |
-| 5 | Agent fashion intelligence | join claims and the interface in the agents' facts (milestone 2); keptKinds fix done; next: cloth facts on rows, era topic, no-key intents, suitability in the stylist |
+| 5 | Agent fashion intelligence | milestone 3 (D5): no-key transformation intents (keep the base, change the extension), cloth facts and join claims on every row and in pageFacts, the `transform` topic, the front agent's rule; next: a shopper sweep of more phrasings |
 | 6 | Visual evaluation and the final selection | before/after sheets for milestone 1 made; final selection at the end |
 
 ## Working rules for this round
@@ -148,6 +148,19 @@ Nothing merges into main; nothing deploys.
   (`constructionOf`, rows), `market.js`, `copy.js`, `garments/skirt.js` (`gatheredEdge`),
   `design-spec.js` (rule 5 respects `keptKinds`: "keep my shorts, design the legs" adds no second
   shorts base), `studio/tests/join-standard.test.mjs` (7 tests).
+- Milestone 3, committed on design/atelier as "The agents know what a transformation is, what a cloth
+  does and what a join has earned": no-key intents for "turn these shorts into evening trousers
+  without changing the shorts" and "keep my fitted bodice but give it Renaissance sleeves"
+  (`understand.js`: the base stays, the marketplace is searched for the extension; `collective.js
+  requestedZip` learns sleeves on a kept top, with the plan words); cloth facts on every piece in the
+  look (`cloth: {name, weight, drape, hand, suits, modelled}` from `js/cloth.js`) and `hang` + `suits`
+  on marketplace rows; the stylist's hang note speaks from the cloth model; the knowledge topic
+  `transform` (27, era references in a modern way; `pickTopicIds` keyword first); the front agent's
+  instructions are at their budget cap (agentified.test.mjs: 4,950 characters, a 300-character call
+  margin and a ledger), so the transformation rule lives in the `transform` topic and in pageFacts,
+  not in the hocon; the no-key fit answer says what is claimed and what
+  is not; `design-spec` rule 5 test for a kept base; the hero headline back to "12 pieces. 47
+  garments." (the founder's 23 Dec note).
 - The paper doll puts on what you drop (the founder's note of 23 Dec, committed on design/atelier as
   "The paper doll puts on the cut-out you drop"): the sleeves cut-out shows the pair in the colour of
   the top that is on (a new Ink flat still, `media/hero/stills/flat/n-sleeves-ink-*.webp`, shot on
@@ -161,9 +174,8 @@ Nothing merges into main; nothing deploys.
 
 ## Open and deferred
 
-- `suitability()` (cloth.js) is not yet wired into the stylist's fabric reasons or the agents'
-  rows: Objective 5.
-- The hand words (`clothOf().hand`) are not yet shown on the page or in the state rows.
+- `suitability()` and the hand words reach the agents (state rows, marketplace rows, pageFacts) and
+  the stylist's hang note; the page itself (the pieces panel, the market card) does not show them yet.
 - The sleeves and the marketplace closures use the hand factors, but the sleeve head and armhole
   geometry, inter-layer shadow and hem thickness are untouched (Objective 1, later items).
 - The 3D preview on the page starts only when the stage scrolls into view (an IntersectionObserver

@@ -1305,6 +1305,22 @@ export function understand(text, talk = talkSoFar(), again = false) {
   // "design me a jacket": a new drawing needs a key; the marketplace may have one like it
   const draw = /^(?:i(?:'d| would)? (?:want|like) you to |let's )?(?:design|draw|invent|sketch|create|come up with) (?:me |us |up )?(?:an? |some |the )?(.+)$/.exec(body);
   if (draw && (kindsIn(draw[1]).length || notHere(draw[1]) || /\b(?:jacket|something|piece|garment|clothes)\b/.test(draw[1])) && !/\b(?:outfit|look|dress)\b/.test(draw[1])) return [{ do: "browse", query: draw[1], page: 1, garment: true, lead: "Drawing a brand-new design needs your own AI key. These are the closest in the marketplace." }];
+  // A transformation keeps the piece the visitor loves and changes what zips onto it: "turn these
+  // shorts into dramatic evening trousers without changing the shorts", "keep my fitted bodice but
+  // give it Renaissance sleeves, in a modern way". The base stays; the marketplace is searched for
+  // the extension (collective.js requestedZip keeps the base out of the match).
+  const stays = /\b(?:keep(?:ing)?|without (?:changing|touching|altering|replacing|losing|swapping)|don'?t (?:change|touch|alter|replace)|leave|leaving) (?:my |the |this |these |those |it |them )?(?:[\w-]+ )?(shorts|mini|skirt|top|bodice|blouse|shirt|base)\b(?: themselves| itself| as (?:it is|they are|is))?/.exec(body);
+  if (stays && !coloursIn(body).length) {
+    const rest = body.replace(stays[0], " ").replace(/\bi (?:love|like|adore|really like) (?:these|this|my|the) (?:[\w-]+ ){0,2}(?:shorts|skirt|mini|top|bodice|blouse|shirt)\b/g, " ");
+    const want = /\b(?:trousers|pants|legs|culottes|palazzos?|flares|jeans)\b/.test(rest) ? "trouser-leg" : /\b(?:sleeves?|puffs)\b/.test(rest) ? "sleeve" : /\b(?:skirt|midi|maxi|gown|train)\b/.test(rest) ? "skirt-length" : null;
+    const styled = themeWords(rest).length || /\b(?:turn|transform|convert|into|inspired|dramatic|evening|romantic|modern|statement|version)\b/.test(rest);
+    if (want && styled) {
+      const words = rest.replace(/\b(?:can you|could you|would you|please|turn|make|transform|convert|change|them|these|those|this|it|into|an?|the|my|but|and|give|me|in|way|more|some|version|of|with|without|style|something|like|that|so|very|really|i|want|need)\b/g, " ")
+        .replace(/\b(?:trousers|pants|legs|culottes|palazzos?|flares|jeans|sleeves?|skirt|midi|maxi|gown|panels?)\b/g, " ").replace(/[,.;:!?]+/g, " ").replace(/\s+/g, " ").trim();
+      const query = want === "trouser-leg" ? `${words} trouser legs` : want === "sleeve" ? `${words} sleeves for my top` : `${words} skirt panels`;
+      return [{ do: "browse", query: query.trim(), page: 1, garment: true, keep: want }];
+    }
+  }
   // "I have a wedding in June and need a dress, maybe blue, size 16": one look, and the size
   const fits = sizeIn(body);
   const sized = /(?:,? ?\b(?:and |but |also )?(?:i'm|i am|i wear|i take|in|for)? ?(?:an? )?(?:(?:uk|us|eu) )?size (?:(?:uk|us|eu) )?(?:\d{1,2}|xxs|xs|x{0,3}l|small|medium|large|s|m)\b,? ?)/;

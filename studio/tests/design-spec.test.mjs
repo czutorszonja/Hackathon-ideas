@@ -192,6 +192,19 @@ test('rule 1: bare shoulders plus sleeves get armlets', () => {
   assert.ok(!look([{ kind: 'bodice', cut: { shoulder: { style: 'none' } } }]).clamps.some((c) => /armlets/.test(c)));
 });
 
+test('rule 5 respects a kept base: "keep my shorts, design the legs" adds no second shorts base', () => {
+  const mods = [{ index: 0, kind: 'bodice' }, { index: 1, kind: 'shorts-base' }];
+  const legs = [{ kind: 'trouser-leg', cut: {} }];
+  const kept = create(legs, { currentModules: mods }, { keep: [1] });
+  assert.ok(kept.ok, kept.reason);
+  assert.deepEqual(kept.look.pieces.map((p) => p.kind), ['trouser-leg']);
+  assert.ok(!kept.warnings.some((w) => /was added/.test(w)), kept.warnings.join(' | '));
+  const alone = create(legs, { currentModules: mods });
+  assert.ok(alone.ok, alone.reason);
+  assert.deepEqual(alone.look.pieces.map((p) => p.kind), ['shorts-base', 'trouser-leg']);
+  assert.ok(alone.warnings.some((w) => /shorts base was added/i.test(w)), alone.warnings.join(' | '));
+});
+
 test('rule 2: one shoulder keeps the sleeve on the covered side unless armlets', () => {
   const one = { asym: { side: 'right', strapless: true } };
   const pass = look([{ kind: 'bodice', cut: one }, { kind: 'sleeve', cut: { sleeve: { sides: 'left' } } }]);

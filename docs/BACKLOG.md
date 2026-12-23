@@ -59,6 +59,11 @@ seen the results.
 - `docs/DEVELOPMENT_TIMELINE.md` entry for the atelier round; README polish.
 - Clean up old worktrees and servers in the scratchpad.
 - Marketplace cards: a "Styled" tag colour and spacing pass (CSS only).
+- Show the cloth facts on the page: the hand words and `suits.why` on the pieces panel and the market
+  card (the data is on the rows already: `cloth`, `hang`, `suits`).
+- No-key transformations cover legs, sleeves and skirt lengths by the words "turn … into", "keep my …",
+  "without changing …"; a shopper sweep with more phrasings (and colours in the same sentence, which
+  the rule leaves to the colour logic) belongs to the next no-key round.
 - The paper doll as a shelf of the twelve pieces (the founder's 23 Dec note): today the hero has 36
   pictures (6 tops × 6 bottoms) and four category cut-outs, so a drop can only choose among those
   pictures. The honest version renders each capsule piece as its own sticker and every combination

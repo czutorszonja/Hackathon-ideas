@@ -43,6 +43,7 @@ import {
 } from "./assembly.js";
 import * as C from "./copy.js";
 import { joinSideFacts, pairFacts } from "./join-facts.js";
+import { clothOfFace as hangOfFace, suitability as clothSuits, fabricRecord, weightBand } from "./cloth.js";
 import {
   CAPSULE_PIECES, CAPSULE_START, CHECK_OUTFITS, CAPSULE_FIGURE, SAMPLE_FIGURE, SAMPLE_BRIEF, CAPSULE_GARMENTS, pieceByUid, lookById,
   garmentKey, garmentName, shelfGroupOf, SHELF_GROUPS,
@@ -1357,7 +1358,7 @@ export class StudioPage {
       standard: C.FACTS.standard(S.STANDARD_VERSION, S.ADJUST_RANGE_CM),
       joins: Object.values(S.JOINS).map((j) => C.FACTS.join(j.name, j.where, j.fastening)),
       joinInterface: C.FACTS.joinInterface(S.JOIN_INTERFACE),
-      joinClaims: C.FACTS.joinClaims,
+      joinClaims: C.FACTS.joinClaims, clothModel: C.FACTS.clothModel,
       adjusters: Object.values(S.ADJUSTERS).map((a) => C.FACTS.adjuster(a.name, a.how)),
       reversible: C.FACTS.reversible,
       printing: C.FACTS.printing,
@@ -2796,6 +2797,17 @@ export class StudioPage {
         const bd = bi >= 0 && d ? d.drafts[bi] : null;
         if (bd) { const pf = pairFacts(bd, draft); pairing = { ok: pf.ok, with: this.modules[bi].uid, claim: pf.claim || null, gapCm: pf.gapCm ?? null, says: pf.statement || pf.reason }; }
       }
+      // how the cloth on the face that is out hangs on this piece (js/cloth.js, the model the stage draws with)
+      let cloth = null;
+      if (draft) {
+        const mk = this.makerOf(m);
+        const madeIn = mk && typeof mk.cloth === "string" ? mk.cloth.split("/")[0] : null;
+        const h = hangOfFace(faces[m.faceOut || "side1"], draft.drape, madeIn);
+        const rec = h.id ? fabricRecord(h.id) : null;
+        const how = draft.summary && draft.summary.gatherRatio > 1 ? "gathered" : draft.drape || "medium";
+        cloth = { fabric: h.id, name: rec ? rec.name : "the capsule wool crepe", weight: weightBand(h.gsm), drape: h.drape, modelled: !!h.shop, ...(madeIn ? { madeIn } : {}),
+          hand: h.hand || `${weightBand(h.gsm)} and ${h.drape}: the capsule crepe the piece was designed in`, suits: clothSuits(h.id, how) };
+      }
       const check = (q, ctx = {}) => {
         const c = this.canAttachHere(q, ctx);
         return { uid: q.uid, name: this.nameOf(q), ok: c.ok, ...(c.ok ? {} : { code: c.code, reason: c.reason }) };
@@ -2814,7 +2826,7 @@ export class StudioPage {
         ...(cap ? { detail: isFittingTop(m) ? (m.cut.asym ? "Asymmetric · sleeveless" : "Crew · sleeveless") :
           m.uid==="n-wide" && m.cut.leg?.length==="floor" ? "Floor · wide" : cap.chip, group: shelfGroupOf(m.kind) } : {}),
         ...(hardware.length ? { hardware: hardware.map((h) => ({ ...h })) } : {}),
-        joins, construction, ...(pairing ? { pairing } : {}), canAttachHere, canSwapWith, actions, edits, rendering: this.renderingFor(m), shownIn3D: worn.includes(i),
+        joins, construction, ...(pairing ? { pairing } : {}), ...(cloth ? { cloth } : {}), canAttachHere, canSwapWith, actions, edits, rendering: this.renderingFor(m), shownIn3D: worn.includes(i),
       };
     });
   }
