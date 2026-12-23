@@ -42,7 +42,7 @@ export const tops2 = {
   },
   // Icebreak top: one wide collar folded over the shoulder like a sheet of ice
   icebreak: {
-    cloth: "satin", finish: { wrinkle: 0.4, rough: 0.42 }, fine: false,
+    cloth: "satin", finish: { wrinkle: 0.4, rough: 0.36 }, fine: false,
     shape: [folds([[[9, 131], [-8, 112], 0.55, 1.5], [[4, 126], [-9.5, 118], 0.35, 1.2]]), hem({ drop: 3, out: 0.5 })],
     art: { half: 17, front(g) { for (const s of [1, -1]) cut(g, SEAM.dart.map(([x, y]) => [s * x, y])); }, back(g) { for (const s of [1, -1]) cut(g, SEAM.back.map(([x, y]) => [s * x, y])); } },
     build(k) {
@@ -107,13 +107,13 @@ export const tops2 = {
   },
   // Noir square neck: black satin, eight panels
   noir: {
-    cloth: "satin", finish: { rough: 0.53, spec: 0.7, wrinkle: 0.85, sheen: 0.7, sheenRough: 0.5 }, fine: false, shape: [hem({ drop: 5.5, out: 1.4 })],
+    cloth: "satin", finish: { rough: 0.53, spec: 0.7, wrinkle: 0.4, sheen: 0.7, sheenRough: 0.5 }, fine: false, shape: [hem({ drop: 5.5, out: 1.4 })],
     art: { half: 17, front(g) { for (const s of [1, -1]) { cut(g, SEAM.noir.map(([x, y]) => [s * x, y]), { light: 0.1, dark: 0.7 }); cut(g, SEAM.noirSide.map(([x, y]) => [s * x, y]), { light: 0.1, dark: 0.7 }); } }, back(g) { for (const s of [1, -1]) cut(g, SEAM.back.map(([x, y]) => [s * x, y]), { light: 0.1, dark: 0.7 }); } },
     build(k) { caps(k, { t: -3.6 }); k.both((s) => { for (const l of [SEAM.noir, SEAM.noirSide]) cordOn(k, spline(l.map(([x, y]) => [s * x + 0.1, y]), 70), 0.09, { lift: -0.01 }); }); rim(k, 0.1); },
   },
   // Leaf boat neck: sage poplin, princess seams
   leaf: {
-    cloth: "silk", finish: { wrinkle: 0.6, rough: 0.6, spec: 0.6 }, fine: false, shape: [hem({ drop: 5, out: 1 })],
+    cloth: "silk", finish: { wrinkle: 0.38, rough: 0.56, spec: 0.7 }, fine: false, shape: [hem({ drop: 5, out: 1 })],
     art: { half: 17, front(g) { for (const s of [1, -1]) cut(g, SEAM.leaf.map(([x, y]) => [s * x, y])); }, back(g) { for (const s of [1, -1]) cut(g, SEAM.back.map(([x, y]) => [s * x, y])); } },
     build(k) { caps(k, { t: -4.4 }); rim(k, 0.17); },
   },
