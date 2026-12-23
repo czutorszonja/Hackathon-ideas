@@ -117,8 +117,12 @@ export function designNeck(fit, nd = {}, asym = {}, drafted = {}) {
       case 'boat': return D * (1 - u * u) * (1 + 0.3 * curve * (1 - u));
       case 'v': case 'plunge': return D * Math.pow(Math.max(0, 1 - u), Math.pow(2, -curve));
       case 'sweetheart': {
-        const lobes = D * Math.pow(Math.max(0, 1 - u * u), 0.55);
-        return lobes - D * (0.3 + 0.12 * curve) * Math.exp(-((u / 0.17) ** 2));
+        // as the pattern is drawn (garments/bodice.js sweetheart): lowest in a V at the centre front, a
+        // rounded lobe over each bust, then up to the neck point. (It was drawn the other way up, with
+        // a spike of cloth in the middle.)
+        const lobe = D * 0.58; const t = (Math.hypot(u, 0.03) - 0.03) / 0.55;
+        if (t < 1) return lobe + (D - lobe) * Math.pow(1 - t, 1.8 + 0.4 * curve);
+        return lobe * Math.sqrt(Math.max(0, 1 - ((u - 0.55) / 0.45) ** 2));
       }
       default: return D * Math.sqrt(Math.max(0, 1 - u * u)); // crew, high, keyhole, funnel, stand
     }
@@ -336,6 +340,18 @@ export function princessX(fit, y, front = true) {
 // weights?, vfield? }. Returns a part (or null when there is no cut edge).
 // ---------------------------------------------------------------------------
 
+const SLIVER_CM = 0.3;
+/** Each edge vertex's way into the cloth, evened with its neighbours along the edge (no single one turns the fold over). */
+function evenInward(inward, edges, passes = 3) {
+  for (let i = 0; i < passes; i++) {
+    const sum = new Map(); for (const [v, d] of inward) sum.set(v, d.slice());
+    for (const [a, b] of edges) {
+      const A = inward.get(a); const B = inward.get(b); const p = sum.get(a); const q = sum.get(b);
+      for (let o = 0; o < 3; o++) { p[o] += 0.5 * B[o]; q[o] += 0.5 * A[o]; }
+    }
+    for (const [v, d] of sum) inward.set(v, d);
+  }
+}
 const ROLL_FLAT = 0.2; // a rolled edge's height over the cloth, as a share of its width
 export function edgeStrip(part, { width = 0.3, lift = 0.2, lip = 0.3, keep = null, outer = false, roll = 0, flush = null } = {}) {
   if (!part || !part.cut || !part.indices || !part.indices.length) return null;
@@ -366,13 +382,16 @@ export function edgeStrip(part, { width = 0.3, lift = 0.2, lip = 0.3, keep = nul
       ix /= il; iy /= il; iz /= il;
       for (const v of [a, b]) {
         const w = inward.get(v) || [0, 0, 0];
-        w[0] += ix * el; w[1] += iy * el; w[2] += iz * el;
+        // (by the triangle's size: a sliver at the edge, which smoothing the edge can turn over, hardly counts)
+        const k = el * Math.min(il, SLIVER_CM);
+        w[0] += ix * k; w[1] += iy * k; w[2] += iz * k;
         inward.set(v, w);
       }
       edges.push([a, b]);
     }
   }
   if (!edges.length) return null;
+  evenInward(inward, edges);
   const pos = []; const nrm = []; const uv = []; const wt = []; const idx = [];
   const map = new Map();
   const W = part.weights || null;

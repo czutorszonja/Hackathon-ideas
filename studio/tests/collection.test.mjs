@@ -333,10 +333,10 @@ const firstView = (page) => page.evaluate(() => {
     createText: document.querySelector('.hero-actions .btn.primary').textContent.trim(), createHref: document.querySelector('.hero-actions .btn.primary').getAttribute('href'),
     sampleText: document.querySelector('.hero-actions .home-all').textContent.trim(), sampleHref: document.querySelector('.hero-actions .home-all').getAttribute('href'),
     painted: img.complete && img.naturalWidth > 0, src: img.currentSrc, height: document.documentElement.scrollHeight,
-    frames: [...document.querySelectorAll('.home-how .frames .frame-h')].map((n) => n.textContent.replace(/^\s*\d+\s*/, '').trim()),
-    frameSrcs: [...document.querySelectorAll('.home-how .frames img')].map((n) => n.getAttribute('src')),
+    frames: [...document.querySelectorAll('.how-strip h3')].map((n) => n.textContent.trim()),
+    frameSrcs: [...document.querySelectorAll('.how-strip img')].map((n) => n.getAttribute('src')),
     loopFrames: document.querySelectorAll('.loop-frame').length, loopSrcs: [...document.querySelectorAll('.loop-frame img')].filter((n) => n.getAttribute('src')).length,
-    agents: [...document.querySelectorAll('#agents .agent-step-h')].map((n) => n.textContent.replace(/^\s*\d+\s*/, '').trim()),
+    agents: [...document.querySelectorAll('#agents .order-say')].map((n) => n.textContent.trim()),
     feature: !!document.querySelector('.home-feature'), grid: !!document.querySelector('.home-grid'),
   };
 });
@@ -354,18 +354,18 @@ test('the home first view at 390 px: the hero loop\'s first frame, Try the sampl
   assert.ok(f.sample.bottom <= f.vh, `What the agents do is visible without scrolling (${f.sample.bottom})`);
   assert.ok(f.lines <= 2, `H1 in at most two lines (${f.lines})`);
   assert.deepEqual([f.createText, f.createHref, f.sampleText, f.sampleHref], ['Try the sample', '?sample=capsule#create', 'What the agents do', '#agents']);
-  // Home carries what the agents do, the twelve pieces and the five frames; the 47 live on the collection page
-  assert.ok(f.height <= 4600, `home height ${f.height} px at 390, at most about five screens`);
+  // each section is at least a screen here; the order, read top to bottom, is the longest
+  assert.ok(f.height <= 8800, `home height ${f.height} px at 390: seven pages, one of them (the order) three screens long`);
   assert.ok(await noSideScroll(page), 'no horizontal scroll at 390 px');
   const total = rows.reduce((s, r) => s + r.bytes, 0);
   assert.ok(total <= 450 * KB, `phone transfer until the hero paints and load fires: ${total} B, budget 450 KB (${rows.map((r) => `${r.url} ${r.bytes}`).join(', ')})`);
   assert.ok(!rows.some((r) => /js\/app\.js|preview3d|vendor\/three|runtime\//.test(r.url)), 'the Studio, the 3D and the agent runtime load after the home, not before load');
   const early = rows.filter((r) => /media\/hero\/stills\/(sleeves-on|midi-on|midi-dress|apart|long-jumpsuit|swap-legs|jumpsuit|evening)-/.test(r.url)).map((r) => r.url);
   assert.deepEqual(early, [], 'only the first frame of the loop is fetched before load; the others come one frame ahead after it');
-  // below the first view: what the agents do (four steps) and How it works (five frames)
+  // below the first view: what the agents do (one order, in the visitor's words) and How it works (five pictures)
   assert.deepEqual(f.frames, ['Zip on', 'Snap together', 'New shape', 'Turn it inside out', 'Grows with you']);
   assert.deepEqual(f.frameSrcs, ['how-zip-on', 'how-snap', 'how-new-shape', 'how-reverse', 'how-tabs', 'how-lacing'].map((n) => `media/hero/stills/${n}-400.webp`));
-  assert.deepEqual(f.agents, ['You ask in plain words', 'A second agent does the cutting', 'It asks another site, with your OK', 'Nothing happens behind your back', 'Nothing goes to waste']);
+  assert.deepEqual(f.agents, ['“Zip on the long sleeves and make it a midi.”', '“What can I make from the leftovers?”']);
   assert.equal(f.feature, false, 'no featured look on the home');
   assert.equal(f.grid, false, 'the 47 grid is on the collection page, not the home');
   assert.deepEqual(errors, []);
@@ -393,6 +393,6 @@ test('the home first view at 1440 px: the loop, H1, sentence and both actions in
 test('the home\'s Remnant Room links take the address from config.js after load', { skip, timeout: 60000 }, async () => {
   const { ctx, page } = await untilLoad('', { width: 1440, height: 900 });
   await page.waitForFunction(() => [...document.querySelectorAll('a[data-shop-link]')].every((a) => a.href.startsWith('http://localhost:8081/')), null, { timeout: 10000 });
-  assert.equal(await page.locator('a[data-shop-link]').count(), 3);
+  assert.equal(await page.locator('a[data-shop-link]').count(), 2);
   await ctx.close();
 });
