@@ -1,6 +1,6 @@
 // Fictional makers, real SZUGAR pattern specifications. A listing contains a cut and
 // cloth, never the seller's measurements, photo references, scan, prompt or credentials.
-import { asFace, cloth, fabrics, findColour, requestedColour, wornCloth } from "./swatches.js";
+import { asFace, cloth, clothsIn, fabrics, findColour, requestedColour, wornCloth } from "./swatches.js";
 export { fabrics } from "./swatches.js";
 import { baseOf, slotOf } from "./assembly.js";
 import { pieces, zipPart } from "./collective-data.js";
@@ -155,6 +155,9 @@ export function matchBrief(text, items = catalogue()) {
   // any design can be made in any cloth: where a garment and its shape are named, its colour counts for little
   const others = details.filter(w=>!tint(w));
   const faint = others.length > 0 && (types.length > 0 || others.some(w=>NEAR[w]));
+  // "sleeves with flowers": what the piece should have on it is asked for by name, so it counts most
+  const having = terms([...brief.matchAll(/ ([\w-]+) with (?!my |the |it |them |this |that |these |those |her |his |their |me )(?:(?:an?|some|any|big|little|small|lots of) )*([\w-]+(?: [\w-]+)?)/g)].filter(m=>terms(m[1]).some(w=>typeTokens.has(w)) || /^(mini|shorts|dress|piece|one)$/.test(m[1]) || implied.some(([re])=>re.test(m[1]))).map(m=>m[2]).join(" ")).filter(w=>!typeTokens.has(w) && !tint(w));
+  const inTint = new Set(clothsIn(requestedColour(brief)).map(f=>f.key));
   const seen = new Set();
   let ranked = eligible.map(item => {
     const family = kindNames[item.parts[0].kind];
@@ -173,9 +176,9 @@ export function matchBrief(text, items = catalogue()) {
     const hits = query.filter(word => strong.includes(word) || moods.includes(word) || related.includes(word));
     hits.forEach(w=>seen.add(w));
     const score = hits.filter(w=>!typeTokens.has(w) && w!=="shorts")
-      .reduce((sum,w) => sum + (cut.includes(w) ? 9 : title.includes(w) ? 6 : strong.includes(w) ? (faint && tint(w) ? .5 : 3) : moods.includes(w) ? 2 : 1),0);
+      .reduce((sum,w) => sum + (cut.includes(w) ? 9 : title.includes(w) ? 6 : strong.includes(w) ? (faint && tint(w) ? .5 : 3) + (having.includes(w) ? 3 : 0) : moods.includes(w) ? 2 : faint && tint(w) ? .25 : 1),0);
     const exact = typed.filter(w=>own.includes(w)).length;
-    return {item, hits, score, exact, words:[...strong,...moods]};
+    return {item, hits, score, exact, tinted:inTint.has(item.fabric) ? 1 : 0, words:[...strong,...moods]};
   });
   // A word no design carries still means something: look for its neighbours, and say so.
   const known = eligible.length<all.length ? new Set(all.flatMap(i=>terms([i.tags,i.style,shapeWords(i)].join(" ")))) : new Set();
@@ -201,7 +204,7 @@ export function matchBrief(text, items = catalogue()) {
     const turns = {};
     for (const r of ranked) { const k=r.score+"/"+r.exact+"/"+familyOf(r.item); r.turn = turns[k] = (turns[k] || 0)+1; }
   }
-  ranked.sort((a,b)=>(price.cheapest ? a.item.price-b.item.price : price.dearest ? b.item.price-a.item.price : 0) || b.score-a.score || b.exact-a.exact || (a.turn || 0)-(b.turn || 0));
+  ranked.sort((a,b)=>(price.cheapest ? a.item.price-b.item.price : price.dearest ? b.item.price-a.item.price : 0) || b.score-a.score || b.exact-a.exact || b.tinted-a.tinted || (a.turn || 0)-(b.turn || 0));
   const notes = [];
   if (near.length>elsewhere.length && ranked.length) notes.push("No design is tagged “"+near.filter(w=>!known.has(w)).map(saidAs).join(" ")+"”, so these are the closest in style.");
   if (apart.length && ranked.length) notes.push("Nothing “"+apart.map(saidAs).join(" ")+"” fits the rest of that, so these are the closest.");
