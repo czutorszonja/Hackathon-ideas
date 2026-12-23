@@ -13,7 +13,7 @@ const BELL = flared({ from: 22, add: 8.6, pow: 0.95, folds: 10, deep: 4.6, long:
 const COURT = flared({ from: 19, add: 7.4, pow: 0.85, folds: 9, deep: 3, long: 2, seed: 7 });
 const FRILL = flared({ from: 25.5, add: 6.2, pow: 0.6, folds: 15, deep: 2, long: 4, scallop: 20, seed: 10 });
 const GAUNTLET = tube({ line: [[36, 0], [44, 1.3], [56, 5]], wear: 0.7, seed: 9 });
-const POINTED = tube({ line: [[34, 0.2], [44, 1.8], [56, 6.6]], from: 38, long: (a) => 10.5 * peakAt(a, 1.25, 1.15) + 3.5 * peakAt(a, -1.1, 0.9) - 5 * peakAt(a, 0.12, 0.34), wear: 0.8, seed: 6 });
+const POINTED = tube({ line: [[34, 0.2], [44, 1.8], [56, 6.6]], from: 38, long: (a) => 14 * peakAt(a, 1.2, 1.15) + 3.5 * peakAt(a, -1.1, 0.9) - 5 * peakAt(a, 0.12, 0.34), wear: 0.8, seed: 6 });
 const WRAP = 60; // cm of artwork that go once round the arm
 
 export const sleeves = {
@@ -21,10 +21,10 @@ export const sleeves = {
   vesper: { cloth: "brocade", finish: { rough: 0.6, sheen: 0.9, wrinkle: 0.5, relief: 0.8 }, deep: 2.4, shape: [billow({ to: 45.5, add: 9.6, peak: 0.55, low: 1.05, folds: 15, ends: 15, tucks: 17, deep: 3, tie: 1.7, over: 1.4, swags: 3, seed: 11 })], gather: { top: 9, end: 12, k: 1 },
     print: { size: [14.14, 19], px: 52, draw: (g, w, h, base) => arabesque(g, w, h, { figure: tone(base, "#14040f", 0.5), second: tone(base, "#f3b9e2", 0.2), line: tone(base, "#f3b9e2", 0.42), vein: tone(base, "#14040f", 0.35) }) }, build: (k) => k.eachArm(() => { felled(k); cuff(k, 45); }) },
   // Soufflé: champagne satin, blown up over a long cuff with pearl buttons
-  souffle: { cloth: "satin", finish: { rough: 0.3, wrinkle: 0.7 }, deep: 2.3, shape: [billow({ to: 36.4, add: 10.6, peak: 0.55, low: 0.95, folds: 14, ends: 14, tucks: 16, deep: 3.2, tie: 1.7, over: 1.3, swags: 0, seed: 5 })], gather: { top: 9, end: 19, k: 1 },
+  souffle: { cloth: "satin", finish: { rough: 0.42, wrinkle: 0.7 }, deep: 2.3, shape: [billow({ to: 36.4, add: 10.6, peak: 0.55, low: 0.95, folds: 14, ends: 14, tucks: 16, deep: 3.2, tie: 1.7, over: 1.3, swags: 0, seed: 5 })], gather: { top: 9, end: 19, k: 1 },
     build: (k) => k.eachArm(() => { felled(k); cuff(k, 36); const deg = 10, L = space(k).L; for (let i = 0; i < 5; i++) pearl(k, onCuff(k, lerp(37.7, L - 1.2, i / 4), deg), 0.7, PEARL); k.cord(Array.from({ length: 40 }, (_, i) => onCuff(k, lerp(36.3, L + 0.1, i / 39), deg + 18)), 0.05, SHADE, { lift: 0.02, sides: 5 }); }) },
   // Sarabande: a close black sleeve that opens into a fan of knife pleats
-  sarabande: { cloth: "silk", shape: [tube({ to: 26.5, cut: true, wear: 0.45, seed: 4 })], build: (k) => k.eachArm(() => { felled(k); pleats(k, 25.8, 28, 38, 4.9, 15.6); collar(k, 26.1, 0.75); }) },
+  sarabande: { cloth: "silk", finish: { rough: 0.62, wrinkle: 0.8 }, shape: [tube({ to: 26.5, cut: true, wear: 0.45, seed: 4 })], build: (k) => k.eachArm(() => { felled(k); pleats(k, 25.8, 28, 38, 4.9, 15.6); collar(k, 26.1, 0.75); }) },
   // Glacier: panels that wind round the arm, zips up the cuffs
   glacier: { cloth: "nylon", finish: { rough: 0.46, wrinkle: 1.05, spec: 0.7 }, shape: [GAUNTLET], build: (k) => k.eachArm(() => { felled(k); winding(k); }) },
   // Flarepath: workwear panels, a zip and a cuff that ends in a point
@@ -105,7 +105,7 @@ function outline(kit, S) {
   const cloth = [G.rows - 1, G.rows - 2, G.rows - 3, G.rows - 4].map((i) => row(G, i)), hem = H ? [row(H, 0), row(H, 1)] : null, end = cloth[0].reduce((s, v) => s + v[0], 0) / M;
   if (hem && abs(hem[0][0][0] - cloth[0][0][0]) + abs(hem[0][0][1] - cloth[0][0][1]) > abs(hem[1][0][0] - cloth[0][0][0]) + abs(hem[1][0][1] - cloth[0][0][1])) hem.reverse();
   // the seam to the top, by angle, rounded so that the fullness has no corners
-  let cap = Array.from({ length: 72 }, (_, i) => kit.capAt((i / 72) * TAU)); const was = cap; for (let n = 0; n < 6; n++) cap = cap.map((v, i) => (cap[(i + 71) % 72] + 2 * v + cap[(i + 1) % 72]) / 4); cap = cap.map((v, i) => max(v, was[i] - 0.4) + 0.2); for (let n = 0; n < 3; n++) cap = cap.map((v, i) => (cap[(i + 71) % 72] + 2 * v + cap[(i + 1) % 72]) / 4);
+  let cap = Array.from({ length: 72 }, (_, i) => kit.capAt((i / 72) * TAU)); const was = cap; for (let n = 0; n < 6; n++) cap = cap.map((v, i) => (cap[(i + 71) % 72] + 2 * v + cap[(i + 1) % 72]) / 4); cap = cap.map((v, i) => max(v, was[i] - 0.4) + 0.2 + 0.8 * ease(1 - sin((i / 72) * TAU))); for (let n = 0; n < 3; n++) cap = cap.map((v, i) => (cap[(i + 71) % 72] + 2 * v + cap[(i + 1) % 72]) / 4);
   const ring = (A, u) => { const x = (((u % 1) + 1) % 1) * A.length, i = Math.floor(x), t = x - i; return A[i % A.length] * (1 - t) + A[(i + 1) % A.length] * t; };
   const off = (p, a, b) => { const x = b[0] - a[0], y = b[1] - a[1], t = clamp(((p[0] - a[0]) * x + (p[1] - a[1]) * y) / (x * x + y * y || 1)); return [hypot(p[0] - a[0] - x * t, p[1] - a[1] - y * t), t]; };
   const out = { end, cap: (ang) => ring(cap, ang / TAU), /** 0 on the outside, up to 1 at the top of the turned hem */ turn(s, ang, rad) { if (!hem || s < end - 3) return 0; const i = (((round((ang / TAU) * M) % M) + M) % M), p = [s, rad], h = off(p, hem[0][i], hem[1][i]); return h[1] > 0.02 && h[0] + 0.012 < min(...cloth.slice(1).map((c, n) => off(p, cloth[n][i], c[i])[0])) ? h[1] : 0; } };
@@ -132,10 +132,11 @@ function billow({ to = 40, add = 8, peak = 0.62, pow = 0.85, low = 0.62, folds =
     const arm = S.arm(e, ang) + CUFF - 0.16, fit = ease((s - max(0.5, cap)) / 7), tuck = -0.22 * B.turn(s, ang, rad);
     if (s >= to) return S.to(s, ang, max(1, arm + tuck), side);
     const q = (s - cap) / (to - cap), v = sin(PI * q ** (Math.log(0.5) / Math.log(peak))) ** lerp(0.6 * pow, low, ease(q));
-    const w = 0.5 + 0.5 * sin(ang), room = lerp(lerp(inner, 0.95, ease((s - 14) / 22)), 1, w ** 0.8), base = lerp(5.7, arm, ease((q - 0.35) / 0.65));
+    // (next to the body the fullness opens slowly, so the sleeve still lies over the shoulder)
+    const w = 0.5 + 0.5 * sin(ang), open = lerp(1, ease((s - cap) / 8), ease(2 - 2 * w)), room = lerp(lerp(inner, 0.95, ease((s - 14) / 22)), 1, w ** 0.8) * open, base = lerp(5.7, arm, ease((q - 0.35) / 0.65));
     let fold = crease(top, ang, q) + tie * crease(end, ang, 1 - q) + (tucks && q > 0.6 ? 0.5 * tie * (crease(fine, ang, 1 - q) - 0.42 * ease((q - 0.68) / 0.2) * (1 - exp(14 * (q - 1)))) : 0);
     for (const b of bags) { const d = near(ang - b.a); if (abs(d) > 2.8 * b.span) continue; const x = (q - b.q - b.tilt * d + b.bow * d * d) / b.w; if (x > 4 || x < -7) continue; fold += b.d * exp(-1.4 * (d / b.span) ** 2) * (x > 0 ? exp(-x * x * 0.9) : exp(-x * x * 0.25)); }
-    const full = add * v * (1 + 0.05 * sin(2 * ang + seed) + 0.04 * sin(3 * ang + 4 * q)) * room, R = lerp(rad, base, fit) + full - deep * (fold - 0.35) * (1 - exp(-full / 2)) * lerp(0.6, 1, room);
+    const full = add * v * (1 + 0.05 * sin(2 * ang + seed) + 0.04 * sin(3 * ang + 4 * q)) * room, R = lerp(rad, base, fit) + full - deep * (fold - 0.35) * (1 - exp(-full / 2)) * lerp(0.6, 1, room) * open;
     const floor = lerp(rad, arm, fit), soft = R < floor + 0.5 ? floor + 0.5 * exp((R - floor - 0.5) / 0.5) : R;
     return S.to(s + over * v * ease((q - 0.3) / 0.5) * ease((1 - q) * 9), ang, soft + tuck, side);
   };
@@ -212,7 +213,7 @@ function mover(form, join) {
 /** The seam down the outside of the sleeve, where its two halves meet: a fine felled ridge of the same cloth. */
 function felled(k) {
   const { Q, P, N } = skin(k), at = new Map(), path = []; for (let i = 0; i < P.length / 3; i++) { if (Q[3 * i + 2] < 0 || abs(near(Q[3 * i + 1] - PI / 2)) > 0.8 || Q[3 * i] > space(k).L - 1) continue; const key = [0, 1, 2].map((c) => round(P[3 * i + c] * 40)).join(), j = at.get(key); if (j === undefined) at.set(key, i); else if (j >= 0) { at.set(key, -1); path.push({ s: Q[3 * i], r: Q[3 * i + 2], p: [P[3 * i], P[3 * i + 1], P[3 * i + 2]], n: vec.unit([0, 1, 2].map((c) => N[3 * i + c] + N[3 * j + c])) }); } }
-  path.sort((a, b) => a.s - b.s); const q = path.filter((v, i) => !i || v.s - path[i - 1].s > 0.02); if (q.length > 8) k.cord(q, 0.085, "cloth", { lift: -0.01, sides: 6 });
+  path.sort((a, b) => a.s - b.s); const q = path.filter((v, i) => !i || v.s - path[i - 1].s > 0.02); if (q.length > 8) k.cord(q, 0.09, "cloth", { lift: 0.04, sides: 6 });
 }
 /** A pearl. */
 function pearl(k, q, r, mat) { if (!q) return; const a = vec.unit(vec.cross(abs(q.n[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0], q.n)), b = vec.cross(q.n, a), c = vec.add(q.p, q.n, r * 0.72), C = r > 0.3 ? 14 : 8, rows = [0.05, 0.6, 1.1, 1.6, 2.15].map((h) => Array.from({ length: C }, (_, j) => vec.add(vec.add(vec.add(c, a, cos((j / C) * TAU) * sin(h) * r), b, sin((j / C) * TAU) * sin(h) * r), q.n, cos(h) * r))); k.net(rows, mat, { wrap: true, out: rows.map((w) => w.map((p) => vec.sub(p, c))) }); }
@@ -259,6 +260,8 @@ function strip(k, pts, width, { mat = "cloth", lift = 0.16, stitch = null, inset
 }
 /** Stitches along a path that already lies on the cloth. */
 function sew(k, path, colour, lift = 0.05, { long = 0.34, gap = 0.2, r = 0.042 } = {}) { let L = 0; for (let i = 1; i < path.length; i++) L += hypot(...vec.sub(path[i].p, path[i - 1].p)); const n = Math.floor(L / (long + gap)); if (n < 1) return; const at = [0]; for (let i = 1; i < path.length; i++) at.push(at[i - 1] + hypot(...vec.sub(path[i].p, path[i - 1].p))); let j = 1; const pick = (d) => { while (j < at.length - 1 && at[j] < d) j++; const t = clamp((d - at[j - 1]) / (at[j] - at[j - 1] || 1)); return { p: vec.mix(path[j - 1].p, path[j].p, t), n: vec.unit(vec.mix(path[j - 1].n, path[j].n, t)) }; }; for (let i = 0; i < n; i++) { const d = i * (long + gap); k.cord([pick(d), pick(d + long)], r, { color: colour, rough: 0.7 }, { lift, sides: 4 }); } }
+/** The same points as one flowing line. */
+function rounded(p) { const o = []; for (let i = 1; i < p.length; i++) for (let j = i > 1 ? 1 : 0; j <= 6; j++) { const t = j / 6, a = p[i - 2] || p[i - 1], b = p[i - 1], c = p[i], d = p[i + 1] || c; o.push([0, 1].map((m) => 0.5 * (2 * b[m] + (c[m] - a[m]) * t + (2 * a[m] - 5 * b[m] + 4 * c[m] - d[m]) * t * t + (3 * b[m] - a[m] - 3 * c[m] + d[m]) * t ** 3))); } return o; }
 /** A path over the sleeve through [s, deg] points. */
 function over(k, pts, step = 0.8) { const out = []; for (let i = 1; i < pts.length; i++) { const [s0, d0] = pts[i - 1], [s1, d1] = pts[i], m = max(1, round(hypot(s1 - s0, (d1 - d0) * 0.105) / step)); for (let j = i > 1 ? 1 : 0; j <= m; j++) { const q = place(k, lerp(s0, s1, j / m), lerp(d0, d1, j / m)); if (q) out.push(q); } } return out; }
 /** A seam: a fine welt with topstitching beside it. */
@@ -268,12 +271,13 @@ function zipOn(k, pts, opts) { const path = over(k, pts, 0.4), z = Object.create
 
 /** Glacier's panels. */
 function winding(k) {
-  const T = "#7d95a1", o = { stitch: T, edge: SHADE }; for (const d of [1, -1]) { const lift = d > 0 ? 0.13 : 0.26; strip(k, [[2, 8 + d * 70], [11, 8 + d * 22], [19, 8 - d * 36], [27, 8 - d * 66]], 2.7, { ...o, lift }); strip(k, [[19, 8 + d * 70], [27.5, 8 + d * 22], [35, 8 - d * 26], [41, 8 - d * 58]], 2.5, { ...o, lift }); }
-  welt(k, [[37, -44], [44, 4], [38, 38]], T); hem(k, GAUNTLET, { deep: 1.3, stitch: T }); zipOn(k, [[space(k).L - 0.9, 38], [40, 38]], { metal: "#c3c9ce", tape: "#14161a", width: 0.6 });
+  const T = "#6d8794", o = { stitch: T, edge: { color: "#3d4f59", rough: 0.8, alpha: 0.6 }, lift: 0.17 };
+  strip(k, [[-1, -78], [4, -40], [10, 6], [15, 50], [20, 98]], 2.8, o); strip(k, [[18, 100], [23, 56], [28, 8], [32, -36], [36, -84]], 2.8, { ...o, lift: 0.3 }); strip(k, [[31, -78], [35.5, -36], [40, -2], [44.6, 16]], 2.4, { ...o, lift: 0.24 }); strip(k, [[33.5, 92], [37.5, 62], [41, 36], [45.4, 12]], 2.4, { ...o, lift: 0.36 });
+  hem(k, GAUNTLET, { deep: 1.3, stitch: T }); zipOn(k, [[space(k).L - 0.9, 44], [41, 44]], { metal: "#c3c9ce", tape: "#14161a", width: 0.6 });
 }
 /** Flarepath's panels. */
 function workwear(k) {
-  const T = "#ffd7a1", W = (pts, both = true) => welt(k, pts, T, { both, r: 0.09, wide: 0.17 });
+  const T = "#ffe2b4", W = (pts, both = true) => welt(k, rounded(pts), T, { both, r: 0.1, wide: 0.26, gap: 0.38, line: { color: "#4a1a00", rough: 0.9, alpha: 0.5 } });
   W([[3, -34], [14, -30], [26, -18], [35, 4]]); W([[2, 44], [12, 41], [24, 46], [34, 62]], false); W([[7, -74], [10, -34], [8, 8], [9, 43]]); W([[21, 84], [29, 42], [36, -6], [42.5, -44]]); W([[25, -74], [32, -30], [39, 4]]); W([[43.6, -84], [45, -40], [44, 2]]); W([[44, 14], [46, 50], [44.4, 100]]); W([[46, 52], [51, 60], [57, 70]]); W([[45.4, -40], [51, -52]], false);
   hem(k, POINTED, { deep: 1.2, stitch: T }); zipOn(k, [[45, 7], [28.5, 7]], { metal: "#c4c7cd", tape: "#17181b", width: 0.68, ring: 0.5 });
 }
