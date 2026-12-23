@@ -161,7 +161,7 @@ function lab(hex) {
   return [116 * f(Y) - 16, 500 * (f(X) - f(Y)), 200 * (f(Y) - f(Z))];
 }
 
-test('(C4A) zip tape tone: 4-8 L* off every capsule face, darker on Pearl and Camel, lighter on Ink and Oxblood', () => {
+test('seam tone: a fine line 1-4 L* off every capsule face, darker on Pearl and Camel, lighter on Ink and Oxblood', () => {
   assert.ok(ZIP_TONE_L >= 1 && ZIP_TONE_L <= 4); // a seam in the face's own colour (was a tape 6 L* off it)
   const toHex = (rgbLin) => '#' + rgbLin.map((c) => Math.round(255 * Math.min(1, c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055)).toString(16).padStart(2, '0')).join('');
   const lin = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
@@ -170,7 +170,7 @@ test('(C4A) zip tape tone: 4-8 L* off every capsule face, darker on Pearl and Ca
     const k = zipToneK(albedo);
     const tape = toHex(lin(albedo).map((c) => c * k));
     const dL = lab(tape)[0] - lab(albedo)[0];
-    assert.ok(Math.abs(dL) >= 4 && Math.abs(dL) <= 8, `${swatch}: tape ${dL.toFixed(1)} L* off the face`);
+    assert.ok(Math.abs(dL) >= 1 && Math.abs(dL) <= 4, `${swatch}: seam ${dL.toFixed(1)} L* off the face`);
     assert.equal(Math.sign(dL), want[swatch], `${swatch}: darker on light faces, lighter on dark ones`);
     // the same hue: a seam, not a stripe of another colour
     const a = lab(albedo); const t = lab(tape);

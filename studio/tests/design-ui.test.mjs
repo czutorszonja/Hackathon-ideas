@@ -17,6 +17,7 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 import zlib from "node:zlib";
 import { PRESETS } from "../js/config.js";
+import { ORDER } from "../../scripts/home-blocks.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const STUDIO_DIR = path.join(ROOT, "studio");
@@ -117,7 +118,7 @@ const openHow = (page) => page.evaluate(() => { const d = document.querySelector
 
 // ---------------------------------------------------------------------------
 
-test("the home follows BUILD-CAPSULE §4 C3A, led by the agents (20 Dec 2026): the hero loop, the label and H1, Try the sample and What the agents do, the four agent steps, the 12 pieces, five frames, no grid, no feature, no chapters", async () => {
+test("the home (23 Dec 2026): the hero loop, the label and H1, Try the sample and What the agents do, then a full page each for the story, the makers, one real order, the marketplace and How it works", async () => {
   const html = await readFile(path.join(STUDIO_DIR, "index.html"), "utf8");
   assert.doesNotMatch(html, /hero-film|film-video|class="film"/, "no hero film, its script or its poster");
   assert.doesNotMatch(html, /media\/hero\/stills\/lode-|Lode/, "no Lode still, preload or words");
@@ -133,7 +134,7 @@ test("the home follows BUILD-CAPSULE §4 C3A, led by the agents (20 Dec 2026): t
     assert.doesNotMatch(m[2], /\ssrc(set)?="/, `${m[1]}: fetched by js/views.js after load (data-src), not by the markup`);
     assert.match(m[2], /data-src="media\/hero\/stills\/[a-z-]+-780\.webp"/, m[1]);
   }
-  assert.match(loop[0], /<p class="loop-end" aria-hidden="true">12 pieces\.<br>47 garments\.<\/p>/, "the loop ends on the headline");
+  assert.match(loop[0], /<p class="loop-end" aria-hidden="true">Clothes you can<br>take apart\.<\/p>/, "the loop ends on the headline");
   assert.match(loop[0], /<button type="button" class="loop-toggle linklike" hidden aria-controls="hero-loop">Pause<\/button>/, "a Pause button (shown by js/views.js)");
   assert.match(html, /<link rel="preload" as="image" type="image\/avif" imagesrcset="media\/hero\/stills\/tee-mini-400\.avif 400w[^"]*"[^>]*fetchpriority="high"/);
   assert.match(html, /<link rel="stylesheet" href="styles\.css">\s*<link rel="stylesheet" href="css\/home\.css">/, "css/home.css right after styles.css");
@@ -142,33 +143,37 @@ test("the home follows BUILD-CAPSULE §4 C3A, led by the agents (20 Dec 2026): t
   assert.doesNotMatch(html, /src="js\/app\.js"/, "js/app.js is imported by js/views.js, not loaded by the page");
   assert.doesNotMatch(html, /editorial\.(js|css)|id="chapters"|data-editorial/, "no editorial chapters");
   assert.match(html, /<script type="module" src="js\/views\.js"><\/script>/);
-  assert.match(html, /<h1 id="hero-h" data-view-heading>12 pieces\. 47&nbsp;garments\.<\/h1>/);
-  // the home leads with the agentic idea: a label over the H1, a sentence on what the assistant does
+  assert.match(html, /<h1 id="hero-h" data-view-heading>Clothes you can take&nbsp;apart\.<\/h1>/);
+  // the home leads with the agentic idea: a label over the H1, and the agents one press away
   assert.match(html, /<p class="home-eyebrow">An open agentic website<\/p>\s*<h1 id="hero-h"/);
-  assert.match(html, /<p class="home-line">Build your clothes by asking\. The assistant runs in your browser on the AI model and key you choose\. [^<]*asks a second agentic site for fabric\.<\/p>/);
-  assert.match(html, /<ul class="home-ideas" aria-label="What makes it agentic">\s*<li>Runs in your browser<\/li><li>Your model, your key<\/li><li>Talks to a second site<\/li><li>Asks before it acts<\/li>/);
   assert.match(html, /<div class="hero-actions">\s*<a class="btn primary home-sample" href="\?sample=capsule#create">Try the sample<\/a>\s*<a class="btn ghost home-all" href="#agents">What the agents do<\/a>/);
-  // What the agents do: five steps (the assistant on the page, the internal cutting room, the second
-  // site with consent, confirmation, the offcuts), Ask, the public agent files and The Remnant Room
-  const agents = /<section class="home-agents wrap" id="agents"[\s\S]*?<\/section>/.exec(html)[0];
+  // the pages after it, in order
+  const homeView = /<div class="view view-home" id="home"[\s\S]*?\n {4}<\/div>\n/.exec(html)[0];
+  assert.deepEqual([...homeView.matchAll(/<section class="([^"]+)"/g)].map((m) => m[1]), ["paper-hero", "spread spread-story", "spread spread-makers", "spread spread-order", "spread spread-wall", "spread spread-how"]);
+  assert.deepEqual([...homeView.matchAll(/<h2[^>]*>([^<]+)<\/h2>/g)].map((m) => m[1]), ["From paper tabs to press&nbsp;studs.", "Meet the makers.", "What the agents do", "One wardrobe, many makers.", "How it works"]);
+  // What the agents do: one order from the request to the leftovers, then the facts and the public files
+  const agents = /<section class="spread spread-order" id="agents"[\s\S]*?<\/section>/.exec(html)[0];
   assert.match(agents, /<h2 id="agents-h">What the agents do<\/h2>/);
-  assert.match(agents, /Open Agentic Web specification/);
-  assert.deepEqual([...agents.matchAll(/<h3 class="agent-step-h"><span class="frame-n">\d<\/span> ([^<]+)<\/h3>/g)].map((m) => m[1]), ["You ask in plain words", "A second agent does the cutting", "It asks another site, with your OK", "Nothing happens behind your back", "Nothing goes to waste"]);
-  assert.match(agents, /What can I make from the leftovers\?/);
-  assert.match(agents, /<a class="home-link" target="_blank" rel="noopener" data-shop-link>Visit The Remnant Room ↗<\/a>/);
+  assert.deepEqual([...agents.matchAll(/<p class="order-say">&ldquo;([^<]+)&rdquo;<\/p>/g)].map((m) => m[1]), [ORDER, "What can I make from the leftovers?"], "what the visitor says");
+  assert.match(agents, /You can undo it\./);
+  assert.match(agents, /Contact The Remnant Room on your behalf\?/);
+  assert.match(agents, /The assistant asks you first\./);
+  assert.match(agents, /you confirm the bag there/);
+  assert.match(agents, /It all runs in your browser, on the AI model and key you choose\. The sample requests need no key\./);
+  assert.match(agents, /<a target="_blank" rel="noopener" data-shop-link>The Remnant Room<\/a> is a second website/);
   assert.match(agents, /<button type="button" class="btn primary agents-ask" data-ux-ask aria-controls="assistant">Ask the assistant<\/button>/);
-  assert.match(agents, /<a class="home-link" href="agent-manifest\.json">Agent manifest<\/a>/);
-  assert.match(agents, /<a class="home-link" href="szugar_studio\.network\.json">Agent network \(JSON\)<\/a>/);
+  for (const link of ['<a href="#chat">Full-page chat</a>', '<a href="ai.html">Your AI setups</a>', '<a href="agent-manifest.json">Agent manifest</a>', '<a href="szugar_studio.network.json">Agent network (JSON)</a>']) assert.ok(agents.includes(link), link);
+  assert.doesNotMatch(agents, /<li><p|<h3|frame-n/, "one scene, not a row of titled boxes");
   // the 47 grid and the featured look left the home (the 47 stay on collection/index.html)
   assert.doesNotMatch(html, /class="home-grid|id="garments"|capsule-grid:start|class="g47"|g47-panel/);
-  // the twelve pieces laid flat
-  const flat = /<section class="home-pieces wrap"[\s\S]*?<\/section>/.exec(html)[0];
-  assert.match(flat, /<h2 id="pieces-flat-h">The 12 pieces<\/h2>/);
-  assert.equal((flat.match(/<li class="flat-piece"/g) || []).length, 12);
-  // How it works on the home: five frames, one link to all five
-  const how = /<section class="home-how[\s\S]*?<\/section>/.exec(html)[0];
-  assert.deepEqual([...how.matchAll(/<h3 class="frame-h"><span class="frame-n">\d<\/span> ([^<]+)<\/h3>/g)].map((m) => m[1]), ["Zip on", "Snap together", "New shape", "Turn it inside out", "Grows with you"]);
-  assert.match(how, /<a class="home-link" href="#how">All five steps<\/a>/);
+  // the marketplace and the basics on one page; the twelve laid flat are on How it works
+  const wall = /<section class="spread spread-wall"[\s\S]*?<\/section>/.exec(html)[0];
+  assert.match(wall, /<a class="btn primary home-all" href="#market">Browse the marketplace<\/a>/);
+  assert.match(wall, /<h3><a href="#basics">Start with the basics /);
+  // How it works on the home: five pictures, one link to all five
+  const how = /<section class="spread spread-how[\s\S]*?<\/section>/.exec(html)[0];
+  assert.deepEqual([...how.matchAll(/<h3>([^<]+)<\/h3>/g)].map((m) => m[1]), ["Zip on", "Snap together", "New shape", "Turn it inside out", "Grows with you"]);
+  assert.match(how, /<a href="#how">All five steps /);
   // no featured look, and no Collection link in the header
   assert.doesNotMatch(html, /class="home-feature|id="feature-h"/);
   assert.doesNotMatch(/<nav class="site-nav"[\s\S]*?<\/nav>/.exec(html)[0], /collection\//);
@@ -180,6 +185,9 @@ test("the home follows BUILD-CAPSULE §4 C3A, led by the agents (20 Dec 2026): t
   assert.match(hv, /<div class="frame-pair"><picture>[\s\S]*?how-tabs-400\.webp[\s\S]*?<\/picture><picture>[\s\S]*?how-lacing-400\.webp/, "the waist tab close-up with the lacing close-up beside it");
   assert.match(hv, /Grows with you<\/h2><p>Each side takes in or lets out 5 cm/);
   assert.match(hv, /<a class="btn primary" href="\?sample=capsule#create">Try the sample<\/a>/);
+  const flat = /<section class="how-pieces wrap" id="basics"[\s\S]*?<\/section>/.exec(hv)[0];
+  assert.match(flat, /<h2 id="pieces-flat-h">The basics<\/h2>/);
+  assert.equal((flat.match(/<li class="flat-piece"/g) || []).length, 12);
   // what the home no longer carries (UX-PLAN package B task 3)
   for (const gone of [/class="eyebrow/, /class="promises/, /class="bands"/, /class="signoff/, /footer-stamp/, /footer-motto/, /Puzzleware in four moves/, /hero-privacy/]) assert.doesNotMatch(html, gone);
   assert.match(html, /id="knowledge-credits">Design method and vocabulary adapted from Pattern Making Skill \(MIT\)[^<]*<a href="skills\/ATTRIBUTION\.md">/);

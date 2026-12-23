@@ -32,8 +32,10 @@ const crewBodice = (body, deg) => {
 
 /** The side line (the side seam's column, z = 0) from just below the armhole to the waist's side: [y, |x|] by height. */
 const sideLine = ({ prof, part }, sign) => {
-  const P = part.positions; const used = new Set(part.indices); const rows = new Map();
+  const P = part.positions; const used = new Set(part.indices); const rows = new Map(); const F = prof.shoulderField;
   for (const v of used) {
+    // (the cut edge tucked in under the arm, inside the body, is never seen)
+    if (F.parts([P[3 * v], P[3 * v + 1], P[3 * v + 2]]).trunk < -0.2) continue;
     const x = sign * P[3 * v]; const y = P[3 * v + 1]; const z = P[3 * v + 2];
     if (x <= 0 || Math.abs(z) > 0.3 || y > prof.armpitY - 1.2 || y < prof.armpitY - 9) continue;
     const k = Math.round(y * 10); const r = rows.get(k);

@@ -51,21 +51,6 @@
   .hero-actions .btn { padding-inline: 26px; }
 }
 
-/* ---- section heads ---- */
-/* the four ideas under the sub-line, as one quiet strip */
-.home-ideas { display: flex; flex-wrap: wrap; gap: 6px 8px; margin: 0; padding: 0; list-style: none; }
-.home-ideas li { display: inline-flex; align-items: center; min-height: 32px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: var(--r-pill); color: var(--ink); font-size: var(--fs-small); font-weight: 500; }
-@media (max-width: 819px) {
-  /* a phone: one quiet dotted line, so Try the sample and See all 47 stay in the first view */
-  .home-ideas { gap: 0; margin-top: calc(-1 * var(--space-2)); }
-  .home-ideas li { min-height: 0; padding: 0; border: 0; border-radius: 0; color: var(--ink-2); font-size: .8125rem; font-weight: 500; line-height: 1.5; }
-  .home-ideas li:not(:last-child)::after { content: "\00b7"; margin: 0 6px; }
-}
-.home-head { display: grid; gap: var(--space-2); margin-bottom: var(--space-5); }
-.home-head h2 { margin: 0; }
-.home-head p { margin: 0; max-width: 52ch; color: var(--ink-2); }
-.home-link { display: inline-flex; align-items: center; min-height: 44px; font-weight: 500; }
-
 /* ---- the 47: a 6 x 8 table, tops down the side, lowers across the top ---- */
 .home-grid { padding-block: var(--space-7) var(--space-6); scroll-margin-top: calc(var(--head-h) + 8px); }
 .g47-wrap { position: relative; overflow-x: auto; }
@@ -111,8 +96,7 @@
   .home-grid > .g47-panel { grid-column: 1; grid-row: 2; align-self: start; position: sticky; top: calc(var(--head-h) + var(--space-5)); }
 }
 
-/* ---- the twelve pieces, laid flat at one scale ---- */
-.home-pieces { padding-block: var(--space-6); border-top: 1px solid var(--line); }
+/* ---- the twelve basics, laid flat at one scale (How it works) ---- */
 .flat { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4) var(--space-3); margin: 0; padding: 0; list-style: none; }
 .flat-piece { display: grid; align-content: start; gap: 2px; min-width: 0; }
 .flat-piece img { display: block; width: 100%; height: auto; margin-bottom: var(--space-2); border-radius: var(--r-control); background: var(--ground-2); }
@@ -121,12 +105,9 @@
 .flat-meta, .flat-zip { color: var(--ink-2); }
 .flat-zip { font-size: .8125rem !important; }
 @media (min-width: 600px) { .flat { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-@media (min-width: 1000px) { .flat { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--space-6) var(--space-4); } .home-pieces { padding-block: var(--space-8) var(--space-7); } }
+@media (min-width: 1000px) { .flat { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--space-6) var(--space-4); } }
 
 /* ---- How it works: five frames, each with its zip in sight ---- */
-.home-how { padding-block: var(--space-7) var(--space-6); border-top: 1px solid var(--line); }
-.home-how-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-2) var(--space-5); margin-bottom: var(--space-4); }
-.home-how-head h2 { margin: 0; }
 .frames { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-5) var(--space-3); list-style: none; margin: 0; padding: 0; }
 .frames > li:last-child { grid-column: span 2; }
 .frames figure { margin: 0; display: grid; gap: var(--space-2); align-content: start; }
@@ -138,21 +119,8 @@
 .frame-n { display: inline-block; min-width: 1.4em; color: var(--ink-3); font-variant-numeric: tabular-nums; }
 .frames figcaption p { margin: 0; font-size: var(--fs-small); line-height: 1.4; color: var(--ink-2); }
 @media (min-width: 820px) {
-  .home-how { padding-block: var(--space-8) var(--space-7); }
   .frames { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--space-4); }
   .frame-pair { gap: var(--space-4); }
-}
-
-/* ---- one featured look from the collection ---- */
-.home-feature { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: var(--space-4); align-items: center; padding-block: var(--space-5) var(--space-7); border-top: 1px solid var(--line); }
-.feature-img { display: block; }
-.feature-img img { display: block; width: 100%; height: auto; border-radius: var(--r-control); background: var(--stage-field); }
-.feature-copy { display: grid; justify-items: start; gap: var(--space-3); min-width: 0; }
-.feature-copy h2 { margin: 0; }
-.feature-copy p { margin: 0; color: var(--ink-2); max-width: 40ch; }
-.feature-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-5); }
-@media (min-width: 820px) {
-  .home-feature { grid-template-columns: 300px minmax(0, 1fr); gap: var(--space-7); padding-block: var(--space-7) var(--space-8); }
 }
 
 /* ---- How it works (#how): the same five frames, larger, each with its sentence ---- */
@@ -184,18 +152,4 @@
 /* the 47's names keep each hyphenated word whole where the cells are wide enough (views.js wraps them) */
 @media (min-width: 820px) { .g47-name .nw { white-space: nowrap; } }
 
-/* ---- the agentic idea: a label over the headline, and "What the agents do" (20 Dec 2026) ---- */
 .home-eyebrow { margin: 0; font-size: var(--fs-small); font-weight: 500; color: var(--ink-2); }
-.home-agents { padding-block: var(--space-7) var(--space-6); border-top: 1px solid var(--line); scroll-margin-top: calc(var(--head-h) + 8px); }
-.agent-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-5); }
-.agent-steps li { display: grid; gap: var(--space-2); align-content: start; }
-.agent-step-h { margin: 0; font-size: var(--fs-body); font-weight: 600; }
-.agent-steps p { margin: 0; color: var(--ink-2); max-width: 46ch; }
-.agents-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-5); margin-top: var(--space-6); }
-@media (min-width: 820px) {
-  .agent-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-6) var(--space-7); }
-  .home-agents { padding-block: var(--space-8) var(--space-7); }
-}
-@media (min-width: 1200px) { .agent-steps { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-/* phones: the four labels repeat the sentence above them; hidden so both actions fit the first screen */
-@media (max-width: 819px) { .home-ideas { display: none; } }
