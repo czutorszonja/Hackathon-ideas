@@ -2004,8 +2004,11 @@ function legRingAt(fit, y, circ, blend = 0.35, extra = {}) {
   const k = fit.legAt(y, 'right');
   const ctx = ringCtx(LEG_COLS, Math.PI); // seam on the inside leg
   const body = bodyRays(ellipsePoly(k.a, k.b, 64), ctx);
-  const wall = WALL_X + (extra.slit || 0);
-  const sol = solveSplit({ ctx, body, blend, asp: 1, circ, cBase: extra.cBase ?? circ, waves: extra.waves || null, clampMinX: wall - k.cx, gap: extra.gap ?? LIMB_GAP }, SPLITS.leg);
+  const gap = extra.gap ?? LIMB_GAP;
+  // the legs part only as far as the leg inside leaves room for: a wall further out than the knee let
+  // the knee push a ridge through the flat inner side
+  const wall = WALL_X + Math.max(0, Math.min(extra.slit || 0, k.cx - k.a - gap - WALL_X));
+  const sol = solveSplit({ ctx, body, blend, asp: 1, circ, cBase: extra.cBase ?? circ, waves: extra.waves || null, clampMinX: wall - k.cx, gap }, SPLITS.leg);
   return { k, ctx, sol };
 }
 
@@ -4510,7 +4513,7 @@ function buildBodice(draft, fit, ctx) {
     if (HOLE) {
       if (Math.abs(x) < HOLE.xIn) return -1;
       const oval = (1 - Math.hypot((y - HOLE.cy) / HOLE.ay, (z - HOLE.cz) / HOLE.az)) * HOLE.az;
-      if (!HOLE.F) return oval;
+      if (!HOLE.F || fit.armPath.d1[1] >= -0.95) return oval; // (arms held out: the plain oval, a clean line)
       // with the arm hanging the front and back of the shoulder run on into the arm: the hole never
       // passes the crease between the two (HOLE_CREASE_CM on the trunk's side of it), so no cloth
       // lies out over the arm
