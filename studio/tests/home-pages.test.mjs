@@ -74,6 +74,9 @@ test("every section fills a desktop window under the header, from edge to edge, 
       assert.deepEqual(s.cut, [], `${at} ${s.name}: words cut off`);
     }
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${at}: no sideways scroll`);
+    // where words and a control share a corner, neither sits on the other
+    const apart = await page.evaluate(() => { const a = document.querySelector(".wall-line"), g = document.createRange(); g.selectNodeContents(a); return document.querySelector(".wall-go a").getBoundingClientRect().left - g.getBoundingClientRect().right; });
+    assert.ok(apart >= 8, `${at}: the marketplace's line and its button are ${apart} px apart`);
     await context.close();
   }
 });

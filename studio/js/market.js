@@ -155,6 +155,7 @@ function price() {
 }
 // the photographs on the home page open their own design here
 document.addEventListener("click",e=>{
+  if (e.ctrlKey||e.metaKey||e.shiftKey) return; // it opens in another tab or window
   const id=e.target.closest?.("a[data-design]")?.dataset.design;
   if (id && lookup(id)) openPiece(lookup(id));
 });

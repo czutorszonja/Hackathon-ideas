@@ -106,7 +106,8 @@ export function laySvg({ est, drafts }, transformCut) {
     const [cx, cy] = [pl.x + t.width / 2, pl.y + t.height / 2];
     if (t.height > 40 && t.width > 15) grain.push(`M${r1(cx - (pl.opened ? t.width / 4 : 0))} ${r1(pl.y + t.height * 0.62)}v${r1(t.height * 0.24)}`);
     const name = NAMES[pl.pieceId];
-    if (name) names.push(`<text x="${r1(cx)}" y="${r1(cy)}">${name}</text>`);
+    // names in the second half of a cloth can end up under the cutter's note; the stylesheet hides them there
+    if (name) names.push(`<text${cy > est.lengthCm / 2 ? ' class="low"' : ''} x="${r1(cx)}" y="${r1(cy)}">${name}</text>`);
   }
   return { cut: cut.join(''), folds: folds.join(''), grain: grain.join(''), names: names.join(''), length: r1(est.lengthCm) };
 }
@@ -192,7 +193,7 @@ export async function wall({ root }) {
     const size = cols * 360;
     return `          <li><a href="#market" data-design="${p.id}"><span class="shot" style="--n:${cols};--x:${col};--y:${row}"><img src="media/collective/${p.sheet || 'editions'}-fitted.webp" width="${size}" height="${size}" loading="lazy" decoding="async" alt="${esc(p.name)}, ${esc(p.maker)}"></span><span class="shot-name" aria-hidden="true">${esc(p.name)}</span></a></li>`;
   }).join('\n');
-  return `<p class="wall-line">${pieces.length} designs by ${makers} makers in the marketplace, all cut to one fit. Put one maker&rsquo;s sleeves on another maker&rsquo;s top.</p>
+  return `<p class="wall-line">${pieces.length} designs by ${makers} makers, all cut to one fit. Put one maker&rsquo;s sleeves on another&rsquo;s top.</p>
         <ul class="wall-shots">
 ${tiles}
         </ul>`;
