@@ -1,38 +1,27 @@
 # Night handover (23 December)
 
-For the session that starts at 4:55. The newest commits on `wip/decor` and `feat/one-studio` show how far the work has got. The session before you stops at 4:45, so start at once. If a commit that is not yours arrives on one of these branches while you work, stop and leave the rest to that session.
+For the session that starts at 4:55. The newest commits on `wip/decor`, `feat/one-studio` and `main` show how far the work has got. The session before you stops at 4:45, so start at once. If a commit that is not yours arrives on one of these branches while you work, stop and leave the rest to that session.
 
 ## Rules
 - The decoration must not go on the live site (`main`) until the user has seen the pictures and said yes.
-- `main`: fast-forward only, never force-push, and only after the tests pass. The new mannequin may go live once verified; the decoration may not.
+- `main`: fast-forward only, never force-push, and only after the tests pass. The new mannequin and homepage (`feat/one-studio`) may go live once verified; the decoration may not.
 - Do not ask questions during the night. Aim to finish by about 9:45.
 - The reference pictures the user sent are other people's: never commit them.
 - The mannequin stays a smooth display figure.
 
-## What the user asked for on 23 December, just after midnight
-- "I don't want to see these bulky attachments. I want to see them being smooth in all of the garments." The joins (zip tape and pull, waist tabs and buttons, hem rolls) must lie flat.
-- Before decorating, make sure that the garments fit the mannequin.
-- The homepage: every section should fill the page, edge to edge, one at a time. Now it is only made smaller, with an edge round it.
-- The homepage section "what the agents do" looks machine-made and unfinished (boxes inside the same boxes). Design it again.
-- Check that every homepage section is still true and relevant. "12 pieces, 47 garments" makes the site sound smaller than it is.
+## Where things stand (02:05)
+1. **Mannequin, fit and smooth joins** (`feat/one-studio`): done, all photographs taken again. Full test run on it is under way. Left: judges' check, fast-forward `main`, check the deploy and the live site. If `main` equals `feat/one-studio`, this is finished.
+2. **Homepage** (`feat/one-studio`): done and looked at; goes live together with 1.
+3. **Decoration** (`wip/decor`): the cloth engine is good (velvet, satin, denim, embroidery, lace, braid). Five helpers each write one recipe file until 03:15, on branches `wip-tops-a` (`studio/js/decor/tops.js`), `wip-tops-b` (`tops2.js`), `wip-sleeves`, `wip-skirts`, `wip-trousers`. If those files are already on `wip/decor`, they are merged. Left after that: look at every design at card size and close up beside its AI picture, a second pass on the weak ones, keep a list of those that stay plain.
 
-## Step 1: the mannequin and the fit (branch `feat/one-studio`)
-The body now has a real one's shape (`studio/js/body-sections.js`, from MakeHuman, CC0). Sleeveless armholes, shorts and the plain skirt's waist follow it.
-Still to do:
-1. Finish the checks that hold old measurements (`closeup2-repair2`, `closeup4-back-side-line`, `body-back`, `preview3d`, `stage-api`), then run the full suite.
-2. Look at every kind of garment on the body from front, side and back, marketplace pieces included.
-3. Put the script that makes `body-sections.js` in `scripts/body/`, and add the MakeHuman credit beside the other credits.
-4. Take the figure photographs again: `studio/media/looks`, `studio/media/hero`, and `*-fitted.webp` in `studio/media/collective`.
-5. Fast-forward `main`, then check the deploy and the live site.
-
-## Step 2: the decoration (this branch, `wip/decor`)
-Bring `feat/one-studio` into it first. Code: `studio/js/decor-kit.js`, `studio/js/decor.js`, `studio/js/decor/{tops,sleeves,skirts,trousers}.js`. Compare with the AI pictures: `node scripts/collective-photos/compare.cjs <address> <out.jpg> id,id`.
-1. The cloth look first, on three garments: `aisle` (top), `amarena` (skirt), `meadow` (sleeves). Known faults: flat, plastic cloth; gingham direction and size on the lower skirt; braid and lace too small; folds too shallow; poppies need more leaves.
-2. If it honestly looks good, go on by group: tops, sleeves, skirts, trousers. If it does not, stop, leave the site as it is and say so.
-3. Add the guard for slow computers in `preview3d.js` `tick()`: if frames stay slower than about 100 ms for 2 seconds, let the sway settle.
+## Checks for the decoration
+Turning a piece over, choosing another colour, Pieces apart, the chat without a key, a phone-size page, a slow computer (the sway comes to rest: `tired` in `preview3d.js`), `node --test studio/tests/decor.test.mjs`, then all tests.
 
 ## The morning report
-Short: photos beside the AI pictures, what is done, what is not, and one question: put it on the website?
+Short: photos beside the AI pictures, what is done, what is not, and one question: put it on the website? If the user says yes: the marketplace shows the real photographs instead of the AI pictures, and the text about AI pictures changes with it (`studio/js/market.js`, `#mk-key` in `studio/index.html`, `docs/brand.md`, `scripts/evidence/images-index.mjs`, `studio/tests/collective.test.mjs`, credits for the CC0 Poly Haven scans in the README, `DEVPOST-FORM.md`).
 
 ## Tools
-Helper scripts are in `scripts/night/` (remove the folder before anything from this branch goes to `main`): `hip.cjs`, `arm.cjs`, `tee.cjs`, `join.cjs` and `body.cjs` photograph the garments on the mannequin, `full4.sh` runs all the tests. Use at most two browser pages at once.
+- All tests: `bash scripts/night/full4.sh <repo folder>`. They need the starter kit: clone `cognizant-ai-labs/agentic-web` from GitHub into a folder outside this repository and set `AGENTIFY_SKILL_DIR` to its `skills/agentify-website` folder. After changing `site-actions.js` or the `.hocon` file: `node scripts/set-origins.mjs local`.
+- Pictures: serve `studio/` with `python3 scripts/night/cors.py studio 8084`, then `node scripts/night/snap.cjs <out folder> id,... ` options in the file (`--yaws 0,35,145 --scale 2 --url http://localhost:8084`), `zoom.py` crops, `pair.py` puts a photo beside the AI picture. `BRIEF.md` is what the helpers were told. The scripts hold paths of the old session: change them.
+- `facing.mjs <studio folder>` counts points of the cloth that face the wrong way (pale patches).
+- Remove `scripts/night/` and this file before anything from this branch goes to `main`. Use at most two browser pages at once.
