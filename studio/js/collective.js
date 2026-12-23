@@ -216,11 +216,15 @@ export function matchBrief(text, items = catalogue()) {
 
 // A colour or material named in the brief can be made up on another designer’s cut.
 // With a mixed palette keep the individual looks, so complementary pieces stay distinct.
+// Prints and embroidery in these colours would vanish on cloth of the same colour: "a red checked skirt" is
+// red gingham on the maker's own white cotton, not on red.
+const PALE=["white","ivory","cream"], PRINTED={amarena:["red"],meadow:["red"],daisy:["orange","pink"],sunspoke:["blue","navy"],ripple:["black","ink"],orchard:PALE,hibiscus:PALE,clover:PALE,match:PALE,buoy:PALE};
 export function suggestedCloth(item, brief="", page=null) {
   const kind=item.parts[0].kind;
   const base=matchingCloth(page,kind);
   const request=brief.replace(/\bkeep(?:ing)? (?:my |the )?(?:\w+ )?(?:mini|shorts|base)\b/gi,"");
   const name=requestedColour(request);
+  if (name && PRINTED[item.id]?.includes(name)) return item.fabric;
   const palette = terms(request).filter(w=>["purple","metallic","silk","denim","velvet","cotton","ripstop","linen","wool","viscose"].includes(w));
   if (palette.includes("purple") && palette.includes("metallic")) return item.fabric;
   if (base && /\b(match (?:my |the )?(mini|top|base|shorts)|same colou?r)\b/i.test(request)) return base.key;
