@@ -240,7 +240,7 @@ function waistband(k, { w = 3.4, thick = 0.38, mat = "cloth", stitch = null, loo
   for (const [d, h] of prof) { rows.push(cols.map((c, i) => { const q = at((i / N) * 360, d, h) || c; return q.p; })); outs.push(cols.map((c) => c.n)); }
   k.net(rows, mat, { wrap: true, out: outs, uv: (i, j) => [arc[j], -prof[i][0]] });
   const line = (d, lift) => Array.from({ length: N + 1 }, (_, i) => at((i / N) * 360, d, lift)).filter(Boolean); if (stitch) { sew(k, line(w - 0.35, thick), stitch); sew(k, line(0.4, thick * 1.42), stitch); }
-  for (const a of loops) { const path = Array.from({ length: 12 }, (_, i) => at(a, lerp(0.05, w + 0.75, i / 11), lerp(thick * 1.45, thick, clamp((i - 1) / 4)) + 0.06 - (i < 9 ? 0 : ((i - 8) / 3) * thick))).filter(Boolean); strip(k, path, loopW, loopMat, { lift: 0.02, thick: 0.16 }); if (stitch) for (const d of [-0.3, 0.3]) sew(k, lifted(beside(path, d * loopW), 0.18), stitch, { lift: 0.03, r: 0.04 }); }
+  for (const a of loops) { const path = Array.from({ length: 12 }, (_, i) => at(a, lerp(0.22, w + 0.75, i / 11), lerp(thick * 1.45, thick, clamp((i - 1) / 4)) + 0.06 - (i < 9 ? 0 : ((i - 8) / 3) * thick))).filter(Boolean); strip(k, path, loopW, loopMat, { lift: 0.02, thick: 0.16 }); if (stitch) for (const d of [-0.3, 0.3]) sew(k, lifted(beside(path, d * loopW), 0.18), stitch, { lift: 0.03, r: 0.04 }); }
   if (button) k.button(at(button.at || 0, w * 0.5, thick), button.r || 0.8, button.mat || COPPER, { lift: 0.04, ...button });
   return at;
 }
