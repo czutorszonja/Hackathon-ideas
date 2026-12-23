@@ -46,7 +46,7 @@ export const skirts = {
   absinthe: {
     cloth: "velvet", finish: { wrinkle: 0.45 }, deep: 0, grain: { straight: 20 }, shape: [combed(), drag([[-62, 100, 20, 92, 0.4], [-70, 79, 32, 60, 0.6], [-44, 64, 30, 50, 0.45], [-66, 44, 18, 24, 0.45], [-20, 91, 48, 82, 0.4], [100, 88, 58, 66, 0.45], [-150, 90, 150, 78, 0.4]])],
     art: shaded({ deep: 0.45, span: 9, scale: 1 }),
-    build(k) { hem(k); waistband(k, { w: 3.6 }); lining(k, { color: "#a98648", rough: 0.38, sheen: 0.5 }); },
+    build(k) { hem(k, { slit: 0.7 }); waistband(k, { w: 3.6 }); lining(k, { color: "#a98648", rough: 0.38, sheen: 0.5 }); },
   },
   // Sunspoke skirt: gathered and full, a printed border of flowers
   sunspoke: {
@@ -102,10 +102,26 @@ const wrap = (v, i) => v[((i % v.length) + v.length) % v.length];
 const looped = (v) => (a) => { const x = (a / TAU) * v.length, i = floor(x), q = x - i; return wrap(v, i) * (1 - q) + wrap(v, i + 1) * q; };
 const blur = (v, w) => Array.from(v, (_, i) => { let s = 0; for (let d = -w; d <= w; d++) s += wrap(v, i + d); return s / (2 * w + 1); });
 
+/** Every skirt's movers in one: the panel's upper edge runs on in under the mini along the cloth's own slope, so no edge shows in the outline. */
+function worn(moves) {
+  const run = (p, kit) => moves.reduce((q, f) => f(q, kit), p);
+  return [(p, kit) => {
+    if (kit.part !== "skirt-length") return run(p, kit);
+    const m = once(kit, "worn", () => ({ calls: 0, first: (4 * kit.surface.P.length) / 3, flare: looped(blur(Array.from({ length: 48 }, (_, i) => { const [u, l] = [0.3, 2.3].map((d) => kit.around(i * 7.5, kit.top - d)), r = (q) => hypot(q.p[0], q.p[2] + 0.8); return u && l ? (r(l) - r(u)) / 2 : 0.2; }), 2)) }));
+    if (++m.calls === m.first + 1) sways(kit); const q = run(p, kit); if (p[1] < kit.top - 0.04) return q;
+    const r = hypot(p[0], p[2] + 0.8) || 1, f = 1 + m.flare(atan2(p[0], p[2] + 0.8)) / r, up = vec.unit(vec.sub(q, run([p[0] * f, p[1] - 1, (p[2] + 0.8) * f - 0.8], kit))); return vec.add(vec.add(q, up, 0.45), [0, 1, 0], -0.45);
+  }];
+}
+/** The points the kit adds between the cut's own points sway with them, and all keep the light they were given at rest. */
+function sways({ mod: { mesh } }) {
+  const { tris, indices: I, positions: P } = mesh, n = P.length / 3; if (!Array.isArray(tris) || !tris.length) return;
+  const pairs = new Set(); for (let t = 0; t < I.length; t += 3) for (let e = 0; e < 3; e++) { const a = I[t + e], b = I[t + ((e + 1) % 3)]; pairs.add(a < b ? a * n + b : b * n + a); }
+  tris.splice(0, tris.length, { ...tris[0], start: 0, count: n + pairs.size, i0: 0, i1: 0 });
+}
 /** Where the visible skirt begins, by angle: the hem line of the top worn over it, as one smooth curve. */
 function rim(k) {
   const at = k.topAt || k.mod.topAt; if (!at) return () => 107;
-  return once(at, "rim", () => { const n = 96, v = Array.from({ length: n }, (_, i) => at((i / n) * TAU)), c = [0, 1, 2, 3].map((h) => { let p = 0, q = 0; v.forEach((y, i) => { p += y * cos((h * i * TAU) / n); q += y * sin((h * i * TAU) / n); }); return [(p * (h ? 2 : 1)) / n, (q * 2) / n]; }); return (a) => c.reduce((s, [p, q], h) => s + p * cos(h * a) + (h ? q * sin(h * a) : 0), 0) - 0.75; });
+  return once(at, "rim", () => { const n = 96, v = Array.from({ length: n }, (_, i) => at((i / n) * TAU)), c = [0, 1, 2, 3].map((h) => { let p = 0, q = 0; v.forEach((y, i) => { p += y * cos((h * i * TAU) / n); q += y * sin((h * i * TAU) / n); }); return [(p * (h ? 2 : 1)) / n, (q * 2) / n]; }); const line = (a) => c.reduce((s, [p, q], h) => s + p * cos(h * a) + (h ? q * sin(h * a) : 0), 0) - 0.75, lone = v.every((y) => y > k.top - 1.4); return lone ? Object.assign(() => k.top - 0.3, { lone }) : line; });
 }
 /** The hip: how far out the cloth is at its widest, by angle, and at what height; below it a full skirt hangs straight or wider. */
 function hipOf(kit) {
@@ -138,7 +154,7 @@ function fall({ from = 107, to = 46, add = 10, pow = 1.2, folds = 14, depth = 2.
 
     if (kit.part === "skirt-length") unhemmed(kit);
     const over = kit.over || 0, x = p[0], z = p[2] + 0.8, was = hypot(x, z) - over || 1, a = atan2(x, z), Y = p[1] - 6 * tuck(p, kit), start = min(from, rim(kit)(a) - 0.4), drop = start - Y; kit.over = 0; if (drop <= 0) return p;
-    const hip = hipOf(kit), t = drop / (start - to), r = lerp(was, hip.r(a) + 0.02 * (was - hip.r(a)), ease((hip.y(a) + 2.5 - Y) / 5));
+    const hip = hipOf(kit), t = drop / (start - to), r = lerp(was, hip.r(a) + 0.02 * (was - hip.r(a)), ease((max(start - 1, hip.y(a) + 4) - Y) / max(5, start - 2.5 - hip.y(a))));
     const behind = 1 + (back - 1) * (0.5 - 0.5 * cos(a)), late = rise * clamp(0.5 + 0.32 * sin(4 * a + 1.1) + 0.24 * sin(7 * a + 2)), q = max(0, drop - late) / (start - to - late);
     const phase = folds * a + turn + 0.75 * sin(2 * a + 0.4) + 0.55 * sin(3 * a + 1.9) + 0.3 * sin(5 * a + 4), u = 0.5 + 0.5 * cos(phase), wave = 2 * u ** 0.86 - 1, deep = 0.74 + 0.3 * sin(3 * a + 0.8) + 0.22 * sin(5 * a + 2.6);
     const small = cos((folds * 2 - 3) * a + 1.7 + 0.5 * sin(2 * a)), k = add * t ** pow * behind + depth * deep * min(1, q * quick * 0.77) ** 1.15 * wave + 0.2 * depth * q * q * small + (ripple ? ripple[0] * ease(drop / 2) * clamp(1 - drop / ripple[2]) * (0.7 + 0.3 * sin(5 * a + 1)) * cos(ripple[1] * a + 1.3 * sin(3 * a) + 0.8 * sin(7 * a + 2)) : 0);
@@ -151,11 +167,11 @@ function fall({ from = 107, to = 46, add = 10, pow = 1.2, folds = 14, depth = 2.
 /** The last thread of a base laps a little over the length that zips on to it, so no light shows between them. */
 const tuck = (p, kit) => (kit.part === "skirt-base" && p[1] < kit.bottom + 0.25 && kit.bottom > 72 ? 0.04 : 0);
 
-/** The curve a B0 + b B1 + c B2 that lies nearest to the points [t, value]. */
+/** The curve a B0 + b B1 + c B2 … that lies nearest to the points [t, value]. */
 function fitted(pts, basis) {
-  const M = [0, 1, 2].map(() => [0, 0, 0, 0]); for (const [t, d] of pts) { const B = basis(t); for (let r = 0; r < 3; r++) { for (let c = 0; c < 3; c++) M[r][c] += B[r] * B[c]; M[r][3] += B[r] * d; } }
-  for (let r = 0; r < 3; r++) { const q = M[r][r] || 1; for (let c = 0; c < 4; c++) M[r][c] /= q; for (let o = 0; o < 3; o++) if (o !== r) { const f = M[o][r]; for (let c = 0; c < 4; c++) M[o][c] -= f * M[r][c]; } }
-  return (t) => { const B = basis(t); return M[0][3] * B[0] + M[1][3] * B[1] + M[2][3] * B[2]; };
+  const n = basis(0).length, M = Array.from({ length: n }, () => new Array(n + 1).fill(0)); for (const [t, d] of pts) { const B = basis(t); for (let r = 0; r < n; r++) { for (let c = 0; c < n; c++) M[r][c] += B[r] * B[c]; M[r][n] += B[r] * d; } }
+  for (let r = 0; r < n; r++) { const q = M[r][r] || 1; for (let c = 0; c <= n; c++) M[r][c] /= q; for (let o = 0; o < n; o++) if (o !== r) { const f = M[o][r]; for (let c = 0; c <= n; c++) M[o][c] -= f * M[r][c]; } }
+  return (t) => basis(t).reduce((v, b, r) => v + M[r][n] * b, 0);
 }
 /** The slit's two edges (left, right) as smooth curves by height: `wide` in degrees from its middle, `far` from the axis in cm. */
 function slitOf(kit) {
@@ -163,7 +179,7 @@ function slitOf(kit) {
     const pts = unhemmed(kit).slit, n = 40, lo = kit.bottom; let tip = lo; for (const [y] of pts) tip = max(tip, y); const H = (tip - lo) / n, T = (y) => clamp((tip - y) / (tip - lo), 0, 1.05);
     const side = (s) => {
       const v = new Array(n).fill(null); for (const [y, d, r] of pts) { if (d * s < 0) continue; const j = clamp(floor((tip - y) / H), 0, n - 1); if (!v[j] || d * s < v[j][0]) v[j] = [d * s, r]; }
-      const have = v.map((q, j) => q && [(j + 0.5) / n, ...q]).filter(Boolean), wide = fitted(have.map(([t, d]) => [t, d]), (t) => [t, t * t, t ** 3]), far = fitted(have.map(([t, , r]) => [t, r]), (t) => [1, t, t * t]); return { wide: (y) => max(0, wide(T(y))), far: (y) => far(T(y)) };
+      const have = v.map((q, j) => q && [(j + 0.5) / n, ...q]).filter(Boolean), wide = fitted(have.map(([t, d]) => [t, d]), (t) => [Math.sqrt(t), t, t ** 2, t ** 3, t ** 5]), far = fitted(have.map(([t, , r]) => [t, r]), (t) => [1, t, t * t]); return { wide: (y) => max(0, wide(T(y))), far: (y) => far(T(y)) };
     };
     return { tip, sides: [side(-1), side(1)] };
   });
@@ -180,18 +196,24 @@ function combed({ at = 45, pad = 0.5 } = {}) {
 function closed({ at = 45, lap = 3, reach = 46, over = 0.35, level = false } = {}) {
   const hang = (kit) => once(kit, "hang", () => { const { P } = kit.surface, C = 180, v = new Array(C).fill(99); for (let i = 0; i < P.length; i += 3) { const j = ((floor((atan2(P[i], P[i + 2]) / TAU) * C) % C) + C) % C; v[j] = min(v[j], P[i + 1]); } for (let i = 0; i < C; i++) if (v[i] > kit.bottom + 12) { let l = 1; while (wrap(v, i - l) > kit.bottom + 12 && wrap(v, i + l) > kit.bottom + 12) l++; v[i] = min(wrap(v, i - l), wrap(v, i + l)); } return v; });
   return (p, kit) => {
-    if (kit.part !== "skirt-length") return p; const { tip, sides } = slitOf(kit), r = hypot(p[0], p[2]), d = atan2(p[0], p[2]) / RAD - at, s = d < 0 ? -1 : 1, down = max(0, tip - p[1]), [own, other] = s < 0 ? sides : [sides[1], sides[0]], h = own.wide(p[1]); let y = p[1]; kit.over = 0;
+    if (kit.part !== "skirt-length") return p; const { tip, sides } = slitOf(kit), r = hypot(p[0], p[2]), D = atan2(p[0], p[2]) / RAD - at, s = D < 0 ? -1 : 1, down = max(0, tip - p[1]), [own, other] = s < 0 ? sides : [sides[1], sides[0]], h = own.wide(p[1]) + 0.35 * min(1, down / 2), d = down && abs(D) < h ? s * h : D; let y = p[1]; kit.over = 0;
     if (level) { const v = hang(kit), c = ((d + at) / 360) * v.length - 0.5, i = floor(c), q = c - i, A = wrap(v, i), B = wrap(v, i + 1), e = abs(A - B) > 1.2 ? (d < 0 ? min(A, B) : max(A, B)) : lerp(A, B, q); y = kit.top - ((kit.top - y) * (kit.top - kit.bottom)) / (kit.top - e); }
     if (abs(d) > h + reach || !down) return [p[0], y, p[2]];
-    const w = ease(1 - (abs(d) - h) / reach), l = lap * ease(down / 12) + 0.5 * min(1, down / 2), b = (at + s * (abs(d) - (h + l) * w)) * RAD, edge = ease((abs(d) - h) / 3.4), o = ease(down / 9) * (((other.far(p[1]) - own.far(p[1])) / 2) * w + over * (s > 0 ? 0.5 * edge * w ** 4 - 2.3 * (1 - edge) : -0.3 * w ** 4)), R = r + o; if (down < 1) once(kit.topAt || kit, "tip", () => tip); kit.over = o;
+    const w = ease(1 - (abs(d) - h) / reach), l = lap * ease(down / 12) + 2 * min(1, down / 1.2), b = (at + s * (abs(d) - (h + l) * w)) * RAD, edge = ease((abs(d) - h) / 3.4), o = ease(down / 9) * (((other.far(p[1]) - own.far(p[1])) / 2) * w + over * (s > 0 ? 0.5 * edge * w ** 4 - 2.3 * (1 - edge) : -0.3 * w ** 4)), R = r + o; if (down < 1) once(kit.topAt || kit, "tip", () => tip); kit.over = o;
     return [sin(b) * R, y, cos(b) * R];
   };
 }
 
 /** A piece of the same cloth behind the top of a closed slit. */
 function backed(k, { at = 45, wide = 9, down = 9 } = {}) {
-  const m = kept.get(k.mod.topAt); if (k.part !== "skirt-length" || !m || !m.tip) return; const rows = [], outs = [];
-  for (let i = 0; i <= 9; i++) { const y = m.tip + 1.5 - ((down + 1.5) * i) / 9, hit = Array.from({ length: 11 }, (_, j) => k.around(at + wide * (j / 5 - 1), y)); if (!hit[0] || !hit[10]) continue; rows.push(hit.map((q, j) => (q ? vec.add(q.p, q.n, -0.4) : vec.mix(rows.length ? rows[rows.length - 1][j] : hit[0].p, vec.mix(hit[0].p, hit[10].p, j / 10), 0.5)))); outs.push(hit.map((q) => (q || hit[0]).n)); }
+  if (k.part !== "skirt-length") return; const { positions: P, normals: N } = k.mod.mesh, far = (i) => hypot(P[i], P[i + 2] + 0.8), into = []; let tip = 0;
+  for (let i = 0; i < P.length; i += 3) if (N[i] * P[i] + N[i + 2] * (P[i + 2] + 0.8) < 0 && abs(atan2(P[i], P[i + 2] + 0.8) / RAD - at) < 10) { into.push(i); tip = max(tip, P[i + 1]); }
+  if (!tip) return; for (const i of into) { const q = 1 - (0.9 * ease((P[i + 1] - tip + 3) / 1.5)) / far(i); P[i] *= q; P[i + 2] = (P[i + 2] + 0.8) * q - 0.8; }
+  // (round the slit's top every bit of cloth takes the way the cloth beside it faces)
+  const by = []; for (let i = 0; i < P.length; i += 3) if (P[i + 1] < tip + 2.5 && P[i + 1] > tip - 7) { const f = far(i), a = abs(atan2(P[i], P[i + 2] + 0.8) / RAD - at); if (a < 14 && (N[i] * P[i] + N[i + 2] * (P[i + 2] + 0.8)) / f > 0.75) by.push(i); }
+  for (const i of into) { if (P[i + 1] < tip - 5) continue; const n = [0, 0, 0]; for (const j of by) { const w = 1 / (0.05 + (P[i] - P[j]) ** 2 + (P[i + 1] - P[j + 1]) ** 2 + (P[i + 2] - P[j + 2]) ** 2) ** 2; n[0] += w * N[j]; n[1] += w * N[j + 1]; n[2] += w * N[j + 2]; } if (by.length) N.set(vec.unit(n), i); }
+  tidy(k); const rows = [], outs = [];
+  for (let i = 0; i <= 9; i++) { const y = tip + 1.5 - ((down + 1.5) * i) / 9, hit = Array.from({ length: 11 }, (_, j) => k.around(at + wide * (j / 5 - 1), y)); if (!hit[0] || !hit[10]) continue; rows.push(hit.map((q, j) => (q ? vec.add(q.p, q.n, -0.4) : vec.mix(rows.length ? rows[rows.length - 1][j] : hit[0].p, vec.mix(hit[0].p, hit[10].p, j / 10), 0.5)))); outs.push(hit.map((q) => (q || hit[0]).n)); }
   if (rows.length > 2) k.net(rows, "cloth", { out: outs, uv: (i, j) => [rows[i][j][0], rows[i][j][1]] });
 }
 /** Soft creases where a close skirt pulls: each [angle, height, angle, height, cm] a rounded ridge between two points. */
@@ -255,19 +277,29 @@ function tidy(k) {
     if ((y * w - z * v) * (N[a] + N[b] + N[c]) + (z * u - x * w) * (N[a + 1] + N[b + 1] + N[c + 1]) + (x * v - y * u) * (N[a + 2] + N[b + 2] + N[c + 2]) < 0) { const q = I[t + 1]; I[t + 1] = I[t + 2]; I[t + 2] = q; }
   }
 }
-/** A narrow rolled hem along the lower edge and a slit's edges (`slit: false`: not along the slit). */
+/** Just above the join the cloth turns, over `len` cm, to the way it faces at the join: the light runs on without a step. */
+function onward(k, len = 11) {
+  const rim = k.mod.topAt && k.mod.topAt.rim; if (k.part !== "skirt-base" || !rim || !rim.length) return; const { positions: P, normals: N } = k.mod.mesh, turn = (x, z) => atan2(x, z + 0.8) / TAU + 0.5;
+  const n = 240, bins = Array.from({ length: n }, () => [0, 0, 0, 0, 0]); for (const q of rim) { const b = bins[floor(turn(q[0], q[2]) * n) % n]; [q[1], q[3], q[4], q[5], 1].forEach((v, c) => (b[c] += v)); }
+  const row = bins.map((b, j) => { let l = 0, r = 0; while (!wrap(bins, j - l)[4]) l++; while (!wrap(bins, j + r)[4]) r++; const at = (q) => q.map((v) => v / q[4]), a = at(wrap(bins, j - l)), c = at(wrap(bins, j + r)); return a.map((v, i) => lerp(v, c[i], l + r ? l / (l + r) : 0)); });
+  for (let i = 0; i < P.length; i += 3) {
+    const f = turn(P[i], P[i + 2]) * n - 0.5, j = floor(f), a = wrap(row, j), b = wrap(row, j + 1), t = f - j, w = ease(1 - (P[i + 1] - lerp(a[0], b[0], t)) / len); if (w <= 0) continue;
+    N.set(vec.unit([0, 1, 2].map((c) => lerp(N[i + c], lerp(a[c + 1], b[c + 1], t), w))), i);
+  }
+}
+/** A narrow rolled hem along the lower edge and a slit's edges (`slit: false`: not along the slit; a number: only so many cm up it). */
 function hem(k, { r = 0.13, slit = true } = {}) {
-  if (k.part !== "skirt-length") return; tidy(k); k.edge("hem");
+  onward(k); if (k.part !== "skirt-length") return; tidy(k); k.edge("hem");
   for (const l of k.loops) {
     if (l.hi > k.top - 1) continue; const far = (p, q) => hypot(...vec.sub(p.p, q.p)), shut = far(l.pts[0], l.pts[l.pts.length - 1]) < 1.6, runs = [[]];
-    for (const q of l.pts) { const run = runs[runs.length - 1], last = run[run.length - 1]; if (!slit && abs(atan2(q.p[0], q.p[2]) / RAD - 45) < 24 && q.p[1] > k.bottom + 6) { if (run.length) runs.push([]); continue; } if (last && far(last, q) > 4) runs.push([q]); else run.push(q); }
+    for (const q of l.pts) { const run = runs[runs.length - 1], last = run[run.length - 1]; if (slit !== true && abs(atan2(q.p[0], q.p[2]) / RAD - 45) < 24 && q.p[1] > k.bottom + (slit || 6)) { if (run.length) runs.push([]); continue; } if (last && far(last, q) > 4) runs.push([q]); else run.push(q); }
     for (const run of runs) { if (run.length < 4) continue; const closed = shut && runs.length === 1, L = run.reduce((s, q, i) => s + (i ? far(q, run[i - 1]) : 0), 0); if (L < 3) continue; k.cord(smooth(resample(run, max(8, round(L / 0.55)), closed), 1, closed), r, "cloth", { closed, lift: 0, sides: 6 }); }
   }
 }
 
 /** The waistband: it starts under the hem of the top worn over it and follows that line, folded in at both edges. */
 function waistband(k, { w = 3.6, lift = 0.32, mat = "cloth", n = 160, stitch = null, straight = 0, shift = 0, even = false, up = null, out = null } = {}) {
-  if (k.part !== "skirt-base" || !k.mod.topAt) return; const top = rim(k), prof = [...(even ? [[-0.24, -2.4]] : []), [-0.2, -0.12], [-0.02, lift * 0.72], [0.3, lift], [w * 0.5, lift * 1.15], [w - 0.35, lift], [w - 0.05, lift * 0.75], [w + 0.12, -0.05]], rows = [], outs = [];
+  if (k.part !== "skirt-base" || !k.mod.topAt) return; const top = rim(k); if (top.lone) up = out = null; const prof = [...(even ? [[-0.24, -2.4]] : []), [-0.2, -0.12], [-0.02, lift * 0.72], [0.3, lift], [w * 0.5, lift * 1.15], [w - 0.35, lift], [w - 0.05, lift * 0.75], [w + 0.12, -0.05]], rows = [], outs = [];
   for (const [d, l] of prof) { const row = [], o = []; for (let i = 0; i <= n; i++) { const a = -Math.PI + (i / n) * TAU, y = top(a) - d + (up ? up(a) * (1 - max(0, d) / w) : 0), q = k.around(a / RAD, y) || (row.length ? { p: row[i - 1], n: o[i - 1] } : null); if (!q) return; const m = [sin(a), 0.12, cos(a)]; row.push(even ? [q.p[0], y, q.p[2]] : vec.add(q.p, m, l)); o.push(m); } rows.push(row); outs.push(o); }
   // (`even`: one smooth ring over a skirt that is pleated under it; `up`: cm higher, by angle)
   if (even) { const R = rows.map((row) => { const r = row.slice(0, n).map((p) => hypot(p[0], p[2] + 0.8)), m = r.map((_, i) => { let v = 0; for (let c = -5; c <= 5; c++) v = max(v, wrap(r, i + c)); return v; }); return blur(blur(m, 4), 3); }), least = R[3]; rows.forEach((row, j) => row.forEach((p, i) => { const a = -Math.PI + (i / n) * TAU, r = max(wrap(R[j], i), j < 4 ? wrap(least, i) : 0) + prof[j][1] + (out ? out(a) * (j < 2 ? 0.7 : 1 - 0.75 * clamp(prof[j][0] / w)) : 0); row[i] = [sin(a) * r, p[1], cos(a) * r - 0.8]; })); rows.shift(); outs.shift(); rows[0] = rows[0].map((p, i) => [p[0], p[1], p[2]]); }
@@ -437,3 +469,4 @@ function inkStitches(k) {
   const ring = (y) => { const out = []; for (let i = 0; i < 180; i++) { const q = k.around(i * 2, y); if (q) out.push(q); } return out; };
   if (base) sewnLine(k, ring(k.bottom + 0.55), THREAD, true); else { sewnLine(k, ring(k.top - 0.55), THREAD, true); sewnLine(k, ring(k.bottom + 1.9), THREAD, true); }
 }
+for (const r of Object.values(skirts)) if (r.shape) r.shape = worn(r.shape);
