@@ -121,7 +121,7 @@ test("Back from Create returns home; the home's call to action, Try the sample, 
   let s = await shown(page);
   assert.equal(s.view, "home");
   assert.deepEqual(s.visible, ["home"]);
-  assert.equal(s.title, "SZUGAR Studio · 12 pieces. 47 garments.");
+  assert.equal(s.title, "SZUGAR Studio · Clothes you can take apart");
   assert.equal(await page.textContent(".hero-actions .btn.primary"), "Try the sample");
   await page.click(".hero-actions .btn.primary");
   await page.waitForFunction(() => document.documentElement.dataset.currentView === "create");

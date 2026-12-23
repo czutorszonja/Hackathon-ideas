@@ -53,10 +53,33 @@ export function shaped(mod, recipe, THREE, above = null) {
   };
   // (the shade is worked out on the cloth as built, then the cloth is made finer for the folds)
   if (moves.length) { src = { ...plain, aoShade: foldShade({ ...plain, ...move(plain.positions, plain.normals) }, plain.aoShade, recipe.deep ?? 1) }; if (recipe.fine !== false) src = finer(src); }
+  const lower = !/-base$|^bodice$|^sleeve$/.test(mod.kind), under = moves.length && above && lower ? edgeOf(src, 1) : null;
   const trims = Object.fromEntries(Object.entries(mod.trims || {}).map(([k, t]) => [k, t && t.positions ? { ...t, ...move(t.positions, t.normals) } : t]));
   const mesh = { ...src, ...(moves.length ? move(src.positions, src.normals) : {}) };
+  // (its upper edge runs a little way in under the piece it hangs from, so no light shows between the two)
+  if (under) for (const i of under) { const P = mesh.positions, N = mesh.normals; P[3 * i] -= 0.12 * N[3 * i]; P[3 * i + 1] += 0.45; P[3 * i + 2] -= 0.12 * N[3 * i + 2]; }
   if (recipe) { const turn = turned(mod.kind, src, kit); mesh.gather = gathered(mod.kind, src, recipe.gather || {}, kit, turn); if (recipe.grain) mesh.uvs = grained(mesh, recipe.grain, turn); else if (mod.kind === "sleeve") mesh.uvs = rolled(turn, recipe.round || 9); }
+  if (moves.length && above && lower && above.rim) carryOn(mesh, above.rim);
+  if (kit.topAt && /-base$/.test(mod.kind) && moves.length) { const P = mesh.positions, N = mesh.normals, S = mesh.aoShade; kit.topAt.rim = edgeOf(src, -1).map((i) => [P[3 * i], P[3 * i + 1], P[3 * i + 2], N[3 * i], N[3 * i + 1], N[3 * i + 2], S ? S[i] : 1]); }
   return { ...mod, mesh, trims, topAt: kit.topAt };
+}
+
+/** The points along the upper (1) or lower (-1) edge of a piece. */
+function edgeOf({ positions: P, indices: I }, up) {
+  const n = P.length / 3, key = new Map(), w = Array.from({ length: n }, (_, i) => { const k = [0, 1, 2].map((c) => Math.round(P[3 * i + c] * 50)).join(); if (!key.has(k)) key.set(k, i); return key.get(k); }), seen = new Map();
+  for (let t = 0; t < I.length; t += 3) for (let e = 0; e < 3; e++) { const a = w[I[t + e]], b = w[I[t + ((e + 1) % 3)]]; if (a === b) continue; const k = a < b ? a * n + b : b * n + a; seen.set(k, (seen.get(k) || 0) + 1); }
+  let far = -Infinity; for (let i = 0; i < n; i++) far = Math.max(far, up * P[3 * i + 1]);
+  const edge = new Set(); for (const [k, c] of seen) if (c === 1) for (const i of [Math.floor(k / n), k % n]) if (up * P[3 * i + 1] > far - 6) edge.add(i);
+  return Array.from({ length: n }, (_, i) => i).filter((i) => edge.has(w[i]));
+}
+/** The light runs on over the join: just under it the cloth faces the way the piece above faces, and turns to its own way in 9 cm. */
+function carryOn({ positions: P, normals: N, aoShade: S }, rim, len = 9, near = 3) {
+  for (let i = 0; i < P.length / 3; i++) {
+    const x = P[3 * i], y = P[3 * i + 1], z = P[3 * i + 2]; let best = null, d = near * near;
+    for (const q of rim) { const h = q[1] - y; if (h > len || h < -1) continue; const k = (q[0] - x) ** 2 + (q[2] - z) ** 2 - 0.02 * (N[3 * i] * q[3] + N[3 * i + 2] * q[5]); if (k < d) { d = k; best = q; } }
+    if (!best || N[3 * i] * best[3] + N[3 * i + 1] * best[4] + N[3 * i + 2] * best[5] < 0.2) continue;
+    const k = Math.max(0, Math.min(1, 1 - (best[1] - y) / len)) ** 2 * (1 - Math.sqrt(Math.max(0, d)) / near), n = vec.unit([0, 1, 2].map((c) => N[3 * i + c] * (1 - k) + best[3 + c] * k)); N.set(n, 3 * i); if (S) S[i] = S[i] * (1 - k) + best[6] * k;
+  }
 }
 
 /** The shade in the folds: where the cloth lies further in than the cloth a few centimetres round it. */
@@ -138,7 +161,7 @@ const rolled = ({ A, D }, round) => { const out = new Float32Array(2 * A.length)
  * upper seam and up from the lower one; k: how strong; all: how much of it lies over the whole piece }.
  */
 function gathered(kind, { positions: P }, { top = 0, end = 0, k = 1, all = 0 }, kit, { A, D, U }) {
-  const n = P.length / 3, out = new Float32Array(3 * n), arm = kind === "sleeve"; if (!top && !end && !all) return out;
+  const n = P.length / 3, out = new Float32Array(3 * n), arm = kind === "sleeve";
   const near = (cm, len) => (len > 0 ? Math.max(0, 1 - Math.max(0, cm) / len) ** 1.25 : 0);
   for (let i = 0; i < n; i++) {
     const a = A[i] * Math.PI * 2, d = arm ? D[i] - (kit.capAt ? kit.capAt(Math.atan2(Math.cos(a), Math.sin(a))) : kit.t0) : (kit.topAt ? kit.topAt(Math.atan2(Math.sin(a), Math.cos(a))) : kit.top) + D[i];
