@@ -304,10 +304,10 @@ export function meshGroups(mesh) {
  * the face: darker on a light face (Pearl, Camel), lighter on a dark one (Ink, Oxblood), so the
  * tape reads as a fine seam on every face and never as a stripe. Hex in, factor out.
  */
-export const ZIP_TONE_L = 6;
+export const ZIP_TONE_L = 2; // (was 6: with the zips concealed the join is a seam in the face's own colour)
 // (CFA) on a light or mid face (Pearl, Camel) the tape sits only this far off: at 6 it sliced the
 // Camel pencil into two boxes at full-figure size (Ink and Oxblood keep ZIP_TONE_L lighter)
-export const ZIP_TONE_L_LIGHT = 4.3;
+export const ZIP_TONE_L_LIGHT = 3;
 export function zipToneK(hex, dL = null) {
   const h = String(hex || '').replace('#', '');
   if (!/^[0-9a-f]{6}$/i.test(h)) return 1;

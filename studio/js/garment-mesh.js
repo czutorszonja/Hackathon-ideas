@@ -4608,7 +4608,7 @@ function buildBodice(draft, fit, ctx) {
   // (a flush cap only: every cut edge near the neck point is the neckline's)
   const OPEN_EDGE_TOL = flushHead ? 0.6 : 0.15;
   if (DZ) {
-    const st = edgeStrip(bodicePart, { keep: (x, y, z) => (Math.abs(fOpen(x, y, z)) < OPEN_EDGE_TOL || (flushHead && y > fit.neckBaseY - 3 && Math.abs(x) < 10)) && !(seamless && y < fit.waistY + 0.6), ...(LUX || cleanEdge ? { roll: 0.24, outer: !cleanEdge } : {}) });
+    const st = edgeStrip(bodicePart, { keep: (x, y, z) => (Math.abs(fOpen(x, y, z)) < OPEN_EDGE_TOL || (flushHead && y > fit.neckBaseY - 3 && Math.abs(x) < 10)) && !(seamless && y < fit.waistY + 0.6), ...(LUX || cleanEdge ? { roll: 0.24, outer: !cleanEdge, flush: (x, y) => y < fit.waistY + 3 } : {}) });
     if (st) { if (cleanEdge) st.band = true; parts.push(st); }
   } // (round 3: luxe, a rolled edge)
   // An optional sleeve head belongs to the sleeve mesh. Its cloth, reverse
@@ -6122,12 +6122,16 @@ function declaredRings(d, rings) {
 // rolled hem where a hem is open. Then, per module (K7): explode {axis, distCm}, zipTapes
 // [{join, mesh}], labelAnchor, and the float attribute aoShade on the cloth.
 
-const ZIP_TAPE_CM = 0.6;     // the tape's width across the join
-const ZIP_LIFT_CM = 0.1;     // its rounded crown over the cloth (0.035 at its edges)
+// (founder, 23 Dec: "I don't want to see these bulky attachments, I want to see them being smooth")
+// every join is a concealed zip: the two edges meet flush over it and only a fine seam shows
+const ZIP_TAPE_CM = 0.3;     // the seam's width across the join (was a 0.6 tape)
+const ZIP_LIFT_CM = 0.03;    // the seam lies this far over the cloth, flat (was a 0.1 crown)
 const ZIP_TOOTH_CM = 0.28;   // the teeth: a ripple of the normal along the middle 0.3 cm (no metal)
-const ZIP_TOOTH_EVEN = 0.75; // (CU3) the teeth's even strength (the old beat's peaks were 1, its mean |sin| 0.64)
-const ZIP_TONE_L = 6;        // the tape is this many L* off the face (darker on Pearl / Camel, lighter on Ink)
+const ZIP_TOOTH_EVEN = 0; // concealed: no teeth on the outside. Was 0.75: // (CU3) the teeth's even strength (the old beat's peaks were 1, its mean |sin| 0.64)
+const ZIP_TONE_L = 2;        // the tape is this many L* off the face (darker on Pearl / Camel, lighter on Ink)
+const ZIP_GROOVE = 0.55;     // how far the edges' shading turns in toward the seam
 const ZIP_STEP_CM = 0.14;    // tape samples along the ring
+const ZIP_PULLS = false;     // a concealed zip's pull is tucked inside: nothing hangs on the cloth
 const PULL_W_CM = 0.85; const PULL_H_CM = 1.5; const PULL_LIFT_CM = 0.16;
 // (CU3 repair 1) the sleeve join's pull, at the underarm, is shorter (0.9 cm): it hangs on the
 // sleeve's inside face, toward the body, and with the arm out (the stage's 30 degrees) the 1.5 cm
@@ -6136,10 +6140,10 @@ const PULL_W_CM = 0.85; const PULL_H_CM = 1.5; const PULL_LIFT_CM = 0.16;
 // fuller underarm hid it). At 0.9 cm it stays up in the underarm, behind the bodice's side
 const PULL_H_SLEEVE_CM = 0.9;
 const LACE_CORD_R = 0.07; // (CFA, was 0.09) the lacing cord's radius
-const TAB_FROM_SEAM_CM = -1.5; // (CFA, was -2.5) the tab starts nearer the side seam: past it the nub stood out of the silhouette
-const TAB_H_CM = 2.0; const TAB_LIFT_CM = 0.22; const TAB_BELOW_WAIST_CM = 2.45; const TAB_UNDER_HEM_CM = 0.3; // (CFA TAB_H 1.6 -> 2.0)
+const TAB_FROM_SEAM_CM = 0.3; // (CFA, was -2.5) the tab starts nearer the side seam: past it the nub stood out of the silhouette
+const TAB_H_CM = 2.0; const TAB_LIFT_CM = 0.06; const TAB_BELOW_WAIST_CM = 2.45; const TAB_UNDER_HEM_CM = 0.3; // (CFA TAB_H 1.6 -> 2.0)
 const TAB_BUTTONS_CM = [1.6, 4.1, 6.6]; // the three button places in front of the side seam (as addWaistTabs)
-const BUTTON_R_CM = 0.42;
+const BUTTON_R_CM = 0.4; const BUTTON_H = 0.5; // a flat covered button (its dome half as high as before)
 const STITCH_ABOVE_HEM_CM = 0.55; const STITCH_DASH_CM = 0.32; const STITCH_PITCH_CM = 0.55;
 const LACE_ARC_CM = 0.8;     // each eyelet column this far either side of the side seam
 // K7 explode: sleeves 6 cm out along the arm, lengths and legs 8 cm down, the top 4 cm up, bases 0
@@ -6257,8 +6261,8 @@ function zipTape(ring, skip = null) {
     const tooth = (k & 1) ? -ZIP_TOOTH_EVEN : ZIP_TOOTH_EVEN;
     for (const o of OFF) {
       const u = (Math.PI * o) / ZIP_TAPE_CM;
-      const lift = 0.035 + (ZIP_LIFT_CM - 0.035) * Math.cos(u);
-      const slope = -(ZIP_LIFT_CM - 0.035) * (Math.PI / ZIP_TAPE_CM) * Math.sin(u);
+      const lift = ZIP_LIFT_CM;
+      const slope = ZIP_GROOVE * Math.sin(2 * u); // the two edges turn in to each other: a fine seam
       pos.push(q.p[0] + A[0] * o + N[0] * lift, q.p[1] + A[1] * o + N[1] * lift, q.p[2] + A[2] * o + N[2] * lift);
       const t = Math.abs(o) <= ZIP_TAPE_CM * 0.26 ? 0.28 * tooth : 0;
       const nn = norm3([N[0] - A[0] * slope + T[0] * t, N[1] - A[1] * slope + T[1] * t, N[2] - A[2] * slope + T[2] * t]);
@@ -6317,8 +6321,8 @@ function clothButton(sink, p, n, r = BUTTON_R_CM) {
   const N = norm3(n); const ref = Math.abs(N[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0];
   const U = norm3(cross(ref, N)); const V = cross(N, U);
   const base = sink.pos.length / 3; const K = 14;
-  sink.pos.push(p[0] + N[0] * 0.2, p[1] + N[1] * 0.2, p[2] + N[2] * 0.2); sink.nrm.push(...N); sink.uv.push(0, 0);
-  for (const [rr, h, w] of [[0.6, 0.17, 0.35], [1, 0.07, 0.8]]) {
+  sink.pos.push(p[0] + N[0] * 0.2 * BUTTON_H, p[1] + N[1] * 0.2 * BUTTON_H, p[2] + N[2] * 0.2 * BUTTON_H); sink.nrm.push(...N); sink.uv.push(0, 0);
+  for (const [rr, h, w] of [[0.6, 0.17 * BUTTON_H, 0.3], [1, 0.07 * BUTTON_H, 0.7]]) {
     for (let k = 0; k < K; k++) {
       const a = (k / K) * TAU; const d = [0, 1, 2].map((o) => U[o] * Math.cos(a) + V[o] * Math.sin(a));
       sink.pos.push(...[0, 1, 2].map((o) => p[o] + d[o] * r * rr + N[o] * h));
@@ -6538,7 +6542,7 @@ function capsuleFinish(built, fit, ctx) {
         const t = zipTape(ring, skip);
         const sink = { pos: t.pos.slice(), nrm: t.nrm.slice(), uv: t.uv.slice(), idx: t.idx.slice() };
         const q = pullPick(t.samples);
-        if (q) { zipPull(q, sink, pullCm); ext.puzzle.pulls++; }
+        if (q && ZIP_PULLS) { zipPull(q, sink, pullCm); ext.puzzle.pulls++; }
         parts.push(sinkPart(sink));
         // the K7 copy: the same tape, 0.03 cm proud, for a highlight or a tinted overlay
         const base = copy.pos.length / 3;
@@ -6597,6 +6601,13 @@ function capsuleFinish(built, fit, ctx) {
         const yC = Number.isFinite(hem) ? Math.min(fit.waistY - TAB_BELOW_WAIST_CM, hem - TAB_H_CM / 2 - TAB_UNDER_HEM_CM) : fit.waistY - TAB_BELOW_WAIST_CM;
         const R0 = rad(th0, yC) || 14;
         const thAt = (arc) => (side > 0 ? th0 + arc / R0 : th0 - arc / R0);
+        // the tab lies on the cloth, so it is lit as the cloth under it is (a level normal on the
+        // sloping hip made it a dark patch)
+        const clothN = (th, y) => {
+          const a = onSurface(rad, th - 0.06, y); const b = onSurface(rad, th + 0.06, y); const c = onSurface(rad, th, y - 0.8); const d = onSurface(rad, th, y + 0.8);
+          const n = norm3(cross([b[0] - a[0], b[1] - a[1], b[2] - a[2]], [d[0] - c[0], d[1] - c[1], d[2] - c[2]]));
+          return n[0] * Math.cos(th) + n[2] * Math.sin(th) < 0 ? [-n[0], -n[1], -n[2]] : n;
+        };
         // (C4A) +x is the wearer's left (the 'waist-left' close-up): its tab follows leftButton, so
         // the drawing moves with the fit report's buttons 1-3 on the side the close-up shows
         const btn = clamp(Math.round(num(side > 0 ? setting.leftButton : setting.rightButton, 1)), 1, 3);
@@ -6610,7 +6621,7 @@ function capsuleFinish(built, fit, ctx) {
             const th = thAt(arc);
             const edge = rI === 0 || rI === nB || c === nA ? 0.6 : 1; // the tab's edges round down a little
             const p = onSurface(rad, th, y, TAB_LIFT_CM * edge);
-            sink.pos.push(...p); sink.nrm.push(Math.cos(th), 0, Math.sin(th)); sink.uv.push(arc, y);
+            sink.pos.push(...p); sink.nrm.push(...clothN(th, y)); sink.uv.push(arc, y);
           }
         }
         const from = sink.idx.length;
@@ -6618,12 +6629,12 @@ function capsuleFinish(built, fit, ctx) {
         // the tab's lower edge: a slim roll down to the cloth, so it reads as a sewn strap
         const lip = []; for (let c = 0; c <= nA; c++) { const arc = lerp(a0, a1, c / nA); lip.push(onSurface(rad, thAt(arc), yC - TAB_H_CM / 2 - 0.02, TAB_LIFT_CM * 0.45)); }
         orientTris(sink.pos, sink.idx, from, (v) => [sink.nrm[3 * v], sink.nrm[3 * v + 1], sink.nrm[3 * v + 2]]);
-        clothTube(sink, lip, 0.1, 5);
+        clothTube(sink, lip, 0.03, 5);
         // two self-covered buttons: the one it is fastened on (on the tab) and the next (on the band)
         const pair = btn === 3 ? [2, 3] : [btn, btn + 1];
         for (const b of pair) {
           const th = thAt(TAB_BUTTONS_CM[b - 1]);
-          clothButton(sink, onSurface(rad, th, yC, b === btn ? TAB_LIFT_CM + 0.04 : 0.06), [Math.cos(th), 0, Math.sin(th)]);
+          clothButton(sink, onSurface(rad, th, yC, b === btn ? TAB_LIFT_CM + 0.01 : 0.02), clothN(th, yC));
           base.puzzle.buttons++;
         }
         base.puzzle.tabs++;
@@ -6782,7 +6793,7 @@ function aoShade(mods, fit, hemAt) {
       const c = cnt[v] ? cav[v] / cnt[v] : 0;
       if (c > 0) a *= 1 - Math.min(0.14, c * 0.9);
       if (lower && hemAt && y < fit.waistY + 2 && y > fit.waistY - 14) { const hy = hemAt(Math.atan2(z, x)); if (y < hy) a *= lerp(0.62, 1, smooth01((hy - y) / 4)); }
-      for (const yj of joinYs) { const d = Math.abs(y - yj); if (d < 0.75) a *= lerp(0.86, 1, smooth01((d - 0.3) / 0.45)); }
+      for (const yj of joinYs) { const d = Math.abs(y - yj); if (d < 0.4) a *= lerp(0.88, 1, smooth01((d - 0.1) / 0.3)); }
       if (isSleeve && y < fit.armpitY && y > fit.waistY - 25) {
         const poly = polyAt(y);
         if (poly && Math.abs(x) < 26) { const th = Math.atan2(z, x); const h = rayPoly(poly, Math.cos(th), Math.sin(th)); if (h) a *= lerp(0.72, 1, smooth01((Math.sqrt(x * x + z * z) - h.t - 0.6) / 5)); }

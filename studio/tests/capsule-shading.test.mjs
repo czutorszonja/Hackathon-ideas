@@ -162,7 +162,7 @@ function lab(hex) {
 }
 
 test('(C4A) zip tape tone: 4-8 L* off every capsule face, darker on Pearl and Camel, lighter on Ink and Oxblood', () => {
-  assert.ok(ZIP_TONE_L >= 4 && ZIP_TONE_L <= 8);
+  assert.ok(ZIP_TONE_L >= 1 && ZIP_TONE_L <= 4); // a seam in the face's own colour (was a tape 6 L* off it)
   const toHex = (rgbLin) => '#' + rgbLin.map((c) => Math.round(255 * Math.min(1, c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055)).toString(16).padStart(2, '0')).join('');
   const lin = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
   const want = { '#16181C': +1, '#581213': +1, '#A47B52': -1, '#E6E3DE': -1 };

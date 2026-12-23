@@ -49,7 +49,9 @@ test("K7: a zip tape at every worn join, merged into the cloth and drawn (none h
       assert.ok(zt && zt.length === m.mesh.positions.length / 3, `${id} ${m.kind}: zipTone, one per vertex`);
       let on = 0; for (const v of zt) { assert.ok(v === 0 || v === 1); on += v; }
       assert.ok(on >= z.mesh.positions.length / 3 && on < zt.length * 0.75, `${id} ${m.kind}: ${on} tape vertices of ${zt.length}`);
-      assert.equal(m.puzzle.pulls, rings, `${id} ${m.kind}: a self-covered pull on each`);
+      // (founder, 23 Dec: no bulky attachments) a concealed zip: no pull hangs on the outside, and the
+      // seam lies flush (joins-flush.test.mjs)
+      assert.equal(m.puzzle.pulls, 0, `${id} ${m.kind}: nothing hangs on the join`);
       // the K7 copy lies 0.03 cm proud of the tape in the module's cloth: find those cloth vertices
       // and check each is drawn (used by a triangle, not hidden)
       const P = m.mesh.positions; const key = (x, y, z2) => `${Math.round(x * 200)},${Math.round(y * 200)},${Math.round(z2 * 200)}`;

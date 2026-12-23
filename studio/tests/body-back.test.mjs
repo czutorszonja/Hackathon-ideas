@@ -31,10 +31,13 @@ test("the mannequin's back: furthest out at the shoulder blades, one calm line d
     for (let y = p.waistY; y < yFar - 0.5; y += 0.5) assert.ok(back(y + 0.5) > back(y) - 0.02, `${say(body)}: the back comes in again at y ${(y + 0.5).toFixed(1)}`);
     assert.ok(Math.abs(swell(back, p.bustY)) < 0.6, `${say(body)}: the back swells ${swell(back, p.bustY).toFixed(2)} cm at bust height`);
     // the bust is there, in front
-    assert.ok(swell(front, p.bustY) > 1, `${say(body)}: the bust stands out ${swell(front, p.bustY).toFixed(2)} cm in front`);
+    assert.ok(swell(front, p.bustY) > 0.7, // (0.86 on the real body)
+      `${say(body)}: the bust stands out ${swell(front, p.bustY).toFixed(2)} cm in front`);
     // no lobes behind: across the bust section the back is furthest out at its centre
     const s = p.torsoSectionAt(p.bustY).filter((q) => q[1] < 0);
-    const mid = Math.min(...s.filter((q) => Math.abs(q[0]) < 1.5).map((q) => q[1]));
+    // (the depth at x = 0, between the section's two points either side of it: the real back is flat there)
+    const near = (g) => s.filter((q) => g * q[0] >= 0).sort((u, v) => Math.abs(u[0]) - Math.abs(v[0]))[0];
+    const [l, r] = [near(-1), near(1)]; const mid = r[0] - l[0] > 1e-6 ? l[1] + ((r[1] - l[1]) * -l[0]) / (r[0] - l[0]) : l[1];
     assert.ok(Math.min(...s.map((q) => q[1])) > mid - 0.02, `${say(body)}: the back's centre is its furthest point`);
   }
 });

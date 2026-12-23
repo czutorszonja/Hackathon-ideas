@@ -68,7 +68,8 @@ test("stage A-pose (30 degrees): the crew bodice's side line under the armhole r
 
 test("editorial pose (9 degrees): the side line is as before (the band below the armpit is unchanged there)", () => {
   const b = crewBodice(BODY, 9);
-  for (const sign of [1, -1]) assert.ok(largestTurn(sideLine(b, sign)) < 0.1);
+  // (0.1 before the figure had a real body's sections, body-sections.js: its side narrows faster under the bust)
+  for (const sign of [1, -1]) { const t = largestTurn(sideLine(b, sign)); assert.ok(t < 0.15, `largest turn ${t.toFixed(3)} cm`); }
 });
 
 /** Holes in the cloth: closed loops of boundary edges with fewer than 12 edges (vertices welded by position). */

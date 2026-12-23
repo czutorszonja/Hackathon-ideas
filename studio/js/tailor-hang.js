@@ -37,6 +37,7 @@ const LEG_BLEND = 7;      // below the crotch point the legs part: the fork roun
 const K = 48;             // samples across a half section (front and back profiles)
 const HEM_EASE = 0.9;     // the leg tube clears the leg by at least this at the knee and calf
 const THIGH_EASE = 1.4;   // ... and this at the thigh
+const HIP_SIG_CM = 2.2;      // how softly the skirt's line turns over the hip and the seat
 const SKIRT_HIP_EASE = 1.0;  // radial ease at the hip (girth + ~6 cm)
 const WAIST_EASE = 0.5;
 // (C4A) legs wide enough to touch (the wide legs, the bermudas) are two pressed tubes from the fork
@@ -273,7 +274,6 @@ const MINI_HEM_K = 1.17;     // (CFA) the mini alone: its hem at least this x th
 const MINI_RISE = 0.7;
 const MINI_EASE = 2.2;
 const MINI_SIG_CM = 2.5;    // (MP) the mini's table smoothed this much along the height (1.5 left a soft knot at the hip) ...
-const MINI_HIP_BLEND = 3;   // ... and met by the hip's hull over this many cm above the fullest hip
 const MINI_SLOPE_HEM = 0.06; // ... its rate at the hem, as a share of the mean (the hem never a cylinder)
 const MINI_FLUTES = 6;       // very soft shallow flutes at the hem, crests at the side seams and either side of the centre
                              // front (a trough at the side, as the midi's, pulled the short hem in: it read as a column)
@@ -472,39 +472,45 @@ function tailorSkirt(built, fit, h) {
       }
     }
   }
-  // above the table: the hang hull at the fullest girth (what the skirt is right above it)
-  const topR = new Float64Array(NA);
-  { const pT = grow(hang(yFull), easeAt(fit, yFull, SKIRT_HIP_EASE)); for (let a = 0; a < NA; a++) { const t = angA(a); topR[a] = Math.max(0, rayHit(pT, 0, cz0, Math.cos(t), Math.sin(t))); } }
+  // above the table, up to the waist: the hang hull, its ease growing from the waist's to the full
+  // hip's, in the same table: one continuous line from the waist over the hip to the hem (two shapes
+  // that met at the fullest hip left a ledge across the front, and the hull's half-centimetre steps
+  // showed as a stepped side)
+  const NT = NQ + Math.max(1, Math.ceil((fit.waistY + 2 - (q0 + (NQ - 1) * YB)) / YB));
+  const upR = new Float64Array((NT - NQ) * NA);
+  for (let i = NQ; i < NT; i++) {
+    const y = Math.min(fit.waistY, q0 + i * YB);
+    const pT = grow(hang(y), lerp(WAIST_EASE, SKIRT_HIP_EASE, smooth01((fit.waistY - y) / Math.max(4, fit.waistY - yFull))));
+    for (let a = 0; a < NA; a++) { const t = angA(a); upR[(i - NQ) * NA + a] = Math.max(0, rayHit(pT, 0, cz0, Math.cos(t), Math.sin(t))); }
+  }
   // the A-line table is smooth by construction: a short vertical smoothing only (the hip line)
   const mini = !!(aLine && !len);
-  const SIG = (mini ? MINI_SIG_CM : aLine ? 1.5 : 4) / YB; const KW = Math.ceil(3 * SIG); const sm = new Float64Array(NQ * NA);
-  for (let i = 0; i < NQ; i++) for (let a = 0; a < NA; a++) {
-    let acc = 0; let wsum = 0;
-    for (let k = -KW; k <= KW; k++) { const w = Math.exp(-(k * k) / (2 * SIG * SIG)); const j = i + k; const v = j < 0 ? raw[a] : j >= NQ ? topR[a] : raw[j * NA + a]; acc += w * v; wsum += w; }
-    // never inside the legs (with their ease)
-    sm[i * NA + a] = Math.max(floorR[i * NA + a], acc / wsum);
+  const sm = new Float64Array(NT * NA);
+  // the legs' floor comes in over the first 6 cm under the fullest hip (at full strength there it stood
+  // 0.3 cm outside the smoothed line, a ledge)
+  const floorAt = (i, a) => (i < NQ ? floorR[i * NA + a] - 0.6 * (1 - smooth01((yFull - q0 - i * YB) / 6)) : 0);
+  for (let i = 0; i < NT; i++) {
+    const SIG = lerp(mini ? MINI_SIG_CM : aLine ? 1.5 : 4, HIP_SIG_CM, smooth01((q0 + i * YB - yFull + 6) / 6)) / YB; const KW = Math.ceil(3 * SIG);
+    for (let a = 0; a < NA; a++) {
+      let acc = 0; let wsum = 0;
+      for (let k = -KW; k <= KW; k++) { const w = Math.exp(-(k * k) / (2 * SIG * SIG)); const j = Math.min(NT - 1, i + k); const v = j < 0 ? raw[a] : j >= NQ ? upR[(j - NQ) * NA + a] : raw[j * NA + a]; acc += w * v; wsum += w; }
+      // never inside the legs (with their ease)
+      sm[i * NA + a] = Math.max(floorAt(i, a), acc / wsum);
+    }
   }
   // ... and a little round the circle (about 7.5 degrees) to soften the hull's corners
-  const sm2 = new Float64Array(NQ * NA);
-  for (let i = 0; i < NQ; i++) for (let a = 0; a < NA; a++) {
+  const sm2 = new Float64Array(NT * NA);
+  for (let i = 0; i < NT; i++) for (let a = 0; a < NA; a++) {
     let acc = 0; let wsum = 0;
     for (let k = -3; k <= 3; k++) { const w = Math.exp(-(k * k) / 4.5); acc += w * sm[i * NA + ((a + k + NA) % NA)]; wsum += w; }
-    sm2[i * NA + a] = Math.max(floorR[i * NA + a], acc / wsum);
+    sm2[i * NA + a] = Math.max(floorAt(i, a), acc / wsum);
   }
   const radiusAt = (y, dx, dz) => {
-    const f = clamp((y - q0) / YB, 0, NQ - 1); const i = Math.min(NQ - 2, Math.floor(f)); const fy = f - i;
+    const f = clamp((y - q0) / YB, 0, NT - 1); const i = Math.min(NT - 2, Math.floor(f)); const fy = f - i;
     const g = ((Math.atan2(dz, dx) + Math.PI) / (2 * Math.PI)) * NA; const a = Math.floor(g); const fa = g - a;
     const a0 = ((a % NA) + NA) % NA; const a1 = (a0 + 1) % NA;
     const r0 = lerp(sm2[i * NA + a0], sm2[i * NA + a1], fa); const r1 = lerp(sm2[(i + 1) * NA + a0], sm2[(i + 1) * NA + a1], fa);
     return lerp(r0, r1, fy);
-  };
-  const polys = new Map();
-  const target = (y) => {
-    const key = Math.round(y * 4);
-    if (polys.has(key)) return polys.get(key);
-    const poly = grow(hang(y), easeAt(fit, y, SKIRT_HIP_EASE));
-    polys.set(key, poly);
-    return poly;
   };
   for (const m of mods) {
     const P = m.mesh.positions;
@@ -520,9 +526,7 @@ function tailorSkirt(built, fit, h) {
         if (w <= 0) { surf[v] = 1; continue; }
         const rr = Math.hypot(x, z - cz0); if (rr < 1e-6) continue;
         const dx = x / rr; const dz = (z - cz0) / rr;
-        let R = y >= yFull ? rayHit(target(y), 0, cz0, dx, dz) : radiusAt(y, dx, dz);
-        // (MP) the mini alone: from the table at the fullest hip into the hip's hull over MINI_HIP_BLEND cm (no step there)
-        if (mini && y >= yFull && y < yFull + MINI_HIP_BLEND) R = lerp(radiusAt(yFull, dx, dz), R, smooth01((y - yFull) / MINI_HIP_BLEND));
+        const R = radiusAt(y, dx, dz);
         if (!(R > 0)) continue;
         let nx = dx * R; let nz = cz0 + dz * R;
         [nx, nz] = clearOut(clearOf, nx, y, nz, dx, dz, 0.5);
@@ -623,10 +627,25 @@ function tailorTrousers(built, fit, h, yFrom = Infinity) {
     }
     return out.length >= 3 ? out : poly;
   };
-  const D = (y) => {
-    const key = Math.round(y * 4);
-    if (!Dcache.has(key)) Dcache.set(key, halfProfile(roundHip(grow(hang(y), easeAt(fit, y, SKIRT_HIP_EASE)), y), 0));
+  const Dat = (key) => {
+    if (!Dcache.has(key)) Dcache.set(key, halfProfile(roundHip(grow(hang(key / 2), easeAt(fit, key / 2, SKIRT_HIP_EASE)), key / 2), 0));
     return Dcache.get(key);
+  };
+  // the hull grows in half-centimetre steps and turns sharply under the seat: the sections are averaged
+  // over the height, so the side and the seat run as one soft line
+  const Dsm = new Map();
+  const D = (y) => {
+    const key = Math.round(y * 8);
+    if (!Dsm.has(key)) {
+      const c = y * 2; const S = HIP_SIG_CM * 2; const o = { x: null, fr: null, bk: null }; let wsum = 0;
+      for (let k = Math.ceil(c - 2.6 * S); k <= c + 2.6 * S; k++) {
+        const w = Math.exp(-((k - c) ** 2) / (2 * S * S)); const d = Dat(k); wsum += w;
+        for (const n of ['x', 'fr', 'bk']) { if (!o[n]) o[n] = new Array(d[n].length).fill(0); for (let i = 0; i < d[n].length; i++) o[n][i] += w * d[n][i]; }
+      }
+      for (const n of ['x', 'fr', 'bk']) for (let i = 0; i < o[n].length; i++) o[n][i] /= wsum;
+      Dsm.set(key, o);
+    }
+    return Dsm.get(key);
   };
   const Kb = (u) => (u < 1 ? (1 - u * u) ** 2 : 0);
   // just above the crotch point the centre seams turn under: a short, narrow fold at the front
