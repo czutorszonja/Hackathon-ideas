@@ -384,21 +384,23 @@ test('K8 (C2B): explodeLook, setOutfit({animate}) and renderShot({closeup}) are 
       const empty = await c.explodeLook(true, { labels: true });
       const report = c.setOutfit([window.D(P.ONE, 'u-bodice'), window.D(P.BASE, 'u-base')], { animate: { attach: ['u-bodice', 'u-base', 'nobody'], remove: ['ghost'] } });
       const bad = c.setOutfit([window.D(P.ONE, 'u-bodice'), window.D(P.BASE, 'u-base'), window.D(P.LEN, 'u-len')], { animate: { attach: 'u-len', remove: null } });
-      // the drafted pieces carry no K7 explode data yet: Pieces apart leaves them where they are
+      // drafted pieces come apart as well, each with its label, and go back exactly
       const pos0 = window.cloth().map((m) => m.position.toArray().join(',')).join(';');
-      const none = await c.explodeLook(true, { labels: true });
-      await new Promise((res) => setTimeout(res, 700));
-      const pos1 = window.cloth().map((m) => m.position.toArray().join(',')).join(';');
+      const labels = (await c.explodeLook(true, { labels: true })).map((l) => l.uid);
+      const pos1 = window.cloth().map((m) => m.position.toArray().join(',')).join(';'); const apart = c.apart;
+      await c.explodeLook(false);
+      const pos2 = window.cloth().map((m) => m.position.toArray().join(',')).join(';');
       const shot = { yawDeg: 0, framing: 'full', light: 'studio', motion: 'still', phase: 0 };
       const urls = [c.renderShot(shot, { w: 160, h: 160, type: 'image/png', closeup: 'waist-left' }), c.renderShot(shot, { w: 160, h: 160, type: 'image/png', closeup: 'side-lacing' }), c.renderShot(shot, { w: 160, h: 240, type: 'image/png', apart: true })];
-      return { api, empty, report: report.length, bad: bad.length, none, same: pos0 === pos1, apart: c.apart, urls: urls.map((u) => String(u).slice(0, 22)), distinct: new Set(urls).size };
+      return { api, empty, report: report.length, bad: bad.length, labels, moved: pos0 !== pos1, back: pos0 === pos2, apart, after: c.apart, urls: urls.map((u) => String(u).slice(0, 22)), distinct: new Set(urls).size };
     }, { ONE, BASE, LEN });
     assert.deepEqual(r.api, ['function', 'function', 'function']);
     assert.deepEqual(r.empty, []);
     assert.equal(r.report, 2); assert.equal(r.bad, 3);
-    assert.deepEqual(r.none, []);
-    assert.ok(r.same, 'nothing moves without explode data');
-    assert.equal(r.apart, false);
+    assert.deepEqual(r.labels, ['u-bodice', 'u-base', 'u-len']);
+    assert.ok(r.moved, 'the pieces come apart');
+    assert.ok(r.back, 'and go back exactly');
+    assert.equal(r.apart, true); assert.equal(r.after, false);
     for (const u of r.urls) assert.match(u, /^data:image\/png;base64/);
     assert.equal(r.distinct, 3, 'two close-ups and the full look differ');
     assert.deepEqual(errors, []);
