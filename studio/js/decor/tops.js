@@ -34,7 +34,7 @@ export const tops = {
     build(k) {
       for (const a of ["armRight", "armLeft"]) cap(k, a, { len: 8, puff: 0.5 });
       collar(k);
-      const S = skin(k); slab(k, (u, v) => { const y = lerp(128.3, k.bottom + 0.05, v); return S(lerp(-0.12, 1, u), y); }, 3, 44, 0.13, [1.1, 26]); k.cord(S.line([[-0.13, 128], [-0.13, k.bottom + 0.2]]), 0.07, { color: "#000000", alpha: 0.5, rough: 0.9 }, { lift: 0.03 }); const BLACK = { color: "#17151a", rough: 0.42, sheen: 0.3 };
+      const S = skin(k); slab(k, (u, v) => { const y = lerp(128.3, k.bottom + 0.05, v); return S(lerp(-0.12, 1, u), y); }, 3, 44, 0.13, [1.1, 26]); k.cord(S.line([[-0.17, 128.1], [-0.17, k.bottom + 0.2]]), 0.085, { color: "#0c0709", rough: 0.95 }, { lift: 0.08, sides: 6 }); const BLACK = { color: "#17151a", rough: 0.42, sheen: 0.3 };
       for (const y of [138.4, 126.4, 117.8, 109]) for (const s of [1, -1]) frog(k, S, 0, y, s, { reach: 0.5, loop: 3.1, r: 0.17, flat: 0.62, mat: BLACK, bar: false, knot: s > 0 ? 0.55 : 0 });
     },
   },
@@ -63,7 +63,7 @@ export const tops = {
       const top = collarTop(k); if (top.length) k.cord(top, 0.14, GOLD, { closed: true, lift: 0 });
       for (let i = 0; i < 8; i++) {
         const y = 135.8 - i * 4.55, w = [7.4, 8.2, 8.5, 8, 6.8, 5.7, 5.3, 5.8][i];
-        for (const s of [1, -1]) frog(k, S, 0, y, s, { reach: w, loop: 3.15 - 0.09 * i, r: 0.27, flat: 0.98, mat: GOLD, bar: true, knot: 0.78 });
+        for (const s of [1, -1]) frog(k, S, 0, y, s, { reach: w, loop: 3.15 - 0.09 * i, r: 0.3, flat: 0.98, mat: GOLD, bar: true, knot: 0.78 });
         medal(k, S(0, y), 1.15);
       }
     },
@@ -91,7 +91,7 @@ export const tops = {
   },
   // Remnant bodice: denim patches, light and dark, joined with double orange topstitching
   remnant: {
-    cloth: "denim", grain: { straight: 14 }, shape: [peplum({ len: 4.5 })],
+    cloth: "denim", grain: { straight: 14 }, shape: [peplum({ len: 4.5, dip: 0 })],
     art: { half: 20, both: true, front(g, k) { patchwork(g); for (const d of [0.55, 0.95]) draw.dashes(g, [[-19, k.bottom + d], [19, k.bottom + d]], "#cf8d3c", 0.1, 0.3, 0.14); } },
     build(k) { const e = spread(k, hug(k), mend(k).edge("neck"), () => 1.05, 2, { closed: true, lift: () => 0.03 }); for (const r of [e[1], e[2]]) sew(k, [...r, r[0]], { color: "#c8863a", rough: 0.7 }); const worn = { color: "#dfe6ea", rough: 0.9, alpha: 0.28 }; for (const a of ["armRight", "armLeft"]) { const c = cap(k, a, { len: 8, puff: 0.4 }); if (!c) continue; const T = { color: "#c8863a", rough: 0.7 }, tint = (u0, u1, color, alpha) => { const g = Array.from({ length: 13 }, (_, i) => Array.from({ length: 13 }, (_, j) => c.at(lerp(u0, u1, j / 12), 0.01 + 0.98 * (i / 12), 0.1))); k.net(g.map((r) => r.map((q) => q.p)), { color, alpha, rough: 0.85 }, { out: g.map((r) => r.map((q) => q.n)) }); };
       tint(0.03, 0.44, "#a9b2b0", 0.24); tint(0.44, 0.97, "#10151f", 0.2); for (const d of [0.43, 0.45]) sew(k, Array.from({ length: 20 }, (_, i) => c.at(d, 0.05 + 0.92 * (i / 19), 0.1)), T);
@@ -228,11 +228,21 @@ function mend(k) {
     while (hit) { hit = false; for (let i = 0; i < open.length; i++) { const b = open[i], [a0, a1] = ends(a), [b0, b1] = ends(b), near = [far(a1, b0), far(a1, b1), far(a0, b1), far(a0, b0)], m = near.indexOf(min(...near)); if (near[m] > 1.2) continue; const r = () => b.slice().reverse(); a = m === 0 ? [...a, ...b.slice(1)] : m === 1 ? [...a, ...r().slice(1)] : m === 2 ? [...b, ...a.slice(1)] : [...r(), ...a.slice(1)]; open.splice(i, 1); hit = true; break; } }
     done.push(a);
   }
-  k.loops = done.map((pts) => { const ys = pts.map((q) => q.p[1]); return { pts, c: [0, 1, 2].map((o) => pts.reduce((s, q) => s + q.p[o], 0) / pts.length), lo: min(...ys), hi: max(...ys), len: pts.reduce((s, q, i) => s + (i ? far(q, pts[i - 1]) : 0), 0) }; }).filter((l) => l.len > 12);
+  // the armholes: all their edge points by angle round the middle (a stray edge can break their loop)
+  const all = done.flat(), rest = done.filter((l) => l.filter((q) => abs(q.p[0]) > 11.5 && q.p[1] > 122).length < l.length / 2);
+  for (const s of [1, -1]) {
+    const A = all.filter((q) => q.p[0] * s > 11.5 && q.p[1] > 122); if (A.length < 20) continue; const mid = [1, 2].map((e) => (min(...A.map((q) => q.p[e])) + max(...A.map((q) => q.p[e]))) / 2), bins = Array.from({ length: 80 }, () => []);
+    for (const q of A) bins[Math.floor(((Math.atan2(q.p[2] - mid[1], q.p[1] - mid[0]) / (2 * PI) + 1) % 1) * 80)].push(q);
+    const mean = (b, e) => [0, 1, 2].map((o) => b.reduce((t, q) => t + q[e][o], 0) / b.length); rest.push(bins.filter((b) => b.length).map((b) => ({ p: mean(b, "p"), n: unit(mean(b, "n")) })));
+  }
+  k.loops = rest.map((pts) => { const ys = pts.map((q) => q.p[1]); return { pts, c: [0, 1, 2].map((o) => pts.reduce((s, q) => s + q.p[o], 0) / pts.length), lo: min(...ys), hi: max(...ys), len: pts.reduce((s, q, i) => s + (i ? far(q, pts[i - 1]) : 0), 0) }; }).filter((l) => l.len > 12);
   return k;
 }
 /** One side of the neck edge, from the middle of the back over the shoulder to the middle of the front (side 1 = the viewer's right). */
-function neckSide(k, s, n = 70) { const a = (q) => abs(Math.atan2(q.p[0], -(q.p[2] + 0.8))); return resample(mend(k).edge("neck", { n: 260 }).filter((q) => q.p[0] * s > 0).sort((x, y) => a(x) - a(y)), n); }
+function neckSide(k, s, n = 70) {
+  const a = (q) => abs(Math.atan2(q.p[0], -(q.p[2] + 0.8))), l = mend(k).edge("neck", { n: 260 }).filter((q) => q.p[0] * s > 0.05).sort((x, y) => a(x) - a(y)), q = l[0]; if (!q) return l;
+  return resample([{ p: [0, q.p[1], q.p[2]], n: unit([0, q.n[1], q.n[2]]) }, ...l], n);
+}
 /** A line through scattered [t, v] pairs, in steps; keep = min or max where there are several. */
 function table(pairs, lo, hi, step, keep) {
   const n = round((hi - lo) / step) + 1, T = new Float32Array(n).fill(NaN), s = pairs.slice().sort((a, b) => a[0] - b[0]);
@@ -262,10 +272,10 @@ function closed(to, { low = 100 } = {}) {
 /** The body's own widening below the waist (cm at 6 cm below it), by angle from the front. */
 const HIP = [[0, 0.5], [45, 0.9], [90, 2.9], [135, 4], [180, 3]];
 /** A short skirt below the waist: the last few centimetres of the top let down over the hips. */
-function peplum({ len = 5.5, from = 112, out = 1.35 } = {}) {
+function peplum({ len = 5.5, from = 112, out = 1.35, dip = 1.6 } = {}) {
   return (p, k) => {
     if (p[1] >= from) return p; const low = min(k.bottom, 107), t = clamp((from - p[1]) / (from - low), 0, 1.05), x = p[0], z = p[2] + 0.8, r = hypot(x, z) || 1, a = abs((Math.atan2(x, z) * 180) / PI);
-    const down = len * t ** 1.7, q = down / 6, w = over(a, HIP) * q ** 1.15 + out * q ** 1.5; return [x + (x / r) * w, p[1] - down, p[2] + (z / r) * w];
+    const down = (len + dip * (1 - ease(a / 85))) * t ** 1.7, q = down / 6, w = over(a, HIP) * q ** 1.15 + out * q ** 1.5; return [x + (x / r) * w, p[1] - down, p[2] + (z / r) * w];
   };
 }
 /** The line where a standing collar begins (height, and distance from the neck's middle), by angle from the front. */
@@ -392,7 +402,7 @@ function onTriangle(p, a, b, c) {
 /** Travels over the cloth away from a neck edge: rows of places, `width`(u, start) cm wide. */
 function spread(k, H, path, width, rows, { closed = false, lift = () => 0.2, droop = 0.05, inset = 0, side = 0 } = {}) {
   const n = path.length, W = path.map((q, i) => width(i / (n - 1), q)), lines = path.map((q, i) => {
-    const a = path[i - 1] || (closed ? path[n - 1] : q), b = path[i + 1] || (closed ? path[0] : q), T = unit(sub(b.p, a.p)); let at = H(q.p, q.n) || q, s = unit(cross(at.n, T)); if (dot(s, [q.p[0] + side * 4, q.p[2] > 0 ? -4 : -7, q.p[2] * 0.2]) < 0) s = s.map((v) => -v);
+    const a = path[i - 1] || (closed ? path[n - 1] : q), b = path[i + 1] || (closed ? path[0] : q), T = unit(sub(b.p, i || closed || abs(q.p[0]) > 0.3 ? a.p : [-b.p[0], b.p[1], b.p[2]])); let at = H(q.p, q.n) || q, s = unit(cross(at.n, T)); if (dot(s, [q.p[0] + side * 4, q.p[2] > 0 ? -4 : -7, q.p[2] * 0.2]) < 0) s = s.map((v) => -v);
     if (inset) at = { p: add(at.p, s, -inset), n: at.n }; const out = [at], m = max(1, rows * 2), step = (W[i] + inset) / m; let p = at.p, o = at.n; for (let j = 0; j < m; j++) { const g = add(p, s, step), h = H(add(g, o, 0), o); if (h && hypot(...sub(h.p, g)) < max(0.12, step * 0.8)) { p = h.p; o = h.n; s = unit(add(s, o, -dot(s, o))); } else { p = g; s = unit(add(s, [0, -1, 0], droop * step)); o = unit(add(o, s, -dot(o, s))); } out.push({ p, n: o }); }
     return out;
   });
