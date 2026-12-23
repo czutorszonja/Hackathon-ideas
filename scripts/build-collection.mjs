@@ -11,9 +11,9 @@
 //                                  with the face it shows), "Also makes" (every other garment these
 //                                  pieces make), "Try this look", "All looks" and a closed "How it was
 //                                  designed" (note, brief, Fashionpedia terms, pattern line)
-//   studio/index.html              the block between <!-- capsule-pieces:start/end --> (the flat lay of the
-//                                  twelve pieces). The home's 47 grid was removed on 20 Dec 2026 so the home
-//                                  leads with the agents; the 47 stay on collection/index.html.
+//   studio/index.html              the blocks between <!-- name:start --> and <!-- name:end -->: the flat lay of
+//                                  the twelve pieces on How it works, and on the home the order's cloth, the
+//                                  shop's stock, the marketplace wall and the basics (home-blocks.mjs)
 // Ivory, DM Sans (css/base.css) and the Studio's header; the collection pages have no script at all.
 //
 //   node scripts/build-collection.mjs           write the pages and the Home blocks
@@ -21,6 +21,7 @@
 import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { basics, orderFacts, orderLay, orderShop, wall } from './home-blocks.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const STUDIO = join(ROOT, 'studio');
@@ -233,14 +234,22 @@ ${cards}
   return pages;
 }
 
-/** studio/index.html with its capsule block rebuilt (the flat lay). */
+/** studio/index.html with its data blocks rebuilt: the flat lay on How it works, and the home's (home-blocks.mjs). */
 export async function buildHome({ root = ROOT } = {}) {
   const { C } = await capsuleData(root);
   const html = readFileSync(join(root, 'studio/index.html'), 'utf8');
   const H = JSON.parse(readFileSync(join(root, 'studio/media/hero/stills/stills.json'), 'utf8'));
   const flat = H.stills.find((x) => x.file === 'flat/n-tee' && x.w === 240);
   if (!flat) throw new Error('media/hero/stills/stills.json has no flat lay: run node scripts/render-hero-stills.cjs --only flats');
-  return putBlock(html, 'capsule-pieces', flatMarkup(C, { h: flat.h }));
+  const facts = await orderFacts({ root });
+  const blocks = {
+    'capsule-pieces': flatMarkup(C, { h: flat.h }),
+    'order-lay': await orderLay({ root }, facts),
+    'order-shop': orderShop(facts),
+    wall: await wall({ root }),
+    basics: await basics({ root }, flat.h),
+  };
+  return Object.entries(blocks).reduce((page, [name, body]) => putBlock(page, name, body), html);
 }
 
 async function main() {

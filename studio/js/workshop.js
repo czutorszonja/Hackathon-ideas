@@ -550,6 +550,80 @@ export function drawScene(ctx, d, f) {
 
 // ---------- the panel in Ask ----------
 
+/** Where each robot stands when the home page hangs its name under it. */
+export const STAND = Object.freeze({ stylist: SPOTS.stylist.idle[0], cutter: SPOTS.cutter.idle[0], shop: SPOTS.shop.idle[0] });
+
+/**
+ * What stands around the workshop when the picture is wider or taller than its 192 x 88: the pattern
+ * paper up to the ceiling, a rail of finished clothes on the left, the shop's front and its rolls of
+ * cloth on the right, and the floor to the bottom edge. drawScene paints the middle over it.
+ *
+ * :param view: {left, top, wide, high} in the scene's own pixels; left and top are negative
+ */
+export function drawAround(ctx, { left, top, wide, high }) {
+  const b = (...a) => px(ctx, ...a);
+  const right = left + wide, bottom = top + high;
+  // the wall, its dots in step with the ones inside
+  b(left, top, 124 - left, FLOOR - top, P.paper);
+  for (let y = 5 - 6 * Math.ceil((5 - top) / 6); y < 57; y += 6) for (let x = (((y % 4) + 4) % 4) - 6 * Math.ceil((8 - left) / 6); x < 122; x += 6) if (x >= left) b(x, y, 1, 1, P.sand);
+  b(left, 0, -left, 2, P.walnut); b(left, 2, -left, 1, P.pine); b(left, 3, -left, 1, P.honey);
+  b(left, 50, -left, 17, P.pine); b(left, 50, -left, 1, P.walnut); b(left, 51, -left, 1, P.peach);
+  for (let x = -8; x > left - 8; x -= 8) { b(x, 52, 1, 12, P.oak); b(x + 1, 52, 1, 12, P.peach); }
+  b(left, 64, -left, 2, P.walnut);
+  b(94, top, 1, -top, P.ink); // the lamp's cord
+  // pattern rolls and boxes along the picture rail
+  for (const [x, w, h, c] of [[99, 4, 13, P.sand], [104, 3, 16, P.ivory], [108, 4, 11, P.peach], [113, 7, 8, P.wine]]) {
+    b(x, -h, w, h, P.walnut); b(x + 1, 1 - h, w - 2, h - 1, c); b(x + 1, 1 - h, 1, h - 1, P.ivory);
+  }
+  b(113, -9, 7, 2, P.ink); b(114, -8, 5, 1, P.cherry);
+  // the rail of finished clothes
+  for (let end = -5; end > left + 6; end -= 46) {
+    const start = Math.max(left - 4, end - 38);
+    b(start, 14, end - start, 1, P.ink); b(start, 15, end - start, 1, P.honey);
+    b(end - 1, 14, 1, 51, P.ink); b(start + 1, 14, 1, 51, P.ink); b(end - 3, 64, 5, 2, P.ink); b(start - 1, 64, 5, 2, P.ink);
+    let i = 0;
+    for (let x = end - 9; x > start + 4; x -= 8, i++) garment(b, x, i);
+  }
+  // the shop's front: tiles, its name board, then the window, the panels and the awning
+  b(122, top, right - 122, -top, P.indigo);
+  for (let y = top - (((top % 5) + 5) % 5), k = 0; y < -13; y += 5, k++) {
+    b(126, y, right - 126, 1, P.ink);
+    for (let x = 126 + (k % 2) * 5; x < right; x += 10) b(x, y, 1, 5, P.ink);
+  }
+  b(122, top, 4, -top, P.walnut); b(122, top, 1, -top, P.ink); b(125, top, 1, -top, P.pine);
+  b(126, -14, right - 126, 14, P.ink); b(126, -13, right - 126, 12, P.walnut); b(126, -13, right - 126, 1, P.pine); b(126, -2, right - 126, 1, P.oak);
+  if (right > W) {
+    const w = right - W;
+    b(W, 0, w, FLOOR, P.glass); b(W, 42, w, 24, P.blue); b(W, 42, w, 1, P.indigo); b(W, 43, w, 1, P.sky);
+    for (let x = 193; x < right; x += 6) b(x, 44, 1, 21, P.indigo);
+    b(W, 64, w, 2, P.indigo);
+    for (let x = W; x < right; x += 6) {
+      const c = (x / 6) % 2 ? P.wine : P.ivory;
+      b(x, 0, 6, 7, c); b(x + 1, 7, 4, 1, c); b(x, 6, 6, 1, c === P.wine ? P.cherry : P.sand); b(x + 1, 8, 4, 1, P.walnut);
+    }
+    // rolls of cloth on end
+    for (let x = 194, i = 0; x < right; x += 7, i++) {
+      const t = 26 + ((i * 7) % 11);
+      b(x, t, 6, FLOOR - t, P.ink); b(x + 1, t + 1, 4, FLOOR - t - 2, fabric[(i * 4 + 1) % 9]); b(x + 1, t + 1, 1, FLOOR - t - 2, P.sand); b(x + 2, t, 2, 1, P.honey);
+    }
+  }
+  // the floor
+  b(left, FLOOR, wide, bottom - FLOOR, P.ink);
+  for (let j = 0; FLOOR + 1 + 7 * j < bottom; j++) {
+    const y = FLOOR + 1 + 7 * j;
+    b(left, y, wide, 6, j % 2 ? P.pine : P.peach); b(left, y + 6, wide, 1, P.oak);
+    for (let x = ((j * 17 + 2) % 31) - 31 * Math.ceil((40 - left) / 31); x < right; x += 31) { b(x, y, 1, 6, P.oak); b(x + 1, y, 8, 1, P.sand); b(x + 14, y + 3, 7, 1, P.pine); }
+  }
+}
+/** One finished piece on the rail: a top, a skirt or trousers, on its hanger. */
+function garment(b, x, i) {
+  const c = fabric[(i * 2 + 4) % 9], kind = i % 3;
+  b(x, 12, 1, 3, P.ink); b(x - 2, 16, 5, 1, P.walnut);
+  if (kind === 0) { b(x - 4, 17, 9, 14, P.ink); b(x - 3, 18, 7, 12, c); b(x - 1, 17, 3, 3, P.paper); b(x - 3, 18, 1, 12, P.sand); }
+  if (kind === 1) { for (let k = 0; k < 22; k++) { const r = 2 + Math.floor(k / 9); b(x - r - 1, 17 + k, 2 * r + 3, 1, P.ink); b(x - r, 17 + k, 2 * r + 1, 1, c); b(x - r, 17 + k, 1, 1, P.sand); } b(x - 5, 39, 11, 1, P.ink); }
+  if (kind === 2) { b(x - 4, 17, 8, 34, P.ink); b(x - 3, 18, 6, 32, c); b(x, 26, 1, 24, P.ink); b(x - 3, 18, 1, 32, P.sand); }
+}
+
 const OPEN_ITEM = "szugar-agents-open";
 
 function store(win) {

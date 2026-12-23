@@ -1,7 +1,7 @@
 // The Studio's Home for the SZUGAR capsule (BUILD-CAPSULE §1.1, §1.4, §1.5, §2, §4 C3A), checked in node:
 // the headline and its sub-line; the 6 x 8 garment grid (corner "12 pieces", 5 tops down the side,
 // 7 lowers across the top, 35 inner cells, each named by the §1.5 rule and carrying its pieces); the flat
-// lay of the twelve pieces; every still Home and How it works name exists, is listed in
+// lay of the twelve pieces (on How it works); every still Home and How it works name exists, is listed in
 // media/hero/stills/stills.json with its real size and is within its byte budget; no Lode, clasp, wrap
 // or Orbit words on Home or the collection; Home loads none of the Studio's modules; the hero loop's and
 // the grid panel's pure helpers in js/views.js.
@@ -48,19 +48,21 @@ function words(html) {
 }
 const BANNED = /(^|[^a-z])lode([^a-z]|$)|clasp|\bwraps?\b|\borbit\b/i;
 
-test('the headline and its sub-line (BUILD-CAPSULE §1.1)', () => {
+test('the headline speaks for the whole site; the capsule keeps its own line and count (BUILD-CAPSULE §1.1)', () => {
   assert.equal(C.HEADLINE, '12 pieces. 47 garments.');
-  assert.match(HOME, new RegExp(`<h1 id="hero-h" data-view-heading>${C.HEADLINE.replace(/\./g, '\\.').replace('47 ', '47&nbsp;')}</h1>`), 'the two halves each stay on one line');
+  // since 23 Dec 2026 the home opens on what is true of every piece here, the basics and the makers' designs
+  assert.match(HOME, /<h1 id="hero-h" data-view-heading>Clothes you can take&nbsp;apart\.<\/h1>/);
+  assert.doesNotMatch(words(HOME), /\b(12|twelve) (pieces|basics)\b|\b47\b/i, 'the home never sounds as if the capsule were all there is');
   // since 20 Dec 2026 the home's sub-line says what the agents do; the §1.1 line leads the collection page
   assert.match(HOME, /<p class="home-eyebrow">An open agentic website<\/p>/);
-  assert.ok(HOME.includes('<p class="home-line">Ask the studio to design a look or <a href="#market" class="mk-home">browse the collective</a>'));
+  assert.ok(HOME.includes('<p class="home-line">Swap the sleeves, <a href="#market" class="mk-home">browse other makers’ pieces</a> or ask the studio to design something.</p>'));
   assert.ok(COLLECTION.includes(`<p class="ed-lede">${C.LOOK_LINE}</p>`), 'the §1.1 line on the collection page');
   assert.equal(C.LOOK_LINE, 'Everyday pieces that zip and snap together. Take off a length, zip on a new shape. Every piece turns inside out to a second colour.');
   assert.equal((HTML.match(/<h1\b/g) || []).length, 3, 'one H1 each on Home, Marketplace and How it works (Create names its view with an h2)');
-  assert.match(HTML, /<title>SZUGAR Studio · 12 pieces\. 47 garments\.<\/title>/);
-  assert.equal(TITLES.home, 'SZUGAR Studio · 12 pieces. 47 garments.', 'the router names Home the same way');
+  assert.match(HTML, /<title>SZUGAR Studio · Clothes you can take apart<\/title>/);
+  assert.equal(TITLES.home, 'SZUGAR Studio · Clothes you can take apart', 'the router names Home the same way');
   // the hero loop ends on the headline
-  assert.match(HOME, /<p class="loop-end" aria-hidden="true">12 pieces\.<br>47 garments\.<\/p>/);
+  assert.match(HOME, /<p class="loop-end" aria-hidden="true">Clothes you can<br>take apart\.<\/p>/);
 });
 
 test('the 47 (on the collection page): corner "Top ↓ · Lower →", 5 tops down, 7 lowers across, 35 inner cells, each named by the §1.5 rule with its pieces', async () => {
@@ -120,8 +122,10 @@ test('the 47 show the palette: lone tops Pearl (waistcoat Camel), lone lowers In
   assert.equal(C.GRID_REVERSE_LINE, 'Every piece reverses, so each garment also comes in its second colour: Pearl/Ink tops, Ink/Camel lowers, Camel/Oxblood waistcoat.');
 });
 
-test('the flat lay: the twelve pieces at one scale, each with its name, faces and zip edge', () => {
-  const flat = section(/<section class="home-pieces wrap"[\s\S]*?<\/section>/);
+test('the flat lay on How it works: the twelve basics at one scale, each with its name, faces and zip edge', () => {
+  const flat = /<section class="how-pieces wrap" id="basics"[\s\S]*?<\/section>/.exec(HOW)[0];
+  assert.match(flat, /<h2 id="pieces-flat-h">The basics<\/h2>/);
+  assert.match(HOME, /<a href="#basics">/, 'the home links to it');
   const items = [...flat.matchAll(/<li class="flat-piece" data-uid="([a-z-]+)"><img ([^>]*)><p class="flat-name">([^<]*)<\/p><p class="flat-meta">([^<]*)<\/p><p class="flat-zip">([^<]*)<\/p><\/li>/g)];
   assert.deepEqual(items.map((m) => m[1]), C.CAPSULE_PIECES.map((p) => p.uid), 'the twelve, in the piece table\'s order');
   const heights = new Set();
@@ -180,17 +184,17 @@ test('every still Home and How it works name exists, is listed with its real siz
 });
 
 test('How it works: five frames with their zips in sight, the waist tab close-up with the lacing beside it', () => {
-  const heads = (html, h) => [...html.matchAll(new RegExp(`<${h} class="frame-h"><span class="frame-n">(\\d)</span> ([^<]+)</${h}><p>([^<]+)</p>`, 'g'))].map((m) => [m[1], m[2], m[3]]);
-  for (const [html, h] of [[HOW, 'h2'], [section(/<section class="home-how wrap"[\s\S]*?<\/section>/), 'h3']]) {
+  const heads = (html, h) => [...html.matchAll(new RegExp(`<${h}(?: class="frame-h")?>(?:<span class="frame-n">(\\d)</span> )?([^<]+)</${h}><p>([^<]+)</p>`, 'g'))].map((m) => [m[1], m[2], m[3]]);
+  const strip = /<ol class="how-strip">[\s\S]*?<\/ol>/.exec(HOME)[0];
+  for (const [html, h] of [[HOW, 'h2'], [strip, 'h3']]) {
     const f = heads(html, h);
     assert.deepEqual(f.map((x) => x[1]), ['Zip on', 'Snap together', 'New shape', 'Turn it inside out', 'Grows with you']);
-    assert.deepEqual(f.map((x) => x[0]), ['1', '2', '3', '4', '5']);
     assert.match(f[1][2], /dress/, 'a dress when the colours match');
-    assert.match(f[2][2], /slim legs come off, the wide legs zip/);
+    assert.match(f[2][2], /slim legs come off.*wide legs zip/);
     assert.match(f[4][2], /^Each side takes in or lets out 5 cm/, '§1.6 item 4');
     const imgs = [...html.matchAll(/<img src="media\/hero\/stills\/([a-z-]+)-400\.webp"/g)].map((m) => m[1]);
     assert.deepEqual(imgs, HOW_NAMES, 'one still per frame, the last frame two close-ups');
-    assert.match(html, /<div class="frame-pair"><picture>[\s\S]*?how-tabs[\s\S]*?<\/picture><picture>[\s\S]*?how-lacing[\s\S]*?<\/picture><\/div>/);
+    assert.match(html, /<div(?: class="frame-pair")?><picture>[\s\S]*?how-tabs[\s\S]*?<\/picture><picture>[\s\S]*?how-lacing[\s\S]*?<\/picture><\/div>/);
   }
   assert.match(HOW, /<h1 id="how-h" data-view-heading>How it works<\/h1>/);
   assert.match(HOW, /<a class="btn primary" href="\?sample=capsule#create">Try the sample<\/a>/);
