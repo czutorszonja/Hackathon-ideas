@@ -2406,6 +2406,28 @@
    "alt": "Wide-leg trousers: n-shorts + n-wide",
    "set": "grid",
    "label": "Wide-leg trousers"
+  },
+  {
+   "name": "flat-n-sleeves-ink",
+   "file": "flat/n-sleeves-ink",
+   "w": 480,
+   "h": 322,
+   "format": "webp",
+   "bytes": 8122,
+   "q": 86,
+   "alt": "",
+   "set": "flat"
+  },
+  {
+   "name": "flat-n-sleeves-ink",
+   "file": "flat/n-sleeves-ink",
+   "w": 240,
+   "h": 161,
+   "format": "webp",
+   "bytes": 3756,
+   "q": 86,
+   "alt": "",
+   "set": "flat"
   }
  ]
 }

@@ -59,6 +59,13 @@ seen the results.
 - `docs/DEVELOPMENT_TIMELINE.md` entry for the atelier round; README polish.
 - Clean up old worktrees and servers in the scratchpad.
 - Marketplace cards: a "Styled" tag colour and spacing pass (CSS only).
+- The paper doll as a shelf of the twelve pieces (the founder's 23 Dec note): today the hero has 36
+  pictures (6 tops × 6 bottoms) and four category cut-outs, so a drop can only choose among those
+  pictures. The honest version renders each capsule piece as its own sticker and every combination
+  the pieces allow (tops × sleeves × bases × lengths, both faces) with `scripts/render-hero-stills.cjs`
+  on the smooth figure, and the shelf moves on to the next piece after a drop. Do it with the
+  re-shoot (#64), since the pictures are shot by the same script. Until then the drop puts on the
+  piece in the colour that is on and refuses what cannot zip (design/atelier, 23 Dec).
 
 ## Known limitations
 

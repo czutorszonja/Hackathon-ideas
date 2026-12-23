@@ -148,6 +148,13 @@ Nothing merges into main; nothing deploys.
   (`constructionOf`, rows), `market.js`, `copy.js`, `garments/skirt.js` (`gatheredEdge`),
   `design-spec.js` (rule 5 respects `keptKinds`: "keep my shorts, design the legs" adds no second
   shorts base), `studio/tests/join-standard.test.mjs` (7 tests).
+- The paper doll puts on what you drop (the founder's note of 23 Dec, committed on design/atelier as
+  "The paper doll puts on the cut-out you drop"): the sleeves cut-out shows the pair in the colour of
+  the top that is on (a new Ink flat still, `media/hero/stills/flat/n-sleeves-ink-*.webp`, shot on
+  the stage as the pearl one was); sleeves dropped on a waistcoat are refused with the reason instead
+  of swapping the shirt; the status line says when the sleeves came off with a waistcoat. The full
+  shelf (every piece its own sticker, every combination rendered) waits for the re-shoot session:
+  docs/BACKLOG.md.
 - Before/after sheets (session scratchpad, `atelier/sheet-*.png`): the capsule midi in six cloths at
   front, quarter and side; the wide legs in five; the bell sleeve in four and the souffle in three;
   curtain, opera and meridian in their own and other cloths.

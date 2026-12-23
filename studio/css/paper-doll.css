@@ -151,6 +151,8 @@
 }
 #home .piece:is(:hover, :focus-visible) .actual { transform: translate(-50%, -56%) rotate(0) scale(1.05); }
 #home .piece.held .actual { opacity: 0.42; }
+#home .piece.no-zip .actual { opacity: 0.58; }
+#home .piece.no-zip { cursor: not-allowed; }
 #home .piece[aria-pressed="true"] .name:after {
   content: ""; position: absolute; bottom: -0.12em; left: 0.1em; right: 0.1em; height: 0.21em; border-top: 0.07em solid;
   border-radius: 58%; transform: rotate(2deg);

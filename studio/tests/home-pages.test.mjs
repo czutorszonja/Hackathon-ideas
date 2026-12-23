@@ -166,3 +166,41 @@ test("the wall counts the marketplace as it is, and every photograph on it opens
   assert.equal(await page.textContent("#mk-title"), name);
   await context.close();
 });
+
+test("the paper doll puts on the cut-out you drop, in the colour that is on, and says why a drop cannot work", { skip, timeout: 60000 }, async () => {
+  const { context, page } = await open({ viewport: { width: 1440, height: 900 } });
+  const status = () => page.$eval("#paper-status", (el) => el.textContent);
+  const worn = () => page.$eval("#manual img", (img) => img.getAttribute("src"));
+  const chip = () => page.$eval(".piece.sleeve .actual img", (img) => img.getAttribute("src"));
+  // start from the pearl top and the mini, whatever frame the film was on
+  await page.click("#doll");
+  await page.$eval(".reset", (b) => { if (!b.disabled) b.click(); });
+  assert.match(await worn(), /tee-mini\.webp$/);
+  await page.click(".piece.waist");
+  assert.match(await status(), /^Camel waistcoat and mini skirt\./);
+  assert.match(await worn(), /camel-mini\.webp$/);
+  // sleeves on a waistcoat: refused, with the reason, and the waistcoat stays
+  await page.click(".piece.sleeve");
+  assert.match(await status(), /no sleeve zips\. Tap the waistcoat to take it off/);
+  assert.match(await worn(), /camel-mini\.webp$/);
+  assert.equal(await page.$eval(".piece.sleeve", (b) => b.classList.contains("no-zip")), true);
+  await page.click(".piece.waist");
+  assert.match(await worn(), /tee-mini\.webp$/);
+  assert.equal(await page.$eval(".piece.sleeve", (b) => b.classList.contains("no-zip")), false);
+  // the sleeves go on in the colour of the top, and the cut-out shows that pair
+  await page.click(".piece.sleeve");
+  assert.match(await status(), /^Pearl top with sleeves and mini skirt\./);
+  assert.match(await worn(), /long-mini\.webp$/);
+  assert.match(await chip(), /n-sleeves-480\.webp$/);
+  await page.click("#doll"); // turn the top inside out: the black top, black sleeves
+  assert.match(await worn(), /black-mini\.webp$/);
+  assert.match(await chip(), /n-sleeves-ink-480\.webp$/);
+  await page.click(".piece.sleeve"); // off again: the black top stays black
+  assert.match(await worn(), /ink-mini\.webp$/);
+  assert.match(await chip(), /n-sleeves-ink-480\.webp$/);
+  // the waistcoat over a sleeved top says what came off and why
+  await page.click(".piece.sleeve");
+  await page.click(".piece.waist");
+  assert.match(await status(), /^Camel waistcoat and mini skirt\. The sleeves came off with the top: a waistcoat has no sleeve zips\./);
+  await context.close();
+});

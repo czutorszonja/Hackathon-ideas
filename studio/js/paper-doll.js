@@ -108,6 +108,14 @@ export function bindPaperDoll(desk, freeze) {
       item.setAttribute("aria-pressed", String(active));
       item.title = (active ? "Remove " : "Try ") + $(".name", item).textContent.toLowerCase();
     }
+    // The sleeves cut-out is the pair that would go on: the colour of the top that is worn. On a
+    // waistcoat no sleeves go on at all (it has no sleeve zips), and the cut-out says so.
+    const sleeves = $(".piece.sleeve"),
+      sleeveImg = $(".actual img", sleeves);
+    const want = sleeveImg.dataset[["ink", "black"].includes(model[0]) ? "ink" : "pearl"];
+    if (want && !sleeveImg.getAttribute("src").endsWith(want)) sleeveImg.setAttribute("src", want);
+    sleeves.classList.toggle("no-zip", fitted("waist"));
+    if (fitted("waist")) sleeves.title = "The waistcoat has no sleeve zips";
   }
 
   function showLook(at) {
@@ -116,7 +124,7 @@ export function bindPaperDoll(desk, freeze) {
     model = looks[index].slice();
     buttons();
   }
-  function paintDoll() {
+  function paintDoll(note = "") {
     dressing = true;
     desk.classList.remove("split");
     const img = new Image();
@@ -127,23 +135,32 @@ export function bindPaperDoll(desk, freeze) {
     manual.replaceChildren(img);
     const tabs = $("#tabs");
     if (!reduce.matches) tabs.replaceWith(tabs.cloneNode(true));
-    say(description + ". The film has stopped.");
+    say(description + "." + note + " The film has stopped.");
     buttons();
   }
-  function update(next) {
+  function update(next, note = "") {
     if (next.join("-") !== model.join("-")) changes.push(model.slice());
     if (changes.length > 40) changes.shift();
     model = next;
-    paintDoll();
+    paintDoll(note);
+  }
+  /** Sleeves cannot go onto a waistcoat: it has no sleeve zips. True when the drop was refused. */
+  function refused(part) {
+    if (part !== "sleeve" || !fitted("waist")) return false;
+    say("The waistcoat has no sleeve zips. Tap the waistcoat to take it off, then try the sleeves.");
+    return true;
   }
   function choose(part) {
-    let [top, bottom] = model;
-    if (part === "waist") top = fitted("waist") ? "tee" : "camel";
-    else if (part === "sleeve")
-      top = { tee: "long", long: "tee", ink: "black", black: "ink", wine: "long", camel: "long" }[top];
+    let [top, bottom] = model,
+      note = "";
+    if (part === "waist") {
+      // the waistcoat is a top of its own: the sleeves on the other top come off with it
+      if (!fitted("waist") && fitted("sleeve")) note = " The sleeves came off with the top: a waistcoat has no sleeve zips.";
+      top = fitted("waist") ? "tee" : "camel";
+    } else if (part === "sleeve") top = { tee: "long", long: "tee", ink: "black", black: "ink" }[top];
     else if (part === "midi") bottom = fitted("midi") ? "mini" : "midi";
     else if (part === "legs") bottom = fitted("legs") ? "mini" : "wide";
-    update([top, bottom]);
+    update([top, bottom], note);
   }
   function turn() {
     const top = { tee: "ink", ink: "tee", black: "long", long: "black", camel: "wine", wine: "camel" }[model[0]];
@@ -177,6 +194,12 @@ export function bindPaperDoll(desk, freeze) {
   function affect(button, fly) {
     const part = button.dataset.part;
     freeze();
+    if (refused(part)) {
+      clearFly();
+      if (!reduce.matches && typeof button.animate === "function")
+        button.animate([{ translate: "0 0" }, { translate: "-0.3em 0" }, { translate: "0.3em 0" }, { translate: "0 0" }], { duration: 340, easing: "ease-in-out" });
+      return;
+    }
     if (!reduce.matches && !fitted(part) && typeof button.animate === "function") {
       if (!fly) {
         const r = $(".actual", button).getBoundingClientRect();
