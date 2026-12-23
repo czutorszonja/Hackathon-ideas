@@ -93,6 +93,14 @@ test("style, creator, maker type and garment type survive the trip from Marketpl
   assert.equal(find("red motorsport top")[0],"apex");
 });
 
+test("what a piece should have on it, and its own colour, decide the first suggestion", () => {
+  const first = brief => matchBrief(brief).ranked[0].item.id;
+  assert.equal(first("I'm going to a summer wedding. Show me romantic sleeves with flowers"),"meadow");
+  assert.equal(first("a red checked skirt to go with them"),"amarena");
+  assert.equal(first("red sleeves"),"cherry");
+  assert.equal(first("Gothic purple with a modern metallic edge"),"vesper");
+});
+
 test("Ask returns matches without changing the outfit, then uses this page’s last result, with undo", () => {
   const page = sample();
   const tools = SiteActions.tools(page);
