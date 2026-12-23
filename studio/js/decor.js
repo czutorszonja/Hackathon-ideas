@@ -112,7 +112,9 @@ function sewn(mesh) {
   const rim = [...near.keys()], p = (k) => sets[k][0], gap = (a, b) => Math.hypot(P[3 * p(a)] - P[3 * p(b)], P[3 * p(a) + 1] - P[3 * p(b) + 1], P[3 * p(a) + 2] - P[3 * p(b) + 2]), facing = (a, b) => N[3 * p(a)] * N[3 * p(b)] + N[3 * p(a) + 1] * N[3 * p(b) + 1] + N[3 * p(a) + 2] * N[3 * p(b) + 2];
   const apart = (a, b) => { const seen = new Set([a]); let q = [a]; for (let d = 0; d < 4; d++) { const m = []; for (const x of q) for (const y of near.get(x) || []) if (!seen.has(y)) { seen.add(y); m.push(y); } q = m; } return !seen.has(b); };
   const best = new Map(); for (const a of rim) { let w = null, l = 0.7; for (const b of rim) { if (a === b || Math.abs(P[3 * p(a) + 1] - P[3 * p(b) + 1]) > l) continue; const d = gap(a, b); if (d < l && facing(a, b) > 0.5 && apart(a, b)) { l = d; w = b; } } if (w !== null) best.set(a, w); }
-  for (const [a, b] of best) if (root(a) !== root(b)) par[root(a)] = root(b);
+  // (nearest pairs first, and never a chain: a run of points along the edge must not fall into one)
+  const kin = new Map(), group = (r) => kin.get(r) || [r];
+  for (const [a, b] of [...best].sort((u, v) => gap(...u) - gap(...v))) { const s = root(a), t = root(b); if (s === t || group(s).some((x) => group(t).some((y) => gap(x, y) > 0.7 || (near.get(x) && near.get(x).has(y))))) continue; par[s] = t; kin.set(t, [...group(s), ...group(t)]); }
   const closed = new Map(); for (const a of best.keys()) { const k = root(a); if (!closed.has(k)) closed.set(k, new Set()); closed.get(k).add(a); closed.get(k).add(best.get(a)); }
   for (const g of closed.values()) { const all = [...g], q = [0, 0, 0], u = [0, 0, 0]; if (all.length > 4) continue; for (const k of all) for (let o = 0; o < 3; o++) { q[o] += P[3 * p(k) + o] / all.length; u[o] += N[3 * p(k) + o]; } const w = vec.unit(u); for (const k of all) for (const i of sets[k]) for (let o = 0; o < 3; o++) { P[3 * i + o] = q[o]; N[3 * i + o] = w[o]; } }
   return { ...mesh, positions: P, normals: N };
