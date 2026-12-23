@@ -6750,7 +6750,19 @@ function capsuleFinish(built, fit, ctx) {
       if (cordSink.pos.length) for (const [a, b] of appendParts(bodice.mesh, [sinkPart(cordSink)])) (bodice.zipRanges || (bodice.zipRanges = [])).push([a, b]);
     }
   }
-  // ---- K7: explode, label anchors ----
+  apartData(mods, fit, ctx);
+  // (CFA) the bodice too (1 cm): its shoulder seam's two split columns parted at the neck point after
+  // roundShoulders (a dark notch on the crew top, both faces); a real vent (wider) stays open
+  for (const m of mods) weldSplits(m.mesh, m.kind === 'sleeve' ? SEAM_CLOSE_CM : m.kind === 'bodice' ? BODICE_SEAM_CLOSE_CM : 0);
+  aoShade(mods, fit, bodice ? hemAt : null);
+  for (const m of mods) zipToneOn(m);
+}
+
+/**
+ * K7: how each piece comes away from the look (Pieces apart) and where its label sits: explode
+ * {axis, distCm}, labelAnchor. For the capsule and for the marketplace's designs alike.
+ */
+function apartData(mods, fit, ctx) {
   for (const m of mods) {
     const P = m.mesh.positions;
     const dist = APART_CM[m.kind] || 0;
@@ -6778,11 +6790,6 @@ function capsuleFinish(built, fit, ctx) {
     }
     m.labelAnchor = best >= 0 ? [P[3 * best], P[3 * best + 1], P[3 * best + 2]] : [0, (m.topY + m.bottomY) / 2, 0];
   }
-  // (CFA) the bodice too (1 cm): its shoulder seam's two split columns parted at the neck point after
-  // roundShoulders (a dark notch on the crew top, both faces); a real vent (wider) stays open
-  for (const m of mods) weldSplits(m.mesh, m.kind === 'sleeve' ? SEAM_CLOSE_CM : m.kind === 'bodice' ? BODICE_SEAM_CLOSE_CM : 0);
-  aoShade(mods, fit, bodice ? hemAt : null);
-  for (const m of mods) zipToneOn(m);
 }
 
 /**
@@ -7104,6 +7111,7 @@ export function buildOutfit(drafts, profile, opts = {}) {
     luxeFinish(built.filter((m) => m && m.type === 'ext' && !m.mesh.normalsSmoothed));
   }
   if (ctx.capsule) capsuleFinish(built, fit, ctx);
+  else if (ctx.luxe) apartData(built.filter((m) => m && m.type !== 'ext' && m.kind in APART_CM && !(m.explode && m.explode.axis)), fit, ctx);
   for (const b of built) if (b) { bandGroups(b.mesh); out.push(b); }
   let minY = Infinity; let maxY = -Infinity;
   for (const m of out) { minY = Math.min(minY, m.bottomY); maxY = Math.max(maxY, m.topY); }
