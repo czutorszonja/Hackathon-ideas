@@ -46,7 +46,7 @@ export const trousers = {
   yard: {
     cloth: "drill", finish: { wrinkle: 0.5 }, shape(kind) { this.gather = kind === "trouser-leg" ? { end: 20, k: 0.9 } : null; return cut("yard"); },
     art: { half: 32, front(g, k) { const f = fit("yard"); wash(g, k, 32, (x, y) => worn(f, x, y, 0.5), COTTON); pleatShade(g, k, f); flyShade(g, k); for (const s of [1, -1]) draw.seam(g, bend([[s * 2.6, 47], [s * 8, 44.6], [s * 15, 45.6], [s * 21, 50]])); }, back(g, k) { wash(g, k, 32, (x, y) => worn(fit("yard"), x, y, 0.5), COTTON); draw.seam(g, [[0, 108], [0, 82]]); } },
-    build(k) { const f = fit("yard"), T = "#8d8256"; quick(k); dim(k, f); if (k.part === "shorts-base") { waistband(k, { w: 3.4, stitch: T, loops: LOOPS, button: { r: 0.85, mat: { color: "#3a3423", rough: 0.45 }, holes: 4 } }); fly(k, T); slants(k, f, T, { flap: true }); } else { for (const s of [1, -1]) cargo(k, f, s, T); elastic(k, f, 14.6); for (const s of [1, -1]) sew(k, k.line(bend([[s * 2.6, 47.5], [s * 8, 45.1], [s * 15, 46.1], [s * 21, 50.5]]), { step: 0.4 }), T); } sideSeams(k, f, T, { deg: 97, y1: 16 }); },
+    build(k) { const f = fit("yard"), T = "#8d8256"; quick(k); dim(k, f); if (k.part === "shorts-base") { waistband(k, { w: 3.4, stitch: T, loops: LOOPS, button: { r: 0.85, mat: { color: "#3a3423", rough: 0.45 }, holes: 4 } }); fly(k, T); slants(k, f, T); } else { for (const s of [1, -1]) cargo(k, f, s, T); elastic(k, f, 14.6); for (const s of [1, -1]) sew(k, k.line(bend([[s * 2.6, 47.5], [s * 8, 45.1], [s * 15, 46.1], [s * 21, 50.5]]), { step: 0.4 }), T); } sideSeams(k, f, T, { deg: 97, y1: 16 }); },
   },
   // Gantry trousers: black denim, webbing straps through D-rings and slides
   gantry: {
@@ -131,7 +131,7 @@ function cut(id) {
     if (!kit.straight) { straighten(kit); kit.even = evened(kit, f); }
     const s = p[0] < 0 ? -1 : 1, x0 = p[0] * s * kit.even(p[1]), body = Math.atan2(p[0], p[2] + 0.8), y = f.len(p[1]);
     // the waist stays as it is: the widening starts under the waistband
-    const t = kit.topAt ? ease((kit.topAt(body) - 3.4 - p[1]) / 6) : 1; const room = kit.topAt ? 0.24 * hip((body * 180) / PI) * ease((p[1] - 90) / 7) : 0; if (room) { const l = hypot(p[0], p[2] + 0.8) || 1; p = [p[0] + (p[0] / l) * room, p[1], p[2] + ((p[2] + 0.8) / l) * room]; }
+    const t = kit.topAt ? ease((kit.topAt(body) - 3.4 - p[1]) / 6) : 1; const room = kit.topAt ? 0.24 * hip((body * 180) / PI) * ease((p[1] - 90) / 7) * ease((kit.topAt(body) - 0.9 - p[1]) / 1.6) : 0; if (room) { const l = hypot(p[0], p[2] + 0.8) || 1; p = [p[0] + (p[0] / l) * room, p[1], p[2] + ((p[2] + 0.8) / l) * room]; }
     if (!t) return p;
     const m = f.mid(y), z = (p[2] + 0.8) * lerp(1, f.deep(y), t); let x = lerp(x0, f.across(x0, y), t); const low = ease((81 - y) / 6);
     const dx = x - m, r = sqrt(dx * dx + z * z) || 1, a = Math.atan2(dx, z), in0 = lerp(ease(x / 5), 1, low), out = lerp(0.12, 1, ease((dx / r + 1) / 1.1)) * in0; let k = 0;
@@ -325,10 +325,10 @@ function flyShade(g, k, plain = false, lit = 0.2) { if (k.part !== "shorts-base"
 /** A stitched fly. */
 function fly(k, thread) { const y = waistline(k)(0) - 4, P = k.line(bend([[-3, y - 0.3], [-3, 93.5], [-2.7, 90.6], [-1.6, 88.4], [-0.2, 87.6]]), { step: 0.4 }); sew(k, P, thread); sew(k, beside(P, 0.5), thread); sew(k, k.line([[0.42, y], [0.42, 83]], { step: 0.4 }), thread); }
 /** Slanting front pockets: a sewn edge from the waistband to the side seam. */
-function slants(k, f, thread, { flap = false } = {}) {
+function slants(k, f, thread) {
   const Y = waistline(k); for (const s of [1, -1]) {
     const a = angleOf(k, s * 9.6), y = Y(a) - 3.7, low = min(y - 9, 90), pts = Array.from({ length: 22 }, (_, i) => { const t = i / 21, q = quick(k)(0, lerp(y, low, t), -0.8, sin((lerp(a, s * 84, t ** 1.15) * PI) / 180), cos((lerp(a, s * 84, t ** 1.15) * PI) / 180)); return q; }).filter(Boolean), P = smooth(pts, 3);
-    strip(k, P, 0.5, "cloth", { lift: 0.02, thick: 0.13 }); if (thread) { sew(k, beside(P, s * -0.75), thread); sew(k, beside(P, s * -1.25), thread); } if (flap) sew(k, beside(P, s * -2.6), thread);
+    strip(k, P, 0.5, "cloth", { lift: 0.02, thick: 0.13 }); if (thread) { sew(k, beside(P, s * -0.75), thread); sew(k, beside(P, s * -1.25), thread); }
   }
 }
 /** Seam ridges down the legs at a given angle (0 = the front line, 180 = the back). */
@@ -372,7 +372,7 @@ function straps(k) {
 }
 const frameAt = (q, turn = 0) => { const U0 = vec.unit(vec.add([0, 1, 0], q.n, -q.n[1])), X0 = vec.cross(U0, q.n), c = cos(turn), d = sin(turn), X = vec.add(X0.map((v) => v * c), U0, d), U = vec.add(U0.map((v) => v * c), X0, -d); return (x, y, z = 0) => ({ p: vec.add(vec.add(vec.add(q.p, X, x), U, y), q.n, z), n: q.n }); };
 /** A D-ring lying on the cloth, its straight side up. */
-function dRing(k, q, r, turn = 0) { if (!q) return; const P = frameAt(q, turn), pts = [...Array.from({ length: 17 }, (_, i) => { const a = PI + (i / 16) * PI; return P(cos(a) * r, sin(a) * r * 1.05, 0.55); }), ...Array.from({ length: 5 }, (_, i) => P(lerp(r, -r, (i + 0.5) / 5), 0.12, 0.62))]; k.cord(pts, 0.17, STEEL, { lift: 0, closed: true, sides: 8 }); }
+function dRing(k, q, r, turn = 0) { if (!q) return; const P = frameAt(q, turn), pts = [...Array.from({ length: 17 }, (_, i) => { const a = PI + (i / 16) * PI; return P(cos(a) * r, sin(a) * r * 1.05, 0.55 - 0.42 * sin(a)); }), ...Array.from({ length: 5 }, (_, i) => P(lerp(r, -r, (i + 0.5) / 5), 0.12, 0.62))]; k.cord(pts, 0.17, STEEL, { lift: 0, closed: true, sides: 8 }); }
 /** A slide buckle: a flat frame with a middle bar. */
 function slide(k, q, w, h, turn = 0) { if (!q) return; const P = frameAt(q, turn), pts = []; [[1, 1], [-1, 1], [-1, -1], [1, -1]].forEach(([x, y], i, A) => { const [u, v] = A[(i + 1) % 4]; for (let j = 0; j < 6; j++) pts.push(P((lerp(x, u, (j + 0.5) / 6) * w) / 2, (lerp(y, v, (j + 0.5) / 6) * h) / 2, 0.72)); }); k.cord(smooth(pts, 1, true), 0.17, STEEL, { lift: 0, closed: true, sides: 8 }); k.cord([P(-w / 2, 0, 0.78), P(w / 2, 0, 0.78)], 0.13, STEEL, { lift: 0 }); }
 /** A metal zip round each thigh, over the join of the two parts, with its puller at the front. */
