@@ -134,9 +134,9 @@ export const tops = {
     art: { half: 20, both: true, front(g) { corset(g, [[9, 128], [8.6, 118], [7.6, 111], [8.8, 98]], [[15.4, 129], [12.8, 122], [11.4, 112], [12.4, 98]], true, SOFT); } },
     build(k) {
       for (const a of ["armRight", "armLeft"]) cap(k, a, { len: 8.5, puff: 0.7, gather: 0.5 });
-      const H = hug(k), S = skin(k), NAVY = { color: "#1d2740", rough: 0.6, sheen: 0.35 }, white = { color: "#f3f0e8", rough: 0.78, sheen: 0.35 }; let tip = null;
+      const H = hug(k), S = skin(k), NAVY = { color: "#1d2740", rough: 0.6, sheen: 0.35 }, white = { color: "#f3f0e8", rough: 0.78, sheen: 0.35 }; let tip = null; k.front = (x, y) => seen(k, x, y);
       for (const s of [1, -1]) tip = sailor(k, H, s, white, NAVY) || tip;
-      if (tip) { const [x, y] = [0, tip.p[1] - 1.1]; for (const s of [1, -1]) k.lay((u, v) => [s * lerp(0.2, 4.6, u), y + lerp(0, 4.4, u) + lerp(-1, 1, v) * lerp(0.9, 1.5, u)], NAVY, { lift: 0.14, nu: 14, nv: 5, bulge: 0.12 }); knotted(k, S, x, y - 0.6, { mat: NAVY, len: 15.5, lean: 0.27, wide: 4.8, size: 1.75, two: true }); }
+      if (tip) { const [x, y] = [0, tip.p[1] - 0.75]; for (const s of [1, -1]) k.lay((u, v) => [s * lerp(0.2, 4.6, u), y + lerp(0, 4.4, u) + lerp(-1, 1, v) * lerp(0.9, 1.5, u)], NAVY, { lift: 0.14, nu: 14, nv: 5, bulge: 0.12 }); knotted(k, S, x, y - 0.6, { mat: NAVY, len: 15.5, lean: 0.27, wide: 4.8, size: 1.75, two: true }); }
     },
   },
 };
@@ -383,14 +383,16 @@ function knotted(k, S, x, y, { mat = "cloth", len = 14, lean = 0.2, wide = 3, si
 function hug(k) {
   const { P, N, I } = k.surface, m = I.length / 3, CX = 64, CY = 76, CZ = 44, E = 1.5, C = new Float32Array(4 * m), head = new Int32Array(CX * CY * CZ).fill(-1), next = new Int32Array(m), cx = (v) => clamp(Math.floor((v + 48) / E), 0, CX - 1), cy = (v) => clamp(Math.floor((v - 56) / E), 0, CY - 1), cz = (v) => clamp(Math.floor((v + 33) / E), 0, CZ - 1);
   for (let t = 0; t < m; t++) { const a = 3 * I[3 * t], b = 3 * I[3 * t + 1], c = 3 * I[3 * t + 2]; let r = 0; for (let e = 0; e < 3; e++) C[4 * t + e] = (P[a + e] + P[b + e] + P[c + e]) / 3; for (const v of [a, b, c]) r = max(r, hypot(P[v] - C[4 * t], P[v + 1] - C[4 * t + 1], P[v + 2] - C[4 * t + 2])); C[4 * t + 3] = r; const h = (cx(C[4 * t]) * CY + cy(C[4 * t + 1])) * CZ + cz(C[4 * t + 2]); next[t] = head[h]; head[h] = t; }
+  const list = new Int32Array(m), far = new Float32Array(m);
   return (p, n0) => {
-    let best = null, near = 3; const x0 = cx(p[0]), y0 = cy(p[1]), z0 = cz(p[2]);
-    for (const x of [x0, x0 - 1, x0 + 1]) for (const y of [y0, y0 - 1, y0 + 1]) for (const z of [z0, z0 - 1, z0 + 1]) { if (x < 0 || y < 0 || z < 0 || x >= CX || y >= CY || z >= CZ) continue;
-      for (let t = head[(x * CY + y) * CZ + z]; t >= 0; t = next[t]) {
-        const u = C[4 * t] - p[0], v = C[4 * t + 1] - p[1], w = C[4 * t + 2] - p[2], r = near + C[4 * t + 3]; if (u * u + v * v + w * w >= r * r) continue;
-        const T = [I[3 * t], I[3 * t + 1], I[3 * t + 2]], [A, B, D] = T.map((i) => [P[3 * i], P[3 * i + 1], P[3 * i + 2]]), q = onTriangle(p, A, B, D), g = [0, 1, 2].map((e) => A[e] * (1 - q[0] - q[1]) + B[e] * q[0] + D[e] * q[1]), d = hypot(g[0] - p[0], g[1] - p[1], g[2] - p[2]); if (d >= near) continue;
-        const n = unit([0, 1, 2].map((e) => N[3 * T[0] + e] * (1 - q[0] - q[1]) + N[3 * T[1] + e] * q[0] + N[3 * T[2] + e] * q[1])); if (dot(n, n0) < 0.2) continue; near = d; best = { p: g, n };
-      } }
+    let best = null, near = 3, c = 0, first = -1, low = 1e9; const x0 = cx(p[0]), y0 = cy(p[1]), z0 = cz(p[2]);
+    for (let x = max(0, x0 - 1); x <= min(CX - 1, x0 + 1); x++) for (let y = max(0, y0 - 1); y <= min(CY - 1, y0 + 1); y++) for (let z = max(0, z0 - 1); z <= min(CZ - 1, z0 + 1); z++) for (let t = head[(x * CY + y) * CZ + z]; t >= 0; t = next[t]) { const u = C[4 * t] - p[0], v = C[4 * t + 1] - p[1], w = C[4 * t + 2] - p[2], d = u * u + v * v + w * w; if (d < low) { low = d; first = t; } far[c] = d; list[c++] = t; }
+    const look = (t) => {
+      const T = [I[3 * t], I[3 * t + 1], I[3 * t + 2]], [A, B, D] = T.map((i) => [P[3 * i], P[3 * i + 1], P[3 * i + 2]]), q = onTriangle(p, A, B, D), g = [0, 1, 2].map((e) => A[e] * (1 - q[0] - q[1]) + B[e] * q[0] + D[e] * q[1]), d = hypot(g[0] - p[0], g[1] - p[1], g[2] - p[2]); if (d >= near) return;
+      const n = unit([0, 1, 2].map((e) => N[3 * T[0] + e] * (1 - q[0] - q[1]) + N[3 * T[1] + e] * q[0] + N[3 * T[2] + e] * q[1])); if (dot(n, n0) < 0.2) return; near = d; best = { p: g, n };
+    };
+    // the nearest one first: then hardly any other has to be measured
+    if (first >= 0) look(first); for (let i = 0; i < c; i++) { const r = near + C[4 * list[i] + 3]; if (far[i] < r * r) look(list[i]); }
     return best;
   };
 }
