@@ -4,42 +4,39 @@ import { draw, lerp, clamp, ease, vec, dice, smooth, resample, tone, lighter, da
 const { sin, cos, abs, min, max, hypot, atan2, PI, floor, round } = Math;
 const { add, sub, dot, cross, unit, mix } = vec;
 const SPIN = 12; // a print runs round the body as one sheet: 75.4 cm to the full turn
-const STEEL = { color: "#b9bcc1", metal: 1, rough: 0.32 };
+const STEEL = { color: "#cfd2d6", metal: 0.9, rough: 0.36 };
 
 export const tops2 = {
   // Pas de deux bodice: rose satin corset, ribbon lacing, gathered cap sleeves
   "pas-de-deux": {
-    cloth: "satin", fine: false,
-    shape: [sweetheart(), hem({ drop: 5, out: 0.7, tip: 1 })],
-    art: { half: 17, front(g) { for (const s of [1, -1]) { cut(g, SEAM.corset.map(([x, y]) => [s * x, y])); cut(g, SEAM.corsetSide.map(([x, y]) => [s * x, y])); } shade(g, 0, 126, 103, 3.4); }, back(g) { for (const s of [1, -1]) cut(g, SEAM.back.map(([x, y]) => [s * x, y])); } },
+    cloth: "satin", fine: false, shape: [hem({ drop: 5, out: 0.7, tip: 1.4 })],
+    art: { half: 17, front(g) { for (const s of [1, -1]) for (const l of [SEAM.corset, SEAM.corsetSide]) cut(g, l.map(([x, y]) => [s * x, y])); shade(g, 0, 128, 104, 2.1); }, back(g) { for (const s of [1, -1]) cut(g, SEAM.back.map(([x, y]) => [s * x, y])); } },
     build(k) {
-      caps(k, { t: -4.2, puff: 1.9, folds: 13, depth: 0.42, inset: 1.6, gather: 0.95 });
-      k.both((s) => { for (const line of [SEAM.corset, SEAM.corsetSide]) for (const d of [-0.32, 0.32]) k.cord(k.line(line.map(([x, y]) => [s * (x + d), y])), 0.1, "cloth", { lift: 0, sides: 6 }); });
-      rim(k, 0.2);
-      ribbonLacing(k, 128, 108.6, 3.1, 7);
+      caps(k, { t: -4.4, puff: 1, folds: 15, depth: 0.34, gather: 0.9 });
+      k.both((s) => { for (const line of [SEAM.corset, SEAM.corsetSide]) for (const d of [-0.34, 0.34]) cordOn(k, spline(line.map(([x, y]) => [s * (x + d), y]), 60), 0.1, { lift: 0 }); });
+      binding(k, 0.95); ribbonLacing(k, 125.8, 109.4, 3, 6);
     },
   },
   // Daisy chain crop: orange petals and pink hearts, as large as a hand
   daisy: {
-    fine: false, shape: [nip({ from: 126, to: 115.5, k: 0.45 })], grain: { straight: SPIN },
-    print: { size: [PI * SPIN, 34], px: 30, draw(g, w, h) {
+    fine: false, shape: [nip({ from: 126, to: 115.5, k: 0.7 })], grain: { straight: SPIN },
+    print: { size: [PI * SPIN, 34], px: 30, draw(g, w, h, base) {
       const F = (x, y, R, turn, skip = []) => tiles(g, w, h, () => { const cx = (x * 12) / 13, cy = h - (((y % h) + h) % h);
-        for (let i = 0; i < 8; i++) if (!skip.includes(i)) petal(g, cx, cy, R, turn + (i / 8) * PI * 2, "#ea5a12"); g.beginPath(); g.arc(cx, cy, R * 0.29, 0, PI * 2); g.fillStyle = "#ee4aa8"; g.fill(); });
+        for (let i = 0; i < 8; i++) if (!skip.includes(i)) petal(g, cx, cy, R, turn + (i / 8) * PI * 2, "#e4500a", base); g.beginPath(); g.arc(cx, cy, R * 0.29, 0, PI * 2); g.fillStyle = "#ee4aa8"; g.fill(); });
       F(3, 134, 11.4, 0.14, []); F(-12.6, 121.5, 9.6, 0.35, [6]); F(9.5, 114.5, 9, 0.1, [6]); F(-13.5, 141.5, 9.4, 0.5, [1, 2]);
     } },
-    build(k) { caps(k, { t: -5 }); rim(k, 0.16); },
+    build(k) { caps(k, { t: -5 }); rim(k, 0.13, [-6.5, 127.4]); },
   },
   // Margin waistcoat: pinstripes, horn buttons, split points
   margin: {
     fine: false, shape: [points()],
-    print: { size: [2.6, 2.6], px: 72, draw(g, w, h, base) { const c = lighter(base, 0.62); g.globalAlpha = 0.85; g.fillStyle = c; for (let i = 0; i < 26; i++) g.fillRect(w / 2 - 0.035, (i / 26) * h, 0.07, h / 34); g.globalAlpha = 0.25; g.fillRect(w / 2 - 0.06, 0, 0.12, h); } },
-    art: { half: 17, front(g) { for (const s of [1, -1]) cut(g, SEAM.vest.map(([x, y]) => [s * x, y]), { light: 0.16 }); }, back(g) { for (const s of [1, -1]) cut(g, SEAM.back.map(([x, y]) => [s * x, y]), { light: 0.16 }); cut(g, [[0, 143], [0, 101]], { light: 0.16 }); } },
+    print: { size: [2.6, 2.6], px: 90, draw(g, w, h, base) { g.fillStyle = "rgba(0,0,0,.26)"; for (let x = 0; x < w; x += 0.13) g.fillRect(x, 0, 0.065, h); const c = tone(base, "#dfe4ee", 0.66); g.fillStyle = c; g.globalAlpha = 0.8; for (let i = 0; i < 20; i++) g.fillRect(w / 2 - 0.035, (i / 20) * h, 0.07, h / 26); g.globalAlpha = 0.22; g.fillRect(w / 2 - 0.05, 0, 0.1, h); } },
+    art: { half: 17, front(g) { for (const s of [1, -1]) cut(g, SEAM.vest.map(([x, y]) => [s * x, y]), { light: 0.12, dark: 0.7 }); cut(g, [[1.7, 125.4], [1.7, 101.5]], { light: 0.2, dark: 0.75 }); draw.dashes(g, [[1.35, 124], [1.35, 102]], "rgba(0,0,0,.5)", 0.07, 0.24, 0.14); }, back(g) { for (const s of [1, -1]) cut(g, SEAM.back.map(([x, y]) => [s * x, y]), { light: 0.12, dark: 0.7 }); cut(g, [[0, 143], [0, 101]], { light: 0.12, dark: 0.7 }); } },
     build(k) {
-      caps(k, { t: -7.2, inset: 0.9 });
-      const low = k.surface.cast(0, -122, [0, 122, -0.8], [0, 0, 1]) ? 120.6 : 119;
-      loft(k, [[-1.5, 124.6], [0, 119.9], [1.5, 124.6]].map(([x, y]) => [0, 0.34, 0.67, 1].map((t) => [x, lerp(y, 103.2 - abs(x) * 0.8, t), 0.2])), { nu: 24, nv: 8 });
-      for (let i = 0; i < 5; i++) horn(k, k.front(0, 118.2 - i * 3.35), 0.92);
-      rim(k, 0.17);
+      caps(k, { t: -7.2, grown: 13.6 });
+      cordOn(k, spline([[1.72, 126], [1.72, 101]], 60), 0.09, { lift: 0 });
+      for (let i = 0; i < 5; i++) horn(k, k.front(0, 117.6 - i * 3.2), 1.02);
+      rim(k, 0.15, [0, 100]);
     },
   },
   // Icebreak top: one wide collar folded over the shoulder like a sheet of ice
@@ -83,7 +80,7 @@ export const tops2 = {
     art: { half: 17, relief: 0.03, rough: 0.7, front(g) { for (const s of [1, -1]) { for (const f of [SEAM.dash, SEAM.wing]) draw.path(g, f.map(([x, y]) => [s * x, y]), null, 0, { close: true, fill: "#d3101c" }); } }, back(g) { for (const s of [1, -1]) draw.path(g, SEAM.wing.map(([x, y]) => [s * x, y]), null, 0, { close: true, fill: "#d3101c" }); } },
     build(k) {
       caps(k, { t: -4.4 }); const neck = stand(k, { height: 5.2 });
-      k.both((s) => { for (const f of [SEAM.dash, SEAM.wing]) k.cord(k.line(spline([...f, f[0]], 60).map(([x, y]) => [s * x, y])), 0.07, "cloth", { lift: 0.03, sides: 5 }); });
+      k.both((s) => { for (const f of [SEAM.dash, SEAM.wing]) cordOn(k, spline([...f, f[0]], 110).map(([x, y]) => [s * x, y]), 0.08, { keep: (x, y) => y < 143 }); for (const l of [SEAM.sport, SEAM.sportSide]) cordOn(k, spline(l.map(([x, y]) => [s * x, y]), 60), 0.09, { lift: 0 }); });
       zipper(k, neck);
     },
   },
@@ -93,12 +90,12 @@ export const tops2 = {
     art: { half: 17, relief: 0.04, rough: 0.75, front(g) { for (const f of WAVES) draw.path(g, f, null, 0, { close: true, fill: "#171614" }); }, back(g) { for (const f of WAVES) draw.path(g, f, null, 0, { close: true, fill: "#171614" }); } },
     build(k) {
       caps(k, { t: -5 }); stand(k, { height: 2.3, lean: 0.35 });
-      for (const f of WAVES) k.cord(k.line(spline([...f, f[0]], 160)), 0.1, "cloth", { lift: 0.03, sides: 6 });
+      for (const f of WAVES) for (const behind of [false, true]) cordOn(k, spline([...f, f[0]], 200), 0.1, { behind, lift: 0.03, keep: (x, y) => y < 143 && abs(x) < 15.4 });
     },
   },
   // Axis high neck: technical nylon, raglan seams, a front zip
   axis: {
-    cloth: "nylon", fine: false, shape: [highNeck(), hem({ drop: 4, out: 0.6 })], gather: { all: 0.12, end: 9, top: 7, k: 0.5 },
+    cloth: "nylon", fine: false, shape: [highNeck(), crinkle(), hem({ drop: 4, out: 0.6 })],
     art: { half: 17, front(g) { for (const s of [1, -1]) cut(g, SEAM.axis.map(([x, y]) => [s * x, y]), { light: 0.22 }); }, back(g) { for (const s of [1, -1]) cut(g, SEAM.back.map(([x, y]) => [s * x, y]), { light: 0.22 }); } },
     build(k) {
       caps(k, { t: -4.6, inset: (v) => 0.9 + 5.4 * ease(1 - abs(v) / 0.42) }); const neck = stand(k, { height: 5.8 });
@@ -121,14 +118,16 @@ export const tops2 = {
 
 // ---- the lines of the cut (cm, right half) ------------------------------------------
 const SEAM = {
-  corset: [[6.6, 134.4], [7.9, 130], [7.2, 124], [5.4, 117], [4.8, 111], [5.6, 105], [6.3, 100.6]],
-  corsetSide: [[13.3, 128.6], [11.6, 124], [9.6, 117], [8.8, 111], [9.6, 105], [10.6, 100.8]],
+  corset: [[6.4, 135.4], [7.9, 131], [7.2, 124], [5.4, 117], [4.8, 111], [5.6, 105], [6.3, 100.6]],
+  corsetSide: [[14, 131.6], [13, 127.6], [11.6, 124], [9.6, 117], [8.8, 111], [9.6, 105], [10.6, 100.8]],
   back: [[9.6, 138], [8.6, 130], [6.2, 120], [5, 111], [5.4, 105], [5.8, 100.6]],
   vest: [[13.4, 133], [10.4, 128], [8.4, 122], [6.8, 115], [6.4, 110], [7.2, 104]],
   dart: [[7.8, 124.4], [6.9, 118], [6.4, 111], [6.7, 102.6]],
-  dash: [[8.2, 143.2], [10.6, 142], [13.4, 137], [14.6, 131], [14.4, 124.6], [13.6, 131], [11.4, 136], [6.9, 141.6]],
+  dash: [[7.4, 145], [9.6, 143.8], [12.4, 140.2], [14.4, 135], [14.9, 129.6], [14.5, 125], [13.6, 129.6], [11.6, 134], [8.6, 138.2], [5.4, 142.2]],
   wing: [[14.4, 124], [12.4, 118], [10, 113.6], [6.2, 109.6], [5.4, 104], [4.6, 101.6], [5, 108], [7.6, 114.4], [12, 119]],
-  axis: [[13.6, 131.4], [11, 127.4], [8.6, 121], [7.2, 114], [7.2, 109], [8.4, 102]],
+  sport: [[10.6, 134.8], [9.2, 128], [7.6, 121], [6.6, 114.6]],
+  sportSide: [[12.2, 117.4], [11, 112], [10.8, 107], [11.8, 101.8]],
+  axis: [[14.6, 133.4], [13.4, 130.6], [11, 127.4], [8.6, 121], [7.2, 114], [7.2, 109], [8.4, 102]],
   noir: [[9, 131], [7.4, 126], [6, 119], [5.4, 112], [6, 106], [7.2, 100]],
   noirSide: [[13.8, 128], [12, 122], [10.2, 116], [9.4, 111], [10.4, 105], [11.6, 100.4]],
   leaf: [[13.4, 133.6], [11, 130.6], [8.4, 124.6], [7, 118], [6.4, 111], [6.9, 105], [7.8, 100.8]],
@@ -177,10 +176,15 @@ function folds(list) {
   return (p) => { if (p[2] < 0) return p; let h = 0; for (const [[x0, y0], [x1, y1], deep, wide] of list) { const dx = x1 - x0, dy = y1 - y0, L = hypot(dx, dy), t = ((p[0] - x0) * dx + (p[1] - y0) * dy) / (L * L), d = ((p[0] - x0) * dy - (p[1] - y0) * dx) / L + 1.2 * sin(t * PI); if (t > 0 && t < 1) h += deep * sin(PI * t) ** 0.8 * Math.exp(-((d / wide) ** 2)); }
     if (!h) return p; const [r] = polar(p), z = step(p[2], 0, 4); return add(p, [p[0] / r, 0, (p[2] + 0.8) / r], h * z); };
 }
+/** The small slack folds of a light technical cloth: they start at the zip and the seams and die away. */
+function crinkle(deep = 0.2) {
+  return (p) => { const [r, a] = polar(p); if (p[1] > 141 || r < 7) return p; const x = a * 11, y = p[1], w = 0.35 + 0.65 * (Math.exp(-((x / 3.4) ** 2)) + Math.exp(-(((abs(x) - 9) / 2.4) ** 2)) + step(y, 113, 106)), q = y + 0.9 * sin(x * 0.55 + 0.3 * y) + 0.5 * abs(x), h = max(0, sin(q * 1.35 + 1.1 * sin(x * 0.4 + 2))) ** 2 * (0.6 + 0.4 * sin(x * 0.9 + y * 0.5)) + 0.6 * max(0, sin(q * 0.8 - x * 0.7 + 1)) ** 3;
+    return add(p, [p[0] / r, 0, (p[2] + 0.8) / r], deep * w * h * step(y, 141, 137)); };
+}
 /** The height of the garment's neckline by angle (radians), as built. */
 function necklineOf(kit) {
   if (kit.neckAt) return kit.neckAt;
-  kit.edge("neck"); const n = 48, bins = new Array(n).fill(Infinity), slot = (a) => ((round((a / (PI * 2)) * n) % n) + n) % n;
+  kit.edge("neck"); const n = 96, bins = new Array(n).fill(Infinity), slot = (a) => ((round((a / (PI * 2)) * n) % n) + n) % n;
   for (const l of kit.loops) if (abs(l.c[0]) < 3 && l.c[1] > 136 && l.lo < 143 + (l.c[2] < 0 ? 3 : 0)) for (const q of l.pts) { const s = slot(polar(q.p)[1]); if (q.p[1] < bins[s]) bins[s] = q.p[1]; }
   for (let i = 0; i < n; i++) if (bins[i] === Infinity) { let d = 1; while (bins[(i + d) % n] === Infinity && bins[(i + n - d) % n] === Infinity && d < n) d++; bins[i] = min(bins[(i + d) % n], bins[(i + n - d) % n]); }
   const even = bins.map((v, i) => (bins[(i + n - 1) % n] + 2 * v + bins[(i + 1) % n]) / 4);
@@ -194,15 +198,6 @@ function highNeck({ front = 142.8 } = {}) {
     if (p[1] < 126) return p; const [r, a] = polar(p); if (r > 13.5) return p; const at = necklineOf(kit)(a), to = foot(a, front);
     if (p[1] > at + 0.35) { const q = figure(to, a) + 0.3; return [sin(a) * q, to + 0.1, cos(a) * q - 0.8]; }
     const w = step(p[1], at - 8, at), y = p[1] + (to - at) * w, q = r + (figure(y, a) - figure(p[1], a)) * (1 - step(r, 11, 13.5) * (1 - w)); return [sin(a) * q, y, cos(a) * q - 0.8];
-  };
-}
-/** A heart-shaped neckline: rounded over each side, lowest in the middle. */
-function sweetheart() {
-  return (p, kit) => {
-    if (p[2] < 2 || p[1] < 122 || abs(p[0]) > 9.4) return p;
-    if (!kit.dip) { kit.edge("neck"); const low = new Array(41).fill(Infinity); for (const l of kit.loops) if (abs(l.c[0]) < 3 && l.c[1] > 130) for (const q of l.pts) if (q.p[2] > 3 && abs(q.p[0]) < 10) { const i = round((q.p[0] + 10) * 2); if (q.p[1] < low[i]) low[i] = q.p[1]; } for (let i = 1; i < 41; i++) if (low[i] === Infinity) low[i] = low[i - 1]; const s = low.map((v, i) => ((low[i - 1] ?? v) + 2 * v + (low[i + 1] ?? v)) / 4); kit.dip = (x) => { const f = clamp((x + 10) * 2, 0, 39.99), i = floor(f); return lerp(s[i], s[i + 1], f - i); }; }
-    const x = abs(p[0]), at = kit.dip(p[0]), to = 129.6 + 3.9 * sin(clamp(x / 6.2) * PI * 0.5) ** 1.25, w = step(p[1], at - 8, at) * (1 - step(x, 6.4, 9.2)), y = p[1] + (to - at) * w, a = polar(p)[1], r = polar(p)[0] + figure(y, a) - figure(p[1], a);
-    return [sin(a) * r, y, cos(a) * r - 0.8];
   };
 }
 /** The waistcoat's hem: two points with a gap between them, longer than the sides. */
@@ -230,13 +225,29 @@ function loft(k, ctrl, { nu = 24, nv = 12, mat = "cloth", edge = 0, uv = null, r
 }
 const spline = (pts, n) => { const m = pts.length, out = []; for (let i = 0; i <= n; i++) { const [b, s] = spread(null, i / n, m); out.push([0, 1].map((c) => soft((pts[b - 1] || pts[b])[c], pts[b][c], pts[b + 1][c], (pts[b + 2] || pts[b + 1])[c], s))); } return out; };
 
+/** Runs fn and gives everything it adds in the garment's cloth one spot of the print, so a narrow edge has one colour. */
+function plainly(k, spot, fn) { const b = k.bucket("cloth"), from = b.uv.length; fn(); if (spot) for (let i = from; i < b.uv.length; i += 2) { b.uv[i] = spot[0] + b.uv[i] * 0.02; b.uv[i + 1] = spot[1] + b.uv[i + 1] * 0.02; } }
+/** A fine cord of the cloth along [x, y] points on the front (or back), only where there is cloth under it. */
+function cordOn(k, pts, r = 0.09, { lift = 0.02, behind = false, keep = null } = {}) {
+  let run = []; const end = () => { if (run.length > 3) k.cord(smooth(run, 1), r, "cloth", { lift, sides: 6 }); run = []; };
+  for (const [x, y] of pts) { const q = (!keep || keep(x, y)) && (behind ? k.back(x, y) : k.front(x, y)); if (!q || abs(q.n[2]) < 0.12) { end(); continue; } if (run.length && hypot(...sub(q.p, run[run.length - 1].p)) > 1.6) end(); run.push(q); } end();
+}
+/** How far forward a tail hangs at (x, y): clear of the garment, and of the hips below it. */
+const clear = (k, x, y, off = 0.4) => { const q = y > k.bottom ? k.front(x, y) : null; return (q ? q.p[2] : onFigure(x, y, 1.9 + max(0, k.bottom - y) * 0.05).p[2]) + off; };
 /** The neckline as a clean path. */
 function neckline(k) {
   k.edge("neck"); const l = k.loops.filter((q) => abs(q.c[0]) < 3 && q.c[1] > 136 && q.lo > 116).sort((a, b) => b.len - a.len)[0]; if (!l) return [];
   return smooth(resample(l.pts, max(60, round(l.len / 0.7)), true).map((q) => ({ p: q.p, n: unit(sub(q.p, [q.p[0] * 0.35, q.p[1] - 1.5, -0.8])) })), 2, true);
 }
+/** A bound neckline: a strip of the cloth, `wide` cm, folded over the edge and lying on the garment. */
+function binding(k, wide = 0.9, lift = 0.16) {
+  const path = smooth(neckline(k), 5, true); if (!path.length) return; const n = path.length, c = [0, 1, 2].map((i) => path.reduce((s, q) => s + q.p[i], 0) / n), rows = [], outs = [];
+  for (const [w, h] of [[-0.12, -0.35], [-0.2, 0.02], [-0.08, lift], [wide * 0.5, lift * 1.15], [wide, lift], [wide + 0.06, -0.08]]) { const row = []; for (let j = 0; j < n; j++) {
+    const q = path[j], T = unit(sub(path[(j + 1) % n].p, path[(j + n - 1) % n].p)); let s = unit(cross(q.n, T)); if (dot(s, sub(q.p, c)) < 0) s = s.map((v) => -v); let p = add(q.p, s, w), m = q.n; const g = w > 0 && p[2] > 3 && k.front(p[0], p[1]); if (g && hypot(...sub(g.p, p)) < 1) { p = g.p; m = g.n; } row.push(add(p, m, h)); } rows.push(smooth(row.map((p) => ({ p, n: [0, 0, 1] })), 1, true).map((q) => q.p)); outs.push(path.map((q) => q.n)); }
+  k.net(rows, "cloth", { wrap: true, out: outs, uv: (i, j) => [j * 0.7, i * 0.3] });
+}
 /** A narrow turned edge along the neckline. */
-const rim = (k, r = 0.16) => { const path = neckline(k); if (path.length) k.cord(path, r, "cloth", { closed: true, lift: r * 0.1, sides: 8 }); };
+const rim = (k, r = 0.13, spot = null) => { const path = neckline(k); if (path.length) plainly(k, spot, () => k.cord(path, r, "cloth", { closed: true, lift: r * 0.1, sides: 8 })); };
 
 // ---- cap sleeves ----------------------------------------------------------------------------
 const ARM = { o: [20, 132, -1], out: [0.866, 0.5, 0], down: [0.5, -0.866, 0], t0: -14, R: [[0.6, 0.6, 0.6, 0.6, 0.6], [4, 2.6, 2.3, 2.5, 3.6], [5.2, 4.7, 4.8, 4.5, 4.4], [5.1, 5.5, 5.6, 5.3, 4.8], [5.1, 5.8, 6, 5.6, 4.8], [5.1, 5.8, 6, 5.6, 4.8], [5.1, 5.6, 5.8, 5.4, 4.8], [5, 5.6, 5.7, 5.3, 4.7], [5, 5.5, 5.7, 5.3, 4.7], [5, 5.5, 5.6, 5.2, 4.7]] };
@@ -247,7 +258,7 @@ const armPoint = (deg, t, r) => { const a = (deg * PI) / 180; return add(add(add
  * t: how far down the arm it reaches; ease: how far off the arm; inset: cm (or a function of -1..1 round the armhole, 0 = the top).
  * puff, folds, depth, gather: for a gathered one.
  */
-function caps(k, { t = -5, ease: off = 0.55, inset = 0.9, puff = 0, folds: count = 0, depth = 0, gather = 0, low = 0.75, mat = "cloth", rows: n = 11, cols = 88 } = {}) {
+function caps(k, { t = -5, ease: off = 0.55, inset = (v) => lerp(1.9, 0.6, step(abs(v), 0.45, 0.9)), puff = 0, folds: count = 0, depth = 0, gather = 0, low = 0.6, grown = 0, mat = "cloth", rows: n = 11, cols = 88 } = {}) {
   const P = k.surface.P, I = k.surface.I, IN = typeof inset === "function" ? inset : () => inset;
   for (const s of [1, -1]) {
     const loop = k.edge(s > 0 ? "armRight" : "armLeft", { smoothing: 3 }); if (loop.length < 12) continue;
@@ -265,15 +276,15 @@ function caps(k, { t = -5, ease: off = 0.55, inset = 0.9, puff = 0, folds: count
       const a = (j / cols) * PI * 2, v = a > PI ? a / PI - 2 : a / PI, { p: A, n: N } = S[j], w = 1 - step(abs(v), 0.42, 0.82), deg = 90 - 180 * v, tt = lerp(t, t + 2.6, clamp(abs(v) * 2) ** 1.5), side = unit(add([1, 0, 0], N, -N[0])), o = off * (1 + 0.25 * puff);
       const H = mix(add(add(A, side, IN(v) + low), N, 0.12), armPoint(clamp(deg, -25, 205), tt, armRound(clamp(deg, 0, 180), tt) + o + 0.25), w), L = hypot(...sub(H, A)), d2 = unit(mix(side, ARM.down, w)), c1 = add(A, side, L * 0.42), c2 = add(H, d2, -L * 0.3);
       const point = (q) => {
-        const m = 1 - q; let p = [0, 1, 2].map((x) => m * m * m * A[x] + 3 * m * m * q * c1[x] + 3 * m * q * q * c2[x] + q * q * q * H[x]); p = add(p, N, 0.16 * min(1, q * 8) * (1 - q * 0.4));
+        const m = 1 - q; let p = [0, 1, 2].map((x) => m * m * m * A[x] + 3 * m * m * q * c1[x] + 3 * m * q * q * c2[x] + q * q * q * H[x]); p = add(p, N, 0.2 * (1 - q * 0.5));
         const d = sub(p, ARM.o), tq = dot(d, ARM.down), x = dot(d, ARM.out), r = hypot(x, d[2]), g = (atan2(x, d[2]) * 180) / PI; let out = r; if (tq > -13.5 && g > -20 && x > -3.2) out = max(r, armRound(clamp(g, 0, 180), tq) + o * min(1, 0.35 + q)); if (out > r) p = add(p, add(ARM.out.map((z) => (z * x) / r), [0, 0, 1], d[2] / r), (out - r) * step(x, -3.2, -1));
-        if (puff) { const b = sin(PI * clamp(q * 1.02) ** 0.8) ** 0.75 * w, f = cos(a * count * 1 + 0.9 * sin(3 * a) + 0.7 * sin(5 * a + 1)) + 0.35 * cos(a * (2 * count - 3) + 1), nn = unit(add(N, unit(sub(p, add(ARM.o, ARM.down, tq))), q)); p = add(p, nn, puff * b + depth * f * b ** 0.6 * (1.25 - q) * w); }
+        if (puff) { const b = sin(PI * clamp(q * 1.02) ** 0.8) ** 0.75 * w, f = cos(a * count * 1 + 0.9 * sin(3 * a) + 0.7 * sin(5 * a + 1)) + 0.35 * cos(a * (2 * count - 3) + 1), nn = unit(add(N, unit(sub(p, add(ARM.o, ARM.down, tq))), q)); p = add(p, nn, puff * b + depth * f * min(1, q * 7) * (1 - q) ** 1.6 * w); }
         return p; };
-      const m = n - 1; let last = null; for (let i = 0; i < n; i++) { const q = (i / m) ** 1.15, p = point(q); grid[i][j] = p; last = p; }
+      const m = n - 2, Q = (i) => (max(0, i - 1) / m) ** 1.15; let last = null; for (let i = 0; i < n; i++) { const p = i ? point(Q(i)) : add(add(A, N, -0.25), side, 0.06); grid[i][j] = p; last = p; }
       const nn = unit(sub(last, add(add(ARM.o, ARM.down, dot(sub(last, ARM.o), ARM.down)), [-6, 0, 0], 1 - w))), back = unit(sub(grid[n - 2][j], last));
       grid[n][j] = add(add(last, nn, -0.1), back, -0.03); grid[n + 1][j] = add(add(last, nn, -0.17), back, 0.12); grid[n + 2][j] = add(add(last, nn, -0.2), back, min(0.9, L * 0.5));
       const u0 = 12 * sin(a / 2) * (a > PI ? -1 : 1) * (a > PI ? 1 : 1), y0 = (A[1] - S[0].p[1]) * 0.9;
-      for (let i = 0; i < n + 3; i++) { const q = i < n ? (i / m) ** 1.15 : 1; uvs[i][j] = [s * u0 * (1 - 0.12 * q * w), y0 - q * L]; outs[i][j] = i < n ? nn.map((x, c) => (c ? x : x * s)) : [0, 0, 0]; gat[i][j] = [arc[j] * 1.7, q * L, gather * w * (1 - 0.75 * q)]; }
+      for (let i = 0; i < n + 3; i++) { const q = i < n ? Q(i) : 1; uvs[i][j] = grown ? [s * (grown + q * L), A[1]] : [s * u0 * (1 - 0.12 * q * w), y0 - q * L]; outs[i][j] = i < n ? nn.map((x, c) => (c ? x : x * s)) : [0, 0, 0]; gat[i][j] = [arc[j] * 1.7, q * L, gather * w * (1 - q) ** 1.8]; }
     }
     // on the underside the pattern would run back to its start: the join is hidden there
     for (const r of [...grid]) r.push(r[0]); for (const r of outs) r.push(r[0]); for (const r of gat) r.push([run * 1.7, r[0][1], r[0][2]]); for (const r of uvs) r.push([r[0][0], r[0][1]]);
@@ -287,7 +298,7 @@ function caps(k, { t = -5, ease: off = 0.55, inset = 0.9, puff = 0, folds: count
 /** A stand-up collar round the foot of the neck, double cloth with a rolled top edge. Returns the line down its front. */
 function stand(k, { height = 5.4, front = 142.8, lean = 0.6, cols = 96 } = {}) {
   const rows = [], outs = [], m = 9, F = [];
-  const at = (a, h, inner) => { const y0 = foot(a, front) - 0.35, up = height * (1 - 0.1 * (1 - cos(a)) * 0.5 * 0) * lerp(1, 0.82, abs(sin(a)) * 0.5), y = y0 + up * h, base = figure(y0, a) + 0.75, top = max(figure(min(150.5, y0 + up), a), figure(min(150, y0 + up * 0.6), a)) + 0.95 + lean * 0.4, r = lerp(base, top, h ** 0.75) - inner; return [sin(a) * r, y, cos(a) * r - 0.8]; };
+  const at = (a, h, inner) => { const y0 = foot(a, front) - 0.35, up = height * (1 - 0.1 * (1 - cos(a)) * 0.5 * 0) * lerp(1, 0.82, abs(sin(a)) * 0.5), y = y0 + up * h, base = figure(y0, a) + 0.75, top = max(figure(min(150.5, y0 + up), a), figure(min(150, y0 + up * 0.6), a)) + 0.95 + lean * 0.4, r = lerp(base, top, max(0, h) ** 0.75) - inner; return [sin(a) * r, y, cos(a) * r - 0.8]; };
   const list = [[-0.06, 0.32], [0, 0.02], ...Array.from({ length: m }, (_, i) => [(i + 1) / m, 0]), [1.03, 0.1], [1.03, 0.24], [0.99, 0.32], [0.7, 0.34], [0.35, 0.34], [0.1, 0.3]];
   for (const [h, d] of list) { const row = [], out = []; for (let j = 0; j < cols; j++) { const a = (j / cols) * PI * 2; row.push(at(a, h, d)); out.push([sin(a), 0.1, cos(a)]); } rows.push(row); outs.push(out); }
   k.net(rows, "cloth", { wrap: true, out: outs, uv: (i, j) => [(j / cols) * 46, rows[i][0][1]] });
@@ -297,8 +308,8 @@ function stand(k, { height = 5.4, front = 142.8, lean = 0.6, cols = 96 } = {}) {
 /** A metal zip from the top of the collar to the hem, between two topstitched edges. */
 function zipper(k, neck) {
   const low = k.bottom + 0.5, y1 = neck.length ? neck[neck.length - 1].p[1] - 0.6 : 140, body = k.line([[0, y1], [0, low]], { step: 0.5 }), path = resample(smooth([...neck, ...body.map((q) => ({ p: add(q.p, q.n, 0.05), n: q.n }))], 3), 110), L = path.reduce((s, q, i) => s + (i ? hypot(...sub(q.p, path[i - 1].p)) : 0), 0);
-  for (const s of [1, -1]) { k.band(path, s * 0.34, { color: "#121214", rough: 0.85 }, { lift: 0.1 }); k.band(path.map((q) => ({ p: add(q.p, [1, 0, 0], s * 0.3), n: q.n })), s * 0.95, "cloth", { lift: 0.17, rows: 4 }); k.cord(path.map((q) => ({ p: add(q.p, [1, 0, 0], s * 0.31), n: q.n })), 0.08, "cloth", { lift: 0.15, sides: 6 }); }
-  const fine = resample(path, round(L / 0.27)); fine.forEach((q, i) => { const s = i & 1 ? 1 : -1, x = (d) => ({ p: add(q.p, [1, 0, 0], d), n: q.n }); k.cord([x(s * 0.2), x(-s * 0.06)], 0.085, STEEL, { lift: 0.17, sides: 5 }); });
+  for (const s of [1, -1]) { k.band(path, s * 0.42, { color: "#1b1c1f", rough: 0.8 }, { lift: 0.1 }); k.band(path.map((q) => ({ p: add(q.p, [1, 0, 0], s * 0.4), n: q.n })), s * 0.95, "cloth", { lift: 0.17, rows: 4 }); k.cord(path.map((q) => ({ p: add(q.p, [1, 0, 0], s * 0.41), n: q.n })), 0.08, "cloth", { lift: 0.15, sides: 6 }); }
+  const fine = resample(path, round(L / 0.25)); fine.forEach((q, i) => { const s = i & 1 ? 1 : -1, x = (d) => ({ p: add(q.p, [1, 0, 0], d), n: q.n }); k.cord([x(s * 0.3), x(-s * 0.08)], 0.1, STEEL, { lift: 0.16, sides: 5 }); });
   // the slider and its pull
   const a = path[2], T = unit(sub(path[8].p, a.p)), at = (d, x, h) => add(add(add(a.p, T, d), [1, 0, 0], x), a.n, h), plate = (d0, d1, w0, w1, h, thick) => { const n = 10; k.net([[0, 0], [0.8, 0], [1, 0.4], [1, 1]].map(([r, z]) => Array.from({ length: n * 2 }, (_, j) => { const t = (j / (n * 2)) * PI * 2, cx = Math.sign(cos(t)) * abs(cos(t)) ** 0.45, sy = Math.sign(sin(t)) * abs(sin(t)) ** 0.45, d = lerp(d0, d1, 0.5 + 0.5 * sy * r); return at(d, cx * r * lerp(w0, w1, 0.5 + 0.5 * sy), h - z * thick); })), STEEL, { wrap: true, out: a.n }); };
   plate(-0.1, 1.1, 0.42, 0.3, 0.42, 0.3); plate(0.75, 2.9, 0.2, 0.3, 0.6, 0.13); k.cord([{ p: at(0.35, 0, 0.42), n: a.n }, { p: at(0.6, 0, 0.62), n: a.n }, { p: at(0.95, 0, 0.6), n: a.n }], 0.1, STEEL, { lift: 0, sides: 6 });
@@ -310,22 +321,23 @@ function horn(k, q, r) { if (!q) return; q = { p: add(q.p, q.n, 0.3), n: q.n }; 
 /** Flat ribbon crossed through eyelets, tied in a bow at the waist. */
 function ribbonLacing(k, y1, y0, half, rows) {
   const at = (i, s) => [s * half * lerp(1, 0.92, i / (rows - 1)), lerp(y1, y0, i / (rows - 1))], hole = { color: "#8d6a5e", metal: 0.5, rough: 0.4 };
-  k.both((s) => { k.cord(k.line([[s * (half + 0.95), y1 + 2.2], [s * (half + 0.8), y0 - 6]]), 0.1, "cloth", { lift: 0, sides: 6 }); });
-  k.cord(k.line([[0, y1 + 1.2], [0, y0 - 6.4]]), 0.1, "cloth", { lift: 0, sides: 6 });
-  const flat = (a, b, h) => { const n = 12, path = Array.from({ length: n + 1 }, (_, i) => { const u = i / n, x = lerp(a[0], b[0], u), y = lerp(a[1], b[1], u), q = place(k, x, y); return { p: add(q.p, q.n, 0.1 + h * sin(PI * u) ** 0.6), n: q.n }; }), T = unit(sub(path[n].p, path[0].p)); const w = 0.42; k.net([-1, -0.6, 0, 0.6, 1].map((v) => path.map((q) => { const s = unit(cross(q.n, T)); return add(add(q.p, s, v * w), q.n, 0.07 * (1 - v * v)); })), "cloth", { out: path.map((q) => q.n), uv: (i, j) => [i * 0.2, j * 0.6] }); };
+  k.both((s) => { for (const [d, r] of [[1.05, 0.09], [-1.15, 0.13]]) cordOn(k, spline([[s * (half + d), y1 + 2.4 + d * 1.2], [s * (half * 0.95 + d), y0 - 8]], 60), r, { lift: 0 }); });
+  cordOn(k, spline([[0, y1 + 2.6], [0, y0 - 9]], 60), 0.07, { lift: 0 });
+  const flat = (a, b, h) => { const n = 12, path = Array.from({ length: n + 1 }, (_, i) => { const u = i / n, x = lerp(a[0], b[0], u), y = lerp(a[1], b[1], u), q = place(k, x, y); return { p: add(q.p, q.n, 0.1 + h * sin(PI * u) ** 0.6), n: q.n }; }), T = unit(sub(path[n].p, path[0].p)); const w = 0.4; k.net([-1, -0.92, 0, 0.92, 1].map((v) => path.map((q) => { const s = unit(cross(q.n, T)); return add(add(q.p, s, v * w), q.n, abs(v) === 1 ? -0.05 : 0.02); })), "cloth", { out: path.map((q) => q.n), uv: (i, j) => [i * 0.2, j * 0.6] }); };
   for (let i = 0; i < rows; i++) for (const s of [1, -1]) { const q = k.front(...at(i, s)); if (q) k.button(q, 0.42, hole, { dome: 0.25, lift: 0.02 }); if (i < rows - 1) flat(at(i, s), at(i + 1, -s), s > 0 ? 0.42 : 0.24); }
   const c = k.front(0, y0 - 0.4); if (!c) return; tieBow(k, add(c.p, c.n, 0.45), c.n);
 }
 /** A bow of flat ribbon with long tails that hang free over the skirt. */
-function tieBow(k, c, n, { size = 4.1, tail = 9.5, width = 0.62 } = {}) {
-  const X = [1, 0, 0], U = [0, 1, 0], P = (x, y, z) => add(add(add(c, X, x), U, y), n, z);
+function tieBow(k, c, n, { size = 4.6, tail = 11, width = 0.52 } = {}) {
+  const P = (x, y, z) => [c[0] + x, c[1] + y, c[2] + z];
   for (const s of [1, -1]) {
-    const loop = [], m = 22; for (let i = 0; i <= m; i++) { const a = (i / m) * PI * 2, o = 0.5 - 0.5 * cos(a), x = s * size * o * (1 - 0.06 * o), y = -0.9 * o ** 1.6 + 0.75 * sin(a) * o ** 0.7, w = width * (0.55 + 0.45 * o); loop.push([-1, -0.5, 0, 0.5, 1].map((v) => P(x + v * w * 0.25 * s * sin(a), y + v * w * (0.35 + 0.3 * abs(cos(a))), 0.18 + 0.5 * sin(a) * -1 * (0.3 + o) + v * w * 0.45))); }
+    // a loop: out, round and back in front of itself, drooping a little
+    const loop = [], m = 26; for (let i = 0; i <= m; i++) { const u = i / m, a = u * PI * 2, o = sin(PI * u) ** 0.8, back = u < 0.5 ? 1 : -1, x = s * size * o, y = 0.55 * sin(PI * min(1, o * 0.9)) - 1.5 * o ** 2.2 + back * 0.42 * sin(a) ** 2, z = 0.12 - 0.62 * sin(a) * (0.35 + 0.65 * o), w = width * (0.62 + 0.38 * o); loop.push([-1, -0.5, 0, 0.5, 1].map((v) => P(x - s * v * w * 0.32, y + v * w, z + 0.08 * cos(v * 3)))); }
     k.net(loop, "cloth", { uv: (i, j) => [i * 0.4, j * 0.3] });
-    const tails = [], q = 14; for (let i = 0; i <= q; i++) { const v = i / q, x = s * (0.15 + 1.5 * v ** 0.8 + 0.35 * sin(v * 5)), y = -tail * (s > 0 ? 1 : 0.92) * v; tails.push([-1, 0, 1].map((e) => P(x + e * width * (0.6 + 0.4 * v), y - (i === q ? 0.55 * (e === s ? 1 : e ? -0.2 : 0.3) : 0), 0.2 + 0.4 * sin(v * 4) + 0.25 * v + e * 0.16 * sin(v * 7 + s)))); }
+    const tails = [], q = 18; let far = 0; for (let i = 0; i <= q; i++) { const v = i / q, x = s * (0.12 + 1.25 * v ** 0.75 + 0.3 * sin(v * 5.5)), y = -tail * (s > 0 ? 1 : 0.93) * v; far = max(far, clear(k, c[0] + x, c[1] + y, 0.3) - c[2]); tails.push([-1, -0.33, 0.33, 1].map((e) => P(x + e * width * (0.6 + 0.4 * v), y - (i === q ? 0.5 * (0.5 + 0.5 * e * s) : 0), max(0.1, far) + 0.14 * sin(v * 9 + s) * v + e * 0.14 * sin(v * 6 + s)))); }
     k.net(tails, "cloth", { out: n, uv: (i, j) => [j * 0.5, i * 0.7] });
   }
-  k.net(Array.from({ length: 9 }, (_, i) => { const a = (i / 8) * PI; return [-1, -0.5, 0, 0.5, 1].map((v) => P(v * 0.5 * (1 - 0.15 * sin(a)), cos(a) * 0.62, 0.05 + sin(a) * 0.72 * (1 - 0.25 * v * v))); }), "cloth", { out: n, uv: (i, j) => [j * 0.3, i * 0.3] });
+  k.net(Array.from({ length: 9 }, (_, i) => { const a = (i / 8) * PI; return [-1, -0.5, 0, 0.5, 1].map((v) => P(v * 0.5 * (1 - 0.15 * sin(a)), cos(a) * 0.62, sin(a) * 0.95 * (1 - 0.2 * v * v))); }), "cloth", { out: n, uv: (i, j) => [j * 0.3, i * 0.3] });
 }
 /** The blouse's knot: a wrapped knot, a small loop and two leaf-shaped tails. */
 function knot(k, x, y) {
@@ -337,18 +349,19 @@ function knot(k, x, y) {
 }
 
 // ---- drawing ----------------------------------------------------------------------------------------
-/** A seam of the cut: a fine groove, the light on its edge, and the small tucks the thread makes. */
-function cut(g, pts, { light = 0.3, dark = 0.5, pucker = 1 } = {}) {
+/** A seam of the cut: a fine groove with the light on its edge. */
+function cut(g, pts, { light = 0.34, dark = 0.55 } = {}) {
   const P = spline(pts, 90), off = (d) => P.map(([x, y]) => [x + d, y]);
-  for (const [w, a] of [[1.5, 0.035], [0.8, 0.05], [0.34, 0.1]]) draw.path(g, P, `rgba(20,12,8,${a})`, w);
-  draw.path(g, off(0.13), `rgba(255,255,255,${light})`, 0.09); draw.path(g, P, `rgba(16,10,8,${dark})`, 0.075);
-  if (pucker) { const r = dice(round(pts[0][0] * 90 + pts[0][1])); for (let i = 3; i < 88; i += 2) { const [x, y] = P[i], s = r() < 0.5 ? 1 : -1, l = 0.5 + 0.9 * r(), t = r() < 0.55; draw.path(g, [[x + s * 0.1, y], [x + s * l * 0.6, y + 0.16 * s], [x + s * l, y + 0.36 * (r() - 0.3)]], t ? `rgba(16,10,8,${0.05 + 0.05 * r()})` : `rgba(255,255,255,${light * 0.22})`, 0.13); } }
+  draw.path(g, off(0.13), `rgba(255,255,255,${light})`, 0.1); draw.path(g, P, `rgba(0,0,0,${dark * 0.3})`, 0.26); draw.path(g, P, `rgba(0,0,0,${dark})`, 0.085);
 }
-const shade = (g, x, y1, y0, w) => { const q = g.createLinearGradient(x - w, 0, x + w, 0); q.addColorStop(0, "rgba(40,10,14,0)"); q.addColorStop(0.5, "rgba(40,10,14,.16)"); q.addColorStop(1, "rgba(40,10,14,0)"); g.fillStyle = q; g.fillRect(x - w, y0, 2 * w, y1 - y0); };
+const shade = (g, x, y1, y0, w) => { const q = g.createLinearGradient(x - w, 0, x + w, 0); q.addColorStop(0, "rgba(0,0,0,0)"); q.addColorStop(0.5, "rgba(0,0,0,.3)"); q.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = q; g.fillRect(x - w, y0, 2 * w, y1 - y0); };
 /** Draws a motif so that it runs on over the edges of a repeat. */
 function tiles(g, w, h, fn) { for (const x of [-w, 0, w]) for (const y of [-h, 0, h]) { g.save(); g.translate(x, y); fn(); g.restore(); } }
-/** One fat rounded petal, narrow at the heart. */
-function petal(g, x, y, R, a, fill) { g.save(); g.translate(x, y); g.rotate(a); g.beginPath(); g.moveTo(R * 0.2, -R * 0.025); g.bezierCurveTo(R * 0.5, -R * 0.2, R * 0.66, -R * 0.33, R * 0.83, -R * 0.29); g.bezierCurveTo(R * 1.06, -R * 0.24, R * 1.06, R * 0.24, R * 0.83, R * 0.29); g.bezierCurveTo(R * 0.66, R * 0.33, R * 0.5, R * 0.2, R * 0.2, R * 0.025); g.closePath(); g.fillStyle = fill; g.fill(); g.restore(); }
+/** One long petal, narrow at the heart and round at its end, with a rim of the ground round it. */
+function petal(g, x, y, R, a, fill, ground) {
+  const half = (r) => R * (r > 0.745 ? Math.sqrt(max(0, 0.255 ** 2 - (r - 0.745) ** 2)) : 0.012 + 0.243 * sin(clamp((r - 0.2) / 0.545) * PI * 0.5) ** 1.25), P = Array.from({ length: 41 }, (_, i) => { const r = 0.2 + 0.8 * (1 - (1 - i / 40) ** 1.6); return [r, half(r)]; });
+  g.save(); g.translate(x, y); g.rotate(a); g.beginPath(); P.forEach(([r, h], i) => (i ? g.lineTo(r * R, h) : g.moveTo(r * R, h))); [...P].reverse().forEach(([r, h]) => g.lineTo(r * R, -h)); g.closePath(); if (ground) { g.strokeStyle = ground; g.lineWidth = R * 0.06; g.stroke(); } g.fillStyle = fill; g.fill(); g.restore();
+}
 /** Hibiscus flowers and palm leaves in cream, with the ground showing through as their veins. */
 function hibiscusPrint(g, w, h, base) {
   const CREAM = "#f2dfba", DEEP = "#e2bf8c", INK = base, at = (x, y) => [(x * 12) / 13, h - (((y % h) + h) % h)];
