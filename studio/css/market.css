@@ -117,7 +117,7 @@
   .mk-lead { padding-top:30px; gap:.8rem; padding-bottom:1rem; }
   .mk-seller { font-size:.93rem; width:100%; justify-content:space-between; }
   .mk-lead h1 { margin-bottom:10px; }
-  #mk-search { padding:1rem .9rem .73rem; }
+  #mk-search { padding:1rem .9rem .73rem; background-position:52% 47%; } /* (the red cloth stays clear of the links) */
   .mk-field { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
   .mk-field #mk-query { grid-column:1/-1; width:100%; min-height:46px; }
   #mk-search button:not(.mk-examples button) { padding-inline:.3rem; min-height:44px; font-size:.9rem; margin:0; }
