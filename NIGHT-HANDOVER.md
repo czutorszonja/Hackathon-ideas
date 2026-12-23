@@ -43,4 +43,4 @@ Short: the boards, what is done, what is only fair, and one question: put the de
 
 ## Test result for `ready/decoration`
 - 9a643d4: 969 tests, 968 pass, 0 fail, 1 skipped (04:26).
-- dc8cf3f (the same plus the smooth edge): running since 04:27; the 260 garment tests pass.
+- dc8cf3f (the same plus the smooth edge, the version to publish): 969 tests, 968 pass, 0 fail, 1 skipped (04:36). Judges' check passes on it.
