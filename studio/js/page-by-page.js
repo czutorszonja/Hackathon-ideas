@@ -26,7 +26,7 @@ export function restAt(y, stops, dir) {
 
 export function pageByPage(home, { win = window } = {}) {
   const doc = win.document;
-  const full = win.matchMedia("(min-width: 1000px) and (min-height: 560px)");
+  const full = win.matchMedia("(min-width: 1000px) and (min-height: 600px)");
   const still = win.matchMedia("(prefers-reduced-motion: reduce)");
   let dir = 0, turned = 0, timer = 0;
   const stops = () => {
@@ -44,16 +44,17 @@ export function pageByPage(home, { win = window } = {}) {
   win.addEventListener("wheel", (e) => {
     if (e.ctrlKey || !e.deltaY) return; // a pinch
     dir = Math.sign(e.deltaY);
-    turned = e.timeStamp;
+    turned = win.performance.now();
   }, { passive: true });
   // Page Down and Space turn a page too; any other key, or a press, leaves the window where it is put
   win.addEventListener("keydown", (e) => {
     dir = { PageDown: 1, PageUp: -1, " ": e.shiftKey ? -1 : 1 }[e.key] || 0;
-    turned = e.timeStamp;
+    turned = win.performance.now();
   });
   win.addEventListener("pointerdown", () => { dir = 0; }, { passive: true });
-  win.addEventListener("scroll", (e) => {
+  win.addEventListener("scroll", () => {
     clearTimeout(timer);
-    if (dir && e.timeStamp - turned < 1500) timer = setTimeout(settle, 150);
+    // measured from when this page heard the wheel, not from when it turned: it may be busy starting up
+    if (dir && win.performance.now() - turned < 1500) timer = setTimeout(settle, 150);
   }, { passive: true });
 }

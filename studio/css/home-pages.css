@@ -1,8 +1,7 @@
 /* The homepage as full pages (23 Dec 2026). Below the opening, each section is one .spread: on a desktop
    window it fills everything under the header, edge to edge, on a surface of its own. --u is the unit the
    pages are drawn in, so type and pictures grow with the window: about 56 of them make a page's height.
-   Without the full-page rules (phones, tablets, short windows) every sheet has its natural height, and at
-   least one screen. */
+   On phones and tablets every page has its natural height, and at least one screen. */
 #home {
   --u: clamp(15px, 4.1vw, 19px);
   --page: calc(100svh - var(--bar));
@@ -48,7 +47,7 @@
 #home .makers-tags b { display: block; font: 600 1.75em/1 hand, cursive; margin-bottom: 0.15em; }
 #home .makers-tags span { display: block; font-size: 0.98em; line-height: 1.4; }
 #home .makers-tags .at-work b { color: #ffc46b; }
-#home .makers-now { order: 4; display: flex; align-items: center; flex-wrap: wrap; gap: 0 1em; background: #2e202a; color: #fff3da; padding: 0.5em 1.4em 1.4em !important; font-size: 0.95em; }
+#home .makers-now { order: 4; flex: 1; display: flex; align-items: center; align-content: start; flex-wrap: wrap; gap: 0 1em; background: #2e202a; color: #fff3da; padding: 0.5em 1.4em 1.4em !important; font-size: 0.95em; }
 #home .makers-now .toggle { display: inline-flex; align-items: center; gap: 0.5em; min-height: 44px; padding: 0; background: none; color: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 0.22em; }
 #home .makers-now .toggle i { width: 0.7em; height: 0.8em; border: solid; border-width: 0 0.22em; }
 #home .makers-now .toggle.stopped i { border-width: 0.4em 0 0.4em 0.7em; border-color: transparent currentColor; }
@@ -63,7 +62,7 @@
 #home .order-ask { padding: 2.4em 1.4em 0; }
 #home .spread-order h2 { color: #542128; margin-bottom: 0.5em; font-size: 3.1em; }
 #home .order-ask .order-note { margin-top: 0.9em; }
-#home .order-figure { width: 100%; height: auto; margin: 0.4em auto 0; filter: drop-shadow(0.3em 0.4em 0.35em #613c2340); }
+#home .order-figure { width: 82%; height: auto; margin: 0 auto; filter: drop-shadow(0.3em 0.4em 0.35em #613c2340); }
 #home .order-cloth { display: grid; }
 #home .cloth { display: block; margin: 0; width: 100%; height: auto; }
 #home .cloth-pearl { background: #dfdad1; }
@@ -86,6 +85,7 @@
 #home .slip-ok b::after { content: ""; position: absolute; inset: -0.35em -0.8em -0.4em; border: 0.14em solid var(--red); border-radius: 48% 52% 55% 45% / 58% 48% 52% 42%; transform: rotate(-4deg); }
 #home .order-swatches { display: flex; gap: 1.1em; }
 #home .order-swatches li { flex: 1; min-width: 0; font-size: 0.95em; line-height: 1.3; }
+#home .order-shop > .order-say { margin-top: 0.3em; }
 #home .order-swatches i { display: block; height: 4.6em; margin-bottom: 0.5em; background: var(--cloth); --z: 0.42em; clip-path: polygon(0 0, 8% 6%, 16% 0, 24% 6%, 32% 0, 40% 6%, 48% 0, 56% 6%, 64% 0, 72% 6%, 80% 0, 88% 6%, 96% 0, 100% 6%, 97% 14%, 100% 24%, 97% 34%, 100% 44%, 97% 54%, 100% 64%, 97% 74%, 100% 84%, 97% 94%, 100% 100%, 92% 94%, 84% 100%, 76% 94%, 68% 100%, 60% 94%, 52% 100%, 44% 94%, 36% 100%, 28% 94%, 20% 100%, 12% 94%, 4% 100%, 0 94%, 3% 84%, 0 74%, 3% 64%, 0 54%, 3% 44%, 0 34%, 3% 24%, 0 14%); }
 #home .sw-pearl { --cloth: #d9d3c8; } #home .sw-ink { --cloth: #211e23; } #home .sw-camel { --cloth: #b07f4b; }
 #home .order-foot { padding: 0 1.4em 2em; }
@@ -98,7 +98,7 @@
 #home .spread-wall { background: #b5aea3; color: #221814; --focus: #5b1523; }
 #home .wall-words { padding: 2.4em 1.4em 0; }
 #home .spread-wall h2 { font-size: 3.3em; }
-#home .wall-go { padding: 0 1.4em 1.6em !important; }
+#home .wall-go { padding: 1.3em 1.4em 1.6em !important; }
 #home .wall-line { padding: 1.1em 1.4em 1.5em !important; max-width: 34em; }
 #home .wall-shots { display: grid; grid-template-columns: repeat(3, 1fr); }
 #home .wall-shots a { position: relative; display: block; aspect-ratio: 1; container-type: size; overflow: hidden; }
@@ -111,40 +111,44 @@
 #home .wall-basics h3 { font: 400 1.7em/1.1 pattern, Georgia, serif; letter-spacing: -0.02em; }
 #home .wall-basics h3 a { display: inline-flex; align-items: center; gap: 0.5em; min-height: 44px; text-decoration: none; }
 #home .wall-basics h3 a:hover { text-decoration: underline; }
-#home .basics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.9em 0.6em; margin-top: 0.6em !important; }
+#home .basics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: end; gap: 0.9em 0.6em; margin-top: 0.6em !important; }
 #home .basics img { width: 130%; height: auto; margin: -8% -15% -6%; filter: drop-shadow(0.1em 0.16em 0.14em #5935185c); }
-#home .basics span { display: block; font: 600 1.2em/1.05 hand, cursive; text-align: center; white-space: nowrap; color: var(--red); }
+#home .basics span { display: block; margin-inline: -1em; font: 600 1.2em/1.05 hand, cursive; text-align: center; white-space: nowrap; color: var(--red); }
 
 /* ---- How it works: five pictures from edge to edge ---- */
 #home .spread-how { --focus: #ffd9a0; background: #211815; color: #fbead0; }
 #home .how-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 1.5em; padding: 2.4em 1.4em 1.4em; }
 #home .spread-how h2 { font-size: 3.3em; }
+#home .how-strip li { display: grid; grid-template: 1fr auto auto 1fr / 50% 1fr; }
+#home .how-strip li > :is(picture, div) { grid-row: 1 / -1; }
 #home .how-strip picture, #home .how-strip img { display: block; width: 100%; }
 #home .how-strip img { height: auto; aspect-ratio: 4 / 5; object-fit: cover; }
 #home .how-strip .pair div { display: grid; grid-template-columns: 1fr 1fr; }
-#home .how-strip h3 { font: 400 1.75em/1.1 pattern, Georgia, serif; letter-spacing: -0.02em; padding: 0.65em 0.8em 0.25em; }
-#home .how-strip p { padding: 0 1.4em 2em; max-width: 26em; }
+#home .how-strip .pair img { aspect-ratio: 2 / 5; }
+#home .how-strip h3 { grid-row: 2; font: 400 1.6em/1.05 pattern, Georgia, serif; letter-spacing: -0.02em; padding: 0 0.7em 0.35em; }
+#home .how-strip p { grid-row: 3; padding: 0 1.1em; }
 
 /* ---- the basics on How it works ---- */
 .how-pieces { padding-block: var(--space-6) var(--space-7); scroll-margin-top: calc(var(--head-h) + 8px); }
 .how-pieces h2 { margin: 0 0 var(--space-2); font: 400 clamp(2rem, 3.4vw, 3.6rem)/1.05 pattern, Georgia, serif; letter-spacing: -0.035em; color: #542128; }
 .how-pieces .how-lede { margin-bottom: var(--space-5); }
 
+@media (max-width: 699px) { #home .wall-shots li:nth-child(n + 13) { display: none; } }
 @media (min-width: 700px) and (max-width: 999px) {
   #home .wall-shots { grid-template-columns: repeat(4, 1fr); }
   #home .basics { grid-template-columns: repeat(6, 1fr); }
   #home .order-links .btn { width: auto; margin: 0; }
-  #home .order-figure { width: 60%; }
-  #home .how-strip { display: grid; grid-template-columns: 1fr 1fr; }
-  #home .how-strip .pair { grid-column: span 2; }
+  #home .order-figure { width: 56%; }
+  #home .how-strip li { grid-template-columns: 38% 1fr; }
+  #home .how-strip h3 { font-size: 2em; }
 }
 
-/* ==== full pages: a desktop window tall enough to hold one ==== */
-@media (min-width: 1000px) and (min-height: 560px) {
-  #home { --u: clamp(10px, min(1vw, 1.6svh), 34px); }
+/* ==== full pages: a desktop window. One under 600 px tall gets pages a little taller than itself. ==== */
+@media (min-width: 1000px) {
+  #home { --u: clamp(9.6px, min(1vw, 1.6svh), 34px); --page: max(100svh - var(--bar), 56 * var(--u)); }
   :root[data-current-view="home"] { scroll-padding-top: var(--bar); }
   #home .spread { height: var(--page); min-height: 0; } /* js/page-by-page.js settles the window on one at a time */
-  #home .paper-hero { height: 100svh; min-height: 0; max-width: none; }
+  #home .paper-hero { height: 100svh; min-height: 62.5em; max-width: none; }
   #home .spread .btn, #home .spread .ticket { font-size: 1.3em; min-height: 44px; }
 
   #home .spread-story { grid-template-columns: 58fr 42fr; }
@@ -216,8 +220,9 @@
   #home .spread-how h2 { font-size: 6em; }
   #home .spread-go { font-size: 1.4em; }
   #home .how-strip { display: grid; grid-template-columns: 1.25fr 1.4fr 1fr 1.4fr 1fr; min-height: 0; }
-  #home .how-strip li { display: grid; grid-template-rows: minmax(0, 1fr) auto 7.6em; min-height: 0; }
-  #home .how-strip img { height: 100%; aspect-ratio: auto; }
+  #home .how-strip li { grid-template: minmax(0, 1fr) auto 7.6em / 100%; min-height: 0; }
+  #home .how-strip li > * { grid-row: auto !important; }
+  #home .how-strip img, #home .how-strip .pair img { height: 100%; aspect-ratio: auto; }
   #home .how-strip picture { min-height: 0; height: 100%; }
   #home .how-strip .pair div { grid-template-columns: 1fr; grid-template-rows: repeat(2, minmax(0, 1fr)); min-height: 0; }
   #home .how-strip h3 { font-size: 1.9em; padding: 0.75em 0.9em 0.25em; white-space: nowrap; }

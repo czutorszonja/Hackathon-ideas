@@ -294,7 +294,7 @@ function setupMakers() {
   const ctx = pane.getContext("2d");
   if (!ctx) return;
   const page = pane.closest("section"),
-    fullPage = matchMedia("(min-width: 1000px) and (min-height: 560px)"),
+    fullPage = matchMedia("(min-width: 1000px)"),
     around = document.createElement("canvas");
   // On a full page the picture is the page: one grid pixel is a whole number of screen pixels, and
   // the workshop's surroundings grow to the edges. On a phone the picture follows whoever is at work.

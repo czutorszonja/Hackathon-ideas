@@ -411,7 +411,7 @@
 
 /* How it works: on a wide window its five steps stand in one row under the heading. */
 @media (min-width: 1280px) {
-  .view-how .how, :root[data-current-view="how"] .footer-inner { width: min(1760px, 100% - 64px, 190svh); max-width: none; }
+  .view-how :is(.how, .how-pieces), :root[data-current-view="how"] .footer-inner { width: min(1760px, 100% - 64px, 190svh); max-width: none; }
   .view-how .how { gap: clamp(14px, 3svh, 32px); padding-block: clamp(18px, 4svh, 56px); }
   .view-how .frames-how { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--space-4); }
   .view-how .frames-how .frame-h { font-size: var(--fs-body); }

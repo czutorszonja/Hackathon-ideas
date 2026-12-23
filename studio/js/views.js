@@ -178,7 +178,8 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
       if (viewChanged) window.scrollTo({ top: 0, behavior: "instant" });
       if (route.target) {
         const t = document.getElementById(route.target);
-        if (t) requestAnimationFrame(() => { if (window.UX) window.UX.reveal(t, { block: "start" }); else t.scrollIntoView({ block: "start" }); });
+        // (a section whose first line only just shows at the foot of the new view still comes to the top)
+        if (t) requestAnimationFrame(() => { if (window.UX) window.UX.reveal(t, { block: "start", scroll: view === "create" }); if (!window.UX || view !== "create") t.scrollIntoView({ block: "start" }); });
       } else if (panel && panelChanged) {
         // panels.js moves focus to the panel's heading (and back to the opener when it closes)
       } else if (viewChanged) {

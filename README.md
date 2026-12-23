@@ -21,8 +21,9 @@ works without one.
 
 Two open agentic websites, built for the
 [Open Agentic Web Challenge](https://cognizant-agenticweb.devpost.com/). SZUGAR Studio measures
-you, finds your fit band or drafts made-to-measure patterns, and builds an outfit from a 12-piece
-reversible capsule whose sleeves, lengths and legs zip on; its assistant works with a second
+you, finds your fit band or drafts made-to-measure patterns, and builds an outfit from reversible
+pieces whose sleeves, lengths and legs zip on: the Studio's own basics, 59 designs in a marketplace of
+31 makers, or something the assistant designs for you. The assistant works with a second
 agentic site, The Remnant Room, which supplies deadstock crepe cut to the Studio's patterns,
 through consent-gated calls and the shop's own basket window.
 
@@ -30,10 +31,12 @@ through consent-gated calls and the shop's own basket window.
 pieces, each two full layers in two colours. The pieces join because they follow the **SZUGAR
 Fit Standard** (`standard/szugar-fit-standard.js`): fit bands A–F (or made to measure), adjusters
 that take a piece in by up to 10 cm, and fixed join circumferences per band. The standard is
-public, so any maker can cut to it; the demo shows one maker (the Studio) and one supplier.
+public, so any maker can cut to it; the demo shows the Studio, a marketplace of fictional makers and
+one supplier.
 
-**The capsule: 12 pieces. 47 garments.** The demo shows the idea with twelve reversible
-everyday pieces in matte wool crepe (Ink, Pearl, Camel, and Oxblood inside the waistcoat):
+**The basics.** Every outfit can start from twelve reversible everyday pieces in matte wool crepe
+(Ink, Pearl, Camel, and Oxblood inside the waistcoat). Between them they make 47 garments, before
+any marketplace design or one of your own is added:
 
 | Tops | Sleeves (zip onto the crew top's cap) | Skirt | Trousers |
 | --- | --- | --- | --- |
@@ -49,7 +52,7 @@ the assistant ("make the bell sleeves in rust viscose").
 
 | Folder | Site | Network | Local URL |
 | --- | --- | --- | --- |
-| `studio/` | **SZUGAR Studio**: the capsule (Home, the makers' Marketplace, How it works, and a collection of six looks and all 47 garments); try the sample on the 3D figure, zip pieces on and off, reverse them, pull them apart, save looks; an assistant that changes the outfit and designs original garments from photos, words or both; measure (tape or 3D scan), fit band or made to measure, the sleeves, lengths and legs, any piece in any fabric the shop stocks, print-at-home patterns, both cloths' metres and leftovers | `szugar_studio` | http://127.0.0.1:8080/ |
+| `studio/` | **SZUGAR Studio**: Home, the makers' Marketplace, How it works with the twelve basics, and a collection of six looks and all 47 garments the basics make; try the sample on the 3D figure, zip pieces on and off, reverse them, pull them apart, save looks; an assistant that changes the outfit and designs original garments from photos, words or both; measure (tape or 3D scan), fit band or made to measure, the sleeves, lengths and legs, any piece in any fabric the shop stocks, print-at-home patterns, both cloths' metres and leftovers | `szugar_studio` | http://127.0.0.1:8080/ |
 | `fabric-shop/` | **The Remnant Room** (demo): deadstock fabric; the capsule's wool crepe and an Oxblood remnant, each saying what it cuts, and the other fabrics a piece can be made in; reversible pairs | `remnant_room` | http://localhost:8081/ |
 
 The studio's assistant asks the supplier for deadstock cloth for both faces, only after the
@@ -152,10 +155,11 @@ chosen look gets a Lookbook: front, back, side, the detail that explains it, and
   `studio/js/config.js` `PRESETS`): Tee + mini, Long-sleeve midi dress, Waistcoat + pencil skirt
   (the one Oxblood face), Elbow-sleeve top + slim trousers, Waistcoat wide-leg jumpsuit and
   Bell-sleeve top + bermudas. Together they use all twelve pieces.
-- **Home and collection.** The homepage opens on "12 pieces. 47 garments." with the capsule on the
-  figure, then the makers, **What the agents do** (you ask, a second agent cuts, another site
-  answers with your OK, nothing happens behind your back, nothing goes to waste), the twelve
-  pieces and How it works in five frames.
+- **Home and collection.** The homepage opens on "Clothes you can take apart." with a paper doll to
+  dress, then one full page each for the story, the makers at work, **What the agents do** (one real
+  order from request to leftovers), the marketplace and the basics, and How it works. The order's
+  layout, metres and prices, and the marketplace's numbers, are written by
+  `scripts/build-collection.mjs` from the site's own code.
   `studio/collection/` lists the six looks and the 47 garments, with a static page per look
   (front, back, three-quarter, the pieces apart, what else the pieces make; no agent runtime,
   readable without JavaScript). Every picture is a small still of the studio's own 3D stage. To
