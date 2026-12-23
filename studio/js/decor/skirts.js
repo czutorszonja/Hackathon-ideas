@@ -126,7 +126,7 @@ function rim(k) {
 /** The hip: how far out the cloth is at its widest, by angle, and at what height; below it a full skirt hangs straight or wider. */
 function hipOf(kit) {
   return once(kit.topAt || kit, "hip", () => {
-    const { P } = kit.surface, C = 128, R = new Array(C).fill(0), Y = new Array(C).fill(90), from = 103; for (let i = 0; i < P.length; i += 3) { if (P[i + 1] > from) continue; const j = ((round((atan2(P[i], P[i + 2] + 0.8) / TAU) * C) % C) + C) % C, r = hypot(P[i], P[i + 2] + 0.8); if (r > R[j]) { R[j] = r; Y[j] = P[i + 1]; } }
+    const { P } = kit.surface, C = 128, R = new Array(C).fill(0), Y = new Array(C).fill(90), from = 82; for (let i = 0; i < P.length; i += 3) { if (P[i + 1] > from) continue; const j = ((round((atan2(P[i], P[i + 2] + 0.8) / TAU) * C) % C) + C) % C, r = hypot(P[i], P[i + 2] + 0.8); if (r > R[j]) { R[j] = r; Y[j] = P[i + 1]; } }
     for (let i = 0; i < C; i++) if (!R[i]) { R[i] = wrap(R, i - 1); Y[i] = wrap(Y, i - 1); } return { r: looped(blur(R, 3)), y: looped(blur(Y, 5)) };
   });
 }
@@ -153,7 +153,7 @@ function fall({ from = 107, to = 46, add = 10, pow = 1.2, folds = 14, depth = 2.
     once(kit, "lit", () => { const S = kit.mod.mesh.aoShade; if (S) S.fill(1); return true; }); // (the shade of the cut's own folds goes: these are new ones)
 
     if (kit.part === "skirt-length") unhemmed(kit);
-    const over = kit.over || 0, x = p[0], z = p[2] + 0.8, was = hypot(x, z) - over || 1, a = atan2(x, z), Y = p[1] - 6 * tuck(p, kit), start = min(from, rim(kit)(a) - 0.4), drop = start - Y; kit.over = 0; if (drop <= 0) return p;
+    const over = kit.over || 0, x = p[0], z = p[2] + 0.8, was = hypot(x, z) - over || 1, a = atan2(x, z), Y = p[1] - 6 * tuck(p, kit), begin = min(from, rim(kit)(a) - 0.4), start = lerp(begin, from, ease((begin - Y) / 20)), drop = start - Y; kit.over = 0; if (drop <= 0) return p;
     const hip = hipOf(kit), t = drop / (start - to), r = lerp(was, hip.r(a) + 0.02 * (was - hip.r(a)), ease((max(start - 1, hip.y(a) + 4) - Y) / max(5, start - 2.5 - hip.y(a))));
     const behind = 1 + (back - 1) * (0.5 - 0.5 * cos(a)), late = rise * clamp(0.5 + 0.32 * sin(4 * a + 1.1) + 0.24 * sin(7 * a + 2)), q = max(0, drop - late) / (start - to - late);
     const phase = folds * a + turn + 0.75 * sin(2 * a + 0.4) + 0.55 * sin(3 * a + 1.9) + 0.3 * sin(5 * a + 4), u = 0.5 + 0.5 * cos(phase), wave = 2 * u ** 0.86 - 1, deep = 0.74 + 0.3 * sin(3 * a + 0.8) + 0.22 * sin(5 * a + 2.6);
@@ -206,14 +206,12 @@ function closed({ at = 45, lap = 3, reach = 46, over = 0.35, level = false } = {
 
 /** A piece of the same cloth behind the top of a closed slit. */
 function backed(k, { at = 45, wide = 9, down = 9 } = {}) {
-  if (k.part !== "skirt-length") return; const { positions: P, normals: N } = k.mod.mesh, far = (i) => hypot(P[i], P[i + 2] + 0.8), into = []; let tip = 0;
-  for (let i = 0; i < P.length; i += 3) if (N[i] * P[i] + N[i + 2] * (P[i + 2] + 0.8) < 0 && abs(atan2(P[i], P[i + 2] + 0.8) / RAD - at) < 10) { into.push(i); tip = max(tip, P[i + 1]); }
-  if (!tip) return; for (const i of into) { const q = 1 - (0.9 * ease((P[i + 1] - tip + 3) / 1.5)) / far(i); P[i] *= q; P[i + 2] = (P[i + 2] + 0.8) * q - 0.8; }
-  // (round the slit's top every bit of cloth takes the way the cloth beside it faces)
-  const by = []; for (let i = 0; i < P.length; i += 3) if (P[i + 1] < tip + 2.5 && P[i + 1] > tip - 7) { const f = far(i), a = abs(atan2(P[i], P[i + 2] + 0.8) / RAD - at); if (a < 14 && (N[i] * P[i] + N[i + 2] * (P[i + 2] + 0.8)) / f > 0.75) by.push(i); }
-  for (const i of into) { if (P[i + 1] < tip - 5) continue; const n = [0, 0, 0]; for (const j of by) { const w = 1 / (0.05 + (P[i] - P[j]) ** 2 + (P[i + 1] - P[j + 1]) ** 2 + (P[i + 2] - P[j + 2]) ** 2) ** 2; n[0] += w * N[j]; n[1] += w * N[j + 1]; n[2] += w * N[j + 2]; } if (by.length) N.set(vec.unit(n), i); }
-  tidy(k); const rows = [], outs = [];
-  for (let i = 0; i <= 9; i++) { const y = tip + 1.5 - ((down + 1.5) * i) / 9, hit = Array.from({ length: 11 }, (_, j) => k.around(at + wide * (j / 5 - 1), y)); if (!hit[0] || !hit[10]) continue; rows.push(hit.map((q, j) => (q ? vec.add(q.p, q.n, -0.4) : vec.mix(rows.length ? rows[rows.length - 1][j] : hit[0].p, vec.mix(hit[0].p, hit[10].p, j / 10), 0.5)))); outs.push(hit.map((q) => (q || hit[0]).n)); }
+  if (k.part !== "skirt-length") return; const { positions: P, normals: N, indices: I } = k.mod.mesh, out = (v) => { const i = 3 * v, x = P[i], z = P[i + 2] + 0.8; return abs(atan2(x, z) / RAD - at) > 10 ? 2 : (N[i] * x + N[i + 2] * z) / hypot(x, z); };
+  const inner = Uint8Array.from({ length: P.length / 3 }, (_, v) => (out(v) < 0 ? 1 : 0)); let tip = 0; for (const v of I) if (inner[v]) tip = max(tip, P[3 * v + 1]); if (!tip) return;
+  // (round the slit's top the facing's bits go: the piece behind shows there instead)
+  for (let t = 0; t < I.length; t += 3) if (P[3 * I[t] + 1] > tip - 5 && [0, 1, 2].some((e) => out(I[t + e]) < 0.2)) I[t + 1] = I[t + 2] = I[t];
+  const rows = [], outs = [];
+  for (let i = 0; i <= 9; i++) { const y = tip + 1.5 - ((down + 1.5) * i) / 9, hit = Array.from({ length: 11 }, (_, j) => k.around(at + wide * (j / 5 - 1), y)); if (!hit[0] || !hit[10]) continue; rows.push(hit.map((q, j) => (q ? vec.add(q.p, q.n, -0.22) : vec.mix(rows.length ? rows[rows.length - 1][j] : hit[0].p, vec.mix(hit[0].p, hit[10].p, j / 10), 0.5)))); outs.push(hit.map((q) => (q || hit[0]).n)); }
   if (rows.length > 2) k.net(rows, "cloth", { out: outs, uv: (i, j) => [rows[i][j][0], rows[i][j][1]] });
 }
 /** Soft creases where a close skirt pulls: each [angle, height, angle, height, cm] a rounded ridge between two points. */
@@ -236,7 +234,7 @@ function pleats({ count = 16, style = "knife", add = 8, depth = 1, lap = 0.3, fa
     const M = kit.mod.mesh; if (M.faceSwap) M.faceSwap.fill(0);
     const { P } = kit.surface, C = 128, rows = new Map(); for (let i = 0; i < P.length; i += 3) { const y = round(P[i + 1] * 20) / 20; if (!rows.has(y)) rows.set(y, new Array(C).fill(99)); const j = ((round((atan2(P[i], P[i + 2]) / TAU) * C) % C) + C) % C, R = rows.get(y); R[j] = min(R[j], hypot(P[i], P[i + 2])); }
     // (from the top down the cloth never comes in again: it hangs from the hip)
-    const ys = [...rows.keys()].sort((a, b) => b - a), W = 5; let hip = null; const soft = ys.map((y) => { const v = rows.get(y), s = blur(v.map((_, i) => { let m = 99; for (let d = -W; d <= W; d++) m = min(m, wrap(v, i + d)); return m; }), W); return (hip = hip && y < 101 ? s.map((r, i) => max(r, hip[i])) : s); });
+    const ys = [...rows.keys()].filter((y) => rows.get(y).filter((v) => v < 99).length > C * 0.3).sort((a, b) => b - a), W = 5; let hip = null; const soft = ys.map((y) => { const v = rows.get(y), s = blur(v.map((_, i) => { let m = 99; for (let d = -W; d <= W; d++) m = min(m, wrap(v, i + d)); return m; }), W); return (hip = hip && y < 101 ? s.map((r, i) => max(r, hip[i])) : s); });
     const at = soft.map(looped); return (a, y) => { let i = ys.findIndex((v) => v < y); if (i < 0) i = ys.length - 1; i = max(1, i); return lerp(at[i - 1](a), at[i](a), clamp((ys[i - 1] - y) / (ys[i - 1] - ys[i]))); };
   });
   // one pleat: [part of the cloth, where it lies (in pleat widths), how high]; the corners fall between two threads of the mesh
