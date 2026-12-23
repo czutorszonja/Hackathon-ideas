@@ -3369,7 +3369,7 @@ const SW_JOIN_MIN_CM = 0.5; const SW_JOIN_MAX_CM = 0.62;
 const SW_JOIN_SLEEVED_MIN_CM = 0.7; const SW_JOIN_SLEEVED_MAX_CM = 1.25;
 const SW_TURN_CM = 7.5; // the rings turn from the root's plane to the arm's over these cm from the root
 const HOLE_CREASE_CM = 0.7; // a bare armhole's edge keeps this far on the trunk's side of the arm's crease
-const SW_CREASE_UNDER_CM = 1.0; // ... and further above the armpit, where a real chest meets the arm in a deeper crease (a pinhole showed there)
+const SW_CREASE_UNDER_CM = 1.0; // ... and, with the arm hanging, further above the armpit, where a real chest meets the arm in a deeper crease (a pinhole showed there)
 const SW_ARMHOLE_UNDER_CM = 0.2; // down the armhole the bodice runs this far past the arm/trunk crease, under the cap
 const SW_CAP_LAP_CM = 0.55; // the cap runs this far onto the bodice's side of the seam, over the bodice
 const SW_HEM_CLEAN_CM = 3.5; // (SHA) over its last cm before the zip the cap closes onto a clean ring round the arm
@@ -4548,7 +4548,7 @@ function buildBodice(draft, fit, ctx) {
     if (SWC) {
       // (down the armhole the bodice runs on SW_ARMHOLE_UNDER_CM past the crease, under the cap: a
       // cap ray that reaches no surface there leaves no slot of skin between the two)
-      if (!bareHole) f = Math.max(f, swSeamSide(fit, SWF, tSeam, [x, y, z], tJ, SW_ARMHOLE_UNDER_CM + SW_CREASE_UNDER_CM * smooth01((y - fit.armpitY) / 3)));
+      if (!bareHole) f = Math.max(f, swSeamSide(fit, SWF, tSeam, [x, y, z], tJ, SW_ARMHOLE_UNDER_CM + (fit.armPath.d1[1] < -0.95 ? SW_CREASE_UNDER_CM : 0) * smooth01((y - fit.armpitY - 3) / 3)));
       const gh0 = gapHalfAt(y);
       if (gh0 > 0.02) f = Math.max(f, gh0 - sideArc(x, y, z));
       return f;
