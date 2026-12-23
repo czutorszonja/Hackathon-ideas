@@ -1062,7 +1062,7 @@ export class PageView {
     const out = {};
     for (const m of this.page.modules) {
       const cap = pieceByUid(m.pieceId || m.uid);
-      const name = (cap && cap.name) || m.name || "";
+      const name = m.name || (cap && cap.name) || ""; // (the name the list beside it uses)
       const colour = cap ? WORDS[faceColour(cap.uid, m.faceOut || "side1")] || "" : "";
       if (name) out[m.uid] = APART.tag(name, colour);
     }
