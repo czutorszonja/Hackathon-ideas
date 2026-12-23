@@ -2,12 +2,13 @@
 // makes its print, its artwork and its trims (decor-kit.js). Used only by preview3d.js.
 import { Kit, printCanvas, artCanvas, laceCanvas, vec } from "./decor-kit.js";
 import { tops } from "./decor/tops.js";
+import { tops2 } from "./decor/tops2.js";
 import { sleeves } from "./decor/sleeves.js";
 import { skirts } from "./decor/skirts.js";
 import { trousers } from "./decor/trousers.js";
 import { pieces } from "./collective-data.js";
 
-const RECIPES = { ...tops, ...sleeves, ...skirts, ...trousers };
+const RECIPES = { ...tops, ...tops2, ...sleeves, ...skirts, ...trousers };
 export const decorated = Object.freeze(Object.keys(RECIPES));
 
 /** The recipe for a piece on the stage (its uid is "mk-<design>-<part>"), or null. */
