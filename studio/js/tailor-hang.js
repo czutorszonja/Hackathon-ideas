@@ -47,10 +47,10 @@ const WIDE_ASPECT = 0.85;  // a pressed wide leg hangs a little deeper (crease t
 const SHORT_ASPECT = 0.88; // ... the bermudas rounder (CFA 0.74 -> 0.88: a deep box in side view)
 const OUT_IN_CM = 2.0;     // the outer hem at least this inside the hip: the leg falls from the thigh (CFA 1.4 -> 2.0)
 const WIDE_OUT_IN_CM = 0.42; // (FU1A) the wide legs' outer hem: straight down from the hip, this far inside the body's hip line
-const SLIM_ROUND = 0.85;    // (FU1A) slim legs: the hem section's width over its depth (a pressed tube, crease to crease a little deeper than wide; it was a flat, wide tube)
 const SHORT_HEM_EASE = 13; // (CFA) the bermudas' hem at most the knee's girth + this (the draft's stood far off the knee; the judge's +9 read as a slim short)
 const HIP_ROUND = 0.3;     // (CFA) the shorts' hip section: this far toward an ellipse (no square hip corners)
-const SLIM_TAPER_FROM = 6; // (CFA) slim legs: trued to the drafted rings (the pressed taper) from this far above the knee down
+const SLIM_CLEAR_CM = 0.75; // slim legs: the cloth's line this far off the thigh, knee and calf
+const SLIM_EASE_CM = 3.5; // ... its turns eased over this much
 // legs cut fuller at the hem than at the zip (the floor-length wide legs, a flare): what the hem adds to a
 // straight fall from the hip goes a little outwards and to the front and back, the rest into soft folds
 const FULL_LEG = 1.03;       // a leg this much fuller somewhere than at its join falls this way
@@ -696,8 +696,38 @@ function tailorTrousers(built, fit, h, yFrom = Infinity) {
     const b = Math.sqrt(Math.max(1, d - ((xOut - xIn) / 2) ** 2));
     Object.assign(ext1, { xIn, xOut, zF: zH + b, zB: zH - b });
   }
-  // straight lines from the crotch to the hem that still clear the leg everywhere
   const span = Math.max(1, yCG - yHem);
+  // slim legs: each side is the cloth pulled straight from the fork to the hem over whatever stands out
+  // on the way (the thigh in front, the calf behind): no step in at the knee, no dent behind it. The
+  // turns are eased over a few centimetres (SLIM_EASE_CM)
+  const slim = !!tl && !parted && !full;
+  const slimLine = slim ? (() => {
+    const N = Math.max(8, Math.round(span)); const out = {};
+    const req = {
+      xOut: (k, c) => k.cx + k.a + c, zF: (k, c) => k.cz + k.b + c, zB: (k, c) => -(k.cz - k.b - c), xIn: (k, c) => -Math.max(WALL_X, k.cx - k.a - c),
+    };
+    for (const key of Object.keys(req)) {
+      const g = key === 'zB' || key === 'xIn' ? -1 : 1;
+      const pts = [];
+      for (let i = 0; i <= N; i++) {
+        const t = i / N; const y = yCG - t * span; const k = fit.legAt(y);
+        const q = i === 0 ? g * ext0[key] : t < 0.12 ? -Infinity : Math.max(req[key](k, SLIM_CLEAR_CM), i === N ? g * ext1[key] : -Infinity);
+        if (Number.isFinite(q)) pts.push([i, q]);
+      }
+      const hull = []; // (the upper hull: the taut line over the points)
+      for (const p of pts) { while (hull.length > 1) { const [a, b] = [hull[hull.length - 2], hull[hull.length - 1]]; if ((b[1] - a[1]) * (p[0] - a[0]) <= (p[1] - a[1]) * (b[0] - a[0])) hull.pop(); else break; } hull.push(p); }
+      const line = []; for (let i = 0, h2 = 0; i <= N; i++) { while (h2 < hull.length - 2 && hull[h2 + 1][0] < i) h2++; const [a, b] = [hull[h2], hull[h2 + 1]]; line.push(lerp(a[1], b[1], (i - a[0]) / Math.max(1e-6, b[0] - a[0]))); }
+      const S = (SLIM_EASE_CM * N) / span;
+      out[key] = (t) => {
+        const u = clamp(t, 0, 1) * N; let ws = 0; let v = 0;
+        // (mirrored about both ends, so the fork's and the hem's own sizes stay)
+        for (let i = Math.floor(u - 3 * S); i <= Math.ceil(u + 3 * S); i++) { const w = Math.exp(-((i - u) ** 2) / (2 * S * S)); const q = i < 0 ? 2 * line[0] - line[Math.min(N, -i)] : i > N ? 2 * line[N] - line[Math.max(0, 2 * N - i)] : line[i]; v += w * q; ws += w; }
+        return (g * v) / ws;
+      };
+    }
+    return out;
+  })() : null;
+  // straight lines from the crotch to the hem that still clear the leg everywhere
   for (let y = yCG - 2; y >= yHem; y -= 1) {
     const t = (yCG - y) / span; if (t < 0.12) continue;
     const k = fit.legAt(y); const c = lerp(THIGH_EASE, HEM_EASE, smooth01((fit.crotchY - 8 - y) / 20));
@@ -706,7 +736,8 @@ function tailorTrousers(built, fit, h, yFrom = Infinity) {
       ext1[key] = outward ? Math.max(ext1[key], v) : Math.min(ext1[key], v);
     };
     need('xOut', k.cx + k.a + c, true); need('zF', k.cz + k.b + c, true); need('zB', k.cz - k.b - c, false);
-    if (k.cx - k.a - c > WALL_X + 0.2) need('xIn', k.cx - k.a - c, false);
+    // (thighs that nearly meet: the leg opening goes in to the centre line, it is never cut inside the thigh)
+    need('xIn', Math.max(WALL_X + 0.2, k.cx - k.a - c), false);
   }
   // a leg section: a pressed tube (squarer at the top, a rounded panel front and back and a crisp
   // turn into the inseam; rounder toward the hem) inside the crotch section scaled to the same
@@ -732,9 +763,12 @@ function tailorTrousers(built, fit, h, yFrom = Infinity) {
   const breakAt = (y) => (BREAK ? BREAK_CM * Math.exp(-(((y - (yHem + 2.4)) / 1.7) ** 2)) : 0);
   const legAtY = (y) => {
     const t = clamp((yCG - y) / span, 0, 1);
-    const e = { xIn: lerp(ext0.xIn, ext1.xIn, t), xOut: lerp(ext0.xOut, ext1.xOut, t), zB: lerp(ext0.zB, ext1.zB, t), zF: lerp(ext0.zF, ext1.zF, t) };
+    const e = slimLine ? { xIn: slimLine.xIn(t), xOut: slimLine.xOut(t), zB: slimLine.zB(t), zF: slimLine.zF(t) }
+      : { xIn: lerp(ext0.xIn, ext1.xIn, t), xOut: lerp(ext0.xOut, ext1.xOut, t), zB: lerp(ext0.zB, ext1.zB, t), zF: lerp(ext0.zF, ext1.zF, t) };
     const p = partAt(y);
-    const tube = tubeProfile(e.xIn, e.xOut, e.zB, e.zF, lerp(6, 2.3, smooth01(t * 1.4)));
+    // (a short leg keeps its flat front panel to the hem: rounding off within a hand's length it cast a
+    // fold like a smile from the fork)
+    const tube = tubeProfile(e.xIn, e.xOut, e.zB, e.zF, lerp(6, lerp(3.6, 2.3, smooth01((span - 14) / 40)), smooth01(t * 1.4)));
     const xm = topD.x[K]; const zs = (e.zF - e.zB) / Math.max(1e-6, ext0.zF - ext0.zB);
     for (let k = 0; k <= K; k++) {
       const xd = ((tube.x[k] - e.xIn) / Math.max(1e-6, e.xOut - e.xIn)) * xm;
@@ -766,28 +800,6 @@ function tailorTrousers(built, fit, h, yFrom = Infinity) {
       for (let it = 0; it < 4; it++) { const g = per(k); if (!(g > 0)) break; k = clamp(k * (1 + ((want - g) / g) * 1.6), 0.8, 1.6); }
       k = lerp(1, k, p);
       for (let i = 0; i <= K; i++) { tube.fr[i] = cz + (tube.fr[i] - cz) * k; tube.bk[i] = cz + (tube.bk[i] - cz) * k; }
-    }
-    // (CFA) slim legs (not parted) read straight: the hull's straight lines from the fork to the hem
-    // stood the calf and the hem off the leg (38.7 cm at a 34.5 cm draft). From SLIM_TAPER_FROM above
-    // the knee down, the section is scaled about its centre (width and depth) to the drafted ring's
-    // girth, never wider than the hull; layRow's clearance keeps it off the leg
-    const pS = !parted && girthAt ? smooth01((fit.kneeY + SLIM_TAPER_FROM - y) / 10) : 0;
-    if (pS > 0) {
-      const want = girthAt(y);
-      const cz = (e.zF + e.zB) / 2; const cx = (e.xIn + e.xOut) / 2;
-      const per = (k) => { let q = 0; const poly = profilePoly({ x: tube.x.map((v) => cx + (v - cx) * k), fr: tube.fr.map((v) => cz + (v - cz) * k), bk: tube.bk.map((v) => cz + (v - cz) * k) }); for (let i = 0; i < poly.length; i++) { const a = poly[i]; const b = poly[(i + 1) % poly.length]; q += Math.hypot(b[0] - a[0], b[1] - a[1]); } return q; };
-      // (FU1A) and rounded toward SLIM_ROUND (width over depth) as it tapers, so the slim hem reads
-      // narrow from the front (it kept the thigh's flat, wide section down to the ankle)
-      const w0 = Math.max(...tube.x) - Math.min(...tube.x); const d0 = Math.max(...tube.fr) - Math.min(...tube.bk);
-      if (w0 > 0 && d0 > 0 && w0 / d0 > SLIM_ROUND) {
-        const r = lerp(1, Math.sqrt(SLIM_ROUND / (w0 / d0)), pS);
-        for (let i = 0; i <= K; i++) { tube.x[i] = Math.max(WALL_X, cx + (tube.x[i] - cx) * r); tube.fr[i] = cz + (tube.fr[i] - cz) / r; tube.bk[i] = cz + (tube.bk[i] - cz) / r; }
-      }
-      const g = per(1);
-      if (g > want) {
-        const k = lerp(1, clamp(want / g, 0.6, 1), pS);
-        for (let i = 0; i <= K; i++) { tube.x[i] = Math.max(WALL_X, cx + (tube.x[i] - cx) * k); tube.fr[i] = cz + (tube.fr[i] - cz) * k; tube.bk[i] = cz + (tube.bk[i] - cz) * k; }
-      }
     }
     return tube;
   };
