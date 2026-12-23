@@ -215,7 +215,7 @@ test('cut edges have no wave (< 0.1 cm), on the cloth and on the rolled edge', (
   }
 });
 
-test('the rolled edge is a closed bead: it starts on the inside of the cloth and ends on the outside', () => {
+test('the rolled edge folds inside and ends flush with the cloth, never standing proud of it', () => {
   const b = mod(build('strapless'), 'bodice');
   const strip = b.parts.find((p) => p.edge);
   const S = strip.positions; const N = b.parts[0].normals; const P = b.parts[0].positions;
@@ -230,7 +230,7 @@ test('the rolled edge is a closed bead: it starts on the inside of the cloth and
     const side = (r) => ((S[3 * r] - P[3 * v]) * N[3 * v] + (S[3 * r + 1] - P[3 * v + 1]) * N[3 * v + 1] + (S[3 * r + 2] - P[3 * v + 2]) * N[3 * v + 2]) / nl;
     const far = (r) => Math.hypot(S[3 * r] - P[3 * v], S[3 * r + 1] - P[3 * v + 1], S[3 * r + 2] - P[3 * v + 2]);
     n++;
-    if (!(side(9 * i) < 0 && side(9 * i + 8) > 0 && far(9 * i) < 0.8 && far(9 * i + 8) < 0.8)) bad++;
+    if (!(side(9 * i) < 0 && side(9 * i + 8) < 0.06 && side(9 * i + 8) > -0.06 && [1, 2, 3, 4, 5, 6, 7].every((r) => side(9 * i + r) < 0.06) && far(9 * i) < 0.8 && far(9 * i + 8) < 0.8)) bad++;
   }
   assert.ok(n > 50, `${n} edge vertices`);
   assert.equal(bad, 0, `${bad} of ${n} bead ends off the cloth`);

@@ -2004,8 +2004,11 @@ function legRingAt(fit, y, circ, blend = 0.35, extra = {}) {
   const k = fit.legAt(y, 'right');
   const ctx = ringCtx(LEG_COLS, Math.PI); // seam on the inside leg
   const body = bodyRays(ellipsePoly(k.a, k.b, 64), ctx);
-  const wall = WALL_X + (extra.slit || 0);
-  const sol = solveSplit({ ctx, body, blend, asp: 1, circ, cBase: extra.cBase ?? circ, waves: extra.waves || null, clampMinX: wall - k.cx, gap: extra.gap ?? LIMB_GAP }, SPLITS.leg);
+  const gap = extra.gap ?? LIMB_GAP;
+  // the legs part only as far as the leg inside leaves room for: a wall further out than the knee let
+  // the knee push a ridge through the flat inner side
+  const wall = WALL_X + Math.max(0, Math.min(extra.slit || 0, k.cx - k.a - gap - WALL_X));
+  const sol = solveSplit({ ctx, body, blend, asp: 1, circ, cBase: extra.cBase ?? circ, waves: extra.waves || null, clampMinX: wall - k.cx, gap }, SPLITS.leg);
   return { k, ctx, sol };
 }
 
@@ -3077,6 +3080,8 @@ function buildSleeve(draft, fit, ctx) {
 
 // ---- bodice -----------------------------------------------------------------
 
+const COLLAR_EASE_CM = 0.75; const COLLAR_FUNNEL_CM = 2.1; // a stand collar's and a funnel's room round the neck, at the top
+const COLLAR_UNDER_CM = 0.7; // the collar's foot runs this far under the top's own turned edge
 const NECK_DEFAULTS = {
   square: { depth: 11, width: 19 },
   boat: { depth: 4, width: 27 },
@@ -3265,29 +3270,50 @@ function buildBodiceDesignParts(o) {
       base.push(p || at(R - 1));
     }
     let zc = 0; for (const p of base) zc += p[2] / cols;
-    const yMax = Math.max(...base.map((p) => p[1]));
+    // (the collar was a straight tube hung from the neckline's raw edge: it stood 3 cm off the neck,
+    // with a dent at each shoulder) It starts just under the top's own turned edge, evened round,
+    // follows the body in and stands close to the neck (COLLAR_EASE_CM), a funnel a little open
     const h = neck.collar.heightCm * fit.s;
     const funnel = neck.collar.style === 'funnel';
-    const nR = 7;
+    const even = (v) => { let a = v; for (let it = 0; it < 4; it++) a = a.map((q, i) => 0.5 * q + 0.25 * (a[(i + 1) % a.length] + a[(i + a.length - 1) % a.length])); return a; };
+    const rB = even(base.map((p) => Math.hypot(p[0], p[2] - zc))); const yB = even(base.map((p) => p[1]));
+    const dirs = base.map((p) => { const l = Math.hypot(p[0], p[2] - zc) || 1; return [p[0] / l, (p[2] - zc) / l]; });
+    const yNeck = fit.neckBaseY + 1.5 * fit.s; // the neck runs straight up from here
+    const bodyR = (y, [dx, dz]) => {
+      const poly = fit.torsoPolyAt(Math.min(y, yNeck)); let r = 0;
+      if (poly) for (let q = 0; q < poly.length; q++) {
+        const [ax, az0] = poly[q]; const [bx, bz0] = poly[(q + 1) % poly.length]; const az = az0 - zc; const bz = bz0 - zc;
+        const ex = bx - ax; const ez = bz - az; const den = dx * ez - dz * ex; if (Math.abs(den) < 1e-9) continue;
+        const t = (ax * ez - az * ex) / den; const w = (ax * dz - az * dx) / den;
+        if (t > 0 && w >= -1e-6 && w <= 1 + 1e-6) r = Math.max(r, t);
+      }
+      return r;
+    };
+    const nR = 12;
     const rowsC = []; const vs = [];
     for (let i = 0; i < nR; i++) {
       const k = i / (nR - 1);
       const row = new Float64Array(cols * 3);
       for (let j = 0; j < cols; j++) {
-        const p = base[j];
-        const yTopC = funnel ? lerp(p[1] + h, yMax + h * 0.8, 0.75) : lerp(p[1] + h, yMax + h * 0.85, 0.35);
-        const y = lerp(p[1], yTopC, k);
-        const dx = p[0]; const dz = p[2] - zc; const r0 = Math.hypot(dx, dz) || 1;
-        const grow = funnel ? 0.35 + 2.6 * Math.pow(k, 1.4) : 0.3 - 0.25 * k;
-        const r = Math.max(r0 + grow, 6.6 * fit.s + 0.9);
-        row[3 * j] = (dx / r0) * r; row[3 * j + 1] = y; row[3 * j + 2] = zc + (dz / r0) * r;
+        const front = 0.5 + 0.5 * dirs[j][1];
+        // the top edge is nearly level, a little lower under the chin
+        const yTopC = fit.neckBaseY + h * (funnel ? 0.72 : 0.8) + (funnel ? 0 : 0.6) - (funnel ? 0.8 : 1.1) * front * front;
+        const y = lerp(yB[j] - COLLAR_UNDER_CM, yTopC, k);
+        const rTop = bodyR(yNeck, dirs[j]) + (funnel ? COLLAR_FUNNEL_CM : COLLAR_EASE_CM);
+        // in toward the neck first, then straight up it (a funnel opens again at the top)
+        const inTo = 1 - (1 - k) ** 1.9;
+        const r = lerp(rB[j] - 0.18, rTop - (funnel ? 0.9 * Math.sin(Math.PI * k) : 0), inTo);
+        const rr = Math.max(r, bodyR(y, dirs[j]) + 0.42);
+        row[3 * j] = dirs[j][0] * rr; row[3 * j + 1] = y; row[3 * j + 2] = zc + dirs[j][1] * rr;
       }
-      rowsC.push(row); vs.push(h * k);
+      let up = 0; // (the cloth's own height, so its weave is not stretched)
+      if (i) { const q = rowsC[i - 1]; for (let j = 0; j < cols; j++) up += Math.hypot(row[3 * j] - q[3 * j], row[3 * j + 1] - q[3 * j + 1], row[3 * j + 2] - q[3 * j + 2]) / cols; }
+      rowsC.push(row); vs.push(i ? vs[i - 1] + up : 0);
     }
     let collar = gridPart(rowsC, cols, { v: vs, cRef: 50, outward: (i) => [0, rowsC[i][1], zc], uWrap: true });
     collar.name = 'collar';
     collar = markRows(collar, [nR - 1]);
-    const st = edgeStrip(collar, { width: 0.7 });
+    const st = edgeStrip(collar, ctx.luxe ? { roll: 0.2, outer: true } : { width: 0.7 });
     parts.push(collar);
     if (st) parts.push(st);
   }
@@ -3368,8 +3394,9 @@ const SW_JOIN_MIN_CM = 0.5; const SW_JOIN_MAX_CM = 0.62;
 // there, so the close hem's gain (the crew alone's side view) does not apply
 const SW_JOIN_SLEEVED_MIN_CM = 0.7; const SW_JOIN_SLEEVED_MAX_CM = 1.25;
 const SW_TURN_CM = 7.5; // the rings turn from the root's plane to the arm's over these cm from the root
+const HOLE_TOP_IN = 0.9; // a marketplace top's shoulder ends at this share of the way out to the shoulder point
 const HOLE_CREASE_CM = 0.7; // a bare armhole's edge keeps this far on the trunk's side of the arm's crease
-const SW_CREASE_UNDER_CM = 1.0; // ... and further above the armpit, where a real chest meets the arm in a deeper crease (a pinhole showed there)
+const SW_CREASE_UNDER_CM = 1.0; // ... and, with the arm hanging, further above the armpit, where a real chest meets the arm in a deeper crease (a pinhole showed there)
 const SW_ARMHOLE_UNDER_CM = 0.2; // down the armhole the bodice runs this far past the arm/trunk crease, under the cap
 const SW_CAP_LAP_CM = 0.55; // the cap runs this far onto the bodice's side of the seam, over the bodice
 const SW_HEM_CLEAN_CM = 3.5; // (SHA) over its last cm before the zip the cap closes onto a clean ring round the arm
@@ -4500,17 +4527,20 @@ function buildBodice(draft, fit, ctx) {
   // (capsule proofs) the cut-in armhole as it is drafted: one smooth oval seen from the side, from the
   // top of the shoulder to a little under the armpit, clear of the arm in front and behind (a hole cut
   // to the arm's mean radius ran inside the arm, and the cloth met the skin in a ragged line)
-  const HOLE = cutIn && PROOF_CUT && fit.armPath ? (() => {
+  const HOLE = cutIn && (PROOF_CUT || LUX) && fit.armPath ? (() => {
     const [, sy, sz] = fit.armPath.shoulder; const k = fit.armAt(0);
     const top = sy + k.a * 1.1; const bot = fit.armpitY - 2.3 * fit.s;
-    return { xIn: fit.armPath.shoulder[0] * 0.45, bot, cy: (top + bot) / 2, cz: sz, ay: (top - bot) / 2, az: Math.max(k.a, k.b) + 1.3 * fit.s, F: fit.profile && fit.profile.shoulderField };
+    return { xIn: fit.armPath.shoulder[0] * 0.45, xTop: fit.armPath.shoulder[0] * HOLE_TOP_IN, ySh: top, bot, cy: (top + bot) / 2, cz: sz, ay: (top - bot) / 2, az: Math.max(k.a, k.b) + 1.3 * fit.s, F: fit.profile && fit.profile.shoulderField };
   })() : null;
   const fArmBare = (x, y, z) => {
     if (!cutIn || !bare[x >= 0 ? 1 : -1]) return -1;
-    if (HOLE) {
+    // (a side without a shoulder, strapless or the open side of a one-shoulder top, keeps the scoop round the arm)
+    if (HOLE && !(neck.topEdge === 'strapless' || (neck.bareSide && sideSign(neck.bareSide) === (x >= 0 ? 1 : -1)))) {
       if (Math.abs(x) < HOLE.xIn) return -1;
       const oval = (1 - Math.hypot((y - HOLE.cy) / HOLE.ay, (z - HOLE.cz) / HOLE.az)) * HOLE.az;
-      if (!HOLE.F) return oval;
+      // (arms held out: the plain oval, a clean line; seen from above it cut a notch into the top of the
+      // shoulder, so up there the cloth runs out to one line, a little in from the shoulder point)
+      if (!HOLE.F || fit.armPath.d1[1] >= -0.95) return PROOF_CUT ? oval : smoothMin(oval, Math.abs(x) - lerp(HOLE.xIn, HOLE.xTop, smooth01((y - HOLE.ySh + 6 * fit.s) / (4 * fit.s))), 0.8);
       // with the arm hanging the front and back of the shoulder run on into the arm: the hole never
       // passes the crease between the two (HOLE_CREASE_CM on the trunk's side of it), so no cloth
       // lies out over the arm
@@ -4548,7 +4578,7 @@ function buildBodice(draft, fit, ctx) {
     if (SWC) {
       // (down the armhole the bodice runs on SW_ARMHOLE_UNDER_CM past the crease, under the cap: a
       // cap ray that reaches no surface there leaves no slot of skin between the two)
-      if (!bareHole) f = Math.max(f, swSeamSide(fit, SWF, tSeam, [x, y, z], tJ, SW_ARMHOLE_UNDER_CM + SW_CREASE_UNDER_CM * smooth01((y - fit.armpitY) / 3)));
+      if (!bareHole) f = Math.max(f, swSeamSide(fit, SWF, tSeam, [x, y, z], tJ, SW_ARMHOLE_UNDER_CM + (fit.armPath.d1[1] < -0.95 ? SW_CREASE_UNDER_CM : 0) * smooth01((y - fit.armpitY - 3) / 3)));
       const gh0 = gapHalfAt(y);
       if (gh0 > 0.02) f = Math.max(f, gh0 - sideArc(x, y, z));
       return f;
