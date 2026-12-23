@@ -33,7 +33,25 @@ const FIT = {
     folds: [{ n: 3, ph: 1.6, lean: 0.8, d: [[90, 0], [60, 0.4], [30, 0.6], [12, 0.2]] }], crumple: [[106, 0], [97, 0.3], [82, 0.6], [56, 0.5], [34, 0.8], [18, 0.5], [9, 0]] },
   halo: { wide: [[106, 13.1], [96, 17.8], [88, 20.2], [72, 22.8], [50, 27.4], [25, 32], [9, 34.5]], deep: [[92, 1], [72, 1.02], [9, 1.36]], inner: [[72, 0], [9, 0.8]],
     folds: [{ n: 4, ph: 1.4, lean: 0.6, d: [[84, 0], [66, 0.35], [40, 0.8], [9, 1.5]] }], crumple: [[104, 0], [94, 0.45], [82, 0.8], [66, 0.7], [44, 0.9], [24, 0.8], [9, 0.3]], pleats: [{ x: [[108, 6.6], [98, 7.8], [84, 9]], d: 0.35, to: 86 }] },
+  // ---- the atelier pieces: one pair of tailored shorts, and legs that zip on inside its hem ----
+  // Each is a garment of its own, with its own cloth and its own shape. All four meet at the one ring (RING: at
+  // y 72, half width 20.4, depth 0.98, the inner seam at the middle); the legs fall straight for the 2 cm that
+  // stand inside the hem of the shorts, and take their own line below it. The shorts' table runs on below the
+  // ring for the hem that laps over the legs (see lapDown).
+  atlas: { wide: [[106, 13.1], [96, 17.8], [88, 20], [72, 20.4], [64, 20.4]], deep: [[92, 1], [72, 0.98], [64, 0.98]], inner: [[72, 0], [64, 0]],
+    crease: [[104, 0], [94, 0.25], [80, 0.7], [64, 0.8]], crumple: [[104, 0], [92, 0.08], [82, 0.14], [72, 0.04], [64, 0]], pleats: [{ x: [[108, 5.4], [98, 7.2], [84, 9.2]], d: 0.75, to: 80 }] },
+  meridian: { wide: [[72, 20.4], [70, 20.4], [60, 18.9], [47, 17.6], [30, 16], [16, 14.8], [9, 14.4]], deep: [[72, 0.98], [66, 0.95], [47, 0.84], [30, 0.72], [9, 0.62]], inner: [[72, 0], [66, 0.15], [47, 0.8], [30, 1.5], [9, 2.2]],
+    crease: [[72, 0.8], [60, 0.95], [9, 0.95]], crumple: [[72, 0], [60, 0.06], [40, 0.1], [9, 0]] },
+  tide: { wide: [[72, 20.4], [70, 20.5], [60, 22.8], [47, 25.6], [30, 28.4], [14, 30.4], [3, 31.2]], deep: [[72, 0.98], [60, 1], [47, 1.03], [30, 1.07], [3, 1.1]], inner: [[72, 0], [60, 0.1], [30, 0.5], [3, 1.1]],
+    folds: [{ n: 6, ph: 0.5, uneven: 1.2, d: [[72, 0], [64, 0.25], [47, 0.8], [20, 1.5], [3, 1.9]] }] },
+  // (orb: the built leg is cropped; its hem is lifted to mid-calf, the band from 23.6 to 28)
+  orb: { length: [72, 0.88], wide: [[72, 20.4], [70, 20.5], [62, 22.2], [52, 24.4], [42, 24.6], [34, 22.4], [29.5, 17.6], [28, 16.2], [23.6, 15.6]], deep: [[72, 0.98], [62, 1.06], [50, 1.18], [42, 1.2], [34, 1.1], [29, 0.86], [23.6, 0.74]],
+    inner: [[72, 0], [62, 0], [42, 0.1], [34, 0.3], [29.5, 1.3], [23.6, 1.8]], folds: [{ n: 9, ph: 0.3, uneven: 1.4, d: [[54, 0], [44, 0.5], [34, 1.2], [29.5, 0.6], [28, 0]] }], crumple: [[72, 0], [60, 0.15], [40, 0.25], [30, 0.1], [23.6, 0]] },
 };
+/** The ring all the atelier pieces meet at: [half width, depth, inner seam] at y 72, from a design's table. */
+export const RING = Object.freeze({ y: 72, wide: 20.4, deep: 0.98, inner: 0 });
+export function ringOf(id) { const f = fit(id); return { wide: f.wide(RING.y), deep: f.deep(RING.y), inner: f.inner(RING.y) }; }
+export const ATELIER = Object.freeze({ shorts: "atlas", legs: Object.freeze(["meridian", "tide", "orb"]) });
 
 export const trousers = {
   // Folio culottes: wide and cropped, pressed creases, turn-ups, contrast stitching
@@ -100,10 +118,38 @@ export const trousers = {
     art: { half: 37, front(g, k) { const f = fit("halo"); pleatShade(g, k, f, 0.7); flyShade(g, k, true); }, back(g, k) { draw.seam(g, [[0, 108], [0, 82]]); } },
     build(k) { const f = fit("halo"); quick(k); dim(k, f); if (k.part === "shorts-base") { waistband(k, { w: 3.6, loops: LOOPS }); slants(k, f, null); } ridges(k, f, 0); ridges(k, f, 180); sideSeams(k, f, null); if (k.part === "shorts-base") thighZip(k, f); },
   },
+  // ---- the atelier pieces (join: "lap": the fastening is inside the construction, see lapDown / lapUp) ----
+  // (OWN: their shade is the cloth's own colour, darkened: a brown shade would warm an ink cloth, and band into colours)
+  // Atlas shorts: tailored, high in the waist, in ink wool crepe. One soft pleat, slanted pockets, a pressed
+  // crease, a plain fly. The hem is faced and laps 1.2 cm over the top of whichever legs are zipped inside it:
+  // one row of stitching in the cloth's own tone, 0.7 cm above the fold, is all that shows of the join.
+  atlas: {
+    cloth: "wool", finish: { wrinkle: 0.1 }, join: "lap", shape: () => [...cut("atlas"), lapDown(1.2)],
+    art: { half: 24, front(g, k) { const f = fit("atlas"); pleatShade(g, k, f, 1, OWN); flyShade(g, k, true); pressed(g, f, 98, 64, OWN); }, back(g) { pressed(g, fit("atlas"), 92, 64, OWN); draw.seam(g, [[0, 108], [0, 82]]); } },
+    build(k) { const f = fit("atlas"); quick(k); dim(k, f); if (k.part === "shorts-base") { waistband(k, { w: 3.8, loops: LOOPS }); slants(k, f, null); hemFold(k, f); hemRow(k, f, k.bottom + 0.7); } sideSeams(k, f, null, { y1: k.bottom + 0.9 }); },
+  },
+  // Meridian legs: slim and straight, in the same ink wool crepe; on the Atlas shorts, one pair of cigarette trousers
+  meridian: {
+    cloth: "wool", finish: { wrinkle: 0.1 }, join: "lap", shape: () => [...cut("meridian"), lapUp(fit("meridian"))],
+    art: { half: 24, front(g) { pressed(g, fit("meridian"), 71, 9, OWN); }, back(g) { pressed(g, fit("meridian"), 71, 9, OWN); } },
+    build(k) { const f = fit("meridian"); quick(k); dim(k, f); lapZip(k, f); hemFold(k, f); sideSeams(k, f, null, { y1: 9.8 }); },
+  },
+  // Tide legs: palazzo legs to the floor in ivory silk crepe de chine, long soft folds from the hem of the shorts
+  tide: {
+    cloth: "silk", join: "lap", shape: () => [...cut("tide"), lapUp(fit("tide"))],
+    art: { half: 36, front() {}, back() {} },
+    build(k) { const f = fit("tide"); quick(k); dim(k, f, 0.8); lapZip(k, f); hemFold(k, f, { thick: 0.14 }); },
+  },
+  // Orb legs: a sculptural balloon in garnet cotton velvet, gathered into a flat band at mid-calf
+  orb: {
+    cloth: "velvet", join: "lap", shape(kind) { this.gather = kind === "trouser-leg" ? { end: 13, k: 0.85 } : null; return [...cut("orb"), lapUp(fit("orb"))]; },
+    art: { half: 30, front() {}, back() {} },
+    build(k) { const f = fit("orb"); quick(k); dim(k, f); lapZip(k, f); cuffBand(k, f, 28); },
+  },
 };
 // (the shade in the folds comes from the folds' own curves, see `dim`)
 for (const r of Object.values(trousers)) r.deep = 0;
-const COTTON = { px: 4, pale: [214, 212, 200], deep: [0, 0, 0] }, LOOPS = [-32, 32, -90, 90, 150, -150], SPLIT = (s) => bend([[s * 6.8, 104], [s * 8.2, 92], [s * 8.5, 72], [s * 7.4, 52], [s * 7.7, 34], [s * 8.4, 16]]);
+const OWN = { dark: [0, 0, 0] }, COTTON = { px: 4, pale: [214, 212, 200], deep: [0, 0, 0] }, LOOPS = [-32, 32, -90, 90, 150, -150], SPLIT = (s) => bend([[s * 6.8, 104], [s * 8.2, 92], [s * 8.5, 72], [s * 7.4, 52], [s * 7.7, 34], [s * 8.4, 16]]);
 
 // ---- the cut: widths, folds, creases ---------------------------------------------------
 const HIPS = [[112, 11, 5], [106, 13.1, 6], [100, 16.2, 7.5], [94, 18.3, 8.5], [88, 19.1, 9.1], [82, 19.1, 9.25], [76, 19, 9.2], [72, 18.95, 9.2]];
@@ -320,9 +366,9 @@ function shade(g, pts, { w = 1.2, side = 1, dark = [20, 14, 8], k = 0.34, crisp 
   q.putImageData(d, 0, 0); g.save(); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high"; g.translate(x0, y1); g.scale(1, -1); g.drawImage(c, 0, 0, x1 - x0, y1 - y0); g.restore();
 }
 /** The shadow under each waist pleat. */
-function pleatShade(g, k, f, much = 1) { if (k.part !== "shorts-base") return; for (const s of [1, -1]) for (const o of f.pleats) { const pts = []; for (let y = 107; y >= o.to; y -= 0.7) pts.push([s * o.x(y) - s * 0.35, y, much * clamp((y - o.to) / (100 - o.to)) ** 0.8]); shade(g, pts, { side: -s, w: 1.3 }); } }
+function pleatShade(g, k, f, much = 1, o = {}) { if (k.part !== "shorts-base") return; for (const s of [1, -1]) for (const q of f.pleats) { const pts = []; for (let y = 107; y >= q.to; y -= 0.7) pts.push([s * q.x(y) - s * 0.35, y, much * clamp((y - q.to) / (100 - q.to)) ** 0.8]); shade(g, pts, { side: -s, w: 1.3, ...o }); } }
 /** A pressed crease: a fine bright edge with shade on its inner side. */
-function pressed(g, f, y1, y0) { for (const s of [1, -1]) { const pts = []; for (let y = y1; y >= y0 - 1; y -= 1) pts.push([s * f.mid(y), y, clamp((y1 - y) / 12)]); shade(g, pts, { side: -s, w: 4.6, k: 0.26, crisp: 0.18 }); draw.path(g, pts.filter((p) => p[2] > 0.5).map(([x, y]) => [x + s * 0.12, y]), "rgba(255,255,255,.09)", 0.12); } }
+function pressed(g, f, y1, y0, o = {}) { for (const s of [1, -1]) { const pts = []; for (let y = y1; y >= y0 - 1; y -= 1) pts.push([s * f.mid(y), y, clamp((y1 - y) / 12)]); shade(g, pts, { side: -s, w: 4.6, k: 0.26, crisp: 0.18, ...o }); draw.path(g, pts.filter((p) => p[2] > 0.5).map(([x, y]) => [x + s * 0.12, y]), "rgba(255,255,255,.09)", 0.12); } }
 /** The front seam and the edge of the fly. */
 function flyShade(g, k, plain = false, lit = 0.2) { if (k.part !== "shorts-base") return; draw.seam(g, [[0, 108], [0, 82]], { light: `rgba(255,255,255,${lit})` }); if (plain) draw.seam(g, bend([[-3, 108], [-3, 93.5], [-2.7, 90.8], [-1.6, 88.8], [-0.2, 88]]), { dark: "rgba(20,14,10,.2)", light: "rgba(255,255,255,.1)", width: 0.11 }); }
 /** A stitched fly. */
@@ -387,6 +433,34 @@ function thighZip(k, f) {
     const q = onLeg(k, f, s, 4, 72.2); if (q) { const P = frameAt(q); k.cord([P(-0.75, 0, 0.35), P(0, 0, 0.42), P(0.75, 0, 0.35)], 0.36, metal, { lift: 0, sides: 8 }); k.cord([P(0, -0.2, 0.55), P(0, -0.9, 0.5)], 0.15, metal, { lift: 0 }); k.cord([P(-0.42, -1, 0.42), P(-0.5, -2.8, 0.4), P(0, -3.3, 0.4), P(0.5, -2.8, 0.4), P(0.42, -1, 0.42)], 0.13, metal, { lift: 0, closed: true, sides: 6 }); }
   }
 }
+
+// ---- the concealed join of the atelier pieces -------------------------------------------------------------
+// The shorts' hem is faced and laps over the top of the legs; the legs' top is a faced stand that goes up inside
+// that hem, the zip's coil along its edge. Worn, the stand and the zip are inside the hem; apart, they show.
+/** The shorts: the lowest rows fall `cm` further, stretched over the last `run` cm (the hem that laps the legs). */
+const lapDown = (cm = 1.2, run = 2.4) => (p, kit) => { const h = kit.bottom + run - p[1]; return h <= 0 ? p : [p[0], p[1] - cm * ease(h / run), p[2]]; };
+/** The legs: the top `run` cm stand `inset` cm inside the leg's own line, towards the leg's middle. */
+const lapUp = (f, inset = 0.45, run = 3) => (p, kit) => {
+  const h = p[1] - (kit.top - run); if (h <= 0) return p;
+  const s = p[0] < 0 ? -1 : 1, cx = s * f.mid(p[1]), dx = p[0] - cx, dz = p[2] + 0.8, r = hypot(dx, dz) || 1, d = inset * ease(h / run);
+  return [p[0] - (dx / r) * d, p[1], p[2] - (dz / r) * d];
+};
+/** A ring of points round one leg at height y (null if the leg is not found there). */
+function legRing(k, f, s, y, n = 120) { const all = Array.from({ length: n }, (_, i) => onLeg(k, f, s, (i / n) * 360, y)).filter(Boolean); return all.length < n * 0.8 ? null : all; }
+/** A turned hem: a fine rounded bead along the lower edge, the fold of the cloth (thick: both layers). */
+function hemFold(k, f, { thick = 0.22, y = k.bottom } = {}) { for (const s of [1, -1]) round1(k, f, s, [[y + 1.4, 0.02], [y + 0.5, thick * 0.6], [y + 0.12, thick], [y - 0.04, thick * 0.75], [y - 0.14, thick * 0.3], [y - 0.1, -0.12]], 108); }
+/** One row of stitching round both legs at height y, in the cloth's own tone (a tailor's hem): a fine ridge. */
+function hemRow(k, f, y, { r = 0.05, lift = 0.03 } = {}) { for (const s of [1, -1]) { const ring = legRing(k, f, s, y); if (ring) k.cord(resample(smooth(ring, 1, true), 160, true), r, "cloth", { lift, closed: true, sides: 4 }); } }
+/** The legs' half of the zip: a fine dark coil along the top of the stand, the row that holds its tape inside, the slider parked at the back of the inside seam. */
+function lapZip(k, f) {
+  const coil = { color: "#2f3138", metal: 0.35, rough: 0.52 }; for (const s of [1, -1]) {
+    const ring = legRing(k, f, s, k.top - 0.22); if (!ring) continue; const shut = resample(smooth(ring, 1, true), 200, true);
+    k.cord(shut, 0.09, coil, { lift: 0.06, closed: true, sides: 6 }); const row = legRing(k, f, s, k.top - 0.75); if (row) k.cord(resample(smooth(row, 1, true), 160, true), 0.045, "cloth", { lift: 0.03, closed: true, sides: 4 });
+    const q = onLeg(k, f, s, 222, k.top - 0.6); if (q) { const P = frameAt(q); k.cord([P(-0.5, 0.18, 0.2), P(0, 0.28, 0.26), P(0.5, 0.18, 0.2)], 0.26, STEEL, { lift: 0, sides: 8 }); k.cord([P(0, -0.1, 0.38), P(0, -1.1, 0.34), P(0, -1.7, 0.3)], 0.11, STEEL, { lift: 0 }); }
+  }
+}
+/** A flat band at the hem of a gathered leg, from the hem up to y1, `thick` cm proud of the cloth. */
+function cuffBand(k, f, y1, thick = 0.42) { const y0 = k.bottom; for (const s of [1, -1]) round1(k, f, s, [[y1 + 0.3, -0.1], [y1 + 0.05, thick * 0.5], [y1 - 0.15, thick], [(y0 + y1) / 2, thick * 1.02], [y0 + 0.15, thick], [y0 - 0.02, thick * 0.6], [y0 - 0.12, thick * 0.2], [y0 - 0.05, -0.1]], 144); }
 
 // ---- embroidery and mending ------------------------------------------------------------------------------
 /** Gold scrollwork round a flared hem, drawn as seen on the leg: narrower towards its sides, so it wraps. */

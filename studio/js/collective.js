@@ -226,6 +226,8 @@ export function suggestedCloth(item, brief="", page=null) {
   const name=requestedColour(request);
   if (name && PRINTED[item.id]?.includes(name)) return item.fabric;
   const palette = terms(request).filter(w=>["purple","metallic","silk","denim","velvet","cotton","ripstop","linen","wool","viscose"].includes(w));
+  // (an atelier piece is a garment of its own: it comes in its own cloth unless a colour or a cloth is asked for)
+  if (item.own && !name && !palette.length) return item.fabric;
   if (palette.includes("purple") && palette.includes("metallic")) return item.fabric;
   if (base && /\b(match (?:my |the )?(mini|top|base|shorts)|same colou?r)\b/i.test(request)) return base.key;
   if (!palette.length && !name && base && kind!=="sleeve" && !/\b(contrast|original|maker.s)\b/i.test(request)) return base.key;

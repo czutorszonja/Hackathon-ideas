@@ -41,7 +41,27 @@ const originalStyles = {
 };
 const originals = entries.map(([id, name, maker, price, parts, fabric, description, tags], image) =>
   ({ id, name, maker, group: designer[maker], price, parts, fabric, description, tags, image, style:originalStyles[id] }));
-export const pieces = [...originals, ...editions];
+
+// The atelier: one pair of tailored shorts, complete on its own, and three legs that zip on inside its hem.
+// Each piece is a garment of its own (its own cloth, colour, shape and details); all four meet at the one ring
+// (decor/trousers.js RING), so any leg goes on the shorts. Photographed on media/collective/atelier-fitted.webp.
+const legs = (silhouette, length, drape, details={}) => [{kind:"trouser-leg", drape, cut:{leg:{silhouette, length, ...details}}}];
+const atelier = [
+  ["atlas", "Atlas shorts", "SZUGAR", 21, "Tailoring", [{kind:"shorts-base", cut:{}}], "wool-crepe/ink",
+    "High-waisted tailored shorts in ink wool crepe: one soft pleat, slanted pockets, a pressed crease. Complete on their own; a pair of legs zips on inside the hem, where nothing of the join shows.",
+    "tailored shorts ink black wool crepe high waist pleat pressed crease smart evening office minimal capsule base"],
+  ["meridian", "Meridian legs", "SZUGAR", 14, "Tailoring", legs("straight","ankle","crisp"), "wool-crepe/ink",
+    "Slim straight legs in the same ink wool crepe, with a pressed crease. On the Atlas shorts they make one pair of cigarette trousers.",
+    "slim straight cigarette trousers ink black wool tailored ankle crease evening office minimal"],
+  ["tide", "Tide legs", "SZUGAR", 16, "Evening", legs("wide","floor","fluid"), "silk-crepe-de-chine/ivory",
+    "Palazzo legs to the floor in ivory silk crepe de chine, falling from the hem of the shorts in long soft folds.",
+    "palazzo wide floor silk ivory cream fluid evening wedding bridal elegant flowing"],
+  ["orb", "Orb legs", "SZUGAR", 16, "Evening", legs("balloon","cropped","crisp",{cuff:"band"}), "cotton-velvet/garnet",
+    "A sculptural balloon in garnet cotton velvet, gathered into a flat band at mid-calf.",
+    "balloon sculptural velvet garnet red wine cropped band volume evening statement party"],
+].map(([id, name, maker, price, style, parts, fabric, description, tags], image) =>
+  ({ id, name, maker, group: designer[maker], price, style, parts, fabric, description, tags, image, sheet:"atelier", grid:2, own:true }));
+export const pieces = [...originals, ...atelier, ...editions];
 
 // The two-piece designs use the same names in the local picker and in Ask.
 export function zipPart(item) {

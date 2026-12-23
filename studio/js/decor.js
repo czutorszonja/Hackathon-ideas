@@ -53,16 +53,18 @@ export function shaped(mod, recipe, THREE, above = null) {
   };
   // (the shade is worked out on the cloth as built, then the cloth is made finer for the folds)
   if (moves.length) { src = { ...plain, field: fieldOf(plain), aoShade: foldShade({ ...plain, ...move(plain.positions, plain.normals) }, plain.aoShade, recipe.deep ?? 1, mod.kind === "sleeve") }; if (recipe.fine !== false) src = finer(src); }
-  const lower = !/-base$|^bodice$|^sleeve$/.test(mod.kind), under = moves.length && above && lower ? edgeOf(src, 1) : null;
+  // (join "lap": the piece's own construction hides the join (a hem that laps, a stand inside it), so its edges are left as cut: no tuck, no light carried over)
+  const lap = !!(recipe && recipe.join === "lap");
+  const lower = !/-base$|^bodice$|^sleeve$/.test(mod.kind), under = moves.length && above && lower && !lap ? edgeOf(src, 1) : null;
   const trimsOf = (m) => Object.fromEntries(Object.entries(m.trims || {}).map(([k, t]) => [k, t && t.positions ? { ...t, ...move(t.positions, t.normals) } : t]));
   const mesh = { ...src, ...(moves.length ? move(src.positions, src.normals) : {}) };
   // (its upper edge runs a little way in under the piece it hangs from, so no light shows between the two)
   if (under) for (const i of under) { const P = mesh.positions, N = mesh.normals; P[3 * i] -= 0.05 * N[3 * i]; P[3 * i + 1] += 0.45; P[3 * i + 2] -= 0.05 * N[3 * i + 2]; }
   if (recipe) { const turn = turned(mod.kind, src, kit); mesh.gather = gathered(mod.kind, src, recipe.gather || {}, kit, turn, recipe.id); if (recipe.grain) mesh.uvs = grained(mesh, recipe.grain, turn); else if (mod.kind === "sleeve") mesh.uvs = rolled(turn, recipe.round || 9); }
-  if (moves.length && above && lower && above.rim) carryOn(mesh, above.rim);
+  if (moves.length && above && lower && above.rim && !lap) carryOn(mesh, above.rim);
   if (kit.topAt && /-base$/.test(mod.kind) && moves.length) { const P = mesh.positions, N = mesh.normals, S = mesh.aoShade; kit.topAt.rim = edgeOf(src, -1).map((i) => [P[3 * i], P[3 * i + 1], P[3 * i + 2], N[3 * i], N[3 * i + 1], N[3 * i + 2], S ? S[i] : 1]);
     // (and the shorts turn towards their edge over a hand's width, not in the last row: no corner for the light to find)
-    if (mod.kind === "shorts-base") carryOn({ positions: P, normals: N }, kit.topAt.rim, 11, 3, -1); }
+    if (mod.kind === "shorts-base" && !lap) carryOn({ positions: P, normals: N }, kit.topAt.rim, 11, 3, -1); }
   // (again: the same cloth once more, for an outfit in which only another piece changed; a copy, since the stage moves its points and the finishing shades them)
   if (moves.length) faced(mesh); const made = ++shapes;
   const done = (m) => ({ ...m, made, mesh: Object.fromEntries(Object.entries(mesh).map(([k, v]) => [k, ArrayBuffer.isView(v) ? v.slice() : v])), trims: trimsOf(m), topAt: kit.topAt, above, again: done }); return done(mod);
