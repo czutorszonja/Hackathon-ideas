@@ -8,7 +8,7 @@ listed below. None is a founder reference photo, none shows one, and
 none carries personal details. The reference hashes live only in git-ignored scratch
 (`scratch/hero/ref-hashes.txt`) and are checked at every wave close.
 
-**682 images**, 30906.8 KB in all.
+**688 images**, 32048.4 KB in all.
 
 ## Sources
 
@@ -20,9 +20,10 @@ none carries personal details. The reference hashes live only in git-ignored scr
 | `studio/media/hero/stills/flat/` | 24 | 90.8 KB | `scripts/render-hero-stills.cjs` (flat lay of the 12 pieces) | `node scripts/render-hero-stills.cjs` | Capsule CF, taken again in December on the measured figure |
 | `studio/media/hero/stills/grid/` | 94 | 348.0 KB | `scripts/render-hero-stills.cjs` (the 47-garment grid) | `node scripts/render-hero-stills.cjs` | Capsule CF, taken again in December on the measured figure |
 | `studio/media/hero/stills/` | 90 | 1292.7 KB | `scripts/render-hero-stills.cjs` (hero loop and How it works) | `node scripts/render-hero-stills.cjs` | Capsule CF, taken again in December on the measured figure |
-| `studio/media/collective/` | 5 | 247.2 KB | `scripts/collective-photos/` (every marketplace pattern on the Studio's figure) | `node scripts/collective-photos/shoot.cjs <folder>`, then `python3 scripts/collective-photos/sheets.py <folder>` | the commit that adds them |
+| `studio/media/collective/` | 5 | 564.7 KB | `scripts/collective-photos/` (every marketplace pattern on the Studio's figure) | `node scripts/collective-photos/shoot.cjs <folder>`, then `python3 scripts/collective-photos/sheets.py <folder>` | the commit that adds them |
 | `studio/media/collective/` | 5 | 675.9 KB | AI-generated pictures, labelled as such on the site | Added with the marketplace designs; prints and trims in them are not part of the patterns | `b8dc13c`, `f0efbcf` |
 | `studio/media/paper/` | 45 | 2027.8 KB | Illustrations for the paper doll on Home | Added with the paper-doll Home page | Codex branch, merged in December |
+| `studio/media/cloth/` | 6 | 824.1 KB | `scripts/bake-surfaces.py` from CC0 scans on Poly Haven | Only the relief and the light and dark of each cloth; listed in `studio/media/cloth/CREDITS.md` | added in December |
 | `fabric-shop/media/cloth/` | 52 | 1069.3 KB | `scripts/bake-cloth.py` from CC0 scans on Poly Haven | Cropped, lit and recoloured; listed in `fabric-shop/media/cloth/CREDITS.md` | added in December |
 | `studio/media/looks/` (6 folders) | 48 | 463.4 KB | `scripts/render-stills.cjs` (the six capsule looks) | `node scripts/render-stills.cjs`, then `node scripts/build-collection.mjs` | Capsule CF, taken again in December on the measured figure |
 | `docs/hero/baseline/` | 4 | 75.3 KB | `scripts/evidence/render-baseline.cjs` | Main's nearest look before the hero build, rendered at `31b6157` with `scripts/evidence/shots.json` | wave 0 `9dda4b1` |
@@ -292,11 +293,11 @@ and whose files are captioned where they are used (`docs/hero/UX-TASKS.md` pairs
 
 | File | Size | sha256 (first 12) |
 |---|---|---|
-| `studio/media/collective/archive-fitted.webp` | 69.0 KB | `2cf3c4354c87` |
-| `studio/media/collective/daylight-fitted.webp` | 64.9 KB | `62f3933a7259` |
-| `studio/media/collective/editions-fitted.webp` | 36.0 KB | `6dd2bccb0bf3` |
-| `studio/media/collective/salon-fitted.webp` | 38.0 KB | `c52bcc37ca4c` |
-| `studio/media/collective/transit-fitted.webp` | 39.3 KB | `eb37a68b232c` |
+| `studio/media/collective/archive-fitted.webp` | 199.2 KB | `f48b4b38671f` |
+| `studio/media/collective/daylight-fitted.webp` | 150.1 KB | `e8c6e12e5d21` |
+| `studio/media/collective/editions-fitted.webp` | 69.1 KB | `c521cbab5bb5` |
+| `studio/media/collective/salon-fitted.webp` | 67.1 KB | `9b383e230ca8` |
+| `studio/media/collective/transit-fitted.webp` | 79.3 KB | `0e98ac13ccae` |
 
 ### Marketplace style ideas: AI-generated pictures, labelled as such on the site
 

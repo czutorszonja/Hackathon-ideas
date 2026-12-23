@@ -15,7 +15,10 @@ const [, , out, part = "0", parts = "1", only = ""] = process.argv;
       page.loadSample("capsule", { fitting: true });
       for (let i = 0; i < page.modules.length; i++) { const r = page.setCloth(i, grey); if (r && r.ok === false) console.log(JSON.stringify(r).slice(0, 200)); } // everything else on the figure is plain grey
       const out = C.tryPiece(page, id); if (!out.ok) return { id, no: out.reason };
-      await new Promise((r) => setTimeout(r, 1200)); const c = page.previewController; const url = c.snapshot({ yaws: [22], w: 1440, h: 2400, preset: "full", type: "image/png" })[0];
+      // (a new piece slides on: wait until everything on the figure has been at rest for half a second)
+      const rest = () => { const c = page.previewController; return !!(c && c._three && c._three.outfitGroup.children.every((o) => o.position.length() < 0.001)); };
+      for (let still = 0, n = 0; still < 5 && n < 100; n++) { await new Promise((r) => setTimeout(r, 100)); if (page.previewController) await page.previewController.whenReady(); still = rest() ? still + 1 : 0; }
+      await new Promise((r) => setTimeout(r, 900)); const url = page.previewController.snapshot({ yaws: [22], w: 1440, h: 2400, preset: "full", type: "image/png" })[0];
       return { id, k, url, worn: page.modules.map((m) => `${m.name}=${(m.faces[m.faceOut] || {}).colour}`).join(" + ") }; }, id);
     if (r.url) fs.writeFileSync(`${out}/${id}.png`, Buffer.from(r.url.split(",")[1], "base64")); console.log(id, r.k || "", r.no || r.worn, Date.now() - t, "ms"); }
   await b.close(); })();
