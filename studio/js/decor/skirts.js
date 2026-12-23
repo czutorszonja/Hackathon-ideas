@@ -25,8 +25,8 @@ export const skirts = {
     cloth: "silk", finish: { wrinkle: 0.7 }, deep: 0, grain: { straight: 22 }, shape: [fall({ from: 106, to: 40, add: 3, folds: 7, depth: 0.2, hug: 0, dip: 0 })],
     build(k) {
       waistband(k, { w: 3.4 }); const pink = { color: "#dc98a1", rough: 0.32, sheen: 0.5 };
-      if (k.part === "skirt-base") ribbon(k, k.front(0, 90.1), 5.4, pink, 0.3);
-      for (const [y, d, w] of [[90, 25, 9], [70, 25, 11], [50, 25, 13]]) if (y < k.top - 1 && y > k.bottom) { const front = tier(k, y, { depth: d, wide: w, slow: y < 80 }); if (y > 60) ribbon(k, front, 5.4, pink, 0.16); }
+      if (k.part === "skirt-base") ribbon(k, k.front(0, 90.1), 5.4, pink, 0.3, 0.1);
+      for (const [y, d, w] of [[90, 25, 9], [70, 25, 11], [50, 25, 13]]) if (y < k.top - 1 && y > k.bottom) { const front = tier(k, y, { depth: d, wide: w, slow: y < 80 }); if (y > 60) ribbon(k, front, 5.4, pink, 0.05, front.lean); }
     },
   },
   // Match point skirt: knife pleats with two ivory stripes at the hem
@@ -83,7 +83,7 @@ export const skirts = {
   opera: {
     cloth: "velvet", finish: { wrinkle: 0.45 }, deep: 0, grain: { straight: 22 }, shape: [closed({ lap: 5, over: 0.35, level: true }), fall({ from: 106, to: 4, add: 25, pow: 1.02, folds: 15, depth: 3.9, hug: 0.85, dip: 0.8, sag: 1.6, rise: 12 })],
     art: shaded({ deep: 0.6, tint: "24,0,4" }),
-    build(k) { hem(k, { slit: false }); backed(k); waistband(k, { w: 3.6 }); },
+    build(k) { hem(k, { slit: 0.7 }); backed(k); waistband(k, { w: 3.6 }); },
   },
   // Inkwell pencil skirt: raw denim, topstitched seams
   "ink-line": {
@@ -256,12 +256,12 @@ function shaded({ deep = 0.55, span = 11, scale = 2.4, width = 120, px = 7, roug
   return { mode: "round", repeats: 1, width, px, rough, draw(g, k) {
     const P = k.surface.P, A = 180, H = 1.4, y0 = k.bottom, n = max(2, round((k.top - y0) / H)), h = (k.top - y0) / n, sum = new Float32Array(A * n), num = new Float32Array(A * n);
     for (let i = 0; i < P.length; i += 3) { const j = (floor((atan2(P[i], P[i + 2] + 0.8) / TAU) * A) + A) % A, y = clamp(floor((P[i + 1] - y0) / h), 0, n - 1); sum[y * A + j] += hypot(P[i], P[i + 2] + 0.8); num[y * A + j]++; }
-    // (beyond a slanting edge the last row that has cloth is carried on)
-    for (let j = 0; j < A; j++) { const have = []; for (let y = 0; y < n; y++) if (num[y * A + j]) have.push(y); if (!have.length) continue; for (let y = 0, i = 0; y < n; y++) { while (i < have.length - 1 && abs(have[i + 1] - y) <= abs(have[i] - y)) i++; if (!num[y * A + j]) { sum[y * A + j] = sum[have[i] * A + j]; num[y * A + j] = -num[have[i] * A + j]; } } }
+    // (small gaps in a row are bridged; beyond a slanting edge the nearest row that has cloth is carried on)
+    const rows = Array.from({ length: n }, (_, y) => { const v = Array.from({ length: A }, (_, j) => (num[y * A + j] ? sum[y * A + j] / num[y * A + j] : 0)); if (v.filter(Boolean).length < 9) return new Array(A).fill(0); return v.map((q, j) => { if (q) return q; let l = 1, r = 1; while (l < 9 && !wrap(v, j - l)) l++; while (r < 9 && !wrap(v, j + r)) r++; return l + r > 8 ? 0 : lerp(wrap(v, j - l), wrap(v, j + r), l / (l + r)); }); });
+    for (let j = 0; j < A; j++) { const have = []; for (let y = 0; y < n; y++) if (rows[y][j]) have.push(y); if (have.length) for (let y = 0, i = 0; y < n; y++) { while (i < have.length - 1 && abs(have[i + 1] - y) <= abs(have[i] - y)) i++; if (!rows[y][j]) rows[y][j] = rows[have[i]][j]; } }
     const w = round((span / 360) * A), c = document.createElement("canvas"); c.width = A + 2; c.height = n; const x = c.getContext("2d"), d = x.createImageData(A + 2, n);
     for (let y = 0; y < n; y++) {
-      const v = Array.from({ length: A }, (_, j) => (num[y * A + j] ? sum[y * A + j] / abs(num[y * A + j]) : 0)); if (v.filter(Boolean).length < 9) continue;
-      const full = v.map((q, j) => { if (q) return q; let l = 1, r = 1; while (!wrap(v, j - l)) l++; while (!wrap(v, j + r)) r++; return l + r > 14 ? 0 : lerp(wrap(v, j - l), wrap(v, j + r), l / (l + r)); }), solid = full.map((q, j) => { if (q) return q; let l = 1; while (!wrap(full, j - l) && !wrap(full, j + l)) l++; return wrap(full, j - l) || wrap(full, j + l); });
+      const full = rows[y]; if (full.filter(Boolean).length < 9) continue; const solid = full.map((q, j) => { if (q) return q; let l = 1; while (!wrap(full, j - l) && !wrap(full, j + l)) l++; return wrap(full, j - l) || wrap(full, j + l); });
       const mean = blur(blur(solid, w), w >> 1), soft = blur(solid, 1); for (let j = 0; j < A + 2; j++) d.data.set([tr, tg, tb], 4 * (y * (A + 2) + j)), d.data[4 * (y * (A + 2) + j) + 3] = 255 * deep * ease(clamp((wrap(mean, j - 1) - wrap(soft, j - 1)) / scale + 0.1));
     }
     x.putImageData(d, 0, 0); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high"; g.drawImage(c, (-width * 1) / A, y0, (width * (A + 2)) / A, k.top - y0); if (more) more(g, k, width);
@@ -330,14 +330,15 @@ function tier(k, y, { depth = 24, wide = 8, folds = 21, deep = 2.1, n = 340, row
   // the gathering seam: a narrow turned heading; then the place of the next bow, on the front of the hem
   const f = grid[rows - 1].reduce((m, p) => (abs(p[0]) < 2.2 && p[2] > m[2] ? p : m), [0, 0, -99]);
   k.cord(ring.map((q) => ({ p: vec.add([q.p[0], y + 0.25, q.p[2]], q.n, 0.18), n: q.n })), 0.2, "cloth", { closed: true, lift: 0, sides: 5 });
-  return { p: [0, f[1] + 1.2, f[2]], n: [0, 0, 1] };
+  const e = grid[rows - 5].reduce((m, p) => (abs(p[0]) < 2.2 && p[2] > m[2] ? p : m), [0, 0, -99]), lean = clamp((f[2] - e[2]) / (e[1] - f[1]), 0, 1); return { p: [0, f[1] + 1.2, f[2] - 1.2 * lean], n: [0, 0, 1], lean };
 }
 
 /** A satin ribbon bow that lies on the skirt: two full loops, a knot and two tails with slanted ends. */
-function ribbon(k, q, size = 5, mat, slope = 0.2) {
-  if (!q) return; const n = vec.unit([q.n[0], 0, q.n[2]]), X = vec.unit(vec.cross([0, 1, 0], n)), c = vec.add(q.p, n, 0.55), P = (x, y, z) => [c[0] + X[0] * x * size + n[0] * z * size, c[1] + y * size, c[2] + X[2] * x * size + n[2] * z * size];
+function ribbon(k, q, size = 5, mat, slope = 0.2, lean = 0) {
+  if (!q) return; const n = vec.unit([q.n[0], 0, q.n[2]]), X = vec.unit(vec.cross([0, 1, 0], n)), c = vec.add(q.p, n, 0.3), P = (x, y, z) => { const l = z * size - lean * max(-0.2, y) * size - (x * size) ** 2 / 44; return [c[0] + X[0] * x * size + n[0] * l, c[1] + y * size, c[2] + X[2] * x * size + n[2] * l]; };
+  // (it leans back with the slope of the cloth and bends round the body with it)
   for (const s of [1, -1]) {
-    const loop = []; for (let i = 0; i <= 22; i++) { const v = i / 22, a = v * TAU, o = 0.5 - 0.5 * cos(a), back = v > 0.5, wide = 0.085 + 0.26 * o ** 0.8 * (back ? 0.94 : 1), x = 0.08 + 0.98 * o ** 0.92, z = 0.06 + 0.2 * sin(a) * (0.4 + 0.6 * o), lean = 0.1 * o - 0.05 * o * o; loop.push(Array.from({ length: 9 }, (_, j) => { const w = j / 4 - 1, pinch = (1 - o) ** 2; return P(s * (x - 0.24 * abs(w) ** 2.6 * o ** 3), lean + w * wide * (1 - 0.12 * o ** 4), z + 0.045 * cos(w * 7) * pinch * 1.2 + 0.03 * (1 - w * w) * o); })); }
+    const loop = []; for (let i = 0; i <= 22; i++) { const v = i / 22, a = v * TAU, o = 0.5 - 0.5 * cos(a), back = v > 0.5, wide = 0.085 + 0.26 * o ** 0.8 * (back ? 0.94 : 1), x = 0.08 + 0.98 * o ** 0.92, z = 0.06 + 0.2 * sin(a) * (0.4 + 0.6 * o), up = 0.1 * o - 0.05 * o * o; loop.push(Array.from({ length: 9 }, (_, j) => { const w = j / 4 - 1, pinch = (1 - o) ** 2; return P(s * (x - 0.24 * abs(w) ** 2.6 * o ** 3), up + w * wide * (1 - 0.12 * o ** 4), z + 0.045 * cos(w * 7) * pinch * 1.2 + 0.03 * (1 - w * w) * o); })); }
     k.net(loop, mat, { out: null, uv: (i, j) => [i, j] });
     const tail = []; for (let i = 0; i <= 12; i++) { const v = i / 12, mid = 0.1 + 0.42 * v ** 0.9, wide = 0.07 + 0.12 * v ** 0.6; tail.push(Array.from({ length: 5 }, (_, j) => { const w = j / 2 - 1; return P(s * (mid + w * wide), -1.05 * v - (i === 12 ? 0.07 * (1 - abs(w)) * -1 : 0) + s * w * -0.05, 0.05 + (0.12 + slope * 1.5) * v + 0.05 * sin(v * 7 + s) + 0.03 * cos(w * 3) * (1 - v)); })); } k.net(tail, mat, { out: n, uv: (i, j) => [j, i] });
   }
