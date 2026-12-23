@@ -9,9 +9,9 @@ For the session that starts at 4:55. The newest commits on `wip/decor`, `feat/on
 - The reference pictures the user sent are other people's: never commit them.
 - The mannequin stays a smooth display figure.
 
-## Where things stand (02:05)
-1. **Mannequin, fit and smooth joins** (`feat/one-studio`): done, all photographs taken again. Full test run on it is under way. Left: judges' check, fast-forward `main`, check the deploy and the live site. If `main` equals `feat/one-studio`, this is finished.
-2. **Homepage** (`feat/one-studio`): done and looked at; goes live together with 1.
+## Where things stand (02:30)
+1. **Mannequin, fit and smooth joins**: DONE and live (`main` = ffd4a93, 961 tests pass, judges' check passes on both live sites).
+2. **Homepage**: DONE and live.
 3. **Decoration** (`wip/decor`): the cloth engine is good (velvet, satin, denim, embroidery, lace, braid). Five helpers each write one recipe file until 03:15, on branches `wip-tops-a` (`studio/js/decor/tops.js`), `wip-tops-b` (`tops2.js`), `wip-sleeves`, `wip-skirts`, `wip-trousers`. If those files are already on `wip/decor`, they are merged. Left after that: look at every design at card size and close up beside its AI picture, a second pass on the weak ones, keep a list of those that stay plain.
 
 ## Checks for the decoration
