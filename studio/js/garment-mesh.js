@@ -4534,7 +4534,8 @@ function buildBodice(draft, fit, ctx) {
   })() : null;
   const fArmBare = (x, y, z) => {
     if (!cutIn || !bare[x >= 0 ? 1 : -1]) return -1;
-    if (HOLE) {
+    // (a side without a shoulder, strapless or the open side of a one-shoulder top, keeps the scoop round the arm)
+    if (HOLE && !(neck.topEdge === 'strapless' || (neck.bareSide && sideSign(neck.bareSide) === (x >= 0 ? 1 : -1)))) {
       if (Math.abs(x) < HOLE.xIn) return -1;
       const oval = (1 - Math.hypot((y - HOLE.cy) / HOLE.ay, (z - HOLE.cz) / HOLE.az)) * HOLE.az;
       // (arms held out: the plain oval, a clean line; seen from above it cut a notch into the top of the
