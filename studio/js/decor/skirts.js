@@ -5,26 +5,24 @@ import { draw, lerp, clamp, ease, resample, smooth, vec, darker, lighter, tone }
 const { sin, cos, abs, min, max, hypot, atan2, round, floor } = Math, TAU = Math.PI * 2, RAD = Math.PI / 180;
 
 const THREAD = "#c08c46", NAVY = "#23284a", IVORY = "#efe5cf", STEEL = { color: "#c4c6cb", metal: 1, rough: 0.3 }, OLD_BRASS = { color: "#b3a27c", metal: 0.95, rough: 0.36 }, LEATHER = { color: "#1d1a19", rough: 0.5, coat: 0.25 };
-/** Velvet drinks the light that falls straight on it: the pile is drawn a little deeper than the dye, with soft marks where it was brushed. */
-const PILE = { size: [24, 24], px: 24, draw(g, w, h, base) { g.fillStyle = darker(base, 0.28); g.fillRect(0, 0, w, h); for (let i = 0; i < 26; i++) { const x = (i * 7.3) % w, y = (i * 11.9) % h, r = 2 + (i % 5) * 0.9; for (const dx of [-w, 0, w]) for (const dy of [-h, 0, h]) { const c = g.createRadialGradient(x + dx, y + dy, 0, x + dx, y + dy, r); c.addColorStop(0, i % 2 ? "rgba(255,255,255,.035)" : "rgba(0,0,0,.09)"); c.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = c; g.fillRect(x + dx - r, y + dy - r, 2 * r, 2 * r); } } } };
 
 export const skirts = {
   // Eclipse skirt: slim to the knee, then deep godets
   eclipse: {
-    cloth: "velvet", print: PILE, deep: 0, grain: { round: 0.8 },
+    cloth: "velvet", finish: { wrinkle: 0.45 }, deep: 0, grain: { straight: 22 },
     shape: [fall({ from: 86, to: 8, add: 21, pow: 1.5, folds: 15, depth: 3.7, hug: 0.85, dip: 0.7, sag: 1.6, rise: 16 })],
     art: shaded({ deep: 0.6, px: 24, more: godetSeams }),
     build(k) { hem(k); waistband(k, { w: 3.8 }); },
   },
   // Sirocco skirt: flared, a handkerchief hem that falls in points
   sirocco: {
-    cloth: "wool", deep: 0, grain: { straight: 34 }, shape: [fall({ from: 102, to: 34, add: 14, pow: 1.25, folds: 12, depth: 3.2, hug: 0.9, dip: 0.4, rise: 16, points: [[-32, 17, 26], [78, 11, 30], [-86, 11, 30], [135, 14, 30], [-140, 14, 30]] })],
+    cloth: "wool", deep: 0, grain: { straight: 22 }, shape: [fall({ from: 102, to: 34, add: 14, pow: 1.25, folds: 12, depth: 3.2, hug: 0.9, dip: 0.4, rise: 16, points: [[-32, 17, 26], [78, 11, 30], [-86, 11, 30], [135, 14, 30], [-140, 14, 30]] })],
     art: shaded(),
     build(k) { hem(k); waistband(k, { w: 3.4 }); },
   },
   // Curtain call skirt: a smooth yoke and three gathered tiers with satin bows
   curtain: {
-    cloth: "silk", deep: 0, grain: { straight: 34 }, shape: [fall({ from: 106, to: 40, add: 3, folds: 7, depth: 0.2, hug: 0, dip: 0 })],
+    cloth: "silk", finish: { wrinkle: 0.7 }, deep: 0, grain: { straight: 22 }, shape: [fall({ from: 106, to: 40, add: 3, folds: 7, depth: 0.2, hug: 0, dip: 0 })],
     build(k) {
       waistband(k, { w: 3.4 }); const pink = { color: "#dc98a1", rough: 0.32, sheen: 0.5 };
       if (k.part === "skirt-base") ribbon(k, k.front(0, 90.1), 5.4, pink, 0.3);
@@ -46,19 +44,19 @@ export const skirts = {
   },
   // Absinthe column skirt: velvet with a gold satin facing in the slit
   absinthe: {
-    cloth: "velvet", print: PILE, deep: 0, grain: { straight: 20 }, shape: [drag([[-62, 100, 20, 92, 0.4], [-70, 79, 32, 60, 0.6], [-44, 64, 30, 50, 0.45], [-66, 44, 18, 24, 0.45], [-20, 91, 48, 82, 0.4], [100, 88, 58, 66, 0.45], [-150, 90, 150, 78, 0.4]])],
+    cloth: "velvet", finish: { wrinkle: 0.45 }, deep: 0, grain: { straight: 20 }, shape: [combed(), drag([[-62, 100, 20, 92, 0.4], [-70, 79, 32, 60, 0.6], [-44, 64, 30, 50, 0.45], [-66, 44, 18, 24, 0.45], [-20, 91, 48, 82, 0.4], [100, 88, 58, 66, 0.45], [-150, 90, 150, 78, 0.4]])],
     art: shaded({ deep: 0.45, span: 9, scale: 1 }),
     build(k) { hem(k); waistband(k, { w: 3.6 }); lining(k, { color: "#a98648", rough: 0.38, sheen: 0.5 }); },
   },
   // Sunspoke skirt: gathered and full, a printed border of flowers
   sunspoke: {
-    cloth: "cotton", deep: 0, gather: { top: 26, k: 0.9 }, grain: { straight: 30 }, shape: [fall({ from: 107, to: 36, add: 19, pow: 0.95, folds: 17, depth: 2.6, hug: 0.7, dip: 0.5, sag: 1.5, rise: 8 })],
+    cloth: "cotton", deep: 0, gather: { top: 26, k: 0.9 }, grain: { straight: 24 }, shape: [fall({ from: 107, to: 36, add: 19, pow: 0.95, folds: 17, depth: 2.6, hug: 0.7, dip: 0.5, sag: 1.5, rise: 8 })],
     art: shaded({ deep: 0.55, width: 156, px: 23, rough: 0.8, tint: "60,30,4", more(g, k, w) { if (k.part === "skirt-length") for (let i = 0; i < 6; i++) { g.save(); g.translate((i * w) / 6, 0); g.beginPath(); g.rect(0, k.bottom - 1, w / 6 + 0.02, 60); g.clip(); sunBorder(g, k); g.restore(); } } }),
     build(k) { hem(k); waistband(k, { w: 3.6 }); },
   },
   // First light skirt: a full, falling high-low train
   wake: {
-    cloth: "satin", deep: 0, gather: { top: 26, k: 0.85 }, grain: { straight: 74 }, shape: [fall({ from: 107, to: 16, add: 27, pow: 0.92, folds: 14, depth: 5, hug: 1.05, dip: 0.9, rise: 5, back: 1.25, lift: 0.76, quick: 1.7 })],
+    cloth: "satin", finish: { wrinkle: 0.55, rough: 0.4 }, deep: 0, gather: { top: 26, k: 0.85 }, grain: { straight: 26 }, shape: [fall({ from: 107, to: 16, add: 27, pow: 0.92, folds: 14, depth: 5, hug: 1.05, dip: 0.9, rise: 5, back: 1.25, lift: 0.76, quick: 1.7 })],
     art: shaded({ deep: 0.6, scale: 3, tint: "96,74,46" }),
     build(k) { hem(k); waistband(k, { w: 3.4 }); },
   },
@@ -67,7 +65,7 @@ export const skirts = {
     cloth: "wool", deep: 1, shape: [pleats({ style: "box", add: 8, depth: 1.4, lap: 0.24, fat: (a) => 2.3 * Math.exp(-(((a / RAD + 97) / 42) ** 4)) })], grain: { straight: (7 * 24) / TAU },
     print: { size: [24, 24], px: 42, draw: tartan },
     art: { mode: "round", repeats: 1, width: 120, px: 20, draw(g, k) { creases(g, k, true); } },
-    build(k) { waistband(k, { w: 4.6, lift: 0.42, even: true, up: (a) => 1.3 * Math.exp(-(((a / RAD + 95) / 44) ** 4)), out: (a) => 1.05 * Math.exp(-(((a / RAD + 85) / 36) ** 4)) }); straps(k); },
+    build(k) { waistband(k, { w: 4.6, lift: 0.42, even: true, up: (a) => 1.3 * Math.exp(-(((a / RAD + 95) / 44) ** 4)), out: (a) => 1.4 * Math.exp(-(((a / RAD + 85) / 36) ** 4)) }); straps(k); },
   },
   // Checkmate mini: a black and cream checkerboard with a ring zip
   checkmate: {
@@ -78,13 +76,14 @@ export const skirts = {
   // Ledger pencil skirt: a wrap edge that runs across the front, five buttons
   ledger: {
     cloth: "wool", print: { size: [10, 10], px: 72, draw: marl }, deep: 0, grain: { straight: 17 }, shape: [closed({ lap: 2 })],
-    build(k) { waistband(k, { w: 4, lift: 0.5 }); wrapEdge(k); },
+    art: { half: 26, front: wrapShade, back(g, k) { for (const s of [1, -1]) draw.seam(g, [[s * 8.6, k.top], [s * 9.4, k.bottom]], { dark: "rgba(0,0,0,.42)", light: "rgba(255,255,255,.12)", width: 0.16 }); } },
+    build(k) { tidy(k); backed(k, { wide: 6, down: 5 }); waistband(k, { w: 4, lift: 0.5 }); wrapEdge(k); },
   },
   // Opera maxi: a full, long line in folds from the waist
   opera: {
-    cloth: "velvet", print: PILE, deep: 0, grain: { straight: 46 }, shape: [closed({ lap: 5, over: 0.8, level: true }), fall({ from: 106, to: 4, add: 25, pow: 1.02, folds: 15, depth: 3.9, hug: 0.85, dip: 0.8, sag: 1.6, rise: 12 })],
+    cloth: "velvet", finish: { wrinkle: 0.45 }, deep: 0, grain: { straight: 22 }, shape: [closed({ lap: 5, over: 0.8, level: true }), fall({ from: 106, to: 4, add: 25, pow: 1.02, folds: 15, depth: 3.9, hug: 0.85, dip: 0.8, sag: 1.6, rise: 12 })],
     art: shaded({ deep: 0.6, tint: "24,0,4" }),
-    build(k) { hem(k, { slit: false }); waistband(k, { w: 3.6 }); },
+    build(k) { hem(k, { slit: false }); backed(k); waistband(k, { w: 3.6 }); },
   },
   // Inkwell pencil skirt: raw denim, topstitched seams
   "ink-line": {
@@ -150,11 +149,9 @@ function fall({ from = 107, to = 46, add = 10, pow = 1.2, folds = 14, depth = 2.
 /** The last thread of a base laps a little over the length that zips on to it, so no light shows between them. */
 const tuck = (p, kit) => (kit.part === "skirt-base" && p[1] < kit.bottom + 0.25 && kit.bottom > 72 ? 0.04 : 0);
 
-/** Closes the cut's slit: its two edges meet and lap by `lap` degrees, so it reads as the fall of a wrap. */
-function closed({ at = 45, lap = 3, reach = 46, over = 0.35, level = false } = {}) {
-  const hang = (kit) => once(kit, "hang", () => { const { P } = kit.surface, C = 180, v = new Array(C).fill(99); for (let i = 0; i < P.length; i += 3) { const j = ((floor((atan2(P[i], P[i + 2]) / TAU) * C) % C) + C) % C; v[j] = min(v[j], P[i + 1]); } for (let i = 0; i < C; i++) if (v[i] > kit.bottom + 12) { let l = 1; while (wrap(v, i - l) > kit.bottom + 12 && wrap(v, i + l) > kit.bottom + 12) l++; v[i] = min(wrap(v, i - l), wrap(v, i + l)); } return v; });
-  // each edge of the slit as one smooth curve (degrees from its middle, by height), so no thread of the cloth crosses another
-  const gap = (kit) => once(kit, "slit", () => {
+/** Each edge of the slit as one smooth curve (degrees from its middle, by height), so no thread of the cloth crosses another. */
+function slitOf(kit) {
+  return once(kit, "slit", () => {
     const pts = unhemmed(kit).slit, n = 40, lo = kit.bottom; let tip = lo; for (const [y] of pts) tip = max(tip, y); const H = (tip - lo) / n, side = (s) => {
       const v = new Array(n).fill(99); for (const [y, d] of pts) { if (d * s < 0) continue; const j = clamp(floor((tip - y) / H), 0, n - 1); v[j] = min(v[j], d * s); }
       // least squares: d = a t + b t^2 + c t^3, nought at the tip
@@ -164,15 +161,33 @@ function closed({ at = 45, lap = 3, reach = 46, over = 0.35, level = false } = {
     };
     return { tip, sides: [side(-1), side(1)] };
   });
+}
+/** The edges of an open slit cut clean along that curve. */
+function combed({ at = 45, pad = 0.5 } = {}) {
   return (p, kit) => {
-    if (kit.part !== "skirt-length") return p; const { tip, sides } = gap(kit), r = hypot(p[0], p[2]), d = atan2(p[0], p[2]) / RAD - at, s = d < 0 ? -1 : 1, down = max(0, tip - p[1]), h = sides[s < 0 ? 0 : 1](p[1]); let y = p[1]; kit.over = 0;
+    if (kit.part !== "skirt-length") return p; const { tip, sides } = slitOf(kit), down = tip - p[1]; if (down <= 0) return p;
+    const r = hypot(p[0], p[2]), d = atan2(p[0], p[2]) / RAD - at, s = d < 0 ? -1 : 1, h = sides[s < 0 ? 0 : 1](p[1]) + pad * min(1, down / 3); if (abs(d) >= h) return p;
+    const b = (at + s * h) * RAD; return [sin(b) * r, p[1], cos(b) * r];
+  };
+}
+/** Closes the cut's slit: its two edges meet and lap by `lap` degrees, so it reads as the fall of a wrap. */
+function closed({ at = 45, lap = 3, reach = 46, over = 0.35, level = false } = {}) {
+  const hang = (kit) => once(kit, "hang", () => { const { P } = kit.surface, C = 180, v = new Array(C).fill(99); for (let i = 0; i < P.length; i += 3) { const j = ((floor((atan2(P[i], P[i + 2]) / TAU) * C) % C) + C) % C; v[j] = min(v[j], P[i + 1]); } for (let i = 0; i < C; i++) if (v[i] > kit.bottom + 12) { let l = 1; while (wrap(v, i - l) > kit.bottom + 12 && wrap(v, i + l) > kit.bottom + 12) l++; v[i] = min(wrap(v, i - l), wrap(v, i + l)); } return v; });
+  return (p, kit) => {
+    if (kit.part !== "skirt-length") return p; const { tip, sides } = slitOf(kit), r = hypot(p[0], p[2]), d = atan2(p[0], p[2]) / RAD - at, s = d < 0 ? -1 : 1, down = max(0, tip - p[1]), h = sides[s < 0 ? 0 : 1](p[1]); let y = p[1]; kit.over = 0;
     if (level) { const v = hang(kit), c = ((d + at) / 360) * v.length - 0.5, i = floor(c), q = c - i, A = wrap(v, i), B = wrap(v, i + 1), e = abs(A - B) > 1.2 ? (d < 0 ? min(A, B) : max(A, B)) : lerp(A, B, q); y = kit.top - ((kit.top - y) * (kit.top - kit.bottom)) / (kit.top - e); }
     if (abs(d) > h + reach || !down) return [p[0], y, p[2]];
-    const w = ease(1 - (abs(d) - h) / reach), l = lap * ease(down / 12) + 0.5 * min(1, down / 2), b = (at + s * (abs(d) - (h + l) * w)) * RAD, o = -s * over * ease(down / 9) * w ** 4, R = r + o; kit.over = o;
+    const w = ease(1 - (abs(d) - h) / reach), l = lap * ease(down / 12) + 0.5 * min(1, down / 2), b = (at + s * (abs(d) - (h + l) * w)) * RAD, o = over * ease(down / 9) * (s < 0 ? 2.5 * ease((abs(d) - h) / 3.4) * w ** 4 - 1.5 * (1 - ease((abs(d) - h) / 3.4)) : -0.5 * w ** 4), R = r + o; if (down < 1) once(kit.topAt || kit, "tip", () => tip); kit.over = o;
     return [sin(b) * R, y, cos(b) * R];
   };
 }
 
+/** A piece of the same cloth behind the top of a closed slit. */
+function backed(k, { at = 45, wide = 9, down = 9 } = {}) {
+  const m = kept.get(k.mod.topAt); if (k.part !== "skirt-length" || !m || !m.tip) return; const rows = [], outs = [];
+  for (let i = 0; i <= 9; i++) { const y = m.tip + 1.5 - ((down + 1.5) * i) / 9, row = [], o = []; for (let j = 0; j <= 10; j++) { const q = k.around(at + wide * (j / 5 - 1), y); if (q) { row.push(vec.add(q.p, q.n, -0.45)); o.push(q.n); } } if (row.length < 11) { if (rows.length) break; continue; } rows.push(row); outs.push(o); }
+  if (rows.length > 2) k.net(rows, "cloth", { out: outs, uv: (i, j) => [rows[i][j][0], rows[i][j][1]] });
+}
 /** Soft creases where a close skirt pulls: each [angle, height, angle, height, cm] a rounded ridge between two points. */
 function drag(lines) {
   return (p, kit) => {
@@ -225,9 +240,16 @@ function shaded({ deep = 0.55, span = 11, scale = 2.4, width = 120, px = 7, roug
   } };
 }
 
+/** Slivers of cloth along a cut edge that the folds have turned over are turned back, so none shows its reverse. */
+function tidy(k) {
+  const { positions: P, normals: N, indices: I } = k.mod.mesh; for (let t = 0; t < I.length; t += 3) {
+    const a = 3 * I[t], b = 3 * I[t + 1], c = 3 * I[t + 2], x = P[b] - P[a], y = P[b + 1] - P[a + 1], z = P[b + 2] - P[a + 2], u = P[c] - P[a], v = P[c + 1] - P[a + 1], w = P[c + 2] - P[a + 2];
+    if ((y * w - z * v) * (N[a] + N[b] + N[c]) + (z * u - x * w) * (N[a + 1] + N[b + 1] + N[c + 1]) + (x * v - y * u) * (N[a + 2] + N[b + 2] + N[c + 2]) < 0) { const q = I[t + 1]; I[t + 1] = I[t + 2]; I[t + 2] = q; }
+  }
+}
 /** A narrow rolled hem along the lower edge and a slit's edges (`slit: false`: not along the slit). */
 function hem(k, { r = 0.13, slit = true } = {}) {
-  if (k.part !== "skirt-length") return; k.edge("hem");
+  if (k.part !== "skirt-length") return; tidy(k); k.edge("hem");
   for (const l of k.loops) {
     if (l.hi > k.top - 1) continue; const far = (p, q) => hypot(...vec.sub(p.p, q.p)), shut = far(l.pts[0], l.pts[l.pts.length - 1]) < 1.6, runs = [[]];
     for (const q of l.pts) { const run = runs[runs.length - 1], last = run[run.length - 1]; if (!slit && abs(atan2(q.p[0], q.p[2]) / RAD - 45) < 24 && q.p[1] > k.bottom + 6) { if (run.length) runs.push([]); continue; } if (last && far(last, q) > 4) runs.push([q]); else run.push(q); }
@@ -328,13 +350,19 @@ function creases(g, k, box = false) {
   }
 }
 
+const WRAP = (y) => lerp(-2.4, 10.8, (y - 43) / 61); // the slanting edge: x at height y
+/** The shade the wrap throws on the skirt under it, and the seams beside it. */
+function wrapShade(g, k) {
+  const y1 = k.top, y0 = k.bottom - 1; for (let i = 0; i < 14; i++) { g.fillStyle = "rgba(0,0,0,.075)"; const w = 0.12 + (i / 14) ** 1.6 * 2.6; g.beginPath(); g.moveTo(WRAP(y1), y1); g.lineTo(WRAP(y1) + w, y1); g.lineTo(WRAP(y0) + w, y0); g.lineTo(WRAP(y0), y0); g.fill(); }
+  draw.seam(g, Array.from({ length: 16 }, (_, i) => { const y = lerp(y1, y0, i / 15); return [-INK(y) - 0.6, y]; }), { dark: "rgba(0,0,0,.42)", light: "rgba(255,255,255,.12)", width: 0.16 });
+}
 /** The wrap edge of a pencil skirt: the upper layer ends on a slant, five horn buttons beside it. */
 function wrapEdge(k) {
-  const edge = (y) => lerp(-1.6, 10.6, (y - 43) / 61), y1 = k.part === "skirt-base" ? rim(k)(0.7) - 3.6 : k.top - 0.02, y0 = k.bottom + 0.02, m = round((y1 - y0) / 1.1), rows = [], outs = [];
+  const edge = WRAP, y1 = k.part === "skirt-base" ? rim(k)(0.7) - 3.6 : k.top - 0.02, y0 = k.bottom + 0.02, m = round((y1 - y0) / 1.1), rows = [], outs = [];
   for (let i = 0; i <= m; i++) { const y = lerp(y1, y0, i / m), row = [], o = []; for (const [d, l] of [[0.06, -0.06], [0.05, 0.16], [-0.1, 0.3], [-0.45, 0.34], [-1.4, 0.33], [-3, 0.28], [-5, 0.18], [-7.5, 0.05], [-9, -0.08]]) { const q = k.front(edge(y) + d, y); if (!q) break; row.push(vec.add(q.p, q.n, l)); o.push(q.n); } if (row.length < 9) continue; rows.push(row); outs.push(o); }
   if (rows.length < 3) return; k.cord(rows.map((r, i) => ({ p: vec.mix(r[0], r[1], 0.3), n: outs[i][0] })), 0.07, { color: "#262422", rough: 0.95 }, { lift: 0.02, sides: 5 }); k.net(rows, "cloth", { out: outs, uv: (i, j) => [rows[i][j][0], rows[i][j][1]] });
-  for (let i = 0; i < 5; i++) { const y = 98 - i * 11.4; if (y > y1 - 0.5 || y < y0) continue; const x = edge(y) - 2.6, q = k.front(x, y); if (!q) continue; const on = { p: vec.add(q.p, q.n, 0.34), n: q.n }; k.button(on, 1.5, { color: "#17130f", rough: 0.24, coat: 0.6 }, { dome: 0.36, holes: 4 });
-    const slot = []; for (let j = 0; j <= 6; j++) { const e = k.front(x - 1.45 - j * 0.2, y); if (e) slot.push({ p: vec.add(e.p, e.n, 0.33), n: e.n }); } k.cord(slot, 0.09, { color: "#2a2826", rough: 0.9 }, { lift: 0.02, sides: 5 }); }
+  for (let i = 0; i < 5; i++) { const y = 98 - i * 11.4; if (y > y1 - 0.5 || y < y0) continue; const x = edge(y) - 2.9, q = k.front(x, y); if (!q) continue; const on = { p: vec.add(q.p, q.n, 0.34), n: q.n }; k.button(on, 1.65, { color: "#0c0b0b", rough: 0.28, coat: 0.5 }, { dome: 0.34, holes: 4 });
+    const slot = []; for (let j = 0; j <= 6; j++) { const e = k.front(x - 1.6 - j * 0.2, y); if (e) slot.push({ p: vec.add(e.p, e.n, 0.33), n: e.n }); } k.cord(slot, 0.11, { color: "#141312", rough: 0.9 }, { lift: 0.02, sides: 5 }); }
 }
 
 // ---- drawings ---------------------------------------------------------------------
@@ -380,11 +408,16 @@ function godetSeams(g, k, w) {
 /** Raw denim: deep dye with a slub of paler warp and the odd white fleck of the weft. */
 function rawDenim(g, w, h, base) {
   g.fillStyle = darker(base, 0.42); g.fillRect(0, 0, w, h); let s = 9; const r = () => (s = (s * 16807) % 2147483647) / 2147483647, line = (x, y, l, c, t) => { g.fillStyle = c; for (const dx of [0, -w, w]) for (const dy of [0, -h, h]) g.fillRect(x + dx, y + dy, t, l); };
+  // the twill: slanting ribs, a pale thread on each
+  g.lineCap = "butt"; for (const [c, o, t] of [["rgba(0,0,10,.3)", 0, 0.2], ["rgba(190,206,240,.17)", 0.2, 0.13]]) { g.strokeStyle = c; g.lineWidth = t; g.beginPath(); for (let i = -h; i < w + h; i += 0.4) { g.moveTo(i + o, -0.2); g.lineTo(i + o + h + 0.4, h + 0.2); } g.stroke(); }
   for (let i = 0; i < 2600; i++) line(r() * w, r() * h, 0.5 + r() * 2.4, r() < 0.5 ? "rgba(225,232,245,.06)" : "rgba(0,0,12,.12)", 0.035 + r() * 0.04); for (let i = 0; i < 900; i++) line(r() * w, r() * h, 0.05, "rgba(235,238,245,.16)", 0.08 + r() * 0.12);
 }
 const INK = (y) => lerp(8.6, 7.4, clamp((104 - y) / 20)) + 1.6 * sin(Math.PI * clamp((106 - y) / 56)); // the princess seam: x at height y
 function inkSeams(g, k, side) {
   const y1 = k.top, y0 = k.bottom, run = (f) => Array.from({ length: 24 }, (_, i) => { const y = lerp(y1, y0, i / 23); return [f(y), y]; });
+  // worn paler along the seams and the hem
+  const worn = (pts, w) => { for (let i = 0; i < 7; i++) draw.path(g, pts, "rgba(140,172,235,.009)", w * (0.25 + i / 7)); }, across = k.part === "skirt-base" ? y0 : y1;
+  for (const s of [1, -1]) worn(run((y) => s * INK(y)), 2.6); if (side < 0) worn([[0, y1], [0, y0]], 2.6); worn([[-26, across], [26, across]], 3.4); if (k.part === "skirt-length") worn([[-26, y0 + 0.9], [26, y0 + 0.9]], 2.8);
   for (const s of [1, -1]) { draw.seam(g, run((y) => s * INK(y)), { dark: "rgba(4,6,18,.7)", light: "rgba(210,220,245,.12)", width: 0.16 }); }
   if (side < 0) draw.seam(g, [[0, y1], [0, y0]], { dark: "rgba(4,6,18,.7)", light: "rgba(210,220,245,.12)", width: 0.16 });
   const y = k.part === "skirt-base" ? y0 + 0.12 : y1 - 0.12; draw.path(g, [[-26, y], [26, y]], "rgba(4,6,18,.7)", 0.18);
