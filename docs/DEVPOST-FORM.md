@@ -70,7 +70,7 @@ With your own key you can ask in your own words and design new garments.
 - Bring your own key: Otari by default, or another OpenAI-compatible provider. You can save several setups and switch between them from the chat.
 - With no key, the same networks still run. A small script stands in for the model, takes one step at a time and refuses any request that carries a key.
 - The clothes are drawn live in the browser with three.js from their drafted patterns.
-- Built with the help of AI coding tools (Claude Code and Codex). Some marketplace pictures are AI-generated style ideas and are labelled as such.
+- Built with the help of AI coding tools (Claude Code and Codex).
 
 ## Privacy and safety
 

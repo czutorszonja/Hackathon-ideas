@@ -193,6 +193,7 @@ changes, of open sources. The authors of these sources do not endorse SZUGAR.
 | ChatGarment | Apache-2.0 | The two-step method: photo to text description to parameters; edits as text instructions |
 | Fashionpedia (API code; annotations) | BSD-2-Clause; CC BY 4.0 | The vocabulary for reading photos and naming designs |
 | MakeHuman base mesh | CC0 | The figure's body: 24 cross-sections of an average adult woman, scaled to the size table (`scripts/body/sections.py`) |
+| Poly Haven fabric scans | CC0 | The cloth of the marketplace garments and the Remnant Room's cloth pictures (`studio/media/cloth/CREDITS.md`, `fabric-shop/media/cloth/CREDITS.md`) |
 | Art Direct | MIT | The method for two or three alternatives that differ in cut |
 | Editorial Portfolio Chapters | MIT | The order of a collection look page: the whole look, then the detail that explains it, then the next look |
 

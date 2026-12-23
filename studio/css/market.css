@@ -45,20 +45,10 @@
 .mk-photo { display:block; width:100%; padding:clamp(10px,1.5vw,24px); position:relative; background:#f4e9dc; transition:transform .22s ease; }
 .mk-image { display:block; aspect-ratio:1; width:100%; background:#f4e9dc no-repeat; }
 .mk-image[data-sheet="editions"] { background-image:url("../media/collective/editions-fitted.webp"); }
-.mk-image[data-sheet="editions"][data-idea] { background-image:url("../media/collective/editions.webp"); }
 .mk-image[data-sheet="salon"] { background-image:url("../media/collective/salon-fitted.webp"); }
-.mk-image[data-sheet="salon"][data-idea] { background-image:url("../media/collective/salon.webp"); }
 .mk-image[data-sheet="transit"] { background-image:url("../media/collective/transit-fitted.webp"); }
-.mk-image[data-sheet="transit"][data-idea] { background-image:url("../media/collective/transit.webp"); }
 .mk-image[data-sheet="archive"] { background-image:url("../media/collective/archive-fitted.webp"); }
-.mk-image[data-sheet="archive"][data-idea] { background-image:url("../media/collective/archive.webp"); }
 .mk-image[data-sheet="daylight"] { background-image:url("../media/collective/daylight-fitted.webp"); }
-.mk-image[data-sheet="daylight"][data-idea] { background-image:url("../media/collective/daylight.webp"); }
-.mk-photo .mk-image[data-idea] { position:absolute; top:.55rem; right:.55rem; width:32%; border:3px solid #fffdf5; box-shadow:1px 2px 5px #4f281e40; }
-.mk-shot { display:block; }
-.mk-shot + .mk-shot { margin-top:1rem; }
-.mk-under { display:block; padding-top:.4rem; font-size:.87rem; color:var(--ink-2); }
-#mk-picture .mk-image[data-idea] { width:62%; }
 .mk-image img { width:100%; height:100%; object-fit:cover; display:block; }
 .mk-image svg { display:block; width:100%; height:100%; filter:drop-shadow(1px 3px 2px #5c32151c); }
 
@@ -147,9 +137,6 @@
   .mk-body { grid-template-columns:minmax(0,1fr); }
   #mk-picture { padding:.88rem; }
   #mk-picture .mk-image { width:min(58vw,29svh); margin-inline:auto; }
-  #mk-picture:has(.mk-shot) { display:grid; grid-template-columns:3fr 2fr; gap:.8rem; align-items:end; padding-top:3.2rem; }
-  #mk-picture .mk-shot { margin:0; }
-  #mk-picture .mk-shot .mk-image { width:100%; }
   .mk-right,#mk-upload { padding:1.3rem 1.1rem; gap:.7rem; }
   .mk-dialog .mk-ctas { font-size:.93rem; }
   #mk-upload { padding-top:2rem; }

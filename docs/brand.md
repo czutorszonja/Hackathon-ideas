@@ -453,10 +453,10 @@ The puzzle is the brand. Every picture and every screen lets the visitor see how
   set on the warm ivory page. Front, three-quarter, side, back, pieces apart and the close-ups.
   No props, no background scene, no colour wash.
 - **Real garments first.** Pictures of garments are rendered from the Studio's own stage through
-  the same path a visitor's buttons take. The two exceptions are drawn, not photographed: the
-  marketplace's style ideas (`media/collective/`, AI-generated, always shown small beside the real
-  render and labelled) and the paper-doll clothes on Home (`media/paper/`). Reference images from
-  outside are never committed.
+  the same path a visitor's buttons take. The marketplace's designs are photographed with
+  their maker's finish: prints, embroidery, lace and trims drawn on the pattern (`js/decor.js`). The one
+  exception is drawn, not photographed: the paper-doll clothes on Home (`media/paper/`). Reference
+  images from outside are never committed.
 - **Hero and How it works stills** (`media/hero/stills/`): AVIF and WebP at 400, 780 and 1200 px,
   4:5, by `node scripts/render-hero-stills.cjs`; plus the chart thumbnails and the flat lay.
   Budgets: a 1200 px still at most 150 KB, a 400 px still at most 30 KB, a phone's first view at
