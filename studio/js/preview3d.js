@@ -16,7 +16,7 @@ import { finishTextures, finishesReady, FINISHES, ALL_FINISHES, reliefMetal } fr
 import { softboxEnvironment, makeBackdrop } from './luxe-studio.js';
 import { applyFigureSurface, figureGeometryParam, normalizeFigure } from './display-figure.js';
 import { pieceByUid } from './capsule.js';
-import { recipeFor, shaped, dressing, printTexture, artTexture, trimMaterial, anchorsOf } from './decor.js';
+import { recipeFor, shaped, tucked, dressing, printTexture, artTexture, trimMaterial, anchorsOf } from './decor.js';
 import { clothFor, clothTextures, onCloth, CLOTH_LIGHT } from './decor-cloth.js';
 
 const MANNEQUIN_COLOR = '#7E6A5E'; // the capsule: a warm mid clay (L* 47), medium-toned, clear of camel (59), pearl (90) and ink (8)
@@ -1905,13 +1905,23 @@ export function createPreview(container, opts = {}) {
     const all = drafts.length ? moduleIds(drafts.map((d) => ({ kind: d.kind })), drafts) : null;
     const own = moduleIds(res.modules);
     const free = new Set(reuse); const tops = new Map();
+    const made = [];
     for (let [mi, mod] of res.modules.entries()) {
       const { uid, explicit } = (all && all[draftIdx(mod)]) || own[mi];
       mod.uid = uid; // (4A) the page asks the stage how a piece is drawn, by uid
       const key = geometryKey(mod.mesh);
       const recipe = recipeFor(uid);
       // a marketplace design's fullness (decor.js); a zip-on length widens from the same line as its base
-      if (recipe) { mod = shaped(mod, recipe, THREE, tops.get(recipe.id)); if (mod.topAt) tops.set(recipe.id, mod.topAt); }
+      if (recipe) {
+        const worn = reuse.find((om) => om.uid === uid && om.cut === key && om.module.again && om.module.above === (tops.get(recipe.id) || null));
+        mod = worn ? worn.module.again(mod) : shaped(mod, recipe, THREE, tops.get(recipe.id) || null); if (mod.topAt) tops.set(recipe.id, mod.topAt);
+      }
+      made.push({ mod, uid, explicit, key, cut: key, recipe });
+    }
+    // a decorated top goes over the skirt or trousers, and a decorated waist goes under the top
+    const over = made.find((m) => m.mod.kind === 'bodice');
+    if (over) for (const m of made) if (/-base$/.test(m.mod.kind) && (m.recipe || over.recipe)) { m.mod = tucked(m.mod, over.mod.mesh); m.key += `|${over.uid}|${over.key}`; }
+    for (const { mod, uid, explicit, key, cut, recipe } of made) {
       for (const [k, t] of Object.entries(mod.trims || {})) { if (t && t.positions) (trimSinks[k] = trimSinks[k] || []).push({ t, uid }); }
       const old = [...free].find((om) => om.uid === uid && om.key === key);
       if (old) {
@@ -1972,7 +1982,7 @@ export function createPreview(container, opts = {}) {
       front.userData.uid = uid;
       group.add(front);
       const prep = prepareMotion(mesh);
-      const om = { geo, front, prep, module: mod, mesh, uid, explicitUid: explicit, key };
+      const om = { geo, front, prep, module: mod, mesh, uid, explicitUid: explicit, key, cut };
       if (recipe) dress(om, recipe);
       meshes.push(om);
     }

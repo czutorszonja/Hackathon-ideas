@@ -54,14 +54,28 @@ export function shaped(mod, recipe, THREE, above = null) {
   // (the shade is worked out on the cloth as built, then the cloth is made finer for the folds)
   if (moves.length) { src = { ...plain, aoShade: foldShade({ ...plain, ...move(plain.positions, plain.normals) }, plain.aoShade, recipe.deep ?? 1) }; if (recipe.fine !== false) src = finer(src); }
   const lower = !/-base$|^bodice$|^sleeve$/.test(mod.kind), under = moves.length && above && lower ? edgeOf(src, 1) : null;
-  const trims = Object.fromEntries(Object.entries(mod.trims || {}).map(([k, t]) => [k, t && t.positions ? { ...t, ...move(t.positions, t.normals) } : t]));
+  const trimsOf = (m) => Object.fromEntries(Object.entries(m.trims || {}).map(([k, t]) => [k, t && t.positions ? { ...t, ...move(t.positions, t.normals) } : t]));
   const mesh = { ...src, ...(moves.length ? move(src.positions, src.normals) : {}) };
   // (its upper edge runs a little way in under the piece it hangs from, so no light shows between the two)
   if (under) for (const i of under) { const P = mesh.positions, N = mesh.normals; P[3 * i] -= 0.05 * N[3 * i]; P[3 * i + 1] += 0.45; P[3 * i + 2] -= 0.05 * N[3 * i + 2]; }
   if (recipe) { const turn = turned(mod.kind, src, kit); mesh.gather = gathered(mod.kind, src, recipe.gather || {}, kit, turn, recipe.id); if (recipe.grain) mesh.uvs = grained(mesh, recipe.grain, turn); else if (mod.kind === "sleeve") mesh.uvs = rolled(turn, recipe.round || 9); }
   if (moves.length && above && lower && above.rim) carryOn(mesh, above.rim);
   if (kit.topAt && /-base$/.test(mod.kind) && moves.length) { const P = mesh.positions, N = mesh.normals, S = mesh.aoShade; kit.topAt.rim = edgeOf(src, -1).map((i) => [P[3 * i], P[3 * i + 1], P[3 * i + 2], N[3 * i], N[3 * i + 1], N[3 * i + 2], S ? S[i] : 1]); }
-  return { ...mod, mesh, trims, topAt: kit.topAt };
+  // (again: the same cloth once more, for an outfit in which only another piece changed; a copy, since the stage moves its points)
+  const done = (m) => ({ ...m, mesh: { ...mesh, positions: Float32Array.from(mesh.positions), normals: Float32Array.from(mesh.normals) }, trims: trimsOf(m), topAt: kit.topAt, above, again: done }); return done(mod);
+}
+
+/** A skirt's or trousers' upper edge as worn under a top: whatever stands out through the top's cloth is drawn in beneath it. */
+export function tucked(mod, { positions: T }, cm = 0.4) {
+  const A = 90, Y0 = 85, H = 40, near = new Float32Array(A * H).fill(Infinity), hem = new Float32Array(A).fill(Infinity), src = mod.mesh.positions, turn = (x, z) => Math.floor(((Math.atan2(x, z) / (Math.PI * 2)) + 1) * A) % A;
+  for (let i = 0; i < T.length; i += 3) { const y = T[i + 1], z = T[i + 2] + 0.8, k = Math.floor(y - Y0), a = turn(T[i], z); if (k < 0 || k >= H) continue; const r = Math.hypot(T[i], z), o = a * H + k; if (r < near[o]) near[o] = r; if (y < hem[a]) hem[a] = y; }
+  let P = null;
+  for (let i = 0; i < src.length; i += 3) {
+    const x = src[i], y = src[i + 1], z = src[i + 2] + 0.8, k = Math.floor(y - Y0), a = turn(x, z), up = y - Math.min(hem[(a + A - 1) % A], hem[a], hem[(a + 1) % A]); if (!(up > 0) || k < 0 || k >= H || up === Infinity) continue;
+    let lim = Infinity; for (let da = -1; da <= 1; da++) for (let dk = -1; dk <= 1; dk++) if (k + dk >= 0 && k + dk < H) lim = Math.min(lim, near[((a + da + A) % A) * H + k + dk]);
+    const r = Math.hypot(x, z), to = lim - cm * Math.min(1, up / 1.2); if (!(r > to)) continue; if (!P) P = Float32Array.from(src); P[i] = (x * to) / r; P[i + 2] = (z * to) / r - 0.8;
+  }
+  return P ? { ...mod, mesh: { ...mod.mesh, positions: P } } : mod;
 }
 
 /** One number for the small cube a point lies in (whole-number coordinates between -65536 and 65535). */
