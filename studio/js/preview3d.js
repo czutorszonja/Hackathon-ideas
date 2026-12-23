@@ -1779,6 +1779,7 @@ export function createPreview(container, opts = {}) {
   /** A module's index among the drafts it was built from (its faces and uid are the draft's). */
   const draftIdx = (mod) => (Number.isInteger(mod && mod.draftIndex) ? mod.draftIndex : mod.index);
   const MATTE_SPEC = Object.freeze({ print: 'plain', colors: [MATTE_HEX], color: MATTE_HEX });
+  const trimShows = (om, m, lines = outline) => !lines && (om.decor.on || m.material === om.decor.clothMat);
   /** Point one module's materials at its faces (and its edge band at side 1, BUILD C1). */
   let selfLined = false;
   function applyModuleFaces(om, specOf = faceSpec, matte = false) {
@@ -1792,10 +1793,10 @@ export function createPreview(container, opts = {}) {
     const lined = selfLined || !!(om.module && om.module.puzzle) || !!(om.decor && outer === 'side1');
     const si = matte ? MATTE_SPEC : lined ? so : specOf(inner, draftIdx(om.module));
     // a marketplace design shows its print, artwork and trims on its own side only: turned over, or in
-    // the matte view, it is the plain cut
+    // the matte view, it is the plain cut (with the parts made of its own cloth: waistband, caps, collar)
     const dec = om.decor && !matte && outer === 'side1' ? om.decor : null;
     applyFaces(om.front.userData.faceMat || om.front.material, so, si, dec);
-    if (om.decor) { if (om.decor.clothMat) applyFaces(om.decor.clothMat, so, so, dec && { recipe: dec.recipe }); om.decor.on = !!dec; for (const m of om.decor.meshes) m.visible = !!dec && !outline; }
+    if (om.decor) { if (om.decor.clothMat) applyFaces(om.decor.clothMat, so, so, dec && { recipe: dec.recipe }); om.decor.on = !!dec; for (const m of om.decor.meshes) m.visible = trimShows(om, m); }
     // group 1, the edge band: always side 1 (a rolled edge shows a fine side-1 edge when side 2
     // is out); drawn with side 1 on both of its surfaces, so on the side-2 surface too
     // (selfLined: the face that is out, so a turned piece has no contrast rim at its cuffs)
@@ -3139,7 +3140,7 @@ export function createPreview(container, opts = {}) {
   const whiteBg = new THREE.Color(0xffffff);
   let toneBefore = renderer.toneMapping;
   function applyOutline(on, lists = [outfitMeshes], trimsLists = [trimMeshes]) {
-    for (const list of lists) for (const om of list) { om.front.material = on ? outlineMats.black : clothMats(om); if (om.decor) for (const m of om.decor.meshes) m.visible = !on && om.decor.on; }
+    for (const list of lists) for (const om of list) { om.front.material = on ? outlineMats.black : clothMats(om); if (om.decor) for (const m of om.decor.meshes) m.visible = !on && trimShows(om, m, false); }
     for (const list of trimsLists) {
       if (on) for (const m of list) m.material = outlineMats.black;
       else applyTrimMaterials(list, list === trimMeshes && materialMode === 'matte');
