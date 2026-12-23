@@ -60,7 +60,7 @@ async function newContext({ viewport = { width: 1280, height: 900 }, scheme = "l
   return context;
 }
 
-async function open(context, query = "#create") {
+async function open(context, query = "?brief#create") { // ?brief: Create's By hand side, with the description and photo box open
   const page = await context.newPage();
   const errors = [];
   page.on("pageerror", (e) => errors.push(String(e)));
@@ -142,7 +142,7 @@ test("the home follows BUILD-CAPSULE §4 C3A, led by the agents (20 Dec 2026): t
   assert.doesNotMatch(html, /src="js\/app\.js"/, "js/app.js is imported by js/views.js, not loaded by the page");
   assert.doesNotMatch(html, /editorial\.(js|css)|id="chapters"|data-editorial/, "no editorial chapters");
   assert.match(html, /<script type="module" src="js\/views\.js"><\/script>/);
-  assert.match(html, /<h1 id="hero-h" data-view-heading>12 pieces\. 47 garments\.<\/h1>/);
+  assert.match(html, /<h1 id="hero-h" data-view-heading>12 pieces\. 47&nbsp;garments\.<\/h1>/);
   // the home leads with the agentic idea: a label over the H1, a sentence on what the assistant does
   assert.match(html, /<p class="home-eyebrow">An open agentic website<\/p>\s*<h1 id="hero-h"/);
   assert.match(html, /<p class="home-line">Build your clothes by asking\. The assistant runs in your browser on the AI model and key you choose\. [^<]*asks a second agentic site for fabric\.<\/p>/);
@@ -196,10 +196,10 @@ test("at 390 px nothing scrolls sideways: homepage, brief, look, options and the
     await assertNoSideScroll(home, `${scheme} homepage`);
     await home.close();
     const { page, errors } = await open(context);
-    // the dark theme really is dark, and the light one light
+    // one cream look, also on a device set to dark
     const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
     const lum = (bg.match(/\d+/g) || []).slice(0, 3).map(Number).reduce((a, v) => a + v, 0) / 3;
-    assert.ok(scheme === "dark" ? lum < 60 : lum > 200, `${scheme} ground ${bg}`);
+    assert.ok(lum > 200, `${scheme} ground ${bg}`);
     await stage(page);
     await addPhotos(page, 3);
     await page.waitForFunction(() => document.querySelectorAll("#tray-slots .ref-thumb").length === 3);
@@ -441,7 +441,7 @@ test("the Lookbook shows 5 shots with one signature, plays its flipbook, closes 
 
 test("the capsule lookbook: ?sample=capsule, long sleeves zipped on; five shots drawn from the stage's own pieces, no clasp shot", { skip, timeout: 240000 }, async () => {
   const context = await newContext();
-  const { page, errors } = await open(context, "?sample=capsule#create");
+  const { page, errors } = await open(context, "?sample=capsule#by-hand");
   await stage(page);
   await page.evaluate(async () => { window.__App = (await import("./js/app.js")).App; });
   await page.waitForFunction(() => window.__App.page.sample.active && window.__App.page.modules.length === 2, null, { timeout: 60000 });
@@ -490,7 +490,7 @@ test("?look=<id> puts that ready-made look on and opens Create; the address lose
   await context.close();
 });
 
-test("dark theme: messages and the workspace's small text stay readable (WCAG AA 4.5:1)", { skip, timeout: 120000 }, async () => {
+test("on a device set to dark, messages and the workspace's small text stay readable (WCAG AA 4.5:1)", { skip, timeout: 120000 }, async () => {
   const context = await newContext({ scheme: "dark" });
   const { page } = await open(context);
   await stage(page);

@@ -257,7 +257,7 @@ test("a conversation is followed from one message to the next", async () => {
 
   // paging runs through the whole collection, back again, and round at the end
   const pages = new NoKeyChat();
-  const one = titles((await pages.say("can i see the marketplace")).options);
+  const one = titles((await pages.say("show me designs from the marketplace")).options);
   const two = titles((await pages.say("next")).options);
   assert.equal(new Set([...one, ...two]).size, 6, `${one} / ${two}`);
   assert.deepEqual(titles((await pages.say("back")).options), one);

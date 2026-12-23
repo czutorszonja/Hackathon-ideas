@@ -105,6 +105,8 @@ const NEW_SHAPE = Object.freeze({ "trouser-leg": "Same shorts, new legs.", "skir
 /** Status lines after each assembly action (BUILD §2.6). */
 export const ASSEMBLY = Object.freeze({
   attach: (name, opts = {}) => { void opts; return `${name} zipped on.`; },
+  /** Sleeves, a length or legs on an empty mannequin: the base they zip to goes on first. */
+  attachWithBase: (name, base, kind) => `${base} on first, so the ${{ sleeve: "sleeves have", "skirt-length": "length has", "trouser-leg": "legs have" }[kind] || "piece has"} something to zip to. ${name} zipped on.`,
   remove: (name, kind, withNames = []) => {
     void kind;
     if (!withNames.length) return pluralName(name) ? `${name} are off. Find them under Can attach.` : `${name} is off. ${SAMPLE_NOTES.remove}`;
@@ -293,6 +295,7 @@ export const PAGE = Object.freeze({
 
 /** The page facts the assistant reads (getState().pageFacts). */
 export const FACTS = Object.freeze({
+  site: "SZUGAR is a demo website for Puzzleware: clothes in reversible pieces that zip together, so 12 pieces make 47 garments. Visitors dress a mannequin in the studio (Create) by asking the agents or by hand, browse 59 designs in the marketplace, and get the sewing pattern and the cloth to buy. To start: say what the outfit is for, or put on a top and a mini.",
   units: "All figures are centimetres.",
   privacy: (photos) => `The studio uploads nothing: scan files are measured in the visitor's browser. The assistant sends the chat, and the page figures it reads, to the AI provider the visitor chose, or with no key to the site's own no-key script (/fallback/v1), which keeps nothing. The visitor's figures and outfit are kept in this browser tab only (sessionStorage), until the tab is closed or they press Start again. A scan file they use stays on this device (IndexedDB, never uploaded) so a reload can show it: Forget my scan or Start again deletes it, and so does the next visit after the tab is closed. A question to The Remnant Room goes to its assistant only after the visitor allows it on a card. ${photos} They stay in this browser tab (sessionStorage) until the tab is closed or the visitor presses Forget photos or Start again, and they are never sent to SZUGAR or The Remnant Room.`,
   standard: (version, range) => `SZUGAR Fit Standard ${version}: bands A-F, each two UK sizes and 10 cm of bust, waist and hip. A band piece is drafted at the top of its band and its adjusters take it in by up to ${range} cm. Made to measure is drafted at your measurement + ${range / 2} cm and worn at the middle setting, so it lets out or takes in ${range / 2} cm.`,

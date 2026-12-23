@@ -81,6 +81,9 @@ test("the home's call to action, Try the sample, opens the capsule in Create in 
     const { page, errors } = await open(context, "");
     assert.equal((await page.textContent(".hero-actions .btn.primary")).trim(), "Try the sample");
     await page.click(".hero-actions .btn.primary");
+    // the studio opens with the chat beside the figure; the pieces are one tab away, under By hand
+    await page.waitForSelector("html[data-fitting='studio'] #assistant[data-open]");
+    await page.click('.studio-tabs a[href="#by-hand"]');
     await page.waitForFunction(() => document.documentElement.dataset.currentView === "create" && document.querySelector("#look-card") && document.querySelector("#look-card").childElementCount > 0, null, { timeout: 30000 });
     assert.equal(await page.evaluate(async () => { const { App } = await import("./js/app.js"); return App.page.getState().look.name; }), "Sleeveless top + mini", "the sample opens on Sleeveless top + mini");
     const vh = await viewportH(page);
@@ -95,8 +98,9 @@ test("the home's call to action, Try the sample, opens the capsule in Create in 
       const attach = await box(page, "#pieces-shelf [data-attach]");
       assert.ok(attach.top >= 0 && attach.bottom <= vh, `the first Attach is in view (${JSON.stringify(attach)})`);
     }
-    const b = await box(page, "#brief");
-    assert.ok(b.h > 0 && b.top > worn.bottom, "the brief is on the page, after the pieces");
+    // the brief waits in the closed "Describe a design" box
+    const b = await box(page, "#dock-more");
+    assert.ok(b.h > 0, "the box with the brief is on the page");
     // the sample opens on the figure: the brief is not focused, so no phone keyboard covers it
     assert.notEqual(await page.evaluate(() => document.activeElement && document.activeElement.id), "brief");
     assert.deepEqual(errors, []);
@@ -104,35 +108,42 @@ test("the home's call to action, Try the sample, opens the capsule in Create in 
   }
 });
 
-test("the nav's Create link on a first visit opens the capsule sample, with the counter on Sleeveless top + mini (UX items 5, 19)", { skip }, async () => {
+test("Create opens the studio with an empty mannequin and the chat beside it: a bare #create address, and the nav's Create link", { skip }, async () => {
+  for (const how of ["bare", "nav", "nav after Home"]) {
+    const context = await newContext({ viewport: DESK });
+    const { page, errors } = await open(context, how === "bare" ? "#create" : "");
+    if (how === "nav after Home") await page.click(".paper-story .home-all");
+    if (how !== "bare") await page.click('a[data-nav="create"]');
+    await page.waitForSelector("html[data-current-view='create'][data-fitting='studio'][data-bare]", { timeout: 30000 });
+    assert.deepEqual(await page.evaluate(async () => { const { App } = await import("./js/app.js"); await App.viewReady; return [App.page.modules.length, App.page.available.length >= 12]; }), [0, true], `${how}: nothing on, every piece waiting`);
+    assert.equal(await page.isVisible("#assistant #ns-input"), true, how);
+    assert.equal(await page.isVisible("#outfit-list"), false, `${how}: the pieces wait under By hand`);
+    // the figure is the larger part, and nothing covers it but the view buttons
+    const stage = await box(page, ".ws-stage"); const chat = await box(page, "#assistant");
+    assert.ok(stage.right <= chat.left + 1 && stage.w >= 480 && stage.h >= 700, `${how}: ${JSON.stringify({ stage, chat })}`);
+    // By hand: the same mannequin, with the pieces and their first Attach in view
+    await page.click('.studio-tabs a[href="#by-hand"]');
+    await page.waitForSelector("#pieces-shelf [data-attach]");
+    assert.equal((await page.textContent("#look-card .lc-name")).trim(), "Nothing on yet", how);
+    assert.deepEqual(errors, []);
+    await context.close();
+  }
+});
+
+test("an empty mannequin takes any piece: a zip-on piece brings the base it zips onto, in quiet colours", { skip }, async () => {
   const context = await newContext({ viewport: DESK });
-  const { page, errors } = await open(context, "");
-  await page.click('a[data-nav="create"]');
-  await waitForFitting(page);
-  const st = await page.evaluate(async () => { const { App } = await import("./js/app.js"); return { name: App.page.getState().look.name, found: App.page.counter().found }; });
-  assert.equal(st.name, "Sleeveless top + mini");
-  assert.ok(st.found >= 1, `the worn set is counted (${st.found})`);
-  assert.equal((await page.textContent("#brief-mode")).trim(), "Sample look · no AI key needed");
+  const { page, errors } = await open(context, "#by-hand");
+  await page.waitForSelector("#pieces-shelf [data-attach]");
+  const attach = (piece) => page.evaluate(async (p) => { const { App } = await import("./js/app.js"); const r = App.page.assemble({ do: "attach", piece: p }); return [r.ok, r.changed]; }, piece);
+  assert.deepEqual(await attach("Long sleeves"), [true, ["n-tee", "n-sleeves"]]);
+  assert.equal(await page.evaluate(() => document.documentElement.hasAttribute("data-bare")), false);
+  const colours = await page.evaluate(async () => { const { App } = await import("./js/app.js"); return [...new Set([...App.page.modules, ...App.page.available].map((m) => m.faces.side1.colour))]; });
+  assert.ok(!colours.some((c) => /pink|tangerine|lemon/.test(c)), `quiet colours: ${colours}`);
   assert.deepEqual(errors, []);
   await context.close();
 });
 
-test("Create with no look in the tab opens the capsule sample: a bare #create address, and the nav's Create link after taps on Home (judge UX A5)", { skip }, async () => {
-  for (const how of ["bare", "nav after Home"]) {
-    const context = await newContext({ viewport: DESK });
-    const { page, errors } = await open(context, how === "bare" ? "#create" : "");
-    if (how !== "bare") {
-      await page.click('.paper-story .home-all');
-      await page.click('a[data-nav="create"]');
-    }
-    await waitForFitting(page);
-    await page.waitForFunction(() => !document.getElementById("pieces").hidden);
-    assert.equal(await page.evaluate(async () => (await import("./js/app.js")).App.page.getState().look.name), "Sleeveless top + mini", how);
-    assert.equal((await page.textContent("#look-card .lc-status")).trim(), "Sample look · no AI key needed", how);
-    assert.equal(await page.getAttribute("#brief", "placeholder"), "For example: zip on the long sleeves", how);
-    assert.deepEqual(errors, []);
-    await context.close();
-  }
+test("?brief opens By hand with the description and photo box, for a look of the visitor's own", { skip }, async () => {
   // ?brief keeps the brief-first creator for a look of the visitor's own
   const context = await newContext({ viewport: DESK });
   const { page, errors } = await open(context, "?brief#create");
@@ -145,7 +156,7 @@ test("Create with no look in the tab opens the capsule sample: a bare #create ad
   await context.close();
 });
 
-test("at 390 px the figure, the brief and Create look are in the first view", { skip }, async () => {
+test("at 390 px the figure and the brief are in the first view, and Create look right under it", { skip }, async () => {
   const context = await newContext({ viewport: PHONE });
   const { page, errors } = await open(context, "?brief#create");
   const head = await box(page, ".masthead");
@@ -155,7 +166,7 @@ test("at 390 px the figure, the brief and Create look are in the first view", { 
   assert.ok(head.h <= 53, `header ${head.h}px`);
   assert.ok(stage.top >= head.bottom - 1 && stage.h >= 300 && stage.bottom <= 844, `stage ${JSON.stringify(stage)}`);
   assert.ok(brief.top > stage.top && brief.bottom <= 844, `brief ${JSON.stringify(brief)}`);
-  assert.ok(go.bottom <= 844 && go.top >= brief.bottom, `Create look ${JSON.stringify(go)}`);
+  assert.ok(go.bottom <= 844 + 48 && go.top >= brief.bottom, `Create look ${JSON.stringify(go)}`); // the two tabs above the figure take 44 px
   assert.equal(await page.textContent("#brief-go"), "Create look");
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
   assert.equal(await page.locator("#action-bar").count(), 0, "no bottom action bar");
@@ -188,7 +199,7 @@ test("before a result the workspace holds at most 6 controls besides the figure'
     const context = await newContext({ viewport });
     const { page, errors } = await open(context, "?brief#create");
     const controls = await page.evaluate(() => [...document.querySelectorAll("#create a[href], #create button, #create input:not([type=hidden]), #create textarea, #create select, #create summary")]
-      .filter((n) => !n.closest("#stage-tools") && !n.closest(".ws-panel") && n.offsetParent !== null && n.getClientRects().length && !n.closest("[hidden]") && n.tabIndex >= 0)
+      .filter((n) => !n.closest("#stage-tools") && !n.closest(".ws-panel") && !n.closest(".studio-tabs") && !n.matches("#dock-more > summary") && n.offsetParent !== null && n.getClientRects().length && !n.closest("[hidden]") && n.tabIndex >= 0)
       .map((n) => n.id || n.textContent.trim().slice(0, 30)));
     assert.ok(controls.length <= 6, `${controls.length} controls: ${controls.join(" | ")}`);
     await page.focus("#brief");
@@ -370,16 +381,17 @@ test("the §1.8 route by hand: Tee + mini, attach long sleeves and the midi leng
 
 test("Back from Fit to me returns to Create with the same look", { skip }, async () => {
   const context = await newContext({ viewport: DESK });
-  const { page, errors } = await open(context, "#create");
+  const { page, errors } = await open(context, "#by-hand");
   const look = () => page.evaluate(async () => { const { App } = await import("./js/app.js"); return JSON.stringify([App.page.version >= 0, App.page.modules.map((m) => [m.kind, m.uid || null])]); });
+  for (let i = 0; i < 100 && JSON.parse(await look())[1].length; i++) await page.waitForTimeout(100); // the studio opens empty
   const before = await look();
   await page.evaluate(() => { location.hash = "#fit"; });
   await page.waitForFunction(() => document.documentElement.dataset.currentPanel === "fit");
   assert.equal(await page.isVisible("#measure-form"), true);
   await page.goBack();
-  await page.waitForFunction(() => !document.documentElement.dataset.currentPanel && location.hash === "#create");
+  await page.waitForFunction(() => !document.documentElement.dataset.currentPanel && location.hash === "#by-hand");
   assert.equal(await look(), before);
-  assert.equal(await page.isVisible("#brief"), true);
+  assert.equal(await page.isVisible("#pieces"), true);
   assert.deepEqual(errors, []);
   await context.close();
 });

@@ -1339,6 +1339,7 @@ export class StudioPage {
 
   pageFacts() {
     return {
+      site: C.FACTS.site,
       units: C.FACTS.units,
       privacy: C.FACTS.privacy(PRIVACY_PHOTOS),
       standard: C.FACTS.standard(S.STANDARD_VERSION, S.ADJUST_RANGE_CM),
@@ -2553,13 +2554,30 @@ export class StudioPage {
     return { ok: true };
   }
 
+  /**
+   * On an empty mannequin sleeves, a length or legs have nothing to zip to. Their base comes along: the
+   * crew top, the mini or the shorts from under Can attach. null when a base is on, or none waits.
+   */
+  baseFor(kind) {
+    const need = baseOf(kind);
+    if (!need || this.modules.some((m) => slotOf(m.kind) === slotOf(need))) return null;
+    const waiting = this.available.filter((q) => q.kind === need);
+    return waiting.find((q) => ["n-tee", "n-mini", "n-shorts"].includes(q.uid)) || waiting[0] || null;
+  }
+
   attachPiece(ref, no) {
     if (ref === undefined && this.available.length === 1) ref = this.available[0].uid;
     if (ref === undefined || ref === null || ref === "") return no("piece", this.available.length ? C.ASSEMBLE_INPUT.needPiece("attach") : C.ASSEMBLE_INPUT.noneWaiting);
     const p = this.findPiece(ref, this.available);
     if (!p) return no("piece", this.findPiece(ref) ? C.ASSEMBLE_INPUT.alreadyOn(this.nameOf(this.findPiece(ref))) : C.ASSEMBLE_INPUT.noShelfPiece(ref));
-    const ok = this.canAttachHere(p);
+    const first = this.baseFor(p.kind);
+    const ok = first ? { ok: true } : this.canAttachHere(p);
     if (!ok.ok) return no("piece", ok.reason, ok.code);
+    if (first) {
+      const both = this.commitAssembly("attach", { modules: [...this.modules, first, p], available: this.available.filter((x) => x.uid !== p.uid && x.uid !== first.uid) }, { uid: p.uid });
+      if (!both.ok) return both;
+      return { ok: true, changed: [first.uid, p.uid], message: C.ASSEMBLY.attachWithBase(this.nameOf(p), this.nameOf(first), p.kind), kind: "styling" };
+    }
     // a piece zipped onto a piece of the look on the stage becomes part of that look
     const base = this.modules.findLast((m) => m.kind === baseOf(p.kind));
     const joined = base && base.look && base.look === this.lookId ? { ...p, look: base.look } : p;
@@ -2779,7 +2797,8 @@ export class StudioPage {
    */
   availableRows() {
     return this.available.map((q) => {
-      const c = this.canAttachHere(q);
+      // with nothing on where its base goes, the base comes along (attachPiece)
+      const c = this.baseFor(q.kind) ? { ok: true } : this.canAttachHere(q);
       const choice = q.faces || this.faces;
       const spec = faceSpec(choice[q.faceOut || "side1"], q.faceOut || "side1");
       const cap = q.origin === "capsule" ? pieceByUid(q.pieceId || q.uid) : null;
@@ -2811,13 +2830,36 @@ export class StudioPage {
     return this.loadCapsule(opts || {});
   }
 
+  /**
+   * The studio's first view: the mannequin with nothing on it. The capsule waits under Can attach, in
+   * the fitting's colours, and measurements the visitor entered are kept. Returns {ok, changed}.
+   */
+  startBare() {
+    const available = CAPSULE_PIECES.map(fittingPiece).map((p, i) => withIdentity({
+      ...moduleFromPiece({ kind: p.kind, cut: clone(p.cut), faces: clone(p.faces), drape: p.drape, reversible: true }, i, null, this.faces),
+      uid: p.uid, name: p.name, pieceId: p.uid, origin: "capsule", faces: clone(p.faces),
+    }));
+    available.unshift(this.checkSavedModule({ ...fittingPiece(miniSleeves), origin: "studio", look: null }));
+    const change = { modules: [], available, lookId: null, selection: null, setAside: [], assemblyUndo: [], fit: { mode: "measure", band: null } };
+    if (this.measurementSource === "starter") {
+      change.measurements = { ...this.measurements, bust: SAMPLE_FIGURE.bust, waist: SAMPLE_FIGURE.waist, hip: SAMPLE_FIGURE.hip, hipDepth: SAMPLE_FIGURE.hipDepth, height: SAMPLE_FIGURE.heightCm, ...CAPSULE_FIGURE };
+    }
+    const r = this.compute(change);
+    if (!r.ok) return r;
+    this.sample = { ...this.sample, active: true, id: "capsule", look: null };
+    this.savedOpen = null;
+    this.reversedUids = new Set();
+    this.commit(change, r.derived);
+    return { ok: true, changed: [] };
+  }
+
   /** The capsule on the sample figure (loadSample). */
   loadCapsule(opts = {}) {
     const outfitId = opts.look || opts.outfit || null;
     const outfit = outfitId ? CHECK_OUTFITS.find((o) => o.id === outfitId) : null;
     if (outfitId && !outfit) return refuse("sample", C.SAMPLE.unknown(outfitId));
     const wear = (outfit && outfit.wear) || (Array.isArray(opts.wear) ? opts.wear : CAPSULE_START.map((uid) => ({ uid, face: "side1" })));
-    // The automatic fitting is a new colourway. Explicit capsule requests and saved work
+    // The automatic fitting has its own cuts. Explicit capsule requests and saved work
     // still load the exact pieces, faces and cut in the original film.
     const fitting = opts.fitting && !opts.wear && !outfit;
     const collection = fitting ? CAPSULE_PIECES.map(fittingPiece) : CAPSULE_PIECES;

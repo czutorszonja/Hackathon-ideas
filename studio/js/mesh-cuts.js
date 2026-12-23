@@ -336,7 +336,8 @@ export function princessX(fit, y, front = true) {
 // weights?, vfield? }. Returns a part (or null when there is no cut edge).
 // ---------------------------------------------------------------------------
 
-export function edgeStrip(part, { width = 0.3, lift = 0.2, lip = 0.3, keep = null, outer = false, roll = 0 } = {}) {
+const ROLL_FLAT = 0.2; // a rolled edge's height over the cloth, as a share of its width
+export function edgeStrip(part, { width = 0.3, lift = 0.2, lip = 0.3, keep = null, outer = false, roll = 0, flush = null } = {}) {
   if (!part || !part.cut || !part.indices || !part.indices.length) return null;
   const P = part.positions; const N = part.normals; const I = part.indices; const cut = part.cut;
   const useCount = new Map();
@@ -404,13 +405,21 @@ export function edgeStrip(part, { width = 0.3, lift = 0.2, lip = 0.3, keep = nul
       for (let q = 0; q <= 6; q++) {
         const ph = -Math.PI / 2 + (q / 6) * Math.PI; // under the cloth -> the edge -> over it
         const co = Math.cos(ph); const si = Math.sin(ph);
-        const r = roll * (si > 0 ? 0.75 : 1); // a lower crown on the outside: a soft roll, not a cord
-        rows.push([c[0] - d[0] * r * co + n[0] * r * si, c[1] - d[1] * r * co + n[1] * r * si, c[2] - d[2] * r * co + n[2] * r * si]);
-        rn.push([-d[0] * co + n[0] * si, -d[1] * co + n[1] * si, -d[2] * co + n[2] * si]);
+        // the outside lies nearly flat on the cloth (a pressed, turned edge): its crown stood 0.18 cm
+        // proud and read as a cord round every hem and neckline
+        const f = si > 0 ? ROLL_FLAT : 1; const r = roll;
+        rows.push([c[0] - d[0] * r * co + n[0] * r * f * si, c[1] - d[1] * r * co + n[1] * r * f * si, c[2] - d[2] * r * co + n[2] * r * f * si]);
+        const l = Math.hypot(co * f, si) || 1;
+        rn.push([(-d[0] * co * f + n[0] * si) / l, (-d[1] * co * f + n[1] * si) / l, (-d[2] * co * f + n[2] * si) / l]);
       }
       // ... and back down onto the cloth a little further in
       rows.push([p[0] + d[0] * roll * 2.6 + n[0] * 0.02, p[1] + d[1] * roll * 2.6 + n[1] * 0.02, p[2] + d[2] * roll * 2.6 + n[2] * 0.02]);
       rn.push([n[0], n[1], n[2]]);
+      // flush: nothing lies on the outside, the cloth itself runs to the edge and turns under there
+      if (flush && flush(p[0], p[1], p[2])) {
+        for (let q = 5; q < rows.length; q++) rows[q] = p.slice();
+        rows[0] = [0, 1, 2].map((o) => p[o] + d[o] * roll * 2 - n[o] * 0.35); // well inside, so it never shows through
+      }
     } else rows = [
       [p[0] - n[0] * lip, p[1] - n[1] * lip, p[2] - n[2] * lip],
       [p[0] + n[0] * lift, p[1] + n[1] * lift, p[2] + n[2] * lift],

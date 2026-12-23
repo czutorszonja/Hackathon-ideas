@@ -56,7 +56,7 @@ async function newContext({ viewport = { width: 1280, height: 900 }, offline = n
 
 // BUILD 2C: one workspace (#create) with three panels (#fit, #make, #compatible) by address; the
 // Studio's code (js/app.js) is imported by the router once a workspace address is opened
-async function openStudio(context, hash = "#create") {
+async function openStudio(context, hash = "#by-hand") {
   const page = await context.newPage();
   const errors = [];
   page.on("pageerror", (e) => errors.push(String(e)));
@@ -68,7 +68,7 @@ async function openStudio(context, hash = "#create") {
 async function go(page, hash) {
   await page.evaluate((h) => { location.hash = h; }, hash);
   const name = hash.slice(1);
-  await page.waitForFunction((n) => { const d = document.documentElement.dataset; return d.currentPanel === n || (!d.currentPanel && d.currentView === n); }, name);
+  await page.waitForFunction((n) => { const d = document.documentElement.dataset; return n === "by-hand" ? d.studio === "hand" && !d.currentPanel : d.currentPanel === n || (!d.currentPanel && d.currentView === n); }, name);
 }
 /** Pieces in this look: a row's tools (Remove, Swap…) show once that piece is picked. */
 async function pickRow(page, i) {
@@ -225,12 +225,12 @@ test("the pattern picker follows its piece when another is removed", { skip }, a
   assert.equal(await usePreset(page, "cargo-set"), true);
   await go(page, "#make");
   await page.selectOption("#pattern-pick", "3");
-  await go(page, "#create");
+  await go(page, "#by-hand");
   await removeRow(page, 1, { keyboard: false }); // the sleeves: nothing is joined to them
   await go(page, "#make");
   assert.equal(await page.inputValue("#pattern-pick"), "2");
   assert.match(await page.textContent("#pattern-summary"), /^Trouser legs \(ankle, balloon\)/);
-  await go(page, "#create");
+  await go(page, "#by-hand");
   await removeRow(page, 2, { keyboard: false }); // the picked piece itself
   assert.equal(await page.inputValue("#pattern-pick"), "all");
   await context.close();
@@ -260,7 +260,7 @@ test("Start again clears the work and Undo brings it back, until something else 
   assert.equal(await page.textContent("#fit-summary-live"), summary);
   let st = await appState(page);
   assert.equal(st.measurements.bust, 87); // the starter body (the display figure)
-  assert.deepEqual(st.outfit.modules.map((x) => x.kind), opening, "back to the opening look (PRESETS[0])");
+  assert.deepEqual(st.outfit.modules.map((x) => x.kind), opening, "back to the empty mannequin");
   assert.equal(await page.inputValue("#m-bust"), "87");
   assert.match(await page.textContent("#measure-msg"), /^Started again/);
   await page.click("#undo-forget");
@@ -452,7 +452,7 @@ test("on a phone, nothing the assistant changes stays out of sight, and Ask is o
   await page.click("#probe-link");
   assert.equal(await page.evaluate(() => { const d = document.querySelector("#fit-statuses").closest("details"); return !d || d.open; }), true);
   // the last piece removed: Pieces in this look gives focus to the brief, where a new look starts
-  await go(page, "#create");
+  await go(page, "#by-hand");
   assert.equal(await usePreset(page, "cargo-set"), true);
   while (await pickCount(page)) await removeRow(page, 0);
   assert.equal(await active(page), "brief");
@@ -493,7 +493,7 @@ test("a phone screen stays calm: presets say which is in use, Edit follows its p
   if (LEGACY.length) { await usePreset(page, LEGACY[0].id); assert.equal(await page.locator("#presets [aria-pressed=true]").count(), 0); }
   // the picked piece (its tools open) stays picked when the assistant takes out a row above it
   assert.equal(await usePreset(page, "cargo-set"), true); // four pieces; a look other than the opening one shows Pieces in this look
-  await go(page, "#create");
+  await go(page, "#by-hand");
   await page.waitForFunction(() => document.querySelectorAll("#outfit-list [data-pick]").length > 2);
   await page.click('#outfit-list [data-pick="2"]');
   const name = await page.evaluate(() => document.querySelectorAll("#outfit-list .module-name")[2].textContent);
@@ -509,7 +509,7 @@ test("a phone screen stays calm: presets say which is in use, Edit follows its p
 
 test("Matte shows one grey, so reversing a piece turns the stage to Finished and says why (C4B)", { skip }, async () => {
   const context = await newContext();
-  const { page, errors } = await openStudio(context, "?sample=capsule#create");
+  const { page, errors } = await openStudio(context, "?sample=capsule#by-hand");
   const r = await page.evaluate(async () => {
     const { App } = await import("./js/app.js");
     App.view.setMaterial("matte");
@@ -540,7 +540,7 @@ test("Matte shows one grey, so reversing a piece turns the stage to Finished and
 
 test("an opened collection look says so until it is changed (C4B)", { skip }, async () => {
   const context = await newContext();
-  const { page, errors } = await openStudio(context, "#create");
+  const { page, errors } = await openStudio(context, "#by-hand");
   const r = await page.evaluate(async () => {
     const { App } = await import("./js/app.js");
     const ok = (await App.page.usePreset("evening")).ok;

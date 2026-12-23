@@ -325,10 +325,8 @@ for (const [label, opts] of [["desktop 1440", { viewport: { width: 1440, height:
     const box = await page.locator("#assistant").boundingBox();
     const vp = page.viewportSize();
     if (vp.width >= 1024) {
-      // 400 px wide, or wider with the workshop side by side (js/workshop.js), the chat on the right
-      const wide = await page.getAttribute("#assistant", "data-workshop") === "wide";
-      const chatBox = await page.locator("#agent-app").boundingBox();
-      assert.ok((wide ? box.width <= 880 + 1 && chatBox.width <= 361 : Math.abs(box.width - 400) <= 1) && Math.abs(box.x + box.width - vp.width) <= 1, `side panel ${JSON.stringify(box)}`);
+      // a pop-up card in the corner of the page (css/fitting.css)
+      assert.ok(box.width >= 380 && box.width <= 440 && box.x + box.width <= vp.width && box.x > vp.width / 2 && box.y > 0 && box.y + box.height <= vp.height, `pop-up ${JSON.stringify(box)}`);
     } else {
       assert.ok(Math.abs(box.height - vp.height * 0.7) <= 2 && Math.abs(box.y + box.height - vp.height) <= 1, `bottom sheet ${JSON.stringify(box)}`);
     }
@@ -339,7 +337,7 @@ for (const [label, opts] of [["desktop 1440", { viewport: { width: 1440, height:
     // the chat first: provider settings closed, the agent cards and developer items in "Connected sites" inside them
     assert.equal(await page.evaluate(() => document.querySelector("#agent-app details.ns-settings").open), false);
     const arranged = await page.evaluate(() => {
-      const box = document.querySelector("#agent-app details.ns-settings .ask-connected");
+      const box = document.querySelector("#assistant .assistant-more .ask-connected, #agent-app details.ns-settings .ask-connected");
       return box && {
         summary: box.querySelector("summary").textContent,
         open: box.open,
@@ -377,6 +375,16 @@ for (const [label, opts] of [["desktop 1440", { viewport: { width: 1440, height:
     await page.waitForFunction(async () => (await import("./js/app.js")).App.page.modules.some((m) => m.uid === "n-wide"), null, { timeout: 20000 });
     assert.deepEqual(await sheetOverlaps(page), []);
 
+    // dressing the mannequin moved the visitor to Create, where the chat is part of the page and
+    // Esc leaves it there; back on Home it is the pop-up again
+    assert.equal(await page.evaluate(() => document.documentElement.dataset.fitting), "studio");
+    await page.keyboard.press("Escape");
+    assert.equal(await page.locator("#ns-input").isVisible(), true, "the studio keeps its chat");
+    await page.evaluate(() => { location.hash = "#home"; });
+    await page.waitForFunction(() => document.documentElement.dataset.currentView === "home");
+    if (!(await page.locator("#assistant").isVisible())) await opener.click();
+    await page.waitForSelector("#assistant[data-open]");
+    await page.focus("#ns-input");
     // Esc closes it and focus goes back to the opener
     await page.keyboard.press("Escape");
     await page.waitForSelector("#assistant:not([data-open])", { state: "attached" });

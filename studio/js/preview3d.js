@@ -305,10 +305,10 @@ export function meshGroups(mesh) {
  * the face: darker on a light face (Pearl, Camel), lighter on a dark one (Ink, Oxblood), so the
  * tape reads as a fine seam on every face and never as a stripe. Hex in, factor out.
  */
-export const ZIP_TONE_L = 6;
+export const ZIP_TONE_L = 2; // (was 6: with the zips concealed the join is a seam in the face's own colour)
 // (CFA) on a light or mid face (Pearl, Camel) the tape sits only this far off: at 6 it sliced the
 // Camel pencil into two boxes at full-figure size (Ink and Oxblood keep ZIP_TONE_L lighter)
-export const ZIP_TONE_L_LIGHT = 4.3;
+export const ZIP_TONE_L_LIGHT = 3;
 export function zipToneK(hex, dL = null) {
   const h = String(hex || '').replace('#', '');
   if (!/^[0-9a-f]{6}$/i.test(h)) return 1;
@@ -816,10 +816,17 @@ const FIG_HEAD_MIN = 1.12;
 // samples lie 0.375 px off centre); 1 leaves a margin. Cloth over cloth is untouched; only where the
 // cloth and the skin lie within a pixel's depth of each other can the order change, to the cloth
 const FIG_DEPTH_SLOPE = 1;
+// The dressmaker's cover: where nothing is worn the figure is a linen form with fine seams and a
+// waist tape, not bare clay. Above the waist it goes when a top is on, below it when a skirt or
+// shorts are, so a whole outfit stands on the same clay figure as the photographs.
+const FORM_LINEN = '#C3BAAC';
 function figureShader(mat) {
+  const form = { szForm: { value: new THREE.Vector2(0, 0) }, szFormAt: { value: new THREE.Vector4(113, 85, 20, 150) }, szLinen: { value: new THREE.Color(FORM_LINEN) } };
+  mat.userData.form = form;
   mat.polygonOffset = true; mat.polygonOffsetFactor = FIG_DEPTH_SLOPE; mat.polygonOffsetUnits = 0;
   mat.defines = { ...(mat.defines || {}), SZ_FIG_AO: '', SZ_GESSO: '', FIG_BOUNCE: FIG_BOUNCE.toFixed(3), FIG_HEAD_MIN: FIG_HEAD_MIN.toFixed(3) };
   mat.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, form);
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nattribute float aoShade;\nattribute float ringShade;\nattribute float headLift;\nvarying float vSzAo;\nvarying float vSzHead;\nvarying vec3 vSzObj;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\n  vSzAo = aoShade * ringShade;\n  vSzHead = headLift;\n  vSzObj = position;');
@@ -829,10 +836,32 @@ function figureShader(mat) {
         'varying float vSzAo;',
         'varying float vSzHead;',
         'varying vec3 vSzObj;',
+        // szForm: cover above and below the waist (0 or 1); szFormAt: waist, crotch, arm line, neck (cm)
+        'uniform vec2 szForm; uniform vec4 szFormAt; uniform vec3 szLinen; float szCover = 0.0;',
+        'float szLine( float d, float w ) { float f = fwidth( d ) + 1e-4; return 1.0 - smoothstep( w, w + f, abs( d ) ); }',
         'float szH3( vec3 p ) { p = fract( p * 0.3183099 + 0.1 ); p *= 17.0; return fract( p.x * p.y * p.z * ( p.x + p.y + p.z ) ); }',
         'float szN3( vec3 x ) { vec3 i = floor( x ); vec3 f = fract( x ); f = f * f * ( 3.0 - 2.0 * f );',
         '  return mix( mix( mix( szH3( i ), szH3( i + vec3( 1, 0, 0 ) ), f.x ), mix( szH3( i + vec3( 0, 1, 0 ) ), szH3( i + vec3( 1, 1, 0 ) ), f.x ), f.y ),',
         '    mix( mix( szH3( i + vec3( 0, 0, 1 ) ), szH3( i + vec3( 1, 0, 1 ) ), f.x ), mix( szH3( i + vec3( 0, 1, 1 ) ), szH3( i + vec3( 1, 1, 1 ) ), f.x ), f.y ), f.z ); }',
+      ].join('\n'))
+      .replace('#include <color_fragment>', [
+        '#include <color_fragment>',
+        '  {',
+        '    float szArm = step( szFormAt.z, abs( vSzObj.x ) );',
+        '    float szUp = max( szArm, smoothstep( -0.05, 0.05, vSzObj.y - szFormAt.x ) );',
+        '    szCover = mix( szForm.y, szForm.x, szUp );',
+        '    if ( szCover > 0.0 ) {',
+        '      float szBody = ( 1.0 - szArm ) * step( vSzObj.y, szFormAt.w );',
+        '      float szTrunk = szBody * step( szFormAt.y + 5.0, vSzObj.y );',
+        '      float szT = clamp( ( vSzObj.y - szFormAt.x ) / 24.0, -1.0, 1.0 );',
+        '      float szPrincess = szLine( abs( vSzObj.x ) - ( 5.2 + 2.6 * szT * szT ), 0.07 );',
+        '      float szTape = szBody * szLine( vSzObj.y - szFormAt.x, 0.55 );',
+        '      float szSeam = max( szTrunk * szLine( vSzObj.x, 0.07 ), szTrunk * szPrincess );',
+        '      vec3 szForm3 = szLinen * ( 1.0 - 0.34 * szSeam );',
+        '      szForm3 = mix( szForm3, szLinen * 0.3, 0.85 * szTape );',
+        '      diffuseColor.rgb = mix( diffuseColor.rgb, szForm3, szCover );',
+        '    }',
+        '  }',
       ].join('\n'))
       .replace('#include <normal_fragment_maps>', [
         '#include <normal_fragment_maps>',
@@ -853,7 +882,7 @@ function figureShader(mat) {
         '#include <aomap_fragment>',
         '#ifdef SZ_FIG_AO',
         '  {',
-        '    float szAo = clamp( vSzAo, 0.0, 1.0 );',
+        '    float szAo = mix( clamp( vSzAo, 0.0, 1.0 ), 1.0, 0.7 * szCover );', // cloth stretched over the form
         '    reflectedLight.indirectDiffuse *= szAo;',
         '    float szDotNV = saturate( dot( geometryNormal, geometryViewDir ) );',
         '    reflectedLight.indirectSpecular *= computeSpecularOcclusion( szDotNV, szAo, material.roughness );',
@@ -872,7 +901,7 @@ function figureShader(mat) {
         '#endif',
       ].join('\n'));
   };
-  mat.customProgramCacheKey = () => 'szugar-figure-ao-gesso-head';
+  mat.customProgramCacheKey = () => 'szugar-figure-ao-gesso-head-form';
   return mat;
 }
 
@@ -1195,6 +1224,8 @@ export function createPreview(container, opts = {}) {
     adjusters: [0.95, 0.12, 0.85],
   };
   let view = 'front';
+  let shownTop = 0; // the heights the camera was last framed to, in cm
+  let shownBottom = 0;
 
   function frameCamera(force = false) {
     if (!bodyFit) return;
@@ -1202,8 +1233,9 @@ export function createPreview(container, opts = {}) {
     if (framed && userMoved && !force) return; // respect the visitor's own view
     // a restyle (a piece kept on) never moves the camera, except on the capsule cut: there every
     // look is framed head to feet, so a longer length or wider legs never run under the toolbar
-    if (framed && holdCamera && !force && !proofCut()) return;
-    framed = true;
+    // (and except when a piece just put on reaches past what the camera shows, such as a top over a skirt)
+    const hold = framed && holdCamera && !force && !proofCut();
+    if (!hold) framed = true;
     if (force) userMoved = false;
     const fit = bodyFit;
     // waist-to-knee, extended to show the whole hem of longer skirts; an
@@ -1212,7 +1244,11 @@ export function createPreview(container, opts = {}) {
     let top = fit.waistY + 18;
     let bottom = Math.max(Math.min(fit.kneeY - 12, hemY - 9), 4);
     let halfW = 48;
-    if (outfit && outfit.modules.length) {
+    if (!skirt.visible && !(outfit && outfit.modules.length)) { // nothing on yet: the whole form
+      top = fit.heightCm + 3 + figure.position.y;
+      bottom = -3 - 0.09 * (top + 3);
+      halfW = camera.aspect < 0.62 ? 41 : camera.aspect < 0.85 ? 50 : 58;
+    } else if (outfit && outfit.modules.length) {
       const hasTop = outfit.modules.some((m) => m.type === 'bodice' || m.type === 'sleeve');
       top = hasTop ? fit.heightCm + 3 + figure.position.y : Math.max(top, outfit.bounds.maxY + 12);
       bottom = Math.max(-3, Math.min(bottom, outfit.bounds.minY - 8)); // the feet stay in frame
@@ -1223,6 +1259,9 @@ export function createPreview(container, opts = {}) {
       // go a little past the edges so the outfit fills the height instead
       if (hasTop) halfW = camera.aspect < 0.62 ? 41 : camera.aspect < 0.85 ? 50 : 58;
     }
+    if (hold && shownTop >= top - 2 && shownBottom <= bottom + 2) return;
+    shownTop = top;
+    shownBottom = bottom;
     const ty = (top + bottom) / 2;
     const half = (top - bottom) / 2;
     const vfov = THREE.MathUtils.degToRad(camera.fov / 2);
@@ -1951,12 +1990,26 @@ export function createPreview(container, opts = {}) {
     return lastReport;
   }
 
+  /** The linen cover shows where nothing is worn; with nothing on at all the shoes come off too. */
+  function dressForm(onStage) {
+    const worn = (outfit && outfit.modules) || [];
+    const top = worn.some((m) => m.type === 'bodice' || m.type === 'sleeve');
+    const low = worn.some((m) => m.type !== 'bodice' && m.type !== 'sleeve') || skirt.visible;
+    const f = mannequinMat.userData.form;
+    const prof = mannequin.geometry.userData && mannequin.geometry.userData.profile;
+    f.szForm.value.set(top || !onStage ? 0 : 1, low || !onStage ? 0 : 1); // a picture of its own keeps the clay
+    if (onStage) extrasGroup.visible = worn.length > 0 || skirt.visible;
+    if (prof && prof.waistY) f.szFormAt.value.set(prof.waistY, prof.crotchY, 0.119 * prof.heightCm, 0.845 * prof.heightCm);
+    dirty = true;
+  }
+
   /**
    * (C2B) The figure's contact shade next to the worn pieces' open edges (ringShadeInto). Each
    * module's open-edge vertices are found once (om.openEdges); the positions are read as built.
    */
   function updateFigureShade(list = outfitMeshes) {
     const geo = mannequin.geometry;
+    dressForm(list === outfitMeshes);
     ensureFigureAttributes(geo);
     const attr = geo.attributes.ringShade;
     if (!attr) return;

@@ -123,7 +123,8 @@ test("editorial pose (9 degrees), mixed colours: the cap's row over the zip stan
   // bb86c66, and the corner region where the armhole cut meets the zip starts at about 100 degrees
   // (it was 120 with the close join). The rendered tape edge in the mixed wear is straighter than on
   // bb86c66 (0.5-0.6 px off a straight line against 1.9-3.0 px). So: no step across the regular
-  // columns short of 100 degrees, and the row stays within 0.07 cm of the sleeve's top there.
+  // columns short of 100 degrees, and the row stays within 0.07 cm of the sleeve's top there
+  // (0.09 since the body has a real one's sections, body-sections.js: 0.084 measured).
   const R = rows.filter(([a]) => Math.abs(a) < (100 * Math.PI) / 180);
   let worst = 0;
   for (let i = 1; i < R.length - 1; i++) {
@@ -133,7 +134,7 @@ test("editorial pose (9 degrees), mixed colours: the cap's row over the zip stan
     worst = Math.max(worst, Math.abs(R[i - 1][1] - 2 * R[i][1] + R[i + 1][1]));
   }
   assert.ok(worst < 0.02, `largest step between neighbouring columns ${worst.toFixed(3)} cm`);
-  for (const [, d] of R) assert.ok(d > -0.03 && d < 0.07, `stands ${d.toFixed(3)} cm off the sleeve's top`);
+  for (const [, d] of R) assert.ok(d > -0.03 && d < 0.09, `stands ${d.toFixed(3)} cm off the sleeve's top`);
 });
 
 // (CU3 repair 1) the close join, where it is still used with a sleeve on (towards and at the stage

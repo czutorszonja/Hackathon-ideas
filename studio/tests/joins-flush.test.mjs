@@ -1,10 +1,8 @@
-// (CU3) Close-up round 3, zip teeth. The tape's teeth are a tilt of its normal along the tape. They were
-// sin(TAU * s / ZIP_TOOTH_CM) sampled every ZIP_STEP_CM = ZIP_TOOTH_CM / 2, i.e. at almost exactly two
-// samples a tooth: what showed was an alias beat whose phase hung on the ring's length, so a change of a
-// few hundredths of a cm in a ring (the 30 degree sleeve ring after the underarm lap) made the teeth fade
-// out over most of the tape. Now the tilt alternates sample by sample at one even strength (an even
-// sample count closes it round the ring): every tape, at every arm angle, shows the same teeth.
-// Run from the repository root: node --test studio/tests/closeup3-zip-teeth.test.mjs
+// Every join is a concealed zip (the founder, 23 Dec: "I don't want to see these bulky attachments, I want
+// to see them being smooth in all of the garments"): the seam lies flush on the cloth, has no teeth and no
+// pull on the outside, and closes round its ring at every arm angle. The waist tabs and the turned edges of
+// the tops lie flat too.
+// Run from the repository root: node --test studio/tests/joins-flush.test.mjs
 import assert from "node:assert/strict";
 import test from "node:test";
 import { StudioPage } from "../js/app.js";
@@ -78,7 +76,7 @@ function tilts(mesh, ring) {
 }
 
 for (const deg of [30, 9]) {
-  test(`zip teeth: every tape shows even teeth at ${deg} degrees, whatever its length`, () => {
+  test(`joins: every seam is flush and even at ${deg} degrees, whatever its length`, () => {
     let seen = 0;
     for (const [name, wear] of Object.entries(WEARS)) {
       const list = tapes(wear, deg);
@@ -89,19 +87,40 @@ for (const deg of [30, 9]) {
         if (closed) assert.equal(ns % 2, 0, `${name} ${z.join}: an even sample count round a closed ring (${ns})`);
         const mags = t.filter((_, i) => ring.used[i]).map(Math.abs).sort((a, b) => a - b);
         const p05 = mags[Math.floor(mags.length * 0.05)]; const p95 = mags[Math.floor(mags.length * 0.95)];
-        // the old beat left long stretches of a tape near 0 (the 30 degree sleeve ring's front median was 0.056)
-        assert.ok(p05 > 0.12, `${name} ${z.join}: teeth faded on part of the tape (5th percentile tilt ${p05.toFixed(3)} rad)`);
-        assert.ok(p95 < 0.3, `${name} ${z.join}: teeth no harsher than the old beat's peak (${p95.toFixed(3)} rad)`);
-        let alt = 0; let pairs = 0;
+        assert.ok(p95 < 0.02, `${name} ${z.join}: no teeth on the outside (tilt ${p95.toFixed(3)} rad; 5th percentile ${p05.toFixed(3)})`);
+        // the seam's middle stands no further out than its edges
+        const P = z.mesh.positions; const N = z.mesh.normals; let proud = 0;
         for (let i = 0; i < ns; i++) {
-          const k = (i + 1) % ns; if (!closed && k === 0) continue;
-          if (!ring.used[i] || !ring.used[k]) continue;
-          pairs++; if (Math.sign(t[i]) !== Math.sign(t[k])) alt++;
+          if (!ring.used[i]) continue;
+          const c = 3 * (ring.start + i * W + 2); const e = 3 * (ring.start + i * W); const f = 3 * (ring.start + i * W + 4);
+          proud = Math.max(proud, [0, 1, 2].reduce((q, o) => q + (P[c + o] - (P[e + o] + P[f + o]) / 2) * N[c + o], 0));
+          assert.ok(Math.hypot(P[f] - P[e], P[f + 1] - P[e + 1], P[f + 2] - P[e + 2]) < 0.35, `${name} ${z.join}: a fine seam, not a tape`);
         }
-        assert.ok(alt / pairs > 0.97, `${name} ${z.join}: neighbouring samples tilt opposite ways (${alt}/${pairs})`);
+        assert.ok(proud < 0.02, `${name} ${z.join}: flush (${proud.toFixed(3)} cm proud)`);
         seen++;
       }
     }
     assert.ok(seen >= 6, `zip tapes checked (${seen})`);
   });
 }
+
+test("joins: the skirt's line over the hip is one smooth curve (no ledge where two shapes meet)", () => {
+  const prof = mannequinProfile({ ...BODY, armAngleDeg: 30 });
+  for (const wear of [[w("n-tee"), w("n-mini")], [w("n-tee"), w("n-mini"), w("n-midi")], [w("n-waistcoat"), w("n-mini"), w("n-knee")]]) {
+    assert.equal(pg.loadSample("capsule", { wear }).ok, true);
+    const o = buildOutfit(pg.derived.drafts, prof, { display: "luxe" });
+    const m = (o.modules || o).find((q) => q && q.kind === "skirt-base");
+    const g = m.mesh.grids.find((q) => q.rows > 3 && q.name !== "hem-roll"); const P = m.mesh.positions;
+    const side = []; const back = []; const front = [];
+    for (let i = 0; i < g.rows; i++) {
+      let x = -1e9; let f = -1e9; let b = 1e9;
+      for (let j = 0; j <= g.cols; j++) { const v = 3 * (g.start + i * (g.cols + 1) + j); x = Math.max(x, P[v]); f = Math.max(f, P[v + 2]); b = Math.min(b, P[v + 2]); }
+      side.push(x); front.push(f); back.push(-b);
+    }
+    // from the high hip down (rows about 1.1 cm apart): the line's turn from one row to the next
+    for (const [nm, L] of Object.entries({ side, front, back })) for (let i = 9; i < L.length - 3; i++) {
+      const turn = Math.abs(L[i + 1] - 2 * L[i] + L[i - 1]);
+      assert.ok(turn < 0.2, `${wear.map((q) => q.uid)}: the ${nm} turns ${turn.toFixed(2)} cm at row ${i}`);
+    }
+  }
+});

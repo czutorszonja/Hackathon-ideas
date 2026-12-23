@@ -56,6 +56,10 @@ export const CONNECTED_SITES = "Connected sites";
  * Three things to try, shown above the message box: each puts its sentence in the box (it never
  * sends), so a visitor sees what the assistant does with the puzzle before typing.
  */
+/** The same row while the mannequin is empty (fitting.js sets html[data-bare]): a whole look to start from. */
+export const START_LINES = Object.freeze(["A white top and a black mini", "Something for a summer wedding", "Navy wide-leg trousers and a waistcoat", "Surprise me"]);
+/** The row in the pop-up chat of the other pages: the first questions a visitor has. */
+export const HELP_LINES = Object.freeze(["What is this website for?", "Help me get started", "Show me the marketplace", "Surprise me with an outfit"]);
 export const TRY_LINES = Object.freeze(["Add the long sleeves", "Make it a midi", "Make these wide-leg trousers", "What can I make from the leftovers?"]);
 /** Under a change the walkthrough made with no AI key (the reply says what changed). */
 export const NOKEY_NOTE = "Done without an AI key, from the sample's own steps. For anything else,";
@@ -159,7 +163,7 @@ export class AskPanel {
       return mods.length > 0 && mods.every((m) => m.origin === "capsule") && (page.available || []).some((m) => m.origin === "capsule");
     };
     const ready = async () => {
-      if (capsuleOn()) return "";
+      if (capsuleOn() && page.modules.length) return ""; // the walkthrough's sentences start from a dressed figure
       const view = App.view || (App.viewReady ? await App.viewReady.then(() => App.view, () => null) : null);
       if (view && view.dock && typeof view.dock.createSample === "function") await view.dock.createSample({fitting:true});
       else page.loadSample("capsule",{fitting:true});
@@ -422,7 +426,8 @@ export class AskPanel {
     const settings = app.querySelector("details.ns-settings");
     if (!settings) return;
     const body = settings.querySelector(".ns-settings-body") || settings;
-    let box = app.querySelector("details.ask-connected");
+    const more = doc.querySelector("#assistant .assistant-more"); // "What it can do and what it sends"
+    let box = (more || app).querySelector("details.ask-connected");
     if (!box) {
       box = doc.createElement("details");
       box.className = "ask-connected";
@@ -431,7 +436,7 @@ export class AskPanel {
       const inner = doc.createElement("div");
       inner.className = "ask-connected__body";
       box.append(summary, inner);
-      body.append(box);
+      (more || body).append(box);
     }
     const inner = box.querySelector(".ask-connected__body") || box;
     for (const sel of ['[data-ns-slot="header"]', ".ns-action-status", '[data-ns-slot="agents"]']) {
@@ -450,8 +455,8 @@ export class AskPanel {
 
   /**
    * The chat keeps what matters in view: the buttons of a permission card as it appears, and a
-   * finished reply from its first line. From the first message on, #assistant carries data-talking
-   * (phones: css folds the workshop to one line, so the chat has the room). Once.
+   * finished reply from its first line. From the first message on, #assistant carries
+   * data-talking. Once.
    */
   watchChat(app) {
     const { doc, win } = this;
@@ -473,6 +478,7 @@ export class AskPanel {
     new win.MutationObserver(() => {
       const was = active;
       active = bar.dataset.turnActive;
+      if ((was === "true") !== (active === "true")) doc.dispatchEvent(new win.CustomEvent("ask:turn", { detail: { active: active === "true" } }));
       if (was === "true" && active !== "true") win.requestAnimationFrame(() => this.scrollReply());
     }).observe(bar, { attributes: true, attributeFilter: ["data-turn-active"] });
   }
@@ -755,10 +761,10 @@ export class AskPanel {
     box.className = "ask-try";
     box.setAttribute("role", "group");
     box.setAttribute("aria-label", "Try");
-    for (const line of TRY_LINES) {
+    for (const line of [...HELP_LINES, ...START_LINES, ...TRY_LINES]) {
       const b = doc.createElement("button");
       b.type = "button";
-      b.className = "ask-try__chip";
+      b.className = "ask-try__chip" + (HELP_LINES.includes(line) ? " is-help" : START_LINES.includes(line) ? " is-start" : "");
       b.textContent = line;
       b.addEventListener("click", () => {
         if (this.keyless()) { this.answerWithoutKey(line); return; }

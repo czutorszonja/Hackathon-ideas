@@ -73,15 +73,22 @@ test("no bare More, Less or Learn more link or hint: links and disclosures are n
   }
 });
 
-test("Ask is one word everywhere: the Studio's panel heading, its one line and the greeting", async () => {
+test("Ask the studio is one label everywhere: the header's button on every page, the chat's heading and the greeting", async () => {
   const html = await read("studio/index.html");
-  assert.match(html, /<h2 id="assistant-heading">Ask<\/h2>\s*<p>Ask for a change to this look, or about fit and fabric\.<\/p>/);
-  assert.match(html, /<button type="button" class="btn ghost small ask-btn" id="ask-open"[^>]*>Ask<\/button>/);
+  assert.match(html, /<h2 id="assistant-heading">Ask the studio<\/h2>/);
+  const label = '<span>Ask<span class="ask-more"> the studio</span></span>';
+  for (const rel of ["studio/index.html", "studio/ai.html", "scripts/collection-template.html"]) {
+    const page = await read(rel);
+    assert.equal(page.split(label).length - 1, 1, `${rel}: one Ask button in the header, with the shared label`);
+    assert.match(page, /css\/look\.css/, `${rel}: the shared look`);
+    for (const name of ["Create", "Marketplace", "How it works", "AI setup"]) assert.ok(page.includes(`>${name}</a>`), `${rel}: ${name} in the header`);
+  }
   // the long intro paragraph is gone, so the sheet no longer hides the panel's line
   assert.doesNotMatch(await read("studio/css/ask.css"), /:is\(\.panel-head p,/);
   const site = await read("studio/site.js");
   const greeting = /static GREETING = "([^"]*)";/.exec(site)[1];
-  assert.match(greeting, /^Hello\. I can zip pieces on and off this look, change a length or the legs, or turn a piece inside out to its second colour/);
+  assert.match(greeting, /^Hello\. What would you like to wear\?/);
+  assert.match(greeting, /what this website is for and how to start/);
   assert.ok(!greeting.includes("make it black"), "the greeting leads with the puzzle, not a recolour (UX item 10)");
   assert.ok(!greeting.includes("Ask for a change to this look"), "the greeting does not repeat the panel's line");
   assert.doesNotMatch(greeting, /SZUGAR × |basket/);

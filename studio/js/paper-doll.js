@@ -10,13 +10,6 @@ export function bindPaperDoll(desk, freeze) {
     playback = $(".loop-toggle", desk);
   const frames = $$(".loop-frame", desk);
   const heading = document.querySelector(".masthead");
-  const askButton = heading.querySelector("#ask-open");
-  const askLabel = askButton.textContent;
-  function labelAsk() {
-    askButton.textContent = document.documentElement.dataset.currentView === "home" ? "Ask the studio" : askLabel;
-  }
-  labelAsk();
-  window.addEventListener("szugar:view", labelAsk);
   const scrollHeader = () => heading.classList.toggle("on-paper", window.scrollY > 5);
   scrollHeader();
   window.addEventListener("scroll", scrollHeader, { passive: true });
@@ -342,7 +335,7 @@ function setupMakers() {
     clearInterval(interval);
     $("span", toggle).textContent = freeze ? "Play demo" : "Pause demo";
     toggle.classList.toggle("stopped", freeze);
-    if (running && !freeze && !document.hidden && !document.documentElement.hasAttribute("data-fitting")) interval = setInterval(stepRoom, 160);
+    if (running && !freeze && !document.hidden) interval = setInterval(stepRoom, 160);
   }
   let curr = 0;
   setJob(0);

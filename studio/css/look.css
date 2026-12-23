@@ -1,0 +1,89 @@
+/* One look for every page: the paper ground, the serif headings, square corners and one header with
+   the black Ask button and its robot. Loads last. The pages' own files keep only their layout. */
+@font-face { font-family: hand; font-weight: 600; font-display: swap; src: url("../fonts/caveat-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: pattern; font-weight: 400; font-display: swap; src: url("../fonts/dm-serif-display-latin-400-normal.woff2") format("woff2"); }
+
+:root:root {
+  color-scheme: light;
+  --ground: #fff9ee; --ground-2: #f3e8d7; --surface: #fffdf7; --surface-2: #fffefa;
+  --ink: #281e19; --ink-2: #4d3b31; --ink-3: #654e41; --on-ink: #fff6e3;
+  --line: #dfcfb9; --line-strong: #8e735a; --wine: #682232; --ring: #61242c;
+  --r-control: 2px; --r-card: 2px; --r-pill: 2px;
+  --bar-ground: #faf0de; --bar-line: #cdb08d;
+  --em: min(1vw, 26px, max(1.6svh, 10.4px)); --sheet: calc(118 * var(--em));
+  --bar: clamp(54px, min(6.8vw, 10.5svh), 108px); --head-h: var(--bar);
+}
+body { background: var(--ground); color: var(--ink); }
+
+/* the header: the same on index.html, ai.html and the collection pages */
+.masthead { position: sticky; top: 0; z-index: 10; height: var(--bar); background: var(--bar-ground); border-bottom: 1px solid var(--bar-line); }
+.masthead-inner {
+  display: flex; align-items: center; justify-content: flex-start; gap: 24px; box-sizing: border-box; margin-inline: auto;
+  width: 100%; height: 100%; min-height: 0; max-width: max(var(--sheet), 960px); padding-block: 0; padding-inline: 3.1% 5.25%;
+}
+.masthead .brand { display: inline-flex; align-items: center; gap: 12px; min-height: 44px; color: var(--ink); text-decoration: none; }
+.masthead .site-nav { margin-inline-start: auto; }
+.masthead .nav-links { display: flex; gap: 4px; list-style: none; margin: 0; padding: 0; }
+.masthead .nav-links a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; text-decoration: none; white-space: nowrap; }
+.masthead .nav-links a[aria-current="page"] { box-shadow: inset 0 -2px 0 var(--ink); }
+.masthead-end { display: flex; align-items: center; gap: 8px; }
+.page-menu { display: none; position: relative; }
+.page-menu > summary { display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; font-weight: 500; cursor: pointer; list-style: none; }
+.page-menu > summary::-webkit-details-marker { display: none; }
+.masthead .wordmark { height: auto; width: clamp(100px, min(11.2vw, 17.5svh), 200px); padding: 0; background: transparent; }
+.masthead .brand-sub { color: var(--ink-2); }
+.masthead :is(.brand-sub, .nav-links a, .ask-btn) { font-size: clamp(0.94rem, 1.17vw, 1.31rem); font-weight: 600; }
+.masthead .nav-links a { color: #35201b; }
+.masthead .nav-links a:hover { background: transparent; color: var(--wine); }
+.masthead .ask-btn {
+  display: inline-flex; align-items: center; gap: 0.55em; padding: 0.7em 1em; border: 0; border-radius: 0;
+  background: var(--ink); color: var(--on-ink); line-height: 1.2; white-space: nowrap; text-decoration: none;
+}
+.masthead .ask-btn:hover { background: #61242c; color: var(--on-ink); }
+.masthead .ask-btn::before {
+  content: ""; display: block; flex: none; width: 1.35em; height: 1.35em; background: currentColor;
+  mask: url("../media/paper/robot.svg") center/contain no-repeat;
+}
+.ask-more { white-space: pre; }
+@media (min-width: 820px) and (max-width: 1099px) {
+  .masthead .nav-links a { padding-inline: 9px; }
+  .masthead .brand-sub { display: none; }
+}
+@media (max-width: 819px) {
+  :root:root { --bar: 52px; }
+  .masthead-inner { padding-inline: 4.7%; }
+  .masthead .brand-sub { display: none; }
+  .masthead .wordmark { width: clamp(68px, 24vw, 105px); }
+  .masthead .btn.small { font-size: clamp(0.8rem, 3.55vw, 1rem); padding: 0 0.72em; min-height: 44px; }
+  .masthead .nav-menu { color: var(--ink); background: transparent; border: 0; }
+  .masthead-inner { gap: 10px; }
+  .masthead-end { margin-inline-start: auto; gap: 6px; }
+  .masthead .nav-links { flex-direction: column; gap: 2px; }
+  .masthead .nav-links a { min-height: 48px; color: var(--ink); }
+  .masthead .nav-links a[aria-current="page"] { box-shadow: inset 3px 0 0 var(--ink); }
+  .page-menu { display: block; }
+  body:has(.page-menu) .site-nav { display: none; }
+  .page-menu nav { position: absolute; right: 0; top: calc(100% + 4px); min-width: 220px; padding: 8px; background: var(--surface-2); border: 1px solid var(--bar-line); box-shadow: 0 14px 34px -14px #34190466; }
+}
+@media (max-width: 359px) {
+  .masthead-inner { gap: 4px; padding-inline: 3.4%; }
+  .masthead .btn.small { padding-inline: 0.5em; }
+  .ask-more { display: none; }
+}
+.skip:focus-visible { color: var(--on-ink); background: var(--ink); }
+
+/* headings and buttons */
+:root .view-how .how h1, .look-card .lc-name, .ws-panel-head h2, .ed-index h1, .ed-look h1, .ed-in h2 {
+  font-family: pattern, Georgia, serif; font-weight: 400; letter-spacing: -0.03em; color: #542128;
+}
+:root .view-how .how h1 { font-size: clamp(2.4rem, min(4.4vw, 7.4svh), 5rem); line-height: 1.05; letter-spacing: -0.04em; }
+.how .how-lede { color: var(--ink-2); max-width: 74ch; }
+.how .frame-n { color: #952316; font: 600 1.6rem/1 hand, cursive; }
+.how .frame-h { font-weight: 600; }
+.how img, .how .frame-pair { border-radius: 0; }
+.btn, .how .btn.primary, #assistant .ux-sheet-close, #assistant .ux-sheet-close button { border-radius: 0; }
+.btn.primary { background: var(--ink); border-color: var(--ink); color: var(--on-ink); }
+.btn.primary:hover, .how .btn.primary:hover { background: #61242c; border-color: #61242c; color: var(--on-ink); }
+.look-card .lc-name { font-size: clamp(1.6rem, 2.2vw, 2.2rem); }
+.ed-page img, .ed-card-img { border-radius: 0; }
+.ed-foot, .footer { background: var(--bar-ground); border-top: 1px solid var(--bar-line); }

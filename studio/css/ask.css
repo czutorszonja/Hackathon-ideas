@@ -132,44 +132,7 @@
 #agent-app .ask-ai__set { flex: none; color: var(--ink); font-weight: 600; text-underline-offset: 3px; }
 #agent-app .ask-ai__set:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; border-radius: 2px; }
 
-/* the workshop (js/workshop.js): the agents at work in pixels, above the chat or beside it */
-#assistant .workshop { display: grid; gap: 6px; padding: 8px 10px 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); }
-#assistant .workshop__bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-#assistant .workshop__h { margin: 0; font-size: .9rem; font-weight: 600; }
-#assistant .workshop__btns { display: flex; gap: 12px; }
-#assistant .workshop .linklike { min-height: 32px; padding: 0; border: 0; background: none; color: var(--ink); font: 600 .85rem/1 var(--font); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
-#assistant .workshop .linklike:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; border-radius: 2px; }
-#assistant .workshop__body { display: grid; gap: 6px; }
-#assistant .workshop__pic { display: block; width: 100%; height: auto; aspect-ratio: 192 / 88; border-radius: 6px; background: #f5dfbd; image-rendering: pixelated; image-rendering: crisp-edges; }
-#assistant .workshop__who { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 0; padding: 0; list-style: none; font-size: .8rem; line-height: 1.3; }
-#assistant .workshop__who li { display: grid; align-content: start; }
-#assistant .workshop__key { margin: 4px 0 0; color: var(--ink-2); font-size: .85rem; line-height: 1.45; }
-#assistant .workshop__log { display: grid; gap: 2px; margin: 0; padding: 6px 0 0 18px; border-top: 1px solid var(--line); color: var(--ink-2); font-size: .8rem; line-height: 1.4; }
-#assistant .workshop__log:empty { display: none; }
-#assistant .workshop__who span { color: var(--ink-2); }
-#assistant .workshop__line { margin: 0; color: var(--ink); font-size: .85rem; line-height: 1.4; min-height: 2.8em; }
-#assistant .workshop[data-hidden] { padding-block: 4px; }
-/* chat only (and phones): a small picture with its line beside it, so the chat keeps the sheet */
-#assistant:not([data-workshop="wide"]) :is(.workshop__who, .workshop__key, .workshop__log) { display: none; }
-#assistant:not([data-workshop="wide"]) .workshop__body { grid-template-columns: 160px minmax(0, 1fr); align-items: center; gap: 10px; }
-#assistant:not([data-workshop="wide"]) .workshop__line { min-height: 0; font-size: .82rem; }
 @media (max-width: 1023px) {
-  #assistant .workshop__wide { display: none; }
-  #assistant .workshop__body { grid-template-columns: 140px minmax(0, 1fr); }
   /* while the walkthrough changes the look, the figure above is the picture */
-  #assistant.ux-sheet[data-open][data-peek] :is(.workshop, #agent-app .ask-ai) { display: none; }
+  #assistant.ux-sheet[data-open][data-peek] #agent-app .ask-ai { display: none; }
 }
-/* side by side, from 1024 px: the workshop large on the left, the chat on the right */
-@media (min-width: 1024px) {
-  #assistant.ux-sheet[data-open][data-workshop="wide"] { display: grid; grid-template-columns: minmax(0, 1fr) 360px; grid-template-rows: auto auto auto auto 1fr; column-gap: 20px; row-gap: 10px; align-content: stretch; width: min(880px, calc(100vw - 32px)); }
-  #assistant.ux-sheet[data-open][data-workshop="wide"] > .ux-sheet-close { justify-self: end; }
-  #assistant.ux-sheet[data-open][data-workshop="wide"] > * { grid-column: 2; }
-  #assistant.ux-sheet[data-open][data-workshop="wide"]::before { content: none; }
-  #assistant.ux-sheet[data-open][data-workshop="wide"] > .workshop { grid-column: 1; grid-row: 1 / -1; align-self: start; position: sticky; top: 0; padding: 12px 14px 14px; }
-  #assistant.ux-sheet[data-open][data-workshop="wide"] > #agent-app { grid-row: 5; min-height: 0; }
-  #assistant.ux-sheet[data-open][data-workshop="wide"] .workshop__h { font-size: 1.05rem; }
-  #assistant.ux-sheet[data-open][data-workshop="wide"] .workshop__who { font-size: .9rem; }
-  #assistant.ux-sheet[data-open][data-workshop="wide"] .workshop__line { font-size: .95rem; }
-}
-/* the long page without the sheet: no side by side */
-#assistant:not(.ux-sheet) .workshop__wide { display: none; }

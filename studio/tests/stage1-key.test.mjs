@@ -232,9 +232,9 @@ for (const [label, opts] of [["desktop 1440", { viewport: { width: 1440, height:
     await Promise.all([page.waitForNavigation({ waitUntil: "load" }), page.click("[data-agent-check='key-save']")]);
     // after the reload the chat is in the page again before anyone asks, with the key applied
     await page.waitForFunction(() => /key ending/.test(document.querySelector("#ns-in-use")?.textContent || ""), null, { timeout: 30000 });
-    assert.equal(await page.locator("#assistant").isVisible(), false);
+    // (dressing the mannequin moved the visitor to Create, where the chat is part of the page)
+    assert.equal(await page.locator("#assistant").isVisible(), true);
     // the first send after the save goes to the runtime and its model, not to the walkthrough
-    await openAsk(page);
     await page.fill("[data-agent-check='input']", "This is an automated check of this site. Please use one of your tools to help me.");
     await page.press("[data-agent-check='input']", "Enter");
     await page.waitForFunction(() => document.querySelectorAll("#ns-msgs .ns-msg.user").length >= 1);

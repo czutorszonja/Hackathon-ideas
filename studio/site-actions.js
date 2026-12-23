@@ -58,6 +58,15 @@ const MEASUREMENTS = {
   armLength: num("Shoulder to wrist.", 40, 80),
 };
 
+/** The pages set_preview can open: the views of this one document, so the chat stays (js/fitting.js). */
+export const PAGES = Object.freeze({ home: "#home", studio: "#create", marketplace: "#market", how: "#how" });
+/** Open one of PAGES around the chat. False when there is no page to move, as in a test. */
+function openPage(name) {
+  if (typeof window === "undefined" || !window.dispatchEvent || typeof CustomEvent === "undefined") return false;
+  window.dispatchEvent(new CustomEvent("szugar:go", { detail: { hash: PAGES[name] } }));
+  return true;
+}
+
 export class SiteActions {
   /** The page's actions by name, bound to `page` (default App.page): {name: {name, description, inputSchema, execute}}. */
   static tools(page = App.page) {
@@ -411,7 +420,7 @@ export class SiteActions {
   static setPreviewAction(pg = APP_PAGE) {
     return {
       name: "set_preview",
-      description: "Change the 3D preview, only when the visitor asks: movement, shot, material, turning, body change in cm on bust, waist and hip (a what-if; then read each piece's fitNow), or lookbook true to open the look's Lookbook.",
+      description: "Change the 3D preview, only when the visitor asks: movement, shot, material, turning, body change in cm on bust, waist and hip (a what-if; then read each piece's fitNow), or lookbook true to open the look's Lookbook. page: open that page.",
       effect: "write",
       inputSchema: {
         type: "object", additionalProperties: false,
@@ -422,6 +431,7 @@ export class SiteActions {
           bodyChangeCm: num(undefined, -15, 15),
           autoRotate: { type: "boolean" },
           lookbook: { type: "boolean" },
+          page: { type: "string", enum: Object.keys(PAGES) },
         },
       },
       execute: (args) => SiteActions.setPreview(args, pg()),
@@ -434,12 +444,17 @@ export class SiteActions {
    * or the stage itself when the view has not started); everything else goes to page.setPreview.
    */
   static setPreview(args, page = App.page) {
-    const { material, ...rest } = args || {};
+    const { material, page: place, ...rest } = args || {};
+    if (place !== undefined && !Object.hasOwn(PAGES, place)) return { ok: false, reason: `page must be one of: ${Object.keys(PAGES).join(", ")}.`, field: "page" };
     if (material !== undefined && !MATERIALS.includes(material)) return { ok: false, reason: `material must be ${MATERIALS.join(" or ")}.`, field: "material" };
     let r = null;
     if (Object.keys(rest).length) {
       r = page.setPreview(rest);
       if (!r || !r.ok) return r;
+    }
+    if (place !== undefined) {
+      openPage(place);
+      if (material === undefined) return { ...(r || { ok: true }), opened: place };
     }
     if (material === undefined) return r;
     const view = page === App.page ? App.view : null;

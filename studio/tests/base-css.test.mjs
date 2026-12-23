@@ -3,7 +3,7 @@
 // it before its own styles.css. studio/css/base.css is the master; fabric-shop has a copy.
 // Run from the repository root: node --test studio/tests/base-css.test.mjs
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import test from "node:test";
 
 const ROOT = new URL("../../", import.meta.url);
@@ -87,8 +87,10 @@ test("each page links css/base.css before styles.css and preloads DM Sans 400 on
     assert.deepEqual(fonts, ['<link rel="preload" href="fonts/dm-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>'], `${site}: one font preload, DM Sans 400`);
   }
   const studio = read("studio/index.html");
-  assert.match(studio, /<meta name="theme-color" content="#F6F2EA" media="\(prefers-color-scheme: light\)">/);
-  assert.match(studio, /<meta name="theme-color" content="#141312" media="\(prefers-color-scheme: dark\)">/);
+  // one cream look on every device: no dark rules, or a dark header meets dark text
+  assert.match(studio, /<meta name="theme-color" content="#FAF0DE">/);
+  assert.match(studio, /<meta name="color-scheme" content="light">/);
+  for (const file of ["index.html", "ai.html", "styles.css", ...readdirSync(new URL("../css/", import.meta.url)).map((f) => `css/${f}`)]) assert.doesNotMatch(read(`studio/${file}`), /prefers-color-scheme|data-theme/, file);
 });
 
 test("each site's stylesheet reads the base: flat body, the runtime in DM Sans, no grid", () => {

@@ -1,5 +1,24 @@
 # SZUGAR — Open Agentic Web Challenge entry
 
+## Live sites
+
+| Site | Address | What it is |
+| --- | --- | --- |
+| **SZUGAR Studio** (the submitted site) | **https://szugar-studio.pages.dev/** | Design and fit modular, reversible clothes with an assistant that works on the page |
+| **The Remnant Room** (its partner site) | **https://szugar-remnant-room.pages.dev/** | A fictional deadstock fabric shop with its own agent; the Studio asks it for cloth once the visitor agrees |
+
+For agents and for checking, both sites publish their manifest and their agent network:
+
+- Studio: [agent-manifest.json](https://szugar-studio.pages.dev/agent-manifest.json),
+  [szugar_studio.network.json](https://szugar-studio.pages.dev/szugar_studio.network.json)
+- The Remnant Room: [agent-manifest.json](https://szugar-remnant-room.pages.dev/agent-manifest.json),
+  [remnant_room.network.json](https://szugar-remnant-room.pages.dev/remnant_room.network.json)
+
+To use your own AI key, open [Your AI setups](https://szugar-studio.pages.dev/ai). The chat also
+works without one.
+
+## What it is
+
 Two open agentic websites, built for the
 [Open Agentic Web Challenge](https://cognizant-agenticweb.devpost.com/). SZUGAR Studio measures
 you, finds your fit band or drafts made-to-measure patterns, and builds an outfit from a 12-piece
@@ -23,14 +42,14 @@ everyday pieces in matte wool crepe (Ink, Pearl, Camel, and Oxblood inside the w
 A garment is a distinct set of pieces: 5 top states and 7 lower states make 5 + 7 + 5 × 7 = 47
 (colourways and reversals are never counted). A top with a lower is a dress, playsuit or
 jumpsuit only when every worn face matches in colour; otherwise it is "Top + lower". Every join
-shows as a thin tonal zip tape, and the pieces can be pulled apart on the figure. The pieces and
+is a concealed zip that lies flush and reads as one fine seam, and the pieces can be pulled apart on the figure. The pieces and
 the count live in `studio/js/capsule.js`. Any piece can also be made in any other fabric and
 colour The Remnant Room stocks, on request: pick it under **Cloth** (**Other fabrics**) or ask
 the assistant ("make the bell sleeves in rust viscose").
 
 | Folder | Site | Network | Local URL |
 | --- | --- | --- | --- |
-| `studio/` | **SZUGAR Studio**: the capsule (Home "12 pieces. 47 garments.", the 47 garments as a chart, How it works, six collection looks); try the sample on the 3D figure, zip pieces on and off, reverse them, pull them apart, save looks; an assistant that changes the outfit and designs original garments from photos, words or both; measure (tape or 3D scan), fit band or made to measure, the sleeves, lengths and legs, any piece in any fabric the shop stocks, print-at-home patterns, both cloths' metres and leftovers | `szugar_studio` | http://127.0.0.1:8080/ |
+| `studio/` | **SZUGAR Studio**: the capsule (Home, the makers' Marketplace, How it works, and a collection of six looks and all 47 garments); try the sample on the 3D figure, zip pieces on and off, reverse them, pull them apart, save looks; an assistant that changes the outfit and designs original garments from photos, words or both; measure (tape or 3D scan), fit band or made to measure, the sleeves, lengths and legs, any piece in any fabric the shop stocks, print-at-home patterns, both cloths' metres and leftovers | `szugar_studio` | http://127.0.0.1:8080/ |
 | `fabric-shop/` | **The Remnant Room** (demo): deadstock fabric; the capsule's wool crepe and an Oxblood remnant, each saying what it cuts, and the other fabrics a piece can be made in; reversible pairs | `remnant_room` | http://localhost:8081/ |
 
 The studio's assistant asks the supplier for deadstock cloth for both faces, only after the
@@ -133,10 +152,10 @@ chosen look gets a Lookbook: front, back, side, the detail that explains it, and
   `studio/js/config.js` `PRESETS`): Tee + mini, Long-sleeve midi dress, Waistcoat + pencil skirt
   (the one Oxblood face), Elbow-sleeve top + slim trousers, Waistcoat wide-leg jumpsuit and
   Bell-sleeve top + bermudas. Together they use all twelve pieces.
-- **Home and collection.** The homepage opens on a loop of nine stills of the capsule (Tee + mini,
-  sleeves zipping on, the midi, the reverse, pieces apart, the swap to wide legs), the headline
-  "12 pieces. 47 garments.", "Try the sample" and "See all 47"; then the 47 garments as a chart,
-  the twelve pieces laid flat, How it works in five frames and one featured look.
+- **Home and collection.** The homepage opens on "12 pieces. 47 garments." with the capsule on the
+  figure, then the makers, **What the agents do** (you ask, a second agent cuts, another site
+  answers with your OK, nothing happens behind your back, nothing goes to waste), the twelve
+  pieces and How it works in five frames.
   `studio/collection/` lists the six looks and the 47 garments, with a static page per look
   (front, back, three-quarter, the pieces apart, what else the pieces make; no agent runtime,
   readable without JavaScript). Every picture is a small still of the studio's own 3D stage. To
@@ -145,7 +164,7 @@ chosen look gets a Lookbook: front, back, side, the detail that explains it, and
   ```shell
   node scripts/render-stills.cjs        # studio/media/looks/<id>/*.webp and stills.json (Playwright)
   node scripts/render-hero-stills.cjs   # studio/media/hero/stills/ (hero loop, How it works, chart, flat lay; AVIF and WebP)
-    node scripts/build-collection.mjs     # studio/collection/*.html and the Home chart (--check to compare)
+  node scripts/build-collection.mjs     # studio/collection/*.html and the Home blocks (--check to compare)
   ```
 
 The tools, the budget and the privacy rules are in `studio/README.md` ("Designing"). The look of
@@ -169,6 +188,7 @@ changes, of open sources. The authors of these sources do not endorse SZUGAR.
 | GarmentCode | MIT | The design parameter space behind the design spec |
 | ChatGarment | Apache-2.0 | The two-step method: photo to text description to parameters; edits as text instructions |
 | Fashionpedia (API code; annotations) | BSD-2-Clause; CC BY 4.0 | The vocabulary for reading photos and naming designs |
+| MakeHuman base mesh | CC0 | The figure's body: 24 cross-sections of an average adult woman, scaled to the size table (`scripts/body/sections.py`) |
 | Art Direct | MIT | The method for two or three alternatives that differ in cut |
 | Editorial Portfolio Chapters | MIT | The order of a collection look page: the whole look, then the detail that explains it, then the next look |
 

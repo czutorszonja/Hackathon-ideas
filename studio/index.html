@@ -5,9 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
   <title>SZUGAR Studio · 12 pieces. 47 garments.</title>
   <meta name="description" content="Twelve reversible everyday pieces in matte wool crepe that zip and snap into 47 garments. Try them on a 3D figure: take off a length, zip on a new shape, turn any piece inside out. Patterns to print at home, in fit bands A–F or made to measure.">
-  <meta name="theme-color" content="#F6F2EA" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#141312" media="(prefers-color-scheme: dark)">
-  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#FAF0DE">
+  <meta name="color-scheme" content="light">
   <link rel="icon" href="brand/favicon-64.png" type="image/png" sizes="64x64">
   <link rel="apple-touch-icon" href="brand/apple-touch-icon.png">
   <link rel="preload" href="fonts/dm-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
@@ -20,6 +19,7 @@
   <link rel="stylesheet" href="css/paper-doll.css">
   <link rel="stylesheet" href="css/fitting.css">
   <link rel="stylesheet" href="css/market.css">
+  <link rel="stylesheet" href="css/look.css">
   <!-- the home view paints from the markup and the router alone; js/views.js imports js/app.js (the Studio) when it is needed -->
   <script type="module" src="js/views.js"></script>
   <script type="module" src="site.js"></script>
@@ -39,11 +39,12 @@
           <li><a href="#create" data-nav="create">Create</a></li>
           <li><a href="#market" data-nav="market">Marketplace</a></li>
           <li><a href="#how" data-nav="how">How it works</a></li>
+          <li><a href="ai.html">AI setup</a></li>
         </ul>
       </nav>
       <div class="masthead-end">
         <button type="button" class="btn ghost small nav-menu" id="nav-menu" aria-expanded="false" aria-controls="site-nav">Menu</button>
-        <button type="button" class="btn ghost small ask-btn" id="ask-open" data-ux-ask aria-controls="assistant">Ask</button>
+        <button type="button" class="btn ghost small ask-btn" id="ask-open" data-ux-ask aria-controls="assistant"><span>Ask<span class="ask-more"> the studio</span></span></button>
       </div>
     </div>
   </header>
@@ -164,7 +165,7 @@
         </div>
         <div class="print">
           <p class="home-eyebrow">An open agentic website</p>
-          <h1 id="hero-h" data-view-heading>12 pieces. 47 garments.</h1>
+          <h1 id="hero-h" data-view-heading>12 pieces. 47&nbsp;garments.</h1>
           <p class="home-line">Ask the studio to design a look or <a href="#market" class="mk-home">browse the collective</a>.</p>
           <div class="hero-actions">
             <a class="btn primary home-sample" href="?sample=capsule#create">Try the sample</a>
@@ -318,7 +319,7 @@
         <div id="mk-grid"></div>
         <p id="mk-empty" hidden>Nothing matches all your filters yet. <button type="button">See all pieces</button></p>
         <div class="mk-foot">
-          <p>These fictional labels and independent makers share one fit standard. Photos show styling ideas. The live fitting and PDF use the Studio cut, without prints or decorative trims.</p>
+          <p>These fictional labels and independent makers share one fit standard. Photos show styling ideas. The studio and the PDF use the Studio cut, without prints or decorative trims.</p>
           <a href="#make">Your outfit’s PDF patterns ↗</a>
         </div>
         <aside id="mk-sales" hidden></aside>
@@ -327,6 +328,11 @@
 
     <!-- Create: the figure and one column (brief, pieces, context); panels open over the column -->
     <div class="view ws" id="create" data-view="create" hidden>
+      <nav class="studio-tabs" aria-label="Two ways to work">
+        <a href="#create" data-studio-tab="chat">Chat</a>
+        <a href="#by-hand" data-studio-tab="hand">By hand</a>
+      </nav>
+      <div class="studio-split" id="studio-split" role="separator" tabindex="0" aria-label="Drag to make the mannequin or the chat bigger" title="Drag to make the mannequin or the chat bigger" aria-orientation="vertical" aria-valuemin="20" aria-valuemax="80" aria-valuenow="40"><span aria-hidden="true"></span></div>
       <div class="ws-top">
         <section class="look-card" id="look-card" aria-labelledby="look-card-h" aria-live="off"></section>
 
@@ -342,6 +348,8 @@
           </details>
         </section>
 
+        <details class="more dock-more" id="dock-more">
+          <summary class="more__sum"><span class="more__line">Start from a description or your photos</span><span class="more__hint" aria-hidden="true"></span></summary>
         <section class="design-dock" id="design-dock" aria-labelledby="dock-h">
           <form class="brief" id="brief-form" novalidate>
             <label class="brief-label" id="dock-h" for="brief">Describe your look</label>
@@ -370,6 +378,7 @@
             <p class="brief-reply" id="brief-reply" hidden><span id="brief-reply-text"></span> <button type="button" class="linklike" id="brief-reply-open" data-ux-ask>Open Ask</button></p>
           </form>
         </section>
+        </details>
       </div>
 
       <section class="ws-stage" id="preview" aria-labelledby="preview-h">
@@ -384,6 +393,7 @@
           </div>
           <p class="stage-caption" id="stage-caption" hidden></p>
           <div class="stage-chips">
+            <button type="button" class="tool-btn" id="fit-colour-open" popovertarget="fit-colour" hidden><span class="fit-dots" aria-hidden="true"><i></i><i></i><i></i></span>Change colour</button>
             <button type="button" class="tool-btn" id="show-joins" aria-pressed="false" hidden>Show joins</button>
             <button type="button" class="tool-btn" id="pieces-apart" aria-pressed="false" hidden>Pieces apart</button>
             <button type="button" class="tool-btn" id="grows" aria-pressed="false" aria-controls="grows-panel" hidden>Grows with you</button>
@@ -434,6 +444,22 @@
             </details>
           </div>
         </div>
+      </section>
+
+      <section id="fit-colour" popover="auto" aria-labelledby="fit-colour-h">
+        <div class="fit-colour-head">
+          <h3 id="fit-colour-h">Change colour</h3>
+          <button type="button" popovertarget="fit-colour" popovertargetaction="hide" aria-label="Close colours">×</button>
+        </div>
+        <div class="fit-whole">
+          <span id="fit-whole-label">Whole outfit</span>
+          <div id="fit-palettes" role="group" aria-labelledby="fit-whole-label"></div>
+        </div>
+        <label>Piece on the mannequin<select id="fit-piece"></select></label>
+        <div id="fit-swatches" class="cloth-samples" role="group" aria-label="Colour swatches"></div>
+        <label>Colour and fabric<select id="fit-cloth"></select></label>
+        <p id="fit-colour-status" role="status"></p>
+        <button type="button" id="fit-colour-undo">Undo colour change</button>
       </section>
 
       <div class="ws-rest">
@@ -744,7 +770,7 @@
     <div class="view view-how" id="how" data-view="how" hidden>
       <section class="how wrap" aria-labelledby="how-h">
         <h1 id="how-h" data-view-heading>How it works</h1>
-        <p class="how-lede">In the fitting room, sleeves attach at the armholes, skirt panels zip onto the mini and trouser legs zip onto the shorts. Choose Show joins or Pieces apart to see how they fit.</p>
+        <p class="how-lede">In the studio, sleeves attach at the armholes, skirt panels zip onto the mini and trouser legs zip onto the shorts. Choose Show joins or Pieces apart to see how they fit.</p>
         <ol class="frames frames-how">
           <li class="frame"><figure><picture><source type="image/avif" srcset="media/hero/stills/how-zip-on-400.avif 400w, media/hero/stills/how-zip-on-780.avif 780w, media/hero/stills/how-zip-on-1200.avif 1200w" sizes="(min-width: 820px) 30vw, 100vw"><img src="media/hero/stills/how-zip-on-400.webp" srcset="media/hero/stills/how-zip-on-400.webp 400w, media/hero/stills/how-zip-on-780.webp 780w, media/hero/stills/how-zip-on-1200.webp 1200w" sizes="(min-width: 820px) 30vw, 100vw" width="400" height="500" loading="lazy" decoding="async" alt="Close up: a Pearl sleeve sliding up to the crew top cap, its tonal zip lit."></picture><figcaption><h2 class="frame-h"><span class="frame-n">1</span> Zip on</h2><p>Start with the sleeveless bodice. Add mini, elbow, bell or long sleeves, one pair at a time.</p></figcaption></figure></li>
           <li class="frame"><figure><picture><source type="image/avif" srcset="media/hero/stills/how-snap-400.avif 400w, media/hero/stills/how-snap-780.avif 780w, media/hero/stills/how-snap-1200.avif 1200w" sizes="(min-width: 820px) 30vw, 100vw"><img src="media/hero/stills/how-snap-400.webp" srcset="media/hero/stills/how-snap-400.webp 400w, media/hero/stills/how-snap-780.webp 780w, media/hero/stills/how-snap-1200.webp 1200w" sizes="(min-width: 820px) 30vw, 100vw" width="400" height="500" loading="lazy" decoding="async" alt="Left, the Pearl crew top over the Ink mini: separates. Right, the same top turned to Ink: one colour, a mini dress."></picture><figcaption><h2 class="frame-h"><span class="frame-n">2</span> Snap together</h2><p>The top laps over the mini and snaps at the waist. When every piece shows the same colour, it is a dress.</p></figcaption></figure></li>
@@ -756,64 +782,28 @@
       </section>
     </div>
 
-    <!-- Ask borrows the existing 3D stage so the chat and Create always share one outfit. -->
-    <aside id="live-fitting" aria-labelledby="fitting-h" hidden>
-      <div class="fitting-title">
-        <h2 id="fitting-h">On the mannequin</h2>
-        <p id="fitting-look" aria-live="polite"></p>
-      </div>
-      <div id="fitting-stage"></div>
-      <div id="fitting-links">
-        <div id="fit-actions">
-          <button type="button" id="fit-sleeves" hidden>Add mini sleeves</button>
-          <button type="button" id="fit-colour-open" popovertarget="fit-colour" hidden>
-            <span class="fit-dots" aria-hidden="true"><i></i><i></i><i></i></span>Change colour
-          </button>
-        </div>
-        <a id="fitting-edit" href="#create">Edit in Create</a>
-        <a href="#market" data-fit-exit>Marketplace</a>
-        <a href="#make" data-fit-exit>Pattern PDF</a>
-      </div>
-      <section id="fit-colour" popover="auto" aria-labelledby="fit-colour-h">
-        <div class="fit-colour-head">
-          <h3 id="fit-colour-h">Change colour</h3>
-          <button type="button" popovertarget="fit-colour" popovertargetaction="hide" aria-label="Close colours">×</button>
-        </div>
-        <div class="fit-whole">
-          <span id="fit-whole-label">Whole outfit</span>
-          <div id="fit-palettes" role="group" aria-labelledby="fit-whole-label"></div>
-        </div>
-        <label>Piece on the mannequin<select id="fit-piece"></select></label>
-        <div id="fit-swatches" class="cloth-samples" role="group" aria-label="Colour swatches"></div>
-        <label>Colour and fabric<select id="fit-cloth"></select></label>
-        <p id="fit-colour-status" role="status"></p>
-        <button type="button" id="fit-colour-undo">Undo colour change</button>
-      </section>
-    </aside>
-
     <!-- Ask (mounted by site.js; the page works without it) -->
     <section id="assistant" class="panel wrap ask-panel" aria-labelledby="assistant-heading" data-ux-sheet>
       <button type="button" class="linklike ux-back" hidden>Back to where you were</button>
       <header class="panel-head">
-        <a href="#chat" id="focus-chat">
+        <a href="#chat" id="focus-chat" title="Chat on the full page">
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M1 6V1h5m4 0h5v5M1 10v5h5m4 0h5v-5"/></svg>
-          Full-page chat
+          <span>Full page</span>
         </a>
+        <button type="button" id="agents-open" aria-expanded="false" aria-controls="workshop" hidden><i aria-hidden="true"></i> See your agents at work</button>
         <div class="chat-return">
-          <button type="button" class="linklike" id="return-fitting"><span aria-hidden="true">←</span> Back to fitting</button>
+          <button type="button" class="linklike" id="return-fitting"><span aria-hidden="true">←</span> Back to the studio</button>
           <a href="ai.html">AI setups</a>
         </div>
         <div>
-          <h2 id="assistant-heading">Ask</h2>
-          <p>Ask for a change to this look, or about fit and fabric.</p>
-          <p class="mk-modes"><a href="#create" data-to-brief data-fit-exit>Design your own</a> &nbsp;·&nbsp; <a href="#market" data-fit-exit>Browse the collective</a></p>
-          <p class="chat-garment" aria-live="polite"></p>
+          <h2 id="assistant-heading">Ask the studio</h2>
+          <p class="chat-garment"><span id="chat-look" aria-live="polite"></span> <a href="#create" id="see-create">See it in Create</a></p>
         </div>
       </header>
       <details class="more assistant-more">
         <summary class="more__sum"><span class="more__line">What it can do and what it sends</span><span class="more__hint" aria-hidden="true"></span></summary>
         <p class="assistant-intro">Ask in plain words, like “reverse just the top”, “swap my skirt for trousers” or “what happens if I gain 6 cm?”. It can ask The Remnant Room for deadstock cloth for the pieces you make.</p>
-        <p class="assistant-note">Your messages and this page's data, your measurements included, go to the AI provider you choose in the settings below. Changes the assistant makes to your outfit happen at once, and you can change them back here. It asks The Remnant Room only after you allow it on a card; a bag there is confirmed in the shop's own window.</p>
+        <p class="assistant-note">Your messages and this page's data, your measurements included, go to the AI provider you choose in <a href="ai.html">AI setup</a>. Changes the assistant makes to your outfit happen at once, and you can change them back here. It asks The Remnant Room only after you allow it on a card; a bag there is confirmed in the shop's own window.</p>
       </details>
       <p id="assistant-status" class="form-msg" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still use the page directly.</p>
       <aside class="look-mini" id="look-mini" aria-label="The look on the figure" hidden></aside>

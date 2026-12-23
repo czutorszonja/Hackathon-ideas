@@ -159,8 +159,8 @@ export class LookCard {
     const saved = (st.assembly && st.assembly.saved) || [];
     // a ready-made look is titled by what is on the figure now: a design tried on renames it
     const worn = look && look.mode === "preset" && typeof this.page.outfitName === "function" ? this.page.outfitName() : "";
-    const name = st.outfit.empty ? "No look yet" : worn || (look && look.name ? lookName(look.name) : "This outfit");
-    const status = this.status(st, designed, !!(look && look.mode === "preset" && !st.outfit.empty));
+    const name = st.outfit.empty ? "Nothing on yet" : worn || (look && look.name ? lookName(look.name) : "This outfit");
+    const status = st.outfit.empty ? "Attach a piece below, or ask for one in Chat." : this.status(st, designed, !!(look && look.mode === "preset" && !st.outfit.empty));
     const key = JSON.stringify([name, status, look && look.id, history, saved]);
     const build = () => [
       el("div", { class: "lc-top" },

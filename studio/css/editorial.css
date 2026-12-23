@@ -10,31 +10,6 @@
 .ed-skip:focus { left: 16px; }
 #main:focus { outline: none; }
 
-/* ---- the Studio's header ---- */
-.ed-bar { position: sticky; top: 0; z-index: 10; background: var(--ground); border-bottom: 1px solid var(--line); }
-.ed-bar-in { display: flex; align-items: center; gap: var(--space-4); min-height: 64px; }
-.ed-brand { display: inline-flex; align-items: center; gap: var(--space-3); min-height: 44px; color: var(--ink-2); text-decoration: none; font-weight: 500; }
-.ed-brand img { height: 40px; width: auto; aspect-ratio: 1400 / 509; border-radius: 0; }
-.ed-nav { display: flex; gap: var(--space-1); margin-inline-start: auto; }
-.ed-nav a, .ed-menu nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; color: var(--ink-2); font-weight: 500; text-decoration: none; white-space: nowrap; }
-.ed-nav a:hover { color: var(--ink); background: var(--ground-2); border-radius: var(--r-pill); }
-.ed-nav a[aria-current="page"] { color: var(--ink); box-shadow: inset 0 -2px 0 var(--ink); }
-.ed-ask, .ed-menu > summary { display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border: 1px solid var(--ink); border-radius: var(--r-pill); color: var(--ink); font-weight: 500; text-decoration: none; cursor: pointer; }
-.ed-ask:hover, .ed-menu > summary:hover { background: var(--ground-2); }
-.ed-menu { display: none; position: relative; margin-inline-start: auto; }
-.ed-menu > summary { list-style: none; }
-.ed-menu > summary::-webkit-details-marker { display: none; }
-.ed-menu nav { position: absolute; right: 0; top: calc(100% + 8px); display: grid; gap: 2px; min-width: 220px; padding: 8px; background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--r-card); box-shadow: var(--shadow-sheet); }
-.ed-menu nav a { min-height: 48px; color: var(--ink); border-radius: var(--r-control); }
-.ed-menu nav a[aria-current="page"] { box-shadow: inset 3px 0 0 var(--ink); }
-@media (max-width: 819px) {
-  .ed-bar-in { min-height: 52px; gap: var(--space-2); }
-  .ed-brand img { height: 28px; }
-  .ed-nav { display: none; }
-  .ed-menu { display: block; }
-  .ed-ask, .ed-menu > summary { padding: 0 14px; }
-}
-
 /* ---- the index: a heading and six cards ---- */
 .ed-index { padding-block: var(--space-6) var(--space-7); }
 .ed-index h1 { margin: 0 0 var(--space-5); }

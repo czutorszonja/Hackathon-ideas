@@ -37,18 +37,6 @@ export function drawSamples(box,kind,selected,original,page,choose) {
 export function linkFittingColours(page) {
   const picker=$("fit-colour"), pieces=$("fit-piece"), colours=$("fit-cloth"), open=$("fit-colour-open");
   const status=$("fit-colour-status"), undo=$("fit-colour-undo");
-  const toggle=$("fit-sleeves");
-  function sleeveAction() {
-    const worn=page.modules.find(m=>m.kind==="sleeve");
-    if (isMini(worn)) return {do:"remove",piece:worn.uid};
-    const mini=page.available.find(isMini);
-    if (!mini || !page.canAttachHere(mini,{replacing:worn?.uid}).ok) return null;
-    return worn ? {do:"swap",piece:worn.uid,with:mini.uid} : {do:"attach",piece:mini.uid};
-  }
-  toggle.addEventListener("click",()=>{
-    const action=sleeveAction();
-    if (action) page.assemble(action);
-  });
   const placeholder=new Option("Current studio colour","");
   placeholder.disabled=true;
   colours.replaceChildren(placeholder,...fabrics.map(f=>new Option(f.name+(f.stock?"":" · on request"),f.key)));
@@ -99,9 +87,6 @@ export function linkFittingColours(page) {
     if (!result.ok) status.textContent=result.reason;
   }
   function update() {
-    const action=sleeveAction();
-    toggle.hidden=!action;
-    toggle.textContent=action?.do==="remove" ? "Remove mini sleeves" : action?.do==="swap" ? "Swap to mini sleeves" : "Add mini sleeves";
     const added=page.modules.filter(m=>!previous.includes(m.uid) && (m.uid.startsWith("mk-") || isMini(m))).at(-1);
     const value=added?.uid || pieces.value;
     previous=page.modules.map(m=>m.uid);
