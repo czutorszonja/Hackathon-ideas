@@ -49,7 +49,7 @@ export const tops = {
         const wide = (u, q) => { const down = clamp((q.p[1] - foot + 0.15) / 13), v = q.p[2] < 0 ? 5 : 6.6; return q.p[2] > 4 ? min(v, 0.05 + 6.6 * down ** 0.75) : v; };
         laceAlong(k, spread(k, H, path, wide, 10, { side: s, inset: 0.12, lift: () => (s > 0 ? 0.2 : 0.14) }), { ...LACE, deep: 7, scallop: 3 });
       }
-      for (const a of ["armRight", "armLeft"]) for (const [len, gap] of [[14.5, 1.3], [9, 2.2]]) cap(k, a, { len, gap, from: 0.1, puff: 1.3, folds: 5, amp: 1.15, flute: true, pow: 0.6, n: 90, rows: 14, mat: { ...LACE, deep: len > 9 ? 11 : 7, scallop: 4 } });
+      for (const a of ["armRight", "armLeft"]) for (const [len, gap] of [[14.5, 1.3], [9, 2.2]]) cap(k, a, { len, gap, from: 0.1, puff: 1.3, folds: 5, amp: 1.15, flute: true, pow: 0.6, n: 90, rows: 14, mat: { ...LACE, deep: len + 1, scallop: 3 } });
     },
   },
   // Overture jacket: eight rows of gold braid with trefoil loops, piping and buttons
@@ -80,7 +80,7 @@ export const tops = {
   },
   // Apex racing top: racing stripes over the shoulders and down the sides, a front zip
   apex: {
-    cloth: "drill", grain: { straight: 14 }, finish: { wrinkle: 1.6, rough: 0.6, spec: 0.7, relief: 0.4 }, art: { half: 20, relief: 0.02, rough: 0.6, both: true, front(g, k) {
+    cloth: "drill", grain: { straight: 14 }, finish: { wrinkle: 1.25, rough: 0.7, spec: 0.5, relief: 0.4 }, art: { half: 20, relief: 0.02, rough: 0.6, both: true, front(g, k) {
       for (const s of [1, -1]) { g.save(); offCollar(g, s); stripes(g, [[6, 143.7], [9.6, 141.4], [13, 139.2], [17, 137.2]].map(([x, y]) => [s * x, y]), [[-1.35, 1.35, WHITE], [0, 1.35, COAL], [1.35, 1.35, WHITE]]); g.restore(); stripes(g, [[16.2, 131], [13.4, 126.6], [11, 119], [9.1, 112], [8.8, 104]].map(([x, y]) => [s * x, y]), [[-0.75 * s, 1.5, WHITE], [0.75 * s, 1.5, COAL]], k); draw.seam(g, [[5.4, 139], [6.2, 128], [5.4, 116], [5.6, 104]].map(([x, y]) => [s * x, y]), { ...CUT, top: "rgba(60,0,0,.35)" }); }
       for (const d of [106.5, 106.9]) draw.dashes(g, [[-17, d], [17, d]], "rgba(60,0,0,.4)", 0.09, 0.3, 0.16);
     } },
@@ -93,10 +93,13 @@ export const tops = {
   remnant: {
     cloth: "denim", grain: { straight: 14 }, shape: [peplum({ len: 4.5 })],
     art: { half: 20, both: true, front(g, k) { patchwork(g); for (const d of [0.55, 0.95]) draw.dashes(g, [[-19, k.bottom + d], [19, k.bottom + d]], "#cf8d3c", 0.1, 0.3, 0.14); } },
-    build(k) { const e = spread(k, hug(k), k.edge("neck"), () => 1.05, 2, { closed: true, lift: () => 0.03 }); for (const r of [e[1], e[2]]) sew(k, [...r, r[0]], { color: "#c8863a", rough: 0.7 }); const worn = { color: "#dfe6ea", rough: 0.9, alpha: 0.3 }; for (const a of ["armRight", "armLeft"]) { const c = cap(k, a, { len: 8, puff: 0.4 }); if (!c) continue; const T = { color: "#c8863a", rough: 0.7 }, tint = (u0, u1, color, alpha) => { const g = Array.from({ length: 13 }, (_, i) => Array.from({ length: 13 }, (_, j) => c.at(lerp(u0, u1, j / 12), 0.01 + 0.98 * (i / 12), 0.1))); k.net(g.map((r) => r.map((q) => q.p)), { color, alpha, rough: 0.85 }, { out: g.map((r) => r.map((q) => q.n)) }); };
+    build(k) { const e = spread(k, hug(k), mend(k).edge("neck"), () => 1.05, 2, { closed: true, lift: () => 0.03 }); for (const r of [e[1], e[2]]) sew(k, [...r, r[0]], { color: "#c8863a", rough: 0.7 }); const worn = { color: "#dfe6ea", rough: 0.9, alpha: 0.28 }; for (const a of ["armRight", "armLeft"]) { const c = cap(k, a, { len: 8, puff: 0.4 }); if (!c) continue; const T = { color: "#c8863a", rough: 0.7 }, tint = (u0, u1, color, alpha) => { const g = Array.from({ length: 13 }, (_, i) => Array.from({ length: 13 }, (_, j) => c.at(lerp(u0, u1, j / 12), 0.01 + 0.98 * (i / 12), 0.1))); k.net(g.map((r) => r.map((q) => q.p)), { color, alpha, rough: 0.85 }, { out: g.map((r) => r.map((q) => q.n)) }); };
       tint(0.03, 0.44, "#a9b2b0", 0.24); tint(0.44, 0.97, "#10151f", 0.2); for (const d of [0.43, 0.45]) sew(k, Array.from({ length: 20 }, (_, i) => c.at(d, 0.05 + 0.92 * (i / 19), 0.1)), T);
       for (const v of [0.86, 0.95]) sew(k, Array.from({ length: 60 }, (_, i) => c.at(0.06 + 0.88 * (i / 59), v, 0.1)), T);
-      for (const [d, long, gap] of [[0.78, 0.5, 0.4], [0.99, 0.6, 0.3]]) sew(k, Array.from({ length: 60 }, (_, i) => c.at(0.06 + 0.88 * (i / 59), d, 0.06)), worn, { long, gap, r: 0.14, lift: 0.02 }); sew(k, Array.from({ length: 20 }, (_, i) => c.at(0.41, 0.05 + 0.92 * (i / 19), 0.06)), worn, { long: 0.5, gap: 0.35, r: 0.14, lift: 0.02 }); } },
+      // streaks down the warp, and pale rubbed marks along the seams
+      const r = dice(9), mark = (u, v, du, dv, w, mat) => k.cord([0, 0.5, 1].map((t) => c.at(u + du * t, min(1, v + dv * t), 0.09)), w, mat, { sides: 4, lift: 0 });
+      for (let i = 0; i < 46; i++) mark(0.06 + 0.88 * r(), 0.1 + 0.6 * r(), 0.004, 0.08 + 0.2 * r(), 0.03, i % 3 ? worn : { ...worn, color: "#0a1022" });
+      for (let i = 0; i < 44; i++) mark(0.06 + 0.88 * r(), 0.79 + 0.03 * r(), 0.008 + 0.012 * r(), 0, 0.07, worn); for (let i = 0; i < 16; i++) mark(0.415 + 0.006 * r(), 0.06 + 0.75 * r(), 0, 0.03 + 0.04 * r(), 0.07, worn); } },
   },
   // Beacon funnel top: an offset placket from the collar to the hem, a flapped patch pocket
   beacon: {
@@ -118,7 +121,7 @@ export const tops = {
     } },
     build(k) {
       for (const a of ["armRight", "armLeft"]) sprig(k, cap(k, a, { len: 8.5, puff: 1.4 }));
-      const S = skin(k), RIB = { color: "#f0e4cd", rough: 0.55, sheen: 0.4 }, H = hug(k), n = k.edge("neck");
+      const S = skin(k), RIB = { color: "#f0e4cd", rough: 0.55, sheen: 0.4 }, H = hug(k), n = mend(k).edge("neck");
       const e = spread(k, H, n, () => 1.25, 4, { closed: true, lift: () => 0.14 }); laceOn(k, e, 1.25, { lace: "#f4ead6", scallop: 7, deep: 1.7 });
       for (const s of [1, -1]) { const l = S.line([[2.1 * s, 128.2], [2.1 * s, 104]]); k.band(l, 0.7 * s, { lace: "#f4ead6", scallop: 8, deep: 1.4 }, { lift: 0.12 }); }
       const R = 7, y = (i) => lerp(127.4, 107.4, i / (R - 1)); for (let i = 0; i < R; i++) for (const s of [1, -1]) { k.button(S(2.7 * s, y(i)), 0.3, { color: "#8a7b52", metal: 0.6, rough: 0.4 }, { dome: 0.35 }); if (i < R - 1) ribbon(k, S.line([[2.7 * s, y(i)], [-2.7 * s, y(i + 1)]], 0.4), 0.72, RIB, s > 0 ? 0.42 : 0.26); }
@@ -163,11 +166,31 @@ function resampled(pts, step) { const q = pts.map(([x, y]) => ({ p: [x, y, 0], n
 const X0 = -15.4, Y0 = 97, ST = 0.7, NX = 45, NY = 76;
 /** A smooth line through a table of [at, value] rows. */
 const over = (y, T) => { let i = 0; while (i < T.length - 2 && y > T[i + 1][0]) i++; const [a, b] = [T[i], T[i + 1]], p = T[i - 1] || a, q = T[i + 2] || b, h = b[0] - a[0], t = clamp((y - a[0]) / h), m = p === a ? 0 : ((b[1] - p[1]) / (b[0] - p[0])) * h, n = q === b ? 0 : ((q[1] - a[1]) / (q[0] - a[0])) * h; return a[1] * (2 * t ** 3 - 3 * t * t + 1) + m * (t ** 3 - 2 * t * t + t) + b[1] * (3 * t * t - 2 * t ** 3) + n * (t ** 3 - t * t); };
+/** The front of the cloth at (x, y), or null: looked up in a height map (0.25 cm) that is drawn once from the mesh. */
+function seen(k, x, y) {
+  const W = 153, H = 224, E = 0.25, OX = -19, OY = 96;
+  if (!k.szMap) {
+    const { P, N, I } = k.surface, z = new Float32Array(W * H).fill(-99), nx = new Float32Array(W * H), ny = new Float32Array(W * H), nz = new Float32Array(W * H); k.szMap = { z, nx, ny, nz };
+    for (let t = 0; t < I.length; t += 3) {
+      const a = 3 * I[t], b = 3 * I[t + 1], c = 3 * I[t + 2]; if (P[a + 2] + P[b + 2] + P[c + 2] < -6) continue;
+      const ax = (P[a] - OX) / E, ay = (P[a + 1] - OY) / E, bx = (P[b] - OX) / E, by = (P[b + 1] - OY) / E, cx = (P[c] - OX) / E, cy = (P[c + 1] - OY) / E, D = (bx - ax) * (cy - ay) - (cx - ax) * (by - ay); if (abs(D) < 1e-6) continue;
+      const x1 = min(W - 1, Math.floor(max(ax, bx, cx))), y1 = min(H - 1, Math.floor(max(ay, by, cy)));
+      for (let j = max(0, Math.ceil(min(ay, by, cy))); j <= y1; j++) for (let i = max(0, Math.ceil(min(ax, bx, cx))); i <= x1; i++) {
+        const u = ((i - ax) * (cy - ay) - (cx - ax) * (j - ay)) / D, v = ((bx - ax) * (j - ay) - (i - ax) * (by - ay)) / D; if (u < -0.001 || v < -0.001 || u + v > 1.001) continue;
+        const w = 1 - u - v, h = w * P[a + 2] + u * P[b + 2] + v * P[c + 2], o = j * W + i; if (h <= z[o]) continue; const s = w * N[a + 2] + u * N[b + 2] + v * N[c + 2] < 0 ? -1 : 1;
+        z[o] = h; nx[o] = s * (w * N[a] + u * N[b] + v * N[c]); ny[o] = s * (w * N[a + 1] + u * N[b + 1] + v * N[c + 1]); nz[o] = s * (w * N[a + 2] + u * N[b + 2] + v * N[c + 2]);
+      }
+    }
+  }
+  const { z, nx, ny, nz } = k.szMap, u = (x - OX) / E, v = (y - OY) / E, i = Math.floor(u), j = Math.floor(v); if (i < 0 || j < 0 || i > W - 2 || j > H - 2) return null;
+  const o = j * W + i, a = z[o], b = z[o + 1], c = z[o + W], d = z[o + W + 1]; if (min(a, b, c, d) < -50 || max(a, b, c, d) - min(a, b, c, d) > 3) return null;
+  const f = u - i, g = v - j, q = (A) => (A[o] * (1 - f) + A[o + 1] * f) * (1 - g) + (A[o + W] * (1 - f) + A[o + W + 1] * f) * g; return { p: [x, y, q(z)], n: unit([q(nx), q(ny), q(nz)]) };
+}
 /** How far the front of the cloth stands forward at (x, y), carried on over a neckline or an opening. */
 function field(k) {
   if (k.szField) return k.szField; const Z = new Float32Array(NX * NY).fill(NaN);
   for (let j = 0; j < NY; j++) {
-    const y = Y0 + j * ST, at = (i) => j * NX + i; for (let i = 0; i < NX; i++) { const q = k.front(X0 + i * ST, y); if (q) Z[at(i)] = q.p[2]; }
+    const y = Y0 + j * ST, at = (i) => j * NX + i; for (let i = 0; i < NX; i++) { const q = seen(k, X0 + i * ST, y); if (q) Z[at(i)] = q.p[2]; }
     const inner = over(y, [[143, 7.2], [144.5, 6.2], [146, 5.4], [150, 5]]), bulge = over(y, [[134, 0], [137, 0.3], [140, 0.7], [143, 1.4], [146, 2.6]]);
     let last = -1; for (let i = 0; i < NX; i++) { if (Number.isNaN(Z[at(i)])) continue; if (last >= 0 && i - last > 1) for (let h = last + 1; h < i; h++) { const t = (h - last) / (i - last); Z[at(h)] = lerp(Z[at(last)], Z[at(i)], t) + bulge * (1 - (2 * t - 1) ** 2); } last = i; }
     if (last < 0) for (let i = 0; i < NX; i++) { const x = X0 + i * ST; Z[at(i)] = inner - 0.09 * x * x; }
@@ -178,7 +201,7 @@ function field(k) {
 }
 /** A place on the front at (x, y), also over an opening; .line and .net lay paths and panels. */
 function skin(k) {
-  const F = field(k), at = (x, y, lift = 0) => { let q = k.front(x, y); if (!q) { const e = 0.3; q = { p: [x, y, F(x, y)], n: unit([(F(x - e, y) - F(x + e, y)) / (2 * e), (F(x, y - e) - F(x, y + e)) / (2 * e), 1]) }; } return lift ? { p: add(q.p, q.n, lift), n: q.n } : q; };
+  const F = field(k), at = (x, y, lift = 0) => { let q = seen(k, x, y); if (!q) { const e = 0.3; q = { p: [x, y, F(x, y)], n: unit([(F(x - e, y) - F(x + e, y)) / (2 * e), (F(x, y - e) - F(x, y + e)) / (2 * e), 1]) }; } return lift ? { p: add(q.p, q.n, lift), n: q.n } : q; };
   at.line = (pts, step = 0.5) => { const out = []; for (let i = 1; i < pts.length; i++) { const [a, b] = [pts[i - 1], pts[i]], m = max(1, round(hypot(b[0] - a[0], b[1] - a[1]) / step)); for (let j = i === 1 ? 0 : 1; j <= m; j++) out.push(at(lerp(a[0], b[0], j / m), lerp(a[1], b[1], j / m))); } return out; };
   return at;
 }
@@ -186,16 +209,26 @@ function skin(k) {
 // ---- movers: the cut of the neck, the hem and the collar ----------------------------------
 /** The neck edge as built (points in no order). */
 function neckEdge(k) { mend(k); return k.loops.filter((q) => abs(q.c[0]) <= 9 && q.c[1] > 114 && q.lo < 147).flatMap((q) => q.pts.map((o) => o.p)); }
+/** The open edges of the mesh as the kit's edge() wants them (points that lie within 0.03 cm are one). */
+function edges({ P, N, I }) {
+  const n = P.length / 3, w = new Int32Array(n), cell = new Map(), g = (v) => Math.floor(v * 15) + 2048;
+  for (let i = 0; i < n; i++) { const x = P[3 * i], y = P[3 * i + 1], z = P[3 * i + 2]; w[i] = -1; const near = (v) => { const f = v * 15 - Math.floor(v * 15); return f < 0.46 ? [0, -1] : f > 0.54 ? [0, 1] : [0]; }; for (const a of near(x)) for (const b of near(y)) for (const c of near(z)) { if (w[i] >= 0) break; const h = cell.get(((g(x) + a) * 4096 + g(y) + b) * 4096 + g(z) + c); if (h !== undefined && hypot(P[3 * h] - x, P[3 * h + 1] - y, P[3 * h + 2] - z) < 0.03) w[i] = h; } if (w[i] < 0) { w[i] = i; const key = (g(x) * 4096 + g(y)) * 4096 + g(z); if (!cell.has(key)) cell.set(key, i); } }
+  const count = new Map(); for (let t = 0; t < I.length; t += 3) for (let e = 0; e < 3; e++) { const a = w[I[t + e]], b = w[I[t + ((e + 1) % 3)]]; if (a === b) continue; const h = a < b ? a * n + b : b * n + a; count.set(h, (count.get(h) || 0) + 1); }
+  const next = new Map(), link = (a, b) => (next.get(a) || next.set(a, new Set()).get(a)).add(b); for (const [h, c] of count) if (c === 1) { const a = Math.floor(h / n), b = h % n; link(a, b); link(b, a); }
+  const out = [], q = (i) => ({ p: [P[3 * i], P[3 * i + 1], P[3 * i + 2]], n: [N[3 * i], N[3 * i + 1], N[3 * i + 2]] });
+  for (const s of next.keys()) while (next.get(s).size) { const loop = [s]; let v = s; for (;;) { const [m] = next.get(v); if (m === undefined) break; next.get(v).delete(m); next.get(m).delete(v); v = m; if (v === s) break; loop.push(v); } if (loop.length > 7) out.push({ pts: loop.map(q) }); }
+  return out;
+}
 /** The kit's edge loops, with the pieces of a loop that came out in two halves put together again (else its second half is a straight chord). */
 function mend(k) {
-  if (k.szMended) return k; k.szMended = true; k.edge("neck"); const far = (a, b) => hypot(...sub(a.p, b.p)), open = [], done = [], ends = (l) => [l[0], l[l.length - 1]];
+  if (k.szMended) return k; k.szMended = true; k.loops = edges(k.surface); const far = (a, b) => hypot(...sub(a.p, b.p)), open = [], done = [], ends = (l) => [l[0], l[l.length - 1]];
   for (const l of k.loops) (far(...ends(l.pts)) < 1.2 ? done : open).push(l.pts);
   while (open.length) {
     let a = open.pop(), hit = true;
     while (hit) { hit = false; for (let i = 0; i < open.length; i++) { const b = open[i], [a0, a1] = ends(a), [b0, b1] = ends(b), near = [far(a1, b0), far(a1, b1), far(a0, b1), far(a0, b0)], m = near.indexOf(min(...near)); if (near[m] > 1.2) continue; const r = () => b.slice().reverse(); a = m === 0 ? [...a, ...b.slice(1)] : m === 1 ? [...a, ...r().slice(1)] : m === 2 ? [...b, ...a.slice(1)] : [...r(), ...a.slice(1)]; open.splice(i, 1); hit = true; break; } }
     done.push(a);
   }
-  k.loops = done.map((pts) => { const ys = pts.map((q) => q.p[1]); return { pts, c: [0, 1, 2].map((o) => pts.reduce((s, q) => s + q.p[o], 0) / pts.length), lo: min(...ys), hi: max(...ys), len: pts.reduce((s, q, i) => s + (i ? far(q, pts[i - 1]) : 0), 0) }; });
+  k.loops = done.map((pts) => { const ys = pts.map((q) => q.p[1]); return { pts, c: [0, 1, 2].map((o) => pts.reduce((s, q) => s + q.p[o], 0) / pts.length), lo: min(...ys), hi: max(...ys), len: pts.reduce((s, q, i) => s + (i ? far(q, pts[i - 1]) : 0), 0) }; }).filter((l) => l.len > 12);
   return k;
 }
 /** One side of the neck edge, from the middle of the back over the shoulder to the middle of the front (side 1 = the viewer's right). */
@@ -268,7 +301,7 @@ function cap(k, name, { len = 8, from = 0.3, gap = 0.55, puff = 1, flute = false
     }));
   }
   const dirs = dirs0(ends, out, fwd), L0 = 28, foot = net[rows - 1], turn = [0.1, 0.24, 0.3].map((r, i) => foot.map((p, j) => add(add(p, dirs[j], -r), dn, [0.08, 0.02, -hem][i] * ends[j].w)));
-  if (mat.lace) { const L = run.reduce((t, q, i) => t + (i ? hypot(...sub(q.p, run[i - 1].p)) : 0), 0) * 1.5, r = max(1, round(L / 12)); k.net(net, mat, { out: net.map(() => dirs0(ends, out, fwd)), uv: (i, j) => [(j / (n - 1)) * r, 1 - (i / (rows - 1)) * 0.995] }); return null; }
+  if (mat.lace) { const foot = net[rows - 1], L = foot.reduce((t, p, i) => t + (i ? hypot(...sub(p, foot[i - 1])) : 0), 0), r = max(1, round((L * 0.85) / 12)); k.net(net, mat, { out: net.map(() => dirs0(ends, out, fwd)), uv: (i, j) => [(j / (n - 1)) * r, 1 - (i / (rows - 1)) * 0.995] }); return null; }
   const head = net[0].map((p, j) => add(add(p, ends[j].d0, -0.1), ends[j].q.n, -0.32)), grid = [head, ...net, ...turn], g = gather && mat === "cloth" ? (i, j) => { const v = max(0, i - 1) / (rows - 1); return [(j / (n - 1)) * L0 * 1.3, v * len, gather * max(0, 1 - v) ** 0.8]; } : null;
   k.net(grid, mat, { out: grid.map(() => dirs), gather: g, uv: (i, j) => [(j / (n - 1)) * L0, -(min(i, rows + 1) / (rows - 1)) * len] });
   return { net, dirs, side: s, long: run.reduce((t, q, i) => t + (i ? hypot(...sub(q.p, run[i - 1].p)) : 0), 0), uAt: (y, behind = false) => { let b = 0, d = 99; run.forEach((q, i) => { if ((i > n / 2) === behind && abs(q.p[1] - y) < d) { d = abs(q.p[1] - y); b = i; } }); return b / (n - 1); }, at: (u, v, lift = 0) => { const y = clamp(v) * (rows - 1), x = clamp(u) * (n - 1), i = min(rows - 2, Math.floor(y)), j = min(n - 2, Math.floor(x)), p = mix(mix(net[i][j], net[i][j + 1], x - j), mix(net[i + 1][j], net[i + 1][j + 1], x - j), y - i); let m = unit(cross(sub(net[i][j + 1], net[i][j]), sub(net[i + 1][j], net[i][j]))); if (dot(m, dirs[j]) < 0) m = m.map((q) => -q); return { p: add(p, m, lift), n: m }; } };
@@ -290,13 +323,18 @@ function collarTop(k) { mend(k); const l = k.loops.filter((q) => abs(q.c[0]) < 5
 // ---- braid ------------------------------------------------------------------------
 /** Half a frog: a double braid from the middle to a trefoil of loops. */
 function frog(k, S, x, y, s, { reach = 8, loop = 2.5, r = 0.24, mat = GOLD, bar = true, knot = 0.8, flat = 1.12 } = {}) {
-  const cordOn = (pts, rr, turns) => { const q = smooth(resample(S.line(pts, 0.25), max(8, round(pts.length * 1.6))), 1); return bar ? k.rope(q, rr, mat, { turns, lift: rr * 0.8 }) : (k.cord(q, rr, mat), k.cord(q, rr * 0.45, mat, { lift: rr * 1.9 })); };
+  const cordOn = (pts, rr, turns) => { const q = smooth(resample(S.line(pts, 0.25), max(8, round(pts.length * 1.6))), 1); return bar ? twisted(k, q, rr, mat, turns, rr * 0.8) : (k.cord(q, rr, mat), k.cord(q, rr * 0.45, mat, { lift: rr * 1.9 })); };
   const X = x + s * reach, petal = (a, L, w) => Array.from({ length: 19 }, (_, i) => { const t = (i / 18) * 2 * PI, u = (1 - cos(t)) / 2, v = sin(t) * (0.35 + 0.65 * u) * w * (bar ? 1.25 : 1); return [X + s * (cos(a) * u * L - sin(a) * v), y + (sin(a) * u * L + cos(a) * v)]; });
   if (bar) { const e = r * 1.05, m = Array.from({ length: 11 }, (_, i) => i / 10); for (const d of [1, -1]) cordOn(m.map((t) => [x + s * lerp(0.6, reach, t), y + d * e * (1 + 0.5 * sin(t * PI))]), r, 0.8); }
   for (const [a, L, w] of bar ? [[flat, loop * 0.78, loop * 0.27], [-flat, loop * 0.78, loop * 0.27], [0, loop, loop * 0.25]] : [[flat, loop * 0.8, loop * 0.25], [-flat, loop * 0.8, loop * 0.25], [0, loop, loop * 0.28]]) cordOn(petal(a, L, w), r * (bar ? 0.84 : 1), 0.75);
   if (knot) { if (bar) medal(k, S(X, y), knot); else k.button(S(x, y), knot, mat, { dome: 0.9, rim: false }); }
 }
 /** A round gilt button with a rim and a raised heart. */
+/** Two strands wound round each other (the kit's rope with fewer faces: there are a great many of them here). */
+function twisted(k, path, r, mat, turns, lift) {
+  let L = 0; for (let i = 1; i < path.length; i++) L += hypot(...sub(path[i].p, path[i - 1].p)); const n = max(6, round(L / 0.24)), pts = resample(path, n);
+  for (const ph of [0, PI]) k.cord(pts.map((q, i) => { const s = unit(cross(unit(sub((pts[i + 1] || q).p, (pts[i - 1] || q).p)), q.n)), a = ph + i * 0.24 * 2 * PI * turns; return { p: add(add(q.p, q.n, lift + cos(a) * r * 0.55), s, sin(a) * r * 0.55), n: q.n }; }), r * 0.64, mat, { lift: 0, sides: 4 });
+}
 function medal(k, q, r, mat = GOLD) { k.button(q, r, mat, { dome: 0.42, lift: 0.3 }); k.button({ p: add(q.p, q.n, 0.3 + r * 0.16), n: q.n }, r * 0.5, mat, { dome: 0.6, rim: false }); }
 
 // ---- laid-on cloth -----------------------------------------------------------------
@@ -333,14 +371,16 @@ function knotted(k, S, x, y, { mat = "cloth", len = 14, lean = 0.2, wide = 3, si
 }
 /** Finds the nearest place on the cloth: for trims that travel over a shoulder. */
 function hug(k) {
-  const { I } = k.surface, cell = 1.5, grid = new Map(), key = (a, b, c) => a * 73856093 ^ b * 19349663 ^ c * 83492791, C = (v) => Math.floor(v / cell);
-  for (let i = 0; i < I.length; i += 3) { const t = [0, 1, 2].map((e) => k.surface.at(I[i + e])), c = [0, 1, 2].map((e) => (t[0][e] + t[1][e] + t[2][e]) / 3), h = key(...c.map(C)); if (!grid.has(h)) grid.set(h, []); grid.get(h).push(i); }
+  const { P, N, I } = k.surface, m = I.length / 3, CX = 64, CY = 76, CZ = 44, E = 1.5, C = new Float32Array(4 * m), head = new Int32Array(CX * CY * CZ).fill(-1), next = new Int32Array(m), cx = (v) => clamp(Math.floor((v + 48) / E), 0, CX - 1), cy = (v) => clamp(Math.floor((v - 56) / E), 0, CY - 1), cz = (v) => clamp(Math.floor((v + 33) / E), 0, CZ - 1);
+  for (let t = 0; t < m; t++) { const a = 3 * I[3 * t], b = 3 * I[3 * t + 1], c = 3 * I[3 * t + 2]; let r = 0; for (let e = 0; e < 3; e++) C[4 * t + e] = (P[a + e] + P[b + e] + P[c + e]) / 3; for (const v of [a, b, c]) r = max(r, hypot(P[v] - C[4 * t], P[v + 1] - C[4 * t + 1], P[v + 2] - C[4 * t + 2])); C[4 * t + 3] = r; const h = (cx(C[4 * t]) * CY + cy(C[4 * t + 1])) * CZ + cz(C[4 * t + 2]); next[t] = head[h]; head[h] = t; }
   return (p, n0) => {
-    let best = null, near = Infinity; const [a, b, c] = p.map(C);
-    for (let x = -1; x < 2; x++) for (let y = -1; y < 2; y++) for (let z = -1; z < 2; z++) for (const i of grid.get(key(a + x, b + y, c + z)) || []) {
-      const [A, B, D] = [0, 1, 2].map((e) => k.surface.at(I[i + e])), q = onTriangle(p, A, B, D), g = add(add(A.map((v) => v * (1 - q[0] - q[1])), B, q[0]), D, q[1]), d = hypot(...sub(g, p)); if (d >= near) continue;
-      const m = unit(add(add(k.surface.normal(I[i]).map((v) => v * (1 - q[0] - q[1])), k.surface.normal(I[i + 1]), q[0]), k.surface.normal(I[i + 2]), q[1])); if (dot(m, n0) < 0.2) continue; near = d; best = { p: g, n: m };
-    }
+    let best = null, near = 3; const x0 = cx(p[0]), y0 = cy(p[1]), z0 = cz(p[2]);
+    for (const x of [x0, x0 - 1, x0 + 1]) for (const y of [y0, y0 - 1, y0 + 1]) for (const z of [z0, z0 - 1, z0 + 1]) { if (x < 0 || y < 0 || z < 0 || x >= CX || y >= CY || z >= CZ) continue;
+      for (let t = head[(x * CY + y) * CZ + z]; t >= 0; t = next[t]) {
+        const u = C[4 * t] - p[0], v = C[4 * t + 1] - p[1], w = C[4 * t + 2] - p[2], r = near + C[4 * t + 3]; if (u * u + v * v + w * w >= r * r) continue;
+        const T = [I[3 * t], I[3 * t + 1], I[3 * t + 2]], [A, B, D] = T.map((i) => [P[3 * i], P[3 * i + 1], P[3 * i + 2]]), q = onTriangle(p, A, B, D), g = [0, 1, 2].map((e) => A[e] * (1 - q[0] - q[1]) + B[e] * q[0] + D[e] * q[1]), d = hypot(g[0] - p[0], g[1] - p[1], g[2] - p[2]); if (d >= near) continue;
+        const n = unit([0, 1, 2].map((e) => N[3 * T[0] + e] * (1 - q[0] - q[1]) + N[3 * T[1] + e] * q[0] + N[3 * T[2] + e] * q[1])); if (dot(n, n0) < 0.2) continue; near = d; best = { p: g, n };
+      } }
     return best;
   };
 }
@@ -386,7 +426,7 @@ function offCollar(g, s) { g.beginPath(); [[0, 137.2], [2, 137.4], [4.5, 138.6],
 // ---- sport and work details ------------------------------------------------------------
 /** Parallel stripes along a line: [offset, width, colour] each. With the kit they keep their width where the cloth turns to the side. */
 function stripes(g, pts, list, k = null) {
-  const c = resampled(curve(pts), 0.4), n = c.map((p, i) => { const a = c[i - 1] || p, b = c[i + 1] || p, l = hypot(b[0] - a[0], b[1] - a[1]) || 1, q = k && k.front(p[0], p[1]), m = q ? max(0.4, q.n[2] / (hypot(q.n[0], q.n[2]) || 1)) : k ? 0.4 : 1; return [(-(b[1] - a[1]) / l) * m, (b[0] - a[0]) / l]; });
+  const c = resampled(curve(pts), 0.4), n = c.map((p, i) => { const a = c[i - 1] || p, b = c[i + 1] || p, l = hypot(b[0] - a[0], b[1] - a[1]) || 1, q = k && seen(k, p[0], p[1]), m = q ? max(0.4, q.n[2] / (hypot(q.n[0], q.n[2]) || 1)) : k ? 0.4 : 1; return [(-(b[1] - a[1]) / l) * m, (b[0] - a[0]) / l]; });
   const at = (d) => c.map((p, i) => [p[0] + n[i][0] * d, p[1] + n[i][1] * d]); g.save(); g.lineCap = "butt";
   for (const [d, w, col] of list) draw.path(g, [...at(d - w / 2 - 0.02), ...at(d + w / 2 + 0.02).reverse()], null, 0, { curve: false, close: true, fill: col });
   for (const d of [min(...list.map(([d, w]) => d - w / 2)), max(...list.map(([d, w]) => d + w / 2))]) draw.path(g, at(d), "rgba(0,0,0,.35)", 0.07);
