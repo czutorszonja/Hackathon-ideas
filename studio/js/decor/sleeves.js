@@ -4,7 +4,17 @@
 import { draw, darker, lighter, tone, dice, vec, lerp, clamp, ease } from "../decor-kit.js";
 
 const { sin, cos, abs, min, max, hypot, round, sqrt, atan2, exp, PI } = Math, TAU = PI * 2;
+/** The shadow in a seam, on any colour. */
+const SHADE = { color: "#1a1410", rough: 0.9, alpha: 0.42 };
 const PEARL = { color: "#f3ead9", rough: 0.22, coat: 0.6, sheen: 0.3 };
+
+// The forms that a hem or an edging is laid on.
+const BELL = flared({ from: 22, add: 8.6, pow: 0.95, folds: 10, deep: 4.6, long: 4, inner: 0.78, seed: 15 });
+const COURT = flared({ from: 19, add: 7.4, pow: 0.85, folds: 9, deep: 3, long: 2, seed: 7 });
+const FRILL = flared({ from: 25.5, add: 6.2, pow: 0.6, folds: 15, deep: 2, long: 4, scallop: 20, seed: 10 });
+const GAUNTLET = tube({ line: [[36, 0], [44, 1.3], [56, 5]], wear: 0.7, seed: 9 });
+const POINTED = tube({ line: [[34, 0.2], [44, 1.8], [56, 6.6]], from: 38, long: (a) => 10.5 * peakAt(a, 1.25, 1.15) + 3.5 * peakAt(a, -1.1, 0.9) - 5 * peakAt(a, 0.12, 0.34), wear: 0.8, seed: 6 });
+const WRAP = 60; // cm of artwork that go once round the arm
 
 export const sleeves = {
   // Vesper: a plum brocade bishop, full to the wrist
@@ -14,36 +24,38 @@ export const sleeves = {
   souffle: { cloth: "satin", deep: 1.3, shape: [billow({ to: 38, add: 9.8, peak: 0.62, folds: 13, ends: 16, deep: 3.2, over: 2.2, swags: 3, seed: 5 })], gather: { top: 9, end: 17, k: 0.85 },
     build: (k) => k.eachArm(() => { cuff(k, 37.6); const deg = 12; for (let i = 0; i < 5; i++) k.button(onCuff(k, 39.6 + i * 2.35, deg), 0.52, PEARL, { dome: 1, lift: 0 }); k.cord(Array.from({ length: 16 }, (_, i) => onCuff(k, 37.8 + i * 0.86, deg + 13)), 0.05, "cloth", { lift: 0.01, sides: 5 }); }) },
   // Sarabande: a close black sleeve that opens into a fan of knife pleats
-  sarabande: { cloth: "satin", shape: [tube({ to: 26.5, cut: true, wear: 0.4, seed: 4 })], build: (k) => k.eachArm(() => { pleats(k, 26, 28, 40, 6.2, 17); collar(k, 26.2, 0.75); }) },
+  sarabande: { cloth: "silk", shape: [tube({ to: 26.5, cut: true, wear: 0.45, seed: 4 })], build: (k) => k.eachArm(() => { pleats(k, 25.8, 28, 38, 4.9, 15.6); collar(k, 26.1, 0.75); }) },
   // Glacier: panels that wind round the arm, zips up the cuffs
-  glacier: { cloth: "nylon", shape: [tube({ line: [[36, 0], [44, 1.2], [56, 4.6]], wear: 0.7, seed: 9 })], build: (k) => k.eachArm(() => winding(k)) },
+  glacier: { cloth: "nylon", shape: [GAUNTLET], build: (k) => k.eachArm(() => winding(k)) },
   // Flarepath: workwear panels, a zip and a cuff that ends in a point
-  flarepath: { cloth: "drill", shape: [tube({ line: [[34, 0.2], [44, 1.6], [56, 5.4]], from: 38, long: (a) => 9 * peakAt(a, 1.25, 1.15) + 2.5 * peakAt(a, -1.1, 0.9) - 5 * peakAt(a, 0.12, 0.34), wear: 0.8, seed: 6 })], build: (k) => k.eachArm(() => workwear(k)) },
+  flarepath: { cloth: "drill", shape: [POINTED], build: (k) => k.eachArm(() => workwear(k)) },
   // Poppy field sleeves: a full bishop with a climbing branch of embroidered poppies
   meadow: {
-    shape: [billow({ to: 46.5, add: 8.4, peak: 0.68, folds: 12, ends: 15, deep: 1.9, over: 2.2, swags: 2, seed: 3 })], gather: { top: 12, end: 14, k: 0.9 }, build: (k) => k.eachArm(() => cuff(k, 46)),
-    art: { half: 19, relief: 0.05, rough: 0.7, both: true, front: poppies },
+    deep: 1.2, shape: [billow({ to: 46.5, add: 8.6, peak: 0.68, folds: 12, ends: 15, deep: 2.6, over: 2.2, swags: 2, seed: 3 })], gather: { top: 12, end: 14, k: 0.9 }, build: (k) => k.eachArm(() => cuff(k, 46)),
+    art: { mode: "round", width: WRAP, repeats: 1, relief: 0.05, rough: 0.7, front: poppies },
   },
   // Gilt court sleeves: gold brocade with two lace flounces
-  gilt: { cloth: "brocade", shape: [flared({ from: 19, add: 7.6, pow: 0.8, folds: 9, deep: 2.6, long: 3, seed: 7 })], print: { size: [13, 17], px: 48, draw: (g, w, h, base) => arabesque(g, w, h, { figure: tone(base, "#5a3510", 0.72), line: tone(base, "#fff0c2", 0.55), vein: tone(base, "#c98f35", 0.35) }) },
-    build: (k) => k.eachArm(() => { collar(k, 19, 0.45); flounce(k, 38, 9.5, { r0: 9.4, r1: 13, waves: 9, amp: 1.1, mat: { lace: "#f4ead9", scallop: 3, deep: 8 } }); flounce(k, 41, 12, { r0: 7.4, r1: 11, waves: 8, amp: 1, mat: { lace: "#f4ead9", scallop: 3, deep: 9 } }); }) },
+  gilt: { cloth: "brocade", deep: 1.2, shape: [COURT], print: { size: [12, 16], px: 56, draw: (g, w, h, base) => arabesque(g, w, h, { figure: tone(base, "#5a3510", 0.7), line: tone(base, "#fff3cf", 0.6), vein: tone(base, "#d9a54a", 0.5) }) },
+    build: (k) => k.eachArm(() => { const L = "#f4ead9", N = { color: "#efe4cf", rough: 0.9, alpha: 0.5 }; collar(k, 19, 0.45); hem(k, COURT); edging(k, COURT, 1.7, { lace: L, scallop: 8, deep: 2, net: 0 });
+      flounce(k, 36.5, 10, { r0: 9.6, r1: 12.6, waves: 11, amp: 1, mat: { lace: L, scallop: 4, deep: 9, dense: 1.25 } }); flounce(k, 36.5, 9.2, { r0: 9.3, r1: 12.2, waves: 11, amp: 1, mat: N });
+      flounce(k, 40, 12, { r0: 7.6, r1: 10.8, waves: 10, amp: 0.95, seed: 9, mat: { lace: L, scallop: 4, deep: 9, dense: 1.25 } }); flounce(k, 40, 11, { r0: 7.3, r1: 10.3, waves: 10, amp: 0.95, seed: 9, mat: N }); }) },
   // Heirloom: lilies, vines and pearls, white on ivory
-  heirloom: { cloth: "silk", shape: [tube({ wear: 0.25, seed: 2 })], art: { half: 11, relief: 0.07, rough: 0.55, both: true, front: lilies }, build: (k) => k.eachArm(() => garland(k)) },
+  heirloom: { cloth: "silk", shape: [tube({ wear: 0.25, seed: 2 })], art: { half: 11, relief: 0.09, rough: 0.55, both: true, front: lilies }, build: (k) => k.eachArm(() => { garland(k); cuff(k, space(k).L - 1.5, undefined, { off: CUFF + 0.42 }); }) },
   // Lagoon and rose: short puffs with gathered bands
-  lagoon: { cloth: "satin", deep: 1.3, shape: [billow({ to: 22.5, add: 8.4, peak: 0.62, folds: 16, ends: 17, deep: 2.6, over: 1.6, swags: 2, seed: 21 })], gather: { top: 12, end: 12, k: 1 }, build: (k) => k.eachArm(() => cuff(k, 22, undefined, { ribs: 34, amp: 0.13 })) },
-  rose: { cloth: "satin", deep: 1.3, shape: [billow({ to: 24, add: 9.6, peak: 0.52, pow: 0.7, folds: 14, ends: 16, deep: 3, over: 1.6, swags: 3, seed: 8 })], gather: { top: 10, end: 11, k: 1 }, build: (k) => k.eachArm(() => cuff(k, 23.4)) },
+  lagoon: { cloth: "silk", deep: 1.3, shape: [billow({ to: 22.5, add: 8.4, peak: 0.62, folds: 16, ends: 17, deep: 2.6, over: 1.6, swags: 2, seed: 21 })], gather: { top: 12, end: 12, k: 1 }, build: (k) => k.eachArm(() => cuff(k, 22, undefined, { ribs: 34, amp: 0.13 })) },
+  rose: { cloth: "silk", deep: 1.3, shape: [billow({ to: 24, add: 9.6, peak: 0.52, pow: 0.7, folds: 14, ends: 16, deep: 3, over: 1.6, swags: 3, seed: 8 })], gather: { top: 10, end: 11, k: 1 }, build: (k) => k.eachArm(() => cuff(k, 23.4)) },
   // Maraschino puffs: blown-up satin with a black elastic cuff
   cherry: { cloth: "silk", deep: 1.3, shape: [billow({ to: 24.4, add: 9.4, peak: 0.62, folds: 13, ends: 15, deep: 3.1, over: 1.8, swags: 3, seed: 14 })], gather: { top: 12, end: 11, k: 0.9 }, build: (k) => k.eachArm(() => cuff(k, 24, undefined, { ribs: 44, amp: 0.14, mat: { color: "#1b191b", rough: 0.78, sheen: 0.3 } })) },
   // Rodeo: suede with fringe down the outside, western stitching and snaps
-  rodeo: { cloth: "velvet", shape: [tube({ wear: 0.6, seed: 12 })], art: { half: 11, rough: 0.6, relief: 0.03, both: true, front: western }, build: (k) => k.eachArm(() => { fringes(k, 1.5, 45, 74); for (const s of [47.4, 49.9]) k.button(place(k, s, 28), 0.55, { color: "#e8dcc4", rough: 0.25, coat: 0.5 }, { dome: 0.6, rim: true }); }) },
+  rodeo: { cloth: "velvet", shape: [tube({ wear: 0.6, seed: 12 })], art: { half: 11, rough: 0.6, relief: 0.03, both: true, front: western }, build: (k) => k.eachArm(() => { fringes(k, 1.5, 45, 72); cuff(k, 46.4, undefined, { off: CUFF + 0.42 }); for (const s of [47.6, 50]) k.button(onCuff(k, s, 20, CUFF + 0.56), 0.55, { color: "#e8dcc4", rough: 0.25, coat: 0.5 }, { dome: 0.6, rim: true, lift: 0 }); }) },
   // Buoy: Breton stripes and a red cuff
   buoy: { cloth: "jersey", shape: [tube({ wear: 0.4, seed: 3, ease: 0.3 })], print: { size: [8, 4.8], px: 60, draw(g, w, h) { g.fillStyle = "#efe7d6"; g.fillRect(0, 1.15, w, 2.5); } }, build: (k) => k.eachArm(() => cuff(k, 33.6, undefined, { mat: { color: "#c3202b", rough: 0.8, sheen: 0.3 }, ribs: 60, amp: 0.05 })) },
   // Carapace: folds laid over one another like a shell
-  shell: { cloth: "wool", shape: [billow({ to: 31, add: 4.4, peak: 0.6, folds: 3, ends: 3, deep: 0.4, over: 0, swags: 0, seed: 2 })], build: (k) => k.eachArm(() => { carapace(k); cuff(k, 31); }) },
+  shell: { cloth: "wool", shape: [billow({ to: 32, add: 5, peak: 0.6, folds: 3, ends: 3, deep: 0.4, over: 0, swags: 0, seed: 2 })], build: (k) => k.eachArm(() => { carapace(k); cuff(k, 31.6); }) },
   // Citron: eyelets and a gathered, scalloped frill
-  citron: { cloth: "cotton", shape: [flared({ from: 27, add: 6.2, pow: 0.62, folds: 15, deep: 1.7, long: 2.5, scallop: 20, seed: 10 })], gather: { end: 14, k: 0.7 }, art: { half: 19, relief: 0.05, rough: 0.8, front: (g, k) => eyelets(g, k, false), back: (g, k) => eyelets(g, k, true) }, build: (k) => k.eachArm(() => collar(k, 26.6, 0.6)) },
+  citron: { cloth: "cotton", shape: [FRILL], gather: { end: 14, k: 0.7 }, art: { mode: "round", width: WRAP, repeats: 1, relief: 0.05, rough: 0.8, front: eyelets }, build: (k) => k.eachArm(() => { collar(k, 25.2, 0.7); hem(k, FRILL, { deep: 0.5 }); }) },
   // Aria: a full satin bell
-  aria: { cloth: "satin", deep: 1.2, shape: [flared({ from: 22, add: 10.5, pow: 0.9, folds: 8, deep: 4.2, long: 3, seed: 15 })], gather: { end: 26, k: 0.45 }, build: (k) => k.eachArm(() => collar(k, 21.8, 0.5)) },
+  aria: { cloth: "satin", deep: 1.5, shape: [BELL], gather: { end: 26, k: 0.4 }, build: (k) => k.eachArm(() => { collar(k, 21.8, 0.5); hem(k, BELL); }) },
 };
 
 // ---- sleeve space ------------------------------------------------------------------
@@ -72,19 +84,21 @@ function space(kit) {
   SPACES.set(kit, S); return S;
 }
 const BASES = new WeakMap();
-/** The sleeve's own outline as it was cut: its radius by s and angle, so a mover can set a new one. */
+/** The sleeve as it was cut: where the shoulder seam lies by angle, where it ends, and which points belong to the turned hem. */
 function outline(kit, S) {
   if (BASES.has(kit)) return BASES.get(kit);
-  const { grids } = kit.mod.mesh, P = kit.surface.P, G = grids.find((g) => g.field === "armR" && g.rows > 2), W = G.cols + 1, M = 48, rows = [];
-  for (let i = 0; i < G.rows; i++) {
-    const pts = []; let s = 0; for (let j = 0; j < W; j++) { const v = 3 * (G.start + i * W + j), q = S.of([P[v], P[v + 1], P[v + 2]]); pts.push([((q[1] / TAU) % 1 + 1) % 1, q[2]]); s += q[0] / W; } pts.sort((a, b) => a[0] - b[0]);
-    const all = [[pts[pts.length - 1][0] - 1, pts[pts.length - 1][1]], ...pts, [pts[0][0] + 1, pts[0][1]]], r = new Float32Array(M); let j = 1; for (let k = 0; k < M; k++) { const u = k / M; while (j < all.length - 1 && all[j][0] < u) j++; const t = clamp((u - all[j - 1][0]) / (all[j][0] - all[j - 1][0] || 1)); r[k] = lerp(all[j - 1][1], all[j][1], t); }
-    rows.push({ s, r });
-  }
+  const { grids } = kit.mod.mesh, P = kit.surface.P, M = 288, right = grids.filter((g) => g.field === "armR"), G = right.find((g) => g.rows > 2), H = right.find((g) => g.rows === 2 && g.start > G.start);
+  const row = (g, i) => {
+    const W = g.cols + 1, pts = Array.from({ length: W }, (_, j) => { const v = 3 * (g.start + i * W + j), q = S.of([P[v], P[v + 1], P[v + 2]]); return [((q[1] / TAU) % 1 + 1) % 1, q[0], q[2]]; }).sort((a, b) => a[0] - b[0]), last = pts[pts.length - 1], all = [[last[0] - 1, last[1], last[2]], ...pts, [pts[0][0] + 1, pts[0][1], pts[0][2]]]; let j = 1;
+    return Array.from({ length: M }, (_, k) => { const u = k / M; while (j < all.length - 1 && all[j][0] < u) j++; const t = clamp((u - all[j - 1][0]) / (all[j][0] - all[j - 1][0] || 1)); return [lerp(all[j - 1][1], all[j][1], t), lerp(all[j - 1][2], all[j][2], t)]; });
+  };
+  const cloth = [G.rows - 1, G.rows - 2, G.rows - 3, G.rows - 4].map((i) => row(G, i)), hem = H ? [row(H, 0), row(H, 1)] : null, end = cloth[0].reduce((s, v) => s + v[0], 0) / M;
+  if (hem && abs(hem[0][0][0] - cloth[0][0][0]) + abs(hem[0][0][1] - cloth[0][0][1]) > abs(hem[1][0][0] - cloth[0][0][0]) + abs(hem[1][0][1] - cloth[0][0][1])) hem.reverse();
   // the seam to the top, by angle, rounded so that the fullness has no corners
   let cap = Array.from({ length: 72 }, (_, i) => kit.capAt((i / 72) * TAU)); const was = cap; for (let n = 0; n < 6; n++) cap = cap.map((v, i) => (cap[(i + 71) % 72] + 2 * v + cap[(i + 1) % 72]) / 4); cap = cap.map((v, i) => max(v, was[i] - 0.4) + 0.2); for (let n = 0; n < 3; n++) cap = cap.map((v, i) => (cap[(i + 71) % 72] + 2 * v + cap[(i + 1) % 72]) / 4);
   const ring = (A, u) => { const x = (((u % 1) + 1) % 1) * A.length, i = Math.floor(x), t = x - i; return A[i % A.length] * (1 - t) + A[(i + 1) % A.length] * t; };
-  const out = { end: rows[rows.length - 1].s, cap: (ang) => ring(cap, ang / TAU), r(s, ang) { let i = 1; while (i < rows.length - 1 && rows[i].s < s) i++; const A = rows[i - 1], B = rows[i], t = clamp((s - A.s) / (B.s - A.s || 1)), u = ang / TAU; return lerp(ring(A.r, u), ring(B.r, u), t); } };
+  const off = (p, a, b) => { const x = b[0] - a[0], y = b[1] - a[1], t = clamp(((p[0] - a[0]) * x + (p[1] - a[1]) * y) / (x * x + y * y || 1)); return [hypot(p[0] - a[0] - x * t, p[1] - a[1] - y * t), t]; };
+  const out = { end, cap: (ang) => ring(cap, ang / TAU), /** 0 on the outside, up to 1 at the top of the turned hem */ turn(s, ang, rad) { if (!hem || s < end - 3) return 0; const i = (((round((ang / TAU) * M) % M) + M) % M), p = [s, rad], h = off(p, hem[0][i], hem[1][i]); return h[1] > 0.02 && h[0] + 0.012 < min(...cloth.slice(1).map((c, n) => off(p, cloth[n][i], c[i])[0])) ? h[1] : 0; } };
   BASES.set(kit, out); return out;
 }
 const near = (a) => a - TAU * round(a / TAU);
@@ -101,11 +115,11 @@ function billow({ to = 40, add = 8, peak = 0.62, pow = 0.85, low = 0.62, folds =
   const r = dice(seed * 977 + 13), set = (n, long) => Array.from({ length: n }, (_, i) => ({ a: ((i + 0.7 * (r() - 0.5)) / n) * TAU, l: long * (0.45 + 0.75 * r() ** 0.8), d: 0.45 + 0.8 * r(), lean: 0.7 * (r() - 0.5), w: (TAU / n) * (0.24 + 0.16 * r()) }));
   const top = set(folds, 0.85), end = set(ends, 0.62), bags = Array.from({ length: swags }, (_, i) => ({ a: ((i + 0.6 * r()) / swags) * TAU, q: 0.55 + 0.32 * r(), span: 0.35 + 0.3 * r(), bow: 0.16 + 0.2 * r(), tilt: 0.3 * (r() - 0.5), w: 0.045 + 0.03 * r(), d: 0.25 + 0.35 * r() }));
   const valley = (x) => max(0, 1.004 * exp(-1.5 * (sqrt(x * x + 0.16) - 0.4)) - 0.004);
-  const crease = (set, ang, q) => { let v = 0; for (const f of set) { if (q >= f.l) continue; const u = q / f.l, d = near(ang - f.a - f.lean * u), w = f.w * (1 + 1.6 * u); if (abs(d) > 4.4 * w) continue; v += f.d * valley(d / w) * (1 - ease(u)) * (1 - exp(-q * 14)); } return v; };
+  const crease = (set, ang, q) => { let v = 0; for (const f of set) { if (q >= f.l) continue; const u = q / f.l, d = near(ang - f.a - f.lean * u), w = f.w * (1 + 1.6 * u); if (abs(d) > 4.4 * w) continue; v += f.d * valley(d / w) * (1 - ease(u)) ** 0.7 * (1 - exp(-q * 14)); } return v; };
   return (p, kit) => {
     const S = space(kit), B = outline(kit, S), [s, ang, rad, e] = S.of(p), cap = B.cap(ang), side = p[0] < 0 ? -1 : 1; if (s <= cap) return p;
     // (the turned hem keeps its place inside the cloth)
-    const arm = S.arm(e, ang) + CUFF - 0.16, fit = ease((s - 0.5) / 7), tuck = s > B.end - 1.5 ? min(0, rad - B.r(s, ang) + 0.25) : 0;
+    const arm = S.arm(e, ang) + CUFF - 0.16, fit = ease((s - 0.5) / 7), tuck = -0.22 * B.turn(s, ang, rad);
     if (s >= to) return S.to(s, ang, max(1, arm + tuck), side);
     const q = (s - cap) / (to - cap), up = q < peak, v = up ? sin((PI / 2) * (q / peak) ** 0.86) ** pow : cos((PI / 2) * ((q - peak) / (1 - peak)) ** 1.25) ** low;
     const w = 0.5 + 0.5 * sin(ang), room = lerp(lerp(inner, 0.95, ease((s - 14) / 22)), 1, w ** 0.8), base = lerp(5.7, arm, ease((q - 0.35) / 0.65));
@@ -149,28 +163,44 @@ function creases(seed, wear) {
 /** A sleeve that follows the arm: line = [[s, cm further out], ...]; cut: it ends at `to`; long(angle): cm longer at the hem, from `from` down. */
 function tube({ line = [[0, 0]], to = 99, cut = false, from = 40, long = null, wear = 0.5, seed = 1, ease: loose = 0.55 } = {}) {
   const worn = creases(seed, wear), off = (s) => { if (s <= line[0][0]) return line[0][1]; for (let i = 1; i < line.length; i++) if (s < line[i][0]) return lerp(line[i - 1][1], line[i][1], (s - line[i - 1][0]) / (line[i][0] - line[i - 1][0])); return line[line.length - 1][1]; }, soft = (s) => (off(s - 1.6) + 2 * off(s) + off(s + 1.6)) / 4;
-  return (p, kit) => {
-    const S = space(kit), B = outline(kit, S), [s, ang, rad, e] = S.of(p), side = p[0] < 0 ? -1 : 1; if (s <= 0.5) return p;
-    const fit = ease((s - 0.5) / 9), tuck = s > B.end - 1.2 ? min(0, rad - B.r(s, ang) + 0.2) : 0, R = lerp(rad, S.arm(e, ang) + CUFF + loose + soft(s), fit) - fit * worn(s, ang) * (1 - ease((s - B.end + 5) / 3) * 0.8);
-    if (cut && s > to) return S.to(to + (s - to) * 0.03, ang, R * 0.94 - 0.3, side);
-    return S.to(long && s > from ? s + long(ang) * ((s - from) / (B.end - from)) ** 1.1 : s, ang, R + tuck, side);
-  };
+  return mover((S, end, s, ang, e) => {
+    const R = S.arm(e, ang) + CUFF + loose + soft(s) - worn(s, ang) * (1 - ease((s - end + 5) / 3) * 0.8);
+    if (cut && s > to) return [to + (s - to) * 0.03, R * 0.94 - 0.3];
+    return [long && s > from ? s + long(ang) * ((s - from) / (end - from)) ** 1.1 : s, R];
+  }, 9);
 }
 /** Close to the arm down to `from`, then a gathered flare: add cm wider at the hem, `folds` rolling folds. */
-function flared({ from = 24, add = 8, pow = 0.9, folds = 9, deep = 2.4, long = 0, scallop = 0, seed = 1, wear = 0.4 } = {}) {
+function flared({ from = 24, add = 8, pow = 0.9, folds = 9, deep = 2.4, long = 0, scallop = 0, seed = 1, wear = 0.4, inner = 0.7 } = {}) {
   const worn = creases(seed, wear), r = dice(seed * 331 + 7), set = Array.from({ length: folds }, (_, i) => ({ a: ((i + 0.5 * (r() - 0.5)) / folds) * TAU, d: 0.7 + 0.6 * r(), lean: 0.5 * (r() - 0.5), w: (TAU / folds) * (0.3 + 0.1 * r()) })), small = Array.from({ length: folds * 2 }, (_, i) => ({ a: ((i + 0.6 * r()) / folds / 2) * TAU, l: 0.25 + 0.4 * r(), d: 0.4 + 0.5 * r(), w: (TAU / folds / 2) * 0.3 }));
   const valley = (x) => max(0, 1.004 * exp(-1.4 * (sqrt(x * x + 0.3) - 0.548)) - 0.004);
-  return (p, kit) => {
-    const S = space(kit), B = outline(kit, S), [s, ang, rad, e] = S.of(p), side = p[0] < 0 ? -1 : 1; if (s <= 0.5) return p;
-    const fit = ease((s - 0.5) / 8), near0 = S.arm(e, ang) + CUFF + 0.6, tuck = s > B.end - 1 ? min(0, rad - B.r(s, ang) + 0.2) : 0;
-    if (s <= from) return S.to(s, ang, lerp(rad, near0, fit) - fit * worn(s, ang) * (1 - ease((s - from + 5) / 4)), side);
-    const q = (s - from) / (B.end - from), w = 0.5 + 0.5 * sin(ang), k0 = S.at(from), r0 = lerp(S.arm(k0, ang) + CUFF + 0.6, near0, 0.3 * (1 - q)); let v = 0, u = 0;
-    for (const f of set) { const d = near(ang - f.a - f.lean * q), x = d / f.w; if (abs(x) < 5) v += f.d * valley(x); } for (const f of small) { if (q > f.l) continue; const x = near(ang - f.a) / f.w; if (abs(x) < 5) u += f.d * valley(x) * (1 - ease(q / f.l)) * (1 - exp(-q * 22)); }
-    const room = lerp(0.7, 1, w), wide = add * (1 - (1 - min(1, q)) ** (1 / pow)) ** 1.05 * room, fold = deep * (v - 0.9) * q ** 0.85 * lerp(0.75, 1, room), R = max(S.arm(e, ang) + 0.7, r0 + wide - fold - 0.9 * u);
-    const lap = scallop ? 0.75 * abs(sin((scallop * ang) / 2)) ** 0.7 * ease((q - 0.75) * 4) : 0;
-    return S.to(s + long * q - 0.22 * fold * q + lap, ang, R + tuck, side);
-  };
+  return mover((S, end, s, ang, e) => {
+    const snug = S.arm(e, ang) + CUFF + 0.6; if (s <= from) return [s, snug - worn(s, ang) * (1 - ease((s - from + 5) / 4))];
+    const q = (s - from) / (end - from), w = 0.5 + 0.5 * sin(ang), k0 = S.at(from), r0 = lerp(S.arm(k0, ang) + CUFF + 0.6, snug, 0.3 * (1 - q)); let v = 0, u = 0;
+    for (const f of set) { const x = near(ang - f.a - f.lean * q) / f.w; if (abs(x) < 5) v += f.d * valley(x); } for (const f of small) { if (q > f.l) continue; const x = near(ang - f.a) / f.w; if (abs(x) < 5) u += f.d * valley(x) * (1 - ease(q / f.l)) * (1 - exp(-q * 22)); }
+    const room = lerp(inner, 1, w), wide = add * (1 - (1 - min(1, q)) ** (1 / pow)) ** 1.05 * room, fold = deep * (v - 0.9) * q ** 0.85 * lerp(0.75, 1, room), R = max(S.arm(e, ang) + 0.7, r0 + wide - fold - 0.9 * u);
+    return [s + long * q - 0.22 * fold * q + (scallop ? 0.75 * abs(sin((scallop * ang) / 2)) ** 0.7 * ease((q - 0.75) * 4) : 0), R];
+  }, 8);
 }
+/** A mover made from a form; `join` = the cm over which it eases in below the shoulder seam. */
+function mover(form, join) {
+  const fn = (p, kit) => { const S = space(kit), [s, ang, rad, e] = S.of(p); if (s <= 0.5) return p; const B = outline(kit, S), fit = ease((s - 0.5) / join), [s1, R] = form(S, B.end, s, ang, e), turn = B.turn(s, ang, rad); return S.to(s1 - 0.4 * turn, ang, fit < 1 ? lerp(rad, R, fit) : R - 0.22 * turn, p[0] < 0 ? -1 : 1); };
+  fn.form = form; return fn;
+}
+/** The cloth's own edge as a net: rows = [[cm above the edge, cm out from the cloth], ...]. */
+function edgeNet(k, move, rows, mat, uv, n = 192) {
+  const S = space(k), side = k.frames[k.arm].side || 1, end = S.L, at = (s, a) => { const [q, R] = move.form(S, end, s, a, S.at(s)); return S.to(q, a, R, side); };
+  const base = Array.from({ length: n }, (_, i) => { const a = (i / n) * TAU, p = at(end, a), up = vec.unit(vec.sub(at(end - 0.6, a), p)); let m = vec.unit(vec.cross(vec.sub(at(end, a + 0.03), at(end, a - 0.03)), up)); if (vec.dot(m, vec.sub(p, S.to(S.L, a, 0, side))) < 0) m = m.map((v) => -v); return { a, m, up, p }; });
+  const grid = rows.map(([d, h]) => base.map((q) => vec.add(d > 0 ? at(end - d, q.a) : vec.add(q.p, q.up, d), q.m, h)));
+  return k.net(grid, mat, { wrap: true, out: rows.map((r, i) => base.map((q) => (r[2] ? q.m.map((v) => v * r[2]) : i ? q.m : q.m))), uv });
+}
+/** A turned hem that wraps the end of a sleeve made by `move`; stitch: a row of topstitching along its upper edge. */
+function hem(k, move, { deep = 0.9, stitch = null } = {}) {
+  const S = space(k), rows = [[deep, 0.01], [deep - 0.06, 0.07], [0.12, 0.08], [-0.04, 0.02], [-0.04, -0.2, -1], [0.12, -0.3, -1], [deep + 0.4, -0.3, -1]];
+  edgeNet(k, move, rows.slice(0, 5).map(([d, h]) => [d, h]), "cloth", (i, j) => [(j / 192) * TAU * 9, rows[i][0] - S.L]); edgeNet(k, move, rows.slice(3).map(([d, h]) => [d, h, -1]), "cloth", (i, j) => [(j / 192) * TAU * 9, rows[i + 3][0] - S.L]);
+  if (stitch) { const side = k.frames[k.arm].side || 1, q = Array.from({ length: 121 }, (_, i) => { const a = (i / 120) * TAU, [s, R] = move.form(S, S.L, S.L - deep + 0.16, a, S.at(S.L - deep + 0.16)), p = S.to(s, a, R + 0.08, side); return { p, n: vec.unit(vec.sub(p, S.to(s, a, 0, side))) }; }); sew(k, q, stitch, 0.02); }
+}
+/** Lace sewn along the end of a sleeve made by `move`. */
+function edging(k, move, width, mat) { const n = 192, rows = [0.35, 0.1, -0.35, -0.7, -1].map((v, i) => [i < 2 ? v : v * width * 0.8, 0.14 + (i > 1 ? 0.05 * i : 0)]), S = space(k), L = 60; void S; edgeNet(k, move, rows, mat, (i, j) => [(j / n) * round(L / 12), 1 - i / (rows.length - 1)], n); }
 /** A ring of folds that hangs from under the sleeve's edge: a lace flounce. */
 function flounce(k, s0, len, { r0 = 6, r1 = 10, waves = 9, amp = 1, mat = "cloth", rows = 12, seed = 3 } = {}) {
   const S = space(k), side = k.frames[k.arm].side || 1, n = 168, r = dice(seed + waves), ph = [r() * 6, r() * 6, r() * 6];
@@ -188,12 +218,13 @@ function pleats(k, s0, len, count, r0, r1) {
 /** The kit with its flat tools turned to sleeve space: line, lay, stitches and zip take [cm round the arm, s]. */
 function roundKit(k, R = 6) { const q = Object.create(k); q.armFront = (x, s) => place(k, s, (x / R) * (180 / PI)); return q; }
 /** A strip of the same cloth laid along a path of [s, deg] points, with a stitched line down each edge. */
-function strip(k, pts, width, { mat = "cloth", lift = 0.16, stitch = null, inset = 0.32 } = {}) {
+function strip(k, pts, width, { mat = "cloth", lift = 0.16, stitch = null, inset = 0.32, edge = null } = {}) {
   const path = [], n = 40; for (let i = 0; i <= n; i++) { const x = (i / n) * (pts.length - 1), j = min(pts.length - 2, Math.floor(x)), t = x - j, a = pts[max(0, j - 1)], b = pts[j], c = pts[j + 1], d = pts[min(pts.length - 1, j + 2)], h = (m) => 0.5 * (2 * b[m] + (c[m] - a[m]) * t + (2 * a[m] - 5 * b[m] + 4 * c[m] - d[m]) * t * t + (3 * b[m] - a[m] - 3 * c[m] + d[m]) * t ** 3); path.push([h(0), h(1)]); }
   const rows = [-0.5, -0.47, -0.2, 0.2, 0.47, 0.5].map(() => []), outs = rows.map(() => []), lines = [[], []], W = [-0.5, -0.47, -0.2, 0.2, 0.47, 0.5], cm = 0.105;
   path.forEach(([s, deg], i) => { const a = path[max(0, i - 1)], b = path[min(n, i + 1)], ds = b[0] - a[0], dd = (b[1] - a[1]) * cm, l = hypot(ds, dd) || 1; const at = (o) => place(k, s + (dd / l) * o, deg - ((ds / l) * o) / cm);
     W.forEach((w, m) => { const q = at(w * width) || at(0); if (!q) return; rows[m].push(vec.add(q.p, q.n, abs(w) > 0.49 ? 0.01 : lift)); outs[m].push(q.n); }); [-1, 1].forEach((d, m) => { const q = at(d * (width / 2 - inset)); if (q) lines[m].push(q); }); });
   if (rows.every((r) => r.length === rows[0].length && r.length > 2)) k.net(rows, mat, { out: outs, uv: (i, j) => [j * 0.6, W[i] * width] });
+  if (edge) for (const m of [0, 5]) k.cord(rows[m].map((p, i) => ({ p, n: outs[m][i] })), 0.055, edge, { lift: 0.05, sides: 5 });
   if (stitch) for (const l of lines) sew(k, l, stitch, lift + 0.02); return lines;
 }
 /** Stitches along a path that already lies on the cloth. */
@@ -201,29 +232,30 @@ function sew(k, path, colour, lift = 0.05, { long = 0.34, gap = 0.2, r = 0.042 }
 /** A path over the sleeve through [s, deg] points. */
 function over(k, pts, step = 0.8) { const out = []; for (let i = 1; i < pts.length; i++) { const [s0, d0] = pts[i - 1], [s1, d1] = pts[i], m = max(1, round(hypot(s1 - s0, (d1 - d0) * 0.105) / step)); for (let j = i > 1 ? 1 : 0; j <= m; j++) { const q = place(k, lerp(s0, s1, j / m), lerp(d0, d1, j / m)); if (q) out.push(q); } } return out; }
 /** A seam: a fine welt with topstitching beside it. */
-function welt(k, pts, stitch, { gap = 0.32, both = true, r = 0.07 } = {}) { const path = over(k, pts); if (path.length < 3) return; k.cord(path, r, "cloth", { lift: 0.02, sides: 5 }); if (!stitch) return; for (const d of both ? [-gap, gap] : [gap]) sew(k, path.map((q, i) => { const a = path[max(0, i - 1)], b = path[min(path.length - 1, i + 1)], s = vec.unit(vec.cross(q.n, vec.sub(b.p, a.p))); return { p: vec.add(q.p, s, d), n: q.n }; }), stitch, 0.02); }
+function welt(k, pts, stitch, { gap = 0.32, both = true, r = 0.07, line = SHADE, wide = 0.12 } = {}) { const path = over(k, pts); if (path.length < 3) return; k.cord(path, r, "cloth", { lift: 0.02, sides: 5 }); if (line) k.band(path.map((q, i) => { const a = path[max(0, i - 1)], b = path[min(path.length - 1, i + 1)], s = vec.unit(vec.cross(q.n, vec.sub(b.p, a.p))); return { p: vec.add(q.p, s, 0.05), n: q.n }; }), wide, line, { lift: 0.03, rows: 2 }); if (!stitch) return; for (const d of both ? [-gap, gap] : [gap]) sew(k, path.map((q, i) => { const a = path[max(0, i - 1)], b = path[min(path.length - 1, i + 1)], s = vec.unit(vec.cross(q.n, vec.sub(b.p, a.p))); return { p: vec.add(q.p, s, d), n: q.n }; }), stitch, 0.02); }
 /** A zip along a path of [s, deg]. */
 function zipOn(k, pts, opts) { const path = over(k, pts, 0.4), z = Object.create(k); z.line = () => path; z.zip([[0, 0]], opts); }
 
 /** Glacier's panels. */
 function winding(k) {
-  const L = space(k).L, T = "#8fa6b1"; for (const [a, b] of [[0, 1], [1, 0]]) { const d = a ? 1 : -1; void b; strip(k, [[3, 8 + d * 66], [12, 8 + d * 20], [20, 8 - d * 38], [27, 8 - d * 62]], 2.6, { stitch: T, lift: 0.12 + a * 0.12 }); strip(k, [[20, 8 + d * 66], [28, 8 + d * 20], [35, 8 - d * 26], [40, 8 - d * 52]], 2.4, { stitch: T, lift: 0.12 + a * 0.12 }); }
-  welt(k, [[36, -30], [43, 0], [36, 30]], T); const hem = Array.from({ length: 61 }, (_, i) => place(k, L - 1.3, i * 6)).filter(Boolean); sew(k, hem, T, 0.03); zipOn(k, [[L - 0.7, 62], [41, 62]], { metal: "#c3c9ce", tape: "#14161a", width: 0.55 });
+  const T = "#7d95a1", o = { stitch: T, edge: SHADE }; for (const d of [1, -1]) { const lift = d > 0 ? 0.13 : 0.26; strip(k, [[2, 8 + d * 70], [11, 8 + d * 22], [19, 8 - d * 36], [27, 8 - d * 66]], 2.7, { ...o, lift }); strip(k, [[19, 8 + d * 70], [27.5, 8 + d * 22], [35, 8 - d * 26], [41, 8 - d * 58]], 2.5, { ...o, lift }); }
+  welt(k, [[37, -44], [44, 4], [38, 38]], T); hem(k, GAUNTLET, { deep: 1.3, stitch: T }); zipOn(k, [[space(k).L - 0.9, 47], [40, 47]], { metal: "#c3c9ce", tape: "#14161a", width: 0.6 });
 }
 /** Flarepath's panels. */
 function workwear(k) {
-  const T = "#f3b06a", L = space(k).L; welt(k, [[2, -34], [14, -30], [26, -18], [34, 4]], T); welt(k, [[2, 40], [12, 38], [24, 46], [33, 60]], T, { both: false }); welt(k, [[8, -70], [10.5, -34], [8.5, 10], [9.5, 40]], T, { both: false }); welt(k, [[22, 80], [29, 40], [35, -6], [42, -40]], T); welt(k, [[24, -70], [32, -30], [38, 6]], T); welt(k, [[42, -80], [44, -40], [43, 0]], T); welt(k, [[43, 14], [45, 50], [43, 100]], T); welt(k, [[45, 50], [54, 68]], T, { both: false });
-  zipOn(k, [[44.6, 7], [29, 7]], { metal: "#b9bcc2", tape: "#17181b", width: 0.6 }); void L;
+  const T = "#ffd7a1", W = (pts, both = true) => welt(k, pts, T, { both, r: 0.09, wide: 0.17 });
+  W([[3, -34], [14, -30], [26, -18], [35, 4]]); W([[2, 44], [12, 41], [24, 46], [34, 62]], false); W([[7, -74], [10, -34], [8, 8], [9, 43]]); W([[21, 84], [29, 42], [36, -6], [42.5, -44]]); W([[25, -74], [32, -30], [39, 4]]); W([[43.6, -84], [45, -40], [44, 2]]); W([[44, 14], [46, 50], [44.4, 100]]); W([[46, 52], [51, 60], [57, 70]]); W([[45.4, -40], [51, -52]], false);
+  hem(k, POINTED, { deep: 1.2, stitch: T }); zipOn(k, [[45, 7], [28.5, 7]], { metal: "#c4c7cd", tape: "#17181b", width: 0.68, ring: 0.5 });
 }
 /** Rodeo's fringe: two rows of suede strips that swing out and fall. */
 function fringes(k, s0, s1, deg) {
-  const S = space(k), side = k.frames[k.arm].side || 1, r = dice(29), seam = [];
-  for (let row = 0; row < 2; row++) for (let s = s0 + row * 0.22; s < s1; s += 0.44) {
-    const q = place(k, s, deg + row * 5); if (!q) continue; const e = S.at(s), m = (v) => [v[0] * side, v[1], v[2]], T = m(e.T), O = m(e.O), F = m(e.F), len = lerp(15, 11, s / 50) * (0.82 + 0.3 * r()), out = 2.4 + 2.6 * r(), fan = (r() - 0.35) * 2.4 + row * -1.2, ph = r() * 6, w = 0.36 + 0.08 * r(), rows = [];
-    for (let i = 0; i <= 8; i++) { const v = i / 8, c = vec.add(vec.add(vec.add(vec.add(q.p, q.n, 0.08), O, out * sin(min(1, v * 1.5) * PI * 0.5) - 1.2 * v * v), T, len * v), F, fan * v ** 1.3 + 0.22 * sin(ph + v * 5)), a = ph * 0.3 + 0.7 * sin(ph + v * 2.2), W = vec.add(F.map((x) => x * cos(a)), O, 0.5 * sin(a)); rows.push([vec.add(c, W, -w / 2), vec.add(vec.add(c, W, 0), O, 0.05), vec.add(c, W, w / 2)]); }
-    k.net(rows, "cloth", { out: O, uv: (a, b) => [s + b * 0.2, -a * 1.6] }); if (!row) seam.push(q);
+  const S = space(k), side = k.frames[k.arm].side || 1, r = dice(29);
+  for (let row = 0; row < 2; row++) for (let s = s0 + row * 0.24; s < s1; s += 0.47) {
+    const q = place(k, s, deg + row * 7); if (!q) continue; const e = S.at(s), m = (v) => [v[0] * side, v[1], v[2]], T = m(e.T), O = m(e.O), F = m(e.F), len = lerp(17, 11, s / 50) * (0.84 + 0.28 * r()), out = 3 + 2.8 * r() - row * 0.7, fan = 1.6 * (r() - 0.5) - row * 1.4, ph = r() * 6, w = 0.46 + 0.1 * r(), rows = [];
+    for (let i = 0; i <= 9; i++) { const v = i / 9, c = vec.add(vec.add(vec.add(vec.add(q.p, q.n, 0.1), O, out * sin(min(1, v * 1.35) * PI * 0.5) - 1.8 * v ** 3 + 0.2 * sin(ph + v * 6)), T, len * v ** 1.05), F, fan * v ** 1.3 + 0.2 * sin(ph * 2 + v * 5)), a = 0.75 * sin(ph + v * 2.4), W = vec.unit(vec.add(vec.add(O.map((x) => x * cos(a)), F, sin(a)), T, -0.45 * (1 - v))), b = vec.unit(vec.cross(W, T)), n = b[2] < 0 ? b.map((x) => -x) : b; rows.push([-0.5, 0, 0.5].map((u) => vec.add(vec.add(c, W, u * w * (i === 9 ? 0.6 : 1)), n, u ? 0 : 0.09))); }
+    k.net(rows, "cloth", { out: vec.add(F, O, 0.2), uv: (a, b) => [s + b * 0.25, -a * 1.7] });
   }
-  strip(k, [[s0 - 0.4, deg - 1], [s0 + 14, deg - 1], [s0 + 29, deg - 1], [s1 + 0.4, deg - 1]], 1.1, { lift: 0.2, stitch: "#e2a56c", inset: 0.3 });
+  strip(k, [[s0 - 0.4, deg - 2], [s0 + 14, deg - 2], [s0 + 29, deg - 2], [s1 + 0.4, deg - 2]], 1.2, { lift: 0.24, stitch: "#e2a56c", inset: 0.3, edge: SHADE });
 }
 /** Carapace: three rings of cloth laid over one another, each with a turned lip, twisted against each other. */
 function carapace(k) {
@@ -233,35 +265,42 @@ function carapace(k) {
     const grid = V.map((v, i) => Array.from({ length: n }, (_, j) => { const a0 = (j / n) * TAU, a = a0 + twist * v, w = 0.5 + 0.5 * sin(a), under = i > 9, R = lerp(r0, r1 * lerp(0.62, 1, w), v ** 0.9) + curl * v ** 5 - (under ? 0.22 + 0.5 * (1 - v) * 4 : i === 9 ? 0.1 : 0) + 0.35 * v * cos(3 * a0 + turn); return S.to(lerp(s0, lip(a0), v), a, R, side); }));
     k.net(grid, "cloth", { wrap: true, out: grid.map((row, i) => row.map((p) => (i < 9 ? vec.sub(p, S.to(s1, 0, 0, side)) : [0, 0, 0.0001]))), uv: (i, j) => [(j / n) * 60, -s0 - V[i] * (s1 - s0) - (i > 9 ? 3 : 0)] });
   };
-  tier(17, 30, 8.6, 9.6, 1.6, 0.4, 0.3, -1.4); tier(9, 24.5, 7.6, 12.2, 2.6, 1.5, -0.3, 0.2); tier(1.5, 15.5, 6.3, 12.4, 3, 0.1, 0.25, 0.4);
+  tier(18, 31.2, 7.6, 11, 1, 0.5, 0.25, -2.6); tier(11, 27.5, 7.6, 14.4, 2, 1.9, -0.35, -1.4); tier(6, 20, 7, 14.6, 2.6, 0.7, 0.35, -0.2); tier(1, 12.5, 6.2, 11.8, 2.4, 2.1, -0.3, 0.3);
+}
+/** Artwork drawn once round the arm: at(s, deg) = where it lies on the sheet; put() draws there in true cm; line() maps a path. */
+function round1(g, k) {
+  const f = k.frames[k.arm], at = (s, deg) => { const q = place(k, s, deg); if (!q) return null; const d = vec.sub(q.p, f.o), a = vec.dot(d, f.out), r = hypot(a, d[2]); return [near(atan2(a, d[2]) - (deg * PI) / 180) / TAU * WRAP + (deg / 360) * WRAP, vec.dot(d, f.down), WRAP / (TAU * r), r]; };
+  const each = (x, m, fn) => { for (let n = -1; n <= 1; n++) if (x + n * WRAP > -m && x + n * WRAP < WRAP + m) { g.save(); g.translate(n * WRAP, 0); fn(); g.restore(); } };
+  return { at, put(s, deg, fn, m = 7) { const p = at(s, deg); if (p) each(p[0], m, () => { g.translate(p[0], p[1]); g.scale(p[2], 1); fn(0, 0); }); }, line(pts, fn) { const q = pts.map(([s, d]) => at(s, d)).filter(Boolean); if (q.length > 1) each(q[0][0], 16, () => fn(q.map((p) => [p[0], p[1]]))); } };
 }
 /** Citron's eyelets. */
-function eyelets(g, k, behind) {
-  const at = (s, deg) => { const q = place(k, s, behind ? 180 - deg : deg); if (!q) return null; const f = k.frames[k.arm], d = vec.sub(q.p, f.o); return [vec.dot(d, f.out), vec.dot(d, f.down)]; };
-  const hole = (x, y, a, b, t) => { g.save(); g.translate(x, y); g.rotate(t); g.beginPath(); g.ellipse(0, 0, a + 0.17, b + 0.17, 0, 0, TAU); g.fillStyle = "rgba(255,240,190,.5)"; g.fill(); g.lineWidth = 0.035; g.strokeStyle = "rgba(120,70,0,.35)"; for (let i = 0; i < 22; i++) { const q = (i / 22) * TAU; g.beginPath(); g.moveTo(cos(q) * a, sin(q) * b); g.lineTo(cos(q) * (a + 0.17), sin(q) * (b + 0.17)); g.stroke(); } g.beginPath(); g.ellipse(0, 0, a, b, 0, 0, TAU); g.fillStyle = "rgba(74,42,16,.93)"; g.fill(); g.restore(); };
-  const star = (x, y, R, long) => { hole(x, y, R * 0.13, R * 0.13, 0); for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU; hole(x + cos(a) * R * 0.62, y + sin(a) * R * 0.62, R * 0.2, R * 0.095, a); } if (long) for (const d of [1, -1]) for (const [q, m] of [[1.15, 0.13], [1.55, 0.1], [1.88, 0.07]]) hole(x, y + d * R * q, R * m, R * m * 0.6, PI / 2); };
-  for (const [s, deg, R, long] of [[3, 34, 1.5, 0], [8, -12, 2.6, 1], [12.5, 52, 2, 1], [14.5, -62, 1.9, 1], [19.5, 12, 2.6, 1], [22, -46, 1.8, 0], [23.5, 62, 1.6, 0]]) { const p = at(s, deg); if (p) star(p[0], p[1], R, long); }
-  for (let d = -80; d <= 80; d += 9) { const p = at(25.4, d); if (p) hole(p[0], p[1], 0.2, 0.14, 0); }
-  for (let d = -84; d <= 84; d += 9) { const f = (s, off) => at(s, d + off); let p = f(36, 0); if (p) hole(p[0], p[1], 0.32, 0.2, PI / 2); for (const o of [-3, 3]) { p = f(37.4, o); if (p) hole(p[0], p[1], 0.26, 0.17, PI / 2 + o * 0.12); } p = f(38.7, 0); if (p) hole(p[0], p[1], 0.24, 0.24, 0); p = f(38.4, 4.5); if (p) hole(p[0], p[1], 0.16, 0.16, 0); if ((d + 84) % 18 === 0) { p = f(32.6, 0); if (p) { hole(p[0], p[1], 0.16, 0.16, 0); for (let i = 0; i < 5; i++) { const a = -PI / 2 + (i - 2) * 0.62; hole(p[0] + cos(a) * 0.95, p[1] - sin(a) * 0.95, 0.34, 0.15, -a); } } } }
+function eyelets(g, k) {
+  const A = round1(g, k), hole = (x, y, a, b, t) => { g.save(); g.translate(x, y); g.rotate(t); g.beginPath(); g.ellipse(0, 0, a + 0.16, b + 0.16, 0, 0, TAU); g.fillStyle = "rgba(255,226,130,.62)"; g.fill(); g.lineWidth = 0.035; g.strokeStyle = "rgba(120,70,0,.4)"; for (let i = 0; i < 22; i++) { const q = (i / 22) * TAU; g.beginPath(); g.moveTo(cos(q) * a, sin(q) * b); g.lineTo(cos(q) * (a + 0.16), sin(q) * (b + 0.16)); g.stroke(); } g.beginPath(); g.ellipse(0, 0, a, b, 0, 0, TAU); g.fillStyle = "rgba(74,42,16,.94)"; g.fill(); g.restore(); };
+  const star = (s, deg, R, long) => A.put(s, deg, (x, y) => { hole(x, y, R * 0.14, R * 0.14, 0); for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU; hole(x + cos(a) * R * 0.64, y + sin(a) * R * 0.64, R * 0.2, R * 0.1, a); } if (long) for (const d of [1, -1]) for (const [q, m] of [[1.15, 0.13], [1.5, 0.1], [1.8, 0.075]]) hole(x, y + d * R * q, R * m, R * m * 0.6, PI / 2); });
+  for (let i = 0; i < 5; i++) { const d = i * 72 + 12; star(9.5, d, 2.5, 1); star(19, d + 36, 2.3, 1); star(3.4, d + 36, 1.35, 0); star(13.6, d + 36, 0.9, 0); star(22.4, d, 1.2, 0); }
+  for (let d = 0; d < 360; d += 12) A.put(24, d, (x, y) => hole(x, y, 0.22, 0.15, 0));
+  // the frill: sprays that stand on a border of holes, one to each scallop
+  for (let i = 0; i < 20; i++) { const d = i * 18 + 9, e = space(k).L + 3.9, h = (s, o, a, b, t) => A.put(s, d + o, (x, y) => hole(x, y, a, b, t), 2); h(e - 0.75, 0, 0.36, 0.3, 0); h(e - 1.5, 5, 0.17, 0.17, 0); h(e - 1.5, -5, 0.17, 0.17, 0); h(e - 2.2, 0, 0.42, 0.2, PI / 2); h(e - 2.6, 5.4, 0.34, 0.17, PI / 2 + 0.6); h(e - 2.6, -5.4, 0.34, 0.17, PI / 2 - 0.6); h(e - 3.7, 0, 0.22, 0.22, 0); if (i % 2) { h(e - 5.6, 0, 0.2, 0.2, 0); for (const [x, y, t] of [[0, -1.05, PI / 2], [8, -0.7, -0.7], [-8, -0.7, 0.7], [9, 0.35, 0.2], [-9, 0.35, -0.2]]) h(e - 5.6 + y, x, 0.42, 0.19, t); } else h(e - 4.6, 0, 0.3, 0.15, PI / 2); }
 }
 /** Rodeo's stitching. */
 function western(g) {
   const C = "#eebd86", two = (pts) => { for (const o of [0, 0.42]) { draw.path(g, pts.map(([x, y]) => [x + 0.02, y + o + 0.05]), "rgba(40,12,0,.35)", 0.1); draw.dashes(g, pts.map(([x, y]) => [x, y + o]), C, 0.1, 0.32, 0.16); } };
-  for (const d of [1, -1]) { two([[0.2, 14.5], [d * 1.1, 10.5], [d * 3.2, 6.5], [d * 5, 4.4]]); two([[0.2, 11], [d * 1.4, 7.4], [d * 0.9, 4.8], [0.2, 2.2]]); draw.dashes(g, [[0.2, 9], [d * 0.7, 7], [0.2, 4.6]], C, 0.1, 0.3, 0.16); two([[d * 5, 30], [d * 1.4, 36], [d * -2.6, 41.5], [d * -4.4, 44]]); }
-  two([[-6, 46], [0, 46.4], [6, 46]]);
+  for (const d of [1, -1]) { two([[0.2, 13.5], [d * 1.2, 8.5], [d * 3.2, 3.6], [d * 5.2, 0.8]]); two([[0.2, 9.8], [d * 1.7, 5.6], [d * 1.1, 1.8], [0.2, -2]]); draw.dashes(g, [[0.2, 7.6], [d * 0.8, 5], [0.2, 1.6]], C, 0.1, 0.3, 0.16); two([[d * 5, 30], [d * 1.4, 36], [d * -2.6, 41.5], [d * -4.4, 44]]); }
+  
 }
-/** Heirloom's embroidery: a climbing vine, white on ivory. */
-const VINE = [[-0.4, 1], [1, 7], [-0.8, 14], [0.8, 21], [-1, 28], [0.7, 35], [-0.6, 42], [0.4, 49]];
-function lilies(g) {
-  const W = ["#fffaf0", "#cbb996", "#ffffff"], stem = (p, w) => { draw.path(g, p, "rgba(120,95,60,.4)", w * 1.7); draw.stem(g, p, "#efe4cd", w); }; stem(VINE, 0.3);
-  const side = [[4, 3.6, 3], [6, -3.4, 4.2], [10, 3.8, 8], [12.5, -4, 10], [23.5, 3.6, 21.5], [25.5, -3.8, 24], [30, 3.4, 28], [32.5, -3.4, 31], [38, 3, 36], [40.5, -3, 39], [45, 2.6, 43.4]];
-  for (const [y, x1, y1] of side) { const x = xOn(y), m = (x + x1) / 2; stem([[x, y + 1.6], [m, (y + y1) / 2 + 0.9], [x1, y1]], 0.18); const a = atan2(y1 - y - 1, x1 - x); for (const [u, o] of [[1, 0], [0.62, 0.9], [0.62, -0.9], [0.3, 0.8]]) draw.sewnLeaf(g, lerp(x, x1, u), lerp(y + 1.4, y1, u), u === 1 ? 1.9 : 1.7, a + o, W, { wide: 0.36, gap: 0.07 }); }
+/** Heirloom's embroidery: a climbing vine, white on fine tulle. */
+const VINE = [[-0.4, 0.5], [1, 7], [-0.8, 14], [0.8, 21], [-1, 28], [0.7, 35], [-0.6, 42], [0.4, 49]];
+function lilies(g, k) {
+  g.fillStyle = "rgba(196,168,138,.36)"; g.fillRect(-14, -14, 28, 80); g.strokeStyle = "rgba(255,250,240,.32)"; g.lineWidth = 0.035; g.beginPath(); for (let i = -70; i < 70; i += 0.3) { g.moveTo(-12, i); g.lineTo(12, i + 24); g.moveTo(-12, i + 24); g.lineTo(12, i); } g.stroke(); void k;
+  const W = ["#fff8ea", "#c3ab83", "#ffffff"], stem = (p, w) => { draw.path(g, p.map(([x, y]) => [x + 0.07, y + 0.09]), "rgba(105,78,46,.5)", w * 1.7); draw.stem(g, p, "#f3e8d2", w); }; stem(VINE, 0.36);
+  const side = [[3.4, 3.8, 1.6], [6, -3.6, 3.4], [10, 4.2, 7.6], [12.5, -4.2, 9.6], [24, 3.9, 21.6], [26, -4, 24], [30.5, 3.7, 28], [33, -3.6, 31], [38.5, 3.3, 36], [41, -3.2, 38.8], [45.5, 2.8, 43.2]];
+  for (const [y, x1, y1] of side) { const x = xOn(y), m = (x + x1) / 2; stem([[x, y + 1.6], [m, (y + y1) / 2 + 0.9], [x1, y1]], 0.22); const a = atan2(y1 - y - 1, x1 - x); for (const [u, o, n] of [[1, 0, 2.5], [0.66, 0.85, 2.2], [0.66, -0.85, 2.2], [0.32, 0.8, 2], [0.32, -0.9, 1.8]]) { const px = lerp(x, x1, u), py = lerp(y + 1.4, y1, u); g.save(); g.globalAlpha = 0.4; draw.leaf(g, px + 0.1, py + 0.13, n * 1.03, a + o, "#7d6038"); g.restore(); draw.sewnLeaf(g, px, py, n, a + o, W, { wide: 0.38, gap: 0.075 }); } }
 }
 const xOn = (y) => { for (let i = 1; i < VINE.length; i++) if (y <= VINE[i][1]) { const t = ease((y - VINE[i - 1][1]) / (VINE[i][1] - VINE[i - 1][1])); return lerp(VINE[i - 1][0], VINE[i][0], t); } return 0; };
 /** Heirloom's lily and pearls. */
 function garland(k) {
-  const r = dice(41), P = { color: "#f7efe0", rough: 0.24, coat: 0.6, sheen: 0.3 }; lily(k, k.armFront(0.2, 17), 3.7, 0.3); lily(k, k.armFront(0.6, 35.5), 2, 1.1);
-  for (let i = 0; i < 64; i++) { const s = 1.5 + (i / 64) * 50, deg = -78 + 156 * r(); if (abs(s - 17) < 3.4 && abs(deg) < 40) continue; k.button(place(k, s, deg), i % 7 === 0 ? 0.36 : 0.14 + 0.12 * r(), P, { dome: 1, lift: -0.04 }); } for (let i = 0; i < 26; i++) k.button(place(k, 2 + i * 1.9, 180 + 130 * (r() - 0.5)), 0.16 + 0.1 * r(), P, { dome: 1, lift: -0.04 });
+  const r = dice(41), P = { color: "#f7efe0", rough: 0.24, coat: 0.6, sheen: 0.3 }; lily(k, k.armFront(0.2, 17.4), 4.9, 0.3); lily(k, k.armFront(0.5, 35.6), 2.9, 1.1);
+  for (let i = 0; i < 78; i++) { const s = 1.5 + (i / 78) * 47, deg = -78 + 156 * r(); if ((abs(s - 17.4) < 4 && abs(deg) < 48) || (abs(s - 35.6) < 2.6 && abs(deg) < 32)) continue; k.button(place(k, s, deg), i % 6 === 0 ? 0.44 : 0.18 + 0.13 * r(), P, { dome: 1, lift: -0.04 }); } for (let i = 0; i < 26; i++) k.button(place(k, 2 + i * 1.9, 180 + 130 * (r() - 0.5)), 0.16 + 0.1 * r(), P, { dome: 1, lift: -0.04 });
 }
 /** A lily: six long petals that curl back, with gold stamens. */
 function lily(k, q, R, turn = 0) {
@@ -271,20 +310,24 @@ function lily(k, q, R, turn = 0) {
     k.net(rows, { color: "#f8f1e2", rough: 0.5, sheen: 0.5 }, { out: n }); }
   for (let i = 0; i < 6; i++) { const t = turn + 0.5 + (i * TAU) / 6, d = vec.add(a.map((v) => v * cos(t)), b, sin(t)), tip = vec.add(vec.add(q.p, d, R * 0.34), n, R * 0.62); k.cord([{ p: vec.add(q.p, n, R * 0.12), n: d }, { p: vec.add(vec.add(q.p, d, R * 0.14), n, R * 0.42), n: d }, { p: tip, n: d }], 0.035, { color: "#e8d9a8", rough: 0.5 }, { lift: 0, sides: 5 }); k.button({ p: tip, n }, 0.13, { color: "#c79335", rough: 0.5 }, { dome: 1, lift: -0.05 }); }
 }
-/** Meadow's branch. */
-function poppies(g) {
-  const X = (x) => 0.9 + x * 1.2, G = ["#66803a", "#36491d", "#9ab062"], D = ["#4f6a30", "#2a3a17", "#7f9850"], vine = [[1.2, 2], [3.2, 9], [1.6, 15], [4.6, 22], [2.4, 29], [5.2, 36], [3.4, 43], [4.4, 47.5]].map(([x, y]) => [X(x), y]);
-  draw.stem(g, vine, "#5b7434", 0.34);
-  for (const [x, y, x1, y1] of [[2.6, 6, -1.6, 3], [2.2, 12.5, 6.4, 9.6], [1.7, 15, -3, 18.2], [4.4, 21, 8.6, 18.4], [3, 26.5, -3.2, 25], [3, 31, 8.6, 30], [5, 35.5, -2.6, 38.2], [4, 41, 8.4, 43.4]]) draw.stem(g, [[X(x), y], [X((x + x1) / 2), (y + y1) / 2 - 0.8], [X(x1), y1]], "#5b7434", 0.22);
-  const L = (x, y, len, a, c = G) => draw.sewnLeaf(g, X(x), y, len * 1.15, a, c);
-  for (const [x, y, n, a] of [[1.2, 2.2, 3, -1.9], [1.5, 3, 2.8, -0.9], [3.2, 9, 3, 0.4], [2.6, 10.6, 3.2, 2.7], [1.7, 14, 3, 0.3], [2.4, 17.6, 3.6, 2.5], [4.2, 20.4, 3.4, 2.9], [4.5, 23, 3.8, 0.7], [2.6, 28, 3.8, 2.6], [2.8, 30.4, 3.6, 0.2], [4.6, 34, 4, 0.1], [5, 37.4, 4.2, 2.6], [4, 40.4, 4, 2.9], [3.5, 43.6, 4, 0.5], [4.2, 46, 3.6, 2.3], [4.4, 47, 3, 1.1], [-2, 25.4, 3.2, 2.2], [8, 30.4, 3.2, 0.9], [-1.6, 37.8, 3.4, 3.6], [7.6, 42.8, 3.2, -0.3], [-2.4, 17.8, 2.8, 3.7]]) L(x, y, n, a, (x * 7 + y) % 2 < 1 ? D : G);
-  for (const [x, y, q, a] of [[-1.8, 2.8, 1.8, -2.4], [6.6, 9.4, 1.9, -0.6], [8.8, 18.2, 2, -0.7], [-3.4, 24.8, 2.1, 3.5], [8.8, 43.8, 2.2, 0.5]]) draw.bud(g, X(x), y, q, a);
-  for (const [x, y, q, t] of [[3.2, 9, 2.5, 0.4], [-2.6, 18.6, 2.9, 1.3], [4.8, 23, 3.5, 2.2], [8, 30.6, 2.7, 0.2], [2.4, 31.4, 3.5, 0.9], [-2.4, 38.6, 3.1, 1.9], [5.2, 39.4, 4.7, 0.5]]) draw.poppy(g, X(x), y, q, { turn: t });
+/** Meadow's branch, on the front of the sleeve and again on its back. */
+function poppies(g, k) {
+  const A = round1(g, k), G = ["#66803a", "#36491d", "#9ab062"], D = ["#4f6a30", "#2a3a17", "#7f9850"], N = Array.from({ length: 50 }, (_, s) => { const q = A.at(s, 40); return q ? q[3] : 6; }), vine = [[1.2, 2], [3.4, 9], [1.4, 15], [4.4, 22], [2.2, 29], [4.8, 36], [3, 42], [3.6, 47]];
+  for (const back of [0, 1]) {
+    const deg = (x, y) => { const d = 40 + ((x - 2.8) / N[clamp(round(y), 0, 49)]) * 57.3; return back ? 180 - d : d; }, F = (a) => (back ? PI - a : a);
+    const stem = (pts, w) => { const q = []; for (let i = 1; i < pts.length; i++) for (let j = i > 1 ? 1 : 0; j <= 5; j++) { const t = j / 5, a = pts[i - 1], b = pts[i], z = pts[i - 2] || a, c = pts[i + 1] || b, h = (m) => 0.5 * (2 * a[m] + (b[m] - z[m]) * t + (2 * z[m] - 5 * a[m] + 4 * b[m] - c[m]) * t * t + (3 * a[m] - z[m] - 3 * b[m] + c[m]) * t ** 3), x = h(0), y = h(1); q.push([y, deg(x, y)]); } A.line(q, (p) => draw.stem(g, p, "#5b7434", w)); };
+    stem(vine, 0.36); for (const [x, y, x1, y1] of [[2.6, 6, -1.2, 3], [2.4, 12.5, 6.6, 9.6], [1.6, 15, -3, 18.2], [4.2, 21, 8.8, 18.4], [3, 26.5, -3.2, 25], [3, 31, 8.8, 30], [4.6, 35.5, -2.8, 38.2], [3.4, 41, 8.4, 43.4]]) stem([[x, y], [(x + x1) / 2, (y + y1) / 2 - 0.8], [x1, y1]], 0.24);
+    for (const [x, y, n, a] of [[1.2, 2.2, 2.6, -1.9], [1.5, 3, 2.6, -0.9], [3.4, 9, 3, 0.4], [2.6, 10.6, 3.2, 2.7], [1.6, 14, 3, 0.3], [2.4, 17.6, 3.6, 2.5], [4, 20.4, 3.4, 2.9], [4.4, 23, 3.8, 0.7], [2.4, 28, 3.8, 2.6], [2.6, 30.4, 3.6, 0.2], [4.4, 34, 4, 0.1], [4.6, 37.4, 4.2, 2.6], [3.4, 40.4, 4, 2.9], [3.2, 43, 3.8, 0.5], [3.5, 45.4, 3.2, 2.3], [-2, 25.4, 3.2, 2.2], [8.2, 30.4, 3.2, 0.9], [-1.6, 37.8, 3.4, 3.6], [7.6, 42.8, 3.2, -0.3], [-2.4, 17.8, 2.8, 3.7]]) A.put(y, deg(x, y), () => draw.sewnLeaf(g, 0, 0, n * 1.12, F(a), (x * 7 + y) % 2 < 1 ? D : G));
+    for (const [x, y, q, a] of [[-1.4, 2.8, 1.7, -2.4], [6.8, 9.4, 1.9, -0.6], [9, 18.2, 2, -0.7], [-3.4, 24.8, 2.1, 3.5], [8.8, 43.6, 2.1, 0.5]]) A.put(y, deg(x, y), () => draw.bud(g, 0, 0, q, F(a)));
+    for (const [x, y, q, w] of [[3.4, 8.8, 2.4, 0.4], [-2.6, 18.8, 2.7, 1.3], [4.6, 22.6, 3.4, 2.2], [8.4, 30.4, 2.6, 0.2], [2, 31, 3.4, 0.9], [-2.6, 39, 2.9, 1.9], [5, 38.6, 4.5, 0.5]]) A.put(y, deg(x, y), () => draw.poppy(g, 0, 0, q, { turn: w }));
+  }
 }
 /** A woven baroque pattern: two climbing stems with curling fronds and lobed leaves. */
 function arabesque(g, w, h, { figure, line, vein }) {
   g.lineCap = g.lineJoin = "round"; const fill = (pts) => { g.beginPath(); pts.forEach((p, i) => (i ? g.lineTo(...p) : g.moveTo(...p))); g.closePath(); g.fillStyle = figure; g.fill(); g.strokeStyle = line; g.lineWidth = 0.07; g.stroke(); };
   const leaf = (x, y, a, L, fat = 0.3) => { const P = (u, v) => [x + (cos(a) * u - sin(a) * v) * L, y + (sin(a) * u + cos(a) * v) * L], e = []; for (let i = 0; i <= 20; i++) { const u = i / 20; e.push(P(u, fat * sin(PI * u ** 0.7) * (1 + 0.28 * abs(sin(u * 9))) + 0.12 * u * u)); } for (let i = 20; i >= 0; i--) { const u = i / 20; e.push(P(u, -fat * 0.8 * sin(PI * u ** 0.7) * (1 + 0.28 * abs(sin(u * 9 + 1))) + 0.12 * u * u)); } fill(e); g.strokeStyle = vein; g.lineWidth = 0.09; g.beginPath(); for (let i = 1; i < 9; i++) { const u = i / 10, p = P(u, 0.12 * u * u); if (i > 1) g.lineTo(...p); else g.moveTo(...p); } g.stroke(); };
   const curl = (x, y, a0, dir, R) => { const cx = x + cos(a0 + (dir * PI) / 2) * R, cy = y + sin(a0 + (dir * PI) / 2) * R, mid = []; for (let i = 0; i <= 44; i++) { const t = i / 44, th = a0 - (dir * PI) / 2 + dir * t * TAU * 1.35, q = R * (1 - 0.8 * t ** 0.9); mid.push([cx + cos(th) * q, cy + sin(th) * q, th, t]); } for (const t of [0.12, 0.27, 0.42, 0.56]) { const [px, py, th] = mid[round(t * 44)]; leaf(px, py, th + dir * 0.75, R * (0.95 - t * 0.7), 0.27); } const o = mid.map(([px, py, th, t]) => [px + cos(th) * R * 0.1 * (1.1 - t), py + sin(th) * R * 0.1 * (1.1 - t)]), n = mid.map(([px, py, th, t]) => [px - cos(th) * R * 0.1 * (1.1 - t), py - sin(th) * R * 0.1 * (1.1 - t)]).reverse(); fill([...o, ...n]); const e = mid[44]; g.beginPath(); g.arc(e[0], e[1], R * 0.17, 0, TAU); g.fillStyle = figure; g.fill(); g.strokeStyle = line; g.lineWidth = 0.07; g.stroke(); };
-  for (const ox of [-w, 0, w]) for (const oy of [-h, 0, h]) { g.save(); g.translate(ox, oy); for (const [x, y0] of [[w * 0.25, 0], [w * 0.75, h * 0.5]]) { const pts = Array.from({ length: 25 }, (_, i) => [x + w * 0.07 * sin((i / 24) * TAU), y0 + (i / 24) * h]); draw.path(g, pts, line, 0.4); draw.path(g, pts, figure, 0.28); curl(x + w * 0.06, y0 + h * 0.2, -0.5, 1, w * 0.13); curl(x - w * 0.06, y0 + h * 0.68, PI + 0.5, -1, w * 0.13); leaf(x + w * 0.02, y0 + h * 0.46, 0.5, w * 0.2); leaf(x, y0 + h * 0.52, PI - 0.6, w * 0.18); leaf(x - w * 0.02, y0 + h * 0.94, PI - 0.4, w * 0.2); leaf(x, y0 + h * 0.03, 0.7, w * 0.17); } g.restore(); }
+  for (const ox of [-w, 0, w]) for (const oy of [-h, 0, h]) { g.save(); g.translate(ox, oy); for (const [x, y0] of [[w * 0.25, 0], [w * 0.75, h * 0.5]]) { const sway = (v) => x + w * 0.09 * sin(v * TAU), pts = Array.from({ length: 25 }, (_, i) => [sway(i / 24), y0 + (i / 24) * h]); draw.path(g, pts, line, w * 0.052); draw.path(g, pts, figure, w * 0.038);
+    curl(sway(0.12), y0 + h * 0.12, -0.35, 1, w * 0.17); curl(sway(0.62), y0 + h * 0.62, PI + 0.35, -1, w * 0.17); for (const [v, a, n] of [[0.34, 0.35, 0.3], [0.37, PI - 0.3, 0.27], [0.84, PI - 0.35, 0.3], [0.87, 0.3, 0.27], [0.52, 0.6, 0.24], [0.02, PI - 0.6, 0.24]]) leaf(sway(v), y0 + h * v, a, w * n, 0.36);
+    const fx = sway(0.36), fy = y0 + h * 0.37; for (let i = 0; i < 6; i++) leaf(fx, fy, (i * TAU) / 6 + 0.5, w * 0.115, 0.5); g.beginPath(); g.arc(fx, fy, w * 0.03, 0, TAU); g.fillStyle = line; g.fill(); } g.restore(); }
 }
