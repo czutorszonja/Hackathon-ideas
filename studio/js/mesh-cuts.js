@@ -117,8 +117,12 @@ export function designNeck(fit, nd = {}, asym = {}, drafted = {}) {
       case 'boat': return D * (1 - u * u) * (1 + 0.3 * curve * (1 - u));
       case 'v': case 'plunge': return D * Math.pow(Math.max(0, 1 - u), Math.pow(2, -curve));
       case 'sweetheart': {
-        const lobes = D * Math.pow(Math.max(0, 1 - u * u), 0.55);
-        return lobes - D * (0.3 + 0.12 * curve) * Math.exp(-((u / 0.17) ** 2));
+        // as the pattern is drawn (garments/bodice.js sweetheart): lowest in a V at the centre front, a
+        // rounded lobe over each bust, then up to the neck point. (It was drawn the other way up, with
+        // a spike of cloth in the middle.)
+        const lobe = D * 0.58; const t = (Math.hypot(u, 0.03) - 0.03) / 0.55;
+        if (t < 1) return lobe + (D - lobe) * Math.pow(1 - t, 1.8 + 0.4 * curve);
+        return lobe * Math.sqrt(Math.max(0, 1 - ((u - 0.55) / 0.45) ** 2));
       }
       default: return D * Math.sqrt(Math.max(0, 1 - u * u)); // crew, high, keyhole, funnel, stand
     }
