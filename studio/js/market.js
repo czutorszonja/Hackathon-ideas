@@ -153,6 +153,11 @@ function price() {
   $("mk-buy").disabled=!!sold;
   $("mk-confirm").hidden=true;
 }
+// the photographs on the home page open their own design here
+document.addEventListener("click",e=>{
+  const id=e.target.closest?.("a[data-design]")?.dataset.design;
+  if (id && lookup(id)) openPiece(lookup(id));
+});
 async function openPiece(item,choice,manual=false) {
   selected=item;
   picked=manual;

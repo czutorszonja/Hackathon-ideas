@@ -5,8 +5,8 @@
   --milk: #fff5e0; --paper: #fffcf2; --kraft: url("../media/paper/cuttingtable.webp"); --light: #f5e1c0; --wine: #61242c; --chestnut: #452414;
   --ground-2: #f2e7d6; color: var(--ink); background: var(--ground); color-scheme: light;
 }
-#home :is(.paper-hero, .paper-story, .paper-makers) { font-size: min(1vw, 18px); max-width: 1800px; margin: auto; }
-#home :is(.paper-hero, .paper-story, .paper-makers) button { border-radius: 0; box-shadow: none; line-height: 1.25; }
+#home .paper-hero { font-size: min(1vw, 18px); max-width: 1800px; margin: auto; }
+#home .paper-hero button { border-radius: 0; box-shadow: none; line-height: 1.25; }
 
 /* Film controls and the first invitation to Ask */
 #home .paper-hero .home-figure { position: relative; height: 100%; min-height: 0; margin: 0; background: transparent; overflow: visible; }
@@ -25,16 +25,12 @@
   padding: 0; white-space: nowrap; box-shadow: none;
 }
 #home .paper-hero .hero-actions a:hover { text-decoration-thickness: 2px; }
-#home .paper-story .home-all {
-  background: transparent; border: 0; box-shadow: none; padding: 0; min-height: 0; line-height: 1.4; font-weight: 400;
-  margin-top: 0.85em; border-radius: 0; color: inherit;
-}
-#home .paper-story .chapter a:hover { color: var(--light); text-decoration-thickness: 2px; }
-#home :is(.paper-hero, .paper-makers) .ticket {
+
+#home .paper-hero .ticket {
   background: var(--wine); color: #fff7e6; box-shadow: 0.09em 0.2em 0.25em #4b321849; font-weight: 600; gap: 0.88em;
   line-height: 1.2; white-space: nowrap; padding: 0.92em 1.35em;
 }
-#home :is(.paper-hero, .paper-makers) .ticket:hover { background: #481921; }
+#home .paper-hero .ticket:hover { background: #481921; }
 #home .ticket:hover .arr { transform: translateX(0.24em); }
 #home .loop-end { position: static; background: none; margin: 0; padding: 0; letter-spacing: inherit; font: inherit; color: inherit; }
 #home #frames img { mask-position: center; mask-size: 100% 100%; mask-repeat: no-repeat; }
@@ -51,30 +47,29 @@
 #home .paper-hero .fitting .scene { display: none; }
 #home .paper-hero .fitting.is-end .cutout { display: block; }
 #home .paper-hero .fitting.is-end .endcard { display: none; }
-#home .paper-story :focus-visible { outline-color: var(--milk); }
-#home .paper-makers { scroll-margin-top: var(--head-h); }
-#home :is(.paper-hero, .paper-makers, .paper-story) * { box-sizing: border-box; }
-#home :is(.paper-hero, .paper-makers, .paper-story) h1, #home :is(.paper-hero, .paper-makers, .paper-story) h2, #home :is(.paper-hero, .paper-makers, .paper-story) p {
+
+#home .paper-hero * { box-sizing: border-box; }
+#home .paper-hero h1, #home .paper-hero h2, #home .paper-hero p {
   margin: 0;
 }
-#home :is(.paper-hero, .paper-makers, .paper-story) h1, #home :is(.paper-hero, .paper-makers, .paper-story) h2 {
+#home .paper-hero h1, #home .paper-hero h2 {
   font: 400 1em/1 pattern, Georgia, serif; letter-spacing: -0.043em;
 }
-#home :is(.paper-hero, .paper-makers, .paper-story) a { color: inherit; text-decoration: none; }
-#home :is(.paper-hero, .paper-makers, .paper-story) button { color: inherit; font: inherit; border: 0; padding: 0; background: transparent; cursor: pointer; }
-#home :is(.paper-hero, .paper-makers, .paper-story) a:focus-visible, #home :is(.paper-hero, .paper-makers, .paper-story) button:focus-visible {
+#home .paper-hero a { color: inherit; text-decoration: none; }
+#home .paper-hero button { color: inherit; font: inherit; border: 0; padding: 0; background: transparent; cursor: pointer; }
+#home .paper-hero a:focus-visible, #home .paper-hero button:focus-visible {
   outline: 3px solid #9a4324; outline-offset: 4px;
 }
-#home :is(.paper-hero, .paper-makers, .paper-story) svg, #home :is(.paper-hero, .paper-makers, .paper-story) img { display: block; }
+#home .paper-hero svg, #home .paper-hero img { display: block; }
 #home [hidden] { display: none !important; }
 #home .visually-hidden { position: absolute; height: 1px; width: 1px; clip-path: inset(50%); white-space: nowrap; overflow: hidden; }
 
 /* The sewing table and the folded paper pattern */
 #home .paper-hero { isolation: isolate; position: relative; width: 100%; height: 62.5em; overflow: hidden; background: #f4e3cd; }
 #home .tissue { position: absolute; inset: 0; background: var(--kraft) 50% 50%/100% 100% no-repeat; z-index: -1; }
-#home .ticket, #home .toggle, #home .chapter a, #home .control, #home .show, #home .tools { display: flex; align-items: center; }
+#home .ticket, #home .control, #home .tools { display: flex; align-items: center; }
 #home .ticket { font-size: 1.17em; font-weight: 600; }
-#home .chapter a:hover, #home .tools button:hover, #home .toggle:hover { text-decoration: underline; text-underline-offset: 0.25em; }
+#home .tools button:hover { text-decoration: underline; text-underline-offset: 0.25em; }
 #home .bot { width: 1.48em; height: 1.48em; }
 #home .arr { width: 1.7em; height: 1.04em; transition: transform 0.23s; }
 #home .print { position: absolute; left: 54.35em; top: 13.6em; transform: rotate(-3deg); transform-origin: 50% 50%; color: #271c15; }
@@ -83,7 +78,7 @@
   font: 600 2.6em/1 hand, cursive; color: var(--red); margin: 0 0 0.84em 0.95em; width: max-content;
   transform: rotate(-2deg); text-decoration: underline; text-decoration-thickness: 0.055em; text-underline-offset: 0.22em;
 }
-#home :is(.paper-hero, .paper-makers, .paper-story) h1 { font-size: 6.93em; line-height: 0.96; letter-spacing: -0.046em; }
+#home .paper-hero h1 { font-size: 6.93em; line-height: 0.96; letter-spacing: -0.046em; }
 #home .print p { font-size: 1.39em; line-height: 1.43; letter-spacing: -0.017em; margin: 1.42em 0 1.82em 0.18em; }
 #home .ticket {
   gap: 1.15em; position: relative; width: max-content; background: #28221f; color: #fff4dc; padding: 1.04em 1.55em;
@@ -186,13 +181,7 @@
 #home .sketch-lines svg { width: 100%; height: 100%; display: block; }
 #home .is-end .sketch-lines, #home .split .sketch-lines { opacity: 0; }
 #home .control, #home .tools { position: absolute; top: 53.55em; left: 1.33em; gap: 1.18em; z-index: 3; }
-#home .toggle { gap: 0.68em; font-size: 1.08em; font-weight: 600; white-space: nowrap; }
-#home .toggle i { display: block; width: 2.64em; height: 2.64em; border: 1.25px solid currentColor; border-radius: 50%; position: relative; }
-#home .toggle i:before {
-  content: ""; inset: 31% 35%; background: currentColor;
-  clip-path: polygon(0 0, 32% 0, 32% 100%, 68% 100%, 68% 0, 100% 0, 100% 100%, 0 100%); position: absolute;
-}
-#home .toggle.stopped i:before { clip-path: polygon(0 0, 100% 50%, 0 100%); transform: translateX(10%); }
+
 #home .scene { font: 400 1em/1 var(--font); }
 #home .tools { left: auto; right: 3.2em; gap: 1.42em; }
 #home .tools button { font-size: 1.1em; min-height: 2.6em; text-decoration: underline; text-underline-offset: 0.21em; }
@@ -221,48 +210,12 @@
 #home .sleeve .h4 { right: 10%; }
 
 /* The press stud photograph and the makers’ sample */
-#home .paper-story, #home .paper-makers { display: flex; align-items: center; justify-content: space-between; }
-#home .paper-story { background: var(--chestnut); color: var(--milk); position: relative; min-height: 42em; flex-direction: row-reverse; }
-#home .photo {
-  position: absolute; right: 0; top: 0; width: 51.5%; height: 100%;
-  background: var(--chestnut) url("../media/paper/snaps.webp") center 23% / cover no-repeat;
-}
-#home .photo:before {
-  content: ""; position: absolute; left: 0; inset-block: 0; width: 0.9em;
-  background: linear-gradient(45deg, transparent 50%, var(--chestnut) 50%) 0 0.45em / 0.9em 0.9em repeat-y, linear-gradient(135deg, var(--chestnut) 50%, transparent 50%) 0 -0.45em / 0.9em 0.9em repeat-y;
-}
-#home .chapter { margin-right: auto; position: relative; width: 42.5em; padding: 5.5em 0 5.5em 7.3em; }
-#home .chapter h2 { font-size: 5.04em; line-height: 0.98; margin-bottom: 0.54em; letter-spacing: -0.04em; }
-#home .chapter p, #home .makers-copy p { font-size: 1.38em; letter-spacing: -0.008em; line-height: 1.48; margin-bottom: 0.92em; max-width: 29em; }
-#home .chapter a { font-size: 1.28em; gap: 0.88em; text-underline-offset: 0.32em; text-decoration: underline; width: max-content; margin-top: 1.85em; }
-#home .paper-makers { background: #f9edda; color: var(--ink); padding: 6em 6em 5.4em 7.3em; flex-direction: row-reverse; gap: 6.7em; }
-#home .animated { width: 47em; }
-#home .page {
-  background: #fffaf0; color: var(--ink); box-shadow: 0 0.4em 0.9em #57260d2e, 0.11em 0.13em #e1ccac;
-  transform: rotate(-1.5deg); padding: 1.02em 1.02em 0.44em; position: relative;
-}
-#home .page:before {
-  content: ""; position: absolute; background: linear-gradient(103deg, #dbb77ebf, #f3d9b6b0); height: 2.28em;
-  width: 10.8em; left: 38%; top: -1.35em; transform: rotate(3deg); border-inline: 0.18em dotted #f0dfc493;
-}
-#home .legends { display: flex; justify-content: space-around; align-items: center; padding-top: 0.45em; }
-#home .legends button { font: 600 1.91em/1 hand; color: var(--red); padding: 0.31em 0.25em; }
-#home .legends button:nth-child(2) { color: #324a6e; }
-#home .legends button:nth-child(3) { color: #8e4b16; }
-#home .legends button:hover, #home .legends button:focus-visible { text-decoration: underline; text-underline-offset: 0.15em; }
-#home #room { width: 100%; height: auto; aspect-ratio: 192/88; display: block; image-rendering: pixelated; background: #f5dfbd; }
-#home .show { margin-top: 1.7em; gap: 1.6em; }
-#home .task { font-size: 1.07em; flex: 1; }
-#home .makers-copy { width: 34.5em; }
-#home .makers-copy h2 { font-size: 4.7em; line-height: 1.03; color: #542128; }
-#home .makers-copy p { margin: 1.24em 0 1.65em; max-width: 22em; }
-#home .makers-copy .ticket { transform: rotate(-1.5deg); background: #61242c; }
-#home .makers-copy .ticket:hover { transform: rotate(0.4deg); }
+
 @media (min-width: 761px) and (max-width: 1050px) {
   #home .ticket { font-size: 1.47em; }
   #home .print p { font-size: 1.56em; }
-  #home .chapter p, #home .makers-copy p { font-size: 1.62em; }
-  #home .toggle, #home .tools button, #home .task, #home .scene, #home .chapter a { font-size: 1.45em; }
+  
+  #home .tools button, #home .scene { font-size: 1.45em; }
   #home .control, #home .tools { top: 53.1em; }
 }
 @media (max-width: 760px) {
@@ -276,7 +229,7 @@
   #home .piece.legs { left: 1.6em; top: 35.61em; }
   #home .control, #home .tools { font-size: 1.5em; left: 0.06em; top: 35.67em; }
   #home .tools { left: auto; right: 0.4em; gap: 1.25em; }
-  #home .toggle i { width: 2.85em; height: 2.85em; }
+  
   #home .print { top: 137em; left: 8.7em; right: 0; transform: rotate(-3deg); }
   #home .print:before {
     content: ""; position: absolute; z-index: -1; top: -11em; left: -17em; width: 131em; height: 105em;
@@ -287,28 +240,13 @@
     content: ""; position: absolute; z-index: -1; top: -4.6em; left: -14em; width: 128em; height: 1em;
     border-top: 1px dashed #7f5135; transform: rotate(0.4deg);
   }
-  #home :is(.paper-hero, .paper-makers, .paper-story) h1 { font-size: 14.25em; letter-spacing: -0.05em; }
+  #home .paper-hero h1 { font-size: 14.25em; letter-spacing: -0.05em; }
   #home .print p { font-size: 3.77em; margin: 1.32em 0 1.66em 0; max-width: 21.5em; }
   #home .ticket { font-size: 3.88em; gap: 0.83em; }
-  #home .paper-story { flex-direction: column; justify-content: flex-start; align-items: stretch; }
-  #home .photo { position: relative; width: 100%; height: 60em; background-image: url("../media/paper/snaps-small.webp"); background-position: center 25%; }
-  #home .photo:before { display: none; }
-  #home .chapter { width: auto; padding: 8em 8em 9em; }
-  #home .chapter h2, #home .makers-copy h2 { font-size: 10.6em; }
-  #home .chapter p, #home .makers-copy p { font-size: 4.18em; }
-  #home .chapter a { font-size: 3.92em; }
-  #home .paper-makers { flex-direction: column; padding: 8em 6.7em; gap: 7em; }
-  #home .makers-copy { width: 100%; padding: 0 1.3em; }
-  #home .makers-copy p { margin: 1em 0 1.4em; }
-  #home .animated { font-size: 1.86em; }
-  #home .legends button { font-size: 2.06em; padding: 0.63em 0.2em; }
-  #home .show { margin-top: 1.89em; }
-  #home .task { font-size: 1.92em; }
-  #home .show .toggle { font-size: 1.86em; }
-  #home .page { padding: 0.97em 1em 0.2em; }
+
 }
 @media (prefers-reduced-motion: reduce) {
-  #home :is(.paper-hero, .paper-makers, .paper-story) *, #home :is(.paper-hero, .paper-makers, .paper-story) *:after, #home :is(.paper-hero, .paper-makers, .paper-story) *:before {
+  #home .paper-hero *, #home .paper-hero *:after, #home .paper-hero *:before {
     transition: none !important; animation: none !important;
   }
   #home .fitting #tabs .hinge { opacity: 0; }
@@ -345,37 +283,17 @@
 #home .paper-hero .ticket { font-size: 1.42em; }
 #home .paper-hero .print { top: 12.5em; }
 #home .paper-hero .loop-toggle[hidden] { display: none; }
-#home .paper-story h2 { color: inherit; }
-#home :is(.paper-story, .paper-makers) p { color: inherit; }
-#home .paper-story h2 { font-size: 5.04em; }
-#home .paper-makers h2 { color: #542128; font-size: 4.7em; }
+
 #home .paper-hero h1 { font-size: 6.93em; line-height: 0.96; letter-spacing: -0.046em; }
 #home .paper-hero .doll { overflow: visible; }
-#home .paper-story, #home .paper-makers { line-height: 1.45; }
 
 /* Agent notes, flat lay and assembly guide */
-#home .home-head h2, #home .home-how-head h2 { font: 400 clamp(2.4rem, 4.4vw, 5rem)/1.07 pattern, Georgia, serif; letter-spacing: -0.04em; color: #542128; }
-#home .home-agents { scroll-margin-top: clamp(60px, 7.5vw, 116px); }
-#home .agent-note { margin: 1.25rem 0 0; color: var(--ink-3); font-size: var(--fs-small); }
-#home .home-ideas { margin: 0.5rem 0 0; }
-#home .home-ideas li { color: var(--ink-3); }
-#home .home-ideas li:not(:last-child)::after { margin-inline: 0.56em; }
-#home .frame-n { color: var(--red); font: 600 1.6rem/1 hand, cursive; }
-#home .agent-steps li { border-top: 1px dashed #aa8869; padding-top: 1rem; }
-#home .agent-step-h { font-size: 1.15rem; }
-#home .agents-ask, #home .home-how .btn.primary {
-  color: var(--paper); background: var(--wine); border-radius: 0; border-color: var(--wine);
-  outline: 1px dashed #ffdbb199; outline-offset: -5px; padding: 1em 1.7em;
-}
-#home .flat-piece img { background: transparent; filter: drop-shadow(0.15rem 0.3rem 0.19rem #54371939); border-radius: 0; }
-#home .flat-piece .flat-name { font: 600 1.55rem/1.18 hand, cursive; color: var(--red); }
-#home .flat-piece { text-align: center; }
+
 @media (min-width: 761px) and (max-width: 1050px) {
   #home .paper-hero .ticket { font-size: 1.6em; }
   #home .paper-hero .hero-actions a, #home .paper-hero #hint, #home .paper-hero .loop-toggle { font-size: 1.46em; }
 }
-@media (max-width: 819px) {
-}
+
 @media (max-width: 760px) {
   #home .paper-hero { height: 218em; }
   #home .paper-hero .print { top: 125em; left: 8.7em; width: 88em; }
@@ -390,34 +308,17 @@
   #home .paper-hero .hero-actions a { min-height: 42px; }
   #home .paper-hero #hint { font-size: 3.4em; margin-top: 1.48em; }
   #home .paper-hero .loop-toggle { font-size: 1.08em; }
-  #home .paper-story h2, #home .paper-makers h2 { font-size: 10.6em; }
-  #home .agent-steps { gap: 0.9rem; }
-  #home .agent-steps li { gap: 0.2rem; padding-top: 0.8rem; }
-  #home .agent-step-h { font-size: 1.04rem; }
-  #home :is(.home-agents, .home-how, .home-pieces) { padding-block: 1.8rem; }
-  /* Leave the next garment or step in view to show that the row scrolls. */
-  #home :is(.flat, .home-how .frames) {
-    content-visibility: auto; contain-intrinsic-block-size: auto 15rem;
-    display: flex; overflow-x: auto; gap: 1.1rem; padding-bottom: 0.8rem; scroll-snap-type: x proximity;
-    scrollbar-width: thin; scrollbar-color: var(--wine) var(--ground-2);
-  }
-  #home .flat-piece, #home .home-how .frame { flex: 0 0 36%; scroll-snap-align: start; }
-  #home .home-how .frames { contain-intrinsic-block-size: auto 22rem; }
-  #home .home-how .frame { flex-basis: 44%; }
-  #home .home-how .frame:last-child { flex-basis: 92%; }
+
+/* Leave the next garment or step in view to show that the row scrolls. */
+
 }
-#home .paper-makers .ticket { font-size: 1.32em; }
-#home .paper-makers .toggle { font-weight: 600; }
-#home .paper-makers .legends button { line-height: 1; }
+
 #home .paper-table .control { min-height: 2.86em; }
 #home .paper-hero .paper-table .scene { font-variant-numeric: tabular-nums; }
 @media (max-width: 760px) {
-  #home .paper-makers .ticket { font-size: 4.05em; }
+  
   #home .paper-hero .print:before { height: 123em; }
   #home .paper-hero #hint { max-width: 19em; }
-}
-@media (min-width: 761px) and (max-width: 1050px) {
-  #home .paper-makers .ticket { font-size: 1.6em; }
 }
 
 /* The live assistant keeps the controls and consent flow provided by the runtime. */
@@ -489,40 +390,25 @@
   :root[data-current-view="home"] {
     --screen: calc(100svh - var(--bar));
   }
-  #home :is(.paper-hero, .paper-story, .paper-makers) { font-size: var(--em); max-width: var(--sheet); }
+  #home .paper-hero { font-size: var(--em); max-width: var(--sheet); }
   #home .paper-table { left: calc(23.2% - 22em); }
   #home .print { left: 54.35%; }
   #home .paper-hero .print { width: 45em; }
   #home .paper-hero #hero-h { max-width: 6.3em; }
   #home .paper-hero .home-line { max-width: 21em; }
-  #home :is(.paper-story, .paper-makers) { min-height: min(var(--screen), 60em); }
-  #home :is(.paper-story, .paper-makers, .home-agents, .home-pieces, .home-how) { scroll-margin-top: calc(var(--bar) - 1px); }
-  #home .animated { width: clamp(47em, 52%, 58em); }
+
 }
 @media (min-width: 820px) {
   :root[data-current-view="home"] { scroll-padding-top: 0; }
   #home { --z: 1; }
-  #home :is(.home-agents, .home-pieces, .home-how) {
-    display: grid; align-content: center; box-sizing: border-box; zoom: var(--z); min-height: calc(var(--screen) / var(--z));
-    padding-block: clamp(14px, 4svh, 56px);
-  }
+  
 }
 /* Lists grow with a big monitor, so they fill the screen like the artwork does. */
 @media (min-width: 1700px) and (min-height: 1000px) { #home { --z: 1.15; } }
 @media (min-width: 2100px) and (min-height: 1150px) { #home { --z: 1.35; } }
 @media (min-width: 2700px) and (min-height: 1500px) { #home { --z: 1.7; } }
 /* A laptop's window: the lists close up a little so that each still fits. */
-@media (min-width: 1000px) and (max-height: 880px) {
-  #home .home-head h2, #home .home-how-head h2 { font-size: clamp(2.1rem, 7.4svh, 4rem); }
-  #home .home-head { margin-bottom: 0.6rem; }
-  #home .agent-steps { gap: 0.9rem 2rem; }
-  #home .agent-steps li { gap: 0.2rem; padding-top: 0.7rem; }
-  #home .agent-note { margin-top: 0.8rem; }
-  #home .agents-actions { margin-top: 0.9rem; }
-  #home .flat { gap: 0.9rem 1rem; }
-  #home .flat-piece img { width: auto; max-width: 100%; height: clamp(76px, 13.5svh, 122px); margin: 0 auto 0.2rem; }
-  #home .flat-piece .flat-name { font-size: 1.4rem; }
-}
+
 /* How it works: on a wide window its five steps stand in one row under the heading. */
 @media (min-width: 1280px) {
   .view-how .how, :root[data-current-view="how"] .footer-inner { width: min(1760px, 100% - 64px, 190svh); max-width: none; }

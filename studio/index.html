@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
-  <title>SZUGAR Studio · 12 pieces. 47 garments.</title>
-  <meta name="description" content="Twelve reversible everyday pieces in matte wool crepe that zip and snap into 47 garments. Try them on a 3D figure: take off a length, zip on a new shape, turn any piece inside out. Patterns to print at home, in fit bands A–F or made to measure.">
+  <title>SZUGAR Studio · Clothes you can take apart</title>
+  <meta name="description" content="Clothes you can take apart: swap sleeves, skirt lengths and trouser legs on a 3D figure, browse other makers’ designs, or ask the studio to design something. Print the patterns at home, in fit bands A–F or made to measure.">
   <meta name="theme-color" content="#FAF0DE">
   <meta name="color-scheme" content="light">
   <link rel="icon" href="brand/favicon-64.png" type="image/png" sizes="64x64">
@@ -17,6 +17,7 @@
   <link rel="stylesheet" href="css/create.css">
   <link rel="stylesheet" href="css/ask.css">
   <link rel="stylesheet" href="css/paper-doll.css">
+  <link rel="stylesheet" href="css/home-pages.css">
   <link rel="stylesheet" href="css/fitting.css">
   <link rel="stylesheet" href="css/market.css">
   <link rel="stylesheet" href="css/look.css">
@@ -113,7 +114,7 @@
               </div>
               <div class="endcard" aria-hidden="true">
                 <small>Puzzleware</small>
-                <p class="loop-end" aria-hidden="true">12 pieces.<br>47 garments.</p>
+                <p class="loop-end" aria-hidden="true">Clothes you can<br>take apart.</p>
               </div>
               <button type="button" class="doll" id="doll" aria-label="Dress the mannequin" aria-describedby="hint"></button>
             </div>
@@ -165,8 +166,8 @@
         </div>
         <div class="print">
           <p class="home-eyebrow">An open agentic website</p>
-          <h1 id="hero-h" data-view-heading>12 pieces. 47&nbsp;garments.</h1>
-          <p class="home-line">Ask the studio to design a look or <a href="#market" class="mk-home">browse the collective</a>.</p>
+          <h1 id="hero-h" data-view-heading>Clothes you can take&nbsp;apart.</h1>
+          <p class="home-line">Swap the sleeves, <a href="#market" class="mk-home">browse other makers’ pieces</a> or ask the studio to design something.</p>
           <div class="hero-actions">
             <a class="btn primary home-sample" href="?sample=capsule#create">Try the sample</a>
             <a class="btn ghost home-all" href="#agents">What the agents do</a>
@@ -176,91 +177,140 @@
         </div>
       </section>
 
-      <section class="paper-story" id="story" aria-labelledby="storytitle">
-        <div class="photo" role="img" aria-label="A hand lifts the hem of an oxblood top to show how its brass snap fastens to the skirt."></div>
-        <div class="chapter">
-          <h2 id="storytitle">From paper tabs<br>to press studs.</h2>
+      <section class="spread spread-story" id="story" aria-labelledby="storytitle">
+        <div class="story-photo"><img src="media/paper/snaps-small.webp" srcset="media/paper/snaps-small.webp 600w, media/paper/snaps.webp 1374w" sizes="(min-width: 1000px) 60vw, 100vw" width="1374" height="1145" loading="lazy" decoding="async" alt="A hand lifts the hem of an oxblood top to show how its brass snap fastens to the skirt."></div>
+        <div class="story-words">
+          <p class="story-doll waist" aria-hidden="true"><span class="actual"><img draggable="false" alt="" width="480" height="322" loading="lazy" decoding="async" src="media/hero/stills/flat/n-waistcoat-480.webp"><i class="hinge h1"></i><i class="hinge h2"></i><i class="hinge h3"></i><i class="hinge h4"></i></span></p>
+          <h2 id="storytitle">From paper tabs to press&nbsp;studs.</h2>
           <p>In the ’90s I dressed paper dolls by folding tabs over their shoulders. In 2020 I wondered if I could get dressed that way too.</p>
           <p>That’s how Puzzleware started. A top snaps onto a skirt at the waist. Sleeves and extra lengths zip on and off.</p>
-          <a href="#how">See how the pieces fit <svg class="arr" viewBox="0 0 40 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M0 12h38m-11-11 11 11-11 11"/></svg></a>
-          <a class="btn ghost home-all" href="#market">Browse the collective</a>
+          <p class="spread-go"><a href="#how">See how the pieces fit <svg class="arr" viewBox="0 0 40 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M0 12h38m-11-11 11 11-11 11"/></svg></a></p>
         </div>
       </section>
-      <section class="paper-makers" aria-labelledby="makers">
-        <div class="makers-copy">
+
+      <section class="spread spread-makers" aria-labelledby="makers">
+        <div class="room-view"><canvas width="240" height="134" id="room" role="img" aria-label="Pixel workshop with a stylist, a pattern cutter and a fabric shopkeeper at work"></canvas></div>
+        <div class="makers-words">
           <h2 id="makers">Meet the makers.</h2>
-          <p>Ask the agents to dress your mannequin and watch them at work in the workshop.</p>
+          <p>Ask for an outfit and watch them at work in the workshop.</p>
           <button type="button" class="ticket" data-ux-ask aria-controls="assistant"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" class="bot" shape-rendering="crispEdges"><path fill-rule="evenodd" d="M10 1h5v2h-1v3h6v2h2v3h2v6h-2v3h-2v2H4v-2H2v-3H0v-6h2V8h2V6h8V3h-2ZM5 9v10h14V9ZM8 12h2v3H8zm6 0h2v3h-2z"/><path d="M10 16h4v1h-4z"/></svg> Ask the studio <svg class="arr" viewBox="0 0 40 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M0 12h38m-11-11 11 11-11 11"/></svg></button>
         </div>
-        <div class="animated" role="group" aria-label="Sample request animation">
-          <div class="page">
-           <canvas width="192" height="88" id="room" aria-label="Pixel workshop with a stylist, pattern cutter and fabric shopkeeper"></canvas>
-           <div class="legends"><button data-agent="stylist">The stylist</button><button data-agent="cutter">The cutter</button><button data-agent="shop">The shopkeeper</button></div>
-          </div>
-          <div class="show"><button class="toggle" id="playroom"><i></i><span>Pause demo</span></button><span class="task">The stylist is dressing the mannequin.</span></div>
+        <p class="shop-sign" aria-hidden="true">The Remnant Room</p>
+        <div class="makers-tags" role="group" aria-label="The makers">
+          <button type="button" data-agent="stylist"><b>The stylist</b><span>Dresses the mannequin and picks the colours.</span></button>
+          <button type="button" data-agent="cutter"><b>The cutter</b><span>Drafts the pattern, measures the cloth and adds up the price.</span></button>
+          <button type="button" data-agent="shop"><b>The shopkeeper</b><span>Runs The Remnant Room, a separate website. Checks the rolls and finds a use for offcuts.</span></button>
         </div>
+        <p class="makers-now"><button type="button" class="toggle" id="playroom"><i></i><span>Pause demo</span></button><span class="task">The stylist is dressing the mannequin.</span></p>
       </section>
 
-      <section class="home-agents wrap" id="agents" aria-labelledby="agents-h">
-        <div class="home-head">
+      <section class="spread spread-order" id="agents" aria-labelledby="agents-h">
+        <div class="order-ask">
           <h2 id="agents-h">What the agents do</h2>
-          <p class="home-line">Build your clothes by asking. The assistant runs in your browser on the AI model and key you choose. With your permission, it asks a second agentic site for fabric.</p>
-          <ul class="home-ideas" aria-label="What makes it agentic">
-            <li>Runs in your browser</li><li>Your model, your key</li><li>Talks to a second site</li><li>Asks before it acts</li>
+          <p class="order-say">&ldquo;Zip on the long sleeves and make it a midi.&rdquo;</p>
+          <p class="order-note">The stylist zips both onto the figure while you watch. You can undo it.</p>
+          <img class="order-figure" src="media/paper/long-midi.webp" width="1200" height="1500" loading="lazy" decoding="async" alt="The figure in the Pearl top with long sleeves and the Ink midi skirt.">
+        </div>
+        <!-- order-lay:start -->
+    <div class="order-cloth" role="img" aria-label="Two lengths of cloth with the pattern pieces laid out: the top and long sleeves on pearl, the skirt on ink. A strip between the pieces is marked for a neck scarf."><svg class="cloth cloth-pearl" viewBox="-3 -4 156 111.8" aria-hidden="true" focusable="false"><path class="cut" d="M29.2 9.1L31.2 8.7L32.7 7.5L34 5.3L36.2 0L49.1 5.2L47.1 10.6L46.8 12.2L47 13.5L48.3 17.8L49.6 20.2L50.2 20.7L51 20.9L53.3 20.7L56.8 43.5L58.4 49.1L53.5 50.4L49.2 51.9L39 53.9L29.2 53.8M29.2 9.1L27.2 8.7L25.8 7.5L24.4 5.3L22.2 0L9.3 5.2L11.4 10.6L11.6 12.2L11.4 13.5L10.1 17.8L8.8 20.2L8.2 20.7L7.4 20.9L5.1 20.7L1.6 43.5L0 49.1L5 50.4L9.3 51.9L19.4 53.9L29.2 53.8M49.5 14.1L52.6 13.8L54.4 12.8L55.9 11L58.9 6L60.2 4.2L62.7 1.8L64.8 0.7L66.1 0.3L67.5 0.1L70 0.1L72 0.8L74.2 2.7L75.3 4.3L78.4 9.4L79.6 10.9L80.8 12.2L82.2 13.1L83.8 13.8L87.3 14.1L87.2 19L84 18.9L82.2 18.5L80.3 17.8L72.1 13.8L69.9 13.1L68.4 13L66.9 13.1L64.7 13.8L57.6 17.3L55 18.4L52.4 18.9L49.6 19L49.5 14.1ZM125.3 14.1L122.2 13.8L120.3 12.8L118.8 11L115.8 6L114.6 4.2L112.1 1.8L109.9 0.7L108.7 0.3L107.3 0.1L104.7 0.1L102.8 0.8L100.6 2.7L99.4 4.3L96.3 9.4L95.2 10.9L93.9 12.2L92.6 13.1L91 13.8L87.5 14.1L87.6 19L90.7 18.9L92.5 18.5L94.5 17.8L102.7 13.8L104.9 13.1L106.4 13L107.9 13.1L110.1 13.8L117.1 17.3L119.8 18.4L122.3 18.9L125.2 19L125.3 14.1ZM87.5 20L90.2 19.9L92.4 19.4L94.8 18.3L100.6 15.3L103.4 14.4L106.3 14L108.3 14.2L110.2 14.7L112.8 15.7L117.8 18.3L120.2 19.4L122.4 19.9L125.1 20L124.1 32.7L122.8 43.8L120.2 54.8L119.5 58.7L119.3 61.6L119.3 70.1L93.3 70.1L93.3 61.6L93.1 58.7L92.4 54.8L90.4 46.9L89.6 42.7L88.6 33.7L87.5 20ZM55.5 76.8L58.2 76.9L60.4 77.4L62.8 78.5L68.6 81.5L71.4 82.4L74.3 82.8L76.3 82.6L78.2 82.2L80.8 81.1L85.8 78.5L88.2 77.4L90.4 76.9L93.1 76.8L92.1 64.1L90.8 53L88.2 42L87.5 38.1L87.3 35.2L87.3 26.7L61.3 26.7L61.3 35.2L61.1 38.1L60.4 42L58.4 50L57.6 54.1L56.6 63.1L55.5 76.8ZM149.7 49.2L145.3 49.3L142.6 49.9L141.5 50.6L140.8 52.7L126.9 48.2L128.8 42.1L129.2 38.5L129 34.2L128.7 32L127.9 30.4L127 29.4L125 29L127.8 5.7L127.7 0.3L133.1 0.4L137.4 0L142.3 0.3L149.7 0.3L149.7 49.2ZM143.7 54.6L139.3 54.5L136.6 53.9L135.5 53.3L134.8 51.1L120.9 55.6L122.8 61.7L123.2 65.3L123 69.6L122.7 71.8L121.9 73.4L121 74.4L119 74.8L121.8 98.1L121.7 103.5L127.1 103.4L131.4 103.8L136.3 103.5L143.7 103.5L143.7 54.6ZM0 52.5L10.5 52.5L10.5 81.6L0 81.6L0 52.5ZM55.5 53L45 53L45 82.1L55.5 82.1L55.5 53Z"/><path class="fold" d="M29.2 1V52.9"/><path class="grain" d="M14.6 33.4v12.9M106.3 48.8v13.5M74.3 61.5v13.5M137.4 32.7v12.6M131.4 83.8v12.6"/><g class="names"><text x="29.2" y="27">Top front</text><text x="68.4" y="9.5">Cap</text><text x="106.4" y="9.5">Cap</text><text x="106.3" y="42.1">Long sleeve</text><text x="74.3" y="54.7">Long sleeve</text><text x="137.4" y="26.4">Back</text><text x="131.4" y="77.5">Back</text></g><g class="scarf"><path d="M2 91h110v12h-110Z"/><text x="57" y="97">Left over: a neck scarf</text></g></svg><svg class="cloth cloth-ink" viewBox="-3 -4 156 106.3" aria-hidden="true" focusable="false"><path class="cut" d="M39.1 3.8L45.7 3.6L52.7 2.9L59.5 1.7L66.3 0L78.2 43.9L68.5 46.3L58.9 47.9L49.2 48.9L39.1 49.3M39.1 3.8L32.4 3.6L25.5 2.9L18.6 1.7L11.8 0L0 43.9L9.7 46.3L19.3 47.9L28.9 48.9L39.1 49.3M37.7 52.8L44.1 52.6L50.8 52L57.4 50.9L64 49.3L75.4 93.4L66 95.5L56.8 97.1L47.5 98L37.7 98.3M37.7 52.8L31.3 52.6L24.6 52L18 50.9L11.4 49.3L0 93.4L9.4 95.5L18.6 97.1L27.9 98L37.7 98.3M78.2 0L84.7 0L84.7 47.2L78.2 47.2L78.2 0ZM84.7 2.6L90 2.6L92.7 2.3L95.8 2.2L98.5 1.6L100.8 1.7L104.1 1L107.9 0L111.6 12.8L112.2 16.5L112.6 19.6L113.2 40.5L104.4 40.7L84.7 40.6L84.7 2.6ZM141.7 2.6L136.4 2.6L133.7 2.3L130.6 2.2L127.9 1.6L125.6 1.7L122.3 1L118.5 0L114.8 12.8L114.2 16.5L113.9 19.6L113.2 40.5L122 40.7L141.7 40.6L141.7 2.6ZM113.5 42L120.8 42L124.4 41.6L128.1 41.9L133.8 41L135.1 40.7L139.6 40.7L141.3 49.4L142.1 54.8L142.2 59.9L140.9 60.1L140.8 58.9L141.5 80.9L132.4 81.1L113.5 81M113.5 42L106.1 42L102.5 41.6L98.8 41.9L93.1 41L91.8 40.7L87.3 40.7L85.6 49.4L84.8 54.8L84.7 59.9L86 60.1L86.1 58.9L85.4 80.9L94.5 81.1L113.5 81M142.2 0L148.7 0L148.7 35.8L142.2 35.8L142.2 0ZM142.2 35.8L147.2 35.8L147.2 48.2L144.7 50.7L142.2 48.2L142.2 35.8ZM83.2 47.2L78.2 47.2L78.2 59.6L80.7 62.1L83.2 59.6L83.2 47.2Z"/><path class="fold" d="M39.1 1V48.3M37.7 50.3V97.3M113.5 41.7V80.1"/><path class="grain" d="M19.5 30.6v11.8M18.8 79.7v11.8M98.9 25.2v9.8M127.5 25.2v9.8M99.1 65.7v9.7"/><g class="names"><text x="39.1" y="24.6">Midi front</text><text x="37.7" y="73.8">Midi back</text><text x="98.9" y="20.4">Mini back</text><text x="127.5" y="20.4">Mini back</text><text x="113.5" y="60.9">Mini front</text></g></svg></div>
+        <p class="order-cut">The cutter drafts the pattern and lays it out: <b>4.6 m</b> of wool crepe, <b>£128.80</b>. Every piece is cut twice, because the clothes turn inside out.</p>
+    <!-- order-lay:end -->
+        <div class="order-shop">
+          <!-- order-shop:start -->
+    <div class="order-slip">
+            <p class="slip-q">Contact The Remnant Room on your behalf?</p>
+            <p class="slip-a">&ldquo;Do you have this deadstock cloth: 1.2&nbsp;m wool crepe pearl, 2.3&nbsp;m ink, 1.1&nbsp;m camel?&rdquo;</p>
+            <p class="slip-ok"><b>Allow</b><span>Always allow</span><span>Decline</span></p>
+          </div>
+          <p class="order-note">The assistant asks you first. <a target="_blank" rel="noopener" data-shop-link>The Remnant Room</a> is a second website with an agent of its own.</p>
+          <ul class="order-swatches">
+            <li class="sw-pearl"><i aria-hidden="true"></i><span>Pearl<br><b>9.5&nbsp;m</b></span></li>
+            <li class="sw-ink"><i aria-hidden="true"></i><span>Ink<br><b>18&nbsp;m</b></span></li>
+            <li class="sw-camel"><i aria-hidden="true"></i><span>Camel<br><b>14&nbsp;m</b></span></li>
           </ul>
+          <p class="order-note">The shop has all three in stock. To buy, it opens its own window and you confirm the bag there.</p>
+    <!-- order-shop:end -->
+          <p class="order-say">&ldquo;What can I make from the leftovers?&rdquo;</p>
+          <p class="order-note">The shop finds things to sew from your offcuts, like the neck scarf marked on the pearl cloth.</p>
         </div>
-        <ol class="agent-steps">
-          <li><h3 class="agent-step-h"><span class="frame-n">1</span> You ask in plain words</h3><p>&ldquo;Zip on the long sleeves.&rdquo; Watch them appear on the mannequin.</p></li>
-          <li><h3 class="agent-step-h"><span class="frame-n">2</span> A second agent does the cutting</h3><p>The cutting room calculates the pattern, fabric length and price for your look.</p></li>
-          <li><h3 class="agent-step-h"><span class="frame-n">3</span> It asks another site, with your OK</h3><p>Check the request before the assistant asks <a target="_blank" rel="noopener" data-shop-link>The Remnant Room</a> about stock.</p></li>
-          <li><h3 class="agent-step-h"><span class="frame-n">4</span> Nothing happens behind your back</h3><p>You confirm each change to your shopping bag.</p></li>
-          <li><h3 class="agent-step-h"><span class="frame-n">5</span> Nothing goes to waste</h3><p>&ldquo;What can I make from the leftovers?&rdquo; The shop suggests a project that fits your offcuts.</p></li>
-        </ol>
-        <p class="agent-note">SZUGAR uses the Open Agentic Web specification. Try the sample requests without a key.</p>
-        <div class="agents-actions">
-          <button type="button" class="btn primary agents-ask" data-ux-ask aria-controls="assistant">Ask the assistant</button>
-          <a class="home-link" href="#chat">Full-page chat</a>
-          <a class="home-link" href="ai.html">Your AI setups</a>
-          <a class="home-link" href="agent-manifest.json">Agent manifest</a>
-          <a class="home-link" href="szugar_studio.network.json">Agent network (JSON)</a>
-          <a class="home-link" target="_blank" rel="noopener" data-shop-link>Visit The Remnant Room ↗</a>
+        <div class="order-foot">
+          <p>It all runs in your browser, on the AI model and key you choose. The sample requests need no key.</p>
+          <p class="order-links">
+            <button type="button" class="btn primary agents-ask" data-ux-ask aria-controls="assistant">Ask the assistant</button>
+            <a href="#chat">Full-page chat</a>
+            <a href="ai.html">Your AI setups</a>
+            <a href="agent-manifest.json">Agent manifest</a>
+            <a href="szugar_studio.network.json">Agent network (JSON)</a>
+          </p>
         </div>
       </section>
 
-      <section class="home-pieces wrap" aria-labelledby="pieces-flat-h">
-        <div class="home-head">
-          <h2 id="pieces-flat-h">The 12 pieces</h2>
-          <p>Matte wool crepe. Turn each piece over for a second colour.</p>
+      <section class="spread spread-wall" aria-labelledby="wall-h">
+        <div class="wall-words">
+          <h2 id="wall-h">One wardrobe, many makers.</h2>
         </div>
-        <!-- capsule-pieces:start -->
-    <ul class="flat">
-      <li class="flat-piece" data-uid="n-tee"><img src="media/hero/stills/flat/n-tee-240.webp" srcset="media/hero/stills/flat/n-tee-240.webp 240w, media/hero/stills/flat/n-tee-480.webp 480w" sizes="(min-width: 820px) 200px, 30vw" width="240" height="161" loading="lazy" decoding="async" alt="Crew top, laid flat, Pearl face out"><p class="flat-name">Crew top</p><p class="flat-meta">Crew · cap · Pearl / Ink</p><p class="flat-zip">Sleeves zip on at the cap</p></li>
-      <li class="flat-piece" data-uid="n-waistcoat"><img src="media/hero/stills/flat/n-waistcoat-240.webp" srcset="media/hero/stills/flat/n-waistcoat-240.webp 240w, media/hero/stills/flat/n-waistcoat-480.webp 480w" sizes="(min-width: 820px) 200px, 30vw" width="240" height="161" loading="lazy" decoding="async" alt="Waistcoat, laid flat, Camel face out"><p class="flat-name">Waistcoat</p><p class="flat-meta">V · sleeveless · Camel / Oxblood</p><p class="flat-zip">No sleeve zip: worn as it is</p></li>
-      <li class="flat-piece" data-uid="n-sleeves"><img src="media/hero/stills/flat/n-sleeves-240.webp" srcset="media/hero/stills/flat/n-sleeves-240.webp 240w, media/hero/stills/flat/n-sleeves-480.webp 480w" sizes="(min-width: 820px) 200px, 30vw" width="240" height="161" loading="lazy" decoding="async" alt="Long sleeves, laid flat, Pearl face out"><p class="flat-name">Long sleeves</p><p class="flat-meta">Wrist · straight · Pearl / Ink</p><p class="flat-zip">Zip onto the crew top at the cap</p></li>
-      <li class="flat-piece" data-uid="n-elbow"><img src="media/hero/stills/flat/n-elbow-240.webp" srcset="media/hero/stills/flat/n-elbow-240.webp 240w, media/hero/stills/flat/n-elbow-480.webp 480w" sizes="(min-width: 820px) 200px, 30vw" width="240" height="161" loading="lazy" decoding="async" alt="Elbow sleeves, laid flat, Pearl face out"><p class="flat-name">Elbow sleeves</p><p class="flat-meta">Elbow · straight · Pearl / Ink</p><p class="flat-zip">Zip onto the crew top at the cap</p></li>
-      <li class="flat-piece" data-uid="n-bell"><img src="media/hero/stills/flat/n-bell-240.webp" srcset="media/hero/stills/flat/n-bell-240.webp 240w, media/hero/stills/flat/n-bell-480.webp 480w" sizes="(min-width: 820px) 200px, 30vw" width="240" height="161" loading="lazy" decoding="async" alt="Bell sleeves, laid flat, Pearl face out"><p class="flat-name">Bell sleeves</p><p class="flat-meta">Three-quarter · bell · Pearl / Ink</p><p class="flat-zip">Zip onto the crew top at the cap</p></li>
-      <li class="flat-piece" data-uid="n-mini"><img src="media/hero/stills/flat/n-mini-240.webp" srcset="media/hero/stills/flat/n-mini-240.webp 240w, media/hero/stills/flat/n-mini-480.webp 480w" sizes="(min-width: 820px) 200px, 30vw" width="240" height="161" loading="lazy" decoding="async" alt="Mini, laid flat, Ink face out"><p class="flat-name">Mini</p><p class="flat-meta">Mini · base · Ink / Camel</p><p class="flat-zip">A length zips on 36 cm below the waist</p></li>
-      <li class="flat-piece" data-uid="n-knee"><img src="media/hero/stills/flat/n-knee-240.webp" srcset="media/hero/stills/flat/n-knee-240.webp 240w, media/hero/stills/flat/n-knee-480.webp 480w" sizes="(min-width: 820px) 200px, 30vw" width="240" height="161" loading="lazy" decoding="async" alt="Knee length, laid flat, Ink face out"><p class="flat-name">Knee length</p><p class="flat-meta">Knee · pencil · Ink / Camel</p><p class="flat-zip">Zips onto the mini</p></li>
-      <li class="flat-piece" data-uid="n-midi"><img src="media/hero/stills/flat/n-midi-240.webp" srcset="media/hero/stills/flat/n-midi-240.webp 240w, media/hero/stills/flat/n-midi-480.webp 480w" sizes="(min-width: 820px) 200px, 30vw" width="240" height="161" loading="lazy" decoding="async" alt="Midi length, laid flat, Ink face out"><p class="flat-name">Midi length</p><p class="flat-meta">Midi · A-line · Ink / Camel</p><p class="flat-zip">Zips onto the mini</p></li>
-      <li class="flat-piece" data-uid="n-shorts"><img src="media/hero/stills/flat/n-shorts-240.webp" srcset="media/hero/stills/flat/n-shorts-240.webp 240w, media/hero/stills/flat/n-shorts-480.webp 480w" sizes="(min-width: 820px) 200px, 30vw" width="240" height="161" loading="lazy" decoding="async" alt="Shorts, laid flat, Ink face out"><p class="flat-name">Shorts</p><p class="flat-meta">Shorts · base · Ink / Camel</p><p class="flat-zip">Legs zip on 6 cm below the crotch</p></li>
-      <li class="flat-piece" data-uid="n-bermuda"><img src="media/hero/stills/flat/n-bermuda-240.webp" srcset="media/hero/stills/flat/n-bermuda-240.webp 240w, media/hero/stills/flat/n-bermuda-480.webp 480w" sizes="(min-width: 820px) 200px, 30vw" width="240" height="161" loading="lazy" decoding="async" alt="Knee legs, laid flat, Ink face out"><p class="flat-name">Knee legs</p><p class="flat-meta">Knee · straight · Ink / Camel</p><p class="flat-zip">Zip onto the shorts</p></li>
-      <li class="flat-piece" data-uid="n-trouser"><img src="media/hero/stills/flat/n-trouser-240.webp" srcset="media/hero/stills/flat/n-trouser-240.webp 240w, media/hero/stills/flat/n-trouser-480.webp 480w" sizes="(min-width: 820px) 200px, 30vw" width="240" height="161" loading="lazy" decoding="async" alt="Slim ankle legs, laid flat, Ink face out"><p class="flat-name">Slim ankle legs</p><p class="flat-meta">Ankle · slim · Ink / Camel</p><p class="flat-zip">Zip onto the shorts</p></li>
-      <li class="flat-piece" data-uid="n-wide"><img src="media/hero/stills/flat/n-wide-240.webp" srcset="media/hero/stills/flat/n-wide-240.webp 240w, media/hero/stills/flat/n-wide-480.webp 480w" sizes="(min-width: 820px) 200px, 30vw" width="240" height="161" loading="lazy" decoding="async" alt="Wide legs, laid flat, Ink face out"><p class="flat-name">Wide legs</p><p class="flat-meta">Ankle · wide · Ink / Camel</p><p class="flat-zip">Zip onto the shorts</p></li>
-    </ul>
-    <!-- capsule-pieces:end -->
+        <!-- wall:start -->
+    <p class="wall-line">59 designs by 31 makers in the marketplace, all cut to one fit. Put one maker&rsquo;s sleeves on another maker&rsquo;s top.</p>
+        <ul class="wall-shots">
+          <li><a href="#market" data-design="opera"><span class="shot" style="--n:3;--x:2;--y:0"><img src="media/collective/editions-fitted.webp" width="1080" height="1080" loading="lazy" decoding="async" alt="Opera maxi, Mira Varga"></span><span class="shot-name" aria-hidden="true">Opera maxi</span></a></li>
+          <li><a href="#market" data-design="match"><span class="shot" style="--n:3;--x:0;--y:2"><img src="media/collective/transit-fitted.webp" width="1080" height="1080" loading="lazy" decoding="async" alt="Match point skirt, Gridline"></span><span class="shot-name" aria-hidden="true">Match point skirt</span></a></li>
+          <li><a href="#market" data-design="locket"><span class="shot" style="--n:3;--x:0;--y:2"><img src="media/collective/salon-fitted.webp" width="1080" height="1080" loading="lazy" decoding="async" alt="Locket bodice, Zita Balogh"></span><span class="shot-name" aria-hidden="true">Locket bodice</span></a></li>
+          <li><a href="#market" data-design="citron"><span class="shot" style="--n:4;--x:2;--y:2"><img src="media/collective/daylight-fitted.webp" width="1440" height="1440" loading="lazy" decoding="async" alt="Citron sleeves, Lola Petit"></span><span class="shot-name" aria-hidden="true">Citron sleeves</span></a></li>
+          <li><a href="#market" data-design="flarepath"><span class="shot" style="--n:3;--x:2;--y:1"><img src="media/collective/transit-fitted.webp" width="1080" height="1080" loading="lazy" decoding="async" alt="Flarepath sleeves, Nox Vale"></span><span class="shot-name" aria-hidden="true">Flarepath sleeves</span></a></li>
+          <li><a href="#market" data-design="curtain"><span class="shot" style="--n:3;--x:2;--y:2"><img src="media/collective/salon-fitted.webp" width="1080" height="1080" loading="lazy" decoding="async" alt="Curtain call skirt, Remi Song"></span><span class="shot-name" aria-hidden="true">Curtain call skirt</span></a></li>
+          <li><a href="#market" data-design="icebreak"><span class="shot" style="--n:4;--x:1;--y:2"><img src="media/collective/daylight-fitted.webp" width="1440" height="1440" loading="lazy" decoding="async" alt="Icebreak top, Ari Lim"></span><span class="shot-name" aria-hidden="true">Icebreak top</span></a></li>
+          <li><a href="#market" data-design="halo"><span class="shot" style="--n:3;--x:2;--y:1"><img src="media/collective/editions-fitted.webp" width="1080" height="1080" loading="lazy" decoding="async" alt="Halo wide legs, Plain Meridian"></span><span class="shot-name" aria-hidden="true">Halo wide legs</span></a></li>
+          <li><a href="#market" data-design="noir"><span class="shot" style="--n:3;--x:0;--y:1"><img src="media/collective/editions-fitted.webp" width="1080" height="1080" loading="lazy" decoding="async" alt="Noir square neck, SZUGAR"></span><span class="shot-name" aria-hidden="true">Noir square neck</span></a></li>
+          <li><a href="#market" data-design="vesper"><span class="shot" style="--n:3;--x:0;--y:0"><img src="media/collective/editions-fitted.webp" width="1080" height="1080" loading="lazy" decoding="async" alt="Vesper sleeves, Nocturne Lane"></span><span class="shot-name" aria-hidden="true">Vesper sleeves</span></a></li>
+          <li><a href="#market" data-design="amarena"><span class="shot" style="--n:4;--x:2;--y:0"><img src="media/collective/archive-fitted.webp" width="1440" height="1440" loading="lazy" decoding="async" alt="Amarena circle skirt, Rivela"></span><span class="shot-name" aria-hidden="true">Amarena circle skirt</span></a></li>
+          <li><a href="#market" data-design="jukebox"><span class="shot" style="--n:3;--x:2;--y:2"><img src="media/collective/transit-fitted.webp" width="1080" height="1080" loading="lazy" decoding="async" alt="Jukebox flares, June Ferri"></span><span class="shot-name" aria-hidden="true">Jukebox flares</span></a></li>
+          <li><a href="#market" data-design="beacon"><span class="shot" style="--n:3;--x:1;--y:2"><img src="media/collective/transit-fitted.webp" width="1080" height="1080" loading="lazy" decoding="async" alt="Beacon funnel top, Ivo Reed"></span><span class="shot-name" aria-hidden="true">Beacon funnel top</span></a></li>
+          <li><a href="#market" data-design="buoy"><span class="shot" style="--n:4;--x:2;--y:0"><img src="media/collective/daylight-fitted.webp" width="1440" height="1440" loading="lazy" decoding="async" alt="Buoy sleeves, Rivela"></span><span class="shot-name" aria-hidden="true">Buoy sleeves</span></a></li>
+          <li><a href="#market" data-design="hibiscus"><span class="shot" style="--n:4;--x:3;--y:2"><img src="media/collective/daylight-fitted.webp" width="1440" height="1440" loading="lazy" decoding="async" alt="Hibiscus blouse, Rivela"></span><span class="shot-name" aria-hidden="true">Hibiscus blouse</span></a></li>
+          <li><a href="#market" data-design="sirocco"><span class="shot" style="--n:3;--x:2;--y:1"><img src="media/collective/salon-fitted.webp" width="1080" height="1080" loading="lazy" decoding="async" alt="Sirocco skirt, Amira Voss"></span><span class="shot-name" aria-hidden="true">Sirocco skirt</span></a></li>
+          <li><a href="#market" data-design="yard"><span class="shot" style="--n:3;--x:2;--y:0"><img src="media/collective/transit-fitted.webp" width="1080" height="1080" loading="lazy" decoding="async" alt="Yard cargos, Switchyard"></span><span class="shot-name" aria-hidden="true">Yard cargos</span></a></li>
+          <li><a href="#market" data-design="cherry"><span class="shot" style="--n:4;--x:2;--y:3"><img src="media/collective/daylight-fitted.webp" width="1440" height="1440" loading="lazy" decoding="async" alt="Maraschino puffs, Nox Vale"></span><span class="shot-name" aria-hidden="true">Maraschino puffs</span></a></li>
+          <li><a href="#market" data-design="margin"><span class="shot" style="--n:4;--x:1;--y:1"><img src="media/collective/daylight-fitted.webp" width="1440" height="1440" loading="lazy" decoding="async" alt="Margin waistcoat, Lin Tóth"></span><span class="shot-name" aria-hidden="true">Margin waistcoat</span></a></li>
+          <li><a href="#market" data-design="sunspoke"><span class="shot" style="--n:4;--x:2;--y:2"><img src="media/collective/archive-fitted.webp" width="1440" height="1440" loading="lazy" decoding="async" alt="Sunspoke skirt, Paprika Club"></span><span class="shot-name" aria-hidden="true">Sunspoke skirt</span></a></li>
+          <li><a href="#market" data-design="gilt"><span class="shot" style="--n:4;--x:0;--y:1"><img src="media/collective/archive-fitted.webp" width="1440" height="1440" loading="lazy" decoding="async" alt="Gilt court sleeves, Atelier Rook"></span><span class="shot-name" aria-hidden="true">Gilt court sleeves</span></a></li>
+          <li><a href="#market" data-design="tram"><span class="shot" style="--n:4;--x:3;--y:1"><img src="media/collective/daylight-fitted.webp" width="1440" height="1440" loading="lazy" decoding="async" alt="Tramline trousers, Bureau 04"></span><span class="shot-name" aria-hidden="true">Tramline trousers</span></a></li>
+          <li><a href="#market" data-design="pas-de-deux"><span class="shot" style="--n:4;--x:1;--y:3"><img src="media/collective/archive-fitted.webp" width="1440" height="1440" loading="lazy" decoding="async" alt="Pas de deux bodice, Orlaine"></span><span class="shot-name" aria-hidden="true">Pas de deux bodice</span></a></li>
+          <li><a href="#market" data-design="riot"><span class="shot" style="--n:4;--x:3;--y:3"><img src="media/collective/archive-fitted.webp" width="1440" height="1440" loading="lazy" decoding="async" alt="Riot mini, Bea Flint"></span><span class="shot-name" aria-hidden="true">Riot mini</span></a></li>
+        </ul>
+    <!-- wall:end -->
+        <p class="wall-go"><a class="btn primary home-all" href="#market">Browse the marketplace</a></p>
+        <div class="wall-basics">
+          <h3><a href="#basics">Start with the basics <svg class="arr" viewBox="0 0 40 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M0 12h38m-11-11 11 11-11 11"/></svg></a></h3>
+          <!-- basics:start -->
+    <ul class="basics">
+          <li><img src="media/hero/stills/flat/n-tee-240.webp" width="240" height="161" loading="lazy" decoding="async" alt=""><span>Crew top</span></li>
+          <li><img src="media/hero/stills/flat/n-waistcoat-240.webp" width="240" height="161" loading="lazy" decoding="async" alt=""><span>Waistcoat</span></li>
+          <li><img src="media/hero/stills/flat/n-sleeves-240.webp" width="240" height="161" loading="lazy" decoding="async" alt=""><span>Long sleeves</span></li>
+          <li><img src="media/hero/stills/flat/n-elbow-240.webp" width="240" height="161" loading="lazy" decoding="async" alt=""><span>Elbow sleeves</span></li>
+          <li><img src="media/hero/stills/flat/n-bell-240.webp" width="240" height="161" loading="lazy" decoding="async" alt=""><span>Bell sleeves</span></li>
+          <li><img src="media/hero/stills/flat/n-mini-240.webp" width="240" height="161" loading="lazy" decoding="async" alt=""><span>Mini</span></li>
+          <li><img src="media/hero/stills/flat/n-knee-240.webp" width="240" height="161" loading="lazy" decoding="async" alt=""><span>Knee length</span></li>
+          <li><img src="media/hero/stills/flat/n-midi-240.webp" width="240" height="161" loading="lazy" decoding="async" alt=""><span>Midi length</span></li>
+          <li><img src="media/hero/stills/flat/n-shorts-240.webp" width="240" height="161" loading="lazy" decoding="async" alt=""><span>Shorts</span></li>
+          <li><img src="media/hero/stills/flat/n-bermuda-240.webp" width="240" height="161" loading="lazy" decoding="async" alt=""><span>Knee legs</span></li>
+          <li><img src="media/hero/stills/flat/n-trouser-240.webp" width="240" height="161" loading="lazy" decoding="async" alt=""><span>Slim ankle legs</span></li>
+          <li><img src="media/hero/stills/flat/n-wide-240.webp" width="240" height="161" loading="lazy" decoding="async" alt=""><span>Wide legs</span></li>
+        </ul>
+    <!-- basics:end -->
+        </div>
       </section>
 
-      <section class="home-how wrap" aria-labelledby="home-how-h">
-        <div class="home-how-head">
+      <section class="spread spread-how" aria-labelledby="home-how-h">
+        <div class="how-head">
           <h2 id="home-how-h">How it works</h2>
-          <a class="home-link" href="#how">All five steps</a>
+          <p class="spread-go"><a href="#how">All five steps <svg class="arr" viewBox="0 0 40 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M0 12h38m-11-11 11 11-11 11"/></svg></a></p>
         </div>
-        <ol class="frames">
-          <li class="frame"><figure><picture><source type="image/avif" srcset="media/hero/stills/how-zip-on-400.avif 400w, media/hero/stills/how-zip-on-780.avif 780w" sizes="(min-width: 820px) 18vw, 44vw"><img src="media/hero/stills/how-zip-on-400.webp" srcset="media/hero/stills/how-zip-on-400.webp 400w, media/hero/stills/how-zip-on-780.webp 780w" sizes="(min-width: 820px) 18vw, 44vw" width="400" height="500" loading="lazy" decoding="async" alt="Close up: a Pearl sleeve sliding up to the crew top cap, its tonal zip lit."></picture><figcaption><h3 class="frame-h"><span class="frame-n">1</span> Zip on</h3><p>Start with the sleeveless bodice. Add mini, elbow, bell or long sleeves, one pair at a time.</p></figcaption></figure></li>
-          <li class="frame"><figure><picture><source type="image/avif" srcset="media/hero/stills/how-snap-400.avif 400w, media/hero/stills/how-snap-780.avif 780w" sizes="(min-width: 820px) 18vw, 44vw"><img src="media/hero/stills/how-snap-400.webp" srcset="media/hero/stills/how-snap-400.webp 400w, media/hero/stills/how-snap-780.webp 780w" sizes="(min-width: 820px) 18vw, 44vw" width="400" height="500" loading="lazy" decoding="async" alt="Left, the Pearl crew top over the Ink mini: separates. Right, the same top turned to Ink: one colour, a mini dress."></picture><figcaption><h3 class="frame-h"><span class="frame-n">2</span> Snap together</h3><p>The top laps over the mini and snaps at the waist. When every piece shows the same colour, it is a dress.</p></figcaption></figure></li>
-          <li class="frame"><figure><picture><source type="image/avif" srcset="media/hero/stills/how-new-shape-400.avif 400w, media/hero/stills/how-new-shape-780.avif 780w" sizes="(min-width: 820px) 18vw, 44vw"><img src="media/hero/stills/how-new-shape-400.webp" srcset="media/hero/stills/how-new-shape-400.webp 400w, media/hero/stills/how-new-shape-780.webp 780w" sizes="(min-width: 820px) 18vw, 44vw" width="400" height="500" loading="lazy" decoding="async" alt="The slim ankle legs are off; the wide legs slide up to zip onto the same Ink shorts."></picture><figcaption><h3 class="frame-h"><span class="frame-n">3</span> New shape</h3><p>Take off a length, zip on a new shape: the slim legs come off, the wide legs zip onto the same shorts.</p></figcaption></figure></li>
-          <li class="frame"><figure><picture><source type="image/avif" srcset="media/hero/stills/how-reverse-400.avif 400w, media/hero/stills/how-reverse-780.avif 780w" sizes="(min-width: 820px) 18vw, 44vw"><img src="media/hero/stills/how-reverse-400.webp" srcset="media/hero/stills/how-reverse-400.webp 400w, media/hero/stills/how-reverse-780.webp 780w" sizes="(min-width: 820px) 18vw, 44vw" width="400" height="500" loading="lazy" decoding="async" alt="The same waistcoat on its Camel face, then turned inside out to its Oxblood face, over the Ink pencil skirt."></picture><figcaption><h3 class="frame-h"><span class="frame-n">4</span> Turn it inside out</h3><p>Every piece has a second colour. The waistcoat turns from Camel to Oxblood.</p></figcaption></figure></li>
-          <li class="frame"><figure><div class="frame-pair"><picture><source type="image/avif" srcset="media/hero/stills/how-tabs-400.avif 400w, media/hero/stills/how-tabs-780.avif 780w" sizes="(min-width: 820px) 18vw, 44vw"><img src="media/hero/stills/how-tabs-400.webp" srcset="media/hero/stills/how-tabs-400.webp 400w, media/hero/stills/how-tabs-780.webp 780w" sizes="(min-width: 820px) 18vw, 44vw" width="400" height="500" loading="lazy" decoding="async" alt="Close up of the waist tab at the side of the Camel mini: a tonal tab with two self-covered buttons, below the crew top."></picture><picture><source type="image/avif" srcset="media/hero/stills/how-lacing-400.avif 400w, media/hero/stills/how-lacing-780.avif 780w" sizes="(min-width: 820px) 18vw, 44vw"><img src="media/hero/stills/how-lacing-400.webp" srcset="media/hero/stills/how-lacing-400.webp 400w, media/hero/stills/how-lacing-780.webp 780w" sizes="(min-width: 820px) 18vw, 44vw" width="400" height="500" loading="lazy" decoding="async" alt="Close up of the side lacing on the Pearl crew top, let out: tonal cord through tonal eyelets."></picture></div><figcaption><h3 class="frame-h"><span class="frame-n">5</span> Grows with you</h3><p>Each side takes in or lets out 5 cm: waist tabs on the mini and the shorts, side lacing on the tops.</p></figcaption></figure></li>
+        <ol class="how-strip">
+          <li><picture><source type="image/avif" srcset="media/hero/stills/how-zip-on-400.avif 400w, media/hero/stills/how-zip-on-780.avif 780w" sizes="(min-width: 1000px) 22vw, 100vw"><img src="media/hero/stills/how-zip-on-400.webp" srcset="media/hero/stills/how-zip-on-400.webp 400w, media/hero/stills/how-zip-on-780.webp 780w" sizes="(min-width: 1000px) 22vw, 100vw" width="400" height="500" loading="lazy" decoding="async" alt="Close up: a Pearl sleeve sliding up to the crew top cap, its tonal zip lit."></picture><h3>Zip on</h3><p>Sleeves zip on at the armhole, one pair at a time.</p></li>
+          <li class="wide"><picture><source type="image/avif" srcset="media/hero/stills/how-snap-400.avif 400w, media/hero/stills/how-snap-780.avif 780w" sizes="(min-width: 1000px) 30vw, 100vw"><img src="media/hero/stills/how-snap-400.webp" srcset="media/hero/stills/how-snap-400.webp 400w, media/hero/stills/how-snap-780.webp 780w" sizes="(min-width: 1000px) 30vw, 100vw" width="400" height="500" loading="lazy" decoding="async" alt="Left, the Pearl crew top over the Ink mini: separates. Right, the same top turned to Ink: one colour, a mini dress."></picture><h3>Snap together</h3><p>The top laps over the skirt and snaps at the waist. In one colour, it is a dress.</p></li>
+          <li><picture><source type="image/avif" srcset="media/hero/stills/how-new-shape-400.avif 400w, media/hero/stills/how-new-shape-780.avif 780w" sizes="(min-width: 1000px) 22vw, 100vw"><img src="media/hero/stills/how-new-shape-400.webp" srcset="media/hero/stills/how-new-shape-400.webp 400w, media/hero/stills/how-new-shape-780.webp 780w" sizes="(min-width: 1000px) 22vw, 100vw" width="400" height="500" loading="lazy" decoding="async" alt="The slim ankle legs are off; the wide legs slide up to zip onto the same Ink shorts."></picture><h3>New shape</h3><p>The slim legs come off the shorts and the wide legs zip on.</p></li>
+          <li class="wide"><picture><source type="image/avif" srcset="media/hero/stills/how-reverse-400.avif 400w, media/hero/stills/how-reverse-780.avif 780w" sizes="(min-width: 1000px) 30vw, 100vw"><img src="media/hero/stills/how-reverse-400.webp" srcset="media/hero/stills/how-reverse-400.webp 400w, media/hero/stills/how-reverse-780.webp 780w" sizes="(min-width: 1000px) 30vw, 100vw" width="400" height="500" loading="lazy" decoding="async" alt="The same waistcoat on its Camel face, then turned inside out to its Oxblood face, over the Ink pencil skirt."></picture><h3>Turn it inside out</h3><p>Every piece has a second colour.</p></li>
+          <li class="pair"><div><picture><source type="image/avif" srcset="media/hero/stills/how-tabs-400.avif 400w, media/hero/stills/how-tabs-780.avif 780w" sizes="(min-width: 1000px) 22vw, 100vw"><img src="media/hero/stills/how-tabs-400.webp" srcset="media/hero/stills/how-tabs-400.webp 400w, media/hero/stills/how-tabs-780.webp 780w" sizes="(min-width: 1000px) 22vw, 100vw" width="400" height="500" loading="lazy" decoding="async" alt="Close up of the waist tab at the side of the Camel mini: a tonal tab with two self-covered buttons, below the crew top."></picture><picture><source type="image/avif" srcset="media/hero/stills/how-lacing-400.avif 400w, media/hero/stills/how-lacing-780.avif 780w" sizes="(min-width: 1000px) 22vw, 100vw"><img src="media/hero/stills/how-lacing-400.webp" srcset="media/hero/stills/how-lacing-400.webp 400w, media/hero/stills/how-lacing-780.webp 780w" sizes="(min-width: 1000px) 22vw, 100vw" width="400" height="500" loading="lazy" decoding="async" alt="Close up of the side lacing on the Pearl crew top, let out: tonal cord through tonal eyelets."></picture></div><h3>Grows with you</h3><p>Waist tabs and side lacing take in or let out 5 cm.</p></li>
         </ol>
       </section>
 
@@ -779,6 +829,26 @@
           <li class="frame"><figure><div class="frame-pair"><picture><source type="image/avif" srcset="media/hero/stills/how-tabs-400.avif 400w, media/hero/stills/how-tabs-780.avif 780w, media/hero/stills/how-tabs-1200.avif 1200w" sizes="(min-width: 820px) 30vw, 100vw"><img src="media/hero/stills/how-tabs-400.webp" srcset="media/hero/stills/how-tabs-400.webp 400w, media/hero/stills/how-tabs-780.webp 780w, media/hero/stills/how-tabs-1200.webp 1200w" sizes="(min-width: 820px) 30vw, 100vw" width="400" height="500" loading="lazy" decoding="async" alt="Close up of the waist tab at the side of the Camel mini: a tonal tab with two self-covered buttons, below the crew top."></picture><picture><source type="image/avif" srcset="media/hero/stills/how-lacing-400.avif 400w, media/hero/stills/how-lacing-780.avif 780w, media/hero/stills/how-lacing-1200.avif 1200w" sizes="(min-width: 820px) 30vw, 100vw"><img src="media/hero/stills/how-lacing-400.webp" srcset="media/hero/stills/how-lacing-400.webp 400w, media/hero/stills/how-lacing-780.webp 780w, media/hero/stills/how-lacing-1200.webp 1200w" sizes="(min-width: 820px) 30vw, 100vw" width="400" height="500" loading="lazy" decoding="async" alt="Close up of the side lacing on the Pearl crew top, let out: tonal cord through tonal eyelets."></picture></div><figcaption><h2 class="frame-h"><span class="frame-n">5</span> Grows with you</h2><p>Each side takes in or lets out 5 cm: waist tabs on the mini and the shorts, side lacing on the tops.</p></figcaption></figure></li>
         </ol>
         <p class="how-go"><a class="btn primary" href="?sample=capsule#create">Try the sample</a></p>
+      </section>
+      <section class="how-pieces wrap" id="basics" aria-labelledby="pieces-flat-h">
+        <h2 id="pieces-flat-h">The basics</h2>
+        <p class="how-lede">Twelve pieces in matte wool crepe, each with a second colour on the other side. Between them they make 47 garments, and pieces from other makers join on in the same places.</p>
+        <!-- capsule-pieces:start -->
+    <ul class="flat">
+      <li class="flat-piece" data-uid="n-tee"><img src="media/hero/stills/flat/n-tee-240.webp" srcset="media/hero/stills/flat/n-tee-240.webp 240w, media/hero/stills/flat/n-tee-480.webp 480w" sizes="(min-width: 820px) 200px, 30vw" width="240" height="161" loading="lazy" decoding="async" alt="Crew top, laid flat, Pearl face out"><p class="flat-name">Crew top</p><p class="flat-meta">Crew · cap · Pearl / Ink</p><p class="flat-zip">Sleeves zip on at the cap</p></li>
+      <li class="flat-piece" data-uid="n-waistcoat"><img src="media/hero/stills/flat/n-waistcoat-240.webp" srcset="media/hero/stills/flat/n-waistcoat-240.webp 240w, media/hero/stills/flat/n-waistcoat-480.webp 480w" sizes="(min-width: 820px) 200px, 30vw" width="240" height="161" loading="lazy" decoding="async" alt="Waistcoat, laid flat, Camel face out"><p class="flat-name">Waistcoat</p><p class="flat-meta">V · sleeveless · Camel / Oxblood</p><p class="flat-zip">No sleeve zip: worn as it is</p></li>
+      <li class="flat-piece" data-uid="n-sleeves"><img src="media/hero/stills/flat/n-sleeves-240.webp" srcset="media/hero/stills/flat/n-sleeves-240.webp 240w, media/hero/stills/flat/n-sleeves-480.webp 480w" sizes="(min-width: 820px) 200px, 30vw" width="240" height="161" loading="lazy" decoding="async" alt="Long sleeves, laid flat, Pearl face out"><p class="flat-name">Long sleeves</p><p class="flat-meta">Wrist · straight · Pearl / Ink</p><p class="flat-zip">Zip onto the crew top at the cap</p></li>
+      <li class="flat-piece" data-uid="n-elbow"><img src="media/hero/stills/flat/n-elbow-240.webp" srcset="media/hero/stills/flat/n-elbow-240.webp 240w, media/hero/stills/flat/n-elbow-480.webp 480w" sizes="(min-width: 820px) 200px, 30vw" width="240" height="161" loading="lazy" decoding="async" alt="Elbow sleeves, laid flat, Pearl face out"><p class="flat-name">Elbow sleeves</p><p class="flat-meta">Elbow · straight · Pearl / Ink</p><p class="flat-zip">Zip onto the crew top at the cap</p></li>
+      <li class="flat-piece" data-uid="n-bell"><img src="media/hero/stills/flat/n-bell-240.webp" srcset="media/hero/stills/flat/n-bell-240.webp 240w, media/hero/stills/flat/n-bell-480.webp 480w" sizes="(min-width: 820px) 200px, 30vw" width="240" height="161" loading="lazy" decoding="async" alt="Bell sleeves, laid flat, Pearl face out"><p class="flat-name">Bell sleeves</p><p class="flat-meta">Three-quarter · bell · Pearl / Ink</p><p class="flat-zip">Zip onto the crew top at the cap</p></li>
+      <li class="flat-piece" data-uid="n-mini"><img src="media/hero/stills/flat/n-mini-240.webp" srcset="media/hero/stills/flat/n-mini-240.webp 240w, media/hero/stills/flat/n-mini-480.webp 480w" sizes="(min-width: 820px) 200px, 30vw" width="240" height="161" loading="lazy" decoding="async" alt="Mini, laid flat, Ink face out"><p class="flat-name">Mini</p><p class="flat-meta">Mini · base · Ink / Camel</p><p class="flat-zip">A length zips on 36 cm below the waist</p></li>
+      <li class="flat-piece" data-uid="n-knee"><img src="media/hero/stills/flat/n-knee-240.webp" srcset="media/hero/stills/flat/n-knee-240.webp 240w, media/hero/stills/flat/n-knee-480.webp 480w" sizes="(min-width: 820px) 200px, 30vw" width="240" height="161" loading="lazy" decoding="async" alt="Knee length, laid flat, Ink face out"><p class="flat-name">Knee length</p><p class="flat-meta">Knee · pencil · Ink / Camel</p><p class="flat-zip">Zips onto the mini</p></li>
+      <li class="flat-piece" data-uid="n-midi"><img src="media/hero/stills/flat/n-midi-240.webp" srcset="media/hero/stills/flat/n-midi-240.webp 240w, media/hero/stills/flat/n-midi-480.webp 480w" sizes="(min-width: 820px) 200px, 30vw" width="240" height="161" loading="lazy" decoding="async" alt="Midi length, laid flat, Ink face out"><p class="flat-name">Midi length</p><p class="flat-meta">Midi · A-line · Ink / Camel</p><p class="flat-zip">Zips onto the mini</p></li>
+      <li class="flat-piece" data-uid="n-shorts"><img src="media/hero/stills/flat/n-shorts-240.webp" srcset="media/hero/stills/flat/n-shorts-240.webp 240w, media/hero/stills/flat/n-shorts-480.webp 480w" sizes="(min-width: 820px) 200px, 30vw" width="240" height="161" loading="lazy" decoding="async" alt="Shorts, laid flat, Ink face out"><p class="flat-name">Shorts</p><p class="flat-meta">Shorts · base · Ink / Camel</p><p class="flat-zip">Legs zip on 6 cm below the crotch</p></li>
+      <li class="flat-piece" data-uid="n-bermuda"><img src="media/hero/stills/flat/n-bermuda-240.webp" srcset="media/hero/stills/flat/n-bermuda-240.webp 240w, media/hero/stills/flat/n-bermuda-480.webp 480w" sizes="(min-width: 820px) 200px, 30vw" width="240" height="161" loading="lazy" decoding="async" alt="Knee legs, laid flat, Ink face out"><p class="flat-name">Knee legs</p><p class="flat-meta">Knee · straight · Ink / Camel</p><p class="flat-zip">Zip onto the shorts</p></li>
+      <li class="flat-piece" data-uid="n-trouser"><img src="media/hero/stills/flat/n-trouser-240.webp" srcset="media/hero/stills/flat/n-trouser-240.webp 240w, media/hero/stills/flat/n-trouser-480.webp 480w" sizes="(min-width: 820px) 200px, 30vw" width="240" height="161" loading="lazy" decoding="async" alt="Slim ankle legs, laid flat, Ink face out"><p class="flat-name">Slim ankle legs</p><p class="flat-meta">Ankle · slim · Ink / Camel</p><p class="flat-zip">Zip onto the shorts</p></li>
+      <li class="flat-piece" data-uid="n-wide"><img src="media/hero/stills/flat/n-wide-240.webp" srcset="media/hero/stills/flat/n-wide-240.webp 240w, media/hero/stills/flat/n-wide-480.webp 480w" sizes="(min-width: 820px) 200px, 30vw" width="240" height="161" loading="lazy" decoding="async" alt="Wide legs, laid flat, Ink face out"><p class="flat-name">Wide legs</p><p class="flat-meta">Ankle · wide · Ink / Camel</p><p class="flat-zip">Zip onto the shorts</p></li>
+    </ul>
+    <!-- capsule-pieces:end -->
       </section>
     </div>
 
