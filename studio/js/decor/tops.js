@@ -59,7 +59,7 @@ export const tops = {
     build(k) {
       for (const a of ["armRight", "armLeft"]) cap(k, a, { len: 7, puff: 0.6 });
       const S = skin(k);
-      for (const s of [1, -1]) k.cord(S.line([[0.34 * s, 101], [0.34 * s, 144], [0.55 * s, 146.6], [1.3 * s, 149]]), 0.13, GOLD);
+      for (const s of [1, -1]) k.cord(S.line([[0.34 * s, k.bottom + 0.15], [0.34 * s, 144], [0.55 * s, 146.6], [1.3 * s, 149]]), 0.13, GOLD);
       const top = collarTop(k); if (top.length) k.cord(top, 0.14, GOLD, { closed: true, lift: 0 });
       for (let i = 0; i < 8; i++) {
         const y = 135.8 - i * 4.55, w = [7.4, 8.2, 8.5, 8, 6.8, 5.7, 5.3, 5.8][i];
@@ -148,7 +148,7 @@ function gilt(g, x, y, r, turn = 0) { for (let i = 0; i < 6; i++) draw.sewn(g, d
 /** The sweetheart line: its height at x. */
 function heart(x) { const X = abs(x); return 128.8 + 6.7 * sin((min(1, X / 6) * PI) / 2) ** 0.85 - 0.03 * max(0, X - 6) ** 2; }
 /** The opening of the locket: half its width at height y; above it, the line of the neck. */
-function diamond(y) { if (y > 137.4) return over(y, [[137.4, 0], [137.6, 1.8], [138.2, 3.4], [139.1, 5], [140.4, 6.4], [142, 7.4], [143.7, 8.1], [145.3, 8.4]]); return y > 132.8 ? 3.9 * clamp((136.7 - y) / 3.9) : 3.9 * clamp((y - 127.7) / 5.1); }
+function diamond(y) { if (y > 137.4) return over(y, [[137.4, 0], [137.6, 1.8], [138.2, 3.4], [139.1, 5], [140.4, 6.4], [142, 7.4], [143.7, 8.1], [145.3, 8.4]]); return y > 132.6 ? 4.1 * clamp((137.3 - y) / 4.7) : 4.1 * clamp((y - 127.2) / 5.4); }
 /** The depth of velvet: darker where one looks into the pile, with soft pressed marks. */
 function pile(g) {
   const r = dice(5), glow = (x, y, R, a, tall = 1) => { g.save(); g.translate(x, y); g.scale(1, tall); const f = g.createRadialGradient(0, 0, 0, 0, 0, R); f.addColorStop(0, `rgba(0,0,0,${a})`); f.addColorStop(0.5, `rgba(0,0,0,${a * 0.6})`); f.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = f; g.beginPath(); g.arc(0, 0, R, 0, 7); g.fill(); g.restore(); };
@@ -303,7 +303,7 @@ function cap(k, name, { len = 8, from = 0.3, gap = 0.55, puff = 1, flute = false
   for (let i = 0; i < rows; i++) {
     const v = i / (rows - 1), v2 = v * v, v3 = v2 * v, h = [2 * v3 - 3 * v2 + 1, v3 - 2 * v2 + v, -2 * v3 + 3 * v2, v3 - v2];
     net.push(ends.map(({ q, w, d0, E, th }, j) => {
-      const u = j / (n - 1), m = hypot(...sub(E, q.p)), start = add(add(q.p, d0, -tuck), q.n, 0.3), t0 = add(d0.map((x) => x * m * (1 + 0.5 * flat)), [0, 1, 0], puff * 2.2 * w), t1 = unit(add(dn, d0, flat)).map((x) => x * m * 0.9);
+      const u = j / (n - 1), m = hypot(...sub(E, q.p)), lw = min(1, 1.7 * w), start = add(add(q.p, d0, -tuck * lw), q.n, 0.02 + 0.26 * lw), t0 = add(d0.map((x) => x * m * (1 + 0.5 * flat)), [0, 1, 0], puff * 2.2 * w), t1 = unit(add(dn, d0, flat)).map((x) => x * m * 0.9);
       let p = [0, 1, 2].map((a) => h[0] * start[a] + h[1] * t0[a] + h[2] * E[a] + h[3] * t1[a]); const A = arm(p), si = sin(th), co = cos(th), low = wide(A.t, A.up / (A.R || 1), A.f / (A.R || 1)) + gap * min(1, 0.3 + 3 * v);
       if (i && A.R < low) p = add(p, unit(add(A.r, unit(add(out.map((x) => x * si), fwd, co)), max(0, 2.4 - A.R))), (low - A.R) * min(1, 1.6 * w));
       if (amp) { const dir = unit(add(out.map((x) => x * max(0.2, si)), fwd, co)); p = add(p, dir, amp * w * (flute ? v ** 0.8 : sin(PI * min(1, v * 1.6 + 0.12)) ** 0.7) * (0.6 + 0.4 * sin(5 * u + 1)) * cos(folds * 2 * PI * (u + 0.03 * sin(9 * u)) + s)); }
@@ -312,7 +312,7 @@ function cap(k, name, { len = 8, from = 0.3, gap = 0.55, puff = 1, flute = false
   }
   const dirs = dirs0(ends, out, fwd), L0 = 28, foot = net[rows - 1], turn = [0.1, 0.24, 0.3].map((r, i) => foot.map((p, j) => add(add(p, dirs[j], -r), dn, [0.08, 0.02, -hem][i] * ends[j].w)));
   if (mat.lace) { const foot = net[rows - 1], L = foot.reduce((t, p, i) => t + (i ? hypot(...sub(p, foot[i - 1])) : 0), 0), r = max(1, round((L * 0.85) / 12)); k.net(net, mat, { out: net.map(() => dirs0(ends, out, fwd)), uv: (i, j) => [(j / (n - 1)) * r, 1 - (i / (rows - 1)) * 0.995] }); return null; }
-  const head = net[0].map((p, j) => add(add(p, ends[j].d0, -0.1), ends[j].q.n, -0.32)), grid = [head, ...net, ...turn], g = gather && mat === "cloth" ? (i, j) => { const v = max(0, i - 1) / (rows - 1); return [(j / (n - 1)) * L0 * 1.3, v * len, gather * max(0, 1 - v) ** 0.8]; } : null;
+  const head = net[0].map((p, j) => add(add(p, ends[j].d0, -0.1 * min(1, 1.7 * ends[j].w)), ends[j].q.n, -0.03 - 0.27 * min(1, 1.7 * ends[j].w))), grid = [head, ...net, ...turn], g = gather && mat === "cloth" ? (i, j) => { const v = max(0, i - 1) / (rows - 1); return [(j / (n - 1)) * L0 * 1.3, v * len, gather * max(0, 1 - v) ** 0.8]; } : null;
   k.net(grid, mat, { out: grid.map(() => dirs), gather: g, uv: (i, j) => [(j / (n - 1)) * L0, -(min(i, rows + 1) / (rows - 1)) * len] });
   return { net, dirs, side: s, long: run.reduce((t, q, i) => t + (i ? hypot(...sub(q.p, run[i - 1].p)) : 0), 0), uAt: (y, behind = false) => { let b = 0, d = 99; run.forEach((q, i) => { if ((i > n / 2) === behind && abs(q.p[1] - y) < d) { d = abs(q.p[1] - y); b = i; } }); return b / (n - 1); }, at: (u, v, lift = 0) => { const y = clamp(v) * (rows - 1), x = clamp(u) * (n - 1), i = min(rows - 2, Math.floor(y)), j = min(n - 2, Math.floor(x)), p = mix(mix(net[i][j], net[i][j + 1], x - j), mix(net[i + 1][j], net[i + 1][j + 1], x - j), y - i); let m = unit(cross(sub(net[i][j + 1], net[i][j]), sub(net[i + 1][j], net[i][j]))); if (dot(m, dirs[j]) < 0) m = m.map((q) => -q); return { p: add(p, m, lift), n: m }; } };
 }
@@ -369,10 +369,10 @@ function lapel(k, S, A, B, mat = "cloth") {
 const exp = (t) => Math.exp(-(t * t));
 /** A knot with two pointed ends hanging from it. */
 function knotted(k, S, x, y, { mat = "cloth", len = 14, lean = 0.2, wide = 3, size = 1.5, two = false } = {}) {
-  const hem = k.bottom + 0.6, on = (X, Y, l) => { const q = S(X, max(Y, hem)), n = q.n; return add([q.p[0], Y, q.p[2]], [n[0], 0, n[2]], l + 0.12 * max(0, hem - Y)); };
+  const hem = k.bottom + 2.4, on = (X, Y, l) => { const q = S(X, max(Y, hem)), n = q.n; return add([q.p[0], Y, q.p[2]], [n[0], 0, n[2]], l + 0.12 * max(0, hem - Y)); };
   const ends = two ? [[-lean, 1, 0], [lean, 1, 1]] : [[-0.08, 0.86, 0], [lean + 0.1, 1, 1]];
   for (const [d, l, m] of ends) {
-    const L = len * l, rows = 26, cols = 14, grid = []; for (let i = 0; i <= rows; i++) { const v = i / rows, w = wide * (v < 0.58 ? 0.3 + 0.7 * sin((v / 0.58) * PI / 2) ** 1.1 : 0.05 + 0.95 * max(0, cos(((v - 0.58) / 0.42) * PI / 2)) ** 0.85), mid = x + d * len * v ** 0.9 + (m ? 1 : -1) * 0.5; grid.push(Array.from({ length: cols + 1 }, (_, j) => { const t = j / cols * 2 - 1, slant = t * (m ? -1 : 1) * 0.9 * ease((v - 0.4) / 0.5), fold = (1 - v) ** 0.6 * 0.42 * cos(t * PI * 2.2 + 0.5 + m) + 0.2 * (1 - t * t) + 0.16 * cos(t * 3 + v * 4); return on(mid + (t * w) / 2 * (1 + 0.1 * sin(v * 5 + m)), y - 0.5 - L * v + slant * (1 - ease((v - 0.9) * 10)), 0.42 + m * 0.3 + fold * ease(v * 4 + 0.3) + 0.35 * sin(v * PI)); })); }
+    const L = len * l, rows = 26, cols = 14, grid = []; for (let i = 0; i <= rows; i++) { const v = i / rows, w = wide * (v < 0.58 ? 0.3 + 0.7 * sin((v / 0.58) * PI / 2) ** 1.1 : 0.05 + 0.95 * max(0, cos(((v - 0.58) / 0.42) * PI / 2)) ** 0.85), mid = x + d * len * v ** 0.9 + (m ? 1 : -1) * 0.5; grid.push(Array.from({ length: cols + 1 }, (_, j) => { const t = j / cols * 2 - 1, slant = t * (m ? -1 : 1) * 0.9 * ease((v - 0.4) / 0.5), fold = (1 - v) ** 0.6 * 0.42 * cos(t * PI * 2.2 + 0.5 + m) + 0.2 * (1 - t * t) + 0.16 * cos(t * 3 + v * 4); return on(mid + (t * w) / 2 * (1 + 0.1 * sin(v * 5 + m)), y - 0.5 - L * v + slant * (1 - ease((v - 0.6) / 0.4)), 0.42 + m * 0.3 + fold * ease(v * 4 + 0.3) + 0.35 * sin(v * PI)); })); }
     k.net(grid, mat, { out: [0, 0.1, 1], uv: (i, j) => [(j / cols) * wide, -(i / rows) * L] });
   }
   // the knot: cloth wound round, with creases
@@ -406,6 +406,8 @@ function spread(k, H, path, width, rows, { closed = false, lift = () => 0.2, dro
     if (inset) at = { p: add(at.p, s, -inset), n: at.n }; const out = [at], m = max(1, rows * 2), step = (W[i] + inset) / m; let p = at.p, o = at.n; for (let j = 0; j < m; j++) { const g = add(p, s, step), h = H(add(g, o, 0), o); if (h && hypot(...sub(h.p, g)) < max(0.12, step * 0.8)) { p = h.p; o = h.n; s = unit(add(s, o, -dot(s, o))); } else { p = g; s = unit(add(s, [0, -1, 0], droop * step)); o = unit(add(o, s, -dot(o, s))); } out.push({ p, n: o }); }
     return out;
   });
+  // (a line that lost its way at an armhole's edge is drawn back between its neighbours)
+  for (let t = 0; t < 3; t++) { const was = lines.map((l) => l.map((q) => ({ ...q }))), at = (i) => was[closed ? (i + n) % n : clamp(i, 0, n - 1)]; for (let i = closed ? 0 : 1; i < (closed ? n : n - 1); i++) for (let j = 1; j < was[i].length; j++) { const [a, b, c] = [at(i - 1)[j], was[i][j], at(i + 1)[j]]; lines[i][j] = { p: mix(b.p, mix(a.p, c.p, 0.5), 0.5), n: unit(mix(b.n, mix(a.n, c.n, 0.5), 0.5)) }; } }
   return Array.from({ length: rows + 1 }, (_, r) => lines.map((l) => { const q = l[r * 2]; return { p: add(q.p, q.n, lift(r / rows)), n: q.n, flat: q.p }; }));
 }
 /** A narrow lace edging on rows from spread(). */
@@ -502,7 +504,7 @@ function sprig(k, c) {
 function bowknot(k, S, x, y, mat) {
   const q = S(x, y), n = q.n, P = (a, b, c) => add([q.p[0] + a, q.p[1] + b, q.p[2]], n, c);
   for (const s of [1, -1]) { const loop = Array.from({ length: 22 }, (_, i) => { const t = (i / 21) * 2 * PI, o = 0.5 - 0.5 * cos(t); return { p: P(s * (3.9 * o + 0.1), 1.1 * sin(t) * (0.4 + 0.6 * o) - 0.75 * o, 0.42 + 0.22 * o + 0.12 * sin(t)), n: unit([0.1 * s, 0.55, 0.8]) }; }); strip(k, loop, 0.84, mat);
-    const tail = Array.from({ length: 16 }, (_, i) => { const v = i / 15; return { p: P(s * (0.25 + 1.5 * v + 0.2 * sin(v * 5)), -0.2 - 9.6 * v, 0.4 + 0.75 * v + 0.1 * sin(v * 7 + s)), n: unit([0.25 * sin(v * 6 + s), 0, 1]) }; }); strip(k, tail, 0.86, mat); }
+    const tail = Array.from({ length: 24 }, (_, i) => { const v = i / 23, X = x + s * (0.25 + 1.5 * v + 0.2 * sin(v * 5)), Y = y - 0.2 - 10.2 * v, low = k.bottom + 2.4, c = S(X, max(Y, low)); return { p: [X, Y, c.p[2] + 0.36 + 0.3 * v + 0.16 * max(0, low - Y) * ease((low - Y) / 2) + 0.08 * sin(v * 7 + s)], n: unit([0.25 * sin(v * 6 + s), 0, 1]) }; }); strip(k, tail, 0.86, mat); }
   k.button({ p: add(q.p, n, 0.3), n }, 0.52, mat, { dome: 0.7, rim: false });
 }
 function strip(k, path, w, mat) { k.net([-0.5, 0, 0.5].map((v) => path.map((q, i) => { const T = unit(sub((path[i + 1] || q).p, (path[i - 1] || q).p)); return add(add(q.p, unit(cross(q.n, T)), v * w), q.n, v ? 0 : 0.04); })), mat, { out: path.map((q) => q.n), uv: (i, j) => [j * 0.4, i * 0.3] }); }
