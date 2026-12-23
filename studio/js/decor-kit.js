@@ -173,13 +173,13 @@ const sheet = (w, h) => { const c = document.createElement("canvas"); c.width = 
  * Lace by the metre, 12 cm to a repeat: a fine net, corded flowers and leaves, a scalloped edge with
  * small loops. White on clear; how thick the thread lies is in the red channel (the relief).
  */
-function drawLace(g, W, H, { scallop = 3, net = 1, dense = 1, edge = true } = {}) {
-  const sw = W / scallop, r = dice(scallop * 7 + round(H)), foot = edge ? H * 0.88 : H, deep = edge ? min(H * 0.11, sw * 0.42) : 0, white = (v) => `rgb(${v},${v},${v})`;
+function drawLace(g, W, H, { scallop = 3, net = 1, dense = 1, edge = true, pale = false } = {}) {
+  const sw = W / scallop, r = dice(scallop * 7 + round(H)), foot = edge ? H * 0.88 : H, deep = edge ? min(H * 0.11, sw * 0.42) : 0, white = (v) => { if (pale) v = round(190 + v * 0.255); return `rgb(${v},${v},${v})`; };
   g.clearRect(0, 0, W, H); g.save(); g.lineCap = g.lineJoin = "round";
   const outline = () => { g.beginPath(); g.moveTo(-9, -9); g.lineTo(W + 9, -9); g.lineTo(W + 9, foot); for (let i = scallop; i > -1; i--) g.quadraticCurveTo((i - 0.5) * sw, foot + deep * 2, (i - 1) * sw, foot); g.lineTo(-9, foot); g.closePath(); };
   g.save(); outline(); g.clip();
   // the net: small hexagons
-  if (net) { const m = W / 58, h = m * 0.866; g.strokeStyle = white(92); g.lineWidth = m * 0.2; for (let y = -1; y * h * 2 < H + 4 * h; y++) for (let x = -1; x < 60; x++) { const cx = x * m + (y & 1 ? m / 2 : 0), cy = y * h * 1.0 * 1.0; g.beginPath(); g.moveTo(cx - m * 0.5, cy + h * 0.3); g.lineTo(cx, cy); g.lineTo(cx + m * 0.5, cy + h * 0.3); g.moveTo(cx, cy); g.lineTo(cx, cy - h * 0.7); g.stroke(); } if (H > 0) for (let y = 60; y * h < H + 4 * h; y++) { /* the net above covers two rows a step */ break; } }
+  if (net) { const m = W / 58, h = m * 0.866; g.strokeStyle = white(150); g.lineWidth = m * 0.3; for (let y = -1; y * h < H + 4 * h; y++) for (let x = -1; x < 60; x++) { const cx = x * m + (y & 1 ? m / 2 : 0), cy = y * h; g.beginPath(); g.moveTo(cx - m * 0.5, cy + h * 0.3); g.lineTo(cx, cy); g.lineTo(cx + m * 0.5, cy + h * 0.3); g.moveTo(cx, cy); g.lineTo(cx, cy - h * 0.7); g.stroke(); } }
   const shape = (path, fill = 176) => { g.fillStyle = white(fill); g.strokeStyle = white(250); g.lineWidth = W * 0.0045; g.beginPath(); path(); g.fill(); g.stroke(); };
   const petals = (x, y, R, n, turn) => {
     for (let i = 0; i < n; i++) { const a = turn + (i / n) * TAU, c = cos(a), s = sin(a), px = (u, v) => x + (c * u - s * v) * R, py = (u, v) => y + (s * u + c * v) * R;
@@ -304,6 +304,17 @@ export class Kit {
    * path per wave; amp: how deep the waves are; out: how far it stands off; dir: the way it falls
    * (default down); mat "cloth", a colour, or { lace: "#f3ead6" }.
    */
+  /**
+   * A flutter sleeve or a cape over the shoulder: a soft frill that falls down the arm all round it.
+   * path: a run of an armhole's edge; depth: cm, or a function of 0..1 along it.
+   */
+  flutter(name, { depth = 9, waves = 4.5, amp = 0.9, mat = "cloth", from = 0.42, flare = 0.45, lift = 0.15, rows = 10, over = 1 } = {}) {
+    const all = this.edge(name); if (all.length < 8) return this;
+    const c = [0, 1, 2].map((o) => all.reduce((s, q) => s + q.p[o], 0) / all.length), side = c[0] < 0 ? -1 : 1, d = unit([side * 0.62, -0.78, 0]), hi = max(...all.map((q) => q.p[1])), lo = min(...all.map((q) => q.p[1]));
+    // the run over the shoulder, from low on the front, up and over, to low on the back
+    const run = all.map((q) => ({ q, a: atan2(q.p[2] - c[2], q.p[1] - c[1]) })).filter(({ q }) => (q.p[1] - lo) / (hi - lo) > from).sort((a, b) => b.a - a.a).map(({ q }) => ({ p: q.p, n: unit(add(sub(q.p, c), d, -dot(sub(q.p, c), d))) }));
+    return this.frill(smooth(run, 3), { depth: typeof depth === "function" ? depth : (u) => depth * sin(Math.PI * clamp(0.06 + 0.88 * u)) ** 0.55 * over, waves, amp, out: flare, lift, dir: d, mat, rows, curl: 0.15 });
+  }
   frill(path, { depth = 5, waves = 2.6, amp = 0.8, out = 0.35, lift = 0.12, dir = null, mat = "cloth", closed = false, rows = 7, curl = 0.35, head = 0 } = {}) {
     if (path.length < 3) return this;
     const L = lengthOf(path, closed), n = max(12, round((L / waves) * 9)), pts = resample(path, n, closed), D = typeof depth === "function" ? depth : () => depth, w = max(1, round(L / waves)), wob = this.rand() * 6, grid = [];
@@ -320,6 +331,18 @@ export class Kit {
     const full = 1.25; // the gathered cloth is longer than the edge it hangs from
     const gather = mat === "cloth" ? (i, j) => [(j / n) * L * full, (i / (rows - 1)) * D(j / n), 0.9 * Math.max(0, 1 - i / (rows - 1)) ** 0.8] : null;
     return this.net(grid, mat, { gather, out: pts.map((q) => q.n), uv: mat && mat.lace ? (i, j) => [(j / n) * max(1, round((L * full) / 12)), 1 - i / (rows - 1)] : (i, j) => [(j / n) * L * full, -(i / (rows - 1)) * D(j / n)] });
+  }
+  /**
+   * One side of a V neckline as a path, from the middle of the back over the shoulder to the point of the V
+   * and `past` cm beyond it, so two bands cross in a neat point. side: 1 = the viewer's right, -1 = left.
+   */
+  vee(side, { past = 3, name = "neck" } = {}) {
+    const all = this.edge(name).filter((q) => q.p[0] * side > -0.3); if (all.length < 8) return [];
+    const run = all, low = run.reduce((m, q) => (q.p[2] > 0 && q.p[1] < m.p[1] ? q : m), run.find((q) => q.p[2] > 0) || run[0]), out = [low], left = new Set(run); left.delete(low);
+    while (left.size) { const l = out[out.length - 1]; let b = null, d = 2.5; for (const q of left) { const e = hypot(...sub(q.p, l.p)); if (e < d) { d = e; b = q; } } if (!b) break; left.delete(b); out.push(b); }
+    const path = smooth(out.reverse(), 2), end = path[path.length - 1], back = path[max(0, path.length - 9)], d = unit(sub(end.p, back.p));
+    for (let i = 1; i <= past / 0.6; i++) { const p = add(end.p, d, i * 0.6), q = this.front(p[0], p[1]); if (q) path.push(q); }
+    return path;
   }
   /** Flat trim laid along a path: ribbon, braid, waistband, lace edging. width goes to the path's right-hand side. */
   band(path, width = 1.2, mat = { color: "#222222" }, { lift = 0.12, closed = false, dir = null, rows = 3, over = null } = {}) {
@@ -437,7 +460,7 @@ export function printCanvas(print, base) {
  */
 export function artCanvas(art, kit) {
   const arm = kit.part === "sleeve", W = art.half || (arm ? 16 : 34), y0 = art.y0 ?? (arm ? kit.t0 : kit.bottom), y1 = art.y1 ?? (arm ? kit.t1 : kit.top), H = y1 - y0;
-  const roundabout = art.mode === "round", wide = roundabout ? art.width || 12 : W * 4, px = min(art.px || 22, 2048 / wide, 2048 / H), c = sheet(wide * px, H * px), g = c.getContext("2d");
+  const roundabout = art.mode === "round", wide = roundabout ? art.width || 12 : W * 4, most = globalThis.matchMedia && globalThis.matchMedia("(pointer: coarse)").matches ? 2048 : 3584, px = min(art.px || 44, most / wide, most / H), c = sheet(wide * px, H * px), g = c.getContext("2d");
   const views = roundabout ? [[0, wide]] : [[W, 1], [W * 3, 1]];
   views.forEach(([cx], i) => { g.save(); if (roundabout) g.setTransform((c.width / wide), 0, 0, arm ? c.height / H : -c.height / H, 0, arm ? -y0 * (c.height / H) : y1 * (c.height / H));
     else { g.beginPath(); g.rect(i * c.width / 2, 0, c.width / 2, c.height); g.clip(); g.setTransform(c.width / wide, 0, 0, arm ? c.height / H : -c.height / H, cx * (c.width / wide), arm ? -y0 * (c.height / H) : y1 * (c.height / H)); }
@@ -465,5 +488,39 @@ export const draw = {
   },
   /** Stitch texture over what is already drawn: fine lines, so a filled shape reads as embroidery. */
   threads(g, x, y, w, h, angle = 0.7, dark = "rgba(0,0,0,.13)", gap = 0.16) { g.save(); g.globalCompositeOperation = "source-atop"; g.translate(x + w / 2, y + h / 2); g.rotate(angle); g.strokeStyle = dark; g.lineWidth = gap * 0.42; const R = hypot(w, h) / 2; g.beginPath(); for (let i = -R; i < R; i += gap) { g.moveTo(-R, i); g.lineTo(R, i); } g.stroke(); g.restore(); },
+  /** A line of the cut: two panels sewn together, a fine shadow with a lit edge beside it. */
+  seam(g, pts, { dark = "rgba(20,14,10,.34)", light = "rgba(255,255,255,.2)", width = 0.13, top = null } = {}) { draw.path(g, pts.map(([x, y]) => [x + 0.13, y]), light, width); draw.path(g, pts, dark, width); if (top) for (const d of [-0.42, 0.42]) draw.dashes(g, pts.map(([x, y]) => [x + d, y]), top, 0.1, 0.3, 0.16); },
+  /**
+   * Satin stitch: fills an outline with single threads. pts = the outline; from = [x, y] the threads fan out from,
+   * or angle = the way they lie; colours = [main, deep, light]; gap = cm from thread to thread.
+   */
+  sewn(g, pts, colours, { from = null, angle = 0, gap = 0.085, seed = 3, core = 0.35, rim = 0.3 } = {}) {
+    const [main, deep = darker(main, 0.35), light = lighter(main, 0.25)] = [].concat(colours), r = dice(seed + round(pts[0][0] * 31 + pts[0][1] * 17)), xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]), x0 = min(...xs), x1 = max(...xs), y0 = min(...ys), y1 = max(...ys), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, R = hypot(x1 - x0, y1 - y0) / 2 + 0.1;
+    g.save(); g.beginPath(); pts.forEach((p, i) => (i ? g.lineTo(...p) : g.moveTo(...p))); g.closePath(); g.fillStyle = tone(main, deep, 0.45); g.fill(); g.clip(); g.lineCap = "round"; g.lineWidth = gap * 1.05;
+    const line = (ax, ay, bx, by, c) => { g.strokeStyle = c; g.beginPath(); g.moveTo(ax, ay); g.lineTo(bx, by); g.stroke(); }, vary = () => { const k = r(); return k < 0.22 ? tone(main, deep, 0.35 * r()) : k > 0.72 ? tone(main, light, 0.75 * r()) : main; };
+    if (from) {
+      const as = pts.map((p) => atan2(p[1] - from[1], p[0] - from[0])), mid = atan2(cy - from[1], cx - from[0]), off = as.map((a) => { let d = a - mid; while (d > Math.PI) d -= TAU; while (d < -Math.PI) d += TAU; return d; }), lo = min(...off), hi = max(...off), far = max(...pts.map((p) => hypot(p[0] - from[0], p[1] - from[1])));
+      for (let a = lo; a <= hi; a += gap / far) { const t = mid + a, c = cos(t), q = sin(t), l0 = far * core * (0.5 + 0.9 * r()), col = vary(); line(from[0] + c * far * 0.04, from[1] + q * far * 0.04, from[0] + c * far, from[1] + q * far, col); line(from[0], from[1], from[0] + c * l0, from[1] + q * l0, tone(deep, main, 0.35 * r())); if (r() < 0.3) line(from[0] + c * far * (0.55 + 0.2 * r()), from[1] + q * far * (0.55 + 0.2 * r()), from[0] + c * far, from[1] + q * far, tone(main, light, 0.7)); }
+    } else { const c = cos(angle), q = sin(angle); for (let k = -R; k <= R; k += gap) line(cx - q * k - c * R, cy + c * k - q * R, cx - q * k + c * R, cy + c * k + q * R, vary()); }
+    g.restore(); if (rim) { g.save(); g.globalAlpha = rim; g.strokeStyle = deep; g.lineWidth = gap * 0.9; g.beginPath(); pts.forEach((p, i) => (i ? g.lineTo(...p) : g.moveTo(...p))); g.closePath(); g.stroke(); g.restore(); }
+  },
+  /** The outline of one ruffled petal: from the heart at (x, y), r long, facing `a`, `wide` radians across. */
+  petal(x, y, r, a, wide = 1.3, { ruffle = 0.06, point = 0, seed = 1 } = {}) { const n = 22, out = [[x, y]]; for (let i = 0; i <= n; i++) { const t = (i / n) * 2 - 1, q = r * (1 - 0.3 * abs(t) ** 3.4 + point * (1 - abs(t)) ** 2 + ruffle * sin(t * 5 + seed * 2.3) + ruffle * 0.35 * sin(t * 10 + seed)); out.push([x + cos(a + (t * wide) / 2) * q, y + sin(a + (t * wide) / 2) * q]); } return out; },
+  /** A stitched leaf from (x, y): two halves whose threads slant to the vein. */
+  sewnLeaf(g, x, y, len, a, colours = ["#5f7a35", "#33461c", "#93a95c"], { wide = 0.34, bend = 0.12, gap = 0.08 } = {}) {
+    const [m, d, l] = colours, P = (u, v) => { const w = v + bend * sin(u * Math.PI); return [x + (cos(a) * u - sin(a) * w) * len, y + (sin(a) * u + cos(a) * w) * len]; }, side = (k) => Array.from({ length: 13 }, (_, i) => { const u = i / 12; return P(u, k * wide * sin(Math.PI * u ** 0.8) ** 0.9); });
+    const vein = Array.from({ length: 13 }, (_, i) => P(i / 12, 0)); for (const k of [1, -1]) draw.sewn(g, [...vein, ...side(k).reverse()], k > 0 ? [m, d, l] : [tone(m, d, 0.4), d, m], { angle: a + k * 0.75, gap, rim: 0.2 });
+    draw.path(g, vein, tone(m, l, 0.7), gap * 1.1);
+  },
+  /** A stitched poppy (or, with other colours and counts, an anemone, a cosmos, a wild rose). */
+  poppy(g, x, y, r, { turn = 0, colours = ["#bd2325", "#6d0c14", "#e2523f"], petals = 5, wide = 1.75, heart = ["#1c1a1f", "#0b0a0c", "#4a4650"], stamens = "#1a171b", dot = "#c9b25a", ruffle = 0.055, core = 0.4 } = {}) {
+    for (let i = 0; i < petals; i++) { const k = (i * 2) % petals, a = turn + (k / petals) * TAU; draw.sewn(g, draw.petal(x, y, r * (i < petals / 2 ? 1 : 0.93), a, wide, { ruffle, seed: k + r }), colours, { from: [x, y], core, seed: i + 5, rim: 0.55, gap: clamp(r * 0.032, 0.06, 0.1) }); }
+    if (stamens) for (let i = 0; i < 18; i++) { const a = (i / 18) * TAU + 0.2, q = r * (0.36 + 0.07 * sin(i * 2.4)); draw.path(g, [[x + cos(a) * r * 0.14, y + sin(a) * r * 0.14], [x + cos(a) * q, y + sin(a) * q]], stamens, r * 0.025); g.beginPath(); g.arc(x + cos(a) * q, y + sin(a) * q, r * 0.036, 0, TAU); g.fillStyle = stamens; g.fill(); }
+    draw.sewn(g, Array.from({ length: 16 }, (_, i) => [x + cos((i / 16) * TAU) * r * 0.2, y + sin((i / 16) * TAU) * r * 0.2]), heart, { from: [x + r * 0.01, y], gap: 0.05, core: 0.2 }); if (dot) for (let i = 0; i < 7; i++) { const a = (i / 7) * TAU, q = i ? r * 0.1 : 0; g.beginPath(); g.arc(x + cos(a) * q, y + sin(a) * q, r * 0.024, 0, TAU); g.fillStyle = dot; g.fill(); }
+  },
+  /** A closed bud on its cup. */
+  bud(g, x, y, r, a, colours = ["#bd2325", "#6d0c14", "#e2523f"], green = ["#5f7a35", "#33461c", "#93a95c"]) { for (const d of [-0.3, 0.3, 0]) draw.sewn(g, draw.petal(x, y, r * (d ? 0.95 : 1.05), a + d, 0.85, { ruffle: 0.02, point: 0.06 }), d ? [tone(colours[0], colours[1], 0.35), colours[1], colours[0]] : colours, { from: [x, y], core: 0.3, gap: 0.07, rim: 0.4 }); for (const d of [-0.6, 0.6, 0]) draw.sewnLeaf(g, x - cos(a) * r * 0.15, y - sin(a) * r * 0.15, r * 0.7, a + d, green, { wide: 0.3, gap: 0.07 }); },
+  /** A stitched stem: two twisted threads. */
+  stem(g, pts, colour = "#5f7a35", width = 0.24) { draw.path(g, pts, darker(colour, 0.35), width * 1.25); draw.path(g, pts, colour, width * 0.8); g.save(); g.setLineDash([0.16, 0.14]); draw.path(g, pts, lighter(colour, 0.35), width * 0.35); g.restore(); },
   dashes(g, pts, color, width = 0.12, on = 0.45, off = 0.28) { g.save(); g.setLineDash([on, off]); g.lineCap = "butt"; draw.path(g, pts, color, width, { curve: pts.length > 2 }); g.restore(); },
 };

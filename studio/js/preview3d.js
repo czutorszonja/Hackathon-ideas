@@ -1861,7 +1861,7 @@ export function createPreview(container, opts = {}) {
       geo.setAttribute('uv', new THREE.BufferAttribute(Float32Array.from(p.uv), 2)); geo.setIndex(p.idx);
       let mat;
       if (p.mat === 'cloth') { geo.setAttribute('faceSwap', new THREE.BufferAttribute(new Float32Array(n), 1)); geo.setAttribute('gather', new THREE.BufferAttribute(Float32Array.from(p.gat), 3)); mat = decor.clothMat = decor.clothMat || makeFaceMaterial(); } else mat = trimMaterial(p.mat, THREE);
-      const m = new THREE.Mesh(geo, mat); m.castShadow = true; m.receiveShadow = true; m.name = 'decor'; m.userData.uid = om.uid;
+      const m = new THREE.Mesh(geo, mat); m.castShadow = true; m.receiveShadow = true; m.name = 'decor'; if (mat.userData.depth) m.customDepthMaterial = mat.userData.depth; m.userData.uid = om.uid;
       m.userData.rest = Float32Array.from(pos); m.userData.side = Int8Array.from(p.side); m.userData.anchors = om.prep ? anchorsOf(pos, om.mesh.positions) : null;
       om.front.add(m); decor.meshes.push(m);
     }

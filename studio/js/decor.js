@@ -192,8 +192,9 @@ export function trimMaterial(m, THREE) {
   if (m.coat) { mat.clearcoat = m.coat; mat.clearcoatRoughness = 0.2; }
   if (m.alpha) { mat.transparent = true; mat.opacity = m.alpha; }
   if (m.lace) { // soft-edged thread with its own relief: drawn after the cloth, back first
-    const c = laceCanvas("#ffffff", m), t = new THREE.CanvasTexture(c), b = new THREE.CanvasTexture(c); for (const q of [t, b]) { q.wrapS = THREE.RepeatWrapping; q.anisotropy = 8; } t.colorSpace = THREE.SRGBColorSpace;
-    mat.map = t; mat.bumpMap = b; mat.bumpScale = 1.6; mat.transparent = true; mat.alphaTest = 0.12; mat.roughness = 0.8; mat.sheen = 0.3; mat.sheenRoughness = 0.6; mat.color.multiplyScalar(1.3); mat.forceSinglePass = false; }
+    const t = new THREE.CanvasTexture(laceCanvas("#ffffff", { ...m, pale: true })), b = new THREE.CanvasTexture(laceCanvas("#ffffff", m)); for (const q of [t, b]) { q.wrapS = THREE.RepeatWrapping; q.anisotropy = 8; } t.colorSpace = THREE.SRGBColorSpace;
+    mat.map = t; mat.bumpMap = b; mat.bumpScale = 1.6; mat.transparent = true; mat.alphaTest = 0.12; mat.roughness = 0.8; mat.sheen = 0.3; mat.sheenRoughness = 0.6; mat.forceSinglePass = false;
+    mat.userData.depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide, map: t, alphaTest: 0.4 }); }
   mat.shadowSide = THREE.DoubleSide; mats.set(key, mat); return mat;
 }
 
