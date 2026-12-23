@@ -83,7 +83,7 @@ export const skirts = {
   opera: {
     cloth: "velvet", finish: { wrinkle: 0.45 }, deep: 0, grain: { straight: 22 }, shape: [closed({ lap: 5, over: 0.35, level: true }), fall({ from: 106, to: 4, add: 25, pow: 1.02, folds: 15, depth: 3.9, hug: 0.85, dip: 0.8, sag: 1.6, rise: 12 })],
     art: shaded({ deep: 0.6, tint: "24,0,4" }),
-    build(k) { hem(k, { slit: 0.7 }); backed(k); waistband(k, { w: 3.6 }); },
+    build(k) { hem(k, { slit: 0.7 }); backed(k, { bare: true }); waistband(k, { w: 3.6 }); },
   },
   // Inkwell pencil skirt: raw denim, topstitched seams
   "ink-line": {
@@ -197,7 +197,7 @@ function closed({ at = 45, lap = 3, reach = 46, over = 0.35, level = false } = {
   const hang = (kit) => once(kit, "hang", () => { const { P } = kit.surface, C = 180, v = new Array(C).fill(99); for (let i = 0; i < P.length; i += 3) { const j = ((floor((atan2(P[i], P[i + 2]) / TAU) * C) % C) + C) % C; v[j] = min(v[j], P[i + 1]); } for (let i = 0; i < C; i++) if (v[i] > kit.bottom + 12) { let l = 1; while (wrap(v, i - l) > kit.bottom + 12 && wrap(v, i + l) > kit.bottom + 12) l++; v[i] = min(wrap(v, i - l), wrap(v, i + l)); } return v; });
   return (p, kit) => {
     if (kit.part !== "skirt-length") return p; const { tip, sides } = slitOf(kit), r = hypot(p[0], p[2]), D = atan2(p[0], p[2]) / RAD - at, s = D < 0 ? -1 : 1, down = max(0, tip - p[1]), [own, other] = s < 0 ? sides : [sides[1], sides[0]], h = own.wide(p[1]) + 0.35 * min(1, down / 2), d = down && abs(D) < h ? s * h : D; let y = p[1]; kit.over = 0;
-    if (level) { const v = hang(kit), c = ((d + at) / 360) * v.length - 0.5, i = floor(c), q = c - i, A = wrap(v, i), B = wrap(v, i + 1), e = abs(A - B) > 1.2 ? (d < 0 ? min(A, B) : max(A, B)) : lerp(A, B, q); y = kit.top - ((kit.top - y) * (kit.top - kit.bottom)) / (kit.top - e); }
+    if (level) { const v = hang(kit), c = ((d + at) / 360) * v.length - 0.5, i = floor(c), q = c - i, A = wrap(v, i), B = wrap(v, i + 1), e = abs(A - B) > 1.2 ? (d < 0 ? min(A, B) : max(A, B)) : lerp(A, B, q); y = max(kit.bottom, kit.top - ((kit.top - y) * (kit.top - kit.bottom)) / (kit.top - e)); }
     if (abs(d) > h + reach || !down) return [p[0], y, p[2]];
     const w = ease(1 - (abs(d) - h) / reach), l = lap * ease(down / 12) + 2 * min(1, down / 1.2), b = (at + s * (abs(d) - (h + l) * w)) * RAD, edge = ease((abs(d) - h) / 3.4), o = ease(down / 9) * (((other.far(p[1]) - own.far(p[1])) / 2) * w + over * (s > 0 ? 0.5 * edge * w ** 4 - 2.3 * (1 - edge) : -0.3 * w ** 4)), R = r + o; if (down < 1) once(kit.topAt || kit, "tip", () => tip); kit.over = o;
     return [sin(b) * R, y, cos(b) * R];
@@ -205,13 +205,18 @@ function closed({ at = 45, lap = 3, reach = 46, over = 0.35, level = false } = {
 }
 
 /** A piece of the same cloth behind the top of a closed slit. */
-function backed(k, { at = 45, wide = 9, down = 9 } = {}) {
-  if (k.part !== "skirt-length") return; const { positions: P, normals: N, indices: I } = k.mod.mesh, out = (v) => { const i = 3 * v, x = P[i], z = P[i + 2] + 0.8; return abs(atan2(x, z) / RAD - at) > 10 ? 2 : (N[i] * x + N[i + 2] * z) / hypot(x, z); };
+function backed(k, { at = 45, wide = 9, down = 9, bare = false } = {}) {
+  if (k.part !== "skirt-length") return; const { positions: P, normals: N, indices: I } = k.mod.mesh, out = (v) => { const i = 3 * v, x = P[i], z = P[i + 2] + 0.8; return abs(atan2(x, z) / RAD - at) > (bare ? 16 : 10) ? 2 : (N[i] * x + N[i + 2] * z) / hypot(x, z); };
   const inner = Uint8Array.from({ length: P.length / 3 }, (_, v) => (out(v) < 0 ? 1 : 0)); let tip = 0; for (const v of I) if (inner[v]) tip = max(tip, P[3 * v + 1]); if (!tip) return;
   // (round the slit's top the facing's bits go: the piece behind shows there instead)
   for (let t = 0; t < I.length; t += 3) if (P[3 * I[t] + 1] > tip - 5 && [0, 1, 2].some((e) => out(I[t + e]) < 0.2)) I[t + 1] = I[t + 2] = I[t];
+  // (`bare`: where two layers of velvet lie on each other the turned-in strip goes all the way down, it would show through)
+  if (bare) {
+    const face = [...new Set(I)].filter((v) => { const o = out(v); return o > 0.2 && o < 2; }), dist = (a, b) => hypot(P[3 * a] - P[3 * b], P[3 * a + 1] - P[3 * b + 1], P[3 * a + 2] - P[3 * b + 2]), twin = new Map();
+    for (let t = 0; t < I.length; t += 3) { const n = [0, 1, 2].filter((e) => out(I[t + e]) < 0); if (n.length > 1) I[t + 1] = I[t + 2] = I[t]; else if (n.length) { const v = I[t + n[0]]; if (!twin.has(v)) twin.set(v, face.reduce((a, b) => (dist(b, v) < dist(a, v) ? b : a))); I[t + n[0]] = twin.get(v); } }
+  }
   const rows = [], outs = [];
-  for (let i = 0; i <= 9; i++) { const y = tip + 1.5 - ((down + 1.5) * i) / 9, hit = Array.from({ length: 11 }, (_, j) => k.around(at + wide * (j / 5 - 1), y)); if (!hit[0] || !hit[10]) continue; rows.push(hit.map((q, j) => (q ? vec.add(q.p, q.n, -0.22) : vec.mix(rows.length ? rows[rows.length - 1][j] : hit[0].p, vec.mix(hit[0].p, hit[10].p, j / 10), 0.5)))); outs.push(hit.map((q) => (q || hit[0]).n)); }
+  for (let i = 0; i <= 9; i++) { const y = tip + 1.5 - ((down + 1.5) * i) / 9, hit = Array.from({ length: 11 }, (_, j) => k.around(at + wide * (j / 5 - 1), y)); if (!hit[0] || !hit[10]) continue; rows.push(hit.map((q, j) => (q ? vec.add(q.p, q.n, -0.22 - 0.7 * max(abs(j / 5 - 1) ** 2, clamp((i - 3) / 6))) : vec.mix(rows.length ? rows[rows.length - 1][j] : hit[0].p, vec.mix(hit[0].p, hit[10].p, j / 10), 0.5)))); outs.push(hit.map((q) => (q || hit[0]).n)); }
   if (rows.length > 2) k.net(rows, "cloth", { out: outs, uv: (i, j) => [rows[i][j][0], rows[i][j][1]] });
 }
 /** Soft creases where a close skirt pulls: each [angle, height, angle, height, cm] a rounded ridge between two points. */
