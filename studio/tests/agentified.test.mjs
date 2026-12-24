@@ -369,9 +369,12 @@ class AgentifiedSiteTest {
     const title = new StubElement("div");
     title.textContent = text;
     card.provide(".ns-consent-title", [title]);
+    const request = new StubElement("div");
+    card.provide(".ns-consent-req", [request]);
     return {
       card: card,
       title: title,
+      request: request,
     };
   }
 
@@ -1368,12 +1371,14 @@ class AgentifiedSiteTest {
     const chatInput = new StubElement("textarea");
     document.provide("#ns-input", [chatInput]);
     AssistantMount.defaultConsent = AgentifiedSiteTest.pendingCard;
+    const wish = `2.1 m print + 2.1 m plain, 150 cm wide: a reversible pair? ${"And the same again in every colour you have. ".repeat(4)}`;
     const answer = AssistantMount.consent({
       kind: "network",
       peerLabel: PARTNER_LABEL,
       peerOrigin: new URL(PARTNER_URL).host,
-      requestText: "2.1 m print + 2.1 m plain, 150 cm wide: a reversible pair?",
+      requestText: wish,
     });
+    assert.equal(newest.request.textContent, `“${wish}”`, "The card shows the whole message, not its first 140 characters.");
     assert.equal(newest.card.getAttribute("role"), "group");
     assert.equal(newest.card.getAttribute("aria-label"), newest.title.textContent);
     assert.equal(newest.title.tabIndex, -1);
