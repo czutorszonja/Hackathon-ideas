@@ -815,8 +815,10 @@ function tailorTrousers(built, fit, h, yFrom = Infinity) {
     // (CFA) a capped hem (the bermudas): the difference eased in along the leg
     return g - Math.max(0, hemDraftC - hemC) * (d / Math.max(1e-6, dl));
   } : null;
-  // parted legs are trued to the drafted girth from just under the fork
-  const partAt = (y) => (parted ? smooth01((yCG - 1 - y) / 7) : 0);
+  // parted legs are trued to the drafted girth from just under the fork: over 7 cm, and over more the more there
+  // is to take in (partH, set below: on a fuller tummy and seat 7 cm made a ledge round the top of the thighs)
+  let partH = 7; let trued = 1;
+  const partAt = (y) => (parted ? smooth01((yCG - 1 - y) / partH) : 0);
   // the wide legs' hem just breaks on the shoe: a soft forward fold over the instep
   const BREAK = parted && !shortLegs;
   const breakAt = (y) => (BREAK ? BREAK_CM * Math.exp(-(((y - (yHem + 2.4)) / 1.7) ** 2)) : 0);
@@ -844,7 +846,7 @@ function tailorTrousers(built, fit, h, yFrom = Infinity) {
       const cz = (e.zF + e.zB) / 2; const cx = (e.xIn + e.xOut) / 2;
       const w = e.xOut - e.xIn; const b = (e.zF - e.zB) / 2;
       const [fo, fd] = (puff ? PUFF.map((v) => v * KH.puffHold) : crisp ? [FULL_OUT * 1.4, FULL_DEEP * 1.4] : [FULL_OUT, FULL_DEEP]).map((v, i) => (puff ? v : v * KH.flareHold));
-      const q = more < 0 ? clamp(1 + more / polyLength(profilePoly(tube)), 0.45, 1) : 1;
+      const q = more < 0 ? clamp(1 + more / polyLength(profilePoly(tube)), 0.45, 1) : 1; trued = q;
       const kx = more > 0 ? 1 + (fo * more) / Math.max(1, w) : q;
       const kz = more > 0 ? 1 + (fd * more) / Math.max(1, b) : q;
       const x0 = more > 0 ? e.xIn : cx;
@@ -857,11 +859,12 @@ function tailorTrousers(built, fit, h, yFrom = Infinity) {
       const per = (k) => { let q = 0; const poly = profilePoly({ x: tube.x, fr: tube.fr.map((v) => cz + (v - cz) * k), bk: tube.bk.map((v) => cz + (v - cz) * k) }); for (let i = 0; i < poly.length; i++) { const a = poly[i]; const b = poly[(i + 1) % poly.length]; q += Math.hypot(b[0] - a[0], b[1] - a[1]); } return q; };
       let k = 1;
       for (let it = 0; it < 4; it++) { const g = per(k); if (!(g > 0)) break; k = clamp(k * (1 + ((want - g) / g) * 1.6), 0.8, 1.6); }
-      k = lerp(1, k, p);
+      trued = k; k = lerp(1, k, p);
       for (let i = 0; i <= K; i++) { tube.fr[i] = cz + (tube.fr[i] - cz) * k; tube.bk[i] = cz + (tube.bk[i] - cz) * k; }
     }
     return tube;
   };
+  if (parted && girthAt) { legAtY(yCG - 8); const ledge = ((1 - trued) * (ext0.zF - ext0.zB)) / 2; partH = 7 + 17 * smooth01((ledge - 0.6) / 0.8); }
   // the folds of a full leg: rounded crests of uneven width, one on the front crease; softer on the
   // inside, so the legs stay parted. foldAt: how deep at a height, for the ring to keep its drafted girth
   const foldOf = (p) => {
@@ -887,7 +890,7 @@ function tailorTrousers(built, fit, h, yFrom = Infinity) {
     let pr;
     if (y >= yCG) pr = pinched(y);
     else {
-      const v = smooth01((yCG - y) / LEG_BLEND);
+      const v = smooth01((yCG - y) / (LEG_BLEND + 0.3 * (partH - 7)));
       pr = v >= 1 ? legAtY(y) : mixProfile(top, legAtY(y), v);
       pr.x = pr.x.map((x) => Math.max(x, WALL_X));
     }

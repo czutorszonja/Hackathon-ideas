@@ -588,7 +588,10 @@ function buildStations(params) {
   const st = s * Math.pow(Math.max(hf, 0.9), 0.55); // (wider hips stand with the feet a little further apart)
   // the thigh tops at the crotch: the two touching ellipses the trunk morphs into. Outer edge just inside
   // the hip line, front in line with the thigh below it, the back what is left of the girth: under the seat.
-  const thighTop = legTop(crotchY, 0.47, 0.965, 0.8, 0.982 * hip);
+  // On fuller hips the seat is carried lower and the thigh starts nearer the hip line: with the sample's parts
+  // the trunk stepped in at the crotch all round, a ledge that every pair of trousers showed.
+  const full = smooth01((hip / s - 97) / 16);
+  const thighTop = legTop(crotchY, 0.47 + 0.012 * full, 0.965 + 0.018 * full, 0.8 - 0.03 * full, (0.982 + 0.016 * full) * hip);
   // the thigh 5 cm down stays within that depth, so the seat runs into the leg in one line (standing
   // out behind it, the leg cut a notch across the back, like the edge of a pair of shorts)
   const thighKey = (() => {
@@ -618,7 +621,7 @@ function buildStations(params) {
     if (k.t > crotchY - 12) k.cx = Math.max(k.a + THIGH_GAP_HALF, Math.min(k.cx, hipAxes.a - k.a - 1.0)); // (round 2: the outer line falls on from the hip, no saddlebag)
     // (round 2) the top thigh key's outer edge sits just under the hip line, so the outer leg
     // line falls in one taper from the hip to the knee (no step where the blend ends)
-    if (Math.abs(k.t - (crotchY - 5)) < 1e-9) k.cx = Math.max(k.cx, hipAxes.a - k.a - 1.1);
+    if (Math.abs(k.t - (crotchY - 5)) < 1e-9) k.cx = Math.max(k.cx, hipAxes.a - k.a - 1.1 + 0.35 * full);
   }
   // Fuller legs grow deeper rather than out past the line from the hip to the knee (no jodhpurs)
   {
@@ -909,7 +912,9 @@ function bustForms(torso, { bust, underbust, bustY, underbustY, s }) {
  * Hip to thigh as one line. Morphing the trunk's ring into the two thigh tops pulls it in half way (a
  * mean of two shapes is smaller than both), which read as a ledge right across the figure, like the edge
  * of a pair of shorts. So the ring's furthest points in front, behind and at the side are set on curves
- * that leave the hip and arrive at the thigh with the slopes the body has there.
+ * that leave the hip and arrive at the thigh with the slopes the body has there. So is every point of the
+ * ring away from the centre line (`at`): with those three alone the quarters between them jumped out in the
+ * last centimetre, a crease all round at the crotch, plainest on fuller figures.
  */
 function fairLines(torso, legKeys, y0, y1) {
   const T = makeInterpolator(torso); const G = makeInterpolator(legKeys);
@@ -917,21 +922,39 @@ function fairLines(torso, legKeys, y0, y1) {
   const hipAt = (y) => ext(torsoRingXZ(T, null, y));
   const legAt = (y) => { const k = G.at(y); return [k.c[2] + k.b, k.c[2] - k.b, k.c[0] + k.a]; };
   const h = 0.4; const top = hipAt(y1); const top2 = hipAt(y1 + h); const bot = legAt(y0); const bot2 = legAt(y0 - h);
-  return top.map((v, i) => ({ v0: bot[i], m0: (bot[i] - bot2[i]) / h, v1: v, m1: (top2[i] - v) / h }));
+  const lines = top.map((v, i) => ({ v0: bot[i], m0: (bot[i] - bot2[i]) / h, v1: v, m1: (top2[i] - v) / h }));
+  const hips = [torsoRingXZ(T, null, y1), torsoRingXZ(T, null, y1 + h)];
+  const thighs = [y0, y0 - h].map((y) => { const k = G.at(y); return Array.from({ length: TORSO_SEGMENTS }, (_, j) => thighPoint({ cx: k.c[0], cz: k.c[2], a: k.a, b: k.b }, (j / TORSO_SEGMENTS) * TAU)); });
+  lines.at = hips[0].map((v, j) => ({ w: smooth01((Math.abs(Math.cos((j / TORSO_SEGMENTS) * TAU)) - 0.12) / 0.3),
+    c: [0, 1].map((i) => ({ v0: thighs[0][j][i], m0: (thighs[0][j][i] - thighs[1][j][i]) / h, v1: v[i], m1: (hips[1][j][i] - v[i]) / h })) }));
+  return lines;
+}
+/** Where the trunk's ring angle th lands on the thigh tops: the right half on the right thigh, the left its mirror image. */
+function thighPoint(L, th) {
+  const right = Math.cos(th) >= -1e-12;
+  let tr = right ? th : Math.PI - th; // the mirrored right-half angle
+  tr = Math.atan2(Math.sin(tr), Math.cos(tr));
+  const ph = thighAngle(tr); const x = L.cx + L.a * Math.cos(ph);
+  return [right ? x : -x, L.cz + L.b * Math.sin(ph)];
 }
 function fairRing(pts, bl, y) {
   const d = bl.y1 - bl.y0; const u = clamp((y - bl.y0) / d, 0, 1);
   if (u < 1e-6) return; // at the crotch the ring IS the two thigh tops, point for point
-  const u2 = u * u; const u3 = u2 * u;
-  const [F, B, O] = bl.fair.map((c) => (2 * u3 - 3 * u2 + 1) * c.v0 + (u3 - 2 * u2 + u) * d * c.m0 + (3 * u2 - 2 * u3) * c.v1 + (u3 - u2) * d * c.m1);
-  let f = -1e9; let b = 1e9; let o = 0;
-  for (const [x, z] of pts) { f = Math.max(f, z); b = Math.min(b, z); o = Math.max(o, Math.abs(x)); }
-  const mid = (f + b) / 2; const rf = (F - mid) / (f - mid); const rb = (B - mid) / (b - mid); const ro = O / o;
-  for (const q of pts) {
-    const t = q[1] > mid ? (q[1] - mid) / (f - mid) : (q[1] - mid) / (b - mid);
-    q[1] = mid + (q[1] - mid) * (1 + ((q[1] > mid ? rf : rb) - 1) * t);
-    q[0] *= 1 + (ro - 1) * Math.abs(q[0]) / o;
-  }
+  const u2 = u * u; const u3 = u2 * u; const { at } = bl.fair;
+  const line = (c) => (2 * u3 - 3 * u2 + 1) * c.v0 + (u3 - 2 * u2 + u) * d * c.m0 + (3 * u2 - 2 * u3) * c.v1 + (u3 - u2) * d * c.m1;
+  at.forEach(({ w, c }, j) => { if (w > 0) for (const i of [0, 1]) pts[j][i] += w * (line(c[i]) - pts[j][i]); });
+  // the centre front and back hold their shape longer (torsoRingXZ), but never out past the thighs' own lines
+  const [F, B] = bl.fair.map(line); let f = F; let b = B;
+  // the seat's middle follows its line down almost to the crotch and only then tucks in: drawn in with the
+  // rest of the ring it ended in a short shelf over the thighs
+  const seat = smooth01(u / 0.22);
+  pts.forEach((q, j) => { const { w, c } = at[j]; if (w < 1 && c[1].v1 < 0) q[1] += (1 - w) * seat * Math.min(0, B + (c[1].v1 - bl.fair[1].v1) - q[1]); });
+  pts.forEach((q, j) => { if (at[j].w < 1) { f = Math.max(f, q[1]); b = Math.min(b, q[1]); } });
+  const mid = (F + B) / 2; const rf = (F - mid) / (f - mid); const rb = (B - mid) / (b - mid);
+  pts.forEach((q, j) => {
+    const out = q[1] > mid; const t = (q[1] - mid) / ((out ? f : b) - mid);
+    q[1] = mid + (q[1] - mid) * (1 + ((out ? rf : rb) - 1) * t * (1 - at[j].w));
+  });
 }
 function torsoRingXZ(interp, bl, y) {
   const k = interp.at(y);
@@ -948,14 +971,7 @@ function torsoRingXZ(interp, bl, y) {
       // so the groin and the cleft are short soft notches just above the crotch, not a band
       const cc = 1 - Math.abs(Math.cos(th));
       const pe = Math.pow(p, 1 + (Math.sin(th) > 0 ? 2.2 : 0.8) * cc * cc);
-      // the right half lands on the right thigh; the left half is the mirror image of the right
-      const right = Math.cos(th) >= -1e-12;
-      let tr = right ? th : Math.PI - th; // the mirrored right-half angle
-      tr = Math.atan2(Math.sin(tr), Math.cos(tr));
-      const ph = thighAngle(tr);
-      const px0 = L.cx + L.a * Math.cos(ph);
-      const px = right ? px0 : -px0;
-      const pz = L.cz + L.b * Math.sin(ph);
+      const [px, pz] = thighPoint(L, th);
       x = (1 - pe) * x + pe * px;
       z = (1 - pe) * z + pe * pz;
     }

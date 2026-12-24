@@ -8,7 +8,7 @@ import { asFace, wornCloth } from "./swatches.js";
 import { fabricWhy } from "./stylist.js";
 import { HOURLY, madeToOrder } from "./prices.js";
 import { baseOf } from "./assembly.js";
-import { StudioPage } from "./app.js";
+import { App, StudioPage } from "./app.js";
 
 const $ = id => document.getElementById(id);
 const node = (tag, cls, text) => {
@@ -77,6 +77,10 @@ function followFigure(page) {
   if (location.hash !== "#market") return;
   refresh();
   if ($("mk-piece")?.open && selected) swatch();
+}
+/** Someone who described or measured themselves on another page finds the grid on that figure already. */
+function knownFigure() {
+  if (App.page && figureOf(App.page) && figureOf(App.page) !== drawnOn) studio().then(followFigure);
 }
 /** The line over the grid: whose figure this is, and the way back. */
 function sayFigure() {
@@ -410,9 +414,10 @@ async function openPiece(item,choice,manual=false) {
   $("mk-title").textContent=item.name;
   $("mk-copy").textContent=item.set ? (skirt ? "Keep your mini and swap just the panel below it." :
     "Keep your shorts and swap just the legs.") : item.description;
+  const whose=onVisitor() && !item.photo ? "your" : "our";
   $("mk-styling").textContent=item.finishing ?
-    "Shown on our figure with "+item.finishing+". The pattern gives you the cut; you add the finish after sewing." :
-    "Shown on our figure. The pattern gives you the cut.";
+    `Shown on ${whose} figure with ${item.finishing}. The pattern gives you the cut; you add the finish after sewing.` :
+    `Shown on ${whose} figure. The pattern gives you the cut.`;
   // what the pattern earns about the join (js/join-facts.js), for the wearer's own fit once the studio is up
   const built = stage ? constructionOf(item,stage) : "";
   $("mk-join").textContent=(item.set ? "From "+set.name+" by "+set.maker : joinText(item))+(built ? " · "+built : "");
@@ -664,7 +669,7 @@ new MutationObserver(()=>{
   if (shown) $("mk-strip")?.remove();
 }).observe(document.getElementById("agent-app"),{childList:true,subtree:true});
 window.addEventListener("szugar:view",({detail})=>{
-  if (detail.view==="market") { filterOptions(); refresh(); }
+  if (detail.view==="market") { filterOptions(); refresh(); knownFigure(); }
 });
 document.addEventListener("ux:ask",async e=>{
   if (!e.detail.open || stage) return;
@@ -683,4 +688,4 @@ $("mk-body").addEventListener("submit",async e=>{
   if (r.ok) input.value="";
 });
 $("mk-body-photos").addEventListener("click",()=>{ photographs=!photographs; sayFigure(); refresh(); });
-if (location.hash==="#market") { filterOptions(); refresh(); }
+if (location.hash==="#market") { filterOptions(); refresh(); knownFigure(); }
