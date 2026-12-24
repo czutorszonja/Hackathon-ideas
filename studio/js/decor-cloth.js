@@ -14,7 +14,8 @@ export const CLOTHS = Object.freeze({
   cotton: { scan: "linen", relief: 0.5, mottle: 0.45, wrinkle: 1, rough: 0.82, spec: 0.55, sheen: 0.4, sheenRough: 0.7 },
   drill: { scan: "denim", relief: 0.7, mottle: 0.5, wrinkle: 0.9, rough: 0.84, spec: 0.55, sheen: 0.35, sheenRough: 0.7 },
   denim: { scan: "denim", relief: 1.15, mottle: 1.5, wrinkle: 0.9, rough: 0.86, spec: 0.55, sheen: 0.3, sheenRough: 0.7 },
-  wool: { scan: "wool", relief: 0.5, mottle: 0.4, wrinkle: 0.6, rough: 0.9, spec: 0.5, sheen: 0.7, sheenRough: 0.6 },
+  // (the light of the capsule's wool crepe, preview3d.js CLOTH_CALIBRATION: the same cloth in the same ink looks the same on every piece)
+  wool: { scan: "wool", relief: 0.5, mottle: 0.4, wrinkle: 0.6, rough: 0.86, spec: 0.9, sheen: 0.7, sheenRough: 0.55 },
   jersey: { scan: "jersey", relief: 0.9, mottle: 0.8, wrinkle: 0.8, rough: 0.84, spec: 0.6, sheen: 0.5, sheenRough: 0.6 },
   velvet: { scan: "velvet", relief: 0.8, mottle: 0.9, wrinkle: 0.95, rough: 0.95, spec: 0.15, sheen: 1.5, sheenRough: 0.42, pile: 1 },
   brocade: { scan: "brocade", relief: 1, mottle: 0.75, wrinkle: 0.6, rough: 0.5, spec: 0.8, sheen: 0.5, sheenRough: 0.4 },

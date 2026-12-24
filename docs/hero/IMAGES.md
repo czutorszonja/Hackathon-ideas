@@ -8,7 +8,7 @@ listed below. None is a founder reference photo, none shows one, and
 none carries personal details. The reference hashes live only in git-ignored scratch
 (`scratch/hero/ref-hashes.txt`) and are checked at every wave close.
 
-**686 images**, 31414.3 KB in all.
+**687 images**, 31436.3 KB in all.
 
 ## Sources
 
@@ -20,7 +20,7 @@ none carries personal details. The reference hashes live only in git-ignored scr
 | `studio/media/hero/stills/flat/` | 26 | 102.4 KB | `scripts/render-hero-stills.cjs` (flat lay of the 12 pieces) | `node scripts/render-hero-stills.cjs` | Capsule CF, taken again in December on the measured figure |
 | `studio/media/hero/stills/grid/` | 94 | 348.0 KB | `scripts/render-hero-stills.cjs` (the 47-garment grid) | `node scripts/render-hero-stills.cjs` | Capsule CF, taken again in December on the measured figure |
 | `studio/media/hero/stills/` | 90 | 1292.7 KB | `scripts/render-hero-stills.cjs` (hero loop and How it works) | `node scripts/render-hero-stills.cjs` | Capsule CF, taken again in December on the measured figure |
-| `studio/media/collective/` | 6 | 595.0 KB | `scripts/collective-photos/` (every marketplace pattern on the Studio's figure) | `node scripts/collective-photos/shoot.cjs <folder>`, then `python3 scripts/collective-photos/sheets.py <folder>` | the commit that adds them |
+| `studio/media/collective/` | 7 | 617.0 KB | `scripts/collective-photos/` (every marketplace pattern on the Studio's figure) | `node scripts/collective-photos/shoot.cjs <folder>`, then `python3 scripts/collective-photos/sheets.py <folder>` | the commit that adds them |
 | `studio/media/paper/` | 45 | 2027.8 KB | Illustrations for the paper doll on Home | Added with the paper-doll Home page | Codex branch, merged in December |
 | `studio/media/cloth/` | 6 | 824.1 KB | `scripts/bake-surfaces.py` from CC0 scans on Poly Haven | Only the relief and the light and dark of each cloth; listed in `studio/media/cloth/CREDITS.md` | added in December |
 | `fabric-shop/media/cloth/` | 52 | 1069.3 KB | `scripts/bake-cloth.py` from CC0 scans on Poly Haven | Cropped, lit and recoloured; listed in `fabric-shop/media/cloth/CREDITS.md` | added in December |
@@ -294,12 +294,13 @@ and whose files are captioned where they are used (`docs/hero/UX-TASKS.md` pairs
 
 | File | Size | sha256 (first 12) |
 |---|---|---|
-| `studio/media/collective/archive-fitted.webp` | 201.4 KB | `ecb664371210` |
-| `studio/media/collective/atelier-fitted.webp` | 21.2 KB | `0ab859e23658` |
-| `studio/media/collective/daylight-fitted.webp` | 153.5 KB | `c79fb0d786f6` |
-| `studio/media/collective/editions-fitted.webp` | 70.9 KB | `c6fde9033c52` |
-| `studio/media/collective/salon-fitted.webp` | 67.8 KB | `b7383c87cd27` |
-| `studio/media/collective/transit-fitted.webp` | 80.2 KB | `d7d068885ea5` |
+| `studio/media/collective/archive-fitted.webp` | 197.9 KB | `1d28c613ebfa` |
+| `studio/media/collective/atelier-fitted.webp` | 21.3 KB | `ffae77d633cd` |
+| `studio/media/collective/daylight-fitted.webp` | 152.7 KB | `566e396e98a1` |
+| `studio/media/collective/editions-fitted.webp` | 69.6 KB | `d43157bfb6d0` |
+| `studio/media/collective/salon-fitted.webp` | 67.4 KB | `1c2836ba8cc9` |
+| `studio/media/collective/transit-fitted.webp` | 78.3 KB | `58e1bab3c692` |
+| `studio/media/collective/twelve-fitted.webp` | 29.7 KB | `f9102c90b8c8` |
 
 ### Paper-doll clothes: Illustrations for the paper doll on Home
 

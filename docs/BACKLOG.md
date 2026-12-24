@@ -42,9 +42,10 @@ seen the results.
 - The agent prompt lives in `studio/szugar_studio.hocon`; `szugar_studio.network.json` is built from
   it (`node scripts/set-origins.mjs local` with the kit, which `set-origins.test` also checks).
   Never hand-edit the JSON or anything under `runtime/`.
-- Re-shoot the stored marketplace photographs on the smooth figure with the Level bodice (all
-  stored sheets predate the waistline fix): `scripts/collective-photos/shoot.cjs` + `sheets.py` +
-  `build-collection`. Repetitive rendering, a cheaper session.
+- The marketplace photographs were retaken on 24 December. Still showing the old figure, and the mini with its wider
+  hem: the hero, the How it works pictures, the 47-look grid, the flat lays and the collection pages
+  (`scripts/render-stills.cjs`, `scripts/render-hero-stills.cjs`, then `build-collection`). Repetitive rendering, a
+  cheaper session.
 - Demo sheets A–C from the brief (Atelier in three styling directions; the manual customisation
   flow; the summer-wedding request end to end). Scripts to start from: the scratch review and
   market-check drivers described in the session, or `scripts/collective-photos/shoot.cjs`.
@@ -73,8 +74,22 @@ seen the results.
   £20 per metre a top comes to about £150 to £180 and a dress with sleeves to £280 or more, which
   is where she wants it. Needs her numbers for the making rate; one day with tests.
 
+## Next for the pattern engine (from the research of 24 December, docs/PROGRESS.md D7)
+
+1. Fit the sleeve cap to the armhole: choose the ease, solve the cap height by bisection until the seam lengths agree,
+   instead of drafting the cap from rules and reporting the difference.
+2. A seam allowance per edge (hem 4 cm, zip 1.5 cm, curved seams 1 cm) instead of one for the piece.
+3. The base owns the join curve and hands it to the extension, so a curved or slanted join is possible.
+4. Join lengths limited to zips a shop sells, with the start and stop marked and which half sits on the base.
+5. A toile of one real pair. Until then every join statement keeps "Not sewn and tested".
+
 ## Deferred on purpose (small, for a less expensive session)
 
+- "Keep my fitted bodice but give me a gothic skirt" (no key) still answers with skirt panels and "I can keep your
+  mini"; the fit answer should say the join line shows in an opened listing.
+- Steer a generated slit away from the hem zip of a plain base (today the pair only says that it crosses).
+- "Little black dress" followed by "another one" offers the floor-length Dusk; "the third one" may arrive in the cloth
+  of the piece shown before it.
 - Taste check: a lone "peach" resolves to caramel cotton sateen as the nearest Lab colour; a stylist
   might prefer blush. Consider a hue-weighted distance in `stylist.nearest`.
 - Exhaustive no-key chat probes for the new rules (palette phrasing, "keep the skirt pink but

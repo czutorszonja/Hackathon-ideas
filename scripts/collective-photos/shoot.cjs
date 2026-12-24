@@ -14,7 +14,7 @@ const [, , out, part = "0", parts = "1", only = ""] = process.argv;
       const grey = { side1: { fabric: "ponte-roma", colour: "grey-marl" }, side2: { fabric: "ponte-roma", colour: "grey-marl" } };
       page.loadSample("capsule", { fitting: true });
       for (let i = 0; i < page.modules.length; i++) { const r = page.setCloth(i, grey); if (r && r.ok === false) console.log(JSON.stringify(r).slice(0, 200)); } // everything else on the figure is plain grey
-      const out = C.tryPiece(page, id, item.own ? item.fabric : undefined); if (!out.ok) return { id, no: out.reason }; // (an in-house piece is photographed in its own cloth, whatever the figure wears)
+      const out = C.tryPiece(page, id, item.fabric); if (!out.ok) return { id, no: out.reason }; // (a listing shows its maker's cloth, whatever the figure wears: the stylist would match a sleeve to the grey top)
       for (let i = 0; i < page.modules.length; i++) if (!page.modules[i].uid.startsWith("mk-" + id + "-")) page.setCloth(i, grey); // a base that came on with the piece is grey too
       // (a new piece slides on: wait until everything on the figure has been at rest for half a second)
       const rest = () => { const c = page.previewController; return !!(c && c._three && c._three.outfitGroup.children.every((o) => o.position.length() < 0.001)); };

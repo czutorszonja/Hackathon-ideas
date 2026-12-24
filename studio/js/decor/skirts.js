@@ -89,13 +89,13 @@ export const skirts = {
   // Plinth mini: ink wool crepe, darts front and back, the vent in its lip
   plinth: {
     cloth: "wool", finish: { wrinkle: 0.2 }, deep: 0, grain: { straight: 17 },
-    art: { half: 26, front(g, k) { for (const s of [1, -1]) draw.seam(g, [[s * 9.6, k.top], [s * 10.4, 95.5]], SEAM_INK); }, back(g, k) { draw.seam(g, [[0, k.top], [0, k.bottom]], SEAM_INK); for (const s of [1, -1]) draw.seam(g, [[s * 8.2, k.top], [s * 9, 92]], SEAM_INK); } },
-    build(k) { waistband(k, { w: 4, lift: 0.45 }); },
+    art: { half: 26, front(g, k) { for (const s of [1, -1]) draw.seam(g, [[s * 9.6, k.top], [s * 10.4, 95.5]], SEAM_SOFT); }, back(g, k) { draw.seam(g, [[0, k.top], [0, k.bottom]], SEAM_SOFT); for (const s of [1, -1]) draw.seam(g, [[s * 8.2, k.top], [s * 9, 92]], SEAM_SOFT); } },
+    build(k) { waistband(k, { w: 3.4, lift: 0.24 }); },
   },
   // Pillar: the same cloth in one straight column, a lapped vent at the back
   pillar: {
     cloth: "wool", finish: { wrinkle: 0.2 }, deep: 0, grain: { straight: 17 }, shape: [closed({ lap: 2 })],
-    art: { half: 26, front() {}, back(g, k) { draw.seam(g, [[0, k.top], [0, k.bottom]], SEAM_INK); } },
+    art: { half: 26, front() {}, back(g, k) { draw.seam(g, [[0, k.top], [0, k.bottom]], SEAM_SOFT); } },
     build(k) { tidy(k); backed(k, { wide: 6, down: 5 }); hem(k, { slit: false }); },
   },
   // Dusk: silk crepe de chine to the floor; the folds open from the hem of the mini, a narrow rolled hem
@@ -429,6 +429,8 @@ function creases(g, k, box = false) {
 }
 
 const SEAM_INK = { dark: "rgba(0,0,0,.42)", light: "rgba(255,255,255,.12)", width: 0.16 };
+// (a plain seam or a dart in any colour: a fine shadow and hardly a light beside it, so it is never a pinstripe on black)
+const SEAM_SOFT = { dark: "rgba(0,0,0,.45)", light: "rgba(255,255,255,.03)", width: 0.11 };
 /** A row of horn buttons down the centre front (of the mini and of the length over it), each with its buttonhole bar. */
 function buttons(k, { from = 98, step = 11.4, n = 5 } = {}) {
   const y1 = k.part === "skirt-base" ? rim(k)(0) - 3.6 : k.top - 0.02, y0 = k.bottom + 1.2;

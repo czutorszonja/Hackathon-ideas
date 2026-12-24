@@ -10,12 +10,12 @@ Nothing merges into main; nothing deploys.
 
 | # | Objective | State |
 |---|---|---|
-| 1 | Garment construction engine | the cloth model done (milestone 1); hem-ring solve and normal vote fixed on the way |
-| 2 | Modular pattern-cutting system and compatibility | the join interface in the standard and the earned claims on every row (milestone 2, D4); corrected after an adversarial review so the interface states only what the drafters cut (D5) |
-| 3 | Fashion design of the capsule | after 2 |
-| 4 | Visual realism | shop cloth materials on every piece (milestone 1); cloth-specific hang (milestone 1); the capsule crepe on another maker's design is drawn as the crepe (D5). Not done: edge thickness, lap shadow, seam lines (milestone 4, see Open) |
+| 1 | Garment construction engine | the cloth model (milestone 1); plain skirts from any maker hang as cut cloth, at the girth they are cut to (D8); hem-ring solve and normal vote fixed on the way |
+| 2 | Modular pattern-cutting system and compatibility | the join interface in the standard and the earned claims on every row (milestone 2, D4); corrected after an adversarial review so the interface states only what the drafters cut (D5); a pair also says whether its seams meet, and a slit may not cut the zip (D7) |
+| 3 | Fashion design of the capsule | six new in-house designs beside the six atelier ones: "the in-house twelve", all on the two standard bases (D8) |
+| 4 | Visual realism | shop cloth materials on every piece (milestone 1); cloth-specific hang (milestone 1); the capsule crepe on another maker's design is drawn as the crepe (D5). Layer shade between pieces, the lip's shade and turned edges on every finished look (D7, D8). Not done: a real thickness on every cut edge |
 | 5 | Agent fashion intelligence | milestone 3 (D5): no-key transformation intents (keep the base, change the extension), cloth facts and join claims on every row and in pageFacts, the `transform` topic, the front agent's rule; the review's ten no-key findings fixed (D5) |
-| 6 | Visual evaluation and the final selection | before/after sheets for milestone 1 made; final selection at the end |
+| 6 | Visual evaluation and the final selection | before/after sheets per milestone; the marketplace photographs retaken on 24 December |
 
 ## Working rules for this round
 
@@ -34,6 +34,45 @@ Nothing merges into main; nothing deploys.
   for 4 capsule looks + 63 designs, sections A and B of the comparison).
 
 ## Decisions
+
+### D8. A plain skirt hangs as cut cloth, whoever made it; the six new designs are finished by hand
+
+- Fault found by photographing in camel instead of black: a skirt from the marketplace, and the visitor's own
+  mini as soon as one marketplace piece was worn with it, was drawn as the body pushed outward. It dented in over
+  the thighs, moved 3.6 cm when a sleeve was added, and a length came out over the lip at the centre front.
+- Now `garment-mesh.js plainSkirt` sends every plainly cut skirt (no pleats, wrap, tiers, godets or shaped hem)
+  through `tailor-hang.js`, as the capsule already was. Skirts with their own fullness keep their own path, and so
+  does a skirt under a top long enough to cover the hip (that top is draped onto it).
+- The mini alone was drawn 114.6 cm round the hem; its pattern is cut to 104 cm. It now hangs at the cut girth,
+  with the extra width at the side seams and straight centre lines, as the pattern has it. **This changes the
+  capsule's own mini a little** (neater, less flared) in every look without a length.
+- The lip lies 0.4 cm outside the length all the way round (`tuckUnderLip`); the edge of a slit in a base is the
+  cloth rolled in, not two dark strips.
+- The Opera skirt showed flecks of its wrong side beside the slit: `closed()` read the slanting edge of the slit as
+  the hem and pulled neighbouring strips to different lengths. It reads the hem just outside the slit now.
+- A black wool piece from the marketplace was darker than the capsule's black crepe, the same cloth in the same
+  catalogue. Both take the light the same way now (`decor-cloth.js`).
+- The six new designs (Quill, Sonnet and Vault sleeves; Plinth mini; Pillar and Dusk panels) have workroom
+  finishes in `decor/sleeves.js` and `decor/skirts.js`: covered buttons on a lapped cuff, gathers into the cuff,
+  darts and a centre-back seam, a flat 3.4 cm waistband, a closed back vent, soft folds that start at the join.
+- `tests/plain-skirts.test.mjs`: five of its six tests fail on the engine as it was.
+
+### D7. A pair says whether its seams meet; a piece that fits is drawn closed
+
+- `join-facts.js` measures where the side seams, creases and centre lines of both sides arrive at the join, by arc
+  length, and says "seams meet" or by how much they miss. Every pair of a base and an extension, the capsule's and the catalogue's, in bands A to F and made to measure (5,184): 2,412
+  meet, none are apart, 2,772 have a side with no named seams (a 3D concept, a wrap) and say "not checked".
+- A slit on a plain-hemmed base that crosses the hem zip is now stated as a fault of the pair: a length cannot zip on
+  all the way round. On a base cut with a lip the slit becomes a vent in the lip only (4 cm) and stops at the zip.
+- 65 of the 69 designs told a visitor in their own band that the piece was "too small" and drew a slit at the
+  shoulder: set-in crowns and close sleeves were held to 0.55 cm of air their patterns do not give. They are drawn
+  closed, and the message is gone unless the piece really is too small.
+- Lesson: the tests drew a 28 cm arm and the site draws 30 cm, so a torn elbow passed every test. `cloth.test.mjs`
+  now tries every design through the page's own path at 30 and 26 cm.
+- Research (code read, none copied): FreeSewing (MIT, 8a8de5a) and GarmentCode (MIT, 3b3c23c); Seamly2D is GPLv3,
+  ideas only. Adopted: matching a join segment by segment along its arc length. Worth doing next, in this order: fit
+  the sleeve cap to the armhole by solving for a stated ease; one allowance per edge; the base owns the join curve and
+  hands it to the extension; join lengths limited to zip lengths a shop sells. See docs/BACKLOG.md.
 
 ### D1. The cloth model: a piece hangs as its maker designed it; another cloth moves the hang by the difference between the two cloths
 
@@ -242,8 +281,12 @@ attacked by a second reader. 27 findings stood (3 were refuted). All 27 are fixe
 
 - `suitability()` and the hand words reach the agents (state rows, marketplace rows, pageFacts) and
   the stylist's hang note; the page itself (the pieces panel, the market card) does not show them yet.
-- The sleeves and the marketplace closures use the hand factors, but the sleeve head and armhole
-  geometry, inter-layer shadow and hem thickness are untouched (Objective 1, later items).
+- The sleeves and the marketplace closures use the hand factors, but the sleeve cap is still drafted from rules, not
+  solved against the armhole (Objective 1, first item for the next round).
+- A straight length is drawn about 100 cm round where its pattern has 104 cm (it hangs from the hip's own line). The
+  pattern is right; the drawing is 4% slim.
+- A generated design may still ask for a slit across a plain base's hem zip. The pair says so; nothing steers the
+  design away from it yet.
 - The 3D preview on the page starts only when the stage scrolls into view (an IntersectionObserver
   with a 400 px margin); render scripts call `view.startPreview()` themselves.
 - See docs/BACKLOG.md for the handover of the previous round (stylist, symmetry, renderer).
