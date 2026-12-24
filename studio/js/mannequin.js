@@ -925,7 +925,8 @@ function fairLines(torso, legKeys, y0, y1) {
   const lines = top.map((v, i) => ({ v0: bot[i], m0: (bot[i] - bot2[i]) / h, v1: v, m1: (top2[i] - v) / h }));
   const hips = [torsoRingXZ(T, null, y1), torsoRingXZ(T, null, y1 + h)];
   const thighs = [y0, y0 - h].map((y) => { const k = G.at(y); return Array.from({ length: TORSO_SEGMENTS }, (_, j) => thighPoint({ cx: k.c[0], cz: k.c[2], a: k.a, b: k.b }, (j / TORSO_SEGMENTS) * TAU)); });
-  lines.at = hips[0].map((v, j) => ({ w: smooth01((Math.abs(Math.cos((j / TORSO_SEGMENTS) * TAU)) - 0.12) / 0.3),
+  const leg = G.at(y0); // (back: 1 at the back of a thigh's top, -1 at its front)
+  lines.at = hips[0].map((v, j) => ({ back: (leg.c[2] - thighs[0][j][1]) / leg.b, w: smooth01((Math.abs(Math.cos((j / TORSO_SEGMENTS) * TAU)) - 0.12) / 0.3),
     c: [0, 1].map((i) => ({ v0: thighs[0][j][i], m0: (thighs[0][j][i] - thighs[1][j][i]) / h, v1: v[i], m1: (hips[1][j][i] - v[i]) / h })) }));
   return lines;
 }
@@ -945,9 +946,9 @@ function fairRing(pts, bl, y) {
   at.forEach(({ w, c }, j) => { if (w > 0) for (const i of [0, 1]) pts[j][i] += w * (line(c[i]) - pts[j][i]); });
   // the centre front and back hold their shape longer (torsoRingXZ), but never out past the thighs' own lines
   const [F, B] = bl.fair.map(line); let f = F; let b = B;
-  // the seat's middle follows its line down almost to the crotch and only then tucks in: drawn in with the
-  // rest of the ring it ended in a short shelf over the thighs
-  const seat = smooth01(u / 0.22);
+  // the seat's middle follows its line down and tucks in softly over the last third; the two sides carry the
+  // line on from there (below): held to the end, the middle stood out in profile as a corner over the thighs
+  const seat = smooth01(u / 0.35);
   pts.forEach((q, j) => { const { w, c } = at[j]; if (w < 1 && c[1].v1 < 0) q[1] += (1 - w) * seat * Math.min(0, B + (c[1].v1 - bl.fair[1].v1) - q[1]); });
   pts.forEach((q, j) => { if (at[j].w < 1) { f = Math.max(f, q[1]); b = Math.min(b, q[1]); } });
   const mid = (F + B) / 2; const rf = (F - mid) / (f - mid); const rb = (B - mid) / (b - mid);
@@ -955,6 +956,11 @@ function fairRing(pts, bl, y) {
     const out = q[1] > mid; const t = (q[1] - mid) / ((out ? f : b) - mid);
     q[1] = mid + (q[1] - mid) * (1 + ((out ? rf : rb) - 1) * t * (1 - at[j].w));
   });
+  // on the way down the line passes from the middle to the two sides, over the middle of each thigh: in profile,
+  // from any distance, the seat and the front run into the legs in one curve
+  const side = 1 - smooth01(u / 0.9); let zF = -1e9; let zB = 1e9;
+  pts.forEach((q, j) => { const s = at[j].back; if (s > 0.9) zB = Math.min(zB, q[1]); else if (s < -0.9) zF = Math.max(zF, q[1]); });
+  pts.forEach((q, j) => { const s = at[j].back; q[1] += side * smooth01((Math.abs(s) - 0.2) / 0.8) * (s > 0 ? Math.min(0, B - zB) : Math.max(0, F - zF)); });
 }
 function torsoRingXZ(interp, bl, y) {
   const k = interp.at(y);
@@ -1009,6 +1015,35 @@ function weldNormals(geo, ranges, names, y) {
     for (const i of g) { x += N[3 * i]; yy += N[3 * i + 1]; z += N[3 * i + 2]; }
     const l = Math.hypot(x, yy, z) || 1;
     for (const i of g) { N[3 * i] = x / l; N[3 * i + 1] = yy / l; N[3 * i + 2] = z / l; }
+  }
+  geo.attributes.normal.needsUpdate = true;
+}
+
+/**
+ * The turn from the hip to the thigh, spread over a few cm up and down each side: taken within the two rows
+ * at the join, it drew a line round the top of the thigh on a wider hip. Only up and down (what lies beside a
+ * point counts little), and only among normals that face the same way (never across the gap between the legs).
+ */
+function blendHipNormals(geo, ranges, st, reach = 7) {
+  const P = geo.attributes.position.array; const N = geo.attributes.normal.array; const s = st.s; const R = reach * s;
+  const near = [];
+  for (const r of ranges) if (/^(torso|leg[RL])$/.test(r.name)) for (let i = r.start; i < r.start + r.count; i++) if (Math.abs(P[3 * i + 1] - st.crotchY) < 1.7 * R) near.push(i);
+  const cell = 2 * s; const key = (x, z) => (Math.floor(x / cell) + 512) * 1024 + Math.floor(z / cell) + 512; const grid = new Map();
+  for (const i of near) { const k = key(P[3 * i], P[3 * i + 2]); (grid.get(k) || grid.set(k, []).get(k)).push(i); }
+  const out = [];
+  for (const i of near) {
+    const x = P[3 * i]; const y = P[3 * i + 1]; const z = P[3 * i + 2]; const k = 1 - smooth01((Math.abs(y - st.crotchY) / R - 0.4) / 0.6); if (!(k > 0)) continue;
+    let a = 0; let b = 0; let c = 0;
+    for (let u = -1; u <= 1; u++) for (let v = -1; v <= 1; v++) for (const j of grid.get(key(x + u * cell, z + v * cell)) || []) {
+      const dot = N[3 * i] * N[3 * j] + N[3 * i + 1] * N[3 * j + 1] + N[3 * i + 2] * N[3 * j + 2]; if (dot < 0.7) continue;
+      const w = Math.exp(-(((P[3 * j + 1] - y) / (3 * s)) ** 2) - ((P[3 * j] - x) ** 2 + (P[3 * j + 2] - z) ** 2) / (0.8 * s * s));
+      a += w * N[3 * j]; b += w * N[3 * j + 1]; c += w * N[3 * j + 2];
+    }
+    const l = Math.hypot(a, b, c); if (l > 0) out.push([i, k, a / l, b / l, c / l]);
+  }
+  for (const [i, k, a, b, c] of out) {
+    const x = N[3 * i] * (1 - k) + a * k; const y = N[3 * i + 1] * (1 - k) + b * k; const z = N[3 * i + 2] * (1 - k) + c * k; const l = Math.hypot(x, y, z) || 1;
+    N[3 * i] = x / l; N[3 * i + 1] = y / l; N[3 * i + 2] = z / l;
   }
   geo.attributes.normal.needsUpdate = true;
 }
@@ -1999,6 +2034,7 @@ export function makeMannequin(params = {}) {
     geo.attributes.normal.needsUpdate = true;
   }
   weldNormals(geo, ranges, ['torso', 'legR', 'legL'], st.crotchY);
+  if (!gallery) blendHipNormals(geo, ranges, st);
   softHandTips(geo, ranges, st.s);
   if (st.heelCm > 0 && !gallery) footLegNormals(geo, ranges, st);
   figureCavityAO(geo, ranges, st);
