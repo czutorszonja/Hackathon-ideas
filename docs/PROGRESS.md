@@ -50,6 +50,12 @@ The founder allowed the preview and the live site on 24 December.
   turned one half of a small square over, and the folds of `pleats` moved with the figure); the crane top's hem had a
   notch at its middle and its knot was torn (`raised` never draws the hem up; what hangs below a top's hem falls from the
   hip). `tests/figure-fit.test.mjs` holds all of them.
+- Seen from the side: a full bust was a cone with a ledge above it (`addBust` in `mannequin.js` now rounds it as it
+  grows, and the chest rises to it; the sample figure is the same point for point); the bowed trousers (Blue hour, Yard,
+  Gantry, Ray) were up to three times as deep as wide, because the legs took the shorts' widening (`decor/trousers.js`);
+  the Opera's lapped edge ran torn through a fold (its folds are turned so that it lies in a valley).
+- One figure in every state: with a single piece on, the live stage used to cover the bare half in cream linen with
+  seams, so the figure had two colours and looked like another mannequin. The cover is gone.
 
 ### D12. Two prices on everything: the pattern licence, and the garment made to order
 

@@ -182,7 +182,7 @@ function cut(id) {
     // the waist stays as it is: the widening starts under the waistband
     const t = kit.topAt ? ease((kit.topAt(body) - 3.4 - p[1]) / 6) : 1; const room = kit.topAt ? 0.24 * hip((body * 180) / PI) * ease((p[1] - 90) / 7) * ease((kit.topAt(body) - 0.9 - p[1]) / 1.6) : 0; if (room) { const l = hypot(p[0], p[2] + 0.8) || 1; p = [p[0] + (p[0] / l) * room, p[1], p[2] + ((p[2] + 0.8) / l) * room]; }
     if (!t) return p;
-    const m = f.mid(y), z = (p[2] + 0.8) * lerp(1, f.deep(y) * f.over(y, !!kit.topAt), t); let x = lerp(x0, f.across(x0, y), t); const low = ease((81 - y) / 6);
+    const m = f.mid(y), z = (p[2] + 0.8) * lerp(1, f.deep(y) * f.over(y, kit.part === "shorts-base"), t); let x = lerp(x0, f.across(x0, y), t); const low = ease((81 - y) / 6);
     const dx = x - m, r = sqrt(dx * dx + z * z) || 1, a = Math.atan2(dx, z), in0 = lerp(ease(x / 5), 1, low), out = lerp(0.12, 1, ease((dx / r + 1) / 1.1)) * in0; let k = 0;
     k += f.fold(a, y, s) * out;
     const cr = f.crease(y); if (cr) k += cr * in0 * (exp(-abs(a) / 0.3) + exp(-(PI - abs(a)) / 0.3));

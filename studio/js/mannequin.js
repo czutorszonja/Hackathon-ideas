@@ -374,6 +374,7 @@ export const ARM_ANGLE_DEG = 30;
 
 const BODY_ASPECT = 0.72; // nominal depth / width at waist and hip (garment fallbacks read it)
 const WAIST_ASPECT = 0.8; // (round 3: a rounder, narrower-fronted waist, so the waist reads from the front) // a real waist is rounder than the hip ...
+const CHEST = [[0.785, 0.96], [0.801, 0.83], [0.811, 0.73], [0.82, 0.62], [0.828, 0.54]]; // [height, how far forward the front stands there as a part of the armpit line]
 const BLADE_OUT = 1.08;    // the shoulder blades: this much further back than the ribs at the armpit are deep
 const BLADE_FADE = 0.07;   // ... easing out into the shoulders over this much of the height
 const HIP_ASPECT = 0.672;   // ... and the hip wider and flatter, the seat at the back
@@ -548,6 +549,9 @@ function buildStations(params) {
         const front = k.b * (1 + k.f) - d;
         k.b += d / (1 + k.g); k.f = front / k.b - 1;
       }
+      // a fuller figure is fuller above the bust as well: from the armpits up the front runs in to the neck
+      // as it does on the sample figure (it followed the height only: the bust stood under a ledge)
+      for (const [t, part] of CHEST) for (const k of torso) if (Math.abs(k.t - t * H) < 1e-6) k.f += 0.85 * Math.max(0, part * frontOf(kA) - frontOf(k)) / k.b;
     }
   }
 
@@ -834,7 +838,9 @@ function blendAt(bl, y) {
  * P x (how high up the form) x (how far round it): a long soft slope from under the collarbone down to the
  * fullest point, then rounder below it into the rib cage; fullest a little outside the middle of each side,
  * easing off to the side seam and dipping softly between the two. P is solved so that a tape round the
- * bust line reads the bust. No bust beyond the rib cage: no forms (null).
+ * bust line reads the bust. No bust beyond the rib cage: no forms (null). A fuller bust is not the same
+ * form standing further out (a cone): its base is wider and taller, it is fullest a little lower, and it
+ * closes rounder below (`full`: 0 up to the sample figure's, 1 for the two tapes 22.5 cm or more apart).
  */
 const RIB_GROW_CM = 6.5;     // the rib cage and back widen this much (at most) from the underbust to the bust line
 const BUST_PHI = 0.60;       // the fullest point, radians round from the centre front
@@ -844,23 +850,25 @@ const BUST_UP_CM = 12.5;     // from the fullest point up to where the form star
 const BUST_DOWN_CM = 7.2;    // ... and down to where it ends in the rib cage
 const BUST_CLOSE = 1.35;     // how roundly a form closes below
 const BUST_SPLAY = 0.30;     // the forms point this much outwards for each part forwards
+const FULL = { from: 12.5, over: 10, in: 0.06, out: 0.24, up: 2, down: 2.6, drop: 1, close: 0.7, roof: 0.4 }; // what a full bust adds to the numbers above (cm, radians); `close` in place of BUST_CLOSE
 function bustUp(u) { // the slope above the fullest point, u = 0 there and 1 where it starts
   return u >= 1 ? 0 : 0.45 * (1 - smooth01(u)) + 0.55 * (1 - u) * (1 - u) * (1 + 2 * u);
 }
-function bustRound(phi) {
-  const a = Math.abs(phi); const d = (a - BUST_PHI) / (a < BUST_PHI ? BUST_IN : BUST_OUT);
+function bustRound(phi, full) {
+  const a = Math.abs(phi); const d = (a - BUST_PHI) / (a < BUST_PHI ? BUST_IN + FULL.in * full : BUST_OUT + FULL.out * full);
   return Math.exp(-d * d);
 }
 function addBust(pts, b, y) {
   if (!b || !(b.P > 0) || y >= b.y + b.up || y <= b.y - b.down) return pts;
   const up = y >= b.y; const u = up ? (y - b.y) / b.up : (b.y - y) / b.down;
-  const rise = up ? bustUp(u) : 0;
+  const slope = up ? bustUp(u) : 0; const rise = up ? slope + (Math.pow(1 - u * u, 1.5) - slope) * FULL.roof * b.full : 0;
+  const close = BUST_CLOSE + (FULL.close - BUST_CLOSE) * b.full;
   for (let j = 1; j < TORSO_SEGMENTS / 2; j++) { // the front half
     const phi = Math.PI / 2 - (j / TORSO_SEGMENTS) * TAU; // + towards +X
-    const h = bustRound(phi);
+    const h = bustRound(phi, b.full);
     // below the fullest point each form closes in a rounded line of its own, lowest under its middle
     // (one height for both was a straight ledge from side to side)
-    const v = up ? h * rise : Math.pow(Math.max(0, Math.pow(h, 1 / BUST_CLOSE) - u * u), BUST_CLOSE);
+    const v = up ? h * rise : Math.pow(Math.max(0, Math.pow(h, 1 / close) - u * u), close);
     const d = b.P * v * smooth01((Math.PI / 2 - Math.abs(phi)) / 0.5);
     pts[j][0] += Math.sin(phi) * BUST_SPLAY * d;
     pts[j][1] += d;
@@ -869,7 +877,8 @@ function addBust(pts, b, y) {
 }
 function bustForms(torso, { bust, underbust, bustY, underbustY, s }) {
   const size = bust - underbust;
-  const b = { y: bustY, P: 0, up: BUST_UP_CM * s, down: Math.max(0.98 * (bustY - underbustY), BUST_DOWN_CM * s) };
+  const full = clamp((size / s - FULL.from) / FULL.over, 0, 1);
+  const b = { full, y: bustY - FULL.drop * s * full, P: 0, up: (BUST_UP_CM + FULL.up * full) * s, down: Math.max(0.98 * (bustY - underbustY), BUST_DOWN_CM * s) + FULL.down * s * full };
   const interp = makeInterpolator(torso);
   const girth = (P) => { b.P = P; return polygonPerimeter(convexHull2D(torsoRingXZ(interp, { bust: b, y0: 0, y1: 0 }, bustY))); };
   if (!(size > 0.5) || girth(0) >= bust - 0.05) { b.P = 0; return b.P > 0 ? b : null; }

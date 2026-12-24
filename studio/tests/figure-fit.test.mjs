@@ -110,3 +110,17 @@ test("raising a neckline never draws the hem up, and the knot over it hangs whol
     assert.ok(long < most, `${name}: the knot's cloth is pulled ${long.toFixed(2)} cm in one step`);
   }
 });
+
+test("a trouser leg is about as deep as it is wide, from the thigh to the hem", () => {
+  // (four wide designs widened from front to back with every centimetre they fell: a hoop from the side, three times too deep at the hem)
+  const wrong = [];
+  for (const id of ["boro", "yard", "gantry", "ray", "halo", "folio", "tram"]) for (const p of finished(figure(""), id)) {
+    if (p.kind !== "trouser-leg" || !p.recipe) continue; const { positions: P, indices: I } = p; let seen = 0;
+    for (let y = 65; y > 5; y -= 10) {
+      const x = [Infinity, -Infinity], z = [Infinity, -Infinity]; for (const i of I) { if (P[3 * i] < 0 || Math.abs(P[3 * i + 1] - y) > 0.8) continue; x[0] = Math.min(x[0], P[3 * i]); x[1] = Math.max(x[1], P[3 * i]); z[0] = Math.min(z[0], P[3 * i + 2]); z[1] = Math.max(z[1], P[3 * i + 2]); }
+      const wide = x[1] - x[0], deep = z[1] - z[0]; if (!(wide > 0)) continue; seen++; if (deep > 1.2 * wide + 5) wrong.push(`${id} at ${y} cm: ${wide.toFixed(0)} cm wide, ${deep.toFixed(0)} deep`);
+    }
+    assert.ok(seen > 2, id);
+  }
+  assert.deepEqual(wrong, []);
+});

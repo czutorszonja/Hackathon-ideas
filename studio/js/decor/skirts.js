@@ -81,7 +81,7 @@ export const skirts = {
   },
   // Opera maxi: a full, long line in folds from the waist, its centre-front slit lapped closed (the two halves meet and overlap)
   opera: {
-    cloth: "velvet", finish: { wrinkle: 0.45 }, deep: 0, grain: { straight: 22 }, shape: [closed({ lap: 5, over: 0.35, level: true }), fall({ from: 106, to: 4, add: 25, pow: 1.02, folds: 15, depth: 3.9, hug: 0.85, dip: 0.8, sag: 1.6, rise: 12 })],
+    cloth: "velvet", finish: { wrinkle: 0.45 }, deep: 0, grain: { straight: 22 }, shape: [closed({ lap: 5, over: 0.35, level: true }), fall({ from: 106, to: 4, add: 25, pow: 1.02, folds: 15, turn: -2.87, depth: 3.9, hug: 0.85, dip: 0.8, sag: 1.6, rise: 12 })],
     art: shaded({ deep: 0.6, tint: "24,0,4" }),
     build(k) { hem(k, { slit: 0.7 }); backed(k, { bare: true }); waistband(k, { w: 3.6 }); },
   },

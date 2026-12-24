@@ -45,6 +45,17 @@ test("each shape differs from the size chart where that shape does, and the mann
   assert.ok(reach(at("UK 14, big bust"), "bustY", 90) > reach(at("UK 14, small bust"), "bustY", 90) + 0.8);
 });
 
+test("a full bust is round, not a cone, and the chest above it has no ledge", () => {
+  // (its base used to keep one height, so a fuller bust could only stand further out: a point, from UK 10 up)
+  for (const say of ["UK 10, full bust", "UK 14, hourglass, full bust", "UK 18, hourglass, full bust", "UK 22", "UK 26, apple, full bust"]) {
+    const p = page(); assert.ok(p.describeBody(say).ok, say); const q = profileOf(p), front = (y) => Math.max(...q.torsoSectionAt(y).map(([, z]) => z));
+    let apex = q.bustY, most = front(apex); for (let y = q.bustY - 3; y < q.armpitY; y += 0.25) if (front(y) > most) { most = front(y); apex = y; }
+    const out = most - front(q.underbustY - 5), fall = most - front(apex - 4);
+    if (out > 3) assert.ok(fall < 0.45 * out, `${say}: 4 cm below its fullest point it has fallen in ${fall.toFixed(1)} of ${out.toFixed(1)} cm`);
+    for (let d = 0; d < 13; d++) { const step = front(apex + d) - front(apex + d + 2); assert.ok(step < 2.1, `${say}: the chest falls back ${step.toFixed(1)} cm in 2 cm, ${d} cm above the bust`); }
+  }
+});
+
 test("the figure is an estimate and says so; a figure the visitor measured always wins", () => {
   const p = page(), r = p.describeBody("UK 14, pear, small bust but a big bottom");
   assert.ok(r.ok);
