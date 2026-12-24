@@ -43,7 +43,7 @@ Clothes are usually made for one size and one look, and the cloth left on the cu
 
 SZUGAR Studio is an open agentic website. The chat answers a visitor's first questions and opens the page they need: the marketplace to browse, or the studio to design. In the studio an empty 3D mannequin waits. Ask for something in plain words and the agents do it there:
 
-- **They change the clothes.** "Zip bell sleeves onto my crew top and make them rust viscose." The assistant has 11 actions on the page: it zips pieces on and off, changes cloth and colour, sets your measurements, designs a new garment from your words or photos, and drafts the sewing pattern.
+- **They change the clothes.** "Zip bell sleeves onto my crew top and make them rust viscose." The assistant has 11 actions on the page: it zips pieces on and off, changes cloth and colour, gives the mannequin your size and shape ("I'm a UK 14, pear shape, small bust"), designs a new garment from your words or photos, and drafts the sewing pattern.
 - **A second agent does the cutting.** The cutting room works out how many metres each side needs, what it costs and which offcuts are left.
 - **They ask another website, with your OK.** A card shows what it will ask The Remnant Room, a separate agentic site that sells deadstock cloth. If you allow it, that site's own agent answers what is in stock.
 - **They never buy behind your back.** Ask for the cloth to go in your bag, and the shop opens its own window, where you confirm each cut.

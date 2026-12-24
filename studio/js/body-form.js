@@ -27,7 +27,7 @@ export class BodyForm {
       el("div", { className: "body-main" },
         el("label", { className: "body-size" }, "Dress size", this.uk),
         el("fieldset", { className: "body-shape" }, el("legend", { textContent: "Body shape" }), this.shapes)),
-      el("details", { className: "more-measures body-more" }, el("summary", { textContent: "Small bust, full hips, petite…" }), el("div", { className: "body-parts" }, ...rows)),
+      el("details", { className: "body-more" }, el("summary", { textContent: "Small bust, full hips, petite…" }), el("div", { className: "body-parts" }, ...rows)),
       this.msg, this.sample);
     root.addEventListener("change", () => this.apply());
     root.addEventListener("submit", (e) => e.preventDefault());

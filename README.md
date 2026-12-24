@@ -155,11 +155,16 @@ chosen look gets a Lookbook: front, back, side, the detail that explains it, and
   `studio/js/config.js` `PRESETS`): Tee + mini, Long-sleeve midi dress, Waistcoat + pencil skirt
   (the one Oxblood face), Elbow-sleeve top + slim trousers, Waistcoat wide-leg jumpsuit and
   Bell-sleeve top + bermudas. Together they use all twelve pieces.
-- **Home and collection.** The homepage opens on "12 pieces. 47 garments." with a paper doll to
-  dress, then one full page each for the story, the makers at work, **What the agents do** (one real
-  order from request to leftovers), the marketplace and the basics, and How it works. The order's
-  layout, metres and prices, and the marketplace's numbers, are written by
+- **Your size and shape.** Tell the agent "I'm a UK 14, pear shape, small bust" or choose it on Fit to
+  me: the mannequin takes that body, with or without a key, and the clothes are drawn on it
+  (`studio/js/body-types.js`, `studio/js/grade.js`). It is an estimate until you measure, and says so.
+- **Home and collection.** The homepage is four full pages: "12 pieces. 47 garments." with a paper
+  doll to dress, the story, the makers at work (which opens the marketplace) and **What the agents
+  do** (one real order from request to leftovers). How it works has its own page in the menu. The
+  order's layout, metres and prices, and the marketplace's numbers, are written by
   `scripts/build-collection.mjs` from the site's own code.
+- **Two prices.** Every design shows its pattern licence (£20 to £40) and what it costs made to
+  order: the licence, the cloth measured on its own layout, and the hours (`studio/js/prices.js`).
   `studio/collection/` lists the six looks and the 47 garments, with a static page per look
   (front, back, three-quarter, the pieces apart, what else the pieces make; no agent runtime,
   readable without JavaScript). Every picture is a small still of the studio's own 3D stage. To

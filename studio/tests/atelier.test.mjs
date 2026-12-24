@@ -108,8 +108,8 @@ test("the in-house capsule is twelve: the six new pieces are in the catalogue, e
   // (a maxi plus 4 cm: the same pattern as the vocabulary's floor length, 2 cm clear of the floor on every height)
   assert.equal(by("dusk").parts[0].cut.skirt.length, "maxi"); assert.equal(by("dusk").parts[0].cut.skirt.extraCm, 4);
   for (const M of BODIES) assert.equal(drafted(by("dusk").parts[0], M, { mode: "band", band: "C" }).summary.floorClearCm, 2);
-  // prices stay in the range of the in-house pieces
-  for (const id of six) assert.ok(by(id).price >= 12 && by(id).price <= 21, `${id} £${by(id).price}`);
+  // the licence is in the founder's range (24 December: a pattern from about £20; prices.test.mjs has the made-to-order total)
+  for (const id of six) assert.ok(by(id).price >= 20 && by(id).price <= 40, `${id} £${by(id).price}`);
 });
 
 test("each of the six drafts as a real pattern in every band and made to measure for two bodies, and earns the join claim measured", () => {

@@ -286,8 +286,8 @@ h4 { font-family: var(--accent-font); font-weight: 600; color: var(--ink); margi
 .body-shapes { border-radius: 24px; }
 .body-parts { display: grid; grid-template-columns: repeat(auto-fit, minmax(15.5rem, 1fr)); gap: 14px 18px; margin: 6px 0 4px; }
 .body-card .form-msg { margin: 10px 0 0; }
-.more-measures { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 4px; }
-.more-measures > summary { cursor: pointer; padding: 12px 0; font-weight: 600; font-size: .9rem; color: var(--ink); min-height: 44px; }
+.more-measures, .body-more { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 4px; }
+.more-measures > summary, .body-more > summary { cursor: pointer; padding: 12px 0; font-weight: 600; font-size: .9rem; color: var(--ink); min-height: 44px; }
 .more-measures > summary .hint { font-weight: 400; margin-left: 6px; }
 .more-measures .grid-form { margin-top: 6px; }
 
