@@ -252,7 +252,7 @@ export function fabricWhy(item, key) {
   const hand = character(key);
   const own = key === item.fabric;
   const suits = own ? "the maker’s own choice for this cut" : fit >= ownFit ? "made for this cut" : fit >= ownFit - 1 ? "suits this cut" : "a different hang from the maker’s cloth";
-  const change = own ? "" : hangNote(item.fabric, key);
+  const change = own ? "" : hangNote(item.fabric, key, part.drape || null);
   return [hand ? `${hand[0].toUpperCase()}${hand.slice(1)}, ${suits}.` : "", change].filter(Boolean).join(" ");
 }
 
@@ -283,7 +283,7 @@ export function character(key) {
   const f = cloth(key);
   if (!f) return "";
   const drape = { fluid: "fluid", crisp: "crisp", medium: "soft but stable" }[f.drape] || "";
-  const weight = f.weightGsm ? (f.weightGsm < 120 ? "light" : f.weightGsm < 220 ? "mid-weight" : "weighty") : "";
+  const weight = f.weightGsm ? weightBand(f.weightGsm) : ""; // the cloth model's bands: one set of words for a weight
   const finish = { sheen: "with a soft sheen", velvet: "with the depth of a pile", denim: "with a twill surface", matte: "matte" }[f.finish] || "";
   return [weight, drape, (f.fibre || "").toLowerCase(), finish].filter(Boolean).join(" ").replace(/\s+/g, " ") +
     (f.stretch ? ", with stretch" : "");
@@ -296,12 +296,14 @@ export function character(key) {
 export function hangNote(from, to, designDrape = null) {
   const a = cloth(from), b = cloth(to);
   if (!a || !b || a.fabric === b.fabric) return "";
-  const design = designDrape || a.drape || "medium";
+  const design = designDrape || "medium"; // a design without a drape word is drawn at medium: the words follow the stage
   const h = hangOf(b.fabric, design, a.fabric);
   const k = h.k || {};
   const changed = h.drape !== design || Object.values(k).some((v) => Math.abs(v - 1) >= 0.2) || weightBand(h.gsm) !== weightBand(Number(a.weightGsm) || h.gsm);
   if (!changed || !h.hand) return "";
-  return `Made in ${lower(b.name)} rather than the maker’s ${lower(a.name)}, it would be ${h.hand}.`;
+  // the hand reads "<weight> and <class>: <how it falls>, …": the weight and class are said by
+  // character() beside this note, so the note says how the hang changes
+  return `Made in ${lower(b.name)} rather than the maker’s ${lower(a.name)}, it would hang differently: ${h.hand.slice(h.hand.indexOf(": ") + 2)}.`;
 }
 const lower = (s) => (s ? s[0].toLowerCase() + s.slice(1) : s);
 /** A piece's name as the stylist says it: the design's, without " · base" or " · extension". */

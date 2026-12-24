@@ -2,7 +2,7 @@
 // cloth, never the seller's measurements, photo references, scan, prompt or credentials.
 import { asFace, cloth, clothsIn, fabrics, findColour, requestedColour, wornCloth } from "./swatches.js";
 import { clothFor, hangNote, coloursOf, recommend, gap, lab, SAME, paletteById, roleOf, asOneWith } from "./stylist.js";
-import { suitability as clothSuits } from "./cloth.js";
+import { suitability as clothSuits, constructionWord } from "./cloth.js";
 export { fabrics } from "./swatches.js";
 import { baseOf, slotOf } from "./assembly.js";
 import { draftModule } from "./garments/index.js";
@@ -117,11 +117,17 @@ const groupPhrases = [
   ["Partner designer",/\bpartner (labels?|designers?|brands?|makers?)\b/i],
   ["In-house",/\bin.house\b/i]
 ];
+// The top that stays, with up to two words of its own ("my lovely fitted bodice"); a joining word or the
+// sleeves are not among them (js/understand.js reads the same clause for the chat without a key).
+const TOP = "(?:bodice|top|blouse|shirt)", ITS_TOP = "(?:my |the |this |an? )?(?:(?!(?:sleeves?|and|but|with|for|onto|on|to|in|the|my|it|give|add|show|make)\\b)[a-z0-9-]+ ){0,2}?"+TOP;
+const KEEPS_TOP = new RegExp("\\b(?:keep(?:ing)? "+ITS_TOP+"|sleeves? (?:for|onto|on|to) "+ITS_TOP+"|"+TOP+" (?:as it is|stays|unchanged|the same))\\b");
+const KEPT_TOP = new RegExp("\\bkeep(?:ing)? "+ITS_TOP+"\\b","g");
+const FOR_TOP = new RegExp("\\b(?:for|on|to) "+ITS_TOP+"\\b|\\b"+TOP+" (?:as it is|stays|unchanged|the same)\\b|\\b(?:bodice|tops?|blouses?|shirts?|but|give|it|my)\\b","g");
 function requestedZip(s) {
   if (/\b(legs|trouser leg|trouser extensions?|pants extensions?)\b/.test(s)) return "trouser-leg";
   if (/\b(skirt (panels?|lengths?|extensions?|forms?)|panels?|hems?)\b/.test(s)) return "skirt-length";
-  // "keep my fitted bodice, give it sleeves", "sleeves for my top": the top stays and the sleeves change
-  if (/\bsleeves?\b/.test(s) && /\b(?:keep(?:ing)? (?:my |the |this )?(?:[\w-]+ )?(?:bodice|top|blouse|shirt)|sleeves? (?:for|onto|on|to) (?:my |the |this )?(?:[\w-]+ )?(?:bodice|top|blouse|shirt)|(?:bodice|top|blouse|shirt) (?:as it is|stays|unchanged|the same))\b/.test(s)) return "sleeve";
+  // "keep my lovely fitted bodice, give it sleeves", "sleeves for my top": the top stays and the sleeves change
+  if (/\bsleeves?\b/.test(s) && KEEPS_TOP.test(s)) return "sleeve";
   const keep = /\b(keep|keeping|zips? (on|onto|to)|attach|attachments?|extensions?|fits? (my|the)|for my|add to)\b/.test(s);
   if (keep && !/\b(sleeves?|tops?|blouses?)\b/.test(s)) {
     if (/\bshorts\b/.test(s)) return "trouser-leg";
@@ -158,8 +164,10 @@ export function matchBrief(text, items = catalogue()) {
   // The buyer's base is a constraint, never a keyword for a replacement.
   if (zip) {
     items = items.filter(i=>i.parts.some(p=>p.kind===zip)).map(i=>zipOn(i) || i);
+    // "keep my lovely fitted bodice" says nothing about the sleeves: the top goes with its own words
+    if (zip==="sleeve") brief = brief.replace(KEPT_TOP," ");
     brief = brief.replace(/\b(keep|keeping|mini|shorts|panels?|lengths?|zip|zips|attach|onto|only|extensions?|base)\b/g," ");
-    if (zip==="sleeve") brief = brief.replace(/\b(?:for|on|to) (?:my |the |this )?(?:[\w-]+ )?(?:bodice|top|blouse|shirt)\b|\b(?:bodice|top|blouse|shirt) (?:as it is|stays|unchanged|the same)\b|\b(?:bodice|tops?|blouses?|shirts?|but|give|it|my)\b/g," ");
+    if (zip==="sleeve") brief = brief.replace(FOR_TOP," ");
   }
   // "no skirts": a kind of garment left out
   const without = [...brief.matchAll(/\bno (tops|skirts|sleeves|trousers|shorts)\b/g)].map(([,kind])=>({tops:"bodice",skirts:"skirt",sleeves:"sleeve",trousers:"trousers",shorts:"trousers"})[kind]);
@@ -238,8 +246,12 @@ export function matchBrief(text, items = catalogue()) {
   const legless = r => types.length && !shorts && r.item.parts.length===1 && r.item.parts[0].kind==="shorts-base" ? 1 : 0;
   ranked.sort((a,b)=>(price.cheapest ? a.item.price-b.item.price : price.dearest ? b.item.price-a.item.price : 0) || b.score-a.score || b.exact-a.exact || legless(a)-legless(b) || b.tinted-a.tinted || (a.turn || 0)-(b.turn || 0));
   const notes = [];
-  if (near.length>elsewhere.length && ranked.length) notes.push("No design is tagged “"+near.filter(w=>!known.has(w)).map(saidAs).join(" ")+"”, so these are the closest in style.");
-  if (apart.length && ranked.length) notes.push("Nothing “"+apart.map(saidAs).join(" ")+"” fits the rest of that, so these are the closest.");
+  // a note quotes the visitor's own word, never the one it is filed under: "dramatic", not "baroque"
+  const typedAs = new Map();
+  for (const w of words(plain(brief))) if (!typedAs.has(normal(w))) typedAs.set(normal(w), w);
+  const asTyped = w => saidAs(typedAs.get(w) || w);
+  if (near.length>elsewhere.length && ranked.length) notes.push("No design is tagged “"+near.filter(w=>!known.has(w)).map(asTyped).join(" ")+"”, so these are the closest in style.");
+  if (apart.length && ranked.length) notes.push("Nothing “"+apart.map(asTyped).join(" ")+"” fits the rest of that, so these are the closest.");
   if (query.includes("metallic")) notes.push("Ice ripstop gives a cool silver look. The supplier lists no metallic cloth.");
   if (query.includes("fringe")) notes.push("Fringe is a separate trim. It isn’t in the draft or the supplier catalogue.");
   if (query.includes("purple")) notes.push("Plum ponte is the closest purple in the supplier catalogue.");
@@ -367,7 +379,10 @@ export function browse(page, asked) {
   const {ranked,note,zip,near,missed} = matchBrief(query);
   const base = zip && page.modules.find(m=>m.kind===baseOf(zip));
   const first = zip && page.baseFor?.(zip);
-  const plan = first && ranked.length ? "I can put the "+baseName(page,first)+" on first, then zip this onto it." : zip && ranked.length ? (base ?
+  // A worn top is the base for sleeves only if it takes them: the waistcoat has no sleeve zip, so
+  // nothing promises to keep it and the plan is the reason the page gives.
+  const taken = zip==="sleeve" && base && !first && ranked.length ? compatibility(page,ranked[0].item) : null;
+  const plan = first && ranked.length ? "I can put the "+baseName(page,first)+" on first, then zip this onto it." : zip && ranked.length ? (taken && !taken.ok && taken.reason ? taken.reason : base ?
     "I can keep your "+baseName(page,base)+" and change just the "+(zip==="skirt-length"?"skirt panel.":zip==="sleeve"?"sleeves.":"trouser legs.") :
     zip==="skirt-length" ? "These panels need a skirt base. Fit a mini first." : zip==="sleeve" ? "These sleeves need a top with a sleeve zip. Fit the crew top first." : "These legs need a shorts base. Fit shorts first.") : "";
   const matches = ranked.slice(from,from+3).map(({item,hits}) => {
@@ -377,9 +392,9 @@ export function browse(page, asked) {
     const check = compatibility(page,item);
     const original = cloth(item.fabric);
     // the cloth model (js/cloth.js): how the shown cloth hangs on this design, against the maker's cloth
-    const part = item.parts.at(-1), how = part.cut?.folds==="gathered" || /gather|puff|bishop/.test(part.cut?.sleeve?.profile || "") ? "gathered" : part.drape || "medium";
+    const part = item.parts.at(-1), how = constructionWord(part);
     const hang = swatch!==item.fabric ? hangNote(item.fabric, swatch, part.drape || null) : "";
-    const suits = f ? clothSuits(f.fabric, how) : null;
+    const suits = f ? clothSuits(f.fabric, how, item.fabric.split("/")[0]) : null;
     return {id:item.id, name:item.name, maker:item.maker, group:item.group, matched:hits, join:joinText(item), construction:constructionOf(item,page), swatch,
       setName:item.set?.name, partOnly:zip || undefined,
       finishingExtra:item.finishing || undefined, fits:check.ok, reason:check.reason, patternGBP:item.price, cloth:f ? f.name+" (£"+f.price+"/m)" : "Custom cloth",

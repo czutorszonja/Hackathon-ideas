@@ -24,9 +24,11 @@
 //
 // The rule: a piece is drawn as its maker designed it in the maker's cloth; another cloth moves
 // the hang by the difference between the two cloths. So:
-//   - a studio colour (the capsule's wool crepe) or the capsule crepes: the design's own drape
-//     word and no factors: every capsule piece and every design in a studio colour is drawn exactly
-//     as before;
+//   - a studio colour (the capsule's wool crepe) or the capsule crepes, on a piece designed in
+//     that crepe (the capsule, a visitor's own design, an in-house design made in it): the design's
+//     own drape word and no factors, drawn exactly as designed;
+//   - the capsule crepe on a design its maker made in another cloth: the crepe is a cloth like any
+//     other there (the catalogue's 240 gsm wool crepe), moved from the maker's cloth;
 //   - a marketplace design in its maker's cloth: its own drape word, factors 1: as designed;
 //   - the same design, or a capsule piece, in another cloth: the class moves by the class
 //     difference (a crisp design in a fluid cloth two classes softer hangs fluid; the capsule,
@@ -100,6 +102,17 @@ function residual(f) {
   return r;
 }
 
+/** A cloth's own hand against the capsule crepe (1 = the crepe): what the hand words describe. */
+function ownHand(f) {
+  const drape = classOf(f.drape);
+  const gsm = Number(f.weightGsm) || BASE_GSM;
+  const own = hand(stiffnessOf(drape, gsm, !!f.stretch), gsm / BASE_GSM);
+  const ref = hand(CLASS_STIFF.medium, 1);
+  const r = {};
+  for (const key of Object.keys(own)) r[key] = own[key] / ref[key];
+  return r;
+}
+
 const byId = new Map(FABRIC_OPTIONS.map((f) => [f.id, f]));
 
 /** The shop's record of a cloth, or null. */
@@ -111,64 +124,105 @@ const shopRecord = (id) => { const f = fabricRecord(id); return f && !CAPSULE_CL
 export function weightBand(gsm) { return gsm < 160 ? 'light' : gsm > 260 ? 'heavy' : 'medium weight'; }
 
 /**
- * clothOf(fabricId, designDrape, madeIn) -> { id, shop, moved, drape, gsm, stiffness, weight, k, hand }
+ * clothOf(fabricId, designDrape, madeIn, kind) -> { id, shop, moved, drape, gsm, stiffness, weight, k, hand }
  * fabricId:    the Remnant Room cloth on the outer face, or null (a studio colour: the capsule's crepe).
  * designDrape: the design's own drape word (the hang in the cloth it was designed in).
  * madeIn:      the cloth the design was made in (a marketplace design's maker's cloth), or null: the
  *              capsule's crepe (the capsule and a visitor's own designs).
+ * kind:        the piece's kind, for the hand words only (a bodice shows no folds, gathers or swing).
+ * shop says the face is a Remnant Room cloth other than the capsule crepes (the renderer's scanned
+ * materials); moved says the hang differs from the design's own.
  */
-export function clothOf(fabricId, designDrape = null, madeIn = null) {
+export function clothOf(fabricId, designDrape = null, madeIn = null, kind = null) {
   const design = classOf(designDrape);
-  const f = shopRecord(fabricId);
+  const m = shopRecord(madeIn);
+  let f = shopRecord(fabricId);
+  const shop = !!f;
   if (!f) {
     const rec = fabricRecord(fabricId);
-    const gsm = rec ? rec.weightGsm : BASE_GSM;
-    return { id: rec ? rec.id : null, shop: false, moved: false, drape: design, gsm, stiffness: stiffnessOf(design, gsm), weight: gsm / BASE_GSM, k: ONE, hand: null };
+    // the capsule crepe on a design made in another cloth is a cloth like any other: the catalogue's crepe
+    if (m) f = rec || fabricRecord(CAPSULE_CLOTH[0]);
+    if (!f) {
+      const gsm = rec ? rec.weightGsm : BASE_GSM;
+      return { id: rec ? rec.id : null, shop: false, moved: false, drape: design, gsm, stiffness: stiffnessOf(design, gsm), weight: gsm / BASE_GSM, k: ONE, hand: null };
+    }
   }
-  const m = shopRecord(madeIn);
+  const gsm = Number(f.weightGsm) || BASE_GSM;
   if (m && m.id === f.id) {
-    return { id: f.id, shop: true, moved: false, drape: design, gsm: f.weightGsm, stiffness: stiffnessOf(f.drape, f.weightGsm, !!f.stretch), weight: f.weightGsm / BASE_GSM, k: ONE, hand: handWords(f, design, ONE) };
+    return { id: f.id, shop, moved: false, drape: design, gsm, stiffness: stiffnessOf(f.drape, gsm, !!f.stretch), weight: gsm / BASE_GSM, k: ONE, hand: handWords(f, design, kind) };
   }
-  // the class moves by the difference between the chosen cloth and the one the piece was made in
-  const drape = DRAPES[clamp(idx(design) + idx(classOf(f.drape)) - (m ? idx(classOf(m.drape)) : 1), 0, 2)];
+  // the class moves by the difference between the chosen cloth and the one the piece was made in;
+  // a knit or a pile cloth is never crisper than itself, whatever the design asks
+  let di = clamp(idx(design) + idx(classOf(f.drape)) - (m ? idx(classOf(m.drape)) : 1), 0, 2);
+  if (f.stretch || f.finish === 'velvet') di = Math.min(di, idx(classOf(f.drape)));
+  const drape = DRAPES[di];
   const own = residual(f); const base = residual(m);
   const k = {};
   for (const key of Object.keys(BOUNDS)) k[key] = clamp(own[key] / base[key], BOUNDS[key][0], BOUNDS[key][1]);
-  const gsm = Number(f.weightGsm) || BASE_GSM;
-  return { id: f.id, shop: true, moved: true, drape, gsm, stiffness: stiffnessOf(f.drape, gsm, !!f.stretch), weight: gsm / BASE_GSM, k: Object.freeze(k), hand: handWords(f, drape, k) };
+  return { id: shop ? f.id : (fabricRecord(fabricId) ? f.id : null), shop, moved: true, drape, gsm, stiffness: stiffnessOf(f.drape, gsm, !!f.stretch), weight: gsm / BASE_GSM, k: Object.freeze(k), hand: handWords(f, drape, kind) };
 }
 
-/** One phrase on how the cloth behaves on this piece, for the page and the agents. */
-function handWords(f, drape, k) {
+/**
+ * One phrase on how the cloth behaves on this piece, for the page and the agents. The class word
+ * and the first phrase follow the hang the stage draws (the moved class); the rest is the cloth's
+ * own hand against the capsule crepe, so it is true of the cloth whoever's design it is on (the
+ * factors k are ratios to the maker's cloth: they shape the mesh, they are not said). A bodice is
+ * drawn by its class alone, so its words promise no folds, gathers or swing.
+ */
+function handWords(f, drape, kind = null) {
   const band = weightBand(Number(f.weightGsm) || BASE_GSM);
+  const feel = drape === 'medium' ? 'soft but stable' : drape;
+  if (kind === 'bodice') {
+    const sits = drape === 'fluid' ? 'lies close to the body' : drape === 'crisp' ? 'holds its shape on the body' : 'sits clean on the body';
+    return `${band} and ${feel}: ${sits}`;
+  }
   const falls = drape === 'fluid' ? 'hangs close to the body in soft folds' : drape === 'crisp' ? 'stands away from the body and holds its shape' : 'holds a clean line with soft folds';
+  const a = ownHand(f);
   const bits = [];
-  if (k.foldCount >= 1.25) bits.push('fine ripples');
-  else if (k.foldCount <= 0.8) bits.push('a few broad folds');
-  if (k.puffHold >= 1.2) bits.push('gathers stand full');
-  else if (k.puffHold <= 0.7) bits.push('gathers fall soft');
-  if (k.motion >= 1.3) bits.push('swings as you move');
-  else if (k.motion <= 0.7) bits.push('barely moves');
+  if (a.foldCount >= 1.25) bits.push('fine ripples');
+  else if (a.foldCount <= 0.8) bits.push('a few broad folds');
+  if (a.puffHold >= 1.2 && drape !== 'fluid') bits.push('gathers stand full');
+  else if (a.puffHold <= 0.7 && drape !== 'crisp') bits.push('gathers fall soft');
+  if (a.motion >= 1.3) bits.push(classOf(f.drape) === 'crisp' ? 'moves easily' : 'swings as you move');
+  else if (a.motion <= 0.7) bits.push('barely moves');
   const crease = creaseHoldOf(f);
   if (crease < 0.45) bits.push('will not hold a pressed crease');
   else if (crease > 1.05) bits.push('takes a sharp crease');
-  const feel = drape === 'medium' ? 'soft but stable' : drape;
   return `${band} and ${feel}: ${falls}${bits.length ? `, ${bits.join(', ')}` : ''}`;
 }
 
-/** The cloth on a face spec ({fabric}) with the design's drape and the maker's cloth. */
-export function clothOfFace(face, designDrape = null, madeIn = null) {
-  return clothOf(face && typeof face.fabric === 'string' ? face.fabric : null, designDrape, madeIn);
+/** The cloth on a face spec ({fabric}) with the design's drape, the maker's cloth and the piece's kind. */
+export function clothOfFace(face, designDrape = null, madeIn = null, kind = null) {
+  return clothOf(face && typeof face.fabric === 'string' ? face.fabric : null, designDrape, madeIn, kind);
+}
+
+/**
+ * The construction word suitability() judges a cloth against, from a part ({kind, cut, drape}) and,
+ * where there is one, its draft's summary: 'gathered' when the cut gathers cloth (a gathered skirt
+ * length, a balloon leg, a puff or bishop sleeve, any draft with a gather ratio), else the part's
+ * own drape word. One helper, so the Studio's rows and the marketplace's rows agree.
+ */
+export function constructionWord(part = null, summary = null) {
+  const cut = (part && part.cut) || {};
+  if (summary && summary.gatherRatio > 1) return 'gathered';
+  if (cut.skirt && cut.skirt.folds === 'gathered') return 'gathered';
+  if (cut.leg && cut.leg.silhouette === 'balloon') return 'gathered';
+  if (cut.sleeve && (cut.sleeve.folds === 'gathered' || /gather|puff|bishop|balloon/.test(cut.sleeve.profile || ''))) return 'gathered';
+  return (part && part.drape) || 'medium';
 }
 
 /**
  * How a cloth suits a construction, in the shop's words (for the stylist and the agents):
  * { fit: 'suits' | 'works' | 'fights', why }. The construction is a design's drape word, or
- * 'gathered' | 'pressed' | 'tailored' | 'fluid' | 'sculpted'.
+ * 'gathered' | 'pressed' | 'tailored' | 'fluid' | 'sculpted'. madeIn is the maker's cloth of the
+ * design, when it has one: a maker's own cloth is never judged against the maker's own cut.
  */
-export function suitability(fabricId, construction) {
+export function suitability(fabricId, construction, madeIn = null) {
   const f = fabricRecord(fabricId);
   if (!f) return { fit: 'works', why: 'the capsule crepe suits every capsule cut' };
+  const own = fabricRecord(madeIn);
+  if (own && own.id === f.id) return { fit: 'suits', why: `${f.name} is the maker’s own choice for this cut` };
+  if (/lining/.test(f.id)) return { fit: 'fights', why: `${f.name} is a lining cloth: too thin and slippery for an outer face` };
   const d = classOf(f.drape); const heavy = f.weightGsm > 260; const light = f.weightGsm < 160;
   const c = construction;
   if (c === 'crisp' || c === 'sculpted' || c === 'pressed') {

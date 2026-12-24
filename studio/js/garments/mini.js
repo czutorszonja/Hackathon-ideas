@@ -30,7 +30,8 @@ export function miniDraft(top) {
     kind:"sleeve",label:"Mini sleeves",band:top.band,fitMode:top.fitMode,draftGirths:top.draftGirths,
     options:{length:"mini",shape:"straight"},pieces:[crown(top,true)],reversible:true,
     joins:top.joins.filter(j=>j.join==="sleeve").map(j=>({...j,side:"attaches"})),
-    summary:{lengthCm,hemCm:J,capCrownCm:top.summary.capCrownCm,armholeCm:top.summary.armholeSewnCm},
+    summary:{lengthCm,hemCm:J,capCrownCm:top.summary.capCrownCm,armholeCm:top.summary.armholeSewnCm,
+      ...(top.summary.capMode ? {capMode:top.summary.capMode} : {}),...(top.summary.capCrownEaseCm!=null ? {crownEaseCm:top.summary.capCrownEaseCm} : {})},
     adjusters:[],shape3d:{type:"sleeve",mini:true,lengthCm,hemCm:J},
     notes:[prototype],warnings:[],designPending:[]
   }};
@@ -60,6 +61,8 @@ export function separateCrown(top,sleeves) {
       // the armhole the carried crown zips to, and the crown's ease over it, from the top's draft
       if (top.summary.armholeSewnCm) sleeve.summary.armholeCm=top.summary.armholeSewnCm;
       if (top.summary.capCrownCm) sleeve.summary.crownCm=top.summary.capCrownCm;
+      if (top.summary.capMode) sleeve.summary.capMode=top.summary.capMode;
+      if (top.summary.capCrownEaseCm!=null) sleeve.summary.crownEaseCm=top.summary.capCrownEaseCm;
       sleeve.notes.push("Attach the extension at the sleeve head’s lower edge.",prototype);
     }
   }

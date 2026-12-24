@@ -43,7 +43,7 @@ import {
 } from "./assembly.js";
 import * as C from "./copy.js";
 import { joinSideFacts, pairFacts } from "./join-facts.js";
-import { clothOfFace as hangOfFace, suitability as clothSuits, fabricRecord, weightBand } from "./cloth.js";
+import { clothOfFace as hangOfFace, suitability as clothSuits, constructionWord, fabricRecord, weightBand } from "./cloth.js";
 import {
   CAPSULE_PIECES, CAPSULE_START, CHECK_OUTFITS, CAPSULE_FIGURE, SAMPLE_FIGURE, SAMPLE_BRIEF, CAPSULE_GARMENTS, pieceByUid, lookById,
   garmentKey, garmentName, shelfGroupOf, SHELF_GROUPS,
@@ -2789,7 +2789,9 @@ export class StudioPage {
       // for an extension on its base, whether the two join edges meet
       const construction = draft ? draft.joins.filter((j) => j.side === "attaches" || joinCount(draft, j) > 0).map((j) => {
         const f = joinSideFacts(draft, j.join);
-        return f ? { join: f.join, side: f.side, claim: f.claim, claimWords: f.claimWords, zipLengthCm: f.zipLengthCm, start: f.start, lapCm: f.lapCm, measuredCm: f.measuredCm, says: f.statement } : null;
+        // zipLengthCm is the zip that fastens the piece: the armhole zip where the sleeve head travels with the sleeve
+        // (joinEdgeCm is then the standard sleeve join, the head's lower edge); lapCm is the lip this pattern cuts, or null
+        return f ? { join: f.join, side: f.side, claim: f.claim, claimWords: f.claimWords, zipLengthCm: f.armholeZipCm || f.zipLengthCm, ...(f.fastenedAt ? { at: f.fastenedAt, joinEdgeCm: f.zipLengthCm } : {}), start: f.start, lapCm: f.lapCm, measuredCm: f.measuredCm, says: f.statement } : null;
       }).filter(Boolean) : [];
       let pairing = null;
       if (draft && baseOf(m.kind)) {
@@ -2802,11 +2804,16 @@ export class StudioPage {
       if (draft) {
         const mk = this.makerOf(m);
         const madeIn = mk && typeof mk.cloth === "string" ? mk.cloth.split("/")[0] : null;
-        const h = hangOfFace(faces[m.faceOut || "side1"], draft.drape, madeIn);
+        const h = hangOfFace(faces[m.faceOut || "side1"], draft.drape, madeIn, m.kind);
         const rec = h.id ? fabricRecord(h.id) : null;
-        const how = draft.summary && draft.summary.gatherRatio > 1 ? "gathered" : draft.drape || "medium";
-        cloth = { fabric: h.id, name: rec ? rec.name : "the capsule wool crepe", weight: weightBand(h.gsm), drape: h.drape, modelled: !!h.shop, ...(madeIn ? { madeIn } : {}),
-          hand: h.hand || `${weightBand(h.gsm)} and ${h.drape}: the capsule crepe the piece was designed in`, suits: clothSuits(h.id, how) };
+        // the construction the cloth is judged against: the maker's cut where the piece has one, and the draft's own gathers
+        const mid = /^mk-/.test(m.uid || "") ? m.uid.replace(/^mk-/, "").replace(/-\d+$/, "") : null;
+        const mpart = mid ? ((MARKET_PIECES.find((p) => p.id === mid) || {}).parts || []).find((p) => p.kind === m.kind) : null;
+        const how = constructionWord({ drape: draft.drape, cut: mpart ? mpart.cut : null }, draft.summary);
+        // modelled: the hang shown is the cloth model's (a shop cloth, or the crepe on a design made in another cloth);
+        // otherwise the piece is in the crepe it was designed in and is drawn as designed
+        cloth = { fabric: h.id, name: rec ? rec.name : "the capsule wool crepe", weight: weightBand(h.gsm), drape: h.drape, modelled: !!(h.shop || h.moved), ...(madeIn ? { madeIn } : {}),
+          hand: h.hand || `${weightBand(h.gsm)} and ${h.drape === "medium" ? "soft but stable" : h.drape}: the capsule crepe the piece was designed in`, suits: clothSuits(h.id, how, madeIn) };
       }
       const check = (q, ctx = {}) => {
         const c = this.canAttachHere(q, ctx);

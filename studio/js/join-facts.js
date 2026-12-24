@@ -13,6 +13,10 @@
  *              back (or measured off: then `warning` says by how much);
  *   simulated  the preview shows the piece joined, and that is all: its pattern is a 3D concept.
  *
+ * The standard also names things a pattern may or may not have: a lip on the base over the zip, a
+ * plain band below the join, a designed ease in a set-in crown. Those are read from each draft (what
+ * its own pattern cuts), never repeated from the standard as if every piece had them.
+ *
  * No claim here says a join has been sewn and worn. That is the maker's toile, and the wording
  * says so (NOT_SEWN). Pure functions, no DOM; the app, the marketplace and the agents read them.
  */
@@ -92,9 +96,11 @@ export function joinContract(join, band) {
   const I = S.JOIN_INTERFACE[join] || {};
   const Cm = S.JOIN_INTERFACE.common;
   const circ = band && S.FIT_BANDS.some((b) => b.id === band) ? S.joinCircumference(join, band) : null;
+  // lipStandardCm and plainCm are what the standard offers and recommends; what a piece's own pattern
+  // cuts is on its side facts (lapCm, gatheredIntoJoin)
   return {
     join, name: J.name, band: band || null, circumferenceCm: circ, zipLengthCm: circ, fastening: J.fastening,
-    start: I.start || null, lapCm: I.lapCm ?? null, lap: I.lap || null, plainCm: Cm.plainCm,
+    start: I.start || null, lipStandardCm: I.lapCm || null, lap: I.lap || null, plainCm: Cm.plainCm, plain: "recommended",
     toleranceCm: Cm.toleranceCm, seamAllowanceCm: Cm.seamAllowanceCm, notches: Cm.notches.slice(), tape: Cm.tape,
   };
 }
@@ -110,11 +116,21 @@ export function joinSideFacts(draft, join) {
   const contract = joinContract(join, band);
   if (!contract) return null;
   const target = j.circumferenceCm ?? contract.circumferenceCm;
-  const simulated = draft.patternStatus === "concept";
+  const sm = draft.summary || {};
+  // the mini sleeves are the top's own sleeve head and nothing else (garments/mini.js): a drafted,
+  // measured piece, whatever the design rules say of a "mini" sleeve length
+  const head = draft.kind === "sleeve" && draft.shape3d && draft.shape3d.mini
+    ? (draft.pieces || []).find((pc) => pc.carried && edgeCm(pc, "join") > 0) || null : null;
+  const simulated = draft.patternStatus === "concept" && !head;
   const armhole = join === "sleeve" ? armholeFacts(draft) : null;
   // a detachable top's sleeve join is its own cap's lower edge, measured before the cap went to the sleeves
   const own = patternJoinCm(draft, join);
-  const measuredCm = simulated ? null : own != null ? own : armhole && draft.kind === "bodice" && draft.summary.capJoinMeasuredCm != null ? draft.summary.capJoinMeasuredCm : null;
+  const headCm = head ? edgeCm(head, "join") * (head.onFold ? 2 : 1) * (head.copies || 1) / (j.count || 1) : null;
+  const measuredCm = simulated ? null : own != null ? own : headCm != null ? headCm : armhole && draft.kind === "bodice" && sm.capJoinMeasuredCm != null ? sm.capJoinMeasuredCm : null;
+  // what this pattern cuts at the join: a lip on the base over the zip (only a skirt base cut with a
+  // lip hem has one), and whether an extension's top is gathered straight into the join
+  const lapCm = j.side === "provides" && sm.hemLipCm > 0 ? sm.hemLipCm : null;
+  const gatheredIntoJoin = sm.gatherRatio > 1 && sm.gatheredEdge === "join";
   const offCm = measuredCm == null || target == null ? null : measuredCm - target;
   const within = offCm != null && Math.abs(offCm) <= contract.toleranceCm + 1e-9;
   const claim = simulated ? "simulated" : within ? "measured" : "drafted";
@@ -124,15 +140,24 @@ export function joinSideFacts(draft, join) {
   const statement = simulated
     ? `Shown joined in the preview only: this piece’s pattern is a 3D concept, so nothing about its ${contract.name.toLowerCase()} is validated.`
     : within
-      ? `Pattern drafted here: its ${contract.name.toLowerCase()} edge measures ${fmt(measuredCm)} cm on the stitching line, the ${bandWords}standard (${fmt(target)} cm) within ${fmt(contract.toleranceCm)} cm.`
+      ? `${head ? "These sleeves are the top’s own sleeve head, drafted with the top" : "Pattern drafted here"}: its ${contract.name.toLowerCase()} edge measures ${fmt(measuredCm)} cm on the stitching line, the ${bandWords}standard (${fmt(target)} cm) within ${fmt(contract.toleranceCm)} cm.`
       : `Pattern drafted here to the ${bandWords}${contract.name.toLowerCase()}, ${fmt(target)} cm${warning ? `; ${warning}` : "; its join edge is not measured back"}.`;
+  // how a head meets its armhole: a set-in crown all round with its designed ease; a flat or cap crown
+  // into the upper armhole only, the underarm open (crown minus armhole is then open edge, not ease)
+  const crownWords = (a) => a.crownCm == null ? ""
+    : a.setIn ? `, crown ${fmt(a.crownCm)} cm (${fmt(a.easeCm)} cm of ease, as designed for a set-in sleeve head${a.crownOffCm != null && Math.abs(a.crownOffCm) > contract.toleranceCm ? `; the crown measures ${fmt(Math.abs(a.crownOffCm))} cm ${a.crownOffCm > 0 ? "over" : "under"} that` : ""})`
+      : `; its ${fmt(a.crownCm)} cm crown is sewn into that upper armhole and the underarm stays open`;
   const armholeWords = !armhole ? "" : draft.kind === "bodice"
-    ? ` On this top the sleeve head zips off at the armhole with the sleeve: armhole ${fmt(armhole.armholeCm)} cm${armhole.crownCm != null ? `, crown ${fmt(armhole.crownCm)} cm (${fmt(armhole.easeCm)} cm of ease, as a set-in sleeve head has)` : ""}. A fitting prototype: the maker checks the armhole, the ease and the fastening on a toile.`
-    : ` It carries the top’s sleeve head: crown ${fmt(armhole.crownCm)} cm${armhole.armholeCm ? ` onto the ${fmt(armhole.armholeCm)} cm armhole (${fmt(armhole.easeCm)} cm of ease)` : ""}, zipped at the armhole.`;
+    ? ` On this top the sleeve head zips off at the armhole with the sleeve: ${armhole.setIn ? "" : "upper "}armhole ${fmt(armhole.armholeCm)} cm${crownWords(armhole)}. A fitting prototype: the maker checks the armhole, the ease and the fastening on a toile.`
+    : ` ${head ? "It is" : "It carries"} the top’s sleeve head: crown ${fmt(armhole.crownCm)} cm${armhole.armholeCm ? ` onto the ${fmt(armhole.armholeCm)} cm ${armhole.setIn ? `armhole (${fmt(armhole.easeCm)} cm of designed ease)` : "upper armhole, the underarm open"}` : ""}, zipped at the armhole.`;
+  const gatherWords = gatheredIntoJoin && !simulated ? " Its top is gathered straight into the join, so there is no plain band below the zip." : "";
   return {
     ...contract, circumferenceCm: target, zipLengthCm: target, side: j.side, claim, claimWords: CLAIM_WORDS[claim],
     measuredCm: measuredCm == null ? null : r1(measuredCm), offCm: offCm == null ? null : r2(offCm), warning,
-    ...(armhole ? { armhole } : {}), statement: statement + armholeWords,
+    lapCm, ...(gatheredIntoJoin ? { gatheredIntoJoin: true } : {}),
+    // where the piece fastens to the top: at the armhole when the head travels with the sleeve (the standard
+    // sleeve join is then the head's lower edge, not the zip to the top)
+    ...(armhole ? { armhole, fastenedAt: "armhole", armholeZipCm: armhole.armholeCm ?? null } : {}), statement: statement + armholeWords + gatherWords,
   };
 }
 
@@ -143,17 +168,32 @@ export function joinSideFacts(draft, join) {
  * as measured on the carried piece. null where the join is the standard line alone.
  */
 export function armholeFacts(draft) {
-  if (!draft || !draft.shape3d || !draft.shape3d.detachable) return null;
+  if (!draft || !draft.shape3d) return null;
+  const mini = draft.kind === "sleeve" && draft.shape3d.mini;
+  if (!draft.shape3d.detachable && !mini) return null;
   const sm = draft.summary || {};
+  // setIn: the crown goes all round the armhole with a designed ease (bodice.js DESIGN.set.crownEaseCm),
+  // so crown - armhole - ease can be checked. Otherwise (a flat or cap crown) the crown is sewn into the
+  // upper armhole only: crown - armhole is open underarm edge, and no ease is claimed.
+  const shape = (armholeCm, crownCm, mode, designedEaseCm, more) => {
+    const setIn = mode === "set" && designedEaseCm != null;
+    const both = armholeCm > 0 && crownCm != null;
+    return {
+      armholeCm: armholeCm ?? null, crownCm, mode: mode || null, setIn,
+      easeCm: setIn ? designedEaseCm : null,
+      ...(setIn && both ? { crownOffCm: r2(crownCm - armholeCm - designedEaseCm) } : {}),
+      ...(!setIn && both ? { openCm: r1(crownCm - armholeCm) } : {}),
+      ...more,
+    };
+  };
   if (draft.kind === "bodice") {
     if (!(sm.armholeSewnCm > 0)) return null;
-    const crownCm = sm.capCrownMeasuredCm ?? sm.capCrownCm ?? null;
-    return { armholeCm: sm.armholeSewnCm, crownCm, easeCm: crownCm == null ? null : r1(crownCm - sm.armholeSewnCm), measured: sm.capCrownMeasuredCm != null };
+    return shape(sm.armholeSewnCm, sm.capCrownMeasuredCm ?? sm.capCrownCm ?? null, sm.capMode, sm.capCrownEaseCm ?? null, { measured: sm.capCrownMeasuredCm != null });
   }
   const cap = (draft.pieces || []).find((pc) => pc.carried && pc.edges && !Array.isArray(pc.edges));
   if (!cap) return null;
   const crownCm = Object.keys(cap.edges).filter((n) => /^crown/.test(n)).reduce((t, n) => t + edgeCm(cap, n), 0);
-  return { armholeCm: sm.armholeCm ?? null, crownCm: r1(crownCm), designedCrownCm: sm.crownCm ?? null, easeCm: sm.armholeCm ? r1(crownCm - sm.armholeCm) : null, measured: true };
+  return shape(sm.armholeCm ?? null, r1(crownCm), sm.capMode, sm.crownEaseCm ?? null, { designedCrownCm: sm.crownCm ?? sm.capCrownCm ?? null, measured: true });
 }
 
 const RANK = { measured: 0, drafted: 1, simulated: 2 };
@@ -170,8 +210,9 @@ export function pairFacts(baseDraft, extDraft) {
   if (!B || B.side !== "provides") return { ok: false, join: ext.join, reason: `The base has no ${S.JOINS[ext.join].name.toLowerCase()}.` };
   const E = joinSideFacts(extDraft, ext.join);
   const gapCm = r2(E.circumferenceCm - B.circumferenceCm);
-  // a sleeve head carried to the armhole: the crown must meet the armhole with the designed ease
-  const crownGapCm = B.armhole && E.armhole && B.armhole.armholeCm && E.armhole.crownCm != null && B.armhole.easeCm != null
+  // a set-in sleeve head carried to the armhole: the crown as measured on the piece the sleeve carries
+  // must meet the top's armhole plus the ease the top was designed with (not an ease read back from the crown)
+  const crownGapCm = B.armhole && E.armhole && B.armhole.setIn && B.armhole.armholeCm && E.armhole.crownCm != null
     ? r2(E.armhole.crownCm - B.armhole.armholeCm - B.armhole.easeCm) : null;
   const ok = Math.abs(gapCm) <= B.toleranceCm + 1e-9 && (crownGapCm == null || Math.abs(crownGapCm) <= B.toleranceCm + 1e-9);
   const claim = [B.claim, E.claim].sort((a, b) => RANK[b] - RANK[a])[0];
@@ -179,13 +220,23 @@ export function pairFacts(baseDraft, extDraft) {
   const reason = ok ? null
     : Math.abs(gapCm) > B.toleranceCm
       ? `The ${B.name.toLowerCase()} edges differ by ${fmt(Math.abs(gapCm))} cm (${bands}: ${fmt(B.circumferenceCm)} and ${fmt(E.circumferenceCm)} cm): the zip halves would not meet.`
-      : `The sleeve head’s crown (${fmt(E.armhole.crownCm)} cm) is ${fmt(Math.abs(crownGapCm))} cm ${crownGapCm > 0 ? "more" : "less"} than the armhole and its ease (${fmt(B.armhole.armholeCm)} + ${fmt(B.armhole.easeCm)} cm).`;
-  const armholeWords = ok && crownGapCm != null ? ` The sleeve head zips off at the armhole with the sleeve: armhole ${fmt(B.armhole.armholeCm)} cm, crown ${fmt(E.armhole.crownCm)} cm, ${fmt(B.armhole.easeCm)} cm of ease.` : "";
+      : `The sleeve head’s crown (${fmt(E.armhole.crownCm)} cm) is ${fmt(Math.abs(crownGapCm))} cm ${crownGapCm > 0 ? "more" : "less"} than the armhole and its designed ease (${fmt(B.armhole.armholeCm)} + ${fmt(B.armhole.easeCm)} cm).`;
+  // the head travels with the sleeve: the fastening to the top is the armhole zip, and the standard sleeve
+  // join is the head's lower edge
+  const atArmhole = ok && B.armhole && E.armhole;
+  const armholeWords = !atArmhole ? ""
+    : B.armhole.setIn && E.armhole.crownCm != null
+      ? ` The sleeve head zips off at the armhole with the sleeve, so the zip to the top is at the armhole: armhole ${fmt(B.armhole.armholeCm)} cm, crown ${fmt(E.armhole.crownCm)} cm, ${fmt(B.armhole.easeCm)} cm of ease.`
+      : ` The sleeve head zips off at the armhole with the sleeve, so the zip to the top is at the armhole: upper armhole ${fmt(B.armhole.armholeCm)} cm, the underarm open.`;
+  const lead = atArmhole
+    ? `${B.name}, ${bands}: the ${fmt(B.zipLengthCm)} cm standard edge is the sleeve head’s lower edge, where the sleeve joins its head.`
+    : `${B.name}, ${bands}: one ${fmt(B.zipLengthCm)} cm ${B.fastening}.`;
+  const lipWords = atArmhole ? "" : B.lapCm ? `The base’s ${fmt(B.lapCm)} cm lip laps the zip. ` : "The zip tape lies between the two layers at the base’s hem; this pattern cuts no lip. ";
   const statement = ok
-    ? `${B.name}, ${bands}: one ${fmt(B.zipLengthCm)} cm ${B.fastening}. ${claim === "measured"
+    ? `${lead} ${claim === "measured"
       ? `Both patterns are drafted here and their join edges measure the standard within ${fmt(B.toleranceCm)} cm.`
       : claim === "drafted" ? "Both patterns are drafted here to the standard; one join edge is not measured back."
-        : "One of the two is a 3D concept, so the pair is shown joined in the preview only."}${armholeWords} ${B.lapCm && !armholeWords ? `The base’s ${fmt(B.lapCm)} cm lip laps the zip. ` : ""}${NOT_SEWN}`
+        : "One of the two is a 3D concept, so the pair is shown joined in the preview only."}${armholeWords} ${lipWords}${NOT_SEWN}`
     : `${reason} ${NOT_SEWN}`;
   return { ok, join: ext.join, name: B.name, bands: [B.band, E.band], baseCm: B.circumferenceCm, extCm: E.circumferenceCm, gapCm, ...(crownGapCm != null ? { crownGapCm } : {}), toleranceCm: B.toleranceCm, claim, claimWords: CLAIM_WORDS[claim], base: B, ext: E, reason, statement };
 }
@@ -193,6 +244,11 @@ export function pairFacts(baseDraft, extDraft) {
 /** The claims a listing may carry, as words for a row: "pattern measured · zips onto band-B shorts". */
 export function claimLine(facts) {
   if (!facts) return "";
+  // a top whose sleeve head travels with the sleeve fastens at the armhole, not at the standard sleeve join
+  if (facts.fastenedAt === "armhole" && facts.armholeZipCm) {
+    const where = facts.side === "provides" ? "sleeve head zips off at the armhole" : "zips to the top at the armhole";
+    return `${facts.claimWords} · ${where}, ${fmt(facts.armholeZipCm)} cm; ${fmt(facts.zipLengthCm)} cm ${facts.name.toLowerCase()} below`;
+  }
   const what = facts.side === "provides" ? `${facts.name.toLowerCase()} provided` : `zips onto a band-${facts.band} ${facts.name.toLowerCase()}`;
   return `${facts.claimWords} · ${what}, ${fmt(facts.zipLengthCm)} cm`;
 }

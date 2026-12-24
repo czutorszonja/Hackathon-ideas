@@ -99,20 +99,25 @@ export const JOIN_INTERFACE = {
     // both halves of the separating zip are one length: the join circumference for the band
     zipLength: "circumferenceForBand(band)",
     toleranceCm: 0.5,     // a join edge may be eased to the zip by at most this much in all, measured on the stitching line
-    seamAllowanceCm: 1,   // at the join edge, both sides
-    // the zip start (at the fastening's seam) and the other three quarter points are notched on
-    // both sides, so that pieces cut by different makers line up round the body
-    notches: ["zip start", "quarter points"],
+    seamAllowanceCm: 1.5, // at the join edge, both sides: the allowance every drafter cuts
+    // the zip starts at a seam, and the point opposite it round the join is marked on both sides by
+    // a seam, a fold or a notch, so that pieces cut by different makers line up round the body
+    notches: ["zip start at a seam", "opposite point at a seam, a fold or a notch"],
     // the zip tape is caught between the two layers of a reversible piece, never in a visible band
     tape: "between the layers, both sides",
-    plainCm: 2.5,         // the extension's first centimetres below the join stay plain: pleats, gathers, trims and pockets start below the base's lap
+    // a recommendation to makers, not a measured fact: keep the extension's first centimetres below
+    // the join plain, so pleats, trims and pockets start clear of the zip. The drafters here do not
+    // check it, and a gathered length is gathered straight into the join.
+    plainCm: 2.5,
   },
-  "skirt-length": { start: "left side seam", lapCm: 2.5,
-    lap: "the skirt base's lip hem (hemLipCm) runs on past the hem zip and laps the length; the zip lies under the lip" },
-  "trouser-leg":  { start: "inside leg seam", lapCm: 2,
-    lap: "each leg hem of the shorts is finished as a lip over the zip; the leg zips on inside it" },
-  "sleeve":       { start: "underarm seam", lapCm: 2,
-    lap: "the bodice's cap sleeve hem is finished as a lip over the zip; the sleeve zips on inside it" },
+  // lapCm is the depth of the base's lip over the zip where a pattern cuts one, and 0 where none is
+  // drafted; a piece's facts say what its own pattern cuts (js/join-facts.js), never this number alone
+  "skirt-length": { start: "left side seam", lapCm: 4,
+    lap: "optional: a skirt base may run on past the hem zip as a lip hem (hemLipCm) and lap the length; without it the zip tape lies between the two layers at the base's hem" },
+  "trouser-leg":  { start: "inside leg seam", lapCm: 0,
+    lap: "no lip is drafted: the zip tape lies between the two layers at each leg hem of the shorts, which is the shorts' own hem when no legs are on" },
+  "sleeve":       { start: "underarm seam", lapCm: 0,
+    lap: "no lip is drafted: the zip tape lies between the two layers at the cap sleeve's hem" },
 };
 
 // What the studio may say of a piece's join, from the strongest claim down; each is earned, never assumed.

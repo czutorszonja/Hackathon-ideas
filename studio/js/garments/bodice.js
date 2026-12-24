@@ -1738,7 +1738,10 @@ function draftDesignedBodice(input) {
         hemLengthsCm: lengthsCm, sideSeamCm: r1(Math.min(sideLens.left, sideLens.right)), sideSeamsCm: { left: r1(sideLens.left), right: r1(sideLens.right) },
         necklineCm: necklineLen === null ? null : r1(necklineLen), neckCm: r1(F.neck),
         sleeveJoinCm: J, sleeveJoins: joinCount, eyeletsPerSide: hf.eyelets.length * 2, lacingGapMaxCm: gap,
-        ...(capInfo ? { capCrownCm: r1(capInfo.crownCm), capCrownHeightCm: r1(capInfo.crownHeightCm), armholeSewnCm: r1(capInfo.armhole) } : {}),
+        ...(capInfo ? { capCrownCm: r1(capInfo.crownCm), capCrownHeightCm: r1(capInfo.crownHeightCm), armholeSewnCm: r1(capInfo.armhole),
+          // how the crown meets the armhole: a set-in crown is the whole armhole plus its designed ease; a cap or a flat
+          // crown is sewn into the upper armhole only (armholeSewnCm) and its lower edges hang open (js/join-facts.js)
+          capMode: capInfo.mode, ...(capInfo.mode === 'set' ? { capCrownEaseCm: X.set.crownEaseCm } : {}) } : {}),
       },
       shape3d: {
         type: 'bodice', anchor: 'waist', bustCirc: r1(bustClosed + takeIn), waistCirc: r1(2 * (backWaistFinished + frontWaistFinished) + takeIn),

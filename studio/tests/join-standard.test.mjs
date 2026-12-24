@@ -8,6 +8,7 @@ import { readFileSync } from 'node:fs';
 import * as S from '../js/standard.js';
 import { CAPSULE_PIECES } from '../js/capsule.js';
 import { draftModule } from '../js/garments/index.js';
+import { COMMON_DEFAULTS } from '../js/garments/common.js';
 import { pieces } from '../js/collective-data.js';
 import { edgeCm, patternJoinCm, joinContract, joinSideFacts, pairFacts, claimLine, CLAIM_WORDS, NOT_SEWN } from '../js/join-facts.js';
 import { StudioPage } from '../js/app.js';
@@ -29,14 +30,22 @@ test('the join interface is data in the standard, identical in both copies, with
   const I = S.JOIN_INTERFACE;
   assert.deepEqual(Object.keys(I), ['common', ...JOINED]);
   assert.equal(I.common.toleranceCm, 0.5);
-  assert.equal(I.common.seamAllowanceCm, 1);
-  assert.deepEqual(I.common.notches, ['zip start', 'quarter points']);
+  // the interface states what the drafters cut (review of 23 Dec 2026): their seam allowance, the match
+  // points every join edge has, and a lip only where a pattern can cut one
+  assert.equal(I.common.seamAllowanceCm, COMMON_DEFAULTS.allowances.seamAllowanceCm);
+  assert.equal(I.common.seamAllowanceCm, 1.5);
+  assert.deepEqual(I.common.notches, ['zip start at a seam', 'opposite point at a seam, a fold or a notch']);
   for (const j of JOINED) {
-    assert.ok(I[j].lapCm > 0 && I[j].lapCm <= 4, j);
+    assert.ok(I[j].lapCm >= 0 && I[j].lapCm <= 4, j);
     assert.match(S.JOINS[j].fastening, new RegExp(I[j].start.replace(/ /g, ' ')), `${j}: the zip starts where the join says`);
   }
-  // the skirt base's lip lies within the hem lip the module kind allows
-  assert.ok(I['skirt-length'].lapCm <= S.MODULE_KINDS['skirt-base'].hemLipCm[1]);
+  // the only lip a drafter cuts is the skirt base's lip hem, at the depth the module kind allows; the
+  // shorts and the tops draft none, and the interface says so
+  assert.equal(I['skirt-length'].lapCm, S.MODULE_KINDS['skirt-base'].hemLipCm[1]);
+  assert.equal(I['trouser-leg'].lapCm, 0);
+  assert.equal(I.sleeve.lapCm, 0);
+  assert.match(I['trouser-leg'].lap, /^no lip is drafted/);
+  assert.match(I['skirt-length'].lap, /^optional/);
   assert.deepEqual(S.JOIN_CLAIMS, ['measured', 'drafted', 'simulated']);
   assert.deepEqual(Object.keys(CLAIM_WORDS), S.JOIN_CLAIMS);
   const std = readFileSync(new URL('../../standard/szugar-fit-standard.js', import.meta.url), 'utf8');
@@ -170,8 +179,29 @@ test('pairs: capsule looks and the atelier legs meet on the shorts; another band
     const pf = pairFacts(shorts, leg);
     assert.equal(pf.ok, true, `${id}: ${pf.reason}`);
     assert.match(pf.statement, /^Trouser leg join, band B: one 75 cm reversible separating zip, no\. 5, starting at the inside leg seam\. Both patterns are drafted here/);
-    assert.match(pf.statement, /2 cm lip laps the zip/);
+    // the shorts cut no lip at the leg hem, and the words say what the pattern has (not what the standard offers)
+    assert.doesNotMatch(pf.statement, /lip laps the zip/);
+    assert.match(pf.statement, /The zip tape lies between the two layers at the base’s hem; this pattern cuts no lip\. Not sewn and tested/);
+    assert.equal(pf.base.lapCm, null);
   }
+  // a skirt base cut with a lip hem has a lip, at the depth its own pattern cuts, and only then is it said
+  const lipped = draftModule('skirt-base', { cut: { hemLip: true }, measurements: M, fit: { mode: 'band', band: 'B' } }).draft;
+  assert.equal(lipped.summary.hemLipCm, 4);
+  const lp = pairFacts(lipped, cap('n-knee'));
+  assert.equal(lp.ok, true, lp.reason);
+  assert.equal(lp.base.lapCm, 4);
+  assert.match(lp.statement, /The base’s 4 cm lip laps the zip\. Not sewn and tested/);
+  const plain = pairFacts(cap('n-mini'), cap('n-knee'));
+  assert.equal(plain.base.lapCm, null);
+  assert.match(plain.statement, /this pattern cuts no lip/);
+  // a gathered length says its top is gathered into the join: no plain band is claimed
+  const curtain = pieces.find((p) => p.id === 'curtain');
+  const cl = curtain.parts.find((x) => x.kind === 'skirt-length');
+  const gathered = joinSideFacts(draftModule('skirt-length', { cut: cl.cut, drape: curtain.drape, measurements: M, fit: { mode: 'band', band: 'B' } }).draft, 'skirt-length');
+  assert.equal(gathered.gatheredIntoJoin, true);
+  assert.match(gathered.statement, /gathered straight into the join, so there is no plain band below the zip/);
+  assert.equal(joinSideFacts(cap('n-knee'), 'skirt-length').gatheredIntoJoin, undefined);
+  assert.equal(joinContract('skirt-length', 'B').plain, 'recommended');
   const mixed = pairFacts(cap('n-shorts', 'B'), cap('n-wide', 'C'));
   assert.equal(mixed.ok, false);
   assert.equal(mixed.gapCm, 6);
@@ -197,7 +227,8 @@ test('the studio rows carry the claims: pieces in the look, the state joins and 
   assert.equal(tee.pairing, undefined, 'a base pairs with nothing');
   assert.equal(midi.construction[0].side, 'attaches');
   assert.equal(midi.construction[0].start, 'left side seam');
-  assert.equal(midi.construction[0].lapCm, 2.5);
+  assert.equal(midi.construction[0].lapCm, null, 'an extension cuts no lip, and the capsule mini cuts none either');
+  assert.equal(rows.find((r) => r.uid === 'n-mini').construction[0].lapCm, null);
   assert.equal(midi.pairing.ok, true);
   assert.equal(midi.pairing.with, 'n-mini');
   assert.equal(midi.pairing.claim, 'measured');
@@ -207,14 +238,25 @@ test('the studio rows carry the claims: pieces in the look, the state joins and 
   // the fitting top is detachable: its sleeve head travels with the sleeve and zips at the armhole, and the
   // words say so, with the armhole, the crown and the ease, and that it is a prototype for a toile
   assert.match(tee.construction[0].says, /measures 37 cm on the stitching line/);
-  assert.match(tee.construction[0].says, /zips off at the armhole with the sleeve: armhole 40 cm, crown 41\.5 cm \(1\.5 cm of ease/);
+  assert.match(tee.construction[0].says, /zips off at the armhole with the sleeve: armhole 40 cm, crown 41\.5 cm \(1\.5 cm of ease, as designed for a set-in sleeve head\)/);
+  // the fastening to the top is the armhole zip; the 37 cm standard edge is the head's lower edge
+  assert.equal(tee.construction[0].at, 'armhole');
+  assert.equal(tee.construction[0].zipLengthCm, 40);
+  assert.equal(tee.construction[0].joinEdgeCm, 37);
+  assert.equal(bell.construction[0].at, 'armhole');
+  assert.match(bell.pairing.says, /^Sleeve join, band B: the 37 cm standard edge is the sleeve head’s lower edge, where the sleeve joins its head\./);
+  assert.match(bell.pairing.says, /so the zip to the top is at the armhole/);
+  assert.doesNotMatch(bell.pairing.says, /one 37 cm reversible separating zip|lip/);
   assert.match(tee.construction[0].says, /fitting prototype/);
   assert.match(bell.construction[0].says, /carries the top’s sleeve head: crown 41\.5 cm onto the 40 cm armhole/);
   assert.match(bell.pairing.says, /armhole 40 cm, crown 41\.5 cm, 1\.5 cm of ease\. Not sewn and tested/);
   const state = p.getState();
   for (const m of state.outfit.modules) for (const j of m.joins) assert.equal(j.claim, 'measured', `${m.name} ${j.join}`);
   assert.match(state.pageFacts.joinInterface, /both zip halves are the band's join circumference/);
-  assert.match(state.pageFacts.joinInterface, /skirt base 2\.5 cm, shorts and bodice 2 cm/);
+  assert.match(state.pageFacts.joinInterface, /1\.5 cm seam allowance/);
+  assert.match(state.pageFacts.joinInterface, /a lip over the zip is cut only on a skirt base made with a lip hem \(4 cm; the shorts and the tops cut none\)/);
+  assert.match(state.pageFacts.joinInterface, /a recommendation to makers/);
+  assert.doesNotMatch(state.pageFacts.joinInterface, /quarter points|The base laps the zip with a lip/);
   assert.match(state.pageFacts.joinClaims, /'pattern measured'.*'pattern drafted'.*'3D concept'/);
   assert.match(state.pageFacts.joinClaims, /No claim says a join has been sewn and worn/);
   // the marketplace: a leg drafted at the band of the shorts worn, a top's own sleeve joins, nothing for a sleeveless top
@@ -230,4 +272,65 @@ test('the studio rows carry the claims: pieces in the look, the state joins and 
   assert.match(constructionOf(vesper, q), /^pattern measured · zips onto a band-[A-F] sleeve join, \d+ cm$/);
   const sleeveless = pieces.find((x) => x.parts.length === 1 && x.parts[0].kind === 'bodice' && (x.parts[0].cut?.shoulder?.style === 'none' || ['halter', 'strapless'].includes(x.parts[0].cut?.neck?.style)));
   if (sleeveless) assert.equal(constructionOf(sleeveless, q), '');
+});
+
+test('the mini sleeves are the top’s own measured sleeve head, not a 3D concept', () => {
+  const p = new StudioPage();
+  assert.equal(p.loadSample('capsule', { fitting: true }).ok, true);
+  const mini = p.available.find((q) => q.kind === 'sleeve' && /mini/i.test(p.nameOf(q)));
+  assert.ok(mini, 'the fitting shelf offers the mini sleeves');
+  assert.equal(p.assemble({ do: 'attach', piece: mini.uid }).ok, true);
+  const rows = p.piecesInLook();
+  const row = rows.find((r) => r.uid === mini.uid);
+  const c = row.construction[0];
+  assert.equal(c.claim, 'measured', c.says);
+  assert.equal(c.measuredCm, 37);
+  assert.equal(c.at, 'armhole');
+  assert.match(c.says, /^These sleeves are the top’s own sleeve head, drafted with the top: its sleeve join edge measures 37 cm on the stitching line/);
+  assert.match(c.says, /It is the top’s sleeve head: crown 41\.5 cm onto the 40 cm armhole \(1\.5 cm of designed ease\), zipped at the armhole\./);
+  assert.doesNotMatch(c.says, /3D concept|preview only/);
+  assert.equal(row.pairing.ok, true, row.pairing.says);
+  assert.equal(row.pairing.claim, 'measured');
+  assert.doesNotMatch(row.pairing.says, /3D concept|lip/);
+  for (const m of p.getState().outfit.modules) for (const j of m.joins) assert.equal(j.claim, 'measured', `${m.name} ${j.join}`);
+});
+
+test('the crown check uses the ease the top was designed with: a head that does not fit its armhole is refused', () => {
+  const p = new StudioPage();
+  assert.equal(p.loadSample('capsule', { fitting: true }).ok, true);
+  assert.equal(p.assemble({ do: 'attach', piece: 'n-bell' }).ok, true);
+  const drafts = p.previewDrafts();
+  const top = drafts.find((d) => d.kind === 'bodice'), bell = drafts.find((d) => d.kind === 'sleeve');
+  assert.equal(top.summary.capMode, 'set');
+  assert.equal(top.summary.capCrownEaseCm, 1.5, 'the designed ease travels on the summary');
+  assert.equal(bell.summary.crownEaseCm, 1.5);
+  const good = pairFacts(top, bell);
+  assert.equal(good.ok, true, good.reason);
+  assert.ok(Math.abs(good.crownGapCm) <= 0.1, `crown gap ${good.crownGapCm}`);
+  assert.equal(good.base.armhole.easeCm, 1.5);
+  // the same head on an armhole 4 cm smaller: the check fails and says by how much (it could not, before)
+  const tight = { ...top, summary: { ...top.summary, armholeSewnCm: top.summary.armholeSewnCm - 4 } };
+  const bad = pairFacts(tight, bell);
+  assert.equal(bad.ok, false);
+  assert.ok(Math.abs(bad.crownGapCm - 4) <= 0.1, `crown gap ${bad.crownGapCm}`);
+  assert.match(bad.reason, /crown \(41\.5 cm\) is 4 cm more than the armhole and its designed ease \(36 \+ 1\.5 cm\)/);
+  assert.match(joinSideFacts(tight, 'sleeve').statement, /the crown measures 4 cm over that/);
+});
+
+test('a flat shoulder claims no ease: its crown is sewn into the upper armhole and the underarm is open', () => {
+  const flat = pieces.filter((it) => it.parts.some((x) => x.kind === 'bodice' && x.cut?.shoulder?.style === 'flat'));
+  assert.ok(flat.length >= 3, 'the catalogue has flat-shoulder tops');
+  for (const it of flat) {
+    const part = it.parts.find((x) => x.kind === 'bodice');
+    const d = draftModule('bodice', { cut: part.cut, drape: it.drape, measurements: M, fit: { mode: 'band', band: 'B' } }).draft;
+    assert.equal(d.summary.capMode, 'flat', it.id);
+    assert.equal(d.summary.capCrownEaseCm, undefined, `${it.id}: no designed ease on a flat crown`);
+    const detachable = { ...d, shape3d: { ...d.shape3d, detachable: true } };
+    const f = joinSideFacts(detachable, 'sleeve');
+    assert.equal(f.armhole.setIn, false);
+    assert.equal(f.armhole.easeCm, null);
+    assert.ok(f.armhole.openCm > 5, `${it.id}: the open underarm edge is ${f.armhole.openCm} cm, and is not called ease`);
+    assert.match(f.statement, /upper armhole \d+(\.\d)? cm; its \d+(\.\d)? cm crown is sewn into that upper armhole and the underarm stays open/);
+    assert.doesNotMatch(f.statement, /of ease|set-in/);
+  }
 });

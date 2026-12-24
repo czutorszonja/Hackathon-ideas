@@ -4936,7 +4936,7 @@ function buildBodice(draft, fit, ctx) {
     topY: fit.torsoTopY, bottomY: HEM ? fit.waistY - HEM.max : yBot,
     ...(DZ ? { design: { hem: HEM, hemYAt, bare, armlet, neck: { kind: neck.kind, topEdge: neck.topEdge, collar: neck.collar }, drape: DR.name } } : {}),
     ...(DZ && tailSpan > 8 ? { motion: { field: 'skirt', topY: fit.waistY, hemY: fit.waistY - HEM.max } } : {}),
-    ...(DZ ? { motionScale: DR.motion } : {}),
+    ...(DZ ? { motionScale: DR.motion * CL.k.motion } : {}), // the cloth's own swing, as every other builder
     joinRings: { sleeve: { row: capJoinRow, t: tJ, circ: J } },
     lacing: { gapBustCm: lacingGap(fit.bustY), gapWaistCm: lacingGap(fit.waistY), maxGapCm: maxGap, eyelets: eyelets.length, topY: lacingTop, underlayHalfCm: underHalf },
     neckline: { kind: neck.kind, depthCm: neck.D, widthCm: neck.half * 2, yN: neck.yN },

@@ -7,7 +7,9 @@
 // Run from the repository root: node --test studio/tests/cloth.test.mjs
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CAPSULE_CLOTH, DRAPES, allHands, clothOf, clothOfFace, stiffnessOf, suitability } from "../js/cloth.js";
+import { CAPSULE_CLOTH, DRAPES, allHands, clothOf, clothOfFace, constructionWord, stiffnessOf, suitability, weightBand } from "../js/cloth.js";
+import { character, fabricWhy, hangNote } from "../js/stylist.js";
+import { cloth as swatchOf, fabrics as swatches } from "../js/swatches.js";
 import { FABRIC_OPTIONS } from "../js/fabric-options.js";
 import { StudioPage } from "../js/app.js";
 import { buildOutfit, clothOfDraft } from "../js/garment-mesh.js";
@@ -155,4 +157,141 @@ test("a marketplace design in its maker's cloth is drawn as designed; moved to a
   const moved = clothOfDraft(p.previewDrafts().find((d) => d.uid === leg.uid));
   assert.equal(moved.moved, true);
   assert.equal(moved.id, other.fabric);
+});
+
+// ---------------------------------------------------------------- what the review of 23 Dec 2026 found
+
+test("the capsule crepe on a design made in another cloth is a cloth like any other: moved from the maker's cloth", () => {
+  // tide is made in ivory silk crepe de chine and designed fluid: in a studio colour (the crepe) it is not "as designed"
+  for (const id of [null, ...CAPSULE_CLOTH]) {
+    const c = clothOf(id, "fluid", "silk-crepe-de-chine");
+    assert.equal(c.moved, true, `${id}: the hang differs from the design's own`);
+    assert.equal(c.shop, false, "the crepe keeps the studio materials");
+    assert.equal(c.drape, "medium", "a fluid silk design in the medium crepe hangs one class firmer");
+    assert.match(c.hand, /^medium weight and soft but stable: /);
+    assert.notDeepEqual({ ...c.k }, ONE);
+  }
+  // a design made in the crepe itself (atlas, meridian) and the capsule are as designed in it
+  assert.equal(clothOf(null, "crisp", "wool-crepe").moved, false);
+  assert.equal(clothOf("oxblood-crepe", "medium", "wool-crepe").moved, false);
+  assert.equal(clothOf(null, "medium", null).hand, null);
+  // on the stage: a marketplace leg styled into the look's studio colour is drawn in the crepe's class and says so
+  const item = MARKET.find((pc) => pc.id === "tide");
+  const p = new StudioPage(); assert.equal(p.loadSample("capsule", { fitting: true }).ok, true);
+  assert.equal(tryPiece(p, item.id).ok, true);
+  const leg = p.previewDrafts().find((d) => String(d.uid).startsWith("mk-tide"));
+  const face = leg.faces[leg.faceOut || "side1"];
+  assert.notEqual(typeof face.fabric, "string", "the stylist put the leg into the look's studio colour");
+  const c = clothOfDraft(leg);
+  assert.equal(c.moved, true); assert.equal(c.drape, "medium");
+  const row = p.piecesInLook().find((m) => m.uid === leg.uid);
+  assert.ok(row && row.cloth, "the piece's facts carry its cloth");
+  assert.equal(row.cloth.modelled, true);
+  assert.equal(row.cloth.madeIn, "silk-crepe-de-chine");
+  assert.match(row.cloth.hand, /^medium weight and soft but stable: holds a clean line/);
+  assert.doesNotMatch(row.cloth.hand, /designed in/);
+  // the capsule's own pieces are in the crepe they were designed in, and say so
+  const own = p.piecesInLook().find((m) => m.cloth && !String(m.uid).startsWith("mk-"));
+  assert.equal(own.cloth.modelled, false);
+  assert.match(own.cloth.hand, /the capsule crepe the piece was designed in$/);
+});
+
+test("the hand words describe the cloth itself, whoever's design it is on", () => {
+  const shop = FABRIC_OPTIONS.filter((f) => !CAPSULE_CLOTH.includes(f.id));
+  const tail = (h) => h.slice(h.indexOf(": ") + 2).split(", ").slice(1).join(", "); // the bits after how it falls
+  for (const f of shop) {
+    const seen = new Map();
+    for (const m of [null, ...shop.map((x) => x.id)]) for (const d of DRAPES) {
+      if (m === f.id) continue;
+      const c = clothOf(f.id, d, m);
+      const key = c.drape; // the same cloth drawn in the same class says the same of itself
+      if (!seen.has(key)) seen.set(key, tail(c.hand));
+      assert.equal(tail(c.hand), seen.get(key), `${f.id} on a ${d} design made in ${m}`);
+      assert.ok(c.hand.startsWith(`${weightBand(f.weightGsm)} and `), `${f.id}: the weight is the cloth's own`);
+    }
+  }
+  // a light fluid cloth never "barely moves"; a heavy rigid one never "swings"
+  for (const m of [null, "cotton-poplin", "rigid-denim", "silk-crepe-de-chine"]) {
+    if (m !== "viscose-challis") assert.doesNotMatch(clothOf("viscose-challis", "medium", m).hand, /barely moves|broad folds/);
+    assert.doesNotMatch(clothOf("rigid-denim", "medium", m === "rigid-denim" ? null : m).hand, /swings|fine ripples|gathers fall soft/);
+  }
+  assert.match(clothOf("viscose-challis", "medium", "cotton-poplin").hand, /swings as you move/);
+  assert.match(clothOf("rigid-denim", "medium", "cotton-drill").hand, /barely moves/);
+});
+
+test("a knit or a pile cloth is never drawn crisper than itself", () => {
+  for (const id of ["ponte-roma", "stretch-denim", "cotton-velvet"]) for (const m of [null, "wool-crepe", "silk-crepe-de-chine", "viscose-challis"]) {
+    const c = clothOf(id, "crisp", m);
+    assert.notEqual(c.drape, "crisp", `${id} on a crisp design made in ${m}`);
+    assert.doesNotMatch(c.hand, /crisp|stands away/);
+  }
+  // in its maker's own cloth a design is still drawn as its maker designed it (orb: crisp balloon legs in velvet)
+  assert.equal(clothOf("cotton-velvet", "crisp", "cotton-velvet").drape, "crisp");
+});
+
+test("a maker's own cloth suits the maker's own cut; a lining is not an outer cloth", () => {
+  for (const item of MARKET) {
+    if (typeof item.fabric !== "string") continue;
+    const own = item.fabric.split("/")[0];
+    for (const part of item.parts) {
+      const s = suitability(own, constructionWord(part), own);
+      assert.equal(s.fit, "suits", `${item.id} ${part.kind} in its own ${own}: ${s.why}`);
+      assert.match(s.why, /maker’s own choice/);
+    }
+  }
+  assert.equal(suitability("cupro-lining", "fluid").fit, "fights");
+  assert.match(suitability("cupro-lining", "fluid").why, /lining/);
+  // without the maker's cloth the judgement is the cloth's own (unchanged)
+  assert.equal(suitability("cotton-velvet", "sculpted").fit, "fights");
+});
+
+test("a bodice's words promise nothing the stage does not draw", () => {
+  for (const f of FABRIC_OPTIONS.filter((x) => !CAPSULE_CLOTH.includes(x.id))) for (const m of [null, "cotton-poplin", "silk-crepe-de-chine"]) {
+    if (m === f.id) continue;
+    const h = clothOf(f.id, "medium", m, "bodice").hand;
+    assert.doesNotMatch(h, /ripples|swings|gathers|folds|barely moves|stands away/, `${f.id}: ${h}`);
+    assert.match(h, /: (lies close to the body|holds its shape on the body|sits clean on the body)$/);
+  }
+  // a skirt length in the same cloth keeps its full words
+  assert.match(clothOf("viscose-challis", "medium", null, "skirt-length").hand, /fine ripples/);
+});
+
+test("one construction word for a part, wherever it is read", () => {
+  const part = (id, kind) => MARKET.find((pc) => pc.id === id).parts.find((q) => q.kind === kind);
+  assert.equal(constructionWord(part("curtain", "skirt-length")), "gathered");
+  assert.equal(constructionWord(part("orb", "trouser-leg")), "gathered", "a balloon leg is gathered into its cuff");
+  assert.equal(constructionWord(part("lagoon", "sleeve")), "gathered");
+  assert.equal(constructionWord(part("vesper", "sleeve")), "gathered", "a bishop sleeve");
+  assert.equal(constructionWord(part("meridian", "trouser-leg")), "crisp");
+  assert.equal(constructionWord(null), "medium");
+  assert.equal(constructionWord({ drape: "fluid" }, { gatherRatio: 1.6 }), "gathered");
+});
+
+test("the stylist's words and the stage agree: one weight band, one default class, no repeated phrase", () => {
+  let said = 0;
+  for (const sw of (typeof swatches === "function" ? swatches() : swatches)) {
+    const key = sw.key || `${sw.fabric}/${sw.colour}`;
+    const f = swatchOf(key); if (!f || !f.weightGsm) continue;
+    const words = character(key);
+    assert.doesNotMatch(words, /mid-weight|weighty/, key);
+    assert.ok(words.startsWith(weightBand(f.weightGsm)), `${key}: "${words}" opens with the cloth model's weight band`);
+    said += 1;
+  }
+  assert.ok(said > 10, "every swatch was read");
+  // a design without a drape word is drawn at medium, and the hang note describes that drawing
+  for (const item of MARKET) {
+    if (typeof item.fabric !== "string") continue;
+    const part = item.parts.find((q) => q.kind === "skirt-length" || q.kind === "trouser-leg") || item.parts[0];
+    for (const key of ["cotton-chambray/sky", "silk-crepe-de-chine/ivory", "rigid-denim/indigo"]) {
+      if (!swatchOf(key) || key === item.fabric) continue;
+      const note = hangNote(item.fabric, key, part.drape || null);
+      const why = fabricWhy(item, key);
+      if (note) {
+        assert.ok(why.endsWith(note), `${item.id} in ${key}: the reason carries the same hang note the rows carry`);
+        const drawn = clothOf(key.split("/")[0], part.drape || null, item.fabric.split("/")[0]);
+        assert.ok(note.endsWith(`${drawn.hand.slice(drawn.hand.indexOf(": ") + 2)}.`), `${item.id} in ${key}: the note is the drawn hang`);
+        assert.doesNotMatch(note, /it would be (light|medium weight|heavy) and/);
+      }
+    }
+  }
 });

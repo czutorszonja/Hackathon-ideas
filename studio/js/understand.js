@@ -964,7 +964,8 @@ export function talkSoFar(messages = []) {
       else if (["browse", "outfit", "dress", "restart", "palette", "mood", "about"].includes(end.do)) talk.kind = null;
       const put = end.do === "fit" && !end.kind && tried && designIn(tidy(tried[1]));
       if (put) talk.kind = kindOfDesign(put) || talk.kind;
-      if (end.do === "browse") { talk.browse = end.query; talk.page = end.page; }
+      // the kind a transformation keeps to goes with its search, also on "show me more"
+      if (end.do === "browse") { talk.keeps = end.keep ? { query: end.query, kind: end.keep } : talk.keeps && talk.keeps.query === end.query ? talk.keeps : null; talk.browse = end.query; talk.page = end.page; }
       // lists that came with an answer can be paged and narrowed like any other
       const shown = talk.list && ({ plain: KIND_WORD[end.kind], pair: KIND_WORD[end.kind], shape: end.do === "shape" && shapeQuery(end), maker: end.name && `designs by ${end.name}` })[end.do];
       if (shown) { talk.browse = shown; talk.page = 1; talk.last = "browse"; }
@@ -1098,6 +1099,60 @@ const PRAISE = { test: (t) => !/[a-z0-9]/.test(t.replace(PRAISES, "")) && /[a-z]
 const CUTE = /^(?:cute|cool|pretty|fire|like|this|that|it|all|very|really|much|so|good|nice|and|but|for|no|yes|i|a lot|lots|dear)(?: (?:cute|cool|pretty|like this|like that|like))?$/;
 // the visitor's own build, said of themselves: "I've got long legs", "I'm 5'4 and have broad shoulders"
 const BUILD = /(?:(?:^|[,.]? ?\b(?:and|but|so) |[,.] )(?:i (?:have|got)|i've(?: got)?)|[,.]? ?\b(?:and|but) (?:have|got)) (?:a |an |quite |very |really |rather |such |got |pretty )*(?:long|longer|short|shorter|broad|wide|big|small|skinny|thick|thin|muscular|strong|narrow)(?:ish)? (?:legs?|arms?|shoulders?|torso|body|neck|calves|back|frame)\b(?! (?:on|trousers|jeans|shorts|top|skirt|sleeves?|pants)\b)/g;
+// A transformation keeps the piece the visitor loves and changes what zips onto it: "turn these
+// shorts into dramatic evening trousers without changing the shorts", "keep my fitted bodice but
+// give it Renaissance sleeves, in a modern way". The base stays; the marketplace is searched for
+// the extension (collective.js requestedZip keeps the base out of the match).
+const KEPT = "shorts|mini|skirt|top|bodice|blouse|shirt";
+// up to two words describe the piece kept ("my lovely fitted bodice"); a joining word is not one of them
+const ITS = "(?:(?!(?:as|an?|and|but|or|it|is|in|on|off|to|the|my|with|for|into|them|just|only)\\b)[\\w-]+ ){0,2}";
+const KEEPING = "keep(?:ing)?|without (?:changing|touching|altering|replacing|losing|swapping)|don'?t (?:change|touch|alter|replace)|leave|leaving";
+const STAYS = [
+  // "keep my lovely fitted bodice", "without changing the shorts themselves", "leave the top as it is"
+  new RegExp(`\\b(?:${KEEPING}) (?:my |the |this |these |those |it |them )?${ITS}(${KEPT}|base)\\b(?: themselves| itself| as (?:it is|they are|is))?`),
+  // "romantic puff sleeves for my top, the top stays"
+  new RegExp(`(?:^|[,;.] ?|\\b(?:and|but) )(?:the |my |this |these )?${ITS}(${KEPT}) (?:stays?(?: (?:as (?:it is|they are)|the same|unchanged|on|put))?|as (?:it is|they are)|unchanged|the same)(?=$|[,;.]| (?:and|but)\\b)`),
+  // "same shorts, evening version"
+  new RegExp(`\\b(?:the )?same ${ITS}(${KEPT})\\b,?(?=.*\\bversion\\b)`),
+  // "these shorts but as evening trousers"
+  new RegExp(`\\b(?:these|this|my|the) ${ITS}(${KEPT}),? (?:but |only |just )?as (?=\\S)`),
+];
+const ZIPS_ONTO = { shorts: ["trouser-leg"], mini: ["skirt-length"], skirt: ["skirt-length"], top: ["sleeve"], bodice: ["sleeve"], blouse: ["sleeve"], shirt: ["sleeve"], base: ["trouser-leg", "skirt-length"] };
+const LOVED = new RegExp(`\\bi (?:really |do |just |so |absolutely )?(?:love|like|adore) (?:these|this|my|the) (?:[\\w-]+ ){0,2}(${KEPT})\\b`);
+const LOVED_ALL = new RegExp(LOVED.source, "g");
+const IT_STAYS = new RegExp(`\\b(${KEEPING}) (?:it|them)\\b(?! (?:simple|going|up|on|off|out|plain|short|long|like|that way)\\b)`);
+/**
+ * The search a transformation asks for, or null: {do: "browse", query, keep: the kind that zips on}.
+ * `strict`: the piece kept must be the one the extension zips onto ("keep the top but give me a
+ * gothic skirt" asks for a skirt, not for a panel).
+ */
+function transformation(said, strict = false) {
+  const tinted = coloursIn(said).length > 0;
+  // "I love this mini, keep it, but …": "it" is the piece just named
+  const loved = LOVED.exec(said);
+  const text = loved ? said.replace(IT_STAYS, (m, verb, at) => (at > loved.index ? `${verb} the ${loved[1]}` : m)) : said;
+  for (const [form, re] of STAYS.entries()) {
+    const stays = re.exec(text);
+    if (!stays) continue;
+    const rest = text.replace(stays[0], " ").replace(LOVED_ALL, " ").replace(new RegExp(`\\b(?:for|onto|on|to) (?:my |the |this |these )?${ITS}(?:${KEPT})\\b`, "g"), " ");
+    const named = /\b(?:trousers|pants|legs|culottes|palazzos?|flares|jeans)\b/.test(rest) ? "trouser-leg" : /\b(?:sleeves?|puffs)\b/.test(rest) ? "sleeve" : /\b(?:skirt|midi|maxi|gown|train)\b/.test(rest) ? "skirt-length" : null;
+    // "same shorts, evening version" names no extension: it is the one that zips onto the piece kept
+    const want = named || (form === 2 ? ZIPS_ONTO[stays[1]][0] : null);
+    const mood = themeWords(rest).length || /\b(?:inspired|dramatic|evening|romantic|modern|statement)\b/.test(rest);
+    const styled = mood || (form !== 2 && /\b(?:turn|transform|convert|into|version)\b/.test(rest));
+    if (!want || !styled) continue;
+    if ((strict || form > 1) && !ZIPS_ONTO[stays[1]].includes(want)) continue;
+    // "keep the skirt pink but change the top" keeps a colour, not a piece, and "turn it into a red midi"
+    // is the capsule's own midi; a colour goes into the search only beside a style ("romantic black sleeves")
+    if (tinted && (!mood || coloursIn((/^ [a-z-]+(?: [a-z-]+)?/.exec(text.slice(stays.index + stays[0].length)) || [""])[0]).length)) continue;
+    // the silhouette or length asked for stays in the search ("palazzo", "flares", "puffs", "maxi"): listings carry it
+    const words = rest.replace(/\b(?:can you|could you|would you|please|turn|make|transform|convert|change|them|these|those|this|it|into|an?|the|my|but|and|give|me|in|way|more|some|version|of|with|without|style|something|like|that|so|very|really|i|want|need)\b/g, " ")
+      .replace(/\b(?:trousers|pants|legs|sleeves?|skirt|gown|panels?)\b/g, " ").replace(/[,.;:!?]+/g, " ").replace(/\s+/g, " ").trim();
+    const query = want === "trouser-leg" ? `${words} trouser legs` : want === "sleeve" ? `${words} sleeves for my top` : `${words} skirt panels`;
+    return { do: "browse", query: query.trim(), page: 1, garment: true, keep: want };
+  }
+  return null;
+}
 /** What a sentence asks for, as steps in order. */
 export function understand(text, talk = talkSoFar(), again = false) {
   if (/\b(?:sk|pk|rk|gsk|xai|otk)[-_][\w-]{10,}|\bAIza[\w-]{20,}|\bAQ\.[\w-]{20,}|\bkey\s*(?:is|[:=])\s*["'“]?[\w.-]{20,}|\bpassword\s*(?:is|:)\s*\S/i.test(String(text))) return [{ do: "answer", about: "pasted" }];
@@ -1305,22 +1360,10 @@ export function understand(text, talk = talkSoFar(), again = false) {
   // "design me a jacket": a new drawing needs a key; the marketplace may have one like it
   const draw = /^(?:i(?:'d| would)? (?:want|like) you to |let's )?(?:design|draw|invent|sketch|create|come up with) (?:me |us |up )?(?:an? |some |the )?(.+)$/.exec(body);
   if (draw && (kindsIn(draw[1]).length || notHere(draw[1]) || /\b(?:jacket|something|piece|garment|clothes)\b/.test(draw[1])) && !/\b(?:outfit|look|dress)\b/.test(draw[1])) return [{ do: "browse", query: draw[1], page: 1, garment: true, lead: "Drawing a brand-new design needs your own AI key. These are the closest in the marketplace." }];
-  // A transformation keeps the piece the visitor loves and changes what zips onto it: "turn these
-  // shorts into dramatic evening trousers without changing the shorts", "keep my fitted bodice but
-  // give it Renaissance sleeves, in a modern way". The base stays; the marketplace is searched for
-  // the extension (collective.js requestedZip keeps the base out of the match).
-  const stays = /\b(?:keep(?:ing)?|without (?:changing|touching|altering|replacing|losing|swapping)|don'?t (?:change|touch|alter|replace)|leave|leaving) (?:my |the |this |these |those |it |them )?(?:[\w-]+ )?(shorts|mini|skirt|top|bodice|blouse|shirt|base)\b(?: themselves| itself| as (?:it is|they are|is))?/.exec(body);
-  if (stays && !coloursIn(body).length) {
-    const rest = body.replace(stays[0], " ").replace(/\bi (?:love|like|adore|really like) (?:these|this|my|the) (?:[\w-]+ ){0,2}(?:shorts|skirt|mini|top|bodice|blouse|shirt)\b/g, " ");
-    const want = /\b(?:trousers|pants|legs|culottes|palazzos?|flares|jeans)\b/.test(rest) ? "trouser-leg" : /\b(?:sleeves?|puffs)\b/.test(rest) ? "sleeve" : /\b(?:skirt|midi|maxi|gown|train)\b/.test(rest) ? "skirt-length" : null;
-    const styled = themeWords(rest).length || /\b(?:turn|transform|convert|into|inspired|dramatic|evening|romantic|modern|statement|version)\b/.test(rest);
-    if (want && styled) {
-      const words = rest.replace(/\b(?:can you|could you|would you|please|turn|make|transform|convert|change|them|these|those|this|it|into|an?|the|my|but|and|give|me|in|way|more|some|version|of|with|without|style|something|like|that|so|very|really|i|want|need)\b/g, " ")
-        .replace(/\b(?:trousers|pants|legs|culottes|palazzos?|flares|jeans|sleeves?|skirt|midi|maxi|gown|panels?)\b/g, " ").replace(/[,.;:!?]+/g, " ").replace(/\s+/g, " ").trim();
-      const query = want === "trouser-leg" ? `${words} trouser legs` : want === "sleeve" ? `${words} sleeves for my top` : `${words} skirt panels`;
-      return [{ do: "browse", query: query.trim(), page: 1, garment: true, keep: want }];
-    }
-  }
+  // A transformation (see transformation() above). plainly() takes "keep the top but" off the front
+  // for the colour and capsule requests, so the sentence as it was said is read as well.
+  const change = transformation(body) || (body === t ? null : transformation(flipped(t).replace(/^(?:(?:ok(?:ay)?|so|now|well|right|please|hi|hello|hey|and|then|actually|can you|could you|can i|can we|could i|let's|i want to|i would like to|i'd like to),? )+/, ""), true));
+  if (change) return [change];
   // "I have a wedding in June and need a dress, maybe blue, size 16": one look, and the size
   const fits = sizeIn(body);
   const sized = /(?:,? ?\b(?:and |but |also )?(?:i'm|i am|i wear|i take|in|for)? ?(?:an? )?(?:(?:uk|us|eu) )?size (?:(?:uk|us|eu) )?(?:\d{1,2}|xxs|xs|x{0,3}l|small|medium|large|s|m)\b,? ?)/;

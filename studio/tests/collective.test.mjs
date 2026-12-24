@@ -133,6 +133,44 @@ test("a missing sleeve zip or unavailable colour never discards the current look
   assert.equal(page.modules.find(m=>m.kind==="sleeve").faces.side1.colour, "ivory");
 });
 
+test("a worn top is the base for sleeves only if it takes them, and the plan says why not", () => {
+  const search=(page,browse)=>SiteActions.tools(page).get_studio_state.execute({browse});
+  // the waistcoat has no sleeve zip: the plan is the page's reason, and nothing promises to keep it
+  const vest=sample([{uid:"n-waistcoat"},{uid:"n-mini"}]);
+  for (const brief of ["dramatic sleeves for my top","keep my top and give it dramatic sleeves"]) {
+    const found=search(vest,brief);
+    assert.equal(found.plan,"The waistcoat has no sleeve zip. The crew top does.",brief);
+    assert.ok(found.matches.length && found.matches.every(m=>!m.fits && m.reason===found.plan),brief);
+  }
+  const crew=search(sample([{uid:"n-tee"},{uid:"n-mini"}]),"dramatic sleeves for my top");
+  assert.equal(crew.plan,"I can keep your Crew top and change just the sleeves.");
+  assert.ok(crew.matches.every(m=>m.fits));
+  // the bases that take what zips on are still kept by name
+  assert.equal(search(sample([{uid:"n-tee"},{uid:"n-shorts"}]),"dramatic trouser legs").plan,"I can keep your shorts and change just the trouser legs.");
+  assert.equal(search(sample([{uid:"n-waistcoat"},{uid:"n-mini"}]),"gothic skirt panels").plan,"I can keep your mini and change just the skirt panel.");
+});
+
+test("the matcher reads the top kept with its own words, keeps a silhouette and quotes what was typed", () => {
+  // up to two words describe the top kept; they say nothing about the sleeves
+  const plain=matchBrief("romantic sleeves for my top").ranked.map(r=>r.item.id);
+  for (const brief of ["keep my lovely fitted bodice but give it romantic sleeves","keep my fitted bodice but give it romantic sleeves","romantic sleeves for my lovely fitted top","romantic sleeves, the top stays"]) {
+    const found=matchBrief(brief);
+    assert.equal(found.zip,"sleeve",brief);
+    assert.deepEqual(found.ranked.map(r=>r.item.id),plain,brief);
+  }
+  // the words between "keep" and a base further on are the search's own
+  assert.equal(matchBrief("keep puff sleeves on my top").ranked[0].item.parts[0].cut.sleeve.profile,matchBrief("puff sleeves for my top").ranked[0].item.parts[0].cut.sleeve.profile);
+  assert.deepEqual(matchBrief("keep my mini flared skirt panel").ranked.map(r=>r.item.id),matchBrief("Keep my mini and show me a flared skirt panel").ranked.map(r=>r.item.id));
+  // the silhouette named beside a kept base is scored on the cut: palazzo legs for palazzo, flares for flares
+  assert.ok(matchBrief("statement palazzo trouser legs").ranked.slice(0,3).some(r=>/Manta|Tide/.test(r.item.name)));
+  assert.deepEqual(matchBrief("gothic flares trouser legs").ranked.map(r=>r.item.name).sort(),["Encore legs","Jukebox legs"]);
+  // "dramatic" is filed under "baroque": a note quotes the word that was typed
+  for (const brief of ["dramatic evening trouser legs","dramatic trouser legs"]) assert.equal(matchBrief(brief).note,"Nothing “dramatic” fits the rest of that, so these are the closest.",brief);
+  assert.match(matchBrief("theatrical trouser legs").note,/^Nothing “theatrical” fits/);
+  assert.match(matchBrief("art deco").note,/No design is tagged “art deco”/);
+  assert.match(matchBrief("fairy tale trouser legs").note,/“fairy tale”/);
+});
+
 test("Ask fits and swaps the panel or both legs without substituting a new base", () => {
   for (const [base,query,first,second,wrong] of [
     ["n-mini","Keep my mini and show me a flared skirt panel","opera","ledger","Show me wide trouser legs"],

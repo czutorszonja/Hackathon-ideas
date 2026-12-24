@@ -81,6 +81,143 @@ test("a transformation keeps the piece and changes what zips onto it", async () 
   assert.ok(!s.calls.some(([n]) => n === "change_outfit"), JSON.stringify(s.calls));
 });
 
+/** One chat: the messages in order. {r: the last answer, before: the figure before the last message, chat} */
+const talk = async (...said) => {
+  const chat = new NoKeyChat();
+  let r, before;
+  for (const m of said) { before = chat.wearing(); r = await chat.say(m); }
+  return { r, before, chat };
+};
+const KEEP = { legs: /keep your shorts and change just the trouser legs/, sleeves: /keep your Crew top and change just the sleeves/, panel: /keep your mini and change just the skirt panel/ };
+const zipsOn = { legs: /legs/i, sleeves: /sleeves|puffs/i, panel: /panel/i };
+
+test("the keep clause of a transformation is read however it is worded, and the piece kept stays on", async () => {
+  /** [what is typed, the kind that zips on, the search it becomes, after "give me shorts"] */
+  const SAID = [
+    // two words before the piece kept
+    ["keep my lovely fitted bodice but give it romantic sleeves", "sleeves", "romantic sleeves for my top"],
+    // "the top stays", after a comma
+    ["romantic puff sleeves for my top, the top stays", "sleeves", "romantic puff sleeves for my top"],
+    // "keep it": the piece named in the clause before
+    ["I love this mini, keep it, but make it a fairy tale maxi skirt", "panel", "fairy tale maxi skirt panels"],
+    ["I love my shorts, don't touch them, but turn them into evening trousers", "legs", "evening trouser legs", true],
+    // "same shorts, evening version" and "these shorts but as …"
+    ["same shorts, evening version", "legs", "evening trouser legs", true],
+    ["these shorts but as dramatic evening trousers", "legs", "dramatic evening trouser legs", true],
+    // the clause plainly() takes off the front for colour and capsule requests
+    ["keep the top but give it dramatic sleeves", "sleeves", "dramatic sleeves for my top"],
+    ["keep my top as it is and add victorian sleeves", "sleeves", "add victorian sleeves for my top"],
+    ["leave the top as it is, give it baroque sleeves", "sleeves", "baroque sleeves for my top"],
+    // a colour for what zips on, beside a style
+    ["keep my fitted bodice but give it romantic black sleeves", "sleeves", "romantic black sleeves for my top"],
+  ];
+  for (const [said, kind, query, shorts] of SAID) {
+    const first = shorts ? ["give me shorts"] : [];
+    const { r, before, chat } = await talk(...first, said);
+    assert.deepEqual(r.calls.filter(([n, a]) => n === "get_studio_state" && a.browse).map(([, a]) => a.browse), [query], said);
+    assert.match(r.reply, KEEP[kind], said);
+    assert.doesNotMatch(r.reply, /One at a time|didn’t understand|already on|left it as it is/, said);
+    assert.ok(r.options.length >= 1 && r.options.every((o) => zipsOn[kind].test(o)), `${said}: ${r.options.join(", ")}`);
+    assert.equal(chat.wearing(), before, said);
+    // the first one goes onto the piece kept: nothing comes off
+    const fitted = await chat.say("try the first one");
+    assert.ok(chat.wearing().startsWith(`${before} + `), `${said}: ${before} → ${chat.wearing()}`);
+    assert.ok(!fitted.calls.some(([n, a]) => n === "change_outfit" && a.do === "remove"), said);
+  }
+});
+
+test("a transformation's search keeps the silhouette asked for and quotes only the visitor's own words", async () => {
+  /** [what is typed after "give me shorts", the search, a design that must be among the choices] */
+  for (const [said, query, design] of [
+    ["keep my shorts but make them into statement palazzo trousers", "statement palazzo trouser legs", /Manta legs|Tide legs/],
+    ["keep my shorts but make them into gothic flares", "gothic flares trouser legs", /Jukebox legs|Encore legs/],
+    ["keep my shorts but make them into relaxed culottes", "relaxed culottes trouser legs", /Folio legs/],
+    ["keep my shorts but make them into skinny jeans", "skinny jeans trouser legs", /./],
+  ]) {
+    const { r } = await talk("give me shorts", said);
+    assert.ok(r.calls.some(([n, a]) => n === "get_studio_state" && a.browse === query), `${said}: ${JSON.stringify(r.calls[0])}`);
+    assert.ok(r.options.some((o) => design.test(o)) && r.options.every((o) => /legs/i.test(o)), `${said}: ${r.options.join(", ")}`);
+    assert.match(r.reply, KEEP.legs, said);
+  }
+  const puffs = (await talk("keep my top but give it romantic puffs")).r;
+  assert.ok(puffs.options.length && puffs.options.every((o) => /puff/i.test(o)), puffs.options.join(", "));
+  // a length is a silhouette too: a maxi asked of the mini is offered as maxi panels, not a midi
+  const maxi = (await talk("I love this mini, keep it, but make it a fairy tale maxi skirt")).r;
+  const floor = matchBrief("fairy tale maxi skirt panels").ranked.filter((x) => x.item.parts[0].cut.skirt.length === "maxi").map((x) => x.item.name);
+  assert.ok(maxi.options.length === 3 && maxi.options.every((o) => floor.includes(o)), maxi.options.join(", "));
+  // "dramatic" is filed under "baroque": the note says the word that was typed
+  const { r } = await talk("give me shorts", "I love these tailored shorts. Can you turn them into dramatic evening trousers without changing the shorts themselves?");
+  assert.match(r.reply, /Nothing “dramatic” fits the rest of that/);
+  for (const [said, first] of [["turn these shorts into dramatic evening trousers without changing the shorts", "give me shorts"], ["keep my shorts but make them into gothic flares", "give me shorts"], ["dramatic sleeves, keep the top"], ["keep my mini but turn it into a dramatic gothic maxi"]]) {
+    const out = (await talk(...(first ? [first] : []), said)).r;
+    for (const [, word] of out.reply.matchAll(/(?:Nothing|No design is tagged) “([^”]+)”/g)) assert.ok(said.toLowerCase().includes(word), `${said}: “${word}” was not typed`);
+  }
+});
+
+test("a top with no sleeve zip is not promised as the base for sleeves", async () => {
+  const { r, before, chat } = await talk("wear the waistcoat", "dramatic sleeves, keep the top");
+  assert.match(before, /^Waistcoat=/);
+  assert.doesNotMatch(r.reply, /keep your/i);
+  assert.match(r.reply, /^The waistcoat has no sleeve zip\. The crew top does\./);
+  assert.equal(r.reply.match(/no sleeve zip/g).length, 1, "the reason is said once");
+  assert.match(r.reply, /Say “wear the crew top” first\./);
+  assert.deepEqual(r.options, [], "nothing is offered to pick that cannot go on");
+  assert.equal(chat.wearing(), before);
+  // the way round it works: the crew top takes the sleeves
+  await chat.say("wear the crew top");
+  const again = await chat.say("dramatic sleeves, keep the top");
+  assert.match(again.reply, KEEP.sleeves);
+  await chat.say("try the first one");
+  assert.match(chat.wearing(), /^Crew top=.* \+ \w[\w ]*sleeves=/);
+});
+
+test("the kind a transformation keeps to holds where a long request is cut short", async () => {
+  // 600 characters are read and 500 are searched: the words that name the kind come last
+  const wishes = ["opera nights", "river dinners", "gallery openings", "winter weddings", "birthday suppers", "rooftop dances", "theatre premieres", "candlelit concerts", "midnight walks", "seaside galas", "garden parties", "museum lates", "jazz evenings", "harvest balls", "anniversary toasts", "poetry readings", "ballet matinees", "cocktail hours", "festival nights", "city breaks"];
+  const said = `keep my shorts but turn them into dramatic evening trousers for ${[...wishes, ...wishes].join(", ")}`.slice(0, 590);
+  const [step] = understand(said, talkSoFar());
+  assert.equal(step.keep, "trouser-leg");
+  assert.ok(step.query.length > 500 && step.query.endsWith(" trouser legs"), `${step.query.length} characters`);
+  const { r, before, chat } = await talk("give me shorts", said);
+  assert.match(r.calls.find(([n, a]) => n === "get_studio_state" && a.browse)[1].browse, / · trouser legs$/);
+  assert.ok(r.options.length >= 1 && r.options.every((o) => /legs/i.test(o)), r.options.join(", "));
+  assert.match(r.reply, KEEP.legs);
+  // the same search again keeps to the kind, and what is picked goes onto the shorts
+  for (const more of ["show me more", "show me more"]) {
+    const next = await chat.say(more);
+    assert.ok(next.options.length >= 1 && next.options.every((o) => /legs/i.test(o)), `${more}: ${next.options.join(", ")}`);
+    assert.match(next.reply, KEEP.legs);
+  }
+  await chat.say("try the first one");
+  assert.ok(chat.wearing().startsWith(`${before} + `), chat.wearing());
+});
+
+test("what only looks like a transformation is still a colour, a removal or the capsule's own piece", async () => {
+  /** [what is typed, the figure after it, what the reply must not say] */
+  for (const [said, wears, first] of [
+    ["keep the skirt pink but change the top", /Crew top=wool-crepe\/pearl \+ Mini=ponte-roma\/hot-pink$/],
+    ["I love the top but make the skirt red", /pearl \+ Mini=ponte-roma\/cherry$/],
+    ["keep my skirt but make the top black", /Crew top=wool-crepe\/ink \+ Mini=wool-crepe\/ink$/],
+    ["I'd like to keep the mini and add a red top", /Crew top=ponte-roma\/cherry \+ Mini=wool-crepe\/ink$/],
+    ["a top without sleeves", /^Crew top=wool-crepe\/pearl \+ Mini=wool-crepe\/ink$/], ["take the sleeves off", /^Crew top=wool-crepe\/pearl \+ Mini=wool-crepe\/ink$/], ["I don't want sleeves", /^Crew top=wool-crepe\/pearl \+ Mini=wool-crepe\/ink$/],
+    ["make the skirt longer", /Knee length=/], ["keep my top but make the skirt longer", /Knee length=/], ["keep my top but make the skirt a midi", /Midi length=/], ["keep the top but add the long sleeves", /Long sleeves=/],
+    ["keep the top, change the skirt to trousers", /Slim ankle legs=/], ["keep my shorts and give me the wide legs", /Shorts=.*Wide legs=/, "give me shorts"], ["these shorts but as trousers", /Shorts=.*Slim ankle legs=/, "give me shorts"],
+    ["same shorts, longer version", /Shorts=.*Knee legs=/, "give me shorts"], ["keep the mini but turn it into a red midi", /Mini=.*Midi length=[\w-]+\/cherry/],
+  ]) {
+    const { r, chat } = await talk(...(first ? [first] : []), said);
+    assert.match(chat.wearing(), wears, said);
+    assert.doesNotMatch(r.reply, /keep your|change just the/, said);
+    assert.ok(!r.calls.some(([n, a]) => n === "get_studio_state" && /legs|panels|for my top/.test(a.browse || "")), `${said}: ${JSON.stringify(r.calls)}`);
+  }
+  // a whole garment asked for beside a piece kept is a search for that garment, not for what zips on
+  for (const [said, kind] of [["keep the top but give me a gothic skirt", /skirt|maxi/i], ["keep it simple", /./], ["keep going", /./]]) {
+    const { r, before, chat } = await talk(said);
+    assert.equal(chat.wearing(), before, said);
+    assert.doesNotMatch(r.reply, /keep your|change just the/, said);
+    assert.ok(r.options.length && r.options.every((o) => kind.test(o) && !/panel/i.test(o)), `${said}: ${r.options.join(", ")}`);
+  }
+});
+
 test("a question gets an answer, and what is not made here is said plainly", async () => {
   for (const [said, want] of TELL) {
     const chat = new NoKeyChat();

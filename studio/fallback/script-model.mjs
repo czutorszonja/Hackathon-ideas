@@ -404,6 +404,8 @@ function* front(steps, talk, text, buttons = false) {
   };
 
   const LADDER = { sleeve: ["fit-mini-sleeves", "n-elbow", "n-bell", "n-sleeves"], skirt: ["n-knee", "n-midi"], legs: ["n-bermuda", "n-trouser"] };
+  // the words collective.js requestedZip reads for each kind that zips onto a kept piece
+  const KEEP_WORDS = { "trouser-leg": "trouser legs", "skirt-length": "skirt panels", sleeve: "sleeves for my top" };
   // the cloth a match is shown in, and the maker's own when the stylist or the visitor's colours changed it
   const shown = (m) => {
     const now = m.swatch && cloth(m.swatch);
@@ -415,7 +417,11 @@ function* front(steps, talk, text, buttons = false) {
   const search = function* (s) {
     // a garment ruled out earlier stays out of a search that names none
     const out = kindsIn(s.query).some((k) => k !== "all") ? "" : never.map((k) => ` no ${k === "legs" ? "trousers" : "skirts"}`).join("");
-    const r = yield ["website_get_studio_state", { browse: `${s.query}${out}${s.page > 1 ? ` (page ${s.page})` : ""}`.slice(0, 500) }];
+    // a transformation keeps a piece (understand.js: keep): the search stays with what zips onto it,
+    // even where the query has lost the words that name it (a long request is cut short below)
+    const query = s.keep && KEEP_WORDS[s.keep] ? s.query.slice(0, 440) : s.query;
+    const kept = s.keep && KEEP_WORDS[s.keep] && matchBrief(query, pieces).zip !== s.keep ? ` · ${KEEP_WORDS[s.keep]}` : "";
+    const r = yield ["website_get_studio_state", { browse: `${query}${kept}${out}${s.page > 1 ? ` (page ${s.page})` : ""}`.slice(0, 500) }];
     const d = r && r.data;
     if (!d || !Array.isArray(d.matches)) return failed(r) ? said(r) : "I couldn’t search the marketplace just now.";
     const { note, plan } = d;
@@ -453,8 +459,11 @@ function* front(steps, talk, text, buttons = false) {
       yield* choices("matches", "From the marketplace", matches.map((m) => ({ title: m.name, value: `fit:${m.id}:${m.swatch || ""}`, subtitle: `By ${m.maker}. ${shown(m)}${m.fits ? "" : `. ${m.reason}`}`, meta: `Pattern £${m.patternGBP} · demo` })), "Try");
       return [...head, `Pick one to try it on${d.total > s.page * 3 ? ", or say “show me more”" : matches.length === 1 ? `, or say “try the ${matches[0].name}”` : ""}.`].join(" ");
     }
-    return [head.join(" ") || null, "From the collective", ...matches.map((m, i) => `${i + 1} · ${m.name} by ${m.maker}. ${shown(m)}.${m.fits || blocked ? "" : ` ${m.reason}`}`),
-      blocked ? "" : "Pick a piece or say “try the first one”. Cloth from The Remnant Room.", "Demo search · no AI key used."].filter(Boolean).join("\n\n");
+    // none of them can go on, for one reason: it is said once, with the way round it where there is one
+    const why = blocked && matches[0].reason && !head.some((h) => h.includes(matches[0].reason)) ? matches[0].reason : null;
+    const first = blocked && /crew top does/i.test(matches[0].reason || "") ? "Say “wear the crew top” first." : "";
+    return [[...head, why].filter(Boolean).join(" ") || null, "From the collective", ...matches.map((m, i) => `${i + 1} · ${m.name} by ${m.maker}. ${shown(m)}.${m.fits || blocked ? "" : ` ${m.reason}`}`),
+      blocked ? first : "Pick a piece or say “try the first one”. Cloth from The Remnant Room.", "Demo search · no AI key used."].filter(Boolean).join("\n\n");
   };
 
   const fit = function* (ref, key, short = false) {
@@ -1247,6 +1256,8 @@ function frontStep(text, pick, results, before, has) {
   // a marketplace button sends its design and cloth: fit:<id>:<fabric/colour>
   const chosen = /^fit:([\w-]{1,60}):([a-z0-9-]+\/[a-z0-9-]+)?$/.exec(pick || "");
   const steps = chosen ? [{ do: "fit", ref: chosen[1], with: chosen[2] }] : understand(text, talk);
+  // the same search again ("show me more") keeps to the kind its transformation kept to
+  for (const s of steps) if (s.do === "browse" && !s.keep && talk.keeps && s.query === talk.keeps.query) s.keep = talk.keeps.kind;
   return drive(front(steps, talk, text, has.has("render_cruse")), results, has);
 }
 
