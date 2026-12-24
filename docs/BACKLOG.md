@@ -50,6 +50,29 @@ seen the results.
   market-check drivers described in the session, or `scripts/collective-photos/shoot.cjs`.
 - Devpost screenshots and the demo video (founder's own voice, recorded on the founder's laptop).
 
+## Waiting for the founder's yes (24 December)
+
+- **Home as four pages.** Her spoken notes: after the film and the makers and the agents,
+  "everything else is sort of repeating itself and not neat"; the "One wardrobe, many makers" wall
+  "potentially belongs to marketplace"; "How it works" is "something the first picture explains".
+  Proposal: home = film, story, makers, agents. Move the wall (the photographs and "Start with the
+  basics") to the top of the Marketplace page; drop the home "How it works" strip (the page of that
+  name stays in the menu). Half a day with tests (`home-pages.test.mjs` names the six sections in
+  `PAGES`; `page-rules.test.mjs`; the judges' check reads the home page's links). Not done without
+  her yes: it removes things she built.
+- **Scrolling.** The page-by-page snap stays (she said she may agree with it now that she knows
+  what it does) and is steadier. If she still dislikes it: `page-by-page.js` has one switch to make
+  (do not call `settle()`; keep the keys), or CSS `scroll-snap-type: y proximity` in its place.
+- **Prices (post-hackathon, her words: "unrelated to the hackathon").** Today a card's price is the
+  pattern licence fee, £9 to £29, and the cloth is priced per metre beside it; nothing shows what
+  the made garment costs, so the marketplace reads as cheap. Proposal: show three lines on every
+  listing and in the look's summary: pattern licence (as now), cloth (metres from the fitted
+  pattern x the shop's price per metre; the drafters already return the metres), making (a maker's
+  rate x hours by piece kind: a sleeve pair 2 h, a skirt length 3 h, a bodice 6 h, tailored legs
+  5 h, as fields on the listing form), and the total as "made to order from £...". With cloth at
+  £20 per metre a top comes to about £150 to £180 and a dress with sleeves to £280 or more, which
+  is where she wants it. Needs her numbers for the making rate; one day with tests.
+
 ## Deferred on purpose (small, for a less expensive session)
 
 - Taste check: a lone "peach" resolves to caramel cotton sateen as the nearest Lab colour; a stylist

@@ -18,10 +18,12 @@
 //    zip-off travel trousers. Waists adjust with side button-tab adjusters (as on
 //    tailored trousers); bodices adjust with side lacing over an underlay.
 // 5. ONE JOIN INTERFACE. Both sides of every join are cut and finished to the same
-//    contract (JOIN_INTERFACE): zip halves of one length, a tolerance, notches at
-//    the zip start and the quarter points, the tape between the layers, the base
-//    lapping the zip with a lip, the extension plain below the join. A piece says of
-//    its join only what its pattern has earned (JOIN_CLAIMS); nothing says "sewn".
+//    contract (JOIN_INTERFACE): zip halves of one length, a tolerance, the zip
+//    starting at a seam with the opposite point marked, the tape between the layers.
+//    A lip over the zip is cut only where a pattern says so (a skirt base's lip hem);
+//    a plain band below the join is a recommendation to makers, not a check. A piece
+//    says of its join only what its pattern has earned (JOIN_CLAIMS); nothing says
+//    "sewn".
 
 export const STANDARD_VERSION = "0.2";
 

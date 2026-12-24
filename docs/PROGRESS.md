@@ -1,4 +1,4 @@
-# Engine round, 23 December 2026: progress and decisions (design/atelier)
+# Engine round, 23 and 24 December 2026: progress and decisions (design/atelier)
 
 Prioritised and kept current so the work survives context compaction. Newest decisions first in
 each section. The brief: strengthen the garment construction engine, the modular pattern-cutting
@@ -11,10 +11,10 @@ Nothing merges into main; nothing deploys.
 | # | Objective | State |
 |---|---|---|
 | 1 | Garment construction engine | the cloth model done (milestone 1); hem-ring solve and normal vote fixed on the way |
-| 2 | Modular pattern-cutting system and compatibility | the join interface in the standard and the earned claims on every row (milestone 2, D4) |
+| 2 | Modular pattern-cutting system and compatibility | the join interface in the standard and the earned claims on every row (milestone 2, D4); corrected after an adversarial review so the interface states only what the drafters cut (D5) |
 | 3 | Fashion design of the capsule | after 2 |
-| 4 | Visual realism | shop cloth materials on every piece (milestone 1); cloth-specific hang (milestone 1) |
-| 5 | Agent fashion intelligence | milestone 3 (D5): no-key transformation intents (keep the base, change the extension), cloth facts and join claims on every row and in pageFacts, the `transform` topic, the front agent's rule; next: a shopper sweep of more phrasings |
+| 4 | Visual realism | shop cloth materials on every piece (milestone 1); cloth-specific hang (milestone 1); the capsule crepe on another maker's design is drawn as the crepe (D5). Not done: edge thickness, lap shadow, seam lines (milestone 4, see Open) |
+| 5 | Agent fashion intelligence | milestone 3 (D5): no-key transformation intents (keep the base, change the extension), cloth facts and join claims on every row and in pageFacts, the `transform` topic, the front agent's rule; the review's ten no-key findings fixed (D5) |
 | 6 | Visual evaluation and the final selection | before/after sheets for milestone 1 made; final selection at the end |
 
 ## Working rules for this round
@@ -92,6 +92,63 @@ Nothing merges into main; nothing deploys.
   leg field). Silk midi: 84 vertices off the face normal by more than 25 degrees (up to 180) before,
   0 after; the crepe unchanged.
 
+### D6. The home page after the founder's notes of 24 December
+
+- Firm notes, done: a Home link first in the menu on every page with the bar (`index.html`,
+  `ai.html`, the collection template and its seven built pages); the bar runs the width of the
+  window (`look.css .masthead-inner`: it used to stop at the sheet's width, so a wide, short window
+  had a full-width page under an inset bar); the hero's words start 3em in from the kraft sheet's
+  cut edge and keep their right edge (`paper-doll.css`); the story page is the photograph and the
+  words, with no paper cut-out and a straight edge (`home-pages.css`); page-by-page scrolling reads
+  a whole gesture and waits for the wheel to go quiet before it settles (`page-by-page.js heading`,
+  `QUIET`, `GESTURE`), so a trackpad glide no longer starts, stops and turns back.
+- Hesitant notes, NOT done, waiting for the founder's yes: the home page as four pages (film,
+  story, makers, agents), with the "One wardrobe, many makers" wall moved to the Marketplace and the
+  home "How it works" strip dropped (the hero and the How it works page already say it). The order
+  she asked for (film, then the makers, then what the agents do) is the order the pages are in,
+  with the story page between the film and the makers.
+- Prices: the founder finds the marketplace prices far too low for made-to-order craft. The number
+  on a card is the pattern licence fee (£9 to £29), not the garment. A proposal is in
+  docs/BACKLOG.md; nothing changed, as she called it unrelated to the hackathon.
+
+### D5. After an adversarial review: claims come from the pattern, cloth words from the cloth, the chat keeps what it says it keeps
+
+Four reviewers were set against milestones 2 and 3 and the paper doll, and every finding was then
+attacked by a second reader. 27 findings stood (3 were refuted). All 27 are fixed.
+
+- Joins. `JOIN_INTERFACE` had described a finish no drafter cuts. It now states the drafters' own
+  numbers: 1.5 cm seam allowance (`COMMON_DEFAULTS`), the zip starting at a seam with the opposite
+  point marked, a lip over the zip only where a pattern cuts one (`lapCm: 4` and an explaining
+  `lap` sentence on the skirt length join, which a skirt base takes with `cut.hemLip`; `lapCm: 0`
+  on the trouser-leg and sleeve joins), and the plain band below a join as a recommendation, not a
+  check. A row's `lapCm` is the lip its own pattern cuts, or null. A gathered length says it is
+  gathered into the join. A top whose sleeve head travels with the sleeve names the armhole zip as
+  its fastening (`at: "armhole"`, 40 cm at band B) and the 37 cm edge as where the sleeve meets its
+  head.
+- The crown check had allowed 6 cm on any head. It now uses the ease the top was designed with,
+  carried on the summary (`capMode`, `capCrownEaseCm`): 1.5 cm for a set-in head, none for a flat
+  shoulder, whose crown is sewn into the upper armhole. A head 4 cm too long for its armhole is
+  refused with the number said. The mini tops' sleeves are the top's own measured head, no longer
+  called a 3D concept.
+- Cloth. A marketplace design tried on in the capsule's colours is in the capsule crepe, not in its
+  maker's cloth, and was drawn as if it were. `clothOf` now treats the crepe on a design made in
+  another shop cloth as the catalogue wool crepe moved from the maker's cloth (`moved: true`); the
+  geometry of six tried designs changes a little for that reason (souffle, tide, vesper, sarabande,
+  orb, lagoon; sheet in the session scratchpad, `atelier/cloth/m4-crepe-sheet.jpg`). Hand words
+  describe the cloth itself, not its ratio to the maker's cloth; a knit or pile cloth is never drawn
+  crisper than its own class; a bodice's words promise no folds or swing; one construction word
+  (`constructionWord`) and one set of weight bands serve the stage, the marketplace rows and the
+  stylist; a maker's own cloth suits the maker's own cut; a lining is not offered as an outer cloth.
+- No-key chat. A top that takes no sleeves is never named as the base to keep: the page's own
+  reason is the plan ("The waistcoat has no sleeve zip. The crew top does."). Silhouette words stay
+  in the search (palazzo, flares, culottes), a note quotes only what the visitor typed, and the keep
+  clause reads adjectives ("my lovely fitted bodice"), "the top stays", "keep it" after "I love this
+  mini", and "same shorts, evening version". The fit answer no longer promises a lap. A long request
+  keeps its kind when it is cut at 500 characters.
+- Paper doll and headline. The title, the router's title and the meta description carry "12 pieces.
+  47 garments."; the stills manifest has the ink sleeves' true height and the generator knows the
+  second face; a refusal clears when the film is replayed; a cut-out that cannot zip does not lift.
+
 ### D4. The join interface is data in the standard; a piece claims of its join only what its pattern has earned
 
 - Before: the standard fixed the join line and its circumference per band, and every drafter cut its
@@ -101,9 +158,9 @@ Nothing merges into main; nothing deploys.
   marketplace design whose pattern is a 3D concept read like a drafted one.
 - Now: `JOIN_INTERFACE` in both copies of the Fit Standard (`standard/szugar-fit-standard.js`,
   `studio/js/standard.js`, byte-identical): zip halves of one length (the band's join
-  circumference), a 0.5 cm tolerance measured on the stitching line, 1 cm seam allowance, notches
-  at the zip start and the quarter points, the tape between the two layers, the base's lip over the
-  zip (skirt 2.5 cm, shorts and bodice 2 cm), the extension plain for 2.5 cm below the join. Three
+  circumference), a 0.5 cm tolerance measured on the stitching line, the tape between the two
+  layers (the allowance, the marks and the lip were stated wrongly here at first: D5 has what the
+  drafters really cut). Three
   claims (`JOIN_CLAIMS`): *measured* (the pattern is drafted here and its join edge, measured back
   on the stitching line by `js/join-facts.js`, is the standard within tolerance), *drafted* (drafted
   to the standard, not measured back, or measured off: then the words say by how much) and
@@ -168,6 +225,15 @@ Nothing merges into main; nothing deploys.
   of swapping the shirt; the status line says when the sleeves came off with a waistcoat. The full
   shelf (every piece its own sticker, every combination rendered) waits for the re-shoot session:
   docs/BACKLOG.md.
+- The review round (D5), committed on design/atelier as "Claims come from the pattern, cloth words
+  from the cloth, and the chat keeps what it says it keeps": `standard.js` (both copies),
+  `join-facts.js`, `garments/bodice.js`, `garments/mini.js`, `cloth.js`, `stylist.js`, `app.js`,
+  `collective.js`, `understand.js`, `fallback/script-model.mjs`, `fallback/answers.mjs`,
+  `garment-mesh.js` (a bodice's motion follows its cloth); tests: join-standard 10, cloth 13,
+  understand 23, collective 20, stylist 7.
+- The home round (D6), committed as "Home: a Home link, a bar that spans the page, a calm story
+  page and steadier scrolling"; tests: home-pages 10 (two new), views 6, home-capsule 10,
+  design-ui 11, collection 12.
 - Before/after sheets (session scratchpad, `atelier/sheet-*.png`): the capsule midi in six cloths at
   front, quarter and side; the wide legs in five; the bell sleeve in four and the souffle in three;
   curtain, opera and meridian in their own and other cloths.
