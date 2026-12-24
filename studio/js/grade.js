@@ -10,6 +10,7 @@ import { SPANS } from "./decor/spans.js";
 export const SAMPLE = Object.freeze({ bust: 87, waist: 65, hip: 93, hipDepth: 20, heightCm: 175 });
 const SAME = ["bust", "underbust", "waist", "hip", "hipDepth", "heightCm", "upperArm", "thigh", "armLength", "seat", "tummy", "shoulders"];
 const MARKS = ["kneeY", "crotchY", "hipY", "waistY", "bustY", "armpitY", "shoulderY", "neckBaseY"];
+const CAP_FROM = 14.5; // (where the sample figure's armhole ends, cm from the middle)
 const { min, max, abs, hypot, floor } = Math, clamp = (v, a, b) => min(b, max(a, v));
 
 const samples = new Map();
@@ -60,8 +61,8 @@ function rising(pairs, top) {
 }
 
 /** Points (and the way they face) through a map; the facing follows the cloth as the map bends it. */
-function carry(P, N, go) {
-  const e = 0.05, Q = new Float32Array(P.length), M = N ? new Float32Array(P.length) : undefined;
+function carry(P, N, go, e = 0.05) {
+  const Q = new Float32Array(P.length), M = N ? new Float32Array(P.length) : undefined;
   for (let i = 0; i < P.length; i += 3) {
     const x = P[i], y = P[i + 1], z = P[i + 2], q = go(x, y, z); Q[i] = q[0]; Q[i + 1] = q[1]; Q[i + 2] = q[2]; if (!N) continue;
     const a = go(x + e, y, z), b = go(x, y + e, z), c = go(x, y, z + e), ax = a[0] - q[0], ay = a[1] - q[1], az = a[2] - q[2], bx = b[0] - q[0], by = b[1] - q[1], bz = b[2] - q[2], cx = c[0] - q[0], cy = c[1] - q[1], cz = c[2] - q[2], u = N[i], v = N[i + 1], w = N[i + 2];
@@ -82,6 +83,19 @@ function trunk(p, p0, ends, skirt) {
   return { to: (x, y, z) => [x * X(y), h.to(y), z * Z(y) + S(y)], from: (x, y, z) => { const v = h.from(y); return [x / X(v), v, (z - S(v)) / Z(v)]; } };
 }
 
+/** A trim on a top, where it goes out over the arm (a cap sleeve): as far off this figure's arm as it was off the sample's, straight out from the arm, and never under its skin. */
+function overArm(p, p0, g) {
+  const F = p.shoulderField, F0 = p0.shoulderField, e = 0.4; if (!F || !F0) return g.from;
+  const least = 0.25 + clamp(((p.params.upperArm / p.params.heightCm) * 175) / 28 - 1, 0, 0.6) * 0.85; // (the drawn shoulder's top is a little fuller than the arm it is measured by)
+  return (x, y, z) => {
+    const q = g.from(x, y, z), a = clamp((abs(x) - CAP_FROM) / 3.5, 0, 1), w = a * a * (3 - 2 * a) * clamp((y - p0.armpitY + 5) / 4, 0, 1); if (!(w > 0)) return q;
+    const n = [0, 1, 2].map((o) => { const u = q.slice(), v = q.slice(); u[o] += e; v[o] -= e; return F.arm(u) - F.arm(v); }), l = hypot(...n) || 1, d = F.arm(q);
+    // (its layers keep their order over the skin)
+    let off = d + w * (F0.arm([x, y, z]) - d); if (off < least + 0.35) off += min(1, 4 * w) * (least + 0.35 * Math.exp((max(off, -3) - least - 0.35) / 0.35) - off);
+    const k = (off - d) / l; return [q[0] + n[0] * k, q[1] + n[1] * k, q[2] + n[2] * k];
+  };
+}
+
 /** Sleeves: lengths by the sleeve's own length, thickness by the arm's, along each arm. */
 function arm(p, p0, span, span0) {
   const k = span0[0] / span[0], side = (q, s) => { const [, ox, oy, oz, ex, ey] = s, t0 = q.armParamOf([ox, oy, oz]), n = 200, a = [], z = [], r = []; for (let i = 0; i <= n; i++) { const f = q.armAt(t0 + i / 2 - 15); a.push((f.c[0] - ox) * ex + (f.c[1] - oy) * ey); z.push(f.c[2] - oz); r.push((f.a + f.b) / 2); } const c = (V) => table(-15, 0.5, soft(V, 3)); return { ox, oy, oz, ex, ey, a: c(a), z: c(z), r: c(r) }; };
@@ -92,8 +106,8 @@ function arm(p, p0, span, span0) {
 }
 
 /** A mesh, a trim or any points and facings through the map; a sleeve's own arm frames go with it. */
-function through(m, go, size) {
-  const out = { ...m, ...carry(m.positions, m.normals, go) }; if (!out.normals) delete out.normals;
+function through(m, go, size, step) {
+  const out = { ...m, ...carry(m.positions, m.normals, go, step) }; if (!out.normals) delete out.normals;
   if (size && m.frames) { const F = out.frames = Float32Array.from(m.frames); for (let o = 0; o < F.length; o += 11) { if (!(abs(F[o]) < 1e6)) continue; const k = size(F[o], F[o + 1]), q = go(F[o], F[o + 1], F[o + 2]); F[o] = q[0]; F[o + 1] = q[1]; F[o + 2] = q[2]; F[o + 9] *= k; F[o + 10] *= k; } }
   return out;
 }
@@ -115,8 +129,11 @@ export function gradeOf(profile) {
     const of = (n) => { if (arms.has(n)) { const m = arms.get(n); if (Array.isArray(m)) return m[0]; const g = arm(profile, p0, spanOf(m), spans[n]); arms.set(n, [g]); return g; } return whole || (whole = trunk(profile, p0, ends, body.some(([, m]) => /^skirt/.test(m.kind)))); };
     return {
       key: `${figure}:${ends.map((e) => e[0].toFixed(1)).join(",")}`,
-      /** How one part goes over to the sample figure (flat) and back to this one (worn). */
-      part(n) { const g = of(n); return { flat: (m) => through(m, g.to, g.sizeTo), worn: (m) => through(m, g.from, g.sizeFrom), at: (p) => g.from(p[0], p[1], p[2]) }; },
+      /** How one part goes over to the sample figure (flat) and back to this one (worn; trim: what is sewn on it, at: one place). */
+      part(n) {
+        const g = of(n), top = parts.some(([k, m]) => k === n && m.kind === "bodice"), trim = top ? overArm(profile, p0, g) : g.from;
+        return { flat: (m) => through(m, g.to, g.sizeTo), worn: (m) => through(m, g.from, g.sizeFrom), trim: (m) => through(m, trim, g.sizeFrom, top ? 0.4 : undefined), at: (p) => trim(p[0], p[1], p[2]) };
+      },
     };
   };
 }

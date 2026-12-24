@@ -622,7 +622,10 @@ function buildStations(params) {
 
   // Arm (right, x > 0) as a polyline: shoulder joint -> elbow -> wrist -> hand.
   const tilt = (np.armAngleDeg * Math.PI) / 180;
-  const shoulder = [np.shoulderX != null ? np.shoulderX : 16.2 * s * bf * sw, 0.793 * H, np.shoulderZ != null ? np.shoulderZ : -0.8 * s];
+  // (a fuller arm hangs from the same shoulder: past a 30 cm upper arm its root sits lower by as much as it is
+  // thicker, so it grows down and out and never up over the shoulder line, through the cloth that lies on it)
+  const heavy = Math.max(0, upperArm / s - ARM_ROOT_CM) * s * (4.6 / (TAU * 4.3));
+  const shoulder = [np.shoulderX != null ? np.shoulderX : 16.2 * s * bf * sw, 0.793 * H - heavy, np.shoulderZ != null ? np.shoulderZ : -0.8 * s];
   // shoulder point (3 cm above the joint) to wrist = the arm length the sleeves are drafted to
   // (measured, else DERIVED.armLength), so a full-length sleeve ends at this mannequin's wrist
   const armK = (armLength - 3 * s) / (0.322 * H);
@@ -1326,6 +1329,8 @@ function roundShoulderPoints(pos, torso, st) {
  * has no arm.
  */
 const SHOULDER_ROUND_R = 7;
+/** The fullest upper arm (cm, on a 175 cm figure) whose root needs no lowering. */
+const ARM_ROOT_CM = 30;
 // (FU1A) the round line's half-depth front to back (depthDrop)
 // (UA) 4.5, was 5.5: at 5.5 the line held the deltoid's top flat across the arm's depth and let go
 // at its front and back in a tight corner, and the cap over it read as a squared box in side views
@@ -1336,6 +1341,9 @@ const SHOULDER_RZ = 4.5;
 // cut edge under the cap showed through as a grey hairline 2 cm down the front cap seam (photo pose,
 // front three-quarter; a grey tick on the Tee + mini hero still). The drawn form keeps 4.5.
 const SHOULDER_FIELD_RZ = 5.5;
+/** How much thicker than ARM_ROOT_CM the upper arm is (1 up to there): the round line is as much deeper front to back,
+ * or it would shave the front and back off a fuller arm and lay the cloth inside it. */
+const armFullness = (st) => Math.max(1, (st.arm && st.arm[1] ? st.arm[1].a / 4.4 : 0) * ((TAU * 4.3) / ((st.s || 1) * ARM_ROOT_CM)));
 export function shoulderRoundOf(clearance, st) {
   const ap = st && st.armPath;
   if (!ap || typeof clearance !== 'function') return null;
@@ -1400,7 +1408,7 @@ export function shoulderRoundOf(clearance, st) {
   // (FU1A) the line drops away front and back of the arm's depth like the deltoid under it (an
   // ellipse of half-depth SHOULDER_RZ): laid onto one line at every depth, the form's shoulder top
   // and the tops over it were a flat plate from front to back (the squared block in side views)
-  const z0 = ap.shoulder[2]; const Rz = SHOULDER_RZ * s;
+  const z0 = ap.shoulder[2]; const Rz = SHOULDER_RZ * s * armFullness(st);
   const depthDrop = (z) => { const dz = Math.min(Math.abs(z - z0), Rz * 0.94); return Rz - Math.sqrt(Rz * Rz - dz * dz); };
   return { k1, k2, C, R, T1, T2, x0, yLo, round, depthDrop };
 }
@@ -1473,9 +1481,9 @@ function shoulderFieldOf(sr, st, torsoSectionAt, armAt, armParamOf) {
   };
   // the line drops away front and back of the arm like the deltoid under it (SHOULDER_FIELD_RZ over the
   // arm), the ellipse widening towards the neck so the top of the chest and back is never carved
-  const z0 = st.armPath.shoulder[2];
+  const z0 = st.armPath.shoulder[2]; const full = armFullness(st);
   const drop = (z, ax) => {
-    const Rz = (SHOULDER_FIELD_RZ + (14 - SHOULDER_FIELD_RZ) * (1 - smooth01((ax - 9 * s) / Math.max(1, C[0] - 9 * s)))) * s;
+    const rz = SHOULDER_FIELD_RZ * full; const Rz = (rz + (14 * full - rz) * (1 - smooth01((ax - 9 * s) / Math.max(1, C[0] - 9 * s)))) * s;
     // (an ellipse to 0.8 of its half-depth, then on along its tangent: no kink where it stops)
     const dz = Math.abs(z - z0); const d0 = 0.8 * Rz; const e0 = Rz - Math.sqrt(Rz * Rz - Math.min(dz, d0) ** 2);
     return dz <= d0 ? e0 : e0 + (4 / 3) * (dz - d0);
@@ -1524,7 +1532,7 @@ function shoulderFieldOf(sr, st, torsoSectionAt, armAt, armParamOf) {
     }
     return null;
   };
-  return { G, grad, project, along, parts, trunk, gTrunk, yLo: st.armpitY - 4 * s };
+  return { G, grad, project, along, parts, trunk, arm, gTrunk, yLo: st.armpitY - 4 * s };
 }
 
 /**

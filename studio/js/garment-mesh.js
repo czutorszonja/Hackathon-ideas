@@ -4567,15 +4567,19 @@ function buildBodice(draft, fit, ctx) {
   // to the arm's mean radius ran inside the arm, and the cloth met the skin in a ragged line)
   const HOLE = cutIn && (PROOF_CUT || LUX) && fit.armPath ? (() => {
     const [, sy, sz] = fit.armPath.shoulder; const k = fit.armAt(0);
-    const top = sy + k.a * 1.1; const bot = fit.armpitY - 2.3 * fit.s;
-    return { xIn: fit.armPath.shoulder[0] * 0.45, xTop: fit.armPath.shoulder[0] * HOLE_TOP_IN, ySh: top, bot, cy: (top + bot) / 2, cz: sz, ay: (top - bot) / 2, az: Math.max(k.a, k.b) + 1.3 * fit.s, F: fit.profile && fit.profile.shoulderField };
+    const top = sy + k.a * 1.1; const bot = fit.armpitY - 2.3 * fit.s; const az = Math.max(k.a, k.b) + 1.3 * fit.s;
+    // (a fuller arm is deeper than the chest beside it: the oval goes no further to the front and back than the trunk
+    // does there, or it bit the edge of the hole in towards the neck)
+    const hull = fit.profile && typeof fit.profile.torsoSectionAt === 'function' ? fit.profile.torsoSectionAt((top + bot) / 2) : null; const xb = 0.9 * fit.armPath.shoulder[0];
+    const deep = (sg) => { let d = 0; if (hull) for (let i = 0; i < hull.length; i++) { const [ax, bz] = hull[i]; const [cx, dz] = hull[(i + 1) % hull.length]; if (ax === cx || (ax - xb) * (cx - xb) > 0) continue; d = Math.max(d, sg * (bz + ((dz - bz) * (xb - ax)) / (cx - ax) - sz)); } return d > 3 * fit.s ? Math.min(az, Math.max(d + 0.4 * fit.s, 5.8 * fit.s)) : az; }; // (5.8: the oval on the sample figure)
+    return { xIn: fit.armPath.shoulder[0] * 0.45, xTop: fit.armPath.shoulder[0] * HOLE_TOP_IN, ySh: top, bot, cy: (top + bot) / 2, cz: sz, ay: (top - bot) / 2, az, front: deep(1), back: deep(-1), F: fit.profile && fit.profile.shoulderField };
   })() : null;
   const fArmBare = (x, y, z) => {
     if (!cutIn || !bare[x >= 0 ? 1 : -1]) return -1;
     // (a side without a shoulder, strapless or the open side of a one-shoulder top, keeps the scoop round the arm)
     if (HOLE && !(neck.topEdge === 'strapless' || (neck.bareSide && sideSign(neck.bareSide) === (x >= 0 ? 1 : -1)))) {
       if (Math.abs(x) < HOLE.xIn) return -1;
-      const oval = (1 - Math.hypot((y - HOLE.cy) / HOLE.ay, (z - HOLE.cz) / HOLE.az)) * HOLE.az;
+      const oval = (1 - Math.hypot((y - HOLE.cy) / HOLE.ay, (z - HOLE.cz) / (z > HOLE.cz ? HOLE.front : HOLE.back))) * HOLE.az;
       // (arms held out: the plain oval, a clean line; seen from above it cut a notch into the top of the
       // shoulder, so up there the cloth runs out to one line, a little in from the shoulder point)
       if (!HOLE.F || fit.armPath.d1[1] >= -0.95) return PROOF_CUT ? oval : smoothMin(oval, Math.abs(x) - lerp(HOLE.xIn, HOLE.xTop, smooth01((y - HOLE.ySh + 6 * fit.s) / (4 * fit.s))), 0.8);

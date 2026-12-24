@@ -279,7 +279,7 @@ export function dressing(mod, recipe, THREE, { sleeved = false } = {}) {
 
 /** A trim carried back to the figure on the stage: a seam, a band or a panel goes with the cloth; a button, a bow or a buckle goes to its place and keeps its size. */
 function placed(p, grade) {
-  const w = grade.worn({ positions: Float32Array.from(p.pos), normals: Float32Array.from(p.nrm) }), out = w.positions, faces = w.normals;
+  const w = grade.trim({ positions: Float32Array.from(p.pos), normals: Float32Array.from(p.nrm) }), out = w.positions, faces = w.normals;
   for (const [from, to, q] of p.held) { const at = grade.at(q); for (let i = 3 * from; i < 3 * to; i += 3) for (let o = 0; o < 3; o++) { out[i + o] = at[o] + p.pos[i + o] - q[o]; faces[i + o] = p.nrm[i + o]; } }
   p.nrm = faces; return out;
 }
