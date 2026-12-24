@@ -46,6 +46,8 @@ export function shaped(own, recipe, THREE, above = null, grade = null) {
   const moves = (recipe && (typeof recipe.shape === "function" ? recipe.shape(mod.kind) : recipe.shape)) || [];
   const plain = moves.length ? sewn(mod.mesh, mod.kind === "sleeve") : mod.mesh; let src = plain; const kit = new Kit({ mod, positions: src.positions, normals: src.normals, THREE, cloth: null });
   if (mod.kind === "sleeve") kit.capAt = capOf(kit); else if (/-base$/.test(mod.kind)) kit.topAt = topOf(kit); else if (above) kit.topAt = above;
+  // (the angle of a point's thread as the piece was built, where the threads stand evenly round the body: laid out on the sample figure they shift a little)
+  kit.thread = grade ? (p) => { const q = grade.at(p); return Math.atan2(q[0], q[2]); } : (p) => Math.atan2(p[0], p[2]);
   const go = (p) => moves.reduce((q, f) => f(q, kit), p), e = 0.05;
   const move = (pos, nrm) => {
     const P = new Float32Array(pos.length), N = new Float32Array(pos.length);
@@ -76,13 +78,19 @@ export function shaped(own, recipe, THREE, above = null, grade = null) {
   const done = (m) => ({ ...m, made, mesh: Object.fromEntries(Object.entries(mesh).map(([k, v]) => [k, ArrayBuffer.isView(v) ? v.slice() : v])), trims: trimsOf(m), topAt: kit.topAt, above, grade, again: done }); return done(own);
 }
 
-/** Points of a skirt or trousers as worn under a top: whatever stands out through the top's cloth is drawn in beneath it (null: nothing does). */
+/** Points of a skirt or trousers as worn under a top (its mesh): whatever stands out through the top's cloth is drawn in beneath it (null: nothing does). */
 const covers = new WeakMap();
-export function tucked(src, T, cm = 0.4, run = 1.2) {
+export function tucked(src, { positions: T, indices: I }, cm = 0.4, run = 1.2) {
   const A = 90, Y0 = 85, H = 40, turn = (x, z) => Math.floor(((Math.atan2(x, z) / (Math.PI * 2)) + 1) * A) % A;
   if (!covers.has(T)) {
     const near = new Float32Array(A * H).fill(Infinity), hem = new Float32Array(A).fill(Infinity); covers.set(T, { near, hem });
-    for (let i = 0; i < T.length; i += 3) { const y = T[i + 1], z = T[i + 2] + 0.8, k = Math.floor(y - Y0), a = turn(T[i], z); if (k < 0 || k >= H) continue; const r = Math.hypot(T[i], z), o = a * H + k; if (r < near[o]) near[o] = r; if (y < hem[a]) hem[a] = y; }
+    const put = (x, y, z) => { const k = Math.floor(y - Y0), a = turn(x, z); if (k < 0 || k >= H) return; const r = Math.hypot(x, z), o = a * H + k; if (r < near[o]) near[o] = r; if (y < hem[a]) hem[a] = y; };
+    // (along the sides of its triangles, not only at its points: on a larger figure the rows of a top lie further apart than a
+    // step of this table, and a waistband between two rows was held to the wider one and stood out through the cloth)
+    for (let t = 0; t < I.length; t += 3) for (let e = 0; e < 3; e++) {
+      const p = 3 * I[t + e], q = 3 * I[t + ((e + 1) % 3)], x = T[p], y = T[p + 1], z = T[p + 2] + 0.8, dx = T[q] - x, dy = T[q + 1] - y, dz = T[q + 2] + 0.8 - z; if (Math.max(y, y + dy) < Y0 || Math.min(y, y + dy) > Y0 + H) continue;
+      const n = Math.max(1, Math.ceil(Math.hypot(dx, dy, dz) / 0.5)); for (let k = 0; k < n; k++) put(x + (dx * k) / n, y + (dy * k) / n, z + (dz * k) / n);
+    }
   }
   const { near, hem } = covers.get(T); let P = null;
   for (let i = 0; i < src.length; i += 3) {
@@ -126,11 +134,16 @@ function fieldOf(mesh) {
   for (const g of mesh.grids || []) field.fill(code[g.field] || 0, g.start, g.start + g.rows * (g.cols + 1)); for (const r of mesh.tris || []) field.fill(code[r.field] || 0, r.start, r.start + r.count);
   return field;
 }
-/** Every triangle's outer side is the side its points face (a sliver turned over by the shaping would show the reverse). */
+/**
+ * Every triangle's outer side is the side its points face (a sliver turned over by the shaping would show the reverse).
+ * Where cloth is folded sharply under, the points on the crease face the way of one side of it only: there the triangle keeps
+ * the side the cloth gives it, or one half of each small square was turned over and the pleat's edge drew as a saw.
+ */
 function faced({ positions: P, normals: N, indices: I }) {
   for (let t = 0; t < I.length; t += 3) {
     const a = 3 * I[t], b = 3 * I[t + 1], c = 3 * I[t + 2], x = P[b] - P[a], y = P[b + 1] - P[a + 1], z = P[b + 2] - P[a + 2], u = P[c] - P[a], v = P[c + 1] - P[a + 1], w = P[c + 2] - P[a + 2];
-    if ((y * w - z * v) * (N[a] + N[b] + N[c]) + (z * u - x * w) * (N[a + 1] + N[b + 1] + N[c + 1]) + (x * v - y * u) * (N[a + 2] + N[b + 2] + N[c + 2]) < 0) { const q = I[t + 1]; I[t + 1] = I[t + 2]; I[t + 2] = q; }
+    const X = y * w - z * v, Y = z * u - x * w, Z = x * v - y * u, on = (o) => X * N[o] + Y * N[o + 1] + Z * N[o + 2], i = on(a), j = on(b), k = on(c);
+    if (i + j + k < 0 && Math.max(i, j, k) < 0.5 * Math.hypot(X, Y, Z)) { const q = I[t + 1]; I[t + 1] = I[t + 2]; I[t + 2] = q; }
   }
 }
 

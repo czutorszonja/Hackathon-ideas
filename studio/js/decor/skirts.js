@@ -284,8 +284,9 @@ function pleats({ count = 16, style = "knife", add = 8, depth = 1, lap = 0.3, fa
   const o = 0.013, plans = (g) => style === "box" ? [[-o, g, 1], [0.625 + o, 1 - g, 1], [0.75 - o, 1 - lap, 0.2], [0.875 + o, 1 + lap, 0.2], [1 - o, 1 + g, 1]] : [[-o, -lap, 0.02], [0.0625, -lap * 0.75, 0.25], [0.8125 + o, 1, 1], [1 - o, 1 - lap, 0.02]];
   return (p, kit) => {
     const a = atan2(p[0], p[2]), top = rim(kit)(a), hull = ring(kit), t = clamp((top - p[1]) / (top - kit.bottom)), w = ease((top + 0.3 - p[1]) / 2.4); if (w <= 0) return p; const plan = plans(0.012 + 0.075 * t * t);
-    const c = ((a / TAU) * count + count) % count, n = floor(c + o), s = c - n; let i = 1; while (i < plan.length - 1 && s > plan[i][0]) i++;
-    const [s0, x0, h0] = plan[i - 1], [s1, x1, h1] = plan[i], q = (s - s0) / (s1 - s0), x = lerp(x0, x1, q), h = lerp(h0, h1, q), open = lerp(0.25, 1, ease(t * 1.4)), b = ((n + lerp(s, x, w)) / count) * TAU;
+    // (each fold goes by the thread, not by where the point lies: a point a hair to the other side of a corner than its neighbours above and below made the fold a saw)
+    const c = ((kit.thread(p) / TAU) * count + count) % count, k = 256 / count, near = round(c * k) / k, on = abs(c - near) * k < 0.3 ? near : c, n = floor(on + o), s = c - n; let i = 1; while (i < plan.length - 1 && on - n > plan[i][0]) i++;
+    const [s0, x0, h0] = plan[i - 1], [s1, x1, h1] = plan[i], q = (s - s0) / (s1 - s0), x = lerp(x0, x1, q), h = lerp(h0, h1, q), open = lerp(0.25, 1, ease(t * 1.4)), to = ((n + x) / count) * TAU, from = to + atan2(sin(a - to), cos(a - to)), b = lerp(from, to, w);
     const R = lerp(hypot(p[0], p[2]), hull(b, p[1]) + 0.3 + (fat ? fat(b) * ease((top - 0.3 - p[1]) / 2.6) * (1 - t * 0.6) : 0) + add * t ** 1.05 + depth * open * h, w); return [sin(b) * R, p[1] - 0.45 * h * t * t - 0.7 * t * cos(a), cos(b) * R];
   };
 }

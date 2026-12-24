@@ -1945,7 +1945,7 @@ export function createPreview(container, opts = {}) {
     }
     // a decorated top goes over the skirt or trousers (a plain top's hem already lies on the waist)
     const over = made.find((m) => m.mod.kind === 'bodice');
-    if (over && over.recipe) for (const m of made) if (/-base$/.test(m.mod.kind)) { const P = tucked(m.mod.mesh.positions, over.mod.mesh.positions); m.under = over.mod.mesh.positions; if (P) m.mod = { ...m.mod, mesh: { ...m.mod.mesh, positions: P } }; m.key += `|${over.uid}|${over.key}`; }
+    if (over && over.recipe) for (const m of made) if (/-base$/.test(m.mod.kind)) { const P = tucked(m.mod.mesh.positions, over.mod.mesh); m.under = over.mod.mesh; if (P) m.mod = { ...m.mod, mesh: { ...m.mod.mesh, positions: P } }; m.key += `|${over.uid}|${over.key}`; }
     // (a design's own cap sleeves come off when a pair of sleeves goes on)
     if (over && over.recipe && made.some((m) => m.mod.kind === 'sleeve')) { over.sleeved = true; over.key += '|sleeves'; }
     for (const { mod, uid, explicit, key, cut, recipe, under, sleeved } of made) {

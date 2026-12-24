@@ -6,8 +6,8 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import * as THREE from "../vendor/three/three.module.js";
-import { dressing } from "../js/decor.js";
-import { figure, finished, pokes, strays } from "./figure-kit.mjs";
+import { dressing, tucked } from "../js/decor.js";
+import { figure, finished, pokes, reach, strays } from "./figure-kit.mjs";
 import { gradeOf } from "../js/grade.js";
 
 /** Longest side (cm) any triangle of the finished cloth may have: a little over what the design has on the sample figure. */
@@ -65,4 +65,48 @@ test("a fuller arm does not bite the front of the armhole in towards the neck", 
   };
   const sample = edge("");
   for (const say of ["UK 14", "UK 22", "UK 26, apple"]) assert.ok(edge(say) > sample - 0.06, `${say}: ${edge(say).toFixed(2)} of the way out to the shoulder (the sample figure ${sample.toFixed(2)})`);
+});
+
+test("a skirt and its waistband stay under the top worn over them, on every size", () => {
+  // (the gingham skirt's band stood out through a plain top above its hem from UK 14 up: red specks on green)
+  const wrong = [];
+  for (const say of ["", "UK 14, pear", "UK 22"]) {
+    const worn = finished(figure(say), "leaf+amarena"), over = worn.find((p) => p.kind === "bodice"), skirt = worn.find((p) => p.kind === "skirt-base");
+    const band = dressing(skirt.mod, { ...skirt.recipe, art: null }, THREE).pieces.map((p) => { const flat = Float32Array.from(p.pos); return { positions: tucked(flat, over, 0.15, 0.3) || flat, indices: p.idx }; });
+    let hem = Infinity, seen = 0; for (const i of over.indices) hem = Math.min(hem, over.positions[3 * i + 1]);
+    for (let y = hem + 1; y < hem + 8; y += 0.4) { const cloth = reach(over, y); for (const p of [skirt, ...band]) reach(p, y).forEach((r, j) => { if (r < 0 || cloth[j] < 0) return; seen++; if (r > cloth[j] + 0.02) wrong.push(`${say || "sample"}: ${(r - cloth[j]).toFixed(2)} cm out, ${(y - hem).toFixed(1)} cm above the hem`); }); }
+    assert.ok(seen > 400, `${say || "sample"}: only ${seen} places compared`);
+  }
+  assert.deepEqual(wrong.slice(0, 5), []);
+});
+
+test("pressed pleats are folded alike on every size, and their edges are one clean line", () => {
+  // (from UK 14 up the folds were cut by the angle a point had moved to, not by its thread, and one half of each small
+  // square of the cloth turned under showed its other side: the edge of every pleat was a saw)
+  const deg = 180 / Math.PI, on = (say, id) => {
+    const fig = figure(say), p = finished(fig, id).find((q) => q.kind === "skirt-base"), g = gradeOf(fig.profile);
+    return { p, flat: g ? g(id, [[0, p.built]]).part(0).flat({ positions: p.positions, normals: p.normals }).positions : p.positions };
+  };
+  for (const id of ["riot", "match"]) {
+    const sample = on("", id); let top = -Infinity; for (let i = 1; i < sample.flat.length; i += 3) top = Math.max(top, sample.flat[i]);
+    for (const say of ["", "UK 20", "UK 26, apple"]) {
+      const { p, flat } = say ? on(say, id) : sample; assert.equal(flat.length, sample.flat.length);
+      let off = 0, seen = 0; for (let i = 0; i < flat.length; i += 3) { if (sample.flat[i + 1] > top - 5) continue; seen++; const d = Math.abs(Math.atan2(flat[i], flat[i + 2]) - Math.atan2(sample.flat[i], sample.flat[i + 2])) * deg; off = Math.max(off, Math.min(d, 360 - d)); }
+      assert.ok(seen > 5000 && off < 1, `${id} on ${say || "the sample"}: a fold lies ${off.toFixed(1)} degrees off its place`);
+      // (two triangles side by side run along their shared side in opposite directions, or one of them shows its other face)
+      const way = new Set(); let turned = 0; for (let t = 0; t < p.indices.length; t += 3) for (let e = 0; e < 3; e++) { const k = `${p.indices[t + e]},${p.indices[t + ((e + 1) % 3)]}`; if (way.has(k)) turned++; way.add(k); }
+      assert.ok(turned < 60, `${id} on ${say || "the sample"}: ${turned} places where one half of a square is turned over`);
+    }
+  }
+});
+
+test("raising a neckline never draws the hem up, and the knot over it hangs whole on every size", () => {
+  // (from UK 18 up the crane top's hem had a notch at its middle, up to 3.7 cm deep, and the ends of its knot, laid over that notch, were torn)
+  const middle = (p) => { const { positions: P, indices: I } = p; return [0, 1, 3].map((x) => { let low = Infinity; for (let k = 0; k < I.length; k += 3) for (let e = 0; e < 3; e++) { const a = 3 * I[k + e], b = 3 * I[k + ((e + 1) % 3)]; if (P[a + 2] < 0 || P[b + 2] < 0 || (P[a] > x) === (P[b] > x)) continue; low = Math.min(low, P[a + 1] + ((x - P[a]) / (P[b] - P[a])) * (P[b + 1] - P[a + 1])); } return low; }); };
+  for (const [say, most] of [["", 1.7], ["UK 18", 2.3], ["UK 26, apple", 2.9]]) for (const id of ["fold", "vow"]) {
+    const p = finished(figure(say), id).find((q) => q.kind === "bodice"), y = middle(p), name = `${id} on ${say || "the sample"}`;
+    assert.ok(Math.max(...y) - Math.min(...y) < 0.3, `${name}: the hem at its middle ${y.map((v) => v.toFixed(1)).join(", ")}`); if (id !== "fold") continue;
+    let long = 0; for (const t of dressing(p.mod, { ...p.recipe, art: null }, THREE).pieces) if (t.mat === "cloth") for (let k = 0; k < t.idx.length; k++) { const a = 3 * t.idx[k], b = 3 * t.idx[k % 3 === 2 ? k - 2 : k + 1]; long = Math.max(long, Math.hypot(t.pos[a] - t.pos[b], t.pos[a + 1] - t.pos[b + 1], t.pos[a + 2] - t.pos[b + 2])); }
+    assert.ok(long < most, `${name}: the knot's cloth is pulled ${long.toFixed(2)} cm in one step`);
+  }
 });

@@ -55,13 +55,13 @@ seen the results.
 
 - **Done:** Home as four pages, the two prices, the mannequin in the visitor's size and shape
   (docs/PROGRESS.md D10 to D12).
-- **Prices, if she wants them moved.** `studio/js/prices.js` holds the whole rule: `HOURLY` (£15),
+- **Prices, if the founder wants them moved.** `studio/js/prices.js` holds the whole rule: `HOURLY` (£15),
   `HOURS` by kind of piece, `HOUSE_LICENCE` (£20). The licences are in `collective-data.js` and
   `editions.js`. After adding or recutting a design run `node scripts/build-cloth-needs.mjs`. A
   visitor's own listing shows its licence only (its cloth is not measured); a "hours of making"
   field on the listing form would complete it.
-- **Scrolling.** The page-by-page snap stays (she said she may agree with it now that she knows
-  what it does) and is steadier. If she still dislikes it: `page-by-page.js` has one switch to make
+- **Scrolling.** The page-by-page snap stays (the founder may agree with it, now that it is clear
+  what it does) and is steadier. If it is still disliked: `page-by-page.js` has one switch to make
   (do not call `settle()`; keep the keys), or CSS `scroll-snap-type: y proximity` in its place.
 
 ## Next for the pattern engine (from the research of 24 December, docs/PROGRESS.md D7)
@@ -75,6 +75,8 @@ seen the results.
 
 ## Deferred on purpose (small, for a less expensive session)
 
+- On the largest sizes a very full skirt (Wake, Riot) can edge a few millimetres over the hem line of a top with a shaped
+  hem (Pas de deux, Fold, Margin): `tucked` in `decor.js` draws in what lies above the hem, not the row just below it.
 - "Keep my fitted bodice but give me a gothic skirt" (no key) still answers with skirt panels and "I can keep your
   mini"; the fit answer should say the join line shows in an opened listing.
 - Steer a generated slit away from the hem zip of a plain base (today the pair only says that it crosses).

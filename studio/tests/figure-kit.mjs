@@ -15,11 +15,13 @@ export function figure(say = "") {
   const m = page.measurements, profile = mannequinProfile({ ...m, heightCm: m.height, ...page.figure, heelCm: 7 });
   return { say, profile, measurements: m, snapshot: JSON.stringify({ ...page.snapshot(), modules: [], looks: [], lookId: null }) };
 }
-/** The finished pieces of a design on a figure: [{ kind, uid, part, positions, normals, indices, built }]. */
-export function finished(fig, id, { grade: on = true } = {}) {
+/** The finished pieces of a design (or of several worn together, "leaf+amarena") on a figure: [{ kind, uid, part, positions, normals, indices, built }]. */
+export function finished(fig, ids, { grade: on = true } = {}) {
   const page = new StudioPage({ savedStores: [] }); page.restore(JSON.parse(fig.snapshot));
-  const item = listed.find((x) => x.id === id); if (item.parts[0].kind === "sleeve") tryPiece(page, "vow", (listed.find((x) => x.id === "vow") || {}).fabric);
-  const t = tryPiece(page, id, item.fabric); if (!t.ok) throw new Error(`${id}: ${t.reason}`);
+  for (const id of ids.split("+")) {
+    const item = listed.find((x) => x.id === id); if (item.parts[0].kind === "sleeve") tryPiece(page, "vow", (listed.find((x) => x.id === "vow") || {}).fabric);
+    const t = tryPiece(page, id, item.fabric); if (!t.ok) throw new Error(`${id}: ${t.reason}`);
+  }
   const drafts = page.previewDrafts(), mods = buildOutfit(drafts, fig.profile, { display: "luxe" }).modules.filter((m) => m.mesh && m.mesh.positions), uid = (m) => String(drafts[Number.isInteger(m.draftIndex) ? m.draftIndex : m.index].uid);
   const grading = on ? gradeOf(fig.profile) : null, tops = new Map(), grades = new Map(), out = [];
   for (const m of mods) {
@@ -28,7 +30,7 @@ export function finished(fig, id, { grade: on = true } = {}) {
     const g = grades.get(r.id), s = shaped(m, r, THREE, tops.get(r.id) || null, g && g.part(n)); if (s.topAt) tops.set(r.id, s.topAt);
     out.push({ kind: m.kind, uid: u, mod: s, built: m, recipe: r, ...s.mesh });
   }
-  const top = out.find((p) => p.kind === "bodice"); if (top && top.recipe) for (const p of out) if (/-base$/.test(p.kind)) p.positions = tucked(p.positions, top.positions) || p.positions;
+  const top = out.find((p) => p.kind === "bodice"); if (top && top.recipe) for (const p of out) if (/-base$/.test(p.kind)) p.positions = tucked(p.positions, top) || p.positions;
   return out;
 }
 /** The farthest a sleeve's cloth lies inside the arm: { cm, t } (cm < 0: it clears the arm everywhere). */
@@ -56,6 +58,13 @@ export function pokes(profile, { positions: P, indices: I }, { step = 2, turns =
     }
   }
   return worst;
+}
+/** How far out a mesh reaches at a height, in each of `turns` directions round the body (-1: nothing there). */
+export function reach({ positions: P, indices: I }, y, turns = 72) {
+  const out = new Array(turns).fill(-1), cut = [];
+  for (let t = 0; t < I.length; t += 3) { const c = []; for (let e = 0; e < 3; e++) { const p = 3 * I[t + e], q = 3 * I[t + ((e + 1) % 3)]; if ((P[p + 1] > y) !== (P[q + 1] > y)) { const u = (y - P[p + 1]) / (P[q + 1] - P[p + 1]); c.push(P[p] + (P[q] - P[p]) * u, P[p + 2] + (P[q + 2] - P[p + 2]) * u); } } if (c.length === 4) cut.push(c); }
+  for (let j = 0; j < turns; j++) { const w = (j / turns) * Math.PI * 2 + 0.01; for (const c of cut) out[j] = Math.max(out[j], ray(0, -0.8, Math.cos(w), Math.sin(w), ...c)); }
+  return out;
 }
 /** Stray cloth: { long: the longest side of any triangle (cm), torn: triangles longer than 4 cm that face against their own light }. */
 export function strays({ positions: P, normals: N, indices: I }) {

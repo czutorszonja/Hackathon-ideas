@@ -258,7 +258,8 @@ function raised(to, { reach = 15, half = 9 } = {}) {
     if (!k.szLow) { const e = neckEdge(k).filter((q) => q[2] > 0); k.szLow = table(e, -half, half, 0.1, min); k.szEnd = [-1, 1].map((d) => { const x = d * (half - 0.15), v = to(x) - k.szLow(x); return v > 0 ? v : 0; }); }
     // (whatever is left to rise at the ends of the raised part dies away over its last centimetres, so the edge runs on without a step)
     const e = k.szLow(p[0]), up = to(p[0]) - e - k.szEnd[p[0] < 0 ? 0 : 1] * ease((abs(p[0]) - half + 3) / 3); if (Number.isNaN(up) || (up < 0 && abs(p[0]) > 2.4)) return p;
-    return slide(p, k, p[0], p[1] + up * (1 - ease((e - p[1]) / reach)));
+    // (on a fuller figure the neck lies nearer the hem: the hem itself is never drawn up)
+    return slide(p, k, p[0], p[1] + up * (1 - ease((e - p[1]) / min(reach, max(4, e - k.bottom + 0.2)))));
   };
 }
 /** Brings the two sides of a neck together, to `to`(y) from the middle: the cloth beside it is drawn in with it. */
@@ -371,9 +372,11 @@ const LAPEL = {
 /** The folded lapel of the crane top, from the shoulder (its upper edge A, its lower edge B) into the knot. */
 function lapel(k, S, A, B, mat = "cloth") {
   const a = through(A), b = through(B), nu = 60, nv = 20, grid = [], outs = [];
+  // (near the knot it stands off the figure, not off every small crease that runs out from the knot: there its end flapped)
+  const F = field(k), broad = (x, y) => unit([(F(x - 2, y) - F(x + 2, y)) / 4, (F(x, y - 2) - F(x, y + 2)) / 4, 1]);
   for (let i = 0; i <= nv + 4; i++) { const v = clamp((i - 2) / nv), under = i < 2 ? (2 - i) : i > nv + 2 ? i - nv - 2 : 0; grid.push([]); outs.push([]); for (let j = 0; j <= nu; j++) {
     const u = j / nu, p = a(u), q = b(u), late = ease((u - 0.45) / 0.5), roll = 1 - (1 - min(1, 7 * (1 - v))) ** 2, inn = 1 - (1 - min(1, 9 * v)) ** 2;
-    const x = lerp(p[0], q[0], v), y = lerp(p[1], q[1], v), c = S(x, y), pleat = late * 0.3 * cos(v * PI * 5 + 0.4) * roll, lift = (0.12 + 0.3 * inn * roll + 0.62 * exp((v - 0.86) / 0.13) * inn + pleat) * (0.8 + 0.5 * late);
+    const x = lerp(p[0], q[0], v), y = lerp(p[1], q[1], v), at = S(x, y), c = { p: at.p, n: late > 0 ? unit(mix(at.n, broad(x, y), late)) : at.n }, pleat = late * 0.3 * cos(v * PI * 5 + 0.4) * roll, lift = (0.12 + 0.3 * inn * roll + 0.62 * exp((v - 0.86) / 0.13) * inn + pleat) * (0.8 + 0.5 * late);
     const w = under ? [0, 0.5, 0.95][under] : 0, d = unit([(i < 2 ? 1 : -1) * (q[0] - p[0]), (i < 2 ? 1 : -1) * (q[1] - p[1]), 0]); let o = add(c.p, c.n, max(under ? 0.03 : 0.1, under === 2 ? 0.02 : lift * (under ? 0.35 : 1))); if (under) o = add(o, d, w * 0.35);
     grid[i].push(o); outs[i].push(c.n);
   } }

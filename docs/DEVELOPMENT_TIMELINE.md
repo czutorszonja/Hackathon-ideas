@@ -738,9 +738,9 @@ the garments, can you please make them look cool? it does not need to be all chr
 more of a reference for the style, or futuristic interesting shapes ... create something cool on the
 website, other than these baggy - recoloured but same looking clothes".
 
-Her full brief for this round is not kept word for word in the working notes, so it is **paraphrased**
+The founder's full brief for this round is not kept word for word in the working notes, so it is **paraphrased**
 here: an agent on the live website that designs original garments from reference photos, a
-description, or both, where her words decide what to borrow from each photo. It first identifies what
+description, or both, where the visitor's words decide what to borrow from each photo. It first identifies what
 is visually distinctive in each reference (silhouette, proportion, cut, volume, drape, fabric
 behaviour, closures, where details sit), decides which observations matter, and makes one coherent
 garment: bold where the brief leaves room, restrained where one well-judged seam is enough. A concise
@@ -752,7 +752,7 @@ plus a short designer's note. The agent was to use three skills inside the deplo
 the Pattern Making skill (with its drafting scripts when a pattern is asked for with measurements),
 Open Design's fashion skills and Fashion Skill (styling context without a questionnaire).
 
-She then added this brief, which is kept **verbatim** in the working notes:
+The founder then added this brief, which is kept **verbatim** in the working notes:
 
 > Give the public-facing website a fashion-editorial identity. Use **Editorial Portfolio Chapters** to
 > design the homepage and collection pages around the garments. Show the whole silhouette before
@@ -1001,7 +1001,7 @@ side and back.*
 This round is on the branch `feature/hero-puzzleware`, not on `main`; the live sites are unchanged
 until it is merged. It was built in waves of parallel packages by Claude Code agents, each package in
 its own git worktree and branch, then merged and tested by an integrator at the close of each wave.
-The founder set the direction and made the choices; where she was offline, obvious decisions were
+The founder set the direction and made the choices; where they were offline, obvious decisions were
 taken in the plan and logged there (`scratch/hero/capsule/BUILD-CAPSULE.md`, which git ignores).
 The full record of what changed, and of every deleted test, is `docs/hero/CHANGES.md`.
 
@@ -1016,7 +1016,7 @@ How it works, collection, designer shops and The Remnant Room. After wave 4: 853
 
 **The change of direction (4 December).** The founder replaced Lode with the **SZUGAR capsule**:
 twelve reversible everyday pieces in matte wool crepe (Ink, Pearl, Camel; Oxblood only inside the
-waistcoat) that zip and snap into 47 garments (5 top states, 7 lower states, 35 pairs). She compared
+waistcoat) that zip and snap into 47 garments (5 top states, 7 lower states, 35 pairs). The founder compared
 two ways of drawing the pieces, method A (drafted pattern pieces shaped onto the figure in the
 browser, "tailor-hang") and method B (a Blender cloth bake), and chose method A, asking for "a bit
 more colour" and that "the skirt has more flow". No Blender runs on the sites and no paid server is

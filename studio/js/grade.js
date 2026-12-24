@@ -72,7 +72,7 @@ function carry(P, N, go, e = 0.05) {
   return { positions: Q, normals: M };
 }
 
-/** Body pieces: heights by the landmarks and the piece's own hem and seam, widths and depths by the body's outline. */
+/** Body pieces: heights by the landmarks and the piece's own hem and seam, widths and depths by the body's outline (`skirt`: a skirt, and what hangs from the hem of a top, falls from the hip and the belly and does not follow the legs in). */
 function trunk(p, p0, ends, skirt) {
   const own = ends.filter(([a, b]) => a > 1 && b > 1).sort((a, b) => a[0] - b[0]), marks = [[0, 0], ...MARKS.map((k) => [p[k], p0[k]]).filter(([a, b]) => !own.some(([c, d]) => abs(a - c) < 5 || abs(b - d) < 5 || (a - c) * (b - d) <= 0))];
   const pairs = [...marks, ...own].sort((a, b) => a[0] - b[0]).filter((r, i, all) => !i || (r[0] - all[i - 1][0] > 0.5 && r[1] - all[i - 1][1] > 0.5));
@@ -126,7 +126,7 @@ export function gradeOf(profile) {
     const body = parts.filter(([n, m]) => m.kind !== "sleeve" && m.kind !== "bodice" && spans[n]), ends = [];
     for (const [n, m] of body) { const [lo, hi] = spanOf(m); ends.push([lo, spans[n][0]]); if (!/-base$/.test(m.kind) && !body.some(([, q]) => /-base$/.test(q.kind))) ends.push([hi, spans[n][1]]); }
     let whole = null; const arms = new Map(); for (const [n, m] of parts) if (m.kind === "sleeve" && spans[n]) arms.set(n, m);
-    const of = (n) => { if (arms.has(n)) { const m = arms.get(n); if (Array.isArray(m)) return m[0]; const g = arm(profile, p0, spanOf(m), spans[n]); arms.set(n, [g]); return g; } return whole || (whole = trunk(profile, p0, ends, body.some(([, m]) => /^skirt/.test(m.kind)))); };
+    const of = (n) => { if (arms.has(n)) { const m = arms.get(n); if (Array.isArray(m)) return m[0]; const g = arm(profile, p0, spanOf(m), spans[n]); arms.set(n, [g]); return g; } return whole || (whole = trunk(profile, p0, ends, !body.length || body.some(([, m]) => /^skirt/.test(m.kind)))); };
     return {
       key: `${figure}:${ends.map((e) => e[0].toFixed(1)).join(",")}`,
       /** How one part goes over to the sample figure (flat) and back to this one (worn; trim: what is sewn on it, at: one place). */

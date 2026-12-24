@@ -45,6 +45,11 @@ The founder allowed the preview and the live site on 24 December.
 - On the live stage a white top with a black side 2 had a dotted black line round it and dashes along its neckline: at
   the very outline a sliver of the cloth's far side was drawn as the reverse (`szFront` in `preview3d.js`), and the
   turned edge's inside lay 0.02 cm under a curved cloth and came through it (`edgeStrip`, now 0.08 cm).
+- On the larger sizes, looked at one by one: a skirt's waistband showed through the top over it (`tucked` in `decor.js`
+  now covers the top's whole cloth, not only its points); the edges of pressed pleats were a saw on every size (`faced`
+  turned one half of a small square over, and the folds of `pleats` moved with the figure); the crane top's hem had a
+  notch at its middle and its knot was torn (`raised` never draws the hem up; what hangs below a top's hem falls from the
+  hip). `tests/figure-fit.test.mjs` holds all of them.
 
 ### D12. Two prices on everything: the pattern licence, and the garment made to order
 
@@ -199,11 +204,11 @@ The founder allowed the preview and the live site on 24 December.
 - Hesitant notes, NOT done, waiting for the founder's yes: the home page as four pages (film,
   story, makers, agents), with the "One wardrobe, many makers" wall moved to the Marketplace and the
   home "How it works" strip dropped (the hero and the How it works page already say it). The order
-  she asked for (film, then the makers, then what the agents do) is the order the pages are in,
+  asked for (film, then the makers, then what the agents do) is the order the pages are in,
   with the story page between the film and the makers.
 - Prices: the founder finds the marketplace prices far too low for made-to-order craft. The number
   on a card is the pattern licence fee (£9 to £29), not the garment. A proposal is in
-  docs/BACKLOG.md; nothing changed, as she called it unrelated to the hackathon.
+  docs/BACKLOG.md; nothing changed, as the founder called it unrelated to the hackathon.
 
 ### D5. After an adversarial review: claims come from the pattern, cloth words from the cloth, the chat keeps what it says it keeps
 
