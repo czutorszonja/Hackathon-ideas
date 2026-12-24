@@ -23,7 +23,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..")
 const STUDIO_DIR = path.join(ROOT, "studio");
 const STUDIO = "http://127.0.0.1:8298/";
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".webp": "image/webp", ".avif": "image/avif", ".woff2": "font/woff2", ".md": "text/markdown" };
-const PRIVACY = "Photos stay in this browser tab. Each time you ask the assistant to design from them, they are shrunk and sent to the AI provider you chose in Settings, to be described in words. They are never sent to SZUGAR or The Remnant Room, and they are forgotten when you close the tab or press Forget. Only add photos you are allowed to use.";
+const PRIVACY = "Photos stay in this browser tab. Each time you ask the assistant to design from them, they are shrunk and sent to the AI provider you chose in AI setup, to be described in words. They are never sent to SZUGAR or The Remnant Room, and they are forgotten when you close the tab or press Forget. Only add photos you are allowed to use.";
 
 let chromium = null;
 try { chromium = createRequire(import.meta.url)("playwright").chromium; } catch { /* not installed */ }

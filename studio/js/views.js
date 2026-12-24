@@ -44,7 +44,7 @@ export const TITLES = Object.freeze({
   create: "Create a look · SZUGAR Studio",
   how: "How it works · SZUGAR Studio",
   chat: "Ask the studio · SZUGAR Studio",
-  market: "The collective · SZUGAR Studio",
+  market: "Marketplace · SZUGAR Studio",
   fit: "Fit to me · SZUGAR Studio",
   make: "Make this look · SZUGAR Studio",
   compatible: "Sleeves, lengths and legs · SZUGAR Studio",

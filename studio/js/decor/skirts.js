@@ -39,7 +39,7 @@ export const skirts = {
   amarena: {
     cloth: "cotton", deep: 0, shape: [fall({ from: 107, to: 46, add: 19, pow: 1.02, folds: 14, depth: 3.9, hug: 0.8, dip: 0.6, sag: 1.4, rise: 14 })], gather: { top: 9, k: 0.5 }, grain: { round: 0.8 },
     print: { size: [3.4, 3.4], px: 60, draw(g, w, h) { g.fillStyle = "rgba(158,12,32,.66)"; g.fillRect(0, 0, w / 2, h); g.fillRect(0, 0, w, h / 2); } },
-    art: shaded({ deep: 0.5, tint: "60,8,14" }),
+    art: shaded({ deep: 0.48 }),
     build(k) { hem(k); waistband(k, { w: 3.6 }); },
   },
   // Absinthe column skirt: velvet with a gold satin facing in the slit
@@ -51,13 +51,13 @@ export const skirts = {
   // Sunspoke skirt: gathered and full, a printed border of flowers
   sunspoke: {
     cloth: "cotton", deep: 0, gather: { top: 26, k: 0.9 }, grain: { straight: 24 }, shape: [fall({ from: 107, to: 36, add: 19, pow: 0.95, folds: 17, depth: 2.6, hug: 0.7, dip: 0.5, sag: 1.5, rise: 8, ripple: [0.36, 38, 24] })],
-    art: shaded({ deep: 0.55, width: 156, px: 23, rough: 0.8, tint: "60,30,4", more(g, k, w) { if (k.part === "skirt-length") for (let i = 0; i < 6; i++) { g.save(); g.translate((i * w) / 6, 0); g.beginPath(); g.rect(0, k.bottom - 1, w / 6 + 0.02, 60); g.clip(); sunBorder(g, k); g.restore(); } } }),
+    art: shaded({ deep: 0.53, width: 156, px: 23, rough: 0.8, more(g, k, w) { if (k.part === "skirt-length") for (let i = 0; i < 6; i++) { g.save(); g.translate((i * w) / 6, 0); g.beginPath(); g.rect(0, k.bottom - 1, w / 6 + 0.02, 60); g.clip(); sunBorder(g, k); g.restore(); } } }),
     build(k) { hem(k); waistband(k, { w: 3.6 }); },
   },
   // First light skirt: a full, falling sweep, level all round and fuller behind
   wake: {
     cloth: "satin", finish: { wrinkle: 0.4, rough: 0.34 }, deep: 0, gather: { top: 26, k: 0.85 }, grain: { straight: 26 }, shape: [fall({ from: 107, to: 16, add: 27, pow: 0.92, folds: 14, depth: 5, hug: 1.05, dip: 0.9, rise: 5, back: 1.25, quick: 1.7, ripple: [0.42, 36, 26] })],
-    art: shaded({ deep: 0.6, scale: 3, tint: "96,74,46" }),
+    art: shaded({ deep: 0.52, scale: 3 }),
     build(k) { hem(k); waistband(k, { w: 3.4 }); },
   },
   // Riot mini: tartan box pleats with two buckled straps
@@ -82,7 +82,7 @@ export const skirts = {
   // Opera maxi: a full, long line in folds from the waist, its centre-front slit lapped closed (the two halves meet and overlap)
   opera: {
     cloth: "velvet", finish: { wrinkle: 0.45 }, deep: 0, grain: { straight: 22 }, shape: [closed({ lap: 5, over: 0.35, level: true }), fall({ from: 106, to: 4, add: 25, pow: 1.02, folds: 15, turn: -2.87, depth: 3.9, hug: 0.85, dip: 0.8, sag: 1.6, rise: 12 })],
-    art: shaded({ deep: 0.6, tint: "24,0,4" }),
+    art: shaded({ deep: 0.6 }),
     build(k) { hem(k, { slit: 0.7 }); backed(k, { bare: true }); waistband(k, { w: 3.6 }); },
   },
   // ---- the in-house three: only what a workroom would add to the pattern as it is cut ----
@@ -295,8 +295,7 @@ function pleats({ count = 16, style = "knife", add = 8, depth = 1, lap = 0.3, fa
  * The shade in the folds as artwork, drawn before `more` (a border print): darker where the cloth lies further in than
  * the cloth beside it. It is measured level round the skirt, so it runs on over the join of the two parts without a step.
  */
-function shaded({ deep = 0.55, span = 11, scale = 2.4, width = 120, px = 7, rough = -1, more = null, tint = "0,0,0" } = {}) {
-  const [tr, tg, tb] = tint.split(",").map(Number);
+function shaded({ deep = 0.55, span = 11, scale = 2.4, width = 120, px = 7, rough = -1, more = null } = {}) {
   return { mode: "round", repeats: 1, width, px, rough, draw(g, k) {
     const P = k.surface.P, A = 180, H = 1.4, y0 = k.bottom, n = max(2, round((k.top - y0) / H)), h = (k.top - y0) / n, sum = new Float32Array(A * n), num = new Float32Array(A * n);
     for (let i = 0; i < P.length; i += 3) { const j = (floor((atan2(P[i], P[i + 2] + 0.8) / TAU) * A) + A) % A, y = clamp(floor((P[i + 1] - y0) / h), 0, n - 1); sum[y * A + j] += hypot(P[i], P[i + 2] + 0.8); num[y * A + j]++; }
@@ -306,7 +305,7 @@ function shaded({ deep = 0.55, span = 11, scale = 2.4, width = 120, px = 7, roug
     const w = round((span / 360) * A), c = document.createElement("canvas"); c.width = A + 2; c.height = n; const x = c.getContext("2d"), d = x.createImageData(A + 2, n);
     for (let y = 0; y < n; y++) {
       const full = rows[y]; if (full.filter(Boolean).length < 9) continue; const solid = full.map((q, j) => { if (q) return q; let l = 1; while (!wrap(full, j - l) && !wrap(full, j + l)) l++; return wrap(full, j - l) || wrap(full, j + l); });
-      const mean = blur(blur(solid, w), w >> 1), soft = blur(solid, 1); for (let j = 0; j < A + 2; j++) d.data.set([tr, tg, tb], 4 * (y * (A + 2) + j)), d.data[4 * (y * (A + 2) + j) + 3] = 255 * deep * ease(clamp((wrap(mean, j - 1) - wrap(soft, j - 1)) / scale + 0.1));
+      const mean = blur(blur(solid, w), w >> 1), soft = blur(solid, 1); for (let j = 0; j < A + 2; j++) d.data[4 * (y * (A + 2) + j) + 3] = 255 * deep * ease(clamp((wrap(mean, j - 1) - wrap(soft, j - 1)) / scale + 0.1));
     }
     x.putImageData(d, 0, 0); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high"; g.drawImage(c, (-width * 1) / A, y0, (width * (A + 2)) / A, k.top - y0); if (more) more(g, k, width);
   } };

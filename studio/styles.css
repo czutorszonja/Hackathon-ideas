@@ -308,6 +308,7 @@ h4 { font-family: var(--accent-font); font-weight: 600; color: var(--ink); margi
 .band-strip li.on b, .band-strip li.on span { color: var(--graphite); }
 .fit-form { display: grid; gap: 12px; margin-bottom: 6px; }
 .fit-form legend, .fit-form label { color: var(--on-dark); }
+.fit-form .hint { color: var(--on-dark); margin: -4px 0 0; }
 .fit-card .seg { display: flex; flex-wrap: wrap; width: 100%; background: rgba(255, 255, 255, .05); border-color: rgba(174, 181, 191, .45); }
 .fit-card .seg label { flex: 1 1 0; } /* basis 0: side by side, each label wrapping its own words; a row of its own only when a word cannot fit */
 .fit-card .seg span { color: var(--on-dark); justify-content: center; text-align: center; padding: 0 10px; line-height: 1.2; }

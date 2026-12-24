@@ -6,9 +6,9 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { StudioPage } from "../js/app.js";
 import { METRES } from "../js/cloth-needs.js";
-import { catalogue, matchBrief, browse } from "../js/collective.js";
+import { catalogue, lookup, matchBrief, browse, tryPiece, zipOn } from "../js/collective.js";
 import { pieces } from "../js/collective-data.js";
-import { HOURLY, HOURS, HOUSE_LICENCE, madeToOrder, outfitMade } from "../js/prices.js";
+import { HOURLY, HOURS, HOUSE_LICENCE, INSIDE, madeToOrder, outfitMade } from "../js/prices.js";
 import { cloth } from "../js/swatches.js";
 
 const by = (id) => pieces.find((p) => p.id === id);
@@ -18,8 +18,9 @@ test("a pattern licence starts at £20, and every design has its cloth measured"
   const licences = pieces.map((p) => p.price);
   assert.equal(Math.min(...licences), 20);
   assert.ok(Math.max(...licences) <= 40);
-  assert.deepEqual(Object.keys(METRES).sort(), pieces.map((p) => p.id).sort(), "run node scripts/build-cloth-needs.mjs after adding a design");
-  for (const p of pieces) assert.ok(METRES[p.id] >= 0.5 && METRES[p.id] < 4, `${p.id}: ${METRES[p.id]} m`);
+  const ids = pieces.flatMap((p) => [p.id, ...(zipOn(p) ? [zipOn(p).id] : [])]);
+  assert.deepEqual(Object.keys(METRES).sort(), ids.sort(), "run node scripts/build-cloth-needs.mjs after adding a design");
+  for (const id of ids) for (const m of METRES[id]) assert.ok(m >= 0.4 && m < 4, `${id}: ${m} m`);
 });
 
 test("made to order, a top comes to about £150", () => {
@@ -28,10 +29,29 @@ test("made to order, a top comes to about £150", () => {
   assert.ok(Math.abs(tops[tops.length >> 1] - 150) <= 15, `the middle one is £${tops[tops.length >> 1]}`);
 });
 
+test("a design costs the same on its card and once it is on the figure", () => {
+  for (const id of ["manta", "match", "noir", "opera", "curtain", "encore"].filter((x) => by(x)).concat("ray")) {
+    const page = new StudioPage({ savedStores: [] });
+    page.commitAssembly("clear", { modules: [], available: [] }, {});
+    const item = by(id);
+    assert.equal(tryPiece(page, id, item.fabric).ok, true);
+    const worn = page.getState().fabric;
+    assert.equal(page.modules.length, item.parts.length, `${id} alone`);
+    assert.ok(Math.abs(worn.madeToOrder.totalGBP - total(item)) <= 5, `${id}: £${total(item)} on its card, £${worn.madeToOrder.totalGBP} on the figure`);
+  }
+});
+
+test("the zip-on part of a design in two pieces has its own total, below the whole design's", () => {
+  for (const p of pieces.filter(zipOn)) {
+    const part = lookup(p.id + "-zip"), t = total(part);
+    assert.ok(t > part.price && t < total(p), `${p.id}: £${t} for the part, £${total(p)} for the whole`);
+  }
+});
+
 test("the total is the licence, both sides of the cloth and the hours, to the nearest £5", () => {
   const opera = by("opera"), velvet = cloth(opera.fabric), m = madeToOrder(opera, velvet);
-  assert.equal(m.metres, METRES.opera * 2);
-  assert.equal(m.cloth, Math.round(m.metres * velvet.price * 100) / 100);
+  assert.deepEqual([m.metres, m.inside], METRES.opera);
+  assert.equal(m.cloth, Math.round((m.metres * velvet.price + m.inside * cloth(INSIDE).price) * 100) / 100);
   assert.equal(m.hours, HOURS["skirt-base"] + HOURS["skirt-length"]);
   assert.ok(Math.abs(m.total - (opera.price + m.cloth + m.hours * HOURLY)) <= 2.5 && m.total % 5 === 0);
   // in a cheaper, wider cloth: fewer metres and a lower total; the licence and the making stay

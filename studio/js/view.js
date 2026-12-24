@@ -1771,7 +1771,7 @@ export class PageView {
       }
     }
     $("#measure-source").textContent = {
-      starter: "Starter figures for a typical UK 10. Type yours over them.",
+      starter: "The sample figure’s measurements. Type yours over them.",
       manual: "Using the measurements you typed.",
       described: st.figure ? `Estimated from ${st.figure.said}. A tape measure is closer: type yours over any of them.` : "",
       scan: "Using your scan's measurements. You can correct any of them here.",

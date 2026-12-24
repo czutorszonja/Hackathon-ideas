@@ -131,8 +131,8 @@
   #home .makers-tags b { font-size: 2.3em; }
   #home .makers-tags span { font-size: 1.2em; }
   #home .makers-tags .at-work b { color: #952316; }
-  #home .makers-now { position: absolute; left: calc((160 - var(--left)) * var(--px)); top: 2.6em; width: max-content; padding: 0.5em 1.3em 0.7em !important; flex-direction: column-reverse; gap: 0.1em; font-size: 1.2em; transform: translateX(-50%); }
-  #home .makers-now .task { font: 600 1.9em/1.1 hand, cursive; color: #ffc46b; }
+  #home .makers-now { position: absolute; left: calc((160 - var(--left)) * var(--px)); top: 2.6em; width: max-content; padding: 0.5em 1.3em 0.7em !important; flex-direction: column-reverse; align-items: center; gap: 0.1em; font-size: 1.2em; transform: translateX(-50%); }
+  #home .makers-now .task { font: 600 1.9em/1.1 hand, cursive; color: #ffc46b; max-width: 10.4em; text-align: center; text-wrap: balance; }
   #home .makers-now .toggle { min-height: 32px; }
 
   #home .spread-order { display: grid; grid-template-columns: 27.5fr 38fr 34.5fr; grid-template-rows: minmax(0, 1fr) auto; }

@@ -43,7 +43,7 @@ const FIT = {
   meridian: { wide: [[72, 20.4], [70, 20.4], [60, 18.9], [47, 17.6], [30, 16], [16, 14.8], [9, 14.4]], deep: [[72, 0.98], [66, 0.95], [47, 0.84], [30, 0.72], [9, 0.62]], inner: [[72, 0], [66, 0.15], [47, 0.8], [30, 1.5], [9, 2.2]],
     crease: [[72, 0.8], [60, 0.95], [9, 0.95]], crumple: [[72, 0], [60, 0.06], [40, 0.1], [9, 0]] },
   tide: { wide: [[72, 20.4], [70, 20.5], [60, 22.8], [47, 25.6], [30, 28.4], [14, 30.4], [3, 31.2]], deep: [[72, 0.98], [60, 1], [47, 1.03], [30, 1.07], [3, 1.1]], inner: [[72, 0], [60, 0.1], [30, 0.5], [3, 1.1]],
-    folds: [{ n: 6, ph: 0.5, uneven: 1.2, d: [[72, 0], [64, 0.25], [47, 0.8], [20, 1.5], [3, 1.9]] }] },
+    folds: [{ n: 6, ph: 0.5, uneven: 0.7, d: [[72, 0], [64, 0.15], [47, 0.5], [20, 0.95], [3, 1.3]] }] },
   // (orb: the built leg is cropped; its hem is lifted to mid-calf, the band from 23.6 to 28)
   orb: { length: [72, 0.88], wide: [[72, 20.4], [70, 20.5], [62, 22.2], [52, 24.4], [42, 24.6], [34, 22.4], [29.5, 17.6], [28, 16.2], [23.6, 15.6]], deep: [[72, 0.98], [62, 1.06], [50, 1.18], [42, 1.2], [34, 1.1], [29, 0.86], [23.6, 0.74]],
     inner: [[72, 0], [62, 0], [42, 0.1], [34, 0.3], [29.5, 1.3], [23.6, 1.8]], folds: [{ n: 9, ph: 0.3, uneven: 1.4, d: [[54, 0], [44, 0.5], [34, 1.2], [29.5, 0.6], [28, 0]] }], crumple: [[72, 0], [60, 0.15], [40, 0.25], [30, 0.1], [23.6, 0]] },
@@ -350,7 +350,7 @@ function dim(k, f, much = 1) {
   const { P, N } = k.surface, A = k.mod.mesh.aoShade; if (!A) return;
   for (let i = 0; i < A.length; i++) {
     const x = abs(P[3 * i]), y = P[3 * i + 1], z = P[3 * i + 2] + 0.8, s = P[3 * i] < 0 ? -1 : 1, dx = x - f.mid(y), r = hypot(dx, z) || 1, a = Math.atan2(dx, z), low = ease((81 - y) / 6), in0 = lerp(ease(x / 5), 1, low), out = lerp(0.12, 1, ease((dx / r + 1) / 1.1)) * in0; let v = 0, l = 0;
-    if (f.folds.length) { for (const o of f.folds) l += o.d(y); if (l > 0.05) v += (out * max(0, 0.8 * l - f.fold(a, y, s))) / (0.6 + 0.5 * l); }
+    if (f.folds.length) { for (const o of f.folds) l += o.d(y); if (l > 0.05) v += (out * max(0, 0.8 * l - f.fold(a, y, s))) / (0.6 + 1.4 * l); } // (darkest only at the bottom of a fold: levelled off sooner, the shade lay on pale cloth as grey stripes)
     // (between the legs, and in the hollow of the fork)
     v += 0.55 * ease((-dx / r - 0.35) / 0.6) * ease((83 - y) / 5) + 0.34 * bell(x, 3.6) * bell(y - 80, y > 80 ? 4 : 8);
     A[i] *= 1 - 0.5 * much * clamp(v) ** 0.9 * (N[3 * i + 1] > 0.85 ? 0 : 1);

@@ -6,7 +6,7 @@ import { zipSketch } from "./zip-sketch.js";
 import { drawSamples, linkFittingColours } from "./colour-picker.js";
 import { asFace, wornCloth } from "./swatches.js";
 import { fabricWhy } from "./stylist.js";
-import { HOURLY, madeToOrder } from "./prices.js";
+import { HOURLY, INSIDE, madeToOrder } from "./prices.js";
 import { baseOf } from "./assembly.js";
 import { App, StudioPage } from "./app.js";
 
@@ -266,6 +266,10 @@ function showSales() {
 }
 // what a design comes to made to order, in the cloth it is shown in
 const madeOf = (item,f) => madeToOrder(item,f,fabrics.find(x=>x.key===item.fabric));
+// how much of the cloth outside, in words, and whether that is more than the shop lists
+const blackToo = f => f.key===INSIDE;
+const metresSaid = (f,m) => blackToo(f) ? Math.round((m.metres+m.inside)*10)/10+" m, both sides" : m.metres+" m, and "+m.inside+" m of black wool crepe inside";
+const short = (f,m) => { const need=m && Math.round((m.metres+(blackToo(f) ? m.inside : 0))*10)/10; return f.stock>0 && need>f.stock ? ", and this needs "+need+" m" : ""; };
 function refresh() {
   const maker = $("mk-filter").value;
   const items = catalogue()
@@ -308,7 +312,7 @@ function refresh() {
     card.append(head,name,node("span","mk-attr",item.group+" · "+(cloth ? (choice===item.fabric?"":"Styled: ")+cloth.name : kindNames[partOf(item)])));
     // why the stylist shows it so, and what the shop has not got
     if (cloth && choice!==item.fabric) card.append(node("span","mk-why",[pick.why ? pick.why[0].toUpperCase()+pick.why.slice(1)+"." : "", pick.note || ""].filter(Boolean).join(" ")));
-    card.append(detail,node("span","mk-tags",item.set ? "From "+item.set.name : item.parts.length>1 ? joinText(item) : (hits.length ? hits.slice(0,4) : tags).join("  /  ")));
+    card.append(detail,node("span","mk-tags",item.set ? (item.set.name===item.name ? "" : "From "+item.set.name) : item.parts.length>1 ? joinText(item) : (hits.length ? hits.slice(0,4) : tags).join("  /  ")));
     card.addEventListener("click",()=>openPiece(item));
     return card;
   });
@@ -353,10 +357,10 @@ function swatch() {
     picked=true;
     swatch();
   });
-  $("mk-stock").textContent=f ? "£"+f.price+"/m · "+f.width+" cm wide · "+(f.stock>0?f.stock+" m listed":"On request")+"." : "Use the maker’s original colours.";
   const made=madeOf(selected,f);
+  $("mk-stock").textContent=f ? "£"+f.price+"/m · "+f.width+" cm wide · "+(f.stock>0?f.stock+" m listed"+short(f,made):"On request")+"." : "Use the maker’s original colours.";
   $("mk-made").hidden=!made;
-  if (made) $("mk-made").replaceChildren(node("b",null,"About £"+made.total+" made to order"),node("span",null,"£"+selected.price+" pattern, £"+Math.round(made.cloth)+" cloth ("+made.metres+" m, both sides), £"+made.making+" making ("+made.hours+" h)"));
+  if (made) $("mk-made").replaceChildren(node("b",null,"About £"+made.total+" made to order"),node("span",null,"£"+selected.price+" pattern, £"+Math.round(made.cloth)+" cloth ("+metresSaid(f,made)+"), £"+made.making+" making ("+made.hours+" h)"));
   explain();
   $("mk-request").hidden=true;
 }
@@ -371,7 +375,7 @@ function requestSummary() {
   box.replaceChildren(node("h3",null,"Request summary · made to order"));
   box.append(node("p",null,selected.name+" by "+selected.maker+(selected.set ? ", from "+selected.set.name : "")+". "+(own ? "The original version"+(made ? " in "+made.name.toLowerCase() : "")+"." : "Your version in "+f.name.toLowerCase()+(made ? "; the maker made it in "+made.name.toLowerCase() : "")+".")));
   const cost=madeOf(selected,f);
-  if (f) box.append(node("p",null,"Cloth: "+f.name+", £"+f.price+"/m, "+f.width+" cm wide, "+(f.stock>0 ? f.stock+" m listed at The Remnant Room" : "on request at The Remnant Room, none listed")+". "+(cost ? "About "+cost.metres+" m for both sides, "+money(cost.cloth*100)+"." : "The fitted pattern says how many metres.")));
+  if (f) box.append(node("p",null,"Cloth: "+f.name+", £"+f.price+"/m, "+f.width+" cm wide, "+(f.stock>0 ? f.stock+" m listed at The Remnant Room"+short(f,cost) : "on request at The Remnant Room, none listed")+". "+(cost ? "It takes about "+metresSaid(f,cost)+": "+money(cost.cloth*100)+"." : "The fitted pattern says how many metres.")));
   if (styled && f && styled.key===f.key && styled.note) box.append(node("p",null,styled.note));
   if (f && !own) box.append(node("p",null,fabricWhy(selected,f.key)));
   box.append(node("p",null,"Pattern licence: £"+pattern.price+", of which "+selected.maker+" receives "+money(Math.round(pattern.price*100*royalty))+". The maker’s listing and pattern stay as they are; this version is cut from the same pattern, to your fit."));
@@ -442,8 +446,9 @@ async function openPiece(item,choice,manual=false) {
   $("mk-wear").disabled=true;
   const check=compatibility(stage,item);
   if (item.set && check.ok) {
-    const base=stage.modules.find(m=>m.kind===partOf(set));
-    $("mk-join").textContent=stage.nameOf(base)+" + "+item.name;
+    // (nothing on the figure to zip onto yet: the visitor's own mini or shorts go on with it)
+    const base=stage.modules.find(m=>m.kind===partOf(set)) || stage.baseFor?.(item.parts[0].kind);
+    if (base) $("mk-join").textContent=stage.nameOf(base)+" + "+item.name;
   }
   $("mk-wear").disabled=!check.ok;
   if (!check.ok) $(item.set ? "mk-join" : "mk-msg").textContent=check.reason;

@@ -1,7 +1,12 @@
 // What a design costs: the pattern licence, and the garment made to order. The licence is the maker's fee
 // for the pattern. Made to order adds the cloth, for both sides (every piece is cut twice, because the
-// clothes turn inside out), and a maker's hours. Demo prices: nothing is bought and no payment is taken.
+// clothes turn inside out: the cloth it is shown in outside, the studio's black wool crepe inside, as "Try on"
+// wears it), and a maker's hours. Demo prices: nothing is bought and no payment is taken.
 import { METRES } from "./cloth-needs.js";
+import { cloth as swatch } from "./swatches.js";
+
+/** The cloth on the inside of a marketplace design. */
+export const INSIDE = "wool-crepe/ink";
 
 /** A maker's rate, in pounds an hour. */
 export const HOURLY = 15;
@@ -21,17 +26,19 @@ const hoursOf = (kinds) => kinds.reduce((t, k) => t + (HOURS[k] || 0), 0);
  * :param item: a listing (collective-data.js), or one piece of it (item.set is the whole design)
  * :param f: the cloth (swatches.js), or undefined for a colour the shop does not sell
  * :param own: the maker's own cloth, which METRES was measured on
- * :return: {licence, metres, cloth, hours, making, total} in pounds, or null when the cloth it needs is not known
+ * :return: {licence, metres, inside, cloth, hours, making, total}: metres of f outside and of black wool crepe
+ *   inside, the rest in pounds, or null when the cloth it needs is not known
  */
 export function madeToOrder(item, f, own = f) {
   const known = METRES[item.id];
   if (!known || !f) return null;
   // a narrower cloth takes more of it
-  const metres = Math.ceil(known * 2 * ((own && own.width) || f.width) / f.width * 10 - 1e-6) / 10;
+  const [outside, inside] = known, lining = swatch(INSIDE);
+  const metres = Math.ceil(outside * ((own && own.width) || f.width) / f.width * 10 - 1e-6) / 10;
   const hours = hoursOf(item.parts.map((p) => p.kind));
-  const cloth = pounds(metres * f.price);
+  const cloth = pounds(metres * f.price + inside * lining.price);
   const making = hours * HOURLY;
-  return { licence: item.price, metres, cloth, hours, making, total: about(item.price + cloth + making) };
+  return { licence: item.price, metres, inside, cloth, hours, making, total: about(item.price + cloth + making) };
 }
 
 /**

@@ -82,7 +82,7 @@ const salon = plate("salon", 3, [
 const transit = plate("transit", 3, [
   ["apex", "Apex racing top", "Gridline", 29, "Sport",
     top("stand",{fit:"bodycon",neck:{heightCm:5},drape:"crisp"}), "nylon-ripstop/signal",
-    "A stand collar, open armholes and a zip to the waist. The sample borrows its lines from a racing suit.",
+    "A stand collar, cap sleeves and a zip to the waist. The sample borrows its lines from a racing suit.",
     "racing red sporty motorsport moto track bike y2k streetwear statement stripes zip fitted",
     "black and white racing stripes"],
   ["glacier", "Glacier sleeves", "Kit Lo", 23, "Streetwear",
@@ -257,7 +257,7 @@ const daylight = plate("daylight", 4, [
     "flower embroidery and waist pleats"],
   ["icebreak", "Icebreak top", "Ari Lim", 32, "Sculptural",
     top("boat",{neck:{widthCm:10},asym:{side:"right",neckDropCm:7},drape:"crisp",body:{closure:"back-zip"}}), "wool-crepe/pearl",
-    "I sloped a boat neck down on one side and left both arms bare. Add a pair of black lantern sleeves for contrast.",
+    "I sloped a boat neck down on one side and kept the sleeves to small caps. Add a pair of black lantern sleeves for contrast.",
     "asymmetric origami architectural white angular folded pearl structural modern neutral minimalist bridal",
     "folded collar overlay"],
   ["citron", "Citron sleeves", "Lola Petit", 23, "Resort",

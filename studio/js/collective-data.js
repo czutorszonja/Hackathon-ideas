@@ -16,7 +16,7 @@ export const entries = [
   ["vesper", "Vesper sleeves", "Nocturne Lane", 23, sleeve("bishop"), "ponte-roma/plum",
     "Full bishop sleeves gather at the wrist. Try them on a sharp, high-neck top.", "baroque gothic purple bishop gathered romantic historical cosplay dramatic victorian 1800s"],
   ["axis", "Axis high neck", "Plain Meridian", 29, bodice("stand"), "nylon-ripstop/graphite",
-    "Wear the stand collar with bare arms or add a dramatic sleeve.", "modern graphite metallic look high neck minimal technical futuristic structured"],
+    "Wear the stand collar with its cap sleeves or add a dramatic sleeve.", "modern graphite metallic look high neck minimal technical futuristic structured"],
   ["opera", "Opera maxi", "Mira Varga", 35, skirt("maxi","a-line",{
     drape:"fluid",shape:{folds:"smooth",extraCm:6},asym:{side:"right",hemCm:7},slits:[{at:"left-front",heightCm:50}]
   }), "cotton-velvet/garnet",
@@ -40,7 +40,8 @@ const originalStyles = {
   halo:"Streetwear", "ink-line":"Tailoring", rose:"Romantic", leaf:"Tailoring"
 };
 const originals = entries.map(([id, name, maker, price, parts, fabric, description, tags], image) =>
-  ({ id, name, maker, group: designer[maker], price, parts, fabric, description, tags, image, style:originalStyles[id] }));
+  ({ id, name, maker, group: designer[maker], price, parts, fabric, description, tags, image, style:originalStyles[id],
+    ...(id==="vesper" ? {finishing:"a tone-on-tone floral print"} : null) }));
 
 // The atelier: one pair of tailored shorts, complete on its own, and three legs that zip on inside its hem.
 // Each piece is a garment of its own (its own cloth, colour, shape and details); all four meet at the one ring
@@ -113,7 +114,7 @@ export const LEVELLED = Object.freeze({
     tags: "bridal silk ivory wedding full sweep ceremony romantic bride", finishing: "extra fullness in the back" },
   icebreak: { was: "a boat neck sloped down on one side and a collar folded over one shoulder", now: "a level boat neck and a collar folded over both shoulders",
     parts: (parts) => recut(parts, "bodice", (c) => { delete c.asym; return c; }),
-    description: "A wide, level boat neck with both arms bare. Add a pair of black lantern sleeves for contrast.",
+    description: "A wide, level boat neck with small cap sleeves. Add a pair of black lantern sleeves for contrast.",
     tags: "origami architectural white angular folded pearl structural modern neutral minimalist bridal",
     finishing: "folded collar overlay over both shoulders" },
   fold: { was: "a crossover overlay tied at one side", now: "two folded panels meeting in a tie at centre front",
