@@ -4,7 +4,7 @@ Prioritised and kept current so the work survives context compaction. Newest dec
 each section. The brief: strengthen the garment construction engine, the modular pattern-cutting
 system, the fashion design of the capsule, visual realism and the agent's fashion intelligence,
 preserving the stylist, the symmetry defaults, customer colour choices and the shared renderer.
-Nothing merges into main; nothing deploys.
+The founder allowed the preview and the live site on 24 December.
 
 ## Status board
 
@@ -15,7 +15,7 @@ Nothing merges into main; nothing deploys.
 | 3 | Fashion design of the capsule | six new in-house designs beside the six atelier ones: "the in-house twelve", all on the two standard bases (D8) |
 | 4 | Visual realism | shop cloth materials on every piece (milestone 1); cloth-specific hang (milestone 1); the capsule crepe on another maker's design is drawn as the crepe (D5). Layer shade between pieces, the lip's shade and turned edges on every finished look (D7, D8). Not done: a real thickness on every cut edge |
 | 5 | Agent fashion intelligence | milestone 3 (D5): no-key transformation intents (keep the base, change the extension), cloth facts and join claims on every row and in pageFacts, the `transform` topic, the front agent's rule; the review's ten no-key findings fixed (D5) |
-| 6 | Visual evaluation and the final selection | before/after sheets per milestone; every stored picture of the site retaken on 24 December (D9) |
+| 6 | Visual evaluation and the final selection | before/after sheets per milestone; every stored picture of the site retaken on 24 December (D9), and again on the human figure the same day (D13) |
 
 ## Working rules for this round
 
@@ -34,6 +34,14 @@ Nothing merges into main; nothing deploys.
   for 4 capsule looks + 63 designs, sections A and B of the comparison).
 
 ## Decisions
+
+### D13. Every picture of a figure is the human figure
+
+- The site draws a figure in two ways only: live on the stage, and in stored pictures. All stored ones were retaken
+  after the last change to the body: the film and its paper dolls, How it works, the grid of 47, the flat pieces, the
+  six looks and the 69 marketplace designs. Saved looks hold no picture; they are drawn again on the current figure.
+- The retake found one fault, fixed at the root: the edge turned in at a top's hem shaded the outside in pale patches
+  (`luxeFinish` now averages only what faces the same way).
 
 ### D12. Two prices on everything: the pattern licence, and the garment made to order
 
