@@ -189,6 +189,10 @@
 #home .tools { left: auto; right: 3.2em; gap: 1.42em; }
 #home .tools button { font-size: 1.1em; min-height: 2.6em; text-decoration: underline; text-underline-offset: 0.21em; }
 #home .tools button:disabled { opacity: 0.48; cursor: default; }
+#home .paper-reason {
+  position: absolute; left: 50%; bottom: 3.4em; z-index: 4; width: 21em; margin: 0; padding: 0.7em 1em; transform: translateX(-50%) rotate(-1deg);
+  background: #fffaf0; color: #271c15; box-shadow: 0.09em 0.2em 0.35em #4b321849; font: 500 1.25em/1.35 var(--font); text-align: center; pointer-events: none;
+}
 
 /* The piece in transit follows the pointer */
 #home .fly { position: fixed; z-index: 30; margin: 0; transform-origin: 50% 50%; transform: translate(-50%, -50%); pointer-events: none; user-select: none; }

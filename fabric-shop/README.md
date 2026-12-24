@@ -46,7 +46,7 @@ under **Advanced settings (optional)** and close the tab: the tab keeps using
 the key until it is closed.
 
 The assistant sends your messages, and the page data it reads, to the LLM
-provider you choose. The bag and orders stay in page memory; no payment is taken
+provider you choose. The bag is kept in this browser (`localStorage`); orders stay in page memory. No payment is taken
 and nothing is posted. Adding to or changing the bag runs without asking
 (you can undo it on the page); placing the demo order opens a confirmation
 dialog with the lines, postage, total, name, email and collection or post.

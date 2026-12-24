@@ -57,7 +57,9 @@ the assistant ("make the bell sleeves in rust viscose").
 
 The studio's assistant asks the supplier for deadstock cloth for both faces, only after the
 visitor allows it on a consent card; adding to the shop's basket happens in the shop's own
-window. Everything runs in the browser: no server code. Visitors bring their own AI key
+window. The agents run in the browser. Visitors bring their own AI key, which goes straight to the
+provider they choose and never to SZUGAR. The only server code is a small script that answers
+the chat when there is no key: it takes no keys and keeps nothing
 (default router: hosted Otari, model `alibaba/qwen3.8-flash`). The shop is a fictional demo:
 no payment, nothing made or posted.
 
@@ -127,7 +129,7 @@ Every garment on the sites is drawn live in the visitor's browser from its draft
 "tailor-hang" method: `studio/js/tailor-hang.js` and the capsule draw path in
 `studio/js/garment-mesh.js`), on a warm clay figure, in matte crepe with a fine normal and soft
 ambient occlusion (`studio/js/preview3d.js`). No site loads a Blender drape or a baked model,
-and there is no server. The Blender scripts used to compare methods are kept as an offline tool
+and the figure is drawn in the visitor's browser. The Blender scripts used to compare methods are kept as an offline tool
 only, in `scripts/drape-library/` (see its `README.md`); nothing under `studio/` or
 `fabric-shop/` loads anything from it.
 
@@ -177,7 +179,7 @@ chosen look gets a Lookbook: front, back, side, the detail that explains it, and
   ```
 
 The tools, the budget and the privacy rules are in `studio/README.md` ("Designing"). The look of
-both sites (warm ivory, near-black ink, one accent per site, one family, DM Sans), the
+both sites (warm ivory, near-black ink, one accent per site; DM Sans, with DM Serif Display and Caveat on the home page), the
 capsule palette, cloth and clay figure, the zip-tape and pieces-apart rules, photography, the
 shared labels, the components and the logo rules are in `docs/brand.md`. What changed when the
 capsule replaced the earlier hero look, and which tests went with it, is in
@@ -203,9 +205,9 @@ changes, of open sources. The authors of these sources do not endorse SZUGAR.
 
 Lumina Studio's fashion-production guide has no licence, so it was read for ideas only; the
 Lookbook guide is SZUGAR's own text. Full credits, commits, changes and licence texts:
-`studio/skills/ATTRIBUTION.md` and `studio/skills/LICENSES/`. The one font, DM Sans
-(`@fontsource/dm-sans`), is under the SIL Open Font License, beside its files in each site's
-`fonts/` folder; Three.js is MIT. The Fashionpedia annotation licence is still to be confirmed
+`studio/skills/ATTRIBUTION.md` and `studio/skills/LICENSES/`. The fonts, DM Sans, DM Serif Display
+and Caveat (`@fontsource` packages), are under the SIL Open Font License; each licence file is
+beside the fonts in the site's `fonts/` folder; Three.js is MIT. The Fashionpedia annotation licence is still to be confirmed
 against the project's own page
 (see `studio/skills/ATTRIBUTION.md`).
 

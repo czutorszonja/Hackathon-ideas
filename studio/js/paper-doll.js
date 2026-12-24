@@ -63,7 +63,8 @@ export function bindPaperDoll(desk, freeze) {
     undo = $(".undo"),
     reset = $(".reset");
   const manual = $("#manual"),
-    speech = $("#paper-status");
+    speech = $("#paper-status"),
+    reason = $(".paper-reason"); // why a cut-out does not go on, on the paper for all to see
 
   let index = 0,
     model = looks[0].slice(),
@@ -75,8 +76,10 @@ export function bindPaperDoll(desk, freeze) {
     const key = model.join("-");
     return alias[key] || key;
   }
-  function say(s) {
+  function say(s, shown = false) {
     speech.textContent = s;
+    reason.hidden = !shown;
+    reason.textContent = shown ? s : "";
   }
   function fitted(part) {
     const [top, bottom] = model;
@@ -104,7 +107,7 @@ export function bindPaperDoll(desk, freeze) {
     undo.disabled = changes.length === 0;
     reset.disabled = currentFile() === "tee-mini";
     for (const item of options) {
-      const active = fitted(item.dataset.part);
+      const active = dressing && fitted(item.dataset.part); // (in the film nothing is the visitor's to take off yet)
       item.setAttribute("aria-pressed", String(active));
       item.title = (active ? "Remove " : "Try ") + $(".name", item).textContent.toLowerCase();
     }
@@ -147,20 +150,25 @@ export function bindPaperDoll(desk, freeze) {
   /** Sleeves cannot go onto a waistcoat: it has no sleeve zips. True when the drop was refused. */
   function refused(part) {
     if (part !== "sleeve" || !fitted("waist")) return false;
-    say("The waistcoat has no sleeve zips. Tap the waistcoat to take it off, then try the sleeves.");
+    say("The waistcoat has no sleeve zips. Tap the waistcoat to take it off, then try the sleeves.", true);
     return true;
   }
-  function choose(part) {
-    let [top, bottom] = model,
+  /** The look with the very garment on the cut-out: camel waistcoat, black midi, black wide legs, sleeves like the top. */
+  function wearing(part) {
+    const [top, bottom] = model;
+    if (part === "waist") return ["camel", bottom];
+    if (part === "sleeve") return [{ tee: "long", ink: "black" }[top] || top, bottom];
+    return [top, part === "midi" ? "midi" : "wide"];
+  }
+  /** `on`: the cut-out goes on, always (a drag, or a film look nobody has dressed yet). A second tap takes it off. */
+  function choose(part, on) {
+    let next = wearing(part),
       note = "";
-    if (part === "waist") {
-      // the waistcoat is a top of its own: the sleeves on the other top come off with it
-      if (!fitted("waist") && fitted("sleeve")) note = " The sleeves came off with the top: a waistcoat has no sleeve zips.";
-      top = fitted("waist") ? "tee" : "camel";
-    } else if (part === "sleeve") top = { tee: "long", long: "tee", ink: "black", black: "ink" }[top];
-    else if (part === "midi") bottom = fitted("midi") ? "mini" : "midi";
-    else if (part === "legs") bottom = fitted("legs") ? "mini" : "wide";
-    update([top, bottom], note);
+    if (!on && fitted(part)) {
+      const [top, bottom] = model;
+      next = part === "waist" ? ["tee", bottom] : part === "sleeve" ? [{ long: "tee", black: "ink" }[top], bottom] : [top, "mini"];
+    } else if (part === "waist" && fitted("sleeve")) note = " The sleeves came off with the top: a waistcoat has no sleeve zips."; // (a top of its own)
+    update(next, note);
   }
   function turn() {
     const top = { tee: "ink", ink: "tee", black: "long", long: "black", camel: "wine", wine: "camel" }[model[0]];
@@ -192,7 +200,8 @@ export function bindPaperDoll(desk, freeze) {
     return fly;
   }
   function affect(button, fly) {
-    const part = button.dataset.part;
+    const part = button.dataset.part,
+      on = !!fly || !dressing;
     freeze();
     if (refused(part)) {
       clearFly();
@@ -200,7 +209,7 @@ export function bindPaperDoll(desk, freeze) {
         button.animate([{ translate: "0 0" }, { translate: "-0.3em 0" }, { translate: "0.3em 0" }, { translate: "0 0" }], { duration: 340, easing: "ease-in-out" });
       return;
     }
-    if (!reduce.matches && !fitted(part) && typeof button.animate === "function") {
+    if (!reduce.matches && (on ? wearing(part).join() !== model.join() : !fitted(part)) && typeof button.animate === "function") {
       if (!fly) {
         const r = $(".actual", button).getBoundingClientRect();
         fly = newFly(button, r.x + r.width / 2, r.y + r.height / 2);
@@ -227,7 +236,7 @@ export function bindPaperDoll(desk, freeze) {
         if (moving === fly) moving = null;
       };
     } else clearFly();
-    choose(part);
+    choose(part, on);
   }
   function dropEnd(e, abort) {
     if (!drag || (e && e.pointerId !== drag.id)) return;

@@ -128,6 +128,7 @@
             </div>
             <div class="tools" hidden><button class="reverse">Reverse top</button><button class="undo" aria-label="Undo the last change">Undo</button><button class="reset">Reset</button></div>
             <span class="visually-hidden" role="status" id="paper-status"></span>
+            <p class="paper-reason" aria-hidden="true" hidden></p>
             <figcaption class="control">
               <span class="loop-label visually-hidden" id="loop-label">Tee + mini</span>
               <button type="button" class="loop-toggle linklike" hidden aria-controls="hero-loop">Pause</button>
@@ -234,7 +235,7 @@
           <p class="order-note">The shop finds things to sew from your offcuts, like the neck scarf marked on the pearl cloth.</p>
         </div>
         <div class="order-foot">
-          <p>It all runs in your browser, on the AI model and key you choose. The sample requests need no key.</p>
+          <p>With your own AI key, the chat goes straight from your browser to your provider. With no key, a small script on this site answers, and keeps nothing.</p>
           <p class="order-links">
             <button type="button" class="btn primary agents-ask" data-ux-ask aria-controls="assistant">Ask the assistant</button>
             <a href="#chat">Full-page chat</a>
@@ -688,7 +689,7 @@
           <p class="form-msg" id="pattern-msg" role="status" aria-live="polite"></p>
           <details class="more engine-more" id="engine-more">
             <summary class="more__sum"><span class="more__line">Made to measure with the Pattern Making engine</span><span class="more__hint" aria-hidden="true"></span></summary>
-            <p class="hint">With your own measurements entered, the Pattern Making skill's drafting engine runs in this browser and drafts a single-layer pattern for each piece it can: cut it twice, once in each cloth. The SZUGAR zip joins, lacing and tabs are not included. It is a one-time download of about 5 MB, asked for first. Still make a toile.</p>
+            <p class="hint">With your own measurements entered, the Pattern Making skill's drafting engine runs in this browser and drafts a single-layer pattern for each piece it can: cut it twice, once in each cloth. The SZUGAR zip joins, lacing and tabs are not included. It is a one-time download of about 6 MB, asked for first. Still make a toile.</p>
             <div class="form-actions">
               <button type="button" class="btn ghost" id="engine-draft">Draft with the engine</button>
               <label class="inline">Files
@@ -853,7 +854,7 @@
       <details class="more assistant-more">
         <summary class="more__sum"><span class="more__line">What it can do and what it sends</span><span class="more__hint" aria-hidden="true"></span></summary>
         <p class="assistant-intro">Ask in plain words, like “reverse just the top”, “swap my skirt for trousers” or “what happens if I gain 6 cm?”. It can ask The Remnant Room for deadstock cloth for the pieces you make.</p>
-        <p class="assistant-note">Your messages and this page's data, your measurements included, go to the AI provider you choose in <a href="ai.html">AI setup</a>. Changes the assistant makes to your outfit happen at once, and you can change them back here. It asks The Remnant Room only after you allow it on a card; a bag there is confirmed in the shop's own window.</p>
+        <p class="assistant-note">Your messages and this page's data, your measurements included, go to the AI provider you choose in <a href="ai.html">AI setup</a>. With no AI key they go to a small script on this site instead, which keeps nothing. Changes the assistant makes to your outfit happen at once, and you can change them back here. It asks The Remnant Room only after you allow it on a card; a bag there is confirmed in the shop's own window.</p>
       </details>
       <p id="assistant-status" class="form-msg" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still use the page directly.</p>
       <aside class="look-mini" id="look-mini" aria-label="The look on the figure" hidden></aside>

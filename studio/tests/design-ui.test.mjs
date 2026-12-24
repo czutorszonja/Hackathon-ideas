@@ -160,7 +160,7 @@ test("the home (23 Dec 2026): the hero loop, the label and H1, Try the sample an
   assert.match(agents, /Contact The Remnant Room on your behalf\?/);
   assert.match(agents, /The assistant asks you first\./);
   assert.match(agents, /you confirm the bag there/);
-  assert.match(agents, /It all runs in your browser, on the AI model and key you choose\. The sample requests need no key\./);
+  assert.match(agents, /With your own AI key, the chat goes straight from your browser to your provider\. With no key, a small script on this site answers, and keeps nothing\./);
   assert.match(agents, /<a target="_blank" rel="noopener" data-shop-link>The Remnant Room<\/a> is a second website/);
   assert.match(agents, /<button type="button" class="btn primary agents-ask" data-ux-ask aria-controls="assistant">Ask the assistant<\/button>/);
   for (const link of ['<a href="#chat">Full-page chat</a>', '<a href="ai.html">Your AI setups</a>', '<a href="agent-manifest.json">Agent manifest</a>', '<a href="szugar_studio.network.json">Agent network (JSON)</a>']) assert.ok(agents.includes(link), link);

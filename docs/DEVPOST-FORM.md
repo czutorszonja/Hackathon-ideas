@@ -13,7 +13,7 @@ SZUGAR Studio
 ## Elevator pitch (200 characters at most)
 
 ```text
-An open agentic website for modular, reversible clothes. Its agents design and fit them on the page, then ask a second site for leftover cloth, only with your OK and always with your own AI key.
+An open agentic website for modular, reversible clothes. Its agents design and fit them on the page, then ask a second site for leftover cloth, only with your OK, with your own AI key or none.
 ```
 
 ## Try it out
@@ -43,7 +43,7 @@ Clothes are usually made for one size and one look, and the cloth left on the cu
 
 SZUGAR Studio is an open agentic website. The chat answers a visitor's first questions and opens the page they need: the marketplace to browse, or the studio to design. In the studio an empty 3D mannequin waits. Ask for something in plain words and the agents do it there:
 
-- **They change the clothes.** "Zip bell sleeves onto my crew top and make them rust viscose." The assistant has 11 actions on the page: it zips pieces on and off, changes cloth and colour, gives the mannequin your size and shape ("I'm a UK 14, pear shape, small bust"), designs a new garment from your words or photos, and drafts the sewing pattern.
+- **They change the clothes.** "Zip bell sleeves onto my crew top and make them rust viscose." The agents have 10 actions on the page: they zip pieces on and off, change cloth and colour, give the mannequin your size and shape ("I'm a UK 14, pear shape, small bust") and design a new garment from your words or photos. The cutting room agent drafts the sewing pattern.
 - **A second agent does the cutting.** The cutting room works out how many metres each side needs, what it costs and which offcuts are left.
 - **They ask another website, with your OK.** A card shows what it will ask The Remnant Room, a separate agentic site that sells deadstock cloth. If you allow it, that site's own agent answers what is in stock.
 - **They never buy behind your back.** Ask for the cloth to go in your bag, and the shop opens its own window, where you confirm each cut.
@@ -78,11 +78,11 @@ With your own key you can ask in your own words and design new garments.
 - Nothing is sent to the second site until you allow it.
 - Private data is blocked by rule from passing between the sites' agents.
 - When the Studio's agent adds cloth to your bag at the shop, you confirm each cut in the shop's own window.
-- Other agentic sites can ask the Studio for one thing: how much cloth an outfit needs.
+- The Studio also has one read-only action, how much cloth an outfit needs, open to The Remnant Room.
 
 ## Challenges we ran into
 
-- Making pieces that really join: every zip has to be the same length on both sides in every size, so we wrote a small fit standard that both the patterns and the 3D figure follow.
+- Making joins that match: every zip has to be the same length on both sides in every size, so we wrote a small fit standard that both the patterns and the 3D figure follow. The lengths are measured on the drafted patterns; no garment has been sewn yet.
 - Making the site useful with no key while still running the real agent networks, not a recording.
 - Keeping two websites separate while their agents work together, so that each keeps its own rules and its own basket.
 
@@ -90,7 +90,7 @@ With your own key you can ask in your own words and design new garments.
 
 - Agents on two websites work together, and the visitor stays in charge at every step.
 - What the agents say matches what happens on the page: the piece changes, the metres change, the bag fills.
-- The result is something you can make: a sewing pattern in your size and the exact cloth to buy.
+- You end with something to sew from: a pattern in your size and the cloth to buy. Sew a test version in cheap cloth first.
 
 ## What we learned
 

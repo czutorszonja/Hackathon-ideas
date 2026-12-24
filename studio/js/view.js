@@ -334,7 +334,7 @@ export class PageView {
     const ws = document.getElementById("create");
     if (ws) for (const type of ["pointerdown", "keydown"]) ws.addEventListener(type, () => { this.fresh = false; }, { capture: true, passive: true });
     this.page.onChange(() => { this.fresh = false; });
-    window.addEventListener("szugar:view", (e) => { if (e.detail && e.detail.view === "create" && !e.detail.panel) take(); });
+    window.addEventListener("szugar:view", (e) => { if (e.detail && e.detail.view === "create" && !e.detail.panel) take(); this.frameForFit(); });
     document.addEventListener("click", (e) => {
       const a = e.target && e.target.closest ? e.target.closest('a[data-nav="create"]') : null;
       if (a) take();
@@ -1194,6 +1194,12 @@ export class PageView {
     if (!growsOk && this.grows) this.setGrows(false);
   }
 
+  /** While Fit to me is open the whole figure is in view: the visitor sees every change of shape. */
+  frameForFit() {
+    const ctl = this.page.previewController;
+    if (ctl && ctl.showWhole) ctl.showWhole(document.documentElement.dataset.currentPanel === "fit");
+  }
+
   /** Load the 3D preview now (it says so in the stage while it loads). */
   startPreview() {
     const stage = $("#stage");
@@ -1219,6 +1225,7 @@ export class PageView {
       this.lastShot = undefined;
       this.renderPreview();
       this.renderTools();
+      this.frameForFit();
     }).catch((err) => {
       console.error(err);
       stage.replaceChildren(el("p", { class: "stage-msg", text: "The 3D preview could not start on this device. The patterns and fabric still work." }));

@@ -192,7 +192,8 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
       const t = document.getElementById(route.target);
       if (t) requestAnimationFrame(() => t.scrollIntoView({ block: "start" }));
     }
-    if (!state.first && handChanged && !viewChanged) window.scrollTo({ top: 0, behavior: "instant" });
+    // (the panel's link may be far down the column: the page goes back to its top, so the figure is whole beside the panel)
+    if ((!state.first && handChanged && !viewChanged) || (panel && panelChanged)) window.scrollTo({ top: 0, behavior: "instant" });
     state.toBrief = false;
     state.first = false;
     if (!replace) state.depth += viewChanged || panelChanged ? 1 : 0;

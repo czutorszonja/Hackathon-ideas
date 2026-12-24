@@ -374,6 +374,7 @@ export const ARM_ANGLE_DEG = 30;
 
 const BODY_ASPECT = 0.72; // nominal depth / width at waist and hip (garment fallbacks read it)
 const WAIST_ASPECT = 0.8; // (round 3: a rounder, narrower-fronted waist, so the waist reads from the front) // a real waist is rounder than the hip ...
+const BACK = [[0.785, 0.125], [0.801, 0.285], [0.811, 0.435], [0.82, 0.605], [0.828, 0.8]]; // [height, how far in the back has come there on its way from the armpit line to the neck]
 const CHEST = [[0.785, 0.96], [0.801, 0.83], [0.811, 0.73], [0.82, 0.62], [0.828, 0.54]]; // [height, how far forward the front stands there as a part of the armpit line]
 const BLADE_OUT = 1.08;    // the shoulder blades: this much further back than the ribs at the armpit are deep
 const BLADE_FADE = 0.07;   // ... easing out into the shoulders over this much of the height
@@ -548,6 +549,15 @@ function buildStations(params) {
         const d = Math.max(0, backOf(k) - zB * (0.985 - 0.1 * (1 - w))) * w;
         const front = k.b * (1 + k.f) - d;
         k.b += d / (1 + k.g); k.f = front / k.b - 1;
+      }
+      // a fuller back runs in to the neck as the sample's does, in one curve (only the armpit line followed the size:
+      // the back ran straight out to it and turned there in a corner, and the cloth over it showed a band)
+      const kN = torso.find((k) => k.t > 0.833 * H && k.t < 0.835 * H); const nB = kN ? backOf(kN) : 0;
+      if (kN) for (const [t, part] of BACK) for (const k of torso) if (Math.abs(k.t - t * H) < 1e-6) {
+        const d = Math.max(0, backOf(k) - (zB + (nB - zB) * part)); const front = frontOf(k);
+        if (d > 0) { const back = backOf(k) - d; k.b = (front - back) / 2; k.cz = (front + back) / 2; k.f = 0; k.g = 0; }
+        // (nor does the trunk draw in under the shoulders before it widens to the armpits)
+        if (t < 0.79) k.a = Math.max(k.a, 0.99 * kA.a);
       }
       // a fuller figure is fuller above the bust as well: from the armpits up the front runs in to the neck
       // as it does on the sample figure (it followed the height only: the bust stood under a ledge)
@@ -1646,7 +1656,8 @@ function smoothLoftNormals(geo, range, R, passes = 8) {
 function blendShoulderNormals(geo, ranges, st, reach = 2.2) {
   const P = geo.attributes.position.array; const N = geo.attributes.normal.array;
   const torso = ranges.find((r) => r.name === 'torso'); if (!torso) return;
-  const y0 = st.armpitY;
+  // (eased in over the armpit: cut off at one height, the blend ended in a short dark line beside each arm)
+  const y0 = st.armpitY - 1 * st.s; const ease = (y) => smooth01((y - y0) / (4 * st.s));
   const cell = reach;
   const key = (x, y, z) => ((x + 512) * 1024 + (y + 512)) * 1024 + (z + 512);
   const grid = new Map();
@@ -1667,14 +1678,14 @@ function blendShoulderNormals(geo, ranges, st, reach = 2.2) {
         const arr = grid.get(key(cx + a, cy + b, cz + c)); if (!arr) continue;
         for (const j of arr) { const d = (P[3 * j] - x) ** 2 + (P[3 * j + 1] - y) ** 2 + (P[3 * j + 2] - z) ** 2; if (d < best) { best = d; bj = j; } }
       }
-      if (bj >= 0) pairs.push([i, bj, 1 - Math.sqrt(best) / reach]);
+      if (bj >= 0) pairs.push([i, bj, 1 - Math.sqrt(best) / reach, ease(y)]);
     }
   }
   const out = new Map();
-  for (const [i, j, w] of pairs) {
+  for (const [i, j, w, e] of pairs) {
     const mx = N[3 * i] + N[3 * j]; const my = N[3 * i + 1] + N[3 * j + 1]; const mz = N[3 * i + 2] + N[3 * j + 2];
     const l = Math.hypot(mx, my, mz); if (!(l > 0.2)) continue;
-    const k = 0.85 * w * w * (3 - 2 * w);
+    const k = 0.85 * w * w * (3 - 2 * w) * e; if (!(k > 1e-4)) continue;
     for (const v of [i, j]) {
       const o = out.get(v) || [0, 0, 0, 0];
       o[0] += mx / l * k; o[1] += my / l * k; o[2] += mz / l * k; o[3] += k;
@@ -1732,21 +1743,24 @@ function figureCavityAO(geo, ranges, st) {
   const sstep = (x, a, b) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
   const mul = (i, v) => { ao[i] *= v; };
   const below = st.armpitY + 1.5 * st.s;
-  // torso <-> arms (each side), below the armpit line only (the arm root meets the shoulder above it)
+  // torso <-> arms (each side), below the armpit line only (the arm root meets the shoulder above it),
+  // coming in over a few cm there: started at one height, the shade drew a dark line beside each arm
+  const under = (i, v) => mul(i, 1 - (1 - v) * (1 - sstep(P[3 * i + 1], st.armpitY - 4.5 * st.s, below)));
   const R = 6 * st.s;
   for (const [arm, sign] of [['armR', 1], ['armL', -1]]) {
     const A = part(arm); if (!A.length) continue;
     const dT = nearestDistances(P, part('torso'), A, R, (i) => P[3 * i + 1] < below && P[3 * i] * sign > 4 * st.s);
-    for (const [i, d] of dT) mul(i, 0.62 + 0.38 * sstep(d, 0.4 * st.s, R));
+    for (const [i, d] of dT) under(i, 0.62 + 0.38 * sstep(d, 0.4 * st.s, R));
     const dA = nearestDistances(P, A, part('torso').concat(part(sign > 0 ? 'legR' : 'legL')), R, (i) => P[3 * i + 1] < below);
-    for (const [i, d] of dA) mul(i, 0.66 + 0.34 * sstep(d, 0.4 * st.s, 5 * st.s));
+    for (const [i, d] of dA) under(i, 0.66 + 0.34 * sstep(d, 0.4 * st.s, 5 * st.s));
   }
   // the inner thighs (each leg against the other), fading out down the leg
   const inner = (i) => P[3 * i + 1] > st.kneeY - 10 * st.s && Math.abs(P[3 * i]) < 9 * st.s;
   const RL = 7 * st.s;
   const dL = nearestDistances(P, part('legR'), part('legL'), RL, inner);
   const dR = nearestDistances(P, part('legL'), part('legR'), RL, inner);
-  for (const m of [dL, dR]) for (const [i, d] of m) mul(i, 0.66 + 0.34 * sstep(d, 0.5 * st.s, RL));
+  // (what faces forward where the legs meet is open to the light: shaded like the inside it was a dark spot on the bare figure)
+  for (const m of [dL, dR]) for (const [i, d] of m) mul(i, 1 - 0.34 * (1 - sstep(d, 0.5 * st.s, RL)) * (1 - 0.85 * sstep(N[3 * i + 2], 0.15, 0.75)));
   // downward-facing surfaces under the bust and under the jaw
   for (const r of part('torso')) for (let i = r.start; i < r.start + r.count; i++) {
     const y = P[3 * i + 1]; const ny = N[3 * i + 1]; const nz = N[3 * i + 2];

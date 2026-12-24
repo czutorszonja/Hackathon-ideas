@@ -773,6 +773,7 @@ function fitOnlyController(opts = {}) {
     setBodyChange: (d) => { delta = clampDelta(d); return report(); },
     setPreview: () => ({ display: opts.display === 'workshop' ? 'workshop' : 'luxe', material: 'finished', light: 'studio', shot: 'front' }),
     setModuleFace: () => false,
+    showWhole: noop,
     highlight: () => null,
     showJoins: () => [],
     anchors: () => [],
@@ -1141,6 +1142,7 @@ export function createPreview(container, opts = {}) {
   const moduleFaceOut = new Map();
   // the camera stays where it is while the outfit is restyled (setOutfit keeps a piece)
   let holdCamera = false;
+  let whole = false; // (Fit to me) the whole figure in view, whatever is worn: every change of shape shows
   let bodyBase = bodyParams(opts.body || {});
   let bodyDelta = 0;
   let bodyProfile = null; // mannequin profile (or a scan + mannequin limbs)
@@ -1234,6 +1236,7 @@ export function createPreview(container, opts = {}) {
       // go a little past the edges so the outfit fills the height instead
       if (hasTop) halfW = camera.aspect < 0.62 ? 41 : camera.aspect < 0.85 ? 50 : 58;
     }
+    if (whole) { top = fit.heightCm + 3 + figure.position.y; bottom = -3 - 0.09 * (top + 3); halfW = 30; }
     if (hold && shownTop >= top - 2 && shownBottom <= bottom + 2) return;
     shownTop = top;
     shownBottom = bottom;
@@ -3665,6 +3668,8 @@ export function createPreview(container, opts = {}) {
     /** Camera presets: 'front' | 'back' | 'side' | 'adjusters' (close on the side lacing and waist tabs). */
     setView,
     get view() { return view; },
+    /** The whole figure in view (Fit to me), or the framing of what is worn again. */
+    showWhole: (on) => { if (whole === !!on) return; whole = !!on; frameCamera(true); },
     snapshot,
     setOutline,
     get outline() { return outline; },

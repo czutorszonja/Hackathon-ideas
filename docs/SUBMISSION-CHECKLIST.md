@@ -16,7 +16,7 @@ Live sites:
 | Runtime that runs the network in the browser | Done: nsDeploy runtime |
 | Interface to talk to the agents | Done: the Ask panel |
 | LLM and key settings (optional) | Done: Otari by default; the visitor brings their own key |
-| Agents work with the website | Done: 11 site actions (design, change the outfit, set the cloth, estimate fabric, ...) |
+| Agents work with the website | Done: 10 actions on the page, plus one read-only action for The Remnant Room (design, change the outfit, set the cloth, estimate fabric, ...) |
 | Agents work with another agentic site | Done: Studio asks The Remnant Room, after the visitor agrees |
 | Can be called by other agentic sites | Done: the action bridge shares the fabric estimate |
 | Text description | Done (22 Dec): [DEVPOST-FORM.md](DEVPOST-FORM.md), except two lines in the founder's own words |
@@ -63,7 +63,7 @@ The founder shared the FAQ from the 17 Dec office hour. Where it and the Devpost
 - The submitted URL must serve agent-manifest.json. Submit https://szugar-studio.pages.dev/ (it does).
 - Keep both sites live from 11 Jan to at least 18 Jan. Cloudflare Pages; don't change the project names.
 - Partner sites: only the submitted URL is checked. List The Remnant Room in the manifest (allowed_peers: done) and say in the form what it does. Ask before contacting it (the consent card: done).
-- Keys: accept any OpenAI-compatible endpoint (Otari, OpenAI, Anthropic and others). Your AI setups (ai.html) offers the runtime's providers plus "Another OpenAI-compatible API". A visitor's key goes straight from the browser to the provider; SZUGAR has no server. Say this in the form: breaking it disqualifies.
+- Keys: accept any OpenAI-compatible endpoint (Otari, OpenAI, Anthropic and others). Your AI setups (ai.html) offers the runtime's providers plus "Another OpenAI-compatible API". A visitor's key goes straight from the browser to the provider and never to SZUGAR. The only server code is the small script for the no-key chat, which refuses keys and keeps nothing. Say this in the form: a key reaching SZUGAR disqualifies.
 - No-key mode is allowed, but it "must still run the agent network instructions", with the fallback behind the manifest's base URL. Done (20 Dec): with no key, the runtime runs the real network against a scripted model at `/fallback/v1` (the manifest's `base_url`, `publisher_funded: true`). Each agent's instructions and tools go to it, it answers one step at a time, and the tools, the cutting room and The Remnant Room (after the visitor allows it) run for real; the workshop shows each step. It refuses any request carrying a key, and keys go only to `byok_router` or the visitor's own provider.
 - Runtime: both sites carry the kit's runtime of 21 Dec (agentic-web `a54a1e4`), unedited, and each agent lists the site actions it may call. Otari accounts in the EU region can sign in too.
 - Judging: technological implementation, design, potential impact (community contribution counts here: the charity offcuts, the open skills pack, the callable bridge), quality of the idea. Useful, unique ideas score; generic shop demos less.
