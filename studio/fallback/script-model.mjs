@@ -159,6 +159,24 @@ export function stepToward(target, assembly) {
   return { stuck: now.reason || `${now.name} can't go on this outfit.` };
 }
 
+/** What each measurement may be, in cm (garments/common.js BODY_LIMITS; tests/no-key-talks.test.mjs compares them). */
+export const LIMITS = { bust: [60, 180], waist: [45, 165], hip: [65, 180], height: [130, 210], upperArm: [18, 60], thigh: [35, 110], armLength: [40, 80], backLength: [32, 55] };
+const PARTS = { bust: "bust", waist: "waist", hip: "hips", height: "height", upperArm: "upper arm", thigh: "thigh", armLength: "arm length", backLength: "back length" };
+/** "The bust can be 60 to 180 cm, not 200." for each figure out of its range, or "". */
+const outside = (values = {}) => {
+  const bad = Object.entries(values).filter(([k, v]) => LIMITS[k] && (v < LIMITS[k][0] || v > LIMITS[k][1]));
+  return bad.length ? `${bad.map(([k, v]) => `The ${PARTS[k]} can be ${LIMITS[k][0]} to ${LIMITS[k][1]} cm, not ${v}.`).join(" ")} Check the number and tell me again.` : "";
+};
+
+/** "UK 14, pear shape, small bust": is or has, as it is said. "is now UK 14, pear shape", "now has a pear shape and a small bust". */
+const figureNow = (words) => {
+  const parts = String(words).split(", ");
+  if (/^(?:UK|US|EU|[X\d]*[SML]\b|extra|small \(|medium \(|large \()/.test(words)) return `is now ${words}`;
+  const height = parts.filter((x) => /^(?:very |slightly )?(?:petite|tall)$/.test(x));
+  const has = parts.filter((x) => !height.includes(x)).map((x) => (/(?:hips|shoulders|arms|legs|thighs)$/.test(x) ? x : `${/^(?:hour|apple|inv)/.test(x) ? "an" : "a"} ${x}`));
+  return [height.length ? `is now ${height.join(", ")}` : "", has.length ? `${height.length ? "" : "now "}has ${list(has)}` : ""].filter(Boolean).join(" and ");
+};
+
 /** The studio's own pieces as the chat names them, and what puts each one on. */
 const OWN = {
   "n-tee": { name: "crew top", kind: "bodice" }, "n-waistcoat": { name: "waistcoat", kind: "bodice" }, "n-mini": { name: "mini", kind: "skirt-base" }, "n-shorts": { name: "shorts", kind: "shorts-base" },
@@ -331,13 +349,23 @@ function* front(steps, talk, text, buttons = false) {
   const change = function* (args) { return take(yield ["website_change_outfit", args]); };
   /** The mannequin as the visitor described themselves: {ok, said, m, figure, estimated, band, tips}. */
   const figure = function* (b) {
+    const wrong = outside(b.values);
+    if (wrong) return { ok: false, said: wrong };
     const r = take(yield ["website_set_measurements", { body: b.say, ...(b.values || {}) }]);
     if (failed(r)) return { ok: false, said: said(r) };
     const d = r.data; const f = d.fit && d.fit.groups;
     const bands = f ? [...new Set([f.top && f.top.suggestedBand, f.bottom && f.bottom.suggestedBand].filter(Boolean))] : [];
     const band = !bands.length ? "" : bands.length === 1 ? ` (about fit band ${bands[0]})` : ` (about fit band ${bands[0]} on top and ${bands[1]} below)`;
-    return { ok: true, said: "", m: d.measurements || {}, figure: (d.figure && d.figure.said) || b.say, estimated: !d.figure || d.figure.estimated, band, tips: d.tips || [] };
+    return { ok: true, said: "", m: d.measurements || {}, figure: (d.figure && d.figure.said) || b.say, estimated: !d.figure || d.figure.estimated, band, tips: d.tips || [], worn: ((d.outfit && d.outfit.modules) || []).length > 0 };
   };
+  /** What the figure leaves open: a number that may be an age, a part it can't draw, a weight. */
+  const besides = (s) => [
+    s.between ? `Between UK ${s.between[0]} and UK ${s.between[1]} I took the larger.` : "",
+    s.ask ? (s.ask <= 26 || (s.ask % 2 === 0 && s.ask >= 32 && s.ask <= 54) ? `Is ${s.ask} your dress size? If so, say “I’m a size ${s.ask}”; if not, tell me yours, such as “UK 14”.` : "What is your dress size? Tell me, such as “UK 14”, and the figure gets closer.") : "",
+    (s.notDrawn || []).length ? `It has no setting for ${list(s.notDrawn)}: lengths follow your height, so tell me that, such as “160 cm”.` : "",
+    s.weight ? "Your weight doesn’t change it: a size or a tape measure does." : "",
+    s.bump ? NOT_MADE.maternity.replace(/^Sorry, there/, "There") : "",
+  ].filter(Boolean).join(" ");
   const worn = () => (w.assembly && w.assembly.pieces) || [];
   const modules = () => (w.state && w.state.outfit && w.state.outfit.modules) || [];
   let last = null; // the kind the latest step was about
@@ -739,6 +767,7 @@ function* front(steps, talk, text, buttons = false) {
     * off(s) {
       yield* read();
       const on = worn();
+      if (s.quiet && !on.some((p) => p.kind === "sleeve")) return null;
       if (s.all) {
         const extra = on.filter((p) => !isBase(p.kind) && p.kind !== "bodice");
         if (!extra.length) return "The figure is down to a top and a base, so there is nothing left to take off.";
@@ -752,6 +781,11 @@ function* front(steps, talk, text, buttons = false) {
       if (piece) {
         const out = said(yield* change({ do: "remove", piece: piece.uid })).replace(/^(.+?) · (?:extension|panel|legs?|length) (is|are) off/, "The lower part of the $1 is off");
         return s.cloths ? `${out} ${yield* colour(["bodice"], s.cloths, "top")}` : out;
+      }
+      // "a sleeveless top", with no top on
+      if (s.kind === "sleeve" && !on.some((p) => p.kind === "bodice")) {
+        const r = yield* wear("n-tee");
+        return r.ok ? `${r.said}${s.cloths ? ` ${yield* colour(["bodice"], s.cloths, "top")}` : ""} It is sleeveless until you zip sleeves on.` : r.said;
       }
       if (s.kind === "sleeve") return s.cloths ? yield* colour(["bodice"], s.cloths, "top") : "The top is already sleeveless.";
       if (s.kind === "skirt" && on.some((p) => p.kind === "skirt-base")) return "The mini is the base of this outfit. To change it, say “I’d like trousers” or “give me shorts”.";
@@ -858,9 +892,10 @@ function* front(steps, talk, text, buttons = false) {
       return yield* search({ query: { sleeve: "sleeves", bodice: "tops", skirt: "skirts", legs: "trousers" }[s.kind] || "", page: 1, lead });
     },
     * shape(s) {
-      const sized = s.body ? yield* figure(s.body) : null; // (on their own figure)
+      const sized = s.body && s.body.say ? yield* figure(s.body) : null; // (on their own figure)
       if (sized && !sized.ok) return sized.said;
-      const lead = (sized ? `The mannequin is now ${s.body.say}. ` : "") + {
+      const also = s.body ? besides(s.body) : "";
+      const lead = (sized ? `The mannequin ${figureNow(s.body.say)}. ` : "") + (also ? `${also.replace("It has", sized ? "It has" : "The mannequin has")} ` : "") + {
         middle: "These tops hang loose over the middle.", tall: "A long, unbroken line does that: full length, in one colour from top to hem.",
         skim: "These fall from the waist and skim over the hips.", bust: stepAt && steps[stepAt - 1].do === "body" ? "These tops have an open neckline." : "An open neckline sits well on any bust, and each top is drafted to your own.",
         slim: "These have clean, straight lines. Each piece is drafted to your own figures, so nothing pulls.",
@@ -890,6 +925,8 @@ function* front(steps, talk, text, buttons = false) {
       const need = legs ? (s.as === "playsuit" ? "n-shorts" : ["n-wide", "n-bermuda", "n-trouser"].includes(s.piece) ? s.piece : "n-trouser") : ["n-midi", "n-knee", "n-mini"].includes(s.piece) ? s.piece : "n-mini";
       const has = legs ? worn().some((p) => p.kind === (s.as === "playsuit" ? "shorts-base" : "trouser-leg")) && !s.piece : worn().some((p) => p.kind === "skirt-base") && !["n-midi", "n-knee"].includes(s.piece);
       if (!has) { const r = yield* wear(need); if (!r.ok) return r.said; lines.push(r.said); }
+      // on an empty mannequin the top goes on too
+      if (!worn().some((p) => p.kind === "bodice")) { const r = yield* wear("n-tee"); if (!r.ok) return [...lines, r.said].join(" "); lines.push(r.said); }
       if (s.arms) { const r = yield* wear(s.arms); if (r.ok) lines.push(r.said); }
       const arms = s.bare && worn().find((p) => p.kind === "sleeve");
       if (arms) lines.push(said(yield* change({ do: "remove", piece: arms.uid })));
@@ -1151,30 +1188,47 @@ function* front(steps, talk, text, buttons = false) {
       if (!r.ok) return r.said;
       const same = s.said === `UK ${s.uk}` ? "" : ` (about UK ${s.uk})`;
       const m = r.m;
-      return `${s.said}${same}: the mannequin is now bust ${m.bust}, waist ${m.waist}, hips ${m.hip} cm, from the size chart${r.band}, and the outfit is redrafted to it. Tell me your shape too, such as “pear shaped, small bust”, or your own figures, such as “bust ${m.bust + 2}, waist ${m.waist - 1}, hips ${m.hip + 3}”.`;
+      // the shape said before still holds
+      if (r.estimated && r.figure.includes(", ")) return `The mannequin ${figureNow(r.figure)}: bust ${m.bust}, waist ${m.waist}, hips ${m.hip} cm, an estimate you can correct with a tape${r.band}${r.worn ? ", and the outfit is redrafted to it" : ""}.`;
+      return `${s.said}${same}: the mannequin is now bust ${m.bust}, waist ${m.waist}, hips ${m.hip} cm, from the size chart${r.band}${r.worn ? ", and the outfit is redrafted to it" : ""}.${s.between ? ` ${besides(s)}` : ""} Tell me your shape too, such as “pear shaped, small bust”, or your own figures, such as “bust ${m.bust + 2}, waist ${m.waist - 1}, hips ${m.hip + 3}”.`;
     },
     * sample() {
       const r = yield* figure({ say: "sample figure" });
-      return r.ok ? "Back to the sample figure, and the outfit is redrafted to it. Your size and shape are forgotten." : r.said;
+      return r.ok ? `Back to the sample figure${r.worn ? ", and the outfit is redrafted to it" : ""}. Your size and shape are forgotten.` : r.said;
     },
     // "I'm a UK 14, apple shaped, small bust but a big bottom": the mannequin takes that figure
     * body(s) {
+      // "I have short legs" and nothing the figure can show
+      if (!s.say) return besides(s).replace("It has", "The mannequin has");
+      if (s.only) {
+        // "I don't have a big bust": it comes off the figure if it was there, and is never put on
+        yield* read();
+        const has = ((w.state.figure && w.state.figure.said) || "").split(", ").map((x) => x.replace(/^(?:very|slightly) /, ""));
+        if (!s.drop.some((x) => has.includes(x))) return `All right, no ${list(s.drop).replace(/ and ([^ ]+ [^ ]+)$/, " or $1")}: the mannequin stays as it is. Tell me your size and shape, such as “UK 14, pear shape”.`;
+      }
       const r = yield* figure(s);
       if (!r.ok) return r.said;
       const m = r.m;
       const tip = r.tips.length ? ` ${r.tips[0]}` : "";
-      const none = (s.notDrawn || []).length ? ` It has no setting for ${list(s.notDrawn)}.` : "";
-      return `The mannequin is now ${r.figure}: bust ${m.bust}, waist ${m.waist}, hips ${m.hip} cm${r.estimated ? ", an estimate you can correct with a tape" : ""}${r.band}.${none}${tip}${s.alone ? " Now ask for something, such as “show me skirts” or “a look for a wedding”, and it goes on this figure." : ""}`;
+      const none = besides(s) ? ` ${besides(s)}` : "";
+      if (s.only) return `The mannequin has no ${list(s.drop)} now: bust ${m.bust}, waist ${m.waist}, hips ${m.hip} cm.`;
+      return `The mannequin ${figureNow(r.figure)}: bust ${m.bust}, waist ${m.waist}, hips ${m.hip} cm${r.estimated ? ", an estimate you can correct with a tape" : ""}${r.band}${s.values && s.values.height ? `, ${m.height} cm tall` : ""}.${none}${tip}${s.alone && !s.ask ? " Now ask for something, such as “show me skirts” or “a look for a wedding”, and it goes on this figure." : ""}`;
     },
     * measure(s) {
+      const wrong = outside(s.values);
+      if (wrong) return `${wrong}${s.values.height && s.values.height < 130 ? ` ${NOT_MADE.children}` : ""}`;
+      yield* read();
+      const starter = w.state.measurementSource === "starter";
       const r = take(yield ["website_set_measurements", s.values]);
       if (failed(r) && s.values.waist && !s.values.hip && /hip/i.test(said(r))) return `I need your hips with that waist. Tell me both, such as “waist ${Math.round(s.values.waist)}, hips ${Math.round(s.values.waist) + 12}”.`;
       if (failed(r)) return `${said(r)}${s.values.height && s.values.height < 130 ? ` ${NOT_MADE.children}` : ""}`;
-      const NAMES = { bust: "bust", waist: "waist", hip: "hips", height: "height", upperArm: "upper arm", thigh: "thigh", armLength: "arm length", backLength: "back length" };
       const f = (s.values.bust || s.values.waist || s.values.hip) && r.data.fit && r.data.fit.groups;
       const bands = f ? [f.top && f.top.suggestedBand, f.bottom && f.bottom.suggestedBand].filter(Boolean) : [];
       const band = !bands.length ? "" : new Set(bands).size === 1 ? ` That is closest to fit band ${bands[0]} (UK ${UK_OF[bands[0]]}).` : ` That is closest to fit band ${bands[0]} (UK ${UK_OF[bands[0]]}) on top and ${bands[1]} (UK ${UK_OF[bands[1]]}) below.`;
-      return `Set: ${list(Object.entries(s.values).map(([k, v]) => `${NAMES[k]} ${v} cm`))}${s.converted ? " (turned into cm)" : ""}. The figure and the outfit are redrafted to it.${band}${typeof r.data.note === "string" ? ` ${r.data.note}` : ""}`;
+      // two of the three: the third is still the sample's
+      const left = ["bust", "waist", "hip"].filter((k) => !(k in s.values));
+      const missing = starter && left.length === 1 ? ` You did not give your ${PARTS[left[0]]}, so ${left[0] === "hip" ? "they are" : "it is"} still ${r.data.measurements[left[0]]} cm: tell me ${left[0] === "hip" ? "them" : "it"} too.` : "";
+      return `Set: ${list(Object.entries(s.values).map(([k, v]) => `${PARTS[k]} ${v} cm`))}${s.converted ? " (turned into cm)" : ""}. The figure ${((r.data.outfit && r.data.outfit.modules) || []).length ? "and the outfit are" : "is"} redrafted to it.${band}${missing}${typeof r.data.note === "string" ? ` ${r.data.note}` : ""}`;
     },
     * mysize() {
       yield* read();
@@ -1195,12 +1249,15 @@ function* front(steps, talk, text, buttons = false) {
     * band(s) { const r = take(yield ["website_set_fit", { mode: "band", band: s.band }]); return failed(r) ? said(r) : `The outfit is cut in band ${s.band}, UK ${UK_OF[s.band]}.`; },
     * gain(s) {
       if (!/^(cm|in)$/.test(s.unit)) return "I can’t turn weight or dress sizes into a fit. Tell me in cm, such as “what if I gain 5 cm?”.";
-      const by = Math.max(-15, Math.min(15, Math.round(s.by * (s.unit === "in" ? 2.54 : 1))));
+      let from = 0;
+      if (s.more) { yield* read(); from = (w.state.preview && w.state.preview.bodyChangeCm) || 0; } // "bigger", said twice
+      const by = Math.max(-15, Math.min(15, from + Math.round(s.by * (s.unit === "in" ? 2.54 : 1))));
       const r = take(yield ["website_set_preview", { bodyChangeCm: by }]);
       if (failed(r)) return said(r);
       if (!by) return "The figure is back to your own size.";
       const says = ((r.data.outfit && r.data.outfit.modules) || []).filter((m) => m.fitNow);
       const bad = says.filter((m) => m.fitNow.status !== "fits");
+      if (!says.length) return `The figure shows ${Math.abs(by)} cm ${by > 0 ? "more" : "less"} on bust, waist and hips. Say “back to my size” to undo it, or tell me a size, such as “UK 18”.`;
       return `With ${Math.abs(by)} cm ${by > 0 ? "more" : "less"} on bust, waist and hips, ${bad.length ? `this needs a change: ${bad.map((m) => m.fitNow.says).join(" ")}` : `everything still fits. ${says.length ? says[0].fitNow.says : ""}`} The figure shows it now; say “back to my size” to undo it.`;
     },
     * recut() { return "That needs a change to the cut. Without a key I can swap pieces and redraft for your size, but not redraw a shape. Give me your figures, such as “bust 96, waist 78, hips 104”, or say “show me relaxed tops”."; },
@@ -1218,7 +1275,7 @@ function* front(steps, talk, text, buttons = false) {
     * cloth(s) {
       yield* read();
       // with nothing on there is nothing to add up: the general figures instead
-      if (!modules().length) {
+      if (!modules().length && !worn().length) {
         const cap = s.budget && /(\d{2,4})/.exec(text);
         if (cap) return yield* DO.purse({ max: Number(cap[1]), strict: /under|below|less than/i.test(text) });
         return `Nothing is on the figure yet, so there is no outfit to add up. ${/\b(?:cloth|fabric|material|met(?:re|er)|yard)s?\b/i.test(text) ? NEEDS : PRICES_ALL} Put something on first, such as “a white top and a black mini”, then ask again.`;
@@ -1229,7 +1286,7 @@ function* front(steps, talk, text, buttons = false) {
     },
     * pattern() {
       yield* read();
-      if (!modules().length) return "Nothing is on the figure yet, so there is no pattern to print. Put something on first, such as “a white top and a black mini”, then ask again.";
+      if (!modules().length && !worn().length) return "Nothing is on the figure yet, so there is no pattern to print. Put something on first, such as “a white top and a black mini”, then ask again.";
       const own = w.state.measurementSource !== "starter";
       const cut = said(yield ["szugar_cutting_room", { request: "How much cloth does the pattern for the outfit on the figure now need?" }]);
       const as = w.state.figure && w.state.figure.estimated ? w.state.figure.said : "";

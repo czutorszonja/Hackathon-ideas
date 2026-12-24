@@ -4,7 +4,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { NoKeyChat } from "./helpers/no-key-chat.mjs";
-import { scriptedStep } from "../fallback/script-model.mjs";
+import { LIMITS, scriptedStep } from "../fallback/script-model.mjs";
+import { BODY_LIMITS } from "../js/garments/common.js";
 
 const PLAIN = /^Crew top=wool-crepe\/pearl \+ Mini=wool-crepe\/ink$/; // the outfit the chat opened with
 const TALKS = {
@@ -255,8 +256,35 @@ const FROM_EMPTY = {
     ["how much are the wide legs", /^The wide legs are the studio’s own\..* You also need the shorts, which they zip onto/],
     ["try the noir square neck >> what does this outfit cost to make", /silk crepe de chine \(112 cm wide\)|, 112 cm wide/],
   ],
+  "a body is described in plain words": [
+    ["I'm 5 foot 4 and pear shaped", /^The mannequin now has a pear shape: .*163 cm tall\./, /^$/],
+    ["I'm 46 and apple shaped >> yes", /^The mannequin is now UK 18, apple shape|^EU 46 \(about UK 18\)/, /^$/],
+    ["I'm 52 with a round tummy, looking for a dress", /^The mannequin now has a round tummy\. Is 52 your dress size\?/, null],
+    ["I'm 46 and apple shaped >> no, 16", /^The mannequin is now UK 16, apple shape/, /^$/],
+    ["I don't have a big bust", /no full bust: the mannequin stays as it is/, /^$/],
+    ["I'm a size 14 with a big bust >> I don't have a big bust", /^The mannequin has no full bust now: bust 103,/, /^$/],
+    ["my top half is a size 12 and my bottom half is a size 16", /^The mannequin is now UK 12 on top, UK 16 below: bust 98, waist 80, hips 116 cm/, /^$/],
+    ["I'm between a 12 and a 14", /^The mannequin is now UK 14: .*Between UK 12 and UK 14 I took the larger\./, /^$/],
+    ["I was a size 10 but I'm a 12 now", /^UK 12: the mannequin is now bust 98/, /^$/],
+    ["size 14 but with a baby bump", /^The mannequin is now UK 14, round tummy: (?!.*children).*There is no maternity range here/, /^$/],
+    ["I have a long torso and short legs, UK 12", /^The mannequin is now UK 12: .*no setting for long torso and short legs: lengths follow your height/, /^$/],
+    ["I have short legs", /^The mannequin has no setting for short legs: lengths follow your height/, /^$/],
+    ["make the mannequin fatter", /^The figure shows 5 cm more on bust, waist and hips\./, /^$/],
+    ["I'm 5 foot 4 and 11 stone, pear shaped", /Your weight doesn’t change it: a size or a tape measure does\./, /^$/],
+    ["I'm 8 stone 4", /^Measure around the fullest part/, /^$/],
+  ],
+  "clothes for a child are not sized as an adult's": ["size 10 for my 9 year old daughter", "I'm 13 and size 8", "age 12 dress", "UK 14 >> my son is 8"].map((s) => [s, /^Sorry, there are no baby or children’s clothes here\./, /^$/]),
+  "a figure out of range is named, with what it can be": [
+    ["bust 200", /^The bust can be 60 to 180 cm, not 200\. Check the number/, /^$/], ["height 250 cm", /^The height can be 130 to 210 cm, not 250\./, /^$/], ["waist 30 cm, hips 90 cm", /^The waist can be 45 to 165 cm, not 30\./, /^$/],
+    ["I'm a man, 180 cm, chest 100 waist 85", /height 180 cm.*You did not give your hips, so they are still 93 cm/, /^$/],
+    ["UK 12", /^(?!.*outfit)UK 12: the mannequin is now/, /^$/],
+  ],
+  "a top goes on when one is asked for, bare arms and all": [
+    ["I'm a UK 14, apple, looking for a wide leg trouser with a sleeveless top", /^The mannequin is now UK 14, apple shape(?!.*(?:thighs|already sleeveless)).*Wide legs zipped on\. Level bodice zipped on\./, /^Shorts=\S+ \+ Wide legs=\S+ \+ Level bodice=\S+$/],
+    ["a sleeveless red top", /It is sleeveless until you zip sleeves on\./, /^Level bodice=ponte-roma\/cherry$/],
+    ["I'm a size 12 and I want a dress", /^UK 12: .*so together they are a dress\./, /^Mini=wool-crepe\/pearl \+ Level bodice=wool-crepe\/pearl$/],
+  ],
 };
-
 for (const [name, talks] of Object.entries(FROM_EMPTY)) {
   test(`no key, from an empty mannequin: ${name}`, async () => {
     for (const [talk, reply, figure] of talks) {
@@ -285,6 +313,12 @@ test("no key: the demo's steps say what happens, and each question to The Remnan
   for (const s of ["party outfit", "make the top emerald velvet", "make the sleeves champagne silk"]) await chat.say(s);
   const [many] = asked(await chat.say("does The Remnant Room have the cloth for this?"));
   for (const q of [stock, left, many]) assert.ok(q.length <= 140, `${q.length}: ${q}`);
+});
+
+test("no key: a weight in stone recolours nothing, and the ranges the script names are the page's own", async () => {
+  const chat = new NoKeyChat(), was = chat.wearing(), r = await chat.say("I'm 10 stone and pear shaped");
+  assert.equal(chat.wearing(), was); assert.match(r.reply, /^The mannequin now has a pear shape: .*Your weight doesn’t change it/);
+  for (const [k, range] of Object.entries(LIMITS)) assert.deepEqual(range, BODY_LIMITS[k], k);
 });
 
 test("no key: an agent's empty answer is never printed as its envelope", () => {

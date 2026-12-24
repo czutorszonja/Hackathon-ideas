@@ -14,8 +14,42 @@ import { UK_SIZES, DERIVED } from "./standard.js";
 // ---------------------------------------------------------------- sizes and figures
 
 const LETTER = { xxs: 4, xs: 6, s: 10, small: 10, m: 14, medium: 14, l: 18, large: 18, xl: 22, "x-large": 22, "extra large": 22, "extra small": 6, xxl: 26, "2xl": 26, "1x": 18, "2x": 22, "3x": 26, xxxl: 30, "3xl": 30, "4xl": 34 };
-/** The UK size a text names: {uk, said} or null. Other systems are turned into UK. */
+const WORDS = { four: 4, six: 6, eight: 8, ten: 10, twelve: 12, fourteen: 14, sixteen: 16, eighteen: 18, twenty: 20, "twenty two": 22, "twenty four": 24, "twenty six": 26, "twenty eight": 28, thirty: 30, "thirty two": 32 };
+const WORD = Object.keys(WORDS).sort((a, b) => b.length - a.length).join("|").replace(/ /g, "[- ]");
+/** "size fourteen", "between a twelve and a fourteen" with the sizes as figures. */
+const figures = (text) => String(text).replace(new RegExp(`\\b((?:size|uk|us|eu|(?:i'm|i am|i wear|i take|now|between|and|or) an?|between)(?: a)? )(${WORD})\\b(?![- ](?:pieces?|panels?|years?|months?|weeks?|days?|stone|cm|inch))`, "g"), (_, a, n) => a + WORDS[n.replace("-", " ")]);
+const NOT_A_SIZE = "(?! ?(?:cm|in\\b|inch|\"|'|%|kg|kilos?|stones?|st\\b|lbs?|pounds?|quid|euros?|ft\\b|feet|foot|metres?|m\\b|years?|yrs?|y\\/?o\\b|months?|weeks?|pieces?|-|\\/|\\d))";
+/** "I used to be a size 12", "not a 14": a size that is not theirs now. */
+const PAST = new RegExp(`\\b(?:i )?(?:used to (?:be|wear|take)|was|were|had been|previously|formerly|no longer|not)(?: (?:an?|about|around|usually|uk|us|eu|size))* \\d{1,2}\\b${NOT_A_SIZE}`, "g");
+/** "between a 12 and a 14", "size 12-14", "a 12 or a 14". */
+const BETWEEN = [new RegExp(`\\bbetween (?:(?:an?|uk|us|eu|size) )*(\\d{1,2}) (?:and|or|&) (?:(?:an?|uk|us|eu|size) )*(\\d{1,2})\\b${NOT_A_SIZE}`), new RegExp(`(?<!from )\\b(?:size|uk|us|eu|(?:i'm|i am|i wear|i take) an?)(?: (?:uk|us|eu|size))* (\\d{1,2}) ?(?:-|\u2013|\\/|or) ?(?:(?:an?|uk|us|eu|size) )*(\\d{1,2})\\b${NOT_A_SIZE}`)];
+/**
+ * The UK size a text names: {uk, said, between?} or null. Other systems are turned into UK. A size they
+ * used to be is not theirs; of two sizes next to each other the larger is taken (between: the two).
+ */
 export function sizeIn(text) {
+  const t = figures(text);
+  const now = t.replace(PAST, " ");
+  if (now !== t) {
+    const m = /\b(?:now|to|but|i'm|i am)(?: (?:i'm|i am|an?|about|around|size|uk))* (\d{1,2})\b(?! ?(?:cm|in\b|kg|st\b|stone|years?|months?|feet|foot|ft|'|%))/.exec(now);
+    return oneSize(now) || (m && +m[1] >= 4 && +m[1] <= 30 ? { uk: +m[1], said: `UK ${m[1]}` } : null);
+  }
+  for (const re of BETWEEN) {
+    const m = re.exec(t), a = m && Math.min(+m[1], +m[2]), b = m && Math.max(+m[1], +m[2]);
+    if (!m || a === b || b - a > (b >= 32 ? 4 : 2)) continue;
+    const one = oneSize(`${(/\b(?:uk|us|eu)\b/.exec(m[0]) || ["size"])[0]} ${b}`);
+    if (one) return { ...one, between: [a, b] };
+  }
+  return oneSize(t);
+}
+/** A text without the size they used to be: "I was a 10 but I'm a 12 now" is "I'm a size 12". */
+export function sizeNow(text) {
+  const t = figures(String(text).toLowerCase().replace(/[\u2019\u2018`]/g, "'")), rest = t.replace(PAST, " "), size = rest === t ? null : sizeIn(t);
+  if (!size) return text;
+  const out = rest.replace(new RegExp(`(?:[ ,]*\\b(?:and|but|so|now|to|i'm|i am|an?|size|uk|about|around)\\b)*[ ,]*${size.said.replace("UK ", "")}\\b(?: now)?`), ` ${size.said}`);
+  return out.includes(size.said) ? out.replace(/\s+/g, " ").trim() : text;
+}
+function oneSize(text) {
   const t = ` ${text} `;
   let m;
   if ((m = /\b(uk|us|usa|american|eu|eur|european|german|french|fr|italian)\s*(?:size\s*)?(\d{1,2})\b/.exec(t)) || (m = /\bsize\s*(uk|us|eu|eur|european|french|italian)\s*(\d{1,2})\b/.exec(t))) {
@@ -30,8 +64,10 @@ export function sizeIn(text) {
     const n = Number(m[1]);
     return n >= 32 && n <= 60 ? { uk: n - 28, said: `EU ${n}` } : { uk: n, said: `UK ${n}` };
   }
-  if ((m = /\b(?:size|a|an)\s*(\d{1,2})\b(?!\s*(?:cm|in\b|kg|%|piece|metre|year|day|week|month|of|minute|hours?\b))/.exec(t)) && (/\bsize\b/.test(t))) {
+  if ((m = /\b(?:size|a|an)\s*(\d{1,2})\b(?!\s*(?:cm|in\b|kg|%|piece|metre|year|day|week|month|of|minute|hours?\b|st\b|stone|kilo|lbs?\b|foot|feet|ft\b))/.exec(t)) && (/\bsize\b/.test(t))) {
     const n = Number(m[1]);
+    // UK sizes start at 4: a size 0 or 2 is a US one
+    if (n === 0 || n === 2) return { uk: n + 4, said: `US ${n}` };
     return n >= 32 && n <= 60 ? { uk: n - 28, said: `EU ${n}` } : { uk: n, said: `UK ${n}` };
   }
   if ((m = /\b(xxs|xs|xxxl|xxl|xl|[1-4]xl|[1-3]x|extra small|extra large|x-large)\b/.exec(t)) || (/\bsize\b|\bi'm an?\b|\bi am an?\b/.test(t) && (m = /\b(small|medium|large|s|m|l)\b/.exec(t.replace(/'[sm]\b/g, " "))))) return { uk: LETTER[m[1]], said: m[1].length < 4 ? m[1].toUpperCase() : m[1] };
@@ -48,9 +84,10 @@ export function measuresIn(text) {
     v[key] = Math.round(cm * 10) / 10;
   };
   const three = /\b(\d{2,3})\s*[-/x, ]\s*(\d{2,3})\s*[-/x, ]\s*(\d{2,3})\b/.exec(text);
-  if (three && !/\d\s*(metres|m)\b/.test(text)) { set("bust", +three[1], "", true); set("waist", +three[2], "", true); set("hip", +three[3], "", true); return { values: v, converted }; }
+  if (three && !/\d\s*(metres|m)\b/.test(text)) { set("bust", +three[1], "", true); set("waist", +three[2], "", true); set("hip", +three[3], "", true); }
   const NAMES = [["bust", "bust|chest|boobs"], ["waist", "waist"], ["hip", "hips?|bum"], ["upperArm", "upper arms?|biceps?|arms? width"], ["thigh", "thighs?"], ["armLength", "arm length|arms? are"], ["backLength", "back length"], ["height", "height|tall"]];
   for (const [key, names] of NAMES) {
+    if (three && Object.keys(v).length && key !== "height") continue; // "36-28-40, 5'4": the height is still to come
     const girth = ["bust", "waist", "hip"].includes(key);
     const m = new RegExp(`\\b(?:${names})\\b(?:\\s*(?:is|are|was|of|at|to|to be|only|just|now|:|=|-|about|around|measures?|size))*\\s*(\\d{2,3}(?:\\.\\d+)?)\\s*(cm|in\\b|"|m\\b)?`).exec(text)
       || new RegExp(`(\\d{2,3}(?:\\.\\d+)?)\\s*(cm|in\\b|"|m\\b)?\\s*(?:(?:for|around|round|at) (?:my |the )?)?(?:${names})\\b`).exec(text);
@@ -58,10 +95,18 @@ export function measuresIn(text) {
   }
   const feet = /\b([4-6])\s*(?:'|ft|feet|foot)\s*(\d{1,2})?/.exec(text);
   if (feet) { v.height = Math.round((+feet[1] * 12 + +(feet[2] || 0)) * 2.54); converted = true; }
+  const cloth = /\b(?:cloth|fabric|material|metres?|roll)\b/.test(text);
+  const short = !v.height && !cloth && /\b1 ?m ?([3-9]\d)\b/.exec(text); // "1m60"
+  if (short) v.height = 100 + +short[1];
   const metres = !/\b(?:cloth|fabric|material|enough|of|got|have|need|buy|velvet|denim|cotton|silk|wool)\b/.test(text) && /\b(1\.\d{1,2})\s*m\b/.exec(text) || (/\b(tall|height)\b/.test(text) && /\b(1\.\d{1,2})\b/.exec(text));
   if (metres) v.height = Math.round(+metres[1] * 100);
-  const small = !v.height && /\b(?:short|tall|petite|height|high)\b/.test(text) && /\b(1[3-9]\d|20\d) ?cm\b/.exec(text);
-  if (small && !Object.keys(v).length) v.height = +small[1];
+  // "UK 14, pear, 160 cm": a length on its own is their height, beside another fact about a body
+  if (!v.height && !cloth && (Object.keys(v).length || /\b(?:short|tall|petite|height|high)\b/.test(text) || ONLY_BODY.test(text) || sizeIn(text) || Object.values(SHAPES).some((s) => s.words.test(text)))) {
+    for (const m of text.matchAll(/\b(1[3-9]\d|20\d|210) ?cms?\b(?! ?(?:wide|width|long|deep|of\b|x\b|×|by\b|round|around|bust|waist|hips?|chest))/g)) {
+      if (Object.values(v).includes(+m[1]) || /(?:\bx|×|\bby|\bwide|\bwidth|\blength|\blong)(?: (?:is|of))? ?$/.test(text.slice(0, m.index))) continue;
+      v.height = +m[1]; break;
+    }
+  }
   const tall = /\bi(?:'m| am)\s+(1[3-9]\d|20\d|210)\s*(?:cm)?\b/.exec(text);
   if (tall && !v.height) v.height = +tall[1];
   return Object.keys(v).length ? { values: v, converted } : null;
@@ -118,7 +163,7 @@ const ADJ = new RegExp(`\\b(?:(${SMALL})|(${BIG}))\\b`, "g");
 const PART = new RegExp(PARTS.map(([, w]) => `\\b(${w})\\b`).join("|"), "g");
 /** Parts of a body that are parts of a garment too: read as the visitor's only where the words are about them. */
 const SHARED = new Set(["waist", "legs", "arms", "shoulders", "bottom"]);
-const GARMENT = /\b(?:tops?|skirts?|trousers|pants|dress(?:es)?|sleeves?|shorts|jeans|blouses?|shirts?|bodices?|waistcoats?|jumpsuits?|leggings|hems?|necklines?|panels?|cuffs?|something|anything|looks?|outfits?|styles?|designs?|pieces?|cut)\b/;
+const GARMENT = /\b(?:tops?|skirts?|trousers?|pants?|dress(?:es)?|sleeves?|shorts|jeans?|blouses?|shirts?|bodices?|waistcoats?|jumpsuits?|leggings|hems?|necklines?|panels?|cuffs?|something|anything|looks?|outfits?|styles?|designs?|pieces?|cut)\b/;
 const ABOUT_ME = /\b(?:i'm|im|i am|i have|i've|ive|i got|i was|my|me|myself|body|bodied|figure|shaped?|build|built|physique|type)\b/;
 /** ... said of themselves outright ("tell me about the Halo wide legs" is not). */
 const MINE = /\b(?:i'm|im|i am|i have|i've|ive|i got|my|myself|body|bodied|figure|build|built|physique)\b/;
@@ -128,20 +173,54 @@ const VERY = /\b(?:very|really|super|extremely|so|massive|huge|tiny|enormous|pro
 const BITS = /\b(?:slightly|a bit(?: of)?|a little(?: bit)?|kind of|quite|fairly|rather|somewhat|sort of)\s*$/;
 
 /** The same words the way the rules below read them (understand.js tidies "bottom" into "skirt": read the visitor's own). */
-const plain = (text) => String(text || "").toLowerCase().replace(/[\u2019\u2018`]/g, "'").replace(/\bbreast(?=\b)/g, "breasts").replace(/\s+/g, " ").trim();
+const plain = (text) => figures(String(text || "").toLowerCase().replace(/[\u2019\u2018`]/g, "'").replace(/\bbreast(?=\b)/g, "breasts").replace(/\s+/g, " ").trim());
+/** "I do not have a", "I'm not", "without the": the words after it are not theirs. */
+const NOT = /(?:\b(?:i|i'm|im|i am) )?(?:\b(?:do|does|have|has|am|is|are|did) ?)?(?:\b(?:not|never|no|nor|neither|without|dont|isnt|arent|havent|hasnt)|n't)(?: (?:have|has|got|having|had|been|really|very|that|much|of|an?|any|the|particularly|especially|at all|exactly|such|so|too))*\s*$/;
+/** Their weight: no figure can be drawn from it, and "10 stone" is no colour. */
+const WEIGHT = /\b(?:i weigh |weigh |i'm |i am |about |around )*\d{1,3}(?:[.,]\d)?(?: and a half)? ?(?:stones?|st|kgs?|kilos?)\b(?: \d{1,2}\b(?: ?(?:lbs?|pounds)\b)?)?|\b(?:i weigh |i'm |i am )(?:about |around )?\d{2,3} ?(?:lbs?|pounds)\b/g;
+
+// "a 12 on top and a 16 on the bottom": the size above the waist, then the one below it
+const OF = `(?:(?:an? |about |around |usually |dress |size |uk |us |eu )*)(\\d{1,2})\\b${NOT_A_SIZE}`;
+const UP = "(?:top half|upper half|upper body|top part|up top|tops?|bust|dress(?:es)?|dress size)", LOW = "(?:bottom half|lower half|lower body|bottom part|down below|below|bottoms?|hips|trousers|skirts|jeans)";
+const AT = "(?: (?:in|for|on|at|is|are|the|my))*", IS = "(?:'s| is| are| =|:| in| about| around| usually)*";
+const HALVES = [
+  [`${OF}${AT} ${UP}\\b[^.;]{0,24}?\\b${OF}${AT} ${LOW}\\b`, 1, 2], [`\\b${UP}${IS} ${OF}[^.;]{0,30}?\\b${LOW}${IS} ${OF}`, 1, 2],
+  [`${OF}${AT} ${LOW}\\b[^.;]{0,24}?\\b${OF}${AT} ${UP}\\b`, 2, 1], [`\\b${LOW}${IS} ${OF}[^.;]{0,30}?\\b${UP}${IS} ${OF}`, 2, 1],
+].map(([re, up, low]) => [new RegExp(re), up, low]);
+/** Two sizes, one above the waist and one below: {uk, low, at} in UK sizes, or null. */
+function halvesIn(t) {
+  if (!/\b(?:size|uk|us|eu|i'm|i am|i wear|i take|my|half)\b/.test(t)) return null;
+  for (const [re, up, low] of HALVES) {
+    const m = re.exec(t);
+    if (!m || (/\b(?:bust|hips)\b/.test(m[0]) && !/\b(?:size|uk|us|eu)\b/.test(m[0]))) continue;
+    const system = (/\b(?:uk|us|eu)\b/.exec(m[0]) || ["size"])[0];
+    const [a, b] = [m[up], m[low]].map((n) => (oneSize(`${system} ${n}`) || {}).uk);
+    if ([a, b].every((n) => n >= 4 && n <= 26) && a !== b) return { uk: a, low: b, at: [m.index, m.index + m[0].length] };
+  }
+  return null;
+}
 
 /**
- * What a text says about a body: {uk, said, shape, traits: [{id, by}], values, converted, rest} or null.
- * `rest` is the text without it. chat: the text is a whole message, so words that could be about a garment
+ * What a text says about a body: {uk, low, said, shape, traits: [{id, by}], values, converted, rest} or null.
+ * `low` is a second UK size, from the waist down. `drop` lists traits it says are not theirs, `ask` is a
+ * number that may be an age or a size, `between` the two sizes of which the larger was taken, `weight`
+ * and `bump` that these were named. `rest` is the text without all of it. chat: the text is a whole message, so words that could be about a garment
  * ("wide legs", "a small waist") count only where the visitor is speaking of themselves.
  */
 export function bodyIn(text, { chat = false } = {}) {
   const t = plain(text);
   if (!t) return null;
   const spans = [];
-  const HEIGHT = /\b(?:1\.\d{1,2} ?m?|1[3-9]\d ?(?:cm)?|[4-6] ?(?:'|ft|feet|foot) ?\d{0,2}"?)(?: tall| high)?(?=$|[\s,.;!?])/g;
-  let size = sizeIn(t.replace(HEIGHT, " ")); // ("a 5'2 size 10": the 5 is a height)
-  const measures = measuresIn(t);
+  const HEIGHT = /\b(?:1\.\d{1,2} ?m?|1 ?m ?[3-9]\d|1[3-9]\d ?(?:cm)?|[4-6] ?(?:'|ft|feet|foot) ?\d{0,2}"?)(?: tall| high)?(?=$|[\s,.;!?])/g;
+  const halves = halvesIn(t);
+  let size = halves ? { uk: halves.uk, said: `UK ${halves.uk}` } : sizeIn(t.replace(WEIGHT, " ").replace(HEIGHT, " ")); // ("a 5'2 size 10": the 5 is a height)
+  if (halves) spans.push(halves.at);
+  let measures = measuresIn(t);
+  if (halves && measures) { // ("a size 12 bust" is no 12 inches)
+    const { bust, waist, hip, ...values } = measures.values;
+    measures = Object.keys(values).length ? { ...measures, values } : null;
+  }
+  const drop = [];
   const about = !chat || !!size || !!measures || ABOUT_ME.test(t) || ONLY_BODY.test(t);
   let shape = null;
   if (about) {
@@ -153,38 +232,67 @@ export function bodyIn(text, { chat = false } = {}) {
       // "a pear green top", "an apple print": a colour or a print, not a figure
       if (chat && /^ (?:green|red|print\w*|pattern\w*|colou?r\w*)\b/.test(t.slice(m.index + m[0].length))) continue;
       first = m.index; shape = id;
-      spans[0] = [m.index, m.index + m[0].length];
     }
+    if (shape) spans.push([first, first + SHAPES[shape].words.exec(t.slice(first))[0].length]);
   }
-  const traits = about ? traitsIn(t, { chat, known: !!(shape || size), spans }) : [];
+  const traits = about || SHOULDERS.test(t) ? traitsIn(t, { chat, known: !!(shape || size), spans, drop }) : [];
   if (about && !(measures && measures.values.height)) {
-    const m = /\b(petite)\b(?! (?:bust|chest|waist|breasts))|\b(?:i'm|im|i am|quite|very|really|and|,|short and|figure:?) ?(?:a )?(tall|short)\b(?! (?:sleeves?|skirt|dress|legs?|arms?|trousers|top))/.exec(t);
-    if (m || (!chat && /\btall\b|\bshort\b(?! (?:legs?|arms?))/.test(t))) traits.push({ id: (m ? m[1] || m[2] : /\btall\b/.test(t) ? "tall" : "short") === "tall" ? "tall" : "petite", by: 1 });
+    let m = null;
+    for (const x of t.matchAll(/\b(petite)\b(?! (?:bust|chest|waist|breasts))|\b(?:i'm|im|i am|quite|very|really|and|not|,|short and|figure:?) ?(?:a )?(tall|short)\b(?! (?:sleeves?|skirt|dress|legs?|arms?|trousers|top|torso|body|neck|waist))/g)) {
+      const no = NOT.exec(t.slice(0, x.index)) || (/^not\b/.test(x[0]) && { index: x.index });
+      if (no) { drop.push((x[1] || x[2]) === "tall" ? "tall" : "petite"); spans.push([no.index, x.index + x[0].length]); } else if (!m) m = x;
+    }
+    if (m || (!chat && !(drop.includes("tall") || (drop.includes("petite") && !/\btall\b/.test(t))) && /\btall\b|\bshort\b(?! (?:legs?|arms?))/.test(t))) traits.push({ id: (m ? m[1] || m[2] : /\btall\b/.test(t) ? "tall" : "short") === "tall" ? "tall" : "petite", by: 1 });
     if (m) spans.push([m.index, m.index + m[0].length]);
   }
-  // "I'm a 14 with wide hips", "a 14, pear": a bare number is a size once the words are about a body
-  if (!size && (shape || traits.length)) {
-    const m = (chat ? /\b(?:i'm|im|i am|i wear|i take|usually|normally|about|around)(?: an?| about| around| usually| normally)* (\d{1,2})\b(?! ?(?:cm|years?|yrs?|%|kg|st\b|stone|'|ft|feet))/ : /(?:^|[\s,])(\d{1,2})\b(?! ?(?:cm|years?|yrs?|%|kg|st\b|stone|'|ft|feet|in\b|"))/).exec(t);
+  // "I'm a 14 with wide hips", "14, pear": a bare number is a size once the words are about a body.
+  // "I'm 46 and apple shaped" may be an age: it is asked, not guessed
+  let ask = null;
+  if (!size && (shape || traits.length || drop.length)) {
+    const own = new RegExp(`\\b(?:(?:i'm|im|i am)(?: about| around| usually| normally)* an?|i wear|i take|usually|normally)(?: an?| about| around| usually| normally)* (\\d{1,2})\\b${NOT_A_SIZE}`).exec(t);
+    const age = !own && new RegExp(`\\b(?:i'm|im|i am|aged?)(?: about| around| nearly| almost| only| just)* (\\d{1,2})\\b${NOT_A_SIZE}`).exec(t);
+    const m = own || (!chat && !age && new RegExp(`(?:^|[\\s,])(\\d{1,2})\\b${NOT_A_SIZE}`).exec(t));
     const n = m ? Number(m[1]) : 0;
     if (n >= 4 && n <= 30) size = { uk: n, said: `UK ${n}` };
     else if (n >= 32 && n <= 60 && n % 2 === 0) size = { uk: n - 28, said: `EU ${n}` };
+    else if (age) ask = Number(age[1]);
   }
-  if (!shape && !traits.length && !size && !measures) return null;
+  const weight = [...t.matchAll(WEIGHT)].map((m) => [m.index, m.index + m[0].length]);
   // figure words this mannequin has no setting for
   const notDrawn = [];
-  if (shape || traits.length || size) {
+  const some = !!(shape || traits.length || size || drop.length);
+  if (some || chat) {
     for (const m of t.matchAll(/\b(long(?:er)?|short(?:er)?) (legs|torso|body|arms|neck|waist)\b(?! (?:trousers|sleeves?))/g)) {
       const seg = t.slice(Math.max(t.lastIndexOf(",", m.index), t.lastIndexOf(".", m.index)) + 1, m.index);
-      if (!chat || !GARMENT.test(seg)) { notDrawn.push(m[0]); spans.push([m.index, m.index + m[0].length]); }
+      // on its own it has to be said of themselves: "I have short legs"
+      if (!some && !(/^(?:long|short) /.test(m[0]) && /\b(?:i have|i've|ive|i got|my|with my)\b(?:(?!\b(?:make|want|need|show|look)\b).)*$/.test(seg))) continue;
+      if ((!chat || !GARMENT.test(seg)) && !NOT.test(t.slice(0, m.index))) { notDrawn.push(m[0]); spans.push([m.index, m.index + m[0].length]); }
     }
+  }
+  if (!some && !measures && !notDrawn.length) return null;
+  // only what they are not: words for the chat, or for a figure described before ("not full bust")
+  if (!chat && !shape && !traits.length && !size && !measures && !/^not /.test(t)) return null;
+  if (some || notDrawn.length) {
+    for (const x of weight) spans.push(x);
+    // "I used to be a 12, now I'm a 16"
+    for (const m of t.matchAll(new RegExp(`${PAST.source}(?:[, ]+(?:and |but )?now\\b)?`, "g"))) spans.push([m.index, m.index + m[0].length]);
+    for (const re of BETWEEN) { const m = re.exec(t); if (m && size && size.between) spans.push([m.index, m.index + m[0].length]); }
     // the size and the figures themselves are part of the description
-    for (const re of [/\b(?:(?:uk|us|usa|eu|eur|dress|clothes?) )?size (?:is )?(?:an? )?(?:(?:uk|us|eu) )?(?:\d{1,2}|xx?s|s|m|l|x{1,3}l|small|medium|large)\b|\b(?:uk|us|eu)(?: size)? ?\d{1,2}\b|\b(?:i'm|im|i am|i wear|i take)(?: usually| normally| about| around)* (?:an? )?\d{1,2}\b(?! ?(?:cm|years?|'))/g,
+    for (const re of [/\b(?:(?:uk|us|usa|eu|eur|dress|clothes?) )?size (?:is )?(?:an? )?(?:(?:uk|us|eu) )?(?:\d{1,2}|xx?s|s|m|l|x{1,3}l|small|medium|large)\b|\b(?:uk|us|eu)(?: size)? ?\d{1,2}\b|\b(?:i'm|im|i am|i wear|i take)(?: usually| normally| about| around)* (?:an? )?\d{1,2}\b(?! ?(?:cm|years?|'|st\b|stone|kg|kilo))/g,
       HEIGHT, /\b\d{1,2} (?:uk|us|eu)\b|\bpetite\b/g]) for (const m of t.matchAll(re)) spans.push([m.index, m.index + m[0].length]);
   }
-  return { uk: size ? size.uk : null, said: size ? size.said : null, shape, traits, values: measures ? measures.values : {}, converted: !!(measures && measures.converted), notDrawn, rest: shape || traits.length ? without(t, spans) : t };
+  return {
+    uk: size ? size.uk : null, said: size ? size.said : null, shape, traits, values: measures ? measures.values : {}, converted: !!(measures && measures.converted), notDrawn,
+    rest: shape || traits.length || drop.length || halves || notDrawn.length || (size && size.between) ? without(t, spans) : t,
+    ...(halves ? { low: halves.low } : {}), ...(drop.length ? { drop: [...new Set(drop)].filter((id) => !traits.some((x) => x.id === id)) } : {}), ...(ask != null ? { ask } : {}),
+    ...(size && size.between ? { between: size.between } : {}), ...(weight.length ? { weight: true } : {}), ...(BUMP.test(t) ? { bump: true } : {}),
+  };
 }
+const BUMP = /\b(?:baby|pregnancy|my|a|the) bump\b/;
+/** "Broad shoulders like a swimmer": said of a body, with no garment in the sentence. */
+const SHOULDERS = /^(?:(?:with|very|quite|really|and) )*(?:broad|narrow) shoulders?\b/;
 
-function traitsIn(t, { chat, known, spans }) {
+function traitsIn(t, { chat, known, spans, drop }) {
   const out = [];
   let at = 0;
   for (const seg of t.split(/(?<=[,.;:!?()]|\bthough\b|\balthough\b)/)) {
@@ -205,24 +313,39 @@ function traitsIn(t, { chat, known, spans }) {
       }
       if (!a) { lastEnd = p.end; last = null; continue; }
       const from = Math.min(a.i, p.i); const to = Math.max(a.end, p.end);
-      if (chat && SHARED.has(name) && !/^(?:bum|butt|booty|backside|derriere)/.test(seg.slice(p.i, p.end))) {
+      if (chat && SHARED.has(name) && !/^(?:bum|butt|booty|backside|derriere)/.test(seg.slice(p.i, p.end)) && !(SHOULDERS.test(t) && !GARMENT.test(t))) {
         const own = seg.slice(0, from);
+        // "I'm looking for a wide leg": what they want, not what they have
+        if (/\b(?:looking for|after|want|need|like|love|show|find|see|try|get|give|wear(?:ing)?|make|put)\b/.test(own) && !/\bmy (?:(?:very|really|quite) )?$/.test(own)) { lastEnd = p.end; last = null; continue; }
         if (!(MINE.test(own) || ((known || out.length) && !GARMENT.test(own))) || GARMENT.test(own.slice(Math.max(0, own.search(/\b(?:my|i'm|i am|i have|i've)\b/))))) { lastEnd = p.end; last = null; continue; }
-        if (/^\s*(?:trousers|jeans|top|skirt|sleeves?|pants|shorts|dress)\b/.test(seg.slice(to))) { lastEnd = p.end; last = null; continue; }
+        if (/^\s*(?:trousers?|jeans?|tops?|skirts?|sleeves?|pants?|shorts|dress(?:es)?)\b/.test(seg.slice(to))) { lastEnd = p.end; last = null; continue; }
       }
       const lead = seg.slice(0, a.i);
       const none = /^(?:no|not much|hardly|barely)/.test(a.word);
       // "no waist" is a straight one, "no bum" a flat one
-      const id = none && name === "waist" ? "full-waist" : none && name === "tummy" ? "flat-tummy" : a.big ? big : small;
-      if (!out.some((x) => x.id === id)) out.push({ id, by: VERY.test(lead) || /^(?:huge|massive|tiny)/.test(a.word) ? 1.5 : BITS.test(lead) ? 0.6 : 1 });
+      const bit = name === "tummy" && /^(?:little|slight)/.test(a.word); // "a little belly" is a small round one
+      const id = none && name === "waist" ? "full-waist" : none && name === "tummy" ? "flat-tummy" : a.big || bit ? big : small;
+      // "I don't have a big bust": not theirs
+      const no = a.no || NOT.exec(lead);
+      if (no) { drop.push(id); a.no = no; spans.push([at + Math.min(no.index, from), at + to]); last = a; lastEnd = p.end; continue; }
+      if (!out.some((x) => x.id === id)) out.push({ id, by: VERY.test(lead) || /^(?:huge|massive|tiny)/.test(a.word) ? 1.5 : bit || BITS.test(lead) ? 0.6 : 1 });
       spans.push([at + from, at + to]);
       last = a; lastEnd = p.end;
     }
     at += seg.length;
   }
   const extra = [[/\bbusty\b/, "full-bust"], [/\bflat[- ]chested\b/, "small-bust"], [/\b(?:small(?:er)?|slim(?:mer)?) (?:on top|up top)\b/, "small-bust"], [/\b(?:big(?:ger)?|larger?) (?:on top|up top)\b/, "full-bust"],
-    [/\b(?:big(?:ger)?|larger?|wider?|heavier) (?:on the bottom|below|down below|at the bottom)\b/, "full-hips"], [/\bcarry (?:my |the |all my )?(?:weight|it) (?:around|round|on|in) (?:my |the )?(?:middle|tummy|belly|waist|stomach)\b|\bmum[- ]tum\b/, "round-tummy"]];
-  for (const [re, id] of extra) { const m = re.exec(t); if (m && !out.some((x) => x.id === id)) { out.push({ id, by: 1 }); spans.push([m.index, m.index + m[0].length]); } }
+    [/\b(?:big(?:ger)?|larger?|wider?|heavier) (?:on the bottom|below|down below|at the bottom)\b/, "full-hips"], [/\bcarry (?:my |the |all my )?(?:weight|it) (?:around|round|on|in) (?:my |the )?(?:middle|tummy|belly|waist|stomach)\b|\bmum[- ]tum\b/, "round-tummy"],
+    // "a baby bump", "postpartum belly", "I have a belly": no other word needed
+    [BUMP, "round-tummy"], [/\b(?:post[- ]?(?:partum|natal|baby|pregnancy)|after[- ]baby|mummy|mommy|beer|pot)[- ](?:belly|tummy|tum|stomach|pouch)\b/, "round-tummy"],
+    [/\b(?:i have|i've got|i've|ive got|i got|i do have|with|got)(?: (?:a|some|an))?(?: (?:bit of a|little bit of a|little|slight))? (?:belly|tummy|tum|paunch|pouch)\b(?! (?:button|hidden|covered|control))/, "round-tummy"]];
+  for (const [re, id] of extra) {
+    const m = re.exec(t);
+    if (!m || out.some((x) => x.id === id) || drop.includes(id)) continue;
+    const no = NOT.exec(t.slice(0, m.index));
+    if (no) drop.push(id); else out.push({ id, by: /\b(?:bit|little|slight)\b/.test(m[0]) ? 0.6 : 1 });
+    spans.push([no ? no.index : m.index, m.index + m[0].length]);
+  }
   return out;
 }
 
@@ -257,11 +380,11 @@ const MOST = { bust: 136, waist: 122, hip: 144 }; // the chart's last band: an e
 const RIBS = 0.86; // the rib cage under the bust, as a part of an even bust (mannequin.js UNDERBUST_OF_BUST)
 
 /**
- * The figure for {uk, shape, traits}: {measurements, figure}. base: the girths to start from when no size
+ * The figure for {uk, low, shape, traits}: {measurements, figure}. low: another size from the waist down. base: the girths to start from when no size
  * is given ({bust, waist, hip, height}). measured: the visitor's own figures, which stay as they are.
  */
-export function figureFor({ uk = null, shape = null, traits = [], base = null, measured = {} } = {}) {
-  const row = uk != null ? rowFor(uk) : base || rowFor(10);
+export function figureFor({ uk = null, low = null, shape = null, traits = [], base = null, measured = {} } = {}) {
+  const row = uk == null ? base || rowFor(10) : low == null ? rowFor(uk) : { ...rowFor(uk), hip: rowFor(low).hip };
   const list = [SHAPES[shape], ...traits.map(({ id, by = 1 }) => TRAITS[id] && { ...scaled(TRAITS[id], by) })].filter(Boolean);
   const share = (key, from = list) => from.reduce((k, x) => k * (x[key] || 1), 1);
   const m = { ...measured };
@@ -287,29 +410,32 @@ function scaled(x, by) {
 
 /** What two descriptions say together: the newer words win, and a trait replaces its opposite. */
 export function mergeBody(old, now) {
-  if (!old) return { uk: now.uk ?? null, said: now.said ?? null, shape: now.shape ?? null, traits: now.traits || [] };
+  const halves = (x) => (x && x.uk != null && x.low != null ? { low: x.low } : {});
+  if (!old) return { uk: now.uk ?? null, said: now.said ?? null, shape: now.shape ?? null, traits: now.traits || [], ...halves(now) };
   const side = (id) => ({ petite: "height", tall: "height" })[id] || (PARTS.find(([, , a, b]) => a === id || b === id) || [id])[0];
   const fresh = new Set((now.traits || []).map((x) => side(x.id)));
   return {
     uk: now.uk ?? old.uk ?? null, said: now.uk != null ? now.said : old.said ?? null, shape: now.shape || old.shape || null,
-    traits: [...(old.traits || []).filter((x) => !fresh.has(side(x.id))), ...(now.traits || [])],
+    traits: [...(old.traits || []).filter((x) => !fresh.has(side(x.id)) && !(now.drop || []).includes(x.id)), ...(now.traits || [])],
+    ...halves(now.uk != null ? now : old),
   };
 }
 
 /** A checked copy of {uk, shape, traits} from outside (a saved page, a form), or null when it says nothing. */
 export function cleanBody(x) {
   if (!x || typeof x !== "object") return null;
-  const uk = Number.isFinite(x.uk) && x.uk >= UK_RANGE[0] && x.uk <= UK_RANGE[1] ? x.uk : null;
+  const size = (n) => (Number.isFinite(n) && n >= UK_RANGE[0] && n <= UK_RANGE[1] ? n : null);
+  const uk = size(x.uk), low = uk == null ? null : size(x.low);
   const shape = Object.hasOwn(SHAPES, x.shape) ? x.shape : null;
   const traits = (Array.isArray(x.traits) ? x.traits : []).filter((q) => q && Object.hasOwn(TRAITS, q.id)).slice(0, 8)
     .map((q) => ({ id: q.id, by: [0.6, 1, 1.5].includes(q.by) ? q.by : 1 }));
-  return uk == null && !shape && !traits.length ? null : { uk, said: uk == null ? null : typeof x.said === "string" ? x.said.slice(0, 24) : `UK ${uk}`, shape, traits };
+  return uk == null && !shape && !traits.length ? null : { uk, said: uk == null ? null : typeof x.said === "string" ? x.said.slice(0, 24) : `UK ${uk}`, shape, traits, ...(low == null ? {} : { low }) };
 }
 
 /** "UK 14, pear shape, small bust": the description in a few words. */
 export function sayBody(body) {
   if (!body) return "";
-  return [body.uk != null ? body.said && body.said !== `UK ${body.uk}` ? `${body.said} (about UK ${body.uk})` : `UK ${body.uk}` : "", body.shape ? `${SHAPES[body.shape].label} shape` : "", ...(body.traits || []).map((x) => `${x.by > 1 ? "very " : x.by < 1 ? "slightly " : ""}${TRAITS[x.id].label}`)].filter(Boolean).join(", ");
+  return [body.uk != null && body.low != null ? `UK ${body.uk} on top, UK ${body.low} below` : body.uk != null ? body.said && body.said !== `UK ${body.uk}` ? `${body.said} (about UK ${body.uk})` : `UK ${body.uk}` : "", body.shape ? `${SHAPES[body.shape].label} shape` : "", ...(body.traits || []).map((x) => `${x.by > 1 ? "very " : x.by < 1 ? "slightly " : ""}${TRAITS[x.id].label}`)].filter(Boolean).join(", ");
 }
 
 const TIPS = {
