@@ -10,7 +10,7 @@ import { CAPSULE_PIECES } from '../js/capsule.js';
 import { draftModule } from '../js/garments/index.js';
 import { COMMON_DEFAULTS } from '../js/garments/common.js';
 import { pieces } from '../js/collective-data.js';
-import { edgeCm, patternJoinCm, joinContract, joinSideFacts, pairFacts, claimLine, CLAIM_WORDS, NOT_SEWN } from '../js/join-facts.js';
+import { edgeCm, patternJoinCm, joinContract, joinSharesCm, joinSideFacts, pairFacts, claimLine, CLAIM_WORDS, NOT_SEWN } from '../js/join-facts.js';
 import { StudioPage } from '../js/app.js';
 import { browse, constructionOf } from '../js/collective.js';
 
@@ -332,5 +332,114 @@ test('a flat shoulder claims no ease: its crown is sewn into the upper armhole a
     assert.ok(f.armhole.openCm > 5, `${it.id}: the open underarm edge is ${f.armhole.openCm} cm, and is not called ease`);
     assert.match(f.statement, /upper armhole \d+(\.\d)? cm; its \d+(\.\d)? cm crown is sewn into that upper armhole and the underarm stays open/);
     assert.doesNotMatch(f.statement, /of ease|set-in/);
+  }
+});
+
+// ---------------------------------------------------------------- where the seams fall (24 Dec 2026)
+// Two join edges of one length can still put their seams in different places: the zip closes and the
+// far seam of the extension sits off the base's. The interface names the seam opposite the zip start,
+// and a pair says whether it is in the same place on both patterns.
+
+test('the interface names the seam opposite the zip start, and none on a one-piece sleeve', () => {
+  assert.equal(S.JOIN_INTERFACE['skirt-length'].opposite, 'right side seam');
+  assert.equal(S.JOIN_INTERFACE['trouser-leg'].opposite, 'outside leg seam');
+  assert.equal(S.JOIN_INTERFACE.sleeve.opposite, null);
+  assert.equal(S.JOIN_INTERFACE.common.seamToleranceCm, 0.5);
+  const c = joinContract('skirt-length', 'B');
+  assert.equal(c.opposite, 'right side seam');
+  assert.equal(c.seamToleranceCm, 0.5);
+});
+
+test('a pattern says where its opposite seam falls: front and back shares of the join edge', () => {
+  const mini = cap('n-mini', 'B'), knee = cap('n-knee', 'B');
+  const a = joinSharesCm(mini, 'skirt-length'), b = joinSharesCm(knee, 'skirt-length');
+  assert.deepEqual(a, b, 'the base and the length put their side seams in the same place');
+  assert.ok(Math.abs(a.frontCm + a.backCm - S.joinCircumference('skirt-length', 'B')) <= 0.01, 'the two shares are the whole join');
+  assert.ok(a.frontCm > a.backCm, 'the side seams sit a little behind the side of the body');
+  const shorts = cap('n-shorts', 'B'), legs = cap('n-trouser', 'B');
+  const s = joinSharesCm(shorts, 'trouser-leg'), l = joinSharesCm(legs, 'trouser-leg');
+  assert.deepEqual(s, l, 'one leg of the shorts and one trouser leg: inside and outside seams in the same place');
+  assert.ok(Math.abs(s.frontCm + s.backCm - S.joinCircumference('trouser-leg', 'B')) <= 0.01);
+  assert.equal(joinSharesCm(cap('n-bell', 'B'), 'sleeve'), null, 'a sleeve is one piece: no seam to place');
+  // a gathered length: its shares are as gathered, not as cut
+  const curtain = pieces.find((p) => p.id === 'curtain');
+  const cd = draftModule('skirt-length', { cut: curtain.parts.at(-1).cut, drape: curtain.drape, measurements: M, fit: { mode: 'band', band: 'B' } }).draft;
+  assert.deepEqual(joinSharesCm(cd, 'skirt-length'), a, 'gathered into the join, the curtain length meets the same side seams');
+  // the side facts carry it; a concept and a sleeve do not
+  const side = joinSideFacts(mini, 'skirt-length');
+  assert.equal(side.toOppositeCm, a.frontCm);
+  assert.equal(side.backCm, a.backCm);
+  assert.equal(joinSideFacts(cap('n-bell', 'B'), 'sleeve').toOppositeCm, undefined);
+});
+
+test('a pair says whether the seams meet, and a pair whose seams are apart has not earned "measured"', () => {
+  for (const band of BANDS) {
+    const skirt = pairFacts(cap('n-mini', band), cap('n-midi', band));
+    assert.equal(skirt.seamsMeet, true, `band ${band} mini + midi`);
+    assert.equal(skirt.seamGapCm, 0);
+    assert.equal(skirt.claim, 'measured');
+    const legs = pairFacts(cap('n-shorts', band), cap('n-wide', band));
+    assert.equal(legs.seamsMeet, true, `band ${band} shorts + wide legs`);
+  }
+  const good = pairFacts(cap('n-mini', 'B'), cap('n-knee', 'B'));
+  assert.match(good.statement, /The seams meet: from the left side seam to the right side seam is 58 cm on both\./);
+  const legs = pairFacts(cap('n-shorts', 'B'), cap('n-trouser', 'B'));
+  assert.match(legs.statement, /The seams meet: from the inside leg seam to the outside leg seam is 34\.5 cm on both\./);
+  // a sleeve pair: nothing measured there, nothing said
+  const sleeve = pairFacts(cap('n-tee', 'B'), cap('n-bell', 'B'));
+  assert.equal(sleeve.seamsMeet, undefined);
+  assert.doesNotMatch(sleeve.statement, /seams meet|seams do not meet/);
+  // a length whose join is the right length with its side seams 2 cm further forward: the zip closes,
+  // the seams do not meet, and the pair is no longer "measured"
+  const whole = S.joinCircumference('skirt-length', 'B');
+  const rect = (w) => [[0, 0], [w, 0], [w, 30], [0, 30]];
+  const moved = {
+    kind: 'skirt-length', band: 'B', patternStatus: 'drafted', summary: {},
+    joins: [{ join: 'skirt-length', side: 'attaches', band: 'B', count: 1 }],
+    pieces: [
+      { id: 'skirt-length/front', outline: rect(30), edgeTags: ['join', 'side', 'hem', 'fold'], onFold: true },
+      { id: 'skirt-length/back', outline: rect((whole - 60) / 2), edgeTags: ['join', 'side', 'hem', 'cb'], copies: 2 },
+    ],
+  };
+  assert.equal(joinSideFacts(moved, 'skirt-length').claim, 'measured', 'its own edge is the standard length');
+  const off = pairFacts(cap('n-mini', 'B'), moved);
+  assert.equal(off.ok, true, 'the zip halves are one length');
+  assert.equal(off.seamsMeet, false);
+  assert.equal(off.seamGapCm, 2);
+  assert.equal(off.claim, 'drafted');
+  assert.match(off.statement, /The zip closes, but the seams do not meet: from the left side seam to the right side seam is 58 cm on the base and 60 cm on the piece, so that seam would sit 2 cm off\./);
+  assert.match(off.statement, new RegExp(NOT_SEWN.replace(/[.]/g, '\\.') + '$'));
+  // within the seam tolerance it still meets
+  const near = { ...moved, pieces: [{ ...moved.pieces[0], outline: rect(29.2) }, { ...moved.pieces[1], outline: rect((whole - 58.4) / 2) }] };
+  assert.equal(pairFacts(cap('n-mini', 'B'), near).seamsMeet, true);
+});
+
+test('every skirt and leg pair of the capsule and the marketplace meets at its seams, in every band', () => {
+  const all = [...CAPSULE_PIECES.map((p) => ({ id: p.uid, kind: p.kind, cut: p.cut, drape: p.drape })),
+    ...pieces.flatMap((it) => it.parts.map((part) => ({ id: it.id, kind: part.kind, cut: part.cut, drape: it.drape || part.drape })))];
+  let checked = 0;
+  for (const band of ['A', 'C', 'F']) {
+    const drafts = all.map((p) => ({ ...p, d: draftModule(p.kind, { cut: p.cut, drape: p.drape, measurements: M, fit: { mode: 'band', band } }).draft })).filter((x) => x.d);
+    const bases = drafts.filter((x) => (x.d.joins || []).some((j) => j.side === 'provides' && j.join !== 'sleeve'));
+    const exts = drafts.filter((x) => (x.d.joins || []).some((j) => j.side === 'attaches' && j.join !== 'sleeve'));
+    for (const b of bases) for (const e of exts) {
+      const join = e.d.joins.find((j) => j.side === 'attaches').join;
+      if (!b.d.joins.some((j) => j.join === join && j.side === 'provides')) continue;
+      const f = pairFacts(b.d, e.d);
+      if (!f.ok) continue;
+      assert.equal(f.seamsMeet, true, `band ${band}: ${b.id} + ${e.id} (${f.base.toOppositeCm} and ${f.ext.toOppositeCm} cm)`);
+      checked++;
+    }
+  }
+  assert.ok(checked >= 900, `${checked} pairs checked`);
+});
+
+test('the studio row of an extension says whether its seams meet the base', () => {
+  const p = new StudioPage(); assert.equal(p.loadSample('capsule', { fitting: true }).ok, true);
+  for (const row of p.piecesInLook()) {
+    if (!row.pairing) continue;
+    const sleeve = row.construction.some((c) => c.join === 'sleeve');
+    if (sleeve) assert.equal(row.pairing.seamsMeet, undefined, row.name);
+    else { assert.equal(row.pairing.seamsMeet, true, row.name); assert.equal(row.pairing.seamGapCm, 0); }
   }
 });

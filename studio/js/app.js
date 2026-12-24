@@ -2797,7 +2797,7 @@ export class StudioPage {
       if (draft && baseOf(m.kind)) {
         const bi = this.modules.findIndex((x) => x.kind === baseOf(m.kind));
         const bd = bi >= 0 && d ? d.drafts[bi] : null;
-        if (bd) { const pf = pairFacts(bd, draft); pairing = { ok: pf.ok, with: this.modules[bi].uid, claim: pf.claim || null, gapCm: pf.gapCm ?? null, says: pf.statement || pf.reason }; }
+        if (bd) { const pf = pairFacts(bd, draft); pairing = { ok: pf.ok, with: this.modules[bi].uid, claim: pf.claim || null, gapCm: pf.gapCm ?? null, ...(pf.seamsMeet != null ? { seamsMeet: pf.seamsMeet, seamGapCm: pf.seamGapCm } : {}), says: pf.statement || pf.reason }; }
       }
       // how the cloth on the face that is out hangs on this piece (js/cloth.js, the model the stage draws with)
       let cloth = null;

@@ -103,8 +103,13 @@ export const JOIN_INTERFACE = {
     toleranceCm: 0.5,     // a join edge may be eased to the zip by at most this much in all, measured on the stitching line
     seamAllowanceCm: 1.5, // at the join edge, both sides: the allowance every drafter cuts
     // the zip starts at a seam, and the point opposite it round the join is marked on both sides by
-    // a seam, a fold or a notch, so that pieces cut by different makers line up round the body
+    // a seam, a fold or a notch, so that pieces cut by different makers line up round the body.
+    // Where that opposite point is a seam (each join's `opposite` below), its place is checked: the
+    // join edge from the zip start round the front to that seam is the same on both pieces within
+    // seamToleranceCm (js/join-facts.js). Two edges of one length whose seams fall in different
+    // places zip together and then twist: the far seam of one piece sits off the other's.
     notches: ["zip start at a seam", "opposite point at a seam, a fold or a notch"],
+    seamToleranceCm: 0.5,
     // the zip tape is caught between the two layers of a reversible piece, never in a visible band
     tape: "between the layers, both sides",
     // a recommendation to makers, not a measured fact: keep the extension's first centimetres below
@@ -114,11 +119,13 @@ export const JOIN_INTERFACE = {
   },
   // lapCm is the depth of the base's lip over the zip where a pattern cuts one, and 0 where none is
   // drafted; a piece's facts say what its own pattern cuts (js/join-facts.js), never this number alone
-  "skirt-length": { start: "left side seam", lapCm: 4,
+  "skirt-length": { start: "left side seam", opposite: "right side seam", lapCm: 4,
     lap: "optional: a skirt base may run on past the hem zip as a lip hem (hemLipCm) and lap the length; without it the zip tape lies between the two layers at the base's hem" },
-  "trouser-leg":  { start: "inside leg seam", lapCm: 0,
+  "trouser-leg":  { start: "inside leg seam", opposite: "outside leg seam", lapCm: 0,
     lap: "no lip is drafted: the zip tape lies between the two layers at each leg hem of the shorts, which is the shorts' own hem when no legs are on" },
-  "sleeve":       { start: "underarm seam", lapCm: 0,
+  // a sleeve is cut in one piece, so the point opposite its underarm seam is a notch, not a seam:
+  // nothing is measured there (opposite: null)
+  "sleeve":       { start: "underarm seam", opposite: null, lapCm: 0,
     lap: "no lip is drafted: the zip tape lies between the two layers at the cap sleeve's hem" },
 };
 

@@ -89,6 +89,32 @@ export function patternJoinCm(draft, join) {
   return found ? total / (j.count || 1) : null;
 }
 
+/**
+ * Where the seams fall round a join. The pattern's join edge as it meets the zip, split by the pieces
+ * that carry it: `frontCm` is the edge from the zip start round the front to the opposite seam,
+ * `backCm` the way back, for one join (one leg). null where the pieces do not split into a front and
+ * a back (a one-piece sleeve, a 3D concept), and then nothing is said about the seams.
+ */
+export function joinSharesCm(draft, join) {
+  const j = (draft && draft.joins || []).find((x) => x.join === join);
+  if (!j || !Array.isArray(draft.pieces)) return null;
+  const sm = draft.summary || {};
+  const g = sm.gatherRatio > 1 && sm.gatheredEdge === "join" ? sm.gatherRatio : 1;
+  const out = { front: 0, back: 0 };
+  for (const pc of draft.pieces) {
+    if (pc.carried) continue;
+    const L = edgeCm(pc, "join");
+    if (L <= 0) continue;
+    const id = String(pc.id || pc.name || "").toLowerCase();
+    const role = /(^|[^a-z])front/.test(id) ? "front" : /(^|[^a-z])back/.test(id) ? "back" : null;
+    if (!role) return null; // a piece that is neither: no seam to place
+    out[role] += (L / g - intakeCm(pc, "join")) * (pc.onFold ? 2 : 1) * (pc.copies || 1);
+  }
+  if (!(out.front > 0 && out.back > 0)) return null;
+  const n = j.count || 1;
+  return { frontCm: r2(out.front / n), backCm: r2(out.back / n) };
+}
+
 /** The interface contract for one join in one band: the numbers and finishes both sides are cut to. */
 export function joinContract(join, band) {
   const J = S.JOINS[join];
@@ -100,8 +126,8 @@ export function joinContract(join, band) {
   // cuts is on its side facts (lapCm, gatheredIntoJoin)
   return {
     join, name: J.name, band: band || null, circumferenceCm: circ, zipLengthCm: circ, fastening: J.fastening,
-    start: I.start || null, lipStandardCm: I.lapCm || null, lap: I.lap || null, plainCm: Cm.plainCm, plain: "recommended",
-    toleranceCm: Cm.toleranceCm, seamAllowanceCm: Cm.seamAllowanceCm, notches: Cm.notches.slice(), tape: Cm.tape,
+    start: I.start || null, opposite: I.opposite || null, lipStandardCm: I.lapCm || null, lap: I.lap || null, plainCm: Cm.plainCm, plain: "recommended",
+    toleranceCm: Cm.toleranceCm, seamToleranceCm: Cm.seamToleranceCm, seamAllowanceCm: Cm.seamAllowanceCm, notches: Cm.notches.slice(), tape: Cm.tape,
   };
 }
 
@@ -131,6 +157,8 @@ export function joinSideFacts(draft, join) {
   // lip hem has one), and whether an extension's top is gathered straight into the join
   const lapCm = j.side === "provides" && sm.hemLipCm > 0 ? sm.hemLipCm : null;
   const gatheredIntoJoin = sm.gatherRatio > 1 && sm.gatheredEdge === "join";
+  // where the seam opposite the zip start falls on this pattern (null: a one-piece sleeve, a concept)
+  const shares = simulated || !contract.opposite ? null : joinSharesCm(draft, join);
   const offCm = measuredCm == null || target == null ? null : measuredCm - target;
   const within = offCm != null && Math.abs(offCm) <= contract.toleranceCm + 1e-9;
   const claim = simulated ? "simulated" : within ? "measured" : "drafted";
@@ -155,6 +183,7 @@ export function joinSideFacts(draft, join) {
     ...contract, circumferenceCm: target, zipLengthCm: target, side: j.side, claim, claimWords: CLAIM_WORDS[claim],
     measuredCm: measuredCm == null ? null : r1(measuredCm), offCm: offCm == null ? null : r2(offCm), warning,
     lapCm, ...(gatheredIntoJoin ? { gatheredIntoJoin: true } : {}),
+    ...(shares ? { toOppositeCm: shares.frontCm, backCm: shares.backCm } : {}),
     // where the piece fastens to the top: at the armhole when the head travels with the sleeve (the standard
     // sleeve join is then the head's lower edge, not the zip to the top)
     ...(armhole ? { armhole, fastenedAt: "armhole", armholeZipCm: armhole.armholeCm ?? null } : {}), statement: statement + armholeWords + gatherWords,
@@ -215,7 +244,14 @@ export function pairFacts(baseDraft, extDraft) {
   const crownGapCm = B.armhole && E.armhole && B.armhole.setIn && B.armhole.armholeCm && E.armhole.crownCm != null
     ? r2(E.armhole.crownCm - B.armhole.armholeCm - B.armhole.easeCm) : null;
   const ok = Math.abs(gapCm) <= B.toleranceCm + 1e-9 && (crownGapCm == null || Math.abs(crownGapCm) <= B.toleranceCm + 1e-9);
-  const claim = [B.claim, E.claim].sort((a, b) => RANK[b] - RANK[a])[0];
+  // do the seams meet? From the zip start round the front to the opposite seam, on both patterns. Two
+  // edges of one length can still put that seam in different places; the zip closes and the far seam of
+  // the extension sits off the base's. null where either side has no such seam to measure.
+  const seamGapCm = ok && B.toOppositeCm != null && E.toOppositeCm != null ? r2(E.toOppositeCm - B.toOppositeCm) : null;
+  const seamsMeet = seamGapCm == null ? null : Math.abs(seamGapCm) <= B.seamToleranceCm + 1e-9;
+  const sides = [B.claim, E.claim].sort((a, b) => RANK[b] - RANK[a])[0];
+  // a pair whose seams are measured apart has not earned "measured", whatever its two edges say
+  const claim = seamsMeet === false && sides === "measured" ? "drafted" : sides;
   const bands = B.band === E.band ? `band ${B.band}` : `bands ${B.band} and ${E.band}`;
   const reason = ok ? null
     : Math.abs(gapCm) > B.toleranceCm
@@ -232,13 +268,16 @@ export function pairFacts(baseDraft, extDraft) {
     ? `${B.name}, ${bands}: the ${fmt(B.zipLengthCm)} cm standard edge is the sleeve head’s lower edge, where the sleeve joins its head.`
     : `${B.name}, ${bands}: one ${fmt(B.zipLengthCm)} cm ${B.fastening}.`;
   const lipWords = atArmhole ? "" : B.lapCm ? `The base’s ${fmt(B.lapCm)} cm lip laps the zip. ` : "The zip tape lies between the two layers at the base’s hem; this pattern cuts no lip. ";
+  const seamWords = seamsMeet == null ? ""
+    : seamsMeet ? ` The seams meet: from the ${B.start} to the ${B.opposite} is ${fmt(B.toOppositeCm)} cm on both.`
+      : ` The zip closes, but the seams do not meet: from the ${B.start} to the ${B.opposite} is ${fmt(B.toOppositeCm)} cm on the base and ${fmt(E.toOppositeCm)} cm on the piece, so that seam would sit ${fmt(Math.abs(seamGapCm))} cm off.`;
   const statement = ok
-    ? `${lead} ${claim === "measured"
-      ? `Both patterns are drafted here and their join edges measure the standard within ${fmt(B.toleranceCm)} cm.`
+    ? `${lead} ${seamsMeet === false ? "Both patterns are drafted here and their join edges are the standard's length."
+      : claim === "measured" ? `Both patterns are drafted here and their join edges measure the standard within ${fmt(B.toleranceCm)} cm.`
       : claim === "drafted" ? "Both patterns are drafted here to the standard; one join edge is not measured back."
-        : "One of the two is a 3D concept, so the pair is shown joined in the preview only."}${armholeWords} ${lipWords}${NOT_SEWN}`
+        : "One of the two is a 3D concept, so the pair is shown joined in the preview only."}${seamWords}${armholeWords} ${lipWords}${NOT_SEWN}`
     : `${reason} ${NOT_SEWN}`;
-  return { ok, join: ext.join, name: B.name, bands: [B.band, E.band], baseCm: B.circumferenceCm, extCm: E.circumferenceCm, gapCm, ...(crownGapCm != null ? { crownGapCm } : {}), toleranceCm: B.toleranceCm, claim, claimWords: CLAIM_WORDS[claim], base: B, ext: E, reason, statement };
+  return { ok, join: ext.join, name: B.name, bands: [B.band, E.band], baseCm: B.circumferenceCm, extCm: E.circumferenceCm, gapCm, ...(crownGapCm != null ? { crownGapCm } : {}), ...(seamsMeet != null ? { seamsMeet, seamGapCm } : {}), toleranceCm: B.toleranceCm, claim, claimWords: CLAIM_WORDS[claim], base: B, ext: E, reason, statement };
 }
 
 /** The claims a listing may carry, as words for a row: "pattern measured · zips onto band-B shorts". */
