@@ -40,6 +40,17 @@ const TALKS = {
     ["what weight is the wool crepe", /^Wool crepe is 240 g\/m², a medium cloth\./, PLAIN],
     ["is the top reversible?", /two full layers/, PLAIN],
   ],
+  "a named piece in a colour, over the sample outfit": [
+    ["the Rose sleeves in black", /^I fitted Rose puff sleeves by Mira Varga in Black viscose challis\./, /^Crew top=wool-crepe\/pearl \+ Mini=wool-crepe\/ink \+ Rose puff sleeves=viscose-challis\/black$/],
+    ["change the top to the Vow bodice in sage", null, /^Mini=wool-crepe\/ink \+ Vow bodice=cotton-poplin\/sage$/],
+    ["put on the rose puff sleeves >> make the Rose sleeves black", /^Rose puff sleeves are now in ink wool crepe \(the shop’s black\)\./, /\+ Rose puff sleeves=wool-crepe\/ink$/],
+    ["add the long sleeves >> the Vow bodice in sage with no sleeves", null, /^Mini=wool-crepe\/ink \+ Vow bodice=cotton-poplin\/sage$/],
+    ["put on the Vow bodice >> the Opera skirt in black >> undo", /^Undone/, /^Mini=wool-crepe\/ink \+ Vow bodice=\S+$/],
+    // a question about it, or a search beside it, puts nothing on
+    ["show me the Vow bodice", /^Vow bodice by Orlaine, £/, PLAIN],
+    ["tell me about the Rose sleeves in black", /^Rose puff sleeves by Mira Varga, £/, PLAIN],
+    ["show me sleeves to go with the Vow bodice in sage", null, PLAIN],
+  ],
   "sizes and measures": [
     ["I am 5 foot 4 and have long legs", /height 163 cm/, PLAIN],
     ["I am 1 metre 62 tall", /height 162 cm/],
@@ -199,6 +210,44 @@ for (const [name, talks] of Object.entries(TALKS)) {
 
 /** The same, from the empty mannequin the studio opens with. */
 const FROM_EMPTY = {
+  "a named piece goes on in the colour that was said, and the reply says why it is another cloth": [
+    ["Show me the Vow bodice in sage", /^I fitted Vow bodice by Orlaine in Sage cotton poplin\. Cotton velvet doesn’t come in sage here\./, /^Vow bodice=cotton-poplin\/sage$/],
+    ["can I see the Halo trousers in pink", /Ripstop nylon doesn’t come in pink here\./, /^Halo wide legs · base=ponte-roma\/hot-pink \+ Halo wide legs · extension=ponte-roma\/hot-pink$/],
+    ["put on the Opera skirt in emerald green", /^I fitted Opera maxi by Mira Varga in Emerald cotton velvet\.(?!.*doesn’t come)/, /^Opera maxi · base=cotton-velvet\/emerald \+ Opera maxi · extension=cotton-velvet\/emerald$/],
+    ["I want the Meridian legs in ivory", null, /\+ Meridian legs=silk-crepe-de-chine\/ivory$/],
+    ["add the Quill sleeves, but red", /Wool crepe doesn’t come in red here; cherry is the shop’s red\./, /\+ Quill sleeves=ponte-roma\/cherry$/],
+    ["how about the Vow bodice in sage", null, /^Vow bodice=cotton-poplin\/sage$/],
+    ["the Vow bodice for my sister's wedding in sage", null, /^Vow bodice=cotton-poplin\/sage$/],
+    ["I'm a size 14, show me the Vow bodice in sage", /^UK 14: .*I fitted Vow bodice by Orlaine in Sage cotton poplin\./, /^Vow bodice=cotton-poplin\/sage$/],
+    ["put on the Vow bodice >> make the bodice sage", /^Vow bodice is now in sage cotton poplin\. Cotton velvet doesn’t come in sage here\.(?!.*doesn’t come)/, /^Vow bodice=cotton-poplin\/sage$/],
+    ["the Vow bodice in sage or black", null, /^Vow bodice=cotton-poplin\/sage$/],
+    ["the Vow bodice in black and white", /with white cotton poplin on the other side/, /^Vow bodice=wool-crepe\/ink$/],
+  ],
+  "two named pieces, each in its own colour": [
+    ["the Vow bodice in sage with the Opera skirt in black", null, /^Vow bodice=cotton-poplin\/sage \+ Opera maxi · base=wool-crepe\/ink \+ Opera maxi · extension=wool-crepe\/ink$/],
+    ["show me the Vow bodice in sage and the Opera skirt in black", null, /^Vow bodice=cotton-poplin\/sage \+ Opera maxi · base=wool-crepe\/ink/],
+    ["an outfit with the Vow bodice in sage and the Opera maxi in black", null, /^Vow bodice=cotton-poplin\/sage \+ Opera maxi · base=wool-crepe\/ink/],
+    // one colour for both, and the reason once
+    ["the Vow bodice and the Opera skirt in black", /^(?!.*doesn’t come in black.*doesn’t come in black)/, /^Vow bodice=wool-crepe\/ink \+ Opera maxi · base=wool-crepe\/ink/],
+    ["a black skirt with the Vow bodice", null, /^Mini=wool-crepe\/ink \+ Vow bodice=cotton-velvet\/emerald$/],
+  ],
+  "a colour the shop has not got gives the nearest, and says so": [
+    ["the Vow bodice in jade", /^There is no jade cloth here; teal is the closest\. I fitted Vow bodice/, /^Vow bodice=viscose-challis\/teal$/],
+    ["the Vow bodice in sage satin", /^The Remnant Room has no satin; sage cotton poplin is the closest\./, /^Vow bodice=cotton-poplin\/sage$/],
+    ["the Vow bodice in coral", /Coral cotton poplin is out of stock at The Remnant Room/, /^Vow bodice=cotton-poplin\/coral$/],
+  ],
+  "a colour word in a name is the name, and the look's colour is the look's": [
+    ["the Cherry sleeves in black", /^I fitted Maraschino puffs/, /\+ Maraschino puffs=wool-crepe\/ink$/],
+    ["the Meadow sleeves in yellow", /^I fitted Poppy field sleeves/, /\+ Poppy field sleeves=cotton-poplin\/mustard$/],
+    ["the Citron sleeves in black", null, /\+ Citron sleeves=wool-crepe\/ink$/],
+    ["the Lagoon sleeves in black", null, /\+ Lagoon puffs=viscose-challis\/black$/],
+    ["the Shell sleeves in red", /^I fitted Carapace sleeves/, /\+ Carapace sleeves=\S+\/cherry$/],
+    ["Dusk skirt in emerald", null, /Dusk panel=cotton-velvet\/emerald/],
+    ["Blue hour jeans in black", null, /^Blue hour jeans · base=rigid-denim\/black/],
+    ["cherry sleeves", null, /\+ Long sleeves=ponte-roma\/cherry$/],
+    ["rose sleeves", { offers: /Rose puff sleeves/ }, /^$/],
+    ["Vow bodice for a green wedding outfit", null, /Vow bodice=cotton-velvet\/emerald/],
+  ],
   "a recolour keeps the wide legs": [
     ["Navy wide-leg trousers and a waistcoat >> can the trousers be green?", /^The shorts and wide legs are now in emerald/, /^Shorts=\S+\/emerald \+ Wide legs=\S+\/emerald \+ Waistcoat=/],
     ["put me in a camel waistcoat and black wide leg trousers >> make the trousers red", null, /Wide legs=\S+\/cherry$/],

@@ -12,6 +12,9 @@
 import { pieces } from "../js/collective-data.js";
 import { matchBrief, zipOn } from "../js/collective.js";
 import { asFace, cloth, clothsIn, fabrics } from "../js/swatches.js";
+import { FABRIC_OPTIONS } from "../js/fabric-options.js";
+import { FABRIC } from "../js/copy.js";
+import { SITE } from "../js/config.js";
 import { harmonious, paletteById, roleOf as paletteRole } from "../js/stylist.js";
 import { farFrom, inPlaceOf, kindsIn, makerIn, pickCloth, ruledOut, shade, shapeQuery, talkSoFar, TONED, noSleeves, themeWords as talkThemes, tidy, understand } from "../js/understand.js";
 import { HOUSE_LICENCE, madeToOrder, outfitMade } from "../js/prices.js";
@@ -239,6 +242,22 @@ const dressed = (names) => {
 };
 /** "ink wool crepe (the shop’s black)": the listed name, tied to the colour that was asked for. */
 const clothName = (key, asked = "") => { const name = lower(cloth(key).name); return asked && clothsIn(asked).some((f) => f.key === key) && !name.includes(asked.split(" ").at(-1).replace("grey", "gr")) ? `${name} (the shop’s ${asked})` : name; };
+/**
+ * Why a piece in `now` did not get exactly what was asked for ({colours, fabric}), or "": "Cotton velvet doesn’t
+ * come in sage here.", "Wool crepe doesn’t come in red here; cherry is the shop’s red.". `key` is the cloth it got.
+ */
+function otherCloth(now, key, { colours: [colour], fabric }) {
+  const own = cloth(now), got = cloth(key);
+  if (!colour || !own || !got) return "";
+  const has = fabrics.filter((f) => f.fabric === own.fabric && (colour.hex ? farFrom(colour, f.key) < 0.07 : clothsIn(colour.name).includes(f)));
+  const moved = !fabric && own.fabric !== got.fabric && !has.some((f) => f.stock);
+  const label = lower(got.label), same = lower(got.name).includes(colour.name) || colour.name.includes(label);
+  const parts = [
+    !moved ? "" : has.length ? `There is no ${lower(has[0].name)} left` : `${FABRIC_OPTIONS.find((f) => f.id === own.fabric).name.split(",")[0]} doesn’t come in ${colour.name} here`,
+    same || (colour.hex && !moved) ? "" : colour.hex ? `${label} is the closest` : `${label} is the shop’s ${colour.name}`,
+  ].filter(Boolean).join("; ");
+  return parts && `${parts[0].toUpperCase()}${parts.slice(1)}.`;
+}
 const plural = (w) => (/(s|wear|swear|ware|jewell?e?ry|make ?up|perfume|bedding|furniture|lingerie)$/.test(w) ? w : /f$/.test(w) ? `${w.slice(0, -1)}ves` : /(ch|sh|x)$/.test(w) ? `${w}es` : `${w}s`);
 
 /** The pieces on the figure that a kind and the words around it mean ("the panel", "the mini"). */
@@ -370,6 +389,8 @@ function* front(steps, talk, text, buttons = false) {
   const modules = () => (w.state && w.state.outfit && w.state.outfit.modules) || [];
   let last = null; // the kind the latest step was about
   let stepAt = 0; // the step being taken
+  const told = new Set(); // what the shop has not got is said once in an answer
+  const once = (words) => (!words || told.has(words) ? "" : (told.add(words), ` ${words}`));
 
   const choices = function* (id, title, options, choosePrefix) {
     yield ["render_cruse", { presentation: { version: 1, components: [{ id, kind: "choice", title, choosePrefix, options }] } }];
@@ -428,9 +449,11 @@ function* front(steps, talk, text, buttons = false) {
   };
 
   /** Recolour pieces already on the figure. */
-  const recolour = function* (list_, pick, second = null, asked = "") {
-    const lines = [];
+  const recolour = function* (list_, pick, second = null, c = null) {
+    const lines = [], why = new Set(), asked = c ? askedOf(c) : "";
     const byCloth = new Map();
+    // one marketplace piece in another cloth: the reason is said (over a whole look it would be said of each)
+    const alone = c && !c.look && new Set(list_.map((m) => (/^mk-(.+)-\d$/.exec(m.uid || "") || [])[1])).size === 1 && /^mk-/.test(list_[0].uid || "");
     // pieces in one cloth, such as a dress, stay in one cloth
     const one = new Set(list_.map(keyOf)).size === 1 && list_.find((m) => /^(?:skirt|shorts)-base$/.test(m.kind));
     for (const m of list_) {
@@ -439,6 +462,7 @@ function* front(steps, talk, text, buttons = false) {
       const got = pick(now, keyOf(base), kind);
       if (!got || !cloth(got.key)) return { ok: false, said: "I couldn’t match that to a cloth here. Ask “what colours do you have?”." };
       if (got.note && !lines.includes(got.note)) lines.push(got.note);
+      if (alone && !got.note) why.add(otherCloth(now, got.key, c).replace(/^[^;]* is the shop’s .*|; .*(?=\.$)/, ""));
       if (got.key !== now) {
         const r = take(yield ["website_set_cloth", { index: m.index, [outward(m)]: asFace(cloth(got.key)) }]);
         if (failed(r)) return { ok: false, said: [...lines, said(r)].join(" ") };
@@ -452,7 +476,7 @@ function* front(steps, talk, text, buttons = false) {
       byCloth.set(got.key, [...(byCloth.get(got.key) || []), shortName(m)]);
     }
     for (const [key, names] of byCloth) lines.push(`${dressed(names)} now in ${clothName(key, asked)}${second ? `, with ${clothName(second.key)} on the other side` : ""}.`);
-    return { ok: true, said: lines.join(" ") };
+    return { ok: true, said: [...lines, ...why].filter(Boolean).join(" ") };
   };
   const askedOf = (c) => (c.colours[0] && !c.colours[0].hex ? c.colours[0].name : "");
   // what is ruled out stays out of a cloth picked here, unless this very message asks for it
@@ -482,7 +506,7 @@ function* front(steps, talk, text, buttons = false) {
     if (!chosen.length && !modules().length && !c.was) return yield* search({ query: `something in ${[...(c.colours || []).slice(0, 1).map((x) => x.name), c.fabric && !c.fabric.missing ? c.fabric.word : ""].filter(Boolean).join(" ")}`, page: 1, garment: true });
     if (!chosen.length) return c.was ? `Nothing on the figure is ${c.was.name}. Name a piece, such as “make the skirt ${c.colours[0].name}”.` : "I can’t see that piece on the figure. Try it on first.";
     last = kinds[0];
-    return (yield* recolour(chosen, inCloth(c), secondOf(c, chosen[0]), askedOf(c))).said;
+    return (yield* recolour(chosen, inCloth(c), secondOf(c, chosen[0]), c)).said;
   };
 
   const LADDER = { sleeve: ["fit-mini-sleeves", "n-elbow", "n-bell", "n-sleeves"], skirt: ["n-knee", "n-midi"], legs: ["n-bermuda", "n-trouser"] };
@@ -617,7 +641,13 @@ function* front(steps, talk, text, buttons = false) {
         if (at >= 0) return yield* DO.fit({ do: "fit", ref: String(at + 1) });
       }
       const item = pieces.find((p) => p.id === String(s.ref).replace(/-zip$/, ""));
-      const c = s.cloths ? pickCloth(s.cloths.colours[0], s.cloths.fabric, item && item.fabric) : !s.with && item && ruledOut(item.fabric, ban) ? { key: inPlaceOf(item.fabric, ban, item.parts[0].kind) } : null;
+      // "make the Opera skirt black", with the Opera on: it stays as it is, in the new colour
+      if (s.dye && item) {
+        yield* read();
+        const mine = modules().filter((m) => String(m.uid || "").startsWith(`mk-${item.id}-`) && (!/-zip$/.test(s.ref) || !isBase(m.kind)));
+        if (mine.length) { last = s.kind || last; return (yield* recolour(mine, inCloth(s.cloths), null, s.cloths)).said; }
+      }
+      const c = s.cloths ? pickCloth(s.cloths.colours[0], s.cloths.fabric, item && item.fabric, null, item && item.parts[0].kind) : !s.with && item && ruledOut(item.fabric, ban) ? { key: inPlaceOf(item.fabric, ban, item.parts[0].kind) } : null;
       let like = null;
       if (talk.list && talk.step && talk.step.same && !item && !s.with && !c) { yield* read(); const base = modules().find((m) => (KINDS[talk.step.ref] || []).includes(m.kind)) || modules().find((m) => isBase(m.kind)) || modules()[0]; like = base && keyOf(base); }
       const r = yield* fit(s.ref, s.with || (c && c.key) || like);
@@ -634,7 +664,16 @@ function* front(steps, talk, text, buttons = false) {
         const wrong = got ? modules().filter((m) => String(m.uid || "").startsWith(`mk-${got.id}-`) && ruledOut(keyOf(m), ban)) : [];
         if (wrong.length) { const key = inPlaceOf(keyOf(wrong[0]), ban, wrong[0].kind); const re = yield* recolour(wrong, () => ({ key })); if (re.ok) return `I fitted ${got.name} by ${got.maker} in ${lower(cloth(key).name)}.`; }
       }
-      return `${s.chose && r.ok ? "I can’t judge which is prettiest, so I tried the first. " : ""}${c && c.note && r.ok ? `${c.note} ` : ""}${r.said}${r.ok ? drawnOnly([r.item]) : ""}`;
+      const made = r.item || item, got = r.ok && s.cloths && c && cloth(c.key);
+      const why = !got ? "" : `${made && !c.note ? once(otherCloth(made.fabric, c.key, s.cloths)) : ""}${got.stock ? "" : once(FABRIC.onRequest([got.name], SITE.fabricShopName))}`;
+      // "in black and white": the second colour is the other side, as on a piece already worn
+      let other = "";
+      if (got && made && s.cloths.colours[1]) {
+        yield* read();
+        const mine = modules().filter((m) => String(m.uid || "").startsWith(`mk-${made.id}-`));
+        if (mine.length) other = ` ${(yield* recolour(mine, () => ({ key: c.key }), secondOf(s.cloths, mine[0]))).said}`;
+      }
+      return `${s.chose && r.ok ? "I can’t judge which is prettiest, so I tried the first. " : ""}${c && c.note && r.ok ? `${c.note} ` : ""}${r.said}${why}${other}${r.ok ? drawnOnly([r.item]) : ""}`;
     },
     * wear(s) {
       // "make the shorts camel" over the Atlas shorts: a marketplace piece in that place keeps its place and takes the colour
@@ -643,7 +682,7 @@ function* front(steps, talk, text, buttons = false) {
         yield* read();
         const there = modules().filter((m) => place.includes(m.kind));
         const legs = there.find((m) => m.kind === "trouser-leg");
-        if (there.some((m) => m.kind === place[0] && /^mk-/.test(m.uid)) || (s.any && legs && (s.any === "these" || legs.uid !== "n-bermuda"))) return (yield* recolour(there, inCloth(s.cloths), null, askedOf(s.cloths))).said;
+        if (there.some((m) => m.kind === place[0] && /^mk-/.test(m.uid)) || (s.any && legs && (s.any === "these" || legs.uid !== "n-bermuda"))) return (yield* recolour(there, inCloth(s.cloths), null, s.cloths)).said;
       }
       const r = yield* wear(s.piece, !s.cloths);
       if (r.ok && s.quiet && / already on\.$/.test(r.said)) return null;
@@ -652,7 +691,7 @@ function* front(steps, talk, text, buttons = false) {
       const m = modules().filter((x) => x.uid === s.piece || (s.kind && targets([x], s.kind).length));
       yield* read();
       const on = / already on\.$/.test(r.said) ? "" : `${r.said} `;
-      return `${on}${(yield* recolour(targets(modules(), s.kind).length ? targets(modules(), s.kind) : m, inCloth(s.cloths), null, askedOf(s.cloths))).said}`;
+      return `${on}${(yield* recolour(targets(modules(), s.kind).length ? targets(modules(), s.kind) : m, inCloth(s.cloths), null, s.cloths)).said}`;
     },
     /** A garment with no style named: the set's own, with the marketplace as the next step. */
     * plain(s) {
@@ -743,7 +782,7 @@ function* front(steps, talk, text, buttons = false) {
       for (const [i, c] of colours.entries()) {
         const mine = modules().filter((m) => paletteRole({ kind: m.kind, cut: m.cut }) === roles[i] || (colours.length < 3 && roles[i] === "top" && paletteRole({ kind: m.kind, cut: m.cut }) === "accent"));
         if (!mine.length) continue;
-        const r = yield* recolour(mine, (now, base, kind) => allowed(pickCloth(c, null, now, base, kind), { colours: [c], fabric: null }, kind), null, c.hex ? "" : c.name);
+        const r = yield* recolour(mine, (now, base, kind) => allowed(pickCloth(c, null, now, base, kind), { colours: [c], fabric: null }, kind), null, { colours: [c], fabric: null, look: true });
         if (!r.ok) return r.said;
         lines.push(r.said);
       }
@@ -954,7 +993,7 @@ function* front(steps, talk, text, buttons = false) {
           const lowers = modules().filter((m) => m.kind === "skirt-length" || m.kind === "trouser-leg");
           const out = lowers.length || !modules().some((m) => isBase(m.kind)) ? "" : `${(yield* wear(modules().some((m) => m.kind === "shorts-base") ? "n-trouser" : "n-midi")).said} `;
           yield* read();
-          return `${out}${(yield* recolour(modules(), inCloth(s.cloths), null, askedOf(s.cloths))).said}`;
+          return `${out}${(yield* recolour(modules(), inCloth(s.cloths), null, s.cloths)).said}`;
         }
       }
       const idea = !s.theme && s.surprise ? ["evening", "office", "romantic", "summer", "party", "minimal"][talk.turns % 6] : null;
