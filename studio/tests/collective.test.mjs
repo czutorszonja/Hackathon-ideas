@@ -44,13 +44,13 @@ test("a style brief can cross labels, match a single garment type and flag unava
   assert.match(matchBrief("silver fringe").note, /no metallic cloth.*separate trim/);
 });
 
-test("all 54 additions carry a unique cut and an individual photograph on a local plate", () => {
+test("all 60 additions carry a unique cut and an individual photograph on a local plate", () => {
   const tiles = new Set(), cuts = new Set();
   const added = pieces.filter(item=>item.sheet);
-  assert.equal(added.length,54);
+  assert.equal(added.length,60);
   assert.equal(new Set(pieces.map(p=>p.id)).size,pieces.length);
   assert.equal(new Set(pieces.map(p=>p.name)).size,pieces.length);
-  for (const [group, designs, makers] of [["Independent",26,16],["Partner designer",24,10],["In-house",4,1]]) {
+  for (const [group, designs, makers] of [["Independent",26,16],["Partner designer",24,10],["In-house",10,1]]) {
     const all=added.filter(p=>p.group===group);
     assert.equal(all.length,designs);
     assert.equal(new Set(all.map(p=>p.maker)).size,makers);
@@ -86,7 +86,7 @@ test("style, creator, maker type and garment type survive the trip from Marketpl
   assert.deepEqual(find("shorts"),["atlas","orchard"]);
   const upload = {id:"own-test",name:"Picnic",maker:"Jade",tags:"cotton",parts:[{kind:"shorts-base"}]};
   assert.deepEqual(matchBrief("shorts",[upload,...pieces]).ranked.map(r=>r.item.id),["own-test","atlas","orchard"]);
-  assert.deepEqual(find("In-house"),["noir","atlas","leaf","meridian","tide","orb"]);
+  assert.deepEqual(find("In-house"),["noir","atlas","quill","plinth","leaf","meridian","sonnet","pillar","tide","vault","dusk","orb"]);
   assert.equal(find("silver technical sleeves")[0],"glacier");
   assert.equal(find("red motorsport top")[0],"apex");
 });
@@ -265,7 +265,7 @@ test("a panel matches the mini at fitting time even if it changed after the sear
 
 test("there is one listing per pattern, also when a set is tried one part at a time", () => {
   const page=sample();
-  for (const [brief,n] of [["Skirt panels",10],["Zip-on legs",13]]) {
+  for (const [brief,n] of [["Skirt panels",12],["Zip-on legs",13]]) {
     const {ranked}=matchBrief(brief);
     assert.equal(ranked.length,n);
     for (const {item} of ranked) {
@@ -286,7 +286,7 @@ test("there is one listing per pattern, also when a set is tried one part at a t
 
 test("each plate has a supplier swatch and drafts into a pattern on the buyer’s Studio page", () => {
   const page = sample();
-  assert.equal(pieces.length,63);
+  assert.equal(pieces.length,69);
   for (const item of pieces) {
     assert.equal(choices(item)[0]?.key, item.fabric, item.name);
     assert.equal(tryPiece(page,item.id).ok,true,item.name);

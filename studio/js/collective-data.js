@@ -62,6 +62,35 @@ const atelier = [
 ].map(([id, name, maker, price, style, parts, fabric, description, tags], image) =>
   ({ id, name, maker, group: designer[maker], price, style, parts, fabric, description, tags, image, sheet:"atelier", grid:2, own:true }));
 
+// The other six of the in-house twelve: three sleeves for the in-house tops, one tailored mini cut with the lip
+// hem (the one base whose pattern really cuts the lip that laps the hem zip) and two lengths that zip onto it.
+// Each is a garment of its own and makes a different garment on its base; the interest is in the cut alone
+// (a deep cuff, a full sleeve head, a clean curve, a back vent). Dusk is a maxi plus 4 cm, which drafts to the floor
+// less 2 cm on every height. Photographed on media/collective/twelve-fitted.webp.
+const sleeves = (profile, length, drape, details={}) => [{kind:"sleeve", drape, cut:{sleeve:{profile, length, ...details}}}];
+const length = (silhouette, to, drape, {shape={}, ...details}={}) => [{kind:"skirt-length", drape, cut:{skirt:{silhouette, length:to, ...shape}, ...details}}];
+const twelve = [
+  ["quill", "Quill sleeves", "SZUGAR", 14, "Tailoring", sleeves("straight","wrist","crisp",{cuff:{type:"band",lenCm:12}}), "wool-crepe/ink",
+    "Long, close sleeves in ink wool crepe that end in a deep fitted cuff. On the Noir square neck they make a sharp evening shirt.",
+    "tailored long close fitted sleeves deep cuff ink black wool crepe shirt sharp evening office minimal modern"],
+  ["sonnet", "Sonnet sleeves", "SZUGAR", 15, "Romantic", sleeves("custom","wrist","medium",{shape:{elbow:1.45,wrist:0.9,hem:0.62},folds:"smooth",cuff:{type:"band",lenCm:20}}), "silk-crepe-de-chine/black",
+    "A Juliet sleeve cut plain in black silk crepe de chine: full from the shoulder to the elbow, then gathered into a long close cuff down the forearm.",
+    "romantic renaissance inspired modern juliet sleeves full head long fitted cuff forearm black silk evening historical period elegant"],
+  ["vault", "Vault sleeves", "SZUGAR", 12, "Tailoring", sleeves("custom","elbow","crisp",{shape:{elbow:1.4,wrist:1,hem:1.2},folds:"smooth"}), "cotton-poplin/white",
+    "Elbow-length sleeves in white cotton poplin, cut to stand away from the arm in one clean curve. The shape is all in the seam.",
+    "sculpted sculptural architectural structured short elbow sleeves white cotton poplin crisp clean curve minimal modern statement"],
+  ["plinth", "Plinth mini", "SZUGAR", 19, "Tailoring", [{kind:"skirt-base", cut:{hemLip:true,slits:[{at:"cb",heightCm:8}]}}], "wool-crepe/ink",
+    "A tailored mini in ink wool crepe with a short vent at the back, complete on its own. Its hem is cut with a 4 cm lip that laps the zip, so a length goes on underneath and the zip never shows.",
+    "tailored mini skirt short ink black wool crepe lip hem back vent clean smart office minimal capsule base"],
+  ["pillar", "Pillar panel", "SZUGAR", 16, "Tailoring", length("straight","midi","crisp",{shape:{extraCm:8},slits:[{at:"cb",heightCm:24}]}), "wool-crepe/ink",
+    "A straight column to mid-calf in the same ink wool crepe, with a vent at the back to walk in. On the Plinth mini it makes one pencil midi.",
+    "column pencil midi straight skirt mid calf back vent ink black wool crepe tailored office minimal slim"],
+  ["dusk", "Dusk panel", "SZUGAR", 17, "Evening", length("a-line","maxi","fluid",{shape:{extraCm:4,folds:"smooth"}}), "silk-crepe-de-chine/black",
+    "An A-line to the floor in black silk crepe de chine, falling from the hem of the mini in long soft folds. On the Plinth mini it makes an evening skirt.",
+    "evening skirt floor length maxi long fluid flared silk black gown formal black tie opera elegant flowing"],
+].map(([id, name, maker, price, style, parts, fabric, description, tags], image) =>
+  ({ id, name, maker, group: designer[maker], price, style, parts, fabric, description, tags, image, sheet:"twelve", grid:3, own:true }));
+
 // SZUGAR designs are symmetric at this stage: left and right mirror each other. The makers' records stay as they
 // wrote them (the rows above, editions.js); LEVELLED gives each one-sided design its balanced cut and words when the
 // catalogue is built, so nothing is deleted or rewritten at its source. Each adapted item carries `levelled`, one
@@ -109,7 +138,7 @@ const levelled = (item) => {
   const { was, now, parts, ...words } = L;
   return { ...item, ...words, parts: parts ? parts(item.parts) : item.parts, levelled: `Levelled for SZUGAR's symmetric stage: the maker's ${was} became ${now}.` };
 };
-export const pieces = [...originals, ...atelier, ...editions].filter((p) => !EXCLUDED.includes(p.id)).map(levelled);
+export const pieces = [...originals, ...atelier, ...twelve, ...editions].filter((p) => !EXCLUDED.includes(p.id)).map(levelled);
 
 // The two-piece designs use the same names in the local picker and in Ask.
 export function zipPart(item) {

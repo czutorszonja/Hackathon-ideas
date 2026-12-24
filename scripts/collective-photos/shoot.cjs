@@ -6,7 +6,7 @@ const [, , out, part = "0", parts = "1", only = ""] = process.argv;
 (async () => { const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 1200, height: 900 } }); p.on("console", (m) => { if (/ok":false/.test(m.text())) console.log(m.text()); }); p.on("pageerror", (e) => console.log("ERR", e.message));
   await p.goto(process.env.STUDIO || "http://localhost:8084/"); await p.waitForFunction(() => window.SZUGAR_ASK, null, { timeout: 60000 });
   await p.evaluate(() => (window.SZUGAR_ASK.open || window.SZUGAR_ASK.show)()); await p.waitForFunction(async () => { const { App } = await import("./js/app.js"); return App.page && App.page.previewController && App.page.previewController.snapshot; }, null, { timeout: 60000 });
-  const ids = await p.evaluate(async () => { const { App } = await import("./js/app.js"); await App.viewReady; const C = await import("./js/collective.js"); return C.pieces.filter((x) => x.image !== undefined).map((x) => ({ id: x.id, sheet: x.sheet || "editions", grid: x.grid || 3, image: x.image, kind: x.parts[0].kind, length: x.parts.length > 1 ? (x.parts[1].cut.skirt || x.parts[1].cut.leg || {}).length || "long" : (x.parts[0].cut && x.parts[0].cut.leg || {}).length || "" })); });
+  const ids = await p.evaluate(async () => { const { App } = await import("./js/app.js"); await App.viewReady; const C = await import("./js/collective.js"); return C.pieces.filter((x) => x.image !== undefined).map((x) => ({ id: x.id, sheet: x.sheet || "editions", grid: x.grid || 3, image: x.image, kind: x.parts[0].kind, length: x.parts.length > 1 ? (x.parts[1].cut.skirt || x.parts[1].cut.leg || {}).length || "long" : (x.parts[0].cut && (x.parts[0].cut.leg || x.parts[0].cut.skirt) || {}).length || "" })); });
   fs.mkdirSync(out, { recursive: true }); fs.writeFileSync(`${out}/list.json`, JSON.stringify(ids));
   const mine = ids.map((x) => x.id).filter((id, i) => (only ? only.split(",").includes(id) : i % +parts === +part)); if (!only && part === "0") console.log(ids.length, "designs");
   for (const id of mine) { const t = Date.now();
@@ -14,7 +14,7 @@ const [, , out, part = "0", parts = "1", only = ""] = process.argv;
       const grey = { side1: { fabric: "ponte-roma", colour: "grey-marl" }, side2: { fabric: "ponte-roma", colour: "grey-marl" } };
       page.loadSample("capsule", { fitting: true });
       for (let i = 0; i < page.modules.length; i++) { const r = page.setCloth(i, grey); if (r && r.ok === false) console.log(JSON.stringify(r).slice(0, 200)); } // everything else on the figure is plain grey
-      const out = C.tryPiece(page, id); if (!out.ok) return { id, no: out.reason };
+      const out = C.tryPiece(page, id, item.own ? item.fabric : undefined); if (!out.ok) return { id, no: out.reason }; // (an in-house piece is photographed in its own cloth, whatever the figure wears)
       for (let i = 0; i < page.modules.length; i++) if (!page.modules[i].uid.startsWith("mk-" + id + "-")) page.setCloth(i, grey); // a base that came on with the piece is grey too
       // (a new piece slides on: wait until everything on the figure has been at rest for half a second)
       const rest = () => { const c = page.previewController; return !!(c && c._three && c._three.outfitGroup.children.every((o) => o.position.length() < 0.001)); };

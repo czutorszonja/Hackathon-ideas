@@ -46,6 +46,7 @@
 .mk-image { display:block; aspect-ratio:1; width:100%; background:#f4e9dc no-repeat; }
 .mk-image[data-sheet="editions"] { background-image:url("../media/collective/editions-fitted.webp"); }
 .mk-image[data-sheet="atelier"] { background-image:url("../media/collective/atelier-fitted.webp"); }
+.mk-image[data-sheet="twelve"] { background-image:url("../media/collective/twelve-fitted.webp"); }
 .mk-image[data-sheet="salon"] { background-image:url("../media/collective/salon-fitted.webp"); }
 .mk-image[data-sheet="transit"] { background-image:url("../media/collective/transit-fitted.webp"); }
 .mk-image[data-sheet="archive"] { background-image:url("../media/collective/archive-fitted.webp"); }

@@ -413,7 +413,7 @@ test("Collective: Ask finds actual designs, fits one and exports that piece as a
   try {
     await page.goto(BASE+"?sample=capsule#market"); // with the sample on: the mannequin starts empty without it
     await page.waitForSelector("#mk-grid .mk-card");
-    assert.equal(await page.locator("#mk-grid .mk-card").count(),63);
+    assert.equal(await page.locator("#mk-grid .mk-card").count(),69);
     await page.getByRole("button",{name:"Skirt panels",exact:true}).click();
     assert.equal(await page.locator(".mk-card svg").count(),10);
     await page.locator(".mk-card").first().click();

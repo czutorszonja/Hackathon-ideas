@@ -22,7 +22,7 @@ works without one.
 Two open agentic websites, built for the
 [Open Agentic Web Challenge](https://cognizant-agenticweb.devpost.com/). SZUGAR Studio measures
 you, finds your fit band or drafts made-to-measure patterns, and builds an outfit from reversible
-pieces whose sleeves, lengths and legs zip on: the Studio's own basics, 63 designs in a marketplace of
+pieces whose sleeves, lengths and legs zip on: the Studio's own basics, 69 designs in a marketplace of
 31 makers, or something the assistant designs for you. The assistant works with a second
 agentic site, The Remnant Room, which supplies deadstock crepe cut to the Studio's patterns,
 through consent-gated calls and the shop's own basket window.
