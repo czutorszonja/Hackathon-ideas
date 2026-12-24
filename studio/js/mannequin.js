@@ -565,7 +565,8 @@ function buildStations(params) {
     }
   }
 
-  const blend = { y0: crotchY, y1: hipY, leg: null, bust: null };
+  const own = smooth01((hip / s - 88) / 8); // 0 on the sample figure (88 cm at 165) and slimmer ones, 1 on every fuller one
+  const blend = { y0: crotchY, y1: hipY, leg: null, bust: null, own }; // (own: how much the fuller figure's outline is set from every side, see roundRing)
   blend.bust = bustForms(torso, { bust, underbust, bustY, underbustY, s });
 
   // Legs (right leg, x > 0; the left one is mirrored). Upper-leg girths come
@@ -635,6 +636,25 @@ function buildStations(params) {
       if (a < k.a) { let lo = k.b; let hi = 1.35 * a; if (hi > lo) { for (let it = 0; it < 30; it++) { const m = (lo + hi) / 2; if (ellPerim(a, m) < girth) lo = m; else hi = m; } k.b = (lo + hi) / 2; } k.a = a; }
       k.cx = Math.max(out - k.a, k.a + THIGH_GAP_HALF);
     }
+  }
+
+  // On a figure fuller than the sample's the thigh falls from the hip to the knee in one curve (its top was held
+  // out under the hip and turned in 5 cm down: a corner in the outline from behind, just under the seat, and on
+  // slimmer thighs a gap between them; on fuller thighs the outline swelled out again there)
+  const legWas = leg.slice();
+  if (own > 0) fairThigh(leg, { w: own, s, kneeY, crotchY, thigh, hipY, hipA: hipAxes.a });
+
+  // the trunk's rings morph from the hip line (pure section) to the crotch (the thigh tops)
+  const joinTo = (keys, rise) => ({ leg: keys.find((k) => Math.abs(k.t - crotchY) < 1e-9), fair: fairLines(torso, keys, crotchY, hipY, rise) });
+  Object.assign(blend, joinTo(leg, own > 0 ? 4 * s : 0));
+  if (own > 0) { // ... and no tape between the two reads more than it did (to 0.1 cm; the hip's own to 0.4%), so that skirts and shorts made to measure keep their room
+    const T = makeInterpolator(torso); const tape = (y, bl = blend) => polygonPerimeter(convexHull2D(torsoRingXZ(T, bl, y)));
+    const rows = [2, 3, 4, 5, 6].map((i) => crotchY + (i / 6) * (hipY - crotchY)); const was = { ...blend, ...joinTo(legWas, 0), own: 0 };
+    const room = Math.max(hip, tape(crotchY), ...rows.map((y) => tape(y, was))) + 0.1;
+    const over = (trim) => { blend.fair.trim = trim; return Math.max(tape(hipY) - 1.004 * hip, ...rows.map((y) => tape(y) - room)); };
+    let t0 = 0; let g0 = over(0); let t1 = g0 > 0 ? -g0 / 5 : 0; // (secant steps: a tape reads about 5 cm less for each cm the ring is drawn in)
+    for (let it = 0; it < 4 && g0 > 0; it++) { const g1 = over(t1); if (Math.abs(g1) < 0.01 || Math.abs(g1 - g0) < 1e-9) break; const t2 = t1 - (g1 * (t1 - t0)) / (g1 - g0); t0 = t1; g0 = g1; t1 = t2; }
+    blend.fair.trim = clamp(t1, -0.5, 0);
   }
 
   // Arm (right, x > 0) as a polyline: shoulder joint -> elbow -> wrist -> hand.
@@ -799,8 +819,7 @@ function buildStations(params) {
   return {
     H, s, waistY, hipY, crotchY, kneeY, bustY, underbustY, armpitY,
     torso, leg, arm, thumb, foot, neck, head,
-    // the trunk's rings morph from the hip line (pure section) to the crotch (the thigh tops)
-    blend: Object.assign(blend, { leg: leg.find((k) => Math.abs(k.t - crotchY) < 1e-9), fair: fairLines(torso, leg, crotchY, hipY) }),
+    blend,
     footX: 8.2 * s, footToeOut: (8 * Math.PI) / 180,
     params: np,
     heelCm: heel,
@@ -810,6 +829,51 @@ function buildStations(params) {
     // highest point of the instep (the loft never overshoots its keys)
     footTopY: Math.max(...foot.map((k) => k.cy + k.b)),
   };
+}
+
+/** A smooth curve through some points (a cubic spline: its bend changes gradually as well), leaving the ends with the slopes given (null: straight on). */
+function splineThrough(xs, ys, s0 = null, s1 = null) {
+  const n = xs.length; const h = xs.slice(1).map((x, i) => x - xs[i]); const d = h.map((v, i) => (ys[i + 1] - ys[i]) / v);
+  const lo = new Array(n).fill(0); const di = new Array(n).fill(1); const up = new Array(n).fill(0); const r = new Array(n).fill(0);
+  for (let i = 1; i < n - 1; i++) { lo[i] = h[i - 1]; di[i] = 2 * (h[i - 1] + h[i]); up[i] = h[i]; r[i] = 6 * (d[i] - d[i - 1]); }
+  if (s0 != null) { di[0] = 2 * h[0]; up[0] = h[0]; r[0] = 6 * (d[0] - s0); }
+  if (s1 != null) { lo[n - 1] = h[n - 2]; di[n - 1] = 2 * h[n - 2]; r[n - 1] = 6 * (s1 - d[n - 2]); }
+  for (let i = 1; i < n; i++) { const m = lo[i] / di[i - 1]; di[i] -= m * up[i - 1]; r[i] -= m * r[i - 1]; }
+  for (let i = n - 1; i >= 0; i--) r[i] = (r[i] - (i < n - 1 ? up[i] * r[i + 1] : 0)) / di[i];
+  return (x) => {
+    let i = 0; while (i < n - 2 && x > xs[i + 1]) i++;
+    const a = xs[i + 1] - x; const b = x - xs[i];
+    return (r[i] * a * a * a + r[i + 1] * b * b * b) / (6 * h[i]) + (ys[i] / h[i] - (r[i] * h[i]) / 6) * a + (ys[i + 1] / h[i] - (r[i + 1] * h[i]) / 6) * b;
+  };
+}
+
+/**
+ * The thigh of a fuller figure, from the crotch to the knee, on smooth curves: its outer edge one line that
+ * leaves the hip upright and bends in evenly to the knee, its inner edge along the gap between the legs, its
+ * girth through the tapes (the thigh's own 5 cm down, and never less at the crotch) and its depth what is left
+ * of the girth. The leg's keys above the knee are replaced by one every 1.3 cm; w: how much of the way (0: the
+ * thigh as it was, 1: on the curves).
+ */
+function fairThigh(leg, { w, s, kneeY, crotchY, thigh, hipY, hipA }) {
+  const was = makeInterpolator(leg); const yT = crotchY - 5; const top = leg[leg.length - 1];
+  // (the tape's own key is set on the curves; a key close under it would only make them wave)
+  const low = leg.filter((k) => k.t > kneeY - 1e-6 && k.t < yT - 4 * s); const ts = [...low.map((k) => k.t), yT, crotchY];
+  const atKnee = (f) => f(was.at(kneeY + 0.5)) - f(was.at(kneeY - 0.5));
+  const out = splineThrough([...low.map((k) => k.t), hipY], [...low.map((k) => k.cx + k.a), hipA], atKnee((k) => k.c[0] + k.a), 0);
+  const inner = splineThrough(ts, [...low.map((k) => k.cx - k.a), THIGH_GAP_HALF + 0.1, top.cx - top.a]);
+  const wide = (y) => (out(y) - inner(y)) / 2;
+  const girth = splineThrough(ts, [...low.map((k) => ellPerim(k.a, k.b)), thigh, Math.max(thigh, ellPerim(wide(crotchY), top.b))], atKnee((k) => ellPerim(k.a, k.b)));
+  const mid = splineThrough(ts, [...low.map((k) => k.cz), was.at(yT).c[2], top.cz], atKnee((k) => k.c[2]));
+  const n = Math.ceil((yT - kneeY) / (1.3 * s)); const ys = [];
+  for (let i = 1; i <= n; i++) ys.push(i === n ? yT : kneeY + ((yT - kneeY) * i) / n);
+  for (let i = 1; i <= 4; i++) ys.push(i === 4 ? crotchY : yT + (5 * i) / 4);
+  const keys = ys.map((y) => {
+    const k = was.at(y); const to = (a, b) => a + w * (b - a);
+    const a = to(k.a, wide(y)); const g = to(ellPerim(k.a, k.b), girth(y)); let lo = 0.5 * a; let hi = 2.2 * a;
+    for (let it = 0; it < 40; it++) { const m = (lo + hi) / 2; if (ellPerim(a, m) < g) lo = m; else hi = m; }
+    return { t: y, cx: to(k.c[0], inner(y) + wide(y)), cy: y, cz: to(k.c[2], mid(y)), a, b: (lo + hi) / 2, n: 2, f: 0 };
+  });
+  leg.splice(leg.findIndex((k) => k.t > kneeY + 1e-6), leg.length, ...keys);
 }
 
 function mirrorKeysX(keys) {
@@ -916,7 +980,7 @@ function bustForms(torso, { bust, underbust, bustY, underbustY, s }) {
  * ring away from the centre line (`at`): with those three alone the quarters between them jumped out in the
  * last centimetre, a crease all round at the crotch, plainest on fuller figures.
  */
-function fairLines(torso, legKeys, y0, y1) {
+function fairLines(torso, legKeys, y0, y1, rise) {
   const T = makeInterpolator(torso); const G = makeInterpolator(legKeys);
   const ext = (pts) => { let f = -1e9; let b = 1e9; let o = 0; for (const [x, z] of pts) { f = Math.max(f, z); b = Math.min(b, z); o = Math.max(o, x); } return [f, b, o]; };
   const hipAt = (y) => ext(torsoRingXZ(T, null, y));
@@ -928,7 +992,46 @@ function fairLines(torso, legKeys, y0, y1) {
   const leg = G.at(y0); // (back: 1 at the back of a thigh's top, -1 at its front)
   lines.at = hips[0].map((v, j) => ({ back: (leg.c[2] - thighs[0][j][1]) / leg.b, w: smooth01((Math.abs(Math.cos((j / TORSO_SEGMENTS) * TAU)) - 0.12) / 0.3),
     c: [0, 1].map((i) => ({ v0: thighs[0][j][i], m0: (thighs[0][j][i] - thighs[1][j][i]) / h, v1: v[i], m1: (hips[1][j][i] - v[i]) / h })) }));
+  if (rise > 0) { // the outline as seen from every side, from the thigh to a little above the hip (roundRing)
+    lines.y2 = y1 + rise; lines.trim = 0; const cut = [legSection(G.at(y0 - h)), legSection(leg), torsoRingXZ(T, null, lines.y2), torsoRingXZ(T, null, lines.y2 + h)];
+    lines.round = VIEWS.map((v) => { const [l1, l0, h0, h1] = cut.map((q) => reachOf(q, v)); return { v0: l0, m0: (l0 - l1) / h, v1: h0, m1: (h1 - h0) / h }; });
+  }
   return lines;
+}
+/** The directions the outline is set in, all round: [x, z, how much of it is set here (none straight in front and behind: the seat's own line, fairRing)]. */
+const VIEWS = Array.from({ length: 72 }, (_, i) => { const w = (i / 72) * TAU; return [Math.cos(w), Math.sin(w), smooth01((Math.abs(Math.cos(w)) - 0.15) / 0.35)]; });
+/** How far a section reaches in a direction. */
+function reachOf(pts, [c, s]) { let best = -Infinity; for (const [x, z] of pts) { const r = x * c + z * s; if (r > best) best = r; } return best; }
+/** The two legs' sections at one height, as points. */
+function legSection(k) {
+  const out = []; for (let j = 0; j < 2 * TORSO_SEGMENTS; j++) { const w = (j / (2 * TORSO_SEGMENTS)) * TAU; const x = k.c[0] + k.a * Math.cos(w); const z = k.c[2] + k.b * Math.sin(w); out.push([x, z], [-x, z]); }
+  return out;
+}
+/**
+ * One line from every side. The ring's points run down on lines of their own, but the outline passes from one to
+ * the next on the way: on a fuller figure it went in under the hip and out again over the top of the thigh, a
+ * small step seen from a quarter behind. So the ring is moved in or out until it reaches, in every direction, as
+ * far as one curve from above the hip to the thigh does there (what lies inside the outline, between the legs,
+ * stays). Not on the sample figure (bl.own 0).
+ */
+function roundRing(pts, bl, y) {
+  const { round, y2 } = bl.fair; const d = y2 - bl.y0; const u = (y - bl.y0) / d; if (u < 1e-6 || u >= 1) return;
+  const n = pts.length; const V = VIEWS.length; const line = curveAt(u, d);
+  // (drawn in a little all round, most a third of the way up, where its tape would read more than it did: bl.fair.trim)
+  const draw = bl.fair.trim * Math.sin(Math.PI * u ** 0.65) ** 2;
+  const goal = round.map((c, i) => { const r = reachOf(pts, VIEWS[i]); return r + (1 - (1 - VIEWS[i][2]) ** 3) * (line(c) - r) + draw; });
+  for (let it = 0; it < 3; it++) {
+    const miss = VIEWS.map((v, i) => goal[i] - reachOf(pts, v));
+    const off = miss.map((_, i) => { let a = 0; for (let k = -2; k <= 2; k++) a += (3 - Math.abs(k)) * miss[(i + k + V) % V]; return a / 9; });
+    const by = pts.map((q, j) => {
+      const p = pts[(j + n - 1) % n]; const r = pts[(j + 1) % n]; const l = Math.hypot(r[0] - p[0], r[1] - p[1]) || 1; const out = [(r[1] - p[1]) / l, (p[0] - r[0]) / l];
+      const at = ((Math.atan2(out[1], out[0]) / TAU + 1) % 1) * V; const i = Math.floor(at); const f = at - i;
+      const inside = reachOf(pts, out) - (q[0] * out[0] + q[1] * out[1]);
+      const m = bl.own * (1 - smooth01(inside / 3)) * (off[i % V] * (1 - f) + off[(i + 1) % V] * f);
+      return [m * out[0], m * out[1]];
+    });
+    pts.forEach((q, j) => { q[0] += by[j][0]; q[1] += by[j][1]; });
+  }
 }
 /** Where the trunk's ring angle th lands on the thigh tops: the right half on the right thigh, the left its mirror image. */
 function thighPoint(L, th) {
@@ -938,11 +1041,15 @@ function thighPoint(L, th) {
   const ph = thighAngle(tr); const x = L.cx + L.a * Math.cos(ph);
   return [right ? x : -x, L.cz + L.b * Math.sin(ph)];
 }
+/** A part u of the way along a curve d cm long, from the value v0 and the slope m0 to the value v1 and the slope m1. */
+function curveAt(u, d) {
+  const u2 = u * u; const u3 = u2 * u;
+  return (c) => (2 * u3 - 3 * u2 + 1) * c.v0 + (u3 - 2 * u2 + u) * d * c.m0 + (3 * u2 - 2 * u3) * c.v1 + (u3 - u2) * d * c.m1;
+}
 function fairRing(pts, bl, y) {
   const d = bl.y1 - bl.y0; const u = clamp((y - bl.y0) / d, 0, 1);
   if (u < 1e-6) return; // at the crotch the ring IS the two thigh tops, point for point
-  const u2 = u * u; const u3 = u2 * u; const { at } = bl.fair;
-  const line = (c) => (2 * u3 - 3 * u2 + 1) * c.v0 + (u3 - 2 * u2 + u) * d * c.m0 + (3 * u2 - 2 * u3) * c.v1 + (u3 - u2) * d * c.m1;
+  const { at } = bl.fair; const line = curveAt(u, d);
   at.forEach(({ w, c }, j) => { if (w > 0) for (const i of [0, 1]) pts[j][i] += w * (line(c[i]) - pts[j][i]); });
   // the centre front and back hold their shape longer (torsoRingXZ), but never out past the thighs' own lines
   const [F, B] = bl.fair.map(line); let f = F; let b = B;
@@ -984,6 +1091,7 @@ function torsoRingXZ(interp, bl, y) {
     pts.push([x, z]);
   }
   if (p > 0 && bl.fair) fairRing(pts, bl, y);
+  if (bl && bl.fair && bl.own > 0) roundRing(pts, bl, y);
   return addBust(pts, bl && bl.bust, y);
 }
 

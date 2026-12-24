@@ -7,6 +7,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { StudioPage } from "../js/app.js";
 import { buildOutfit } from "../js/garment-mesh.js";
+import { draftModule } from "../js/garments/index.js";
+import { makeMannequin, mannequinProfile } from "../js/mannequin.js";
 import { figure, finished } from "./figure-kit.mjs";
 
 const SIZES = ["", "UK 6 petite", "UK 14 pear", "UK 20 apple, big bust", "UK 22 apple", "UK 26 apple"];
@@ -35,6 +37,58 @@ test("the seat runs into the thighs, and the back into the neck, in one line on 
       const cm = Math.abs(back(y) - (back(y - 1.5) + back(y + 1.5)) / 2);
       assert.ok(cm < 0.15, `${named(say)}: the back turns ${cm.toFixed(2)} cm at ${(y - p.armpitY).toFixed(1)} cm from the armpit`);
     }
+  }
+});
+
+/** The drawn trunk and legs of a figure in words: { mesh, profile }. */
+function drawnFigure(say) {
+  const page = new StudioPage({ savedStores: [] }); if (say) page.describeBody(say);
+  const m = page.measurements, params = { ...m, heightCm: m.height, ...page.figure, heelCm: 7, roundShoulder: true }; return { mesh: makeMannequin(params), profile: mannequinProfile(params) };
+}
+/** Its outline to one side, seen from a yaw (180: from behind), every `step` cm between two heights: how far out it reaches, bottom to top. */
+function outlineOf(mesh, yawDeg, side, from, to, step) {
+  const P = mesh.attributes.position.array, I = mesh.index.array, w = (yawDeg * Math.PI) / 180, c = side * Math.cos(w), s = -side * Math.sin(w), out = new Array(Math.round((to - from) / step) + 1).fill(-Infinity);
+  const parts = mesh.userData.parts.filter((r) => /^(torso|leg[RL])$/.test(r.name));
+  for (let t = 0; t < I.length; t += 3) {
+    if (!parts.some((r) => I[t] >= r.start && I[t] < r.start + r.count)) continue;
+    for (let e = 0; e < 3; e++) {
+      const a = 3 * I[t + e], b = 3 * I[t + ((e + 1) % 3)], y0 = Math.min(P[a + 1], P[b + 1]), y1 = Math.max(P[a + 1], P[b + 1]); if (y0 === y1) continue;
+      for (let k = Math.max(0, Math.ceil((y0 - from) / step)); k < out.length && from + k * step <= y1; k++) { const u = (from + k * step - P[a + 1]) / (P[b + 1] - P[a + 1]); out[k] = Math.max(out[k], (P[a] + u * (P[b] - P[a])) * c + (P[a + 2] + u * (P[b + 2] - P[a + 2])) * s); }
+    }
+  }
+  return out;
+}
+
+test("seen from behind, the hip runs into the thigh in one line on every fuller figure", () => {
+  // (before: a turn of 0.13 to 0.20 over 1 cm at the top of the thigh and 0.18 to 0.32 cm in and out again between the
+  // hip and the leg; with full thighs 0.52 and 1.84 cm. Now up to 0.12 and 0.04)
+  const step = 0.25, one = Math.round(1 / step);
+  for (const say of ["UK 6 petite", "UK 12", "UK 14 pear", "UK 18, 150 cm", "UK 22", "UK 22 apple", "UK 22 full thighs", "UK 22 slim legs", "UK 26 apple", "UK 26 pear"]) {
+    const { mesh, profile } = drawnFigure(say), from = profile.crotchY - 13, to = profile.hipY + 1, hip = profile.params.hip, tape = profile.sampleGirth(profile.hipY);
+    assert.ok(Math.abs(tape - hip) < 0.0045 * hip, `${say}: the tape round the hip reads ${tape.toFixed(1)}, not ${hip}`);
+    for (const yaw of [150, 165, 180, 195, 210]) for (const side of [1, -1]) {
+      const line = outlineOf(mesh, yaw, side, from, to, step), where = (k) => `${say} from ${yaw}: ${(from + k * step - profile.crotchY).toFixed(1)} cm from the crotch the outline`;
+      for (let k = one; k < line.length - one; k++) { const turn = Math.abs(line[k + one] - 2 * line[k] + line[k - one]); assert.ok(turn < 0.125, `${where(k)} turns by ${turn.toFixed(2)} cm in 1 cm`); }
+      // how far it goes in and out again: its depth inside the straight line over any two of its points
+      for (let i = 0; i < line.length; i += 2) for (let j = i + 4; j < line.length; j += 2) for (let k = i + 1; k < j; k++) { const dip = line[i] + ((line[j] - line[i]) * (k - i)) / (j - i) - line[k]; assert.ok(dip < 0.06, `${where(k)} dips in by ${dip.toFixed(2)} cm`); }
+    }
+  }
+});
+
+test("a skirt or shorts made to measure still close on a fuller figure 5 cm larger, whatever its thighs", () => {
+  // (the outline above, drawn without its tape in mind, made the top of the thighs 1 cm fuller than the tape: too small there)
+  for (const [hip, thigh, height] of [[104, 0.56, 155], [134, 0.56, 168], [134, 0.6, 168], [140, 0.56, 168]]) {
+    const m = { bust: hip - 5, waist: hip - 22, hip, height, hipDepth: 21, thigh: thigh * hip }, now = { ...m, bust: hip, waist: hip - 17, hip: hip + 5, thigh: thigh * (hip + 5) };
+    const cut = (kind) => draftModule(kind, { measurements: m, fit: { mode: "measure" }, options: {} }).draft, profile = mannequinProfile({ ...now, heightCm: height });
+    for (const kind of ["skirt-base", "shorts-base"]) { const { fit } = buildOutfit([cut("bodice"), cut(kind)], profile, { girths: now }).modules.find((x) => x.kind === kind); assert.equal(fit.status, "fits", `hip ${hip}, thigh ${Math.round(m.thigh)}: ${fit.message}`); }
+  }
+});
+
+test("the sample figure keeps its shape: the hip and the thighs its photographs were taken on", () => {
+  const p = figure("").profile, was = [[4, 17.075, 9.775, -12.182], [0, 16.701, 9.304, -10.659], [-5, 16.525, 9.476, -10.513], [-10, 16.203, 8.525, -9.692], [-20, 14.543, 6.381, -7.247]]; // [from the crotch, side, front, back]
+  for (const [d, side, front, back] of was) {
+    const h = p.sectionAt(p.crotchY + d), now = [Math.max(...h.map((q) => q[0])), Math.max(...h.map((q) => q[1])), Math.min(...h.map((q) => q[1]))];
+    [side, front, back].forEach((v, i) => assert.ok(Math.abs(now[i] - v) < 0.01, `${d} cm from the crotch the ${["side", "front", "back"][i]} is at ${now[i].toFixed(3)}, was ${v}`));
   }
 });
 
