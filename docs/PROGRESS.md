@@ -35,6 +35,27 @@ The founder allowed the preview and the live site on 24 December.
 
 ## Decisions
 
+### D14. An independent check before going live, on every size, and what it changed
+
+Five independent checkers went through the sites as visitors (the figure, described sizes, the no-key chat, the
+house rules, the pages). What changed, at the level of the engine wherever there was one cause:
+
+- **The figure on other sizes.** The back, the chest above the bust and a full bust follow the size as they do on
+  the sample figure; the armhole and the cap sleeve follow a fuller arm, and long sleeves cover the shoulder from
+  UK 6 petite to UK 26. The seat and the front run into the legs in one line (`mannequin.js` `fairRing`: the middle
+  tucks in and the two sides carry the line on), and the turn from hip to thigh is shaded over a few cm
+  (`blendHipNormals`). `sized-figure.test.mjs` measures all of it.
+- **Trousers on fuller figures** fall from the hip in one line (`tailor-hang.js` `partH`): where the legs part, the
+  drafted girth is taken in over up to 24 cm, the more there is to take in.
+- **Shade is shade.** The drawn shade in a skirt's folds was tinted for the maker's own cloth, and showed as plum
+  patches on any other. It is plain shade now, on every cloth.
+- **One price per design.** The made-to-order total counts the black inside layer, so the card, the piece's page and
+  the figure agree (`prices.js`, `cloth-needs.js`, rebuilt by `scripts/build-cloth-needs.mjs`); the zip-on part of a
+  two-part design has its own total.
+- **The marketplace follows a body described anywhere** (the chat, Fit to me, its own line).
+- **The no-key chat** gives an occasion a whole outfit, keeps the legs that are on, reads sizes, heights and "not"
+  with care, answers cost and sewing time, and never lets a pasted key leave the page.
+
 ### D13. Every picture of a figure is the human figure
 
 - The site draws a figure in two ways only: live on the stage, and in stored pictures. All stored ones were retaken

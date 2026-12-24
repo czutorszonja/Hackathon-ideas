@@ -151,7 +151,7 @@ export const PRICES_ALL = `A pattern in the marketplace costs £${Math.min(...pr
 export const PRICES = `${PRICES_ALL} Say “how much is the whole outfit?” for the one on the figure.`;
 
 const span = (kind) => {
-  const all = pieces.filter((p) => p.parts[0].kind === kind && METRES[p.id]).map((p) => METRES[p.id] * 2);
+  const all = pieces.filter((p) => p.parts[0].kind === kind && METRES[p.id]).map((p) => METRES[p.id][0] + METRES[p.id][1]);
   return `${Math.round(Math.min(...all) * 10) / 10} to ${Math.round(Math.max(...all) * 10) / 10} m`;
 };
 /** The cloth with nothing chosen yet: what the marketplace's designs take, both sides. */

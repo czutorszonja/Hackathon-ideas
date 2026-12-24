@@ -129,7 +129,7 @@ const TALKS = {
     ["party dress, under £30", /can’t hold a whole look to a budget/],
     ["skirts under £15", /^Nothing here is under £15 for that\. The cheapest is .+ at £\d+ for the pattern/, PLAIN],
     ["skirts under £100", { offers: /^(?!.*(Opera|Eclipse|First light)).*[Mm]ini/ }], // over any licence, a limit is on the garment made
-    ["how much is the opera maxi?", /pattern costs £35[^]*Made to order in garnet cotton velvet it comes to about £200/, PLAIN],
+    ["how much is the opera maxi?", /pattern costs £35[^]*Made to order in garnet cotton velvet it comes to about £205/, PLAIN],
     ["how much is the whole outfit?", /Made to order it comes to about £\d+, with the patterns \(£40\) and about 9 hours of making/, PLAIN],
   ],
   "one colour for another": [
@@ -189,7 +189,7 @@ for (const [name, talks] of Object.entries(TALKS)) {
     for (const [talk, reply, figure] of talks) {
       const chat = new NoKeyChat();
       let out;
-      for (const s of talk.split(" >> ")) out = await chat.say(s);
+      for (const s of talk.split(" >> ")) { out = await chat.say(s); assert.doesNotMatch(out.reply, /\bNaN\b|\bundefined\b|\[object/, talk); }
       if (reply instanceof RegExp) assert.match(out.reply, reply, talk);
       if (reply && reply.offers) assert.match(out.options.join(" | "), reply.offers, talk);
       if (figure) assert.match(chat.wearing(), figure, talk);
@@ -290,7 +290,7 @@ for (const [name, talks] of Object.entries(FROM_EMPTY)) {
     for (const [talk, reply, figure] of talks) {
       const chat = new NoKeyChat({ bare: true });
       let out;
-      for (const s of talk.split(" >> ")) out = await chat.say(s);
+      for (const s of talk.split(" >> ")) { out = await chat.say(s); assert.doesNotMatch(out.reply, /\bNaN\b|\bundefined\b|\[object/, talk); }
       if (reply instanceof RegExp) assert.match(out.reply, reply, talk);
       if (reply && reply.offers) assert.match(out.options.join(" | "), reply.offers, talk);
       if (figure) assert.match(chat.wearing(), figure, talk);

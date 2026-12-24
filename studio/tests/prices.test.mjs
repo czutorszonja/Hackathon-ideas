@@ -82,8 +82,8 @@ test("the assistant's search gives both prices, and a limit is on the one it can
   assert.equal(row.madeGBP, madeToOrder(by("opera"), cloth(row.swatch), cloth(by("opera").fabric)).total);
   const under = (q) => matchBrief(q, catalogue()).ranked.map((r) => r.item);
   assert.ok(under("skirts under £25").length && under("skirts under £25").every((p) => p.price <= 25));
-  assert.ok(under("tops under £140").length && under("tops under £140").every((p) => total(p) <= 140), "no licence is near £140, so it is the garment made");
-  assert.ok(under("tops under £140").length < under("tops").length);
+  assert.ok(under("tops under £150").length && under("tops under £150").every((p) => total(p) < 150), "no licence is near £150, so it is the garment made");
+  assert.ok(under("tops under £150").length < under("tops").length);
 });
 
 test("\"under £30\" leaves out what costs exactly £30; \"up to £30\" keeps it", () => {
