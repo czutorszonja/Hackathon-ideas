@@ -42,6 +42,9 @@ The founder allowed the preview and the live site on 24 December.
   six looks and the 69 marketplace designs. Saved looks hold no picture; they are drawn again on the current figure.
 - The retake found one fault, fixed at the root: the edge turned in at a top's hem shaded the outside in pale patches
   (`luxeFinish` now averages only what faces the same way).
+- On the live stage a white top with a black side 2 had a dotted black line round it and dashes along its neckline: at
+  the very outline a sliver of the cloth's far side was drawn as the reverse (`szFront` in `preview3d.js`), and the
+  turned edge's inside lay 0.02 cm under a curved cloth and came through it (`edgeStrip`, now 0.08 cm).
 
 ### D12. Two prices on everything: the pattern licence, and the garment made to order
 

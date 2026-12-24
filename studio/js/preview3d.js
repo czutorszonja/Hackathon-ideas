@@ -1482,7 +1482,10 @@ export function createPreview(container, opts = {}) {
           'varying float vZipTone;',
           '#endif',
           'varying float vFaceSwap;',
-          'bool szFront() { return gl_FrontFacing != ( vFaceSwap > 0.5 ); }',
+          // (at the cloth's very outline a sliver of its far side faces the camera edge on: it is still the outside. Drawn
+          // as the reverse, a white top with a black side 2 had a dotted black line round it)
+          'float szEdge = -1.0;',
+          'bool szFront() { return vFaceSwap > 0.5 ? ! gl_FrontFacing : gl_FrontFacing || szEdge > -0.12; }',
           '#ifdef SZ_CLOTH',
           'uniform sampler2D gatherMap;',
           'uniform vec3 gatherK;',
@@ -1515,6 +1518,7 @@ export function createPreview(container, opts = {}) {
         .replace('#include <bumpmap_pars_fragment>', THREE.ShaderChunk.bumpmap_pars_fragment
           .replaceAll('bumpScale * texture2D', '( szFront() ? bumpScale : bumpScale * bumpK2 ) * texture2D'))
         .replace('#include <map_fragment>', [
+          '  szEdge = dot( normalize( vNormal ), normalize( vViewPosition ) );',
           '#ifdef USE_MAP',
           '  vec4 sampledDiffuseColor = szFront() ? texture2D( map, vMapUv ) : texture2D( map2, vMapUv * uvScale2 );',
           '  diffuseColor *= sampledDiffuseColor;',

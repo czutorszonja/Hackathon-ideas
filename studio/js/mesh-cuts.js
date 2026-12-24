@@ -419,7 +419,9 @@ export function edgeStrip(part, { width = 0.3, lift = 0.2, lip = 0.3, keep = nul
       // (1B: the bead starts on the inside of the cloth a little in, as it ends on the outside,
       // so it is a closed roll: through the open slot under it the inside of the bead showed, in
       // the reverse face's colour, as dark specks along a strapless or one-shoulder edge)
-      rows = [[p[0] + d[0] * roll * 2.6 - n[0] * 0.02, p[1] + d[1] * roll * 2.6 - n[1] * 0.02, p[2] + d[2] * roll * 2.6 - n[2] * 0.02]];
+      // (0.08 cm in, not 0.02: over a curve the cloth's own facets dip that far, and the bead's inside came through
+      // the outside as a row of dark dashes along the neckline)
+      rows = [[0, 1, 2].map((o) => p[o] + d[o] * roll * 2.6 - n[o] * 0.08)];
       rn = [[-n[0], -n[1], -n[2]]];
       for (let q = 0; q <= 6; q++) {
         const ph = -Math.PI / 2 + (q / 6) * Math.PI; // under the cloth -> the edge -> over it
