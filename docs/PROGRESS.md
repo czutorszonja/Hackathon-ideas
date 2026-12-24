@@ -15,7 +15,7 @@ Nothing merges into main; nothing deploys.
 | 3 | Fashion design of the capsule | six new in-house designs beside the six atelier ones: "the in-house twelve", all on the two standard bases (D8) |
 | 4 | Visual realism | shop cloth materials on every piece (milestone 1); cloth-specific hang (milestone 1); the capsule crepe on another maker's design is drawn as the crepe (D5). Layer shade between pieces, the lip's shade and turned edges on every finished look (D7, D8). Not done: a real thickness on every cut edge |
 | 5 | Agent fashion intelligence | milestone 3 (D5): no-key transformation intents (keep the base, change the extension), cloth facts and join claims on every row and in pageFacts, the `transform` topic, the front agent's rule; the review's ten no-key findings fixed (D5) |
-| 6 | Visual evaluation and the final selection | before/after sheets per milestone; the marketplace photographs retaken on 24 December |
+| 6 | Visual evaluation and the final selection | before/after sheets per milestone; every stored picture of the site retaken on 24 December (D9) |
 
 ## Working rules for this round
 
@@ -34,6 +34,20 @@ Nothing merges into main; nothing deploys.
   for 4 capsule looks + 63 designs, sections A and B of the comparison).
 
 ## Decisions
+
+### D9. Every stored picture comes from the current engine; the shoot is also an inspection
+
+- The marketplace sheets, the film on Home, the paper doll (40 cut-outs), How it works, the 47-look grid, the flat
+  lays and the collection pages were all retaken on 24 December, on the smooth figure with today's garments.
+- The paper doll has a source again: `scripts/render-hero-stills.cjs --only hero,paper`. Its cut-outs mask the film, so
+  the two are always shot together, from one camera. The cut-out is taken from two grounds, a dark and a light one:
+  what differs between them is see-through, so there is no colour fringe to clean. `preview3d.js` has one new still
+  option for it, `noFloor`.
+- The old leg-swap mask had no legs in it, so the film hid the legs it was meant to show.
+- Found while looking at the retaken frames: a dark fleck on the plain top's neckline, on this branch only.
+  Smoothing the neck edge had carried one point 0.003 cm past the cloth's own grid, the slivers there turned over, and
+  `faceNormalsFix` believed them. It now asks the cloth round the point when its own faces disagree with it.
+  `tests/edge-points.test.mjs` checks every finished edge of the twelve pieces and all 69 designs.
 
 ### D8. A plain skirt hangs as cut cloth, whoever made it; the six new designs are finished by hand
 
@@ -60,8 +74,10 @@ Nothing merges into main; nothing deploys.
 ### D7. A pair says whether its seams meet; a piece that fits is drawn closed
 
 - `join-facts.js` measures where the side seams, creases and centre lines of both sides arrive at the join, by arc
-  length, and says "seams meet" or by how much they miss. Every pair of a base and an extension, the capsule's and the catalogue's, in bands A to F and made to measure (5,184): 2,412
-  meet, none are apart, 2,772 have a side with no named seams (a 3D concept, a wrap) and say "not checked".
+  length, and says "seams meet" or by how much they miss. All 2,412 pairs of a base and a length or a leg (the
+  capsule's and the catalogue's, bands A to F and made to measure on two bodies) meet. A sleeve has one seam, where
+  its zip starts, so there is no second seam to compare: the 2,772 top-and-sleeve pairs carry the length check only,
+  and the page says nothing about their seams.
 - A slit on a plain-hemmed base that crosses the hem zip is now stated as a fault of the pair: a length cannot zip on
   all the way round. On a base cut with a lip the slit becomes a vent in the lip only (4 cm) and stops at the zip.
 - 65 of the 69 designs told a visitor in their own band that the piece was "too small" and drew a slit at the

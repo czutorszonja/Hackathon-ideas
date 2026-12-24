@@ -42,10 +42,10 @@ seen the results.
 - The agent prompt lives in `studio/szugar_studio.hocon`; `szugar_studio.network.json` is built from
   it (`node scripts/set-origins.mjs local` with the kit, which `set-origins.test` also checks).
   Never hand-edit the JSON or anything under `runtime/`.
-- The marketplace photographs were retaken on 24 December. Still showing the old figure, and the mini with its wider
-  hem: the hero, the How it works pictures, the 47-look grid, the flat lays and the collection pages
-  (`scripts/render-stills.cjs`, `scripts/render-hero-stills.cjs`, then `build-collection`). Repetitive rendering, a
-  cheaper session.
+- Every picture the site shows was retaken on 24 December. After a change to the engine that alters a garment:
+  `scripts/collective-photos/` (marketplace), `scripts/render-hero-stills.cjs` (film, paper doll, How it works, grid, flat
+  lays), `scripts/render-stills.cjs` then `scripts/build-collection.mjs` (collection pages), then
+  `scripts/evidence/images-index.mjs`. `docs/hero/` keeps its older evidence pictures on purpose.
 - Demo sheets A–C from the brief (Atelier in three styling directions; the manual customisation
   flow; the summer-wedding request end to end). Scripts to start from: the scratch review and
   market-check drivers described in the session, or `scripts/collective-photos/shoot.cjs`.
@@ -106,9 +106,9 @@ seen the results.
   pictures (6 tops × 6 bottoms) and four category cut-outs, so a drop can only choose among those
   pictures. The honest version renders each capsule piece as its own sticker and every combination
   the pieces allow (tops × sleeves × bases × lengths, both faces) with `scripts/render-hero-stills.cjs`
-  on the smooth figure, and the shelf moves on to the next piece after a drop. Do it with the
-  re-shoot (#64), since the pictures are shot by the same script. Until then the drop puts on the
-  piece in the colour that is on and refuses what cannot zip (design/atelier, 23 Dec).
+  on the smooth figure, and the shelf moves on to the next piece after a drop. Until then the drop puts on the
+  piece in the colour that is on and refuses what cannot zip (design/atelier, 23 Dec). The script can now make
+  such cut-outs (`--only paper`); what is left is the list of combinations and the shelf itself.
 
 ## Known limitations
 

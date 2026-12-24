@@ -3,7 +3,8 @@
 // Run locally with the studio served (scratch/servers/start.sh, or a worktree on a spare port); not
 // part of npm test and not deployed. Our own 3D only: no reference photo is ever loaded.
 //
-//   node scripts/render-hero-stills.cjs [--url http://127.0.0.1:8080/] [--only hero,how,grid,flats]
+//   node scripts/render-hero-stills.cjs [--url http://127.0.0.1:8080/] [--only hero,how,grid,flats,paper]
+//                                          [--names sleeves-on,tee-gold]   only these film frames and paper dolls
 //
 // Everything is shot on the Studio stage as a visitor sees it (studio light, luxe display, Finished
 // material, the clay figure, made to measure on the sample figure, self-lined), through the page's
@@ -22,6 +23,8 @@
 //   flats     the flat lay: each of the twelve pieces on its own, side 1 out, cut out on a transparent
 //             ground at one scale (every file the same size): flat/<uid>-<480|240>.webp; and the
 //             sleeves once more with the Ink face out, for Home's paper doll: flat/n-sleeves-ink-<480|240>.webp
+//   paper     Home's paper doll: every hero still once more, cut out (they mask the film, so the two sets are
+//             always shot together), and every other top with every lower: media/paper/<name>.webp, 1200 x 1500
 //
 // and media/hero/stills/stills.json ({name, w, h, format, bytes, q, alt}). A file over its byte budget
 // (BUILD-CAPSULE §2: a 1200 px still at most 150 KB, a 400 px still at most 30 KB) is encoded again at a
@@ -34,18 +37,22 @@ const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..');
 const OUT = path.join(ROOT, 'studio', 'media', 'hero', 'stills');
+const PAPER = path.join(OUT, '../../paper');
 const arg = (name, d) => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : d; };
 const BASE = arg('--url', 'http://127.0.0.1:8080/');
 const ONLY = (arg('--only', '') || '').split(',').filter(Boolean);
+const NAMES = arg('--names', '').split(',').filter(Boolean); const named = (n) => !NAMES.length || NAMES.includes(n);
 const want = (k) => !ONLY.length || ONLY.includes(k);
 const FIELD = ['#CFC9BF', '#B9B2A7']; // base.css --stage, --stage-2
 const KEY = ['#2F7F86', '#2F7F86']; // the flats' cut-out key (no garment is this teal)
+const PLATES = [['#1C1C1C', '#1C1C1C'], ['#E4E4E4', '#E4E4E4']]; // the paper doll's two grounds: what differs between them is see-through
 const KB = 1024;
 // byte budgets per width (BUILD-CAPSULE §2), and the first qualities tried
 const BUDGET = {
   still: { 1200: 150 * KB, 780: 80 * KB, 400: 30 * KB },
   grid: { 320: 18 * KB, 160: 7 * KB },
   flat: { 480: 30 * KB, 240: 12 * KB },
+  paper: 48 * KB,
 };
 const Q = { webp: 86, avif: 66 };
 
@@ -76,7 +83,8 @@ const LOOK = {
 // `at` ms into the move), the camera, and its words. pair: two shots side by side in one frame.
 const HERO = [
   { name: 'tee-mini', wear: LOOK.teeMini, alt: 'Tee + mini: the Pearl crew top over the Ink mini, full length on the clay figure.' },
-  { name: 'sleeves-on', wear: LOOK.teeMini, attach: 'n-sleeves', at: 280, alt: 'The Pearl long sleeves sliding up the arms to zip onto the crew top at the cap, the zip lit.' },
+  { name: 'sleeves-on', wear: LOOK.teeMini, attach: 'n-sleeves', at: 310, // (at 280 the hand came through the cuff)
+    alt: 'The Pearl long sleeves sliding up the arms to zip onto the crew top at the cap, the zip lit.' },
   { name: 'midi-on', wear: LOOK.sleevesMini, attach: 'n-midi', at: 170, alt: 'The Ink midi length sliding up to zip onto the mini 36 cm below the waist.' },
   { name: 'midi-dress', wear: LOOK.midiDress, alt: 'The crew top and sleeves turned to Ink over the Ink mini and midi: a long-sleeve midi dress.' },
   { name: 'apart', wear: LOOK.midiDress, apart: true, alt: 'Pieces apart: the crew top, two sleeves, the mini and the midi length unzipped and lifted clear, a fine tonal zip at each join.' },
@@ -96,6 +104,11 @@ const HOW = [
   { name: 'how-tabs', wear: [w('n-tee'), w('n-mini', 'side2')], closeup: 'waist-left', yawDeg: 40, alt: 'Close up of the waist tab at the side of the Camel mini: a tonal tab with two self-covered buttons, below the crew top.' },
   { name: 'how-lacing', wear: [w('n-tee'), w('n-mini')], closeup: 'side-lacing', lacing: true, yawDeg: 60, preview: { bodyChangeCm: 4 }, alt: 'Close up of the side lacing on the Pearl crew top, let out: tonal cord through tonal eyelets.' },
 ];
+
+// Home's paper doll: every top with every lower. The ones the film already shows keep the film's name.
+const PAPER_TOPS = { tee: [w('n-tee')], ink: [w('n-tee', 'side2')], long: [w('n-tee'), w('n-sleeves')], black: [w('n-tee', 'side2'), w('n-sleeves', 'side2')], wine: [w('n-waistcoat', 'side2')], camel: [w('n-waistcoat')] };
+const PAPER_LOWERS = { mini: [w('n-mini')], midi: [w('n-mini'), w('n-midi')], slim: [w('n-shorts'), w('n-trouser')], wide: [w('n-shorts'), w('n-wide')], gold: [w('n-shorts', 'side2'), w('n-wide', 'side2')], pencil: [w('n-mini'), w('n-knee')] };
+const PAPER_FILM = { 'tee-mini': 'tee-mini', 'black-midi': 'midi-dress', 'black-slim': 'long-jumpsuit', 'wine-pencil': 'evening', 'camel-gold': 'jumpsuit' };
 
 // Pillow: PNGs in, each written at its widths and formats within its budget; pairs and flats composed.
 const ENCODE = String.raw`
@@ -143,8 +156,23 @@ def cutout(png, key):
     a = a.filter(ImageFilter.MinFilter(3))
     out = Image.merge('RGB', (rr, gg, bb)); out.putalpha(a)
     return out
+def matte(on, plates):
+    # the same frame on a dark and on a light ground: alpha is what does not change between them, exactly
+    import numpy as np
+    a, b, a0, b0 = [np.asarray(Image.open(p).convert('RGB'), dtype=np.float32) for p in (*on, *plates)]
+    al = np.clip(1 - (b - a).mean(axis=2) / np.maximum(1, (b0 - a0).mean(axis=2)), 0, 1)
+    al[al < 0.02] = 0; al[al > 0.985] = 1
+    k = np.maximum(al, 1e-3)[..., None]
+    fg = np.clip((a - (1 - al[..., None]) * a0) / k, 0, 255); fg[al == 0] = 0
+    return Image.fromarray(np.dstack([fg, al * 255]).round().astype('uint8'), 'RGBA')
 out = []
 for it in job['items']:
+    if it.get('paper'):
+        im = matte(it['paper'], it['plates'])
+        buf, q = fit(im, it['budget'], 'webp', job['q']['webp'], alpha=True)
+        open('%s/%s.webp' % (job['paperOut'], it['name']), 'wb').write(buf.getvalue())
+        out.append({'name': 'paper-' + it['name'], 'paper': True, 'file': it['name'], 'w': im.width, 'h': im.height, 'format': 'webp', 'bytes': buf.tell(), 'q': q, 'over': buf.tell() > it['budget']})
+        continue
     if it.get('pair'):
         a = Image.open(it['pair'][0]).convert('RGB'); b = Image.open(it['pair'][1]).convert('RGB')
         src = Image.new('RGB', (a.width, a.height))
@@ -263,10 +291,34 @@ print(json.dumps(out))
 
   const items = [];
   const meta = {};
-  if (want('hero')) {
-    for (const s of HERO) {
-      items.push({ name: s.name, file: s.name, png: await still(s), widths: [1200, 780, 400], formats: ['avif', 'webp'], budget: BUDGET.still });
-      meta[s.name] = { alt: s.alt, set: 'hero' };
+  /** The paper doll's cut-out of the stage as it is now: the still's own camera, on two grounds. */
+  let plates = null;
+  const cut = async (s) => {
+    if (!plates) { plates = []; for (const [i, field] of PLATES.entries()) plates.push(await shoot(`plate-${i}`, { name: 'plate' }, [W, H], { field, noFloor: true, hideFigure: true, onlyUids: [] })); }
+    const paper = [];
+    for (const [i, field] of PLATES.entries()) paper.push(await shoot(`paper-${s.name}-${i}`, s, [W, H], { field, noFloor: true }));
+    items.push({ name: s.name, paper, plates, budget: BUDGET.paper });
+  };
+  if (want('hero') || want('paper')) {
+    for (const s of HERO.filter((x) => named(x.name))) {
+      await dress(s);
+      if (s.attach || s.swap) await move(s);
+      if (want('hero')) {
+        items.push({ name: s.name, file: s.name, png: await shoot(s.name, s), widths: [1200, 780, 400], formats: ['avif', 'webp'], budget: BUDGET.still });
+        meta[s.name] = { alt: s.alt, set: 'hero' };
+      }
+      if (want('paper')) await cut(s);
+      if (s.attach || s.swap) await release();
+    }
+  }
+  if (want('paper')) {
+    for (const [t, top] of Object.entries(PAPER_TOPS)) {
+      for (const [l, lower] of Object.entries(PAPER_LOWERS)) {
+        if (PAPER_FILM[`${t}-${l}`] || !named(`${t}-${l}`)) continue;
+        const s = { name: `${t}-${l}`, wear: [...top, ...lower] };
+        await dress(s);
+        await cut(s);
+      }
     }
   }
   if (want('how')) {
@@ -324,7 +376,7 @@ print(json.dumps(out))
   }
   await browser.close();
 
-  const py = spawnSync('python3', ['-I', '-c', ENCODE, JSON.stringify({ items, out: OUT, q: Q, key: KEY[0] })], { encoding: 'utf8', maxBuffer: 1 << 26 });
+  const py = spawnSync('python3', ['-I', '-c', ENCODE, JSON.stringify({ items, out: OUT, paperOut: PAPER, q: Q, key: KEY[0] })], { encoding: 'utf8', maxBuffer: 1 << 26 });
   if (py.status !== 0) throw new Error(`encoding failed\n${py.stderr}`);
   const rows = JSON.parse(py.stdout);
   for (const f of rows) if (f.over) errors.push(`${f.file}-${f.w}.${f.format}: ${f.bytes} B is over its budget`);
@@ -333,7 +385,7 @@ print(json.dumps(out))
 
   const prev = fs.existsSync(path.join(OUT, 'stills.json')) ? JSON.parse(fs.readFileSync(path.join(OUT, 'stills.json'), 'utf8')) : { stills: [] };
   const done = new Set(rows.map((r) => r.name));
-  const now = rows.map((r) => ({ name: r.name, file: r.file, w: r.w, h: r.h, format: r.format, bytes: r.bytes, q: r.q, alt: (meta[r.name] || {}).alt || '', set: (meta[r.name] || {}).set || '', ...((meta[r.name] || {}).label ? { label: meta[r.name].label } : {}) }));
+  const now = rows.filter((r) => !r.paper).map((r) => ({ name: r.name, file: r.file, w: r.w, h: r.h, format: r.format, bytes: r.bytes, q: r.q, alt: (meta[r.name] || {}).alt || '', set: (meta[r.name] || {}).set || '', ...((meta[r.name] || {}).label ? { label: meta[r.name].label } : {}) }));
   const order = [...HERO.map((s) => s.name), ...HOW.map((s) => s.name)];
   const rank = (n) => (order.includes(n) ? order.indexOf(n) : order.length);
   const all = [...now, ...(prev.stills || []).filter((r) => !done.has(r.name) && r.file)]

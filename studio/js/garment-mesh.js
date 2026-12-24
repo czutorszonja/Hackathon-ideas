@@ -5413,6 +5413,10 @@ function dropFlipped(part, F, near, cosMax = -0.2) {
  * edge at the back of the armpit kept two inward normals and lit as pale flecks. A normal more than
  * ~70 degrees off its faces' area-weighted normal takes that one; within `near` a normal still
  * facing into the shoulder field `F` takes the field's gradient (the bodice's fold in the crease).
+ * Its faces are only asked where they can be trusted: smoothing a cut edge can carry a point just past
+ * the grid's own (by 0.003 cm on the crew neck), and the slivers there turn over. Such faces oppose the
+ * cloth round them; the point then keeps its own normal, or takes that cloth's. (It took the slivers':
+ * the turned edge stood up on the outside, a dark fleck on the plain top's neckline.)
  */
 function faceNormalsFix(part, F = null, near = null, cosMin = 0.35) {
   const P = part.positions; const N = part.normals; const I = part.indices;
@@ -5425,11 +5429,16 @@ function faceNormalsFix(part, F = null, near = null, cosMin = 0.35) {
     const n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]];
     for (const v of [a, b, c]) for (let o = 0; o < 3; o++) acc[v + o] += n[o];
   }
+  // the cloth round each point: its neighbours' faces with its own
+  const wide = new Float64Array(N.length);
+  for (let t = 0; t < I.length; t += 3) for (let e = 0; e < 3; e++) { const v = 3 * I[t + e]; for (let k = 0; k < 3; k++) for (let o = 0; o < 3; o++) wide[v + o] += acc[3 * I[t + k] + o]; }
+  const along = (p, q) => p[0] * q[0] + p[1] * q[1] + p[2] * q[2];
   for (let v = 0; v < N.length; v += 3) {
     const l = Math.hypot(acc[v], acc[v + 1], acc[v + 2]); if (l < 1e-12) continue;
-    let f = [acc[v] / l, acc[v + 1] / l, acc[v + 2] / l];
-    const off = f[0] * N[v] + f[1] * N[v + 1] + f[2] * N[v + 2] < cosMin;
-    if (!off) f = [N[v], N[v + 1], N[v + 2]];
+    let f = [acc[v] / l, acc[v + 1] / l, acc[v + 2] / l]; const own = [N[v], N[v + 1], N[v + 2]];
+    const round = [wide[v], wide[v + 1], wide[v + 2]];
+    if (along(f, round) < 0) { const r = Math.hypot(...round); f = along(own, round) > cosMin * r ? own : round.map((x) => x / r); }
+    else if (along(f, own) >= cosMin) f = own;
     // ... and in the armpit's fold, where the faces themselves turn over, the field's own normal
     if (F && near && near(P[v], P[v + 1], P[v + 2])) {
       const g = F.grad([P[v], P[v + 1], P[v + 2]]);

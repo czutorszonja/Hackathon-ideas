@@ -3311,6 +3311,8 @@ export function createPreview(container, opts = {}) {
       if (o.hideShoes && !o.hideFigure) { saved.shoes = extrasGroup.visible; extrasGroup.visible = false; }
       // o.hideFigure: the garments alone, without the form or its floor shadow (the capsule's pieces strip)
       if (o.hideFigure) { saved.figureVisible = [mannequin.visible, extrasGroup.visible, floor.visible]; mannequin.visible = false; extrasGroup.visible = false; floor.visible = false; }
+      // o.noFloor: nothing on the ground (no cast shadow, no pool under the feet), for a cut-out
+      if (o.noFloor) { saved.ground = [floor.visible, contact.visible]; floor.visible = false; contact.visible = false; }
       // o.field: [wall, floor] of the studio backdrop behind the look (lookbook-plan.js editorialStyle)
       if (Array.isArray(o.field) && o.field.length >= 2 && !outline) {
         saved.field = backdrop.getColours();
@@ -3347,6 +3349,7 @@ export function createPreview(container, opts = {}) {
       if (saved.shade) updateFigureShade();
       if (saved.joins) { joinLineMat.color.setHex(saved.joins[1]); joinsUid = saved.joins[0]; refreshJoinLines(); }
       if (saved.shoes !== undefined) extrasGroup.visible = saved.shoes;
+      if (saved.ground) [floor.visible, contact.visible] = saved.ground; // (first: hideFigure below may have hidden the floor before it)
       if (saved.figureVisible) { mannequin.visible = saved.figureVisible[0]; extrasGroup.visible = saved.figureVisible[1]; floor.visible = saved.figureVisible[2]; }
       if (saved.field) backdrop.setColours(...saved.field);
       lightShot(lightName); // the stage light, its key and room included
