@@ -34,6 +34,7 @@ const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 const r1 = (v) => Math.round(v * 10) / 10;
 const r2 = (v) => Math.round(v * 100) / 100;
 const fmt = (v) => String(r1(v)).replace(/\.0$/, "");
+const SLIT_AT = { cf: "centre-front", cb: "centre-back", right: "right side" };
 
 /**
  * Length in cm of the piece's edge named `edge`, on the stitching line (the net outline, not the
@@ -160,9 +161,14 @@ export function joinSideFacts(draft, join) {
   // where the seam opposite the zip start falls on this pattern (null: a one-piece sleeve, a concept)
   const shares = simulated || !contract.opposite ? null : joinSharesCm(draft, join);
   const offCm = measuredCm == null || target == null ? null : measuredCm - target;
-  const within = offCm != null && Math.abs(offCm) <= contract.toleranceCm + 1e-9;
+  // a slit in a base's hem, anywhere but at the seam where the zip opens, cuts across the zip: the edge may
+  // measure the standard and the zip still cannot run round it (a vent in a lip hem stops at the zip: garments/skirt.js)
+  const cutAcross = j.side === "provides" && !simulated ? (sm.slits || []).find((x) => x && !x.inLip && !String(contract.start || "").startsWith(`${x.at} `)) : null;
+  const within = offCm != null && Math.abs(offCm) <= contract.toleranceCm + 1e-9 && !cutAcross;
   const claim = simulated ? "simulated" : within ? "measured" : "drafted";
-  const warning = !simulated && offCm != null && !within
+  const warning = cutAcross
+    ? `its ${SLIT_AT[cutAcross.at] || cutAcross.at} slit cuts across the hem zip, which opens at the ${contract.start}: a length cannot zip on all the way round`
+    : !simulated && offCm != null && !within
     ? `the join edge measures ${fmt(measuredCm)} cm, ${fmt(Math.abs(offCm))} cm ${offCm > 0 ? "over" : "under"} the standard` : null;
   const bandWords = band ? `band-${band} ` : "";
   const statement = simulated
@@ -182,7 +188,7 @@ export function joinSideFacts(draft, join) {
   return {
     ...contract, circumferenceCm: target, zipLengthCm: target, side: j.side, claim, claimWords: CLAIM_WORDS[claim],
     measuredCm: measuredCm == null ? null : r1(measuredCm), offCm: offCm == null ? null : r2(offCm), warning,
-    lapCm, ...(gatheredIntoJoin ? { gatheredIntoJoin: true } : {}),
+    lapCm, ...(gatheredIntoJoin ? { gatheredIntoJoin: true } : {}), ...(cutAcross ? { cutAcross: cutAcross.at } : {}),
     ...(shares ? { toOppositeCm: shares.frontCm, backCm: shares.backCm } : {}),
     // where the piece fastens to the top: at the armhole when the head travels with the sleeve (the standard
     // sleeve join is then the head's lower edge, not the zip to the top)
@@ -274,6 +280,7 @@ export function pairFacts(baseDraft, extDraft) {
   const statement = ok
     ? `${lead} ${seamsMeet === false ? "Both patterns are drafted here and their join edges are the standard's length."
       : claim === "measured" ? `Both patterns are drafted here and their join edges measure the standard within ${fmt(B.toleranceCm)} cm.`
+      : B.cutAcross ? `Both patterns are drafted here, but on the base ${B.warning}.`
       : claim === "drafted" ? "Both patterns are drafted here to the standard; one join edge is not measured back."
         : "One of the two is a 3D concept, so the pair is shown joined in the preview only."}${seamWords}${armholeWords} ${lipWords}${NOT_SEWN}`
     : `${reason} ${NOT_SEWN}`;

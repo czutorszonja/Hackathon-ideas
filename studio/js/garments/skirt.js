@@ -285,7 +285,11 @@ export function draftSkirtBase(input) {
     const zipLen = cb.zip ? Math.min(B.zipLengthCm, m.hipDepth + B.zipBelowHipCm - C.cbDropCm, joinY - C.cbDropCm - 4) : 0;
     const bandTxt = fit.mode === 'band' ? `band ${band}` : `made to measure (joins band ${band})`;
     // slits on the mini base (to the join), clamped below the vent foot (side) or near the hip line (others)
+    // The hem zip runs all round and opens at the left side seam (standard.js JOIN_INTERFACE). A slit anywhere
+    // else would cut across it, so on a base with a lip hem it is a vent in the lip: as deep as the lip, it
+    // stops at the zip. (On a plain hem it is drafted as asked, and js/join-facts.js says what it does to the zip.)
     const baseSlits = (design ? design.slits : []).map((sl) => {
+      if (LIP && sl.at !== 'left') return { ...sl, heightCm: LIP, inLip: true };
       const side = sl.at === 'left' || sl.at === 'right';
       let hi = side ? joinY - vent.depthCm - B.slitBelowVentCm : joinY - m.hipDepth - B.slitBelowHipCm;
       if (sl.at === 'cb' && zipLen) hi = Math.min(hi, joinY - (C.cbDropCm + zipLen + 2));
@@ -295,7 +299,17 @@ export function draftSkirtBase(input) {
     const addBaseSlit = (sl, { isFront, outline, segEdge, notches, guides, marks, pleats, intake }) => {
       const side = sl.at === 'left' || sl.at === 'right';
       const only = sl.at === 'cf' || sl.at === 'cb' ? '' : ` · ${sl.at.startsWith('left') ? 'left' : 'right'} side only`;
-      const label = `${slitWords(sl.at)} slit ${fmt(sl.heightCm)} cm${only}`;
+      const label = `${slitWords(sl.at)} ${sl.inLip ? 'vent in the lip' : 'slit'} ${fmt(sl.heightCm)} cm${only}`;
+      if (sl.inLip) {
+        // from the zip line down to the lip's edge, on the seam (side, centre back) or a cut line (front)
+        if (sl.at === 'cb' ? isFront : !side && !isFront) return;
+        const J = outline.filter((q, i) => segEdge[i] === 'join' || segEdge[(i - 1 + outline.length) % outline.length] === 'join'), xs = J.map((q) => q[0]);
+        const x = side ? Math.max(...xs) : sl.at.endsWith('-front') ? 0.5 * Math.max(...xs) : 0;
+        const y = side ? J.reduce((m, q) => (q[0] > m[0] ? q : m), J[0])[1] : edgeYAt(outline, segEdge, 'join', x);
+        if (side || sl.at === 'cb') notches.push([x, y]); else marks.push({ type: 'slit', at: [x, y] });
+        guides.push({ kind: 'line', label, from: [x, y], to: [x, y + LIP] });
+        return;
+      }
       if (side) {
         const pt = pointUpEdge(outline, segEdge, 'side', 'join', sl.heightCm);
         notches.push(pt.at);
@@ -438,6 +452,7 @@ export function draftSkirtBase(input) {
     }
     for (const sl of baseSlits) {
       const side = sl.at === 'left' || sl.at === 'right';
+      if (sl.inLip) { notes.push(`${slitWords(sl.at)[0].toUpperCase()}${slitWords(sl.at).slice(1)} vent ${fmt(LIP)} cm: it is in the lip only and stops at the hem zip, which runs on behind it. ${side || sl.at === 'cb' ? 'Leave the seam open below the zip' : 'Cut the lip on the line'} and bag its edges with the lip, so the lip opens over the length when you walk or sit.`); continue; }
       notes.push(side || sl.at === 'cb'
         ? `${slitWords(sl.at)[0].toUpperCase()}${slitWords(sl.at).slice(1)} slit ${fmt(sl.heightCm)} cm: leave the seam open ${fmt(sl.heightCm)} cm above the join (notch)${side ? ' on that side only' : ''} and bag the slit edges with the layers.`
         : `${slitWords(sl.at)[0].toUpperCase()}${slitWords(sl.at).slice(1)} slit ${fmt(sl.heightCm)} cm${sl.at === 'cf' ? ', on the fold line' : `, on the ${sl.at.startsWith('left') ? 'left' : 'right'} half only`}: before bagging, stitch the two layers together 0.5 cm each side of the slit line and across its top, cut the line to the stitching, then turn through as usual, so its edges come out finished on both faces.`);

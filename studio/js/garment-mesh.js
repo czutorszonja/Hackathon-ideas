@@ -1091,7 +1091,7 @@ const LIMB_EASE = TAU * LIMB_GAP + 0.15;      // ... round an arm or a leg
 const ARM_PER_BUST = DERIVED.upperArm({ bust: 1 }) - DERIVED.upperArm({ bust: 0 }); // upper arm grows 0.31 cm per cm of bust
 const THIGH_PER_HIP = DERIVED.thigh({ hip: 1 }) - DERIVED.thigh({ hip: 0 });         // thigh grows 0.6 cm per cm of hip
 const ARM_JOIN_EASE = 3.7;                    // least room round the arm at the sleeve join (garments/sleeve.js minArmEaseCm)
-const SLEEVE_NEAR = 0.15;                     // least clearance drawn in a close sleeve, cuff or set-in crown (TAU x 0.15 < CUFF_CLEAR)
+const SLEEVE_NEAR = 0.38;                     // least clearance drawn in a close sleeve, cuff or set-in crown (preview3d.test: cloth never nearer than 0.35 cm)
 const CUFF_EASE = 3.2;                        // least room in a cuff or hem band over the arm (a close cuff, as Aldrich: wrist + about 3 cm)
 const CUFF_CLEAR = 1;                         // ... and over the forearm above the wrist, where the cuff's top edge sits
 const LEG_BAND_GAP = 0.15;                    // least clearance drawn at a leg band's edge (TAU x 0.15 < CUFF_CLEAR)
@@ -1703,7 +1703,8 @@ function buildSkirtBase(draft, fit, ctx) {
   let baseDesign = null;
   if (DZ && (DZ.slits || []).length) {
     const yH = rowsW[rowsW.length - 1][1];
-    const SL = slitFn(DZ.slits, () => yH, { openCm: 4 });
+    // (a vent in the lip parts by a finger's width; a slit in the hem opens over the leg)
+    const SL = slitFn(DZ.slits, () => yH, { openCm: DZ.slits.every((x) => x.inLip) ? 1.1 : 4 });
     const cut = clipPart(main, SL.f);
     cut.name = 'skirt-base';
     const st = edgeStrip(cut, { width: 0.6 });
@@ -4158,7 +4159,7 @@ function buildBodice(draft, fit, ctx) {
     // (C4A) the capsule's flush cap hugs the arm under the crown and opens to the join lower down
     // (u^0.7 stood it off the deltoid at once: a puffed, padded crown)
     let circ = Math.max(armG + TAU * 0.75, lerp(armG + TAU * 0.75, J, Math.pow(u, flushHead ? (ctx.hasSleeves ? CAP_OPEN_POW_SLEEVED : CAP_OPEN_POW) : 0.7)));
-    if (setLies) return armRing(fit, Math.min(t, tJ), armG + TAU * 0.35, { blend: 0.3, gap: nearArm(Math.min(t, tJ), armG + TAU * 0.35) });
+    if (setLies) return armRing(fit, Math.min(t, tJ), armG + TAU * 0.42, { blend: 0.3, gap: nearArm(Math.min(t, tJ), armG + TAU * 0.42) });
     if (head === 'set') circ = Math.max(armG + TAU * 0.4, lerp(armG + TAU * 0.4, J, Math.pow(clamp((t - tRoot) / Math.max(1, tJ - tRoot), 0, 1), 1.6)));
     if (head === 'flat') circ = Math.max(armG + TAU * 0.6, lerp(armG + TAU * 0.6, J, u));
     // sharp and standing keep a close, flat crown: the line comes from the extended shoulder

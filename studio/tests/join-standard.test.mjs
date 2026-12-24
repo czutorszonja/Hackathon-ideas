@@ -443,3 +443,41 @@ test('the studio row of an extension says whether its seams meet the base', () =
     else { assert.equal(row.pairing.seamsMeet, true, row.name); assert.equal(row.pairing.seamGapCm, 0); }
   }
 });
+
+test('a slit never cuts the hem zip in silence: a vent in the lip stops at the zip, and a slit across it is said', () => {
+  const base = (cut) => draftOf({ kind: 'skirt-base', cut, uid: 'base' }, { mode: 'band', band: 'B' });
+  const mini = cap('n-mini', 'B'), long = draftOf({ kind: 'skirt-length', cut: { skirt: { silhouette: 'straight' } }, uid: 'long' }, { mode: 'band', band: 'B' });
+  assert.equal(joinSideFacts(mini, 'skirt-length').cutAcross, undefined);
+  // on a lip hem the slit is a vent in the lip: as deep as the lip, whatever was asked, and the join is whole
+  for (const at of ['cf', 'cb', 'right', 'left-front']) {
+    const d = base({ hemLip: true, slits: [{ at, heightCm: 8 }] });
+    assert.deepEqual(d.summary.slits, [{ at, heightCm: d.summary.hemLipCm, inLip: true }], at);
+    const lines = d.pieces.flatMap((p) => (p.guides || []).filter((g) => /vent in the lip 4 cm/.test(g.label || '')));
+    assert.ok(lines.length >= 1, `${at}: drawn on the pattern`);
+    for (const g of lines) assert.equal(Math.round((g.to[1] - g.from[1]) * 100) / 100, d.summary.hemLipCm, `${at}: from the zip to the lip's edge`);
+    assert.ok(d.notes.some((n) => /vent 4 cm: it is in the lip only and stops at the hem zip/.test(n)), at);
+    const f = joinSideFacts(d, 'skirt-length');
+    assert.equal(f.claim, 'measured', at);
+    assert.equal(f.cutAcross, undefined, at);
+    assert.match(pairFacts(d, long).statement, /The base’s 4 cm lip laps the zip/);
+  }
+  // on a plain hem it is drafted as asked, and the join says the zip cannot run round it
+  const cut = base({ slits: [{ at: 'cb', heightCm: 8 }] }), f = joinSideFacts(cut, 'skirt-length');
+  assert.equal(cut.summary.slits[0].inLip, undefined);
+  assert.equal(f.cutAcross, 'cb');
+  assert.equal(f.claim, 'drafted');
+  assert.match(f.warning, /centre-back slit cuts across the hem zip/);
+  const pair = pairFacts(cut, long);
+  assert.equal(pair.claim, 'drafted');
+  assert.match(pair.statement, /on the base its centre-back slit cuts across the hem zip, which opens at the left side seam: a length cannot zip on all the way round/);
+  // the left side seam is where the zip opens: a slit there runs up from its two ends
+  assert.equal(joinSideFacts(base({ slits: [{ at: 'left', heightCm: 8 }] }), 'skirt-length').claim, 'measured');
+});
+
+test('no listed base has a slit across its zip', () => {
+  for (const it of pieces) for (const part of it.parts) {
+    if (!['skirt-base', 'shorts-base'].includes(part.kind)) continue;
+    const d = draftOf({ ...part, uid: it.id }, { mode: 'band', band: 'B' });
+    for (const j of d.joins.filter((x) => x.side === 'provides')) assert.equal(joinSideFacts(d, j.join).cutAcross, undefined, it.id);
+  }
+});
