@@ -45,7 +45,7 @@ test("everyday requests change the figure as asked", async () => {
 
 /** [what is typed, a design that must be among the choices, words the reply must hold] */
 const FIND = [
-  ["something for my cousin's wedding", /Soufflé|Eclipse|Chapel|Absinthe|Manta|Lagoon|Pas de deux|Margin/], ["I'd like some fantasy fairy tale garment", /./], ["yo can i get smth goth", /Vesper|Noir|Opera/], ["something modest", /Heirloom|Manta/], ["halloween", /./], ["corset", /Clover|Vow|Pas de deux/], ["skirts between 20 and 30 pounds", /./],
+  ["show me something for my cousin's wedding", /Soufflé|Eclipse|Chapel|Absinthe|Manta|Lagoon|Pas de deux|Margin/], ["I'd like some fantasy fairy tale garment", /./], ["yo can i get smth goth", /Vesper|Noir|Opera/], ["something modest", /Heirloom|Manta/], ["halloween", /./], ["corset", /Clover|Vow|Pas de deux/], ["skirts between 20 and 30 pounds", /./],
   ["do you have dragons", /Carapace|Flarepath/], ["quiet luxury", /./], ["harry potter", /./], ["longest skirt you have", /Opera maxi/], ["partner brands only", /./], ["the most expensive thing", /Eclipse/], ["show me everything", /./], ["hide my tummy", /./],
   ["sequins", /./, /No design is tagged “sequin/], ["art deco", /./, /No design is tagged “art deco”/], ["hovercraft skirt", /./, /Nothing here is listed as “hovercraft”/], ["who is Plain Meridian?", /Axis|Halo/, /fictional/], ["what goes with a black skirt?", /./, /same zips/],
 ];

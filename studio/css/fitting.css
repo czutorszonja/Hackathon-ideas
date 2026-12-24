@@ -235,6 +235,8 @@
 #agent-app .ns-w-choice[data-pictured] { display: grid; grid-template-columns: 64px minmax(0, 1fr); column-gap: 14px; align-content: center; text-align: left; padding: 8px 12px 8px 8px; }
 #agent-app .ns-w-choice[data-pictured] > .mk-image { grid-row: 1 / span 4; width: 64px; align-self: center; }
 #agent-app .ns-w-choice[data-pictured] > div { grid-column: 2; }
+/* on a 64 px picture the tag would cover the garment; the line beside it names the cloth */
+#agent-app .ns-w-choice[data-pictured] .mk-tag { display: none; }
 #agent-app :is(.ns-widget, .ns-w-choice, .ns-consent) { border-radius: 0; }
 #agent-app .ns-widget { border: 0; padding: 0; background: transparent; box-shadow: none; }
 /* the permission card: the page's own colours, and square buttons like every other */

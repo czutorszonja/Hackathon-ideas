@@ -15,9 +15,10 @@ const agent = (name) => {
 const FRONT = agent("szugar_studio_assistant"), CUTTER = agent("szugar_cutting_room");
 
 export class NoKeyChat {
-  constructor() {
+  /** `bare`: the mannequin with nothing on, as the studio opens; otherwise the sample outfit. */
+  constructor({ bare = false } = {}) {
     this.page = new StudioPage();
-    if (!this.page.loadSample("capsule").ok) throw new Error("no sample outfit");
+    if (!(bare ? this.page.startBare() : this.page.loadSample("capsule")).ok) throw new Error("no outfit to start from");
     this.history = [];
     this.turns = 0;
   }

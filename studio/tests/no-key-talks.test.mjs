@@ -194,3 +194,79 @@ for (const [name, talks] of Object.entries(TALKS)) {
     }
   });
 }
+
+/** The same, from the empty mannequin the studio opens with. */
+const FROM_EMPTY = {
+  "a recolour keeps the wide legs": [
+    ["Navy wide-leg trousers and a waistcoat >> can the trousers be green?", /^The shorts and wide legs are now in emerald/, /^Shorts=\S+\/emerald \+ Wide legs=\S+\/emerald \+ Waistcoat=/],
+    ["put me in a camel waistcoat and black wide leg trousers >> make the trousers red", null, /Wide legs=\S+\/cherry$/],
+  ],
+  "an occasion, or no idea, dresses the figure in a whole outfit": [
+    ["Something for a summer wedding", /^Here is a look for that/, /\+ .*\+ /],
+    ["I don't know, what do you suggest?", /Change any part/, /\+ .*\+ /],
+    ["not sure", /Change any part/, /\+ .*\+ /],
+    ["I don't know, what do you suggest? >> hmm not sure, show me something else >> I like the second one", /^Which one\? That was one look, not a list/],
+    ["i need smth 4 a job interview", /^Here is a look for that: (?!.*(?:mini|bermudas|culottes))/, /\+ .*\+ /],
+    ["I need a work wardrobe, smart but not boring", /^Here is a look for that: (?!.*(?:mini|bermudas|culottes|racing))/, /\+ .*\+ /],
+    ["I'm a goth. All black, dramatic sleeves, long skirt", null, /^Opera maxi · base=wool-crepe\/ink \+ (?:[^=+]+=wool-crepe\/ink(?: \+ |$)){3}$/],
+    ["I'm a goth. All black, dramatic sleeves, long skirt >> even more dramatic please", /^More dramatic: /, /\/ink$/],
+    ["Something for a summer wedding >> I'd like something in sage green please, nothing too short", /are now in sage/, /^(?:[^=+]+=\S+\/sage(?: \+ |$)){4}$/],
+    ["something in sage green please, nothing too short", { offers: /maxi|column|panel|skirt/i }],
+    ["idk what i want, just something purple >> ok but not a skirt", { offers: /^(?!.*(?:skirt|maxi|mini)).*(?:sleeves|trousers)/i }],
+  ],
+  "does this fit that, and what can it become": [
+    ["Do the souffle sleeves fit the waistcoat?", /^No\. The waistcoat has no sleeve zip/, /^$/],
+    ["Do the souffle sleeves fit the waistcoat? >> and the crew top?", /^Yes\. The Soufflé sleeves zip onto the crew top/, /^$/],
+    ["Do the souffle sleeves fit the waistcoat? >> and the crew top? >> ok put them on", null, /=.*\+ Soufflé sleeves=/],
+    ["A white top and a black mini >> which sleeves fit this top?", { offers: /sleeves/ }, /^[^+]+\+ Mini=\S+$/],
+    ["just the black mini >> what can I turn this mini into?", /a panel zips on[^]*make it a midi/, /^Mini=\S+$/],
+    ["A white top and a black mini >> what else can the bell sleeves become?", /^Nothing zips onto sleeves/],
+  ],
+  "money and cloth": [
+    ["Something for a summer wedding >> what would that cost me?", /Made to order it comes to about £\d+/],
+    ["I only have £100 for the whole thing made", /come to about £\d+: patterns, cloth and sewing\. That is over your £100/, /^$/],
+    ["try the Noir square neck >> how much cloth do I need?", /black silk crepe de chine \(112 cm wide\)[^]*ink wool crepe \(150 cm wide\)/],
+    ["try the Amarena circle skirt", /Drawn on the figure only, not in the pattern or the cloth: cherry gingham print/],
+  ],
+  "what is not there is said": [
+    ["I want a floor-length wedding dress with a train", /No design here has a train\. A dress here is a top and a skirt/, /^(?:[^=+]+=silk-crepe-de-chine\/ivory(?: \+ |$))+$/],
+    ["show me a black velvet maxi skirt >> try the first one", /the closest here to the black you asked for/],
+    ["show me from behind", /^This is the back\. Nothing is on the mannequin yet/],
+    ["undo", /^There is nothing to undo/],
+    ["Has anyone sewn and tested these patterns?", /^No\. .*nothing has been sewn yet/],
+    ["A white top and a black mini >> Is the pattern tested?", /^No\. .*nothing has been sewn yet/],
+    ["Do the pieces really fit together?", /^Nobody has sewn them yet/],
+    ["a top >> make it blue >> no, the other blue", /^The level bodice is now in navy.*The other blues are/],
+    ["I'm a size 22, big bust, what will flatter me?", /neck in a smooth cloth sits well on a full bust/],
+  ],
+};
+
+for (const [name, talks] of Object.entries(FROM_EMPTY)) {
+  test(`no key, from an empty mannequin: ${name}`, async () => {
+    for (const [talk, reply, figure] of talks) {
+      const chat = new NoKeyChat({ bare: true });
+      let out;
+      for (const s of talk.split(" >> ")) out = await chat.say(s);
+      if (reply instanceof RegExp) assert.match(out.reply, reply, talk);
+      if (reply && reply.offers) assert.match(out.options.join(" | "), reply.offers, talk);
+      if (figure) assert.match(chat.wearing(), figure, talk);
+    }
+  });
+}
+
+test("no key: the demo's steps say what happens, and each question to The Remnant Room fits its permission card", async () => {
+  const chat = new NoKeyChat({ bare: true });
+  const asked = (out) => out.calls.filter(([name]) => /remnant_room/.test(name)).map(([, args]) => args.request);
+  await chat.say("A white top and a black mini");
+  const rust = await chat.say("Zip bell sleeves onto my crew top and make them rust viscose");
+  assert.match(rust.reply, /^Bell sleeves zipped on\. The bell sleeves are now in rust viscose challis\.$/); // never "Kept in white … to match"
+  const [stock] = asked(await chat.say("How much cloth do I need, and does The Remnant Room have it?"));
+  assert.match(stock, /1\.6 m wool-crepe ink/);
+  assert.equal(stock.match(/wool-crepe ink/g).length, 1, stock);
+  const [left] = asked(await chat.say("What can I make from the leftovers?"));
+  assert.match(left, /^Offcuts in cm: .*Which small makes fit them\?/);
+  // an outfit of many cloths, too
+  for (const s of ["party outfit", "make the top emerald velvet", "make the sleeves champagne silk"]) await chat.say(s);
+  const [many] = asked(await chat.say("does The Remnant Room have the cloth for this?"));
+  for (const q of [stock, left, many]) assert.ok(q.length <= 140, `${q.length}: ${q}`);
+});

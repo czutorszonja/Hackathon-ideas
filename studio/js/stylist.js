@@ -240,7 +240,7 @@ export function recommend(item, colours, { fabric = null, accent = null } = {}) 
   const pick = accent && role === "accent" ? accent : main.length === 1 ? main[0] : main[{ top: 0, bottom: 1, accent: 2 }[role]] || main[0];
   const got = clothIn(pick, item, { fabric });
   const f = cloth(got.key);
-  return { key: got.key, by: "visitor", why: colours.length > 1 ? `${pick.name}, of ${sayAsked}` : `the ${pick.name} you asked for`, colour: pick.name, note: got.note, onRequest: got.onRequest || !(f && f.stock > 0) };
+  return { key: got.key, by: "visitor", why: colours.length > 1 ? `${pick.name}, of ${sayAsked}` : got.exact ? `the ${pick.name} you asked for` : `the closest here to the ${pick.name} you asked for`, colour: pick.name, note: got.note, onRequest: got.onRequest || !(f && f.stock > 0) };
 }
 
 /** Why a cloth suits a part, in a phrase: its hand, and what changes from the maker's cloth. */
