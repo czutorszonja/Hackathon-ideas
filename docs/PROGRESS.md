@@ -65,7 +65,7 @@ house rules, the pages). What changed, at the level of the engine wherever there
   (`luxeFinish` now averages only what faces the same way).
 - On the live stage a white top with a black side 2 had a dotted black line round it and dashes along its neckline: at
   the very outline a sliver of the cloth's far side was drawn as the reverse (`szFront` in `preview3d.js`), and the
-  turned edge's inside lay 0.02 cm under a curved cloth and came through it (`edgeStrip`, now 0.08 cm).
+  turned edge's inside lay 0.02 cm under a curved cloth and came through it (`edgeStrip`, now 0.05 cm).
 - On the larger sizes, looked at one by one: a skirt's waistband showed through the top over it (`tucked` in `decor.js`
   now covers the top's whole cloth, not only its points); the edges of pressed pleats were a saw on every size (`faced`
   turned one half of a small square over, and the folds of `pleats` moved with the figure); the crane top's hem had a
