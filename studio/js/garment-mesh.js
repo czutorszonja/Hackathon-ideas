@@ -5510,7 +5510,18 @@ function luxeFinish(built) {
   for (const e of map.values()) {
     if (e.length < 4) continue;
     const own = !!mods[e[0]].shrinkWrapped || (swTop && mods[e[0]].kind === 'sleeve');
-    for (let q = 2; q < e.length; q += 2) if (e[q] !== e[0] || own) { groups.push(e); break; }
+    let joins = false; for (let q = 2; q < e.length; q += 2) if (e[q] !== e[0]) joins = true;
+    if (joins) { groups.push(e); continue; }
+    if (!own) continue;
+    // (within one piece only what faces the same way is one surface: the edge turned in at a hem lies on the
+    // hem's own points and looks up, and averaged with it the hem lit in pale patches above the waist)
+    const N = mods[e[0]].mesh.normals; const sides = [];
+    for (let q = 0; q < e.length; q += 2) {
+      const o = 3 * e[q + 1];
+      const side = sides.find((g) => { const r = 3 * g[1]; return N[o] * N[r] + N[o + 1] * N[r + 1] + N[o + 2] * N[r + 2] > 0.5; });
+      if (side) side.push(e[q], e[q + 1]); else sides.push([e[q], e[q + 1]]);
+    }
+    for (const g of sides) if (g.length >= 4) groups.push(g);
   }
   // smooth normals (3 passes over the triangles, as the preview does for reflective cloth), summed
   // across each join so both pieces end on the same normal; the preview then leaves them alone
