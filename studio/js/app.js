@@ -42,6 +42,7 @@ import {
   VERBS, VERB_FIELDS, MAX_SAVED, MAX_UNDO,
 } from "./assembly.js";
 import * as C from "./copy.js";
+import { bodyIn, cleanBody, figureFor, mergeBody, sayBody, tipsFor, SHAPE_IDS, TRAIT_IDS } from "./body-types.js";
 import { joinSideFacts, pairFacts } from "./join-facts.js";
 import { clothOfFace as hangOfFace, suitability as clothSuits, constructionWord, fabricRecord, weightBand } from "./cloth.js";
 import {
@@ -51,6 +52,7 @@ import {
 
 const REQUIRED_MEASUREMENTS = ["bust", "waist", "hip", "hipDepth", "height"];
 const OPTIONAL_MEASUREMENTS = ["upperArm", "thigh", "backLength", "armLength", "bodyRise", "shoulder"];
+const GIRTHS = ["bust", "waist", "hip"];
 const MEASUREMENT_KEYS = [...REQUIRED_MEASUREMENTS, ...OPTIONAL_MEASUREMENTS];
 const MEASUREMENT_LABELS = C.MEASUREMENT_LABELS;
 const BAND_IDS = S.FIT_BANDS.map((b) => b.id);
@@ -867,6 +869,19 @@ function fitStartDesign(result, max, { refsCount = 0 } = {}) {
   return result;
 }
 
+/** A saved description of a figure, checked like a new one (snapshot().body), or null. */
+function restoredBody(x) {
+  const b = cleanBody(x);
+  if (!b) return null;
+  const numbers = (o, keys) => Object.fromEntries(keys.filter((k) => isPlainObject(o) && isNum(o[k])).map((k) => [k, o[k]]));
+  const base = numbers(x.base, [...GIRTHS, "height"]);
+  return {
+    ...b, measured: numbers(x.measured, MEASUREMENT_KEYS),
+    base: Object.keys(base).length === 4 ? base : { bust: STARTER_MEASUREMENTS.bust, waist: STARTER_MEASUREMENTS.waist, hip: STARTER_MEASUREMENTS.hip, height: STARTER_MEASUREMENTS.height },
+    guessed: (Array.isArray(x.guessed) ? x.guessed : []).filter((k) => k === "upperArm" || k === "thigh"),
+  };
+}
+
 /** The studio: measurements -> fit -> outfit -> drafts, 3D, patterns and fabric. */
 export class StudioPage {
   /**
@@ -878,6 +893,10 @@ export class StudioPage {
     this.presets = Array.isArray(opts.presets) && opts.presets.length ? opts.presets : PRESETS;
     this.measurements = { ...STARTER_MEASUREMENTS };
     this.measurementSource = "starter";
+    // the figure in the visitor's own words (body-types.js): {uk, said, shape, traits, base, measured, guessed},
+    // and what those words say of the mannequin beside its measurements ({underbust, seat, tummy, shoulders})
+    this.body = null;
+    this.figure = {};
     this.fit = { mode: "band", band: null };
     // the design work: looks (history, newest last), the look on the stage, the last options set
     this.looks = [];
@@ -1030,11 +1049,11 @@ export class StudioPage {
    *  made from these measurements, changed by deltaCm), so page, agent and 3D agree. */
   fitReportFor(drafts, measurements, deltaCm) {
     const full = S.completeMeasurements(measurements).measurements;
-    const base = { ...full, heightCm: full.height };
+    const base = { ...full, heightCm: full.height, ...this.figure };
     let prof = mannequinProfile(base);
     if (deltaCm) {
       const g = changedGirths(prof.params, deltaCm);
-      prof = mannequinProfile({ ...base, bust: g.bust, waist: g.waist, hip: g.hip, upperArm: g.upperArm, thigh: g.thigh });
+      prof = mannequinProfile({ ...base, ...(base.underbust ? { underbust: base.underbust * (g.bust / full.bust) } : {}), bust: g.bust, waist: g.waist, hip: g.hip, upperArm: g.upperArm, thigh: g.thigh });
     }
     return outfitFitReport(drafts, bodyGirths(prof, deltaCm), { profile: prof });
   }
@@ -1133,6 +1152,7 @@ export class StudioPage {
       version: this.version,
       measurements: this.measurements,
       measurementSource: this.measurementSource,
+      ...(this.body ? { figure: { said: sayBody(this.body), uk: this.body.uk, shape: this.body.shape, traits: this.body.traits.map((x) => x.id), estimated: this.measurementSource === "described" } } : {}),
       fit: {
         mode: this.fit.mode,
         chosenBand: this.fit.band,
@@ -1236,7 +1256,7 @@ export class StudioPage {
       id: look.id, name: look.name, mode: look.mode, scope: look.scope, parent: look.parent,
       brief: lookSummary(look), note: look.note, terms: look.terms, signature: look.signature,
       pieces: cur.outfitIndex,
-      pattern: drafts.length ? lookPattern(drafts, { measured: this.measurementSource !== "starter" }).text : null,
+      pattern: drafts.length ? lookPattern(drafts, { measured: this.hasMeasured() }).text : null,
     };
   }
 
@@ -1504,16 +1524,30 @@ export class StudioPage {
   // ---------- operations ----------
 
   /** Change one or more measurements (cm). Unlisted measurements stay as they are; null clears an optional one. */
-  setMeasurements(partial, { source = "manual" } = {}) {
+  setMeasurements(partial, { source = "manual", body } = {}) {
+    // (the sample figure's own arm says nothing about the visitor's: it goes with the sample's bust)
+    if (this.measurementSource === "starter" && source !== "starter" && isPlainObject(partial) && "bust" in partial && !("upperArm" in partial) && this.measurements.upperArm === CAPSULE_FIGURE.upperArm) partial = { ...partial, upperArm: null };
     const m = this.checkMeasurements(partial, this.measurements);
     if (!m.ok) return m;
+    // the figure the visitor described stays as they said it: a figure typed over it is measured, and wins.
+    // With bust, waist and hip all measured the dress size has nothing left to say; the shape still has
+    const was = { body: this.body, figure: this.figure };
+    if (body !== undefined) this.body = body;
+    else if (this.body && source === "manual") {
+      const typed = Object.fromEntries(Object.keys(partial).filter((k) => isNum(m.measurements[k])).map((k) => [k, m.measurements[k]]));
+      this.body = { ...this.body, measured: { ...this.body.measured, ...typed }, guessed: this.body.guessed.filter((k) => !(k in partial)) };
+      if (GIRTHS.every((k) => k in this.body.measured)) this.body = { ...this.body, uk: null, said: null };
+      else source = "described";
+      if (this.body.uk == null && !this.body.shape && !this.body.traits.length) this.body = null;
+    } else if (source === "scan") this.body = null;
+    this.figure = this.body ? figureFor({ ...this.body, measured: m.measurements }).figure : {};
     // Valid measurements are always saved. A piece that can't be drafted for this body
     // (such as a lower base beyond band F) is taken out of the outfit and kept aside, and the
     // result says which and why, rather than refusing the measurements and leaving the old
     // body in use. Pieces kept aside earlier go back in once they can be drafted again.
     // (Cloth too narrow for a piece never refuses a body: compute reports it in the fabric.)
     let { r, modules, setAside } = this.draftSettingAside({ measurements: m.measurements }, this.modules);
-    if (!r.ok) return r;
+    if (!r.ok) { Object.assign(this, was); return r; }
     const put = this.putBackSetAside({ measurements: m.measurements }, modules, r);
     const { back, stillAside } = put;
     modules = put.modules;
@@ -1541,6 +1575,61 @@ export class StudioPage {
     }
     if (notes.length) result.note = notes.join(" ");
     return result;
+  }
+
+  /** True when the figures are the visitor's own (typed or scanned), not the sample's or an estimate from their words. */
+  hasMeasured() { return this.measurementSource === "manual" || this.measurementSource === "scan"; }
+
+  /**
+   * The figure from the visitor's own words, "UK 14, pear, small bust but a big bottom, 160 cm", or from a
+   * form, {uk, shape, traits: [ids]}. Words add to what was said before; a form replaces it. The girths are
+   * an estimate from the size chart (body-types.js) and the answer says so; figures the visitor measured,
+   * before or in the same words, stay as they are. "sample figure" goes back to the page's own.
+   */
+  describeBody(input, given = {}) {
+    if (typeof input === "string" && /\b(?:sample|default|starter|original|standard) (?:figure|size|body|mannequin)\b|\b(?:forget|clear|reset) (?:my |the )?(?:size|shape|body|figure)\b/i.test(input)) return this.sampleFigure();
+    let now = null; let notDrawn = []; let values = {};
+    if (typeof input === "string") {
+      const b = bodyIn(input.slice(0, 400));
+      if (b) { now = b; notDrawn = b.notDrawn || []; values = b.values; }
+    } else if (isPlainObject(input)) now = cleanBody({ ...input, traits: (Array.isArray(input.traits) ? input.traits : []).map((x) => (typeof x === "string" ? { id: x, by: 1 } : x)) });
+    if (!now) return refuse("body", C.PAGE_REFUSE.body(SHAPE_IDS, TRAIT_IDS));
+    const old = typeof input === "string" ? this.body : null;
+    const merged = mergeBody(old, now);
+    if (merged.uk != null && (merged.uk < 4 || merged.uk > 26)) return refuse("body", C.PAGE_REFUSE.bodySize(merged.said || `UK ${merged.uk}`));
+    // a new size replaces figures measured before it; everything else keeps them
+    const own = this.hasMeasured() ? this.measurements : (this.body && this.body.measured) || {};
+    const measured = { ...Object.fromEntries(Object.entries(own).filter(([k]) => !(now.uk != null && [...GIRTHS, "upperArm", "thigh"].includes(k)))) };
+    for (const [k, v] of Object.entries({ ...values, ...given })) if (isNum(v)) measured[k] = v;
+    // with no size named: from the sample figure, or from the figure this description started from
+    const base = (old && old.base) || { bust: STARTER_MEASUREMENTS.bust, waist: STARTER_MEASUREMENTS.waist, hip: STARTER_MEASUREMENTS.hip, height: STARTER_MEASUREMENTS.height };
+    const f = figureFor({ ...merged, base: merged.uk == null ? base : null, measured });
+    const partial = { ...f.measurements };
+    for (const k of (this.body && this.body.guessed) || []) if (!(k in partial)) partial[k] = null;
+    const guessed = ["upperArm", "thigh"].filter((k) => k in f.measurements && !(k in measured));
+    const all = GIRTHS.every((k) => k in measured);
+    const body = { ...merged, ...(all ? { uk: null, said: null } : {}), base, measured, guessed };
+    const says = sayBody(merged);
+    // a band chosen for the figure before says nothing about this one: the bands follow the new figure
+    const fitWas = this.fit;
+    if (this.fit.mode === "band" && this.fit.band != null) this.fit = { ...this.fit, band: null };
+    const result = this.setMeasurements(partial, { source: all ? "manual" : "described", body: body.uk == null && !body.shape && !body.traits.length ? null : body });
+    if (!result.ok) { this.fit = fitWas; return result; }
+    const m = this.measurements;
+    result.said = says;
+    result.note = [all ? C.BODY.measured(says) : C.BODY.estimated(says, m), notDrawn.length ? C.BODY.notDrawn(notDrawn) : "", result.note].filter(Boolean).join(" ");
+    const tips = tipsFor(merged);
+    if (tips.length) result.tips = tips;
+    return result;
+  }
+
+  /** Back to the page's own sample figure: the visitor's size, shape and measurements are forgotten, the outfit stays. */
+  sampleFigure() {
+    const partial = { ...STARTER_MEASUREMENTS, ...CAPSULE_FIGURE };
+    for (const k of OPTIONAL_MEASUREMENTS) if (k in this.measurements && !(k in partial)) partial[k] = null;
+    const r = this.setMeasurements(partial, { source: "starter", body: null });
+    if (r.ok) r.note = [C.BODY.sample, r.note].filter(Boolean).join(" ");
+    return r;
   }
 
   /**
@@ -1959,6 +2048,8 @@ export class StudioPage {
     const r = this.compute({ ...change, bodyChangeCm: 0 });
     if (!r.ok) return r;
     this.measurementSource = "starter";
+    this.body = null;
+    this.figure = {};
     this.references.forget();
     this.enginePattern = null;
     this.preview = { ...this.preview, face: "side1", bodyChangeCm: 0, autoRotate: false, outline: false, lookbook: false, shot: "front" };
@@ -1988,6 +2079,7 @@ export class StudioPage {
       v: SNAPSHOT_VERSION,
       measurements: this.measurements,
       measurementSource: this.measurementSource,
+      ...(this.body ? { body: this.body } : {}),
       fit: this.fit,
       modules: this.modules.map(savedModule),
       setAside: this.setAside,
@@ -2021,11 +2113,14 @@ export class StudioPage {
     if (isPlainObject(snap.fabric) && isNum(snap.fabric.widthCm) && snap.fabric.widthCm >= 70 && snap.fabric.widthCm <= 300) {
       change.fabric = { widthCm: round1(snap.fabric.widthCm), directional: snap.fabric.directional === true };
     }
+    const was = { body: this.body, figure: this.figure };
+    this.body = restoredBody(snap.body);
+    this.figure = this.body ? figureFor({ ...this.body, measured: m.measurements }).figure : {};
     let r = this.compute(change);
     if (!r.ok) { delete change.modules; r = this.compute(change); }
     if (!r.ok || (r.derived.fabric && r.derived.fabric.ok === false && change.fabric)) { delete change.fabric; r = this.compute(change); }
-    if (!r.ok) return r;
-    this.measurementSource = ["starter", "manual", "scan"].includes(snap.measurementSource) ? snap.measurementSource : "manual";
+    if (!r.ok) { Object.assign(this, was); return r; }
+    this.measurementSource = ["starter", "manual", "scan"].includes(snap.measurementSource) || (snap.measurementSource === "described" && this.body) ? snap.measurementSource : "manual";
     this.setAside = Array.isArray(snap.setAside)
       ? snap.setAside.slice(0, MAX_MODULES).map((x) => (isPlainObject(x) && typeof x.name === "string" && typeof x.reason === "string" ? { module: this.checkSavedModule(x.module), name: x.name.slice(0, 120), reason: x.reason.slice(0, 600) } : null)).filter((x) => x && x.module)
       : [];
@@ -2223,7 +2318,7 @@ export class StudioPage {
     try { pack = await loadTopics(); } catch (e) { console.error(e); }
     const guide = {
       method: pack ? methodFor({ request, refsCount }, pack) : "",
-      notes: pack ? pickTopics({ mode, request, refsCount }, pack) : [],
+      notes: pack ? pickTopics({ mode, request, refsCount, extra: this.body ? ["body"] : [] }, pack) : [],
       vocab: VOCAB_TEXT,
       rules: JOIN_RULES_TEXT,
     };
@@ -2251,7 +2346,8 @@ export class StudioPage {
       result.current = this.modules.map((m, i) => ({ index: i, name: this.nameOf(m) }));
     }
     if (mode === "options" && this.optionsSet) result.lastOptions = this.optionsSet.looks.map((L) => ({ n: L.n, name: L.name, direction: L.direction }));
-    result.measured = this.measurementSource !== "starter";
+    result.measured = this.hasMeasured();
+    if (this.body) result.figure = { said: sayBody(this.body), tips: tipsFor(this.body) };
     result.credits = DESIGN_CREDITS;
     return fitStartDesign(result, START_DESIGN_MAX, { refsCount });
   }
@@ -2368,7 +2464,7 @@ export class StudioPage {
     this.commit({ ...change, modules, looks, lookId: look.id, selection: sel }, r.derived);
     const idx = modules.map((m, i) => (m.look === look.id ? i : -1)).filter((i) => i >= 0);
     const drafts = idx.map((i) => this.derived.drafts[i]);
-    const pattern = lookPattern(drafts, { measured: this.measurementSource !== "starter" });
+    const pattern = lookPattern(drafts, { measured: this.hasMeasured() });
     return {
       ok: true,
       look: { id: look.id, name: look.name, mode: look.mode, scope: look.scope, ...(look.option ? { option: look.option } : {}), signature: look.signature },
@@ -2952,7 +3048,7 @@ export class StudioPage {
    * so outside the prepared example the line says "Live design needs a provider".
    */
   status(opts = {}) {
-    const body = this.measurementSource === "starter" ? C.STATUS.sampleFigure : C.STATUS.yourFigure;
+    const body = this.measurementSource === "starter" ? C.STATUS.sampleFigure : this.measurementSource === "described" ? C.STATUS.describedFigure : C.STATUS.yourFigure;
     // a look the visitor saved and opened again from Your looks, still worn as opened (or zipped
     // on and off since): "Saved look · no AI key needed", never builder words
     if (this.savedOpen && (this.savedOpen.sig === this.wornSignature() || this.isCapsuleOutfit())) {
@@ -3070,7 +3166,7 @@ export class StudioPage {
     const format = input.format == null ? "svg" : input.format;
     if (!ENGINE_FORMATS.includes(format)) return refuse("format", C.PAGE_REFUSE.formatOneOf(ENGINE_FORMATS));
     const { REASONS, createPatternEngine } = await import("./pattern-engine.js");
-    if (this.measurementSource === "starter") return refuse("measurements", REASONS.measurements);
+    if (!this.hasMeasured()) return refuse("measurements", REASONS.measurements);
     if (input.index != null) {
       const i = this.checkIndex(input.index);
       if (!i.ok) return i;

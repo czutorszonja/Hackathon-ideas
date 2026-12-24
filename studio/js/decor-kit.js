@@ -272,7 +272,7 @@ export class Kit {
   // ---- materials: { color, rough, metal, sheen, lace } or "cloth" (the visitor's own cloth and colour)
   bucket(mat) {
     const key = mat === "cloth" ? "cloth" : JSON.stringify(mat);
-    if (!this.parts.has(key)) this.parts.set(key, { mat, pos: [], nrm: [], uv: [], idx: [], side: [], gat: [] });
+    if (!this.parts.has(key)) this.parts.set(key, { mat, pos: [], nrm: [], uv: [], idx: [], side: [], gat: [], held: [] });
     return this.parts.get(key);
   }
   /** Any surface as a net of points rows x cols; out[i][j] = the outward direction there (or one for all). */
@@ -290,6 +290,7 @@ export class Kit {
     const s = flip < 0 ? -1 : 1, W = wrap ? C + 1 : C; for (const [k, o] of tip) N[k] = o.map((v) => s * v);
     for (let i = 0; i < R; i++) for (let jj = 0; jj < W; jj++) { const j = jj % C, p = rows[i][j], n = N[i * C + j]; b.pos.push(...p); b.nrm.push(s * n[0], s * n[1], s * n[2]); b.uv.push(...(uv ? uv(i, jj) : [jj * 0.5, i * 0.5])); b.side.push(this.frames[this.arm].side); b.gat.push(...(gather ? gather(i, jj) : [0, 0, 0])); }
     for (let i = 0; i < R - 1; i++) for (let j = 0; j < W - 1; j++) { const a = start + i * W + j, c = a + 1, d = a + W, e = d + 1; if (s < 0) b.idx.push(a, d, c, c, d, e); else b.idx.push(a, c, d, c, e, d); }
+    if (this.hold) b.held.push([start, b.pos.length / 3, this.hold]);
     return this;
   }
   /** A cord, a seam piping or a wire along a path. */
@@ -456,6 +457,12 @@ export class Kit {
   // ---- hand over to the stage
   /** The shapes as buffers, one per material. */
   pieces() { return [...this.parts.values()].filter((b) => b.idx.length); }
+}
+
+// (a button, a bow, a ring, a buckle or a flower is one hard thing at one place: on another figure it moves there and is not stretched, see decor.js `placed`)
+for (const name of ["button", "bow", "hoop", "buckle", "bloom"]) {
+  const make = Kit.prototype[name];
+  Kit.prototype[name] = function (q, ...rest) { if (!q || this.hold) return make.call(this, q, ...rest); this.hold = q.p; try { return make.call(this, q, ...rest); } finally { this.hold = null; } };
 }
 
 // ---- drawn cloth ------------------------------------------------------------------

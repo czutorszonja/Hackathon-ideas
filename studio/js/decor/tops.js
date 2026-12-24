@@ -255,8 +255,9 @@ const slide = (p, k, x, y) => { const F = field(k); return [x, y, p[2] + F(x, y)
 function raised(to, { reach = 15, half = 9 } = {}) {
   return (p, k) => {
     if (p[2] < 0 || abs(p[0]) >= half || p[1] > 146) return p;
-    if (!k.szLow) { const e = neckEdge(k).filter((q) => q[2] > 0); k.szLow = table(e, -half, half, 0.1, min); }
-    const e = k.szLow(p[0]), up = to(p[0]) - e; if (Number.isNaN(up) || (up < 0 && abs(p[0]) > 2.4)) return p;
+    if (!k.szLow) { const e = neckEdge(k).filter((q) => q[2] > 0); k.szLow = table(e, -half, half, 0.1, min); k.szEnd = [-1, 1].map((d) => { const x = d * (half - 0.15), v = to(x) - k.szLow(x); return v > 0 ? v : 0; }); }
+    // (whatever is left to rise at the ends of the raised part dies away over its last centimetres, so the edge runs on without a step)
+    const e = k.szLow(p[0]), up = to(p[0]) - e - k.szEnd[p[0] < 0 ? 0 : 1] * ease((abs(p[0]) - half + 3) / 3); if (Number.isNaN(up) || (up < 0 && abs(p[0]) > 2.4)) return p;
     return slide(p, k, p[0], p[1] + up * (1 - ease((e - p[1]) / reach)));
   };
 }
@@ -270,7 +271,7 @@ function closed(to, { low = 100 } = {}) {
   };
 }
 /** The body's own widening below the waist (cm at 6 cm below it), by angle from the front. */
-const HIP = [[0, 0.8], [45, 1.9], [90, 4], [135, 4.8], [180, 3.6]];
+const HIP = [[0, 0.8], [45, 1.4], [90, 3], [135, 2.7], [180, 2.3]];
 /** A short skirt below the waist: the last few centimetres of the top let down over the hips. */
 function peplum({ len = 5.5, from = 112, out = 1.8, dip = 1.5, hip = 1 } = {}) {
   return (p, k) => {

@@ -287,6 +287,15 @@ function* front(steps, talk, text, buttons = false) {
     if (!w.assembly) w.assembly = w.state.assembly || { pieces: [], available: [] };
   };
   const change = function* (args) { return take(yield ["website_change_outfit", args]); };
+  /** The mannequin as the visitor described themselves: {ok, said, m, figure, estimated, band, tips}. */
+  const figure = function* (b) {
+    const r = take(yield ["website_set_measurements", { body: b.say, ...(b.values || {}) }]);
+    if (failed(r)) return { ok: false, said: said(r) };
+    const d = r.data; const f = d.fit && d.fit.groups;
+    const bands = f ? [...new Set([f.top && f.top.suggestedBand, f.bottom && f.bottom.suggestedBand].filter(Boolean))] : [];
+    const band = !bands.length ? "" : bands.length === 1 ? ` (about fit band ${bands[0]})` : ` (about fit band ${bands[0]} on top and ${bands[1]} below)`;
+    return { ok: true, said: "", m: d.measurements || {}, figure: (d.figure && d.figure.said) || b.say, estimated: !d.figure || d.figure.estimated, band, tips: d.tips || [] };
+  };
   const worn = () => (w.assembly && w.assembly.pieces) || [];
   const modules = () => (w.state && w.state.outfit && w.state.outfit.modules) || [];
   let last = null; // the kind the latest step was about
@@ -754,8 +763,9 @@ function* front(steps, talk, text, buttons = false) {
       yield* read();
       const m = w.state.measurements || {};
       const own = w.state.measurementSource !== "starter";
+      const as = w.state.figure && w.state.figure.estimated ? w.state.figure.said : "";
       const f = own && w.state.fit && w.state.fit.groups, band = f && f.top && f.bottom && f.top.suggestedBand && f.bottom.suggestedBand ? [...new Set([f.top.suggestedBand, f.bottom.suggestedBand])] : [];
-      return `The outfit is drafted to ${own ? "your figures" : "example figures"}: bust ${Math.round(m.bust)}, waist ${Math.round(m.waist)}, hips ${Math.round(m.hip)} cm. ${band.length ? `That is about UK ${UK_OF[band[0]]}${band[1] ? ` on top and UK ${UK_OF[band[1]]} below` : ""}. ` : ""}${own ? "Say “I’m a size 14” or give new figures to change it." : "Tell me yours, such as “I’m a size 14” or “bust 96, waist 78, hips 104”."}`;
+      return `The outfit is drafted to ${as ? `the figure you described (${as})` : own ? "your figures" : "example figures"}: bust ${Math.round(m.bust)}, waist ${Math.round(m.waist)}, hips ${Math.round(m.hip)} cm. ${band.length ? `That is about UK ${UK_OF[band[0]]}${band[1] ? ` on top and UK ${UK_OF[band[1]]} below` : ""}. ` : ""}${own ? "Say “I’m a size 14” or give new figures to change it." : "Tell me yours, such as “I’m a size 14” or “bust 96, waist 78, hips 104”."}`;
     },
     * wrong() { return "All right. Say “undo” to take back the last change, or name the piece and what you want, such as “make the skirt green”."; },
     * number(s) { return s.n >= 4 && s.n <= 26 ? `Is ${s.n} your size? Say “I’m a size ${s.n}”.` : `What is ${s.n}? For your size, say “I’m a size 14” or “bust 96, waist 78, hips 104”.`; },
@@ -771,7 +781,9 @@ function* front(steps, talk, text, buttons = false) {
       return yield* search({ query: { sleeve: "sleeves", bodice: "tops", skirt: "skirts", legs: "trousers" }[s.kind] || "", page: 1, lead });
     },
     * shape(s) {
-      const lead = {
+      const sized = s.body ? yield* figure(s.body) : null; // (on their own figure)
+      if (sized && !sized.ok) return sized.said;
+      const lead = (sized ? `The mannequin is now ${s.body.say}. ` : "") + {
         middle: "These tops hang loose over the middle.", tall: "A long, unbroken line does that: full length, in one colour from top to hem.",
         skim: "These fall from the waist and skim over the hips.", bust: "An open neckline sits well on any bust, and each top is drafted to your own.",
         slim: "These have clean, straight lines. Each piece is drafted to your own figures, so nothing pulls.",
@@ -943,14 +955,24 @@ function* front(steps, talk, text, buttons = false) {
     },
     * size(s) {
       if (s.uk < 4 || s.uk > 26) return `${s.said} is outside the ready bands (UK 4 to 26). ${s.uk < 4 ? "Made to measure may still work: tell me your bust, waist and hips in cm." : "Made to measure can still draft tops, from your own bust, waist and hips in cm, but skirts, shorts and trousers stop at a 144 cm hip."}`;
-      const i = Math.min(5, Math.floor((s.uk - 4) / 4));
-      const mid = { bust: 81 + 10 * i, waist: 63 + 10 * i, hip: 89 + 10 * i };
-      const r = take(yield ["website_set_measurements", mid]);
-      if (failed(r)) return said(r);
-      const f = take(yield ["website_set_fit", { mode: "band", band: "ABCDEF"[i] }]);
-      if (failed(f)) return said(f);
+      const r = yield* figure({ say: `UK ${s.uk}` });
+      if (!r.ok) return r.said;
       const same = s.said === `UK ${s.uk}` ? "" : ` (about UK ${s.uk})`;
-      return `${s.said}${same} is fit band ${"ABCDEF"[i]}. The figure now has the middle of that band: bust ${mid.bust}, waist ${mid.waist}, hips ${mid.hip} cm, and the outfit is redrafted. For a closer fit, give me your own, such as “bust ${mid.bust + 2}, waist ${mid.waist - 1}, hips ${mid.hip + 3}”.`;
+      const m = r.m;
+      return `${s.said}${same}: the mannequin is now bust ${m.bust}, waist ${m.waist}, hips ${m.hip} cm, from the size chart${r.band}, and the outfit is redrafted to it. Tell me your shape too, such as “pear shaped, small bust”, or your own figures, such as “bust ${m.bust + 2}, waist ${m.waist - 1}, hips ${m.hip + 3}”.`;
+    },
+    * sample() {
+      const r = yield* figure({ say: "sample figure" });
+      return r.ok ? "Back to the sample figure, and the outfit is redrafted to it. Your size and shape are forgotten." : r.said;
+    },
+    // "I'm a UK 14, apple shaped, small bust but a big bottom": the mannequin takes that figure
+    * body(s) {
+      const r = yield* figure(s);
+      if (!r.ok) return r.said;
+      const m = r.m;
+      const tip = r.tips.length ? ` ${r.tips[0]}` : "";
+      const none = (s.notDrawn || []).length ? ` It has no setting for ${list(s.notDrawn)}.` : "";
+      return `The mannequin is now ${r.figure}: bust ${m.bust}, waist ${m.waist}, hips ${m.hip} cm${r.estimated ? ", an estimate you can correct with a tape" : ""}${r.band}.${none}${tip}${s.alone ? " Now ask for something, such as “show me skirts” or “a look for a wedding”, and it goes on this figure." : ""}`;
     },
     * measure(s) {
       const r = take(yield ["website_set_measurements", s.values]);
@@ -1005,7 +1027,8 @@ function* front(steps, talk, text, buttons = false) {
       yield* read();
       const own = w.state.measurementSource !== "starter";
       const cut = said(yield ["szugar_cutting_room", { request: "How much cloth does the pattern for the outfit on the figure now need?" }]);
-      return `${own ? "The pattern is drafted to your figures." : "The pattern is drafted, but to example figures. For your own fit, tell me yours first, such as “bust 96, waist 78, hips 104”, or say “I’m a size 14”."} To get it, open Make this look on the Create page and choose Download PDF, Save as SVG or Print at home. Sew a test version in cheap cloth first.\n\nThe cutting room says you need:\n\n${cut}`;
+      const as = w.state.figure && w.state.figure.estimated ? w.state.figure.said : "";
+      return `${as ? `The pattern is drafted to an estimate of your figure (${as}). Measure your bust, waist and hips before you cut.` : own ? "The pattern is drafted to your figures." : "The pattern is drafted, but to example figures. For your own fit, tell me yours first, such as “bust 96, waist 78, hips 104”, or say “I’m a size 14”."} To get it, open Make this look on the Create page and choose Download PDF, Save as SVG or Print at home. Sew a test version in cheap cloth first.\n\nThe cutting room says you need:\n\n${cut}`;
     },
     * leftovers() {
       yield* read(true);

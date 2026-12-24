@@ -36,8 +36,13 @@ function topOf(kit) {
   return (a) => { const x = ((a / (Math.PI * 2)) + 1) * n - 0.5, i = Math.floor(x), q = x - i, g = (j) => soft[((j % n) + n) % n]; return g(i) * (1 - q) + g(i + 1) * q; };
 }
 
-/** The piece's mesh with the recipe's fullness in it (a copy; the built mesh is never changed). */
-export function shaped(mod, recipe, THREE, above = null) {
+/**
+ * The piece's mesh with the recipe's fullness in it (a copy; the built mesh is never changed).
+ * grade: the design's grade on this figure (grade.js), or null on the sample figure: the recipe works on the
+ * piece as it lies on the sample figure, and the finished cloth is carried back to the figure on the stage.
+ */
+export function shaped(own, recipe, THREE, above = null, grade = null) {
+  const mod = grade ? { ...own, mesh: grade.flat(own.mesh) } : own;
   const moves = (recipe && (typeof recipe.shape === "function" ? recipe.shape(mod.kind) : recipe.shape)) || [];
   const plain = moves.length ? sewn(mod.mesh, mod.kind === "sleeve") : mod.mesh; let src = plain; const kit = new Kit({ mod, positions: src.positions, normals: src.normals, THREE, cloth: null });
   if (mod.kind === "sleeve") kit.capAt = capOf(kit); else if (/-base$/.test(mod.kind)) kit.topAt = topOf(kit); else if (above) kit.topAt = above;
@@ -56,7 +61,7 @@ export function shaped(mod, recipe, THREE, above = null) {
   // (join "lap": the piece's own construction hides the join (a hem that laps, a stand inside it), so its edges are left as cut: no tuck, no light carried over)
   const lap = !!(recipe && recipe.join === "lap");
   const lower = !/-base$|^bodice$|^sleeve$/.test(mod.kind), under = moves.length && above && lower && !lap ? edgeOf(src, 1) : null;
-  const trimsOf = (m) => Object.fromEntries(Object.entries(m.trims || {}).map(([k, t]) => [k, t && t.positions ? { ...t, ...move(t.positions, t.normals) } : t]));
+  const trimsOf = (m) => Object.fromEntries(Object.entries(m.trims || {}).map(([k, t]) => { if (!t || !t.positions || !moves.length) return [k, t && t.positions ? { ...t, ...move(t.positions, t.normals) } : t]; const f = grade ? grade.flat(t) : t, w = { ...f, ...move(f.positions, f.normals) }; return [k, grade ? grade.worn(w) : w]; }));
   const mesh = { ...src, ...(moves.length ? move(src.positions, src.normals) : {}) };
   // (its upper edge runs a little way in under the piece it hangs from, so no light shows between the two)
   if (under) for (const i of under) { const P = mesh.positions, N = mesh.normals; P[3 * i] -= 0.05 * N[3 * i]; P[3 * i + 1] += 0.45; P[3 * i + 2] -= 0.05 * N[3 * i + 2]; }
@@ -67,7 +72,8 @@ export function shaped(mod, recipe, THREE, above = null) {
     if (mod.kind === "shorts-base" && !lap) carryOn({ positions: P, normals: N }, kit.topAt.rim, 11, 3, -1); }
   // (again: the same cloth once more, for an outfit in which only another piece changed; a copy, since the stage moves its points and the finishing shades them)
   if (moves.length) faced(mesh); const made = ++shapes;
-  const done = (m) => ({ ...m, made, mesh: Object.fromEntries(Object.entries(mesh).map(([k, v]) => [k, ArrayBuffer.isView(v) ? v.slice() : v])), trims: trimsOf(m), topAt: kit.topAt, above, again: done }); return done(mod);
+  if (grade) { const w = moves.length ? grade.worn(mesh) : own.mesh; mesh.positions = w.positions; mesh.normals = w.normals; if (own.mesh.frames) mesh.frames = w.frames; }
+  const done = (m) => ({ ...m, made, mesh: Object.fromEntries(Object.entries(mesh).map(([k, v]) => [k, ArrayBuffer.isView(v) ? v.slice() : v])), trims: trimsOf(m), topAt: kit.topAt, above, grade, again: done }); return done(own);
 }
 
 /** Points of a skirt or trousers as worn under a top: whatever stands out through the top's cloth is drawn in beneath it (null: nothing does). */
@@ -248,6 +254,7 @@ function grained({ positions: P }, { round = 0, waist = 107.5, r0 = 11.5, straig
 
 /** Everything the recipe adds to a (shaped) piece: { art, pieces, coords }. */
 export function dressing(mod, recipe, THREE, { sleeved = false } = {}) {
+  const grade = mod.grade || null, real = mod.mesh; if (grade) mod = { ...mod, mesh: grade.flat(real) };
   const { positions, normals } = mod.mesh, kit = new Kit({ mod, positions, normals, THREE, seed: recipe.id.length * 7 + recipe.id.charCodeAt(0) }); kit.sleeved = sleeved;
   const own = (v) => (typeof v === "function" && v.length === 0 ? v() : v), art = own(recipe.art), out = { art: null, pieces: [], coords: null };
   if (art && (!art.parts || art.parts.includes(mod.kind))) {
@@ -258,8 +265,23 @@ export function dressing(mod, recipe, THREE, { sleeved = false } = {}) {
       const f = kit.frames[positions[i] < 0 && kit.frames[1] ? 1 : 0], d = vec.sub([positions[i], positions[i + 1], positions[i + 2]], f.o); C[i] = vec.dot(d, f.out); C[i + 1] = vec.dot(d, f.down); C[i + 2] = d[2];
     }
   }
-  if (recipe.build) { recipe.build(kit); out.pieces = kit.pieces(); }
+  if (recipe.build) {
+    const P = grade && positions.slice(), N = grade && normals.slice(); recipe.build(kit); out.pieces = kit.pieces();
+    if (grade) {
+      // (what the hand finish moved goes back to the figure on the stage; the rest of the cloth is left exactly as it was)
+      const w = grade.worn({ positions, normals });
+      for (let i = 0; i < P.length; i += 3) for (const [a, b, c, d] of [[positions, P, w.positions, real.positions], [normals, N, w.normals, real.normals]]) if (a[i] !== b[i] || a[i + 1] !== b[i + 1] || a[i + 2] !== b[i + 2]) { d[i] = c[i]; d[i + 1] = c[i + 1]; d[i + 2] = c[i + 2]; }
+      for (const p of out.pieces) p.pos = placed(p, grade);
+    }
+  }
   return out;
+}
+
+/** A trim carried back to the figure on the stage: a seam, a band or a panel goes with the cloth; a button, a bow or a buckle goes to its place and keeps its size. */
+function placed(p, grade) {
+  const w = grade.worn({ positions: Float32Array.from(p.pos), normals: Float32Array.from(p.nrm) }), out = w.positions, faces = w.normals;
+  for (const [from, to, q] of p.held) { const at = grade.at(q); for (let i = 3 * from; i < 3 * to; i += 3) for (let o = 0; o < 3; o++) { out[i + o] = at[o] + p.pos[i + o] - q[o]; faces[i + o] = p.nrm[i + o]; } }
+  p.nrm = faces; return out;
 }
 
 const cache = new Map();

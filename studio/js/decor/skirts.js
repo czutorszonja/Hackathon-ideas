@@ -226,7 +226,9 @@ function combed({ at = null, pad = 0.5 } = {}) {
 }
 /** Closes the cut's slit: its two edges meet and lap by `lap` degrees, so it reads as the fall of a wrap. */
 function closed({ at: At = null, lap = 3, reach = 46, over = 0.35, level = false } = {}) {
-  const hang = (kit) => once(kit, "hang", () => { const { P } = kit.surface, C = 180, v = new Array(C).fill(99); for (let i = 0; i < P.length; i += 3) { const j = ((floor((atan2(P[i], P[i + 2]) / TAU) * C) % C) + C) % C; v[j] = min(v[j], P[i + 1]); } for (let i = 0; i < C; i++) if (v[i] > kit.bottom + 12) { let l = 1; while (wrap(v, i - l) > kit.bottom + 12 && wrap(v, i + l) > kit.bottom + 12) l++; v[i] = min(wrap(v, i - l), wrap(v, i + l)); } return v; });
+  const hang = (kit) => once(kit, "hang", () => { const { P } = kit.surface, C = 180, v = new Array(C).fill(99); for (let i = 0; i < P.length; i += 3) { const j = ((floor((atan2(P[i], P[i + 2]) / TAU) * C) % C) + C) % C; v[j] = min(v[j], P[i + 1]); } for (let i = 0; i < C; i++) if (v[i] > kit.bottom + 12) { let l = 1; while (wrap(v, i - l) > kit.bottom + 12 && wrap(v, i + l) > kit.bottom + 12) l++; v[i] = min(wrap(v, i - l), wrap(v, i + l)); }
+    // (where no point of the hem itself falls in a slot, its lowest cloth is a higher row: the hem there runs on from the slots on both sides)
+    return v.map((h, i) => { const m = max(min(wrap(v, i - 1), wrap(v, i - 2)), min(wrap(v, i + 1), wrap(v, i + 2))); return h > m + 0.4 ? m : h; }); });
   return (p, kit) => {
     if (kit.part !== "skirt-length") return p; const at = At ?? slitDeg(kit), { tip, sides } = slitOf(kit), r = hypot(p[0], p[2]), D = turn(atan2(p[0], p[2]) / RAD, at), s = D < 0 ? -1 : 1, down = max(0, tip - p[1]), [own, other] = s < 0 ? sides : [sides[1], sides[0]], h = own.wide(p[1]) + 0.35 * min(1, down / 2), d = down && abs(D) < h ? s * h : D; let y = p[1]; kit.over = 0;
     // (beside the slit the hem is read just outside it: over the slit itself the lowest cloth is the slit's slanting edge, not the hem)
@@ -240,13 +242,16 @@ function closed({ at: At = null, lap = 3, reach = 46, over = 0.35, level = false
 /** A piece of the same cloth behind the top of a closed slit. */
 function backed(k, { at: At = null, wide = 9, down = 9, bare = false } = {}) {
   if (k.part !== "skirt-length") return; const at = At ?? slitDeg(k), { positions: P, normals: N, indices: I } = k.mod.mesh, out = (v) => { const i = 3 * v, x = P[i], z = P[i + 2] + 0.8; return abs(turn(atan2(x, z) / RAD, at)) > (bare ? 16 : 10) ? 2 : (N[i] * x + N[i + 2] * z) / hypot(x, z); };
-  const inner = Uint8Array.from({ length: P.length / 3 }, (_, v) => (out(v) < 0 ? 1 : 0)); let tip = 0; for (const v of I) if (inner[v]) tip = max(tip, P[3 * v + 1]); if (!tip) return;
+  // (the turned-in strip faces the other way from the cloth it lies on; the wall of a deep fold may lean inwards too, but it faces the way the cloth beside it does)
+  const all = Float32Array.from({ length: P.length / 3 }, (_, v) => out(v)), front = [...new Set(I)].filter((v) => all[v] > 0.2 && all[v] < 2);
+  const strip = (v) => { let d = 9, near = -1; for (const f of front) { const y = abs(P[3 * f + 1] - P[3 * v + 1]); if (y >= d) continue; const l = hypot(P[3 * f] - P[3 * v], y, P[3 * f + 2] - P[3 * v + 2]); if (l < d) { d = l; near = f; } } return near < 0 || N[3 * v] * N[3 * near] + N[3 * v + 1] * N[3 * near + 1] + N[3 * v + 2] * N[3 * near + 2] < 0; };
+  const inner = Uint8Array.from(all, (o, v) => (o < 0 && strip(v) ? 1 : 0)); let tip = 0; for (const v of I) if (inner[v]) tip = max(tip, P[3 * v + 1]); if (!tip) return;
   // (round the slit's top the facing's bits go: the piece behind shows there instead)
   for (let t = 0; t < I.length; t += 3) if (P[3 * I[t] + 1] > tip - 5 && [0, 1, 2].some((e) => out(I[t + e]) < 0.2)) I[t + 1] = I[t + 2] = I[t];
   // (`bare`: where two layers of velvet lie on each other the turned-in strip goes all the way down, it would show through)
   if (bare) {
-    const face = [...new Set(I)].filter((v) => { const o = out(v); return o > 0.2 && o < 2; }), dist = (a, b) => hypot(P[3 * a] - P[3 * b], P[3 * a + 1] - P[3 * b + 1], P[3 * a + 2] - P[3 * b + 2]), twin = new Map();
-    for (let t = 0; t < I.length; t += 3) { const n = [0, 1, 2].filter((e) => out(I[t + e]) < 0); if (n.length > 1) I[t + 1] = I[t + 2] = I[t]; else if (n.length) { const v = I[t + n[0]]; if (!twin.has(v)) twin.set(v, face.reduce((a, b) => (dist(b, v) < dist(a, v) ? b : a))); I[t + n[0]] = twin.get(v); } }
+    const face = front, dist = (a, b) => hypot(P[3 * a] - P[3 * b], P[3 * a + 1] - P[3 * b + 1], P[3 * a + 2] - P[3 * b + 2]), twin = new Map();
+    for (let t = 0; t < I.length; t += 3) { const n = [0, 1, 2].filter((e) => inner[I[t + e]]); if (n.length > 1) I[t + 1] = I[t + 2] = I[t]; else if (n.length) { const v = I[t + n[0]]; if (!twin.has(v)) twin.set(v, face.reduce((a, b) => (dist(b, v) < dist(a, v) ? b : a))); I[t + n[0]] = twin.get(v); } }
   }
   const rows = [], outs = [];
   for (let i = 0; i <= 9; i++) { const y = tip + 1.5 - ((down + 1.5) * i) / 9, hit = Array.from({ length: 11 }, (_, j) => k.around(at + wide * (j / 5 - 1), y)); if (!hit[0] || !hit[10]) continue; rows.push(hit.map((q, j) => (q ? vec.add(q.p, q.n, -0.22 - 0.7 * max(abs(j / 5 - 1) ** 2, clamp((i - 3) / 6))) : vec.mix(rows.length ? rows[rows.length - 1][j] : hit[0].p, vec.mix(hit[0].p, hit[10].p, j / 10), 0.5)))); outs.push(hit.map((q) => (q || hit[0]).n)); }

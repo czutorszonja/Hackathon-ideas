@@ -1,4 +1,5 @@
 // Decoration for the marketplace tops, second half (see decor-kit.js for the tools and the coordinates).
+import { OUTLINE } from "./spans.js";
 import { draw, lerp, clamp, ease, vec, dice, smooth, resample, tone, lighter, darker } from "../decor-kit.js";
 
 const { sin, cos, abs, min, max, hypot, atan2, PI, floor, round } = Math;
@@ -138,16 +139,11 @@ const WAVES = [
   [[17, 119], [12.4, 116.4], [7, 113.4], [3.4, 109.4], [3.2, 105], [5, 100.8], [17, 100.8]],
 ];
 
-// ---- the figure's own shape: radius from the middle line (0, -0.8), from the front (0) to the back (180 degrees), y 152 to 94
-const ROUND = [[5.5, 5.3, 5, 4.6, 4.3, 4.1, 4, 3.9, 3.9], [5.3, 5.2, 5.1, 4.9, 4.6, 4.4, 4.2, 4.1, 4.1], [5.1, 5.2, 5.3, 5.4, 5.3, 5, 4.7, 4.5, 4.4], [5.5, 5.7, 6.3, 7.1, 7.5, 7, 6.1, 5.5, 5.3], [6.7, 7.3, 8.8, 11.1, 12.6, 11.1, 8.6, 7.2, 6.7],
-  [7.9, 8.4, 10.4, 14.1, 15, 13.9, 10.1, 8.2, 7.7], [8.9, 9.6, 12.1, 15, 15.4, 15.3, 11.3, 8.9, 8.3], [9.7, 10.5, 13.3, 15.4, 15.4, 15.3, 12.1, 9.5, 8.7], [10, 11, 13.9, 15.6, 15.4, 15.3, 12.5, 9.7, 8.8], [10.2, 11.3, 14.5, 15.7, 15.3, 15.3, 12.6, 9.8, 8.8], [10.5, 11.7, 14.8, 15.8, 15.2, 15.2, 12.7, 9.8, 8.7],
-  [10.7, 12.1, 15.3, 15.8, 15, 15.1, 12.4, 9.7, 8.6], [10.9, 12.4, 15.7, 15.7, 14.8, 14.7, 12.1, 9.4, 8.4], [11, 12.6, 15.7, 15.3, 14.5, 14.3, 11.7, 9.1, 8.1], [11.1, 12.5, 15.1, 14.6, 14, 13.5, 11, 8.4, 7.5], [11.1, 12.1, 13.8, 13.7, 13.3, 12.6, 10, 7.7, 6.8], [11, 11.8, 12.8, 13.1, 12.7, 11.7, 9.2, 7.1, 6.3],
-  [10.9, 11.6, 12.4, 12.7, 12.3, 11, 8.7, 6.8, 6.1], [10.7, 11.4, 12.3, 12.5, 12, 10.6, 8.5, 6.6, 5.9], [10.6, 11.2, 12.2, 12.3, 11.8, 10.3, 8.3, 6.4, 5.8], [10.4, 11, 12, 12, 11.6, 10.2, 8.1, 6.3, 5.7], [10.2, 10.7, 11.7, 11.8, 11.6, 10.3, 8.1, 6.3, 5.7], [9.9, 10.4, 11.5, 11.8, 11.9, 10.7, 8.1, 6.3, 5.8],
-  [9.8, 10.4, 11.4, 12, 12.5, 11.3, 8.3, 6.6, 6.1], [10.1, 10.7, 11.6, 12.5, 13.5, 12.2, 9.1, 7.3, 6.8], [10.3, 10.8, 11.9, 13.2, 14.5, 13.4, 10.2, 8.3, 7.8], [10.1, 10.6, 12.1, 13.9, 15.1, 14.6, 12.1, 9.8, 8.9], [9.8, 10.3, 12.1, 14.5, 15.8, 15.4, 13.6, 11.2, 10], [9.5, 10.1, 12.1, 15, 16.6, 16, 14.2, 11.9, 10.5], [9.3, 9.9, 12.2, 15.6, 17.3, 16.3, 14.5, 12.1, 10.5]];
+// ---- the figure's own shape: radius from the middle line, by height and angle (OUTLINE, measured from the figure itself: spans.js)
 const soft = (a, b, c, d, t) => 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t);
 /** The figure's radius at height y and angle a (radians, 0 = front). */
 function figure(y, a) {
-  const f = clamp((152 - y) / 2, 0, 28.999), i = floor(f), t = f - i, u = (abs(atan2(sin(a), cos(a))) / PI) * 8, j = min(7, floor(u)), s = u - j, R = (r) => { const q = ROUND[clamp(r, 0, 29)], at = (c) => q[c < 0 ? -c : c > 8 ? 16 - c : c]; return soft(at(j - 1), at(j), at(j + 1), at(j + 2), s); };
+  const f = clamp((152 - y) / 2, 0, 28.999), i = floor(f), t = f - i, u = (abs(atan2(sin(a), cos(a))) / PI) * 8, j = min(7, floor(u)), s = u - j, R = (r) => { const q = OUTLINE[clamp(r, 0, 29)], at = (c) => q[c < 0 ? -c : c > 8 ? 16 - c : c]; return soft(at(j - 1), at(j), at(j + 1), at(j + 2), s); };
   return soft(R(i - 1), R(i), R(i + 1), R(i + 2), t);
 }
 /** The front of the figure at (x, y), `off` cm out from it. */
@@ -185,6 +181,9 @@ function necklineOf(kit) {
   if (kit.neckAt) return kit.neckAt;
   kit.edge("neck"); const n = 96, bins = new Array(n).fill(Infinity), slot = (a) => ((round((a / (PI * 2)) * n) % n) + n) % n;
   for (const l of kit.loops) if (abs(l.c[0]) < 3 && l.c[1] > 136 && l.lo < 143 + (l.c[2] < 0 ? 3 : 0)) for (const q of l.pts) { const s = slot(polar(q.p)[1]); if (q.p[1] < bins[s]) bins[s] = q.p[1]; }
+  // (the edge can come out in several pieces: a piece that lies over one shoulder only fills the places the others left open)
+  const rest = new Array(n).fill(Infinity); for (const l of kit.loops) if (l.hi < 147 && l.pts.every((q) => polar(q.p)[0] < 12.5)) for (const q of l.pts) { const s = slot(polar(q.p)[1]); if (q.p[1] < rest[s]) rest[s] = q.p[1]; }
+  for (let i = 0; i < n; i++) if (bins[i] === Infinity) bins[i] = rest[i];
   for (let i = 0; i < n; i++) if (bins[i] === Infinity) { let d = 1; while (bins[(i + d) % n] === Infinity && bins[(i + n - d) % n] === Infinity && d < n) d++; bins[i] = min(bins[(i + d) % n], bins[(i + n - d) % n]); }
   const even = bins.map((v, i) => (bins[(i + n - 1) % n] + 2 * v + bins[(i + 1) % n]) / 4);
   return (kit.neckAt = (a) => { const x = (((a / (PI * 2)) * n) % n + n) % n, i = floor(x), t = x - i; return lerp(even[i % n], even[(i + 1) % n], t); });

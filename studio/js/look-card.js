@@ -44,8 +44,8 @@ export function madeInTab(history, currentId = null) {
 }
 
 /** The status line when the page has no status(): "Your design · Sample figure" and the like. */
-export function statusText({ sample = false, designed = false, starter = true } = {}) {
-  const body = starter ? "Sample figure" : "Fitted to your measurements";
+export function statusText({ sample = false, designed = false, starter = true, described = false } = {}) {
+  const body = starter ? "Sample figure" : described ? "On the figure you described" : "Fitted to your measurements";
   return `${sample ? "Sample look" : designed ? "Your design" : "Ready-made look"} · ${sample && starter ? "no AI key needed" : body}`;
 }
 
@@ -147,7 +147,7 @@ export class LookCard {
         if (s && s.text) return s.text;
       } catch { /* the words below */ }
     }
-    return statusText({ sample: !!(this.page.sample && this.page.sample.active), designed, starter: st.measurementSource === "starter" });
+    return statusText({ sample: !!(this.page.sample && this.page.sample.active), designed, starter: st.measurementSource === "starter", described: st.measurementSource === "described" });
   }
 
   render(st) {

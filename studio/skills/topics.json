@@ -350,6 +350,15 @@
     "sz"
    ],
    "text": "Transformations: keep the piece, change what zips onto it\nA transformation keeps the piece the visitor loves and changes its extension: legs onto the shorts, a length onto the mini, sleeves onto the top. The base is not redesigned, recoloured or swapped unless asked. Say which piece stays, which join it uses and the join's claim from the state (construction: pattern measured, pattern drafted, 3D concept); never that a pair has been sewn and worn.\n- Shorts to evening trousers: browse legs (get_studio_state.browse \"evening trouser legs\") or design one trouser-leg piece with keep set to the shorts' index. Drama from length, width and cloth: floor length, a wide straight leg in a fluid cloth, a flat front, no cuff.\n- A fitted top to a romantic one: browse sleeves, or design a sleeve module with keep set to the bodice. The sleeve carries the idea; the bodice stays plain.\n- Era references, in a modern way: take one structural idea and cut it plain. Renaissance: volume at the upper arm gathered into a fitted lower sleeve, or a full sleeve into a wrist band. Victorian: a leg-of-mutton head. 1930s: a bias column. 1970s: a high waist and a wide straight leg. No trims, slashes, lace or costume cloth; one such piece in a look, the rest quiet, in a Remnant Room cloth that suits the cut (cloth.suits.why).\n- Both faces still work after the change: name the reverse colours.\nSZUGAR practice."
+  },
+  {
+   "id": "body",
+   "title": "Body shapes: dress the figure the visitor described",
+   "use": "the visitor gave a size, a body shape or parts of the body (figure.said in the state)",
+   "credit": [
+    "sz"
+   ],
+   "text": "Body shapes: dress the figure the visitor described\nThe state's figure.said is the visitor's own description and the mannequin has that shape: design for it, and never for the sample. Say it back in their words, once. Offer options; never say what to hide, correct or flatter.\n- Pear (hips fuller than bust): interest above, ease below. A sleeve with volume or a wide neckline over an A-line, flared or wide-leg length that falls from the hip.\n- Apple (fuller waist): a V or scoop neck, a relaxed body that hangs clear of the waist, a straight leg or skirt in the same colour.\n- Hourglass: follow the waist. Princess lines, a fitted body, a pencil or flared length.\n- Rectangle: the garment brings the shape. A full sleeve, a gathered or flared length, two colours that meet at the waist.\n- Inverted triangle: a plain set sleeve above, volume below, a V or scoop neck.\n- Small bust: high, wide and gathered necks. Full bust: a V, scoop or square neck, princess lines for room, no gathers across the fullest part.\n- Full seat or hips: A-line or flared; a pencil needs relaxed hip ease. Petite: one volume, hems clear of mid-calf. Tall: full lengths.\nA wish always wins over a rule here: if they ask for a pencil skirt, cut the best one for their figure. The figures are an estimate from the size chart until they measure: say so before a pattern is cut.\nSZUGAR practice."
   }
  ]
 }

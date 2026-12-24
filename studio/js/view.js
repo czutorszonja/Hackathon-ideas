@@ -22,6 +22,7 @@ import * as keep from "./keep.js";
 import { PiecesPanel, assemblyOf } from "./pieces-panel.js";
 import { DesignDock, keepWords } from "./design-dock.js";
 import { LookCard } from "./look-card.js";
+import { BodyForm } from "./body-form.js";
 import { OptionsStrip } from "./options-strip.js";
 import { LookbookView } from "./lookbook-view.js";
 import {
@@ -506,6 +507,7 @@ export class PageView {
 
   // ----- measure -----
   bindMeasure() {
+    this.bodyForm = new BodyForm($("#body-form"), this.page);
     const form = $("#measure-form");
     form.addEventListener("submit", (e) => {
       e.preventDefault();
@@ -1242,7 +1244,7 @@ export class PageView {
     // The body is the scan the visitor chose to use (keyed by which scan, not its waist
     // height: two scans of one person often share it), else the mannequin.
     const scan = page.useScanBody && page.scanBody;
-    const bodyKey = scan ? `scan:${scan.id}` : JSON.stringify(m);
+    const bodyKey = scan ? `scan:${scan.id}` : JSON.stringify([m, page.figure]);
     if (bodyKey !== this.lastBodyKey) {
       if (scan) {
         ctl.setBodyFromMesh(scan.mesh, { waistY: scan.waistY, hipY: scan.hipY, measurements: scan.measured });
@@ -1250,6 +1252,7 @@ export class PageView {
         ctl.setBodyFromMeasurements({
           heightCm: m.height || STARTER_MEASUREMENTS.height, bust: m.bust, waist: m.waist, hip: m.hip, hipDepth: m.hipDepth,
           upperArm: m.upperArm, thigh: m.thigh, armLength: m.armLength, elbow: m.elbow, wrist: m.wrist,
+          ...page.figure,
         });
       }
       this.lastBodyKey = bodyKey;
@@ -1739,6 +1742,7 @@ export class PageView {
   }
 
   renderMeasure(st) {
+    this.bodyForm.render(st);
     const form = $("#measure-form");
     this.clearRefusal(form, $("#measure-msg"));
     // the boxes follow the measurements only when those change (a save, a scan, the
@@ -1762,6 +1766,7 @@ export class PageView {
     $("#measure-source").textContent = {
       starter: "Starter figures for a typical UK 10. Type yours over them.",
       manual: "Using the measurements you typed.",
+      described: st.figure ? `Estimated from ${st.figure.said}. A tape measure is closer: type yours over any of them.` : "",
       scan: "Using your scan's measurements. You can correct any of them here.",
     }[st.measurementSource] || "";
   }
@@ -1802,7 +1807,7 @@ export class PageView {
     // every group shown drafts nothing (its pieces were all set aside): never say how they are drafted
     const nothing = groups.length > 0 && groups.every(([, g]) => g.draftsNothing);
     const starter = st.measurementSource === "starter";
-    this.rebuild(head, JSON.stringify([f.mode, f.followsMeasurements, groups.map(([id, g]) => [id, g.mode, g.band]), nothing, starter]), () => {
+    this.rebuild(head, JSON.stringify([f.mode, f.followsMeasurements, groups.map(([id, g]) => [id, g.mode, g.band]), nothing, st.measurementSource]), () => {
       if (nothing) {
         return [el("span", { class: "fit-big", text: f.mode === "measure" || labels.every((x) => x === "made to measure") ? "Made to measure" : `Band ${labels.join(" and ")}` }),
           el("span", { class: "fit-sub", text: "nothing in your outfit can be drafted for these measurements yet: the pieces are set aside (see the notes below)" })];
@@ -1813,7 +1818,7 @@ export class PageView {
       // a group with no band that fits falls back to made to measure: name it, never hide it
       if (labels.length === 1 && labels[0] !== "made to measure") {
         return [el("span", { class: "fit-big" }, "Band ", el("b", { text: labels[0] })),
-          el("span", { class: "fit-sub", text: `UK ${S.FIT_BANDS.find((b) => b.id === labels[0]).uk}${f.followsMeasurements ? (starter ? ", from starter figures" : ", from your measurements") : ", your choice"}` })];
+          el("span", { class: "fit-sub", text: `UK ${S.FIT_BANDS.find((b) => b.id === labels[0]).uk}${f.followsMeasurements ? (starter ? ", from starter figures" : st.measurementSource === "described" ? ", from the figure you described" : ", from your measurements") : ", your choice"}` })];
       }
       if (labels.length === 1) {
         return [el("span", { class: "fit-big", text: "Made to measure" }),
@@ -1950,7 +1955,7 @@ export class PageView {
     const changeText = p.bodyChangeCm === 0 ? "as you are today" : `${p.bodyChangeCm > 0 ? "+" : "−"}${Math.abs(p.bodyChangeCm)} cm on bust, waist and hip`;
     $("#p-change-out").textContent = changeText;
     $("#p-change").setAttribute("aria-valuetext", changeText.replace("−", "minus "));
-    $("#body-source").textContent = p.bodySource === "your scan" ? "Fitted to your scan." : st.measurementSource === "starter" ? "Sample figure." : "Fitted to your measurements.";
+    $("#body-source").textContent = p.bodySource === "your scan" ? "Fitted to your scan." : st.measurementSource === "starter" ? "Sample figure." : st.measurementSource === "described" && st.figure ? `Your figure: ${st.figure.said}.` : "Fitted to your measurements.";
     const report = this.page.derived ? this.page.derived.fitReport : [];
     const worn = st.outfit.shownIn3D;
     const box = $("#fit-statuses");

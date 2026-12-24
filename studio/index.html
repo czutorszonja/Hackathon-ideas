@@ -365,6 +365,12 @@
           <span id="mk-key">Every design is photographed on our 3D figure, cut from its own pattern.</span>
           <span>Demo pattern licences · 80% to makers · No real payments</span>
         </div>
+        <form id="mk-body" novalidate>
+          <label for="mk-body-say" id="mk-body-line">See every piece on your own figure</label>
+          <input type="text" id="mk-body-say" maxlength="200" placeholder="UK 14, pear shape, small bust" autocomplete="off">
+          <button type="submit" id="mk-body-go">Show me</button>
+          <button type="button" id="mk-body-photos" hidden>Show the photographs</button>
+        </form>
         <p id="mk-note" hidden></p>
         <div id="mk-grid"></div>
         <p id="mk-empty" hidden>Nothing matches all your filters yet. <button type="button">See all pieces</button></p>
@@ -531,7 +537,12 @@
           <h2 id="fit-panel-h" data-panel-heading>Fit to me</h2>
           <button type="button" class="btn ghost small" data-panel-back>Back to the look</button>
         </header>
-        <p class="panel-line">Your measurements and scan stay in this browser.</p>
+        <p class="panel-line">Your size, measurements and scan stay in this browser.</p>
+        <section class="body-card" aria-labelledby="body-h">
+          <h3 id="body-h">Your size and shape</h3>
+          <p class="hint">The mannequin takes your shape as you choose. You can also tell the agent in your own words: “UK 14, pear shape, small bust”.</p>
+          <form id="body-form" novalidate></form>
+        </section>
         <div class="measure-grid">
           <div class="measure-main">
             <div class="tabs" role="tablist" aria-label="How to measure">

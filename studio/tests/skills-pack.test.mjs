@@ -22,7 +22,7 @@ const FP_CLONE = process.env.FASHIONPEDIA_JSON || '';
 
 test('every topic is 1,500 characters or less and ends with its credit line', () => {
   const topics = readTopics();
-  assert.equal(topics.length, 28);
+  assert.equal(topics.length, 29);
   assert.deepEqual(topicProblems(topics), []);
   for (const t of topics) {
     const text = renderTopic(t);
@@ -133,7 +133,7 @@ test('loadTopics reads the pack under Node; node:fs only through a guarded dynam
   let calls = 0;
   const fake = async (href) => { calls++; assert.match(href, /skills\/topics\.json$/); return { ok: true, json: async () => JSON.parse(readFileSync(join(SKILLS, 'topics.json'), 'utf8')) }; };
   const p2 = await loadTopics({ url: 'https://studio.example/skills/topics.json', fetchImpl: fake, reload: true });
-  assert.equal(p2.topics.length, 28);
+  assert.equal(p2.topics.length, 29);
   await loadTopics();
   assert.equal(calls, 1);
   const { method, notes } = await designNotes({ mode: 'create', request: 'a cropped top' });

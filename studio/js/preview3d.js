@@ -16,6 +16,7 @@ import { finishTextures, finishesReady, FINISHES, ALL_FINISHES, reliefMetal } fr
 import { softboxEnvironment, makeBackdrop } from './luxe-studio.js';
 import { applyFigureSurface, figureGeometryParam, normalizeFigure } from './display-figure.js';
 import { pieceByUid } from './capsule.js';
+import { gradeOf } from './grade.js';
 import { recipeFor, shaped, tucked, dressing, printTexture, artTexture, trimMaterial, anchorsOf } from './decor.js';
 import { CAPSULE_CLOTH } from './cloth.js';
 import { clothFor, clothTextures, onCloth, CLOTH_LIGHT } from './decor-cloth.js';
@@ -1921,16 +1922,20 @@ export function createPreview(container, opts = {}) {
     const all = drafts.length ? moduleIds(drafts.map((d) => ({ kind: d.kind })), drafts) : null;
     const own = moduleIds(res.modules);
     const free = new Set(reuse); const tops = new Map();
+    // on another figure than the sample, a design's finish is graded with it (grade.js)
+    const grading = gradeOf(bodyProfile); const grades = new Map();
+    const uidOf = (mod, mi) => (all && all[draftIdx(mod)]) || own[mi];
+    const gradeFor = (id) => { if (!grading) return null; if (!grades.has(id)) grades.set(id, grading(id, res.modules.map((m, i) => [(recipeFor(uidOf(m, i).uid) || {}).id === id ? +uidOf(m, i).uid.split('-').pop() : -1, m]).filter(([n]) => n >= 0))); return grades.get(id); };
     const made = [];
     for (let [mi, mod] of res.modules.entries()) {
-      const { uid, explicit } = (all && all[draftIdx(mod)]) || own[mi];
+      const { uid, explicit } = uidOf(mod, mi);
       mod.uid = uid; // (4A) the page asks the stage how a piece is drawn, by uid
-      const key = geometryKey(mod.mesh);
-      const recipe = recipeFor(uid);
+      const recipe = recipeFor(uid); const grade = recipe ? gradeFor(recipe.id) : null;
+      const key = geometryKey(mod.mesh) + (grade ? `@${grade.key}` : '');
       // a marketplace design's fullness (decor.js); a zip-on length widens from the same line as its base
       if (recipe) {
         const worn = reuse.find((om) => om.uid === uid && om.cut === key && om.module.again && om.module.above === (tops.get(recipe.id) || null));
-        mod = worn ? worn.module.again(mod) : shaped(mod, recipe, THREE, tops.get(recipe.id) || null); if (mod.topAt) tops.set(recipe.id, mod.topAt);
+        mod = worn ? worn.module.again(mod) : shaped(mod, recipe, THREE, tops.get(recipe.id) || null, grade && grade.part(+uid.split('-').pop())); if (mod.topAt) tops.set(recipe.id, mod.topAt);
       }
       made.push({ mod, uid, explicit, key: mod.made ? `${key}#${mod.made}` : key, cut: key, recipe });
     }

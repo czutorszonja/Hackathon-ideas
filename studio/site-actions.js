@@ -199,10 +199,10 @@ export class SiteActions {
   static setMeasurementsAction(pg = APP_PAGE) {
     return {
       name: "set_measurements",
-      description: "Change the visitor's measurements, only when the visitor asks or gives new figures. Give only those that change, in cm (inches x 2.54, and say so). Redrafts the outfit. A piece that can't be drafted for the new body is taken out; result.note says why.",
+      description: "Size the mannequin, only when the visitor asks or gives a size, body shape or figures: first, before trying pieces. Give what changes, in cm (inches x 2.54, and say so). A piece that can't be drafted for the new body is taken out; result.note says why.",
       effect: "write",
-      inputSchema: { type: "object", additionalProperties: false, properties: MEASUREMENTS },
-      execute: (args) => pg().setMeasurements(args, { source: "manual" }),
+      inputSchema: { type: "object", additionalProperties: false, properties: { body: { type: "string", description: "In their words: 'UK 14, pear, small bust, big bottom'." }, ...MEASUREMENTS } },
+      execute: ({ body, ...figures } = {}) => (body ? pg().describeBody(body, figures) : pg().setMeasurements(figures, { source: "manual" })),
     };
   }
 

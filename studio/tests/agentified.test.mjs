@@ -50,7 +50,7 @@ const TOOL_CAPS = {start_design: 650, make_design: 700, draft_pattern: 420};
 const BASELINE = {
   prompt: 6905, tools: 9045, instructions: 4856,
   grounding_rules: 1676, partner_rules: 872, cruse_rules: 1270,
-  get_studio_state: 535, estimate_outfit: 2278, change_outfit: 1389, set_cloth: 824, set_preview: 537,
+  get_studio_state: 535, estimate_outfit: 2278, change_outfit: 1389, set_cloth: 824, set_preview: 537, set_measurements: 1021,
   // the pipacs and kavics partner tools in the first call, measured at 79ac668 before the retirement (277 + 277)
   retired_partner_tools: 554,
 };
@@ -110,6 +110,10 @@ const BASELINE = {
  * `original` restores a maker's cloth (+216 -> +537). "How to work" says a fitted piece is styled to the
  * look unless a colour is asked; the browse line, the offcuts, bands and fitNow lines lose a few words
  * to pay for it (other instruction words +290 -> +275).
+ *
+ * The visitor's figure (24 Dec 2026): set_measurements takes `body`, their size and shape in their own
+ * words, and its description says to size the mannequin first (+97, against its size at ee804b5). The
+ * instructions are unchanged. Call 15,692, margin 308.
  */
 const LEDGER = [
   ["cruse_rules compressed", -450],
@@ -122,6 +126,7 @@ const LEDGER = [
   ["change_outfit description and new preset ids", 34],
   ["set_cloth: fabric and colour per face, or whole outfit palette", 537],
   ["set_preview lookbook and page", 235],
+  ["set_measurements: a size and shape in the visitor's words", 97],
   ["start_design", 650],
   ["make_design (one JSON string)", 700],
   ["draft_pattern: the cutting room's alone", 0],
@@ -784,6 +789,7 @@ class AgentifiedSiteTest {
       "change_outfit description and new preset ids": tool("change_outfit"),
       "set_cloth: fabric and colour per face, or whole outfit palette": tool("set_cloth"),
       "set_preview lookbook and page": tool("set_preview"),
+      "set_measurements: a size and shape in the visitor's words": tool("set_measurements"),
       "start_design": tool("start_design"),
       "make_design (one JSON string)": tool("make_design"),
       "draft_pattern: the cutting room's alone": tool("draft_pattern"),

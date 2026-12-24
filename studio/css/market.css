@@ -39,6 +39,11 @@
 #market .mk-filters select { background:transparent; border-color:#b69c81; max-width:15rem; width:auto; font-size:.94rem; font-weight:500; padding-inline:.6rem; }
 .mk-meta { color:#664839; padding:.8rem 0 1.35rem; font-size:.88rem; }
 #mk-total { font-weight:600; }
+#mk-body { display:flex; flex-wrap:wrap; align-items:center; gap:.5rem .8rem; padding:.7rem .9rem; margin:0 0 1.35rem; background:#fffaf1; border:1px solid #d9c3a8; }
+#mk-body label { font-weight:600; color:var(--wine); font-size:.94rem; }
+#mk-body input { flex:1 1 15rem; min-width:0; min-height:44px; font-size:.94rem; background:#fff; border:1px solid #b69c81; padding:.3rem .7rem; }
+#mk-body button { min-height:44px; padding-inline:1rem; }
+#mk-body #mk-body-photos { border:0; background:none; text-decoration:underline; font-weight:500; padding-inline:.2rem; }
 #mk-note { margin:0 0 1.35rem; max-width:75ch; color:var(--wine); }
 #mk-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:2.75rem clamp(18px,2.8vw,52px); }
 #mk-grid .mk-card { text-align:left; display:flex; flex-direction:column; padding:0 0 1.05rem; border:0; border-bottom:1px dashed #af8f6f; width:100%; font-weight:400; min-width:0; overflow-wrap:anywhere; }

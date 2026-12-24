@@ -13,6 +13,7 @@ import { MOODS, NEAR, NOISE, PHRASES, SYNONYMS } from "./themes.js";
 import { pieces, namedDesign } from "./collective-data.js";
 import { clothsIn, cloth, fabrics, requestedColour } from "./swatches.js";
 import { requestedPalette, paletteFor, NAMED_COLOURS, coloursOf } from "./stylist.js";
+import { bodyIn, measuresIn, sayBody, sizeIn } from "./body-types.js";
 
 // ---------------------------------------------------------------- words
 
@@ -299,58 +300,7 @@ export function inPlaceOf(key, avoid, kind = null) {
 
 // ---------------------------------------------------------------- sizes
 
-const LETTER = { xxs: 4, xs: 6, s: 10, small: 10, m: 14, medium: 14, l: 18, large: 18, xl: 22, "x-large": 22, "extra large": 22, "extra small": 6, xxl: 26, "2xl": 26, "1x": 18, "2x": 22, "3x": 26, xxxl: 30, "3xl": 30, "4xl": 34 };
-/** The UK size a text names: {uk, said} or null. Other systems are turned into UK. */
-export function sizeIn(text) {
-  const t = ` ${text} `;
-  let m;
-  if ((m = /\b(uk|us|usa|american|eu|eur|european|german|french|fr|italian)\s*(?:size\s*)?(\d{1,2})\b/.exec(t)) || (m = /\bsize\s*(uk|us|eu|eur|european|french|italian)\s*(\d{1,2})\b/.exec(t))) {
-    const n = Number(m[2]), s = m[1];
-    const uk = /^u(k)$/.test(s) ? n : /^us|^amer/.test(s) ? n + 4 : /^fr/.test(s) ? n - 28 : /^it/.test(s) ? n - 32 : /^ger/.test(s) ? n - 26 : n - 28;
-    return { uk, said: `${s.toUpperCase()} ${n}` };
-  }
-  // "I'm a 14", "do you have it in a 12" (but "I'm 14" is an age)
-  if ((m = /\bsize \d{1,2} to (?:a )?(?:size )?(\d{1,2})\b/.exec(text))) return { uk: +m[1], said: `UK ${m[1]}` };
-  if ((m = /(?:^|[,.] ?|\b(?:and|so|but|ok) )(?:i'm|i am|i wear|i take|i need|make it|(?:do you have |have you got |can i (?:have|get|see) |is )?(?:it|this|that|one|them)(?: come)? in) an? (\d{1,2})(?: now| please)*$/.exec(text)) && (Number(m[1]) <= 30 || Number(m[1]) >= 32)) {
-    const n = Number(m[1]);
-    return n >= 32 && n <= 60 ? { uk: n - 28, said: `EU ${n}` } : { uk: n, said: `UK ${n}` };
-  }
-  if ((m = /\b(?:size|a|an)\s*(\d{1,2})\b(?!\s*(?:cm|in\b|kg|%|piece|metre|year|day|week|month|of|minute|hour))/.exec(t)) && (/\bsize\b/.test(t))) {
-    const n = Number(m[1]);
-    return n >= 32 && n <= 60 ? { uk: n - 28, said: `EU ${n}` } : { uk: n, said: `UK ${n}` };
-  }
-  if ((m = /\b(xxs|xs|xxxl|xxl|xl|[1-4]xl|[1-3]x|extra small|extra large|x-large)\b/.exec(t)) || (/\bsize\b|\bi'm an?\b|\bi am an?\b/.test(t) && (m = /\b(small|medium|large|s|m|l)\b/.exec(t.replace(/'[sm]\b/g, " "))))) return { uk: LETTER[m[1]], said: m[1].length < 4 ? m[1].toUpperCase() : m[1] };
-  return null;
-}
-const inches = (n, girth) => n * 2.54 && girth && n < 58;
-/** Body figures in a text, in cm: {values, converted} or null. */
-export function measuresIn(text) {
-  const v = {};
-  let converted = false;
-  const set = (key, n, unit, girth) => {
-    if (!Number.isFinite(n)) return;
-    const cm = unit === "in" || unit === "\"" || (!unit && inches(n, girth)) ? (converted = true, Math.round(n * 25.4) / 10) : unit === "m" ? n * 100 : n;
-    v[key] = Math.round(cm * 10) / 10;
-  };
-  const three = /\b(\d{2,3})\s*[-/x, ]\s*(\d{2,3})\s*[-/x, ]\s*(\d{2,3})\b/.exec(text);
-  if (three && !/\d\s*(metres|m)\b/.test(text)) { set("bust", +three[1], "", true); set("waist", +three[2], "", true); set("hip", +three[3], "", true); return { values: v, converted }; }
-  const NAMES = [["bust", "bust|chest|boobs"], ["waist", "waist"], ["hip", "hips?|bum"], ["upperArm", "upper arms?|biceps?|arms? width"], ["thigh", "thighs?"], ["armLength", "arm length|arms? are"], ["backLength", "back length"], ["height", "height|tall"]];
-  for (const [key, names] of NAMES) {
-    const girth = ["bust", "waist", "hip"].includes(key);
-    const m = new RegExp(`\\b(?:${names})\\b(?:\\s*(?:is|are|was|of|at|to|to be|only|just|now|:|=|-|about|around|measures?|size))*\\s*(\\d{2,3}(?:\\.\\d+)?)\\s*(cm|in\\b|"|m\\b)?`).exec(text)
-      || new RegExp(`(\\d{2,3}(?:\\.\\d+)?)\\s*(cm|in\\b|"|m\\b)?\\s*(?:(?:for|around|round|at) (?:my |the )?)?(?:${names})\\b`).exec(text);
-    if (m && !(key === "height" && +m[1] < 100 && !m[2])) set(key, +m[1], m[2], girth);
-  }
-  const feet = /\b([4-6])\s*(?:'|ft|feet|foot)\s*(\d{1,2})?/.exec(text);
-  if (feet) { v.height = Math.round((+feet[1] * 12 + +(feet[2] || 0)) * 2.54); converted = true; }
-  const metres = !/\b(?:cloth|fabric|material|enough|of|got|have|need|buy|velvet|denim|cotton|silk|wool)\b/.test(text) && /\b(1\.\d{1,2})\s*m\b/.exec(text) || (/\b(tall|height)\b/.test(text) && /\b(1\.\d{1,2})\b/.exec(text));
-  if (metres) v.height = Math.round(+metres[1] * 100);
-  const small = !v.height && /\b(?:short|tall|petite|height|high)\b/.test(text) && /\b(1[3-9]\d|20\d) ?cm\b/.exec(text);
-  if (small && !Object.keys(v).length) v.height = +small[1];
-  const tall = /\bi(?:'m| am)\s+(1[3-9]\d|20\d|210)\s*(?:cm)?\b/.exec(text);
-  if (tall && !v.height) v.height = +tall[1];
-  return Object.keys(v).length ? { values: v, converted } : null;
-}
+export { sizeIn, measuresIn };
 
 // ---------------------------------------------------------------- garments
 
@@ -935,7 +885,7 @@ export function talkSoFar(messages = []) {
   for (const m of messages) {
     if (m.role === "user") { said = m.text; talk.turns += 1; continue; }
     if (m.role !== "assistant" || said == null) continue;
-    const steps = understand(said, { ...talk });
+    const steps = understood(said, { ...talk });
     const end = steps.filter((s) => !["answer", "ok", "lost", "unknown", "avoid"].includes(s.do)).at(-1);
     for (const s of steps) {
       // "I hate skirts" holds until one is asked for
@@ -1019,7 +969,7 @@ function plainly(t) {
 /** What is asked beside the figures: "I'm 5'4 and size 10, I want a midi skirt in burgundy". */
 function further(t, talk) {
   const parts = t.split(/\s*(?:[;,.]| and | so | but )\s*/).filter((p) => p && !/\d/.test(p) && (kindsIn(p).length || themeWords(p).length || coloursIn(p).length) && !/\b(?:bust|waist|hips?|height|tall|size)\b/.test(p));
-  return parts.length ? understand(parts.join(", "), talk, "rest").filter((s) => !["unknown", "lost"].includes(s.do)) : [];
+  return parts.length ? understood(parts.join(", "), talk, "rest").filter((s) => !["unknown", "lost"].includes(s.do)) : [];
 }
 
 const GO_WITH = "(?:it|this|that|them|these|those)";
@@ -1037,7 +987,7 @@ function followUp(t, talk) {
   if (talk.last === "off" && /^(?:put|zip|snap) (?:it|them|those|that) back on(?: again)?$/.test(s)) return [{ do: "undo" }];
   // "no, a skirt", after trousers went on
   const no = talk.step && /^(?:no|nope|nah)(?:, (?:an? )?| an? )((?!the |my )(?:[\w-]+ )?(?:skirt|dress|trousers|shorts|top|midi|mini|maxi))$/.exec(t);
-  if (no) return understand(no[1], talk, "rest");
+  if (no) return understood(no[1], talk, "rest");
   // "all", after one piece was turned or coloured
   if (talk.step && /^(?:all|everything|all of (?:it|them))$/.test(s) && ["reverse", "recolour", "colour", "shade"].includes(talk.step.do)) return talk.step.do === "reverse" ? [{ do: "undo", quiet: true }, { ...talk.step, kind: null, all: true, words: "" }] : [{ ...talk.step, kind: "all", kinds: ["all"] }];
   if (/^(?:i'm|i am|i weigh)(?: about| around)? [\w. ]+ (?:stone|kg|kilos?|pounds|lbs?)$/.test(s)) return [{ do: "mysize" }];
@@ -1059,14 +1009,14 @@ function followUp(t, talk) {
     const tone = { dark: "dark", bright: "bright", loud: "bright" }[m[1]] || "light";
     if (tone === "bright" && !seen) return [kind ? { do: "shade", dir: "darker", kind } : { do: "palette", id: "espresso" }];
     if (/dark|light|pale|bright|loud/.test(m[1])) return seen ? [{ do: "avoid", colours: [], fabrics: [], kind: null, tones: [tone], words: [`${tone === "light" ? "pale" : tone} colours`], again: talk.browse, page: talk.page }] : [{ do: "shade", dir: m[1] === "dark" ? "lighter" : "darker", kind: kind || (["colour", "fit", "wear", "shade"].includes(talk.last) && talk.kind) || "all", fitted: talk.last === "fit" }];
-    if (/long|short/.test(m[1])) return kind || talk.kind ? understand(`make the ${KIND_WORD[kind || talk.kind]} ${m[1] === "long" ? "shorter" : "longer"}`, talk) : [{ do: m[1] === "long" ? "shorter" : "longer", kind: null }];
-    if (/expensive|dear|pricey/.test(m[1])) return made && !talk.list && talk.last === "colour" && !kind ? understand("which is the cheapest fabric", talk) : dearer(kind);
+    if (/long|short/.test(m[1])) return kind || talk.kind ? understood(`make the ${KIND_WORD[kind || talk.kind]} ${m[1] === "long" ? "shorter" : "longer"}`, talk) : [{ do: m[1] === "long" ? "shorter" : "longer", kind: null }];
+    if (/expensive|dear|pricey/.test(m[1])) return made && !talk.list && talk.last === "colour" && !kind ? understood("which is the cheapest fabric", talk) : dearer(kind);
     const calmer = /casual/.test(m[1]) ? "elegant" : /revealing|sexy/.test(m[1]) ? "modest" : "casual";
     return talk.last === "outfit" ? [{ do: "outfit", theme: calmer }] : [{ do: "browse", query: `${calmer} ${kind || talk.kind ? KIND_WORD[kind || talk.kind] : ""}`.trim(), page: 1, garment: true }];
   }
-  if ((m = /^(?:make it )?(?:a (?:bit|little) |much )?less ([\w -]+)$/.exec(s)) && coloursIn(m[1]).length && !stripCloth(m[1], coloursIn(m[1]), null)) return understand(`no ${m[1]}`, talk);
+  if ((m = /^(?:make it )?(?:a (?:bit|little) |much )?less ([\w -]+)$/.exec(s)) && coloursIn(m[1]).length && !stripCloth(m[1], coloursIn(m[1]), null)) return understood(`no ${m[1]}`, talk);
   // "less black, more red", "less princess, more cool", "more gothic"
-  if ((m = /^(?:make it )?(?:a (?:bit|little) |much )?less [\w -]+?,? (?:and |but )?(?:a (?:bit|little) |much )?more ([\w -]+)$/.exec(s)) && coloursIn(m[1]).length) return understand(`make it ${m[1]}`, talk);
+  if ((m = /^(?:make it )?(?:a (?:bit|little) |much )?less [\w -]+?,? (?:and |but )?(?:a (?:bit|little) |much )?more ([\w -]+)$/.exec(s)) && coloursIn(m[1]).length) return understood(`make it ${m[1]}`, talk);
   if ((m = /^(?:make it )?(?:a (?:bit|little) |much |even )?(?:less|not so) [\w -]+?,? (?:and |but )?(?:a (?:bit|little) |much )?more ([\w -]+)$/.exec(s) || /^(?:make it )?(?:a (?:bit|little) |much |even )?more ([\w-]+)$/.exec(s)) && themeWords(m[1]).length && !coloursIn(m[1]).length && (talk.last === "outfit" || talk.list)) return talk.last === "outfit" ? [{ do: "outfit", theme: m[1] }] : [{ do: "browse", query: `${m[1]} ${kindsIn(talk.browse || "").filter((k) => k !== "all").map((k) => KIND_WORD[k]).join(" ")}`.trim(), page: 1, garment: true }];
   if (/^(?:is|are) (?:it|they|this|these|that|the (?:skirt|top|sleeves|trousers|legs)) (?:very |really |too |quite )*(?:long|short|cropped|fitted|loose|wide|slim|full[- ]length|floor[- ]length)$/.test(s)) return [{ do: "wearing" }];
   if (/^what size (?:is|are) (?:it|this|that|these|she|the (?:figure|mannequin|model|outfit))(?: wearing| set to| in)?$|^what size (?:is she|am i) (?:wearing|set to|in|on)$/.test(s)) return [{ do: "sizenow" }];
@@ -1083,7 +1033,7 @@ function followUp(t, talk) {
   if (/^(?:(?:give|show) me |for |start )?(?:an? |the |some )?(?:examples?|demo)$/.test(s)) return [{ do: "outfit", theme: "", surprise: true }];
   if (/^(?:can i |could i |let me |i want to |i'd like to |take me to |where can i )*(?:see |show(?: me)? |open |go to |browse |look at |look (?:around|through) |view |visit |explore |find )?(?:the |your |this )?(?:marketplace|collective|shop|store|catalogue|collection|range|designs)$/.test(s)) return [{ do: "browse", query: "all designs", page: 1 }];
   // "bell", straight after the sleeves went on
-  if (!talk.list && talk.kind && /^[\w-]+$/.test(s) && SHAPE_WORDS.has(s) && !kindsIn(s).length && !/^(?:longer|shorter|longest|shortest|basic|original|plain|normal|standard|proper|wider|slimmer)$/.test(s)) return understand(`${s} ${KIND_WORD[talk.kind]}`, talk);
+  if (!talk.list && talk.kind && /^[\w-]+$/.test(s) && SHAPE_WORDS.has(s) && !kindsIn(s).length && !/^(?:longer|shorter|longest|shortest|basic|original|plain|normal|standard|proper|wider|slimmer)$/.test(s)) return understood(`${s} ${KIND_WORD[talk.kind]}`, talk);
   // "wide ones", straight after trousers went on
   if (/\bones?\b/.test(s) && !talk.list && talk.kind && !kindsIn(s).length && !/\b(?:this|that|first|second|third|last|other|another|next|new)\b/.test(s)) {
     const like = s.replace(/^(?:i(?:'d| would)? (?:rather|prefer|want|like|need)(?: have| wear| see| try)? |give me |show me |do you have |have you got |are there )/, "").replace(/^(?:a |an |some |any )/, "").replace(/\bones?\b/, KIND_WORD[talk.kind]);
@@ -1153,8 +1103,26 @@ function transformation(said, strict = false) {
   }
   return null;
 }
-/** What a sentence asks for, as steps in order. */
+/** "Back to the sample figure", "forget my size": the page's own figure again. */
+const SAMPLE_BACK = /^(?:please |can you |could you )?(?:(?:go |change |switch |put it )?back to|use|show me|show it on|reset to|return to|on) (?:the |your )?(?:sample|default|standard|original|starter) (?:figure|size|body|mannequin|shape)[.!]?$|^(?:please |can you )?(?:forget|clear|reset|remove) (?:my |the )(?:size|shape|body|figure|mannequin)(?: and (?:size|shape))?(?: please)?[.!?]?$/i;
+/**
+ * What a sentence asks for, as steps in order. A figure in it ("I'm a UK 14, pear shaped, small bust but a big
+ * bottom, looking for a skirt") is a step of its own, read from the visitor's own words before they are tidied
+ * ("bottom" is a skirt to the shop): the mannequin is made first, then the rest is asked of it.
+ */
 export function understand(text, talk = talkSoFar(), again = false) {
+  if (SAMPLE_BACK.test(String(text).trim())) return [{ do: "sample" }];
+  const b = bodyIn(text, { chat: talk.last !== "body" });
+  const whole = understood(text, talk, again);
+  if (!b || !(b.shape || b.traits.length) || (whole[0] && whole[0].do === "answer" && ["pasted", "language"].includes(whole[0].about))) return whole;
+  const body = { say: sayBody(b), values: b.values, notDrawn: b.notDrawn, ...(b.uk != null ? { uk: b.uk } : {}) };
+  // "I have wide hips, which skirt should I get": the advice, on their own figure
+  // (an occasion or a second wish of their own in the rest is what they came for: that is asked instead)
+  if (whole.length === 1 && whole[0].do === "shape" && !themeWords(b.rest || "").length) return [{ ...whole[0], body }];
+  const rest = b.rest ? understood(b.rest, { ...talk, last: "body" }, again).filter((s) => !["unknown", "lost", "ok", "sizes", "size", "measure", "mysize", "number"].includes(s.do)) : [];
+  return [{ do: "body", ...body, alone: !rest.length }, ...rest];
+}
+function understood(text, talk = talkSoFar(), again = false) {
   if (/\b(?:sk|pk|rk|gsk|xai|otk)[-_][\w-]{10,}|\bAIza[\w-]{20,}|\bAQ\.[\w-]{20,}|\bkey\s*(?:is|[:=])\s*["'“]?[\w.-]{20,}|\bpassword\s*(?:is|:)\s*\S/i.test(String(text))) return [{ do: "answer", about: "pasted" }];
   const face = String(text).replace(/[\s.!?,]+/g, "");
   if (/^(?:\p{Extended_Pictographic}|\p{Emoji_Modifier}|\uFE0F|\u200D)+$/u.test(face)) return [{ do: "answer", about: /[👎😡😠🤮😞😢😭💩]/u.test(face) ? "grumble" : "thanks" }];
@@ -1181,7 +1149,7 @@ export function understand(text, talk = talkSoFar(), again = false) {
   if (place) return [{ do: "page", page: place }];
   if ((t === "really" && talk.step) || /^(?:is|are) (?:it|they|that|this|these|everything) all (?:in )?(?:one|the same) (?:colou?r|cloth|fabric)$/.test(t)) return [{ do: "wearing" }];
   if (/^(?:lol|haha+|hehe+|hmm+|hm+|um+|er+m*|oh|ah|really|why|why not|what|huh|omg|meh|whatever|so|and|test+|asdf\w*|ok then|i see|interesting|i don't know|not sure)$/.test(t)) return [{ do: "answer", about: "nudge" }];
-  if (YES.test(t)) return talk.offer && !again ? understand(talk.offer, { ...talk, offer: null }, true) : [{ do: "answer", about: "yes" }];
+  if (YES.test(t)) return talk.offer && !again ? understood(talk.offer, { ...talk, offer: null }, true) : [{ do: "answer", about: "yes" }];
   if (NO.test(t)) return [{ do: "ok" }];
   // "actually no", "nice, but no", "I changed my mind"
   if (/\b(?:actually|wait|but|no),? no$|^(?:(?:no|actually|wait|sorry|oh),? )*i(?:'ve)? changed my mind$/.test(t)) return [{ do: talk.step ? "wrong" : "ok" }];
@@ -1202,16 +1170,16 @@ export function understand(text, talk = talkSoFar(), again = false) {
   // a number alone: one of the list, a size put right, or a question back
   const num = /^(?:(?:no|sorry|actually|wait|hm+|ok|i meant?|make (?:it|that)),? )*(\d{1,3})$/.exec(t);
   if (num && +num[1] >= 1 && +num[1] <= 3 && (talk.list || talk.browse)) return [{ do: "fit", ref: String(+num[1]), cloths: null }];
-  if (num) return talk.last === "size" ? understand(`size ${num[1]}`, talk) : [{ do: "number", n: +num[1] }];
+  if (num) return ["size", "body"].includes(talk.last) ? understood(`size ${num[1]}`, talk) : [{ do: "number", n: +num[1] }];
   // "the red ones", of a list with a red one in it
-  if (talk.list && /^the [\w-]+ ones$/.test(t) && (coloursIn(t).length || /\b(?:first|second|last)\b/.test(t))) return understand(t.replace(/ones$/, "one"), talk, again);
+  if (talk.list && /^the [\w-]+ ones$/.test(t) && (coloursIn(t).length || /\b(?:first|second|last)\b/.test(t))) return understood(t.replace(/ones$/, "one"), talk, again);
   // "1 but shorter", "the third one, in red please", "first one with long sleeves": the pick, then the rest
   const pick = (talk.list || talk.browse) && /^((?:(?:do|try|wear|i want|give me) )?(?:the )?(?:number )?(?:first|second|middle|third|last|1st|2nd|3rd|[123])(?: one)?)(?:,? but| with|,)(?: in)? (?!and\b|then\b)(.+)$/.exec(t);
   if (pick) {
     const c = coloursIn(pick[2]), f = fabricIn(pick[2]);
-    if ((c.length || f) && !stripCloth(pick[2], c, f).replace(/\bplease\b/, "").trim()) return understand(`${pick[1].replace(/^do /, "")} in ${pick[2]}`, talk, again);
+    if ((c.length || f) && !stripCloth(pick[2], c, f).replace(/\bplease\b/, "").trim()) return understood(`${pick[1].replace(/^do /, "")} in ${pick[2]}`, talk, again);
     const kind = kindsIn(talk.browse || "").filter((k) => k !== "all")[0] || talk.kind;
-    return [...understand(pick[1].replace(/^do /, ""), talk, again), ...understand(pick[2], { ...talk, list: false, browse: null, last: "fit", kind }, "rest")];
+    return [...understood(pick[1].replace(/^do /, ""), talk, again), ...understood(pick[2], { ...talk, list: false, browse: null, last: "fit", kind }, "rest")];
   }
   // "compare the opera maxi and the eclipse skirt", "what's the difference between the first two?"
   if (/\b(?:compare|difference|versus|vs|which (?:one )?is (?:cheaper|longer|shorter|better))\b/.test(t)) {
@@ -1225,9 +1193,9 @@ export function understand(text, talk = talkSoFar(), again = false) {
   if (/\b(?:all|everything)\b.*\b(?:one|the same) (?:colou?r|cloth|fabric)\b/.test(t) && !kindsIn(t).some((k) => k !== "all") && (coloursIn(t).length === 1 || fabricIn(t))) return [{ do: "colour", kinds: ["all"], colours: coloursIn(t), fabric: fabricIn(t), words: "" }];
   // "which tops are made of denim?" asks for a list, not for the top to change
   const made = /^(?:what|which) (tops|bodices|sleeves|skirts|minis|trousers|shorts|designs|pieces) (?:are|come|do you have|can i (?:get|have))(?: made)?(?: from| out of| of| in)? (.+)$/.exec(t);
-  if (made && (coloursIn(made[2]).length || fabricIn(made[2])) && !stripCloth(made[2], coloursIn(made[2]), fabricIn(made[2]))) return understand(`show me ${made[2]} ${made[1]}`, talk, again);
+  if (made && (coloursIn(made[2]).length || fabricIn(made[2])) && !stripCloth(made[2], coloursIn(made[2]), fabricIn(made[2]))) return understood(`show me ${made[2]} ${made[1]}`, talk, again);
   const by = /^(?:what|which) ([a-z]+) (?:are|were) (?:made |designed )?by (.+)$/.exec(t);
-  if (by && makerIn(by[2])) return understand(`show me ${by[1]} by ${by[2]}`, talk, again);
+  if (by && makerIn(by[2])) return understood(`show me ${by[1]} by ${by[2]}`, talk, again);
   // "make the whole outfit cheaper", "the whole outfit for under £60": what it costs now, and cheaper cloth
   if (/\b(?:whole|entire|full) (?:outfit|look|thing|lot)\b/.test(t) && /\b(?:cheaper|under|below|less than|max(?:imum)?|budget)\b/.test(t)) return [{ do: "cloth", budget: true }];
   // "which colours suit grey hair?" is not a colour for the figure
@@ -1235,21 +1203,21 @@ export function understand(text, talk = talkSoFar(), again = false) {
   // "a skirt instead of trousers", "swap the trousers for a skirt": only the new one is asked for
   const swap = /^(.+?),? (?:instead of|rather than|not) (?:the |my |an? )?([a-z]+)$/.exec(t) || /^(?:change|swap|switch|replace) (?:the |my |these |those )?(?<old>[a-z]+) (?:to|for|with|into) (?<new>(?!match\b|go with\b).+)$/.exec(t);
   const [new1, old1] = swap ? (swap.groups ? [swap.groups.new.split(" and ")[0], swap.groups.old] : [swap[1], swap[2]]).map((x) => kindsIn(x).filter((k) => k !== "all")[0]) : [];
-  if (new1 && old1 && new1 !== old1 && !/\b(?:colours?|cloths?|fabrics?)\b/.test(t)) return understand(swap.groups ? swap.groups.new : swap[1], talk, again);
+  if (new1 && old1 && new1 !== old1 && !/\b(?:colours?|cloths?|fabrics?)\b/.test(t)) return understood(swap.groups ? swap.groups.new : swap[1], talk, again);
   // after a comparison: "which one is cheaper?", "the first one with a white top"
   if (talk.step && talk.step.do === "compare") {
     const asked = /^(?:(?:and|so|but|ok),? )?(?:which|what)(?: (?:one|of (?:them|these|those|the two)))?(?: is|'s| are| costs?| would be)? (?:the )?(?:(cheap(?:er|est)|less|least(?: expensive)?)|more(?: expensive)?|dear(?:er|est)|most(?: expensive)?)(?: one)?$/.exec(t);
     if (asked) return [{ do: "about", design: [...talk.step.of].sort((a, b) => (pieces.find((p) => p.id === a).price - pieces.find((p) => p.id === b).price) * (asked[1] ? 1 : -1))[0] }];
     const plus = /^(.*\b(?:first|second|last|cheaper)\b[^,]*?),? with (.+)$/.exec(t);
-    if (plus) return [...understand(plus[1], talk, again), ...understand(plus[2], { ...talk, step: null }, again)];
+    if (plus) return [...understood(plus[1], talk, again), ...understood(plus[2], { ...talk, step: null }, again)];
   }
   // "change the pink to navy", "make the orange skirt black": the first colour says which piece, the second is the new one
   const ask = plainly(t.replace(/^(?:(?:and|then|also|but|next|now),? )+/, ""));
   // "change the pink to navy and the orange to white"
   const both = t.length < 200 && /^((?:change|swap|switch|replace|turn|make) .+?)(?:,? and(?: then)?|,? then) (?:(?:change|swap|switch|replace|turn|make) )?(?:the )?(.+)$/.exec(ask);
-  const pair = both && (coloursIn(both[1]).length === 2 || /^\w+ the \w+ \w+$/.test(both[1])) ? [understand(both[1], talk, again), understand(`change the ${both[2]}`, talk, again)] : [];
+  const pair = both && (coloursIn(both[1]).length === 2 || /^\w+ the \w+ \w+$/.test(both[1])) ? [understood(both[1], talk, again), understood(`change the ${both[2]}`, talk, again)] : [];
   if (pair.length && pair.every((x) => x.every((s) => s.was))) return pair.flat();
-  if (pair.length && pair[0].every((s) => s.was) && stripCloth(both[2], coloursIn(both[2]), fabricIn(both[2]))) return [...pair[0], ...understand(both[2], { ...talk, kind: null }, again)];
+  if (pair.length && pair[0].every((s) => s.was) && stripCloth(both[2], coloursIn(both[2]), fabricIn(both[2]))) return [...pair[0], ...understood(both[2], { ...talk, kind: null }, again)];
   const dye = /^(?:change|swap|switch|replace|turn|make|can) (?:the |my |this |that )?(?<was>[\w ]+?) (?:(?<what>top|bodice|blouse|shirt|skirt|mini|sleeves|trousers|shorts|legs|dress|jumpsuit|playsuit|outfit|look|one|bits?|parts?|pieces?)(?: (?:to|for|with|into|be|in))?|to|for|with|into|be) (?:a |an )?(?<now>[\w ]+?)(?: one)?(?: (?:instead|too|as well))?$/.exec(ask);
   // "and the orange too": the same new colour
   const same = talk.dye && /^the (\w+)(?: (?:one|bits?|parts?|pieces?))? (?:too|as well)$/.exec(ask);
@@ -1263,7 +1231,7 @@ export function understand(text, talk = talkSoFar(), again = false) {
   }
   // "pink skirt and everything else black"
   const rest1 = /^(.+?),? (?:and|with|but) (?:everything else|the rest|all else)(?: in| is)? (.+)$/.exec(t);
-  if (rest1 && ELSE[kindsIn(rest1[1])[0]] && (coloursIn(rest1[2]).length || fabricIn(rest1[2]))) return [...understand(rest1[1], talk, "rest"), { do: "colour", kinds: ELSE[kindsIn(rest1[1])[0]], colours: coloursIn(rest1[2]).slice(0, 1), fabric: fabricIn(rest1[2]), words: "", loose: true }];
+  if (rest1 && ELSE[kindsIn(rest1[1])[0]] && (coloursIn(rest1[2]).length || fabricIn(rest1[2]))) return [...understood(rest1[1], talk, "rest"), { do: "colour", kinds: ELSE[kindsIn(rest1[1])[0]], colours: coloursIn(rest1[2]).slice(0, 1), fabric: fabricIn(rest1[2]), words: "", loose: true }];
   // "everything navy except the sleeves"
   const but = /^(?:(?:please |can you )?(?:make|turn|change|put|colour|dye) )?(?:everything|all(?: of it)?|it all|(?:the )?(?:whole )?(?:outfit|look|lot))(?: in)?\b(.*?),? ?\b(?:except|but|apart from|other than|besides)(?: for)? (?:not )?(?:the |my )?(\w+)\b(?: in)?(.*)$/.exec(t);
   const kept = but && kindsIn(but[2])[0];
@@ -1274,19 +1242,19 @@ export function understand(text, talk = talkSoFar(), again = false) {
   // "no skirts", "I don't like dresses", "not a skirt, trousers"
   // "I have 2 m of velvet, make the skirt velvet": the order counts
   const order = /\b(?:got|have) \d[\d.]* ?m\w* of [a-z ]+[,.;] ?((?:make|change|turn|put) (?:the|my|it)\b.*)$/.exec(t);
-  if (order) return understand(order[1], talk, again);
+  if (order) return understood(order[1], talk, again);
   // "I've got 1.5 m of denim, can I make a skirt?", "is 1.5m enough for this?": what this outfit needs
   if (/\b\d(?:\.\d+)? ?(?:m|met(?:re|er)s?)\b/.test(t) && /\b(?:enough|(?:(?<!have you )got|(?<!do you )have(?! you))\b.*\bof)\b/.test(t) && !/\btall\b|\bheight\b/.test(t)) return [{ do: "cloth" }];
   // "can I buy a red skirt": nothing is sold ready made; put it on the figure all the same
   if (/\b(?:buy|order|purchase)\b/.test(t) && !fabricIn(t) && !themeWords(t).length && !designIn(t) && (/\b(?:it|this|that|them|these|clothes|dress|outfit|look)\b/.test(t) || kindsIn(t).length) && !/\b(?:cloths?|fabrics?|materials?|metres?|patterns?|remnant|dead ?stock|bag|basket)\b/.test(t)) {
-    const wish = kindsIn(t).length && (coloursIn(t).length || themeWords(t).length || /\b(?:an?|some)\b/.test(t)) && !/\b(?:this|that|the|these|it)\b/.test(t) ? understand(`i want ${t.replace(/^.*?\b(?:buy|order|purchase)\b/, "").trim()}`, talk, "rest").filter((s) => !["unknown", "lost"].includes(s.do)) : [];
+    const wish = kindsIn(t).length && (coloursIn(t).length || themeWords(t).length || /\b(?:an?|some)\b/.test(t)) && !/\b(?:this|that|the|these|it)\b/.test(t) ? understood(`i want ${t.replace(/^.*?\b(?:buy|order|purchase)\b/, "").trim()}`, talk, "rest").filter((s) => !["unknown", "lost"].includes(s.do)) : [];
     return [...wish, { do: "answer", about: "make" }];
   }
   // "the neck is too low for me": designs that cover more
   if (/\b(?:neck(?:line)?|top)(?: is| looks| feels|'s)? (?:a bit |much |way |far )?too (?:low|deep|revealing)\b/.test(t)) return [{ do: "browse", query: "high neck tops", page: 1, garment: true, lead: "These have a higher neck." }];
   const never = /^(?!no an? )(?:(?:i |she )?(?:really )?(?:don't|doesn't|do not|never|hates?|can't|won't) (?:really )?(?:like|wear|want|do|wearing)?|no|not|nothing with|not a fan of) ?(?:a |any )?(skirts?|dress(?:es)?|trousers|shorts|mini(?: skirt)?s?)\b(?: please| for me| on me)?(?:,? (?:but |i want |i'd like |give me |just )?(.+))?$/.exec(t);
   if (never && !coloursIn(never[1]).length) {
-    if (never[2] && kindsIn(never[2]).length) return understand(never[2], talk, again);
+    if (never[2] && kindsIn(never[2]).length) return understood(never[2], talk, again);
     if (!never[2] && talk.list && talk.browse && themeWords(talk.browse).length && !/^(?:mini|dress)/.test(never[1])) return [{ do: "browse", query: `${talk.browse} no ${never[1].replace(/s?$/, "s")}`, page: 1, garment: true }];
     if (!never[2]) return [/^(?:skirt|dress|mini)/.test(never[1]) ? { do: "wear", piece: "n-trouser", kind: "legs", lead: "Trousers, then.", never: "skirt" } : { do: "wear", piece: "n-mini", kind: "skirt", lead: "A skirt, then.", none: never[1], never: "legs" }];
   }
@@ -1303,11 +1271,11 @@ export function understand(text, talk = talkSoFar(), again = false) {
   const next = followUp(t, talk);
   if (next) return next;
   const ugly = /^(?:i'm )?not (?:really )?an? (\w+) person$/.exec(t) || /^(?:i (?:really )?(?:hate|dislike) )?(?:the |this |those |these )?(\w+)(?: (?:is|are|looks?) (?:so |really |too |a bit )?(?:ugly|hideous|awful|horrible|wrong|bad|not (?:nice|me|for me|my (?:colour|style|thing)))| isn't (?:really )?(?:me|for me|my (?:colour|style|thing)))?$/.exec(t);
-  if (ugly && ugly[1] !== t && !/^(?:the |this |those |these )?\w+$/.test(t) && (coloursIn(ugly[1]).length || fabricIn(ugly[1])) && again !== "rest") return understand(`no ${ugly[1]}`, talk, again);
+  if (ugly && ugly[1] !== t && !/^(?:the |this |those |these )?\w+$/.test(t) && (coloursIn(ugly[1]).length || fabricIn(ugly[1])) && again !== "rest") return understood(`no ${ugly[1]}`, talk, again);
   if (ugly && ugly[1] !== t && /\b(?:hate|dislike|ugly|hideous|awful|horrible|wrong|bad|not nice)\b/.test(t) && kindsIn(ugly[1]).some((k) => k !== "all")) { const k = kindsIn(ugly[1])[0]; return [{ do: "browse", query: `other ${KIND_WORD[k]}`, page: 1, instead: k }]; }
   if (/^(?:(?:please |just |can you |you |could you )*(?:pick|choose|decide|select)(?: (?:one|something|for me|it|some|an outfit))*(?: for me)?|you (?:pick|choose|decide)|dealer's choice|up to you|i don't (?:mind|care)(?:,? (?:you|just) .*)?|i don't know,? you .*)$/.test(t)) return [talk.list ? { do: "fit", ref: "1", chose: true } : { do: "outfit", theme: "", surprise: true }];
   if (/^(?:and |so )?(?:which|what)(?: one| of (?:them|these|those))?(?:'s| is| are| do| would| should)? ?(?:the |you |your |i )?(?:prettiest|nicest|best|favou?rite|coolest|most (?:beautiful|popular|flattering)|recommend\w*|suggest|choose|pick|get|like best|like)(?: one| looking)?$/.test(t)) return [/\b(?:recommend\w*|suggest|choose|pick)\b/.test(t) && !talk.list ? { do: "outfit", theme: "", surprise: true } : talk.list ? { do: "fit", ref: "1", chose: true } : { do: "answer", about: "popular" }];
-  if (/^(?:nothing|not|anything) with(?: any)? sleeves(?: please)?$/.test(t)) return understand("no sleeves", talk, again);
+  if (/^(?:nothing|not|anything) with(?: any)? sleeves(?: please)?$/.test(t)) return understood("no sleeves", talk, again);
   if (/^(?:a |matching |i(?:'d like| want) a )*(?:two|2)[- ]?piece(?: set| suit)?(?: please)?$|^(?:a )?(?:matching )?co-?ords?(?: set)?(?: please)?$/.test(t)) return [{ do: "match", kind: "all", to: "bodice", words: "" }];
   if (talk.browse && /^(?:try |show me |can i see )?(?:the |any |that |those )?(?:other (?:one|two)s?|others|list|options|choices|first (?:three|ones))(?: again)?(?: please)?$/.test(t) && !talk.list) return [{ do: "browse", query: talk.browse, page: talk.page, lead: "Here they are again." }];
   if (/^(?:no|without|not with)(?: any)? (?:zips?|zippers?|buttons?|snaps?|fastenings?)(?: please)?$/.test(t)) return [{ do: "answer", about: "joins" }];
@@ -1321,7 +1289,7 @@ export function understand(text, talk = talkSoFar(), again = false) {
   if (/\bprints?\b|\bpatterned\b|\bstrip(?:es|ed|y)\b|\blogos?\b/.test(t) && /^(?:no|not|nothing|without|avoid|i (?:don't like|hate))\b/.test(t)) return [{ do: "answer", about: "plaincloth" }];
   // "anything but black", "no velvet please", "a party dress but not red"
   const instead = /^(?:oh |ah |no )?(?:wait|actually|sorry|hmm+|oops),? no,? (.+)$/.exec(t) || /^no,? ((?:the|my) (?:top|skirt|sleeves|trousers|shorts|bodice) .+)$/.exec(t);
-  if (instead && again !== "rest" && talk.step && (coloursIn(instead[1]).length || fabricIn(instead[1])) && (kindsIn(instead[1]).length || !stripCloth(instead[1], coloursIn(instead[1]), fabricIn(instead[1])))) return understand(instead[1], talk, "rest");
+  if (instead && again !== "rest" && talk.step && (coloursIn(instead[1]).length || fabricIn(instead[1])) && (kindsIn(instead[1]).length || !stripCloth(instead[1], coloursIn(instead[1]), fabricIn(instead[1])))) return understood(instead[1], talk, "rest");
   const avoid = again === "rest" ? null : avoidIn(t);
   if (avoid) {
     let { rest, ...out } = avoid;
@@ -1331,7 +1299,7 @@ export function understand(text, talk = talkSoFar(), again = false) {
       if (more.rest.length >= rest.length) break;
       rest = more.rest;
     }
-    const wanted = rest && !/^(?:please|thanks?|i|me|it|for me|colou?rs?)$/.test(rest) ? understand(rest, talk, "rest").filter((s) => !["unknown", "lost", "ok", "wrong"].includes(s.do) && s.about !== "nudge") : [];
+    const wanted = rest && !/^(?:please|thanks?|i|me|it|for me|colou?rs?)$/.test(rest) ? understood(rest, talk, "rest").filter((s) => !["unknown", "lost", "ok", "wrong"].includes(s.do) && s.about !== "nudge") : [];
     return wanted.length ? [{ do: "avoid", ...out, quiet: true }, ...wanted] : [{ do: "avoid", ...out, ...(talk.list && talk.browse ? { again: talk.browse, page: talk.page } : {}) }];
   }
   if (/\b(?:can't|cannot|don't know how to) sew\b|\bready[- ]made\b/.test(t)) return [{ do: "answer", about: "make" }];
@@ -1369,7 +1337,7 @@ export function understand(text, talk = talkSoFar(), again = false) {
   const sized = /(?:,? ?\b(?:and |but |also )?(?:i'm|i am|i wear|i take|in|for)? ?(?:an? )?(?:(?:uk|us|eu) )?size (?:(?:uk|us|eu) )?(?:\d{1,2}|xxs|xs|x{0,3}l|small|medium|large|s|m)\b,? ?)/;
   if (fits && !measuresIn(body) && sized.test(body)) {
     const rest = body.replace(sized, ", ").replace(/^[, ]+|[, ]+$/g, "").replace(/^(?:and|but|so|also) /, "").trim();
-    if (rest && !/^(?:please|thanks?|i'm|do you have|have you got|is|are|it|this|that|make it|can you make it|what about|for me)$/.test(rest) && (themeWords(rest).length || kindsIn(rest).length || coloursIn(rest).length || fabricIn(rest) || /\bhow much (?:cloth|fabric)\b/.test(rest)) && !/\b(?:do you (?:have|do|make)|up to|available|come in|which|what)\b/.test(body)) return [{ do: "size", ...fits }, ...understand(rest, talk, "rest").filter((s) => !["unknown", "lost"].includes(s.do))];
+    if (rest && !/^(?:please|thanks?|i'm|do you have|have you got|is|are|it|this|that|make it|can you make it|what about|for me)$/.test(rest) && (themeWords(rest).length || kindsIn(rest).length || coloursIn(rest).length || fabricIn(rest) || /\bhow much (?:cloth|fabric)\b/.test(rest)) && !/\b(?:do you (?:have|do|make)|up to|available|come in|which|what)\b/.test(body)) return [{ do: "size", ...fits }, ...understood(rest, talk, "rest").filter((s) => !["unknown", "lost"].includes(s.do))];
   }
   if (themeWords(body).length && /\b(?:dress|outfit)\b/.test(body) && /[,;]| and | but /.test(body) && !/\b(?:show|find|browse|sleeves|trousers|skirt|top|shorts)\b/.test(body) && !/^(?:do|have|is|are|what|which|how)\b/.test(body)) {
     const c = coloursIn(body), f = fabricIn(body);

@@ -26,7 +26,7 @@ async function studio() {
     const view = await App.viewReady;
     view.openFirst();
     linkFittingColours(App.page);
-    App.page.onChange(() => markWorn(App.page));
+    App.page.onChange(() => { markWorn(App.page); followFigure(App.page); });
     // the 3D stage draws the personalised previews, so it starts here too (it would otherwise wait
     // for the studio to scroll into view)
     if (!App.page.previewController && typeof view.startPreview === "function") {
@@ -52,9 +52,49 @@ function persist(key, rows) {
 // Studio's own figure, off the stage (preview3d renderLookShots, the same garment rendering as the
 // photographs), one at a time, cached per design and cloth. Never a flat colour filter, never a change to
 // the listing's own photograph. Where the 3D stage cannot draw, the maker's photograph stays.
+// Once the visitor has described or measured themselves, every design is drawn on their own figure the
+// same way, in its maker's cloth too, as its card comes into view; the photographs are one click away.
 const previews = new Map();
 const queue = [];
 let drawing = false;
+let photographs = false; // the visitor asked for the makers' photographs back
+/** The figure the previews are drawn on: "" is the sample figure of the photographs. */
+const figureOf = (page) => (!page || page.measurementSource === "starter" ? "" : JSON.stringify([page.measurements, page.figure, page.useScanBody && page.scanBody ? page.scanBody.id : 0]));
+const onVisitor = () => !!stage && !photographs && figureOf(stage) !== "" && canPreview();
+let drawnOn = "";
+/** The figure has changed: earlier drawings are of someone else, so they go, and what is open is drawn again. */
+function followFigure(page) {
+  const now = figureOf(page);
+  if (now === drawnOn) return;
+  drawnOn = now;
+  previews.clear();
+  queue.length = 0;
+  photographs = false;
+  stage = stage || page;
+  sayFigure();
+  renderMatches();
+  if (location.hash !== "#market") return;
+  refresh();
+  if ($("mk-piece")?.open && selected) swatch();
+}
+/** The line over the grid: whose figure this is, and the way back. */
+function sayFigure() {
+  const st = stage && figureOf(stage) ? stage.getState() : null;
+  $("mk-body-line").textContent = !st ? "See every piece on your own figure" : photographs ? "Shown as photographed, on the sample figure" : st.figure ? `Shown on your figure: ${st.figure.said}` : "Shown on your measurements";
+  $("mk-body-photos").hidden = !st;
+  $("mk-body-photos").textContent = photographs ? "Show them on my figure" : "Show the photographs";
+  $("mk-body-go").textContent = st ? "Change" : "Show me";
+  $("mk-key").textContent = st && !photographs ? "Each piece is drawn on your figure, in its maker's cloth." : "Every design is photographed on our 3D figure, cut from its own pattern.";
+}
+const nearby = typeof IntersectionObserver === "function" ? new IntersectionObserver((seen) => {
+  for (const x of seen) {
+    if (!x.isIntersecting) continue;
+    nearby.unobserve(x.target);
+    const job = waiting.get(x.target);
+    if (job) enqueue(job);
+  }
+}, { rootMargin: "300px 0px" }) : null;
+const waiting = new WeakMap();
 const SHOT = { yawDeg: 22, framing: { preset: "full" }, light: "studio", motion: "still", phase: 0 };
 function canPreview() {
   const ctl = stage?.previewController;
@@ -137,7 +177,7 @@ function showPreview(box, url) {
   img.src = url;
   const tag = node("span");
   tag.className = "mk-tag";
-  tag.textContent = box.closest("#mk-picture") ? "Styled for you" : "Styled";
+  tag.textContent = onVisitor() ? "On your figure" : box.closest("#mk-picture") ? "Styled for you" : "Styled";
   box.replaceChildren(img, tag);
   box.classList.add("is-styled");
 }
@@ -145,7 +185,12 @@ function drawPreview(box, item, key) {
   const k = item.id+"|"+key;
   if (previews.get(k)) { showPreview(box, previews.get(k)); return; }
   if (previews.has(k)) return;
-  queue.push({box,item,key,k});
+  // sixty designs on a new figure: only what is in or near the window is drawn
+  if (nearby && onVisitor()) { waiting.set(box, {box,item,key,k}); nearby.observe(box); }
+  else enqueue({box,item,key,k});
+}
+function enqueue(asked) {
+  queue.push(asked);
   if (drawing) return;
   drawing = true;
   const step = () => {
@@ -157,6 +202,9 @@ function drawPreview(box, item, key) {
       setTimeout(step, 30);
     };
     if (previews.has(job.k)) { done(); return; }
+    // (the card has gone: another filter, another figure)
+    if (!job.box.isConnected && !queue.some(x=>x.k===job.k && x.box.isConnected)) { setTimeout(step, 0); return; }
+    const who = drawnOn;
     let url = null;
     try {
       if (canPreview()) {
@@ -166,7 +214,7 @@ function drawPreview(box, item, key) {
       }
     } catch (err) { console.error(err); }
     if (!url) { previews.set(job.k, null); done(); return; }
-    cropped(url, job.item).then((tile) => { previews.set(job.k, tile); done(); });
+    cropped(url, job.item).then((tile) => { if (who === drawnOn) previews.set(job.k, tile); done(); });
   };
   setTimeout(step, 0);
 }
@@ -187,7 +235,7 @@ function picture(item,choice=item.fabric) {
     box.dataset.sheet = item.sheet || "editions";
     box.style.backgroundSize = cols*100+"% "+cols*100+"%";
     box.style.backgroundPosition = (item.image%cols)*step+"% "+Math.floor(item.image/cols)*step+"%";
-    if (choice && choice!==item.fabric && stage) drawPreview(box,item,choice);
+    if (choice && stage && (choice!==item.fabric || onVisitor())) drawPreview(box,item,choice);
   }
   box.setAttribute("aria-hidden","true");
   return box;
@@ -612,4 +660,16 @@ document.addEventListener("ux:ask",async e=>{
   stage=await studio();
   markWorn(stage);
 });
+$("mk-body").addEventListener("submit",async e=>{
+  e.preventDefault();
+  const input=$("mk-body-say");
+  if (!input.value.trim()) { input.focus(); return; }
+  const page=await studio();
+  stage=stage || page;
+  const r=page.describeBody(input.value);
+  $("mk-note").textContent=r.ok ? r.note : r.reason;
+  $("mk-note").hidden=false;
+  if (r.ok) input.value="";
+});
+$("mk-body-photos").addEventListener("click",()=>{ photographs=!photographs; sayFigure(); refresh(); });
 if (location.hash==="#market") { filterOptions(); refresh(); }

@@ -244,6 +244,7 @@ export const STATUS = Object.freeze({
   needsProvider: "Live design needs a provider",
   sampleFigure: "Sample figure",
   yourFigure: "Fitted to your measurements",
+  describedFigure: "On the figure you described",
   /** what the status line says after the sample or a collection look on the sample figure */
   noKey: "no AI key needed",
   join: (mode, body) => `${mode} · ${body}`,
@@ -291,6 +292,14 @@ export const PAGE = Object.freeze({
   presetFails: (id, reason) => `The ready-made look ${id} does not pass the design rules: ${reason}`,
   sampleSetPieces: (sel, others) => `The selected piece is ${sel}; the patches to piece${others.length > 1 ? "s" : ""} ${others.join(", ")} were applied too.`,
   pageStart: "The studio page could not start",
+});
+
+/** The figure from the visitor's own words (page.describeBody). */
+export const BODY = Object.freeze({
+  estimated: (says, m) => `Estimated from ${says}: bust ${m.bust}, waist ${m.waist}, hips ${m.hip} cm, ${m.height} cm tall. A tape measure is closer: any of them can be changed.`,
+  measured: (says) => `The mannequin has your own bust, waist and hips${says ? `, drawn as ${says}` : ""}.`,
+  notDrawn: (list) => `The mannequin has no setting for ${list.join(" or ")}.`,
+  sample: "Back to the sample figure.",
 });
 
 /** The page facts the assistant reads (getState().pageFacts). */
@@ -404,6 +413,8 @@ export const PAGE_REFUSE = Object.freeze({
   atMostModules: (n) => `At most ${n} modules.`,
   fabricWidth: "Fabric width must be between 70 and 300 cm.",
   measurementsShape: "Measurements must be given by name, in centimetres.",
+  body: (shapes, traits) => `Say a size or a shape, such as "UK 14, pear, small bust". Shapes: ${shapes.join(", ")}. Also: ${traits.join(", ")}.`,
+  bodySize: (said) => `${said} is outside the size chart (UK 4 to 26). Bust, waist and hips in centimetres work for any figure.`,
   notMeasurement: (key, keys) => `"${key}" is not a measurement this studio uses. Use: ${keys.join(", ")}.`,
   needsNumber: (label) => `${label} needs a number in centimetres.`,
   between: (label, lo, hi) => `${label} should be between ${lo} and ${hi} cm. Please check it.`,
