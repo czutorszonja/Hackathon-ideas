@@ -19,7 +19,7 @@ const STUDIO_DIR = path.join(ROOT, "studio");
 const STUDIO = "http://127.0.0.1:8297/";
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".webp": "image/webp", ".avif": "image/avif", ".woff2": "font/woff2", ".obj": "text/plain" };
 const HTML = await readFile(path.join(STUDIO_DIR, "index.html"), "utf8");
-const PAGES = ["paper-hero", "spread-story", "spread-makers", "spread-order", "spread-wall", "spread-how"];
+const PAGES = ["paper-hero", "spread-story", "spread-makers", "spread-order"];
 
 let chromium = null;
 try { chromium = createRequire(import.meta.url)("playwright").chromium; } catch { /* not installed */ }
@@ -74,9 +74,6 @@ test("every section fills a desktop window under the header, from edge to edge, 
       assert.deepEqual(s.cut, [], `${at} ${s.name}: words cut off`);
     }
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${at}: no sideways scroll`);
-    // where words and a control share a corner, neither sits on the other
-    const apart = await page.evaluate(() => { const a = document.querySelector(".wall-line"), g = document.createRange(); g.selectNodeContents(a); return document.querySelector(".wall-go a").getBoundingClientRect().left - g.getBoundingClientRect().right; });
-    assert.ok(apart >= 8, `${at}: the marketplace's line and its button are ${apart} px apart`);
     await context.close();
   }
 });
@@ -150,14 +147,20 @@ test("the order on the page is the one the studio and The Remnant Room would mak
   assert.equal((agents.match(/<svg class="cloth /g) || []).length, facts.lays.length, "one length of cloth for each layout");
 });
 
-test("the wall counts the marketplace as it is, and every photograph on it opens its own design", { skip, timeout: 60000 }, async () => {
+test("the wall at the top of the marketplace counts it as it is, and every photograph on it opens its own design", { skip, timeout: 60000 }, async () => {
   const makers = new Set(pieces.map((p) => p.maker)).size;
-  const wall = /<section class="spread spread-wall"[\s\S]*?<\/section>/.exec(HTML)[0];
+  const wall = /<div class="view" id="market"[^>]*>\s*(<section class="mk-wall"[\s\S]*?<\/section>)/.exec(HTML)[1];
   assert.ok(wall.includes(`${pieces.length} designs by ${makers} makers`), `${pieces.length} designs by ${makers} makers`);
   assert.deepEqual([...wall.matchAll(/data-design="([^"]+)"/g)].map((m) => m[1]), WALL);
   assert.ok(WALL.every((id) => pieces.some((p) => p.id === id)) && new Set(WALL).size === WALL.length);
   assert.ok(new Set(WALL.map((id) => pieces.find((p) => p.id === id).maker)).size >= 12, "many makers, as the headline says");
   const { context, page } = await open({ viewport: { width: 1440, height: 900 } });
+  await page.click('a[data-nav="market"]');
+  await page.waitForFunction(() => document.documentElement.dataset.currentView === "market");
+  // on a desktop window the wall fills the first screen, and nothing on it runs into anything else
+  const box = await page.evaluate(() => { const at = (q) => { const r = document.querySelector(q).getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom }; }; return { wall: at(".mk-wall"), title: at("#wall-h"), line: at(".wall-line"), sell: at(".mk-seller"), first: at(".wall-shots a"), wide: document.documentElement.scrollWidth }; });
+  assert.ok(box.wall.left === 0 && Math.round(box.wall.right) === 1440 && box.wide <= 1440, "from edge to edge");
+  assert.ok(box.title.bottom <= box.line.top && box.line.bottom <= box.sell.top + 90 && box.sell.right <= box.first.left, JSON.stringify(box));
   const first = page.locator(".wall-shots a").first();
   const name = pieces.find((p) => p.id === WALL[0]).name;
   assert.equal(await first.locator("img").getAttribute("alt"), `${name}, ${pieces.find((p) => p.id === WALL[0]).maker}`);

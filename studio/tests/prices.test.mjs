@@ -1,0 +1,65 @@
+// What a design costs (24 Dec 2026, the founder's prices): a pattern licence from £20, and the garment made
+// to order at about £150 for a top. The total is worked out from the design's own cutting layout, the cloth
+// it is shown in and the hours of making, and every page and the chat say the same one.
+// Run from the repository root: node --test studio/tests/prices.test.mjs
+import assert from "node:assert/strict";
+import test from "node:test";
+import { StudioPage } from "../js/app.js";
+import { METRES } from "../js/cloth-needs.js";
+import { catalogue, matchBrief, browse } from "../js/collective.js";
+import { pieces } from "../js/collective-data.js";
+import { HOURLY, HOURS, HOUSE_LICENCE, madeToOrder, outfitMade } from "../js/prices.js";
+import { cloth } from "../js/swatches.js";
+
+const by = (id) => pieces.find((p) => p.id === id);
+const total = (p) => madeToOrder(p, cloth(p.fabric)).total;
+
+test("a pattern licence starts at £20, and every design has its cloth measured", () => {
+  const licences = pieces.map((p) => p.price);
+  assert.equal(Math.min(...licences), 20);
+  assert.ok(Math.max(...licences) <= 40);
+  assert.deepEqual(Object.keys(METRES).sort(), pieces.map((p) => p.id).sort(), "run node scripts/build-cloth-needs.mjs after adding a design");
+  for (const p of pieces) assert.ok(METRES[p.id] >= 0.5 && METRES[p.id] < 4, `${p.id}: ${METRES[p.id]} m`);
+});
+
+test("made to order, a top comes to about £150", () => {
+  const tops = pieces.filter((p) => p.parts[0].kind === "bodice").map(total).sort((a, b) => a - b);
+  assert.ok(tops[0] >= 120 && tops.at(-1) <= 190, `tops run from £${tops[0]} to £${tops.at(-1)}`);
+  assert.ok(Math.abs(tops[tops.length >> 1] - 150) <= 15, `the middle one is £${tops[tops.length >> 1]}`);
+});
+
+test("the total is the licence, both sides of the cloth and the hours, to the nearest £5", () => {
+  const opera = by("opera"), velvet = cloth(opera.fabric), m = madeToOrder(opera, velvet);
+  assert.equal(m.metres, METRES.opera * 2);
+  assert.equal(m.cloth, Math.round(m.metres * velvet.price * 100) / 100);
+  assert.equal(m.hours, HOURS["skirt-base"] + HOURS["skirt-length"]);
+  assert.ok(Math.abs(m.total - (opera.price + m.cloth + m.hours * HOURLY)) <= 2.5 && m.total % 5 === 0);
+  // in a cheaper, wider cloth: fewer metres and a lower total; the licence and the making stay
+  const poplin = madeToOrder(opera, cloth("cotton-poplin/white"), velvet);
+  assert.ok(poplin.metres < m.metres && poplin.total < m.total);
+  assert.deepEqual([poplin.licence, poplin.making], [m.licence, m.making]);
+  assert.equal(madeToOrder(opera, undefined), null, "a colour the shop does not sell has no total");
+  assert.equal(madeToOrder({ id: "mine", price: 24, parts: opera.parts }, velvet), null, "nor a listing whose cloth is not measured");
+});
+
+test("the outfit on the figure: one licence for a design in two pieces, £20 for each of the studio's own", () => {
+  const page = new StudioPage({ savedStores: [] });
+  page.loadSample("capsule");
+  const f = page.getState().fabric, own = page.modules.length;
+  assert.deepEqual(f.madeToOrder, outfitMade(page.modules.map((m) => ({ kind: m.kind, design: null, licence: null })), f.totalPriceGBP));
+  assert.equal(f.madeToOrder.patternsGBP, own * HOUSE_LICENCE);
+  assert.equal(outfitMade([{ kind: "skirt-base", design: "Opera maxi", licence: 35 }, { kind: "skirt-length", design: "Opera maxi", licence: 35 }], 50).patternsGBP, 35);
+  assert.equal(outfitMade([{ kind: "bodice" }], null), null, "no total while a colour is not sold");
+  assert.match(page.pageFacts().prices, /£20 to £40.*£15 an hour.*about £150/);
+});
+
+test("the assistant's search gives both prices, and a limit is on the one it can mean", () => {
+  const page = new StudioPage({ savedStores: [] });
+  const row = browse(page, "opera maxi").matches[0];
+  assert.equal(row.patternGBP, by("opera").price);
+  assert.equal(row.madeGBP, madeToOrder(by("opera"), cloth(row.swatch), cloth(by("opera").fabric)).total);
+  const under = (q) => matchBrief(q, catalogue()).ranked.map((r) => r.item);
+  assert.ok(under("skirts under £25").length && under("skirts under £25").every((p) => p.price <= 25));
+  assert.ok(under("tops under £140").length && under("tops under £140").every((p) => total(p) <= 140), "no licence is near £140, so it is the garment made");
+  assert.ok(under("tops under £140").length < under("tops").length);
+});

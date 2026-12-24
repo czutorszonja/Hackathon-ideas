@@ -6,6 +6,7 @@ import { zipSketch } from "./zip-sketch.js";
 import { drawSamples, linkFittingColours } from "./colour-picker.js";
 import { asFace, wornCloth } from "./swatches.js";
 import { fabricWhy } from "./stylist.js";
+import { HOURLY, madeToOrder } from "./prices.js";
 import { baseOf } from "./assembly.js";
 import { StudioPage } from "./app.js";
 
@@ -259,6 +260,8 @@ function showSales() {
   box.replaceChildren(node("h2",null,"Demo licences"));
   for (const s of records) box.append(node("p",null,s.name+" · "+s.maker+" earns "+money(s.cents)+" · Studio "+money(s.fee)));
 }
+// what a design comes to made to order, in the cloth it is shown in
+const madeOf = (item,f) => madeToOrder(item,f,fabrics.find(x=>x.key===item.fabric));
 function refresh() {
   const maker = $("mk-filter").value;
   const items = catalogue()
@@ -291,9 +294,12 @@ function refresh() {
     const choice=pick.key;
     head.append(picture(item,choice),node("span","mk-ticket",item.maker));
     const name=node("span","mk-name");
-    name.append(node("strong",null,item.name),node("span",null,"£"+item.price));
     const tags=item.tags.split(/[ ,]+/).filter(Boolean).slice(0,3);
     const cloth=fabrics.find(f=>f.key===choice);
+    const made=madeOf(item,cloth), cost=node("span","mk-cost");
+    if (made) cost.append(node("b",null,"£"+made.total+" made"));
+    cost.append(node("span",null,"£"+item.price+" pattern"));
+    name.append(node("strong",null,item.name),cost);
     const detail=node("span","mk-desc",item.set ? joinText(item) : item.description);
     card.append(head,name,node("span","mk-attr",item.group+" · "+(cloth ? (choice===item.fabric?"":"Styled: ")+cloth.name : kindNames[partOf(item)])));
     // why the stylist shows it so, and what the shop has not got
@@ -343,7 +349,10 @@ function swatch() {
     picked=true;
     swatch();
   });
-  $("mk-stock").textContent=f ? "£"+f.price+"/m · "+f.width+" cm wide · "+(f.stock>0?f.stock+" m listed":"On request")+". Check the fitted pattern for the amount needed." : "Use the maker’s original colours.";
+  $("mk-stock").textContent=f ? "£"+f.price+"/m · "+f.width+" cm wide · "+(f.stock>0?f.stock+" m listed":"On request")+"." : "Use the maker’s original colours.";
+  const made=madeOf(selected,f);
+  $("mk-made").hidden=!made;
+  if (made) $("mk-made").replaceChildren(node("b",null,"About £"+made.total+" made to order"),node("span",null,"£"+selected.price+" pattern, £"+Math.round(made.cloth)+" cloth ("+made.metres+" m, both sides), £"+made.making+" making ("+made.hours+" h)"));
   explain();
   $("mk-request").hidden=true;
 }
@@ -357,10 +366,12 @@ function requestSummary() {
   const box=$("mk-request");
   box.replaceChildren(node("h3",null,"Request summary · made to order"));
   box.append(node("p",null,selected.name+" by "+selected.maker+(selected.set ? ", from "+selected.set.name : "")+". "+(own ? "The original version"+(made ? " in "+made.name.toLowerCase() : "")+"." : "Your version in "+f.name.toLowerCase()+(made ? "; the maker made it in "+made.name.toLowerCase() : "")+".")));
-  if (f) box.append(node("p",null,"Cloth: "+f.name+", £"+f.price+"/m, "+f.width+" cm wide, "+(f.stock>0 ? f.stock+" m listed at The Remnant Room" : "on request at The Remnant Room, none listed")+". The fitted pattern says how many metres."));
+  const cost=madeOf(selected,f);
+  if (f) box.append(node("p",null,"Cloth: "+f.name+", £"+f.price+"/m, "+f.width+" cm wide, "+(f.stock>0 ? f.stock+" m listed at The Remnant Room" : "on request at The Remnant Room, none listed")+". "+(cost ? "About "+cost.metres+" m for both sides, "+money(cost.cloth*100)+"." : "The fitted pattern says how many metres.")));
   if (styled && f && styled.key===f.key && styled.note) box.append(node("p",null,styled.note));
   if (f && !own) box.append(node("p",null,fabricWhy(selected,f.key)));
-  box.append(node("p",null,"Pattern licence: £"+pattern.price+", of which "+selected.maker+" receives "+money(Math.round(pattern.price*100*royalty))+". The cloth and the making are separate. The maker’s listing and pattern stay as they are; this version is cut from the same pattern, to your fit."));
+  box.append(node("p",null,"Pattern licence: £"+pattern.price+", of which "+selected.maker+" receives "+money(Math.round(pattern.price*100*royalty))+". The maker’s listing and pattern stay as they are; this version is cut from the same pattern, to your fit."));
+  if (cost) box.append(node("p",null,"Making: about "+cost.hours+" hours at £"+HOURLY+" an hour, £"+cost.making+"."),node("p","mk-sum","Made to order: about £"+cost.total+"."));
   box.append(node("p","mk-demo","Demo: this is a summary to take to the studio, not an order. Nothing is bought and no payment is taken."));
   box.hidden=false;
 }
@@ -368,7 +379,7 @@ function price() {
   const sold=sales().find(s=>s.id===(selected.set || selected).id);
   const pay=Math.round(selected.price*100*royalty);
   $("mk-share").textContent=(sold?"Demo licence recorded. ":"Demo only. ")+selected.maker+" receives "+money(pay)+" of the £"+selected.price+" pattern fee. "+
-    (selected.set ? "The fee covers both pieces. " : "")+"Fabric is separate.";
+    (selected.set ? "The fee covers both pieces. " : "")+"Cloth and making are separate.";
   $("mk-buy").textContent=sold?"Licensed":"Demo licence · £"+selected.price;
   $("mk-buy").disabled=!!sold;
   $("mk-confirm").hidden=true;

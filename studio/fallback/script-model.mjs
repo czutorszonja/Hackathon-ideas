@@ -14,6 +14,7 @@ import { matchBrief, zipOn } from "../js/collective.js";
 import { asFace, cloth, clothsIn, fabrics } from "../js/swatches.js";
 import { harmonious, paletteById, roleOf as paletteRole } from "../js/stylist.js";
 import { farFrom, inPlaceOf, kindsIn, makerIn, pickCloth, ruledOut, shade, shapeQuery, talkSoFar, TONED, themeWords as talkThemes, tidy, understand } from "../js/understand.js";
+import { madeToOrder } from "../js/prices.js";
 import { ANSWERS, CARE, MEANS, NOT_MADE, PRICES, RANGE, WEIGHT } from "./answers.mjs";
 
 export const MODEL = "szugar-no-key-script";
@@ -171,8 +172,9 @@ function clothLines(fabric, short = (x) => x) {
     for (const piece of f.pieces || []) if (!row.pieces.includes(short(piece))) row.pieces.push(short(piece));
     by.set(key, row);
   }
+  const made = fabric.madeToOrder;
   const rows = [...by.values()].map((r) => `- ${Math.round(r.metres * 10) / 10} m ${lower(r.name)}${r.price ? `, £${r.price.toFixed(2)}` : ""}${r.pieces.length ? ` (${list(r.pieces.map(lower))})` : ""}`);
-  return `${rows.join("\n")}\n\nThat is ${fabric.totalMetres} m in all, ${fabric.widthCm} cm wide, about £${Number(fabric.totalPriceGBP).toFixed(2)}, with both sides of every piece counted.`;
+  return `${rows.join("\n")}\n\nThat is ${fabric.totalMetres} m in all, ${fabric.widthCm} cm wide, about £${Number(fabric.totalPriceGBP).toFixed(2)}, with both sides of every piece counted.${made ? ` Made to order it comes to about £${made.totalGBP}, with the patterns (£${made.patternsGBP}) and about ${made.makingHours} hours of making.` : ""}`;
 }
 
 const KINDS = {
@@ -446,7 +448,7 @@ function* front(steps, talk, text, buttons = false) {
     if (!matches.length) {
       // past the end: the list starts again, so that a number still picks from what is shown
       if (s.page > 1 && !s.round) return yield* search({ ...s, page: d.total ? ((s.page - 1) % Math.ceil(d.total / 3)) + 1 : 1, round: true, lead: "That’s all of them, so here is the list from the start." });
-      const max = /\b(?:under|below|less than|up to|max(?:imum)?)\s*£?\s*(\d{1,3})\b/.exec(s.query);
+      const max = /\b(?:under|below|less than|up to|max(?:imum)?|(?:between|from)\s*£?\s*\d{1,3}\s*(?:and|to|-))\s*£?\s*(\d{1,3})\b/.exec(s.query);
       if (max) {
         const least = matchBrief(`${s.query.replace(max[0], " ")} cheapest`, pieces).ranked[0];
         if (least) return `Nothing here is under £${max[1]} for that. The cheapest is ${least.item.name} by ${least.item.maker}, at £${least.item.price} for the pattern. Say “try the ${least.item.name}”.`;
@@ -465,7 +467,7 @@ function* front(steps, talk, text, buttons = false) {
       plan, note, d.total > 3 && !blocked && !s.lead && !quoted && !(missed.length && themed(s.query)) ? `Here ${s.page > 1 && matches.length === 1 ? "is" : "are"} ${s.page > 1 ? `${["one", "two"][matches.length - 1] || "three"} more` : "three"} of ${d.total}.` : null,
     ].filter(Boolean);
     if (!blocked && w.buttons) {
-      yield* choices("matches", "From the marketplace", matches.map((m) => ({ title: m.name, value: `fit:${m.id}:${m.swatch || ""}`, subtitle: `By ${m.maker}. ${shown(m)}${m.fits ? "" : `. ${m.reason}`}`, meta: `Pattern £${m.patternGBP} · demo` })), "Try");
+      yield* choices("matches", "From the marketplace", matches.map((m) => ({ title: m.name, value: `fit:${m.id}:${m.swatch || ""}`, subtitle: `By ${m.maker}. ${shown(m)}${m.fits ? "" : `. ${m.reason}`}`, meta: `Pattern £${m.patternGBP}${m.madeGBP ? `, made £${m.madeGBP}` : ""} · demo` })), "Try");
       return [...head, `Pick one to try it on${d.total > s.page * 3 ? ", or say “show me more”" : matches.length === 1 ? `, or say “try the ${matches[0].name}”` : ""}.`].join(" ");
     }
     // none of them can go on, for one reason: it is said once, with the way round it where there is one
@@ -861,7 +863,7 @@ function* front(steps, talk, text, buttons = false) {
       const who = `${list(fitted)}, in ${wornKeys.length === 1 ? lower(cloth(wornKeys[0]).name) : list(wornKeys.map((k) => lower(cloth(k).name)))}.`;
       const why = s.again && s.theme ? "Another one for that: " : idea ? { evening: "For an evening out: ", office: "For the office: ", romantic: "Something romantic: ", summer: "For summer: ", party: "For a party: ", minimal: "Something minimal: " }[idea] : look.near ? "No design here is tagged exactly that, so this is the closest I can put together: " : "Here is a look for that: ";
       const cost = [look.lower, look.top, look.sleeves].reduce((n, item) => n + (item ? item.price : 0), 0);
-      const money = /\b(?:under|below|less than|max(?:imum)?|up to|budget)\b\D{0,12}\d/i.test(text) ? `I can’t hold a whole look to a budget: these patterns come to £${cost} (demo), and cloth is extra. ` : "";
+      const money = /\b(?:under|below|less than|max(?:imum)?|up to|budget)\b\D{0,12}\d/i.test(text) ? `I can’t hold a whole look to a budget: these patterns come to £${cost} (demo), and the cloth and the making are extra. ` : "";
       return `${lead}${why}${who} ${without ? `${without} ` : ""}${money}Change any part, such as “make it ${(topNow === low && /^(Black|Ink)$/.test(cloth(low).label)) || ruledOut("wool-crepe/ink", ban) ? "emerald" : "black"}”, or say “start again”.`;
     },
 
@@ -872,10 +874,10 @@ function* front(steps, talk, text, buttons = false) {
     },
     * about(s) {
       const p = pieces.find((x) => x.id === s.design);
-      if (w.buttons) yield* choices("matches", p.maker, [{ title: p.name, value: `fit:${p.id}:${p.fabric}`, subtitle: cloth(p.fabric).name, meta: `Pattern £${p.price} · demo` }], "Try");
+      if (w.buttons) yield* choices("matches", p.maker, [{ title: p.name, value: `fit:${p.id}:${p.fabric}`, subtitle: cloth(p.fabric).name, meta: `Pattern £${p.price}, made £${madeToOrder(p, cloth(p.fabric)).total} · demo` }], "Try");
       const cut = /\b(?:long|length|reach|cover|knees?|below|above)\b/i.test(text) && p.parts.map((x) => x.cut && x.cut.skirt && x.cut.skirt.length).find(Boolean);
       const length = cut ? ` It is ${{ mini: "a mini, above the knee", knee: "knee length", midi: "a midi, to mid-calf", maxi: "a maxi, to the ankle" }[cut]}.` : "";
-      return `${p.name} by ${p.maker}, £${p.price} for the pattern (demo). ${p.description}${length} Say “try the ${p.name}” to see it on the figure.`;
+      return `${p.name} by ${p.maker}, £${p.price} for the pattern, about £${madeToOrder(p, cloth(p.fabric)).total} made to order (demo). ${p.description}${length} Say “try the ${p.name}” to see it on the figure.`;
     },
     * who(s) {
       if (s.design) { const p = pieces.find((x) => x.id === s.design); return `${p.name} is by ${p.maker}, a fictional maker in this demo.`; }
@@ -889,7 +891,7 @@ function* front(steps, talk, text, buttons = false) {
       const all = (r && r.data && Array.isArray(r.data.matches) && r.data.matches) || [];
       const some = s.ref ? all.slice(Math.min(s.ref, all.length) - 1, Math.min(s.ref, all.length)) : all;
       if (!some.length) return "I can’t see that list any more. Say “show me gothic pieces” for a new one.";
-      const row = (m) => `${m.name} by ${m.maker}, £${m.patternGBP} for the pattern (demo), shown in ${lower(m.cloth.replace(/ \(.*$/, ""))}`;
+      const row = (m) => `${m.name} by ${m.maker}, £${m.patternGBP} for the pattern${m.madeGBP ? `, about £${m.madeGBP} made` : ""} (demo), shown in ${lower(m.cloth.replace(/ \(.*$/, ""))}`;
       const own = some.length === 1 && pieces.find((p) => p.id === m0(some[0].id));
       return some.length === 1 ? `${row(some[0])}. ${own ? `${own.description} ` : ""}Say “try the ${some[0].name}”.` : `${some.map((m, i) => `${i + 1}. ${row(m)}`).join("\n")}\n\nThe makers are fictional, for this demo.`;
     },
@@ -909,7 +911,8 @@ function* front(steps, talk, text, buttons = false) {
         s = { ...s, on: true };
       }
       const p = pieces.find((x) => x.id === id);
-      return p ? `The ${p.name} pattern costs £${p.price} (a demo licence, no real payment). Cloth is extra${s.on ? ": say “how much cloth do I need?” for the whole outfit" : `. Say “try the ${p.name}”, then “how much cloth do I need?”`}.` : PRICES;
+      const made = p && madeToOrder(p, cloth(p.fabric));
+      return p ? `The ${p.name} pattern costs £${p.price} (a demo licence, no real payment). Made to order in ${lower(cloth(p.fabric).name)} it comes to about £${made.total}: the pattern, £${Math.round(made.cloth)} of cloth and ${made.hours} hours of making. Say ${s.on ? "“how much is the whole outfit?” for everything on the figure" : `“try the ${p.name}” to see it on`}.` : PRICES;
     },
     * wearing(s) {
       yield* read();
@@ -1071,7 +1074,7 @@ function* front(steps, talk, text, buttons = false) {
     * answer(s) { return ANSWERS[s.about]; },
     * advice(s) { return `I can’t judge that without an AI key, but you can: say “make the top ${s.colour}” to see it on the figure.`; },
     * compare(s) {
-      return s.of.slice(0, 3).map((id) => pieces.find((p) => p.id === id)).map((p) => `- ${p.name} by ${p.maker}, £${p.price} for the pattern (demo): ${p.description}`).join("\n");
+      return s.of.slice(0, 3).map((id) => pieces.find((p) => p.id === id)).map((p) => `- ${p.name} by ${p.maker}, £${p.price} for the pattern, about £${madeToOrder(p, cloth(p.fabric)).total} made (demo): ${p.description}`).join("\n");
     },
     * define(s) { return MEANS[s.word]; },
     * worncloth() {

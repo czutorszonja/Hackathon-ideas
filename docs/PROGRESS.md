@@ -35,6 +35,34 @@ Nothing merges into main; nothing deploys.
 
 ## Decisions
 
+### D12. Two prices on everything: the pattern licence, and the garment made to order
+
+- The founder's numbers: a licence from about £20, a made top at about £150. Licences now run from £20 to £40.
+- `studio/js/prices.js` works the total out: the licence, the cloth for both sides, and the hours at £15. The metres
+  are measured, not guessed: `scripts/build-cloth-needs.mjs` lays every design out on its maker's own cloth and writes
+  `cloth-needs.js`. Another cloth changes the metres (by its width) and the price.
+- The same total is on the cards, the design's page, the request summary, the outfit's cloth list, the marketplace
+  rows and `fabric.madeToOrder` that the agents read, and the no-key answers. "Under £30" is a limit on the licence;
+  a limit no licence reaches ("a top under £140") is on the garment made. `tests/prices.test.mjs`.
+
+### D11. Home is four pages; the makers' wall opens the marketplace
+
+- Home: the film, the story, the makers, the agents. "How it works" keeps its own page in the menu; its strip on Home
+  is gone. The wall of photographs and "Start with the basics" are the top of the Marketplace, whose heading they are.
+
+### D10. One human figure everywhere, and it takes the visitor's size and shape
+
+- The chest of the old figure was too low and too pointed. The shared figure now has a natural chest, a calm back and
+  a ribcage (`mannequin.js`), so every stage, card and picture has it.
+- A visitor says it in their own words ("UK 14, apple, small bust, big bottom"): `body-types.js` turns that into an
+  estimate of bust, waist, hips and height, says that it is an estimate, and never invents a measurement the visitor
+  gave. The front agent does it with `set_measurements {body}`; the no-key chat and the marketplace page do the same.
+- The finishes of the marketplace designs were written in centimetres on the sample figure. `grade.js` carries them to
+  any figure: rings by the garment's own place, a skirt from the hip, trousers falling straight from the hip.
+  `tests/figure-fit.test.mjs` checks ten designs on six figures; all 69 were swept on eight.
+- A fuller arm hangs from the same shoulder and grows down and out. A top's own cap sleeves follow the arm, not the
+  trunk, so the arm never comes through them, and the armhole keeps its shape from UK 6 to UK 26 (four tests).
+
 ### D9. Every stored picture comes from the current engine; the shoot is also an inspection
 
 - The marketplace sheets, the film on Home, the paper doll (40 cut-outs), How it works, the 47-look grid, the flat

@@ -317,6 +317,7 @@ export const FACTS = Object.freeze({
   adjuster: (name, how) => `${name}: ${how}`,
   // every capsule piece is reversible; a one-faced piece (a visitor's design that says so) has a lining
   reversible: "Pieces marked reversible are two full layers, side 1 and side 2, sewn with the seams inside, so they can be worn either way out. Every capsule piece is reversible matte wool crepe, and either face can be made in any fabric and colour The Remnant Room stocks. A one-faced piece has a lining and is worn one way.",
+  prices: (least, most, hourly) => `Demo prices, nothing is bought. A marketplace pattern licence is £${least} to £${most}, the studio's own are £${least} each. Made to order adds the cloth, for both sides, and the making at £${hourly} an hour: a top comes to about £150. For one design: madeGBP on its marketplace row. For the outfit: fabric.madeToOrder.`,
   printing: "Print at 100% (actual size) and check the 5 cm test square before taping pages together. Paper: A4 or US Letter.",
   fabricShopSells: "deadstock fabric, including the capsule's matte wool crepe in Ink, Pearl and Camel, an Oxblood remnant, and reversible pairs of similar weight",
 });

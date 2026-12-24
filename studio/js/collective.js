@@ -8,6 +8,7 @@ import { baseOf, slotOf } from "./assembly.js";
 import { draftModule } from "./garments/index.js";
 import { joinSideFacts, claimLine } from "./join-facts.js";
 import { pieces, zipPart } from "./collective-data.js";
+import { madeToOrder } from "./prices.js";
 import { MOODS, NEAR, NOISE, PHRASES, SYNONYMS, saidAs } from "./themes.js";
 export { pieces } from "./collective-data.js";
 
@@ -146,6 +147,9 @@ export function priceIn(text) {
   return {min:span ? Number(span[1]) : over ? Number(over[2])+(over[1]==="at least" ? 0 : 1) : null, max:max ? Number(max[1]) : null, cheapest:/\b(cheap(?:er|est)?|budget|affordable|inexpensive|lowest price|least expensive)\b/.test(t),
     dearest:/\b(most expensive|dearest|priciest|highest price)\b/.test(t)};
 }
+// "Under £30" is about the pattern; a limit no licence reaches ("a top under £150") is about the garment made.
+const DEAREST = Math.max(...pieces.map(p=>p.price));
+const costFor = limit => limit>DEAREST+5 ? item => madeToOrder(item,cloth(item.fabric))?.total ?? item.price : item => item.price;
 export function matchBrief(text, items = catalogue()) {
   const all = items;
   // Apply maker and style constraints before taking the three results for Ask.
@@ -184,7 +188,8 @@ export function matchBrief(text, items = catalogue()) {
   if (!types.length && !query.includes("shorts")) types.push(...implied.filter(([re]) => re.test(plain(brief))).slice(0,1).map(([,type]) => type));
   const shorts = !zip && query.includes("shorts");
   const hasDetail = query.some(w=>!typeTokens.has(w) && w!=="shorts");
-  const eligible = items.filter(item=>(price.max===null || item.price<=price.max) && (price.min===null || item.price>=price.min) && (!group || item.group===group) && (!maker || item.maker===maker) &&
+  const cost = costFor(price.max ?? price.min ?? 0);
+  const eligible = items.filter(item=>(price.max===null || cost(item)<=price.max) && (price.min===null || cost(item)>=price.min) && (!group || item.group===group) && (!maker || item.maker===maker) &&
     (!shorts || (item.parts[0].kind==="shorts-base" && (item.parts.length===1 || item.parts[1]?.cut?.leg?.length==="knee"))) &&
     inStyle(item,style) && !without.includes(familyOf(item)) && (!types.length || types.includes(familyOf(item))));
   const details = query.filter(w=>!typeTokens.has(w) && w!=="shorts");
@@ -244,7 +249,7 @@ export function matchBrief(text, items = catalogue()) {
   }
   // "trousers": a pair of shorts on its own comes after the pieces with legs, among equals
   const legless = r => types.length && !shorts && r.item.parts.length===1 && r.item.parts[0].kind==="shorts-base" ? 1 : 0;
-  ranked.sort((a,b)=>(price.cheapest ? a.item.price-b.item.price : price.dearest ? b.item.price-a.item.price : 0) || b.score-a.score || b.exact-a.exact || legless(a)-legless(b) || b.tinted-a.tinted || (a.turn || 0)-(b.turn || 0));
+  ranked.sort((a,b)=>(price.cheapest ? cost(a.item)-cost(b.item) : price.dearest ? cost(b.item)-cost(a.item) : 0) || b.score-a.score || b.exact-a.exact || legless(a)-legless(b) || b.tinted-a.tinted || (a.turn || 0)-(b.turn || 0));
   const notes = [];
   // a note quotes the visitor's own word, never the one it is filed under: "dramatic", not "baroque"
   const typedAs = new Map();
@@ -397,7 +402,7 @@ export function browse(page, asked) {
     const suits = f ? clothSuits(f.fabric, how, item.fabric.split("/")[0]) : null;
     return {id:item.id, name:item.name, maker:item.maker, group:item.group, matched:hits, join:joinText(item), construction:constructionOf(item,page), swatch,
       setName:item.set?.name, partOnly:zip || undefined,
-      finishingExtra:item.finishing || undefined, fits:check.ok, reason:check.reason, patternGBP:item.price, cloth:f ? f.name+" (£"+f.price+"/m)" : "Custom cloth",
+      finishingExtra:item.finishing || undefined, fits:check.ok, reason:check.reason, patternGBP:item.price, madeGBP:madeToOrder(item,f,original)?.total, cloth:f ? f.name+" (£"+f.price+"/m)" : "Custom cloth",
       // the stylist's reasons: who chose the cloth shown, why, the maker's own cloth, and how the hang would change
       by:pick.by, why:pick.why, original:original ? original.name : undefined, originalKey:item.fabric,
       ...(f && !f.stock ? {onRequest:true} : {}), ...(pick.note ? {approx:pick.note} : {}), ...(hang ? {hang} : {}), ...(suits ? {suits} : {})};

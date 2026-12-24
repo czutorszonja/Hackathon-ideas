@@ -6,7 +6,7 @@
 //               after "Zip on the long sleeves and make it a midi." The pearl cloth holds the top and
 //               its sleeves, the ink cloth the skirt. Every outline is the real cutting line.
 //   order-shop  what the assistant asks The Remnant Room for, and what its catalogue has in stock
-//   wall        how many designs and makers the marketplace has, and photographs of some of them
+//   wall        (the top of the marketplace) how many designs and makers the marketplace has, and photographs of some of them
 //   basics      the capsule's twelve pieces as cut-outs
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -179,10 +179,9 @@ export const WALL = [
   'opera', 'match', 'locket', 'citron',
   'flarepath', 'curtain', 'icebreak', 'halo',
   'noir', 'vesper', 'amarena', 'jukebox', 'beacon', 'buoy', 'hibiscus', 'sirocco',
-  'yard', 'cherry', 'margin', 'sunspoke', 'gilt', 'tram', 'pas-de-deux', 'riot',
 ];
 
-/** The wall: how much the marketplace holds, then the photographs, each a link to its design. */
+/** The wall at the top of the marketplace: how much the marketplace holds, then the photographs, each a link to its design. */
 export async function wall({ root }) {
   const { pieces } = await load(root, 'studio/js/collective-data.js');
   const makers = new Set(pieces.map((p) => p.maker)).size;

@@ -150,8 +150,8 @@ test("the home (23 Dec 2026): the hero loop, the label and H1, Try the sample an
   assert.match(html, /<div class="hero-actions">\s*<a class="btn primary home-sample" href="\?sample=capsule#create">Try the sample<\/a>\s*<a class="btn ghost home-all" href="#agents">What the agents do<\/a>/);
   // the pages after it, in order
   const homeView = /<div class="view view-home" id="home"[\s\S]*?\n {4}<\/div>\n/.exec(html)[0];
-  assert.deepEqual([...homeView.matchAll(/<section class="([^"]+)"/g)].map((m) => m[1]), ["paper-hero", "spread spread-story", "spread spread-makers", "spread spread-order", "spread spread-wall", "spread spread-how"]);
-  assert.deepEqual([...homeView.matchAll(/<h2[^>]*>([^<]+)<\/h2>/g)].map((m) => m[1]), ["From paper tabs to press&nbsp;studs.", "Meet the makers.", "What the agents do", "One wardrobe, many makers.", "How it works"]);
+  assert.deepEqual([...homeView.matchAll(/<section class="([^"]+)"/g)].map((m) => m[1]), ["paper-hero", "spread spread-story", "spread spread-makers", "spread spread-order"]);
+  assert.deepEqual([...homeView.matchAll(/<h2[^>]*>([^<]+)<\/h2>/g)].map((m) => m[1]), ["From paper tabs to press&nbsp;studs.", "Meet the makers.", "What the agents do"]);
   // What the agents do: one order from the request to the leftovers, then the facts and the public files
   const agents = /<section class="spread spread-order" id="agents"[\s\S]*?<\/section>/.exec(html)[0];
   assert.match(agents, /<h2 id="agents-h">What the agents do<\/h2>/);
@@ -168,13 +168,9 @@ test("the home (23 Dec 2026): the hero loop, the label and H1, Try the sample an
   // the 47 grid and the featured look left the home (the 47 stay on collection/index.html)
   assert.doesNotMatch(html, /class="home-grid|id="garments"|capsule-grid:start|class="g47"|g47-panel/);
   // the marketplace and the basics on one page; the twelve laid flat are on How it works
-  const wall = /<section class="spread spread-wall"[\s\S]*?<\/section>/.exec(html)[0];
-  assert.match(wall, /<a class="btn primary home-all" href="#market">Browse the marketplace<\/a>/);
+  const wall = /<section class="mk-wall"[\s\S]*?<\/section>/.exec(html)[0];
+  assert.match(wall, /<h1 id="wall-h" data-view-heading>One wardrobe, many&nbsp;makers\.<\/h1>/);
   assert.match(wall, /<h3><a href="#basics">Start with the basics /);
-  // How it works on the home: five pictures, one link to all five
-  const how = /<section class="spread spread-how[\s\S]*?<\/section>/.exec(html)[0];
-  assert.deepEqual([...how.matchAll(/<h3>([^<]+)<\/h3>/g)].map((m) => m[1]), ["Zip on", "Snap together", "New shape", "Turn it inside out", "Grows with you"]);
-  assert.match(how, /<a href="#how">All five steps /);
   // no featured look, and no Collection link in the header
   assert.doesNotMatch(html, /class="home-feature|id="feature-h"/);
   assert.doesNotMatch(/<nav class="site-nav"[\s\S]*?<\/nav>/.exec(html)[0], /collection\//);

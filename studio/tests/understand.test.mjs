@@ -45,7 +45,7 @@ test("everyday requests change the figure as asked", async () => {
 
 /** [what is typed, a design that must be among the choices, words the reply must hold] */
 const FIND = [
-  ["something for my cousin's wedding", /Soufflé|Eclipse|Chapel|Absinthe|Manta|Lagoon|Pas de deux|Margin/], ["I'd like some fantasy fairy tale garment", /./], ["yo can i get smth goth", /Vesper|Noir|Opera/], ["something modest", /Heirloom|Manta/], ["halloween", /./], ["corset", /Clover|Vow|Pas de deux/], ["skirts between 10 and 20 pounds", /./],
+  ["something for my cousin's wedding", /Soufflé|Eclipse|Chapel|Absinthe|Manta|Lagoon|Pas de deux|Margin/], ["I'd like some fantasy fairy tale garment", /./], ["yo can i get smth goth", /Vesper|Noir|Opera/], ["something modest", /Heirloom|Manta/], ["halloween", /./], ["corset", /Clover|Vow|Pas de deux/], ["skirts between 20 and 30 pounds", /./],
   ["do you have dragons", /Carapace|Flarepath/], ["quiet luxury", /./], ["harry potter", /./], ["longest skirt you have", /Opera maxi/], ["partner brands only", /./], ["the most expensive thing", /Eclipse/], ["show me everything", /./], ["hide my tummy", /./],
   ["sequins", /./, /No design is tagged “sequin/], ["art deco", /./, /No design is tagged “art deco”/], ["hovercraft skirt", /./, /Nothing here is listed as “hovercraft”/], ["who is Plain Meridian?", /Axis|Halo/, /fictional/], ["what goes with a black skirt?", /./, /same zips/],
 ];
@@ -237,7 +237,7 @@ test("follow-ups use what was said before", async () => {
   assert.match((await talk("a fairy tale outfit", "in white")).wearing, /^([^+]+=[\w-]+\/white( \+ )?)+$/, "the whole outfit");
   assert.match((await talk("trousers please", "make them velvet", "wider")).wearing, /Wide legs=cotton-velvet/, "new legs keep the cloth");
   assert.match((await talk("navy trousers", "give me shorts")).wearing, /Shorts=[\w-]+\/navy$/);
-  assert.match((await talk("something for halloween", "who made the first one")).last.reply, /Vesper sleeves by Nocturne Lane, £12/);
+  assert.match((await talk("something for halloween", "who made the first one")).last.reply, /Vesper sleeves by Nocturne Lane, £23/);
   assert.match((await talk("something for halloween", "wear it")).wearing, /Vesper sleeves/);
   assert.match((await talk("do you have baby clothes?", "for a wedding", "cheaper", "the second one")).wearing, /sleeves|top|skirt/i);
   assert.match((await talk("add the long sleeves", "black and white outfit")).wearing, /Crew top=[\w-]+\/white \+ Mini=[\w-]+\/ink \+ Long sleeves=[\w-]+\/white/);
@@ -381,7 +381,7 @@ test("too expensive offers the same kind of piece for less", async () => {
   await chat.say("show me gothic skirts");
   await chat.say("the first one");
   const { reply, options } = await chat.say("too expensive");
-  assert.match(reply, /^These skirts in the same style cost less than Opera maxi \(£24\)/);
+  assert.match(reply, /^These skirts in the same style cost less than Opera maxi \(£35\)/);
   assert.deepEqual(options, ["Riot mini", "Absinthe column skirt"]);
   assert.match((await chat.say("the first one")).reply, /^I fitted Riot mini/);
   assert.match((await chat.say("anything cheaper")).reply, /skirts? .*costs? less than Riot mini/);

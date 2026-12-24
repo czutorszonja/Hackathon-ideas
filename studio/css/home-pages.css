@@ -92,53 +92,14 @@
 #home .order-links a { display: inline-flex; align-items: center; min-height: 44px; }
 #home .order-links .btn { width: 100%; justify-content: center; margin-bottom: 0.5em; }
 
-/* ---- One wardrobe, many makers: the photographer's wall ---- */
-#home .spread-wall { background: #b5aea3; color: #221814; --focus: #5b1523; }
-#home .wall-words { padding: 2.4em 1.4em 0; }
-#home .spread-wall h2 { font-size: 3.3em; }
-#home .wall-go { padding: 1.3em 1.4em 1.6em !important; }
-#home .wall-line { padding: 1.1em 1.4em 1.5em !important; max-width: 34em; }
-#home .wall-shots { display: grid; grid-template-columns: repeat(3, 1fr); }
-#home .wall-shots a { position: relative; display: block; aspect-ratio: 1; container-type: size; overflow: hidden; }
-#home .shot { position: absolute; left: 50%; width: max(100cqw, 100cqh); aspect-ratio: 1; overflow: hidden; translate: -50% 0; }
-#home .shot img { position: absolute; width: calc(var(--n) * 100%); height: auto; left: calc(var(--x) * -100%); top: calc(var(--y) * -100%); transition: scale 0.5s ease; }
-#home .shot-name { position: absolute; left: 0; bottom: 0; padding: 0.35em 0.7em; background: #fff8ea; color: #221814; font-size: 0.86em; line-height: 1.3; opacity: 0; transition: opacity 0.2s; }
-#home .wall-shots a:is(:hover, :focus-visible) .shot-name { opacity: 1; }
-#home .wall-shots a:focus-visible { outline-offset: -3px; z-index: 1; }
-#home .wall-basics { padding: 1.6em 1.4em 2em; background: #fbf1df; }
-#home .wall-basics h3 { font: 400 1.7em/1.1 pattern, Georgia, serif; letter-spacing: -0.02em; }
-#home .wall-basics h3 a { display: inline-flex; align-items: center; gap: 0.5em; min-height: 44px; text-decoration: none; }
-#home .wall-basics h3 a:hover { text-decoration: underline; }
-#home .basics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: end; gap: 0.9em 0.6em; margin-top: 0.6em !important; }
-#home .basics img { width: 130%; height: auto; margin: -8% -15% 2%; filter: drop-shadow(0.1em 0.16em 0.14em #5935185c); }
-#home .basics span { display: block; margin-inline: -1em; font: 600 1.1em/1.05 hand, cursive; text-align: center; white-space: nowrap; color: var(--red); }
-
-/* ---- How it works: five pictures from edge to edge ---- */
-#home .spread-how { --focus: #ffd9a0; background: #211815; color: #fbead0; }
-#home .how-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 1.5em; padding: 2.4em 1.4em 1.4em; }
-#home .spread-how h2 { font-size: 3.3em; }
-#home .how-strip li { display: grid; grid-template: 1fr auto auto 1fr / 50% 1fr; }
-#home .how-strip li > :is(picture, div) { grid-row: 1 / -1; }
-#home .how-strip picture, #home .how-strip img { display: block; width: 100%; }
-#home .how-strip img { height: auto; aspect-ratio: 4 / 5; object-fit: cover; }
-#home .how-strip .pair div { display: grid; grid-template-columns: 1fr 1fr; }
-#home .how-strip .pair img { aspect-ratio: 2 / 5; }
-#home .how-strip h3 { grid-row: 2; font: 400 1.6em/1.05 pattern, Georgia, serif; letter-spacing: -0.02em; padding: 0 0.7em 0.35em; }
-#home .how-strip p { grid-row: 3; padding: 0 1.1em; }
-
 /* ---- the basics on How it works ---- */
 .how-pieces { padding-block: var(--space-6) var(--space-7); scroll-margin-top: calc(var(--head-h) + 8px); }
 .how-pieces h2 { margin: 0 0 var(--space-2); font: 400 clamp(2rem, 3.4vw, 3.6rem)/1.05 pattern, Georgia, serif; letter-spacing: -0.035em; color: #542128; }
 .how-pieces .how-lede { margin-bottom: var(--space-5); }
 
-@media (max-width: 699px) { #home .wall-shots li:nth-child(n + 13) { display: none; } }
 @media (min-width: 700px) and (max-width: 999px) {
-  #home .wall-shots { grid-template-columns: repeat(4, 1fr); }
-  #home .basics { grid-template-columns: repeat(6, 1fr); }
   #home .order-links .btn { width: auto; margin: 0; }
   #home .order-figure { width: 56%; }
-  #home .how-strip li { grid-template-columns: 38% 1fr; }
-  #home .how-strip h3 { font-size: 2em; }
 }
 
 /* ==== full pages: a desktop window. One under 600 px tall gets pages a little taller than itself. ==== */
@@ -196,33 +157,6 @@
   #home .order-links { gap: 0.2em 1.5em; font-size: 1em; }
   #home .order-links a { font-size: 1.1em; min-height: 2.2em; }
   #home .order-links .btn { width: auto; margin: 0; padding: 0.5em 1.1em; font-size: 1.15em; min-height: 40px; }
-
-  #home .spread-wall { display: grid; grid-template: repeat(4, minmax(0, 1fr)) auto / repeat(8, minmax(0, 1fr)); }
-  #home .wall-shots { display: contents; }
-  #home .wall-shots a { height: 100%; aspect-ratio: auto; }
-  #home .wall-words { grid-area: 1 / 1 / 3 / 5; padding: 2.2em 0 0 3.4em; }
-  #home .spread-wall h2 { font-size: 6.4em; line-height: 0.94; }
-  #home .wall-line { grid-area: 1 / 1 / 3 / 4; align-self: end; max-width: calc(50vw - 22.4 * var(--u)); padding: 0 0 1.4em 2.29em !important; font-size: 1.5em; line-height: 1.4; text-wrap: balance; }
-  #home .wall-go { grid-area: 1 / 3 / 3 / 5; align-self: end; justify-self: end; padding: 0 1.6em 2.2em 0 !important; width: max-content; }
-  #home .wall-basics { grid-column: 1 / -1; display: flex; align-items: center; gap: 2em; padding: 0.8em 3.4em; }
-  #home .basics li { min-width: 0; }
-  #home .basics img { width: 126%; margin: -8% -13% 4%; }
-  #home .basics span { font-size: 1.2em; margin-inline: -1em; }
-  #home .wall-basics h3 { font-size: 2em; white-space: nowrap; }
-  #home .basics { flex: 1; grid-template-columns: repeat(12, minmax(0, 1fr)); align-items: end; gap: 0 1.1em; margin: 0 !important; }
-
-  #home .spread-how { display: grid; grid-template-rows: auto minmax(0, 1fr); }
-  #home .how-head { padding: 2.4em 3.4em 1.6em; }
-  #home .spread-how h2 { font-size: 6em; }
-  #home .spread-go { font-size: 1.4em; }
-  #home .how-strip { display: grid; grid-template-columns: 1.25fr 1.4fr 1fr 1.4fr 1fr; min-height: 0; }
-  #home .how-strip li { grid-template: minmax(0, 1fr) auto 7.6em / 100%; min-height: 0; }
-  #home .how-strip li > * { grid-row: auto !important; }
-  #home .how-strip img, #home .how-strip .pair img { height: 100%; aspect-ratio: auto; }
-  #home .how-strip picture { min-height: 0; height: 100%; }
-  #home .how-strip .pair div { grid-template-columns: 1fr; grid-template-rows: repeat(2, minmax(0, 1fr)); min-height: 0; }
-  #home .how-strip h3 { font-size: 1.9em; padding: 0.75em 0.9em 0.25em; white-space: nowrap; }
-  #home .how-strip p { font-size: 1.3em; padding: 0 1.35em; }
 
   /* the footer keeps the pages' margins */
   :root[data-current-view="home"] .footer { --u: clamp(9.6px, min(1vw, 1.6svh), 34px); }

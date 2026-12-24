@@ -245,9 +245,13 @@
         </div>
       </section>
 
-      <section class="spread spread-wall" aria-labelledby="wall-h">
+    </div>
+
+    <!-- Made-to-order pieces, shared by the marketplace and Ask -->
+    <div class="view" id="market" data-view="market" hidden>
+      <section class="mk-wall" aria-labelledby="wall-h">
         <div class="wall-words">
-          <h2 id="wall-h">One wardrobe, many makers.</h2>
+          <h1 id="wall-h" data-view-heading>One wardrobe, many&nbsp;makers.</h1>
         </div>
         <!-- wall:start -->
     <p class="wall-line">69 designs by 31 makers, all cut to one fit. Put one maker&rsquo;s sleeves on another&rsquo;s top.</p>
@@ -268,17 +272,12 @@
           <li><a href="#market" data-design="buoy"><span class="shot" style="--n:4;--x:2;--y:0"><img src="media/collective/daylight-fitted.webp" width="1920" height="1920" loading="lazy" decoding="async" alt="Buoy sleeves, Rivela"></span><span class="shot-name" aria-hidden="true">Buoy sleeves</span></a></li>
           <li><a href="#market" data-design="hibiscus"><span class="shot" style="--n:4;--x:3;--y:2"><img src="media/collective/daylight-fitted.webp" width="1920" height="1920" loading="lazy" decoding="async" alt="Hibiscus blouse, Rivela"></span><span class="shot-name" aria-hidden="true">Hibiscus blouse</span></a></li>
           <li><a href="#market" data-design="sirocco"><span class="shot" style="--n:3;--x:2;--y:1"><img src="media/collective/salon-fitted.webp" width="1440" height="1440" loading="lazy" decoding="async" alt="Sirocco skirt, Amira Voss"></span><span class="shot-name" aria-hidden="true">Sirocco skirt</span></a></li>
-          <li><a href="#market" data-design="yard"><span class="shot" style="--n:3;--x:2;--y:0"><img src="media/collective/transit-fitted.webp" width="1440" height="1440" loading="lazy" decoding="async" alt="Yard cargos, Switchyard"></span><span class="shot-name" aria-hidden="true">Yard cargos</span></a></li>
-          <li><a href="#market" data-design="cherry"><span class="shot" style="--n:4;--x:2;--y:3"><img src="media/collective/daylight-fitted.webp" width="1920" height="1920" loading="lazy" decoding="async" alt="Maraschino puffs, Nox Vale"></span><span class="shot-name" aria-hidden="true">Maraschino puffs</span></a></li>
-          <li><a href="#market" data-design="margin"><span class="shot" style="--n:4;--x:1;--y:1"><img src="media/collective/daylight-fitted.webp" width="1920" height="1920" loading="lazy" decoding="async" alt="Margin waistcoat, Lin Tóth"></span><span class="shot-name" aria-hidden="true">Margin waistcoat</span></a></li>
-          <li><a href="#market" data-design="sunspoke"><span class="shot" style="--n:4;--x:2;--y:2"><img src="media/collective/archive-fitted.webp" width="1920" height="1920" loading="lazy" decoding="async" alt="Sunspoke skirt, Paprika Club"></span><span class="shot-name" aria-hidden="true">Sunspoke skirt</span></a></li>
-          <li><a href="#market" data-design="gilt"><span class="shot" style="--n:4;--x:0;--y:1"><img src="media/collective/archive-fitted.webp" width="1920" height="1920" loading="lazy" decoding="async" alt="Gilt court sleeves, Atelier Rook"></span><span class="shot-name" aria-hidden="true">Gilt court sleeves</span></a></li>
-          <li><a href="#market" data-design="tram"><span class="shot" style="--n:4;--x:3;--y:1"><img src="media/collective/daylight-fitted.webp" width="1920" height="1920" loading="lazy" decoding="async" alt="Tramline trousers, Bureau 04"></span><span class="shot-name" aria-hidden="true">Tramline trousers</span></a></li>
-          <li><a href="#market" data-design="pas-de-deux"><span class="shot" style="--n:4;--x:1;--y:3"><img src="media/collective/archive-fitted.webp" width="1920" height="1920" loading="lazy" decoding="async" alt="Pas de deux bodice, Orlaine"></span><span class="shot-name" aria-hidden="true">Pas de deux bodice</span></a></li>
-          <li><a href="#market" data-design="riot"><span class="shot" style="--n:4;--x:3;--y:3"><img src="media/collective/archive-fitted.webp" width="1920" height="1920" loading="lazy" decoding="async" alt="Riot mini, Bea Flint"></span><span class="shot-name" aria-hidden="true">Riot mini</span></a></li>
         </ul>
     <!-- wall:end -->
-        <p class="wall-go"><a class="btn primary home-all" href="#market">Browse the marketplace</a></p>
+        <div class="mk-seller">
+          <a href="#create" data-to-brief>Design your own</a>
+          <button type="button" id="mk-publish">List a piece <span aria-hidden="true">＋</span></button>
+        </div>
         <div class="wall-basics">
           <h3><a href="#basics">Start with the basics <svg class="arr" viewBox="0 0 40 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M0 12h38m-11-11 11 11-11 11"/></svg></a></h3>
           <!-- basics:start -->
@@ -299,37 +298,7 @@
     <!-- basics:end -->
         </div>
       </section>
-
-      <section class="spread spread-how" aria-labelledby="home-how-h">
-        <div class="how-head">
-          <h2 id="home-how-h">How it works</h2>
-          <p class="spread-go"><a href="#how">All five steps <svg class="arr" viewBox="0 0 40 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M0 12h38m-11-11 11 11-11 11"/></svg></a></p>
-        </div>
-        <ol class="how-strip">
-          <li><picture><source type="image/avif" srcset="media/hero/stills/how-zip-on-400.avif 400w, media/hero/stills/how-zip-on-780.avif 780w" sizes="(min-width: 1000px) 22vw, 100vw"><img src="media/hero/stills/how-zip-on-400.webp" srcset="media/hero/stills/how-zip-on-400.webp 400w, media/hero/stills/how-zip-on-780.webp 780w" sizes="(min-width: 1000px) 22vw, 100vw" width="400" height="500" loading="lazy" decoding="async" alt="Close up: a Pearl sleeve sliding up to the crew top cap, its tonal zip lit."></picture><h3>Zip on</h3><p>Sleeves zip on at the armhole, one pair at a time.</p></li>
-          <li class="wide"><picture><source type="image/avif" srcset="media/hero/stills/how-snap-400.avif 400w, media/hero/stills/how-snap-780.avif 780w" sizes="(min-width: 1000px) 30vw, 100vw"><img src="media/hero/stills/how-snap-400.webp" srcset="media/hero/stills/how-snap-400.webp 400w, media/hero/stills/how-snap-780.webp 780w" sizes="(min-width: 1000px) 30vw, 100vw" width="400" height="500" loading="lazy" decoding="async" alt="Left, the Pearl crew top over the Ink mini: separates. Right, the same top turned to Ink: one colour, a mini dress."></picture><h3>Snap together</h3><p>The top laps over the skirt and snaps at the waist. In one colour, it is a dress.</p></li>
-          <li><picture><source type="image/avif" srcset="media/hero/stills/how-new-shape-400.avif 400w, media/hero/stills/how-new-shape-780.avif 780w" sizes="(min-width: 1000px) 22vw, 100vw"><img src="media/hero/stills/how-new-shape-400.webp" srcset="media/hero/stills/how-new-shape-400.webp 400w, media/hero/stills/how-new-shape-780.webp 780w" sizes="(min-width: 1000px) 22vw, 100vw" width="400" height="500" loading="lazy" decoding="async" alt="The slim ankle legs are off; the wide legs slide up to zip onto the same Ink shorts."></picture><h3>New shape</h3><p>The slim legs come off the shorts and the wide legs zip on.</p></li>
-          <li class="wide"><picture><source type="image/avif" srcset="media/hero/stills/how-reverse-400.avif 400w, media/hero/stills/how-reverse-780.avif 780w" sizes="(min-width: 1000px) 30vw, 100vw"><img src="media/hero/stills/how-reverse-400.webp" srcset="media/hero/stills/how-reverse-400.webp 400w, media/hero/stills/how-reverse-780.webp 780w" sizes="(min-width: 1000px) 30vw, 100vw" width="400" height="500" loading="lazy" decoding="async" alt="The same waistcoat on its Camel face, then turned inside out to its Oxblood face, over the Ink pencil skirt."></picture><h3>Turn it inside out</h3><p>Every piece has a second colour.</p></li>
-          <li class="pair"><div><picture><source type="image/avif" srcset="media/hero/stills/how-tabs-400.avif 400w, media/hero/stills/how-tabs-780.avif 780w" sizes="(min-width: 1000px) 22vw, 100vw"><img src="media/hero/stills/how-tabs-400.webp" srcset="media/hero/stills/how-tabs-400.webp 400w, media/hero/stills/how-tabs-780.webp 780w" sizes="(min-width: 1000px) 22vw, 100vw" width="400" height="500" loading="lazy" decoding="async" alt="Close up of the waist tab at the side of the Camel mini: a tonal tab with two self-covered buttons, below the crew top."></picture><picture><source type="image/avif" srcset="media/hero/stills/how-lacing-400.avif 400w, media/hero/stills/how-lacing-780.avif 780w" sizes="(min-width: 1000px) 22vw, 100vw"><img src="media/hero/stills/how-lacing-400.webp" srcset="media/hero/stills/how-lacing-400.webp 400w, media/hero/stills/how-lacing-780.webp 780w" sizes="(min-width: 1000px) 22vw, 100vw" width="400" height="500" loading="lazy" decoding="async" alt="Close up of the side lacing on the Pearl crew top, let out: tonal cord through tonal eyelets."></picture></div><h3>Grows with you</h3><p>Each side takes in or lets out 5 cm.</p></li>
-        </ol>
-      </section>
-
-    </div>
-
-    <!-- Made-to-order pieces, shared by the marketplace and Ask -->
-    <div class="view" id="market" data-view="market" hidden>
       <div class="mk-shell">
-        <header class="mk-lead">
-          <div>
-            <p class="mk-pen">Made to mix</p>
-            <h1 data-view-heading>The collective.</h1>
-            <p>Keep your mini and zip on a new skirt panel. Mix sleeves, tops and trouser legs from different makers.</p>
-          </div>
-          <div class="mk-seller">
-            <a href="#create" data-to-brief>Design your own</a>
-            <button type="button" id="mk-publish">List a piece <span aria-hidden="true">＋</span></button>
-          </div>
-        </header>
         <form id="mk-search" role="search">
           <label for="mk-query">Your style brief</label>
           <div class="mk-field">
@@ -925,6 +894,7 @@
         <div id="mk-swatches" class="cloth-samples" role="group" aria-label="Colour swatches"></div>
         <div class="mk-choose"><span id="mk-swatch"></span><select id="mk-fabric"></select></div>
         <p id="mk-stock"></p>
+        <p id="mk-made" hidden></p>
         <div class="mk-ctas">
           <button type="button" id="mk-wear" class="mk-fill">Try on</button>
           <button type="button" id="mk-buy"></button>
@@ -957,7 +927,7 @@
       <label>Style tags<input name="tags" placeholder="Baroque, bishop, plum" maxlength="90" required></label>
       <label>Picture of your piece<input name="photo" type="file" accept="image/jpeg,image/png,image/webp" required></label>
       <div class="mk-pair">
-        <label>Pattern price (£)<input name="price" type="number" min="1" max="250" step="1" value="12" required></label>
+        <label>Pattern price (£)<input name="price" type="number" min="1" max="250" step="1" value="24" required></label>
         <output id="mk-cut"></output>
       </div>
       <p class="mk-caption">This demo saves your listing and picture in this browser. Buyers here can find it in Ask. Only the listing details needed for matches go to your chosen AI. Measurements, scans and reference photos stay out of the listing.</p>

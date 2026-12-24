@@ -15,6 +15,7 @@
 // selection live here (looks.js) and are kept with the rest of the visitor's work (keep.js).
 import { MODULES, KINDS, draftOutfit, patternToSVG, patternToPrintTiles, estimateFabric, layoutToSVG } from "./garments/index.js";
 import { pieces as MARKET_PIECES } from "./collective-data.js";
+import { HOURLY, outfitMade } from "./prices.js";
 import { fittingPiece, miniSleeves, isFittingTop, isMini } from "./fitting-set.js";
 import { BODY_LIMITS, layoutLeftovers, charityIdea } from "./garments/common.js";
 import * as S from "./standard.js";
@@ -1346,6 +1347,7 @@ export class StudioPage {
     }
     const made = (this.derived.makeIdx || []).map((i) => this.modules[i]).filter(Boolean);
     const drape = drapeText(made.map((m) => ({ kind: m.kind, drape: m.cut ? m.drape : "medium" })));
+    const clothGBP = fab.faces.length && fab.faces.every((f) => f.fabric) ? round2(fab.faces.reduce((t, f) => t + f.priceGBP, 0)) : null;
     return {
       widthCm: this.fabric.widthCm,
       directional: this.fabric.directional,
@@ -1364,7 +1366,9 @@ export class StudioPage {
       side2Metres: fab.side2Metres,
       totalMetres: fab.totalMetres,
       // the cloth's price at The Remnant Room, when every face is a fabric it stocks
-      totalPriceGBP: fab.faces.length && fab.faces.every((f) => f.fabric) ? round2(fab.faces.reduce((t, f) => t + f.priceGBP, 0)) : null,
+      totalPriceGBP: clothGBP,
+      // the outfit made to order, an estimate: pattern licences, that cloth and the makers' hours (js/prices.js)
+      madeToOrder: outfitMade(made.map((m) => { const by = this.makerOf(m); return { kind: m.kind, design: by && by.design, licence: by && by.licence }; }), clothGBP),
       leftovers: fab.leftovers,
       notes: fab.notes,
     };
@@ -1382,6 +1386,7 @@ export class StudioPage {
       adjusters: Object.values(S.ADJUSTERS).map((a) => C.FACTS.adjuster(a.name, a.how)),
       reversible: C.FACTS.reversible,
       printing: C.FACTS.printing,
+      prices: C.FACTS.prices(Math.min(...MARKET_PIECES.map((p) => p.price)), Math.max(...MARKET_PIECES.map((p) => p.price)), HOURLY),
       advice: TOILE_ADVICE,
       fabricShop: SITE.fabricShopUrl ? { name: SITE.fabricShopName, url: SITE.fabricShopUrl, sells: C.FACTS.fabricShopSells } : null,
       patternShop: SITE.patternShopUrl ? { label: SITE.patternShopLabel, url: SITE.patternShopUrl } : null,

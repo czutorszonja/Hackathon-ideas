@@ -112,7 +112,7 @@ test("Create opens the studio with an empty mannequin and the chat beside it: a 
   for (const how of ["bare", "nav", "nav after Home"]) {
     const context = await newContext({ viewport: DESK });
     const { page, errors } = await open(context, how === "bare" ? "#create" : "");
-    if (how === "nav after Home") await page.click(".spread-wall .home-all");
+    if (how === "nav after Home") await page.click('a[data-nav="market"]');
     if (how !== "bare") await page.click('a[data-nav="create"]');
     await page.waitForSelector("html[data-current-view='create'][data-fitting='studio'][data-bare]", { timeout: 30000 });
     assert.deepEqual(await page.evaluate(async () => { const { App } = await import("./js/app.js"); await App.viewReady; return [App.page.modules.length, App.page.available.length >= 12]; }), [0, true], `${how}: nothing on, every piece waiting`);

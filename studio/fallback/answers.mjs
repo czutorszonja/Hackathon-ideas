@@ -12,10 +12,10 @@ export const ANSWERS = {
   thanks: "You’re welcome. Say “undo” if you want anything changed back.",
   bye: "Goodbye. Your outfit stays in this tab until you close it.",
   yes: "Tell me what to change, such as “add the long sleeves” or “show me skirts”.",
-  help: "I can:\n\n- dress the figure: “add the long sleeves”, “make the skirt longer”, “I’d like trousers”\n- change cloth: “make the top emerald”, “a denim skirt”\n- find designs: “something for a wedding”, “gothic sleeves under £15”\n- put an outfit together: “dress me for a party”\n- set your size: “I’m a size 14” or “bust 96, waist 78, hips 104”\n- work out cloth and leftovers: “how much cloth do I need?”\n- go back: “undo”",
+  help: "I can:\n\n- dress the figure: “add the long sleeves”, “make the skirt longer”, “I’d like trousers”\n- change cloth: “make the top emerald”, “a denim skirt”\n- find designs: “something for a wedding”, “gothic sleeves under £25”\n- put an outfit together: “dress me for a party”\n- set your size: “I’m a size 14” or “bust 96, waist 78, hips 104”\n- work out cloth and leftovers: “how much cloth do I need?”\n- go back: “undo”",
   start: "Two ways to start:\n\n- **Design an outfit.** Say what it is for, such as “something for a summer wedding”, or name the pieces: “a white top and a black mini”. I open the studio and dress the mannequin, and you change it from there.\n- **Browse.** Say “show me the marketplace” for 69 ready designs, then try one on.\n\nWhich would you like?",
   "page-studio": "This is the studio. Tell me what to put on the mannequin, such as “a white top and a black mini” or “something for a summer wedding”. Press “See your agents at work” to watch who does what.",
-  "page-marketplace": "This is the marketplace: 69 designs to zip onto what you wear. Search on the page, or tell me what you like, such as “gothic sleeves under £15”.",
+  "page-marketplace": "This is the marketplace: 69 designs to zip onto what you wear. Search on the page, or tell me what you like, such as “gothic sleeves under £25”.",
   "page-how": "These pictures show how the pieces join: zip on, snap together, take a length off, turn inside out, take in or let out. Say “take me to the studio” to try it.",
   "page-home": "This is the first page. Say “take me to the studio” to design, or “show me the marketplace” to browse.",
   how: "Each outfit starts with a top and a mini or shorts. Sleeves zip on at the armhole, skirt panels zip onto the mini and trouser legs zip onto the shorts, so one set makes many garments. Tell me what to change, or say “dress me for a party” to see it happen.",
@@ -32,7 +32,7 @@ export const ANSWERS = {
   audience: "For anyone who wants a few pieces to do the work of a full wardrobe, and for people who sew. Sizes are UK 4 to 26 or made to measure, on a woman’s figure.",
   allowance: "Yes. Seam and hem allowances are drawn on the pattern: solid lines are stitching lines, dashed lines are cutting lines.",
   paper: "A4 or US Letter. Print at 100% (actual size) and check the 5 cm test square before you tape the pages together. The Print at home button is under Make this look on the Create page.",
-  sale: "There are no sales or discounts: the prices are demo ones, and no real payment is taken. For the lowest, ask for “the cheapest tops” or “sleeves under £12”.",
+  sale: "There are no sales or discounts: the prices are demo ones, and no real payment is taken. For the lowest, ask for “the cheapest tops” or “sleeves under £23”.",
   time: "I don’t have a sewing time, so I won’t guess: it depends on who sews and on the pieces. Each piece is small, and you can sew one at a time. Start with a test version in cheap cloth.",
   popular: "There are no sales figures or reviews here, because nothing is really sold. I can sort by style, occasion, garment, maker or price instead. Try “show me party tops” or “the cheapest skirts”.",
   fibre: "Every cloth is listed with its fibre. Wool crepe, oxblood crepe and silk crepe de chine come from animals. The cottons, velvet, denim, viscose, ponte jersey and nylon don’t. Cotton, wool and silk are natural fibres; nylon is synthetic, and ponte is viscose with nylon and elastane. No cloth is listed as organic: it is leftover stock from other makers.",
@@ -140,4 +140,4 @@ export const NOT_MADE = {
   other: `Sorry, that isn’t something this site offers. ${RANGE}`,
 };
 
-export const PRICES = `A pattern in the marketplace costs £${Math.min(...prices)} to £${Math.max(...prices)}, as a demo licence with no real payment. Cloth is extra: say “how much cloth do I need?” for the outfit on the figure.`;
+export const PRICES = `A pattern in the marketplace costs £${Math.min(...prices)} to £${Math.max(...prices)}, as a demo licence with no real payment. Made to order, with the cloth and the making, a top comes to about £150: say “how much is the whole outfit?” for the one on the figure.`;

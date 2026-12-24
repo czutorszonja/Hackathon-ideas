@@ -129,7 +129,7 @@ test('the 47 show the palette: lone tops Pearl (waistcoat Camel), lone lowers In
 test('the flat lay on How it works: the twelve basics at one scale, each with its name, faces and zip edge', () => {
   const flat = /<section class="how-pieces wrap" id="basics"[\s\S]*?<\/section>/.exec(HOW)[0];
   assert.match(flat, /<h2 id="pieces-flat-h">The basics<\/h2>/);
-  assert.match(HOME, /<a href="#basics">/, 'the home links to it');
+  assert.match(HTML, /<section class="mk-wall"[\s\S]*?<a href="#basics">Start with the basics /, 'the marketplace links to it');
   const items = [...flat.matchAll(/<li class="flat-piece" data-uid="([a-z-]+)"><img ([^>]*)><p class="flat-name">([^<]*)<\/p><p class="flat-meta">([^<]*)<\/p><p class="flat-zip">([^<]*)<\/p><\/li>/g)];
   assert.deepEqual(items.map((m) => m[1]), C.CAPSULE_PIECES.map((p) => p.uid), 'the twelve, in the piece table\'s order');
   const heights = new Set();
@@ -191,8 +191,7 @@ test('every still Home and How it works name exists, is listed with its real siz
 
 test('How it works: five frames with their zips in sight, the waist tab close-up with the lacing beside it', () => {
   const heads = (html, h) => [...html.matchAll(new RegExp(`<${h}(?: class="frame-h")?>(?:<span class="frame-n">(\\d)</span> )?([^<]+)</${h}><p>([^<]+)</p>`, 'g'))].map((m) => [m[1], m[2], m[3]]);
-  const strip = /<ol class="how-strip">[\s\S]*?<\/ol>/.exec(HOME)[0];
-  for (const [html, h] of [[HOW, 'h2'], [strip, 'h3']]) {
+  for (const [html, h] of [[HOW, 'h2']]) {
     const f = heads(html, h);
     assert.deepEqual(f.map((x) => x[1]), ['Zip on', 'Snap together', 'New shape', 'Turn it inside out', 'Grows with you']);
     assert.match(f[1][2], /dress/, 'a dress when the colours match');

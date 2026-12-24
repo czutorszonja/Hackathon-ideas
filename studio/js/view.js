@@ -2097,6 +2097,7 @@ export class PageView {
           el("span", { class: "big", text: `${x.metres.toFixed(1)} m` }))),
         el("p", { class: "fabric-total" }, el("b", { text: `${f.totalMetres.toFixed(1)} m in all` }), ` of ${widthsText(f.perFace, f.widthCm)} wide cloth${f.directional ? ", side 1 laid one way" : ""}.`),
         f.totalPriceGBP != null ? el("p", { class: "hint fabric-price", text: `About £${f.totalPriceGBP.toFixed(2)} at ${SITE.fabricShopName}'s prices${f.perFace.some((x) => x.onRequest) ? "; a colour marked on request is out of stock there, so ask first" : ""}.` }) : null,
+        f.madeToOrder ? el("p", { class: "fabric-made" }, el("b", { text: `Made to order: about £${f.madeToOrder.totalGBP}` }), ` with £${f.madeToOrder.patternsGBP} for the patterns and £${f.madeToOrder.makingGBP} for about ${f.madeToOrder.makingHours} hours of making. Demo prices; nothing is bought.`) : null,
       ];
     });
     // the totals are said once, in the fabric form's message, when the visitor changes the
