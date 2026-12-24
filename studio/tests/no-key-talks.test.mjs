@@ -4,6 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { NoKeyChat } from "./helpers/no-key-chat.mjs";
+import { scriptedStep } from "../fallback/script-model.mjs";
 
 const PLAIN = /^Crew top=wool-crepe\/pearl \+ Mini=wool-crepe\/ink$/; // the outfit the chat opened with
 const TALKS = {
@@ -239,6 +240,21 @@ const FROM_EMPTY = {
     ["a top >> make it blue >> no, the other blue", /^The level bodice is now in navy.*The other blues are/],
     ["I'm a size 22, big bust, what will flatter me?", /neck in a smooth cloth sits well on a full bust/],
   ],
+  "prices are plain, and add up": [
+    ["how much is the whole outfit", /^Nothing is on the figure yet.* A pattern in the marketplace costs £20 to £\d+.*about £\d+\./],
+    ["what does this outfit cost to make", /^Nothing is on the figure yet.* A pattern in the marketplace costs £20/],
+    ["how much cloth do I need", /^Nothing is on the figure yet.* a top takes [\d.]+ to [\d.]+ m/],
+    ["how do I get the pattern", /^Nothing is on the figure yet, so there is no pattern to print/],
+    ["what are your prices", /^A pattern in the marketplace costs £20/],
+    ["a dress for under £100", /^No dress here is under £100\. A dress is a top and a skirt that snap together, and the cheapest is the .+ with the .+: about £\d+ made for you/],
+    ["I have £100 for a dress", /^No dress here is within £100/],
+    ["a dress under £900", /^A dress here is a top and a skirt that snap together\. The cheapest pair comes to about £\d+ made for you\. The prices below are for one piece each/],
+    ["how long does it take to sew a top", /6 hours for a top/],
+    ["how much is the crew top", /^The crew top is the studio’s own\. The pattern costs £20 .* it comes to about £\d+: .*6 hours of making/],
+    ["how much is the waistcoat", /^The waistcoat is the studio’s own\. The pattern costs £20 /],
+    ["how much are the wide legs", /^The wide legs are the studio’s own\..* You also need the shorts, which they zip onto/],
+    ["try the noir square neck >> what does this outfit cost to make", /silk crepe de chine \(112 cm wide\)|, 112 cm wide/],
+  ],
 };
 
 for (const [name, talks] of Object.entries(FROM_EMPTY)) {
@@ -269,4 +285,20 @@ test("no key: the demo's steps say what happens, and each question to The Remnan
   for (const s of ["party outfit", "make the top emerald velvet", "make the sleeves champagne silk"]) await chat.say(s);
   const [many] = asked(await chat.say("does The Remnant Room have the cloth for this?"));
   for (const q of [stock, left, many]) assert.ok(q.length <= 140, `${q.length}: ${q}`);
+});
+
+test("no key: an agent's empty answer is never printed as its envelope", () => {
+  const tools = ["website_get_studio_state", "szugar_cutting_room", "http_localhost_8081_remnant_room", "render_cruse"].map((name) => ({ type: "function", function: { name } }));
+  const page = new NoKeyChat().page.getState();
+  for (const ask of ["how much is the whole outfit", "how do I get the pattern", "does The Remnant Room have this cloth?", "what are your opening hours"]) {
+    const messages = [{ role: "user", content: ask }];
+    let step;
+    for (let i = 0; i < 4 && !(step = scriptedStep({ messages, tools })).content; i++) {
+      const [c] = step.toolCalls;
+      const content = c.function.name === "website_get_studio_state" ? page : { cruse: 1, text: "", presentation: null, source: { agent: c.function.name } };
+      messages.push({ role: "assistant", content: "", tool_calls: [c] }, { role: "tool", tool_call_id: c.id, name: c.function.name, content: JSON.stringify(content) });
+    }
+    assert.match(step.content, /gave no answer/, ask);
+    assert.doesNotMatch(step.content, /[{}]|cruse/, ask);
+  }
 });

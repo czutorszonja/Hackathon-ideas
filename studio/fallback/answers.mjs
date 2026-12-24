@@ -1,6 +1,8 @@
 // What the no-key script says about the site. Plain facts that hold on the live page; nothing here
 // is made up per visitor. {name} parts are filled by script-model.mjs.
+import { METRES } from "../js/cloth-needs.js";
 import { pieces } from "../js/collective-data.js";
+import { HOURS } from "../js/prices.js";
 
 const makers = [...new Set(pieces.map((p) => p.maker))];
 const prices = pieces.map((p) => p.price);
@@ -37,7 +39,7 @@ export const ANSWERS = {
   realpattern: "It is a real sewing pattern: each piece is drawn to your measurements, with seam and cutting lines, and prints at full size. It has not been sewn and tested yet, so sew a test version in cheap cloth first.",
   paper: "A4 or US Letter. Print at 100% (actual size) and check the 5 cm test square before you tape the pages together. The Print at home button is under Make this look on the Create page.",
   sale: "There are no sales or discounts: the prices are demo ones, and no real payment is taken. For the lowest, ask for “the cheapest tops” or “sleeves under £23”.",
-  time: "I don’t have a sewing time, so I won’t guess: it depends on who sews and on the pieces. Each piece is small, and you can sew one at a time. Start with a test version in cheap cloth.",
+  time: `The demo prices count a maker’s time, both sides of the piece included: ${HOURS.bodice} hours for a top, ${HOURS.sleeve} for a pair of sleeves, ${HOURS["skirt-base"]} for a mini, ${HOURS["skirt-length"]} for a zip-on skirt panel, ${HOURS["shorts-base"]} for shorts and ${HOURS["trouser-leg"]} for a pair of zip-on legs. Your own sewing may take longer. Start with a test version in cheap cloth.`,
   popular: "There are no sales figures or reviews here, because nothing is really sold. I can sort by style, occasion, garment, maker or price instead. Try “show me party tops” or “the cheapest skirts”.",
   fibre: "Every cloth is listed with its fibre. Wool crepe, oxblood crepe and silk crepe de chine come from animals. The cottons, velvet, denim, viscose, ponte jersey and nylon don’t. Cotton, wool and silk are natural fibres; nylon is synthetic, and ponte is viscose with nylon and elastane. No cloth is listed as organic: it is leftover stock from other makers.",
   everyjoin: "Every piece is cut to one join interface: the same zip length for a size band and the same start at a seam, whoever made it, so sleeves zip onto any top with a sleeve zip, any skirt panel onto any mini, and any trouser legs onto any shorts. Each listing’s pattern is measured against it. Open a listing in the marketplace and its join line says what the pattern has earned: pattern measured when the join edge meets the standard within 0.5 cm, pattern drafted when it is drawn to the standard but does not measure that close, or 3D concept for a design shown joined on the stage only. None of that is a sewn and worn test: the maker’s toile does that.",
@@ -144,4 +146,19 @@ export const NOT_MADE = {
   other: `Sorry, that isn’t something this site offers. ${RANGE}`,
 };
 
-export const PRICES = `A pattern in the marketplace costs £${Math.min(...prices)} to £${Math.max(...prices)}, as a demo licence with no real payment. Made to order, with the cloth and the making, a top comes to about £150: say “how much is the whole outfit?” for the one on the figure.`;
+/** The prices with nothing chosen yet. */
+export const PRICES_ALL = `A pattern in the marketplace costs £${Math.min(...prices)} to £${Math.max(...prices)}, as a demo licence with no real payment. Made to order, with the cloth and the making, a top comes to about £150.`;
+export const PRICES = `${PRICES_ALL} Say “how much is the whole outfit?” for the one on the figure.`;
+
+const span = (kind) => {
+  const all = pieces.filter((p) => p.parts[0].kind === kind && METRES[p.id]).map((p) => METRES[p.id] * 2);
+  return `${Math.round(Math.min(...all) * 10) / 10} to ${Math.round(Math.max(...all) * 10) / 10} m`;
+};
+/** The cloth with nothing chosen yet: what the marketplace's designs take, both sides. */
+export const NEEDS = `With both sides counted, a top takes ${span("bodice")}, a pair of sleeves ${span("sleeve")}, a skirt ${span("skirt-base")} and shorts or trousers ${span("shorts-base")}.`;
+
+/** The cloth in each of the studio's own pieces, in pounds: both sides, at the sample size (tests/prices.test.mjs measures it on the page). */
+export const OWN_CLOTH = {
+  "n-tee": 39.2, "n-waistcoat": 28, "n-mini": 33.6, "n-shorts": 50.4, "n-knee": 16.8, "n-midi": 28, "n-bermuda": 11.2, "n-trouser": 33.6, "n-wide": 44.8,
+  "n-sleeves": 28, "n-elbow": 16.8, "n-bell": 16.8, "fit-mini-sleeves": 5.6,
+};

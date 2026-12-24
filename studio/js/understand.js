@@ -331,7 +331,7 @@ export function capsulePiece(t) {
   if (/\bpencil\b|\bknee[- ]?(length)?\b/.test(t) && !/\bknee (pads?|high)\b/.test(t)) return "n-knee";
   if (/\bmini\b|\bshort skirt\b/.test(t)) return "n-mini";
   if (/\bwaistcoat\b/.test(t)) return "n-waistcoat";
-  if (/\b(crew|plain|basic|original|tilt)\b.*\b(top|bodice)\b/.test(t)) return "n-tee";
+  if (/\b(crew|plain|basic|original|tilt|level)\b.*\b(top|bodice)\b/.test(t)) return "n-tee";
   return null;
 }
 
@@ -513,7 +513,9 @@ function clause(t, talk, before) {
     if (talk.list && talk.browse && !/\b(cloth|fabric|metres?|meters?|yards?|all|altogether|total|whole|outfit)\b/.test(t)) { const n = /\b(first|second|third|last|1st|2nd|3rd)\b/.exec(t); return { do: "listed", ref: n ? ORDINAL[n[1]] : null }; }
     if (/\b(marketplace|collective|designs?|patterns?)\b/.test(t)) return { do: "price" };
     // "how much is the skirt?" is its pattern; "how much cloth for the skirt" is not
-    if (kinds.some((k) => k !== "all") && !/\b(?:cloth|fabric|materials?|metres?|meters?|yards?|need|to (?:make|sew))\b/.test(t)) return { do: "price", kind: kinds.find((k) => k !== "all") };
+    if (kinds.some((k) => k !== "all") && !/\b(?:cloth|fabric|materials?|metres?|meters?|yards?|need|to (?:make|sew))\b/.test(t)) return { do: "price", kind: kinds.find((k) => k !== "all"), piece: capsulePiece(t) };
+    // "what are your prices": the general ones
+    if (/\byour prices?\b/.test(t)) return { do: "price" };
     return { do: "cloth" };
   }
 
@@ -621,6 +623,9 @@ function clause(t, talk, before) {
   const cheap = cap || /\b(cheap(?:er|est)?|budget|affordable|less expensive|lower price|under £? ?\d+|less than £? ?\d+|(?:over|above|more than|at least) £ ?\d+)\b/.exec(t);
   // "I don't want to spend more than £20 on a skirt": a skirt under £20
   const plain = cap && /^\S+(?: (?:not|want|wish|like|to|spend|spending|pay|paying|go|going|be|cost|costing))* (?:over|above|more than) /.test(cap[0]) ? t.replace(cap[0], `under £${cap[1]}`) : t;
+  // "a dress for under £100": a dress is a top and a skirt, so the limit is on the two together
+  const purse = /\b(under|below|less than|up to|max(?:imum)?|within) £ ?(\d{2,4})\b/.exec(plain);
+  if (purse && !designIn(t) && /\b(?:dress(?:es)?|gowns?|outfits?|(?:whole|full|entire) looks?)\b/.test(t) && !/\b(?:tops?|skirts?|trousers|shorts|sleeves?|panels?)\b/.test(t)) return { do: "purse", max: +purse[2], strict: /under|below|less/.test(purse[1]), as: /\b(?:dress(?!ed| me)(?:es)?|gowns?)\b/.test(t) ? "dress" : "outfit", query: plain };
   if (cheap) return { do: "browse", query: kinds.length || themes.length || !talk.browse ? plain : /\d/.test(cheap[0]) ? `${talk.browse.replace(/\b(?:under|less than|below|over|above|more than|at least) £? ?\d+/g, "").trim()} ${cap ? `under £${cap[1]}` : cheap[0]}` : `${talk.browse} cheaper`, page: 1, price: true };
   // "style me in peach, light pink and light blue", "make it cream, caramel and chocolate": a curated
   // palette, or the colours by role. "I want it in …" is the figure, not a search.
@@ -937,7 +942,7 @@ export function talkSoFar(messages = []) {
       if (end.do === "longer" && talk.list && /Midi is the longest/.test(m.text)) { talk.browse = "maxi skirt panels"; talk.page = 1; }
       if (end.do === "outfit") talk.theme = end.theme || null;
       const less = end.do === "cheaper" && /(tops|sleeves|skirts|trousers) (in the same style )?costs? less than .+? \(£(\d+)\)/i.exec(m.text);
-      if (less) { talk.browse = `${less[2] ? `${themeWords(talk.browse || "").join(" ")} ` : ""}${less[1].toLowerCase()} under £${less[3] - 1} cheapest`; talk.page = 1; talk.last = "browse"; }
+      if (less) { talk.browse = `${less[2] ? `${themeWords(talk.browse || "").join(" ")} ` : ""}${less[1].toLowerCase()} under £${less[3]} cheapest`; talk.page = 1; talk.last = "browse"; }
       // after a whole look, "in lilac" is said of all of it
       talk.dye = end.was ? end : ["cloth", "price", "pattern", "care", "feel", "wearing"].includes(end.do) ? talk.dye : null;
       if (["outfit", "dress", "match", "palette", "mood"].includes(end.do)) talk.whole = true;
@@ -1348,6 +1353,7 @@ function understood(text, talk = talkSoFar(), again = false) {
   // "I only have £100 for the whole thing made": the cheapest whole outfit, sewn for them or by them
   const purse = /\b(?:have|got|spend|budget|afford|pay)\b[^£\d]{0,30}£ ?(\d{2,4})\b/.exec(t);
   if (purse && /\b(?:made|whole|everything|altogether|all of it|in total|total)\b/.test(t) && !themeWords(t).length && !kindsIn(t).some((k) => k !== "all")) return [{ do: "purse", max: Number(purse[1]) }];
+  if (purse && /\bfor (?:an?|one|the|my) (?:new )?(?:dress|gown)\b/.test(t)) return [{ do: "purse", max: Number(purse[1]), as: "dress", query: `a dress up to £${purse[1]}` }];
   // "can I buy a red skirt": nothing is sold ready made; put it on the figure all the same
   if (/\b(?:buy|order|purchase)\b/.test(t) && !fabricIn(t) && !themeWords(t).length && !designIn(t) && (/\b(?:it|this|that|them|these|clothes|dress|outfit|look)\b/.test(t) || kindsIn(t).length) && !/\b(?:cloths?|fabrics?|materials?|metres?|patterns?|remnant|dead ?stock|bag|basket)\b/.test(t)) {
     const wish = kindsIn(t).length && (coloursIn(t).length || themeWords(t).length || /\b(?:an?|some)\b/.test(t)) && !/\b(?:this|that|the|these|it)\b/.test(t) ? understood(`i want ${t.replace(/^.*?\b(?:buy|order|purchase)\b/, "").trim()}`, talk, "rest").filter((s) => !["unknown", "lost"].includes(s.do)) : [];

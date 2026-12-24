@@ -251,7 +251,7 @@ export function fabricWhy(item, key) {
   const fit = suitability(f, part), ownFit = suitability(cloth(item.fabric), part); // measured against the maker's choice
   const hand = character(key);
   const own = key === item.fabric;
-  const suits = own ? "the maker’s own choice for this cut" : fit >= ownFit ? "made for this cut" : fit >= ownFit - 1 ? "suits this cut" : "a different hang from the maker’s cloth";
+  const suits = own ? "the maker’s own choice for this cut" : fit >= ownFit - 1 ? "suits this cut" : "a different hang from the maker’s cloth";
   const change = own ? "" : hangNote(item.fabric, key, part.drape || null);
   return [hand ? `${hand[0].toUpperCase()}${hand.slice(1)}, ${suits}.` : "", change].filter(Boolean).join(" ");
 }

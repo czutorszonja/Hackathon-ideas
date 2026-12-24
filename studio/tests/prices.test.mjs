@@ -5,11 +5,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { StudioPage } from "../js/app.js";
+import { SiteActions } from "../site-actions.js";
 import { METRES } from "../js/cloth-needs.js";
 import { catalogue, matchBrief, browse } from "../js/collective.js";
 import { pieces } from "../js/collective-data.js";
 import { HOURLY, HOURS, HOUSE_LICENCE, madeToOrder, outfitMade } from "../js/prices.js";
 import { cloth } from "../js/swatches.js";
+import { OWN_CLOTH } from "../fallback/answers.mjs";
 
 const by = (id) => pieces.find((p) => p.id === id);
 const total = (p) => madeToOrder(p, cloth(p.fabric)).total;
@@ -62,4 +64,24 @@ test("the assistant's search gives both prices, and a limit is on the one it can
   assert.ok(under("skirts under £25").length && under("skirts under £25").every((p) => p.price <= 25));
   assert.ok(under("tops under £140").length && under("tops under £140").every((p) => total(p) <= 140), "no licence is near £140, so it is the garment made");
   assert.ok(under("tops under £140").length < under("tops").length);
+});
+
+test("\"under £30\" leaves out what costs exactly £30; \"up to £30\" keeps it", () => {
+  const found = (q) => matchBrief(q, catalogue()).ranked.map((r) => r.item);
+  const cost = found("tops").map((p) => p.price).sort((a, b) => a - b).find((n, i, all) => n > all[0]);
+  assert.ok(found(`tops under £${cost}`).length && found(`tops under £${cost}`).every((p) => p.price < cost));
+  assert.ok(found(`tops up to £${cost}`).some((p) => p.price === cost));
+});
+
+test("the chat's prices for the studio's own pieces use the cloth the page lays out for them", () => {
+  const clothOf = (...uids) => {
+    const page = new StudioPage({ savedStores: [] });
+    page.startBare();
+    const api = SiteActions.tools(page);
+    for (const piece of uids) assert.ok(api.change_outfit.execute({ do: "attach", piece }).ok, piece);
+    return page.getState().fabric.totalPriceGBP;
+  };
+  const base = { "n-knee": "n-mini", "n-midi": "n-mini", "n-bermuda": "n-shorts", "n-trouser": "n-shorts", "n-wide": "n-shorts", "n-sleeves": "n-tee", "n-elbow": "n-tee", "n-bell": "n-tee", "fit-mini-sleeves": "n-tee" };
+  const now = Object.fromEntries(Object.keys(OWN_CLOTH).map((uid) => [uid, Math.round((base[uid] ? clothOf(base[uid], uid) - clothOf(base[uid]) : clothOf(uid)) * 100) / 100]));
+  assert.deepEqual(OWN_CLOTH, now);
 });
