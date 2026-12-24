@@ -76,6 +76,8 @@ test("stage A-pose (30 degrees): the fairing is gated off (the side line is as i
   const { prof, part } = bodice([w("n-tee"), w("n-mini")], 30);
   const st = sideSteps(part, prof, [130, 145, 215, 230]);
   // 763370b at 30 degrees: 0.095 / 0.091 / 0.091 / 0.097 cm; the steps were the back's own swell at the
-  // bust, so on the body without it (body-back.test.mjs) they are smaller: 0.049 / 0.071 / 0.071 / 0.048
-  for (const [i, want] of [0.049, 0.071, 0.071, 0.048].entries()) assert.ok(Math.abs(st[i] - want) < 0.005, `30 degrees: ${st[i].toFixed(3)} cm (expected ${want})`);
+  // bust, so on the body without it (body-back.test.mjs) they are smaller: 0.049 / 0.071 / 0.071 / 0.048;
+  // on the natural figure (two rounded forms in front, a straight rib cage) smaller again:
+  // 0.040 / 0.049 / 0.046 / 0.040
+  for (const [i, want] of [0.040, 0.049, 0.046, 0.040].entries()) assert.ok(Math.abs(st[i] - want) < 0.005, `30 degrees: ${st[i].toFixed(3)} cm (expected ${want})`);
 });

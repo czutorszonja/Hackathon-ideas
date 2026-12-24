@@ -744,7 +744,7 @@ function changedParams(base, delta) {
   const prof = mannequinProfile(base); // fills the defaults (incl. upperArm, thigh)
   const p = prof.params;
   const g = changedGirths(p, delta);
-  return { ...base, bust: g.bust, waist: g.waist, hip: g.hip, upperArm: g.upperArm, thigh: g.thigh };
+  return { ...base, ...(base.underbust ? { underbust: base.underbust * (g.bust / p.bust) } : {}), bust: g.bust, waist: g.waist, hip: g.hip, upperArm: g.upperArm, thigh: g.thigh };
 }
 
 /** Controller without WebGL: no picture, but outfits and body changes still get plain-English fit reports. */

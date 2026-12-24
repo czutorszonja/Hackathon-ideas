@@ -131,7 +131,7 @@ function cutLoops(part) {
  * height and the radius minus a least-squares quadratic through the points within W cm of arc
  * either side (the edge's own curve, a sweetheart peak or a dip, is not a wave). Max over points.
  */
-function edgeWave(pts, yMin, W = 0.8) {
+function edgeWave(pts, yMin, W = 1.0) { // (a wider window than the 0.8 before the natural bust: it sees longer waves, and always holds 6 points)
   const s = [0];
   for (let i = 1; i < pts.length; i++) s.push(s[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1], pts[i][2] - pts[i - 1][2]));
   const det3 = (m) => m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1]) - m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0]) + m[0][2] * (m[1][0] * m[2][1] - m[1][1] * m[2][0]);

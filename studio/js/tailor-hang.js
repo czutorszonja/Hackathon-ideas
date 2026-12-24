@@ -290,20 +290,20 @@ function monotone1(xs, ys) {
 // (C2A) the capsule's A-line skirts (BUILD-CAPSULE §4 C2A 1-2)
 // the mini alone hangs at the girth it is cut to (its drafted hem, the 104 cm join in band A). It was drawn 10 cm wider
 // than its own pattern (1.17 x the hip), so the same mini changed shape when a length was zipped on.
-const MINI_DEPTH_CM = -0.4;  // front to back its hem against the hip's depth, either side (a little nearer: it hangs from the seat)
+const MINI_DEPTH_CM = -0.6;  // front to back its hem against the hip's depth, either side (a little nearer: it hangs from the seat)
 // (MI2) the mini alone hangs soft, like the midi (it read as a crisp trapezoid with square hem corners):
 // (MP) the side line from the hip to the hem: its spread rate (girth per cm) runs as t^MINI_RISE (1 - t)^MINI_EASE
 // + MINI_SLOPE_HEM (t = 0 at the fullest hip, 1 at the hem): it leaves the hip tangent (no knot to shade as
 // a band there), flares soonest about a third of the way down and eases into the hem, one convex curve
 // over most of its length (MI2's cubic spread almost evenly and read as a straight-sided trapezoid)
-const MINI_RISE = 0.7;
-const MINI_EASE = 3.2;
+const MINI_RISE = 0.4;
+const MINI_EASE = 4.2;
 const MINI_SIG_CM = 2.5;    // (MP) the mini's table smoothed this much along the height (1.5 left a soft knot at the hip) ...
 const MINI_SLOPE_HEM = 0.06; // ... its rate at the hem, as a share of the mean (the hem never a cylinder)
 const MINI_FLUTES = 6;       // very soft shallow flutes at the hem, crests at the side seams and either side of the centre
                              // front (a trough at the side, as the midi's, pulled the short hem in: it read as a column)
 const MINI_FLUTE_CM = 0.6;   // ... this deep at the hem, growing from the hip (the midi: FLUTE_CM)
-const MINI_TURN_CM = 0.7;    // the hem turns under at the sides over its last MINI_TURN_H cm: a rounded corner from the front
+const MINI_TURN_CM = 0.62;   // the hem turns under at the sides over its last MINI_TURN_H cm: a rounded corner from the front
 const MINI_TURN_H = 2.8;
 const MINI_SIDE_LIFT_CM = 0.7; // the hem rises this much at the side seams (an elliptical hem, no square corner) ...
 const MINI_HEM_WAVE_CM = 0.22; // ... and rises and falls +-this with the flutes (the outward folds a little lower)

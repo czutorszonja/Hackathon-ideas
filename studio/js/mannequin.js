@@ -333,6 +333,9 @@ function normalizeParams(p = {}) {
   const hip = clamp(Number(p.hip) || 96, 65, 180);
   const hipDepth = clamp(Number(p.hipDepth) || 20, 12, heightCm * 0.17);
   // limb girths: measured when given, else the Fit Standard's typical proportions
+  // the rib cage under the bust: measured when given, else a typical proportion of the bust. The bust is
+  // two forms on it, as big as the difference between the two tapes (bustForms)
+  const underbust = clamp(Number(p.underbust) || Math.max(UNDERBUST_OF_BUST * bust, Math.min(0.93 * waist, 0.93 * bust)), 0.7 * bust, bust);
   const upperArm = clamp(Number(p.upperArm) || 0.31 * bust + 1, 18, 60);
   const thigh = clamp(Number(p.thigh) || 0.6 * hip + 0.5, 34, 100);
   // the arm as the sleeves are drafted on it: arm length (shoulder point to wrist), elbow and
@@ -356,8 +359,15 @@ function normalizeParams(p = {}) {
   // display shoes (cm): the feet stand in a pointed pump on a slim heel this high, and the whole
   // figure is lifted by it (geometry.userData.liftCm); 0 (the default) is a flat foot on the floor
   const heelCm = fin(p.heelCm) != null ? clamp(fin(p.heelCm), 0, 10) : 0;
-  return { heightCm, bust, waist, hip, hipDepth, upperArm, thigh, armLength, elbow, wrist, armAngleDeg, shoulderX, shoulderZ, forearmFwdDeg, armFwdDeg, figure, heelCm };
+  // the shape of the figure beside its girths, as a visitor describes it (body-types.js): 0 is the display
+  // figure; seat fuller (+) or flatter (-), tummy rounder or flatter, shoulders broader or narrower
+  const shape = (v) => clamp(Number(v) || 0, -1.5, 1.5);
+  const seat = shape(p.seat); const tummy = shape(p.tummy); const shoulders = shape(p.shoulders);
+  return { seat, tummy, shoulders, heightCm, bust, underbust, waist, hip, hipDepth, upperArm, thigh, armLength, elbow, wrist, armAngleDeg, shoulderX, shoulderZ, forearmFwdDeg, armFwdDeg, figure, heelCm };
 }
+
+/** The rib cage under the bust as a part of the bust, when it is not measured (UK 10: 75 for 87). */
+export const UNDERBUST_OF_BUST = 0.86;
 
 /** Default arm abduction (A-pose): wide enough for sleeves to clear a bodice. */
 export const ARM_ANGLE_DEG = 30;
@@ -366,7 +376,7 @@ const BODY_ASPECT = 0.72; // nominal depth / width at waist and hip (garment fal
 const WAIST_ASPECT = 0.8; // (round 3: a rounder, narrower-fronted waist, so the waist reads from the front) // a real waist is rounder than the hip ...
 const BLADE_OUT = 1.08;    // the shoulder blades: this much further back than the ribs at the armpit are deep
 const BLADE_FADE = 0.07;   // ... easing out into the shoulders over this much of the height
-const HIP_ASPECT = 0.71;   // ... and the hip wider and flatter, the seat at the back
+const HIP_ASPECT = 0.672;   // ... and the hip wider and flatter, the seat at the back
 const THIGH_GAP_HALF = 0.8; // cm from the centre line to each inner thigh, below the crotch
 
 /** Semi-axes {a, b} for a section with given girth, aspect, exponent, bias. */
@@ -377,10 +387,11 @@ function axesForGirth(girth, aspect, n = 2, f = 0, g = 0, L = 0) {
 
 function buildStations(params) {
   const np = normalizeParams(params);
-  const { heightCm: H, bust, waist, hip, hipDepth, upperArm, thigh, armLength, elbow: elbowG, wrist: wristG } = np;
+  const { heightCm: H, bust, underbust, waist, hip, hipDepth, upperArm, thigh, armLength, elbow: elbowG, wrist: wristG } = np;
   const s = H / 165;
   const bf = Math.sqrt(bust / 90); // breadth factor for shoulders / arms
   const hf = Math.sqrt(hip / 96);  // breadth factor for legs
+  const hl = hip > 96 ? Math.pow(hip / 96, 0.85) : hf; // knees and calves fill out with fuller hips
 
   const waistY = 0.63 * H;
   const hipY = waistY - hipDepth;
@@ -407,51 +418,78 @@ function buildStations(params) {
   };
   const D = (t, a, b, n = 2.2, cz = 0) => ({ t, cx: 0, cy: t, cz, a: a * s * bf, b: b * s * bf, n, f: 0, g: 0, L: 0 });
 
-  const hipAxes = axesForGirth(hip, HIP_ASPECT, 2.1, -0.14, 0.16);
+  // a fuller seat is deeper, and all of it behind: the girth stays the tape's
+  const hipAspect = HIP_ASPECT * (1 + 0.035 * np.seat); const seatG = 0.16 + 0.075 * np.seat;
+  const hipAxes = axesForGirth(hip, hipAspect, 2.1, -0.14, seatG);
+  // broader or narrower shoulders: the shoulder line and the arms' joints with it
+  const sw = 1 + 0.045 * np.shoulders;
+  const Dw = (t, a, ...r) => D(t, a * sw, ...r);
   // the hip section's half width and half depth: the thigh tops are placed against them
   // (the hip key's front is at 0.88 HB, its back at -1.14 HB)
   const HA = hipAxes.a; const HB = hipAxes.b;
 
   const dHW = hip - waist;
+  // a fuller waist is carried in front (0: a waist well in from the hips, 1: as full as the hips), so the
+  // back stays one line and the stomach rounds out below the waist
+  const belly = clamp(smooth01((waist / hip - 0.76) / 0.24) + 0.5 * np.tummy, 0, 1.4);
+  // the rib cage's girth above the underbust: u = 1 at the bust line
+  const ribGrow = Math.min(RIB_GROW_CM * s, 0.55 * (bust - underbust));
+  const rib = (u) => underbust + ribGrow * u;
   const torso = [
     // Between the hip line and the crotch the trunk's rings morph into the two thigh tops (see
     // torsoRingXZ), so trunk and legs are ONE surface: no band across the hips, no ledge where
     // the seat ends, and the groin reads as a soft V. These two keys only shape the blend.
-    G(crotchY, hip * 0.9, 0.7, 2.15, -0.24, -0.16, 0.3),
-    G((hipY + crotchY) / 2, hip * 0.97, 0.7, 2.15, -0.18, -0.15, 0.22),
-    G(hipY, hip, HIP_ASPECT, 2.1, -0.14, -0.13, 0.16),
-    G(waistY - hipDepth * 0.5, waist + 0.6 * dHW, 0.73, 2.05, -0.1, -0.08, 0.08),
-    G(waistY - hipDepth * 0.25, waist + 0.2 * dHW, 0.74, 2.0, -0.06, -0.04, 0.0),
-    G(waistY, waist, WAIST_ASPECT, 2.0, -0.02, 0, -0.02),
-    G((waistY + underbustY) / 2, waist + 0.16 * (bust - waist), 0.74, 2.0, 0.0, 0, -0.02, 0.015),
-    // the bust as two rounded forms, not a band: the lobes (L) peak at the bust line and fade
-    // above and below it, while the section under them (the rib cage, the upper chest) narrows
-    // (round 3: the lobes rise gradually from the rib cage and fall away softly above: rounded
-    // volumes, no shelf under them and no point at the bust line)
-    G(underbustY, waist + 0.4 * (bust - waist), 0.72, 2.05, 0.03, 0.02, 0.0, 0.05),
-    G(underbustY + 0.45 * (bustY - underbustY), waist + 0.73 * (bust - waist), 0.7, 2.14, 0.08, 0.04, 0.0, 0.08),
-    G(underbustY + 0.78 * (bustY - underbustY), waist + 0.93 * (bust - waist), 0.68, 2.22, 0.11, 0.05, 0.0, 0.095),
-    G(bustY, bust, 0.66, 2.26, 0.12, 0.05, 0.0, 0.1),
-    G((bustY + armpitY) / 2, bust * 0.985, 0.63, 2.26, 0.08, 0.04, 0.0, 0.07),
-    G(armpitY, bust * 0.957, 0.61, 2.22, 0.03, 0.015, 0.0, 0.03),
+    G(crotchY, hip * 0.945, 0.7, 2.12, -0.16, -0.1, 0.18),
+    G((hipY + crotchY) / 2, hip * 0.985, 0.7, 2.12, -0.17, -0.14, 0.2),
+    G(hipY, hip, hipAspect, 2.1, -0.14, -0.13 - 0.02 * np.seat, seatG),
+    G(waistY - hipDepth * 0.72, waist + 0.84 * dHW, 0.7, 2.08, 0, 0, 0),
+    G(waistY - hipDepth * 0.45, waist + 0.5 * dHW, 0.73, 2.06, 0, 0, 0),
+    G(waistY - hipDepth * 0.2, waist + 0.15 * dHW, 0.76, 2.03, 0, 0, 0),
+    G(waistY, waist, WAIST_ASPECT, 2.0, -0.02, 0.15 * belly, -0.02),
+    G((waistY + underbustY) / 2, waist + 0.4 * (underbust - waist), 0.74, 2.16, 0.0, 0, -0.02),
+    // the rib cage, without the bust: the bust is two forms laid on it (bustForms). Its girth grows from
+    // the underbust tape up to the armpits by the back and the sides, less than the bust tape does
+    G(underbustY, underbust, 0.72, 2.3, 0, 0.02, 0.0),
+    G(underbustY + 0.5 * (bustY - underbustY), rib(0.6), 0.7, 2.34, 0, 0.02, 0.0),
+    G(bustY, rib(1), 0.66, 2.36, 0, 0.02, 0.0),
+    G((bustY + armpitY) / 2, rib(1.12), 0.63, 2.29, 0, 0.02, 0.0),
+    G(armpitY, rib(1.25), 0.61, 2.2, 0.0, 0.01, 0.0),
     // (the armless gallery form: the shoulder line rounds over into the arm's socket, no walls)
     ...(np.figure === 'gallery' ? [
-      D(0.785 * H, 16.2, 9.2, 2.15, -0.3),
-      D(0.803 * H, 16.6, 8.2, 2.1, -0.5),
-      D(0.814 * H, 15.4, 7.2, 2.05, -0.7),
+      Dw(0.785 * H, 16.2, 9.2, 2.15, -0.3),
+      Dw(0.803 * H, 16.6, 8.2, 2.1, -0.5),
+      Dw(0.814 * H, 15.4, 7.2, 2.05, -0.7),
       D(0.823 * H, 13.2, 6.4, 2.05, -0.9),
     ] : [
       // (round 3) a sloped, rounded shoulder line from the neck down to the arm (no square
       // block), with a faint collarbone ridge on the front of the slope
-      D(0.785 * H, 16.9, 9.2, 2.2, -0.3),
-      D(0.801 * H, 17.7, 8.3, 2.3, -0.5),
-      D(0.811 * H, 16.5, 7.5, 2.25, -0.7),
+      Dw(0.785 * H, 16.9, 9.2, 2.2, -0.3),
+      Dw(0.801 * H, 17.7, 8.3, 2.3, -0.5),
+      Dw(0.811 * H, 16.5, 7.5, 2.25, -0.7),
       { ...D(0.82 * H, 13.4, 6.7, 2.15, -0.85), L: 0.06 },
       { ...D(0.828 * H, 10.0, 5.9, 2.08, -0.85), L: 0.03 },
     ]),
     D(0.834 * H, 7.3, 5.2, 2.0, -0.7),
     D(0.84 * H, 5.6, 4.6, 2.0, -0.55),
   ];
+  // Waist to hip: one line in front and one behind, the back running out slowly into the seat; the half
+  // width is what is left of each key's girth.
+  {
+    const kW = torso.find((k) => k.t === waistY); const kH = torso.find((k) => k.t === hipY);
+    const back = (k) => k.cz - k.b * (1 + k.g); const front = (k) => k.cz + k.b * (1 + k.f);
+    for (const k of torso) {
+      if (!(k.t > hipY && k.t < waistY)) continue;
+      const u = (waistY - k.t) / (waistY - hipY);
+      // (fullest a little above the hip tape and level from there, so the seat is round, not a point)
+      const zb = back(kW) + (back(kH) - back(kW)) * (0.9 * smooth01(u * 1.12) + 0.1 * u);
+      const zf = front(kW) + (front(kH) - front(kW)) * smooth01(u) + 1.1 * s * belly * Math.sin(Math.PI * Math.min(1, u * 1.15)) ** 2;
+      const girth = k.a * unitPerimeter(k.b / k.a, k.n, k.f, TORSO_SEGMENTS, k.g);
+      k.b = (zf - zb) / 2; k.cz = (zf + zb) / 2; k.f = 0; k.g = 0;
+      let lo = 0.6 * k.b; let hi = 3 * k.b;
+      for (let it = 0; it < 40; it++) { const mid = (lo + hi) / 2; if (mid * unitPerimeter(k.b / mid, k.n, 0, TORSO_SEGMENTS) < girth) lo = mid; else hi = mid; }
+      k.a = (lo + hi) / 2;
+    }
+  }
   // (looks round 2) Front view: the half width runs as ONE smooth V from the waist up to the
   // armpit (rib cage, not a band at the bust line). Each key between them keeps its girth; only
   // its aspect is re-solved so its half width lands on the taper (more depth = more bust).
@@ -484,20 +522,22 @@ function buildStations(params) {
   {
     const kW = torso.find((k) => k.t === waistY); const kA = torso.find((k) => k.t === armpitY);
     const backOf = (k) => k.cz - k.b * (1 + k.g);
+    const frontOf = (k) => k.cz + k.b * (1 + k.f);
     if (kW && kA) {
-      const zW = backOf(kW); const zB = backOf(kA) * BLADE_OUT;
+      const zW = backOf(kW); const zB = Math.min(backOf(kA) * BLADE_OUT, zW - 1.05 * s); // (z runs back as it falls)
+      const fW = frontOf(kW); const fA = frontOf(kA) - 0.45 * (backOf(kA) - zB);
       for (const k of torso) {
         if (!(k.t > waistY && k.t <= armpitY)) continue;
-        const girth = k.a * unitPerimeter(k.b / k.a, k.n, k.f, TORSO_SEGMENTS, k.g, k.L);
+        const girth = k.a * unitPerimeter(k.b / k.a, k.n, k.f, TORSO_SEGMENTS, k.g);
         const u = (k.t - waistY) / (armpitY - waistY);
-        const b = (k.cz - (zW + (zB - zW) * smooth01(Math.pow(u, 0.9)))) / (1 + k.g);
-        const L = (k.L * k.b) / b;
-        let lo = -0.45; let hi = 0.9;
-        for (let it = 0; it < 40; it++) {
-          const mid = (lo + hi) / 2;
-          if (k.a * unitPerimeter(b / k.a, k.n, mid, TORSO_SEGMENTS, k.g, L) < girth) lo = mid; else hi = mid;
-        }
-        k.b = b; k.L = L; k.f = (lo + hi) / 2;
+        // the front of the rib cage is a calm line as well (the bust is laid on it): each key's depth is
+        // set by the two lines and its width solved for its girth
+        const zb = zW + (zB - zW) * smooth01(Math.pow(u, 0.9));
+        const zf = fW + (fA - fW) * smooth01(u);
+        k.b = (zf - zb) / 2; k.f = 0; k.g = 0; k.cz = (zf + zb) / 2;
+        let lo = 0.5 * k.b; let hi = 3 * k.b;
+        for (let it = 0; it < 40; it++) { const mid = (lo + hi) / 2; if (mid * unitPerimeter(k.b / mid, k.n, 0, TORSO_SEGMENTS) < girth) lo = mid; else hi = mid; }
+        k.a = (lo + hi) / 2;
       }
       // ... and over the blades it rounds in to the shoulders: the keys above keep their depth, moved
       // back at the blades and less so towards the neck
@@ -511,6 +551,9 @@ function buildStations(params) {
     }
   }
 
+  const blend = { y0: crotchY, y1: hipY, leg: null, bust: null };
+  blend.bust = bustForms(torso, { bust, underbust, bustY, underbustY, s });
+
   // Legs (right leg, x > 0; the left one is mirrored). Upper-leg girths come
   // from the thigh girth (Fit Standard: measured 5 cm below the crotch).
   const L = (t, cx, girth, aspect = 0.92, cz = 0) => {
@@ -518,29 +561,39 @@ function buildStations(params) {
     return { t, cx, cy: t, cz, a, b, n: 2, f: 0 };
   };
   const thighCx = Math.max(hipAxes.a - ((0.575 * hip) / TAU) * 1.08, 5);
-  // a thigh-top key: half width aw x HA, outer edge at ox x HA, front / back at fz / bz x HB
-  const legTop = (t, aw, ox, fz, bz) => {
-    const a = aw * HA; const b = ((fz - bz) / 2) * HB;
-    return { t, cx: ox * HA - a, cy: t, cz: ((fz + bz) / 2) * HB, a, b, n: 2, f: 0 };
+  // a thigh-top key: half width aw x HA, outer edge at ox x HA, front at fz x HB; its depth is what is left
+  // of the girth round both thighs (the hip is the fullest line of the body: the tape never reads more below it)
+  const legTop = (t, aw, ox, fz, round) => {
+    const a = aw * HA; const cx = ox * HA - a; let lo = 0.6 * a; let hi = 2.2 * a;
+    for (let it = 0; it < 40; it++) { const m = (lo + hi) / 2; if (ellPerim(a, m) + 4 * cx < round) lo = m; else hi = m; }
+    return { t, cx, cy: t, cz: fz * HB - lo, a, b: lo, n: 2, f: 0 };
   };
   // calf, knee and ankle girths follow the hip far more than the height: a tall body with
   // the same hip has slimmer legs, not fuller ones (only the bones grow a little)
   const sg = Math.pow(s, 0.35);
+  const st = s * Math.pow(Math.max(hf, 0.9), 0.55); // (wider hips stand with the feet a little further apart)
+  // the thigh tops at the crotch: the two touching ellipses the trunk morphs into. Outer edge just inside
+  // the hip line, front in line with the thigh below it, the back what is left of the girth: under the seat.
+  const thighTop = legTop(crotchY, 0.47, 0.965, 0.8, 0.982 * hip);
+  // the thigh 5 cm down stays within that depth, so the seat runs into the leg in one line (standing
+  // out behind it, the leg cut a notch across the back, like the edge of a pair of shorts)
+  const thighKey = (() => {
+    const k = L(crotchY - 5, thighCx, thigh, 1.27, 0);
+    k.b = Math.min(k.b, thighTop.b + 0.15 * s); let lo = 0.5 * k.b; let hi = 2 * k.b;
+    for (let it = 0; it < 40; it++) { const m = (lo + hi) / 2; if (ellPerim(m, k.b) < thigh) lo = m; else hi = m; }
+    k.a = (lo + hi) / 2; k.cz = thighTop.cz + 0.15 * s;
+    return k;
+  })();
   const leg = [
-    L(0.032 * H, 7.6 * s, 23 * sg * Math.pow(hf, 0.4), 0.85, -0.6 * s),
-    L(0.058 * H, 7.6 * s, 20.5 * sg * Math.pow(hf, 0.4), 0.85, -0.4 * s),
-    L(0.12 * H, 7.4 * s, 24.5 * sg * Math.pow(hf, 0.6), 0.9, -0.6 * s),
-    L(0.205 * H, 6.85 * s, 34 * sg * Math.pow(hf, 0.8), 0.98, -1.5 * s),
-    L(0.25 * H, 6.6 * s, 31.5 * sg * Math.pow(hf, 0.8), 0.98, -0.8 * s),
-    L(kneeY, 6.4 * s, 31.8 * sg * hf, 0.94, 0.2 * s),
-    L(0.335 * H, 6.9 * s, Math.max(38.5 * sg * hf, 0.66 * thigh), 0.92, -0.2 * s),
-    L(0.39 * H, 7.6 * s, 0.82 * thigh, 1.04, -0.6 * s),
-    // the thighs sit under the hip joint, behind the flat front and well forward of the seat
-    // (centred on the leg, not on the torso axis, they would bulge out in front at the groin)
-    L(crotchY - 5, thighCx, thigh, 1.42, -0.04 * hipAxes.b - 0.6 * s),
-    // the thigh tops at the crotch: the two touching ellipses the trunk morphs into. Outer edge
-    // on the hip line, front just behind the flat front, back under the seat.
-    legTop(crotchY, 0.47, 0.96, 0.72, -0.96),
+    L(0.032 * H, 7.6 * st, 23 * sg * Math.pow(hf, 0.4), 0.85, -0.6 * s),
+    L(0.058 * H, 7.6 * st, 20.5 * sg * Math.pow(hf, 0.4), 0.85, -0.4 * s),
+    L(0.12 * H, 7.4 * st, 24.5 * sg * Math.pow(hf, 0.6), 0.9, -0.6 * s),
+    L(0.205 * H, 6.85 * st, 34 * sg * Math.pow(hl, 0.8), 0.98, -1.5 * s),
+    L(0.25 * H, 6.6 * st, 31.5 * sg * Math.pow(hl, 0.85), 0.98, -0.8 * s),
+    L(kneeY, 6.4 * st, 31.8 * sg * hl, 0.94, 0.2 * s),
+    L(0.335 * H, 6.9 * s, Math.max(38.5 * sg * hl, 0.69 * thigh), 0.98, -0.2 * s),
+    L(0.39 * H, 7.6 * s, 0.86 * thigh, 1.06, -0.6 * s),
+    thighKey, thighTop,
   ].sort((p, q) => p.t - q.t);
   // A dress form's legs have a small thigh gap (about 1.6 cm) below the
   // crotch, so trouser legs can hang without passing through each other.
@@ -553,23 +606,23 @@ function buildStations(params) {
     // line falls in one taper from the hip to the knee (no step where the blend ends)
     if (Math.abs(k.t - (crotchY - 5)) < 1e-9) k.cx = Math.max(k.cx, hipAxes.a - k.a - 1.1);
   }
-  // 3 cm below the crotch, 60% of the way up from the thigh key to the thigh top: the leg
-  // leaves the crotch tapering gently, as the trunk arrives (no ridge or ledge there)
+  // Fuller legs grow deeper rather than out past the line from the hip to the knee (no jodhpurs)
   {
-    const top = leg[leg.length - 1];
-    const th = leg.find((k) => Math.abs(k.t - (crotchY - 5)) < 1e-9);
-    if (th && top.t > th.t + 3.5 * s) {
-      const mix = (u, v) => u + 0.5 * (v - u);
-      const t = top.t - 3 * s;
-      const k = { t, cx: mix(th.cx, top.cx), cy: t, cz: mix(th.cz, top.cz), a: mix(th.a, top.a), b: mix(th.b, top.b), n: 2, f: 0 };
-      k.cx = Math.max(k.cx, k.a + THIGH_GAP_HALF); // the thigh gap opens by here, as for every key below
-      leg.splice(leg.length - 1, 0, k);
+    const kn = leg.find((k) => Math.abs(k.t - kneeY) < 1e-9); const yT = crotchY - 5; const oT = hipAxes.a * 0.985; const oK = Math.max(kn.cx, kn.a + THIGH_GAP_HALF) + kn.a;
+    for (const k of leg) {
+      if (!(k.t > kneeY && k.t < yT - 1e-6)) continue;
+      const u = (k.t - kneeY) / (yT - kneeY);
+      const out = oK + (oT - oK) * (0.8 * u + 0.2 * (1 - (1 - u) * (1 - u))) + 0.5 * s;
+      if (k.cx + k.a <= out) continue;
+      const girth = ellPerim(k.a, k.b); const a = Math.max((out - THIGH_GAP_HALF) / 2, 0.8 * k.a);
+      if (a < k.a) { let lo = k.b; let hi = 1.35 * a; if (hi > lo) { for (let it = 0; it < 30; it++) { const m = (lo + hi) / 2; if (ellPerim(a, m) < girth) lo = m; else hi = m; } k.b = (lo + hi) / 2; } k.a = a; }
+      k.cx = Math.max(out - k.a, k.a + THIGH_GAP_HALF);
     }
   }
 
   // Arm (right, x > 0) as a polyline: shoulder joint -> elbow -> wrist -> hand.
   const tilt = (np.armAngleDeg * Math.PI) / 180;
-  const shoulder = [np.shoulderX != null ? np.shoulderX : 16.2 * s * bf, 0.793 * H, np.shoulderZ != null ? np.shoulderZ : -0.8 * s];
+  const shoulder = [np.shoulderX != null ? np.shoulderX : 16.2 * s * bf * sw, 0.793 * H, np.shoulderZ != null ? np.shoulderZ : -0.8 * s];
   // shoulder point (3 cm above the joint) to wrist = the arm length the sleeves are drafted to
   // (measured, else DERIVED.armLength), so a full-length sleeve ends at this mannequin's wrist
   const armK = (armLength - 3 * s) / (0.322 * H);
@@ -582,12 +635,15 @@ function buildStations(params) {
   const elbow = shoulder.map((v, i) => v + d1[i] * L1);
   // above the shoulder joint the arm root turns in towards the neck (so the
   // deltoid sits under the shoulder line instead of poking up above it)
+  const BEND = 7 * s;
   const d0 = [-0.86, 0.5, 0]; // (looks round 2: flatter, so the arm root sinks under the shoulder line)
   const armC = (t) => (t < 0
     ? shoulder.map((v, i) => v - d0[i] * t)
-    : t <= L1
+    : t <= L1 - BEND
       ? shoulder.map((v, i) => v + d1[i] * t)
-      : elbow.map((v, i) => v + d2[i] * (t - L1)));
+      : t < L1 + BEND // the elbow is a soft bend, not a corner
+        ? elbow.map((v, i) => { const w = (t - L1 + BEND) / (2 * BEND); return v - d1[i] * BEND * (1 - w) * (1 - w) + d2[i] * BEND * w * w; })
+        : elbow.map((v, i) => v + d2[i] * (t - L1)));
   // Upper arm sized so the bicep girth (key at 15) equals upperArm; forearm and
   // hand follow more gently.
   const ar = Math.pow(bust / 90, 0.45) * s;
@@ -620,8 +676,8 @@ function buildStations(params) {
     A(15, 4.2, 4.4),
     // (round 3) a slim elbow, the forearm's soft swell below it, then a clear wrist
     A(k1 - 6, 3.75, 3.95),
-    Ag(k1, 3.3, 3.55, 0.88 * elbowG),
-    Ag(k1 + 5, 3.8, 3.5, 0.95 * elbowG),
+    Ag(k1, 3.3, 3.55, 0.9 * elbowG),
+    Ag(k1 + 5, 3.6, 3.55, 0.92 * elbowG),
     Ag(k2 - 6, 2.6, 3.1, 1.08 * wristG),
     // (1A) a flatter wrist (about 0.64 deep for its width, as a real wrist) and a fuller heel of
     // the hand: the cuff of a sleeve that swings in the walk no longer meets a sudden step from
@@ -724,7 +780,7 @@ function buildStations(params) {
     H, s, waistY, hipY, crotchY, kneeY, bustY, underbustY, armpitY,
     torso, leg, arm, thumb, foot, neck, head,
     // the trunk's rings morph from the hip line (pure section) to the crotch (the thigh tops)
-    blend: { y0: crotchY, y1: hipY, leg: leg.find((k) => Math.abs(k.t - crotchY) < 1e-9) },
+    blend: Object.assign(blend, { leg: leg.find((k) => Math.abs(k.t - crotchY) < 1e-9), fair: fairLines(torso, leg, crotchY, hipY) }),
     footX: 8.2 * s, footToeOut: (8 * Math.PI) / 180,
     params: np,
     heelCm: heel,
@@ -771,12 +827,90 @@ function blendAt(bl, y) {
 }
 
 /**
+ * The bust: two rounded forms laid on the rib cage. How far each point of the trunk's front stands out is
+ * P x (how high up the form) x (how far round it): a long soft slope from under the collarbone down to the
+ * fullest point, then rounder below it into the rib cage; fullest a little outside the middle of each side,
+ * easing off to the side seam and dipping softly between the two. P is solved so that a tape round the
+ * bust line reads the bust. No bust beyond the rib cage: no forms (null).
+ */
+const RIB_GROW_CM = 6.5;     // the rib cage and back widen this much (at most) from the underbust to the bust line
+const BUST_PHI = 0.60;       // the fullest point, radians round from the centre front
+const BUST_IN = 0.54;        // the spread towards the centre front ...
+const BUST_OUT = 0.50;       // ... and towards the side
+const BUST_UP_CM = 12.5;     // from the fullest point up to where the form starts
+const BUST_DOWN_CM = 7.2;    // ... and down to where it ends in the rib cage
+const BUST_CLOSE = 1.35;     // how roundly a form closes below
+const BUST_SPLAY = 0.30;     // the forms point this much outwards for each part forwards
+function bustUp(u) { // the slope above the fullest point, u = 0 there and 1 where it starts
+  return u >= 1 ? 0 : 0.45 * (1 - smooth01(u)) + 0.55 * (1 - u) * (1 - u) * (1 + 2 * u);
+}
+function bustRound(phi) {
+  const a = Math.abs(phi); const d = (a - BUST_PHI) / (a < BUST_PHI ? BUST_IN : BUST_OUT);
+  return Math.exp(-d * d);
+}
+function addBust(pts, b, y) {
+  if (!b || !(b.P > 0) || y >= b.y + b.up || y <= b.y - b.down) return pts;
+  const up = y >= b.y; const u = up ? (y - b.y) / b.up : (b.y - y) / b.down;
+  const rise = up ? bustUp(u) : 0;
+  for (let j = 1; j < TORSO_SEGMENTS / 2; j++) { // the front half
+    const phi = Math.PI / 2 - (j / TORSO_SEGMENTS) * TAU; // + towards +X
+    const h = bustRound(phi);
+    // below the fullest point each form closes in a rounded line of its own, lowest under its middle
+    // (one height for both was a straight ledge from side to side)
+    const v = up ? h * rise : Math.pow(Math.max(0, Math.pow(h, 1 / BUST_CLOSE) - u * u), BUST_CLOSE);
+    const d = b.P * v * smooth01((Math.PI / 2 - Math.abs(phi)) / 0.5);
+    pts[j][0] += Math.sin(phi) * BUST_SPLAY * d;
+    pts[j][1] += d;
+  }
+  return pts;
+}
+function bustForms(torso, { bust, underbust, bustY, underbustY, s }) {
+  const size = bust - underbust;
+  const b = { y: bustY, P: 0, up: BUST_UP_CM * s, down: Math.max(0.98 * (bustY - underbustY), BUST_DOWN_CM * s) };
+  const interp = makeInterpolator(torso);
+  const girth = (P) => { b.P = P; return polygonPerimeter(convexHull2D(torsoRingXZ(interp, { bust: b, y0: 0, y1: 0 }, bustY))); };
+  if (!(size > 0.5) || girth(0) >= bust - 0.05) { b.P = 0; return b.P > 0 ? b : null; }
+  let lo = 0; let hi = 16;
+  for (let it = 0; it < 40; it++) { const m = (lo + hi) / 2; if (girth(m) < bust) lo = m; else hi = m; }
+  b.P = (lo + hi) / 2;
+  return b;
+}
+
+/**
  * Trunk cross-section at height y as [[x, z], ...] (TORSO_SEGMENTS points, angle from +X
  * towards +Z): the keyed superellipse, morphed below the hip line towards the "two touching
  * ellipses" of the thigh tops. At the crotch the ring IS the two legs' top rings: its right half
  * (cos >= 0) traces the right thigh (at thighAngle), the left half the mirrored left thigh, so
  * the leg lofts (built on LEG_RING_ANGLES) start exactly on it, vertex for vertex: one surface.
  */
+/**
+ * Hip to thigh as one line. Morphing the trunk's ring into the two thigh tops pulls it in half way (a
+ * mean of two shapes is smaller than both), which read as a ledge right across the figure, like the edge
+ * of a pair of shorts. So the ring's furthest points in front, behind and at the side are set on curves
+ * that leave the hip and arrive at the thigh with the slopes the body has there.
+ */
+function fairLines(torso, legKeys, y0, y1) {
+  const T = makeInterpolator(torso); const G = makeInterpolator(legKeys);
+  const ext = (pts) => { let f = -1e9; let b = 1e9; let o = 0; for (const [x, z] of pts) { f = Math.max(f, z); b = Math.min(b, z); o = Math.max(o, x); } return [f, b, o]; };
+  const hipAt = (y) => ext(torsoRingXZ(T, null, y));
+  const legAt = (y) => { const k = G.at(y); return [k.c[2] + k.b, k.c[2] - k.b, k.c[0] + k.a]; };
+  const h = 0.4; const top = hipAt(y1); const top2 = hipAt(y1 + h); const bot = legAt(y0); const bot2 = legAt(y0 - h);
+  return top.map((v, i) => ({ v0: bot[i], m0: (bot[i] - bot2[i]) / h, v1: v, m1: (top2[i] - v) / h }));
+}
+function fairRing(pts, bl, y) {
+  const d = bl.y1 - bl.y0; const u = clamp((y - bl.y0) / d, 0, 1);
+  if (u < 1e-6) return; // at the crotch the ring IS the two thigh tops, point for point
+  const u2 = u * u; const u3 = u2 * u;
+  const [F, B, O] = bl.fair.map((c) => (2 * u3 - 3 * u2 + 1) * c.v0 + (u3 - 2 * u2 + u) * d * c.m0 + (3 * u2 - 2 * u3) * c.v1 + (u3 - u2) * d * c.m1);
+  let f = -1e9; let b = 1e9; let o = 0;
+  for (const [x, z] of pts) { f = Math.max(f, z); b = Math.min(b, z); o = Math.max(o, Math.abs(x)); }
+  const mid = (f + b) / 2; const rf = (F - mid) / (f - mid); const rb = (B - mid) / (b - mid); const ro = O / o;
+  for (const q of pts) {
+    const t = q[1] > mid ? (q[1] - mid) / (f - mid) : (q[1] - mid) / (b - mid);
+    q[1] = mid + (q[1] - mid) * (1 + ((q[1] > mid ? rf : rb) - 1) * t);
+    q[0] *= 1 + (ro - 1) * Math.abs(q[0]) / o;
+  }
+}
 function torsoRingXZ(interp, bl, y) {
   const k = interp.at(y);
   const p = blendAt(bl, y);
@@ -805,7 +939,8 @@ function torsoRingXZ(interp, bl, y) {
     }
     pts.push([x, z]);
   }
-  return pts;
+  if (p > 0 && bl.fair) fairRing(pts, bl, y);
+  return addBust(pts, bl && bl.bust, y);
 }
 
 // ---------------------------------------------------------------------------
