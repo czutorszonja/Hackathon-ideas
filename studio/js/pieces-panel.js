@@ -28,6 +28,40 @@ export function rowText(row) {
   return `${name} · ${shownColour(row.faceOutName)}`;
 }
 
+const up = (s) => s ? s.charAt(0).toUpperCase() + s.slice(1) : "";
+const low = (s) => s ? s.charAt(0).toLowerCase() + s.slice(1) : "";
+
+/**
+ * How a piece is made, in a few short lines for the fold under a selected piece: how its cloth hangs
+ * (the cloth model the stage draws with, js/cloth.js) and what its join's pattern has earned
+ * (js/join-facts.js). The page says here what the agents are told: a measured pattern, a 3D concept,
+ * seams that meet or do not, and that none of it has been sewn.
+ */
+export function madeLines(row) {
+  const out = [];
+  const c = row && row.cloth;
+  if (c && c.hand) {
+    // the capsule crepe as designed: its weight and class; any other cloth: how it hangs on this piece
+    const hand = c.modelled ? c.hand : c.hand.split(":")[0];
+    const suits = c.fabric && c.suits && c.suits.why ? ` ${up(c.suits.why)}.` : "";
+    out.push(`Cloth: ${low(c.name)}, ${hand}.${suits}`);
+  }
+  let earned = false;
+  for (const j of (row && row.construction) || []) {
+    if (j.claim === "simulated") { out.push("Join: a 3D concept, shown joined in the preview only."); continue; }
+    earned = true;
+    const where = j.at === "armhole" ? `zips at the armhole, ${j.zipLengthCm} cm`
+      : `${j.zipLengthCm} cm zip from the ${j.start}${j.lapCm ? `, under a ${j.lapCm} cm lip` : ""}`;
+    out.push(`Join: ${j.claimWords}, ${where}.`);
+  }
+  const p = row && row.pairing;
+  if (p && p.ok === false && p.says) out.push(String(p.says).split(". ")[0].replace(/\.$/, "") + ".");
+  else if (p && p.seamsMeet === true) out.push("Its seams meet the base’s.");
+  else if (p && p.seamsMeet === false) out.push(`It zips on, but its seams sit ${p.seamGapCm < 0 ? -p.seamGapCm : p.seamGapCm} cm off the base’s.`);
+  if (earned) out.push("Measured on the pattern, not sewn: a maker’s toile does that.");
+  return out;
+}
+
 /** A shelf row's words: its name ("Midi length"); the list's heading, "Can attach", says where it is. */
 export function shelfText(row) {
   return String((row && row.name) || "");
@@ -40,6 +74,7 @@ export const SHELF_ROWS = SHELF_GROUPS;
 const rowOfKind = (kind) => (SHELF_ROWS.find((g) => g.kinds.includes(kind)) || SHELF_ROWS[0]).id;
 export const LABELS = Object.freeze({
   heading: "Pieces in this look",
+  made: "Cloth and join",
   shelf: "Can attach",
   wear: "Change how it's worn",
   design: "Change the design",
@@ -127,6 +162,7 @@ export function panelModel(asm, { sel = null, chooser = null, compareCount = 0 }
       simplified: p.rendering === "simplified" || p.rendering === "concept",
       detail: selected ? p.detail || "" : "",
       hardware: selected ? p.hardware || [] : [],
+      made: selected ? madeLines(p) : [],
       actions,
       edits: selected ? (p.edits || []).map((e) => ({ id: e.id, label: e.label, group: e.group || "design", value: e.value, options: (e.options || []).map((o) => ({ value: o.value, label: o.label, on: o.value === e.value })) })) : [],
       chooser: ch,
@@ -483,6 +519,13 @@ export class PiecesPanel {
       if (r.selected) {
         if (r.detail) tools.append(el("p", { class: "pc-detail", text: r.detail }));
         if (r.hardware.length) tools.append(el("ul", { class: "pc-hardware", "aria-label": "Hardware" }, r.hardware.map((h) => el("li", {}, el("b", { text: h.name }), h.detail ? ` ${h.detail}` : ""))));
+        if (r.made && r.made.length) {
+          // closed until asked for, and it stays as the visitor left it while the look changes
+          const made = el("details", { class: "pc-made", dataset: { fk: `made-${r.uid}` } }, el("summary", { text: LABELS.made }), r.made.map((t) => el("p", { text: t })));
+          made.open = !!this.madeOpen;
+          made.addEventListener("toggle", () => { this.madeOpen = made.open; });
+          tools.append(made);
+        }
         if (r.actions.length) {
           tools.append(el("div", { class: "pc-actions", role: "group", "aria-label": `${LABELS.wear}: ${r.name}` },
             r.actions.map((a) => (a.id === "remove"

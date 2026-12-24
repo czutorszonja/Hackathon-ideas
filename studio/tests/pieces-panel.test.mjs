@@ -7,7 +7,8 @@
 // Run from the repository root: node --test studio/tests/pieces-panel.test.mjs
 import assert from "node:assert/strict";
 import test from "node:test";
-import { rowText, shelfText, panelModel, assemblyOf, assembleInput, fallbackRows, LABELS } from "../js/pieces-panel.js";
+import { rowText, shelfText, panelModel, assemblyOf, assembleInput, fallbackRows, madeLines, LABELS } from "../js/pieces-panel.js";
+import { tryPiece } from "../js/collective.js";
 import { briefRoute, WORDS } from "../js/design-dock.js";
 import { hasResult } from "../js/view.js";
 import { MODULES } from "../js/garments/index.js";
@@ -214,4 +215,42 @@ test("the first-view budget waits for a result: the prepared example, a design, 
   assert.equal(hasResult({ presetId: "orbit", openingId: "orbit", designed: true }), true);
   assert.equal(hasResult({ presetId: null, openingId: "orbit" }), true);
   assert.equal(hasResult({ presetId: "orbit", openingId: "orbit", saved: 1 }), true);
+});
+
+// ---------------------------------------------------------------- cloth and join, under a selected piece
+
+test("a selected piece can say how it is made: its cloth's hand, what its join has earned, and that nothing is sewn", () => {
+  const p = new StudioPage(); assert.equal(p.loadSample("capsule", { fitting: true }).ok, true);
+  assert.equal(tryPiece(p, "opera").ok, true);
+  const rows = p.piecesInLook();
+  const by = (re) => rows.find((r) => re.test(r.name));
+  // the capsule crepe as designed: its weight and class, no promise of folds
+  const top = madeLines(by(/bodice/i));
+  assert.equal(top[0], "Cloth: the capsule wool crepe, medium weight and soft but stable.");
+  assert.match(top[1], /^Join: pattern measured, zips at the armhole, 40 cm\.$/);
+  assert.equal(top.at(-1), "Measured on the pattern, not sewn: a maker’s toile does that.");
+  // a marketplace length in its maker's cloth: the cloth's own hand, the maker's choice, the zip, the seams
+  const length = madeLines(by(/Opera.*extension/));
+  assert.match(length[0], /^Cloth: cotton velvet, heavy and fluid: .*\. Cotton velvet is the maker’s own choice for this cut\.$/);
+  assert.match(length[1], /^Join: pattern measured, \d+ cm zip from the left side seam\.$/);
+  assert.equal(length[2], "Its seams meet the base’s.");
+  assert.equal(length.at(-1), "Measured on the pattern, not sewn: a maker’s toile does that.");
+  for (const r of rows) for (const line of madeLines(r)) {
+    assert.doesNotMatch(line, /—|undefined|null|NaN/, `${r.name}: ${line}`);
+    assert.ok(line.length <= 200, `${r.name}: a short line (${line.length})`);
+  }
+  // what the pattern has not earned is said as plainly
+  assert.deepEqual(madeLines({ construction: [{ claim: "simulated", claimWords: "3D concept" }] }), ["Join: a 3D concept, shown joined in the preview only."]);
+  assert.deepEqual(madeLines({ construction: [{ claim: "measured", claimWords: "pattern measured", zipLengthCm: 114, start: "left side seam", lapCm: 4 }], pairing: { ok: true, seamsMeet: false, seamGapCm: -2 } }),
+    ["Join: pattern measured, 114 cm zip from the left side seam, under a 4 cm lip.", "It zips on, but its seams sit 2 cm off the base’s.", "Measured on the pattern, not sewn: a maker’s toile does that."]);
+  assert.deepEqual(madeLines({ construction: [{ claim: "measured", claimWords: "pattern measured", zipLengthCm: 81, start: "inside leg seam" }], pairing: { ok: false, says: "The trouser leg join edges differ by 6 cm (bands B and C: 75 and 81 cm): the zip halves would not meet. Not sewn and tested: the maker’s toile does that." } }).slice(1, 2),
+    ["The trouser leg join edges differ by 6 cm (bands B and C: 75 and 81 cm): the zip halves would not meet."]);
+  assert.deepEqual(madeLines({}), []);
+  // the panel: on the selected row only
+  const asm = assemblyOf(p.getState());
+  const uid = asm.pieces.find((r) => /Opera.*extension/.test(r.name)).uid;
+  const model = panelModel(asm, { sel: { where: "look", uid } });
+  assert.deepEqual(model.rows.find((r) => r.uid === uid).made, length);
+  assert.ok(model.rows.filter((r) => r.uid !== uid).every((r) => r.made.length === 0));
+  assert.equal(LABELS.made, "Cloth and join");
 });

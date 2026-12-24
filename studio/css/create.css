@@ -205,6 +205,13 @@ main:focus { outline: none; }
 .pc-detail { margin: 0; color: var(--ink-2); font-size: var(--fs-small); }
 .pc-hardware { margin: 0; font-size: var(--fs-small); color: var(--ink-2); }
 .pc-hardware b { color: var(--ink); font-weight: 600; }
+/* how the piece is made (cloth and join), folded away until asked for */
+.pc-made { color: var(--ink-2); font-size: var(--fs-small); }
+.pc-made > summary { display: flex; align-items: center; min-height: 40px; cursor: pointer; list-style: none; }
+.pc-made > summary::-webkit-details-marker { display: none; }
+.pc-made > summary::before { content: ""; width: 6px; height: 6px; margin-right: 10px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(-45deg); transition: transform .15s; }
+.pc-made[open] > summary::before { transform: rotate(45deg); }
+.pc-made p { margin: 0 0 6px; max-width: 46ch; }
 .pc-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .pc-actions .btn, .pieces-foot .btn, .pc-choose .btn { min-height: 44px; padding: 0 16px; font: 500 .925rem/1 var(--font); }
 .pc-actions .btn.primary { background: var(--ink); border-color: var(--ink); color: var(--on-ink); box-shadow: none; }
@@ -219,7 +226,7 @@ main:focus { outline: none; }
 .pc-choose li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; padding: 8px 10px; border-radius: var(--r-control); background: var(--surface-2); }
 .pc-why { flex: 1 1 100%; margin: 0; color: var(--ink-2); font-size: var(--fs-small); }
 .pc-more { justify-self: start; font-weight: 500; }
-.pc-row .module-edit { margin: 0; padding: 10px 0 0; border-top: 1px solid var(--line); }
+.pc-row .module-edit { margin: 0; padding: 10px 14px 14px; border-top: 1px solid var(--line); } /* inset, as the panel has a ground of its own */
 .pieces-shelf { display: grid; gap: 6px; }
 .pieces-shelf:empty { display: none; }
 .pieces-shelf h4 { margin: 4px 0 0; font-size: var(--fs-small); font-weight: 600; color: var(--ink-2); }
