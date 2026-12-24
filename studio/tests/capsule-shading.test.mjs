@@ -233,7 +233,8 @@ const M = { height: 175, bust: 87, waist: 65, hip: 93, hipDepth: 20 };
 const BODY = { heightCm: 175, bust: 87, waist: 65, hip: 93, hipDepth: 20 };
 const ORIGIN = 'http://127.0.0.1:8297';
 // C2A's capsule path gives every module mesh its K7 aoShade; window.capsule(uids, fin, false) builds
-// the same pieces off the capsule path (no capsuleFinish), so the missing-attribute case is checked too
+// the same pieces off the capsule path (no capsuleFinish). Every finished look carries the shade since
+// 24 Dec 2026, on that path too; the missing-attribute case is the workshop display, which draws none
 const HARNESS = `<!doctype html><meta charset="utf-8"><style>html,body{margin:0}#s{width:360px;height:540px}</style><div id="s"></div>
 <script type="module">
 import { createPreview } from '/js/preview3d.js';
@@ -293,13 +294,17 @@ test('crepe and soft lustre draw through the normal-map path with Toksvig; satin
       const lustre = window.mats();
       c.setOutfit(await window.capsule(['n-tee', 'n-knee'], 'crepe', false));
       await c.whenReady(); c.snapshot();
+      const offPath = window.mats();
+      c.setPreview({ display: 'workshop' });
+      await c.whenReady(); c.snapshot();
       const noAO = window.mats();
+      c.setPreview({ display: 'luxe' });
       c.setOutfit(await window.capsule(['n-tee', 'n-mini'], 'crepe'));
       await c.whenReady();
       const url = c.snapshot();
       const fig = window.ctl._three.mannequin;
       const figMat = fig.material;
-      return { crepe, satin, lustre, noAO, url: url.slice(0, 22), figAO: !!fig.geometry.attributes.aoShade, figRing: !!fig.geometry.attributes.ringShade, figDefines: Object.keys(figMat.defines || {}).sort(), figColor: figMat.color.getHexString() };
+      return { crepe, satin, lustre, offPath, noAO, url: url.slice(0, 22), figAO: !!fig.geometry.attributes.aoShade, figRing: !!fig.geometry.attributes.ringShade, figDefines: Object.keys(figMat.defines || {}).sort(), figColor: figMat.color.getHexString() };
     });
     for (const m of r.crepe) {
       assert.equal(m.normalMap, true, `${m.uid} crepe has the normal map`);
@@ -319,9 +324,15 @@ test('crepe and soft lustre draw through the normal-map path with Toksvig; satin
       assert.equal(m.aniso, 0, `${m.uid}: no anisotropic streak`);
       assert.equal(m.sheen, 1, `${m.uid}: a soft sheen`);
     }
-    assert.ok(r.noAO.length >= 2, 'the off-path outfit drew');
-    for (const m of r.noAO) {
+    assert.ok(r.offPath.length >= 2, 'the outfit off the capsule path drew');
+    for (const m of r.offPath) {
       assert.equal(m.normalMap, true, `${m.uid} crepe keeps the normal map off the capsule path`);
+      assert.equal(m.ao, true, `${m.uid} carries the shade off the capsule path too`);
+      assert.ok(m.defines.includes('SZ_AO'), `${m.uid} defines ${m.defines}`);
+    }
+    assert.ok(r.noAO.length >= 2, 'the workshop outfit drew');
+    for (const m of r.noAO) {
+      assert.equal(m.normalMap, true, `${m.uid} crepe keeps the normal map in the workshop display`);
       assert.ok(!m.defines.includes('SZ_AO'), `${m.uid}: no aoShade, no SZ_AO (a missing attribute is 1)`);
       assert.equal(m.ao, false);
     }

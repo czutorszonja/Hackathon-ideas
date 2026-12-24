@@ -16,6 +16,7 @@ import { buildOutfit, clothOfDraft } from "../js/garment-mesh.js";
 import { tryPiece } from "../js/collective.js";
 import { pieces as MARKET } from "../js/collective-data.js";
 import { mannequinProfile } from "../js/mannequin.js";
+import { draftModule } from "../js/garments/index.js";
 import { ReferenceStore } from "../js/references.js";
 
 const ONE = { foldCount: 1, foldDepth: 1, flareHold: 1, puffHold: 1, creaseHold: 1, sag: 1, motion: 1 };
@@ -294,4 +295,84 @@ test("the stylist's words and the stage agree: one weight band, one default clas
       }
     }
   }
+});
+
+// ---------------------------------------------------------------- soft shade and the lip hem (24 Dec 2026)
+// The soft shade (garment-mesh aoShade) used to run only while every piece worn was a capsule piece: one
+// marketplace piece in the look and its folds, its waist lap and the side under the arm were lit flat.
+
+const LUXE = { display: "luxe" };
+const LOOK_M = { heightCm: 175, height: 175, bust: 87, waist: 65, hip: 93, hipDepth: 20 };
+const draftPart = (part, band = "B") => draftModule(part.kind, { cut: part.cut, drape: part.drape, measurements: LOOK_M, fit: { mode: "band", band } }).draft;
+const designed = (id) => MARKET.find((p) => p.id === id).parts.map((q) => draftPart(q));
+
+test("every piece of a marketplace look carries the soft shade, dark where cloth lies over cloth", () => {
+  const out = buildOutfit([...designed("noir"), ...designed("vesper"), ...designed("opera")], mannequinProfile(LOOK_M), LUXE);
+  assert.ok(out.modules.length >= 4);
+  for (const m of out.modules) {
+    const ao = m.mesh.aoShade;
+    assert.ok(ao && ao.length === m.mesh.positions.length / 3, `${m.kind}: one value per vertex`);
+    let lo = 1, hi = 0; for (const v of ao) { lo = Math.min(lo, v); hi = Math.max(hi, v); }
+    assert.ok(lo >= 0.55 - 1e-6 && hi <= 1, `${m.kind}: ${lo} to ${hi}`);
+    assert.ok(lo < 0.95 && hi > 0.99, `${m.kind}: some cloth is shaded and some is open`);
+  }
+  // the skirt just under the top's hem is darker than the skirt a hand's width below it
+  const top = out.modules.find((m) => m.kind === "bodice"), skirt = out.modules.find((m) => m.kind === "skirt-base");
+  let hem = Infinity; for (let v = 0; v < top.mesh.positions.length; v += 3) if (Math.abs(top.mesh.positions[v]) < 4 && top.mesh.positions[v + 2] > 0) hem = Math.min(hem, top.mesh.positions[v + 1]);
+  const mean = (a, b) => { let s = 0, n = 0; const P = skirt.mesh.positions; for (let v = 0; v < P.length; v += 3) if (Math.abs(P[v]) < 4 && P[v + 2] > 4 && P[v + 1] < a && P[v + 1] > b) { s += skirt.mesh.aoShade[v / 3]; n++; } assert.ok(n > 3); return s / n; };
+  assert.ok(mean(hem, hem - 1.5) < mean(hem - 6, hem - 10) - 0.1, "the lap casts a soft shade");
+});
+
+test("a length zipped under a lip hem lies under the lip, and is in its shade below the edge", () => {
+  const ledger = MARKET.find((p) => p.id === "ledger");
+  const build = (hemLip) => buildOutfit([draftPart({ kind: "skirt-base", cut: hemLip ? { hemLip: true } : {} }), draftPart(ledger.parts[1])], mannequinProfile(LOOK_M), LUXE);
+  const lipped = build(true), plain = build(false);
+  const base = lipped.modules.find((m) => m.kind === "skirt-base"), len = lipped.modules.find((m) => m.kind === "skirt-length"), was = plain.modules.find((m) => m.kind === "skirt-length");
+  assert.equal(base.lipCm, 4);
+  assert.equal(plain.modules.find((m) => m.kind === "skirt-base").lipCm, undefined);
+  // by angle: the base's radius at the lip and the length's at the same height
+  const NB = 36, bin = (x, z) => ((Math.floor(((Math.atan2(z, x) + Math.PI) / (2 * Math.PI)) * NB) % NB) + NB) % NB;
+  const edge = new Array(NB).fill(Infinity), B = base.mesh.positions, L = len.mesh.positions;
+  for (let v = 0; v < B.length; v += 3) { const k = bin(B[v], B[v + 2]); edge[k] = Math.min(edge[k], B[v + 1]); }
+  const outer = edge.map((y, k) => { let r = 0; for (let v = 0; v < B.length; v += 3) if (bin(B[v], B[v + 2]) === k && B[v + 1] < y + 4.5) r = Math.max(r, Math.hypot(B[v], B[v + 2])); return r; });
+  let covered = 0;
+  for (let v = 0; v < L.length; v += 3) {
+    const k = bin(L[v], L[v + 2]); if (!(L[v + 1] > edge[k] + 0.2)) continue; covered++;
+    assert.ok(Math.hypot(L[v], L[v + 2]) < outer[k], "no covered cloth stands outside the lip");
+  }
+  assert.ok(covered > 40, `${covered} covered vertices`);
+  const shade = (lo, hi) => { let s = 0, n = 0; for (let v = 0; v < L.length; v += 3) { const d = edge[bin(L[v], L[v + 2])] - L[v + 1]; if (d > lo && d < hi) { s += len.mesh.aoShade[v / 3]; n++; } } return s / n; };
+  assert.ok(shade(0, 1) < 0.75, `just under the edge: ${shade(0, 1).toFixed(2)}`);
+  assert.ok(shade(4, 8) > 0.93, `clear of it: ${shade(4, 8).toFixed(2)}`);
+  // well below the lip the length is exactly the length it was
+  assert.equal(L.length, was.mesh.positions.length);
+  let moved = 0; for (let v = 0; v < L.length; v += 3) if (L[v + 1] < Math.min(...edge) - 6 && Math.hypot(L[v] - was.mesh.positions[v], L[v + 1] - was.mesh.positions[v + 1], L[v + 2] - was.mesh.positions[v + 2]) > 0.3) moved++;
+  assert.equal(moved, 0, "the hem half of the length does not move");
+});
+
+// ---------------------------------------------------------------- a piece that fits is drawn closed (24 Dec 2026)
+// A set-in crown and a close sleeve were held to the usual 0.55 cm of air all round. Where their pattern gives
+// less, the ring could not close: every set-in top was drawn with a slit at the shoulder point and told its
+// wearer it was 1.2 cm too small, on the very body it was drafted for.
+
+test("no design is drawn open, or called too small, on a body in its own band", () => {
+  const bodies = [[LOOK_M, "B"], [{ heightCm: 165, height: 165, bust: 106, waist: 88, hip: 112, hipDepth: 20.5 }, "D"]];
+  for (const [M, band] of bodies) {
+    const profile = mannequinProfile(M), draft = (part) => draftModule(part.kind, { cut: part.cut, drape: part.drape, measurements: M, fit: { mode: "band", band } }).draft;
+    for (const item of MARKET) {
+      const kinds = item.parts.map((q) => q.kind); if (!kinds.includes("bodice") && !kinds.includes("sleeve")) continue;
+      const drafts = item.parts.map(draft); if (!kinds.includes("bodice")) drafts.unshift(draft({ kind: "bodice", cut: {} }));
+      const out = buildOutfit(drafts, profile, LUXE);
+      for (const m of out.modules) assert.ok(!(m.openCm > 0.05), `${item.id} ${m.kind}, band ${band}: open by ${m.openCm} cm`);
+      for (const f of out.fits) assert.doesNotMatch(f.message, /too small for this body/, `${item.id} ${f.kind}, band ${band}`);
+    }
+  }
+});
+
+test("a sleeve that really is too small still opens and still says so", () => {
+  const small = draftModule("sleeve", { cut: { sleeve: { profile: "straight", length: "wrist" } }, measurements: LOOK_M, fit: { mode: "band", band: "A" } }).draft;
+  const M = { heightCm: 170, height: 170, bust: 132, waist: 114, hip: 138, hipDepth: 21 };
+  const out = buildOutfit([draftModule("bodice", { cut: {}, measurements: LOOK_M, fit: { mode: "band", band: "A" } }).draft, small], mannequinProfile(M), LUXE);
+  assert.ok(out.modules.find((m) => m.kind === "sleeve").openCm > 1);
+  assert.notEqual(out.fits.find((f) => f.kind === "sleeve").status, "fits");
 });

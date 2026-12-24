@@ -1091,7 +1091,7 @@ const LIMB_EASE = TAU * LIMB_GAP + 0.15;      // ... round an arm or a leg
 const ARM_PER_BUST = DERIVED.upperArm({ bust: 1 }) - DERIVED.upperArm({ bust: 0 }); // upper arm grows 0.31 cm per cm of bust
 const THIGH_PER_HIP = DERIVED.thigh({ hip: 1 }) - DERIVED.thigh({ hip: 0 });         // thigh grows 0.6 cm per cm of hip
 const ARM_JOIN_EASE = 3.7;                    // least room round the arm at the sleeve join (garments/sleeve.js minArmEaseCm)
-const CUFF_GAP = 0.49;                        // cloth clearance in a cuff (cm): TAU x CUFF_GAP < CUFF_EASE
+const SLEEVE_NEAR = 0.15;                     // least clearance drawn in a close sleeve, cuff or set-in crown (TAU x 0.15 < CUFF_CLEAR)
 const CUFF_EASE = 3.2;                        // least room in a cuff or hem band over the arm (a close cuff, as Aldrich: wrist + about 3 cm)
 const CUFF_CLEAR = 1;                         // ... and over the forearm above the wrist, where the cuff's top edge sits
 const LEG_BAND_GAP = 0.15;                    // least clearance drawn at a leg band's edge (TAU x 0.15 < CUFF_CLEAR)
@@ -1731,6 +1731,7 @@ function buildSkirtBase(draft, fit, ctx) {
     ringParts: parts[0] !== main ? [main] : null, ...(baseDesign ? { design: baseDesign } : {}),
     topY: fit.waistY, bottomY: rowsW[rowsW.length - 1][1],
     joinRings: { 'skirt-length': { row: rowsW[joinI], y: join.y, circ: J } },
+    ...(LIP > 0 ? { lipCm: LIP } : {}), // the outer lip over the hem zip (aoShade: what it laps is in its shade)
     openCm: maxOpen,
   };
 }
@@ -2838,13 +2839,14 @@ function buildSleeve(draft, fit, ctx) {
     const c = circAt(d);
     return { c, cBase: Math.min(c, sp.cBase * (c / Math.max(1e-6, circAt0(d)))), blend: clamp(sp.blend + Math.max(0, DR.blend) * smooth01(d / 10), 0, 1) };
   };
-  // a close cuff may sit nearer the arm than the sleeve above it (CUFF_EASE): only as near as
-  // its size needs, down to CUFF_GAP; a looser cuff keeps the usual clearance
+  // a close cuff, and a close sleeve above it, may sit nearer the arm than a loose one: only as near as
+  // its size needs, down to SLEEVE_NEAR (held to the usual clearance, a sleeve cut 3 cm round the
+  // forearm was drawn with its seam torn open over an arm it fits). Whether it is snug to wear is
+  // judged on its own (CUFF_EASE); a looser sleeve keeps the usual clearance
   const cuffD = cuffStart(rings);
   const gapAt = (d, t) => {
-    if (d < cuffD - 1e-6) return LIMB_GAP;
     const kk = fit.armAt(Math.min(t, tMax), 'right');
-    return clamp((circAt(d) - ellipsePerim(kk.a, kk.b) - 0.05) / TAU, CUFF_GAP, LIMB_GAP);
+    return clamp((circAt(d) - ellipsePerim(kk.a, kk.b) - 0.05) / TAU, SLEEVE_NEAR, LIMB_GAP);
   };
   const tMax = fit.armPath ? fit.armPath.tEnd - 4 : tJ + L;
   const SWS = PROOF_CUT && ctx.luxe && !!ctx.capShrinkWrapped && !detachedLux;
@@ -2880,7 +2882,7 @@ function buildSleeve(draft, fit, ctx) {
       for (let j = 0; j < cols; j++) {
         const X = xy[2 * j] + sag[0]; const Y = xy[2 * j + 1] + sag[1];
         const ang = Math.atan2(Y, X);
-        const er = (k.a * k.b) / Math.hypot(k.b * Math.cos(ang), k.a * Math.sin(ang)) + (d >= cuffD - 1e-6 ? gapAt(d, t) : GAP);
+        const er = (k.a * k.b) / Math.hypot(k.b * Math.cos(ang), k.a * Math.sin(ang)) + (d >= cuffD - 1e-6 || gapAt(d, t) < LIMB_GAP ? gapAt(d, t) : GAP);
         const rr = Math.hypot(X, Y) || 1;
         if (rr < er) { xy[2 * j] = (X / rr) * er - sag[0]; xy[2 * j + 1] = (Y / rr) * er - sag[1]; }
       }
@@ -4144,6 +4146,10 @@ function buildBodice(draft, fit, ctx) {
   // set without a sleeve zipped on: the open join edge has nothing to hold it out, so the crown lies
   // on the arm instead of standing off it as a puffed cap
   const setLies = head === 'set' && !ctx.hasSleeves;
+  // a set-in crown is meant to lie close: it sits as near the arm as its own line asks, down to
+  // SLEEVE_NEAR (held to the usual clearance it could not close, so every set-in top was drawn with a
+  // slit at the shoulder point and told its wearer it was 1.2 cm too small)
+  const nearArm = (t, circ) => { const kk = fit.armAt(t, 'right'); return clamp((circ - ellipsePerim(kk.a, kk.b) - 0.05) / TAU, SLEEVE_NEAR, LIMB_GAP); };
   const capRing = (t) => {
     if (t >= tJ && !setLies) return armRing(fit, tJ, J, { blend: 0.3 });
     const k = fit.armAt(Math.min(t, tJ));
@@ -4152,14 +4158,14 @@ function buildBodice(draft, fit, ctx) {
     // (C4A) the capsule's flush cap hugs the arm under the crown and opens to the join lower down
     // (u^0.7 stood it off the deltoid at once: a puffed, padded crown)
     let circ = Math.max(armG + TAU * 0.75, lerp(armG + TAU * 0.75, J, Math.pow(u, flushHead ? (ctx.hasSleeves ? CAP_OPEN_POW_SLEEVED : CAP_OPEN_POW) : 0.7)));
-    if (setLies) return armRing(fit, Math.min(t, tJ), armG + TAU * 0.35, { blend: 0.3 });
+    if (setLies) return armRing(fit, Math.min(t, tJ), armG + TAU * 0.35, { blend: 0.3, gap: nearArm(Math.min(t, tJ), armG + TAU * 0.35) });
     if (head === 'set') circ = Math.max(armG + TAU * 0.4, lerp(armG + TAU * 0.4, J, Math.pow(clamp((t - tRoot) / Math.max(1, tJ - tRoot), 0, 1), 1.6)));
     if (head === 'flat') circ = Math.max(armG + TAU * 0.6, lerp(armG + TAU * 0.6, J, u));
     // sharp and standing keep a close, flat crown: the line comes from the extended shoulder
     // (sharpenShoulder below) or the fin (shoulderFin), never from a domed sleeve head
     if (head === 'sharp' || head === 'standing') circ = Math.max(armG + TAU * 0.6, lerp(armG + TAU * 0.6, J, u));
     if (head === 'pleated') { const c2 = J * lerp(1.9, 1, smooth01(u)); return armRing(fit, t, Math.max(circ, c2), { blend: 0.6, waves: capWaves, cBase: Math.max(circ, c2 * 0.8) }); }
-    return armRing(fit, t, circ, { blend: 0.3 });
+    return armRing(fit, t, circ, { blend: 0.3, ...(head === 'set' ? { gap: nearArm(t, circ) } : {}) });
   };
   const rootR = capRing(tRoot);
   const domeR = (head === 'set' ? 0.45 : head === 'flat' ? 1.2 : head === 'sharp' ? 0.5 : head === 'standing' ? 0.5 : flushHead && !ctx.hasSleeves ? CAP_DOME_BARE : 2.2) * fit.s; // the rounded top of the cap over the shoulder (sharp and standing: crown under 2 cm)
@@ -6639,15 +6645,7 @@ function capsuleFinish(built, fit, ctx) {
   const bodice = by('bodice'); const sleeve = by('sleeve');
   const skb = by('skirt-base'); const sl = by('skirt-length'); const sb = by('shorts-base'); const tl = by('trouser-leg');
   for (const m of mods) { m.zipTapes = []; m.zipRanges = []; m.puzzle = { zipTapes: 0, pulls: 0, tabs: 0, buttons: 0, eyelets: 0, stitches: 0, rolls: 0 }; }
-  // the top's hem, per angle round the body (its lowest cloth in each of NB bins)
-  const NB = 96;
-  const hemY = new Float64Array(NB).fill(Infinity);
-  const binA = (x, z) => ((Math.floor(((Math.atan2(z, x) + Math.PI) / TAU) * NB) % NB) + NB) % NB;
-  if (bodice) {
-    const P = bodice.mesh.positions;
-    for (let v = 0; v < P.length; v += 3) { if (P[v + 1] > fit.waistY + 4) continue; const k = binA(P[v], P[v + 2]); if (P[v + 1] < hemY[k]) hemY[k] = P[v + 1]; }
-  }
-  const hemAt = (th) => { const k = binA(Math.cos(th), Math.sin(th)); let y = Infinity; for (let d = -2; d <= 2; d++) y = Math.min(y, hemY[(k + d + NB) % NB]); return y; };
+  const { hemAt, hemY, NB } = topHemLine(bodice, fit);
   if (ctx.luxe) {
     // ---- inward rolled hems on the open hems the builders left with an outward lip ----
     if (tl) {
@@ -6867,11 +6865,55 @@ function zipToneOn(m) {
   m.mesh.zipToneL = ZIP_TONE_L;
 }
 
+/** The lower edge of a base's lip hem, by angle round the body: its lowest cloth in each of 72 bins. */
+function lipLine(base) {
+  const NB = 72; const ys = new Float64Array(NB).fill(Infinity); const P = base.mesh.positions;
+  const bin = (th) => ((Math.floor(((th + Math.PI) / TAU) * NB) % NB) + NB) % NB;
+  for (let v = 0; v < P.length; v += 3) { const k = bin(Math.atan2(P[v + 2], P[v])); if (P[v + 1] < ys[k]) ys[k] = P[v + 1]; }
+  return (th) => { const k = bin(th); return Math.min(ys[(k + NB - 1) % NB], ys[k], ys[(k + 1) % NB]); };
+}
+
+/**
+ * A length zipped on under a base's lip lies under it: the two are built on one join ring, so at the
+ * zip the length's cloth sat in the base's own surface and came through it as a thin line round the
+ * skirt (a stripe, where the two are in different colours). The part the lip covers goes in by the
+ * thickness of the two layers and comes back out to its own line below the lip's edge.
+ */
+const LIP_TUCK_CM = 0.35; const LIP_TUCK_OUT_CM = 2.5;
+function tuckUnderLip(built) {
+  const base = built.find((m) => m && m.kind === 'skirt-base' && m.lipCm > 0);
+  const len = base && built.find((m) => m && m.kind === 'skirt-length' && m.mesh);
+  if (!len) return;
+  const lipAt = lipLine(base); const P = len.mesh.positions;
+  for (let v = 0; v < P.length; v += 3) {
+    const x = P[v]; const z = P[v + 2]; const r = Math.hypot(x, z); if (r < 1) continue;
+    const ly = lipAt(Math.atan2(z, x)); if (!(ly < Infinity)) continue;
+    const t = LIP_TUCK_CM * smooth01((P[v + 1] - (ly - LIP_TUCK_OUT_CM)) / LIP_TUCK_OUT_CM);
+    if (t > 0) { P[v] = x * (1 - t / r); P[v + 2] = z * (1 - t / r); }
+  }
+}
+
+/** The top's hem, by angle round the body: its lowest cloth in each of 96 bins (Infinity where none). */
+function topHemLine(bodice, fit) {
+  const NB = 96;
+  const hemY = new Float64Array(NB).fill(Infinity);
+  const binA = (x, z) => ((Math.floor(((Math.atan2(z, x) + Math.PI) / TAU) * NB) % NB) + NB) % NB;
+  if (bodice) {
+    const P = bodice.mesh.positions;
+    for (let v = 0; v < P.length; v += 3) { if (P[v + 1] > fit.waistY + 4) continue; const k = binA(P[v], P[v + 2]); if (P[v + 1] < hemY[k]) hemY[k] = P[v + 1]; }
+  }
+  const hemAt = (th) => { const k = binA(Math.cos(th), Math.sin(th)); let y = Infinity; for (let d = -2; d <= 2; d++) y = Math.min(y, hemY[(k + d + NB) % NB]); return y; };
+  return { hemAt, hemY, NB };
+}
+
 /**
  * (C2A) Soft AO (shading.md §3.3 b, BUILD-CAPSULE §4 C2A 7): mesh.aoShade, one float per vertex in
  * [AO_MIN, 1] (1 = open). Terms (each multiplies):
  *  - under-lap: a lower piece within 4 cm below the top's hem (the waist lap) darkens toward it;
- *  - seam valleys: cloth within 0.45 cm of a zip tape's join ring (either piece) takes 0.86;
+ *  - lip: a skirt length zipped under a base's lip hem darkens toward the lip's edge (LIP_SHADE at the
+ *    edge, clear LIP_FADE_CM below), so the lap reads as one layer over another, not a stripe;
+ *  - seam valleys: cloth within 0.45 cm of a zip tape's join ring (either piece) takes 0.86; not on a
+ *    base with a lip, whose zip is behind the lip;
  *  - cavity: concave vertices (their neighbours lie above their tangent plane) darken, 0.86 .. 1;
  *  - clearance: a sleeve's inner side near the torso, a top's side under the arm, a leg's inner side
  *    toward the other leg: each darkens as the gap closes (0.72 .. 1).
@@ -6879,11 +6921,14 @@ function zipToneOn(m) {
  */
 const AO_LEGS = 0.84; const AO_BACK_FORK = 0.88; // (were 0.72 and 0.78: between the legs the shade read as a hole)
 const AO_HEM_ROLL = 0.85; // (CFA)
+const LIP_SHADE = 0.55; const LIP_FADE_CM = 3;
 function aoShade(mods, fit, hemAt) {
   const joinYs = [];
   for (const m of mods) for (const z of m.zipTapes || []) {
     if (z.join === 'skirt-length' || z.join === 'trouser-leg') { const P = z.mesh.positions; let y = 0; for (let v = 1; v < P.length; v += 3) y += P[v]; joinYs.push(y / (P.length / 3)); }
   }
+  const lipped = mods.find((m) => m.kind === 'skirt-base' && m.lipCm > 0) || null;
+  const lipAt = lipped && mods.some((m) => m.kind === 'skirt-length') ? lipLine(lipped) : null;
   const ap = fit.armPath;
   // the body's sections, cached by half-centimetre (the slow part of the pass)
   const polyC = new Map(); const armC = new Map();
@@ -6926,7 +6971,8 @@ function aoShade(mods, fit, hemAt) {
       const c = cnt[v] ? cav[v] / cnt[v] : 0;
       if (c > 0) a *= 1 - Math.min(0.14, c * 0.9);
       if (lower && hemAt && y < fit.waistY + 2 && y > fit.waistY - 14) { const hy = hemAt(Math.atan2(z, x)); if (y < hy) a *= lerp(0.62, 1, smooth01((hy - y) / 4)); }
-      for (const yj of joinYs) { const d = Math.abs(y - yj); if (d < 0.4) a *= lerp(0.88, 1, smooth01((d - 0.1) / 0.3)); }
+      if (!lipAt || m !== lipped) for (const yj of joinYs) { const d = Math.abs(y - yj); if (d < 0.4) a *= lerp(0.88, 1, smooth01((d - 0.1) / 0.3)); }
+      if (lipAt && m.kind === 'skirt-length') { const ly = lipAt(Math.atan2(z, x)); if (ly < Infinity) a *= lerp(LIP_SHADE, 1, smooth01((ly - y) / LIP_FADE_CM)); }
       if (isSleeve && y < fit.armpitY && y > fit.waistY - 25) {
         const poly = polyAt(y);
         if (poly && Math.abs(x) < 26) { const th = Math.atan2(z, x); const h = rayPoly(poly, Math.cos(th), Math.sin(th)); if (h) a *= lerp(0.72, 1, smooth01((Math.sqrt(x * x + z * z) - h.t - 0.6) / 5)); }
@@ -7118,7 +7164,7 @@ export function buildOutfit(drafts, profile, opts = {}) {
       mesh, trims, ringRows: res.ringRows, parts: res.parts, ringParts: res.ringParts || null, design: res.design || null,
       cRef: res.cRef, topY: res.topY, bottomY: res.bottomY, joinRings: declaredRings(d, res.joinRings),
       capJoinRow: (res.joinRings && res.joinRings.sleeve && type === 'bodice') ? res.joinRings.sleeve.row : null,
-      motion: res.motion || null, extra: { lacing: res.lacing, neckline: res.neckline, yc: res.yc, yJoin: res.yJoin },
+      motion: res.motion || null, ...(res.lipCm ? { lipCm: res.lipCm } : {}), extra: { lacing: res.lacing, neckline: res.neckline, yc: res.yc, yJoin: res.yJoin },
       waistRow, openCm,
       surfaceRows: res.surfaceRows || null,
       bodiceRadius: res.bodiceRadius || null,
@@ -7171,8 +7217,16 @@ export function buildOutfit(drafts, profile, opts = {}) {
     luxeFinish(built.filter((m) => m && m.type !== 'ext'));
     luxeFinish(built.filter((m) => m && m.type === 'ext' && !m.mesh.normalsSmoothed));
   }
+  tuckUnderLip(built);
   if (ctx.capsule) capsuleFinish(built, fit, ctx);
-  else if (ctx.luxe) apartData(built.filter((m) => m && m.type !== 'ext' && m.kind in APART_CM && !(m.explode && m.explode.axis)), fit, ctx);
+  else if (ctx.luxe) {
+    apartData(built.filter((m) => m && m.type !== 'ext' && m.kind in APART_CM && !(m.explode && m.explode.axis)), fit, ctx);
+    // the same soft shade as the capsule's: a look with a marketplace piece in it had none, so its folds,
+    // its waist lap and the side under the arm were lit as if nothing lay over them
+    const soft = built.filter((m) => m && m.mesh && m.type !== 'ext' && BUILT_KINDS.has(m.kind));
+    const top = soft.find((m) => m.kind === 'bodice') || null;
+    aoShade(soft, fit, top ? topHemLine(top, fit).hemAt : null);
+  }
   for (const b of built) if (b) { bandGroups(b.mesh); out.push(b); }
   let minY = Infinity; let maxY = -Infinity;
   for (const m of out) { minY = Math.min(minY, m.bottomY); maxY = Math.max(maxY, m.topY); }

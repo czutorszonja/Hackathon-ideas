@@ -402,8 +402,8 @@ const SEAM_INK = { dark: "rgba(0,0,0,.42)", light: "rgba(255,255,255,.12)", widt
 /** A row of horn buttons down the centre front (of the mini and of the length over it), each with its buttonhole bar. */
 function buttons(k, { from = 98, step = 11.4, n = 5 } = {}) {
   const y1 = k.part === "skirt-base" ? rim(k)(0) - 3.6 : k.top - 0.02, y0 = k.bottom + 1.2;
-  for (let i = 0; i < n; i++) { const y = from - i * step; if (y > y1 - 0.5 || y < y0) continue; const q = k.front(0, y); if (!q) continue; k.button({ p: vec.add(q.p, q.n, 0.34), n: q.n }, 1.65, { color: "#0c0b0b", rough: 0.28, coat: 0.5 }, { dome: 0.34, holes: 4 });
-    const slot = []; for (let j = 0; j <= 8; j++) { const e = k.front(-0.8 + j * 0.2, y + 1.9); if (e) slot.push({ p: vec.add(e.p, e.n, 0.33), n: e.n }); } if (slot.length > 3) k.cord(slot, 0.11, { color: "#141312", rough: 0.9 }, { lift: 0.02, sides: 5 }); }
+  for (let i = 0; i < n; i++) { const y = from - i * step; if (y > y1 - 0.5 || y < y0) continue; const q = k.front(0, y); if (!q) continue; k.button({ p: vec.add(q.p, q.n, 0.02), n: q.n }, 1.65, { color: "#0c0b0b", rough: 0.28, coat: 0.5 }, { dome: 0.34, holes: 4 });
+    const slot = []; for (let j = 0; j <= 8; j++) { const e = k.front(-0.8 + j * 0.2, y + 1.9); if (e) slot.push({ p: vec.add(e.p, e.n, 0.06), n: e.n }); } if (slot.length > 3) k.cord(slot, 0.11, { color: "#141312", rough: 0.9 }, { lift: 0.02, sides: 5 }); }
 }
 
 // ---- drawings ---------------------------------------------------------------------
