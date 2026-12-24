@@ -393,3 +393,39 @@ test("closing the window before adding is a cancel, never 'outcome unknown'", as
     assert.deepEqual(await answer, {ok: false, reason: "The visitor closed the shop's window without adding anything. Nothing was added."});
   });
 });
+
+/** Run fn with a window that can lose the focus, as when the visitor goes back to the chat. */
+async function withFocusableWindow(fn) {
+  const listeners = [];
+  globalThis.addEventListener = (type, listener) => listeners.push([type, listener]);
+  const leave = () => { for (const [type, listener] of listeners) if (type === "blur") listener(); };
+  try {
+    return await fn(leave);
+  } finally {
+    delete globalThis.addEventListener;
+  }
+}
+
+test("going back to the chat without a button still tells it the cut is in the bag", async () => {
+  BridgeActionsTest.freshWindow();
+  await withStorage(new MemoryStorage(), () => withFocusableWindow(async (leave) => {
+    const answer = BasketWindow.start({fabricId: "cotton-velvet", colourId: "midnight", metres: 2.3}, {callerOrigin: BridgeActionsTest.STUDIO});
+    leave(); // looking away before answering is no answer
+    BridgeActionsTest.byText("Add to my bag").dispatch("click");
+    leave();
+    const result = await answer;
+    assert.deepEqual([result.ok, result.addedToBasket], [true, true]);
+  }));
+});
+
+test("a shop window left open after adding answers the chat by itself", async (t) => {
+  BridgeActionsTest.freshWindow();
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  await withStorage(new MemoryStorage(), async () => {
+    const answer = BasketWindow.start({fabricId: "cotton-velvet", colourId: "midnight", metres: 2.3}, {callerOrigin: BridgeActionsTest.STUDIO});
+    BridgeActionsTest.byText("Add to my bag").dispatch("click");
+    t.mock.timers.tick(BasketWindow.READ_MS);
+    const result = await answer;
+    assert.deepEqual([result.ok, result.addedToBasket], [true, true]);
+  });
+});
