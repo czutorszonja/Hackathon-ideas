@@ -288,15 +288,16 @@ function monotone1(xs, ys) {
 }
 
 // (C2A) the capsule's A-line skirts (BUILD-CAPSULE §4 C2A 1-2)
-const MINI_HEM_K = 1.17;     // (CFA) the mini alone: its hem at least this x the hip; (FU2A 1.12 -> 1.17: the hem rounds toward an
-                             // ellipse, so 1.12 of girth showed only +7% of width from the front; 1.17 gives the +12% A-line)
+// the mini alone hangs at the girth it is cut to (its drafted hem, the 104 cm join in band A). It was drawn 10 cm wider
+// than its own pattern (1.17 x the hip), so the same mini changed shape when a length was zipped on.
+const MINI_DEPTH_CM = -0.4;  // front to back its hem against the hip's depth, either side (a little nearer: it hangs from the seat)
 // (MI2) the mini alone hangs soft, like the midi (it read as a crisp trapezoid with square hem corners):
 // (MP) the side line from the hip to the hem: its spread rate (girth per cm) runs as t^MINI_RISE (1 - t)^MINI_EASE
 // + MINI_SLOPE_HEM (t = 0 at the fullest hip, 1 at the hem): it leaves the hip tangent (no knot to shade as
 // a band there), flares soonest about a third of the way down and eases into the hem, one convex curve
 // over most of its length (MI2's cubic spread almost evenly and read as a straight-sided trapezoid)
 const MINI_RISE = 0.7;
-const MINI_EASE = 2.2;
+const MINI_EASE = 3.2;
 const MINI_SIG_CM = 2.5;    // (MP) the mini's table smoothed this much along the height (1.5 left a soft knot at the hip) ...
 const MINI_SLOPE_HEM = 0.06; // ... its rate at the hem, as a share of the mean (the hem never a cylinder)
 const MINI_FLUTES = 6;       // very soft shallow flutes at the hem, crests at the side seams and either side of the centre
@@ -362,7 +363,7 @@ function aLineTable({ base, len, fit, hipPoly, hipG, cz0, yFull, yHem, sil, NA, 
   let Cj = bRings.length ? Number(bRings[bRings.length - 1].circ) : NaN;
   if (!Number.isFinite(Cj)) Cj = hipG * 1.07;
   Cj = Math.max(Cj, hipG + 2);
-  const xs = [0, yFull - yJ]; const ys = [hipG, len ? Cj : Math.max(Cj, hipG * MINI_HEM_K)];
+  const xs = [0, yFull - yJ]; const ys = [hipG, Cj];
   const flare = !!(len && (sil === 'a-line' || sil === 'flared'));
   if (flare) {
     const rings = len.shape3d && Array.isArray(len.shape3d.rings) ? len.shape3d.rings : [];
@@ -377,7 +378,14 @@ function aLineTable({ base, len, fit, hipPoly, hipG, cz0, yFull, yHem, sil, NA, 
   // shapes, per angle: the hip's hull and the rounder ellipse, each scaled to a unit girth
   let xm = 0; let zlo = Infinity; let zhi = -Infinity;
   for (const [x, z] of hipPoly) { xm = Math.max(xm, Math.abs(x)); zlo = Math.min(zlo, z); zhi = Math.max(zhi, z); }
-  const asp = lerp(xm / Math.max(1, (zhi - zlo) / 2), 1, ROUNDER);
+  let asp = lerp(xm / Math.max(1, (zhi - zlo) / 2), 1, ROUNDER);
+  // the mini alone: the pattern puts its extra girth in at the side seams (the centre lines are straight), so front and
+  // back hang as deep as the hip and the hem widens to the sides: the ellipse of that depth that goes round the cut hem
+  if (!len) {
+    const b = (zhi - zlo) / 2 + MINI_DEPTH_CM; const round = (a) => Math.PI * (3 * (a + b) - Math.sqrt((3 * a + b) * (a + 3 * b)));
+    let lo = b; let hi = 2 * b; for (let i = 0; i < 24; i++) { const a = (lo + hi) / 2; if (round(a) < Cj) lo = a; else hi = a; }
+    asp = lo / b;
+  }
   const perim = (R) => { let p = 0; for (let a = 0; a < NA; a++) { const b = (a + 1) % NA; const t0 = angA(a); const t1 = angA(b); p += Math.hypot(R[b] * Math.cos(t1) - R[a] * Math.cos(t0), R[b] * Math.sin(t1) - R[a] * Math.sin(t0)); } return p; };
   const rH = new Float64Array(NA); const rE = new Float64Array(NA);
   for (let a = 0; a < NA; a++) {
@@ -396,7 +404,7 @@ function aLineTable({ base, len, fit, hipPoly, hipG, cz0, yFull, yHem, sil, NA, 
     if (sct && sct.length >= 3) legPts = hull2(legPts.concat(grow(hull2(sct), SKIRT_HIP_EASE + 0.2)));
     const s = Math.max(0, yFull - y);
     const girth = C(s);
-    const m = ROUND_MIX * smooth01(s / Math.max(4, yFull - yJ));
+    const m = len ? ROUND_MIX * smooth01(s / Math.max(4, yFull - yJ)) : clamp((girth - hipG) / Math.max(0.5, Cj - hipG), 0, 1);
     const u = flare ? clamp((yJ - y) / Math.max(1, yJ - yHem), 0, 1) : 0;
     const flute = flare ? fluteCm * Math.pow(u, 1.1) : 0;
     // (MI2) the mini alone: soft flutes growing from the hip, and the hem turned under at the sides

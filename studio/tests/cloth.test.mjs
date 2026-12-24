@@ -369,6 +369,18 @@ test("no design is drawn open, or called too small, on a body in its own band", 
   }
 });
 
+test("nor on the site's own path: every design tried on the sample look, with the visitor's own arm girth", () => {
+  for (const arm of [30, 26]) for (const item of MARKET) {
+    const page = fresh(); assert.equal(page.loadSample("capsule", { fitting: true }).ok, true);
+    page.measurements = { ...page.measurements, upperArm: arm }; if (!tryPiece(page, item.id).ok) continue;
+    const m = page.measurements, body = mannequinProfile({ heightCm: m.height, bust: m.bust, waist: m.waist, hip: m.hip, hipDepth: m.hipDepth, upperArm: m.upperArm });
+    const out = buildOutfit(page.previewDrafts(), body, LUXE);
+    for (const x of out.modules) assert.ok(!(x.openCm > 0.05), `${item.id} ${x.kind}, arm ${arm} cm: open by ${x.openCm} cm`);
+    // near the arm, never in it
+    for (const x of out.modules.filter((q) => q.kind === "sleeve")) { let near = Infinity; for (let i = 0; i < x.mesh.vertexCount; i += 3) if (!x.mesh.hidden[i]) near = Math.min(near, body.clearance([x.mesh.positions[3 * i], x.mesh.positions[3 * i + 1], x.mesh.positions[3 * i + 2]])); assert.ok(near > 0.05, `${item.id}, arm ${arm} cm: ${near} cm from the arm`); }
+  }
+});
+
 test("a sleeve that really is too small still opens and still says so", () => {
   const small = draftModule("sleeve", { cut: { sleeve: { profile: "straight", length: "wrist" } }, measurements: LOOK_M, fit: { mode: "band", band: "A" } }).draft;
   const M = { heightCm: 170, height: 170, bust: 132, waist: 114, hip: 138, hipDepth: 21 };

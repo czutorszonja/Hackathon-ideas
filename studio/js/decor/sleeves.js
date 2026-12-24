@@ -56,6 +56,14 @@ export const sleeves = {
   citron: { cloth: "cotton", shape: [FRILL], gather: { end: 14, k: 0.7 }, art: { mode: "round", width: WRAP, repeats: 1, relief: 0.05, rough: 0.8, front: eyelets }, build: (k) => k.eachArm(() => { felled(k); collar(k, 25.2, 0.7); hem(k, FRILL, { deep: 0.5 }); }) },
   // Aria: a full satin bell
   aria: { cloth: "satin", finish: { rough: 0.27, wrinkle: 0.8, spec: 1 }, deep: 0.5, shape: [BELL], gather: { end: 26, k: 0.4 }, build: (k) => k.eachArm(() => { felled(k); collar(k, 21.8, 0.5); hem(k, BELL); }) },
+  // ---- the in-house three: only what a workroom would add to the pattern as it is cut ----
+  // Quill: ink wool crepe, close to the arm, a deep cuff that buttons up the back of the forearm
+  quill: { cloth: "wool", finish: { wrinkle: 0.45 }, shape: [tube({ wear: 0.36, seed: 17, ease: 0.2 })], build: (k) => k.eachArm(() => { felled(k); buttoned(k, space(k).L - 12, 6, { off: CUFF + 0.3 }); }) },
+  // Sonnet: silk crepe de chine, full to the elbow, gathered into a long close cuff with a row of covered buttons
+  sonnet: { cloth: "silk", deep: 1, shape: [billow({ to: 33.4, add: 5.4, peak: 0.6, low: 0.8, folds: 12, ends: 13, tucks: 15, deep: 1.7, tie: 1.5, over: 1.2, swags: 1, seed: 6 })], gather: { top: 8, end: 12, k: 0.9 },
+    build: (k) => k.eachArm(() => { felled(k); buttoned(k, 33, 10); }) },
+  // Vault: crisp poplin; the curve is in two shaped seams, the hem is faced deep
+  vault: { cloth: "cotton", finish: { wrinkle: 0.3 }, build: (k) => k.eachArm(() => { for (const d of [[38, 30, 24, 30], [142, 150, 156, 150]]) welt(k, [[2.5, d[0]], [10, d[1]], [18, d[2]], [space(k).L - 0.4, d[3]]], null, { r: 0.05 }); }) },
 };
 
 // ---- sleeve space ------------------------------------------------------------------
@@ -173,6 +181,12 @@ function cuff(k, s0, s1 = space(k).L + 0.35, { mat = "cloth", ribs = 0, amp = 0.
   k.net(grid, mat, { wrap: true, out: grid.map((row, i) => row.map((p) => (i > 2 && i < rows.length - 3 ? vec.sub(p, S.to(s0 + rows[i][0], 0, 0, side)) : [0, 0, 0.0001]))), uv: (i, j) => [(j / n) * 22, -s0 - rows[i][0]], gather: (i, j) => [(j / n) * 22, s0 + rows[i][0], 0] });
 }
 
+/** A close cuff from s0 that opens at the back of the forearm: the lap's edge, and `n` small buttons covered in the same cloth. */
+function buttoned(k, s0, n, { deg = 208, off = CUFF } = {}) {
+  const L = space(k).L; cuff(k, s0, undefined, { off });
+  k.cord(Array.from({ length: 40 }, (_, i) => onCuff(k, lerp(s0 + 0.25, L + 0.15, i / 39), deg - 9, off + 0.13)), 0.05, SHADE, { lift: 0.01, sides: 5 });
+  for (let i = 0; i < n; i++) k.button(onCuff(k, lerp(s0 + 1.1, L - 0.9, i / (n - 1)), deg, off + 0.15), 0.46, "cloth", { dome: 0.75, rim: false, lift: 0 });
+}
 /** The place on a cuff (see cuff) at s, deg. */
 function onCuff(k, s, deg, off = CUFF + 0.15) { const S = space(k), side = k.frames[k.arm].side || 1, e = S.at(s), a = (deg * PI) / 180, p = S.to(s, a, S.arm(e, a) + off, side); return { p, n: vec.unit(vec.sub(p, S.to(s, a, 0, side))) }; }
 /** A narrow bound seam round the sleeve at s. */

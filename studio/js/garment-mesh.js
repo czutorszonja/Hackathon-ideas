@@ -1091,7 +1091,8 @@ const LIMB_EASE = TAU * LIMB_GAP + 0.15;      // ... round an arm or a leg
 const ARM_PER_BUST = DERIVED.upperArm({ bust: 1 }) - DERIVED.upperArm({ bust: 0 }); // upper arm grows 0.31 cm per cm of bust
 const THIGH_PER_HIP = DERIVED.thigh({ hip: 1 }) - DERIVED.thigh({ hip: 0 });         // thigh grows 0.6 cm per cm of hip
 const ARM_JOIN_EASE = 3.7;                    // least room round the arm at the sleeve join (garments/sleeve.js minArmEaseCm)
-const SLEEVE_NEAR = 0.38;                     // least clearance drawn in a close sleeve, cuff or set-in crown (preview3d.test: cloth never nearer than 0.35 cm)
+const SLEEVE_NEAR = 0.38;                     // least clearance drawn in a close sleeve, cuff or set-in crown
+const CUT_NEAR = 0.15;                        // ... in a sleeve cut from a design: drafted for this arm, it may lie as near as its own size asks
 const CUFF_EASE = 3.2;                        // least room in a cuff or hem band over the arm (a close cuff, as Aldrich: wrist + about 3 cm)
 const CUFF_CLEAR = 1;                         // ... and over the forearm above the wrist, where the cuff's top edge sits
 const LEG_BAND_GAP = 0.15;                    // least clearance drawn at a leg band's edge (TAU x 0.15 < CUFF_CLEAR)
@@ -1707,7 +1708,8 @@ function buildSkirtBase(draft, fit, ctx) {
     const SL = slitFn(DZ.slits, () => yH, { openCm: DZ.slits.every((x) => x.inLip) ? 1.1 : 4 });
     const cut = clipPart(main, SL.f);
     cut.name = 'skirt-base';
-    const st = edgeStrip(cut, { width: 0.6 });
+    // (as on a length: on the finished look the edge of a slit is the cloth itself, rolled in)
+    const st = edgeStrip(cut, ctx.luxe ? { roll: 0.26, outer: true } : { width: 0.6 });
     parts = [cut, ...(st ? [st] : [])];
     baseDesign = { slits: SL.list };
   }
@@ -2841,13 +2843,13 @@ function buildSleeve(draft, fit, ctx) {
     return { c, cBase: Math.min(c, sp.cBase * (c / Math.max(1e-6, circAt0(d)))), blend: clamp(sp.blend + Math.max(0, DR.blend) * smooth01(d / 10), 0, 1) };
   };
   // a close cuff, and a close sleeve above it, may sit nearer the arm than a loose one: only as near as
-  // its size needs, down to SLEEVE_NEAR (held to the usual clearance, a sleeve cut 3 cm round the
-  // forearm was drawn with its seam torn open over an arm it fits). Whether it is snug to wear is
+  // its size needs, down to SLEEVE_NEAR, or CUT_NEAR when it is cut from a design (held to the usual
+  // clearance, a sleeve with 1.5 cm of ease round the forearm was drawn torn open over an arm it fits). Whether it is snug to wear is
   // judged on its own (CUFF_EASE); a looser sleeve keeps the usual clearance
   const cuffD = cuffStart(rings);
   const gapAt = (d, t) => {
     const kk = fit.armAt(Math.min(t, tMax), 'right');
-    return clamp((circAt(d) - ellipsePerim(kk.a, kk.b) - 0.05) / TAU, SLEEVE_NEAR, LIMB_GAP);
+    return clamp((circAt(d) - ellipsePerim(kk.a, kk.b) - 0.05) / TAU, DZ ? CUT_NEAR : SLEEVE_NEAR, LIMB_GAP);
   };
   const tMax = fit.armPath ? fit.armPath.tEnd - 4 : tJ + L;
   const SWS = PROOF_CUT && ctx.luxe && !!ctx.capShrinkWrapped && !detachedLux;
@@ -6866,6 +6868,20 @@ function zipToneOn(m) {
   m.mesh.zipToneL = ZIP_TONE_L;
 }
 
+/**
+ * A skirt tailor-hang.js can lay as one cut: a base without pleats, alone or with a smooth, level straight, pencil or
+ * A-line length. (Not under a top that covers the fullest hip: that top was draped onto the skirt as it is.)
+ */
+function plainSkirt(built, fit) {
+  const of = (kind) => built.find((m) => m && m.kind === kind);
+  const top = of('bodice'); if (top) for (let v = 1; v < top.mesh.positions.length; v += 3) if (top.mesh.positions[v] < fit.hipY + 1) return false;
+  const base = of('skirt-base'); const len = of('skirt-length'); if (!base || (base.shape3d.design && base.shape3d.design.pleats && base.shape3d.design.pleats.style !== 'none')) return false;
+  if (!len) return true;
+  const D = len.shape3d.design;
+  return !!D && ['straight', 'pencil', 'a-line'].includes(D.silhouette) && D.folds === 'smooth' && !D.wrap && !D.tiers && !D.godets
+    && (!D.hem || D.hem.shape === 'level') && (!D.asym || D.asym.side === 'none');
+}
+
 /** The lower edge of a base's lip hem, by angle round the body: its lowest cloth in each of 72 bins. */
 function lipLine(base) {
   const NB = 72; const ys = new Float64Array(NB).fill(Infinity); const P = base.mesh.positions;
@@ -6875,12 +6891,14 @@ function lipLine(base) {
 }
 
 /**
- * A length zipped on under a base's lip lies under it: the two are built on one join ring, so at the
- * zip the length's cloth sat in the base's own surface and came through it as a thin line round the
- * skirt (a stripe, where the two are in different colours). The part the lip covers goes in by the
- * thickness of the two layers and comes back out to its own line below the lip's edge.
+ * A length zipped on under a base's lip lies under it. The two are built on one join ring and each
+ * then follows the body in its own way, so at the zip they lay in one surface (the length came through
+ * as a thin line round the skirt), and lower down the lip dipped in between the thighs behind the
+ * length that hangs straight across them (the length came out over the lip at the front). So: the part
+ * the lip covers goes in by the thickness of the two layers and comes back out below the lip's edge,
+ * and the lip hangs on the length: from the zip down it runs, evenly all round, to LIP_OVER_CM outside it.
  */
-const LIP_TUCK_CM = 0.35; const LIP_TUCK_OUT_CM = 2.5;
+const LIP_TUCK_CM = 0.35; const LIP_TUCK_OUT_CM = 2.5; const LIP_OVER_CM = 0.4;
 function tuckUnderLip(built) {
   const base = built.find((m) => m && m.kind === 'skirt-base' && m.lipCm > 0);
   const len = base && built.find((m) => m && m.kind === 'skirt-length' && m.mesh);
@@ -6892,6 +6910,25 @@ function tuckUnderLip(built) {
     const t = LIP_TUCK_CM * smooth01((P[v + 1] - (ly - LIP_TUCK_OUT_CM)) / LIP_TUCK_OUT_CM);
     if (t > 0) { P[v] = x * (1 - t / r); P[v + 2] = z * (1 - t / r); }
   }
+  // how far out each of the two lies near the lip's edge, by angle: the outermost cloth, evened out
+  const NB = 72; const bin = (x, z) => ((Math.atan2(z, x) + Math.PI) / TAU) * NB; const wrap = (k) => ((k % NB) + NB) % NB;
+  const reach = (Q, lo, hi) => {
+    const R = new Float64Array(NB);
+    for (let v = 0; v < Q.length; v += 3) { const ly = lipAt(Math.atan2(Q[v + 2], Q[v])); if (Q[v + 1] < ly + lo || Q[v + 1] > ly + hi) continue; const k = wrap(Math.floor(bin(Q[v], Q[v + 2]))); R[k] = Math.max(R[k], Math.hypot(Q[v], Q[v + 2])); }
+    const full = R.map((r, k) => { if (r) return r; let a = 1; let b = 1; while (a < NB && !R[wrap(k - a)]) a++; while (b < NB && !R[wrap(k + b)]) b++; return a >= NB ? 0 : lerp(R[wrap(k - a)], R[wrap(k + b)], a / (a + b)); });
+    return full.map((r, k) => (full[wrap(k - 1)] + 2 * r + full[wrap(k + 1)]) / 4);
+  };
+  const B = base.mesh.positions; const under = reach(P, -0.6, 1.8); const over = reach(B, -0.1, 0.9);
+  if (!under.some(Boolean) || !over.some(Boolean)) return;
+  const out = under.map((r, k) => (r && over[k] ? r + LIP_OVER_CM - over[k] : 0));
+  let top = -Infinity;
+  for (let v = 0; v < B.length; v += 3) {
+    const x = B[v]; const z = B[v + 2]; const r = Math.hypot(x, z); if (r < 1) continue;
+    const ly = lipAt(Math.atan2(z, x)); const u = (ly + base.lipCm - B[v + 1]) / base.lipCm; if (!(u > 0)) continue; // (above the zip nothing moves)
+    const f = bin(x, z) - 0.5; const k = Math.floor(f); const d = lerp(out[wrap(k)], out[wrap(k + 1)], f - k) * smooth01(Math.min(1, u));
+    B[v] = x * (1 + d / r); B[v + 2] = z * (1 + d / r); top = Math.max(top, ly + base.lipCm);
+  }
+  if (top > -Infinity) recomputeNormals(base.mesh, top + 1);
 }
 
 /** The top's hem, by angle round the body: its lowest cloth in each of 96 bins (Infinity where none). */
@@ -7190,7 +7227,10 @@ export function buildOutfit(drafts, profile, opts = {}) {
     const legsOn = built.some((m) => m && m.kind === 'trouser-leg') && built.some((m) => m && m.kind === 'shorts-base');
     const topHem = built.find((m) => m && m.kind === 'bodice' && m.design && typeof m.design.hemYAt === 'function');
     const yFrom = topHem && !PROOF_CUT ? Math.max(...Array.from({ length: 24 }, (_, k) => topHem.design.hemYAt((k / 24) * TAU - Math.PI))) + 1 : Infinity;
-    const tailored = PROOF_CUT || legsOn ? tailorLower(built, fit, { recomputeNormals }, { skirt: PROOF_CUT, yFrom }) : { skirt: false, trousers: false };
+    // ... and so does a plainly cut skirt from any maker: drawn as the body pushed outward, a wool mini
+    // dented in over the thighs, and the visitor's own skirt changed shape when a marketplace sleeve joined it
+    const skirt = PROOF_CUT || plainSkirt(built, fit);
+    const tailored = skirt || legsOn ? tailorLower(built, fit, { recomputeNormals }, { skirt, yFrom }) : { skirt: false, trousers: false };
     if (!tailored.trousers) luxeHang(built, fit);
     const tl = built.find((m) => m && m.kind === 'trouser-leg');
     const sb = built.find((m) => m && m.kind === 'shorts-base');

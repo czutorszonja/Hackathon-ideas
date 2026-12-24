@@ -85,6 +85,25 @@ export const skirts = {
     art: shaded({ deep: 0.6, tint: "24,0,4" }),
     build(k) { hem(k, { slit: 0.7 }); backed(k, { bare: true }); waistband(k, { w: 3.6 }); },
   },
+  // ---- the in-house three: only what a workroom would add to the pattern as it is cut ----
+  // Plinth mini: ink wool crepe, darts front and back, the vent in its lip
+  plinth: {
+    cloth: "wool", finish: { wrinkle: 0.2 }, deep: 0, grain: { straight: 17 },
+    art: { half: 26, front(g, k) { for (const s of [1, -1]) draw.seam(g, [[s * 9.6, k.top], [s * 10.4, 95.5]], SEAM_INK); }, back(g, k) { draw.seam(g, [[0, k.top], [0, k.bottom]], SEAM_INK); for (const s of [1, -1]) draw.seam(g, [[s * 8.2, k.top], [s * 9, 92]], SEAM_INK); } },
+    build(k) { waistband(k, { w: 4, lift: 0.45 }); },
+  },
+  // Pillar: the same cloth in one straight column, a lapped vent at the back
+  pillar: {
+    cloth: "wool", finish: { wrinkle: 0.2 }, deep: 0, grain: { straight: 17 }, shape: [closed({ lap: 2 })],
+    art: { half: 26, front() {}, back(g, k) { draw.seam(g, [[0, k.top], [0, k.bottom]], SEAM_INK); } },
+    build(k) { tidy(k); backed(k, { wide: 6, down: 5 }); hem(k, { slit: false }); },
+  },
+  // Dusk: silk crepe de chine to the floor; the folds open from the hem of the mini, a narrow rolled hem
+  dusk: {
+    cloth: "silk", finish: { wrinkle: 0.3 }, deep: 0, grain: { straight: 22 }, shape: [fluted()],
+    art: shaded({ deep: 0.5, scale: 1.8 }),
+    build(k) { hem(k); },
+  },
   // Inkwell pencil skirt: raw denim, topstitched seams
   "ink-line": {
     cloth: "denim", deep: 0, print: { size: [12, 12], px: 60, draw: rawDenim }, grain: { straight: 17 },
@@ -158,6 +177,15 @@ function fall({ from = 107, to = 46, add = 10, pow = 1.2, folds = 14, depth = 2.
     return [sin(b) * R, y, cos(b) * R - 0.8];
   };
 }
+/** Soft folds in a length that already has its fullness: they open from the join and deepen as they fall (cm at the hem). */
+function fluted({ folds = 13, depth = 1.5, hug = 0.7, turn = 0.4, late = 10 } = {}) {
+  return (p, kit) => {
+    if (kit.part !== "skirt-length") return p; once(kit, "lit", () => { const S = kit.mod.mesh.aoShade; if (S) for (let v = 0; v < S.length; v++) if (kit.mod.mesh.positions[3 * v + 1] < kit.top - 9) S[v] = 1; return true; }); unhemmed(kit);
+    const x = p[0], z = p[2] + 0.8, r = hypot(x, z) || 1, a = atan2(x, z), start = kit.top - 5 - late * (0.5 + 0.32 * sin(4 * a + 1.1) + 0.18 * sin(7 * a + 2)), t = (start - p[1]) / (start - kit.bottom); if (t <= 0) return p;
+    const phase = folds * a + turn + 0.75 * sin(2 * a + 0.4) + 0.5 * sin(3 * a + 1.9), wave = 2 * (0.5 + 0.5 * cos(phase)) ** 0.9 - 1, deep = 0.78 + 0.26 * sin(3 * a + 0.8) + 0.18 * sin(5 * a + 2.6), k = depth * deep * t ** 0.9, b = a + (hug * deep * sin(phase + 0.25) * min(1, t * 1.3)) / folds, R = r + k * wave;
+    return [sin(b) * R, p[1] - 0.35 * wave * t * t, cos(b) * R - 0.8];
+  };
+}
 /** The last thread of a base laps a little over the length that zips on to it, so no light shows between them. */
 const tuck = (p, kit) => (kit.part === "skirt-base" && p[1] < kit.bottom + 0.25 && kit.bottom > 72 ? 0.04 : 0);
 
@@ -201,7 +229,8 @@ function closed({ at: At = null, lap = 3, reach = 46, over = 0.35, level = false
   const hang = (kit) => once(kit, "hang", () => { const { P } = kit.surface, C = 180, v = new Array(C).fill(99); for (let i = 0; i < P.length; i += 3) { const j = ((floor((atan2(P[i], P[i + 2]) / TAU) * C) % C) + C) % C; v[j] = min(v[j], P[i + 1]); } for (let i = 0; i < C; i++) if (v[i] > kit.bottom + 12) { let l = 1; while (wrap(v, i - l) > kit.bottom + 12 && wrap(v, i + l) > kit.bottom + 12) l++; v[i] = min(wrap(v, i - l), wrap(v, i + l)); } return v; });
   return (p, kit) => {
     if (kit.part !== "skirt-length") return p; const at = At ?? slitDeg(kit), { tip, sides } = slitOf(kit), r = hypot(p[0], p[2]), D = turn(atan2(p[0], p[2]) / RAD, at), s = D < 0 ? -1 : 1, down = max(0, tip - p[1]), [own, other] = s < 0 ? sides : [sides[1], sides[0]], h = own.wide(p[1]) + 0.35 * min(1, down / 2), d = down && abs(D) < h ? s * h : D; let y = p[1]; kit.over = 0;
-    if (level) { const v = hang(kit), c = ((d + at) / 360) * v.length - 0.5, i = floor(c), q = c - i, A = wrap(v, i), B = wrap(v, i + 1), e = abs(A - B) > 1.2 ? (d < 0 ? min(A, B) : max(A, B)) : lerp(A, B, q); y = max(kit.bottom, kit.top - ((kit.top - y) * (kit.top - kit.bottom)) / (kit.top - e)); }
+    // (beside the slit the hem is read just outside it: over the slit itself the lowest cloth is the slit's slanting edge, not the hem)
+    if (level) { const v = hang(kit), c = ((s * max(abs(d), own.wide(kit.bottom) + 4) + at) / 360) * v.length - 0.5, i = floor(c), q = c - i, A = wrap(v, i), B = wrap(v, i + 1), e = abs(A - B) > 1.2 ? (d < 0 ? min(A, B) : max(A, B)) : lerp(A, B, q); y = max(kit.bottom, kit.top - ((kit.top - y) * (kit.top - kit.bottom)) / (kit.top - e)); }
     if (abs(d) > h + reach || !down) return [p[0], y, p[2]];
     const w = ease(1 - (abs(d) - h) / reach), l = lap * ease(down / 12) + 2 * min(1, down / 1.2), b = (at + s * (abs(d) - (h + l) * w)) * RAD, edge = ease((abs(d) - h) / 3.4), o = ease(down / 9) * (((other.far(p[1]) - own.far(p[1])) / 2) * w + over * (s > 0 ? 0.5 * edge * w ** 4 - 2.3 * (1 - edge) : -0.3 * w ** 4)), R = r + o; if (down < 1) once(kit.topAt || kit, "tip", () => tip); kit.over = o;
     return [sin(b) * R, y, cos(b) * R];
@@ -363,7 +392,8 @@ function lining(k, mat, { from = 56, at: At = null, m = 20, n = 84 } = {}) {
 
 /** The front zip of the checkerboard mini: a stand with topstitching, metal teeth and a slider with a large ring. */
 function ringZip(k) {
-  const top = rim(k)(0), y1 = top - 0.25, y0 = k.bottom + 0.15, m = 44, line = rim(k), half = (y) => { const q = k.around(14.6, y); return q ? q.p[0] : 3; }, rows = [], mid = [];
+  let hem = k.bottom; while (hem < k.bottom + 4 && ![-3.4, 0, 3.4].every((x) => k.front(x, hem + 0.15))) hem += 0.1; // (a hem that swings: from its lowest cloth at the front)
+  const top = rim(k)(0), y1 = top - 0.25, y0 = hem + 0.15, m = 44, line = rim(k), half = (y) => { const q = k.around(14.6, y); return q ? q.p[0] : 3; }, rows = [], mid = [];
   for (let i = 0; i <= m; i++) { const row = [], w = half(lerp(y1, y0, i / m)); for (const [x, l] of [[-w - 0.03, -0.1], [-w, 0.1], [-w + 0.16, 0.17], [-w / 2, 0.18], [0, 0.18], [w / 2, 0.18], [w - 0.16, 0.17], [w, 0.1], [w + 0.03, -0.1]]) { const e = line(x / 11.5) - 0.1, y = lerp(e, y0, i / m), up = 0.4 * ease((y - e + 4.4) / 0.6), q = k.front(x, y); if (!q) return; row.push(vec.add(q.p, q.n, l + up)); if (!x) mid.push({ p: vec.add(q.p, q.n, 0.2 + up), n: vec.unit([0, q.n[1] * 0.5, q.n[2]]) }); } rows.push(row); }
   k.net(rows, "cloth", { out: [0, 0, 1], uv: (i, j) => [(-1 + j / 4) * 4.3 + 18, rows[i][j][1]] }); const path = smooth(mid, 3);
   for (const s of [1, -1]) { k.band(path, s * 0.62, { color: "#191817", rough: 0.85 }, { lift: 0.05 }); for (const v of [0.34, 0.9]) sewnLine(k, rows.map((r) => { const a = r[4], b = r[s > 0 ? 5 : 3], c = r[s > 0 ? 6 : 2], q = v < 0.5 ? vec.mix(a, b, v * 2) : vec.mix(b, c, v * 2 - 1); return { p: q, n: [0, 0, 1] }; }), "#8c8576", false, { r: 0.035, long: 0.3, gap: 0.18 }); }
