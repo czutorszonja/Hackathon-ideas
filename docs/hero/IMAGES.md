@@ -8,7 +8,7 @@ listed below. None is a founder reference photo, none shows one, and
 none carries personal details. The reference hashes live only in git-ignored scratch
 (`scratch/hero/ref-hashes.txt`) and are checked at every wave close.
 
-**683 images**, 31381.5 KB in all.
+**686 images**, 31414.3 KB in all.
 
 ## Sources
 
@@ -17,10 +17,10 @@ none carries personal details. The reference hashes live only in git-ignored scr
 | `studio/brand/` | 7 | 732.8 KB | The founder's SZUGAR logo, web versions (wordmark, mark, gold and print marks) | Exported once from the founder's logo file (not in the repository); sha256 in `docs/hero/brand-hashes.txt`, checked at every wave close; never regenerated | `117e15f`, `2af3cb1` (29 Nov 2026) |
 | `studio/brand/` | 3 | 48.7 KB | Studio favicon, touch icon and the puzzle-piece glyph | Drawn for the site (SVG) and exported from the mark | `2af3cb1`, `13befb8` |
 | `fabric-shop/` | 1 | 0.4 KB | The Remnant Room favicon (a spool) | Drawn as SVG | C4B (`bc92af6`) |
-| `studio/media/hero/stills/flat/` | 24 | 90.8 KB | `scripts/render-hero-stills.cjs` (flat lay of the 12 pieces) | `node scripts/render-hero-stills.cjs` | Capsule CF, taken again in December on the measured figure |
+| `studio/media/hero/stills/flat/` | 26 | 102.4 KB | `scripts/render-hero-stills.cjs` (flat lay of the 12 pieces) | `node scripts/render-hero-stills.cjs` | Capsule CF, taken again in December on the measured figure |
 | `studio/media/hero/stills/grid/` | 94 | 348.0 KB | `scripts/render-hero-stills.cjs` (the 47-garment grid) | `node scripts/render-hero-stills.cjs` | Capsule CF, taken again in December on the measured figure |
 | `studio/media/hero/stills/` | 90 | 1292.7 KB | `scripts/render-hero-stills.cjs` (hero loop and How it works) | `node scripts/render-hero-stills.cjs` | Capsule CF, taken again in December on the measured figure |
-| `studio/media/collective/` | 5 | 573.8 KB | `scripts/collective-photos/` (every marketplace pattern on the Studio's figure) | `node scripts/collective-photos/shoot.cjs <folder>`, then `python3 scripts/collective-photos/sheets.py <folder>` | the commit that adds them |
+| `studio/media/collective/` | 6 | 595.0 KB | `scripts/collective-photos/` (every marketplace pattern on the Studio's figure) | `node scripts/collective-photos/shoot.cjs <folder>`, then `python3 scripts/collective-photos/sheets.py <folder>` | the commit that adds them |
 | `studio/media/paper/` | 45 | 2027.8 KB | Illustrations for the paper doll on Home | Added with the paper-doll Home page | Codex branch, merged in December |
 | `studio/media/cloth/` | 6 | 824.1 KB | `scripts/bake-surfaces.py` from CC0 scans on Poly Haven | Only the relief and the light and dark of each cloth; listed in `studio/media/cloth/CREDITS.md` | added in December |
 | `fabric-shop/media/cloth/` | 52 | 1069.3 KB | `scripts/bake-cloth.py` from CC0 scans on Poly Haven | Cropped, lit and recoloured; listed in `fabric-shop/media/cloth/CREDITS.md` | added in December |
@@ -85,6 +85,8 @@ and whose files are captioned where they are used (`docs/hero/UX-TASKS.md` pairs
 | `studio/media/hero/stills/flat/n-shorts-480.webp` | 3.7 KB | `e41ef71d5501` |
 | `studio/media/hero/stills/flat/n-sleeves-240.webp` | 4.4 KB | `f34bcbaaf94e` |
 | `studio/media/hero/stills/flat/n-sleeves-480.webp` | 9.4 KB | `575377f6d764` |
+| `studio/media/hero/stills/flat/n-sleeves-ink-240.webp` | 3.7 KB | `6a152b2dbbc9` |
+| `studio/media/hero/stills/flat/n-sleeves-ink-480.webp` | 7.9 KB | `36152670ab1a` |
 | `studio/media/hero/stills/flat/n-tee-240.webp` | 2.8 KB | `bdbff0325f67` |
 | `studio/media/hero/stills/flat/n-tee-480.webp` | 5.4 KB | `2d1928449e41` |
 | `studio/media/hero/stills/flat/n-trouser-240.webp` | 3.1 KB | `5b6d9ee730d6` |
@@ -293,6 +295,7 @@ and whose files are captioned where they are used (`docs/hero/UX-TASKS.md` pairs
 | File | Size | sha256 (first 12) |
 |---|---|---|
 | `studio/media/collective/archive-fitted.webp` | 201.4 KB | `ecb664371210` |
+| `studio/media/collective/atelier-fitted.webp` | 21.2 KB | `0ab859e23658` |
 | `studio/media/collective/daylight-fitted.webp` | 153.5 KB | `c79fb0d786f6` |
 | `studio/media/collective/editions-fitted.webp` | 70.9 KB | `c6fde9033c52` |
 | `studio/media/collective/salon-fitted.webp` | 67.8 KB | `b7383c87cd27` |

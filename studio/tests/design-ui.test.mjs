@@ -135,7 +135,7 @@ test("the home (23 Dec 2026): the hero loop, the label and H1, Try the sample an
     assert.doesNotMatch(m[2], /\ssrc(set)?="/, `${m[1]}: fetched by js/views.js after load (data-src), not by the markup`);
     assert.match(m[2], /data-src="media\/hero\/stills\/[a-z-]+-780\.webp"/, m[1]);
   }
-  assert.match(loop[0], /<p class="loop-end" aria-hidden="true">Clothes you can<br>take apart\.<\/p>/, "the loop ends on the headline");
+  assert.match(loop[0], /<p class="loop-end" aria-hidden="true">12 pieces\.<br>47 garments\.<\/p>/, "the loop ends on the headline");
   assert.match(loop[0], /<button type="button" class="loop-toggle linklike" hidden aria-controls="hero-loop">Pause<\/button>/, "a Pause button (shown by js/views.js)");
   assert.match(html, /<link rel="preload" as="image" type="image\/avif" imagesrcset="media\/hero\/stills\/tee-mini-400\.avif 400w[^"]*"[^>]*fetchpriority="high"/);
   assert.match(html, /<link rel="stylesheet" href="styles\.css">\s*<link rel="stylesheet" href="css\/home\.css">/, "css/home.css right after styles.css");
@@ -144,7 +144,7 @@ test("the home (23 Dec 2026): the hero loop, the label and H1, Try the sample an
   assert.doesNotMatch(html, /src="js\/app\.js"/, "js/app.js is imported by js/views.js, not loaded by the page");
   assert.doesNotMatch(html, /editorial\.(js|css)|id="chapters"|data-editorial/, "no editorial chapters");
   assert.match(html, /<script type="module" src="js\/views\.js"><\/script>/);
-  assert.match(html, /<h1 id="hero-h" data-view-heading>Clothes you can take&nbsp;apart\.<\/h1>/);
+  assert.match(html, /<h1 id="hero-h" data-view-heading>12 pieces\. 47&nbsp;garments\.<\/h1>/);
   // the home leads with the agentic idea: a label over the H1, and the agents one press away
   assert.match(html, /<p class="home-eyebrow">An open agentic website<\/p>\s*<h1 id="hero-h"/);
   assert.match(html, /<div class="hero-actions">\s*<a class="btn primary home-sample" href="\?sample=capsule#create">Try the sample<\/a>\s*<a class="btn ghost home-all" href="#agents">What the agents do<\/a>/);

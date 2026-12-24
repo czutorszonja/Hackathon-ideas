@@ -1,4 +1,4 @@
-# The 90-second demo: "Clothes you can take apart."
+# The 90-second demo: "12 pieces. 47 garments."
 
 **What it shows.** Clothes made of reversible pieces that zip and snap together, on the SZUGAR basics.
 The judges see one figure change garment by garment: sleeves zip on, a length zips on, two pieces turn
@@ -26,7 +26,7 @@ phone (on a phone the shelf and the pieces sit under the figure: scroll down to 
 
 | Time | Where | Do this | The figure shows (label above it) | Say |
 |---|---|---|---|---|
-| 0:00-0:08 | Home | Let the hero loop run a moment, then tap **Try the sample**. | Hero loop, headline "Clothes you can take apart." | "Clothes you can take apart. Everything zips and snaps together, and every piece turns inside out." |
+| 0:00-0:08 | Home | Let the hero loop run a moment, then tap **Try the sample**. | Hero loop, headline "12 pieces. 47 garments." | "12 pieces. 47 garments. Everything zips and snaps together, and every piece turns inside out." |
 | 0:08-0:14 | Create | Nothing: point at the figure and the shelf rows (Tops, Sleeves, Skirt lengths, Shorts and legs). | **Tee + mini**: the Pearl crew top over the Ink mini, thin tonal zips at the joins | "This is two pieces: a crew top and a mini." |
 | 0:14-0:20 | Create | Shelf, **Sleeves** row: **Long sleeves → Attach**. | **Long-sleeve top + mini**: the sleeves slide in and the zip lights | "Sleeves zip onto the cap of the top." |
 | 0:20-0:26 | Create | Shelf, **Skirt lengths** row: **Midi length → Attach**. | **Long-sleeve top + midi skirt** | "A length zips onto the hem of the mini." |

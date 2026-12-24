@@ -121,7 +121,7 @@ test("Back from Create returns home; the home's call to action, Try the sample, 
   let s = await shown(page);
   assert.equal(s.view, "home");
   assert.deepEqual(s.visible, ["home"]);
-  assert.equal(s.title, "SZUGAR Studio · Clothes you can take apart");
+  assert.equal(s.title, "SZUGAR Studio · 12 pieces. 47 garments.");
   assert.equal(await page.textContent(".hero-actions .btn.primary"), "Try the sample");
   await page.click(".hero-actions .btn.primary");
   await page.waitForFunction(() => document.documentElement.dataset.currentView === "create");
@@ -132,7 +132,7 @@ test("Back from Create returns home; the home's call to action, Try the sample, 
   await page.waitForFunction(() => document.documentElement.dataset.currentView === "home");
   s = await shown(page);
   assert.deepEqual(s.visible, ["home"]);
-  assert.deepEqual(s.current, []);
+  assert.deepEqual(s.current, ["#home"], "the Home link in the menu is marked on the home page");
   // How it works: focus on its heading, aria-current on its link
   await page.click('.site-nav a[href="#how"]');
   await page.waitForFunction(() => document.documentElement.dataset.currentView === "how");

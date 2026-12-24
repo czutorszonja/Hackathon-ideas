@@ -155,7 +155,7 @@ chosen look gets a Lookbook: front, back, side, the detail that explains it, and
   `studio/js/config.js` `PRESETS`): Tee + mini, Long-sleeve midi dress, Waistcoat + pencil skirt
   (the one Oxblood face), Elbow-sleeve top + slim trousers, Waistcoat wide-leg jumpsuit and
   Bell-sleeve top + bermudas. Together they use all twelve pieces.
-- **Home and collection.** The homepage opens on "Clothes you can take apart." with a paper doll to
+- **Home and collection.** The homepage opens on "12 pieces. 47 garments." with a paper doll to
   dress, then one full page each for the story, the makers at work, **What the agents do** (one real
   order from request to leftovers), the marketplace and the basics, and How it works. The order's
   layout, metres and prices, and the marketplace's numbers, are written by

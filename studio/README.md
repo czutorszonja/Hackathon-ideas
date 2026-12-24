@@ -110,7 +110,7 @@ jumpsuit only when every worn face matches in colour; otherwise it is "Top + low
 
 The views (one document, hash views):
 
-1. **Home** (`#home`): "An open agentic website", "Clothes you can take apart.", a loop of nine
+1. **Home** (`#home`): "An open agentic website", "12 pieces. 47 garments.", a loop of nine
    stills from Tee + mini to the Oxblood waistcoat, **Try the sample** (`?sample=capsule#create`;
    `?sample=1` and `?sample=hero` are aliases), then full pages (`css/home-pages.css`; on a desktop
    window `js/page-by-page.js` settles on one at a time): the story, the makers' workshop, **What the

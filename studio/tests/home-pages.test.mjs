@@ -12,7 +12,7 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { ORDER, orderFacts, WALL } from "../../scripts/home-blocks.mjs";
 import { pieces } from "../js/collective-data.js";
-import { restAt } from "../js/page-by-page.js";
+import { heading, restAt } from "../js/page-by-page.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const STUDIO_DIR = path.join(ROOT, "studio");
@@ -202,5 +202,102 @@ test("the paper doll puts on the cut-out you drop, in the colour that is on, and
   await page.click(".piece.sleeve");
   await page.click(".piece.waist");
   assert.match(await status(), /^Camel waistcoat and mini skirt\. The sleeves came off with the top: a waistcoat has no sleeve zips\./);
+  // a real drag of the sleeves onto the waistcoat: the cut-out says why before it is tried, stays
+  // down under the pointer, reads as held on the way, and the drop is refused with nothing left behind
+  const centre = (sel, v = 0.5) => page.$eval(sel, (el, v) => { const r = el.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height * v }; }, v);
+  const lay = (sel) => page.$eval(`${sel} .actual`, async (el) => { // how the cut-out lies once any move under the pointer is over
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    await Promise.allSettled(el.getAnimations().map((a) => a.finished));
+    return getComputedStyle(el).transform;
+  });
+  const air = () => page.evaluate(() => ({ flying: document.querySelectorAll("#home .fly").length, held: document.querySelectorAll("#home .piece.held").length, drop: document.querySelector("#hero-loop").classList.contains("drop") }));
+  assert.equal(await page.$eval(".piece.sleeve", (b) => b.title), "The waistcoat has no sleeve zips");
+  const down = { sleeve: await lay(".piece.sleeve"), midi: await lay(".piece.midi") };
+  const midi = await centre(".piece.midi .actual");
+  await page.mouse.move(midi.x, midi.y);
+  assert.notEqual(await lay(".piece.midi"), down.midi, "a cut-out that can zip on lifts under the pointer");
+  const from = await centre(".piece.sleeve .actual"), to = await centre("#doll", 0.4);
+  await page.mouse.move(from.x, from.y);
+  assert.equal(await lay(".piece.sleeve"), down.sleeve, "one that cannot zip on stays down");
+  await page.mouse.down();
+  for (let i = 1; i <= 12; i++) await page.mouse.move(from.x + ((to.x - from.x) * i) / 12, from.y + ((to.y - from.y) * i) / 12);
+  assert.deepEqual(await air(), { flying: 1, held: 1, drop: true }, "mid-drag the cut-out is in the air over the doll");
+  assert.equal(await page.$eval(".piece.sleeve .actual", (el) => getComputedStyle(el).opacity), "0.42", "a dragged piece reads as held, zip or no zip");
+  await page.mouse.up();
+  assert.deepEqual(await air(), { flying: 0, held: 0, drop: false }, "after the refused drop nothing is flying, held or lit");
+  assert.equal(await status(), "The waistcoat has no sleeve zips. Tap the waistcoat to take it off, then try the sleeves.");
+  assert.equal(await page.$eval(".piece.sleeve", (b) => b.title), "The waistcoat has no sleeve zips");
+  assert.match(await worn(), /camel-mini\.webp$/, "the waistcoat stays on");
   await context.close();
+});
+
+test("playing the film again clears a refusal, whether the film was running or the visitor was dressing", { skip, timeout: 120000 }, async () => {
+  const { context, page } = await open({ viewport: { width: 1440, height: 900 } });
+  const status = () => page.$eval("#paper-status", (el) => el.textContent);
+  const film = () => page.evaluate(() => ({ button: document.querySelector(".loop-toggle").textContent, tools: !document.querySelector(".tools").hidden, fitting: document.querySelector("#hero-loop").classList.contains("fitting") }));
+  // the film reaches a waistcoat: sleeves tried on it are refused, which stops the film though nobody is dressing
+  await page.waitForFunction(() => /^Waistcoat/.test(document.querySelector("#loop-label").textContent), null, { timeout: 60000 });
+  await page.click(".piece.sleeve");
+  assert.match(await status(), /no sleeve zips\. Tap the waistcoat to take it off/);
+  assert.deepEqual(await film(), { button: "Play film", tools: false, fitting: false });
+  await page.click(".loop-toggle");
+  assert.equal(await status(), "", "nothing left to announce once the film plays");
+  assert.deepEqual(await film(), { button: "Pause film", tools: false, fitting: false });
+  // and the same after a fitting
+  await page.click("#doll");
+  await page.$eval(".reset", (b) => { if (!b.disabled) b.click(); });
+  await page.click(".piece.waist");
+  await page.click(".piece.sleeve");
+  assert.match(await status(), /no sleeve zips\. Tap the waistcoat to take it off/);
+  assert.deepEqual(await film(), { button: "Play film", tools: true, fitting: true });
+  await page.click(".loop-toggle");
+  assert.equal(await status(), "");
+  assert.deepEqual(await film(), { button: "Pause film", tools: false, fitting: false });
+  await context.close();
+});
+
+// ---------------------------------------------------------------- the founder's notes of 24 Dec 2026
+
+test("heading: a glide is read whole, so a stray event the other way at its end does not turn the page back", () => {
+  let sum = 0, dir = 0;
+  for (const [deltaY, gap] of [[40, 999], [60, 16], [30, 16], [8, 16], [-2, 16], [-1, 16]]) [sum, dir] = heading(sum, deltaY, gap);
+  assert.equal(dir, 1, "the glide went down; its last two events pointed up");
+  [sum, dir] = heading(sum, -50, 500);
+  assert.equal(dir, -1, "a pause starts a new gesture");
+  assert.equal(sum, -50);
+  [sum, dir] = heading(0, 100, 0);
+  assert.equal(dir, 1, "one notch of a wheel is a gesture of its own");
+});
+
+test("the menu has a Home link, the bar spans the window, and the story page is the photograph and the words", { skip, timeout: 120000 }, async () => {
+  for (const [width, height] of [[1920, 900], [1440, 900]]) {
+    const { context, page } = await open({ viewport: { width, height } });
+    const at = `${width}x${height}`;
+    const m = await page.evaluate(() => {
+      const box = (sel) => { const b = document.querySelector(sel).getBoundingClientRect(); return { left: b.left, right: b.right }; };
+      const links = [...document.querySelectorAll(".site-nav .nav-links a")].map((a) => [a.textContent.trim(), a.getAttribute("href"), a.getAttribute("aria-current")]);
+      const photo = getComputedStyle(document.querySelector("#home .story-photo"));
+      return { links, inner: box(".masthead-inner"), brand: box(".masthead .brand"), ask: box("#ask-open"), print: box("#home .print"), h1: box("#hero-h"),
+        doll: !!document.querySelector("#home .spread-story .story-doll, #home .spread-story .actual"), clip: photo.clipPath, storyImages: document.querySelectorAll("#home .spread-story img").length };
+    });
+    assert.deepEqual(m.links[0], ["Home", "#home", "page"], `${at}: Home is the first link and is marked on the home page`);
+    assert.deepEqual(m.links.map((l) => l[0]), ["Home", "Create", "Marketplace", "How it works", "AI setup"]);
+    assert.ok(m.inner.left <= 1 && m.inner.right >= width - 1, `${at}: the bar runs the width of the window (${m.inner.left} to ${m.inner.right})`);
+    assert.ok(m.brand.left <= width * 0.04, `${at}: the logo sits at the left edge of the page (${m.brand.left})`);
+    assert.ok(m.ask.right >= width * 0.94, `${at}: the menu reaches the right edge of the page (${m.ask.right})`);
+    // the hero's words start clear of the kraft sheet's cut edge and end inside the window
+    assert.ok(m.print.left >= width * 0.5435 + 20, `${at}: the words start in from the cut edge (${m.print.left})`); // the block is turned 3 degrees, so its box is a little wider than its left edge
+    assert.ok(m.h1.right <= width, `${at}: the headline ends inside the window (${m.h1.right})`);
+    // the story page: one photograph, no cut-out, a straight edge
+    assert.equal(m.doll, false, `${at}: no paper cut-out on the story page`);
+    assert.equal(m.storyImages, 1);
+    assert.equal(m.clip, "none", `${at}: the photograph has a straight edge`);
+    // the Home link goes home from another view
+    await page.click('.site-nav a[href="#how"]');
+    await page.waitForFunction(() => document.documentElement.dataset.currentView === "how");
+    await page.click('.site-nav a[href="#home"]');
+    await page.waitForFunction(() => document.documentElement.dataset.currentView === "home");
+    assert.equal(await page.evaluate(() => document.querySelector('.site-nav a[href="#home"]').getAttribute("aria-current")), "page");
+    await context.close();
+  }
 });

@@ -149,9 +149,10 @@
   display: block; position: absolute; bottom: 0; left: 50%; font-size: 2.09em; line-height: 1; white-space: nowrap;
   transform: translateX(-50%) rotate(-5deg); transform-origin: center;
 }
-#home .piece:is(:hover, :focus-visible) .actual { transform: translate(-50%, -56%) rotate(0) scale(1.05); }
-#home .piece.held .actual { opacity: 0.42; }
+/* a cut-out that cannot zip on stays down (the focus ring still shows); a dragged one always reads as held */
+#home .piece:not(.no-zip):is(:hover, :focus-visible) .actual { transform: translate(-50%, -56%) rotate(0) scale(1.05); }
 #home .piece.no-zip .actual { opacity: 0.58; }
+#home .piece.held .actual { opacity: 0.42; }
 #home .piece.no-zip { cursor: not-allowed; }
 #home .piece[aria-pressed="true"] .name:after {
   content: ""; position: absolute; bottom: -0.12em; left: 0.1em; right: 0.1em; height: 0.21em; border-top: 0.07em solid;
@@ -394,8 +395,8 @@
   }
   #home .paper-hero { font-size: var(--em); max-width: var(--sheet); }
   #home .paper-table { left: calc(23.2% - 22em); }
-  #home .print { left: 54.35%; }
-  #home .paper-hero .print { width: 45em; }
+  #home .print { left: calc(54.35% + 3em); } /* 3em in from the kraft sheet's cut edge */
+  #home .paper-hero .print { width: 42em; } /* 3em narrower, as it starts 3em further in: its right edge stays put */
   #home .paper-hero #hero-h { max-width: 6.3em; }
   #home .paper-hero .home-line { max-width: 21em; }
 

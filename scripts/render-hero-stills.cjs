@@ -20,7 +20,8 @@
 //   grid      the 47 garments of the 6 x 8 grid, one per cell (2:3): grid/<t>-<l>-<320|160>.webp, t the
 //             top state (0-4, x = none), l the lower state (0-6, x = none), as capsule.js GRID_TOPS / GRID_LOWERS
 //   flats     the flat lay: each of the twelve pieces on its own, side 1 out, cut out on a transparent
-//             ground at one scale (every file the same size): flat/<uid>-<480|240>.webp
+//             ground at one scale (every file the same size): flat/<uid>-<480|240>.webp; and the
+//             sleeves once more with the Ink face out, for Home's paper doll: flat/n-sleeves-ink-<480|240>.webp
 //
 // and media/hero/stills/stills.json ({name, w, h, format, bytes, q, alt}). A file over its byte budget
 // (BUILD-CAPSULE §2: a 1200 px still at most 150 KB, a 400 px still at most 30 KB) is encoded again at a
@@ -84,6 +85,9 @@ const HERO = [
   { name: 'jumpsuit', wear: LOOK.jumpsuit, alt: 'The waistcoat, shorts and wide legs all on their Camel face: the Waistcoat wide-leg jumpsuit.' },
   { name: 'evening', wear: LOOK.evening, alt: 'The waistcoat turned to Oxblood over the Ink mini with the knee length zipped on: waistcoat and pencil skirt.' },
 ];
+// flats shot a second time with the other face out: file name -> [piece, face]. The sleeves' Ink
+// face is the cut-out Home's paper doll shows while the Ink top is on (index.html data-ink).
+const FLAT_FACES = { 'n-sleeves-ink': ['n-sleeves', 'side2'] };
 const HOW = [
   { name: 'how-zip-on', wear: LOOK.teeMini, attach: 'n-sleeves', at: 240, framing: UPPER, yawDeg: 20, alt: 'Close up: a Pearl sleeve sliding up to the crew top cap, its tonal zip lit.' },
   { name: 'how-snap', pair: [{ wear: LOOK.teeMini }, { wear: LOOK.inkTeeMini }], alt: 'Left, the Pearl crew top over the Ink mini: separates. Right, the same top turned to Ink: one colour, a mini dress.' },
@@ -308,6 +312,13 @@ print(json.dumps(out))
       await dress({ name: `flat-${uid}`, wear: ctx.map((u) => w(u)) });
       flats[uid] = await shoot(`flat/${uid}`, { name: uid, framing: { preset: 'full', yTopCm: 186, yBottomCm: -8, halfWidthCm: 46 } }, [1000, 1250], { field: KEY, hideFigure: true, onlyUids: [uid] });
       meta[`flat-${uid}`] = { alt: '', set: 'flat' };
+    }
+    // a second face, shot exactly as the first is (same key, framing and cut-out), for the pieces
+    // Home's paper doll shows in the colour of the top that is on: flat/n-sleeves-ink
+    for (const [file, [uid, face]] of Object.entries(FLAT_FACES)) {
+      await dress({ name: `flat-${file}`, wear: CTX[uid].map((u) => w(u, u === uid ? face : 'side1')) });
+      flats[file] = await shoot(`flat/${file}`, { name: file, framing: { preset: 'full', yTopCm: 186, yBottomCm: -8, halfWidthCm: 46 } }, [1000, 1250], { field: KEY, hideFigure: true, onlyUids: [uid] });
+      meta[`flat-${file}`] = { alt: '', set: 'flat' };
     }
     items.push({ name: 'flats', flats, widths: [480, 240], budget: BUDGET.flat });
   }

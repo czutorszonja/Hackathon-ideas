@@ -298,10 +298,11 @@ export function bindPaperDoll(desk, freeze) {
 
   playback.addEventListener("click", () => {
     clearFly();
+    // nothing is left to report once the film plays again: a fitting, or a refusal made while it ran
+    say("");
     if (dressing) {
       dressing = false;
       changes = [];
-      say("");
       showLook(index);
     }
   });

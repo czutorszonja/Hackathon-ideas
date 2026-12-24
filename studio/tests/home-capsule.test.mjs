@@ -50,19 +50,23 @@ const BANNED = /(^|[^a-z])lode([^a-z]|$)|clasp|\bwraps?\b|\borbit\b/i;
 
 test('the headline speaks for the whole site; the capsule keeps its own line and count (BUILD-CAPSULE §1.1)', () => {
   assert.equal(C.HEADLINE, '12 pieces. 47 garments.');
-  // since 23 Dec 2026 the home opens on what is true of every piece here, the basics and the makers' designs
-  assert.match(HOME, /<h1 id="hero-h" data-view-heading>Clothes you can take&nbsp;apart\.<\/h1>/);
-  assert.doesNotMatch(words(HOME), /\b(12|twelve) (pieces|basics)\b|\b47\b/i, 'the home never sounds as if the capsule were all there is');
+  // since 23 Dec 2026 (the founder's note) the home opens on the capsule's own headline again
+  const h1 = `<h1 id="hero-h" data-view-heading>${C.HEADLINE.replace(/ (?=\S+$)/, '&nbsp;')}</h1>`;
+  const end = `<p class="loop-end" aria-hidden="true">${C.HEADLINE.replace('. ', '.<br>')}</p>`;
+  assert.ok(HOME.includes(h1), `the home's H1 is ${h1}`);
+  // the count is the headline's alone (the H1 and the film's end card): nothing else on the home repeats it
+  assert.doesNotMatch(words(HOME.replace(h1, ' ').replace(end, ' ')), /\b(12|twelve) (pieces|basics)\b|\b47\b/i, 'beyond its headline the home never sounds as if the capsule were all there is');
   // since 20 Dec 2026 the home's sub-line says what the agents do; the §1.1 line leads the collection page
   assert.match(HOME, /<p class="home-eyebrow">An open agentic website<\/p>/);
   assert.ok(HOME.includes('<p class="home-line">Swap the sleeves, <a href="#market" class="mk-home">browse other makers’ pieces</a> or ask the studio to design something.</p>'));
   assert.ok(COLLECTION.includes(`<p class="ed-lede">${C.LOOK_LINE}</p>`), 'the §1.1 line on the collection page');
   assert.equal(C.LOOK_LINE, 'Everyday pieces that zip and snap together. Take off a length, zip on a new shape. Every piece turns inside out to a second colour.');
   assert.equal((HTML.match(/<h1\b/g) || []).length, 3, 'one H1 each on Home, Marketplace and How it works (Create names its view with an h2)');
-  assert.match(HTML, /<title>SZUGAR Studio · Clothes you can take apart<\/title>/);
-  assert.equal(TITLES.home, 'SZUGAR Studio · Clothes you can take apart', 'the router names Home the same way');
+  assert.ok(HTML.includes(`<title>SZUGAR Studio · ${C.HEADLINE}</title>`), 'the browser title carries the headline');
+  assert.equal(TITLES.home, `SZUGAR Studio · ${C.HEADLINE}`, 'the router names Home the same way');
+  assert.ok(HTML.includes(`<meta name="description" content="${C.HEADLINE} Swap sleeves, skirt lengths and trouser legs on a 3D figure, `), 'the description leads with it too');
   // the hero loop ends on the headline
-  assert.match(HOME, /<p class="loop-end" aria-hidden="true">Clothes you can<br>take apart\.<\/p>/);
+  assert.ok(HOME.includes(end), `the loop ends on ${end}`);
 });
 
 test('the 47 (on the collection page): corner "Top ↓ · Lower →", 5 tops down, 7 lowers across, 35 inner cells, each named by the §1.5 rule with its pieces', async () => {
@@ -147,6 +151,8 @@ test('every still Home and How it works name exists, is listed with its real siz
   for (const n of [...HERO_NAMES, ...HOW_NAMES]) for (const w of [400, 780, 1200]) for (const f of ['avif', 'webp']) want.push(`${n}-${w}.${f}`);
   for (const t of ['x', 0, 1, 2, 3, 4]) for (const l of ['x', 0, 1, 2, 3, 4, 5, 6]) if (!(t === 'x' && l === 'x')) for (const w of [160, 320]) want.push(`grid/${t}-${l}-${w}.webp`);
   for (const p of C.CAPSULE_PIECES) for (const w of [240, 480]) want.push(`flat/${p.uid}-${w}.webp`);
+  // the sleeves' Ink face, the cut-out Home's paper doll shows while the Ink top is on (scripts/render-hero-stills.cjs FLAT_FACES)
+  for (const w of [240, 480]) want.push(`flat/n-sleeves-ink-${w}.webp`);
   const files = readdirSync(HERO_DIR, { recursive: true }).map((f) => f.split(path.sep).join('/')).filter((f) => /\.(webp|avif)$/.test(f));
   assert.deepEqual([...files].sort(), [...want].sort(), 'media/hero/stills holds the capsule stills and nothing else');
   assert.ok(!files.some((f) => /lode/.test(f)), 'no lode-* still');

@@ -7,7 +7,7 @@ only exception is the list under "Retired in this release" at the end.
 
 ## 1. SZUGAR web brand: the capsule
 
-**Clothes you can take apart.** The basics are twelve reversible everyday pieces in matte wool
+**12 pieces. 47 garments.** The basics are twelve reversible everyday pieces in matte wool
 crepe that zip and snap into 47 garments, and the marketplace's makers cut to the same fit. The
 brand in one breath: "Everyday pieces that zip and snap together. Take off a length, zip on a new
 shape. Every piece turns inside out to a second colour." (`LOOK_LINE` in `js/capsule.js`.)
@@ -236,7 +236,7 @@ them, so the cloth carries the colour.
 
 | Role | Tokens | Size (phone → desktop) | Weight | Line height | Tracking |
 |---|---|---|---|---|---|
-| Display (`h1`, `.t-display`: the home line "Clothes you can take apart.", a look's own page) | `--fs-display`, `--fw-display` | clamp(1.75rem, 4.5vw, 3rem) | 500 | 1.1 | -0.02em |
+| Display (`h1`, `.t-display`: the home line "12 pieces. 47 garments.", a look's own page) | `--fs-display`, `--fw-display` | clamp(1.75rem, 4.5vw, 3rem) | 500 | 1.1 | -0.02em |
 | Heading (`h2`, `.t-heading`: a view or panel title, the look name) | `--fs-heading`, `--fw-heading` | clamp(1.375rem, 2.6vw, 1.75rem) | 600 | 1.2 | -0.01em |
 | Subheading (`h3`, `h4`, `.t-sub`: a piece name, a card title, "Pieces in this look") | `--fs-sub`, `--fw-sub` | 1.125rem | 600 | 1.3 | 0 |
 | Body, controls, form fields | `--fs-body`, `--fw-body`, `--fw-control` | 1rem (16 px) | 400 (controls 500) | 1.5–1.55 | 0 |
@@ -273,7 +273,7 @@ them, so the cloth carries the colour.
 - Studio views are one document with hash views (`#home`, `#create`, `#how`); the collection is
   its own pages.
 - Home: the opening is a paper doll on kraft pattern paper (`.paper-hero`) with the hero loop of nine
-  stills, the headline "Clothes you can take apart.", one line and the actions. On a 390×844 phone the
+  stills, the headline "12 pieces. 47 garments.", one line and the actions. On a 390×844 phone the
   figure, the headline and "Try the sample" are visible together without scrolling. Each section after
   it is a full page (`.spread`, `css/home-pages.css`) that fills the window under the header from edge
   to edge on its own surface: oxblood cloth and brown (the story), the pixel workshop (the makers),

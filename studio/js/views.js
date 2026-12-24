@@ -40,7 +40,7 @@ export const ALIASES = Object.freeze({
 
 /** document.title per view or panel. */
 export const TITLES = Object.freeze({
-  home: "SZUGAR Studio · Clothes you can take apart",
+  home: "SZUGAR Studio · 12 pieces. 47 garments.",
   create: "Create a look · SZUGAR Studio",
   how: "How it works · SZUGAR Studio",
   chat: "Ask the studio · SZUGAR Studio",
