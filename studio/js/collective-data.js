@@ -9,9 +9,9 @@ const designer = {
 const sleeve = (profile, length = "wrist") => [{ kind: "sleeve", cut: { sleeve: { length, profile } } }];
 const bodice = (style) => [{ kind: "bodice", cut: { neck: { style }, shoulder: { style: "set" }, body: { fit: "fitted", length: "waist", waistLap: true } } }];
 const skirt = (length, silhouette, {shape={},drape,...detail}={}) => [
-  {kind:"skirt-base", cut:{}}, {kind:"skirt-length", drape, cut:{skirt:{length,silhouette,...shape},...detail}}
+  {kind:"skirt-base", cut:{hemLip:true}}, {kind:"skirt-length", drape, cut:{skirt:{length,silhouette,...shape},...detail}}
 ];
-const trousers = [{kind:"shorts-base", cut:{}}, {kind:"trouser-leg", cut:{leg:{ length:"ankle", silhouette:"wide" }}}];
+const trousers = [{kind:"shorts-base", cut:{hemLip:true}}, {kind:"trouser-leg", cut:{leg:{ length:"ankle", silhouette:"wide" }}}];
 export const entries = [
   ["vesper", "Vesper sleeves", "Nocturne Lane", 23, sleeve("bishop"), "ponte-roma/plum",
     "Full bishop sleeves gather at the wrist. Try them on a sharp, high-neck top.", "baroque gothic purple bishop gathered romantic historical cosplay dramatic victorian 1800s"],
@@ -48,7 +48,7 @@ const originals = entries.map(([id, name, maker, price, parts, fabric, descripti
 // (decor/trousers.js RING), so any leg goes on the shorts. Photographed on media/collective/atelier-fitted.webp.
 const legs = (silhouette, length, drape, details={}) => [{kind:"trouser-leg", drape, cut:{leg:{silhouette, length, ...details}}}];
 const atelier = [
-  ["atlas", "Atlas shorts", "SZUGAR", 32, "Tailoring", [{kind:"shorts-base", cut:{}}], "wool-crepe/ink",
+  ["atlas", "Atlas shorts", "SZUGAR", 32, "Tailoring", [{kind:"shorts-base", cut:{hemLip:true}}], "wool-crepe/ink",
     "High-waisted tailored shorts in ink wool crepe: one soft pleat, slanted pockets, a pressed crease. Complete on their own; a pair of legs zips on inside the hem, where nothing of the join shows.",
     "tailored shorts ink black wool crepe high waist pleat pressed crease smart evening office minimal capsule base"],
   ["meridian", "Meridian legs", "SZUGAR", 25, "Tailoring", legs("straight","ankle","crisp"), "wool-crepe/ink",
@@ -103,10 +103,10 @@ export const LEVELLED = Object.freeze({
     parts: (parts) => recut(parts, "skirt-length", (c) => { delete c.asym; c.slits = [{ at: "cf", heightCm: 50 }]; return c; }),
     description: "A level hem and a lapped centre-front slit that parts as you walk. Unzip the ankle-skimming flare to reveal a mini.",
     tags: "baroque gothic victorian historical 1800s velvet romantic red flared maxi evening cosplay slit" },
-  // the cut's point moves to centre front (a handkerchief hem drafts only as a concept; a point is a full pattern)
-  sirocco: { was: "a point off centre, one side dipping lower", now: "a handkerchief hem whose points fall evenly",
-    parts: (parts) => recut(parts, "skirt-length", (c) => { delete c.asym; c.hem = { shape: "point", dropCm: 17, pointDeg: 0 }; return c; }),
-    description: "A rust skirt whose handkerchief hem falls in even points. Each one dips low enough to catch the breeze.",
+  // the point goes: a level front and a hem that sweeps lower behind, the same on both sides
+  sirocco: { was: "a point off centre, one side dipping lower", now: "a hem that dips lower at the back, the same on both sides",
+    parts: (parts) => recut(parts, "skirt-length", (c) => { delete c.asym; c.hem = { shape: "high-low", backCm: 13 }; return c; }),
+    description: "A rust skirt that sweeps lower at the back. Light cloth and deep folds, so it moves when you do.",
     tags: "rust pointed terracotta burnt orange handkerchief midi flowing boho festival earthy" },
   wake: { was: "a high-low hem, short in front and sweeping low behind", now: "a level hem with its fullness kept at the back",
     parts: (parts) => recut(parts, "skirt-length", (c) => { c.hem = { shape: "level" }; return c; }),

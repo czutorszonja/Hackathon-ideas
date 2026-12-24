@@ -9,7 +9,7 @@ import { buildOutfit } from "../studio/js/garment-mesh.js";
 import { makeMannequin, mannequinProfile } from "../studio/js/mannequin.js";
 import { SAMPLE, spanOf } from "../studio/js/grade.js";
 
-const DISPLAY_HEEL_CM = 7; // (preview3d.js DISPLAY_HEEL_CM: not imported, since the stage itself reads the file written here)
+const DISPLAY_HEEL_CM = 0; // (preview3d.js DISPLAY_HEEL_CM: not imported, since the stage itself reads the file written here)
 
 const { heightCm, ...girths } = SAMPLE, M = { ...girths, height: heightCm }, profile = mannequinProfile({ ...SAMPLE, heelCm: DISPLAY_HEEL_CM }), rows = [];
 for (const item of pieces) {

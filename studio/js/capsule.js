@@ -18,7 +18,9 @@ const freeze = (o) => { if (o && typeof o === 'object') { Object.values(o).forEa
 const deep = (o) => JSON.parse(JSON.stringify(o));
 
 /** The headline and the line under it (BUILD-CAPSULE §1.1). */
-export const HEADLINE = '12 pieces. 47 garments.';
+export const HEADLINE = 'A few pieces. Endless outfits.';
+/** What the twelve basics make between them, over the chart of all 47. */
+export const CAPSULE_COUNT = '12 pieces, 47 garments';
 export const LOOK_LINE = 'Everyday pieces that zip and snap together. Take off a length, zip on a new shape. Every piece turns inside out to a second colour.';
 
 /**
@@ -47,7 +49,7 @@ export const CAPSULE_PIECES = freeze([
     cut: { sleeve: { length: 'three-quarter', profile: 'custom', shape: { elbow: 0.8, wrist: 0.95, hem: 1.2 }, folds: 'flared', cuff: { type: 'none' } } },
     faces: crepe('pearl', 'black') },
   { uid: 'n-mini', name: 'Mini', chip: 'Mini · base', kind: 'skirt-base', group: 'skirt-base',
-    cut: { pleats: { style: 'none' } },
+    cut: { pleats: { style: 'none' }, hemLip: true },
     faces: crepe('black', 'caramel') },
   { uid: 'n-knee', name: 'Knee length', chip: 'Knee · pencil', kind: 'skirt-length', group: 'skirt-length',
     cut: { skirt: { length: 'knee', silhouette: 'pencil', taper: 0.85 }, slits: [{ at: 'cb', heightCm: 15 }] },
@@ -57,7 +59,7 @@ export const CAPSULE_PIECES = freeze([
     cut: { skirt: { length: 'midi', silhouette: 'a-line' } },
     faces: crepe('black', 'caramel') },
   { uid: 'n-shorts', name: 'Shorts', chip: 'Shorts · base', kind: 'shorts-base', group: 'shorts-base',
-    cut: {},
+    cut: { hemLip: true },
     faces: crepe('black', 'caramel') },
   { uid: 'n-bermuda', name: 'Knee legs', chip: 'Knee · straight', kind: 'trouser-leg', group: 'trouser-leg',
     cut: { leg: { length: 'knee', silhouette: 'straight', crease: true } },

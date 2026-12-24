@@ -176,7 +176,7 @@ export function capsuleUids(look) {
 }
 
 /** The capsule's field behind every still: the stage's warm grey (base.css --stage, --stage-2). */
-export const CAPSULE_FIELD = Object.freeze(['#CFC9BF', '#B9B2A7']);
+export const CAPSULE_FIELD = Object.freeze(['#F3ECE0', '#E3D8C7']);
 
 /**
  * The capsule lookbook: full length from the front, the back, a three-quarter view, Pieces apart
@@ -266,12 +266,12 @@ export function dominantColour(look) {
 
 /** The calm studio backdrops, [wall, floor] (the same tones as luxe-studio.js BACKDROPS). */
 export const STUDIO_FIELDS = Object.freeze({
-  stone: Object.freeze(['#E4DFD8', '#D4CDC3']),
-  greige: Object.freeze(['#CFC8BE', '#BDB5AA']),
-  fog: Object.freeze(['#DCDDDD', '#C9CACA']),
+  stone: Object.freeze(['#EFE7DA', '#DED2BF']),
+  greige: Object.freeze(['#E0D4C1', '#CBBBA2']),
+  fog: Object.freeze(['#E6DFD4', '#D3C9BA']),
 });
 /** Gallery forms: a warm matte plaster, or an espresso satin form under pale cloth. */
-export const FORM_TONES = Object.freeze({ plaster: '#7E6A5E', espresso: '#3A322D' });
+export const FORM_TONES = Object.freeze({ plaster: '#AC9D87', espresso: '#3A322D' });
 
 /**
  * How a look is shot editorially: on a calm seamless studio backdrop (pale warm stone; a deeper
@@ -295,7 +295,7 @@ export function editorialStyle(look) {
   const tf = top1 && top1.faces && top1.faces.side1;
   const th = tf ? colourHex(tf.colour) : null;
   const paleTop = th && !METALS.includes(finishOf(tf)) && lumOf(th) > 0.5;
-  const mannequinTone = paleTop ? FORM_TONES.espresso : FORM_TONES.plaster;
+  const mannequinTone = FORM_TONES.plaster; // (one mannequin on every picture: the linen form)
   return { field, mannequinTone };
 }
 

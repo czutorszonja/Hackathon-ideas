@@ -28,7 +28,7 @@ import {
   edgeLength, finishedEdgeLength, titleLabels, faceNote, waistbandPieces, waistbandTotalCm, tabPiece, waistTabsAdjuster, joinInfo,
   solve, sampleBezier, bezier, polylineLength, pointAtLength, slicePolyline, assemble, COMMON_DEFAULTS,
   TROUSER_FIT, THIGH_MIN_EASE_CM, capDarts, thighAdvice, thighRoomWarning, addSideVent, ventSpec, waistNotes, widthAtY, cbOpeningSpec, extensionFitNote,
-  pointUpEdge, mirrorOutline,
+  pointUpEdge, mirrorOutline, extendEdgeDown,
 } from './common.js';
 import { design3d, LEG_SHAPES } from '../design-spec.js';
 
@@ -276,6 +276,9 @@ export function draftShortsBase(input) {
     const vent = ventSpec(hipY);
     const A = S.ADJUSTERS['waist-tabs'];
     const drop = B.backForkDropCm;
+    // the lap hem (Fit Standard hemLipCm): both layers run on past the leg zip, so the shorts are finished on
+    // their own and the zip lies inside the hem when legs are on
+    const LIP = input.design && typeof input.design === 'object' && input.design.hemLip === true ? S.MODULE_KINDS['shorts-base'].hemLipCm[1] : 0;
 
     const hipF = Hd / 4 - B.frontHipShiftCm, hipB = Hd / 4 + B.frontHipShiftCm;
     const extF = Hg * B.frontExtFromHip, extB = Hg * B.backExtFromHip;
@@ -351,7 +354,7 @@ export function draftShortsBase(input) {
       // dart caps: each waist dart is pressed towards the centre and the waist trued across it
       const capped = capDarts(asm.outline, asm.segEdge, w.darts);
       const v = addSideVent(capped.outline, capped.segEdge, { depthCm: vent.depthCm, lapCm: isFront ? vent.lapCm : 0, takeIn: isFront ? { perSideCm: A.takesInCm / 2, spacingCm: A.spacingCm } : null });
-      const { outline, segEdge } = v;
+      const { outline, segEdge } = LIP ? extendEdgeDown(v.outline, v.segEdge, 'join', LIP) : v;
       const footY = v.foot[1];
       const widthAtFoot = widthAtY(asm.outline, footY);
       // marks
@@ -361,7 +364,8 @@ export function draftShortsBase(input) {
       const zipLen = cbZip ? Math.min(B.zipLengthCm, 0.85 * dist(C, H0)) : 0;
       if (!isFront && zipLen) notches.push(add(C, mul(cDir, zipLen)));
       for (const d of w.darts) notches.push(d.legs[0], d.legs[1]);
-      notches.push([crease, hemY - arc.sag]);
+      notches.push([crease, hemY - arc.sag + LIP]);
+      if (LIP) notches.push(hemSide, hemIn); // where the zip line meets the side seam and the inside leg
       if (isFront) notches.push(v.foot); else notches.push([v.foot[0], v.foot[1] - 0.4], [v.foot[0], v.foot[1] + 0.4]);
       const bandTxt = fit.mode === 'band' ? `band ${band}` : `MTM (joins band ${band})`;
       const lx = crease + 1;
@@ -375,7 +379,7 @@ export function draftShortsBase(input) {
         ]),
         { text: 'HIP LINE', at: [hipW - 4.5, hipY - 0.3], size: 'small' },
         { text: 'CROTCH LINE', at: [-ext + 0.8, crotchY - 0.3], size: 'small' },
-        { text: 'LEG JOIN — zip', at: [hemIn[0] + 1.2, hemY - 0.4 - arc.sag], size: 'small' },
+        { text: LIP ? 'LEG ZIP — inside the hem' : 'LEG JOIN — zip', at: [hemIn[0] + 1.2, hemY - 0.4 - arc.sag], size: 'small' },
         { text: isFront ? 'CF' : (zipLen ? `CB — zip ${fmt(zipLen)} cm` : 'CB SEAM'), at: add(C, add(mul(cDir, isFront ? 6 : 3), [0.55, 0])), rotate: Math.atan2(cDir[1], cDir[0]) * 180 / Math.PI, size: 'small' },
         { text: isFront ? `LAP · vent ${fmt(vent.depthCm)} cm` : `VENT ${fmt(vent.depthCm)} cm`, at: [v.top[0] - (isFront ? 0.3 : 0.9), v.top[1] + 1.2], rotate: 90, size: 'small' },
       ];
@@ -383,6 +387,7 @@ export function draftShortsBase(input) {
         { kind: 'line', label: '', from: H0, to: Hs },
         { kind: 'line', label: '', from: crotchPt, to: [xOnSeam(lower, crotchY), crotchY] },
         ...v.positionGuides,
+        ...(LIP ? [{ kind: 'line', label: `LEG ZIP (trouser-leg join) · hem laps ${fmt(LIP)} cm below`, from: joinPts[joinPts.length - 1], to: joinPts[0], points: joinPts.slice().reverse() }] : []),
       ];
       const piece = makePiece({
         id: `shorts-base/${kind}`, name: isFront ? 'Shorts front' : 'Shorts back', copies: 2, onFold: false,
@@ -429,8 +434,9 @@ export function draftShortsBase(input) {
       cb.note + (cbZip ? ' The back bands fasten at CB with a link button.' : ''),
       ...waistNotes({ waistCm, wbW, wbTotal, vent, cbZip, hipY }),
       faceNote(),
-      `Seam allowance ${fmt(SA)} cm everywhere; the leg join takes the zip tape between the layers and doubles as the shorts hem when no legs are zipped on.`,
+      `Seam allowance ${fmt(SA)} cm everywhere; ${LIP ? 'the hem is turned at its lower edge, below the leg zip.' : 'the leg join takes the zip tape between the layers and doubles as the shorts hem when no legs are zipped on.'}`,
     );
+    if (LIP) notes.push(`Lap hem: both layers run ${fmt(LIP)} cm on past the leg zip (the line marked LEG ZIP) and are finished separately, so the inside leg is ${fmt(B.inseamCm + LIP)} cm and the shorts are complete on their own. Any SZUGAR trouser legs zip on inside the hem, which laps over the zip.`);
     const draft = {
       kind: 'shorts-base', label: 'Shorts base', band, fitMode: fit.mode, draftGirths: { waist: Wg, hip: Hg },
       pieces, reversible: true,
@@ -446,10 +452,11 @@ export function draftShortsBase(input) {
         frontInseamCm: r2(fr.inseamLen), backInseamCm: r2(bk.inseamLen), backForkDropCm: drop,
         zipSlopeDeg: ZIP_SLOPE_DEG, sideBulgeCm: r2(Math.max(fr.sideBulgeCm, bk.sideBulgeCm)),
       },
-      shape3d: { type: 'shorts', anchor: 'waist', waistCirc: r2(waistCm), hipCirc: r2(Hd), hipDepth: hipY, riseCm: r2(crotchY), legJoinCirc: J, inseamCm: B.inseamCm, waistbandCm: wbW },
+      shape3d: { type: 'shorts', anchor: 'waist', waistCirc: r2(waistCm), hipCirc: r2(Hd), hipDepth: hipY, riseCm: r2(crotchY), legJoinCirc: J, inseamCm: B.inseamCm, waistbandCm: wbW, ...(LIP ? { hemLipCm: LIP } : {}) },
       notes, warnings,
     };
-    if (input.design && typeof input.design === 'object') draft.designPending = []; // a shorts base has no cut fields to draft
+    if (LIP) { draft.summary.hemLipCm = LIP; draft.summary.finishedInseamCm = B.inseamCm + LIP; }
+    if (input.design && typeof input.design === 'object') draft.designPending = []; // (its one cut field, the lap hem, is drafted above)
     return { ok: true, draft };
   } catch (err) {
     return { ok: false, reason: `The shorts base could not be drafted with these settings (${err && err.message ? err.message : 'internal error'}).`, field: null };

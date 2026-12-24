@@ -13,7 +13,7 @@
 //                                  designed" (note, brief, Fashionpedia terms, pattern line)
 //   studio/index.html              the blocks between <!-- name:start --> and <!-- name:end -->: the flat lay of
 //                                  the twelve pieces on How it works, and on the home the order's cloth, the
-//                                  shop's stock, the marketplace wall and the basics (home-blocks.mjs)
+//                                  shop's stock (home-blocks.mjs)
 // Ivory, DM Sans (css/base.css) and the Studio's header; the collection pages have no script at all.
 //
 //   node scripts/build-collection.mjs           write the pages and the Home blocks
@@ -21,7 +21,7 @@
 import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { basics, orderFacts, orderLay, orderShop, wall } from './home-blocks.mjs';
+import { orderFacts, orderLay, orderShop } from './home-blocks.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const STUDIO = join(ROOT, 'studio');
@@ -172,7 +172,7 @@ ${cards}
       </ul>
     </section>
     <section class="ed-in ed-all47" aria-labelledby="all-h">
-      <h2 id="all-h">${esc(C.HEADLINE)}</h2>
+      <h2 id="all-h">${esc(C.CAPSULE_COUNT)}</h2>
       <p class="ed-lede">Tops down the side, lowers across the top. A top with a lower is a dress, playsuit or jumpsuit when every piece shows the same colour.</p>
       <p class="ed-lede ed-reverse">${esc(C.GRID_REVERSE_LINE)}</p>
     ${gridMarkup(C, { prefix: '../', interactive: false })}
@@ -246,8 +246,6 @@ export async function buildHome({ root = ROOT } = {}) {
     'capsule-pieces': flatMarkup(C, { h: flat.h }),
     'order-lay': await orderLay({ root }, facts),
     'order-shop': orderShop(facts),
-    wall: await wall({ root }),
-    basics: await basics({ root }, flat.h),
   };
   return Object.entries(blocks).reduce((page, [name, body]) => putBlock(page, name, body), html);
 }

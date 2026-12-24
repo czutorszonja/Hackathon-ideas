@@ -121,8 +121,8 @@ export const JOIN_INTERFACE = {
   // drafted; a piece's facts say what its own pattern cuts (js/join-facts.js), never this number alone
   "skirt-length": { start: "left side seam", opposite: "right side seam", lapCm: 4,
     lap: "optional: a skirt base may run on past the hem zip as a lip hem (hemLipCm) and lap the length; without it the zip tape lies between the two layers at the base's hem" },
-  "trouser-leg":  { start: "inside leg seam", opposite: "outside leg seam", lapCm: 0,
-    lap: "no lip is drafted: the zip tape lies between the two layers at each leg hem of the shorts, which is the shorts' own hem when no legs are on" },
+  "trouser-leg":  { start: "inside leg seam", opposite: "outside leg seam", lapCm: 4,
+    lap: "optional: a shorts base may run on past each leg zip as a lap hem (hemLipCm), so the shorts are finished on their own and the hem covers the zip; without it the zip tape lies between the two layers at the shorts' hem" },
   // a sleeve is cut in one piece, so the point opposite its underarm seam is a notch, not a seam:
   // nothing is measured there (opposite: null)
   "sleeve":       { start: "underarm seam", opposite: null, lapCm: 0,
@@ -163,11 +163,11 @@ export const ADJUSTERS = {
 // Module kinds in the standard. A module either is a BASE (fits the body) or an
 // EXTENSION (attaches at a join). Bases carry adjusters; extensions carry joins only.
 export const MODULE_KINDS = {
-  // v0.2: a skirt base may be cut with a finished lip hem: both layers run hemLipCm past the hem
-  // zip and are bagged separately (range in cm).
+  // v0.2: a skirt or shorts base may be cut with a finished lip hem: both layers run hemLipCm past
+  // the hem zip and are bagged separately (range in cm).
   "skirt-base":   { role: "base", joins: ["skirt-length"], adjusters: ["waist-tabs"], hemLipCm: [0, 4] },
   "skirt-length": { role: "extension", attachesAt: "skirt-length", lengths: ["knee", "midi", "maxi"], shapes: ["straight", "a-line", "flared"] },
-  "shorts-base":  { role: "base", joins: ["trouser-leg"], adjusters: ["waist-tabs"] },
+  "shorts-base":  { role: "base", joins: ["trouser-leg"], adjusters: ["waist-tabs"], hemLipCm: [0, 4] },
   "trouser-leg":  { role: "extension", attachesAt: "trouser-leg", lengths: ["knee", "ankle"], shapes: ["straight", "wide", "flared", "balloon"] },
   "bodice":       { role: "base", joins: ["sleeve"], adjusters: ["side-lacing"], necklines: ["square", "boat", "high", "v"] },
   "sleeve":       { role: "extension", attachesAt: "sleeve", lengths: ["elbow", "wrist"], shapes: ["straight", "bell", "bishop", "puff"] },

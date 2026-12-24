@@ -214,6 +214,8 @@ export class Kit {
     this.surface = new Surface(mod, positions, normals); this.frames = this.surface.frames; this.parts = new Map(); this.arm = 0;
     const b = this.surface.bins[0]; this.t0 = b.lo; this.t1 = b.hi; this.top = -b.lo; this.bottom = -b.hi; // top/bottom: heights (y) of a body piece
   }
+  /** How far the hem of the shorts or the mini laps over the piece zipped on inside it, cm (0: a base cut without a lap hem, or none worn). */
+  get lip() { const t = this.topAt || this.mod.topAt || this.mod.above; return (t && t.lip) || this.mod.lipCm || 0; }
   /** Runs fn once per arm; inside it, arm coordinates mean that arm. */
   eachArm(fn) { this.frames.forEach((f, i) => { this.arm = i; fn(f.side || 1); }); this.arm = 0; }
   /** Runs fn for x and for its mirror: both((s) => k.button(k.front(s * 7, 100))). */

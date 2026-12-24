@@ -45,7 +45,7 @@ export function shaped(own, recipe, THREE, above = null, grade = null) {
   const mod = grade ? { ...own, mesh: grade.flat(own.mesh) } : own;
   const moves = (recipe && (typeof recipe.shape === "function" ? recipe.shape(mod.kind) : recipe.shape)) || [];
   const plain = moves.length ? sewn(mod.mesh, mod.kind === "sleeve") : mod.mesh; let src = plain; const kit = new Kit({ mod, positions: src.positions, normals: src.normals, THREE, cloth: null });
-  if (mod.kind === "sleeve") kit.capAt = capOf(kit); else if (/-base$/.test(mod.kind)) kit.topAt = topOf(kit); else if (above) kit.topAt = above;
+  if (mod.kind === "sleeve") kit.capAt = capOf(kit); else if (/-base$/.test(mod.kind)) { kit.topAt = topOf(kit); if (kit.topAt) kit.topAt.lip = mod.lipCm || 0; } else if (above) kit.topAt = above;
   // (the angle of a point's thread as the piece was built, where the threads stand evenly round the body: laid out on the sample figure they shift a little)
   kit.thread = grade ? (p) => { const q = grade.at(p); return Math.atan2(q[0], q[2]); } : (p) => Math.atan2(p[0], p[2]);
   const go = (p) => moves.reduce((q, f) => f(q, kit), p), e = 0.05;
@@ -61,7 +61,8 @@ export function shaped(own, recipe, THREE, above = null, grade = null) {
   // (the shade is worked out on the cloth as built, then the cloth is made finer for the folds)
   if (moves.length) { src = { ...plain, field: fieldOf(plain), aoShade: foldShade({ ...plain, ...move(plain.positions, plain.normals) }, plain.aoShade, recipe.deep ?? 1, mod.kind === "sleeve") }; if (recipe.fine !== false) src = finer(src); }
   // (join "lap": the piece's own construction hides the join (a hem that laps, a stand inside it), so its edges are left as cut: no tuck, no light carried over)
-  const lap = !!(recipe && recipe.join === "lap");
+  // (a skirt from a look saved before the bases had one is cut edge to edge: that join is tucked and lit as before)
+  const lap = !!(recipe && recipe.join === "lap") && (kit.lip > 0 || !/^skirt/.test(mod.kind));
   const lower = !/-base$|^bodice$|^sleeve$/.test(mod.kind), under = moves.length && above && lower && !lap ? edgeOf(src, 1) : null;
   const trimsOf = (m) => Object.fromEntries(Object.entries(m.trims || {}).map(([k, t]) => { if (!t || !t.positions || !moves.length) return [k, t && t.positions ? { ...t, ...move(t.positions, t.normals) } : t]; const f = grade ? grade.flat(t) : t, w = { ...f, ...move(f.positions, f.normals) }; return [k, grade ? grade.worn(w) : w]; }));
   const mesh = { ...src, ...(moves.length ? move(src.positions, src.normals) : {}) };

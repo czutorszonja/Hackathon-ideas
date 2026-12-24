@@ -154,7 +154,7 @@ export function joinSideFacts(draft, join) {
   const own = patternJoinCm(draft, join);
   const headCm = head ? edgeCm(head, "join") * (head.onFold ? 2 : 1) * (head.copies || 1) / (j.count || 1) : null;
   const measuredCm = simulated ? null : own != null ? own : headCm != null ? headCm : armhole && draft.kind === "bodice" && sm.capJoinMeasuredCm != null ? sm.capJoinMeasuredCm : null;
-  // what this pattern cuts at the join: a lip on the base over the zip (only a skirt base cut with a
+  // what this pattern cuts at the join: a lip on the base over the zip (a skirt or shorts base cut with a
   // lip hem has one), and whether an extension's top is gathered straight into the join
   const lapCm = j.side === "provides" && sm.hemLipCm > 0 ? sm.hemLipCm : null;
   const gatheredIntoJoin = sm.gatherRatio > 1 && sm.gatheredEdge === "join";

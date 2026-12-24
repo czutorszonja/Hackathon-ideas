@@ -50,15 +50,23 @@ test("on the stage all four meet at the one ring (half width, depth, inner seam 
   }
 });
 
-test("the lap: the shorts' hem falls 1.2 cm below the ring; a leg's top stands inside its own line, and only its top", () => {
-  const down = trousers[ATELIER.shorts].shape().at(-1), kit = { bottom: 72.1 };
-  assert.ok(Math.abs(down([10, 72.1, 0], kit)[1] - 70.9) < 1e-9);
-  assert.deepEqual(down([10, 74.5, 0], kit), [10, 74.5, 0]);
+test("the lap: the shorts' hem is cut 4 cm past the ring and lies a little proud; a leg's top stands inside its own line, and only its top", () => {
+  assert.equal(pieces.find((p) => p.id === ATELIER.shorts).parts[0].cut.hemLip, true, "the lap is in the pattern, not only on the stage");
+  const down = trousers[ATELIER.shorts].shape().at(-1), kit = { part: "shorts-base", bottom: 68.1 }, q = down([20.4, 68.1, -0.8], kit);
+  assert.ok(q[0] > 20.4 + 0.15 && q[0] < 20.4 + 0.4, `the hem lies ${q[0] - 20.4} proud`); assert.equal(q[1], 68.1);
+  assert.deepEqual(down([20.4, 75.2, -0.8], kit), [20.4, 75.2, -0.8]);
+  // a look saved before the patterns had the lap: its shorts end at the ring, so their last rows fall 1.2 cm further
+  assert.ok(Math.abs(down([20.4, 72.1, -0.8], { part: "shorts-base", bottom: 72.1 })[1] - 70.9) < 1e-9);
   for (const id of ATELIER.legs) {
-    const up = trousers[id].shape("trouser-leg").at(-1), k = { top: 72.1 }, p = up([20.4, 72.1, -0.8], k);
-    assert.ok(p[0] < 20.4 - 0.4 && p[0] > 20.4 - 0.5, `${id} stands ${20.4 - p[0]} inside at the top`); assert.equal(p[1], 72.1);
-    assert.deepEqual(up([20.4, 69, -0.8], k), [20.4, 69, -0.8]);
+    const up = trousers[id].shape("trouser-leg").at(-1), k = { part: "trouser-leg", top: 72.1 }, p = up([20.4, 72.1, -0.8], k);
+    assert.ok(p[0] < 20.4 - 0.1 && p[0] > 20.4 - 0.5, `${id} stands ${20.4 - p[0]} inside at the top`); assert.equal(p[1], 72.1);
+    assert.deepEqual(up([20.4, 65, -0.8], k), [20.4, 65, -0.8]);
   }
+});
+
+test("every two-part design in the marketplace is cut that way: a complete pair of shorts or a mini whose hem laps over what zips on inside it", () => {
+  const two = pieces.filter((p) => p.parts.length > 1 && /-base$/.test(p.parts[0].kind)); assert.ok(two.length >= 20, `${two.length}`);
+  for (const p of two) { assert.equal(p.parts[0].cut.hemLip, true, p.id); assert.equal(recipeFor(`mk-${p.id}-0`)?.join, "lap", p.id); }
 });
 
 test("on the stage the shorts go on alone, and each leg zips on as one garment with them, the shorts kept", () => {

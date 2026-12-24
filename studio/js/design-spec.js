@@ -43,7 +43,7 @@ export const CUT_FIELDS = Object.freeze({
   sleeve: Object.freeze(['sleeve']),
   'skirt-base': Object.freeze(['pleats', 'slits', 'hemLip']),
   'skirt-length': Object.freeze(['skirt', 'hem', 'asym', 'wrap', 'slits']),
-  'shorts-base': Object.freeze([]),
+  'shorts-base': Object.freeze(['hemLip']),
   'trouser-leg': Object.freeze(['leg']),
 });
 const CUT_KEYS = ['body', 'neck', 'shoulder', 'sleeve', 'skirt', 'leg', 'hem', 'asym', 'wrap', 'slits', 'pleats', 'cutouts', 'hemLip'];
@@ -176,7 +176,7 @@ export const VOCAB = Object.freeze({
   },
   cutouts: { t: 'list', max: 2, level: 'detail', fp: 'cutout', fields: {
     at: enumF(['waist-pair', 'underbust', 'slash', 'back'], 'slash'), sizeCm: numF(3, 12, 8) } },
-  // Fit Standard 0.2. A skirt base may carry a finished lip hem. hemLip is a single value of the cut
+  // Fit Standard 0.2. A skirt or shorts base may carry a finished lip hem. hemLip is a single value of the cut
   // (cut.hemLip = true), not a sub-object.
   hemLip: boolF(false, { level: 'proportion', words: { true: 'lip hem' } }),
 });
@@ -701,7 +701,7 @@ export function design3d(kind, resolvedCut, sizes = {}, drape = 'medium') {
       };
     }
     case 'shorts-base':
-      return { v: SPEC_VERSION, kind, drape: dr };
+      return { v: SPEC_VERSION, kind, drape: dr, ...(c.hemLip ? { hemLip: true } : {}) };
     default: return null;
   }
 }
@@ -1198,7 +1198,7 @@ export function validateLook(pieces, ctx = {}) {
     // rule 10: sub-objects that apply to the kind
     for (const key of Object.keys(cut)) {
       if (!CUT_FIELDS[kind].includes(key)) {
-        const allowed = CUT_FIELDS[kind].length ? `${A_KIND[kind]} takes: ${CUT_FIELDS[kind].join(', ')}` : `${A_KIND[kind]} has no cut settings (the Fit Standard fixes it); leave cut empty`;
+        const allowed = kind === 'shorts-base' ? `${A_KIND[kind]} has no cut settings but its lap hem (hemLip: true); the Fit Standard fixes the rest` : CUT_FIELDS[kind].length ? `${A_KIND[kind]} takes: ${CUT_FIELDS[kind].join(', ')}` : `${A_KIND[kind]} has no cut settings (the Fit Standard fixes it); leave cut empty`;
         return refuse(`${at}.cut.${key}`, `${A_KIND[kind][0].toUpperCase()}${A_KIND[kind].slice(1)} has no "${key}" settings; ${allowed}.`);
       }
     }
@@ -1245,7 +1245,7 @@ export function validateLook(pieces, ctx = {}) {
   for (const [ext, baseKind] of [['skirt-length', 'skirt-base'], ['trouser-leg', 'shorts-base']]) {
     const i = list.findIndex((p) => p.kind === ext);
     if (i >= 0 && !list.some((p) => p.kind === baseKind) && !keptKinds.includes(baseKind)) {
-      const added = { kind: baseKind, cut: {}, ...(list[i].faces ? { faces: clone(list[i].faces) } : {}), ...(list[i].drape ? { drape: list[i].drape } : {}) };
+      const added = { kind: baseKind, cut: { hemLip: true }, /* the base is a garment of its own: its hem laps over the piece zipped on inside it */ ...(list[i].faces ? { faces: clone(list[i].faces) } : {}), ...(list[i].drape ? { drape: list[i].drape } : {}) };
       list.splice(i, 0, added);
       warnings.push(`A ${KIND_LABEL[baseKind]} was added, because ${A_KIND[ext]} zips onto it.`);
     }

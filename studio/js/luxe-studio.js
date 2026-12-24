@@ -122,8 +122,8 @@ export function makeBackdrop(THREE, { floorRadius = 760, curveRadius = 420, heig
 
 /** The calm studio tones: [wall, floor] per name. 'stone' is the default stage. */
 export const BACKDROPS = Object.freeze({
-  stone: Object.freeze(['#E4DFD8', '#D4CDC3']),   // warm pale stone: dark and mid cloth
-  greige: Object.freeze(['#CFC8BE', '#BDB5AA']),  // a deeper greige: ivory, bone and champagne read on it
-  fog: Object.freeze(['#DCDDDD', '#C9CACA']),     // a cool pale grey: silver and black
-  taupe: Object.freeze(['#B9AFA5', '#A49A8F']),   // a mid taupe: pale cloth and metal accents
+  stone: Object.freeze(['#EFE7DA', '#DED2BF']),   // warm cream: dark and mid cloth
+  greige: Object.freeze(['#E0D4C1', '#CBBBA2']),  // a deeper parchment: ivory, bone and champagne read on it
+  fog: Object.freeze(['#E6DFD4', '#D3C9BA']),     // the palest linen: silver and black
+  taupe: Object.freeze(['#CDBDA6', '#B5A48B']),   // a mid sand: pale cloth and metal accents
 });

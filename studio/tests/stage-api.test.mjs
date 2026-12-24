@@ -85,7 +85,7 @@ test('soft side light, stage field, shots and matte grey are as C1 says', () => 
   assert.ok(L.keyElDeg >= 30, 'a high key');
   assert.ok(L.fill <= 0.35, 'fill at most 0.35');
   for (const name of ['studio', 'rim', 'soft']) assert.ok(LIGHT_PRESETS[name], `${name} kept`);
-  assert.deepEqual([...STAGE_FIELD], ['#CFC9BF', '#B9B2A7']);
+  assert.deepEqual([...STAGE_FIELD], ['#F3ECE0', '#E3D8C7']);
   assert.deepEqual([...STAGE_SHOTS], ['front', 'three', 'side', 'back', 'closeup']);
   assert.match(MATTE_HEX, /^#[0-9A-F]{6}$/i);
   assert.deepEqual([DISPLAY_FIGURE.heightCm, DISPLAY_FIGURE.bust, DISPLAY_FIGURE.waist, DISPLAY_FIGURE.hip, DISPLAY_FIGURE.hipDepth], [175, 87, 65, 93, 20]);

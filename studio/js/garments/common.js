@@ -1595,3 +1595,16 @@ export function roundCorners(pts, r, n = 8) {
   out.push(pts[pts.length - 1].slice());
   return out;
 }
+
+// The lap hem of a base (Fit Standard MODULE_KINDS[...].hemLipCm): skirt.js and shorts.js
+/** Run the edge tagged `edge` down by `by` cm (the lip below the hem zip), the sides carried straight down. */
+export function extendEdgeDown(outline, segEdge, edge, by) {
+  const n = outline.length;
+  const s = segEdge.findIndex((t, i) => t === edge && segEdge[(i - 1 + n) % n] !== edge);
+  const P = [...outline.slice(s), ...outline.slice(0, s)], T = [...segEdge.slice(s), ...segEdge.slice(0, s)];
+  let L = 0; while (T[L] === edge) L++;
+  const out = [P[0]], tags = [T[n - 1]];
+  for (let i = 0; i <= L; i++) { out.push([P[i][0], P[i][1] + by]); tags.push(i < L ? edge : T[L]); }
+  for (let i = L; i < n; i++) { out.push(P[i]); tags.push(T[i]); }
+  return { outline: out, segEdge: tags };
+}

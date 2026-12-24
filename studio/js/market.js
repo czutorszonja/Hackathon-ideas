@@ -49,17 +49,15 @@ function persist(key, rows) {
   try { localStorage.setItem(key,JSON.stringify(rows)); return true; }
   catch { return false; }
 }
-// Personalised previews: a design in another cloth than its maker's is drawn in that cloth on the
-// Studio's own figure, off the stage (preview3d renderLookShots, the same garment rendering as the
-// photographs), one at a time, cached per design and cloth. Never a flat colour filter, never a change to
-// the listing's own photograph. Where the 3D stage cannot draw, the maker's photograph stays.
-// Once the visitor has described or measured themselves, every design is drawn on their own figure the
-// same way, in its maker's cloth too, as its card comes into view; the photographs are one click away.
+// Personalised previews: a design in another cloth than its maker's is photographed again in that cloth, on
+// hangers like its own photograph (preview3d renderHung, off the stage), one at a time, cached per design
+// and cloth. Never a flat colour filter, never a change to the listing's own photograph. Where the 3D stage cannot draw, the maker's photograph stays.
+// Once the visitor has described or measured themselves, every design is drawn on their own figure instead, in its maker's cloth too, as its card comes into view; the photographs are one click away.
 const previews = new Map();
 const queue = [];
 let drawing = false;
 let photographs = false; // the visitor asked for the makers' photographs back
-/** The figure the previews are drawn on: "" is the sample figure of the photographs. */
+/** The figure the previews are drawn on: "" is none, the photographs on hangers. */
 const figureOf = (page) => (!page || page.measurementSource === "starter" ? "" : JSON.stringify([page.measurements, page.figure, page.useScanBody && page.scanBody ? page.scanBody.id : 0]));
 const onVisitor = () => !!stage && !photographs && figureOf(stage) !== "" && canPreview();
 let drawnOn = "";
@@ -85,11 +83,11 @@ function knownFigure() {
 /** The line over the grid: whose figure this is, and the way back. */
 function sayFigure() {
   const st = stage && figureOf(stage) ? stage.getState() : null;
-  $("mk-body-line").textContent = !st ? "See every piece on your own figure" : photographs ? "Shown as photographed, on the sample figure" : st.figure ? `Shown on your figure: ${st.figure.said}` : "Shown on your measurements";
+  $("mk-body-line").textContent = !st ? "See every piece on your own figure" : photographs ? "Shown as photographed, on hangers" : st.figure ? `Shown on your figure: ${st.figure.said}` : "Shown on your measurements";
   $("mk-body-photos").hidden = !st;
   $("mk-body-photos").textContent = photographs ? "Show them on my figure" : "Show the photographs";
   $("mk-body-go").textContent = st ? "Change" : "Show me";
-  $("mk-key").textContent = st && !photographs ? "Each piece is drawn on your figure, in its maker's cloth." : "Every design is photographed on our 3D figure, cut from its own pattern.";
+  $("mk-key").textContent = st && !photographs ? "Each piece is drawn on your figure, in its maker's cloth." : "Every piece hangs on its own, as it is sold, cut from its own pattern.";
 }
 const nearby = typeof IntersectionObserver === "function" ? new IntersectionObserver((seen) => {
   for (const x of seen) {
@@ -103,23 +101,23 @@ const waiting = new WeakMap();
 const SHOT = { yawDeg: 22, framing: { preset: "full" }, light: "studio", motion: "still", phase: 0 };
 function canPreview() {
   const ctl = stage?.previewController;
-  return !!ctl && ctl.isWebGLAvailable !== false && typeof ctl.renderLookShots === "function";
+  return !!ctl && ctl.isWebGLAvailable !== false && typeof ctl.renderHung === "function";
 }
-// With nothing on the figure, a design is drawn as the photographs are: with the studio's sample pieces
-// around it in plain grey (scripts/collective-photos/shoot.cjs), never alone on a bare torso.
-const GREY = { side1: { fabric: "ponte-roma", colour: "grey-marl" }, side2: { fabric: "ponte-roma", colour: "grey-marl" } };
+// On a visitor's figure with nothing on yet, a design is worn with the studio's sample pieces in plain pearl,
+// never alone on a bare torso.
+const PLAIN = { side1: { fabric: "wool-crepe", colour: "pearl" }, side2: { fabric: "wool-crepe", colour: "pearl" } };
 let plainSample = null;
 function sampleAround(item) {
   if (!plainSample) {
     const ghost = new StudioPage();
     if (!ghost.loadSample("capsule", { fitting: true }).ok) return [];
-    for (let i = 0; i < ghost.modules.length; i++) ghost.setCloth(i, GREY);
+    for (let i = 0; i < ghost.modules.length; i++) ghost.setCloth(i, PLAIN);
     plainSample = ghost;
   }
   const replaced = replacedBy(plainSample, item);
   return plainSample.modules.filter(x=>!replaced.includes(x.uid));
 }
-// the frame each kind of garment is photographed in (scripts/collective-photos/sheets.py box), on a 720 × 1200 shot
+// the part of a 720 × 1200 shot on the visitor's figure that shows each kind of garment
 function frameOf(item) {
   const kind = item.parts[0].kind;
   if (kind === "bodice") return [170, 205, 550, 585];
@@ -128,7 +126,7 @@ function frameOf(item) {
   if (!length) return [150, 440, 570, 860];
   return length === "knee" ? [110, 440, 610, 940] : [20, 440, 700, 1120];
 }
-const PREVIEW_W = 720, PREVIEW_H = 1200, TILE = 480;
+const PREVIEW_W = 720, PREVIEW_H = 1200, TILE = 600;
 function cropped(url, item) {
   return new Promise((resolve) => {
     const img = new Image();
@@ -145,19 +143,20 @@ function cropped(url, item) {
     img.src = url;
   });
 }
-// the design's pieces in the cloth, on what the figure keeps (try-on would give the same look)
-function previewDrafts(item, key) {
+// the design's pieces in the cloth, on what the figure keeps (try-on would give the same look); hung: only what
+// they are drafted with, whatever is worn
+function previewDrafts(item, key, hung = false) {
   const f = fabrics.find(x=>x.key===key);
   if (!f) return [];
   const replaced = replacedBy(stage, item);
-  const kept = stage.modules.length ? stage.modules.filter(x=>!replaced.includes(x.uid)) : sampleAround(item);
+  const kept = stage.modules.length && !hung ? stage.modules.filter(x=>!replaced.includes(x.uid)) : sampleAround(item);
   const parts = [];
   const kind = item.parts[0].kind;
   // a lone part needs what it attaches to, as try-on would bring it: the shelf's base (the sample tee
   // under sleeves, the mini under a panel), or the Atlas shorts under a leg
   const need = item.parts.length===1 ? baseOf(kind) : null;
   if (need && !kept.some(x=>x.kind===need)) {
-    const shelf = stage.modules.length && typeof stage.baseFor==="function" ? stage.baseFor(kind) : null;
+    const shelf = !hung && stage.modules.length && typeof stage.baseFor==="function" ? stage.baseFor(kind) : null;
     const atlas = !shelf && kind==="trouser-leg" ? lookup("atlas") : null;
     if (shelf) kept.push(shelf);
     else if (atlas) parts.push(...atlas.parts.map((p,i)=>[atlas,p,i]));
@@ -213,8 +212,12 @@ function enqueue(asked) {
     let url = null;
     try {
       if (canPreview()) {
-        const drafts = previewDrafts(job.item, job.key);
-        const out = drafts.length ? stage.previewController.renderLookShots(drafts, [SHOT], {w:PREVIEW_W, h:PREVIEW_H, type:"image/webp", keepUids:true}) : [];
+        const hung = !onVisitor(), ctl = stage.previewController, drafts = previewDrafts(job.item, job.key, hung);
+        if (hung) {
+          const tile = drafts.length ? ctl.renderHung(drafts, job.item.parts.map((_,i)=>"mk-"+job.item.id+"-"+i), {size:TILE}) : null;
+          previews.set(job.k, tile || null); done(); return;
+        }
+        const out = drafts.length ? ctl.renderLookShots(drafts, [SHOT], {w:PREVIEW_W, h:PREVIEW_H, type:"image/webp", keepUids:true}) : [];
         url = (Array.isArray(out) && out[0]) || null;
       }
     } catch (err) { console.error(err); }
@@ -223,7 +226,7 @@ function enqueue(asked) {
   };
   setTimeout(step, 0);
 }
-// The picture is the garment itself, photographed on the Studio's figure with its maker's finish (js/decor.js).
+// The picture is the garment itself with its maker's finish (js/decor.js), each piece on a hanger of its own.
 // In another cloth than the maker's, the same garment is drawn in that cloth (drawPreview).
 function picture(item,choice=item.fabric) {
   const box = node("span","mk-image");
@@ -418,10 +421,10 @@ async function openPiece(item,choice,manual=false) {
   $("mk-title").textContent=item.name;
   $("mk-copy").textContent=item.set ? (skirt ? "Keep your mini and swap just the panel below it." :
     "Keep your shorts and swap just the legs.") : item.description;
-  const whose=onVisitor() && !item.photo ? "your" : "our";
+  const how=onVisitor() && !item.photo ? "on your figure" : item.parts?.length>1 ? "as two pieces, each on its own hanger" : "on a hanger";
   $("mk-styling").textContent=item.finishing ?
-    `Shown on ${whose} figure with ${item.finishing}. The pattern gives you the cut; you add the finish after sewing.` :
-    `Shown on ${whose} figure. The pattern gives you the cut.`;
+    `Shown ${how}, with ${item.finishing}. The pattern gives you the cut; you add the finish after sewing.` :
+    `Shown ${how}. The pattern gives you the cut.`;
   // what the pattern earns about the join (js/join-facts.js), for the wearer's own fit once the studio is up
   const built = stage ? constructionOf(item,stage) : "";
   $("mk-join").textContent=(item.set ? "From "+set.name+" by "+set.maker : joinText(item))+(built ? " · "+built : "");

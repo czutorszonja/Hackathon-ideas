@@ -2194,6 +2194,15 @@ function buildShorts(draft, fit, ctx) {
     hid.push(false);
   }
   ringRows.push({ d: rise + INS, circ: J, draftCirc: J, part: 'leg', row: rows.length - 1, cols: C, gaps: SH.gaps, openCm: joinOpen });
+  const joinI = rows.length - 1;
+  // the lap hem (Fit Standard hemLipCm): the shorts run on past the leg zip and lap the legs zipped on inside it
+  // (tuckUnderLip lays the one over the other). Worn alone they are drawn that long already (INS above)
+  const LIP = alone ? 0 : clamp(num(s3.hemLipCm, 0), 0, 6);
+  if (LIP > 0) for (const k of [0.5, 1.2, 2.2, 3.2, LIP].filter((v, i, a) => v <= LIP + 1e-9 && a.indexOf(v) === i)) {
+    const B = legRingAt(fit, yJoin - k, J + TAU * 0.25 * smooth01(k)); maxOpen = Math.max(maxOpen, B.sol.openCm);
+    const row = new Float64Array(C * 3); for (let j = 0; j < C; j++) { row[3 * j] = B.k.cx + B.sol.xy[2 * j]; row[3 * j + 1] = yJoin - k; row[3 * j + 2] = B.k.cz + B.sol.xy[2 * j + 1]; }
+    rows.push(row); vs.push(-(rise + INS + k)); hid.push(false);
+  }
   const cRef = J;
   const right = gridPart(rows, C, {
     v: vs, cRef, gaps: SH.gaps,
@@ -2229,7 +2238,7 @@ function buildShorts(draft, fit, ctx) {
   if (maxOpen > 0.3) {
     for (const sg of [1, -1]) addOpeningEdges(stitch, rows.map((r) => ({ p: (k) => [sg * r[3 * k], r[3 * k + 1], r[3 * k + 2]] })), SH.gaps);
   }
-  const joinRow = rows[rows.length - 1];
+  const joinRow = rows[joinI];
   const kJ = fit.legAt(yJoin);
   for (const sg of [1, -1]) {
     addZip(zip, rowPoints(joinRow, C).map((p) => [sg * p[0], p[1], p[2]]), () => [sg * kJ.cx, yJoin, kJ.cz], 0.14, SH.gaps);
@@ -2242,8 +2251,9 @@ function buildShorts(draft, fit, ctx) {
   }
   return {
     parts, trims: { metal, zip, stitch, seam }, ringRows, cRef,
-    topY: fit.waistY, bottomY: yJoin,
+    topY: fit.waistY, bottomY: yJoin - LIP,
     joinRings: { 'trouser-leg': { row: joinRow, y: yJoin, circ: J } },
+    ...(LIP > 0 ? { lipCm: LIP } : {}),
     yc, yJoin, openCm: maxOpen,
     waistRing: waistFull,
   };
@@ -6996,6 +7006,7 @@ function lipLine(base) {
  */
 const LIP_TUCK_CM = 0.35; const LIP_TUCK_OUT_CM = 2.5; const LIP_OVER_CM = 0.4;
 function tuckUnderLip(built) {
+  tuckLegsUnderLip(built);
   const base = built.find((m) => m && m.kind === 'skirt-base' && m.lipCm > 0);
   const len = base && built.find((m) => m && m.kind === 'skirt-length' && m.mesh);
   if (!len) return;
@@ -7025,6 +7036,49 @@ function tuckUnderLip(built) {
     B[v] = x * (1 + d / r); B[v + 2] = z * (1 + d / r); top = Math.max(top, ly + base.lipCm);
   }
   if (top > -Infinity) recomputeNormals(base.mesh, top + 1);
+}
+
+/** The same for shorts whose hem laps the legs: each leg by itself, round its own middle; the hem is level. */
+function tuckLegsUnderLip(built) {
+  const base = built.find((m) => m && m.kind === 'shorts-base' && m.lipCm > 0);
+  const legs = base && built.find((m) => m && m.kind === 'trouser-leg' && m.mesh);
+  if (!legs) return;
+  const P = legs.mesh.positions; const B = base.mesh.positions; let ly = Infinity; for (let v = 1; v < B.length; v += 3) ly = Math.min(ly, B[v]);
+  const NB = 72; const wrap = (k) => ((k % NB) + NB) % NB; const LIP = base.lipCm; let moved = false;
+  for (const s of [1, -1]) {
+    // the middle of this leg where the hem ends
+    let x0 = Infinity; let x1 = -Infinity; let z0 = Infinity; let z1 = -Infinity;
+    for (let v = 0; v < P.length; v += 3) if (P[v] * s > 0 && Math.abs(P[v + 1] - ly) < 2) { x0 = Math.min(x0, P[v]); x1 = Math.max(x1, P[v]); z0 = Math.min(z0, P[v + 2]); z1 = Math.max(z1, P[v + 2]); }
+    if (!(x1 > x0)) continue;
+    const cx = (x0 + x1) / 2; const cz = (z0 + z1) / 2; const bin = (x, z) => ((Math.atan2(z - cz, x - cx) + Math.PI) / TAU) * NB;
+    for (let v = 0; v < P.length; v += 3) {
+      if (P[v] * s <= 0) continue; const dx = P[v] - cx; const dz = P[v + 2] - cz; const r = Math.hypot(dx, dz); if (r < 1) continue;
+      const t = LIP_TUCK_CM * smooth01((P[v + 1] - (ly - LIP_TUCK_OUT_CM)) / LIP_TUCK_OUT_CM); if (t > 0) { P[v] = cx + dx * (1 - t / r); P[v + 2] = cz + dz * (1 - t / r); }
+    }
+    const reach = (Q, lo, hi) => {
+      const R = new Float64Array(NB);
+      for (let v = 0; v < Q.length; v += 3) { if (Q[v] * s <= 0 || Q[v + 1] < ly + lo || Q[v + 1] > ly + hi) continue; const k = wrap(Math.floor(bin(Q[v], Q[v + 2]))); R[k] = Math.max(R[k], Math.hypot(Q[v] - cx, Q[v + 2] - cz)); }
+      const full = R.map((r, k) => { if (r) return r; let a = 1; let b = 1; while (a < NB && !R[wrap(k - a)]) a++; while (b < NB && !R[wrap(k + b)]) b++; return a >= NB ? 0 : lerp(R[wrap(k - a)], R[wrap(k + b)], a / (a + b)); });
+      return full.map((r, k) => (full[wrap(k - 1)] + 2 * r + full[wrap(k + 1)]) / 4);
+    };
+    const under = reach(P, -0.6, 1.8); const over = reach(B, -0.1, 0.9); if (!under.some(Boolean) || !over.some(Boolean)) continue;
+    // (one even step round the leg: the most it needs within a hand's width, smoothed, so the hem has no pinches)
+    const need = under.map((r, k) => (r && over[k] ? r + LIP_OVER_CM - over[k] : 0)); const wide = need.map((_, k) => { let m = -9; for (let d = -4; d <= 4; d++) m = Math.max(m, need[wrap(k + d)]); return m; });
+    const out = wide.map((_, k) => { let m = 0; for (let d = -5; d <= 5; d++) m += wide[wrap(k + d)]; return m / 11; });
+    for (let v = 0; v < B.length; v += 3) {
+      const u = (ly + LIP - B[v + 1]) / LIP; if (!(u > 0) || B[v] * s <= 0) continue; // (above the zip nothing moves)
+      const dx = B[v] - cx; const dz = B[v + 2] - cz; const r = Math.hypot(dx, dz); if (r < 1) continue;
+      const f = bin(B[v], B[v + 2]) - 0.5; const k = Math.floor(f); const d = lerp(out[wrap(k)], out[wrap(k + 1)], f - k) * smooth01(Math.min(1, u));
+      B[v] = s * Math.max(0.06, s * (cx + dx * (1 + d / r))); B[v + 2] = cz + dz * (1 + d / r); moved = true;
+    }
+  }
+  if (!moved) return;
+  // (the way the moved cloth faces comes in over a few cm, so the light has no step where it begins to move)
+  const N = base.mesh.normals; const was = N.slice(); recomputeNormals(base.mesh, ly + LIP + 1);
+  for (let v = 0; v < N.length; v += 3) {
+    const w = smooth01((ly + LIP + 1 - B[v + 1]) / 4); if (w >= 1) continue;
+    const n = [0, 1, 2].map((c) => lerp(was[v + c], N[v + c], w)); const l = Math.hypot(n[0], n[1], n[2]) || 1; for (let c = 0; c < 3; c++) N[v + c] = n[c] / l;
+  }
 }
 
 /** The top's hem, by angle round the body: its lowest cloth in each of 96 bins (Infinity where none). */
@@ -7063,6 +7117,8 @@ function aoShade(mods, fit, hemAt) {
   }
   const lipped = mods.find((m) => m.kind === 'skirt-base' && m.lipCm > 0) || null;
   const lipAt = lipped && mods.some((m) => m.kind === 'skirt-length') ? lipLine(lipped) : null;
+  const lapped = mods.find((m) => m.kind === 'shorts-base' && m.lipCm > 0 && mods.some((q) => q.kind === 'trouser-leg')) || null;
+  let lapY = Infinity; if (lapped) for (let v = 1; v < lapped.mesh.positions.length; v += 3) lapY = Math.min(lapY, lapped.mesh.positions[v]);
   const ap = fit.armPath;
   // the body's sections, cached by half-centimetre (the slow part of the pass)
   const polyC = new Map(); const armC = new Map();
@@ -7105,8 +7161,9 @@ function aoShade(mods, fit, hemAt) {
       const c = cnt[v] ? cav[v] / cnt[v] : 0;
       if (c > 0) a *= 1 - Math.min(0.14, c * 0.9);
       if (lower && hemAt && y < fit.waistY + 2 && y > fit.waistY - 14) { const hy = hemAt(Math.atan2(z, x)); if (y < hy) a *= lerp(0.62, 1, smooth01((hy - y) / 4)); }
-      if (!lipAt || m !== lipped) for (const yj of joinYs) { const d = Math.abs(y - yj); if (d < 0.4) a *= lerp(0.88, 1, smooth01((d - 0.1) / 0.3)); }
+      if ((!lipAt || m !== lipped) && m !== lapped) for (const yj of joinYs) { const d = Math.abs(y - yj); if (d < 0.4) a *= lerp(0.88, 1, smooth01((d - 0.1) / 0.3)); }
       if (lipAt && m.kind === 'skirt-length') { const ly = lipAt(Math.atan2(z, x)); if (ly < Infinity) a *= lerp(LIP_SHADE, 1, smooth01((ly - y) / LIP_FADE_CM)); }
+      if (lapped && m.kind === 'trouser-leg') a *= lerp(LIP_SHADE, 1, smooth01((lapY - y) / LIP_FADE_CM));
       if (isSleeve && y < fit.armpitY && y > fit.waistY - 25) {
         const poly = polyAt(y);
         if (poly && Math.abs(x) < 26) { const th = Math.atan2(z, x); const h = rayPoly(poly, Math.cos(th), Math.sin(th)); if (h) a *= lerp(0.72, 1, smooth01((Math.sqrt(x * x + z * z) - h.t - 0.6) / 5)); }

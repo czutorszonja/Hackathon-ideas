@@ -11,6 +11,7 @@ import * as THREE from '../vendor/three/three.module.js';
 import { OrbitControls } from '../vendor/three/addons/controls/OrbitControls.js';
 import { makeMannequin, mannequinProfile, convexHull2D, polygonPerimeter, rayToPolygon } from './mannequin.js';
 import { makeSkirtGeometry, applySway } from './skirt-mesh.js';
+import { hang, cutOut, photograph, PLATES as HANG_PLATES } from './hanger.js';
 import { buildOutfit, bodyGirths, changedGirths, outfitFitReport, prepareMotion, applyOutfitMotion, wornDrafts, proofCut } from './garment-mesh.js';
 import { finishTextures, finishesReady, FINISHES, ALL_FINISHES, reliefMetal } from './chrome-prints.js';
 import { softboxEnvironment, makeBackdrop } from './luxe-studio.js';
@@ -21,7 +22,7 @@ import { recipeFor, shaped, tucked, dressing, printTexture, artTexture, trimMate
 import { CAPSULE_CLOTH } from './cloth.js';
 import { clothFor, clothTextures, onCloth, CLOTH_LIGHT } from './decor-cloth.js';
 
-const MANNEQUIN_COLOR = '#7E6A5E'; // the capsule: a warm mid clay (L* 47), medium-toned, clear of camel (59), pearl (90) and ink (8)
+const MANNEQUIN_COLOR = '#AC9D87'; // a dressmaker's form: natural linen canvas over the whole figure, whatever is worn
 const SCAN_COLOR = '#D6D1CA';      // neutral matte for body scans
 // The capsule: swatch hex -> stage albedo, measured so the rendered cloth reads as
 // the swatch. Ink is lifted (folds and seams read, not a flat black), Oxblood deepened and browned
@@ -52,7 +53,7 @@ export const CLOTH_CALIBRATION = Object.freeze({
 });
 const DEFAULT_FABRIC = { color: '#adb1b6', sheen: 0.35, pattern: null };
 const MOTIONS = ['still', 'sway', 'walk'];
-const NEUTRAL_HEX = '#3A3F47'; // graphite: the options strip shows every option in it, on a #9AA0A6 ground, so cut and volume read at phone size
+const NEUTRAL_HEX = '#3A3F47'; // graphite: the options strip shows every option in it, on a #E6DAC8 ground, so cut and volume read at phone size
 
 /**
  * Camera framings for shots (the Lookbook, option snapshots, the editorial stills). A shot's
@@ -88,7 +89,7 @@ const KEY_POS = Object.freeze([-85, 300, 230]);
 /** Where the fill stands when a light preset does not say (low front right). */
 const FILL_POS = Object.freeze([190, 70, 160]);
 /** The stage field behind the figure (BUILD C1): a mid warm grey, wall then floor. */
-export const STAGE_FIELD = Object.freeze(['#CFC9BF', '#B9B2A7']);
+export const STAGE_FIELD = Object.freeze(['#F3ECE0', '#E3D8C7']);
 /**
  * Matte (setPreview({material:'matte'})): every garment face and every hardware piece in one
  * matte mid grey, about L* 50 under the soft side light, so cut and drape are judged without
@@ -731,8 +732,8 @@ export function scanProfile(fit, h, waistY, hipY, measurements = {}) {
 // ---------------------------------------------------------------------------
 
 /** Measurements -> mannequin params (accepts height or heightCm). */
-/** The display figure stands in a pointed pump on a heel this high (cm); floor-length hems clear it. */
-export const DISPLAY_HEEL_CM = 7;
+/** The display figure stands flat on its own feet: no heel, no shoe. */
+export const DISPLAY_HEEL_CM = 0;
 function bodyParams(m = {}) {
   const out = { ...m };
   if (out.heightCm == null && out.height != null) out.heightCm = out.height;
@@ -788,7 +789,7 @@ function fitOnlyController(opts = {}) {
     renderShot: () => null,
     explodeLook: () => Promise.resolve([]),
     setPose: () => false,
-    renderLookShots: () => [],
+    renderLookShots: () => [], renderHung: () => null,
     renderSwatch: () => null,
     meshHash: () => '',
     whenReady: () => Promise.resolve(),
@@ -820,26 +821,56 @@ const FIG_HEAD_MIN = 1.12;
 // samples lie 0.375 px off centre); 1 leaves a margin. Cloth over cloth is untouched; only where the
 // cloth and the skin lie within a pixel's depth of each other can the order change, to the cloth
 const FIG_DEPTH_SLOPE = 1;
+// The dressmaker's form: the whole figure is covered in linen canvas, always, with its seams (centre front and back,
+// princess lines, sides, armholes, neck) and a waist tape. szFormAt: waist, crotch, armhole line, neck seam (cm).
 function figureShader(mat) {
+  const form = mat.userData.form || (mat.userData.form = { szFormAt: { value: new THREE.Vector4(110, 83, 17.4, 147) } });
   mat.polygonOffset = true; mat.polygonOffsetFactor = FIG_DEPTH_SLOPE; mat.polygonOffsetUnits = 0;
   mat.defines = { ...(mat.defines || {}), SZ_FIG_AO: '', SZ_GESSO: '', FIG_BOUNCE: FIG_BOUNCE.toFixed(3), FIG_HEAD_MIN: FIG_HEAD_MIN.toFixed(3) };
   mat.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, form);
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute float aoShade;\nattribute float ringShade;\nattribute float headLift;\nvarying float vSzAo;\nvarying float vSzHead;\nvarying vec3 vSzObj;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\n  vSzAo = aoShade * ringShade;\n  vSzHead = headLift;\n  vSzObj = position;');
+      .replace('#include <common>', '#include <common>\nvarying vec3 vSzNor;\nattribute float aoShade;\nattribute float ringShade;\nattribute float headLift;\nvarying float vSzAo;\nvarying float vSzHead;\nvarying vec3 vSzObj;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\n  vSzAo = mix( aoShade, 1.0, 0.45 ) * ringShade;\n  vSzHead = headLift;\n  vSzObj = position;\n  vSzNor = normal;');
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', [
         '#include <common>',
         'varying float vSzAo;',
         'varying float vSzHead;',
         'varying vec3 vSzObj;',
+        'varying vec3 vSzNor;',
+        'uniform vec4 szFormAt; float szSlub = 0.0; float szSeamAt = 0.0;',
+        'float szLine( float d, float w ) { float f = fwidth( d ) + 1e-4; return ( 1.0 - smoothstep( w, w + f, abs( d ) ) ) * min( 1.0, 2.4 * w / f + 0.25 ); }',
         'float szH3( vec3 p ) { p = fract( p * 0.3183099 + 0.1 ); p *= 17.0; return fract( p.x * p.y * p.z * ( p.x + p.y + p.z ) ); }',
         'float szN3( vec3 x ) { vec3 i = floor( x ); vec3 f = fract( x ); f = f * f * ( 3.0 - 2.0 * f );',
         '  return mix( mix( mix( szH3( i ), szH3( i + vec3( 1, 0, 0 ) ), f.x ), mix( szH3( i + vec3( 0, 1, 0 ) ), szH3( i + vec3( 1, 1, 0 ) ), f.x ), f.y ),',
         '    mix( mix( szH3( i + vec3( 0, 0, 1 ) ), szH3( i + vec3( 1, 0, 1 ) ), f.x ), mix( szH3( i + vec3( 0, 1, 1 ) ), szH3( i + vec3( 1, 1, 1 ) ), f.x ), f.y ), f.z ); }',
       ].join('\n'))
+      .replace('#include <color_fragment>', [
+        '#include <color_fragment>',
+        '  {',
+        '    vec3 szNo = normalize( vSzNor ); float szX = abs( vSzObj.x ), szY = vSzObj.y, szZ = vSzObj.z;',
+        // the canvas: threads of uneven thickness both ways (seen from across the room), and the weave itself close up
+        '    float szSide = smoothstep( 0.55, 0.75, abs( szNo.x ) ); float szU = szX * ( 1.0 - szSide ) + szZ * szSide;',
+        '    float szPx = max( fwidth( szY ), 1e-4 );',
+        '    float szA = szN3( vec3( szU * 0.45, szY * 4.2, 3.0 ) ) - 0.5, szB = szN3( vec3( szU * 4.2, szY * 0.45, 9.0 ) ) - 0.5;',
+        '    szSlub = ( szA + szB ) * ( 1.0 - smoothstep( 0.18, 0.42, szPx ) );',
+        '    float szThread = sin( szU * 44.0 ) * sin( szY * 44.0 ) * ( 1.0 - smoothstep( 0.02, 0.055, szPx ) );',
+        '    diffuseColor.rgb *= 1.0 + 0.2 * szSlub + 0.1 * szThread;',
+        '    float szTrunk = step( szX, szFormAt.z ) * step( szFormAt.y - 1.0, szY ), szBelowNeck = step( szY, szFormAt.w - 0.55 * szZ );',
+        '    float szT = clamp( ( szY - szFormAt.x ) / 24.0, -1.0, 1.0 );',
+        '    float szSeam = szTrunk * szBelowNeck * max( szLine( szX, 0.06 ), szLine( szX - ( 5.2 + 2.6 * szT * szT ), 0.06 ) );',
+        '    szSeam = max( szSeam, step( szX, szFormAt.z ) * step( szY, 0.5 * ( szFormAt.x + szFormAt.w ) ) * step( 0.6, abs( szNo.x ) ) * szLine( szZ + 0.7, 0.06 ) );',
+        '    szSeam = max( szSeam, step( szFormAt.x + 14.0, szY ) * szLine( szX - szFormAt.z, 0.07 ) );',
+        '    szSeam = max( szSeam, step( szX, 11.0 ) * szLine( szY - szFormAt.w + 0.55 * szZ, 0.07 ) );',
+        '    szSeamAt = szSeam;',
+        '    diffuseColor.rgb *= 1.0 - 0.42 * szSeam;',
+        '    diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.045, 0.036, 0.03 ), 0.88 * step( szX, szFormAt.z + 1.0 ) * szLine( szY - szFormAt.x, 0.45 ) );',
+        '  }',
+      ].join('\n'))
       .replace('#include <normal_fragment_maps>', [
         '#include <normal_fragment_maps>',
+        '  normal = normalize( normal + 0.12 * szSlub * ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz );',
         '#ifdef SZ_GESSO',
         '  {',
         '    vec3 szQ = vSzObj / 0.3;',
@@ -876,7 +907,7 @@ function figureShader(mat) {
         '#endif',
       ].join('\n'));
   };
-  mat.customProgramCacheKey = () => 'szugar-figure-ao-gesso-head-form';
+  mat.customProgramCacheKey = () => 'szugar-figure-linen-form';
   return mat;
 }
 
@@ -1055,10 +1086,8 @@ export function createPreview(container, opts = {}) {
   scene.add(contact);
 
   // ---- body -------------------------------------------------------------------
-  // the gallery form: a matte warm plaster with a soft satin bloom at grazing angles
-  // (C2B, shading.md §3.2) a sanded gesso, not vinyl: rougher, a softer specular and a broad warm
-  // bloom; the tone stays the capsule's warm mid clay (MANNEQUIN_COLOR)
-  const mannequinMat = new THREE.MeshPhysicalMaterial({ color: MANNEQUIN_COLOR, roughness: 0.7, metalness: 0, sheen: 0.3, sheenRoughness: 0.75, sheenColor: new THREE.Color('#fff4ea'), specularIntensity: 0.5 });
+  // linen canvas: matte, with the faint fuzz of the cloth at grazing angles
+  const mannequinMat = new THREE.MeshPhysicalMaterial({ color: MANNEQUIN_COLOR, roughness: 0.92, metalness: 0, sheen: 0.25, sheenRoughness: 0.9, sheenColor: new THREE.Color('#fff4ea'), specularIntensity: 0.25 });
   figureShader(mannequinMat);
   const scanMat = new THREE.MeshStandardMaterial({ color: SCAN_COLOR, roughness: 0.88, metalness: 0, side: THREE.DoubleSide });
   const mannequin = new THREE.Mesh(new THREE.BufferGeometry(), mannequinMat);
@@ -1941,8 +1970,10 @@ export function createPreview(container, opts = {}) {
       // uv is in cloth cm: each piece starts the print tile at its own place, so a large
       // motif does not line up at the same spot on both legs or on every panel
       const uvs = Float32Array.from(mesh.uvs);
-      // (a decorated design's print runs on from one of its pieces to the next)
-      const du = recipe ? 0 : (mod.index * 17.3) % 44; const dv = recipe ? 0 : (mod.index * 29.1) % 44;
+      // (a design's zip-on length or legs are bought on their own: their check or print starts at its own place
+      // too, and never runs on from the base's as if the two had been one cloth)
+      const own = recipe && /^(skirt-length|trouser-leg)$/.test(mod.kind) ? 1.37 : recipe ? 0 : mod.index;
+      const du = (own * 17.3) % 44; const dv = (own * 29.1) % 44;
       for (let i = 0; i < uvs.length; i += 2) { uvs[i] += du; uvs[i + 1] += dv; }
       // the left leg or sleeve of a pair is its own piece of cloth, cut from further along the roll
       const gs = (mesh.grids || []).slice().sort((a, b) => a.start - b.start);
@@ -2060,6 +2091,8 @@ export function createPreview(container, opts = {}) {
    */
   function updateFigureShade(list = outfitMeshes) {
     const geo = mannequin.geometry;
+    const body = geo.userData && geo.userData.profile; const form = mannequinMat.userData.form;
+    if (body && body.waistY && form) form.szFormAt.value.set(body.waistY, body.crotchY, 0.0995 * body.heightCm, 0.84 * body.heightCm);
     // (the shoes come off with the last piece; the figure itself is the same clay figure whatever is worn)
     if (list === outfitMeshes) extrasGroup.visible = !!(outfit && outfit.modules && outfit.modules.length) || skirt.visible;
     ensureFigureAttributes(geo);
@@ -3310,6 +3343,7 @@ export function createPreview(container, opts = {}) {
         }
         src = cur;
       }
+      if (o.raw) { const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(src, 0, 0, w, h); return c; }
       let url = src.toDataURL(type, o.quality ?? 0.86);
       if (type === 'image/webp' && !url.startsWith('data:image/webp')) url = src.toDataURL('image/png');
       return url;
@@ -3474,10 +3508,10 @@ export function createPreview(container, opts = {}) {
     if (outline) applyOutline(true, [made.meshes], [made.trims]);
     const wasVisible = outfitGroup.visible;
     outfitGroup.visible = false;
-    // the options are shot in graphite on a flat #9AA0A6 ground, so the difference in cut reads at
+    // the options are shot in graphite on a flat parchment ground (#E6DAC8), so the difference in cut reads at
     // phone size (not in the outline view)
     const prevField = backdrop.getColours();
-    if (o.faces === 'neutral' && !outline) backdrop.setColours('#9AA0A6', '#9AA0A6');
+    if (o.faces === 'neutral' && !outline) backdrop.setColours('#E6DAC8', '#E6DAC8');
     try {
       return shots.map((sh) => capture(sh, o, made.meshes));
     } finally {
@@ -3488,6 +3522,51 @@ export function createPreview(container, opts = {}) {
       figure.remove(group);
       updateFigureShade();
       render();
+    }
+  }
+
+  /**
+   * The marketplace's photograph (hanger.js): the pieces named in uids, each on a hanger of its own, on a
+   * cream wall. drafts: the whole look they are drafted in (a leg needs its shorts, a sleeve its top); size:
+   * the picture's side in pixels. A data URL, or null.
+   */
+  function renderHung(drafts, uids, { size = 600, type = 'image/webp', quality = 0.9, supersample = 2 } = {}) {
+    const list = (Array.isArray(drafts) ? drafts : []).filter((d) => d && d.shape3d);
+    if (disposed || !bodyProfile || outline || !list.length) return null;
+    flushBody(true);
+    const res = buildOutfit(list, bodyProfile, { girths: currentGirths(), display: displayMode });
+    const group = new THREE.Group(); group.name = 'hung'; figure.add(group);
+    const made = makeOutfitMeshes(res, group, { drafts: list });
+    const shown = uids.map((u) => made.meshes.find((om) => om.uid === u)).filter(Boolean);
+    const cloths = made.meshes.map((om) => [om.front, om.front.geometry]).concat(made.meshes.flatMap((om) => (om.decor ? om.decor.meshes : []).map((m) => [m, m.geometry])));
+    const seen = [mannequin, extrasGroup, floor, contact, outfitGroup].map((m) => [m, m.visible]); const field = backdrop.getColours();
+    let rig = null;
+    try {
+      if (!shown.length) return null;
+      selfLined = true; refreshFaces(made.meshes, shotFaceSpec(list.map((d) => (d.faces && (d.faces.side1 || d.faces.side2) ? d.faces : null)), (side) => faceSpec(side, -1)));
+      const baseOf = (kind) => (made.meshes.find((om) => om.module.kind === (kind === 'trouser-leg' ? 'shorts-base' : 'skirt-base')) || {}).front || null;
+      for (const om of made.meshes) om.front.visible = shown.includes(om);
+      for (const m of made.trims) m.visible = false;
+      rig = hang(THREE, shown.map((om) => ({ kind: om.module.kind, front: om.front, trims: om.decor ? om.decor.meshes : [], base: baseOf(om.module.kind) })));
+      group.add(rig.group);
+      for (const [m] of seen) m.visible = false;
+      const tall = rig.top - rig.bottom; const perCm = (size * 0.96) / Math.max(tall, 2 * rig.half); const w = Math.round(2 * rig.half * perCm); const h = Math.round(tall * perCm);
+      const shot = { yawDeg: 0, framing: { preset: 'full', yTopCm: rig.top, yBottomCm: rig.bottom, halfWidthCm: rig.half }, light: 'studio', motion: 'still', phase: 0 };
+      const on = (c, o) => capture(shot, { raw: true, field: [c, c], ...o }, made.meshes);
+      const shots = HANG_PLATES.map((c) => on(c, { w, h, supersample }));
+      group.visible = false;
+      const plates = HANG_PLATES.map((c) => on(c, { w: Math.round(w / 5), h: Math.round(h / 5) }));
+      const out = photograph(cutOut(shots, plates), perCm, size); const url = out.toDataURL(type, quality);
+      return type === 'image/webp' && !url.startsWith('data:image/webp') ? out.toDataURL('image/jpeg', quality) : url;
+    } finally {
+      selfLined = false;
+      for (const [m, v] of seen) m.visible = v;
+      backdrop.setColours(...field);
+      for (const [m, g] of cloths) if (m.geometry !== g) { m.geometry.dispose(); m.geometry = g; }
+      if (rig) rig.dispose();
+      for (const om of made.meshes) disposeModuleMesh(om, group);
+      for (const m of made.trims) m.geometry.dispose();
+      figure.remove(group); updateFigureShade(); render();
     }
   }
 
@@ -3678,7 +3757,7 @@ export function createPreview(container, opts = {}) {
     explodeLook,
     /** True while the pieces are shown apart. */
     get apart() { return apart; },
-    renderLookShots,
+    renderLookShots, renderHung,
     renderSwatch,
     setPose,
     meshHash,

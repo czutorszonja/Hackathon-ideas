@@ -50,8 +50,8 @@
     --error-soft: #F7E3E6;
 
     /* the 3D stage and the stills: a mid warm-grey field behind the clay figure */
-    --stage: #CFC9BF;
-    --stage-2: #B9B2A7;
+    --stage: #F3ECE0;
+    --stage-2: #E3D8C7;
     --stage-field: linear-gradient(180deg, var(--stage), var(--stage-2));
 
     /* the site's one accent: primary action and active state only (Studio has none) */

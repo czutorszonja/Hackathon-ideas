@@ -17,12 +17,12 @@ function sleeves(profile, length, drape, attrs={}) {
   return [{kind:"sleeve", drape, cut:{sleeve:{profile,length,...attrs}}}];
 }
 const band = lenCm => ({type:"band",lenCm});
-const mini = (cut={}) => [{kind:"skirt-base", cut}];
+const mini = (cut={}) => [{kind:"skirt-base", cut:{hemLip:true,...cut}}];
 function skirt(silhouette, length, drape, { base={}, shape={}, ...cut }={}) {
   return [...mini(base), {kind:"skirt-length", drape, cut:{skirt:{silhouette,length,...shape},...cut}}];
 }
 function legs(silhouette, length, drape, details={}) {
-  return [{kind:"shorts-base",cut:{}},{kind:"trouser-leg",drape,cut:{leg:{silhouette,length,...details}}}];
+  return [{kind:"shorts-base",cut:{hemLip:true}},{kind:"trouser-leg",drape,cut:{leg:{silhouette,length,...details}}}];
 }
 
 function plate(sheet, grid, rows) {
@@ -216,7 +216,7 @@ const daylight = plate("daylight", 4, [
     "sixties mod 1960s daisies orange flowers pink graphic crop retro pop art playful floral",
     "oversized daisy print"],
   ["checkmate", "Checkmate mini", "Bea Flint", 24, "Punk",
-    mini({hemLip:true}), "rigid-denim/black",
+    mini(), "rigid-denim/black",
     "I like a sharp black and white check against a tomato-red top. This short base has a finished lip at the hem.",
     "checkerboard mod punk mini monochrome black white ska graphic zip checkered retro 60s",
     "checkerboard pattern and ring zip"],

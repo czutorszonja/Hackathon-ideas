@@ -39,12 +39,12 @@ test('the join interface is data in the standard, identical in both copies, with
     assert.ok(I[j].lapCm >= 0 && I[j].lapCm <= 4, j);
     assert.match(S.JOINS[j].fastening, new RegExp(I[j].start.replace(/ /g, ' ')), `${j}: the zip starts where the join says`);
   }
-  // the only lip a drafter cuts is the skirt base's lip hem, at the depth the module kind allows; the
-  // shorts and the tops draft none, and the interface says so
+  // the lips the drafters cut are the lap hems of the two bases (skirt, and since 24 Dec 2026 the shorts), at the
+  // depth the module kind allows; the tops draft none, and the interface says so
   assert.equal(I['skirt-length'].lapCm, S.MODULE_KINDS['skirt-base'].hemLipCm[1]);
-  assert.equal(I['trouser-leg'].lapCm, 0);
+  assert.equal(I['trouser-leg'].lapCm, S.MODULE_KINDS['shorts-base'].hemLipCm[1]);
   assert.equal(I.sleeve.lapCm, 0);
-  assert.match(I['trouser-leg'].lap, /^no lip is drafted/);
+  assert.match(I['trouser-leg'].lap, /^optional: a shorts base may run on past each leg zip as a lap hem/);
   assert.match(I['skirt-length'].lap, /^optional/);
   assert.deepEqual(S.JOIN_CLAIMS, ['measured', 'drafted', 'simulated']);
   assert.deepEqual(Object.keys(CLAIM_WORDS), S.JOIN_CLAIMS);
@@ -179,11 +179,21 @@ test('pairs: capsule looks and the atelier legs meet on the shorts; another band
     const pf = pairFacts(shorts, leg);
     assert.equal(pf.ok, true, `${id}: ${pf.reason}`);
     assert.match(pf.statement, /^Trouser leg join, band B: one 75 cm reversible separating zip, no\. 5, starting at the inside leg seam\. Both patterns are drafted here/);
-    // the shorts cut no lip at the leg hem, and the words say what the pattern has (not what the standard offers)
-    assert.doesNotMatch(pf.statement, /lip laps the zip/);
-    assert.match(pf.statement, /The zip tape lies between the two layers at the base’s hem; this pattern cuts no lip\. Not sewn and tested/);
-    assert.equal(pf.base.lapCm, null);
+    // the Atlas shorts are cut with a lap hem over the leg zip, and the words say so, at the depth the pattern cuts
+    assert.match(pf.statement, /lip laps the zip/);
+    assert.equal(pf.base.lapCm, 4);
+    // shorts cut without one (the basics, a look saved earlier) say what their pattern has, not what the standard offers
+    const plain = pairFacts(cap('n-shorts'), leg);
+    assert.equal(plain.ok, true, plain.reason);
+    assert.doesNotMatch(plain.statement, /lip laps the zip/);
+    assert.match(plain.statement, /The zip tape lies between the two layers at the base’s hem; this pattern cuts no lip\. Not sewn and tested/);
+    assert.equal(plain.base.lapCm, null);
   }
+  // the lap is in the paper: both layers of the shorts run 4 cm on past the zip line, and the join edge measures the same
+  const flat = draftModule('shorts-base', { cut: {}, measurements: M, fit: { mode: 'band', band: 'B' } }).draft;
+  const deep = (d, id) => { const ys = d.pieces.find((pc) => pc.id === id).outline.map((q) => q[1]); return Math.max(...ys) - Math.min(...ys); };
+  for (const id of ['shorts-base/front', 'shorts-base/back']) assert.ok(Math.abs(deep(shorts, id) - deep(flat, id) - 4) < 0.05, `${id} ${deep(shorts, id) - deep(flat, id)}`);
+  assert.ok(Math.abs(patternJoinCm(shorts, 'trouser-leg') - patternJoinCm(flat, 'trouser-leg')) < 0.01);
   // a skirt base cut with a lip hem has a lip, at the depth its own pattern cuts, and only then is it said
   const lipped = draftModule('skirt-base', { cut: { hemLip: true }, measurements: M, fit: { mode: 'band', band: 'B' } }).draft;
   assert.equal(lipped.summary.hemLipCm, 4);

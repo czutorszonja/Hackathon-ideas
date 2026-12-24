@@ -1,4 +1,4 @@
-# sheet.py — compose transparent QA renders onto the Studio's stage field (#CFC9BF -> #B9B2A7) as
+# sheet.py — compose transparent QA renders onto the Studio's stage field (#F3ECE0 -> #E3D8C7) as
 # one labelled JPEG row (python3 with Pillow).
 #
 #   python3 sheet.py out.jpg "title" label1=img1.png label2=img2.png ... [--h 520] [--q 78]

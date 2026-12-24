@@ -13,7 +13,6 @@ export const tops2 = {
     cloth: "satin", finish: { wrinkle: 0.7 }, fine: false, shape: [hem({ drop: 5, out: 0.7, tip: 1.4 })],
     art: { half: 17, front(g) { for (const s of [1, -1]) for (const l of [SEAM.corset, SEAM.corsetSide]) cut(g, l.map(([x, y]) => [s * x, y])); shade(g, 0, 128.4, 107, 2.2); }, back(g) { for (const s of [1, -1]) cut(g, SEAM.back.map(([x, y]) => [s * x, y])); } },
     build(k) {
-      caps(k, { t: -4.4, puff: 1, folds: 15, depth: 0.34, gather: 0.9 });
       k.both((s) => { for (const line of [SEAM.corset, SEAM.corsetSide]) for (const d of [-0.34, 0.34]) cordOn(k, spline(line.map(([x, y]) => [s * (x + d), y]), 60), 0.1, { lift: 0 }); });
       binding(k, 1.05, 0.1); ribbonLacing(k, 125.8, 109.4, 3, 6);
     },
@@ -26,7 +25,7 @@ export const tops2 = {
         for (let i = 0; i < 8; i++) if (!skip.includes(i)) petal(g, cx, cy, R, turn + (i / 8) * PI * 2, "#d95a00", base); g.beginPath(); g.arc(cx, cy, R * 0.29, 0, PI * 2); g.fillStyle = "#ee4aa8"; g.fill(); });
       F(-15.5, 140, 9.4, 0.42, [0, 7]); F(18, 128, 9.5, 0.3, [3, 4, 5]); F(-13, 120.4, 10, 0.3, [6, 7]); F(9.8, 114.6, 9.4, 0.12, [5, 6, 7]); F(3, 133.6, 12.2, 0.14);
     } },
-    build(k) { caps(k, { t: -5 }); rim(k, 0.13, [-6.5, 127.4]); },
+    build(k) { rim(k, 0.13, [-6.5, 127.4]); },
   },
   // Margin waistcoat: pinstripes, horn buttons, split points
   margin: {
@@ -34,7 +33,6 @@ export const tops2 = {
     print: { size: [2.6, 2.6], px: 90, draw(g, w, h, base) { g.fillStyle = "rgba(0,0,0,.26)"; for (let x = 0; x < w; x += 0.13) g.fillRect(x, 0, 0.065, h); const c = tone(base, "#dfe4ee", 0.66); g.fillStyle = c; g.globalAlpha = 0.8; for (let i = 0; i < 20; i++) g.fillRect(w / 2 - 0.035, (i / 20) * h, 0.07, h / 26); g.globalAlpha = 0.22; g.fillRect(w / 2 - 0.05, 0, 0.1, h); } },
     art: { half: 17, front(g) { for (const s of [1, -1]) cut(g, SEAM.vest.map(([x, y]) => [s * x, y]), { light: 0.12, dark: 0.7 }); cut(g, [[1.7, 125.4], [1.7, 101.5]], { light: 0.2, dark: 0.75 }); draw.dashes(g, [[1.35, 124], [1.35, 102]], "rgba(0,0,0,.5)", 0.07, 0.24, 0.14); }, back(g) { for (const s of [1, -1]) cut(g, SEAM.back.map(([x, y]) => [s * x, y]), { light: 0.12, dark: 0.7 }); cut(g, [[0, 143], [0, 101]], { light: 0.12, dark: 0.7 }); } },
     build(k) {
-      caps(k, { t: -7.2, grown: 13.6 });
       cordOn(k, spline([[1.72, 126], [1.72, 101]], 60), 0.09, { lift: 0 });
       loft(k, [[[-1.4, 124.6, 0.05], [0, 122.2, 0.05], [1.4, 124.6, 0.05]], [[-1, 119.4, 0.05], [0, 119, 0.05], [1, 119.4, 0.05]]], { nu: 12, nv: 6 });
       for (let i = 0; i < 5; i++) horn(k, k.front(0, 117.6 - i * 3.2), 1.02);
@@ -47,7 +45,7 @@ export const tops2 = {
     shape: [folds([[[0, 127], [-9, 112], 0.45, 1.4], [[0, 127], [9, 112], 0.45, 1.4]]), hem({ drop: 3, out: 0.5 })],
     art: { half: 17, front(g) { for (const s of [1, -1]) cut(g, SEAM.dart.map(([x, y]) => [s * x, y])); }, back(g) { for (const s of [1, -1]) cut(g, SEAM.back.map(([x, y]) => [s * x, y])); } },
     build(k) {
-      caps(k, { t: -4.6 }); rim(k, 0.16);
+      rim(k, 0.16);
       // the band across the chest: level, lifting a little at the centre
       const band = (y, l) => [[-14.6, y, 0.1], [-9.2, y + 1.4, 0.6 * l], [-3, y + 2.2, l], [3, y + 2.2, l], [9.2, y + 1.4, 0.6 * l], [14.6, y, 0.1]];
       loft(k, [band(137.6, 0.9), band(134, 1.3), band(129.6, 1.1), band(125.4, 0.6)], { nu: 44, nv: 20, edge: 0.35, body: true });
@@ -66,7 +64,7 @@ export const tops2 = {
     fine: false, shape: [nip({ from: 122, to: 106.2, k: 0.95 }), hem({ drop: 4, out: 0.8 })], grain: { straight: SPIN },
     print: { size: [(PI * 2 * SPIN) / 2, 32], px: 32, draw: hibiscusPrint },
     build(k) {
-      caps(k, { t: -6.2, shift: (s) => (s < 0 ? [14.5, 9.5] : [0, 0]) }); rim(k, 0.15, [6.3, 123.6]);
+      rim(k, 0.15, [6.3, 123.6]);
       const onSheet = (p) => [atan2(p[0], p[2] + 0.8) * SPIN, p[1]];
       const row = (y0, y1, a) => [[-0.93 * (figure(y0, PI / 2) + 0.5), y0, 0.05], [-8, lerp(y0, y1, 0.22) + a * 0.6, 0.35], [-4.6, lerp(y0, y1, 0.5) + a, 0.6], [-2, lerp(y0, y1, 0.82) + a * 0.4, 0.8], [-0.4, y1, 1]];
       const rows = [row(125.6, 114.8, 1.3), row(120, 114.2, 0.4), row(114.5, 113.6, -0.2), row(109, 113, -0.7), row(103.6, 112.4, -0.6)];
@@ -79,7 +77,7 @@ export const tops2 = {
     cloth: "jersey", finish: { wrinkle: 0.45 }, fine: false, shape: [highNeck(), hem({ drop: 4, out: 0.6 })],
     art: { half: 17, relief: 0.03, rough: 0.7, front(g) { for (const s of [1, -1]) { for (const f of [SEAM.dash, SEAM.wing]) draw.path(g, f.map(([x, y]) => [s * x, y]), null, 0, { close: true, fill: "#d3101c" }); } }, back(g) { for (const s of [1, -1]) draw.path(g, SEAM.wing.map(([x, y]) => [s * x, y]), null, 0, { close: true, fill: "#d3101c" }); } },
     build(k) {
-      caps(k, { t: -4.4 }); const neck = stand(k, { height: 5.2 });
+      const neck = stand(k, { height: 5.2 });
       k.both((s) => { for (const f of [SEAM.dash, SEAM.wing]) cordOn(k, spline([...f, f[0]], 110).map(([x, y]) => [s * x, y]), 0.08, { keep: (x, y) => y < 143 }); cordOn(k, spline(SEAM.sport.map(([x, y]) => [s * x, y]), 60), 0.09, { lift: 0 }); });
       zipper(k, neck);
     },
@@ -89,7 +87,7 @@ export const tops2 = {
     cloth: "wool", finish: { wrinkle: 0.4 }, fine: false, shape: [highNeck({ front: 143.2, collar: false }), hem({ drop: 4, out: 0.6 })],
     art: { half: 17, relief: 0.04, rough: 0.75, front(g) { for (const f of WAVES) draw.path(g, f, null, 0, { close: true, fill: "#171614" }); }, back(g) { for (const f of WAVES) draw.path(g, f, null, 0, { close: true, fill: "#171614" }); } },
     build(k) {
-      caps(k, { t: -5 }); stand(k, { height: 2.3, lean: 0.35 });
+      stand(k, { height: 2.3, lean: 0.35 });
       for (const f of WAVES) for (const behind of [false, true]) cordOn(k, spline([...f, f[0]], 200), 0.1, { behind, lift: 0.03, keep: (x, y) => y < 142.4 && abs(x) < (y > 127 ? 12.2 : 15.4) });
     },
   },
@@ -99,7 +97,7 @@ export const tops2 = {
     print: { size: [2.4, 2.4], px: 100, draw(g, w, h) { g.fillStyle = "rgba(66,60,61,.55)"; g.fillRect(0, 0, w, h); for (let i = 0; i < 6; i++) { g.fillStyle = "rgba(255,255,255,.05)"; g.fillRect(i * 0.4, 0, 0.05, h); g.fillRect(0, i * 0.4, w, 0.05); g.fillStyle = "rgba(0,0,0,.12)"; g.fillRect(i * 0.4 + 0.05, 0, 0.04, h); g.fillRect(0, i * 0.4 + 0.05, w, 0.04); } } },
     art: { half: 17, front(g) { for (const s of [1, -1]) cut(g, SEAM.axis.map(([x, y]) => [s * x, y]), { light: 0.09, dark: 0.7 }); }, back(g) { for (const s of [1, -1]) cut(g, SEAM.back.map(([x, y]) => [s * x, y]), { light: 0.09, dark: 0.7 }); } },
     build(k) {
-      caps(k, { t: -4.6, inset: (v) => 0.9 + 5.4 * ease(1 - abs(v) / 0.42) }); const neck = stand(k, { height: 5.8 });
+      const neck = stand(k, { height: 5.8 });
       k.both((s) => { for (const d of [-0.3, 0.3]) cordOn(k, spline(SEAM.axis.map(([x, y]) => [s * (x + d), y]), 60), 0.09, { lift: 0 }); }); zipper(k, neck);
     },
   },
@@ -107,13 +105,13 @@ export const tops2 = {
   noir: {
     cloth: "silk", finish: { wrinkle: 0.8, rough: 0.58, sheen: 0.55 }, fine: false, shape: [hem({ drop: 5.5, out: 1.4 })],
     art: { half: 17, front(g) { for (const s of [1, -1]) { cut(g, SEAM.noir.map(([x, y]) => [s * x, y]), { light: 0.1, dark: 0.7 }); cut(g, SEAM.noirSide.map(([x, y]) => [s * x, y]), { light: 0.1, dark: 0.7 }); } }, back(g) { for (const s of [1, -1]) cut(g, SEAM.back.map(([x, y]) => [s * x, y]), { light: 0.1, dark: 0.7 }); } },
-    build(k) { caps(k, { t: -3.6 }); k.both((s) => { for (const l of [SEAM.noir, SEAM.noirSide]) cordOn(k, spline(l.map(([x, y]) => [s * x + 0.1, y]), 70), 0.09, { lift: -0.01 }); }); rim(k, 0.1); },
+    build(k) { k.both((s) => { for (const l of [SEAM.noir, SEAM.noirSide]) cordOn(k, spline(l.map(([x, y]) => [s * x + 0.1, y]), 70), 0.09, { lift: -0.01 }); }); rim(k, 0.1); },
   },
   // Leaf boat neck: sage poplin, princess seams
   leaf: {
     cloth: "silk", finish: { wrinkle: 0.38, rough: 0.56, spec: 0.7 }, fine: false, shape: [hem({ drop: 5, out: 1 })],
     art: { half: 17, front(g) { for (const s of [1, -1]) cut(g, SEAM.leaf.map(([x, y]) => [s * x, y])); }, back(g) { for (const s of [1, -1]) cut(g, SEAM.back.map(([x, y]) => [s * x, y])); } },
-    build(k) { caps(k, { t: -4.4 }); rim(k, 0.17); },
+    build(k) { rim(k, 0.17); },
   },
 };
 
@@ -250,50 +248,6 @@ function binding(k, wide = 0.9, lift = 0.16, inner = 0) {
 const rim = (k, r = 0.13, spot = null) => { const path = neckline(k); if (path.length) plainly(k, spot, () => k.cord(path, r, "cloth", { closed: true, lift: r * 0.1, sides: 8 })); };
 
 // ---- cap sleeves ----------------------------------------------------------------------------
-const ARM = { o: [20, 132, -1], out: [0.866, 0.5, 0], down: [0.5, -0.866, 0], t0: -14, R: [[0.6, 0.6, 0.6, 0.6, 0.6], [4, 2.6, 2.3, 2.5, 3.6], [5.2, 4.7, 4.8, 4.5, 4.4], [5.1, 5.5, 5.6, 5.3, 4.8], [5.1, 5.8, 6, 5.6, 4.8], [5.1, 5.8, 6, 5.6, 4.8], [5.1, 5.6, 5.8, 5.4, 4.8], [5, 5.6, 5.7, 5.3, 4.7], [5, 5.5, 5.7, 5.3, 4.7], [5, 5.5, 5.6, 5.2, 4.7]] };
-const armRound = (deg, t) => { const f = clamp((t - ARM.t0) / 2, 0, 8.999), i = floor(f), u = clamp(deg / 45, 0, 3.999), j = floor(u), g = (r) => lerp(ARM.R[r][j], ARM.R[r][j + 1], u - j); return lerp(g(i), g(i + 1), f - i); };
-const armPoint = (deg, t, r) => { const a = (deg * PI) / 180; return add(add(add(ARM.o, ARM.down, t), ARM.out, sin(a) * r), [0, 0, 1], cos(a) * r); };
-/**
- * A cap sleeve, set in a finger's width inside the armhole and lying over the shoulder; below, it narrows to a facing.
- * t: how far down the arm it reaches; ease: how far off the arm; inset: cm (or a function of -1..1 round the armhole, 0 = the top).
- * puff, folds, depth, gather: for a gathered one.
- */
-function caps(k, { t = -5, ease: off = 0.55, inset = (v) => lerp(1.9, 0.6, step(abs(v), 0.45, 0.9)), puff = 0, folds: count = 0, depth = 0, gather = 0, low = 0.2, grown = 0, shift = null, mat = "cloth", rows: n = 11, cols = 88 } = {}) {
-  if (k.sleeved) return; // (sleeves are worn: they start at the armhole)
-  const P = k.surface.P, I = k.surface.I, IN = typeof inset === "function" ? inset : () => inset;
-  for (const s of [1, -1]) {
-    const loop = k.edge(s > 0 ? "armRight" : "armLeft", { smoothing: 3 }); if (loop.length < 12) continue;
-    const pts = loop.map((q) => [q.p[0] * s, q.p[1], q.p[2]]), c = [0, 1, 2].map((i) => pts.reduce((m, q) => m + q[i], 0) / pts.length), cy = c[1] - 1, cz = c[2];
-    // the edge's x by angle, evened out
-    const bins = Array.from({ length: 36 }, () => []); for (const q of pts) bins[(round((atan2(q[2] - cz, q[1] - cy) / (PI * 2)) * 36) + 36) % 36].push(q[0]);
-    let ex = bins.map((b) => (b.length ? b.reduce((a, v) => a + v, 0) / b.length : null)); ex = ex.map((v, i) => v ?? ex[(i + 1) % 36] ?? ex[(i + 35) % 36] ?? 14); for (let i = 0; i < 3; i++) ex = ex.map((v, j) => (ex[(j + 35) % 36] + v + ex[(j + 1) % 36]) / 3);
-    const X = (a) => { const f = (((a / (PI * 2)) * 36) % 36 + 36) % 36, i = floor(f); return lerp(ex[i % 36], ex[(i + 1) % 36], f - i); };
-    const tris = []; for (let i = 0; i < I.length; i += 3) if (P[3 * I[i]] * s > 6 && P[3 * I[i] + 1] > 118) tris.push(i);
-    const hit = (o, d) => { let far = -1, n0 = null; for (const i of tris) { const A = k.surface.at(I[i]), e1 = sub(k.surface.at(I[i + 1]), A), e2 = sub(k.surface.at(I[i + 2]), A), h = cross(d, e2), q = dot(e1, h); if (abs(q) < 1e-9) continue; const w = sub(o, A), u = dot(w, h) / q; if (u < 0 || u > 1) continue; const g = cross(w, e1), v = dot(d, g) / q; if (v < 0 || u + v > 1) continue; const l = dot(e2, g) / q; if (l > far) { far = l; n0 = unit(cross(e1, e2)); } } return far < 0 ? null : { p: add(o, d, far), n: dot(n0, d) < 0 ? n0.map((v) => -v) : n0 }; };
-    const seam = []; for (let j = 0; j < cols; j++) { const a = (j / cols) * PI * 2, v = a > PI ? a / PI - 2 : a / PI, d = [0, cos(a), sin(a)], q = hit([s * (X(a) - IN(v)), cy, cz], d); seam.push(q || (seam.length ? seam[seam.length - 1] : { p: [s * 13, 143, 0], n: [0, 1, 0] })); }
-    const S = smooth(seam, 3, true).map((q) => ({ p: [q.p[0] * s, q.p[1], q.p[2]], n: [q.n[0] * s, q.n[1], q.n[2]] })), grid = [], outs = [], uvs = [], gat = []; let run = 0; const arc = S.map((q, j) => (run += j ? hypot(...sub(q.p, S[j - 1].p)) : 0));
-    for (let i = 0; i < n + 3; i++) { grid.push([]); outs.push([]); uvs.push([]); gat.push([]); }
-    for (let j = 0; j < cols; j++) {
-      const a = (j / cols) * PI * 2, v = a > PI ? a / PI - 2 : a / PI, { p: A, n: N } = S[j], w = 1 - step(abs(v), 0.42, 0.82), deg = 90 - 180 * v, tt = lerp(t, t + 2.6, clamp(abs(v) * 2) ** 1.5), side = unit(add([1, 0, 0], N, -N[0])), o = off * (1 + 0.25 * puff);
-      const H = mix(add(add(A, side, IN(v) + low), N, 0.12), armPoint(clamp(deg, -25, 205), tt, armRound(clamp(deg, 0, 180), tt) + o + 0.25), w), L = hypot(...sub(H, A)), d2 = unit(mix(side, ARM.down, w)), c1 = add(A, side, L * 0.42), c2 = add(H, d2, -L * 0.3);
-      const point = (q) => {
-        const m = 1 - q; let p = [0, 1, 2].map((x) => m * m * m * A[x] + 3 * m * m * q * c1[x] + 3 * m * q * q * c2[x] + q * q * q * H[x]); p = add(p, N, 0.2 * (1 - q * 0.5));
-        const d = sub(p, ARM.o), tq = dot(d, ARM.down), x = dot(d, ARM.out), r = hypot(x, d[2]), g = (atan2(x, d[2]) * 180) / PI; let out = r; if (tq > -13.5 && g > -20 && x > -3.2) out = max(r, armRound(clamp(g, 0, 180), tq) + o * min(1, 0.35 + q)); if (out > r) p = add(p, add(ARM.out.map((z) => (z * x) / r), [0, 0, 1], d[2] / r), (out - r) * step(x, -3.2, -1));
-        if (puff) { const b = sin(PI * clamp(q * 1.02) ** 0.8) ** 0.75 * w, f = cos(a * count * 1 + 0.9 * sin(3 * a) + 0.7 * sin(5 * a + 1)) + 0.35 * cos(a * (2 * count - 3) + 1), nn = unit(add(N, unit(sub(p, add(ARM.o, ARM.down, tq))), q)); p = add(p, nn, puff * b + depth * f * min(1, q * 7) * (1 - q) ** 1.6 * w); }
-        return p; };
-      const m = n - 2, Q = (i) => (max(0, i - 1) / m) ** 1.15; let last = null; for (let i = 0; i < n; i++) { const p = i ? point(Q(i)) : add(add(A, N, -0.25), side, 0.06); grid[i][j] = p; last = p; }
-      const nn = unit(sub(last, add(add(ARM.o, ARM.down, dot(sub(last, ARM.o), ARM.down)), [-6, 0, 0], 1 - w))), back = unit(sub(grid[n - 2][j], last));
-      grid[n][j] = add(add(last, nn, -0.1), back, -0.03); grid[n + 1][j] = add(add(last, nn, -0.17), back, 0.12); grid[n + 2][j] = add(add(last, nn, -0.2), back, min(0.9, L * 0.5));
-      const u0 = 12 * sin(a / 2) * (a > PI ? -1 : 1) * (a > PI ? 1 : 1), y0 = (A[1] - S[0].p[1]) * 0.9;
-      for (let i = 0; i < n + 3; i++) { const q = i < n ? Q(i) : 1; const [du, dv] = shift ? shift(s) : [0, 0]; uvs[i][j] = grown ? [s * (grown + q * L), A[1]] : [s * u0 * (1 - 0.12 * q * w) + du, y0 - q * L + dv]; outs[i][j] = i < n ? nn.map((x, c) => (c ? x : x * s)) : [0, 0, 0]; gat[i][j] = [arc[j] * 1.7, q * L, gather * w * (1 - q) ** 1.8]; }
-    }
-    // on the underside the pattern would run back to its start: the join is hidden there
-    for (const r of [...grid]) r.push(r[0]); for (const r of outs) r.push(r[0]); for (const r of gat) r.push([run * 1.7, r[0][1], r[0][2]]); for (const r of uvs) r.push([r[0][0], r[0][1]]);
-    const turnAt = cols / 2, cutRow = (r) => [...r.slice(turnAt, cols), ...r.slice(0, turnAt + 1)];
-    const G = grid.map((r) => cutRow(r).map((p) => [p[0] * s, p[1], p[2]])), O = outs.map(cutRow), U = uvs.map((r) => { const q = cutRow(r); const [du] = shift ? shift(s) : [0]; q[0] = [2 * du - q[q.length - 1][0], q[q.length - 1][1]]; return q; }), T = gat.map(cutRow);
-    k.net(G, mat, { out: O, uv: (i, j) => U[i][j], gather: gather ? (i, j) => T[i][j] : null });
-  }
-}
 
 // ---- collars and zips ------------------------------------------------------------------------
 /** A stand-up collar round the foot of the neck, double cloth with a rolled top edge. Returns the line down its front. */

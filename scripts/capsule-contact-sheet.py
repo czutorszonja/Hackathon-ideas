@@ -347,7 +347,7 @@ body {{ margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 Inte
 header, section {{ max-width: 1500px; margin: 0 auto; padding: 24px 16px; }}
 h1 {{ font-size: 1.8rem; margin: 0 0 4px; }} h2 {{ font-size: 1.25rem; margin: 0 0 4px; border-top: 1px solid var(--rule); padding-top: 18px; }}
 .intro {{ color: var(--text2); margin: 0 0 14px; max-width: 70ch; }}
-figure {{ margin: 0; }} img {{ width: 100%; height: auto; display: block; border-radius: 4px; background: #CFC9BF; }}
+figure {{ margin: 0; }} img {{ width: 100%; height: auto; display: block; border-radius: 4px; background: #F3ECE0; }}
 figcaption {{ font-size: .86rem; color: var(--text2); padding: 6px 2px 0; }} figcaption b {{ color: var(--ink); font-weight: 600; }}
 .wide {{ display: grid; gap: 22px; }}
 .grid3 {{ display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); }}

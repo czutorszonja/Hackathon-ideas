@@ -25,7 +25,7 @@ import {
   standard as S, prepareModule, makePiece, refuse, fmt, r1, r2, isNum, dist, edgeLength, finishedEdgeLength,
   titleLabels, faceNote, waistbandPieces, waistbandTotalCm, tabPiece, waistTabsAdjuster, joinInfo, solve, arcPoints, COMMON_DEFAULTS,
   LOWER_FIT, addSideVent, capDarts, ventSpec, waistNotes, widthAtY, cbOpeningSpec, extensionFitNote,
-  hCrossings, polylineLength, mirrorOutline, add, sub, mul, unit, lerpPt, rotateAbout, SINGLE_CUT_TEXT, edgeYAt, pointUpEdge,
+  hCrossings, polylineLength, mirrorOutline, add, sub, mul, unit, lerpPt, rotateAbout, SINGLE_CUT_TEXT, edgeYAt, pointUpEdge, extendEdgeDown,
 } from './common.js';
 import { hemOffsetCm, design3d } from '../design-spec.js';
 
@@ -197,19 +197,6 @@ export const slitWords = (at) => ({ cf: 'centre-front', cb: 'centre-back', left:
 /** Body angle (0 = CF, 90 = wearer's left, 180 = CB) of a slit position. */
 export const SLIT_THETA = Object.freeze({ cf: 0, 'left-front': 45, left: 90, cb: 180, right: 270, 'right-front': 315 });
 
-// The lip hem (Fit Standard 0.2 MODULE_KINDS["skirt-base"].hemLipCm)
-
-/** Run the edge tagged `edge` down by `by` cm (the lip below the hem zip), the sides carried straight down. */
-function extendEdgeDown(outline, segEdge, edge, by) {
-  const n = outline.length;
-  const s = segEdge.findIndex((t, i) => t === edge && segEdge[(i - 1 + n) % n] !== edge);
-  const P = [...outline.slice(s), ...outline.slice(0, s)], T = [...segEdge.slice(s), ...segEdge.slice(0, s)];
-  let L = 0; while (T[L] === edge) L++;
-  const out = [P[0]], tags = [T[n - 1]];
-  for (let i = 0; i <= L; i++) { out.push([P[i][0], P[i][1] + by]); tags.push(i < L ? edge : T[L]); }
-  for (let i = L; i < n; i++) { out.push(P[i]); tags.push(T[i]); }
-  return { outline: out, segEdge: tags };
-}
 
 
 // ---------------------------------------------------------------------------

@@ -31,7 +31,7 @@ sc.view_settings.look = 'None'
 sc.render.resolution_x = int(SC.get('w', 800)); sc.render.resolution_y = int(SC.get('h', 1200)); sc.render.resolution_percentage = 100
 sc.render.image_settings.file_format = 'PNG'
 w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True
-bg = w.node_tree.nodes['Background']; bg.inputs[0].default_value = srgb('#cfc9bf'); bg.inputs[1].default_value = 0.15
+bg = w.node_tree.nodes['Background']; bg.inputs[0].default_value = srgb('#F3ECE0'); bg.inputs[1].default_value = 0.15
 
 def mesh_obj(name, verts, faces, smooth=True):
     me = bpy.data.meshes.new(name); me.from_pydata(verts, [], faces); me.update()
