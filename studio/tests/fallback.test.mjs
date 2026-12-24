@@ -210,6 +210,36 @@ test("the no-key router refuses credential fields on both routes without echoing
   assert.equal((await handleFallback(new Request(base+"models"))).status,200);
 });
 
+test("the no-key router refuses a credential under any name, and in a nested field", async () => {
+  const url = "https://example.test/fallback/v1/chat/completions";
+  const secret = "test-value-only";
+  const chat = { messages: [{ role: "user", content: "hi" }], tools: FRONT };
+  const post = (headers, body = chat, query = "") => handleFallback(new Request(url + query, { method: "POST", headers, body: JSON.stringify(body) }));
+  for (const name of ["Proxy-Authorization", "X-Auth-Token", "X-Access-Token", "Token", "openai-api-key", "anthropic_api_key", "X-Secret"]) {
+    const r = await post({ [name]: secret });
+    assert.equal(r.status, 400, name);
+    assert.ok(!(await r.text()).includes(secret), name);
+  }
+  for (const query of [`?token=${secret}`, `?auth=${secret}`, "?q=sk-placeholder-not-a-real-key"]) assert.equal((await post({}, chat, query)).status, 400, query);
+  for (const cookie of [`nsweb_byok_profiles_v1=${secret}`, `a=1; api_key=${secret}`]) assert.equal((await post({ Cookie: cookie })).status, 400, cookie);
+  for (const field of [{ extra_headers: { Authorization: secret } }, { metadata: { api_key: secret } }, { metadata: { a: [{ accessToken: secret }] } }]) assert.equal((await post({}, { ...chat, ...field })).status, 400, JSON.stringify(field));
+  // what every browser and the page itself send is no credential
+  assert.equal((await post({ Cookie: "theme=light; __cf_bm=abc.def", "Content-Type": "application/json", "User-Agent": "x", Origin: "https://example.test" }, { ...chat, model: "m", stream: true, max_tokens: 900, stream_options: { include_usage: true } })).status, 200);
+});
+
+test("the no-key router refuses a chat with a key in it, now or earlier, without repeating it", async () => {
+  const ask = (messages) => handleFallback(new Request("https://example.test/fallback/v1/chat/completions", { method: "POST", body: JSON.stringify({ messages, tools: FRONT }) }));
+  const user = (content) => ({ role: "user", content });
+  for (const said of ["Here is my key: sk-placeholder-not-a-real-key", "my password is placeholder-password-0", "api key = placeholder.placeholder.placeholder"]) {
+    for (const messages of [[user(said)], [user(said), { role: "assistant", content: "Hello." }, user("make the top emerald")], [user([{ type: "text", text: said }])]]) {
+      const r = await ask(messages);
+      assert.equal(r.status, 400, said);
+      assert.doesNotMatch(await r.text(), /placeholder/);
+    }
+  }
+  for (const said of ["is the key colour here black?", "what happens to my key?", "bust 96, waist 78, hips 104", "http://127.0.0.1:8081/#basket=cotton-velvet:midnight:2.3", "I forgot my password", "which piece is the key to this look?"]) assert.equal((await ask([user(said)])).status, 200, said);
+});
+
 test("the manifest points no-key visitors at the script and keys at the provider", () => {
   const m = JSON.parse(readFileSync(new URL("../agent-manifest.json", import.meta.url), "utf8"));
   assert.equal(m.llm_router.base_url, "/fallback/v1");

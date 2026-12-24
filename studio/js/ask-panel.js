@@ -24,7 +24,7 @@
 //                           loading the chat when the assistant has not loaded yet)
 //   send(text, {open}) -> Promise<{ok, reason?, done?}>
 //                           a live send: loads the assistant, puts text in its chat and sends it.
-//                           reason: "empty" | "needs-key" | "busy" | "failed". With ok, done is a
+//                           reason: "empty" | "key" | "needs-key" | "busy" | "failed". With ok, done is a
 //                           Promise<{text, error}> for the assistant's reply to that turn.
 //   connect()               open Ask at its provider settings with CONNECT_LINE
 // and these events on window: "szugar:ask-ready" {engine, needsKey}, "szugar:ask-reply"
@@ -41,6 +41,9 @@
 // other sentence gets NOKEY_UNKNOWN and the provider settings open below the chat. Nothing is sent
 // anywhere and no key is stored here: the runtime never sees these sends. Whether there is a key is
 // decided at each send, from the setup saved in this tab, so a saved key always reaches the model.
+//
+// A message with a key or a password in it is kept back before any send (keepKeyBack).
+import { KEY_REPLY, typedKey, withoutKeys } from "./key-shape.js";
 
 /** The line above the provider settings when someone sends without a provider (4B owns the words). */
 export const CONNECT_LINE = "Connect an AI provider to send this. The sample works without one.";
@@ -143,6 +146,7 @@ export class AskPanel {
     this.booting = null;
     this.engine = null;
     this.walking = null;
+    this.held = []; // messages typed while a partner site was being asked
   }
 
   /**
@@ -370,6 +374,10 @@ export class AskPanel {
     if (open) this.open();
     const engine = await this.ready();
     if (!engine) return { ok: false, reason: "failed" };
+    if (typedKey(message)) {
+      this.keepKeyBack(message);
+      return { ok: false, reason: "key" };
+    }
     if (needsKey(engine)) {
       await this.connect();
       return { ok: false, reason: "needs-key" };
@@ -396,7 +404,7 @@ export class AskPanel {
     const { doc, win } = this;
     return new Promise((resolve) => {
       const finish = () => {
-        const bots = doc.querySelectorAll("#ns-msgs .ns-msg.bot:not(.ns-turn-status)");
+        const bots = doc.querySelectorAll("#ns-msgs .ns-msg.bot:not(.ns-turn-status):not(.ask-held)");
         const last = bots.length ? bots[bots.length - 1] : null;
         const text = last ? String(last.textContent || "").trim() : "";
         resolve({ text, error: /^⚠/.test(text) });
@@ -479,7 +487,7 @@ export class AskPanel {
       const was = active;
       active = bar.dataset.turnActive;
       if ((was === "true") !== (active === "true")) doc.dispatchEvent(new win.CustomEvent("ask:turn", { detail: { active: active === "true" } }));
-      if (was === "true" && active !== "true") win.requestAnimationFrame(() => this.scrollReply());
+      if (was === "true" && active !== "true") { win.requestAnimationFrame(() => this.scrollReply()); this.release(); }
     }).observe(bar, { attributes: true, attributeFilter: ["data-turn-active"] });
   }
 
@@ -560,6 +568,20 @@ export class AskPanel {
     const take = (e) => {
       const input = this.doc.getElementById("ns-input");
       const text = input ? String(input.value || "").trim() : "";
+      if (text && typedKey(text)) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        input.value = "";
+        this.keepKeyBack(text);
+        return;
+      }
+      if (text && this.askedPartner(app)) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        input.value = "";
+        this.hold(text, app);
+        return;
+      }
       if (!text || !this.keyless()) return;
       e.preventDefault();
       e.stopImmediatePropagation();
@@ -578,6 +600,62 @@ export class AskPanel {
       if (!t || t.id !== "ns-input" || e.key !== "Enter" || e.shiftKey || e.isComposing || e.keyCode === 229) return;
       take(e);
     }, true);
+  }
+
+  /**
+   * A message with a key or a password in it: it is never sent, to the site's script or to any AI,
+   * and the runtime never sees it, so no later message repeats it. The chat shows it without the
+   * key, and says where a key goes.
+   */
+  keepKeyBack(text) {
+    this.bubble("user", withoutKeys(text));
+    this.bubble("bot", KEY_REPLY);
+  }
+
+  /**
+   * The partner card of the turn that is running, if there is one. The runtime takes a message
+   * typed now into that same turn, where a partner may be asked only once: a second question for
+   * The Remnant Room would be skipped. So it waits for its own turn (hold).
+   *
+   * :return: The last card: a question to allow, or the partner's own window. Null without one.
+   */
+  askedPartner(app) {
+    const bar = app.querySelector ? app.querySelector(".ns-inputbar") : null;
+    if (!bar || bar.dataset.turnActive !== "true") return null;
+    const said = [...this.doc.querySelectorAll("#ns-msgs .ns-msg.user:not(.ask-held), #ns-msgs .ns-consent")];
+    const last = said[said.length - 1];
+    return last && last.classList.contains("ns-consent") ? last : null;
+  }
+
+  /** Keep a message until the running turn ends, and say what the chat is waiting for. */
+  hold(text, app) {
+    const card = this.askedPartner(app);
+    const open = card.querySelector(".ns-consent-actions");
+    const here = open ? "Choose a button on the card above" : card.classList.contains("ns-action-window") ? "The shop’s window is still open. Finish there, or close it" : "I am still waiting for the other site’s answer";
+    const answer = /^(?:yes|yep|yeah|ok|okay|sure|allow|open|no|nope|cancel|decline|stop)(?: please)?[.!]*$/i.test(text);
+    for (const old of this.doc.querySelectorAll("#ns-msgs .ask-held-note")) old.remove();
+    if (!answer) {
+      this.held.push(text);
+      this.bubble("user ask-held", text);
+    }
+    this.bubble("bot ask-held ask-held-note", answer && open ? `${here}: only a click there counts.` : answer ? `${here}.` : open || card.classList.contains("ns-action-window") ? `${here}. Then I answer this.` : `${here}. Then I answer yours.`);
+  }
+
+  /** The turn has ended: send the first message that waited, as its own turn. */
+  release() {
+    for (const el of this.doc.querySelectorAll("#ns-msgs .ask-held")) el.remove();
+    const [text, ...rest] = this.held;
+    if (!text) return;
+    this.held = rest;
+    const input = this.doc.getElementById("ns-input");
+    const draft = input ? input.value : "";
+    setTimeout(async () => {
+      const sent = await this.send(text);
+      if (!sent.ok) { if (input && !input.value) input.value = text; return; }
+      // what the visitor was typing meanwhile goes back in the box
+      if (draft) this.doc.addEventListener("ask:turn", () => { if (!input.value) input.value = draft; }, { once: true });
+      for (const later of this.held) this.bubble("user ask-held", later);
+    }, 0);
   }
 
   /** A chat bubble like the runtime's (.ns-msg user|bot), marked as answered here. */

@@ -89,6 +89,8 @@
 /* a turn answered without an AI key (ask-panel.js): what changed, step by step, then the reply */
 #agent-app .ns-msg.ask-nokey { white-space: normal; }
 #agent-app .ns-msg.ask-nokey--ran { display: grid; gap: 8px; }
+/* typed while a partner site is being asked: it waits for its own turn */
+#agent-app .ns-msg.user.ask-held { opacity: .6; }
 #agent-app .ask-nokey .ask-steps { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; color: var(--ink-2); font-size: .88rem; line-height: 1.4; }
 #agent-app .ask-nokey .ask-steps li { position: relative; padding-left: 18px; animation: ask-step-in .3s ease both; }
 #agent-app .ask-nokey .ask-steps li::before { content: ""; position: absolute; left: 2px; top: .5em; width: 7px; height: 7px; border-radius: 50%; background: var(--ink); }
