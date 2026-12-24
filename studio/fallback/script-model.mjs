@@ -533,7 +533,7 @@ function* front(steps, talk, text, buttons = false) {
     const blocked = plan && matches.every((m) => !m.fits && m.reason === matches[0].reason);
     const own = s.piece && OWN_SAY[s.piece];
     const head = [
-      s.lead || (own ? `Yes, your set has that: say “${own}”. The marketplace also has these.` : null),
+      s.lead || (own ? `The studio’s own pieces include that: say “${own}”. The marketplace has more.` : null),
       quoted ? `Nothing here is listed as “${quoted}”. ${note || matches.length < d.total ? "Here are some others." : "These are the closest."}` : missed.length && themed(s.query) && !note && !s.lead ? "These are the closest." : null,
       plan, note, d.total > 3 && !blocked && !s.lead && !quoted && !(missed.length && themed(s.query)) ? `Here ${s.page > 1 && matches.length === 1 ? "is" : "are"} ${s.page > 1 ? `${["one", "two"][matches.length - 1] || "three"} more` : "three"} of ${d.total}.` : null,
     ].filter(Boolean);
