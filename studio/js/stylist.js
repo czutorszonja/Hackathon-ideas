@@ -240,7 +240,7 @@ export function recommend(item, colours, { fabric = null, accent = null } = {}) 
   const pick = accent && role === "accent" ? accent : main.length === 1 ? main[0] : main[{ top: 0, bottom: 1, accent: 2 }[role]] || main[0];
   const got = clothIn(pick, item, { fabric });
   const f = cloth(got.key);
-  return { key: got.key, by: "visitor", why: colours.length > 1 ? `${pick.name}, of ${sayAsked}` : `the ${pick.name} you asked for`, colour: pick.name, note: got.note, onRequest: got.onRequest || !(f && f.stock > 0) };
+  return { key: got.key, by: "visitor", why: colours.length > 1 ? `${pick.name}, of ${sayAsked}` : got.exact ? `the ${pick.name} you asked for` : `the closest here to the ${pick.name} you asked for`, colour: pick.name, note: got.note, onRequest: got.onRequest || !(f && f.stock > 0) };
 }
 
 /** Why a cloth suits a part, in a phrase: its hand, and what changes from the maker's cloth. */
@@ -251,7 +251,7 @@ export function fabricWhy(item, key) {
   const fit = suitability(f, part), ownFit = suitability(cloth(item.fabric), part); // measured against the maker's choice
   const hand = character(key);
   const own = key === item.fabric;
-  const suits = own ? "the maker’s own choice for this cut" : fit >= ownFit ? "made for this cut" : fit >= ownFit - 1 ? "suits this cut" : "a different hang from the maker’s cloth";
+  const suits = own ? "the maker’s own choice for this cut" : fit >= ownFit - 1 ? "suits this cut" : "a different hang from the maker’s cloth";
   const change = own ? "" : hangNote(item.fabric, key, part.drape || null);
   return [hand ? `${hand[0].toUpperCase()}${hand.slice(1)}, ${suits}.` : "", change].filter(Boolean).join(" ");
 }

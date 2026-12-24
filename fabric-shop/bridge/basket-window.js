@@ -56,6 +56,12 @@ export class BasketWindow {
   static WAIT_MS = 170000;
 
   /**
+   * How long the window stays after a cut was saved, in ms. The chat waits for this window,
+   * so a visitor who leaves it open must not leave the chat hanging.
+   */
+  static READ_MS = 8000;
+
+  /**
    * Letters for references: no 0/O or 1/I, so a visitor can read one out.
    */
   static REFERENCE_LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -286,6 +292,13 @@ export class BasketWindow {
     state.result = BasketWindow.result(state, added.basket);
     state.box.replaceChildren(BasketWindow.addedPanel(state));
     state.continueLink.focus();
+    // Back to the chat without a button: going to another window answers it at once, and a
+    // saved cut answers it by itself after a few seconds.
+    globalThis.addEventListener?.("blur", BasketWindow.finish.bind(null, state), { once: true });
+    if (state.saved) {
+      state.reading = setTimeout(BasketWindow.finish.bind(null, state), BasketWindow.READ_MS);
+      state.reading.unref?.();
+    }
   }
 
   /**
@@ -331,7 +344,8 @@ export class BasketWindow {
 
   /**
    * Show what was added, its reference, the link to the shop and a way back to the chat.
-   * Either one answers the caller, which then closes this window.
+   * Either one answers the caller, which then closes this window; so do READ_MS and going
+   * to another window (confirm).
    *
    * :param state: The window's state, with the result.
    * :return: The panel.
@@ -357,7 +371,7 @@ export class BasketWindow {
         BasketWindow.element("p", "It is saved in your bag on The Remnant Room shop in this browser, so it is still there if you go back to the chat. Check out there whenever you like."),
         BasketWindow.element("p", "Your reference"),
         BasketWindow.element("p", state.reference, "reference"),
-        BasketWindow.element("p", "Either button closes this window and tells the chat what is in your bag."),
+        BasketWindow.element("p", "This window closes by itself in a few seconds. The chat then says what is in your bag, with the same link."),
         actions,
       );
     } else {
@@ -407,6 +421,7 @@ export class BasketWindow {
     }
     state.done = true;
     clearTimeout(state.timer);
+    clearTimeout(state.reading);
     // Rebuilt so it says whether the visitor opened the link.
     state.resolve(BasketWindow.result(state, state.page.basketSummary()));
   }

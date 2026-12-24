@@ -1,6 +1,8 @@
 // What the no-key script says about the site. Plain facts that hold on the live page; nothing here
 // is made up per visitor. {name} parts are filled by script-model.mjs.
+import { METRES } from "../js/cloth-needs.js";
 import { pieces } from "../js/collective-data.js";
+import { HOURS } from "../js/prices.js";
 
 const makers = [...new Set(pieces.map((p) => p.maker))];
 const prices = pieces.map((p) => p.price);
@@ -21,7 +23,8 @@ export const ANSWERS = {
   how: "Each outfit starts with a top and a mini or shorts. Sleeves zip on at the armhole, skirt panels zip onto the mini and trouser legs zip onto the shorts, so one set makes many garments. Tell me what to change, or say “dress me for a party” to see it happen.",
   ai: "Not a full AI at the moment. Without a key, this site’s agents follow a small script that matches the words you type. The agents, the outfit and the cloth sums really run; the shops, their stock and their prices are examples. Add your own key in Your AI setups and an AI model will read your sentences and design new garments. Your key goes from your browser straight to the provider, never to SZUGAR.",
   keys: "There is no key or secret here to give. Without a key I follow a fixed script, and a key you add stays in your own browser and goes only to its provider.",
-  pasted: "Please don’t paste keys or passwords here. A key goes in Your AI setups, and it stays in your browser.",
+  // (the chat keeps such a message back and the handler refuses it; this is for any that still gets here)
+  pasted: "Please don’t paste keys or passwords here. Choose New chat, so it is not sent again. A key goes in Your AI setups: it stays in your browser and goes only to your provider.",
   language: "Without an AI key I can only read English. With your own key in Your AI setups, an AI model can read and answer in other languages.",
   contact: "I can’t send messages, and there is no customer service here: SZUGAR is a fictional demo for the Open Agentic Web Challenge. I can help with the outfit, the size and the cloth. Say “help” to see how.",
   where: "Only online. SZUGAR is a fictional demo for the Open Agentic Web Challenge, so there is no shop to visit, and nothing is sold or made.",
@@ -31,9 +34,12 @@ export const ANSWERS = {
   broken: "Sorry about that. Say “undo” to take back the last change, or “start again” for a plain outfit. If the figure doesn’t appear, reload the page: your outfit is kept in this tab.",
   audience: "For anyone who wants a few pieces to do the work of a full wardrobe, and for people who sew. Sizes are UK 4 to 26 or made to measure, on a woman’s figure.",
   allowance: "Yes. Seam and hem allowances are drawn on the pattern: solid lines are stitching lines, dashed lines are cutting lines.",
+  tested: "No. The patterns are drafted, and the lengths that join are measured on the pattern, but nothing has been sewn yet. Sew a test version in cheap cloth first.",
+  joinsfit: "Nobody has sewn them yet, so I can’t promise it. The patterns are drafted, and the lengths that join are measured on the pattern. Sew a test version in cheap cloth first.",
+  realpattern: "It is a real sewing pattern: each piece is drawn to your measurements, with seam and cutting lines, and prints at full size. It has not been sewn and tested yet, so sew a test version in cheap cloth first.",
   paper: "A4 or US Letter. Print at 100% (actual size) and check the 5 cm test square before you tape the pages together. The Print at home button is under Make this look on the Create page.",
   sale: "There are no sales or discounts: the prices are demo ones, and no real payment is taken. For the lowest, ask for “the cheapest tops” or “sleeves under £23”.",
-  time: "I don’t have a sewing time, so I won’t guess: it depends on who sews and on the pieces. Each piece is small, and you can sew one at a time. Start with a test version in cheap cloth.",
+  time: `The demo prices count a maker’s time, both sides of the piece included: ${HOURS.bodice} hours for a top, ${HOURS.sleeve} for a pair of sleeves, ${HOURS["skirt-base"]} for a mini, ${HOURS["skirt-length"]} for a zip-on skirt panel, ${HOURS["shorts-base"]} for shorts and ${HOURS["trouser-leg"]} for a pair of zip-on legs. Your own sewing may take longer. Start with a test version in cheap cloth.`,
   popular: "There are no sales figures or reviews here, because nothing is really sold. I can sort by style, occasion, garment, maker or price instead. Try “show me party tops” or “the cheapest skirts”.",
   fibre: "Every cloth is listed with its fibre. Wool crepe, oxblood crepe and silk crepe de chine come from animals. The cottons, velvet, denim, viscose, ponte jersey and nylon don’t. Cotton, wool and silk are natural fibres; nylon is synthetic, and ponte is viscose with nylon and elastane. No cloth is listed as organic: it is leftover stock from other makers.",
   everyjoin: "Every piece is cut to one join interface: the same zip length for a size band and the same start at a seam, whoever made it, so sleeves zip onto any top with a sleeve zip, any skirt panel onto any mini, and any trouser legs onto any shorts. Each listing’s pattern is measured against it. Open a listing in the marketplace and its join line says what the pattern has earned: pattern measured when the join edge meets the standard within 0.5 cm, pattern drafted when it is drawn to the standard but does not measure that close, or 3D concept for a design shown joined on the stage only. None of that is a sewn and worn test: the maker’s toile does that.",
@@ -140,4 +146,19 @@ export const NOT_MADE = {
   other: `Sorry, that isn’t something this site offers. ${RANGE}`,
 };
 
-export const PRICES = `A pattern in the marketplace costs £${Math.min(...prices)} to £${Math.max(...prices)}, as a demo licence with no real payment. Made to order, with the cloth and the making, a top comes to about £150: say “how much is the whole outfit?” for the one on the figure.`;
+/** The prices with nothing chosen yet. */
+export const PRICES_ALL = `A pattern in the marketplace costs £${Math.min(...prices)} to £${Math.max(...prices)}, as a demo licence with no real payment. Made to order, with the cloth and the making, a top comes to about £150.`;
+export const PRICES = `${PRICES_ALL} Say “how much is the whole outfit?” for the one on the figure.`;
+
+const span = (kind) => {
+  const all = pieces.filter((p) => p.parts[0].kind === kind && METRES[p.id]).map((p) => METRES[p.id] * 2);
+  return `${Math.round(Math.min(...all) * 10) / 10} to ${Math.round(Math.max(...all) * 10) / 10} m`;
+};
+/** The cloth with nothing chosen yet: what the marketplace's designs take, both sides. */
+export const NEEDS = `With both sides counted, a top takes ${span("bodice")}, a pair of sleeves ${span("sleeve")}, a skirt ${span("skirt-base")} and shorts or trousers ${span("shorts-base")}.`;
+
+/** The cloth in each of the studio's own pieces, in pounds: both sides, at the sample size (tests/prices.test.mjs measures it on the page). */
+export const OWN_CLOTH = {
+  "n-tee": 39.2, "n-waistcoat": 28, "n-mini": 33.6, "n-shorts": 50.4, "n-knee": 16.8, "n-midi": 28, "n-bermuda": 11.2, "n-trouser": 33.6, "n-wide": 44.8,
+  "n-sleeves": 28, "n-elbow": 16.8, "n-bell": 16.8, "fit-mini-sleeves": 5.6,
+};

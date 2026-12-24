@@ -144,7 +144,7 @@ export function priceIn(text) {
   // "not over £20" is a ceiling only; "over £10, under £15" is both
   const least=/\b(over|above|more than|at least)\s*£\s*(\d{1,3})\b/.exec(t);
   const over=least && !/\b(?:no|not|nothing|don't|do not)\b(?! mind)[^£\d,;.]{0,40}$/.test(t.slice(Math.max(0,least.index-48),least.index)) ? least : null;
-  return {min:span ? Number(span[1]) : over ? Number(over[2])+(over[1]==="at least" ? 0 : 1) : null, max:max ? Number(max[1]) : null, cheapest:/\b(cheap(?:er|est)?|budget|affordable|inexpensive|lowest price|least expensive)\b/.test(t),
+  return {min:span ? Number(span[1]) : over ? Number(over[2])+(over[1]==="at least" ? 0 : 1) : null, max:max ? Number(max[1]) : null, strict:Boolean(max && /^(?:under|below|less than)/.test(max[0])), cheapest:/\b(cheap(?:er|est)?|budget|affordable|inexpensive|lowest price|least expensive)\b/.test(t),
     dearest:/\b(most expensive|dearest|priciest|highest price)\b/.test(t)};
 }
 // "Under £30" is about the pattern; a limit no licence reaches ("a top under £150") is about the garment made.
@@ -189,7 +189,7 @@ export function matchBrief(text, items = catalogue()) {
   const shorts = !zip && query.includes("shorts");
   const hasDetail = query.some(w=>!typeTokens.has(w) && w!=="shorts");
   const cost = costFor(price.max ?? price.min ?? 0);
-  const eligible = items.filter(item=>(price.max===null || cost(item)<=price.max) && (price.min===null || cost(item)>=price.min) && (!group || item.group===group) && (!maker || item.maker===maker) &&
+  const eligible = items.filter(item=>(price.max===null || (price.strict ? cost(item)<price.max : cost(item)<=price.max)) && (price.min===null || cost(item)>=price.min) && (!group || item.group===group) && (!maker || item.maker===maker) &&
     (!shorts || (item.parts[0].kind==="shorts-base" && (item.parts.length===1 || item.parts[1]?.cut?.leg?.length==="knee"))) &&
     inStyle(item,style) && !without.includes(familyOf(item)) && (!types.length || types.includes(familyOf(item))));
   const details = query.filter(w=>!typeTokens.has(w) && w!=="shorts");

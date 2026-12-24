@@ -155,7 +155,7 @@ async function context(opts) {
     const url = new URL(req.url());
     // the Studio's no-key script (llm_router.base_url /fallback/v1), as Cloudflare serves it
     if (url.pathname.startsWith("/fallback/v1/") && ORIGINS[url.origin]) {
-      if (req.method() === "POST") script.push({ path: url.pathname, auth: req.headers().authorization || "" });
+      if (req.method() === "POST") script.push({ path: url.pathname, auth: req.headers().authorization || "", body: req.postData() || "" });
       const res = await handleFallback(new Request(url, { method: req.method(), headers: req.headers(), body: ["GET", "HEAD"].includes(req.method()) ? undefined : req.postData() }));
       await route.fulfill({ status: res.status, headers: Object.fromEntries(res.headers), body: await res.text() });
       return;
@@ -251,6 +251,65 @@ for (const [label, opts] of [["desktop 1440", { viewport: { width: 1440, height:
     await ctx.close();
   });
 }
+
+test("a key or password typed into the chat never leaves the page, then or with a later message", { skip: noBrowser, timeout: 120000 }, async () => {
+  const { ctx, script } = await context({ viewport: { width: 1440, height: 900 } });
+  const page = await ctx.newPage();
+  const sent = []; // every request of the page, whatever its address
+  page.on("request", (r) => sent.push(`${r.url()} ${JSON.stringify(r.headers())} ${r.postData() || ""}`));
+  await page.goto("http://127.0.0.1:8295/", { waitUntil: "load" });
+  await page.waitForSelector("#ns-input", { state: "attached", timeout: 30000 });
+  await openAsk(page);
+  const SECRETS = ["sk-placeholder-not-a-real-key-000000", "placeholder-password-0"];
+  const kept = () => page.locator("#ns-msgs .ns-msg.bot", { hasText: "I did not send that message" }).count();
+  await page.fill("#ns-input", `Here is my key: ${SECRETS[0]}`);
+  await page.click("#ns-send");
+  await page.fill("#ns-input", `my password is ${SECRETS[1]}`);
+  await page.press("#ns-input", "Enter");
+  // the page's own way to send, which the studio's other fields use
+  assert.equal((await page.evaluate((t) => window.SZUGAR_ASK.send(t), `try ${SECRETS[0]}`)).reason, "key");
+  assert.equal(await kept(), 3);
+  assert.equal(await page.inputValue("#ns-input"), "");
+  assert.equal(script.length, 0, "nothing was asked");
+  // the next message goes, without them
+  await page.fill("#ns-input", "make the top emerald");
+  await page.click("#ns-send");
+  await page.waitForFunction(() => /emerald/.test([...document.querySelectorAll("#ns-msgs .ns-msg.bot")].at(-1).textContent), null, { timeout: 45000 });
+  assert.ok(script.length > 0);
+  const all = [...sent, ...script.map((s) => s.body)].join("\n") + await page.locator("#ns-msgs").textContent();
+  for (const secret of SECRETS) assert.ok(!all.includes(secret), "it left the page, or stayed in the chat");
+  await ctx.close();
+});
+
+test("a message typed while the permission card waits gets its own turn, and the card shows the whole question", { skip: noBrowser, timeout: 120000 }, async () => {
+  const { ctx, script } = await context({ viewport: { width: 1440, height: 900 } });
+  const page = await ctx.newPage();
+  await page.goto("http://127.0.0.1:8295/", { waitUntil: "load" });
+  await page.waitForSelector("#ns-input", { state: "attached", timeout: 30000 });
+  await openAsk(page);
+  const say = async (text) => { await page.fill("#ns-input", text); await page.press("#ns-input", "Enter"); };
+  const idle = () => page.waitForFunction(() => document.querySelector(".ns-inputbar").dataset.turnActive !== "true", null, { timeout: 45000 });
+  await say("A white top and a black mini");
+  await page.waitForFunction(() => /ink wool crepe/.test(document.querySelector("#ns-msgs").textContent), null, { timeout: 45000 });
+  await idle();
+  await say("does The Remnant Room have the cloth?");
+  const card = page.locator("#ns-msgs .ns-consent").last();
+  await card.locator(".ns-consent-actions").waitFor({ timeout: 45000 });
+  const asked = script.map((s) => JSON.parse(s.body).messages.at(-1)).flatMap((m) => m.tool_calls || []);
+  assert.match(await card.locator(".ns-consent-req").textContent(), /^“In stock\? Deadstock cloth: .*[a-z]”$/, JSON.stringify(asked));
+  // "yes" in the box is no permission; a new question waits
+  await say("yes");
+  assert.equal(await page.locator("#ns-msgs .ask-held-note", { hasText: "only a click there counts" }).count(), 1);
+  await say("make the top emerald");
+  assert.equal(await page.locator("#ns-msgs .ask-held-note", { hasText: "Then I answer this" }).count(), 1);
+  assert.equal(await card.locator(".ns-consent-actions").count(), 1, "the card still waits");
+  await card.getByRole("button", { name: "Decline" }).click();
+  await page.waitForFunction(() => /now in emerald/.test([...document.querySelectorAll("#ns-msgs .ns-msg.bot")].at(-1).textContent), null, { timeout: 45000 });
+  const chat = await page.locator("#ns-msgs").textContent();
+  assert.match(chat, /I did not contact The Remnant Room, as you asked/);
+  assert.doesNotMatch(chat, /do not retry|Then I answer this/);
+  await ctx.close();
+});
 
 test("The Remnant Room keeps the reference layout and no marks (phone 390 and desktop)", { skip: noBrowser, timeout: 90000 }, async () => {
   for (const opts of [{ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }, { viewport: { width: 1440, height: 900 } }]) {

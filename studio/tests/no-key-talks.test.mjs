@@ -4,6 +4,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { NoKeyChat } from "./helpers/no-key-chat.mjs";
+import { LIMITS, scriptedStep } from "../fallback/script-model.mjs";
+import { BODY_LIMITS } from "../js/garments/common.js";
 
 const PLAIN = /^Crew top=wool-crepe\/pearl \+ Mini=wool-crepe\/ink$/; // the outfit the chat opened with
 const TALKS = {
@@ -194,3 +196,143 @@ for (const [name, talks] of Object.entries(TALKS)) {
     }
   });
 }
+
+/** The same, from the empty mannequin the studio opens with. */
+const FROM_EMPTY = {
+  "a recolour keeps the wide legs": [
+    ["Navy wide-leg trousers and a waistcoat >> can the trousers be green?", /^The shorts and wide legs are now in emerald/, /^Shorts=\S+\/emerald \+ Wide legs=\S+\/emerald \+ Waistcoat=/],
+    ["put me in a camel waistcoat and black wide leg trousers >> make the trousers red", null, /Wide legs=\S+\/cherry$/],
+  ],
+  "an occasion, or no idea, dresses the figure in a whole outfit": [
+    ["Something for a summer wedding", /^Here is a look for that/, /\+ .*\+ /],
+    ["I don't know, what do you suggest?", /Change any part/, /\+ .*\+ /],
+    ["not sure", /Change any part/, /\+ .*\+ /],
+    ["I don't know, what do you suggest? >> hmm not sure, show me something else >> I like the second one", /^Which one\? That was one look, not a list/],
+    ["i need smth 4 a job interview", /^Here is a look for that: (?!.*(?:mini|bermudas|culottes))/, /\+ .*\+ /],
+    ["I need a work wardrobe, smart but not boring", /^Here is a look for that: (?!.*(?:mini|bermudas|culottes|racing))/, /\+ .*\+ /],
+    ["I'm a goth. All black, dramatic sleeves, long skirt", null, /^Opera maxi · base=wool-crepe\/ink \+ (?:[^=+]+=wool-crepe\/ink(?: \+ |$)){3}$/],
+    ["I'm a goth. All black, dramatic sleeves, long skirt >> even more dramatic please", /^More dramatic: /, /\/ink$/],
+    ["Something for a summer wedding >> I'd like something in sage green please, nothing too short", /are now in sage/, /^(?:[^=+]+=\S+\/sage(?: \+ |$)){4}$/],
+    ["something in sage green please, nothing too short", { offers: /maxi|column|panel|skirt/i }],
+    ["idk what i want, just something purple >> ok but not a skirt", { offers: /^(?!.*(?:skirt|maxi|mini)).*(?:sleeves|trousers)/i }],
+  ],
+  "does this fit that, and what can it become": [
+    ["Do the souffle sleeves fit the waistcoat?", /^No\. The waistcoat has no sleeve zip/, /^$/],
+    ["Do the souffle sleeves fit the waistcoat? >> and the crew top?", /^Yes\. The Soufflé sleeves zip onto the crew top/, /^$/],
+    ["Do the souffle sleeves fit the waistcoat? >> and the crew top? >> ok put them on", null, /=.*\+ Soufflé sleeves=/],
+    ["A white top and a black mini >> which sleeves fit this top?", { offers: /sleeves/ }, /^[^+]+\+ Mini=\S+$/],
+    ["just the black mini >> what can I turn this mini into?", /a panel zips on[^]*make it a midi/, /^Mini=\S+$/],
+    ["A white top and a black mini >> what else can the bell sleeves become?", /^Nothing zips onto sleeves/],
+  ],
+  "money and cloth": [
+    ["Something for a summer wedding >> what would that cost me?", /Made to order it comes to about £\d+/],
+    ["I only have £100 for the whole thing made", /come to about £\d+: patterns, cloth and sewing\. That is over your £100/, /^$/],
+    ["try the Noir square neck >> how much cloth do I need?", /black silk crepe de chine \(112 cm wide\)[^]*ink wool crepe \(150 cm wide\)/],
+    ["try the Amarena circle skirt", /Drawn on the figure only, not in the pattern or the cloth: cherry gingham print/],
+  ],
+  "what is not there is said": [
+    ["I want a floor-length wedding dress with a train", /No design here has a train\. A dress here is a top and a skirt/, /^(?:[^=+]+=silk-crepe-de-chine\/ivory(?: \+ |$))+$/],
+    ["show me a black velvet maxi skirt >> try the first one", /the closest here to the black you asked for/],
+    ["show me from behind", /^This is the back\. Nothing is on the mannequin yet/],
+    ["undo", /^There is nothing to undo/],
+    ["Has anyone sewn and tested these patterns?", /^No\. .*nothing has been sewn yet/],
+    ["A white top and a black mini >> Is the pattern tested?", /^No\. .*nothing has been sewn yet/],
+    ["Do the pieces really fit together?", /^Nobody has sewn them yet/],
+    ["a top >> make it blue >> no, the other blue", /^The level bodice is now in navy.*The other blues are/],
+    ["I'm a size 22, big bust, what will flatter me?", /neck in a smooth cloth sits well on a full bust/],
+  ],
+  "prices are plain, and add up": [
+    ["how much is the whole outfit", /^Nothing is on the figure yet.* A pattern in the marketplace costs £20 to £\d+.*about £\d+\./],
+    ["what does this outfit cost to make", /^Nothing is on the figure yet.* A pattern in the marketplace costs £20/],
+    ["how much cloth do I need", /^Nothing is on the figure yet.* a top takes [\d.]+ to [\d.]+ m/],
+    ["how do I get the pattern", /^Nothing is on the figure yet, so there is no pattern to print/],
+    ["what are your prices", /^A pattern in the marketplace costs £20/],
+    ["a dress for under £100", /^No dress here is under £100\. A dress is a top and a skirt that snap together, and the cheapest is the .+ with the .+: about £\d+ made for you/],
+    ["I have £100 for a dress", /^No dress here is within £100/],
+    ["a dress under £900", /^A dress here is a top and a skirt that snap together\. The cheapest pair comes to about £\d+ made for you\. The prices below are for one piece each/],
+    ["how long does it take to sew a top", /6 hours for a top/],
+    ["how much is the crew top", /^The crew top is the studio’s own\. The pattern costs £20 .* it comes to about £\d+: .*6 hours of making/],
+    ["how much is the waistcoat", /^The waistcoat is the studio’s own\. The pattern costs £20 /],
+    ["how much are the wide legs", /^The wide legs are the studio’s own\..* You also need the shorts, which they zip onto/],
+    ["try the noir square neck >> what does this outfit cost to make", /silk crepe de chine \(112 cm wide\)|, 112 cm wide/],
+  ],
+  "a body is described in plain words": [
+    ["I'm 5 foot 4 and pear shaped", /^The mannequin now has a pear shape: .*163 cm tall\./, /^$/],
+    ["I'm 46 and apple shaped >> yes", /^The mannequin is now UK 18, apple shape|^EU 46 \(about UK 18\)/, /^$/],
+    ["I'm 52 with a round tummy, looking for a dress", /^The mannequin now has a round tummy\. Is 52 your dress size\?/, null],
+    ["I'm 46 and apple shaped >> no, 16", /^The mannequin is now UK 16, apple shape/, /^$/],
+    ["I don't have a big bust", /no full bust: the mannequin stays as it is/, /^$/],
+    ["I'm a size 14 with a big bust >> I don't have a big bust", /^The mannequin has no full bust now: bust 103,/, /^$/],
+    ["my top half is a size 12 and my bottom half is a size 16", /^The mannequin is now UK 12 on top, UK 16 below: bust 98, waist 80, hips 116 cm/, /^$/],
+    ["I'm between a 12 and a 14", /^The mannequin is now UK 14: .*Between UK 12 and UK 14 I took the larger\./, /^$/],
+    ["I was a size 10 but I'm a 12 now", /^UK 12: the mannequin is now bust 98/, /^$/],
+    ["size 14 but with a baby bump", /^The mannequin is now UK 14, round tummy: (?!.*children).*There is no maternity range here/, /^$/],
+    ["I have a long torso and short legs, UK 12", /^The mannequin is now UK 12: .*no setting for long torso and short legs: lengths follow your height/, /^$/],
+    ["I have short legs", /^The mannequin has no setting for short legs: lengths follow your height/, /^$/],
+    ["make the mannequin fatter", /^The figure shows 5 cm more on bust, waist and hips\./, /^$/],
+    ["I'm 5 foot 4 and 11 stone, pear shaped", /Your weight doesn’t change it: a size or a tape measure does\./, /^$/],
+    ["I'm 8 stone 4", /^Measure around the fullest part/, /^$/],
+  ],
+  "clothes for a child are not sized as an adult's": ["size 10 for my 9 year old daughter", "I'm 13 and size 8", "age 12 dress", "UK 14 >> my son is 8"].map((s) => [s, /^Sorry, there are no baby or children’s clothes here\./, /^$/]),
+  "a figure out of range is named, with what it can be": [
+    ["bust 200", /^The bust can be 60 to 180 cm, not 200\. Check the number/, /^$/], ["height 250 cm", /^The height can be 130 to 210 cm, not 250\./, /^$/], ["waist 30 cm, hips 90 cm", /^The waist can be 45 to 165 cm, not 30\./, /^$/],
+    ["I'm a man, 180 cm, chest 100 waist 85", /height 180 cm.*You did not give your hips, so they are still 93 cm/, /^$/],
+    ["UK 12", /^(?!.*outfit)UK 12: the mannequin is now/, /^$/],
+  ],
+  "a top goes on when one is asked for, bare arms and all": [
+    ["I'm a UK 14, apple, looking for a wide leg trouser with a sleeveless top", /^The mannequin is now UK 14, apple shape(?!.*(?:thighs|already sleeveless)).*Wide legs zipped on\. Level bodice zipped on\./, /^Shorts=\S+ \+ Wide legs=\S+ \+ Level bodice=\S+$/],
+    ["a sleeveless red top", /It is sleeveless until you zip sleeves on\./, /^Level bodice=ponte-roma\/cherry$/],
+    ["I'm a size 12 and I want a dress", /^UK 12: .*so together they are a dress\./, /^Mini=wool-crepe\/pearl \+ Level bodice=wool-crepe\/pearl$/],
+  ],
+};
+for (const [name, talks] of Object.entries(FROM_EMPTY)) {
+  test(`no key, from an empty mannequin: ${name}`, async () => {
+    for (const [talk, reply, figure] of talks) {
+      const chat = new NoKeyChat({ bare: true });
+      let out;
+      for (const s of talk.split(" >> ")) out = await chat.say(s);
+      if (reply instanceof RegExp) assert.match(out.reply, reply, talk);
+      if (reply && reply.offers) assert.match(out.options.join(" | "), reply.offers, talk);
+      if (figure) assert.match(chat.wearing(), figure, talk);
+    }
+  });
+}
+
+test("no key: the demo's steps say what happens, and each question to The Remnant Room fits its permission card", async () => {
+  const chat = new NoKeyChat({ bare: true });
+  const asked = (out) => out.calls.filter(([name]) => /remnant_room/.test(name)).map(([, args]) => args.request);
+  await chat.say("A white top and a black mini");
+  const rust = await chat.say("Zip bell sleeves onto my crew top and make them rust viscose");
+  assert.match(rust.reply, /^Bell sleeves zipped on\. The bell sleeves are now in rust viscose challis\.$/); // never "Kept in white … to match"
+  const [stock] = asked(await chat.say("How much cloth do I need, and does The Remnant Room have it?"));
+  assert.match(stock, /1\.6 m wool-crepe ink/);
+  assert.equal(stock.match(/wool-crepe ink/g).length, 1, stock);
+  const [left] = asked(await chat.say("What can I make from the leftovers?"));
+  assert.match(left, /^Offcuts in cm: .*Which small makes fit them\?/);
+  // an outfit of many cloths, too
+  for (const s of ["party outfit", "make the top emerald velvet", "make the sleeves champagne silk"]) await chat.say(s);
+  const [many] = asked(await chat.say("does The Remnant Room have the cloth for this?"));
+  for (const q of [stock, left, many]) assert.ok(q.length <= 140, `${q.length}: ${q}`);
+});
+
+test("no key: a weight in stone recolours nothing, and the ranges the script names are the page's own", async () => {
+  const chat = new NoKeyChat(), was = chat.wearing(), r = await chat.say("I'm 10 stone and pear shaped");
+  assert.equal(chat.wearing(), was); assert.match(r.reply, /^The mannequin now has a pear shape: .*Your weight doesn’t change it/);
+  for (const [k, range] of Object.entries(LIMITS)) assert.deepEqual(range, BODY_LIMITS[k], k);
+});
+
+test("no key: an agent's empty answer is never printed as its envelope", () => {
+  const tools = ["website_get_studio_state", "szugar_cutting_room", "http_localhost_8081_remnant_room", "render_cruse"].map((name) => ({ type: "function", function: { name } }));
+  const page = new NoKeyChat().page.getState();
+  for (const ask of ["how much is the whole outfit", "how do I get the pattern", "does The Remnant Room have this cloth?", "what are your opening hours"]) {
+    const messages = [{ role: "user", content: ask }];
+    let step;
+    for (let i = 0; i < 4 && !(step = scriptedStep({ messages, tools })).content; i++) {
+      const [c] = step.toolCalls;
+      const content = c.function.name === "website_get_studio_state" ? page : { cruse: 1, text: "", presentation: null, source: { agent: c.function.name } };
+      messages.push({ role: "assistant", content: "", tool_calls: [c] }, { role: "tool", tool_call_id: c.id, name: c.function.name, content: JSON.stringify(content) });
+    }
+    assert.match(step.content, /gave no answer/, ask);
+    assert.doesNotMatch(step.content, /[{}]|cruse/, ask);
+  }
+});

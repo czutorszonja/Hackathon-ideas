@@ -45,7 +45,7 @@ test("everyday requests change the figure as asked", async () => {
 
 /** [what is typed, a design that must be among the choices, words the reply must hold] */
 const FIND = [
-  ["something for my cousin's wedding", /Soufflé|Eclipse|Chapel|Absinthe|Manta|Lagoon|Pas de deux|Margin/], ["I'd like some fantasy fairy tale garment", /./], ["yo can i get smth goth", /Vesper|Noir|Opera/], ["something modest", /Heirloom|Manta/], ["halloween", /./], ["corset", /Clover|Vow|Pas de deux/], ["skirts between 20 and 30 pounds", /./],
+  ["show me something for my cousin's wedding", /Soufflé|Eclipse|Chapel|Absinthe|Manta|Lagoon|Pas de deux|Margin/], ["I'd like some fantasy fairy tale garment", /./], ["yo can i get smth goth", /Vesper|Noir|Opera/], ["something modest", /Heirloom|Manta/], ["halloween", /./], ["corset", /Clover|Vow|Pas de deux/], ["skirts between 20 and 30 pounds", /./],
   ["do you have dragons", /Carapace|Flarepath/], ["quiet luxury", /./], ["harry potter", /./], ["longest skirt you have", /Opera maxi/], ["partner brands only", /./], ["the most expensive thing", /Eclipse/], ["show me everything", /./], ["hide my tummy", /./],
   ["sequins", /./, /No design is tagged “sequin/], ["art deco", /./, /No design is tagged “art deco”/], ["hovercraft skirt", /./, /Nothing here is listed as “hovercraft”/], ["who is Plain Meridian?", /Axis|Halo/, /fictional/], ["what goes with a black skirt?", /./, /same zips/],
 ];
@@ -61,7 +61,7 @@ test("a style, an occasion or an idea finds designs, and a near match says it is
 /** [what is typed, the answer] No search, no change to the figure. */
 const TELL = [
   ["do you have baby clothes?", /no baby or children’s clothes/], ["something for my dog", /nothing for pets/], ["any shoes?", /no shoes/], ["do you sell coats", /no coats/], ["maternity wear", /no maternity range/], ["menswear?", /no menswear/],
-  ["what is a boat neck", /shoulder to shoulder/], ["what does deadstock mean", /left over/], ["is it vegan", /come from animals/], ["what paper size", /A4 or US Letter/], ["how long does it take to sew?", /won’t guess/], ["how heavy is it", /240 g\/m²/],
+  ["what is a boat neck", /shoulder to shoulder/], ["what does deadstock mean", /left over/], ["is it vegan", /come from animals/], ["what paper size", /A4 or US Letter/], ["how long does it take to sew?", /6 hours for a top.*Your own sewing may take longer/], ["how heavy is it", /240 g\/m²/],
   ["Is it machine washable? Tell me about the fabric.", /^(?!.*These can go).*figure:[^]*Machine wash/], ["is this machine washable", /figure:[^]*Machine wash/], ["which fabrics are machine washable", /These can go in the machine/], ["tell me about the fabric", /Wool crepe \(crew top in pearl/], ["is this fabric warm", /240 g\/m²/],
   ["which fabric is cheapest", /Viscose challis.*£8\.5/], ["is there a sale", /no sales or discounts/], ["what fabric is this", /pearl wool crepe/], ["can you email me", /can’t send messages/], ["where are you based", /Only online/], ["best sellers", /no sales figures/],
   ["kérek egy piros szoknyát", /only read English/], ["speak hungarian", /only read English/], ["that doesn't work", /Sorry about that/], ["you are stupid", /Sorry about that/], ["lol", /Tell me what you would like/], ["12", /I’m a size 12/],

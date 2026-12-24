@@ -149,11 +149,26 @@ export class AssistantMount {
     // defaultConsent() adds the card at once. The card has no role, and the stylesheet
     // hides the status line while it waits, so name the card and focus its title.
     const answer = AssistantMount.defaultConsent(info);
+    AssistantMount.showWholeRequest(info);
     AssistantMount.focusConsentCard();
     const decision = await answer;
     // Answering the card removes its buttons, so focus may fall to the page body.
     AssistantMount.keepFocusInChat();
     return decision;
+  }
+
+  /**
+   * Show the whole message on the newest consent card: the runtime cuts it at 140 characters,
+   * and nobody should allow a text they cannot read.
+   *
+   * :param info: What the card shows, with the request.
+   */
+  static showWholeRequest(info) {
+    const cards = document.querySelectorAll("#ns-msgs .ns-consent");
+    const line = cards.length ? cards[cards.length - 1].querySelector(".ns-consent-req") : null;
+    if (line && info.requestText) {
+      line.textContent = `“${info.requestText}”`;
+    }
   }
 
   /**

@@ -135,3 +135,48 @@ test("the design guide carries the body notes when a figure was described, or th
   assert.ok((await ids(p, "a top for a pear shape")).includes("body"));
   assert.ok(p.describeBody("UK 14, apple").ok); assert.ok((await ids(p, "a plain top")).includes("body"));
 });
+
+// what each sentence is read as: the words the figure is set to, and what else it must carry
+const READS = {
+  "a height in feet, a weight or an age is no dress size": [
+    ["I'm 5 foot 4 and pear shaped", "pear shape", { uk: null, values: { height: 163 } }], ["I'm 5 foot 2, 11 stone, big boobs", "full bust", { uk: null, values: { height: 157 }, weight: true }],
+    ["I'm 46 and apple shaped", "apple shape", { uk: null, ask: 46 }], ["I'm 52 with a round tummy, looking for a dress", "round tummy", { uk: null, ask: 52 }], ["I'm 28 and hourglass", "hourglass shape", { uk: null, ask: 28 }],
+    ["I'm a 14 and pear shaped", "UK 14, pear shape", { uk: 14, ask: undefined }], ["I'm 10 stone and pear shaped", "pear shape", { uk: null, weight: true, rest: "" }],
+  ],
+  "not, don't and no are heard": [
+    ["I do not have a big tummy, I'm slim, size 10", "UK 10", { drop: ["round-tummy"] }], ["I don't have a big bust", "", { drop: ["full-bust"] }], ["I'm not petite, I'm tall", "tall", { drop: ["petite"] }], ["size 14, no belly", "UK 14, flat tummy", { drop: undefined }],
+  ],
+  "a height beside other body facts is kept": [
+    ["36-28-40 inches, 5'4\"", "", { values: { bust: 91.4, waist: 71.1, hip: 101.6, height: 163 } }], ["bust 96 waist 78 hips 104, 160 cm", "", { values: { bust: 96, waist: 78, hip: 104, height: 160 } }],
+    ["I'm a man, 180 cm, chest 100 waist 85", "", { values: { bust: 100, waist: 85, height: 180 } }], ["UK 14, pear, 160 cm", "UK 14, pear shape", { values: { height: 160 } }], ["UK 10, 150 cm", "UK 10", { values: { height: 150 } }], ["UK 12, 188 cm, rectangle", "UK 12, rectangle shape", { values: { height: 188 } }],
+    ["cotton 140 cm wide for a size 12 skirt", "UK 12", { values: {} }],
+  ],
+  "two sizes, one above the waist and one below": [
+    ["my top half is a size 12 and my bottom half is a size 16", "UK 12 on top, UK 16 below", { uk: 12, low: 16 }], ["size 14 top size 18 bottom", "UK 14 on top, UK 18 below", { uk: 14, low: 18 }], ["I'm a 10 on top and a 14 on the bottom", "UK 10 on top, UK 14 below", { uk: 10, low: 14 }], ["I wear a size 16 dress but size 12 jeans", "UK 16 on top, UK 12 below", { uk: 16, low: 12 }],
+  ],
+  "a belly, a bump and shoulders with no other word": [
+    ["size 14 but with a baby bump", "UK 14, round tummy", { bump: true }], ["I have a belly", "round tummy", {}], ["postpartum belly, size 14", "UK 14, round tummy", {}], ["broad shoulders like a swimmer", "broad shoulders", {}], ["I have a long torso and short legs, UK 12", "UK 12", { notDrawn: ["long torso", "short legs"] }],
+  ],
+  "the size they are now, in figures or in words": [
+    ["I used to be a size 12, now I'm a 16, hourglass", "UK 16, hourglass shape", { uk: 16 }], ["I'm a size fourteen, hourglass", "UK 14, hourglass shape", { uk: 14 }], ["I'm between a 12 and a 14", "UK 14", { between: [12, 14] }], ["I'm a size 12-14", "UK 14", { between: [12, 14] }], ["I'm a size 0", "US 0 (about UK 4)", { uk: 4 }],
+  ],
+  "a wide leg trouser is a garment, not a thigh": [
+    ["I'm a UK 14, apple, looking for a wide leg trouser with a sleeveless top", "UK 14, apple shape", { rest: "looking for a wide leg trouser with a sleeveless top" }], ["UK 14, apple, I want a wide leg", "UK 14, apple shape", {}], ["UK 14 with big thighs", "UK 14, full thighs", {}],
+  ],
+};
+for (const [name, rows] of Object.entries(READS)) test(`read from a sentence: ${name}`, () => {
+  for (const [text, says, holds] of rows) {
+    const b = bodyIn(text, { chat: true });
+    assert.ok(b, text); assert.equal(sayBody(b), says, text);
+    for (const [k, v] of Object.entries(holds)) assert.deepEqual(b[k], v, `${text}: ${k}`);
+  }
+});
+
+test("two sizes give the bust and waist of one and the hips of the other, and come back from the words", () => {
+  const p = page(), r = p.describeBody("UK 12 on top, UK 16 below");
+  assert.ok(r.ok, r.reason); assert.equal(r.said, "UK 12 on top, UK 16 below");
+  const { bust, waist } = figureFor({ uk: 12, traits: [], measured: {} }).measurements, { hip } = figureFor({ uk: 16, traits: [], measured: {} }).measurements;
+  assert.deepEqual([p.measurements.bust, p.measurements.waist, p.measurements.hip], [bust, waist, hip]);
+  assert.equal(p.describeBody("small bust").said, "UK 12 on top, UK 16 below, small bust", "a word added later keeps both");
+  assert.equal(p.describeBody("UK 14").said, "UK 14, small bust", "one new size replaces both");
+});
