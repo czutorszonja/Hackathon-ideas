@@ -53,9 +53,11 @@ Founder's notes of 25 December.
   Australian, Japanese, Russian and S to XL, in the chat and under Fit to me. A bare number is read as UK, and the
   answer says so. Size charts differ between brands: the conversion is the usual table, not a standard.
 - **Slim trousers.** The dip at the front came from drawing the two legs as one sheet: points either side of the
-  centre were joined (`decor.js sewn`). It was on every size, and older than the UK 22 fix. A test holds five
+  centre were joined (`decor.js sewn`). It was on every size and did not come from the UK 22 fix. A test holds five
   sizes and three leg shapes to one line from the hip.
 - **The figure's shadow** has its head, and falls behind the figure so head and arms show (`preview3d.js floorTurn`).
+  Only on the live stage: a picture's camera is level, and keeps the key's own shadow. The home stills, the paper
+  dolls and the trouser and bermuda looks were retaken after the trouser fix.
 - **No-key chat.** "Best matching" stays with cloth of the same kind (velvet with crepe and silk, denim with
   drill); a short name beside a full one is a name ("the Rose sleeves with the Vow bodice").
 - **The demo** is one story now: my size, my skirt, what goes with it, its cloth, its leftovers

@@ -1077,7 +1077,8 @@ export function createPreview(container, opts = {}) {
   const floorMat = new THREE.ShadowMaterial({ color: 0x2a241f, opacity: 0.2, depthWrite: false });
   // The studio key throws one arm's shadow across the head's. On the floor the same shadow is turned to fall further behind
   // the figure, so head, arms and body all show: what a height of 1 cm shifts it by (across, back), as the key has it and as
-  // it is drawn. The light on the figure stays as it is; a preset with a key of its own keeps its own shadow (lightShot).
+  // it is drawn. The light on the figure stays as it is; a preset with a key of its own keeps its own shadow, and so does a
+  // picture (lightShot): its camera is level, and a shadow straight behind the figure is hidden there but for the arms.
   const floorTurn = { value: new THREE.Vector4(-KEY_POS[0] / KEY_POS[2], 1, 0, 0.8) }; // (the key looks from KEY_POS to 70 cm up: 230 down for 230 back)
   floorMat.onBeforeCompile = (shader) => {
     shader.uniforms.floorTurn = floorTurn;
@@ -3280,11 +3281,11 @@ export function createPreview(container, opts = {}) {
    * place (keyAzDeg round from the front towards the wearer's left, i.e. camera-right in the front
    * view; keyElDeg up), the fill on the far side, and the softbox room turned with the key.
    */
-  function lightShot(name) {
+  function lightShot(name, picture = false) {
     const L = LIGHT_PRESETS[name] || LIGHT_PRESETS.studio;
     hemi.intensity = L.hemi; key.intensity = L.key; rim.intensity = L.rim; fill.intensity = L.fill;
     scene.environmentIntensity = L.env; renderer.toneMappingExposure = L.exposure;
-    if (Number.isFinite(L.keyAzDeg)) floorTurn.value.set(0, 1, 0, 1); else floorTurn.value.set(-KEY_POS[0] / KEY_POS[2], 1, 0, 0.8);
+    if (picture || Number.isFinite(L.keyAzDeg)) floorTurn.value.set(0, 1, 0, 1); else floorTurn.value.set(-KEY_POS[0] / KEY_POS[2], 1, 0, 0.8);
     if (Number.isFinite(L.keyAzDeg)) {
       const az = THREE.MathUtils.degToRad(L.keyAzDeg); const el = THREE.MathUtils.degToRad(Number.isFinite(L.keyElDeg) ? L.keyElDeg : 40);
       const r = Math.hypot(...KEY_POS);
@@ -3320,7 +3321,7 @@ export function createPreview(container, opts = {}) {
       const fr = frameShot(shot, w / h, list);
       camera.aspect = w / h; camera.fov = fr.fov; camera.updateProjectionMatrix();
       camera.position.copy(fr.pos); camera.lookAt(fr.target);
-      if (!outline) lightShot(shot.light);
+      if (!outline) lightShot(shot.light, true);
       poseShot(shot, list);
       // o.mannequinTone: a dark satin form under pale cloth (stills and the Lookbook)
       if (o.mannequinTone && !outline) { saved.tone = [mannequinMat.color.getHex(), mannequinMat.roughness]; mannequinMat.color.set(o.mannequinTone); mannequinMat.roughness = lumOf(o.mannequinTone) < 0.2 ? 0.42 : 0.58; }
@@ -3832,7 +3833,7 @@ export function createPreview(container, opts = {}) {
       const ss = Math.max(1, Math.min(3, Math.round(Number(o.supersample) || 1)));
       renderer.setPixelRatio(ss); renderer.setSize(w, h, false); backdrop.setResolution(w * ss, h * ss);
       if (Array.isArray(o.field)) backdrop.setColours(o.field[0], o.field[1]);
-      lightShot(o.light || 'studio');
+      lightShot(o.light || 'studio', true);
       camera.aspect = w / h; camera.fov = 16; camera.updateProjectionMatrix();
       const target = new THREE.Vector3(0, 48, 0);
       camera.position.set(Math.sin(0.25) * 330, 70, Math.cos(0.25) * 330); camera.lookAt(target);

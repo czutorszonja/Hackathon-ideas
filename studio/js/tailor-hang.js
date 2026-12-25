@@ -857,7 +857,9 @@ function tailorTrousers(built, fit, h, yFrom = Infinity) {
     // (the smooth minimum rounds the corners, and took 0.5 cm off the front and the back as well: a dip all round
     // just under the fork. The section is let out again to the line it falls on)
     const mid = (e.zF + e.zB) / 2; let f0 = mid + 1; let b0 = mid - 1; for (let k = 0; k <= K; k++) { f0 = Math.max(f0, tube.fr[k]); b0 = Math.min(b0, tube.bk[k]); }
-    const outF = (e.zF - mid) / (f0 - mid); const outB = (e.zB - mid) / (b0 - mid);
+    // (near the open hem of a knee-length leg it fades out: there it made a wall of cloth between the legs)
+    const letOut = shortLegs ? 1 - smooth01((yCG - 6 - y) / 12) : 1;
+    const outF = 1 + letOut * ((e.zF - mid) / (f0 - mid) - 1); const outB = 1 + letOut * ((e.zB - mid) / (b0 - mid) - 1);
     for (let k = 0; k <= K; k++) { tube.fr[k] = mid + (tube.fr[k] - mid) * outF; tube.bk[k] = mid + (tube.bk[k] - mid) * outB; }
     tube.fr[K] = tube.bk[K] = (tube.fr[K] + tube.bk[K]) / 2;
     // (C2A) parted legs keep the drafted girth (their rings, laid from the join to the hem): the
