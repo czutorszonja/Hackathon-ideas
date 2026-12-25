@@ -104,6 +104,19 @@ test("the belt reaches: what is left of 145 cm after the waist and the knot hang
   const tail = (say) => { const got = wearAccessories(["sash"], dressed(say, "leaf")).sash; return range(named(got, "sash-front")[0].uv, 2, 1); }, small = tail("UK size 6"), large = tail("UK size 24"); assert.ok(small > large && large >= 6, `${small} and ${large} cm`);
 });
 
+test("the scarf lies against the back of the neck and the shoulders: no fold stands off like a plate", () => {
+  for (const say of ["UK size 6", "", "UK size 24"]) {
+    const on = dressed(say, "leaf"), { pos: P } = named(wearAccessories(["scarf"], on).scarf, "loop")[0], skin = outside(on.body), z = []; for (let i = 2; i < P.length; i += 3) z.push(P[i]); const back = Math.min(...z) + range(P, 3, 2) / 3;
+    let far = 0; for (let i = 0; i < P.length; i += 9) if (P[i + 2] < back) far = Math.max(far, skin([P[i], P[i + 1], P[i + 2]])); assert.ok(far < 2.2, `${say || "the sample figure"}: ${far.toFixed(2)} cm off the figure`);
+  }
+});
+
+test("the tote's straps are sewn on inside: their ends do not come through the bag", () => {
+  const { parts } = buildAccessory("tote", "done"), bag = outside(named(parts, "body")[0]); let deep = Infinity;
+  for (const p of named(parts, "strap")) { const long = range(p.uv, 2, 1); for (let i = 0; i < p.pos.length; i += 3) { const v = p.uv[(i / 3) * 2 + 1]; if (Math.min(v, long - v) < 1.6) deep = Math.min(deep, bag([p.pos[i], p.pos[i + 1], p.pos[i + 2]])); } }
+  assert.ok(deep > -0.02, `${(-deep).toFixed(2)} cm through the cloth`);
+});
+
 test("nothing is worn when nothing is asked for", () => { assert.deepEqual(wearAccessories([], dressed("", "leaf")), {}); assert.deepEqual(wearAccessories(["tote"], dressed("", "leaf")), {}); });
 
 test("the stored pictures: each make finished, cut and half sewn, the same in the shop and in the Studio", () => {

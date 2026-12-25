@@ -139,12 +139,16 @@ const peg = (x, y) => turned([x, y, -0.2], [0, 0, 1], [[0, 1.15], [5.6, 1.15], [
 // ---- tote -------------------------------------------------------------------------------------------------
 MAKE.tote = {
   done() {
-    const S = shape("tote"), W = 37, L = 84, top = (v) => min(v, L - v), parts = [leaf(S, { step: 0.55, t: 0.16, name: "body", lift: (u, v) => (top(v) < 2.8 ? 0.08 : 0) })];
-    for (const k of ["front", "back"]) parts.push(tube(shape(`tote-strap-${k}`), { T: 0.34, flat: 6, step: 0.5, across: 12, name: "strap" }));
+    const S = shape("tote"), W = 37, L = 84, top = (v) => min(v, L - v), holds = [0.29, 0.71].map((t) => (round(t * 35) * W) / 35), parts = [leaf(S, { step: 0.55, t: 0.16, name: "body", lift: (u, v) => (top(v) < 2.8 ? 0.08 : 0) })];
+    // (each strap is sewn on inside: its two ends step back behind the cloth they were settled into)
+    for (const [k, row] of [["front", 1.2], ["back", L - 1.2]]) {
+      const A = shape(`tote-strap-${k}`), inside = [0, A.h].map((v) => { const p = A.at(1, v), u = holds.reduce((m, q) => (dist(S.at(q, row), p) < dist(S.at(m, row), p) ? q : m)); return K.facing(S, u, row, 0.8).map((x) => -x); });
+      parts.push(tube(formula(A.w, A.h, (u, v) => add(A.at(u, v), inside[v > A.h / 2 ? 1 : 0], 0.36 * (1 - ease((min(v, A.h - v) - 2.6) / 5)))), { T: 0.34, flat: 6, step: 0.5, across: 12, name: "strap" }));
+    }
     for (const side of [0, 1]) {
       const V = (v) => (side ? L - v : v), off = (u, v) => (top(v) < 2.8 ? 0.17 : 0.09); parts.push(sewn(S, [[0.4, V(2.6)], [W - 0.4, V(2.6)]], { off }), sewn(S, [[0.4, V(0.3)], [W - 0.4, V(0.3)]], { off }));
       // each strap end: a square and its two diagonals
-      for (const u of [0.29, 0.71].map((t) => (round(t * 35) * W) / 35)) parts.push(sewn(S, [[u - 0.8, V(0.45)], [u + 0.8, V(0.45)], [u + 0.8, V(2.4)], [u - 0.8, V(2.4)], [u - 0.8, V(0.45)], [u + 0.8, V(2.4)]], { off }), sewn(S, [[u + 0.8, V(0.45)], [u - 0.8, V(2.4)]], { off }));
+      for (const u of holds) parts.push(sewn(S, [[u - 0.8, V(0.45)], [u + 0.8, V(0.45)], [u + 0.8, V(2.4)], [u - 0.8, V(2.4)], [u - 0.8, V(0.45)], [u + 0.8, V(2.4)]], { off }), sewn(S, [[u + 0.8, V(0.45)], [u - 0.8, V(2.4)]], { off }));
     }
     parts.push(peg(0, 82.5)); return { parts, view: { yaw: 20, pitch: 4, fov: 16, fill: 0.9, wall: true } };
   },
@@ -164,7 +168,9 @@ MAKE["fruit-bag"] = {
   },
 };
 // ---- headband ---------------------------------------------------------------------------------------------
-const bands = (name) => ["a", "b"].map((k, i) => tube(shape(`${name}-${k}`), { T: 0.34, flat: 4.5, step: 0.3, across: 26, name: `band ${k}`, shift: [i * 14, 0] }));
+/** The two bands. In the twist, where they are pressed over each other, they are fuller: thin layers would show through one another there. */
+export const inTwist = (v) => 1 + 0.5 * Math.exp(-(((v - 22) / 4.5) ** 2));
+const bands = (name) => ["a", "b"].map((k, i) => tube(shape(`${name}-${k}`), { T: 0.42, flat: 4.5, puff: inTwist, step: 0.3, across: 26, name: `band ${k}`, shift: [i * 14, 0] }));
 /** The back of the band: its cloth drawn up over the elastic, from one side's ends to the other's. */
 export function backCasing() {
   const ax = 7.4, bz = 9.9, a0 = 1.95, len = 34, wob = waves(31, 2.6), S = formula(7, len, (u, v) => { const a = a0 + (TAU - 2 * a0) * (v / len), q = (u / 7) * TAU, e = min(v, len - v), r = 0.07 * wob(3 * sin(q), v) + 0.13 * sin(v * 2.5 + 0.8 * wob(0, v) + 0.5 * sin(q)), mouth = 1 - ease(e / 5), y = (1.35 + 0.5 * mouth + r * (1 - 0.8 * mouth)) * cos(q), z = 0.9 + (0.42 + 0.42 * mouth + r * (1 - 0.8 * mouth)) * sin(q); return [sin(a) * (ax + z), y, cos(a) * (bz + z)]; });

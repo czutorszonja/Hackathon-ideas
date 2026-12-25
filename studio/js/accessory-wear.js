@@ -1,7 +1,7 @@
 // The six accessories that are worn, put on the figure as it stands: its own mesh and the clothes on it are measured (how far
 // out they come, all round and all the way down) and each accessory is laid on that, so it follows every size and never sinks in.
 // Pure: numbers in, arrays out (preview3d.js setAccessories draws them).
-import { shape, over, end, bowKnot, backCasing, rightSide } from "./accessories.js";
+import { shape, over, end, bowKnot, backCasing, inTwist, rightSide } from "./accessories.js";
 import * as K from "./accessory-kit.js";
 
 const { PI, TAU, abs, cos, sin, max, min, round, sqrt, hypot, floor, clamp, mix, ease, add, sub, unit, cross, dot, waves, formula, leaf, tube, sewn, skin, moved, shade } = K, { atan2, ceil } = Math;
@@ -74,14 +74,16 @@ function neckOf({ torso, head }) {
 /** The scarf: once round the neck, knotted loosely in front, both ends falling over the chest. */
 function scarf(fig) {
   const { torso, clothes, neck } = fig, o = [0, 0, neck.z], F = turned(0), all = [torso, fig.head, ...clothes], yk = neck.base - 4.2, M = round_(all, o, F, yk - 6, neck.thin + 7, 24, 0.5, 3), wob = waves(23, 9);
-  // round the back it stands on the shoulders against the neck; to the front it comes down in a V to the knot
-  const yOf = (a) => { const q = abs(atan2(sin(a), cos(a))); return mix(yk, neck.base + 2.1, ease((q - 0.05) / 1.75)) + 0.9 * ease((q - 1.9) / 1.2); }, a0 = 0.1, n = 90, path = Array.from({ length: n + 1 }, (_, i) => { const a = mix(a0, TAU - a0, i / n), y = yOf(a), r = min(M.at(a, y), 12); return { a, y, r }; });
+  // round the back it lies spread out, half on the neck and half on the shoulders, in shallow folds; to the front it comes down in a V
+  // and draws together for the knot (deep folds all the way round stand off the neck like plates)
+  const yOf = (a) => { const q = abs(atan2(sin(a), cos(a))); return mix(yk, neck.base + 1, ease((q - 0.05) / 1.9)) + 1.1 * ease((q - 1.9) / 1.2); }, a0 = 0.1, n = 90, path = Array.from({ length: n + 1 }, (_, i) => { const a = mix(a0, TAU - a0, i / n), y = yOf(a), r = min(M.at(a, y), 12); return { a, y, r }; });
   const at3 = (p) => [p.r * sin(p.a), p.y, p.r * cos(p.a)], s = [0]; for (let i = 1; i <= n; i++) s.push(s[i - 1] + hypot(...sub(at3(path[i]), at3(path[i - 1])))); const len = s[n];
-  const row = K.perRow((v) => { const q = clamp(v / len), a = mix(a0, TAU - a0, q), wide = mix(2.4, 4.9, sin(PI * q) ** 0.6) * (1 + 0.08 * wob(2, v)); return { a, wide, fold: K.gathered(10, wide, (t) => cos(t * TAU * 2.5 + 0.8 * wob(3 * t, v)) + 0.25 * wob(8 * t, v * 0.7), 0.85) }; });
+  const row = K.perRow((v) => { const q = clamp(v / len), a = mix(a0, TAU - a0, q), open = ease(sin(PI * q) / 0.9), wide = mix(2.4, 7.6, open) * (1 + 0.07 * wob(2, v)), most = mix(0.85, 0.42, open); // (its two edges lie down)
+    return { a, wide, most, fold: K.gathered(10, wide, (t) => { const flat = open * ease((abs(2 * t) - 0.55) / 0.4); return mix(cos(t * TAU * 2.1 + 1.1 * wob(3 * t, 0.5 * v)) + 0.3 * wob(8 * t, v * 0.5), -1, flat); }, most) }; });
   const S = formula(10, len, (u, v) => {
-    const { a, wide, fold } = row(v), [t, deep] = fold(u); let y = yOf(a), l = -t * wide; const go = Math.sign(l); l = abs(l); // (up or down the figure from the middle of the band, along its surface)
+    const { a, wide, most, fold } = row(v), [t, deep] = fold(u); let y = yOf(a), l = -t * wide; const go = Math.sign(l); l = abs(l); // (up or down the figure from the middle of the band, along its surface)
     while (l > 0) { const h = min(l, 0.4), g = clamp((M.at(a, y + 0.3) - M.at(a, y - 0.3)) / 0.6, -2.5, 2.5); y += (go * h) / sqrt(1 + g * g); l -= h; }
-    const g = clamp((M.at(a, y + 0.4) - M.at(a, y - 0.4)) / 0.8, -2.5, 2.5), c = sqrt(1 + g * g), lift = 1.2 + deep + 0.35 * (1 - (2 * t) ** 2), r = M.at(a, y) + lift / c; return [o[0] + r * sin(a), y - (g / c) * lift, o[2] + r * cos(a)];
+    const g = clamp((M.at(a, y + 0.4) - M.at(a, y - 0.4)) / 0.8, -2.5, 2.5), c = sqrt(1 + g * g), lift = 0.38 + most + deep + 0.3 * (1 - (2 * t) ** 2), r = M.at(a, y) + lift / c; return [o[0] + r * sin(a), y - (g / c) * lift, o[2] + r * cos(a)];
   });
   const loop = tube(S, { T: 0.3, flat: 5, step: 0.4, across: 32, name: "loop", shift: [0, 26], shut: false }), W = wall([torso, ...clothes], o, F, 9, yk - 34, yk + 4, { hang: yk, from: 0 });
   const tails = [["scarf-front", 0.35], ["scarf-back", -0.35]].flatMap(([k, x]) => against(made(k, () => [end(k, k === "scarf-back" ? { shift: [22, 60] } : {})]), W, o, F, [x, yk - 0.2]));
@@ -97,7 +99,7 @@ function headOf(head) {
 /** The headband: its knot over the forehead, down behind the ears to the nape. */
 function headband({ head, skull }) {
   const lean = 0.36, F = [[1, 0, 0], [0, cos(lean), -sin(lean)], [0, sin(lean), cos(lean)]], o = add(skull.c, F[1], 0.9), M = round_([head], o, F, -6.5, 7.5, 30, 0.5, 2), ax = 7.4, bz = 9.9;
-  const base = made("headband", () => ["a", "b"].map((k, i) => tube(shape(`headband-${k}`), { T: 0.34, flat: 4.5, step: 0.35, across: 22, name: `band ${k}`, shift: [i * 14, 0] })).concat([backCasing()]));
+  const base = made("headband", () => ["a", "b"].map((k, i) => tube(shape(`headband-${k}`), { T: 0.42, flat: 4.5, puff: inTwist, step: 0.35, across: 22, name: `band ${k}`, shift: [i * 14, 0] })).concat([backCasing()]));
   // (it was settled on an upright oval 55 cm round: how far each point stood off that oval is how far it stands off this head)
   return laidOn(base, ([x, y, z], n) => { const a = atan2(x, z), oval = 1 / hypot(sin(a) / ax, cos(a) / bz), off = max(0.06, hypot(x, z) - oval), e = 0.4, r = M.at(a, y), g = clamp((M.at(a, y + e) - M.at(a, y - e)) / (2 * e), -1.6, 1.6), c = sqrt(1 + g * g), R = r + off / c, s = [sin(a), 0, cos(a)], nr = dot(n, s), nt = [n[0] - nr * s[0], n[1], n[2] - nr * s[2]]; return [out(o, F, [R * s[0], y - (g * off) / c, R * s[2]]), way(F, [nt[0] + nr * s[0] / c, nt[1] - (nr * g) / c, nt[2] + (nr * s[2]) / c])]; });
 }
