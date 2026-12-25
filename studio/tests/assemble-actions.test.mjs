@@ -258,7 +258,7 @@ test("through the live agent path: attach long sleeves, lengthen, reverse, remov
   const results = model.toolResults(calls.length).map((x) => x.result);
   assert.deepEqual(results.map((r) => r.message), [
     C.ASSEMBLY.attach("Long sleeves", {kind: "sleeve"}), C.ASSEMBLY.attach("Midi length", {kind: "skirt-length"}),
-    SAMPLE_NOTES.firstReverse, C.ASSEMBLY.remove("Midi length", "skirt-length"), "Undone: the remove.", C.ASSEMBLY.save,
+    SAMPLE_NOTES.firstReverse, C.ASSEMBLY.remove("Midi length", "skirt-length"), "Undone: the piece you took off is back on.", C.ASSEMBLY.save,
   ]);
   const faces = Object.fromEntries(page.piecesInLook().map((p) => [p.uid, p.faceOut]));
   assert.deepEqual(faces, {"n-tee": "side2", "n-mini": "side1", "n-sleeves": "side1", "n-midi": "side1"});

@@ -944,11 +944,13 @@ function* front(steps, talk, text, buttons = false) {
     /** "Find me the best matching pieces", "complete the look": the pieces the visitor chose stay, the rest is found for them. */
     * complete() {
       yield* read();
-      const slot = (kind) => (kind === "bodice" || kind === "sleeve" ? kind : "lower"), mine = modules().filter((m) => /^(?:mk|pc)-/.test(m.uid || "")), taken = new Set(mine.map((m) => slot(m.kind)));
+      const slot = (kind) => (kind === "bodice" || kind === "sleeve" ? kind : "lower"), chosen = modules().filter((m) => /^(?:mk|pc)-/.test(m.uid || "")), mine = chosen.length ? chosen : modules(), taken = new Set(mine.map((m) => slot(m.kind)));
       if (!mine.length) return yield* DO.shape({ do: "shape", want: "any", kind: null });
       if (["lower", "bodice", "sleeve"].every((x) => taken.has(x))) return `This is a whole look already: a top, sleeves and a lower part. ${yield* DO.pair({ do: "pair", kind: null, ref: null })}`;
       const own = pieces.find((p) => mine.some((m) => String(m.uid).startsWith(`mk-${p.id}-`))), theme = own ? talkThemes(own.tags || "").slice(0, 2).join(" ") : "";
-      const look = compose(theme, null, talk.turns, never, null, null, traitsNow()) || compose("", null, talk.turns, never, null, null, traitsNow());
+      // (what is found for them comes in a colour, unless what they wear is grey)
+      const at = (n) => compose(theme, null, n, never, null, null, traitsNow()) || compose("", null, n, never, null, null, traitsNow()), dull = (p) => !!p && /grey|graphite/.test(p.fabric || ""), grey = mine.some((m) => /grey|graphite/.test(keyOf(m) || ""));
+      const looks = [0, 1, 2, 3].map((n) => at(talk.turns + n)), clear = (part) => (grey ? looks[0] : looks.find((l) => l[part] && !dull(l[part])) || looks[0])[part], look = { lower: clear("lower"), top: clear("top"), sleeves: clear("sleeves") };
       const bare = mine.some((m) => m.kind === "bodice" && !((worn().find((p) => p.uid === m.uid) || {}).joins || []).some((j) => j.id === "sleeve"));
       const fitted = [], names = list([...new Set(mine.map((m) => lowerOwn(shortName(m))))]);
       for (const [place, item] of [["lower", look.lower], ["bodice", look.top], ["sleeve", bare ? null : look.sleeves]]) {
@@ -1486,7 +1488,7 @@ function* front(steps, talk, text, buttons = false) {
         const c1 = clothsOf(p.kind), got = c1 ? inCloth(c1)(null, null, base) : { key: upper ? second : extra && !whole ? free.find((k) => k !== main && goes(k, main)) || main : main };
         if (!got || !cloth(got.key)) return "I couldn’t match that to a cloth here. Ask “what colours do you have?”.";
         if (got.note && !notes.includes(got.note)) notes.push(got.note);
-        const c = take(yield ["website_set_cloth", { index: p.outfitIndex, side1: asFace(cloth(got.key)) }]);
+        const c = take(yield ["website_set_cloth", { index: p.outfitIndex, side1: asFace(cloth(got.key)), side2: asFace(cloth(got.key)) }]);
         if (failed(c)) return said(c);
         if (upper || !extra) used.set(got.key, [...(used.get(got.key) || []), upper ? "top" : d.want.includes("legs") ? "trousers" : "skirt"]);
       }

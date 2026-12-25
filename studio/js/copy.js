@@ -147,7 +147,7 @@ export const ASSEMBLY = Object.freeze({
   firstReverse: (kind) => { void kind; return SAMPLE_NOTES.firstReverse; },
   reverse: (faceName) => `${faceName} out.`,
   undo: (what) => (what ? `Undone: ${what}.` : "Undone."),
-  undoWhat: { attach: "the attach", remove: "the remove", swap: "the swap", reverse: "the reverse", open: "opening the look", colour: "the colour change", design: "the new design" },
+  undoWhat: { attach: "the piece you added is off again", remove: "the piece you took off is back on", swap: "the last swap", reverse: "the last turn inside out", open: "opening the look", colour: "the colour change", design: "the new design" },
   undoRequest: (n) => `Undone: your last request, ${n} changes.`,
   save: SAMPLE_NOTES.save,
   open: (name) => `Opened ${name}.`,

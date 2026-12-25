@@ -60,10 +60,10 @@ export const CONNECTED_SITES = "Connected sites";
  * sends), so a visitor sees what the assistant does with the puzzle before typing.
  */
 /** The same row while the mannequin is empty (fitting.js sets html[data-bare]): a whole look to start from. */
-export const START_LINES = Object.freeze(["A white top and a black mini", "Something for a summer wedding", "Navy wide-leg trousers and a waistcoat", "Surprise me"]);
+export const START_LINES = Object.freeze(["Something for a summer wedding", "Design me a party dress", "I’m a UK 16 with bigger hips", "Surprise me"]);
 /** The row in the pop-up chat of the other pages: the first questions a visitor has. */
 export const HELP_LINES = Object.freeze(["What is this website for?", "Help me get started", "Show me the marketplace", "Surprise me with an outfit"]);
-export const TRY_LINES = Object.freeze(["Add the long sleeves", "Make it a midi", "Make these wide-leg trousers", "What can I make from the leftovers?"]);
+export const TRY_LINES = Object.freeze(["Make it longer", "Add long sleeves", "Make these wide-leg trousers", "What can I make from the leftovers?"]);
 /** Under a change the walkthrough made with no AI key (the reply says what changed). */
 export const NOKEY_NOTE = "Done without an AI key, from the sample's own steps. For anything else,";
 /** The link that ends NOKEY_NOTE and opens the provider settings. */

@@ -209,7 +209,7 @@ test("the demo route by typing: long sleeves on, a length on and swapped, revers
 
   r = s.say("undo");
   assert.deepEqual(calls.at(-1), ["change_outfit", { do: "undo" }]);
-  assert.equal(r.reply, P("Undone: the reverse."));
+  assert.equal(r.reply, P("Undone: the last turn inside out."));
   assert.equal(wornOne(page, "n-sleeves").faceOut, "side2");
 
   // the mini is a base: the knee length zipped onto it comes off with it

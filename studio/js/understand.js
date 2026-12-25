@@ -803,6 +803,9 @@ function clause(t, talk, before) {
   if (/\bsleeveless\b/.test(t) && !finding) return { do: "off", kind: "sleeve", words: "sleeveless", cloths: real.includes("bodice") ? cloths : null };
   if (/\bdon't (?:like|love)\b|\bnot (?:a fan|keen)\b|\bhate\b|\bdislike\b/.test(t) && real.length) return { do: "browse", query: `other ${KIND_WORD[real[0]]}`, page: 1, instead: real[0] };
   if (/\bnaked\b|\bunzip (?:it all|everything)\b/.test(t)) return { do: "off", kind: null, words: t, all: true };
+  // "unzip the length", "take the bottom part off": what zips on to the skirt or the shorts worn
+  const zipped = /\b(?:length|(?:bottom|lower) (?:part|half|piece|bit))\b/.test(t) && !real.length && !kinds.length ? (talk.kind === "legs" || talk.kind === "sleeve" ? talk.kind : "skirt") : null;
+  if (zipped && /\b(?:off|unzip|remove|detach|without)\b/.test(t)) return { do: "off", kind: zipped, piece: null, words: t, all: false };
   if (OFF.test(t) && !/\bput\b.*\b(?:on|back)\b/.test(t) && (real.length || kinds.length || before?.do === "off" || /\b(it|them|that|those)\b/.test(t))) return { do: "off", kind: real[0] || talk.kind || null, piece, words: t, all: kinds.includes("all") && !real.length };
 
   // "make the skirt long": as long as the set goes
@@ -1132,7 +1135,7 @@ function followUp(t, talk) {
   const shade2 = /^(?:make it |in |try )?(?:the |an? )?(?:other|another|different) ([a-z ]+)$/.exec(s);
   if (shade2 && talk.step && coloursIn(shade2[1]).length === 1 && !stripCloth(shade2[1], coloursIn(shade2[1]), null)) return [{ do: "othershade", colour: coloursIn(shade2[1])[0], kind: (talk.step.kinds && KIND_WORD[talk.step.kinds[0]] && talk.step.kinds[0]) || talk.kind || (talk.whole ? "all" : null) }];
   // "put them back on", straight after they came off
-  if (talk.last === "off" && /^(?:put|zip|snap) (?:it|them|those|that) back on(?: again)?$/.test(s)) return [{ do: "undo" }];
+  if (talk.last === "off" && /^(?:put|zip|snap) (?:it|them|those|that|(?:the|my) (?:\w+ )?(?:length|legs|sleeves?|skirt|trousers|top|mini|shorts|bottom part)) back(?: on)?(?: again)?$/.test(s)) return [{ do: "undo" }];
   // "no, a skirt", after trousers went on
   const no = talk.step && /^(?:no|nope|nah)(?:, (?:an? )?| an? )((?!the |my )(?:[\w-]+ )?(?:skirt|dress|trousers|shorts|top|midi|mini|maxi))$/.exec(t);
   if (no) return understood(no[1], talk, "rest");
@@ -1312,6 +1315,7 @@ function makeIn(t, talk) {
 function pickIn(t) {
   const ask = "(?:(?:can|could|will|would) you |please |now |and |then |ok |i want you to )*", things = "(?:pieces?|ones?|things?|clothes|garments?|items?|parts?|match(?:es)?|outfit|look)";
   if (new RegExp(`^${ask}(?:complete|finish|round off) (?:the|my|this) (?:look|outfit|rest)$|^${ask}(?:what|which)(?: ${things})?(?: else)? (?:would |will |could |should )?(?:goes?|works?|match(?:es)?|pairs?)(?: well| best| nicely)? (?:with )?(?:it|this|that|them|these)$|^${ask}(?:find|show|give|pick|get)(?: me)? something (?:that |to )?(?:goes? with|match(?:es)?)(?: with)?(?: (?:it|this|that|them|these))?$`).test(t)) return "look";
+  if (new RegExp(`^${ask}(?:find|show|give|pick|get)(?: me)?(?: (?:some|the|any|more|other))? ${things} (?:that |which |to )?(?:will |would |could )?(?:match(?:es)?|goe?s?|works?|pairs?|fits?)(?: (?:well|best|nicely|together))?(?: with)?(?: (?:it|this|that|them|these|what i(?:'m| am) wearing|what i have on|my (?:look|outfit)))?$`).test(t)) return "look";
   if (/^(?:what|which(?: \w+)?)(?: (?:do|would|can) you)? recommend(?: for me)?$|^what (?:would|will|looks?|might) (?:look )?(?:good|best|great|nice) on me$/.test(t)) return "me";
   const m = new RegExp(`^${ask}(?:find|show|get|give|pick|choose|suggest|recommend)(?: me)?(?: (?:the|some|a few|a|an|my))?((?: (?:very |really |most |more )?(?:best|good|perfect|right|matching|suitable|fitting|flattering|coordinating|suited))+)(?: and (?:the )?(?:very |most |best )?(?:matching|suitable|flattering))? ${things}(?: (.+))?$`).exec(t);
   if (!m) return null;
