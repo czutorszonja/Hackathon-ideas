@@ -61,7 +61,7 @@ You can watch the agents work: “See your agents at work” opens a panel besid
 6. Type: Add 2 m of emerald velvet to my bag. Choose **Allow**, then confirm in the shop's window.
 7. Type: What can I make from the leftovers? Choose **Allow**, look at the cut cloth, then type: Make the neck scarf
 
-With your own key you can ask for anything in your own words, and design from your own photos.
+With your own key you can ask for anything in your own words, and drop up to three pictures into the chat: "this, but with a square neck and shorter". You can also speak instead of typing. Every chat stays in History with its design, so you can come back to it.
 
 ## How we built it
 

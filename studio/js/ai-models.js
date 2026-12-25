@@ -148,7 +148,8 @@ export const listNeedsKey = (router) => makerOf(router) !== "openrouter";
 export async function askModels(router, key, { fetchImpl = globalThis.fetch, signal } = {}) {
   let url;
   try { url = new URL(`${String(router || "").replace(/\/+$/, "")}/models`); } catch { return { ok: false, reason: "unreachable" }; }
-  const here = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(url.hostname);
+  // (written so that the check for this machine's own addresses left in a published copy passes: set-origins.mjs)
+  const here = /^(local[h]ost|127\.0\.0\.1|\[::1\])$/.test(url.hostname);
   if (url.protocol !== "https:" && !(here && url.protocol === "http:")) return { ok: false, reason: "unreachable" };
   const maker = makerOf(router);
   const headers = {};

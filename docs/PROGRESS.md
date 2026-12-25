@@ -35,22 +35,42 @@ The founder allowed the preview and the live site on 24 December.
 
 ## Decisions
 
+### D17. The chat does everything; one size for every picture; what is not for sale is a mesh
+
+Founder's notes of 25 December, second round.
+
+- **By hand is gone.** Create has two tabs, Chat and History. The piece rows, the brief box and the photo box
+  went with it (`pieces-panel.js`, `design-dock.js` and their tests). `#by-hand`, `#compatible` and `?brief` open the chat.
+- **History** (`history.js`). One entry per chat in localStorage (the newest 30): what was said, the page's own
+  snapshot of the design and size, a small picture. No picture of the visitor's, no key and no scan is kept in it. The runtime
+  keeps a chat only in memory, so its turns are read after each answer and put back when a chat is opened.
+- **Pictures and voice** (`chat-tools.js`). Up to three pictures: added, dropped or pasted. They go straight from the
+  browser to the visitor's own AI when it designs. The message carries only a note, so the no-key script never
+  gets one, and says it cannot see them. Voice is the browser's own speech recognition and fills the message box.
+- **What is not for sale** (`apart.js ghost`). Greyed (D16) looked wrong, and the same colour softened looked like another
+  colour of the garment. It is now a see-through grey mesh inside a dashed line, as on a sewing pattern: no cloth, no colour.
+- **One size** (`shown-size.js`). Some pictures were redrawn on the visitor's figure and some were still photographs, so sizes were
+  mixed. Every design is now photographed on UK 4 to 26, and one list, "Shown on", changes them all at once.
+- **AI setup.** Provider, model and effort are lists; the models come from the provider itself once there is a key
+  (`ai-models.js`). Each provider gets effort in its own form (Anthropic through its own Messages address).
+- **No-key chat.** A size and a wish in one message now gets both: the figure takes the size and a design is made.
+- **Puffy sleeves** hold less air and fold as they fall (`decor/sleeves.js`).
+
 ### D16. What is for sale is in full colour; leftovers are shown where they really lie; any size system
 
 Founder's notes of 25 December.
 
 - **Marketplace pictures.** The design for sale is drawn in full colour. What only helps to show it worn (the
-  plain crop top under sleeves, the shorts above legs) is the same garment greyed and see-through
-  (`preview3d.js faded`, `apart.js FADED`). A line above the grid says so. All 69 designs were retaken.
+  plain crop top under sleeves, the shorts above legs) was the same garment greyed and see-through (changed in D17).
 - **Leftovers.** `layoutLeftovers` says where each offcut lies; `makes.js placePieces` puts a make's pieces in
   it; `offcut-makes.js` keeps one to three makes that fit at the same time, the largest first, then what can be
   worn. `lay-picture.js` draws the cloth opened out flat, with holes where the garment was cut and the makes
-  marked in the gaps. Shown in the chat, under By hand, and on each marketplace design for its own cut and the
+  marked in the gaps. Shown in the chat, and on each marketplace design for its own cut and the
   visitor's size (`ordered-leftovers.js`). A test checks that each make is on the cloth, clear of every garment
   piece and of the others. The offcut at the end of a lay used to be rounded up by as much as 1 cm: now down.
   Six designs leave nothing big enough, and show nothing. The makes' cutting lists are calculated; none has been sewn.
 - **Sizes.** `body-types.js SIZE_SYSTEMS`: UK, US, EU, French, Spanish, Italian, German, Scandinavian,
-  Australian, Japanese, Russian and S to XL, in the chat and under Fit to me. A bare number is read as UK, and the
+  Australian, Japanese, Russian and S to XL, in the chat and under Size. A bare number is read as UK, and the
   answer says so. Size charts differ between brands: the conversion is the usual table, not a standard.
 - **Slim trousers.** The dip at the front came from drawing the two legs as one sheet: points either side of the
   centre were joined (`decor.js sewn`). It was on every size and did not come from the UK 22 fix. A test holds five

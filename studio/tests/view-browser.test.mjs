@@ -1,10 +1,9 @@
 // The page view in a real browser (Playwright's Chromium): a refused fit puts the controls
-// back, focus goes somewhere sensible when the control the visitor pressed goes away, the
+// back, the
 // Cloth control offers every Remnant Room fabric, typed figures survive a units switch and other changes,
 // the pattern picker follows its piece, empty states say the outfit is empty, Start again
 // can be undone, and a used scan file is kept per tab until forgotten. Nothing here pins a ready-made
-// look: the default is read from config.js PRESETS[0], the chips are the presets not marked legacy,
-// and tests that need the old Standard outfit put the legacy cargo set on through App.page
+// look; tests that need the old Standard outfit put the legacy cargo set on through App.page
 // (critique 14).
 // Skipped where Playwright or its Chromium is not installed.
 // Run from the repository root: node --test "studio/tests/*.test.mjs"
@@ -14,7 +13,7 @@ import { createRequire } from "node:module";
 import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
-import { PRESETS, SITE } from "../js/config.js";
+import { PRESETS } from "../js/config.js";
 import { FABRIC_OPTIONS } from "../js/fabric-options.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
@@ -54,40 +53,27 @@ async function newContext({ viewport = { width: 1280, height: 900 }, offline = n
   return context;
 }
 
-// BUILD 2C: one workspace (#create) with three panels (#fit, #make, #compatible) by address; the
+// BUILD 2C: one workspace (#create) with panels (#fit, #make, #history) by address; the
 // Studio's code (js/app.js) is imported by the router once a workspace address is opened
-async function openStudio(context, hash = "#by-hand") {
+async function openStudio(context, hash = "#create") {
   const page = await context.newPage();
   const errors = [];
   page.on("pageerror", (e) => errors.push(String(e)));
   await page.goto(`${STUDIO}${hash}`);
-  await page.waitForFunction(() => document.querySelector("#outfit-list li"));
+  await page.waitForFunction(() => document.querySelector("#look-card") && document.querySelector("#look-card").childElementCount, null, { timeout: 30000 });
   return { page, errors };
 }
 /** Open a view or panel by its address, as a link would. */
 async function go(page, hash) {
   await page.evaluate((h) => { location.hash = h; }, hash);
   const name = hash.slice(1);
-  await page.waitForFunction((n) => { const d = document.documentElement.dataset; return n === "by-hand" ? d.studio === "hand" && !d.currentPanel : d.currentPanel === n || (!d.currentPanel && d.currentView === n); }, name);
+  await page.waitForFunction((n) => { const d = document.documentElement.dataset; return d.currentPanel === n || (!d.currentPanel && d.currentView === n); }, name);
 }
-/** Pieces in this look: a row's tools (Remove, Swap…) show once that piece is picked. */
-async function pickRow(page, i) {
-  const pick = `#outfit-list [data-pick="${i}"]`;
-  if ((await page.getAttribute(pick, "aria-pressed")) !== "true") await page.click(pick);
-}
-const pickCount = (page) => page.locator("#outfit-list [data-pick]").count();
-async function removeRow(page, i, { keyboard = true } = {}) {
-  await pickRow(page, i);
-  if (keyboard) { await page.focus(`#outfit-list [data-remove="${i}"]`); await page.keyboard.press("Enter"); } else await page.click(`#outfit-list [data-remove="${i}"]`);
-}
-
-// the ready-made looks shown as chips (view.js chipPresets), and the legacy ones hidden
-const CHIPS = PRESETS.filter((p) => !p.legacy).length ? PRESETS.filter((p) => !p.legacy) : PRESETS;
-const LEGACY = PRESETS.filter((p) => p.legacy && CHIPS.length < PRESETS.length);
+const removePiece = (page, i) => page.evaluate(async (n) => { const { App } = await import("./js/app.js"); return App.page.removeModule(n); }, i);
 /** Put a ready-made outfit on as the assistant would (legacy ones have no chip). */
 const usePreset = (page, id) => page.evaluate(async (id) => { const { App } = await import("./js/app.js"); return App.page.usePreset(id).ok; }, id);
-/** A visible chip that is not the outfit in use. */
-const otherChip = (page) => page.locator("#presets [data-preset][aria-pressed=false]").first();
+/** Another ready-made look than the one worn. */
+const another = (page) => page.evaluate(async (ids) => { const { App } = await import("./js/app.js"); const now = App.page.getState().look.name; const id = ids.find(([, n]) => n !== now)[0]; return App.page.usePreset(id).ok; }, PRESETS.filter((p) => !p.legacy).map((p) => [p.id, p.name]));
 const active = (page) => page.evaluate(() => document.activeElement && (document.activeElement.id || document.activeElement.dataset.fk || document.activeElement.tagName));
 const appState = (page) => page.evaluate(async () => { const { App } = await import("./js/app.js"); return App.page.getState(); });
 const scanKeys = (page) => page.evaluate(() => new Promise((resolve) => {
@@ -148,26 +134,14 @@ test("every form message is readable on its own background, neutral, ok or bad (
   await context.close();
 });
 
-test("removing pieces keeps focus: the next piece in the list, then the brief", { skip }, async () => {
+test("an empty mannequin says what to do in every panel", { skip }, async () => {
   const context = await newContext();
   const { page } = await openStudio(context);
-  assert.equal(await usePreset(page, "cargo-set"), true); // four pieces
-  const uid = (i) => page.getAttribute(`#outfit-list [data-pick="${i}"]`, "data-uid");
-  // focus on the piece now at that place in the list, or the one before it when the last went
-  const focusAt = async (i) => { const n = await pickCount(page); assert.ok(n > 0); assert.equal(await active(page), `pick-${await uid(Math.min(i, n - 1))}`); };
-  // Pieces in this look (BUILD 2C): a piece is picked, then removed
-  const n0 = await pickCount(page);
-  await removeRow(page, n0 - 1); // the last piece
-  await focusAt(n0 - 1);
-  // the first piece (with the assembly rules, pieces joined to it go too and wait under Can attach)
-  await removeRow(page, 0);
-  if (await pickCount(page)) await focusAt(0);
-  while (await pickCount(page)) await removeRow(page, 0);
-  // nothing left to pick: the brief, where the next look starts
-  assert.equal(await active(page), "brief");
-  assert.match(await page.textContent("#outfit-msg"), /No pieces yet\. Describe a look or try a sample brief\.$/);
-  // empty states say the outfit is empty
-  assert.equal(await page.textContent("#pattern-empty"), "No pieces yet, so there is no pattern. Describe a look or try a sample brief.");
+  assert.equal(await usePreset(page, "cargo-set"), true);
+  while ((await appState(page)).outfit.modules.length) await removePiece(page, 0);
+  await page.waitForFunction(() => document.querySelector("#look-card .lc-name").textContent === "Nothing on yet");
+  assert.equal(await page.textContent("#look-card .lc-status"), "Ask for a look in the chat first.");
+  assert.equal(await page.textContent("#pattern-empty"), "No pieces yet, so there is no pattern. Ask for a look in the chat first.");
   assert.equal(await page.textContent("#kit-list"), "Nothing to make yet: your outfit is empty.");
   await context.close();
 });
@@ -185,9 +159,7 @@ test("typed figures survive a units switch and other changes, and save exactly",
   assert.equal(await page.inputValue("#m-waist"), "65");
   // a change elsewhere on the page leaves a typed, unsaved figure alone
   await page.fill("#m-hip", "103");
-  await go(page, "#compatible");
-  await otherChip(page).click();
-  await go(page, "#fit");
+  assert.equal(await another(page), true);
   assert.equal(await page.inputValue("#m-hip"), "103");
   await page.check("input[name=units][value=in]", { force: true });
   await page.click("#measure-form button[type=submit]");
@@ -225,13 +197,10 @@ test("the pattern picker follows its piece when another is removed", { skip }, a
   assert.equal(await usePreset(page, "cargo-set"), true);
   await go(page, "#make");
   await page.selectOption("#pattern-pick", "3");
-  await go(page, "#by-hand");
-  await removeRow(page, 1, { keyboard: false }); // the sleeves: nothing is joined to them
-  await go(page, "#make");
+  await removePiece(page, 1); // the sleeves: nothing is joined to them
   assert.equal(await page.inputValue("#pattern-pick"), "2");
   assert.match(await page.textContent("#pattern-summary"), /^Trouser legs \(ankle, balloon\)/);
-  await go(page, "#by-hand");
-  await removeRow(page, 2, { keyboard: false }); // the picked piece itself
+  await removePiece(page, 2); // the picked piece itself
   assert.equal(await page.inputValue("#pattern-pick"), "all");
   await context.close();
 });
@@ -243,13 +212,8 @@ test("Start again clears the work and Undo brings it back, until something else 
   await go(page, "#fit");
   await page.fill("#m-bust", "104");
   await page.click("#measure-form button[type=submit]");
-  await go(page, "#compatible");
-  const chip = otherChip(page);
-  const chosen = await chip.getAttribute("data-preset");
-  await chip.click();
-  await go(page, "#fit");
+  assert.equal(await another(page), true);
   const chosenKinds = (await appState(page)).outfit.modules.map((x) => x.kind);
-  assert.ok(chosen);
   await page.evaluate(async () => { const { App } = await import("./js/app.js"); App.page.setPreview({ bodyChangeCm: 6 }); });
   await page.waitForFunction(() => document.querySelector("#fit-summary-live").textContent);
   const summary = await page.textContent("#fit-summary-live");
@@ -271,8 +235,7 @@ test("Start again clears the work and Undo brings it back, until something else 
   assert.equal(await active(page), "forget-work");
   await page.click("#forget-work");
   await page.waitForFunction(() => !document.querySelector("#undo-forget").hidden);
-  await go(page, "#compatible");
-  await otherChip(page).click();
+  assert.equal(await another(page), true);
   assert.equal(await page.isHidden("#undo-forget"), true);
   await context.close();
 });
@@ -318,7 +281,7 @@ test("a used scan is kept per tab: a second tab keeps it, Forget my scan deletes
 test("the privacy note says how long a used scan file is kept", async () => {
   const html = await readFile(path.join(ROOT, "studio/index.html"), "utf8");
   const note = /<p class="privacy-note" id="privacy-note">([^<]*)<\/p>/.exec(html)[1];
-  assert.match(note, /kept in this browser tab only, until you close it\. A scan file you use stays on this device until you press Forget my scan or Start again/);
+  assert.match(note, /Each chat is kept in History with its design and your size, in this browser only, until you delete it there\. A scan file you use stays on this device until you press Forget my scan or Start again/);
   assert.match(html, /id="scan-forget">Forget my scan</);
   assert.doesNotMatch(html, /id="fabric-live"/, "the fabric totals are said once, in the fabric form's message");
 });
@@ -451,11 +414,7 @@ test("on a phone, nothing the assistant changes stays out of sight, and Ask is o
   await page.evaluate(() => { const d = document.querySelector("#fit-statuses").closest("details"); if (d) d.open = false; const a = document.createElement("a"); a.href = "#fit-statuses"; a.id = "probe-link"; a.textContent = "x"; document.querySelector("#fit").append(a); });
   await page.click("#probe-link");
   assert.equal(await page.evaluate(() => { const d = document.querySelector("#fit-statuses").closest("details"); return !d || d.open; }), true);
-  // the last piece removed: Pieces in this look gives focus to the brief, where a new look starts
-  await go(page, "#by-hand");
-  assert.equal(await usePreset(page, "cargo-set"), true);
-  while (await pickCount(page)) await removeRow(page, 0);
-  assert.equal(await active(page), "brief");
+  await go(page, "#create");
   // the stage's buttons and the assistant's set_preview move together
   await page.evaluate(async () => { const { App } = await import("./js/app.js"); App.page.setPreview({ motion: "still" }); });
   assert.equal(await page.textContent("#sc-motion"), "Play motion");
@@ -470,46 +429,9 @@ test("on a phone, nothing the assistant changes stays out of sight, and Ask is o
   await context.close();
 });
 
-test("a phone screen stays calm: presets say which is in use, Edit follows its piece", { skip, timeout: 60000 }, async () => {
-  const context = await newContext({ viewport: PHONE });
-  const { page, errors } = await openStudio(context, "#compatible");
-  // the ready-made look in use is marked: the default is PRESETS[0], read from config; short
-  // labels (a look's name) carry the full label in their accessible name; legacy outfits have no chip
-  const first = PRESETS[0];
-  const def = `#presets [data-preset="${first.id}"]`;
-  assert.equal(await page.getAttribute(def, "aria-pressed"), "true");
-  // a look's name in sentence case ("Tee + mini" stays; an all-caps name would not; 4B copy sweep)
-  const sentence = (n) => (n === n.toUpperCase() ? n.charAt(0) + n.slice(1).toLowerCase() : n);
-  assert.equal(await page.textContent(def), first.name ? sentence(first.name) : first.label);
-  if (first.name && first.label && first.label.toLowerCase() !== first.name.toLowerCase()) assert.equal(await page.getAttribute(def, "aria-label"), `${sentence(first.name)}: ${first.label.toLowerCase()}`);
-  assert.equal(await page.locator("#presets [data-preset]").count(), CHIPS.length);
-  for (const p of LEGACY) assert.equal(await page.locator(`#presets [data-preset="${p.id}"]`).count(), 0, `${p.id} is legacy: no chip`);
-  const second = CHIPS[1];
-  await page.click(`#presets [data-preset="${second.id}"]`);
-  assert.equal(await page.getAttribute(`#presets [data-preset="${second.id}"]`, "aria-pressed"), "true");
-  assert.equal(await page.getAttribute(def, "aria-pressed"), "false");
-  assert.match(await page.textContent("#outfit-msg"), /^Outfit changed to: .+\.$/);
-  // a legacy outfit put on by the assistant presses no chip
-  if (LEGACY.length) { await usePreset(page, LEGACY[0].id); assert.equal(await page.locator("#presets [aria-pressed=true]").count(), 0); }
-  // the picked piece (its tools open) stays picked when the assistant takes out a row above it
-  assert.equal(await usePreset(page, "cargo-set"), true); // four pieces; a look other than the opening one shows Pieces in this look
-  await go(page, "#by-hand");
-  await page.waitForFunction(() => document.querySelectorAll("#outfit-list [data-pick]").length > 2);
-  await page.click('#outfit-list [data-pick="2"]');
-  const name = await page.evaluate(() => document.querySelectorAll("#outfit-list .module-name")[2].textContent);
-  await page.evaluate(async () => { const { App } = await import("./js/app.js"); App.page.removeModule(0); });
-  const open = await page.evaluate(() => [...document.querySelectorAll("#outfit-list > li")].filter((li) => { const t = li.querySelector(".module-edit"); return t && !t.hidden; }).map((li) => li.querySelector(".module-name").textContent));
-  assert.deepEqual(open, [name]);
-  // a movement change by the assistant shows in the View menu
-  await page.evaluate(async () => { const { App } = await import("./js/app.js"); App.page.setPreview({ autoRotate: true }); });
-  assert.equal(await page.isChecked("#p-rotate"), true);
-  assert.deepEqual(errors, []);
-  await context.close();
-});
-
 test("Matte shows one grey, so reversing a piece turns the stage to Finished and says why (C4B)", { skip }, async () => {
   const context = await newContext();
-  const { page, errors } = await openStudio(context, "?sample=capsule#by-hand");
+  const { page, errors } = await openStudio(context, "?sample=capsule#create");
   const r = await page.evaluate(async () => {
     const { App } = await import("./js/app.js");
     App.view.setMaterial("matte");
@@ -540,7 +462,7 @@ test("Matte shows one grey, so reversing a piece turns the stage to Finished and
 
 test("an opened collection look says so until it is changed (C4B)", { skip }, async () => {
   const context = await newContext();
-  const { page, errors } = await openStudio(context, "#by-hand");
+  const { page, errors } = await openStudio(context, "#create");
   const r = await page.evaluate(async () => {
     const { App } = await import("./js/app.js");
     const ok = (await App.page.usePreset("evening")).ok;
@@ -557,22 +479,6 @@ test("an opened collection look says so until it is changed (C4B)", { skip }, as
 
 // ---------- retirement of the partner sites (P1, §11) ----------
 const noSideScroll = (page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
-
-test("the Sleeves, lengths and legs panel: its heading, no collective section, one cloth link", { skip }, async () => {
-  for (const viewport of [{ width: 1440, height: 900 }, PHONE]) {
-    const context = await newContext({ viewport });
-    const { page, errors } = await openStudio(context, "#compatible");
-    assert.equal((await page.textContent("#compatible-panel-h")).trim(), "Sleeves, lengths and legs");
-    assert.equal(await page.title(), "Sleeves, lengths and legs · SZUGAR Studio");
-    assert.equal(await page.locator("#collective").count(), 0);
-    assert.equal(await page.locator("[data-load-collective]").count(), 0);
-    assert.equal(await page.locator("#cloth-links a").count(), 1);
-    assert.equal(await page.getAttribute("#cloth-links a", "href"), SITE.fabricShopUrl);
-    assert.equal(await noSideScroll(page), true, `no sideways scroll at ${viewport.width}`);
-    assert.deepEqual(errors, []);
-    await context.close();
-  }
-});
 
 test("the Cloth control lists every Remnant Room fabric and colour and puts one on a piece", { skip, timeout: 60000 }, async () => {
   for (const viewport of [{ width: 1440, height: 900 }, PHONE]) {
@@ -641,7 +547,7 @@ test("a fabric chosen in the Cloth control stays through the assistant's design 
   assert.deepEqual(after.outfit.modules.find((x) => x.uid === uid).cloth.side1, { fabric: "viscose-challis", colour: "rust" });
   await page.waitForFunction(() => /Rust viscose challis \(side 1, 140 cm wide\)/.test(document.querySelector("#shop-link").textContent));
   await page.reload();
-  await page.waitForFunction(() => document.querySelector("#outfit-list li"));
+  await page.waitForFunction(() => document.querySelector("#look-card") && document.querySelector("#look-card").childElementCount);
   const back = await appState(page);
   assert.deepEqual(back.outfit.modules.find((x) => x.uid === uid).cloth.side1, { fabric: "viscose-challis", colour: "rust" });
   assert.deepEqual(back.fabric.perFace.find((x) => x.fabric === "viscose-challis"), after.fabric.perFace.find((x) => x.fabric === "viscose-challis"));

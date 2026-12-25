@@ -41,7 +41,7 @@ server. The Blender scripts are an offline tool only, in `scripts/drape-library/
 2. Visitors pick an intention (try the sample, see what Puzzleware does, browse the collection)
    and go straight into it. Back behaves predictably and returns to the look.
 3. Group each object with its actions by proximity. Use spacing, not boxes, badges or frames.
-4. Show a capability when it becomes useful (Fit to me, Make this look, Find compatible pieces),
+4. Show a capability when it becomes useful (Size, Sewing patterns, History),
    not before.
 5. Every visible line must help someone choose, act, understand a result or recover. Say a
    benefit where it applies ("Same piece, second face." on a reverse); never repeat an
@@ -71,13 +71,11 @@ use the same words, in sentence case:
 | Where | Labels |
 |---|---|
 | Studio entry | Try the sample · See all 47 · How it works · View collection · Create a look · Try a sample brief |
-| Creator | Describe your look (Describe a change once there is a look) · Add photos · Create look · Edit this look · See lookbook · Pause motion |
-| Pieces | Pieces in this look · Can attach · Attach · Swap · Reverse · Remove · Undo · Save look · Compare · Your looks |
-| Shelf rows | Tops · Sleeves · Skirt lengths · Shorts and legs (folded: Needs the crew top · Needs the mini · Needs the shorts) |
+| Create | Chat · History · New chat · Add a picture · Speak · Size · Sewing patterns · Change colour · Undo · Pause motion |
 | Faces and sides | Ink face · Pearl face · Camel face · Oxblood face (named by what is seen) · wearer's left · wearer's right (never "your left") |
 | The stage | Front · Side · Back · Clay · Colour · Show joins · Pieces apart · Grows with you |
 | After a move | Same piece, second face. · Same mini, new length. · Same shorts, new legs. · Same top, new sleeves. |
-| Context panels | Fit to me · Make this look · Sleeves, lengths and legs · Back to the look · Use these measurements |
+| Context panels | Size · Sewing patterns · Back to the look · Use these measurements |
 | Cloth | Change cloth · For (one piece or all) · Side 1 · Side 2 · Other fabrics · on request |
 | Status (one line under the look name) | Sample look · no AI key needed · Collection look · Your design · Sample figure · Fitted to your measurements · Live design needs a provider |
 | The Remnant Room | Reversible pairs · Crepe · Cotton · Denim · Silk · Velvet · Add both |
@@ -285,7 +283,7 @@ them, so the cloth carries the colour.
   side-lacing close-up beside it), "Try the sample", then the twelve basics laid flat with their zip
   edges (`#basics`, `.flat`).
 - Create (`.ws`): on desktop the figure sits left, sticky, at full height on its field
-  (`.ws-stage`), with one 440 px column on the right; panels (Fit to me, Make this look, Find
+  (`.ws-stage`), with one 440 px column on the right; panels (Size, Sewing patterns, History, Find
   compatible pieces; `.ws-panel`) open over the column, so the figure stays in view. The garment
   label and the counter sit over the figure, top left (`#stage-label`). On a phone the stage
   takes 50svh (28svh while typing), the column follows it and panels open as bottom sheets. The
@@ -310,20 +308,11 @@ them, so the cloth carries the colour.
   you (`#grows`, the adjusters close up). Buttons are `.tool-btn`; the pressed one is ink. Hotspots on the figure
   (`.hotspot`) are white pills with an Ink ring dot.
 - **Look name and status** (`.look-card`): the look name at heading size, then one status line in
-  small text (`.lc-status`, e.g. "Sample look · no AI key needed"), then "Your looks".
-- **The brief** (`.brief`): "Describe your look" over the composer (`.composer`: the text, then
-  "Add photos" and the photos with their "Use for…" roles), then "Create look". Photo privacy
-  sits beside "Add photos"; provider settings appear where the visitor connects an AI provider
-  ("Connect a provider").
-- **Pieces in this look** (`.pieces`): a list of piece names (`.pc-pick`, subheading weight) with
-  the face in small text (`.pc-face`, e.g. "Ink face"). Selecting a piece shows only its
-  actions (`.pc-tools`, `.pc-actions`: Attach, Swap, Reverse, Remove) and its wear choices as a
-  segmented control (`.pc-seg`). The selection shows as a soft neutral highlight on the figure and
-  an Ink ring in the list. Under "Can attach" (`.shelf-pick`, dashed rows) the shelf is grouped
-  in rows (Tops · Sleeves · Skirt lengths · Shorts and legs), each piece with its chip and one
-  action: Attach, Swap when one of its kind is worn, or folded under "Needs the crew top" (the
-  mini, the shorts). Compare (`.compare`) shows the look's states side by side from one angle.
-  On a phone the pieces become one row of chips with the chosen piece's actions under them.
+  small text (`.lc-status`, e.g. "Sample look · no AI key needed").
+- **The chat's tools** (`.ask-tools`, `css/ask.css`): "Add a picture" and "Speak" under the message box. Pictures
+  wait above it (`.ask-tray`) until the message goes, then show in the visitor's own bubble.
+- **History** (`.hist-list`): one row per chat: a small picture, the visitor's first words, the look and
+  when; under it "Sewing patterns" and "Delete" (with Undo).
 - **Filter chips** (`.chip[aria-pressed]` in `css/base.css`; The Remnant Room's `.chip`,
   `.chip--cloth` in `.quick-chips`): sentence case, at least 44 px, a 1 px `--line-strong`
   outline; chosen means an ink fill with ivory text (the site accent in The Remnant Room).
@@ -334,9 +323,8 @@ them, so the cloth carries the colour.
   reads on any colour.
 - **Forms** (`.field`): label above, hint below (`.hint`), 16 px inputs (no zoom on phones), at
   least 44 px tall.
-- **Dashed outlines** mean "not on the figure or not added yet", never decoration: the rows under
-  "Can attach" (`.shelf-pick`), the composer while a photo is dragged over it, and the scan drop
-  zone (`.drop`).
+- **Dashed outlines** mean "not part of this", never decoration: what is not for sale in a marketplace
+  picture (with a grey mesh in it), where pictures land while they are dragged, and the scan drop zone (`.drop`).
 - **Sheets** (`.sheet` in `css/base.css`; the kit's `.ux-sheet`): a bottom sheet on phones, a
   side panel from 1024 px, white, `--r-card` corners, `--shadow-sheet`. A "Close" button
   (`.ux-sheet-close`) and Esc close them.

@@ -1,5 +1,5 @@
 // Focus rings on both sites (polish, 18 Dec 2026): node --test studio/tests/focus-ring.test.mjs
-// A heading the page focuses by script (tabindex="-1": the Studio's "Sleeves, lengths and legs"
+// A heading the page focuses by script (tabindex="-1": the Studio's "History"
 // panel heading, The Remnant Room basket window's "Add this fabric to your bag?") is where reading
 // starts, not a control: it shows no ring and no halo, even after keyboard use (when Chromium's
 // :focus-visible matches it). Keyboard focus on a control keeps a clear 2 px ring (WCAG 2.4.7).
@@ -77,13 +77,12 @@ test("the Studio: the panel heading focused by script shows no ring; Tab to a co
     const page = await context.newPage();
     const errors = [];
     page.on("pageerror", (e) => errors.push(String(e)));
-    await page.goto(`${STUDIO}#by-hand`);
-    await page.waitForFunction(() => document.querySelector("#outfit-list li"));
+    await page.goto(`${STUDIO}#create`);
+    await page.waitForFunction(() => document.querySelector("#look-card") && document.querySelector("#look-card").childElementCount, null, { timeout: 30000 });
     // open the panel from the keyboard: the case where a script-focused heading matches :focus-visible
-    const link = page.locator('a.ctx-link[href="#compatible"]').first();
-    await link.focus();
+    await page.locator('.studio-tabs a[data-studio-tab="history"]').focus();
     await page.keyboard.press("Enter");
-    await page.waitForFunction(() => document.activeElement && document.activeElement.id === "compatible-panel-h", null, { timeout: 20000 });
+    await page.waitForFunction(() => document.activeElement && document.activeElement.id === "history-h", null, { timeout: 20000 });
     await page.waitForTimeout(100);
     const h = await focused(page);
     assert.equal(h.text, "Sleeves, lengths and legs");

@@ -380,7 +380,7 @@ test("removing a base takes its extensions to the shelf, said in one line; an at
   pg.assemble({ do: "attach", piece: "n-midi" });
   assert.deepEqual(pg.assemblyMotion && [pg.assemblyMotion.attach, pg.assemblyMotion.remove, pg.assemblyMotion.version], [["n-midi"], [], pg.version]);
   const r = pg.assemble({ do: "remove", piece: "n-mini" });
-  assert.equal(r.message, "Mini is off, and the midi length with it. Find them under Can attach.");
+  assert.equal(r.message, "Mini is off, and the midi length with it. Say “put them back” and they zip on again.");
   assert.deepEqual(r.changed.sort(), ["n-midi", "n-mini"]);
   assert.ok(["n-mini", "n-midi"].every((u) => pg.available.some((m) => m.uid === u)));
   assert.deepEqual([pg.assemblyMotion.attach, pg.assemblyMotion.remove.sort()], [[], ["n-midi", "n-mini"]]);
@@ -393,5 +393,5 @@ test("removing a base takes its extensions to the shelf, said in one line; an at
   // a plural base: "Shorts are off, and the … with them"
   const q = page();
   q.usePreset("bermudas");
-  assert.match(q.assemble({ do: "remove", piece: "n-shorts" }).message, /^Shorts are off, and the .+ legs with them\. Find them under Can attach\.$/);
+  assert.match(q.assemble({ do: "remove", piece: "n-shorts" }).message, /^Shorts are off, and the .+ legs with them\. Say “put them back” and they zip on again\.$/);
 });

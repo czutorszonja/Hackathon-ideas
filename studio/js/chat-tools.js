@@ -78,7 +78,17 @@ export class ChatTools {
         for (const n of changes.flatMap((c) => [...c.addedNodes])) if (n.matches && n.matches(".ns-msg.user")) this.dress(n);
       }).observe(log, { childList: true });
     }
+    this.page.onChange(() => this.sayVision());
     this.render();
+  }
+
+  /** The visitor's own AI could not read the pictures: said here, whatever it writes in its answer. */
+  sayVision() {
+    const { vision, refusedKey } = this.page.references;
+    if (vision === this.seen) return;
+    this.seen = vision;
+    if (vision === "unsupported" && refusedKey) this.say("The AI model you chose cannot read pictures. Choose another under AI setup, or say what you like in them.", true);
+    if (vision === "error") this.say("Your AI could not read the pictures just now. Try again, or say what you like in them.", true);
   }
 
   say(text, bad = false) {

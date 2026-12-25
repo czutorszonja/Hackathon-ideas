@@ -10,6 +10,8 @@ import { HOURLY, INSIDE, madeToOrder } from "./prices.js";
 import { baseOf } from "./assembly.js";
 import { App, StudioPage } from "./app.js";
 import { MARKS } from "./piece-marks.js";
+import { SIZE_MARKS } from "./size-marks.js";
+import { shownSize, isShaped, sizeOption, CHART } from "./shown-size.js";
 import { leftoversOf } from "./ordered-leftovers.js";
 import { cutPictures, many } from "./small-makes.js";
 
@@ -30,6 +32,7 @@ async function studio() {
     const view = await App.viewReady;
     view.openFirst();
     App.page.onChange(() => { markWorn(App.page); followFigure(App.page); });
+    watched = App.page;
     // the 3D stage draws the personalised previews, so it starts here too (it would otherwise wait
     // for the studio to scroll into view)
     if (!App.page.previewController && typeof view.startPreview === "function") {
@@ -55,8 +58,9 @@ function persist(key, rows) {
 // and each piece on a hanger of its own (renderHung, js/hanger.js). In another cloth than its maker's a design is drawn again
 // in that cloth, off the stage, one at a time, cached per design, cloth and picture. Never a flat colour filter, never a
 // change to the listing's own photographs. Where the 3D stage cannot draw, the maker's photograph stays.
-// Once the visitor has described or measured themselves, the mannequin is their own figure, as each card comes into view;
-// the photographs are one click away.
+// "Shown on": one size for the whole page. Every design was photographed on each UK size too (media/collective/uk<size>/), so
+// all the pictures change together and none waits to be drawn. The size is the page's own figure (shown-size.js): said in the
+// chat or chosen here, it is the same everywhere. Only an opened design is drawn on the visitor's exact shape.
 const VIEWS = { worn:"On the mannequin", hung:"On the hanger" };
 const otherView = v => v==="worn" ? "hung" : "worn";
 const viewKey = "szugar.market.view.v1";
@@ -69,10 +73,13 @@ const viewOf = item => turned.get(wholeOf(item).id) || shownAs || (wholeOf(item)
 const previews = new Map();
 const queue = [];
 let drawing = false;
-let photographs = false; // the visitor asked for the makers' photographs back
-/** The figure the previews are drawn on: "" is none, the photographs. */
+const sizeKey = "szugar.market.size.v1";
+/** The UK size every picture is on, or null for the studio's own mannequin. */
+const sizeShown = () => shownSize(App.page);
+/** The figure the previews are drawn on: "" is the studio's own mannequin. */
 const figureOf = (page) => (!page || page.measurementSource === "starter" ? "" : JSON.stringify([page.measurements, page.figure, page.useScanBody && page.scanBody ? page.scanBody.id : 0]));
-const onVisitor = () => !!stage && !photographs && figureOf(stage) !== "" && canPreview();
+/** Whether an opened design is drawn on the visitor's own figure: when it is more than a dress size (a shape, their measurements). */
+const onVisitor = () => !!stage && isShaped(stage) && canPreview();
 let drawnOn = "";
 /** The figure has changed: earlier drawings are of someone else, so they go, and what is open is drawn again. */
 function followFigure(page) {
@@ -81,31 +88,46 @@ function followFigure(page) {
   drawnOn = now;
   previews.clear();
   queue.length = 0;
-  photographs = false;
-  stage = stage || page;
   sayFigure();
-  renderMatches();
   if (location.hash !== "#market") return;
+  if (stage) renderMatches();
   refresh();
   if ($("mk-piece")?.open && selected) swatch();
 }
-/** Someone who described or measured themselves on another page finds the grid on that figure already. */
+let watched = null;
+/** Someone who gave their size on another page, or chose one here before, finds every picture on it already. */
 function knownFigure() {
-  if (App.page && figureOf(App.page) && figureOf(App.page) !== drawnOn) studio().then(followFigure);
+  if (!App.page) return;
+  if (watched !== App.page) { watched = App.page; App.page.onChange(() => followFigure(App.page)); }
+  let kept = "";
+  try { kept = localStorage.getItem(sizeKey) || ""; } catch { /* no storage: the studio's mannequin */ }
+  if (App.page.measurementSource === "starter" && CHART.includes(Number(kept))) size(kept); else { followFigure(App.page); sayFigure(); }
+}
+/** That size on the figure. The visitor's own first look comes first: a size alone must not leave the site's sample on it. */
+async function size(uk) {
+  const view=await App.viewReady;
+  view.openFirst();
+  if (uk) App.page.describeBody("UK "+uk); else App.page.sampleFigure();
+  followFigure(App.page);
+  sayFigure();
 }
 function showFigureForm(on) {
   $("mk-body").hidden=!on;
   $("mk-body-open").setAttribute("aria-expanded",String(on));
 }
 $("mk-body-open").addEventListener("click",()=>{ showFigureForm($("mk-body").hidden); if (!$("mk-body").hidden) $("mk-body-say").focus(); });
-/** The line over the grid: whose figure this is, and the way back. */
+$("mk-size").append(new Option("Studio mannequin",""), ...CHART.map(uk=>new Option(sizeOption(uk),String(uk))));
+$("mk-size").addEventListener("change",()=>{
+  const uk=$("mk-size").value;
+  try { if (uk) localStorage.setItem(sizeKey,uk); else localStorage.removeItem(sizeKey); } catch { /* it holds for this visit */ }
+  $("mk-note").hidden=true;
+  size(uk);
+});
+/** The size over the grid, and the visitor's shape when they gave one. */
 function sayFigure() {
-  const st = stage && figureOf(stage) ? stage.getState() : null;
-  if (st) showFigureForm(true);
-  $("mk-body-line").textContent = !st ? "Your size and shape" : photographs ? "Shown on the studio\u2019s mannequin" : st.figure ? `Shown on your figure: ${st.figure.said}` : "Shown on your measurements";
-  $("mk-body-photos").hidden = !st;
-  $("mk-body-photos").textContent = photographs ? "Show them on my figure" : "Show the photographs";
-  $("mk-body-go").textContent = st ? "Change" : "Show me";
+  const page=App.page, uk=sizeShown(), shape=page && isShaped(page) && page.getState().figure;
+  $("mk-size").value=uk ? String(uk) : "";
+  $("mk-body-open").textContent=shape ? "Your shape: "+shape.said.replace(/^UK \d+(?:,\s*)?/,"") : page && isShaped(page) ? "Your measurements" : "Add my shape";
 }
 const nearby = typeof IntersectionObserver === "function" ? new IntersectionObserver((seen) => {
   for (const x of seen) {
@@ -223,7 +245,7 @@ function pieceMarks(box, at) {
 }
 // The picture is the garment itself with its maker's finish (js/decor.js). In another cloth than the maker's, the same
 // garment is drawn in that cloth (drawPreview). A found panel or pair of legs is a small sketch in the chat (view "").
-function picture(item,choice=item.fabric,view="") {
+function picture(item,choice=item.fabric,view="",open=false) {
   const box = node("span","mk-image"), whole = wholeOf(item);
   if (item.set && !view) {
     box.append(zipSketch(item.parts[0],fabrics.find(f=>f.key===choice)?.hex,matchingCloth(stage,partOf(item))?.hex));
@@ -241,8 +263,10 @@ function picture(item,choice=item.fabric,view="") {
     if (item.set) box.dataset.only = String(whole.parts.indexOf(item.parts[0]));
     box.style.backgroundSize = cols*100+"% "+cols*100+"%";
     box.style.backgroundPosition = (item.image%cols)*step+"% "+Math.floor(item.image/cols)*step+"%";
-    box.append(...pieceMarks(box,MARKS[whole.id]?.[view]));
-    if (choice && stage && (choice!==item.fabric || (view==="worn" && onVisitor()))) drawPreview(box,whole,choice,view);
+    const uk = view==="worn" ? sizeShown() : null;
+    if (uk) { box.dataset.uk=uk; box.style.backgroundImage="url(media/collective/uk"+uk+"/"+(item.sheet || "editions")+".webp)"; }
+    box.append(...pieceMarks(box,uk ? SIZE_MARKS[uk]?.[whole.id] : MARKS[whole.id]?.[view]));
+    if (choice && stage && (choice!==item.fabric || (open && view==="worn" && onVisitor()))) drawPreview(box,whole,choice,view);
   }
   box.setAttribute("aria-hidden","true");
   return box;
@@ -437,7 +461,7 @@ function gallery(key) {
   if (!twoViews(selected)) { box.replaceChildren(picture(selected,key)); return; }
   const item=selected, view=showing || viewOf(item), big=node("div","mk-big"), row=node("div","mk-thumbs");
   const to=(v,focus) => { showing=v; gallery(key); box.querySelector(focus)?.focus({preventScroll:true}); };
-  big.append(picture(item,key,view));
+  big.append(picture(item,key,view,true));
   for (const way of ["back","on"]) {
     const b=node("button","mk-arrow is-"+way);
     b.type="button";
@@ -453,7 +477,7 @@ function gallery(key) {
     b.type="button";
     b.dataset.to=v;
     b.setAttribute("aria-pressed",String(v===view));
-    b.append(picture(item,key,v),node("span",null,VIEWS[v]));
+    b.append(picture(item,key,v,true),node("span",null,VIEWS[v]));
     b.addEventListener("click",()=>to(v,'.mk-thumb[data-to="'+v+'"]'));
     return b;
   }));
@@ -809,9 +833,8 @@ $("mk-body").addEventListener("submit",async e=>{
   const page=await studio();
   stage=stage || page;
   const r=page.describeBody(input.value);
-  $("mk-note").textContent=r.ok ? r.note : r.reason;
+  $("mk-note").textContent=r.ok ? r.note+" Open a design to see it on your shape." : r.reason;
   $("mk-note").hidden=false;
-  if (r.ok) input.value="";
+  if (r.ok) { input.value=""; showFigureForm(false); }
 });
-$("mk-body-photos").addEventListener("click",()=>{ photographs=!photographs; sayFigure(); refresh(); });
 if (location.hash==="#market") { filterOptions(); refresh(); knownFigure(); }

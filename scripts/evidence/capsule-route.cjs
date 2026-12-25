@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// Presses the By hand controls, which left the site on 25 December 2026 (docs/PROGRESS.md D17): run it from a checkout of 19b9caa or earlier.
 // The 90-second capsule demo (BUILD-CAPSULE §1.8), run in a real browser frame by frame at 1440 x 900
 // and 390 x 844, with a timed schedule, the garment label checked at every step, console errors and
 // sideways scroll recorded. Two ways to answer the assistant turns:

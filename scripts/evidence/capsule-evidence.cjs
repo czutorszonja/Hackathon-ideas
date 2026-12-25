@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// Presses the By hand controls, which left the site on 25 December 2026 (docs/PROGRESS.md D17): run it from a checkout of 19b9caa or earlier.
 // Capsule evidence stills (BUILD-CAPSULE §4 C5B, item 2), from the real pages:
 //   screens   the first screen of each site (Studio Home, The Remnant Room) at 1440 and 390
 //   grid      the 6 x 8 grid of 47 garments on Studio Home, and one cell tapped (its pieces)

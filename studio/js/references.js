@@ -32,7 +32,7 @@ export const ANALYSIS_TEMPERATURE = 0.2;
 /** For the providers whose models think first: room for the thinking and the reading. */
 export const THINKING_MAX_TOKENS = 8000;
 export const UNSUPPORTED_HINT = "Ask the visitor in one plain chat sentence what they like in each photo (outline, length, sleeve, neckline, fabric); do not show a form";
-export const TRAY_UNSUPPORTED = "Your AI model can't see images; describe what you like in each photo, or add a caption.";
+export const TRAY_UNSUPPORTED = "Your AI model can't see images; say what you like in each photo.";
 export const NO_CLIENT = "no AI client on this page";
 export const NO_BORROW_MAP_HINT = "The photo reading gave no borrow map: ask the visitor in one plain chat sentence which part of each photo to use; do not show a form.";
 const UNSUPPORTED_RE = /image|vision|modal|multimodal|content type|unsupported/i;

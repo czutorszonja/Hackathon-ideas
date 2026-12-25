@@ -1,5 +1,5 @@
 // The Studio's router (js/views.js, BUILD 2C step 1, UX-PLAN §1 decisions 1-2): one document, three
-// views (#home, #create, #how) and three panels inside Create (#fit, #make, #compatible). Old
+// views (#home, #create, #how) and three panels inside Create (#fit, #make, #history). Old
 // addresses redirect with replaceState (#preview -> #create, #measure -> #fit, #pattern -> #make),
 // ?look= lands in Create, Back from Create returns home and Back from a panel returns to the same
 // look, Home's Try the sample opens the capsule sample in Create, focus goes to the view's heading, the
@@ -59,7 +59,7 @@ const shown = (page) => page.evaluate(() => ({
 }));
 const activeId = (page) => page.evaluate(() => document.activeElement && (document.activeElement.id || document.activeElement.textContent.trim().slice(0, 40)));
 const lookId = (page) => page.evaluate(async () => { const { App } = await import("./js/app.js"); const c = App.page.currentLook(); return JSON.stringify([c && c.look && c.look.id, App.page.modules.map((m) => m.kind)]); });
-const waitApp = (page) => page.waitForFunction(() => document.querySelector("#outfit-list") && document.querySelector("#look-card").childElementCount > 0, null, { timeout: 30000 });
+const waitApp = (page) => page.waitForFunction(() => document.querySelector("#look-card").childElementCount > 0, null, { timeout: 30000 });
 
 test("the resolver: views, panels, old addresses and in-page targets", () => {
   assert.deepEqual(resolveHash(""), { view: "home", panel: null, alias: null, ask: false, target: null });
@@ -69,7 +69,8 @@ test("the resolver: views, panels, old addresses and in-page targets", () => {
   for (const [from, to] of [["#studio", "#create"], ["#preview", "#create"], ["#outfit", "#create"]]) assert.deepEqual(resolveHash(from), { view: "create", panel: null, alias: to, ask: false, target: null });
   assert.deepEqual(resolveHash("#measure"), { view: "create", panel: "fit", alias: "#fit", ask: false, target: null });
   for (const h of ["#pattern", "#fabric"]) assert.deepEqual(resolveHash(h), { view: "create", panel: "make", alias: "#make", ask: false, target: null });
-  assert.deepEqual(resolveHash("#compatible"), { view: "create", panel: "compatible", alias: null, ask: false, target: null });
+  assert.deepEqual(resolveHash("#history"), { view: "create", panel: "history", alias: null, ask: false, target: null });
+  for (const h of ["#by-hand", "#compatible"]) assert.deepEqual(resolveHash(h), { view: "create", panel: null, alias: "#create", ask: false, target: null });
   assert.equal(resolveHash("#assistant").ask, true);
   assert.deepEqual(resolveHash("#fit-statuses", (id) => (id === "fit-statuses" ? { view: "create", panel: "fit" } : null)), { view: "create", panel: "fit", alias: null, ask: false, target: "fit-statuses" });
   assert.equal(resolveHash("#nowhere").view, "home");
@@ -148,40 +149,39 @@ test("Back from Create returns home; the home's call to action, Try the sample, 
   await context.close();
 });
 
-test("a panel: focus to its heading, Back to the look returns to #by-hand with the same look, Esc closes, focus returns", { skip }, async () => {
+test("a panel: focus to its heading, Back to the look returns to #create with the same look, Esc closes, focus returns", { skip }, async () => {
   const context = await newContext();
-  const { page, errors } = await open(context, "#by-hand");
+  const { page, errors } = await open(context, "?sample=capsule#create");
   await waitApp(page);
   const before = await lookId(page);
-  // a link that opens the panel (the context row's own link, made visible for the test)
-  await page.evaluate(() => { document.querySelector("#ctx-row").hidden = false; });
-  await page.focus('#ctx-row a[href="#fit"]');
+  // the link that opens the panel, on the figure
+  await page.focus("#to-size");
   await page.keyboard.press("Enter");
   await page.waitForFunction(() => document.documentElement.dataset.currentPanel === "fit");
   await page.waitForFunction(() => document.activeElement && document.activeElement.id === "fit-panel-h");
   let s = await shown(page);
   assert.deepEqual(s.panels, ["fit"]);
-  assert.equal(s.title, "Fit to me · SZUGAR Studio");
+  assert.equal(s.title, "Your size · SZUGAR Studio");
   assert.deepEqual(s.visible, ["create"], "the figure stays in view");
   // Back (the browser's) closes it: the same look, focus back on the link that opened it
   await page.goBack();
   await page.waitForFunction(() => !document.documentElement.dataset.currentPanel);
   s = await shown(page);
-  assert.equal(s.hash, "#by-hand");
+  assert.equal(s.hash, "#create");
   assert.equal(s.view, "create");
   assert.equal(await lookId(page), before);
   await page.waitForFunction(() => document.activeElement && document.activeElement.getAttribute("href") === "#fit");
   // Back to the look (the panel's own button) and Esc
-  await page.click('#ctx-row a[href="#make"]');
+  await page.click("#to-patterns");
   await page.waitForFunction(() => document.documentElement.dataset.currentPanel === "make");
   await page.click("#make [data-panel-back]");
   await page.waitForFunction(() => !document.documentElement.dataset.currentPanel);
-  assert.equal((await shown(page)).hash, "#by-hand");
-  await page.click('#ctx-row a[href="#compatible"]');
-  await page.waitForFunction(() => document.documentElement.dataset.currentPanel === "compatible");
+  assert.equal((await shown(page)).hash, "#create");
+  await page.click('a[data-studio-tab="history"]');
+  await page.waitForFunction(() => document.documentElement.dataset.currentPanel === "history");
   await page.keyboard.press("Escape");
   await page.waitForFunction(() => !document.documentElement.dataset.currentPanel);
-  assert.equal((await shown(page)).hash, "#by-hand");
+  assert.equal((await shown(page)).hash, "#create");
   assert.equal(await lookId(page), before);
   // a panel opened directly: Back to the look goes to #create
   const direct = await open(context, "#fit");

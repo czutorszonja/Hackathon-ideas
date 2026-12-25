@@ -29,8 +29,8 @@ test("the kit changes no page state: no App, no fetch, no storage, no agent acti
 test("the studio loads the kit, and every interactive id the page had is still in index.html", () => {
   const html = readFileSync(new URL("studio/index.html", ROOT), "utf8");
   assert.ok(html.includes('<script src="js/ux.js" defer></script>'));
-  for (const id of ["measure-form", "m-bust", "m-upperArm", "forget-work", "undo-forget", "fit-form", "fit-band", "fit-groups", "outfit-list", "presets",
-    "add-form", "add-kind", "cloth-form", "cloth-print", "cloth-piece", "cloth-fabric-side1", "cloth-fabric-side2", "cloth-msg", "join-list", "stage", "preview-form", "p-change", "p-change-reset",
+  for (const id of ["measure-form", "m-bust", "m-upperArm", "forget-work", "undo-forget", "fit-form", "fit-band", "fit-groups", "history", "history-list", "history-new", "look-card",
+    "cloth-form", "cloth-print", "cloth-piece", "cloth-fabric-side1", "cloth-fabric-side2", "cloth-msg", "join-list", "stage", "preview-form", "p-change", "p-change-reset",
     "p-rotate", "fit-statuses", "fit-summary-live", "pattern-pick", "dl-svg", "print-tiles", "paper", "kit-list", "f-width", "f-directional", "layout-pick",
     "fabric-faces", "layout-view", "leftovers", "fabric-notes", "shop-link", "assistant", "assistant-status", "agent-app", "cloth-links", "privacy-note", "studio-scope"]) {
     assert.ok(html.includes(`id="${id}"`), `index.html lost #${id}`);
@@ -147,21 +147,6 @@ test("ask-panel: back from a provider sign-in, the assistant loads at once and A
   assert.deepEqual(s.opened, ["go"]);
   assert.equal(signInWaiting({ getItem: () => null }), false);
   assert.equal(signInWaiting({ getItem() { throw new Error("blocked"); } }), false);
-});
-
-test("ask-panel: focusing the brief loads the assistant only when a provider is set up", async () => {
-  const none = stage({ setup: { key: "" } });
-  none.panel.install();
-  none.doc.dispatchEvent({ type: "focusin", target: { id: "brief" } });
-  await new Promise((r) => setTimeout(r, 5));
-  assert.equal(none.starts(), 0);
-  const keyed = stage({ setup: { key: "sk-test" }, engine: { byokKey: "sk-test" } });
-  keyed.panel.install();
-  keyed.doc.dispatchEvent({ type: "focusin", target: { id: "brief" } });
-  await new Promise((r) => setTimeout(r, 5));
-  assert.equal(keyed.starts(), 1);
-  assert.equal(setupHasKey({ key: "demo" }), false);
-  assert.equal(setupHasKey(null), false);
 });
 
 test("ask-panel: a live send without a provider opens the settings; with one it sends the text", async () => {

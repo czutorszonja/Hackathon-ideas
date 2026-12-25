@@ -335,8 +335,11 @@ const FROM_EMPTY = {
     ["design me a dress for a party >> another one", /^Here is another dress: /, /skirt · extension=/],
     ["design me a dress for a party >> add bell sleeves", /Bell sleeves zipped on\./, /\+ Bell sleeves=/],
     ["design me a dress for a party >> undo", /^Undone: your last request/, /^$/],
-    ["design me a flared skirt in teal >> unzip the length", /is off\. Find it under Can attach\./, /^Flared skirt · base=viscose-challis\/teal$/],
+    ["design me a flared skirt in teal >> unzip the length", /is off\. Say “put it back” and it zips on again\./, /^Flared skirt · base=viscose-challis\/teal$/],
     ["design me a flared skirt in teal >> take the bottom part off >> zip the length back on", /is back on\.$/, /Flared skirt · extension=viscose-challis\/teal$/],
+    // the founder's own first message (25 Dec 2026): the size AND the wish are answered, and the talk goes on from the design
+    ["I'm UK 14, I like collourful, hippie clothes that makes me feel like a sun goddes, but it is winter, so i want it to be warm or layered. potentially something i can also wear during the summer, if i detach the length", /./, /skirt|trousers|dress/i],
+    ["I'm UK 14, I like collourful, hippie clothes, but it is winter, so i want it to be warm >> make it shorter", /./, /skirt|Mini|Shorts/i],
     ["I'm a UK 16 with bigger hips >> design me a dress", /falls clear of the hips.*drafted to your figure/, /skirt|trousers/],
   ],
   "the best matching pieces keep what the visitor chose": [

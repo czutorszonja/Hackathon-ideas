@@ -378,9 +378,13 @@ test("Ask: one conversation as the home page's pop-up, beside the mannequin in C
     assert.ok(await chat.evaluate((el) => el === document.getElementById("ns-input")));
     assert.match(await page.textContent("#ns-msgs"), /Make it a midi/);
     assert.equal(await page.inputValue("#ns-input"), draft);
-    await page.click('.studio-tabs a[href="#by-hand"]');
-    await page.waitForSelector("html[data-studio='hand'] #pieces");
+    // History takes the chat's place beside the same figure; the tab back shows the same chat
+    await page.click('.studio-tabs a[data-studio-tab="history"]');
+    await page.waitForSelector("html[data-studio='history'] #history-list .hist.is-now");
     assert.equal(await page.isVisible("#assistant"), false);
+    assert.match(await page.textContent("#history-list .hist.is-now b"), /^Make it a midi$/);
+    await page.click('.studio-tabs a[data-studio-tab="chat"]');
+    assert.equal(await page.inputValue("#ns-input"), draft);
     assert.ok(await stage.evaluate((el) => el === document.querySelector("#create #stage")));
     assert.ok(await page.evaluate(async () => (await import("./js/app.js")).App.page.modules.some((m) => m.uid === "n-midi")));
     assert.deepEqual(errors, []);

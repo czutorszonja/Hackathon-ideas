@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// Presses the By hand controls, which left the site on 25 December 2026 (docs/PROGRESS.md D17): run it from a checkout of 19b9caa or earlier.
 // The capsule check sheet's renders (scratch/hero/capsule/BUILD-CAPSULE.md §1.6-1.8, package C2C).
 // Not part of npm test, not deployed. Our own 3D only: no reference photo is read or written.
 //

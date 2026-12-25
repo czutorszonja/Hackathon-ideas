@@ -8,8 +8,50 @@ const PAIR = /^(trouser-leg|sleeve)$/;
 export const CLEAR = 9;
 /** The ground of the marketplace photographs: the card behind them is the same colour (css/market.css). */
 export const PAPER = "#f6ecdc";
-/** What the piece for sale is worn with, faded: how much grey is mixed into its colour (and how warm that grey is), and how much of it shows over the figure. */
-export const FADED = Object.freeze({ grey: 0.75, tint: [0.88, 0.85, 0.81], shows: 0.7 });
+/**
+ * What the piece for sale is worn with is not for sale here, and must not look like a cloth or a colour of its own: it is a
+ * fine grey mesh over the figure inside a dashed line, the way a pattern marks where something else goes. Only the piece
+ * offered looks like cloth. g: the picture's 2D context; x0, w, h: the part of it; where: RGBA of the same view with those
+ * clothes white and the piece for sale red; behind: RGBA of the view without either; size: the whole picture's side in px.
+ */
+export const GHOST = Object.freeze({ veil: [206, 198, 188], shows: 0.42, thread: [120, 110, 101], net: 0.34, line: "#5d5249" });
+export function ghost(g, x0, w, h, where, behind, size) {
+  const pic = g.getImageData(x0, 0, w, h), D = pic.data, mesh = size / 80, half = size / 1100;
+  const on = (v) => Math.max(0, Math.min(1, half + 0.5 - Math.abs(v - mesh * Math.round(v / mesh))));
+  for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i += 4) {
+    const s = where[i + 1] / 255; if (!(s > 0.004)) continue;
+    const net = Math.max(on(x), on(y)) * GHOST.net;
+    for (let c = 0; c < 3; c++) { let v = behind[i + c] + (GHOST.veil[c] - behind[i + c]) * GHOST.shows; v += (GHOST.thread[c] - v) * net; D[i + c] += s * (v - D[i + c]); }
+  }
+  g.putImageData(pic, x0, 0);
+  g.save(); g.beginPath(); g.rect(x0, 0, w, h); g.clip();
+  g.lineWidth = size / 270; g.lineCap = "round"; g.lineJoin = "round"; g.strokeStyle = GHOST.line; g.setLineDash([size / 62, size / 72]);
+  for (const run of outlines((x, y) => { const i = 4 * (y * w + x); return where[i + 1] > 127 ? 1 : where[i] > 127 ? 2 : 0; }, w, h, size)) {
+    g.beginPath(); run.forEach(([x, y], k) => (k ? g.lineTo(x0 + x, y) : g.moveTo(x0 + x, y))); g.stroke();
+  }
+  g.restore();
+}
+/** The edge of what is(x, y) says is 1, as smooth lines, left out where it only meets a 2 (the piece for sale) or the picture's edge. */
+function outlines(is, w, h, size) {
+  const next = new Map(), key = (x, y) => y * (w + 1) + x, add = (x, y, u, v, free) => { const k = key(x, y); if (!next.has(k)) next.set(k, []); next.get(k).push([u, v, free]); };
+  const at = (x, y) => (x < 0 || y < 0 || x >= w || y >= h ? 3 : is(x, y));
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    if (is(x, y) !== 1) continue;
+    const n = at(x, y - 1), e = at(x + 1, y), s = at(x, y + 1), o = at(x - 1, y);
+    if (n !== 1) add(x, y, x + 1, y, !n); if (e !== 1) add(x + 1, y, x + 1, y + 1, !e); if (s !== 1) add(x + 1, y + 1, x, y + 1, !s); if (o !== 1) add(x, y + 1, x, y, !o);
+  }
+  const runs = [], k = Math.max(2, Math.round(size / 170));
+  for (const [start, list] of next) while (list.length) {
+    const loop = []; let at = start;
+    for (let step = next.get(at)?.pop(); step; step = next.get(at)?.pop()) { loop.push(step); at = key(step[0], step[1]); if (at === start) break; }
+    if (loop.length < size / 9) continue; // (specks between folds are no edge)
+    const n = loop.length, soft = loop.map((_, i) => { let x = 0, y = 0; for (let d = -k; d <= k; d++) { const q = loop[(i + d + n) % n]; x += q[0]; y += q[1]; } return [x / (2 * k + 1), y / (2 * k + 1)]; });
+    const from = Math.max(0, loop.findIndex((q, i) => q[2] && !loop[(i + n - 1) % n][2]));
+    let run = [];
+    for (let j = 0; j <= n; j++) { const i = (from + j) % n; if (loop[i][2] && j < n) run.push(soft[i]); else { if (loop[i][2]) run.push(soft[i]); if (run.length > size / 40) runs.push(run); run = []; } }
+  }
+  return runs;
+}
 const ZIP_PITCH = 1.05; // cm from tooth to tooth: a little over a real no. 5, so it still reads as a zip in a small picture
 
 const drawn = (geo) => { const n = geo.attributes.position.count, I = geo.index && geo.index.array; if (!I) return Array.from({ length: n }, (_, i) => i); const seen = new Uint8Array(n); for (const v of I) seen[v] = 1; const out = []; for (let i = 0; i < n; i++) if (seen[i]) out.push(i); return out; };

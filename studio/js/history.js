@@ -180,8 +180,9 @@ export class HistoryPanel {
     // an untouched mannequin, or the site's own sample, with nothing said is no chat yet
     if (!this.entry) { if (!changed || !page.modules.length || (page.sample && page.sample.active)) return; this.start(); }
     const e = this.entry;
-    const { assemblyUndo, ...work } = page.snapshot();
-    void assemblyUndo;
+    // (what a body scan measured stays with its scan, not in the chat's entry)
+    const { assemblyUndo, scan, useScanBody, ...work } = page.snapshot();
+    void [assemblyUndo, scan, useScanBody];
     const worn = JSON.stringify([work.modules, work.faces, work.measurements]);
     if (changed && e.worn && e.worn !== worn) e.at = Date.now();
     e.worn = worn;

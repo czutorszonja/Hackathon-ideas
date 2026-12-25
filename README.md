@@ -115,11 +115,11 @@ node --test "scripts/tests/*.test.mjs"   # set-origins on a temporary copy
 
 ## The demo in 90 seconds
 
-Home → **Try the sample** (Tee + mini: a Pearl crew top over an Ink mini) → zip on the long
-sleeves → zip on the midi length → reverse the top and the sleeves to Ink (Long-sleeve midi
-dress) → **Pieces apart** → Ask: "Swap the skirt for trousers", then "Make these wide-leg
-trousers" (the assistant takes the slim ankle legs off and zips the wide legs on, in separate
-calls so the change shows) → **Save look** → **Your looks**. Without an AI key,
+Home → **Ask the studio** → "I'm a US 10, pear shape" (the mannequin takes that size) → "Design me a
+flared skirt in emerald velvet" → "Find me the best matching pieces" → "Does The Remnant Room have the
+cloth?" and **Allow** → "Add 2 m of emerald velvet to my bag", **Allow**, and confirm in the shop's own
+window → "What can I make from the leftovers?" and **Allow** → "Make the neck scarf". Every chat stays in
+**History**, with its design and its sewing patterns, until the visitor deletes it. Without an AI key,
 the same agent network answers the same sentences: a script on this site stands in for the model
 (`studio/README.md`, "The chat without an AI key").
 

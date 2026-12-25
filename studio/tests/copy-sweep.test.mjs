@@ -1,7 +1,7 @@
 // The copy sweep (BUILD 4B, UX-PLAN §5 F): the words the two sites show after the sweep.
 // No line from the copy deck's "Before" column is left in the visible text of a page or in the
 // sentences the Studio's scripts put on screen; no bare "More" or "Learn more" link or hint; the
-// Ask panel's heading and line, the photo privacy line (BUILD §1 #25), the pattern line ("Patterns
+// Ask panel's heading and line, the privacy lines, the pattern line ("Patterns
 // ready for 3 of 4 pieces") and the empty states.
 // The browser inventory of every screen at 390 and 1440 is an evidence script (6A); this file
 // guards the sources it read.
@@ -42,7 +42,7 @@ const BEFORE = [
   "REVERSIBLE PAIR", "make the wrap longer",
 ];
 
-const STUDIO_SCRIPTS = ["copy", "capsule", "view", "views", "design-dock", "look-card", "pieces-panel", "panels", "ask-panel", "options-strip", "lookbook-view", "assembly", "design-notes"]
+const STUDIO_SCRIPTS = ["copy", "capsule", "view", "views", "look-card", "history", "chat-tools", "picture-note", "panels", "ask-panel", "options-strip", "lookbook-view", "assembly", "design-notes"]
   .map((f) => `studio/js/${f}.js`).concat(["studio/site.js"]);
 
 async function pages() {
@@ -98,9 +98,10 @@ test("Ask the studio is one label everywhere: the header's button on every page,
   }
 });
 
-test("privacy sits by the control it is about: the photo line (BUILD §1 #25) and the footer note on saved looks", async () => {
+test("privacy sits by the control it is about: History, voice (25 Dec 2026) and the footer note on saved looks", async () => {
   const html = await read("studio/index.html");
-  assert.match(html, /<details class="refs-where">\s*<summary>Photos stay in this tab\. Saved looks stay in this browser\.<\/summary>/);
+  assert.match(html, /<p class="panel-line">Every chat is kept here with the design it made, in this browser only\. Open one to carry on\.<\/p>/, "History says where it is kept");
+  assert.match(await read("studio/js/chat-tools.js"), /Your browser turns your voice into words; this site never gets the sound\./, "Speak says where the sound goes");
   const note = /<p class="privacy-note" id="privacy-note">([^<]*)<\/p>/.exec(html)[1];
   assert.match(note, /Looks you save stay in this browser and never hold photos\.$/);
   assert.match(html, /<p class="hint" id="fit-band-why">Fit bands let a piece follow you as your size changes\.<\/p>/, "the benefit line sits on the band control");
@@ -122,14 +123,9 @@ test("the pattern line reads as what is ready (copy.js patternLine), in the Stud
   assert.match(teeMini, /<p>Patterns ready for both pieces\.<\/p>/);
 });
 
-test("empty states and the sample's edit placeholder say what to do next", async () => {
-  const dock = await read("studio/js/design-dock.js");
-  assert.match(dock, /placeholderEdit: "For example: zip on the long sleeves"/, "an edit the sample look can make with no AI key");
-  assert.match(dock, /labelEdit: "Describe a change"/);
-  const pieces = await read("studio/js/pieces-panel.js");
-  assert.match(pieces, /empty: "No pieces yet\. Describe a look or try a sample brief\."/);
-  const { shelfText } = await import("../js/pieces-panel.js");
-  assert.equal(shelfText({ name: "Wide legs" }), "Wide legs", "the heading Can attach says where it is");
+test("empty states say what to do next", async () => {
+  assert.match(await read("studio/js/look-card.js"), /Ask for a look in the chat first\./);
+  assert.match(await read("studio/js/history.js"), /No chats yet\. Your first one appears here as soon as you ask for something\./);
   const { STATUS } = await import("../js/copy.js");
   assert.equal(STATUS.readyMade, "Ready-made look");
 });

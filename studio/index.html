@@ -288,16 +288,15 @@
             <button type="button" data-show="hung" aria-pressed="false">Hanger</button>
           </span>
           <span id="mk-total" role="status"></span>
-          <button type="button" id="mk-body-open" aria-expanded="false" aria-controls="mk-body">See them on my figure</button>
+          <span class="mk-sized"><label for="mk-size">Shown on</label><select id="mk-size"></select><button type="button" id="mk-body-open" aria-expanded="false" aria-controls="mk-body">Add my shape</button></span>
           <button type="button" id="mk-publish">List a piece</button>
         </div>
         <form id="mk-body" novalidate hidden>
-          <label for="mk-body-say" id="mk-body-line">Your size and shape</label>
+          <label for="mk-body-say">Your size and shape</label>
           <input type="text" id="mk-body-say" maxlength="200" placeholder="UK 14, pear shape, small bust" autocomplete="off">
           <button type="submit" id="mk-body-go">Show me</button>
-          <button type="button" id="mk-body-photos" hidden>Show the photographs</button>
         </form>
-        <p id="mk-key"><span><i aria-hidden="true"></i>Full colour is what you buy.</span> <span><i aria-hidden="true" class="mk-key-rest"></i>Faded is only there to show it worn.</span></p>
+        <p id="mk-key"><span><i aria-hidden="true"></i>In colour is what you buy.</span> <span><i aria-hidden="true" class="mk-key-rest"></i>Dashed and see-through only shows how it is worn.</span></p>
         <p id="mk-note" hidden></p>
         <div id="mk-grid"></div>
         <p id="mk-empty" hidden>Nothing matches all your filters yet. <button type="button">See all pieces</button></p>
@@ -855,7 +854,7 @@
       <details class="more footer-more">
         <summary class="more__sum"><span class="more__line">Fit Standard, privacy and this demo</span><span class="more__hint" aria-hidden="true"></span></summary>
         <p class="scope-note" id="studio-scope"><b>In the studio:</b> measure yourself, build an outfit from bases and zip-on pieces, see it on a 3D body inside out and as your body changes, then print the patterns at home and work out both cloths.</p>
-        <p class="privacy-note" id="privacy-note">Your scan is measured in this browser and the studio uploads nothing. Your figures and outfit are kept in this browser tab only, until you close it. A scan file you use stays on this device until you press Forget my scan or Start again, or open the studio again after closing the tab. If you use the assistant, your chat and the page figures it reads go to the AI provider you choose. With no AI key they go to a small script on this site instead, which keeps nothing. A question to The Remnant Room goes to that site only after you allow it. Reference photos you add for a design stay in this browser tab and go only to your AI provider, when you ask for a design from them. Looks you save stay in this browser and never hold photos.</p>
+        <p class="privacy-note" id="privacy-note">Your scan is measured in this browser and the studio uploads nothing. Each chat is kept in History with its design and your size, in this browser only, until you delete it there. A scan file you use stays on this device until you press Forget my scan or Start again, or open the studio again after closing the tab. If you use the assistant, your chat and the page figures it reads go to the AI provider you choose. With no AI key they go to a small script on this site instead, which keeps nothing. A question to The Remnant Room goes to that site only after you allow it. Pictures you add to the chat stay in this browser tab and go only to your AI provider, when you ask for a design from them. If you speak, your browser turns your voice into words; this site never gets the sound. Looks you save stay in this browser and never hold photos.</p>
         <p>SZUGAR Studio drafts patterns to the SZUGAR Fit Standard: six fit bands, A to F, or made to measure. Cloth: <span id="cloth-links"></span>. The shop in this demo is fictional, no payment is taken and nothing is made. Always make a toile (a test version) first.</p>
         <p id="etsy-line"></p>
         <p class="footer-small">An open agentic website: its agents and what they may do are public in <a href="agent-manifest.json">agent-manifest.json</a>. No ads, no nagging pop-ups (a window opens only to confirm something you asked for), no tracking, and the assistant works for you, not for a sales target.</p>

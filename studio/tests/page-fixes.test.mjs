@@ -190,7 +190,8 @@ test("Start again goes back to how the page opens; Forget my scan forgets the sc
 
 test("the privacy fact says where a used scan file is kept and how it goes", () => {
   const { privacy } = new StudioPage().getState().pageFacts;
-  assert.match(privacy, /kept in this browser tab only \(sessionStorage\), until the tab is closed/);
+  assert.match(privacy, /kept in this browser tab \(sessionStorage\), until the tab is closed/);
+  assert.match(privacy, /Each chat is also kept in History with its design and size, in this browser only \(localStorage\), until they delete it there\./);
   assert.match(privacy, /A scan file they use stays on this device \(IndexedDB, never uploaded\)/);
   assert.match(privacy, /Forget my scan or Start again deletes it/);
   assert.match(privacy, /Reference photos go only to your AI provider, when you ask for a design from them\./);

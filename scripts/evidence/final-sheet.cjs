@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// Presses the By hand controls, which left the site on 25 December 2026 (docs/PROGRESS.md D17): run it from a checkout of 19b9caa or earlier.
 // The founder's one-page contact sheet of the capsule build (package CEA): the best moments of the two
 // sites, captured at deviceScaleFactor 2 from the real pages and composed into one JPEG (<= 2400 px wide).
 //

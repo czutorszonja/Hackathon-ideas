@@ -46,12 +46,15 @@
 #mk-key { display:flex; flex-wrap:wrap; gap:.2rem 1.2rem; margin:0 0 1rem; font-size:.94rem; color:var(--ink-2); }
 #mk-key span { display:inline-flex; align-items:center; gap:.5rem; }
 #mk-key i { flex:none; width:16px; height:16px; background:#7c2336; }
-#mk-key .mk-key-rest { background:#ded3cc; }
+#mk-key .mk-key-rest { box-sizing:border-box; border:1.5px dashed #5d5249; background:repeating-linear-gradient(0deg,#786e6555 0 1px,transparent 1px 4px),repeating-linear-gradient(90deg,#786e6555 0 1px,transparent 1px 4px),#e4dacb; }
 #mk-body { display:flex; flex-wrap:wrap; align-items:center; gap:.5rem .8rem; padding:.7rem .9rem; margin:0 0 1.35rem; background:#fffaf1; border:1px solid #d9c3a8; }
 #mk-body label { font-weight:600; color:var(--wine); font-size:.94rem; }
 #mk-body input { flex:1 1 15rem; min-width:0; min-height:44px; font-size:.94rem; background:#fff; border:1px solid #b69c81; padding:.3rem .7rem; }
 #mk-body button { min-height:44px; padding-inline:1rem; }
-#mk-body #mk-body-photos { border:0; background:none; text-decoration:underline; font-weight:500; padding-inline:.2rem; }
+.mk-sized { display:inline-flex; flex-wrap:wrap; align-items:center; gap:.4rem .7rem; }
+.mk-sized label { font-weight:600; color:var(--wine); }
+#mk-size { min-height:42px; padding:.2rem .6rem; font:inherit; color:inherit; background:#fffaf1; border:1px solid #b69c81; }
+#market #mk-body-open { border:0; background:none; padding-inline:.2rem; text-decoration:underline; }
 #mk-note { margin:0 0 1.35rem; max-width:75ch; color:var(--wine); }
 #mk-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:2.75rem clamp(18px,2.8vw,52px); }
 #mk-grid .mk-card { position:relative; display:flex; flex-direction:column; padding:0 0 1.05rem; border-bottom:1px dashed #af8f6f; min-width:0; overflow-wrap:anywhere; cursor:pointer; }
@@ -239,6 +242,10 @@
   .mk-offers { gap:4px; }
   #mk-grid .mk-offer { flex-direction:column; font-size:.84rem; padding:.3rem 0; }
   #mk-show { width:100%; }
+  .mk-sized { display:contents; } /* the size on one row, then the two links side by side */
+  #mk-size { flex:1; }
+  #mk-publish { margin-left:auto; }
+  #mk-key { font-size:.88rem; }
   #mk-show button { flex:auto; justify-content:center; padding-inline:.4rem; font-size:.84rem; }
   .mk-ticket { left:4px; bottom:2px; font-size:1.25rem; padding:.22rem .5rem; }
   .mk-body { grid-template-columns:minmax(0,1fr); }

@@ -44,10 +44,14 @@ The original film, its frame selections and previously saved outfits keep their 
 There are 69 sample designs across 12 styles. The original nine and the ten in-house additions are in `js/collective-data.js`.
 The 50 in `js/editions.js` include 24 designs by ten fictional partner labels and 26 by
 sixteen fictional independent makers. Each has a Studio cut and a suggested supplier swatch.
-Every design has two photographs in `media/collective/`: on the mannequin, with what zips off coming off (`js/apart.js`),
+Every design has two photographs in `media/collective/`: on the mannequin, with what zips off coming off (`js/apart.js`;
+what is not for sale is only a grey mesh inside a dashed line),
 and each piece on a hanger of its own (`js/hanger.js`), with the maker's finish (`js/decor.js`). A two-piece design is
 numbered and priced as piece 1, piece 2 or both. Each listing explains which prints, embroidery or trims to
-add separately after drafting.
+add separately after drafting. **Shown on** puts every picture on one size: each design was also photographed on
+every UK size, 4 to 26 (`media/collective/uk<size>/`, made by `scripts/collective-photos/sizes.cjs` and `sizes.py`). It is the
+same size as the figure in Create, so a size said in the chat is chosen here too (`js/shown-size.js`). An opened
+design is drawn on the visitor's own shape when they have given one.
 
 Try a mix of two makers. Filter **Sleeves → Folk & western → Independent makers**, open
 **Ask the studio** and send the suggested brief. Say “Try the first one” to fit Flóra Beke’s
@@ -105,7 +109,7 @@ everyday pieces in matte wool crepe that zip and snap into 47 garments.
 A garment is a distinct set of pieces: 5 top states (the crew top alone or with one sleeve
 pair, and the waistcoat) and 7 lower states give 5 + 7 + 5 × 7 = 47 (`garmentCount()`).
 Colourways and reversals are not counted. Any piece can be made in any fabric and colour The
-Remnant Room stocks, on either face (**Change cloth** under **Make this look**). A top with a lower is named a dress, playsuit or
+Remnant Room stocks, on either face (**Change cloth** under **Sewing patterns**). A top with a lower is named a dress, playsuit or
 jumpsuit only when every worn face matches in colour; otherwise it is "Top + lower"
 (`lookName` in `js/copy.js`).
 
@@ -120,24 +124,22 @@ The views (one document, hash views):
    order's figures come from the site's own code (`scripts/home-blocks.mjs`). The twelve
    basics laid flat are on **How it works** (`#basics`); the 47 garments as a chart live on
    `collection/` (not linked from the nav).
-2. **Create** (`#create`): the figure on its stage with the garment's name and the counter ("N
-   of 12 pieces worn · M of 47 found"), then **Pieces in this look** and **Can attach** (shelf
-   rows Tops · Sleeves · Skirt lengths · Shorts and legs). **Attach**, **Swap**, **Reverse**,
-   **Remove**, **Undo**, **Save look** and **Your looks** all go through one rule path
-   (`page.assemble`, `js/assembly.js`): one sleeve pair, length or leg pair at a time, removing a
-   base takes its pieces with it, and the waistcoat takes no sleeves. On the stage: Front · Side
-   · Back, Clay · Colour, **Show joins**, **Pieces apart** and **Grows with you** (the waist tabs and
-   side lacing close up). Panels open beside the figure:
-   **Fit to me** (five tape measurements or a 3D scan from a phone, GLB/OBJ/PLY/STL measured in
+2. **Create** (`#create`): the figure on its stage with the garment's name, and the chat beside it
+   (under it on a phone). Everything is done by asking. The message box also takes up to three
+   reference pictures (add, drop or paste) and voice typing (`js/chat-tools.js`). **History**
+   (`#history`, `js/history.js`) keeps each chat with the design it made, in this browser only:
+   open one to carry on, get its sewing patterns again, or delete it. Every change goes through one
+   rule path (`page.assemble`, `js/assembly.js`): one sleeve pair, length or leg pair at a time,
+   removing a base takes its pieces with it, and the waistcoat takes no sleeves. On the stage: Front
+   · Side · Back, Clay · Colour, **Show joins**, **Pieces apart** and **Grows with you** (the waist
+   tabs and side lacing close up). Panels open beside the figure:
+   **Size** (five tape measurements or a 3D scan from a phone, GLB/OBJ/PLY/STL measured in
    the browser; the fit band A–F per garment group, or made to measure, with the take-in and
-   room to grow), **Make this look** (full-size SVG and tiled PDF patterns, print at home on A4/Letter tiles, a
+   room to grow), **Sewing patterns** (full-size SVG and tiled PDF patterns, print at home on A4/Letter tiles, a
    DIY make list, both faces' metres, the cutting layout, leftovers and a link to The Remnant
    Room's deadstock, and **Change cloth**: the four capsule colours as quick swatches, or **Other
    fabrics**, any fabric and colour The Remnant Room stocks, for one piece or all of them, per
-   face; a colour the shop has run out of is marked "on request") and **Sleeves, lengths and legs** (hash
-   `#compatible`: the capsule's long, elbow and bell sleeves, knee and midi lengths and knee, slim
-   and wide legs, which attach from the Pieces shelf and are drafted here as patterns; then the
-   ready-made looks and "Add a studio piece").
+   face; a colour the shop has run out of is marked "on request").
 3. **How it works** (`#how`): Zip on · Snap together · New shape · Turn it inside out · Grows
    with you (the waist-tab and side-lacing close-ups).
 4. **Collection** (`collection/`): the six capsule looks and the 47 garments, as static pages.
@@ -145,7 +147,7 @@ The views (one document, hash views):
    the visitor's own LLM key, answers from the studio's real data and calls the studio's own
    functions on `App.page` (`js/app.js`). It changes the outfit the way the buttons do (a new
    shape is a remove then an attach, in separate calls, so the change shows), designs original
-   garments from the visitor's words, reference photos added on the page, or both (see
+   garments from the visitor's words, reference pictures dropped into the chat, or both (see
    [Designing](#designing)), and it can ask The Remnant Room for deadstock cloth. Without
    a key, the same agent network still runs: the manifest's default router
    (`llm_router.base_url` `/fallback/v1`, `publisher_funded`) is a small script on this site
@@ -200,9 +202,10 @@ and so does the next visit to the studio after that tab is closed (a Web Lock te
 tab from a closed one, so a second tab never deletes the first one's scan). If you use the
 assistant, it sends your messages, and the page data it reads (measurements included), to
 the LLM provider you choose. Changes it makes run at once, with no dialog, and you can
-change them back on the page. The studio has no irreversible actions. Reference photos
-stay in the tab; when you ask for a design from them they are shrunk and sent to the same AI
-provider to be described in words, and never to SZUGAR or The Remnant Room.
+change them back by asking. The studio has no irreversible actions. Reference pictures
+stay in the tab (a message carries only a note that they are there, so the no-key script never gets one); when you ask for a design from them they are shrunk and sent to the same AI
+provider to be described in words, and never to SZUGAR or The Remnant Room. With voice typing the
+browser turns speech into words, in some browsers with its maker's own service; this site never gets the sound.
 
 ### Saved looks from the partner sites
 
@@ -289,7 +292,7 @@ only the request text. The Remnant Room's network names no field to send back ei
 the request budget beside the design tools. The bridge still shares it with the partner sites.
 
 It declines sewing, cutting, posting or taking payment; anything outside the six modules;
-measuring from photos; files sent in the chat (photos and scans are added on the page); and
+measuring from photos (pictures in the chat are read by the design tool; scans are added on the page); and
 guaranteed fit (it recommends a toile).
 It is told to invite and inform, never to push a sale, urgency or extra pieces.
 

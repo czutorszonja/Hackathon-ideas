@@ -114,11 +114,14 @@ const BASELINE = {
  * The visitor's figure (24 Dec 2026): set_measurements takes `body`, their size and shape in their own
  * words, and its description says to size the mannequin first (+97, against its size at ee804b5). The
  * instructions are unchanged. Call 15,692, margin 308.
+ *
+ * 25 December 2026: reference pictures are dropped into the chat, so the grounding line says who reads
+ * them (+60 -> +52); nothing else in the call changed.
  */
 const LEDGER = [
   ["cruse_rules compressed", -450],
   ["partner_rules: restaurant-style lines cut", -210],
-  ["grounding: photos are added on the page", 60],
+  ["grounding: photos are added on the page", 52],
   ["design block", 390],
   ["other instruction words", 275],
   ["estimate_outfit no longer page-registered", -2278],
@@ -503,7 +506,7 @@ class AgentifiedSiteTest {
     }
     // What the studio cannot do.
     assert.ok(instructions.includes("This site cannot sew, cut, post or take payment, or draft anything outside the SZUGAR modules."));
-    assert.ok(instructions.includes("It cannot measure from photos. Reference photos and 3D scans are added on the page, not in the chat; the design tool reads the photos."));
+    assert.ok(instructions.includes("It cannot measure from photos. Pictures sent in the chat are read by the design tool, not you; 3D scans are added on the page."));
     assert.ok(instructions.includes("It cannot guarantee fit: recommend a toile."));
     assert.ok(instructions.includes("The shop is a fictional demo."));
     assert.ok(instructions.includes("such as The Remnant Room's link, from website_get_studio_state."));

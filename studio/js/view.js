@@ -1683,7 +1683,7 @@ export class PageView {
     const has = make.length > 0;
     for (const b of [$("#dl-pdf"), $("#dl-svg"), $("#print-tiles")]) b.disabled = !has;
     $("#pattern-empty").hidden = has;
-    $("#pattern-empty").textContent = "No pieces yet, so there is no pattern. Describe a look or try a sample brief.";
+    $("#pattern-empty").textContent = "No pieces yet, so there is no pattern. Ask for a look in the chat first.";
     const view = $("#pattern-view");
     const dk = this.draftsKey();
     this.rebuild(view, `${dk}:${this.patternIndex}`, () => {
