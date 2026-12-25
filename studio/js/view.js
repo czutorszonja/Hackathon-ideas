@@ -1,11 +1,11 @@
 // SZUGAR Studio page view: renders App.page's state into the DOM and turns the page's own
 // controls into the page object's operations. Browser only (js/app.js loads it when the
 // page is a real document; js/views.js imports app.js when the visitor enters Create).
-// The Create workspace has its own modules: design-dock.js (the brief block), pieces-panel.js
-// (Pieces in this look), look-card.js (name, status, Your looks, How it was designed),
+// The Create workspace has its own modules: stage-pick.js (a tapped piece), look-card.js (the name,
+// status and How it was designed, in Sewing patterns), history.js (earlier chats and their designs),
 // options-strip.js and lookbook-view.js; this file starts them, keeps them in step with the page,
-// and runs the figure's toolbar (angles, View menu, Matte or Finished, Show joins, Pieces apart,
-// Compare) and the live garment name and counter above the figure (BUILD-CAPSULE §1.5).
+// and runs the figure's toolbar (angles and the View menu: movement, Show joins, Pieces apart, Grows
+// with you) and the live garment name above the figure (BUILD-CAPSULE §1.5).
 // The camera never moves on an assembly action: only the visitor's own shot buttons move it. Never moves focus on its own; a refused form puts focus on
 // the field to fix, a list it rebuilds keeps focus on the control that had it, and a
 // control the visitor pressed that goes away (a removed card)
@@ -19,9 +19,9 @@ import { SAMPLE_NOTES, COUNTER, APART, shownColour } from "./copy.js";
 import { pieceByUid, faceColour } from "./capsule.js";
 import { FABRIC_OPTIONS } from "./fabric-options.js";
 import * as keep from "./keep.js";
-import { PiecesPanel, assemblyOf } from "./pieces-panel.js";
+import { StagePick } from "./stage-pick.js";
 import { SmallMakes } from "./small-makes.js";
-import { DesignDock, keepWords } from "./design-dock.js";
+import { keepWords } from "./dom.js";
 import { LookCard } from "./look-card.js";
 import { BodyForm } from "./body-form.js";
 import { OptionsStrip } from "./options-strip.js";
@@ -203,23 +203,10 @@ export class PageView {
     window.addEventListener("szugar:ask-ready", follow);
     follow(); // opened from Home, the assistant is often ready before this page
     const rebuild = (c, k, b) => this.rebuild(c, k, b);
-    this.dock = new DesignDock(this.page, {
-      setMsg: (n, t, k) => this.setMsg(n, t, k),
-      outfitMsg: (n, t, k) => this.outfitMsg(n, t, k),
-      rebuild,
-      onCreated: (how) => this.onCreated(how),
-      onSample: () => this.render(),
-    });
-    this.pieces = new PiecesPanel(this.page, {
-      rebuild,
-      ctl: () => this.page.previewController || null,
-      onResult: (verb, r) => this.afterAssembly(verb, r),
-      compare: { count: () => this.compareShots.length, open: () => this.openCompare() },
-    });
+    this.pick = new StagePick(this.page);
     this.makes = new SmallMakes(this.page, $("#small-makes"), { ctl: () => this.page.previewController || null, onResult: (r) => { this.setMsg($("#outfit-msg"), r.ok ? r.message : r.reason, r.ok ? "ok" : "error"); this.afterAssembly("attach", r); } });
     this.material = "finished";
-    this.compareShots = [];
-    this.card = new LookCard(this.page, { rebuild, stageKey: () => this.stageKey(), onSay: (t, k) => this.setMsg($("#refs-msg"), t, k) });
+    this.card = new LookCard(this.page, { rebuild, stageKey: () => this.stageKey(), onSay: (t, k) => this.setMsg($("#outfit-msg"), t, k) });
     this.options = new OptionsStrip(this.page, { rebuild });
     this.lookbook = new LookbookView(this.page, { onClosed: () => { if (this.page.preview.lookbook) this.page.setPreview({ lookbook: false }); } });
     this.bindTabs();
@@ -228,10 +215,6 @@ export class PageView {
     this.bindScan();
     this.bindOutfit();
     this.bindPreview();
-    this.pieces.bind();
-    this.bindStageExtras();
-    this.bindTyping();
-    this.dock.bind();
     this.card.bind();
     this.options.bind();
     this.bindPattern();
@@ -241,13 +224,12 @@ export class PageView {
     const restored = this.restoreWork();
     const asked = this.lookFromUrl();
     const sampled = this.sampleFromUrl();
-    const ownBrief = this.briefFromUrl();
     // Create with no look in this tab (nothing kept, nothing asked for in the address, nothing done
     // in the workspace yet) opens on the mannequin with nothing on it: an empty canvas, with the
     // capsule's pieces ready to attach. ?sample=capsule still opens a dressed one.
-    this.fresh = !restored && !asked && !sampled && !ownBrief;
+    this.fresh = !restored && !asked && !sampled;
     this.bindNavSample();
-    this.page.onChange(() => { this.render(); this.saveSoon(); this.settleTitleSoon(); });
+    this.page.onChange(() => { this.render(); this.saveSoon(); });
     this.render();
     this.lazyPreview();
     void asked;
@@ -270,33 +252,15 @@ export class PageView {
       history.replaceState(history.state, "", u.pathname + u.search + u.hash);
     } catch { /* the address stays as it was */ }
     if (!["capsule", "hero", "1", ""].includes(id)) return false;
-    if (this.dock && typeof this.dock.createSample === "function") { this.dock.createSample({fitting:true}); return true; }
-    const r = this.page.loadSample("capsule",{fitting:true});
-    if (r && r.ok) this.onCreated("sample");
+    return this.showSample();
+  }
+
+  /** The prepared example on the figure (?sample=capsule, and the no-key walkthrough's first step). */
+  showSample() {
+    const r = this.page.loadSample("capsule", { fitting: true });
+    if (r && r.ok) { this.setMaterial("finished"); this.render(); }
     return !!(r && r.ok);
   }
-
-  /**
-   * ?brief: the brief-first creator ("Describe your look", Try a sample brief, Create look), for a
-   * look of the visitor's own; Create does not open the capsule sample. The address loses the
-   * parameter afterwards. Returns true when it was asked for.
-   */
-  briefFromUrl() {
-    let asked = false;
-    try { asked = new URL(location.href).searchParams.has("brief"); } catch { asked = false; }
-    if (!asked) return false;
-    try {
-      const u = new URL(location.href);
-      u.searchParams.delete("brief");
-      if (!u.hash || ["#", "#create"].includes(u.hash)) u.hash = "by-hand";
-      history.replaceState(history.state, "", u.pathname + u.search + u.hash);
-    } catch { /* the address stays as it was */ }
-    this.openDock();
-    return true;
-  }
-
-  /** The creator (a description, photos) waits closed under By hand until it is asked for. */
-  openDock() { const more = $("#dock-more"); if (more) more.open = true; }
 
   /**
    * ?look=<id> (the collection pages link with it): that ready-made look goes on the figure and the
@@ -341,27 +305,6 @@ export class PageView {
       const a = e.target && e.target.closest ? e.target.closest('a[data-nav="create"]') : null;
       if (a) take();
     });
-  }
-
-  /**
-   * After a change (a piece picked, attached, reversed…) the look's title is either fully in view or
-   * fully scrolled away, never cut in half by the sticky masthead (judge UX: "Long-sleeve midi dress"
-   * cut through the middle at 1440): a title half under the masthead is brought down into view.
-   */
-  settleTitleSoon() {
-    if (this.settleQueued || typeof requestAnimationFrame !== "function") return;
-    this.settleQueued = true;
-    requestAnimationFrame(() => requestAnimationFrame(() => { this.settleQueued = false; this.settleTitle(); }));
-  }
-
-  settleTitle() {
-    const h = document.getElementById("look-card-h");
-    const head = document.querySelector(".masthead");
-    if (!h || !head || h.closest("[hidden]")) return;
-    const top = h.getBoundingClientRect().top;
-    const bottom = h.getBoundingClientRect().bottom;
-    const edge = head.getBoundingClientRect().bottom;
-    if (top < edge && bottom > edge) window.scrollBy({ top: top - edge - 8, behavior: "instant" });
   }
 
   /**
@@ -778,42 +721,10 @@ export class PageView {
 
   // ----- outfit -----
   bindOutfit() {
-    const presets = $("#presets");
-    for (const p of chipPresets(this.page.presets)) {
-      // a short label that fits a phone (a look's name); the full one is said too, after it
-      const t = chipText(p);
-      presets.append(el("button", { type: "button", class: `btn ghost small${isDesignedPreset(p) ? " chip-look" : ""}`, dataset: { preset: p.id }, "aria-pressed": "false", "aria-label": t.label, text: t.text }));
-    }
-    presets.addEventListener("click", (e) => {
-      const b = e.target.closest("[data-preset]");
-      if (!b) return;
-      this.editOpen = null;
-      const r = this.page.usePreset(b.dataset.preset);
-      const p = this.page.presets.find((x) => x.id === b.dataset.preset);
-      const words = p.name ? `${chipText(p).text}, ${String(p.label || "").toLowerCase()}` : String(p.label).toLowerCase();
-      this.outfitMsg($("#outfit-msg"), r.ok ? `Outfit changed to: ${words.replace(/^(.+?), \1$/i, "$1")}.` : r.reason, r.ok ? "ok" : "bad");
+    $("#stage-undo").addEventListener("click", () => {
+      const r = this.page.assemble({ do: "undo" });
+      if (!r.ok) this.outfitMsg($("#outfit-msg"), r.reason, "bad");
     });
-
-    // add a studio piece
-    const kindSel = $("#add-kind");
-    for (const k of KINDS) kindSel.append(el("option", { value: k, text: `${MODULES[k].label}${MODULES[k].role === "extension" ? " (zips on)" : ""}` }));
-    const optsBox = $("#add-options");
-    const buildOpts = () => {
-      const spec = MODULES[kindSel.value];
-      optsBox.replaceChildren(...Object.entries(spec.options).map(([name, values]) => el("label", {}, cap(name),
-        el("select", { name: `add-${name}`, dataset: { option: name } }, values.map((v) => el("option", { value: v, text: optionLabel(v), selected: v === spec.defaults[name] }))))));
-      if (!Object.keys(spec.options).length) optsBox.append(el("p", { class: "hint", text: spec.role === "base" ? "A base fits the body; its adjusters take it in and let it out." : "" }));
-    };
-    kindSel.addEventListener("change", buildOpts);
-    buildOpts();
-    $("#add-form").addEventListener("submit", (e) => {
-      e.preventDefault();
-      const options = {};
-      for (const s of $$("select[data-option]", optsBox)) options[s.dataset.option] = s.value;
-      const r = this.page.addModule({ kind: kindSel.value, options });
-      this.outfitMsg($("#add-msg"), r.ok ? `Added: ${moduleName(kindSel.value, options).toLowerCase()}.` : r.reason, r.ok ? "ok" : "bad");
-    });
-
     // Cloth, for every piece or the one chosen under For (it follows the piece selected in Pieces):
     // the capsule's matte crepe colours as swatches (Ink, Pearl, Camel, Oxblood), and Other fabrics,
     // any fabric The Remnant Room stocks, fabric then colour (one grouped list per side; a colour
@@ -852,8 +763,6 @@ export class PageView {
     });
     printSel.addEventListener("change", () => this.setCloth({ side1: { print: printSel.value } }));
     clothForm.addEventListener("submit", (e) => e.preventDefault());
-
-    // Pieces in this look: pieces-panel.js (select, Attach, Swap, Reverse, Remove, edits, Undo, Save look)
   }
 
   // ----- cloth -----
@@ -947,7 +856,7 @@ export class PageView {
         ? "Sleeves attach at the armholes, skirt panels at the mini’s hem and legs at the shorts."
         : SAMPLE_NOTES.joins;
       this.caption(on && row ? joins : "");
-      if (!on) this.pieces.restage();
+      if (!on) this.pick.restage();
     });
     $("#pieces-apart").addEventListener("click", () => this.setApart($("#pieces-apart").getAttribute("aria-pressed") !== "true"));
     $("#grows").addEventListener("click", () => this.setGrows($("#grows").getAttribute("aria-pressed") !== "true"));
@@ -1161,10 +1070,8 @@ export class PageView {
    * a join, else the worn piece with the most joins (the crew top with its sleeves first), or null.
    */
   joinsRow() {
-    const asm = assemblyOf(this.page.getState());
-    const worn = asm.pieces.filter((p) => p.shownIn3D !== false && Array.isArray(p.joins) && p.joins.length);
-    const ps = this.pieces && this.pieces.sel;
-    const sel = ps && ps.where === "look" ? worn.find((p) => p.uid === ps.uid) : null;
+    const worn = this.page.getState().assembly.pieces.filter((p) => p.shownIn3D !== false && Array.isArray(p.joins) && p.joins.length);
+    const sel = worn.find((p) => p.uid === this.pick.uid);
     if (sel) return sel;
     return worn.slice().sort((a, b) => b.joins.length - a.joins.length || a.index - b.index)[0] || null;
   }
@@ -1220,8 +1127,7 @@ export class PageView {
           return m && typeof m.rendering === "string" ? m.rendering : null;
         };
       }
-      // a piece clicked on the figure is selected in Pieces in this look
-      if (typeof ctl.onPick === "function") ctl.onPick((uid) => { if (uid != null) this.pieces.selectUid(uid); });
+      if (typeof ctl.onPick === "function") ctl.onPick((uid) => { if (uid != null) this.pick.pick(uid); });
       if (this.material !== "finished" && typeof ctl.setPreview === "function") ctl.setPreview({ material: this.material });
       this.lastBodyKey = null;
       this.lastShot = undefined;
@@ -1292,7 +1198,7 @@ export class PageView {
       }
       this.lastGeoKey = geoKey;
       this.lastOutfitKey = oKey;
-      this.pieces.restage();
+      this.pick.restage();
     }
     // the small things made from the offcuts that are worn: the scarf at the neck, the belt at the waist
     if (typeof ctl.setAccessories === "function") {
@@ -1314,116 +1220,13 @@ export class PageView {
       }
       this.lastShot = shot;
     }
-    this.pieces.applyHighlight();
+    this.pick.render();
   }
 
   /** A string that changes whenever the garments on the stage, the side out or the outline do. */
   stageKey() {
     if (!this.page.previewController || !this.lastOutfitKey) return "";
     return `${this.lastOutfitKey}|${this.page.preview.face}|${this.page.preview.outline ? 1 : 0}|${this.lastBodyKey}`;
-  }
-
-  // ----- the stage's extras: the hotspot, Compare, the phone keyboard -----
-  bindStageExtras() {
-    $("#stage-hotspots").addEventListener("click", (e) => {
-      const b = e.target.closest("[data-hotspot]");
-      if (!b) return;
-      this.pieces.select({ where: "shelf", uid: b.dataset.hotspot });
-      const attach = $(`#pieces-shelf [data-attach="${CSS.escape(b.dataset.hotspot)}"]`);
-      if (attach) attach.focus();
-    });
-    // the hotspot follows the figure while it turns (only while one is shown)
-    const tick = () => {
-      if (this.hotspotUid) this.placeHotspot();
-      setTimeout(() => requestAnimationFrame(tick), 180);
-    };
-    tick();
-  }
-
-  /**
-   * "<piece> attaches here": the first piece under Can attach that may go on now (ok), pinned to the
-   * join it zips onto on the worn base (the stage's generic 'join:<id>' anchor of that base).
-   */
-  renderHotspot(st) {
-    const asm = assemblyOf(st);
-    const BASE = { "skirt-length": "skirt-base", "trouser-leg": "shorts-base", sleeve: "bodice" };
-    const q = asm.available.find((x) => x.ok !== false && BASE[x.kind] && asm.pieces.some((p) => p.kind === BASE[x.kind] && p.shownIn3D !== false));
-    const base = q ? asm.pieces.find((p) => p.kind === BASE[q.kind] && p.shownIn3D !== false) : null;
-    // shown in the Front view only (from the side or back it would float off the figure), and not
-    // while the pieces are apart or the adjusters are close up
-    const front = (this.shot || "front") === "front";
-    const uid = q && base && this.resultNow && !st.preview.outline && front && !this.apart && !this.grows ? q.uid : null;
-    const key = uid ? `${uid}|${base.uid}|${q.kind}` : null;
-    if (key !== this.hotspotKey) {
-      this.hotspotKey = key;
-      this.hotspotUid = uid;
-      this.hotspotAt = uid ? { uid: base.uid, id: `join:${q.kind}` } : null;
-      // a pair takes the plural ("Long sleeves attach here"); the phone shows the short label
-      const many = /s$/i.test(q ? q.name : "") && !/ss$/i.test(q ? q.name : "");
-      const words = uid ? `${q.name} ${many ? "attach" : "attaches"} here` : "";
-      $("#stage-hotspots").replaceChildren(uid ? el("button", { type: "button", class: "hotspot", dataset: { hotspot: uid }, hidden: true, "aria-label": words },
-        el("span", { class: "hs-long", text: words }), el("span", { class: "hs-short", "aria-hidden": "true", text: "Zips on here" })) : "");
-    }
-    if (uid) this.placeHotspot();
-  }
-
-  placeHotspot() {
-    const ctl = this.page.previewController;
-    const b = $("#stage-hotspots .hotspot");
-    if (!b || !this.hotspotAt) return;
-    const all = ctl && typeof ctl.anchors === "function" ? ctl.anchors() : [];
-    const at = this.hotspotAt;
-    const a = all.find((x) => x.uid === at.uid && x.id === at.id && x.visible);
-    if (!a) { b.hidden = true; return; }
-    b.hidden = false;
-    // the pill's dot sits on the zip (the dot's centre is 16 px in from the pill's near edge). A zip
-    // left of the stage's middle runs the label leftwards, a zip right of it rightwards, so the label
-    // lies outside the arm, not across the shoulder; the pill stays inside the stage
-    const box = b.parentElement ? b.parentElement.clientWidth : 0;
-    const put = (flip) => {
-      b.classList.toggle("is-flip", flip);
-      const w = b.offsetWidth || 0;
-      const want = flip ? a.x + 16 - w : a.x - 16;
-      const left = box && w ? Math.max(8, Math.min(want, box - w - 8)) : want;
-      b.style.transform = "translate(0, -50%)";
-      b.style.left = `${left}px`;
-      b.style.top = `${a.y}px`;
-    };
-    // a label that would run under the stage's own buttons (Show joins, Grows with you: on a phone
-    // they sit over the shoulder) runs the other way; if both ways are covered, only the dot shows
-    b.classList.toggle("is-dot", false);
-    const flip = !!box && a.x < box / 2;
-    put(flip);
-    if (this.hotspotCovered(b)) {
-      put(!flip);
-      if (this.hotspotCovered(b)) { b.classList.toggle("is-dot", true); put(flip); }
-    }
-  }
-
-  /** True when the hotspot pill overlaps a visible stage button. */
-  hotspotCovered(b) {
-    if (typeof b.getBoundingClientRect !== "function") return false;
-    const r = b.getBoundingClientRect();
-    if (!r.width) return false;
-    const doc = b.ownerDocument;
-    return [...doc.querySelectorAll(".stage-chips button, .stage-chips a")].some((el) => {
-      if (el.hidden || el.closest("[hidden]")) return false;
-      const o = el.getBoundingClientRect();
-      return o.width > 0 && r.left < o.right && r.right > o.left && r.top < o.bottom && r.bottom > o.top;
-    });
-  }
-
-  /**
-   * After the prepared example (or a design) is created. The capsule sample opens in Finished (its
-   * colours are the point: BUILD-CAPSULE §1.2), and Compare starts again with a "Before" still.
-   */
-  onCreated(how) {
-    if (how === "sample") {
-      this.compareShots = [];
-      this.setMaterial("finished");
-      this.captureCompare("Before", { replace: true, label: "Before" });
-    }
-    this.render();
   }
 
   /**
@@ -1442,99 +1245,6 @@ export class PageView {
     this.caption(MATTE_REVERSE);
     clearTimeout(this.matteNoteTimer);
     this.matteNoteTimer = setTimeout(() => { if ($("#stage-caption").textContent === MATTE_REVERSE) this.caption(""); }, 5000);
-  }
-
-  /** After each assembly action: Compare keeps the looks the visitor made (same shot). */
-  afterAssembly(verb, r) {
-    if (!r || !r.ok) return;
-    if (verb === "attach" || verb === "swap" || verb === "reverse" || verb === "remove") this.captureCompare("After");
-    this.renderTools();
-  }
-
-  /** A still of the figure as it is now, from the three-quarter shot, for Compare (at most three). */
-  captureCompare(label, opts = {}) {
-    const ctl = this.page.previewController;
-    if (!ctl || typeof ctl.snapshot !== "function" || ctl.isWebGLAvailable === false) return;
-    const name = opts.label || label;
-    let p;
-    try { p = ctl.snapshot("three"); } catch { p = null; }
-    if (!p || typeof p.then !== "function") return;
-    const at = this.compareShots.length;
-    const entry = { label: name, url: null };
-    if (opts.replace) this.compareShots = [entry];
-    else this.compareShots = [...this.compareShots.filter((x) => x.label !== name), entry].slice(-3);
-    p.then((url) => {
-      entry.url = url || null;
-      if (!url) this.compareShots = this.compareShots.filter((x) => x !== entry);
-      this.pieces.render(this.page.getState());
-    }).catch(() => { this.compareShots = this.compareShots.filter((x) => x !== entry); });
-    void at;
-  }
-
-  /** Compare: the looks side by side, same angle and light; "Start your own" empties the brief. */
-  openCompare() {
-    const shots = this.compareShots.filter((x) => x.url);
-    if (shots.length < 2) return;
-    const box = $("#pieces-compare") || el("div", { class: "compare", id: "pieces-compare", role: "group", "aria-label": "Compare" });
-    box.replaceChildren(
-      el("h4", { class: "compare-h", id: "compare-h", tabindex: "-1", text: "Compare" }),
-      el("ol", { class: "compare-tiles" }, shots.map((x) => el("li", {}, el("figure", {},
-        el("img", { src: x.url, alt: x.label, width: 180, height: 270, decoding: "async" }),
-        el("figcaption", { text: x.label }))))),
-      el("div", { class: "compare-actions" },
-        el("button", { type: "button", class: "btn primary small", dataset: { compareOwn: "1" }, text: "Start your own" }),
-        el("button", { type: "button", class: "btn ghost small", dataset: { compareClose: "1" }, text: "Close" })));
-    if (!box.isConnected) {
-      $("#pieces-foot").after(box);
-      box.addEventListener("click", (e) => {
-        if (e.target.closest("[data-compare-close]")) { box.remove(); const c = $('#pieces-foot [data-foot="compare"]'); if (c) c.focus(); return; }
-        if (e.target.closest("[data-compare-own]")) { box.remove(); this.startOwn(); }
-      });
-    }
-    $("#compare-h").focus();
-  }
-
-  /** "Start your own": the look is saved under Your looks, the brief empties, Add photos is pointed out. */
-  startOwn() {
-    if (typeof this.page.assemble === "function") this.page.assemble({ do: "save" });
-    if (typeof this.page.leaveSample === "function") this.page.leaveSample();
-    else if (this.page.sample && this.page.sample.active) this.page.sample = { ...this.page.sample, active: false };
-    this.openDock();
-    this.dock.startOwn();
-    this.render();
-  }
-
-  /** On a phone the stage shrinks while the brief has the keyboard, so "Create look" stays in view. */
-  bindTyping() {
-    const brief = $("#brief");
-    const root = document.documentElement;
-    const phone = () => typeof matchMedia === "function" && matchMedia("(max-width: 899px)").matches;
-    const keep = () => {
-      if (!root.classList.contains("is-typing")) return;
-      const go = $("#brief-go");
-      const vv = window.visualViewport;
-      const bottom = vv ? vv.height + vv.offsetTop : innerHeight;
-      const r = go.getBoundingClientRect();
-      const head = parseFloat(getComputedStyle(root).getPropertyValue("--head-h")) || 52;
-      if (r.bottom > bottom - 12) window.scrollBy({ top: Math.ceil(r.bottom - bottom + 16), behavior: "instant" });
-      else if (r.top < head) window.scrollBy({ top: Math.floor(r.top - head - 8), behavior: "instant" });
-    };
-    brief.addEventListener("focus", () => { if (phone()) { root.classList.add("is-typing"); requestAnimationFrame(keep); } });
-    brief.addEventListener("blur", () => root.classList.remove("is-typing"));
-    // A press on a button by the brief would blur it on mousedown, the stage would grow back, and the
-    // button would move away before mouseup (the click then lands on the form). Keep the focus until
-    // the click is dispatched, then let the stage grow back.
-    const form = brief.form || brief.closest("form");
-    if (form) {
-      form.addEventListener("mousedown", (e) => {
-        if (root.classList.contains("is-typing") && e.target.closest("button")) e.preventDefault();
-      });
-      form.addEventListener("click", (e) => {
-        if (root.classList.contains("is-typing") && e.target.closest("button")) brief.blur();
-      }, true);
-    }
-    brief.addEventListener("input", () => requestAnimationFrame(keep));
-    if (window.visualViewport) window.visualViewport.addEventListener("resize", () => requestAnimationFrame(keep));
   }
 
   // ----- patterns -----
@@ -1734,7 +1444,6 @@ export class PageView {
 
   /** The design workspace: tray, look card, options and the Lookbook, and a new look's arrival. */
   renderDesign(st) {
-    this.dock.render(st);
     this.card.render(st);
     this.options.render(st);
     this.renderEngine();
@@ -1886,27 +1595,12 @@ export class PageView {
   renderOutfit(st) {
     this.clearStaleOutfitMsgs();
     const o = st.outfit;
-    const list = $("#outfit-list");
     const mods = this.page.modules;
-    const prev = this.prevModules;
-    this.prevModules = mods;
-    if (prev && mods.length === prev.length + 1 && prev.every((m) => mods.includes(m))) {
-      // a piece added (by the visitor or the assistant): outline its row for 2 s
-      this.flashModule = mods.find((m) => !prev.includes(m));
-      clearTimeout(this.flashTimer);
-      this.flashTimer = setTimeout(() => {
-        this.flashModule = null;
-        for (const li of $$("#outfit-list .is-new")) li.classList.toggle("is-new", false);
-      }, 2000);
-    }
-    void list;
-    // Pieces in this look (pieces-panel.js), once there is a result (the first-view budget)
     const result = this.isResult(st);
     this.resultNow = result;
-    $("#pieces").hidden = !result;
-    $("#ctx-row").hidden = !result;
     $("#look-how").hidden = !result;
-    this.pieces.render(st);
+    $("#to-patterns").hidden = o.empty;
+    $("#stage-undo").hidden = !st.assembly.canUndo;
     this.makes.render(result);
     const joins = $("#join-list");
     const kept = o.notShownIn3D.filter((i) => o.modules[i].notShownBecause === "kept");
@@ -1922,10 +1616,6 @@ export class PageView {
     $("#join-sum").textContent = !o.modules.length ? "How the pieces join"
       : problems ? `How the pieces join: ${problems} thing${problems > 1 ? "s" : ""} to check`
         : o.modules.length === 1 ? "One piece: nothing to join yet" : `All ${o.modules.length} pieces join`;
-    this.clearRefusal($("#add-form"), $("#add-msg"));
-    const inUse = presetInUse(mods, this.page.presets);
-    for (const b of $$("#presets [data-preset]")) b.setAttribute("aria-pressed", String(b.dataset.preset === inUse));
-    this.renderHotspot(st);
     this.renderTools();
     this.renderStageLabel(st);
     this.renderCloth(st);
@@ -1935,14 +1625,13 @@ export class PageView {
   isResult(st) {
     const cur = typeof this.page.currentLook === "function" ? this.page.currentLook() : null;
     const look = cur && cur.look && cur.look.id ? this.page.looks.find((l) => l.id === cur.look.id) : null;
-    const asm = assemblyOf(st);
     return hasResult({
       sampleActive: !!(this.page.sample && this.page.sample.active),
       designed: !!(look && look.mode !== "preset"),
       presetId: presetInUse(this.page.modules, this.page.presets),
       openingId: PRESETS[0] ? PRESETS[0].id : null,
       empty: st.outfit.empty,
-      saved: asm.saved.length,
+      saved: st.assembly.saved.length,
     });
   }
 

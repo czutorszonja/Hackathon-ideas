@@ -1,12 +1,11 @@
-// The look's name and status (UX-PLAN §2.2 item 1, BUILD 2C): "Tee + mini" (the capsule names, BUILD-CAPSULE §1.5), sentence case, with one status
-// line ("Sample look · no AI key needed", "Your design · Fitted to your measurements") and, by the
-// name, "Your looks": a small menu of the looks saved in this browser and the looks made in this tab,
-// for reopening one. "How it was designed" (closed) sits at the end of the column (#look-how): the
-// look note, what was borrowed from which photo, the Fashionpedia terms, the pattern line (a link to
-// Make this look), "See lookbook" and the brief with the credits.
+// The look's name and status at the top of Sewing patterns: "Tee + mini" (the capsule names,
+// BUILD-CAPSULE §1.5), sentence case, with one status line ("Sample look · no AI key needed", "Your
+// design · Fitted to your measurements"). "How it was designed" (closed) sits at the end of that
+// panel (#look-how): the look note, what was borrowed from which photo, the Fashionpedia terms, the
+// pattern line, "See lookbook" and the brief with the credits. Earlier looks are in History (history.js).
 // A compact copy (#look-mini) is kept in the Ask section; the open Ask sheet shows only the chat (ask.css).
 // Presentation only: it reads App.page and calls its operations. Browser only (view.js starts it).
-import { el, keepWords, reducedMotion } from "./design-dock.js";
+import { el, keepWords, reducedMotion } from "./dom.js";
 import { DESIGN_CREDITS } from "./app.js";
 import { STATUS, patternLine } from "./copy.js";
 
@@ -26,21 +25,6 @@ export function lookName(name) {
   const t = String(name || "").trim();
   if (!t) return "";
   return t === t.toUpperCase() ? t.charAt(0) + t.slice(1).toLowerCase() : t.charAt(0).toUpperCase() + t.slice(1);
-}
-
-/**
- * "Made in this tab" lists each look once: the same id or the same name (the prepared example made
- * twice is two "Tee + mini" looks) shows one button, the current look's when it is one of them,
- * otherwise the latest. The order of first appearance is kept.
- */
-export function madeInTab(history, currentId = null) {
-  const keep = new Map();
-  for (const h of history) {
-    const k = h.name.toLowerCase();
-    const had = keep.get(k);
-    if (!had || (had.id !== currentId && (h.id === currentId || h.id !== had.id))) keep.set(k, { ...h, at: had ? had.at : keep.size });
-  }
-  return [...keep.values()].sort((a, b) => a.at - b.at).map(({ id, name }) => ({ id, name }));
 }
 
 /** The status line when the page has no status(): "Your design · Sample figure" and the like. */
@@ -65,7 +49,7 @@ export function patternCount(text) {
 }
 
 export class LookCard {
-  /** opts.rebuild(container, key, build) keeps focus across rebuilds (view.js); opts.onSay(text): a line under the brief. */
+  /** opts.rebuild(container, key, build) keeps focus across rebuilds (view.js); opts.onSay(text): the stage's status line. */
   constructor(page, { rebuild, stageKey, onSay, provider } = {}) {
     this.page = page;
     this.rebuild = rebuild;
@@ -93,35 +77,6 @@ export class LookCard {
       if (!r.ok) this.onSay(r.reason);
       return;
     }
-    const saved = t.closest("[data-open-saved]");
-    if (saved) {
-      const r = typeof this.page.assemble === "function" ? this.page.assemble({ do: "open", name: saved.dataset.openSaved }) : { ok: false, reason: "" };
-      this.closeMenu();
-      this.onSay(r.ok ? r.message || "" : r.reason || "", r.ok ? "ok" : "bad");
-      return;
-    }
-    const look = t.closest("[data-look]");
-    if (look) {
-      const r = this.page.select({ lookId: look.dataset.look });
-      this.closeMenu();
-      if (!r.ok) this.onSay(r.reason, "bad");
-      return;
-    }
-    const ref = t.closest("[data-ref]");
-    if (ref) {
-      const slot = document.getElementById(`ref-slot-${ref.dataset.ref}`);
-      if (!slot) return;
-      if (window.UX) window.UX.reveal(slot, { block: "center" }); else slot.scrollIntoView({ block: "center" });
-      slot.classList.remove("is-flash");
-      void slot.offsetWidth;
-      slot.classList.add("is-flash");
-      setTimeout(() => slot.classList.remove("is-flash"), 1600);
-    }
-  }
-
-  closeMenu() {
-    const d = this.card && this.card.querySelector("details.lc-looks");
-    if (d && d.open) { d.open = false; const s = d.querySelector("summary"); if (s) s.focus(); }
   }
 
   /** The name glows briefly (a new design); still under reduced motion. */
@@ -155,34 +110,18 @@ export class LookCard {
     const cur = typeof this.page.currentLook === "function" ? this.page.currentLook() : null;
     const look = cur ? cur.look : null;
     const designed = !!(st.look && look && look.id && look.mode !== "preset");
-    const history = madeInTab(this.page.looks.map((l) => ({ id: l.id, name: lookName(l.name) })), look && look.id);
-    const saved = (st.assembly && st.assembly.saved) || [];
     // a ready-made look is titled by what is on the figure now: a design tried on renames it
     const worn = look && look.mode === "preset" && typeof this.page.outfitName === "function" ? this.page.outfitName() : "";
     const name = st.outfit.empty ? "Nothing on yet" : worn || (look && look.name ? lookName(look.name) : "This outfit");
-    const status = st.outfit.empty ? "Attach a piece below, or ask for one in Chat." : this.status(st, designed, !!(look && look.mode === "preset" && !st.outfit.empty));
-    const key = JSON.stringify([name, status, look && look.id, history, saved]);
+    const status = st.outfit.empty ? "Ask for a look in the chat first." : this.status(st, designed, !!(look && look.mode === "preset" && !st.outfit.empty));
+    const key = JSON.stringify([name, status, look && look.id]);
     const build = () => [
-      el("div", { class: "lc-top" },
-        el("h2", { class: "lc-name", id: "look-card-h" }, keepWords(name)),
-        this.looksMenu(history, saved, look && look.id)),
+      el("h3", { class: "lc-name", id: "look-card-h" }, keepWords(name)),
       el("p", { class: "lc-status", id: "look-status", text: status }),
     ];
     if (this.rebuild) this.rebuild(this.card, key, build); else this.card.replaceChildren(...build());
     this.renderHow(st, look, designed);
     this.renderMini(st, look, designed);
-  }
-
-  /** "Your looks": saved looks first, then the looks made in this tab. Only once there are any. */
-  looksMenu(history, saved, currentId) {
-    if (!saved.length && history.length < 2) return null;
-    return el("details", { class: "lc-looks" },
-      el("summary", { dataset: { fk: "your-looks" }, text: "Your looks" }),
-      el("div", { class: "lc-looks-body" },
-        saved.length ? el("h4", { text: "Saved in this browser" }) : null,
-        saved.slice().reverse().map((x) => el("button", { type: "button", dataset: { openSaved: x.id, fk: `sv-${x.id}` }, text: lookName(x.name) })),
-        history.length > 1 ? el("h4", { text: "Made in this tab" }) : null,
-        history.length > 1 ? history.map((h) => el("button", { type: "button", class: "lc-hist", dataset: { look: h.id, fk: `look-${h.id}` }, "aria-pressed": String(h.id === currentId), text: h.name })) : null));
   }
 
   /** "How it was designed" (closed) at the end of the column. */
@@ -207,7 +146,7 @@ export class LookCard {
         el("p", { class: "lc-note", text: look.note || "A ready-made look from Standard pieces." }),
         borrowed.length ? el("ul", { class: "lc-borrowed", "aria-label": "What was borrowed, and from which photo" }, borrowed.map((x) => {
           const c = borrowedChip(x);
-          return el("li", {}, el("button", { type: "button", class: "lc-borrow linklike", dataset: c.n ? { ref: c.n } : {}, "aria-label": c.label, disabled: !c.n }, c.text));
+          return el("li", { "aria-label": c.label }, c.text);
         })) : null,
         designed && look.terms && look.terms.length ? el("ul", { class: "lc-terms", "aria-label": "Fashion terms (Fashionpedia)" }, look.terms.map((x) => el("li", { text: x }))) : null,
         pattern,

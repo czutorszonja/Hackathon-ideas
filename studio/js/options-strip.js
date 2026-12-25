@@ -7,7 +7,7 @@
 // difference in a few words under each), never a horizontal page scroll. The snapshots are built off the stage (preview3d
 // renderLookShots), so the stage is never changed by them.
 // Browser only (view.js starts it).
-import { el } from "./design-dock.js";
+import { el } from "./dom.js";
 
 const SHOT = (yawDeg) => ({ yawDeg, framing: { preset: "full" }, light: "studio", motion: "still", phase: 0 });
 

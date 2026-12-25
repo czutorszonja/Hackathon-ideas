@@ -10,7 +10,7 @@
 // capsuleShots). Escape or Close shuts it, and focus goes back where it was.
 // The shot-choosing guide is SZUGAR's own (Lumina Studio was read for ideas only).
 // Browser only (view.js starts it).
-import { el, reducedMotion } from "./design-dock.js";
+import { el, reducedMotion } from "./dom.js";
 import { planShots, movementFrames, editorialStyle, shotPose } from "./lookbook-plan.js";
 
 const SIZES = { front: [480, 720], back: [320, 480], side: [320, 480], detail: [520, 640], movement: [320, 480] };
