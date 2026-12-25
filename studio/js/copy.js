@@ -101,7 +101,7 @@ export const ASSEMBLE_INPUT = Object.freeze({
 
 /** The small things made from a look's offcuts (offcut-makes.js). */
 export const MAKES = Object.freeze({
-  on: (m) => `${m.name} made from the ${inLine(shownColour(m.cloth))} offcuts${m.worn ? ", and it's on the mannequin" : ""}. Cut ${m.cut}.`,
+  on: (m) => `${m.name} made from the ${shownColour(m.cloth).replace(/^./, (c) => c.toLowerCase())} offcuts${m.worn ? ", and it's on the mannequin" : ""}. Cut ${m.cut}.`,
   off: (name, worn) => (worn ? `${name} is off. Its cloth is back with the offcuts.` : `${name} is unmade. Its cloth is back with the offcuts.`),
   already: (name) => `${name} is already made.`,
   tooSmall: (name, others) => `The offcuts are too small for a ${name.toLowerCase()}.${others.length ? ` They are big enough for: ${listAnd(others.map((x) => x.toLowerCase()))}.` : ""}`,

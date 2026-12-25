@@ -952,7 +952,9 @@ function* front(steps, talk, text, buttons = false) {
       const own = pieces.find((p) => mine.some((m) => String(m.uid).startsWith(`mk-${p.id}-`))), theme = own ? talkThemes(own.tags || "").slice(0, 2).join(" ") : "";
       // (what is found for them comes in a colour, unless what they wear is grey)
       const at = (n) => compose(theme, null, n, never, null, null, traitsNow()) || compose("", null, n, never, null, null, traitsNow()), dull = (p) => !!p && /grey|graphite/.test(p.fabric || ""), grey = mine.some((m) => /grey|graphite/.test(keyOf(m) || ""));
-      const looks = [0, 1, 2, 3].map((n) => at(talk.turns + n)), clear = (part) => (grey ? looks[0] : looks.find((l) => l[part] && !dull(l[part])) || looks[0])[part], look = { lower: clear("lower"), top: clear("top"), sleeves: clear("sleeves") };
+      // (and in cloth of the same kind: silk with velvet, denim with drill)
+      const dressy = (k) => /velvet|silk|crepe|sateen|challis/.test(k || ""), evening = dressy(keyOf(mine[0])), kin = (p) => dressy(p.fabric) === evening;
+      const looks = [0, 1, 2, 3, 4, 5].map((n) => at(talk.turns + n)), clear = (part) => { const can = looks.filter((l) => l[part] && (grey || !dull(l[part]))); return (can.find((l) => kin(l[part])) || can[0] || looks[0])[part]; }, look = { lower: clear("lower"), top: clear("top"), sleeves: clear("sleeves") };
       const bare = mine.some((m) => m.kind === "bodice" && !((worn().find((p) => p.uid === m.uid) || {}).joins || []).some((j) => j.id === "sleeve"));
       const fitted = [], names = list([...new Set(mine.map((m) => lowerOwn(shortName(m))))]);
       for (const [place, item] of [["lower", look.lower], ["bodice", look.top], ["sleeve", bare ? null : look.sleeves]]) {
@@ -1505,8 +1507,10 @@ function* front(steps, talk, text, buttons = false) {
       const colours = used.size === 1 ? clothName([...used.keys()][0], asked) : list([...used].map(([k, v]) => `${clothName(k, asked)} for the ${v[0]}`));
       const zips = extra ? "I put plain shorts under it." : d.want.length > 1 ? "" : d.want[0] === "sleeve" ? `They zip onto your ${top ? lowerOwn(shortName(top)) : "crew top"}.` : r.pieces.length > 1 ? (d.want[0] === "legs" ? "Unzip the legs and the shorts are a garment of their own." : "Unzip the length and it is a mini.") : "";
       const led = d.says.find((x) => x.led);
+      yield* read(true);
+      const lo = makesNamed(((w.state.fabric || {}).leftovers || {}).canMake).map((m) => `a ${lower(m.short)}`), left = lo.length ? `What is left of its cloth makes ${list(lo)}: ask “what can I make from the leftovers?”.` : "";
       return [`Here ${them ? "are" : "is"} ${s.turn ? "another" : "your"} ${own}`.replace(/another ((?!top).*(?:sleeves|trousers|shorts))$/, "another pair of $1").replace(/^Here are another/, "Here is another") + `: ${list(lines)}, in ${colours}.`,
-        ...d.notes, led ? `The shape ${led.led}.` : "", zips, ...notes, theirs ? "The pattern is drafted to your figure." : "The pattern is drafted to the sample figure: tell me your size, such as “UK 14”, for your own.", `To change ${them ? "them" : "it"}, try ${tries(d)}.`].filter(Boolean).join(" ");
+        ...d.notes, led ? `The shape ${led.led}.` : "", zips, ...notes, theirs ? "The pattern is drafted to your figure." : "The pattern is drafted to the sample figure: tell me your size, such as “UK 14”, for your own.", left, `To change ${them ? "them" : "it"}, try ${tries(d)}.`].filter(Boolean).join(" ");
     },
     * unknown(s) {
       const thing = thingIn(s.text);

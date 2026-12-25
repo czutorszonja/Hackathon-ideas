@@ -556,7 +556,7 @@ function fabricFor(drafts, faceOf, makeIdx, widthCm, directional, clothOfFace = 
     if (lo) {
       leftovers.push(lo);
       const of = JSON.stringify(g.face), same = left.find((c) => c.key === of), offcutsCm = lo.offcutsCm || [];
-      const lay = { est, idx: [...g.idx], offcutsCm, offcutAt: lo.offcutAt || [], areaCm2: lo.areaCm2 }; // (one cloth can be laid out twice: a cloth inside and out)
+      const lay = { est, side: g.side, idx: [...g.idx], offcutsCm, offcutAt: lo.offcutAt || [], areaCm2: lo.areaCm2 }; // (one cloth can be laid out twice: a cloth inside and out)
       if (same) { same.offcutsCm = [...same.offcutsCm, ...offcutsCm]; same.of.push(...g.idx); same.lays.push(lay); } else left.push({ key: of, name: g.face.name, face: g.face, of: [...g.idx], side: g.side, offcutsCm, lays: [lay], shop: shopIds(clothOfFace(g.idx[0], g.side)) });
     }
     const layout = layouts.find((l) => l.key === key);

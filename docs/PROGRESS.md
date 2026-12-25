@@ -35,6 +35,32 @@ The founder allowed the preview and the live site on 24 December.
 
 ## Decisions
 
+### D16. What is for sale is in full colour; leftovers are shown where they really lie; any size system
+
+Founder's notes of 25 December.
+
+- **Marketplace pictures.** The design for sale is drawn in full colour. What only helps to show it worn (the
+  plain crop top under sleeves, the shorts above legs) is the same garment greyed and see-through
+  (`preview3d.js faded`, `apart.js FADED`). A line above the grid says so. All 69 designs were retaken.
+- **Leftovers.** `layoutLeftovers` says where each offcut lies; `makes.js placePieces` puts a make's pieces in
+  it; `offcut-makes.js` keeps one to three makes that fit at the same time, the largest first, then what can be
+  worn. `lay-picture.js` draws the cloth opened out flat, with holes where the garment was cut and the makes
+  marked in the gaps. Shown in the chat, under By hand, and on each marketplace design for its own cut and the
+  visitor's size (`ordered-leftovers.js`). A test checks that each make is on the cloth, clear of every garment
+  piece and of the others. The offcut at the end of a lay used to be rounded up by as much as 1 cm: now down.
+  Six designs leave nothing big enough, and show nothing. The makes' cutting lists are calculated; none has been sewn.
+- **Sizes.** `body-types.js SIZE_SYSTEMS`: UK, US, EU, French, Spanish, Italian, German, Scandinavian,
+  Australian, Japanese, Russian and S to XL, in the chat and under Fit to me. A bare number is read as UK, and the
+  answer says so. Size charts differ between brands: the conversion is the usual table, not a standard.
+- **Slim trousers.** The dip at the front came from drawing the two legs as one sheet: points either side of the
+  centre were joined (`decor.js sewn`). It was on every size, and older than the UK 22 fix. A test holds five
+  sizes and three leg shapes to one line from the hip.
+- **The figure's shadow** has its head, and falls behind the figure so head and arms show (`preview3d.js floorTurn`).
+- **No-key chat.** "Best matching" stays with cloth of the same kind (velvet with crepe and silk, denim with
+  drill); a short name beside a full one is a name ("the Rose sleeves with the Vow bodice").
+- **The demo** is one story now: my size, my skirt, what goes with it, its cloth, its leftovers
+  (`scripts/demo/steps.mjs`), and the demo-ready skill first agrees what to say.
+
 ### D15. Every piece is a garment of its own, and is shown as one
 (24 and 25 December, the founder's review of the live site)
 - The test for every design: someone buys the shorts now and the legs two months later. Each has to look finished

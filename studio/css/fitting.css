@@ -240,6 +240,9 @@
 /* on a 64 px picture the tag would cover the garment; the line beside it names the cloth */
 #agent-app .ns-w-choice[data-pictured] .mk-tag { display: none; }
 #agent-app :is(.ns-widget, .ns-w-choice, .ns-consent) { border-radius: 0; }
+#agent-app .lays { display: flex; gap: 14px; margin: 6px 0 12px; }
+#agent-app .lays .lay { flex: 1 1 0; min-width: 0; }
+#agent-app .lays .lay-cut { max-height: 130px; }
 #agent-app .ns-widget { border: 0; padding: 0; background: transparent; box-shadow: none; }
 /* the permission card: the page's own colours, and square buttons like every other */
 #agent-app .ns-msg.ns-consent { background: #fffdf7; border: 1px solid var(--wine); max-width: 100%; }

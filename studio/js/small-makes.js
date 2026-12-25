@@ -21,9 +21,10 @@ export function cutPictures(cloths, drafts, makes) {
   const order = makes.map((m) => m.id);
   return cloths.flatMap((c) => {
     const put = placeMakes(c, makes);
-    return c.lays.map((l, i) => ({ l, shape: cutCloth(c, i, drafts, put) })).filter(({ shape }) => shape.makes.length).map(({ shape }) => {
+    // (a reversible piece in one cloth is cut from it twice, once for each face)
+    return c.lays.map((l, i) => ({ l, shape: cutCloth(c, i, drafts, put) })).filter(({ shape }) => shape.makes.length).map(({ l, shape }) => {
       const in_ = [...new Set(shape.makes.map((m) => m.id))].map((id) => makes.find((m) => m.id === id).name.toLowerCase());
-      return { name: c.name, svg: layPicture(shape, { colour: c.colour, order, says: `${shownColour(c.name)}, ${Math.round(shape.width)} by ${Math.round(shape.length)} cm, after the pieces are cut. In what is left: ${listed(in_)}.` }) };
+      return { name: `${shownColour(c.name)}${c.lays.length > 1 ? `, ${l.side === "side2" ? "inside" : "outside"}` : ""}`, svg: layPicture(shape, { colour: c.colour, order, says: `${shownColour(c.name)}, ${Math.round(shape.width)} by ${Math.round(shape.length)} cm, after the pieces are cut. In what is left: ${listed(in_)}.` }) };
     });
   });
 }
@@ -46,11 +47,26 @@ export class SmallMakes {
 
   picturesInChat(chat) {
     const open = [...chat.querySelectorAll(".ns-w-choice:not([data-pictured])")]; if (!open.length) return;
-    const { made, canMake } = this.page.offcutMakes(), all = [...canMake, ...made];
+    const { made, canMake, best } = this.page.offcutMakes(), all = [...best, ...canMake, ...made], offered = new Map();
     for (const b of open) {
-      const name = b.querySelector(".ns-w-ctitle")?.textContent.trim(), m = name && all.find((x) => x.name === name);
-      if (m) { b.dataset.pictured = ""; b.prepend(this.picture(m, "done")); }
+      const title = b.querySelector(".ns-w-ctitle"), name = title?.textContent.trim(), m = name && all.find((x) => x.name === name); if (!m) continue;
+      const card = b.closest(".ns-widget"), list = card && (offered.get(card) || offered.set(card, []).get(card));
+      b.dataset.pictured = ""; b.prepend(this.picture(m, "done"));
+      if (list) { list.push(m); title.prepend(node("b", { class: "sm-n", text: list.length })); }
     }
+    // above them, the look's cloth with the offered ones lying in what is left of it (when they all fit side by side)
+    for (const [card, makes] of offered) if (makes.every((m) => best.includes(m))) {
+      const list = card.querySelector(".ns-w-choices"), figures = this.cutFigures(makes), log = card.closest(".ns-msgs, #ns-msgs"), atEnd = log && log.scrollHeight - log.scrollTop - log.clientHeight < 400;
+      if (list && figures.length) list.before(node("div", { class: "lays" }, ...figures));
+      if (atEnd) log.scrollTop = log.scrollHeight;
+    }
+  }
+
+  /** The look's own cloths after the cut, with these makes in them. */
+  cutFigures(makes) {
+    const { left = [] } = (this.page.derived && this.page.derived.fabric) || {};
+    return cutPictures(left.map((c) => ({ ...c, colour: (c.face.colors || [])[0] })), this.page.derived.drafts, makes)
+      .map((c, i, every) => node("figure", { class: "lay" }, c.svg, every.length > 1 ? node("figcaption", { text: c.name }) : null));
   }
 
   /** show: there is a look on the figure. Before that the page only asks for one (and shows what was made already). */
@@ -64,7 +80,7 @@ export class SmallMakes {
     this.host.replaceChildren(...[
       node("h3", { class: "pieces-h", id: "small-makes-h", text: "From the leftovers" }),
       node("p", { class: "sm-line", text: "Your cloth after this outfit is cut out of it. The holes are your pieces." }),
-      ...cutPictures(left.map((c) => ({ ...c, colour: (c.face.colors || [])[0] })), this.page.derived.drafts, all).map((c, i, every) => node("figure", { class: "lay" }, c.svg, every.length > 1 ? node("figcaption", { text: shownColour(c.name) }) : null)),
+      ...this.cutFigures(all),
       canMake.length ? node("p", { class: "sm-line", text: `${made.length ? "There is still room for" : "In what is left there is room for"} ${canMake.length > 1 ? `these ${many(canMake.length)}, side by side` : "this"}.` }) : null,
       ...made.map((m) => this.madeCard(m, all.indexOf(m) + 1)),
       canMake.length ? node("ul", { class: "sm-grid" }, ...canMake.map((m) => this.card(m, all.indexOf(m) + 1))) : null,

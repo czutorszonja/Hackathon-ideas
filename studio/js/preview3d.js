@@ -1075,6 +1075,17 @@ export function createPreview(container, opts = {}) {
   // contact shadow: a shadow catcher on the backdrop floor (the key's soft shadow), with a faint
   // ambient-occlusion pool under the feet; `floorMat` tints nothing (the backdrop is the floor)
   const floorMat = new THREE.ShadowMaterial({ color: 0x2a241f, opacity: 0.2, depthWrite: false });
+  // The studio key throws one arm's shadow across the head's. On the floor the same shadow is turned to fall further behind
+  // the figure, so head, arms and body all show: what a height of 1 cm shifts it by (across, back), as the key has it and as
+  // it is drawn. The light on the figure stays as it is; a preset with a key of its own keeps its own shadow (lightShot).
+  const floorTurn = { value: new THREE.Vector4(-KEY_POS[0] / KEY_POS[2], 1, 0, 0.8) }; // (the key looks from KEY_POS to 70 cm up: 230 down for 230 back)
+  floorMat.onBeforeCompile = (shader) => {
+    shader.uniforms.floorTurn = floorTurn;
+    shader.vertexShader = `uniform vec4 floorTurn;\n${shader.vertexShader.replace('#include <shadowmap_vertex>', `if ( worldPosition.z < 0.0 ) {
+      float up = - worldPosition.z / floorTurn.w; worldPosition.x += up * ( floorTurn.x - floorTurn.z ); worldPosition.z = - up * floorTurn.y;
+    }
+    #include <shadowmap_vertex>`)}`;
+  };
   const floorGeo = new THREE.CircleGeometry(330, 96); // (the shadow of a head falls about 1.1 times the figure's height away: at 160 cm the floor ended before it)
   const floor = new THREE.Mesh(floorGeo, floorMat);
   floor.rotation.x = -Math.PI / 2;
@@ -3273,6 +3284,7 @@ export function createPreview(container, opts = {}) {
     const L = LIGHT_PRESETS[name] || LIGHT_PRESETS.studio;
     hemi.intensity = L.hemi; key.intensity = L.key; rim.intensity = L.rim; fill.intensity = L.fill;
     scene.environmentIntensity = L.env; renderer.toneMappingExposure = L.exposure;
+    if (Number.isFinite(L.keyAzDeg)) floorTurn.value.set(0, 1, 0, 1); else floorTurn.value.set(-KEY_POS[0] / KEY_POS[2], 1, 0, 0.8);
     if (Number.isFinite(L.keyAzDeg)) {
       const az = THREE.MathUtils.degToRad(L.keyAzDeg); const el = THREE.MathUtils.degToRad(Number.isFinite(L.keyElDeg) ? L.keyElDeg : 40);
       const r = Math.hypot(...KEY_POS);

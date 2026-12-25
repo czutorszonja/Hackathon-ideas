@@ -22,7 +22,34 @@ rules win where the two differ. Never make a voice for them.
 - `scripts/demo/record.mjs` plays and records. `scripts/demo/steps.mjs` holds the steps and the
   words to say. Read both before you start.
 
-## 2. Tools (once)
+## 2. Agree what to say first
+
+Do this before any recording, and do not skip it. Three short questions, one at a time, each with
+the suggestion below as the starting point. Write down their own words, not better ones.
+
+1. **The idea in one sentence.** Suggestion: "SZUGAR is clothes made of pieces that zip together, so
+   a few pieces make endless outfits, and AI agents help you design, match and make them."
+2. **Why it matters to them.** One sentence only they can say: why they make clothes this way. It can
+   replace part of the first step's words.
+3. **The one thing to remember.** Suggestion: "Two websites, their agents working together, and
+   nothing happens without my yes."
+
+Then the journey. It is one story: my size, my skirt, what goes with it, its cloth, its leftovers.
+Ask whether they have tried it themselves on the live site since the last change. If not, give them
+this list to type in **Ask the studio** at https://szugar-studio.pages.dev/ and wait for their yes:
+
+1. I'm a US 10, pear shape (or their own size)
+2. Design me a flared skirt in emerald velvet
+3. Find me the best matching pieces
+4. Does The Remnant Room have the cloth? Then press Allow.
+5. Add 2 m of emerald velvet to my bag. Press Allow, open the shop and confirm there.
+6. What can I make from the leftovers? Press Allow, then: Make the neck scarf
+
+Change `scripts/demo/steps.mjs` to what they decided: the words in `say`, and what is typed. A
+different size or skirt leaves different leftovers, so play it once and use a make that is offered.
+A rehearsal must pass after every change.
+
+## 3. Tools (once)
 
 Needed: Node.js 22 or newer, Google Chrome or Microsoft Edge, and two small packages in their own
 folder outside the project. Ask before you install anything, then:
@@ -34,7 +61,7 @@ npm install --prefix "<home>/szugar-demo-tools" playwright-core ffmpeg-static
 Use that folder as `--tools` in every command below. On a Mac, the first recording needs
 System Settings > Privacy & Security > Screen Recording turned on for the app that runs you.
 
-## 3. Rehearse
+## 4. Rehearse
 
 1. Ask them to close anything private, turn on Do Not Disturb, plug the laptop in and leave the
    mouse and keyboard alone while it plays. The whole screen is recorded.
@@ -45,7 +72,7 @@ System Settings > Privacy & Security > Screen Recording turned on for the app th
 If the site's buttons or answers have changed and a step stops, fix `steps.mjs` to match what the
 site really does. Never fake an answer or edit the page.
 
-## 4. Record
+## 5. Record
 
 - **Picture now, voice after (easier; suggest this):**
   `node scripts/demo/record.mjs --out <Videos folder>/szugar-demo.mp4 --tools <folder>`.
@@ -58,7 +85,7 @@ site really does. Never fake an answer or edit the page.
 
 Keep every take; use a new file name for each. Never put a recording in the repository.
 
-## 5. Check before they upload
+## 6. Check before they upload
 
 - Under 2:00. If a wait was sped up, the picture must say so.
 - Text can be read, their voice is clear, no music, no private windows or notifications.

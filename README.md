@@ -157,15 +157,17 @@ chosen look gets a Lookbook: front, back, side, the detail that explains it, and
   `studio/js/config.js` `PRESETS`): Tee + mini, Long-sleeve midi dress, Waistcoat + pencil skirt
   (the one Oxblood face), Elbow-sleeve top + slim trousers, Waistcoat wide-leg jumpsuit and
   Bell-sleeve top + bermudas. Together they use all twelve pieces.
-- **Your size and shape.** Tell the agent "I'm a UK 14, pear shape, small bust" or choose it on Fit to
+- **Your size and shape.** Tell the agent "I'm a UK 14, pear shape, small bust" (US, EU, French, Italian,
+  German, Spanish, Australian and Japanese sizes work too) or choose it on Fit to
   me: the mannequin takes that body, with or without a key, and the clothes are drawn on it
   (`studio/js/body-types.js`, `studio/js/grade.js`). It is an estimate until you measure, and says so.
 - **New designs without a key.** "Design me a flared skirt in emerald velvet", then "longer", "add bell
   sleeves", "another one": `studio/js/designer.js` turns the words into a cut the Studio can draft, and the
   page's own design tool checks and draws it. "Find me the best matching pieces" keeps what you wear and
   adds the rest from the marketplace.
-- **Things from the leftovers.** Each cut says what its offcuts are big enough for: nine small makes, from a
-  tote to a scrunchie. Say yes and it is made from your own cloth, shown cut, sewn and done, worn on the
+- **Things from the leftovers.** The cutting layout is opened out as it lies on the cloth, and one to three
+  small makes are placed in its real gaps, side by side (`studio/js/offcut-makes.js`, `lay-picture.js`), for
+  the outfit you wear and for each marketplace design. Say yes and it is made from your own cloth, shown cut, sewn and done, worn on the
   mannequin where it can be, and can be offered on The Remnant Room's offcut shelf.
 - **Home and collection.** The homepage is four full pages: "A few pieces. Endless outfits." with a paper
   doll to dress, the story, the makers at work (which opens the marketplace) and **What the agents

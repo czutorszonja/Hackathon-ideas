@@ -11,7 +11,7 @@ export const OFFCUT_MAKES = Object.freeze([
   { id: "tote", name: "Unlined tote bag", short: "Tote bag", price: 18, worn: false, cloth: "cotton-drill/stone", finished: "about 37 × 42 cm, two straps", notions: "none",
     ways: [[["body, folded at the base", 40, 90, 1], ["strap", 8, 60, 2]]],
     how: "Fold the body in half, sew the sides, box the corners 4 cm; fold each strap in four lengthways, topstitch and sew inside the top hem." },
-  { id: "fruit-bag", name: "Drawstring fruit and veg bag", short: "Fruit and veg bag", price: 9, worn: false, cloth: "cotton-poplin/sage", finished: "about 27 × 33 cm", notions: "1 m cord",
+  { id: "fruit-bag", name: "Drawstring bag", short: "Drawstring bag", price: 9, worn: false, cloth: "cotton-poplin/sage", finished: "about 27 × 33 cm", notions: "1 m cord",
     ways: [[["body, folded at the base", 30, 70, 1]], [["body", 30, 35, 2]]],
     how: "Sew the sides, turn a 2 cm channel at the top, thread the cord." },
   { id: "sash", name: "Tie belt", short: "Tie belt", price: 14, worn: true, cloth: "oxblood-crepe/oxblood", finished: "about 4 × 145 cm", notions: "none",

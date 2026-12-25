@@ -43,23 +43,23 @@ Clothes are usually made for one size and one look, and the cloth left on the cu
 
 SZUGAR Studio is an open agentic website. The chat answers a visitor's first questions and opens the page they need: the marketplace to browse, or the studio to design. In the studio an empty 3D mannequin waits. Ask for something in plain words and the agents do it there:
 
-- **They change the clothes.** "Zip bell sleeves onto my crew top and make them rust viscose." The agents have 10 actions on the page: they zip pieces on and off, change cloth and colour, give the mannequin your size and shape ("I'm a UK 14, pear shape, small bust") and design a new garment from your words or photos. The cutting room agent drafts the sewing pattern.
+- **They change the clothes.** "Zip bell sleeves onto my crew top and make them rust viscose." The agents have 10 actions on the page: they zip pieces on and off, change cloth and colour, give the mannequin your size and shape ("I'm a US 10, pear shape": UK, US, European and other sizes all work) and design a new garment from your words or photos. The cutting room agent drafts the sewing pattern.
 - **A second agent does the cutting.** The cutting room works out how many metres each side needs, what it costs and which offcuts are left.
 - **They ask another website, with your OK.** A card shows what it will ask The Remnant Room, a separate agentic site that sells deadstock cloth. If you allow it, that site's own agent answers what is in stock.
 - **They never buy behind your back.** Ask for the cloth to go in your bag, and the shop opens its own window, where you confirm each cut.
-- **Nothing goes to waste.** Ask what the leftovers can make, and The Remnant Room says which small things your offcuts are big enough for, with cut lists. Pick a scrunchie, a hair bow or a tote and it is made in your own cloth: you see it cut, sewn and finished, and can offer it on the shop's offcut shelf. Scraps too small to use go to charity as trims.
+- **Nothing goes to waste.** Ask what the leftovers can make. You see your cloth as it lies after the pieces are cut, with one to three small things marked in what is left. Say yes to a neck scarf or a hair bow and it is made in your own cloth: you see it cut, sewn and finished, and can offer it on the shop's offcut shelf. Scraps too small to use go to charity as trims.
 
 You can watch the agents work: “See your agents at work” opens a panel beside the chat with a small pixel workshop, who is doing what now and what happened before, and a tin-can telephone line when one asks another.
 
 ## Try it in a minute, with no key
 
 1. Open the Studio and choose **Ask the studio**.
-2. Type: A white top and a black mini. The chat takes you to the studio and dresses the mannequin.
-3. Type: Zip bell sleeves onto my crew top and make them rust viscose
-4. Type: How much cloth do I need, and does The Remnant Room have it? Then choose **Allow**.
-5. Type: Add 0.6 m of rust viscose to my bag. Choose **Allow**, then confirm in the shop's window.
-6. Type: What can I make from the leftovers? Choose **Allow**, then type: Make the scrunchie
-7. Type: Design me a flared skirt in emerald velvet. Then: Find me the best matching pieces
+2. Type: I'm a US 10, pear shape. The chat takes you to the studio, and the mannequin takes that size and shape.
+3. Type: Design me a flared skirt in emerald velvet
+4. Type: Find me the best matching pieces
+5. Type: Does The Remnant Room have the cloth? Then choose **Allow**.
+6. Type: Add 2 m of emerald velvet to my bag. Choose **Allow**, then confirm in the shop's window.
+7. Type: What can I make from the leftovers? Choose **Allow**, look at the cut cloth, then type: Make the neck scarf
 
 With your own key you can ask for anything in your own words, and design from your own photos.
 
