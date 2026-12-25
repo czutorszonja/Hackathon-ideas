@@ -1445,7 +1445,7 @@ export function layoutLeftovers(x, fabricResult) {
   if (!fabricResult || !fabricResult.ok) return null;
   const cell = COMMON_DEFAULTS.fabric.leftoverCellCm;
   const U = fabricResult.foldedWidthCm, L = fabricResult.lengthCm;
-  const nx = Math.max(1, Math.floor(U / cell)), ny = Math.max(1, Math.ceil(L / cell));
+  const nx = Math.max(1, Math.floor(U / cell)), ny = Math.max(1, Math.floor(L / cell)); // (whole cells only: a leftover never reaches past the end of the cloth)
   const grid = Array.from({ length: ny }, () => new Uint8Array(nx));
   const byId = Object.fromEntries(piecesOf(x).map((p) => [p.id, p]));
   let used = 0;
@@ -1490,7 +1490,8 @@ export function layoutLeftovers(x, fabricResult) {
   const areaCm2 = Math.max(0, layers * (U * L - used));
   // the separate offcuts, largest first: take the largest empty rectangle, mark it used, repeat
   // (at most five, none under 6 x 6 cm); on a folded lay each is two layers, so it counts twice
-  const offcutsCm = [];
+  // (offcutAt: where each lies on the lay, corner and layer, for the picture of the cut cloth: lay-picture.js)
+  const offcutsCm = [], offcutAt = [];
   {
     const g = grid.map((row) => Uint8Array.from(row));
     const hh = new Array(nx);
@@ -1513,7 +1514,7 @@ export function layoutLeftovers(x, fabricResult) {
       }
       if (!top.area || Math.min(top.w, top.h) * cell < 6) break;
       for (let j = top.y; j < top.y + top.h; j++) for (let i = top.x; i < top.x + top.w; i++) g[j][i] = 1;
-      for (let c = 0; c < layers; c++) offcutsCm.push([top.w * cell, top.h * cell]);
+      for (let c = 0; c < layers; c++) { offcutsCm.push([top.w * cell, top.h * cell]); offcutAt.push([top.x * cell, top.y * cell, c]); }
     }
   }
   // 2D prefix sums of occupied cells: is there an empty w x h window anywhere?
@@ -1539,7 +1540,7 @@ export function layoutLeftovers(x, fabricResult) {
   const usePct = U * L > 0 ? Math.round((100 * used) / (U * L)) : 0;
   const boughtCm = isNum(fabricResult.recommendedMetres) ? 100 * fabricResult.recommendedMetres : L;
   const usePctOfBought = U * boughtCm > 0 ? Math.round((100 * used) / (U * boughtCm)) : 0;
-  return { areaCm2: Math.round(areaCm2), largestRectCm: [best.w * cell, best.hgt * cell], offcutsCm, copies: layers, items, usePct, usePctOfBought, boughtMetres: r1(boughtCm / 100), packedBy: fabricResult.packedBy || 'box' };
+  return { areaCm2: Math.round(areaCm2), largestRectCm: [best.w * cell, best.hgt * cell], offcutsCm, offcutAt, copies: layers, items, usePct, usePctOfBought, boughtMetres: r1(boughtCm / 100), packedBy: fabricResult.packedBy || 'box' };
 }
 
 /** An honest zero-waste charity make from leftovers (results of layoutLeftovers, any face). */

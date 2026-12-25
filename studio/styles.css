@@ -280,7 +280,8 @@ h4 { font-family: var(--accent-font); font-weight: 600; color: var(--ink); margi
 .body-card { margin: 0 0 26px; padding: 0 0 20px; border-bottom: 1px solid var(--line); }
 .body-card h3 { margin: 0 0 4px; }
 .body-main { display: grid; gap: 14px; margin-top: 12px; }
-.body-size { display: grid; gap: 6px; font-weight: 600; font-size: .9rem; max-width: 20rem; }
+.body-size { display: grid; gap: 6px; font-weight: 600; font-size: .9rem; max-width: 26rem; }
+.body-size-row { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 8px; font-weight: 400; }
 .body-shape, .body-part { border: 0; margin: 0; padding: 0; min-width: 0; }
 .body-shape legend, .body-part legend { font-weight: 600; font-size: .9rem; padding: 0; margin-bottom: 6px; }
 .body-shapes { border-radius: 24px; }

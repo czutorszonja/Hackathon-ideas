@@ -8,7 +8,9 @@ import { OFFCUT_MAKES, piecesFit } from "../js/makes.js";
 import { findMake } from "../js/offcut-makes.js";
 import { SiteActions } from "../site-actions.js";
 import { suggestOffcutMakes } from "../../fabric-shop/js/offcuts.js";
-import { tryPiece } from "../js/collective.js";
+import { catalogue, tryPiece } from "../js/collective.js";
+import { leftoversOf } from "../js/ordered-leftovers.js";
+import { cutCloth } from "../js/lay-picture.js";
 import { scriptedStep } from "../fallback/script-model.mjs";
 
 const page = (design) => { const p = new StudioPage(); assert.ok(p.loadSample("capsule").ok); if (design) assert.ok(tryPiece(p, design).ok); return p; };
@@ -32,7 +34,9 @@ test("a make is offered only when its pieces fit the offcuts of the look's own c
     assert.ok(ways.some((w) => piecesFit(cloth.offcutsCm, w)), m.id);
   }
   // the state the agents read names the same ones, and the shop's own answer agrees for that cloth
-  assert.deepEqual(p.getState().fabric.leftovers.canMake, canMake.map((m) => m.id));
+  const say = p.getState().fabric.leftovers;
+  assert.deepEqual(say.canMake, p.offcutMakes().best.map((m) => m.id));
+  assert.deepEqual([...say.canMake, ...(say.orInstead || [])].sort(), canMake.map((m) => m.id).sort());
   const shop = suggestOffcutMakes({ offcuts: left.find((c) => c.key === canMake.find((m) => m.id === "scarf").key).offcutsCm.map(([widthCm, lengthCm]) => ({ widthCm, lengthCm })), limit: 6 });
   assert.ok(shop.makes.some((m) => m.id === "scarf"));
 });
@@ -68,7 +72,32 @@ test("what does not fit is refused with what does, and a look in another colour 
   assert.ok(at >= 0);
   assert.notEqual(q.offcutMakes().made[0].cloth, before.cloth);
   // everything off: nothing is cut, so nothing is left to make from
-  q.startBare(); assert.deepEqual(q.offcutMakes(), { made: [], canMake: [] });
+  q.startBare(); assert.deepEqual(q.offcutMakes(), { made: [], canMake: [], best: [] });
+});
+
+// Every marketplace design as it is ordered on its own: the makes shown with it are cut from what that design really leaves.
+test("an ordered design offers one to three makes that lie in its real leftovers, clear of every garment piece", () => {
+  const inside = ([x, y], poly) => { let odd = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [a, b] = poly[i], [c, d] = poly[j]; if ((b > y) !== (d > y) && x < ((c - a) * (y - b)) / (d - b) + a) odd = !odd; } return odd; };
+  let shown = 0;
+  for (const id of ["atlas", "tide", "sirocco", "vow", "halo", "apex", "vault"]) {
+    const item = catalogue().find((x) => x.id === id), r = leftoversOf(item, item.fabric);
+    assert.ok(r, id); assert.ok(r.best.length <= 3, id); if (!r.best.length) continue; shown += 1;
+    const drawn = new Set();
+    for (const c of r.cloths) {
+      const { width, length, cut, makes } = cutCloth(c, 0, r.drafts, c.put);
+      assert.ok(cut.length > 1, id);
+      for (const [i, m] of makes.entries()) {
+        drawn.add(m.id);
+        assert.ok(m.x >= -0.1 && m.y >= -0.1 && m.x + m.w <= width + 0.1 && m.y + m.l <= length + 0.1, `${id}: ${m.id} is on the cloth`);
+        for (const o of makes.slice(i + 1)) assert.ok(m.x + m.w <= o.x + 0.15 || o.x + o.w <= m.x + 0.15 || m.y + m.l <= o.y + 0.15 || o.y + o.l <= m.y + 0.15, `${id}: ${m.id} and ${o.id} overlap`);
+        // no garment piece under it: points across the make, and the corners of the pieces
+        for (let a = 0.5; a < m.w; a += m.w / 9) for (let b = 0.5; b < m.l; b += m.l / 9) for (const g of cut) assert.ok(!inside([m.x + a, m.y + b], g.points), `${id}: ${m.id} is cut from ${g.id}`);
+        for (const g of cut) for (const [x, y] of g.points) assert.ok(!(x > m.x + 0.2 && x < m.x + m.w - 0.2 && y > m.y + 0.2 && y < m.y + m.l - 0.2), `${id}: ${g.id} reaches into ${m.id}`);
+      }
+    }
+    assert.deepEqual([...drawn].sort(), r.best.map((m) => m.id).sort(), `${id}: each one offered has its place on the cloth`);
+  }
+  assert.ok(shown >= 5);
 });
 
 test("the words people use find the make", () => {
@@ -97,7 +126,7 @@ test("the no-key chat: what is left, the shop is asked, and yes makes it", () =>
     return assert.fail("no answer");
   };
   const left = say("what can I make from the leftovers?");
-  assert.ok(left.asked.includes("remnant_room"), "the shop is asked"); assert.ok(left.picks.includes("make:scarf"));
+  assert.ok(left.asked.includes("remnant_room"), "the shop is asked"); assert.deepEqual(left.picks, p.offcutMakes().best.map((m) => `make:${m.id}`), "one to three, the ones that fit side by side");
   assert.match(left.text, /Say “make the .+?” and I’ll make it/);
   const yes = say("yes please"); assert.equal(p.makes.length, 1, yes.text); assert.match(yes.text, /made from the .+ offcuts/);
   assert.match(say(`take the ${findMake(p.makes[0].id).short.toLowerCase()} off`).text, /off\. Its cloth is back/); assert.equal(p.makes.length, 0);

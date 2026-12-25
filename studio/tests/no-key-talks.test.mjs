@@ -403,3 +403,22 @@ test("no key: an agent's empty answer is never printed as its envelope", () => {
     assert.doesNotMatch(step.content, /[{}]|cruse/, ask);
   }
 });
+
+test("no key: a colour mistyped or said first, and two designs in one sentence, are done as they were meant", async () => {
+  const wears = async (say) => { const chat = new NoKeyChat(); await chat.say(say); return chat.wearing(); };
+  assert.match(await wears("make it saeg, the Vow bodice"), /Vow bodice=cotton-poplin\/sage/);
+  assert.match(await wears("the Vow bodice in sage over a black mini"), /Mini=\S+\/(?:black|ink).*Vow bodice=cotton-poplin\/sage/);
+  for (const say of ["the Rose puff sleeves over the Vow bodice", "the Rose sleeves with the Vow bodice", "put the Rose sleeves on the Vow bodice"]) assert.match(await wears(say), /Vow bodice.*Rose puff sleeves/, say);
+  // a question about what goes with it puts nothing on
+  const chat = new NoKeyChat(), was = chat.wearing(), r = await chat.say("which sleeves go with the Vow bodice in sage");
+  assert.equal(chat.wearing(), was); assert.ok(r.options.length > 1 && r.options.every((x) => /sleeves|puffs/.test(x)), r.options.join());
+});
+
+test("no key: a size from anywhere sizes the mannequin, and the size elsewhere is told", async () => {
+  const chat = new NoKeyChat();
+  assert.match((await chat.say("I'm a US 10, pear shape")).reply, /^The mannequin is now US 10 \(about UK 14\), pear shape/);
+  assert.match((await chat.say("what's my size in France?")).reply, /^You are UK 14 here\. That is about US 10, EU 42, French 42/);
+  assert.match((await chat.say("I'm a 10")).reply, /if you meant US 10, say “US 10”/);
+  assert.match((await chat.say("what sizes do you do?")).reply, /UK 12–14 \(US 8–10, EU 40–42\)/);
+  assert.match((await chat.say("can I use inches?")).reply, /^Yes, both work/);
+});

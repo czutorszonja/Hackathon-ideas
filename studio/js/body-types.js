@@ -18,11 +18,27 @@ const WORDS = { four: 4, six: 6, eight: 8, ten: 10, twelve: 12, fourteen: 14, si
 const WORD = Object.keys(WORDS).sort((a, b) => b.length - a.length).join("|").replace(/ /g, "[- ]");
 /** "size fourteen", "between a twelve and a fourteen" with the sizes as figures. */
 const figures = (text) => String(text).replace(new RegExp(`\\b((?:size|uk|us|eu|(?:i'm|i am|i wear|i take|now|between|and|or) an?|between)(?: a)? )(${WORD})\\b(?![- ](?:pieces?|panels?|years?|months?|weeks?|days?|stone|cm|inch))`, "g"), (_, a, n) => a + WORDS[n.replace("-", " ")]);
+/**
+ * The size systems people say, each as the difference from UK (what is taken off the number to get the UK size).
+ * The usual conversion charts: UK 12 = US 8 = EU 40 = French 40 = Italian 44 = German 38 = Australian 12 = Japanese 11.
+ */
+export const SIZE_SYSTEMS = Object.freeze([
+  { id: "uk", label: "UK", less: 0, words: "uk|gb|british|irish" }, { id: "us", label: "US", less: -4, words: "us|usa|american|canadian" }, { id: "eu", label: "EU", less: 28, words: "eu|eur|euro|european" },
+  { id: "fr", label: "French", less: 28, words: "french|fr|spanish|belgian|portuguese" }, { id: "it", label: "Italian", less: 32, words: "italian" },
+  { id: "de", label: "German", less: 26, words: "german|austrian|dutch|swiss|danish|swedish|norwegian|finnish|scandinavian|nordic" },
+  { id: "au", label: "Australian", less: 0, words: "australian|aussie|aus|au|new zealand|nz|kiwi|south african" }, { id: "jp", label: "Japanese", less: -1, words: "japanese|jp|jpn" }, { id: "ru", label: "Russian", less: 34, words: "russian" },
+]);
+const PLACES = { "britain|england|the uk": "uk", "ireland": "uk", "the us|the usa|america|the states|canada": "us", "europe": "eu", "france": "french", "spain": "spanish", "belgium": "belgian", "portugal": "portuguese", "italy": "italian", "germany": "german", "austria": "austrian", "holland|the netherlands": "dutch", "denmark": "danish", "sweden": "swedish", "norway": "norwegian", "finland": "finnish", "australia": "australian", "new zealand": "new zealand", "south africa": "south african", "japan": "japanese", "russia": "russian" };
+const SYSTEM = SIZE_SYSTEMS.map((x) => x.words).join("|"), PLACE = Object.keys(PLACES).join("|");
+const systemOf = (word) => SIZE_SYSTEMS.find((x) => x.words.split("|").includes(word));
+const inSystem = (word, n) => { const w = /^usa?$/.test(word) ? "US" : /^eur?o?$/.test(word) ? "EU" : word.length < 4 ? word.toUpperCase() : word.replace(/\b[a-z]/g, (c) => c.toUpperCase()); return { uk: n - systemOf(word).less, said: `${w} ${n}` }; };
+/** A UK size in the other systems: "US 8, EU 40, French 40, Italian 44, German 38, Australian 12, Japanese 11". */
+export const sizeElsewhere = (uk, ids = ["us", "eu", "fr", "it", "de", "au", "jp"]) => ids.map((id) => { const x = SIZE_SYSTEMS.find((y) => y.id === id); return `${x.label} ${uk + x.less}`; }).join(", ");
 const NOT_A_SIZE = "(?! ?(?:cm|in\\b|inch|\"|'|%|kg|kilos?|stones?|st\\b|lbs?|pounds?|quid|euros?|ft\\b|feet|foot|metres?|m\\b|years?|yrs?|y\\/?o\\b|months?|weeks?|pieces?|-|\\/|\\d))";
 /** "I used to be a size 12", "not a 14": a size that is not theirs now. */
-const PAST = new RegExp(`\\b(?:i )?(?:used to (?:be|wear|take)|was|were|had been|previously|formerly|no longer|not)(?: (?:an?|about|around|usually|uk|us|eu|size))* \\d{1,2}\\b${NOT_A_SIZE}`, "g");
+const PAST = new RegExp(`\\b(?:i )?(?:used to (?:be|wear|take)|was|were|had been|previously|formerly|no longer|not)(?: (?:an?|about|around|usually|${SYSTEM}|size))* \\d{1,2}\\b${NOT_A_SIZE}`, "g");
 /** "between a 12 and a 14", "size 12-14", "a 12 or a 14". */
-const BETWEEN = [new RegExp(`\\bbetween (?:(?:an?|uk|us|eu|size) )*(\\d{1,2}) (?:and|or|&) (?:(?:an?|uk|us|eu|size) )*(\\d{1,2})\\b${NOT_A_SIZE}`), new RegExp(`(?<!from )\\b(?:size|uk|us|eu|(?:i'm|i am|i wear|i take) an?)(?: (?:uk|us|eu|size))* (\\d{1,2}) ?(?:-|\u2013|\\/|or) ?(?:(?:an?|uk|us|eu|size) )*(\\d{1,2})\\b${NOT_A_SIZE}`)];
+const BETWEEN = [new RegExp(`\\bbetween (?:(?:an?|${SYSTEM}|size) )*(\\d{1,2}) (?:and|or|&) (?:(?:an?|${SYSTEM}|size) )*(\\d{1,2})\\b${NOT_A_SIZE}`), new RegExp(`(?<!from )\\b(?:size|${SYSTEM}|(?:i'm|i am|i wear|i take) an?)(?: (?:${SYSTEM}|size))* (\\d{1,2}) ?(?:-|\u2013|\\/|or) ?(?:(?:an?|${SYSTEM}|size) )*(\\d{1,2})\\b${NOT_A_SIZE}`)];
 /**
  * The UK size a text names: {uk, said, between?} or null. Other systems are turned into UK. A size they
  * used to be is not theirs; of two sizes next to each other the larger is taken (between: the two).
@@ -37,7 +53,7 @@ export function sizeIn(text) {
   for (const re of BETWEEN) {
     const m = re.exec(t), a = m && Math.min(+m[1], +m[2]), b = m && Math.max(+m[1], +m[2]);
     if (!m || a === b || b - a > (b >= 32 ? 4 : 2)) continue;
-    const one = oneSize(`${(/\b(?:uk|us|eu)\b/.exec(m[0]) || ["size"])[0]} ${b}`);
+    const one = oneSize(`${(new RegExp(`\\b(?:${SYSTEM})\\b`).exec(m[0]) || ["size"])[0]} ${b}`);
     if (one) return { ...one, between: [a, b] };
   }
   return oneSize(t);
@@ -49,26 +65,27 @@ export function sizeNow(text) {
   const out = rest.replace(new RegExp(`(?:[ ,]*\\b(?:and|but|so|now|to|i'm|i am|an?|size|uk|about|around)\\b)*[ ,]*${size.said.replace("UK ", "")}\\b(?: now)?`), ` ${size.said}`);
   return out.includes(size.said) ? out.replace(/\s+/g, " ").trim() : text;
 }
+// "UK 14", "an American size 8", "US dress size 10", "14W"; "size US 10"; "a 10 US", "an 8 in American sizes"; "an 8 in the US"; "in Japan I'm an 11"
+const SYSTEM_FIRST = new RegExp(`\\b(?<!\\b(?:make|give|show|get|find|send|tell|offer|bring|design|let|of|for|with|to) )(${SYSTEM})(?: (?:women's|womens|ladies|dress|clothes|clothing))?\\s*(?:sizes?\\s*)?(?:is )?(\\d{1,2})[wp]?\\b(?!%| ?(?:seams?|pieces?|metres?|designs?|makers?|designers?|labels?|years?)\\b)`), SIZE_SYSTEM = new RegExp(`\\bsize\\s*(${SYSTEM})\\s*(\\d{1,2})[wp]?\\b`);
+const NUMBER_FIRST = new RegExp(`\\b(\\d{1,2})[wp]? (?:(?:in |by |on )?(?:the )?(${SYSTEM})(?:'s)? (?:dress )?siz(?:es?|ing)\\b|(uk|us|eu|usa)\\b(?! (?:to|a|about|the|some|what|how)\\b))`), IN_PLACE = new RegExp(`\\b(\\d{1,2})[wp]? in (${PLACE})\\b`);
+const PLACE_FIRST = new RegExp(`\\bin (${PLACE}),? (?:i'm|i am|i wear|i take|it's|my size is)(?: usually| an?| about| around| size)* (\\d{1,2})[wp]?\\b`);
 function oneSize(text) {
   const t = ` ${text} `;
   let m;
-  if ((m = /\b(uk|us|usa|american|eu|eur|european|german|french|fr|italian)\s*(?:size\s*)?(\d{1,2})\b/.exec(t)) || (m = /\bsize\s*(uk|us|eu|eur|european|french|italian)\s*(\d{1,2})\b/.exec(t))) {
-    const n = Number(m[2]), s = m[1];
-    const uk = /^u(k)$/.test(s) ? n : /^us|^amer/.test(s) ? n + 4 : /^fr/.test(s) ? n - 28 : /^it/.test(s) ? n - 32 : /^ger/.test(s) ? n - 26 : n - 28;
-    return { uk, said: `${s.toUpperCase()} ${n}` };
-  }
-  if ((m = /\b(\d{1,2}) (uk|us|eu)\b/.exec(t))) { const n = Number(m[1]); return { uk: m[2] === "uk" ? n : m[2] === "us" ? n + 4 : n - 28, said: `${m[2].toUpperCase()} ${n}` }; }
+  if ((m = SYSTEM_FIRST.exec(t)) || (m = SIZE_SYSTEM.exec(t))) return inSystem(m[1], Number(m[2]));
+  if ((m = NUMBER_FIRST.exec(t))) return inSystem(m[2] || m[3], Number(m[1]));
+  if ((m = IN_PLACE.exec(t)) || (m = PLACE_FIRST.exec(t))) { const [n, place] = /^\d/.test(m[1]) ? [m[1], m[2]] : [m[2], m[1]]; return inSystem(PLACES[Object.keys(PLACES).find((k) => k.split("|").includes(place))], Number(n)); }
   // "I'm a 14", "do you have it in a 12" (but "I'm 14" is an age)
   if ((m = /\bsize \d{1,2} to (?:a )?(?:size )?(\d{1,2})\b/.exec(text))) return { uk: +m[1], said: `UK ${m[1]}` };
   if ((m = /(?:^|[,.] ?|\b(?:and|so|but|ok) )(?:i'm|i am|i wear|i take|i need|make it|(?:do you have |have you got |can i (?:have|get|see) |is )?(?:it|this|that|one|them)(?: come)? in) an? (\d{1,2})(?: now| please)*$/.exec(text)) && (Number(m[1]) <= 30 || Number(m[1]) >= 32)) {
     const n = Number(m[1]);
-    return n >= 32 && n <= 60 ? { uk: n - 28, said: `EU ${n}` } : { uk: n, said: `UK ${n}` };
+    return n >= 32 && n <= 60 ? { uk: n - 28, said: `EU ${n}` } : { uk: n, said: `UK ${n}`, plain: true };
   }
-  if ((m = /\b(?:size|a|an)\s*(\d{1,2})\b(?!\s*(?:cm|in\b|kg|%|piece|metre|year|day|week|month|of|minute|hours?\b|st\b|stone|kilo|lbs?\b|foot|feet|ft\b))/.exec(t)) && (/\bsize\b/.test(t))) {
+  if ((m = /\b(?:size(?:\s*(?:is|are|was|=|:|about|around|usually|probably|normally|roughly))*|a|an)\s*(\d{1,2})\b(?!\s*(?:cm|in\b|kg|%|piece|metre|year|day|week|month|of|minute|hours?\b|st\b|stone|kilo|lbs?\b|foot|feet|ft\b))/.exec(t)) && (/\bsize\b/.test(t))) {
     const n = Number(m[1]);
     // UK sizes start at 4: a size 0 or 2 is a US one
     if (n === 0 || n === 2) return { uk: n + 4, said: `US ${n}` };
-    return n >= 32 && n <= 60 ? { uk: n - 28, said: `EU ${n}` } : { uk: n, said: `UK ${n}` };
+    return n >= 32 && n <= 60 ? { uk: n - 28, said: `EU ${n}` } : { uk: n, said: `UK ${n}`, plain: true };
   }
   if ((m = /\b(xxs|xs|xxxl|xxl|xl|[1-4]xl|[1-3]x|extra small|extra large|x-large)\b/.exec(t)) || (/\bsize\b|\bi'm an?\b|\bi am an?\b/.test(t) && (m = /\b(small|medium|large|s|m|l)\b/.exec(t.replace(/'[sm]\b/g, " "))))) return { uk: LETTER[m[1]], said: m[1].length < 4 ? m[1].toUpperCase() : m[1] };
   return null;

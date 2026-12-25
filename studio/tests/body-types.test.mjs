@@ -2,7 +2,7 @@
 // The words (js/body-types.js), the page (describeBody), the agent's tool and the chat without a key.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { bodyIn, figureFor, sayBody, tipsFor, SHAPE_IDS, SHAPES, TRAIT_IDS } from "../js/body-types.js";
+import { bodyIn, figureFor, sayBody, sizeElsewhere, sizeIn, tipsFor, SHAPE_IDS, SHAPES, TRAIT_IDS } from "../js/body-types.js";
 import { StudioPage } from "../js/app.js";
 import { SiteActions } from "../site-actions.js";
 import { mannequinProfile } from "../js/mannequin.js";
@@ -179,4 +179,16 @@ test("two sizes give the bust and waist of one and the hips of the other, and co
   assert.deepEqual([p.measurements.bust, p.measurements.waist, p.measurements.hip], [bust, waist, hip]);
   assert.equal(p.describeBody("small bust").said, "UK 12 on top, UK 16 below, small bust", "a word added later keeps both");
   assert.equal(p.describeBody("UK 14").said, "UK 14, small bust", "one new size replaces both");
+});
+
+test("sizes are understood the way they are said round the world, and each says which UK size it is taken as", () => {
+  const same = { "I'm a UK 12": 12, "US 8": 12, "I'm an 8 in American sizes": 12, "a 10 in the US": 14, "US 18W": 22, "EU 40": 12, "I'm 40 in European sizing": 12, "my size is 40": 12, "my dress size is 14": 14, "French 40": 12, "Spanish 40": 12,
+    "in Italy I'm a 44": 12, "Italian 44": 12, "German 38": 12, "Danish size 38": 12, "I'm an Australian 12": 12, "New Zealand 16": 16, "I'm a Japanese 11": 12, "Russian 46": 12, "size M": 14 };
+  for (const [say, uk] of Object.entries(same)) assert.equal((sizeIn(say.toLowerCase()) || {}).uk, uk, say);
+  // "us" the people, French seams and prices are not sizes
+  for (const say of ["make us 2 skirts", "show us 10 designs", "12 French seams", "40 euros"]) assert.equal(sizeIn(say.toLowerCase()), null, say);
+  assert.equal(sizeElsewhere(12), "US 8, EU 40, French 40, Italian 44, German 38, Australian 12, Japanese 11");
+  // the figure is the same one, whatever the size was said in
+  const inUk = page(), inFrench = page(); assert.ok(inUk.describeBody("UK 12, pear shape").ok); assert.ok(inFrench.describeBody("French 40, pear shape").ok);
+  assert.deepEqual(inFrench.measurements, inUk.measurements);
 });

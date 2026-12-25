@@ -16,7 +16,7 @@ import { FABRIC_OPTIONS } from "../js/fabric-options.js";
 import { FABRIC } from "../js/copy.js";
 import { OFFCUT_MAKES } from "../js/makes.js";
 import { SITE } from "../js/config.js";
-import { suitsFigure, tipsFor } from "../js/body-types.js";
+import { sizeElsewhere, suitsFigure, tipsFor } from "../js/body-types.js";
 import { harmonious, paletteById, roleOf as paletteRole } from "../js/stylist.js";
 import { coloursIn, fabricIn, farFrom, inPlaceOf, kindsIn, makerIn, pickCloth, ruledOut, shade, shapeQuery, talkSoFar, TONED, noSleeves, themeWords as talkThemes, tidy, understand } from "../js/understand.js";
 import { draft, own as wordsFor, recut } from "../js/designer.js";
@@ -178,7 +178,7 @@ const outside = (values = {}) => {
 /** "UK 14, pear shape, small bust": is or has, as it is said. "is now UK 14, pear shape", "now has a pear shape and a small bust". */
 const figureNow = (words) => {
   const parts = String(words).split(", ");
-  if (/^(?:UK|US|EU|[X\d]*[SML]\b|extra|small \(|medium \(|large \()/.test(words)) return `is now ${words}`;
+  if (/^(?:[A-Z][A-Za-z ]* \d|[X\d]*[SML]\b|extra|small \(|medium \(|large \()/.test(words)) return `is now ${words}`;
   const height = parts.filter((x) => /^(?:very |slightly )?(?:petite|tall)$/.test(x));
   const has = parts.filter((x) => !height.includes(x)).map((x) => (/(?:hips|shoulders|arms|legs|thighs)$/.test(x) ? x : `${/^(?:hour|apple|inv)/.test(x) ? "an" : "a"} ${x}`));
   return [height.length ? `is now ${height.join(", ")}` : "", has.length ? `${height.length ? "" : "now "}has ${list(has)}` : ""].filter(Boolean).join(" and ");
@@ -920,12 +920,14 @@ function* front(steps, talk, text, buttons = false) {
       const one = (kept ? same.ranked : less).length === 1;
       return yield* search({ query: kept ? `${style} ${query}` : query, page: 1, lead: `${one ? "One of the" : "These"} ${word} ${kept ? "in the same style " : ""}cost${one ? "s" : ""} less than ${piece.name} (£${piece.price}).` });
     },
-    * sizenow() {
+    * sizenow(s = {}) {
       yield* read();
       const m = w.state.measurements || {};
       const own = w.state.measurementSource !== "starter";
       const as = w.state.figure && w.state.figure.estimated ? w.state.figure.said : "";
       const f = own && w.state.fit && w.state.fit.groups, band = f && f.top && f.bottom && f.top.suggestedBand && f.bottom.suggestedBand ? [...new Set([f.top.suggestedBand, f.bottom.suggestedBand])] : [];
+      const now = w.state.figure && w.state.figure.uk;
+      if (s.elsewhere && own && now) return `You are UK ${now} here. That is about ${sizeElsewhere(now)}.`;
       return `The outfit is drafted to ${as ? `the figure you described (${as})` : own ? "your figures" : "example figures"}: bust ${Math.round(m.bust)}, waist ${Math.round(m.waist)}, hips ${Math.round(m.hip)} cm. ${band.length ? `That is about UK ${UK_OF[band[0]]}${band[1] ? ` on top and UK ${UK_OF[band[1]]} below` : ""}. ` : ""}${own ? "Say “I’m a size 14” or give new figures to change it." : "Tell me yours, such as “I’m a size 14” or “bust 96, waist 78, hips 104”."}`;
     },
     * wrong() { return "All right. Say “undo” to take back the last change, or name the piece and what you want, such as “make the skirt green”."; },
@@ -1250,11 +1252,13 @@ function* front(steps, talk, text, buttons = false) {
     },
 
     * sizes(s) {
+      if (s.units) return "Yes, both work: “bust 38 inches, waist 31, hips 42” or “bust 96, waist 78, hips 104” in cm. Height too: “5 ft 6” or “168 cm”.";
       yield* read();
       const bands = (w.state.options && w.state.options.bands) || [];
-      const ok = s.asked ? (s.asked >= 4 && s.asked <= 26 ? `Yes, UK ${s.asked} is in the range: about EU ${s.asked + 28} or US ${s.asked - 4}. ` : `UK ${s.asked} is outside the ready bands, but made to measure drafts tops for a bust of 60 to 180 cm. Skirts, shorts and trousers stop at a 144 cm hip. `) : /plus|curvy/.test(s.group || "") ? "Yes. " : "";
+      const ok = s.asked ? (s.asked >= 4 && s.asked <= 26 ? `Yes, UK ${s.asked} is in the range. It is ${sizeElsewhere(s.asked)}.\n\n` : `UK ${s.asked} is outside the ready bands, but made to measure drafts tops for a bust of 60 to 180 cm. Skirts, shorts and trousers stop at a 144 cm hip.\n\n`) : /plus|curvy/.test(s.group || "") ? "Yes. " : "";
       const tall = /petite|tall|short/.test(s.group || "") ? " Lengths follow your height, from 130 to 210 cm: say “I’m 160 cm tall”." : "";
-      return `${ok}Six fit bands, UK 4 to 26, and each piece adjusts over about 10 cm:\n\n${bands.map((b) => `- UK ${b.uk}: bust ${b.bust.join("–")}, waist ${b.waist.join("–")}, hips ${b.hip.join("–")} cm`).join("\n")}\n\nOr made to measure for any figure in between.${tall} Say “I’m a size 14” or “bust 96, waist 78, hips 104”.`;
+      const span = (uk, by) => String(uk).split("–").map((n) => Number(n) + by).join("–");
+      return `${ok}Six fit bands, UK 4 to 26 (US 0 to 22, EU 32 to 54), and each piece adjusts over about 10 cm:\n\n${bands.map((b) => `- UK ${b.uk} (US ${span(b.uk, -4)}, EU ${span(b.uk, 28)}): bust ${b.bust.join("–")}, waist ${b.waist.join("–")}, hips ${b.hip.join("–")} cm`).join("\n")}\n\nOr made to measure for any figure in between.${tall} Tell me your size as you know it: UK, US, EU, French, Italian, German, Spanish, Australian or Japanese, S to XL, or your figures in cm or inches.`;
     },
     * size(s) {
       if (s.uk < 4 || s.uk > 26) return `${s.said} is outside the ready bands (UK 4 to 26). ${s.uk < 4 ? "Made to measure may still work: tell me your bust, waist and hips in cm." : "Made to measure can still draft tops, from your own bust, waist and hips in cm, but skirts, shorts and trousers stop at a 144 cm hip."}`;
@@ -1262,9 +1266,10 @@ function* front(steps, talk, text, buttons = false) {
       if (!r.ok) return r.said;
       const same = s.said === `UK ${s.uk}` ? "" : ` (about UK ${s.uk})`;
       const m = r.m;
+      const meant = s.plain && s.uk <= 22 ? ` I took that as a UK size: if you meant US ${s.uk}, say “US ${s.uk}”.` : "";
       // the shape said before still holds
-      if (r.estimated && r.figure.includes(", ")) return `The mannequin ${figureNow(r.figure)}: bust ${m.bust}, waist ${m.waist}, hips ${m.hip} cm, an estimate you can correct with a tape${r.band}${r.worn ? ", and the outfit is redrafted to it" : ""}.`;
-      return `${s.said}${same}: the mannequin is now bust ${m.bust}, waist ${m.waist}, hips ${m.hip} cm, from the size chart${r.band}${r.worn ? ", and the outfit is redrafted to it" : ""}.${s.between ? ` ${besides(s)}` : ""} Tell me your shape too, such as “pear shaped, small bust”, or your own figures, such as “bust ${m.bust + 2}, waist ${m.waist - 1}, hips ${m.hip + 3}”.`;
+      if (r.estimated && r.figure.includes(", ")) return `The mannequin ${figureNow(r.figure)}: bust ${m.bust}, waist ${m.waist}, hips ${m.hip} cm, an estimate you can correct with a tape${r.band}${r.worn ? ", and the outfit is redrafted to it" : ""}.${meant}`;
+      return `${s.said}${same}: the mannequin is now bust ${m.bust}, waist ${m.waist}, hips ${m.hip} cm, from the size chart${r.band}${r.worn ? ", and the outfit is redrafted to it" : ""}.${s.between ? ` ${besides(s)}` : ""}${meant} Tell me your shape too, such as “pear shaped, small bust”, or your own figures, such as “bust ${m.bust + 2}, waist ${m.waist - 1}, hips ${m.hip + 3}”.`;
     },
     * sample() {
       const r = yield* figure({ say: "sample figure" });
@@ -1377,13 +1382,13 @@ function* front(steps, talk, text, buttons = false) {
       if (!can.length) return done.length ? `Already made from this outfit’s offcuts: ${list(done.map((m) => lower(m.name)))}. What is left is too small for anything more.` : remnant(r);
       const first = can.find((m) => m.worn) || can[0];
       if (w.buttons) yield* choices("makes", "From your offcuts", can.slice(0, 6).map((m) => ({ title: m.short, value: `make:${m.id}`, subtitle: m.finished.replace(/^./, (c) => c.toUpperCase()), meta: m.worn ? "Goes on the mannequin" : m.id === "pocket-square" ? "For a top pocket" : "A bag to carry" })), "Make");
-      return `${done.length ? `You already have the ${list(done.map((m) => lower(m.name)))}. ` : ""}${/^The Remnant Room says/.test(remnant(r)) ? "I asked The Remnant Room. " : ""}What is left of your cloth is enough for ${can.length > 1 ? "any one of these" : "this"}: ${list(can.map((m) => `a ${lower(m.short)}`)).replace(/ and (?=[^,]*$)/, " or ")}. Say “make the ${lower(first.short)}” and I’ll make it${first.worn ? " and put it on" : ""}.`;
+      return `${done.length ? `You already have the ${list(done.map((m) => lower(m.name)))}. ` : ""}${/^The Remnant Room says/.test(remnant(r)) ? "I asked The Remnant Room. " : ""}What is left of your cloth after cutting has room for ${list(can.map((m) => `a ${lower(m.short)}`))}${can.length > 1 ? ", side by side" : ""}. Say “make the ${lower(first.short)}” and I’ll make it${first.worn ? " and put it on" : ""}.`;
     },
     /** "Make the scarf": sewn from what this look's own cloth leaves over, and worn if it can be. */
     * make(s) {
       yield* read(true);
       const m = OFFCUT_MAKES.find((x) => x.id === s.make), lo = (w.state.fabric && w.state.fabric.leftovers) || {}, have = (lo.made || []).some((x) => x.id === s.make);
-      if (s.how) return `${m.short}, ${m.finished}. Cut ${list(m.ways[0].map(([n, cw, cl, k]) => `${k > 1 ? `${k} × ` : ""}${n} ${cw} × ${cl} cm`))}${m.notions === "none" ? "" : `; you also need ${m.notions}`}. ${m.how}${have || !(lo.canMake || []).includes(m.id) ? "" : ` Say “make the ${lower(m.short)}” to make it from this outfit’s offcuts.`}`;
+      if (s.how) return `${m.short}, ${m.finished}. Cut ${list(m.ways[0].map(([n, cw, cl, k]) => `${k > 1 ? `${k} × ` : ""}${n} ${cw} × ${cl} cm`))}${m.notions === "none" ? "" : `; you also need ${m.notions}`}. ${m.how}${have || ![...(lo.canMake || []), ...(lo.orInstead || [])].includes(m.id) ? "" : ` Say “make the ${lower(m.short)}” to make it from this outfit’s offcuts.`}`;
       if (s.off && !have) return `There is no ${lower(m.short)} on this outfit.`;
       const r = yield* change({ do: s.off ? "remove" : "attach", piece: s.make });
       if (failed(r) || s.off) return said(r);

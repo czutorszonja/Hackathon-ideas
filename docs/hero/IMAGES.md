@@ -8,7 +8,7 @@ listed below. None is a founder reference photo, none shows one, and
 none carries personal details. The reference hashes live only in git-ignored scratch
 (`scratch/hero/ref-hashes.txt`) and are checked at every wave close.
 
-**751 images**, 33322.8 KB in all.
+**751 images**, 33339.4 KB in all.
 
 ## Sources
 
@@ -20,7 +20,7 @@ none carries personal details. The reference hashes live only in git-ignored scr
 | `studio/media/hero/stills/flat/` | 26 | 101.1 KB | `scripts/render-hero-stills.cjs` (flat lay of the 12 pieces) | `node scripts/render-hero-stills.cjs` | Capsule CF, taken again in December on the measured figure |
 | `studio/media/hero/stills/grid/` | 94 | 401.9 KB | `scripts/render-hero-stills.cjs` (the 47-garment grid) | `node scripts/render-hero-stills.cjs` | Capsule CF, taken again in December on the measured figure |
 | `studio/media/hero/stills/` | 90 | 1605.6 KB | `scripts/render-hero-stills.cjs` (hero loop and How it works) | `node scripts/render-hero-stills.cjs` | Capsule CF, taken again in December on the measured figure |
-| `studio/media/collective/` | 14 | 1896.7 KB | `scripts/collective-photos/` (every marketplace pattern, on the mannequin and on hangers) | `node scripts/collective-photos/shoot.cjs <folder>`, then `python3 scripts/collective-photos/sheets.py <folder>` | the commit that adds them |
+| `studio/media/collective/` | 14 | 1913.3 KB | `scripts/collective-photos/` (every marketplace pattern, on the mannequin and on hangers) | `node scripts/collective-photos/shoot.cjs <folder>`, then `python3 scripts/collective-photos/sheets.py <folder>` | the commit that adds them |
 | `fabric-shop/media/offcuts/`, `studio/media/offcuts/` | 54 | 706.1 KB | `scripts/accessories/shoot.cjs` (the nine small makes: cut, sewn, done; the same files on both sites) | Drawn by the Studio's own `renderAccessory`; the soft shapes were settled once by `scripts/accessories/settle.mjs` | added in December |
 | `fabric-shop/media/paper/`, `studio/media/paper/` | 6 | 273.9 KB | Illustrations for the paper doll on Home | Added with the paper-doll Home page | Codex branch, merged in December |
 | `studio/media/paper/` | 42 | 1239.5 KB | `scripts/render-hero-stills.cjs` (the film's frames and every other top with every lower, cut out) | `node scripts/render-hero-stills.cjs --only hero,paper` (always together: they mask the film) | the commit that adds them |
@@ -296,19 +296,19 @@ and whose files are captioned where they are used (`docs/hero/UX-TASKS.md` pairs
 
 | File | Size | sha256 (first 12) |
 |---|---|---|
-| `studio/media/collective/archive-fitted.webp` | 339.2 KB | `48f9defd23b3` |
-| `studio/media/collective/archive-hung.webp` | 217.1 KB | `1156f0cfd4e8` |
-| `studio/media/collective/atelier-fitted.webp` | 41.6 KB | `27fc57da4bbd` |
-| `studio/media/collective/atelier-hung.webp` | 24.4 KB | `efe57dac5358` |
-| `studio/media/collective/daylight-fitted.webp` | 305.8 KB | `b2fbd7e0ea82` |
-| `studio/media/collective/daylight-hung.webp` | 177.2 KB | `4c41dc948520` |
-| `studio/media/collective/editions-fitted.webp` | 159.7 KB | `308571a9e303` |
-| `studio/media/collective/editions-hung.webp` | 93.9 KB | `fadbb9d86fbf` |
-| `studio/media/collective/salon-fitted.webp` | 131.3 KB | `335cbbf41ec4` |
-| `studio/media/collective/salon-hung.webp` | 72.2 KB | `4b2e40f7c43d` |
-| `studio/media/collective/transit-fitted.webp` | 148.8 KB | `df6ba08893d4` |
-| `studio/media/collective/transit-hung.webp` | 87.2 KB | `54d624f8add6` |
-| `studio/media/collective/twelve-fitted.webp` | 65.3 KB | `e2cc7e4ac77b` |
+| `studio/media/collective/archive-fitted.webp` | 342.2 KB | `09993e2b0813` |
+| `studio/media/collective/archive-hung.webp` | 217.1 KB | `1de7290beaa1` |
+| `studio/media/collective/atelier-fitted.webp` | 42.4 KB | `fb83c18a2f70` |
+| `studio/media/collective/atelier-hung.webp` | 24.6 KB | `d54183c894e8` |
+| `studio/media/collective/daylight-fitted.webp` | 309.8 KB | `d59c59c7f8c1` |
+| `studio/media/collective/daylight-hung.webp` | 177.7 KB | `0bc697351a17` |
+| `studio/media/collective/editions-fitted.webp` | 161.2 KB | `f1db84f74647` |
+| `studio/media/collective/editions-hung.webp` | 93.9 KB | `e9bbb32f48a5` |
+| `studio/media/collective/salon-fitted.webp` | 132.4 KB | `a2208bdf24fd` |
+| `studio/media/collective/salon-hung.webp` | 72.1 KB | `4204b517d62e` |
+| `studio/media/collective/transit-fitted.webp` | 149.9 KB | `b2a5012e9d4e` |
+| `studio/media/collective/transit-hung.webp` | 87.3 KB | `e9e5a82fd704` |
+| `studio/media/collective/twelve-fitted.webp` | 69.5 KB | `19f6ad52322c` |
 | `studio/media/collective/twelve-hung.webp` | 33.0 KB | `11a24166593f` |
 
 ### Things made from offcuts: scripts/accessories/shoot.cjs (the nine small makes: cut, sewn, done; the same files on both sites)

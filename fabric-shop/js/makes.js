@@ -40,30 +40,26 @@ export const OFFCUT_MAKES = Object.freeze([
 const clamp = (n) => Math.max(0, Number(n) || 0);
 
 /**
- * Do these pieces fit in these offcuts? Guillotine packing: each piece, largest first, goes into the
+ * Where these pieces go in these offcuts, or null. Guillotine packing: each piece, largest first, goes into the
  * first free rectangle it fits (turned if it must), which splits into the strip beside it and the
  * strip below. Plain and honest: it never claims a fit a real lay could not give.
+ * Gives one {piece, offcut, x, y, w, l} for each cut: its row in `pieces`, the offcut, and its corner and size there (cm).
  */
-export function piecesFit(offcuts, pieces) {
-  const free = offcuts.map(([w, l]) => [clamp(w), clamp(l)]).filter(([w, l]) => w > 0 && l > 0);
-  const all = pieces.flatMap(([, w, l, n]) => Array.from({ length: n }, () => [w, l]))
-    .sort((a, b) => b[0] * b[1] - a[0] * a[1]);
-  for (const [pw, pl] of all) {
-    let placed = false;
-    free.sort((a, b) => a[0] * a[1] - b[0] * b[1]);
-    for (let i = 0; i < free.length && !placed; i++) {
-      const [fw, fl] = free[i];
-      for (const [w, l] of [[pw, pl], [pl, pw]]) {
-        if (w <= fw && l <= fl) {
-          free.splice(i, 1);
-          if (fw - w > 0) free.push([fw - w, fl]);
-          if (fl - l > 0) free.push([w, fl - l]);
-          placed = true;
-          break;
-        }
-      }
-    }
-    if (!placed) return false;
+export function placePieces(offcuts, pieces) {
+  const free = offcuts.map(([w, l], offcut) => ({ w: clamp(w), l: clamp(l), offcut, x: 0, y: 0 })).filter((f) => f.w > 0 && f.l > 0);
+  const all = pieces.flatMap(([, w, l, n], piece) => Array.from({ length: n }, () => ({ w, l, piece })))
+    .sort((a, b) => b.w * b.l - a.w * a.l);
+  const out = [];
+  for (const p of all) {
+    free.sort((a, b) => a.w * a.l - b.w * b.l);
+    const fits = (f) => [[p.w, p.l], [p.l, p.w]].find(([w, l]) => w <= f.w && l <= f.l), i = free.findIndex(fits);
+    if (i < 0) return null;
+    const [f] = free.splice(i, 1), [w, l] = fits(f);
+    if (f.w - w > 0) free.push({ ...f, w: f.w - w, x: f.x + w });
+    if (f.l - l > 0) free.push({ ...f, w, l: f.l - l, y: f.y + l });
+    out.push({ piece: p.piece, offcut: f.offcut, x: f.x, y: f.y, w, l });
   }
-  return true;
+  return out;
 }
+/** Do these pieces fit in these offcuts? */
+export const piecesFit = (offcuts, pieces) => placePieces(offcuts, pieces) !== null;

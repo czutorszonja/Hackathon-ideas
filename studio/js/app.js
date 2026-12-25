@@ -556,7 +556,8 @@ function fabricFor(drafts, faceOf, makeIdx, widthCm, directional, clothOfFace = 
     if (lo) {
       leftovers.push(lo);
       const of = JSON.stringify(g.face), same = left.find((c) => c.key === of), offcutsCm = lo.offcutsCm || [];
-      if (same) { same.offcutsCm = [...same.offcutsCm, ...offcutsCm]; same.of.push(...g.idx); } else left.push({ key: of, name: g.face.name, face: g.face, of: [...g.idx], side: g.side, offcutsCm, shop: shopIds(clothOfFace(g.idx[0], g.side)) });
+      const lay = { est, idx: [...g.idx], offcutsCm, offcutAt: lo.offcutAt || [], areaCm2: lo.areaCm2 }; // (one cloth can be laid out twice: a cloth inside and out)
+      if (same) { same.offcutsCm = [...same.offcutsCm, ...offcutsCm]; same.of.push(...g.idx); same.lays.push(lay); } else left.push({ key: of, name: g.face.name, face: g.face, of: [...g.idx], side: g.side, offcutsCm, lays: [lay], shop: shopIds(clothOfFace(g.idx[0], g.side)) });
     }
     const layout = layouts.find((l) => l.key === key);
     layout.sides.push(g.side);
@@ -2770,8 +2771,8 @@ export class StudioPage {
 
   /** The same for the agents, in a few words: the ids that fit, and what is made. */
   makesInWords() {
-    const { made, canMake } = this.offcutMakes();
-    return { canMake: canMake.map((m) => m.id), toMake: C.MAKES.toMake, ...(made.length ? { made: made.map((m) => ({ id: m.id, name: m.name, cloth: m.cloth, ...(m.fits ? {} : { note: C.MAKES.short }) })) } : {}) };
+    const { made, canMake, best } = this.offcutMakes(), others = canMake.filter((m) => !best.some((b) => b.id === m.id));
+    return { canMake: best.map((m) => m.id), ...(others.length ? { orInstead: others.map((m) => m.id) } : {}), toMake: C.MAKES.toMake, ...(made.length ? { made: made.map((m) => ({ id: m.id, name: m.name, cloth: m.cloth, ...(m.fits ? {} : { note: C.MAKES.short }) })) } : {}) };
   }
 
   /** The made things that are worn, for the stage: [{id, faces, design}] (preview3d setAccessories). */

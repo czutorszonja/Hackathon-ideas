@@ -1,9 +1,11 @@
-// "From the leftovers" on the Create page: the small things this look's own offcuts are big enough for (offcut-makes.js), each
-// in its picture, one press to make it. What is made shows how it is made (cut, sewn, done) with its cutting list; the ones that
-// are worn go on the mannequin. The pictures are of the visitor's own cloth, drawn off the stage one at a time while the page
+// "From the leftovers" on the Create page: the look's own cloth after its pieces are cut out (lay-picture.js), and the one to
+// three small things that can be cut side by side from what is left (offcut-makes.js), each in its picture, one press to make it. What is made
+// shows how it is made (cut, sewn, done) with its cutting list; the ones that are worn go on the mannequin. The pictures are of the visitor's own cloth, drawn off the stage one at a time while the page
 // is quiet (preview3d renderAccessory); until one is drawn, or where the 3D stage cannot draw, the stored picture stands in.
 import { SITE } from "./config.js";
 import { shownColour } from "./copy.js";
+import { placeMakes } from "./offcut-makes.js";
+import { cutCloth, layPicture } from "./lay-picture.js";
 
 const STEPS = [["cut", "Cut"], ["sew", "Sewn"], ["done", "Done"]];
 const node = (tag, attrs = {}, ...kids) => {
@@ -11,6 +13,20 @@ const node = (tag, attrs = {}, ...kids) => {
   for (const [k, v] of Object.entries(attrs)) if (k === "text") n.textContent = v; else if (k === "class") n.className = v; else if (typeof v === "function") n.addEventListener(k, v); else if (v !== null && v !== undefined && v !== false) n.setAttribute(k, v === true ? "" : v);
   n.append(...kids.filter((x) => x !== null && x !== undefined)); return n;
 };
+const WORDS = ["", "one", "two", "three"];
+export const many = (n) => WORDS[n] || String(n);
+const listed = (names) => (names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0] || "");
+/** The cloths that makes are cut from, each as it lies after the cut: [{name, svg}]. cloths: [{key, name, colour, lays, offcutsCm}]. */
+export function cutPictures(cloths, drafts, makes) {
+  const order = makes.map((m) => m.id);
+  return cloths.flatMap((c) => {
+    const put = placeMakes(c, makes);
+    return c.lays.map((l, i) => ({ l, shape: cutCloth(c, i, drafts, put) })).filter(({ shape }) => shape.makes.length).map(({ shape }) => {
+      const in_ = [...new Set(shape.makes.map((m) => m.id))].map((id) => makes.find((m) => m.id === id).name.toLowerCase());
+      return { name: c.name, svg: layPicture(shape, { colour: c.colour, order, says: `${shownColour(c.name)}, ${Math.round(shape.width)} by ${Math.round(shape.length)} cm, after the pieces are cut. In what is left: ${listed(in_)}.` }) };
+    });
+  });
+}
 const stored = (id, step) => `./media/offcuts/${id}${step === "done" ? "" : `-${step}`}.webp`;
 
 export class SmallMakes {
@@ -39,31 +55,33 @@ export class SmallMakes {
 
   /** show: there is a look on the figure. Before that the page only asks for one (and shows what was made already). */
   render(show = true) {
-    const { made, canMake } = this.page.offcutMakes();
+    const { made, best: canMake } = this.page.offcutMakes(), { left = [] } = (this.page.derived && this.page.derived.fabric) || {}, all = [...made.filter((m) => m.fits), ...canMake];
     if (!show && !made.length) { this.key = ""; this.host.hidden = true; return; }
-    const key = JSON.stringify([made.map((m) => [m.id, m.key, m.fits]), canMake.map((m) => [m.id, m.key])]);
+    const key = JSON.stringify([made.map((m) => [m.id, m.key, m.fits]), canMake.map((m) => [m.id, m.key]), left.map((c) => c.offcutsCm)]);
     if (key === this.key) return;
     this.key = key; this.host.hidden = !made.length && !canMake.length;
     const back = document.activeElement && this.host.contains(document.activeElement) ? document.activeElement.dataset.make : null;
     this.host.replaceChildren(...[
       node("h3", { class: "pieces-h", id: "small-makes-h", text: "From the leftovers" }),
-      canMake.length ? node("p", { class: "sm-line", text: made.length ? "There is still enough cloth left for one of these." : `What is left of your cloth is enough for ${canMake.length > 1 ? "any of these" : "this"}.` }) : null,
-      ...made.map((m) => this.madeCard(m)),
-      canMake.length ? node("ul", { class: "sm-grid" }, ...canMake.map((m) => this.card(m))) : null,
+      node("p", { class: "sm-line", text: "Your cloth after this outfit is cut out of it. The holes are your pieces." }),
+      ...cutPictures(left.map((c) => ({ ...c, colour: (c.face.colors || [])[0] })), this.page.derived.drafts, all).map((c, i, every) => node("figure", { class: "lay" }, c.svg, every.length > 1 ? node("figcaption", { text: shownColour(c.name) }) : null)),
+      canMake.length ? node("p", { class: "sm-line", text: `${made.length ? "There is still room for" : "In what is left there is room for"} ${canMake.length > 1 ? `these ${many(canMake.length)}, side by side` : "this"}.` }) : null,
+      ...made.map((m) => this.madeCard(m, all.indexOf(m) + 1)),
+      canMake.length ? node("ul", { class: "sm-grid" }, ...canMake.map((m) => this.card(m, all.indexOf(m) + 1))) : null,
     ].filter(Boolean));
     if (back) (this.host.querySelector(`[data-make="${back}"]`) || this.host.querySelector("button"))?.focus({ preventScroll: true });
   }
 
-  card(m) {
+  card(m, n) {
     return node("li", { class: "sm-card" }, this.picture(m, "done"),
-      node("span", { class: "sm-name", text: m.name }), node("span", { class: "sm-of", text: shownColour(m.cloth) }),
+      node("span", { class: "sm-name" }, node("b", { class: "sm-n", text: n || "" }), m.name), node("span", { class: "sm-of", text: shownColour(m.cloth) }),
       node("button", { type: "button", class: "btn small", "data-make": m.id, "aria-label": `Make the ${m.name.toLowerCase()}`, text: "Make it", click: (e) => this.press("attach", m.id, e.currentTarget) }));
   }
 
-  madeCard(m) {
+  madeCard(m, n) {
     const { shop } = this.clothOf(m.key);
     return node("article", { class: "sm-made", "aria-label": m.name },
-      node("div", { class: "sm-head" }, node("h4", { text: m.name }), node("span", { class: "sm-of", text: shownColour(m.cloth) }),
+      node("div", { class: "sm-head" }, node("h4", {}, n ? node("b", { class: "sm-n", text: n }) : null, m.name), node("span", { class: "sm-of", text: shownColour(m.cloth) }),
         node("button", { type: "button", class: "btn ghost small", "data-make": m.id, text: m.worn ? "Take it off" : "Unmake it", click: (e) => this.press("remove", m.id, e.currentTarget) })),
       m.fits ? null : node("p", { class: "sm-line warn", text: "The offcuts no longer hold it. It needs a little cloth of its own." }),
       node("ol", { class: "sm-steps" }, ...STEPS.map(([step, name]) => node("li", {}, this.picture(m, step), node("span", { text: name })))),
@@ -75,12 +93,12 @@ export class SmallMakes {
   press(verb, id, button) { this.onResult(this.page.assemble({ do: verb, piece: id }), button); }
   clothOf(key) { return this.page.clothOfMake(key); }
 
-  /** A step's picture: the stored one first, then the visitor's own cloth. */
-  picture(m, step) {
+  /** A step's picture: the stored one first, then the visitor's own cloth. cloth: {faces, design} of another cloth than the look's. */
+  picture(m, step, cloth = null) {
     const img = node("img", { src: stored(m.id, step), alt: "", width: 320, height: 320, loading: "lazy", decoding: "async" });
     const box = node("span", { class: "sm-pic" }, img), key = `${m.id}|${step}|${m.key}`;
     if (this.drawn.get(key)) img.src = this.drawn.get(key);
-    else if (!this.drawn.has(key)) { const job = { img, key, m, step }; if (this.near) { this.waiting.set(box, job); this.near.observe(box); } else this.enqueue(job); }
+    else if (!this.drawn.has(key)) { const job = { img, key, m, step, cloth }; if (this.near) { this.waiting.set(box, job); this.near.observe(box); } else this.enqueue(job); }
     return box;
   }
 
@@ -92,7 +110,7 @@ export class SmallMakes {
       if (j.img.isConnected && !this.drawn.has(j.key)) {
         const ctl = this.ctl(); let shot = null;
         if (ctl && ctl.isWebGLAvailable !== false && typeof ctl.renderAccessory === "function") {
-          const { faces, design } = this.clothOf(j.m.key);
+          const { faces, design } = j.cloth || this.clothOf(j.m.key);
           try { shot = ctl.renderAccessory(j.m.id, faces, { size: 320, step: j.step, design, supersample: 1, joined: j.m.joined }); } catch (err) { console.error(err); }
         }
         this.drawn.set(j.key, (shot && shot.url) || null);

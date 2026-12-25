@@ -370,7 +370,17 @@ main:focus { outline: none; }
 .small-makes[hidden] { display: none; }
 .sm-line { margin: 0; color: var(--ink-2); font-size: var(--fs-small); }
 .sm-line.warn { color: var(--warn); }
-.sm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 16px 12px; margin: 0; padding: 0; list-style: none; }
+/* The cloth after the cut (lay-picture.js): holes where the garment was, the small makes in chalk */
+.lay { margin: 0; }
+.lay figcaption { margin-top: 4px; color: var(--ink-2); font-size: var(--fs-small); }
+.lay-cut { display: block; width: 100%; height: auto; max-height: 300px; }
+.lay-hole { fill: var(--hole, var(--surface, #fffdf7)); }
+.lay-make { fill: rgb(255 255 255 / .2); stroke: #fff; stroke-width: .7; stroke-dasharray: 2.4 1.6; }
+.lay-n { fill: #fff; font-weight: 700; text-anchor: middle; dominant-baseline: central; }
+.lay-cut.is-light .lay-make { fill: rgb(110 20 38 / .1); stroke: #6e1426; }
+.lay-cut.is-light .lay-n { fill: #6e1426; }
+.sm-n { display: inline-grid; place-items: center; width: 1.5em; height: 1.5em; margin-right: .45em; border-radius: 50%; background: var(--ink); color: #fff6e3; font-size: .78em; font-weight: 700; }
+.sm-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 12px; margin: 0; padding: 0; list-style: none; }
 .sm-card { display: grid; gap: 2px; align-content: start; }
 .sm-pic { display: block; aspect-ratio: 1; overflow: hidden; background: #f8f0e2; }
 .sm-pic img { display: block; width: 100%; height: 100%; object-fit: cover; }

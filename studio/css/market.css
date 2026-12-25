@@ -43,6 +43,9 @@
 #mk-total { margin-right:auto; }
 #market .mk-meta > button { border:0; padding-inline:0; text-decoration:underline; }
 #mk-total { font-weight:600; }
+#mk-key { display:flex; flex-wrap:wrap; align-items:center; gap:.2rem .5rem; margin:0 0 1rem; font-size:.94rem; color:var(--ink-2); }
+#mk-key span { width:16px; height:16px; background:#7c2336; }
+#mk-key .mk-key-rest { margin-left:.6rem; background:#ded3cc; }
 #mk-body { display:flex; flex-wrap:wrap; align-items:center; gap:.5rem .8rem; padding:.7rem .9rem; margin:0 0 1.35rem; background:#fffaf1; border:1px solid #d9c3a8; }
 #mk-body label { font-weight:600; color:var(--wine); font-size:.94rem; }
 #mk-body input { flex:1 1 15rem; min-width:0; min-height:44px; font-size:.94rem; background:#fff; border:1px solid #b69c81; padding:.3rem .7rem; }
@@ -132,6 +135,7 @@
 .mk-dialog::backdrop { background:rgba(38,20,12,.58); }
 .mk-body { display:grid; grid-template-columns:46% minmax(0,1fr); }
 #mk-picture { align-content:start; background:#f6ecdc; }
+@media (min-width:821px) { .mk-dialog #mk-picture { background:none; position:sticky; top:0; align-self:start; } .mk-dialog .mk-body { background:linear-gradient(to right,#f6ecdc 46%,transparent 46%); } }
 .mk-big { position:relative; }
 .mk-thumbs { display:grid; grid-template-columns:1fr 1fr; gap:10px; padding:10px; }
 .mk-dialog .mk-thumb { padding:0 0 .45rem; border:1px solid #cdb296; font-weight:500; font-size:.88rem; background:#f6ecdc; display:grid; gap:.3rem; justify-items:center; }
@@ -145,6 +149,14 @@
 :is(#mk-scope,#mk-mode) button[aria-pressed=true] { border-color:var(--wine); background:#f7e6d7; color:var(--wine); box-shadow:inset 0 -2px var(--wine); }
 #mk-why { font-size:.93rem; color:var(--ink-2); margin-top:-.35rem; }
 #mk-why:empty { display:none; }
+/* From the leftovers: the cloth after this design is cut, and the one to three small things in it */
+#mk-left { margin-top:.4rem; padding-top:1rem; border-top:1px solid var(--line); }
+#mk-left[hidden] { display:none; }
+#mk-left h3 { margin:0 0 .25rem; font-size:1.05rem; }
+#mk-left p { margin:0 0 .7rem; color:var(--ink-2); font-size:.95rem; }
+#mk-left .lay-cut { --hole:var(--ground); max-height:210px; }
+.mk-makes { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.6rem; margin:.7rem 0 0; padding:0; list-style:none; }
+.mk-makes li > span:last-child { display:block; margin-top:.3rem; font-size:.9rem; line-height:1.25; }
 #mk-made { display:flex; flex-wrap:wrap; align-items:baseline; gap:.1rem .5em; font-size:1rem; color:var(--ink-2); }
 .mk-more { border-top:1px solid #d9c3a8; }
 .mk-more summary { padding:.8rem 0 .2rem; cursor:pointer; font-weight:600; font-size:.94rem; }

@@ -10,6 +10,8 @@ import { HOURLY, INSIDE, madeToOrder } from "./prices.js";
 import { baseOf } from "./assembly.js";
 import { App, StudioPage } from "./app.js";
 import { MARKS } from "./piece-marks.js";
+import { leftoversOf } from "./ordered-leftovers.js";
+import { cutPictures, many } from "./small-makes.js";
 
 const $ = id => document.getElementById(id);
 const node = (tag, cls, text) => {
@@ -401,6 +403,34 @@ function explain() {
   $("mk-why").textContent=lead+honest+stock+" "+fabricWhy(selected,key);
   setMode(own && !picked ? "original" : "styled");
 }
+const leftover = new Map(); // what each design leaves, per cloth and figure
+/** What is left of the cloth when the open design is cut, and the one to three small things it makes. Worked out after the design is shown. */
+function showLeftovers(f) {
+  const box=$("mk-left"), item=selected;
+  if (!f || !item || item.set) { box.hidden=true; return; }
+  const st=stage && figureOf(stage) ? stage : null, k=[item.id,f.key,st ? JSON.stringify(st.measurements) : ""].join("|");
+  box.dataset.of=k;
+  const put=() => {
+    if (box.dataset.of!==k || selected!==item) return;
+    if (!leftover.has(k)) { try { leftover.set(k,leftoversOf(item,f.key,st)); } catch (err) { console.error(err); leftover.set(k,null); } }
+    const r=leftover.get(k);
+    if (!r || !r.best.length) { box.hidden=true; box.replaceChildren(); return; }
+    const makes=App.view && App.view.makes, row=node("ul","mk-makes");
+    const h=node("h3",null,"From the leftovers"); h.id="mk-left-h";
+    row.append(...r.best.map((m,i) => {
+      const li=node("li"), name=node("span");
+      name.append(node("b","sm-n",String(i+1)),m.name);
+      const of=fabrics.find(x=>x.key===m.key);
+      if (makes) li.append(makes.picture({...m,key:"mk|"+(of===f ? item.id : "")+"|"+m.key},"done",{faces:{side1:asFace(of)},design:of===f && f.key===item.fabric ? item.id : null}));
+      li.append(name);
+      return li;
+    }));
+    box.replaceChildren(h,node("p",null,"What is left of the cloth after cutting the "+item.name+". There is room for "+(r.best.length>1 ? "these "+many(r.best.length)+", side by side." : "this.")),
+      ...cutPictures(r.cloths,r.drafts,r.best).map(c=>{ const fig=node("figure","lay"); fig.append(c.svg); return fig; }),row);
+    box.hidden=false;
+  };
+  if (leftover.has(k)) put(); else { box.hidden=true; setTimeout(put,250); }
+}
 let showing=""; // which of its two pictures the open design shows
 /** The open design's pictures: the one chosen, large, with arrows, and both small under it. */
 function gallery(key) {
@@ -445,6 +475,7 @@ function swatch() {
   if (made) $("mk-made").replaceChildren(node("b",null,"About £"+made.total+" made to order"),node("span",null,"or £"+selected.price+" for the pattern"));
   $("mk-sum").textContent=made ? "Made to order: £"+selected.price+" pattern, £"+Math.round(made.cloth)+" cloth ("+metresSaid(f,made)+"), £"+made.making+" making ("+made.hours+" h)." : "";
   explain();
+  showLeftovers(f);
   $("mk-request").hidden=true;
 }
 // The request summary: the design as the visitor has it, with the maker's pattern fee, the cloth and

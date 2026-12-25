@@ -74,7 +74,10 @@ function near(a, b) { // edit distance with swaps, stops at 2
   return one[b.length];
 }
 const mended = new Map();
+const SHORT_COLOURS = ["sage", "navy", "rust", "lime", "pink", "blue", "grey", "gold", "plum", "teal", "cyan", "mint", "jade", "ruby", "wine"], letters = (w) => [...w].sort().join("");
 function mend(word) {
+  // "saeg", "bule": a short colour with its letters in another order
+  if (word.length === 4 && !known.has(word) && !REAL.has(word)) return SHORT_COLOURS.find((w) => w[0] === word[0] && letters(w) === letters(word)) || word;
   if (word.length < 5 || known.has(word) || REAL.has(word) || known.has(word.replace(/(es|s|ed|ing|ish|y|er|est)$/, "")) || REAL.has(word.replace(/(es|s|ed|ing|ly|er|est)$/, ""))) return word;
   if (mended.has(word)) return mended.get(word);
   const reach = word.length >= 8 ? 2 : 1;
@@ -450,6 +453,15 @@ function pieceIn(t) {
   }
   return null;
 }
+/** "the Rose sleeves with the Vow bodice": beside a design said in full, a short name after "the" is a name too. */
+function beside(t) {
+  const full = nameIn(t); if (!full) return t;
+  for (const s of NICKNAMES) {
+    const m = s.design !== full.design && spot(s.garment.exec(flat(t)), s.design);
+    if (m && /\bthe $/.test(t.slice(0, m.at)) && (m.end <= full.at || m.at >= full.end)) return `${t.slice(0, m.at)}${flat(s.design.name)}${t.slice(m.end)}`;
+  }
+  return t;
+}
 /** A text without the name of the design in it: "Blue hour jeans in black" says one colour. */
 const unnamed = (t, name) => (name ? `${t.slice(0, name.at)} ${t.slice(name.end)}` : t);
 
@@ -522,6 +534,8 @@ function clause(t, talk, before) {
   if (measures) return { do: "measure", ...measures };
   if ((m = /\bband\s*([a-f])\b/.exec(t))) return /\b(what|which|how)\b/.test(t) ? { do: "sizes" } : { do: "band", band: m[1].toUpperCase() };
   if (size && !/\bdo you (?:have|do|make|go)|\bup to\b|\bavailable\b|\bcome in\b/.test(t)) return { do: "size", ...size };
+  if (/\bwhat(?:'s| is| would be)? (?:my size|i|size (?:am i|would i be))\b.* in (?:the )?(?:us|usa|uk|eu|america|american|europe|european|france|french|italy|italian|germany|german|spain|spanish|australia|australian|japan|japanese)\b/.test(t)) return { do: "sizenow", elsewhere: true };
+  if (/\b(?:inch(?:es)?|imperial|centimet(?:res?|ers?)|metric)\b|\b(?:use|take|accept|have|enter|in|do) in$/.test(t) && !/\d/.test(t) && /\b(?:can|do|does|could|is|are|work|use|take|accept|prefer)\b/.test(t)) return { do: "sizes", units: true };
   if (/\b(which|what|find|know|tell me|check|work out|don't know|calculate)\b.*\b(my size|size (?:am i|do i|would i|should i|fits? me|i am|i'm)|my band|band am i|fits? me)\b/.test(t) || /\b(will|would|does|do) (?:it|this|these|they|that) fit(?: me)?$|\b(will|would|does|do) (?:it|this|these|they|that) fit me\b|\bmake (?:it|this|them) fit(?: me)?(?: better| properly| perfectly| well)?$|^(?:what )?my size$|\bwhat (?:fit )?band\b/.test(t)) return { do: "mysize" };
   if (/\b(made to measure|bespoke|custom fit|tailor(?:ed)? to me|(?<!happens )to my measurements|exact fit|perfect fit)\b/.test(t)) return { do: "made" };
   if (size || /\b(sizes?|sizing|size (?:range|chart|guide)|plus[- ]size|petites?|curvy|curve|fuller figure|fit bands?|tall (?:sizes?|women|range)|for tall|for short|inclusive)\b/.test(t)) return { do: "sizes", asked: size && size.uk, group: (/\b(plus[- ]size|petite|curvy|tall|short)\b/.exec(t) || [])[0] };
@@ -569,7 +583,7 @@ function clause(t, talk, before) {
     return { do: "cloth" };
   }
 
-  if ((m = /^(?:what|which(?: \w+)?|show me (?:what|something|tops|sleeves|skirts|trousers)|something|anything|a top|a skirt|sleeves|tops|skirts|trousers)(?: \w+)?? (?:that )?(?:would |will |can |could |to |should i )?(?:goes?|works?|matches|pairs?|wear|look(?:s)? good|suits?)(?: well| best| nicely)?(?: with)? (.+)$/.exec(t)) && /\b(goes?|works?|pairs?|wear|look|match\w*)\b.*\bwith\b|\bmatches\b/.test(t)) {
+  if ((m = /^(?:what|which(?: \w+)?|show me (?:what|something|tops|sleeves|skirts|trousers)|something|anything|a top|a skirt|sleeves|tops|skirts|trousers)(?: \w+)?? (?:that )?(?:would |will |can |could |to |should i )?(?:go(?:es)?|works?|matches|pairs?|wear|look(?:s)? good|suits?)(?: well| best| nicely)?(?: with)? (.+)$/.exec(t)) && /\b(go(?:es)?|works?|pairs?|wear|look|match\w*)\b.*\bwith\b|\bmatches\b/.test(t)) {
     const [asked1, ref] = [kindsIn(t.slice(0, t.length - m[1].length)).filter((k) => k !== "all")[0], kindsIn(m[1]).filter((k) => k !== "all")[0] || talk.kind];
     return { do: "pair", kind: asked1 && asked1 !== ref ? asked1 : { bodice: "skirt", sleeve: "bodice", skirt: "bodice", legs: "bodice" }[ref] || null, cloths: coloursIn(m[1]).length || fabricIn(m[1]) ? { colours: coloursIn(m[1]), fabric: fabricIn(m[1]) } : null, ref };
   }
@@ -1329,7 +1343,9 @@ function understood(text, talk = talkSoFar(), again = false) {
   const whole1 = calm(tidy(text));
   if (!whole1) return [{ do: "unknown", text: "" }];
   // "I have long legs" is about the visitor, not a garment
-  const t = whole1.replace(BUILD, "").replace(/^[ ,.]+(?:and |so |but )*/, "").trim();
+  const said = whole1.replace(BUILD, "").replace(/^[ ,.]+(?:and |so |but )*/, "").trim(), last = /^(?:make|turn|do|dye|have) (?:it|that|this|them) (?:in |into )?([a-z -]+?), ((?:the |that |this )?[a-z' -]+)$/.exec(said);
+  // "make it sage, the Vow bodice": what "it" is comes last
+  const t = beside(last && onlyTint(last[1]) && nameIn(last[2]) ? `${last[2]} in ${last[1]}` : said);
   if (!t) return [{ do: "shape", want: "any", kind: null }];
   // "looking for a wide leg trouser with a sleeveless top": both go on, and the arms stay bare
   if (/\bsleeveless\b/.test(t) && /\b(?:top|bodice|blouse|shirt)\b/.test(t) && /\b(?:trousers|skirt|shorts)\b/.test(t) && !themeWords(t).length && !designIn(t) && !/\b(?:make|change|turn|swap|keep|remove|do you)\b/.test(t)) {
@@ -1602,7 +1618,8 @@ function understood(text, talk = talkSoFar(), again = false) {
   const whole = clause(body, talk);
   let parts = ((pieceIn(body) || {}).own ? body.replace(/,? (?:but )?(?:without|with no)(?: any)? sleeves\b/, " and no sleeves") : body).split(/\s*(?:[;.]|,? and then |,? then |,? and also |,? also |, and |,| and | & | plus | but )\s*/).map((p) => p.trim()).filter((p) => p && !/^(?:please|thanks?|then|also|and)$/.test(p));
   const apart = parts.flatMap((p) => {
-    const w = /^(.+?) with (.+)$/.exec(p), on = /^(.+?) (?:with|for|onto|on|over) (.+)$/.exec(p), names = on ? [pieceIn(on[1]), pieceIn(on[2])] : [];
+    // ("the Vow bodice in sage over a black mini" is the two of them, as with "with")
+    const over = /^(.+?) (?:over|under|above|on top of) (?=(?:an?|the|my|some)\b)(.+)$/.exec(p), w = /^(.+?) with (.+)$/.exec(p) || (over && pieceIn(over[1]) ? over : null), on = /^(.+?) (?:with|for|onto|on top of|on|over|under|above|below) (.+)$/.exec(p), names = on ? [pieceIn(on[1]), pieceIn(on[2])] : [];
     if (names[0] && names[1]) return [on[1], on[2]];
     // "a black skirt with the Vow bodice": the black is the skirt's
     const plain = names[0] ? on[2] : names[1] ? on[1] : "", its = names[0] || names[1];
