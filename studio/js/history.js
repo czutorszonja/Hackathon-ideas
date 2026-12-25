@@ -10,6 +10,7 @@
 // The runtime keeps a chat only in memory (engine.history). Its turns are read after each answer and
 // put back when a chat is opened again, so the agents remember what was said.
 import { el } from "./dom.js";
+import { lookName } from "./look-card.js";
 import { withoutPictureNote } from "./picture-note.js";
 
 const PREFIX = "szugar-chat-v1:";
@@ -186,7 +187,7 @@ export class HistoryPanel {
     const worn = JSON.stringify([work.modules, work.faces, work.measurements]);
     if (changed && e.worn && e.worn !== worn) e.at = Date.now();
     e.worn = worn;
-    e.look = page.modules.length ? page.outfitName() : "";
+    e.look = page.modules.length ? lookName(page.outfitName()) : "";
     e.work = work;
     e.title = titleOf(e.turns, e.look);
     this.write();

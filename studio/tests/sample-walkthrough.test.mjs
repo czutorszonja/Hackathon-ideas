@@ -357,7 +357,7 @@ test("save this as Weekend, then open Weekend, by typing", () => {
   s.say("add the long sleeves");
   s.say("reverse the sleeves");
   let r = s.say("Save this as \"Weekend\".");
-  assert.equal(r.reply, P("Saved as Weekend. Reopen it from Your looks, or say \"open Weekend\"."));
+  assert.equal(r.reply, P("Saved as Weekend. Open it again from History, or say \"open Weekend\"."));
   assert.deepEqual(page.savedLooks().map((x) => x.name), ["Weekend"]);
   s.say("take off the crew top");
   assert.equal(wornOne(page, "n-sleeves"), null, "the sleeves came off with the top");

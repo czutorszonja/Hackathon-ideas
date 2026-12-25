@@ -19,7 +19,7 @@
 @media (min-width: 1200px) { :root[data-agents]:is([data-fitting="studio"], [data-fitting="page"]) { --agents: clamp(310px, 25vw, 400px); } }
 :root[data-studio="chat"] :is(.ws-rest, .footer) { display: none; }
 /* two or three directions to choose from lie over the mannequin until one is picked or hidden */
-:root[data-studio="chat"] .ws-rest:has(> .options-strip:not([hidden])):not(:has(.os-card.is-current)) { display: contents; }
+:root[data-studio="chat"] .ws-rest:has(> .options-strip:not([hidden], .is-picked)) { display: contents; }
 :root[data-studio="chat"] .ws-rest > :not(.options-strip) { display: none; }
 :root[data-studio="chat"] .options-strip {
   position: fixed; z-index: 5; left: 20px; right: calc(var(--side) + 20px); bottom: 20px; max-width: 760px; margin: 0 auto; box-sizing: border-box;

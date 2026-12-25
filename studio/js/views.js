@@ -364,7 +364,9 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
 
   const start = () => {
     installFitting(bootApp);
-    if (document.getElementById("mk-grid")) import("./market.js");
+    // the marketplace brings the Studio's code with it, so the home paints and loads without either
+    const market = () => { if (document.getElementById("mk-grid")) import("./market.js"); };
+    if (document.readyState === "complete" || resolveHash(location.hash, findView).view !== "home") market(); else window.addEventListener("load", market, { once: true });
     bindMenu();
     bindLoop();
     bindGrid();

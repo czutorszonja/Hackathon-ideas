@@ -940,7 +940,7 @@ export class StudioPage {
     // the capsule garments made this visit (garmentKey of the worn pieces), read from this tab's
     // sessionStorage where it can be (page.counter); a node page keeps them in memory only
     this.found = readFound();
-    this.savedOpen = null; // the saved look last opened from Your looks: {name, sig} (the status line names it)
+    this.savedOpen = null; // the saved look last opened from History: {name, sig} (the status line names it)
     this.assemblyMotion = null; // the last attach / remove / swap, for the stage's slide (K8)
     this.renderingOf = null; // (uid, kind) -> "prepared" | "simplified" | ...: the stage tells the page how a piece is drawn
     this.sample = { active: false, id: null, brief: SAMPLE_BRIEF, isEdited: (text) => briefEdited(text, SAMPLE_BRIEF) };
@@ -3157,7 +3157,7 @@ export class StudioPage {
    */
   status(opts = {}) {
     const body = this.measurementSource === "starter" ? C.STATUS.sampleFigure : this.measurementSource === "described" ? C.STATUS.describedFigure : C.STATUS.yourFigure;
-    // a look the visitor saved and opened again from Your looks, still worn as opened (or zipped
+    // a look the visitor saved and opened again from History, still worn as opened (or zipped
     // on and off since): "Saved look · no AI key needed", never builder words
     if (this.savedOpen && (this.savedOpen.sig === this.wornSignature() || this.isCapsuleOutfit())) {
       const shown = body === C.STATUS.sampleFigure ? C.STATUS.noKey : body;

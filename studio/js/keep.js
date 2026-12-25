@@ -14,7 +14,7 @@
 //   design intent and the selection: text and numbers only, never a photo.
 // - And how the look is worn (assembly.js): each piece's uid and which face is out, the pieces
 //   under Can attach (`available`), the assembly undo stack and whether the prepared example
-//   is on. Saved looks ("Your looks") are kept apart, by assembly.js, in localStorage.
+//   is on. Saved looks (listed in History) are kept apart, by assembly.js, in localStorage.
 // - Reference photos are kept apart from the snapshot, by references.js, under REFS_KEY
 //   (and their readings under REFS_CACHE_KEY), in this tab's sessionStorage. They never
 //   enter the snapshot; Start again forgets them with everything else.

@@ -12,7 +12,7 @@ import { OrbitControls } from '../vendor/three/addons/controls/OrbitControls.js'
 import { makeMannequin, mannequinProfile, convexHull2D, polygonPerimeter, rayToPolygon } from './mannequin.js';
 import { makeSkirtGeometry, applySway } from './skirt-mesh.js';
 import { hang, cutOut, photograph, PLATES as HANG_PLATES } from './hanger.js';
-import { CLEAR, EXTENSION, PAPER, bodyWithout, ghost, reachOf, takeOff, topEdges, wayOf, zipOf } from './apart.js';
+import { CLEAR, EXTENSION, PAPER, armsOut, bodyWithout, ghost, reachOf, takeOff, topEdges, wayOf, zipOf } from './apart.js';
 import { buildOutfit, bodyGirths, changedGirths, outfitFitReport, prepareMotion, applyOutfitMotion, wornDrafts, proofCut } from './garment-mesh.js';
 import { finishTextures, finishesReady, FINISHES, ALL_FINISHES, reliefMetal } from './chrome-prints.js';
 import { softboxEnvironment, makeBackdrop } from './luxe-studio.js';
@@ -3580,8 +3580,8 @@ export function createPreview(container, opts = {}) {
     flushBody(true);
     const kinds = uids.map((u) => (list.find((d) => d.uid === u) || {}).kind);
     if (kinds.includes('sleeve') && !posed && !isScan()) {
-      // (arms a little lower, so a pair of sleeves fills the picture)
-      const saved = bodyBase; bodyBase = { ...bodyBase, ...poseParams({ armAngleDeg: 20, armFwdDeg: 0 }) }; applyMannequin(false);
+      // (arms a little lower than on the stage, so a pair of sleeves fills the picture)
+      const saved = bodyBase; bodyBase = { ...bodyBase, ...poseParams({ armAngleDeg: armsOut(bodyProfile.params.hip), armFwdDeg: 0 }) }; applyMannequin(false);
       try { return renderPieces(drafts, uids, { size, type, quality, supersample, paper, posed: true }); } finally { bodyBase = saved; applyMannequin(false); updateFigureShade(); render(); }
     }
     const out = document.createElement('canvas'); out.width = out.height = size; const g = out.getContext('2d');

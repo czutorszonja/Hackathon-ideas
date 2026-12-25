@@ -6,7 +6,7 @@
 //
 //   - The runtime (runtime/index.js, which brings runtime/ui.js) mounts once the page has
 //     loaded, into the closed sheet, so nothing shows until the visitor opens Ask. It loads
-//     sooner when the visitor opens Ask, sends a live brief or comes back from a provider
+//     sooner when the visitor opens Ask, or comes back from a provider
 //     sign-in before that. With the chat already in the page, the first Ask, and the chat again
 //     after "Save and start" reloads the page, are there at once (a visitor, or the Stage 1
 //     check, never finds a sheet still loading).

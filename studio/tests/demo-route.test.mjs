@@ -97,7 +97,7 @@ test("the no-key demo route, Tee + mini to Long-sleeve wide-leg jumpsuit, saved 
 
   // save as Weekend, wear something else, reopen Weekend: the same pieces and faces return
   let r = s.say("save it as Weekend");
-  assert.equal(r.reply, "Without an AI key: Saved as Weekend. Reopen it from Your looks, or say \"open Weekend\".");
+  assert.equal(r.reply, "Without an AI key: Saved as Weekend. Open it again from History, or say \"open Weekend\".");
   assert.deepEqual(page.savedLooks().map((x) => x.name), ["Weekend"]);
   r = s.say("make it a midi");
   assert.equal(label(page), "Long-sleeve midi dress", "the shorts and legs off, the mini and midi length on");

@@ -146,7 +146,7 @@ export class PageView {
     follow(); // opened from Home, the assistant is often ready before this page
     const rebuild = (c, k, b) => this.rebuild(c, k, b);
     this.pick = new StagePick(this.page);
-    this.makes = new SmallMakes(this.page, $("#small-makes"), { ctl: () => this.page.previewController || null, onResult: (r) => { this.setMsg($("#outfit-msg"), r.ok ? r.message : r.reason, r.ok ? "ok" : "error"); this.afterAssembly("attach", r); } });
+    this.makes = new SmallMakes(this.page, $("#small-makes"), { ctl: () => this.page.previewController || null, onResult: (r) => { this.setMsg($("#outfit-msg"), r.ok ? r.message : r.reason, r.ok ? "ok" : "error"); if (r.ok) this.renderTools(); } });
     this.material = "finished";
     this.card = new LookCard(this.page, { rebuild, stageKey: () => this.stageKey(), onSay: (t, k) => this.setMsg($("#outfit-msg"), t, k) });
     this.options = new OptionsStrip(this.page, { rebuild });
@@ -845,7 +845,6 @@ export class PageView {
       this.setShot(before.shot);
     }
     this.renderTools();
-    this.renderHotspot(this.page.getState());
   }
 
   /** Taken in ("in") or let out ("out"): the figure 5 cm smaller or larger a side, the adjusters following. */
@@ -900,7 +899,6 @@ export class PageView {
     // the label above the figure says "4 pieces"; the caption line is cleared (it would cover a tag)
     if (!quiet) this.caption("");
     this.renderStageLabel(this.page.getState());
-    this.renderHotspot(this.page.getState());
     if (!can || (!open && !was)) return Promise.resolve([]);
     const token = (this.apartToken = (this.apartToken || 0) + 1);
     let p;
@@ -997,7 +995,6 @@ export class PageView {
     else if (ctl && typeof ctl.setView === "function" && shot !== "closeup") ctl.setView(shot);
     void r;
     this.renderTools();
-    this.renderHotspot(this.page.getState());
   }
 
   /** Matte or Finished (the stage's material); view state, kept until the visitor clicks the other. */

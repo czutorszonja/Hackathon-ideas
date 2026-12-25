@@ -264,7 +264,6 @@ export const STATUS = Object.freeze({
 export const SAMPLE = Object.freeze({
   brief: SAMPLE_BRIEF,
   loading: "Loading the sample look…",
-  edited: "The sample look uses the sample brief. To design from your words, connect a provider.",
   help: "Without an AI key I can: zip on sleeves, a skirt length or trouser legs, take a piece off, swap the skirt for trousers, reverse a piece to its second face, save and open your looks. For example: \"add the long sleeves\". To design freely, connect a provider.",
   /** How the sample's replies under the brief begin ("Without an AI key: Long sleeves zipped on."). */
   replyLabel: "Without an AI key",

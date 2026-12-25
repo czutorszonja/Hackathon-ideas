@@ -137,7 +137,8 @@ export function installFitting(bootApp) {
       whenUX(() => {
         if (!isChat() && !isStudio() && !leavingChat) return; // gone again before the page was ready
         const was = html.dataset.fitting;
-        if (isOpen()) { if (was) lay(true); else show(true); } else window.UX.ask.go();
+        // (on a phone the message box is not focused: its keyboard would cover the mannequin)
+        if (isOpen()) { if (was) lay(true); else show(true); } else window.UX.ask.go(null, { focus: !(isStudio() && phone()) });
         sheet.scrollTop = 0;
         if (leavingChat) {
           if (enteredFromSheet) window.scrollTo({ top: lastScroll, behavior: "instant" });
@@ -149,6 +150,8 @@ export function installFitting(bootApp) {
           window.SZUGAR_ASK?._panel.scrollReply(); // the latest answer stays in view
           // opened by its address: nothing takes the focus. On a phone: no keyboard over the mannequin
           if (isStudio() && (phone() || !detail.previous.view)) return;
+          // back from Size or the pattern: panels.js returns the focus to the button that opened it
+          if (isStudio() && ["fit", "make"].includes(detail.previous.panel)) return;
           const input = document.getElementById("ns-input");
           if (input && !input.disabled) input.focus({ preventScroll: true });
           else (isChat() ? goBack : focus).focus({ preventScroll: true });

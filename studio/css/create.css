@@ -189,9 +189,9 @@ main:focus { outline: none; }
   .sl-name { font-size: .95rem; }
   .sl-count { font-size: .78rem; }
   /* two buttons each side of the mannequin */
-  .stage-chips { top: 8px; right: 8px; left: 8px; display: grid; grid-template-columns: auto auto; justify-content: space-between; gap: 6px; pointer-events: none; }
-  .stage-chips > * { grid-column: 1; justify-self: start; pointer-events: auto; }
-  .stage-chips > :is(#fit-colour-open, #to-patterns) { grid-column: 2; justify-self: end; }
+  /* right of it: the buttons, two to a row */
+  .stage-chips { top: 8px; right: 8px; max-width: 200px; }
+  .stage-chips .fit-dots { display: none; }
   #fit-colour-open { grid-row: 1; } #to-patterns { grid-row: 2; } #to-size { grid-row: 1; } #stage-undo { grid-row: 2; }
   .grows-panel { top: auto; bottom: 62px; right: 8px; left: 8px; width: auto; grid-template-columns: minmax(0, 1fr) 96px; align-items: start; padding: 10px 12px; }
   .grows-panel > :not(.grows-closeup) { grid-column: 1; }

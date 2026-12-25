@@ -73,7 +73,7 @@ const removePiece = (page, i) => page.evaluate(async (n) => { const { App } = aw
 /** Put a ready-made outfit on as the assistant would (legacy ones have no chip). */
 const usePreset = (page, id) => page.evaluate(async (id) => { const { App } = await import("./js/app.js"); return App.page.usePreset(id).ok; }, id);
 /** Another ready-made look than the one worn. */
-const another = (page) => page.evaluate(async (ids) => { const { App } = await import("./js/app.js"); const now = App.page.getState().look.name; const id = ids.find(([, n]) => n !== now)[0]; return App.page.usePreset(id).ok; }, PRESETS.filter((p) => !p.legacy).map((p) => [p.id, p.name]));
+const another = (page) => page.evaluate(async (ids) => { const { App } = await import("./js/app.js"); const now = App.page.getState().look?.name; const id = ids.find(([, n]) => n !== now)[0]; return App.page.usePreset(id).ok; }, PRESETS.filter((p) => !p.legacy).map((p) => [p.id, p.name]));
 const active = (page) => page.evaluate(() => document.activeElement && (document.activeElement.id || document.activeElement.dataset.fk || document.activeElement.tagName));
 const appState = (page) => page.evaluate(async () => { const { App } = await import("./js/app.js"); return App.page.getState(); });
 const scanKeys = (page) => page.evaluate(() => new Promise((resolve) => {

@@ -111,6 +111,9 @@ export class OptionsStrip {
     this.schedule(set);
     const webgl = !this.ctl() || this.ctl().isWebGLAvailable !== false;
     const onStage = st.look ? st.look.signature : null;
+    // picked: one of these went on the figure since they came (one that was worn already is not a choice yet)
+    if (this.came !== set.setId) { this.came = set.setId; this.wornBefore = onStage; }
+    this.box.classList.toggle("is-picked", onStage !== this.wornBefore && set.looks.some((L) => L.signature === onStage));
     const key = JSON.stringify([set.setId, set.looks.map((L) => [L.n, L.name, L.direction, this.snaps.has(`${set.setId}:${L.n}`) && !!this.snaps.get(`${set.setId}:${L.n}`), L.signature === onStage]), webgl]);
     const build = () => [
       el("header", { class: "os-head" },

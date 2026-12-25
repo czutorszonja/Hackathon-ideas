@@ -51,6 +51,9 @@ Founder's notes of 25 December, second round.
   colour of the garment. It is now a see-through grey mesh inside a dashed line, as on a sewing pattern: no cloth, no colour.
 - **One size** (`shown-size.js`). Some pictures were redrawn on the visitor's figure and some were still photographs, so sizes were
   mixed. Every design is now photographed on UK 4 to 26, and one list, "Shown on", changes them all at once.
+  A photograph of sleeves lowers the arms to 20°; from UK 18 that left no room between arm and hip, and full sleeves were
+  pushed out of shape. The arms now stand further out the wider the hip (`apart.js armsOut`; a test holds the length).
+  Choosing a size also used to leave the site's sample outfit on the mannequin, and 20 designs were coloured to match it.
 - **AI setup.** Provider, model and effort are lists; the models come from the provider itself once there is a key
   (`ai-models.js`). Each provider gets effort in its own form (Anthropic through its own Messages address).
 - **No-key chat.** A size and a wish in one message now gets both: the figure takes the size and a design is made.

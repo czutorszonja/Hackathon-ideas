@@ -85,7 +85,7 @@ test("the Studio: the panel heading focused by script shows no ring; Tab to a co
     await page.waitForFunction(() => document.activeElement && document.activeElement.id === "history-h", null, { timeout: 20000 });
     await page.waitForTimeout(100);
     const h = await focused(page);
-    assert.equal(h.text, "Sleeves, lengths and legs");
+    assert.equal(h.text, "History");
     assert.equal(h.tabindex, "-1");
     assert.ok(h.visible, "after keyboard use the heading matches :focus-visible (the case the rule is for)");
     noRing(h, `${viewport.width}: the panel heading`);

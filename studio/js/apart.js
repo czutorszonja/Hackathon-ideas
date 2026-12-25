@@ -61,6 +61,12 @@ const smooth = (t) => { const v = Math.max(0, Math.min(1, t)); return v * v * (3
 export const wayOf = (mod) => { const e = mod.explode || {}, a = (e.mirrorX && e.axisRight) || e.axis || [0, -1, 0], l = Math.hypot(...a) || 1; return a.map((v) => v / l); };
 
 /**
+ * How far the arms stand out in a picture of sleeves (degrees): close enough that a pair fills it, and further the wider the hip (cm),
+ * to where they stand on the stage. Between an arm and a hip that nearly touch there is no room for a full sleeve: its cloth was pushed down out of the gap.
+ */
+export const armsOut = (hip) => Math.min(30, Math.max(20, 20 + (hip - 111) / 3));
+
+/**
  * Take a piece off by cm. meshes: its cloth and everything on it (they get geometries of their own).
  * side: 0 both, 1 only the x > 0 one of a pair. base: the cloth it was zipped to, whose shade it leaves.
  */

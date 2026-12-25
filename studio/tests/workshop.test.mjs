@@ -380,7 +380,7 @@ test("Ask: one conversation as the home page's pop-up, beside the mannequin in C
     assert.equal(await page.inputValue("#ns-input"), draft);
     // History takes the chat's place beside the same figure; the tab back shows the same chat
     await page.click('.studio-tabs a[data-studio-tab="history"]');
-    await page.waitForSelector("html[data-studio='history'] #history-list .hist.is-now");
+    await page.waitForSelector("html[data-current-panel='history'] #history-list .hist.is-now");
     assert.equal(await page.isVisible("#assistant"), false);
     assert.match(await page.textContent("#history-list .hist.is-now b"), /^Make it a midi$/);
     await page.click('.studio-tabs a[data-studio-tab="chat"]');

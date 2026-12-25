@@ -13,6 +13,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import path from "node:path";
+import { handleFallback } from "../fallback/handler.mjs";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 
@@ -35,6 +36,12 @@ async function newContext({ viewport = DESK } = {}) {
   await context.route(/^http:\/\/(127\.0\.0\.1:8295|\[::1\]:808[23])\//, async (route) => {
     const url = new URL(route.request().url());
     if (url.origin !== "http://127.0.0.1:8295") { await route.abort("connectionrefused"); return; }
+    // the Studio's no-key script, as Cloudflare serves it: without a key the chat is ready to type in
+    if (url.pathname.startsWith("/fallback/v1/")) {
+      const q = route.request(), out = await handleFallback(new Request(url, { method: q.method(), headers: q.headers(), body: q.postDataBuffer() || undefined }));
+      await route.fulfill({ status: out.status, headers: Object.fromEntries(out.headers), body: await out.text() });
+      return;
+    }
     const rel = decodeURIComponent(url.pathname).replace(/^\/+/, "") || "index.html";
     const file = path.join(STUDIO_DIR, rel.endsWith("/") ? `${rel}index.html` : rel);
     if (!file.startsWith(STUDIO_DIR)) { await route.fulfill({ status: 404, body: "" }); return; }
@@ -74,6 +81,7 @@ test("the home's call to action, Try the sample, opens the capsule in Create in 
     const st = await box(page, ".ws-stage");
     assert.ok(st.top >= 0 && st.top < vh && st.h > 0, `the figure is in view (${JSON.stringify(st)})`);
     // the chat is ready beside it (on a phone, under it), and no phone keyboard covers the figure
+    await page.waitForSelector("#ns-input");
     const say = await box(page, "#ns-input");
     assert.ok(say.h > 0 && say.top >= 0 && say.bottom <= vh + 1, `the message box is in view (${JSON.stringify(say)})`);
     if (viewport === PHONE) assert.notEqual(await page.evaluate(() => document.activeElement && document.activeElement.id), "ns-input");
@@ -120,8 +128,7 @@ test("older links still open the studio: #by-hand and ?brief go to the chat", { 
     const context = await newContext({ viewport: DESK });
     const { page, errors } = await open(context, "");
     await page.goto(`${STUDIO}${where}`);
-    await page.waitForSelector("html[data-current-view='create'][data-studio='chat']", { timeout: 30000 });
-    assert.equal(await page.isVisible("#ns-input"), true, where);
+    await page.waitForSelector("html[data-current-view='create'][data-studio='chat'] #ns-input", { timeout: 30000 });
     assert.deepEqual(errors, []);
     await context.close();
   }
@@ -198,12 +205,15 @@ test("the §1.8 route as the assistant carries it out: Tee + mini, attach long s
 
     // Pieces apart, then close (where the 3D stage offers it)
     const apart = (on) => page.evaluate(() => { document.querySelector("#view-menu").open = true; }).then(() => page.click("#pieces-apart")).then(() => page.waitForFunction((v) => document.querySelector("#pieces-apart").getAttribute("aria-pressed") === v, String(on)));
+    // (on a phone the View menu makes room for the chat: turning the figure is by touch)
+    if (viewport === DESK) {
     await apart(true);
     await label("4 pieces");
     await page.waitForFunction(() => document.querySelectorAll("#stage-labels .apart-tag").length === 4, null, { timeout: 15000 });
     await apart(false);
     await label("Long-sleeve midi dress");
     await page.evaluate(() => { document.querySelector("#view-menu").open = false; });
+    } else assert.equal(await page.isVisible("#view-menu"), false);
 
     // Remove the mini: the midi length comes off with it
     c0 = await cam(); f0 = await faces();
@@ -231,7 +241,7 @@ test("the §1.8 route as the assistant carries it out: Tee + mini, attach long s
 
     // Save, change it, open it from History: the same pieces and faces return
     const saved = await faces();
-    await said({ do: "save", name: "Weekend" }, /Saved as Weekend/);
+    await said({ do: "save", name: "Weekend" }, /^Saved\. Open it again from History/);
     await said({ do: "remove", piece: "n-shorts" }, /Shorts are off, and the wide legs with them/i);
     await page.click('.studio-tabs a[data-studio-tab="history"]');
     await page.click("#history-names [data-open-named] >> nth=0");

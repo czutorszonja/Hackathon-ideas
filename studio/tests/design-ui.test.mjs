@@ -114,7 +114,8 @@ const wideOnes = (page) => page.evaluate(() => ({ sw: document.documentElement.s
 const assertNoSideScroll = async (page, where) => { const w = await wideOnes(page); assert.ok(w.sw <= w.iw, `${where}: scrollWidth ${w.sw} > ${w.iw} (${w.out.join(", ")})`); };
 const PHONE = { width: 390, height: 844 };
 /** Open How it was designed (closed by default under the look's name). */
-const openHow = (page) => page.evaluate(() => { const d = document.querySelector("#look-how details.lc-brief"); if (d) d.open = true; });
+/** How it was designed: at the end of the Sewing patterns panel. */
+const openHow = (page) => page.evaluate(() => { location.hash = "#make"; const d = document.querySelector("#look-how details.lc-brief"); if (d) d.open = true; });
 
 
 // ---------------------------------------------------------------------------
@@ -260,7 +261,8 @@ test("every control in the workspace has a name", { skip, timeout: 120000 }, asy
   assert.equal((await make(page, "options", OPTIONS)).ok, true);
   await page.waitForFunction(() => document.querySelectorAll("#options-strip .os-card").length === 3);
   const unnamed = await page.evaluate(() => {
-    const name = (n) => (n.getAttribute("aria-label") || (n.labels && [...n.labels].map((l) => l.textContent).join(" ")) || n.textContent || n.getAttribute("title") || "").trim();
+    const by = (n) => (n.getAttribute("aria-labelledby") || "").split(/\s+/).map((id) => (id && document.getElementById(id) ? document.getElementById(id).textContent : "")).join(" ").trim();
+    const name = (n) => (n.getAttribute("aria-label") || by(n) || (n.labels && [...n.labels].map((l) => l.textContent).join(" ")) || n.textContent || n.getAttribute("title") || "").trim();
     return [...document.querySelectorAll("#create :is(button, input, textarea, select, a, summary), #ask-tools :is(button, input), #ask-tray button")]
       .filter((n) => !name(n)).map((n) => n.outerHTML.slice(0, 80));
   });
@@ -282,7 +284,7 @@ test("after a scripted makeDesign: the look's name and status, its entry in Hist
   assert.equal(await page.textContent("#look-how .lc-brief summary .more__line"), "How it was designed");
   assert.equal(await page.textContent("#look-how .lc-note"), DESIGN.note);
   assert.ok((await page.locator("#look-how .lc-terms li").allTextContents()).includes("one shoulder"));
-  const borrowed = await page.locator("#look-how .lc-borrow").allTextContents();
+  const borrowed = await page.locator("#look-how .lc-borrowed li").allTextContents();
   assert.deepEqual(borrowed, ["one bare shoulder → bodice", "volume at the elbow → sleeve", "a wrap that opens → skirt"]);
   assert.equal(await page.getAttribute("#look-how .lc-borrowed li:first-child", "aria-label"), "From photo 1: one bare shoulder, into the bodice");
   assert.match(await page.textContent("#look-how .lc-pattern"), /^Patterns ready for (all 4 pieces|\d of 4 pieces)\./);
@@ -324,14 +326,14 @@ test("options: 2-3 neutral cards side by side, and Develop this makes that look 
   const context = await newContext();
   const { page, errors } = await open(context);
   await stage(page);
-  const before = await page.evaluate(async () => { const { App } = await import("./js/app.js"); return [App.page.getState().look.signature, App.page.previewController.meshHash()]; });
+  const before = await page.evaluate(async () => { const { App } = await import("./js/app.js"); return [App.page.getState().look?.signature, App.page.previewController.meshHash()]; });
   assert.equal((await make(page, "options", OPTIONS)).ok, true);
   await page.waitForFunction(() => document.querySelectorAll("#options-strip .os-shots img").length === 6, null, { timeout: 60000 });
   assert.equal(await page.isVisible("#options-strip"), true);
   assert.equal(await page.textContent("#options-h"), "3 directions");
   assert.deepEqual(await page.locator("#options-strip .os-dir").allTextContents(), OPTIONS.looks.map((L) => L.direction));
   // the stage did not change for the snapshots
-  const after = await page.evaluate(async () => { const { App } = await import("./js/app.js"); return [App.page.getState().look.signature, App.page.previewController.meshHash()]; });
+  const after = await page.evaluate(async () => { const { App } = await import("./js/app.js"); return [App.page.getState().look?.signature, App.page.previewController.meshHash()]; });
   assert.deepEqual(after, before);
   // one neutral colour: the snapshots are made from the pearl drafts
   const neutral = await page.evaluate(async () => { const { App } = await import("./js/app.js"); return [1, 2, 3].every((n) => App.page.lookPreviewDrafts(n, { neutral: true }).every((d) => d.faces.side1.colors[0] === "#E6E3DE")); });
@@ -342,6 +344,9 @@ test("options: 2-3 neutral cards side by side, and Develop this makes that look 
   assert.match(await page.textContent("#options-msg"), /^COLUMN is on the figure now/);
   assert.equal(await page.getAttribute('[data-develop="2"]', "aria-pressed"), "true");
   assert.deepEqual(await page.locator("#look-mini .lc-chip").allTextContents(), ["Option 2", "developed"]);
+  // beside the chat the directions make way for the one that is developed; Hide puts new ones away too
+  assert.equal(await page.isVisible("#options-strip"), false);
+  assert.equal((await make(page, "options", OPTIONS)).ok, true);
   await page.click("#options-strip [data-hide-options]");
   assert.equal(await page.isHidden("#options-strip"), true);
   assert.deepEqual(errors, []);

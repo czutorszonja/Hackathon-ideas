@@ -270,7 +270,8 @@
       const section = askSection();
       return Boolean(isSheet(section) && section.hasAttribute("data-open"));
     },
-    go(ev) {
+    /** Open Ask. {focus: false} leaves the focus where it is (a phone's keyboard would cover the page). */
+    go(ev, { focus = true } = {}) {
       if (ev) ev.preventDefault();
       const section = askSection();
       if (!section) return;
@@ -291,6 +292,7 @@
         for (const b of section.querySelectorAll(".ux-back")) b.hidden = true;
         bar.update();
         tell(true);
+        if (!focus) return;
         const target = askTarget(section);
         if (!target.matches(FOCUSABLE)) target.setAttribute("tabindex", "-1");
         focusQuietly(target);

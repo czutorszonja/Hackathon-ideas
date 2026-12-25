@@ -11,6 +11,7 @@ import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { handleFallback } from "../fallback/handler.mjs";
+import { armsOut } from "../js/apart.js";
 import { HistoryStore, MAX_CHATS, readTurn, titleOf, whenOf } from "../js/history.js";
 import { ChatTools, heard, speechLanguage } from "../js/chat-tools.js";
 import { PICTURE_BY_WORDS, PICTURE_NO_KEY, hasPictureNote, pictureNote, withoutPictureNote } from "../js/picture-note.js";
@@ -19,6 +20,10 @@ import { SIZE_MARKS } from "../js/size-marks.js";
 import { MARKS } from "../js/piece-marks.js";
 import { pieces } from "../js/collective-data.js";
 import { StudioPage } from "../js/app.js";
+import { lookup, tryPiece } from "../js/collective.js";
+import { buildOutfit } from "../js/garment-mesh.js";
+import { spanOf } from "../js/grade.js";
+import { mannequinProfile } from "../js/mannequin.js";
 
 const STUDIO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -124,6 +129,19 @@ test("every design has its picture on every size, with the numbers of a two-piec
     assert.ok(size < 2.5e6, `UK ${uk}: ${Math.round(size / 1024)} KB`);
     assert.deepEqual(Object.keys(SIZE_MARKS[uk]).sort(), pairs, `UK ${uk}`);
     for (const m of Object.values(SIZE_MARKS[uk])) for (const v of m.marks.flat()) assert.ok(v > 0 && v < 1);
+  }
+});
+
+test("a sleeve keeps its length in the pictures on every size: the arms stand far enough out for a full one to hang between arm and hip", () => {
+  assert.equal(armsOut(93), 20); // the studio's mannequin
+  assert.equal(armsOut(150), 30); // as on the stage
+  for (const id of ["vault", "citron", "cherry"]) for (const say of ["UK 14", "UK 18", "UK 22", "UK 26", "UK 26, pear shape"]) {
+    const p = new StudioPage(); p.loadSample("capsule", { fitting: true }); assert.equal(p.describeBody(say).ok, true);
+    assert.equal(tryPiece(p, id, lookup(id).fabric).ok, true);
+    const body = { ...p.measurements, heightCm: p.measurements.height, ...p.figure };
+    const long = (pose) => { const profile = mannequinProfile({ ...body, ...pose }); return spanOf(buildOutfit(p.previewDrafts(), profile, { display: "luxe" }).modules.find((m) => m.kind === "sleeve"))[0]; };
+    const stage = long({}), shot = long({ armAngleDeg: armsOut(body.hip), armFwdDeg: 0 });
+    assert.ok(Math.abs(shot - stage) < 0.6, `${id}, ${say}: ${stage.toFixed(1)} cm on the stage, ${shot.toFixed(1)} cm in the picture`);
   }
 });
 

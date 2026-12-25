@@ -36,7 +36,7 @@
           }
         }
       ],
-      "reply": "Saved as {saved}. Reopen it from Your looks, or say \"open {saved}\"."
+      "reply": "Saved as {saved}. Open it again from History, or say \"open {saved}\"."
     },
     {
       "id": "open",
