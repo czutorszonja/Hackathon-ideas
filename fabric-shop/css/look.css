@@ -42,6 +42,9 @@
 .card-more .cuts { border-top: 0; margin: 0 0 12px; padding: 0; }
 #agent-app { --ns-bg: #fffdf7; --ns-fg: #281e19; --ns-accent: #4d3b31; --ns-border: #dfcfb9; --ns-panelbg: #fffdf7; --ns-msgbg: #f3e8d7; --ns-muted: #654e41; }
 #agent-app .ns-consent { background: #f6e7dc; }
+/* the chat is the Studio's: a wine Send, square corners */
+#agent-app :is(.ns-chat, #ns-input, #ns-send, #ns-newchat, .ns-widget, .ns-w-choice, .ns-w-btn, .ns-consent) { border-radius: 0; }
+#agent-app #ns-send { background: var(--wine); border-color: var(--wine); color: #fff9ee; }
 #agent-app .ns-w-choice:disabled:hover { background: #fff9ee; }
 .site-foot { background: var(--bar-ground); border-top: 1px solid var(--bar-line); }
 .assistant-review { border-radius: 0; border-color: var(--bar-line); }
@@ -55,7 +58,7 @@
 .shelf-line, .shelf-of { color: var(--ink-2); margin: 0; }
 .shelf-msg { min-height: 1.5em; margin: 6px 0 10px; }
 .shelf-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 28px 20px; margin: 0; padding: 0; list-style: none; }
-.shelf-card { display: grid; gap: 4px; align-content: start; }
+.shelf-card { display: grid; grid-template-rows: auto auto 1fr auto; gap: 4px; }
 .shelf-card img { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; background: #f8f0e2; }
 .shelf-card h3 { margin: 8px 0 0; font: 600 1.05rem/1.3 var(--font); }
 .shelf-of { font-size: .9rem; }

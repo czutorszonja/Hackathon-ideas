@@ -1376,7 +1376,7 @@ function* front(steps, talk, text, buttons = false) {
       const can = makesNamed(lo.canMake), done = lo.made || [];
       if (!can.length) return done.length ? `Already made from this outfit’s offcuts: ${list(done.map((m) => lower(m.name)))}. What is left is too small for anything more.` : remnant(r);
       const first = can.find((m) => m.worn) || can[0];
-      if (w.buttons) yield* choices("makes", "From your offcuts", can.slice(0, 6).map((m) => ({ title: m.short, value: `make:${m.id}`, subtitle: m.finished.replace(/^./, (c) => c.toUpperCase()), meta: m.worn ? "Goes on the mannequin" : "A bag to carry" })), "Make");
+      if (w.buttons) yield* choices("makes", "From your offcuts", can.slice(0, 6).map((m) => ({ title: m.short, value: `make:${m.id}`, subtitle: m.finished.replace(/^./, (c) => c.toUpperCase()), meta: m.worn ? "Goes on the mannequin" : m.id === "pocket-square" ? "For a top pocket" : "A bag to carry" })), "Make");
       return `${done.length ? `You already have the ${list(done.map((m) => lower(m.name)))}. ` : ""}${/^The Remnant Room says/.test(remnant(r)) ? "I asked The Remnant Room. " : ""}What is left of your cloth is enough for ${can.length > 1 ? "any one of these" : "this"}: ${list(can.map((m) => `a ${lower(m.short)}`)).replace(/ and (?=[^,]*$)/, " or ")}. Say “make the ${lower(first.short)}” and I’ll make it${first.worn ? " and put it on" : ""}.`;
     },
     /** "Make the scarf": sewn from what this look's own cloth leaves over, and worn if it can be. */
@@ -1517,7 +1517,7 @@ function* front(steps, talk, text, buttons = false) {
     const on = worn();
     const kind = LADDER[s.kind] ? s.kind : s.kind === "bodice" ? "bodice" : on.some((p) => p.kind === "shorts-base") ? "legs" : "skirt";
     last = kind;
-    if (kind === "bodice") return way < 0 ? yield* search({ query: "cropped top", page: 1, lead: "Here are shorter tops." }) : "The tops here end at the waist, where they snap to the skirt or trousers. A longer top needs a new cut, which needs your own AI key.";
+    if (kind === "bodice") return way < 0 ? yield* search({ query: "cropped top", page: 1, lead: "Here are shorter tops." }) : "The tops here end at the waist, where they snap to the skirt or trousers. For more length, say “make the skirt longer” or “show me trousers”.";
     if (kind === "legs" && on.some((p) => p.kind === "skirt-base")) return (yield* wear(way > 0 ? "n-trouser" : "n-shorts")).said;
     if (kind === "skirt" && on.some((p) => p.kind === "shorts-base")) return (yield* wear(way > 0 ? "n-midi" : "n-mini")).said;
     const ladder = LADDER[kind].filter((uid) => uid !== "n-bell" && [...on, ...(w.assembly.available || [])].some((p) => p.uid === uid));

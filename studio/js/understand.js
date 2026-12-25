@@ -1573,7 +1573,7 @@ function understood(text, talk = talkSoFar(), again = false) {
     const [low, top] = [...c].sort((a, b) => light(a) - light(b));
     return [{ do: "colour", kinds: ["upper"], colours: [top], fabric, words: "" }, { do: "colour", kinds: ["base"], colours: [low], fabric, words: "" }];
   }
-  // "design me a jacket": a new drawing needs a key; the marketplace may have one like it
+  // "design me a jacket": no pattern for one here (designer.js draws the rest); the marketplace may have one like it
   const draw = /^(?:i(?:'d| would)? (?:want|like) you to |let's )?(?:design|draw|invent|sketch|create|come up with) (?:me |us |up )?(?:an? |some |the )?(.+)$/.exec(body);
   if (draw && (kindsIn(draw[1]).length || notHere(draw[1]) || /\b(?:jacket|something|piece|garment|clothes)\b/.test(draw[1])) && !/\b(?:outfit|look|dress)\b/.test(draw[1])) return [{ do: "browse", query: draw[1], page: 1, garment: true, lead: "I can design tops, sleeves, skirts and trousers. For that, these are the closest in the marketplace." }];
   // A transformation (see transformation() above). plainly() takes "keep the top but" off the front

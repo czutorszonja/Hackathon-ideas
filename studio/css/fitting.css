@@ -35,8 +35,10 @@
   :root[data-studio="chat"] .os-shots > :nth-child(1) { height: 18svh; }
 }
 /* while talking, only the clothes, a name and the angle: the finish, joins and hotspots are By hand */
-:root[data-studio="chat"] :is(#show-joins, #pieces-apart, #grows, #finish-seg, #sc-motion, .stage-hotspots, .sl-count) { display: none; }
-.ws-stage .stage { background: #c6c0b6; }
+:root[data-studio="chat"] :is(#show-joins, #pieces-apart, #grows, .stage-hotspots, .sl-count) { display: none; }
+/* the figure's bar is its angle and one menu, in both tabs: movement is in that menu, and the clothes keep their colours */
+#stage-tools :is(#finish-seg, #sc-motion) { display: none; }
+.ws-stage .stage { background: #ebe1d2; }
 .stage-tools { bottom: 18px; }
 
 @media (min-width: 900px) {
@@ -233,7 +235,7 @@
 
 /* designs found, as cards with their pictures */
 #agent-app .ns-w-choice[data-pictured] { display: grid; grid-template-columns: 64px minmax(0, 1fr); column-gap: 14px; align-content: center; text-align: left; padding: 8px 12px 8px 8px; }
-#agent-app .ns-w-choice[data-pictured] > .mk-image { grid-row: 1 / span 4; width: 64px; align-self: center; }
+#agent-app .ns-w-choice[data-pictured] > :is(.mk-image, .sm-pic) { grid-row: 1 / span 4; width: 64px; align-self: center; }
 #agent-app .ns-w-choice[data-pictured] > div { grid-column: 2; }
 /* on a 64 px picture the tag would cover the garment; the line beside it names the cloth */
 #agent-app .ns-w-choice[data-pictured] .mk-tag { display: none; }

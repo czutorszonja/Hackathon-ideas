@@ -1261,21 +1261,19 @@ export function createPreview(container, opts = {}) {
     let bottom = Math.max(Math.min(fit.kneeY - 12, hemY - 9), 4);
     let halfW = 48;
     if (!skirt.visible && !(outfit && outfit.modules.length)) { // nothing on yet: the whole form
-      top = fit.heightCm + 3 + figure.position.y;
+      top = fit.heightCm + 10 + figure.position.y;
       bottom = -3 - 0.09 * (top + 3);
       halfW = camera.aspect < 0.62 ? 41 : camera.aspect < 0.85 ? 50 : 58;
     } else if (outfit && outfit.modules.length) {
       const hasTop = outfit.modules.some((m) => m.type === 'bodice' || m.type === 'sleeve');
-      top = hasTop ? fit.heightCm + 3 + figure.position.y : Math.max(top, outfit.bounds.maxY + 12);
-      bottom = Math.max(-3, Math.min(bottom, outfit.bounds.minY - 8)); // the feet stay in frame
-      // (FU1B, judge UX A1) the capsule cut frames the whole figure, crown to shoes, the bottom padded
-      // by the toolbar's share of the stage (about 9 %), so a midi hem or wide legs show whole
-      if (proofCut()) { top = fit.heightCm + 3 + figure.position.y; bottom = -3 - 0.09 * (top + 3); }
+      // the whole figure, crown to feet, whatever it wears: the stage stays still from one look to the next, and the
+      // bottom is padded by the toolbar's share of the stage (about 9 %), the top by the buttons', so nothing hangs behind them
+      top = fit.heightCm + 10 + figure.position.y; bottom = -3 - 0.09 * (top + 3);
       // the A-pose arms need width; on a narrow (portrait) screen let the hands
       // go a little past the edges so the outfit fills the height instead
       if (hasTop) halfW = camera.aspect < 0.62 ? 41 : camera.aspect < 0.85 ? 50 : 58;
     }
-    if (whole) { top = fit.heightCm + 3 + figure.position.y; bottom = -3 - 0.09 * (top + 3); halfW = 30; }
+    if (whole) { top = fit.heightCm + 10 + figure.position.y; bottom = -3 - 0.09 * (top + 3); halfW = 30; }
     if (hold && shownTop >= top - 2 && shownBottom <= bottom + 2) return;
     shownTop = top;
     shownBottom = bottom;

@@ -23,6 +23,18 @@ export class SmallMakes {
       for (const e of seen) if (e.isIntersecting) { this.near.unobserve(e.target); const job = this.waiting.get(e.target); if (job) this.enqueue(job); }
     }, { rootMargin: "120px" }) : null;
     this.waiting = new WeakMap();
+    // the ones an answer in the chat offers get the same pictures
+    const chat = document.getElementById("agent-app");
+    if (chat && typeof MutationObserver === "function") new MutationObserver(() => this.picturesInChat(chat)).observe(chat, { childList: true, subtree: true });
+  }
+
+  picturesInChat(chat) {
+    const open = [...chat.querySelectorAll(".ns-w-choice:not([data-pictured])")]; if (!open.length) return;
+    const { made, canMake } = this.page.offcutMakes(), all = [...canMake, ...made];
+    for (const b of open) {
+      const name = b.querySelector(".ns-w-ctitle")?.textContent.trim(), m = name && all.find((x) => x.name === name);
+      if (m) { b.dataset.pictured = ""; b.prepend(this.picture(m, "done")); }
+    }
   }
 
   render() {

@@ -8,21 +8,23 @@ listed below. None is a founder reference photo, none shows one, and
 none carries personal details. The reference hashes live only in git-ignored scratch
 (`scratch/hero/ref-hashes.txt`) and are checked at every wave close.
 
-**696 images**, 32624.0 KB in all.
+**751 images**, 33322.8 KB in all.
 
 ## Sources
 
 | Images | Count | Size | Generator or source | How | Made in |
 |---|---|---|---|---|---|
+| `fabric-shop/media/paper/` | 1 | 0.3 KB | **NO RULE** | | |
 | `studio/brand/` | 7 | 732.8 KB | The founder's SZUGAR logo, web versions (wordmark, mark, gold and print marks) | Exported once from the founder's logo file (not in the repository); sha256 in `docs/hero/brand-hashes.txt`, checked at every wave close; never regenerated | `117e15f`, `2af3cb1` (29 Nov 2026) |
 | `studio/brand/` | 3 | 48.7 KB | Studio favicon, touch icon and the puzzle-piece glyph | Drawn for the site (SVG) and exported from the mark | `2af3cb1`, `13befb8` |
 | `fabric-shop/` | 1 | 0.4 KB | The Remnant Room favicon (a spool) | Drawn as SVG | C4B (`bc92af6`) |
 | `studio/media/hero/stills/flat/` | 26 | 101.1 KB | `scripts/render-hero-stills.cjs` (flat lay of the 12 pieces) | `node scripts/render-hero-stills.cjs` | Capsule CF, taken again in December on the measured figure |
 | `studio/media/hero/stills/grid/` | 94 | 401.9 KB | `scripts/render-hero-stills.cjs` (the 47-garment grid) | `node scripts/render-hero-stills.cjs` | Capsule CF, taken again in December on the measured figure |
-| `studio/media/hero/stills/` | 90 | 1612.1 KB | `scripts/render-hero-stills.cjs` (hero loop and How it works) | `node scripts/render-hero-stills.cjs` | Capsule CF, taken again in December on the measured figure |
+| `studio/media/hero/stills/` | 90 | 1605.6 KB | `scripts/render-hero-stills.cjs` (hero loop and How it works) | `node scripts/render-hero-stills.cjs` | Capsule CF, taken again in December on the measured figure |
 | `studio/media/collective/` | 14 | 1896.7 KB | `scripts/collective-photos/` (every marketplace pattern, on the mannequin and on hangers) | `node scripts/collective-photos/shoot.cjs <folder>`, then `python3 scripts/collective-photos/sheets.py <folder>` | the commit that adds them |
+| `fabric-shop/media/offcuts/`, `studio/media/offcuts/` | 54 | 706.1 KB | `scripts/accessories/shoot.cjs` (the nine small makes: cut, sewn, done; the same files on both sites) | Drawn by the Studio's own `renderAccessory`; the soft shapes were settled once by `scripts/accessories/settle.mjs` | added in December |
 | `studio/media/paper/` | 5 | 273.6 KB | Illustrations for the paper doll on Home | Added with the paper-doll Home page | Codex branch, merged in December |
-| `studio/media/paper/` | 42 | 1240.7 KB | `scripts/render-hero-stills.cjs` (the film's frames and every other top with every lower, cut out) | `node scripts/render-hero-stills.cjs --only hero,paper` (always together: they mask the film) | the commit that adds them |
+| `studio/media/paper/` | 42 | 1239.5 KB | `scripts/render-hero-stills.cjs` (the film's frames and every other top with every lower, cut out) | `node scripts/render-hero-stills.cjs --only hero,paper` (always together: they mask the film) | the commit that adds them |
 | `studio/media/cloth/` | 6 | 824.1 KB | `scripts/bake-surfaces.py` from CC0 scans on Poly Haven | Only the relief and the light and dark of each cloth; listed in `studio/media/cloth/CREDITS.md` | added in December |
 | `fabric-shop/media/cloth/` | 52 | 1069.3 KB | `scripts/bake-cloth.py` from CC0 scans on Poly Haven | Cropped, lit and recoloured; listed in `fabric-shop/media/cloth/CREDITS.md` | added in December |
 | `studio/media/looks/` (6 folders) | 48 | 512.8 KB | `scripts/render-stills.cjs` (the six capsule looks) | `node scripts/render-stills.cjs`, then `node scripts/build-collection.mjs` | Capsule CF, taken again in December on the measured figure |
@@ -39,6 +41,12 @@ none carries personal details. The reference hashes live only in git-ignored scr
 
 Listed per file except the wave-0 before screenshots and the timeline images, whose folders are listed above
 and whose files are captioned where they are used (`docs/hero/UX-TASKS.md` pairs, `docs/DEVELOPMENT_TIMELINE.md`).
+
+### No rule
+
+| File | Size | sha256 (first 12) |
+|---|---|---|
+| `fabric-shop/media/paper/robot.svg` | 0.3 KB | `f499fe5468bf` |
 
 ### Brand marks: The founder's SZUGAR logo, web versions (wordmark, mark, gold and print marks)
 
@@ -218,12 +226,12 @@ and whose files are captioned where they are used (`docs/hero/UX-TASKS.md` pairs
 | `studio/media/hero/stills/how-lacing-400.webp` | 10.6 KB | `b5171c08e032` |
 | `studio/media/hero/stills/how-lacing-780.avif` | 25.0 KB | `b13f89dce554` |
 | `studio/media/hero/stills/how-lacing-780.webp` | 49.5 KB | `199a77fd7086` |
-| `studio/media/hero/stills/how-new-shape-1200.avif` | 16.2 KB | `d02009a53a47` |
-| `studio/media/hero/stills/how-new-shape-1200.webp` | 23.3 KB | `24ac413e1fde` |
-| `studio/media/hero/stills/how-new-shape-400.avif` | 4.3 KB | `b05999f94540` |
-| `studio/media/hero/stills/how-new-shape-400.webp` | 5.4 KB | `3411e4c8c004` |
-| `studio/media/hero/stills/how-new-shape-780.avif` | 9.4 KB | `2ad1b71f1ea5` |
-| `studio/media/hero/stills/how-new-shape-780.webp` | 12.7 KB | `bba0245e2744` |
+| `studio/media/hero/stills/how-new-shape-1200.avif` | 15.1 KB | `6aac6a81dfd4` |
+| `studio/media/hero/stills/how-new-shape-1200.webp` | 22.1 KB | `77d4af2d719f` |
+| `studio/media/hero/stills/how-new-shape-400.avif` | 4.1 KB | `0d1ac8529e7e` |
+| `studio/media/hero/stills/how-new-shape-400.webp` | 5.1 KB | `827808da6866` |
+| `studio/media/hero/stills/how-new-shape-780.avif` | 8.8 KB | `aec4b3ef479e` |
+| `studio/media/hero/stills/how-new-shape-780.webp` | 12.0 KB | `96aab577d79c` |
 | `studio/media/hero/stills/how-reverse-1200.avif` | 33.2 KB | `661938fbe5de` |
 | `studio/media/hero/stills/how-reverse-1200.webp` | 43.0 KB | `6b1829af1866` |
 | `studio/media/hero/stills/how-reverse-400.avif` | 7.8 KB | `bd2f092337e9` |
@@ -278,12 +286,12 @@ and whose files are captioned where they are used (`docs/hero/UX-TASKS.md` pairs
 | `studio/media/hero/stills/sleeves-on-400.webp` | 6.1 KB | `6d0c40598996` |
 | `studio/media/hero/stills/sleeves-on-780.avif` | 11.3 KB | `9a718fd71b30` |
 | `studio/media/hero/stills/sleeves-on-780.webp` | 15.4 KB | `98731748fe06` |
-| `studio/media/hero/stills/swap-legs-1200.avif` | 15.7 KB | `435aa6e6f6b3` |
-| `studio/media/hero/stills/swap-legs-1200.webp` | 23.7 KB | `99906aaf5d6d` |
-| `studio/media/hero/stills/swap-legs-400.avif` | 4.4 KB | `61af74b1af22` |
-| `studio/media/hero/stills/swap-legs-400.webp` | 5.9 KB | `e9cc38de8132` |
-| `studio/media/hero/stills/swap-legs-780.avif` | 9.4 KB | `e73101231821` |
-| `studio/media/hero/stills/swap-legs-780.webp` | 13.4 KB | `9286fcfcaa7d` |
+| `studio/media/hero/stills/swap-legs-1200.avif` | 15.1 KB | `2cfaac55c6df` |
+| `studio/media/hero/stills/swap-legs-1200.webp` | 23.1 KB | `e21b87a79e1f` |
+| `studio/media/hero/stills/swap-legs-400.avif` | 4.3 KB | `7742194ec21e` |
+| `studio/media/hero/stills/swap-legs-400.webp` | 5.8 KB | `6ac08c564c5d` |
+| `studio/media/hero/stills/swap-legs-780.avif` | 9.1 KB | `37e8b7517078` |
+| `studio/media/hero/stills/swap-legs-780.webp` | 13.0 KB | `d952e85edcea` |
 | `studio/media/hero/stills/tee-mini-1200.avif` | 22.0 KB | `71c1436e9ef6` |
 | `studio/media/hero/stills/tee-mini-1200.webp` | 29.7 KB | `fa98be85baad` |
 | `studio/media/hero/stills/tee-mini-400.avif` | 5.1 KB | `497b7219d862` |
@@ -309,6 +317,65 @@ and whose files are captioned where they are used (`docs/hero/UX-TASKS.md` pairs
 | `studio/media/collective/transit-hung.webp` | 87.2 KB | `54d624f8add6` |
 | `studio/media/collective/twelve-fitted.webp` | 65.3 KB | `e2cc7e4ac77b` |
 | `studio/media/collective/twelve-hung.webp` | 33.0 KB | `11a24166593f` |
+
+### Things made from offcuts: scripts/accessories/shoot.cjs (the nine small makes: cut, sewn, done; the same files on both sites)
+
+| File | Size | sha256 (first 12) |
+|---|---|---|
+| `fabric-shop/media/offcuts/bow-cut.webp` | 15.2 KB | `bbfb3d0fb4f5` |
+| `fabric-shop/media/offcuts/bow-sew.webp` | 13.6 KB | `323c8be3bfef` |
+| `fabric-shop/media/offcuts/bow.webp` | 15.2 KB | `6da1aaa6e926` |
+| `fabric-shop/media/offcuts/fruit-bag-cut.webp` | 8.9 KB | `01b4743d3b64` |
+| `fabric-shop/media/offcuts/fruit-bag-sew.webp` | 10.1 KB | `8f8a506a9b1e` |
+| `fabric-shop/media/offcuts/fruit-bag.webp` | 15.3 KB | `c5131d398d32` |
+| `fabric-shop/media/offcuts/headband-cut.webp` | 15.4 KB | `4bf6915a36da` |
+| `fabric-shop/media/offcuts/headband-sew.webp` | 13.8 KB | `23468feb8540` |
+| `fabric-shop/media/offcuts/headband.webp` | 14.2 KB | `60da8e342051` |
+| `fabric-shop/media/offcuts/pocket-square-cut.webp` | 12.1 KB | `1f0646dcc26f` |
+| `fabric-shop/media/offcuts/pocket-square-sew.webp` | 14.4 KB | `32336b5c3bfd` |
+| `fabric-shop/media/offcuts/pocket-square.webp` | 11.8 KB | `f451bb2c01dd` |
+| `fabric-shop/media/offcuts/purse-cut.webp` | 13.9 KB | `2081ebe20c5d` |
+| `fabric-shop/media/offcuts/purse-sew.webp` | 15.0 KB | `d5d628196001` |
+| `fabric-shop/media/offcuts/purse.webp` | 13.2 KB | `9339842c885b` |
+| `fabric-shop/media/offcuts/sash-cut.webp` | 13.1 KB | `4108709520d8` |
+| `fabric-shop/media/offcuts/sash-sew.webp` | 10.5 KB | `8d3d82b90743` |
+| `fabric-shop/media/offcuts/sash.webp` | 15.4 KB | `c9b418d5718f` |
+| `fabric-shop/media/offcuts/scarf-cut.webp` | 11.7 KB | `d1a2d6328183` |
+| `fabric-shop/media/offcuts/scarf-sew.webp` | 11.6 KB | `4ce5c8811096` |
+| `fabric-shop/media/offcuts/scarf.webp` | 15.8 KB | `edefc5ff8879` |
+| `fabric-shop/media/offcuts/scrunchie-cut.webp` | 13.8 KB | `626b9840b128` |
+| `fabric-shop/media/offcuts/scrunchie-sew.webp` | 10.4 KB | `815e7a7c5bf8` |
+| `fabric-shop/media/offcuts/scrunchie.webp` | 15.0 KB | `8d8161a12e3e` |
+| `fabric-shop/media/offcuts/tote-cut.webp` | 11.5 KB | `f12e0e7d3102` |
+| `fabric-shop/media/offcuts/tote-sew.webp` | 10.1 KB | `04e437f51966` |
+| `fabric-shop/media/offcuts/tote.webp` | 12.2 KB | `725b16c17a40` |
+| `studio/media/offcuts/bow-cut.webp` | 15.2 KB | `bbfb3d0fb4f5` |
+| `studio/media/offcuts/bow-sew.webp` | 13.6 KB | `323c8be3bfef` |
+| `studio/media/offcuts/bow.webp` | 15.2 KB | `6da1aaa6e926` |
+| `studio/media/offcuts/fruit-bag-cut.webp` | 8.9 KB | `01b4743d3b64` |
+| `studio/media/offcuts/fruit-bag-sew.webp` | 10.1 KB | `8f8a506a9b1e` |
+| `studio/media/offcuts/fruit-bag.webp` | 15.3 KB | `c5131d398d32` |
+| `studio/media/offcuts/headband-cut.webp` | 15.4 KB | `4bf6915a36da` |
+| `studio/media/offcuts/headband-sew.webp` | 13.8 KB | `23468feb8540` |
+| `studio/media/offcuts/headband.webp` | 14.2 KB | `60da8e342051` |
+| `studio/media/offcuts/pocket-square-cut.webp` | 12.1 KB | `1f0646dcc26f` |
+| `studio/media/offcuts/pocket-square-sew.webp` | 14.4 KB | `32336b5c3bfd` |
+| `studio/media/offcuts/pocket-square.webp` | 11.8 KB | `f451bb2c01dd` |
+| `studio/media/offcuts/purse-cut.webp` | 13.9 KB | `2081ebe20c5d` |
+| `studio/media/offcuts/purse-sew.webp` | 15.0 KB | `d5d628196001` |
+| `studio/media/offcuts/purse.webp` | 13.2 KB | `9339842c885b` |
+| `studio/media/offcuts/sash-cut.webp` | 13.1 KB | `4108709520d8` |
+| `studio/media/offcuts/sash-sew.webp` | 10.5 KB | `8d3d82b90743` |
+| `studio/media/offcuts/sash.webp` | 15.4 KB | `c9b418d5718f` |
+| `studio/media/offcuts/scarf-cut.webp` | 11.7 KB | `d1a2d6328183` |
+| `studio/media/offcuts/scarf-sew.webp` | 11.6 KB | `4ce5c8811096` |
+| `studio/media/offcuts/scarf.webp` | 15.8 KB | `edefc5ff8879` |
+| `studio/media/offcuts/scrunchie-cut.webp` | 13.8 KB | `626b9840b128` |
+| `studio/media/offcuts/scrunchie-sew.webp` | 10.4 KB | `815e7a7c5bf8` |
+| `studio/media/offcuts/scrunchie.webp` | 15.0 KB | `8d8161a12e3e` |
+| `studio/media/offcuts/tote-cut.webp` | 11.5 KB | `f12e0e7d3102` |
+| `studio/media/offcuts/tote-sew.webp` | 10.1 KB | `04e437f51966` |
+| `studio/media/offcuts/tote.webp` | 12.2 KB | `725b16c17a40` |
 
 ### Paper-doll setting: Illustrations for the paper doll on Home
 
@@ -354,7 +421,7 @@ and whose files are captioned where they are used (`docs/hero/UX-TASKS.md` pairs
 | `studio/media/paper/midi-dress.webp` | 29.2 KB | `f5208e7e0504` |
 | `studio/media/paper/midi-on.webp` | 30.6 KB | `4e5d4b208671` |
 | `studio/media/paper/sleeves-on.webp` | 35.7 KB | `eb5e9bc638b1` |
-| `studio/media/paper/swap-legs.webp` | 25.4 KB | `49ed6ee7fe1d` |
+| `studio/media/paper/swap-legs.webp` | 24.2 KB | `2a81b7691078` |
 | `studio/media/paper/tee-gold.webp` | 30.4 KB | `61bbe249cc0f` |
 | `studio/media/paper/tee-midi.webp` | 32.0 KB | `1a1a683e5c58` |
 | `studio/media/paper/tee-mini.webp` | 36.7 KB | `44e79a9d22d2` |

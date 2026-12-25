@@ -448,6 +448,12 @@ reading carrying an injected order that never reaches the model. After changing 
 - `js/capsule.js`: the twelve pieces, the 47 garments, the naming tables and the six looks.
   `js/assembly.js`, `js/pieces-panel.js`, `js/copy.js`: the wearing rules, the Pieces panel and
   every visible string of the creator. `samples/capsule-walkthrough.json`: the no-key example.
+- `js/designer.js`, `js/design-names.js`: the designer that needs no key. Words to a cut inside
+  `js/design-spec.js`, what a change of words does to it, and what the piece is called.
+- `js/makes.js` (the same file on the shop), `js/offcut-makes.js`, `js/small-makes.js`: the nine small things, which of
+  them a look's offcuts hold, and "From the leftovers" on Create and in the chat. `js/accessories.js`,
+  `js/accessory-kit.js`, `js/accessory-shapes.js`, `js/accessory-photo.js`, `js/accessory-wear.js`: their 3D shapes, cut,
+  sewn and done, their pictures and how five of them are worn. `scripts/accessories/`: how the shapes and pictures are made.
 - `js/garments/`: the module drafting engine. `js/measure-scan.js`, `js/preview3d.js`,
   `js/garment-mesh.js`, `js/tailor-hang.js`, `js/mannequin.js`, `js/display-figure.js`: scan
   measuring and 3D.

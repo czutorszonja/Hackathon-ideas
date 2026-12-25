@@ -66,6 +66,13 @@ dialog with the lines, postage, total, name, email and collection or post.
 It declines real payment or posting, swatches by post, custom dyeing, discount
 codes, order tracking, sewing or alterations, and selling or drafting patterns.
 
+## The offcut shelf
+
+`js/shelf.js` and `js/makes.js`: nine small things sewn from what a cut leaves over, one of each, in the same
+bag as the cloth. The Studio can offer the one a visitor made: `#shelf=scarf:cotton-velvet:emerald` puts it at
+the top of the shelf in that browser, with no personal details. The pictures (`media/offcuts/`) come from the
+Studio's own 3D stage (`scripts/accessories/shoot.cjs`).
+
 ## Other agent sites
 
 Network URL: `<site root>/remnant_room`, locally `http://localhost:8081/remnant_room`.

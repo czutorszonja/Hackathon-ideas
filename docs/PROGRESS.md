@@ -387,7 +387,27 @@ attacked by a second reader. 27 findings stood (3 were refuted). All 27 are fixe
   front, quarter and side; the wide legs in five; the bell sleeve in four and the souffle in three;
   curtain, opera and meridian in their own and other cloths.
 
+- The Christmas round (24 and 25 December), from the founder's notes on the marketplace and the agents:
+  - **Marketplace pictures.** Each design on the mannequin whole and coming apart, and on the hanger, with numbered parts
+    and their own prices; a view preference (Mixed, Mannequin, Hanger). No counts in the copy. "Your style brief" opens the page.
+  - **Every piece stands alone.** Tops carry no sleeves; no print or pocket runs across a join.
+  - **The form.** Linen dressmaker's mannequin with a flat foot; no toes under a hem that reaches the floor
+    (`preview3d.js` `standIn`, `hideFeet` in the photographs); no grey anywhere (the Clay finish left the toolbar).
+  - **New designs without a key.** `designer.js` drafts tops, sleeves, skirts and trousers from words and changes them in
+    words, through the page's own `make_design`; undo steps back through it. Full skirts and trousers designed there are drawn
+    like the marketplace's (`decor/skirts.js fullSkirt`, `decor/trousers.js plainTrousers`, `app.js hangOf`): the base keeps its
+    line and the length laps under its hem. Where the pattern has no pocket, pleat or fly, none is drawn.
+  - **Matching.** "Find me the best matching pieces" keeps what is worn, plain pieces too, and avoids adding grey to it.
+  - **Things from the leftovers.** Nine small makes in 3D (`accessories.js`): cut, sewn, done, in the visitor's own cloth, in the
+    chat, under By hand and on the mannequin; an offcut shelf on The Remnant Room sells them. The scarf is hemmed flat (12 cm cut,
+    10 cm finished). The pocket square is not worn: it needs a jacket pocket.
+  - **The stage** frames the whole figure for every look, so no hem hangs behind the buttons.
+
 ## Open and deferred
+
+- A designed top always ends at the waist, where it snaps to a base. "Longer" on a top points to the skirt or the trousers.
+- The lap hem is drafted and drawn, not sewn: a toile is the next proof.
+- The accessories' shapes are simulated once and stored; a print was checked on six of the nine finished pictures, not on the worn ones.
 
 - `suitability()` and the hand words reach the agents (state rows, marketplace rows, pageFacts) and
   the stylist's hang note; the page itself (the pieces panel, the market card) does not show them yet.

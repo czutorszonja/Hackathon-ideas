@@ -266,10 +266,13 @@ MAKE.sash.sew = () => {
   return { parts: rest([sleeve, tacked(W, [[0.6, 1], [0.6, 45]], { side: 1, off: 0.24 }), belt]), view: { yaw: 0, pitch: 56, roll: -30, fov: 16, span: 34, aim: [1.5, 0, 0.6] } };
 };
 MAKE.scarf.sew = () => {
-  // folded lengthways, right sides together, sewn but for a gap to turn it through; one end turned back to show the right side
-  const S = foldedLong(12, 110, { x0: -92, fn: (p) => rolled(p, [10.5, -0.4], [0.86, -0.51], 0.9) }), at = (x) => x + 92, parts = [leaf(S, { step: 0.4, t: 0.1, name: "scarf" }), tacked(S, [[11, 1], [11, at(-8)]]), tacked(S, [[11, at(-2)], [11, at(9.5)]])];
-  for (const x of [-7.6, -2.4]) parts.push(...pin(add(S.at(10.6, at(x)), [0, 0.24, -1.4]), [0, 0, 1])); parts.push(...pin(add(S.at(8, at(-14)), [0, 0.24, -1.4]), [0.1, 0, 1]));
-  return { parts: rest(parts), view: { yaw: 0, pitch: 58, roll: -30, fov: 16, span: 36, aim: [-0.5, 0, 0] } };
+  // wrong side up: one end and one long side turned twice, narrow, and sewn; the other long side turned half way and pinned
+  const W = 12, L = 46, lie = ripple(9, 17), turn2 = (d) => (d >= 1 ? [d, 0] : d >= 0.5 ? [2 - d, 0.13] : [1 + d * 0.96, 0.24]);
+  const S = formula(W, L, (u, v) => { const [a, h1] = u < 1 ? turn2(u) : u > W - 1 && v < 27 ? turn2(W - u).map((q, i) => (i ? q : W - q)) : [u, 0], [b, h2] = v < 1 ? turn2(v) : [v, 0]; return [a - W / 2, 0.1 + h1 + h2 + lie(a, b), b - 15]; }), Q = formula(W, L, (u, v) => [u - W / 2, 0.1 + lie(u, v), v - 15]);
+  const parts = [leaf(S, { step: 0.2, t: 0.08, name: "scarf" }), tacked(Q, [[1.6, 1.6], [1.6, L - 1]], { off: 0.42 }), tacked(Q, [[1.6, 1.6], [W - 1.6, 1.6]], { off: 0.42 }), tacked(Q, [[W - 1.6, 1.6], [W - 1.6, 14]], { off: 0.42 })];
+  for (const z of [18, 23.5]) parts.push(...pin([W / 2 - 2.9, 0.5 + lie(W - 1.5, z), z - 15], [1, 0.1, 0.1]));
+  parts.push(fray(S, [[W, 28], [W, L]], { seed: 4, len: 0.35, every: 0.14 }));
+  return { parts: rest(parts), view: { yaw: -58, pitch: 58, roll: 0, fov: 16, span: 33, aim: [0, 0, 0] } };
 };
 MAKE["pocket-square"].sew = () => {
   // wrong side up: two hems turned twice and sewn, the third turned once and pinned, the last still raw
